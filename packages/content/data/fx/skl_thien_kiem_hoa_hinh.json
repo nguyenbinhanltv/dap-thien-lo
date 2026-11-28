@@ -187,7 +187,7 @@
     "to": "target",
     "offset": [
      0,
-     4.6,
+     5.4,
      0
     ],
     "ease": "in"
@@ -213,8 +213,8 @@
     0.4,
     0
    ],
-   "scale": 4.96,
-   "scaleTo": 6.05
+   "scale": 3.61,
+   "scaleTo": 4.4
   },
   {
    "type": "mesh",
@@ -243,7 +243,7 @@
    "type": "decal",
    "tex": "scorch",
    "t": 0.04,
-   "r": 4.6,
+   "r": 3.6,
    "dur": 2.6,
    "at": "target",
    "offset": [
@@ -273,16 +273,16 @@
    "billboard": true,
    "offset": [
     0,
-    1.8,
+    2.6,
     0
    ],
-   "scale": 2.31,
-   "scaleTo": 2.31,
+   "scale": 1.87,
+   "scaleTo": 1.87,
    "move": {
     "to": "target",
     "offset": [
      0,
-     3.6,
+     4.4,
      0
     ],
     "ease": "out"
