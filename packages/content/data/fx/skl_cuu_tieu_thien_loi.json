@@ -271,7 +271,7 @@
    "erodeFrom": 0.15,
    "ragged": 0.5,
    "tone": "body",
-   "alpha": 0.32,
+   "alpha": 0.12,
    "tier": 0,
    "seed": 1004,
    "shape": "sprite",
@@ -282,8 +282,8 @@
     0.15,
     0
    ],
-   "scale": 3.6,
-   "scaleTo": 4.14
+   "scale": 2.6,
+   "scaleTo": 3.0
   },
   {
    "type": "mesh",
@@ -294,7 +294,7 @@
    "erodeFrom": 0.2,
    "ragged": 0.5,
    "tone": "body",
-   "alpha": 0.6,
+   "alpha": 0.35,
    "tier": 0,
    "seed": 1005,
    "shape": "sprite",
@@ -302,7 +302,7 @@
    "billboard": true,
    "offset": [
     0,
-    2.6,
+    4.4,
     0
    ],
    "scale": 3.2,
