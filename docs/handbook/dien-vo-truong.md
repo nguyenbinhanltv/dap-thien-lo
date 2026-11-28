@@ -58,6 +58,12 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
 | `pnpm --filter @dtl/perf exec tsx src/roomperf.ts --out <dir> --query style=dahoa` | Đo ngân sách 25 cảnh phòng tập và bản đồ (`--maps`, `--parts 1`, `--break 1`, `--spots tong_mon,cong`, `--snap 1`). |
 | `pnpm shots dienvo --out <dir> --query style=dahoa --fx <ids> --gate 1` | Cổng duyệt VFX chiêu người chơi & `mon_*` (`--floor light`, `--repeat 3`, `--fxperf 1`, `--layersoff`). |
 
+**Nền phòng tập (29/11, người dùng chốt):** MẶC ĐỊNH của phòng là `dahoa` ("Dạ Họa (xem hình)", `DienVoRoom.floor`, `dienVoRoom.ts`; F3 → "Nền và màu" hiện đúng nền đang dùng). Chỉ đổi mặc định của PHÒNG; `?style=` của cả game không đổi. Công cụ đo KHÔNG được dựa vào mặc định: `waitLevel` (`tools/perf/src/lib/game.ts`) đặt nền chấm tường minh `dark` ngay khi vào `dien_vo` cho mọi kịch bản (cổng `--gate`, `--fxperf`, `labui`, `roomperf`, `xuong`, `zonecheck`, `bossscan`, bộ ảnh gốc…), nên số đo vẫn so được với trước khi đổi. Đổi bằng biến môi trường `DV_FLOOR=dark|light|grass|snow|dahoa`; `DV_FLOOR=room` giữ mặc định của phòng (chỉ để kiểm chính nó); `--floor` của `dienvo` vẫn ghi đè sau cùng. Đo trên nền `dahoa` cho số khác (sàn sáng hơn nên che/đặc cao hơn; ví dụ 29/11 `skl_kiem_khi_tram` che 41% nền tối → 70% nền dahoa): đừng so số giữa hai nền. Cổng đơn lượt dao động ±10 điểm giữa hai lần chạy cùng cấu hình (vd `boss_han_giao__slam` che 32% và 45% cùng nền tối); dùng `--repeat 3` khi cần kết luận.
+
+**Ngân sách nền `dahoa` (roomperf 29/11, 25 cảnh, high, WebGPU, perf.lock, `?style=dahoa`; 0 cảnh vượt ngân sách, 0 lỗi console):** so với nền chấm tối cùng lượt: +7 draw call (phông + biển sương; vd `soi_vo_the` 41 → 48, `boss` 50 → 57, `crowd_8_danh` 100 → 107), +≈6k tam giác (262k → 268k), texture không đổi (289–345 MB), CPU/khung trung vị +0,4–0,6 ms (≈2,0–2,2 → 2,5–2,6 ms; phòng đông 8 bot đánh 3,63 → 3,69 ms, p95 4,8 → 5,2 ms; luôn dưới 8 ms), GPU/khung thấp hơn (≈1,5 → ≈1,0 ms), 115–120 fps cả hai.
+
+**Ngoại lệ có chủ đích — 3 vạch báo GIỮ ĐẶC:** `mon_warn__boss_kim_da_ma_hau__slam`, `mon_warn__boss_kim_da_ma_hau__chant`, `mon_warn__boss_han_giao__chant`. Làm mỏng theo chuẩn đỏ mỏng thì độ phủ vùng trúng thật tụt 93–99% → 27–40% (`zonecheck`); người dùng chọn ưu tiên đọc vùng nguy hiểm hơn việc không che thân. Danh sách + lý do ở `tools/vfx/soft-warn.json` (`keepSolid`, `_keepSolid`); tên cũng nằm trong `tools/vfx/hand-fixed.json` để bộ sinh không ghi đè. Cổng `--gate` đọc `keepSolid` và in `NGOẠI LỆ` thay vì tính hỏng (hỏng "che thân" của ba tên này không làm rớt cổng). Không đổi hình ba vạch này.
+
 ---
 
 ## 5. Tóm tắt kết quả đã khóa & Việc tồn đọng (tính đến 29/11)
@@ -73,5 +79,5 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
 - **Tồn đọng đang mở:**
   - **VRAM texture 344–374 MB / 512 MB** trong phòng tập (161 MB dạng RGBA8 chưa nén, chưa giải phóng texture giữa các cảnh); CPU rảnh tăng +22% (1,8 → 2,2 ms) chưa rõ commit gốc.
   - **Animation:** `PM_Sprint_To_Idle` / `PM_Run_To_Idle` giật đùi 1.700–2.700°/s (cần sửa `blendBases`); `boss_kinh_nguyet_chan_quan` gãy clip `run` (+44% trượt) và giật 3.363°/s ở `attack`; 29/94 quái mô hình khối và 7 boss Cửu Kiều chưa có GLB/clip; `boss_van_hai_kinh_vuong` pha 3 phát nhầm `ui_error`.
-  - **VFX quái:** 3 vụ nổ chìm nền (`boss_kim_da_ma_hau__slam`, `boss_tam_thu_nguc_khuyen__chant`, `boss_tu_quang_duc_chu__chant`) chưa sửa; **42 vạch báo đời cũ che thân** tạm dừng sửa để người dùng chơi thử quyết định đánh đổi độ nổi (27% → 16%).
+  - **VFX quái:** 3 vụ nổ chìm nền (`boss_kim_da_ma_hau__slam`, `boss_tam_thu_nguc_khuyen__chant`, `boss_tu_quang_duc_chu__chant`) chưa sửa; **42 vạch báo đời cũ**: 39 đã làm mỏng (đỏ mỏng), 3 giữ đặc có chủ đích (xem 'Ngoại lệ có chủ đích' ở mục 4).
   - **Chưa có:** đo trên GPU tích hợp / 1080p WebGL2 Dạ Họa.

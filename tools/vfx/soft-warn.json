@@ -51,5 +51,10 @@
    0.15
   ]
  },
- "_exception": "Kim Dạ Ma Hậu slam/chant và Hàn Giao chant GIỮ ĐẶC (0,9/0,95): chuẩn mỏng làm phủ vùng thật tụt 93-99% → 22-39% (zonecheck 29/11); thử 0,3/0,2 và 0,5/0,35 thì che 69-82% mà phủ vẫn 39-62%. Đánh đổi che thân ↔ độ phủ, chờ người dùng quyết."
+ "keepSolid": [
+  "mon_warn__boss_kim_da_ma_hau__slam",
+  "mon_warn__boss_kim_da_ma_hau__chant",
+  "mon_warn__boss_han_giao__chant"
+ ],
+ "_keepSolid": "NGOẠI LỆ CÓ CHỦ ĐÍCH (người dùng chốt 29/11): ba vạch này GIỮ ĐẶC (0,9/0,95), không áp chuẩn mỏng. Làm mỏng thì độ phủ vùng trúng thật tụt 93-99% → 27-40% (zonecheck 29/11; thử 0,3/0,2 và 0,5/0,35 thì che 69-82% mà phủ vẫn 39-62%): người dùng ưu tiên ĐỌC ĐƯỢC VÙNG NGUY HIỂM hơn không che thân. Cổng VFX (pnpm shots dienvo --gate) đọc danh sách này và in NGOẠI LỆ thay vì HỎNG; tên cũng nằm ở hand-fixed.json để bộ sinh không ghi đè. Không đổi hình ba vạch này."
 }

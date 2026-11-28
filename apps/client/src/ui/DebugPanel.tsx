@@ -621,7 +621,7 @@ function StyleLab() {
   );
 }
 function LookLab() {
-  const [floor, setFloor] = useState<string>('dark');
+  const [floor, setFloor] = useState<string>(() => (Game.current?.vdWonders as { floor?: string } | null)?.floor ?? 'dahoa');
   const [pal, setPal] = useState<string>(() => Game.current?.labPalette ?? '');
   const quality = useUI((s) => s.quality);
   const backend = useUI((s) => s.debug?.perf.backend ?? '');
