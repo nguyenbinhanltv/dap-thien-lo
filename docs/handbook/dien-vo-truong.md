@@ -614,6 +614,8 @@ Cửa sổ Lệnh GM gửi lệnh qua `C.GM` (`apps/client/src/game/debug/gmRpc.
 
 ## Sprite → code (procSprites, 28/11)
 
+**KẾT LUẬN (người dùng chốt 28/11 22:33): DỪNG hướng sprite → code.** Giữ hạ tầng (`PROC_TILES`, `PROC_TRIAL`, `?procfx=0|trial`) và hai ô đã đạt (`kiem_flash`, `dao_flash`); không thử thêm ô nào. Lý do: sau ~13 ô thử chỉ 2 đạt, số cổng không phân biệt được nét vẽ, atlas chưa nhỏ đi.
+
 Thay ô sprite vẽ tay bằng shader TSL giải tích (`apps/client/src/render/vfx/procSprites.ts`). Ô thủ tục trả (độ sáng, độ sáng, độ sáng, alpha) như một ô vẽ tay, cắm vào `spriteNodesFor(group, tile)` (`render/vfx/stylized.ts`) nên bảng màu theo `spriteStyle`, độ tan, seed và JSON fx giữ nguyên. Mỗi ô trong `PROC_TILES` có một loại vật liệu `proc_<tên ô>` (`render/materials/vfx.ts`, nạp trước ở `game/fx/vfx.ts`); `fxTimeline.mesh()` chọn loại này khi tên ô có trong bảng. **Cờ `?procfx=0` tắt ô thủ tục và trả về sprite (so A/B); mặc định BẬT cho các ô đã qua cổng** (có mặt trong `PROC_TILES`; `art.ts` và JSON fx không đổi).
 
 Quy trình chấm mỗi ô (chỉ thay khi đạt): ảnh sprite cạnh code ở 3 mốc thời gian; cổng VFX của mọi chiêu dùng ô (`pnpm shots dienvo --query "style=dahoa&procfx=0|1&mute=1" --fx <id> --gate 1 --floor light --repeat 3`, so trung vị che/nổi); `--fxperf 1 --repeat 3` (khung không tăng quá 0,1 ms mỗi chiêu); tự nhìn ảnh, ghi lý do.
@@ -632,3 +634,56 @@ Quy trình chấm mỗi ô (chỉ thay khi đạt): ảnh sprite cạnh code ở
 **Nhóm quái `hai`, `tinh`, `dong`, `kieu` (28/11 tối, KHÔNG ô nào thay):** xem ảnh 17 ô ứng viên: phần lớn là tranh vẽ (vòng bọt nước, mặt trăng, mây, chùm tinh thể, sét tím) → giữ sprite. Thử bốn ô hình học nhất qua bảng thử: `dong_bell`, `kieu_bell` (vòng đồng tâm), `nguyet_beam` (tia ngang), `nguyet_slash` (lưỡi liềm). Cổng lặp 2 lần trên 7 fx quái: che chênh ≤ 1 điểm, nổi chênh ≤ 1 so với sprite, 0 lỗi console — nhưng ẢNH kém bản vẽ ở cả bốn (vòng code trắng xám mảnh, mất quầng vàng và tia tỏa; tia và lưỡi liềm ra vạch trắng cứng, mất chùm vệt lông vũ và đốm sáng) → giữ sprite, mã bốn ô đã gỡ. **Kết luận sau ~13 ô thử: số cổng (che/nổi) không phân biệt được nét vẽ; chỉ ô thuần hình học không có nét bút (sao chớp) mới đạt.** Ô L còn lại trong báo cáo gốc đa số có nét bút/khói vẽ tay, nên hướng này gần hết dư địa; atlas cũng chưa nhỏ đi vì chỉ đóng lại được khi cả nhóm đạt.
 - Công cụ còn lại: `PROC_TRIAL` + `?procfx=trial` (ô đang chấm không đổi hình ở bản làm việc dùng chung); phòng thử phát được timeline quái/boss (`labFx` tra thêm `MON_FX`), nên `pnpm shots dienvo --fx mon_boom_* --gate 1` chấm được fx quái. Lượt chấm đầu cho thấy `mon_boom_circle__boss_dinh_linh__slam` (che 75%), `boss_kieu_thu__slam` (55%), `elite_liet_cot_bao__leap` (61%) HỎNG cổng vì che thân ở chính bản sprite (việc của tuyến fx).
 - **Đã sửa ba fx đó (28/11 tối, chỉ sửa JSON `mon_boom_circle__*`; vạch báo đỏ/cam ở `mon_warn__*` không đổi), cổng lặp 3 lần:** Đỉnh Linh slam 75% → 39%, Kiều Thủ slam 55% → 27%, Liệt Cốt Báo leap 61% → 29%; nổi 16–18%; `--fxperf` khung TB 8,33 ms bằng nền, draw đỉnh +7/+7/+11. Cách sửa: lớp nằm phẳng hạ sát đất (0,06–0,1 m, thân nạn nhân che lại chúng); sprite dựng đứng ở giữa vùng nâng lên trên đầu, rút ngắn, hoặc thu về vành vùng. **Hai bẫy khi chỉnh fx quái:** (1) `scale` của sprite là NỬA cạnh (vết nứt `scale` 4 phủ vòng đường kính 8 m), nên "scale 2" vẫn rộng 4 m; (2) `offset` z ÂM là phía trước nạn nhân (về phía người ra chiêu / camera trong phòng thử) nên sprite đứng ở đó chắn thân; đặt z dương. Khi không rõ lớp nào che: `--layersoff <chỉ số>` tắt từng nhóm lớp rồi đọc số che. Lưu ý: ba file này sinh từ `tools/vfx/gen-fx-a6.py` / `gen-fx-mon.py`; bộ sinh CHƯA được cập nhật, chạy lại sẽ ghi đè.
+
+## Quét cổng VFX toàn bộ fx quái và boss (28–29/11)
+
+`pnpm shots dienvo --query "style=dahoa&mute=1" --fx <≤25 id> --gate 1 --floor light`, 9 lô 25 fx (mỗi lô ~8 phút, nhả khóa trình duyệt và nghỉ 60 s giữa lô), một lượt mỗi fx; 224 timeline `mon_*`. Ngưỡng cổng: che thân ≤ 45%, nổi ≥ 13%.
+
+| Loại | Tổng | Đạt | Hỏng |
+| --- | --- | --- | --- |
+| `mon_boom_circle` | 43 | 23 | 17 che thân, 3 chìm vào nền |
+| `mon_boom_cone` | 23 | 23 | 0 |
+| `mon_boom_line` | 38 | 38 | 0 |
+| `mon_warn` (vạch tròn) | 44 | 23 | 21 che thân |
+| `mon_warn_cone` | 23 | 22 | 1 (che thân + phủ màn hình) |
+| `mon_warn_line` | 38 | 18 | 20 che thân |
+| khác (`mon_cast` 10, `mon_bolt_*`, `mon_death`, `mon_face*`) | 15 | 15 | 0 |
+
+**17 vụ nổ vòng tròn che thân: ĐÃ SỬA** (trung vị 3 lượt; `--fxperf --repeat 3`: khung TB 8,32–8,34 ms so với nền 8,33 ms, draw đỉnh +5…+10; 0 lỗi console):
+
+| Timeline `mon_boom_circle__…` | Che trước | Che sau | Nổi sau |
+| --- | --- | --- | --- |
+| `boss_dao_linh__slam` | 49% | 39% | 15% |
+| `boss_hu_anh_chu__slam` | 69% | 42% | 17% |
+| `boss_phu_chu__slam` | 45% | 23% | 18% |
+| `boss_tam_thu_nguc_khuyen__slam` | 45% | 36% | 17% |
+| `boss_tan_hoa_kiem_co__leap` | 47% | 35% | 18% |
+| `boss_thien_khuyet_thu_linh__slam` | 67% | 29% | 15% |
+| `boss_thon_mach_ngo_cong_vuong__chant` | 47% | 42% | 23% |
+| `boss_thu_khich_duc_chu__slam` | 69% | 30% | 17% |
+| `boss_van_hai_kinh_vuong__chant` | 46% | 41% | 17% |
+| `boss_van_hai_kinh_vuong__slam` | 49% | 40% | 17% |
+| `boss_xich_tan_cu_khoi__slam` | 60% | 39% | 14% |
+| `elite_ho_mach_khoi_tuong__leap` | 57% | 33% | 23% |
+| `elite_hoi_giac_cu_thu__leap` | 52% | 26% | 13% |
+| `elite_loi_van_su_vuong__caster` | 75% | 22% | 15% |
+| `elite_loi_van_su_vuong__leap` | 75% | 24% | 15% |
+| `elite_may_lang_vuong__leap` | 47% | 11% | 17% |
+| `elite_xich_sa_ngo_cong__burrow` | 57% | 32% | 25% |
+
+Cách sửa: `python tools/vfx/fix_cover.py <tên...>` (quy tắc chung, không phụ thuộc hướng camera: lớp phẳng hạ sát đất; sprite đứng ở tâm thu nhỏ, nâng đáy lên 1 m, rút ≤ 0,45 s; sprite đứng quanh tâm đẩy ra vành 2,6–3,4 m và thu nửa cạnh ≤ d/1,6). 14/17 đạt ngay; ba fx chỉnh tay thêm vì quy tắc không đụng decal và alpha: Vân Hải Kình Vương chant/slam (decal nước 0,95 → 0,6, xoáy/bọt/tia/cột nước nhạt đi), Xích Tân Cự Khôi slam (sau khi thu sprite thì nổi tụt còn 13% → tăng lại alpha vết nứt, gai, bụi). `elite_hoi_giac_cu_thu__leap` nổi 13% là sát ngưỡng.
+
+**Chốt bảo vệ bộ sinh (sau sự cố 28/11 22:58: bộ sinh chạy lại ghi đè 4 file đang sửa dở):** `tools/vfx/hand-fixed.json` liệt kê 20 timeline đã sửa tay (17 file trên + Đỉnh Linh, Kiều Thủ, Liệt Cốt Báo); `mon_helpers.write` (dùng bởi `gen-fx-a1…a6`), `gen-fx-mon.py`, `gen-fx-han-giao.py` BỎ QUA các tên đó và in `[giữ]`. Sinh lại một file: gỡ tên khỏi danh sách hoặc `VFX_REGEN_FROZEN=1`, sinh, áp lại `fix_cover.py`, chấm cổng. `VFX_FX_OUT=<thư mục>` cho bộ sinh ghi ra chỗ khác để chạy thử (đã kiểm: 9 bộ sinh ra thư mục tạm, 20 file được giữ, 201 file còn lại giống hệt repo). Quy tắc gỡ che thân CHƯA nằm trong bộ sinh: fx vòng tròn sinh mới phải áp `fix_cover.py` rồi chấm.
+
+**3 vụ nổ chìm vào nền (CHỈ LIỆT KÊ, chưa sửa):** `boss_kim_da_ma_hau__slam` (nổi 13%), `boss_tam_thu_nguc_khuyen__chant` (12%), `boss_tu_quang_duc_chu__chant` (12%).
+
+**42 vạch báo che thân (CHỈ LIỆT KÊ, KHÔNG sửa — điều phối chốt 28/11 23:10: đánh đổi thiết kế, người dùng chơi thử rồi quyết):** vạch báo đời cũ là mảng đỏ đặc, nhân vật đứng trong vùng gần như mất hình; vạch đời A6 theo chuẩn "đỏ mỏng" (#651/#663) đạt cả 33/33 (che ~41%, nổi 16%). Áp chuẩn đỏ mỏng sẽ làm vạch nhạt đi (nổi ~27% → ~16%) và có thể lùi phần độ phủ đã chỉnh cho Kim Dạ Ma Hậu. Ảnh mẫu: artifact phiên -307 `vach-bao-che-than-mau.png`. Theo đời bộ sinh (tên, % che; không tiền tố = vạch tròn):
+- **A1** (12): `boss_dia_mach_long__chant` 86%, `boss_huyet_lang_vuong__slam` 85%, `boss_kiem_khoi__slam` 85%, `boss_thach_tam_khoi_vuong__leap` 84%, `boss_thon_mach_ngo_cong_vuong__burrow` 85%, `boss_thon_mach_ngo_cong_vuong__chant` 85%, `boss_thon_mach_ngo_cong_vuong__slam` 85%, `boss_thu_mo_tuong__chant` 86%, `line:boss_dia_mach_long__line` 78%, `line:boss_kiem_khoi__sweep` 79%, `line:boss_thach_tam_khoi_vuong__line` 79%, `line:boss_thu_mo_tuong__sweep` 79%
+- **A2** (5): `boss_kinh_nguyet_chan_quan__slam` 85%, `boss_van_hai_kinh_vuong__chant` 85%, `boss_van_hai_kinh_vuong__slam` 86%, `line:boss_kinh_nguyet_chan_quan__line` 78%, `line:boss_van_hai_kinh_vuong__line` 77%
+- **A3** (6): `elite_ho_mach_khoi_tuong__leap` 85%, `elite_liet_cot_bao__leap` 85%, `elite_loi_van_su_vuong__caster` 85%, `elite_loi_van_su_vuong__leap` 85%, `elite_xich_sa_ngo_cong__burrow` 85%, `line:elite_kinh_dien_ma_quan__line` 79%
+- **A5** (2): `line:boss_tam_thu_nguc_khuyen__line` 45%, `line:boss_thu_khich_duc_chu__line` 46%
+- **A5b** (14): `boss_kim_da_ma_hau__chant` 86%, `boss_kim_da_ma_hau__slam` 86%, `cone:elite_thach_tuong_dai_tuong__caster` 63%, `line:boss_kim_da_ma_hau__line` 76%, `line:boss_tan_hoa_kiem_co__charge` 52%, `line:boss_tan_hoa_kiem_co__line` 48%, `line:boss_tu_nhan_ma_tuong__line` 50%, `line:boss_tu_nhan_ma_tuong__sweep` 48%, `line:elite_cot_kiem_thong_linh__line` 50%, `line:elite_kd_huyet_giac_ma_tuong__charge` 51%, `line:elite_kd_huyet_giac_ma_tuong__line` 48%, `line:elite_thach_tuong_dai_tuong__line` 51%, `line:elite_tt_cot_kiem__charge` 51%, `line:elite_tt_cot_kiem__line` 51%
+- **Hàn Giao** (2): `boss_han_giao__chant` 85%, `boss_han_giao__slam` 86%
+- **chưa rõ bộ sinh** (1): `boss_dia_mach_long__slam` 85%
+
+Bài học vận hành: script quét theo lô phải liệt kê lô bằng danh sách cố định (không dùng glob `chunk-*` khi thư mục đã có file kết quả cùng tiền tố); dừng job nền thì diệt cả tiến trình con và kiểm khóa trình duyệt, cổng dev.
