@@ -1942,5 +1942,15 @@
   "ui.lab.pal.fav_add": "Đánh dấu yêu thích",
   "ui.lab.pal.fav_del": "Bỏ yêu thích",
   "ui.lab.pal.back": "Quay lại",
-  "ui.lab.pal.hint": "↑↓ chọn · Enter mở · Esc đóng · Ctrl/⌘ K bật tắt"
+  "ui.lab.pal.hint": "↑↓ chọn · Enter mở · Esc đóng · Ctrl/⌘ K bật tắt",
+  "ui.gm.lab.edit.state_on": "Đang chỉnh",
+  "ui.gm.lab.edit.state_off": "Chưa bật",
+  "ui.gm.lab.edit.legend": "◎ Đạo cụ · ◇ Điểm sân đấu · ◆ Điểm sân boss · vòng tròn = vùng va chạm",
+  "ui.gm.lab.edit.s_saving": "Đang lưu…",
+  "ui.gm.lab.edit.s_saved": "Đã lưu lúc {at}",
+  "ui.gm.lab.edit.s_fail": "Lỗi lưu: {err}",
+  "ui.gm.lab.edit.ask": "Có thay đổi chưa lưu. Tắt chỉnh phòng thì làm gì?",
+  "ui.gm.lab.edit.ask_save": "Lưu rồi tắt",
+  "ui.gm.lab.edit.ask_drop": "Bỏ thay đổi, tắt",
+  "ui.gm.lab.edit.ask_keep": "Giữ lại, tiếp tục chỉnh"
 }

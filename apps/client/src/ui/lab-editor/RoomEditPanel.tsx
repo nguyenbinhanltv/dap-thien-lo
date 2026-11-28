@@ -1,13 +1,14 @@
 // Bảng "Chỉnh phòng" của Diễn Võ Trường (V3): bật chế độ kéo thả, thêm / xoay / phóng / xóa đạo cụ, đèn và điểm gọi quái, lưu vào file
 // bố cục, và nhật ký dữ liệu vừa nạp lại tức thì. Dùng lớp CSS của bảng F3 (`debug-row`) nên nhúng thẳng được vào tab Diễn Võ; khi chưa
 // nhúng thì mở bằng F4 (`mount.tsx`). Chỉ có ở bản dev.
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { t } from '@dtl/content';
 import { DIEN_VO_PROPS, HAND_PROPS, PROP_LIB } from '@dtl/shared';
 import { labAuto, roomEditor, zoneOverlay } from '../../game/editor/boot';
 import { hotEntries, onHotData } from '../../game/editor/hotData';
 import type { RoomEditState } from '../../game/editor/roomEdit';
 import { Button } from '../u2/win';
+import './lab-editor.css';
 
 const LAMP = 'prop_den_da';
 const OFF: RoomEditState = {
@@ -45,18 +46,104 @@ export function RoomEditPanel() {
   const hot = useSyncExternalStore(onHotData, hotEntries);
   const [propId, setPropId] = useState('prop_da_dung');
   const [replay, setReplay] = useState(labAuto.fxReplay);
+  const [askOff, setAskOff] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const msgKey = st.msg?.key ?? '';
+  useEffect(() => {
+    if (msgKey === 'ui.gm.lab.edit.msg.saved') setSavedAt(Date.now());
+  }, [msgKey, st.msg]);
+  // Trạng thái lưu một chỗ: Đang lưu / Lỗi lưu / Chưa lưu / Đã lưu hh:mm:ss / Khớp file.
+  const saveState = st.saving ? 'saving' : msgKey === 'ui.gm.lab.edit.msg.saveFail' ? 'fail' : st.dirty ? 'dirty' : savedAt ? 'saved' : 'clean';
+  const saveText =
+    saveState === 'saving'
+      ? t('ui.gm.lab.edit.s_saving')
+      : saveState === 'fail'
+        ? t('ui.gm.lab.edit.s_fail', { err: String(st.msg?.p?.err ?? '') })
+        : saveState === 'dirty'
+          ? t('ui.gm.lab.edit.dirty')
+          : saveState === 'saved'
+            ? t('ui.gm.lab.edit.s_saved', { at: hhmmss(savedAt ?? 0) })
+            : t('ui.gm.lab.edit.clean');
   // Danh sách chọn: món đang có trong phòng trước, rồi tới prop đặt tay của các bản đồ và thư viện prop.
   const ids = useMemo(() => [...new Set([...DIEN_VO_PROPS, ...HAND_PROPS, ...PROP_LIB].map((p) => p.id))].filter((id) => id !== LAMP), []);
   const sel = st.selInfo;
+  useEffect(() => {
+    if (!st.on || !st.dirty) setAskOff(false);
+  }, [st.on, st.dirty]);
   return (
     <div className="lab-edit" data-on={st.on ? '1' : '0'} data-dirty={st.dirty ? '1' : '0'}>
-      <div className="debug-row wrap">
-        <Button size="s" variant="primary" pressed={st.on} disabled={!ed} data-act="toggle" onClick={() => ed?.toggle()}>
-          {st.on ? t('ui.gm.lab.edit.off') : t('ui.gm.lab.edit.on')}
-        </Button>
-        <span className="lab-edit-count">
-          {t('ui.gm.lab.edit.count', { props: st.props, lamps: st.lamps, arena: st.spawns.arena, boss: st.spawns.boss })}
-        </span>
+      <div className="lab-edit-bar">
+        <div className="debug-row wrap">
+          <Button
+            size="s"
+            variant="primary"
+            pressed={st.on}
+            disabled={!ed}
+            data-act="toggle"
+            onClick={() => (st.on && st.dirty ? setAskOff(true) : ed?.toggle())}
+          >
+            {st.on ? t('ui.gm.lab.edit.off') : t('ui.gm.lab.edit.on')}
+          </Button>
+          <span className="lab-edit-state" data-state={st.on ? 'on' : 'off'}>
+            {t(st.on ? 'ui.gm.lab.edit.state_on' : 'ui.gm.lab.edit.state_off')}
+          </span>
+          <span className="lab-edit-file mono">props.dienvo.layout.json</span>
+        </div>
+        {st.on && (
+          <div className="debug-row wrap">
+            <Button size="s" disabled={!st.undo} data-act="undo" onClick={() => ed?.undo()}>
+              {t('ui.gm.lab.edit.undo', { n: st.undo })}
+            </Button>
+            <Button size="s" variant="primary" disabled={!st.dirty || st.saving} data-act="save" onClick={() => void ed?.save()}>
+              {t('ui.gm.lab.edit.save')}
+            </Button>
+            <Button size="s" disabled={!st.dirty || st.saving} data-act="revert" onClick={() => void ed?.revert()}>
+              {t('ui.gm.lab.edit.revert')}
+            </Button>
+            <span className="lab-edit-save" data-save={saveState} role="status">
+              {saveText}
+            </span>
+          </div>
+        )}
+        {askOff && (
+          <div className="debug-row wrap lab-edit-ask" role="alertdialog" aria-label={t('ui.gm.lab.edit.ask')}>
+            <span>{t('ui.gm.lab.edit.ask')}</span>
+            <Button
+              size="s"
+              variant="primary"
+              data-act="askSave"
+              onClick={() =>
+                void (async () => {
+                  await ed?.save();
+                  setAskOff(false);
+                  if (!ed?.state().dirty) ed?.toggle();
+                })()
+              }
+            >
+              {t('ui.gm.lab.edit.ask_save')}
+            </Button>
+            <Button
+              size="s"
+              data-act="askDrop"
+              onClick={() =>
+                void (async () => {
+                  await ed?.revert();
+                  setAskOff(false);
+                  ed?.toggle();
+                })()
+              }
+            >
+              {t('ui.gm.lab.edit.ask_drop')}
+            </Button>
+            <Button size="s" data-act="askKeep" onClick={() => setAskOff(false)}>
+              {t('ui.gm.lab.edit.ask_keep')}
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="debug-row wrap lab-edit-legend">
+        <span>{t('ui.gm.lab.edit.legend')}</span>
+        <span className="lab-edit-count">{t('ui.gm.lab.edit.count', { props: st.props, lamps: st.lamps, arena: st.spawns.arena, boss: st.spawns.boss })}</span>
       </div>
       {st.on && (
         <>
@@ -118,18 +205,6 @@ export function RoomEditPanel() {
               </Button>
             </div>
           )}
-          <div className="debug-row wrap">
-            <Button size="s" disabled={!st.undo} data-act="undo" onClick={() => ed?.undo()}>
-              {t('ui.gm.lab.edit.undo', { n: st.undo })}
-            </Button>
-            <Button size="s" variant="primary" disabled={!st.dirty || st.saving} data-act="save" onClick={() => void ed?.save()}>
-              {t('ui.gm.lab.edit.save')}
-            </Button>
-            <Button size="s" disabled={!st.dirty || st.saving} data-act="revert" onClick={() => void ed?.revert()}>
-              {t('ui.gm.lab.edit.revert')}
-            </Button>
-            <span className="lab-edit-dirty">{st.dirty ? t('ui.gm.lab.edit.dirty') : t('ui.gm.lab.edit.clean')}</span>
-          </div>
           <div className="debug-row wrap lab-edit-hint">
             <span>{t('ui.gm.lab.edit.hintSpawn')}</span>
           </div>
