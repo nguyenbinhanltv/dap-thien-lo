@@ -89,11 +89,11 @@ export default {
     };
     /** Khung F3 không đè chat, thanh máu/linh lực và nằm trọn trong màn hình. */
     const frameOk = () =>
-      pg.evaluate(() => {
-        const p = document.querySelector('.debug-panel')!.getBoundingClientRect();
-        const hit = (sel: string) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; });
+      pg.evaluate(`(() => {
+        var p = document.querySelector('.debug-panel').getBoundingClientRect();
+        function hit(sel) { return [].slice.call(document.querySelectorAll(sel)).some(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; }); }
         return { inView: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight, chat: hit('.u2h-chat'), bars: hit('.u2h-barrow'), w: Math.round(p.width), h: Math.round(p.height), y: Math.round(p.top) };
-      });
+      })()`) as Promise<{ inView: boolean; chat: boolean; bars: boolean; w: number; h: number; y: number }>;
 
     if (want('tools')) {
       // Chip cạnh thanh chiêu (nhắc chọn nhánh, phân thân) phải nằm trên MỘT dòng, không bị ép thành cột chữ.

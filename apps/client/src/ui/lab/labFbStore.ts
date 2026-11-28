@@ -67,7 +67,12 @@ export async function labGm(cmd: string): Promise<boolean> {
   emit();
   let fb: LabFb;
   try {
-    const m = await gmRun(cmd.split(/\s+/));
+    let m = await gmRun(cmd.split(/\s+/));
+    // Server giãn lệnh theo nhịp tick: lệnh tới sát nhau có thể bị trả 'rate' dù khoảng giãn phía client đã đủ. Lệnh chưa chạy nên thử lại an toàn.
+    for (let i = 0; i < 3 && !m.ok && m.e === 'rate'; i++) {
+      await new Promise((x) => window.setTimeout(x, 120));
+      m = await gmRun(cmd.split(/\s+/));
+    }
     for (const l of m.m) pushLog(l, 'chat');
     fb = m.ok
       ? { n: ++seq, cmd, phase: 'ok', lines: m.m, at: Date.now() }

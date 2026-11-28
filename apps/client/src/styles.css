@@ -1033,7 +1033,7 @@ kbd {
   position: absolute;
   left: 14px;
   /* Cột trái: dưới khung nhân vật, trên khung chat (không đè chat/thanh máu); MỘT vùng cuộn (.debug-scroll), đầu và dải phản hồi ghim. */
-  top: 76px;
+  top: 92px;
   bottom: calc(var(--h-chat-h, 150px) + var(--h-safe, 12px) + 8px);
   width: 400px;
   display: flex;
@@ -1165,6 +1165,16 @@ kbd {
 .debug-row label span {
   flex: 0 0 76px;
   color: var(--u-x-rgba-255-255-255-0-6);
+}
+.debug-row input:not([type='checkbox']):not([type='range']) {
+  height: 24px;
+  min-width: 0;
+  padding: 0 6px;
+  font: inherit;
+  color: var(--u-p-text);
+  background: var(--u-p-night-0);
+  border: 1px solid var(--u-p-edge-dim);
+  border-radius: 3px;
 }
 .debug-row select {
   flex: 1;
