@@ -99,8 +99,9 @@ function Field({ p, value, onChange }: { p: GmParam; value: string; onChange: (v
   );
 }
 
-function CmdRow({ c }: { c: GmCmd }) {
-  const [v, setV] = useState<GmValues>(() => gmDefaults(c));
+/** Một hàng lệnh có ô tham số. `init` phục hồi tham số từ lịch sử; `onRun` báo lệnh vừa gửi (palette ghi lịch sử). */
+export function CmdRow({ c, init, onRun }: { c: GmCmd; init?: GmValues; onRun?: (v: GmValues) => void }) {
+  const [v, setV] = useState<GmValues>(() => ({ ...gmDefaults(c), ...init }));
   const cmd = gmBuild(c, v);
   const busy = useLabBusy(cmd ?? undefined);
   const help = t('gm.cmd.' + c.name);
@@ -111,11 +112,22 @@ function CmdRow({ c }: { c: GmCmd }) {
       {c.params.map((p) => (
         <Field key={p.k} p={p} value={v[p.k] ?? ''} onChange={(x) => setV((o) => ({ ...o, [p.k]: x }))} />
       ))}
-      <Button size="s" variant="primary" disabled={!cmd || busy} aria-busy={busy || undefined} title={cmd ? '/gm ' + cmd : undefined} onClick={() => cmd && run(cmd)}>
+      <Button size="s" variant="primary" disabled={!cmd || busy} aria-busy={busy || undefined} title={cmd ? '/gm ' + cmd : undefined} onClick={() => {
+          if (!cmd) return;
+          run(cmd);
+          onRun?.(v);
+        }}>
         {busy ? t('ui.lab.fb.busy') : t('ui.gm.lab.gm.run')}
       </Button>
       {c.extra?.map((x) => (
-        <Button key={x.k} size="s" onClick={() => run(x.cmd)}>
+        <Button
+          key={x.k}
+          size="s"
+          onClick={() => {
+            run(x.cmd);
+            onRun?.(v);
+          }}
+        >
           {t('ui.gm.extra.' + x.k)}
         </Button>
       ))}

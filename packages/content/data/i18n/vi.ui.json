@@ -1931,5 +1931,16 @@
   "ui.lab.st.meter_on": "Đang đo DPS",
   "ui.lab.st.meter_off": "Chưa đo",
   "ui.lab.st.mon": "{name} · pha {phase} · {hp}%",
-  "ui.lab.st.loop": "Lặp chiêu {k}"
+  "ui.lab.st.loop": "Lặp chiêu {k}",
+  "ui.lab.pal.title": "Tìm lệnh",
+  "ui.lab.pal.open": "Tìm lệnh",
+  "ui.lab.pal.ph": "Gõ tên lệnh, từ không dấu hoặc mã lệnh…",
+  "ui.lab.pal.empty": "Không có lệnh khớp",
+  "ui.lab.pal.none": "Chưa có lệnh yêu thích hay gần đây — gõ để tìm",
+  "ui.lab.pal.fav_recent": "Yêu thích · Gần đây",
+  "ui.lab.pal.recent": "gần đây",
+  "ui.lab.pal.fav_add": "Đánh dấu yêu thích",
+  "ui.lab.pal.fav_del": "Bỏ yêu thích",
+  "ui.lab.pal.back": "Quay lại",
+  "ui.lab.pal.hint": "↑↓ chọn · Enter mở · Esc đóng · Ctrl/⌘ K bật tắt"
 }

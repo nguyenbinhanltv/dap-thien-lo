@@ -45,7 +45,7 @@ export const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05
 export default {
   name: 'labui',
   desc: 'Diễn Võ Trường, khu Giao diện: bấm nút công cụ mới, đo tương phản chữ HUD trên nền thật, kiểm giảm chuyển động',
-  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel] [--win char,wardrobe] [--winwait 900]',
+  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel,palette] [--win char,wardrobe] [--winwait 900]',
   env: { RATE_LIMIT_EXEMPT: 'loopback' },
   async run(r) {
     const query = opt('--query', '');
@@ -484,6 +484,57 @@ export default {
       await pg.evaluate(() => void (window.__game!.timeScale = 1));
       await pg.keyboard.press('F3');
       await sleep(300);
+    }
+
+    if (want('palette')) {
+      // Palette lệnh Ctrl+K: mở, tìm không dấu, chọn bằng phím, chạy lệnh cố định, lịch sử/yêu thích, Esc đóng, phím không lọt sang game.
+      const e0 = r.errors.length;
+      const tgt0 = (await pg.evaluate(`window.__game.targetId`)) as string;
+      await pg.keyboard.press('Control+k');
+      await sleep(300);
+      const opened = await pg.locator('.lab-pal').count();
+      check('Ctrl+K mở palette lệnh, ô tìm giữ focus', opened === 1 && (await pg.evaluate(`document.activeElement && document.activeElement.classList.contains('lab-pal-q')`)) === true, `${opened} cửa sổ`);
+      await pg.keyboard.type('goi quai');
+      await sleep(250);
+      const k1 = await pg.locator('.lab-pal-list li[data-sel="1"]').getAttribute('data-key');
+      check('gõ "goi quai" (không dấu) → lệnh spawn ở đầu danh sách', k1 === 'spawn', String(k1));
+      await pg.keyboard.press('Control+a');
+      await pg.keyboard.type('do lai tu');
+      await sleep(250);
+      const k2 = await pg.locator('.lab-pal-list li[data-sel="1"]').getAttribute('data-key');
+      check('gõ "do lai tu" → lệnh "Đo lại từ 0" (dps start)', k2 === 'q:dps start', String(k2));
+      await pg.keyboard.press('ArrowDown');
+      await pg.keyboard.press('ArrowUp');
+      await pg.keyboard.press('Enter');
+      await pg.waitForSelector('.lab-pal .lab-fb[data-phase="ok"], .lab-pal .lab-fb[data-phase="fail"]', { timeout: 6000 }).catch(() => null);
+      const ph = (await pg.evaluate(`(document.querySelector('.lab-pal .lab-fb') || {getAttribute: function () { return 'none'; }}).getAttribute('data-phase')`)) as string;
+      check('Enter chạy lệnh cố định, dải phản hồi báo OK ngay trong palette', ph === 'ok', ph);
+      await pg.keyboard.press('Escape');
+      await sleep(250);
+      check('Esc đóng palette', (await pg.locator('.lab-pal').count()) === 0);
+      const tgt1 = (await pg.evaluate(`window.__game.targetId`)) as string;
+      check('Esc/mũi tên trong palette không lọt sang game (mục tiêu giữ nguyên)', tgt0 === tgt1 && !!tgt1, `${tgt0} → ${tgt1}`);
+      await pg.keyboard.press('Control+k');
+      await sleep(300);
+      const hist = (await pg.evaluate(`[...document.querySelectorAll('.lab-pal-list li[data-key]')].map((e) => e.getAttribute('data-key'))`)) as string[];
+      check('mở lại với ô trống: lịch sử có lệnh vừa chạy', hist[0] === 'q:dps start', hist.join(','));
+      await pg.locator('.lab-pal-star').first().click();
+      await pg.keyboard.press('Escape');
+      await pg.keyboard.press('Control+k');
+      await sleep(250);
+      const fav = await pg.locator('.lab-pal-star[aria-pressed="true"]').count();
+      check('đánh dấu yêu thích được nhớ', fav >= 1, `${fav} mục`);
+      await pg.keyboard.type('level');
+      await sleep(250);
+      await pg.keyboard.press('Enter');
+      await sleep(300);
+      const form = await pg.locator('.lab-pal .gm-cmd[data-cmd="level"]').count();
+      check('Enter lệnh có tham số mở biểu mẫu (xem trước /gm trên nút Chạy)', form === 1, `${form} biểu mẫu`);
+      await snap(pg, r.out, 'palette/form.png', { wait: 0 });
+      await pg.keyboard.press('Escape');
+      await pg.keyboard.press('Escape');
+      await sleep(200);
+      check('palette không sinh lỗi console', r.errors.length === e0, `${r.errors.length - e0} lỗi`);
     }
 
     if (want('panel')) {
