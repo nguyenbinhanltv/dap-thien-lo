@@ -1,0 +1,57 @@
+{
+ "_doc": "42 vạch báo đời cũ (A1–A5b, Hàn Giao) áp chuẩn ĐỎ MỎNG (29/11): mon_helpers.write gọi soft_warn() cho các tên này. Độ đậm theo bán kính thẻ chiêu: tròn r<10 0,22+0,10, r>=10 0,16+0,08; dải/nón r<10 0,30+0,22, r>=10 0,20+0,15. Ghi đè riêng ở 'override'.",
+ "names": [
+  "mon_warn__boss_dia_mach_long__chant",
+  "mon_warn__boss_huyet_lang_vuong__slam",
+  "mon_warn__boss_kiem_khoi__slam",
+  "mon_warn__boss_thach_tam_khoi_vuong__leap",
+  "mon_warn__boss_thon_mach_ngo_cong_vuong__burrow",
+  "mon_warn__boss_thon_mach_ngo_cong_vuong__chant",
+  "mon_warn__boss_thon_mach_ngo_cong_vuong__slam",
+  "mon_warn__boss_thu_mo_tuong__chant",
+  "mon_warn_line__boss_dia_mach_long__line",
+  "mon_warn_line__boss_kiem_khoi__sweep",
+  "mon_warn_line__boss_thach_tam_khoi_vuong__line",
+  "mon_warn_line__boss_thu_mo_tuong__sweep",
+  "mon_warn__boss_kinh_nguyet_chan_quan__slam",
+  "mon_warn__boss_van_hai_kinh_vuong__chant",
+  "mon_warn__boss_van_hai_kinh_vuong__slam",
+  "mon_warn_line__boss_kinh_nguyet_chan_quan__line",
+  "mon_warn_line__boss_van_hai_kinh_vuong__line",
+  "mon_warn__elite_ho_mach_khoi_tuong__leap",
+  "mon_warn__elite_liet_cot_bao__leap",
+  "mon_warn__elite_loi_van_su_vuong__caster",
+  "mon_warn__elite_loi_van_su_vuong__leap",
+  "mon_warn__elite_xich_sa_ngo_cong__burrow",
+  "mon_warn_line__elite_kinh_dien_ma_quan__line",
+  "mon_warn_line__boss_tam_thu_nguc_khuyen__line",
+  "mon_warn_line__boss_thu_khich_duc_chu__line",
+  "mon_warn__boss_kim_da_ma_hau__chant",
+  "mon_warn__boss_kim_da_ma_hau__slam",
+  "mon_warn_cone__elite_thach_tuong_dai_tuong__caster",
+  "mon_warn_line__boss_kim_da_ma_hau__line",
+  "mon_warn_line__boss_tan_hoa_kiem_co__charge",
+  "mon_warn_line__boss_tan_hoa_kiem_co__line",
+  "mon_warn_line__boss_tu_nhan_ma_tuong__line",
+  "mon_warn_line__boss_tu_nhan_ma_tuong__sweep",
+  "mon_warn_line__elite_cot_kiem_thong_linh__line",
+  "mon_warn_line__elite_kd_huyet_giac_ma_tuong__charge",
+  "mon_warn_line__elite_kd_huyet_giac_ma_tuong__line",
+  "mon_warn_line__elite_thach_tuong_dai_tuong__line",
+  "mon_warn_line__elite_tt_cot_kiem__charge",
+  "mon_warn_line__elite_tt_cot_kiem__line",
+  "mon_warn__boss_han_giao__chant",
+  "mon_warn__boss_han_giao__slam",
+  "mon_warn__boss_dia_mach_long__slam"
+ ],
+ "override": {
+  "mon_warn_line__elite_kinh_dien_ma_quan__line": [
+   0.2,
+   0.15
+  ],
+  "mon_warn_line__elite_kd_huyet_giac_ma_tuong__line": [
+   0.2,
+   0.15
+  ]
+ }
+}

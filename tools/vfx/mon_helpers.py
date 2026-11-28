@@ -60,9 +60,43 @@ def unmul(events, k):
     return out
 
 
+_SOFT = None
+
+
+def soft_warn(name, events):
+    """Chuẩn vạch báo ĐỎ MỎNG A6 (#651/#663) cho tên trong `soft-warn.json`: lớp nền + lớp tiến độ, lớp nền thừa bỏ đi. Trả về events đã chỉnh."""
+    global _SOFT
+    if _SOFT is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'soft-warn.json'), encoding='utf8') as f:
+            _SOFT = json.load(f)
+    if name not in _SOFT['names']:
+        return events
+    _, B, mv = name.split('__')
+    card = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'packages', 'content', 'data', 'vfx', 'cards', 'mon', f'{B}__{mv}.json')
+    r = 6  # chưa có thẻ chiêu (boss_dia_mach_long__slam): vùng nhỏ
+    if os.path.exists(card):
+        with open(card, encoding='utf8') as f:
+            r = json.load(f)['zone']['r']
+    circle = name.startswith('mon_warn__')
+    a, b = ((0.16, 0.08) if r >= 10 else (0.22, 0.10)) if circle else ((0.2, 0.15) if r >= 10 else (0.3, 0.22))
+    a, b = _SOFT['override'].get(name, [a, b])
+    out, first = [], True
+    for e in events:
+        if e.get('type') == 'decal':
+            if e.get('growUntilDelay'):
+                e = dict(e, alpha=b)
+            elif first:
+                e, first = dict(e, alpha=a), False
+            else:
+                continue
+        out.append(e)
+    return out
+
+
 def write(name, events, palette):
     if frozen(name):
         return
+    events = soft_warn(name, events)
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump({"skill": name, "palette": palette, "events": events}, f, ensure_ascii=False, indent=1)
         f.write('\n')
