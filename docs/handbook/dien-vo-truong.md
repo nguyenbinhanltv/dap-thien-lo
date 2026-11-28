@@ -407,7 +407,7 @@ Soát ở góc nhìn thật của game trên các cảnh sàn của bộ gốc. 
 - Nhóm A (12 kịch bản chụp cũ lưu trữ): xong, #829.
 - Nhóm D (cờ so trước/sau): xong 13/14 cờ (#831, #835, #841, #843); **cờ thứ 14 `?cloth=1` ĐÃ GỠ 28/11** (người dùng đổi quyết định từ giữ sang bỏ hẳn): xóa `thienY.ts`, `thienYBudget.test.ts`, lõi `cloth.ts` + `clothfit.ts` của gói shared + `cloth.test.ts`, công cụ bake `thienybake.ts` của asset-pipeline, kịch bản `clothcheck` (kể cả bảng shots), cờ và các chỗ gọi trong `mannequin.ts` / `v3views.ts`; lấy lại từ git trước PR gỡ. Xong 14/14 cờ.
 - Nhóm E (`?chr=v1`): xong, #842; đường dựng model cũ giữ vì NPC và lùi khi asset v3 lỗi.
-- Nhóm H (xóa ảnh tạm `D:/claude-tmp/dvt-*` cũ): **đợt 1 xong 13:08 ngày 28/11**: xóa 70 thư mục có MỌI tệp quá 24 giờ, giữ 126 thư mục (có tệp dưới 24 giờ) và `dvt-golden3`, `dvt-weak-low3`, `dvt-weak-med3`, `dvt-gate-all6`. Các tệp lẻ `dvt-*.png` không đụng. Ổ D giải phóng ~1 GB; ổ C vẫn sát đầy (96%, không liên quan thư mục này). Các thư mục còn lại đủ điều kiện xóa dần khi tuổi vượt 24 giờ.
+- Nhóm H (xóa ảnh tạm `D:/claude-tmp/dvt-*` cũ): **đợt 1 xong 13:08 ngày 28/11**: xóa 70 thư mục có MỌI tệp quá 24 giờ, giữ 126 thư mục (có tệp dưới 24 giờ) và `dvt-golden3`, `dvt-weak-low3`, `dvt-weak-med3`, `dvt-gate-all6`. Các tệp lẻ `dvt-*.png` không đụng. Ổ D giải phóng ~1 GB; ổ C vẫn sát đầy (96%, không liên quan thư mục này). Các thư mục còn lại đủ điều kiện xóa dần khi tuổi vượt 24 giờ. **Đợt 2 xong chiều 28/11**: xóa thêm 59 thư mục đủ 24 giờ (146 → 87, giữ `dvt-golden3`, `dvt-weak-low3`, `dvt-weak-med3`, `dvt-gate-all6`); lần này không dùng `du` (đo dung lượng thư mục tạm quá chậm).
 - Giữ nguyên theo duyệt: `?animlab`, `?vfxlab`, nhánh phong cách, `?paintedlab`.
 
 ## Quét tinh anh và quái thường: trượt chân khi chạy (28/11)
@@ -531,6 +531,40 @@ Kết luận: `refSpeed` của 67 loại đã chỉnh hết chỗ đo được v
 - Renderer báo **1 750 nghìn**; tắt đổ bóng (1 đèn có bóng) còn **1 405 nghìn**: **lượt vẽ bóng chiếm 346 nghìn (20%)**. Trong 1 405 nghìn còn lại, danh sách lưới đang hiện trong khung chỉ cộng được 763 nghìn; phần chênh (~640 nghìn) là các lượt vẽ phụ khác (hậu kỳ có mặt nạ, viền mực nhân vật…) hoặc lưới ngoài khung nhưng chưa bị cắt; **chưa tách được** (cần đếm theo lượt vẽ trong renderer).
 - Thành phần của 763 nghìn nhìn thấy: kiến trúc `arch_lac_kiem_tong` 272 nghìn (36%, lớn nhất: `lac_kiem_tong_7` 91 nghìn, `lac_kiem_tong` 77 nghìn, `_4` 36 nghìn, `_8` 32 nghìn, `_5` 20 nghìn); prop khác (đá rêu, kiếm gãy, tre, đỉnh lư…) 103 nghìn (13,5%); **đèn đá `prop_den_da` + `prop_tc_den_da` 79 nghìn (10,4%)**; tám lưới không tên (địa hình/nền) 74 nghìn (9,7%); vườn tre và hoa 68 nghìn (9%); nhân vật 60 nghìn (7,9%); rừng thẻ 14 nghìn (1,8%).
 - **Đề xuất giữ dưới 80% (1,6 triệu) mà không đổi asset** (cần bớt ~240 nghìn): (1) **cắt đổ bóng theo khoảng cách và theo cỡ**: đèn đá, vườn tre, hoa là lưới nhỏ nhiều bản, nhiều khả năng bóng của chúng đóng góp ít so với số tam giác phải vẽ lại (chưa đo riêng); thử bỏ chúng khỏi lượt vẽ bóng (hoặc chỉ giữ trong 25 m quanh người) và đo lại phần 346 nghìn của lượt bóng; (2) **dùng LOD thấp hơn trong lượt bóng** cho kiến trúc (nếu lượt bóng đang dùng cùng lưới LOD0 với lượt màn hình; chưa kiểm trong mã); (3) **LOD đèn đá theo khoảng cách** (56 nghìn chỉ cho ba lưới đèn gần); (4) nếu vẫn thiếu: giảm bán kính bóng của đèn có bóng duy nhất. Đây là đề xuất, chưa đo từng bước và chưa làm: mỗi bước phải đo lại `--break 1` và so ảnh để chắc không mất bóng ở chỗ nhìn thấy.
+
+## Hướng dẫn nhanh cho người chơi thử: cửa sổ Lệnh GM
+
+Dành cho tài khoản thử (đăng nhập bằng đạo hiệu khi chạy `pnpm dev`); tài khoản thường không dùng được. Không cần gõ `/gm` nữa.
+
+**Mở cửa sổ**
+1. Nhấn **F3** mở bảng gỡ lỗi, bấm nút **Vào / rời Diễn Võ Trường** (phòng tập riêng, rời phòng thì nhân vật trở về nguyên trạng).
+2. Trong bảng, chọn nhóm con **Lệnh GM**, bấm **Mở bảng lệnh GM**. Cửa sổ nổi hiện ở cột phải, bấm **Đóng** để tắt. Dòng trên cùng cho thấy cấp, công pháp và các công tắc đang bật (bất tử, không hồi chiêu...); dải kế bên báo **OK** (xanh) hoặc **LỖI** (đỏ, kèm lý do) của lệnh vừa bấm.
+
+**Sáu nhóm**
+
+| Nhóm | Dùng để |
+| --- | --- |
+| Nhân vật | đặt cấp/cảnh giới, cộng tu vi và linh thạch, bất tử, hồi đầy, xóa hồi chiêu, độ kiếp, dựng nhân vật thử (`build`, `preset`), cấp chiêu, chọn công pháp/nhánh |
+| Đồ | tìm id, mặc trọn bộ (`kit`), roll món, thêm vật phẩm, cường hóa, pháp bảo, trang phục, skin, kiếm |
+| Quái / Boss | gọi quái, hạ quái quanh mình, hạ máu về %, khóa máu, đóng băng, ép trạng thái (vỡ thế, choáng...) |
+| Chiến đấu / Đo | số đo tick server, trả phòng về như mới, trợ giúp lệnh (đồng hồ sát thương và hình nộm/boss nằm ở nhóm **Cân bằng**) |
+| Di chuyển | dịch chuyển tới địa điểm hoặc tọa độ, mở Truyền Tống Trận, vào/ra phòng tập chung |
+| Thế giới | ghi nhiệm vụ đã xong, bắn sự kiện nhiệm vụ, nạp cảnh mẫu |
+
+Ô có chữ "Tìm" cạnh danh sách thả: gõ một phần tên hoặc id (không cần dấu) để lọc. Rê chuột lên tên lệnh để xem cú pháp và ví dụ.
+
+**Ví dụ: chơi thử Đan sư hoặc Thể tu bằng preset**
+1. Vào Diễn Võ Trường, mở cửa sổ Lệnh GM, nhóm **Nhân vật**, hàng **Dựng theo mốc** (`preset`).
+2. Chọn **Hệ**: *Đan sư* (hoặc *Thể tu*, *Kiếm tu*), đặt **Cấp** (ví dụ 16), để trống Phẩm và Chiêu (mặc định phẩm 2, chiêu cấp 1; điền Phẩm 5, Chiêu 5 để thử đồ và chiêu tối đa). Bấm **Chạy**.
+3. Server dựng đúng mốc đó: cấp, công pháp, bộ đồ bậc cao nhất mặc được ở cấp ấy, nhánh đầu tiên mỗi mốc. Chiêu vẫn có hồi chiêu như người chơi thật; muốn bấm liên tục thì bật **Chiêu không hồi** (nhóm Nhân vật) và **Bất tử** nếu cần.
+4. Sang nhóm con **Cân bằng**: đặt hình nộm hoặc gọi boss, bấm **Đo lại từ 0**, đánh vài vòng rồi **Xem số** để đọc sát thương mỗi giây theo từng chiêu.
+5. Muốn so hai hệ, chạy lại `preset` với hệ kia cùng cấp rồi đo lại. Hết buổi thì rời phòng hoặc bấm **Trả phòng về như mới**.
+
+Gặp **LỖI**: đọc dòng kèm theo (thiếu tham số, không ở phòng tập, túi đầy...). Báo "Server không trả lời" nghĩa là tài khoản không phải tài khoản thử.
+
+## Nút F3 mất lệnh khi bấm liền nhau (28/11, đã sửa)
+
+Các nút cũ của bảng F3 (hình nộm, gọi boss, tua máu...) gửi `/gm ...` qua CHAT, mà chat giới hạn 800 ms: lệnh thứ hai bấm sát lệnh đầu bị server bỏ, không báo gì. Biểu hiện: "Gọi vào hố boss" ngay sau "Đặt hình nộm" không có tác dụng. Sửa: hàm `gm()` của `DebugPanel.tsx` gửi qua kênh `C.GM` (giãn 40 ms, có trả lời), dòng kết quả/lỗi vẫn in ra nhật ký. `labui` chờ theo điều kiện (tối đa 9 giây) thay vì ngủ cố định, soát nhóm Chỉnh phòng sau nhóm Cân bằng, và thử lệnh `cd` (không phụ thuộc nhân vật còn sống). Vào tab Chỉnh phòng KHÔNG làm hỏng nút (đã thử riêng bốn kiểu: chỉ vào tab, bật/tắt vùng trúng thật, qua tab Thời gian; có và không có quái sẵn trong cảnh).
 
 ## Lệnh GM thành điều khiển trong phòng tập (28/11)
 
