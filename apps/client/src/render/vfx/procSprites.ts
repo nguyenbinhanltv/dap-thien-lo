@@ -1,5 +1,6 @@
-import { abs, atan, clamp, cos, dot, exp, float, floor, fract, length, max, min, select, sin, smoothstep, sqrt, vec2, vec4 } from 'three/tsl';
-import { vnoise, type N } from './common';
+import { abs, atan, clamp, cos, exp, float, floor, fract, length, select, sin, smoothstep, vec4 } from 'three/tsl';
+import { type N } from './common';
+import { FLAGS } from '../../base/flags';
 
 /**
  * Ô sprite thủ tục (sprite → code). Mỗi ô là một hàm TSL giải tích (không phụ thuộc độ phân giải) nhận `uv` 0..1 của quad
@@ -8,54 +9,14 @@ import { vnoise, type N } from './common';
  *
  * `PROC_TILES` là bảng ánh xạ TÊN Ô ở art.ts → ô thủ tục, chỉ chứa ô ĐÃ qua cổng chất lượng; `?procfx=0` trả về sprite (so A/B). Ô chỉ được thêm khi
  * qua cổng chất lượng (ảnh đặt cạnh sprite, cổng VFX từng chiêu, --fxperf; ghi kết quả ở docs/handbook/dien-vo-truong.md, mục sprite → code).
+ * Ô đang chấm đặt ở `PROC_TRIAL` (chỉ bật bằng `?procfx=trial`). Các ô đã thử mà KHÔNG đạt (lưới lục giác, vũng mực, vệt đao, vòng chuông,
+ * tia và lưỡi liềm trăng) đã gỡ khỏi mã; lý do và số đo ở sổ tay, mã cũ ở lịch sử git (PR #925, #928 và PR gỡ này).
  */
 export type ProcTile = (q: N) => N;
 
 const gray = (l: N, a: N): N => vec4(l, l, l, a);
-
-/** Lưới lục giác nhìn như mái vòm (`chung_hexweb`): nét sáng trên nền gần trong suốt, viền vành sáng, nét co lại về mép. */
-export const hexDome: ProcTile = (q) => {
-  const p = q.sub(0.5).mul(2 / 0.84);
-  const r = length(p);
-  const r2 = min(r.mul(r), 0.95);
-  // Chiếu mái vòm: gần mép lưới dày lên và nét mảnh lại (chiếu ngược của hình cầu).
-  const k = sqrt(float(1).sub(r2.mul(0.9)));
-  const u = p.div(max(k, 0.5)).mul(2.5);
-  // Khoảng cách tới biên ô lục giác (lưới lục giác chuẩn, chu kỳ (1, √3)).
-  const R = vec2(1, 1.7320508);
-  const h = R.mul(0.5);
-  const a0 = u.sub(R.mul(floor(u.div(R)))).sub(h);
-  const u2 = u.sub(h);
-  const b0 = u2.sub(R.mul(floor(u2.div(R)))).sub(h);
-  const g = select(dot(a0, a0).lessThan(dot(b0, b0)), a0, b0);
-  const ag = abs(g);
-  const d = max(dot(ag, vec2(0.5, 0.8660254)), ag.x); // 0 tâm ô → 0.5 biên ô
-  const w = float(0.032).add(k.mul(0.02)); // nét mảnh dần về mép
-  const line = smoothstep(float(0.5).sub(w.mul(1.6)), float(0.5).sub(w.mul(0.3)), d);
-  const rim = smoothstep(0.86, 0.93, r).mul(float(1).sub(smoothstep(0.945, 0.975, r)));
-  const inside = float(1).sub(smoothstep(0.93, 0.965, r));
-  const lum = clamp(line.mul(0.95).add(rim.mul(0.9)), 0, 1);
-  const alpha = clamp(line.mul(0.95).add(rim), 0, 1).mul(inside.add(rim));
-  return gray(lum, alpha);
-};
-
-/** CHƯA ĐẠT cổng (28/11, lượt 3: vòng trắng trơn, mất gợn sóng xanh mực và nền tối của bản vẽ) nên KHÔNG có trong `PROC_TILES`; giữ để làm tiếp. Vũng mực (`chung_pool`): đĩa elip nằm dưới đất, vòng ngoài dày, hai vòng trong mảnh, nền xám loang; nét bút thô nhờ nhiễu. */
-export const inkPool: ProcTile = (q) => {
-  const p = q.sub(0.5).mul(2);
-  const ang = atan(p.y, p.x);
-  const wob = vnoise(vec2(ang.mul(1.4).add(3), 0.5).mul(2.2)).sub(0.5).mul(0.05).add(vnoise(p.mul(6)).sub(0.5).mul(0.025));
-  const e = length(vec2(p.x, p.y.mul(1.7))).add(wob);
-  const ring = (c: number, w: number): N => float(1).sub(smoothstep(w * 0.55, w, abs(e.sub(c))));
-  const outer = ring(0.88, 0.07);
-  const mid = ring(0.6, 0.045);
-  const inner = ring(0.33, 0.04);
-  const fillMask = float(1).sub(smoothstep(0.84, 0.9, e));
-  const grad = float(0.07).add(vnoise(p.mul(3.5)).mul(0.07)).add(smoothstep(0.1, 0.7, e).mul(0.05));
-  const lum = clamp(max(max(outer.mul(0.95), mid.mul(0.8)), inner.mul(0.7)).add(fillMask.mul(grad)), 0, 1);
-  const alpha = clamp(max(max(outer, mid), max(inner, fillMask.mul(0.6))), 0, 1);
-  return gray(lum, alpha);
-};
-
+const mix01 = (a: N, b: N, t: N): N => a.add(b.sub(a).mul(t));
+const step01 = (x: N): N => smoothstep(0, 0.02, x);
 
 /**
  * Sao chớp (`kiem_flash`, `dao_flash`): lõi sáng + gai thon theo hướng. `axis`/`diag` = độ dài gai 4 hướng trục / 4 hướng chéo (0..1 tính từ tâm,
@@ -81,17 +42,27 @@ const starTile =
     const lum = clamp(spike.mul(0.95).add(core), 0, 1);
     return gray(lum, clamp(spike.add(core), 0, 1));
   };
-const mix01 = (a: N, b: N, t: N): N => a.add(b.sub(a).mul(t));
-const step01 = (x: N): N => smoothstep(0, 0.02, x);
 
 /** Tên ô ở art.ts → ô thủ tục (chỉ ô đã đạt; `?procfx=0` bỏ qua bảng này). */
 export const PROC_TILES = {
   kiem_flash: starTile(0.95, 0.3, 0.07, 0.12),
   dao_flash: starTile(0.95, 0.62, 0.035, 0.07),
 } as const;
-export type ProcTileName = keyof typeof PROC_TILES;
-export const procKind = (name: ProcTileName): `proc_${ProcTileName}` => `proc_${name}`;
-export const PROC_KINDS: readonly `proc_${ProcTileName}`[] = (Object.keys(PROC_TILES) as ProcTileName[]).map(procKind);
-/** Tra theo tên sprite bất kỳ (chuỗi tự do từ JSON fx). */
-export const procTileOf = (sprite: string | undefined): ProcTileName | null =>
-  sprite && Object.prototype.hasOwnProperty.call(PROC_TILES, sprite) ? (sprite as ProcTileName) : null;
+/** Ô ĐANG CHẤM (chưa qua cổng): chỉ bật bằng `?procfx=trial`, để bản làm việc dùng chung không đổi hình khi chưa đạt. Đạt thì chuyển lên `PROC_TILES`. */
+export const PROC_TRIAL = {} as const satisfies Record<string, ProcTile>;
+/** Mọi ô có vật liệu `proc_<tên>` (đã đạt + đang chấm). */
+export const PROC_ALL = { ...PROC_TILES, ...PROC_TRIAL } as const;
+export type ProcTileName = keyof typeof PROC_ALL;
+export type ProcKind = `proc_${ProcTileName}`;
+export const procKind = (name: ProcTileName): ProcKind => `proc_${name}`;
+const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+/** Loại vật liệu cần nạp trước theo cờ hiện tại. */
+export const PROC_KINDS: readonly ProcKind[] = (Object.keys(PROC_ALL) as ProcTileName[])
+  .filter((n) => (own(PROC_TILES, n) ? FLAGS.procFx : FLAGS.procTrial))
+  .map(procKind);
+/** Tra theo tên sprite bất kỳ (chuỗi tự do từ JSON fx); null = dùng sprite vẽ tay. */
+export const procTileOf = (sprite: string | undefined): ProcTileName | null => {
+  if (!sprite) return null;
+  if (own(PROC_TILES, sprite)) return FLAGS.procFx ? (sprite as ProcTileName) : null;
+  return FLAGS.procTrial && own(PROC_TRIAL, sprite) ? (sprite as ProcTileName) : null;
+};

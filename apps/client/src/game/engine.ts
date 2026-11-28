@@ -27,6 +27,7 @@ import {
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
 import {
   FX_TIMELINE,
+  MON_FX,
   ARTIFACT,
   ITEMS,
   METHOD,
@@ -1251,7 +1252,7 @@ export class Game {
         }
       : { id: 'lab', x: me.x + Math.sin(me.yaw) * 4, y: me.y, z: me.z + Math.cos(me.yaw) * 4, chest: 1.15 };
     // Timeline tự khai bảng màu (chiêu Lôi, Hỏa...) thì dùng bảng đó; chỉ timeline không khai mới lấy bảng của công pháp mình đang tu.
-    return hf.labPlay(key, pt, me, this.labPalette || (FX_TIMELINE.get(key)?.palette ?? this.methodOfPlayer(this.sid) ?? 'hit_chung'));
+    return hf.labPlay(key, pt, me, this.labPalette || ((FX_TIMELINE.get(key) ?? MON_FX.get(key))?.palette ?? this.methodOfPlayer(this.sid) ?? 'hit_chung'));
   }
 
   /** Phòng thử: tỉ lệ thời gian của lớp hình (1 = thường, 0 = dừng) và số khung còn phải bước khi đang dừng. Chỉ đổi qua bảng F3 / `__game`. */

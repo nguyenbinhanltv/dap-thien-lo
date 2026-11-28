@@ -3,7 +3,7 @@
 // Màu: vết va tô theo HƯỚNG TU của người đánh; đòn của quái tô theo HỆ của quái (không đỏ/cam: đỏ chỉ dành cho vạch báo); chặn/hồi có bảng riêng.
 // Chỉ là lớp hình (ai trúng, bao nhiêu máu do server quyết định). Hiệu ứng nhỏ, lặp rất nhiều nên có giãn cách theo nạn nhân và bỏ khi xa/đông.
 
-import { FX_TIMELINE, pathOf } from '@dtl/content';
+import { FX_TIMELINE, MON_FX, pathOf } from '@dtl/content';
 import type { FxTimeline } from '@dtl/shared';
 import { FX_PALETTE } from '../../render/vfx/palette';
 import type { FxRunner, FxTarget } from './fxTimeline';
@@ -117,7 +117,8 @@ export class HitFx {
    * `palette` = id công pháp (tô theo hướng tu) hoặc khóa `FX_PALETTE`.
    */
   labPlay(key: string, v: HitPoint, from: { x: number; z: number } | null, palette: string): boolean {
-    const tl = FX_TIMELINE.get(key);
+    // Phòng thử phát được cả timeline của quái/boss (`MON_FX`, khóa `mon_*`) để chấm cổng VFX cho chúng.
+    const tl = FX_TIMELINE.get(key) ?? MON_FX.get(key);
     if (tl) this.play(tl, v, from, palette, true);
     return !!tl;
   }

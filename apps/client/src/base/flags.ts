@@ -22,6 +22,8 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
+  /** `?procfx=trial` bật thêm các ô thủ tục ĐANG CHẤM (`PROC_TRIAL`), chưa qua cổng chất lượng. */
+  procTrial: boolean;
   /** `?vfxlab=1` (chỉ dev) phòng thử VFX: gắn `window.__vfxlab` (tạm dừng, chậm, bước đơn, đồng hồ ngân sách) cho `pnpm shots vfxlab`. */
   vfxLab: boolean;
   /** `?animlab=1` (chỉ dev) phòng thử animation Thân Pháp: gắn `window.__animlab`. */
@@ -147,7 +149,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   debug: { scope: 'diag', doc: 'bảng F3 + dòng số đo ở bản build' },
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
-  procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
+  procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B); =trial: bật thêm ô đang chấm (PROC_TRIAL)' },
   vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
   animlab: { scope: 'test', doc: '=1 (dev): phòng thử animation Thân Pháp, gắn window.__animlab; dùng với pnpm shots animlab' },
   thanphap: {
@@ -237,6 +239,7 @@ export function readFlags(search: string): Flags {
     legacyModels: q.get('models') === 'legacy',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
+    procTrial: q.get('procfx') === 'trial',
     vfxLab: q.get('vfxlab') === '1',
     animLab: q.get('animlab') === '1',
     thanPhap: q.get('thanphap') !== '0',
