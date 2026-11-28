@@ -34,6 +34,10 @@ const SCALE = {
   skl_anh_thiet_than: 1,
   skl_thuan_di_ho_the: 0.82,
   skl_thien_kim_phap_tuong: 0.6,
+  skl_kim_than: 1,
+  skl_kim_than_quyen: 1,
+  skl_chan_son_quyen: 1,
+  skl_kim_than_ho_the: 1,
 };
 /** Hệ số alpha thân theo chiêu (không áp cho chớp `hp_flash`). */
 let A = 1;
@@ -240,6 +244,54 @@ const SPEC = {
     scorch('target', [0, 0.02, 0], 2.55, 0.03, 1.8),
     sprite('hp_dust', { t: 0.15, dur: 0.5, off: [0, 0.3, 0], size: 2.4, alpha: 0.4, erodeFrom: 0.2 }),
     after('target', [0, 2.6, 0], 2.4, 0.25, 1.2),
+  ],
+  // ===== Thế Kim Thân (28/11, thay bản cũ chỉ có `kite` + vòng rune, 0,6–0,75 s, trống ở 100/300 ms): dùng lại sprite hp_* + hình thủ tục, đủ báo trước / trúng / giữ / dư ba. =====
+  // Kim Thân (vào thế, 10 s): chùm mảnh kim tinh bật lên sau lưng, bụi vàng cuộn ở chân rồi ở lại dạng bóng mờ (trụ `kite` thử trước không đọc được).
+  skl_kim_than: () => [
+    gather('hp_dust', { size: 1.6, off: [0, 0.6, -1.2], rest: { at: 'self' } }),
+    pullIn('self', [0, 1.1, -0.6], -0.26),
+    sprite('hp_rubble', { t: 0.02, dur: 0.7, at: 'self', off: [0, 1.4, -1.3], size: 2.4, alpha: 0.85, erodeFrom: 0.35, move: { to: 'self', offset: [0, 2.3, -1.3], ease: 'out' } }),
+    mesh({ shape: 'burst', t: 0, dur: 0.1, at: 'self', offset: [0, 1.2, -0.5], scale: 2, billboard: true, tone: 'rim', cross: true }),
+    flash('self', [0, 1.3, -0.5], 1.6, 0.03, { dur: 0.12 }),
+    scorch('self', [0, -1.05, 0], 2, -0.1, 2),
+    { ...sprite('hp_dust', { t: 0.15, dur: 1.1, at: 'self', off: [0, 0.9, -1.4], size: 2.2, erodeFrom: 0.3 }), alpha: 0.3 },
+    { ...after('self', [0, 1.6, -1.4], 1.6, 0.3, 0.8), alpha: 0.3 },
+    sparks('self', [0, 1.2, 0], 12, 0),
+  ],
+  // Kim Thân Quyền (đòn thường trong thế, bấm liên tục nên gọn): nắm đấm đá nhỏ nện xuống sau mục tiêu, chớp lõi, bụi dư ba ngắn.
+  skl_kim_than_quyen: () => [
+    ...[gather('hp_fist', { size: 1.4, off: [0, 3.6, 0.6] })],
+    pullIn('target', [0, 1.4, 0], -0.2),
+    strike('hp_fist', { size: 2.4, off: [0, 2.7, 0.6], dur: 0.26, erodeFrom: 0.4 }),
+    mesh({ shape: 'burst', t: 0, dur: 0.1, at: 'target', offset: [0, 1.3, 0.6], scale: 1.8, billboard: true, tone: 'rim', cross: true }),
+    flash('target', [0, 1.3, 0.3], 1.2, 0.02, { dur: 0.1 }),
+    sprite('hp_dust', { t: 0.12, dur: 0.45, off: [0, 0.6, 0.6], size: 1.6, alpha: 0.5, erodeFrom: 0.3 }),
+    sparks('target', [0, 1.2, 0], 8, 0.02),
+  ],
+  // Chấn Sơn Quyền (đòn nặng, choáng): quyền giáng xuống, ba đỉnh núi trồi sau mục tiêu, đất nứt, nón sóng đất.
+  skl_chan_son_quyen: () => [
+    ...[gather('hp_peaks', { size: 2, off: [0, 0.8, 1.8] })],
+    pullIn('target', [0, 1, 0], -0.26),
+    strike('hp_fist', { size: 2.4, off: [0, 4.0, 0.4], dur: 0.3, erodeFrom: 0.35, move: { to: 'target', offset: [0, 3.2, 0.4], ease: 'in' } }),
+    strike('hp_peaks', { size: 2.8, off: [0, 1.3, 2.4], t: 0.04, dur: 0.5, erodeFrom: 0.5 }),
+    strike('hp_cracks', { size: 3.6, off: [0, 0.15, 0.6], t: 0.04, dur: 0.4, alpha: 0.3, erodeFrom: 0.2 }),
+    mesh({ shape: 'shock_cone', t: 0.02, dur: 0.3, at: 'target', offset: [0, 0.05, 0], scale: [1, 1, 1], scaleTo: [4.5, 4.5, 4.5], alpha: 0.7, sweep: 0.3, erodeFrom: 0.2, tone: 'body', shadow: false }),
+    mesh({ shape: 'burst', t: 0, dur: 0.12, at: 'target', offset: [0, 1.2, 0], scale: 2.6, billboard: true, tone: 'rim', cross: true }),
+    sprite('hp_rubble', { t: 0.08, dur: 0.4, off: [0, 2.8, 1.6], size: 2, alpha: 0.4, erodeFrom: 0.2 }),
+    scorch('target', [0, 0.02, 0], 2.2, 0.04, 1.8),
+    { ...after('target', [0, 3.2, 2], 2, 0.22, 1.2), alpha: 0.5 },
+    sparks('target', [0, 1.2, 0], 10, 0.02),
+  ],
+  // Kim Thân Hộ Thể (khiên trong thế, 6 s): tấm khiên cổ bật đầy sau vai rồi ở lại dạng bóng mờ.
+  skl_kim_than_ho_the: () => [
+    ...[gather('hp_shield', { size: 1.6, off: [0.9, 1.5, -1.6], rest: { at: 'self' } })],
+    pullIn('self', [0, 1.2, -0.8], -0.24),
+    strike('hp_shield', { size: 2.4, at: 'self', off: [0.9, 1.5, -1.6], dur: 0.16, erodeFrom: 0.6 }),
+    { ...sprite('hp_shield', { t: 0.13, dur: 1.2, at: 'self', off: [0.9, 1.5, -1.6], size: 2.4, erodeFrom: 0.5 }), alpha: 0.3 },
+    flash('self', [0, 1.3, -0.5], 1.6, 0.03, { dur: 0.12 }),
+    scorch('self', [0, -1.05, 0], 1.8, -0.1, 2),
+    { ...after('self', [0, 1.4, -1.6], 1.6, 0.25, 0.8), alpha: 0.3 },
+    sparks('self', [0, 1.2, 0], 10, 0),
   ],
   // Thiên Kim Pháp Tướng: pháp tướng giáp trụ vàng khổng lồ không mặt hiện sau lưng, giậm chân nứt đất.
   skl_thien_kim_phap_tuong: () => [
