@@ -271,7 +271,7 @@ export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
     m.opacityNode = uOpacity;
   }
   m.name = `fx-${kind}`;
-  if (s.bloom > 0) markBloom(m, s.bloom);
+  if (s.bloom > 0) markBloom(m, s.bloom * VFX_BLOOM_K);
   else markVfxMask(m);
   materials.set(kind, m);
   return m;
@@ -284,6 +284,13 @@ export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
  */
 /** `?batch=0` tắt gộp draw call để so ảnh/số đo trước-sau (mỗi lưới một draw call như cũ). */
 export const BATCHING = FLAGS.batching;
+
+/**
+ * Hệ số nhân độ phát quang (bloom) của MỌI vật liệu VFX ở phong cách MẶC ĐỊNH (Dạ Cảnh/Dạ Họa/Họa Cảnh giữ 1: Họa Cảnh không có bloom, Dạ Cảnh đã chỉnh riêng).
+ * Đo 29/11 (cổng Diễn Võ Trường): bloom của VFX ở nền mặc định là nguyên nhân chính của "che thân": tắt hẳn bloom thì Kiếm Khí Trảm 66% → 40%,
+ * Trận Kiếm Trảm 70% → 39%, Thu Cổ 64% → 34%. Quầng sáng rộng phủ trắng thân quái ở nhịp trúng; hình chính của chiêu không đổi, chỉ bớt quầng.
+ */
+export const VFX_BLOOM_K = FLAGS.da || FLAGS.painted ? 1 : 0.3;
 
 /**
  * `sigil`/`sigilTop` (pháp trận, vạch báo) gộp từ B4. Ở S2-C chúng bị tắt gộp vì nhiều pháp trận cùng lúc (lôi võng 21 vòng, nhiều vùng báo của boss) chỉ vẽ ra
@@ -345,7 +352,7 @@ export function fxBatchMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
     m.opacityNode = batchNodes.opacity;
   }
   m.name = `fx-${kind}-i`;
-  if (s.bloom > 0) markBloom(m, s.bloom);
+  if (s.bloom > 0) markBloom(m, s.bloom * VFX_BLOOM_K);
   else markVfxMask(m);
   batchMaterials.set(kind, m);
   return m;

@@ -675,6 +675,14 @@ export default {
       await gm(pg, 'scene soi_thuong', 3500);
       // Cổng duyệt: mục tiêu đứng NGANG so với camera (camera phòng nhìn dọc trục z) và đứng yên, để mặt nạ thân to và giống nhau giữa các lượt.
       if (gate) await gm(pg, 'face 90', 1200);
+      // Cổng duyệt: tắt HẠT PHIM của hậu kỳ. Hạt đổi theo đồng hồ thật (`time`) nên ảnh có VFX và ảnh ẩn VFX (chụp cách nhau vài khung) lệch nhau ở MỌI điểm
+      // ảnh: ở nền mặc định (có hạt) ~16% màn hình "đổi" nhẹ (chênh 12–30), kéo độ NỔI xuống 3–4 lần so với Dạ Họa (không hạt). Đo 29/11.
+      if (gate) await pg.evaluate(() => void window.__game!.labStyle('grain', 0));
+      // `--labstyle bloom=0,exposure=1`: đặt thêm tham số phong cách của phòng thử (khóa của `LAB_STYLE`) cho cả lượt đo, để thử nguyên nhân (tắt bloom...).
+      for (const kv of opt('--labstyle', '').split(',').filter(Boolean)) {
+        const [k, v] = kv.split('=');
+        console.log(`[shots:dienvo] labStyle ${k}=${v}: ${await pg.evaluate(([a, b]) => window.__game!.labStyle(a!, Number(b)), [k, v])}`);
+      }
       const far = num('--far', 0);
       const targetDist = await pg.evaluate((far) => {
         const g = window.__game!;

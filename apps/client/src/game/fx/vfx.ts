@@ -53,8 +53,8 @@ import { PROC_KINDS } from '../../render/vfx/procSprites';
 const vfxLog = logger('vfx');
 /** Lõi mực của tia sét: tím than gần đen (bảng `loi`.shadow). */
 const BOLT_INK = 0x1a0c33;
-/** Hệ số cỡ và độ đục của quầng cầu chạm đất của tia sét ở Dạ Họa (xem `lightning`). */
-const DA_BOLT_GLOW = FLAGS.da ? 0.35 : 1;
+/** Hệ số cỡ và độ đục của quầng cầu chạm đất của tia sét MỌI phong cách (Dạ Họa từ 27/11, nền mặc định từ 29/11; xem `lightning`). */
+const DA_BOLT_GLOW = 0.35;
 export { HAZARD_COLORS } from './vfxParts/common';
 
 let rainModel: Promise<void> | null = null;
@@ -570,7 +570,7 @@ export class Vfx {
           if (flash > 0) this.onFlash?.(flash * 0.6);
         }
         // Dạ Họa: quầng cầu ít mặt bị lớp giữ màu VFX của khung vẽ tay đẩy thành một ĐĨA ĐA GIÁC TÔ ĐẶC che kín mục tiêu suốt đời tia sét
-        // (Diễn Võ Trường, cổng duyệt: Lôi Đình Nhất Kiếm che thân 82%). Thu nhỏ và làm mờ hẳn ở phong cách này; phong cách mặc định giữ nguyên.
+        // (Diễn Võ Trường, cổng duyệt: Lôi Đình Nhất Kiếm che thân 82%). Thu nhỏ và làm mờ hẳn; nền mặc định cũng bị đĩa này (che 90%) nên áp chung từ 29/11.
         const gm = this.boltGlowMul * DA_BOLT_GLOW;
         glow.scale.set(scale * (1 + k * 2.2) * gm, scale * (0.6 + k * 1.2) * gm, scale * (1 + k * 2.2) * gm);
         glow.fxOpacity = 0.35 * DA_BOLT_GLOW * (1 - k) * (k < 0.12 ? 0.3 : 1);

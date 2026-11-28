@@ -25,7 +25,6 @@ import {
 } from '@dtl/shared';
 import type { FxMesh } from '../../render/materials/vfx';
 import { paletteOf, toneOf, type FxPalette } from '../../render/vfx/palette';
-import { FLAGS } from '../../base/flags';
 import { BOLT_HEIGHT } from '../../render/vfx/lightning';
 import { SIGIL_CIRCLE } from '../../render/vfx/sigil';
 import {
@@ -240,9 +239,9 @@ const DECAL_MAX = 6;
  */
 /**
  * Dạ Họa: decal `strike` (vũng sáng chỗ sét đánh, sống 2 giây) bị lớp ánh đêm của khung vẽ tay biến thành một mảng mù xám vàng che chân và thân mục tiêu
- * (Diễn Võ Trường, cổng duyệt: Lôi Phạt, Lôi Hải). Hạ độ đục ở phong cách này; phong cách mặc định giữ nguyên.
+ * (Diễn Võ Trường, cổng duyệt: Lôi Phạt, Lôi Hải). Hạ độ đục ở MỌI phong cách (nền mặc định từ 29/11: Lôi Phạt che 52%).
  */
-const DA_STRIKE_DECAL = FLAGS.da ? 0.35 : 1;
+const DA_STRIKE_DECAL = 0.35;
 
 export const FX_LAYER_OFF = new Set<number>();
 /**

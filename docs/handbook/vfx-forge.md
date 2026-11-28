@@ -163,7 +163,7 @@ Thêm/đổi texture: thêm mục ở `tools/vfx-forge/src/sharedTex.ts` (`forge
 - **Flipbook vẽ tay (thí điểm, sau cờ):** timeline `<chiêu>__pilot` chỉ hiện trong xưởng VFX; 8 khung Codex đóng bằng `sprite-pack.mjs --uniform` (giữ tỉ lệ giữa các khung), phát bằng tám sự kiện sprite nối theo `t`. Người dùng CHƯA duyệt mở rộng.
 - **Bộ sinh và sửa tay:** nhiều file `data/fx` đã sửa tay sau khi sinh (ghi trong commit); chạy lại bộ sinh (`tools/vfx/*.py`, `tools/vfx-forge/*.mjs` không kèm id) sẽ ghi đè, kể cả file ĐANG SỬA DỞ của người khác trong clone chung. Chỉ chạy bộ sinh với id cụ thể, sau khi `git status` sạch ở `packages/content/data/fx`. `gen-fx-a6.py`/`gen-fx-mon.py` chưa khớp ba file `mon_boom_circle__*` sửa tay ở #932.
 
-### Lượt quét nền mặc định 28/11 (chưa sửa, chờ người dùng quyết)
+### Lượt quét nền mặc định 28/11 (số TRƯỚC khi sửa; xem "Sửa tầng render 29/11" bên dưới)
 
 `pnpm shots dienvo --fx <18 chiêu mỗi lô> --gate 1` KHÔNG kèm `--query style=...`, 6 lô, một lượt đo đơn mỗi chiêu; số đầy đủ ở `D:/claude-tmp/results/scanD-summary.json` (ngoài repo). Cùng dữ liệu, Dạ Họa (`scan3-summary.json`) cho 104/104 đạt.
 
@@ -178,4 +178,13 @@ Thêm/đổi texture: thêm mục ở `tools/vfx-forge/src/sharedTex.ts` (`forge
 - **Giả thuyết (CHƯA kiểm chứng):** nguyên nhân chung nằm ở tầng render theo phong cách chứ không ở dữ liệu từng chiêu: nền mặc định sáng hơn nên lớp bán trong suốt không nổi, và quầng sáng/hậu kỳ của bản mặc định có thể làm hiệu ứng lan rộng lên thân mục tiêu. Ngưỡng cổng (27/11) và mọi lượt sửa trước đó đều chỉnh ở Dạ Họa. Việc cần làm trước khi sửa: đo 3–4 chiêu mẫu ở nền mặc định khi tắt từng thành phần hậu kỳ (quầng sáng, tô màu) và với `--floor` khác nhau.
 - **Bốn phương án đã trình (điều phối chọn 4 lúc 23:05, 28/11):** (1) sửa trong file fx, chỉ nhóm 12 chiêu che thân trước; (2) sửa trong file fx cho cả 57 chiêu (ước 2–3 ngày, mỗi chiêu phải đo hai nền, dễ làm lệch bản Dạ Họa); (3) sửa ở tầng render cho nền mặc định (`apps/client/src/render/vfx`, hậu kỳ) rồi quét lại hai nền, là hướng worker khuyến nghị nhưng đụng hình ảnh mặc định của game; (4) DỪNG, chờ người dùng chơi thử rồi quyết.
 - **Giới hạn của số liệu:** một lượt đo đơn (không `--repeat`), nên các chiêu sát ngưỡng (nổi 12–13%, che 45–46%) có thể đổi kết quả khi đo lặp; nhóm lệch xa ngưỡng thì chắc.
+
+### Sửa tầng render nền mặc định 29/11 (phương án A, worker -310)
+
+**Nguyên nhân (đo, thay cho giả thuyết ở trên).** Cùng timeline, nền mặc định trượt vì BA thứ, không phải vì nền sáng hơn:
+1. **Hạt phim làm nhiễu phép đo "nổi" (44 chiêu "chìm nền")**. Hạt phim của hậu kỳ mặc định đổi theo đồng hồ thật (`time`), nên ảnh có VFX và ảnh ẩn VFX (cách nhau vài khung) lệch nhau ở MỌI điểm ảnh: ~16% màn hình "đổi" nhẹ (chênh 12–30), pha loãng trung bình độ nổi 3–4 lần (Phi Kiếm 6,3% → 20%, Trận Kiếm 5,3% → 18% chỉ nhờ tắt hạt). Dạ Họa không có hạt nên không bị. Hình VFX thật không đổi. Sửa ở phép đo: `--gate` tắt hạt phim (`labStyle('grain', 0)`, `dienvo.ts`); thêm `--labstyle khóa=giá trị,...` để thử nguyên nhân khác.
+2. **Bloom của VFX làm trắng thân quái ở nhịp trúng (che thân)**. Tắt hẳn bloom: Kiếm Khí Trảm 66% → 40%, Trận Kiếm Trảm 70% → 39%, Thu Cổ 64% → 34% (Họa Cảnh/Dạ Họa không có bloom nên thấp sẵn). Sửa: `VFX_BLOOM_K` = 0,3 ở `render/materials/vfx.ts`, nhân vào độ phát quang của mọi vật liệu VFX (cả `particles.ts`, `swordRain.ts`) CHỈ ở nền mặc định; Dạ Cảnh/Dạ Họa/Họa Cảnh giữ 1. Bloom của thế giới (đèn, cổng, hậu kỳ) không đổi.
+3. **Hai hệ số "Dạ Họa" đáng ra áp chung**: quầng cầu tia sét (`DA_BOLT_GLOW`) và decal `strike` (`DA_STRIKE_DECAL`) chỉ hạ độ đục ở `?style=da`; nền mặc định vẫn vẽ đĩa tím đặc che con sói (Lôi Đình Nhất Kiếm che 90%). Giờ cả hai = 0,35 ở mọi phong cách (Lôi Đình 90% → 35%; Thái Hư Hộ Trận hết phủ màn hình, 18%).
+
+**Kết quả quét nền mặc định sau sửa (1 lượt, 104 chiêu): 101/104 đạt** (trước 47/104). Còn trượt (che thân sát ngưỡng): Lôi Phạt 52%, Cửu Tiêu Thiên Lôi 49%, Phệ Hồn 54% → sửa trong dữ liệu chiêu (bước 4).
 
