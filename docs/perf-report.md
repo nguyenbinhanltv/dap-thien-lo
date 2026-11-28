@@ -173,7 +173,7 @@ Sau đó main có thêm #62 (chỉnh màu) và #64 (hit feel theo hạng thân, 
 
 ## MAP-1 Lạc Kiếm Tông bản B (2026-11-19)
 
-Chrome headless, Vân Lam, `pnpm shots lackiem --perf 1` (1080p, 6 góc cố định). Số liệu đầy đủ và cách đo: `docs/map1-art/README.md`.
+Chrome headless, Vân Lam, `pnpm shots lackiem --perf 1` (1080p, 6 góc cố định). Số liệu đầy đủ và cách đo: `docs/archive/map1-art/README.md`.
 
 | Chỉ số | Bản A (main trước #305) | Bản B |
 | --- | --- | --- |

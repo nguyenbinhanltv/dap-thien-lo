@@ -8,7 +8,7 @@ description: Viết shader và hiệu ứng hình ảnh cho Đạp Thiên Lộ b
 Kỹ thuật bổ sung (tiếng Anh, MIT, 28/11): skill `threejs-aaa-vfx-builder` (5 nhịp thời gian, SDF vòng/chớp/sigil, khói fbm + xói mòn, ruy-băng, hậu kỳ quang học; `assets/vfx-kit/*.ts` là GLSL, chỉ tham khảo và port sang TSL), `threejs-aaa-graphics-builder` (vật liệu, chấm 10 hạng mục) và `threejs-debug-profiler` (NaN/đen bloom, đo). Quy ước dự án (TSL, HPL2, cổng `pnpm shots dienvo --gate/--fxperf`) thắng khi xung đột.
 
 Đọc theo thứ tự: nguyên tắc → phong cách → kiến trúc VFX → thêm hiệu ứng chiêu mới → đặc tả → ngân sách → bẫy → kiểm.
-Chi tiết từng đợt: `docs/vfx-v1/` (nền tảng), `vfx-v2/` (Kiếm tu), `vfx-v3/` (Hộ pháp, Đan sư), `vfx-v4/` (pháp tướng, đột phá, độ kiếp), `vfx-v5/` (quái, boss), `docs/k6-vfx/` (ba pha K-6, gộp draw call).
+Chi tiết từng đợt: `docs/archive/vfx-v1/` (nền tảng), `docs/archive/vfx-v2/` (Kiếm tu), `docs/archive/vfx-v3/` (Hộ pháp, Đan sư), `docs/archive/vfx-v4/` (pháp tướng, đột phá, độ kiếp), `docs/archive/vfx-v5/` (quái, boss), `docs/archive/k6-vfx/` (ba pha K-6, gộp draw call).
 
 ## Nguyên tắc
 
@@ -21,7 +21,7 @@ Chi tiết từng đợt: `docs/vfx-v1/` (nền tảng), `vfx-v2/` (Kiếm tu), 
 
 Hai lớp, đừng trộn.
 
-1. **Thế giới** (địa hình, cây, nhân vật, sương, grading): bán tả thực điện ảnh, sương sớm. Nguồn chuẩn `docs/art-bible.md` v3 (mục 3 vật liệu, 5 ánh sáng/chỉnh màu, 8 điều cấm). `MeshStandardNodeMaterial` nhám, không kim loại bóng như nhựa (`render/materials/world.ts`). Sương là `scene.fogNode` ở `render/atmosphere.ts`. Chỉnh màu ở `render/grading.ts`, `render/post.ts`. Không cel-shading, không viền mực inverted hull. **Ngoại lệ Dạ Cảnh (`?style=da`, hướng chính từ 2026-11-27):** nhân vật và quái được tô chia bậc (`toonBands` ở `render/materials/world.ts`) và viền mực vỏ lộn ngược (`createInkHullMaterial` + `game/character/inkHull.ts`); xem `docs/handbook/da-canh.md`.
+1. **Thế giới** (địa hình, cây, nhân vật, sương, grading): bán tả thực điện ảnh, sương sớm (mặc định runtime hiện tại). Nguồn chuẩn `docs/art-bible.md` v3 (mục 3 vật liệu, 5 ánh sáng/chỉnh màu, 8 điều cấm). `MeshStandardNodeMaterial` nhám, không kim loại bóng như nhựa (`render/materials/world.ts`). Sương là `scene.fogNode` ở `render/atmosphere.ts`. Chỉnh màu ở `render/grading.ts`, `render/post.ts`. Không cel-shading, không viền mực inverted hull. **Ngoại lệ Dạ Họa (`?style=dahoa`, gồm lớp Dạ Cảnh `?style=da` — hướng hình ảnh chính từ 2026-11-27):** nhân vật và quái được tô chia bậc (`toonBands` ở `render/materials/world.ts`) và viền mực vỏ lộn ngược (`createInkHullMaterial` + `game/character/inkHull.ts`); xem SSOT tại `docs/handbook/da-canh.md`.
 2. **VFX chiêu** (đã duyệt ở V1): stylized vẽ tay "2D trong 3D", **tương phản cao**.
    - Ba tầng màu: lõi sẫm, thân, viền sáng. Dưới cùng là lớp bóng sẫm để hiệu ứng đọc được trên nền sáng.
    - Mép rách (`jaggedCut`), gai tinh thể, lưỡi liềm hai tông, triện văn nét ngang/dọc sinh theo hash (không thành chữ, art bible 8.11).
@@ -109,7 +109,7 @@ Viết ngắn, đủ các dòng sau. Thiếu dòng nào thì chưa nên viết s
 - Nhiều pass: `renderer.info.autoReset = false`, reset đầu khung, không thì draw call đo sai.
 - Trong suốt 2 mặt tốn 2 draw call: giữ `forceSinglePass`.
 - Kiểu hiệu ứng mới biên dịch lần đầu gây khựng: nhớ cho vào `warmKinds`/`warmBatches`.
-- Hai backend có thể lệch nhẹ về màu texture (WebGPU không có BC7, xem `docs/ktx2/`): so ảnh cả hai.
+- Hai backend có thể lệch nhẹ về màu texture (WebGPU không có BC7, xem `docs/archive/ktx2/`): so ảnh cả hai.
 - **`.toVar()` ngoài `Fn` chỉ được phát ở lần dùng đầu tiên, có thể nằm trong nhánh `if` của `select()`.** `select(c, a, b)` biên dịch thành `if/else`; một biến dựng ở phạm vi toàn cục (không trong `Fn`) mà lần dùng đầu nằm trong một nhánh thì chỉ được tính ở nhánh đó, nhánh kia đọc giá trị chưa tính (0): lá cỏ Họa Cảnh biến mất gần hết (chỉ nhánh "lá có đầu hạt" sống). Không có lỗi biên dịch, chỉ hình sai. Cách làm đúng: bọc toàn bộ phép tính vertex trong `Fn(() => { ... })` (trong `Fn` mỗi `.toVar()` được phát theo thứ tự câu lệnh), trả `world`, và đưa giá trị sang fragment bằng `varyingProperty('vec3')` + `.assign(...)` trong `Fn` (không dùng `.toVarying()` ngoài `Fn`). Soi mã đã sinh: `renderer.debug.getShaderAsync(scene, camera, object)` trả vertex/fragment WGSL (xem `render/painted/lab/page.ts`, `tools/painted-compare/lab-shader.mjs`).
 - **Biểu thức dùng lại nhiều lần mà không `.toVar()` bị inline lặp**: đồ thị tự tham chiếu (vòng lặp `d1 = select(d < d1, d, d1)`) bùng nổ theo cấp số (shader biên dịch hàng chục giây, khung đứng ở 0 khung/s, nghi mất thiết bị GPU). Đặt `.toVar()` sau mỗi bước của chuỗi và của mọi giá trị dùng từ hai lần trở lên (kể cả `texture()` đọc `m.g`, `m.r`...).
 - **Gỡ lỗi shader TSL**: thêm chế độ `?dbg=` (tô màu các giá trị trung gian, ép nhánh, bỏ phép uốn) và đọc ảnh bằng `readRenderTargetPixelsAsync` (không dùng `page.screenshot` khi khung nặng); mô phỏng CPU công thức với cùng hash/bản đồ để biết lỗi ở dữ liệu hay ở shader.

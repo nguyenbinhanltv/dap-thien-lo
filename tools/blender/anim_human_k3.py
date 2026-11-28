@@ -646,7 +646,7 @@ arm.animation_data.use_nla = NLA_ON  # noqa: F821
 for p in pb:
     p.rotation_quaternion = (1, 0, 0, 0)
     p.location = (0, 0, 0)
-out_path = os.path.join(REPO, K3.get('report', 'docs/k3-anim/clips.json'))  # noqa: F821
+out_path = os.path.join(REPO, K3.get('report', 'docs/archive/k3-anim/clips.json'))  # noqa: F821
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with open(out_path, 'w', encoding='utf-8') as fh:
     json.dump(dict(sorted(MEASURE.items())), fh, ensure_ascii=False, indent=1)
