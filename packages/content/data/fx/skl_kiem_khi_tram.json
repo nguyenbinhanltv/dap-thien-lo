@@ -5,13 +5,6 @@
  ],
  "events": [
   {
-   "type": "trail",
-   "t": -0.1,
-   "dur": 0.2,
-   "tier": 0,
-   "tone": "body"
-  },
-  {
    "type": "particles",
    "kind": "spark",
    "t": -0.27,
@@ -106,6 +99,34 @@
   },
   {
    "type": "mesh",
+   "shape": "flip",
+   "t": -0.12,
+   "dur": 0.3,
+   "at": "ahead",
+   "offset": [
+    0,
+    0.15,
+    0.4
+   ],
+   "rot": [
+    0,
+    0,
+    -40
+   ],
+   "scale": 2.6,
+   "flip": "slash_streak",
+   "billboard": true,
+   "alpha": 0.55,
+   "tone": "body",
+   "tier": 1,
+   "move": {
+    "to": "target",
+    "ahead": 9,
+    "ease": "out"
+   }
+  },
+  {
+   "type": "mesh",
    "shape": "slash_thin",
    "t": -0.11,
    "dur": 0.3,
@@ -137,6 +158,13 @@
    "seed": 3,
    "tier": 1,
    "ink": true
+  },
+  {
+   "type": "trail",
+   "t": -0.1,
+   "dur": 0.2,
+   "tier": 0,
+   "tone": "body"
   },
   {
    "type": "mesh",
@@ -171,34 +199,6 @@
    "seed": 5,
    "tier": 1,
    "ink": true
-  },
-  {
-   "type": "mesh",
-   "shape": "flip",
-   "t": -0.12,
-   "dur": 0.3,
-   "at": "ahead",
-   "offset": [
-    0,
-    0.15,
-    0.4
-   ],
-   "rot": [
-    0,
-    0,
-    -40
-   ],
-   "scale": 2.6,
-   "flip": "slash_streak",
-   "billboard": true,
-   "alpha": 0.55,
-   "tone": "body",
-   "tier": 1,
-   "move": {
-    "to": "target",
-    "ahead": 9,
-    "ease": "out"
-   }
   },
   {
    "type": "soundAt",
@@ -291,30 +291,6 @@
    "alpha": 0.9,
    "tone": "accent",
    "tier": 0,
-   "camFade": true
-  },
-  {
-   "type": "mesh",
-   "shape": "flip",
-   "t": 0.03,
-   "dur": 0.22,
-   "at": "target",
-   "offset": [
-    0,
-    2.8,
-    0
-   ],
-   "rot": [
-    0,
-    0,
-    40
-   ],
-   "scale": 1.5,
-   "flip": "spark_burst",
-   "billboard": true,
-   "alpha": 0.8,
-   "tone": "rim",
-   "tier": 1,
    "camFade": true
   },
   {
@@ -474,6 +450,76 @@
    "seed": 5,
    "tier": 1,
    "camFade": true
+  },
+  {
+   "type": "mesh",
+   "t": 0.0,
+   "dur": 0.4,
+   "at": "target",
+   "sweep": 0,
+   "erodeFrom": 0.45,
+   "ragged": 0.5,
+   "tone": "body",
+   "alpha": 0.8,
+   "tier": 0,
+   "seed": 2201,
+   "shape": "sprite",
+   "sprite": "kiem_slash",
+   "billboard": true,
+   "offset": [
+    0,
+    1.6,
+    0.9
+   ],
+   "scale": 1.1,
+   "scaleTo": 1.35
+  },
+  {
+   "type": "mesh",
+   "shape": "flip",
+   "t": 0.03,
+   "dur": 0.22,
+   "at": "target",
+   "offset": [
+    0,
+    2.8,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    40
+   ],
+   "scale": 1.5,
+   "flip": "spark_burst",
+   "billboard": true,
+   "alpha": 0.8,
+   "tone": "rim",
+   "tier": 1,
+   "camFade": true
+  },
+  {
+   "type": "mesh",
+   "t": 0.15,
+   "dur": 0.5,
+   "at": "target",
+   "sweep": 0,
+   "erodeFrom": 0.3,
+   "ragged": 0.5,
+   "tone": "body",
+   "alpha": 0.6,
+   "tier": 0,
+   "seed": 2202,
+   "shape": "sprite",
+   "sprite": "kiem_sparks",
+   "billboard": true,
+   "offset": [
+    0,
+    2.2,
+    0.9
+   ],
+   "scale": 0.9,
+   "scaleTo": 1.2
   }
  ]
 }
