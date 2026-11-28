@@ -1,6 +1,11 @@
 # Art bible: Đạp Thiên Lộ
 
-Phiên bản 3 · 2026-11-15 · Hướng **bán tả thực điện ảnh**, tông **sương sớm núi non**. Thay toàn bộ hướng cel-shaded của phiên bản 1–2 (xem mục 0).
+Phiên bản 3 · 2026-11-15 (cập nhật bảng trạng thái SSOT 2026-11-28).
+
+> **Nguồn sự thật duy nhất (SSOT) về hướng hình ảnh:**
+> - **Mặc định runtime hiện tại (không cờ URL):** bán tả thực điện ảnh, tông sương sớm núi non (tài liệu này, mục 1–10).
+> - **Hướng hình ảnh chính đang phát triển (chốt 2026-11-27):** **Dạ Họa (`?style=dahoa`)** — gộp nền vẽ tay (`FLAGS.painted`, xem `docs/handbook/painted.md`) và lớp chiến đấu đêm + tô 3 bậc + viền mực (`FLAGS.da`, xem `docs/handbook/da-canh.md`). Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định đã **dừng**; Dạ Họa sẽ thay mặc định ở bước D5.
+> - Cho tới D5, mọi asset 3D gốc (tỉ lệ 1:7, silhouette, ngân sách, bảng màu tâm trạng, điều cấm bản quyền/lạc tông) vẫn theo tài liệu này; thay đổi VFX/render cần kiểm trên **cả nền mặc định lẫn `?style=dahoa`**.
 
 Tài liệu này là chuẩn hình ảnh cho mọi asset vào game: model Tripo, asset thủ tục (bpy, `GeoBuilder`), VFX, icon, UI, và pass chỉnh màu. Khi ảnh concept, model hay shader lệch với tài liệu này, sửa asset chứ không sửa tài liệu. Muốn đổi chuẩn thì sửa tài liệu trước, ghi lý do ở mục 11.
 
@@ -40,9 +45,7 @@ Nguồn chuẩn đi kèm:
 | Plan 6.7: người chơi 10–12 nghìn tam giác | Quyết định 3 ở trên |
 | Palette 32 màu dùng để ép màu texture trong pipeline (plan 2.2 lớp 3) | Bảng màu tâm trạng, không ép (quyết định 4) |
 | Ép palette không dithering (quyết định ngày 2026-11-14) | Hết hiệu lực vì không còn bước ép palette. Hạt phim và dither ở pass hậu kỳ cuối là chuyện khác, vẫn làm (mục 5.4) |
-| Material toon dùng chung 3 bậc sáng, bóng lam xám, viền mực inverted hull (art bible v1–2 mục 3, 5; plan 2.2 lớp 4) | PBR cách điệu + pass chỉnh màu điện ảnh (mục 3, 5). Không dùng viền mực trên model |
-
-> **Ngoại lệ Dạ Cảnh (2026-11-27, người dùng chốt):** sau cờ `?style=da`, nhân vật và quái (không phải môi trường) được tô bóng chia ba bậc (`toonBands`) và có viền mực vỏ lộn ngược (`InkHulls`, trần 10 thể). Đây là hướng hình ảnh chính đang dựng, thay cho dòng trên khi Dạ Cảnh thành mặc định. Xem `docs/handbook/da-canh.md`.
+| Material toon dùng chung 3 bậc sáng, bóng lam xám, viền mực inverted hull (art bible v1–2 mục 3, 5; plan 2.2 lớp 4) | PBR cách điệu + pass chỉnh màu điện ảnh (mục 3, 5) cho mặc định v3. Ngoại lệ Dạ Họa / Dạ Cảnh xem mục 11 |
 | Texture tiêu chuẩn, không PBR, chỉ giữ albedo | Texture chi tiết, giữ PBR (base color, normal, roughness/metalness) |
 
 Việc M1-6 đang làm theo hướng toon cần chuyển sang mục 5 của tài liệu này.
@@ -315,7 +318,7 @@ Số liệu thật lấy ở M0-3 và đo lại ở M3-9.
 
 - VFX dùng nhóm linh quang, cộng sáng, chịu bloom. Kiếm khí `spirit_sword`, hồi phục và đả tọa `spirit_jade`, độ kiếp `spirit_thunder`, chiêu quái biến dị và boss `spirit_demonic`, rơi đồ quý `spirit_gold`.
 - Chất thủy mặc giữ ở VFX: vệt kiếm khí dày giữa thon hai đầu như nét bút; vết mực loang trên đất khi trúng đòn nặng hoặc khi quái chết; sương cuộn quanh chân khi ngự kiếm.
-- UI (chỉnh 2026-11-16): **nền mực bán trong suốt** `#0D1117` ở 80% (`--k-ink-bg`; mực ngả lam đêm, không đen tuyền) cho khung HUD và bảng, giấy ngà cho bảng trang trọng (hồi sinh); **viền kim** `#C8A96E` (`--k-bronze`, là `wood_bronze` nâng sáng cho dễ đọc trên nền mực); **ngọc** `#38BDF8` (`--k-ngoc`) chỉ cho trạng thái đang focus/đang chọn. Tiêu đề, tên và cảnh giới dùng font có chân; chỉ số dùng sans. `spirit_jade` vẫn là màu của hồi phục và dòng chỉ số tốt. HUD thường trực dưới 15% màn hình; UI phóng theo màn hình bằng `--ui-scale` (1 tới 1920×1080, 1,35 ở 2560×1440, trần 2). Thanh khí huyết, linh lực vẽ bằng code. Tiêu đề "Đạp Thiên Lộ" dựng bằng font thư pháp, bố cục và màu tự thiết kế (không theo màn tiêu đề của game demo).
+- UI (cập nhật UI Kit 2.0 "Mặc Kim Giản", xem `docs/handbook/client-ui.md`): toàn bộ màu và kiểu đi qua token `--u-*` trong `apps/client/src/ui/u2/tokens.css` (ESLint + Stylelint cấm mã màu cứng và bộ token `--k-*`/`--ngj-*` cũ đã xóa). Ngôn ngữ thị giác giữ nền mực bán trong suốt (`#0D1117`), viền kim (`#C8A96E`), ngọc nhấn focus (`#38BDF8`) và giấy ngà cho bảng trang trọng; tiêu đề dùng font có chân, chỉ số dùng sans; HUD thường trực dưới 15% màn hình; phóng theo màn hình qua `--ui-scale`. Tiêu đề "Đạp Thiên Lộ" và thẻ chương dựng bằng bộ thư pháp ngoại tuyến (`tools/calli/`).
 - Mọi chuỗi hiển thị đi qua i18n; tên lấy từ `packages/content/data/glossary.json`.
 
 ---
@@ -334,7 +337,7 @@ Số liệu thật lấy ở M0-3 và đo lại ở M3-9.
 10. Nêu tên game, phim, tranh, họa sĩ, studio có thật trong prompt; chép nhân vật hay trang phục nhận diện được của tác phẩm khác (kể cả bộ truyện mà thang cảnh giới tham khảo).
 11. Chữ Hán, chữ Việt hay ký hiệu có nghĩa vẽ trên model hay texture. Triện, bùa dùng hoa văn không đọc được.
 12. Kiểu dáng phương Tây lạc tông: giáp tấm hiệp sĩ, áo choàng trùm đầu kiểu phù thủy, vạc phù thủy, kiếm có chắn chữ thập, quỷ cánh dơi, trang trí gô-tích.
-    - **Ngoại lệ có phạm vi (chốt 2026-11-18, `docs/DIVUC_DESIGN.md` 4.2 và 15.3)**: chỉ thực thể và kiến trúc của Tẫn Giới, chỉ ở level `bac_hoang` và hai phó bản của nó, theo bảng phụ `rift_*` (`assets/palette.json` `riftColors`); không dùng cho Huyền Linh Giới, nhân vật người chơi, VFX chiêu hay UI. Mỹ thuật cảnh: `docs/dv-3i-art/`.
+    - **Ngoại lệ có phạm vi (chốt 2026-11-18, `docs/DIVUC_DESIGN.md` 4.2 và 15.3)**: chỉ thực thể và kiến trúc của Tẫn Giới, chỉ ở level `bac_hoang` và hai phó bản của nó, theo bảng phụ `rift_*` (`assets/palette.json` `riftColors`); không dùng cho Huyền Linh Giới, nhân vật người chơi, VFX chiêu hay UI. Mỹ thuật cảnh: `docs/archive/dv-3i-art/`.
 
 ---
 
@@ -358,17 +361,21 @@ Số liệu thật lấy ở M0-3 và đo lại ở M3-9.
 3. Cập nhật bảng 4.1 (màu) hoặc 5.1 (chỉnh màu) trong tài liệu này.
 4. Nếu đổi khối `grading`, cập nhật `post.ts` (M1-6) trong cùng commit.
 
-## 12. Họa Cảnh: hướng phụ cho `?style=painted` và bản đồ làm mới
+## 11. Ngoại lệ phong cách Dạ Họa (`?style=dahoa`) và Họa Cảnh (`?style=painted`)
 
-Hướng mặc định của game vẫn là bán tả thực (mục 0 đến 11, quyết định 1). Ngoài ra có một hướng PHỤ, nền hoạt hình vẽ tay, chỉ bật bằng `?style=painted` (pilot Vân Lam) và áp cho các bản đồ làm mới theo hướng này; người dùng đã quyết (2026-11-25): xong trên toàn bộ bản đồ thì thành mặc định và gỡ nguồn cũ (P10, P11). Nguyên tắc (ít tông và một bảng màu chung, không nhiễu hay texture ảnh chụp, cảnh xa vẽ một lần, cỏ chi tiết chỉ vòng gần, hậu kỳ tối giản, người cel với viền mực chờ người dùng quyết, clip chuyển tiếp, một hướng thống nhất) ở `docs/handbook/painted.md`, mục "Nguyên tắc Họa Cảnh". Trong chế độ này các mục 3 (vật liệu PBR), 5 (ACES, chỉnh màu, hạt phim) và 8 (những điều cấm về cel và viền mực) KHÔNG áp dụng cho cảnh nền; nhân vật vẫn theo model v3 đã duyệt cho tới khi người dùng quyết ở P7.
+Nguồn sự thật chi tiết nằm tại [`docs/handbook/da-canh.md`](handbook/da-canh.md) (hướng chính **Dạ Họa**) và [`docs/handbook/painted.md`](handbook/painted.md) (lớp nền vẽ tay **Họa Cảnh**).
 
-## 11. Nhật ký thay đổi
+- **Dạ Họa (`?style=dahoa`, hướng hình ảnh chính chốt 2026-11-27):** bật đồng thời `FLAGS.painted` (nền vẽ tay: đất, cỏ, cây, đá hai tông, Kuwahara, hậu kỳ tối giản) và `FLAGS.da` (mood đêm theo trận, nhân vật và quái — không phải môi trường — tô 3 bậc `toonBands` và có viền mực vỏ lộn ngược `InkHulls`, trần **16 thể**, cùng lớp tối quanh trận). Trong chế độ này, các mục 3 (vật liệu PBR nền), 5 (ACES, chỉnh màu, hạt phim) và mục 8 điều cấm 3 (cel/viền mực trên nhân vật và quái) được miễn theo ngoại lệ có phạm vi.
+- **Họa Cảnh thuần (`?style=painted`) và Dạ Cảnh thuần (`?style=da`):** giữ lại làm cờ thành phần / đối chiếu; kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Mặc định game vẫn là bản v3 (mục 1–10) cho tới khi Dạ Họa hoàn tất bước D5.
+
+## 12. Nhật ký thay đổi
 
 | Ngày | Phiên bản | Thay đổi |
 | --- | --- | --- |
 | 2026-11-14 | 1 | Bản đầu (M0-1): cách điệu 1:6 cel-shaded, palette 32 màu ép texture, material toon 3 bậc, viền mực |
 | 2026-11-14 | 2 | Ghi 7 quyết định người dùng duyệt: Kiếm Linh giữ hình cáo, không dithering, palette và màu áo, hạn mức CLI, nơi lưu nguồn, Tripo v3.1 |
-| 2026-11-16 | 3 | Mục 7: chốt ngôn ngữ UI (nền mực `#0D1117` 80%, viền kim `#C8A96E`, ngọc `#38BDF8`), phóng UI theo màn hình |
-| 2026-11-16 | 3 | Mục 5: lớp sương xa (`fogHaze`), viền sáng nhân vật (`rim`), trời độ kiếp lam đêm thay tím |
 | 2026-11-15 | 3 | **Đổi hướng**: bán tả thực điện ảnh, tỉ lệ 1:7, PBR cách điệu, tông sương sớm (ngọc lam + nắng vàng); bảng màu thành bảng tâm trạng (không ép texture), thay khối `toon` bằng `grading`; người chơi 15–25 nghìn tam giác; chỉnh sắc 6 màu áo |
-| 2026-11-25 | 3 | Mục 12: hướng phụ Họa Cảnh (`?style=painted`), nguyên tắc ở handbook painted; mặc định chưa đổi |
+| 2026-11-16 | 3 | Mục 5: lớp sương xa (`fogHaze`), viền sáng nhân vật (`rim`), trời độ kiếp lam đêm thay tím |
+| 2026-11-16 | 3 | Mục 7: chốt ngôn ngữ UI (nền mực `#0D1117` 80%, viền kim `#C8A96E`, ngọc `#38BDF8`), phóng UI theo màn hình |
+| 2026-11-25 | 3 | Thêm hướng phụ Họa Cảnh (`?style=painted`) |
+| 2026-11-27 | 3 | Chốt **Dạ Họa (`?style=dahoa`)** là hướng hình ảnh chính thay Họa Cảnh thuần và Dạ Cảnh thuần; trần `InkHulls` 16 thể; cập nhật Mục 7 sang UI Kit 2.0 `--u-*` |

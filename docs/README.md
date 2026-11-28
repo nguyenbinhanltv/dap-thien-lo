@@ -1,39 +1,47 @@
-# docs/
+# `docs/` — Hệ thống tài liệu Đạp Thiên Lộ
 
-Tài liệu thiết kế và ghi chú theo từng hạng mục của Đạp Thiên Lộ. Sổ tay chính là `CLAUDE.md` ở gốc repo; mỗi thư mục con ở đây ứng với một hạng mục (PR) và có `README.md` riêng.
+Sổ tay gốc cho công việc hàng ngày là [`CLAUDE.md`](../CLAUDE.md) (ở gốc repo) và các trang sổ tay sống trong [`docs/handbook/`](handbook/).
 
-## Quy ước ảnh và video (từ R-1, 2026-11-18)
+## Cấu trúc thư mục
 
-- **Ảnh/video duyệt PR không commit vào repo.** Worker ghi chúng vào thư mục artifact của phiên (`pnpm shots <kịch bản> --out <thư mục artifact>`) và dẫn trong mô tả PR.
-- Mỗi thư mục `docs/<hạng mục>/` chỉ giữ `README.md` và **tối đa 3–5 ảnh then chốt**: WebP, cạnh dài ≤ 1600 px, ≤ 300 KB mỗi ảnh. Ảnh nào giữ thì README phải nêu tên hoặc liên kết tới.
-- Không PNG trong `docs/`; không file nào trên 400 KB; cả `docs/` dưới 60 MB.
-- Ngoại lệ về số lượng: ảnh concept đang dùng để dựng asset (`asset-concepts/`, `outfit-concepts*/`, `chr-v2-concept/`) và ảnh dẫn chứng của `AUDIT_AND_ROADMAP.md` (`audit/`).
+| Thư mục / Nhóm | Vai trò | Quy ước cập nhật |
+| --- | --- | --- |
+| [`handbook/`](handbook/) | **Sổ tay kỹ thuật sống (SSOT)** của 16 hệ thống (hướng hình ảnh Dạ Họa, UI, bản đồ, quái, VFX, animation, asset, âm thanh, gameplay, nhiệm vụ, lore, phòng tập, cân bằng, hiện trạng) | **Nguồn sự thật hiện hành.** PR mới sửa trực tiếp trang chủ đề, giữ ngắn gọn, không dán nhật ký phiên dài hàng chục KB |
+| [`logs/`](logs/) | **Nhật ký thử nghiệm và đo đạc** tách khỏi `handbook/` (các lượt quét cổng VFX, `labui`, `xuong`, `roomperf`, `fight:check`, phương án what-if) | Ghi mới theo ngày `<YYYY-MM-DD>-<chủ-đề>.md`, chỉ giữ kết luận mới nhất trong `handbook/` |
+| [`archive/`](archive/) | **Lưu trữ 118 thư mục ghi chép PR lịch sử** (`chr-v2`, `chr-v3*`, `dun1-art`, `e2-*`…`e4-*`, `dv-*`, `k1-*`…`k7-*`, `m1-*`…`m5-*`, `map1-art`…`map5-art`, `p2-*`, `p3-*`, `ui-*`, `vfx-v1`…`v6`…) | Chỉ đọc để tra cứu lịch sử thiết kế/quyết định; không coi là nguồn sự thật hiện hành |
+| [`audio/`](audio/) | Tài liệu âm thanh: `levels.md` (sinh tự động bởi `pnpm audio:levels`), `music.md`, `sfx.md`, `suno-prompts.md` (đã ngừng Suno) | Cập nhật khi đổi pipeline âm thanh/nhạc |
+| [`tools/`](tools/) | Hướng dẫn công cụ kiểm thử & bản đồ (`shots.md`, `level-tools.md`) | Cập nhật khi đổi CLI công cụ |
+| [`prompts/`](prompts/) | Mẫu prompt Codex và Tripo theo `art-bible.md` | Tham chiếu khi sinh asset |
+| [`asset-concepts/`](asset-concepts/) | Ảnh nguồn WebP cho cỏ (`prop_co_*.webp`) dùng bởi `pnpm assets:grass-cards` | Không xóa hoặc đổi tên tùy tiện |
+| [`codex-assets/`](codex-assets/) | Ghi chú sinh tranh 2D qua Codex | Tham chiếu quy trình 2D |
+| [`map/`](map/) | Bản đồ tiểu cảnh Lạc Kiếm Tông (`lac-kiem-tieu-canh.md`) | Tham chiếu mỹ thuật Vân Lam |
 
-Kiểm bằng `pnpm docs:check` (`tools/docs/check.mjs`): báo lỗi khi vi phạm ba giới hạn trên hoặc khi một liên kết ảnh trong file `.md` trỏ tới file không tồn tại; cảnh báo khi có ảnh không được file `.md` nào nhắc tên.
+---
 
-## Ảnh cũ
+## Tài liệu thiết kế và tham chiếu cấp cao nhất
 
-Đợt dọn R-1 đã gỡ khoảng 870 MB ảnh duyệt PR cũ (không viết lại lịch sử git). Cần xem lại thì lấy từ commit ngay trước đợt dọn:
+| File | Nội dung | Trạng thái |
+| --- | --- | --- |
+| [`art-bible.md`](art-bible.md) | Chuẩn hình ảnh v3 (bán tả thực sương sớm, mặc định runtime hiện tại) + bảng SSOT ngoại lệ **Dạ Họa (`?style=dahoa`)** | Sống (đồng bộ với `handbook/da-canh.md`) |
+| [`GAME_DESIGN_CORE.md`](GAME_DESIGN_CORE.md) | Thiết kế vòng lõi, thế giới Huyền Linh Giới, Ngưng Khí → Trúc Cơ | Thiết kế gốc (v1, một số mục camera/số liệu đã chuyển sang `handbook/`) |
+| [`EXPANSION_DESIGN.md`](EXPANSION_DESIGN.md) | Thiết kế mở rộng Chương 2–4 (Kết Đan / Nguyên Anh / Hóa Thần) | Thiết kế gốc (đã triển khai) |
+| [`DIVUC_DESIGN.md`](DIVUC_DESIGN.md) | Thiết kế Chương 5 Bắc Hoang Dị Vực (Anh Biến, 12 quyết định chốt 2026-11-18) | Thiết kế gốc (đã triển khai) |
+| [`ASSET_CONCEPTS.md`](ASSET_CONCEPTS.md) | Danh mục 59 asset dựng trên Tripo kèm ảnh cỏ nguồn | Tham chiếu asset |
+| [`tripo-runbook.md`](tripo-runbook.md) | Quy trình Tripo Web/CLI → Blender → GLB (hạn mức 300 credit/đợt) | Sống |
+| [`gm-commands.md`](gm-commands.md) | Bảng đầy đủ lệnh `/gm` (cấp 1–47, bậc 1–6, phòng tập & cân bằng) | Sống |
+| [`inventory.md`](inventory.md) | Giao thức túi đồ 120 ô và khóa ô | Sống |
+| [`perf-report.md`](perf-report.md), [`compat.md`](compat.md) | Báo cáo hiệu năng đám đông / bản đồ và tương thích trình duyệt | Tham chiếu lịch sử đo đạc |
+| [`e2j-balance.md`](e2j-balance.md), [`e3j-balance.md`](e3j-balance.md), [`e4j-balance.md`](e4j-balance.md) | Báo cáo cân bằng Chương 2–4 | Tham chiếu cân bằng |
+| [`AUDIT_AND_ROADMAP.md`](AUDIT_AND_ROADMAP.md) | Kiểm toán và lộ trình Sprint 2 (2026-11-16) | Lịch sử |
 
-```bash
-git show c78b50c6:docs/<thư mục>/<file> > /tmp/<file>
-git ls-tree -r --name-only c78b50c6 docs/<thư mục>/
-```
+---
 
-README của các thư mục bị gỡ ảnh có dòng "Ghi chú R-1" ở đầu; tên file nhắc trong bài mà không còn trong thư mục là ảnh đã gỡ.
+## Quy ước ảnh, video và kiểm định tự động (R-1, R-2)
 
-## Tài liệu cấp cao nhất
-
-| File | Nội dung |
-| --- | --- |
-| `art-bible.md` | Nguồn chuẩn về hình ảnh (v3, bán tả thực điện ảnh) |
-| `GAME_DESIGN_CORE.md` | Thiết kế lõi: combat, cảnh giới, độ kiếp |
-| `EXPANSION_DESIGN.md` | Thiết kế mở rộng Kết Đan / Nguyên Anh / Hóa Thần |
-| `DIVUC_DESIGN.md` | Thiết kế chương 5 Bắc Hoang Dị Vực (quyết định mục 15 đã chốt 2026-11-18) |
-| `ASSET_CONCEPTS.md` | Danh sách asset người dùng tự dựng trên Tripo, kèm ảnh concept |
-| `AUDIT_AND_ROADMAP.md` | Soát lỗi và lộ trình Sprint 2 |
-| `tripo-runbook.md` | Quy trình Tripo → Blender → GLB |
-| `perf-report.md`, `compat.md` | Báo cáo hiệu năng, tương thích trình duyệt |
-| `gm-commands.md` | Bảng lệnh GM |
-| `e2j-balance.md`, `e3j-balance.md` | Ghi chú cân bằng chương 2–3 |
-| `inventory.md` | Túi đồ (TD-A): giao thức cho client |
+- **Ảnh/video duyệt PR không commit vào repo.** Ghi ra thư mục artifact của phiên (`pnpm shots <kịch bản> --out <thư mục artifact>`).
+- Không PNG trong `docs/`; không file nào vượt 400 KB; tổng dung lượng `docs/` dưới 60 MB; không nhị phân > 200 KB (`pnpm docs:binaries`).
+- Ba lệnh kiểm định:
+  - `pnpm docs:paths` (`tools/docs/check-paths.mjs`): kiểm mọi đường dẫn file trong `CLAUDE.md`, `README.md`, `docs/handbook/*.md`, `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`.
+  - `pnpm docs:check` (`tools/docs/check.mjs`): kiểm kích thước, cấm PNG và liên kết ảnh.
+  - `pnpm docs:binaries` (`tools/docs/check-binaries.mjs`): chặn nhị phân > 200 KB trong `apps/client/public/` và `docs/`.
+- Đợt dọn ảnh R-1 đã gỡ ~870 MB ảnh duyệt PR cũ tại commit sau `c78b50c6` (xem lại bằng `git show c78b50c6:docs/<thư mục>/<file>`).

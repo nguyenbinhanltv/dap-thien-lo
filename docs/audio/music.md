@@ -20,7 +20,9 @@ Sau khi build, commit: `apps/client/public/audio/music/*`, `apps/client/public/a
 
 ## 2. Danh sách bài
 
-Id bài lặp trùng máy trạng thái nhạc (`apps/client/src/game/musicDirector.ts`). Thứ tự ưu tiên khi nhiều trạng thái cùng lúc: độ kiếp > boss > chiến đấu > đả tọa > vùng. `title` phát ở màn đăng nhập/màn tải (`apps/client/src/ui/App.tsx`); ba sting phát qua `playSting` (`apps/client/src/game/audio.ts`) khi sự kiện là của chính mình (`engine.ts`, `STINGS`).
+Id bài lặp trùng máy trạng thái nhạc (`apps/client/src/game/audio/musicDirector.ts`). Thứ tự ưu tiên khi nhiều trạng thái cùng lúc: độ kiếp > boss > chiến đấu > đả tọa > vùng. `title` phát ở màn đăng nhập/màn tải (`apps/client/src/ui/App.tsx`); ba sting phát qua `playSting` (`apps/client/src/game/audio/audio.ts`) khi sự kiện là của chính mình (`engine.ts`, `STINGS`).
+
+Ngoài 14 bài gốc (bảng dưới) + 6 stem chiến đấu (mục 2b), các bản đồ mở rộng bổ sung thêm 7 bài vùng/phó bản: `wild_ochre` (Đoạn Mạch), `wild_cloud` (Vân Hải), `wild_night` (Thiên Khuyết), `wild_ash`, `wild_rift`, `dungeon_rift`, `dungeon_rift_boss` (Bắc Hoang & phó bản dị vực) — tổng **27 bản nhạc** kiểm bởi `pnpm audio:check` (`tools/audio/music.json`).
 
 | Id | Tên (ghi nguồn) | Phát khi | Tempo, điệu | Vòng | Phần | Nhạc cụ (preset GM của GeneralUser GS) |
 | --- | --- | --- | --- | --- | --- | --- |

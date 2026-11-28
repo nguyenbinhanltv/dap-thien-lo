@@ -43,7 +43,7 @@ tools/palette      gen_palette.mjs: bảng màu từ `assets/palette.json` (`pnp
 tools/fonts        subset.py: cắt font
 tools/audio        build.mjs + sounds.json: SFX/âm môi trường CC0 → public/audio/{sfx,amb}; compose/<id>.mjs + loop.mjs + music.json: nhạc tự soạn (MIDI + soundfont) → public/audio/music; chung manifest.json
 assets             README, LICENSES.md, budgets.json, palette.json, meta.schema.json, source/<loại>/<id>/meta.json
-docs               art-bible.md (nguồn chuẩn về hình ảnh, v3), handbook/ (sổ tay theo chủ đề, xem dưới), tripo-runbook.md, perf-report.md, compat.md, audio/, <hạng mục>/ (README ghi chú; ảnh duyệt PR để ở artifact phiên, không commit)
+docs               README.md (chỉ mục), art-bible.md (chuẩn hình ảnh v3 + bảng SSOT), handbook/ (sổ tay sống theo chủ đề, xem dưới), logs/ (nhật ký đo đạc tách từ sổ tay), archive/ (ghi chép PR lịch sử), tripo-runbook.md, perf-report.md, compat.md, audio/, tools/, prompts/, asset-concepts/, codex-assets/, map/ (ảnh duyệt PR để ở artifact phiên, không commit)
 ```
 
 Chưa có: `apps/admin`. File nguồn asset lớn nằm ở `../dtl-asset-source` (cây thư mục 3d, 2d, anim, audio, vfx, texture; xem `assets/README.md`).
@@ -65,22 +65,22 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | `gameplay-systems.md` | công pháp, trang bị, độ kiếp, thần thức, nguyên anh, GM |
 | `quests.md` | nhiệm vụ theo chương |
 | `lore-boundary.md` | ranh giới Tiên Nghịch: được/không được dùng gì, thuật ngữ đã chốt, danh sách tên cấm (`content:check`) |
-| `da-canh.md` | hướng hình ảnh chính Dạ Cảnh `?style=da` (nền đêm, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
-| `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường từ 27/11 tối (bảng F3 gọn, nhật ký điều khiển, máu giả trên HUD, kiểm máy yếu, `pnpm shots labui`: tương phản chữ, giảm chuyển động) |
-| `dien-vo-can-bang.md` | bàn cân bằng và sân boss của Diễn Võ Trường (V2e): `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase`, `/gm hp`, `/gm cast`, bảng `fight:check --elites`, mô hình sim đã sửa, việc cân bằng còn mở |
-| `painted.md` | phong cách Họa Cảnh `?style=painted` (nền hoạt hình vẽ tay, pilot Vân Lam): ranh giới giấy phép, các bước P1–P8, đo |
-| `status.md` | hiện trạng 2026-11-15 và việc còn mở (lịch sử, đã sửa mục lệch thời) |
+| `da-canh.md` | **SSOT hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** = gộp Họa Cảnh + Dạ Cảnh (nền đêm vẽ tay, tô 3 bậc, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
+| `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui`, cửa sổ Lệnh GM) |
+| `dien-vo-can-bang.md` | bàn cân bằng và sân boss của Diễn Võ Trường (V2e): `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase`, `/gm hp`, `/gm cast`, `/gm preset`, kênh `C.GM`/`S.GM`, `fight:check`, `leash:check`, việc cân bằng còn mở |
+| `painted.md` | tầng nền vẽ tay Họa Cảnh (`?style=painted`, nay là thành phần nền `FLAGS.painted` của Dạ Họa; kế hoạch đưa Họa Cảnh thuần thành mặc định đã dừng ngày 2026-11-27): ranh giới giấy phép, nguyên tắc, P1–P9 |
+| `status.md` | hiện trạng tổng hợp và việc còn mở (cập nhật đồng bộ với `handbook/`) |
 
-Script `node tools/docs/check-paths.mjs` (chạy ở CI) kiểm mọi đường dẫn file nêu trong CLAUDE.md, handbook và skill đều tồn tại.
+Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc trong workflow `ci.yml`) kiểm mọi đường dẫn file nêu trong CLAUDE.md, README.md, handbook và skill đều tồn tại.
 
 ## Lệnh thường dùng
 
 - Client: cấu trúc `src/` và tham số URL (chỉ đọc qua `src/base/flags.ts`, `FLAG_DOCS`/`FLAGS`) ở `docs/handbook/client-ui.md`; `render/` và `base/` không import `game/`.
 - `pnpm dev`: server (2567) + client (5173). Đăng nhập thử bằng đạo hiệu; `?auto=<tên>` tự đăng nhập.
 - Playtest **luôn tắt tiếng**: URL game/viewer có `?mute=1` (ghép tham số khác bằng `&`, ví dụ `?mute=1&auto=<tên>`), kể cả trong `ao browser`; Chromium/Playwright thêm cờ `--mute-audio`. Tab của mình đang phát tiếng thì đóng hoặc tải lại với `?mute=1` (xem skill `playtest`).
-- `pnpm lint` (R-9, ESLint + typescript-eslint, `eslint.config.mjs`): chỉ luật ranh giới/an toàn — cấm import tương đối xuyên gói (dùng `@dtl/*`), `render/` và `base/` không import `game/`/`ui/`, client không import `@dtl/content/loot`; chạy ở CI. Thêm luật theo nhóm, mỗi nhóm một PR sạch lỗi.
+- `pnpm lint` (R-9, ESLint + typescript-eslint, `eslint.config.mjs`): chỉ luật ranh giới/an toàn — cấm import tương đối xuyên gói (dùng `@dtl/*`), `render/` và `base/` không import `game/`/`ui/`, client không import `@dtl/content/loot`. Thêm luật theo nhóm, mỗi nhóm một PR sạch lỗi.
 - `pnpm typecheck`, `pnpm test`, `pnpm content:check`, `pnpm sim:progress`
-- **Quy trình từ 2026-11-27 (người dùng chốt):** làm thẳng trên `main`, commit nhỏ và thường xuyên; KHÔNG có cổng CI (workflow GitHub đã tắt tự chạy, không chạy bộ CI ở máy). Chỉ chạy typecheck và test của phần vừa sửa. Đưa lên GitHub: đẩy các commit của `main` lên một nhánh `ao/…` rồi merge PR bằng `gh` (không squash).
+- **Quy trình từ 2026-11-27 (người dùng chốt):** làm thẳng trên `main`, commit nhỏ và thường xuyên; KHÔNG có cổng CI tự chạy trên GitHub (các workflow trong `.github/workflows/` đã chuyển sang chạy tay `workflow_dispatch`, không chạy cả bộ CI ở máy). Chỉ chạy typecheck và test của phần vừa sửa. Đưa lên GitHub: đẩy các commit của `main` lên một nhánh `ao/…` rồi merge PR bằng `gh` (không squash).
 
 
 Điều đã rút ra từ lần soát netcode (đừng làm hỏng lại):
@@ -105,9 +105,11 @@ Script `node tools/docs/check-paths.mjs` (chạy ở CI) kiểm mọi đường 
 - **Chuỗi hiển thị** đi qua i18n key, không viết cứng tiếng Việt trong component.
 - **Tên cảnh giới, vật phẩm, địa danh** lấy từ bảng thuật ngữ trong `packages/content/data/glossary.json`.
 
-## Họa Cảnh (`?style=painted`)
+## Hướng hình ảnh (SSOT: `docs/handbook/da-canh.md`)
 
-Hướng phụ nền hoạt hình vẽ tay, chỉ bật bằng cờ, **mặc định game chưa đổi**; khi Họa Cảnh xong trên toàn bộ bản đồ sẽ thành mặc định và nguồn cũ bị gỡ (P10, P11). Nguyên tắc ở `docs/handbook/painted.md`: ít tông và một bảng màu chung; không nhiễu hay texture ảnh chụp; cảnh xa vẽ MỘT lần (núi dải sơn, mây cubemap, đồng xa một texture và thẻ cây); cỏ chi tiết chỉ vòng gần; hậu kỳ tối giản (Kuwahara, không ACES hay hạt phim); nhân vật cel và viền mực CHỜ người dùng quyết sau P7; animation cần clip start, stop, pivot, sprint, thở dốc; mọi asset mới qua bảng phong cách; đo khớp bằng SSIM và ΔE (`tools/painted-compare` (vào cùng PR #614)). Ghi công MIT (© 2026 Patch) ở `assets/LICENSES.md`; không dùng âm thanh Sonniss, không commit ảnh tham khảo.
+- **Mặc định khi chạy không cờ (hiện tại):** bán tả thực điện ảnh sương sớm (`docs/art-bible.md` v3). Cho tới bước D5, thay đổi hình ảnh/VFX mới cần kiểm trên **cả hai nền** (mặc định không cờ và `?style=dahoa`).
+- **Hướng hình ảnh chính đang phát triển (chốt 2026-11-27):** **Dạ Họa (`?style=dahoa`)** = gộp hai cờ thành phần `FLAGS.painted` (nền hoạt hình vẽ tay của Họa Cảnh, `docs/handbook/painted.md`) và `FLAGS.da` (mood đêm theo loại trận, nhân vật/quái tô 3 bậc `toonBands` + viền mực `InkHulls` trần 16 thể, lớp tối quanh trận, rung trauma, đèn lửa lạnh). Khi hoàn tất lộ trình D0–D5, **Dạ Họa** sẽ thành mặc định và nguồn cũ bị gỡ.
+- **Họa Cảnh (`?style=painted`)** và **Dạ Cảnh thuần (`?style=da`)**: giữ lại làm cờ thành phần / đối chiếu; kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Nguyên tắc nền vẽ tay (ít tông, không nhiễu ảnh chụp, cảnh xa vẽ một lần, cỏ vòng gần, Kuwahara, đo khớp SSIM/ΔE bằng `tools/painted-compare`, ghi công MIT © 2026 Patch ở `assets/LICENSES.md`, không dùng âm thanh Sonniss hay ảnh tham khảo) nằm ở `docs/handbook/painted.md`.
 
 ## Skill và subagent
 

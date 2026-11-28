@@ -4,8 +4,8 @@ Phần nhạc nền xem `music.md`; bảng mức chuẩn (đo bằng LUFS) xem `
 
 ## Cân âm lượng (P2-D2)
 
-- Nhạc khoảng 1/3 biên độ của đòn đánh (≈ −9,5 dB), âm môi trường thấp hơn nhạc ≥ 3 dB. Mức trộn bus ở `apps/client/src/game/audioMix.json`
-  (`music 0.33`, `ambient 0.25`, `sfx 1`, `ui 1`); `audio.ts` và `tools/audio/levels.mjs` cùng đọc file này.
+- Nhạc khoảng 1/3 biên độ của đòn đánh (≈ −9,5 dB), âm môi trường thấp hơn nhạc ≥ 3 dB. Mức trộn bus ở `apps/client/src/game/audio/audioMix.json`
+  (`music 0.33`, `ambient 0.25`, `sfx 1`, `ui 1`); `game/audio/audio.ts` và `tools/audio/levels.mjs` cùng đọc file này.
 - Nhóm "xác nhận thành công" là nhóm to và giòn nhất: `ascend` (đột phá), `spellbreak` (phá chú: ngắt niệm chú hoặc boss mất thế), `rare` (đồ quý rơi,
   đi cùng chuông đồ rơi). Mỗi âm gồm hai lớp mẫu CC0 và một lớp kim loại tổng hợp (`"synth": "metal"` trong `tools/audio/sounds.json`: tổng sin lệch hài,
   vào gắt 1,5 ms, tắt theo hàm mũ). `spellbreak` và `rare` có `"sat"`: bão hòa mềm (tanh) trước chuẩn hóa để hạ đỉnh, đạt độ to mục tiêu dưới trần −1 dBFS và giòn hơn.
@@ -24,15 +24,15 @@ Phần nhạc nền xem `music.md`; bảng mức chuẩn (đo bằng LUFS) xem `
 | `step_wood` | rubberduck `footstep_wood_01..04` | sàn gỗ (chưa có kiến trúc gỗ đi được: `WOOD_ZONES` trong `surface.ts` đang rỗng) |
 | `step_water` | rubberduck `footstep_wet_01..03` | lội nước nông trong hồ |
 
-- `game/surface.ts` suy chất liệu từ cùng dữ liệu với mặt nạ vùng của shader mặt đất (`render/groundMask.ts`: sân lát đá, cát, đường mòn; độ dốc/độ cao như lớp rock),
+- `game/world/surface.ts` suy chất liệu từ cùng dữ liệu với mặt nạ vùng của shader mặt đất (`render/groundMask.ts`: sân lát đá, cát, đường mòn; độ dốc/độ cao như lớp rock),
   nên tiếng khớp với thứ người chơi nhìn thấy. Thứ tự: nước > gỗ > đá lát/bậc thang > cát > dốc/đỉnh cao (đá) > đường đất > cỏ.
-- `game/footsteps.ts`: nhịp theo quãng đường (sải 1,5 m + 0,1 m mỗi m/s), không bước khi bay, thiền, chết, trên không hay đứng yên. Mình luôn được phát;
+- `game/audio/footsteps.ts`: người chơi v3 ưu tiên phát theo pha đặt chân thật từ xương (`PlantDetector`), dự phòng bằng nhịp quãng đường `StepClock` (sải 1,5 m + 0,1 m mỗi m/s); không bước khi bay, thiền, chết, trên không hay đứng yên. Mình luôn được phát;
   người và quái khác chỉ trong 26 m, âm lượng bình phương theo khoảng cách, tối đa 3 bước/khung và 5 bước mỗi 120 ms (nguồn gần được ưu tiên).
   Mọi quyết định (kể cả khi `?mute=1`) ghi ở `__sound.steps()`: số bước theo chất liệu, số bị bỏ, bước cuối.
 
 ## Nguồn âm theo vị trí (P2-D3)
 
-`game/soundscape.ts`, phát qua `PannerNode` (mô hình nghịch đảo, pan theo hướng camera nhờ `setListener`) vào bus môi trường (thanh trượt "Môi trường").
+`game/audio/soundscape.ts`, phát qua `PannerNode` (mô hình nghịch đảo, pan theo hướng camera nhờ `setListener`) vào bus môi trường (thanh trượt "Môi trường").
 
 | Nguồn | Chỗ đặt | Âm | Tầm / tối đa cùng lúc |
 | --- | --- | --- | --- |

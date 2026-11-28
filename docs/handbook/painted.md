@@ -1,6 +1,8 @@
 # Họa Cảnh (`?style=painted`)
 
-Phong cách nền hoạt hình vẽ tay, thử ở Vân Lam khởi đầu. **Mặc định không đổi gì**: mọi nhánh mới nằm sau `FLAGS.style === 'painted'` (`src/base/flags.ts`). Kế hoạch gốc ở artifact phiên (`ke-hoach-hoa-canh.md`); người dùng duyệt P7 (nhân vật cel) riêng.
+> **Trạng thái SSOT (cập nhật 2026-11-27):** Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định ở P10–P11 **đã dừng**. Tầng nền vẽ tay của Họa Cảnh (`FLAGS.painted`) nay là **một trong hai thành phần lõi của hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** — xem SSOT tại `docs/handbook/da-canh.md`. Cờ `?style=painted` giữ lại để so sánh và kiểm thử độc lập; **mặc định game vẫn chưa đổi** (vẫn là Art Bible v3 bán tả thực cho tới bước D5 của Dạ Họa).
+
+Tài liệu này mô tả nguyên tắc kỹ thuật, giấy phép và triển khai của lớp nền hoạt hình vẽ tay (`FLAGS.painted` trong `src/base/flags.ts`).
 
 ## Nguồn và ranh giới
 
@@ -10,7 +12,7 @@ Phong cách nền hoạt hình vẽ tay, thử ở Vân Lam khởi đầu. **M�
 
 ## Nguyên tắc Họa Cảnh
 
-Rút từ painted-valley (xem README và LICENCE-NOTES của nó). **Phạm vi: chế độ `?style=painted` và các bản đồ làm mới theo hướng này.** Hiện mặc định game vẫn là bán tả thực (art-bible v3); khi Họa Cảnh hoàn thành trên toàn bộ bản đồ (P10) nó thành mặc định và nguồn cũ bị gỡ (P11).
+Rút từ painted-valley (xem README và LICENCE-NOTES của nó). **Phạm vi: cờ thành phần `FLAGS.painted` (dùng cho cả `?style=painted` và hướng chính `?style=dahoa`).** Mặc định game vẫn là bán tả thực (`docs/art-bible.md` v3) cho tới bước D5 của Dạ Họa (`docs/handbook/da-canh.md`).
 
 1. **Ít tông, một bảng màu chung.** Mỗi vật có hai màu (sáng, tối) nối bằng một bước ngắn; màu tối pha tay (lạnh hơn, ít bão hòa hơn), không phải màu sáng nhân cho tối. Một bảng dùng chung cho cỏ, đất, đồi, tán cây để cả cảnh là một bức tranh (`palette.ts`, `meadowGreen`).
 2. **Không texture ảnh chụp, không nhiễu ở mọi cỡ.** Nền là mảng màu chậm cộng nét cọ; chi tiết chỉ đặt nơi nét cọ cần (gần người chơi), mờ hết trước khi thành lấm tấm. Xa không có họa tiết mịn (lấp lánh).
@@ -28,23 +30,22 @@ Rút từ painted-valley (xem README và LICENCE-NOTES của nó). **Phạm vi: 
 - Code painted-valley: MIT, © 2026 Patch (nguyên văn ở `assets/LICENSES.md`); file nào dịch từ nguồn ghi ở dòng đầu. Art của nguồn: CC0 1.0. Clip chuyển tiếp của nguồn là Universal Animation Library của Quaternius (CC0) và clip riêng của Patch (CC0); ta chỉ tham khảo ý (danh sách clip cần có), không nhập asset.
 - KHÔNG dùng năm âm thanh Sonniss của bản gốc. KHÔNG tái tạo cảnh hay nhân vật của phim nào; không commit ảnh tham khảo hay ảnh chụp của nguồn.
 
-## Các bước (mỗi bước một PR, tuần tự)
+## Các bước (lịch sử triển khai P1–P9)
 
-**Quyết định người dùng (2026-11-25): sau khi Họa Cảnh hoàn thành trên TOÀN BỘ bản đồ, Họa Cảnh thành MẶC ĐỊNH và nguồn đồ họa cũ bị gỡ.** Nhân vật cel (P7) vẫn chờ người dùng quyết riêng.
+**Cập nhật 2026-11-27:** P10–P11 (đưa Họa Cảnh thuần thành mặc định và xóa nguồn cũ) **đã dừng và chuyển sang lộ trình D0–D5 của Dạ Họa** (`docs/handbook/da-canh.md`). Nhân vật trong Dạ Họa dùng model v3 tô 3 bậc (`toonBands`) + viền mực (`InkHulls`) thay cho P7 cel thuần.
 
 | | Nội dung | Trạng thái |
 | --- | --- | --- |
 | P1 | cờ `style`, `render/painted/palette.ts` (bảng lit/shade, `cel2`), giấy phép, trang này | xong |
-| P2 | mặt đất + cỏ lá mảnh + hoa (port từ painted-valley) | xong ở PR #614 (cảnh thử đo khớp: nhánh riêng, chưa vào) |
+| P2 | mặt đất + cỏ lá mảnh + hoa (port từ painted-valley) | xong ở PR #614 (cảnh thử đo khớp đã đạt SSIM 0,931 / ΔE00 1,82) |
 | P3 | núi xa nướng một lần vào dải sơn, sương theo giờ | xong; bật theo level (`PAINTED_THEMES[id].far`, `?far=1|0` ép): Bắc Hoang bật, Vân Lam KHÔNG (thung lũng kín) |
 | P4 | mây trời đắp khối nướng vào cubemap | phần sương thấp (`render/painted/lowMist.ts`, tham số theo level) vào ở P9 Bắc Hoang; mây cubemap chưa làm |
-| P5 | hoàn thiện Kuwahara + mặt nạ (bỏ qua trời/VFX/HUD) | |
-| P6 | cây + nhà ngoài tông (cel2, chi tiết shader) | |
-| P7 | nhân vật cel thử một bộ | chờ người dùng quyết |
-| P8 | pilot Vân Lam đạt: đo khớp SSIM ≥ 0,90 và ΔE trung bình ≤ 5, người dùng xem | |
-| P9 | cuốn chiếu từng bản đồ (mỗi bản đồ một PR: nền painted + cảnh xa vẽ một lần), theo thứ tự `LEVELS`; bản đồ mới làm thẳng theo Họa Cảnh | xong: Bắc Hoang (#661), Cửu Kiều (#685, #690), Vân Hải, Vấn Đỉnh; kế: Đoạn Mạch, Thiên Khuyết, Xích Tẫn Khích, phó bản |
-| P10 | BẬT MẶC ĐỊNH: bỏ cờ `?style=painted`, giữ `?style=legacy` tạm một đợt để so | |
-| P11 | XÓA NGUỒN CŨ: hậu kỳ ACES/grading/grain của cảnh, mood cũ, material/texture mặt đất ảnh chụp, cỏ cũ, nhánh `if !painted`; PR nhỏ, 0 tham chiếu, có số đo | |
+| P5 | hoàn thiện Kuwahara + mặt nạ (bỏ qua trời/VFX/HUD) | đã rút gọn và nối `markVfxMask` cho Dạ Họa (`da-canh.md`) |
+| P6 | cây + nhà ngoài tông (cel2, chi tiết shader) | đang dùng qua `paintedProp`/`paintedStd` |
+| P7 | nhân vật cel thử một bộ | thay bằng `toonBands` + `InkHulls` của Dạ Họa |
+| P8 | pilot Vân Lam đạt: đo khớp SSIM ≥ 0,90 và ΔE trung bình ≤ 5 | cảnh thử đạt (0,931 / 1,82); ghép vào lát cắt Dạ Họa |
+| P9 | cuốn chiếu từng bản đồ (nền painted + cảnh xa vẽ một lần) | xong: Vân Lam, Bắc Hoang (#661), Cửu Kiều (#685, #690), Vân Hải, Vấn Đỉnh; còn lại: Đoạn Mạch, Thiên Khuyết, phó bản (làm theo lộ trình D3 Dạ Họa) |
+| P10–P11 | Bật Họa Cảnh thuần làm mặc định và xóa nguồn cũ | **đã dừng (2026-11-27)** — thay bằng bước D5 của Dạ Họa |
 
 ## Palette và cel2 (P1)
 
@@ -95,7 +96,7 @@ Dịch từ painted-valley/src/valley/backdrop.js (MIT, © 2026 Patch). Mặc đ
 - **Bảng theo level** (`render/painted/theme.ts`, `PAINTED_THEMES[levelId]`): `ground` [sáng, tối] cho đất cỏ vẽ (độ chói của màu đất painted-valley ánh xạ vào hai màu nên nét cọ giữ nguyên), `rock` cho đá/vách/tuyết (đổi ở albedo, vẫn nhận đèn và bóng), `mist` + `mistBand` + `mistK` cho sương thấp, `far` [sáng, tối] để bật vùng xa nướng một lần (bỏ trống = tắt). Level không có trong bảng giữ cỏ xanh Vân Lam. Chọn bảng ở `Terrain.setGround` (`setPaintedTheme`); uniform nên không dựng lại shader.
 - **Đá lát theo level** (`PAINTED_THEMES[id].paving` → `themeU.pLit/pShade`; bỏ trống = cặp `paving` chung): dùng cho `pavTone` của shader đất (sân lát có mặt nạ, như Vân Lam) VÀ cho lưới đá lát dựng riêng qua `paintedPaving()` (`render/painted/props.ts`). Cửu Kiều dùng mặt nạ đất `neutral` nên `pavTone` không vẽ gì ở đó: mặt đường, mặt cầu và lan can là lưới của `game/world/ckWonders.ts`, phải bọc `paintedPaving` (bỏ đèn PBR, độ chói từng phiến ánh xạ vào cặp đá lát, mặt hướng nắng ấm, mặt khuất ngả lam). Cỏ Cửu Kiều: cặp `ground` đậm hơn và `groundSat` 0,95 (bản đầu 0,8 ra pastel nhạt; 1,05 thì xanh non chói).
 - **Vùng xa**: `paintedFarOn(levelId)`; `?far=1|0` ép bật/tắt; dải núi đổi tông theo `far`.
-- **Chụp và đo**: `pnpm shots painted --level <id> --out <thư mục tuyệt đối> [--moods day,night] [--views 720p,1080p]` (điểm suy từ dữ liệu level, ảnh `<style>-<view>-<mood>-<điểm>.png` + `perf.json`); mỗi PR bản đồ ghi draw/tam giác/heap/ms trước–sau, draw không vượt mặc định quá +20%.
+- **Chụp và đo**: `pnpm shots painted --level <id> --out <thư mục tuyệt đối> [--moods day,night] [--views 720p,1080p]` (điểm suy từ dữ liệu level, ảnh `<style>-<view>-<mood>-<điểm>.png` + `perf.json`); mỗi PR bản đồ ghi draw/tam giác/heap/ms trước–sau và phải giữ trong ngân sách tuyệt đối (< 300 draw call, < 2 triệu tam giác, 512 MB texture, CPU < 8 ms; ngoại lệ không áp giới hạn +20% so với mặc định chốt ngày 2026-11-25, mục 10 ở trên).
 - Bắc Hoang: bảng tuyết trắng lam, bóng chàm, đá đen tím; màu còn chỉnh theo ảnh duyệt.
 - **Vân Hải** (đảo nổi, bản sắc từng đảo nằm ở MÀU ĐỈNH địa hình, mặt nạ đất `neutral`): `vcMix` lấy màu đỉnh làm nền hai tông cho nét cọ (sáng = màu đỉnh đẩy bão hòa, nâng sáng ngả ấm; tối kéo nửa về tông tối của bảng, nếu không trên đảo màu nhạt bóng đọc thành sương xám), nhân chi tiết sáng/tối của đất vẽ, dịu dần từ 60–220 m; phần còn lại là cặp `ground` (vàng rêu bình minh, vì đất vẽ không nhận đèn của mood nên nắng sớm phải nằm sẵn trong màu). `bladeMix` đổi tông lá cỏ vào cùng cặp (uniform ở module lá `render/painted/bladeTone.ts` để `render/painted/lab/blades.ts` không vòng import với `theme.ts`). `slab` = [x, z, r] vẽ sân Phù Đảo Các thành phiến đá so le thủ tục theo cặp `paving` (không texture, mạch mờ hết từ 30–70 m). Cỏ lá mảnh theo đảo: `vhPaintedGrass` (`game/world/vanHaiArt.ts`, cùng luật với thẻ cỏ mặc định: không mọc trên lối mòn/lòng hồ/đá lộ, mật độ và độ khô theo đảo, ghi vào kênh `dry`/`growth` của lưới cỏ). Lưới dựng bằng code đi qua `paintedProp`/`paintedStd` (`render/painted/props.ts`): tán và thân cây vườn, đá chân đảo (bỏ hạt đá mịn), ván/xích cầu (mỗi ván một sắc độ), đá trôi, xương kình ngư, thuyền, tháp đá. **Không bật `far`**: vòm núi xa thành dải tường xám chắn ngang trời khi ngự kiếm; cảnh xa của đảo nổi là biển mây và đảo giả (đã vẽ một lần). Bài học: bản đầu ánh xạ thẳng vào hai tông phẳng ra pastel như phủ sương; phải giữ chi tiết của đất vẽ và đẩy bão hòa màu đỉnh.
 - **Vấn Đỉnh** (không cỏ, hai mặt Âm/Dương theo trục x): shader đất mặc định của level đã dựng nền bằng mã (tấm đá phiến Voronoi mặt Âm, đất nung nứt mặt Dương, theo toạ độ thế giới, không ảnh chụp), nên `albedoMix: 1` lấy chính albedo đó làm đất vẽ: bỏ đèn, nâng sáng có nén, hai tông theo mảng lớn, khe nứt giữ nét; không còn đồng cỏ và chấm hoa. `face` = { x Giới Tuyến, w, west, east } nhân tông theo mặt cho đất và mọi `paintedProp` (đất và vật thể tĩnh Họa Cảnh không nhận đèn, nên mood hai mặt, Âm tối lạnh và Dương sáng ấm, phải nằm trong màu; bản đầu không có nên mặt Âm ra trắng tím như tuyết). `rockMix` thấp để vách giữ sắc từng mặt. Đỉnh đồng, khung bia, trụ cổng (`game/world/vdWonders.ts`) qua `paintedProp`. Không bật `far` (thử `?far=1`: vách bao quanh che chân trời, không thấy gì thêm).

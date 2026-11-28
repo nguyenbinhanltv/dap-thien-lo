@@ -1316,7 +1316,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long ochre-sa
 
 **Ghi chú pipeline:** Không dựng cả bộ trên Tripo: dùng pipeline recolor + phụ kiện thủ tục (`setAccessories.ts`). Ảnh chỉ để chốt bảng màu và hình khối phụ kiện.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
 
 ### `prop_ngung_dan_lo` · Ngưng Đan Lô
 
@@ -1391,7 +1391,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long pale sil
 
 **Ghi chú pipeline:** Như trên.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
 
 ### `prop_anh_ngoc_kinh` · Anh Ngọc Kính
 
@@ -1466,7 +1466,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long deep nav
 
 **Ghi chú pipeline:** Như trên.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
 
 ### `prop_than_nien_chau` · Thần Niệm Châu
 
