@@ -1924,5 +1924,12 @@
   "ui.lab.fb.ok": "OK",
   "ui.lab.fb.fail": "LỖI",
   "ui.lab.fb.wait": "Đang chờ server xác nhận",
-  "ui.lab.fb.clear": "Xóa phản hồi"
+  "ui.lab.fb.clear": "Xóa phản hồi",
+  "ui.lab.combat.char": "Nhân vật thử",
+  "ui.lab.combat.boss": "Sân boss",
+  "ui.lab.combat.preset_apply": "Áp dụng mốc",
+  "ui.lab.st.meter_on": "Đang đo DPS",
+  "ui.lab.st.meter_off": "Chưa đo",
+  "ui.lab.st.mon": "{name} · pha {phase} · {hp}%",
+  "ui.lab.st.loop": "Lặp chiêu {k}"
 }
