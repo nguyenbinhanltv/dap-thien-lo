@@ -49,7 +49,10 @@ import { type DebugPerf, set, useUI } from './store';
 import { CombatStatus } from './lab/CombatStatus';
 import { GmBtn } from './lab/GmBtn';
 import { LabFeedback } from './lab/LabFeedback';
+import { installLabPalette, labPalette } from './lab/LabPalette';
 import { labGm } from './lab/labFbStore';
+
+installLabPalette();
 
 /** Ngân sách desktop (CLAUDE.md, skill perf-budget): vượt thì tô đỏ, tới 80% thì tô vàng. */
 const BUDGET = { cpuMs: 8, drawCalls: 300, triangles: 2_000_000 };
@@ -1262,6 +1265,11 @@ export function DebugPanel() {
       <div className="debug-head">
         <span className="debug-title">{t('ui.debug.title')}</span>
         <span className="debug-badge">{t('ui.debug.badge')}</span>
+        {dev && (
+          <Button size="s" onClick={() => labPalette(true)} title="Ctrl/⌘ K">
+            {t('ui.lab.pal.open')}
+          </Button>
+        )}
         <Button size="s" pressed={fold} aria-label={t(fold ? 'ui.debug.unfold' : 'ui.debug.fold')} onClick={() => setFold(!fold)}>
           {t(fold ? 'ui.debug.unfold' : 'ui.debug.fold')}
         </Button>
