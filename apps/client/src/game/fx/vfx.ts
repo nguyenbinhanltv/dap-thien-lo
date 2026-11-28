@@ -48,6 +48,7 @@ import { hazard, trailPool, venomPool } from './vfxParts/hazard';
 import { goldDrop, lootDrop } from './vfxParts/loot';
 import { ascendGlow, danTran, kdStele, mirrorDisc, mirrorPillar, soulOut, tamMaAura, thanNiem, tribulationCloud } from './vfxParts/scenes';
 import { logger } from '../../base/log';
+import { PROC_KINDS } from '../../render/vfx/procSprites';
 
 const vfxLog = logger('vfx');
 /** Lõi mực của tia sét: tím than gần đen (bảng `loi`.shadow). */
@@ -173,7 +174,7 @@ export class Vfx {
       'sprite_dp',
       'sprite_hq',
       'sprite_chung',
-      'proc_chung_hexweb',
+      ...PROC_KINDS,
       'sprite_ngu',
       'sprite_canh',
       'sprite_kiep',

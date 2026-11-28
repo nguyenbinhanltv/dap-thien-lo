@@ -41,7 +41,7 @@ import {
 import { forgeDecalIndex, forgeFlipIndex } from '../../render/vfx/forgeTex';
 import { shapeGeometry, shapeKind, QUAD_XZ } from '../../render/vfx/fxShapes';
 import { spriteCell, useSpriteGroup } from '../../render/vfx/art';
-import { PROC_TILES } from '../../render/vfx/procSprites';
+import { procKind, procTileOf } from '../../render/vfx/procSprites';
 import {
   DECAL_CRACK,
   DECAL_CRACK_INK,
@@ -615,9 +615,9 @@ export class FxRunner {
     // Sprite vẽ tay: mỗi nhóm atlas hướng tu một kind riêng (`sprite`, `sprite_loi`...); nạp atlas của nhóm khi lần đầu có chiêu của hướng đó hiện ra.
     const cell = kind0 === 'sprite' ? spriteCell(ev.sprite ?? 'hon_hand_claw') : null;
     // Ô đã thay bằng shader thủ tục (render/vfx/procSprites; `?procfx=0` về sprite): kind riêng của ô, vẫn dùng chung quad sprite.
-    const procName = cell && FLAGS.procFx && ev.sprite && PROC_TILES[ev.sprite] ? ev.sprite : null;
+    const procName = cell && FLAGS.procFx ? procTileOf(ev.sprite) : null;
     const kind = procName
-      ? (`proc_${procName}` as 'proc_chung_hexweb')
+      ? procKind(procName)
       : cell
       ? cell.group === 'hon'
         ? 'sprite'
