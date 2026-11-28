@@ -26,8 +26,6 @@
   "mon_warn_line__elite_kinh_dien_ma_quan__line",
   "mon_warn_line__boss_tam_thu_nguc_khuyen__line",
   "mon_warn_line__boss_thu_khich_duc_chu__line",
-  "mon_warn__boss_kim_da_ma_hau__chant",
-  "mon_warn__boss_kim_da_ma_hau__slam",
   "mon_warn_cone__elite_thach_tuong_dai_tuong__caster",
   "mon_warn_line__boss_kim_da_ma_hau__line",
   "mon_warn_line__boss_tan_hoa_kiem_co__charge",
@@ -40,7 +38,6 @@
   "mon_warn_line__elite_thach_tuong_dai_tuong__line",
   "mon_warn_line__elite_tt_cot_kiem__charge",
   "mon_warn_line__elite_tt_cot_kiem__line",
-  "mon_warn__boss_han_giao__chant",
   "mon_warn__boss_han_giao__slam",
   "mon_warn__boss_dia_mach_long__slam"
  ],
@@ -53,5 +50,6 @@
    0.2,
    0.15
   ]
- }
+ },
+ "_exception": "Kim Dạ Ma Hậu slam/chant và Hàn Giao chant GIỮ ĐẶC (0,9/0,95): chuẩn mỏng làm phủ vùng thật tụt 93-99% → 22-39% (zonecheck 29/11); thử 0,3/0,2 và 0,5/0,35 thì che 69-82% mà phủ vẫn 39-62%. Đánh đổi che thân ↔ độ phủ, chờ người dùng quyết."
 }
