@@ -35,6 +35,6 @@ def fix(n):
                 e['scale']=ns
                 if 'scaleTo' in e: e['scaleTo']=round(e['scaleTo']*ns/s,3)
                 o[1]=round(base*ns,3); ch+=1
-    open(n+'.json','w',encoding='utf-8',newline='\n').write(json.dumps(d,ensure_ascii=False,indent=1)+"\n")
+    open(os.path.join(FX, n + '.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(d,ensure_ascii=False,indent=1)+"\n")
     return ch
 for n in sys.argv[1:]: print(n, fix(n))
