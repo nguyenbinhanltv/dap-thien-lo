@@ -12,7 +12,7 @@ import { num, opt } from '../lib/env';
 import { cam, gm, perfSample, skipCutscene, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
 import sharp from 'sharp';
-import { sleep } from '../lib/devserver';
+import { ROOT, sleep } from '../lib/devserver';
 import { Bots } from '../lib/bots';
 import { snap, writeJson } from '../lib/shot';
 
@@ -35,6 +35,16 @@ interface Row {
 
 /** Ngưỡng cảnh báo: hiệu ứng đổi quá ngần này phần ô thân mục tiêu thì coi là che quái (chuẩn HPL2: thân địch phải đọc được). */
 export const COVER_WARN = 0.45;
+/** Vạch báo giữ đặc CÓ CHỦ ĐÍCH (đọc vùng nguy hiểm hơn không che thân; lý do ở `tools/vfx/soft-warn.json` và sổ tay Diễn Võ Trường). Cổng không báo hỏng các tên này. */
+function keepSolidIds(): Set<string> {
+  const f = path.join(ROOT, 'tools/vfx/soft-warn.json');
+  try {
+    return new Set((JSON.parse(fs.readFileSync(f, 'utf8')) as { keepSolid?: string[] }).keepSolid ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
 /** Tổng chênh ba kênh (0–765) để coi một điểm ảnh của thân là bị hiệu ứng thay hẳn. */
 export const HID_DIFF = 120;
 
@@ -340,7 +350,7 @@ export default {
     await waitLevel(pg, 'dien_vo');
     // `--ping N`: bật ping giả N ms (khứ hồi) cho cả lượt chụp; `--swings 1`: cảnh đang đánh chỉ ĐẾM số đòn thường ra trong `--window` ms (mặc định 4000)
     // thay cho đo che quái, để so nhịp chuỗi đòn giữa các mức ping.
-    // `--floor light|grass|snow`: nền thử của sàn phòng cho cả lượt chụp (mặc định nền tối).
+    // `--floor light|grass|snow`: nền thử của sàn phòng cho cả lượt chụp (mặc định nền tối `dark`, đặt tường minh trong `waitLevel`; mặc định của phòng là `dahoa` nên chỉ dùng `DV_FLOOR=room` để kiểm chính nó).
     const floorId = opt('--floor', '');
     if (floorId) console.log(`[shots:dienvo] nền thử ${floorId}: ${(await pg.evaluate((f) => window.__game!.labFloor(f), floorId)) ? 'đã đổi' : 'KHÔNG đổi được'}`);
     const ping = num('--ping', 0);
@@ -564,7 +574,7 @@ export default {
       await snap(pg, r.out, `${view}/panel-nen-tuyet.png`, { wait: 300 });
       await btn('Nền tối').click();
       await sleep(300);
-      check('nút "Nền tối" trả nền mặc định', (await floorOf()) === 'dark');
+      check('nút "Nền tối" trả nền chấm tối', (await floorOf()) === 'dark');
       await pg.locator('.debug-panel select').last().selectOption('loi');
       await sleep(200);
       check('chọn bảng màu "loi" ép bảng màu phòng thử', (await pg.evaluate(() => window.__game!.labPalette)) === 'loi');
@@ -952,8 +962,15 @@ export default {
       await gm(pg, 'dvt');
       await waitLevel(pg, 'van_lam');
       if (gate) {
-        const bad = fxRows.filter((x) => x.gate?.fail.length);
-        console.log(`[shots:dienvo] cổng duyệt VFX: ${fxRows.length - bad.length}/${fxRows.length} đạt` + (bad.length ? '; hỏng: ' + bad.map((x) => x.id).join(', ') : ''));
+        // Ngoại lệ có chủ đích (tools/vfx/soft-warn.json `keepSolid`): vạch báo giữ đặc để đọc vùng nguy hiểm; hỏng ở đây KHÔNG tính, chỉ in nhãn NGOẠI LỆ.
+        const keep = keepSolidIds();
+        const bad = fxRows.filter((x) => x.gate?.fail.length && !keep.has(x.id));
+        const waived = fxRows.filter((x) => x.gate?.fail.length && keep.has(x.id));
+        console.log(
+          `[shots:dienvo] cổng duyệt VFX: ${fxRows.length - bad.length}/${fxRows.length} đạt` +
+            (waived.length ? ` (gồm ${waived.length} NGOẠI LỆ giữ đặc: ${waived.map((x) => x.id).join(', ')})` : '') +
+            (bad.length ? '; hỏng: ' + bad.map((x) => x.id).join(', ') : ''),
+        );
       }
       writeJson(r.out, `dienvo-fx-${view}.json`, { view, query, gate: gate ? FX_GATE : undefined, fx: fxRows });
       return;

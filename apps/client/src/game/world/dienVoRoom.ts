@@ -75,8 +75,11 @@ function drawZone(ctx: CanvasRenderingContext2D, z: DienVoZone, name: string, fo
 
 export class DienVoRoom {
   readonly group = new THREE.Group();
-  /** Nền đang dùng: một nền chấm, hoặc `dahoa` (chế độ xem mỹ thuật). */
-  floor: DienVoFloor | typeof DIEN_VO_ART.id = 'dark';
+  /**
+   * Nền đang dùng: một nền chấm, hoặc `dahoa` (chế độ xem mỹ thuật). MẶC ĐỊNH CỦA PHÒNG TẬP là `dahoa` (29/11, người dùng chốt; không đổi `?style=` của game).
+   * Công cụ đo/cổng VFX KHÔNG được dựa vào mặc định này: chúng đặt nền chấm tường minh (`tools/perf/src/lib/game.ts`, `waitLevel`).
+   */
+  floor: DienVoFloor | typeof DIEN_VO_ART.id = DIEN_VO_ART.id;
   /** Phông/sương Dạ Họa: chỉ dựng khi lần đầu chọn nền `dahoa` (đường nền chấm của cổng VFX không tốn gì). */
   private backdrop: DienVoBackdrop | null = null;
   private disposables: { dispose(): void }[] = [];
@@ -119,6 +122,7 @@ export class DienVoRoom {
     mesh.name = 'dien-vo-floor';
     this.group.add(mesh);
     this.disposables.push(tex, geo, mat);
+    this.setFloor(this.floor);
   }
 
   /** Vẽ lại sàn theo một bảng màu: nền, ô lát 4 m xen kẽ rất nhẹ, khung ngoài, ranh và tên sáu khu. */
