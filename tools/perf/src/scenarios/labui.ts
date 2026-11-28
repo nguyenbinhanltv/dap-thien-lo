@@ -565,9 +565,18 @@ export default {
       };
       await openTab('Cân bằng');
       await sleep(300);
+      // Luồng A gom một chỗ: Áp dụng mốc → phản hồi OK tại chỗ (dải ghim đáy), rồi Đặt hình nộm → dải trạng thái từ server báo hình nộm + đang đo.
+      await btn('Áp dụng mốc').click();
+      const fbSel = '.debug-panel .lab-fb';
+      await pg.waitForSelector(fbSel + '[data-phase="ok"], ' + fbSel + '[data-phase="fail"]', { timeout: 8000 }).catch(() => null);
+      const pr = (await pg.evaluate(`(() => { var f = document.querySelector('.debug-panel .lab-fb'); return f ? f.getAttribute('data-phase') + ' ' + (f.textContent || '').trim().slice(0, 90) : 'none'; })()`)) as string;
+      check('"Áp dụng mốc" (preset) báo OK ngay trong khung Thử chiến đấu', pr.startsWith('ok'), pr);
       await btn('Đặt hình nộm').click();
       await sleep(300);
       const d1 = await settle((m) => m.length === 1);
+      await sleep(2300);
+      const chips = (await pg.evaluate(`[...document.querySelectorAll('.debug-panel [data-testid="lab-combat-status"] .lab-st-chip')].map((e) => (e.textContent || '').trim())`)) as string[];
+      check('dải trạng thái (từ server) báo đang đo DPS và có hình nộm', chips.some((c) => /Đang đo/.test(c)) && chips.some((c) => /Hình nộm/.test(c)), chips.join(' | '));
       const chatLast = (await pg.evaluate(`[...document.querySelectorAll('.chat-log *, .log *')].slice(-3).map((e) => (e.textContent || '').trim()).filter(Boolean).join(' / ')`)) as string;
       check('nút "Đặt hình nộm" để lại đúng một quái', d1.length === 1, d1.map((m) => m.t).join(', ') + (d1.length === 1 ? '' : ' | nhật ký: ' + chatLast.slice(0, 160)));
       await btn('Gọi vào hố boss').click();

@@ -46,6 +46,8 @@ import { Button } from './u2/win';
 import { CastControls, ClipControls } from './lab/WorkshopLab';
 import { GmLab } from './lab/GmLab';
 import { type DebugPerf, set, useUI } from './store';
+import { CombatStatus } from './lab/CombatStatus';
+import { GmBtn } from './lab/GmBtn';
 import { LabFeedback } from './lab/LabFeedback';
 import { labGm } from './lab/labFbStore';
 
@@ -350,59 +352,59 @@ function BalanceLab() {
   const castCur = casts.includes(cast) ? cast : (casts[0] ?? '');
   const hpNum = Math.round(Number(hp));
   const hpOk = Number.isFinite(hpNum) && hpNum >= 1 && hpNum <= 100;
+  const [branch, setBranch] = useState<(typeof BRANCHES)[number]>('kiem');
   return (
     <>
+      <CombatStatus />
+      <h4 className="lab-part">{t('ui.lab.combat.char')}</h4>
       <div className="debug-row wrap">
-        <span>{t('ui.gm.lab.bal.dps')}</span>
-        <Button size="s" variant="primary" onClick={() => gm('dps start')}>
-          {t('ui.gm.lab.bal.dps_start')}
-        </Button>
-        <Button size="s" onClick={() => gm('dps')}>
-          {t('ui.gm.lab.bal.dps_show')}
-        </Button>
-        <Button size="s" onClick={() => gm('dps stop')}>
-          {t('ui.gm.lab.bal.dps_stop')}
-        </Button>
         <Pick label={t('ui.debug.realm')} value={lv} onChange={setLv} options={levels} />
+        <Pick label={t('ui.gm.branch')} value={branch} onChange={setBranch} options={BRANCHES.map((v) => ({ value: v, label: t('ui.gm.branch.' + v) }))} />
+        <GmBtn cmd={`preset ${branch} ${lv}`} variant="primary">
+          {t('ui.lab.combat.preset_apply')}
+        </GmBtn>
       </div>
+      <h4 className="lab-part">{t('ui.gm.lab.bal.dps')}</h4>
       <div className="debug-row wrap">
         <label>
           <span>{t('ui.gm.lab.find')}</span>
           <input value={findD} onChange={(e) => setFindD(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
         </label>
         <Pick label={t('ui.gm.lab.bal.dummy')} value={dummyCur} onChange={setDummy} options={dummies.map((m) => ({ value: m.id, label: monsterName(m.id) }))} />
-        <Button size="s" disabled={!dummyCur} onClick={() => gm(`dummy ${dummyCur} ${lv}`)}>
+        <GmBtn cmd={`dummy ${dummyCur} ${lv}`} variant="primary" disabled={!dummyCur}>
           {t('ui.gm.lab.bal.dummy_set')}
-        </Button>
-        <Button size="s" onClick={() => gm('dummy off')}>
-          {t('ui.gm.lab.bal.dummy_off')}
-        </Button>
+        </GmBtn>
+        <GmBtn cmd="dummy off">{t('ui.gm.lab.bal.dummy_off')}</GmBtn>
       </div>
+      <div className="debug-row wrap">
+        <GmBtn cmd="dps start">{t('ui.gm.lab.bal.dps_start')}</GmBtn>
+        <GmBtn cmd="dps">{t('ui.gm.lab.bal.dps_show')}</GmBtn>
+        <GmBtn cmd="dps stop">{t('ui.gm.lab.bal.dps_stop')}</GmBtn>
+      </div>
+      <h4 className="lab-part">{t('ui.lab.combat.boss')}</h4>
       <div className="debug-row wrap">
         <label>
           <span>{t('ui.gm.lab.find')}</span>
           <input value={findB} onChange={(e) => setFindB(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
         </label>
         <Pick label={t('ui.gm.lab.bal.boss')} value={bossCur} onChange={setBoss} options={bosses.map((m) => ({ value: m.id, label: monsterName(m.id) }))} />
-        <Button size="s" variant="primary" disabled={!bossCur} onClick={() => gm(`boss ${bossCur} ${lv}`)}>
+        <GmBtn cmd={`boss ${bossCur} ${lv}`} variant="primary" disabled={!bossCur}>
           {t('ui.gm.lab.bal.boss_call')}
-        </Button>
+        </GmBtn>
       </div>
       <div className="debug-row wrap">
         <span>{t('ui.gm.lab.phase')}</span>
         {phases.map((n) => (
-          <Button key={n} size="s" onClick={() => gm('phase ' + n)}>
+          <GmBtn key={n} cmd={'phase ' + n}>
             {String(n + 1)}
-          </Button>
+          </GmBtn>
         ))}
-        <Button size="s" onClick={() => gm('phase off')}>
-          {t('ui.gm.lab.bal.phase_off')}
-        </Button>
+        <GmBtn cmd="phase off">{t('ui.gm.lab.bal.phase_off')}</GmBtn>
         <span>{t('ui.gm.lab.bal.hp')}</span>
         {BAL_HP.map((n) => (
-          <Button key={n} size="s" onClick={() => gm('hp ' + n)}>
+          <GmBtn key={n} cmd={'hp ' + n}>
             {t('ui.gm.lab.uirate_v', { n })}
-          </Button>
+          </GmBtn>
         ))}
         <input
           className="lab-hp-input"
@@ -414,21 +416,19 @@ function BalanceLab() {
           onChange={(e) => setHp(e.target.value)}
           onKeyDown={(e) => e.stopPropagation()}
         />
-        <Button size="s" disabled={!hpOk} onClick={() => gm('hp ' + hpNum)}>
+        <GmBtn cmd={'hp ' + hpNum} disabled={!hpOk}>
           {t('ui.debug.set')}
-        </Button>
+        </GmBtn>
       </div>
       <div className="debug-row wrap">
         <Pick label={t('ui.gm.lab.bal.cast')} value={castCur} onChange={setCast} options={casts.map((k) => ({ value: k, label: k }))} />
-        <Button size="s" disabled={!castCur} onClick={() => gm('cast ' + castCur)}>
+        <GmBtn cmd={'cast ' + castCur} disabled={!castCur}>
           {t('ui.gm.lab.bal.cast_once')}
-        </Button>
-        <Button size="s" disabled={!castCur} onClick={() => gm(`cast ${castCur} loop`)}>
+        </GmBtn>
+        <GmBtn cmd={`cast ${castCur} loop`} disabled={!castCur}>
           {t('ui.gm.lab.bal.cast_loop')}
-        </Button>
-        <Button size="s" onClick={() => gm('cast off')}>
-          {t('ui.gm.lab.bal.cast_off')}
-        </Button>
+        </GmBtn>
+        <GmBtn cmd="cast off">{t('ui.gm.lab.bal.cast_off')}</GmBtn>
       </div>
     </>
   );

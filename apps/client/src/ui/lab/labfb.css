@@ -73,3 +73,43 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* Dải trạng thái thử chiến đấu (từ GmState của server) và tiêu đề từng phần. */
+.lab-st {
+  /* Ghim đầu vùng cuộn: trạng thái từ server luôn thấy khi cuộn xuống các nút bên dưới. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border: 1px solid var(--u-p-edge-dim);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--u-p-night-0);
+}
+.lab-st-off {
+  color: var(--u-p-text-dim);
+}
+.lab-st-chip {
+  padding: 0 6px;
+  border: 1px solid var(--u-p-edge-dim);
+  border-radius: 3px;
+  color: var(--u-p-text-dim);
+}
+.lab-st-chip[data-on='1'] {
+  color: var(--u-h-jade-hi);
+  border-color: var(--u-h-jade-hi);
+}
+.lab-st-dps {
+  flex: 1 0 100%;
+  color: var(--u-p-text);
+}
+.lab-part {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--u-p-text);
+  border-bottom: 1px solid var(--u-p-edge-dim);
+}
