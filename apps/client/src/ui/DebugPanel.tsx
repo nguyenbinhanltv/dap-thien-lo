@@ -50,6 +50,7 @@ import { CombatStatus } from './lab/CombatStatus';
 import { GmBtn } from './lab/GmBtn';
 import { LabFeedback } from './lab/LabFeedback';
 import { installLabPalette, labPalette } from './lab/LabPalette';
+import { DEBUG_SECS, type DebugSec, labFoldSet, labSecSet, useLabFold, useLabSec } from './lab/labNav';
 import { labGm } from './lab/labFbStore';
 
 installLabPalette();
@@ -138,31 +139,13 @@ const LAB_PINGS = [0, 50, 150, 300];
 const RoomEditPanel = import.meta.env.DEV ? lazy(() => import('./lab-editor/RoomEditPanel').then((m) => ({ default: m.RoomEditPanel }))) : null;
 const LAB_TABS_ALL = ['scene', 'mon', 'fx', 'look', 'style', 'ui', 'feel', 'snd', 'anim', 'bal', 'gm', 'edit', 'time'] as const;
 const LAB_TABS = LAB_TABS_ALL.filter((k) => k !== 'edit' || RoomEditPanel !== null);
-/** Bốn mục của khung công cụ (thay cho 13 nút ngang hàng): luồng thử chiến đấu, trình bày cảnh/HUD, bố cục phòng, số đo kỹ thuật + lệnh GM. */
-export type DebugSec = 'combat' | 'view' | 'layout' | 'tech';
-const DEBUG_SECS: readonly DebugSec[] = ['combat', 'view', 'layout', 'tech'];
+/** Nhóm con của từng mục (bốn mục và trạng thái mở/thu gọn ở `lab/labNav.ts`, để phím F4 cũng điều khiển được). */
 const DEBUG_SEC_TABS: Record<DebugSec, readonly (typeof LAB_TABS_ALL)[number][]> = {
   combat: ['bal', 'mon', 'fx'],
   view: ['scene', 'look', 'style', 'ui', 'feel', 'snd', 'anim', 'time'],
   layout: ['edit'],
   tech: [],
 };
-const SEC_KEY = 'dtl.debugSec';
-const FOLD_KEY = 'dtl.debugFold';
-function stored(k: string): string | null {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-}
-function store(k: string, v: string): void {
-  try {
-    localStorage.setItem(k, v);
-  } catch {
-    /* không lưu được: chỉ áp cho phiên này */
-  }
-}
 const LAB_STYLE_SLOTS = ['A', 'B'] as const;
 const FX_IDS = [...FX_TIMELINE.keys()].sort();
 /** Số lớp tối đa hiện nút bật tắt (bảng F3 không cuộn được; timeline dài hơn thì soi phần còn lại bằng `pnpm shots dienvo --layersoff`). */
@@ -1243,16 +1226,10 @@ export function DebugPanel() {
   const d = useUI((s) => s.debug);
   const dev = useUI((s) => s.dev);
   const queued = useUI((s) => s.queuedSkill);
-  const [sec, setSecState] = useState<DebugSec>(() => DEBUG_SECS.find((k) => k === stored(SEC_KEY)) ?? 'combat');
-  const [fold, setFoldState] = useState(() => stored(FOLD_KEY) === '1');
-  const setSec = (k: DebugSec) => {
-    setSecState(k);
-    store(SEC_KEY, k);
-  };
-  const setFold = (v: boolean) => {
-    setFoldState(v);
-    store(FOLD_KEY, v ? '1' : '0');
-  };
+  const sec = useLabSec();
+  const fold = useLabFold();
+  const setSec = labSecSet;
+  const setFold = labFoldSet;
   if (!open || !allowed || !d) return null;
   const none = t('ui.debug.none');
   const yn = (v: boolean): string => t(v ? 'ui.debug.yes' : 'ui.debug.no');

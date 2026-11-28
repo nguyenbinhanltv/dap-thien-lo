@@ -1,28 +1,15 @@
-// Bảng Chỉnh phòng dạng nổi (F4), cho tới khi tab Diễn Võ của bảng F3 nhúng `RoomEditPanel`. Chỉ nạp ở bản dev (từ `game/editor/boot.ts`).
-import { createRoot, type Root } from 'react-dom/client';
-import { t } from '@dtl/content';
-import { RoomEditPanel } from './RoomEditPanel';
-import './lab-editor.css';
-
-let host: HTMLDivElement | null = null;
-let root: Root | null = null;
+// F4 = lối vào MỘT với bảng F3: mở khung công cụ ở mục "Bố cục phòng" (trình chỉnh phòng); bấm F4 lần nữa khi đang ở đó thì đóng khung.
+// Không còn cửa sổ nổi riêng. Chỉ nạp ở bản dev (từ `game/editor/boot.ts`).
+import { set, useUI } from '../store';
+import { labFoldSet, labSecGet, labSecSet } from '../lab/labNav';
 
 export function toggleRoomEditPanel(): void {
-  if (host) {
-    root?.unmount();
-    host.remove();
-    host = null;
-    root = null;
+  const s = useUI.getState();
+  if (s.debugOpen && labSecGet() === 'layout') {
+    set({ debugOpen: false });
     return;
   }
-  host = document.createElement('div');
-  host.className = 'debug-panel lab-edit-float';
-  document.body.appendChild(host);
-  root = createRoot(host);
-  root.render(
-    <>
-      <div className="lab-edit-title">{t('ui.gm.lab.edit.title')}</div>
-      <RoomEditPanel />
-    </>,
-  );
+  labSecSet('layout');
+  labFoldSet(false);
+  set({ debugOpen: true });
 }

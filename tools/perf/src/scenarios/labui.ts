@@ -45,7 +45,7 @@ export const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05
 export default {
   name: 'labui',
   desc: 'Diễn Võ Trường, khu Giao diện: bấm nút công cụ mới, đo tương phản chữ HUD trên nền thật, kiểm giảm chuyển động',
-  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel,palette] [--win char,wardrobe] [--winwait 900]',
+  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel,palette,edit] [--win char,wardrobe] [--winwait 900]',
   env: { RATE_LIMIT_EXEMPT: 'loopback' },
   async run(r) {
     const query = opt('--query', '');
@@ -535,6 +535,39 @@ export default {
       await pg.keyboard.press('Escape');
       await sleep(200);
       check('palette không sinh lỗi console', r.errors.length === e0, `${r.errors.length - e0} lỗi`);
+    }
+
+    if (want('edit')) {
+      // F4 = lối vào của mục "Bố cục phòng"; thanh ghim có Bật/Lưu/Hoàn tác + trạng thái lưu; tắt khi còn thay đổi chưa lưu phải hỏi. KHÔNG bấm Lưu (không ghi file bố cục của clone dùng chung).
+      const e0 = r.errors.length;
+      await pg.keyboard.press('F4');
+      await sleep(900);
+      const lay = (await pg.evaluate(`(() => { var b = document.querySelector('.debug-nav button[aria-selected="true"]'); return { sec: b ? b.getAttribute('data-sec') : '', bar: !!document.querySelector('.debug-panel .lab-edit-bar'), floats: document.querySelectorAll('.lab-edit-float').length }; })()`)) as { sec: string; bar: boolean; floats: number };
+      check('F4 mở khung F3 ở mục Bố cục phòng (không còn cửa sổ nổi riêng)', lay.sec === 'layout' && lay.bar && lay.floats === 0, JSON.stringify(lay));
+      await pg.locator('.debug-panel [data-act="toggle"]').click();
+      await sleep(700);
+      await pg.locator('.debug-panel [data-act="addArena"]').click();
+      await sleep(400);
+      const st1 = (await pg.evaluate(`(document.querySelector('.debug-panel .lab-edit-save') || {getAttribute: function () { return ''; }}).getAttribute('data-save')`)) as string;
+      check('thêm điểm gọi quái → trạng thái "chưa lưu" ngay trên thanh ghim', st1 === 'dirty', st1);
+      const pin = await pg.evaluate(`(() => { var bar = document.querySelector('.debug-panel .lab-edit-bar'), sc = document.querySelector('.debug-scroll'); if (!bar || !sc) return false; sc.scrollTop = sc.scrollHeight; var r = bar.getBoundingClientRect(), c = sc.getBoundingClientRect(); return r.top >= c.top - 1 && r.bottom <= c.bottom; })()`);
+      check('thanh Lưu/Hoàn tác vẫn nằm trong khung khi cuộn xuống cuối', pin === true, String(pin));
+      await pg.locator('.debug-panel [data-act="toggle"]').click();
+      await sleep(250);
+      const ask = await pg.locator('.debug-panel .lab-edit-ask').count();
+      check('tắt chỉnh phòng khi còn thay đổi chưa lưu → hiện bước xác nhận', ask === 1, `${ask} hộp`);
+      await pg.locator('.debug-panel [data-act="askKeep"]').click();
+      await sleep(250);
+      await pg.locator('.debug-panel [data-act="undo"]').click();
+      await sleep(300);
+      const st2 = (await pg.evaluate(`(document.querySelector('.debug-panel .lab-edit-save') || {getAttribute: function () { return ''; }}).getAttribute('data-save')`)) as string;
+      check('Hoàn tác đưa trạng thái về khớp file', st2 === 'clean', st2);
+      await snap(pg, r.out, 'edit/f4-layout.png', { wait: 0 });
+      await pg.locator('.debug-panel [data-act="toggle"]').click();
+      await sleep(400);
+      await pg.keyboard.press('F4');
+      await sleep(400);
+      check('F4 lần nữa đóng khung; không lỗi console', (await pg.locator('.debug-panel').count()) === 0 && r.errors.length === e0, `${r.errors.length - e0} lỗi`);
     }
 
     if (want('panel')) {
