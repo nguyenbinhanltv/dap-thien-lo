@@ -31,7 +31,7 @@
    "scaleTo": 4.0,
    "offset": [
     0.0,
-    0.4,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.4,
@@ -59,7 +59,7 @@
    "scaleTo": 4.2,
    "offset": [
     0.0,
-    0.45,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -87,7 +87,7 @@
    "scaleTo": 2.7,
    "offset": [
     0.0,
-    0.5,
+    0.1,
     0.0
    ],
    "erodeFrom": 0.15,
@@ -104,7 +104,7 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.03,
-   "dur": 0.85,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.9,
@@ -115,7 +115,7 @@
    "scaleTo": 1.4,
    "offset": [
     0.0,
-    1.35,
+    2.4,
     0.0
    ],
    "erodeFrom": 0.4,

@@ -1,0 +1,25 @@
+{
+ "_doc": "Timeline quái ĐÃ SỬA TAY sau khi sinh (gỡ che thân, 28/11, PR #932 và PR quét cổng fx quái; quy tắc và số đo ở docs/handbook/dien-vo-truong.md). Bộ sinh (mon_helpers.write, gen-fx-mon.py, gen-fx-han-giao.py) BỎ QUA các tên này để không ghi đè. Muốn sinh lại một file: gỡ tên khỏi danh sách (hoặc chạy với VFX_REGEN_FROZEN=1), sinh, rồi áp lại quy tắc gỡ che thân và chấm cổng.",
+ "frozen": [
+  "mon_boom_circle__boss_dao_linh__slam",
+  "mon_boom_circle__boss_dinh_linh__slam",
+  "mon_boom_circle__boss_hu_anh_chu__slam",
+  "mon_boom_circle__boss_kieu_thu__slam",
+  "mon_boom_circle__boss_phu_chu__slam",
+  "mon_boom_circle__boss_tam_thu_nguc_khuyen__slam",
+  "mon_boom_circle__boss_tan_hoa_kiem_co__leap",
+  "mon_boom_circle__boss_thien_khuyet_thu_linh__slam",
+  "mon_boom_circle__boss_thon_mach_ngo_cong_vuong__chant",
+  "mon_boom_circle__boss_thu_khich_duc_chu__slam",
+  "mon_boom_circle__boss_van_hai_kinh_vuong__chant",
+  "mon_boom_circle__boss_van_hai_kinh_vuong__slam",
+  "mon_boom_circle__boss_xich_tan_cu_khoi__slam",
+  "mon_boom_circle__elite_ho_mach_khoi_tuong__leap",
+  "mon_boom_circle__elite_hoi_giac_cu_thu__leap",
+  "mon_boom_circle__elite_liet_cot_bao__leap",
+  "mon_boom_circle__elite_loi_van_su_vuong__caster",
+  "mon_boom_circle__elite_loi_van_su_vuong__leap",
+  "mon_boom_circle__elite_may_lang_vuong__leap",
+  "mon_boom_circle__elite_xich_sa_ngo_cong__burrow"
+ ]
+}

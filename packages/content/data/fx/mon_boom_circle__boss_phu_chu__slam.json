@@ -31,7 +31,7 @@
    "scaleTo": 3.904,
    "offset": [
     0.0,
-    0.4,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -59,7 +59,7 @@
    "scaleTo": 3.514,
    "offset": [
     0.0,
-    0.42,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -83,12 +83,12 @@
    "seed": 6920,
    "tier": 0,
    "sprite": "phu_flip",
-   "scale": 1.735,
-   "scaleTo": 1.735,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    1.658,
-    1.333,
-    0.701
+    2.395,
+    1.248,
+    1.012
    ],
    "erodeFrom": 0.35,
    "sweep": 0,
@@ -105,12 +105,12 @@
    "seed": 6921,
    "tier": 0,
    "sprite": "phu_flip",
-   "scale": 1.735,
-   "scaleTo": 1.735,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    -1.658,
-    1.333,
-    -0.701
+    -2.395,
+    1.248,
+    -1.012
    ],
    "erodeFrom": 0.35,
    "sweep": 0,
@@ -120,18 +120,18 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.065,
-   "dur": 0.8,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.95,
    "seed": 6924,
    "tier": 0,
    "sprite": "phu_dust",
-   "scale": 1.909,
-   "scaleTo": 1.909,
+   "scale": 1.6,
+   "scaleTo": 1.6,
    "offset": [
     0.0,
-    0.711,
+    2.6,
     0.0
    ],
    "erodeFrom": 0.35,

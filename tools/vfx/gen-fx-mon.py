@@ -7,7 +7,11 @@ import json
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'packages', 'content', 'data', 'fx')
+sys_path_dir = os.path.dirname(os.path.abspath(__file__))
+import sys  # noqa: E402
+
+sys.path.insert(0, sys_path_dir)
+from mon_helpers import OUT, frozen  # noqa: E402  (OUT theo VFX_FX_OUT; frozen = file đã sửa tay, không ghi đè)
 START = {'from': 'start'}
 
 
@@ -44,6 +48,8 @@ def write(name, events, **extra):
     if name in BOSS:
         d['variants'] = {'boss': BOSS[name]}
     d.update(extra)
+    if frozen(name):
+        return
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
         f.write('\n')

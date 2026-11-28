@@ -9,7 +9,10 @@ import json
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'packages', 'content', 'data', 'fx')
+import sys  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mon_helpers import OUT, frozen  # noqa: E402  (OUT theo VFX_FX_OUT; frozen = file đã sửa tay, không ghi đè)
 
 
 def decal(tex, t, r, dur, tone, alpha, grow, top=True, ink=False, yaw=None, untilDelay=True, **kw):
@@ -59,6 +62,8 @@ def flips(n, rad, base_t, scale, h=0.9, dur=0.9, alpha=0.95, tone='body'):
 
 
 def write(name, events, palette='mon_boss_thuy'):
+    if frozen(name):
+        return
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf8') as f:
         json.dump({"skill": name, "palette": palette, "events": events}, f, ensure_ascii=False, indent=1)
         f.write('\n')

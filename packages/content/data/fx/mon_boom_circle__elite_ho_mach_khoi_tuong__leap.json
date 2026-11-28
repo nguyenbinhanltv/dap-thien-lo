@@ -31,7 +31,7 @@
    "scaleTo": 4.0,
    "offset": [
     0.0,
-    0.4,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.45,
@@ -59,7 +59,7 @@
    "scaleTo": 3.7,
    "offset": [
     0.0,
-    0.45,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.4,
@@ -87,7 +87,7 @@
    "scaleTo": 4.5,
    "offset": [
     0.0,
-    0.5,
+    0.1,
     0.0
    ],
    "erodeFrom": 0.3,
@@ -115,7 +115,7 @@
    "scaleTo": 3.8,
    "offset": [
     0.0,
-    0.55,
+    0.12,
     0.0
    ],
    "erodeFrom": 0.4,
@@ -139,12 +139,12 @@
    "seed": 2204,
    "tier": 0,
    "sprite": "tho_column",
-   "scale": 1.92,
-   "scaleTo": 1.92,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    2.106,
-    1.6,
-    1.151
+    2.281,
+    1.354,
+    1.247
    ],
    "erodeFrom": 0.35,
    "sweep": 0,
@@ -161,12 +161,12 @@
    "seed": 2205,
    "tier": 0,
    "sprite": "tho_column",
-   "scale": 1.92,
-   "scaleTo": 1.92,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    -2.05,
-    1.6,
-    1.249
+    -2.22,
+    1.354,
+    1.353
    ],
    "erodeFrom": 0.35,
    "sweep": 0,
@@ -183,12 +183,12 @@
    "seed": 2206,
    "tier": 0,
    "sprite": "tho_column",
-   "scale": 1.92,
-   "scaleTo": 1.92,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    -0.057,
-    1.6,
-    -2.399
+    -0.062,
+    1.354,
+    -2.599
    ],
    "erodeFrom": 0.35,
    "sweep": 0,
@@ -198,18 +198,18 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.03,
-   "dur": 0.7,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.95,
    "seed": 2210,
    "tier": 0,
    "sprite": "tho_debris",
-   "scale": 2.08,
-   "scaleTo": 2.08,
+   "scale": 1.6,
+   "scaleTo": 1.6,
    "offset": [
     0.0,
-    1.52,
+    2.6,
     0.0
    ],
    "erodeFrom": 0.35,

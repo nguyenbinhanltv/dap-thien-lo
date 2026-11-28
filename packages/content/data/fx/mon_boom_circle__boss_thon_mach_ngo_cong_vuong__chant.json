@@ -14,7 +14,7 @@
    "tier": 0,
    "offset": [
     0,
-    0.7,
+    2.4,
     0
    ],
    "scale": 1.4,
@@ -253,10 +253,10 @@
    "seed": 531,
    "tier": 1,
    "flip": "root_flip",
-   "scale": 2.05,
+   "scale": 2.0,
    "offset": [
     3.2,
-    0.9,
+    0.878,
     0.05
    ],
    "sweep": 0
@@ -272,10 +272,10 @@
    "seed": 532,
    "tier": 0,
    "flip": "root_flip",
-   "scale": 2.1999999999999997,
+   "scale": 2.0,
    "offset": [
     1.03,
-    0.9,
+    0.818,
     -3.03
    ],
    "sweep": 0
@@ -310,10 +310,10 @@
    "seed": 534,
    "tier": 0,
    "flip": "root_flip",
-   "scale": 2.05,
+   "scale": 2.001,
    "offset": [
     -2.62,
-    0.9,
+    0.878,
     1.84
    ],
    "sweep": 0

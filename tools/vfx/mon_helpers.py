@@ -4,7 +4,21 @@ import json
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'packages', 'content', 'data', 'fx')
+# `VFX_FX_OUT=<thư mục>`: ghi ra chỗ khác (chạy thử bộ sinh mà không đụng dữ liệu thật).
+OUT = os.environ.get('VFX_FX_OUT') or os.path.join(os.path.dirname(__file__), '..', '..', 'packages', 'content', 'data', 'fx')
+_FROZEN = None
+
+
+def frozen(name):
+    """Timeline đã sửa tay sau khi sinh (`hand-fixed.json`): bộ sinh không ghi đè, trừ khi `VFX_REGEN_FROZEN=1`."""
+    global _FROZEN
+    if _FROZEN is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hand-fixed.json'), encoding='utf8') as f:
+            _FROZEN = set(json.load(f)['frozen'])
+    if name in _FROZEN and os.environ.get('VFX_REGEN_FROZEN') != '1':
+        print(f'[giữ] {name}: đã sửa tay (tools/vfx/hand-fixed.json), không ghi đè')
+        return True
+    return False
 
 
 def decal(tex, t, r, dur, tone, alpha, grow, top=True, yaw=None, untilDelay=True, **kw):
@@ -47,6 +61,8 @@ def unmul(events, k):
 
 
 def write(name, events, palette):
+    if frozen(name):
+        return
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf8', newline='\n') as f:
         json.dump({"skill": name, "palette": palette, "events": events}, f, ensure_ascii=False, indent=1)
         f.write('\n')

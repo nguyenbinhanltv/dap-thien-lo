@@ -164,3 +164,19 @@ Thêm/đổi texture: thêm mục ở `tools/vfx-forge/src/sharedTex.ts` (`forge
 - **Flipbook vẽ tay (thí điểm, sau cờ):** timeline `<chiêu>__pilot` chỉ hiện trong xưởng VFX; 8 khung Codex đóng bằng `sprite-pack.mjs --uniform` (giữ tỉ lệ giữa các khung), phát bằng tám sự kiện sprite nối theo `t`. Người dùng CHƯA duyệt mở rộng.
 - **Bộ sinh và sửa tay:** nhiều file `data/fx` đã sửa tay sau khi sinh (ghi trong commit); chạy lại bộ sinh (`tools/vfx/*.py`, `tools/vfx-forge/*.mjs` không kèm id) sẽ ghi đè, kể cả file ĐANG SỬA DỞ của người khác trong clone chung. Chỉ chạy bộ sinh với id cụ thể, sau khi `git status` sạch ở `packages/content/data/fx`. `gen-fx-a6.py`/`gen-fx-mon.py` chưa khớp ba file `mon_boom_circle__*` sửa tay ở #932.
 
+### Lượt quét nền mặc định 28/11 (chưa sửa, chờ người dùng quyết)
+
+`pnpm shots dienvo --fx <18 chiêu mỗi lô> --gate 1` KHÔNG kèm `--query style=...`, 6 lô, một lượt đo đơn mỗi chiêu; số đầy đủ ở `D:/claude-tmp/results/scanD-summary.json` (ngoài repo). Cùng dữ liệu, Dạ Họa (`scan3-summary.json`) cho 104/104 đạt.
+
+| Loại trượt ở nền mặc định | Số chiêu | Ví dụ |
+| --- | --- | --- |
+| chìm vào nền (nổi < 13%) | 44 | Hồi Nguyên Thuật 5,3%, Trận Kiếm 5,3%, Ngưng Đan Hộ Thể 5,5%, Ngự Kiếm Trận 5,9%, Phi Kiếm 6,3% |
+| che thân (> 45%) | 12 | Lôi Đình Nhất Kiếm 90%, Trận Kiếm Trảm 70%, Kiếm Khí Trảm 67%, Lôi Phạt 66%, Cửu Tiêu Thiên Lôi 64%, Thu Cổ 64%, Sinh Tử Cấm 63% |
+| phủ màn hình | 1 | Thái Hư Hộ Trận (decal lưới lục giác r 8 m) |
+| **Tổng trượt** | **57/104** | |
+
+- **Cùng một timeline, hai nền cho số rất khác:** Kiếm Khí Trảm che 28% (Dạ Họa, đo lặp 3) so với 67% (mặc định); Thiên Kiếm Hóa Hình 31% so với 46% trước khi sửa ở #934. Nhiều chiêu vừa làm lại trong ngày cũng trượt ở nền mặc định (Kim Thân nổi 12,6%, Phong Cấm 10,8%, Ngự Kiếm Trận 5,9%).
+- **Giả thuyết (CHƯA kiểm chứng):** nguyên nhân chung nằm ở tầng render theo phong cách chứ không ở dữ liệu từng chiêu: nền mặc định sáng hơn nên lớp bán trong suốt không nổi, và quầng sáng/hậu kỳ của bản mặc định có thể làm hiệu ứng lan rộng lên thân mục tiêu. Ngưỡng cổng (27/11) và mọi lượt sửa trước đó đều chỉnh ở Dạ Họa. Việc cần làm trước khi sửa: đo 3–4 chiêu mẫu ở nền mặc định khi tắt từng thành phần hậu kỳ (quầng sáng, tô màu) và với `--floor` khác nhau.
+- **Bốn phương án đã trình (điều phối chọn 4 lúc 23:05, 28/11):** (1) sửa trong file fx, chỉ nhóm 12 chiêu che thân trước; (2) sửa trong file fx cho cả 57 chiêu (ước 2–3 ngày, mỗi chiêu phải đo hai nền, dễ làm lệch bản Dạ Họa); (3) sửa ở tầng render cho nền mặc định (`apps/client/src/render/vfx`, hậu kỳ) rồi quét lại hai nền, là hướng worker khuyến nghị nhưng đụng hình ảnh mặc định của game; (4) DỪNG, chờ người dùng chơi thử rồi quyết.
+- **Giới hạn của số liệu:** một lượt đo đơn (không `--repeat`), nên các chiêu sát ngưỡng (nổi 12–13%, che 45–46%) có thể đổi kết quả khi đo lặp; nhóm lệch xa ngưỡng thì chắc.
+
