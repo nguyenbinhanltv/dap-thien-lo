@@ -1,0 +1,75 @@
+/* Dải phản hồi lệnh GM (F3 và cửa sổ Lệnh GM): nền sơn mài kín, nhãn ngọc cho OK, đỏ nhạt kèm nhãn chữ cho LỖI. Không dùng đỏ/cam làm tín hiệu duy nhất. */
+.lab-fb {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--u-p-edge-dim);
+  background: var(--u-p-night-0);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.lab-fb-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--u-p-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  max-height: 3.2em;
+  overflow: hidden;
+}
+.lab-fb[data-open='1'] .lab-fb-main {
+  max-height: 14em;
+  overflow-y: auto;
+}
+.lab-fb-tag {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 3px;
+  border: 1px solid var(--u-p-edge-dim);
+}
+.lab-fb[data-phase='ok'] .lab-fb-tag {
+  color: var(--u-h-jade-hi);
+  border-color: var(--u-h-jade-hi);
+}
+.lab-fb[data-phase='fail'] .lab-fb-tag {
+  color: var(--u-x-hff6a58);
+  border-color: var(--u-x-hff6a58);
+}
+.lab-fb[data-phase='busy'] .lab-fb-tag {
+  color: var(--u-p-text-dim);
+}
+.lab-fb-cmd {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--u-p-text-dim);
+}
+.lab-fb-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lab-fb-more,
+.lab-fb-hint {
+  color: var(--u-p-text-dim);
+}
+.lab-fb-x {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--u-p-text-dim);
+  font: inherit;
+  cursor: pointer;
+}

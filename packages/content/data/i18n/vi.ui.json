@@ -1910,5 +1910,19 @@
   "ui.gm.opt.cd": "Xóa hồi",
   "ui.gm.extra.clear": "Dọn quái đã gọi",
   "ui.gm.extra.chuong2": "Xong chương 2",
-  "ui.gm.extra.save": "In cảnh đang dựng"
+  "ui.gm.extra.save": "In cảnh đang dựng",
+  "ui.debug.badge": "DEV",
+  "ui.debug.fold": "Thu gọn",
+  "ui.debug.unfold": "Mở rộng",
+  "ui.debug.nav": "Nhóm công cụ",
+  "ui.debug.sec.combat": "Thử chiến đấu",
+  "ui.debug.sec.view": "Cảnh và HUD",
+  "ui.debug.sec.layout": "Bố cục phòng",
+  "ui.debug.sec.tech": "Kỹ thuật",
+  "ui.lab.fb.idle": "Chưa gửi lệnh nào",
+  "ui.lab.fb.busy": "Đang gửi",
+  "ui.lab.fb.ok": "OK",
+  "ui.lab.fb.fail": "LỖI",
+  "ui.lab.fb.wait": "Đang chờ server xác nhận",
+  "ui.lab.fb.clear": "Xóa phản hồi"
 }

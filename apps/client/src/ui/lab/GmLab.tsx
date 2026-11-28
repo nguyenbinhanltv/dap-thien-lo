@@ -2,41 +2,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { GmListKind, GmState } from '@dtl/shared';
 import { t } from '@dtl/content';
-import { gmList, gmRefreshState, gmRun, gmStateNow, gmStateSub } from '../../game/debug/gmRpc';
+import { gmList, gmRefreshState, gmStateNow, gmStateSub } from '../../game/debug/gmRpc';
+import { LabFeedback } from './LabFeedback';
+import { labGm, useLabBusy } from './labFbStore';
 import { Button } from '../u2/win';
 import './gmlab.css';
 import { GM_CMDS, GM_GROUPS, gmBuild, gmDefaults, gmKey, gmOptions, type GmCmd, type GmGroup, type GmParam, type GmValues } from './gmCommands';
 
-/** Kết quả lệnh gần nhất (ok/lỗi rõ ràng, dòng kết quả đầu của server). */
-interface Result {
-  cmd: string;
-  ok: boolean;
-  text: string;
-}
-let lastResult: Result | null = null;
-const resultSubs = new Set<() => void>();
-const useResult = () =>
-  useSyncExternalStore(
-    (f) => {
-      resultSubs.add(f);
-      return () => void resultSubs.delete(f);
-    },
-    () => lastResult,
-  );
-
-/** Chạy một lệnh qua kênh GM có cấu trúc; kết quả (hoặc lỗi mạng/quyền) hiện ở dải kết quả. Server kiểm quyền tài khoản thử và tham số. */
-async function run(cmd: string): Promise<void> {
-  let r: Result;
-  try {
-    const m = await gmRun(cmd.split(/\s+/));
-    const first = m.m[0] ?? '';
-    r = { cmd, ok: m.ok, text: m.ok ? first : `${m.e ?? 'fail'}${first ? ': ' + first : ''}` };
-  } catch (e) {
-    r = { cmd, ok: false, text: e instanceof Error && e.message === 'timeout' ? t('ui.gm.lab.gm.timeout') : t('ui.gm.lab.gm.nogame') };
-  }
-  lastResult = r;
-  for (const f of resultSubs) f();
-}
+/** Chạy một lệnh qua kênh GM có cấu trúc; Đang gửi/OK/LỖI hiện ở dải phản hồi (`LabFeedback`). Server kiểm quyền tài khoản thử và tham số. */
+const run = (cmd: string): void => void labGm(cmd);
 
 const MAX_SHOWN = 60;
 /** Nguồn id → loại danh sách của kênh GM (`GM_LIST_KINDS`). Nguồn không có loại (trang phục) dựng từ nội dung game. */
@@ -128,6 +102,7 @@ function Field({ p, value, onChange }: { p: GmParam; value: string; onChange: (v
 function CmdRow({ c }: { c: GmCmd }) {
   const [v, setV] = useState<GmValues>(() => gmDefaults(c));
   const cmd = gmBuild(c, v);
+  const busy = useLabBusy(cmd ?? undefined);
   const help = t('gm.cmd.' + c.name);
   const tip = help.startsWith('gm.cmd.') || help.startsWith('[') ? undefined : help;
   return (
@@ -136,11 +111,11 @@ function CmdRow({ c }: { c: GmCmd }) {
       {c.params.map((p) => (
         <Field key={p.k} p={p} value={v[p.k] ?? ''} onChange={(x) => setV((o) => ({ ...o, [p.k]: x }))} />
       ))}
-      <Button size="s" variant="primary" disabled={!cmd} title={cmd ? '/gm ' + cmd : undefined} onClick={() => cmd && void run(cmd)}>
-        {t('ui.gm.lab.gm.run')}
+      <Button size="s" variant="primary" disabled={!cmd || busy} aria-busy={busy || undefined} title={cmd ? '/gm ' + cmd : undefined} onClick={() => cmd && run(cmd)}>
+        {busy ? t('ui.lab.fb.busy') : t('ui.gm.lab.gm.run')}
       </Button>
       {c.extra?.map((x) => (
-        <Button key={x.k} size="s" onClick={() => void run(x.cmd)}>
+        <Button key={x.k} size="s" onClick={() => run(x.cmd)}>
           {t('ui.gm.extra.' + x.k)}
         </Button>
       ))}
@@ -169,18 +144,6 @@ function StateBar() {
           {t('ui.gm.sw.' + k)}
         </span>
       ))}
-    </div>
-  );
-}
-
-/** Dải kết quả lệnh gần nhất: xanh ok / đỏ lỗi, kèm lệnh đã gửi. */
-function ResultBar() {
-  const r = useResult();
-  if (!r) return null;
-  return (
-    <div className={'gm-result ' + (r.ok ? 'gm-ok' : 'gm-bad')} role="status">
-      <b>{r.ok ? t('ui.gm.lab.gm.ok') : t('ui.gm.lab.gm.fail')}</b> /gm {r.cmd}
-      {r.text ? ` — ${r.text}` : ''}
     </div>
   );
 }
@@ -228,8 +191,8 @@ function GmWindow() {
         ))}
       </div>
       <StateBar />
-      <ResultBar />
       <div className="gm-list">{rows.length ? rows.map((c) => <CmdRow key={gmKey(c)} c={c} />) : <div className="debug-row">{t('ui.gm.lab.gm.empty')}</div>}</div>
+      <LabFeedback />
     </div>
   );
 }

@@ -17,7 +17,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { markBloom } from '../post';
-import { FX_MAX_HDR } from '../materials/vfx';
+import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 
 /**
  * Hệ hạt GPU dùng chung (M4-5): mọi hạt của game (linh quang, tia lửa, bụi, sương) nằm trong HAI
@@ -121,7 +121,7 @@ class Layer {
     const near = float(1).sub(smoothstep(0.35, 0.8, size.div(max(length(pos.sub(cameraPosition)), 0.1))));
     mat.opacityNode = p3.w.mul(disc).mul(fade).mul(near).mul(alive);
     mat.name = glow ? 'fx-particles-glow' : 'fx-particles-dust';
-    if (glow) markBloom(mat, 0.5);
+    if (glow) markBloom(mat, 0.5 * VFX_BLOOM_K);
 
     this.sprite = new THREE.Sprite(mat);
     // Lượt AO ghi `normalView` vào MRT; hình dùng chung của Sprite không có thuộc tính normal nên TSL cảnh báo mỗi lần dựng material.

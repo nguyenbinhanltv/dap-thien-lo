@@ -26,7 +26,7 @@ import {
 } from 'three/tsl';
 import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
-import { FX_MAX_HDR } from '../materials/vfx';
+import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { hash21, seededRandom, vnoise, type N } from './common';
 import type { Particles } from './particles';
 
@@ -233,7 +233,7 @@ function swordMaterial(src?: THREE.MeshStandardMaterial): THREE.MeshStandardNode
   const spirit = vec3(uRain);
   m.emissiveNode = min(spirit.mul(f.y.mul(rim.mul(1.8).add(0.55)).add(burn.mul(2.2))), FX_MAX_HDR);
   m.name = 'fx-rain-sword';
-  markBloom(m, 0.6);
+  markBloom(m, 0.6 * VFX_BLOOM_K);
   return m;
 }
 
@@ -290,7 +290,7 @@ function cometMaterial(): THREE.MeshBasicNodeMaterial {
   m.colorNode = min(mix(vec3(uRain), vec3(1, 1, 1), head.mul(0.6)).mul(lum.mul(1.6)), FX_MAX_HDR);
   m.opacityNode = f.x.mul(min(lum, 1)).mul(rainNear());
   m.name = 'fx-rain-comet';
-  markBloom(m, 0.5);
+  markBloom(m, 0.5 * VFX_BLOOM_K);
   return m;
 }
 
@@ -356,7 +356,7 @@ function crackMaterial(): THREE.MeshBasicNodeMaterial {
     .mul(alive)
     .mul(smoothstep(0, 0.04, k));
   m.name = 'fx-rain-crack';
-  markBloom(m, 0.2);
+  markBloom(m, 0.2 * VFX_BLOOM_K);
   return m;
 }
 
@@ -391,7 +391,7 @@ function shockMaterial(): THREE.MeshBasicNodeMaterial {
     .mul(pow(float(1).sub(k), 1.4))
     .mul(step(r, 1));
   m.name = 'fx-rain-shock';
-  markBloom(m, 0.45);
+  markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
 }
 
