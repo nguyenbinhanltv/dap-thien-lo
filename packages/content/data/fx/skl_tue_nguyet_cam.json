@@ -73,7 +73,7 @@
   },
   {
    "type": "decal",
-   "tex": "rune",
+   "tex": "rune_cage",
    "t": -0.3,
    "r": 7.0,
    "dur": 3.0,
@@ -84,78 +84,12 @@
    "tier": 0
   },
   {
-   "type": "mesh",
-   "shape": "ripple",
-   "t": -0.3,
-   "dur": 0.7,
-   "at": "area",
-   "offset": [
-    0,
-    0.12,
-    0
-   ],
-   "scale": 1.0,
-   "scaleTo": 0.2,
-   "fit": "area",
-   "alpha": 1,
-   "sweep": 0.5,
-   "erodeFrom": 0.4,
-   "shadow": false,
-   "tone": "accent",
-   "tier": 0,
-   "seed": 13
-  },
-  {
-   "type": "mesh",
-   "shape": "ripple",
-   "t": -0.1,
-   "dur": 0.7,
-   "at": "area",
-   "offset": [
-    0,
-    0.12,
-    0
-   ],
-   "scale": 1.0,
-   "scaleTo": 0.2,
-   "fit": "area",
-   "alpha": 1,
-   "sweep": 0.5,
-   "erodeFrom": 0.4,
-   "shadow": false,
-   "tone": "rim",
-   "tier": 1,
-   "seed": 14
-  },
-  {
    "type": "soundAt",
    "t": 0.0,
    "id": "impact",
    "gain": 0.55,
    "rate": 0.9,
    "jitter": 0.05
-  },
-  {
-   "type": "mesh",
-   "shape": "rune_ring2",
-   "t": 0.0,
-   "dur": 0.6,
-   "at": "area",
-   "offset": [
-    0,
-    0.1,
-    0
-   ],
-   "scale": 0.3,
-   "scaleTo": 1.03,
-   "fit": "area",
-   "alpha": 1,
-   "sweep": 0.3,
-   "erodeFrom": 0.8,
-   "shadow": false,
-   "tone": "core",
-   "tier": 0,
-   "seed": 15
   },
   {
    "type": "mesh",

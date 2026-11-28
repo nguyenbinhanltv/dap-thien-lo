@@ -232,6 +232,13 @@ export const DECAL_STRIKE = 4;
 export const DECAL_RUNE_INK = 5;
 /** Vết nứt kiểu mực (V-P1): nứt màu thân đậm trên nền tối, không nóng sáng pha viền (nứt kiểu cũ ngả kem/trắng trên nền đá sáng). */
 export const DECAL_CRACK_INK = 6;
+/**
+ * Biến thể NÉT của vòng triện văn cho trận hình Cấm chế sư (28/11): mỗi trận một hình riêng thay cho ngôi sao + vòng rune dùng chung.
+ * 7 = lồng ô vuông (trận Khốn), 8 = xoáy đôi (trận Sinh Tử), 9 = lưới lục giác (trận Hộ). Cùng đường tô với `DECAL_RUNE`, khác texture.
+ */
+export const DECAL_RUNE_CAGE = 7;
+export const DECAL_RUNE_TWIN = 8;
+export const DECAL_RUNE_HEX = 9;
 
 /** Texture vòng triện văn (canvas thủ tục, nạp lười). */
 let runeTex: THREE.Texture | null = null;
@@ -239,6 +246,140 @@ function runeTexture(): THREE.Texture {
   if (runeTex) return runeTex;
   const tex = drawRuneRing();
   runeTex = tex;
+  return tex;
+}
+
+/** Atlas 2×2 (ô 512 px) của ba biến thể nét: [lồng ô vuông, xoáy đôi; lưới lục giác, trống]. Canvas thủ tục, nạp lười, trắng trên nền trong suốt. */
+let runeVarTex: THREE.Texture | null = null;
+function runeVarTexture(): THREE.Texture {
+  if (runeVarTex) return runeVarTex;
+  const tex = drawRuneVariants();
+  runeVarTex = tex;
+  return tex;
+}
+
+function drawRuneVariants(): THREE.Texture {
+  const S = 1024;
+  if (typeof document === 'undefined') {
+    const t = new THREE.DataTexture(new Uint8Array(4 * 4).fill(0), 4, 4);
+    t.needsUpdate = true;
+    return t;
+  }
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d')!;
+  g.clearRect(0, 0, S, S);
+  g.strokeStyle = '#fff';
+  g.fillStyle = '#fff';
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  const H = S / 2;
+  const R0 = H * 0.46; // bán kính vành ngoài trong ô (chừa lề để không lem sang ô bên)
+  const cell = (ix: number, iy: number, draw: (cx: number, cy: number) => void) => {
+    const cx = ix * H + H / 2;
+    const cy = iy * H + H / 2;
+    g.save();
+    // vành ngoài kép chung cho cả ba (ranh giới vùng)
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(cx, cy, R0, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(cx, cy, R0 * 0.955, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy, R0 * 0.93, 0, Math.PI * 2);
+    g.clip();
+    draw(cx, cy);
+    g.restore();
+  };
+  // 7: LỒNG Ô VUÔNG (Khốn): lưới chéo 45°, hai khung vuông lồng nhau, khóa vuông ở tâm.
+  cell(0, 0, (cx, cy) => {
+    g.lineWidth = 2.5;
+    const step = R0 / 4.2;
+    for (let k = -8; k <= 8; k++) {
+      g.beginPath();
+      g.moveTo(cx + k * step - R0, cy - R0);
+      g.lineTo(cx + k * step + R0, cy + R0);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(cx + k * step + R0, cy - R0);
+      g.lineTo(cx + k * step - R0, cy + R0);
+      g.stroke();
+    }
+    g.lineWidth = 6;
+    for (const rr of [R0 * 0.62, R0 * 0.3]) {
+      g.strokeRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    }
+    g.clearRect(cx - R0 * 0.3 + 4, cy - R0 * 0.3 + 4, R0 * 0.6 - 8, R0 * 0.6 - 8);
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(cx, cy - R0 * 0.16);
+    g.lineTo(cx, cy + R0 * 0.16);
+    g.moveTo(cx - R0 * 0.16, cy);
+    g.lineTo(cx + R0 * 0.16, cy);
+    g.stroke();
+  });
+  // 8: XOÁY ĐÔI (Sinh Tử): hai nhánh xoắn đối nhau từ tâm ra mép, hai chấm đối xứng, vạch chia quanh mép.
+  cell(1, 0, (cx, cy) => {
+    for (const ph of [0, Math.PI]) {
+      for (const [w, off] of [
+        [7, 0],
+        [2.5, 0.22],
+      ] as const) {
+        g.lineWidth = w;
+        g.beginPath();
+        for (let i = 0; i <= 90; i++) {
+          const t = i / 90;
+          const a = ph + off + t * Math.PI * 2.4;
+          const rr = R0 * (0.06 + 0.84 * t);
+          const x = cx + Math.cos(a) * rr;
+          const y = cy + Math.sin(a) * rr;
+          if (i === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(cx + Math.cos(ph + 1.2) * R0 * 0.34, cy + Math.sin(ph + 1.2) * R0 * 0.34, R0 * 0.06, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.lineWidth = 3;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * R0 * 0.84, cy + Math.sin(a) * R0 * 0.84);
+      g.lineTo(cx + Math.cos(a) * R0 * 0.92, cy + Math.sin(a) * R0 * 0.92);
+      g.stroke();
+    }
+  });
+  // 9: LƯỚI LỤC GIÁC (Hộ): tổ ong phủ vùng, lục giác đậm ở tâm.
+  cell(0, 1, (cx, cy) => {
+    const a0 = R0 / 3.1; // ô to, nét dày: lưới mảnh và dày bị răng cưa thành sọc ngang ở nửa xa của trận r 8 m
+    const hex = (hx: number, hy: number, rr: number, w: number) => {
+      g.lineWidth = w;
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+        const x = hx + Math.cos(a) * rr;
+        const y = hy + Math.sin(a) * rr;
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.stroke();
+    };
+    const dx = a0 * Math.sqrt(3);
+    const dy = a0 * 1.5;
+    for (let row = -5; row <= 5; row++)
+      for (let col = -5; col <= 5; col++) hex(cx + (col + (row & 1) * 0.5) * dx, cy + row * dy, a0 * 0.94, 5);
+    hex(cx, cy, a0 * 0.94, 9);
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
   return tex;
 }
 
@@ -404,6 +545,14 @@ export function decalNodes(U: FxUniforms): { color: N; opacity: N } {
   const runeGrow = one.sub(smoothstep(grow.sub(0.06), grow, r));
   const runeCol = min(mix(body, rim, heat.mul(0.6)).mul(heat.mul(0.9).add(0.55)), U.maxHdr);
   const runeA = rune.mul(runeGrow).mul(edgeMask);
+  // Biến thể nét (kiểu 7–9): cùng đường tô, lấy mẫu ô tương ứng của atlas 2×2.
+  // Chọn ô bằng ngưỡng giữa các số nguyên (kiểu là số thực nội suy: chia rồi floor đúng biên làm ô nhảy qua lại thành sọc).
+  const vI = floor(kind.sub(6.5)); // 0 lồng, 1 xoáy, 2 lục giác
+  const vCol = step(0.5, vI).mul(step(vI, 1.5));
+  const vRow = step(1.5, vI);
+  // CanvasTexture lật trục dọc: hàng 0 của canvas (lồng, xoáy) nằm ở nửa v trên.
+  const vq = q.add(vec2(vCol, one.sub(vRow))).mul(0.5);
+  const runeVarA = texture(runeVarTexture(), vq).a.mul(runeGrow).mul(edgeMask);
 
   // Vết cháy: mảng sẫm rách mép bằng nhiễu, mọc nhanh rồi giữ.
   const scorchN = vnoise(p.mul(3.2).add(seed.mul(9)));
@@ -441,7 +590,8 @@ export function decalNodes(U: FxUniforms): { color: N; opacity: N } {
 
   const isStrike = step(3.5, kind).mul(step(kind, 4.5));
   const isRuneInk = step(4.5, kind).mul(step(kind, 5.5));
-  const isCrackInk = step(5.5, kind);
+  const isCrackInk = step(5.5, kind).mul(step(kind, 6.5));
+  const isRuneVar = step(6.5, kind);
   const crackInkCol = mix(vec3(0.02, 0.02, 0.025), body.mul(0.85), crack);
   const runeInkCol = body.mul(0.9);
   const isCrack = step(-0.5, kind).mul(step(kind, 0.5));
@@ -456,13 +606,13 @@ export function decalNodes(U: FxUniforms): { color: N; opacity: N } {
       select(isRune.greaterThan(0.5), runeCol, select(isScorch.greaterThan(0.5), scorchCol, smokeCol)),
     ),
   );
-  const color = select(isCrackInk.greaterThan(0.5), crackInkCol, select(isRuneInk.greaterThan(0.5), runeInkCol, baseCol));
+  const color = select(isRuneVar.greaterThan(0.5), runeCol, select(isCrackInk.greaterThan(0.5), crackInkCol, select(isRuneInk.greaterThan(0.5), runeInkCol, baseCol)));
   const baseA = select(
     isStrike.greaterThan(0.5),
     strikeGlow,
     select(isCrack.greaterThan(0.5), crackA, select(isRune.greaterThan(0.5), runeA, select(isScorch.greaterThan(0.5), scorchA, smokeA))),
   );
-  const a = select(isCrackInk.greaterThan(0.5), crackA, select(isRuneInk.greaterThan(0.5), runeA, baseA));
+  const a = select(isRuneVar.greaterThan(0.5), runeVarA, select(isCrackInk.greaterThan(0.5), crackA, select(isRuneInk.greaterThan(0.5), runeA, baseA)));
   // Smoke và strike tự quản lý mờ (xói mòn / theo k); các kiểu khác mờ theo `fade` trực tiếp.
   const fadeMul = select(step(2.5, kind).mul(step(kind, 4.5)).greaterThan(0.5), one, one.sub(fade));
   return { color, opacity: U.opacity.mul(a).mul(fadeMul) };

@@ -16,7 +16,7 @@
   },
   {
    "type": "decal",
-   "tex": "rune",
+   "tex": "rune_cage",
    "t": 0.0,
    "r": 1.0,
    "dur": 1.9,
@@ -46,71 +46,6 @@
    "tone": "core",
    "tier": 0,
    "seed": 61
-  },
-  {
-   "type": "mesh",
-   "shape": "rune_ring2",
-   "t": 0.0,
-   "dur": 1.9,
-   "at": "area",
-   "offset": [
-    0,
-    0.1,
-    0
-   ],
-   "scale": 0.97,
-   "fit": "area",
-   "alpha": 1.0,
-   "sweep": 0.5,
-   "erodeFrom": 0.97,
-   "shadow": false,
-   "tone": "rim",
-   "tier": 0,
-   "seed": 62
-  },
-  {
-   "type": "mesh",
-   "shape": "ripple",
-   "t": 0.0,
-   "dur": 1.0,
-   "at": "area",
-   "offset": [
-    0,
-    0.12,
-    0
-   ],
-   "scale": 1.0,
-   "scaleTo": 0.2,
-   "fit": "area",
-   "alpha": 1.0,
-   "sweep": 0.5,
-   "erodeFrom": 0.4,
-   "shadow": false,
-   "tone": "accent",
-   "tier": 0,
-   "seed": 21
-  },
-  {
-   "type": "mesh",
-   "shape": "ripple",
-   "t": 0.85,
-   "dur": 1.0,
-   "at": "area",
-   "offset": [
-    0,
-    0.12,
-    0
-   ],
-   "scale": 1.0,
-   "scaleTo": 0.2,
-   "fit": "area",
-   "alpha": 1.0,
-   "sweep": 0.5,
-   "erodeFrom": 0.4,
-   "shadow": false,
-   "tone": "rim",
-   "tier": 1,
-   "seed": 22
   }
  ]
 }
