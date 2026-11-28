@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
-import { C, MAX_LEVEL, PF_TRIBULATION } from '@dtl/shared';
+import { MAX_LEVEL, PF_TRIBULATION } from '@dtl/shared';
 import {
   FX_TIMELINE,
   ITEMS,
@@ -45,7 +45,8 @@ import { fxAudioReport } from '../game/debug/fxAudio';
 import { Button } from './u2/win';
 import { CastControls, ClipControls } from './lab/WorkshopLab';
 import { GmLab } from './lab/GmLab';
-import { type DebugPerf, set, useUI } from './store';
+import { type DebugPerf, pushLog, set, useUI } from './store';
+import { gmRun } from '../game/debug/gmRpc';
 
 /** Ngân sách desktop (CLAUDE.md, skill perf-budget): vượt thì tô đỏ, tới 80% thì tô vàng. */
 const BUDGET = { cpuMs: 8, drawCalls: 300, triangles: 2_000_000 };
@@ -56,9 +57,17 @@ function tone(v: number, max: number): string {
 
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 
-/** Gửi lệnh GM qua chat: server kiểm quyền (chỉ tài khoản thử khi bật AUTH_DEV_BYPASS) rồi mới làm; client không tự đổi state. */
+/**
+ * Gửi lệnh GM qua kênh GM có cấu trúc (`C.GM`): server kiểm quyền (chỉ tài khoản thử) và tham số rồi mới làm; client không tự đổi state.
+ * Không dùng chat nữa: chat giới hạn 800 ms nên hai nút bấm liền nhau làm rơi lệnh thứ hai mà không báo. Dòng kết quả/lỗi vẫn in ra nhật ký.
+ */
 function gm(cmd: string): void {
-  Game.current?.send(C.CHAT, { m: '/gm ' + cmd });
+  gmRun(cmd.split(/\s+/))
+    .then((m) => {
+      for (const l of m.m) pushLog(l, 'chat');
+      if (!m.ok) pushLog(`/gm ${cmd}: ${m.e ?? 'fail'}`, 'chat');
+    })
+    .catch(() => pushLog(t('ui.gm.lab.gm.timeout'), 'chat'));
 }
 
 /** Số đo GỌN: chỉ FPS, thời gian khung, draw call, tam giác, VFX. Bảng F3 không cuộn được bằng chuột nên bản đủ đẩy nút thử nhanh khỏi màn 720p. */

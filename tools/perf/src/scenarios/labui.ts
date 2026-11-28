@@ -508,10 +508,10 @@ export default {
         // Kênh GM có cấu trúc: bấm "Chạy" của lệnh heal → dải kết quả báo OK; thanh trạng thái có cấp; ô chọn địa điểm của tp có dữ liệu từ server.
         await pg.locator('.gm-win .gm-groups button').filter({ hasText: 'Nhân vật' }).first().click();
         await sleep(200);
-        await pg.locator('.gm-win .gm-cmd[data-cmd="heal"] button').first().click();
+        await pg.locator('.gm-win .gm-cmd[data-cmd="cd"] button').first().click();
         await sleep(700);
-        const rs = await pg.evaluate(() => ({ ok: !!document.querySelector('.gm-win .gm-result.gm-ok'), bad: !!document.querySelector('.gm-win .gm-result.gm-bad'), st: (document.querySelector('.gm-win .gm-state')?.textContent || '').trim() }));
-        check('Lệnh GM: bấm "Chạy" heal → dải kết quả OK, thanh trạng thái có cấp', rs.ok && !rs.bad && /Cấp/.test(rs.st), `ok=${rs.ok} bad=${rs.bad} trạng thái="${rs.st.slice(0, 60)}"`);
+        const rs = await pg.evaluate(() => ({ ok: !!document.querySelector('.gm-win .gm-result.gm-ok'), bad: !!document.querySelector('.gm-win .gm-result.gm-bad'), txt: (document.querySelector('.gm-win .gm-result')?.textContent || '').trim(), st: (document.querySelector('.gm-win .gm-state')?.textContent || '').trim() }));
+        check('Lệnh GM: bấm "Chạy" cd (xóa hồi chiêu) → dải kết quả OK, thanh trạng thái có cấp', rs.ok && !rs.bad && /Cấp/.test(rs.st), `ok=${rs.ok} bad=${rs.bad} kết quả="${rs.txt.slice(0, 80)}" trạng thái="${rs.st.slice(0, 60)}"`);
         await pg.locator('.gm-win .gm-groups button').filter({ hasText: 'Di chuyển' }).first().click();
         await sleep(900);
         const places = await pg.evaluate(() => document.querySelectorAll('.gm-win .gm-cmd[data-cmd="tp"] select option').length);
@@ -522,26 +522,37 @@ export default {
       }
       // Cân bằng / sân boss: bấm nút thật, đối chiếu quái trong phòng.
       const mons = () => pg.evaluate(() => [...window.__game!.view.monsters.values()].filter((m) => m.st !== 4).map((m) => ({ t: m.t, hp: m.hp / m.mhp })));
+      // Máy bận (server đang chạy bài khác) làm lệnh tới chậm: chờ tới khi đúng điều kiện hoặc hết hạn thay vì ngủ cố định.
+      type Mon = { t: string; hp: number };
+      const settle = async (ok: (m: Mon[]) => boolean, maxMs = 9000): Promise<Mon[]> => {
+        const t0 = Date.now();
+        let m = await mons();
+        while (!ok(m) && Date.now() - t0 < maxMs) {
+          await sleep(250);
+          m = await mons();
+        }
+        return m;
+      };
       await btn(/^Cân bằng$/).click();
       await sleep(300);
       await btn('Đặt hình nộm').click();
-      await sleep(2500);
-      const d1 = await mons();
+      await sleep(300);
+      const d1 = await settle((m) => m.length === 1);
       const chatLast = (await pg.evaluate(`[...document.querySelectorAll('.chat-log *, .log *')].slice(-3).map((e) => (e.textContent || '').trim()).filter(Boolean).join(' / ')`)) as string;
       check('nút "Đặt hình nộm" để lại đúng một quái', d1.length === 1, d1.map((m) => m.t).join(', ') + (d1.length === 1 ? '' : ' | nhật ký: ' + chatLast.slice(0, 160)));
       await btn('Gọi vào hố boss').click();
-      await sleep(3000);
-      const b1 = await mons();
+      await sleep(300);
+      const b1 = await settle((m) => m.length === 1 && m[0]!.t !== d1[0]?.t);
       check('nút "Gọi vào hố boss" gọi một boss/tinh anh', b1.length === 1 && b1[0]!.t !== d1[0]?.t, b1.map((m) => m.t).join(', '));
       await btn(/^25%$/).click();
-      await sleep(1800);
-      const b2 = await mons();
+      await sleep(300);
+      const b2 = await settle((m) => m.length === 1 && Math.abs(m[0]!.hp - 0.25) < 0.03);
       check('nút tua máu "25%" đưa máu quái về 25%', b2.length === 1 && Math.abs(b2[0]!.hp - 0.25) < 0.03, b2.map((m) => Math.round(m.hp * 100) + '%').join(', '));
       // Ô nhập máu tự do: gõ 80 rồi Đặt → máu quái về 80%.
       await pg.locator('.debug-panel .lab-hp-input').fill('80');
       await pg.locator('.debug-panel .debug-row', { has: pg.locator('.lab-hp-input') }).locator('button', { hasText: /^Đặt$/ }).click();
-      await sleep(1800);
-      const b3 = await mons();
+      await sleep(300);
+      const b3 = await settle((m) => m.length === 1 && Math.abs(m[0]!.hp - 0.8) < 0.03);
       check('ô nhập máu "80" + Đặt đưa máu quái về 80%', b3.length === 1 && Math.abs(b3[0]!.hp - 0.8) < 0.03, b3.map((m) => Math.round(m.hp * 100) + '%').join(', '));
       // Nút pha và danh sách chiêu theo boss đang chọn: nút pha ≥ 1, danh sách chiêu chỉ chứa loại thật; bấm "Ra chiêu" không sinh lỗi console.
       const sel = await pg.evaluate(() => {
