@@ -1032,20 +1032,64 @@ kbd {
 .debug-panel {
   position: absolute;
   left: 14px;
-  top: 150px;
-  /* 460 px: hàng nút của tab Diễn Võ ít xuống dòng hơn, cả nhóm con nằm trọn trong khung 720p (bảng không cuộn được bằng chuột). */
-  width: 460px;
-  max-height: calc(100% - 170px);
-  overflow-y: auto;
+  /* Cột trái: dưới khung nhân vật, trên khung chat (không đè chat/thanh máu); MỘT vùng cuộn (.debug-scroll), đầu và dải phản hồi ghim. */
+  top: 76px;
+  bottom: calc(var(--h-chat-h, 150px) + var(--h-safe, 12px) + 8px);
+  width: 400px;
+  display: flex;
+  flex-direction: column;
   padding: 8px 10px;
-  background: var(--u-x-rgba-8-12-20-0-86);
-  border: 1px solid var(--line);
+  background: var(--u-p-night-0);
+  border: 1px solid var(--u-p-edge-dim);
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.45;
-  /* Chỉ khối nút thử nhanh nhận chuột; phần số liệu để chuột xuyên qua xuống game. */
-  pointer-events: none;
+  color: var(--u-p-text);
+  pointer-events: auto;
   z-index: 30;
+}
+.debug-panel[data-fold='1'] {
+  bottom: auto;
+}
+@media (min-width: 1600px) {
+  .debug-panel {
+    width: 460px;
+    top: 100px;
+  }
+}
+.debug-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.debug-head .debug-title {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.debug-badge {
+  padding: 0 6px;
+  border: 1px solid var(--u-h-jade-hi);
+  border-radius: 3px;
+  color: var(--u-h-jade-hi);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.debug-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.debug-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.debug-subtabs {
+  margin-top: 6px;
 }
 .debug-title {
   font-weight: 700;
@@ -1091,10 +1135,8 @@ kbd {
   font-weight: 700;
 }
 .debug-tools {
-  pointer-events: auto;
-  margin: 4px 0 6px;
+  margin: 2px 0 6px;
   padding-bottom: 6px;
-  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 .debug-row {

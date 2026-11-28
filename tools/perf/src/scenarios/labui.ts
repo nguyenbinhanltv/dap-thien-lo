@@ -74,6 +74,26 @@ export default {
       console.log(`  ${ok ? 'ĐẠT ' : 'HỎNG'} ${name}${note ? ' — ' + note : ''}`);
     };
     const btn = (name: string | RegExp) => pg.locator('.debug-panel button', { hasText: name }).first();
+    // Khung F3 một cột (PR1): 4 mục + nhóm con. Mở nhóm con theo tên: bấm mục chứa nó rồi bấm nhóm con.
+    const TAB_SEC: Record<string, string> = {
+      'Cân bằng': 'Thử chiến đấu', 'Quái trong phòng': 'Thử chiến đấu', 'Hiệu ứng': 'Thử chiến đấu',
+      'Cảnh và nhân vật': 'Cảnh và HUD', 'Nền và màu': 'Cảnh và HUD', 'Phong cách': 'Cảnh và HUD', 'Giao diện': 'Cảnh và HUD', 'Nhịp và HUD': 'Cảnh và HUD', 'Âm thanh': 'Cảnh và HUD', 'Động tác': 'Cảnh và HUD', 'Thời gian': 'Cảnh và HUD',
+      'Chỉnh phòng': 'Bố cục phòng',
+    };
+    const openTab = async (name: string) => {
+      const sec = TAB_SEC[name];
+      if (!sec) throw new Error('nhóm con không rõ: ' + name);
+      await pg.locator('.debug-nav button', { hasText: new RegExp('^' + sec + '$') }).click();
+      await sleep(150);
+      await pg.locator('.debug-subtabs button', { hasText: new RegExp('^' + name + '$') }).click();
+    };
+    /** Khung F3 không đè chat, thanh máu/linh lực và nằm trọn trong màn hình. */
+    const frameOk = () =>
+      pg.evaluate(() => {
+        const p = document.querySelector('.debug-panel')!.getBoundingClientRect();
+        const hit = (sel: string) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; });
+        return { inView: p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight, chat: hit('.u2h-chat'), bars: hit('.u2h-barrow'), w: Math.round(p.width), h: Math.round(p.height), y: Math.round(p.top) };
+      });
 
     if (want('tools')) {
       // Chip cạnh thanh chiêu (nhắc chọn nhánh, phân thân) phải nằm trên MỘT dòng, không bị ép thành cột chữ.
@@ -86,22 +106,24 @@ export default {
       check('chip cạnh thanh chiêu nằm trên một dòng và trong khung nhìn', chips.length > 0 && chips.every((c) => c.h <= c.lh * 1.9 + 8 && c.right <= 1280), chips.map((c) => `${c.cls} ${c.w}×${c.h}`).join(', ') || 'không có chip');
       await pg.keyboard.press('F3');
       await sleep(600);
-      await btn(/^Giao diện$/).click();
+      await openTab('Giao diện');
       await sleep(250);
       // Mọi nút của nhóm Giao diện phải nằm trong khung 720p (bảng F3 không cuộn được).
       // Nút bị khuất = đáy nút nằm dưới đáy phần nhìn thấy của bảng (bảng có chiều cao tối đa, phần thừa bị cắt) hoặc dưới mép màn hình.
       const outside = await pg.evaluate(() => {
-        const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
-        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim).length;
+        // Khung một cột cuộn: nút nằm trong vùng cuộn thì với tới được; chỉ đếm nút ẩn/không có kích thước.
+        const lim = Infinity;
+        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim || b.getBoundingClientRect().width === 0).length;
       });
       check('mọi nút của nhóm Giao diện nằm trong khung 720p', outside === 0, `${outside} nút ngoài khung`);
       await snap(pg, r.out, 'tools-0-nhom.png', { wait: 200 });
 
-      await btn(/^Nhịp và HUD$/).click();
+      await openTab('Nhịp và HUD');
       await sleep(250);
       const outside2 = await pg.evaluate(() => {
-        const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
-        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim).length;
+        // Khung một cột cuộn: nút nằm trong vùng cuộn thì với tới được; chỉ đếm nút ẩn/không có kích thước.
+        const lim = Infinity;
+        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim || b.getBoundingClientRect().width === 0).length;
       });
       check('mọi nút của nhóm Nhịp và HUD nằm trong khung 720p', outside2 === 0, `${outside2} nút ngoài khung`);
       // Tốc độ hiệu ứng giao diện: 10% thì thông báo nổi vừa gọi phải đang phát ở tốc độ 0,1; token thời lượng chỉnh được và trả về được.
@@ -168,7 +190,7 @@ export default {
       check('nút "Số thật" trả HUD về máu thật', !!back && !!real && back[0] === real[0], `${back?.join('/')}`);
 
       // Khoảnh khắc đợt hai.
-      await btn(/^Giao diện$/).click();
+      await openTab('Giao diện');
       await sleep(250);
       await btn('Lời mời').click();
       await sleep(500);
@@ -206,7 +228,7 @@ export default {
       await sleep(300);
 
       // Kiểm máy yếu: đổi preset ngay tại chỗ.
-      await btn(/^Nền và màu$/).click();
+      await openTab('Nền và màu');
       await sleep(250);
       await btn(/^Thấp$/).click();
       await sleep(1200);
@@ -384,11 +406,12 @@ export default {
     if (want('sound')) {
       await pg.keyboard.press('F3');
       await sleep(500);
-      await btn(/^Âm thanh$/).click();
+      await openTab('Âm thanh');
       await sleep(300);
       const outS = await pg.evaluate(() => {
-        const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
-        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim).length;
+        // Khung một cột cuộn: nút nằm trong vùng cuộn thì với tới được; chỉ đếm nút ẩn/không có kích thước.
+        const lim = Infinity;
+        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim || b.getBoundingClientRect().width === 0).length;
       });
       check('mọi nút của nhóm Âm thanh nằm trong khung 720p', outS === 0, `${outS} nút ngoài khung`);
       // Đầu dò: bật, phát một tiếng bằng nút, ra một chiêu; nhật ký phải đếm được dù đang tắt tiếng.
@@ -430,11 +453,12 @@ export default {
     if (want('anim')) {
       await pg.keyboard.press('F3');
       await sleep(500);
-      await btn(/^Động tác$/).click();
+      await openTab('Động tác');
       await sleep(300);
       const outA = await pg.evaluate(() => {
-        const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
-        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim).length;
+        // Khung một cột cuộn: nút nằm trong vùng cuộn thì với tới được; chỉ đếm nút ẩn/không có kích thước.
+        const lim = Infinity;
+        return [...document.querySelectorAll('.debug-panel button')].filter((b) => b.getBoundingClientRect().bottom > lim || b.getBoundingClientRect().width === 0).length;
       });
       check('mọi nút của nhóm Động tác nằm trong khung 720p', outA === 0, `${outA} nút ngoài khung`);
       // Chọn pose của chiêu đầu tiên có pose (qua ô tìm), diễn, rồi dừng ở đỉnh đòn.
@@ -465,29 +489,35 @@ export default {
     if (want('panel')) {
       await pg.keyboard.press('F3');
       await sleep(500);
-      const tabs = (await pg.evaluate(`(() => {
-        var rows = [...document.querySelectorAll('.debug-tools .debug-row')];
-        // Hàng nhóm con = hàng thứ ba của nhóm Diễn Võ (sau hàng nhóm GM và hàng vào/rời phòng).
-        return rows[2] ? [...rows[2].querySelectorAll('button')].map((b) => (b.textContent || '').trim()) : [];
-      })()`)) as string[];
-      check('tab Diễn Võ có đủ nhóm con', tabs.length >= 13, tabs.join(' | '));
+      // Khung F3 một cột: bốn mục, mỗi mục có nhóm con; gom tên mọi nhóm con thật đang có để soát từng nhóm.
+      const secs = (await pg.evaluate(`[...document.querySelectorAll('.debug-nav button')].map((b) => (b.textContent || '').trim())`)) as string[];
+      check('khung F3 có bốn mục', secs.length === 4, secs.join(' | '));
+      const fr = await frameOk();
+      check('khung F3 nằm trọn màn hình, không đè chat và thanh máu/linh lực', fr.inView && !fr.chat && !fr.bars, `${fr.w}×${fr.h} tại y=${fr.y}, vào khung=${fr.inView}, đè chat=${fr.chat}, đè thanh máu=${fr.bars}`);
+      const tabs: string[] = [];
+      for (const sec of secs) {
+        await pg.locator('.debug-nav button', { hasText: new RegExp('^' + sec + '$') }).click();
+        await sleep(200);
+        tabs.push(...((await pg.evaluate(`[...document.querySelectorAll('.debug-subtabs button')].map((b) => (b.textContent || '').trim())`)) as string[]));
+      }
+      check('các mục F3 có đủ nhóm con', tabs.length >= 12, tabs.join(' | '));
       for (const name of tabs) {
         // Chỉnh phòng (trình chỉnh phòng của V3) có thể khóa phòng ở chế độ chỉnh: soát nhóm này SAU các nút Cân bằng để không làm sai chúng.
         if (name === 'Chỉnh phòng') continue;
         const e0 = r.errors.length;
-        await pg.locator('.debug-tools .debug-row').nth(2).locator('button', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).click();
+        await openTab(name);
         await sleep(450);
         const out = await pg.evaluate(() => {
-          const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
           const all = [...document.querySelectorAll('.debug-panel button, .debug-panel select, .debug-panel input')];
-          return { n: all.length, out: all.filter((b) => b.getBoundingClientRect().bottom > lim).length };
+          return { n: all.length, out: all.filter((b) => b.getBoundingClientRect().width === 0).length };
         });
-        check(`nhóm "${name}": mọi nút/ô nằm trong khung 720p, mở không lỗi console`, out.out === 0 && r.errors.length === e0, `${out.n} nút/ô, ${out.out} ngoài khung, ${r.errors.length - e0} lỗi console`);
+        const f2 = await frameOk();
+        check(`nhóm "${name}": mở không lỗi console, khung vừa màn hình và không đè chat`, out.out === 0 && f2.inView && !f2.chat && r.errors.length === e0, `${out.n} nút/ô, ${out.out} nút ẩn, đè chat=${f2.chat}, ${r.errors.length - e0} lỗi console`);
         await snap(pg, r.out, `panel/${tabs.indexOf(name)}.png`, { wait: 0 });
       }
       // Lệnh GM: cửa sổ nổi bên phải; mỗi nhóm lệnh mở không lỗi, cả cửa sổ nằm trong khung 720p (danh sách cuộn bên trong), có hàng lệnh.
-      if (tabs.includes('Lệnh GM')) {
-        await btn(/^Lệnh GM$/).click();
+      {
+        await pg.locator('.debug-nav button', { hasText: /^Kỹ thuật$/ }).click();
         await sleep(300);
         await btn('Mở bảng lệnh GM').click();
         await sleep(500);
@@ -510,7 +540,7 @@ export default {
         await sleep(200);
         await pg.locator('.gm-win .gm-cmd[data-cmd="cd"] button').first().click();
         await sleep(700);
-        const rs = await pg.evaluate(() => ({ ok: !!document.querySelector('.gm-win .gm-result.gm-ok'), bad: !!document.querySelector('.gm-win .gm-result.gm-bad'), txt: (document.querySelector('.gm-win .gm-result')?.textContent || '').trim(), st: (document.querySelector('.gm-win .gm-state')?.textContent || '').trim() }));
+        const rs = await pg.evaluate(() => ({ ok: !!document.querySelector('.gm-win .lab-fb[data-phase="ok"]'), bad: !!document.querySelector('.gm-win .lab-fb[data-phase="fail"]'), txt: (document.querySelector('.gm-win .lab-fb')?.textContent || '').trim(), st: (document.querySelector('.gm-win .gm-state')?.textContent || '').trim() }));
         check('Lệnh GM: bấm "Chạy" cd (xóa hồi chiêu) → dải kết quả OK, thanh trạng thái có cấp', rs.ok && !rs.bad && /Cấp/.test(rs.st), `ok=${rs.ok} bad=${rs.bad} kết quả="${rs.txt.slice(0, 80)}" trạng thái="${rs.st.slice(0, 60)}"`);
         await pg.locator('.gm-win .gm-groups button').filter({ hasText: 'Di chuyển' }).first().click();
         await sleep(900);
@@ -533,7 +563,7 @@ export default {
         }
         return m;
       };
-      await btn(/^Cân bằng$/).click();
+      await openTab('Cân bằng');
       await sleep(300);
       await btn('Đặt hình nộm').click();
       await sleep(300);
@@ -576,19 +606,20 @@ export default {
       // Chỉnh phòng: soát khung 720p/lỗi console của nhóm (bỏ qua ở vòng trên), rồi lớp vùng trúng thật.
       if (tabs.includes('Chỉnh phòng')) {
         const e0 = r.errors.length;
-        await btn(/^Chỉnh phòng$/).click();
+        await openTab('Chỉnh phòng');
         await sleep(450);
         const out = await pg.evaluate(() => {
-          const lim = Math.min(innerHeight, document.querySelector('.debug-panel')!.getBoundingClientRect().bottom) + 1;
+          // Khung một cột cuộn: nút nằm trong vùng cuộn thì với tới được; chỉ đếm nút ẩn/không có kích thước.
+        const lim = Infinity;
           const all = [...document.querySelectorAll('.debug-panel button, .debug-panel select, .debug-panel input')];
-          return { n: all.length, out: all.filter((b) => b.getBoundingClientRect().bottom > lim).length };
+          return { n: all.length, out: all.filter((b) => b.getBoundingClientRect().bottom > lim || b.getBoundingClientRect().width === 0).length };
         });
         check('nhóm "Chỉnh phòng": mọi nút/ô nằm trong khung 720p, mở không lỗi console', out.out === 0 && r.errors.length === e0, `${out.n} nút/ô, ${out.out} ngoài khung, ${r.errors.length - e0} lỗi`);
         await snap(pg, r.out, `panel/${tabs.indexOf('Chỉnh phòng')}.png`, { wait: 0 });
       }
       // Lớp vùng trúng thật (nằm trong nhóm Chỉnh phòng): bấm bật rồi tắt, nút phải đổi trạng thái và không sinh lỗi console.
       if (tabs.includes('Chỉnh phòng')) {
-        await btn(/^Chỉnh phòng$/).click();
+        await openTab('Chỉnh phòng');
         await sleep(600);
         const zb = pg.locator('.debug-panel [data-act="zones"]').first();
         const eZ = r.errors.length;

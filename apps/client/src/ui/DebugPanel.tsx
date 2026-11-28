@@ -45,8 +45,9 @@ import { fxAudioReport } from '../game/debug/fxAudio';
 import { Button } from './u2/win';
 import { CastControls, ClipControls } from './lab/WorkshopLab';
 import { GmLab } from './lab/GmLab';
-import { type DebugPerf, pushLog, set, useUI } from './store';
-import { gmRun } from '../game/debug/gmRpc';
+import { type DebugPerf, set, useUI } from './store';
+import { LabFeedback } from './lab/LabFeedback';
+import { labGm } from './lab/labFbStore';
 
 /** Ngân sách desktop (CLAUDE.md, skill perf-budget): vượt thì tô đỏ, tới 80% thì tô vàng. */
 const BUDGET = { cpuMs: 8, drawCalls: 300, triangles: 2_000_000 };
@@ -59,15 +60,10 @@ const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 
 /**
  * Gửi lệnh GM qua kênh GM có cấu trúc (`C.GM`): server kiểm quyền (chỉ tài khoản thử) và tham số rồi mới làm; client không tự đổi state.
- * Không dùng chat nữa: chat giới hạn 800 ms nên hai nút bấm liền nhau làm rơi lệnh thứ hai mà không báo. Dòng kết quả/lỗi vẫn in ra nhật ký.
+ * Phản hồi Đang gửi/OK/LỖI hiện ở dải phản hồi ghim đáy bảng (`labFbStore.ts`); cùng một lệnh đang chờ thì lần bấm thứ hai bị bỏ.
  */
 function gm(cmd: string): void {
-  gmRun(cmd.split(/\s+/))
-    .then((m) => {
-      for (const l of m.m) pushLog(l, 'chat');
-      if (!m.ok) pushLog(`/gm ${cmd}: ${m.e ?? 'fail'}`, 'chat');
-    })
-    .catch(() => pushLog(t('ui.gm.lab.gm.timeout'), 'chat'));
+  void labGm(cmd);
 }
 
 /** Số đo GỌN: chỉ FPS, thời gian khung, draw call, tam giác, VFX. Bảng F3 không cuộn được bằng chuột nên bản đủ đẩy nút thử nhanh khỏi màn 720p. */
@@ -86,15 +82,6 @@ function PerfCompact({ p }: { p: DebugPerf }) {
       <dd>{t('ui.debug.vfx_v', { fx: p.fxMeshes, n: p.particles, limit: p.particleLimit })}</dd>
     </dl>
   );
-}
-
-const COMPACT_KEY = 'dtl.debugCompact';
-function compactStored(): boolean {
-  try {
-    return localStorage.getItem(COMPACT_KEY) !== '0';
-  } catch {
-    return true;
-  }
 }
 
 function PerfRows({ p }: { p: DebugPerf }) {
@@ -146,6 +133,31 @@ const LAB_PINGS = [0, 50, 150, 300];
 const RoomEditPanel = import.meta.env.DEV ? lazy(() => import('./lab-editor/RoomEditPanel').then((m) => ({ default: m.RoomEditPanel }))) : null;
 const LAB_TABS_ALL = ['scene', 'mon', 'fx', 'look', 'style', 'ui', 'feel', 'snd', 'anim', 'bal', 'gm', 'edit', 'time'] as const;
 const LAB_TABS = LAB_TABS_ALL.filter((k) => k !== 'edit' || RoomEditPanel !== null);
+/** Bốn mục của khung công cụ (thay cho 13 nút ngang hàng): luồng thử chiến đấu, trình bày cảnh/HUD, bố cục phòng, số đo kỹ thuật + lệnh GM. */
+export type DebugSec = 'combat' | 'view' | 'layout' | 'tech';
+const DEBUG_SECS: readonly DebugSec[] = ['combat', 'view', 'layout', 'tech'];
+const DEBUG_SEC_TABS: Record<DebugSec, readonly (typeof LAB_TABS_ALL)[number][]> = {
+  combat: ['bal', 'mon', 'fx'],
+  view: ['scene', 'look', 'style', 'ui', 'feel', 'snd', 'anim', 'time'],
+  layout: ['edit'],
+  tech: [],
+};
+const SEC_KEY = 'dtl.debugSec';
+const FOLD_KEY = 'dtl.debugFold';
+function stored(k: string): string | null {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function store(k: string, v: string): void {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* không lưu được: chỉ áp cho phiên này */
+  }
+}
 const LAB_STYLE_SLOTS = ['A', 'B'] as const;
 const FX_IDS = [...FX_TIMELINE.keys()].sort();
 /** Số lớp tối đa hiện nút bật tắt (bảng F3 không cuộn được; timeline dài hơn thì soi phần còn lại bằng `pnpm shots dienvo --layersoff`). */
@@ -797,11 +809,11 @@ const GENDERS = (['m', 'f'] as const).map((v) => ({ value: v, label: t('ui.gm.ge
  * Nút thử nhanh theo nhóm (GM-TEST). Mỗi nút là một lệnh `/gm`; riêng khung va chạm là lớp hiển thị ở client.
  * Danh sách bộ, kiếm, chiêu, địa điểm, quái lấy từ dữ liệu game; server vẫn kiểm quyền và đi qua tx + sổ cái.
  */
-function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolean) => void }) {
+function Tools({ sec }: { sec: DebugSec }) {
   const level = useUI((s) => s.char?.level ?? 1);
   const inTrib = useUI((s) => (s.flags & PF_TRIBULATION) !== 0);
   const colliders = useUI((s) => s.debugColliders);
-  const [group, setGroup] = useState<GmGroup>('lab');
+  const [group, setGroup] = useState<GmGroup>('char');
   const [realm, setRealm] = useState(0);
   const [mon, setMon] = useState(MONSTERS[0]?.id ?? '');
   const [count, setCount] = useState(1);
@@ -818,7 +830,11 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
   const [labLevel, setLabLevel] = useState(30);
   const [phase, setPhase] = useState(1);
   const [scene, setScene] = useState(LAB_SCENES[0]?.id ?? '');
-  const [labTab, setLabTab] = useState<(typeof LAB_TABS_ALL)[number]>('scene');
+  const [labTab, setLabTab] = useState<(typeof LAB_TABS_ALL)[number]>('bal');
+  // Nhóm con hiện được của mục đang mở (bản build không có trình chỉnh phòng thì bỏ 'edit').
+  const secTabs = DEBUG_SEC_TABS[sec].filter((k) => (LAB_TABS as readonly string[]).includes(k));
+  const tab = secTabs.includes(labTab) ? labTab : (secTabs[0] ?? labTab);
+  const g: GmGroup = sec === 'tech' ? group : 'lab';
   // Tốc độ lớp hình (phần trăm; 0 = dừng). Chỉ đổi cách máy mình vẽ, không gửi gì lên server.
   const [speed, setSpeed] = useState(() => Math.round((Game.current?.timeScale ?? 1) * 100));
   const [ping, setPing] = useState(() => Game.current?.fakePing ?? 0);
@@ -837,39 +853,40 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
   const labMon = found.some((m) => m.id === mon) ? mon : (found[0]?.id ?? '');
   const plusArg = plus > 0 ? ' +' + plus : '';
   return (
-    <div className="debug-tools">
-      <div className="debug-sub">{t('ui.gm.title')}</div>
-      <div className="debug-row wrap">
-        {GM_GROUP_IDS.map((g) => (
-          <Button key={g} size="s" pressed={g === group} onClick={() => setGroup(g)}>
-            {t('ui.gm.g.' + g)}
+    <div className="debug-tools" data-sec={sec}>
+      {sec === 'tech' && <GmLab />}
+      {sec === 'tech' && (
+        <div className="debug-row wrap">
+          {GM_GROUP_IDS.filter((k) => k !== 'lab').map((k) => (
+            <Button key={k} size="s" pressed={k === group} onClick={() => setGroup(k)}>
+              {t('ui.gm.g.' + k)}
+            </Button>
+          ))}
+          <Button size="s" onClick={() => gm('help')}>
+            {t('ui.gm.help')}
           </Button>
-        ))}
-        <Button size="s" onClick={() => gm('help')}>
-          {t('ui.gm.help')}
-        </Button>
-        <Button size="s" pressed={!compact} onClick={() => onCompact(!compact)}>
-          {t('ui.debug.full')}
-        </Button>
-      </div>
-      {group === 'lab' && (
+        </div>
+      )}
+      {g === 'lab' && (
         <>
-          <div className="debug-row wrap">
-            <Button size="s" variant="primary" onClick={() => gm('dvt')}>
-              {t('ui.gm.lab.enter')}
-            </Button>
-            <Button size="s" onClick={() => gm('labreset')}>
-              {t('ui.gm.lab.reset')}
-            </Button>
-          </div>
-          <div className="debug-row wrap">
-            {LAB_TABS.map((k) => (
-              <Button key={k} size="s" pressed={labTab === k} onClick={() => setLabTab(k)}>
+          {sec === 'combat' && (
+            <div className="debug-row wrap">
+              <Button size="s" variant="primary" onClick={() => gm('dvt')}>
+                {t('ui.gm.lab.enter')}
+              </Button>
+              <Button size="s" onClick={() => gm('labreset')}>
+                {t('ui.gm.lab.reset')}
+              </Button>
+            </div>
+          )}
+          <div className="debug-row wrap debug-subtabs" role="tablist">
+            {secTabs.map((k) => (
+              <Button key={k} size="s" pressed={tab === k} onClick={() => setLabTab(k)}>
                 {t('ui.gm.lab.tab.' + k)}
               </Button>
             ))}
           </div>
-          {labTab === 'scene' && (
+          {tab === 'scene' && (
             <>
               <div className="debug-row wrap">
                 <Pick
@@ -917,7 +934,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
               </div>
             </>
           )}
-          {labTab === 'mon' && (
+          {tab === 'mon' && (
             <>
               <div className="debug-row wrap">
                 <label>
@@ -975,21 +992,20 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
               </div>
             </>
           )}
-          {labTab === 'fx' && <FxLab />}
-          {labTab === 'look' && <LookLab />}
-          {labTab === 'style' && <StyleLab />}
-          {labTab === 'ui' && <UiLab />}
-          {labTab === 'feel' && <FeelLab />}
-          {labTab === 'snd' && <SoundLab />}
-          {labTab === 'anim' && <PoseLab />}
-          {labTab === 'bal' && <BalanceLab />}
-          {labTab === 'gm' && <GmLab />}
-          {labTab === 'edit' && RoomEditPanel && (
+          {tab === 'fx' && <FxLab />}
+          {tab === 'look' && <LookLab />}
+          {tab === 'style' && <StyleLab />}
+          {tab === 'ui' && <UiLab />}
+          {tab === 'feel' && <FeelLab />}
+          {tab === 'snd' && <SoundLab />}
+          {tab === 'anim' && <PoseLab />}
+          {tab === 'bal' && <BalanceLab />}
+          {tab === 'edit' && RoomEditPanel && (
             <Suspense fallback={null}>
               <RoomEditPanel />
             </Suspense>
           )}
-          {labTab === 'time' && (
+          {tab === 'time' && (
             <>
               <div className="debug-row wrap">
                 <span>{t('ui.gm.lab.time')}</span>
@@ -1021,7 +1037,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           <div className="debug-note">{t('ui.gm.lab.note')}</div>
         </>
       )}
-      {group === 'char' && (
+      {g === 'char' && (
         <>
           <div className="debug-row">
             <Pick
@@ -1056,7 +1072,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </div>
         </>
       )}
-      {group === 'skill' && (
+      {g === 'skill' && (
         <>
           <div className="debug-row wrap">
             <Button size="s" variant="primary" onClick={() => gm('skills all')}>
@@ -1093,7 +1109,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </div>
         </>
       )}
-      {group === 'gear' && (
+      {g === 'gear' && (
         <>
           <div className="debug-row wrap">
             <Pick label={t('ui.gm.tier')} value={tier} onChange={setTier} options={TIERS.map((v) => ({ value: v, label: String(v) }))} />
@@ -1119,7 +1135,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </div>
         </>
       )}
-      {group === 'outfit' && (
+      {g === 'outfit' && (
         <div className="debug-row wrap">
           <Pick
             label={t('ui.gm.outfit')}
@@ -1136,7 +1152,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </Button>
         </div>
       )}
-      {group === 'weapon' && (
+      {g === 'weapon' && (
         <div className="debug-row wrap">
           <Pick
             label={t('ui.gm.weapon')}
@@ -1150,7 +1166,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </Button>
         </div>
       )}
-      {group === 'map' && (
+      {g === 'map' && (
         <>
           <div className="debug-row">
             <label>
@@ -1180,7 +1196,7 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </div>
         </>
       )}
-      {group === 'mon' && (
+      {g === 'mon' && (
         <>
           <div className="debug-row wrap">
             <Pick
@@ -1209,7 +1225,6 @@ function Tools({ compact, onCompact }: { compact: boolean; onCompact: (v: boolea
           </div>
         </>
       )}
-      <div className="debug-note">{t('ui.debug.tools_hint')}</div>
     </div>
   );
 }
@@ -1225,63 +1240,92 @@ export function DebugPanel() {
   const d = useUI((s) => s.debug);
   const dev = useUI((s) => s.dev);
   const queued = useUI((s) => s.queuedSkill);
-  // Số đo gọn là mặc định (nhớ ở localStorage); bản không có nút GM thì luôn hiện đủ vì không có chỗ bấm để mở lại.
-  const [compact, setCompact] = useState(compactStored);
-  const onCompact = (v: boolean) => {
-    setCompact(v);
-    try {
-      localStorage.setItem(COMPACT_KEY, v ? '1' : '0');
-    } catch {
-      /* không lưu được: chỉ áp cho phiên này */
-    }
+  const [sec, setSecState] = useState<DebugSec>(() => DEBUG_SECS.find((k) => k === stored(SEC_KEY)) ?? 'combat');
+  const [fold, setFoldState] = useState(() => stored(FOLD_KEY) === '1');
+  const setSec = (k: DebugSec) => {
+    setSecState(k);
+    store(SEC_KEY, k);
+  };
+  const setFold = (v: boolean) => {
+    setFoldState(v);
+    store(FOLD_KEY, v ? '1' : '0');
   };
   if (!open || !allowed || !d) return null;
   const none = t('ui.debug.none');
   const yn = (v: boolean): string => t(v ? 'ui.debug.yes' : 'ui.debug.no');
   const states = d.states.map((k) => t(k));
   if (queued >= 0) states.push(t('ui.debug.st.queued', { n: queued + 1 }));
+  // Bản không có nút GM chỉ có số đo, nên luôn ở mục Kỹ thuật.
+  const cur: DebugSec = dev ? sec : 'tech';
   return (
-    <div className="debug-panel">
-      <div className="debug-title">{t('ui.debug.title')}</div>
-      <div className="debug-sub">{t('ui.debug.perf')}</div>
-      {dev && compact ? <PerfCompact p={d.perf} /> : <PerfRows p={d.perf} />}
-      {/* Nút thử nhanh đặt ngay dưới số đo: bảng không nhận chuột để cuộn, nên phần cần bấm phải nằm trong khung nhìn ở 720p. */}
-      {dev ? <Tools compact={compact} onCompact={onCompact} /> : <div className="debug-note">{t('ui.debug.no_gm')}</div>}
-      <div className="debug-sub">{t('ui.debug.input')}</div>
-      <dl>
-        <dt>{t('ui.debug.keys')}</dt>
-        <dd className="mono">{d.keys.length ? d.keys.join(' ') : none}</dd>
-        <dt>{t('ui.debug.state')}</dt>
-        <dd>{states.length ? states.join(' · ') : none}</dd>
-        <dt>{t('ui.debug.speed')}</dt>
-        <dd>{t('ui.debug.speed_v', { n: d.speed.toFixed(1) })}</dd>
-        <dt>{t('ui.debug.focus')}</dt>
-        <dd>
-          {t('ui.debug.focus_v', {
-            win: yn(d.focus),
-            tab: t(d.visible ? 'ui.debug.visible' : 'ui.debug.hidden'),
-            el: d.active || none,
-          })}
-        </dd>
-        <dt>{t('ui.debug.ping')}</dt>
-        <dd>{d.ping > 0 ? t('ui.debug.ping_v', { n: d.ping }) : none}</dd>
-        <dt>{t('ui.debug.room')}</dt>
-        <dd className="mono">
-          {d.room} · {d.roomId} · {d.sid}
-        </dd>
-      </dl>
-      <div className="debug-sub">{t('ui.debug.events')}</div>
-      <ol className="debug-events mono">
-        {d.events.length === 0 && <li>{none}</li>}
-        {d.events
-          .slice()
-          .reverse()
-          .map((e) => (
-            <li key={e.id} className={'ev-' + e.kind}>
-              <span>{t('ui.debug.ev.' + e.kind)}</span> <b>{e.code}</b> <i>{t('ui.debug.ago', { n: e.ago })}</i>
-            </li>
-          ))}
-      </ol>
+    <div className="debug-panel" data-fold={fold ? '1' : undefined} data-sec={cur}>
+      <div className="debug-head">
+        <span className="debug-title">{t('ui.debug.title')}</span>
+        <span className="debug-badge">{t('ui.debug.badge')}</span>
+        <Button size="s" pressed={fold} aria-label={t(fold ? 'ui.debug.unfold' : 'ui.debug.fold')} onClick={() => setFold(!fold)}>
+          {t(fold ? 'ui.debug.unfold' : 'ui.debug.fold')}
+        </Button>
+      </div>
+      <PerfCompact p={d.perf} />
+      {!fold && (
+        <>
+          {dev && (
+            <div className="debug-nav" role="tablist" aria-label={t('ui.debug.nav')}>
+              {DEBUG_SECS.map((k) => (
+                <Button key={k} size="s" pressed={k === cur} role="tab" aria-selected={k === cur} data-sec={k} onClick={() => setSec(k)}>
+                  {t('ui.debug.sec.' + k)}
+                </Button>
+              ))}
+            </div>
+          )}
+          <div className="debug-scroll">
+            {dev ? <Tools sec={cur} /> : <div className="debug-note">{t('ui.debug.no_gm')}</div>}
+            {cur === 'tech' && (
+              <>
+                <div className="debug-sub">{t('ui.debug.perf')}</div>
+                <PerfRows p={d.perf} />
+                <div className="debug-sub">{t('ui.debug.input')}</div>
+                <dl>
+                  <dt>{t('ui.debug.keys')}</dt>
+                  <dd className="mono">{d.keys.length ? d.keys.join(' ') : none}</dd>
+                  <dt>{t('ui.debug.state')}</dt>
+                  <dd>{states.length ? states.join(' · ') : none}</dd>
+                  <dt>{t('ui.debug.speed')}</dt>
+                  <dd>{t('ui.debug.speed_v', { n: d.speed.toFixed(1) })}</dd>
+                  <dt>{t('ui.debug.focus')}</dt>
+                  <dd>
+                    {t('ui.debug.focus_v', {
+                      win: yn(d.focus),
+                      tab: t(d.visible ? 'ui.debug.visible' : 'ui.debug.hidden'),
+                      el: d.active || none,
+                    })}
+                  </dd>
+                  <dt>{t('ui.debug.ping')}</dt>
+                  <dd>{d.ping > 0 ? t('ui.debug.ping_v', { n: d.ping }) : none}</dd>
+                  <dt>{t('ui.debug.room')}</dt>
+                  <dd className="mono">
+                    {d.room} · {d.roomId} · {d.sid}
+                  </dd>
+                </dl>
+                <div className="debug-sub">{t('ui.debug.events')}</div>
+                <ol className="debug-events mono">
+                  {d.events.length === 0 && <li>{none}</li>}
+                  {d.events
+                    .slice()
+                    .reverse()
+                    .map((e) => (
+                      <li key={e.id} className={'ev-' + e.kind}>
+                        <span>{t('ui.debug.ev.' + e.kind)}</span> <b>{e.code}</b> <i>{t('ui.debug.ago', { n: e.ago })}</i>
+                      </li>
+                    ))}
+                </ol>
+              </>
+            )}
+            <div className="debug-note">{t('ui.debug.tools_hint')}</div>
+          </div>
+          {dev && <LabFeedback />}
+        </>
+      )}
     </div>
   );
 }
