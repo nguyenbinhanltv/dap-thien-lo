@@ -46,7 +46,7 @@
   },
   {
    "type": "decal",
-   "tex": "rune",
+   "tex": "rune_twin",
    "t": -0.4,
    "r": 7.0,
    "dur": 3.0,
@@ -55,50 +55,6 @@
    "tone": "body",
    "alpha": 1,
    "tier": 0
-  },
-  {
-   "type": "mesh",
-   "shape": "rune_ring2",
-   "t": -0.4,
-   "dur": 0.9,
-   "at": "area",
-   "offset": [
-    0,
-    0.1,
-    0
-   ],
-   "scale": 0.2,
-   "scaleTo": 1.0,
-   "fit": "area",
-   "alpha": 1,
-   "sweep": 0.4,
-   "erodeFrom": 0.8,
-   "shadow": false,
-   "tone": "accent",
-   "tier": 0,
-   "seed": 21
-  },
-  {
-   "type": "mesh",
-   "shape": "rune_ring2",
-   "t": -0.4,
-   "dur": 0.9,
-   "at": "area",
-   "offset": [
-    0,
-    0.12,
-    0
-   ],
-   "scale": 1.1,
-   "scaleTo": 0.3,
-   "fit": "area",
-   "alpha": 1,
-   "sweep": 0.4,
-   "erodeFrom": 0.8,
-   "shadow": false,
-   "tone": "rim",
-   "tier": 0,
-   "seed": 22
   },
   {
    "type": "soundAt",

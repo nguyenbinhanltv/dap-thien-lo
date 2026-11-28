@@ -46,7 +46,10 @@ import {
   DECAL_CRACK,
   DECAL_CRACK_INK,
   DECAL_RUNE,
+  DECAL_RUNE_CAGE,
+  DECAL_RUNE_HEX,
   DECAL_RUNE_INK,
+  DECAL_RUNE_TWIN,
   DECAL_SCORCH,
   DECAL_SMOKE,
   DECAL_STRIKE,
@@ -947,7 +950,13 @@ export class FxRunner {
             : DECAL_RUNE
           : ev.tex === 'strike'
             ? DECAL_STRIKE
-            : DECAL_SCORCH;
+            : ev.tex === 'rune_cage'
+              ? DECAL_RUNE_CAGE
+              : ev.tex === 'rune_twin'
+                ? DECAL_RUNE_TWIN
+                : ev.tex === 'rune_hex'
+                  ? DECAL_RUNE_HEX
+                  : DECAL_SCORCH;
     const mapped = (FORGE_DECALS as readonly string[]).includes(ev.tex);
     const m = this.v.fx(
       QUAD_XZ,

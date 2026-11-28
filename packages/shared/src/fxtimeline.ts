@@ -657,7 +657,8 @@ export interface FxParticleEvent extends FxBase {
 export interface FxDecalEvent extends FxBase {
   type: 'decal';
   /** `crack` vết nứt phát sáng, `rune` vòng triện văn, `scorch` vết cháy mờ. */
-  tex: 'crack' | 'rune' | 'scorch' | 'strike' | ForgeDecal;
+  /** `rune_cage`/`rune_twin`/`rune_hex`: biến thể NÉT của `rune` cho trận Khốn/Sinh Tử/Hộ (lồng ô vuông, xoáy đôi, lưới lục giác). */
+  tex: 'crack' | 'rune' | 'rune_cage' | 'rune_twin' | 'rune_hex' | 'scorch' | 'strike' | ForgeDecal;
   /** Kiểu mực (V-P1, `rune` và `crack`): màu thân đậm, không pha viền sáng/HDR/nóng sáng, đọc được trên nền sáng. */
   ink?: boolean;
   at?: FxAnchor;
