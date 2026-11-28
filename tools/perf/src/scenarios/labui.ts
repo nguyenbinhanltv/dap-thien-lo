@@ -45,7 +45,7 @@ export const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05
 export default {
   name: 'labui',
   desc: 'Diễn Võ Trường, khu Giao diện: bấm nút công cụ mới, đo tương phản chữ HUD trên nền thật, kiểm giảm chuyển động',
-  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel,palette,edit] [--win char,wardrobe] [--winwait 900]',
+  usage: '[--query style=dahoa] [--only tools,contrast,motion,windows,sound,anim,panel,palette,edit,map] [--win char,wardrobe] [--winwait 900]',
   env: { RATE_LIMIT_EXEMPT: 'loopback' },
   async run(r) {
     const query = opt('--query', '');
@@ -568,6 +568,28 @@ export default {
       await pg.keyboard.press('F4');
       await sleep(400);
       check('F4 lần nữa đóng khung; không lỗi console', (await pg.locator('.debug-panel').count()) === 0 && r.errors.length === e0, `${r.errors.length - e0} lỗi`);
+    }
+
+    if (want('map')) {
+      // Chế độ xem mỹ thuật của sàn (nền "Dạ Họa") tách khỏi bốn nền chấm: bật/tắt được, quay về nền tối đúng như cũ, không lỗi console.
+      const e0 = r.errors.length;
+      await pg.keyboard.press('F3');
+      await sleep(500);
+      await openTab('Nền và màu');
+      const floorOf = () => pg.evaluate(() => (window.__game as unknown as { vdWonders: { floor?: string } | null }).vdWonders?.floor);
+      await btn('Dạ Họa (xem hình)').click();
+      await sleep(900);
+      const f1 = await floorOf();
+      const sc = await pg.evaluate(() => window.__game!.scene.getObjectByName('dien-vo-backdrop')?.visible ?? false);
+      check('nền "Dạ Họa (xem hình)" bật chế độ xem mỹ thuật và hiện phông', f1 === 'dahoa' && sc === true, `${f1}, phông=${sc}`);
+      await btn('Nền tối').click();
+      await sleep(700);
+      const f2 = await floorOf();
+      const sc2 = await pg.evaluate(() => window.__game!.scene.getObjectByName('dien-vo-backdrop')?.visible ?? false);
+      check('"Nền tối" (nền chấm) trả về, phông ẩn', f2 === 'dark' && sc2 === false, `${f2}, phông=${sc2}`);
+      check('đổi nền không sinh lỗi console', r.errors.length === e0, `${r.errors.length - e0} lỗi`);
+      await pg.keyboard.press('F3');
+      await sleep(200);
     }
 
     if (want('panel')) {

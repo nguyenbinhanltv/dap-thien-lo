@@ -1952,5 +1952,6 @@
   "ui.gm.lab.edit.ask": "Có thay đổi chưa lưu. Tắt chỉnh phòng thì làm gì?",
   "ui.gm.lab.edit.ask_save": "Lưu rồi tắt",
   "ui.gm.lab.edit.ask_drop": "Bỏ thay đổi, tắt",
-  "ui.gm.lab.edit.ask_keep": "Giữ lại, tiếp tục chỉnh"
+  "ui.gm.lab.edit.ask_keep": "Giữ lại, tiếp tục chỉnh",
+  "ui.gm.lab.floor.dahoa": "Dạ Họa (xem hình)"
 }

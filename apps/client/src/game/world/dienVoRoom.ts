@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { DIEN_VO_CENTER, DIEN_VO_HALF, DIEN_VO_ZONES, type DienVoZone } from '@dtl/shared';
+import { DIEN_VO_ART, DienVoBackdrop, paintArtFloor } from './dienVoArt';
 
 /**
  * Sàn của Diễn Võ Trường (phòng tập GM): MỘT tấm đá phẳng đều màu phủ lên mặt đất loang lổ, vẽ sẵn ô lát, ranh sáu khu và tên khu
@@ -27,6 +28,7 @@ export const DIEN_VO_FLOORS = {
   grass: { base: '#3f6b3a', tile: '#4c7a43', line: '#e6f2d8', text: '#eef7e2', glow: 0.5 },
   snow: { base: '#dfe8f0', tile: '#eef3f8', line: '#4a6078', text: '#34485e', glow: 0.9 },
 } as const;
+/** Nền chấm (cổng VFX) — KHÔNG gồm `dahoa`, chế độ xem mỹ thuật nằm ở `dienVoArt.ts`. */
 export type DienVoFloor = keyof typeof DIEN_VO_FLOORS;
 export const DIEN_VO_FLOOR_IDS = Object.keys(DIEN_VO_FLOORS) as DienVoFloor[];
 type FloorPal = (typeof DIEN_VO_FLOORS)[DienVoFloor];
@@ -73,7 +75,10 @@ function drawZone(ctx: CanvasRenderingContext2D, z: DienVoZone, name: string, fo
 
 export class DienVoRoom {
   readonly group = new THREE.Group();
-  floor: DienVoFloor = 'dark';
+  /** Nền đang dùng: một nền chấm, hoặc `dahoa` (chế độ xem mỹ thuật). */
+  floor: DienVoFloor | typeof DIEN_VO_ART.id = 'dark';
+  /** Phông/sương Dạ Họa: chỉ dựng khi lần đầu chọn nền `dahoa` (đường nền chấm của cổng VFX không tốn gì). */
+  private backdrop: DienVoBackdrop | null = null;
   private disposables: { dispose(): void }[] = [];
   private cv: HTMLCanvasElement;
   private tex: THREE.CanvasTexture;
@@ -140,9 +145,23 @@ export class DienVoRoom {
 
   /** Đổi nền thử (xưởng VFX). Chỉ đổi hình ở client; trả false nếu không có nền đó. */
   setFloor(id: string): boolean {
+    if (id === DIEN_VO_ART.id) {
+      this.floor = DIEN_VO_ART.id;
+      paintArtFloor({ ctx: this.cv.getContext('2d')!, ppm: PPM, zoneName: this.inp.zoneName, font: this.inp.font });
+      this.tex.needsUpdate = true;
+      this.mat.emissiveIntensity = DIEN_VO_ART.glow;
+      if (!this.backdrop) {
+        this.backdrop = new DienVoBackdrop(this.inp.heightAt);
+        this.group.add(this.backdrop.group);
+        this.disposables.push(this.backdrop);
+      }
+      this.backdrop.setVisible(true);
+      return true;
+    }
     const pal = (DIEN_VO_FLOORS as Record<string, FloorPal | undefined>)[id];
     if (!pal) return false;
     this.floor = id as DienVoFloor;
+    this.backdrop?.setVisible(false);
     this.paint(pal);
     this.tex.needsUpdate = true;
     this.mat.emissiveIntensity = pal.glow;
