@@ -1,4 +1,4 @@
-import { abs, atan, clamp, dot, float, floor, length, max, min, select, smoothstep, sqrt, vec2, vec4 } from 'three/tsl';
+import { abs, atan, clamp, cos, dot, exp, float, floor, fract, length, max, min, select, sin, smoothstep, sqrt, vec2, vec4 } from 'three/tsl';
 import { vnoise, type N } from './common';
 
 /**
@@ -6,7 +6,7 @@ import { vnoise, type N } from './common';
  * và trả (độ sáng, độ sáng, độ sáng, alpha) — cùng quy ước với một ô vẽ tay, nên `spriteNodesFor(group, tile)` giữ nguyên
  * bảng màu theo phong cách, độ tan, seed và mọi tham số của timeline JSON.
  *
- * `PROC_TILES` là bảng ánh xạ TÊN Ô ở art.ts → ô thủ tục, chỉ có tác dụng khi `?procfx=1` (cờ mặc định tắt). Ô chỉ được bật mặc định khi
+ * `PROC_TILES` là bảng ánh xạ TÊN Ô ở art.ts → ô thủ tục, chỉ chứa ô ĐÃ qua cổng chất lượng; `?procfx=0` trả về sprite (so A/B). Ô chỉ được thêm khi
  * qua cổng chất lượng (ảnh đặt cạnh sprite, cổng VFX từng chiêu, --fxperf; ghi kết quả ở docs/handbook/dien-vo-truong.md, mục sprite → code).
  */
 export type ProcTile = (q: N) => N;
@@ -56,9 +56,42 @@ export const inkPool: ProcTile = (q) => {
   return gray(lum, alpha);
 };
 
-/** Tên ô ở art.ts → ô thủ tục đã qua cổng. Khóa của bảng cũng là hậu tố của FxKind `proc_<tên>`. */
-export const PROC_TILES: Readonly<Record<string, ProcTile>> = {
-  chung_hexweb: hexDome,
-};
 
-export const procKind = (name: string): string => `proc_${name}`;
+/**
+ * Sao chớp (`kiem_flash`, `dao_flash`): lõi sáng + gai thon theo hướng. `axis`/`diag` = độ dài gai 4 hướng trục / 4 hướng chéo (0..1 tính từ tâm,
+ * 0 = không có), `thick` = bề rộng gốc gai, `halo` = độ sáng quầng mềm quanh lõi.
+ */
+const starTile =
+  (axis: number, diag: number, thick: number, halo: number): ProcTile =>
+  (q) => {
+    const p = q.sub(0.5).mul(2);
+    const r = length(p).add(1e-4);
+    const ang = atan(p.y, p.x);
+    // Khoảng cách vuông góc tới gai gần nhất (gai mỗi π/4; chẵn = trục, lẻ = chéo).
+    const sector = floor(ang.mul(4 / Math.PI).add(0.5));
+    const da = ang.sub(sector.mul(Math.PI / 4));
+    const perp = r.mul(sin(abs(da)));
+    const isAxis = select(fract(sector.mul(0.5)).lessThan(0.25), float(1), float(0));
+    const len = mix01(float(diag), float(axis), isAxis);
+    const along = r.mul(cos(da));
+    const taper = clamp(float(1).sub(along.div(len)), 0, 1);
+    const w = float(thick).mul(taper).add(0.004);
+    const spike = smoothstep(w, w.mul(0.15), perp).mul(taper).mul(step01(along));
+    const core = exp(r.mul(-9)).mul(1.2).add(exp(r.mul(-3)).mul(halo));
+    const lum = clamp(spike.mul(0.95).add(core), 0, 1);
+    return gray(lum, clamp(spike.add(core), 0, 1));
+  };
+const mix01 = (a: N, b: N, t: N): N => a.add(b.sub(a).mul(t));
+const step01 = (x: N): N => smoothstep(0, 0.02, x);
+
+/** Tên ô ở art.ts → ô thủ tục (chỉ ô đã đạt; `?procfx=0` bỏ qua bảng này). */
+export const PROC_TILES = {
+  kiem_flash: starTile(0.95, 0.3, 0.07, 0.12),
+  dao_flash: starTile(0.95, 0.62, 0.035, 0.07),
+} as const;
+export type ProcTileName = keyof typeof PROC_TILES;
+export const procKind = (name: ProcTileName): `proc_${ProcTileName}` => `proc_${name}`;
+export const PROC_KINDS: readonly `proc_${ProcTileName}`[] = (Object.keys(PROC_TILES) as ProcTileName[]).map(procKind);
+/** Tra theo tên sprite bất kỳ (chuỗi tự do từ JSON fx). */
+export const procTileOf = (sprite: string | undefined): ProcTileName | null =>
+  sprite && Object.prototype.hasOwnProperty.call(PROC_TILES, sprite) ? (sprite as ProcTileName) : null;
