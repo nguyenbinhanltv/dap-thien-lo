@@ -32,7 +32,7 @@
    "scaleTo": 4.0,
    "offset": [
     0.0,
-    0.45,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.5,
@@ -60,7 +60,7 @@
    "scaleTo": 4.1,
    "offset": [
     0.0,
-    0.5,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.4,
@@ -84,12 +84,12 @@
    "seed": 5302,
    "tier": 0,
    "sprite": "ham_spikes",
-   "scale": 1.76,
-   "scaleTo": 1.76,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    1.931,
-    1.36,
-    1.055
+    2.282,
+    1.256,
+    1.247
    ],
    "erodeFrom": 0.5,
    "sweep": 0,
@@ -106,12 +106,12 @@
    "seed": 5303,
    "tier": 0,
    "sprite": "ham_spikes",
-   "scale": 1.76,
-   "scaleTo": 1.76,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    -1.879,
-    1.36,
-    1.145
+    -2.22,
+    1.256,
+    1.353
    ],
    "erodeFrom": 0.5,
    "sweep": 0,
@@ -128,12 +128,12 @@
    "seed": 5304,
    "tier": 0,
    "sprite": "ham_spikes",
-   "scale": 1.76,
-   "scaleTo": 1.76,
+   "scale": 1.625,
+   "scaleTo": 1.625,
    "offset": [
-    -0.052,
-    1.36,
-    -2.199
+    -0.061,
+    1.256,
+    -2.599
    ],
    "erodeFrom": 0.5,
    "sweep": 0,
@@ -143,18 +143,18 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.04,
-   "dur": 0.9,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.54,
    "seed": 5306,
    "tier": 0,
    "sprite": "ham_debris",
-   "scale": 1.92,
-   "scaleTo": 1.92,
+   "scale": 1.6,
+   "scaleTo": 1.6,
    "offset": [
     0.0,
-    1.44,
+    2.6,
     0.0
    ],
    "erodeFrom": 0.45,
