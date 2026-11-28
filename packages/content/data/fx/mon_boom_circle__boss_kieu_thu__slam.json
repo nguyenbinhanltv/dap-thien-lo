@@ -23,7 +23,7 @@
    "dur": 0.9,
    "at": "area",
    "tone": "body",
-   "alpha": 0.9,
+   "alpha": 0.75,
    "seed": 7600,
    "tier": 0,
    "sprite": "kieu_crack",
@@ -31,7 +31,7 @@
    "scaleTo": 4.0,
    "offset": [
     0.0,
-    0.4,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -59,7 +59,7 @@
    "scaleTo": 4.0,
    "offset": [
     0.0,
-    0.42,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -142,7 +142,7 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.065,
-   "dur": 0.8,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.95,
@@ -153,7 +153,7 @@
    "scaleTo": 2.0,
    "offset": [
     0.0,
-    1.92,
+    2.6,
     0.0
    ],
    "erodeFrom": 0.35,

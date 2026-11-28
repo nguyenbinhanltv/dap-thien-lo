@@ -23,7 +23,7 @@
    "dur": 0.9,
    "at": "area",
    "tone": "body",
-   "alpha": 0.9,
+   "alpha": 0.72,
    "seed": 6600,
    "tier": 0,
    "sprite": "dong_glyph",
@@ -31,7 +31,7 @@
    "scaleTo": 3.496,
    "offset": [
     0.0,
-    0.4,
+    0.06,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -59,7 +59,7 @@
    "scaleTo": 3.845,
    "offset": [
     0.0,
-    0.42,
+    0.08,
     0.0
    ],
    "erodeFrom": 0.35,
@@ -76,7 +76,7 @@
    "type": "mesh",
    "shape": "sprite",
    "t": 0.03,
-   "dur": 0.8,
+   "dur": 0.45,
    "at": "area",
    "tone": "body",
    "alpha": 0.95,
@@ -87,7 +87,7 @@
    "scaleTo": 1.538,
    "offset": [
     0.0,
-    1.6,
+    2.5,
     0.0
    ],
    "erodeFrom": 0.35,
