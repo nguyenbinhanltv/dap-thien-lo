@@ -71,6 +71,8 @@ export const ENGAGE_HOLD = 0.9;
 export const ENGAGE_OUT = 0.35;
 /** Khoảng đứng khi đánh cận chiến (m), tính từ chỗ đứng của mục tiêu. */
 export const STAND_OFF = 1.7;
+/** Đứng cách Ải Chủ (thân to): tính từ tâm thân. Ải Chủ không tự bước tới, đánh tại chỗ. */
+export const BOSS_STAND_OFF = 6.4;
 /** Hit-stop (ms thật) theo bậc; x2 chia đôi, x4 chỉ giữ bậc 2. */
 export const HITSTOP_MS: Readonly<Record<HitTier, number>> = { 0: 0, 1: 45, 2: 110 };
 
@@ -329,7 +331,7 @@ export class ReplayPlayer {
    * Đánh xa (`rangedIds`) và PvP không di chuyển.
    */
   private startEngage(s: StageEnt, tgt: StageEnt, melee: boolean): void {
-    if (this.cfg.rangedIds?.has(s.id) || this.cfg.kind === 'pvp') return;
+    if (s.boss || this.cfg.rangedIds?.has(s.id) || this.cfg.kind === 'pvp') return;
     const cur = this.engage.get(s.idx);
     const t = this.time;
     if (cur && cur.until > t && cur.to === tgt.idx) {
@@ -382,7 +384,8 @@ export class ReplayPlayer {
           const dx = tp.x - lay.home.x;
           const dz = tp.z - lay.home.z;
           const d = Math.hypot(dx, dz) || 1;
-          const stand = g.melee ? STAND_OFF : Math.max(STAND_OFF, d - 1.2);
+          const base = tgt.boss ? BOSS_STAND_OFF : STAND_OFF;
+          const stand = g.melee ? base : Math.max(base, d - 1.2);
           const reach = Math.max(0, d - stand) * e.lunge;
           e.x = lay.home.x + (dx / d) * reach;
           e.z = lay.home.z + (dz / d) * reach;

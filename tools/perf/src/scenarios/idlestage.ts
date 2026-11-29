@@ -49,6 +49,7 @@ export default {
           players: [...g.ents.players.keys()],
           rp: g.renderPos.toArray(),
           isoApplied: g.iso?.applied,
+          ink: { count: g.ents.inkHulls?.count ?? null, has: [...g.ents.monsters.values()].map((m: any) => [m.model?.def?.id, g.ents.inkHulls?.has(m.model?.root) ?? null, (() => { let sk = 0; m.model?.root?.traverse((o: any) => { if (o.isSkinnedMesh) sk++; }); return sk; })()]) },
         };
       });
       console.log('[dump]', JSON.stringify(d));

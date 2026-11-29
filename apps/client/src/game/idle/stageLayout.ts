@@ -14,7 +14,7 @@ export function allyHome(kind: StageKind, slot: number): Pt {
   if (kind === 'pvp') return { ...DV2_PVP_SLOTS[0]! };
   if (kind === 'boss') {
     const b = dv2Zone('boss');
-    return { x: b.x + (slot - 1) * 3, z: b.z + (b.r ?? 7) - 2 };
+    return { x: b.x + (slot - 1) * 3, z: b.z + (b.r ?? 7) - 0.3 };
   }
   return { ...DV2_ALLY_SLOTS[(1 + slot) % DV2_ALLY_SLOTS.length]! };
 }

@@ -138,6 +138,28 @@ describe('ReplayPlayer', () => {
   });
 });
 
+describe('Director nảy và lùi đợt', () => {
+  it('punch kéo gần rồi tự tắt, không đổi góc nhìn; wavePull lùi ra rồi về', () => {
+    const subj = [{ x: 0, z: 0, w: 1 }];
+    const d = new Director();
+    for (let i = 0; i < 120; i++) d.update(1 / 60, subj);
+    const base = d.pose.dist;
+    d.punch(1.5);
+    let minD = base;
+    for (let i = 0; i < 12; i++) minD = Math.min(minD, d.update(1 / 60, subj).dist);
+    expect(minD).toBeLessThan(base - 0.3);
+    for (let i = 0; i < 180; i++) d.update(1 / 60, subj);
+    expect(d.pose.dist).toBeCloseTo(base, 1);
+    d.wavePull();
+    let maxD = base;
+    for (let i = 0; i < 60; i++) maxD = Math.max(maxD, d.update(1 / 60, subj).dist);
+    expect(maxD).toBeGreaterThan(base + 1);
+    for (let i = 0; i < 180; i++) d.update(1 / 60, subj);
+    expect(d.pose.dist).toBeCloseTo(base, 1);
+    expect(d.pose.yaw).toBe(Math.PI);
+  });
+});
+
 describe('Director', () => {
   it('tâm và khoảng cách không nhảy quá tốc độ trần', () => {
     const d = new Director(undefined, { x: 0, z: 0 });
