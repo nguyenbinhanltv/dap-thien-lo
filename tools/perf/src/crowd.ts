@@ -41,7 +41,7 @@ import { createDevServer, ROOT, sleep } from './lib/devserver';
 import { args, env, opt, ports } from './lib/env';
 import { Bots } from './lib/bots';
 import { buildClient, serveDist } from './lib/dist';
-import { launchChrome } from './lib/browser';
+import { launchChrome, styleGoc } from './lib/browser';
 import { gm } from './lib/game';
 
 const OUT_DIR = path.join(ROOT, 'bench/results');
@@ -591,7 +591,7 @@ async function openClient(
     if (m.type() === 'error') errors.push(m.text().slice(0, 300));
   });
   await ctx.addInitScript({ content: `globalThis.__name ??= (f) => f; (${initScript.toString()})(${JSON.stringify(preset)}, ${PORT});` });
-  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&gputime=1&cine=0&auto=${encodeURIComponent(name)}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${env('CROWD_QUERY').includes('fxq=') ? '' : `&fxq=${preset}`}${env('CROWD_QUERY')}`;
+  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&gputime=1&cine=0&auto=${encodeURIComponent(name)}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${env('CROWD_QUERY').includes('fxq=') ? '' : `&fxq=${preset}`}${env('CROWD_QUERY')}${styleGoc(env('CROWD_QUERY'))}`;
   await page.goto(url, { waitUntil: 'load', timeout: 120_000 });
   await waitInGame(page);
   const info = await page.evaluate(async () => {

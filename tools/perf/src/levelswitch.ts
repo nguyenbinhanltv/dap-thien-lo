@@ -85,7 +85,7 @@ async function main(): Promise<void> {
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
       await page.goto(
-        `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&auto=LV_${renderer}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}`,
+        `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&auto=LV_${renderer}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}&style=goc`,
         { waitUntil: 'load' },
       );
       await page.waitForFunction(

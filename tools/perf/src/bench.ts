@@ -27,7 +27,7 @@ import { FOREST, LAKE, SPAWN_POINT, at as checkedAt } from '@dtl/shared';
 import type { Browser } from 'playwright';
 import { createDevServer, ROOT, sleep } from './lib/devserver';
 import { args, env, opt, ports } from './lib/env';
-import { launchChrome } from './lib/browser';
+import { launchChrome, styleGoc } from './lib/browser';
 import { gm } from './lib/game';
 import { levelPoints, levelQuery, requireLevel } from './lib/levelpoints';
 
@@ -263,7 +263,7 @@ async function runOne(browser: Browser, renderer: 'webgpu' | 'webgl2', preset: s
   // tsx (esbuild keepNames) chèn helper `__name` vào hàm đã biên dịch; trang không có helper này nên tạo shim.
   await ctx.addInitScript({ content: `globalThis.__name ??= (f) => f; (${initScript.toString()})(${JSON.stringify(preset)});` });
   const name = `Bench_${renderer === 'webgpu' ? 'gpu' : 'gl'}_${preset}`.slice(0, 14);
-  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&cine=0&auto=${encodeURIComponent(name)}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${EXTRA_QUERY ? '&' + EXTRA_QUERY : ''}`;
+  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&cine=0&auto=${encodeURIComponent(name)}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${EXTRA_QUERY ? '&' + EXTRA_QUERY : ''}${styleGoc(EXTRA_QUERY)}`;
   const t0 = Date.now();
   try {
     await page.goto(url, { waitUntil: 'load', timeout: 120_000 });
@@ -417,7 +417,7 @@ async function runSwitch(browser: Browser, renderer: 'webgpu' | 'webgl2', n: num
   });
   await ctx.addInitScript({ content: `globalThis.__name ??= (f) => f; (${initScript.toString()})("high");` });
   const name = `Swap_${renderer === 'webgpu' ? 'gpu' : 'gl'}`;
-  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&cine=0&auto=${name}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${env('BENCH_QUERY')}`;
+  const url = `http://localhost:${CLIENT_PORT}/?mute=1&debug=1&cine=0&auto=${name}${renderer === 'webgl2' ? '&renderer=webgl2' : ''}${env('BENCH_QUERY')}${styleGoc(env('BENCH_QUERY'))}`;
   try {
     await page.goto(url, { waitUntil: 'load', timeout: 120_000 });
     await page.waitForFunction(

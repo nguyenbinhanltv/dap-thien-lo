@@ -16,6 +16,9 @@ export async function launchChrome(o: { channel?: string; headed?: boolean; args
   });
 }
 
+/** `&style=goc` nếu chuỗi query chưa đặt `style` (công cụ đo không dựa vào style mặc định Thủy Mặc, giữ baseline cũ). */
+export const styleGoc = (q: string): string => (/(^|[&?])style=/.test(q) ? '' : '&style=goc');
+
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 /**
