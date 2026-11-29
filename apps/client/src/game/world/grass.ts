@@ -27,12 +27,9 @@ import { blocked } from './lacKiemGarden';
 import { portalPaving, sectPaving } from '../../render/groundMask';
 import { FOREST, featureWeight, fbm, hash01, KIEM_TRUNG, LAKE, SECT, TERRAIN_SEED, VALLEY, WATER_Y } from '@dtl/shared';
 import { heightAt, levelTerrain } from '../../base/levelCtx';
-import { vanHaiArt } from './vanHaiArt';
-import { tkGrassDensity } from './thienKhuyetArt';
 import type { N } from '../../render/vfx/common';
 import { logger } from '../../base/log';
 import { ASSET_BASE } from '../../base/assetBase';
-import { FLAGS } from '../../base/flags';
 
 const grassLog = logger('grass');
 
@@ -244,87 +241,6 @@ function ochreTuftAt(x: number, z: number, h: number, slope: number, r: number, 
   return true;
 }
 
-const C_STAR = new THREE.Color(0x9fb8c0);
-const C_STAR_DEEP = new THREE.Color(0x56807f);
-/** Họa Cảnh: cỏ sao xanh ngọc bão hòa lạc tông với đất ocher (ban đêm thành xanh hoàng gia): xanh xám ngả vàng, cùng họ với bảng `thien_khuyet`. */
-const C_STAR_P = new THREE.Color(0xa7ab8c);
-const C_STAR_DEEP_P = new THREE.Color(0x6c7060);
-/**
- * Cỏ sao Thiên Khuyết (E4-I): thẻ cỏ xanh lam sẫm của atlas `grass-night`, thưa, thành đám, chỉ lọt qua kẽ đá (không trên sân lát/đại lộ, mật độ ở `tkGrassDensity`).
- * Thẻ 0 (cỏ sao, có hoa) chủ đạo; màu trộn giữa xanh ngọc xỉn và lam nhạt như phủ sương đêm.
- */
-function tkTuftAt(x: number, z: number, h: number, slope: number, r: number, out: Float32Array, o: number): boolean {
-  if (r > tkGrassDensity(levelTerrain().def, x, z, slope)) return false;
-  if (nearCollider(x, z, 1.2)) return false;
-  const r2 = hash01(Math.floor(x * 7.3), Math.floor(z * 7.3), 811);
-  const pick = hash01(Math.floor(x * 3.7), Math.floor(z * 3.7), 829);
-  const card = pick < 0.5 ? 0 : pick < 0.75 ? 1 : pick < 0.9 ? 2 : 3;
-  const n = fbm(x * 0.03, z * 0.03, 2, 20261116 + 5);
-  const painted = FLAGS.painted;
-  _c.copy(painted ? C_STAR_DEEP_P : C_STAR_DEEP)
-    .lerp(painted ? C_STAR_P : C_STAR, Math.max(0, Math.min(1, 0.45 + n * 0.8)))
-    .multiplyScalar(0.8 + r2 * 0.32);
-  out[o] = x;
-  out[o + 1] = h - 0.03;
-  out[o + 2] = z;
-  out[o + 3] = r2 * Math.PI * 2 + card * 10;
-  out[o + 4] = 0.7 + hash01(Math.floor(x * 5.1), Math.floor(z * 5.1), 823) * 0.5 + Math.max(0, n) * 0.3;
-  out[o + 5] = _c.r;
-  out[o + 6] = _c.g;
-  out[o + 7] = _c.b;
-  return true;
-}
-
-/**
- * Cỏ Vân Hải (E3-I): thẻ cỏ (atlas dùng chung với Đoạn Mạch, thẻ `van_hai` là chủ đạo) mọc THÀNH ĐÁM theo nhiễu, mật độ và màu theo bản sắc từng đảo
- * (`vanHaiArt`): rậm quanh hồ gương và trên Tùng Đài, thưa trên Thạch Quy/Lôi Vân, không mọc trên lối mòn, đá lộ, lòng hồ hay sát mép đảo.
- */
-function vanHaiTuftAt(x: number, z: number, h: number, slope: number, r: number, out: Float32Array, o: number): boolean {
-  const def = levelTerrain().def;
-  if (slope > 1.8 || h < (def.voidFloor ?? 0) + 40) return false;
-  const art = vanHaiArt(def);
-  const isl = art.islandAt(x, z);
-  if (!isl) return false;
-  const d = Math.hypot(x - isl.x, z - isl.z);
-  if (d > isl.r - 2) return false;
-  const P = isl.pal;
-  const pw = art.pondW(x, z);
-  if (pw > 0.75) return false;
-  if (art.trailW(isl, x, z) > 0.12) return false;
-  const rock = art.rockW(isl, x, z, slope / 1.5);
-  if (rock > 0.6) return false;
-  const c = fbm(x * 0.055 + 3, z * 0.055 - 8, 2, def.seed + 777);
-  const n = fbm(x * 0.02, z * 0.02, 2, def.seed + 313);
-  // đám: nền thưa, lõi đám dày; `grassClump` quyết định độ tương phản giữa đám và nền
-  let dens = P.grassDensity * 1.5 * (1 - P.grassClump + P.grassClump * Math.max(0, Math.min(1.7, c * 2.6 + 0.3)));
-  dens += pw * 0.35; // bờ hồ rậm
-  // ven lối mòn: cụm cỏ dày hơn (rõ nhất ở Phù Đảo Các)
-  const td = art.trailD(isl, x, z);
-  if (td > 2 && td < 8) dens += (isl.kind === 'hub' ? 0.7 : 0.25) * (1 - (td - 2) / 6) * Math.max(0, c * 2 + 0.6);
-  dens *= (1 - rock * 1.4) * (1 - slope / 2.2) * (d > isl.r - 14 ? 0.55 : 1);
-  if (r > dens) return false;
-  if (nearCollider(x, z, 1.2)) return false;
-  const dry = Math.max(0, Math.min(1, 0.2 - n * 1.4 + rock * 0.5));
-  const r2 = hash01(Math.floor(x * 7.3), Math.floor(z * 7.3), 811);
-  const pick = hash01(Math.floor(x * 3.7), Math.floor(z * 3.7), 829);
-  const card = dry > 0.55 && pick < 0.6 ? 0 : pick < 0.62 ? 2 : pick < 0.9 ? 1 : 0;
-  const bloom = isl.kind === 'hub' && td < 9 && hash01(Math.floor(x * 0.4), Math.floor(z * 0.4), 839) < 0.35;
-  _c.setHex(P.grass)
-    .lerp(_g2.setHex(P.grassDry), dry)
-    .multiplyScalar((0.82 + r2 * 0.36) * 1.5);
-  if (bloom) _c.lerp(_g2.setHex(0xf3dde6), 0.65); // vài cụm hoa nhạt ven lối
-  out[o] = x;
-  out[o + 1] = h - 0.03;
-  out[o + 2] = z;
-  out[o + 3] = r2 * Math.PI * 2 + card * 10;
-  out[o + 4] = 0.5 + hash01(Math.floor(x * 5.1), Math.floor(z * 5.1), 823) * 0.4 + Math.max(0, c) * 0.4;
-  out[o + 5] = _c.r;
-  out[o + 6] = _c.g;
-  out[o + 7] = _c.b;
-  return true;
-}
-const _g2 = new THREE.Color();
-
 /** Dựng bụi cỏ trong một ô CHUNK×CHUNK (gốc tại cx·CHUNK, cz·CHUNK). Xác định: mọi client thấy cỏ cùng chỗ. */
 export function buildGrassChunk(cx: number, cz: number, spacing: number, style: GrassStyle = 'blades'): Float32Array {
   const x0 = cx * CHUNK;
@@ -348,13 +264,7 @@ export function buildGrassChunk(cx: number, cz: number, spacing: number, style: 
       const z = z0 + (j + 0.1 + hash01(gx, gz, 709) * 0.8) * step;
       const h = sampleHeight(x0, z0, x, z);
       if (
-        (style === 'cards'
-          ? levelTerrain().def.islands
-            ? vanHaiTuftAt
-            : levelTerrain().id === 'thien_khuyet'
-              ? tkTuftAt
-              : ochreTuftAt
-          : grassTuftAt)(x, z, h, _slope, hash01(gx, gz, 719), tmp, k * 8)
+        (style === 'cards' ? ochreTuftAt : grassTuftAt)(x, z, h, _slope, hash01(gx, gz, 719), tmp, k * 8)
       )
         k++;
     }

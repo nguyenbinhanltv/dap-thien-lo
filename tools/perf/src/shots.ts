@@ -22,25 +22,16 @@ import daread from './scenarios/daread';
 import danum from './scenarios/danum';
 import roomperf from './scenarios/roomperf';
 import bossfaces from './scenarios/bossfaces';
-import dungeon from './scenarios/dungeon';
 import lackiem from './scenarios/lackiem';
 import painted from './scenarios/painted';
 import paintedvista from './scenarios/paintedvista';
 import tieucanh from './scenarios/tieucanh';
-import thienkhuyet from './scenarios/thienkhuyet';
-import bachoang from './scenarios/bachoang';
-import lvlchain from './scenarios/lvlchain';
-import vandinh from './scenarios/vandinh';
-import doanmach from './scenarios/doanmach';
-import vanhai from './scenarios/vanhai';
-import map from './scenarios/map';
 import mons from './scenarios/mons';
 import camiso from './scenarios/camiso';
 import flytrail from './scenarios/flytrail';
 import terrainflow from './scenarios/terrainflow';
 import points from './scenarios/points';
 import propstc from './scenarios/propstc';
-import kiepch6 from './scenarios/kiepch6';
 import kiepsan from './scenarios/kiepsan';
 import chrv3 from './scenarios/chrv3';
 import chrv3anim from './scenarios/chrv3anim';
@@ -80,7 +71,6 @@ import fxlib from './scenarios/fxlib';
 import xichkhe from './scenarios/xichkhe';
 import dye23 from './scenarios/dye23';
 import silk from './scenarios/silk';
-import dungeonart from './scenarios/dungeonart';
 import collscan from './scenarios/collscan';
 
 const SCENARIOS: Scenario[] = [
@@ -95,16 +85,8 @@ const SCENARIOS: Scenario[] = [
   paintedvista,
   tieucanh,
   collwalk,
-  thienkhuyet,
-  bachoang,
-  lvlchain,
-  vandinh,
-  doanmach,
-  vanhai,
-  map,
   mons,
   bossfaces,
-  dungeon,
   asset,
   vfx,
   vs2,
@@ -114,7 +96,6 @@ const SCENARIOS: Scenario[] = [
   touch,
   hoatruc,
   thiengiai,
-  kiepch6,
   kiepsan,
   chrv3,
   chrv3anim,
@@ -156,7 +137,6 @@ const SCENARIOS: Scenario[] = [
   danum,
   roomperf,
   xichkhe,
-  dungeonart,
   realmaura,
   fxlib,
 ];

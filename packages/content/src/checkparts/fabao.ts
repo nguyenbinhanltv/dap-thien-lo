@@ -185,11 +185,6 @@ console.log(
       err(`glossary.stationNpcs có ${id} nhưng không có NPC/escort`);
     if (t(`npc.${id}.name`) !== glossNpc[id]) err(`npc ${id}: tên lệch glossary.stationNpcs`);
   }
-  for (const id of ['npc_to_van_ngu', 'npc_khieu_han_son', 'npc_lam_chieu_dung', 'npc_to_van_ngu_hai']) {
-    const n = NPC.get(id);
-    if (!n) err(`thiếu NPC ${id}`);
-    else if (!LEVELS[n.level ?? 'van_lam']) err(`npc ${id}: level không tồn tại`);
-  }
   // Bộ có trang phục riêng (N-7: hình là model v3; áo mô-đun đã gỡ nên không còn kiểm meta nguồn từng mảnh).
   for (const [set, parts] of Object.entries(OUTFITS)) {
     if (!parts.length) err(`outfits.json: bộ ${set} không có mảnh`);

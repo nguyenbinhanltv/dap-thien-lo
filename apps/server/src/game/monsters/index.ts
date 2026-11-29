@@ -87,7 +87,6 @@ import type { RealmSystem } from '../realm';
 import type { SoulSystem } from '../soul';
 import type { WorldState } from '../../state';
 import type { Terrain } from '@dtl/shared';
-import type { ThanTangSystem } from '../thantang';
 import type { TribSystem } from '../trib';
 import type { MonZones } from '../monzone';
 
@@ -145,7 +144,6 @@ export interface MonsterCtx {
   readonly terrain: Terrain;
   /** Hình va chạm 3D của level (COL-1): quái trượt khỏi vật rắn, đạn bị chặn, không đặt chỗ trong vật rắn. */
   readonly collision: CollisionSet;
-  readonly than: ThanTangSystem;
   readonly tribSys: TribSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
   readonly zones: MonZones;
@@ -553,7 +551,6 @@ export class MonsterSystem {
     else mon.removeAt = this.c.now + 4000;
     if (this.isTimed(mon)) this.sendBossTimers();
     this.c.mirror.onKill(mon);
-    this.c.than.onKill(mon);
     if (mon.minionOf) {
       // Đệ tử do quái gọi: không tu vi, không rơi đồ, không tính nhiệm vụ.
       mon.threat.clear();

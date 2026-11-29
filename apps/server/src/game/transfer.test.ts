@@ -408,48 +408,6 @@ describe('đến nơi qua onJoin thật', () => {
 });
 
 describe('bí cảnh theo dữ liệu', () => {
-  it('cổng Vân Lam cấp vé bí cảnh khi đủ cấp và đứng gần cổng; xa hoặc thấp cấp thì không', () => {
-    const w = mkRoom(HOME_LEVEL, rooms.WorldRoom);
-    const portal = LEVELS[HOME_LEVEL].portals![0];
-    const p = w.join('cong', 8);
-    p.move.x = portal.x + 100;
-    w.room.onPortal(p);
-    expect(has(p, 'kiem_trung')).toBe(false);
-    expect(keys(p)).toContain('sys.too_far');
-    p.move.x = portal.x;
-    p.move.z = portal.z;
-    const low = w.join('thap', 3);
-    low.move.x = portal.x;
-    low.move.z = portal.z;
-    w.room.onPortal(low);
-    expect(has(low, 'kiem_trung')).toBe(false);
-    w.room.onPortal(p);
-    expect(has(p, 'kiem_trung')).toBe(true);
-    expect(xfers(p).at(-1)).toEqual({ room: 'dungeon', level: 'kiem_trung', options: {} });
-  });
-
-  it('cổng ra bí cảnh cấp vé về returnLevel kèm returnSpawn; đăng nhập lại giữa bí cảnh thì về đó', () => {
-    const d = mkRoom('kiem_trung', rooms.DungeonRoom);
-    const def = LEVELS.kiem_trung.dungeon!;
-    const p = d.join('ra');
-    p.move.x = def.exit.x;
-    p.move.z = def.exit.z;
-    d.room.onPortal(p);
-    expect(xfers(p).at(-1)).toEqual({ room: 'world', level: HOME_LEVEL, options: {} });
-    const t = transfer.tickets.take(p.char.id, HOME_LEVEL)!;
-    expect(t.spawn).toEqual(def.returnSpawn);
-
-    // đăng nhập lại khi bản ghi còn ở bí cảnh: room Vân Lam đặt về returnSpawn
-    d.sim.savePlayer(p);
-    const w = mkRoom(HOME_LEVEL, rooms.WorldRoom);
-    const char = Character.load(p.char.id);
-    char.room = 'kiem_trung';
-    expect(w.room.resumeTarget(char)).toEqual({ level: HOME_LEVEL, spawn: def.returnSpawn });
-    const q = w.enter(char);
-    expect(q.char.room).toBe(HOME_LEVEL);
-    expect(Math.hypot(q.move.x - def.returnSpawn.x, q.move.z - def.returnSpawn.z)).toBeLessThan(0.5);
-  });
-
   it('nhân vật lưu ở level khác (không phải bí cảnh): room Vân Lam bảo sang room đó, không dựng người', () => {
     const w = mkRoom(HOME_LEVEL, rooms.WorldRoom);
     const char = Character.create(nextAcc++, 'luu' + nextAcc);
@@ -459,24 +417,4 @@ describe('bí cảnh theo dữ liệu', () => {
     expect(isle.room.resumeTarget(char)).toBeNull();
   });
 
-  it('vào bí cảnh bằng vé khi bản ghi đang lưu ở Vân Lam: không bị dẫn ngược về thế giới', () => {
-    const d = mkRoom('kiem_trung', rooms.DungeonRoom);
-    const char = Character.create(nextAcc++, 'vao' + nextAcc);
-    char.room = HOME_LEVEL;
-    expect(d.room.resumeTarget(char)).toBeNull();
-    const p = d.enter(char);
-    expect(p.char.room).toBe('kiem_trung');
-    const sp = LEVELS.kiem_trung.dungeon!.spawn;
-    expect(Math.hypot(p.move.x - sp.x, p.move.z - sp.z)).toBeLessThan(0.5);
-  });
-
-  it('tên room: Vân Lam `world`, Kiếm Trủng `dungeon`, level khác có hậu tố', () => {
-    expect(rooms.roomNameOf(HOME_LEVEL)).toBe('world');
-    expect(rooms.roomNameOf('kiem_trung')).toBe('dungeon');
-    expect(rooms.roomNameOf(ISLE_ID)).toBe('world-test_isle');
-    // Colyseus chỉ giữ phần khớp [A-Za-z0-9_-]+ đầu tiên của tên room: dấu chấm làm room khác bị nhận nhầm là 'world'
-    for (const id of [HOME_LEVEL, 'kiem_trung', ISLE_ID]) expect(rooms.roomNameOf(id)).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(() => rooms.defineWorld('kiem_trung')).toThrow();
-    expect(() => rooms.defineDungeon(HOME_LEVEL)).toThrow();
-  });
 });

@@ -17,9 +17,8 @@ const OPTS: LevelCheckOpts = {
 const run = (lv: LevelDef, o: LevelCheckOpts = {}) => checkLevel(lv, { ...OPTS, ...o });
 
 describe('checkLevel: mọi level', () => {
-  it('Vân Lam và Kiếm Trủng đạt (ngưỡng cũ giữ nguyên)', () => {
+  it('Vân Lam đạt (ngưỡng cũ giữ nguyên)', () => {
     expect(checkLevel(at(LEVELS, 'van_lam'))).toEqual([]);
-    expect(checkLevel(at(LEVELS, 'kiem_trung'))).toEqual([]);
   });
 
   it('level thử nhỏ đạt: mật độ trong 100–140/km², tinh anh 2 mỗi vùng', () => {

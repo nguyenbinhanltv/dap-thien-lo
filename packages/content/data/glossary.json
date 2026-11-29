@@ -634,25 +634,6 @@
     "itm_co_huyet_tinh": "Cổ Huyết Tinh"
   },
   "stationNpcs": {
-    "npc_to_van_ngu": "Tô Vãn Ngư",
-    "npc_hua_lao": "Hứa lão",
-    "npc_khieu_han_son": "Khưu Hàn Sơn",
-    "npc_thuong_nhan": "Trần Tam",
-    "npc_lam_chieu_dung": "Lâm Chiếu Dung",
-    "npc_to_van_ngu_hai": "Tô Vãn Ngư",
-    "npc_lam_chieu_dung_do": "Lâm Chiếu Dung",
-    "npc_mac_chieu": "Mặc Chiếu",
-    "npc_to_van_ngu_tk": "Tô Vãn Ngư",
-    "npc_mac_chieu_do": "Mặc Chiếu",
-    "npc_to_van_ngu_bh": "Tô Vãn Ngư",
-    "npc_co_bat_dich": "Cố Bất Dịch",
-    "npc_mac_chieu_bia": "Mặc Chiếu",
-    "npc_tinh_quang_su": "Tịnh Quang Dực Sứ",
-    "npc_tinh_quang_do": "Tịnh Quang Dực Sứ",
-    "npc_luong_tu_gioi": "Lương Tư Giới",
-    "npc_luong_tu_gioi_dong": "Lương Tư Giới",
-    "npc_thach_nghien": "Thạch Nghiên",
-    "npc_tuan_dao_nhan": "Tuần Đạo Nhân"
   },
   "skins": {
     "itm_skin_varkessa": "Xích Diễm Ma Cơ",
@@ -912,8 +893,6 @@
       "boss_phu_chu": "Phủ Chủ"
     },
     "npcs": {
-      "npc_thach_nghien": "Thạch Nghiên",
-      "npc_luong_tu_gioi": "Lương Tư Giới"
     },
     "factions": {
       "ho_gioi_duong": "Hộ Giới Đường"

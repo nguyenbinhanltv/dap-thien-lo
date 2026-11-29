@@ -1,7 +1,7 @@
 import { LEVELS, LEVEL_ASSETS } from '@dtl/content';
 import { heightAt as sharedHeight, SECT, terrainOf } from '@dtl/shared';
 import { afterAll, describe, expect, it } from 'vitest';
-import { biomeAt, groundAt, heightAt, knownLevel, levelAssets, levelId, levelTerrain, sameLayout, setActiveLevel } from './levelCtx';
+import { biomeAt, groundAt, heightAt, knownLevel, levelAssets, levelId, levelTerrain, setActiveLevel } from './levelCtx';
 import { TEST_LEVEL } from './testLevel';
 
 describe('levelCtx (E1-D)', () => {
@@ -37,15 +37,6 @@ describe('levelCtx (E1-D)', () => {
     expect(biomeAt(100, 100)).toBe('wild');
     setActiveLevel('van_lam');
     expect(heightAt(2300, 2300)).toBe(before);
-  });
-
-  it('Kiếm Trủng có mỹ thuật riêng (DUN-1) nên đổi qua lại với thế giới phải dựng lại cảnh', () => {
-    // Trước DUN-1 hai level cùng bố cục nên đi nhánh nhanh; nay Kiếm Trủng có mood `kt`, đất `terrain-slate`, huyệt kiếm: không dùng chung cảnh.
-    expect(sameLayout('van_lam', 'kiem_trung')).toBe(false);
-    expect(sameLayout('kiem_trung', 'van_lam')).toBe(false);
-    expect(sameLayout('van_lam', TEST_LEVEL)).toBe(false);
-    expect(levelAssets('kiem_trung').kiemTrungArt).toBe(true);
-    expect(levelAssets('kiem_trung').cave).toBeDefined();
   });
 
   it('level lạ không có assets thì báo lỗi rõ', () => {

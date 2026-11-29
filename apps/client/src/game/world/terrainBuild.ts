@@ -1,17 +1,10 @@
 import * as THREE from 'three';
 import { fbm, featureWeight, FOREST, hash01, KIEM_TRUNG, LAKE, SECT, TERRAIN_SEED, VALLEY, WATER_Y } from '@dtl/shared';
-import { levelId, levelTerrain } from '../../base/levelCtx';
+import { levelTerrain } from '../../base/levelCtx';
 import { col, G, GeoBuilder, mat } from '../core/geo';
 import { portalPaving, sectPaving } from '../../render/groundMask';
 import { nearPropTree } from './propScatter';
-import { vanHaiArt, type VhPalette } from './vanHaiArt';
 import { dienVoGroundColor } from './dienVoGround';
-import { tkGroundColor } from './thienKhuyetArt';
-import { faceTint, vdGroundColor } from './vanDinhArt';
-import { bhGroundColor, riftPath, type RiftPt } from './bacHoangArt';
-import { xichCracks, xichGroundColor } from './xichArt';
-import { ktGroundColor } from './kiemTrungColor';
-import { pmGroundColor } from './phucMachColor';
 
 export const TILE = 256;
 export const NEAR_R = 3;
@@ -46,22 +39,7 @@ const _c = new THREE.Color();
 /** Địa hình của Terrain đang dựng (gắn lúc `new Terrain()`): hàm dựng ô gọi thẳng, không qua con trỏ level từng đỉnh. */
 export let T = levelTerrain();
 let VL = T.id === 'van_lam';
-/** Level dùng bảng màu đất son (Đoạn Mạch, E2-I). */
-let OCHRE = T.id === 'doan_mach';
-/** Level dùng bảng tro (Bắc Hoang, DV-1): hoang nguyên tro bên này, đất tro than bên kia vết nứt. */
-export let ASH = T.id === 'bac_hoang';
-/** Level sân đá phiến thành cổ (Thiên Khuyết, E4-I). */
-let SLATE = T.id === 'thien_khuyet' || T.id === 'van_dinh';
-/** Level phó bản hẻm núi Xích Tẫn Khích (DV-3K): bảng màu đất riêng theo `TerrainDef.canyon`. */
-export let XICH = T.def.canyon !== undefined && T.id === 'xich_tan_khich';
-/** Bí cảnh Kiếm Trủng (DUN-1): dùng địa hình Vân Lam nhưng bảng màu đất riêng (xám lam, tro, rỉ). */
-export let KT = false;
-/** Bí cảnh Phục Mạch Quật (DUN-1 PR2): bảng màu đất hầm mỏ (son nâu, đất sét đỏ, đá vụn). */
-export let PM = false;
-export let XICH_CRACKS: RiftPt[][] = [];
 const _tk: [number, number, number] = [0, 0, 0];
-const _bh: [number, number, number] = [0, 0, 0];
-let BH_PATH: RiftPt[] = [];
 export function heightAt(x: number, z: number): number {
   return T.surfaceAt(x, z);
 }
@@ -69,122 +47,9 @@ export function isVanLam(): boolean {
   return VL;
 }
 
-// MAP-2: bảng màu Đoạn Mạch đỏ son + vàng thu (đất vàng thu, thảm lá phong đỏ, sa thạch nâu đỏ).
-const C_OCHRE = col(0xbd9a5c);
-const C_OCHRE_DRY = col(0xd3b068);
-const C_OCHRE_RED = col(0x94503a);
-const C_SANDSTONE = col(0x9c6c4c);
-const C_SANDSTONE_DARK = col(0x6c4434);
-const C_MAPLE_LITTER = col(0xa83c26);
-const C_MAPLE_GOLD = col(0xe0a64a);
-/** Đất vàng thu ↔ đỏ gạch theo nhiễu, thảm lá phong rụng thành mảng đỏ/vàng, dốc lộ sa thạch nâu đỏ (không tuyết: art bible). */
-// Màu đất Bắc Hoang (bảng phụ `rift_*`): `bacHoangArt.ts` `bhGroundColor`.
-
-function ochreColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
-  const n = fbm(x * 0.013, z * 0.013, 2, T.def.seed + 300);
-  out
-    .copy(C_OCHRE)
-    .lerp(n > 0 ? C_OCHRE_DRY : C_OCHRE_RED, Math.min(1, Math.abs(n) * 0.9))
-    .multiplyScalar(0.94 + n * 0.12);
-  // thảm lá phong: mảng lớn (~60 m) đỏ son, lẫn đốm vàng, chỉ ở chỗ bằng
-  const m = fbm(x * 0.017 + 71, z * 0.017 - 33, 3, T.def.seed + 517);
-  const slope = 1 - ny;
-  if (m > 0.14) {
-    const k = Math.min(1, (m - 0.14) * 3) * Math.max(0, 1 - slope * 5);
-    const fleck = fbm(x * 0.18, z * 0.18, 2, T.def.seed + 529);
-    out.lerp(fleck > 0.1 ? C_MAPLE_GOLD : C_MAPLE_LITTER, k * 0.55);
-  }
-  if (slope > 0.12) out.lerp(n > 0 ? C_SANDSTONE : C_SANDSTONE_DARK, Math.min(1, (slope - 0.12) * 4.5));
-  const w = T.def.water;
-  if (w && h < w.y + 2.2) out.lerp(C_SAND, Math.min(1, (w.y + 2.2 - h) / 1.6));
-}
-
-const C_ISLE_DARK = col(0x7c7d6c);
-const C_CLOUD_LIGHT = col(0xc9d4d7);
-const C_CLOUD_SHADE = col(0xa4b2b8);
-const C_CLOUD_DEEP = col(0x8da2b4);
-const C_CLOUD_WARM = col(0xe9e4d6);
-/**
- * Màu level đảo nổi (E3-N, tông trầm theo art bible v3): mặt đảo là rêu xám-lục trộn đất nâu và mảng đá, dốc lộ đá; sàn mây là mặt mây
- * trắng xám gợn noise (không có cỏ, đá, cây). Vách đảo (cao hơn sàn nhiều) màu đá tối.
- */
-const palCache = new Map<VhPalette, Record<'moss' | 'soil' | 'stone' | 'dark' | 'trail' | 'wet', THREE.Color>>();
-function palColors(p: VhPalette) {
-  let c = palCache.get(p);
-  if (!c) {
-    // nâng sáng: kết xuất (sương, grading) hạ màu đỉnh khoảng 40 %, bảng màu viết theo màu "thật" của đất
-    const lift = (h: number) => {
-      const c = col(h).multiplyScalar(1.3);
-      c.r = Math.min(1, c.r);
-      c.g = Math.min(1, c.g);
-      c.b = Math.min(1, c.b);
-      return c;
-    };
-    c = { moss: lift(p.moss), soil: lift(p.soil), stone: lift(p.stone), dark: lift(p.dark), trail: lift(p.trail), wet: lift(p.wet) };
-    palCache.set(p, c);
-  }
-  return c;
-}
-function islandColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
-  const f = T.def.voidFloor ?? 0;
-  const n = fbm(x * 0.013, z * 0.013, 2, T.def.seed + 300);
-  if (h < f + 6) {
-    const m = fbm(x * 0.02 + 40, z * 0.02 - 17, 3, T.def.seed + 411);
-    // sàn mây: ba tầng nhiễu (mảng lớn, dải gợn, vân nhỏ) cho chiều sâu, ngả xanh lam ở chỗ trũng và ngà ở chỗ cao
-    const swell = fbm(x * 0.006 - 9, z * 0.006 + 5, 2, T.def.seed + 433);
-    const streak = fbm(x * 0.05 + z * 0.012, z * 0.014 - x * 0.004, 2, T.def.seed + 457);
-    out.copy(C_CLOUD_LIGHT).lerp(C_CLOUD_SHADE, Math.max(0, Math.min(1, 0.5 + m * 1.4)) * 0.75);
-    out.lerp(C_CLOUD_DEEP, Math.max(0, Math.min(1, 0.5 - swell * 1.5)) * 0.55);
-    out.lerp(C_CLOUD_WARM, Math.max(0, Math.min(1, streak * 2.2 + 0.1)) * 0.5);
-    return;
-  }
-  const art = vanHaiArt(T.def);
-  const isl = art.islandAt(x, z);
-  if (!isl || h < f + 40) {
-    // vách đảo (cao hơn sàn nhiều nhưng ngoài mặt đảo): đá tối
-    out.copy(C_ISLE_DARK);
-    return;
-  }
-  const P = palColors(isl.pal);
-  // gốc: rêu ↔ đất theo mảng vừa, đốm rêu sẫm theo mảng lớn
-  const drift = fbm(x * 0.006 + 31, z * 0.006 - 7, 2, T.def.seed + 590);
-  const m = fbm(x * 0.045, z * 0.045, 2, T.def.seed + 512);
-  const patch = fbm(x * 0.021 + 13, z * 0.021 - 29, 2, T.def.seed + 530);
-  out.copy(P.moss).lerp(P.soil, Math.max(0, Math.min(1, 0.5 + m * 1.7)));
-  out.lerp(P.dark, Math.max(0, Math.min(1, patch * 2.6 - 0.1)) * 0.5);
-  out.multiplyScalar(1 + drift * 0.3);
-  // đá lộ: theo nhiễu + độ dốc + bias của đảo; vân tầng ngang như phiến đá
-  const slope = 1 - ny;
-  const rock = art.rockW(isl, x, z, slope);
-  if (rock > 0.02) {
-    const strata = 0.5 + 0.5 * Math.sin((x * 0.55 + z * 0.35) * 0.7 + n * 5);
-    out.lerp(P.stone, rock * 0.9);
-    out.multiplyScalar(1 - 0.12 * rock * strata);
-  }
-  if (slope > 0.1) out.lerp(P.dark, Math.min(1, (slope - 0.1) * 4));
-  // lối mòn: đất nén sáng, lẫn sỏi
-  const tw = art.trailW(isl, x, z);
-  if (tw > 0) {
-    out.lerp(P.trail, tw * (isl.kind === 'hub' ? 0.92 : 0.45));
-    // Phù Đảo Các: lối lát đá, vân ô phiến (mỗi ô ~1,7 m một sắc độ riêng)
-    if (isl.kind === 'hub')
-      out.multiplyScalar(1 - tw * 0.1 + tw * 0.14 * hash01(Math.floor(x / 1.7), Math.floor(z / 1.7), 77) - 0.22 * tw * (1 - tw) * 4);
-  }
-  // bờ hồ gương: đất ẩm sẫm, lòng hồ phù sa
-  const pw = art.pondW(x, z);
-  if (pw > 0) out.lerp(P.wet, Math.min(1, pw * 1.3) * 0.85);
-  // sỏi/đốm mịn và sáng tối theo nhiễu
-  const fine = fbm(x * 0.19, z * 0.19, 2, T.def.seed + 700);
-  out.multiplyScalar(0.96 + n * 0.22 + fine * 0.16);
-  // rìa đảo ngả tối (đá treo và rễ bên dưới đổ bóng lên mép)
-  const d = Math.hypot(x - isl.x, z - isl.z);
-  if (d > isl.r - 14) out.multiplyScalar(1 - 0.16 * Math.min(1, (d - (isl.r - 14)) / 16));
-}
-
 /** Màu mặt đất của level không phải Vân Lam: cỏ/đá/tuyết theo độ dốc và độ cao, bờ nước ra cát. */
 function genericColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
   const t = T;
-  if (t.def.islands) return islandColor(x, z, h, ny, out);
   const n = fbm(x * 0.013, z * 0.013, 2, t.def.seed + 300);
   out
     .copy(C_GRASS_WILD)
@@ -199,33 +64,9 @@ function genericColor(x: number, z: number, h: number, ny: number, out: THREE.Co
 
 /** Màu mặt đất theo vị trí, độ cao và độ dốc. */
 export function terrainColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
-  if (KT) {
-    ktGroundColor(x, z, ny, _tk);
-    return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
-  }
-  if (PM) {
-    pmGroundColor(x, z, ny, _tk);
-    return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
-  }
   if (T.id === 'dien_vo') {
     dienVoGroundColor(T.def, x, z, ny, _tk);
     return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
-  }
-  if (SLATE) {
-    if (T.id === 'van_dinh') {
-      vdGroundColor(T.def, x, z, ny, _tk);
-      faceTint(x - T.size / 2, _tk);
-    } else tkGroundColor(T.def, x, z, ny, _tk);
-    return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
-  }
-  if (XICH) {
-    xichGroundColor(T.def, XICH_CRACKS, x, z, h, ny, _bh);
-    return void out.setRGB(_bh[0], _bh[1], _bh[2], THREE.SRGBColorSpace);
-  }
-  if (OCHRE) return ochreColor(x, z, h, ny, out);
-  if (ASH) {
-    bhGroundColor(T.def, BH_PATH, x, z, h, ny, _bh);
-    return void out.setRGB(_bh[0], _bh[1], _bh[2], THREE.SRGBColorSpace);
   }
   if (!isVanLam()) return genericColor(x, z, h, ny, out);
   const wSect = featureWeight(SECT, x, z);
@@ -283,11 +124,6 @@ export function terrainColor(x: number, z: number, h: number, ny: number, out: T
 
 /** Trọng số vùng cho shader mặt đất: x rừng, y đất khô, z đất chết Kiếm Trủng, w dự phòng. */
 function biomeWeights(x: number, z: number, o: Float32Array, k: number): void {
-  if (OCHRE || SLATE || ASH || KT || PM) {
-    // Một lớp nền duy nhất: ở preset Vừa/Thấp lớp nền chọn cứng theo ngưỡng nên mảng đất/đất nứt hiện thành vệt mép gắt (E2-I); biến thiên màu do màu đỉnh (`ochreColor`) lo.
-    o[k] = o[k + 1] = o[k + 2] = o[k + 3] = 0;
-    return;
-  }
   if (!isVanLam()) {
     o[k] = o[k + 1] = o[k + 2] = o[k + 3] = 0;
     return;
@@ -496,14 +332,6 @@ export function buildVegetation(tx: number, tz: number, far: boolean): THREE.Buf
 export function initTerrainBuild(): void {
   T = levelTerrain();
   VL = T.id === 'van_lam';
-  OCHRE = T.id === 'doan_mach';
-  ASH = T.id === 'bac_hoang';
-  BH_PATH = ASH ? riftPath(T.def) : [];
-  SLATE = T.id === 'thien_khuyet' || T.id === 'van_dinh';
-  KT = levelId() === 'kiem_trung';
-  PM = levelId() === 'phuc_mach';
-  XICH = T.def.canyon !== undefined && T.id === 'xich_tan_khich';
-  XICH_CRACKS = XICH ? xichCracks(T.def, (x, z) => T.heightAt(x, z)) : [];
 }
 
 /** Hình học dạng mảng thuần (chuyển qua worker không sao chép). */
