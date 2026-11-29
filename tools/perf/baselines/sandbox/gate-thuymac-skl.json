@@ -1,0 +1,1077 @@
+{
+ "at": "2026-11-29T17:54:19.781Z",
+ "cmd": "pnpm shots dienvo --query style=thuymac --fx skl_* --gate 1 --repeat 3 (chạy chia đoạn, lặp lại khi trang bị tải lại)",
+ "floor": "thuymac",
+ "fx": {
+  "skl_am_hon_trieu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 2,
+   "phu": 11,
+   "noi": 31,
+   "dai": 1.3,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_am_phong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 6,
+   "phu": 11,
+   "noi": 31,
+   "dai": 1.15,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_anh_duoc_hoa_than": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 10,
+   "noi": 31,
+   "dai": 2.04,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_anh_thiet_than": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 4,
+   "phu": 6,
+   "noi": 38,
+   "dai": 2.65,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_bao_nhan": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 12,
+   "noi": 32,
+   "dai": 3.34,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_chan_son_quyen": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 9,
+   "noi": 36,
+   "dai": 2.12,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_co_bao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 33,
+   "noi": 41,
+   "dai": 3.45,
+   "spreadPhu": 2,
+   "spreadNoi": 2
+  },
+  "skl_co_than_nhat_kich": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 27,
+   "noi": 41,
+   "dai": 3.48,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_co_than_nhat_kich__pilot": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 17,
+   "noi": 42,
+   "dai": 3.48,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_co_trieu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 28,
+   "noi": 48,
+   "dai": 2.3,
+   "spreadPhu": 0,
+   "spreadNoi": 3
+  },
+  "skl_cuu_tieu_thien_loi": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 11,
+   "phu": 17,
+   "noi": 34,
+   "dai": 3.08,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_cu_bo_xung": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 11,
+   "noi": 43,
+   "dai": 1.63,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_dan_hoa_chi": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 16,
+   "phu": 17,
+   "noi": 39,
+   "dai": 1.9,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_dan_hoa_phong_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 10,
+   "noi": 33,
+   "dai": 1.97,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_dan_hoa_vu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 11,
+   "noi": 36,
+   "dai": 1.9,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_dan_lo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 6,
+   "phu": 6,
+   "noi": 39,
+   "dai": 1.8,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_dia_sat_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 28,
+   "noi": 44,
+   "dai": 3.3,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_dich_son_xung": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 12,
+   "noi": 42,
+   "dai": 3.04,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_dinh_than_thuat": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 18,
+   "noi": 39,
+   "dai": 1.2,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_doan_luu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 11,
+   "noi": 32,
+   "dai": 3.34,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_doan_thien_dao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 30,
+   "noi": 41,
+   "dai": 3.7,
+   "spreadPhu": 3,
+   "spreadNoi": 2
+  },
+  "skl_doan_thien_dao__pilot": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 28,
+   "noi": 41,
+   "dai": 3.7,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_duoc_vu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 11,
+   "phu": 25,
+   "noi": 24,
+   "dai": 2,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_hoang_tuyen_dan": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 13,
+   "phu": 24,
+   "noi": 37,
+   "dai": 1.38,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_hoanh_dao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 13,
+   "noi": 40,
+   "dai": 3.45,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_hoanh_kiem_pha_mach": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 28,
+   "dai": 3.05,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_hoa_co_vuong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 25,
+   "noi": 47,
+   "dai": 2.1,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_hoa_hinh": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 2,
+   "phu": 14,
+   "noi": 26,
+   "dai": 3.2,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_hoi_nguyen_thuat": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 2,
+   "noi": 18,
+   "dai": 1.38,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_hoi_thien_dan_lo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 23,
+   "phu": 13,
+   "noi": 44,
+   "dai": 2.05,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_hoi_xuan_quyet": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 23,
+   "phu": 19,
+   "noi": 24,
+   "dai": 2.04,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_hon_chuong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 10,
+   "noi": 35,
+   "dai": 1.52,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_hon_trao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 10,
+   "phu": 17,
+   "noi": 33,
+   "dai": 1.17,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_hut_mau_co": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 2,
+   "phu": 2,
+   "noi": 19,
+   "dai": 2.02,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_huyet_chien_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 6,
+   "phu": 13,
+   "noi": 43,
+   "dai": 3.1,
+   "spreadPhu": 0,
+   "spreadNoi": 2
+  },
+  "skl_huyet_cu_ho": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 43,
+   "dai": 2.8,
+   "spreadPhu": 0,
+   "spreadNoi": 2
+  },
+  "skl_kiem_anh_bo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 14,
+   "noi": 33,
+   "dai": 1.44,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_kiem_dan_ban_menh": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 8,
+   "noi": 33,
+   "dai": 2,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_kiem_khi_tram": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 8,
+   "phu": 3,
+   "noi": 16,
+   "dai": 0.92,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kiem_khi_tram__pilot": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 37,
+   "dai": 1.22,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_kiem_vu_tam_diep": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 7,
+   "noi": 29,
+   "dai": 2.53,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_chung_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 8,
+   "noi": 31,
+   "dai": 2.55,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_cuong_bat_hoai": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 40,
+   "dai": 3.22,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_than": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 33,
+   "dai": 2.18,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_than_ho_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 6,
+   "noi": 40,
+   "dai": 2.18,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_than_quyen": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 12,
+   "phu": 6,
+   "noi": 35,
+   "dai": 0.85,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_kim_thien_co": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 2,
+   "phu": 4,
+   "noi": 21,
+   "dai": 3.9,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_lac_thu_dai_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 22,
+   "phu": 27,
+   "noi": 44,
+   "dai": 3.9,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_liet_dia_tram": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 23,
+   "noi": 43,
+   "dai": 3.42,
+   "spreadPhu": 2,
+   "spreadNoi": 1
+  },
+  "skl_linh_khi_ho_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 2,
+   "noi": 19,
+   "dai": 1.26,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_loi_an_kich": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 11,
+   "noi": 37,
+   "dai": 3.32,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_lo_hoa_hoi_nguyen": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 4,
+   "phu": 5,
+   "noi": 40,
+   "dai": 1.78,
+   "spreadPhu": 2,
+   "spreadNoi": 0
+  },
+  "skl_loi_chich": {
+   "runs": 3,
+   "okMajority": false,
+   "che": 20,
+   "phu": 0,
+   "noi": 12,
+   "dai": 1.9,
+   "spreadPhu": 6,
+   "spreadNoi": 19
+  },
+  "skl_loi_dinh_nhat_kiem": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 12,
+   "phu": 6,
+   "noi": 29,
+   "dai": 2.62,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_loi_giap": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 6,
+   "noi": 28,
+   "dai": 1.78,
+   "spreadPhu": 2,
+   "spreadNoi": 1
+  },
+  "skl_loi_hai": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 7,
+   "phu": 22,
+   "noi": 24,
+   "dai": 3.43,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_loi_lien": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 9,
+   "noi": 34,
+   "dai": 1.88,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_loi_phat": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 15,
+   "noi": 38,
+   "dai": 3.42,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_loi_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 4,
+   "noi": 32,
+   "dai": 1.78,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_loi_vong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 6,
+   "noi": 29,
+   "dai": 2.35,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_luu_huong_bo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 8,
+   "phu": 21,
+   "noi": 28,
+   "dai": 1.2,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_mau_don_cam": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 32,
+   "noi": 45,
+   "dai": 3.7,
+   "spreadPhu": 1,
+   "spreadNoi": 2
+  },
+  "skl_moc_linh_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 11,
+   "noi": 34,
+   "dai": 3.1,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_nghich_kiem_chuyen_phong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 9,
+   "noi": 36,
+   "dai": 1.44,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_ngu_kiem_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 2,
+   "noi": 21,
+   "dai": 1.73,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_ngung_dan_ho_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 8,
+   "phu": 6,
+   "noi": 30,
+   "dai": 2,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_pha_diet_cam": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 8,
+   "noi": 38,
+   "dai": 3.2,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_pha_phong_tien": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 14,
+   "noi": 37,
+   "dai": 1.43,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_phan_anh_kiem_anh": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 9,
+   "noi": 23,
+   "dai": 1.9,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_phan_co_thuat": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 28,
+   "noi": 41,
+   "dai": 3.45,
+   "spreadPhu": 2,
+   "spreadNoi": 0
+  },
+  "skl_phe_hon": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 12,
+   "phu": 17,
+   "noi": 35,
+   "dai": 1.17,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_phi_kiem": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 2,
+   "noi": 17,
+   "dai": 2.91,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_phi_kiem_truy_hon": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 11,
+   "noi": 30,
+   "dai": 2.94,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_phich_lich": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 12,
+   "noi": 41,
+   "dai": 3.42,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_phien_thien_an": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 24,
+   "noi": 43,
+   "dai": 3.25,
+   "spreadPhu": 2,
+   "spreadNoi": 2
+  },
+  "skl_phong_cam": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 22,
+   "phu": 9,
+   "noi": 39,
+   "dai": 3.32,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_sinh_tu_cam": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 22,
+   "phu": 27,
+   "noi": 43,
+   "dai": 3.1,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_son_nhac_hoa_than": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 41,
+   "dai": 3.4,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_suu_hon_thuat": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 18,
+   "noi": 30,
+   "dai": 1.28,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_tam_dao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 38,
+   "dai": 2.75,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_tat_dau_thanh_binh": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 10,
+   "phu": 27,
+   "noi": 40,
+   "dai": 1.45,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_te_phien": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 1,
+   "phu": 7,
+   "noi": 31,
+   "dai": 1.28,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_tha_co": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 3,
+   "noi": 17,
+   "dai": 2.72,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_thai_co_quyen": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 25,
+   "phu": 12,
+   "noi": 42,
+   "dai": 3.42,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_thai_hu_ho_tran": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 25,
+   "phu": 30,
+   "noi": 44,
+   "dai": 3.3,
+   "spreadPhu": 2,
+   "spreadNoi": 0
+  },
+  "skl_thiem_loi_bo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 10,
+   "noi": 36,
+   "dai": 1.6,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_thien_dan_phap_gioi": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 6,
+   "phu": 16,
+   "noi": 37,
+   "dai": 2.7,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_thien_kiem_hoa_hinh": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 26,
+   "noi": 36,
+   "dai": 3.24,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_thien_kiem_vu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 29,
+   "noi": 35,
+   "dai": 3.75,
+   "spreadPhu": 2,
+   "spreadNoi": 2
+  },
+  "skl_thien_kim_phap_tuong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 31,
+   "noi": 40,
+   "dai": 3.4,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_thiet_bich_xung": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 10,
+   "noi": 41,
+   "dai": 3.04,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_thiet_quyen_chan_dia": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 34,
+   "noi": 45,
+   "dai": 3.22,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_thu_co": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 3,
+   "phu": 12,
+   "noi": 29,
+   "dai": 1.3,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_thuan_dao_tram": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 9,
+   "noi": 31,
+   "dai": 3.24,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_thuan_di_cuu_vien": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 10,
+   "phu": 8,
+   "noi": 32,
+   "dai": 1.82,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_thuan_di_ho_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 9,
+   "phu": 12,
+   "noi": 40,
+   "dai": 3.05,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_thuan_di_tram": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 18,
+   "phu": 9,
+   "noi": 31,
+   "dai": 2.47,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_tinh_bao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 24,
+   "noi": 42,
+   "dai": 3.6,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  },
+  "skl_tram_son_dao": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 32,
+   "noi": 45,
+   "dai": 3.59,
+   "spreadPhu": 1,
+   "spreadNoi": 1
+  },
+  "skl_tran_kiem": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 2,
+   "phu": 2,
+   "noi": 17,
+   "dai": 2.91,
+   "spreadPhu": 1,
+   "spreadNoi": 0
+  },
+  "skl_tran_kiem_tram": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 8,
+   "phu": 3,
+   "noi": 17,
+   "dai": 0.92,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_tran_kiem_vu": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 7,
+   "phu": 11,
+   "noi": 28,
+   "dai": 3.55,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_tran_son_an": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 17,
+   "phu": 26,
+   "noi": 37,
+   "dai": 3.2,
+   "spreadPhu": 1,
+   "spreadNoi": 2
+  },
+  "skl_tue_nguyet_cam": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 21,
+   "phu": 33,
+   "noi": 42,
+   "dai": 3.1,
+   "spreadPhu": 3,
+   "spreadNoi": 1
+  },
+  "skl_u_anh_bo": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 16,
+   "phu": 14,
+   "noi": 31,
+   "dai": 0.92,
+   "spreadPhu": 0,
+   "spreadNoi": 0
+  },
+  "skl_van_co_phe_the": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 19,
+   "phu": 26,
+   "noi": 40,
+   "dai": 3.7,
+   "spreadPhu": 2,
+   "spreadNoi": 1
+  },
+  "skl_van_kiem_quy_tong": {
+   "runs": 3,
+   "okMajority": true,
+   "che": 20,
+   "phu": 19,
+   "noi": 30,
+   "dai": 3.29,
+   "spreadPhu": 0,
+   "spreadNoi": 1
+  }
+ }
+}
