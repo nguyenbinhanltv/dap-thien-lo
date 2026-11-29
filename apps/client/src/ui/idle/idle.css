@@ -479,6 +479,32 @@
   font-size: 13px;
 }
 
+/* Luận Đạo Đài (P6) */
+.idle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.idle-list > .idle-row[data-ghost='1'] {
+  opacity: 0.85;
+  font-style: italic;
+}
+.idle-list > .idle-row[data-mine='1'] b {
+  text-decoration: underline;
+}
+/* Trận Luận Đạo: hộp giữa màn hình, nổi trên HUD cày (cùng góc trên-giữa). */
+.idle-hud.idle-arena-battle {
+  top: 38%;
+  z-index: calc(var(--u-z-panel) + 5);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--u-tm-ink) 35%, transparent), inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.idle-arena-battle .idle-hud-ctl {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ---------- sân khấu trận (game/idle/overlay.ts): số sát thương to, thanh máu trên đầu, banner đợt/thắng/bại ---------- */
 .dmg-layer.idle .dmg.hit {
   font-size: calc(26px * var(--s, 1));

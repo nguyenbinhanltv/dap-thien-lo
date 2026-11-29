@@ -6,6 +6,7 @@
 import type { Room } from 'colyseus.js';
 import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleViewState } from '@dtl/shared';
 import type { ApiResult, ForgeMade, IdleApi } from './api';
+import { createRemoteArena } from './arena/arenaApi';
 
 const REQ_TIMEOUT_MS = 8000;
 const SETTLE_WAIT_MS = 2500;
@@ -90,6 +91,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
 
     const api: IdleApi = {
       remote: true,
+      arena: createRemoteArena(room),
       view: () => view as IdleViewState,
       subscribe(fn) {
         subs.add(fn);

@@ -4,6 +4,7 @@
  * `remoteIdleApi` nói chuyện với `HubRoom` cùng giao diện, màn không phải sửa. Lệnh trả `{ ok:false, err }` thay vì ném lỗi.
  */
 import { useSyncExternalStore } from 'react';
+import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
@@ -92,6 +93,8 @@ export interface IdleApi {
   ackHarvest?(): void;
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
+  /** Luận Đạo Đài (P6): có thì IdleApp hiện tab Luận Đạo. */
+  arena?: ArenaApi;
 }
 
 const GATES = levelGates(IDLE_DATA);

@@ -191,6 +191,12 @@ thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
 - **Ghép:** 5 đối thủ gợi ý quanh hạng ± 1 bậc; làm mới miễn phí 1 lần/giờ; 5 lượt/ngày. Nhóm ít người thì thêm **Phân Ảnh** (snapshot bot từ hồ sơ cày, gắn nhãn).
 - **Chống gian lận:** không tin dữ liệu client; seed lưu; ledger cho thưởng; rate limit theo tài khoản/IP (`ratelimit.ts`); trận ghi `pvp_match` cùng thưởng và Đạo Vị trong **một transaction**.
 
+### 9.1 Triển khai P6 (đã có)
+
+- Shared `packages/shared/src/idle/pvp/` (Đạo Vị, mùa từ `PVP_EPOCH` 2026-12-01 UTC, thưởng, snapshot v1, giao thức `idle.pvp.*`); server `apps/server/src/idle/pvp.ts` + `pvpdb.ts` (PvpService, bảng `pvp_*`, cột `pvp_rating.refresh_at/refresh_n`); client `apps/client/src/ui/idle/arena/` (tab Luận Đạo khi API có `arena`).
+- Luật chốt: cổng cấp 16 (env `IDLE_PVP_MIN_LEVEL`), 5 lượt/ngày UTC, giãn cách 3 s, phòng thủ khóa 10 phút, làm mới 1 lần/giờ; phòng thủ nhận nửa Δ Đạo Vị ngược dấu; Phân Ảnh K=12, không cho Đạo Bài, không đẩy Đạo Vị qua hạng Sơ; thưởng trận = Đạo Bài (`dao_bai`), thưởng mùa nhận qua `idle.pvp.claim` (≥ 3 trận, khóa ledger `season:<mùa>:<char>`); reset mềm `1000 + (cũ−1000)/2`.
+- Hạt trận HMAC khóa server (`IDLE_PVP_SECRET` để dựng lại sau khi khởi động); `pvp_match.seed` lưu để kiểm. Chưa làm: danh hiệu/ngoại trang mùa, cửa hàng Đạo Bài, nhật ký chữ của trận PvP.
+
 ## 10. Kinh tế
 
 | Nguồn lực | Nguồn | Hao | Chống lạm phát |
