@@ -142,7 +142,7 @@ export class IdleStage {
     const subs: Subject[] = [];
     for (const e of this.player.ents) {
       if (!e.visible || (!e.alive && e.deadFor > 0.4)) continue;
-      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1 });
+      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}) });
     }
     this.pose = this.director.update(dt, subs);
     this.updateBars();
@@ -258,6 +258,7 @@ export class IdleStage {
         break;
       }
       case 'wave':
+        this.director.wavePull();
         if (this.player.waveCount > 1 || c.n > 1) this.ov.show(t('idle.banner.wave', { n: c.n, max: this.player.waveCount }), 'wave');
         break;
       case 'end':
@@ -296,6 +297,8 @@ export class IdleStage {
           tr: TR[c.tier],
         };
         applyDmgMsg(eng, m);
+        // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
+        if (c.src === 0 && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
         break;
       }
       case 'heal':

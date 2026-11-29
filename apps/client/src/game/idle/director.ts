@@ -33,22 +33,34 @@ export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 3
 export const CLOSEUP_HOLD = 1.5;
 export const CLOSEUP_GAP = 2.5;
 /** Tốc độ trần: tâm (m/s), khoảng cách (m/s), FOV (độ/s). */
+/** Thời gian nhịp lùi xa khi sang đợt (s), độ lùi tối đa (m) và hệ số tắt nảy mỗi giây. */
+export const PULL_SEC = 0.9;
+export const PULL_DIST = 3.5;
+export const PUNCH_DECAY = 14;
 export const RATE = { center: 14, dist: 9, fov: 14 };
 
 export interface Subject extends Pt {
   /** Trọng số khi lấy trọng tâm (phe ta 2, địch 1, Ải Chủ 1,5). */
   w: number;
+  /** Bán kính thân (m): Ải Chủ to nên khung phải chừa chỗ, không thì thân che cả màn hình. */
+  r?: number;
 }
 
 export type CloseupKind = 'boss' | 'ult' | 'bossDeath';
 
 export class Director {
+  /** Tư thế hiển thị (đã gồm nảy/lùi); `base` là tư thế đã làm mượt. */
   pose: DirectorPose;
+  private base: DirectorPose;
   private closeT = -1;
   private closeFor: Pt | null = null;
   private closeKind: CloseupKind | null = null;
   private lastClose = -99;
   private clock = 0;
+  /** Nhịp nảy theo đòn (0..1, tắt dần) và nhịp lùi xa khi sang đợt mới (giây còn lại). */
+  private punchK = 0;
+  private punchAmp = 0;
+  private pullT = 0;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -56,7 +68,8 @@ export class Director {
     private readonly opts: DirectorOpts = DIRECTOR_DEFAULT,
     start?: Pt,
   ) {
-    this.pose = { tx: start?.x ?? 0, ty: 1.2, tz: start?.z ?? 0, dist: opts.baseDist, yaw: opts.yaw, pitch: opts.pitch, fov: opts.fov };
+    this.base = { tx: start?.x ?? 0, ty: 1.2, tz: start?.z ?? 0, dist: opts.baseDist, yaw: opts.yaw, pitch: opts.pitch, fov: opts.fov };
+    this.pose = { ...this.base };
   }
 
   /** Đang cận cảnh? */
@@ -90,6 +103,22 @@ export class Director {
       const p = pos(c.idx);
       if (p) this.closeup('bossDeath', p);
     }
+  }
+
+  /**
+   * Nảy nhẹ khi đòn trúng: kéo vào `amp` mét và hẹp FOV theo cùng tỉ lệ, tắt dần trong ~0,25 s. KHÔNG xoay/lắc (giữ góc nhìn cố định).
+   * Đòn bậc nặng gọi lớn hơn; nhiều đòn liên tiếp lấy mức lớn nhất, không cộng dồn.
+   */
+  punch(amp: number): void {
+    if (amp >= this.punchAmp * this.punchK) {
+      this.punchAmp = amp;
+      this.punchK = 1;
+    }
+  }
+
+  /** Sang đợt mới: lùi camera ra rồi về (chuyển cảnh giữa đợt), ~0,9 s. */
+  wavePull(): void {
+    this.pullT = PULL_SEC;
   }
 
   /** Cường độ cận cảnh 0..1 (nâng vào, giữ, hạ ra) cho thời điểm `closeT`. */
@@ -128,14 +157,15 @@ export class Director {
       sx += s.x * s.w;
       sz += s.z * s.w;
       sw += s.w;
-      minX = Math.min(minX, s.x);
-      maxX = Math.max(maxX, s.x);
-      minZ = Math.min(minZ, s.z);
-      maxZ = Math.max(maxZ, s.z);
+      const r = s.r ?? 0;
+      minX = Math.min(minX, s.x - r);
+      maxX = Math.max(maxX, s.x + r);
+      minZ = Math.min(minZ, s.z - r);
+      maxZ = Math.max(maxZ, s.z + r);
     }
     const o = this.opts;
-    let gx = this.pose.tx;
-    let gz = this.pose.tz;
+    let gx = this.base.tx;
+    let gz = this.base.tz;
     let gd = o.baseDist;
     if (sw > 0) {
       gx = sx / sw;
@@ -149,20 +179,34 @@ export class Director {
     let dist = gd;
     let fov = o.fov;
     if (k > 0 && this.closeFor) {
-      const mix = this.closeKind === 'ult' ? 0.7 : 0.85;
+      const bossy = this.closeKind !== 'ult';
+      // Ải Chủ to: cận cảnh chỉ kéo vào vừa phải (thân che màn hình nếu vào sát), nghiêng tâm về phía nó
+      const mix = bossy ? 0.55 : 0.7;
       tx = gx + (this.closeFor.x - gx) * mix * k;
       tz = gz + (this.closeFor.z - gz) * mix * k;
-      dist = gd + (Math.max(o.minDist * 0.7, gd * 0.55) - gd) * k;
-      fov = o.fov - 4 * k;
+      dist = gd + (Math.max(o.minDist * 0.7, gd * (bossy ? 0.82 : 0.55)) - gd) * k;
+      fov = o.fov - (bossy ? 2 : 4) * k;
     }
-    const p = this.pose;
+    let pull = 0;
+    if (this.pullT > 0) {
+      this.pullT = Math.max(0, this.pullT - dt);
+      const u = 1 - this.pullT / PULL_SEC;
+      pull = Math.sin(Math.PI * u) ** 2 * PULL_DIST;
+    }
+    const punch = this.punchAmp * this.punchK;
+    this.punchK = Math.max(0, this.punchK - dt * PUNCH_DECAY * 0.3) * Math.exp(-dt * PUNCH_DECAY * 0.7);
+    const p = this.base;
     p.tx = approach(p.tx, tx, RATE.center * dt, 6 * dt);
     p.tz = approach(p.tz, tz, RATE.center * dt, 6 * dt);
     p.dist = approach(p.dist, dist, RATE.dist * dt, 3 * dt);
     p.fov = approach(p.fov, fov, RATE.fov * dt, 3 * dt);
     p.yaw = o.yaw;
     p.pitch = o.pitch;
-    return p;
+    // nhịp nảy/lùi cộng thẳng vào tư thế hiển thị (không qua làm mượt: phải gắt mới thấy)
+    Object.assign(this.pose, p);
+    this.pose.dist = p.dist + pull - punch;
+    this.pose.fov = p.fov - punch * 0.5;
+    return this.pose;
   }
 }
 
