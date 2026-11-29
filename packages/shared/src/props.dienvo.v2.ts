@@ -172,6 +172,20 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
   sbx_prop_bang_chien_tich_v01: { w: 1.6, d: 0.45, h: 1.85, block: true },
 };
 
+/**
+ * Id pipeline (`assets/source/prop/<id>`, GLB Tripo đã chuẩn hóa đúng kích thước `SBX_PROP_DEFS`) của vật đã có model. Id phòng giữ nguyên (`sbx_prop_*_v01`);
+ * id asset mang tiền tố `prop_` theo schema meta. Vật chưa có ở đây vẫn dựng khối tạm ở client. Đợt 1 (30/11): cổng, bục boss, đèn đá, bia, trụ đo, cọc tập.
+ * `sink`: chôn model xuống (m) khi chỉ để nhìn mà chưa có collider nâng nền (bục boss 0,4 m: quái/người đứng theo mặt đất nên bục chìm để mặt bục chỉ cao ~0,08 m).
+ */
+export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; sink?: number }>> = {
+  sbx_prop_cong_v01: { asset: 'prop_sbx_cong' },
+  sbx_prop_buc_boss_v01: { asset: 'prop_sbx_buc_boss', sink: 0.32 },
+  sbx_prop_den_da_v01: { asset: 'prop_sbx_den_da' },
+  sbx_prop_bia_v01: { asset: 'prop_sbx_bia' },
+  sbx_prop_tru_do_v01: { asset: 'prop_sbx_tru_do' },
+  sbx_prop_coc_tap_v01: { asset: 'prop_sbx_coc_tap' },
+};
+
 export interface Dv2Prop {
   id: keyof typeof SBX_PROP_DEFS & string;
   x: number;

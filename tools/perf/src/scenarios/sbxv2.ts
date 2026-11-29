@@ -18,6 +18,8 @@ const VIEWS: { id: string; x: number; z: number; dist?: number; pitch?: number }
   { id: 'xuong', x: 1296, z: 998, dist: 18, pitch: 38 },
   { id: 'ho-dam-dong', x: 1316, z: 1002, dist: 16, pitch: 38 },
   { id: 'cong-buc', x: 1292, z: 1004, dist: 18, pitch: 38 },
+  { id: 'cong', x: 1300, z: 1008, dist: 20, pitch: 40 },
+  { id: 'bia-den', x: 1280, z: 979, dist: 11, pitch: 30 },
 ];
 
 export default {

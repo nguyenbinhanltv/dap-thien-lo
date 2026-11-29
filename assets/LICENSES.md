@@ -279,6 +279,12 @@ Mỗi asset đi vào game (mọi GLB trong `apps/client/public/assets/manifest.j
 | `chr_kiem_tu_nu` | Tripo API (text-to-3D v3.1 + auto rig Mixamo, CLI) + Codex (concept "Lam Chi"); kiếm + bao thủ tục `tools/blender/biped_parts.py` | dự án | 2026-11-15 | tasks `d46f4925-70b6-4056-80af-a5fd500107d8` (model), `4fe8d7ec-24a0-4211-9c0b-5c3894065cd5` (rig) |
 | `prop_den_da` | Tripo API (image→3D v3.1, CLI) + Codex (concept) | dự án | 2026-11-15 | task `e164185e-13d5-45e7-abcf-ffd8d22a01ce` |
 | `prop_bia_da` | Tripo API (image→3D v3.1, CLI) + Codex (concept) | dự án | 2026-11-15 | task `a790d072-62de-4dc4-b323-4971a9b3e0a6` |
+| `prop_sbx_cong` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
+| `prop_sbx_buc_boss` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
+| `prop_sbx_den_da` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
+| `prop_sbx_bia` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
+| `prop_sbx_tru_do` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
+| `prop_sbx_coc_tap` | Tripo (người dùng dựng từ concept Sandbox v2) + Codex (concept) | dự án | 2026-11-30 | nhập qua `tools/blender/sbx_props_prep.mjs` |
 | `prop_thong_co` | Tripo API (image→3D v3.1, CLI) + Codex (concept) | dự án | 2026-11-15 | task `c8bbd788-32bf-40b9-b4f8-c3ec9fa45c6e` |
 | `prop_co_thu` | Tripo API (image→3D v3.1, CLI) + Codex (concept) | dự án | 2026-11-15 | task `28cb2643-4d61-4480-8d8b-ef9b784f6159` |
 | `prop_da_nam` | Tripo API (image→3D v3.1, CLI) + Codex (concept) | dự án | 2026-11-15 | task `155d1dc8-741e-44a0-852f-a4ffd4639792` |
