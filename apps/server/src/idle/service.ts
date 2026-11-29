@@ -45,8 +45,8 @@ import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
 /** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su'] as const;
-const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'] as const;
+export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu'] as const;
+const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang'] as const;
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */

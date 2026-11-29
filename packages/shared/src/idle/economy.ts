@@ -17,8 +17,8 @@ export const realmOfLevel = (lv: number): number => {
   return r;
 };
 export const realmStartLevel = (r: number): number => IDLE_REALM_START[r] ?? 1;
-/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Kết Đan 23). */
-export const IDLE_SIM_MAX_LEVEL = 23;
+/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Nguyên Anh 27). */
+export const IDLE_SIM_MAX_LEVEL = 27;
 
 export const KM_COST0 = 60;
 export const KM_GROWTH = 1.1;

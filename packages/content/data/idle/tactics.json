@@ -125,5 +125,46 @@
         }
       }
     ]
+  },
+  {
+    "id": "pl_loi_tu_mac_dinh",
+    "path": "loi_tu",
+    "ult": {
+      "skill": "skl_cuu_tieu_thien_loi",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_loi_hai",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_loi_phat",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_phich_lich",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_loi_an_kich",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
   }
 ]
