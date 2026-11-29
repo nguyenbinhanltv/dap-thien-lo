@@ -1,0 +1,259 @@
+# Đạp Thiên Lộ — Thiết kế game Idle Auto-Battler (SSOT)
+
+> Trạng thái: **bản nháp chờ duyệt G1 (GDD)**. Nguồn: kế hoạch đổi hướng 2026-11-29 (artifact phiên -332, `idle-pivot-plan`), **Q1–Q15 đã duyệt theo đề xuất**. Mọi con số dưới đây là **giá trị khởi điểm**; P2 chốt bằng mô phỏng (`pnpm idle:balance`, `pnpm idle:progress`), sau đó sửa lại trang này. Schema và dữ liệu mẫu: `packages/shared/src/idle/` và `packages/content/data/idle/` (đã có, kiểm bằng `pnpm content:check`). Logic mô phỏng **chưa có** (việc của P2).
+
+Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nhân vật** cho nhóm bạn (≤ 50 người), không thương mại, desktop web. Cảnh giới Ngưng Khí → Dương Thực (cấp 1–47) giữ làm trục tiến triển. Sandbox thành **Đài Thí Luyện** (sân khấu hiển thị trận). Cốt truyện, bản đồ thế giới, bí cảnh, Cửu Kiều, nhiệm vụ, NPC, netcode di chuyển **sẽ xóa** theo đợt X1–X5 sau cổng G3 (không xóa gì ở P1).
+
+## 1. Quyết định đã duyệt (Q1–Q15)
+
+| # | Quyết định |
+| --- | --- |
+| Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình, Tủ ngoại trang; gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
+| Q2 | Cảnh giới (cấp 1–47) là trục chính; đột phá qua Ải Chủ "Đột Phá" |
+| Q3 | Trận mô phỏng **hai dải** trừu tượng (không vị trí 2D/3D); 3D chỉ để trình bày |
+| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; 9 hướng tu ở P5 |
+| Q5 | Nhịp theo mục 12 (≈ 60 ngày chơi nhẹ tới cấp 47; thời gian chủ động ≈ 3–4 giờ tới Ngưng Khí 15) |
+| Q6 | Đạp Thiên Tháp **reset theo mùa 14 ngày** (cùng mùa PvP), giữ kỷ lục toàn thời |
+| Q7 | Offline: trần **8 giờ** (nâng tới 12 giờ bằng Tụ Linh Trận), hiệu suất 100% |
+| Q8 | Đồng hành (Phân Thân/Khôi Lỗi) ở **P7**, bản đầu một nhân vật |
+| Q9 | Cường hóa **không phá món**; thất bại tích lũy bảo hiểm |
+| Q10 | PvP: **5 lượt/ngày**, có **Phân Ảnh** (đối thủ giả dựng từ hồ sơ cày, gắn nhãn) khi nhóm ít người |
+| Q11 | Quà tặng nhỏ giữa bạn bè ở P7; không giao dịch tự do |
+| Q12 | Sandbox v2: thu hẹp map (bỏ dốc/bậc/nước), loco v2 còn ~12 clip, dừng `?skills=v2` tới G2 |
+| Q13 | Từ vựng mục 2 (đã soát `lore-keeper`; vài tên chưa duyệt đã đổi theo góp ý) |
+| Q14 | Gắn tag/nhánh lưu trữ **sau G1**; xóa hàng loạt **sau G3** theo X1–X5 |
+| Q15 | Định vị lại thành "idle xây dựng nhân vật + PvP bất đồng bộ" trong `CLAUDE.md`/README ở đợt X5 |
+
+Cờ chạy: toàn bộ game mới sau `?game=idle` (mặc định tắt) tới G3; game cũ vẫn chạy.
+
+## 2. Từ vựng (nguồn: `glossary.json` mục `idle`)
+
+| Khái niệm | Tên | Ghi chú |
+| --- | --- | --- |
+| Bản thiết kế trang bị / mảnh | **Đồ Phổ** / mảnh Đồ Phổ | Lưu theo nhân vật, lên cấp bằng mảnh trùng |
+| Nguyên liệu rèn (9 hạng theo cảnh giới) | **Khoáng Thạch** | id `kt_*`, `tier = realm + 1` |
+| Vùng cày theo cảnh giới / đơn vị | **Ải** / **Tầng** | Ải có nhiều Tầng |
+| Trận chốt cổng | **Ải Chủ**; cuối cảnh giới = **Đột Phá** | Dùng kịch bản/VFX Độ Kiếp cũ làm trình bày |
+| Chế độ cày liên tục | **Thí Luyện** | Nơi diễn: **Đài Thí Luyện** (Sandbox) |
+| Tầng vô tận | **Đạp Thiên Tháp** | "Đạp Thiên" ở đây là tên tháp, không phải cảnh giới |
+| PvP bất đồng bộ | **Luận Đạo Đài**; điểm **Đạo Vị**; tiền mùa **Đạo Bài** | Đối thủ giả: **Phân Ảnh** |
+| Bảng ưu tiên chiêu | **Pháp Lệnh** | 4 khe chủ động + tuyệt chiêu |
+| Tu luyện idle | **Bế Quan** | Thay Đả tọa |
+| Cây nâng cấp | **Kinh Mạch** (Công/Thủ/Mệnh Mạch) | Mua bằng Linh Thạch |
+| Rèn / tự rèn / lò | **Luyện Bảo** / **Tự Luyện Bảo** / **Lò Luyện Bảo** | Tránh "Luyện Khí" (dễ lẫn Ngưng Khí) |
+| Nâng trần offline | **Tụ Linh Trận** | |
+| Báo cáo offline | **Thu Hoạch** | |
+| Boss tuần cả nhóm | **Tông Môn Ải Chủ** | P7 |
+| Hàng đợi đan | **Đan Lô** | P7; trùng tên chiêu `skl_dan_lo` → đổi một trong hai trước P7 |
+| Tiền mềm / xp | **Linh Thạch** (cột `gold`) / **Tu Vi** | |
+| Lực chiến | **Lực chiến (LC)** | Chỉ để so sánh, không quyết thắng thua |
+
+Ranh giới lore: `docs/handbook/lore-boundary.md`. Tên mới không có trong danh sách cấm (`content:check` sạch).
+
+## 3. Vòng lặp và nhịp
+
+```
+NÂNG CẤP (Cảnh giới, Kinh Mạch, công pháp, Bản Nguyên, Bế Quan)
+   → TRANG BỊ (Luyện Bảo từ Đồ Phổ + Khoáng Thạch, ráp build, Pháp Lệnh)
+   → CHIẾN ĐẤU (Thí Luyện / Ải Chủ / Đạp Thiên Tháp / Luận Đạo Đài)
+   → thu Tu Vi, Linh Thạch, Khoáng Thạch, mảnh Đồ Phổ, trang bị rơi → quay lại
+```
+
+| Khung | Người chơi làm | Hệ thống phải có |
+| --- | --- | --- |
+| 3–5 phút/lượt mở | Thu Hoạch offline, rèn 1–3 món, so Δ lực chiến, thay món, đẩy Ải Chủ | Tooltip Δ DPS/EHP/LC từ chính bộ mô phỏng; mỗi lần mở ≥ 1 quyết định đáng làm |
+| 30–60 phút/phiên | Cày một Ải gom nguyên liệu, chỉnh Pháp Lệnh, thử ở Xưởng Thử Build, đột phá | Xưởng Thử Build (30 s vào bù nhìn) |
+| Ngày | Nhiệm vụ ngày (3 mục), 5 lượt Luận Đạo, 1 lượt Tháp, Thu Hoạch đêm | |
+| Tuần/mùa | Mùa 14 ngày, Tông Môn Ải Chủ, Ải Chủ cảnh giới mới | |
+
+Không quảng cáo, không đồng hồ chờ ép buộc (thời gian rèn ngắn và có thể bỏ qua bằng cách chơi tiếp), không tiền thật.
+
+## 4. Chỉ số
+
+**Nền:** `playerBaseStats(level)` và `realmMul` trong `packages/shared/src/formulas.ts` (HP, MP, ATK, DEF theo cấp) giữ nguyên làm cơ sở. Cộng thêm: trang bị (`slots.json` main × `QUALITY_MUL` × hệ số Đồ Phổ), phụ tố (`affixes.json`), bộ (`sets.json`, mốc 2/4), ngọc, cường hóa (`enhanceMul`), Kinh Mạch, công pháp/Bản Nguyên.
+
+**Chỉ số dùng trong trận:** `hp`, `mp` (Linh lực), `atk`, `def`, `critChance`, `critMul`, `cdr`, `dmgPct` (chung/theo loại/theo nguyên tố/theo chiêu), `resElem[5]`, `lifesteal`, `regen` (HP/s, MP/s), `shield`.
+
+**Bỏ:** tốc chạy, né, tầm với, ngự kiếm, mọi thứ liên quan vị trí.
+
+**Trần** (khởi điểm): `critChance` ≤ 0,75; `cdr` ≤ 0,50; `resElem` ≤ 0,70; `lifesteal` ≤ 0,25. Mặc định `critChance` 0,10, `critMul` 1,6 (`CRIT_CHANCE`, `CRIT_MULT`).
+
+**Kinh Mạch:** ba tuyến, mỗi tuyến mua cấp liên tục bằng Linh Thạch.
+
+| Tuyến | Thưởng mỗi cấp | Mốc 10/25/50 cấp |
+| --- | --- | --- |
+| Công Mạch | +0,8% ATK | +crit, +ST crit |
+| Thủ Mạch | +0,8% DEF, +0,6% HP | +kháng nguyên tố |
+| Mệnh Mạch | +1,0% HP, +0,5% hồi phục | +hút máu, +cdr |
+
+Chi phí cấp k: `c0 × 1,10^k` (c0 khởi điểm 60 Linh Thạch), trần cấp theo cảnh giới (`10 × (đại cảnh giới + 1)`). P2 chỉnh để Kinh Mạch là bể hút Linh Thạch chính cùng cường hóa.
+
+## 5. Mô phỏng trận (P2 viết, đặc tả ở đây)
+
+**Hàm thuần** `simulateBattle(input) → { result, events[], stats }` trong `packages/shared/src/idle/`. Đầu vào: snapshot build đã tính (chỉ số, chiêu, Pháp Lệnh, cộng hưởng), định nghĩa phe địch, `seed`. Không đọc đồng hồ, không `Math.random`. Server tính kết quả chính thức; client chỉ phát lại nhật ký.
+
+- **Tick 0,1 s**; trần trận: PvE 60 s, Ải Chủ theo `enrageSec` (≤ 120 s), PvP 90 s. Hết giờ không diệt hết địch = thua.
+- **PRNG có hạt** (mulberry32). Chí mạng dùng **bộ tích lũy giả ngẫu nhiên**: mỗi đòn cộng `p` vào bộ đếm, ra crit khi bộ đếm ≥ 1 rồi trừ 1, khởi tạo bằng số rút từ PRNG (giảm phương sai; PvP phản ánh build chứ không phản ánh may rủi). Không có dao động ±10% như `computeDamage` cũ.
+- Chỉ dùng `+ − × ÷`, `Math.floor/min/max/sqrt` trong đường chính thức.
+- **Sân khấu hai dải:** mỗi phe có hàng trước/sau. Địch vào hàng trước theo `arriveSec` của nhóm (`WaveGroupDef`). Đòn cận chiến chỉ trúng hàng trước (còn sống); đòn xa/AoE theo `shape` của chiêu. Chiêu nhắm: một mục tiêu (hàng trước, ít HP nhất) hoặc N mục tiêu (`aoe`).
+- **Đòn thường:** lịch tự động theo `combo.hits[].lock` (0,42 / 0,42 / 0,60 s, lặp), `power` 0,40/0,40/0,64 như `skills.json`. Chu kỳ 3 đòn = 1,44 s.
+- **Chiêu chủ động:** mỗi tick, nếu nhân vật rảnh (hết `lock`), duyệt Pháp Lệnh theo thứ tự khe; chọn khe đầu tiên có chiêu sẵn sàng (hết hồi chiêu × (1 − cdr), đủ MP) và điều kiện đúng; không có thì đánh thường. Thời gian khóa của chiêu = `windup + recovery` trong dữ liệu chiêu.
+- **Tuyệt chiêu (`ult`):** một khe riêng, mặc định điều kiện `ready`; P2 thêm trường vào schema (`TACTIC_SLOTS` hiện là 4 khe chủ động).
+- **Điều kiện Pháp Lệnh** (`TacticCondKind`): `ready`, `targets_gte` (≥ N địch sống ở hàng trước), `target_elite` (mục tiêu là tinh anh/boss), `hp_below`, `mark_has` (dấu ấn trên mục tiêu), `mp_gte`.
+- **Địch:** `monsterStats(level, hpMul, atkMul)` × `growth^(tầng−1)`; DEF theo cấp tầng (`enemyLevel + levelPerTier × (tầng−1)`). Mỗi quái đánh theo `attackCd` của `monsters.json`, `power` 1,0. Chiêu quái (`monskill`) chuyển thành kịch bản theo thời gian; vạch báo đỏ chỉ là trình bày.
+- **Dấu ấn, nguyên tố, trạng thái:** tái dùng `marks.json`, `elements.ts` (`elemCounter`, `counterMul`), `chain.ts`/`skillrules.ts` ở phần công thức; mọi hiệu ứng khống chế tính theo tick (thay mili giây của `skillv2`).
+- **Nhật ký sự kiện** nén: `spawn / cast / hit / status / death / enrage / wave`, vài KB mỗi trận.
+- **Bất biến kiểm bằng fuzz:** không NaN; HP ≥ 0; kết quả không phụ thuộc thứ tự khai báo; cùng `(input, seed)` → cùng nhật ký.
+
+### 5.1 Công thức
+
+```
+armor(def, K)      = K / (K + def)                 // K = 40 + 12 × cấpHiệuDụng
+đòn                = atk × power × (1 + Σ dmgPct) × counterMul(nguyên tố) × (crit ? critMul : 1) × armor(defMụcTiêu, K)
+EHP                = hp / (1 − mitigation) × (1 + hồiPhục/shield quy đổi)     // mitigation = def / (def + K)
+DPSref             = DPS đo bằng mô phỏng 30 s vào bù nhìn chuẩn của Ải hiện tại
+EHPref             = EHP đo cùng điều kiện (hồi máu, hút máu, khiên tính bằng mô phỏng)
+Lực chiến (LC)     = k × √(DPSref × EHPref)        // k ≈ 2,5 để nhân vật cấp 1 trần ≈ 100; P2 hiệu chỉnh
+```
+
+`computeDamage` cũ (trừ `def × 0,6`) giữ cho game cũ; game idle dùng hàm mới trong `idle/`. LC chỉ để so sánh nhanh: thắng/thua do mô phỏng quyết định (PvE, Ải Chủ, Tháp, PvP).
+
+**Mục tiêu bảng khuyến nghị:** mỗi Tầng có "LC khuyến nghị" `LCrec(tầng)`; P2 sinh bảng này từ mô phỏng bằng cách tìm LC nhỏ nhất của build tham chiếu thắng ≥ 90% trận.
+
+## 6. Ải, Ải Chủ, Thí Luyện, Tháp
+
+**Ải** (`StageDef`): một Ải thuộc một đại cảnh giới (`realm` 0–8), thứ tự `order`, `tiers` Tầng (đề xuất 10–40), mỗi tầng 5–8 đợt, đợt cuối tinh anh. Quái/ATK tăng `growth^(tầng−1)` (đề xuất `1,07`); phần thưởng tăng `rewardGrowth^(tầng−1)` (đề xuất `1,05`, thấp hơn để ép người chơi mạnh lên thay vì leo vô hạn). `requires` = Ải phải xong trước.
+
+**Thí Luyện (cày):** chọn Ải-Tầng đã mở; lặp trận đợt 1 → cuối, hết thì vòng lại, tới khi người chơi dừng hoặc offline. Thu Tu Vi, Linh Thạch, Khoáng Thạch (khoảng `[min,max]`), mảnh Đồ Phổ (xác suất), trang bị rơi.
+
+**Ải Chủ** (`BossDef`): ở mỗi tầng bội số 10 và tầng cuối của Ải. Trận stat-check: HP/ATK nhân `hpMul`/`atkMul`; sau `enrageSec` (60–90 s) ATK boss tăng thêm `enrageRamp` mỗi giây; có thể có cơ chế (`shield`, `heal`, `summon`, `buff_purge`, `enrage_dmg`) kích theo mốc HP hoặc thời gian. Thắng lần đầu nhận `firstClear`, các lần sau nhận `repeat` (tùy). **Đột Phá** (`breakthrough = true`) ở tầng cuối của Ải cuối mỗi đại cảnh giới: thắng thì lên đại cảnh giới, trình bày bằng VFX/âm thanh Độ Kiếp (`tribulations.json`) — không còn né sét.
+
+**Đạp Thiên Tháp:** tầng vô hạn, mỗi tầng một đợt; sức địch tăng theo `1,05^tầng` (khởi điểm); **không hồi máu giữa tầng** (HP/MP mang sang); thua ở tầng nào thì dừng, điểm tháp = tầng cao nhất. Reset theo mùa 14 ngày (Q6), giữ kỷ lục toàn thời. Thưởng mùa theo bậc tháp, Khoáng hiếm, hạng nhóm bạn.
+
+**Tông Môn Ải Chủ (P7):** boss lớn cả nhóm đánh bất đồng bộ, mỗi người 3 lượt/ngày, cộng dồn sát thương, thưởng theo đóng góp.
+
+## 7. Trang bị và rèn (Luyện Bảo)
+
+Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).
+
+**Đồ Phổ** (`BlueprintDef`): mỗi món một Đồ Phổ, theo nhân vật. Rơi dạng mảnh; đủ `unlockShards` mở món; mảnh trùng nâng **cấp Đồ Phổ** theo `levelShards[k]` (k → k+1) tới `maxLevel` (trần theo cảnh giới). Cấp Đồ Phổ tăng chỉ số gốc (`baseMul + levelMul × (cấp − 1)`) và đẩy xác suất phẩm chất cao.
+
+**Rèn một món:**
+```
+phẩm chất q ~ trọng số  w'_q = qualityWeights[q] × exp(qualityShiftPerLevel × (cấpĐồPhổ − 1) × q)
+chỉ số chính      = slots[ô].main × statByIlvl(ilvl) × QUALITY_MUL[q] × (baseMul + levelMul × (cấpĐồPhổ − 1))
+phụ tố            = affixes theo qualities[q].affixes, chọn theo weight trong affixes.json, giá trị × (1 + affixFrac...)
+chi phí Khoáng     = ceil(oreCost.base × oreCost.growth^(bậc−1)), bậc = 1 + (ilvl − cấp đầu cảnh giới của Đồ Phổ)
+chi phí Linh Thạch = ceil(linhThachCost.base × linhThachCost.growth^(bậc−1))
+thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
+```
+`ilvl` = cấp Tầng nơi nhận nguyên liệu/Đồ Phổ (hoặc cấp tối đa người chơi cho phép). Xác suất và hệ số là khởi điểm.
+
+- **Lò:** 3 lò song song tối đa (`FORGE_SLOTS_MAX`); mở/nâng lò bằng Linh Thạch.
+- **Tự Luyện Bảo:** quy tắc "rèn tự động món X khi đủ nguyên liệu; giữ nếu phẩm chất ≥ ngưỡng hoặc có phụ tố trong danh sách; còn lại tự phân giải".
+- **Cường hóa:** +1…+N (N theo cảnh giới) bằng Khoáng + Linh Thạch, dùng `enhanceChance(plus)` hiện có; **thất bại không phá món, giữ cấp**, mỗi lần thất bại cộng bảo hiểm `+10%` vào lần sau (reset khi thành công); bỏ Hộ Phù khỏi vòng lặp. Chống lỗ hổng mua-rồi-phân-giải: giá trị Khoáng nhận lại < chi phí (kiểm bằng `OreDef.value` trong `content:check` ở P2).
+- **Phân giải:** trả Khoáng + Linh Trần (`salvageYield`) + một phần nhỏ mảnh Đồ Phổ để không thấy phí.
+- **Luyện lại phụ tố:** chọn một dòng, khóa các dòng còn lại (khóa tăng giá), tiêu Linh Trần + Tẩy Luyện Thạch.
+- **Túi đồ:** 60 ô, khóa món yêu thích, phân giải hàng loạt theo bộ lọc.
+
+## 8. Idle và offline
+
+- **Thu Hoạch khi đăng nhập:** `Δ = min(now − last_settle_ts, cap)`; `cap` 8 giờ, nâng tới 12 giờ bằng Tụ Linh Trận; hiệu suất 100%. Đăng nhập nhiều lần không cộng dồn (mốc `last_settle_ts`). Server ngừng/bảo trì thì cộng bù vào trần.
+- **Hồ sơ cày** = `(ảiTầng, hashBuild)` → `{chuKỳTrận_s, xácSuấtThắng, kỳVọngRơi}` từ N = 16 trận mô phỏng có hạt, cache LRU. Thưởng lấy mẫu có hạt theo lô 100 trận với `seed = H(charId, lastSettleTs)`; không mô phỏng từng trận. Mục tiêu: < 10 ms/người.
+- **Thua nhiều:** nếu `xácSuấtThắng` < 0,5 thì tự lùi về tầng thấp nhất còn thắng ≥ 90% và ghi lý do trong báo cáo.
+- **Báo cáo Thu Hoạch:** thời gian, số trận thắng, vật phẩm, món đề xuất thay.
+- **Trực tuyến:** cùng cơ chế nhịp ngắn: mỗi 20–30 s một lô trận cho người đang xem; ledger theo `batchId`.
+- **Bế Quan:** đả tọa idle cộng Tu Vi cơ sở `meditateXpPerSec(level)` × hệ số; chỉ chạy khi không Thí Luyện, ngưng khi mở Thí Luyện. (P2 chốt hệ số để Bế Quan không vượt Thí Luyện.)
+
+## 9. Luận Đạo Đài (PvP bất đồng bộ)
+
+- **Phòng thủ:** snapshot khóa (chỉ số cuối, chiêu, Pháp Lệnh, cộng hưởng, ảnh nhân vật). Sửa phòng thủ bị khóa 10 phút.
+- **Tấn công:** client chỉ gửi ý định `tấn công X`; server dựng snapshot hai bên từ DB, chạy mô phỏng (≤ 1 s), trả nhật ký. `seed = H(matchId, snapA, snapB)` lưu kèm để kiểm chứng. Trận gồm **hai lượt đổi bên**: thắng 2/2, hoặc tổng HP còn lại cao hơn.
+- **Đạo Vị:** Elo giản lược, khởi điểm 1000, K = 24, hạng Sơ → Tông Sư (ngưỡng khởi điểm: < 1100 Sơ, 1100–1400 Trung, 1400–1700 Cao, 1700–2000 Đại Thành, ≥ 2000 Tông Sư). Mùa 14 ngày, cuối mùa thưởng theo hạng (Khoáng hiếm, ngoại trang, danh hiệu, Đạo Bài); thưởng mùa **không** đổi sức mạnh vĩnh viễn quá lớn.
+- **Ghép:** 5 đối thủ gợi ý quanh hạng ± 1 bậc; làm mới miễn phí 1 lần/giờ; 5 lượt/ngày. Nhóm ít người thì thêm **Phân Ảnh** (snapshot bot từ hồ sơ cày, gắn nhãn).
+- **Chống gian lận:** không tin dữ liệu client; seed lưu; ledger cho thưởng; rate limit theo tài khoản/IP (`ratelimit.ts`); trận ghi `pvp_match` cùng thưởng và Đạo Vị trong **một transaction**.
+
+## 10. Kinh tế
+
+| Nguồn lực | Nguồn | Hao | Chống lạm phát |
+| --- | --- | --- | --- |
+| Tu Vi | Thí Luyện, Bế Quan, Ải Chủ | Đột phá tầng/cảnh giới (tự động trừ) | Đường cong `xpNeed` giữ nguyên |
+| Linh Thạch | Thí Luyện, nhiệm vụ ngày | Rèn, cường hóa, Kinh Mạch, nâng lò, Tụ Linh Trận | Hao tăng theo cấp; cường hóa + Kinh Mạch là bể hút |
+| Khoáng Thạch (9 hạng) | Thí Luyện theo Ải, Ải Chủ, Tháp | Rèn, cường hóa; phân giải trả một phần | Mỗi hạng gắn một Ải/cảnh giới |
+| Đồ Phổ (mảnh) | Thí Luyện (xác suất thấp), Ải Chủ, thưởng mùa | Mở món, lên cấp Đồ Phổ | Trần cấp theo cảnh giới |
+| Linh Trần | Phân giải | Luyện lại phụ tố, khảm ngọc | Như hiện tại |
+| Đạo Bài | Thắng Luận Đạo, thưởng mùa | Cửa hàng mùa (ngoại trang, Khoáng hiếm) | Reset khi hết mùa |
+
+**Ledger:** mọi thay đổi tiền/vật phẩm chạy trong một transaction + khóa idempotency + bản ghi `ledger` (quy tắc bất biến). Khóa idempotency: `batchId` (cày trực tuyến), `offline:<charId>:<lastSettleTs>`, `matchId`, `boss:<bossId>:<attempt>`, `forge:<slot>:<n>`, `enhance:<itemId>:<n>`, `season:<mùa>:<charId>`, `daily:<ngày>:<charId>`. `pnpm ledger:check` mở rộng thêm các `kind` mới (`farm`, `offline`, `forge`, `enhance`, `salvage`, `pvp`, `boss`, `season`, `daily`). Giao dịch giữa người chơi: không có ở bản đầu.
+
+## 11. Dữ liệu và schema (đã có ở P1)
+
+| Dữ liệu | Kiểu (`packages/shared/src/idle/types.ts`) | File (`packages/content/data/idle/`) |
+| --- | --- | --- |
+| Khoáng Thạch | `IdleOreDef` | `ores.json` |
+| Đồ Phổ | `IdleBlueprintDef` | `blueprints.json` |
+| Ải | `IdleStageDef`, `IdleWaveDef`, `IdleWaveGroupDef` | `stages.json` |
+| Ải Chủ | `IdleBossDef`, `IdleBossMechanicDef` | `bosses.json` |
+| Pháp Lệnh | `IdleTacticRule`, `IdleTacticCond`, `IdleTacticPreset` | `tactics.json` |
+| Phần thưởng | `IdleRewardDef` | nhúng trong Ải/Ải Chủ |
+
+- Đọc dữ liệu: `@dtl/content/idle` (`IDLE_DATA`). Kiểm: `idleDataErrors` (`validate.ts`) nối vào `pnpm content:check` (`checkparts/idle.ts`); test `packages/content/src/idle.test.ts`.
+- Tên hiển thị ở `glossary.json` mục `idle` (ores, blueprints, stages, bosses); chuỗi giao diện mới đi qua i18n như thường lệ.
+- Dữ liệu mẫu: 2 Khoáng, 3 Đồ Phổ, 3 Ải (2 Ngưng Khí, 1 Trúc Cơ), 4 Ải Chủ (1 Đột Phá), 2 mẫu Pháp Lệnh (Kiếm tu, Thể tu). Mục tiêu P2 là mở rộng tới 10 Ải + 1 Ải Chủ cho hai hướng tu.
+- `monsters.json` vào bundle client vẫn không chứa `drops`/`gold`; bảng rơi mới của idle (nếu cần tách) nằm ở data server-only theo quy tắc hiện có.
+
+## 12. Nhịp tiến triển (mục tiêu)
+
+Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đêm 8 giờ. Thời gian chủ động tới Ngưng Khí 15 vẫn ≈ 3–4 giờ.
+
+| Mốc | Thời gian | Mở ra |
+| --- | --- | --- |
+| Phiên đầu | 10 phút | Học Pháp Lệnh, rèn món đầu, thắng Ải 1 Tầng 1–3 |
+| Giờ 1 | ≈ 60 phút | Ngưng Khí tầng 5, Tự Luyện Bảo, chọn hướng tu |
+| Ngày 1–3 | ≈ 3 ngày | Ngưng Khí viên mãn (cấp 15), Ải Chủ đầu, Ải 2 |
+| Tuần 1 | 7 ngày | Trúc Cơ, Luận Đạo Đài, Đạp Thiên Tháp |
+| Tuần 2–3 | 14–21 ngày | Kết Đan, nhánh công pháp (tầng 16/20), bộ trang bị mốc 4 món |
+| Tuần 4–6 | ≈ 35 ngày | Nguyên Anh → Hóa Thần, Bản Nguyên, đồng hành (P7) |
+| Tuần 7–10 | ≈ 60 ngày | Anh Biến → Dương Thực (cấp 47); sau đó Luyện lại, Tháp, Luận Đạo, Tông Môn Ải Chủ |
+
+`pnpm idle:progress` (P2) mô phỏng người chơi theo hồ sơ hành vi (chăm 3 lần/ngày, lười 1 lần/ngày…) và so với bảng trên, sai số cho phép ±25%.
+
+## 13. Trình bày
+
+- Camera Thiên Nhãn giữ (FOV 32°, nghiêng 52°, khoảng cách ~20 m, khóa góc) cộng "đạo diễn": lia theo mục tiêu bị đánh, nhích gần khi tuyệt chiêu (cut-in 0,6 s), kéo xa khi cả đợt vào. Không xoay/zoom.
+- Nhân vật v4, quái GLB, VFX/SFX hiện có; giảm tải VFX theo số đơn vị; tốc độ ×1/×2/×4 (chỉ phát lại), nút Bỏ qua, Chế độ tiết kiệm (ẩn 3D).
+- Màn: Build, Nâng Cấp, Ải, Lò Luyện Bảo, Túi đồ, Luận Đạo Đài; HUD trận Thủy Mặc. Mọi màn mở trên cùng một cảnh 3D (Đài Thí Luyện) với React UI chồng lên.
+- Ngân sách cảnh sân khấu: ≤ 80 draw call, ≤ 330k tam giác (ngân sách chung `docs/handbook/commands.md`).
+
+## 14. Kiến trúc mục tiêu
+
+```
+packages/shared/src/idle/   (đã có types + validate; P2: simulateBattle, stats, damage, tactics, forge, offline, pvp)
+packages/content/data/idle/ ores, blueprints, stages, bosses, tactics (đã có mẫu)
+apps/server/src/idle/       (P4) IdleService, ForgeService, OfflineService, PvpService, SeasonService, ledger, HubRoom
+apps/client/src/            (P3) cảnh sân khấu, trình phát nhật ký, ui/idle/{build,forge,bag,stages,arena,hud}
+```
+
+Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một room `HubRoom` Colyseus (xác thực Google, chat, bảng vàng, phát nhật ký); các lệnh (`farm.start`, `forge`, `pvp.attack`…) đi qua tin nhắn có `reqId`. DB: thu gọn `characters` (bỏ vị trí/phòng/quest), thêm `blueprints`, `stage_progress`, `pvp_*`; `DATA_VERSION` +1; reset tiến trình có sao lưu (Q1). Chi tiết bảng ở kế hoạch gốc, mục 6.3.
+
+## 15. Lộ trình và cổng
+
+| Phase | Nội dung | Cổng |
+| --- | --- | --- |
+| P1 (đang làm) | Trang này, schema + dữ liệu mẫu, glossary + soát lore, X0, soát PR #965 | **G1: duyệt GDD** (sau đó gắn tag lưu trữ) |
+| P2 | Mô phỏng headless, `idle:balance`, `idle:progress`, golden test, Kiếm tu + Thể tu, 10 Ải + 1 Ải Chủ | G2: duyệt số liệu |
+| P3 | Vertical Slice trong Đài Thí Luyện (`?game=idle`, server mock cục bộ) | G3: chơi thử (sau G3 mới xóa hàng loạt X1+) |
+| P4 | Server/DB thật, ledger, `netcode-reviewer`, bot 100 | cùng G3 |
+| P5 | Nội dung 9 hướng tu, 9 cảnh giới, Tháp | G4a |
+| P6 | Luận Đạo Đài | G4 |
+| P7 | Tông Môn Ải Chủ, đồng hành, Đan Lô, quà tặng, nhiệm vụ ngày | tùy |
+| P8 | Xóa X1–X5, dọn docs, tải 100 bot | G5: phát hành |
+
+**Xóa an toàn:** gắn tag annotated + nhánh lưu trữ ngay sau G1 (không viết lại lịch sử); X1 UI cốt truyện/quest/NPC/minimap, X2 bản đồ/bí cảnh/Cửu Kiều/level, X3 netcode thế giới, X4 AI quái theo vị trí/party/duel/death, X5 docs/`CLAUDE.md`/asset GC (duyệt riêng). Đồ thị phụ thuộc và thứ tự: tài liệu X0 (artifact phiên -333). Sandbox (`dien_vo`, `practice`) và địa hình mượn của `cuu_kieu` phải giữ cho tới khi Đài Thí Luyện độc lập.
+
+## 16. Còn mở cho P2
+
+1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance`.
+2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): hai ý có thể tái dùng là giảm dần hiệu lực khống chế và bị động chọn theo bậc 12/20/28, **quy đổi sang tick**; phần nạp/giữ, phản đòn, cửa nối không dùng.
+3. Xung đột tên `Đan Lô` (công trình P7) với chiêu `skl_dan_lo`.
+4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.

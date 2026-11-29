@@ -14,5 +14,6 @@ import './checkparts/portals';
 import './checkparts/trib';
 import './checkparts/fabao';
 import './checkparts/credits';
+import './checkparts/idle';
 import './checkparts/i18nOrphans';
 import './checkparts/final';

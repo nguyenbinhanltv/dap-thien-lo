@@ -152,8 +152,7 @@
     "dao_ngan": "Đao ngấn",
     "co_doc": "Cổ độc",
     "cam_an": "Cấm ấn",
-    "loi_an": "Lôi ấn",
-    "co_doc": "Cổ độc"
+    "loi_an": "Lôi ấn"
   },
   "resources": {
     "kiem_y": "Kiếm ý",
@@ -938,6 +937,59 @@
       "boss_dao_linh": "Đạo Linh",
       "boss_lo_linh": "Lộ Linh",
       "mon_lo_anh": "Lộ Ảnh"
+    }
+  },
+  "idle": {
+    "terms": {
+      "game": "Đạp Thiên Lộ",
+      "blueprint": "Đồ Phổ",
+      "blueprintShard": "mảnh Đồ Phổ",
+      "ore": "Khoáng Thạch",
+      "stage": "Ải",
+      "tier": "Tầng",
+      "stageBoss": "Ải Chủ",
+      "breakthrough": "Đột Phá",
+      "trial": "Thí Luyện",
+      "trialHall": "Đài Thí Luyện",
+      "tower": "Đạp Thiên Tháp",
+      "arena": "Luận Đạo Đài",
+      "arenaRank": "Đạo Vị",
+      "arenaCoin": "Đạo Bài",
+      "shadow": "Phân Ảnh",
+      "tactic": "Pháp Lệnh",
+      "seclusion": "Bế Quan",
+      "meridian": "Kinh Mạch",
+      "meridianAtk": "Công Mạch",
+      "meridianDef": "Thủ Mạch",
+      "meridianLife": "Mệnh Mạch",
+      "forge": "Luyện Bảo",
+      "autoForge": "Tự Luyện Bảo",
+      "furnace": "Lò Luyện Bảo",
+      "gather": "Tụ Linh Trận",
+      "harvest": "Thu Hoạch",
+      "power": "Lực chiến",
+      "sectBoss": "Tông Môn Ải Chủ",
+      "alchemyFurnace": "Đan Lô"
+    },
+    "ores": {
+      "kt_thanh_mach": "Thanh Mạch Thạch",
+      "kt_huyen_thiet": "Huyền Thiết Thạch"
+    },
+    "blueprints": {
+      "dp_kiem_thanh_mach": "Đồ Phổ Thanh Mạch Kiếm",
+      "dp_bao_thanh_mach": "Đồ Phổ Thanh Mạch Bào",
+      "dp_ho_uyen_huyen_thiet": "Đồ Phổ Huyền Thiết Hộ Uyển"
+    },
+    "stages": {
+      "ai_ngung_khi_1": "Tập Khí Cốc",
+      "ai_ngung_khi_2": "Thanh Mạch Hạp",
+      "ai_truc_co_1": "Huyền Thiết Nguyên"
+    },
+    "bosses": {
+      "ac_han_giao": "Hàn Giao Thủ Ải",
+      "ac_kiem_khoi_10": "Kiếm Khôi Gác Ải",
+      "ac_kiem_khoi": "Kiếm Khôi Phá Cảnh",
+      "ac_huyet_lang_vuong": "Huyết Lang Vương Ải"
     }
   }
 }

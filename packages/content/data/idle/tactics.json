@@ -1,0 +1,67 @@
+[
+  {
+    "id": "pl_kiem_tu_mac_dinh",
+    "path": "kiem_tu",
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_van_kiem_quy_tong",
+        "when": {
+          "kind": "target_elite"
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_hoanh_kiem_pha_mach",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_phi_kiem_truy_hon",
+        "when": {
+          "kind": "mark_has",
+          "mark": "kiem_an"
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_phi_kiem_truy_hon",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pl_the_tu_mac_dinh",
+    "path": "the_tu",
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_kim_cuong_bat_hoai",
+        "when": {
+          "kind": "hp_below",
+          "n": 0.5
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_tran_son_an",
+        "when": {
+          "kind": "targets_gte",
+          "n": 2
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_thiet_bich_xung",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
+  }
+]
