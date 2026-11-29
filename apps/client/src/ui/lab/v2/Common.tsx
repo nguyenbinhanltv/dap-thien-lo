@@ -56,3 +56,13 @@ export function useGame<T>(read: (g: Game) => T, ms = 250): T | null {
   }, [ms]);
   return v;
 }
+
+/** Thanh tiến độ nhỏ (nền kit, chỉ biến `--u-*`); `frac` 0..1. */
+export function MiniBar({ frac, label, tone }: { frac: number; label: string; tone?: string }) {
+  return (
+    <div className="lab2-bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(frac * 100)} aria-valuemin={0} aria-valuemax={100} data-tone={tone}>
+      <i style={{ width: Math.max(0, Math.min(1, frac)) * 100 + '%' }} />
+    </div>
+  );
+}
+

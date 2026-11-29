@@ -9,6 +9,7 @@ import { labEvent } from './labBus';
 import { Hub, SetPicker, Spawner } from './ScreensA';
 import { BUDGET, HudOverlay, LogMetrics, RoomLight, Timeline } from './ScreensB';
 import { KitSpecimen } from './Kit';
+import { AutoBattle, BuildTrial } from './ScreensC';
 import { type Screen, SCREENS, lab2Hud, lab2Screen, useHudOn, useScreen } from './nav';
 import { budgetTone } from './model';
 import './labv2.css';
@@ -53,7 +54,7 @@ export function LabV2() {
   }, [open]);
   if (!open || !allowed || !d) return null;
   const body = (k: Screen) =>
-    k === 'hub' ? <Hub /> : k === 'set' ? <SetPicker /> : k === 'spawn' ? <Spawner /> : k === 'time' ? <Timeline /> : k === 'room' ? <RoomLight /> : k === 'log' ? <LogMetrics perf={d.perf} /> : <KitSpecimen />;
+    k === 'hub' ? <Hub /> : k === 'auto' ? <AutoBattle /> : k === 'build' ? <BuildTrial /> : k === 'set' ? <SetPicker /> : k === 'spawn' ? <Spawner /> : k === 'time' ? <Timeline /> : k === 'room' ? <RoomLight /> : k === 'log' ? <LogMetrics perf={d.perf} /> : <KitSpecimen />;
   return (
     <>
       <div className="lab2-panel" data-testid="lab2-panel" data-screen={screen}>

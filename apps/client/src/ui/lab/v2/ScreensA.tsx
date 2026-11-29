@@ -14,6 +14,8 @@ import { matchAll } from './model';
 import { type Screen, lab2Screen } from './nav';
 
 const GROUPS: { screen: Screen; key: string }[] = [
+  { screen: 'auto', key: 'auto' },
+  { screen: 'build', key: 'build' },
   { screen: 'set', key: 'set' },
   { screen: 'spawn', key: 'spawn' },
   { screen: 'time', key: 'time' },

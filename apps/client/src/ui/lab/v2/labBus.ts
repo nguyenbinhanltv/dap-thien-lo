@@ -3,14 +3,11 @@ import { type LabEvent, pushEvent, dpsWindow } from './model';
 
 /**
  * Kho sự kiện của HUD thử (labui v2, S4/S7): engine đẩy sát thương của MÌNH vào đây (một dòng ở `onDmg`), giao diện tự thêm dòng chiêu/hồi chung.
- * Chỉ giữ vài chục dòng trong bộ nhớ, không gửi gì lên server. `combo` là chỗ chừa cho cửa nối (cơ chế M4 của -326): khi có API thì gán hàm đọc
- * `{ left, total }` (giây) vào `labBus.combo`, HUD thử sẽ hiện thanh Cửa nối; chưa gán thì thanh hiện "chưa có".
+ * Chỉ giữ vài chục dòng trong bộ nhớ, không gửi gì lên server. Chỉ dùng dữ liệu có sẵn (không có cơ chế điều khiển trực tiếp như cửa nối/né).
  */
 export const labBus = {
   events: [] as LabEvent[],
   hits: [] as { at: number; n: number }[],
-  /** Đọc cửa nối do server giữ (M4); null = cơ chế chưa có. */
-  combo: null as null | (() => { left: number; total: number } | null),
   ver: 0,
 };
 const subs = new Set<() => void>();

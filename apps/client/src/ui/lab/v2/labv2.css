@@ -490,3 +490,14 @@
   padding: 6px;
   background: var(--u-tm-ink);
 }
+.lab2-bar[data-tone='foe'] i {
+  background: var(--u-tm-ink);
+}
+.lab2-sides {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lab2-panel .mono {
+  font-family: var(--u-font-body);
+}
