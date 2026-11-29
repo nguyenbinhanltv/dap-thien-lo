@@ -1,7 +1,7 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import { paintedProp } from '../../render/painted/props';
 import * as THREE from 'three/webgpu';
-import { KIEM_TRUNG, padsOfLevel, vdGateYaw, terrainOf, propsOf, SECT, tribDef, MF_FACE, MF_FACE_T, MS_DEAD } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, isPracticeRoom, KIEM_TRUNG, padsOfLevel, vdGateYaw, terrainOf, propsOf, SECT, tribDef, MF_FACE, MF_FACE_T, MS_DEAD } from '@dtl/shared';
 import { heightAt, levelAssets, levelId, levelTerrain } from '../../base/levelCtx';
 import { LEVELS, MONSTER, t } from '@dtl/content';
 import { get } from '../../ui/store';
@@ -72,6 +72,7 @@ import { FLAGS } from '../../base/flags';
 import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { kieuIndex, startKieuRoomFx } from '../fx/kieuRoomFx';
 import { DienVoRoom } from '../world/dienVoRoom';
+import { DienVoRoomV2 } from '../world/dienVoRoomV2';
 import { LANTERN_LIGHT, QUALITY, isWebGPU, isWorldRoom } from './common';
 import { DA_FLAME, DA_LAMP_K } from './daMood';
 import type { Game } from '../engine';
@@ -317,7 +318,7 @@ function moodOf(_eng: Game, id: string): GradingName {
   if (URL_MOOD) return moodVariant(m as GradingName, URL_MOOD);
   // Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): mọi level lấy biến thể ĐÊM của bộ mood riêng (level mood cố định như bí cảnh giữ nguyên).
   // Sandbox ?style=thuymac: phòng tập ban ngày (giấy trắng), không nhuộm lam ánh trăng.
-  if (FLAGS.thuymac && id === 'dien_vo') return moodVariant(m as GradingName, 'day');
+  if (FLAGS.thuymac && isPracticeRoom(id)) return moodVariant(m as GradingName, 'day');
   if (FLAGS.da) return moodVariant(m as GradingName, 'night');
   return m as GradingName;
 }
@@ -481,6 +482,17 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
     // Thiên Lộ Giới (TN-7): đường lát đá + lan can, chuỗi cầu vòm trên biển mây, hub có mái, cổ thụ, cỏ lau, thác (dùng chung ô `vdWonders` để dọn).
     eng.vdWonders = new CkWonders({ heightAt: (x, z) => heightAt(x, z), seaY: levelTerrain().def.seaY ?? 0 });
     eng.scene.add(eng.vdWonders.group);
+  }
+  if (id === DIEN_VO_V2_LEVEL) {
+    // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): sàn 56 × 56 m, dốc/bậc/tường, khối tạm cho vật cần Tripo (dùng chung ô `vdWonders` để dọn).
+    eng.vdWonders = new DienVoRoomV2({
+      heightAt: (x, z) => heightAt(x, z),
+      zoneName: (z) => t('dienvo.zone.' + z),
+      rulerLabel: (m) => t('dienvo.ruler.m', { n: m }),
+      font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
+    });
+    eng.scene.add(eng.vdWonders.group);
+    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE);
   }
   if (id === 'dien_vo') {
     // Diễn Võ Trường (phòng tập GM): sàn đá đều màu có ranh và tên sáu khu (dùng chung ô `vdWonders` để dọn).

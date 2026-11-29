@@ -9,7 +9,8 @@
 | Cờ `?room=v2`, `?loco=v2`, `?skills=v2`, `?labui=v2` | **khung M0**: có trong `FLAG_DOCS`/`readFlags` (`apps/client/src/base/flags.ts`: `roomV2`, `locoV2`, `skillsV2`, `labuiV2`), mặc định **tắt**, chưa có hành vi |
 | Quy chuẩn asset vẽ tay + `pnpm sbx:check` | xong (`docs/handbook/hand-painted-standard.md`) |
 | Khung bộ chiêu mở rộng | khung (`docs/handbook/skill-design.md`) |
-| Concept M1 (Codex), animation, layout, UI | chưa làm; prompt M1 chuẩn bị sẵn, **chờ người dùng duyệt credit từng nhóm** |
+| M3 map: layout + collider + hình (`?room=v2`, level `dien_vo_v2`, vào bằng `/gm dvt v2`) | **xong PR1–PR2** (#966, #967); chưa đổi mặc định (cổng G3 người dùng duyệt) |
+| Concept M1 (Codex), animation, UI | chưa làm; prompt M1 chuẩn bị sẵn, **chờ người dùng duyệt credit từng nhóm** |
 
 Mọi thứ của v2 nằm sau cờ; mặc định cũ giữ nguyên tới khi người dùng duyệt đổi (Q14: v2 **thay** Sandbox cũ khi duyệt, giữ cờ lùi một thời gian).
 
@@ -42,7 +43,15 @@ Ngân sách: ≤ 80 draw call, ≤ 330k tam giác, texture ≤ 400 MB, CPU ≤ 3
 
 Cờ + đường lùi cho mọi thay đổi hành vi; số đo trước/sau (`roomperf`, `labui`, cổng VFX `--repeat 3`); asset qua `sbx:check` rồi lò rèn; chuỗi qua i18n; tên chiêu/vật qua `glossary.json`; ảnh duyệt ở artifact phiên, không commit.
 
-## 6. labui v2 (M3 phần UI, `?labui=v2`)
+## 6. M3 map — layout v2 đã dựng (29/11, worker -330)
+
+- **Nguồn:** `packages/shared/src/props.dienvo.v2.ts` (khu, dốc/bậc/tường, vật Tripo, điểm gọi quái, thước, mặt sàn); hình ở `apps/client/src/game/world/dienVoRoomV2.ts`; test bot `packages/content/src/dienvoV2.test.ts` (stepMove đi qua dốc 10°/20°, cầu thang, bậc thấp, tường, hố đám đông, đường thước).
+- **Vào phòng:** `/gm dvt v2` hoặc `/gm dvt v2-<khóa>`; dưới `?room=v2` nút vào Sandbox gửi `dvt v2`. Phòng cũ `dien_vo` không đổi.
+- **Ảnh/đo:** `pnpm shots sbxv2 --out <thư mục> --query style=thuymac` (10 khu). Số đo sơ bộ (high, WebGPU, Thủy Mặc): 32–33 draw, ~67k tam giác, 0 lỗi console; **chưa** có số roomperf/ms chuẩn so baseline -327.
+- **Chờ Tripo (khối tạm đang đứng thay, id ổn định):** `sbx_prop_cong_v01`, `_buc_boss_`, `_den_da_`, `_bia_`, `_tru_do_`, `_coc_tap_`, `_cau_thang_`, `_da_ngang_`, `_da_dung_`, `_da_cum_`, `_tung_`, `_bang_chien_tich_` (kích thước ở `SBX_PROP_DEFS`). Bục boss 0,4 m chưa có collider vì quái đứng theo `groundAt`.
+- **Còn mở:** texture Codex d01–d07/e01–e03 qua lò rèn → KTX2 (ảnh nguồn là bảng concept 2×2/chroma, cần cắt + làm liền mí, cần toktx và `assets:push`); nối 3 preset ánh sáng buồng sáng (dữ liệu `DV2_LIGHT_PRESETS`); đo `roomperf` + cổng VFX trên nền mới; ảnh trước/sau.
+
+## 7. labui v2 (M3 phần UI, `?labui=v2`)
 
 Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS `ui/lab/v2/labv2.css`, `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx` thay `DebugPanel` khi có cờ). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Mặc định tắt; bảng F3 cũ không đổi.
 

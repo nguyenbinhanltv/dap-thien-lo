@@ -107,11 +107,16 @@ export function arcPts(cx: number, cy: number, rad: number, start: number, sweep
 }
 
 /** Nướng nét cọ khô lên canvas sàn: ranh khu (vòng và khung), mép sân và lối vào phía nam. `ppm` điểm ảnh mỗi mét. */
-export function paintThuyMacBrush(ctx: CanvasRenderingContext2D, ppm: number): void {
-  const px = (x: number, z: number): Pt => [(x - DIEN_VO_CENTER.x + DIEN_VO_HALF) * ppm, (z - DIEN_VO_CENTER.z + DIEN_VO_HALF) * ppm];
-  const W = DIEN_VO_HALF * 2 * ppm;
+export function paintThuyMacBrush(
+  ctx: CanvasRenderingContext2D,
+  ppm: number,
+  zones: readonly { x: number; z: number; r?: number; hx?: number; hz?: number }[] = DIEN_VO_ZONES,
+  half: number = DIEN_VO_HALF,
+): void {
+  const px = (x: number, z: number): Pt => [(x - DIEN_VO_CENTER.x + half) * ppm, (z - DIEN_VO_CENTER.z + half) * ppm];
+  const W = half * 2 * ppm;
   let seed = 100;
-  for (const z of DIEN_VO_ZONES) {
+  for (const z of zones) {
     const [cx, cy] = px(z.x, z.z);
     if (z.r) {
       // Vòng ranh: hai nét cung nối nhau, một nét dày một nét mảnh lệch pha.
@@ -141,7 +146,7 @@ export function paintThuyMacBrush(ctx: CanvasRenderingContext2D, ppm: number): v
   ];
   for (let i = 0; i < 4; i++) dryStroke(ctx, linePts(e[i]!, e[(i + 1) % 4]!, 2.5, seed++), { w: Math.max(6, 0.3 * ppm), color: THUYMAC.ink, alpha: 0.7, seed: seed++, dry: 0.5 });
   // Lối vào: hai nét dọc hai bên, ngắn hơn.
-  const [gx, gy] = px(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z + DIEN_VO_HALF);
+  const [gx, gy] = px(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z + half);
   for (const s of [-1, 1] as const) dryStroke(ctx, linePts([gx + s * 3 * ppm, gy - band], [gx + s * 3 * ppm, gy - 8 * ppm], 1.5, seed++), { w: Math.max(5, 0.22 * ppm), color: THUYMAC.verdigris, alpha: 0.75, seed: seed++ });
 }
 
@@ -188,7 +193,7 @@ function leafTexture(): HTMLCanvasElement {
  * Lá vàng kim tuyến lác đác: một `InstancedMesh`. Rải dọc mép sân (cả trong lẫn ngoài), quanh các góc và dọc lối vào; mỗi chiếc nằm gần như phẳng,
  * xoay ngẫu nhiên. `heightAt` cho độ cao mặt đất (sàn cao hơn mặt đất `lift`).
  */
-export function buildGoldLeaves(heightAt: (x: number, z: number) => number, count = 90): { mesh: THREE.InstancedMesh; dispose(): void } {
+export function buildGoldLeaves(heightAt: (x: number, z: number) => number, count = 90, half: number = DIEN_VO_HALF): { mesh: THREE.InstancedMesh; dispose(): void } {
   const tex = new THREE.CanvasTexture(leafTexture());
   tex.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.PlaneGeometry(1, 1);
@@ -205,7 +210,7 @@ export function buildGoldLeaves(heightAt: (x: number, z: number) => number, coun
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   const e = new THREE.Euler();
-  const H = DIEN_VO_HALF;
+  const H = half;
   for (let i = 0; i < count; i++) {
     // Chọn cạnh, vị trí dọc cạnh, độ lệch vào trong (0..4 m) hoặc ra ngoài (0..1,2 m); cụm 3–4 chiếc quanh một điểm cho tự nhiên.
     const side = Math.floor(r() * 4);
