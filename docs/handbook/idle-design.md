@@ -287,6 +287,6 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 ## 16. Còn mở cho P2
 
 1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance` (đã có bản khởi điểm, xem 12.1; G2 duyệt).
-2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): hai ý có thể tái dùng là giảm dần hiệu lực khống chế và bị động chọn theo bậc 12/20/28, **quy đổi sang tick**; phần nạp/giữ, phản đòn, cửa nối không dùng.
-3. Xung đột tên `Đan Lô` (công trình P7) với chiêu `skl_dan_lo`.
+2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): giảm dần hiệu lực khống chế đã chép sang `idle/cc.ts` (quy đổi tick, P2 PR1); bị động chọn theo bậc 12/20/28 chưa cần ở P2, sẽ chép từ nhánh của #965 khi làm bị động ở P5; nạp/giữ, phản đòn, cửa nối không dùng.
+3. **Đan Lô** (công trình P7) trùng tên chiêu `skl_dan_lo`: đổi tên công trình, giữ tên chiêu cũ tới khi dữ liệu chiêu cũ bị xóa ở đợt X. Đề xuất: **Luyện Đan Phòng** (ưu tiên, cùng họ "Lò Luyện Bảo") hoặc **Đan Thất**. Chưa làm; chốt khi vào P7 rồi sửa `glossary.json` (`idle.terms.alchemyFurnace`).
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.
