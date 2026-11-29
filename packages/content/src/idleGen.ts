@@ -151,6 +151,16 @@ const tactics = [
       rule(3, 'skl_tran_son_an', { kind: 'ready' }),
     ],
   },
+  {
+    id: 'pl_dan_su_mac_dinh',
+    path: 'dan_su',
+    rules: [
+      rule(0, 'skl_ngung_dan_ho_the', { kind: 'hp_below', n: 0.6 }),
+      rule(1, 'skl_hoi_xuan_quyet', { kind: 'hp_below', n: 0.7 }),
+      rule(2, 'skl_dan_hoa_phong_tran', { kind: 'targets_gte', n: 3 }),
+      rule(3, 'skl_dan_hoa_vu', { kind: 'ready' }),
+    ],
+  },
 ];
 
 const dir = fileURLToPath(new URL('../data/idle/', import.meta.url));

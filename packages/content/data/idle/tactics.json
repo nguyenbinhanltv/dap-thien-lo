@@ -82,5 +82,42 @@
         }
       }
     ]
+  },
+  {
+    "id": "pl_dan_su_mac_dinh",
+    "path": "dan_su",
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_ngung_dan_ho_the",
+        "when": {
+          "kind": "hp_below",
+          "n": 0.6
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_hoi_xuan_quyet",
+        "when": {
+          "kind": "hp_below",
+          "n": 0.7
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_dan_hoa_phong_tran",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_dan_hoa_vu",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
   }
 ]
