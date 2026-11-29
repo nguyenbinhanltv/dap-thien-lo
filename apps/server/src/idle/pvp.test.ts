@@ -165,6 +165,7 @@ describe('luận đạo: trận', () => {
     const first = svc.handle(a, m);
     const again = svc.handle(a, m);
     expect(again).toBe(first);
+    expect((sqlite.prepare("SELECT COUNT(*) AS n FROM pvp_match").get() as { n: number }).n).toBe(1);
     expect((sqlite.prepare('SELECT COUNT(*) AS n FROM pvp_match').get() as { n: number }).n).toBe(1);
   });
 
