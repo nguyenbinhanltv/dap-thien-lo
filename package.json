@@ -40,6 +40,7 @@
     "assets:grass-cards": "pnpm --filter @dtl/asset-pipeline exec tsx src/grass-cards.ts",
     "assets:hires": "pnpm --filter @dtl/asset-pipeline exec tsx src/hires.ts",
     "dye:preview": "pnpm --filter @dtl/asset-pipeline exec tsx src/dye-preview.ts",
+    "sbx:check": "pnpm --filter @dtl/asset-pipeline exec tsx src/sbx-check.ts",
     "assets:validate": "pnpm --filter @dtl/asset-pipeline run validate",
     "assets:lock": "pnpm --filter @dtl/asset-pipeline run lock",
     "assets:push": "pnpm --filter @dtl/asset-pipeline run push",

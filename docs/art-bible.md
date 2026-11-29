@@ -368,6 +368,9 @@ Nguồn sự thật chi tiết nằm tại [`docs/handbook/da-canh.md`](handbook
 - **Dạ Họa (`?style=dahoa`, hướng hình ảnh chính chốt 2026-11-27):** bật đồng thời `FLAGS.painted` (nền vẽ tay: đất, cỏ, cây, đá hai tông, Kuwahara, hậu kỳ tối giản) và `FLAGS.da` (mood đêm theo trận, nhân vật và quái — không phải môi trường — tô 3 bậc `toonBands` và có viền mực vỏ lộn ngược `InkHulls`, trần **16 thể**, cùng lớp tối quanh trận). Trong chế độ này, các mục 3 (vật liệu PBR nền), 5 (ACES, chỉnh màu, hạt phim) và mục 8 điều cấm 3 (cel/viền mực trên nhân vật và quái) được miễn theo ngoại lệ có phạm vi.
 - **Họa Cảnh thuần (`?style=painted`):** giữ lại làm cờ thành phần / đối chiếu (`?style=da` đứng riêng đã bỏ 29/11); kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Mặc định game vẫn là bản v3 (mục 1–10) cho tới khi Dạ Họa hoàn tất bước D5.
 
+- **Ảnh do AI sinh (Codex) — quy tắc nguồn gốc (chốt 2026-11-29, thay "không ảnh AI vào repo"):** ảnh AI **chỉ vào game qua lò rèn và phải có meta nguồn gốc**. Ảnh gốc/bảng concept không commit (artifact phiên hoặc `dtl-asset-source`); chỉ bản đã qua `vfx-forge`/`sprite-pack`/`assets:optimize` lên R2 và sổ khóa `assets/asset-lock.json`; mỗi asset có `assets/source/hp/<id>/meta.json` (`source`, `promptHash` bắt buộc với Codex, ngày, giấy phép "dự án sở hữu"). Chuẩn đo được (kích thước, palette Thủy Mặc ΔE ≤ 8, cấm đỏ/cam, sprite xám đơn sắc, lề atlas) và công cụ `pnpm sbx:check`: [`docs/handbook/hand-painted-standard.md`](handbook/hand-painted-standard.md).
+- **Sandbox v2 (Thủy Mặc, chốt 2026-11-29):** môi trường Sandbox được dùng texture vẽ tay (Codex ~85%, Claude vẽ bằng code ~15%: 18 hình chủ đạo) và hero prop Tripo do người dùng dựng từ concept; mô-đun kiến trúc tông môn vẫn bpy thủ tục (mục 8.9 giữ nguyên cho phần còn lại của game). Môi trường không dùng đỏ/cam (kể cả ấn son, đèn lồng đỏ). Kế hoạch: [`docs/handbook/sandbox-v2.md`](handbook/sandbox-v2.md).
+
 ## 12. Nhật ký thay đổi
 
 | Ngày | Phiên bản | Thay đổi |
@@ -379,3 +382,4 @@ Nguồn sự thật chi tiết nằm tại [`docs/handbook/da-canh.md`](handbook
 | 2026-11-16 | 3 | Mục 7: chốt ngôn ngữ UI (nền mực `#0D1117` 80%, viền kim `#C8A96E`, ngọc `#38BDF8`), phóng UI theo màn hình |
 | 2026-11-25 | 3 | Thêm hướng phụ Họa Cảnh (`?style=painted`) |
 | 2026-11-27 | 3 | Chốt **Dạ Họa (`?style=dahoa`)** là hướng hình ảnh chính thay Họa Cảnh thuần và Dạ Cảnh thuần; trần `InkHulls` 16 thể; cập nhật Mục 7 sang UI Kit 2.0 `--u-*` |
+| 2026-11-29 | 3 | Mục 11: quy tắc nguồn gốc ảnh AI (chỉ qua lò rèn + meta, thay "không ảnh AI vào repo"), ngoại lệ Sandbox v2 (texture vẽ tay, hero prop Tripo) |

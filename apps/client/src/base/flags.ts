@@ -129,6 +129,14 @@ interface Flags {
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
+  /** `?room=v2`: Sandbox v2 (Thủy Mặc Thí Luyện Đài, docs/handbook/sandbox-v2.md). Khung M0; mặc định tắt. */
+  roomV2: boolean;
+  /** `?loco=v2`: máy trạng thái di chuyển v4 mới (clip bắt đầu/dừng/đảo chiều/nhảy bốn pha). Khung M0; mặc định tắt. */
+  locoV2: boolean;
+  /** `?skills=v2`: bộ chiêu mở rộng (docs/handbook/skill-design.md). Khung M0; mặc định tắt. */
+  skillsV2: boolean;
+  /** `?labui=v2`: UI công cụ Sandbox mới thay bảng F3 cũ. Khung M0; mặc định tắt. */
+  labuiV2: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -150,6 +158,10 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
+  room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
+  loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
+  skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
+  labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -237,6 +249,10 @@ export function readFlags(search: string): Flags {
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
+    roomV2: q.get('room') === 'v2',
+    locoV2: q.get('loco') === 'v2',
+    skillsV2: q.get('skills') === 'v2',
+    labuiV2: q.get('labui') === 'v2',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),

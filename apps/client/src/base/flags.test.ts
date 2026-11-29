@@ -32,3 +32,17 @@ describe('cờ ?style (mặc định Thủy Mặc)', () => {
     expect(FLAG_DOCS.style?.scope).toBe('diag');
   });
 });
+
+describe('cờ Sandbox v2 (khung M0, mặc định tắt)', () => {
+  it('mặc định tắt; chỉ =v2 mới bật', () => {
+    for (const k of ['roomV2', 'locoV2', 'skillsV2', 'labuiV2'] as const) expect(readFlags('')[k]).toBe(false);
+    const f = readFlags('?room=v2&loco=v2&skills=v2&labui=v2');
+    expect([f.roomV2, f.locoV2, f.skillsV2, f.labuiV2]).toEqual([true, true, true, true]);
+    expect(readFlags('?room=1&loco=v3').roomV2).toBe(false);
+    expect(readFlags('?loco=v3').locoV2).toBe(false);
+  });
+
+  it('có mô tả trong FLAG_DOCS', () => {
+    for (const k of ['room', 'loco', 'skills', 'labui']) expect(FLAG_DOCS[k]?.doc).toMatch(/v2/);
+  });
+});

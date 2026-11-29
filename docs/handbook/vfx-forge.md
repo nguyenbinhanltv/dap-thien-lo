@@ -97,7 +97,7 @@ Sự kiện timeline `{ "type": "impact", "t": 0, "frames": 1|2, "tint": "ink|wa
 
 ## Ảnh ở đâu
 
-Ảnh Codex, concept, contact sheet, ảnh phòng thử: artifact phiên hoặc `dtl-asset-source`, KHÔNG commit. Chỉ texture đã qua lò rèn (KTX2 + dòng nguồn trong manifest) vào repo.
+Ảnh Codex, concept, contact sheet, ảnh phòng thử: artifact phiên hoặc `dtl-asset-source`, KHÔNG commit. Chỉ texture đã qua lò rèn (KTX2 + dòng nguồn trong manifest) vào repo. Quy tắc nguồn gốc ảnh AI và chuẩn đo được (kích thước, palette, xám đơn sắc, lề atlas, `meta.json`, `pnpm sbx:check`): `docs/handbook/hand-painted-standard.md`.
 
 ## Việc còn mở
 
