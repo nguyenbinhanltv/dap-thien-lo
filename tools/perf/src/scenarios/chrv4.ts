@@ -1,0 +1,141 @@
+// Nhân vật v4 (Tripo, `?chr=v4`): ảnh nam/nữ trong Sandbox (Diễn Võ Trường): đứng, chạy, đòn thường 1-2-3, chiêu, né, ngự kiếm, thiền.
+//   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1]
+// `--v3 1` bỏ cờ `chr=v4` để chụp cùng khung bằng v3 (so sánh). Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
+import { opt } from '../lib/env';
+import { gm, perfSample, skipCutscene, waitInGame, waitLevel } from '../lib/game';
+import type { Scenario } from '../lib/scenario';
+import { snap } from '../lib/shot';
+import { sleep } from '../lib/devserver';
+
+export default {
+  name: 'chrv4',
+  desc: 'Nhân vật v4 Tripo: ảnh nam/nữ trong Sandbox (đứng, chạy, đòn thường, chiêu, né, ngự kiếm, thiền)',
+  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1]',
+  async run(r) {
+    const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
+    const only = opt('--only', 'idle,run,atk,cast,dodge,fly,med').split(',');
+    const v3 = !!opt('--v3', '');
+    for (const g of opt('--g', 'm,f').split(',')) {
+      const { page: pg } = await r.open({
+        name: 'V4' + g,
+        quality: 'high',
+        viewport: [w, h],
+        query: { cam: 'iso', quiet: 1, ...(v3 ? {} : { chr: 'v4' }) },
+        extra: opt('--query', ''),
+        look: { g },
+        seenIntro: true,
+        warnings: true,
+      });
+      await waitInGame(pg);
+      await skipCutscene(pg, 20);
+      await gm(pg, 'dvt');
+      await waitLevel(pg, 'dien_vo');
+      await pg.evaluate(() => window.__game!.labCamSet(9, 40));
+      await sleep(2500);
+      const tag = `${v3 ? 'v3' : 'v4'}-${g}`;
+      const press = async (code: string, ms = 120) => {
+        await pg.keyboard.down(code);
+        await sleep(ms);
+        await pg.keyboard.up(code);
+      };
+      if (only.includes('idle')) await snap(pg, r.out, `${tag}-idle.png`, { wait: 1500 });
+      if (only.includes('perf')) {
+        // Một mình trong phòng tập; đếm draw call/tam giác của khung vừa vẽ (số ms khung dưới Chromium phần mềm chỉ để so v3/v4 cùng máy, không phải ngân sách).
+        const a = await perfSample(pg);
+        await pg.keyboard.down('KeyW');
+        await sleep(600);
+        const b = await perfSample(pg);
+        await pg.keyboard.up('KeyW');
+        console.log(`[chrv4] perf ${tag} idle=${JSON.stringify(a)} run=${JSON.stringify(b)}`);
+        await pg.keyboard.down('KeyS');
+        await sleep(1400);
+        await pg.keyboard.up('KeyS');
+      }
+      if (only.includes('run')) {
+        await pg.keyboard.down('KeyW');
+        await snap(pg, r.out, `${tag}-run-a.png`, { wait: 1200 });
+        await snap(pg, r.out, `${tag}-run-b.png`, { wait: 220 });
+        await pg.keyboard.up('KeyW');
+        await pg.keyboard.down('KeyS');
+        await sleep(1500);
+        await pg.keyboard.up('KeyS');
+        await sleep(500);
+      }
+      if (only.includes('dbg')) {
+        const out = await pg.evaluate(`(() => {
+          const g = window.__game; const res = [];
+          for (const p of g.ents.players.values()) {
+            const m = p.model; const o = {};
+            for (const n of ['dtl_sword', 'Spine02', 'Head', 'R_Hand', 'Hip']) {
+              const b = m.rig.getObjectByName(n);
+              if (!b) { o[n] = null; continue; }
+              b.updateWorldMatrix(true, false);
+              const e = b.matrixWorld.elements;
+              o[n] = [e[12], e[13], e[14]].map((v) => Math.round(v * 1000) / 1000);
+            }
+            o.parent = m.rig.getObjectByName('dtl_sword') && m.rig.getObjectByName('dtl_sword').parent.name;
+            o.rootScale = m.root.scale.toArray();
+            const holder = m.inner.children.find((c) => c.children.length === 1 && c.children[0].isMesh && !c.children[0].isSkinnedMesh);
+            if (holder) {
+              const mesh = holder.children[0];
+              mesh.geometry.computeBoundingBox();
+              const bb = mesh.geometry.boundingBox;
+              o.holder = { matrix: holder.matrix.elements.map((v) => Math.round(v * 1000) / 1000), meshScale: mesh.scale.toArray(), meshPos: mesh.position.toArray(), bb: [bb.min.toArray(), bb.max.toArray()].map((a) => a.map((v) => Math.round(v * 1000) / 1000)) };
+            }
+            res.push(o);
+          }
+          return res;
+        })()`);
+        console.log('[chrv4] dbg', JSON.stringify(out));
+      }
+      if (only.includes('turn')) {
+        for (const [key, nm] of [['KeyD', 'right'], ['KeyS', 'front'], ['KeyA', 'left']] as const) {
+          await pg.keyboard.down(key);
+          await sleep(500);
+          await pg.keyboard.up(key);
+          await snap(pg, r.out, `${tag}-turn-${nm}.png`, { wait: 900 });
+        }
+      }
+      if (only.some((k) => ['atk', 'cast'].includes(k))) {
+        await gm(pg, 'dummy', 1800);
+        await press('Tab', 80);
+        await sleep(300);
+      }
+      if (only.includes('atk')) {
+        for (let i = 1; i <= 3; i++) {
+          await press('Digit1');
+          await snap(pg, r.out, `${tag}-atk${i}.png`, { wait: 260 });
+          await sleep(500);
+        }
+      }
+      if (only.includes('cast')) {
+        await press('Digit2');
+        await snap(pg, r.out, `${tag}-cast.png`, { wait: 350 });
+        await sleep(1200);
+      }
+      if (only.includes('dodge')) {
+        await pg.keyboard.down('KeyD');
+        await sleep(250);
+        await press('Space');
+        await snap(pg, r.out, `${tag}-dodge.png`, { wait: 160 });
+        await pg.keyboard.up('KeyD');
+        await sleep(900);
+      }
+      if (only.includes('fly')) {
+        await press('KeyF', 150);
+        await sleep(700);
+        await pg.keyboard.down('KeyD');
+        await sleep(500);
+        await snap(pg, r.out, `${tag}-fly.png`, { wait: 200 });
+        await pg.keyboard.up('KeyD');
+        await press('KeyF', 150);
+        await sleep(800);
+      }
+      if (only.includes('med')) {
+        await press('KeyZ', 150);
+        await snap(pg, r.out, `${tag}-meditate.png`, { wait: 3200 });
+      }
+      await pg.context().close();
+    }
+  },
+} satisfies Scenario;
