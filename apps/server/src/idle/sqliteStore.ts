@@ -23,7 +23,6 @@ interface Meta {
   seq: number;
   lastReq: number;
   items: Record<string, GearItem>;
-  pathChanges?: number;
 }
 
 const parse = <T>(s: string, d: T): T => {
@@ -134,7 +133,6 @@ export class SqliteIdleStore implements IdleStore {
       ...(tac.ult ? { ult: tac.ult } : {}),
       best,
       bossDone,
-      ...(Number.isInteger(meta.pathChanges) && (meta.pathChanges as number) > 0 ? { pathChanges: meta.pathChanges as number } : {}),
       ...(tw ? { tower: { season: tw.season, floor: tw.season_best, allTime: tw.best } } : {}),
       farm: stage && Number(tier) >= 1 ? { stage, tier: Number(tier), batch: 0 } : null,
       lastSettleTs: r.last_settle_ts,
@@ -142,7 +140,7 @@ export class SqliteIdleStore implements IdleStore {
   }
 
   private metaJson(s: IdleCharState): string {
-    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.pathChanges ? { pathChanges: s.pathChanges } : {}) } satisfies Meta);
+    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items } satisfies Meta);
   }
 
   /** Suy ra `IdleDelta` từ chênh lệch hai trạng thái (mọi số nguyên; `applyIdleDelta` kiểm không âm). */

@@ -16,7 +16,8 @@ import {
   rewardScale,
   simulateBattle,
   stageUnlocked,
-  pathChangeCost,
+  IDLE_PATHS,
+  isFreshIdleChar,
   TOWER_GAP_MS,
   TOWER_MAX_FLOOR,
   TOWER_MIN_LEVEL,
@@ -45,7 +46,6 @@ import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
 /** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu'] as const;
 const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang'] as const;
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
@@ -224,7 +224,8 @@ export class IdleService {
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
-      pathChange: { options: [...IDLE_PATHS], free: (st.pathChanges ?? 0) <= 0, cost: pathChangeCost(st.pathChanges ?? 0, st.level) },
+      pathLocked: !isFreshIdleChar(st),
+      pathChange: { options: [...IDLE_PATHS], free: isFreshIdleChar(st), cost: 0 },
       tower: this.towerView(s),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
@@ -362,17 +363,10 @@ export class IdleService {
       case IDLE_C.PATH: {
         if (!(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
         if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
-        const cost = pathChangeCost(s.st.pathChanges ?? 0, s.st.level);
-        if (s.st.linhThach < cost) return none(fail(rid, 'linh_thach'));
-        const next = structuredClone(s.st);
-        next.path = msg.path;
-        next.tactics = [];
-        delete next.ult;
-        next.pathChanges = (next.pathChanges ?? 0) + 1;
-        next.linhThach -= cost;
-        next.lastReq = rid;
-        if (!this.apply(s, 'path', next, cost ? { linhThach: -cost } : {})) return none(fail(rid, 'internal'));
-        s.tower = null;
+        if (!isFreshIdleChar(s.st)) return none(fail(rid, 'path_locked'));
+        // Như nhân vật mới tạo với hướng này: Pháp Lệnh/ult về mẫu, trang bị/Khoáng mặc định (fresh nên không mất gì).
+        const next = { ...structuredClone(s.st), ...newCharState(msg.path, s.st.lastSettleTs), seq: s.st.seq, lastReq: rid };
+        if (!this.apply(s, 'path', next, {})) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
       }
       case IDLE_C.TOWER: {
