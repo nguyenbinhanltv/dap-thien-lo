@@ -1,11 +1,6 @@
 // Truyền Tống Trận và điểm đánh dấu (M-4). Hằng số, bảng trận, kiểu tin nhắn dùng chung server và client.
 
 import { PLAY_BOUNDS } from './level';
-import { DOAN_MACH_PADS } from './teleport.doanmach';
-import { VAN_HAI_PADS } from './teleport.vanhai';
-import { THIEN_KHUYET_PADS } from './teleport.thienkhuyet';
-import { BAC_HOANG_PADS } from './teleport.bachoang';
-import { VAN_DINH_PADS } from './teleport.vandinh';
 
 export type { TelePad } from './teleport.types';
 import type { TelePad } from './teleport.types';
@@ -25,17 +20,6 @@ export const TELE_PADS: readonly TelePad[] = [
   { id: 'tp_ho', level: 'van_lam', zone: 'ho_suong_mu', x: 1580, z: 2070 },
   // Thiên Mạch Đài (E2-A): bệ ở sân Lạc Kiếm Tông, phía bắc Chính điện; truyền tống tới Hạ Khuyết Trạm (Đoạn Mạch Cổ Cốc).
   { id: 'tp_thien_mach', level: 'van_lam', zone: '', x: 2048, z: 1968 },
-  // Đoạn Mạch Cổ Cốc (tiền tố dm_).
-  ...DOAN_MACH_PADS,
-  // Vân Hải Phù Đảo (E3-A, tiền tố vh_).
-  ...VAN_HAI_PADS,
-  // Thiên Khuyết Cổ Thành (E4-A, tiền tố tk_).
-  ...THIEN_KHUYET_PADS,
-  // Bắc Hoang Tẫn Nguyên (DV-1, tiền tố bh_).
-  ...BAC_HOANG_PADS,
-  // Vấn Đỉnh Âm Dương Giới (TN-3, tiền tố vd_).
-  ...VAN_DINH_PADS,
-  // Thiên Lộ Giới (TN-7, tiền tố ck_).
 ];
 
 export const TELE_PAD = new Map(TELE_PADS.map((p) => [p.id, p]));

@@ -7,7 +7,7 @@ import { basePropsOf, THIEN_CONG_PROPS, TRAILS, terrainOf, thienCongColliders } 
 import { LEVELS } from './index';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const MAPS = ['van_lam', 'doan_mach', 'van_hai', 'thien_khuyet', 'bac_hoang'];
+const MAPS = ['van_lam'];
 
 describe('thiên công khai vật (PROP-1)', () => {
   it('chỉ bày ở 5 bản đồ đã duyệt, mọi id có meta.json nguồn', () => {

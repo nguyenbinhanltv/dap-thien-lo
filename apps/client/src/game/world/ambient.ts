@@ -1,6 +1,5 @@
 import { FOREST, featureWeight, KIEM_TRUNG, LAKE, SECT, VALLEY, WATER_Y } from '@dtl/shared';
-import { heightAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { bhAmbient, riftPath, type RiftPt } from './bacHoangArt';
+import { heightAt, levelId } from '../../base/levelCtx';
 import type { Particles } from '../../render/vfx/particles';
 
 /**
@@ -56,26 +55,10 @@ const COLOR = {
  * Lượng hạt mỗi giây (preset Vừa) tại vị trí (x, z) với độ cao camera so với đất `above`.
  * Hàm thuần để test: vùng nào ra loại hạt nào.
  */
-const isBh = (): boolean => levelId() === 'bac_hoang' || levelId() === 'do_kiep_bac_hoang';
 
 export function ambientRates(x: number, z: number, above: number, out?: AmbientRates, level = 'van_lam'): AmbientRates {
   const r = out ?? ({} as AmbientRates);
   for (const k of KINDS) r[k] = 0;
-  // Bắc Hoang (DV-3I): tro bay khắp nơi, tàn lửa dày dần về phía Giới Khích và bên kia; không phấn hoa, lá, cánh đào, sương xanh của Vân Lam.
-  if (level === 'bac_hoang' || level === 'do_kiep_bac_hoang') {
-    const T = levelTerrain();
-    if (bhPathFor !== T) {
-      bhPathFor = T;
-      bhPath = riftPath(T.def);
-    }
-    const a = bhAmbient(bhPath, x, z, T.def);
-    r.ash = a.ash;
-    r.ember = a.ember;
-    r.mote = a.mote;
-    const lowK = Math.max(0.3, Math.min(1, 1 - (above - 12) / 25));
-    r.ash *= lowK;
-    return r;
-  }
   // Đoạn Mạch (E2-I): cốc khô, chỉ bụi nắng thưa; không phấn hoa, sương, lá xanh (các khu Vân Lam không có ở đây).
   // MAP-2: hẻm núi lá phong, lá đỏ/cam/vàng bay chéo theo gió, dày hơn khi đứng thấp.
   if (level === 'doan_mach') {
@@ -132,8 +115,6 @@ export function ambientRates(x: number, z: number, above: number, out?: AmbientR
 }
 
 const _rates = {} as AmbientRates;
-let bhPath: RiftPt[] = [];
-let bhPathFor: unknown = null;
 
 export class AmbientParticles {
   private preset = 'medium';
@@ -256,24 +237,6 @@ export class AmbientParticles {
         break;
       }
       case 'ember': {
-        if (isBh()) {
-          // Bắc Hoang: tàn sáng tím từ khe nứt, bốc lên rồi tan.
-          ps.emit(
-            'glow',
-            x,
-            floorY + R() * 3,
-            z,
-            (R() - 0.5) * 0.3,
-            0.4 + R() * 0.35,
-            (R() - 0.5) * 0.3,
-            2.5 + R() * 2,
-            0.07,
-            0.02,
-            COLOR.rift,
-            0.8,
-          );
-          break;
-        }
         // Đốm lửa nhỏ, ấm, bay lên chậm rồi tắt.
         ps.emit(
           'glow',
@@ -309,28 +272,6 @@ export class AmbientParticles {
             COLOR.rock,
             0.5,
           );
-          break;
-        }
-        if (isBh()) {
-          // Bão tuyết nhẹ: bông tuyết nhỏ rơi nghiêng theo gió, lẫn vài hạt lấp lánh.
-          if (R() < 0.05) ps.emit('glow', x, y, z, 0, -0.1, 0, 1.5 + R(), 0.1, 0.03, COLOR.sword, 0.6);
-          else
-            ps.emit(
-              'dust',
-              x,
-              y + 4,
-              z,
-              1.4 + R() * 1.2,
-              -(0.9 + R() * 0.8),
-              0.4 + R() * 0.5,
-              5 + R() * 2,
-              0.07,
-              0.05,
-              COLOR.snow,
-              0.85,
-              0.2,
-              0.5,
-            );
           break;
         }
         if (R() < 0.06) {

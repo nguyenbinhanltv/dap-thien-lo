@@ -9,7 +9,7 @@
     "exit": { "x": 1050, "z": 556 },
     "center": { "x": 1050, "z": 510 },
     "minLevel": 31,
-    "returnLevel": "bac_hoang",
+    "returnLevel": "van_lam",
     "returnSpawn": { "x": 1050, "z": 560 },
     "waves": []
   }

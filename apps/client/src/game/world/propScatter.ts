@@ -1,12 +1,5 @@
 import { LEVELS } from '@dtl/content';
-import { scatterVanHai } from './vanHaiScatter';
-import { scatterThienKhuyet } from './thienKhuyetArt';
-import { scatterVanDinh } from './vanDinhArt';
-import { type BhScatterCtx, riftPath, scatterBacHoang } from './bacHoangArt';
-import { scatterXich, XICH_LEVEL, xichCracks } from './xichArt';
 import {
-  tribDef,
-  tribSealPos,
   propsOf,
   terrainOf,
   COLLIDERS_LAYOUT,
@@ -14,7 +7,6 @@ import {
   featureWeight,
   FOREST,
   HAND_PROPS,
-  padsOfLevel,
   THIEN_CONG_PROPS,
   hash01,
   heightAt,
@@ -334,34 +326,11 @@ export function allProps(level = 'van_lam'): PropInstance[] {
 }
 
 function allPropsRaw(level: string): PropInstance[] {
-  if (level === 'van_lam' || level === 'kiem_trung') return (cache ??= build());
-  // Bản đồ mở rộng (E2-A): prop đặt tay của level (`propsOf`), cao độ theo địa hình riêng; Đoạn Mạch (E2-I) thêm đá và cây khô rải tự động.
-  // Sân Nhật Thực Kiếp: dùng cả bố cục prop của Bắc Hoang (cùng địa hình) và thêm năm Trấn Giới Bia bằng đá thật ở đúng chỗ bia của kiếp.
-  if (level === 'do_kiep_bac_hoang') {
-    let l = levelCache.get(level);
-    if (!l) {
-      const tr = terrainOf(level);
-      const def = tribDef('anh_bien');
-      const c = LEVELS[level]!.dungeon!.center;
-      l = [...allPropsRaw('bac_hoang')];
-      for (let i = 0; i < 5; i++) {
-        const s = tribSealPos(c, def.phases[0]!.danLoi!.ring, i);
-        l.push({ id: 'prop_bia_da', x: s.x, y: tr.heightAt(s.x, s.z), z: s.z, yaw: Math.atan2(c.x - s.x, c.z - s.z) + Math.PI, s: 1.9 });
-      }
-      levelCache.set(level, l);
-    }
-    return l;
-  }
+  if (level === 'van_lam') return (cache ??= build());
   let list = levelCache.get(level);
   if (!list) {
     const tr = terrainOf(level);
     list = propsOf(level).map((h) => ({ id: h.id, x: h.x, y: tr.heightAt(h.x, h.z), z: h.z, yaw: h.yaw, s: h.s }));
-    if (level === 'doan_mach') list.push(...scatterDoanMach(list));
-    if (level === 'van_hai') list.push(...scatterVanHai(list));
-    if (level === 'thien_khuyet') list.push(...scatterTk(list));
-    if (level === 'bac_hoang') list.push(...scatterBh(list));
-    if (level === 'van_dinh') list.push(...scatterVd(list));
-    if (level === XICH_LEVEL) list.push(...scatterXichProps(list));
     levelCache.set(level, list);
   }
   return list;
@@ -371,172 +340,6 @@ const levelCache = new Map<string, PropInstance[]>();
 /** Quên danh sách prop đã dựng của một level (chế độ chỉnh phòng tập, chỉ bản dev: bố cục vừa đổi, lần vào kế phải đọc lại). */
 export function forgetProps(level: string): void {
   levelCache.delete(level);
-}
-
-/**
- * Đá và cây khô rải ở Đoạn Mạch Cổ Cốc (E2-I): lưới ô 24 m, xác định, chỉ để tô cảnh (không va chạm, như prop rải của Vân Lam).
- * Dùng lại GLB đã có (đá Vân Lam nhuộm ấm, `prop_cay_goc_kho` của PROP_LIB); tránh tâm cụm quái, tinh anh, trạm, điểm nhấn, điểm hái.
- */
-const DM_ROCKS = ['prop_da_nam', 'prop_da_dung', 'prop_da_phien'] as const;
-function scatterDoanMach(placed: readonly PropInstance[]): PropInstance[] {
-  const L = LEVELS.doan_mach!;
-  const tr = terrainOf('doan_mach');
-  const clear: Circle[] = [
-    { x: L.spawn?.x ?? 1024, z: L.spawn?.z ?? 1036, r: 46 },
-    ...(L.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 6 })),
-    ...L.spawns.filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: sp.radius + 4 })),
-    ...(L.pois ?? []).map((p) => ({ x: p.x, z: p.z, r: 12 })),
-    ...L.nodes.map((n) => ({ x: n.x, z: n.z, r: 6 })),
-    ...placed.map((p) => ({ x: p.x, z: p.z, r: 4 })),
-  ];
-  const b = tr.playBounds;
-  const out: PropInstance[] = [];
-  const CELL = 24;
-  for (let gz = Math.floor(b.z0 / CELL); gz < Math.ceil(b.z1 / CELL); gz++) {
-    for (let gx = Math.floor(b.x0 / CELL); gx < Math.ceil(b.x1 / CELL); gx++) {
-      const r0 = hash01(gx, gz, 4711);
-      const x = (gx + 0.12 + hash01(gx, gz, 4723) * 0.76) * CELL;
-      const z = (gz + 0.12 + hash01(gx, gz, 4733) * 0.76) * CELL;
-      if (x < b.x0 + 8 || x > b.x1 - 8 || z < b.z0 + 8 || z > b.z1 - 8) continue;
-      // Đám đá/cây khô theo nhiễu: thưa ở chỗ trống, dày hơn dọc sườn.
-      const n = 0.5 + (hash01(Math.floor(gx / 3), Math.floor(gz / 3), 4751) - 0.5) * 0.9;
-      const rock = r0 < 0.16 * (0.4 + n);
-      const tree = !rock && r0 > 1 - 0.045 * (0.2 + n * 1.3);
-      if (!rock && !tree) continue;
-      const h = tr.heightAt(x, z);
-      const slope = Math.abs(tr.heightAt(x + 3, z) - h) + Math.abs(tr.heightAt(x, z + 3) - h);
-      if (slope > (tree ? 4 : 7)) continue;
-      let bad = false;
-      for (const c of clear) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) bad = true;
-      for (const c of tr.colliders) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + 3) ** 2) bad = true;
-      if (bad) continue;
-      const k = hash01(gx, gz, 4783);
-      const warm = 0.92 + hash01(gx, gz, 4793) * 0.16;
-      if (tree) {
-        out.push({
-          id: 'prop_cay_goc_kho',
-          x,
-          y: h - 0.1,
-          z,
-          yaw: k * Math.PI * 2,
-          s: 0.8 + hash01(gx, gz, 4799) * 0.45,
-          sy: 0.92 + k * 0.2,
-          tint: [warm * 1.04, warm * 0.96, warm * 0.86],
-        });
-      } else {
-        const id = DM_ROCKS[Math.floor(hash01(gx, gz, 4801) * DM_ROCKS.length)]!;
-        out.push({
-          id,
-          x,
-          y: h - 0.1,
-          z,
-          yaw: k * Math.PI * 2,
-          s: 0.7 + hash01(gx, gz, 4799) * 0.9,
-          tint: [warm * 1.12, warm * 0.94, warm * 0.78],
-        });
-      }
-    }
-  }
-  return out;
-}
-
-/** Ngữ cảnh rải của Bắc Hoang (DV-3I): vòng cấm quanh trạm, cụm quái, điểm đáng chú ý, điểm hái, prop đặt tay; dùng cho đá/cột đổ và cây chết. */
-export function bhCtx(placed: readonly { x: number; z: number }[]): BhScatterCtx {
-  const L = LEVELS.bac_hoang!;
-  const tr = terrainOf('bac_hoang');
-  const clear: Circle[] = [
-    { x: L.spawn?.x ?? 1024, z: L.spawn?.z ?? 1036, r: 70 },
-    ...(L.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 6 })),
-    ...L.spawns.filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: sp.radius + 4 })),
-    ...(L.pois ?? []).map((p) => ({ x: p.x, z: p.z, r: 14 })),
-    ...L.nodes.map((n) => ({ x: n.x, z: n.z, r: 6 })),
-    ...placed.map((p) => ({ x: p.x, z: p.z, r: 5 })),
-  ];
-  return {
-    def: tr.def,
-    bounds: tr.playBounds,
-    heightAt: (x, z) => tr.heightAt(x, z),
-    clear,
-    colliders: tr.colliders,
-    path: riftPath(tr.def),
-  };
-}
-
-/** Đá tro, cột đổ, kiếm gãy ở Bắc Hoang (DV-3I): phần tính ở `bacHoangArt.ts`. */
-function scatterBh(placed: readonly PropInstance[]): PropInstance[] {
-  const tr = terrainOf('bac_hoang');
-  return scatterBacHoang(bhCtx(placed)).map((r) => ({
-    id: r.id,
-    x: r.x,
-    y: tr.heightAt(r.x, r.z) - r.sink,
-    z: r.z,
-    yaw: r.yaw,
-    s: r.s,
-    lean: r.lean,
-    tint: r.tint,
-  }));
-}
-
-/** Rễ, đá, gốc khô, cột đổ rải theo vùng và theo mặt ở Vấn Đỉnh (TN-3): phần tính ở `vanDinhArt.ts`. */
-function scatterVd(placed: readonly PropInstance[]): PropInstance[] {
-  const L = LEVELS.van_dinh!;
-  const tr = terrainOf('van_dinh');
-  const clear: Circle[] = [
-    { x: L.spawn?.x ?? 1024, z: L.spawn?.z ?? 1036, r: 90 },
-    ...(L.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 6 })),
-    ...L.spawns.filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: sp.radius + 4 })),
-    ...(L.pois ?? []).map((p) => ({ x: p.x, z: p.z, r: 14 })),
-    ...(L.spots ?? []).map((p) => ({ x: p.x, z: p.z, r: 10 })),
-    ...padsOfLevel('van_dinh').map((p) => ({ x: p.x, z: p.z, r: 12 })),
-    ...L.nodes.map((n) => ({ x: n.x, z: n.z, r: 6 })),
-    ...placed.map((p) => ({ x: p.x, z: p.z, r: 5 })),
-  ];
-  return scatterVanDinh({
-    def: tr.def,
-    bounds: tr.playBounds,
-    heightAt: (x, z) => tr.heightAt(x, z),
-    clear,
-    colliders: tr.colliders,
-  }).map((r) => ({
-    id: r.id,
-    x: r.x,
-    y: tr.heightAt(r.x, r.z) - r.sink,
-    z: r.z,
-    yaw: r.yaw,
-    s: r.s,
-    lean: r.lean,
-    tint: r.tint,
-  }));
-}
-
-/** Đá vỡ, cột đổ, tượng nghiêng ở Thiên Khuyết (E4-I): vòng cấm như Đoạn Mạch, phần tính ở `thienKhuyetArt.ts`. */
-function scatterTk(placed: readonly PropInstance[]): PropInstance[] {
-  const L = LEVELS.thien_khuyet!;
-  const tr = terrainOf('thien_khuyet');
-  const clear: Circle[] = [
-    { x: L.spawn?.x ?? 1024, z: L.spawn?.z ?? 1036, r: 60 },
-    ...(L.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 6 })),
-    ...L.spawns.filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: sp.radius + 4 })),
-    ...(L.pois ?? []).map((p) => ({ x: p.x, z: p.z, r: 14 })),
-    ...L.nodes.map((n) => ({ x: n.x, z: n.z, r: 6 })),
-    ...placed.map((p) => ({ x: p.x, z: p.z, r: 5 })),
-  ];
-  return scatterThienKhuyet({
-    def: tr.def,
-    bounds: tr.playBounds,
-    heightAt: (x, z) => tr.heightAt(x, z),
-    clear,
-    colliders: tr.colliders,
-  }).map((r) => ({
-    id: r.id,
-    x: r.x,
-    y: tr.heightAt(r.x, r.z) - r.sink,
-    z: r.z,
-    yaw: r.yaw,
-    s: r.s,
-    lean: r.lean,
-    tint: r.tint,
-  }));
 }
 
 /** Lưới tra nhanh "gần cây lớn": terrain bỏ cây thủ tục quanh cổ thụ/thông Tripo để không chồng lên nhau. */
@@ -564,30 +367,3 @@ export function nearPropTree(x: number, z: number): boolean {
   return false;
 }
 
-/** Đá dung nham nguội, cột đổ, kiếm gãy trong hẻm Xích Tẫn Khích (DV-3K): phần tính ở `xichArt.ts`; vòng cấm quanh bia, cổng vào/ra, khe mạch, prop đặt tay. */
-function scatterXichProps(placed: readonly PropInstance[]): PropInstance[] {
-  const L = LEVELS[XICH_LEVEL]!;
-  const tr = terrainOf(XICH_LEVEL);
-  const d = L.dungeon;
-  const clear = [
-    ...(d
-      ? [
-          { x: d.spawn.x, z: d.spawn.z, r: 9 },
-          { x: d.exit.x, z: d.exit.z, r: 9 },
-          { x: d.center.x, z: d.center.z, r: 16 },
-        ]
-      : []),
-    ...placed.map((p) => ({ x: p.x, z: p.z, r: 4 })),
-  ];
-  const cracks = xichCracks(tr.def, (x, z) => tr.heightAt(x, z));
-  return scatterXich({ def: tr.def, heightAt: (x, z) => tr.heightAt(x, z), clear, cracks }).map((r) => ({
-    id: r.id,
-    x: r.x,
-    y: tr.heightAt(r.x, r.z) - r.sink,
-    z: r.z,
-    yaw: r.yaw,
-    s: r.s,
-    lean: r.lean,
-    tint: r.tint,
-  }));
-}

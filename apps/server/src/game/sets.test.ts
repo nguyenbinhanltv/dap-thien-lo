@@ -72,56 +72,6 @@ describe('dữ liệu bộ', () => {
     for (const f of FORGE.filter((x) => x.id.startsWith('frg_lk_'))) expect(ITEM.get(f.output)?.set).toBe('set_lac_kiem');
   });
 
-  it('bộ bậc 4: 5 món (gồm trang sức đầu) cùng bậc 4, đủ công thức chế, đồ bậc 3 trỏ promoteTo vào đúng bộ', () => {
-    for (const [id, from] of [
-      ['set_tinh_khuyet', 'set_kinh_quang'],
-      ['set_co_thanh', 'set_van_kinh'],
-      ['set_than_tang', 'set_luu_ly'],
-    ] as const) {
-      const set = SETS.find((x) => x.id === id)!;
-      expect(set.pieces.length, id).toBe(5);
-      expect(
-        set.pieces.map((p) => ITEM.get(p)!.kind),
-        id,
-      ).toContain('head');
-      for (const pid of set.pieces) {
-        expect(ITEM.get(pid)?.tier, pid).toBe(4);
-        expect(
-          FORGE.some((f) => f.output === pid),
-          pid,
-        ).toBe(true);
-      }
-      for (const old of SETS.find((x) => x.id === from)!.pieces) expect(ITEM.get(ITEM.get(old)!.promoteTo!)?.set, old).toBe(id);
-    }
-  });
-});
-
-describe('bộ bậc 5 (E4-F)', () => {
-  it('5 món cùng bậc 5 (cấp 28), đủ công thức chế bằng Tẫn Giác, đồ bậc 4 trỏ promoteTo vào đúng bộ', () => {
-    for (const [id, from] of [
-      ['set_tran_khich', 'set_tinh_khuyet'],
-      ['set_tan_thiet', 'set_co_thanh'],
-      ['set_tinh_dan_bao', 'set_than_tang'],
-    ] as const) {
-      const set = SETS.find((x) => x.id === id)!;
-      expect(set.pieces.length, id).toBe(5);
-      expect(
-        set.pieces.map((p) => ITEM.get(p)!.kind),
-        id,
-      ).toContain('head');
-      for (const pid of set.pieces) {
-        expect(ITEM.get(pid)?.tier, pid).toBe(5);
-        expect(ITEM.get(pid)?.reqLevel, pid).toBe(28);
-        const f = FORGE.find((x) => x.output === pid);
-        expect(f, pid).toBeTruthy();
-        expect(
-          f!.inputs.some((i) => i.id === 'itm_tan_giac'),
-          pid,
-        ).toBe(true);
-      }
-      for (const old of SETS.find((x) => x.id === from)!.pieces) expect(ITEM.get(ITEM.get(old)!.promoteTo!)?.set, old).toBe(id);
-    }
-  });
 });
 
 describe('chế tạo bộ ở Thiết lão', () => {

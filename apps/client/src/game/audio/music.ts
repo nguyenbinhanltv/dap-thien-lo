@@ -17,8 +17,7 @@
 // Gỡ lỗi: chuyển trạng thái được log `[music] ...` khi chạy dev hoặc có `?debug`;
 // `window.__music.log` giữ 50 lần chuyển gần nhất, `__music.state()` xem trạng thái hiện tại.
 import { MS_ATTACK, MS_CHASE, PF_DEAD, PF_MEDITATING, PF_TRIBULATION } from '@dtl/shared';
-import { biomeAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { riftBlend } from '../world/bacHoangArt';
+import { biomeAt, levelId } from '../../base/levelCtx';
 import { hasMusicFile, musicOutput, musicPosition, playAmbient, playMusic, stemSources } from './audio';
 import type { MonVis } from '../entities/entities';
 import {
@@ -533,7 +532,7 @@ export class MusicController {
       dungeon: s.room === 'dungeon',
       biome: biomeAt(s.x, s.z),
       level: levelId(),
-      rift: levelId() === 'bac_hoang' && riftBlend(s.z - levelTerrain().def.size / 2) > 0.5,
+      rift: false,
       combat,
       boss,
       tribulation: (s.flags & PF_TRIBULATION) !== 0,

@@ -31,10 +31,6 @@ import {
   VEG_NEAR_R,
   CLIFF_SKIP,
   T,
-  ASH,
-  XICH,
-  KT,
-  PM,
   heightAt,
   isVanLam,
   onPlayWall,
@@ -441,37 +437,11 @@ export class Terrain {
   /** Bật shader mặt đất PBR khi bộ texture đã nạp; gọi lại khi đổi preset. */
   setGround(tex: GroundTextures | null, level: GroundLevel): void {
     setPaintedTheme(T.id);
-    setGroundTileBreak(XICH || ASH);
+    setGroundTileBreak(false);
     setGroundStrata(isVanLam());
-    setGroundNoSnow(KT || PM || T.id === 'van_dinh');
-    setGroundCliff(T.id === 'cuu_kieu' ? 42 : 11, T.id === 'cuu_kieu');
-    setGroundRedStrata(
-      T.id === 'doan_mach' || T.id === 'thien_khuyet' || T.id === 'van_dinh' || KT || PM,
-      // Thiên Khuyết (MAP-4): vách xám ấm ↔ nâu cát, khe nứt có vỉa vàng kim; vân từ nhiễu theo tọa độ dọc vách (hết ô caro).
-      T.id === 'doan_mach'
-        ? // Đoạn Mạch (POLISH-1): vách đá PBR thật nhuộm đỏ nâu, không dùng nhiễu tạo sọc.
-          { lo: [0.3, 0.14, 0.1], hi: [0.62, 0.4, 0.28], pbr: true }
-        : T.id === 'thien_khuyet'
-          ? { lo: [0.2, 0.18, 0.17], hi: [0.5, 0.45, 0.4], vein: [0.85, 0.6, 0.18], blocks: true }
-          : T.id === 'van_dinh'
-            ? // Vấn Đỉnh (TN-3): khối đá xếp lệch xám trung tính (mood hai mặt tự ngả lam lạnh hoặc vàng đồng), vỉa sáng ngọc lam nhạt ở khe.
-              {
-                // Mặt Âm: đá phiến tím lạnh; mặt Dương (`duong`): đá nung vàng đồng.
-                lo: [0.1, 0.09, 0.13],
-                hi: [0.4, 0.37, 0.46],
-                duong: { lo: [0.16, 0.1, 0.06], hi: [0.64, 0.45, 0.28] },
-                vein: [0.55, 0.78, 0.8],
-                tri: true,
-                center: T.def.play ? [T.def.play.cx, T.def.play.cz] : undefined,
-              }
-            : // Kiếm Trủng (DUN-1): vách xám lam lạnh, khe nứt có vỉa thép sáng.
-              KT
-              ? { lo: [0.05, 0.06, 0.08], hi: [0.17, 0.19, 0.23], vein: [0.45, 0.65, 0.8] }
-              : // Phục Mạch (DUN-1 PR2): vách sa thạch nâu đỏ sẫm, khe nứt có vỉa mạch tinh lục.
-                PM
-                ? { lo: [0.1, 0.07, 0.05], hi: [0.3, 0.2, 0.13], vein: [0.25, 0.7, 0.55] }
-                : undefined,
-    );
+    setGroundNoSnow(false);
+    setGroundCliff(11, false);
+    setGroundRedStrata(false, undefined);
     if (tex) applyGroundShader(this.material, tex, level);
     else clearGroundShader(this.material);
   }

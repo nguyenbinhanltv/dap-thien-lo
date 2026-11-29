@@ -4,20 +4,5 @@
   {"id": "npc_thiet_lao", "x": 2092, "z": 2064, "yaw": 4.1, "color": "#8c6b4f", "sells": ["itm_moc_kiem", "itm_bo_y", "itm_thiet_kiem", "itm_dao_bao", "itm_huyen_thiet_gioi", "itm_thiet_tinh", "itm_tay_luyen_thach"], "enhance": true, "recipes": true},
   {"id": "npc_mieu_cong", "x": 2010, "z": 2381, "yaw": 3.1416, "color": "#8a7d66"},
   {"id": "npc_hai_duoc", "x": 2451, "z": 2016, "yaw": 3.1416, "color": "#6f9a6b"},
-  {"id": "npc_tieu_khe", "x": 2414, "z": 2449, "yaw": 3.1416, "color": "#5f8fa0"},
-  {"id": "npc_hua_lao", "x": 1038, "z": 1048, "yaw": 3.1416, "color": "#a8864f", "level": "doan_mach", "sells": ["itm_thiet_tinh", "itm_tay_luyen_thach"], "enhance": true, "recipes": true},
-  {"id": "npc_to_van_ngu", "x": 1010, "z": 1050, "yaw": 3.1416, "color": "#587a96", "level": "doan_mach"},
-  {"id": "npc_khieu_han_son", "x": 752, "z": 962, "yaw": 3.9, "color": "#4a463e", "level": "doan_mach"},
-  {"id": "npc_lam_chieu_dung", "x": 1050, "z": 1056, "yaw": 3.1416, "color": "#d8c48a", "level": "van_hai"},
-  {"id": "npc_to_van_ngu_hai", "x": 1002, "z": 1056, "yaw": 3.1416, "color": "#587a96", "level": "van_hai"},
-  {"id": "npc_mac_chieu", "x": 1000, "z": 1044, "yaw": 3.1416, "color": "#6d6a5a", "level": "thien_khuyet"},
-  {"id": "npc_to_van_ngu_tk", "x": 1048, "z": 1044, "yaw": 3.1416, "color": "#587a96", "level": "thien_khuyet"},
-  {"id": "npc_to_van_ngu_bh", "x": 1000, "z": 1534, "yaw": 3.1416, "color": "#587a96", "level": "bac_hoang"},
-  {"id": "npc_co_bat_dich", "x": 1050, "z": 1534, "yaw": 3.1416, "color": "#6b5d4a", "level": "bac_hoang"},
-  {"id": "npc_mac_chieu_bia", "x": 1024, "z": 1526, "yaw": 3.1416, "color": "#6d6a5a", "level": "bac_hoang"},
-  {"id": "npc_tinh_quang_su", "x": 1000, "z": 520, "yaw": 3.1416, "color": "#cfd6dc", "level": "bac_hoang"},
-  { "id": "npc_luong_tu_gioi", "x": 1000, "z": 1534, "yaw": 3.1416, "color": "#8a93a8", "level": "van_dinh" },
-  { "id": "npc_thach_nghien", "x": 962, "z": 548, "yaw": 3.1416, "color": "#4a6a8c", "level": "van_dinh", "daoChoose": true },
-  { "id": "npc_tuan_dao_nhan", "x": 984, "z": 560, "yaw": 3.1416, "color": "#6f7f6a", "level": "van_dinh" },
-  { "id": "npc_luong_tu_gioi_dong", "x": 1232, "z": 640, "yaw": 3.1416, "color": "#b8893c", "level": "van_dinh" }
+  {"id": "npc_tieu_khe", "x": 2414, "z": 2449, "yaw": 3.1416, "color": "#5f8fa0"}
 ]

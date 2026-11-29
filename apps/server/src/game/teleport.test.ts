@@ -221,14 +221,6 @@ describe('dịch chuyển', () => {
     expect(s.lastTele(p)!.cast).toBeNull();
   });
 
-  it('bí cảnh không có truyền tống', () => {
-    const s = setup('dungeon', 'kiem_trung');
-    const p = s.join('a');
-    p.char.unlockTele('tp_rung');
-    s.sim.tele.command(p, { id: 'tp_rung' });
-    expect(s.sys(p)).toContain('sys.tele_here');
-  });
-
   it('mọi trận có id duy nhất và đứng được', () => {
     expect(new Set(TELE_PADS.map((x) => x.id)).size).toBe(TELE_PADS.length);
     for (const x of TELE_PADS) expect(Number.isFinite(groundAt(x.x, x.z))).toBe(true);
