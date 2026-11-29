@@ -40,7 +40,6 @@ import { MonZones } from './monzone';
 import { CampSystem } from './camps';
 import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
-import { QuestObjSystem } from './questobj';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
 import { ThanTangSystem } from './thantang';
@@ -167,7 +166,6 @@ export function wireRealm(s: GameSim, priv: SimPrivates): ConstructorParameters<
     },
     stopMeditate: (p) => priv.setMeditating(p, false),
     savePlayer: (p) => s.savePlayer(p),
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
     inCombat: (p) => s.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000,
     inDuel: (p) => s.duel.inDuel(p),
     player: (sid) => s.players.get(sid),
@@ -281,7 +279,6 @@ export function wireDuel(s: GameSim, priv: SimPrivates): ConstructorParameters<t
     setFlag: (p, f, on) => priv.setFlag(p, f, on),
     cancelCast: (p) => priv.cancelCast(p),
     stopMeditate: (p) => priv.setMeditating(p, false),
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
   };
 }
 
@@ -322,7 +319,6 @@ export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
     get players() {
       return s.players;
     },
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
     savePlayer: (p) => s.savePlayer(p),
     get sealHook() {
       return s.sealHook;
@@ -411,7 +407,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     get players() {
       return s.players;
     },
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
     randomPoint: (cx, cz, radius, allowWater) => priv.randomPoint(cx, cz, radius, allowWater),
     get realm() {
       return s.realm;
@@ -607,7 +602,6 @@ export function wireTribHub(s: GameSim, priv: SimPrivates): TribulationCtx {
     get players() {
       return s.players;
     },
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
     get realm() {
       return s.realm;
     },
@@ -653,10 +647,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     get players() {
       return s.players;
     },
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
-    get questObj() {
-      return s.questObj;
-    },
     get realm() {
       return s.realm;
     },
@@ -697,7 +687,6 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
     players: () => s.players.values(),
     lab: () => priv.monSys,
     placeIds: () => s.placeIds(),
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
     damageMonster: (m, dmg, p) => s.damageMonster(m, dmg, p),
     spawnMonster: (def, lv, x, z, spawn) => s.spawnMonster(def, lv, x, z, spawn),
     removeMonster: (m) => priv.removeMonster(m),
@@ -715,17 +704,6 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireQuestObj(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof QuestObjSystem>[0] {
-  return {
-    now: () => s.now,
-    level: () => s.level,
-    players: () => s.players.values(),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
-  };
-}
-
 export function wireSpirit(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof SpiritSystem>[0] {
   return {
     now: () => s.now,
@@ -739,7 +717,6 @@ export function wireSpirit(s: GameSim, priv: SimPrivates): ConstructorParameters
     sys: (p, k, params, type) => s.sys(p, k, params, type),
     stopMeditate: (p) => priv.setMeditating(p, false),
     onScanned: (p, hits) => {
-      s.questObj.onSpiritScan(p, hits);
       s.mirror.onScan(p, hits);
     },
   };
@@ -847,7 +824,6 @@ export function wireClone(s: GameSim, priv: SimPrivates): ConstructorParameters<
     },
     heal: (p, n) => priv.healPlayer(p, n),
     canAssist: (owner, o) => priv.canAssist(owner, o),
-    onCreated: (p) => s.questEvent(p, 'clone', undefined, 1),
     spendMp: (p, n) => {
       if (p.char.mp < n) return false;
       p.char.mp -= n;
@@ -900,6 +876,5 @@ export function wireUpgrade(s: GameSim, priv: SimPrivates): ConstructorParameter
     warn: (p, k, params) => priv.warn(p, k, params),
     sys: (p, k, params, type) => s.sys(p, k, params, type),
     fx: (m) => s.fx(m),
-    questEvent: (p, type, target, n) => s.questEvent(p, type, target, n),
   };
 }

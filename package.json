@@ -14,7 +14,6 @@
     "test:slow": "pnpm audio:test && pnpm --filter @dtl/content test:slow",
     "test:all": "pnpm test && pnpm test:slow",
     "content:check": "pnpm --filter @dtl/content check && pnpm icons:check && pnpm calli:check && pnpm vfx:check",
-    "sim:progress": "pnpm --filter @dtl/content sim",
     "idle:gen": "pnpm --filter @dtl/content exec tsx src/idleGen.ts",
     "idle:balance": "pnpm --filter @dtl/content exec tsx src/idleBalance.ts",
     "idle:report": "pnpm --filter @dtl/content exec tsx src/idleReport.ts",

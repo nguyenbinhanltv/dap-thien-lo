@@ -5,7 +5,6 @@ import { LEVELS, MONSTER, monsterName, t } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
 import { Character } from '../game/character';
 import { recapOf } from '../game/matchstats';
-import { DUNGEON_QUEST_TARGET } from '../game/dungeonquest';
 import { MirrorPuzzle } from '../game/mirrorpuzzle';
 import { SealSystem } from '../game/seal';
 import { KimDaSystem } from '../game/kimda';
@@ -98,9 +97,6 @@ export class DungeonRoom extends GameRoom {
   override afterJoin(p: PlayerEnt): void {
     if (this.def.practice) return this.sim.sys(p, 'sys.practice_enter', { name: this.dname }, 'info');
     this.sim.sys(p, 'sys.dungeon_enter', { name: this.dname }, 'info');
-    // Hook nhiệm vụ (mục tiêu `dungeon` ×1): phát sự kiện kèm đích của phó bản này để nhiệm vụ có `target` lọc được
-    // (q2_phuc_mach, q3_kinh_nguyet, q4_than_tang). Kiếm Trủng không có đích: chỉ khớp mục tiêu `dungeon` không khai `target`.
-    this.sim.questEvent(p, 'dungeon', DUNGEON_QUEST_TARGET[this.levelId], 1);
     if (p.noLoot) this.sim.sys(p, 'sys.dungeon_no_reward', { name: this.dname }, 'bad');
   }
 

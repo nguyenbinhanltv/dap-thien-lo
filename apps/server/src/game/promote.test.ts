@@ -35,7 +35,6 @@ function setup(level = 16) {
     warn: (_p, k) => void warns.push(k),
     sys: (_p, k) => void msgs.push(k),
     fx: (_m: FxMsg) => {},
-    questEvent: () => {},
   });
   let n = 0;
   const send = (op: string, extra: Record<string, unknown> = {}, r = 'req-' + ++n, npc = 'npc_thiet_lao') => {

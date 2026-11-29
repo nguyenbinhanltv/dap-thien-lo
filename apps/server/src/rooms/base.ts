@@ -183,8 +183,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.SKILL_VAR, (p, m) => this.sim.onSkillVar(p, m));
     on(C.BRANCH, (p, m) => this.sim.onBranch(p, m));
     on(C.STAR, (p, m) => this.sim.onStar(p, m));
-    on(C.TALK, (p, m) => this.sim.onTalk(p, m));
-    on(C.QUEST, (p, m) => this.sim.onQuest(p, m));
     on(C.CHAT, (p, m) => this.sim.onChat(p, m));
     on(C.GM, (p, m) => this.sim.onGm(p, m));
     on(C.RESPAWN, (p) => this.onRespawn(p));
@@ -362,7 +360,7 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
           cur.client = again;
           cur.connected = true;
           cur.invSent = undefined; // client mới chưa có túi: tin S.INV kế tiếp phải là ảnh đầy đủ
-          cur.char.charDirty = cur.char.invDirty = cur.char.questDirty = cur.char.wardrobeDirty = true; // client mới chưa có tủ ngoại trang
+          cur.char.charDirty = cur.char.invDirty = cur.char.wardrobeDirty = true; // client mới chưa có tủ ngoại trang
         } else {
           // Nhân vật đã bị phiên đăng nhập khác thay thế trong lúc chờ: không để client cũ ở lại nghe lén.
           again.send(S.KICK, { k: 'sys.kicked_dup' });

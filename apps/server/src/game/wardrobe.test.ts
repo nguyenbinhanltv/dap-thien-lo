@@ -311,7 +311,7 @@ describe('tủ ngoại trang: giao thức', () => {
     sim.wardrobe.flush(p);
     const n = said.filter((m) => m.type === S.WARDROBE).length;
     // Đúng cờ mà base.ts bật khi kết nối lại thành công.
-    char.charDirty = char.invDirty = char.questDirty = char.wardrobeDirty = true;
+    char.charDirty = char.invDirty = char.wardrobeDirty = true;
     sim.wardrobe.flush(p);
     expect(said.filter((m) => m.type === S.WARDROBE).length).toBe(n + 1);
     expect(C.LOOK_SET).toBe('lk');
