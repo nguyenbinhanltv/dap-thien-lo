@@ -1,6 +1,6 @@
 # Nhân vật v4 (Tripo, mặc định; đường lùi `?chr=v3`)
 
-Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi mặc định** (PR3); `?chr=v3` quay về Mannequin v3, và asset v4 nạp lỗi cũng rơi về v3. **Trang phục, bộ đồ, nhuộm, thời trang v3 không hiển thị trên v4** (một bộ y phục theo texture gốc) cho tới khi có outfit v4. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
+Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi mặc định** (PR3); `?chr=v3` quay về Mannequin v3, và asset v4 nạp lỗi cũng rơi về v3. **Trang phục theo bộ** (đợt 2, 29/11): model v4 chọn theo `look.set` (bảng `V4_OWN_SETS`); hiện chỉ có `de_tu` (model gốc), bộ khác dùng áo gốc cho tới khi người dùng thả model bộ đó (xem mục Thêm bộ trang phục). Nhuộm chỉ một kênh áo và chỉ cho `de_tu`. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
@@ -22,6 +22,24 @@ Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu
 6. Chụp kiểm: `pnpm --filter @dtl/perf exec tsx src/chrv4.ts --out <thư mục> [--query style=thuymac] [--g m,f]`.
 
 Script `chr-v4.ts` làm gì với clip: lấy mẫu lại (30 fps, idle 15 fps), chỉ giữ kênh quay (+ dịch của `Hip`) và bỏ track trùng thế nghỉ (còn ~23 xương động), **khép vòng** cho clip lặp (`idle, idle_combat, walk, run, fly_idle, meditate`: 25% khung cuối trượt về khung đầu; walk/run gốc lệch 5° ở tay giữa đầu và cuối clip), đo `refSpeed` (tốc độ bàn chân chạm đất) và `hitAt` (lúc tay phải/hai tay nhanh nhất) từ FK.
+
+## Thêm bộ trang phục (đợt 2)
+
+Bảng `V4_OWN_SETS` (`tripoV4.ts`, cùng id bộ với `V3_OWN_SETS`) ánh xạ id bộ trong `sets.json` → tên bộ v4. Asset của bộ = `chr_v4_<tên>_<nam|nu>`; riêng `de_tu` là model gốc `chr_v4_nam`/`chr_v4_nu` (không đổi tên). `PlayerSkinsV4` chọn asset bằng `v4ResolveAsset`: bộ không có trong bảng, hoặc asset chưa có trong `manifest.json`, thì dùng áo gốc (de_tu); không mặc bộ nào = de_tu. Mọi bộ dùng chung thư viện clip `anim_tripo_v4_<giới>` nên **bắt buộc cùng bộ 78 xương, cùng tên và thứ tự** với model gốc cùng giới (pipeline dừng nếu lệch) và cùng phom thân/chiều cao.
+
+Quy trình cho bộ mới:
+1. Thả `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` (một hoặc hai giới) và `assets/source/chr/chr_v4_<bộ>_<nam|nu>/meta.json` (chép từ `chr_v4_nam`, đổi `id`).
+2. `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --sets <bộ>` (bỏ `--sets` = mọi bộ tìm thấy): dựng `assets/build/raw/chr_v4_<bộ>_<giới>.glb` (chỉ model, bỏ clip). Lệnh này cũng chạy phần clip như trước; muốn riêng bộ thì không cần đụng `chr-v4-clips.json`.
+3. `pnpm assets:optimize --only chr_v4_<bộ>_<giới>`, `pnpm assets:push`, commit `manifest.json` + `assets/asset-lock.json`. Không cần sửa code: tên bộ nằm sẵn trong `V4_OWN_SETS` (bộ mới ngoài 12 bộ thì thêm một dòng).
+4. Tủ đồ: ghi chú `ui.wardrobe.v4_pending` ("bộ đang mặc chưa có hình trên nhân vật mới, đang dựng") chỉ hiện khi bộ đang mặc chưa có model v4 (`v4HasSetModel`), tự biến mất khi asset vào manifest.
+
+### Nhuộm một kênh (`v4Dye.ts`)
+
+Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoại trang (`look.tint.hex`) hoặc màu đạo bào lúc tạo nhân vật (cùng quy tắc `v3DyeColors`, chỉ lấy `main`). Texture Tripo không có mặt nạ vùng nên mặt nạ tính theo màu texel trong shader (`applyV4Dye`, công thức JS `v4DyeMask`, test `v4Dye.test.ts`): đủ sáng (tuyến tính 0,07→0,16) VÀ ít bão hòa (0,36→0,50): áo ngà/xám nhuộm, da hồng, tóc/đai/ủng tối và khóa vàng không. Màu nhuộm × (độ sáng texel / 0,62) giữ nếp gấp. Viền mực là vật liệu riêng nên không ăn nhuộm. Vật liệu nhuộm là bản sao theo (asset, màu), dùng chung giữa mọi người cùng màu. Bộ khác không nhuộm (quyết định 29/11: mọi bộ không nhuộm, riêng de_tu một kênh).
+
+### Viền mực InkHulls trên v4
+
+Lưới Tripo gồm nhiều mảnh tách đỉnh (đường may UV, chỗ tách tay/áo/tóc), nên vỏ mực phồng theo pháp tuyến bị tách rời và vài mảng viền lọt vào thân. `templateOf` đặt `userData.inkWeld` cho mọi lưới skin v4; `hullGeometryOf` (`inkHull.ts`) dựng hình học vỏ dùng chung vị trí/xương/chỉ mục với lưới thân nhưng pháp tuyến hàn (đỉnh trùng vị trí chung một pháp tuyến, `weldedNormals`), lưu theo hình học nên LOD và mọi người chơi dùng chung. Trần 16 thể không đổi, không thêm draw call. Đối chứng: `?inkweld=0` tắt hàn.
 
 ## Hai giới
 
@@ -50,7 +68,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 
 ## Chưa làm / việc sau
 
-- Trang phục, nhuộm, bộ đồ của v3 chưa áp cho v4 (một bộ y phục theo texture gốc). Tóc/áo không có xương lò xo.
+- Mới có model bộ `de_tu`; 11 bộ còn lại (thứ tự `plan-outfit-v4.md`: huyen_giap, dan_tam, kinh_quang trước) chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa nối vào máy trạng thái (chưa có chỗ gọi `hit_heavy`/`emote_bow`; rút/tra kiếm dùng pose IK).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.

@@ -8,7 +8,8 @@ import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
-import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, warpClip } from './tripoV4';
+import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, V4_OWN_SETS, basicAttackClip, clipsOf, templateOf, v4AssetOf, v4HasSetModel, v4ResolveAsset, warpClip } from './tripoV4';
+import { V3_OWN_SETS } from './mannequin';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -29,6 +30,32 @@ describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
+  });
+});
+
+describe('tripoV4 model theo bộ', () => {
+  const only = (...ids: string[]) => (id: string) => ids.includes(id);
+  it('bảng bộ v4 trùng bảng bộ v3 (cùng id bộ)', () => {
+    expect(Object.keys(V4_OWN_SETS).sort()).toEqual(Object.keys(V3_OWN_SETS).sort());
+  });
+  it('không bộ / de_tu = model gốc; bộ khác = chr_v4_<bộ>_<nam|nu>', () => {
+    expect(v4AssetOf('m')).toBe(V4_MODELS.m);
+    expect(v4AssetOf('f', 'set_de_tu')).toBe(V4_MODELS.f);
+    expect(v4AssetOf('m', 'set_huyen_giap')).toBe('chr_v4_huyen_giap_nam');
+    expect(v4AssetOf('f', 'set_dia_giap')).toBe('chr_v4_dia_long_nu');
+    expect(v4AssetOf('m', 'set_la_hoac_chua_co')).toBe(V4_MODELS.m);
+  });
+  it('bộ chưa có asset trong manifest dùng áo gốc; có thì dùng asset của bộ', () => {
+    expect(v4ResolveAsset('m', 'set_huyen_giap', only())).toBe(V4_MODELS.m);
+    expect(v4ResolveAsset('m', 'set_huyen_giap', () => undefined)).toBe(V4_MODELS.m);
+    expect(v4ResolveAsset('m', 'set_huyen_giap', only('chr_v4_huyen_giap_nam'))).toBe('chr_v4_huyen_giap_nam');
+  });
+  it('ghi chú tủ đồ "đang dựng" chỉ khi bộ đang mặc chưa có model v4', () => {
+    expect(v4HasSetModel(undefined, only())).toBe(true);
+    expect(v4HasSetModel('set_de_tu', only())).toBe(true);
+    expect(v4HasSetModel('set_huyen_giap', only())).toBe(false);
+    expect(v4HasSetModel('set_lac_kiem', only())).toBe(false);
+    expect(v4HasSetModel('set_huyen_giap', only('chr_v4_huyen_giap_nam'))).toBe(true);
   });
 });
 

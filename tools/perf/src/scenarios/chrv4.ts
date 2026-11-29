@@ -10,7 +10,7 @@ import { sleep } from '../lib/devserver';
 export default {
   name: 'chrv4',
   desc: 'Nhân vật v4 Tripo: ảnh nam/nữ trong Sandbox (đứng, chạy, đòn thường, chiêu, né, ngự kiếm, thiền)',
-  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1]',
+  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1] [--dye <id màu áo>]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const only = opt('--only', 'idle,run,atk,cast,dodge,fly,med').split(',');
@@ -22,7 +22,7 @@ export default {
         viewport: [w, h],
         query: { cam: 'iso', quiet: 1, ...(v3 ? { chr: 'v3' } : {}) },
         extra: opt('--query', ''),
-        look: { g },
+        look: { g, ...(opt('--dye', '') ? { dye: opt('--dye', '') } : {}) },
         seenIntro: true,
         warnings: true,
       });
