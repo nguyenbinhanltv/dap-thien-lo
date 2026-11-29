@@ -34,5 +34,23 @@
     "realm": 5,
     "tier": 6,
     "value": 260
+  },
+  {
+    "id": "kt_dinh_cot",
+    "realm": 6,
+    "tier": 7,
+    "value": 450
+  },
+  {
+    "id": "kt_huyen_minh",
+    "realm": 7,
+    "tier": 8,
+    "value": 700
+  },
+  {
+    "id": "kt_duong_hoang",
+    "realm": 8,
+    "tier": 9,
+    "value": 1000
   }
 ]

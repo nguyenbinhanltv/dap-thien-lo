@@ -45,6 +45,7 @@ export interface RefGear {
 export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
   the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+  hon_tu: { atk: 1.4, hp: 1.05, def: 1.05, reflect: 0 },
   dao_tu: { atk: 1.2, hp: 1.05, def: 1.05, reflect: 0 },
   loi_tu: { atk: 1.15, hp: 1.0, def: 1.0, reflect: 0 },
   dan_su: { atk: 1.3, hp: 1.1, def: 1.1, reflect: 0 },

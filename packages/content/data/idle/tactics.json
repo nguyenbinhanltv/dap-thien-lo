@@ -208,5 +208,41 @@
         }
       }
     ]
+  },
+  {
+    "id": "pl_hon_tu_mac_dinh",
+    "path": "hon_tu",
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_hoang_tuyen_dan",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_am_hon_trieu",
+        "when": {
+          "kind": "targets_gte",
+          "n": 2
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_suu_hon_thuat",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_phe_hon",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
   }
 ]
