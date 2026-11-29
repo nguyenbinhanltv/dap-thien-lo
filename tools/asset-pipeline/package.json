@@ -12,6 +12,7 @@
     "pull": "tsx src/cli.ts pull",
     "prune": "tsx src/cli.ts prune",
     "gc": "tsx src/cli.ts gc",
+    "unused": "tsx src/cli.ts unused",
     "impostor": "tsx src/impostor.ts",
     "chr-v4": "tsx src/chr-v4.ts",
     "minimap": "tsx src/minimap.ts",

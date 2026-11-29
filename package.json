@@ -47,6 +47,7 @@
     "assets:pull": "pnpm --filter @dtl/asset-pipeline run pull",
     "assets:prune": "pnpm --filter @dtl/asset-pipeline run prune",
     "assets:gc": "pnpm --filter @dtl/asset-pipeline run gc",
+    "assets:unused": "pnpm --filter @dtl/asset-pipeline run unused",
     "assets:impostor": "pnpm --filter @dtl/asset-pipeline run impostor",
     "audio:build": "node tools/audio/build.mjs",
     "audio:check": "node tools/audio/build.mjs --check && node tools/audio/loop.mjs --check && node tools/audio/levels.mjs --check",
