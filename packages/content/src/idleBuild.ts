@@ -45,6 +45,8 @@ export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: numbe
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
 export const statBlockFromItems = (level: number, items: readonly GearItem[], km?: IdleMeridian): IdleStatBlock => statBlockFromItemsShared(ITEM_SYS, level, items, km);
 export type { GearItem, IdleMeridian };
+/** Tên cũ của `IdleMeridian` (client UI idle còn dùng). */
+export type RefMeridian = IdleMeridian;
 
 /** Bộ trang bị đồng đều: 8 ô cùng phẩm chất `q`, ilvl = cấp nhân vật, cùng cấp Đồ Phổ và cường hóa. */
 export const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
