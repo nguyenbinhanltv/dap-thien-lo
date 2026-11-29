@@ -1,0 +1,53 @@
+# Sân khấu trận idle — trình phát nhật ký (P3 phần sân khấu)
+
+Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (cờ `FLAGS.gameIdle` của P3-UI + `FLAGS.roomV2`) (mặc định tắt). Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
+
+## Nguyên tắc
+- **Chỉ hiển thị.** Kết quả trận do `simulateBattle` (server P4 sẽ chạy bản chính thức); client phát lại `IdleEvent[]`. Không gửi gì lên server, không đổi dữ liệu nhân vật.
+- **Dùng nguyên đường ống cũ.** Trình phát tổng hợp đúng các thông điệp server vẫn gửi (`FxMsg` cho chiêu/đòn quái, `DmgMsg` cho số sát thương/hồi máu) và một `WorldView` giả cho `EntityManager`; nhờ vậy clip chiêu Kiếm tu/Thể tu, VFX timeline, SFX, hit-stop theo `DmgMsg.tr`, rung màn hình, cái chết quái, số sát thương dùng lại không viết lại.
+- Chỉ chạy khi đang ở level `dien_vo_v2` (vào bằng `/gm dvt v2`); rời level thì sân khấu tự gỡ.
+
+## Mã (`apps/client/src/game/idle/`)
+| File | Vai trò |
+| --- | --- |
+| `stageLayout.ts` | chỗ đứng từ `DV2_ALLY_SLOTS`, `DV2_WAVE_ARC` (qua `dienVoV2SpawnAt`), `DV2_PVP_SLOTS`, hố boss; hàng trước tiến gần phe ta 38%, hàng sau giữ ở cung; điểm bước vào sân |
+| `replay.ts` | `ReplayPlayer`: tiến theo giây thật × tốc độ (x1/x2/x4), hit-stop theo bậc, trả `Cue[]` và `StageEnt[]` (vị trí vẽ, HP, còn sống, đang bước, lao tới khi đánh). Thuần, có test |
+| `director.ts` | `Director`: camera đạo diễn, thuần, có test |
+| `stage.ts` | `IdleStage`: nối `ReplayPlayer`/`Director` vào engine (FxMsg/DmgMsg, view giả, camera, vị trí mình); `window.__idle` ở dev (`status()`, `setSpeed()`, `skip()`) |
+| `mock.ts` | trận thử chạy cục bộ (`refBuild` + `stageBattle`/`bossBattle` của `@dtl/content/idle-build`), nạp lười, **chỉ để hiển thị** |
+| `bridge.ts` | điểm duy nhất gọi `onDmg` của engine |
+
+Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts` — `startIdleStage`, cập nhật sau khi tính `renderPos`, view giả cho `ents.update`, FOV và camera trong `updateCamera`; cờ `FLAGS.gameIdle` (`base/flags.ts`).
+
+## Ánh xạ sự kiện → hình
+| Sự kiện | Hiển thị |
+| --- | --- |
+| `spawn` | quái bước vào sân từ ngoài rìa (0,9 s); Ải Chủ: cận cảnh |
+| `cast` (phe ta) | `FxMsg{t: SkillDef.fx, src: mình, dst: mục tiêu}` → pose/VFX/SFX của chiêu |
+| `hit` đòn thường (không `s`) | `FxMsg` đòn thường theo chuỗi 3 đòn (`n` = 0/1/2) rồi `DmgMsg` |
+| `hit` của quái | `FxMsg{t:'bite'}` (động tác đánh) + `DmgMsg` |
+| `hit` | `DmgMsg{n, crit, hv, tr}`; bậc đòn: 0 thường / 1 nặng (chí mạng hoặc ≥ 12% HP tối đa) / 2 rất nặng (chiêu cuối, ≥ 35%, kết liễu Ải Chủ) → `tr` 1/2/3 |
+| `death` | quái ngã (st = MS_DEAD), tan sau 1,3 s; Ải Chủ chết: cận cảnh |
+| `wave` | đợt mới; quái cũ đã tan, quái mới bước vào (không cắt cảnh) |
+
+Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45, bậc 2 = 110; x2 chia đôi; x4 chỉ giữ bậc 2. Chồng lên hit-stop hình của engine (khựng thân nạn nhân) mà không nhân đôi vì đó là hai lớp khác nhau.
+
+## Camera đạo diễn
+Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,6 rad, FOV 32°): không xoay, không lắc theo đòn đánh, nên không chóng mặt. Chỉ tâm/khoảng cách/FOV trượt mượt với tốc độ trần (`RATE`).
+- Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (17–34 m).
+- Cận cảnh: Ải Chủ xuất hiện/chết, tuyệt chiêu của mình; vào/ra 0,35 s, giữ 1,5 s (Ải Chủ ×1,4); chiêu cuối cách nhau ≥ 2,5 s, Ải Chủ luôn được ưu tiên.
+- Rung màn hình giữ nguyên theo cài đặt "Rung màn hình" (`eng.shake`).
+
+## Chạy thử
+```
+pnpm dev   # rồi mở http://localhost:5173/?room=v2&game=idle&mute=1&auto=<tên>   (thêm &boss=1 cho Ải Chủ, &path=the_tu cho Thể tu, &seed=N)
+```
+Vào Đài bằng `/gm dvt v2` (tài khoản thử). Phím `1`/`2`/`4` đổi tốc độ. Hết trận: nghỉ 1,6 s rồi chạy trận thử kế tiếp.
+Chụp ảnh: `pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--dump 1]` (ảnh theo mốc: đầu đợt, cận cảnh, định kỳ).
+
+## Việc còn mở
+- HUD/bảng trận idle (HP phe ta theo trận, đợt, tốc độ, "Bỏ qua") là việc của P3-UI; hiện HUD cũ vẫn hiện. Sân khấu đã có `status()`, `setSpeed()`, `skip()`.
+- Chặn input game cũ (chuột phải đi, phím chiêu) khi sân khấu chạy.
+- Đồng hành/PvP hai phe (`kind: 'pvp'`) đã có bố trí, chưa có trận thử.
+- Thay `mock.ts` bằng trận từ server khi `IdleService` (P4 của -333) có; gán `IdleStage.next`.
+- Tải đo `roomperf ?room=v2&game=idle`.
