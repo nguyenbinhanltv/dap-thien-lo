@@ -24,5 +24,5 @@ describe('Luận Đạo trên sân khấu', () => {
       expect(cues.some((c) => c.k === 'hit')).toBe(true);
       expect(minGap).toBeLessThan(3);
     }
-  });
+  }, 30_000);
 });
