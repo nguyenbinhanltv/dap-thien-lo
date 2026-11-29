@@ -66,6 +66,19 @@ describe('idle: build tham chiếu', () => {
     expect(ab2?.tier).toBe(10);
   });
 
+  it('Hồn tu và Ải Vấn Đỉnh → Dương Thực: build hợp lệ, cổng Đột Phá đúng, Ải cuối không có Đột Phá', () => {
+    const b = refBuild('hon_tu', 36, { q: 3, plus: 3 });
+    expect(b.tactics.map((r) => r.skill)).toEqual(['skl_hoang_tuyen_dan', 'skl_am_hon_trieu', 'skl_suu_hon_thuat', 'skl_phe_hon']);
+    expect(b.ult).toBeUndefined();
+    expect(stageBattle(b, 'ai_vd_1', 1, 4).winner).toBe('A');
+    const gates = IDLE_BOSSES.filter((x) => x.breakthrough).map((x) => x.id);
+    expect(gates).toEqual(['ac_nk_7', 'ac_tc_2', 'ac_kd_2', 'ac_na_2', 'ac_hth_2', 'ac_ab_2', 'ac_vd_2', 'ac_ah_2']);
+    const last = IDLE_STAGES[IDLE_STAGES.length - 1];
+    expect(last?.id).toBe('ai_ds_2');
+    expect(IDLE_BOSSES.filter((x) => x.stage === 'ai_ds_2').some((x) => x.breakthrough)).toBe(false);
+    expect(bossBattle('ai_ah_2', 10)?.boss.summon?.id).toBe('mon_may_lang');
+  });
+
   it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
     const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
     expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');

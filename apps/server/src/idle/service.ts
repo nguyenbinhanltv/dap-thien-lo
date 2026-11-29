@@ -40,13 +40,14 @@ import {
 } from '@dtl/shared';
 import { createHmac, randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
+import { IDLE_ORES } from '@dtl/content/idle';
 import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves, towerBattle } from '@dtl/content/idle-build';
 import { lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
 /** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
-const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'] as const;
+const ORE_BY_REALM: readonly string[] = IDLE_ORES.slice().sort((a, b) => a.realm - b.realm).map((o) => o.id);
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */

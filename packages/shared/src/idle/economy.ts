@@ -17,8 +17,8 @@ export const realmOfLevel = (lv: number): number => {
   return r;
 };
 export const realmStartLevel = (r: number): number => IDLE_REALM_START[r] ?? 1;
-/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Anh Biến 35). */
-export const IDLE_SIM_MAX_LEVEL = 35;
+/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Dương Thực 47). */
+export const IDLE_SIM_MAX_LEVEL = 47;
 
 /**
  * Tu Vi cần mỗi cấp trong game idle. Như `xpNeed`, trừ Anh Biến 32–35: bảng game cũ chỉ ~55 nghìn/cấp (0,5 giờ/cấp của chương cũ) làm cảnh giới này
@@ -279,7 +279,7 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
 /** Các hướng tu chơi được (SSOT cho server, client, bot). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu'] as const;
+export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu', 'hon_tu'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
 
 /**
