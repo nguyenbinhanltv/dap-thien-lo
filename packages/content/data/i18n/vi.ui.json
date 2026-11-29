@@ -2217,6 +2217,7 @@
   "idle.hud.timeout": "Hết giờ",
   "idle.banner.wave": "Đợt {n}/{max}",
   "idle.banner.boss": "Ải Chủ",
+  "idle.banner.round": "Lượt {n}/{max}",
   "idle.banner.win": "Thắng",
   "idle.banner.lose": "Bại",
   "idle.banner.timeout": "Hết giờ",

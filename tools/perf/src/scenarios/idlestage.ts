@@ -54,6 +54,28 @@ export default {
       });
       console.log('[dump]', JSON.stringify(d));
     }
+    if (opt('--pvp', '0') === '1') {
+      // Luận Đạo thử (hai lượt đổi bên): nạp trận mock rồi đưa lên sân khấu ngay tại thời điểm này
+      await pg.evaluate(async () => {
+        const mp = '/src/game/idle/mock.ts';
+        const fp = '/src/game/idle/feed.ts';
+        const mock = (await import(/* @vite-ignore */ mp)) as { mockPvp(): Promise<unknown> };
+        const feed = (await import(/* @vite-ignore */ fp)) as { runsFromPvp(m: unknown): unknown };
+        (window as unknown as { __idle: { startPvp(r: unknown): void } }).__idle.startPvp(feed.runsFromPvp(await mock.mockPvp()));
+      });
+    }
+    if (opt('--trace', '0') === '1') {
+      // nhật ký nhãn trận/đợt/thời gian mỗi giây (xem Luận Đạo: lượt, đổi trận)
+      for (let i = 0; i < secs; i++) {
+        const t = await pg.evaluate(() => {
+          const d = (window as unknown as { __idle: { run: { label: string; pvp?: { round: number } }; status(): { time: number; wave: number; ended: boolean } } }).__idle;
+          const g = window.__game as unknown as { idle: unknown };
+          return { label: d.run.label, round: d.run.pvp?.round ?? null, same: g.idle === d, ...d.status() };
+        });
+        console.log('[trace]', i, JSON.stringify(t));
+        await pg.waitForTimeout(1000);
+      }
+    }
     if (opt('--perf', '0') === '1') {
       // Đo CPU `Game.frame()` + draw call/tam giác suốt trận (cần perf.lock: không ai chạy Chromium khác).
       const lock = 'D:/claude-tmp/locks/perf.lock';
