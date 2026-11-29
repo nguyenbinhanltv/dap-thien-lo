@@ -8,6 +8,7 @@ import type { HarvestReport } from './model';
 import { BuildScreen } from './BuildScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
+import { PathPicker, isFreshChar } from './PathPicker';
 import { StageScreen } from './StageScreen';
 import { UpgradeScreen } from './UpgradeScreen';
 import { ArenaScreen } from './arena/ArenaScreen';
@@ -27,6 +28,9 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   useEffect(() => {
     if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
   }, [api, claim]);
+  const [picked, setPicked] = useState(false);
+  // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
+  const choosing = !picked && !!api.setPath && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
   const lc = v.lc.lc;
   return (
     <div className="idle-ui idle-shell" data-testid="idle-shell">
@@ -50,6 +54,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         {tab === 'forge' && <ForgeScreen api={api} />}
         {tab === 'stage' && <StageScreen api={api} />}
         {tab === 'arena' && api.arena && <ArenaScreen api={api.arena} />}</div>
+      {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} />
       {report && <Harvest report={report} onClose={() => {
         setReport(null);
