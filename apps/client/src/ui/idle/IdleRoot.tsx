@@ -28,6 +28,9 @@ export function IdleRoot() {
         close = conn.close;
         setIdleApi(conn.api);
         setApi(conn.api);
+        // Người mới (chưa thắng trận nào, chưa cày): tự cày Ải 1 Tầng 1 để thấy ngay trận và HUD.
+        const v = conn.api.view();
+        if (!v.farm && v.level === 1 && (v.best.ai_nk_1 ?? 0) === 0) void conn.api.farmStart('ai_nk_1', 1);
       } catch {
         if (!closed) setFailed(true);
       }

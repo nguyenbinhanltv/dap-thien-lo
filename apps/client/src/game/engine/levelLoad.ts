@@ -92,6 +92,8 @@ export async function loadGround(eng: Game): Promise<void> {
   try {
     const self = eng;
     const g0 = levelAssets(levelId()).ground;
+    // Level không dùng texture mặt đất (phòng tập v2: sàn canvas phủ kín) thì khỏi nạp, đỡ ~90 MB VRAM.
+    if (!g0) return;
     const tex = await loadGroundTextures(
       ASSET_BASE,
       {

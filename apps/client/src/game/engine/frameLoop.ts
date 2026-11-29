@@ -232,7 +232,7 @@ export function runFrame(eng: Game): void {
     if (eng.idle) {
       eng.idle.update(dt);
       eng.idle.syncLocal();
-    } else if (FLAGS.gameIdle && FLAGS.roomV2 && eng.started && !eng.idleLoading && levelId() === IDLE_LEVEL) startIdleStage(eng);
+    } else if (FLAGS.gameIdle && eng.started && !eng.idleLoading && levelId() === IDLE_LEVEL) startIdleStage(eng);
 
     let faceTo = eng.facing;
     if (now < eng.faceTargetUntil && eng.ents.chestOf(eng.targetId, _v)) faceTo = Math.atan2(_v.x - px, _v.z - pz);
@@ -418,11 +418,16 @@ function startIdleStage(eng: Game): void {
     try {
       const [{ mockRun }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
       const p = new URLSearchParams(location.search);
-      const run = await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1 });
+      // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
+      const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
+      const run = first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1 });
       if (!eng.disposed) {
         const stage = new IdleStage(eng, run);
         // Server thật (mặc định): trận kế do server đẩy; `?idle=mock` giữ trận thử cục bộ.
-        if (!FLAGS.idleMock) stage.next = feed.nextFromServer(idleApi);
+        if (!FLAGS.idleMock) {
+          stage.next = feed.nextFromServer(idleApi);
+          feed.watchBossBattles(idleApi, (b) => stage.start(feed.runFromBattle(b)), () => !eng.disposed && eng.idle === stage);
+        }
         eng.idle = stage;
       }
     } catch (e) {

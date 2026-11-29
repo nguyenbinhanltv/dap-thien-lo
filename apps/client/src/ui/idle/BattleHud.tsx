@@ -23,7 +23,7 @@ function logText(l: LogLine): string {
     case 'death':
       return l.dst === 0 ? I('log.you_fall') : I('log.kill', { mon: monName(l.mon) });
     case 'cast':
-      return l.src === 0 ? I('log.cast', { skill: t('skill.' + l.skill + '.name') }) : '';
+      return l.src === 0 ? I('log.cast', { skill: l.skill === 'basic' ? I('log.basic') : l.skill === 'special' ? I('log.special') : t('skill.' + l.skill + '.name') }) : '';
     case 'heal':
       return I('log.heal', { who, v: fmt(l.v ?? 0) });
     default:

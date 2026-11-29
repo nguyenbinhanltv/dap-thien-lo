@@ -1,10 +1,7 @@
 {
   "mood": "lk_night",
   "glb": [],
-  "ground": {
-    "set": "terrain-ck",
-    "mask": "neutral"
-  },
+  "ground": false,
   "music": [
     "dungeon",
     "dungeon_boss"
