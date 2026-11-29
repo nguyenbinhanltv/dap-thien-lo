@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { texture } from 'three/tsl';
 import { FX_SPRITES } from '@dtl/shared';
 import { ASSET_BASE, ASSET_CROSS_ORIGIN } from '../../base/assetBase';
 
@@ -22,34 +23,34 @@ let atlas: THREE.Texture | null = null;
  * Nạp bất đồng bộ; chưa nạp thì trong suốt. Không có `document` (test) thì texture rỗng.
  */
 export const SPRITE_GROUPS = {
-  hon: { file: 'hoa-truc/vfx_sprites_hon.ec4ebc360d.webp', cols: 4, rows: 6 },
-  loi: { file: 'hoa-truc/vfx_sprites_loi.147ce2e73d.webp', cols: 4, rows: 4 },
-  kiem: { file: 'hoa-truc/vfx_sprites_kiem.817313d1ea.webp', cols: 4, rows: 6 },
-  hp: { file: 'hoa-truc/vfx_sprites_hp.dc9596e2f9.webp', cols: 4, rows: 4 },
-  dao: { file: 'hoa-truc/vfx_sprites_dao.ae813bcb35.webp', cols: 4, rows: 6 },
-  cth: { file: 'hoa-truc/vfx_sprites_cth.e58e4bded1.webp', cols: 4, rows: 6 },
+  hon: { file: 'hoa-truc/vfx_sprites_hon.ec4ebc360d.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_hon.d822f3577b.ktx2' },
+  loi: { file: 'hoa-truc/vfx_sprites_loi.147ce2e73d.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_loi.69ac2daaeb.ktx2' },
+  kiem: { file: 'hoa-truc/vfx_sprites_kiem.817313d1ea.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_kiem.1d463998c6.ktx2' },
+  hp: { file: 'hoa-truc/vfx_sprites_hp.dc9596e2f9.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_hp.93ae46dcbe.ktx2' },
+  dao: { file: 'hoa-truc/vfx_sprites_dao.ae813bcb35.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dao.65d960c9b9.ktx2' },
+  cth: { file: 'hoa-truc/vfx_sprites_cth.e58e4bded1.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_cth.476e066c94.ktx2' },
   // Vân Hải (A2): nước `thuy_*` + trăng `nguyet_*`; tinh anh chương 2–3 (A3): xương `cot_*`, đá `tho_*`, đất-độc `doc_*`, sét tím `tim_*`. Gom theo kiểu quái, không theo hướng tu.
-  hai: { file: 'hoa-truc/vfx_sprites_hai.c8709e04fc.webp', cols: 4, rows: 4 },
-  tinh: { file: 'hoa-truc/vfx_sprites_tinh.2c4a99f7e9.webp', cols: 4, rows: 6 },
+  hai: { file: 'hoa-truc/vfx_sprites_hai.c8709e04fc.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_hai.3cae86944b.ktx2' },
+  tinh: { file: 'hoa-truc/vfx_sprites_tinh.2c4a99f7e9.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_tinh.da3d9b2e33.ktx2' },
   // Tinh anh Vân Lam (A4): lửa ma ám tím `lua_*` + đá khe hổ phách `ham_*`.
-  lam: { file: 'hoa-truc/vfx_sprites_lam.0c7b3f53ef.webp', cols: 4, rows: 3 },
+  lam: { file: 'hoa-truc/vfx_sprites_lam.0c7b3f53ef.webp', cols: 4, rows: 3, ktx2: 'hoa-truc/vfx_sprites_lam.4e637985b1.ktx2' },
   // Đan sư (24 sprite `dan_*`: lò đan, khói, lửa thuốc lục, sen, lá, hạc, đan khổng lồ). Tên file sẽ đổi theo hash khi đóng atlas.
-  dan: { file: 'hoa-truc/vfx_sprites_dan.04e3c91a7f.webp', cols: 4, rows: 6 },
-  guong: { file: 'hoa-truc/vfx_sprites_guong.ab4d31a334.webp', cols: 4, rows: 4 },
-  dong: { file: 'hoa-truc/vfx_sprites_dong.508bc97f8f.webp', cols: 4, rows: 6 },
-  kieu: { file: 'hoa-truc/vfx_sprites_kieu.27c9c1ffe4.webp', cols: 4, rows: 6 },
+  dan: { file: 'hoa-truc/vfx_sprites_dan.04e3c91a7f.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dan.4a77db9c0b.ktx2' },
+  guong: { file: 'hoa-truc/vfx_sprites_guong.ab4d31a334.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_guong.e511c40a94.ktx2' },
+  dong: { file: 'hoa-truc/vfx_sprites_dong.508bc97f8f.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dong.8ce73c3bb5.ktx2' },
+  kieu: { file: 'hoa-truc/vfx_sprites_kieu.27c9c1ffe4.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_kieu.f7019ee1e6.ktx2' },
   // V-P10: cảnh đột phá (lên tầng + bốn cảnh giới), tranh đơn sắc tô theo bảng màu timeline; chỉ nạp khi có người đột phá.
-  dp: { file: 'hoa-truc/vfx_sprites_dp.c0b797988b.webp', cols: 4, rows: 4 },
+  dp: { file: 'hoa-truc/vfx_sprites_dp.c0b797988b.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_dp.c12f919293.ktx2' },
   // Trúng đòn chung (HPL2): vết va/chí mạng/chặn/hồi phục, tranh đơn sắc tô theo bảng màu lúc phát. Dùng liên tục khi đánh nhau nên luôn giữ (`ALWAYS_GROUPS`).
-  chung: { file: 'hoa-truc/vfx_sprites_chung.61d49e0191.webp', cols: 4, rows: 8 },
+  chung: { file: 'hoa-truc/vfx_sprites_chung.61d49e0191.webp', cols: 4, rows: 8, ktx2: 'hoa-truc/vfx_sprites_chung.960f6ca494.ktx2' },
   // V-P10: ngự kiếm (cất cánh, hạ cánh, vệt bay), tranh đơn sắc tô theo bảng màu timeline; chỉ nạp khi có người bay.
-  ngu: { file: 'hoa-truc/vfx_sprites_ngu.53d3b0c236.webp', cols: 4, rows: 2 },
+  ngu: { file: 'hoa-truc/vfx_sprites_ngu.53d3b0c236.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_ngu.66cdcd75bc.ktx2' },
   // V-P10: độ kiếp (mở kiếp, kiếp vân tầng thấp, chỗ sét đánh); chỉ nạp khi có người độ kiếp trong tầm nhìn.
   // Môi trường (HPL2 PR3): xoáy nước cổng, khe nứt không gian, đốm linh khí linh thảo, lá bung khi hái, cánh hạc + lông vũ hồi sinh, mầm, gợn nước; nạp khi có cổng/linh thảo/hồi sinh trong tầm.
-  canh: { file: 'hoa-truc/vfx_sprites_canh.4de3f41ad0.webp', cols: 4, rows: 2 },
-  kiep: { file: 'hoa-truc/vfx_sprites_kiep.d00db05f37.webp', cols: 4, rows: 2 },
+  canh: { file: 'hoa-truc/vfx_sprites_canh.4de3f41ad0.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_canh.35f5bbf619.ktx2' },
+  kiep: { file: 'hoa-truc/vfx_sprites_kiep.d00db05f37.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_kiep.219628728f.ktx2' },
   // V-P10: hào quang cảnh giới (đan vân, mây mực thấp, đốm có đuôi, vạt đạo văn), tranh đơn sắc tô theo bảng màu cảnh giới; nạp khi có người đạt Kết Đan trở lên trong tầm nhìn.
-  hq: { file: 'hoa-truc/vfx_sprites_hq.da9c3606aa.webp', cols: 4, rows: 2 },
+  hq: { file: 'hoa-truc/vfx_sprites_hq.da9c3606aa.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_hq.b50d92c559.ktx2' },
 } as const;
 export type SpriteGroup = keyof typeof SPRITE_GROUPS;
 /** Hướng tu (`PATHS[].id`) → nhóm atlas của nó. Thêm một dòng khi thêm hướng mới. */
@@ -105,7 +106,37 @@ const CELL = new Map<string, { group: SpriteGroup; idx: number }>();
 /** Nhóm atlas và chỉ số ô TRONG nhóm của một sprite. */
 export const spriteCell = (name: string): { group: SpriteGroup; idx: number } => CELL.get(name) ?? { group: 'hon', idx: 0 };
 
+/**
+ * G2 (VRAM): atlas KTX2 ETC1S (`ktx2` của nhóm; WebGPU → BC3 1 byte/điểm ảnh, WebGL2 → BC7) thay cho webp (giải ra RGBA8, 4 byte/điểm ảnh, ~4× VRAM).
+ * `render/` không import `game/`, nên engine cắm bộ nạp ở đây (`setSpriteKtx2Loader`, xem `game/fx/spriteKtx2.ts`). Chưa cắm / nhóm chưa có `ktx2` / nạp lỗi thì lùi về webp.
+ */
+export type SpriteKtx2Loader = (url: string) => Promise<THREE.Texture>;
+let ktx2Loader: Promise<SpriteKtx2Loader | null> | null = null;
+export function setSpriteKtx2Loader(p: Promise<SpriteKtx2Loader | null> | null): void {
+  ktx2Loader = p;
+}
+const blankTex = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+})();
+const atlasNodes = new Map<SpriteGroup, ReturnType<typeof texture>>();
+/**
+ * Node texture ỔN ĐỊNH của nhóm: shader biên dịch một lần với `.sample(uv)`, còn `.value` đổi theo trạng thái nạp (trống → webp hoặc KTX2 → trống khi giải phóng).
+ * Cùng cách với `forgeTex.ts`.
+ */
+export function spriteAtlasNode(g: SpriteGroup): ReturnType<typeof texture> {
+  let n = atlasNodes.get(g);
+  if (!n) atlasNodes.set(g, (n = texture(blankTex)));
+  return n;
+}
+const setNodeValue = (g: SpriteGroup, t: THREE.Texture): void => {
+  spriteAtlasNode(g).value = t;
+};
+
 interface GroupState {
+  /** Texture KTX2 đang giữ (nếu nạp được bản nén). */
+  ktx?: THREE.Texture;
   tex: THREE.Texture;
   /** 0 = chưa nạp, 1 = đang nạp, 2 = đã nạp. */
   state: 0 | 1 | 2;
@@ -136,13 +167,40 @@ export function spriteAtlas(g: SpriteGroup): THREE.Texture {
   return stateOf(g).tex;
 }
 
-/** Đánh dấu nhóm đang dùng và nạp ảnh nếu chưa (bất đồng bộ qua `ASSET_BASE`). */
+/** Đánh dấu nhóm đang dùng và nạp ảnh nếu chưa (bất đồng bộ qua `ASSET_BASE`): KTX2 nén nếu có bộ nạp và nhóm có `ktx2`, không thì webp. */
 export function useSpriteGroup(g: SpriteGroup, now = performance.now()): void {
   const st = stateOf(g);
   st.last = now;
   if (st.state !== 0 || typeof document === 'undefined') return;
   st.state = 1;
   const token = ++st.token;
+  const ktxFile = (SPRITE_GROUPS[g] as { ktx2?: string }).ktx2;
+  if (ktxFile && ktx2Loader) {
+    void ktx2Loader
+      .then((load) => (load ? load(`${ASSET_BASE}${ktxFile}`) : null))
+      .then(
+        (t) => {
+          if (!t) return loadWebp(g, st, token);
+          if (st.token !== token) return void t.dispose(); // đã bị giải phóng trong lúc nạp
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.wrapS = THREE.ClampToEdgeWrapping;
+          t.wrapT = THREE.ClampToEdgeWrapping;
+          t.magFilter = THREE.LinearFilter;
+          t.minFilter = t.mipmaps?.length ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+          t.anisotropy = 4;
+          st.ktx = t;
+          setNodeValue(g, t);
+          st.state = 2;
+        },
+        () => loadWebp(g, st, token),
+      );
+    return;
+  }
+  loadWebp(g, st, token);
+}
+
+function loadWebp(g: SpriteGroup, st: GroupState, token: number): void {
+  if (st.token !== token) return;
   const img = new Image();
   img.crossOrigin = ASSET_CROSS_ORIGIN ?? null;
   const apply = (image: HTMLImageElement | ImageBitmap): void => {
@@ -151,6 +209,7 @@ export function useSpriteGroup(g: SpriteGroup, now = performance.now()): void {
     st.tex.dispose();
     st.tex.image = image;
     st.tex.needsUpdate = true;
+    setNodeValue(g, st.tex);
     st.state = 2;
   };
   img.onload = () => {
@@ -181,8 +240,13 @@ let tinyCanvas: HTMLCanvasElement | null = null;
  * Giải phóng nhóm: huỷ lần nạp dở, `dispose` texture GPU và thay ảnh bằng canvas 1×1 (KHÔNG để `image = null`: texture đã từng nạp mà không có ảnh làm `Textures.updateTexture`
  * của WebGPU ném lỗi → mất khung hình/màn đen; đã gặp ở phòng thử `--reload`). Lần dùng kế `useSpriteGroup` nạp lại ảnh thật.
  */
-function releaseGroup(st: GroupState): void {
+function releaseGroup(st: GroupState, g?: SpriteGroup): void {
   st.token++;
+  if (st.ktx) {
+    st.ktx.dispose();
+    st.ktx = undefined;
+  }
+  if (g) setNodeValue(g, blankTex);
   st.tex.dispose();
   if (typeof document !== 'undefined') {
     if (!tinyCanvas) {
@@ -200,8 +264,8 @@ export function sweepSpriteGroups(now = performance.now()): void {
   const loaded = [...groupState.entries()].filter(([g, st]) => st.state !== 0 && !ALWAYS_GROUPS.has(g));
   if (loaded.length <= SPRITE_MAX_RESIDENT) return;
   const idle = loaded.filter(([g, st]) => g !== keepGroup && now - st.last > SPRITE_IDLE_MS).sort((a, b) => a[1].last - b[1].last);
-  for (const [, st] of idle.slice(0, loaded.length - SPRITE_MAX_RESIDENT)) {
-    releaseGroup(st);
+  for (const [g, st] of idle.slice(0, loaded.length - SPRITE_MAX_RESIDENT)) {
+    releaseGroup(st, g);
   }
 }
 
@@ -210,7 +274,7 @@ export function evictSpriteGroups(): SpriteGroup[] {
   const out: SpriteGroup[] = [];
   for (const [g, st] of groupState) {
     if (st.state === 0) continue;
-    releaseGroup(st);
+    releaseGroup(st, g);
     out.push(g);
   }
   return out;
