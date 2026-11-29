@@ -80,7 +80,6 @@ import { applyDmg, ensureCloneVis, updateSoulVis } from './fxMsgs';
 import { syncHud } from './hudSync';
 import { updateDaFocus } from './daFocus';
 import { updateDaMood } from './daMood';
-import { updateEclipse, updateFaceMood, updateRiftMood } from './levelLoad';
 import type { Game } from '../engine';
 import { logger } from '../../base/log';
 
@@ -295,12 +294,9 @@ export function runFrame(eng: Game): void {
   const isoLook = eng.iso?.applied ? eng.iso.look : null;
   if (isoLook) eng.env.setIso(true, eng.iso!.distCur / ISO_DIST);
   eng.env.update(dt, eng.camera, isoLook ?? rp);
-  if (eng.riftMood) updateRiftMood(eng, dt, rp.z, rp.x);
-  if (levelId() === 'gioi_tri') updateFaceMood(eng, dt);
   // Dạ Cảnh: mood theo loại trận (tinh anh/boss gần thì ngả đỏ sẫm). Level đã có mood động riêng (khe Bắc Hoang, Vấn Đỉnh, Giới Trì) giữ cơ chế của nó.
-  else if (FLAGS.da && !eng.riftMood) updateDaMood(eng, dt, rp.x, rp.z);
+  if (FLAGS.da && !eng.riftMood) updateDaMood(eng, dt, rp.x, rp.z);
   eng.aurora?.update(eng.camera.position);
-  updateEclipse(eng, dt);
   eng.lanterns?.update(_v.set(rp.x, rp.y, rp.z));
   if (FLAGS.painted) updateLampPools(eng.lanterns?.lights ?? []); // level không có đèn: xóa vũng của level trước
   if (me) eng.ambient.update(dt, eng.camera.position, rp);
@@ -656,18 +652,8 @@ function updateGrass(eng: Game, dt: number, rp: THREE.Vector3): void {
   eng.grass.update(dt, rp, eng.pushers, eng.started ? 1 : 6);
   eng.props?.update(dt, eng.camera.position.x, eng.camera.position.z, eng.camera); // LOD và tầm vẽ theo CAMERA (không theo người chơi): camera cao/xa không còn vẽ prop LOD gần
   eng.lacKiemSky?.update(eng.camera, rp.x, rp.z);
-  eng.thienKhuyetSky?.update(performance.now() / 1000);
-  eng.vanHaiWow?.update(dt);
-  eng.doanMachArt?.update(eng.iso?.applied ? eng.iso.look : eng.camera.position, !!eng.iso?.applied);
-  eng.kiemTrungArt?.update(dt);
-  eng.phucMachArt?.update(dt);
-  eng.kinhNguyetArt?.update(dt);
-  eng.thanTangArt?.update(dt);
-  eng.xichTanArt?.update(dt);
-  eng.bhFar?.update();
   eng.lacKiemFar?.update();
   eng.doKiepArt?.update(dt);
-  eng.kimDaArt?.update(dt);
   eng.cardForest?.update(eng.camera.position.x, eng.camera.position.z);
 }
 

@@ -20,7 +20,7 @@ import {
   HOME_LEVEL,
 } from '@dtl/shared';
 import { TribSystem } from './trib';
-import { MONSTER, t } from '@dtl/content';
+import { MONSTER } from '@dtl/content';
 import type { PlayerEnt, MonEnt, Hazard } from './entities';
 import { ArtifactSystem, type ArtifactCtx } from './artifacts';
 import { DeathSystem, type DeathCtx } from './death';
@@ -41,7 +41,6 @@ import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
-import { ThanTangSystem } from './thantang';
 import { SoulSystem } from './soul';
 import { CloneSystem } from './clone';
 import { DomainSystem } from './domain';
@@ -424,9 +423,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     get terrain() {
       return s.terrain;
     },
-    get than() {
-      return s.than;
-    },
     get tribSys() {
       return priv.tribSys;
     },
@@ -741,42 +737,6 @@ export function wireMirror(s: GameSim, priv: SimPrivates): ConstructorParameters
     sense: (m, until) => s.monSkills.sense(m, until),
     markReal: (m) => s.monSkills.markReal(m),
     groundAt: (x, z) => s.terrain.groundAt(x, z),
-  };
-}
-
-export function wireThan(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof ThanTangSystem>[0] {
-  return {
-    now: () => s.now,
-    players: () => s.players.values(),
-    monsters: () => s.monsters,
-    isDead: (p) => priv.isDead(p),
-    monsterDef: (id) => MONSTER.get(id),
-    spawnMinion: (def, level, x, z, owner) => {
-      const e = s.spawnMonster(def, level, x, z, null);
-      e.minionOf = owner.id;
-      return e;
-    },
-    telegraph: (g, delay, kind, src) => s.addHazard(g, delay, 0, false, kind, src, 0),
-    marker: (x, z, r, dur, kind) =>
-      s.addHazard({ x, z, r }, 0.2, 0, false, kind, '', 0, false, 0, undefined, undefined, 'pool', false, dur),
-    damagePlayer: (p, n, src, hv, ke) => s.damagePlayer(p, n, src, hv, ke),
-    stagger: (m, sec) => s.stagger(m, sec),
-    heal: (m, n) => {
-      m.s.hp = Math.min(m.s.mhp, m.s.hp + n);
-    },
-    kill: (m) => {
-      if (m.state === MS_DEAD) return;
-      m.minionOf = undefined;
-      m.s.hp = 0;
-      m.state = MS_DEAD;
-      m.s.st = MS_DEAD;
-      m.removeAt = s.now + 800;
-    },
-    fx: (m) => s.fx(m),
-    sysAll: (k, params, type) => s.sysAll(k, params, type),
-    groundAt: (x, z) => s.terrain.groundAt(x, z),
-    isGhost: (p) => s.soul.isScouting(p),
-    elemName: (e) => t('elem.' + e),
   };
 }
 

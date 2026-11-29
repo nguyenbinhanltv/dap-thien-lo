@@ -280,47 +280,11 @@ describe('Thăng Bậc 2 → 3 (E3-F)', () => {
     expect(out.inst!.main.atk ?? 0).toBeGreaterThan(atk2 * 1.4);
   });
 
-  it('chế đồ bậc 3 ở Hứa lão hoặc Thiết lão: đòi cảnh giới 20, ra đồ bậc 3 có ≥ 2 lỗ khảm', () => {
-    const mats = (d: Draft) => (d.add('itm_kinh_hoa_sa', 9), d.add('itm_thiet_tinh', 6), d.add('itm_linh_tran', 3), d.addGold(1850));
-    const low = setup(19);
-    low.give(mats);
-    low.send('forge', { id: 'frg_kq_ho_uyen' }, 'frg-dddd', 'npc_hua_lao');
-    expect(low.warns).toContain('sys.craft_level');
-    const t = setup(20);
-    t.give(mats);
-    t.send('forge', { id: 'frg_kq_ho_uyen' }, 'frg-eeee', 'npc_thiet_lao');
-    const it = t.c.inv.find((s) => s?.id === 'itm_kq_ho_uyen');
-    expect(it).toBeTruthy();
-    expect(it!.inst!.gems.length).toBeGreaterThanOrEqual(2);
-    expect(t.c.gold).toBe(0);
-  });
 });
 
 describe('chế đồ bậc 2 (forge)', () => {
   const RECIPE = 'frg_lm_ho_uyen';
   const mats = (d: Draft) => (d.add('itm_mach_tinh_phien', 9), d.add('itm_thiet_tinh', 6), d.add('itm_linh_tran', 3), d.addGold(1500));
-
-  it('Thiết lão và Hứa lão đều chế được; đòi cảnh giới 16; ra đồ bậc 2 có chỉ số bậc 2', () => {
-    const low = setup(15);
-    low.give(mats);
-    low.send('forge', { id: RECIPE });
-    expect(low.warns).toContain('sys.craft_level');
-    expect(low.slotOf('itm_lm_ho_uyen')).toBe(-1);
-
-    const t = setup(16);
-    t.give(mats);
-    t.send('forge', { id: RECIPE }, 'frg-aaaa', 'npc_thiet_lao');
-    const it = t.c.inv.find((s) => s?.id === 'itm_lm_ho_uyen');
-    expect(it).toBeTruthy();
-    expect(it!.inst!.q).toBeGreaterThanOrEqual(2);
-    expect(it!.inst!.gems.length).toBeGreaterThanOrEqual(2);
-    expect(t.c.gold).toBe(0);
-
-    const h = setup(16);
-    h.give(mats);
-    h.send('forge', { id: RECIPE }, 'frg-bbbb', 'npc_hua_lao');
-    expect(h.slotOf('itm_lm_ho_uyen')).toBeGreaterThanOrEqual(0);
-  });
 
   it('thợ không có trong công thức bị từ chối', () => {
     const t = setup(16);

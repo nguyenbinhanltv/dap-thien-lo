@@ -88,6 +88,10 @@ Lệnh: `pnpm shots roomperf --set sbx [--room v2 --query "style=thuymac&room=v2
 
 Đạt ngân sách thêm (≤ +10 draw, ≤ +40k tri, CPU ≤ +0,5 ms); texture v2 +4 MB (canvas sàn 1792²). Chưa đo: WebGL2, 1080p, GPU tích hợp, cổng VFX `dienvo` trên nền v2.
 
+### Phông núi vẽ tay e01–e03 (30/11, đã vào game dưới `?room=v2`)
+
+`tools/sbx-tiles/make_backdrop.py` khử nền chroma xanh bảng phông Codex (e01 xa nhạt, e02 giữa, e03 vách thông gần; thứ tự theo prompt gốc) thành `sbx_backdrop_{xa,giua,gan}_v01` 4096×768 có alpha, kéo vùng giấy kem/vàng nóng về độ bão hòa HSL ≤ 0,38 (HPL2), meta ở `assets/source/hp/<id>/meta.json`, `pnpm sbx:check --require-files` ĐẠT. Nén KTX2 ETC1S (`toktx`, ~0,9 MB cả ba) ở `public/assets/sbx/<id>.ktx2`, đã `assets:push` R2 + sổ khóa. Client: `game/world/sbxBackdropLoad.ts` (chỉ nạp khi `?room=v2`, gọi ở `engine.ts` cạnh `loadForgeTextures`) → sổ `render/style/thuymac/backdropTex.ts` → `ThuyMacBackdrop` đổi ba lớp núi thủ tục sang ảnh khi file về (chân ảnh giữ nguyên chỗ chân thẻ cũ, tỉ lệ 4096:768); chưa nạp được thì giữ núi thủ tục. Ảnh: `pnpm shots sbxv2 --query "style=thuymac&room=v2"` có thêm góc `chan-troi` (nghiêng 12°). Số đo: 31 → 34 draw, 133k → 159k tam giác (cùng góc, Vite dev), 0 lỗi console, trong ngân sách v2.
+
 ### Texture sàn Codex (30/11): nguồn đã chuẩn bị, CHƯA vào game
 
 `tools/sbx-tiles/make_tiles.py` cắt concept d01/d06 thành 4 tấm lặp 1024² (`sbx_tex_{paper,earth,slate,water}_v01.png` trong thư mục nguồn asset (2d, sandbox)), meta ở `assets/source/hp/<id>/meta.json`; `pnpm sbx:check --require-files` ĐẠT cả 4. `toktx` 4.4.2 đã có ở `dtl-asset-source/tools/KTX-Software` (không cần cài). **Chưa làm** (chờ đường KTX2/VRAM của -327 vào main, tránh làm hai bộ nạp): nén KTX2, nạp vào `DienVoRoomV2` thay giấy thủ tục, `assets:push` R2. Bảng phông e01–e03 và d02–d05/d07 chưa xử lý.

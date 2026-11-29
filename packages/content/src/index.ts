@@ -65,47 +65,18 @@ import npcsJson from '../data/npcs.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
 import vanLamJson from '../data/levels/van_lam.json';
-import kiemTrungJson from '../data/levels/kiem_trung.json';
-import doanMachJson from '../data/levels/doan_mach.json';
-import doanMachTerrainJson from '../data/levels/doan_mach.terrain.json';
-import vanLamAssetsJson from '../data/levels/van_lam.assets.json';
-import kiemTrungAssetsJson from '../data/levels/kiem_trung.assets.json';
-import doanMachAssetsJson from '../data/levels/doan_mach.assets.json';
-import vanHaiJson from '../data/levels/van_hai.json';
-import vanHaiTerrainJson from '../data/levels/van_hai.terrain.json';
-import vanHaiAssetsJson from '../data/levels/van_hai.assets.json';
-import thienKhuyetJson from '../data/levels/thien_khuyet.json';
-import thienKhuyetTerrainJson from '../data/levels/thien_khuyet.terrain.json';
-import thienKhuyetAssetsJson from '../data/levels/thien_khuyet.assets.json';
-import bacHoangJson from '../data/levels/bac_hoang.json';
-import bacHoangTerrainJson from '../data/levels/bac_hoang.terrain.json';
-import xichTanTerrainJson from '../data/levels/xich_tan_khich.terrain.json';
-import bacHoangAssetsJson from '../data/levels/bac_hoang.assets.json';
-import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
-import vanDinhJson from '../data/levels/van_dinh.json';
-import vanDinhTerrainJson from '../data/levels/van_dinh.terrain.json';
-import vanDinhAssetsJson from '../data/levels/van_dinh.assets.json';
-import doKiepJson from '../data/levels/do_kiep.json';
 import doKiepBhJson from '../data/levels/do_kiep_bac_hoang.json';
-import phucMachJson from '../data/levels/phuc_mach.json';
-import phucMachAssetsJson from '../data/levels/phuc_mach.assets.json';
-import kinhNguyetJson from '../data/levels/kinh_nguyet.json';
-import kinhNguyetAssetsJson from '../data/levels/kinh_nguyet.assets.json';
-import thanTangJson from '../data/levels/than_tang.json';
-import thanTangAssetsJson from '../data/levels/than_tang.assets.json';
-import xichTanKhichJson from '../data/levels/xich_tan_khich.json';
-import xichTanKhichAssetsJson from '../data/levels/xich_tan_khich.assets.json';
-import kimDaCungJson from '../data/levels/kim_da_cung.json';
-import kimDaCungAssetsJson from '../data/levels/kim_da_cung.assets.json';
-import luyenThanJson from '../data/levels/luyen_than.json';
+import vanLamAssetsJson from '../data/levels/van_lam.assets.json';
+import doKiepBhAssetsJson from '../data/levels/do_kiep_bac_hoang.assets.json';
+import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
+import bacHoangTerrainJson from '../data/levels/bac_hoang.terrain.json';
+import doKiepJson from '../data/levels/do_kiep.json';
 import dienVoJson from '../data/levels/dien_vo.json';
 import dienVoAssetsJson from '../data/levels/dien_vo.assets.json';
 import dienVoV2Json from '../data/levels/dien_vo_v2.json';
 import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
-import luyenThanAssetsJson from '../data/levels/luyen_than.assets.json';
 import starsJson from '../data/stars.json';
 import doKiepAssetsJson from '../data/levels/do_kiep.assets.json';
-import doKiepBhAssetsJson from '../data/levels/do_kiep_bac_hoang.assets.json';
 import glossaryJson from '../data/glossary.json';
 import itemSourcesJson from '../data/itemsources.json';
 import viJson from '../data/i18n/vi.json';
@@ -302,51 +273,22 @@ export const PILL_QUALITY = alchemyJson.quality as PillQualityCfg;
 export const NPCS = npcsJson as NpcDef[];
 export const REALMS = realmsJson as RealmDef[];
 export const LEVELS: Record<string, LevelDef> = {
-  van_lam: vanLamJson as LevelDef,
-  kiem_trung: kiemTrungJson as LevelDef,
-  doan_mach: doanMachJson as LevelDef,
-  van_hai: vanHaiJson as LevelDef,
-  thien_khuyet: thienKhuyetJson as LevelDef,
-  bac_hoang: bacHoangJson as LevelDef,
-  van_dinh: vanDinhJson as unknown as LevelDef,
+  van_lam: vanLamJson as unknown as LevelDef,
   do_kiep: doKiepJson as LevelDef,
-  do_kiep_bac_hoang: doKiepBhJson as LevelDef,
-  phuc_mach: phucMachJson as LevelDef,
-  kinh_nguyet: kinhNguyetJson as LevelDef,
-  than_tang: thanTangJson as LevelDef,
-  xich_tan_khich: xichTanKhichJson as LevelDef,
-  kim_da_cung: kimDaCungJson as LevelDef,
-  luyen_than: luyenThanJson as LevelDef,
+  do_kiep_bac_hoang: doKiepBhJson as unknown as LevelDef,
   dien_vo: dienVoJson as LevelDef,
   dien_vo_v2: dienVoV2Json as LevelDef,
 };
 // Địa hình dữ liệu hóa của bản đồ mở rộng (E2-A): đăng ký khi nạp @dtl/content để server, client và công cụ cùng thấy `terrainOf('doan_mach')`.
-registerTerrain(doanMachTerrainJson as unknown as TerrainDef);
-registerTerrain(thienKhuyetTerrainJson as unknown as TerrainDef); // E4-A: cao nguyên thành cổ
-registerTerrain(bacHoangTerrainJson as unknown as TerrainDef); // DV-1: hoang nguyên tro, khe Giới Khích
-registerTerrain(vanDinhTerrainJson as unknown as TerrainDef); // TN-3: Vấn Đỉnh Âm Dương Giới (chương 6)
 registerTerrain(dienVoTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
-registerTerrain(xichTanTerrainJson as unknown as TerrainDef); // DV-3K: hẻm núi phó bản Xích Tẫn Khích
-registerTerrain(vanHaiTerrainJson as unknown as TerrainDef); // E3-A/E3-N: đảo nổi, cầu xích, sàn mây
+registerTerrain(bacHoangTerrainJson as unknown as TerrainDef); // địa hình Bắc Hoang: sân độ kiếp do_kiep_bac_hoang mượn (gỡ cùng độ kiếp ở X4)
 // Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
 registerCollision(DIEN_VO_V2_LEVEL, dienVoV2Shapes(terrainOf(DIEN_VO_V2_LEVEL).groundAt));
 /** Asset client theo level (`levels/<id>.assets.json`, E1-D). */
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   van_lam: vanLamAssetsJson as LevelAssets,
-  kiem_trung: kiemTrungAssetsJson as LevelAssets,
-  doan_mach: doanMachAssetsJson as LevelAssets,
-  van_hai: vanHaiAssetsJson as LevelAssets,
-  thien_khuyet: thienKhuyetAssetsJson as LevelAssets,
-  bac_hoang: bacHoangAssetsJson as LevelAssets,
-  van_dinh: vanDinhAssetsJson as LevelAssets,
-  do_kiep: doKiepAssetsJson as LevelAssets,
   do_kiep_bac_hoang: doKiepBhAssetsJson as LevelAssets,
-  phuc_mach: phucMachAssetsJson as LevelAssets,
-  kinh_nguyet: kinhNguyetAssetsJson as LevelAssets,
-  than_tang: thanTangAssetsJson as LevelAssets,
-  xich_tan_khich: xichTanKhichAssetsJson as LevelAssets,
-  kim_da_cung: kimDaCungAssetsJson as LevelAssets,
-  luyen_than: luyenThanAssetsJson as LevelAssets,
+  do_kiep: doKiepAssetsJson as LevelAssets,
   dien_vo: dienVoAssetsJson as LevelAssets,
   dien_vo_v2: dienVoV2AssetsJson as LevelAssets,
 };

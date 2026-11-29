@@ -69,9 +69,6 @@ import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
 import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
 import { setThuyMacMood } from './engine/thuyMacMood';
-import { type RiftVeil } from '../render/riftVeil';
-import { DeadTrees } from './world/deadTrees';
-import type { BhWonders } from './world/bhWonders';
 import type { Aurora } from '../render/aurora';
 import { type EclipseSun } from '../render/eclipse';
 import { Beacons } from '../render/beacons';
@@ -81,20 +78,9 @@ import type { LacKiemGarden } from './world/lacKiemGarden';
 import type { LacKiemGround } from './world/lacKiemGround';
 import type { LacKiemBirds } from './world/lacKiemBirds';
 import type { LacKiemScenes } from './world/lacKiemScenes';
-import type { DoanMachArt } from './world/doanMachArt';
-import type { KiemTrungArt } from './world/kiemTrungArt';
-import type { PhucMachArt } from './world/phucMachArt';
-import type { KinhNguyetArt } from './world/kinhNguyetArt';
-import type { ThanTangArt } from './world/thanTangArt';
-import type { XichTanArt } from './world/xichTanArt';
-import type { BhFar } from './world/bhFar';
 import type { LacKiemFar } from './world/lacKiemFar';
 import type { DoKiepArt } from './world/doKiepArt';
-import type { KimDaArt } from './world/kimDaArt';
 import type { LacKiemSkyScene } from './world/lacKiemSky';
-import type { ThienKhuyetSkyScene } from './world/thienKhuyetSky';
-import type { VanHaiWow } from './world/vanHaiWow';
-import type { VanHaiGarden } from './world/vanHaiGarden';
 import { PostPipeline, postParams } from '../render/post';
 import { INK_TUNE } from './character/inkHull';
 import { patchDefaultTextureDestroy } from '../render/defaultTexFix';
@@ -115,6 +101,7 @@ import { CloneVis } from './fx/cloneVis';
 import { loadGroundTextures, resolveGroundSet, type GroundTextures } from '../base/groundTextures';
 import { DamageNumbers, Vfx } from './fx/vfx';
 import { loadForgeTextures } from './fx/forgeLoad';
+import { loadSbxBackdrops } from './world/sbxBackdropLoad';
 import { installSpriteKtx2 } from './fx/spriteKtx2';
 import { OffscreenIndicators } from './entities/offscreen';
 import { CameraShake } from './camera/shake';
@@ -175,8 +162,7 @@ import {
   applyGround,
   buildLevelA,
   buildLevelB,
-  disposeBacHoang,
-  disposeXich,
+  disposeLevelWonders,
   loadGround,
   precompile,
   unloadLevel,
@@ -316,15 +302,6 @@ export class Game {
   godRays: GodRays | null = null;
   /** Đảo nổi, cầu mây, thác, Kiếm Đài (MAP-1). */
   lacKiemSky: LacKiemSkyScene | null = null;
-  /** Tiên cung đổ nát, bậc thang lên trời, tượng thần, trận pháp của Thiên Khuyết (MAP-4). */
-  thienKhuyetSky: ThienKhuyetSkyScene | null = null;
-  /** GLB kiến trúc Thiên Khuyết (MAP-4). */
-  tkAsset: { handle: AssetHandle; mats: THREE.Material[] } | null = null;
-  /** GLB cảnh Kiếm Trủng (cự kiếm, vành núi đá, mộ, bia, xương…), DUN-1. */
-  ktAsset: { handle: AssetHandle; mats: THREE.Material[]; geos: THREE.BufferGeometry[] } | null = null;
-  /** Vân Hải (MAP-3): thuyền tiên, cá kình mây, cầu vòng linh khí, hải đăng. */
-  vanHaiWow: VanHaiWow | null = null;
-  vanHaiGarden: VanHaiGarden | null = null;
   /** Vườn hoa, lùm trúc, đá rêu quanh tông môn (MAP-1). */
   lacKiemGarden: LacKiemGarden | null = null;
   /** Tiểu cảnh Lạc Kiếm (Chân Cảnh M1+M2): cổng bài, ao sen, kiếm bia, lối men vách, cầu treo. */
@@ -333,16 +310,8 @@ export class Game {
   lacKiemBirds: LacKiemBirds | null = null;
   /** Cây thẻ alpha thay cây Tripo ở Lạc Kiếm (MAP-1 bản B). */
   cardForest: CardForest | null = null;
-  doanMachArt: DoanMachArt | null = null;
-  kiemTrungArt: KiemTrungArt | null = null;
-  phucMachArt: PhucMachArt | null = null;
-  kinhNguyetArt: KinhNguyetArt | null = null;
-  thanTangArt: ThanTangArt | null = null;
-  xichTanArt: XichTanArt | null = null;
-  bhFar: BhFar | null = null;
   lacKiemFar: LacKiemFar | null = null;
   doKiepArt: DoKiepArt | null = null;
-  kimDaArt: KimDaArt | null = null;
   /** Bướm trang trí (DV-C): một InstancedMesh, chỉ ở level ngoài trời có khai báo. `?bf=0` tắt để so ảnh/số đo. */
   butterflies: Butterflies | null = null;
   /** Hero light (C1): tổ đội đã dựng thành tập sid (so tham chiếu để biết khi nào đổi). */
@@ -795,6 +764,7 @@ export class Game {
     this.post = new PostPipeline(this.renderer, this.scene, this.camera, q);
     this.vfx = new Vfx(this.scene);
     void loadForgeTextures(this.renderer);
+    if (FLAGS.roomV2) void loadSbxBackdrops(this.renderer);
     installSpriteKtx2(this.renderer);
     if (this.iso) this.scene.add(this.iso.ring, this.iso.destMark);
     this.vfx.camera = this.camera;
@@ -919,11 +889,6 @@ export class Game {
   // ---------- level (E1-D) ----------
 
   /** Level đang hiển thị (có thể khác level của room: level thử `thu_nghiem`). */
-  /** Số đảo giả đang mờ vì thần thức (E3-N, kiểm tra). */
-  skyRevealed(): number {
-    return this.mapVis?.skyRevealed ?? 0;
-  }
-
   get shownLevel(): string {
     return levelId();
   }
@@ -932,12 +897,9 @@ export class Game {
   levelSeq = 0;
   /** Các lớp đặc thù level (halo đèn…) đã dựng, để `unloadLevel` gỡ đúng. */
   levelObjs: THREE.Object3D[] = [];
+  /** GLB cảnh phó bản đang nạp (dùng chung `loadDungeonModel`). */
+  ktAsset: { handle: AssetHandle; mats: THREE.Material[]; geos: THREE.BufferGeometry[] } | null = null;
   levelMood: GradingName = GRADING_DEFAULT;
-  /** Bắc Hoang (DV-3I): vệt nứt phát sáng, cây chết, và mood trộn theo vị trí giữa `bh_<giờ>` và `bhr_<giờ>`. */
-  rift: RiftVeil | null = null;
-  deadTrees: DeadTrees | null = null;
-  /** Bắc Hoang (MAP-5 PR2): xác cự thú, cột tà trận, băng, vết nứt dị vực; cực quang. */
-  bhWonders: BhWonders | null = null;
   vdWonders: { group: THREE.Group; dispose(): void } | null = null;
   /** Điểm đến hiện tại do tự áp sát của đòn cận chiến đặt (để chỉ hủy điểm đến của chính nó khi đã vào tầm). */
   approaching = false;
@@ -1279,8 +1241,6 @@ export class Game {
   faceMoodDuong = 0;
   faceMoodApplied = -9;
 
-  /** Xích Tẫn Khích (DV-3K): vết nứt phát sáng trên sàn hẻm (3 vết × 2 draw call), đèn nhấn quanh bia giữ và ba khe mạch. */
-  xichRifts: RiftVeil[] = [];
 
   /**
    * Đổi level đang hiển thị (E1-D): nạp trước asset + nhạc của level mới (màn tải), gỡ level cũ, dựng địa hình/cảnh/mood mới,
@@ -1923,8 +1883,7 @@ export class Game {
     this.terrain?.dispose();
     this.ground?.dispose();
     this.lanterns?.dispose();
-    disposeBacHoang(this);
-    disposeXich(this);
+    disposeLevelWonders(this);
     for (const o of this.levelObjs) {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
@@ -1945,9 +1904,6 @@ export class Game {
     postParams.inkDesat.value = 0;
     this.sectMesh?.geometry.dispose();
     this.sectAsset?.handle.release();
-    this.tkAsset?.handle.release();
-    for (const m of this.tkAsset?.mats ?? []) m.dispose();
-    this.tkAsset = null;
     this.ktAsset?.handle.release();
     for (const m of this.ktAsset?.mats ?? []) m.dispose();
     for (const g of this.ktAsset?.geos ?? []) g.dispose();

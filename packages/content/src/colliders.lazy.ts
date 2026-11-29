@@ -9,28 +9,10 @@ type Json<T> = Promise<{ default: unknown } & Partial<T>>;
 /** Mỗi level một chunk (import() với chuỗi cố định để Vite tách): file prop đã bake + các hộp kiến trúc gộp của level đó. */
 const INST: Record<string, () => Json<InstFile>> = {
   van_lam: () => import('../data/colliders/van_lam.inst.json'),
-  kiem_trung: () => import('../data/colliders/kiem_trung.inst.json'),
-  doan_mach: () => import('../data/colliders/doan_mach.inst.json'),
-  van_hai: () => import('../data/colliders/van_hai.inst.json'),
-  thien_khuyet: () => import('../data/colliders/thien_khuyet.inst.json'),
-  bac_hoang: () => import('../data/colliders/bac_hoang.inst.json'),
-  van_dinh: () => import('../data/colliders/van_dinh.inst.json'),
   do_kiep_bac_hoang: () => import('../data/colliders/do_kiep_bac_hoang.inst.json'),
-  phuc_mach: () => import('../data/colliders/phuc_mach.inst.json'),
-  kinh_nguyet: () => import('../data/colliders/kinh_nguyet.inst.json'),
-  than_tang: () => import('../data/colliders/than_tang.inst.json'),
-  xich_tan_khich: () => import('../data/colliders/xich_tan_khich.inst.json'),
-  kim_da_cung: () => import('../data/colliders/kim_da_cung.inst.json'),
 };
 const ARCH: Record<string, () => Json<ArchFile>> = {
   van_lam: () => import('../data/colliders/arch_sect.boxes.json'),
-  thien_khuyet: () => import('../data/colliders/arch_thien_khuyet.boxes.json'),
-  kiem_trung: () => import('../data/colliders/arch_kiem_trung.boxes.json'),
-  kim_da_cung: () => import('../data/colliders/arch_kim_da.boxes.json'),
-  phuc_mach: () => import('../data/colliders/arch_phuc_mach.boxes.json'),
-  xich_tan_khich: () => import('../data/colliders/arch_xich_tan.boxes.json'),
-  than_tang: () => import('../data/colliders/arch_than_tang.boxes.json'),
-  kinh_nguyet: () => import('../data/colliders/arch_kinh_nguyet.boxes.json'),
 };
 
 let libP: Promise<Record<string, LocalShape[]>> | null = null;

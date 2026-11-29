@@ -69,7 +69,6 @@ import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
-import { ThanTangSystem } from './thantang';
 import { SoulSystem } from './soul';
 import { CloneSystem } from './clone';
 import { DomainSystem } from './domain';
@@ -97,7 +96,6 @@ import {
   wireGmSys,
   wireSpirit,
   wireMirror,
-  wireThan,
   wireSoul,
   wireClone,
   wireDomain,
@@ -266,9 +264,6 @@ export class GameSim {
 
   /** Cung gương (E3-M): bóng giả, lặp lại, đĩa gương, nguyệt phản của Kính Nguyệt Chân Quân. Chỉ chạy khi room có boss `mirror`. */
   readonly mirror = new MirrorSystem(wireMirror(this, this.px));
-
-  /** Thần Tàng Điện (E4-C): sáu tay, ngũ hành, phân thân, vòng đá của Vô Diện Thần Quân. Chỉ chạy khi room có boss `than`. */
-  readonly than = new ThanTangSystem(wireThan(this, this.px));
 
   /** Phá Ấn Phù (E4-C): do room phó bản nối vào; trả true nếu mở được một cửa phong ấn. */
   sealHook: { peek(p: PlayerEnt): number; open(i: number): void } | null = null;
@@ -466,8 +461,7 @@ export class GameSim {
     this.spirit.tick();
     prof.lap('spirit');
     this.mirror.tick();
-    this.than.tick();
-    prof.lap('mirror_than');
+    prof.lap('mirror');
     this.soul.tick();
     this.clone.tick();
     this.domain.tick();

@@ -268,21 +268,6 @@ describe('?realm, ?tribulation, /gm realm, /gm trib với nhân vật thật', (
     expect(ledger(char.id).length).toBe(0);
   });
 
-  it('/gm realm: mã hợp lệ đặt cấp, mã sai giữ nguyên; trong bí cảnh không độ kiếp được', () => {
-    const { sim, p, char } = join(true);
-    sim.onChat(p, { m: '/gm realm tc2' });
-    expect(char.level).toBe(17);
-    sim.now += 1000;
-    sim.onChat(p, { m: '/gm realm kd1' });
-    expect(char.level).toBe(20);
-    sim.now += 1000;
-    sim.onChat(p, { m: '/gm realm kd9' });
-    expect(char.level).toBe(20);
-    const dg = join(true, 'kiem_trung');
-    dg.sim.onChat(dg.p, { m: '/gm trib' });
-    expect(dg.p.trib).toBeNull();
-    expect(dg.char.level).toBe(1);
-  });
 });
 
 // GM-TEST: lệnh thử đồ/kỹ năng/trang phục/quái chỉ chạy với tài khoản thử; mọi thay đổi vật phẩm đi qua tx + sổ cái.

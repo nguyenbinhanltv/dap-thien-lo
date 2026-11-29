@@ -1,0 +1,13 @@
+{
+  "id": "sbx_backdrop_xa_v01",
+  "kind": "backdrop",
+  "source": "codex",
+  "promptHash": "4df2edd47952",
+  "author": "codex (khử nền chroma + cắt + chuẩn kích thước bằng code: Claude)",
+  "file": "2d/sandbox/sbx_backdrop_xa_v01.png",
+  "license": "dự án sở hữu",
+  "date": "2026-11-30",
+  "color": "neutral",
+  "role": "env",
+  "note": "từ concept e01-phong (artifact phiên -328), lớp xa nhất: đồi thấp xám nhạt"
+}

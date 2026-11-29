@@ -154,8 +154,7 @@
       "hex": "#C9A26A",
       "trim": "#6B4A2A",
       "blade": "#9FE0C8"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_dia_giap",
@@ -186,8 +185,7 @@
       "hex": "#6E4A32",
       "trim": "#C9A04A",
       "blade": "#FFC95A"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_phuc_mach",
@@ -218,8 +216,7 @@
       "hex": "#58724A",
       "trim": "#CFC08A",
       "blade": "#7DFFA0"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_kinh_quang",
@@ -249,8 +246,7 @@
       "hex": "#C9D3E0",
       "trim": "#7E93B3",
       "blade": "#CFE8FF"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_van_kinh",
@@ -280,8 +276,7 @@
       "hex": "#5C6C7E",
       "trim": "#B8C4D2",
       "blade": "#8FC8FF"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_luu_ly",
@@ -311,8 +306,7 @@
       "hex": "#3F9C96",
       "trim": "#E8F1E4",
       "blade": "#7DF5E0"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_tinh_khuyet",
@@ -343,8 +337,7 @@
       "hex": "#1E2335",
       "trim": "#B89B56",
       "blade": "#9B84F2"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_co_thanh",
@@ -375,8 +368,7 @@
       "hex": "#262B38",
       "trim": "#BA9A55",
       "blade": "#E2BE62"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_than_tang",
@@ -407,8 +399,7 @@
       "hex": "#232B3D",
       "trim": "#C2AA62",
       "blade": "#8FE8B8"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_tran_khich",
@@ -439,8 +430,7 @@
       "hex": "#1B1E26",
       "trim": "#5FC8C0",
       "blade": "#7FE0D8"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_tan_thiet",
@@ -471,8 +461,7 @@
       "hex": "#23262B",
       "trim": "#E8743B",
       "blade": "#FF9B54"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_tinh_dan_bao",
@@ -503,8 +492,7 @@
       "hex": "#34383A",
       "trim": "#6FD3CB",
       "blade": "#A8F0E4"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_vo_danh_kiem",
@@ -535,8 +523,7 @@
       "hex": "#2B2540",
       "trim": "#B8893C",
       "blade": "#E3C27A"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_dong_dinh",
@@ -567,8 +554,7 @@
       "hex": "#3A2C22",
       "trim": "#C9A04E",
       "blade": "#F0D58A"
-    },
-    "src": "forge"
+    }
   },
   {
     "id": "set_gioi_tri_dan",
@@ -599,7 +585,6 @@
       "hex": "#3A3A48",
       "trim": "#9FD6D0",
       "blade": "#CFEFEA"
-    },
-    "src": "forge"
+    }
   }
 ]

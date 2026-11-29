@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { heightAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { vhPaintedGrass } from './vanHaiArt';
+import { heightAt } from '../../base/levelCtx';
 import { baseOf } from '../../base/quality';
 import { createBlades } from '../../render/painted/lab/blades';
 import { createFlowers, FLOWER_RING } from '../../render/painted/lab/flowers';
@@ -22,7 +21,6 @@ import { GRASS_PUSH_SLOTS, grassBlockedByCollider, grassDensityAt, setGrassColli
  * Lớp cỏ Họa Cảnh của game (`?style=painted`): lá và hoa là bản dịch TSL đã đo khớp ở cảnh thử (render/painted/lab), đọc độ cao và độ phủ cỏ từ
  * lưới cuộn dựng từ địa hình game (xem render/painted/fieldShared.ts). Luật mọc cỏ chung với cỏ thường (`grassDensityAt`).
  */
-const _isle = { k: 0, dry: 0.25 };
 const wrapIdx = (v: number): number => ((v % REGION) + REGION) % REGION;
 
 export class PaintedGameField implements GrassLayer {
@@ -55,8 +53,6 @@ export class PaintedGameField implements GrassLayer {
     const x0 = cx * CT;
     const z0 = cz * CT;
     setGrassColliders(x0, z0, CT);
-    // Vân Hải: mật độ và độ khô theo bản sắc từng đảo (lối mòn, bờ hồ, đá lộ, đám cỏ), cùng luật với thẻ cỏ mặc định
-    const isleDef = levelId() === 'van_hai' ? levelTerrain().def : null;
     const n = CT + 1;
     const hs = new Float64Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hs[j * n + i] = heightAt(x0 + i + 0.5, z0 + j + 0.5);
@@ -69,11 +65,6 @@ export class PaintedGameField implements GrassLayer {
         let dens = grassDensityAt(x + 0.5, z + 0.5, h, slopeG);
         if (dens > 0 && grassBlockedByCollider(x + 0.5, z + 0.5)) dens = 0;
         let dry = 0.25;
-        if (dens > 0 && isleDef) {
-          vhPaintedGrass(isleDef, x + 0.5, z + 0.5, slopeG, _isle);
-          dens *= _isle.k;
-          dry = _isle.dry;
-        }
         const tx = wrapIdx(x);
         const tz = wrapIdx(z);
         const k = tz * REGION + tx;

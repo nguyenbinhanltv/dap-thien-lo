@@ -1,17 +1,7 @@
 // Prop điểm nhấn đặt tay (P2-A4, brief level-dressing P2-A1). Chỉ dữ liệu thuần, không import gì để level.ts dùng được
 // (COLLIDERS) mà không vòng phụ thuộc. Cao độ lấy từ heightAt lúc dựng cảnh (client). Rải tự động theo khu:
 // apps/client/src/game/propScatter.ts.
-import { DOAN_MACH_PROPS } from './props.doanmach';
-import { VAN_HAI_PROPS } from './props.vanhai';
-import { THIEN_KHUYET_PROPS } from './props.thienkhuyet';
-import { BAC_HOANG_PROPS } from './props.bachoang';
-import { VAN_DINH_PROPS } from './props.vandinh';
 import { DIEN_VO_PROPS } from './props.dienvo';
-import { PHUC_MACH_PROPS } from './props.phucmach';
-import { KINH_NGUYET_PROPS } from './props.kinhnguyet';
-import { THAN_TANG_PROPS } from './props.thantang';
-import { XICH_TAN_PROPS } from './props.xichtan';
-import { KIM_DA_PROPS } from './props.kimda';
 import { THIEN_CONG_PROPS } from './props.thiencong';
 
 export type { HandProp } from './props.types';
@@ -111,21 +101,10 @@ export const HAND_PROPS: readonly HandProp[] = [
 /** Va chạm của prop điểm nhấn (nối vào COLLIDERS: client và server dùng chung). */
 export const PROP_COLLIDERS = HAND_PROPS.filter((p) => p.r).map((p) => ({ x: p.x, z: p.z, r: p.r as number }));
 
-/** Level dùng chung bố cục prop (Kiếm Trủng nằm trên bản đồ Vân Lam). */
+/** Level có bố cục prop điểm nhấn. */
 const PROP_LEVELS: Record<string, readonly HandProp[]> = {
   van_lam: HAND_PROPS,
-  kiem_trung: HAND_PROPS,
-  doan_mach: DOAN_MACH_PROPS,
-  van_hai: VAN_HAI_PROPS,
-  thien_khuyet: THIEN_KHUYET_PROPS,
-  bac_hoang: BAC_HOANG_PROPS,
-  van_dinh: VAN_DINH_PROPS,
   dien_vo: DIEN_VO_PROPS,
-  phuc_mach: PHUC_MACH_PROPS,
-  kinh_nguyet: KINH_NGUYET_PROPS,
-  than_tang: THAN_TANG_PROPS,
-  xich_tan_khich: XICH_TAN_PROPS,
-  kim_da_cung: KIM_DA_PROPS,
 };
 
 /** Prop điểm nhấn đặt tay của level, chưa gồm bộ PROP-1 (bộ rải `gen-thien-cong.ts` đọc cái này để né). */
@@ -141,19 +120,6 @@ export function propsOf(levelId: string): readonly HandProp[] {
 
 /** Va chạm của prop điểm nhấn theo level. */
 export function propCollidersOf(levelId: string): { x: number; z: number; r: number }[] {
-  if (
-    levelId === 'phuc_mach' ||
-    levelId === 'kinh_nguyet' ||
-    levelId === 'than_tang' ||
-    levelId === 'xich_tan_khich' ||
-    levelId === 'kim_da_cung' ||
-    levelId === 'luyen_than'
-  )
-    return [];
   if (levelId === 'dien_vo') return DIEN_VO_PROPS.filter((p) => p.r).map((p) => ({ x: p.x, z: p.z, r: p.r as number }));
-  if (levelId === 'doan_mach') return DOAN_MACH_PROPS.filter((p) => p.r).map((p) => ({ x: p.x, z: p.z, r: p.r as number }));
-  if (levelId === 'thien_khuyet' || levelId === 'bac_hoang' || levelId === 'van_dinh')
-    return []; // va chạm trụ/cổng/tượng nằm trong terrain.colliders (nhiều vòng mỗi prop)
-  if (levelId === 'van_hai') return VAN_HAI_PROPS.filter((p) => p.r).map((p) => ({ x: p.x, z: p.z, r: p.r as number }));
   return levelId in PROP_LEVELS ? PROP_COLLIDERS : [];
 }
