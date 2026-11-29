@@ -45,6 +45,8 @@ import { sfxNames, sfxProbe } from '../game/audio/audio';
 import { fxAudioReport } from '../game/debug/fxAudio';
 import { Button } from './u2/win';
 import { CastControls, ClipControls } from './lab/WorkshopLab';
+import { FLAGS } from '../base/flags';
+import './lab/thuymac.css';
 import { GmLab } from './lab/GmLab';
 import { type DebugPerf, set, useUI } from './store';
 import { CombatStatus } from './lab/CombatStatus';
@@ -156,6 +158,9 @@ const FX_LAYER_BTNS = 48;
  * Xưởng VFX trên tab Diễn Võ: chọn một timeline, phát lên mục tiêu đang chọn (hoặc trước mặt), phát lặp, và bật tắt TỪNG LỚP để biết lớp nào vẽ gì.
  * Chỉ là lớp hình ở máy mình: không gửi lệnh nào lên server.
  */
+/** C5: bảng công cụ kiểu giấy chỉ khi ?style=thuymac (lớp phủ ở lab/thuymac.css, theo html[data-tm]). */
+if (FLAGS.thuymac && typeof document !== 'undefined') document.documentElement.dataset.tm = '1';
+
 const LAB_FLOORS = ['dark', 'light', 'grass', 'snow', 'dahoa', 'thuymac'] as const;
 const LAB_SEEKS = [33, 100, 200, 400, 800, 1500];
 const LAB_NUM_KINDS = ['hit', 'hv', 'crit', 'ke', 'heal', 'hurt', 'immune', 'mix'] as const;
