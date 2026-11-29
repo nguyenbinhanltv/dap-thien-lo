@@ -197,10 +197,11 @@ function copyTree(doc: Document, rig: Rig): GNode {
   return root!;
 }
 
-/** File rig của một thư mục nguồn: `rig_v03.glb` (30/11, thêm clip chiến đấu cho game idle) nếu có, ngược lại `rig_v02.glb`. */
+/** File rig của một thư mục nguồn: bản mới nhất có mặt (`rig_v04.glb` > `rig_v03.glb` > `rig_v02.glb`; thư mục nguồn chỉ thêm, không đè). */
 export function rigPath(srcRoot: string, dir: string): string {
   const d = path.join(srcRoot, '3d/nhan-vat', dir, 'tripo');
-  return fs.existsSync(path.join(d, 'rig_v03.glb')) ? path.join(d, 'rig_v03.glb') : path.join(d, 'rig_v02.glb');
+  const hit = ['rig_v04.glb', 'rig_v03.glb'].find((f) => fs.existsSync(path.join(d, f)));
+  return path.join(d, hit ?? 'rig_v02.glb');
 }
 
 export interface BuildResult {

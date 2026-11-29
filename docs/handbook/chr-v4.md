@@ -4,7 +4,7 @@ Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật ng
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
-| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: 50 clip, 31 khác nhau; pipeline ưu tiên `rig_v03`, không có thì `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
+| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: `rig_v04.glb` 51 clip, có knockdown; pipeline ưu tiên `rig_v04` > `rig_v03` > `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
 | Tam giác LOD0/1/2 | 23 816 / 11 908 / 4 762 | 24 483 / 11 991 / 4 799 |
 | Texture | 3 × KTX2 2048² (màu, normal, ORM) | như nam |
 | Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`), cao ~0,98 m | cùng tên xương, khác vài cm và khác quay cục bộ |
@@ -27,19 +27,19 @@ Script `chr-v4.ts` làm gì với clip: lấy mẫu lại (30 fps, idle 15 fps),
 
 12 clip mới trong cả hai thư viện (số đo `tripoV4Clips.json`, ở nhịp gốc): `victory` (3,0 s), `enter_arena` (2,0 s, đi ba bước rồi vào thế chiến), `cast_aoe` (hitAt 1,17 s, giơ hai tay quá đầu), `cast_buff` (0,53 s, hai ngón lên trán), `ult_kiem` (1,33 s, bật xoay), `stunned_loop` (lặp, choáng), `knockdown` (ngã ngửa), `get_up` (nằm → quỳ → đứng), `fist_1` (0,47 s), `fist_2` (0,37 s, móc trái), `fist_3` (0,30 s, đánh chưởng hai tay), `ult_the` (0,30 s, giậm đất). `hitAt` đo bằng tay nhanh nhất (hai tay với `TWO_HAND_HITS`). Clip cũ không đổi (hash tên, đo lại ra cùng số).
 
-- **`knockdown` của nam**: Tripo chưa sinh, nên pipeline lấy clip nữ rồi retarget theo quay thế giới (`retargetFrom: "nu"` trong `chr-v4-clips.json`; `retargetFrame` đổi quay xương và dịch Hip qua không gian thế giới, nhân tỉ lệ độ cao Hip). Kiểm bằng ảnh: nam nằm đúng mặt đất như nữ. Khi người dùng sinh bản nam thật thì bỏ `retargetFrom`.
+- **`knockdown` của nam**: lúc đầu Tripo thiếu clip này nên pipeline retarget từ nữ (`retargetFrom: "nu"`, `retargetFrame` đổi quay và dịch Hip qua không gian thế giới; giữ lại làm công cụ). Từ 30/11 nam dùng file `rig_v04.glb` (51 clip, có `knocked backward`) nên không còn mượn.
 - **`get_up`**: Tripo trả clip chạy ngược prompt (đứng → nằm), nên khai `reverse: true` (đảo thời gian); khung đầu `get_up` khớp khung cuối `knockdown`.
 - Độ lệch pose khung vào/ra so với `idle_combat` trung bình 16-34° (clip cũ 19-35°) nên dùng blend như clip cũ.
 
 ### Ánh xạ sự kiện trận idle → clip (`apps/client/src/game/character/idleClips.ts`)
 
-Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleCuesOfEvent(ev, ctx, basicIdx, aliveA)` dịch một `IdleEvent` thành `{idx, cue, school}`, `idleClipFor(cue, school)` ra `{clip, loop, then}`, `idleClipTiming(clip, g, hitSec)` ra `{rate, lead}` để khung trúng (`hitAt`) rơi đúng `hitAt` của đòn/chiêu (kẹp nhịp 0,8–2,2), `idleClipSeconds`.
+Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleCuesOfEvent(ev, ctx, aliveA)` dịch một `IdleEvent` thành `{idx, cue, school}`, `idleClipFor(cue, school)` ra `{clip, loop, then}`, `idleClipTiming(clip, g, hitSec)` ra `{rate, lead}` để khung trúng (`hitAt`) rơi đúng `hitAt` của đòn/chiêu (kẹp nhịp 0,8–2,2), `idleClipSeconds`.
 
 | Sự kiện | Cue | Clip |
 | --- | --- | --- |
 | `spawn` phe A | enter | `enter_arena` |
-| `hit` không `s` (đòn thường), đếm theo thực thể | basic i | kiếm tu `attack, attack_2, attack_3`; thể tu `fist_1, fist_2, fist_3` (vòng lặp) |
-| `cast` (id → kind/ult qua `ctx.skill`) | skill | `ult` → `ult_kiem` (kiếm) / `ult_the` (thể); `damage` → `cast` (kiếm) / `fist_3` (thể); `line` → `attack_3` / `fist_2`; `aoe` → `cast_aoe`; `dash` → `dodge`; `taunt, guard, shield, heal, hot` → `cast_buff` |
+| `cast` `k:'basic'` (`n` = 0..2) | basic n | kiếm tu `attack, attack_2, attack_3`; thể tu `fist_1, fist_2, fist_3` (vòng lặp) |
+| `cast` `k:'skill'|'ult'` (id → kind qua `ctx.skill`) | skill | `ult` → `ult_kiem` (kiếm) / `ult_the` (thể); `damage` → `cast` (kiếm) / `fist_3` (thể); `line` → `attack_3` / `fist_2`; `aoe` → `cast_aoe`; `dash` → `dodge`; `taunt, guard, shield, heal, hot` → `cast_buff` |
 | `hit` lên `b` | hurt | `hit_light` (chí mạng: `hit_heavy`) |
 | `stun` | stun | `stunned_loop` (lặp) |
 | `death` | death | `death` (giữ khung cuối) |

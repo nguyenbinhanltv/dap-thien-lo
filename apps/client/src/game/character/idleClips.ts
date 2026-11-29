@@ -131,16 +131,16 @@ export interface IdleCueOut {
 }
 
 /**
- * Dịch một sự kiện nhật ký thành các cue (theo thứ tự diễn). `basicIdx` là bộ đếm đòn thường theo thực thể (bên gọi giữ một bản cho cả trận để
- * chuỗi 1-2-3 chạy tiếp qua các đòn). `aliveA` = thực thể phe A còn sống lúc `end`.
- *   spawn (phe A)          → enter
- *   cast                   → skill (kind/ult tra bằng ctx.skill)
- *   hit không có `s`       → basic của `a` (đếm chỉ số) + hurt của `b` (nặng nếu chí mạng); hit có `s` → hurt của `b`
- *   stun                   → stun của `b`
- *   death                  → death của `b`
- *   end (thắng 'A')        → win cho mọi thực thể trong `aliveA`
+ * Dịch một sự kiện nhật ký (idle-design.md 14.1) thành các cue, theo thứ tự diễn. `aliveA` = thực thể phe A còn sống lúc `end`.
+ *   spawn (phe A)            → enter
+ *   cast k:'basic' (n)       → basic n (chỉ số đòn trong chuỗi do sim ghi sẵn)
+ *   cast k:'skill' | 'ult'   → skill (kind tra bằng ctx.skill; ult → tuyệt chiêu)
+ *   hit lên `b`              → hurt (chí mạng: nặng); `s:'reflect'` bỏ qua
+ *   stun                     → stun của `b`
+ *   death                    → death của `b`
+ *   end (thắng 'A')          → win cho mọi thực thể trong `aliveA`
  */
-export function idleCuesOfEvent(ev: IdleEvent, ctx: IdleCueCtx, basicIdx: Map<number, number>, aliveA: readonly number[] = []): IdleCueOut[] {
+export function idleCuesOfEvent(ev: IdleEvent, ctx: IdleCueCtx, aliveA: readonly number[] = []): IdleCueOut[] {
   const out: IdleCueOut[] = [];
   const push = (idx: number, cue: IdleCue) => out.push({ idx, cue, school: ctx.school(idx) ?? 'kiem_tu', t: ev.t });
   switch (ev.e) {
@@ -148,19 +148,16 @@ export function idleCuesOfEvent(ev: IdleEvent, ctx: IdleCueCtx, basicIdx: Map<nu
       if (ev.a !== undefined && ctx.team(ev.a) === 0) push(ev.a, { t: 'enter' });
       break;
     case 'cast': {
-      if (ev.a === undefined || !ev.s) break;
-      const d = ctx.skill(ev.s);
-      push(ev.a, { t: 'skill', kind: d?.kind ?? 'damage', ...(d?.ult ? { ult: true } : {}) });
+      if (ev.a === undefined) break;
+      if (ev.k === 'basic') push(ev.a, { t: 'basic', index: ev.n ?? 0 });
+      else {
+        const d = ev.s ? ctx.skill(ev.s) : undefined;
+        push(ev.a, { t: 'skill', kind: d?.kind ?? 'damage', ...(ev.k === 'ult' || d?.ult ? { ult: true } : {}) });
+      }
       break;
     }
     case 'hit':
-      if (ev.s === 'reflect') break;
-      if (ev.a !== undefined && !ev.s) {
-        const i = basicIdx.get(ev.a) ?? 0;
-        basicIdx.set(ev.a, i + 1);
-        push(ev.a, { t: 'basic', index: i });
-      }
-      if (ev.b !== undefined) push(ev.b, { t: 'hurt', ...(ev.c ? { heavy: true } : {}) });
+      if (ev.s !== 'reflect' && ev.b !== undefined) push(ev.b, { t: 'hurt', ...(ev.c ? { heavy: true } : {}) });
       break;
     case 'stun':
       if (ev.b !== undefined) push(ev.b, { t: 'stun' });
