@@ -17,6 +17,8 @@ import { logger } from '../../base/log';
 import { IkRig, maskClip } from './ikpose';
 import { libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { type PlayerLook, PlayerSkins, SkinnedPlayer } from './playerSkins';
+import type { SkinnedOpts } from './skinned';
+import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
 import { type SwordSocketDef, partExtras } from './sword';
 import { SWORD_METALNESS, SWORD_ROUGHNESS, SWORD_TINT, type BladeMount, type OldSwordSpan, type SwordTemplate, swordTemplateOf } from './swordModel';
@@ -27,7 +29,8 @@ import CLIP_INFO from './tripoV4Clips.json';
 const log = logger('models');
 
 export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu' } as const;
-export const V4_LIB = 'anim_tripo_v4';
+/** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
+export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu' } as const;
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
 export const V4_HEIGHT = { m: 1.78, f: 1.68 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
@@ -47,7 +50,10 @@ interface ClipMeta {
   steps?: number;
   hitAt?: number;
 }
-export const CLIPS = CLIP_INFO.clips as Record<string, ClipMeta>;
+const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu } as unknown as Record<'m' | 'f', Record<string, ClipMeta>>;
+/** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
+export const clipsOf = (g: 'm' | 'f'): Record<string, ClipMeta> => CLIPS_BY[g];
+export const CLIPS = CLIPS_BY.m;
 
 /** Đòn thường của kiếm tu: id pose (giọng gốc) → clip Tripo. */
 export const V4_BASIC_POSES: Readonly<Record<string, string>> = { phi_kiem: 'attack', phi_kiem_2: 'attack_2', phi_kiem_3: 'attack_3' };
@@ -67,20 +73,6 @@ export const V4_CLIP_MAP: ClipMap = {
   dash: 'dodge',
   attack: 'attack',
 };
-
-/** Cộng độ lệch hông `delta` (m, hệ cha của Hip) vào kênh vị trí Hip: model nữ cao/hông khác nam vài cm nên clip chung phải đẩy hông tương ứng. */
-export function offsetHip(clip: THREE.AnimationClip, delta: THREE.Vector3): THREE.AnimationClip {
-  const out = clip.clone();
-  for (const t of out.tracks) {
-    if (t.name !== 'Hip.position') continue;
-    for (let i = 0; i < t.values.length; i += 3) {
-      t.values[i]! += delta.x;
-      t.values[i + 1]! += delta.y;
-      t.values[i + 2]! += delta.z;
-    }
-  }
-  return out;
-}
 
 /**
  * Cắt clip lấy [from, from + len] giây (theo nhịp gốc) rồi phát nhanh `rate` lần: khung `from` thành 0 và độ dài còn len / rate.
@@ -126,7 +118,8 @@ export function addSwordBone(scene: THREE.Object3D): SwordSocketDef | null {
   // Tư thế tra (hệ asset, lúc nghỉ; model nhìn +Z, bên phải của nhân vật là -X, cao ~0,98).
   const h = scene.userData.v4Height as number | undefined;
   const k = (h ?? 0.98) / 0.98;
-  const gBack = basis(V(1, 0, 0.1), V(0.4, -0.88, -0.12), V(-0.08 * k, 0.8 * k, -0.12 * k));
+  // Sát lưng: mặt lưng ở z ≈ -0,07; chuôi z -0,09, mũi chéo xuống hông trái không rời thân (trước đây z -0,12 và -0,12 làm kiếm lơ lửng cách lưng khi thân cúi).
+  const gBack = basis(V(1, 0, 0.05), V(0.4, -0.9, 0.02), V(-0.08 * k, 0.8 * k, -0.09 * k));
   if (!bone) {
     bone = new THREE.Bone();
     bone.name = 'dtl_sword';
@@ -190,12 +183,9 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: 'm' | 'f'):
   handle.scene.userData.v4Height = height;
   const bounds = new THREE.Sphere(new THREE.Vector3(0, height * 0.5, 0), height * 1.2);
 
-  // Clip chung: kênh vị trí Hip cộng độ lệch hông so với bộ xương trong thư viện (nữ ≠ nam vài cm).
-  const hipM = handle.scene.getObjectByName('Hip')?.position;
-  const hipL = lib.scene.getObjectByName('Hip')?.position;
-  const delta = hipM && hipL ? hipM.clone().sub(hipL) : new THREE.Vector3();
   const base = new Map<string, THREE.AnimationClip>();
-  for (const c of lib.animations) base.set(c.name, delta.lengthSq() > 1e-10 ? offsetHip(c, delta) : c);
+  for (const c of lib.animations) base.set(c.name, c);
+  const CL = clipsOf(g);
 
   const extra = withPoses(handle.scene, V4_CLIP_MAP);
   const poses = extra.poses ?? null;
@@ -208,7 +198,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: 'm' | 'f'):
     if (rig) {
       for (const [pid, clipName] of Object.entries(V4_BASIC_POSES)) {
         const src = base.get(clipName);
-        const meta = CLIPS[clipName];
+        const meta = CL[clipName];
         if (!src || meta?.hitAt === undefined) continue;
         const hit0 = 0.26;
         const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, hit0);
@@ -226,6 +216,41 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: 'm' | 'f'):
   const sword = addSwordBone(handle.scene);
   if (!sword) log.warn('model v4 không gắn được xương kiếm, kiếm giữ trên lưng');
   return { handle, lib, g, height, bounds, clips, clipMap, poses, sword, mat: mats };
+}
+
+const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
+const CURL_FINGER = 0.9;
+const CURL_THUMB = 0.5;
+
+/**
+ * Người chơi v4: bàn tay Tripo luôn xòe (clip không có kênh ngón), nên khi kiếm ở tay thì nắm các ngón tay phải quanh chuôi
+ * (quay quanh trục hàng khớp ngón, cùng trục với hướng mũi kiếm trong `addSwordBone`).
+ */
+class TripoV4Player extends SkinnedPlayer {
+  private fingers: Array<{ bone: THREE.Object3D; rest: THREE.Quaternion; angle: number }> = [];
+  private curled = false;
+
+  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null) {
+    super(o, steps, sword, null, blade);
+    for (const f of ['Index', 'Mid', 'Ring', 'Pinky', 'Thumb'])
+      for (let i = 1; i <= 3; i++) {
+        const bone = this.rig.getObjectByName(`R_${f}${i}`);
+        if (bone) this.fingers.push({ bone, rest: bone.quaternion.clone(), angle: f === 'Thumb' ? CURL_THUMB : CURL_FINGER });
+      }
+  }
+
+  override update(dt: number, a: AnimState): void {
+    super.update(dt, a);
+    const want = this.swordDrawn;
+    if (want === this.curled) return;
+    this.curled = want;
+    const q = new THREE.Quaternion();
+    for (const f of this.fingers) {
+      f.bone.quaternion.copy(f.rest);
+      if (want) f.bone.quaternion.premultiply(q.setFromAxisAngle(CURL_AXIS, f.angle));
+    }
+    this.rigChanged();
+  }
 }
 
 /**
@@ -247,7 +272,7 @@ export class TripoV4Players {
     const cur = this.tpl.get(g);
     if (cur) return typeof cur === 'string' ? null : cur;
     this.tpl.set(g, 'loading');
-    Promise.all([this.cache.acquire(V4_MODELS[g], { priority: 1 }), this.cache.acquire(V4_LIB, { priority: 1 })]).then(
+    Promise.all([this.cache.acquire(V4_MODELS[g], { priority: 1 }), this.cache.acquire(V4_LIBS[g], { priority: 1 })]).then(
       ([h, lib]) => {
         if (this.disposed) {
           h.release();
@@ -329,8 +354,8 @@ export class TripoV4Players {
       const old: OldSwordSpan = { minS: -info.grip, maxS: info.len - info.grip };
       blade = { mesh, info, old };
     }
-    const meta = CLIPS.run!;
-    const player = new SkinnedPlayer(
+    const meta = clipsOf(k).run!;
+    const player = new TripoV4Player(
       {
         scene,
         clips: t.clips,
@@ -345,9 +370,8 @@ export class TripoV4Players {
         sink: false,
         ground: 'biped',
       },
-      CLIPS.run?.steps ?? 8,
+      clipsOf(k).run?.steps ?? 8,
       t.sword,
-      null,
       blade,
     );
     return player;

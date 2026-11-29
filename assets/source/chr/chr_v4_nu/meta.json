@@ -10,7 +10,7 @@
     "texture": 2048
   },
   "license": {
-    "source": "Tripo web app (người dùng dựng từ concept Codex), rig + clip Tripo, bộ xương 78 xương; dựng GLB thô bằng tools/asset-pipeline/src/chr-v4.ts (nữ, chỉ rig; khung xương đóng lại theo nam)",
+    "source": "Tripo web app (người dùng dựng từ concept Codex), rig + clip Tripo, bộ xương 78 xương; dựng GLB thô bằng tools/asset-pipeline/src/chr-v4.ts (nữ, rig_v02.glb, clip riêng)",
     "owner": "dự án",
     "date": "2026-11-29"
   }

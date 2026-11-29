@@ -215,13 +215,59 @@
         "build": null
       }
     },
-    "anim_tripo_v4": {
-      "id": "anim_tripo_v4",
+    "anim_tripo_v4_nam": {
+      "id": "anim_tripo_v4_nam",
       "class": "anim",
-      "source": "assets/build/raw/anim_tripo_v4.glb",
-      "file": "anim_tripo_v4.0fea518be1.glb",
-      "bytes": 401768,
-      "rawBytes": 766268,
+      "source": "assets/build/raw/anim_tripo_v4_nam.glb",
+      "file": "anim_tripo_v4_nam.60a4543d7c.glb",
+      "bytes": 381992,
+      "rawBytes": 580824,
+      "triangles": 0,
+      "rawTriangles": 0,
+      "lod0Cap": 0,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [
+        "idle",
+        "idle_combat",
+        "walk",
+        "run",
+        "attack",
+        "attack_2",
+        "attack_3",
+        "cast",
+        "dodge",
+        "hit_light",
+        "hit_heavy",
+        "death",
+        "jump",
+        "meditate",
+        "fly_idle",
+        "draw",
+        "sheathe",
+        "emote_bow"
+      ],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 0
+        }
+      ],
+      "dims": {
+        "raw": null,
+        "build": null
+      }
+    },
+    "anim_tripo_v4_nu": {
+      "id": "anim_tripo_v4_nu",
+      "class": "anim",
+      "source": "assets/build/raw/anim_tripo_v4_nu.glb",
+      "file": "anim_tripo_v4_nu.159c4fac78.glb",
+      "bytes": 389796,
+      "rawBytes": 627760,
       "triangles": 0,
       "rawTriangles": 0,
       "lod0Cap": 0,
@@ -5972,9 +6018,9 @@
       "id": "chr_v4_nam",
       "class": "player_v4",
       "source": "assets/build/raw/chr_v4_nam.glb",
-      "file": "chr_v4_nam.0db2527fcc.glb",
+      "file": "chr_v4_nam.b69cf05dc6.glb",
       "bytes": 2792464,
-      "rawBytes": 3418152,
+      "rawBytes": 3180080,
       "triangles": 23816,
       "rawTriangles": 23816,
       "lod0Cap": 25000,
@@ -5994,7 +6040,7 @@
           ]
         },
         {
-          "name": "tripo_image_2e5dd2bb-0c29-416d-accd-65ac124b340a_0",
+          "name": "tripo_image_82c428ae-58e5-43b3-a52f-bd070429f512_0",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -6003,7 +6049,7 @@
           ]
         },
         {
-          "name": "tripo_image_2e5dd2bb-0c29-416d-accd-65ac124b340a_1",
+          "name": "tripo_image_82c428ae-58e5-43b3-a52f-bd070429f512_1",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -6047,9 +6093,9 @@
       "id": "chr_v4_nu",
       "class": "player_v4",
       "source": "assets/build/raw/chr_v4_nu.glb",
-      "file": "chr_v4_nu.f8e307d720.glb",
-      "bytes": 2744228,
-      "rawBytes": 2370748,
+      "file": "chr_v4_nu.63a31db5bf.glb",
+      "bytes": 2744276,
+      "rawBytes": 3247032,
       "triangles": 24483,
       "rawTriangles": 24483,
       "lod0Cap": 25000,
@@ -6069,7 +6115,7 @@
           ]
         },
         {
-          "name": "tripo_image_0ab6a760-cd91-4466-930c-014b75da2ddf_0",
+          "name": "tripo_image_da4afae5-30c7-47ff-999a-b1310aef3029_0",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -6078,7 +6124,7 @@
           ]
         },
         {
-          "name": "tripo_image_0ab6a760-cd91-4466-930c-014b75da2ddf_1",
+          "name": "tripo_image_da4afae5-30c7-47ff-999a-b1310aef3029_1",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,

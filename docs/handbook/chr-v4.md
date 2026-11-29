@@ -4,35 +4,35 @@ Hai model do người dùng dựng trên Tripo (29/11/2026) đưa vào game sau 
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
-| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb` (có 38 clip) | `…/chr_v4_nu/tripo/rig_v01.glb` (chỉ rig) |
+| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb` (39 clip, 20 khác nhau) | `…/chr_v4_nu/tripo/rig_v02.glb` (20 clip riêng của nữ) |
 | Tam giác LOD0/1/2 | 23 816 / 11 908 / 4 762 | 24 483 / 11 991 / 4 799 |
 | Texture | 3 × KTX2 2048² (màu, normal, ORM) | như nam |
 | Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`), cao ~0,98 m | cùng tên xương, khác vài cm và khác quay cục bộ |
 | Hiển thị | cao 1,78 m | cao 1,68 m |
 
-Thư viện clip chung `anim_tripo_v4` (18 clip, ~0,4 MB): `idle, idle_combat, walk, run, attack, attack_2, attack_3, cast, dodge, hit_light, hit_heavy, death, jump, meditate, fly_idle, draw, sheathe, emote_bow`.
+Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu` (18 clip, ~0,4 MB mỗi cái; khung quay xương hai giới khác nhau nên không dùng chéo): `idle, idle_combat, walk, run, attack, attack_2, attack_3, cast, dodge, hit_light, hit_heavy, death, jump, meditate, fly_idle, draw, sheathe, emote_bow`. Đã bỏ: clip `idle` 15 s mặc định của Tripo, thế thủ cũ che mặt, `small leap` (attack_3 cũ) và mọi bản trùng bit.
 
 ## Quy trình người dùng sinh clip mới → vào game
 
-1. Trên Tripo sinh/tải lại GLB nam (rig + clip) và nữ (chỉ rig nếu không đổi). Đè vào `rig_v01.glb` của hai thư mục nguồn ở trên (hoặc thêm `rig_v02.glb` rồi đổi đường dẫn trong `chr-v4.ts`).
+1. Trên Tripo sinh/tải lại GLB nam (rig + clip) và nữ (chỉ rig nếu không đổi). Đè vào `rig_v02.glb` của hai thư mục nguồn ở trên (file có rig + clip riêng của từng giới).
 2. `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list`: liệt kê clip **khác nhau** (gộp các bản có hậu tố số (`.001`, `.002`, `.003`) trùng bit; Tripo thường trả bản sao y hệt chứ không phải biến thể) kèm gợi ý tên clip game theo tiền tố prompt.
-3. Sửa `tools/asset-pipeline/data/chr-v4-clips.json` (tên clip game → chỉ số + tên đầy đủ của clip nguồn; sai tên thì script dừng để khỏi trỏ nhầm khi file đổi thứ tự).
-4. `pnpm --filter @dtl/asset-pipeline run chr-v4`: dựng `assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4}.glb` và `apps/client/src/game/character/tripoV4Clips.json` (thời lượng, `hitAt` của đòn, tốc độ chân `refSpeed`, số bước chân; sinh tự động, đừng sửa tay).
-5. `pnpm assets:optimize --only chr_v4_nam` (và `chr_v4_nu`, `anim_tripo_v4`), `pnpm assets:push`, commit `manifest.json` + `assets/asset-lock.json` + `tripoV4Clips.json`.
+3. Sửa `tools/asset-pipeline/data/chr-v4-clips.json` (tên clip game → TÊN clip nguồn; tên có ở cả hai giới; không có tên thì script dừng).
+4. `pnpm --filter @dtl/asset-pipeline run chr-v4`: dựng `assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4_nam,anim_tripo_v4_nu}.glb` và `apps/client/src/game/character/tripoV4Clips.json` (theo giới: thời lượng, `hitAt` của đòn, tốc độ chân `refSpeed`, số bước chân; sinh tự động, đừng sửa tay).
+5. `pnpm assets:optimize --only chr_v4_nam` (và `chr_v4_nu`, `anim_tripo_v4_nam`, `anim_tripo_v4_nu`), `pnpm assets:push`, commit `manifest.json` + `assets/asset-lock.json` + `tripoV4Clips.json`.
 6. Chụp kiểm: `pnpm --filter @dtl/perf exec tsx src/chrv4.ts --out <thư mục> [--query style=thuymac] [--g m,f]`.
 
 Script `chr-v4.ts` làm gì với clip: lấy mẫu lại (30 fps, idle 15 fps), chỉ giữ kênh quay (+ dịch của `Hip`) và bỏ track trùng thế nghỉ (còn ~23 xương động), **khép vòng** cho clip lặp (`idle, idle_combat, walk, run, fly_idle, meditate`: 25% khung cuối trượt về khung đầu; walk/run gốc lệch 5° ở tay giữa đầu và cuối clip), đo `refSpeed` (tốc độ bàn chân chạm đất) và `hitAt` (lúc tay phải/hai tay nhanh nhất) từ FK.
 
-## Khung xương nữ
+## Hai giới
 
-Model nữ có cùng tên xương và cùng hướng nhìn nhưng quay cục bộ của xương khác nam (thế giới lệch vài độ, một số xương xoắn/ngón lệch gần 180°). `chr-v4.ts` **đóng lại** khung xương nữ theo quay cục bộ của nam (dịch cục bộ tính lại cho đúng vị trí khớp thật của nữ, ma trận bind tính lại; lưới và trọng số không đổi, test `chr-v4.test.ts` kiểm bind × pose = đơn vị). Nhờ đó mọi clip của nam áp thẳng lên nữ, một thư viện cho hai giới. Quay thế giới của nữ khi áp clip = của nam; độ lệch so với retarget theo delta thế giới là 0 (cùng công thức). Riêng kênh vị trí `Hip` được cộng độ lệch hông của model (`offsetHip`).
+Cùng tên xương và hướng nhìn nhưng quay cục bộ của xương khác nhau, nên mỗi giới dùng thư viện clip của chính nó (clip Tripo của nữ chuyển động giống nam, đã kiểm số đo seam/trượt/hông).
 
 ## Engine (`apps/client/src/game/character/tripoV4.ts`)
 
 - `PlayerSkinsV4 extends PlayerSkins`, chọn ở `entities.ts` khi `FLAGS.chr === 'v4'`; chỉ đổi cách dựng **người chơi** (cả mình). NPC, bóng tâm ma, Nguyên Anh giữ đường cũ. Asset v4 lỗi → rơi về v3; đang nạp → model khối (như v3).
 - Dựng bằng `SkinnedPlayer` (cùng lớp người chơi v1): clip nền theo `V4_CLIP_MAP` (đứng/thủ thế/đi/chạy/nhảy/bay/thiền/trúng đòn/chết/né), pose IK của K-5 cho mọi chiêu (bảng tên xương `IkRig` đã có sẵn tên Tripo `Pelvis, Waist, Spine01…`), IK bám đất `ground: 'biped'`, tiếng bước chân/vệt theo `steps` của clip chạy.
-- **Đòn thường kiếm tu (`phi_kiem`, `_2`, `_3`) dùng clip Tripo** `attack`, `attack_2`, `attack_3`: cắt từ `hitAt − 0,26×1,7 s` và phát nhanh 1,7 lần để khung trúng rơi đúng 0,26 s như `skills.json`; nửa thân trên theo clip, chân theo clip chạy/đứng (`maskClip`). Giọng công pháp khác (hộ pháp, đan sư…) và mọi chiêu khác vẫn là pose IK.
-- Kiếm: xương `dtl_sword` thêm vào Spine02 lúc dựng mẫu (chuôi sau vai phải, mũi chéo xuống hông trái, vỏ lưng), cầm ở tay phải theo hàng khớp ngón (ngón trỏ→ngón út = hướng mũi). Cùng `SwordSocket`, vỏ sáng cường hóa, `bladePoints` cho vệt kiếm như người chơi v1. Rút/tra kiếm dùng pose IK `rut_kiem`/`tra_kiem` (clip Tripo `draw`/`sheathe` là kiểu rút từ hông trái nên chưa dùng).
+- **Đòn thường kiếm tu (`phi_kiem`, `_2`, `_3`) dùng clip Tripo** `attack`, `attack_2`, `attack_3`: cắt từ `hitAt − 0,26×1,7 s` và phát nhanh 1,7 lần để khung trúng rơi đúng 0,26 s như `skills.json`; nửa thân trên theo clip, chân theo clip chạy/đứng (`maskClip`). Giọng công pháp khác (hộ pháp, đan sư…) và mọi chiêu khác vẫn là pose IK. Chỉ kiếm tu dùng clip Tripo cho đòn thường.
+- Kiếm: xương `dtl_sword` thêm vào Spine02 lúc dựng mẫu (chuôi sau vai phải sát lưng, mũi chéo xuống hông trái, vỏ lưng), cầm ở tay phải theo hàng khớp ngón (ngón trỏ→ngón út = hướng mũi). Bàn tay Tripo luôn xòe (clip không có kênh ngón) nên `TripoV4Player` nắm các ngón quanh chuôi khi kiếm ở tay. Cùng `SwordSocket`, vỏ sáng cường hóa, `bladePoints` cho vệt kiếm như người chơi v1. Rút/tra kiếm dùng pose IK `rut_kiem`/`tra_kiem` (clip Tripo `draw`/`sheathe` là kiểu rút từ hông trái nên chưa dùng).
 - Vật liệu: `metalness 0`, `roughness ≥ 0,8` (Tripo mặc định metallic 1 → như nhựa), `rimLight`; khi `FLAGS.da` thì `toonBands` + `markVfxMask`, nên đi chung đường toon/viền mực (`InkHulls`) của style Dạ Họa/Thủy Mặc.
 
 ## Chưa làm / việc sau

@@ -1,119 +1,237 @@
 {
   "_doc": "Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).",
   "clips": {
-    "idle": {
-      "duration": 15.333,
-      "loop": true,
-      "fps": 15,
-      "refSpeed": 0.028
+    "nam": {
+      "idle": {
+        "duration": 3.933,
+        "loop": true,
+        "fps": 15,
+        "refSpeed": 0.033
+      },
+      "idle_combat": {
+        "duration": 2.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.018
+      },
+      "walk": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.631,
+        "steps": 4
+      },
+      "run": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.575,
+        "steps": 8
+      },
+      "attack": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.118,
+        "hitAt": 0.7
+      },
+      "attack_2": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.161,
+        "hitAt": 1
+      },
+      "attack_3": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.08,
+        "hitAt": 1.633
+      },
+      "cast": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.057,
+        "hitAt": 0.9
+      },
+      "dodge": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.363
+      },
+      "hit_light": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.095
+      },
+      "hit_heavy": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.386
+      },
+      "death": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.091
+      },
+      "jump": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.086
+      },
+      "meditate": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.005
+      },
+      "fly_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.066
+      },
+      "draw": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.08
+      },
+      "sheathe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.021
+      },
+      "emote_bow": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.038
+      }
     },
-    "idle_combat": {
-      "duration": 3.967,
-      "loop": true,
-      "fps": 30,
-      "refSpeed": 0.033
-    },
-    "walk": {
-      "duration": 1.967,
-      "loop": true,
-      "fps": 30,
-      "refSpeed": 0.631,
-      "steps": 4
-    },
-    "run": {
-      "duration": 1.967,
-      "loop": true,
-      "fps": 30,
-      "refSpeed": 1.575,
-      "steps": 8
-    },
-    "attack": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.118,
-      "hitAt": 0.7
-    },
-    "attack_2": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.161,
-      "hitAt": 1
-    },
-    "attack_3": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.137,
-      "hitAt": 0.8
-    },
-    "cast": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.057,
-      "hitAt": 0.9
-    },
-    "dodge": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.363
-    },
-    "hit_light": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.095
-    },
-    "hit_heavy": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.386
-    },
-    "death": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.091
-    },
-    "jump": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.086
-    },
-    "meditate": {
-      "duration": 3.967,
-      "loop": true,
-      "fps": 30,
-      "refSpeed": 0.005
-    },
-    "fly_idle": {
-      "duration": 3.967,
-      "loop": true,
-      "fps": 30,
-      "refSpeed": 0.066
-    },
-    "draw": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.08
-    },
-    "sheathe": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.021
-    },
-    "emote_bow": {
-      "duration": 2,
-      "loop": false,
-      "fps": 30,
-      "refSpeed": 0.038
+    "nu": {
+      "idle": {
+        "duration": 3.933,
+        "loop": true,
+        "fps": 15,
+        "refSpeed": 0.034
+      },
+      "idle_combat": {
+        "duration": 2.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.018
+      },
+      "walk": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.634,
+        "steps": 4
+      },
+      "run": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.589,
+        "steps": 8
+      },
+      "attack": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.117,
+        "hitAt": 0.7
+      },
+      "attack_2": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.162,
+        "hitAt": 1
+      },
+      "attack_3": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.082,
+        "hitAt": 1.633
+      },
+      "cast": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.06,
+        "hitAt": 0.9
+      },
+      "dodge": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.36
+      },
+      "hit_light": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.095
+      },
+      "hit_heavy": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.39
+      },
+      "death": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.165
+      },
+      "jump": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.083
+      },
+      "meditate": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.005
+      },
+      "fly_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.068
+      },
+      "draw": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.081
+      },
+      "sheathe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.022
+      },
+      "emote_bow": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.038
+      }
     }
   }
 }

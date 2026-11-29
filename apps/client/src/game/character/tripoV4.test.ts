@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { SwordSocket } from './sword';
-import { CLIPS, V4_BASIC_POSES, V4_LIB, V4_MODELS, basicAttackClip, offsetHip, templateOf, warpClip } from './tripoV4';
+import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -25,14 +25,6 @@ const clip = (name: string, times: number[], vals: number[], track = 'Hip.positi
   new THREE.AnimationClip(name, times[times.length - 1], [new THREE.VectorKeyframeTrack(track, times, vals)]);
 
 describe('tripoV4 clip helpers', () => {
-  it('offsetHip chỉ cộng vào Hip.position', () => {
-    const c = clip('a', [0, 1], [0, 0, 0, 1, 1, 1]);
-    const o = offsetHip(c, new THREE.Vector3(0.1, 0.2, 0.3));
-    expect(Array.from(o.tracks[0]!.values)).toEqual([0.1, 0.2, 0.3, 1.1, 1.2, 1.3].map((v) => expect.closeTo(v, 6)));
-    expect(Array.from(c.tracks[0]!.values)).toEqual([0, 0, 0, 1, 1, 1]);
-    const other = offsetHip(clip('b', [0, 1], [0, 0, 0, 1, 1, 1], 'Spine01.position'), new THREE.Vector3(1, 1, 1));
-    expect(Array.from(other.tracks[0]!.values)).toEqual([0, 0, 0, 1, 1, 1]);
-  });
   it('warpClip cắt từ giây `from` và phát nhanh', () => {
     const ts = Array.from({ length: 61 }, (_, i) => i / 30);
     const c = clip('x', ts, ts.flatMap((t) => [t, 0, 0]));
@@ -56,9 +48,9 @@ describe('tripoV4 clip helpers', () => {
 
 describe.skipIf(!have)('tripoV4 asset', () => {
   it('mẫu dựng được: thư viện có đủ clip, ba đòn thường là pose Tripo, kiếm lưng trên vai và kiếm tay đúng hướng', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.m), cache.acquire(V4_LIB)]);
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.m), cache.acquire(V4_LIBS.m)]);
     const t = templateOf(h, lib, 'm');
-    for (const n of Object.keys(CLIPS)) expect(lib.animations.some((c) => c.name === n), n).toBe(true);
+    for (const n of Object.keys(clipsOf('m'))) expect(lib.animations.some((c) => c.name === n), n).toBe(true);
     for (const pid of Object.keys(V4_BASIC_POSES)) {
       const pc = t.poses?.get(pid);
       expect(pc, pid).toBeTruthy();

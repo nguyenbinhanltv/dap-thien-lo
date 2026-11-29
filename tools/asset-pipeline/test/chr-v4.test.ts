@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Document } from '@gltf-transform/core';
-import { type Q, type Rig, forward, inverseRigid, qangle, qmul, qnorm, qrot, qslerp } from '../src/chr-v4-math.js';
-import { closeLoop, rebindToRig } from '../src/chr-v4.js';
+import { type Q, inverseRigid, qangle, qnorm, qrot, qslerp } from '../src/chr-v4-math.js';
+import { closeLoop } from '../src/chr-v4.js';
 
 const mul4 = (a: number[], b: number[]) => {
   const o = new Array(16).fill(0);
@@ -28,39 +27,6 @@ describe('chr-v4-math', () => {
     const m = qslerp(a, b, 0.5);
     expect(Math.hypot(...m)).toBeCloseTo(1, 6);
     expect(qangle(m, axisQ([0, 1, 0], 0))).toBeLessThan(0.01);
-  });
-});
-
-function tiny(names: string[], parent: number[], q: Q[], t: Array<[number, number, number]>) {
-  const doc = new Document();
-  const buf = doc.createBuffer();
-  const joints = names.map((n, i) => doc.createNode(n).setRotation(q[i]!).setTranslation(t[i]!));
-  parent.forEach((p, i) => p >= 0 && joints[p]!.addChild(joints[i]!));
-  const skin = doc.createSkin().setInverseBindMatrices(doc.createAccessor().setType('MAT4').setBuffer(buf).setArray(new Float32Array(16 * names.length)));
-  joints.forEach((j) => skin.addJoint(j));
-  const rig: Rig = { names, parent, q, t };
-  return { doc, joints, rig };
-}
-
-describe('rebindToRig', () => {
-  it('nữ mang quay cục bộ của nam nhưng khớp giữ nguyên vị trí và bind khớp nhau', () => {
-    const names = ['root', 'mid', 'tip'], parent = [-1, 0, 1];
-    const male = tiny(names, parent, [axisQ([0, 0, 1], 5), axisQ([1, 0, 0], 20), axisQ([0, 1, 0], -10)], [[0, 0, 0], [0, 1, 0], [0, 1, 0]]);
-    const fem = tiny(names, parent, [axisQ([0, 0, 1], 12), axisQ([1, 0, 0], 3), axisQ([0, 1, 0], 40)], [[0.1, 0, 0], [0, 1.1, 0], [0.05, 0.9, 0]]);
-    const before = forward(fem.rig, fem.rig.q, fem.rig.t).Wp;
-    rebindToRig(fem, male.rig);
-    expect(fem.rig.q).toEqual(male.rig.q);
-    const after = forward(fem.rig, fem.rig.q, fem.rig.t);
-    after.Wp.forEach((p, i) => p.forEach((v, k) => expect(v).toBeCloseTo(before[i]![k]!, 6)));
-    const ibm = Array.from(fem.doc.getRoot().listSkins()[0]!.getInverseBindMatrices()!.getArray()!);
-    after.Wq.forEach((wq, i) => {
-      const m = mul4(compose(wq, after.Wp[i]!), ibm.slice(i * 16, i * 16 + 16));
-      m.forEach((v, j) => expect(v).toBeCloseTo(j % 5 === 0 ? 1 : 0, 5));
-    });
-    // quay thế giới của nữ khi áp pose nam = quay thế giới của nam
-    const mw = forward(male.rig, male.rig.q, male.rig.t).Wq;
-    after.Wq.forEach((q, i) => expect(qangle(q, mw[i]!)).toBeLessThan(0.001));
-    void qmul;
   });
 });
 

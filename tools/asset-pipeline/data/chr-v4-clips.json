@@ -1,23 +1,59 @@
 {
-  "note": "Ánh xạ tên clip game → clip trong rig_v01.glb của nam (chỉ số = bản đầu của nhóm trùng bit; chạy `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list` để xem). Chọn ngày 2026-11-29 bằng trang xem V0; lý do ở docs/handbook/chr-v4.md.",
+  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v02.glb (mỗi giới một file; tên giống nhau ở cả hai). Chọn 29/11 từ file new1/new2 bằng trang xem + hash; lý do ở docs/handbook/chr-v4.md.",
   "clips": {
-    "idle": { "index": 32, "name": "idle" },
-    "idle_combat": { "index": 16, "name": "Relaxed standing idle, in place, weight shifts slowly from one " },
-    "walk": { "index": 23, "name": "Calm walk cycle in place, upright posture, natural arm swing, l" },
-    "run": { "index": 15, "name": "Fast martial artist run cycle in place, torso leaning slightly " },
-    "attack": { "index": 26, "name": "Start in combat stance with right hand gripping an invisibl.001" },
-    "attack_2": { "index": 12, "name": "Start in combat stance with right hand gripping an invisible sw" },
-    "attack_3": { "index": 3, "name": "Start in combat stance, small leap upward raising an invisible " },
-    "cast": { "index": 5, "name": "Start in combat stance, bring left hand up forming a two-finger" },
-    "dodge": { "index": 7, "name": "Start in combat stance, quick compact forward roll, tuck tight," },
-    "hit_light": { "index": 8, "name": "Start in combat stance, small flinch from a light hit to the ch" },
-    "hit_heavy": { "index": 13, "name": "Start in combat stance, heavy hit to the chest, staggers back o" },
-    "death": { "index": 10, "name": "Start in combat stance, struck fatally, knees buckle, falls sid" },
-    "jump": { "index": 1, "name": "Standing vertical jump in place, crouch, spring up with knees t" },
-    "meditate": { "index": 17, "name": "Seated in lotus position on the ground, hands resting on knees " },
-    "fly_idle": { "index": 0, "name": "Standing balanced on a narrow flying sword under the feet, feet" },
-    "draw": { "index": 2, "name": "Start relaxed standing, reach right hand over the left hip and " },
-    "sheathe": { "index": 19, "name": "Start in combat stance holding an invisible sword, flick the bl" },
-    "emote_bow": { "index": 14, "name": "Start relaxed standing, bring right fist into the open left pal" }
+    "idle": {
+      "name": "Relaxed standing idle, in place, weight shifts slowly from one "
+    },
+    "idle_combat": {
+      "name": "Combat ready stance, standing upright, knees slightly bent, rig"
+    },
+    "walk": {
+      "name": "Calm walk cycle in place, upright posture, natural arm swing, l"
+    },
+    "run": {
+      "name": "Fast martial artist run cycle in place, torso leaning slightly "
+    },
+    "attack": {
+      "name": "Start in combat stance with right hand gripping an invisibl.001"
+    },
+    "attack_2": {
+      "name": "Start in combat stance with right hand gripping an invisible sw"
+    },
+    "attack_3": {
+      "name": "Start in combat stance, powerful downward diagonal slash from h"
+    },
+    "cast": {
+      "name": "Start in combat stance, bring left hand up forming a two-finger"
+    },
+    "dodge": {
+      "name": "Start in combat stance, quick compact forward roll, tuck tight,"
+    },
+    "hit_light": {
+      "name": "Start in combat stance, small flinch from a light hit to the ch"
+    },
+    "hit_heavy": {
+      "name": "Start in combat stance, heavy hit to the chest, staggers back o"
+    },
+    "death": {
+      "name": "Start in combat stance, struck fatally, knees buckle, falls sid"
+    },
+    "jump": {
+      "name": "Standing vertical jump in place, crouch, spring up with knees t"
+    },
+    "meditate": {
+      "name": "Seated in lotus position on the ground, hands resting on knees "
+    },
+    "fly_idle": {
+      "name": "Standing balanced on a narrow flying sword under the feet, feet"
+    },
+    "draw": {
+      "name": "Start relaxed standing, reach right hand over the left hip and "
+    },
+    "sheathe": {
+      "name": "Start in combat stance holding an invisible sword, flick the bl"
+    },
+    "emote_bow": {
+      "name": "Start relaxed standing, bring right fist into the open left pal"
+    }
   }
 }

@@ -1,15 +1,13 @@
 // Nhân vật v4 (Tripo, bộ xương 78 xương kiểu Tripo): dựng GLB thô cho pipeline từ hai file người dùng sinh trên Tripo.
-//   pnpm --filter @dtl/asset-pipeline run chr-v4            → assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4}.glb
+//   pnpm --filter @dtl/asset-pipeline run chr-v4            → assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4_nam,anim_tripo_v4_nu}.glb
 //   pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list  → liệt kê clip khác nhau (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
-// Sau đó: pnpm assets:optimize --only chr_v4_nam (nu, anim_tripo_v4), pnpm assets:push.
-// Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb (có clip) và chr_v4_nu/tripo/rig_v01.glb (chỉ rig); ánh xạ clip:
-// tools/asset-pipeline/data/chr-v4-clips.json. Xem docs/handbook/chr-v4.md.
+// Sau đó: pnpm assets:optimize --only chr_v4_nam (nu, anim_tripo_v4_nam, anim_tripo_v4_nu), pnpm assets:push.
+// Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_{nam,nu}/tripo/rig_v02.glb (mỗi giới một file có rig + clip riêng); ánh xạ clip theo TÊN
+// trong tools/asset-pipeline/data/chr-v4-clips.json. Xem docs/handbook/chr-v4.md.
 //
-// Việc làm:
-//  1. Nam: bỏ clip, giữ lưới + skin gốc. Nữ: "đóng lại" khung xương theo quay cục bộ của nam (dịch cục bộ tính lại cho đúng vị trí
-//     khớp của nữ, ma trận bind tính lại) → mọi clip của nam áp thẳng lên nữ, không cần retarget lúc chạy. Lưới nữ không đổi.
-//  2. anim_tripo_v4: cây xương trần (không mesh) + clip chọn lọc, đặt tên theo tên clip game, lấy mẫu lại (30 fps, idle 15 fps),
-//     chỉ quay (+ dịch của Hip), bỏ track trùng thế nghỉ, khép vòng cho clip lặp, extras {loop, fps, hitAt, refSpeed}.
+// Mỗi giới: model (bỏ clip, giữ lưới + skin gốc) và thư viện clip riêng: cây xương trần + clip chọn lọc đặt tên theo clip game, lấy mẫu lại
+// (30 fps), chỉ quay (+ dịch của Hip), bỏ track trùng thế nghỉ, khép vòng cho clip lặp, extras {loop, fps, hitAt, refSpeed}. Không dùng clip
+// của giới này cho giới kia (khung quay xương hai giới khác nhau).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -17,16 +15,16 @@ import { pathToFileURL } from 'node:url';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { ROOT } from './config.js';
-import { type Q, type V, type Rig, forward, inverseRigid, qangle, qinv, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
+import { type Q, type V, type Rig, forward, qangle, qnorm, qslerp, vlerp } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
 export const PROMPT_PREFIX: Array<[string, string]> = [
   ['Relaxed standing idle', 'idle'],
-  ['Combat ready stance', 'idle_combat'],
+  ['Combat ready stance, standing upright', 'idle_combat'],
   ['Calm walk cycle', 'walk'],
   ['Fast martial artist run', 'run'],
   ['Start in combat stance with right hand gripping', 'attack|attack_2'],
-  ['Start in combat stance, small leap upward raising', 'attack_3'],
+  ['Start in combat stance, powerful downward diagonal', 'attack_3'],
   ['Start in combat stance, bring left hand up forming a two-finger', 'cast'],
   ['Start in combat stance, quick compact forward roll', 'dodge'],
   ['Start in combat stance, small flinch', 'hit_light'],
@@ -49,9 +47,7 @@ const FPS_BY_CLIP: Record<string, number> = { idle: 15 };
 const REST_EPS_DEG = 0.02;
 
 export interface ClipEntry {
-  /** Chỉ số trong danh sách clip của file nam (bản đầu của nhóm trùng bit). */
-  index: number;
-  /** Tên đầy đủ của clip lúc chọn; lệch tên (file đã đổi thứ tự) thì dừng với lỗi. */
+  /** Tên đầy đủ của clip nguồn (Tripo cắt prompt ở 63 ký tự; bản trùng tên có hậu tố `.001`). */
   name: string;
 }
 export interface ClipsFile {
@@ -143,34 +139,14 @@ export function closeLoop(frames: Frame[], k: number): Frame[] {
   });
 }
 
-export function pickMap(clipsFile: ClipsFile, names: string[]): Array<[string, ClipEntry]> {
-  const out: Array<[string, ClipEntry]> = [];
+export function pickMap(clipsFile: ClipsFile, names: string[]): Array<[string, number]> {
+  const out: Array<[string, number]> = [];
   for (const [game, e] of Object.entries(clipsFile.clips)) {
-    if (names[e.index] !== e.name) {
-      throw new Error(`clips.json: clip "${game}" trỏ chỉ số ${e.index} nhưng tên là "${names[e.index]}" (đã ghi "${e.name}"). File GLB đã đổi, chạy --list để chọn lại.`);
-    }
-    out.push([game, e]);
+    const index = names.indexOf(e.name);
+    if (index < 0) throw new Error(`chr-v4-clips.json: clip "${game}" không có trong file nguồn (tên "${e.name}"). Chạy --list để chọn lại.`);
+    out.push([game, index]);
   }
   return out;
-}
-
-/** Dựng lại nữ trên quay cục bộ của nam (xem đầu file). Trả về hip dịch cục bộ mới để kiểm tra. */
-export function rebindToRig(female: Source, male: Rig): void {
-  const fr = female.rig;
-  if (fr.names.join() !== male.names.join()) throw new Error('hai model khác cây xương, không đóng lại được');
-  const own = forward(fr, fr.q, fr.t); // vị trí khớp thật của nữ
-  const mWq = forward(male, male.q, male.t).Wq; // quay thế giới của nam (chuỗi quay cục bộ của nam)
-  const ibm: number[] = [];
-  for (let i = 0; i < fr.names.length; i++) {
-    const p = fr.parent[i];
-    const newT: V = p! < 0 ? own.Wp[i]! : qrot(qinv(mWq[p!]!), vsub(own.Wp[i]!, own.Wp[p!]!));
-    female.joints[i]!.setRotation(male.q[i]!).setTranslation(newT);
-    ibm.push(...inverseRigid(mWq[i]!, own.Wp[i]!));
-  }
-  const skin = female.doc.getRoot().listSkins()[0];
-  skin!.getInverseBindMatrices()!.setArray(new Float32Array(ibm));
-  fr.q = male.q.map((q) => q);
-  fr.t = female.joints.map((j) => j.getTranslation() as V);
 }
 
 function copyTree(doc: Document, rig: Rig): GNode {
@@ -189,43 +165,44 @@ export interface BuildResult {
 
 export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsPath: string; infoPath?: string; list?: boolean }): Promise<BuildResult> {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-  const nam = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb');
-  const nu = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nu/tripo/rig_v01.glb');
   const report: string[] = [];
-  const male = loadSource(await io.read(nam));
-  const anims = male.doc.getRoot().listAnimations();
-  const names = anims.map((a) => a.getName());
-
-  if (opts.list) {
-    const groups = new Map<string, number[]>();
-    anims.forEach((a, i) => {
-      const h = clipHash(a);
-      groups.set(h, [...(groups.get(h) ?? []), i]);
-    });
-    for (const g of groups.values()) {
-      const nm = names[g[0]!];
-      const sug = PROMPT_PREFIX.find(([p]) => nm!.startsWith(p.slice(0, 63)))?.[1] ?? '?';
-      report.push(`#${g[0]}${g.length > 1 ? ' (trùng bit với ' + g.slice(1).map((x) => '#' + x).join(',') + ')' : ''} ${duration(anims[g[0]!]!).toFixed(2)}s → ${sug}: ${nm}`);
+  const infoAll: Record<string, Record<string, Record<string, number | boolean>>> = {};
+  const clipsFile = opts.list ? null : (JSON.parse(fs.readFileSync(opts.clipsPath, 'utf8')) as ClipsFile);
+  fs.mkdirSync(opts.outDir, { recursive: true });
+  for (const g of ['nam', 'nu'] as const) {
+    const src0 = loadSource(await io.read(path.join(opts.srcRoot, `3d/nhan-vat/chr_v4_${g}/tripo/rig_v02.glb`)));
+    const anims = src0.doc.getRoot().listAnimations();
+    const names = anims.map((a) => a.getName());
+    if (opts.list) {
+      const groups = new Map<string, number[]>();
+      anims.forEach((a, i) => {
+        const h = clipHash(a);
+        groups.set(h, [...(groups.get(h) ?? []), i]);
+      });
+      report.push(`== ${g}: ${anims.length} clip, ${groups.size} khác nhau`);
+      for (const grp of groups.values()) {
+        const nm = names[grp[0]!];
+        const sug = PROMPT_PREFIX.find(([p]) => nm!.startsWith(p.slice(0, 63)))?.[1] ?? '?';
+        report.push(`#${grp[0]}${grp.length > 1 ? ' (trùng bit với ' + grp.slice(1).map((x) => '#' + x).join(',') + ')' : ''} ${duration(anims[grp[0]!]!).toFixed(2)}s → ${sug}: ${nm}`);
+      }
+      continue;
     }
-    return { report };
-  }
-
-  const clipsFile = JSON.parse(fs.readFileSync(opts.clipsPath, 'utf8')) as ClipsFile;
-  const chosen = pickMap(clipsFile, names);
-  const hipIdx = male.rig.names.indexOf('Hip');
-  const rHand = male.rig.names.indexOf('R_Hand');
-  const lHand = male.rig.names.indexOf('L_Hand');
-  const lFoot = male.rig.names.indexOf('L_Foot');
-  const rFoot = male.rig.names.indexOf('R_Foot');
+    const chosen = pickMap(clipsFile!, names);
+    report.push(`== ${g}`);
+  const hipIdx = src0.rig.names.indexOf('Hip');
+  const rHand = src0.rig.names.indexOf('R_Hand');
+  const lHand = src0.rig.names.indexOf('L_Hand');
+  const lFoot = src0.rig.names.indexOf('L_Foot');
+  const rFoot = src0.rig.names.indexOf('R_Foot');
   if (hipIdx < 0 || rHand < 0 || lFoot < 0) throw new Error('thiếu xương Hip/R_Hand/L_Foot');
-  const restQ = male.rig.q;
+  const restQ = src0.rig.q;
 
   // ---- thư viện clip
   const lib = new Document();
   const buf = lib.createBuffer();
   const scene = lib.createScene('scene');
   const armature = lib.createNode('Armature');
-  armature.addChild(copyTree(lib, male.rig));
+  armature.addChild(copyTree(lib, src0.rig));
   scene.addChild(armature);
   const clipInfo: Record<string, Record<string, number | boolean>> = {};
   const libNodes = new Map<string, GNode>();
@@ -236,18 +213,18 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   walk(armature);
 
   for (const [game, e] of chosen) {
-    const src = anims[e.index];
+    const src = anims[e];
     const D = duration(src!);
     const loop = LOOP_CLIPS.has(game);
     const fps = FPS_BY_CLIP[game] ?? FPS_DEFAULT;
     const n = Math.round(D * fps) + (loop ? 0 : 1);
     let frames: Frame[] = [];
-    for (let i = 0; i < n; i++) frames.push(samplePose(male, src!, Math.min(D, i / fps), hipIdx));
+    for (let i = 0; i < n; i++) frames.push(samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
     const seam = qangle(frames[0]!.q[hipIdx]!, frames[n - 1]!.q[hipIdx]!); // chỉ để in; số liệu đầy đủ ở V0
     if (loop) frames = closeLoop(frames, Math.max(6, Math.round(n * 0.25)));
 
     // số liệu từ FK: tốc độ chân chạm đất, khoảnh khắc đánh
-    const W = frames.map((f) => forward(male.rig, f.q, male.rig.t.map((t, i) => (i === hipIdx ? f.hip : t))));
+    const W = frames.map((f) => forward(src0.rig, f.q, src0.rig.t.map((t, i) => (i === hipIdx ? f.hip : t))));
     let refSpeed = 0;
     let cnt = 0;
     const minY = Math.min(...W.flatMap((w) => [w.Wp[lFoot]![1]!, w.Wp[rFoot]![1]!]));
@@ -293,7 +270,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const times = new Float32Array(n).map((_, i) => i / fps);
     const tin = lib.createAccessor().setArray(times).setType('SCALAR').setBuffer(buf);
     let kept = 0;
-    for (let b = 0; b < male.rig.names.length; b++) {
+    for (let b = 0; b < src0.rig.names.length; b++) {
       const moving = frames.some((f) => qangle(f.q[b]!, restQ[b]!) > REST_EPS_DEG);
       if (moving) {
         const arr = new Float32Array(n * 4);
@@ -301,7 +278,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
         const out = lib.createAccessor().setArray(arr).setType('VEC4').setBuffer(buf);
         const s = lib.createAnimationSampler().setInput(tin).setOutput(out).setInterpolation('LINEAR');
         anim.addSampler(s);
-        anim.addChannel(lib.createAnimationChannel().setTargetNode(libNodes.get(male.rig.names[b]!)!).setTargetPath('rotation').setSampler(s));
+        anim.addChannel(lib.createAnimationChannel().setTargetNode(libNodes.get(src0.rig.names[b]!)!).setTargetPath('rotation').setSampler(s));
         kept++;
       }
     }
@@ -314,36 +291,26 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const info = { duration: +(n / fps).toFixed(3), loop, fps, refSpeed: +refSpeed.toFixed(3), ...(loop && refSpeed > 0.2 ? { steps } : {}), ...(hitAt !== undefined ? { hitAt: +hitAt.toFixed(3) } : {}) };
     clipInfo[game] = info;
     anim.setExtras(info);
-    report.push(`${game}: #${e.index} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
+    report.push(`${game}: #${e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
   }
   fs.mkdirSync(opts.outDir, { recursive: true });
-  await io.write(path.join(opts.outDir, 'anim_tripo_v4.glb'), lib);
-  if (opts.infoPath) fs.writeFileSync(opts.infoPath, JSON.stringify({ _doc: 'Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).', clips: clipInfo }, null, 2) + '\n');
+  await io.write(path.join(opts.outDir, `anim_tripo_v4_${g}.glb`), lib);
+    infoAll[g] = clipInfo;
 
-  // ---- nam: bỏ clip
-  const maleRig: Rig = { ...male.rig, q: male.rig.q.map((q) => q), t: male.rig.t.map((t) => t) };
-  for (const a of anims) a.dispose();
-  for (const n of male.doc.getRoot().listNodes()) if (n.getMesh()) n.setName('body');
-  await io.write(path.join(opts.outDir, 'chr_v4_nam.glb'), male.doc);
 
-  // ---- nữ: đóng lại khung xương
-  const female = loadSource(await io.read(nu));
-  for (const a of female.doc.getRoot().listAnimations()) a.dispose();
-  const before = forward(female.rig, female.rig.q, female.rig.t).Wp;
-  rebindToRig(female, maleRig);
-  const after = forward(female.rig, female.rig.q, female.rig.t).Wp;
-  let drift = 0;
-  before.forEach((p, i) => (drift = Math.max(drift, Math.hypot(p[0] - after[i]![0]!, p[1] - after[i]![1]!, p[2] - after[i]![2]!))));
-  report.push(`nữ: đóng lại theo quay xương của nam, lệch vị trí khớp tối đa ${drift.toExponential(1)} m`);
-  for (const n of female.doc.getRoot().listNodes()) if (n.getMesh()) n.setName('body');
-  await io.write(path.join(opts.outDir, 'chr_v4_nu.glb'), female.doc);
+    for (const a of anims) a.dispose();
+    for (const n of src0.doc.getRoot().listNodes()) if (n.getMesh()) n.setName('body');
+    await io.write(path.join(opts.outDir, `chr_v4_${g}.glb`), src0.doc);
+  }
+  if (opts.infoPath && !opts.list)
+    fs.writeFileSync(opts.infoPath, JSON.stringify({ _doc: 'Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).', clips: infoAll }, null, 2) + '\n');
   return { report };
 }
 
 export function findSourceRoot(): string {
   const c = [process.env.DTL_ASSET_SOURCE, path.resolve(ROOT, '../dtl-asset-source')].filter(Boolean) as string[];
-  const hit = c.find((p) => fs.existsSync(path.join(p, '3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb')));
-  if (!hit) throw new Error('không thấy thư mục nguồn chứa 3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb (đặt DTL_ASSET_SOURCE)');
+  const hit = c.find((p) => fs.existsSync(path.join(p, '3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb')));
+  if (!hit) throw new Error('không thấy thư mục nguồn chứa 3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb (đặt DTL_ASSET_SOURCE)');
   return hit;
 }
 
