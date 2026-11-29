@@ -16,6 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { ROOT } from './config.js';
+import { convertMixamoToTripo, isMixamoDoc } from './chr-v4-mixamo.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
@@ -392,12 +393,16 @@ export async function buildChrV4Sets(opts: { srcRoot: string; outDir: string; on
     for (const g of found[set]!) {
       const base = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${g}`)));
       const src = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${set}_${g}`)));
-      if (src.rig.names.length !== base.rig.names.length || src.rig.names.some((x, i) => x !== base.rig.names[i]))
+      if (isMixamoDoc(src.doc)) {
+        const rep = convertMixamoToTripo(src.doc, base.rig);
+        if (rep.unmapped.length) throw new Error(`bộ ${set}/${g}: xương Mixamo có trọng số nhưng không ánh xạ được: ${rep.unmapped.join(', ')}`);
+        report.push(`bộ ${set}/${g}: rig Mixamo → ${base.rig.names.length} xương Tripo (${rep.verts} đỉnh, chuyển trọng số theo tên xương)`);
+      } else if (src.rig.names.length !== base.rig.names.length || src.rig.names.some((x, i) => x !== base.rig.names[i]))
         throw new Error(`bộ ${set}/${g}: bộ xương (${src.rig.names.length} xương) không khớp model gốc (${base.rig.names.length} xương), không dùng chung clip được`);
       for (const a of src.doc.getRoot().listAnimations()) a.dispose();
       for (const nd of src.doc.getRoot().listNodes()) if (nd.getMesh()) nd.setName('body');
       await io.write(path.join(opts.outDir, `chr_v4_${set}_${g}.glb`), src.doc);
-      report.push(`bộ ${set}/${g}: ${src.rig.names.length} xương khớp model gốc -> chr_v4_${set}_${g}.glb`);
+      report.push(`bộ ${set}/${g}: -> chr_v4_${set}_${g}.glb`);
     }
   }
   if (!names.length && !opts.only?.length) report.push('không có bộ v4 nào ngoài bộ khởi đầu (thả chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb vào nguồn)');
@@ -422,4 +427,10 @@ if (isMain) {
     list,
   });
   console.log(r.report.map((l) => '[chr-v4] ' + l).join('\n'));
+  if (!list) {
+    const si = process.argv.indexOf('--sets');
+    const only = si >= 0 ? (process.argv[si + 1] ?? '').split(',').filter(Boolean) : undefined;
+    const rs = await buildChrV4Sets({ srcRoot: findSourceRoot(), outDir: path.join(ROOT, 'assets/build/raw'), only });
+    console.log(rs.map((l) => '[chr-v4] ' + l).join('\n'));
+  }
 }

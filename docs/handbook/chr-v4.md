@@ -66,6 +66,16 @@ Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoạ
 
 Lưới Tripo gồm nhiều mảnh tách đỉnh (đường may UV, chỗ tách tay/áo/tóc), nên vỏ mực phồng theo pháp tuyến bị tách rời và vài mảng viền lọt vào thân. `templateOf` đặt `userData.inkWeld` cho mọi lưới skin v4; `hullGeometryOf` (`inkHull.ts`) dựng hình học vỏ dùng chung vị trí/xương/chỉ mục với lưới thân nhưng pháp tuyến hàn (đỉnh trùng vị trí chung một pháp tuyến, `weldedNormals`), lưu theo hình học nên LOD và mọi người chơi dùng chung. Trần 16 thể không đổi, không thêm draw call. Đối chứng: `?inkweld=0` tắt hàn.
 
+### Model trang phục rig Mixamo (30/11): `chr-v4-mixamo.ts`
+
+Người dùng xuất 6 model trang phục từ Tripo kèm rig Mixamo 65 xương (`mixamorig:*`, có ngón, không có mắt), cùng tư thế A-pose và kích thước với model gốc. `buildChrV4Sets` tự nhận diện (`isMixamoDoc`) và **chuyển trọng số sang bộ xương 78 xương Tripo của model gốc cùng giới** (`convertMixamoToTripo`), nên mọi thứ khác (thư viện clip theo giới, IK/pose chiêu, kiếm, nhuộm) không đổi, không retarget clip.
+
+- Vì sao không retarget clip sang Mixamo: engine bám tên xương Tripo (`IkRig`, `dtl_sword` ở `Spine02`, clip nền), và retarget cần bù bind pose từng xương mà vẫn mất pose IK. Chuyển trọng số giữ nguyên vị trí đỉnh; inverse bind tính lại từ tư thế nghỉ của bộ xương gốc nên ở tư thế nghỉ mesh không méo (W · W⁻¹ = I).
+- Ánh xạ xương (`mixamoToTripo`, có test đủ 65 xương): `Hips→Pelvis`, `Spine→Waist`, `Spine1→Spine01`, `Spine2→Spine02`, `Neck→NeckTwist01`, `Head/HeadTop_End→Head`, `Shoulder→Clavicle`, `Arm→Upperarm`, `ForeArm→Forearm`, `Hand`, `UpLeg→Thigh`, `Leg→Calf`, `Foot`, `ToeBase/Toe_End→ToeBase`, ngón `Index/Middle/Ring/Pinky/Thumb 1..4 → Index/Mid/Ring/Pinky/Thumb 1..3` (khớp 4 gộp vào 3). Xương xoắn/chia sẻ của Tripo (`*Twist*`, `*ShareBone`), mắt và `FacialBone` không nhận trọng số (mesh Mixamo không có; mặt theo `Head`). Gộp trọng số trùng đích, giữ 4 lớn nhất, chuẩn hóa; xương Mixamo có trọng số mà không ánh xạ được thì pipeline dừng.
+- Cách thả: `3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` (file Mixamo), `assets/source/chr/chr_v4_<bộ>_<nam|nu>/meta.json`, `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --sets <bộ,…>` (lệnh này nay cũng dựng các bộ; trước đó `--sets` chưa được nối vào dòng lệnh), rồi `assets:optimize --only chr_v4_<bộ>_<giới>` và `assets:push`.
+- Đã có 3 bộ × 2 giới (nguồn người dùng gửi, nhận diện theo concept 324): `huyen_giap` nam=o4 nữ=n3, `dan_tam` nam=n1 nữ=n2, `kinh_quang` nam=o6 nữ=o1 (≈24k tam giác, 1 vật liệu, 3 texture 2048²). Kiểm bằng ảnh các clip idle/attack_3/ult_kiem/ult_the/cast_aoe/run/hit_heavy/death/dodge: vạt áo, giáp vai/ngực và tay áo bám đúng xương, không xé; test `tripoV4.test.ts` dựng mẫu và áp mọi clip cho cả 6 model. Vạt áo vẫn cứng theo đùi như model gốc (không có xương lò xo).
+- Còn lại 8 bộ trong `V4_OWN_SETS` chờ model.
+
 ## Hai giới
 
 Cùng tên xương và hướng nhìn nhưng quay cục bộ của xương khác nhau, nên mỗi giới dùng thư viện clip của chính nó (clip Tripo của nữ chuyển động giống nam, đã kiểm số đo seam/trượt/hông).
@@ -93,7 +103,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 
 ## Chưa làm / việc sau
 
-- Mới có model bộ `de_tu`; 11 bộ còn lại (thứ tự `plan-outfit-v4.md`: huyen_giap, dan_tam, kinh_quang trước) chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
+- Có model bộ `de_tu`, `huyen_giap`, `dan_tam`, `kinh_quang` (hai giới); 8 bộ còn lại chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa nối vào máy trạng thái (chưa có chỗ gọi `hit_heavy`/`emote_bow`; rút/tra kiếm dùng pose IK).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.

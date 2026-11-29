@@ -6038,6 +6038,456 @@
         }
       }
     },
+    "chr_v4_dan_tam_nam": {
+      "id": "chr_v4_dan_tam_nam",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_dan_tam_nam.glb",
+      "file": "chr_v4_dan_tam_nam.e9bfaf749a.glb",
+      "bytes": 2622192,
+      "rawBytes": 2333716,
+      "triangles": 24182,
+      "rawTriangles": 24182,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_d56b36bf-9a6c-4547-8f26-e9f36e2e514b",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_c207aaea-d79c-4f65-8a87-34d9b7c71c6f_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_c207aaea-d79c-4f65-8a87-34d9b7c71c6f_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24182
+        },
+        {
+          "level": 1,
+          "triangles": 11998,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4800,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6263,
+          "height": 1,
+          "depth": 0.1681,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6263,
+          "height": 1,
+          "depth": 0.1681,
+          "minY": 0
+        }
+      }
+    },
+    "chr_v4_dan_tam_nu": {
+      "id": "chr_v4_dan_tam_nu",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_dan_tam_nu.glb",
+      "file": "chr_v4_dan_tam_nu.c85acc19ff.glb",
+      "bytes": 2661704,
+      "rawBytes": 2234764,
+      "triangles": 24564,
+      "rawTriangles": 24564,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_538ed5ee-bbb8-43b7-9532-1086167454be",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_4511dc02-5f9b-490c-90e6-92d770a432e6_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_4511dc02-5f9b-490c-90e6-92d770a432e6_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24564
+        },
+        {
+          "level": 1,
+          "triangles": 12000,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4800,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6257,
+          "height": 1,
+          "depth": 0.1433,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6257,
+          "height": 1,
+          "depth": 0.1433,
+          "minY": 0
+        }
+      }
+    },
+    "chr_v4_huyen_giap_nam": {
+      "id": "chr_v4_huyen_giap_nam",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_huyen_giap_nam.glb",
+      "file": "chr_v4_huyen_giap_nam.6fa677bdc0.glb",
+      "bytes": 2638080,
+      "rawBytes": 2394908,
+      "triangles": 24386,
+      "rawTriangles": 24386,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_5351910f-fc9c-4462-a9c0-647186e2c338",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_8c4d2189-cf0e-44d5-b9fb-e8c5513be8e3_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_8c4d2189-cf0e-44d5-b9fb-e8c5513be8e3_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24386
+        },
+        {
+          "level": 1,
+          "triangles": 11996,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4796,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6285,
+          "height": 1,
+          "depth": 0.1636,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6285,
+          "height": 1,
+          "depth": 0.1636,
+          "minY": 0
+        }
+      }
+    },
+    "chr_v4_huyen_giap_nu": {
+      "id": "chr_v4_huyen_giap_nu",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_huyen_giap_nu.glb",
+      "file": "chr_v4_huyen_giap_nu.812c49e55e.glb",
+      "bytes": 2628624,
+      "rawBytes": 2318612,
+      "triangles": 24076,
+      "rawTriangles": 24076,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_19144321-f433-478b-8c1b-fe28b294ed4e",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_74dc53f9-c9e4-4948-bafb-582316106f6e_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_74dc53f9-c9e4-4948-bafb-582316106f6e_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24076
+        },
+        {
+          "level": 1,
+          "triangles": 11990,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4796,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6202,
+          "height": 1,
+          "depth": 0.1564,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6202,
+          "height": 1,
+          "depth": 0.1564,
+          "minY": 0
+        }
+      }
+    },
+    "chr_v4_kinh_quang_nam": {
+      "id": "chr_v4_kinh_quang_nam",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_kinh_quang_nam.glb",
+      "file": "chr_v4_kinh_quang_nam.fc76cbad7b.glb",
+      "bytes": 2588568,
+      "rawBytes": 2288924,
+      "triangles": 24514,
+      "rawTriangles": 24514,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_0e63ed45-1a8f-4954-8c1d-5fa5de9ffc2e",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_97720fed-8d78-48f4-aadb-86703cfac30a_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_97720fed-8d78-48f4-aadb-86703cfac30a_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24514
+        },
+        {
+          "level": 1,
+          "triangles": 12000,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4798,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6247,
+          "height": 1,
+          "depth": 0.1663,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6247,
+          "height": 1,
+          "depth": 0.1663,
+          "minY": 0
+        }
+      }
+    },
+    "chr_v4_kinh_quang_nu": {
+      "id": "chr_v4_kinh_quang_nu",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_v4_kinh_quang_nu.glb",
+      "file": "chr_v4_kinh_quang_nu.f8e91ec694.glb",
+      "bytes": 2548848,
+      "rawBytes": 2214276,
+      "triangles": 24200,
+      "rawTriangles": 24200,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_f73958b1-7695-4a6a-b0da-685230e95315",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_5f15ed23-d120-44cf-8b22-bf87b359d5bb_0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "tripo_image_5f15ed23-d120-44cf-8b22-bf87b359d5bb_1",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24200
+        },
+        {
+          "level": 1,
+          "triangles": 12000,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4798,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6251,
+          "height": 1,
+          "depth": 0.1564,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6251,
+          "height": 1,
+          "depth": 0.1564,
+          "minY": 0
+        }
+      }
+    },
     "chr_v4_nam": {
       "id": "chr_v4_nam",
       "class": "player_v4",

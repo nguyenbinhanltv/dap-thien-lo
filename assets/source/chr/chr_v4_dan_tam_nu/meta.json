@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "chr_v4_dan_tam_nu",
+  "type": "chr",
+  "budgetClass": "player_v4",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 25000,
+    "texture": 2048
+  },
+  "license": {
+    "source": "Tripo web app (người dùng dựng từ concept Codex), model trang phục rig Mixamo, bộ xương 78 xương; dựng GLB thô bằng tools/asset-pipeline/src/chr-v4.ts (nữ, rig_v02.glb, clip riêng)",
+    "owner": "dự án",
+    "date": "2026-11-30"
+  }
+}
