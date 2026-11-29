@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from './rng';
 import { IDLE_GEAR_SLOTS } from './gear';
-import { bpLevel, canEnter, forgeCost, forgeOnce, kmUpgrade, levelGates, levelUp, newCharState, applyReward, kmCost } from './economy';
+import { forgeQualityOdds, pickForgeQuality, stochRound, bpLevel, canEnter, forgeCost, forgeOnce, kmUpgrade, levelGates, levelUp, newCharState, applyReward, kmCost } from './economy';
 import type { IdleBlueprintDef, IdleBossDef, IdleStageDef } from './types';
 
 const sys = {
@@ -26,6 +26,29 @@ const data = { blueprints: [bp], stages, bosses };
 describe('idle: kinh tế (pure)', () => {
   it('cấp Đồ Phổ theo mảnh', () => {
     expect([0, 2, 3, 5, 6, 10, 11, 99].map((n) => bpLevel(bp, n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  });
+
+  it('forgeQualityOdds: tổng 1, dịch về phẩm cao theo cấp Đồ Phổ, khớp phân phối rút', () => {
+    const b = { ...bp, qualityWeights: [60, 28, 9, 2.5, 0.5, 0], qualityShiftPerLevel: 0.2 };
+    const o1 = forgeQualityOdds(b, 1);
+    const o3 = forgeQualityOdds(b, 3);
+    expect(o1.reduce((a, c) => a + c, 0)).toBeCloseTo(1, 9);
+    expect(o3[2]! + o3[3]!).toBeGreaterThan(o1[2]! + o1[3]!);
+    const rng = makeRng(7);
+    let q0 = 0;
+    for (let i = 0; i < 20000; i++) if (pickForgeQuality(b, 1, rng) === 0) q0++;
+    expect(q0 / 20000).toBeCloseTo(o1[0]!, 1);
+  });
+
+  it('stochRound giữ kỳ vọng và trả số nguyên', () => {
+    const rng = makeRng(3);
+    let sum = 0;
+    for (let i = 0; i < 20000; i++) {
+      const v = stochRound(0.18, rng);
+      expect(Number.isInteger(v)).toBe(true);
+      sum += v;
+    }
+    expect(sum / 20000).toBeCloseTo(0.18, 1);
   });
 
   it('rèn: cần Đồ Phổ mở, đủ Khoáng và Linh Thạch; trừ đúng chi phí', () => {

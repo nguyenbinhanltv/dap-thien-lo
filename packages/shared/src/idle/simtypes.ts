@@ -75,6 +75,8 @@ export interface IdleBasicHit {
 /** Snapshot build của một nhân vật (cũng là snapshot phòng thủ Luận Đạo Đài). */
 export interface IdleBuild {
   id: string;
+  /** Hướng tu (chỉ để trình bày/chọn clip; mô phỏng không dùng). */
+  path?: string;
   name?: string;
   element?: Element;
   stats: IdleStatBlock;
@@ -163,6 +165,10 @@ export interface IdleEvent {
   s?: string;
   /** 1 nếu chí mạng. */
   c?: 1;
+  /** `cast`: loại ra đòn để ánh xạ clip: `basic` (đòn thường, `n` = thứ tự trong chuỗi), `skill`, `ult` (tuyệt chiêu). */
+  k?: 'basic' | 'skill' | 'ult';
+  /** `cast` đòn thường: chỉ số trong chuỗi đòn (0,1,2…). */
+  n?: number;
 }
 
 export type IdleWinner = 'A' | 'B' | 'timeout';
@@ -188,6 +194,8 @@ export interface IdleEntityInfo {
   team: 0 | 1;
   row: 0 | 1;
   hpMax: number;
+  /** Hướng tu của nhân vật (`kiem_tu`, `the_tu`…) để chọn clip đòn thường/ult. */
+  path?: string;
   boss?: true;
   elite?: true;
 }
