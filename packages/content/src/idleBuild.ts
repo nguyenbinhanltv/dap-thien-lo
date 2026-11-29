@@ -113,9 +113,9 @@ export function statBlockFromItems(level: number, items: readonly GearItem[], km
 }
 
 /** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn, Kiếm tu thuần công. */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number }> = {
-  kiem_tu: { atk: 1, hp: 1, def: 1 },
-  the_tu: { atk: 0.95, hp: 1.5, def: 1.5 },
+export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
+  kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
+  the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
 };
 
 const REF_SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
@@ -130,8 +130,8 @@ export function refStatBlock(level: number, gear: RefGear, km?: RefMeridian): Id
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
 const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
-  const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1 };
-  return { ...s, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
+  const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1, reflect: 0 };
+  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
 };
 
 /** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */

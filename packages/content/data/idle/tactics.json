@@ -64,8 +64,7 @@
         "slot": 1,
         "skill": "skl_thiet_quyen_chan_dia",
         "when": {
-          "kind": "targets_gte",
-          "n": 2
+          "kind": "ready"
         }
       },
       {

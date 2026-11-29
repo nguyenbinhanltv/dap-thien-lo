@@ -47,6 +47,7 @@ interface Ent {
   dmgPct: number;
   resElem: Partial<Record<string, number>>;
   lifesteal: number;
+  reflect: number;
   regenHp: number;
   regenMp: number;
   elem?: string;
@@ -111,6 +112,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       dmgPct: 0,
       resElem: {},
       lifesteal: 0,
+      reflect: 0,
       regenHp: 0,
       regenMp: 0,
       elite: false,
@@ -157,6 +159,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       dmgPct: s.dmgPct,
       resElem: s.resElem,
       lifesteal: s.lifesteal,
+      reflect: s.reflect ?? 0,
       regenHp: s.regenHp,
       regenMp: s.regenMp,
       elem: b.element,
@@ -269,6 +272,16 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     else stats.dmgDealtB += dealt;
     ev(crit ? { t, e: 'hit', a: src.idx, b: dst.idx, v: dealt, s: skill?.id, c: 1 } : { t, e: 'hit', a: src.idx, b: dst.idx, v: dealt, s: skill?.id });
     if (src.lifesteal > 0 && dealt > 0) heal(src, Math.floor(dealt * src.lifesteal));
+    if (dst.reflect > 0 && dealt > 0 && src.alive) {
+      const back = Math.min(src.hp, Math.floor(dealt * dst.reflect));
+      if (back > 0) {
+        src.hp -= back;
+        if (dst.team === 0) stats.dmgDealtA += back;
+        else stats.dmgDealtB += back;
+        ev({ t, e: 'hit', a: dst.idx, b: src.idx, v: back, s: 'reflect' });
+        if (src.hp <= 0) kill(dst, src);
+      }
+    }
     if (dst.hp <= 0) kill(src, dst);
     return dealt;
   };

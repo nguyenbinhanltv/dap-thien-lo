@@ -6,7 +6,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [],
     "breakthrough": false,
@@ -17,6 +17,17 @@
         "kt_thanh_mach": [
           4,
           6
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
         ]
       }
     },
@@ -32,7 +43,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -50,6 +61,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -64,7 +86,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -82,6 +104,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -96,7 +129,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -114,6 +147,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -128,7 +172,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [],
     "breakthrough": false,
@@ -139,6 +183,17 @@
         "kt_thanh_mach": [
           4,
           6
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
         ]
       }
     },
@@ -154,7 +209,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -172,6 +227,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -186,7 +252,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 90,
+    "enrageSec": 110,
     "enrageRamp": 0.05,
     "mechanics": [],
     "breakthrough": true,
@@ -197,6 +263,17 @@
         "kt_thanh_mach": [
           4,
           6
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
         ]
       }
     },
@@ -212,7 +289,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -230,6 +307,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -244,7 +332,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 90,
+    "enrageSec": 110,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -262,6 +350,17 @@
           4,
           6
         ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
       }
     },
     "repeat": {
@@ -276,7 +375,7 @@
     "tier": 10,
     "hpMul": 1,
     "atkMul": 1,
-    "enrageSec": 75,
+    "enrageSec": 90,
     "enrageRamp": 0.05,
     "mechanics": [
       {
@@ -293,6 +392,17 @@
         "kt_xich_luyen": [
           4,
           6
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
         ]
       }
     },
