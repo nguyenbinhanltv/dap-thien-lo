@@ -23,9 +23,9 @@ interface StageSeed {
 }
 
 const SEEDS: StageSeed[] = [
-  { id: 'ai_nk_1', realm: 0, level: 1, names: ['mon_soi_xam', 'mon_yeu_lang'], elite: 'elite_huyet_nha_lang', boss: 'boss_han_giao', bossId: 'ac_nk_1', ore: 'kt_thanh_mach' },
-  { id: 'ai_nk_2', realm: 0, level: 3, names: ['mon_thiet_boi_tru', 'mon_hoa_van_ho'], elite: 'elite_xich_dien_ho', boss: 'boss_kiem_khoi', bossId: 'ac_nk_2', ore: 'kt_thanh_mach' },
-  { id: 'ai_nk_3', realm: 0, level: 5, names: ['mon_thach_vien', 'mon_u_minh_lang'], elite: 'elite_cu_nham_vien', boss: 'boss_huyet_lang_vuong', bossId: 'ac_nk_3', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_1', realm: 0, level: 1, names: ['mon_soi_xam', 'mon_yeu_lang'], elite: 'elite_huyet_nha_lang', boss: 'boss_han_giao', bossId: 'ac_nk_1', bossTuVi: 0.2, ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_2', realm: 0, level: 3, names: ['mon_thiet_boi_tru', 'mon_hoa_van_ho'], elite: 'elite_xich_dien_ho', boss: 'boss_kiem_khoi', bossId: 'ac_nk_2', bossTuVi: 0.2, ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_3', realm: 0, level: 5, names: ['mon_thach_vien', 'mon_u_minh_lang'], elite: 'elite_cu_nham_vien', boss: 'boss_huyet_lang_vuong', bossId: 'ac_nk_3', bossTuVi: 0.2, ore: 'kt_thanh_mach' },
   { id: 'ai_nk_4', realm: 0, level: 7, names: ['mon_kiem_linh', 'mon_thach_giap_te'], elite: 'elite_huyet_nha_lang', boss: 'boss_thu_mo_tuong', bossId: 'ac_nk_4', ore: 'kt_thanh_mach' },
   { id: 'ai_nk_5', realm: 0, level: 9, names: ['mon_khai_mach_khoi_loi', 'mon_ngo_cong_au'], elite: 'elite_liet_cot_bao', boss: 'boss_dia_mach_long', bossId: 'ac_nk_5', ore: 'kt_thanh_mach' },
   { id: 'ai_nk_6', realm: 0, level: 11, names: ['mon_mach_thuong_ho_ve', 'mon_thach_giap_te'], elite: 'elite_ho_mach_khoi_tuong', boss: 'boss_thach_tam_khoi_vuong', bossId: 'ac_nk_6', ore: 'kt_thanh_mach' },
@@ -52,6 +52,13 @@ const TIERS = 20;
 /** Ải Chủ chặn cổng ở Tầng này (giữ nhịp G2); Tầng sau đó là cày sâu tùy chọn. */
 const BOSS_TIER = 10;
 /** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
+/**
+ * Ngưng Khí: số trận mỗi cấp tăng dần theo cấp Ải (người mới thấy thanh Tu Vi nhích: Ải 1 ≈ 1,5 Tu Vi/trận, `60 + 36 × (cấp − 1)` cho tới cấp 13 rồi 500);
+ * các cảnh giới sau dùng hằng số.
+ */
+const tuViDiv = (realm: number, level: number): number => (realm === 0 ? NK_TU_VI_DIV[level] ?? 500 : (TU_VI_DIV_BY_REALM[realm] ?? 2600));
+/** Ải Ngưng Khí đầu (cấp quái 1, 3, 5) thưởng Tu Vi nhiều hơn mỗi trận để người mới thấy thanh nhích; từ cấp 7 trở đi 500. */
+const NK_TU_VI_DIV: Record<number, number> = { 1: 60, 3: 150, 5: 300 };
 const TU_VI_DIV_BY_REALM = [500, 1900, 2600, 6500, 9000, 9500, 5500, 6300, 9000];
 const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen', 'kt_dinh_cot', 'kt_huyen_minh', 'kt_duong_hoang'];
 const SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
@@ -81,7 +88,7 @@ const stages = SEEDS.map((s, i) => {
       { groups: [group(s.elite, 1, 'front', 3)], elite: true },
     ],
     reward: {
-      tuVi: Math.round((idleXpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)) * 100) / 100,
+      tuVi: Math.round((idleXpNeed(lv) / tuViDiv(s.realm, lv)) * 100) / 100,
       linhThach: 2 + lv,
       ores: { [ORES[s.realm] as string]: [1, 2] },
       shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),
@@ -104,8 +111,8 @@ const bossOf = (s: StageSeed, i: number) => ({
   enrageRamp: 0.05,
   mechanics: s.mech ? s.mech : i % 2 === 1 ? [{ kind: 'shield', atHpFrac: 0.5, value: 0.15 }] : i % 3 === 2 ? [{ kind: 'heal', atHpFrac: 0.3, value: 0.08 }] : [],
   breakthrough: !!s.breakthrough,
-  firstClear: { tuVi: Math.round(idleXpNeed(s.level + 2) * (s.bossTuVi ?? 0.5)), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
-  repeat: { tuVi: Math.round(idleXpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
+  firstClear: { tuVi: Math.round(idleXpNeed(s.level + 2) * (s.bossTuVi ?? (s.realm === 0 ? 0.5 : 0.5))), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
+  repeat: { tuVi: Math.round(idleXpNeed(s.level + 2) / 20 / tuViDiv(s.realm, s.level) * 500), linhThach: 15 + 3 * s.level },
 });
 /** Mỗi Ải hai Ải Chủ: Tầng 10 chặn cổng (Đột Phá nếu có), Tầng cuối là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ. */
 const bosses = SEEDS.flatMap((s, i) => {

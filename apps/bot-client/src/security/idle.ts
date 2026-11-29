@@ -60,6 +60,8 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.KM, { line: 'cong' }, 'linh_thach'],
     [IDLE_C.KM, { line: '__proto__' }, 'bad_msg'],
     [IDLE_C.FARM_STOP, {}, 'no_farm'],
+    [IDLE_C.GM, { cmd: 'gold', n: 999999 }, 'gm_off'],
+    [IDLE_C.GM, { cmd: 'xoa_het', n: 1 }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'khong_co' }, 'bad_msg'],
     [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],
     [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
@@ -67,7 +69,9 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
   ];
+  let paced = 0;
   for (const [type, payload, err] of bad) {
+    if (++paced % 8 === 0) await W(1200); // xô token của hub (burst 20, 8 tin/giây): đừng làm cạn trước các bài sau
     const r = await ask(s, type, payload);
     check(`idle: ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
   }

@@ -73,7 +73,7 @@
       }
     ],
     "reward": {
-      "tuVi": 0.18,
+      "tuVi": 1.5,
       "linhThach": 3,
       "ores": {
         "kt_thanh_mach": [
@@ -183,7 +183,7 @@
       }
     ],
     "reward": {
-      "tuVi": 1.62,
+      "tuVi": 5.4,
       "linhThach": 5,
       "ores": {
         "kt_thanh_mach": [
@@ -294,7 +294,7 @@
       }
     ],
     "reward": {
-      "tuVi": 4.5,
+      "tuVi": 7.5,
       "linhThach": 7,
       "ores": {
         "kt_thanh_mach": [
