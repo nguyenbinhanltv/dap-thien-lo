@@ -3,6 +3,7 @@
 // nhờ vậy clip chiêu, VFX timeline, SFX, số sát thương, hit-stop, rung camera, cái chết quái… dùng nguyên đường ống cũ.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không đổi dữ liệu nhân vật, kết quả trận không do đây quyết.
 import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
+import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
@@ -13,7 +14,7 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { setStageProbe } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
-import { ENRAGE_KIND, mechOnMe, playMech } from './mechFx';
+import { ENRAGE_KIND, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 
@@ -42,10 +43,9 @@ function methodOfPath(path: string): string | undefined {
   return METHODS.find((m) => pathOf(m.id)?.id === path)?.id;
 }
 
-/** Cảnh giới của Ải theo id (`ai_nk_*` Ngưng Khí, `ai_tc_*` Trúc Cơ, còn lại Kết Đan trở lên) → chọn bài nền. */
+/** Cảnh giới (0 Ngưng Khí … 8 Dương Thực) của Ải theo dữ liệu `stages.json` → chọn bài nền (`idleTrackFor`). */
 export function realmOfStage(id: string | undefined): number {
-  if (!id || id.startsWith('ai_nk')) return 0;
-  return id.startsWith('ai_tc') ? 1 : 2;
+  return IDLE_STAGES.find((x) => x.id === id)?.realm ?? 0;
 }
 /** Nghỉ giữa hai lượt Luận Đạo (giây thật). */
 const ROUND_GAP_SEC = 1.4;
@@ -100,6 +100,10 @@ export class IdleStage {
   /** Trận Thí Luyện/Ải Chủ gần nhất: nguồn `prev` cho `next` sau khi xong Luận Đạo. */
   private lastPve: IdleRun;
   private ghostAt = 0;
+  /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây replay còn lại; giây thật tới nhịp sau). */
+  private stances = new Map<number, { left: number; next: number; pal: string }>();
+  /** Chống dồn chớp hiện thân/trận: giây thật phát gần nhất theo `chiêu:đích`. */
+  private tickAt = new Map<string, number>();
   private ghostT = 0;
   private gap = 0;
   private pending: Promise<IdleRun> | null = null;
@@ -189,6 +193,8 @@ export class IdleStage {
       this.view.players.delete(OPP_ID);
     }
     this.oppCombo = 0;
+    this.stances.clear();
+    this.tickAt.clear();
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.player.speed = this.speed;
@@ -208,6 +214,7 @@ export class IdleStage {
   /** Mỗi khung (gọi trước `ents.update`). `dt` là giây thật. */
   update(dt: number): void {
     for (const c of this.player.advance(dt)) this.dispatch(c);
+    this.tickStances(dt);
     if (this.player.ended && this.queue.length) {
       this.gap += dt;
       if (this.gap >= ROUND_GAP_SEC) {
@@ -374,6 +381,7 @@ export class IdleStage {
     this.ghostAt = 0.4;
     const root = this.eng.ents.players.get(OPP_ID)?.model.root;
     if (!root) return;
+    root.userData.ghost = true; // viền mực cũng loãng (entities.updateHero → INK_STATE.ghost)
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || m.userData.ghosted || m.userData.inkHull) return;
@@ -428,6 +436,8 @@ export class IdleStage {
           if (fx) this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0 });
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
+          const lg = lingerOf(c.skill);
+          if (lg?.kind === 'stance') this.stances.set(c.idx, { left: lg.sec, next: 0, pal: this.palOf(c.idx) });
           const p = { x: s.x, z: s.z };
           this.director.onCue(c, () => p, this.run.cfg.ultIds);
         } else this.fx({ t: 'bite', src: this.monId(c.idx), dst: eng.sid });
@@ -460,6 +470,7 @@ export class IdleStage {
           tr: TR[c.tier],
         };
         applyDmgMsg(eng, m);
+        this.lingerTick(c);
         // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
         if (c.src === this.meIdx && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
         break;
@@ -489,6 +500,43 @@ export class IdleStage {
     const runner = this.eng.skillFx?.runner;
     if (!e || !runner) return;
     playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw });
+  }
+
+  /** Khóa bảng màu VFX (công pháp) của người chơi `idx`; không rõ thì bảng mặc định. */
+  private palOf(idx: number): string {
+    const path = idx === this.meIdx ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
+    return (path ? methodOfPath(path) : undefined) ?? LINGER_FALLBACK_PALETTE;
+  }
+
+  /** Nhịp sát thương của hiện thân/trận (hit mang `skill` của chiêu kéo dài, do người chơi gây): một chớp nhỏ tại mục tiêu. */
+  private lingerTick(c: Extract<Cue, { k: 'hit' }>): void {
+    const lg = lingerOf(c.skill);
+    const runner = this.eng.skillFx?.runner;
+    if (!runner || !lg || lg.kind === 'stance' || !this.isPlayer(c.src) || c.dst === c.src) return;
+    const dst = this.player.ent(c.dst);
+    if (!dst) return;
+    const key = `${c.skill}:${c.dst}`;
+    const now = performance.now() / 1000;
+    if (now - (this.tickAt.get(key) ?? -1) < 0.3) return;
+    this.tickAt.set(key, now);
+    playLinger(runner, lg.kind, { x: dst.x, y: groundAt(dst.x, dst.z), z: dst.z, yaw: dst.yaw }, this.palOf(c.src));
+  }
+
+  /** Nhịp aura của tư thế đang bật (phát lại mỗi `STANCE_PERIOD` giây thật tới hết thời gian tư thế theo giây replay). */
+  private tickStances(dt: number): void {
+    const runner = this.eng.skillFx?.runner;
+    for (const [idx, st] of this.stances) {
+      st.left -= dt * this.speed;
+      st.next -= dt;
+      const e = this.player.ent(idx);
+      if (st.left <= 0 || !e || !e.alive) {
+        this.stances.delete(idx);
+        continue;
+      }
+      if (st.next > 0 || !runner) continue;
+      st.next = STANCE_PERIOD;
+      playLinger(runner, 'stance', { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw }, st.pal);
+    }
   }
 
   private fx(m: FxMsg): void {

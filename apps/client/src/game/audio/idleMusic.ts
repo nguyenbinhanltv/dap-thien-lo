@@ -3,18 +3,22 @@
 // Sân khấu (`game/idle/stage.ts`) gọi `idleMusic.enter(...)`/`event(...)`; module này không import `game/idle`.
 import { playMusic, playSting } from './audio';
 
-export type IdleTrack = 'idle_ai_nk' | 'idle_ai_tc' | 'idle_ai_kd' | 'idle_ai_chu';
+export type IdleTrack = 'idle_ai_nk' | 'idle_ai_tc' | 'idle_ai_kd' | 'idle_ai_na' | 'idle_ai_ht' | 'idle_ai_ab' | 'idle_ai_vd' | 'idle_ai_dinh' | 'idle_ai_chu';
 export type IdleEvent = 'win' | 'lose' | 'wave';
 
 const STING: Record<IdleEvent, string> = { win: 'sting_idle_win', lose: 'sting_idle_lose', wave: 'sting_idle_wave' };
 /** Âm báo đợt mới nhỏ hơn thắng/bại để không lấn nhạc nền. */
 const STING_VOL: Record<IdleEvent, number> = { win: 1, lose: 0.9, wave: 0.6 };
 
-/** Cảnh giới (0 Ngưng Khí, 1 Trúc Cơ, ≥2 Kết Đan trở lên) → bài nền; Ải Chủ luôn dùng bài riêng. */
+/**
+ * Cảnh giới (0 Ngưng Khí, 1 Trúc Cơ, 2 Kết Đan, 3 Nguyên Anh, 4 Hóa Thần, 5 Anh Biến, 6 Vấn Đỉnh, 7 Âm Hư, 8 Dương Thực) → bài nền: mỗi cảnh giới một chủ đề,
+ * riêng Âm Hư và Dương Thực dùng chung bài 'đỉnh'. Ải Chủ luôn dùng bài riêng.
+ */
+const REALM_TRACKS: readonly IdleTrack[] = ['idle_ai_nk', 'idle_ai_tc', 'idle_ai_kd', 'idle_ai_na', 'idle_ai_ht', 'idle_ai_ab', 'idle_ai_vd', 'idle_ai_dinh'];
+
 export function idleTrackFor(realm: number, boss: boolean): IdleTrack {
   if (boss) return 'idle_ai_chu';
-  if (realm <= 0) return 'idle_ai_nk';
-  return realm === 1 ? 'idle_ai_tc' : 'idle_ai_kd';
+  return REALM_TRACKS[Math.min(REALM_TRACKS.length - 1, Math.max(0, Math.floor(realm)))]!;
 }
 
 export class IdleMusic {

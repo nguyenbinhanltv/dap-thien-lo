@@ -81,6 +81,22 @@ TL = {
     ]),
 }
 
+# --- hiện thân / trận / tư thế của người chơi (palette truyền lúc phát = công pháp của hướng tu; `palette` ở đây chỉ là dự phòng) ---
+# mỗi nhịp sát thương của hiện thân/trận phát một chớp nhỏ tại mục tiêu (rẻ, im lặng gần như hoàn toàn); tư thế: một nhịp ~2 s (3 vòng sóng nhẹ dưới chân) do sân khấu phát lại cho tới hết thời gian tư thế (timeline chỉ cho mốc trong ±3 s).
+TL['summon_tick'] = ('loi', [
+    snd(0, 'slash', 0.16, 1.4),
+    sprite('chung_snap', 0, 0.22, 0.8, 1.1, 'rim', 2601, 0.8, 1.0),
+    parts('spark', 0, 5, 3.0, 0.35, 0.07, 'body', 1, False, 4, 1.0),
+])
+TL['formation_tick'] = ('loi', [
+    snd(0, 'impact', 0.14, 1.3),
+    ripple(0, 0.45, 0.2, 1.7, 'body', 36, 0.7),
+    parts('spark', 0.05, 6, 2.2, 0.5, 0.08, 'rim', 1, False, -1.2, 0.2),
+])
+TL['stance'] = ('loi', [snd(0, 'cast', 0.2, 1.2)] + [ripple(0.7 * i, 0.9, 0.4, 2.0, 'rim' if i % 2 else 'body', 40 + i, 0.5, 1) for i in range(3)] + [
+    parts('dust', 0, 10, 1.4, 1.0, 0.18, 'body', 1, True),
+])
+
 for kind, (pal, events) in TL.items():
     d = {'skill': f'mon_idle_{kind}', 'palette': pal, 'events': events}
     with open(os.path.join(OUT, f'mon_idle_{kind}.json'), 'w', encoding='utf8', newline='\n') as f:

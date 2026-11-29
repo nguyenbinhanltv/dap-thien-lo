@@ -6,7 +6,8 @@ import type { ReplayConfig } from './replay';
 import type { StageKind } from './stageLayout';
 
 export interface MockOpts {
-  path?: 'kiem_tu' | 'the_tu';
+  /** Hướng tu của phe ta (id trong `paths.json`/`IDLE_PATHS`); mặc định Kiếm tu. */
+  path?: string;
   /** Cấp nhân vật mẫu. */
   level?: number;
   /** id Ải (`stages.json`). */

@@ -1,0 +1,94 @@
+{
+ "skill": "mon_idle_stance",
+ "palette": "loi",
+ "events": [
+  {
+   "type": "soundAt",
+   "t": 0,
+   "id": "cast",
+   "gain": 0.2,
+   "rate": 1.2,
+   "jitter": 0.04
+  },
+  {
+   "type": "mesh",
+   "shape": "ripple",
+   "t": 0.0,
+   "dur": 0.9,
+   "at": "self",
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "scale": 0.4,
+   "scaleTo": 2.0,
+   "sweep": 0.5,
+   "erodeFrom": 0.4,
+   "ragged": 0.7,
+   "tone": "body",
+   "alpha": 0.5,
+   "seed": 40,
+   "tier": 1,
+   "from": "start"
+  },
+  {
+   "type": "mesh",
+   "shape": "ripple",
+   "t": 0.7,
+   "dur": 0.9,
+   "at": "self",
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "scale": 0.4,
+   "scaleTo": 2.0,
+   "sweep": 0.5,
+   "erodeFrom": 0.4,
+   "ragged": 0.7,
+   "tone": "rim",
+   "alpha": 0.5,
+   "seed": 41,
+   "tier": 1,
+   "from": "start"
+  },
+  {
+   "type": "mesh",
+   "shape": "ripple",
+   "t": 1.4,
+   "dur": 0.9,
+   "at": "self",
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "scale": 0.4,
+   "scaleTo": 2.0,
+   "sweep": 0.5,
+   "erodeFrom": 0.4,
+   "ragged": 0.7,
+   "tone": "body",
+   "alpha": 0.5,
+   "seed": 42,
+   "tier": 1,
+   "from": "start"
+  },
+  {
+   "type": "particles",
+   "kind": "dust",
+   "t": 0,
+   "n": 10,
+   "speed": 1.4,
+   "spread": 1.0,
+   "life": 1.0,
+   "size": 0.18,
+   "at": "self",
+   "tone": "body",
+   "tier": 1,
+   "inward": true
+  }
+ ]
+}

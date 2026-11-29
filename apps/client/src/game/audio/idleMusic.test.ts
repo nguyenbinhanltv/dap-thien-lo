@@ -7,13 +7,12 @@ vi.mock('./audio', () => ({ playMusic: (...a: unknown[]) => playMusic(...a), pla
 import { IdleMusic, idleTrackFor } from './idleMusic';
 
 describe('idleTrackFor', () => {
-  it('chọn bài theo cảnh giới, Ải Chủ luôn bài riêng', () => {
-    expect(idleTrackFor(0, false)).toBe('idle_ai_nk');
-    expect(idleTrackFor(1, false)).toBe('idle_ai_tc');
-    expect(idleTrackFor(2, false)).toBe('idle_ai_kd');
-    expect(idleTrackFor(5, false)).toBe('idle_ai_kd');
-    expect(idleTrackFor(0, true)).toBe('idle_ai_chu');
-    expect(idleTrackFor(3, true)).toBe('idle_ai_chu');
+  it('mỗi cảnh giới một chủ đề, Âm Hư/Dương Thực chung bài đỉnh, Ải Chủ luôn bài riêng', () => {
+    const want = ['idle_ai_nk', 'idle_ai_tc', 'idle_ai_kd', 'idle_ai_na', 'idle_ai_ht', 'idle_ai_ab', 'idle_ai_vd', 'idle_ai_dinh', 'idle_ai_dinh'];
+    want.forEach((t, r) => expect(idleTrackFor(r, false), `cảnh giới ${r}`).toBe(t));
+    expect(idleTrackFor(99, false)).toBe('idle_ai_dinh');
+    expect(idleTrackFor(-1, false)).toBe('idle_ai_nk');
+    for (const r of [0, 3, 8]) expect(idleTrackFor(r, true)).toBe('idle_ai_chu');
   });
 });
 
