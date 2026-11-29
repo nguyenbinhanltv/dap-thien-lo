@@ -544,26 +544,26 @@
   top: 0;
   width: 54px;
   height: 6px;
-  background: rgb(20 22 26 / 0.62);
-  border: 1px solid rgb(10 12 16 / 0.85);
+  background: color-mix(in srgb, var(--u-tm-ink) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--u-tm-ink) 85%, transparent);
   border-radius: 1px;
   will-change: transform;
 }
 .idle-ov-bar > i {
   display: block;
   height: 100%;
-  background: var(--u-tm-jade, #5f9b82);
+  background: var(--u-tm-jade);
   transition: width 0.15s linear;
 }
 .idle-ov-bar[data-side='B'] > i {
-  background: #d9cdb0;
+  background: var(--u-tm-paper-line);
 }
 .idle-ov-bar[data-boss='1'] {
   width: 120px;
   height: 9px;
 }
 .idle-ov-bar[data-boss='1'] > i {
-  background: var(--u-tm-gold, #c9a24b);
+  background: var(--u-tm-gold);
 }
 .idle-ov-banner {
   position: absolute;
@@ -573,8 +573,11 @@
   text-align: center;
   opacity: 0;
   font-family: var(--u-p-font-serif, serif);
-  color: #1b2029;
-  text-shadow: 0 0 16px rgb(255 252 240 / 0.95), 0 0 4px rgb(255 252 240 / 0.9), 0 3px 2px rgb(201 162 75 / 0.55);
+  color: var(--u-tm-ink);
+  text-shadow:
+    0 0 16px color-mix(in srgb, var(--u-tm-paper) 95%, transparent),
+    0 0 4px color-mix(in srgb, var(--u-tm-paper) 90%, transparent),
+    0 3px 2px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
 }
 .idle-ov-banner b {
   display: block;
@@ -586,14 +589,14 @@
   font-size: 20px;
 }
 .idle-ov-banner[data-k='boss'] b {
-  color: #8f1f1a;
+  color: var(--u-tm-bad);
 }
 .idle-ov-banner[data-k='win'] b {
-  color: #a97b14;
+  color: var(--u-tm-gold-deep);
   font-size: 72px;
 }
 .idle-ov-banner[data-k='lose'] b {
-  color: #4a5360;
+  color: var(--u-tm-ink-dim);
   font-size: 72px;
 }
 .idle-ov-banner.on {

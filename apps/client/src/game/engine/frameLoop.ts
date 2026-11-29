@@ -410,7 +410,7 @@ function startIdleStage(eng: Game): void {
   eng.idleLoading = true;
   void (async () => {
     try {
-      const [{ mockRun }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
+      const [{ mockRun, mockPvp }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
       const p = new URLSearchParams(location.search);
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
@@ -421,8 +421,12 @@ function startIdleStage(eng: Game): void {
         if (!FLAGS.idleMock) {
           stage.next = feed.nextFromServer(idleApi);
           feed.watchBossBattles(idleApi, (b) => stage.start(feed.runFromBattle(b)), () => !eng.disposed && eng.idle === stage);
+          // Luận Đạo: hai lượt phát trên sân khấu (đối thủ là nhân vật v4 theo snapshot; Phân Ảnh tô mờ)
+          feed.watchPvpBattles(() => idleApi().arena, (b) => stage.startPvp(feed.runsFromPvp(b)), () => !eng.disposed && eng.idle === stage);
         }
         eng.idle = stage;
+        // `?pvp=1`: trận Luận Đạo thử cục bộ (xem sân khấu hai lượt khi chưa có server)
+        if (p.get('pvp') === '1') stage.startPvp(feed.runsFromPvp(await mockPvp({ seed: Number(p.get('seed') ?? 1) || 1 })));
       }
     } catch (e) {
       idleLog.warn('sân khấu idle không khởi động được:', e);

@@ -2,7 +2,7 @@
 // tổng hợp đúng các thông điệp mà server vẫn gửi (`FxMsg`, `DmgMsg`) và một `WorldView` giả cho `EntityManager`:
 // nhờ vậy clip chiêu, VFX timeline, SFX, số sát thương, hit-stop, rung camera, cái chết quái… dùng nguyên đường ống cũ.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không đổi dữ liệu nhân vật, kết quả trận không do đây quyết.
-import { MONSTER, SKILLS, METHOD_SKILLS, t } from '@dtl/content';
+import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
@@ -17,6 +17,8 @@ import { allyHome } from './stageLayout';
 import * as THREE from 'three/webgpu';
 
 const _top = new THREE.Vector3();
+/** Độ đục của Phân Ảnh. */
+const GHOST_ALPHA = 0.5;
 
 const PSTATE_KEYS = [
   'name', 'x', 'y', 'z', 'yaw', 'vy', 'gr', 'fl', 'lv', 'hp', 'mhp', 'mp', 'mmp', 'seq', 'wp', 'wg', 'g', 'dye', 'hr', 'sn', 'sk', 'sa', 'dye3', 'art', 'mt', 'mk', 'hh',
@@ -24,6 +26,10 @@ const PSTATE_KEYS = [
 
 /** Nghỉ giữa hai trận khi chạy liên tục (giây thật). */
 const GAP_SEC = 1.6;
+/** Nghỉ giữa hai lượt Luận Đạo (giây thật). */
+const ROUND_GAP_SEC = 1.4;
+/** Khóa người chơi đối thủ trong `view.players` của trận Luận Đạo. */
+const OPP_ID = 'pvp_opp';
 
 const SKILL_FX = new Map<string, string>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
@@ -65,6 +71,12 @@ export class IdleStage {
   next: ((prev: IdleRun) => Promise<IdleRun>) | null = null;
   private readonly ov: StageOverlay;
   private combo = 0;
+  private oppCombo = 0;
+  /** Các lượt Luận Đạo còn chờ phát (lượt 2…). */
+  private queue: IdleRun[] = [];
+  /** Trận Thí Luyện/Ải Chủ gần nhất: nguồn `prev` cho `next` sau khi xong Luận Đạo. */
+  private lastPve: IdleRun;
+  private ghostAt = 0;
   private gap = 0;
   private pending: Promise<IdleRun> | null = null;
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -82,6 +94,7 @@ export class IdleStage {
     this.director = new Director(undefined, home);
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
+    this.lastPve = run;
     window.addEventListener('keydown', this.onKey);
     this.ov = new StageOverlay(eng.stage);
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
@@ -100,8 +113,21 @@ export class IdleStage {
     this.player.speed = s;
   }
 
+  /** Chỉ số thực thể của MÌNH trong trận đang phát (Luận Đạo lượt 2 đổi bên nên mình là phe B). */
+  private get meIdx(): number {
+    return this.run.pvp?.swapped ? 1 : 0;
+  }
+
+  private get oppIdx(): number {
+    return this.run.pvp ? 1 - this.meIdx : -1;
+  }
+
+  private isPlayer(idx: number): boolean {
+    return idx === this.meIdx || idx === this.oppIdx;
+  }
+
   status(): IdleStatus {
-    const a = this.player.ent(0);
+    const a = this.player.ent(this.meIdx);
     return {
       wave: this.player.wave,
       time: this.player.time,
@@ -121,24 +147,43 @@ export class IdleStage {
   }
 
   /** Đổi sang trận mới (từ server hoặc mock). */
-  start(run: IdleRun): void {
+  start(run: IdleRun, rest: readonly IdleRun[] = []): void {
     this.run = run;
+    this.queue = [...rest];
+    if (!run.pvp) {
+      this.lastPve = run;
+      this.view.players.delete(OPP_ID);
+    }
+    this.oppCombo = 0;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.player.speed = this.speed;
     this.combo = 0;
     this.gap = 0;
     this.view.monsters.clear();
     this.ov.hideBanner();
+    if (run.pvp) this.ov.show(t('idle.banner.round', { n: run.pvp.round + 1, max: run.pvp.rounds }), 'wave', run.pvp.ghost ? t('idle.arena.ghost') : run.pvp.oppName);
+  }
+
+  /** Phát một trận Luận Đạo (các lượt nối nhau) ngay lên sân khấu. */
+  startPvp(runs: readonly IdleRun[]): void {
+    const [first, ...rest] = runs;
+    if (first) this.start(first, rest);
   }
 
   /** Mỗi khung (gọi trước `ents.update`). `dt` là giây thật. */
   update(dt: number): void {
     for (const c of this.player.advance(dt)) this.dispatch(c);
-    if (this.player.ended && this.loop && !this.pending) {
+    if (this.player.ended && this.queue.length) {
+      this.gap += dt;
+      if (this.gap >= ROUND_GAP_SEC) {
+        const [nx, ...rest] = this.queue;
+        this.start(nx!, rest);
+      }
+    } else if (this.player.ended && this.loop && !this.pending) {
       this.gap += dt;
       if (this.gap >= GAP_SEC) this.requestNext();
     }
-    this.buildView();
+    this.buildView(dt);
     const subs: Subject[] = [];
     for (const e of this.player.ents) {
       if (!e.visible || (!e.alive && e.deadFor > 0.4)) continue;
@@ -158,17 +203,17 @@ export class IdleStage {
       if (!e.visible || !e.alive || e.moving > 0) continue;
       const id = this.monId(e.idx);
       // phe ta: đỉnh đầu theo độ cao nhân vật (topOf của người chơi nằm trên cả bảng tên); địch: topOf
-      if (e.side === 'A') _top.set(e.x, groundAt(e.x, e.z) + 2.15, e.z);
+      if (this.isPlayer(e.idx)) _top.set(e.x, groundAt(e.x, e.z) + 2.15, e.z);
       else if (!eng.ents.topOf(id, _top)) continue;
       const p = projectPx(_top, eng.camera, w, h);
       if (!p) continue;
-      items.push({ key: id, x: p.x, y: p.y - 4, frac: e.mhp > 0 ? e.hp / e.mhp : 0, side: e.side, boss: e.boss });
+      items.push({ key: id, x: p.x, y: p.y - 4, frac: e.mhp > 0 ? e.hp / e.mhp : 0, side: this.run.pvp ? (e.idx === this.meIdx ? 'A' : 'B') : e.side, boss: e.boss });
     }
     this.ov.setBars(items);
   }
 
   private requestNext(): void {
-    const prev = this.run;
+    const prev = this.lastPve;
     const fn = this.next ?? (async (p: IdleRun) => (await import('./mock')).mockRun({ boss: p.kind === 'boss', seed: (p.result.ticks % 9973) + 7 }));
     this.pending = fn(prev)
       .then((r) => this.start(r))
@@ -182,7 +227,7 @@ export class IdleStage {
 
   /** Đặt người chơi của mình (mô hình + vị trí vẽ) vào chỗ của phe ta. Gọi ngay sau khi engine tính `renderPos`. */
   syncLocal(): void {
-    const a = this.player.ent(0);
+    const a = this.player.ent(this.meIdx);
     if (!a) return;
     const y = groundAt(a.x, a.z);
     this.eng.renderPos.set(a.x, y, a.z);
@@ -199,12 +244,12 @@ export class IdleStage {
   }
 
   private monId(idx: number): string {
-    return idx === 0 ? this.eng.sid : `i${idx}`;
+    return idx === this.meIdx ? this.eng.sid : idx === this.oppIdx ? OPP_ID : `i${idx}`;
   }
 
-  private buildView(): void {
+  private buildView(dt: number): void {
     const me = this.eng.me();
-    const a = this.player.ent(0);
+    const a = this.player.ent(this.meIdx);
     if (me && a) {
       let ps = this.view.players.get(this.eng.sid);
       if (!ps) {
@@ -221,6 +266,35 @@ export class IdleStage {
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
       ps.fl = a.alive ? 0 : PF_DEAD;
+    }
+    const pv = this.run.pvp;
+    const o = pv ? this.player.ent(this.oppIdx) : undefined;
+    if (pv && o && me) {
+      let ps = this.view.players.get(OPP_ID);
+      if (!ps) {
+        ps = {} as PState;
+        this.view.players.set(OPP_ID, ps);
+      }
+      const src = me as unknown as Record<string, unknown>;
+      const dst = ps as unknown as Record<string, unknown>;
+      for (const k of PSTATE_KEYS) dst[k] = src[k];
+      // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot (không mặc đồ của mình), bộ màu khác mình
+      ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
+      ps.g = pv.oppGender;
+      ps.mt = METHODS.find((m) => pathOf(m.id)?.id === pv.oppPath)?.id ?? '';
+      ps.sk = '';
+      ps.sa = '';
+      ps.sn = '';
+      ps.dye3 = '';
+      ps.dye = me.dye === 'attire_ivory' ? 'attire_sect' : 'attire_ivory';
+      ps.x = o.x;
+      ps.z = o.z;
+      ps.y = groundAt(o.x, o.z);
+      ps.yaw = o.yaw;
+      ps.hp = Math.max(0, Math.round(o.hp));
+      ps.mhp = Math.round(o.mhp);
+      ps.fl = o.alive ? 0 : PF_DEAD;
+      if (pv.ghost) this.ghostify(dt);
     }
     const seen = new Set<string>();
     for (const e of this.player.ents) {
@@ -243,6 +317,31 @@ export class IdleStage {
     for (const id of [...this.view.monsters.keys()]) if (!seen.has(id)) this.view.monsters.delete(id);
   }
 
+  /**
+   * Phân Ảnh: tô mờ thân đối thủ (vật liệu nhân bản riêng cho nó, không đụng vật liệu dùng chung với nhân vật của mình).
+   * Model nạp bất đồng bộ nên quét lại mỗi ~0,4 s tới khi hết lưới chưa xử lý.
+   */
+  private ghostify(dt: number): void {
+    this.ghostAt -= dt;
+    if (this.ghostAt > 0) return;
+    this.ghostAt = 0.4;
+    const root = this.eng.ents.players.get(OPP_ID)?.model.root;
+    if (!root) return;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || m.userData.ghosted || m.userData.inkHull) return;
+      m.userData.ghosted = true;
+      const fade = (mat: THREE.Material): THREE.Material => {
+        const c = mat.clone();
+        c.transparent = true;
+        c.opacity = GHOST_ALPHA;
+        c.depthWrite = false;
+        return c;
+      };
+      m.material = Array.isArray(m.material) ? m.material.map(fade) : fade(m.material);
+    });
+  }
+
   private dispatch(c: Cue): void {
     const eng = this.eng;
     const ent = (i: number) => this.player.ent(i);
@@ -262,30 +361,36 @@ export class IdleStage {
         if (this.player.waveCount > 1 || c.n > 1) this.ov.show(t('idle.banner.wave', { n: c.n, max: this.player.waveCount }), 'wave');
         break;
       case 'end':
-        this.ov.show(t(c.winner === 'A' ? 'idle.banner.win' : c.winner === 'timeout' ? 'idle.banner.timeout' : 'idle.banner.lose'), c.winner === 'A' ? 'win' : 'lose');
+      {
+        // Luận Đạo: thắng/bại tính theo phía MÌNH (lượt 2 mình là phe B); lượt cuối hiện kết quả chung cuộc của cả trận.
+        const pv = this.run.pvp;
+        const won = pv ? (pv.last ? pv.won : c.winner === (pv.swapped ? 'B' : 'A')) : c.winner === 'A';
+        this.ov.show(t(won ? 'idle.banner.win' : c.winner === 'timeout' && !pv?.last ? 'idle.banner.timeout' : 'idle.banner.lose'), won ? 'win' : 'lose');
+      }
         break;
       case 'cast': {
         const s = ent(c.idx);
         if (!s) break;
-        if (s.side === 'A') {
+        if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
-          if (fx) this.fx({ t: fx, src: eng.sid, dst: this.monId(c.target), s: c.skill, n: 0 });
-          this.combo = 0;
+          if (fx) this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0 });
+          if (c.idx === this.meIdx) this.combo = 0;
+          else this.oppCombo = 0;
           const p = { x: s.x, z: s.z };
           this.director.onCue(c, () => p, this.run.cfg.ultIds);
         } else this.fx({ t: 'bite', src: this.monId(c.idx), dst: eng.sid });
         break;
       }
       case 'hit': {
-        const toMe = c.dst === 0;
+        const byPlayer = this.isPlayer(c.src);
         if (handled) {
           // clip do API -337 phát; chỉ còn tin sát thương
-        } else if (!toMe && !c.skill && c.src === 0) {
-          // đòn thường của mình: động tác theo chuỗi 3 đòn rồi mới tới số sát thương
+        } else if (!c.skill && byPlayer && c.dst !== c.src) {
+          // đòn thường của người chơi (mình hoặc đối thủ Luận Đạo): động tác theo chuỗi 3 đòn rồi mới tới số sát thương
           const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
-          this.fx({ t: basic, src: eng.sid, dst: this.monId(c.dst), n: this.combo % 3, s: 'skl_phi_kiem' });
-          this.combo++;
-        } else if (c.src !== 0) {
+          const mine = c.src === this.meIdx;
+          this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n: (mine ? this.combo++ : this.oppCombo++) % 3, s: 'skl_phi_kiem' });
+        } else if (!byPlayer) {
           this.fx({ t: 'bite', src: this.monId(c.src), dst: eng.sid });
         }
         const m: DmgMsg = {
@@ -298,7 +403,7 @@ export class IdleStage {
         };
         applyDmgMsg(eng, m);
         // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
-        if (c.src === 0 && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
+        if (c.src === this.meIdx && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
         break;
       }
       case 'heal':

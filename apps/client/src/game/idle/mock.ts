@@ -1,7 +1,7 @@
 // Dựng trận THỬ chạy cục bộ ở client để trình phát có gì mà phát (trước khi server P4 của -333 có IdleService).
 // CHỈ để HIỂN THỊ: kết quả này không phải kết quả chính thức, không ghi gì lên server. Nạp lười để bundle chính không phình
 // (`@dtl/content/idle-build` kéo theo cả bộ dữ liệu idle).
-import { simulateBattle, type IdleBattleInput, type IdleBattleResult, type IdleBuild } from '@dtl/shared';
+import { simulateBattle, type IdleBattleInput, type IdleBattleResult, type IdleBuild, type PvpBattleMsg } from '@dtl/shared';
 import type { ReplayConfig } from './replay';
 import type { StageKind } from './stageLayout';
 
@@ -26,6 +26,45 @@ export interface IdleRun {
   label: string;
   /** Số thứ tự trận do server gán (`IdleBattleMsg.id`); trận thử không có. */
   battleId?: number;
+  /** Trận Luận Đạo (một lượt): thông tin để dựng đối thủ và đọc kết quả theo phía mình. */
+  pvp?: PvpRunInfo;
+}
+
+export interface PvpRunInfo {
+  /** Lượt (từ 0) và tổng số lượt. */
+  round: number;
+  rounds: number;
+  /** Lượt đổi bên: mình là phe B (idx 1), đối thủ là phe A (idx 0). */
+  swapped: boolean;
+  oppName: string;
+  oppPath: string;
+  oppGender: 'm' | 'f';
+  ghost: boolean;
+  /** Lượt cuối của trận? Và kết quả chung cuộc cho mình. */
+  last: boolean;
+  won: boolean;
+}
+
+/** Trận Luận Đạo THỬ (hai lượt đổi bên, Kiếm tu mình đấu Thể tu Phân Ảnh) để xem sân khấu khi chưa có server: `?pvp=1`. Chỉ hiển thị. */
+export async function mockPvp(o: { seed?: number; level?: number } = {}): Promise<PvpBattleMsg> {
+  const ib = await import('@dtl/content/idle-build');
+  const lv = o.level ?? 16;
+  const me = ib.refBuild('kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
+  const foe = ib.refBuild('the_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
+  const seed = o.seed ?? 1;
+  const r1 = simulateBattle({ seed, sideA: me, sideB: { build: foe }, marks: ib.IDLE_MARK_RULES });
+  const r2 = simulateBattle({ seed: seed + 1, sideA: foe, sideB: { build: me }, marks: ib.IDLE_MARK_RULES });
+  const round = (r: IdleBattleResult, swapped: boolean) => ({ swapped, winner: r.winner, seconds: r.seconds, stats: r.stats, entities: r.entities, events: r.events });
+  return {
+    matchId: `mock-${seed}`,
+    rounds: [round(r1, false), round(r2, true)],
+    won: r1.winner === 'A',
+    ratingDelta: 0,
+    rating: 1000,
+    reward: {},
+    opp: { id: -2, name: '', level: lv, path: 'the_tu', ghost: true, tier: 'so' },
+    attemptsLeft: 0,
+  } as unknown as PvpBattleMsg;
 }
 
 /** Mô phỏng một trận Thí Luyện/Ải Chủ bằng build tham chiếu của `idle:balance`. */

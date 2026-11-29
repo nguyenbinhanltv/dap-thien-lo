@@ -331,7 +331,7 @@ export class ReplayPlayer {
    * Đánh xa (`rangedIds`) và PvP không di chuyển.
    */
   private startEngage(s: StageEnt, tgt: StageEnt, melee: boolean): void {
-    if (s.boss || this.cfg.rangedIds?.has(s.id) || this.cfg.kind === 'pvp') return;
+    if (s.boss || this.cfg.rangedIds?.has(s.id)) return;
     const cur = this.engage.get(s.idx);
     const t = this.time;
     if (cur && cur.until > t && cur.to === tgt.idx) {
@@ -380,13 +380,14 @@ export class ReplayPlayer {
           e.lunge = k * k * (3 - 2 * k);
           // đích đến: chỗ mục tiêu đang vẽ (địch đang áp sát phe ta thì phe ta đã nhích về phía nó nên tự rút ngắn khoảng cách)
           // (phe ta nhắm chỗ đứng gốc của địch để hai bên không đuổi nhau; địch nhắm chỗ phe ta đang đứng)
-          const tp = e.side === 'A' ? tgt.home : tgt;
+          const tp = e.side === 'A' || this.cfg.kind === 'pvp' ? tgt.home : tgt;
           const dx = tp.x - lay.home.x;
           const dz = tp.z - lay.home.z;
           const d = Math.hypot(dx, dz) || 1;
           const base = tgt.boss ? BOSS_STAND_OFF : STAND_OFF;
           const stand = g.melee ? base : Math.max(base, d - 1.2);
-          const reach = Math.max(0, d - stand) * e.lunge;
+          // Luận Đạo: hai bên cùng tiến, mỗi bên nửa quãng (cả hai đều tính từ chỗ đứng gốc nên ổn định)
+          const reach = Math.max(0, d - stand) * e.lunge * (this.cfg.kind === 'pvp' ? 0.5 : 1);
           e.x = lay.home.x + (dx / d) * reach;
           e.z = lay.home.z + (dz / d) * reach;
           e.yaw = Math.atan2(dx, dz);

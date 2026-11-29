@@ -1,6 +1,6 @@
 // Nguồn trận từ server thật cho sân khấu idle: đổi `IdleBattleMsg` (nhật ký + danh sách thực thể do server gửi) thành `IdleRun`
 // để `ReplayPlayer` phát lại, và chờ trận kế từ `IdleApi.subscribe`. Client KHÔNG tính kết quả: chỉ dựng cấu hình trình diễn từ dữ liệu server.
-import type { IdleBattleMsg, IdleBattleResult } from '@dtl/shared';
+import type { IdleBattleMsg, IdleBattleResult, PvpBattleMsg } from '@dtl/shared';
 import type { IdleRun } from './mock';
 import type { ReplayConfig } from './replay';
 
@@ -25,6 +25,51 @@ export function runFromBattle(m: IdleBattleMsg, label?: string): IdleRun {
   const result = { winner: m.winner, ticks, seconds: m.seconds, waveReached: m.wavesCleared, wavesCleared: m.wavesCleared, stats: m.stats, entities: m.entities, events: m.events } as IdleBattleResult;
   const build = { id: 'server', stats: { level: 1, hp: hpA, mp: 0, atk: 0, def: 0, critChance: 0, critMul: 1, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 }, basic: [], skills: [], tactics: [] };
   return { kind, build, result, cfg, battleId: m.id, label: label ?? `${m.stage} · ${m.kind === 'boss' ? 'Ải Chủ' : 'Tầng'} ${m.tier}` };
+}
+
+/**
+ * Dựng các lượt `IdleRun` của một trận Luận Đạo (`PvpBattleMsg.rounds`). Lượt 2 đổi bên: mình là phe B. Giới của đối thủ không có trong snapshot
+ * nên chọn xác định theo tên/id (Phân Ảnh: theo id âm), để mỗi lần xem lại cùng một hình.
+ */
+export function runsFromPvp(m: PvpBattleMsg): IdleRun[] {
+  const gender: 'm' | 'f' = (m.opp.ghost ? -m.opp.id : [...m.opp.name].reduce((a, c) => a + c.charCodeAt(0), m.opp.id)) % 2 === 0 ? 'm' : 'f';
+  return m.rounds.map((r, i) => {
+    const ultIds = new Set<string>();
+    for (const ev of r.events) if (ev.e === 'cast' && ev.k === 'ult' && ev.s) ultIds.add(ev.s);
+    const hpById: Record<string, number> = {};
+    let hpA = 1;
+    for (const e of r.entities) {
+      if (e.idx === 0) hpA = e.hpMax;
+      else hpById[e.id] = e.hpMax;
+    }
+    const cfg: ReplayConfig = { kind: 'pvp', hpA, hpById, hpFallback: 100, ultIds };
+    const ticks = r.events.length ? (r.events[r.events.length - 1] as { t: number }).t : 0;
+    const result = { winner: r.winner, ticks, seconds: r.seconds, waveReached: 1, wavesCleared: 0, stats: r.stats, entities: r.entities, events: r.events } as IdleBattleResult;
+    const build = { id: 'pvp', stats: { level: 1, hp: hpA, mp: 0, atk: 0, def: 0, critChance: 0, critMul: 1, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 }, basic: [], skills: [], tactics: [] };
+    return {
+      kind: 'pvp',
+      build,
+      result,
+      cfg,
+      label: `pvp ${m.matchId}`,
+      pvp: { round: i, rounds: m.rounds.length, swapped: r.swapped, oppName: m.opp.name, oppPath: m.opp.path, oppGender: gender, ghost: m.opp.ghost, last: i === m.rounds.length - 1, won: m.won },
+    } satisfies IdleRun;
+  });
+}
+
+/** Trận Luận Đạo mới (khác `matchId` đã thấy) thì gọi `play` ngay: lên sân khấu như Ải Chủ. `getArena` lấy lười (API thật dựng sau). */
+export function watchPvpBattles(getArena: () => { battle(): PvpBattleMsg | null } | undefined, play: (m: PvpBattleMsg) => void, alive: () => boolean, intervalMs = 250): void {
+  let seen = getArena()?.battle()?.matchId ?? '';
+  const tick = (): void => {
+    if (!alive()) return;
+    const b = getArena()?.battle();
+    if (b && b.matchId !== seen) {
+      seen = b.matchId;
+      play(b);
+    }
+    setTimeout(tick, intervalMs);
+  };
+  setTimeout(tick, intervalMs);
 }
 
 export interface BattleSource {
