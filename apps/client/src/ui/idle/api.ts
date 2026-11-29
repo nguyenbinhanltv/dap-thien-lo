@@ -72,6 +72,8 @@ export interface SyncIdleApi {
   tickFarm(): IdleBattleMsg | null;
   /** Thu Hoạch offline; `null` nếu chưa tới 1 phút kể từ lần trước. (Chưa có trong giao thức P4: chốt khi `OfflineService` xong.) */
   claimHarvest(): HarvestReport | null;
+  /** Chọn hướng tu lần đầu (chỉ khi còn mới). */
+  setPath(path: string): ApiResult;
 }
 
 /**
@@ -95,6 +97,8 @@ export interface IdleApi {
   claimHarvest(): Maybe<HarvestReport | null>;
   /** Báo đã nhận báo cáo Thu Hoạch (server mới xóa). Bản cục bộ không cần. */
   ackHarvest?(): void;
+  /** Chọn hướng tu lần đầu (chỉ khi nhân vật còn mới; server xác nhận). Vắng = server chưa hỗ trợ: không hiện màn chọn. */
+  setPath?(path: string): Maybe<ApiResult>;
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
   /** Luận Đạo Đài (P6): có thì IdleApp hiện tab Luận Đạo. */
@@ -196,6 +200,11 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       return () => subs.delete(fn);
     },
     battle: () => last,
+    setPath(path) {
+      if (st.level > 1 || st.farm || Object.keys(st.best).length > 0 || st.bossDone.length > 0) return fail('bad_msg');
+      commit({ ...newCharState(path, now()), linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+      return { ok: true };
+    },
     forge(slot, count) {
       if (!Number.isInteger(count) || count < 1 || count > IDLE_FORGE_BATCH_MAX) return fail('bad_msg');
       const lcBefore = view().lc.lc;
