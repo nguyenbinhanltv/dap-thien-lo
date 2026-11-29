@@ -99,8 +99,16 @@ const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu } as unknown as
 export const clipsOf = (g: 'm' | 'f'): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
-/** Đòn thường của kiếm tu: id pose (giọng gốc) → clip Tripo. */
-export const V4_BASIC_POSES: Readonly<Record<string, string>> = { phi_kiem: 'attack', phi_kiem_2: 'attack_2', phi_kiem_3: 'attack_3' };
+/** Đòn thường (kiếm tu; Thể tu cho sân khấu idle): id pose (giọng gốc) → clip Tripo. */
+export const V4_BASIC_POSES: Readonly<Record<string, string>> = {
+  phi_kiem: 'attack',
+  phi_kiem_2: 'attack_2',
+  phi_kiem_3: 'attack_3',
+  // Thể tu (tay không): ba đòn quyền; chỉ sân khấu idle gọi (`IdleStage`), chiêu thường của game cũ không dùng.
+  the_quyen: 'fist_1',
+  the_quyen_2: 'fist_2',
+  the_quyen_3: 'fist_3',
+};
 
 /** Trạng thái nền → clip Tripo; chiêu/niệm chú/rút-tra kiếm dùng pose IK (xem `withPoses`). */
 export const V4_CLIP_MAP: ClipMap = {
