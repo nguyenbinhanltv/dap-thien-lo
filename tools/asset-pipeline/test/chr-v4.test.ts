@@ -5,7 +5,7 @@ import { closeLoop, rebindToRig } from '../src/chr-v4.js';
 
 const mul4 = (a: number[], b: number[]) => {
   const o = new Array(16).fill(0);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r]! * b[c * 4 + k]!;
   return o;
 };
 const compose = (q: Q, p: [number, number, number]) => {
@@ -34,8 +34,8 @@ describe('chr-v4-math', () => {
 function tiny(names: string[], parent: number[], q: Q[], t: Array<[number, number, number]>) {
   const doc = new Document();
   const buf = doc.createBuffer();
-  const joints = names.map((n, i) => doc.createNode(n).setRotation(q[i]).setTranslation(t[i]));
-  parent.forEach((p, i) => p >= 0 && joints[p].addChild(joints[i]));
+  const joints = names.map((n, i) => doc.createNode(n).setRotation(q[i]!).setTranslation(t[i]!));
+  parent.forEach((p, i) => p >= 0 && joints[p]!.addChild(joints[i]!));
   const skin = doc.createSkin().setInverseBindMatrices(doc.createAccessor().setType('MAT4').setBuffer(buf).setArray(new Float32Array(16 * names.length)));
   joints.forEach((j) => skin.addJoint(j));
   const rig: Rig = { names, parent, q, t };
@@ -51,15 +51,15 @@ describe('rebindToRig', () => {
     rebindToRig(fem, male.rig);
     expect(fem.rig.q).toEqual(male.rig.q);
     const after = forward(fem.rig, fem.rig.q, fem.rig.t);
-    after.Wp.forEach((p, i) => p.forEach((v, k) => expect(v).toBeCloseTo(before[i][k], 6)));
-    const ibm = Array.from(fem.doc.getRoot().listSkins()[0].getInverseBindMatrices()!.getArray()!);
+    after.Wp.forEach((p, i) => p.forEach((v, k) => expect(v).toBeCloseTo(before[i]![k]!, 6)));
+    const ibm = Array.from(fem.doc.getRoot().listSkins()[0]!.getInverseBindMatrices()!.getArray()!);
     after.Wq.forEach((wq, i) => {
-      const m = mul4(compose(wq, after.Wp[i]), ibm.slice(i * 16, i * 16 + 16));
+      const m = mul4(compose(wq, after.Wp[i]!), ibm.slice(i * 16, i * 16 + 16));
       m.forEach((v, j) => expect(v).toBeCloseTo(j % 5 === 0 ? 1 : 0, 5));
     });
     // quay thế giới của nữ khi áp pose nam = quay thế giới của nam
     const mw = forward(male.rig, male.rig.q, male.rig.t).Wq;
-    after.Wq.forEach((q, i) => expect(qangle(q, mw[i])).toBeLessThan(0.001));
+    after.Wq.forEach((q, i) => expect(qangle(q, mw[i]!)).toBeLessThan(0.001));
     void qmul;
   });
 });
@@ -71,10 +71,10 @@ describe('closeLoop', () => {
     const out = closeLoop(fr, 5);
     expect(out[0]).toEqual(fr[0]);
     expect(out[10]).toEqual(fr[10]);
-    const last = qangle(out[19].q[0], fr[0].q[0]);
-    const orig = qangle(fr[19].q[0], fr[0].q[0]);
+    const last = qangle(out[19]!.q[0]!, fr[0]!.q[0]!);
+    const orig = qangle(fr[19]!.q[0]!, fr[0]!.q[0]!);
     expect(last).toBeLessThan(orig / 3);
     // bước cuối → khung 0 không lớn hơn bước thường quá nhiều
-    expect(qangle(out[19].q[0], fr[0].q[0])).toBeLessThan(15);
+    expect(qangle(out[19]!.q[0]!, fr[0]!.q[0]!)).toBeLessThan(15);
   });
 });

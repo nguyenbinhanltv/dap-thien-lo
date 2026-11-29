@@ -18,6 +18,8 @@ interface Flags {
   debug: boolean;
   /** `?models=legacy`: luôn dùng model khối (dự phòng khi nạp GLB lỗi). */
   legacyModels: boolean;
+  /** `?chr=v4`: người chơi dùng nhân vật Tripo 78 xương (chr_v4_nam/nu, docs/handbook/chr-v4.md); mặc định v3. */
+  chr: 'v4' | null;
   /** `?batch=0` tắt gộp draw call VFX (chẩn đoán hiệu năng). */
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
@@ -153,6 +155,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
   debug: { scope: 'diag', doc: 'bảng F3 + dòng số đo ở bản build' },
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
+  chr: { scope: 'test', doc: '=v4: nhân vật Tripo 78 xương (nam/nữ), mặc định v3' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
   procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B); =trial: bật thêm ô đang chấm (PROC_TRIAL)' },
   vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
@@ -243,6 +246,7 @@ export function readFlags(search: string): Flags {
     dev: q.has('dev'),
     debug: q.has('debug'),
     legacyModels: q.get('models') === 'legacy',
+    chr: q.get('chr') === 'v4' ? 'v4' : null,
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
     procTrial: q.get('procfx') === 'trial',

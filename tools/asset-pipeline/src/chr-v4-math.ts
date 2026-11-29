@@ -58,13 +58,15 @@ export function forward(rig: Rig, q: Q[], t: V[]): { Wq: Q[]; Wp: V[] } {
   const Wq: Q[] = [];
   const Wp: V[] = [];
   for (let i = 0; i < rig.names.length; i++) {
-    const p = rig.parent[i];
+    const p = rig.parent[i]!;
+    const qi = q[i]!;
+    const ti = t[i]!;
     if (p < 0) {
-      Wq[i] = q[i];
-      Wp[i] = t[i];
+      Wq[i] = qi;
+      Wp[i] = ti;
     } else {
-      Wq[i] = qnorm(qmul(Wq[p], q[i]));
-      Wp[i] = vadd(Wp[p], qrot(Wq[p], t[i]));
+      Wq[i] = qnorm(qmul(Wq[p]!, qi));
+      Wp[i] = vadd(Wp[p]!, qrot(Wq[p]!, ti));
     }
   }
   return { Wq, Wp };
@@ -73,16 +75,19 @@ export function forward(rig: Rig, q: Q[], t: V[]): { Wq: Q[]; Wp: V[] } {
 /** Ma trận nghịch đảo của phép dựng cứng (quay q, dịch p), cột-chính (column-major) 16 số như glTF. */
 export function inverseRigid(q: Q, p: V): number[] {
   const [x, y, z, w] = q;
-  // R (hàng): ma trận quay từ quaternion
-  const r = [
-    [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-    [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-    [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-  ];
-  // nghịch đảo: Rᵀ, −Rᵀp
-  const tx = -(r[0][0] * p[0] + r[1][0] * p[1] + r[2][0] * p[2]);
-  const ty = -(r[0][1] * p[0] + r[1][1] * p[1] + r[2][1] * p[2]);
-  const tz = -(r[0][2] * p[0] + r[1][2] * p[1] + r[2][2] * p[2]);
-  // Rᵀ[i][j] = r[j][i]; column-major: cột j = (Rᵀ[0][j], Rᵀ[1][j], Rᵀ[2][j]) = (r[j][0], r[j][1], r[j][2])
-  return [r[0][0], r[0][1], r[0][2], 0, r[1][0], r[1][1], r[1][2], 0, r[2][0], r[2][1], r[2][2], 0, tx, ty, tz, 1];
+  // R theo hàng: r00 r01 r02 / r10 r11 r12 / r20 r21 r22
+  const r00 = 1 - 2 * (y * y + z * z);
+  const r01 = 2 * (x * y - z * w);
+  const r02 = 2 * (x * z + y * w);
+  const r10 = 2 * (x * y + z * w);
+  const r11 = 1 - 2 * (x * x + z * z);
+  const r12 = 2 * (y * z - x * w);
+  const r20 = 2 * (x * z - y * w);
+  const r21 = 2 * (y * z + x * w);
+  const r22 = 1 - 2 * (x * x + y * y);
+  // nghịch đảo: Rᵀ, −Rᵀp; column-major: cột j của Rᵀ = hàng j của R
+  const tx = -(r00 * p[0] + r10 * p[1] + r20 * p[2]);
+  const ty = -(r01 * p[0] + r11 * p[1] + r21 * p[2]);
+  const tz = -(r02 * p[0] + r12 * p[1] + r22 * p[2]);
+  return [r00, r01, r02, 0, r10, r11, r12, 0, r20, r21, r22, 0, tx, ty, tz, 1];
 }
