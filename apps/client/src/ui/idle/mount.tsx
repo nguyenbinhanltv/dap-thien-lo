@@ -9,7 +9,7 @@ const TABS = ['upgrade', 'build', 'forge', 'stage'];
 
 /**
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage`,
- * `demo=new|mid` (mặc định mid), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch).
+ * `demo=new|mid` (mặc định mid), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch).
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
@@ -17,6 +17,14 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   const hours = Number(q.get('offline') ?? 0) || 0;
   const api = createLocalIdleApi(() => now, demoState(now, q.get('demo') === 'new' ? 'new' : 'mid', hours));
   setIdleApi(api);
+  // `battle=farm|boss`: chạy ngay một trận để xem HUD (ảnh, thử)
+  if (q.get('battle') === 'boss') {
+    api.farmStart('ai_nk_3', 4);
+    api.boss('ai_nk_3', 10);
+  } else if (q.get('battle')) {
+    api.farmStart('ai_nk_3', 4);
+    api.tickFarm();
+  }
   const tab = (TABS.includes(q.get('tab') ?? '') ? q.get('tab') : 'upgrade') as IdleTab;
   el.className = 'idle-viewer';
   createRoot(el).render(<IdleApp api={api} initialTab={tab} claim={hours > 0} />);
