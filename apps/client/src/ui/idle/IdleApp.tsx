@@ -30,7 +30,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   }, [api, claim]);
   const [picked, setPicked] = useState(false);
   // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
-  const choosing = !picked && !!api.setPath && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
+  const choosing = !picked && !!api.setPath && v.pathChange.free && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
   const lc = v.lc.lc;
   return (
     <div className="idle-ui idle-shell" data-testid="idle-shell">

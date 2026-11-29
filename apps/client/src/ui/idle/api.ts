@@ -201,8 +201,18 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
     },
     battle: () => last,
     setPath(path) {
-      if (st.level > 1 || st.farm || Object.keys(st.best).length > 0 || st.bossDone.length > 0) return fail('bad_msg');
-      commit({ ...newCharState(path, now()), linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+      // Giống server: lần đầu miễn phí, sau đó tốn Linh Thạch; đổi xóa Pháp Lệnh tùy chỉnh.
+      if (!view().pathChange.options.includes(path)) return fail('bad_msg');
+      if (path === st.path) return fail('same_path');
+      const cost = pathChangeCost(st.pathChanges ?? 0, st.level);
+      if (st.linhThach < cost) return fail('linh_thach');
+      const n = clone();
+      n.path = path;
+      n.tactics = [];
+      delete n.ult;
+      n.pathChanges = (n.pathChanges ?? 0) + 1;
+      n.linhThach -= cost;
+      commit(n);
       return { ok: true };
     },
     forge(slot, count) {

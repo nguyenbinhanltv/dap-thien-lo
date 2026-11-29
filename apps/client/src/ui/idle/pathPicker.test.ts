@@ -8,14 +8,22 @@ describe('chọn hướng tu', () => {
     expect(PICKABLE_PATHS.every((p) => !p.unlock)).toBe(true);
     for (const p of PICKABLE_PATHS) expect(mainSkillOf(p.id)).toBeTruthy();
   });
-  it('API cục bộ: nhân vật mới đổi được hướng; sau khi cày thì bị từ chối', () => {
+  it('API cục bộ: lần đổi đầu miễn phí, lần sau tốn Linh Thạch, trùng hướng/thiếu tiền bị từ chối', () => {
     const api = createLocalIdleApi();
     expect(isFreshChar(api.view())).toBe(true);
+    expect(api.view().pathChange.free).toBe(true);
+    const gold = api.view().linhThach;
     expect(api.setPath('the_tu')).toEqual({ ok: true });
     expect(api.view().path).toBe('the_tu');
-    expect(api.farmStart('ai_nk_1', 1).ok).toBe(true);
-    expect(isFreshChar(api.view())).toBe(false);
-    expect(api.setPath('kiem_tu').ok).toBe(false);
-    expect(api.view().path).toBe('the_tu');
+    expect(api.view().linhThach).toBe(gold);
+    expect(api.view().pathChange.free).toBe(false);
+    expect(api.setPath('the_tu')).toEqual({ ok: false, err: 'same_path' });
+    expect(api.setPath('khong_co')).toEqual({ ok: false, err: 'bad_msg' });
+    const cost = api.view().pathChange.cost;
+    expect(cost).toBeGreaterThan(0);
+    expect(api.setPath('dan_su')).toEqual({ ok: true });
+    expect(api.view().linhThach).toBe(gold - cost);
+    // hết tiền
+    expect(api.setPath('kiem_tu')).toEqual({ ok: false, err: 'linh_thach' });
   });
 });
