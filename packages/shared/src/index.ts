@@ -77,3 +77,4 @@ export * from './vfxcard';
 export * from './chapters';
 export * from './arr';
 export * from './handpaint';
+export * from './idle';

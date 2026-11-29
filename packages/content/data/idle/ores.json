@@ -1,0 +1,14 @@
+[
+  {
+    "id": "kt_thanh_mach",
+    "realm": 0,
+    "tier": 1,
+    "value": 4
+  },
+  {
+    "id": "kt_huyen_thiet",
+    "realm": 1,
+    "tier": 2,
+    "value": 12
+  }
+]

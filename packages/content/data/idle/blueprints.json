@@ -1,0 +1,105 @@
+[
+  {
+    "id": "dp_kiem_thanh_mach",
+    "slot": "weapon",
+    "realm": 0,
+    "element": "kim",
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1.0,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_thanh_mach",
+    "oreCost": {
+      "base": 6,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_bao_thanh_mach",
+    "slot": "robe",
+    "realm": 0,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1.0,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_thanh_mach",
+    "oreCost": {
+      "base": 6,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_ho_uyen_huyen_thiet",
+    "slot": "bracer",
+    "realm": 1,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1.0,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_huyen_thiet",
+    "oreCost": {
+      "base": 6,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  }
+]

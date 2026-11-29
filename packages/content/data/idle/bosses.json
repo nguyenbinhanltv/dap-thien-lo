@@ -1,0 +1,129 @@
+[
+  {
+    "id": "ac_han_giao",
+    "enemy": "boss_han_giao",
+    "stage": "ai_ngung_khi_1",
+    "tier": 10,
+    "hpMul": 6,
+    "atkMul": 1.2,
+    "enrageSec": 75,
+    "enrageRamp": 0.05,
+    "mechanics": [],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 800,
+      "linhThach": 150,
+      "ores": {
+        "kt_thanh_mach": [
+          4,
+          6
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 200,
+      "linhThach": 37
+    }
+  },
+  {
+    "id": "ac_kiem_khoi_10",
+    "enemy": "boss_kiem_khoi",
+    "stage": "ai_ngung_khi_2",
+    "tier": 10,
+    "hpMul": 8,
+    "atkMul": 1.3,
+    "enrageSec": 75,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.5,
+        "value": 0.2
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 2000,
+      "linhThach": 300,
+      "shards": {
+        "dp_kiem_thanh_mach": 1
+      }
+    },
+    "repeat": {
+      "tuVi": 500,
+      "linhThach": 75
+    }
+  },
+  {
+    "id": "ac_kiem_khoi",
+    "enemy": "boss_kiem_khoi",
+    "stage": "ai_ngung_khi_2",
+    "tier": 20,
+    "hpMul": 14,
+    "atkMul": 1.5,
+    "enrageSec": 90,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.25
+      },
+      {
+        "kind": "summon",
+        "atSec": 30,
+        "value": 2
+      }
+    ],
+    "breakthrough": true,
+    "firstClear": {
+      "tuVi": 6000,
+      "linhThach": 800,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "shards": {
+        "dp_bao_thanh_mach": 1
+      }
+    },
+    "repeat": {
+      "tuVi": 1500,
+      "linhThach": 200
+    }
+  },
+  {
+    "id": "ac_huyet_lang_vuong",
+    "enemy": "boss_huyet_lang_vuong",
+    "stage": "ai_truc_co_1",
+    "tier": 10,
+    "hpMul": 12,
+    "atkMul": 1.4,
+    "enrageSec": 80,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 5000,
+      "linhThach": 600,
+      "ores": {
+        "kt_huyen_thiet": [
+          4,
+          6
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 1250,
+      "linhThach": 150
+    }
+  }
+]
