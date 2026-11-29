@@ -36,6 +36,7 @@ import {
   SOUL_SCOUT,
   skyFlightUnlocked,
   domainRadius,
+  isPracticeRoom,
 } from '@dtl/shared';
 import { groundAt, levelId, levelTerrain } from '../../base/levelCtx';
 import { LEVELS, MONSTER, pathOf, resolveBarSkill, SKILLS, skillRangeFor, t } from '@dtl/content';
@@ -488,7 +489,7 @@ function updateCamera(eng: Game, dt: number): void {
     const vv = vistaView(eng.vista.update(dt, flying, spot, FLAGS.vista && !eng.cine.active, combat), flying ? 'fly' : 'spot');
     if (eng.vista.hint(spot) && FLAGS.vista) pushToast(t('ui.vista_hint'));
     // Phòng thử: máy quay cận (`Game.labCamSet`) thay khoảng cách và góc nghiêng, CHỈ trong Diễn Võ Trường.
-    const labCam = levelId() === 'dien_vo' ? eng.labCam : null;
+    const labCam = isPracticeRoom(levelId()) ? eng.labCam : null;
     if (labCam) vv.pitch = labCam.pitch;
     const wantD = labCam ? labCam.dist : isoDistFor(levelId()) * (flying ? 1.35 : 1) * vv.distMul * (1 + pull);
     iso.distCur += (wantD - iso.distCur) * Math.min(1, dt * 6);

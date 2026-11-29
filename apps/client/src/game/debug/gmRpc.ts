@@ -1,5 +1,6 @@
 import { C, type GmListKind, type GmListResult, type GmReply, type GmState } from '@dtl/shared';
 import { Game } from '../engine';
+import { FLAGS } from '../../base/flags';
 
 /**
  * Kênh GM có cấu trúc của client (`C.GM` / `S.GM`, xem docs/handbook/dien-vo-can-bang.md): gửi yêu cầu mang mã `r`, nhận `GmReply` cùng mã.
@@ -66,7 +67,8 @@ function call(req: Record<string, unknown>): Promise<GmReply> {
 }
 
 /** Chạy một lệnh (`['level', '20']`, không có `/gm`). Trả lời có `st` thì trạng thái cũng được cập nhật. */
-export const gmRun = (a: string[]): Promise<GmReply> => call({ a });
+/** `?room=v2`: `dvt` trơn (nút vào Sandbox) đưa vào Sandbox v2 (`dvt v2`); có tham số thì giữ nguyên. */
+export const gmRun = (a: string[]): Promise<GmReply> => call({ a: FLAGS.roomV2 && a.length === 1 && a[0] === 'dvt' ? ['dvt', 'v2'] : a });
 
 /** Hỏi trạng thái phòng thử/nhân vật. */
 export async function gmRefreshState(): Promise<GmState | null> {
