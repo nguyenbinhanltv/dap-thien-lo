@@ -3,7 +3,7 @@
     "id": "ai_nk_1",
     "realm": 0,
     "order": 1,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 1,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -105,14 +105,15 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_1"
+      "ac_nk_1",
+      "ac_nk_1_b"
     ]
   },
   {
     "id": "ai_nk_2",
     "realm": 0,
     "order": 2,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 3,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -214,7 +215,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_2"
+      "ac_nk_2",
+      "ac_nk_2_b"
     ],
     "requires": "ai_nk_1"
   },
@@ -222,7 +224,7 @@
     "id": "ai_nk_3",
     "realm": 0,
     "order": 3,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 5,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -324,7 +326,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_3"
+      "ac_nk_3",
+      "ac_nk_3_b"
     ],
     "requires": "ai_nk_2"
   },
@@ -332,7 +335,7 @@
     "id": "ai_nk_4",
     "realm": 0,
     "order": 4,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 7,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -434,7 +437,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_4"
+      "ac_nk_4",
+      "ac_nk_4_b"
     ],
     "requires": "ai_nk_3"
   },
@@ -442,7 +446,7 @@
     "id": "ai_nk_5",
     "realm": 0,
     "order": 5,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 9,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -544,7 +548,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_5"
+      "ac_nk_5",
+      "ac_nk_5_b"
     ],
     "requires": "ai_nk_4"
   },
@@ -552,7 +557,7 @@
     "id": "ai_nk_6",
     "realm": 0,
     "order": 6,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 11,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -654,7 +659,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_6"
+      "ac_nk_6",
+      "ac_nk_6_b"
     ],
     "requires": "ai_nk_5"
   },
@@ -662,7 +668,7 @@
     "id": "ai_nk_7",
     "realm": 0,
     "order": 7,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 13,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -764,7 +770,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_nk_7"
+      "ac_nk_7",
+      "ac_nk_7_b"
     ],
     "requires": "ai_nk_6"
   },
@@ -772,7 +779,7 @@
     "id": "ai_tc_1",
     "realm": 1,
     "order": 1,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 16,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -874,7 +881,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_tc_1"
+      "ac_tc_1",
+      "ac_tc_1_b"
     ],
     "requires": "ai_nk_7"
   },
@@ -882,7 +890,7 @@
     "id": "ai_tc_2",
     "realm": 1,
     "order": 2,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 18,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -984,7 +992,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_tc_2"
+      "ac_tc_2",
+      "ac_tc_2_b"
     ],
     "requires": "ai_tc_1"
   },
@@ -992,7 +1001,7 @@
     "id": "ai_kd_1",
     "realm": 2,
     "order": 1,
-    "tiers": 10,
+    "tiers": 20,
     "enemyLevel": 20,
     "levelPerTier": 0.2,
     "growth": 1.07,
@@ -1094,7 +1103,8 @@
     },
     "rewardGrowth": 1.05,
     "bosses": [
-      "ac_kd_1"
+      "ac_kd_1",
+      "ac_kd_1_b"
     ],
     "requires": "ai_tc_2"
   }

@@ -29,7 +29,7 @@ describe('idle: dữ liệu mẫu', () => {
     expect(idleDataErrors(d, ctx).join('\n')).toContain('tầng 10 (bội số 10) chưa có Ải Chủ');
     const d2 = clone();
     d2.stages[0]!.bosses = [];
-    expect(idleDataErrors(d2, ctx).join('\n')).toContain('tầng cuối 10 chưa có Ải Chủ');
+    expect(idleDataErrors(d2, ctx).join('\n')).toContain('tầng cuối 20 chưa có Ải Chủ');
   });
 
   it('bắt tham chiếu hỏng: quái, chiêu, phần thưởng, requires', () => {
@@ -42,7 +42,7 @@ describe('idle: dữ liệu mẫu', () => {
     for (const s of ['mon_khong_co', 'skl_khong_co', 'kt_khong_co', 'ai_khong_co']) expect(t).toContain(s);
   });
 
-  it('bắt Ải Chủ: enrage ngoài khoảng, Đột Phá không ở tầng cuối, cơ chế thiếu mốc', () => {
+  it('bắt Ải Chủ: enrage ngoài khoảng, Đột Phá không ở bội số 10, cơ chế thiếu mốc', () => {
     const d = clone();
     d.bosses[0]!.enrageSec = 10;
     d.bosses[1]!.tier = 5;
@@ -50,7 +50,7 @@ describe('idle: dữ liệu mẫu', () => {
     d.bosses[2]!.mechanics = [{ kind: 'heal', value: 0.1 }];
     const t = idleDataErrors(d, ctx).join('\n');
     expect(t).toContain('enrageSec');
-    expect(t).toContain('Đột Phá phải ở tầng cuối');
+    expect(t).toContain('Đột Phá phải ở tầng bội số 10');
     expect(t).toContain('cần atHpFrac hoặc atSec');
   });
 

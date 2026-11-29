@@ -37,6 +37,54 @@
     }
   },
   {
+    "id": "ac_nk_1_b",
+    "enemy": "boss_han_giao",
+    "stage": "ai_nk_1",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 810,
+      "linhThach": 144,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 82,
+      "linhThach": 36
+    }
+  },
+  {
     "id": "ac_nk_2",
     "enemy": "boss_kiem_khoi",
     "stage": "ai_nk_2",
@@ -77,6 +125,54 @@
     "repeat": {
       "tuVi": 113,
       "linhThach": 24
+    }
+  },
+  {
+    "id": "ac_nk_2_b",
+    "enemy": "boss_kiem_khoi",
+    "stage": "ai_nk_2",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 2250,
+      "linhThach": 192,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 226,
+      "linhThach": 48
     }
   },
   {
@@ -123,6 +219,54 @@
     }
   },
   {
+    "id": "ac_nk_3_b",
+    "enemy": "boss_huyet_lang_vuong",
+    "stage": "ai_nk_3",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 4410,
+      "linhThach": 240,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 442,
+      "linhThach": 60
+    }
+  },
+  {
     "id": "ac_nk_4",
     "enemy": "boss_thu_mo_tuong",
     "stage": "ai_nk_4",
@@ -166,6 +310,54 @@
     }
   },
   {
+    "id": "ac_nk_4_b",
+    "enemy": "boss_thu_mo_tuong",
+    "stage": "ai_nk_4",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 7290,
+      "linhThach": 288,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 730,
+      "linhThach": 72
+    }
+  },
+  {
     "id": "ac_nk_5",
     "enemy": "boss_dia_mach_long",
     "stage": "ai_nk_5",
@@ -200,6 +392,54 @@
     "repeat": {
       "tuVi": 545,
       "linhThach": 42
+    }
+  },
+  {
+    "id": "ac_nk_5_b",
+    "enemy": "boss_dia_mach_long",
+    "stage": "ai_nk_5",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 10890,
+      "linhThach": 336,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 1090,
+      "linhThach": 84
     }
   },
   {
@@ -246,6 +486,54 @@
     }
   },
   {
+    "id": "ac_nk_6_b",
+    "enemy": "boss_thach_tam_khoi_vuong",
+    "stage": "ai_nk_6",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 15210,
+      "linhThach": 384,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 1522,
+      "linhThach": 96
+    }
+  },
+  {
     "id": "ac_nk_7",
     "enemy": "boss_thon_mach_ngo_cong_vuong",
     "stage": "ai_nk_7",
@@ -280,6 +568,54 @@
     "repeat": {
       "tuVi": 1013,
       "linhThach": 54
+    }
+  },
+  {
+    "id": "ac_nk_7_b",
+    "enemy": "boss_thon_mach_ngo_cong_vuong",
+    "stage": "ai_nk_7",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 20250,
+      "linhThach": 432,
+      "ores": {
+        "kt_thanh_mach": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 2026,
+      "linhThach": 108
     }
   },
   {
@@ -326,6 +662,54 @@
     }
   },
   {
+    "id": "ac_tc_1_b",
+    "enemy": "boss_kinh_nguyet_chan_quan",
+    "stage": "ai_tc_1",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 62000,
+      "linhThach": 504,
+      "ores": {
+        "kt_huyen_thiet": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 1632,
+      "linhThach": 126
+    }
+  },
+  {
     "id": "ac_tc_2",
     "enemy": "boss_van_hai_kinh_vuong",
     "stage": "ai_tc_2",
@@ -369,6 +753,54 @@
     }
   },
   {
+    "id": "ac_tc_2_b",
+    "enemy": "boss_van_hai_kinh_vuong",
+    "stage": "ai_tc_2",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 102500,
+      "linhThach": 552,
+      "ores": {
+        "kt_huyen_thiet": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 2698,
+      "linhThach": 138
+    }
+  },
+  {
     "id": "ac_kd_1",
     "enemy": "boss_vo_dien_than_quan",
     "stage": "ai_kd_1",
@@ -409,6 +841,54 @@
     "repeat": {
       "tuVi": 1077,
       "linhThach": 75
+    }
+  },
+  {
+    "id": "ac_kd_1_b",
+    "enemy": "boss_vo_dien_than_quan",
+    "stage": "ai_kd_1",
+    "tier": 20,
+    "hpMul": 1,
+    "atkMul": 1,
+    "enrageSec": 100,
+    "enrageRamp": 0.05,
+    "mechanics": [
+      {
+        "kind": "shield",
+        "atHpFrac": 0.6,
+        "value": 0.2
+      },
+      {
+        "kind": "heal",
+        "atHpFrac": 0.3,
+        "value": 0.1
+      }
+    ],
+    "breakthrough": false,
+    "firstClear": {
+      "tuVi": 112000,
+      "linhThach": 600,
+      "ores": {
+        "kt_xich_luyen": [
+          8,
+          12
+        ]
+      },
+      "drop": {
+        "chance": 1,
+        "weights": [
+          0,
+          25,
+          50,
+          20,
+          5,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "tuVi": 2154,
+      "linhThach": 150
     }
   }
 ]
