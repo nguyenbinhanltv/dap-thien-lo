@@ -8,9 +8,9 @@ import { TowerPanel } from './tower/TowerPanel';
 import { IDLE_DATA, IDLE_STAGES, nextTier, stageOf } from './model';
 
 /** Màn Thí Luyện: chọn Ải/Tầng để cày liên tục, thử Ải Chủ, thấy phần thưởng kỳ vọng; Đạp Thiên Tháp chờ mở. */
-export function StageScreen({ api }: { api: IdleApi }) {
+export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: string }) {
   const v = useIdleView(api);
-  const [pick, setPick] = useState<{ stage: string; tier: number }>(() => (v.farm ? { ...v.farm } : { stage: IDLE_STAGES[0]!.id, tier: 1 }));
+  const [pick, setPick] = useState<{ stage: string; tier: number }>(() => (focusStage && IDLE_STAGES.some((x) => x.id === focusStage) ? { stage: focusStage, tier: 1 } : v.farm ? { ...v.farm } : { stage: IDLE_STAGES[0]!.id, tier: 1 }));
   const [err, setErr] = useState<IdleErr | null>(null);
   const st = v as unknown as Parameters<typeof canEnter>[0];
   const stage = stageOf(pick.stage);

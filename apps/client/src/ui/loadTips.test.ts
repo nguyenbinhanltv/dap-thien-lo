@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { hasString, t } from '@dtl/content';
-import { firstTipIndex, placeKey, tipKey, TIP_COUNT } from './loadTips';
+import { firstTipIndex, IDLE_TIP_COUNT, placeKey, tipKey, TIP_COUNT } from './loadTips';
 
 describe('mẹo màn tải', () => {
   it('mọi mẹo đều có chuỗi i18n', () => {
     for (let i = 0; i < TIP_COUNT; i++) expect(hasString(tipKey(i)), tipKey(i)).toBe(true);
+  });
+  it('mọi mẹo game idle đều có chuỗi i18n và xoay vòng', () => {
+    for (let i = 0; i < IDLE_TIP_COUNT; i++) expect(hasString(tipKey(i, true)), tipKey(i, true)).toBe(true);
+    expect(tipKey(IDLE_TIP_COUNT, true)).toBe('ui.tip.idle.1');
   });
   it('xoay vòng, kể cả số âm', () => {
     expect(tipKey(0)).toBe('ui.tip.1');
