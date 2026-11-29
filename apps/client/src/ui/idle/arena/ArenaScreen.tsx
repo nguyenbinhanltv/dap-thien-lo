@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { TICKS_PER_SEC, type PvpBattleMsg, type PvpErr, type PvpOpponent } from '@dtl/shared';
 import { Button } from '../../u2/win';
-import { I, Row, Sec, fmt } from '../common';
+import { I, Row, Sec, fmt, term } from '../common';
 import { type ArenaApi, useArenaView } from './arenaApi';
 import { daysLeft, minutesLeft, rewardParts, roundHp, roundTicks } from './model';
 
 const tierName = (t: string): string => I('arena.tier.' + t);
 const pathName = (p: string): string => I('arena.path.' + p);
 const errText = (e: PvpErr): string => I('arena.err.' + e);
-const oppName = (o: { name: string; ghost: boolean }): string => (o.ghost ? I('arena.ghost') : o.name);
+const oppName = (o: { name: string; ghost: boolean }): string => (o.ghost ? term('shadow') : o.name);
 
 /** Phát lại hai lượt của một trận (thanh máu từ sự kiện server gửi) rồi hiện kết quả, Đạo Vị đổi và thưởng. */
 export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose: () => void }) {
@@ -53,7 +53,7 @@ export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose
     setTick(roundTicks(battle.rounds[battle.rounds.length - 1] ?? r) + 5);
   };
   return (
-    <div className="idle-ui idle-hud idle-arena-battle" data-testid="arena-battle" role="dialog" aria-label={I('arena.title')}>
+    <div className="idle-ui idle-hud idle-arena-battle" data-testid="arena-battle" role="dialog" aria-label={term('arena')}>
       <div className="idle-hud-top">
         <b>{oppName(battle.opp)}</b>
         <span className="idle-dim">
@@ -84,7 +84,7 @@ export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose
             <span className="idle-dim" data-testid="arena-delta">
               {I('arena.delta', { d: (battle.ratingDelta > 0 ? '+' : '') + battle.ratingDelta, r: battle.rating })}
             </span>
-            <span className="idle-dim">{parts.length ? parts.map(([k, n]) => I('arena.reward.' + k, { n: fmt(n) })).join(' · ') : I('arena.reward.none')}</span>
+            <span className="idle-dim">{parts.length ? parts.map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ') : I('arena.reward.none')}</span>
             <Button size="s" onClick={onClose}>
               {I('arena.close')}
             </Button>
@@ -145,7 +145,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
   if (!v.gate.ok)
     return (
       <div className="idle-screen" data-testid="idle-arena">
-        <Sec title={I('arena.title')}>
+        <Sec title={term('arena')}>
           <p className="idle-note">{I('arena.gate', { n: v.gate.minLevel })}</p>
         </Sec>
       </div>
@@ -156,14 +156,14 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
     <div className="idle-screen" data-testid="idle-arena">
       {v.claim && (
         <Sec title={I('arena.claim', { n: v.claim.season + 1, tier: tierName(v.claim.tier), rank: v.claim.rank })}>
-          <p className="idle-dim">{rewardParts(v.claim.reward).map(([k, n]) => I('arena.reward.' + k, { n: fmt(n) })).join(' · ')}</p>
+          <p className="idle-dim">{rewardParts(v.claim.reward).map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ')}</p>
           <Button disabled={busy} onClick={() => void run(api.claim())} data-testid="arena-claim">
             {I('arena.claim.btn')}
           </Button>
         </Sec>
       )}
-      <Sec title={I('arena.title')} aside={<small>{I('arena.season', { n: v.season + 1, d: daysLeft(v.seasonEndsAt, clock) })}</small>}>
-        <Row label={I('arena.rating')}>
+      <Sec title={term('arena')} aside={<small>{I('arena.season', { n: v.season + 1, d: daysLeft(v.seasonEndsAt, clock) })}</small>}>
+        <Row label={term('arenaRank')}>
           <span data-testid="arena-rating">
             {v.rating} · {tierName(v.tier)}
           </span>
@@ -194,7 +194,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
                 <b>{oppName(o)}</b>
                 <small>
                   {' '}
-                  {I('arena.foe', { name: o.ghost ? I('arena.ghost') : o.name, level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
+                  {I('arena.foe', { name: o.ghost ? term('shadow') : o.name, level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
                   {o.ghost ? ' · ' + I('arena.ghost.note') : ''}
                 </small>
               </span>

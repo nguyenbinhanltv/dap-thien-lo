@@ -2258,7 +2258,7 @@
   "idle.arena.board.empty": "Chưa có ai xuất chiến trong mùa này.",
   "idle.arena.claim": "Thưởng mùa {n}: hạng {tier}, thứ {rank}",
   "idle.arena.claim.btn": "Nhận thưởng mùa",
-  "idle.arena.reward.dao_bai": "Đạo Bài {n}",
+  "idle.arena.reward.dao_bai": "{coin} {n}",
   "idle.arena.reward.stone": "Linh Thạch {n}",
   "idle.arena.reward.ore": "Khoáng hiếm {n}",
   "idle.arena.reward.none": "Không có phần thưởng",
