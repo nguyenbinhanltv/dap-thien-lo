@@ -150,6 +150,8 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 
 **Bản đầu (P5, shared/idle/tower.ts (đã gỡ), server `runTower`):** vào từ cấp 16; mỗi tầng một đợt; tầng bội 5 là tinh anh, bội 10 là Ải Chủ; trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ trở lên, hết thang thì giữ Ải cuối và tăng `growth` của Ải. Lượt leo giữ trong phiên (không lưu), HP/MP mang sang. Thưởng (Linh Thạch, Khoáng, tầng boss thêm mảnh Đồ Phổ và rơi chắc, không Tu Vi) chỉ nhận **một lần cho mỗi tầng mỗi mùa** khi vượt kỷ lục mùa.
 
+**Thưởng mùa và bảng hạng (P5):** khi kỷ lục Tháp thuộc mùa cũ, server tự chốt một lần lúc vào hub/trước lượt Tháp: `20 × tầng` Linh Thạch + `2 × ⌈tầng/5⌉ + 10 × ⌊tầng/50⌋` Khoáng của cảnh giới nhân vật (dưới tầng 5 không thưởng), kỷ lục mùa về 0, toàn thời giữ. Bảng hạng cả nhóm: `idle.tower.board` (top 20 mùa hiện tại). Giao thức: `D:/claude-tmp/notes/idle-tower-board-proto.md` (UI bảng do -341 nối).
+
 **Không giới hạn lượt/ngày (quyết định 30/11):** vì thưởng đã chặn theo kỷ lục mùa nên mở lượt nhiều lần không sinh thêm tài nguyên; chi phí máy chủ bị chặn bằng giãn cách 2,5 s giữa hai yêu cầu (áp cả khi mở lượt mới), cùng mức với cày (3 s). Không cần bộ đếm theo ngày (cũng tránh thêm cột DB).
 
 ### 6.1 Quy mô nội dung P5 (quyết định 30/11)
