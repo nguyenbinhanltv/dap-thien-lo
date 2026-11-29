@@ -86,6 +86,12 @@
   {
     "id": "pl_dan_su_mac_dinh",
     "path": "dan_su",
+    "ult": {
+      "skill": "skl_hoi_thien_dan_lo",
+      "when": {
+        "kind": "ready"
+      }
+    },
     "rules": [
       {
         "slot": 0,

@@ -1,12 +1,12 @@
 // Chuyển dữ liệu game cũ (SkillDef, MarkDef, MonsterDef) sang kiểu mô phỏng idle. Hàm thuần.
-// Chiêu `kind` ngoài danh sách hỗ trợ (stance, formation, summon, buff, revive) trả null: P2 chưa mô phỏng.
+// Chiêu `kind` ngoài danh sách hỗ trợ (stance, formation, summon, buff) trả null: P2 chưa mô phỏng.
 import { ELEMENTS, type Element } from '../elements';
 import { monsterStats } from '../formulas';
 import type { MarkDef } from '../marks';
 import type { MonsterDef, SkillDef } from '../types';
 import type { IdleBasicHit, IdleEnemy, IdleMarkRule, IdleSkill, IdleSkillKind } from './simtypes';
 
-const KINDS: readonly IdleSkillKind[] = ['damage', 'aoe', 'line', 'dash', 'taunt', 'guard', 'shield', 'heal', 'hot'];
+const KINDS: readonly IdleSkillKind[] = ['damage', 'aoe', 'line', 'dash', 'taunt', 'guard', 'shield', 'heal', 'hot', 'revive'];
 
 const elemOf = (e: string | undefined): Element | undefined => ((ELEMENTS as readonly string[]).includes(e ?? '') ? (e as Element) : undefined);
 
