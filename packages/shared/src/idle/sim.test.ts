@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import { ccStunTicks } from './cc';
+import { armorFactor, capStats, ehp, idleCombatPower } from './formulas';
+import { hashSeed, makeRng } from './rng';
+import { simulateBattle } from './sim';
+import type { IdleBattleInput } from './simtypes';
+import { build, enemy, skill, statBlock, wave } from './testkit';
+
+const pve = (over: Partial<IdleBattleInput> = {}): IdleBattleInput => ({
+  seed: 1,
+  sideA: build('a', {
+    skills: [skill('s1'), skill('s2', { kind: 'aoe', power: 1.5, cd: 8, mp: 20 })],
+    tactics: [
+      { slot: 0, skill: 's2', when: { kind: 'targets_gte', n: 3 } },
+      { slot: 1, skill: 's1', when: { kind: 'ready' } },
+    ],
+  }),
+  sideB: { waves: [wave(enemy('m1'), 3), wave(enemy('m2'), 4)] },
+  ...over,
+});
+
+describe('idle: rng', () => {
+  it('mulberry32 xác định và nằm trong [0,1)', () => {
+    const a = makeRng(42);
+    const b = makeRng(42);
+    for (let i = 0; i < 100; i++) {
+      const x = a();
+      expect(x).toBe(b());
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThan(1);
+    }
+  });
+  it('hashSeed khác nhau theo đầu vào và ổn định', () => {
+    expect(hashSeed('m1', 'a', 'b')).toBe(hashSeed('m1', 'a', 'b'));
+    expect(hashSeed('m1', 'a', 'b')).not.toBe(hashSeed('m1', 'b', 'a'));
+    expect(hashSeed(1, 2)).not.toBe(hashSeed('1', '2'));
+  });
+});
+
+describe('idle: công thức', () => {
+  it('giáp giảm dần theo def; K tăng theo cấp bên tấn công', () => {
+    expect(armorFactor(0, 10)).toBe(1);
+    expect(armorFactor(160, 10)).toBeCloseTo(0.5, 5); // K = 40 + 12 × 10 = 160
+    expect(armorFactor(100, 20)).toBeGreaterThan(armorFactor(100, 10));
+  });
+  it('ehp và lực chiến', () => {
+    expect(ehp({ hp: 1000, def: 160 }, 10)).toBeCloseTo(2000, 3);
+    expect(idleCombatPower(100, 400)).toBeCloseTo(2.5 * 200, 5);
+    expect(idleCombatPower(-1, 400)).toBe(0);
+  });
+  it('capStats kẹp về trần', () => {
+    const s = capStats(statBlock(1, { critChance: 2, cdr: 2, lifesteal: 2, resElem: { kim: 2 } }));
+    expect([s.critChance, s.cdr, s.lifesteal, s.resElem.kim]).toEqual([0.75, 0.5, 0.25, 0.7]);
+  });
+});
+
+describe('idle: giảm dần hiệu lực choáng (tick)', () => {
+  it('quái thường: 100% → 50% → miễn; tinh anh nửa; boss miễn', () => {
+    const fresh = { n: 0, last: -1_000_000 };
+    const r1 = ccStunTicks(2, {}, fresh, 100);
+    expect(r1.ticks).toBe(20);
+    const r2 = ccStunTicks(2, {}, r1.dr, 110);
+    expect(r2.ticks).toBe(10);
+    const r3 = ccStunTicks(2, {}, r2.dr, 120);
+    expect(r3.ticks).toBe(0);
+    expect(ccStunTicks(2, {}, r2.dr, 110 + 81).ticks).toBe(20); // quá 8 s: đếm lại
+    expect(ccStunTicks(2, { elite: true }, fresh, 0).ticks).toBe(10);
+    expect(ccStunTicks(2, { boss: true }, fresh, 0).ticks).toBe(0);
+  });
+});
+
+describe('idle: simulateBattle', () => {
+  it('xác định: cùng đầu vào cho cùng kết quả và nhật ký', () => {
+    const a = simulateBattle(pve());
+    const b = simulateBattle(pve());
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(a.events.length).toBeGreaterThan(10);
+    expect(a.events[a.events.length - 1]?.e).toBe('end');
+  });
+
+  it('noEvents không đổi kết quả', () => {
+    const a = simulateBattle(pve());
+    const b = simulateBattle(pve({ noEvents: true }));
+    expect(b.events).toEqual([]);
+    expect({ ...a, events: [] }).toEqual(b);
+  });
+
+  it('build mạnh thắng, build yếu thua', () => {
+    expect(simulateBattle(pve()).winner).toBe('A');
+    const r = simulateBattle(pve({ sideA: build('w', { stats: statBlock(10, { hp: 80, atk: 5, def: 0 }) }) }));
+    expect(r.winner).toBe('B');
+    expect(r.wavesCleared).toBe(0);
+  });
+
+  it('đi qua các đợt theo thứ tự', () => {
+    const r = simulateBattle(pve());
+    expect(r.wavesCleared).toBe(2);
+    expect(r.events.filter((e) => e.e === 'wave').map((e) => e.v)).toEqual([1, 2]);
+  });
+
+  it('Pháp Lệnh: aoe khi ≥ 3 địch, đơn mục tiêu khi ít hơn', () => {
+    const many = simulateBattle(pve({ sideB: { waves: [wave(enemy('m', { hp: 4000 }), 4)] }, maxSec: 20 }));
+    expect(many.stats.casts.s2).toBeGreaterThan(0);
+    const few = simulateBattle(pve({ sideB: { waves: [wave(enemy('m', { hp: 4000 }), 1)] }, maxSec: 20 }));
+    expect(few.stats.casts.s2 ?? 0).toBe(0);
+    expect(few.stats.casts.s1).toBeGreaterThan(0);
+  });
+
+  it('hồi chiêu giới hạn số lần ra chiêu', () => {
+    const r = simulateBattle({
+      seed: 1,
+      maxSec: 30,
+      sideA: build('a', { skills: [skill('s1', { cd: 5, mp: 10 })], tactics: [{ slot: 0, skill: 's1', when: { kind: 'ready' } }] }),
+      sideB: { waves: [wave(enemy('m', { hp: 1e9, atk: 0 }), 1)] },
+    });
+    expect(r.stats.casts.s1).toBeLessThanOrEqual(7);
+    expect(r.stats.casts.s1).toBeGreaterThanOrEqual(5);
+  });
+
+  it('Ải Chủ: enrage làm boss mạnh dần, kéo dài thì thua', () => {
+    const r = simulateBattle({
+      seed: 7,
+      maxSec: 120,
+      sideA: build('a', { stats: statBlock(10, { hp: 3000 }) }),
+      sideB: { waves: [wave(enemy('boss', { hp: 1e7, atk: 60, boss: true, def: 100 }), 1)], boss: { enrageSec: 30, enrageRamp: 0.2, mechanics: [] } },
+    });
+    expect(r.winner).toBe('B');
+    expect(r.events.some((e) => e.e === 'enrage')).toBe(true);
+    expect(r.seconds).toBeLessThan(120);
+  });
+
+  it('cơ chế boss: khiên ở mốc HP và triệu tập', () => {
+    const r = simulateBattle({
+      seed: 3,
+      maxSec: 60,
+      sideA: build('a', { stats: statBlock(10, { atk: 200, hp: 20000 }), skills: [skill('s1', { power: 3, cd: 2, mp: 5 })], tactics: [{ slot: 0, skill: 's1', when: { kind: 'ready' } }] }),
+      sideB: {
+        waves: [wave(enemy('boss', { hp: 4000, atk: 10, boss: true }), 1)],
+        boss: {
+          enrageSec: 100,
+          enrageRamp: 0.1,
+          summon: enemy('add', { hp: 200, atk: 5 }),
+          mechanics: [
+            { kind: 'shield', atHpFrac: 0.5, value: 0.3 },
+            { kind: 'summon', atSec: 2, value: 2 },
+          ],
+        },
+      },
+    });
+    const mechs = r.events.filter((e) => e.e === 'mech').map((e) => e.s);
+    expect(mechs).toContain('shield');
+    expect(mechs).toContain('summon');
+    expect(r.events.filter((e) => e.e === 'spawn' && e.s === 'add')).toHaveLength(2);
+    expect(r.winner).toBe('A');
+  });
+
+  it('ấn: tiêu ấn tăng sát thương; boss miễn choáng', () => {
+    const marks = [{ id: 'an', max: 3, dur: 8, amp: 0.2 }];
+    const run = (consume: boolean) =>
+      simulateBattle({
+        seed: 5,
+        maxSec: 12,
+        marks,
+        sideA: build('a', {
+          stats: statBlock(10, { critChance: 0 }),
+          skills: [
+            skill('mk', { cd: 1, mp: 0, applyMark: { id: 'an' }, power: 1 }),
+            skill('cs', { cd: 3, mp: 0, power: 2, consumeMark: consume ? { id: 'an', perMark: 0.5 } : undefined }),
+          ],
+          tactics: [
+            { slot: 0, skill: 'cs', when: { kind: 'mark_has', mark: 'an' } },
+            { slot: 1, skill: 'mk', when: { kind: 'ready' } },
+          ],
+        }),
+        sideB: { waves: [wave(enemy('dummy', { hp: 1e9, atk: 0, def: 0 }), 1)] },
+      }).stats.dmgDealtA;
+    expect(run(true)).toBeGreaterThan(run(false));
+    const st = simulateBattle({
+      seed: 5,
+      maxSec: 10,
+      sideA: build('a', { skills: [skill('st', { stun: 3, cd: 1, mp: 0 })], tactics: [{ slot: 0, skill: 'st', when: { kind: 'ready' } }] }),
+      sideB: { waves: [wave(enemy('b', { hp: 1e9, boss: true }), 1)] },
+    });
+    expect(st.events.filter((e) => e.e === 'stun')).toHaveLength(0);
+  });
+
+  it('guard/shield giảm sát thương nhận', () => {
+    const taken = (sk?: ReturnType<typeof skill>) =>
+      simulateBattle({
+        seed: 9,
+        maxSec: 20,
+        sideA: build('a', { stats: statBlock(10, { hp: 5000 }), skills: sk ? [sk] : [], tactics: sk ? [{ slot: 0, skill: sk.id, when: { kind: 'ready' } }] : [] }),
+        sideB: { waves: [wave(enemy('m', { hp: 1e9, atk: 80 }), 3)] },
+      }).stats.dmgDealtB;
+    const none = taken();
+    expect(taken(skill('g', { kind: 'guard', reduce: 0.6, duration: 5, cd: 6, mp: 0 }))).toBeLessThan(none);
+    expect(taken(skill('sh', { kind: 'shield', power: 0.3, duration: 6, cd: 6, mp: 0 }))).toBeLessThan(none);
+  });
+
+  it('PvP: cùng seed cho cùng kết quả; hai bên đều gây sát thương', () => {
+    const mk = (): IdleBattleInput => ({
+      seed: hashSeed('m', 'a', 'b'),
+      sideA: build('a', { skills: [skill('s1')], tactics: [{ slot: 0, skill: 's1', when: { kind: 'ready' } }] }),
+      sideB: { build: build('b', { skills: [skill('s1')], tactics: [{ slot: 0, skill: 's1', when: { kind: 'ready' } }] }) },
+    });
+    const r1 = simulateBattle(mk());
+    expect(JSON.stringify(simulateBattle(mk()))).toBe(JSON.stringify(r1));
+    expect(r1.stats.dmgDealtA).toBeGreaterThan(0);
+    expect(r1.stats.dmgDealtB).toBeGreaterThan(0);
+  });
+
+  it('startHp: mang máu sang tầng sau (Tháp)', () => {
+    const r = simulateBattle(pve({ startHp: 10, sideB: { waves: [wave(enemy('m', { atk: 500 }), 3)] } }));
+    expect(r.winner).toBe('B');
+  });
+
+  it('fuzz: không NaN, HP không âm, luôn kết thúc trong giới hạn', () => {
+    const rng = makeRng(2024);
+    for (let i = 0; i < 60; i++) {
+      const lv = 1 + Math.floor(rng() * 40);
+      const r = simulateBattle({
+        seed: Math.floor(rng() * 1e9),
+        maxSec: 40,
+        sideA: build('f', {
+          stats: statBlock(lv, { hp: 100 + rng() * 5000, atk: 10 + rng() * 800, def: rng() * 400, critChance: rng(), cdr: rng(), lifesteal: rng() }),
+          skills: [skill('s1', { cd: rng() * 6 })],
+          tactics: [{ slot: 0, skill: 's1', when: { kind: 'ready' } }],
+        }),
+        sideB: { waves: [wave(enemy('e1', { level: lv, hp: 100 + rng() * 8000, atk: rng() * 300 }), 1 + Math.floor(rng() * 5)), wave(enemy('e2', { level: lv }), 2, 'back')] },
+      });
+      for (const v of [r.seconds, r.stats.hpFracA, r.stats.hpFracB, r.stats.dmgDealtA, r.stats.dmgDealtB, r.stats.maxHit]) expect(Number.isFinite(v)).toBe(true);
+      expect(r.stats.hpEndA).toBeGreaterThanOrEqual(0);
+      expect(r.ticks).toBeLessThanOrEqual(400);
+      for (const e of r.events) if (e.v !== undefined) expect(Number.isFinite(e.v)).toBe(true);
+    }
+  });
+
+  it('kết quả không phụ thuộc thứ tự khai báo chiêu', () => {
+    const a = pve();
+    const b = pve({ sideA: { ...a.sideA, skills: [...a.sideA.skills].reverse() } });
+    expect(JSON.stringify(simulateBattle(a).stats)).toBe(JSON.stringify(simulateBattle(b).stats));
+  });
+
+  it('golden: nhật ký trận mẫu không đổi', () => {
+    const r = simulateBattle(pve());
+    const hash = hashSeed(JSON.stringify(r.events));
+    expect({ winner: r.winner, ticks: r.ticks, hits: r.stats.hits, dealt: r.stats.dmgDealtA, taken: r.stats.dmgDealtB, hash }).toMatchInlineSnapshot(`
+      {
+        "dealt": 2100,
+        "hash": 135940038,
+        "hits": 47,
+        "taken": 240,
+        "ticks": 164,
+        "winner": "A",
+      }
+    `);
+  });
+});

@@ -120,6 +120,24 @@ Lực chiến (LC)     = k × √(DPSref × EHPref)        // k ≈ 2,5 để nh
 
 **Mục tiêu bảng khuyến nghị:** mỗi Tầng có "LC khuyến nghị" `LCrec(tầng)`; P2 sinh bảng này từ mô phỏng bằng cách tìm LC nhỏ nhất của build tham chiếu thắng ≥ 90% trận.
 
+### 5.2 API đã chốt (P2 PR1)
+
+Mã: `packages/shared/src/idle/` (`simtypes.ts` kiểu, `sim.ts` mô phỏng, `formulas.ts`, `cc.ts`, `rng.ts`; test `sim.test.ts`, bộ dựng test `testkit.ts`).
+
+```ts
+simulateBattle(input: IdleBattleInput): IdleBattleResult
+// input  = { seed, maxSec?, sideA: IdleBuild, sideB: { waves, boss? } | { build }, marks?, noEvents?, startHp?, startMp? }
+// result = { winner: 'A'|'B'|'timeout', ticks, seconds, waveReached, wavesCleared, stats, events }
+```
+
+- `IdleBuild` = snapshot khóa: `stats` (`IdleStatBlock`), `basic` (chuỗi đòn thường), `skills` (`IdleSkill`, giây trong dữ liệu, mô phỏng đổi sang tick), `tactics` (4 khe), `ult`. Cùng kiểu dùng cho phòng thủ Luận Đạo Đài.
+- PvE: `sideB = { waves, boss? }` (quái `IdleEnemy`, Ải Chủ qua `IdleBossRules`: enrage + cơ chế `shield/heal/summon/buff_purge/enrage_dmg`). PvP: `sideB = { build }`. Hết giờ PvE không diệt hết = `timeout` (coi như thua); PvP hết giờ người gọi quyết theo `stats.hpFracA/B`.
+- Mọi thời lượng là số nguyên tick (`TICKS_PER_SEC = 10`); không dùng `Math.random`, chỉ `makeRng(seed)` khởi tạo bộ tích lũy chí mạng. `hashSeed(...)` dựng seed (ví dụ `H(matchId, snapA, snapB)`).
+- Khống chế: `ccStunTicks` (đã quy đổi tick từ ý tưởng `skillv2`): giảm dần hiệu lực 100/50/miễn trong 8 s, tinh anh ×0,5, Ải Chủ miễn.
+- Công thức: `armorFactor`, `ehp`, `idleCombatPower` (= `LC_K × √(DPS × EHP)`), `capStats`, trần chỉ số.
+- Trần trận mặc định (`MAX_SEC`): PvE 90 s cho **cả một lượt Ải-Tầng** (5–8 đợt; sửa so với 60 s ban đầu), Ải Chủ/Tháp 120 s, PvP 90 s.
+- Hạn chế P2 PR1: chiêu `kind` hỗ trợ `damage/aoe/line/dash/taunt/guard/shield/heal/hot`; chưa có `stance/formation/summon/buff/revive`, tài nguyên công pháp (`res`: kiếm ý, huyết khí), chuỗi chiêu (`chain`), hồi chiêu chia sẻ; `idleSkillFrom(SkillDef)` và dữ liệu thật vào PR2.
+
 ## 6. Ải, Ải Chủ, Thí Luyện, Tháp
 
 **Ải** (`StageDef`): một Ải thuộc một đại cảnh giới (`realm` 0–8), thứ tự `order`, `tiers` Tầng (đề xuất 10–40), mỗi tầng 5–8 đợt, đợt cuối tinh anh. Quái/ATK tăng `growth^(tầng−1)` (đề xuất `1,07`); phần thưởng tăng `rewardGrowth^(tầng−1)` (đề xuất `1,05`, thấp hơn để ép người chơi mạnh lên thay vì leo vô hạn). `requires` = Ải phải xong trước.
