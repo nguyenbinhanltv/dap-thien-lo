@@ -111,6 +111,7 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   const basic = idleBasicFrom(SKILL.get('skl_phi_kiem'));
   return {
     id: `${pathId}@${level}`,
+    path: pathId,
     stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId),
     basic,
     skills: [...skills.values()],
