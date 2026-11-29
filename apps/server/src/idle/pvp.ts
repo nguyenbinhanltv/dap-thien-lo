@@ -51,6 +51,7 @@ import {
   type PvpView,
 } from '@dtl/shared';
 import { buildOfState, IDLE_MARK_RULES, refBuild } from '@dtl/content/idle-build';
+import { pvpBuild } from '@dtl/content/idle-pvp';
 import { lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import { applyIdleDelta, idleKey } from '../idledb/store';
@@ -346,7 +347,8 @@ export class PvpService {
 }
 
 function simulate(seed: number, a: IdleBuild, b: IdleBuild): IdleBattleResult {
-  return simulateBattle({ seed, sideA: a, sideB: { build: b }, marks: IDLE_MARK_RULES });
+  // Hệ số cân bằng Luận Đạo theo hướng tu/cấp/trang bị (ma trận 9×9 ngang lực chiến, `pnpm idle:pvp`).
+  return simulateBattle({ seed, sideA: pvpBuild(a), sideB: { build: pvpBuild(b) }, marks: IDLE_MARK_RULES });
 }
 
 function toRound(r: IdleBattleResult, swapped: boolean): PvpRound {

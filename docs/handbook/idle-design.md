@@ -1,6 +1,6 @@
 # Đạp Thiên Lộ — Thiết kế game Idle Auto-Battler (SSOT)
 
-> Trạng thái: **bản nháp chờ duyệt G1 (GDD)**. Nguồn: kế hoạch đổi hướng 2026-11-29 (artifact phiên -332, `idle-pivot-plan`), **Q1–Q15 đã duyệt theo đề xuất**. Mọi con số dưới đây là **giá trị khởi điểm**; P2 chốt bằng mô phỏng (`pnpm idle:balance`, `pnpm idle:progress`), sau đó sửa lại trang này. Schema và dữ liệu mẫu: `packages/shared/src/idle/` và `packages/content/data/idle/` (đã có, kiểm bằng `pnpm content:check`). Logic mô phỏng **chưa có** (việc của P2).
+> Trạng thái (30/11): **đã cài đặt tới hết P5** (mô phỏng, 9 cảnh giới, 9 hướng tu, Tháp, Luận Đạo); mục 6.2 liệt kê nội dung thật và khớp code. Văn bản gốc: **bản nháp G1 (GDD)**. Nguồn: kế hoạch đổi hướng 2026-11-29 (artifact phiên -332, `idle-pivot-plan`), **Q1–Q15 đã duyệt theo đề xuất**. Mọi con số dưới đây là **giá trị khởi điểm**; P2 chốt bằng mô phỏng (`pnpm idle:balance`, `pnpm idle:progress`), sau đó sửa lại trang này. Schema và dữ liệu mẫu: `packages/shared/src/idle/` và `packages/content/data/idle/` (đã có, kiểm bằng `pnpm content:check`). Logic mô phỏng **chưa có** (việc của P2).
 
 Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nhân vật** cho nhóm bạn (≤ 50 người), không thương mại, desktop web. Cảnh giới Ngưng Khí → Dương Thực (cấp 1–47) giữ làm trục tiến triển. Sandbox thành **Đài Thí Luyện** (sân khấu hiển thị trận). Cốt truyện, bản đồ thế giới, bí cảnh, Cửu Kiều, nhiệm vụ, NPC, netcode di chuyển **sẽ xóa** theo đợt X1–X5 sau cổng G3 (không xóa gì ở P1).
 
@@ -11,7 +11,7 @@ Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nh�
 | Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình, Tủ ngoại trang; gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
 | Q2 | Cảnh giới (cấp 1–47) là trục chính; đột phá qua Ải Chủ "Đột Phá" |
 | Q3 | Trận mô phỏng **hai dải** trừu tượng (không vị trí 2D/3D); 3D chỉ để trình bày |
-| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; 9 hướng tu ở P5 |
+| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; **9 hướng tu đã có ở P5** (mục 6.2) |
 | Q5 | Nhịp theo mục 12 (≈ 60 ngày chơi nhẹ tới cấp 47; thời gian chủ động ≈ 3–4 giờ tới Ngưng Khí 15) |
 | Q6 | Đạp Thiên Tháp **reset theo mùa 14 ngày** (cùng mùa PvP), giữ kỷ lục toàn thời |
 | Q7 | Offline: trần **8 giờ** (nâng tới 12 giờ bằng Tụ Linh Trận), hiệu suất 100% |
@@ -161,6 +161,48 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 Không làm "~40 Ải mỗi cảnh giới" (≈ 360 Ải). Tổng khoảng **26 Ải** cho 9 cảnh giới (≈ một Ải mỗi hai cấp, như Ngưng Khí 7 Ải/15 cấp), mỗi Ải **20–30 Tầng** (nâng từ 10; Ải Chủ ở mỗi bội số 10 và tầng cuối). Độ dày đến từ số Tầng chứ không từ thêm mẫu quái. Mỗi Ải có hai Ải Chủ: Tầng 10 chặn cổng và mang cờ Đột Phá (nếu có), Tầng 20 là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ (`idleGen`, hậu tố `_b`). `idle:progress` tính cổng theo Tầng của Ải Chủ (khớp server `best >= boss.tier`), không theo Tầng cuối. Mọi đợt nâng phải giữ nhịp G2: `pnpm idle:progress` lệch ≤ 10% so với bảng G2.
 
 **Tông Môn Ải Chủ (P7):** boss lớn cả nhóm đánh bất đồng bộ, mỗi người 3 lượt/ngày, cộng dồn sát thương, thưởng theo đóng góp.
+
+### 6.2 Nội dung thật sau P5 (khớp code, 30/11)
+
+**Dữ liệu** `packages/content/data/idle/` sinh bằng `pnpm idle:gen` (`packages/content/src/idleGen.ts`, SEEDS + hằng số); không sửa tay JSON.
+
+| Cảnh giới (cấp) | Ải (cấp quái Tầng 1) | Ải Chủ Tầng 10 (cổng) | Khoáng | Đồ Phổ |
+| --- | --- | --- | --- | --- |
+| Ngưng Khí (1–15) | `ai_nk_1…7` (1, 3, 5, 7, 9, 11, 13) | `ac_nk_1…7`, Đột Phá `ac_nk_7` | `kt_thanh_mach` | `dp_*_r0` |
+| Trúc Cơ (16–19) | `ai_tc_1,2` (16, 18) | Đột Phá `ac_tc_2` | `kt_huyen_thiet` | `dp_*_r1` |
+| Kết Đan (20–23) | `ai_kd_1,2` (20, 22) | Đột Phá `ac_kd_2` | `kt_xich_luyen` | `dp_*_r2` |
+| Nguyên Anh (24–27) | `ai_na_1,2` (24, 26) | Đột Phá `ac_na_2` | `kt_nguyen_quang` | `dp_*_r3` |
+| Hóa Thần (28–31) | `ai_hth_1,2` (28, 30) | Đột Phá `ac_hth_2` | `kt_hu_linh` | `dp_*_r4` |
+| Anh Biến (32–35) | `ai_ab_1,2` (32, 34) | Đột Phá `ac_ab_2` | `kt_anh_huyen` | `dp_*_r5` |
+| Vấn Đỉnh (36–39) | `ai_vd_1,2` (36, 38) | Đột Phá `ac_vd_2` | `kt_dinh_cot` | `dp_*_r6` |
+| Âm Hư (40–43) | `ai_ah_1,2` (40, 42) | Đột Phá `ac_ah_2` | `kt_huyen_minh` | `dp_*_r7` |
+| Dương Thực (44–47) | `ai_ds_1,2` (44, 46) | `ac_ds_1,2` (Ải chót, không Đột Phá) | `kt_duong_hoang` | `dp_*_r8` |
+
+Tổng **23 Ải × 20 Tầng**, **46 Ải Chủ** (mỗi Ải một Ải Chủ cổng ở Tầng 10 và một Ải Chủ phụ `…_b` ở Tầng 20: khó hơn, thưởng gấp đôi, không chặn tiến độ), **9 Khoáng**, **72 Đồ Phổ** (8 ô × 9 cảnh giới). Mỗi Ải 4 đợt thường + 1 đợt tinh anh; quái dùng lại 94 mẫu của `monsters.json`. Giá Ải: HP/ATK quái `growth^(Tầng−1)` (1,07), thưởng `rewardGrowth^(Tầng−1)` (1,05). Tu Vi mỗi trận = `idleXpNeed(cấp) / TU_VI_DIV[cảnh giới]` (`idleGen.ts`); `idleXpNeed` = `xpNeed` trừ Anh Biến 32–35 (265–286 nghìn/cấp, vì bảng cũ ~55 nghìn khiến cảnh giới này qua trong nửa ngày). Ải Chủ có `bossHp` bù `hpMul` của mẫu quái và `bossTuVi` chỉnh Tu Vi lần đầu để nhịp không tắt tốc.
+
+**Cơ chế Ải Chủ** (`IdleBossMechanicDef`, trong `bosses.json`): `shield` (khiên % HP ở mốc HP), `heal` (hồi % HP), `summon` (gọi quái thường của Ải), `buff_purge` (xóa khiên/guard người chơi), `enrage_dmg` (tăng ATK); kích theo mốc HP hoặc giây; cộng thêm enrage chung (`enrageSec`, `enrageRamp`). Đột Phá có 3–4 cơ chế.
+
+**9 hướng tu** (`IDLE_PATHS` trong `@dtl/shared`, Pháp Lệnh mẫu `tactics.json`, hệ số chỉ số `PATH_STAT_MUL` ở `idleBuild.ts`; chọn một lần khi nhân vật còn mới qua `idle.path`):
+
+| Hướng | Vai | Nguyên tố | Ult | Điểm nhấn Pháp Lệnh mẫu |
+| --- | --- | --- | --- | --- |
+| Kiếm tu `kiem_tu` | dps | — | `skl_van_kiem_quy_tong` | AoE đa mục tiêu + đòn truy hồn |
+| Thể tu `the_tu` | tank | — | `skl_kim_cuong_bat_hoai` (guard) | phản sát thương 25% |
+| Đan sư `dan_su` | hỗ trợ | mộc/hỏa | `skl_hoi_thien_dan_lo` (hồi sinh) | khiên, hồi dần, AoE lửa |
+| Lôi tu `loi_tu` | dps | kim (sét) | `skl_cuu_tieu_thien_loi` | tia sét + AoE |
+| Đao tu `dao_tu` | dps | kim | `skl_tram_son_dao` | chém đường thẳng + AoE |
+| Hồn tu `hon_tu` | dps | thủy | `skl_tat_dau_thanh_binh` (triệu hồi) | tư thế Tế Phiên + AoE hồn |
+| Cổ tu `co_tu` | dps | mộc | `skl_co_trieu` (triệu hồi) | tư thế Nuôi Cổ + hóa cổ vương |
+| Cổ Thần `co_than` | tank | thổ | `skl_co_than_nhat_kich` | tư thế Hóa Hình, phản sát thương 25% |
+| Cầm chế sư `cam_che_su` | dps | thủy | `skl_mau_don_cam` (trận) | tư thế Bố Trận + trận khốn |
+
+Cơ chế chiêu mô phỏng được (mục 5): `damage`, `aoe`, `line`, `dash`, `taunt`, `guard`, `shield`, `heal`, `hot`, `revive` (bị động), `summon`, `formation`, `stance` (+ `stanceOf`). Hệ số `early` theo cấp (về 1 ở cấp 24) giữ nhịp đầu game của các hướng mạnh sớm (Hồn tu, Cổ tu, Cổ Thần, Cầm chế sư, Thể tu, Đao tu).
+
+**Nhịp** (`pnpm idle:progress`, hồ sơ vừa; Kiếm tu cấp 15/23/35/47 = 3,9 / 8,9 / 23,3 / 35,3 ngày; mọi hướng khác lệch ≤ 9% ở bốn mốc này, bảng đầy đủ `pnpm idle:report`). Cấp 47 chăm ≈ 25 ngày, vừa ≈ 35, lười ≈ 87.
+
+**Đạp Thiên Tháp** (`packages/shared/src/idle/tower.ts`, server `IdleService.runTower`): vào từ cấp 16; mỗi tầng một đợt (tầng 5 tinh anh, tầng 10 Ải Chủ), HP/MP mang sang, thua thì dừng lượt, trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ, hết thang thì tăng `growth`; thưởng một lần cho mỗi tầng mỗi mùa; không giới hạn lượt/ngày (giãn cách 2,5 s); thưởng mùa tự chốt khi sang mùa mới (`towerSeasonReward`); bảng cả nhóm `idle.tower.board`.
+
+**Cân bằng Luận Đạo giữa các hướng** (`pnpm idle:pvp`, `packages/content/src/idlePvp.ts`): mô phỏng ma trận 9×9 ngang lực chiến; hệ số PvP `PVP_PATH_SCALE[hướng][mốc cấp][mốc trang bị]` nhân HP và ATK của build khi vào trận Luận Đạo (`pvpBuild`, nội suy theo cấp và theo lực chiến so với ba bộ trang bị mốc), không đụng nhịp cày; khớp lại bằng `pnpm idle:pvp --fit` và dán bảng vào `idlePvp.ts`. Kết quả ở trang bị q2+3: thắng trung bình mỗi hướng 43–56%, 51/54 ô (hướng × cấp) nằm trong 40–60%, cực trị 36–69%; ở trang bị yếu/mạnh (q0+0, q4+5) 49/54 ô, cực trị 33–75%.
 
 ## 7. Trang bị và rèn (Luyện Bảo)
 

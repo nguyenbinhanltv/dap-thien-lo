@@ -11,6 +11,7 @@
     "./idle": "./src/idle.ts",
     "./idle-build": "./src/idleBuild.ts",
     "./idle-measure": "./src/idleMeasure.ts",
+    "./idle-pvp": "./src/idlePvp.ts",
     "./places": "./src/places.ts",
     "./fixtures": "./src/fixtures.ts",
     "./sim-model": "./src/simparts/common.ts",
