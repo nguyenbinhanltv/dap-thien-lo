@@ -503,6 +503,7 @@
 .idle-arena-battle .idle-hud-ctl {
   flex-wrap: wrap;
   gap: 8px;
+}
 
 /* ---------- sân khấu trận (game/idle/overlay.ts): số sát thương to, thanh máu trên đầu, banner đợt/thắng/bại ---------- */
 .dmg-layer.idle .dmg.hit {
