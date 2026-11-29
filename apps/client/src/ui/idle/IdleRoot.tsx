@@ -23,7 +23,15 @@ export function IdleRoot() {
       try {
         const path = new URLSearchParams(location.search).get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu';
         const room = await Game.join(ROOM_IDLE, { path });
-        const conn = await connectRemoteIdle(room);
+        const conn = await connectRemoteIdle(room, undefined, async (old) => {
+          // nối lại phiên cũ; không được (server khởi động lại) thì vào hub mới
+          try {
+            if (old.reconnectionToken && Game.client) return await Game.client.reconnect(old.reconnectionToken);
+          } catch {
+            /* vào mới */
+          }
+          return Game.join(ROOM_IDLE, { path });
+        });
         if (closed) return conn.close();
         close = conn.close;
         setIdleApi(conn.api);

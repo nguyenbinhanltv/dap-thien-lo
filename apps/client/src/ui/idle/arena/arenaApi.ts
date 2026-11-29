@@ -3,7 +3,7 @@
  * Đạo Vị, lượt, đối thủ, kết quả và nhật ký trận do server dựng. Lệnh trả `{ ok:false, err }` thay vì ném lỗi.
  */
 import { useSyncExternalStore } from 'react';
-import type { Room } from 'colyseus.js';
+import type { RoomLike } from '../link';
 import { PVP_C, PVP_S, type PvpBattleMsg, type PvpBoardRow, type PvpErr, type PvpRes, type PvpView } from '@dtl/shared';
 
 export type ArenaResult<T = object> = ({ ok: true } & T) | { ok: false; err: PvpErr };
@@ -35,7 +35,7 @@ export function useArenaView(api: ArenaApi): PvpView | null {
  * Nói chuyện với room `idle` thật. `reqId` bắt đầu từ mốc theo giờ để một lần tải lại trang không trùng `reqId` còn trong bộ đệm
  * chống phát lại của server (server nhớ phản hồi của lệnh đổi trạng thái theo (nhân vật, reqId)).
  */
-export function createRemoteArena(room: Room): ArenaApi {
+export function createRemoteArena(room: RoomLike): ArenaApi {
   let view: PvpView | null = null;
   let last: PvpBattleMsg | null = null;
   let board: PvpBoardRow[] = [];

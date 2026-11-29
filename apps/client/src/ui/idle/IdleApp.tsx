@@ -8,6 +8,7 @@ import type { HarvestReport } from './model';
 import { BuildScreen } from './BuildScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
+import { LinkBanner } from './LinkBanner';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { StageScreen } from './StageScreen';
 import { UpgradeScreen } from './UpgradeScreen';
@@ -36,6 +37,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   const lc = v.lc.lc;
   return (
     <div className="idle-ui idle-shell" data-testid="idle-shell">
+      <LinkBanner api={api} />
       <header className="idle-head">
         <div>
           <b className="idle-title">{realmName(v.level)}</b>

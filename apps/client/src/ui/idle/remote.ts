@@ -7,6 +7,7 @@ import type { Room } from 'colyseus.js';
 import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleTowerBoardRow, type IdleViewState } from '@dtl/shared';
 import type { ApiResult, ForgeMade, IdleApi } from './api';
 import { createRemoteArena } from './arena/arenaApi';
+import { createRoomLink } from './link';
 
 const REQ_TIMEOUT_MS = 8000;
 const SETTLE_WAIT_MS = 2500;
@@ -18,8 +19,9 @@ export interface RemoteIdle {
 }
 
 /** Chờ trạng thái đầu tiên rồi dựng API. Lỗi nếu quá `timeoutMs` chưa có trạng thái. */
-export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<RemoteIdle> {
+export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old: Room) => Promise<Room>): Promise<RemoteIdle> {
   return new Promise((resolve, reject) => {
+    const room = createRoomLink(first, rejoin);
     let view: IdleViewState | null = null;
     let last: IdleBattleMsg | null = null;
     let reqId = 0;
@@ -42,7 +44,12 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
           clearTimeout(t);
           res(r);
         });
-        room.send(type, { reqId: id, ...payload });
+        // mất kết nối: không gửi, trả lỗi ngay (không đợi hết 8 s)
+        if (!room.trySend(type, { reqId: id, ...payload })) {
+          clearTimeout(t);
+          pending.delete(id);
+          res({ reqId: id, ok: false, err: 'internal' });
+        }
       });
     /** Chờ trạng thái phản ánh yêu cầu `id` (server gửi RES trước rồi STATE). */
     const settled = (id: number): Promise<void> =>
@@ -95,6 +102,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
 
     const api: IdleApi = {
       remote: true,
+      link: { status: room.status, subscribe: room.subscribe },
       arena: createRemoteArena(room),
       view: () => view as IdleViewState,
       subscribe(fn) {
@@ -178,10 +186,12 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
     };
     // Xin trạng thái một lần nữa phòng khi tin đầu tới trước lúc đăng ký (server trả lại ngay).
     room.send(IDLE_C.STATE, {});
+    // nối lại xong: xin lại trạng thái (server trả ngay; reqId đồng bộ theo `lastReq`)
+    room.onRestored(() => room.send(IDLE_C.STATE, {}));
     const ready = (): void => {
       if (view) {
         clearTimeout(timer);
-        resolve({ api, close: () => void room.leave() });
+        resolve({ api, close: () => room.close() });
       } else setTimeout(ready, 30);
     };
     ready();
