@@ -41,6 +41,15 @@ Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,6 rad, FOV 32°): không x
 - Cận cảnh: Ải Chủ xuất hiện/chết, tuyệt chiêu của mình; vào/ra 0,35 s, giữ 1,5 s (Ải Chủ ×1,4); chiêu cuối cách nhau ≥ 2,5 s, Ải Chủ luôn được ưu tiên.
 - Rung màn hình giữ nguyên theo cài đặt "Rung màn hình" (`eng.shake`).
 
+## Vòng cải thiện sân khấu (30/11, #1007 #1008)
+- **Áp sát:** đòn thường cận chiến đưa phe ta tới cách địch `STAND_OFF` = 1,7 m (Ải Chủ: `BOSS_STAND_OFF` 6,4 m, Ải Chủ không tự bước tới), vào 0,22 s, giữ 0,9 s sau đòn cuối, lùi 0,35 s; chiêu thi pháp không nhích. Phe ta quay mặt về địch gần nhất còn sống. Hết nhật ký thời gian vẫn trôi để thân về chỗ.
+- **Lớp phủ** (`overlay.ts`): thanh máu trên đầu (phe ta ngọc, địch ngà, Ải Chủ kim), banner `Đợt n/m` / `Ải Chủ` / `Thắng` / `Bại` (CSS `.idle-ov-*` ở `ui/idle/idle.css`; chuỗi `idle.banner.*`).
+- **Số sát thương** to hơn trên sân khấu (lớp `.dmg-layer.idle`), chí mạng cỡ 46 px màu kim, bật nảy.
+- **Camera:** `Director.punch` (kéo gần + hẹp FOV, tắt trong ~0,25 s) khi ta trúng đòn bậc ≥ 1; `wavePull` lùi 3,5 m giữa đợt; khung chừa bán kính Ải Chủ (`Subject.r`), cận cảnh Ải Chủ kéo vào ~0,82 khoảng khung. Vẫn không xoay/lắc.
+- **HUD ngoài (BattleHud):** nhật ký chữ ẩn mặc định, nút "Nhật ký" mở.
+- Ảnh kiểm phải đặt `--query style=thuymac` (mặc định công cụ chụp là `style=goc`, quái không có viền mực); trận Ải Chủ thử cục bộ: `--boss 1 --query "style=thuymac&idle=mock"`.
+- Đo (thuymac, 720p, WebGPU): CPU TB 1,82 ms, p95 2,4 ms, draw tối đa 59, tam giác tối đa 222k.
+
 ## Chạy thử
 ```
 pnpm dev   # rồi mở http://localhost:5173/?room=v2&game=idle&mute=1&auto=<tên>   (thêm &boss=1 cho Ải Chủ, &path=the_tu cho Thể tu, &seed=N)
