@@ -102,12 +102,6 @@ export function fireSkill(eng: Game, i: number): void {
   const me = eng.me();
   if (!skill || !me || me.fl & PF_DEAD) return;
   const needTarget = needsTarget(skill) || (skill.kind === 'dash' && skill.dash?.dir === 'target');
-  // Đang tỉ thí: chiêu đánh nhắm đối thủ (server vẫn kiểm đúng đối thủ, đã hết đếm ngược, trong tầm).
-  const duel = get().duel;
-  if (needTarget && duel && duel.phase !== 'end') {
-    eng.send(C.SKILL, { id: skill.id, t: duel.foe });
-    return;
-  }
   if (needTarget) {
     // Camera chéo: chiêu đơn tự khóa quái gần con trỏ nhất (client chỉ chọn mục tiêu; server vẫn kiểm tầm). Không có thì rơi về tab-target.
     if (eng.iso) {

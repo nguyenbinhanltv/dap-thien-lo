@@ -56,7 +56,7 @@ import { DebugPanel } from './DebugPanel';
 import { LabV2 } from './lab/v2/LabV2';
 import { FLAGS } from '../base/flags';
 import { LabTraceView } from './LabTraceView';
-import { DuelBanner, InviteStack, PartyFrame } from './Party';
+import { InviteStack, PartyFrame } from './Party';
 import { Panels } from './windows/Panels';
 import { TrialBanner } from './Realm';
 import { Calli, preloadCalli } from './calli/Calli';
@@ -504,7 +504,6 @@ export function Hud() {
     preloadCalli(METHOD_SKILLS.filter((s) => s.ult).map((s) => `skill.${s.id}.name`));
   }, []);
   const cining = useUI((s) => s.cine !== null && !s.cine.out && s.cine.kind !== 'dan');
-  const dueling = useUI((s) => s.duel !== null);
   const skillLayout = useUI((s) => s.skillLayout);
   const questCollapsed = useUI((s) => s.questCollapsed);
   const chatCollapsed = useUI((s) => s.chatCollapsed);
@@ -512,7 +511,7 @@ export function Hud() {
   const mode = useHudMode();
   return (
     <div
-      className={'hud u2hud' + (dueling ? ' duel-on' : '') + (hasBoss ? ' with-boss' : '') + (cining ? ' cining' : '')}
+      className={'hud u2hud' + (hasBoss ? ' with-boss' : '') + (cining ? ' cining' : '')}
       data-cut={cut}
       data-mode={mode}
       data-skills={skillLayout}
@@ -523,7 +522,6 @@ export function Hud() {
       {mode !== 'touch' && skillLayout === 'bar' && <VitalsDock />}
       <PartyFrame />
       <InviteStack />
-      <DuelBanner />
       <CineView />
       <ChapterCardView />
       <UltCardView />

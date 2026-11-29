@@ -25,7 +25,6 @@ import {
 } from '@dtl/shared';
 import { ARTIFACT, itemName, MARK, t } from '@dtl/content';
 import type { PlayerEnt, MonEnt, SimHost } from '../entities';
-import { DuelSystem } from '../duel';
 import { parties } from '../party';
 import { equippedArtifact, feedQi, progressOf } from '../artifact';
 
@@ -37,7 +36,6 @@ export interface ArtifactCtx {
   addRes(p: PlayerEnt, n: number): void;
   airborne(p: PlayerEnt): boolean;
   canAssist(p: PlayerEnt, o: PlayerEnt): boolean;
-  readonly duel: DuelSystem;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   readonly host: SimHost;
@@ -122,10 +120,6 @@ export class ArtifactSystem {
     if (++p.skillCount > SKILL_MSG_PER_SEC) return false;
     if (this.c.isDead(p)) {
       this.c.warn(p, 'sys.dead');
-      return false;
-    }
-    if (this.c.duel.inDuel(p)) {
-      this.c.warn(p, 'duel.no_items');
       return false;
     }
     // Đang độ kiếp hoặc tâm ma: không dùng pháp bảo (cùng luật với đan/trang bị).

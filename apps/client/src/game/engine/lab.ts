@@ -41,7 +41,6 @@ export function labMomentExtra(eng: Game, kind: string): boolean {
       set({
         invites: [
           { kind: 'party', id: 9001, name: LAB_NAMES[1]!, until },
-          { kind: 'duel', id: 9002, name: LAB_NAMES[0]!, until },
         ],
       });
       return true;

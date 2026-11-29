@@ -33,7 +33,6 @@ interface SpiritHost {
   pois(): readonly PoiDef[];
   /** Cùng tổ đội hoặc đối thủ tỉ thí: không lộ lên bản quét như người lạ (đã thấy sẵn). */
   isMate(a: PlayerEnt, b: PlayerEnt): boolean;
-  inDuel(p: PlayerEnt): boolean;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string): void;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
   stopMeditate(p: PlayerEnt): void;
@@ -90,7 +89,7 @@ export class SpiritSystem {
   private blocker(p: PlayerEnt): string {
     if (!spiritUnlocked(p.char.level)) return 'sys.spirit_locked';
     if ((p.s.fl & PF_DEAD) !== 0) return 'sys.dead';
-    if (p.trib || p.trial || this.h.inDuel(p) || p.casting) return 'sys.spirit_busy';
+    if (p.trib || p.trial || p.casting) return 'sys.spirit_busy';
     return '';
   }
 

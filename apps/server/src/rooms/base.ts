@@ -194,7 +194,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.ROOT, (p, m) => this.sim.onChangeRoot(p, m));
     on(C.DAO, (p, m) => this.sim.onChooseDao(p, m));
     on(C.PARTY, (p, m) => parties.command(p, m));
-    on(C.DUEL, (p, m) => this.sim.duel.command(p, m));
     on(C.PORTAL, (p) => this.onPortal(p));
     on(C.TELE, (p, m) => this.sim.tele.command(p, m));
     on(C.MARK, (p, m) => this.markers.command(p, m));

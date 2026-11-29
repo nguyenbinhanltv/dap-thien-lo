@@ -1,7 +1,7 @@
 // Tổ đội và tỉ thí (P3-9): khung tổ đội trên HUD, lời mời, đếm ngược tỉ thí, bảng tổ đội. Chỉ hiển thị và gửi ý định.
 import './party.css';
 import { useEffect, useRef, useState } from 'react';
-import { C, inArena, type LootMode, type PartyMember } from '@dtl/shared';
+import { C, type LootMode, type PartyMember } from '@dtl/shared';
 import { realmName, t } from '@dtl/content';
 import { Game } from '../game/engine';
 import { UiIcon } from './ContentIcon';
@@ -146,7 +146,7 @@ export function InviteStack() {
   return (
     <div className="pty-invites" ref={ref}>
       {live.map((i) => {
-        const cmd = i.kind === 'party' ? C.PARTY : C.DUEL;
+        const cmd = C.PARTY;
         const answer = (a: 'acc' | 'dec') => {
           send(cmd, { a, id: i.id });
           set((s) => ({ invites: s.invites.filter((x) => !(x.kind === i.kind && x.id === i.id)) }));
@@ -154,7 +154,7 @@ export function InviteStack() {
         return (
           <div key={i.kind + i.id} className="pty-invite" data-kind={i.kind}>
             <div className="pty-invite-title">
-              {t(i.kind === 'party' ? 'ui.party.invite_title' : 'ui.duel.invite_title', { name: i.name })}
+              {t('ui.party.invite_title', { name: i.name })}
             </div>
             <div className="pty-invite-btns">
               <Button size="s" variant="primary" onClick={() => answer('acc')}>
@@ -173,51 +173,15 @@ export function InviteStack() {
 }
 
 /** Đếm ngược, tên đối thủ, nút chịu thua và kết quả tỉ thí. */
-export function DuelBanner() {
-  const duel = useUI((s) => s.duel);
-  const now = useNow(200);
-  if (!duel) return null;
-  if (duel.phase === 'end') {
-    const key = duel.won ? 'win' : duel.why === 'win' || duel.why === 'yield' || duel.why === 'leave' ? 'lose' : 'draw';
-    return (
-      <div className="duel-banner end" data-res={key}>
-        <div className="duel-result">{t('ui.duel.' + key)}</div>
-        <div className="duel-sub">{t('ui.duel.why.' + (duel.why ?? 'abort'))}</div>
-        <div className="duel-sub dim">{t('ui.duel.note')}</div>
-      </div>
-    );
-  }
-  const left = Math.ceil((duel.at - now) / 1000);
-  if (duel.phase === 'count' && left > 0) {
-    return (
-      <div className="duel-banner count">
-        <div className="duel-big">{left}</div>
-        <div className="duel-sub">{t('ui.duel.fight', { name: duel.name })}</div>
-      </div>
-    );
-  }
-  return (
-    <div className="duel-banner fight">
-      <span>{t('ui.duel.fight', { name: duel.name })}</span>
-      <Button size="s" onClick={() => send(C.DUEL, { a: 'yield' })}>
-        {t('ui.duel.yield')}
-      </Button>
-    </div>
-  );
-}
-
 /** Bảng tổ đội (phím P): thành viên, chia đồ, mời đạo hữu gần đây, thách đấu ở võ đài. */
 export function PartyPanel() {
   const party = useUI((s) => s.party);
   const nearby = useUI((s) => s.nearby);
-  const x = useUI((s) => s.x);
-  const z = useUI((s) => s.z);
   const sid = Game.current?.sid;
   const me = party?.members.find((m) => m.sid && m.sid === sid);
   const lead = !!me?.lead;
   const full = (party?.members.length ?? 0) >= 4;
   const canInvite = !party || lead;
-  const inRing = inArena(x, z);
   const mode: LootMode = party?.loot ?? 'turn';
   return (
     <PanelWindow title={t('ui.party.title')} sub={t('ui.party.cmd_hint')} onClose={() => togglePanel('party')} width={460}>
@@ -280,14 +244,10 @@ export function PartyPanel() {
               <Button size="s" variant="primary" disabled={!canInvite || full} onClick={() => send(C.PARTY, { a: 'inv', n: n.name })}>
                 {t('ui.party.invite')}
               </Button>
-              <Button size="s" disabled={!inRing} title={t('ui.duel.arena_hint')} onClick={() => send(C.DUEL, { a: 'inv', n: n.name })}>
-                {t('ui.duel.challenge')}
-              </Button>
             </span>
           </div>
         ))}
       </div>
-      <div className="k-dim pty-hint">{t('ui.duel.arena_hint')}</div>
     </PanelWindow>
   );
 }
