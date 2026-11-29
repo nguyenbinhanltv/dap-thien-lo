@@ -45,9 +45,16 @@ pnpm dev   # rồi mở http://localhost:5173/?room=v2&game=idle&mute=1&auto=<t�
 Vào Đài bằng `/gm dvt v2` (tài khoản thử). Phím `1`/`2`/`4` đổi tốc độ. Hết trận: nghỉ 1,6 s rồi chạy trận thử kế tiếp.
 Chụp ảnh: `pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--dump 1]` (ảnh theo mốc: đầu đợt, cận cảnh, định kỳ).
 
+## Ngân sách hiệu năng (30/11, WebGPU 720p, Vite dev, máy đang chạy worker khác)
+Đo bằng `pnpm shots idlestage --perf 1 --boss 0|1 --speed 1|4 --secs 25` (giữ `perf.lock`; CPU = thời gian `Game.frame()`).
+| Cảnh | CPU TB | CPU p95 | draw tối đa | tam giác tối đa |
+| --- | --- | --- | --- | --- |
+| Thí Luyện x1 (Ải 1 Tầng 1) | 2,62 ms | 3,70 ms | 85 | 92,7k |
+| Ải Chủ x4 (Hàn Giao) | 2,85 ms | 3,80 ms | 67 | 97,8k |
+Ngân sách: < 300 draw, ≤ 2 triệu tam giác, CPU < 8 ms: đạt dư. Đỉnh CPU ~24 ms chỉ ở khung dựng pipeline lần đầu thấy một model.
+
 ## Việc còn mở
 - HUD/bảng trận idle (HP phe ta theo trận, đợt, tốc độ, "Bỏ qua") là việc của P3-UI; hiện HUD cũ vẫn hiện. Sân khấu đã có `status()`, `setSpeed()`, `skip()`.
 - Chặn input game cũ (chuột phải đi, phím chiêu) khi sân khấu chạy.
 - Đồng hành/PvP hai phe (`kind: 'pvp'`) đã có bố trí, chưa có trận thử.
 - Thay `mock.ts` bằng trận từ server khi `IdleService` (P4 của -333) có; gán `IdleStage.next`.
-- Tải đo `roomperf ?room=v2&game=idle`.

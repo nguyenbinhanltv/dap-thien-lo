@@ -4,7 +4,8 @@
 import { opt, num } from '../lib/env';
 import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
-import { snap } from '../lib/shot';
+import { snap, writeJson } from '../lib/shot';
+import fs from 'node:fs';
 
 interface IdleDbg {
   status(): { wave: number; time: number; speed: number; ended: boolean; winner: string; hp: number; mhp: number; closing: boolean };
@@ -15,7 +16,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
+  usage: '[--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
@@ -51,6 +52,48 @@ export default {
         };
       });
       console.log('[dump]', JSON.stringify(d));
+    }
+    if (opt('--perf', '0') === '1') {
+      // Đo CPU `Game.frame()` + draw call/tam giác suốt trận (cần perf.lock: không ai chạy Chromium khác).
+      const lock = 'D:/claude-tmp/locks/perf.lock';
+      if (fs.existsSync(lock)) throw new Error('perf.lock đang có: chờ lượt đo khác xong');
+      fs.writeFileSync(lock, `idlestage ${new Date().toISOString()}`);
+      try {
+        await pg.evaluate(() => {
+          const g = window.__game as unknown as Record<string, any>;
+          const P = { rec: true, f: [] as number[][] };
+          (window as unknown as { __ip: typeof P }).__ip = P;
+          const frame = g.frame;
+          g.frame = function (this: unknown) {
+            const t0 = performance.now();
+            frame.call(g);
+            const dt = performance.now() - t0;
+            if (P.rec) P.f.push([dt, g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls, g.renderer.info.render.triangles]);
+          };
+        });
+        await pg.waitForTimeout(secs * 1000);
+        const f = await pg.evaluate(() => (window as unknown as { __ip: { f: number[][] } }).__ip.f);
+        const cpu = f.map((x) => x[0]!).sort((a, b) => a - b);
+        const avg = cpu.reduce((a, b) => a + b, 0) / Math.max(1, cpu.length);
+        const row = {
+          scenario: boss ? 'boss' : 'thi-luyen',
+          speed: sp,
+          renderer: r.renderer,
+          frames: cpu.length,
+          cpuAvgMs: +avg.toFixed(2),
+          cpuP95Ms: +(cpu[Math.floor(cpu.length * 0.95)] ?? 0).toFixed(2),
+          cpuMaxMs: +(cpu[cpu.length - 1] ?? 0).toFixed(2),
+          drawMax: Math.max(...f.map((x) => x[1]!)),
+          trisMax: Math.max(...f.map((x) => x[2]!)),
+          status: await st(),
+          budget: { draw: 300, tris: 2_000_000, cpuMs: 8 },
+        };
+        writeJson(r.out, `perf-${row.scenario}-x${sp}.json`, row);
+        console.log('[idlestage perf]', JSON.stringify(row));
+      } finally {
+        fs.rmSync(lock, { force: true });
+      }
+      return;
     }
     let lastWave = -1;
     let wasClosing = false;
