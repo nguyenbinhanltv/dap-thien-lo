@@ -3,7 +3,7 @@
 //   pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list  → liệt kê clip khác nhau (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
 // Sau đó: pnpm assets:optimize --only chr_v4_nam (nu, anim_tripo_v4), pnpm assets:push.
 // Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v01.glb (có clip) và chr_v4_nu/tripo/rig_v01.glb (chỉ rig); ánh xạ clip:
-// assets/source/chr/chr_v4_nam/clips.json. Xem docs/handbook/chr-v4.md.
+// tools/asset-pipeline/data/chr-v4-clips.json. Xem docs/handbook/chr-v4.md.
 //
 // Việc làm:
 //  1. Nam: bỏ clip, giữ lưới + skin gốc. Nữ: "đóng lại" khung xương theo quay cục bộ của nam (dịch cục bộ tính lại cho đúng vị trí
@@ -342,7 +342,7 @@ if (isMain) {
   const r = await buildChrV4({
     srcRoot: findSourceRoot(),
     outDir: path.join(ROOT, 'assets/build/raw'),
-    clipsPath: path.join(ROOT, 'assets/source/chr/chr_v4_nam/clips.json'),
+    clipsPath: path.join(ROOT, 'tools/asset-pipeline/data/chr-v4-clips.json'),
     list,
   });
   console.log(r.report.map((l) => '[chr-v4] ' + l).join('\n'));
