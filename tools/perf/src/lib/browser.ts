@@ -24,9 +24,12 @@ type Query = Record<string, string | number | boolean | undefined | null>;
  */
 export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: string; extra?: string } = {}): string {
   const q = new URLSearchParams({ mute: '1' });
+  // Từ 29/11 game mặc định style thuymac; công cụ đo không được dựa vào mặc định: không đặt `style` thì dùng `goc` (hình gốc, như baseline cũ).
+  const extraRaw = (o.extra ?? '').replace(/^[&?]+/, '');
+  if (!('style' in query) && !/(^|&)style=/.test(extraRaw)) q.set('style', 'goc');
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== false) q.set(k, v === true ? '1' : String(v));
   if (o.renderer === 'webgl2') q.set('renderer', 'webgl2');
-  const extra = (o.extra ?? '').replace(/^[&?]+/, '');
+  const extra = extraRaw;
   return `http://localhost:${clientPort}/?${q.toString()}${extra ? '&' + extra : ''}`;
 }
 
