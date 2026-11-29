@@ -35,6 +35,19 @@ Cùng tên xương và hướng nhìn nhưng quay cục bộ của xương khác
 - Kiếm: xương `dtl_sword` thêm vào Spine02 lúc dựng mẫu (chuôi sau vai phải sát lưng, mũi chéo xuống hông trái, vỏ lưng), cầm ở tay phải theo hàng khớp ngón (ngón trỏ→ngón út = hướng mũi). Bàn tay Tripo luôn xòe (clip không có kênh ngón) nên `TripoV4Player` nắm các ngón quanh chuôi khi kiếm ở tay. Cùng `SwordSocket`, vỏ sáng cường hóa, `bladePoints` cho vệt kiếm như người chơi v1. Rút/tra kiếm dùng pose IK `rut_kiem`/`tra_kiem` (clip Tripo `draw`/`sheathe` là kiểu rút từ hông trái nên chưa dùng).
 - Vật liệu: `metalness 0`, `roughness ≥ 0,8` (Tripo mặc định metallic 1 → như nhựa), `rimLight`; khi `FLAGS.da` thì `toonBands` + `markVfxMask`, nên đi chung đường toon/viền mực (`InkHulls`) của style Dạ Họa/Thủy Mặc.
 
+## Số đo nghiệm thu (29/11/2026, Chromium phần mềm, một người trong Sandbox)
+
+| | v3 nam | v4 nam | v4 nữ |
+| --- | --- | --- | --- |
+| Draw call / tam giác (cả cảnh) đứng | 29 / 236,5k | 29 / 236,0k | 29 / 238,0k |
+| Draw call / tam giác chạy | 27 / 177,2k | 27 / 177,1k | 27 / 178,5k |
+| CPU khung trung vị (ms, `cpuAvg`) đứng / chạy | 3,21 / 3,32 | 2,26 / 2,55 | 2,68 / 2,73 |
+| Heap JS (MB) đứng | 420 | 484 | 505 |
+
+Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --only idle,perf [--v3 1]`, có `perf.lock`). CPU v4 thấp hơn v3 (không có lớp Thân Pháp/lò xo vạt/clip UAL retarget); heap cao hơn ~65-85 MB (texture 3×2048² mỗi giới, nạp lười). Chưa đo đám đông.
+
+`pnpm --filter @dtl/asset-pipeline exec tsx src/chr-v4-stretch.ts` skin trên CPU và đo giãn/nén cạnh theo từng khung của từng clip: ở bind ra 1,00 (kiểm công thức); khi chạy clip, ~0,5% cạnh (nách, háng, khuỷu) giãn 1,4–2,2× hoặc nén còn 0,4–0,7× (thế đứng dang chân/giơ tay của Tripo lệch xa A-pose bind); hình nhìn không xé, không lõm. Nam và nữ tương đương.
+
 ## Chưa làm / việc sau
 
 - Trang phục, nhuộm, bộ đồ của v3 chưa áp cho v4 (một bộ y phục theo texture gốc). Tóc/áo không có xương lò xo.

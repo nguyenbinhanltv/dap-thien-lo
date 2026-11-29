@@ -40,26 +40,27 @@ export default {
       };
       if (only.includes('idle')) await snap(pg, r.out, `${tag}-idle.png`, { wait: 1500 });
       if (only.includes('perf')) {
-        // Một mình trong phòng tập; đếm draw call/tam giác của khung vừa vẽ (số ms khung dưới Chromium phần mềm chỉ để so v3/v4 cùng máy, không phải ngân sách).
-        const a = await perfSample(pg);
+        // Một mình trong phòng tập: draw call/tam giác của khung vừa vẽ + CPU khung trung bình (`cpuAvg` của HUD, đọc mỗi 0,6 s, lấy trung vị) và đồng hồ `anim`.
+        // Dưới Chromium phần mềm số GPU không có nghĩa; CPU ms chỉ để so v3/v4 cùng máy, cùng lượt. Cần perf.lock (ghi file D:/claude-tmp/locks/perf.lock).
+        const sample = async (): Promise<unknown> => {
+          const c = await pg.evaluate(`(async () => {
+            const g = window.__game; const v = [];
+            for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 600)); v.push(g.cpuAvg); }
+            v.sort((a, b) => a - b);
+            const anim = (g.budgetStats || []).find((s) => s.name === 'anim' || s.key === 'anim');
+            return { cpuMedian: Math.round(v[4] * 100) / 100, cpuMax: Math.round(v[7] * 100) / 100, anim: anim ? JSON.stringify(anim) : null };
+          })()`);
+          return { ...(await perfSample(pg)), ...(c as object) };
+        };
+        const a = await sample();
         await pg.keyboard.down('KeyW');
         await sleep(600);
-        const b = await perfSample(pg);
+        const b = await sample();
         await pg.keyboard.up('KeyW');
         console.log(`[chrv4] perf ${tag} idle=${JSON.stringify(a)} run=${JSON.stringify(b)}`);
         await pg.keyboard.down('KeyS');
-        await sleep(1400);
+        await sleep(1800);
         await pg.keyboard.up('KeyS');
-      }
-      if (only.includes('run')) {
-        await pg.keyboard.down('KeyW');
-        await snap(pg, r.out, `${tag}-run-a.png`, { wait: 1200 });
-        await snap(pg, r.out, `${tag}-run-b.png`, { wait: 220 });
-        await pg.keyboard.up('KeyW');
-        await pg.keyboard.down('KeyS');
-        await sleep(1500);
-        await pg.keyboard.up('KeyS');
-        await sleep(500);
       }
       if (only.includes('dbg')) {
         const out = await pg.evaluate(`(() => {
