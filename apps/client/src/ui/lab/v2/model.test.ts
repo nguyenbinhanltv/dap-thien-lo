@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_CAP, STEP_TASKS, budgetTone, dpsWindow, matchAll, norm, pushEvent, timelineMarks, tlPos } from './model';
+import { EVENT_CAP, sideHp, waveProgress, STEP_TASKS, budgetTone, dpsWindow, matchAll, norm, pushEvent, timelineMarks, tlPos } from './model';
 
 describe('labui v2 model', () => {
   it('pushEvent giữ tối đa EVENT_CAP dòng mới nhất', () => {
@@ -36,6 +36,13 @@ describe('labui v2 model', () => {
     expect(len).toBe(0.8);
     expect(tlPos(0.4, 0.8)).toBe(0.5);
     expect(tlPos(9, 0.8)).toBe(1);
+  });
+  it('sideHp cộng máu hai phe, không chia cho 0; waveProgress kẹp 0..1', () => {
+    expect(sideHp([]).frac).toBe(0);
+    expect(sideHp([{ hp: 50, mhp: 100 }, { hp: -5, mhp: 100 }])).toEqual({ hp: 50, mhp: 200, frac: 0.25 });
+    expect(waveProgress(4, 1)).toBe(0.75);
+    expect(waveProgress(0, 0)).toBe(0);
+    expect(waveProgress(2, 5)).toBe(0);
   });
   it('bước làm việc của v2 luôn ít hơn F3 cũ', () => {
     for (const k of STEP_TASKS) expect(k.v2, k.id).toBeLessThan(k.old);

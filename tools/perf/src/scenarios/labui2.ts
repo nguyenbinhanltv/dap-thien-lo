@@ -8,7 +8,7 @@ import type { Scenario } from '../lib/scenario';
 import { sleep } from '../lib/devserver';
 import { snap } from '../lib/shot';
 
-const SCREENS = ['hub', 'set', 'spawn', 'time', 'room', 'log', 'kit'] as const;
+const SCREENS = ['hub', 'auto', 'build', 'set', 'spawn', 'time', 'room', 'log', 'kit'] as const;
 const SIZES: Record<string, [number, number]> = { '720': [1280, 720], '1080': [1920, 1080] };
 
 export default {
@@ -57,6 +57,8 @@ export default {
         check(`${sz}p ${s}: tương phản chữ ≥ 4,5 (3 cho chữ lớn)`, bad.length === 0, bad.slice(0, 4).join(' | '));
         await snap(pg, r.out, `${sz}-${s}.jpg`, { wait: 150 });
       }
+      const sides = await pg.locator('[data-testid="lab2-sides"]').count();
+      check(`${sz}p: HUD thử có thanh hai phe + đợt, màn Trận dùng cùng dữ liệu`, sides >= 1, `${sides} khối`);
       // Việc làm thật.
       await pg.locator('.lab2-panel [role="tab"]', { hasText: new RegExp('^' + (await tabLabel(pg, 'spawn')) + '$') }).click();
       const before = await pg.evaluate(() => window.__game!.ents.monsters.size);

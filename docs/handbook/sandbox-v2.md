@@ -66,8 +66,8 @@ Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-t
 | S6 Phòng | tab Phòng | sáu nền (`labFloor`), camera mẫu, trượt phơi sáng/sương/độ sáng đêm (`labStyle`), ô nhớ A/B (cùng khóa `dtl.labStyle.*` với F3) |
 | S7 Nhật ký · đo | tab Nhật ký | bảng `LabTrace`, bảng ngân sách (CPU/draw/tam giác so trần) |
 
-Chân bảng luôn hiện FPS/ms/draw/tam giác/texture. **Chừa chỗ, chưa có API:** Cửa nối (S4, đọc `labBus.combo` khi M4 của -326 có cơ chế; hiện "chưa có"), thời điểm sớm/trưa/chiều (S6, chờ buồng sáng 3 mốc của map v2), cổng VFX trực tiếp che/nổi/phủ (S7, hiện chỉ chạy bằng `pnpm shots dienvo --gate`), đội hình gọi quái (S3, lệnh `spawn` chưa có tham số đội hình).
+Chân bảng luôn hiện FPS/ms/draw/tam giác/texture. **Hướng Idle Auto-Battler (30/11):** bỏ mọi điều khiển trực tiếp (cửa nối, né); thêm màn **Trận** (hai phe, đợt, x1/x2/x4, nhật ký) và **Build** (thử 30 s vào hình nộm bằng `preset` + `dummy` + `dps`), HUD thử có thanh hai phe; dữ liệu từ phòng hiện có, logic trận tự động thật ở P2/P3. **Chừa chỗ, chưa có API:** thời điểm sớm/trưa/chiều (S6, chờ buồng sáng 3 mốc của map v2), cổng VFX trực tiếp che/nổi/phủ (S7, hiện chỉ chạy bằng `pnpm shots dienvo --gate`), đội hình gọi quái (S3, lệnh `spawn` chưa có tham số đội hình).
 
-**Số bước (bấm/chọn/gõ, từ lúc bảng đóng; `STEP_TASKS` ở `model.ts`, test bắt buộc v2 ít hơn cũ):** gọi quái 6 → 3; phát hiệu ứng 5 → 3; đổi nền sàn 4 → 2; mặc trang phục 5 → 3; dừng hình 4 → 2; đo DPS 5 → 2; xem ngân sách 2 → 1. Tổng 31 → 16.
+**Số bước (bấm/chọn/gõ, từ lúc bảng đóng; `STEP_TASKS` ở `model.ts`, test bắt buộc v2 ít hơn cũ):** gọi quái 6 → 3; phát hiệu ứng 5 → 3; đổi nền sàn 4 → 2; mặc trang phục 5 → 3; dừng hình 4 → 2; đo DPS 5 → 2; thử build 8 → 3; xem ngân sách 2 → 1. Tổng 39 → 19.
 
 **Kiểm:** `pnpm shots labui2 --out <dir>` (720p + 1080p, mỗi màn: bảng trong khung và không đè chat/thanh máu, HUD thử không che giữa màn, không nút 0 px, tab không tràn, tương phản chữ WCAG AA tính trên màu thật, cộng việc thật: gọi quái, đổi nền, mốc timeline, tua dừng hình). Lần chạy 30/11: 66/66 đạt, 0 lỗi console.
