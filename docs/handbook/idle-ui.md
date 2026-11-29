@@ -1,0 +1,33 @@
+# UI game idle (P3-UI)
+
+Giao diện người chơi của game idle auto-battler (`docs/handbook/idle-design.md`). Mã: `apps/client/src/ui/idle/`. Mọi thứ sau cờ `?game=idle` (mặc định tắt; `App.tsx` dựng `IdleApp` thay `Hud`), game cũ không đổi.
+
+## Xem và thử
+
+- `?mute=1&ui=idle` (không cần server/đăng nhập): `IdleApp` + API cục bộ + save mẫu. Tham số: `tab=upgrade|build|forge|stage`, `demo=new|mid` (mặc định `mid`: cấp 12, có đồ, Kinh Mạch, qua vài Ải), `battle=farm|boss` (chạy ngay một trận để thấy HUD), `offline=<giờ>` (mở game sau N giờ → màn Thu Hoạch).
+- Ảnh duyệt: chụp bằng Playwright ở 1920×1080 và 1280×720 (AA), để ở artifact phiên, không commit.
+
+## Cấu trúc
+
+| File | Vai trò |
+| --- | --- |
+| `api.ts` | **Lớp API mỏng**. Giao diện `IdleApi` dựng theo giao thức P4 (`@dtl/shared` `idle/protocol.ts`: `IdleViewState`, `IdleBattleMsg`, `IdleErr`). Hôm nay `createLocalIdleApi` = máy chủ giả cục bộ dùng thẳng hàm kinh tế chung (`economy.ts`: `forgeOnce`, `kmUpgrade`, `applyReward`, `levelUp`, `canEnter`). Sau P4 chỉ cần viết `remoteIdleApi` (Colyseus `HubRoom`) cùng giao diện, **màn không phải sửa** |
+| `model.ts` | Ghép dữ liệu nội dung vào: dựng `IdleBuild` từ trạng thái (`buildOfState`, Pháp Lệnh người chơi đè mẫu), lực chiến (`powerOf`), chạy trận, hồ sơ cày, tiến độ mảnh Đồ Phổ, xác suất phẩm chất |
+| `IdleApp.tsx` | Vỏ: đầu trang (cảnh giới, Linh Thạch, lực chiến), 4 tab, `BattleHud`, màn Thu Hoạch khi mở |
+| `UpgradeScreen` | Cảnh giới + Tu Vi, cổng Đột Phá (đi tới Ải Chủ), Kinh Mạch (mua cấp, trần theo cảnh giới), chỉ số |
+| `BuildScreen` | 8 ô (mỗi ô một món), **Pháp Lệnh chỉnh được** (đổi chiêu, điều kiện, ưu tiên; lưu một lần qua `api.tactics`, server kiểm lại), chỉ số |
+| `ForgeScreen` | Luyện Bảo theo ô: Đồ Phổ tốt nhất đã mở, chi phí, xác suất phẩm chất, tiến độ mảnh, ×1/×3, kết quả + Δ lực chiến |
+| `StageScreen` | Chọn Ải/Tầng, bắt đầu/dừng cày, thưởng kỳ vọng mỗi trận, Ải Chủ (Đột Phá), chỗ chờ Đạp Thiên Tháp |
+| `BattleHud` + `replay.ts` | HUD trận (mép trên): hai thanh máu, đợt, ×1/×2/×4, bỏ qua, nhật ký, kết quả. **Chỉ phát lại nhật ký server gửi** (client không tính kết quả); `replay.ts` thuần, có test khớp `stats.hpFracA` |
+| `Harvest.tsx` | Thu Hoạch offline (trần 8 giờ, lùi Tầng khi thua nhiều) |
+| `demo.ts`, `mount.tsx` | Save mẫu và điểm vào trang xem |
+
+Quy ước: chuỗi `idle.*` ở `vi.ui.json` qua `I()` (`common.tsx`; đã khai tiền tố trong `DYNAMIC_ALLOW` của `i18nOrphans`), tên Ải/Khoáng/Đồ Phổ/Ải Chủ lấy từ `glossary.json` mục `idle`; màu chỉ token `--u-*`/`--u-tm-*` (giấy Thủy Mặc, `idle.css` dùng bộ biến ghi đè như `labui v2`); không `border-radius`. Kit dùng: `u2/win` `Button`, `u2` `Tabs`.
+
+## Đã biết / còn mở
+
+- Server thật chưa nối (P4): `claimHarvest` chưa có trong giao thức (chờ `OfflineService`); `remoteIdleApi` chưa viết.
+- Chưa có: Luận Đạo Đài, Đạp Thiên Tháp, Bế Quan, Tự Luyện Bảo, Tụ Linh Trận (chỗ chờ trong `StageScreen` cho Tháp).
+- `forgeQualityOdds` ở `model.ts` sao công thức `pickForgeQuality` của shared: nên export hàm chung từ `economy.ts` rồi bỏ bản sao.
+- Chưa gắn HUD với sân khấu 3D (P3-scene): `BattleHud` chỉ cần `IdleApi.battle()`/`subscribe`, scene có thể đọc cùng nguồn.
+- Tệp nhỏ ngoài vùng UI đã sửa: `base/flags.ts` (cờ `game`), `main.tsx` (`?ui=idle`), `ui/App.tsx` (rẽ nhánh), `packages/content/package.json` (export `./idle-build`), `checkparts/i18nOrphans.ts` (`idle.`).

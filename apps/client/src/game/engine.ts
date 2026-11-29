@@ -115,6 +115,7 @@ import { CloneVis } from './fx/cloneVis';
 import { loadGroundTextures, resolveGroundSet, type GroundTextures } from '../base/groundTextures';
 import { DamageNumbers, Vfx } from './fx/vfx';
 import { loadForgeTextures } from './fx/forgeLoad';
+import { installSpriteKtx2 } from './fx/spriteKtx2';
 import { OffscreenIndicators } from './entities/offscreen';
 import { CameraShake } from './camera/shake';
 import { KeyState } from '../input/keyboard';
@@ -480,6 +481,9 @@ export class Game {
   camDist = 13;
   camDistCur = 13;
   /** Camera tự do cho ảnh duyệt (chỉ có tác dụng khi URL có `?debug`): đặt từ Playwright/console, null = camera theo nhân vật. */
+  /** Sân khấu trận idle (`?game=idle&room=v2`): tạo lười ở `frameLoop` khi vào game; null khi cờ tắt. */
+  idle: import('./idle/stage').IdleStage | null = null;
+  idleLoading = false;
   freeCam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number } | null = null;
   keys = new KeyState();
   skillQueue = new SkillQueue();
@@ -799,6 +803,7 @@ export class Game {
     this.post = new PostPipeline(this.renderer, this.scene, this.camera, q);
     this.vfx = new Vfx(this.scene);
     void loadForgeTextures(this.renderer);
+    installSpriteKtx2(this.renderer);
     if (this.iso) this.scene.add(this.iso.ring, this.iso.destMark);
     this.vfx.camera = this.camera;
     this.vfx.viewerAt = () => this.renderPos;
@@ -1921,6 +1926,8 @@ export class Game {
     duckHold('boss', 0);
     duckHold('npc', 0);
     duckHold('cine', 0);
+    this.idle?.dispose();
+    this.idle = null;
     this.charPreview?.dispose();
     this.iso?.dispose();
     this.ents?.dispose();
