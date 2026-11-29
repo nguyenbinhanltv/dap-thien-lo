@@ -12,7 +12,7 @@ export const ULT_DEFAULT_CD_SEC = 30;
 /** Trần thời gian mặc định (giây) theo loại trận. */
 export const MAX_SEC = { pve: 120, boss: 120, tower: 120, pvp: 90 } as const;
 
-export type IdleSkillKind = 'damage' | 'aoe' | 'line' | 'dash' | 'taunt' | 'guard' | 'shield' | 'heal' | 'hot' | 'revive';
+export type IdleSkillKind = 'damage' | 'aoe' | 'line' | 'dash' | 'taunt' | 'guard' | 'shield' | 'heal' | 'hot' | 'revive' | 'summon' | 'formation' | 'stance';
 
 /** Chiêu đã rút gọn cho mô phỏng (dựng từ `SkillDef` bằng `idleSkillFrom`). Thời gian tính bằng giây trong dữ liệu. */
 export interface IdleSkill {
@@ -38,6 +38,14 @@ export interface IdleSkill {
   /** Choáng (giây) áp lên mục tiêu trúng đòn, qua giảm dần hiệu lực (`ccStunTicks`). */
   stun?: number;
   ult?: boolean;
+  /** `summon`: `count` hiện thân, mỗi `every` giây mỗi hiện thân đánh mục tiêu hàng trước `power × ATK`, trong `duration` giây. */
+  summon?: { count: number; every: number };
+  /** `formation`: trận đặt lên đất, dựng `arm` giây rồi mỗi `every` giây trong `duration` giây gây `power × ATK` lên tối đa 5 địch và hồi `heal` × HP tối đa cho người đặt. */
+  formation?: { power: number; every: number; arm: number; heal?: number };
+  /** `stance`: vào tư thế `duration` giây (giảm sát thương `reduce`); đòn thường thay bằng chiêu `basic` (nếu có trong build). */
+  stance?: { reduce?: number; basic?: string };
+  /** Chỉ dùng được khi đang trong tư thế của chiêu này (id). */
+  stanceOf?: string;
   applyMark?: { id: string };
   /** Tiêu ấn: sát thương nhân thêm `1 + perMark × tầng`; `extraHit` = thêm một đòn phụ `extraHit × tầng` hệ số. */
   consumeMark?: { id: string; perMark?: number; extraHit?: number };

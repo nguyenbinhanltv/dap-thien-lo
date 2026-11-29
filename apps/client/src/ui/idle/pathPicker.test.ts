@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { IDLE_PATHS } from '@dtl/shared';
 import { createLocalIdleApi } from './api';
 import { PICKABLE_PATHS, isFreshChar, mainSkillOf } from './PathPicker';
 
 describe('chọn hướng tu', () => {
-  it('danh sách lấy từ dữ liệu, không có hướng cần mở khóa; mỗi hướng có chiêu chính', () => {
-    expect(PICKABLE_PATHS.map((p) => p.id)).toEqual(expect.arrayContaining(['kiem_tu', 'the_tu', 'dan_su']));
-    expect(PICKABLE_PATHS.every((p) => !p.unlock)).toBe(true);
+  it('danh sách = IDLE_PATHS của shared (kể cả hướng có unlock ở game cũ); mỗi hướng có chiêu chính', () => {
+    expect(PICKABLE_PATHS.map((p) => p.id).sort()).toEqual([...IDLE_PATHS].sort());
     for (const p of PICKABLE_PATHS) expect(mainSkillOf(p.id)).toBeTruthy();
   });
   it('API cục bộ: nhân vật mới chọn lại được, trùng hướng/sai id bị từ chối, cày rồi thì khóa', () => {

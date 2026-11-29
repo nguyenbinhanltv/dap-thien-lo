@@ -212,9 +212,22 @@
   {
     "id": "pl_hon_tu_mac_dinh",
     "path": "hon_tu",
+    "ult": {
+      "skill": "skl_tat_dau_thanh_binh",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
     "rules": [
       {
         "slot": 0,
+        "skill": "skl_te_phien",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 1,
         "skill": "skl_hoang_tuyen_dan",
         "when": {
           "kind": "targets_gte",
@@ -222,23 +235,140 @@
         }
       },
       {
-        "slot": 1,
-        "skill": "skl_am_hon_trieu",
+        "slot": 2,
+        "skill": "skl_am_phong",
         "when": {
           "kind": "targets_gte",
           "n": 2
         }
       },
       {
+        "slot": 3,
+        "skill": "skl_phe_hon",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pl_co_tu_mac_dinh",
+    "path": "co_tu",
+    "ult": {
+      "skill": "skl_co_trieu",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_nuoi_co",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_hoa_co_vuong",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
         "slot": 2,
-        "skill": "skl_suu_hon_thuat",
+        "skill": "skl_co_bao",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_tha_co",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pl_co_than_mac_dinh",
+    "path": "co_than",
+    "ult": {
+      "skill": "skl_co_than_nhat_kich",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_hoa_hinh",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_huyet_cu_ho",
+        "when": {
+          "kind": "hp_below",
+          "n": 0.6
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_hinh_chan",
+        "when": {
+          "kind": "targets_gte",
+          "n": 2
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_thai_co_quyen",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pl_cam_che_su_mac_dinh",
+    "path": "cam_che_su",
+    "ult": {
+      "skill": "skl_mau_don_cam",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_bo_tran",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_phien_thien_an",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_khon_tran",
         "when": {
           "kind": "ready"
         }
       },
       {
         "slot": 3,
-        "skill": "skl_phe_hon",
+        "skill": "skl_pha_diet_cam",
         "when": {
           "kind": "ready"
         }

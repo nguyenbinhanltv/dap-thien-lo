@@ -6,12 +6,12 @@ import type { MarkDef } from '../marks';
 import type { MonsterDef, SkillDef } from '../types';
 import type { IdleBasicHit, IdleEnemy, IdleMarkRule, IdleSkill, IdleSkillKind } from './simtypes';
 
-const KINDS: readonly IdleSkillKind[] = ['damage', 'aoe', 'line', 'dash', 'taunt', 'guard', 'shield', 'heal', 'hot', 'revive'];
+const KINDS: readonly IdleSkillKind[] = ['damage', 'aoe', 'line', 'dash', 'taunt', 'guard', 'shield', 'heal', 'hot', 'revive', 'summon', 'formation', 'stance'];
 
 const elemOf = (e: string | undefined): Element | undefined => ((ELEMENTS as readonly string[]).includes(e ?? '') ? (e as Element) : undefined);
 
 /** Chiêu có mô phỏng được không (kind hỗ trợ và không đòi tư thế). */
-export const idleSupports = (def: SkillDef): boolean => (KINDS as readonly string[]).includes(def.kind) && !def.stanceOf && !def.star;
+export const idleSupports = (def: SkillDef): boolean => (KINDS as readonly string[]).includes(def.kind);
 
 export function idleSkillFrom(def: SkillDef): IdleSkill | null {
   if (!idleSupports(def)) return null;
@@ -32,6 +32,10 @@ export function idleSkillFrom(def: SkillDef): IdleSkill | null {
   if (def.ult) s.ult = true;
   if (def.reduce !== undefined) s.reduce = def.reduce;
   if (def.duration !== undefined) s.duration = def.duration;
+  if (def.summon) s.summon = { count: def.summon.count, every: def.summon.every };
+  if (def.formation) s.formation = { power: def.formation.power, every: def.formation.every, arm: def.formation.arm, ...(def.formation.heal ? { heal: def.formation.heal } : {}) };
+  if (def.stance) s.stance = { ...(def.stance.reduce ? { reduce: def.stance.reduce } : {}), ...(def.stance.swap['skl_phi_kiem'] ? { basic: def.stance.swap['skl_phi_kiem'] } : {}) };
+  if (def.stanceOf) s.stanceOf = def.stanceOf;
   if (typeof def.stun === 'number') s.stun = def.stun;
   if (def.applyMark) s.applyMark = { id: def.applyMark.id };
   if (def.consumeMark) {
