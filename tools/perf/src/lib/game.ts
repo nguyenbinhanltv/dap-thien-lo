@@ -157,7 +157,7 @@ export const DV_FLOOR = process.env.DV_FLOOR || 'dark';
 
 export async function waitLevel(page: Page, level: string, settle = 4000): Promise<void> {
   await page.waitForFunction((lv) => window.__game?.shownLevel === lv, level, { timeout: 90_000, polling: 300 });
-  if (level === 'dien_vo' && DV_FLOOR !== 'room') {
+  if ((level === 'dien_vo' || level === 'dien_vo_v2') && DV_FLOOR !== 'room') {
     const ok = await page.evaluate((f) => window.__game!.labFloor(f), DV_FLOOR);
     if (!ok) throw new Error(`[waitLevel] không đặt được nền phòng "${DV_FLOOR}"`);
   }

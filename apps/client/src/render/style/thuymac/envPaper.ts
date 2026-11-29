@@ -87,8 +87,8 @@ export function thuyMacFloorMaterial(map: THREE.Texture, paper: THREE.Texture, g
 }
 
 /** Phủ loang nhạt và mép sân lên canvas sàn đã vẽ ô/ranh khu (nhân màu: mực vẫn là mực, giấy ngả xám nhẹ; chừa trắng giấy ở mép). */
-export function paintThuyMacWash(ctx: CanvasRenderingContext2D, ppm: number): void {
-  const W = DIEN_VO_HALF * 2 * ppm;
+export function paintThuyMacWash(ctx: CanvasRenderingContext2D, ppm: number, half: number = DIEN_VO_HALF): void {
+  const W = half * 2 * ppm;
   const r = rng(77);
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
@@ -292,8 +292,9 @@ export class ThuyMacBackdrop {
   readonly group = new THREE.Group();
   private own: { dispose(): void }[] = [];
 
-  constructor(heightAt: (x: number, z: number) => number, paper: THREE.Texture) {
-    const baseY = heightAt(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z - DIEN_VO_HALF) - 2;
+  /** `half`: nửa cạnh sàn (m): 24 cho Sandbox cũ, 28 cho Sandbox v2. */
+  constructor(heightAt: (x: number, z: number) => number, paper: THREE.Texture, half: number = DIEN_VO_HALF) {
+    const baseY = heightAt(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z - half) - 2;
     this.group.name = 'thuymac-backdrop';
     this.group.visible = false;
     const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false) => {
@@ -337,7 +338,7 @@ export class ThuyMacBackdrop {
           pos.push(x, heightAt(DIEN_VO_CENTER.x + x, DIEN_VO_CENTER.z + z) + SEA_LIFT, z);
           uvs.push((i / n) * 3, (j / n) * 3);
         }
-      const hole = DIEN_VO_HALF + 0.6;
+      const hole = half + 0.6;
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
           const cx = -R + (i + 0.5) * STEP;
@@ -377,11 +378,11 @@ export class ThuyMacBackdrop {
       for (const [sx, sz, dx, dz] of sides) {
         const nx = dx === 0 ? sx : 0;
         const nz = dz === 0 ? sz : 0;
-        const steps = DIEN_VO_HALF * 2;
+        const steps = half * 2;
         const base = pos.length / 3;
         for (let k = 0; k <= steps; k++) {
-          const px = sx * DIEN_VO_HALF + dx * k;
-          const pz = sz * DIEN_VO_HALF + dz * k;
+          const px = sx * half + dx * k;
+          const pz = sz * half + dz * k;
           const ox = px + nx * out;
           const oz = pz + nz * out;
           const h = heightAt(DIEN_VO_CENTER.x + px, DIEN_VO_CENTER.z + pz);
@@ -413,7 +414,7 @@ export class ThuyMacBackdrop {
       this.own.push(ctex, geo, mat);
     }
     // Lá vàng kim tuyến lác đác ở mép sân (một draw call).
-    const leaves = buildGoldLeaves(heightAt);
+    const leaves = buildGoldLeaves(heightAt, 90, half);
     this.group.add(leaves.mesh);
     this.own.push(leaves);
   }

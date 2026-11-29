@@ -201,6 +201,17 @@ describe('Sandbox v2: bot đi qua dốc, bậc, tường (stepMove dùng chung v
     expect(PLAYER_RADIUS).toBeGreaterThan(0);
   });
 
+  it('hố đám đông: vào được qua lối bắc, tường thấp chặn các cạnh khác', () => {
+    const z = dv2Zone('dam');
+    const s = at(z.x, z.z - z.hz! - 3);
+    for (let i = 0; i < 40; i++) stepMove(s, inp(0, -1), ctx); // đi nam (+z) qua lối vào
+    expect(s.z).toBeGreaterThan(z.z - 1);
+    const e = at(z.x + z.hx! - 2, z.z);
+    for (let i = 0; i < 60; i++) stepMove(e, inp(1, 0), ctx); // đi đông: tường chặn
+    expect(e.x).toBeLessThan(z.x + z.hx! - PLAYER_RADIUS + 0.01);
+    for (const p of DV2_CROWD) expect(collisionOf(DIEN_VO_V2_LEVEL).standY(p.x, p.z, 1e9)).toBe(-Infinity);
+  });
+
   it('chạy dọc Đường Thước 26 m không bị chặn (trụ đo đặt lệch 0,7 m)', () => {
     const s = at(DV2_RULER.x, DV2_RULER.z0);
     for (let i = 0; i < 90; i++) stepMove(s, inp(0, 1), ctx);

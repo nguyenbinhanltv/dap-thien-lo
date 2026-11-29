@@ -6,6 +6,8 @@ import type { Shape } from './collision';
 import { DIEN_VO_CENTER } from './props.dienvo';
 
 export const DIEN_VO_V2_LEVEL = 'dien_vo_v2';
+/** Level là phòng tập GM (Sandbox cũ `dien_vo` hoặc Sandbox v2). */
+export const isPracticeRoom = (id: string): boolean => id === 'dien_vo' || id === DIEN_VO_V2_LEVEL;
 /** Nửa cạnh sàn v2 (m): 56 × 56. */
 export const DV2_HALF = 28;
 export const DV2_CENTER = DIEN_VO_CENTER;
@@ -165,6 +167,23 @@ function perimeter(): Dv2Struct[] {
   ];
 }
 
+/** Tường thấp (0,9 m) quanh hố đám đông; chừa lối vào 3 m ở giữa cạnh bắc (phía Đường Chân). */
+function crowdWalls(): Dv2Struct[] {
+  const z = dv2Zone('dam');
+  const hx = z.hx!;
+  const hz = z.hz!;
+  const t = 0.2;
+  const wall = (id: string, x: number, zz: number, ax: number, az: number): Dv2Struct => ({ id, x, z: zz, hx: ax, hz: az, yaw: 0, rise0: 0.9, rise1: 0.9, walk: false, fly: 'pass' });
+  const sideW = (hx * 2 - 3) / 2;
+  return [
+    wall('dam_nam', z.x, z.z + hz, hx + t, t),
+    wall('dam_dong', z.x + hx, z.z, t, hz),
+    wall('dam_tay', z.x - hx, z.z, t, hz),
+    wall('dam_bac_tay', z.x - hx + sideW / 2, z.z - hz, sideW / 2, t),
+    wall('dam_bac_dong', z.x + hx - sideW / 2, z.z - hz, sideW / 2, t),
+  ];
+}
+
 // ---- Vật cần Tripo: chỉ kích thước (m), id ổn định để thay GLB về sau ----
 export interface Dv2PropDef {
   /** Rộng (x), sâu (z), cao (y) khi yaw = 0. */
@@ -270,6 +289,7 @@ export const DV2_STRUCTS: readonly Dv2Struct[] = [
   ...hill('doc20', 1292, 2.5, 20),
   ...stairs(),
   slab('bac_thap', 1308, HILL_Z, 0.75, HILL_W, 0.15),
+  ...crowdWalls(),
   ...perimeter(),
   ...propStructs(),
 ];
