@@ -249,13 +249,28 @@ const U: FxUniforms = { color: vec3(uColor), opacity: uOpacity, k: uK, a: uA, b:
  * Thủy Mặc: decal quái (nền vết nứt/vùng chuẩn bị) vốn alpha 0,1–0,3 để hợp nền tối; trên giấy sáng chìm hẳn nên nâng ×2,4 (trần 1).
  * Decal ĐỎ (vạch báo HPL2: màu có đỏ trội) nâng vừa ×2,0 (đỏ phủ trên thân mục tiêu: ×4,2 che 80%+) để đỏ #FF1F3D còn rõ chứ không nhạt thành hồng. Kiểu khác giữ nguyên.
  */
-function tmOpacity(kind: FxKind, o: THREE.Node, col: THREE.Node): THREE.Node {
+/** Vạch báo đỏ trên giấy (C6): cắt lớp loang alpha thấp (nền nứt thứ hai 0,1) để còn nét đỏ mảnh, bớt che thân. */
+const TM_RED_CUT = {
+  /** Vùng tròn (slam/chant): giữ nét mảnh alpha thấp; ruột rỗng rộng. */
+  big: { lo: 0.03, hi: 0.1, hole0: 0.45, hole1: 0.7 },
+  /** Dải/quạt (vạch đường, quét): nằm trọn trên thân nên chỉ giữ nét đậm nhất. */
+  small: { lo: 0.18, hi: 0.3, hole0: 0.35, hole1: 0.6 },
+};
+
+function tmOpacity(kind: FxKind, o: THREE.Node, u: FxUniforms): THREE.Node {
+  const col = u.color;
   if (!(FLAGS.thuymac && (kind === 'decal' || kind === 'decalTop' || kind === 'mapDecal' || kind === 'mapDecalTop'))) return o;
   const c = vec3(col as never);
   const redness = step(0.6, c.x.sub(c.y).sub(c.z));
   // Đỏ: đường cong CẮT (vết nứt/viền đậm, phần loang mờ bỏ) thay vì nhân đều: nhân đều chỉ phủ thêm lớp hồng nhạt lên thân (che tăng, nổi không tăng).
   const flat = min(o, float(1));
-  return mix(flat.mul(2.4).min(1), smoothstep(0.06, 0.22, flat).mul(0.62), redness) as unknown as THREE.Node;
+  // Ruột rỗng: thân mục tiêu đứng giữa vạch, nên chỉ vẽ vành ngoài (viền đỏ mảnh), không phủ đỏ lên thân.
+  // Decal mapped có `fxB.w` ≠ 0 khi là dải chữ nhật (tỉ lệ rộng/dài, âm) hoặc quạt (góc): vạch đường/quét nằm trọn trên thân nên dùng bộ ngưỡng NHỎ; vùng tròn (w = 0) dùng bộ LỚN.
+  const rad = uv().sub(0.5).mul(2).length();
+  const big = float(1).sub(step(0.0001, abs(u.b.w)));
+  const pick = (k: 'lo' | 'hi' | 'hole0' | 'hole1') => mix(float(TM_RED_CUT.small[k]), float(TM_RED_CUT.big[k]), big);
+  const hole = smoothstep(pick('hole0'), pick('hole1'), rad);
+  return mix(flat.mul(2.4).min(1), smoothstep(pick('lo'), pick('hi'), flat).mul(0.62).mul(hole), redness) as unknown as THREE.Node;
 }
 
 const EMPTY_GEO = new THREE.BufferGeometry();
@@ -280,7 +295,7 @@ export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   const custom = BUILDERS[kind]?.(U);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
-    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, U.color);
+    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, U);
   } else {
     const hot = float(1).sub(uK).pow(2).mul(0.25).add(1);
     m.colorNode = min(vec3(uColor).mul(s.boost).mul(hot), FX_MAX_HDR);
@@ -361,7 +376,7 @@ export function fxBatchMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   const custom = BUILDERS[kind]?.(batchNodes);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
-    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, batchNodes.color);
+    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, batchNodes);
   } else {
     const hot = float(1).sub(batchNodes.k).pow(2).mul(0.25).add(1);
     m.colorNode = min(batchNodes.color.mul(s.boost).mul(hot), FX_MAX_HDR);

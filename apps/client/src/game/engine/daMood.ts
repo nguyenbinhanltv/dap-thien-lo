@@ -8,6 +8,7 @@ import { tuneAtmosphere } from '../../render/atmosphere';
 import { GRADING, mixHex, mixPreset, type GradingPreset } from '../../render/grading';
 import { applyGrading, postParams } from '../../render/post';
 import { FLAGS } from '../../base/flags';
+import { THUYMAC } from '../../render/style/thuymac/env';
 import { skyTopOf } from '../../render/sky';
 import type { Game } from '../engine';
 
@@ -71,6 +72,10 @@ export function daMoodTint(wElite: number, wBoss: number): { w: number; color: n
   return { w: Math.min(1, e * 0.5 + b), color: mixHex(DA_TINT_ELITE, DA_TINT_BOSS, b) };
 }
 
+/** Thủy Mặc (C6): trên giấy sáng khung nhuộm đỏ sẫm đọc như vạch báo (HPL2: đỏ chỉ dành cho vạch báo quái), nên tinh anh/boss tối viền theo mực xám lục, boss đậm hơn. */
+const TM_TINT_ELITE = parseInt(THUYMAC.verdigris.slice(1), 16);
+const TM_TINT_BOSS = parseInt(THUYMAC.ink.slice(1), 16);
+
 const st = { level: '', elite: 0, boss: 0, applied: -1 };
 
 /** Gọi mỗi khung khi `?style=da`: tìm tinh anh/boss còn sống gần người chơi, trộn mượt (~0,4 s) rồi áp nếu đổi đáng kể. */
@@ -98,6 +103,7 @@ export function updateDaMood(eng: Game, dt: number, x: number, z: number): void 
   // Họa Cảnh không dùng sương: mood theo loại trận đi qua lớp nhuộm khung ở hậu kỳ (rẻ: hai uniform).
   if (FLAGS.painted) {
     const tint = daMoodTint(wE, wB);
+    if (FLAGS.thuymac) tint.color = mixHex(TM_TINT_ELITE, TM_TINT_BOSS, Math.min(1, wB));
     postParams.moodW.value = tint.w;
     postParams.moodTint.value.setHex(tint.color, THREE.LinearSRGBColorSpace);
   }
@@ -105,7 +111,9 @@ export function updateDaMood(eng: Game, dt: number, x: number, z: number): void 
   if (Math.abs(sig - st.applied) < 0.01) return;
   st.applied = sig;
   const p = daPreset(GRADING[eng.levelMood], wE, wB);
-  const top = mixHex(mixHex(skyTopOf(eng.levelMood), 0x14080e, 0.4 * wE * (1 - wB)), 0x1a0409, 0.7 * wB);
+  const top = FLAGS.thuymac
+    ? mixHex(skyTopOf(eng.levelMood), TM_TINT_BOSS, 0.25 * Math.max(wE * 0.5, wB))
+    : mixHex(mixHex(skyTopOf(eng.levelMood), 0x14080e, 0.4 * wE * (1 - wB)), 0x1a0409, 0.7 * wB);
   tuneAtmosphere(eng.scene, eng.env, p, eng.levelMood, top);
   applyGrading(p);
 }
