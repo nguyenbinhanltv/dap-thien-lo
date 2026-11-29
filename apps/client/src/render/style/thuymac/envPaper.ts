@@ -3,6 +3,7 @@ import { positionWorld, texture, uniform, uv, vec4 } from 'three/tsl';
 import { DIEN_VO_CENTER, DIEN_VO_HALF } from '@dtl/shared';
 import { THUYMAC } from './env';
 import { buildGoldLeaves, curbTexture } from './envBrush';
+import { onSbxBackdropTexture, SBX_BACKDROP_ASPECT, SBX_BACKDROP_IDS } from './backdropTex';
 
 /**
  * Phong cách C (Thủy Mặc Kim Tuyến), C1: GIẤY VÀ LOANG cho nền Sandbox `thuymac`.
@@ -312,14 +313,26 @@ export class ThuyMacBackdrop {
       m.name = 'thuymac-backdrop-card';
       this.group.add(m);
       this.own.push(tex, geo, mat);
+      return { m, t, w, h };
     };
     card(skyTexture(), 520, 190, 0, 60, -110, 0, 1, true);
     // Ba lớp núi: xa nhạt như loang nước, gần đậm có nét mực đứt khúc và thông.
-    card(ridgeTexture(11, { color: '#A5AAA1', alpha: 0.5, amp: 0.62, base: 0.8, pines: 0, line: 0 }), 260, 70, 0, 28, -74, 1);
+    const ridges = [
+      card(ridgeTexture(11, { color: '#A5AAA1', alpha: 0.5, amp: 0.62, base: 0.8, pines: 0, line: 0 }), 260, 70, 0, 28, -74, 1),
+      card(ridgeTexture(23, { color: '#7C8884', alpha: 0.62, amp: 0.5, base: 0.82, pines: 10, line: 0.35, gold: 4 }), 210, 52, 8, 17, -52, 3),
+      card(ridgeTexture(37, { color: THUYMAC.verdigris, alpha: 0.75, amp: 0.34, base: 0.88, pines: 26, line: 0.55, gold: 10 }), 170, 40, -6, 10, -37, 5),
+    ];
+    // Phông vẽ tay (e01–e03, `?room=v2`): ba lớp núi xa → gần đổi sang ảnh khi KTX2 về; chưa có ảnh thì giữ núi thủ tục. Chân ảnh nằm yên chỗ chân thẻ cũ.
+    this.own.push({ dispose: onSbxBackdropTexture((id, tex) => {
+      const r = ridges[SBX_BACKDROP_IDS.indexOf(id)];
+      if (!r) return;
+      r.t.value = tex;
+      const bottom = r.m.position.y - r.h / 2;
+      r.m.scale.y = r.w / SBX_BACKDROP_ASPECT / r.h;
+      r.m.position.y = bottom + (r.h * r.m.scale.y) / 2;
+    }) });
     card(mistTexture(5), 240, 40, 0, 12, -66, 2, 0.9);
-    card(ridgeTexture(23, { color: '#7C8884', alpha: 0.62, amp: 0.5, base: 0.82, pines: 10, line: 0.35, gold: 4 }), 210, 52, 8, 17, -52, 3);
     card(mistTexture(9), 200, 30, 0, 7, -44, 4, 0.85);
-    card(ridgeTexture(37, { color: THUYMAC.verdigris, alpha: 0.75, amp: 0.34, base: 0.88, pines: 26, line: 0.55, gold: 10 }), 170, 40, -6, 10, -37, 5);
     const SEA_LIFT = 0.16;
     {
       const tex = new THREE.CanvasTexture(seaTexture());

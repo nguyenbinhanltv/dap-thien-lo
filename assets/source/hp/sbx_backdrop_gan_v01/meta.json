@@ -1,0 +1,13 @@
+{
+  "id": "sbx_backdrop_gan_v01",
+  "kind": "backdrop",
+  "source": "codex",
+  "promptHash": "65122cef61d9",
+  "author": "codex (khử nền chroma + cắt + chuẩn kích thước bằng code: Claude)",
+  "file": "2d/sandbox/sbx_backdrop_gan_v01.png",
+  "license": "dự án sở hữu",
+  "date": "2026-11-30",
+  "color": "neutral",
+  "role": "env",
+  "note": "từ concept e03-phong (artifact phiên -328), lớp gần: vách mực đậm + thông hai bên"
+}
