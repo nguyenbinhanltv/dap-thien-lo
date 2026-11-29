@@ -3,10 +3,14 @@
 /** Số mẹo (khóa `ui.tip.1` … `ui.tip.<TIP_COUNT>`); `loadTips.test.ts` kiểm đủ chuỗi trong i18n. */
 export const TIP_COUNT = 12;
 
-/** Khóa mẹo thứ `i` (xoay vòng, chấp nhận số âm hoặc lớn). */
-export function tipKey(i: number): string {
-  const n = ((Math.floor(i) % TIP_COUNT) + TIP_COUNT) % TIP_COUNT;
-  return `ui.tip.${n + 1}`;
+/** Số mẹo của game idle (`?game=idle`, khóa `ui.tip.idle.1` … `ui.tip.idle.<IDLE_TIP_COUNT>`). */
+export const IDLE_TIP_COUNT = 6;
+
+/** Khóa mẹo thứ `i` (xoay vòng, chấp nhận số âm hoặc lớn); `idle` = bộ mẹo game idle thay cho bộ MMORPG cũ. */
+export function tipKey(i: number, idle = false): string {
+  const count = idle ? IDLE_TIP_COUNT : TIP_COUNT;
+  const n = ((Math.floor(i) % count) + count) % count;
+  return idle ? `ui.tip.idle.${n + 1}` : `ui.tip.${n + 1}`;
 }
 
 /** Mẹo đầu tiên theo hạt giống (đổi mỗi lần vào để không lặp một mẹo). */

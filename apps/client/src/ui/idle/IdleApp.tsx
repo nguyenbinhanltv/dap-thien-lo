@@ -28,6 +28,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   useEffect(() => {
     if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
   }, [api, claim]);
+  /** Ải cần mở sẵn khi sang tab Thí Luyện (nút "Đến Ải Chủ" ở màn Nâng cấp). */
+  const [focusStage, setFocusStage] = useState<string | undefined>();
   const [picked, setPicked] = useState(false);
   // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
   const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
@@ -49,10 +51,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         </div>
       </header>
       <Tabs label={I('nav')} value={tab} onChange={(id) => setTab(id as IdleTab)} tabs={(api.arena ? [...TABS, 'arena' as const] : TABS).map((id) => ({ id, label: I('tab.' + id) }))} />
-      <div className="idle-body">{tab === 'upgrade' && <UpgradeScreen api={api} goStage={() => setTab('stage')} />}
+      <div className="idle-body">{tab === 'upgrade' && <UpgradeScreen api={api} goStage={(id) => { setFocusStage(id); setTab('stage'); }} />}
         {tab === 'build' && <BuildScreen api={api} />}
         {tab === 'forge' && <ForgeScreen api={api} />}
-        {tab === 'stage' && <StageScreen api={api} />}
+        {tab === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
         {tab === 'arena' && api.arena && <ArenaScreen api={api.arena} />}</div>
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} />

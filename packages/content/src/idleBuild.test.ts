@@ -151,9 +151,9 @@ describe('idle: Ải từ dữ liệu', () => {
     expect({ w: r.winner, t: r.ticks, h: r.stats.hits, d: r.stats.dmgDealtA, td: r.stats.dmgDealtB }).toMatchInlineSnapshot(`
       {
         "d": 944,
-        "h": 59,
-        "t": 325,
-        "td": 22,
+        "h": 46,
+        "t": 291,
+        "td": 16,
         "w": "A",
       }
     `);

@@ -338,7 +338,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
         <span ref={pct}>0%</span>
       </p>
       <p className="ts-tip" key={tip} data-testid="load-tip">
-        <b>{t('ui.tip.label')}</b> {t(tipKey(tip))}
+        <b>{t('ui.tip.label')}</b> {t(tipKey(tip, FLAGS.gameIdle))}
       </p>
     </div>
   );

@@ -45,12 +45,12 @@ export interface RefGear {
 /** `early`: nhân ATK ở cấp ≤ 12, tăng tuyến tính về 1 ở cấp 24 (hướng có tư thế/triệu hồi mạnh sớm, chưa cần bù ở cấp cao). */
 export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number; early?: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
-  the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+  the_tu: { atk: 1.7, hp: 1.4, def: 1.4, reflect: 0.25, early: 0.78 },
   co_than: { atk: 1.5, hp: 1.4, def: 1.4, reflect: 0.25, early: 0.8 },
   co_tu: { atk: 1.3, hp: 1.0, def: 1.0, reflect: 0, early: 0.8 },
   cam_che_su: { atk: 1.7, hp: 1.05, def: 1.05, reflect: 0, early: 0.65 },
   hon_tu: { atk: 1.4, hp: 1.05, def: 1.05, reflect: 0, early: 0.8 },
-  dao_tu: { atk: 1.2, hp: 1.05, def: 1.05, reflect: 0 },
+  dao_tu: { atk: 1.2, hp: 1.05, def: 1.05, reflect: 0, early: 0.85 },
   loi_tu: { atk: 1.15, hp: 1.0, def: 1.0, reflect: 0 },
   dan_su: { atk: 1.45, hp: 1.1, def: 1.1, reflect: 0 },
 };
