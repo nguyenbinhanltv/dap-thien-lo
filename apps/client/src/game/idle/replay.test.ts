@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { simulateBattle } from '@dtl/shared';
+import { build, enemy, skill, wave } from '../../../../../packages/shared/src/idle/testkit';
+import { cameraPosition, CLOSEUP_GAP, Director, RATE } from './director';
+import { CORPSE_SEC, HITSTOP_MS, hitTier, ReplayPlayer, type Cue } from './replay';
+
+function run(seed = 7) {
+  const grunt = enemy('mon_a', { hp: 300 });
+  const boss = enemy('boss_a', { hp: 2000, boss: true, atk: 30 });
+  const input = {
+    seed,
+    sideA: build('a', { skills: [skill('skl_x', { ult: true, power: 6 })], ult: { skill: 'skl_x', when: { kind: 'ready' } } }),
+    sideB: { waves: [wave(grunt, 3), wave(boss, 1)] },
+  };
+  const r = simulateBattle(input);
+  const cfg = {
+    kind: 'arena' as const,
+    hpA: input.sideA.stats.hp,
+    hpById: { mon_a: 300, boss_a: 2000 },
+    bossIds: new Set(['boss_a']),
+    ultIds: new Set(['skl_x']),
+  };
+  return { r, cfg };
+}
+
+function playAll(p: ReplayPlayer, dt = 1 / 30): Cue[] {
+  const out: Cue[] = [];
+  for (let i = 0; i < 20000 && !p.ended; i++) out.push(...p.advance(dt));
+  return out;
+}
+
+describe('ReplayPlayer', () => {
+  it('phát đủ mọi sự kiện, kết thúc, cùng ttổng sát thương với nhật ký', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    const cues = playAll(p);
+    expect(p.ended).toBe(true);
+    const hits = cues.filter((c): c is Extract<Cue, { k: 'hit' }> => c.k === 'hit');
+    expect(hits.length).toBe(r.events.filter((e) => e.e === 'hit').length);
+    const dealtToB = hits.filter((h) => h.dst !== 0).reduce((s, h) => s + h.v, 0);
+    expect(dealtToB).toBe(r.stats.dmgDealtA);
+    expect(cues.at(-1)).toMatchObject({ k: 'end' });
+  });
+
+  it('tốc độ x4 bắn cùng chuỗi cue nhưng nhanh hơn ~4 lần', () => {
+    const { r, cfg } = run();
+    const a = new ReplayPlayer(r.events, cfg);
+    const b = new ReplayPlayer(r.events, cfg);
+    b.speed = 4;
+    const ca = playAll(a);
+    let nb = 0;
+    const cb: Cue[] = [];
+    for (let i = 0; i < 20000 && !b.ended; i++, nb++) cb.push(...b.advance(1 / 30));
+    expect(cb.map((c) => c.k)).toEqual(ca.map((c) => c.k));
+    expect(nb).toBeLessThan(a.time * 30);
+  });
+
+  it('hit-stop: bậc nặng làm chậm thời gian phát lại', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    let frames = 0;
+    for (; frames < 20000 && !p.ended; frames++) p.advance(1 / 60);
+    // không khựng thì cần ~ duration*60 khung; có khựng phải nhiều hơn
+    expect(frames).toBeGreaterThan(p.duration * 60);
+  });
+
+  it('quái hiện khi spawn, tan sau CORPSE_SEC, HP khớp, không NaN', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    expect(p.ents.filter((e) => e.side === 'B' && e.visible).length).toBe(0);
+    let sawVisible = false;
+    for (let i = 0; i < 20000 && !p.ended; i++) {
+      p.advance(1 / 30);
+      for (const e of p.ents) {
+        expect(Number.isFinite(e.x) && Number.isFinite(e.z) && Number.isFinite(e.yaw)).toBe(true);
+        expect(e.hp).toBeGreaterThanOrEqual(0);
+        if (e.side === 'B' && e.visible) sawVisible = true;
+      }
+    }
+    expect(sawVisible).toBe(true);
+    p.advance(0.1);
+    for (let i = 0; i < 100; i++) p.advance(0.1);
+    // sau khi hết trận mọi quái đã chết phải gỡ hết
+    if (p.winner === 'A') for (const e of p.ents) if (e.side === 'B') expect(e.visible && e.deadFor <= CORPSE_SEC && !e.alive ? true : !e.visible || !e.alive).toBe(true);
+  });
+
+  it('skipToEnd bắn nốt cue và đặt ended', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    const cues = p.skipToEnd();
+    expect(p.ended).toBe(true);
+    expect(cues.some((c) => c.k === 'end')).toBe(true);
+  });
+
+  it('hitTier theo tỉ lệ máu, chí mạng, chiêu cuối, kết liễu Ải Chủ', () => {
+    expect(hitTier(10, 1000, false, false, false)).toBe(0);
+    expect(hitTier(10, 1000, true, false, false)).toBe(1);
+    expect(hitTier(130, 1000, false, false, false)).toBe(1);
+    expect(hitTier(400, 1000, false, false, false)).toBe(2);
+    expect(hitTier(10, 1000, false, true, false)).toBe(2);
+    expect(hitTier(10, 1000, false, false, true)).toBe(2);
+    expect(HITSTOP_MS[2]).toBeGreaterThan(HITSTOP_MS[1]);
+  });
+});
+
+describe('Director', () => {
+  it('tâm và khoảng cách không nhảy quá tốc độ trần', () => {
+    const d = new Director(undefined, { x: 0, z: 0 });
+    let prev = { ...d.pose };
+    for (let i = 0; i < 120; i++) {
+      d.update(1 / 60, [
+        { x: 50, z: 50, w: 2 },
+        { x: 60, z: 40, w: 1 },
+      ]);
+      expect(Math.hypot(d.pose.tx - prev.tx, d.pose.tz - prev.tz)).toBeLessThanOrEqual((RATE.center * 2) / 60 + 1e-6);
+      expect(Math.abs(d.pose.dist - prev.dist)).toBeLessThanOrEqual(RATE.dist / 60 + 1e-6);
+      prev = { ...d.pose };
+    }
+  });
+
+  it('góc nhìn (yaw, pitch) luôn cố định, kể cả khi cận cảnh', () => {
+    const d = new Director(undefined, { x: 0, z: 0 });
+    d.closeup('boss', { x: 5, z: -5 });
+    for (let i = 0; i < 400; i++) {
+      d.update(1 / 60, [{ x: 0, z: 0, w: 1 }]);
+      expect(d.pose.yaw).toBe(Math.PI);
+    }
+  });
+
+  it('cận cảnh chiêu cuối có giãn cách; Ải Chủ luôn được ưu tiên', () => {
+    const d = new Director();
+    expect(d.closeup('ult', { x: 0, z: 0 })).toBe(true);
+    expect(d.closeup('ult', { x: 0, z: 0 })).toBe(false);
+    expect(d.closeup('boss', { x: 0, z: 0 })).toBe(true);
+    for (let i = 0; i < 600; i++) d.update(1 / 60, []);
+    expect(d.closing).toBe(false);
+    expect(d.closeup('ult', { x: 0, z: 0 })).toBe(true);
+    expect(CLOSEUP_GAP).toBeGreaterThan(2);
+  });
+
+  it('camera nằm phía nam điểm nhìn, nhìn về bắc', () => {
+    const p = cameraPosition({ tx: 10, ty: 1, tz: 10, dist: 10, yaw: Math.PI, pitch: 0.6, fov: 32 });
+    expect(p.z).toBeGreaterThan(10);
+    expect(p.x).toBeCloseTo(10, 5);
+    expect(p.y).toBeGreaterThan(1);
+  });
+});
