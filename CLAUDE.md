@@ -69,6 +69,7 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui`, cửa sổ Lệnh GM) |
 | `dien-vo-can-bang.md` | bàn cân bằng và sân boss của Diễn Võ Trường (V2e): `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase`, `/gm hp`, `/gm cast`, `/gm preset`, kênh `C.GM`/`S.GM`, `fight:check`, `leash:check`, việc cân bằng còn mở |
 | `painted.md` | tầng nền vẽ tay Họa Cảnh (`?style=painted`, nay là thành phần nền `FLAGS.painted` của Dạ Họa; kế hoạch đưa Họa Cảnh thuần thành mặc định đã dừng ngày 2026-11-27): ranh giới giấy phép, nguyên tắc, P1–P9 |
+| `chr-v4.md` | nhân vật v4 Tripo (nam/nữ 78 xương, `?chr=v4`): quy trình sinh clip mới → vào game (`chr-v4`, `chr-v4-stretch`, kịch bản `chrv4`), thư viện clip riêng từng giới, đòn thường kiếm tu bằng clip Tripo, kiếm lưng/tay, phần chưa làm |
 | `status.md` | hiện trạng tổng hợp và việc còn mở (cập nhật đồng bộ với `handbook/`) |
 
 Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc trong workflow `ci.yml`) kiểm mọi đường dẫn file nêu trong CLAUDE.md, README.md, handbook và skill đều tồn tại.
