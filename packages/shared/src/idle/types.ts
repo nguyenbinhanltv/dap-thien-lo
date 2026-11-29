@@ -27,6 +27,8 @@ export interface IdleRewardDef {
   shards?: Record<string, number>;
   /** Linh Trần. */
   linhTran?: number;
+  /** Trang bị rơi: mỗi lần nhận có xác suất `chance` rơi một món ô ngẫu nhiên, phẩm chất theo `weights` (6 số), ilvl = cấp quái. */
+  drop?: { chance: number; weights: number[] };
 }
 
 /** Khoáng Thạch: nguyên liệu rèn/cường hóa, gắn với một đại cảnh giới. */

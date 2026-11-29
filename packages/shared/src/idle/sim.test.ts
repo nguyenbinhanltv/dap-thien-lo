@@ -197,6 +197,20 @@ describe('idle: simulateBattle', () => {
     expect(taken(skill('sh', { kind: 'shield', power: 0.3, duration: 6, cd: 6, mp: 0 }))).toBeLessThan(none);
   });
 
+  it('phản sát thương: kẻ tấn công nhận lại một phần', () => {
+    const run = (reflect: number) =>
+      simulateBattle({
+        seed: 4,
+        maxSec: 20,
+        sideA: build('a', { stats: statBlock(10, { hp: 5000, atk: 1, reflect }) }),
+        sideB: { waves: [wave(enemy('m', { hp: 3000, atk: 100 }), 1)] },
+      });
+    const none = run(0);
+    const ref = run(0.5);
+    expect(ref.events.filter((e) => e.s === 'reflect').length).toBeGreaterThan(0);
+    expect(ref.stats.dmgDealtA).toBeGreaterThan(none.stats.dmgDealtA);
+  });
+
   it('PvP: cùng seed cho cùng kết quả; hai bên đều gây sát thương', () => {
     const mk = (): IdleBattleInput => ({
       seed: hashSeed('m', 'a', 'b'),
