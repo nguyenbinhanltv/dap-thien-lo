@@ -3,6 +3,7 @@ import {
   collisionOf,
   DIEN_VO_V2_LEVEL,
   DV2_ARENA_RINGS,
+  DV2_BUC_RISE,
   DV2_CENTER,
   DV2_CROWD,
   DV2_EXIT,
@@ -88,6 +89,17 @@ describe('Sandbox v2: level và layout', () => {
       expect(Math.abs(p.x - DV2_CENTER.x)).toBeLessThanOrEqual(DV2_HALF);
       expect(Math.abs(p.z - DV2_CENTER.z)).toBeLessThanOrEqual(DV2_HALF);
     }
+  });
+
+  it('bục boss: collider đi được khớp mặt bục (ép về DV2_BUC_RISE), đi từ nam vào giữa bục thì đứng trên mặt bục', () => {
+    const b = dv2Zone('boss');
+    const st = at(b.x, b.z + 11);
+    for (let i = 0; i < 400 && st.z > b.z; i++) stepMove(st, inp(0, 1), ctx); // mz = +1 đi về phía bắc (-z)
+    // đã đi vào giữa bục (z gần tâm) và chân nằm trên mặt bục
+    expect(Math.abs(st.z - b.z)).toBeLessThan(1.5);
+    expect(st.y - T.groundAt(st.x, st.z)).toBeCloseTo(DV2_BUC_RISE, 1) // mặt bục = đất tại tâm + 0,1; đất lệch nhẹ quanh tâm;
+    // mép ngoài đĩa (r = 8) vẫn là đất
+    expect(collisionOf(DIEN_VO_V2_LEVEL).standY(b.x, b.z + 8, 5)).toBe(-Infinity);
   });
 
   it('hố đám đông có 12 điểm trong khu, cách nhau ≥ 3 m', () => {
