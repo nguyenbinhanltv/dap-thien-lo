@@ -151,7 +151,7 @@ export async function runIdle(): Promise<void> {
   check('idle: server vẫn khỏe sau các đòn thử', h.ok);
   for (const x of [s2, s3]) {
     try {
-      await x.room.leave();
+      await Promise.race([x.room.leave(), W(500)]); // phòng đã bị server đóng thì leave() không bao giờ xong
     } catch {
       /* đã đóng */
     }

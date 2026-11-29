@@ -6,6 +6,7 @@ import { IDLE_DATA } from '@dtl/content/idle';
 import { sqlite } from '../db';
 import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
+import { PvpService } from './pvp';
 import { SqliteIdleStore } from './sqliteStore';
 import { MemoryIdleStore, type IdleStore } from './store';
 
@@ -34,6 +35,18 @@ export const idleService: IdleService = new IdleService({
         }
       : undefined,
 });
+
+/** Luận Đạo Đài (P6): cần SQLite (bảng pvp_*, ledger); với `IDLE_STORE=memory` thì không có (null). */
+export const pvpService: PvpService | null =
+  store instanceof SqliteIdleStore
+    ? new PvpService({
+        sqlite,
+        loadState: (id) => store.load(id),
+        secret: process.env.IDLE_PVP_SECRET || secret, // đặt IDLE_PVP_SECRET để dựng lại seed trận sau khi khởi động lại
+        ...(process.env.IDLE_PVP_MIN_LEVEL ? { minLevel: Math.max(1, Number(process.env.IDLE_PVP_MIN_LEVEL) || 16) } : {}),
+        onChanged: (id) => idleService.reload(id),
+      })
+    : null;
 
 export { IdleService } from './service';
 export type { IdleStore, IdleCommit } from './store';

@@ -22,6 +22,7 @@ import { runWardrobe } from './security/wardrobe';
 import { runKieu } from './security/kieu';
 import { runRatelimit } from './security/ratelimit';
 import { runIdle } from './security/idle';
+import { runPvp } from './security/pvp';
 import { testParamsChecks } from './security/testparams';
 import { type Ctx, gmAck, join, M, P, stats, W } from './security/lib';
 
@@ -71,6 +72,7 @@ async function main() {
   // SECURITY_ONLY=idle: chỉ chạy bài hub game idle (P4).
   if (process.env.SECURITY_ONLY === 'idle') {
     await runIdle();
+    await runPvp();
     console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
     process.exit(stats.failed ? 1 : 0);
   }
@@ -104,6 +106,7 @@ async function main() {
   await runWardrobe(ctx);
   await runKieu(ctx);
   await runIdle();
+  await runPvp();
   await runRatelimit(ctx);
   console.log(stats.failed ? `\n${stats.failed} mục HỎNG` : '\nTất cả đều ĐẠT');
   process.exit(stats.failed ? 1 : 0);
