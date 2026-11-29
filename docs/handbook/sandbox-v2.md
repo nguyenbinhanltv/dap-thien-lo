@@ -86,4 +86,4 @@ Lệnh: `pnpm shots roomperf --set sbx [--room v2 --query "style=thuymac&room=v2
 
 ### Texture sàn Codex (30/11): nguồn đã chuẩn bị, CHƯA vào game
 
-`tools/sbx-tiles/make_tiles.py` cắt concept d01/d06 thành 4 tấm lặp 1024² (`sbx_tex_{paper,earth,slate,water}_v01.png` ở `dtl-asset-source/2d/sandbox/`), meta ở `assets/source/hp/<id>/meta.json`; `pnpm sbx:check --require-files` ĐẠT cả 4. `toktx` 4.4.2 đã có ở `dtl-asset-source/tools/KTX-Software` (không cần cài). **Chưa làm** (chờ đường KTX2/VRAM của -327 vào main, tránh làm hai bộ nạp): nén KTX2, nạp vào `DienVoRoomV2` thay giấy thủ tục, `assets:push` R2. Bảng phông e01–e03 và d02–d05/d07 chưa xử lý.
+`tools/sbx-tiles/make_tiles.py` cắt concept d01/d06 thành 4 tấm lặp 1024² (`sbx_tex_{paper,earth,slate,water}_v01.png` trong thư mục nguồn asset (2d, sandbox)), meta ở `assets/source/hp/<id>/meta.json`; `pnpm sbx:check --require-files` ĐẠT cả 4. `toktx` 4.4.2 đã có ở `dtl-asset-source/tools/KTX-Software` (không cần cài). **Chưa làm** (chờ đường KTX2/VRAM của -327 vào main, tránh làm hai bộ nạp): nén KTX2, nạp vào `DienVoRoomV2` thay giấy thủ tục, `assets:push` R2. Bảng phông e01–e03 và d02–d05/d07 chưa xử lý.
