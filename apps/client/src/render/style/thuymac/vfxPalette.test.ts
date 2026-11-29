@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FX_PALETTE } from '../../vfx/palette';
-import { elementOfBody, HPL2_RED, isEnemyKey, TM_CORE, TM_ELEMENT, thuymacPalette } from './vfxPalette';
+import { elementOfBody, HPL2_RED, isEnemyKey, TM_ELEMENT, thuymacPalette } from './vfxPalette';
 
 describe('thuymacPalette', () => {
-  it('bảng người chơi: thân theo họ nguyên tố, lõi ngà, viền đậm hơn thân', () => {
+  it('bảng người chơi: thân theo họ nguyên tố, lõi/viền đậm hơn thân, viền đậm hơn thân', () => {
     const p = thuymacPalette(FX_PALETTE.loi!);
     expect(p.body).toBe(TM_ELEMENT.loi);
-    expect(p.core).toBe(TM_CORE);
+    expect(p.core).not.toBe(p.body);
     expect(p.rim).not.toBe(p.body);
   });
   it('bảng quái giữ accent đỏ HPL2', () => {

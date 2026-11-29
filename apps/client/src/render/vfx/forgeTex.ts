@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, atan, clamp, float, floor, fract, length, max, min, mix, smoothstep, step, texture, uv, vec2, vec3 } from 'three/tsl';
+import { abs, atan, clamp, dot, float, floor, fract, length, max, min, mix, smoothstep, step, texture, uv, vec2, vec3 } from 'three/tsl';
 import {
   FORGE_ATLAS_IDS,
   FORGE_DECALS,
@@ -9,6 +9,7 @@ import {
   FORGE_FLIP_SHEET_COLS,
   FORGE_FLIP_SHEET_ROWS,
 } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import type { FxUniforms, N } from './common';
 
 /**
@@ -115,7 +116,9 @@ export function mapDecalNodes(U: FxUniforms): { color: N; opacity: N } {
     max(smoothstep(half.sub(0.12), half.sub(0.03), ang), smoothstep(0.88, 0.97, r)).mul(fan),
     max(smoothstep(0.84, 0.97, abs(p.x)), smoothstep(0.94, 0.99, along)).mul(strip),
   ).mul(mask);
-  const srcRgb = s.rgb;
+  // Thủy Mặc Kim Tuyến: tranh vùng nổ các hệ (không phải vạch báo, idx 0) hạ bão hòa về xám mực và tối bớt để khớp giấy; vạch báo giữ nguyên màu.
+  const tmLum = dot(s.rgb, vec3(0.3, 0.59, 0.11));
+  const srcRgb: N = FLAGS.thuymac ? mix(mix(s.rgb, vec3(tmLum, tmLum, tmLum), 0.6).mul(0.7), s.rgb, float(1).sub(step(0.5, idx))) : s.rgb;
   const base = srcRgb.mul(tint).mul(heat.mul(0.55).add(0.7)).mul(bright);
   const edgeCol = U.b.xyz.mul(1.6);
   const lit = mix(base, edgeCol, edge.mul(1.0));
