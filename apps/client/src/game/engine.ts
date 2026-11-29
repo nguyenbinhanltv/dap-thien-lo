@@ -123,7 +123,8 @@ import { SkillPoses } from './combat/skillPose';
 import { SkillFx } from './fx/skillFx';
 import { SuyFx } from './fx/suyFx';
 import { groundAt } from '../base/levelCtx';
-import { PF_TRIBULATION } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, type Dv2LightId, PF_TRIBULATION } from '@dtl/shared';
+import { applyDv2Light } from './world/dv2Light';
 import { MonFx } from './fx/monFx';
 import { HitFx, hitScaleOf } from './fx/hitFx';
 import { EnvFx, type EnvGate } from './fx/envFx';
@@ -1196,6 +1197,12 @@ export class Game {
     if (!b) return true;
     for (const k of Object.keys(b)) this.labStyle(k, b[k]!);
     return true;
+  }
+
+  /** Sandbox v2: chọn mốc sáng của buồng sáng (`som|trua|chieu`), `null` = mood gốc. Chỉ ở máy mình. */
+  labLight(id: Dv2LightId | null): boolean {
+    if (!this.env || this.shownLevel !== DIEN_VO_V2_LEVEL) return false;
+    return applyDv2Light(this.env, id);
   }
 
   labFloor(id: string): boolean {

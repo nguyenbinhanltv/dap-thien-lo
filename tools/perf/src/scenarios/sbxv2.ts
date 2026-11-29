@@ -42,6 +42,17 @@ export default {
       await pg.evaluate(([d, p]) => window.__game!.labCamSet(d!, p!), [v.dist ?? 22, v.pitch ?? 40]);
       await snap(pg, r.out, `${floor}-${v.id}.png`, { wait: 900 });
     }
+    // Ba mốc sáng của buồng sáng trên cùng một khung (sàn đấu, camera mặc định của phòng).
+    if (!only || only === 'anh-sang') {
+      await gm(pg, 'tp 1317 969', 2600).catch(() => undefined);
+      await pg.evaluate(() => window.__game!.labCamSet(16, 38));
+      for (const id of ['som', 'trua', 'chieu']) {
+        const ok = await pg.evaluate((l) => window.__game!.labLight(l as 'som'), id);
+        if (!ok) throw new Error(`không đặt được mốc sáng ${id}`);
+        await snap(pg, r.out, `${floor}-anh-sang-${id}.png`, { wait: 700 });
+      }
+      await pg.evaluate(() => window.__game!.labLight(null));
+    }
     const i = await info(pg);
     console.log(`[sbxv2] ${floor}: draw ${i.drawCalls}, tam giác ${i.triangles}, texture ${i.textures}`);
     await gm(pg, 'labreset', 1200);

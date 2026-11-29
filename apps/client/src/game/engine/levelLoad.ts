@@ -73,6 +73,7 @@ import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { kieuIndex, startKieuRoomFx } from '../fx/kieuRoomFx';
 import { DienVoRoom } from '../world/dienVoRoom';
 import { DienVoRoomV2 } from '../world/dienVoRoomV2';
+import { resetDv2Light } from '../world/dv2Light';
 import { LANTERN_LIGHT, QUALITY, isWebGPU, isWorldRoom } from './common';
 import { DA_FLAME, DA_LAMP_K } from './daMood';
 import type { Game } from '../engine';
@@ -492,6 +493,7 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
       font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
     });
     eng.scene.add(eng.vdWonders.group);
+    resetDv2Light();
     if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE);
   }
   if (id === 'dien_vo') {
