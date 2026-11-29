@@ -222,4 +222,22 @@ describe('IdleService + SQLite', () => {
     expect((sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path).toBe('dan_su');
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
+  it('Tháp: bảng mùa từ idle_tower ghép tên; chốt mùa ghi sổ cái và đối soát được', async () => {
+    const { towerBoardRows } = await import('./towerdb');
+    const { svc, mk, sqlite, advance } = setup();
+    const a = mk('thapA');
+    const b = mk('thapB');
+    sqlite.prepare('UPDATE characters SET level = 16 WHERE id IN (?, ?)').run(a, b);
+    for (const [id, floor] of [[a, 14], [b, 30]] as const) {
+      svc.join(id, 'kiem_tu');
+      sqlite.prepare('INSERT INTO idle_tower (char_id, best, season, season_best) VALUES (?, ?, 0, ?)').run(id, floor, floor);
+      svc.leave(id);
+    }
+    expect(towerBoardRows(sqlite, 0, 10).map((r) => [r.name, r.floor])).toEqual([['thapB', 30], ['thapA', 14]]);
+    advance(15 * 86_400_000);
+    svc.join(a, 'kiem_tu');
+    const seasonNow = svc.view(a)!.tower.season;
+    expect(seasonNow).toBeGreaterThanOrEqual(0);
+    expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+  });
 });

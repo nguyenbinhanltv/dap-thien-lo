@@ -2215,6 +2215,7 @@
   "idle.tower.last.win": "Qua Tầng {n}, còn {hp}% máu.",
   "idle.tower.last.lose": "Thất bại ở Tầng {n}. Lượt leo kết thúc.",
   "idle.tower.newbest": "Kỷ lục mới của mùa",
+  "idle.tower.settled": "Mùa trước bạn lên tới Tầng {floor}: nhận {linh} Linh Thạch và {ores} Khoáng.",
   "idle.tower.reward.hint": "Thưởng chỉ nhận một lần cho mỗi tầng mỗi mùa, nhiều nhất ở các tầng {n}, 20, 30…",
   "idle.err.tower_over": "Chưa có lượt leo Tháp, hãy bắt đầu lượt mới.",
   "idle.err.level": "Chưa đủ cấp.",

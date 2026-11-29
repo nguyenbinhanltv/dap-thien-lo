@@ -30,6 +30,8 @@ export const IDLE_C = {
   TOWER: 'idle.tower',
   /** Chọn hướng tu: chỉ khi nhân vật còn mới (`isFreshIdleChar`, view `pathLocked` = false); đặt lại Pháp Lệnh/ult mặc định. */
   PATH: 'idle.path',
+  /** Bảng Đạp Thiên Tháp của mùa hiện tại (cả nhóm); trả qua `IDLE_S.TOWER_BOARD`. */
+  TOWER_BOARD: 'idle.tower.board',
 } as const;
 
 /** Tin server → client. */
@@ -38,6 +40,7 @@ export const IDLE_S = {
   RES: 'idle.s.res',
   /** Nhật ký một trận để phát lại. */
   BATTLE: 'idle.s.battle',
+  TOWER_BOARD: 'idle.s.tower.board',
 } as const;
 
 export type IdleErr =
@@ -79,7 +82,7 @@ export interface IdleViewState {
   pathLocked: boolean;
   /** @deprecated Giữ cho UI cũ: `options` = `IDLE_PATHS`, `free` = !pathLocked, `cost` luôn 0. Dùng `pathLocked`. */
   pathChange: { options: string[]; free: boolean; cost: number };
-  tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number };
+  tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number; settled?: { season: number; floor: number; linhThach: number; ores: number } };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
   lc: { dps: number; ehp: number; lc: number };
   /** Giờ máy chủ (ms) lúc gửi. */
@@ -152,7 +155,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
   | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
-  | { t: typeof IDLE_C.PATH; reqId: number; path: string };
+  | { t: typeof IDLE_C.PATH; reqId: number; path: string }
+  | { t: typeof IDLE_C.TOWER_BOARD; reqId: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -209,6 +213,8 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.FARM_STOP:
     case IDLE_C.HARVEST:
     case IDLE_C.HARVEST_ACK:
+      return { t: type, reqId };
+    case IDLE_C.TOWER_BOARD:
       return { t: type, reqId };
     case IDLE_C.PATH:
       if (!isId(payload.path)) return null;

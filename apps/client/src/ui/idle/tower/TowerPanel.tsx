@@ -42,6 +42,11 @@ export function TowerPanel({ api }: { api: IdleApi }) {
           <b>{I('tower.floor', { n: tw.allTime })}</b>
         </div>
         <p className="idle-note">{I('tower.rule', { elite: TOWER_ELITE_EVERY, boss: TOWER_BOSS_EVERY, max: TOWER_MAX_FLOOR })}</p>
+        {tw.settled && (
+          <p className="idle-note" data-testid="idle-tower-settled">
+            {I('tower.settled', { floor: tw.settled.floor, linh: tw.settled.linhThach, ores: tw.settled.ores })}
+          </p>
+        )}
         {locked ? (
           <p className="idle-note">{I('tower.need', { n: tw.minLevel })}</p>
         ) : !api.tower ? (

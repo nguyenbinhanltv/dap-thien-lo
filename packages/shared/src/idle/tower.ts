@@ -50,6 +50,27 @@ export function towerLadder(floor: number, stageCount: number, baseIdx = 0): { s
 /** Chỉ số đợt thường (0..3) trong danh sách đợt của Ải cho tầng thường. */
 export const towerWaveIdx = (floor: number): number => (Math.floor(floor) - 1) % 4;
 
+/** Số hàng tối đa của bảng Tháp. */
+export const TOWER_BOARD_SIZE = 20;
+/** Tầng thấp nhất để nhận thưởng mùa. */
+export const TOWER_SEASON_MIN_FLOOR = 5;
+
+export interface IdleTowerBoardRow {
+  rank: number;
+  name: string;
+  floor: number;
+  mine: boolean;
+}
+
+/**
+ * Thưởng cuối mùa theo kỷ lục mùa (nhận một lần khi sang mùa mới): Linh Thạch `20 × tầng`, Khoáng của cảnh giới nhân vật `2 × ⌈tầng/5⌉`,
+ * mỗi mốc 50 tầng thêm 10 Khoáng. Dưới `TOWER_SEASON_MIN_FLOOR` không có thưởng.
+ */
+export function towerSeasonReward(floor: number): { linhThach: number; ores: number } {
+  if (floor < TOWER_SEASON_MIN_FLOOR) return { linhThach: 0, ores: 0 };
+  return { linhThach: 20 * floor, ores: 2 * Math.ceil(floor / 5) + 10 * Math.floor(floor / 50) };
+}
+
 /**
  * Thưởng một tầng lần đầu vượt kỷ lục mùa (người chơi chỉ nhận một lần mỗi tầng mỗi mùa → không cày lặp được).
  * Dựng từ thưởng một trận của Ải tương ứng: bỏ Tu Vi (Tháp không phải đường lên cấp), nhân Linh Thạch/Khoáng, tầng boss ×3.
