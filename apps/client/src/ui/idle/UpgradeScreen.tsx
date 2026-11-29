@@ -77,8 +77,7 @@ export function UpgradeScreen({ api, goStage }: { api: IdleApi; goStage: () => v
                 variant="primary"
                 disabled={full || v.linhThach < cost}
                 onClick={() => {
-                  const r = api.km(k);
-                  setErr(r.ok ? null : r.err);
+                  void Promise.resolve(api.km(k)).then((r) => setErr(r.ok ? null : r.err));
                 }}
               >
                 {full ? I('km.cap') : I('km.buy', { cost: fmt(cost) })}

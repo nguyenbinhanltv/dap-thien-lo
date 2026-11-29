@@ -3,7 +3,7 @@
 // Ánh xạ: level/xp/gold = cấp/Tu Vi/Linh Thạch; materials `kt_*` = Khoáng; blueprints.shards; stage_progress.best; boss_clears;
 // farm_stage = "<Ải>:<Tầng>"; kinh_mach, tactics = JSON; `idle_state` = JSON { seq, lastReq, items } (trang bị đang mặc + bộ đếm).
 import type Database from 'better-sqlite3';
-import { IDLE_GEAR_SLOTS, newCharState, xpNeed, type GearItem, type IdleCharState } from '@dtl/shared';
+import { IDLE_GEAR_SLOTS, newCharState, xpNeed, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
 import { applyIdleDelta, type IdleDelta } from '../idledb/store';
 import type { IdleCommit, IdleStore } from './store';
 
@@ -52,6 +52,34 @@ export class SqliteIdleStore implements IdleStore {
     if (!r) return st;
     const base = this.build(charId, { ...r, idle_state: '' });
     return { ...base, path: r.path || path, lastSettleTs: now, seq: 0, lastReq: -1, items: st.items, farm: null };
+  }
+
+  /** Xác nhận đã nhận báo cáo Thu Hoạch: xóa dòng `idle_report`. */
+  ackReport(charId: number): void {
+    this.sqlite.prepare('DELETE FROM idle_report WHERE char_id = ?').run(charId);
+  }
+
+  /** Báo cáo Thu Hoạch chưa xác nhận (bảng `idle_report`, do `settleOffline` ghi); chỉ đọc, xóa khi `ackReport`. */
+  peekReport(charId: number): IdleHarvestReport | null {
+    const r = this.sqlite.prepare('SELECT data FROM idle_report WHERE char_id = ?').get(charId) as { data: string } | undefined;
+    if (!r) return null;
+    const d = parse<Record<string, unknown>>(r.data, {});
+    const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    const rec = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as object).filter(([, x]) => typeof x === 'number')) as Record<string, number> : {});
+    if (typeof d.stageId !== 'string') return null;
+    return {
+      seconds: n(d.secs),
+      capped: d.capped === true,
+      runs: n(d.runs),
+      stage: d.stageId,
+      tier: n(d.tier),
+      fellBack: d.fellBack === true,
+      tuVi: n(d.tuVi),
+      linhThach: n(d.linhThach),
+      ores: rec(d.ores),
+      shards: rec(d.shards),
+      levelsGained: Math.max(0, n(d.levelTo) - n(d.levelFrom)),
+    };
   }
 
   commit(c: IdleCommit): boolean {

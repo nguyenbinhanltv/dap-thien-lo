@@ -24,6 +24,7 @@ export const idleService: IdleService = new IdleService({
     store instanceof SqliteIdleStore
       ? (charId, now) => {
           const out = settleOffline(sqlite, charId, now, {
+            seed: (id, last) => idleService.seedFor('offline', id, last),
             profile: (c) => {
               const st = store.load(c.charId);
               return st ? idleService.farmProfileOf(st) : null;

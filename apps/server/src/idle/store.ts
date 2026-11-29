@@ -1,5 +1,5 @@
 // Giao diện lưu trạng thái idle. Bản dev/test: `MemoryIdleStore`. Worker DB thay bằng SQLite (một transaction: trạng thái + sổ cái + khóa idempotency).
-import type { IdleCharState } from '@dtl/shared';
+import type { IdleCharState, IdleHarvestReport } from '@dtl/shared';
 
 export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'forge' | 'km' | 'tactics' | 'offline';
 
@@ -22,6 +22,10 @@ export interface IdleStore {
   load(charId: number): IdleCharState | null;
   /** Trạng thái khởi tạo cho nhân vật chưa có trạng thái idle (store quan hệ nhận cấp/Tu Vi/Linh Thạch đang có). Không có thì dùng `newCharState`. */
   initial?(charId: number, path: string, now: number): IdleCharState;
+  /** Xem báo cáo Thu Hoạch offline chưa xác nhận (không xóa). */
+  peekReport?(charId: number): IdleHarvestReport | null;
+  /** Xác nhận đã nhận báo cáo: xóa. */
+  ackReport?(charId: number): void;
   /** Áp commit nguyên tử. Trả false nếu `expectSeq` lệch hoặc khóa đã dùng. */
   commit(c: IdleCommit): boolean;
 }

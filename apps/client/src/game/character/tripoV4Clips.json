@@ -159,7 +159,7 @@
         "duration": 2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.437
+        "refSpeed": 0.232
       },
       "get_up": {
         "duration": 2,

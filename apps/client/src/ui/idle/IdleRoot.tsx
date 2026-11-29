@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react';
+import { ROOM_IDLE } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
+import { Game } from '../../game/engine';
+import { IdleApp } from './IdleApp';
+import { type IdleApi, idleApi, setIdleApi } from './api';
+import { I } from './common';
+import { connectRemoteIdle } from './remote';
+import './idle.css';
+
+/**
+ * Gốc UI game idle (`?game=idle`): vào room `idle` của server thật rồi dựng `IdleApp`. `?idle=mock` dùng API cục bộ (không server).
+ * Hướng tu lúc tạo trạng thái: `?path=kiem_tu|the_tu` (chỉ có tác dụng với nhân vật chưa có trạng thái idle).
+ */
+export function IdleRoot() {
+  const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? idleApi() : null));
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (FLAGS.idleMock) return;
+    let closed = false;
+    let close: (() => void) | null = null;
+    void (async () => {
+      try {
+        const path = new URLSearchParams(location.search).get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu';
+        const room = await Game.join(ROOM_IDLE, { path });
+        const conn = await connectRemoteIdle(room);
+        if (closed) return conn.close();
+        close = conn.close;
+        setIdleApi(conn.api);
+        setApi(conn.api);
+      } catch {
+        if (!closed) setFailed(true);
+      }
+    })();
+    return () => {
+      closed = true;
+      close?.();
+    };
+  }, []);
+  if (!api)
+    return (
+      <div className="idle-ui idle-shell" data-testid="idle-connecting">
+        <p className="idle-note" role={failed ? 'alert' : 'status'}>
+          {I(failed ? 'remote.error' : 'remote.connecting')}
+        </p>
+      </div>
+    );
+  return <IdleApp api={api} />;
+}

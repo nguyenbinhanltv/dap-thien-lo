@@ -24,6 +24,8 @@ export interface IdleRun {
   cfg: ReplayConfig;
   /** Nhãn hiển thị cho HUD thử. */
   label: string;
+  /** Số thứ tự trận do server gán (`IdleBattleMsg.id`); trận thử không có. */
+  battleId?: number;
 }
 
 /** Mô phỏng một trận Thí Luyện/Ải Chủ bằng build tham chiếu của `idle:balance`. */

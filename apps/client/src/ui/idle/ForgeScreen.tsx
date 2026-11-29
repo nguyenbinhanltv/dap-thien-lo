@@ -64,11 +64,12 @@ export function ForgeScreen({ api }: { api: IdleApi }) {
           const odds = best ? forgeQualityOdds(best.bp, best.lv) : [];
           const why: IdleErr | null = !best || !cost ? 'locked' : (v.ores[best.bp.ore] ?? 0) < cost.ore ? 'ore' : v.linhThach < cost.linhThach ? 'linh_thach' : null;
           const run = (count: number) => {
-            const r = api.forge(slot, count);
-            if (r.ok) {
-              setOut({ slot, made: r.made, dLc: r.lcAfter - r.lcBefore });
-              setErr(null);
-            } else setErr(r.err);
+            void Promise.resolve(api.forge(slot, count)).then((r) => {
+              if (r.ok) {
+                setOut({ slot, made: r.made, dLc: r.lcAfter - r.lcBefore });
+                setErr(null);
+              } else setErr(r.err);
+            });
           };
           return (
             <div className="idle-bp" key={slot} data-locked={best ? undefined : '1'} data-testid={'idle-bp-' + slot}>

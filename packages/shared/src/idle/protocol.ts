@@ -20,6 +20,10 @@ export const IDLE_C = {
   KM: 'idle.km',
   /** Thử Ải Chủ một lần. */
   BOSS: 'idle.boss',
+  /** Xem báo cáo Thu Hoạch offline chưa xác nhận (null nếu không có). */
+  HARVEST: 'idle.harvest',
+  /** Xác nhận đã nhận báo cáo Thu Hoạch (server mới xóa báo cáo; rớt mạng trước đó thì lần sau vẫn nhận lại). */
+  HARVEST_ACK: 'idle.harvest.ack',
 } as const;
 
 /** Tin server → client. */
@@ -64,12 +68,40 @@ export interface IdleViewState {
   lc: { dps: number; ehp: number; lc: number };
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
+  /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
+  lastReq: number;
+}
+
+/** Một món vừa rèn (kết quả `idle.forge`). */
+export interface IdleForgeMade {
+  item: GearItem;
+  /** Đã mặc (tốt hơn món đang mặc). */
+  equipped: boolean;
+}
+
+/** Báo cáo Thu Hoạch offline (từ `settleOffline`). */
+export interface IdleHarvestReport {
+  seconds: number;
+  capped: boolean;
+  runs: number;
+  stage: string;
+  tier: number;
+  fellBack: boolean;
+  tuVi: number;
+  linhThach: number;
+  ores: Record<string, number>;
+  shards: Record<string, number>;
+  levelsGained: number;
 }
 
 export interface IdleRes {
   reqId: number;
   ok: boolean;
   err?: IdleErr;
+  /** `idle.forge`: các món vừa rèn. */
+  made?: IdleForgeMade[];
+  /** `idle.harvest`: báo cáo (null = không có gì để nhận). */
+  harvest?: IdleHarvestReport | null;
 }
 
 export interface IdleBattleMsg {
@@ -98,7 +130,9 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.TACTICS; reqId: number; tactics: IdleTacticRule[]; ult?: { skill: string; when: IdleTacticCond } }
   | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
   | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
-  | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number };
+  | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
+  | { t: typeof IDLE_C.HARVEST; reqId: number }
+  | { t: typeof IDLE_C.HARVEST_ACK; reqId: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -153,6 +187,8 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       if (!isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
       return { t: type, reqId, stage: payload.stage, tier: payload.tier };
     case IDLE_C.FARM_STOP:
+    case IDLE_C.HARVEST:
+    case IDLE_C.HARVEST_ACK:
       return { t: type, reqId };
     case IDLE_C.TACTICS: {
       const tactics = parseRules(payload.tactics);

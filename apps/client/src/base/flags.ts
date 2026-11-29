@@ -139,6 +139,8 @@ interface Flags {
   labuiV2: boolean;
   /** `?game=idle`: game idle auto-battler (docs/handbook/idle-design.md); mặc định tắt tới cổng G3. */
   gameIdle: boolean;
+  /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
+  idleMock: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -163,6 +165,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
+  idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); mặc định tắt, game cũ vẫn chạy' },
   labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
@@ -257,6 +260,7 @@ export function readFlags(search: string): Flags {
     skillsV2: q.get('skills') === 'v2',
     labuiV2: q.get('labui') === 'v2',
     gameIdle: q.get('game') === 'idle',
+    idleMock: q.get('idle') === 'mock',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),

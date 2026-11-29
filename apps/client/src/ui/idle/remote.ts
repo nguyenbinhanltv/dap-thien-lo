@@ -1,0 +1,147 @@
+/**
+ * `IdleApi` nói chuyện với server thật qua room `idle` (HubRoom, P4). Client chỉ gửi ý định; trạng thái (`IDLE_S.STATE`) và nhật ký trận
+ * (`IDLE_S.BATTLE`) do server đẩy. Lệnh trả `Promise` giải bằng `IDLE_S.RES` cùng `reqId` (hết 8 s → `internal`).
+ * `reqId` bắt đầu từ `lastReq + 1` của server và tăng dần (server từ chối `reqId` ≤ `lastReq`, chống gửi lại sau khi rớt mạng).
+ */
+import type { Room } from 'colyseus.js';
+import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleViewState } from '@dtl/shared';
+import type { ApiResult, ForgeMade, IdleApi } from './api';
+
+const REQ_TIMEOUT_MS = 8000;
+const SETTLE_WAIT_MS = 2500;
+
+export interface RemoteIdle {
+  api: IdleApi;
+  /** Đóng kết nối. */
+  close(): void;
+}
+
+/** Chờ trạng thái đầu tiên rồi dựng API. Lỗi nếu quá `timeoutMs` chưa có trạng thái. */
+export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<RemoteIdle> {
+  return new Promise((resolve, reject) => {
+    let view: IdleViewState | null = null;
+    let last: IdleBattleMsg | null = null;
+    let reqId = 0;
+    const subs = new Set<() => void>();
+    const pending = new Map<number, (r: IdleRes) => void>();
+    const bossWaiters: ((b: IdleBattleMsg) => void)[] = [];
+    const notify = (): void => subs.forEach((f) => f());
+    const timer = setTimeout(() => reject(new Error('idle: không nhận được trạng thái từ server')), timeoutMs);
+
+    const send = (type: string, payload: Record<string, unknown>): Promise<IdleRes> =>
+      new Promise((res) => {
+        const id = ++reqId;
+        const t = setTimeout(() => {
+          pending.delete(id);
+          res({ reqId: id, ok: false, err: 'internal' });
+        }, REQ_TIMEOUT_MS);
+        pending.set(id, (r) => {
+          clearTimeout(t);
+          res(r);
+        });
+        room.send(type, { reqId: id, ...payload });
+      });
+    /** Chờ trạng thái phản ánh yêu cầu `id` (server gửi RES trước rồi STATE). */
+    const settled = (id: number): Promise<void> =>
+      new Promise((res) => {
+        if ((view?.lastReq ?? -1) >= id) return res();
+        const done = (): void => {
+          if ((view?.lastReq ?? -1) >= id) {
+            subs.delete(done);
+            clearTimeout(t);
+            res();
+          }
+        };
+        const t = setTimeout(() => {
+          subs.delete(done);
+          res();
+        }, SETTLE_WAIT_MS);
+        subs.add(done);
+      });
+    const fail = (err: IdleErr | undefined): { ok: false; err: IdleErr } => ({ ok: false, err: err ?? 'internal' });
+    const simple = async (type: string, payload: Record<string, unknown> = {}): Promise<ApiResult> => {
+      const r = await send(type, payload);
+      if (!r.ok) return fail(r.err);
+      await settled(r.reqId);
+      return { ok: true };
+    };
+
+    room.onMessage(IDLE_S.STATE, (s: IdleViewState) => {
+      view = s;
+      reqId = s.lastReq > reqId || reqId - s.lastReq > 500 ? s.lastReq : reqId;
+      clearTimeout(timer);
+      notify();
+    });
+    room.onMessage(IDLE_S.RES, (r: IdleRes) => {
+      // reqId bị từ chối (lệch với server): đồng bộ lại bộ đếm từ trạng thái mới.
+      if (!r.ok && r.err === 'bad_msg') room.send(IDLE_C.STATE, {});
+      const f = pending.get(r.reqId);
+      if (f) {
+        pending.delete(r.reqId);
+        f(r);
+      }
+    });
+    room.onMessage(IDLE_S.BATTLE, (b: IdleBattleMsg) => {
+      last = b;
+      if (b.kind === 'boss') bossWaiters.splice(0).forEach((f) => f(b));
+      notify();
+    });
+    room.onMessage('*', () => {});
+
+    const api: IdleApi = {
+      remote: true,
+      view: () => view as IdleViewState,
+      subscribe(fn) {
+        subs.add(fn);
+        return () => subs.delete(fn);
+      },
+      battle: () => last,
+      async forge(slot, count) {
+        const lcBefore = view?.lc.lc ?? 0;
+        const r = await send(IDLE_C.FORGE, { slot, count });
+        if (!r.ok) return fail(r.err);
+        await settled(r.reqId);
+        const made: ForgeMade[] = (r.made ?? []).map((m) => ({ item: m.item, equipped: m.equipped }));
+        return { ok: true, made, lcBefore, lcAfter: view?.lc.lc ?? lcBefore };
+      },
+      km: (line) => simple(IDLE_C.KM, { line }),
+      tactics: (tactics, ult) => simple(IDLE_C.TACTICS, { tactics, ...(ult ? { ult } : {}) }),
+      farmStart: (stage, tier) => simple(IDLE_C.FARM_START, { stage, tier }),
+      farmStop: () => simple(IDLE_C.FARM_STOP),
+      async boss(stage, tier) {
+        // RES tới trước rồi tới nhật ký trận (cùng tick): đăng ký chờ trước khi gửi để không lỡ.
+        const got = new Promise<IdleBattleMsg | null>((res) => {
+          const t = setTimeout(() => res(null), REQ_TIMEOUT_MS);
+          bossWaiters.push((b) => {
+            clearTimeout(t);
+            res(b);
+          });
+        });
+        const r = await send(IDLE_C.BOSS, { stage, tier });
+        if (!r.ok) {
+          bossWaiters.pop();
+          return fail(r.err);
+        }
+        const battle = await got;
+        if (!battle) return fail('internal');
+        await settled(r.reqId);
+        return { ok: true, battle };
+      },
+      tickFarm: () => null,
+      ackHarvest: () => void send(IDLE_C.HARVEST_ACK, {}),
+      async claimHarvest() {
+        const r = await send(IDLE_C.HARVEST, {});
+        return r.ok ? (r.harvest ?? null) : null;
+      },
+    };
+    // Xin trạng thái một lần nữa phòng khi tin đầu tới trước lúc đăng ký (server trả lại ngay).
+    room.send(IDLE_C.STATE, {});
+    const ready = (): void => {
+      if (view) {
+        clearTimeout(timer);
+        resolve({ api, close: () => void room.leave() });
+      } else setTimeout(ready, 30);
+    };
+    ready();
+  });
+}
