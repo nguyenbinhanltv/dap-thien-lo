@@ -1,5 +1,5 @@
 {
-  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v02.glb (mỗi giới một file; tên giống nhau ở cả hai). Chọn 29/11 từ file new1/new2 bằng trang xem + hash; lý do ở docs/handbook/chr-v4.md.",
+  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v03.glb (nếu có, ngược lại rig_v02.glb; mỗi giới một file). 18 clip nền chọn 29/11; 12 clip chiến đấu idle thêm 30/11 (victory…ult_the). `retargetFrom`: giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới (nam thiếu knockdown). Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
   "clips": {
     "idle": {
       "name": "Relaxed standing idle, in place, weight shifts slowly from one "
@@ -54,6 +54,44 @@
     },
     "emote_bow": {
       "name": "Start relaxed standing, bring right fist into the open left pal"
+    },
+    "victory": {
+      "name": "Start in combat stance, victory pose: flick an invisible sword "
+    },
+    "enter_arena": {
+      "name": "Calm confident walk forward three steps then settle into combat"
+    },
+    "cast_aoe": {
+      "name": "Start in combat stance, raise both hands overhead gathering ene"
+    },
+    "cast_buff": {
+      "name": "Start in combat stance, bring two fingers to the forehead, brie"
+    },
+    "ult_kiem": {
+      "name": "Start in combat stance, leap slightly up, spin once with an inv"
+    },
+    "stunned_loop": {
+      "name": "Dazed stunned loop, swaying unsteadily with head lolling, arms "
+    },
+    "knockdown": {
+      "name": "Start in combat stance, knocked backward off the feet, lands on",
+      "retargetFrom": "nu"
+    },
+    "get_up": {
+      "name": "Start lying on the back on the ground, roll to one knee and sta",
+      "reverse": true
+    },
+    "fist_1": {
+      "name": "Start in boxing-like martial stance with fists raised, fast str"
+    },
+    "fist_2": {
+      "name": "Start in fist martial stance, powerful left hook followed by a "
+    },
+    "fist_3": {
+      "name": "Start in fist martial stance, step in and deliver a heavy two-h"
+    },
+    "ult_the": {
+      "name": "Start in fist martial stance, stomp the ground hard, then jump "
     }
   }
 }

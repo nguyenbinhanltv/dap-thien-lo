@@ -4,17 +4,17 @@ Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật ng
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
-| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb` (39 clip, 20 khác nhau) | `…/chr_v4_nu/tripo/rig_v02.glb` (20 clip riêng của nữ) |
+| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: 50 clip, 31 khác nhau; pipeline ưu tiên `rig_v03`, không có thì `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
 | Tam giác LOD0/1/2 | 23 816 / 11 908 / 4 762 | 24 483 / 11 991 / 4 799 |
 | Texture | 3 × KTX2 2048² (màu, normal, ORM) | như nam |
 | Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`), cao ~0,98 m | cùng tên xương, khác vài cm và khác quay cục bộ |
 | Hiển thị | cao 1,78 m | cao 1,68 m |
 
-Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu` (18 clip, ~0,4 MB mỗi cái; khung quay xương hai giới khác nhau nên không dùng chéo): `idle, idle_combat, walk, run, attack, attack_2, attack_3, cast, dodge, hit_light, hit_heavy, death, jump, meditate, fly_idle, draw, sheathe, emote_bow`. Đã bỏ: clip `idle` 15 s mặc định của Tripo, thế thủ cũ che mặt, `small leap` (attack_3 cũ) và mọi bản trùng bit.
+Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu` (30 clip từ 30/11, ~0,6 MB mỗi cái; khung quay xương hai giới khác nhau nên không dùng chéo): `idle, idle_combat, walk, run, attack, attack_2, attack_3, cast, dodge, hit_light, hit_heavy, death, jump, meditate, fly_idle, draw, sheathe, emote_bow`. Đã bỏ: clip `idle` 15 s mặc định của Tripo, thế thủ cũ che mặt, `small leap` (attack_3 cũ) và mọi bản trùng bit.
 
 ## Quy trình người dùng sinh clip mới → vào game
 
-1. Trên Tripo sinh/tải lại GLB nam (rig + clip) và nữ (chỉ rig nếu không đổi). Đè vào `rig_v02.glb` của hai thư mục nguồn ở trên (file có rig + clip riêng của từng giới).
+1. Trên Tripo sinh/tải lại GLB nam (rig + clip) và nữ (chỉ rig nếu không đổi). Thả vào `rig_v03.glb` (hoặc đè `rig_v02.glb`) của hai thư mục nguồn ở trên (file có rig + clip riêng của từng giới).
 2. `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list`: liệt kê clip **khác nhau** (gộp các bản có hậu tố số (`.001`, `.002`, `.003`) trùng bit; Tripo thường trả bản sao y hệt chứ không phải biến thể) kèm gợi ý tên clip game theo tiền tố prompt.
 3. Sửa `tools/asset-pipeline/data/chr-v4-clips.json` (tên clip game → TÊN clip nguồn; tên có ở cả hai giới; không có tên thì script dừng).
 4. `pnpm --filter @dtl/asset-pipeline run chr-v4`: dựng `assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4_nam,anim_tripo_v4_nu}.glb` và `apps/client/src/game/character/tripoV4Clips.json` (theo giới: thời lượng, `hitAt` của đòn, tốc độ chân `refSpeed`, số bước chân; sinh tự động, đừng sửa tay).
@@ -22,6 +22,31 @@ Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu
 6. Chụp kiểm: `pnpm --filter @dtl/perf exec tsx src/chrv4.ts --out <thư mục> [--query style=thuymac] [--g m,f]`.
 
 Script `chr-v4.ts` làm gì với clip: lấy mẫu lại (30 fps, idle 15 fps), chỉ giữ kênh quay (+ dịch của `Hip`) và bỏ track trùng thế nghỉ (còn ~23 xương động), **khép vòng** cho clip lặp (`idle, idle_combat, walk, run, fly_idle, meditate`: 25% khung cuối trượt về khung đầu; walk/run gốc lệch 5° ở tay giữa đầu và cuối clip), đo `refSpeed` (tốc độ bàn chân chạm đất) và `hitAt` (lúc tay phải/hai tay nhanh nhất) từ FK.
+
+## Clip chiến đấu cho game idle (30/11)
+
+12 clip mới trong cả hai thư viện (số đo `tripoV4Clips.json`, ở nhịp gốc): `victory` (3,0 s), `enter_arena` (2,0 s, đi ba bước rồi vào thế chiến), `cast_aoe` (hitAt 1,17 s, giơ hai tay quá đầu), `cast_buff` (0,53 s, hai ngón lên trán), `ult_kiem` (1,33 s, bật xoay), `stunned_loop` (lặp, choáng), `knockdown` (ngã ngửa), `get_up` (nằm → quỳ → đứng), `fist_1` (0,47 s), `fist_2` (0,37 s, móc trái), `fist_3` (0,30 s, đánh chưởng hai tay), `ult_the` (0,30 s, giậm đất). `hitAt` đo bằng tay nhanh nhất (hai tay với `TWO_HAND_HITS`). Clip cũ không đổi (hash tên, đo lại ra cùng số).
+
+- **`knockdown` của nam**: Tripo chưa sinh, nên pipeline lấy clip nữ rồi retarget theo quay thế giới (`retargetFrom: "nu"` trong `chr-v4-clips.json`; `retargetFrame` đổi quay xương và dịch Hip qua không gian thế giới, nhân tỉ lệ độ cao Hip). Kiểm bằng ảnh: nam nằm đúng mặt đất như nữ. Khi người dùng sinh bản nam thật thì bỏ `retargetFrom`.
+- **`get_up`**: Tripo trả clip chạy ngược prompt (đứng → nằm), nên khai `reverse: true` (đảo thời gian); khung đầu `get_up` khớp khung cuối `knockdown`.
+- Độ lệch pose khung vào/ra so với `idle_combat` trung bình 16-34° (clip cũ 19-35°) nên dùng blend như clip cũ.
+
+### Ánh xạ sự kiện trận idle → clip (`apps/client/src/game/character/idleClips.ts`)
+
+Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleCuesOfEvent(ev, ctx, basicIdx, aliveA)` dịch một `IdleEvent` thành `{idx, cue, school}`, `idleClipFor(cue, school)` ra `{clip, loop, then}`, `idleClipTiming(clip, g, hitSec)` ra `{rate, lead}` để khung trúng (`hitAt`) rơi đúng `hitAt` của đòn/chiêu (kẹp nhịp 0,8–2,2), `idleClipSeconds`.
+
+| Sự kiện | Cue | Clip |
+| --- | --- | --- |
+| `spawn` phe A | enter | `enter_arena` |
+| `hit` không `s` (đòn thường), đếm theo thực thể | basic i | kiếm tu `attack, attack_2, attack_3`; thể tu `fist_1, fist_2, fist_3` (vòng lặp) |
+| `cast` (id → kind/ult qua `ctx.skill`) | skill | `ult` → `ult_kiem` (kiếm) / `ult_the` (thể); `damage` → `cast` (kiếm) / `fist_3` (thể); `line` → `attack_3` / `fist_2`; `aoe` → `cast_aoe`; `dash` → `dodge`; `taunt, guard, shield, heal, hot` → `cast_buff` |
+| `hit` lên `b` | hurt | `hit_light` (chí mạng: `hit_heavy`) |
+| `stun` | stun | `stunned_loop` (lặp) |
+| `death` | death | `death` (giữ khung cuối) |
+| `end` thắng `A` | win | `victory` (người còn sống) |
+| (sân khấu tự gọi) | knockdown, getUp | `knockdown` rồi `get_up` |
+
+Môn phái khác ngoài `kiem_tu`/`the_tu` rơi về giọng kiếm tu. Trang xem clip + bảng khung ở artifact phiên -337 (`chr-v4-idle-clips.html`, `chr-v4-idle-sheet-*.png`).
 
 ## Thêm bộ trang phục (đợt 2)
 
