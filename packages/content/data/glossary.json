@@ -981,15 +981,28 @@
       "dp_ho_uyen_huyen_thiet": "Đồ Phổ Huyền Thiết Hộ Uyển"
     },
     "stages": {
-      "ai_ngung_khi_1": "Tập Khí Cốc",
-      "ai_ngung_khi_2": "Thanh Mạch Hạp",
-      "ai_truc_co_1": "Huyền Thiết Nguyên"
+      "ai_nk_1": "Tập Khí Cốc",
+      "ai_nk_2": "Thanh Mạch Hạp",
+      "ai_nk_3": "Thạch Viên Lĩnh",
+      "ai_nk_4": "Kiếm Linh Đài",
+      "ai_nk_5": "Khai Mạch Nguyên",
+      "ai_nk_6": "Hộ Mạch Quan",
+      "ai_nk_7": "Kinh Hoa Quan",
+      "ai_tc_1": "Vân Hạc Nguyên",
+      "ai_tc_2": "Cốt Vệ Đạo",
+      "ai_kd_1": "Thạch Tượng Cốc"
     },
     "bosses": {
-      "ac_han_giao": "Hàn Giao Thủ Ải",
-      "ac_kiem_khoi_10": "Kiếm Khôi Gác Ải",
-      "ac_kiem_khoi": "Kiếm Khôi Phá Cảnh",
-      "ac_huyet_lang_vuong": "Huyết Lang Vương Ải"
+      "ac_nk_1": "Hàn Giao Thủ Ải",
+      "ac_nk_2": "Kiếm Khôi Thủ Ải",
+      "ac_nk_3": "Huyết Lang Vương Thủ Ải",
+      "ac_nk_4": "Thú Mộ Tướng Thủ Ải",
+      "ac_nk_5": "Địa Mạch Long Thủ Ải",
+      "ac_nk_6": "Thạch Tâm Khôi Vương Thủ Ải",
+      "ac_nk_7": "Thôn Mạch Ngô Công Vương Phá Cảnh",
+      "ac_tc_1": "Kính Nguyệt Chân Quân Thủ Ải",
+      "ac_tc_2": "Vân Hải Kinh Vương Phá Cảnh",
+      "ac_kd_1": "Vô Diện Thần Quân Thủ Ải"
     }
   }
 }

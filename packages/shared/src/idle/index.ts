@@ -5,3 +5,4 @@ export * from './rng';
 export * from './cc';
 export * from './formulas';
 export * from './sim';
+export * from './adapt';

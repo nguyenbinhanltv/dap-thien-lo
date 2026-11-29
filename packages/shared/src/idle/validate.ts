@@ -11,6 +11,7 @@ import {
   type IdleBossDef,
   type IdleOreDef,
   type IdleRewardDef,
+  type IdleTacticCond,
   type IdleStageDef,
   type IdleTacticPreset,
 } from './types';
@@ -172,14 +173,20 @@ export function idleDataErrors(d: IdleData, ctx: IdleCtx): string[] {
     if (!ctx.pathIds.has(t.path)) e.push(`${w}: hướng tu ${t.path} không tồn tại`);
     if (t.rules.length === 0 || t.rules.length > TACTIC_SLOTS) e.push(`${w}: cần 1..${TACTIC_SLOTS} luật`);
     for (const s of dupes(t.rules.map((r) => String(r.slot)))) e.push(`${w}: khe ${s} trùng`);
-    for (const r of t.rules) {
-      if (!(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < TACTIC_SLOTS)) e.push(`${w}: khe ${r.slot} ngoài 0..${TACTIC_SLOTS - 1}`);
-      if (!ctx.skillIds.has(r.skill)) e.push(`${w}: chiêu ${r.skill} không tồn tại`);
-      const c = r.when;
+    const condErr = (c: IdleTacticCond): void => {
       if (!TACTIC_COND_KINDS.includes(c.kind)) e.push(`${w}: điều kiện ${c.kind} không hợp lệ`);
       if (c.kind === 'targets_gte' && !(Number.isInteger(c.n) && (c.n as number) >= 2)) e.push(`${w}: targets_gte cần n nguyên >= 2`);
       if ((c.kind === 'hp_below' || c.kind === 'mp_gte') && !(typeof c.n === 'number' && c.n > 0 && c.n < 1)) e.push(`${w}: ${c.kind} cần n trong (0,1)`);
       if (c.kind === 'mark_has' && !c.mark) e.push(`${w}: mark_has cần mark`);
+    };
+    if (t.ult) {
+      if (!ctx.skillIds.has(t.ult.skill)) e.push(`${w}: chiêu ult ${t.ult.skill} không tồn tại`);
+      condErr(t.ult.when);
+    }
+    for (const r of t.rules) {
+      if (!(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < TACTIC_SLOTS)) e.push(`${w}: khe ${r.slot} ngoài 0..${TACTIC_SLOTS - 1}`);
+      if (!ctx.skillIds.has(r.skill)) e.push(`${w}: chiêu ${r.skill} không tồn tại`);
+      condErr(r.when);
     }
   }
   return e;

@@ -2,17 +2,24 @@
   {
     "id": "pl_kiem_tu_mac_dinh",
     "path": "kiem_tu",
+    "ult": {
+      "skill": "skl_van_kiem_quy_tong",
+      "when": {
+        "kind": "ready"
+      }
+    },
     "rules": [
       {
         "slot": 0,
-        "skill": "skl_van_kiem_quy_tong",
+        "skill": "skl_hoanh_kiem_pha_mach",
         "when": {
-          "kind": "target_elite"
+          "kind": "targets_gte",
+          "n": 3
         }
       },
       {
         "slot": 1,
-        "skill": "skl_hoanh_kiem_pha_mach",
+        "skill": "skl_thien_kiem_vu",
         "when": {
           "kind": "targets_gte",
           "n": 3
@@ -22,13 +29,12 @@
         "slot": 2,
         "skill": "skl_phi_kiem_truy_hon",
         "when": {
-          "kind": "mark_has",
-          "mark": "kiem_an"
+          "kind": "ready"
         }
       },
       {
         "slot": 3,
-        "skill": "skl_phi_kiem_truy_hon",
+        "skill": "skl_kiem_khi_tram",
         "when": {
           "kind": "ready"
         }
@@ -38,18 +44,25 @@
   {
     "id": "pl_the_tu_mac_dinh",
     "path": "the_tu",
+    "ult": {
+      "skill": "skl_kim_cuong_bat_hoai",
+      "when": {
+        "kind": "hp_below",
+        "n": 0.5
+      }
+    },
     "rules": [
       {
         "slot": 0,
-        "skill": "skl_kim_cuong_bat_hoai",
+        "skill": "skl_kim_chung_tran",
         "when": {
           "kind": "hp_below",
-          "n": 0.5
+          "n": 0.6
         }
       },
       {
         "slot": 1,
-        "skill": "skl_tran_son_an",
+        "skill": "skl_thiet_quyen_chan_dia",
         "when": {
           "kind": "targets_gte",
           "n": 2
@@ -58,6 +71,13 @@
       {
         "slot": 2,
         "skill": "skl_thiet_bich_xung",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_tran_son_an",
         "when": {
           "kind": "ready"
         }

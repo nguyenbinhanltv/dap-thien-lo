@@ -45,6 +45,7 @@ describe('idle: dữ liệu mẫu', () => {
   it('bắt Ải Chủ: enrage ngoài khoảng, Đột Phá không ở tầng cuối, cơ chế thiếu mốc', () => {
     const d = clone();
     d.bosses[0]!.enrageSec = 10;
+    d.bosses[1]!.tier = 5;
     d.bosses[1]!.breakthrough = true;
     d.bosses[2]!.mechanics = [{ kind: 'heal', value: 0.1 }];
     const t = idleDataErrors(d, ctx).join('\n');
