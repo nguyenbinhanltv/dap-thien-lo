@@ -50,8 +50,8 @@ export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: numbe
   co_tu: { atk: 1.3, hp: 1.0, def: 1.0, reflect: 0, early: 0.8 },
   cam_che_su: { atk: 1.7, hp: 1.05, def: 1.05, reflect: 0, early: 0.65 },
   hon_tu: { atk: 1.4, hp: 1.05, def: 1.05, reflect: 0, early: 0.8 },
-  dao_tu: { atk: 1.2, hp: 1.05, def: 1.05, reflect: 0, early: 0.85 },
-  loi_tu: { atk: 1.15, hp: 1.0, def: 1.0, reflect: 0 },
+  dao_tu: { atk: 1.32, hp: 1.1, def: 1.1, reflect: 0, early: 0.85 },
+  loi_tu: { atk: 1.22, hp: 1.0, def: 1.0, reflect: 0 },
   dan_su: { atk: 1.45, hp: 1.1, def: 1.1, reflect: 0 },
 };
 

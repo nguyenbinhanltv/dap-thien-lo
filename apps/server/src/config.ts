@@ -27,6 +27,10 @@ const wantDevBypass = process.env.AUTH_DEV_BYPASS === '1';
 // Chốt chặn: đăng nhập thử (ai cũng vào được, có lệnh GM) không bao giờ bật ở production
 // hoặc khi đã cấu hình đăng nhập Google, kể cả khi lỡ mang theo file .env.local.
 const devBypassBlocked = process.env.NODE_ENV === 'production' || googleClientId !== '';
+const wantIdleGm = process.env.IDLE_DEV_GM === '1';
+if (wantIdleGm && devBypassBlocked) {
+  log.warn('[config] IDLE_DEV_GM=1 bị bỏ qua vì đang ở production hoặc đã cấu hình GOOGLE_CLIENT_ID.');
+}
 if (wantDevBypass && devBypassBlocked) {
   log.warn('[config] AUTH_DEV_BYPASS=1 bị bỏ qua vì đang ở production hoặc đã cấu hình GOOGLE_CLIENT_ID.');
 }
@@ -42,6 +46,8 @@ export const config = {
   clientDist: path.join(REPO_ROOT, 'apps', 'client', 'dist'),
   /** Số người tối đa mỗi kênh của bản đồ thế giới. Đầy thì tự mở kênh mới. */
   maxClients: Math.max(1, Number(process.env.MAX_CLIENTS ?? 50)),
+  /** Lệnh GM của game idle (`idle.gm`: level, gold, ore, tower, pvp) cho dev/QA. Cùng chốt chặn với `devBypass`: không bao giờ bật ở production. */
+  idleDevGm: wantIdleGm && !devBypassBlocked,
   /** Bật room hub idle (`idle`). IDLE_ENABLED=0 để tắt. */
   idle: process.env.IDLE_ENABLED !== '0',
   /**

@@ -171,6 +171,44 @@ describe('IdleService', () => {
     advance(BOSS_COOLDOWN_MS + 1);
   });
 
+  it('hạ Ải Chủ khi đang cày chính Ải đó: giữ Tầng cao nhất đã thắng, không rơi về Tầng 1', () => {
+    const { svc, store } = mk();
+    svc.join(1);
+    const s = svc.sessions.get(1)!;
+    for (const st of [s.st, store.states.get(1)!]) {
+      st.best.ai_nk_1 = 14;
+      st.level = 5;
+      st.farm = { stage: 'ai_nk_1', tier: 1, batch: 0 };
+      for (const it of Object.values(st.items)) Object.assign(it, { ilvl: 40, q: 4 });
+    }
+    const a = svc.handle(1, { t: IDLE_C.BOSS, reqId: 1, stage: 'ai_nk_1', tier: 10 });
+    expect(a.battles[0]!.winner).toBe('A');
+    expect((store.states.get(1) as IdleCharState).farm?.tier).toBe(14);
+  });
+
+  it('lệnh GM idle: tắt thì gm_off; bật thì đặt cấp/tiền/Khoáng/kỷ lục Tháp và ghi sổ cái', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'gold', n: 5 }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    let id = 1;
+    const gm = (cmd: 'level' | 'gold' | 'ore' | 'tower', n: number, oid?: string) => svc.handle(1, { t: IDLE_C.GM, reqId: id++, cmd, n, ...(oid ? { id: oid } : {}) }).res;
+    expect(gm('level', 30)?.ok).toBe(true);
+    expect(gm('gold', 5000)?.ok).toBe(true);
+    expect(gm('ore', 100, 'kt_thanh_mach')?.ok).toBe(true);
+    expect(gm('ore', 1, 'khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('level', 99)).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('tower', 20)?.ok).toBe(true);
+    const st = store.states.get(1) as IdleCharState;
+    expect(st.level).toBe(30);
+    expect(st.linhThach).toBe(5000);
+    expect(st.ores.kt_thanh_mach).toBe(100);
+    expect(st.tower?.floor).toBe(20);
+    expect(store.ledger.filter((l) => l.kind === 'gm').length).toBe(4);
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);

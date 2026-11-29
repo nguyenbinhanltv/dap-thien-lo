@@ -2231,6 +2231,7 @@
   "idle.err.level": "Chưa đủ cấp.",
   "idle.err.same_path": "Đang theo hướng tu này rồi.",
   "idle.err.path_locked": "Hướng tu đã chọn, không đổi được nữa.",
+  "idle.err.gm_off": "Lệnh GM đang tắt.",
   "idle.hud.tier": "Tầng {n}",
   "idle.hud.wave": "đợt {n}/{max}",
   "idle.hud.enrage": "cuồng nộ",

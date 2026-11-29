@@ -11,7 +11,7 @@
     "mechanics": [],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 405,
+      "tuVi": 162,
       "linhThach": 72,
       "ores": {
         "kt_thanh_mach": [
@@ -32,7 +32,7 @@
       }
     },
     "repeat": {
-      "tuVi": 41,
+      "tuVi": 338,
       "linhThach": 18
     }
   },
@@ -59,7 +59,7 @@
     ],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 810,
+      "tuVi": 324,
       "linhThach": 144,
       "ores": {
         "kt_thanh_mach": [
@@ -80,7 +80,7 @@
       }
     },
     "repeat": {
-      "tuVi": 82,
+      "tuVi": 676,
       "linhThach": 36
     }
   },
@@ -102,7 +102,7 @@
     ],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 1125,
+      "tuVi": 450,
       "linhThach": 96,
       "ores": {
         "kt_thanh_mach": [
@@ -123,7 +123,7 @@
       }
     },
     "repeat": {
-      "tuVi": 113,
+      "tuVi": 375,
       "linhThach": 24
     }
   },
@@ -150,7 +150,7 @@
     ],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 2250,
+      "tuVi": 900,
       "linhThach": 192,
       "ores": {
         "kt_thanh_mach": [
@@ -171,7 +171,7 @@
       }
     },
     "repeat": {
-      "tuVi": 226,
+      "tuVi": 750,
       "linhThach": 48
     }
   },
@@ -193,7 +193,7 @@
     ],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 2205,
+      "tuVi": 882,
       "linhThach": 120,
       "ores": {
         "kt_thanh_mach": [
@@ -214,7 +214,7 @@
       }
     },
     "repeat": {
-      "tuVi": 221,
+      "tuVi": 368,
       "linhThach": 30
     }
   },
@@ -241,7 +241,7 @@
     ],
     "breakthrough": false,
     "firstClear": {
-      "tuVi": 4410,
+      "tuVi": 1764,
       "linhThach": 240,
       "ores": {
         "kt_thanh_mach": [
@@ -262,7 +262,7 @@
       }
     },
     "repeat": {
-      "tuVi": 442,
+      "tuVi": 736,
       "linhThach": 60
     }
   },

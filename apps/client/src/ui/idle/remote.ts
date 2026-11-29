@@ -176,6 +176,10 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
         return r.ok ? (r.harvest ?? null) : null;
       },
     };
+    // `?gm=1` (dev/QA, cần server `IDLE_DEV_GM=1`): `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`.
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('gm')) {
+      Object.assign(window, { __idleGm: (cmd: string, n = 0, id?: string) => send(IDLE_C.GM, { cmd, n, ...(id ? { id } : {}) }) });
+    }
     // Xin trạng thái một lần nữa phòng khi tin đầu tới trước lúc đăng ký (server trả lại ngay).
     room.send(IDLE_C.STATE, {});
     const ready = (): void => {

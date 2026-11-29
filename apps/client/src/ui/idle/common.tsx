@@ -19,6 +19,11 @@ export function fmt(n: number): string {
   const a = Math.abs(n);
   if (a >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + 'M';
   if (a >= 1e4) return (n / 1e3).toFixed(1).replace('.', ',') + 'k';
+  // Dưới 10: giữ một chữ số thập phân (0,18 → "0,2"; dưới 0,05 → "<0,1") để thưởng nhỏ không bị làm tròn thành 0.
+  if (a > 0 && a < 10 && !Number.isInteger(n)) {
+    const r = Math.round(a * 10) / 10;
+    return r === 0 ? '<0,1' : (n < 0 ? '−' : '') + String(r).replace('.', ',');
+  }
   return Math.round(n).toLocaleString('vi-VN');
 }
 export const signed = (n: number): string => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));

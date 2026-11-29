@@ -32,6 +32,8 @@ export const IDLE_C = {
   PATH: 'idle.path',
   /** Bảng Đạp Thiên Tháp của mùa hiện tại (cả nhóm); trả qua `IDLE_S.TOWER_BOARD`. */
   TOWER_BOARD: 'idle.tower.board',
+  /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp. Tắt thì trả `gm_off`. */
+  GM: 'idle.gm',
 } as const;
 
 /** Tin server → client. */
@@ -58,6 +60,7 @@ export type IdleErr =
   | 'boss_done'
   | 'tower_over'
   | 'same_path'
+  | 'gm_off'
   | 'path_locked'
   | 'level'
   | 'internal';
@@ -156,7 +159,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
   | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
   | { t: typeof IDLE_C.PATH; reqId: number; path: string }
-  | { t: typeof IDLE_C.TOWER_BOARD; reqId: number };
+  | { t: typeof IDLE_C.TOWER_BOARD; reqId: number }
+  | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -164,6 +168,10 @@ const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Số nhỏ nhất/lớn nhất của `reqId` (client tự đánh số tăng dần). */
+/** Lệnh GM idle: `level` (đặt cấp 1–47), `gold` (+Linh Thạch), `ore` (+Khoáng `id`), `tower` (đặt kỷ lục mùa), `pvp` (đặt Đạo Vị, làm mới lượt). */
+export const IDLE_GM_CMDS = ['level', 'gold', 'ore', 'tower', 'pvp'] as const;
+export type IdleGmCmd = (typeof IDLE_GM_CMDS)[number];
+
 export const IDLE_REQ_MAX = 2 ** 31 - 1;
 export const IDLE_FORGE_BATCH_MAX = 3;
 export const IDLE_TIER_MAX = 200;
@@ -216,6 +224,11 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       return { t: type, reqId };
     case IDLE_C.TOWER_BOARD:
       return { t: type, reqId };
+    case IDLE_C.GM: {
+      if (typeof payload.cmd !== 'string' || !(IDLE_GM_CMDS as readonly string[]).includes(payload.cmd) || !isInt(payload.n, 0, 1_000_000_000)) return null;
+      if (payload.id !== undefined && !isId(payload.id)) return null;
+      return { t: type, reqId, cmd: payload.cmd as IdleGmCmd, n: payload.n, ...(payload.id !== undefined ? { id: payload.id } : {}) };
+    }
     case IDLE_C.PATH:
       if (!isId(payload.path)) return null;
       return { t: type, reqId, path: payload.path };
