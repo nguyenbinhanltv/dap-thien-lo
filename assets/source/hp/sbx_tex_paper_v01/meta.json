@@ -1,0 +1,13 @@
+{
+  "id": "sbx_tex_paper_v01",
+  "kind": "ground_tile",
+  "source": "codex",
+  "promptHash": "74342f1406ef",
+  "author": "codex (cắt + làm liền mí + chuẩn màu bằng code: Claude)",
+  "file": "2d/sandbox/sbx_tex_paper_v01.png",
+  "license": "dự án sở hữu",
+  "date": "2026-11-30",
+  "color": "neutral",
+  "role": "env",
+  "note": "từ concept d06-giay-xuyen (artifact phiên -328)"
+}
