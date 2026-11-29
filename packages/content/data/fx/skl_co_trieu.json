@@ -51,7 +51,7 @@
    "type": "decal",
    "tex": "scorch",
    "t": -0.4,
-   "r": 7,
+   "r": 6.0,
    "dur": 2.2,
    "at": "self",
    "offset": [
@@ -68,7 +68,7 @@
    "type": "decal",
    "tex": "rune",
    "t": -0.4,
-   "r": 6.5,
+   "r": 5.6,
    "dur": 1.8,
    "at": "self",
    "offset": [

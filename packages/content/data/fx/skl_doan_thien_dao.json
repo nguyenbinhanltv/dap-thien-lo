@@ -81,7 +81,7 @@
    "type": "decal",
    "tex": "crack",
    "t": 0,
-   "r": 11,
+   "r": 6.5,
    "dur": 3,
    "at": "area",
    "grow": 0.08,
@@ -93,7 +93,7 @@
    "type": "decal",
    "tex": "scorch",
    "t": 0,
-   "r": 4.5,
+   "r": 3.6,
    "dur": 3.2,
    "at": "area",
    "grow": 0.08,
@@ -179,7 +179,7 @@
    "type": "decal",
    "tex": "crack",
    "t": 0.06,
-   "r": 12,
+   "r": 6.5,
    "dur": 1.4,
    "at": "target",
    "offset": [
@@ -311,7 +311,7 @@
    "type": "decal",
    "tex": "scorch",
    "t": 0.04,
-   "r": 3.8,
+   "r": 3.2,
    "dur": 2.6,
    "at": "target",
    "offset": [
@@ -427,9 +427,9 @@
     1
    ],
    "scaleTo": [
-    5.5,
-    5.5,
-    5.5
+    3.8,
+    3.8,
+    3.8
    ],
    "shadow": false
   },
