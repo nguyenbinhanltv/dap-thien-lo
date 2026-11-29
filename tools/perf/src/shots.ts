@@ -48,6 +48,7 @@ import kiepsan from './scenarios/kiepsan';
 import chrv3 from './scenarios/chrv3';
 import chrv3anim from './scenarios/chrv3anim';
 import chrv3feet from './scenarios/chrv3feet';
+import thuymacui from './scenarios/thuymacui';
 import v3sets from './scenarios/v3sets';
 import v3views from './scenarios/v3views';
 import thetu from './scenarios/thetu';
@@ -124,6 +125,7 @@ const SCENARIOS: Scenario[] = [
   chrv3,
   chrv3anim,
   chrv3feet,
+  thuymacui,
   v3sets,
   dye23,
   silk,
