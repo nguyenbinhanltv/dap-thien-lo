@@ -1,4 +1,4 @@
-// Dạ Cảnh (`?style=da`): "lớp tối quanh trận". Khi đang giao chiến, phần khung hình xa người chơi tối dần (hậu kỳ, không thêm draw call),
+// Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): "lớp tối quanh trận". Khi đang giao chiến, phần khung hình xa người chơi tối dần (hậu kỳ, không thêm draw call),
 // để vạch báo và chiêu quanh mình nổi lên. Chỉ là lớp hình; trạng thái giao chiến lấy từ cờ `combat` của camera.
 import * as THREE from 'three/webgpu';
 import { postParams } from '../../render/post';
@@ -17,7 +17,7 @@ export function stepFocus(cur: number, target: number, dt: number): number {
   return Math.abs(next - target) < 0.002 ? target : next;
 }
 
-/** Gọi mỗi khung khi `?style=da`: chiếu vị trí người chơi ra UV màn hình và cập nhật mức tối. */
+/** Gọi mỗi khung khi `FLAGS.da` (dahoa/thuymac): chiếu vị trí người chơi ra UV màn hình và cập nhật mức tối. */
 export function updateDaFocus(camera: THREE.PerspectiveCamera, dt: number, combat: boolean, x: number, y: number, z: number): void {
   level = stepFocus(level, combat ? 1 : 0, dt);
   postParams.focusDark.value = level;

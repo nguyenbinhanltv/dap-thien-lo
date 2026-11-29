@@ -186,7 +186,7 @@ export class EntityManager {
   /** Hero light (C1): sid đồng đội cần viền (mình luôn có); null = tắt toàn bộ. */
   heroSids: ReadonlySet<string> | null = null;
   private heroGhosts = new HeroGhosts();
-  /** Viền mực Dạ Cảnh (`?style=da`): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
+  /** Viền mực Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
   private inkHulls = FLAGS.da ? new InkHulls() : null;
   private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();

@@ -9,17 +9,17 @@ describe('cờ ?style (Họa Cảnh)', () => {
     expect(readFlags('?style=').style).toBeNull();
   });
 
-  it('?style=da bật hướng Dạ Cảnh, loại trừ painted', () => {
-    expect(readFlags('?style=da').style).toBe('da');
+  it('?style=da (Dạ Cảnh đứng riêng) đã bỏ: giá trị lạ = tắt', () => {
+    expect(readFlags('?style=da').style).toBeNull();
     expect(readFlags('?style=DA').style).toBeNull();
-    expect(readFlags('?style=da&style=painted').style).toBe('da');
+    expect(readFlags('?procfx=trial').procFx).toBe(true);
   });
 
   it('hai thành phần painted/da suy từ style; ?style=dahoa (Dạ Họa) bật cả hai', () => {
     const pick = (q: string) => [readFlags(q).painted, readFlags(q).da];
     expect(pick('')).toEqual([false, false]);
     expect(pick('?style=painted')).toEqual([true, false]);
-    expect(pick('?style=da')).toEqual([false, true]);
+    expect(pick('?style=da')).toEqual([false, false]);
     expect(pick('?style=dahoa')).toEqual([true, true]);
     expect(readFlags('?style=dahoa').style).toBe('dahoa');
     expect(readFlags('?style=thuymac').style).toBe('thuymac');

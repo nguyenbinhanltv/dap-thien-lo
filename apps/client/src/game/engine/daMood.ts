@@ -1,4 +1,4 @@
-// Dạ Cảnh (`?style=da`): mood theo LOẠI TRẬN. Nền đêm của level lùi lại (ít tương phản, bớt bão hòa) để nhân vật và chiêu nổi lên;
+// Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): mood theo LOẠI TRẬN. Nền đêm của level lùi lại (ít tương phản, bớt bão hòa) để nhân vật và chiêu nổi lên;
 // có tinh anh gần thì cảnh ngả đỏ sẫm nhẹ, có boss thì đỏ sẫm rõ và sương dày hơn. Chỉ là lớp hình (loại quái lấy từ state server),
 // chỉ chỉnh uniform (không biên dịch lại shader), theo mẫu `updateFaceMood`.
 import * as THREE from 'three/webgpu';
@@ -78,7 +78,7 @@ const TM_TINT_BOSS = parseInt(THUYMAC.ink.slice(1), 16);
 
 const st = { level: '', elite: 0, boss: 0, applied: -1 };
 
-/** Gọi mỗi khung khi `?style=da`: tìm tinh anh/boss còn sống gần người chơi, trộn mượt (~0,4 s) rồi áp nếu đổi đáng kể. */
+/** Gọi mỗi khung khi `FLAGS.da` (dahoa/thuymac): tìm tinh anh/boss còn sống gần người chơi, trộn mượt (~0,4 s) rồi áp nếu đổi đáng kể. */
 export function updateDaMood(eng: Game, dt: number, x: number, z: number): void {
   if (st.level !== eng.levelMood) {
     st.level = eng.levelMood;

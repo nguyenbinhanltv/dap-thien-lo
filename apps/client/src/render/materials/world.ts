@@ -122,7 +122,7 @@ export function toonLevel(r: number): number {
 }
 
 /**
- * Tô bóng CHIA BẬC cho nhân vật/quái ở Dạ Cảnh (`?style=da`): giữ nguyên texture và mọi đường chiếu sáng PBR, chỉ lượng tử hóa ĐỘ SÁNG của kết quả
+ * Tô bóng CHIA BẬC cho nhân vật/quái ở Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): giữ nguyên texture và mọi đường chiếu sáng PBR, chỉ lượng tử hóa ĐỘ SÁNG của kết quả
  * so với màu gốc thành ba bậc có mép ngắn (không răng cưa). Sắc của ánh sáng (nắng, trời, đèn lồng) và phần viền sáng `rimLight` được giữ.
  * Không thêm draw call hay texture. Ngoại lệ của Dạ Cảnh so với art bible v3 (xem docs/handbook/da-canh.md).
  */
