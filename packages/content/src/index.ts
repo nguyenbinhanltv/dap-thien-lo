@@ -36,7 +36,6 @@ import type {
   ForgeRecipe,
   ItemSysData,
   SetDef,
-  ChapterDef,
   QualityDef,
   SlotDef,
   LevelAssets,
@@ -44,7 +43,6 @@ import type {
   MonsterDef,
   NpcDef,
   PoseDef,
-  QuestDef,
   RealmDef,
   OriginDef,
   RootDef,
@@ -53,7 +51,6 @@ import type {
 } from '@dtl/shared';
 import './colliders'; // COL-1: đăng ký va chạm 3D theo level khi nạp content (client và server cùng dữ liệu)
 export { COLLIDER_LIB, INST_BY_LEVEL, propShapesOf } from './colliders';
-import creditsJson from '../data/credits.json';
 import itemsJson from '../data/items.json';
 import monstersJson from '../data/monsters.json';
 import skillsJson from '../data/skills.json';
@@ -67,8 +64,6 @@ import artifactsJson from '../data/artifacts.json';
 import clonesJson from '../data/clones.json';
 import alchemyJson from '../data/alchemy.json';
 import npcsJson from '../data/npcs.json';
-import questsJson from '../data/quests.json';
-import chaptersJson from '../data/chapters.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
 import vanLamJson from '../data/levels/van_lam.json';
@@ -317,10 +312,6 @@ export function pathBasicOf(skill: { combo?: unknown }, method: string | undefin
 export function skillRangeFor(skill: { range: number; combo?: unknown }, method: string | undefined): number {
   return pathBasicOf(skill, method)?.range ?? skill.range;
 }
-/** Nhiệm vụ nhánh Hướng tu: nhận được khi nhiệm vụ không gắn hướng, hoặc `pathId` (hướng tu đang dùng) trùng. */
-export function questPathOk(q: { path?: string }, pathId: string | undefined): boolean {
-  return !q.path || q.path === pathId;
-}
 // Bộ động tác K-5 theo công pháp: shared giữ bảng, content nạp từ hướng tu.
 registerMethodVoices(Object.fromEntries(PATHS.flatMap((p) => p.methods.map((m) => [m, p.voice] as const))));
 /** Hợp kích tổ đội (VS-2f, data/joints.json). */
@@ -333,7 +324,6 @@ export const ARTIFACTS = artifactsJson.artifacts as ArtifactDef[];
 /** Phẩm chất đan (P3-8): xác suất theo công pháp và hệ số hiệu lực. */
 export const PILL_QUALITY = alchemyJson.quality as PillQualityCfg;
 export const NPCS = npcsJson as NpcDef[];
-export const QUESTS = questsJson as QuestDef[];
 export const REALMS = realmsJson as RealmDef[];
 export const LEVELS: Record<string, LevelDef> = {
   van_lam: vanLamJson as LevelDef,
@@ -421,27 +411,6 @@ export const ORIGINS = originsJson as OriginDef[];
 export const ROOTS: RootDef[] = ORIGINS.filter((o) => (ROOT_IDS as readonly string[]).includes(o.id));
 export const GLOSSARY = glossaryJson;
 
-/** Ghi công asset bên thứ ba (nguồn duy nhất, đối chiếu với assets/LICENSES.md + meta.json bằng content:check). */
-export type CreditKind = 'model' | 'anim' | 'texture' | 'sound' | 'font' | 'music' | 'vfx';
-export interface CreditEntry {
-  id: string;
-  kind: CreditKind;
-  title: string;
-  author: string;
-  url: string;
-  /** SPDX, hoặc 'GeneralUser-GS-2.0' cho soundfont. */
-  license: string;
-  /** Mã chỉnh sửa → chuỗi `credits.mod.<mã>`. */
-  mods: string[];
-  /** Id asset trong assets/source/<loại>/<id>/meta.json. */
-  assets?: string[];
-  /** Asset chưa nằm trên main (PR đang mở); check bỏ qua đối chiếu meta/LICENSES. */
-  pending?: boolean;
-  /** Ghi chú điều kiện giấy phép → chuỗi `ui.credits.note.<mã>` (vd. `nc`: CC BY-NC, gỡ nếu game có thu tiền). */
-  note?: string;
-}
-export const CREDITS = (creditsJson as { entries: CreditEntry[] }).entries;
-export const CREDIT_KINDS: CreditKind[] = ['model', 'anim', 'texture', 'sound', 'font', 'music', 'vfx'];
 export const CREDIT_LICENSE_URL: Record<string, string> = {
   'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
   'CC-BY-NC-4.0': 'https://creativecommons.org/licenses/by-nc/4.0/',
@@ -615,7 +584,6 @@ export const SKILL = index([...SKILLS, ...METHOD_SKILLS]);
 export const METHOD = index(METHODS);
 export const RECIPE = index(RECIPES);
 export const NPC = index(NPCS);
-export const QUEST = index(QUESTS);
 export const POSE = index(POSES);
 export * from './fxRegistry';
 /** Tra theo id trên CẢ 14 nguồn (nguồn nào được chọn do `isRootId` quyết định, không phải bảng này). */
@@ -642,7 +610,6 @@ export const SETS = equipSetsJson as unknown as SetDef[];
 export const SET = index(SETS);
 
 /** Hành trình theo chương (U2-4): màn "Bản đồ chương". */
-export const CHAPTERS = chaptersJson.chapters as unknown as ChapterDef[];
 /** Bộ trang bị có trang phục riêng: id bộ → tên trang phục. Từ N-7 hình là model v3 nguyên khối (`V3_OWN_SETS` ở client); áo mô-đun `<mảnh>_nam|nu` đã gỡ. */
 export const OUTFITS = Object.fromEntries(Object.entries(outfitsJson).filter(([k]) => k !== '$comment')) as Record<string, string[]>;
 export const FORGE = forgeJson as ForgeRecipe[];

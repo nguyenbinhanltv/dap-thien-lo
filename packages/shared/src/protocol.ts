@@ -3,7 +3,7 @@
 import type { ArtifactMsg } from './artifacts';
 import type { ResourceMods } from './resource';
 import type { StanceState } from './stance';
-import { INV_SIZE, type CharView, type Equipment, type InvSlot, type QuestView } from './types';
+import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
 
 export const PROTOCOL_VERSION = 1;
 export const ROOM_WORLD = 'world';
@@ -98,8 +98,6 @@ export const C = {
   ENHANCE: 'enh',
   /** Khảm/tháo/ghép ngọc, tẩy luyện, phân giải ở Thiết lão: `{ npc, op, ..., r }` (xem server/game/upgrade.ts). */
   UPGRADE: 'upg',
-  QUEST: 'q',
-  TALK: 'talk',
   CHAT: 'chat',
   /** Lệnh GM có cấu trúc (CHỈ tài khoản thử, phòng tập): `GmRequest` → server trả `S.GM` (`GmReply`). Song song với `/gm …` qua chat, không thay nó. */
   GM: 'gm',
@@ -170,7 +168,6 @@ export const S = {
   INIT: 'init',
   CHAR: 'char',
   INV: 'inv',
-  QUESTS: 'quests',
   CD: 'cd',
   SYS: 'sys',
   FX: 'fx',
@@ -195,8 +192,6 @@ export const S = {
   TELE: 'tele',
   /** Điểm đánh dấu mình và đồng đội đang thấy (`MarkMsg`). */
   MARK: 'mark',
-  /** Người đồng hành của nhiệm vụ hộ tống (`EscortMsg`); `st: 0` = đã hết (xong/hủy). */
-  ESCORT: 'esc',
   /** Giờ hồi sinh tinh anh và boss của bản đồ (`BossTimerMsg`), gửi lúc vào và mỗi khi một con đổi trạng thái (M-2). */
   BOSS_TIMERS: 'btm',
   /** Trạng thái thần thức của mình (`SpiritStateMsg`). */
@@ -222,7 +217,6 @@ export interface InitMsg {
   char: CharView;
   inv: InvSlot[];
   equip: Equipment;
-  quests: QuestView;
   serverTime: number;
   dev: boolean;
   /** Mã phiên do server cấp, dùng để vào room khác hoặc vào lại mà không cần đăng nhập lại. */
@@ -385,7 +379,7 @@ export interface ChatMsg {
 }
 
 /** Loại danh sách của truy vấn `list` của kênh GM. */
-export const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skin', 'skill', 'method', 'set', 'art', 'place', 'quest', 'scene', 'branch', 'level'] as const;
+export const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skin', 'skill', 'method', 'set', 'art', 'place', 'scene', 'branch', 'level'] as const;
 export type GmListKind = (typeof GM_LIST_KINDS)[number];
 
 /**

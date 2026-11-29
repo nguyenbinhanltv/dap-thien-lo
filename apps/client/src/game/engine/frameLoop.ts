@@ -39,7 +39,7 @@ import {
   isPracticeRoom,
 } from '@dtl/shared';
 import { groundAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { LEVELS, MONSTER, pathOf, resolveBarSkill, SKILLS, skillRangeFor, t } from '@dtl/content';
+import { LEVELS, MONSTER, resolveBarSkill, SKILLS, skillRangeFor, t } from '@dtl/content';
 import { APPROACH_RETARGET, approachPoint, attackLeadMs } from '../combat/approach';
 import { collidersReady } from '@dtl/content/colliders-lazy';
 import { get, pushLog, pushToast, set } from '../../ui/store';
@@ -276,11 +276,6 @@ export function runFrame(eng: Game): void {
   eng.budget.mark('anim');
   eng.scape?.update(rp.x, rp.z, now / 1000);
   eng.budget.mark('world');
-  if (eng.questMarkersDirty) {
-    eng.questMarkersDirty = false;
-    eng.ents.updateQuestMarkers(get().quests, myLevel, pathOf(get().method?.method)?.id);
-  }
-  eng.budget.mark('world'); // dấu nhiệm vụ trên đầu thực thể
   if (me) eng.vfx.trails.update(dt, eng.ents.players, eng.sid, eng.camera);
   eng.suyFx?.update();
   eng.envFx?.update(dt);

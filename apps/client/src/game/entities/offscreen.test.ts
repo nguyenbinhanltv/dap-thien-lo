@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, NPCS, QUEST } from '@dtl/content';
-import { levelSpawns, MS_DEAD } from '@dtl/shared';
-import { avoidRects, DEFAULT_INSET, edgePlace, INDICATOR_EXTENT, nearestGoalSpot, questGoal, trackedQuestId } from './offscreen';
+import { avoidRects, DEFAULT_INSET, edgePlace, INDICATOR_EXTENT } from './offscreen';
 
 // Chiếu phối cảnh fov 60°, khung 1600×900.
 const W = 1600;
@@ -76,81 +74,6 @@ describe('avoidRects', () => {
     const at = { x: 800, y: H - DEFAULT_INSET.bottom, angle: Math.PI / 2 };
     avoidRects(at, [chat, rightCol], W, H);
     expect(at).toEqual({ x: 800, y: H - DEFAULT_INSET.bottom, angle: Math.PI / 2 });
-  });
-});
-
-describe('questGoal', () => {
-  it('nhiệm vụ diệt quái chưa xong → quái; xong → NPC trả', () => {
-    const q = QUEST.get('q_diet_soi')!;
-    expect(questGoal(q, [2], NPCS)).toEqual({ kind: 'mon', mon: 'mon_soi_xam' });
-    expect(questGoal(q, [6], NPCS)).toEqual({ kind: 'npc', npc: q.turnin, turnin: true });
-  });
-
-  it('hái thuốc → điểm hái; luyện đan → NPC có lò', () => {
-    expect(questGoal(QUEST.get('q_hai_thuoc')!, [0], NPCS)).toEqual({ kind: 'node', item: 'itm_linh_thao' });
-    const g = questGoal(QUEST.get('q_luyen_dan')!, [], NPCS);
-    expect(g).toEqual({ kind: 'npc', npc: NPCS.find((n) => n.recipes)!.id, turnin: false });
-  });
-
-  it('chỉ còn mục tiêu không có chỗ (cảnh giới, ngự kiếm) → không chỉ', () => {
-    expect(questGoal(QUEST.get('q_ngu_kiem')!, [0, 0], NPCS)).toBeNull();
-  });
-});
-
-describe('mục tiêu vào phó bản → cổng', () => {
-  it('q6_gioi_tri: đích là cổng gioi_tri của Vấn Đỉnh; ở level khác không có cổng thì không chỉ', () => {
-    const goal = { kind: 'gate', to: 'gioi_tri' } as const;
-    expect(questGoal(QUEST.get('q6_gioi_tri')!, [0], NPCS)).toEqual(goal);
-    const portal = LEVELS.van_dinh!.portals!.find((p) => p.to === 'gioi_tri')!;
-    expect(nearestGoalSpot(goal, 0, 0, new Map(), new Map(), LEVELS.van_dinh)).toEqual({ x: portal.x, z: portal.z });
-    expect(nearestGoalSpot(goal, 0, 0, new Map(), new Map(), LEVELS.van_lam)).toBeNull();
-  });
-});
-
-describe('nearestGoalSpot', () => {
-  const lv = LEVELS.van_lam!;
-  it('chọn con quái sống gần nhất, bỏ con đã chết', () => {
-    const mons = new Map([
-      ['a', { t: 'mon_soi_xam', st: MS_DEAD, x: 1, y: 0, z: 0 }],
-      ['b', { t: 'mon_soi_xam', st: 0, x: 30, y: 0, z: 0 }],
-      ['c', { t: 'mon_soi_xam', st: 0, x: 90, y: 0, z: 0 }],
-      ['d', { t: 'mon_yeu_lang', st: 0, x: 2, y: 0, z: 0 }],
-    ]);
-    expect(nearestGoalSpot({ kind: 'mon', mon: 'mon_soi_xam' }, 0, 0, mons, new Map(), lv)).toEqual({ id: 'b' });
-  });
-
-  it('không có con nào đang sống → tâm vùng xuất hiện', () => {
-    const spawn = levelSpawns(lv)
-      .filter((s) => s.mon === 'mon_soi_xam')
-      .sort((a, b) => a.x ** 2 + a.z ** 2 - (b.x ** 2 + b.z ** 2))[0]!;
-    expect(nearestGoalSpot({ kind: 'mon', mon: 'mon_soi_xam' }, 0, 0, new Map(), new Map(), lv)).toEqual({ x: spawn.x, z: spawn.z });
-  });
-
-  it('điểm hái đã bị hái (on=false) bị bỏ qua', () => {
-    const nodes = new Map([
-      ['n1', { t: 'itm_linh_thao', on: false, x: 1, y: 0, z: 0 }],
-      ['n2', { t: 'itm_linh_thao', on: true, x: 40, y: 0, z: 0 }],
-    ]);
-    expect(nearestGoalSpot({ kind: 'node', item: 'itm_linh_thao' }, 0, 0, new Map(), nodes, lv)).toEqual({ id: 'n2' });
-  });
-});
-
-describe('trackedQuestId', () => {
-  it('nhiệm vụ đầu không có đích (chỉ cảnh giới/ngự kiếm) → chọn nhiệm vụ kế có đích', () => {
-    const quests = { active: { q_ngu_kiem: [0, 0], q_diet_soi: [1] }, done: [] };
-    expect(Object.keys(quests.active)[0]).toBe('q_ngu_kiem');
-    expect(trackedQuestId(quests, '')).toBe('q_diet_soi');
-  });
-  it('nhiệm vụ đã ghim thắng, kể cả khi không có đích', () => {
-    const quests = { active: { q_diet_soi: [1], q_ngu_kiem: [0, 0] }, done: [] };
-    expect(trackedQuestId(quests, 'q_ngu_kiem')).toBe('q_ngu_kiem');
-  });
-  it('ghim nhiệm vụ đã trả/không còn nhận → bỏ qua ghim', () => {
-    const quests = { active: { q_diet_soi: [1] }, done: ['q_hai_thuoc'] };
-    expect(trackedQuestId(quests, 'q_hai_thuoc')).toBe('q_diet_soi');
-  });
-  it('không nhiệm vụ nào có đích → rỗng', () => {
-    expect(trackedQuestId({ active: { q_ngu_kiem: [0, 0] }, done: [] }, '')).toBe('');
   });
 });
 

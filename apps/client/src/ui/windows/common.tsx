@@ -1,5 +1,5 @@
 import { bindsOnEquip, enhanceMul, isEquipSlot, sellPrice, wearableBy, type InvItem, type ItemDef } from '@dtl/shared';
-import { ITEM, itemName, QUEST, realmName, t } from '@dtl/content';
+import { ITEM, itemName, realmName, t } from '@dtl/content';
 import { ContentIcon, UiIcon } from '../ContentIcon';
 import { artifactLines, compareLines, gearQuality, itemLines, itemSub, pillLines, setLinesForItem, type TipLine } from '../gear';
 import { type PanelTone, PanelWindow, Slot, TipCard, Tooltip } from '../u2/win';
@@ -165,31 +165,5 @@ export function Window({
     <PanelWindow title={title} sub={sub} onClose={onClose} width={width} tone={tone} className={cls}>
       {children}
     </PanelWindow>
-  );
-}
-
-export function RewardLine({ id }: { id: string }) {
-  const q = QUEST.get(id);
-  if (!q) return null;
-  return (
-    <div className="rewards">
-      <b>{t('ui.quest.reward')}:</b>
-      {q.rewards.xp > 0 && (
-        <span>
-          {q.rewards.xp} {t('ui.xp').toLowerCase()}
-        </span>
-      )}
-      {q.rewards.gold > 0 && (
-        <span>
-          {q.rewards.gold} <UiIcon id="cur_linh_thach" fallback="💠" className="inline" />
-        </span>
-      )}
-      {(q.rewards.items ?? []).map((it) => (
-        <span key={it.id} className="reward-item" data-q={ITEM.get(it.id)?.rarity ?? 0}>
-          <ContentIcon def={ITEM.get(it.id)} /> {itemName(it.id)}
-          {it.n > 1 ? ` ×${it.n}` : ''}
-        </span>
-      ))}
-    </div>
   );
 }

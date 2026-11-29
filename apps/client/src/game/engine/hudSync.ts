@@ -24,14 +24,14 @@ import {
   SOUL_SCOUT,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
-import { hasString, ITEM, itemName, LEVELS, MONSTER, monsterName, NPCS, QUEST, t } from '@dtl/content';
+import { hasString, ITEM, itemName, MONSTER, monsterName, t } from '@dtl/content';
 import { type BossInfo, type DebugInfo, get, pushToast, set, type TargetCast, type TargetInfo } from '../../ui/store';
 import { type DebugPerf } from '../../ui/store';
 import { duckHold } from '../audio/audio';
 import { rememberZone } from '../world/bootArt';
 import { firstTime } from '../camera/chapter';
 import { type MState, type PState } from '../entities/entities';
-import { nearestGoalSpot, type OffCandidate, questGoal, trackedQuestId } from '../entities/offscreen';
+import { type OffCandidate } from '../entities/offscreen';
 import { BOSS_BAR_RANGE, keepMonsterTarget } from '../combat/targetRange';
 import { isWebGPU } from './common';
 import { canCine, chapter, checkBossIntro, startCine } from './cine';
@@ -257,49 +257,6 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
     out.push({ key: boss.id, kind: 'boss', label: monsterName(boss.def), pos: entityPos(boss.id), span: spanOf(boss.id) });
 
   const st = get();
-  // Cùng luật với chấm ở bảng theo dõi (trackedQuestId): chỉ chỉ tới đúng nhiệm vụ đó, không nhảy sang nhiệm vụ khác.
-  const qid = trackedQuestId(st.quests, st.trackQuest);
-  const rp = eng.renderPos;
-  do {
-    const def = qid ? QUEST.get(qid) : undefined;
-    const goal = def && questGoal(def, st.quests.active[qid]!, NPCS);
-    if (!goal) break;
-    const label = t(`quest.${qid}.name`);
-    if (goal.kind === 'npc') {
-      // NPC không có trên bản đồ này (ví dụ đang ở bí cảnh) thì không chỉ.
-      const pos = npcPos(goal.npc);
-      if (pos) out.push({ key: qid + ':' + goal.npc, kind: goal.turnin ? 'turnin' : 'quest', label, pos, span: 1.6 });
-      break;
-    }
-    const spot = nearestGoalSpot(goal, rp.x, rp.z, eng.view.monsters, eng.view.nodes, LEVELS[eng.view.level]);
-    if (!spot) break;
-    let pos: OffCandidate['pos'];
-    let key: string;
-    if ('id' in spot) {
-      // Cùng con quái với mục tiêu/boss thì đã có chỉ báo rồi.
-      if (spot.id === target?.id || spot.id === boss?.id) break;
-      key = spot.id;
-      const id = spot.id;
-      if (goal.kind === 'mon') pos = entityPos(id);
-      else
-        pos = (o) => {
-          const n = eng.view.nodes.get(id);
-          return !!n && (o.set(n.x, n.y + 0.8, n.z), true);
-        };
-    } else {
-      key = `${spot.x},${spot.z}`;
-      const y = groundAt(spot.x, spot.z) + 1;
-      pos = (o) => (o.set(spot.x, y, spot.z), true);
-    }
-    out.push({
-      key: qid + ':' + key,
-      kind: goal.kind === 'node' ? 'gather' : 'quest',
-      label,
-      icon: goal.kind === 'node' ? goal.item : undefined,
-      pos,
-      span: goal.kind === 'mon' && 'id' in spot ? spanOf(spot.id) : 0.8,
-    });
-  } while (false);
   // Điểm đánh dấu của mình và đồng đội (M-4): mũi tên ở rìa màn hình khi nằm ngoài khung nhìn.
   for (const m of st.marks) {
     const y = groundAt(m.x, m.z) + 2;

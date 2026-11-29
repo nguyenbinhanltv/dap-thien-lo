@@ -24,7 +24,6 @@ const KIND: Partial<Record<NonNullable<GmParam['src']>, GmListKind>> = {
   sets: 'set',
   arts: 'art',
   places: 'place',
-  quests: 'quest',
   scenes: 'scene',
 };
 

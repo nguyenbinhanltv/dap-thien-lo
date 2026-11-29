@@ -41,7 +41,6 @@ import {
   ITEM,
   itemName,
   NPC,
-  QUEST,
   realmName,
   RECIPE,
   SKILL,
@@ -50,11 +49,10 @@ import {
   VARIANTS,
   skillName,
   pathOf,
-  questPathOk,
   STARS,
   GLOSSARY,
 } from '@dtl/content';
-import { type Character, isEquipSlot, sameSlot } from '../character';
+import { isEquipSlot, sameSlot } from '../character';
 import { methodOf, passiveOf, picksOf, setSkillLevel, skillLevelOf } from '../method';
 import type { DuelSystem } from '../duel';
 import type { NodeEnt, PlayerEnt } from '../entities';
@@ -87,7 +85,6 @@ export interface EconomyCtx {
   readonly nodes: Map<string, NodeEnt>;
   readonly now: number;
   readonly players: Map<string, PlayerEnt>;
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void;
   savePlayer(p: PlayerEnt): void;
   readonly sealHook: { peek(p: PlayerEnt): number; open(i: number): void } | null;
   sendCd(p: PlayerEnt): void;
@@ -113,7 +110,6 @@ export class EconomySystem {
     n.s.on = false;
     n.respawnAt = this.c.now + n.respawn * 1000;
     this.c.sys(p, 'sys.loot', { item: itemName(n.s.t), n: qty }, 'loot', { i: n.s.t, src: id });
-    this.c.questEvent(p, 'gather', n.s.t, qty);
     this.c.fx({ t: 'gather', src: p.sid, x: n.s.x, y: n.s.y, z: n.s.z });
   }
 
@@ -396,7 +392,6 @@ export class EconomySystem {
             q > 0 ? 'good' : 'loot',
           );
     } else this.c.sys(p, 'sys.crafted', { item: itemName(rcp.output.id), n: rcp.output.n * n }, 'loot');
-    this.c.questEvent(p, 'craft', rcp.output.id, rcp.output.n * n);
     this.c.fx({ t: 'craft', src: p.sid });
   }
 
@@ -592,75 +587,6 @@ export class EconomySystem {
     c.save();
     p.mth.dirty = true;
     this.c.sys(p, 'sys.variant_set', { skill: skillName(sk.id), name: t(`skill.${sk.id}.var.${m.v}.name`) }, 'info');
-  }
-
-  // ---------- NPC, nhiệm vụ ----------
-
-  onTalk(p: PlayerEnt, msg: unknown): void {
-    const npc = (msg as { npc?: unknown } | null)?.npc;
-    if (typeof npc !== 'string' || !NPC.has(npc) || this.c.isDead(p)) return;
-    if (!this.c.nearNpc(p, npc)) return;
-    this.c.questEvent(p, 'talk', npc, 1);
-  }
-
-  onQuest(p: PlayerEnt, msg: unknown): void {
-    const m = msg as { a?: unknown; id?: unknown } | null;
-    if (!m || typeof m.id !== 'string' || this.c.isDead(p)) return;
-    const q = QUEST.get(m.id);
-    if (!q) return;
-    const c = p.char;
-    if (m.a === 'accept') {
-      if (c.quests.active[q.id] || c.quests.done.includes(q.id)) return;
-      if (q.requires && !c.quests.done.includes(q.requires)) return;
-      if ((q.minLevel ?? 1) > c.level) return this.c.warn(p, 'sys.level_low');
-      if (!questPathOk(q, pathOf(c.meta.method)?.id)) return this.c.warn(p, 'sys.quest_path');
-      if (!this.c.nearNpc(p, q.giver)) return this.c.warn(p, 'sys.too_far');
-      c.quests.active[q.id] = q.objectives.map((o) => {
-        if (o.type === 'level') return Math.min(o.count, c.level);
-        // Đã độ kiếp trước khi nhận nhiệm vụ thì tính là xong, không thì kẹt vĩnh viễn. `target` = id kiếp (`ket_dan`...);
-        // không có thì là Trúc Cơ (q_truc_co). So với cấp ĐÍCH của đúng kiếp đó, không phải một mốc chung.
-        if (o.type === 'breakthrough' && c.level >= tribDef(o.target ?? 'truc_co').to) return o.count;
-        return 0;
-      });
-      c.questDirty = true;
-      let teleNew = false;
-      for (const id of q.unlockTele ?? []) if (c.unlockTele(id)) teleNew = true;
-      if (teleNew) {
-        for (const id of q.unlockTele ?? []) this.c.sys(p, 'sys.tele_unlock', { n: t(`tele.${id}`) }, 'good');
-        this.c.tele.sendState(p);
-      }
-      this.c.sys(p, 'sys.quest_accept', { name: t(`quest.${q.id}.name`) }, 'info');
-      // Mục tiêu "nói chuyện" với chính NPC đang đứng cạnh thì tính luôn.
-      for (const o of q.objectives)
-        if (o.type === 'talk' && o.target && this.c.nearNpc(p, o.target)) this.c.questEvent(p, 'talk', o.target, 1);
-      return;
-    }
-    if (m.a === 'turnin') {
-      if (!c.quests.active[q.id]) return;
-      if (!this.c.nearNpc(p, q.turnin)) return this.c.warn(p, 'sys.too_far');
-      // Đứng cạnh NPC trả nhiệm vụ cũng là đã "nói chuyện".
-      this.c.questEvent(p, 'talk', q.turnin, 1);
-      if (!c.questComplete(q.id)) return;
-      const ok = c.tx('quest:' + q.id, `quest:${c.id}:${q.id}`, (d) => {
-        if (q.rewards.gold > 0) d.addGold(q.rewards.gold);
-        for (const it of q.rewards.items ?? []) if (!d.add(it.id, it.n)) return false;
-        return true;
-      });
-      if (!ok && c.txFail !== 'dup') return this.c.warn(p, 'sys.inv_full');
-      // txFail === 'dup': phần thưởng đã phát ở lần trước (server tắt giữa chừng) — chỉ đánh dấu hoàn thành.
-      const rewarded = ok;
-      delete c.quests.active[q.id];
-      c.quests.done.push(q.id);
-      c.questDirty = true;
-      this.c.sys(p, 'sys.quest_done', { name: t(`quest.${q.id}.name`) }, 'good');
-      if (rewarded) {
-        if (q.rewards.gold > 0) this.c.sys(p, 'sys.gold', { n: q.rewards.gold }, 'loot');
-        for (const it of q.rewards.items ?? []) this.c.sys(p, 'sys.loot', { item: itemName(it.id), n: it.n }, 'loot');
-        if (q.rewards.xp > 0) this.c.giveXp(p, q.rewards.xp);
-      }
-      this.c.fx({ t: 'quest', src: p.sid });
-      this.c.savePlayer(p);
-    }
   }
 
   // ---------- chat & lệnh GM ----------

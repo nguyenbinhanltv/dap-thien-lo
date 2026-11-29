@@ -1,6 +1,6 @@
 // Tách từ check.ts (tối ưu Đợt E): tier.
 
-import { MAX_LEVEL, isEquipSlot, MAX_TIER, TIER_OPEN, TIER_MUL, PROMOTE_MAT, TIER_MIN_ILVL } from '@dtl/shared';
+import { isEquipSlot, MAX_TIER, TIER_OPEN, TIER_MUL, PROMOTE_MAT, TIER_MIN_ILVL } from '@dtl/shared';
 import {
   itemTier,
   promoteTarget,
@@ -10,18 +10,12 @@ import {
   ITEMS,
   LEVELS,
   MONSTER,
-  NPC,
   NPCS,
-  QUEST,
-  QUESTS,
   REALMS,
-  PATHS,
   t,
 } from '../index';
 import { LOOT, LOOT_MATS } from '../loot';
-import { SPIRIT_UNLOCK_LEVEL } from '@dtl/shared';
-import { TRIB_DEFS, TRIB_IDS } from '@dtl/shared';
-import { TELE_PAD, terrainOf, questSpot } from '@dtl/shared';
+import { terrainOf } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
 import { err } from './base';
@@ -71,67 +65,6 @@ for (const n of NPCS) {
   for (const s of n.sells ?? []) {
     needItem(s, `npc ${n.id}`);
     if ((ITEM.get(s)?.price ?? 0) <= 0) err(`npc ${n.id}: bán vật phẩm không có giá ${s}`);
-  }
-}
-// Mục tiêu chương 5 chưa có dữ liệu (DV3-B/D/E/L chưa vào): nhiệm vụ trỏ tới chúng phải khóa bằng minLevel > MAX_LEVEL
-// (cấp 29+ chưa mở nên không ai nhận được), để khỏi có nhiệm vụ nhận được mà không bao giờ xong. Gỡ id khỏi bảng khi dữ liệu thật vào.
-const PENDING_OBJ: Record<string, readonly string[]> = {
-  kill: [] as string[],
-};
-for (const q of QUESTS) {
-  needStr(`quest.${q.id}.name`);
-  needStr(`quest.${q.id}.desc`);
-  needStr(`quest.${q.id}.done`);
-  if (!NPC.has(q.giver)) err(`quest ${q.id}: giver không tồn tại`);
-  if (!NPC.has(q.turnin)) err(`quest ${q.id}: turnin không tồn tại`);
-  if (q.requires && !QUEST.has(q.requires)) err(`quest ${q.id}: requires không tồn tại ${q.requires}`);
-  if (q.path) {
-    // Nhánh Hướng tu: hướng phải có thật, nhiệm vụ không được nằm trên đường chính duy nhất của chương (người hướng khác sẽ kẹt).
-    if (!PATHS.some((p) => p.id === q.path)) err(`quest ${q.id}: path ${q.path} không phải hướng tu`);
-    const dep = q.requires ? QUEST.get(q.requires) : undefined;
-    if (dep && dep.path && dep.path !== q.path) err(`quest ${q.id}: requires nhiệm vụ của hướng khác (${dep.path})`);
-    for (const o of q.objectives) if (o.type === 'breakthrough') err(`quest ${q.id}: nhánh hướng không dùng mục tiêu breakthrough`);
-  }
-  for (const q2 of QUESTS)
-    if (q2.requires === q.id && !q2.path && q.path) err(`quest ${q2.id}: requires nhiệm vụ nhánh hướng ${q.id}, người hướng khác sẽ kẹt`);
-  for (const o of q.objectives) {
-    const pend =
-      !!o.target &&
-      (PENDING_OBJ[o.type] ?? []).includes(o.target) &&
-      !(o.type === 'kill' && MONSTER.has(o.target)) &&
-      !(o.type === 'breakthrough' && (TRIB_IDS as readonly string[]).includes(o.target));
-    if (pend && (q.minLevel ?? 1) <= MAX_LEVEL)
-      err(`quest ${q.id}: mục tiêu ${o.type} ${o.target} chưa có dữ liệu, minLevel phải > ${MAX_LEVEL} để khóa`);
-    if (pend) continue;
-    if (o.type === 'kill' && !MONSTER.has(o.target ?? '')) err(`quest ${q.id}: quái không tồn tại ${o.target}`);
-    if ((o.type === 'gather' || o.type === 'craft') && !ITEM.has(o.target ?? '')) err(`quest ${q.id}: vật phẩm không tồn tại ${o.target}`);
-    if (o.type === 'talk' && !NPC.has(o.target ?? '')) err(`quest ${q.id}: npc không tồn tại ${o.target}`);
-    // Kiếp chuỗi còn mốc tạm (to = from): mục tiêu `breakthrough` tính theo cấp `to` nên sẽ tự xong ngay ở cấp `from`. Chặn cho tới khi chuỗi gắn vào thang cấp.
-    if (
-      o.type === 'breakthrough' &&
-      o.target &&
-      TRIB_DEFS[o.target as keyof typeof TRIB_DEFS]?.chain &&
-      TRIB_DEFS[o.target as keyof typeof TRIB_DEFS].to <= TRIB_DEFS[o.target as keyof typeof TRIB_DEFS].from
-    )
-      err(
-        `quest ${q.id}: breakthrough ${o.target} là kiếp chuỗi chưa gắn vào thang cấp (to = from), nhiệm vụ sẽ tự xong; chưa dùng làm mục tiêu được`,
-      );
-    if (o.type === 'breakthrough' && o.target && !(TRIB_IDS as readonly string[]).includes(o.target))
-      err(`quest ${q.id}: breakthrough target phải là id kiếp, không phải ${o.target}`);
-  }
-  for (const i of q.rewards.items ?? []) needItem(i.id, `quest ${q.id}`);
-  for (const id of q.unlockTele ?? []) if (!TELE_PAD.has(id)) err(`quest ${q.id}: unlockTele ${id} không phải trận`);
-  // E2-H: mục tiêu do server chấm. Mỗi loại phải trỏ tới đúng thứ có trong một level; level của người nhận suy từ NPC giao việc.
-  for (const o of q.objectives) {
-    if (o.type === 'touch' || o.type === 'scan') {
-      if (!Object.values(LEVELS).some((lv) => questSpot(lv, o.target)))
-        err(`quest ${q.id}: ${o.type} ${o.target} không phải poi/spot của level nào`);
-      if (o.type === 'scan' && (q.minLevel ?? 1) < SPIRIT_UNLOCK_LEVEL)
-        err(`quest ${q.id}: scan cần minLevel ≥ ${SPIRIT_UNLOCK_LEVEL} (thần thức mở từ Kết Đan)`);
-    }
-    if (o.type === 'dungeon' && o.target) needStr(`dungeon.${o.target}.name`);
-    if (o.type === 'escort' && !Object.values(LEVELS).some((lv) => lv.escorts?.some((e) => e.id === o.target)))
-      err(`quest ${q.id}: escort ${o.target} không có trong level nào`);
   }
 }
 for (const r of REALMS) needStr(r.key);

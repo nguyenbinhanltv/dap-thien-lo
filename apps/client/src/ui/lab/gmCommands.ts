@@ -1,4 +1,4 @@
-import { ARTIFACTS, ITEMS, LAB_SCENES, itemName, METHODS, methodName, MONSTERS, monsterName, OUTFITS, QUESTS, SETS, SKILLS, skillName, t } from '@dtl/content';
+import { ARTIFACTS, ITEMS, LAB_SCENES, itemName, METHODS, methodName, MONSTERS, monsterName, OUTFITS, SETS, SKILLS, skillName, t } from '@dtl/content';
 import { PLACES } from '@dtl/content/places';
 import { EQUIP_SLOTS, MAX_ENHANCE, MAX_LEVEL } from '@dtl/shared';
 
@@ -13,7 +13,7 @@ export type GmGroup = 'char' | 'items' | 'mon' | 'fight' | 'move' | 'world';
 const ALL_GROUPS: readonly GmGroup[] = ['char', 'items', 'mon', 'fight', 'move', 'world'];
 
 /** Nguồn id cho ô chọn có tìm. */
-export type GmSource = 'items' | 'weapons' | 'skins' | 'monsters' | 'skills' | 'methods' | 'sets' | 'outfits' | 'arts' | 'places' | 'quests' | 'scenes';
+export type GmSource = 'items' | 'weapons' | 'skins' | 'monsters' | 'skills' | 'methods' | 'sets' | 'outfits' | 'arts' | 'places' | 'scenes';
 
 export interface GmParam {
   /** Khóa nhãn `ui.gm.param.<k>`. */
@@ -128,8 +128,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'dvt', group: 'move', params: [X('room_key', true)] },
 
   // ----- Thế giới -----
-  { name: 'qdone', group: 'world', params: [S('quest', 'quests')], extra: [{ k: 'chuong2', cmd: 'qdone chuong2' }] },
-  { name: 'qev', group: 'world', params: [X('qkind'), X('qtarget', true), I('n', 1, 9999, '', true)] },
   { name: 'scene', group: 'world', params: [S('scene', 'scenes')], extra: [{ k: 'save', cmd: 'scene save' }] },
 ];
 
@@ -152,7 +150,6 @@ const FROM: Record<GmSource, () => string[]> = {
   outfits: () => Object.keys(OUTFITS),
   arts: () => ARTIFACTS.map((a) => a.id),
   places: () => PLACES.map((p) => p.id),
-  quests: () => QUESTS.map((q) => q.id),
   scenes: () => LAB_SCENES.map((x) => x.id),
 };
 const NAME: Partial<Record<GmSource, (id: string) => string>> = {
@@ -164,7 +161,6 @@ const NAME: Partial<Record<GmSource, (id: string) => string>> = {
   skills: skillName,
   methods: methodName,
   sets: (id) => t(`set.${id}.name`),
-  quests: (id) => t(`quest.${id}.name`),
 };
 
 /** Danh sách (id + tên hiển thị) của một nguồn, dựng một lần. Tên rỗng/thiếu thì dùng id. */

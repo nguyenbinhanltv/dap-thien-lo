@@ -40,9 +40,7 @@ import {
   kieuPower,
   dapBonus,
   dapOf,
-  type ObjectiveType,
   playerBaseStats,
-  type QuestView,
   SPAWN_POINT,
   xpNeed,
   TELE_FREE,
@@ -50,7 +48,7 @@ import {
   sanitizePicks,
   type BranchPicks,
 } from '@dtl/shared';
-import { APPEARANCE, ITEM, ITEM_SYS, METHOD, QUEST, ROOT, SETS, STARS } from '@dtl/content';
+import { APPEARANCE, ITEM, ITEM_SYS, METHOD, ROOT, SETS, STARS } from '@dtl/content';
 import { branches, characters, db, items, ledger, rootForName, sqlite, wardrobe } from '../db';
 import { methodDefMul, methodOf, sanitizeMethodMeta, type MethodMeta } from './method';
 import { type ArtifactMeta, bondedHpPassive, passiveValue, sanitizeArtifactMeta } from './artifact';
@@ -286,7 +284,6 @@ export class Character {
   room = '';
   inv: InvSlot[] = new Array(INV_SIZE).fill(null);
   equip: Equipment = {};
-  quests: QuestView = { active: {}, done: [] };
   meta: CharMeta = {};
   /** Ngoại hình đã kiểm (server quyết định; client chỉ gửi lựa chọn lúc tạo nhân vật). */
   appearance: Appearance = { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye };
@@ -319,7 +316,6 @@ export class Character {
   /** Buff công/thủ ngắn hạn của chiêu (Thiên Đan Pháp Giới): chỉ ở bộ nhớ, không lưu DB, không dính buff đan (`meta.buffs`); cộng dồn với đan trong `recalc`. */
   skillBuff: { atk?: { m: number; until: number }; def?: { m: number; until: number } } = {};
   invDirty = true;
-  questDirty = true;
   /** Lý do lần tx gần nhất thất bại: 'abort' (điều kiện không đạt), 'dup' (trùng khóa), 'db'. */
   txFail: '' | 'abort' | 'dup' | 'db' = '';
 
@@ -398,7 +394,6 @@ export class Character {
       const clean = sanitizeEquip(rawEquip, c.appearance.g);
       c.equip = clean.equip;
       misplaced = clean;
-      c.quests = JSON.parse(row.quests) as QuestView;
       c.meta = JSON.parse(row.meta) as CharMeta;
     } catch {
       /* dữ liệu hỏng: dùng mặc định */
@@ -409,7 +404,6 @@ export class Character {
     sanitizeChainMeta(c.meta);
     if (c.meta.kieu !== undefined) c.meta.kieu = kieuCleared(c.meta.kieu);
     if (c.meta.dap !== undefined && !dapOf(c.meta)) delete c.meta.dap;
-    if (!c.quests || typeof c.quests.active !== 'object' || !Array.isArray(c.quests.done)) c.quests = { active: {}, done: [] };
     for (const r of db.select().from(items).where(eq(items.charId, id)).all()) {
       if (r.slot >= 0 && r.slot < INV_SIZE && ITEM.has(r.itemId)) {
         const it: InvItem = { id: r.itemId, n: r.qty };
@@ -585,7 +579,6 @@ export class Character {
         y: this.y,
         z: this.z,
         room: this.room,
-        quests: JSON.stringify(this.quests),
         meta: JSON.stringify(this.meta),
         updatedAt: Date.now(),
       })
@@ -771,44 +764,6 @@ export class Character {
     let n = 0;
     for (const k of WEAR_SLOTS) if (this.equip[k]?.id === id) n++;
     return n;
-  }
-
-  // ---- Nhiệm vụ ----
-
-  questComplete(id: string): boolean {
-    const q = QUEST.get(id);
-    const prog = this.quests.active[id];
-    if (!q || !prog) return false;
-    return q.objectives.every((o, i) => (prog[i] ?? 0) >= o.count);
-  }
-
-  /** Ghi nhận sự kiện vào các nhiệm vụ đang làm. Trả về id những nhiệm vụ vừa đủ điều kiện trả. */
-  questEvent(type: ObjectiveType, target: string | undefined, n: number): string[] {
-    const ready: string[] = [];
-    for (const id in this.quests.active) {
-      const q = QUEST.get(id);
-      if (!q) continue;
-      const prog = this.quests.active[id];
-      if (!prog) continue;
-      const was = this.questComplete(id);
-      let changed = false;
-      q.objectives.forEach((o, i) => {
-        if (o.type !== type) return;
-        if (o.target && o.target !== target) return;
-        const cur = prog[i] ?? 0;
-        if (cur >= o.count) return;
-        const next = type === 'level' || type === 'enhance' ? Math.min(o.count, Math.max(cur, n)) : Math.min(o.count, cur + n);
-        if (next !== cur) {
-          prog[i] = next;
-          changed = true;
-        }
-      });
-      if (changed) {
-        this.questDirty = true;
-        if (!was && this.questComplete(id)) ready.push(id);
-      }
-    }
-    return ready;
   }
 }
 

@@ -372,16 +372,6 @@ describe('Lĩnh vực: chủ chết thì hết tác dụng', () => {
   });
 });
 
-describe('nhiệm vụ s4_thu_niem', () => {
-  it('hóa phân thân một lần thì hoàn thành mục tiêu clone', () => {
-    const { sim, join } = world();
-    const p = join(28, 'lac_kiem_quyet');
-    p.char.quests.active.s4_thu_niem = [0];
-    sim.onClone(p, {});
-    expect(p.char.quests.active.s4_thu_niem[0]).toBe(1);
-  });
-});
-
 describe('chống khai thác', () => {
   it('chủ ngự kiếm lơ lửng: không tạo được; đang có phân thân mà bay lên thì phân thân tan', () => {
     const { sim, join, advance } = world();
