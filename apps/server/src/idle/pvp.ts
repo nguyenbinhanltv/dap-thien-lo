@@ -16,6 +16,7 @@ import {
   PVP_MIN_LEVEL,
   PVP_REFRESH_MS,
   PVP_SEASON_ORE,
+  PVP_TIER_BOUNDS,
   PVP_SNAP_VERSION,
   PVP_TOKEN_ID,
   ghostId,
@@ -79,6 +80,8 @@ export interface PvpOut {
 const GHOST_PATHS = ['kiem_tu', 'the_tu'] as const;
 const GHOST_LEVEL_OFFSET = [-2, -1, 0, 1, 2] as const;
 const REQ_KEEP = 64;
+/** Phản hồi nhớ để chống phát lại chỉ sống ngắn: lần kết nối khác đánh số lại `reqId` không nhận nhầm phản hồi cũ. */
+const SEEN_TTL_MS = 30_000;
 
 const fail = (reqId: number, err: PvpErr): PvpOut => ({ res: { reqId, ok: false, err } });
 const ok = (reqId: number, extra: Omit<PvpOut, 'res'> = {}): PvpOut => ({ res: { reqId, ok: true }, ...extra });
@@ -87,7 +90,7 @@ export class PvpService {
   private readonly now: () => number;
   private readonly minLevel: number;
   /** Đệm phản hồi theo (nhân vật, reqId): phát lại cùng `reqId` không chạy lại trận. */
-  private readonly seen = new Map<string, PvpOut>();
+  private readonly seen = new Map<string, { out: PvpOut; at: number }>();
   private readonly lastAttack = new Map<number, number>();
   /** Thống kê tải: số trận và thời gian mô phỏng tích lũy. */
   matches = 0;
@@ -101,7 +104,7 @@ export class PvpService {
   handle(charId: number, msg: PvpClientMsg): PvpOut {
     const key = `${charId}:${msg.reqId}`;
     const cached = this.seen.get(key);
-    if (cached) return cached;
+    if (cached && this.now() - cached.at < SEEN_TTL_MS) return cached.out;
     let out: PvpOut;
     try {
       out = this.dispatch(charId, msg);
@@ -111,7 +114,7 @@ export class PvpService {
     }
     // Chỉ nhớ phản hồi của lệnh đổi trạng thái; lệnh đọc thì chạy lại để luôn tươi.
     if (msg.t === PVP_C.ATTACK || msg.t === PVP_C.CLAIM || msg.t === PVP_C.DEFENSE) {
-      this.seen.set(key, out);
+      this.seen.set(key, { out, at: this.now() });
       if (this.seen.size > REQ_KEEP * 8) this.seen.delete(this.seen.keys().next().value as string);
     }
     return out;
@@ -297,7 +300,8 @@ export class PvpService {
         // Kiểm lại trong transaction: hai tin song song không vượt được số lượt.
         const cur = db.prepare('SELECT attempts, rating FROM pvp_rating WHERE season = ? AND char_id = ?').get(season, charId) as { attempts: number; rating: number };
         if (cur.attempts >= PVP_DAILY_ATTEMPTS) throw new Error('attempts');
-        const a = pvpApply(cur.rating, delta);
+        // Phân Ảnh không đưa Đạo Vị qua hết hạng Sơ: chống cày hạng bằng bot.
+        const a = pvpApply(cur.rating, ghost && delta > 0 ? Math.min(delta, Math.max(0, PVP_TIER_BOUNDS[0] - 1 - cur.rating)) : delta);
         applied = a.applied;
         newRating = a.rating;
         db.prepare('INSERT INTO pvp_match (id, season, attacker, defender, seed, winner, rating_delta, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(matchId, season, charId, oppId, seed, won ? 'attacker' : 'defender', applied, now);

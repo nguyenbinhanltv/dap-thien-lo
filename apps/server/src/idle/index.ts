@@ -42,7 +42,7 @@ export const pvpService: PvpService | null =
     ? new PvpService({
         sqlite,
         loadState: (id) => store.load(id),
-        secret: idleService.seedFor('pvp-secret', 0).toString(16) + secret,
+        secret: process.env.IDLE_PVP_SECRET || secret, // đặt IDLE_PVP_SECRET để dựng lại seed trận sau khi khởi động lại
         ...(process.env.IDLE_PVP_MIN_LEVEL ? { minLevel: Math.max(1, Number(process.env.IDLE_PVP_MIN_LEVEL) || 16) } : {}),
         onChanged: (id) => idleService.reload(id),
       })
