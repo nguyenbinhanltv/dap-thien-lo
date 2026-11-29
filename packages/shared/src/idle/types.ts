@@ -179,6 +179,8 @@ export interface IdleTacticRule {
 export interface IdleTacticPreset {
   id: string;
   path: string;
+  /** Khe tuyệt chiêu riêng (chiêu `ult` của công pháp), kiểm trước các khe chủ động. */
+  ult?: { skill: string; when: IdleTacticCond };
   rules: IdleTacticRule[];
 }
 

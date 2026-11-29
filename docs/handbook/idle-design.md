@@ -217,7 +217,10 @@ thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
 
 - Đọc dữ liệu: `@dtl/content/idle` (`IDLE_DATA`). Kiểm: `idleDataErrors` (`validate.ts`) nối vào `pnpm content:check` (`checkparts/idle.ts`); test `packages/content/src/idle.test.ts`.
 - Tên hiển thị ở `glossary.json` mục `idle` (ores, blueprints, stages, bosses); chuỗi giao diện mới đi qua i18n như thường lệ.
-- Dữ liệu mẫu: 2 Khoáng, 3 Đồ Phổ, 3 Ải (2 Ngưng Khí, 1 Trúc Cơ), 4 Ải Chủ (1 Đột Phá), 2 mẫu Pháp Lệnh (Kiếm tu, Thể tu). Mục tiêu P2 là mở rộng tới 10 Ải + 1 Ải Chủ cho hai hướng tu.
+- Dữ liệu mẫu (P2): 2 Khoáng, 3 Đồ Phổ, **10 Ải** (7 Ngưng Khí, 2 Trúc Cơ, 1 Kết Đan; mỗi Ải 10 Tầng, id `ai_nk_*`, `ai_tc_*`, `ai_kd_1`), **10 Ải Chủ** (Tầng 10 của mỗi Ải; `ac_nk_7` và `ac_tc_2` là Đột Phá), 2 mẫu Pháp Lệnh (Kiếm tu, Thể tu, có khe `ult`). Ải, Ải Chủ, Pháp Lệnh sinh bằng `pnpm idle:gen` (`packages/content/src/idleGen.ts`); sửa số liệu ở đó rồi chạy lại.
+- Dựng trận từ dữ liệu: `packages/content/src/idleBuild.ts` (`refBuild`, `refStatBlock`, `stageBattle`, `bossRun`); adapter `packages/shared/src/idle/adapt.ts` (`idleSkillFrom`, `idleEnemyFrom`, `idleMarkFrom`).
+- Hệ số quái idle `IDLE_ENEMY_SCALE` (HP ×0,3, ATK ×0,15 khởi điểm): quái game cũ cân cho đánh có né nên không dùng nguyên số.
+- `pnpm idle:balance [--paths=kiem_tu,the_tu --q=2 --plus=0 --stage=<id> --tiers=1,5,10 --n=20 --hp= --atk=]`: bảng thắng/thua, thời gian, HP còn lại, DPS/EHP/LC của build tham chiếu và **LC khuyến nghị** (`requiredScale`: hệ số HP+ATK nhỏ nhất để thắng, chia đôi theo log; trận gần như xác định nên tỉ lệ thắng là hàm bậc thang theo sức mạnh).
 - `monsters.json` vào bundle client vẫn không chứa `drops`/`gold`; bảng rơi mới của idle (nếu cần tách) nằm ở data server-only theo quy tắc hiện có.
 
 ## 12. Nhịp tiến triển (mục tiêu)
