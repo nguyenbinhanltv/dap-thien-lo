@@ -20,11 +20,6 @@ import {
   type SysMsg,
   tribDef,
   tribForLevel,
-  chainBlockedBy,
-  chainCleared,
-  chainDone,
-  setChainCleared,
-  suyRemaining,
   type TribDef,
   type TribId,
   bottleneckBlocked,
@@ -34,7 +29,7 @@ import {
   markAmp,
 } from '@dtl/shared';
 import { TribSystem } from '../trib';
-import { itemName, MARK, MONSTER, nextMajorRealmName, realmName, t } from '@dtl/content';
+import { itemName, MARK, MONSTER, nextMajorRealmName, realmName } from '@dtl/content';
 import type { PlayerEnt, MonEnt, Hazard, SimHost } from '../entities';
 import { visualSeed } from '../combat/consts';
 import { RealmSystem } from '../realm';
@@ -77,11 +72,6 @@ export interface TribulationCtx {
   sysAll(k: string, params?: Record<string, string | number>, type?: string): void;
   readonly tribSys: TribSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
-}
-
-/** Khóa thông báo của kiếp chuỗi: Ngũ Suy dùng `sys.suy_*`, Huyền Kiếp dùng `sys.hk_*`. */
-function chainKey(def: TribDef, k: string): string {
-  return `sys.${def.id === 'ngu_suy' ? 'suy' : 'hk'}_${k}`;
 }
 
 export class TribulationSystem {
@@ -144,10 +134,6 @@ export class TribulationSystem {
     // Bình cảnh đại viên mãn phải vượt (tâm ma hoặc Phá Cảnh Đan) trước khi độ kiếp.
     if (levelUp && bottleneckBlocked(c.level, c.bk)) return this.c.warn(p, 'sys.bk_blocked');
     if (!def.enabled && !force) return this.c.warn(p, 'sys.trib_locked');
-    if (def.chain && chainDone(c.meta, def)) return this.c.warn(p, chainKey(def, 'done'));
-    // Chuỗi có điều kiện trước (Huyền Kiếp: Ngoại → Nội → Hồn); GM (`force`) bỏ qua để thử từng chuỗi.
-    const prev = def.chain && !force ? chainBlockedBy(c.meta, def) : null;
-    if (prev) return this.c.warn(p, 'sys.hk_need_prev', { name: t(`ui.trib.${prev.id}.title`) });
     const item = def.item;
     if (item && !force && !c.inv.some((it) => it?.id === item && !it.lk))
       return this.c.warn(p, 'sys.trib_need_pill', { item: itemName(item) });
@@ -170,9 +156,7 @@ export class TribulationSystem {
       return false;
     }
     if (p.meditating) this.c.setMeditating(p, false);
-    // Kiếp chuỗi (TN-4): vào tiếp từ ải chưa qua, đồng hồ kiếp bắt đầu ở đầu ải đó.
-    const stage = def.chain ? Math.min(def.phases.length - 1, chainCleared(c.meta, def)) : 0;
-    const dur = def.chain ? suyRemaining(def, stage) : def.duration;
+    const dur = def.duration;
     p.trib = {
       id: def.id,
       endAt: this.c.now + dur * 1000,
@@ -276,47 +260,6 @@ export class TribulationSystem {
     this.c.emit(S.DMG, { dst: p.sid, n: amt, heal: true } satisfies DmgMsg);
   }
 
-  /**
-   * Ải `idx` (0-based) của kiếp chuỗi đã qua (TN-4). Chỉ tiến đúng một ải kế tiếp (không nhảy cóc, không lùi). Linh thạch thưởng ghi trong một
-   * transaction có khóa chống trùng `suy:<kiếp>:<nhân vật>:<ải>` (mỗi ải thưởng đúng một lần trong đời nhân vật, kể cả khi tiến độ bị đặt lại);
-   * tiến độ (`meta.suy`) chỉ tăng sau khi transaction xong hoặc đã từng xong (`dup`). Qua ải cuối thì nội tại pháp tắc có hiệu lực (`recalc`).
-   */
-  suyCleared(p: PlayerEnt, idx: number, id: TribId | undefined = p.trib?.id): void {
-    const c = p.char;
-    const def = id ? tribDef(id) : null;
-    if (!def?.chain) return;
-    const have = chainCleared(c.meta, def);
-    const ph = def.phases[idx];
-    if (idx !== have || !ph) return;
-    const gold = Math.max(0, Math.floor(def.stageGold?.[idx] ?? 0));
-    const ok = c.tx('suy:stage', `suy:${def.id}:${c.id}:${idx + 1}`, (d) => {
-      if (gold > 0) d.addGold(gold);
-      return true;
-    });
-    if (!ok && c.txFail !== 'dup') {
-      log.error(`[trib] không ghi được thưởng ải ${idx + 1} của ${def.id} cho ${c.name}: ${c.txFail}`);
-      return;
-    }
-    setChainCleared(c.meta, def, have + 1);
-    if (ok && gold > 0) this.c.sys(p, chainKey(def, 'stage_gold'), { n: idx + 1, max: def.phases.length, gold }, 'good');
-    else this.c.sys(p, chainKey(def, 'stage'), { n: idx + 1, max: def.phases.length }, 'good');
-    if (chainDone(c.meta, def)) {
-      // Qua đủ một chuỗi: pháp tắc (TN-4) hoặc bậc Bản Nguyên (TN-1, chuỗi Huyền Kiếp) đổi chỉ số nên tính lại ngay.
-      c.recalc();
-      if (def.law) {
-        c.hp = c.mhp;
-        c.mp = c.mmp;
-        this.c.sys(p, 'sys.suy_law', undefined, 'good');
-      } else {
-        c.hp = Math.min(c.hp, c.mhp);
-        c.mp = Math.min(c.mp, c.mmp);
-      }
-    }
-    this.c.fx({ t: 'suyok', src: p.sid, n: idx, s: ph.id });
-    this.c.savePlayer(p);
-    log.info(`[trib] ${c.name} qua ải ${idx + 1}/${def.phases.length} của ${def.id}`);
-  }
-
   tickTribulation(p: PlayerEnt): void {
     this.c.tribSys.tick(p);
   }
@@ -326,17 +269,9 @@ export class TribulationSystem {
     const def = tribDef(p.trib?.id);
     const elapsed = p.trib ? def.duration - (p.trib.endAt - this.c.now) / 1000 : 0;
     this.c.tribSys.cleanup(p);
-    const chainId = def.chain ? def.id : undefined;
     p.trib = null;
     this.c.setFlag(p, PF_TRIBULATION, false);
-    if (success && chainId && def.to <= def.from) {
-      // Kiếp chuỗi chưa gắn vào thang cấp: qua ải cuối là xong chuỗi, không đổi cấp (ải cuối không có `exit` nên lưu ở đây).
-      this.suyCleared(p, def.phases.length - 1, chainId);
-      this.c.sysAll(chainKey(def, 'ok'), { name: c.name, kiep: t(`ui.trib.${def.id}.title`) }, 'good');
-      this.c.fx({ t: 'ascend', src: p.sid, tb: def.id });
-      log.info(`[trib] ${c.name} qua đủ chuỗi ${def.id}`);
-    } else if (success) {
-      if (chainId) this.suyCleared(p, def.phases.length - 1, chainId);
+    if (success) {
       c.level = def.to;
       c.xp = 0;
       c.recalc();
@@ -347,9 +282,6 @@ export class TribulationSystem {
       if (def.id === 'truc_co') this.c.sys(p, 'sys.tc_fly_hint', { n: TRUC_CO_FREE_FLY_ALT }, 'info');
       this.c.savePlayer(p);
       log.info(`[trib] ${c.name} đạt ${realmName(c.level)} (kiếp ${def.id})`);
-    } else if (chainId && def.failXpLoss <= 0) {
-      // Ngũ Suy không phạt tu vi: ải đã qua vẫn giữ, lần sau vào tiếp.
-      if (!silent) this.c.sys(p, chainKey(def, 'keep'), { n: chainCleared(c.meta, def), max: def.phases.length }, 'info');
     } else {
       const lost = c.loseXp(def.failXpLoss);
       if (!silent) this.c.sys(p, lost > 0 ? 'sys.trib_fail' : 'sys.trib_fail_free', { n: lost }, 'bad');

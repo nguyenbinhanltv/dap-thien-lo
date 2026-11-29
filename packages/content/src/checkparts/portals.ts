@@ -1,7 +1,6 @@
 // Tách từ check.ts (tối ưu Đợt E): portals.
 
-import { kieuOfLevel } from '@dtl/shared';
-import { SETS, hasString, ITEM, LEVELS, MONSTER, NPCS } from '../index';
+import { SETS, hasString, ITEM, LEVELS, MONSTER } from '../index';
 import { terrainOf } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
@@ -21,16 +20,10 @@ for (const lv of Object.values(LEVELS)) {
   if (lv.tribulation) {
     if (d.waves.length) err(`${w}: sân độ kiếp không có đợt quái`);
   } else {
-    // Phòng cầu Cửu Kiều vào bằng vé của Dẫn Kiều Nhân (KieuSystem.plan), không có cổng trên bản đồ thế giới.
     // Phòng tập GM (`practice`) vào bằng lệnh GM: không có cổng, không có đợt quái, và phải là phòng riêng.
     if (d.practice && (!d.private || d.waves.length || d.reward)) err(`${w}: phòng tập phải private, không đợt quái, không thưởng`);
-    if (!d.practice && kieuOfLevel(lv.id) === null && !(ret?.portals ?? []).some((q) => q.to === lv.id))
+    if (!d.practice && !(ret?.portals ?? []).some((q) => q.to === lv.id))
       err(`${w}: ${d.returnLevel} không có cổng dẫn vào`);
-    if (kieuOfLevel(lv.id) !== null) {
-      if (!d.private) err(`${w}: phòng cầu phải là phó bản riêng (private)`);
-      if (!NPCS.some((n) => n.id === 'npc_dan_kieu_nhan' && n.level === d.returnLevel))
-        err(`${w}: returnLevel ${d.returnLevel} không có Dẫn Kiều Nhân`);
-    }
     if (!d.practice && !d.waves.length) err(`${w}: thiếu đợt quái`);
   }
   for (const wv of d.waves) for (const g of wv.mons) if (!MONSTER.get(g.id)) err(`${w}: quái ${g.id} không tồn tại`);
@@ -76,7 +69,6 @@ for (const lv of Object.values(LEVELS)) {
     }
     if (wv.shadow) {
       const sh = wv.shadow;
-      if (kieuOfLevel(lv.id) === null) err(`${ww}: đợt Kiếm Ảnh chỉ dùng ở phòng cầu`);
       if (!(sh.hpMul > 0 && sh.hpMul <= 3 && sh.atkMul > 0 && sh.atkMul <= 4)) err(`${ww}: shadow hpMul ∈ (0; 3], atkMul ∈ (0; 4]`);
       if (!(sh.strikeEvery >= 3 && sh.r >= 2 && sh.r <= 8 && sh.mul > 0)) err(`${ww}: shadow strikeEvery ≥ 3 s, r 2–8 m, mul > 0`);
       if (!wv.title) err(`${ww}: đợt Kiếm Ảnh phải có title`);

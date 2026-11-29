@@ -34,7 +34,6 @@ import { type WardrobeCtx } from './wardrobe';
 import { TAUNT_BOSS_MUL } from './combat/consts';
 import { resolveFor } from './method';
 import { RealmSystem } from './realm';
-import { KieuSystem } from './kieu';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
@@ -145,7 +144,6 @@ export function wireTribSys(s: GameSim, priv: SimPrivates): ConstructorParameter
       p.char.hp = p.char.mhp;
       p.char.mp = p.char.mmp;
     },
-    suyCleared: (p, idx) => priv.tribHub.suyCleared(p, idx),
   };
 }
 
@@ -849,21 +847,6 @@ export function wireInventory(s: GameSim, priv: SimPrivates): ConstructorParamet
     isDead: (p) => priv.isDead(p),
     idem: (p, r) => priv.idem(p, r),
     warn: (p, k, params) => priv.warn(p, k, params),
-  };
-}
-
-export function wireKieu(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof KieuSystem>[0] {
-  return {
-    get now() {
-      return Date.now();
-    },
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    nearNpc: (p, id) => priv.nearNpc(p, id),
-    leaveBlocker: (p) => s.leaveBlocker(p),
-    isDead: (p) => priv.isDead(p),
-    giveXp: (p, n, announce) => s.giveXp(p, n, announce),
-    savePlayer: (p) => s.savePlayer(p),
   };
 }
 

@@ -23,8 +23,6 @@ import {
   type StarTable,
   type ResolvedSkill,
   type TerrainDef,
-  kieuOfLevel,
-  KIEU_MOOD,
 } from '@dtl/shared';
 import type {
   ArtifactDef,
@@ -83,32 +81,10 @@ import bacHoangJson from '../data/levels/bac_hoang.json';
 import bacHoangTerrainJson from '../data/levels/bac_hoang.terrain.json';
 import xichTanTerrainJson from '../data/levels/xich_tan_khich.terrain.json';
 import bacHoangAssetsJson from '../data/levels/bac_hoang.assets.json';
-import cuuKieuJson from '../data/levels/cuu_kieu.json';
-import cuuKieuTerrainJson from '../data/levels/cuu_kieu.terrain.json';
-import cuuKieuAssetsJson from '../data/levels/cuu_kieu.assets.json';
+import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
 import vanDinhJson from '../data/levels/van_dinh.json';
 import vanDinhTerrainJson from '../data/levels/van_dinh.terrain.json';
 import vanDinhAssetsJson from '../data/levels/van_dinh.assets.json';
-import kieu1Json from '../data/levels/kieu_1.json';
-import kieu1AssetsJson from '../data/levels/kieu_1.assets.json';
-import kieu2Json from '../data/levels/kieu_2.json';
-import kieu2AssetsJson from '../data/levels/kieu_2.assets.json';
-import kieu3Json from '../data/levels/kieu_3.json';
-import kieu3AssetsJson from '../data/levels/kieu_3.assets.json';
-import kieu4Json from '../data/levels/kieu_4.json';
-import kieu4AssetsJson from '../data/levels/kieu_4.assets.json';
-import kieu5Json from '../data/levels/kieu_5.json';
-import kieu5AssetsJson from '../data/levels/kieu_5.assets.json';
-import kieu6Json from '../data/levels/kieu_6.json';
-import kieu6AssetsJson from '../data/levels/kieu_6.assets.json';
-import kieu7Json from '../data/levels/kieu_7.json';
-import kieu7AssetsJson from '../data/levels/kieu_7.assets.json';
-import kieu8Json from '../data/levels/kieu_8.json';
-import kieu8AssetsJson from '../data/levels/kieu_8.assets.json';
-import kieu9Json from '../data/levels/kieu_9.json';
-import kieu9AssetsJson from '../data/levels/kieu_9.assets.json';
-import gioiTriJson from '../data/levels/gioi_tri.json';
-import gioiTriAssetsJson from '../data/levels/gioi_tri.assets.json';
 import doKiepJson from '../data/levels/do_kiep.json';
 import doKiepBhJson from '../data/levels/do_kiep_bac_hoang.json';
 import phucMachJson from '../data/levels/phuc_mach.json';
@@ -332,18 +308,7 @@ export const LEVELS: Record<string, LevelDef> = {
   van_hai: vanHaiJson as LevelDef,
   thien_khuyet: thienKhuyetJson as LevelDef,
   bac_hoang: bacHoangJson as LevelDef,
-  van_dinh: vanDinhJson as LevelDef,
-  cuu_kieu: cuuKieuJson as LevelDef,
-  gioi_tri: gioiTriJson as LevelDef,
-  kieu_1: kieu1Json as LevelDef,
-  kieu_2: kieu2Json as LevelDef,
-  kieu_3: kieu3Json as LevelDef,
-  kieu_4: kieu4Json as LevelDef,
-  kieu_5: kieu5Json as LevelDef,
-  kieu_6: kieu6Json as LevelDef,
-  kieu_7: kieu7Json as LevelDef,
-  kieu_8: kieu8Json as LevelDef,
-  kieu_9: kieu9Json as LevelDef,
+  van_dinh: vanDinhJson as unknown as LevelDef,
   do_kiep: doKiepJson as LevelDef,
   do_kiep_bac_hoang: doKiepBhJson as LevelDef,
   phuc_mach: phucMachJson as LevelDef,
@@ -360,7 +325,7 @@ registerTerrain(doanMachTerrainJson as unknown as TerrainDef);
 registerTerrain(thienKhuyetTerrainJson as unknown as TerrainDef); // E4-A: cao nguyên thành cổ
 registerTerrain(bacHoangTerrainJson as unknown as TerrainDef); // DV-1: hoang nguyên tro, khe Giới Khích
 registerTerrain(vanDinhTerrainJson as unknown as TerrainDef); // TN-3: Vấn Đỉnh Âm Dương Giới (chương 6)
-registerTerrain(cuuKieuTerrainJson as unknown as TerrainDef); // TN-7: Thiên Lộ Giới (chương 7, Cửu Kiều)
+registerTerrain(dienVoTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
 registerTerrain(xichTanTerrainJson as unknown as TerrainDef); // DV-3K: hẻm núi phó bản Xích Tẫn Khích
 registerTerrain(vanHaiTerrainJson as unknown as TerrainDef); // E3-A/E3-N: đảo nổi, cầu xích, sàn mây
 // Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
@@ -374,17 +339,6 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   thien_khuyet: thienKhuyetAssetsJson as LevelAssets,
   bac_hoang: bacHoangAssetsJson as LevelAssets,
   van_dinh: vanDinhAssetsJson as LevelAssets,
-  cuu_kieu: cuuKieuAssetsJson as LevelAssets,
-  gioi_tri: gioiTriAssetsJson as LevelAssets,
-  kieu_1: kieu1AssetsJson as LevelAssets,
-  kieu_2: kieu2AssetsJson as LevelAssets,
-  kieu_3: kieu3AssetsJson as LevelAssets,
-  kieu_4: kieu4AssetsJson as LevelAssets,
-  kieu_5: kieu5AssetsJson as LevelAssets,
-  kieu_6: kieu6AssetsJson as LevelAssets,
-  kieu_7: kieu7AssetsJson as LevelAssets,
-  kieu_8: kieu8AssetsJson as LevelAssets,
-  kieu_9: kieu9AssetsJson as LevelAssets,
   do_kiep: doKiepAssetsJson as LevelAssets,
   do_kiep_bac_hoang: doKiepBhAssetsJson as LevelAssets,
   phuc_mach: phucMachAssetsJson as LevelAssets,
@@ -396,15 +350,6 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   dien_vo: dienVoAssetsJson as LevelAssets,
   dien_vo_v2: dienVoV2AssetsJson as LevelAssets,
 };
-// Mood và lớp prop sàn phòng cầu Cửu Kiều (TN-7): bảng `KIEU_MOOD` (sinh bởi tools/maps/gen-kieu-arena.mjs) ghi đè `assets.mood` để cầu 3–9 (level thêm sau) tự theo.
-for (const [id, a] of Object.entries(LEVEL_ASSETS)) {
-  const n = kieuOfLevel(id);
-  if (n) {
-    a.mood = KIEU_MOOD[n - 1] as LevelAssets['mood'];
-    a.ground = { mask: 'neutral', set: 'terrain-slate' }; // sàn đá thay cỏ trơn (đọc được là sân đá ở ?cam=iso)
-    a.features = { ...a.features, trees: 'scatter' }; // bật lớp prop (props.kieu.ts); phòng cầu không có cây thật
-  }
-}
 /** 14 Bản Nguyên (TN-1, data/origins.json): sáu nguồn `real` đã mở, tám nguồn khóa theo chương. */
 export const ORIGINS = originsJson as OriginDef[];
 /** Các nguồn người chơi đang được mang (`ROOT_IDS`): năm linh căn ngũ hành (P3-7) + Lôi (TN-1). */

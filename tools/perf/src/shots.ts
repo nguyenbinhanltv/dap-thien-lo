@@ -31,8 +31,6 @@ import thienkhuyet from './scenarios/thienkhuyet';
 import bachoang from './scenarios/bachoang';
 import lvlchain from './scenarios/lvlchain';
 import vandinh from './scenarios/vandinh';
-import cuukieu from './scenarios/cuukieu';
-import kieu from './scenarios/kieu';
 import doanmach from './scenarios/doanmach';
 import vanhai from './scenarios/vanhai';
 import map from './scenarios/map';
@@ -42,7 +40,6 @@ import flytrail from './scenarios/flytrail';
 import terrainflow from './scenarios/terrainflow';
 import points from './scenarios/points';
 import propstc from './scenarios/propstc';
-import huyenkiep from './scenarios/huyenkiep';
 import kiepch6 from './scenarios/kiepch6';
 import kiepsan from './scenarios/kiepsan';
 import chrv3 from './scenarios/chrv3';
@@ -102,8 +99,6 @@ const SCENARIOS: Scenario[] = [
   bachoang,
   lvlchain,
   vandinh,
-  cuukieu,
-  kieu,
   doanmach,
   vanhai,
   map,
@@ -119,7 +114,6 @@ const SCENARIOS: Scenario[] = [
   touch,
   hoatruc,
   thiengiai,
-  huyenkiep,
   kiepch6,
   kiepsan,
   chrv3,

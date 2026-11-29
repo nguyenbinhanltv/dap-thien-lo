@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '@dtl/content';
-import { collisionOf, gioiTriPillars, terrainOf, vdGateCircles, vdGateYaw, VD_BIA_R, VD_DINH_R } from '@dtl/shared';
+import { terrainOf, vdGateCircles, vdGateYaw, VD_BIA_R, VD_DINH_R } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import { faceBlend, faceTint, scatterVanDinh, scatterWallShoulder, vdMix } from './vanDinhArt';
 import { GRADING, mixPreset, moodVariant } from '../../render/grading';
@@ -99,18 +99,6 @@ describe('Vấn Đỉnh: hai mặt (TN-3 mỹ thuật)', () => {
     for (const c of pillars) expect(has(c.x, c.z, c.r), `trụ cổng ${c.x.toFixed(1)}`).toBe(true);
     // hai trụ cách nhau ~12,4 m (như dựng hình) và chừa lối đi giữa (≥ 8 m giữa hai mép)
     expect(Math.hypot(pillars[0]!.x - pillars[1]!.x, pillars[0]!.z - pillars[1]!.z)).toBeCloseTo(12.4, 1);
-  });
-
-  it('phó bản gioi_tri: 14 cột đồng quanh sân đều có hình va chạm riêng đúng chỗ dựng hình', () => {
-    const center = LEVELS.gioi_tri!.dungeon!.center;
-    const want = gioiTriPillars(center);
-    expect(want).toHaveLength(14);
-    const cyls = collisionOf('gioi_tri').shapes.filter((s) => s.k === 'cyl' && s.tag === 'gioi_tri_cot_dong');
-    expect(cyls).toHaveLength(14);
-    for (const w of want) expect(cyls.some((s) => s.k === 'cyl' && Math.hypot(s.x - w.x, s.z - w.z) < 0.01 && s.r === w.r)).toBe(true);
-    // nằm trong `bound` của phó bản (người chơi/quái tới được) nên phải chặn thật
-    const bound = LEVELS.gioi_tri!.dungeon!.bound!;
-    for (const w of want) expect(Math.hypot(w.x - center.x, w.z - center.z)).toBeLessThanOrEqual(bound + 0);
   });
 });
 

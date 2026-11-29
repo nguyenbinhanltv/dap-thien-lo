@@ -32,8 +32,6 @@ import {
   bossPhaseAt,
   type MonSkillName,
   tribDef,
-  chainDone,
-  setChainCleared,
   TRIB_DEFS,
   type TribId,
   xpNeed,
@@ -151,18 +149,11 @@ export class GmSystem {
    * rồi đi đúng đường `onBreakthrough` như người chơi thật (`force`: bỏ qua cờ `enabled` của kiếp chưa mở).
    * Trả dòng báo cho người gọi.
    */
-  tribulation(p: PlayerEnt, id: TribId = 'truc_co', stage?: number): string {
+  tribulation(p: PlayerEnt, id: TribId = 'truc_co'): string {
     const c = p.char;
     const def = tribDef(id);
     if (this.c.level().dungeon || this.c.isDead(p) || p.trib || p.trial || this.c.inDuel(p)) return 'trib: không độ kiếp được lúc này';
     // Đặt sau dòng kiểm bận: đang trong kiếp mà đổi tiến độ thì ải đang chạy sẽ không được lưu và nội tại pháp tắc bị mất giữa chừng.
-    // Kiếp chuỗi (TN-4): `/gm trib ngu_suy [ải 1..5]` đặt lại tiến độ để vào thẳng ải đó (thưởng từng ải vẫn chỉ nhận một lần nhờ khóa chống trùng).
-    if (def.chain) {
-      if (stage !== undefined && Number.isInteger(stage) && stage >= 1 && stage <= def.phases.length)
-        setChainCleared(c.meta, def, stage - 1);
-      else if (chainDone(c.meta, def)) setChainCleared(c.meta, def, 0);
-      c.recalc();
-    }
     if (c.level !== def.from) this.setLevel(p, def.from);
     if (def.to > def.from) {
       c.bk = def.from;
@@ -518,20 +509,10 @@ export class GmSystem {
         c.charDirty = true;
         return done('dao = ' + (c.meta.dao ?? 'không'), { dao: c.meta.dao ?? null });
       }
-      case 'kieu': {
-        // /gm kieu <0..9>: đặt số cầu Cửu Kiều đã qua (TN-7) để thử; không phát thưởng, không đổi cấp.
-        const n = Number(a[1]);
-        if (!Number.isInteger(n) || n < 0 || n > 9) return usage('kieu 0..9');
-        c.meta.kieu = n;
-        c.recalc();
-        c.charDirty = true;
-        c.gainXp(0);
-        return done(`kieu = ${n} (trần cấp ${c.levelCap()})`, { kieu: n, levelCap: c.levelCap() });
-      }
       case 'trib':
         // /gm trib [id]: kích độ kiếp ngay (mặc định Trúc Cơ: Ngưng Khí 15 viên mãn + Trúc Cơ Đan nếu thiếu).
         if (a[1] && !(a[1] in TRIB_DEFS)) return usage(`trib ${Object.keys(TRIB_DEFS).join(' | ')}`);
-        const tr = this.tribulation(p, (a[1] as TribId | undefined) ?? 'truc_co', a[2] ? Number(a[2]) : undefined);
+        const tr = this.tribulation(p, (a[1] as TribId | undefined) ?? 'truc_co');
         return tr.startsWith('trib: không') ? fail(tr) : done(tr, { id: a[1] ?? 'truc_co' });
       case 'xp': {
         const x = num(a[1]);

@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
 import { heightAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { ckGrassK } from './cuuKieuArt';
 import { vhPaintedGrass } from './vanHaiArt';
 import { baseOf } from '../../base/quality';
 import { createBlades } from '../../render/painted/lab/blades';
@@ -56,8 +55,6 @@ export class PaintedGameField implements GrassLayer {
     const x0 = cx * CT;
     const z0 = cz * CT;
     setGrassColliders(x0, z0, CT);
-    // cỏ không mọc dày trên đường/sân đá của level (như cỏ mặc định): hiện chỉ Cửu Kiều
-    const roadK = levelId() === 'cuu_kieu' ? ckGrassK : null;
     // Vân Hải: mật độ và độ khô theo bản sắc từng đảo (lối mòn, bờ hồ, đá lộ, đám cỏ), cùng luật với thẻ cỏ mặc định
     const isleDef = levelId() === 'van_hai' ? levelTerrain().def : null;
     const n = CT + 1;
@@ -71,7 +68,6 @@ export class PaintedGameField implements GrassLayer {
         const slopeG = (Math.abs(hs[j * n + i + 1]! - h) + Math.abs(hs[(j + 1) * n + i]! - h)) * 1.5;
         let dens = grassDensityAt(x + 0.5, z + 0.5, h, slopeG);
         if (dens > 0 && grassBlockedByCollider(x + 0.5, z + 0.5)) dens = 0;
-        if (dens > 0 && roadK) dens *= roadK(x + 0.5, z + 0.5);
         let dry = 0.25;
         if (dens > 0 && isleDef) {
           vhPaintedGrass(isleDef, x + 0.5, z + 0.5, slopeG, _isle);

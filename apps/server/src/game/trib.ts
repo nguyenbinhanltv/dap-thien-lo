@@ -19,8 +19,6 @@ import { runMechanic, soulActive, soulOut, tamCanhHit, type TribMechCtx } from '
 import { cloneAbsorb, cloneOut } from './tribnhan';
 import { riftFinal, tribCleanup } from './tribanh';
 import { duongDapSkill } from './tribch6';
-import { suyCleanup, suyReveal, suyTamHit } from './tribsuy';
-import { hkBreath, hkHurt } from './tribhuyen';
 import type { GuardCfg, TribState } from './tribtypes';
 import type { HazardExtra, TribHost } from './tribhost';
 export type { GuardCfg, TribState, HazardExtra, TribHost };
@@ -34,15 +32,10 @@ export class TribSystem {
   /** Dọn trạng thái cơ chế khi kiếp kết thúc (gỡ quái kiếp). */
   cleanup(p: PlayerEnt): void {
     tribCleanup(this.h, p);
-    suyCleanup(this.h, p);
   }
 
   /** Xuất khiếu (E3-L): true nếu nguyên anh vừa rời thân. */
   soul(p: PlayerEnt): boolean {
-    // Cùng phím X: trong ải Thần Thức Suy (TN-4) là ngưng thần soi lôi ẩn.
-    if (suyReveal(this.h, p)) return true;
-    // Thập Tức Khô Thần (TN-6): X là điều tức theo nhịp.
-    if (hkBreath(this.h, p)) return true;
     return soulOut(this.h, p);
   }
 
@@ -62,10 +55,8 @@ export class TribSystem {
   }
 
   /** Va chạm giữa người độ kiếp và bóng của mình (cơ chế `tam_canh`, ải Đạo Tâm Suy). `dot`: sát thương rỉ theo thời gian, không phải ra tay. */
-  noteHit(p: PlayerEnt, kind: 'hurt' | 'hit', dot = false): void {
+  noteHit(p: PlayerEnt, kind: 'hurt' | 'hit', _dot = false): void {
     tamCanhHit(this.h, p, kind);
-    suyTamHit(this.h, p, kind, dot || (kind === 'hit' && this.hurting > 0));
-    if (kind === 'hurt') hkHurt(this.h, p);
   }
 
   /** Người độ kiếp vừa bấm một chiêu được server chấp nhận (qua GCD, hồi chiêu, linh lực; chưa kiểm mục tiêu): trong cửa sổ cuối của đòn nhịp Dương Thực Kiếp là phản đòn (`duong_dap`). */
