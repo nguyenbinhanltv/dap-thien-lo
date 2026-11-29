@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bossAt, canEnter, rewardScale, stageUnlocked, type IdleErr, type IdleStageDef } from '@dtl/shared';
+import { canEnter, rewardScale, stageUnlocked, type IdleErr, type IdleStageDef } from '@dtl/shared';
 import { realmName } from '@dtl/content';
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
@@ -19,7 +19,7 @@ export function StageScreen({ api }: { api: IdleApi }) {
   const tier = Math.min(Math.max(1, pick.tier), top);
   const rw = stage.reward;
   const sc = rewardScale(stage, tier);
-  const boss = bossAt(IDLE_DATA, stage.id, stage.tiers);
+  const boss = IDLE_DATA.bosses.find((b) => b.stage === stage.id && !v.bossDone.includes(b.id)) ?? IDLE_DATA.bosses.find((b) => b.stage === stage.id);
   const bossReady = !!boss && unlocked && (v.best[stage.id] ?? 0) >= boss.tier;
   const bossDone = !!boss && v.bossDone.includes(boss.id);
   const farmingHere = v.farm?.stage === stage.id && v.farm.tier === tier;

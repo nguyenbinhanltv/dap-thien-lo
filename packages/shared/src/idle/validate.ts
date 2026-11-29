@@ -155,7 +155,7 @@ export function idleDataErrors(d: IdleData, ctx: IdleCtx): string[] {
     else {
       if (!(Number.isInteger(b.tier) && b.tier >= 1 && b.tier <= st.tiers)) e.push(`${w}: tier phải trong 1..${st.tiers}`);
       else if (b.tier % 10 !== 0 && b.tier !== st.tiers) e.push(`${w}: Ải Chủ chỉ ở tầng bội số 10 hoặc tầng cuối`);
-      if (b.breakthrough && b.tier !== st.tiers) e.push(`${w}: Đột Phá phải ở tầng cuối của Ải`);
+      if (b.breakthrough && b.tier % 10 !== 0) e.push(`${w}: Đột Phá phải ở tầng bội số 10 của Ải`);
     }
     if (!pos(b.hpMul) || !pos(b.atkMul)) e.push(`${w}: hpMul và atkMul phải > 0`);
     if (!(b.enrageSec >= 30 && b.enrageSec <= 120)) e.push(`${w}: enrageSec phải trong 30..120`);

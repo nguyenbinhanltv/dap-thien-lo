@@ -29,7 +29,9 @@ const SEEDS: StageSeed[] = [
   { id: 'ai_kd_1', realm: 2, level: 20, names: ['mon_thach_tuong_vo_si', 'mon_da_minh_loc'], elite: 'elite_thach_tuong_dai_tuong', boss: 'boss_vo_dien_than_quan', bossId: 'ac_kd_1', ore: 'kt_huyen_thiet' },
 ];
 
-const TIERS = 10;
+const TIERS = 20;
+/** Ải Chủ chặn cổng ở Tầng này (giữ nhịp G2); Tầng sau đó là cày sâu tùy chọn. */
+const BOSS_TIER = 10;
 /** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
 const TU_VI_DIV_BY_REALM = [500, 1900, 2600];
 const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
@@ -67,16 +69,16 @@ const stages = SEEDS.map((s, i) => {
       drop: { chance: 0.05, weights: [50, 32, 14, 3.5, 0.5, 0] },
     },
     rewardGrowth: 1.05,
-    bosses: [s.bossId],
+    bosses: [s.bossId, `${s.bossId}_b`],
     ...(i > 0 ? { requires: SEEDS[i - 1]?.id } : {}),
   };
 });
 
-const bosses = SEEDS.map((s, i) => ({
+const bossOf = (s: StageSeed, i: number) => ({
   id: s.bossId,
   enemy: s.boss,
   stage: s.id,
-  tier: TIERS,
+  tier: BOSS_TIER,
   hpMul: 1.0,
   atkMul: 1.0,
   enrageSec: s.breakthrough ? 110 : 90,
@@ -85,7 +87,24 @@ const bosses = SEEDS.map((s, i) => ({
   breakthrough: !!s.breakthrough,
   firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
   repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
-}));
+});
+/** Mỗi Ải hai Ải Chủ: Tầng 10 chặn cổng (Đột Phá nếu có), Tầng cuối là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ. */
+const bosses = SEEDS.flatMap((s, i) => {
+  const a = bossOf(s, i);
+  return [
+    a,
+    {
+      ...a,
+      id: `${s.bossId}_b`,
+      tier: TIERS,
+      breakthrough: false,
+      enrageSec: 100,
+      mechanics: [{ kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'heal', atHpFrac: 0.3, value: 0.1 }],
+      firstClear: { ...a.firstClear, tuVi: a.firstClear.tuVi * 2, linhThach: a.firstClear.linhThach * 2, ores: { [ORES[s.realm] as string]: [8, 12] as [number, number] } },
+      repeat: { ...a.repeat, tuVi: a.repeat.tuVi * 2, linhThach: a.repeat.linhThach * 2 },
+    },
+  ];
+});
 
 const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30][realm] }));
 const blueprints = ORES.flatMap((ore, realm) =>

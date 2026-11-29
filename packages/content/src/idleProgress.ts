@@ -94,12 +94,15 @@ const wins = (b: IdleBuild, s: IdleStageDef, t: number, tag: string): { ok: bool
   return { ok: true, sec: sec / 3 };
 };
 
+/** Tầng phải thắng để được thử Ải Chủ đầu của Ải (server: `best >= boss.tier`); không có Ải Chủ thì Tầng cuối. */
+const gateTier = (s: IdleStageDef): number => Math.min(s.tiers, ...IDLE_BOSSES.filter((b) => b.stage === s.id).map((b) => b.tier));
+
 function pickTarget(st: State): Target | null {
   const b = buildOf(st);
   let bestT: Target | null = null;
   let bestScore = -1;
   // đẩy tiến độ: Ải đầu tiên chưa hết Tầng, nếu thắng được Tầng kế thì cày đúng Tầng đó
-  const frontier = IDLE_STAGES.find((s) => stageUnlocked(st, s) && (st.best[s.id] ?? 0) < s.tiers);
+  const frontier = IDLE_STAGES.find((s) => stageUnlocked(st, s) && (st.best[s.id] ?? 0) < gateTier(s));
   if (frontier && frontier.enemyLevel <= st.level + 4) {
     const t = (st.best[frontier.id] ?? 0) + 1;
     const w = wins(b, frontier, t, `push:${frontier.id}:${t}:${st.level}`);
@@ -135,7 +138,7 @@ function manage(st: State, rng: () => number): void {
     for (const s of IDLE_STAGES) {
       if (!stageUnlocked(st, s)) continue;
       for (const bid of s.bosses) {
-        if (st.bossDone.includes(bid) || (st.best[s.id] ?? 0) < s.tiers) continue;
+        if (st.bossDone.includes(bid) || (st.best[s.id] ?? 0) < (IDLE_BOSSES.find((x) => x.id === bid)?.tier ?? s.tiers)) continue;
         const bo = IDLE_BOSSES.find((x) => x.id === bid);
         if (!bo) continue;
         const b = buildOf(st);
@@ -236,9 +239,9 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
   }
   let blocker: ProfileResult['blocker'];
   for (const s of IDLE_STAGES) {
-    if (!stageUnlocked(st, s) || (st.best[s.id] ?? 0) < s.tiers) continue;
+    if (!stageUnlocked(st, s)) continue;
     const bo = IDLE_BOSSES.find((x) => x.stage === s.id && !st.bossDone.includes(x.id));
-    if (!bo) continue;
+    if (!bo || (st.best[s.id] ?? 0) < bo.tier) continue;
     const b = buildOf(st);
     const lc = lcOf(b).lc;
     blocker = { boss: bo.id, lc, lcRec: lc * requiredScale(b, (bb, seed) => bossRun(bb, s.id, bo.tier, seed)?.winner ?? null, 'blk') };
