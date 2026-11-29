@@ -1,6 +1,6 @@
 // Room bản đồ thế giới (R-7, tách từ rooms.ts).
 import { ServerError } from 'colyseus';
-import { HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, TELE_PARTY_R, TRIB_DEFS, TRIB_IDS, worldRoomName, at } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, TELE_PARTY_R, TRIB_DEFS, TRIB_IDS, worldRoomName, at } from '@dtl/shared';
 import { LEVELS, realmName, t } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
 import { parties } from '../game/party';
@@ -45,7 +45,9 @@ export class WorldRoom extends GameRoom {
 
   /** Lệnh GM `/gm dvt`: vào Diễn Võ Trường, mỗi lần một room riêng. Quyền GM đã kiểm ở nơi nhận lệnh; ở đây chỉ kiểm bận. */
   enterPractice(p: PlayerEnt, key?: string): boolean {
-    if (!LEVELS[PRACTICE_LEVEL]?.dungeon?.practice) return false;
+    // `/gm dvt v2` hoặc `/gm dvt v2-<khóa>`: Sandbox v2 (level dien_vo_v2, khóa phòng vẫn là cả chuỗi nên không trùng phòng cũ).
+    const level = key === 'v2' || key?.startsWith('v2-') ? DIEN_VO_V2_LEVEL : PRACTICE_LEVEL;
+    if (!LEVELS[level]?.dungeon?.practice) return false;
     const why = this.sim.leaveBlocker(p);
     if (why) {
       this.sim.sys(p, why, undefined, 'bad');
@@ -53,8 +55,8 @@ export class WorldRoom extends GameRoom {
     }
     // Có khóa: phòng chung theo khóa (tiền tố `dvt:` không trùng được UUID của phòng riêng); không khóa: phòng riêng một người.
     const dgKey = key ? 'dvt:' + key : randomUUID();
-    tickets.issue(p.char.id, PRACTICE_LEVEL, null, undefined, dgKey);
-    this.sendTransfer(p, PRACTICE_LEVEL, { dgKey });
+    tickets.issue(p.char.id, level, null, undefined, dgKey);
+    this.sendTransfer(p, level, { dgKey });
     return true;
   }
 

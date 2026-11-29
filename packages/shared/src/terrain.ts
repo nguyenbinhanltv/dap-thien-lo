@@ -361,6 +361,8 @@ const TERRAIN_ALIAS: Record<string, string> = {
   kieu_9: 'cuu_kieu',
   // Diễn Võ Trường (phòng tập GM): mượn bãi phẳng của Thiên Lộ Giới.
   dien_vo: 'cuu_kieu',
+  // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng, layout 56 × 56 m ở props.dienvo.v2.ts.
+  dien_vo_v2: 'cuu_kieu',
 };
 
 /** Đăng ký (hoặc thay) địa hình của một level. Trả địa hình đã dựng. */
@@ -381,6 +383,7 @@ export const VAN_LAM: Terrain = registerTerrain(VAN_LAM_TERRAIN);
  */
 const OWN_COLLIDERS = new Set([
   'dien_vo',
+  'dien_vo_v2',
   'do_kiep',
   'gioi_tri',
   'kieu_1',

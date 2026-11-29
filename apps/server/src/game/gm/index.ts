@@ -80,7 +80,7 @@ import {
   type GmBranch,
 } from './tools';
 import { grantPathOf, methodOf, picksOf, resourceOf, setSkillLevel, skillLevelOf } from '../method';
-import { DIEN_VO_ZONES, dienVoSpawnAt, dienVoStandAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, DIEN_VO_ZONES, dienVoSpawnAt, dienVoStandAt, dienVoV2SpawnAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
 import type { MonEnt, PlayerEnt } from '../entities';
 import { labMeter, meterLines } from './meter';
 
@@ -255,6 +255,11 @@ export class GmSystem {
    * `/gm scene <id>`: dựng lại một cảnh mẫu của phòng tập: trả phòng về như mới, dựng nhân vật, đưa tới khu, gọi quái vào chỗ cố định,
    * đóng băng + khóa máu + bất tử rồi ép trạng thái. Chỉ chạy trong phòng tập (chỗ đứng là tọa độ của phòng).
    */
+  /** Chỗ gọi quái của phòng tập đang đứng: Sandbox v2 (`dien_vo_v2`) có sàn đấu/hố boss riêng. */
+  private spawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
+    return this.c.level().id === DIEN_VO_V2_LEVEL ? dienVoV2SpawnAt(i, n, boss) : dienVoSpawnAt(i, n, boss);
+  }
+
   private scene(p: PlayerEnt, sc: LabScene): string {
     this.run(p, ['labreset']);
     this.run(p, ['build', sc.method, String(sc.level)]);
@@ -272,7 +277,7 @@ export class GmSystem {
     const big = list.filter((d) => d.boss);
     const put = (defs: MonsterDef[], boss: boolean) =>
       defs.forEach((def, i) => {
-        const s = dienVoSpawnAt(i, defs.length, boss);
+        const s = this.spawnAt(i, defs.length, boss);
         this.spawned.add(this.c.spawnMonster(def, Math.max(1, sc.level - 1), s.x, s.z, null));
       });
     put(small, false);
@@ -839,7 +844,7 @@ export class GmSystem {
         // Phòng tập: quái thường xếp vòng trong sàn đấu, boss vào hố boss (luôn nằm trong khung camera, không phụ thuộc hướng người gọi).
         if (this.c.level().dungeon?.practice) {
           for (let i = 0; i < n; i++) {
-            const at = dienVoSpawnAt(i, n, !!def.boss);
+            const at = this.spawnAt(i, n, !!def.boss);
             const mm = this.c.spawnMonster(def, Math.max(1, p.char.level - 1), at.x, at.z, null);
             this.spawned.add(mm);
             made.push(mm.id);
@@ -1224,7 +1229,7 @@ export class GmSystem {
         if (lvArg === null) return usage('dummy [id quái] [cấp] | off');
         const lv = Math.max(1, Math.min(MAX_LEVEL, lvArg || c.level));
         this.clearLab();
-        const at = dienVoSpawnAt(0, 1, !!def.boss);
+        const at = this.spawnAt(0, 1, !!def.boss);
         const dm = this.c.spawnMonster(def, lv, at.x, at.z, null);
         this.spawned.add(dm);
         const lab = this.c.lab();
@@ -1254,7 +1259,7 @@ export class GmSystem {
         const lab = this.c.lab();
         lab.gmFreeze = false;
         lab.gmLockHp = false;
-        const at = dienVoSpawnAt(0, 1, true);
+        const at = this.spawnAt(0, 1, true);
         const m = this.c.spawnMonster(def, lv, at.x, at.z, null);
         this.spawned.add(m);
         p.god = true;
