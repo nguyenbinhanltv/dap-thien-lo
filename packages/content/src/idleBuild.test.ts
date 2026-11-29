@@ -53,6 +53,19 @@ describe('idle: build tham chiếu', () => {
     expect(stageBattle(b, 'ai_kd_1', 1, 9).winner).toBe('A');
   });
 
+  it('Đao tu và Ải Hóa Thần/Anh Biến: build hợp lệ, Ải Chủ Đột Phá có cơ chế, thắng được Ải đầu', () => {
+    const b = refBuild('dao_tu', 28, { q: 3, plus: 3 });
+    expect(b.ult?.skill).toBe('skl_tram_son_dao');
+    expect(b.tactics.map((r) => r.skill)).toEqual(['skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_bao_nhan', 'skl_doan_luu']);
+    expect(stageBattle(b, 'ai_hth_1', 1, 3).winner).toBe('A');
+    const hth2 = bossBattle('ai_hth_2', 10);
+    expect(hth2?.boss.mechanics.map((m) => m.kind)).toEqual(['buff_purge', 'summon', 'enrage_dmg']);
+    expect(hth2?.boss.summon?.id).toBe('mon_hu_anh_ve');
+    const ab2 = IDLE_BOSSES.find((x) => x.id === 'ac_ab_2');
+    expect(ab2?.breakthrough).toBe(true);
+    expect(ab2?.tier).toBe(10);
+  });
+
   it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
     const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
     expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');

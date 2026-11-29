@@ -3,7 +3,7 @@
 // Ánh xạ: level/xp/gold = cấp/Tu Vi/Linh Thạch; materials `kt_*` = Khoáng; blueprints.shards; stage_progress.best; boss_clears;
 // farm_stage = "<Ải>:<Tầng>"; kinh_mach, tactics = JSON; `idle_state` = JSON { seq, lastReq, items } (trang bị đang mặc + bộ đếm).
 import type Database from 'better-sqlite3';
-import { IDLE_GEAR_SLOTS, newCharState, xpNeed, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
+import { IDLE_GEAR_SLOTS, idleXpNeed, newCharState, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
 import { applyIdleDelta, type IdleDelta } from '../idledb/store';
 import type { IdleCommit, IdleStore } from './store';
 
@@ -160,7 +160,7 @@ export class SqliteIdleStore implements IdleStore {
     }
     if (Object.keys(shards).length) d.shards = shards;
     let xpGain = b.tuVi - a.tuVi;
-    for (let l = a.level; l < b.level; l++) xpGain += xpNeed(l);
+    for (let l = a.level; l < b.level; l++) xpGain += idleXpNeed(l);
     if (xpGain) d.xpLog = xpGain;
     const stageBest: Record<string, number> = {};
     for (const [k, v] of Object.entries(b.best)) if (v > (a.best[k] ?? 0)) stageBest[k] = v;

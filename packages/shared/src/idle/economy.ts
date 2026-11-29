@@ -17,8 +17,15 @@ export const realmOfLevel = (lv: number): number => {
   return r;
 };
 export const realmStartLevel = (r: number): number => IDLE_REALM_START[r] ?? 1;
-/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Nguyên Anh 27). */
-export const IDLE_SIM_MAX_LEVEL = 27;
+/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Anh Biến 35). */
+export const IDLE_SIM_MAX_LEVEL = 35;
+
+/**
+ * Tu Vi cần mỗi cấp trong game idle. Như `xpNeed`, trừ Anh Biến 32–35: bảng game cũ chỉ ~55 nghìn/cấp (0,5 giờ/cấp của chương cũ) làm cảnh giới này
+ * qua trong nửa ngày; idle nối tiếp Hóa Thần (257 nghìn cấp 31) để nhịp liền mạch.
+ */
+const IDLE_XP_ANH_BIEN = [265_000, 272_000, 279_000, 286_000] as const;
+export const idleXpNeed = (level: number): number => (level >= 32 && level <= 35 ? (IDLE_XP_ANH_BIEN[level - 32] as number) : xpNeed(level));
 
 export const KM_COST0 = 60;
 export const KM_GROWTH = 1.1;
@@ -256,7 +263,7 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
   for (;;) {
     const gate = gates.get(st.level);
     const blocked = st.level >= IDLE_SIM_MAX_LEVEL || (gate !== undefined && !st.bossDone.includes(gate));
-    const need = xpNeed(st.level);
+    const need = idleXpNeed(st.level);
     if (blocked) {
       // Ở cổng: Tu Vi dừng ở mức đầy (khớp `addTuVi` của offline).
       if (st.tuVi > need) st.tuVi = need;
@@ -272,7 +279,7 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
 /** Các hướng tu chơi được (SSOT cho server, client, bot). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu'] as const;
+export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
 
 /**

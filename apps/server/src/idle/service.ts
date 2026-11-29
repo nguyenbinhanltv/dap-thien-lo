@@ -25,7 +25,7 @@ import {
   towerReward,
   towerSeasonBest,
   towerSeasonOf,
-  xpNeed,
+  idleXpNeed,
   type IdleBattleMsg,
   type IdleBattleResult,
   type IdleBuild,
@@ -46,7 +46,7 @@ import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
 /** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
-const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang'] as const;
+const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'] as const;
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
@@ -213,7 +213,7 @@ export class IdleService {
       path: st.path,
       level: st.level,
       tuVi: Math.floor(st.tuVi),
-      tuViNeed: xpNeed(st.level),
+      tuViNeed: idleXpNeed(st.level),
       linhThach: Math.floor(st.linhThach),
       ores: roundMap(st.ores),
       shards: { ...st.shards },
