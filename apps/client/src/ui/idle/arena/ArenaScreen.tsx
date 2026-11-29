@@ -194,7 +194,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
                 <b>{oppName(o)}</b>
                 <small>
                   {' '}
-                  {I('arena.foe', { name: o.ghost ? term('shadow') : o.name, level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
+                  {I('arena.foe', { level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
                   {o.ghost ? ' · ' + I('arena.ghost.note') : ''}
                 </small>
               </span>

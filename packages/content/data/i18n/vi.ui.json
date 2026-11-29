@@ -2250,7 +2250,7 @@
   "idle.arena.opponents": "Đối thủ gợi ý",
   "idle.arena.ghost": "Phân Ảnh",
   "idle.arena.ghost.note": "Bóng dựng từ hồ sơ cày, không cho Đạo Bài.",
-  "idle.arena.foe": "{name} · cấp {level} · {path}",
+  "idle.arena.foe": "cấp {level} · {path}",
   "idle.arena.challenge": "Khiêu chiến",
   "idle.arena.refresh": "Làm mới",
   "idle.arena.refresh.in": "Làm mới sau {m} phút",

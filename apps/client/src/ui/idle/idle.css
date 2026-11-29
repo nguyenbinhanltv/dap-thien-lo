@@ -493,3 +493,13 @@
 .idle-list > .idle-row[data-mine='1'] b {
   text-decoration: underline;
 }
+/* Trận Luận Đạo: hộp giữa màn hình, nổi trên HUD cày (cùng góc trên-giữa). */
+.idle-hud.idle-arena-battle {
+  top: 38%;
+  z-index: calc(var(--u-z-panel) + 5);
+  box-shadow: 0 0 0 9999px rgba(20, 18, 14, 0.35), inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.idle-arena-battle .idle-hud-ctl {
+  flex-wrap: wrap;
+  gap: 8px;
+}
