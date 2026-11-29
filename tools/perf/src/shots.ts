@@ -14,6 +14,7 @@ import herocheck from './scenarios/herocheck';
 import herolight from './scenarios/herolight';
 import dienvo from './scenarios/dienvo';
 import labui from './scenarios/labui';
+import labui2 from './scenarios/labui2';
 import xuong from './scenarios/xuong';
 import roomedit from './scenarios/roomedit';
 import zonecheck from './scenarios/zonecheck';
@@ -152,6 +153,7 @@ const SCENARIOS: Scenario[] = [
   herolight,
   dienvo,
   labui,
+  labui2,
   xuong,
   roomedit,
   zonecheck,

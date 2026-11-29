@@ -94,7 +94,7 @@ export function HudOverlay({ perf, ping }: { perf: DebugPerf; ping: number }) {
       <section>
         <h4 className="lab2-sec-h">{L('hud.events')}</h4>
         <ol className="lab2-events" data-testid="lab2-events">
-          {rows.length === 0 && <li>{L('none')}</li>}
+          {rows.length === 0 && <li className="lab2-ev-none">{L('hud.none')}</li>}
           {rows.map((e) => (
             <li key={e.at + e.kind + e.note}>
               <time>{(e.at / 1000).toFixed(2)}</time>

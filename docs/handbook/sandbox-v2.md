@@ -41,3 +41,24 @@ Ngân sách: ≤ 80 draw call, ≤ 330k tam giác, texture ≤ 400 MB, CPU ≤ 3
 ## 5. Quy ước khi làm
 
 Cờ + đường lùi cho mọi thay đổi hành vi; số đo trước/sau (`roomperf`, `labui`, cổng VFX `--repeat 3`); asset qua `sbx:check` rồi lò rèn; chuỗi qua i18n; tên chiêu/vật qua `glossary.json`; ảnh duyệt ở artifact phiên, không commit.
+
+## 6. labui v2 (M3 phần UI, `?labui=v2`)
+
+Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS `ui/lab/v2/labv2.css`, `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx` thay `DebugPanel` khi có cờ). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Mặc định tắt; bảng F3 cũ không đổi.
+
+| Màn | Tab / vị trí | Nối dữ liệu thật |
+| --- | --- | --- |
+| S0 Khung kiểu | tab Kiểu | mỗi thành phần kit một lần |
+| S1 Trung tâm | tab Trung tâm | tìm lệnh ngay trong màn (`palEntries`/`palSearch`, lệnh cố định chạy luôn, lệnh có tham số mở palette Ctrl+K), thẻ nhóm |
+| S2 Đồ · chiêu | tab Đồ · chiêu | lưới chiêu/trang phục/kiếm tìm không dấu, lọc loại chiêu, xem trước 3D (`CharPreview3D`), Áp dụng = `learn`/`outfit`/`weapon` qua `C.GM` |
+| S3 Quái | tab Quái | tìm + chọn một danh sách, số lượng, `spawn`; khóa máu/đứng yên/bất tử đọc từ `GmState` của server |
+| S4 HUD thử | lớp phủ mép phải (nút "HUD thử") | DPS trượt 5 s + sparkline (sát thương của mình, `labDmg` ở `onDmg`), FPS, ms khung, ping (+ giả), hồi chung (`gcdAt`), hộp vùng đánh, nhật ký điều khiển, dòng sự kiện (`labBus`) |
+| S5 Thời gian | tab Thời gian | ba hàng hiệu ứng/động tác/âm thanh từ timeline thật, mốc trúng, bấm trục = `labSeek`, tốc độ, bật/tắt lớp (`FX_LAYER_OFF`), lệch tiếng (`fxAudioReport`) |
+| S6 Phòng | tab Phòng | sáu nền (`labFloor`), camera mẫu, trượt phơi sáng/sương/độ sáng đêm (`labStyle`), ô nhớ A/B (cùng khóa `dtl.labStyle.*` với F3) |
+| S7 Nhật ký · đo | tab Nhật ký | bảng `LabTrace`, bảng ngân sách (CPU/draw/tam giác so trần) |
+
+Chân bảng luôn hiện FPS/ms/draw/tam giác/texture. **Chừa chỗ, chưa có API:** Cửa nối (S4, đọc `labBus.combo` khi M4 của -326 có cơ chế; hiện "chưa có"), thời điểm sớm/trưa/chiều (S6, chờ buồng sáng 3 mốc của map v2), cổng VFX trực tiếp che/nổi/phủ (S7, hiện chỉ chạy bằng `pnpm shots dienvo --gate`), đội hình gọi quái (S3, lệnh `spawn` chưa có tham số đội hình).
+
+**Số bước (bấm/chọn/gõ, từ lúc bảng đóng; `STEP_TASKS` ở `model.ts`, test bắt buộc v2 ít hơn cũ):** gọi quái 6 → 3; phát hiệu ứng 5 → 3; đổi nền sàn 4 → 2; mặc trang phục 5 → 3; dừng hình 4 → 2; đo DPS 5 → 2; xem ngân sách 2 → 1. Tổng 31 → 16.
+
+**Kiểm:** `pnpm shots labui2 --out <dir>` (720p + 1080p, mỗi màn: bảng trong khung và không đè chat/thanh máu, HUD thử không che giữa màn, không nút 0 px, tab không tràn, tương phản chữ WCAG AA tính trên màu thật, cộng việc thật: gọi quái, đổi nền, mốc timeline, tua dừng hình). Lần chạy 30/11: 66/66 đạt, 0 lỗi console.

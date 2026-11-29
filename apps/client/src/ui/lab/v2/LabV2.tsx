@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t } from '@dtl/content';
-import { Button, Tabs } from '../../u2/win';
+import { Button } from '../../u2/win';
 import { set, useUI } from '../../store';
 import { LabFeedback } from '../LabFeedback';
 import { labPalette } from '../LabPalette';
@@ -69,7 +69,13 @@ export function LabV2() {
         </div>
         {dev ? (
           <>
-            <Tabs label={L('nav')} value={screen} onChange={(id) => lab2Screen(id as Screen)} items={SCREENS.map((k) => ({ id: k, label: L('tab.' + k) }))} />
+            <div className="lab2-tabs" role="tablist" aria-label={L('nav')}>
+              {SCREENS.map((k) => (
+                <Button key={k} size="s" role="tab" aria-selected={k === screen} pressed={k === screen} data-screen={k} onClick={() => lab2Screen(k)}>
+                  {L('tab.' + k)}
+                </Button>
+              ))}
+            </div>
             <div className="lab2-body">{body(screen)}</div>
             <LabFeedback />
           </>

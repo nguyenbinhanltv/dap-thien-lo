@@ -1966,12 +1966,12 @@
   "lab2.on": "bật",
   "lab2.off": "tắt",
   "lab2.tab.hub": "Trung tâm",
-  "lab2.tab.set": "Trang phục · chiêu",
-  "lab2.tab.spawn": "Gọi quái",
-  "lab2.tab.time": "Dòng thời gian",
-  "lab2.tab.room": "Phòng · sáng",
-  "lab2.tab.log": "Nhật ký · đo",
-  "lab2.tab.kit": "Khung kiểu",
+  "lab2.tab.set": "Đồ · chiêu",
+  "lab2.tab.spawn": "Quái",
+  "lab2.tab.time": "Thời gian",
+  "lab2.tab.room": "Phòng",
+  "lab2.tab.log": "Nhật ký",
+  "lab2.tab.kit": "Kiểu",
   "lab2.hub.find": "Tìm lệnh",
   "lab2.hub.groups": "Công cụ",
   "lab2.hub.palette": "Tìm lệnh · Ctrl+K",
@@ -2067,5 +2067,7 @@
   "lab2.kit.bars": "Thanh và thanh trượt",
   "lab2.kit.slider": "Giá trị",
   "lab2.kit.slots": "Ô và nút chiêu",
-  "lab2.kit.skill": "Chiêu mẫu"
+  "lab2.kit.skill": "Chiêu mẫu",
+  "lab2.hud.none": "chưa có sự kiện",
+  "lab2.set.kind": "Loại chiêu"
 }

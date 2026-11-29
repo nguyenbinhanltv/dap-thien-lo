@@ -112,16 +112,17 @@ export function SetPicker() {
       />
       <Find value={q} onChange={setQ} label={L('find')} testId="lab2-set-find" />
       {mode === 'skill' && (
-        <div className="lab2-chips">
-          <Act pressed={!kind} onClick={() => setKind('')}>
-            {L('set.all')}
-          </Act>
-          {kinds.map((k) => (
-            <Act key={k} pressed={kind === k} onClick={() => setKind(k)}>
-              {k}
-            </Act>
-          ))}
-        </div>
+        <label className="lab2-find">
+          <span>{L('set.kind')}</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value)} onKeyDown={(e) => e.stopPropagation()}>
+            <option value="">{L('set.all')}</option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <div className="lab2-split">
         <ul className="lab2-grid" data-testid="lab2-set-grid">

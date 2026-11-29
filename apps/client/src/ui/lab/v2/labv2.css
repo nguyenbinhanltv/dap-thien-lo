@@ -1,4 +1,4 @@
-/* labui v2 (?labui=v2): bảng công cụ Sandbox kiểu giấy. Chỉ token --u-*/--u-tm-* (tokens.test.ts quét file này); không màu cứng, không bo góc. */
+/* labui v2 (?labui=v2): bảng công cụ Sandbox kiểu giấy. Chỉ token --u-… và --u-tm-… (tokens.test.ts quét file này); không màu cứng, không bo góc. */
 .lab2-panel,
 .lab2-hud {
   /* Biến của kit nút/tab/ô đọc trong phạm vi này (cùng bộ với lab/thuymac.css, nhưng luôn bật, không phụ thuộc data-tm). */
@@ -47,7 +47,7 @@
 .lab2-panel {
   position: absolute;
   left: 14px;
-  top: 92px;
+  top: 96px;
   bottom: calc(var(--h-chat-h, 150px) + var(--h-safe, 12px) + 8px);
   width: 400px;
   display: flex;
@@ -106,7 +106,8 @@
   color: var(--u-tm-gold-deep);
   white-space: nowrap;
 }
-.lab2-find input {
+.lab2-find input,
+.lab2-find select {
   flex: 1 1 auto;
   min-width: 0;
   padding: 3px 6px;
@@ -240,8 +241,7 @@
   background: var(--u-tm-paper);
 }
 .lab2-swatch[data-floor='grass'] {
-  background: var(--u-tm-jade);
-  color: var(--u-tm-paper);
+  background: var(--u-tm-paper-line);
 }
 .lab2-swatch[data-floor='snow'],
 .lab2-swatch[data-floor='thuymac'] {
@@ -451,4 +451,42 @@
 }
 .lab2-table [data-tone='over'] td {
   color: var(--u-tm-bad);
+}
+.lab2-body > * {
+  flex: 0 0 auto;
+}
+.lab2-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.lab2-ev-none {
+  display: block;
+  color: var(--u-tm-ink-dim);
+}
+/* Thành phần kit vốn viết cho nền tối: ép về giấy/mực trong bảng này (đủ tương phản AA). */
+.lab2-panel .k-row-val,
+.lab2-hud .k-row-val {
+  color: var(--u-tm-ink);
+}
+.lab2-panel .k-tab {
+  color: var(--u-tm-ink);
+}
+.lab2-panel .k-tab[aria-selected='true'] {
+  color: var(--u-tm-gold-deep);
+}
+.lab2-panel .k-tab[disabled] {
+  color: var(--u-tm-ink-dim);
+}
+.lab2-panel .u2-badge {
+  color: var(--u-tm-ink);
+  background: var(--u-tm-paper-lo);
+  border: 1px solid var(--u-tm-gold);
+}
+.lab2-kit-dark {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--u-tm-ink);
 }
