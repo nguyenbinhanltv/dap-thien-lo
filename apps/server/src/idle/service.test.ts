@@ -64,6 +64,36 @@ describe('IdleService', () => {
     expect(store.states.get(1)?.seq).toBe(seq);
   });
 
+  it('đổi/dừng/vào lại hub không bỏ qua giãn cách giữa các trận cày', () => {
+    const { svc } = mk();
+    svc.join(1);
+    svc.handle(1, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+    expect(svc.tick()).toHaveLength(1);
+    svc.handle(1, { t: IDLE_C.FARM_START, reqId: 2, stage: 'ai_nk_1', tier: 1 }); // cùng mục tiêu: không đổi gì
+    svc.handle(1, { t: IDLE_C.FARM_STOP, reqId: 3 });
+    svc.handle(1, { t: IDLE_C.FARM_START, reqId: 4, stage: 'ai_nk_1', tier: 1 });
+    expect(svc.tick()).toHaveLength(0);
+    svc.leave(1);
+    svc.join(1);
+    expect(svc.tick()).toHaveLength(0);
+  });
+
+  it('hạt RNG trộn bí mật server: hai server khác bí mật cho kết quả rèn/thưởng khác', () => {
+    const run = (secret: string) => {
+      const { svc, store } = mk({ secret });
+      svc.join(1);
+      for (const st of [svc.sessions.get(1)!.st, store.states.get(1)!]) {
+        st.shards.dp_weapon_r0 = 3;
+        st.ores.kt_thanh_mach = 1e6;
+        st.linhThach = 1e6;
+      }
+      for (let i = 0; i < 20; i++) svc.handle(1, { t: IDLE_C.FORGE, reqId: i + 1, slot: 'weapon', count: 3 });
+      return JSON.stringify(store.states.get(1)!.items);
+    };
+    expect(run('a')).toBe(run('a'));
+    expect(run('a')).not.toBe(run('b'));
+  });
+
   it('dừng cày; dừng khi không cày bị từ chối', () => {
     const { svc } = mk();
     svc.join(1);

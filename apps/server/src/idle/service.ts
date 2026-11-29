@@ -29,6 +29,7 @@ import {
   type IdleViewState,
   type IdleStageDef,
 } from '@dtl/shared';
+import { randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
 import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves } from '@dtl/content/idle-build';
 import { lcOf } from '@dtl/content/idle-measure';
@@ -47,6 +48,8 @@ export interface IdleServiceDeps {
   store: IdleStore;
   data: IdleData;
   now?: () => number;
+  /** Bí mật của server trộn vào mọi hạt RNG (client không đoán/mài được kết quả rèn, rơi, chí mạng). Mặc định ngẫu nhiên mỗi lần chạy. */
+  secret?: string;
   /** Thu hoạch offline (worker DB cung cấp): nhận trạng thái vừa nạp, trả báo cáo và đã đổi `st` tại chỗ; null = không có gì. */
   settleOffline?: (st: IdleCharState, now: number) => { summary: Record<string, number> } | null;
 }
@@ -77,12 +80,17 @@ export class IdleService {
   readonly sessions = new Map<number, Session>();
   private readonly gates: ReadonlyMap<number, string>;
   private readonly now: () => number;
+  private readonly secret: string;
+  /** Mốc trận cày kế và lần thử Ải Chủ gần nhất theo nhân vật: sống qua lần vào/ra hub để vào lại không bỏ qua giãn cách. */
+  private readonly nextAt = new Map<number, number>();
+  private readonly bossAt = new Map<number, number>();
   /** Số trận chính thức đã chạy và tổng thời gian (ms) để đo tải (`stats()`). */
   private battlesRun = 0;
   private battleMs = 0;
 
   constructor(private readonly deps: IdleServiceDeps) {
     this.now = deps.now ?? Date.now;
+    this.secret = deps.secret ?? randomBytes(16).toString('hex');
     this.gates = levelGates(deps.data);
   }
 
@@ -117,9 +125,9 @@ export class IdleService {
     this.sessions.set(charId, {
       charId,
       st,
-      nextBattleAt: now,
+      nextBattleAt: Math.max(now, this.nextAt.get(charId) ?? 0),
       battleNo: 0,
-      lastBossAt: 0,
+      lastBossAt: this.bossAt.get(charId) ?? 0,
       reqSeen: new Map(),
       lcSeq: -1,
       lc: { dps: 0, ehp: 0, lc: 0 },
@@ -208,10 +216,11 @@ export class IdleService {
         const stage = this.stage(msg.stage);
         if (!stage) return none(fail(rid, 'locked'));
         if (!canEnter(s.st, this.deps.data, stage, msg.tier)) return none(fail(rid, stageUnlocked(s.st, this.deps.data, stage) ? 'tier' : 'locked'));
+        if (s.st.farm && s.st.farm.stage === stage.id && s.st.farm.tier === msg.tier) return none(ok(rid));
         const next = structuredClone(s.st);
         next.farm = { stage: stage.id, tier: msg.tier, batch: 0 };
         if (!this.apply(s, 'farm_ctl', next, {})) return none(fail(rid, 'internal'));
-        s.nextBattleAt = this.now();
+        s.nextBattleAt = Math.max(s.nextBattleAt, this.now());
         return none(ok(rid), true);
       }
       case IDLE_C.FARM_STOP: {
@@ -242,7 +251,7 @@ export class IdleService {
       }
       case IDLE_C.FORGE: {
         const next = structuredClone(s.st);
-        const rng = makeRng(hashSeed('forge', s.charId, s.st.seq, msg.slot));
+        const rng = makeRng(hashSeed(this.secret, 'forge', s.charId, s.st.seq, msg.slot));
         let made = 0;
         let firstErr: IdleErr = 'internal';
         const delta: Record<string, number> = {};
@@ -277,6 +286,7 @@ export class IdleService {
         const now = this.now();
         if (now - s.lastBossAt < BOSS_COOLDOWN_MS) return none(fail(rid, 'busy'));
         s.lastBossAt = now;
+        this.bossAt.set(s.charId, now);
         const b = this.runBoss(s, stage, boss.tier);
         if (!b) return none(fail(rid, 'internal'));
         return { res: ok(rid), battles: [b], stateChanged: true };
@@ -296,13 +306,13 @@ export class IdleService {
     const farm = s.st.farm;
     const stage = farm && this.stage(farm.stage);
     if (!farm || !stage) return null;
-    const seed = hashSeed('farm', s.charId, s.st.seq, farm.batch);
+    const seed = hashSeed(this.secret, 'farm', s.charId, s.st.seq, farm.batch);
     const r = this.simulate(buildOfState(s.st), seed, { waves: stageWaves(stage, farm.tier) });
     const next = structuredClone(s.st);
     const before = snapshot(next);
     const leveledFrom = next.level;
     if (r.winner === 'A') {
-      applyReward(next, ITEM_SYS, stage.reward, 1, rewardScale(stage, farm.tier), makeRng(hashSeed('eco', s.charId, s.st.seq)), ORE_BY_REALM);
+      applyReward(next, ITEM_SYS, stage.reward, 1, rewardScale(stage, farm.tier), makeRng(hashSeed(this.secret, 'eco', s.charId, s.st.seq)), ORE_BY_REALM);
       if (farm.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = farm.tier;
       levelUp(next, this.gates);
       (next.farm as NonNullable<typeof next.farm>).batch++;
@@ -318,7 +328,8 @@ export class IdleService {
     }
     s.battleNo++;
     const nextInSec = next.farm ? r.seconds + FARM_GAP_SEC : undefined;
-    s.nextBattleAt = now + (nextInSec ?? 0) * 1000;
+    s.nextBattleAt = now + (nextInSec ?? FARM_GAP_SEC) * 1000;
+    this.nextAt.set(s.charId, s.nextBattleAt);
     return battleMsg(s.battleNo, 'farm', stage.id, farm.tier, seed, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null, nextInSec);
   }
 
@@ -326,14 +337,14 @@ export class IdleService {
     const sb = bossBattle(stage.id, tier);
     const def = bossAt(this.deps.data, stage.id, tier);
     if (!sb || !def) return null;
-    const seed = hashSeed('boss', s.charId, s.st.seq, def.id);
+    const seed = hashSeed(this.secret, 'boss', s.charId, s.st.seq, def.id);
     const r = this.simulate(buildOfState(s.st), seed, sb, 120);
     const next = structuredClone(s.st);
     const before = snapshot(next);
     const leveledFrom = next.level;
     if (r.winner === 'A') {
       next.bossDone.push(def.id);
-      applyReward(next, ITEM_SYS, def.firstClear, 1, 1, makeRng(hashSeed('eco', s.charId, s.st.seq)), ORE_BY_REALM);
+      applyReward(next, ITEM_SYS, def.firstClear, 1, 1, makeRng(hashSeed(this.secret, 'eco', s.charId, s.st.seq)), ORE_BY_REALM);
       levelUp(next, this.gates);
     }
     const d = diff(before, snapshot(next));
