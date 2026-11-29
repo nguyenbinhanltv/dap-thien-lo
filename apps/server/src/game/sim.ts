@@ -61,7 +61,6 @@ import { EconomySystem } from './economy';
 import { WardrobeSystem } from './wardrobe';
 import { branchModsOf, picksOf } from './method';
 import { RealmSystem } from './realm';
-import { KieuSystem } from './kieu';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
@@ -103,7 +102,6 @@ import {
   wireClone,
   wireDomain,
   wireInventory,
-  wireKieu,
   wireUpgrade,
   type SimPrivates,
 } from './simWiring';
@@ -286,9 +284,6 @@ export class GameSim {
 
   /** Sắp xếp, khóa ô, tách chồng (TD-A). */
   readonly inventory = new InventorySystem(wireInventory(this, this.px));
-
-  /** Đạp Thiên Cửu Kiều (TN-7): vé vào cầu và ghi tiến độ `meta.kieu`. */
-  readonly kieu = new KieuSystem(wireKieu(this, this.px));
 
   /** Cường hóa, khảm ngọc, tẩy luyện, phân giải (P3-3). */
   readonly upgrade = new UpgradeSystem(wireUpgrade(this, this.px));

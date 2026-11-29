@@ -349,20 +349,8 @@ const TERRAIN_ALIAS: Record<string, string> = {
   luyen_than: 'van_lam',
   do_kiep_bac_hoang: 'bac_hoang',
   gioi_tri: 'van_dinh',
-  // Phòng cầu Cửu Kiều (TN-7): chín level riêng, mặt đất mượn bãi phẳng của Thiên Lộ Giới.
-  kieu_1: 'cuu_kieu',
-  kieu_2: 'cuu_kieu',
-  kieu_3: 'cuu_kieu',
-  kieu_4: 'cuu_kieu',
-  kieu_5: 'cuu_kieu',
-  kieu_6: 'cuu_kieu',
-  kieu_7: 'cuu_kieu',
-  kieu_8: 'cuu_kieu',
-  kieu_9: 'cuu_kieu',
-  // Diễn Võ Trường (phòng tập GM): mượn bãi phẳng của Thiên Lộ Giới.
-  dien_vo: 'cuu_kieu',
-  // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng, layout 56 × 56 m ở props.dienvo.v2.ts.
-  dien_vo_v2: 'cuu_kieu',
+  // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng với Diễn Võ, layout 56 × 56 m ở props.dienvo.v2.ts.
+  dien_vo_v2: 'dien_vo',
 };
 
 /** Đăng ký (hoặc thay) địa hình của một level. Trả địa hình đã dựng. */
@@ -386,15 +374,6 @@ const OWN_COLLIDERS = new Set([
   'dien_vo_v2',
   'do_kiep',
   'gioi_tri',
-  'kieu_1',
-  'kieu_2',
-  'kieu_3',
-  'kieu_4',
-  'kieu_5',
-  'kieu_6',
-  'kieu_7',
-  'kieu_8',
-  'kieu_9',
   'kim_da_cung',
   'kinh_nguyet',
   'luyen_than',

@@ -121,11 +121,7 @@ describe('Character: Trúc Cơ → Nguyên Anh', () => {
     expect(mid.passBottleneck()).toBe(30);
     const top = at(44, 27);
     top.gainXp(1e9);
-    expect(top.level).toBe(45);
-    const cleared = at(44, 27);
-    cleared.meta.kieu = 9;
-    cleared.gainXp(1e10);
-    expect(cleared.level).toBe(47);
+    expect(top.level).toBe(47);
   });
 
   it('chỉ số tăng theo hệ số cảnh giới khi lên Kết Đan', () => {

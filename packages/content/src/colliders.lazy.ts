@@ -15,8 +15,6 @@ const INST: Record<string, () => Json<InstFile>> = {
   thien_khuyet: () => import('../data/colliders/thien_khuyet.inst.json'),
   bac_hoang: () => import('../data/colliders/bac_hoang.inst.json'),
   van_dinh: () => import('../data/colliders/van_dinh.inst.json'),
-  cuu_kieu: () => import('../data/colliders/cuu_kieu.inst.json'),
-  gioi_tri: () => import('../data/colliders/gioi_tri.inst.json'),
   do_kiep_bac_hoang: () => import('../data/colliders/do_kiep_bac_hoang.inst.json'),
   phuc_mach: () => import('../data/colliders/phuc_mach.inst.json'),
   kinh_nguyet: () => import('../data/colliders/kinh_nguyet.inst.json'),

@@ -70,7 +70,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'heal', group: 'char', params: [] },
   { name: 'die', group: 'char', params: [] },
   { name: 'stars', group: 'char', params: [I('stars', 0, 9, '3')] },
-  { name: 'kieu', group: 'char', params: [I('kieu', 0, 9, '3')] },
   { name: 'charge', group: 'char', params: [I('pct', 0, 100, '100', true)] },
   { name: 'res', group: 'char', params: [I('n', 0, 99, '', true)] },
   { name: 'cd', group: 'char', params: [] },

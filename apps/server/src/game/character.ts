@@ -34,12 +34,6 @@ import {
   wearableBy,
   MAX_ENHANCE,
   MAX_LEVEL,
-  DUONG_THUC_LEVEL,
-  kieuCleared,
-  kieuLevelCap,
-  kieuPower,
-  dapBonus,
-  dapOf,
   playerBaseStats,
   SPAWN_POINT,
   xpNeed,
@@ -58,10 +52,7 @@ import {
   COTHAN_METHOD,
   daoOf,
   daoOrigin,
-  huyenOriginTier,
-  lawPassive,
   originAtTier,
-  sanitizeChainMeta,
   sanitizeStars,
   starBonus,
 } from '@dtl/shared';
@@ -401,9 +392,6 @@ export class Character {
     if (!c.meta || typeof c.meta !== 'object') c.meta = {};
     sanitizeMethodMeta(c.meta);
     sanitizeArtifactMeta(c.meta);
-    sanitizeChainMeta(c.meta);
-    if (c.meta.kieu !== undefined) c.meta.kieu = kieuCleared(c.meta.kieu);
-    if (c.meta.dap !== undefined && !dapOf(c.meta)) delete c.meta.dap;
     for (const r of db.select().from(items).where(eq(items.charId, id)).all()) {
       if (r.slot >= 0 && r.slot < INV_SIZE && ITEM.has(r.itemId)) {
         const it: InvItem = { id: r.itemId, n: r.qty };
@@ -459,27 +447,11 @@ export class Character {
     const st0 = computePlayerStats(
       this.level,
       worn,
-      originAtTier(ROOT.get(this.root), huyenOriginTier(this.meta)),
+      originAtTier(ROOT.get(this.root), 0),
       SETS,
       dao ? daoOrigin(ROOT.get(dao)) : null,
     );
-    // Pháp tắc sơ ngộ (TN-4): qua đủ Thiên Nhân Ngũ Suy thì bốn chỉ số gốc cộng thêm theo `tribulations.json`.
-    const law = lawPassive(this.meta.suy);
-    // Kiều Lực (TN-7): mỗi cầu Cửu Kiều đã qua cộng 1% bốn chỉ số gốc, cộng dồn với pháp tắc.
-    const kp = kieuPower(this.meta.kieu);
-    // Nguồn Cực nguyên của kết game (TN-7): cộng dồn tiếp.
-    const dp = dapBonus(this.meta);
-    const lawAdd = law ?? { hp: 0, mp: 0, atk: 0, def: 0 };
-    const st =
-      law || kp > 0 || dapOf(this.meta)
-        ? {
-            ...st0,
-            hp: Math.round(st0.hp * (1 + lawAdd.hp + kp + dp.hp)),
-            mp: Math.round(st0.mp * (1 + lawAdd.mp + kp + dp.mp)),
-            atk: Math.round(st0.atk * (1 + lawAdd.atk + kp + dp.atk)),
-            def: Math.round(st0.def * (1 + lawAdd.def + kp + dp.def)),
-          }
-        : st0;
+    const st = st0;
     // Đan tăng sức đang chạy (P3-8): công/thủ nhân thêm, bạo kích cộng thẳng.
     const now = Date.now();
     const buffCrit = buffMag(this.meta.buffs, 'crit', now);
@@ -523,8 +495,6 @@ export class Character {
       gold: this.gold,
       root: this.root,
       dao: daoOf(this.meta) ?? '',
-      dap: dapOf(this.meta) ?? '',
-      kieu: kieuCleared(this.meta.kieu),
       bk: this.bk,
       trial: this.trialEndsAt > 0 ? Math.max(0, Math.ceil((this.trialEndsAt - Date.now()) / 1000)) : 0,
       retry: Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000)),
@@ -700,9 +670,9 @@ export class Character {
     return [...out];
   }
 
-  /** Trần cấp của nhân vật: từ Dương Thực mở dần theo số cầu Cửu Kiều đã qua (TN-7), trước đó là `MAX_LEVEL`. */
+  /** Trần cấp của nhân vật (`MAX_LEVEL`). */
   levelCap(): number {
-    return this.level >= DUONG_THUC_LEVEL ? kieuLevelCap(this.meta.kieu) : MAX_LEVEL;
+    return MAX_LEVEL;
   }
 
   /**
