@@ -1,6 +1,7 @@
 // Bài kiểm tra bảo mật: hub game idle (P4). Client giả mạo/lạm dụng giao thức; server phải từ chối, không đổi trạng thái, không tin số liệu từ client.
 import { Client, type Room } from 'colyseus.js';
-import { IDLE_C, IDLE_S, ROOM_IDLE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { S } from '@dtl/shared';
+import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 import { WS, W, check, tag, waitUntil } from './lib';
 
 interface Sess {
@@ -112,6 +113,17 @@ export async function runIdle(): Promise<void> {
     denied = true;
   }
   check('idle: không đăng nhập thì không vào được hub', denied);
+  let deniedStage = false;
+  try {
+    await new Client(WS).joinOrCreate(ROOM_IDLE_STAGE, {});
+  } catch {
+    deniedStage = true;
+  }
+  check('idle: không đăng nhập thì không vào được sân khấu', deniedStage);
+  const stageRoom = await new Client(WS).joinOrCreate(ROOM_IDLE_STAGE, { dev: name + 'st' });
+  const stageInit = await new Promise<{ room?: string; char?: { room?: string } }>((res) => stageRoom.onMessage(S.INIT, res));
+  check('idle: sân khấu đặt nhân vật ở Đài Thí Luyện (dien_vo_v2), không phải bản đồ thế giới', stageInit.room === 'dungeon-dien_vo_v2', JSON.stringify({ r: stageInit.room }));
+  await stageRoom.leave();
 
   // 6. Một nhân vật một phiên: đăng nhập lần hai đẩy phiên cũ
   const s2 = await joinIdle(name);

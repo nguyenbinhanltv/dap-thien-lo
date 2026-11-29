@@ -14,6 +14,7 @@ import {
   PF_DEAD,
   PF_MEDITATING,
   SECT,
+  ROOM_IDLE_STAGE,
   ROOM_WORLD,
   S,
   type TransferMsg,
@@ -247,7 +248,8 @@ export class Game {
     try {
       Game.client = new Client(serverUrl());
       // M1-10: ?god / ?at=<địa điểm>; server chỉ nhận với tài khoản thử, tài khoản thật bị từ chối.
-      const room = await Game.client.joinOrCreate(ROOM_WORLD, { ...opts, ...readTestParams(currentSearch()) });
+      // `?game=idle`: vào thẳng sân khấu Đài Thí Luyện (room `idle_stage`), KHÔNG vào bản đồ thế giới cũ.
+      const room = await Game.client.joinOrCreate(FLAGS.gameIdle ? ROOM_IDLE_STAGE : ROOM_WORLD, { ...opts, ...readTestParams(currentSearch()) });
       await Game.enter(room);
     } catch (e) {
       const err = e as { code?: number; message?: string };
@@ -677,7 +679,7 @@ export class Game {
     // Không nối lại được phiên cũ: vào lại từ đầu bằng thông tin đăng nhập trước đó.
     try {
       this.leaving = true;
-      const fresh = await Game.join(ROOM_WORLD);
+      const fresh = await Game.join(FLAGS.gameIdle ? ROOM_IDLE_STAGE : ROOM_WORLD);
       await Game.enter(fresh);
       pushLog(t('ui.reconnected'), 'good');
     } catch {
