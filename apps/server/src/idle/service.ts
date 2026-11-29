@@ -24,6 +24,7 @@ import {
   type IdleClientMsg,
   type IdleData,
   type IdleErr,
+  type IdleForgeMade,
   type IdleRes,
   type IdleViewState,
   type IdleStageDef,
@@ -43,6 +44,8 @@ export const FARM_GAP_SEC = 3;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
 export const BOSS_COOLDOWN_MS = 10_000;
 const REQ_KEEP = 64;
+/** Cửa sổ `reqId` hợp lệ so với `lastReq`. */
+const REQ_WINDOW = 1000;
 
 export interface IdleServiceDeps {
   store: IdleStore;
@@ -90,6 +93,11 @@ export class IdleService {
     return farmProfile(st, this.deps.data, (...p) => this.seedOf(...p));
   }
 
+  /** Hạt có khóa bí mật cho phần ngoài service (thu hoạch offline). */
+  seedFor(...parts: (string | number)[]): number {
+    return this.seedOf(...parts);
+  }
+
   /** Hạt RNG dựng bằng HMAC-SHA256 khóa bí mật server: không đảo ngược được từ đầu ra, không lộ qua nhật ký trận. */
   private seedOf(...parts: (string | number)[]): number {
     return createHmac('sha256', this.secret).update(parts.join('|')).digest().readUInt32LE(0);
@@ -120,7 +128,8 @@ export class IdleService {
     const replaced = this.sessions.has(charId);
     if (replaced) this.sessions.delete(charId);
     const now = this.now();
-    if (this.deps.beforeLoad) {
+    // Phiên đang sống bị thay (đăng nhập đôi): phiên cũ vừa chốt sổ trực tuyến, không thu hoạch offline chồng lên.
+    if (this.deps.beforeLoad && !replaced) {
       try {
         this.deps.beforeLoad(charId, now);
       } catch (e) {
@@ -193,6 +202,7 @@ export class IdleService {
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
+      lastReq: st.lastReq,
     };
   }
 
@@ -204,7 +214,8 @@ export class IdleService {
     if (msg.t === IDLE_C.STATE) return { battles: [], stateChanged: true };
     const seen = s.reqSeen.get(msg.reqId);
     if (seen) return { res: seen, battles: [], stateChanged: false };
-    if (msg.reqId <= s.st.lastReq) return { res: fail(msg.reqId, 'bad_msg'), battles: [], stateChanged: false };
+    // reqId phải tăng và không nhảy quá xa (chống khóa vĩnh viễn bằng reqId khổng lồ).
+    if (msg.reqId <= s.st.lastReq || msg.reqId > s.st.lastReq + REQ_WINDOW) return { res: fail(msg.reqId, 'bad_msg'), battles: [], stateChanged: false };
     const out = this.dispatch(s, msg);
     const res = out.res as IdleRes;
     s.reqSeen.set(msg.reqId, res);
@@ -284,6 +295,7 @@ export class IdleService {
         const next = structuredClone(s.st);
         const rng = makeRng(this.seedOf('forge', s.charId, s.st.seq, msg.slot));
         let made = 0;
+        const madeList: IdleForgeMade[] = [];
         let firstErr: IdleErr = 'internal';
         const before = snapshot(next);
         const delta: Record<string, number> = {};
@@ -294,6 +306,7 @@ export class IdleService {
             break;
           }
           made++;
+          madeList.push({ item: r.item, equipped: r.equipped });
           delta.forge = (delta.forge ?? 0) + 1;
           const ik = `item:${r.item.slot}:q${r.item.q}:i${r.item.ilvl}${r.equipped ? ':worn' : ':kept'}`;
           delta[ik] = (delta[ik] ?? 0) + 1;
@@ -302,7 +315,7 @@ export class IdleService {
         Object.assign(delta, diff(before, snapshot(next)).ledger);
         next.lastReq = rid;
         if (!this.apply(s, 'forge', next, delta)) return none(fail(rid, 'internal'));
-        return none(ok(rid), true);
+        return none({ reqId: rid, ok: true, made: madeList }, true);
       }
       case IDLE_C.KM: {
         const next = structuredClone(s.st);
@@ -312,6 +325,10 @@ export class IdleService {
         next.lastReq = rid;
         if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before })) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
+      }
+      case IDLE_C.HARVEST: {
+        const harvest = this.deps.store.takeReport?.(s.charId) ?? null;
+        return none({ reqId: rid, ok: true, harvest }, !!harvest);
       }
       case IDLE_C.BOSS: {
         const stage = this.stage(msg.stage);

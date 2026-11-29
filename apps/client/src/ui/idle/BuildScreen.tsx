@@ -95,8 +95,7 @@ function TacticsEditor({ api }: { api: IdleApi }) {
           variant="primary"
           disabled={!dirty}
           onClick={() => {
-            const r = api.tactics(draft, ult);
-            setErr(r.ok ? null : r.err);
+            void Promise.resolve(api.tactics(draft, ult)).then((r) => setErr(r.ok ? null : r.err));
           }}
         >
           {I('tactic.save')}

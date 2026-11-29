@@ -24,7 +24,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   const [tab, setTab] = useState<IdleTab>(initialTab);
   const [report, setReport] = useState<HarvestReport | null>(null);
   useEffect(() => {
-    if (claim) setReport(api.claimHarvest());
+    if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
   }, [api, claim]);
   const lc = v.lc.lc;
   return (

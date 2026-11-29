@@ -94,6 +94,13 @@ describe('IdleService', () => {
     expect(run('a')).not.toBe(run('b'));
   });
 
+  it('reqId nhảy quá xa lastReq bị từ chối, không khóa nhân vật', () => {
+    const { svc } = mk();
+    svc.join(1);
+    expect(svc.handle(1, { t: IDLE_C.KM, reqId: 2_000_000_000, line: 'cong' }).res).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(svc.handle(1, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 }).res?.ok).toBe(true);
+  });
+
   it('dừng cày; dừng khi không cày bị từ chối', () => {
     const { svc } = mk();
     svc.join(1);

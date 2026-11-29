@@ -2103,6 +2103,8 @@
   "lab2.trial.note": "Thử = áp build mẫu, gọi hình nộm, đo DPS 30 s bằng lệnh GM; nhân vật hiện còn phải tự ra chiêu (tự đánh có ở P2/P3).",
   "idle.title": "Đạp Thiên Lộ",
   "idle.nav": "Màn chính",
+  "idle.remote.connecting": "Đang vào Đài Thí Luyện…",
+  "idle.remote.error": "Không vào được Đài Thí Luyện. Thử tải lại trang.",
   "idle.tab.upgrade": "Nâng cấp",
   "idle.tab.build": "Trang bị",
   "idle.tab.forge": "Luyện Bảo",
