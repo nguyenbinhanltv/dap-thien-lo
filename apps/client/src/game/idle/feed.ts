@@ -54,3 +54,35 @@ export function nextFromServer(src: () => BattleSource): (prev: IdleRun) => Prom
       });
     });
 }
+
+/** Chờ tới khi nguồn có trận đầu tiên (hoặc hết `ms`). `getApi` lấy lười vì API thật được dựng sau khi sân khấu khởi động. */
+export function waitFirstBattle(getApi: () => BattleSource, ms: number): Promise<IdleBattleMsg | null> {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = (): void => {
+      const b = getApi().battle();
+      if (b) return resolve(b);
+      if (Date.now() - t0 >= ms) return resolve(null);
+      setTimeout(tick, 200);
+    };
+    tick();
+  });
+}
+
+/**
+ * Trận Ải Chủ do người chơi bấm phải lên sân khấu ngay (không đợi trận cày đang phát xong): khi `battle()` đổi sang một trận `boss` mới,
+ * gọi `play`. `alive` trả false thì dừng theo dõi (sân khấu đã bị hủy).
+ */
+export function watchBossBattles(getApi: () => BattleSource, play: (m: IdleBattleMsg) => void, alive: () => boolean, intervalMs = 250): void {
+  let seen = getApi().battle()?.id ?? 0;
+  const tick = (): void => {
+    if (!alive()) return;
+    const b = getApi().battle();
+    if (b && b.id !== seen) {
+      seen = b.id;
+      if (b.kind === 'boss') play(b);
+    }
+    setTimeout(tick, intervalMs);
+  };
+  setTimeout(tick, intervalMs);
+}
