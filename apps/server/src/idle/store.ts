@@ -10,6 +10,8 @@ export interface IdleCommit {
   expectSeq: number;
   /** Trạng thái mới (`seq` = expectSeq + 1, hoặc 0 khi tạo). */
   state: IdleCharState;
+  /** Trạng thái ngay trước commit (null khi tạo): store quan hệ dùng để suy ra delta. */
+  prev: IdleCharState | null;
   /** Thay đổi tiền/vật phẩm để ghi sổ cái (kiểu `tuVi`, `linhThach`, `ore:kt_x`, `shard:dp_x`, `forge`, …). Rỗng với kind không đổi kinh tế. */
   delta: Record<string, number>;
   /** Khóa idempotency: `<kind>:<charId>:<seq mới>`. */
@@ -18,6 +20,8 @@ export interface IdleCommit {
 
 export interface IdleStore {
   load(charId: number): IdleCharState | null;
+  /** Trạng thái khởi tạo cho nhân vật chưa có trạng thái idle (store quan hệ nhận cấp/Tu Vi/Linh Thạch đang có). Không có thì dùng `newCharState`. */
+  initial?(charId: number, path: string, now: number): IdleCharState;
   /** Áp commit nguyên tử. Trả false nếu `expectSeq` lệch hoặc khóa đã dùng. */
   commit(c: IdleCommit): boolean;
 }

@@ -427,6 +427,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['characters', 'offline_cap_h', 'INTEGER NOT NULL DEFAULT 8'],
   ['characters', 'forge_slots', 'INTEGER NOT NULL DEFAULT 1'],
   ['characters', 'enhance_pity', 'INTEGER NOT NULL DEFAULT 0'],
+  // Trạng thái idle không quan hệ (P4 server, -333): JSON { seq, lastReq, items } — trang bị đang mặc + bộ đếm commit/yêu cầu. Chỉ đổi qua applyIdleDelta (`set.idle_state`).
+  ['characters', 'idle_state', "TEXT NOT NULL DEFAULT ''"],
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
