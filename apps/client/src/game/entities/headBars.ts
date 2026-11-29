@@ -1,3 +1,4 @@
+import { FLAGS } from '../../base/flags';
 import * as THREE from 'three/webgpu';
 import { markVfxMask } from '../../render/post';
 import {
@@ -43,7 +44,7 @@ const CAPACITY = 256;
 
 // Màu viết theo sRGB, lấy từ bảng màu tâm trạng (docs/art-bible.md mục 4), đẩy sáng/tối cho hai đầu
 // gradient. `color()` đổi sang linear. Đậm hơn thanh DOM một nấc vì chuỗi hậu kỳ của cảnh nâng sáng.
-const C = {
+const C_DEFAULT = {
   ink: color('#0e141c'), // nền: mực lam đêm (air_night tối hơn)
   bronze: color('#c9a45e'), // wood_bronze #AE8B49 sáng hơn cho viền mảnh
   sun: color('#f2c47e'), // air_sun_dawn: mép sáng
@@ -58,6 +59,24 @@ const C = {
   allyTop: color('#86bd68'), // cỏ nắng leaf_grass
   allyBot: color('#1c4630'), // lá
 };
+
+// Thủy Mặc Kim Tuyến (HPL2): thanh máu TRUNG TÍNH, không đỏ/cam (đỏ #FF1F3D dành riêng cho vạch báo quái). Mực + xám lục; tinh anh kim tuyến.
+const C_THUYMAC: typeof C_DEFAULT = {
+  ink: color('#262a29'),
+  bronze: color('#647470'),
+  sun: color('#e6e0d0'),
+  mist: color('#f0eadf'),
+  enemyTop: color('#7a8581'),
+  enemyBot: color('#3a403f'),
+  bossTop: color('#5a6662'),
+  bossBot: color('#2c3130'),
+  eliteTop: color('#b6a15a'),
+  eliteBot: color('#4a4528'),
+  eliteFrame: color('#b6a15a'),
+  allyTop: color('#7f9a86'),
+  allyBot: color('#3e5446'),
+};
+const C = FLAGS.thuymac ? C_THUYMAC : C_DEFAULT;
 
 export class HeadBars {
   readonly mesh: THREE.InstancedMesh;

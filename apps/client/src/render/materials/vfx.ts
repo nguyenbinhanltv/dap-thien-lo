@@ -168,6 +168,9 @@ const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: num
   mapFlip: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.15, fog: false },
 };
 
+// Thủy Mặc Kim Tuyến: nền giấy sáng nuốt hiệu ứng cộng sáng, nên mọi kiểu cộng đổi sang pha trộn thường (màu đậm + lõi ngà đã do bảng màu lo).
+if (FLAGS.thuymac) for (const k of Object.keys(SPEC)) if (SPEC[k as FxKind].blending === THREE.AdditiveBlending) SPEC[k as FxKind].blending = THREE.NormalBlending;
+
 const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opacity: unknown }>> = {
   slash: (u) => slashNodes(u, false),
   ink: (u) => slashNodes(u, true),
@@ -290,7 +293,7 @@ export const BATCHING = FLAGS.batching;
  * Đo 29/11 (cổng Diễn Võ Trường): bloom của VFX ở nền mặc định là nguyên nhân chính của "che thân": tắt hẳn bloom thì Kiếm Khí Trảm 66% → 40%,
  * Trận Kiếm Trảm 70% → 39%, Thu Cổ 64% → 34%. Quầng sáng rộng phủ trắng thân quái ở nhịp trúng; hình chính của chiêu không đổi, chỉ bớt quầng.
  */
-export const VFX_BLOOM_K = FLAGS.da || FLAGS.painted ? 1 : 0.3;
+export const VFX_BLOOM_K = FLAGS.thuymac ? 0 : FLAGS.da || FLAGS.painted ? 1 : 0.3;
 
 /**
  * `sigil`/`sigilTop` (pháp trận, vạch báo) gộp từ B4. Ở S2-C chúng bị tắt gộp vì nhiều pháp trận cùng lúc (lôi võng 21 vòng, nhiều vùng báo của boss) chỉ vẽ ra

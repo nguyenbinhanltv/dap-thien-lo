@@ -2,7 +2,9 @@
 // vẽ mặt sau phồng theo pháp tuyến (xem `createInkHullMaterial`). Cùng khuôn với `HeroGhosts` (hero.ts). Tốn 1 draw call + một lần skinning mỗi thể,
 // nên có TRẦN: hết chỗ thì thể mới không được viền cho tới khi thể khác nhả ra (chết, đi xa, rời tầm nhìn).
 import * as THREE from 'three/webgpu';
+import { FLAGS } from '../../base/flags';
 import { createInkHullMaterial } from '../../render/materials/world';
+import { TM_INK_COLOR, tmInkScale } from '../../render/style/thuymac/actor';
 import { markVfxMask } from '../../render/post';
 
 /** Số thể tối đa được viền cùng lúc (người chơi + quái). */
@@ -11,7 +13,11 @@ export const INK_HULL_MAX = 16;
 export const INK_KEEP_BIAS = 0.8;
 /** Bề dày viền (m, không gian thế giới) và màu mực mặc định. */
 export const INK_WIDTH = 0.03;
-export const INK_COLOR = 0x05040a;
+export const INK_COLOR = FLAGS.thuymac ? TM_INK_COLOR : 0x05040a;
+/** Hệ số bề dày theo cỡ màn hình: chỉ Thủy Mặc (nét mực co dãn theo độ phân giải); style khác = 1. */
+export function inkScreenK(): number {
+  return FLAGS.thuymac && typeof window !== 'undefined' ? tmInkScale(window.innerHeight) : 1;
+}
 /** Phòng thử (khu Phong cách): hệ số nhân bề dày viền của MỌI thể, chỉnh lúc chạy; 1 = như thiết kế. Không lưu, không đổi mặc định của game. */
 export const INK_TUNE = { width: 1 };
 /** Bậc LOD của lưới dùng làm vỏ (1 = lưới gộp ít tam giác của v3); thể không có bậc này thì dùng bậc 0. */
@@ -147,7 +153,7 @@ export class InkHulls {
     const ink = h.mesh.userData.ink as { w: number; color: number };
     // Bề dày tính theo mét thế giới: chia cho tỉ lệ thế giới thật của đỉnh để ra đơn vị cục bộ (tính lại mỗi khung ở `sync`, khi xương đã cập nhật).
     const sc = skinnedWorldScale(h.src);
-    ink.w = (inkWidthOf(st.mul, h.rad * sc) * INK_TUNE.width) / sc;
+    ink.w = (inkWidthOf(st.mul, h.rad * sc) * INK_TUNE.width * inkScreenK()) / sc;
     ink.color = st.color;
   }
 
@@ -181,7 +187,7 @@ export class InkHulls {
       h.mesh.visible = this.enabled && h.src.parent !== null && h.bodies.some((b) => b.visible);
       if (h.mesh.visible) {
         const sc = skinnedWorldScale(h.src);
-        (h.mesh.userData.ink as { w: number }).w = (inkWidthOf(h.mul, h.rad * sc) * INK_TUNE.width) / sc;
+        (h.mesh.userData.ink as { w: number }).w = (inkWidthOf(h.mul, h.rad * sc) * INK_TUNE.width * inkScreenK()) / sc;
       }
     }
   }
