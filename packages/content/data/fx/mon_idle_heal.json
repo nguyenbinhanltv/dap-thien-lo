@@ -1,0 +1,74 @@
+{
+ "skill": "mon_idle_heal",
+ "palette": "mon_moc",
+ "events": [
+  {
+   "type": "soundAt",
+   "t": 0,
+   "id": "heal",
+   "gain": 0.55,
+   "rate": 0.95,
+   "jitter": 0.04
+  },
+  {
+   "type": "mesh",
+   "shape": "ripple",
+   "t": 0,
+   "dur": 0.8,
+   "at": "self",
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "scale": 0.4,
+   "scaleTo": 3.0,
+   "sweep": 0.5,
+   "erodeFrom": 0.4,
+   "ragged": 0.7,
+   "tone": "rim",
+   "alpha": 0.8,
+   "seed": 35,
+   "tier": 0,
+   "from": "start"
+  },
+  {
+   "type": "particles",
+   "kind": "petal",
+   "t": 0,
+   "n": 22,
+   "speed": 2.2,
+   "spread": 1.0,
+   "life": 1.4,
+   "size": 0.2,
+   "at": "self",
+   "tone": "rim",
+   "tier": 0,
+   "grav": -0.9,
+   "offset": [
+    0,
+    0.2,
+    0
+   ]
+  },
+  {
+   "type": "particles",
+   "kind": "spark",
+   "t": 0.1,
+   "n": 12,
+   "speed": 2.4,
+   "spread": 1.0,
+   "life": 0.9,
+   "size": 0.08,
+   "at": "self",
+   "tone": "body",
+   "tier": 1,
+   "grav": -1.2,
+   "offset": [
+    0,
+    0.4,
+    0
+   ]
+  }
+ ]
+}

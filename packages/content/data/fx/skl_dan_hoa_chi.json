@@ -67,7 +67,7 @@
    "erodeFrom": 0.5,
    "ragged": 0.5,
    "tone": "body",
-   "alpha": 0.85,
+   "alpha": 0.75,
    "tier": 0,
    "seed": 1001,
    "shape": "sprite",
@@ -78,8 +78,8 @@
     2.158,
     -0.4
    ],
-   "scale": 6.8,
-   "scaleTo": 6.8,
+   "scale": 4.8,
+   "scaleTo": 4.8,
    "align": "aim",
    "move": {
     "to": "target",
@@ -111,8 +111,8 @@
     1.4,
     1.2
    ],
-   "scale": 3.8,
-   "scaleTo": 3.8,
+   "scale": 3.0,
+   "scaleTo": 3.0,
    "move": {
     "to": "target",
     "offset": [

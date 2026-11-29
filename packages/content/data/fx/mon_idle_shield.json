@@ -1,0 +1,79 @@
+{
+ "skill": "mon_idle_shield",
+ "palette": "mon_kim",
+ "events": [
+  {
+   "type": "soundAt",
+   "t": 0,
+   "id": "shield",
+   "gain": 0.6,
+   "rate": 0.9,
+   "jitter": 0.04
+  },
+  {
+   "type": "mesh",
+   "shape": "sprite",
+   "sprite": "chung_ward",
+   "billboard": true,
+   "at": "self",
+   "t": 0,
+   "dur": 0.9,
+   "offset": [
+    0,
+    1.4,
+    0
+   ],
+   "scale": 2.2,
+   "scaleTo": 2.6,
+   "sweep": 0,
+   "erodeFrom": 0.45,
+   "ragged": 0.5,
+   "tone": "rim",
+   "alpha": 0.55,
+   "tier": 0,
+   "seed": 2583,
+   "follow": true
+  },
+  {
+   "type": "mesh",
+   "shape": "ripple",
+   "t": 0.05,
+   "dur": 0.6,
+   "at": "self",
+   "offset": [
+    0,
+    -1.0,
+    0
+   ],
+   "scale": 0.5,
+   "scaleTo": 2.8,
+   "sweep": 0.5,
+   "erodeFrom": 0.4,
+   "ragged": 0.7,
+   "tone": "body",
+   "alpha": 0.7,
+   "seed": 34,
+   "tier": 0,
+   "from": "start"
+  },
+  {
+   "type": "particles",
+   "kind": "spark",
+   "t": 0,
+   "n": 16,
+   "speed": 2.0,
+   "spread": 1.0,
+   "life": 0.8,
+   "size": 0.1,
+   "at": "self",
+   "tone": "rim",
+   "tier": 1,
+   "inward": true,
+   "offset": [
+    0,
+    1.2,
+    0
+   ]
+  }
+ ]
+}
