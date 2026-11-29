@@ -2,6 +2,8 @@
  * Nhịp ba pha của chiêu (K-6), hàm thuần để test: tụ lực → bùng nổ → tan.
  * Số đo lấy từ docs/AUDIT_AND_ROADMAP.md mục 7.2. Chỉ là lớp hình, không đổi luật.
  */
+import { FLAGS } from '../../base/flags';
+import { HPL2_RED } from '../style/thuymac/vfxPalette';
 import { PATHS } from '@dtl/content';
 import { FX_MAX_HDR } from '../materials/vfx';
 
@@ -124,7 +126,8 @@ export const ISO_HAZARD_OPACITY = 0.62;
 
 /** Như `hazardStyle` nhưng theo mức nguy hiểm (chỉ dùng ở camera iso). */
 export function hazardStyleDanger(_kind: string, danger: 0 | 1 | 2): { color: number; gain: number } {
-  const color = HAZARD_DANGER_COLORS[danger];
+  // Thủy Mặc Kim Tuyến (HPL2): mọi mức đều là đỏ chuẩn #FF1F3D (đọc được trên giấy sáng, không lẫn kim tuyến/hổ phách của môi trường); mức nguy hiểm vẫn theo `gain`.
+  const color = FLAGS.thuymac ? HPL2_RED : HAZARD_DANGER_COLORS[danger];
   return { color, gain: hdrGain(color, 1) * HAZARD_DANGER_GAIN[danger] * 1.15 };
 }
 

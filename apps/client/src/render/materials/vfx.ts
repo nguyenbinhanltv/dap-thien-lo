@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, attribute, dot, float, min, normalize, normalView, positionView, pow, sin, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, dot, float, min, mix, normalize, normalView, positionView, pow, sin, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
 import { markBloom, markVfxMask } from '../post';
 import type { FxUniforms } from '../vfx/common';
 import { inkNodes } from '../vfx/ink';
@@ -245,6 +245,19 @@ const uA = uniform(new THREE.Vector4()).onObjectUpdate(({ object }) => asFx(obje
 const uB = uniform(new THREE.Vector4()).onObjectUpdate(({ object }) => asFx(object)?.fxB);
 const U: FxUniforms = { color: vec3(uColor), opacity: uOpacity, k: uK, a: uA, b: uB, maxHdr: FX_MAX_HDR };
 
+/**
+ * Thủy Mặc: decal quái (nền vết nứt/vùng chuẩn bị) vốn alpha 0,1–0,3 để hợp nền tối; trên giấy sáng chìm hẳn nên nâng ×2,4 (trần 1).
+ * Decal ĐỎ (vạch báo HPL2: màu có đỏ trội) nâng vừa ×2,0 (đỏ phủ trên thân mục tiêu: ×4,2 che 80%+) để đỏ #FF1F3D còn rõ chứ không nhạt thành hồng. Kiểu khác giữ nguyên.
+ */
+function tmOpacity(kind: FxKind, o: THREE.Node, col: THREE.Node): THREE.Node {
+  if (!(FLAGS.thuymac && (kind === 'decal' || kind === 'decalTop' || kind === 'mapDecal' || kind === 'mapDecalTop'))) return o;
+  const c = vec3(col as never);
+  const redness = step(0.6, c.x.sub(c.y).sub(c.z));
+  // Đỏ: đường cong CẮT (vết nứt/viền đậm, phần loang mờ bỏ) thay vì nhân đều: nhân đều chỉ phủ thêm lớp hồng nhạt lên thân (che tăng, nổi không tăng).
+  const flat = min(o, float(1));
+  return mix(flat.mul(2.4).min(1), smoothstep(0.06, 0.22, flat).mul(0.62), redness) as unknown as THREE.Node;
+}
+
 const EMPTY_GEO = new THREE.BufferGeometry();
 const materials = new Map<FxKind, THREE.MeshBasicNodeMaterial>();
 
@@ -267,7 +280,7 @@ export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   const custom = BUILDERS[kind]?.(U);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
-    m.opacityNode = custom.opacity as THREE.Node;
+    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, U.color);
   } else {
     const hot = float(1).sub(uK).pow(2).mul(0.25).add(1);
     m.colorNode = min(vec3(uColor).mul(s.boost).mul(hot), FX_MAX_HDR);
@@ -348,7 +361,7 @@ export function fxBatchMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   const custom = BUILDERS[kind]?.(batchNodes);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
-    m.opacityNode = custom.opacity as THREE.Node;
+    m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, batchNodes.color);
   } else {
     const hot = float(1).sub(batchNodes.k).pow(2).mul(0.25).add(1);
     m.colorNode = min(batchNodes.color.mul(s.boost).mul(hot), FX_MAX_HDR);

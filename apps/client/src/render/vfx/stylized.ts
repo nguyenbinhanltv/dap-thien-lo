@@ -3,6 +3,7 @@ import {
   abs,
   atan,
   clamp,
+  color,
   cos,
   dot,
   exp,
@@ -28,6 +29,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
+import { TM_ENEMY_SPRITE_GROUPS, TM_INK_HEX } from '../style/thuymac/vfxPalette';
 import { hash21, vnoise, type FxUniforms, type N } from './common';
 import { cardTexture } from './cards';
 import { artAtlas, ART_COUNT, spriteAtlas, SPRITE_GROUPS, type SpriteGroup } from './art';
@@ -875,5 +877,25 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
     .mul(smoothstep(0.0, 0.85, ts.a))
     .mul(spAlive)
     .mul(p2Alpha);
+  if (FLAGS.thuymac && TM_ENEMY_SPRITE_GROUPS.has(group)) {
+    // Thủy Mặc: tranh của QUÁI (alpha thấp, xám) chìm vào giấy sáng, nên bọc VÀNH MỰC #262A29: giãn alpha 4 hướng, phần giãn thêm = vành; nâng alpha thân.
+    const d = 0.045;
+    const at = (ox: number, oy: number): N => {
+      const qo = vec2(q.x.add(ox), q.y.add(oy));
+      if (tile) return tile(qo).a;
+      return texture(
+        spriteAtlas(group),
+        vec2(qo.x.clamp(0, 1).add(sCol).div(SPRITE_COLS), qo.y.clamp(0, 1).add(float(SPRITE_ROWS - 1).sub(sRow)).div(SPRITE_ROWS)),
+      ).a;
+    };
+    const dil = max(max(at(d, 0), at(-d, 0)), max(at(0, d), at(0, -d)));
+    const ring = smoothstep(0.1, 0.45, dil).sub(smoothstep(0.1, 0.45, ts.a)).max(0);
+    const inkC = color(TM_INK_HEX);
+    const aliveOp = U.opacity.mul(spAlive);
+    return {
+      color: min(mix(spCol, inkC, ring.mul(0.95)), U.maxHdr),
+      opacity: max(aliveOp.mul(p2Alpha).mul(smoothstep(0.0, 0.4, ts.a)).mul(1.6).min(1), aliveOp.mul(ring).mul(0.9)),
+    };
+  }
   return { color: spCol, opacity: spOpacity };
 }

@@ -5,6 +5,10 @@ import type { FxPalette } from '../../vfx/palette';
 
 /** Mốc màu của style (concept C). */
 export const TM = { paper: 0xf0eadf, wash: 0xa5aaa1, ink: 0x262a29, oxide: 0x647470, gold: 0xb6a15a } as const;
+/** Nhóm atlas sprite của quái/tinh anh/boss (các nhóm còn lại là của người chơi, cảnh giới, môi trường): được bọc vành mực ở Thủy Mặc. */
+export const TM_ENEMY_SPRITE_GROUPS: ReadonlySet<string> = new Set(['tinh', 'lam', 'guong', 'dong', 'kieu', 'hai']);
+/** Mực dạng chuỗi hex cho `color()` của TSL. */
+export const TM_INK_HEX = '#262a29';
 /** Đỏ cảnh báo kẻ địch (HPL2). */
 export const HPL2_RED = 0xff1f3d;
 /** Lõi sáng ngắn: ngà ấm (không trắng thuần để khỏi chìm vào giấy mà vẫn sáng hơn thân). */
