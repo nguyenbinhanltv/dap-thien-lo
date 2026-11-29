@@ -81,3 +81,13 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
   - **Animation:** `PM_Sprint_To_Idle` / `PM_Run_To_Idle` giật đùi 1.700–2.700°/s (cần sửa `blendBases`); `boss_kinh_nguyet_chan_quan` gãy clip `run` (+44% trượt) và giật 3.363°/s ở `attack`; 29/94 quái mô hình khối và 7 boss Cửu Kiều chưa có GLB/clip; `boss_van_hai_kinh_vuong` pha 3 phát nhầm `ui_error`.
   - **VFX quái:** 3 vụ nổ chìm nền (`boss_kim_da_ma_hau__slam`, `boss_tam_thu_nguc_khuyen__chant`, `boss_tu_quang_duc_chu__chant`) chưa sửa; **42 vạch báo đời cũ**: 39 đã làm mỏng (đỏ mỏng), 3 giữ đặc có chủ đích (xem 'Ngoại lệ có chủ đích' ở mục 4).
   - **Chưa có:** đo trên GPU tích hợp / 1080p WebGL2 Dạ Họa.
+
+## Sandbox · Thủy Mặc Kim Tuyến (C, từ 29/11)
+
+Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (tên trong UI công cụ của phòng tập Diễn Võ Trường; địa danh trong thế giới và glossary vẫn là Diễn Võ Trường) sang phong cách C "Thủy Mặc Kim Tuyến". Nguồn concept ở artifact phiên 316 (`style-notes.md`). Chỉ trong Sandbox, sau cờ; MẶC ĐỊNH của Sandbox vẫn là Dạ Họa.
+
+- **Cờ:** `?style=thuymac` (`FLAGS.thuymac`). Đường ống hình dựng như `dahoa` (`painted` + `da` đều true) để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực; phần riêng của C rẽ nhánh theo `FLAGS.thuymac` và chỉ có hình ở Sandbox. Ngoài Sandbox trông như Dạ Họa.
+- **Nền phòng `thuymac`:** F3 → Cảnh và HUD → "Nền và màu" → "Thủy Mặc (xem hình)" (`DienVoRoom.setFloor('thuymac')`, `DV_FLOOR=thuymac` cho công cụ đo). Có cờ thì phòng khởi động ở nền này kèm preset. Chọn nền này đặt preset StyleLab của C, rời nền thì trả hậu kỳ về gốc.
+- **Preset StyleLab:** nút "Preset Thủy Mặc" ở tab Phong cách (`THUYMAC_STYLE` trong `render/style/thuymac/env.ts`: bloom 0, bão hòa 0,45, AO 0,3, tối viền 0, viền mực 1, 2 bậc `cel` 0,6…). Bảng màu `THUYMAC` (giấy #F0EADF, loang #A5AAA1, mực #262A29, xám lục #647470, kim tuyến #B6A15A) cũng ở file này; mọi phần của C đọc từ đó. Không dùng đỏ/cam (HPL2).
+- **Bốn nền chấm cổng** (dark/light/grass/snow) giữ nguyên; công cụ đo luôn đặt nền tường minh (`DV_FLOOR`).
+- **C0 (mốc, 29/11, roomperf `soi_vo_the` + `boss`, high, WebGPU, perf.lock):** nền `thuymac` mới là sàn phẳng xám giấy + ranh mực, chưa có phông: 41 draw call / 259k tam giác / CPU 1,8 ms (nền tối cùng lượt: 41 / 259k / 1,9 ms), tức +0 draw call. Sàn còn ngả xanh do mood đêm của đường ống `da`: việc của C1.

@@ -67,6 +67,7 @@ import { Butterflies } from './world/butterflies';
 import { Breakables } from './world/breakables';
 import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
+import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
 import { type RiftVeil } from '../render/riftVeil';
 import { DeadTrees } from './world/deadTrees';
 import type { BhWonders } from './world/bhWonders';
@@ -1197,8 +1198,20 @@ export class Game {
   }
 
   labFloor(id: string): boolean {
-    const room = this.vdWonders as { setFloor?(id: string): boolean } | null;
-    return room?.setFloor?.(id) ?? false;
+    const room = this.vdWonders as { setFloor?(id: string): boolean; floor?: string } | null;
+    const was = room?.floor;
+    const ok = room?.setFloor?.(id) ?? false;
+    // Nền Thủy Mặc đi kèm preset hậu kỳ của nó; rời nền đó thì trả hậu kỳ về giá trị gốc (chỉ khi chính nền này đã đặt preset).
+    if (ok && id === THUYMAC.id) this.labStylePreset(THUYMAC_STYLE);
+    else if (ok && was === THUYMAC.id) this.labStyleReset();
+    return ok;
+  }
+
+  /** Phòng thử (khu Phong cách): đặt cả bộ tham số một lượt (preset). Khóa lạ bị bỏ qua. */
+  labStylePreset(p: Readonly<Record<string, number>>): boolean {
+    let ok = true;
+    for (const k of Object.keys(p)) ok = this.labStyle(k, p[k]!) && ok;
+    return ok;
   }
 
   /**

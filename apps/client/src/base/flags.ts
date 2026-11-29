@@ -104,7 +104,12 @@ interface Flags {
    * `?style=painted` phong cách "Họa Cảnh" (nền hoạt hình vẽ tay, thử ở Vân Lam); `?style=da` hướng "Dạ Cảnh" (nền đêm ít tương phản, nhân vật và chiêu nổi lên;
    * hướng hình ảnh chính từ 27/11/2026, đang dựng sau cờ). Hai giá trị loại trừ nhau. Mặc định không đổi gì; giá trị lạ = tắt.
    */
-  style: 'painted' | 'da' | 'dahoa' | null;
+  style: 'painted' | 'da' | 'dahoa' | 'thuymac' | null;
+  /**
+   * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11): CHỈ có tác dụng ở Sandbox (phòng tập Diễn Võ Trường): nền phòng `thuymac` + preset StyleLab; nhân vật/VFX (-318) rẽ nhánh theo cờ này.
+   * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực; ngoài Sandbox trông như Dạ Họa.
+   */
+  thuymac: boolean;
   /**
    * Hai thành phần của phong cách, suy từ `style`: `painted` = nền vẽ tay của Họa Cảnh (đất, cỏ, cây, đá hai tông, bút Kuwahara);
    * `da` = lớp Dạ Cảnh (mood đêm theo loại trận, nhân vật/quái tô chia bậc + viền mực, lớp tối quanh trận, rung trauma, đèn lửa lạnh).
@@ -128,7 +133,7 @@ interface Flags {
 export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test' | 'viewer'; doc: string }>> = {
   style: {
     scope: 'diag',
-    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =da: hướng Dạ Cảnh (nền đêm, nhân vật và chiêu nổi); =dahoa: Dạ Họa = gộp cả hai (nền vẽ tay ban đêm + nhân vật/trận đánh kiểu Dạ Cảnh), xem docs/handbook/da-canh.md; mặc định tắt',
+    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =da: hướng Dạ Cảnh (nền đêm, nhân vật và chiêu nổi); =dahoa: Dạ Họa = gộp cả hai (nền vẽ tay ban đêm + nhân vật/trận đánh kiểu Dạ Cảnh), xem docs/handbook/da-canh.md; =thuymac: C Thủy Mặc Kim Tuyến, chỉ có tác dụng ở Sandbox (nền phòng + preset; đường ống như dahoa); mặc định tắt',
   },
   far: {
     scope: 'diag',
@@ -215,7 +220,7 @@ const off = (v: string | null): boolean => v === '0';
 
 /** Giá trị hợp lệ của `?style=`; lạ thì null (tắt). */
 function styleOf(v: string | null): Flags['style'] {
-  return v === 'painted' || v === 'da' || v === 'dahoa' ? v : null;
+  return v === 'painted' || v === 'da' || v === 'dahoa' || v === 'thuymac' ? v : null;
 }
 
 export function readFlags(search: string): Flags {
@@ -224,8 +229,9 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     style: styleOf(q.get('style')),
-    painted: styleOf(q.get('style')) === 'painted' || styleOf(q.get('style')) === 'dahoa',
-    da: styleOf(q.get('style')) === 'da' || styleOf(q.get('style')) === 'dahoa',
+    thuymac: styleOf(q.get('style')) === 'thuymac',
+    painted: ['painted', 'dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
+    da: ['da', 'dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
     vistaFlyPitch: Number.isFinite(Number(q.get('vistafly') ?? NaN)) && q.has('vistafly') ? Number(q.get('vistafly')) : null,

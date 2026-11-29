@@ -1,4 +1,5 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
+import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { paintedProp } from '../../render/painted/props';
 import * as THREE from 'three/webgpu';
 import { KIEM_TRUNG, padsOfLevel, vdGateYaw, terrainOf, propsOf, SECT, tribDef, MF_FACE, MF_FACE_T, MS_DEAD } from '@dtl/shared';
@@ -487,6 +488,7 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
       font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
     });
     eng.scene.add(eng.vdWonders.group);
+    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc, kèm preset hậu kỳ của nó
   }
   if (kieuIndex(id)) {
     // Phòng cầu Cửu Kiều (Thiên Nhãn P4-4): vòng phù văn sàn theo cầu, cầu 9 thêm hào quang Đạp Thiên dưới chân.

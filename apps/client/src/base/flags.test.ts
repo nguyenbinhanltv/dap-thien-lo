@@ -22,6 +22,9 @@ describe('cờ ?style (Họa Cảnh)', () => {
     expect(pick('?style=da')).toEqual([false, true]);
     expect(pick('?style=dahoa')).toEqual([true, true]);
     expect(readFlags('?style=dahoa').style).toBe('dahoa');
+    expect(readFlags('?style=thuymac').style).toBe('thuymac');
+    expect(readFlags('?style=thuymac').thuymac).toBe(true);
+    expect(readFlags('?style=dahoa').thuymac).toBe(false);
     expect(pick('?style=xyz')).toEqual([false, false]);
   });
 
