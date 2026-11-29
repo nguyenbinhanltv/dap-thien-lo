@@ -60,7 +60,7 @@ const stages = SEEDS.map((s, i) => {
       { groups: [group(s.elite, 1, 'front', 3)], elite: true },
     ],
     reward: {
-      tuVi: Math.round(xpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)),
+      tuVi: Math.round((xpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)) * 100) / 100,
       linhThach: 2 + lv,
       ores: { [ORES[s.realm] as string]: [1, 2] },
       shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),

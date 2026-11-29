@@ -1,0 +1,427 @@
+// IdleService (P4): chạy mô phỏng CHÍNH THỨC và quyết định mọi thứ của game idle. Client chỉ gửi ý định (`IdleClientMsg`).
+// Không biết Colyseus: nhận tin đã qua `parseIdleMsg`, trả phản hồi + nhật ký trận; HubRoom chỉ chuyển tiếp. Lưu qua `IdleStore`.
+// Nguyên tắc: mọi thay đổi trạng thái đều clone → áp → `store.commit` (kiểm `seq`, khóa idempotency, sổ cái); commit thất bại thì bỏ phiên.
+import {
+  IDLE_C,
+  IDLE_GEAR_SLOTS,
+  applyReward,
+  bossAt,
+  canEnter,
+  forgeOnce,
+  hashSeed,
+  kmUpgrade,
+  levelGates,
+  levelUp,
+  makeRng,
+  newCharState,
+  rewardScale,
+  simulateBattle,
+  stageUnlocked,
+  xpNeed,
+  type IdleBattleMsg,
+  type IdleBattleResult,
+  type IdleBuild,
+  type IdleCharState,
+  type IdleClientMsg,
+  type IdleData,
+  type IdleErr,
+  type IdleRes,
+  type IdleViewState,
+  type IdleStageDef,
+} from '@dtl/shared';
+import { ITEM_SYS } from '@dtl/content';
+import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves } from '@dtl/content/idle-build';
+import { lcOf } from '@dtl/content/idle-measure';
+import type { IdleCommitKind, IdleStore } from './store';
+
+/** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
+export const IDLE_PATHS = ['kiem_tu', 'the_tu'] as const;
+const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'] as const;
+/** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
+export const FARM_GAP_SEC = 3;
+/** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
+export const BOSS_COOLDOWN_MS = 3000;
+const REQ_KEEP = 64;
+
+export interface IdleServiceDeps {
+  store: IdleStore;
+  data: IdleData;
+  now?: () => number;
+  /** Thu hoạch offline (worker DB cung cấp): nhận trạng thái vừa nạp, trả báo cáo và đã đổi `st` tại chỗ; null = không có gì. */
+  settleOffline?: (st: IdleCharState, now: number) => { summary: Record<string, number> } | null;
+}
+
+export interface IdleOutput {
+  /** Phản hồi cho tin vừa xử lý (không có với tick). */
+  res?: IdleRes;
+  battles: IdleBattleMsg[];
+  /** Trạng thái đổi: nên gửi `S.STATE`. */
+  stateChanged: boolean;
+}
+
+interface Session {
+  charId: number;
+  st: IdleCharState;
+  nextBattleAt: number;
+  battleNo: number;
+  lastBossAt: number;
+  reqSeen: Map<number, IdleRes>;
+  lcSeq: number;
+  lc: IdleViewState['lc'];
+}
+
+const ok = (reqId: number): IdleRes => ({ reqId, ok: true });
+const fail = (reqId: number, err: IdleErr): IdleRes => ({ reqId, ok: false, err });
+
+export class IdleService {
+  readonly sessions = new Map<number, Session>();
+  private readonly gates: ReadonlyMap<number, string>;
+  private readonly now: () => number;
+  /** Số trận chính thức đã chạy và tổng thời gian (ms) để đo tải (`stats()`). */
+  private battlesRun = 0;
+  private battleMs = 0;
+
+  constructor(private readonly deps: IdleServiceDeps) {
+    this.now = deps.now ?? Date.now;
+    this.gates = levelGates(deps.data);
+  }
+
+  stats(): { sessions: number; farming: number; battles: number; avgBattleMs: number } {
+    let farming = 0;
+    for (const s of this.sessions.values()) if (s.st.farm) farming++;
+    return { sessions: this.sessions.size, farming, battles: this.battlesRun, avgBattleMs: this.battlesRun ? this.battleMs / this.battlesRun : 0 };
+  }
+
+  // ---- vòng đời ----
+
+  /** Vào hub: nạp (hoặc tạo) trạng thái. `path` chỉ có tác dụng khi tạo mới. Phiên cũ của cùng nhân vật (nếu có) bị thay. */
+  join(charId: number, path?: string): { state: IdleCharState; created: boolean; replaced: boolean } {
+    const replaced = this.sessions.has(charId);
+    if (replaced) this.sessions.delete(charId);
+    const now = this.now();
+    let st = this.deps.store.load(charId);
+    let created = false;
+    if (!st) {
+      const p = (IDLE_PATHS as readonly string[]).includes(path ?? '') ? (path as string) : IDLE_PATHS[0];
+      st = newCharState(p, now);
+      if (!this.commit(charId, 'create', -1, st, {})) throw new Error('idle: tạo trạng thái thất bại');
+      created = true;
+    } else if (this.deps.settleOffline) {
+      const next = structuredClone(st);
+      const rep = this.deps.settleOffline(next, now);
+      if (rep) {
+        const c = this.commitNext(charId, 'offline', st, next, rep.summary);
+        if (c) st = c;
+      }
+    }
+    this.sessions.set(charId, {
+      charId,
+      st,
+      nextBattleAt: now,
+      battleNo: 0,
+      lastBossAt: 0,
+      reqSeen: new Map(),
+      lcSeq: -1,
+      lc: { dps: 0, ehp: 0, lc: 0 },
+    });
+    return { state: st, created, replaced };
+  }
+
+  /** Rời hub: ghi mốc rời (cho thu hoạch offline). Farm giữ nguyên để offline tiếp tục. */
+  leave(charId: number): void {
+    const s = this.sessions.get(charId);
+    if (!s) return;
+    this.sessions.delete(charId);
+    const next = structuredClone(s.st);
+    next.lastSettleTs = this.now();
+    this.commitNext(charId, 'leave', s.st, next, {});
+  }
+
+  // ---- xem ----
+
+  view(charId: number): IdleViewState | null {
+    const s = this.sessions.get(charId);
+    if (!s) return null;
+    const st = s.st;
+    if (s.lcSeq !== st.seq) {
+      s.lc = lcOf(buildOfState(st));
+      s.lcSeq = st.seq;
+    }
+    return {
+      path: st.path,
+      level: st.level,
+      tuVi: Math.floor(st.tuVi),
+      tuViNeed: xpNeed(st.level),
+      linhThach: Math.floor(st.linhThach),
+      ores: roundMap(st.ores),
+      shards: { ...st.shards },
+      items: st.items,
+      km: st.km,
+      tactics: st.tactics,
+      ...(st.ult ? { ult: st.ult } : {}),
+      best: st.best,
+      bossDone: st.bossDone,
+      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
+      now: this.now(),
+    };
+  }
+
+  // ---- ý định ----
+
+  handle(charId: number, msg: IdleClientMsg): IdleOutput {
+    const s = this.sessions.get(charId);
+    if (!s) return { res: fail('reqId' in msg ? msg.reqId : 0, 'internal'), battles: [], stateChanged: false };
+    if (msg.t === IDLE_C.STATE) return { battles: [], stateChanged: true };
+    const seen = s.reqSeen.get(msg.reqId);
+    if (seen) return { res: seen, battles: [], stateChanged: false };
+    const out = this.dispatch(s, msg);
+    const res = out.res as IdleRes;
+    s.reqSeen.set(msg.reqId, res);
+    if (s.reqSeen.size > REQ_KEEP) s.reqSeen.delete(s.reqSeen.keys().next().value as number);
+    return out;
+  }
+
+  /** Chạy các trận cày đến hạn của mọi phiên. Gọi định kỳ (~500 ms). */
+  tick(): Array<{ charId: number; battle: IdleBattleMsg; stateChanged: boolean }> {
+    const now = this.now();
+    const out: Array<{ charId: number; battle: IdleBattleMsg; stateChanged: boolean }> = [];
+    for (const s of [...this.sessions.values()]) {
+      if (!s.st.farm || now < s.nextBattleAt) continue;
+      const b = this.runFarm(s, now);
+      if (b) out.push({ charId: s.charId, battle: b, stateChanged: true });
+    }
+    return out;
+  }
+
+  // ---- nội bộ ----
+
+  private stage(id: string): IdleStageDef | undefined {
+    return this.deps.data.stages.find((x) => x.id === id);
+  }
+
+  private dispatch(s: Session, msg: Exclude<IdleClientMsg, { t: typeof IDLE_C.STATE }>): IdleOutput {
+    const none = (res: IdleRes, changed = false): IdleOutput => ({ res, battles: [], stateChanged: changed });
+    const rid = msg.reqId;
+    switch (msg.t) {
+      case IDLE_C.FARM_START: {
+        const stage = this.stage(msg.stage);
+        if (!stage) return none(fail(rid, 'locked'));
+        if (!canEnter(s.st, this.deps.data, stage, msg.tier)) return none(fail(rid, stageUnlocked(s.st, this.deps.data, stage) ? 'tier' : 'locked'));
+        const next = structuredClone(s.st);
+        next.farm = { stage: stage.id, tier: msg.tier, batch: 0 };
+        if (!this.apply(s, 'farm_ctl', next, {})) return none(fail(rid, 'internal'));
+        s.nextBattleAt = this.now();
+        return none(ok(rid), true);
+      }
+      case IDLE_C.FARM_STOP: {
+        if (!s.st.farm) return none(fail(rid, 'no_farm'));
+        const next = structuredClone(s.st);
+        next.farm = null;
+        if (!this.apply(s, 'farm_ctl', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.TACTICS: {
+        const pool = idleSkillPool(s.st.path, s.st.level);
+        const used = new Set<string>();
+        for (const r of msg.tactics) {
+          const sk = pool.get(r.skill);
+          if (!sk || sk.ult || used.has(r.skill)) return none(fail(rid, 'skill'));
+          used.add(r.skill);
+        }
+        if (msg.ult) {
+          const sk = pool.get(msg.ult.skill);
+          if (!sk || !sk.ult || used.has(msg.ult.skill)) return none(fail(rid, 'skill'));
+        }
+        const next = structuredClone(s.st);
+        next.tactics = msg.tactics;
+        if (msg.ult) next.ult = msg.ult;
+        else delete next.ult;
+        if (!this.apply(s, 'tactics', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.FORGE: {
+        const next = structuredClone(s.st);
+        const rng = makeRng(hashSeed('forge', s.charId, s.st.seq, msg.slot));
+        let made = 0;
+        let firstErr: IdleErr = 'internal';
+        const delta: Record<string, number> = {};
+        for (let i = 0; i < msg.count; i++) {
+          const r = forgeOnce(next, this.deps.data, ITEM_SYS, msg.slot, rng);
+          if (!r.ok) {
+            if (made === 0) firstErr = r.err === 'linhThach' ? 'linh_thach' : r.err;
+            break;
+          }
+          made++;
+          delta.forge = (delta.forge ?? 0) + 1;
+          delta.linhThach = (delta.linhThach ?? 0) - r.linhThach;
+        }
+        if (made === 0) return none(fail(rid, firstErr));
+        if (!this.apply(s, 'forge', next, delta)) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.KM: {
+        const next = structuredClone(s.st);
+        const before = next.linhThach;
+        const r = kmUpgrade(next, msg.line);
+        if (r !== 'ok') return none(fail(rid, r === 'cap' ? 'cap' : 'linh_thach'));
+        if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before })) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.BOSS: {
+        const stage = this.stage(msg.stage);
+        const boss = stage && bossAt(this.deps.data, stage.id, msg.tier);
+        if (!stage || !boss) return none(fail(rid, 'locked'));
+        if (!stageUnlocked(s.st, this.deps.data, stage) || (s.st.best[stage.id] ?? 0) < boss.tier) return none(fail(rid, 'tier'));
+        if (s.st.bossDone.includes(boss.id)) return none(fail(rid, 'boss_done'));
+        const now = this.now();
+        if (now - s.lastBossAt < BOSS_COOLDOWN_MS) return none(fail(rid, 'busy'));
+        s.lastBossAt = now;
+        const b = this.runBoss(s, stage, boss.tier);
+        if (!b) return none(fail(rid, 'internal'));
+        return { res: ok(rid), battles: [b], stateChanged: true };
+      }
+    }
+  }
+
+  private simulate(build: IdleBuild, seed: number, sideB: Parameters<typeof simulateBattle>[0]['sideB'], maxSec?: number): IdleBattleResult {
+    const t0 = performance.now();
+    const r = simulateBattle({ seed, sideA: build, sideB, marks: IDLE_MARK_RULES, ...(maxSec ? { maxSec } : {}) });
+    this.battlesRun++;
+    this.battleMs += performance.now() - t0;
+    return r;
+  }
+
+  private runFarm(s: Session, now: number): IdleBattleMsg | null {
+    const farm = s.st.farm;
+    const stage = farm && this.stage(farm.stage);
+    if (!farm || !stage) return null;
+    const seed = hashSeed('farm', s.charId, s.st.seq, farm.batch);
+    const r = this.simulate(buildOfState(s.st), seed, { waves: stageWaves(stage, farm.tier) });
+    const next = structuredClone(s.st);
+    const before = snapshot(next);
+    const leveledFrom = next.level;
+    if (r.winner === 'A') {
+      applyReward(next, ITEM_SYS, stage.reward, 1, rewardScale(stage, farm.tier), makeRng(hashSeed('eco', s.charId, s.st.seq)), ORE_BY_REALM);
+      if (farm.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = farm.tier;
+      levelUp(next, this.gates);
+      (next.farm as NonNullable<typeof next.farm>).batch++;
+    } else if (farm.tier > 1) {
+      next.farm = { stage: stage.id, tier: farm.tier - 1, batch: farm.batch + 1 };
+    } else {
+      next.farm = null;
+    }
+    const d = diff(before, snapshot(next));
+    if (!this.apply(s, 'farm', next, d.ledger)) {
+      this.sessions.delete(s.charId);
+      return null;
+    }
+    s.battleNo++;
+    const nextInSec = next.farm ? r.seconds + FARM_GAP_SEC : undefined;
+    s.nextBattleAt = now + (nextInSec ?? 0) * 1000;
+    return battleMsg(s.battleNo, 'farm', stage.id, farm.tier, seed, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null, nextInSec);
+  }
+
+  private runBoss(s: Session, stage: IdleStageDef, tier: number): IdleBattleMsg | null {
+    const sb = bossBattle(stage.id, tier);
+    const def = bossAt(this.deps.data, stage.id, tier);
+    if (!sb || !def) return null;
+    const seed = hashSeed('boss', s.charId, s.st.seq, def.id);
+    const r = this.simulate(buildOfState(s.st), seed, sb, 120);
+    const next = structuredClone(s.st);
+    const before = snapshot(next);
+    const leveledFrom = next.level;
+    if (r.winner === 'A') {
+      next.bossDone.push(def.id);
+      applyReward(next, ITEM_SYS, def.firstClear, 1, 1, makeRng(hashSeed('eco', s.charId, s.st.seq)), ORE_BY_REALM);
+      levelUp(next, this.gates);
+    }
+    const d = diff(before, snapshot(next));
+    if (!this.apply(s, 'boss', next, d.ledger)) {
+      this.sessions.delete(s.charId);
+      return null;
+    }
+    s.battleNo++;
+    return battleMsg(s.battleNo, 'boss', stage.id, tier, seed, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null);
+  }
+
+  /** Commit trạng thái mới của phiên; thành công thì phiên giữ bản mới. */
+  private apply(s: Session, kind: IdleCommitKind, next: IdleCharState, delta: Record<string, number>): boolean {
+    const c = this.commitNext(s.charId, kind, s.st, next, delta);
+    if (!c) return false;
+    s.st = c;
+    return true;
+  }
+
+  private commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>): IdleCharState | null {
+    next.seq = old.seq + 1;
+    return this.commit(charId, kind, old.seq, next, delta) ? next : null;
+  }
+
+  private commit(charId: number, kind: IdleCommitKind, expectSeq: number, state: IdleCharState, delta: Record<string, number>): boolean {
+    return this.deps.store.commit({ charId, kind, expectSeq, state, delta, key: `${kind}:${charId}:${state.seq}` });
+  }
+}
+
+// ---- tiện ích ----
+
+interface Snap {
+  tuVi: number;
+  linhThach: number;
+  ores: Record<string, number>;
+  shards: Record<string, number>;
+}
+const snapshot = (st: IdleCharState): Snap => ({ tuVi: st.tuVi, linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+
+function diff(a: Snap, b: Snap): { ledger: Record<string, number>; reward: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number> } } {
+  const ledger: Record<string, number> = {};
+  const reward = { tuVi: Math.round((b.tuVi - a.tuVi) * 100) / 100, linhThach: Math.round((b.linhThach - a.linhThach) * 100) / 100, ores: {} as Record<string, number>, shards: {} as Record<string, number> };
+  if (b.tuVi !== a.tuVi) ledger.tuVi = b.tuVi - a.tuVi;
+  if (b.linhThach !== a.linhThach) ledger.linhThach = b.linhThach - a.linhThach;
+  for (const k of Object.keys(b.ores)) {
+    const d = (b.ores[k] ?? 0) - (a.ores[k] ?? 0);
+    if (d) {
+      ledger[`ore:${k}`] = d;
+      reward.ores[k] = Math.round(d * 10) / 10;
+    }
+  }
+  for (const k of Object.keys(b.shards)) {
+    const d = (b.shards[k] ?? 0) - (a.shards[k] ?? 0);
+    if (d) {
+      ledger[`shard:${k}`] = d;
+      reward.shards[k] = d;
+    }
+  }
+  return { ledger, reward };
+}
+
+function battleMsg(
+  id: number,
+  kind: 'farm' | 'boss',
+  stage: string,
+  tier: number,
+  seed: number,
+  r: IdleBattleResult,
+  reward: (NonNullable<IdleBattleMsg['reward']> extends infer R ? Omit<R & object, 'leveled'> & { leveled: boolean } : never) | null,
+  nextInSec?: number,
+): IdleBattleMsg {
+  return {
+    id,
+    kind,
+    stage,
+    tier,
+    seed,
+    winner: r.winner,
+    seconds: r.seconds,
+    wavesCleared: r.wavesCleared,
+    stats: r.stats,
+    entities: r.entities,
+    events: r.events,
+    reward,
+    ...(nextInSec !== undefined ? { nextInSec } : {}),
+  };
+}
+
+const roundMap = (m: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Math.floor(v)]));
+
+export { IDLE_GEAR_SLOTS };

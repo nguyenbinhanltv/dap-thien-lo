@@ -73,7 +73,7 @@
       }
     ],
     "reward": {
-      "tuVi": 0,
+      "tuVi": 0.18,
       "linhThach": 3,
       "ores": {
         "kt_thanh_mach": [
@@ -182,7 +182,7 @@
       }
     ],
     "reward": {
-      "tuVi": 2,
+      "tuVi": 1.62,
       "linhThach": 5,
       "ores": {
         "kt_thanh_mach": [
@@ -292,7 +292,7 @@
       }
     ],
     "reward": {
-      "tuVi": 5,
+      "tuVi": 4.5,
       "linhThach": 7,
       "ores": {
         "kt_thanh_mach": [
@@ -402,7 +402,7 @@
       }
     ],
     "reward": {
-      "tuVi": 9,
+      "tuVi": 8.82,
       "linhThach": 9,
       "ores": {
         "kt_thanh_mach": [
@@ -512,7 +512,7 @@
       }
     ],
     "reward": {
-      "tuVi": 15,
+      "tuVi": 14.58,
       "linhThach": 11,
       "ores": {
         "kt_thanh_mach": [
@@ -622,7 +622,7 @@
       }
     ],
     "reward": {
-      "tuVi": 22,
+      "tuVi": 21.78,
       "linhThach": 13,
       "ores": {
         "kt_thanh_mach": [
@@ -732,7 +732,7 @@
       }
     ],
     "reward": {
-      "tuVi": 30,
+      "tuVi": 30.42,
       "linhThach": 15,
       "ores": {
         "kt_thanh_mach": [
@@ -842,7 +842,7 @@
       }
     ],
     "reward": {
-      "tuVi": 29,
+      "tuVi": 29.47,
       "linhThach": 18,
       "ores": {
         "kt_huyen_thiet": [
@@ -952,7 +952,7 @@
       }
     ],
     "reward": {
-      "tuVi": 33,
+      "tuVi": 32.63,
       "linhThach": 20,
       "ores": {
         "kt_huyen_thiet": [
@@ -1062,7 +1062,7 @@
       }
     ],
     "reward": {
-      "tuVi": 39,
+      "tuVi": 39.42,
       "linhThach": 22,
       "ores": {
         "kt_xich_luyen": [

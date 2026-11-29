@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { hashSeed, type Quality } from '@dtl/shared';
 import { IDLE_BOSSES, IDLE_STAGES } from './idle';
-import { lcOf, requiredScale, winRate } from './idleBalance';
+import { lcOf, requiredScale, winRate } from './idleMeasure';
 import { bossRun, refBuild, stageBattle } from './idleBuild';
 import { MILESTONE_LEVELS, PROFILES, simulateProfile } from './idleProgress';
 

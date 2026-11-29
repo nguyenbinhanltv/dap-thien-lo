@@ -1,0 +1,45 @@
+// Giao diện lưu trạng thái idle. Bản dev/test: `MemoryIdleStore`. Worker DB thay bằng SQLite (một transaction: trạng thái + sổ cái + khóa idempotency).
+import type { IdleCharState } from '@dtl/shared';
+
+export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'forge' | 'km' | 'tactics' | 'offline';
+
+export interface IdleCommit {
+  charId: number;
+  kind: IdleCommitKind;
+  /** `seq` kỳ vọng của trạng thái đang lưu (-1 = chưa có, tạo mới). Lệch thì store từ chối: không áp hai lần, không ghi đè phiên khác. */
+  expectSeq: number;
+  /** Trạng thái mới (`seq` = expectSeq + 1, hoặc 0 khi tạo). */
+  state: IdleCharState;
+  /** Thay đổi tiền/vật phẩm để ghi sổ cái (kiểu `tuVi`, `linhThach`, `ore:kt_x`, `shard:dp_x`, `forge`, …). Rỗng với kind không đổi kinh tế. */
+  delta: Record<string, number>;
+  /** Khóa idempotency: `<kind>:<charId>:<seq mới>`. */
+  key: string;
+}
+
+export interface IdleStore {
+  load(charId: number): IdleCharState | null;
+  /** Áp commit nguyên tử. Trả false nếu `expectSeq` lệch hoặc khóa đã dùng. */
+  commit(c: IdleCommit): boolean;
+}
+
+export class MemoryIdleStore implements IdleStore {
+  readonly states = new Map<number, IdleCharState>();
+  readonly ledger: IdleCommit[] = [];
+  private keys = new Set<string>();
+
+  load(charId: number): IdleCharState | null {
+    const s = this.states.get(charId);
+    return s ? structuredClone(s) : null;
+  }
+
+  commit(c: IdleCommit): boolean {
+    const cur = this.states.get(c.charId);
+    const have = cur ? cur.seq : -1;
+    if (have !== c.expectSeq || this.keys.has(c.key)) return false;
+    if (c.state.seq !== (c.expectSeq < 0 ? 0 : c.expectSeq + 1)) return false;
+    this.keys.add(c.key);
+    this.states.set(c.charId, structuredClone(c.state));
+    this.ledger.push({ ...c, state: structuredClone(c.state) });
+    return true;
+  }
+}

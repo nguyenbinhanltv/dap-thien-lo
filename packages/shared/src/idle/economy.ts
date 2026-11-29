@@ -30,6 +30,8 @@ export type IdleStats = { atk: number; def: number; hp: number; mp: number };
 /** Trạng thái lưu của một nhân vật idle (JSON được). */
 export interface IdleCharState {
   v: 1;
+  /** Phiên bản trạng thái: tăng 1 mỗi lần commit; store từ chối commit lệch `seq` (chống áp hai lần). */
+  seq: number;
   path: string;
   level: number;
   tuVi: number;
@@ -51,6 +53,7 @@ export interface IdleCharState {
 export function newCharState(path: string, now: number): IdleCharState {
   return {
     v: 1,
+    seq: 0,
     path,
     level: 1,
     tuVi: 0,

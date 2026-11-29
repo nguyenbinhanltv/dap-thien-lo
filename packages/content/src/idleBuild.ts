@@ -19,6 +19,7 @@ import {
   type GearItem,
   type IdleMeridian,
   IDLE_GEAR_SLOTS,
+  type IdleCharState,
   itemPoints as itemPointsShared,
   statBlockFromItems as statBlockFromItemsShared,
 } from '@dtl/shared';
@@ -60,7 +61,27 @@ const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
 };
 
 /** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */
-export function refBuild(pathId: string, level: number, gear: RefGear | { items: GearItem[] }, km?: IdleMeridian): IdleBuild {
+/** Chiêu mô phỏng được và đã mở của hướng tu ở `level` (không gồm chiêu cơ bản). */
+export function idleSkillPool(pathId: string, level: number): Map<string, IdleSkill> {
+  const path = PATH.get(pathId);
+  const out = new Map<string, IdleSkill>();
+  if (!path) return out;
+  const methods = new Set(path.methods);
+  for (const def of [...SKILLS, ...METHOD_SKILLS]) {
+    if (def.id === 'skl_phi_kiem' || def.unlock > level) continue;
+    if (def.method && !methods.has(def.method)) continue;
+    const s = idleSkillFrom(def);
+    if (s) out.set(def.id, s);
+  }
+  return out;
+}
+
+export interface TacticOverride {
+  tactics: IdleTacticRule[];
+  ult?: IdleBuild['ult'];
+}
+
+export function refBuild(pathId: string, level: number, gear: RefGear | { items: GearItem[] }, km?: IdleMeridian, override?: TacticOverride): IdleBuild {
   const path = PATH.get(pathId);
   if (!path) throw new Error(`hướng tu ${pathId} không tồn tại`);
   const preset = IDLE_TACTICS.find((t) => t.path === pathId);
@@ -75,14 +96,16 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
     return s;
   };
   const rules: IdleTacticRule[] = [];
-  for (const r of preset.rules) if (take(r.skill)) rules.push(r);
+  const useOverride = !!override && (override.tactics.length > 0 || !!override.ult);
+  for (const r of useOverride ? (override as TacticOverride).tactics : preset.rules) if (take(r.skill)) rules.push(r);
   // chưa đủ chiêu ở cấp thấp: nhét chiêu chung đã mở vào khe trống
-  for (const id of GENERIC_FILL) {
+  for (const id of useOverride ? [] : GENERIC_FILL) {
     if (rules.length >= 4 || skills.has(id)) continue;
     if (take(id)) rules.push({ slot: Math.max(-1, ...rules.map((r) => r.slot)) + 1, skill: id, when: { kind: 'ready' } });
   }
   let ult: IdleBuild['ult'];
-  if (preset.ult && take(preset.ult.skill)) ult = preset.ult;
+  const wantUlt = useOverride ? (override as TacticOverride).ult : preset.ult;
+  if (wantUlt && take(wantUlt.skill)) ult = wantUlt;
   const basic = idleBasicFrom(SKILL.get('skl_phi_kiem'));
   return {
     id: `${pathId}@${level}`,
@@ -138,4 +161,9 @@ export function bossRun(build: IdleBuild, stageId: string, tier: number, seed: n
   const sb = bossBattle(stageId, tier);
   if (!sb) return null;
   return simulateBattle({ seed, sideA: build, sideB: sb, marks: IDLE_MARK_RULES, maxSec: 120, noEvents: true, ...over });
+}
+
+/** Build chính thức của nhân vật từ trạng thái lưu (Pháp Lệnh người chơi nếu có, không thì mẫu hướng tu). */
+export function buildOfState(st: IdleCharState): IdleBuild {
+  return refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km, st.tactics.length > 0 || st.ult ? { tactics: st.tactics, ult: st.ult } : undefined);
 }

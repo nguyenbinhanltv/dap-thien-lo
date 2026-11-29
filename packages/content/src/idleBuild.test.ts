@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { simulateBattle } from '@dtl/shared';
 import { IDLE_BOSSES, IDLE_STAGES } from './idle';
 import { bossBattle, refBuild, refStatBlock, stageBattle, stageWaves } from './idleBuild';
-import { lcOf, requiredScale, scaleBuild } from './idleBalance';
+import { lcOf, requiredScale, scaleBuild } from './idleMeasure';
 
 describe('idle: build tham chiếu', () => {
   it('chiêu mở khóa theo cấp và Pháp Lệnh bỏ khe chiêu chưa mở', () => {
