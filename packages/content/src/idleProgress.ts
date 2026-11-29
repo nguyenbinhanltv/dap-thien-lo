@@ -83,6 +83,7 @@ interface State {
   runs: number;
   forges: number;
   bossTries: number;
+  drops: number;
   time: number;
   activeSec: number;
 }
@@ -118,6 +119,7 @@ const newState = (path: string): State => ({
   runs: 0,
   forges: 0,
   bossTries: 0,
+  drops: 0,
   time: 0,
   activeSec: 0,
 });
@@ -126,7 +128,35 @@ const buildOf = (st: State): IdleBuild => refBuild(st.path, st.level, { items: O
 
 const rewardScale = (stage: IdleStageDef, tier: number): number => Math.pow(stage.rewardGrowth, tier - 1);
 
-function applyReward(st: State, r: { tuVi?: number; linhThach?: number; ores?: Record<string, [number, number]>; shards?: Record<string, number> }, times: number, scale: number, rng: () => number): void {
+/** Trang bị rơi: mỗi món ô ngẫu nhiên, ilvl = cấp hiện tại; mặc nếu tốt hơn, không thì phân giải ra Khoáng của cảnh giới. */
+function rollDrops(st: State, drop: { chance: number; weights: number[] }, times: number, rng: () => number): void {
+  const e = drop.chance * times;
+  const n = Math.floor(e) + (rng() < e - Math.floor(e) ? 1 : 0);
+  const sum = drop.weights.reduce((a, c) => a + c, 0);
+  for (let i = 0; i < n; i++) {
+    let r = rng() * sum;
+    let q = 0;
+    for (let k = 0; k < drop.weights.length; k++) {
+      r -= drop.weights[k] as number;
+      if (r <= 0) {
+        q = k;
+        break;
+      }
+    }
+    const slot = FORGE_ORDER[Math.floor(rng() * FORGE_ORDER.length)] as string;
+    const cand: GearItem = { slot, q: q as 0 | 1 | 2 | 3 | 4 | 5, ilvl: st.level, bp: 1 };
+    if (itemValue(cand, st.level) > itemValue(st.items[slot] as GearItem, st.level)) {
+      st.items[slot] = cand;
+      st.drops++;
+    } else {
+      const ore = IDLE_ORES_BY_REALM[realmOfLevel(st.level)] as string;
+      st.ores[ore] = (st.ores[ore] ?? 0) + 3;
+    }
+  }
+}
+
+function applyReward(st: State, r: { tuVi?: number; linhThach?: number; ores?: Record<string, [number, number]>; shards?: Record<string, number>; drop?: { chance: number; weights: number[] } }, times: number, scale: number, rng: () => number): void {
+  if (r.drop) rollDrops(st, r.drop, times, rng);
   st.tuVi += (r.tuVi ?? 0) * scale * times;
   st.linhThach += (r.linhThach ?? 0) * scale * times;
   for (const [id, [lo, hi]] of Object.entries(r.ores ?? {})) st.ores[id] = (st.ores[id] ?? 0) + ((lo + hi) / 2) * times;
@@ -190,6 +220,8 @@ function forgeAll(st: State, rng: () => number): number {
   st.forges += n;
   return n;
 }
+
+const IDLE_ORES_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
 
 const kmCap = (st: State): number => 10 * (realmOfLevel(st.level) + 1);
 
@@ -323,6 +355,7 @@ export interface ProfileResult {
   days: number;
   runs: number;
   forges: number;
+  drops: number;
   avgQ: number;
   km: RefMeridian;
   bosses: string[];
@@ -393,6 +426,7 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
     days: opts.days,
     runs: st.runs,
     forges: st.forges,
+    drops: st.drops,
     avgQ: qs.reduce((a, c) => a + c, 0) / qs.length,
     km: st.km,
     bosses: [...st.bossDone],
@@ -412,7 +446,7 @@ if (process.argv[1]?.endsWith('idleProgress.ts')) {
   const results = names.map((p) => simulateProfile(p, { days, path, seed }));
   console.log(`idle:progress — ${path}, ${days} ngày`);
   for (const r of results) {
-    console.log(`\n== ${r.profile}: cấp cuối ${r.finalLevel}, ${r.runs} trận, ${r.forges} món rèn, phẩm chất TB ${r.avgQ.toFixed(2)}, Kinh Mạch ${JSON.stringify(r.km)}, Ải Chủ đã qua ${r.bosses.length}, chủ động ${r.activeHours.toFixed(1)} giờ`);
+    console.log(`\n== ${r.profile}: cấp cuối ${r.finalLevel}, ${r.runs} trận, ${r.forges} món rèn, ${r.drops} món rơi mặc, phẩm chất TB ${r.avgQ.toFixed(2)}, Kinh Mạch ${JSON.stringify(r.km)}, Ải Chủ đã qua ${r.bosses.length}, chủ động ${r.activeHours.toFixed(1)} giờ`);
     if (r.blocker) console.log(`   chặn bởi ${r.blocker.boss}: LC ${r.blocker.lc.toFixed(0)} / khuyến nghị ${r.blocker.lcRec.toFixed(0)}`);
     console.log('cấp   ngày   giờ chủ động   LC');
     for (const m of r.milestones.filter((x) => MILESTONE_LEVELS.includes(x.level)))

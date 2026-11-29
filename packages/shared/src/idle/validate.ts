@@ -43,6 +43,8 @@ function rewardErrors(who: string, r: IdleRewardDef, oreIds: ReadonlySet<string>
     const v = r[k];
     if (v !== undefined && !(typeof v === 'number' && Number.isFinite(v) && v >= 0)) e.push(`${who}: ${k} phải là số >= 0`);
   }
+  if (r.drop && !(r.drop.chance >= 0 && r.drop.chance <= 1 && r.drop.weights.length === IDLE_QUALITY_COUNT && r.drop.weights.every((x) => x >= 0) && r.drop.weights.some((x) => x > 0)))
+    e.push(`${who}: drop cần chance trong [0,1] và ${IDLE_QUALITY_COUNT} trọng số >= 0 (tổng > 0)`);
   for (const [id, rg] of Object.entries(r.ores ?? {})) {
     if (!oreIds.has(id)) e.push(`${who}: khoáng thạch ${id} không tồn tại`);
     if (!(rg[0] >= 0 && rg[1] >= rg[0])) e.push(`${who}: khoảng khoáng ${id} phải 0 <= min <= max`);
