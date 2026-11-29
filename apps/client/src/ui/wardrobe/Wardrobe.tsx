@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { C, DISPLAY_SLOTS, DYE_CHANNELS, type DisplaySlot } from '@dtl/shared';
 import { APPEARANCE, ITEM, itemName, t } from '@dtl/content';
 import { Game, reqId } from '../../game/engine';
+import { FLAGS } from '../../base/flags';
 import { ContentIcon } from '../ContentIcon';
 import { useUI } from '../store';
 import { Button, Divider, PanelWindow, Slot, Tabs, Tooltip } from '../u2/win';
@@ -70,6 +71,11 @@ export function Wardrobe() {
       <div className="wd" data-testid="wardrobe">
         <Preview draft={draft} />
         <div className="wd-main">
+          {FLAGS.chr !== 'v3' && (
+            <div className="wd-note" role="status" data-testid="wardrobe-v4-note">
+              {t('ui.wardrobe.v4_pending')}
+            </div>
+          )}
           {equip.skin && (
             <div className="wd-note" role="status">
               {t('ui.wardrobe.skin_over', { name: itemName(equip.skin.id) })}

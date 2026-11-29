@@ -1,6 +1,6 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): ảnh nam/nữ trong Sandbox (Diễn Võ Trường): đứng, chạy, đòn thường 1-2-3, chiêu, né, ngự kiếm, thiền.
 //   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1]
-// `--v3 1` bỏ cờ `chr=v4` để chụp cùng khung bằng v3 (so sánh). Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
+// `--v3 1` thêm `chr=v3` (đường lùi) để chụp cùng khung bằng v3 (so sánh); không có thì chụp bản mặc định (v4). Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
 import { opt } from '../lib/env';
 import { gm, perfSample, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
@@ -20,7 +20,7 @@ export default {
         name: 'V4' + g,
         quality: 'high',
         viewport: [w, h],
-        query: { cam: 'iso', quiet: 1, ...(v3 ? {} : { chr: 'v4' }) },
+        query: { cam: 'iso', quiet: 1, ...(v3 ? { chr: 'v3' } : {}) },
         extra: opt('--query', ''),
         look: { g },
         seenIntro: true,

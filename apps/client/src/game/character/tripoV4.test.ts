@@ -6,6 +6,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
+import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, warpClip } from './tripoV4';
 
@@ -23,6 +24,13 @@ const cache = new AssetCache({
 
 const clip = (name: string, times: number[], vals: number[], track = 'Hip.position') =>
   new THREE.AnimationClip(name, times[times.length - 1], [new THREE.VectorKeyframeTrack(track, times, vals)]);
+
+describe('tripoV4 mặc định', () => {
+  it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
+    expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
+    expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
+  });
+});
 
 describe('tripoV4 clip helpers', () => {
   it('warpClip cắt từ giây `from` và phát nhanh', () => {
