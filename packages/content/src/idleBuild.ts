@@ -20,6 +20,10 @@ import {
   type IdleMeridian,
   IDLE_GEAR_SLOTS,
   type IdleCharState,
+  towerFloorKind,
+  TOWER_MIN_LEVEL,
+  towerLadder,
+  towerWaveIdx,
   itemPoints as itemPointsShared,
   statBlockFromItems as statBlockFromItemsShared,
 } from '@dtl/shared';
@@ -153,6 +157,30 @@ export function bossBattle(stageId: string, tier: number): { waves: IdleWave[]; 
     waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }],
     boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics },
   };
+}
+
+/** Ải đầu của thang Tháp: Ải đầu tiên có cấp quái ≥ cấp vào Tháp (Trúc Cơ). */
+const TOWER_BASE_IDX = Math.max(0, IDLE_STAGES.findIndex((x) => x.enemyLevel >= TOWER_MIN_LEVEL));
+
+/** Trận một tầng Đạp Thiên Tháp: thang Ải theo `towerLadder`, tầng thường = một đợt thường, tầng 5 = đợt tinh anh, tầng 10 = Ải Chủ. */
+export function towerBattle(floor: number): { sideB: { waves: IdleWave[]; boss?: IdleBossRules }; stage: IdleStageDef } | null {
+  const { stageIdx, tier } = towerLadder(floor, IDLE_STAGES.length, TOWER_BASE_IDX);
+  const stage = IDLE_STAGES[stageIdx];
+  if (!stage) return null;
+  const kind = towerFloorKind(floor);
+  if (kind === 'boss') {
+    const b = IDLE_BOSSES.find((x) => x.stage === stage.id);
+    const m = b && MONSTER.get(b.enemy);
+    if (!b || !m) return null;
+    const en = idleEnemyFrom(m, stage.enemyLevel, stage.levelPerTier, stage.growth, tier);
+    en.hp = Math.round(en.hp * b.hpMul);
+    en.atk = Math.round(en.atk * b.atkMul);
+    en.boss = true;
+    return { stage, sideB: { waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }], boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics } } };
+  }
+  const all = stageWaves(stage, tier);
+  const wave = kind === 'elite' ? all.find((_, i) => stage.waves[i]?.elite) : all[towerWaveIdx(floor) % Math.max(1, all.filter((_, i) => !stage.waves[i]?.elite).length)];
+  return wave ? { stage, sideB: { waves: [wave] } } : null;
 }
 
 export function stageBattle(build: IdleBuild, stageId: string, tier: number, seed: number, over: Partial<IdleBattleInput> = {}): IdleBattleResult {

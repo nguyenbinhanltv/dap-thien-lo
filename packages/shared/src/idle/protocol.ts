@@ -26,6 +26,8 @@ export const IDLE_C = {
   HARVEST: 'idle.harvest',
   /** Xác nhận đã nhận báo cáo Thu Hoạch (server mới xóa báo cáo; rớt mạng trước đó thì lần sau vẫn nhận lại). */
   HARVEST_ACK: 'idle.harvest.ack',
+  /** Đạp Thiên Tháp: `start` mở lượt mới từ tầng 1, ngược lại đánh tiếp tầng kế của lượt đang chạy. */
+  TOWER: 'idle.tower',
 } as const;
 
 /** Tin server → client. */
@@ -49,6 +51,8 @@ export type IdleErr =
   | 'skill'
   | 'no_farm'
   | 'boss_done'
+  | 'tower_over'
+  | 'level'
   | 'internal';
 
 export interface IdleViewState {
@@ -66,6 +70,8 @@ export interface IdleViewState {
   best: Record<string, number>;
   bossDone: string[];
   farm: { stage: string; tier: number } | null;
+  /** Đạp Thiên Tháp: kỷ lục mùa/toàn thời, mùa hiện tại, tầng kế của lượt đang chạy (0 = không có lượt). */
+  tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
   lc: { dps: number; ehp: number; lc: number };
   /** Giờ máy chủ (ms) lúc gửi. */
@@ -109,7 +115,7 @@ export interface IdleRes {
 export interface IdleBattleMsg {
   /** Số thứ tự trận trong phiên (tăng dần). */
   id: number;
-  kind: 'farm' | 'boss';
+  kind: 'farm' | 'boss' | 'tower';
   stage: string;
   tier: number;
   seed: number;
@@ -123,6 +129,8 @@ export interface IdleBattleMsg {
   reward: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number>; leveled: boolean } | null;
   /** Hẹn trận kế (giây) khi đang cày liên tục. */
   nextInSec?: number;
+  /** `kind = 'tower'`: `tier` = tầng; `over` = lượt kết thúc (thua hoặc hết tầng); `newBest` = vượt kỷ lục mùa. */
+  tower?: { floor: number; over: boolean; newBest: boolean; hpFrac: number };
 }
 
 export type IdleClientMsg =
@@ -134,7 +142,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
   | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
   | { t: typeof IDLE_C.HARVEST; reqId: number }
-  | { t: typeof IDLE_C.HARVEST_ACK; reqId: number };
+  | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
+  | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -192,6 +201,9 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.HARVEST:
     case IDLE_C.HARVEST_ACK:
       return { t: type, reqId };
+    case IDLE_C.TOWER:
+      if (typeof payload.start !== 'boolean') return null;
+      return { t: type, reqId, start: payload.start };
     case IDLE_C.TACTICS: {
       const tactics = parseRules(payload.tactics);
       if (!tactics) return null;

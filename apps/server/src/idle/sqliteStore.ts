@@ -111,6 +111,7 @@ export class SqliteIdleStore implements IdleStore {
     const best: Record<string, number> = {};
     for (const s of this.sqlite.prepare('SELECT stage_id, best FROM stage_progress WHERE char_id = ?').all(charId) as { stage_id: string; best: number }[]) best[s.stage_id] = s.best;
     const bossDone = (this.sqlite.prepare('SELECT boss_id FROM boss_clears WHERE char_id = ?').all(charId) as { boss_id: string }[]).map((b) => b.boss_id);
+    const tw = this.sqlite.prepare('SELECT best, season, season_best FROM idle_tower WHERE char_id = ?').get(charId) as { best: number; season: number; season_best: number } | undefined;
     const [stage, tier] = r.farm_stage.split(':');
     const km = parse<Partial<IdleCharState['km']>>(r.kinh_mach, {});
     const tac = parse<{ tactics?: IdleCharState['tactics']; ult?: IdleCharState['ult'] }>(r.tactics, {});
@@ -132,6 +133,7 @@ export class SqliteIdleStore implements IdleStore {
       ...(tac.ult ? { ult: tac.ult } : {}),
       best,
       bossDone,
+      ...(tw ? { tower: { season: tw.season, floor: tw.season_best, allTime: tw.best } } : {}),
       farm: stage && Number(tier) >= 1 ? { stage, tier: Number(tier), batch: 0 } : null,
       lastSettleTs: r.last_settle_ts,
     };
@@ -163,6 +165,7 @@ export class SqliteIdleStore implements IdleStore {
     const stageBest: Record<string, number> = {};
     for (const [k, v] of Object.entries(b.best)) if (v > (a.best[k] ?? 0)) stageBest[k] = v;
     if (Object.keys(stageBest).length) d.stageBest = stageBest;
+    if (b.tower && (b.tower.floor !== a.tower?.floor || b.tower.season !== a.tower?.season)) d.tower = { season: b.tower.season, floor: b.tower.floor };
     const clears = b.bossDone.filter((x) => !a.bossDone.includes(x));
     if (clears.length) d.bossClears = clears;
     const set: NonNullable<IdleDelta['set']> = { idle_state: this.metaJson(b), last_settle_ts: b.lastSettleTs };
