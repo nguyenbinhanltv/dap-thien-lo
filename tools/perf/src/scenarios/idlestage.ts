@@ -55,6 +55,24 @@ export default {
       });
       console.log('[dump]', JSON.stringify(d));
     }
+    const pick = opt('--pick', '');
+    if (pick) {
+      // chọn hướng tu ở màn chọn lần đầu (server thật), rồi chờ trận của hướng đó lên sân khấu
+      await pg.click(`[data-testid="idle-path-${pick}"]`);
+      await pg.click('[data-testid="idle-path-go"]');
+      await pg.waitForTimeout(12_000);
+    }
+    if (opt('--arena', '0') === '1') {
+      // Luận Đạo với server thật (đặt IDLE_PVP_MIN_LEVEL=1 cho dev): mở tab, khiêu chiến đối thủ đầu, chụp ảnh sân khấu hai lượt
+      await pg.getByRole('tab', { name: /Luận Đạo/ }).click();
+      await pg.waitForTimeout(2500);
+      await pg.locator('[data-testid="arena-opponents"] button').first().click();
+      for (let i = 0; i < 14; i++) {
+        await pg.waitForTimeout(2200);
+        await snap(pg, r.out, `pvp-${String(i).padStart(2, '0')}.png`);
+      }
+      return;
+    }
     if (opt('--pvp', '0') === '1') {
       // Luận Đạo thử (hai lượt đổi bên): nạp trận mock rồi đưa lên sân khấu ngay tại thời điểm này
       await pg.evaluate(async () => {
