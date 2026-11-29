@@ -400,6 +400,27 @@
         "data": 4096
       },
       "bones": 128
+    },
+    "player_v4": {
+      "triangles": {
+        "min": 4000,
+        "max": 25000
+      },
+      "lods": [
+        {
+          "ratio": 0.5,
+          "maxTriangles": 12000
+        },
+        {
+          "ratio": 0.2,
+          "maxTriangles": 4800
+        }
+      ],
+      "texture": {
+        "color": 2048,
+        "data": 2048
+      },
+      "bones": 80
     }
   }
 }
