@@ -1,5 +1,4 @@
 import { ARTIFACTS, ITEMS, LAB_SCENES, itemName, METHODS, methodName, MONSTERS, monsterName, OUTFITS, SETS, SKILLS, skillName, t } from '@dtl/content';
-import { PLACES } from '@dtl/content/places';
 import { EQUIP_SLOTS, MAX_ENHANCE, MAX_LEVEL } from '@dtl/shared';
 
 /**
@@ -11,6 +10,9 @@ import { EQUIP_SLOTS, MAX_ENHANCE, MAX_LEVEL } from '@dtl/shared';
 
 export type GmGroup = 'char' | 'items' | 'mon' | 'fight' | 'move' | 'world';
 const ALL_GROUPS: readonly GmGroup[] = ['char', 'items', 'mon', 'fight', 'move', 'world'];
+
+/** Id điểm đến của `/gm tp` (khớp bảng địa điểm của server; chép tay để bundle client không import bảng địa điểm của server). */
+const GM_PLACE_IDS: string[] = ["tong_mon", "cong", "kiem_trung", "thung_lung", "heo_rung", "suoi", "yeu_lang", "rung", "hoa_ho", "thach_vien", "vach", "u_minh", "ho", "boss"];
 
 /** Nguồn id cho ô chọn có tìm. */
 export type GmSource = 'items' | 'weapons' | 'skins' | 'monsters' | 'skills' | 'methods' | 'sets' | 'outfits' | 'arts' | 'places' | 'scenes';
@@ -148,7 +150,7 @@ const FROM: Record<GmSource, () => string[]> = {
   sets: () => SETS.map((s) => s.id),
   outfits: () => Object.keys(OUTFITS),
   arts: () => ARTIFACTS.map((a) => a.id),
-  places: () => PLACES.map((p) => p.id),
+  places: () => GM_PLACE_IDS,
   scenes: () => LAB_SCENES.map((x) => x.id),
 };
 const NAME: Partial<Record<GmSource, (id: string) => string>> = {
