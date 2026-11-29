@@ -81,7 +81,9 @@ interface Session {
   battleNo: number;
   lastBossAt: number;
   /** Lượt Đạp Thiên Tháp đang chạy (chỉ trong phiên, không lưu): tầng kế và HP/MP mang sang. */
-  tower: { next: number; hp?: number; mp?: number; lastAt: number } | null;
+  tower: { next: number; hp?: number; mp?: number } | null;
+  /** Mốc yêu cầu Tháp gần nhất (giãn cách áp cho cả mở lượt lẫn tầng kế, kể cả sau khi lượt kết thúc). */
+  towerAt: number;
   reqSeen: Map<number, IdleRes>;
   lcSig: string;
   lc: IdleViewState['lc'];
@@ -167,6 +169,7 @@ export class IdleService {
       battleNo: 0,
       lastBossAt: this.bossAt.get(charId) ?? 0,
       tower: null,
+      towerAt: 0,
       reqSeen: new Map(),
       lcSig: '',
       lc: { dps: 0, ehp: 0, lc: 0 },
@@ -357,10 +360,10 @@ export class IdleService {
       case IDLE_C.TOWER: {
         if (s.st.level < TOWER_MIN_LEVEL) return none(fail(rid, 'level'));
         const now = this.now();
-        const t = s.tower;
-        if (t && now - t.lastAt < TOWER_GAP_MS) return none(fail(rid, 'busy'));
-        if (msg.start) s.tower = { next: 1, lastAt: now };
-        else if (!t) return none(fail(rid, 'tower_over'));
+        if (now - s.towerAt < TOWER_GAP_MS) return none(fail(rid, 'busy'));
+        if (msg.start) s.tower = { next: 1 };
+        else if (!s.tower) return none(fail(rid, 'tower_over'));
+        s.towerAt = now;
         const b = this.runTower(s, rid, now);
         if (!b) return none(fail(rid, 'internal'));
         return { res: ok(rid), battles: [b], stateChanged: true };
@@ -463,7 +466,7 @@ export class IdleService {
     }
     const over = !won || floor >= TOWER_MAX_FLOOR;
     if (over) s.tower = null;
-    else s.tower = { next: floor + 1, hp: r.stats.hpEndA, mp: r.stats.mpEndA, lastAt: now };
+    else s.tower = { next: floor + 1, hp: r.stats.hpEndA, mp: r.stats.mpEndA };
     s.battleNo++;
     const b = battleMsg(s.battleNo, 'tower', tb.stage.id, floor, s.battleNo, r, won && newBest ? { ...d.reward, leveled: false } : null);
     b.tower = { floor, over, newBest, hpFrac: Math.round((r.stats.hpEndA / Math.max(1, build.stats.hp)) * 1000) / 1000 };

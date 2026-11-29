@@ -79,6 +79,8 @@ describe('Đạp Thiên Tháp (server)', () => {
     expect(svc.view(1)?.tower.runNext).toBe(0);
     const best = store.states.get(1)!.tower!.floor;
     expect(best).toBeGreaterThanOrEqual(1);
+    // lượt vừa kết thúc: mở lượt mới ngay vẫn bị giãn cách
+    expect(tower(svc, true).res).toMatchObject({ ok: false, err: 'busy' });
     // mở lượt mới: các tầng ≤ kỷ lục không thưởng nữa
     advance(TOWER_GAP_MS + 1);
     const before = store.states.get(1)!.linhThach;
