@@ -19,6 +19,7 @@ import {
   t,
 } from '@dtl/content';
 import { Game, LAB_STYLE } from '../game/engine';
+import { THUYMAC_STYLE } from '../render/style/thuymac/env';
 import {
   LAB_MUSIC,
   LAB_PRESETS,
@@ -155,7 +156,7 @@ const FX_LAYER_BTNS = 48;
  * Xưởng VFX trên tab Diễn Võ: chọn một timeline, phát lên mục tiêu đang chọn (hoặc trước mặt), phát lặp, và bật tắt TỪNG LỚP để biết lớp nào vẽ gì.
  * Chỉ là lớp hình ở máy mình: không gửi lệnh nào lên server.
  */
-const LAB_FLOORS = ['dark', 'light', 'grass', 'snow', 'dahoa'] as const;
+const LAB_FLOORS = ['dark', 'light', 'grass', 'snow', 'dahoa', 'thuymac'] as const;
 const LAB_SEEKS = [33, 100, 200, 400, 800, 1500];
 const LAB_NUM_KINDS = ['hit', 'hv', 'crit', 'ke', 'heal', 'hurt', 'immune', 'mix'] as const;
 const LAB_NUM_COUNTS = [1, 5, 20];
@@ -585,6 +586,15 @@ function StyleLab() {
           }}
         >
           {t('ui.gm.lab.style.reset')}
+        </Button>
+        <Button
+          size="s"
+          onClick={() => {
+            Game.current?.labStylePreset(THUYMAC_STYLE);
+            refresh();
+          }}
+        >
+          {t('ui.gm.lab.style.preset.thuymac')}
         </Button>
         {LAB_STYLE_SLOTS.map((s) => (
           <span key={s} className="lab-style">

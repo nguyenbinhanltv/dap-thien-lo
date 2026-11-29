@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { DIEN_VO_CENTER, DIEN_VO_HALF, DIEN_VO_ZONES, type DienVoZone } from '@dtl/shared';
 import { DIEN_VO_ART, DienVoBackdrop, paintArtFloor } from './dienVoArt';
+import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
+import { FLAGS } from '../../base/flags';
 
 /**
  * Sàn của Diễn Võ Trường (phòng tập GM): MỘT tấm đá phẳng đều màu phủ lên mặt đất loang lổ, vẽ sẵn ô lát, ranh sáu khu và tên khu
@@ -31,7 +33,13 @@ export const DIEN_VO_FLOORS = {
 /** Nền chấm (cổng VFX) — KHÔNG gồm `dahoa`, chế độ xem mỹ thuật nằm ở `dienVoArt.ts`. */
 export type DienVoFloor = keyof typeof DIEN_VO_FLOORS;
 export const DIEN_VO_FLOOR_IDS = Object.keys(DIEN_VO_FLOORS) as DienVoFloor[];
-type FloorPal = (typeof DIEN_VO_FLOORS)[DienVoFloor];
+interface FloorPal {
+  base: string;
+  tile: string;
+  line: string;
+  text: string;
+  glow: number;
+}
 
 /** Tọa độ thế giới → điểm ảnh trên canvas (x tăng sang phải, z tăng xuống dưới). */
 export function dienVoPx(x: number, z: number): [number, number] {
@@ -79,7 +87,7 @@ export class DienVoRoom {
    * Nền đang dùng: một nền chấm, hoặc `dahoa` (chế độ xem mỹ thuật). MẶC ĐỊNH CỦA PHÒNG TẬP là `dahoa` (29/11, người dùng chốt; không đổi `?style=` của game).
    * Công cụ đo/cổng VFX KHÔNG được dựa vào mặc định này: chúng đặt nền chấm tường minh (`tools/perf/src/lib/game.ts`, `waitLevel`).
    */
-  floor: DienVoFloor | typeof DIEN_VO_ART.id = DIEN_VO_ART.id;
+  floor: DienVoFloor | typeof DIEN_VO_ART.id | typeof THUYMAC.id = FLAGS.thuymac ? THUYMAC.id : DIEN_VO_ART.id;
   /** Phông/sương Dạ Họa: chỉ dựng khi lần đầu chọn nền `dahoa` (đường nền chấm của cổng VFX không tốn gì). */
   private backdrop: DienVoBackdrop | null = null;
   private disposables: { dispose(): void }[] = [];
@@ -162,7 +170,7 @@ export class DienVoRoom {
       this.backdrop.setVisible(true);
       return true;
     }
-    const pal = (DIEN_VO_FLOORS as Record<string, FloorPal | undefined>)[id];
+    const pal: FloorPal | undefined = id === THUYMAC.id ? THUYMAC_FLOOR : (DIEN_VO_FLOORS as Record<string, FloorPal | undefined>)[id];
     if (!pal) return false;
     this.floor = id as DienVoFloor;
     this.backdrop?.setVisible(false);
