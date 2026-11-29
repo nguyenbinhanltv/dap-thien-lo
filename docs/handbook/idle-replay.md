@@ -1,6 +1,6 @@
 # Sân khấu trận idle — trình phát nhật ký (P3 phần sân khấu)
 
-Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (mặc định tắt). Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
+Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (cờ `FLAGS.gameIdle` của P3-UI + `FLAGS.roomV2`) (mặc định tắt). Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
 
 ## Nguyên tắc
 - **Chỉ hiển thị.** Kết quả trận do `simulateBattle` (server P4 sẽ chạy bản chính thức); client phát lại `IdleEvent[]`. Không gửi gì lên server, không đổi dữ liệu nhân vật.

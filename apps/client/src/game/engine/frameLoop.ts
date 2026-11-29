@@ -232,7 +232,7 @@ export function runFrame(eng: Game): void {
     if (eng.idle) {
       eng.idle.update(dt);
       eng.idle.syncLocal();
-    } else if (FLAGS.gameIdle && eng.started && !eng.idleLoading && levelId() === IDLE_LEVEL) startIdleStage(eng);
+    } else if (FLAGS.gameIdle && FLAGS.roomV2 && eng.started && !eng.idleLoading && levelId() === IDLE_LEVEL) startIdleStage(eng);
 
     let faceTo = eng.facing;
     if (now < eng.faceTargetUntil && eng.ents.chestOf(eng.targetId, _v)) faceTo = Math.atan2(_v.x - px, _v.z - pz);
