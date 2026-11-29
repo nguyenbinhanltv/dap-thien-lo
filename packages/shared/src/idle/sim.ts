@@ -189,6 +189,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
   const player = addBuild(0, input.sideA);
   player.present = true;
+  ev({ t: 0, e: 'spawn', a: player.idx, s: player.id });
   if (input.startHp !== undefined) player.hp = Math.min(player.hpMax, Math.max(1, Math.floor(input.startHp)));
   if (input.startMp !== undefined) player.mp = Math.min(player.mpMax, Math.max(0, Math.floor(input.startMp)));
 
@@ -221,6 +222,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
   if ('build' in input.sideB) {
     for (const e of ents) {
+      if (e.idx === player.idx) continue;
       e.present = true;
       ev({ t: 0, e: 'spawn', a: e.idx, s: e.id });
     }
@@ -301,7 +303,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     dst.dr = r.dr;
     dst.stunUntil = Math.max(dst.stunUntil, t + r.ticks);
     dst.busyUntil = Math.max(dst.busyUntil, dst.stunUntil);
-    ev({ t, e: 'stun', b: dst.idx, v: r.ticks });
+    ev({ t, e: 'stun', b: dst.idx, v: r.ticks, s: 'stun' });
   };
 
   const targetsFor = (src: Ent, max: number): Ent[] => opponents(src).sort(frontFirst).slice(0, max);
@@ -387,7 +389,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     e.readyAt.set(sk.id, t + cdTicks(e, sk));
     e.busyUntil = t + Math.max(1, sec2t(sk.lock));
     stats.casts[sk.id] = (stats.casts[sk.id] ?? 0) + 1;
-    ev({ t, e: 'cast', a: e.idx, s: sk.id });
+    ev({ t, e: 'cast', a: e.idx, s: sk.id, k: sk.ult ? 'ult' : 'skill' });
     effects.push({ at: t + Math.min(Math.max(0, sec2t(sk.hitAt)), Math.max(1, sec2t(sk.lock))), src: e, skill: sk });
   };
 
@@ -405,6 +407,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
     if (t >= e.nextBasicAt && b.basic.length > 0) {
       const hit = b.basic[e.basicIdx % b.basic.length] as (typeof b.basic)[number];
+      ev({ t, e: 'cast', a: e.idx, s: 'basic', k: 'basic', n: e.basicIdx % b.basic.length });
       e.basicIdx++;
       const lock = Math.max(1, sec2t(hit.lock));
       e.busyUntil = t + lock;
@@ -419,12 +422,14 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (en.special && t >= e.specialReadyAt) {
       e.specialReadyAt = t + sec2t(en.special.cd);
       e.busyUntil = t + 5;
+      ev({ t, e: 'cast', a: e.idx, s: 'special', k: 'skill' });
       effects.push({ at: t + 3, src: e, special: { mul: en.special.mul } });
       return;
     }
     if (t >= e.nextBasicAt) {
       const cd = Math.max(1, sec2t(en.attackCd));
       e.nextBasicAt = t + cd;
+      ev({ t, e: 'cast', a: e.idx, s: 'basic', k: 'basic', n: 0 });
       effects.push({ at: t, src: e, basicPower: 1 });
     }
   };
@@ -584,7 +589,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     waveReached: Math.max(1, curWave + 1),
     wavesCleared,
     stats,
-    entities: input.noEvents ? [] : ents.map((e) => ({ idx: e.idx, id: e.id, team: e.team, row: e.row, hpMax: e.hpMax, ...(e.boss ? { boss: true as const } : {}), ...(e.elite ? { elite: true as const } : {}) })),
+    entities: input.noEvents ? [] : ents.map((e) => ({ idx: e.idx, id: e.id, team: e.team, row: e.row, hpMax: e.hpMax, ...(e.build?.path ? { path: e.build.path } : {}), ...(e.boss ? { boss: true as const } : {}), ...(e.elite ? { elite: true as const } : {}) })),
     events,
   };
 }

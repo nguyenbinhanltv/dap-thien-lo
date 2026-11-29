@@ -198,6 +198,28 @@ describe('idle: simulateBattle', () => {
     expect(taken(skill('sh', { kind: 'shield', power: 0.3, duration: 6, cd: 6, mp: 0 }))).toBeLessThan(none);
   });
 
+  it('nhật ký có đủ loại sự kiện để ánh xạ clip: vào trận, đòn thường theo chuỗi, chiêu/ult, choáng, thắng', () => {
+    const r = simulateBattle({
+      seed: 2,
+      maxSec: 40,
+      sideA: build('a', {
+        path: 'kiem_tu',
+        skills: [skill('sk', { stun: 1, cd: 4 }), skill('ul', { ult: true, cd: 8, mp: 0, power: 3 })],
+        tactics: [{ slot: 0, skill: 'sk', when: { kind: 'ready' } }],
+        ult: { skill: 'ul', when: { kind: 'ready' } },
+      }),
+      sideB: { waves: [wave(enemy('m', { hp: 2500, atk: 5 }), 2)] },
+    });
+    const ev = r.events;
+    expect(ev.some((e) => e.e === 'spawn' && e.a === 0)).toBe(true); // người chơi vào sân
+    expect(ev.filter((e) => e.e === 'cast' && e.k === 'basic').map((e) => e.n)).toContain(2);
+    expect(ev.some((e) => e.e === 'cast' && e.k === 'skill' && e.s === 'sk')).toBe(true);
+    expect(ev.some((e) => e.e === 'cast' && e.k === 'ult' && e.s === 'ul')).toBe(true);
+    expect(ev.some((e) => e.e === 'stun')).toBe(true);
+    expect(ev[ev.length - 1]).toMatchObject({ e: 'end', s: 'A' });
+    expect(r.entities[0]?.path).toBe('kiem_tu');
+  });
+
   it('phản sát thương: kẻ tấn công nhận lại một phần', () => {
     const run = (reflect: number) =>
       simulateBattle({
@@ -262,7 +284,7 @@ describe('idle: simulateBattle', () => {
     expect({ winner: r.winner, ticks: r.ticks, hits: r.stats.hits, dealt: r.stats.dmgDealtA, taken: r.stats.dmgDealtB, hash }).toMatchInlineSnapshot(`
       {
         "dealt": 2100,
-        "hash": 135940038,
+        "hash": 3169382538,
         "hits": 47,
         "taken": 240,
         "ticks": 164,

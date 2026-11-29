@@ -97,8 +97,20 @@ export function forgeCost(bp: IdleBlueprintDef, level: number): { ore: number; l
   };
 }
 
+/** Trọng số phẩm chất khi rèn ở cấp Đồ Phổ `lv`: `qualityWeights[q] × exp(qualityShiftPerLevel × (lv−1) × q)`. */
+function forgeWeights(bp: IdleBlueprintDef, lv: number): number[] {
+  return bp.qualityWeights.map((x, q) => x * Math.exp(bp.qualityShiftPerLevel * Math.max(0, lv - 1) * q));
+}
+
+/** Xác suất từng phẩm chất khi rèn (chuẩn hóa về tổng 1). Client dùng để hiển thị; `pickForgeQuality` rút từ cùng phân phối. */
+export function forgeQualityOdds(bp: IdleBlueprintDef, lv: number): number[] {
+  const w = forgeWeights(bp, lv);
+  const sum = w.reduce((a, c) => a + c, 0) || 1;
+  return w.map((x) => x / sum);
+}
+
 export function pickForgeQuality(bp: IdleBlueprintDef, lv: number, rng: () => number): Quality {
-  const w = bp.qualityWeights.map((x, q) => x * Math.exp(bp.qualityShiftPerLevel * Math.max(0, lv - 1) * q));
+  const w = forgeWeights(bp, lv);
   const sum = w.reduce((a, c) => a + c, 0);
   let r = rng() * sum;
   for (let q = 0; q < w.length; q++) {
@@ -197,6 +209,12 @@ export function rollDrops(
   return worn;
 }
 
+/** Làm tròn ngẫu nhiên: floor(x) + (rng() < phần lẻ ? 1 : 0). */
+export function stochRound(x: number, rng: () => number): number {
+  const f = Math.floor(x);
+  return f + (rng() < x - f ? 1 : 0);
+}
+
 /** Cộng phần thưởng `times` lần (khoảng khoáng lấy trung bình, mảnh Đồ Phổ lấy mẫu có hạt). */
 export function applyReward(
   st: IdleCharState,
@@ -208,9 +226,10 @@ export function applyReward(
   oreByRealm: readonly string[],
 ): void {
   if (r.drop) rollDrops(st, sys, r.drop, times, rng, oreByRealm);
-  st.tuVi += (r.tuVi ?? 0) * scale * times;
-  st.linhThach += (r.linhThach ?? 0) * scale * times;
-  for (const [id, [lo, hi]] of Object.entries(r.ores ?? {})) st.ores[id] = (st.ores[id] ?? 0) + ((lo + hi) / 2) * times;
+  // Mọi số dư là SỐ NGUYÊN (DB/sổ cái chỉ nhận nguyên): làm tròn ngẫu nhiên có hạt, kỳ vọng giữ nguyên (0,18 Tu Vi = 18% cơ hội +1).
+  st.tuVi += stochRound((r.tuVi ?? 0) * scale * times, rng);
+  st.linhThach += stochRound((r.linhThach ?? 0) * scale * times, rng);
+  for (const [id, [lo, hi]] of Object.entries(r.ores ?? {})) st.ores[id] = (st.ores[id] ?? 0) + stochRound(((lo + hi) / 2) * times, rng);
   for (const [id, p] of Object.entries(r.shards ?? {})) {
     const e = p * times;
     st.shards[id] = (st.shards[id] ?? 0) + Math.floor(e) + (rng() < e - Math.floor(e) ? 1 : 0);
@@ -233,8 +252,13 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
   let up = false;
   for (;;) {
     const gate = gates.get(st.level);
-    if (st.level >= IDLE_SIM_MAX_LEVEL || (gate && !st.bossDone.includes(gate))) break;
+    const blocked = st.level >= IDLE_SIM_MAX_LEVEL || (gate !== undefined && !st.bossDone.includes(gate));
     const need = xpNeed(st.level);
+    if (blocked) {
+      // Ở cổng: Tu Vi dừng ở mức đầy (khớp `addTuVi` của offline).
+      if (st.tuVi > need) st.tuVi = need;
+      break;
+    }
     if (st.tuVi < need) break;
     st.tuVi -= need;
     st.level++;

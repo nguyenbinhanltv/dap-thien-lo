@@ -42,9 +42,9 @@ describe('IdleService', () => {
     expect(b.nextInSec).toBeGreaterThan(0);
     const st = store.states.get(1) as IdleCharState;
     if (b.winner === 'A') {
-      expect(st.tuVi).toBeGreaterThan(0);
+      expect(st.linhThach).toBeGreaterThan(0);
       expect(st.best.ai_nk_1).toBe(1);
-      expect(b.reward?.tuVi).toBeGreaterThan(0);
+      expect(b.reward?.linhThach).toBeGreaterThan(0);
     }
     expect(svc.tick()).toHaveLength(0);
     advance(((b.nextInSec ?? 0) + 1) * 1000);
