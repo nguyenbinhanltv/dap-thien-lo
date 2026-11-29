@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { ROOT } from './config.js';
-import { type Q, type V, type Rig, forward, qangle, qnorm, qslerp, vlerp } from './chr-v4-math.js';
+import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
 export const PROMPT_PREFIX: Array<[string, string]> = [
@@ -40,8 +40,10 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
 ];
 
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
-export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'fly_idle', 'meditate']);
-export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'cast']);
+export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'fly_idle', 'meditate', 'stunned_loop']);
+export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the']);
+/** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). */
+export const TWO_HAND_HITS = new Set(['cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_the']);
 const FPS_DEFAULT = 30;
 const FPS_BY_CLIP: Record<string, number> = { idle: 15 };
 /** Track quay chỉ giữ khi lệch thế nghỉ quá ngưỡng này (độ). */
@@ -50,6 +52,10 @@ const REST_EPS_DEG = 0.02;
 export interface ClipEntry {
   /** Tên đầy đủ của clip nguồn (Tripo cắt prompt ở 63 ký tự; bản trùng tên có hậu tố `.001`). */
   name: string;
+  /** Giới nguồn thiếu clip này thì mượn clip cùng tên của giới kia (retarget theo quay thế giới). */
+  retargetFrom?: 'nam' | 'nu';
+  /** Đảo thời gian clip (Tripo trả `get_up` chạy ngược: đứng → nằm, trái prompt). */
+  reverse?: boolean;
 }
 export interface ClipsFile {
   clips: Record<string, ClipEntry>;
@@ -128,6 +134,33 @@ function samplePose(src: Source, anim: import('@gltf-transform/core').Animation,
   return { q, hip: hip! };
 }
 
+/**
+ * Retarget một khung từ rig `from` sang rig `to` (cùng tên/thứ tự xương, khác quay cục bộ): quay thế giới của xương = (lệch thế giới so với thế nghỉ của
+ * `from`) × quay thế giới nghỉ của `to`, đổi lại về quay cục bộ; dịch Hip theo tỉ lệ độ cao Hip lúc nghỉ.
+ */
+export function retargetFrame(from: Rig, to: Rig, f: Frame, hipIdx: number): Frame {
+  const restFrom = forward(from, from.q, from.t).Wq;
+  const restTo = forward(to, to.q, to.t).Wq;
+  const pose = forward(from, f.q, from.t).Wq;
+  const Wto: Q[] = [];
+  const q: Q[] = [];
+  for (let i = 0; i < to.names.length; i++) {
+    const delta = qmul(pose[i]!, qinv(restFrom[i]!));
+    Wto[i] = qnorm(qmul(delta, restTo[i]!));
+    const p = to.parent[i]!;
+    q[i] = p < 0 ? Wto[i]! : qnorm(qmul(qinv(Wto[p]!), Wto[i]!));
+  }
+  // Dịch Hip nằm trong khung xương cha (BoneRoot) vốn khác nhau giữa hai giới: đổi qua thế giới rồi về khung cha của `to`, nhân tỉ lệ độ cao Hip.
+  const k = to.t[hipIdx]![1]! / (from.t[hipIdx]![1]! || 1);
+  const pf = from.parent[hipIdx]!;
+  const pt = to.parent[hipIdx]!;
+  const dLocal = vsub(f.hip, from.t[hipIdx]!);
+  const dWorld = pf < 0 ? dLocal : qrot(forward(from, f.q, from.t).Wq[pf]!, dLocal);
+  const dTo = pt < 0 ? dWorld : qrot(qinv(Wto[pt]!), dWorld);
+  const hip: V = [to.t[hipIdx]![0]! + dTo[0]! * k, to.t[hipIdx]![1]! + dTo[1]! * k, to.t[hipIdx]![2]! + dTo[2]! * k];
+  return { q, hip };
+}
+
 /** Khép vòng: K khung cuối trượt dần về khung 0 (khung "N" ảo = khung 0). */
 export function closeLoop(frames: Frame[], k: number): Frame[] {
   const n = frames.length;
@@ -144,6 +177,10 @@ export function pickMap(clipsFile: ClipsFile, names: string[]): Array<[string, n
   const out: Array<[string, number]> = [];
   for (const [game, e] of Object.entries(clipsFile.clips)) {
     const index = names.indexOf(e.name);
+    if (index < 0 && e.retargetFrom) {
+      out.push([game, -1]);
+      continue;
+    }
     if (index < 0) throw new Error(`chr-v4-clips.json: clip "${game}" không có trong file nguồn (tên "${e.name}"). Chạy --list để chọn lại.`);
     out.push([game, index]);
   }
@@ -160,6 +197,12 @@ function copyTree(doc: Document, rig: Rig): GNode {
   return root!;
 }
 
+/** File rig của một thư mục nguồn: `rig_v03.glb` (30/11, thêm clip chiến đấu cho game idle) nếu có, ngược lại `rig_v02.glb`. */
+export function rigPath(srcRoot: string, dir: string): string {
+  const d = path.join(srcRoot, '3d/nhan-vat', dir, 'tripo');
+  return fs.existsSync(path.join(d, 'rig_v03.glb')) ? path.join(d, 'rig_v03.glb') : path.join(d, 'rig_v02.glb');
+}
+
 export interface BuildResult {
   report: string[];
 }
@@ -171,7 +214,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   const clipsFile = opts.list ? null : (JSON.parse(fs.readFileSync(opts.clipsPath, 'utf8')) as ClipsFile);
   fs.mkdirSync(opts.outDir, { recursive: true });
   for (const g of ['nam', 'nu'] as const) {
-    const src0 = loadSource(await io.read(path.join(opts.srcRoot, `3d/nhan-vat/chr_v4_${g}/tripo/rig_v02.glb`)));
+    const src0 = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${g}`)));
     const anims = src0.doc.getRoot().listAnimations();
     const names = anims.map((a) => a.getName());
     if (opts.list) {
@@ -214,13 +257,22 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   walk(armature);
 
   for (const [game, e] of chosen) {
-    const src = anims[e];
+    const rt = e < 0 ? clipsFile!.clips[game]!.retargetFrom! : undefined;
+    let other: Source | undefined;
+    if (rt) {
+      other = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${rt}`)));
+      if (other.rig.names.length !== src0.rig.names.length || other.rig.names.some((x, i) => x !== src0.rig.names[i])) throw new Error(`retarget ${game}: bộ xương hai giới không khớp`);
+    }
+    const src = rt ? other!.doc.getRoot().listAnimations().find((a) => a.getName() === clipsFile!.clips[game]!.name) : anims[e];
+    if (!src) throw new Error(`retarget ${game}: giới ${rt} cũng không có clip "${clipsFile!.clips[game]!.name}"`);
     const D = duration(src!);
     const loop = LOOP_CLIPS.has(game);
     const fps = FPS_BY_CLIP[game] ?? FPS_DEFAULT;
     const n = Math.round(D * fps) + (loop ? 0 : 1);
     let frames: Frame[] = [];
-    for (let i = 0; i < n; i++) frames.push(samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
+    for (let i = 0; i < n; i++)
+      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
+    if (clipsFile!.clips[game]!.reverse) frames.reverse();
     const seam = qangle(frames[0]!.q[hipIdx]!, frames[n - 1]!.q[hipIdx]!); // chỉ để in; số liệu đầy đủ ở V0
     if (loop) frames = closeLoop(frames, Math.max(6, Math.round(n * 0.25)));
 
@@ -248,7 +300,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
       }
     let hitAt: number | undefined;
     if (HIT_CLIPS.has(game)) {
-      const hands = game === 'cast' ? [rHand, lHand] : [rHand];
+      const hands = TWO_HAND_HITS.has(game) ? [rHand, lHand] : [rHand];
       let best = -1;
       for (let i = 2; i < n - 2; i++) {
         if (i / fps < D * 0.15) continue;
@@ -292,7 +344,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const info = { duration: +(n / fps).toFixed(3), loop, fps, refSpeed: +refSpeed.toFixed(3), ...(loop && refSpeed > 0.2 ? { steps } : {}), ...(hitAt !== undefined ? { hitAt: +hitAt.toFixed(3) } : {}) };
     clipInfo[game] = info;
     anim.setExtras(info);
-    report.push(`${game}: #${e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
+    report.push(`${game}: ${rt ? `retarget từ ${rt}` : '#' + e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
   }
   fs.mkdirSync(opts.outDir, { recursive: true });
   await io.write(path.join(opts.outDir, `anim_tripo_v4_${g}.glb`), lib);
@@ -337,8 +389,8 @@ export async function buildChrV4Sets(opts: { srcRoot: string; outDir: string; on
   fs.mkdirSync(opts.outDir, { recursive: true });
   for (const set of names) {
     for (const g of found[set]!) {
-      const base = loadSource(await io.read(path.join(opts.srcRoot, `3d/nhan-vat/chr_v4_${g}/tripo/rig_v02.glb`)));
-      const src = loadSource(await io.read(path.join(opts.srcRoot, `3d/nhan-vat/chr_v4_${set}_${g}/tripo/rig_v02.glb`)));
+      const base = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${g}`)));
+      const src = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${set}_${g}`)));
       if (src.rig.names.length !== base.rig.names.length || src.rig.names.some((x, i) => x !== base.rig.names[i]))
         throw new Error(`bộ ${set}/${g}: bộ xương (${src.rig.names.length} xương) không khớp model gốc (${base.rig.names.length} xương), không dùng chung clip được`);
       for (const a of src.doc.getRoot().listAnimations()) a.dispose();

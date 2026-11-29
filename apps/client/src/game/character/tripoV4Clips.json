@@ -115,6 +115,85 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.038
+      },
+      "victory": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.039
+      },
+      "enter_arena": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.22
+      },
+      "cast_aoe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.026,
+        "hitAt": 1.167
+      },
+      "cast_buff": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.038,
+        "hitAt": 0.533
+      },
+      "ult_kiem": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.176,
+        "hitAt": 1.333
+      },
+      "stunned_loop": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.127
+      },
+      "knockdown": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.437
+      },
+      "get_up": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.389
+      },
+      "fist_1": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.181,
+        "hitAt": 0.467
+      },
+      "fist_2": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.106,
+        "hitAt": 0.367
+      },
+      "fist_3": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.118,
+        "hitAt": 0.3
+      },
+      "ult_the": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.111,
+        "hitAt": 0.3
       }
     },
     "nu": {
@@ -231,6 +310,85 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.038
+      },
+      "victory": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.038
+      },
+      "enter_arena": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.215
+      },
+      "cast_aoe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.027,
+        "hitAt": 1.167
+      },
+      "cast_buff": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.039,
+        "hitAt": 0.533
+      },
+      "ult_kiem": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.175,
+        "hitAt": 1.333
+      },
+      "stunned_loop": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.128
+      },
+      "knockdown": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.284
+      },
+      "get_up": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.368
+      },
+      "fist_1": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.188,
+        "hitAt": 0.467
+      },
+      "fist_2": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.106,
+        "hitAt": 0.367
+      },
+      "fist_3": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.12,
+        "hitAt": 0.3
+      },
+      "ult_the": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.111,
+        "hitAt": 0.3
       }
     }
   }

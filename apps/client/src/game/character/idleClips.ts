@@ -1,0 +1,178 @@
+// Ánh xạ sự kiện trận idle (nhật ký `IdleEvent` của `simulateBattle`) → clip nhân vật v4. Thuần dữ liệu (không three, không DOM) để sân khấu
+// phát trận (P3-scene) và trang xem clip dùng chung. SSOT bảng ánh xạ: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
+//
+// Quy ước: mọi tên clip có ở CẢ HAI giới (thư viện `anim_tripo_v4_nam|nu`); số đo (duration, hitAt) lấy theo giới qua `clipsOf(g)`.
+// Nam không có clip `knockdown` gốc nên pipeline retarget clip nữ (`chr-v4-clips.json: retargetFrom`), vẫn dùng tên `knockdown`.
+import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
+import { clipsOf } from './tripoV4';
+
+/** Môn phái quyết định giọng đòn (id trong `paths.json`). Môn khác rơi về giọng kiếm tu. */
+export type IdleSchool = 'kiem_tu' | 'the_tu' | (string & {});
+
+/** Tình huống cần một clip. */
+export type IdleCue =
+  | { t: 'enter' }
+  | { t: 'idle' }
+  | { t: 'ready' }
+  | { t: 'basic'; index: number }
+  | { t: 'skill'; kind: IdleSkillKind; ult?: boolean }
+  | { t: 'hurt'; heavy?: boolean }
+  | { t: 'stun' }
+  | { t: 'knockdown' }
+  | { t: 'getUp' }
+  | { t: 'death' }
+  | { t: 'win' };
+
+export interface IdleClipPlan {
+  /** Tên clip trong thư viện `anim_tripo_v4_<giới>`. */
+  clip: string;
+  /** Clip lặp (giữ cho tới khi có cue khác), ngược lại phát một lần rồi quay về `then`. */
+  loop: boolean;
+  /** Clip nền sau khi clip một lần chạy xong (thường `idle_combat`); `null` = giữ khung cuối (chết, ngã) hoặc đã lặp. */
+  then: string | null;
+}
+
+/** Ba đòn thường theo môn phái; vòng lặp theo chỉ số đòn. */
+const BASIC: Record<string, readonly [string, string, string]> = {
+  kiem_tu: ['attack', 'attack_2', 'attack_3'],
+  the_tu: ['fist_1', 'fist_2', 'fist_3'],
+};
+
+/** Chiêu chủ động: (môn phái, kind) → clip; `ult` đứng riêng. */
+const SKILL_BY_KIND: Record<string, Partial<Record<IdleSkillKind, string>>> = {
+  kiem_tu: { damage: 'cast', line: 'attack_3', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
+  the_tu: { damage: 'fist_3', line: 'fist_2', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
+};
+const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', the_tu: 'ult_the' };
+const SKILL_FALLBACK = 'cast';
+
+/** Cue → clip. Mọi cue đều ra một clip có thật (kiểm bằng test với `tripoV4Clips.json`). */
+export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu'): IdleClipPlan {
+  const once = (clip: string, then: string | null = 'idle_combat'): IdleClipPlan => ({ clip, loop: false, then });
+  switch (cue.t) {
+    case 'enter':
+      return once('enter_arena');
+    case 'idle':
+      return { clip: 'idle', loop: true, then: null };
+    case 'ready':
+      return { clip: 'idle_combat', loop: true, then: null };
+    case 'basic': {
+      const set = BASIC[school] ?? BASIC.kiem_tu!;
+      return once(set[((cue.index % 3) + 3) % 3]!);
+    }
+    case 'skill':
+      if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
+      return once((SKILL_BY_KIND[school] ?? SKILL_BY_KIND.kiem_tu!)[cue.kind] ?? SKILL_FALLBACK);
+    case 'hurt':
+      return once(cue.heavy ? 'hit_heavy' : 'hit_light');
+    case 'stun':
+      return { clip: 'stunned_loop', loop: true, then: null };
+    case 'knockdown':
+      return once('knockdown', null); // nằm đó cho tới khi `getUp`
+    case 'getUp':
+      return once('get_up');
+    case 'death':
+      return once('death', null);
+    case 'win':
+      return once('victory', 'idle_combat');
+  }
+}
+
+/** Mọi tên clip mà bảng ánh xạ có thể trả ra (để test/nạp trước). */
+export function idleClipNames(): string[] {
+  const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'hit_heavy', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', SKILL_FALLBACK]);
+  for (const v of Object.values(BASIC)) v.forEach((c) => out.add(c));
+  for (const v of Object.values(SKILL_BY_KIND)) Object.values(v).forEach((c) => out.add(c!));
+  Object.values(ULT).forEach((c) => out.add(c));
+  return [...out];
+}
+
+export interface ClipTiming {
+  /** Tốc độ phát (1 = nhịp gốc). */
+  rate: number;
+  /** Số giây (đồng hồ trận) clip phải chạy trước sự kiện `hit` để khung trúng rơi đúng lúc sự kiện. */
+  lead: number;
+}
+
+const RATE_MIN = 0.8;
+const RATE_MAX = 2.2;
+
+/**
+ * Căn khung trúng (`hitAt` đo từ FK) của clip vào thời điểm trúng `hitSec` giây kể từ lúc ra đòn (`IdleSkill.hitAt`/`IdleBasicHit.hitAt`): đổi
+ * nhịp phát để `hitAt / rate = hitSec` (kẹp [0,8; 2,2]); `lead` là thời gian clip chạy trước khung trúng. Clip không có `hitAt` (hiệu ứng nền)
+ * thì phát nhịp gốc, `lead = 0`.
+ */
+export function idleClipTiming(clip: string, g: 'm' | 'f', hitSec: number): ClipTiming {
+  const hit = clipsOf(g)[clip]?.hitAt;
+  if (hit === undefined || hitSec <= 0) return { rate: 1, lead: 0 };
+  const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, hit / hitSec));
+  return { rate, lead: hit / rate };
+}
+
+/** Thời lượng clip (giây đồng hồ trận) ở nhịp `rate`. */
+export const idleClipSeconds = (clip: string, g: 'm' | 'f', rate = 1): number => (clipsOf(g)[clip]?.duration ?? 0) / rate;
+
+export interface IdleCueCtx {
+  /** Chiêu → loại và cờ tuyệt chiêu (từ `IdleBuild.skills`); id lạ → coi là `damage`. */
+  skill: (id: string) => { kind: IdleSkillKind; ult?: boolean } | undefined;
+  /** Môn phái của thực thể phe A (chỉ số `idx`); phe B (quái) không cần. */
+  school: (idx: number) => IdleSchool | undefined;
+  /** Chỉ số thực thể → phe (0 = người chơi, 1 = quái), từ `IdleBattleMsg.entities`. */
+  team: (idx: number) => 0 | 1 | undefined;
+}
+
+export interface IdleCueOut {
+  /** Thực thể sẽ diễn clip. */
+  idx: number;
+  cue: IdleCue;
+  school: IdleSchool;
+  /** Tick của sự kiện gốc. */
+  t: number;
+}
+
+/**
+ * Dịch một sự kiện nhật ký thành các cue (theo thứ tự diễn). `basicIdx` là bộ đếm đòn thường theo thực thể (bên gọi giữ một bản cho cả trận để
+ * chuỗi 1-2-3 chạy tiếp qua các đòn). `aliveA` = thực thể phe A còn sống lúc `end`.
+ *   spawn (phe A)          → enter
+ *   cast                   → skill (kind/ult tra bằng ctx.skill)
+ *   hit không có `s`       → basic của `a` (đếm chỉ số) + hurt của `b` (nặng nếu chí mạng); hit có `s` → hurt của `b`
+ *   stun                   → stun của `b`
+ *   death                  → death của `b`
+ *   end (thắng 'A')        → win cho mọi thực thể trong `aliveA`
+ */
+export function idleCuesOfEvent(ev: IdleEvent, ctx: IdleCueCtx, basicIdx: Map<number, number>, aliveA: readonly number[] = []): IdleCueOut[] {
+  const out: IdleCueOut[] = [];
+  const push = (idx: number, cue: IdleCue) => out.push({ idx, cue, school: ctx.school(idx) ?? 'kiem_tu', t: ev.t });
+  switch (ev.e) {
+    case 'spawn':
+      if (ev.a !== undefined && ctx.team(ev.a) === 0) push(ev.a, { t: 'enter' });
+      break;
+    case 'cast': {
+      if (ev.a === undefined || !ev.s) break;
+      const d = ctx.skill(ev.s);
+      push(ev.a, { t: 'skill', kind: d?.kind ?? 'damage', ...(d?.ult ? { ult: true } : {}) });
+      break;
+    }
+    case 'hit':
+      if (ev.s === 'reflect') break;
+      if (ev.a !== undefined && !ev.s) {
+        const i = basicIdx.get(ev.a) ?? 0;
+        basicIdx.set(ev.a, i + 1);
+        push(ev.a, { t: 'basic', index: i });
+      }
+      if (ev.b !== undefined) push(ev.b, { t: 'hurt', ...(ev.c ? { heavy: true } : {}) });
+      break;
+    case 'stun':
+      if (ev.b !== undefined) push(ev.b, { t: 'stun' });
+      break;
+    case 'death':
+      if (ev.b !== undefined) push(ev.b, { t: 'death' });
+      break;
+    case 'end':
+      if (ev.s === 'A') for (const i of aliveA) push(i, { t: 'win' });
+      break;
+    default:
+      break;
+  }
+  return out;
+}
