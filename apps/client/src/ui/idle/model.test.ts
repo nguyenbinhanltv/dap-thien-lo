@@ -1,77 +1,86 @@
 import { describe, expect, it } from 'vitest';
-import { bpDef, bpLevel, bpProgress, forgeCost, forgeOnce, harvest, meridianCap, meridianCost, newSave, qualityOdds, maxTier, stageOf, swapDelta, buildOf, powerOf } from './model';
+import { kmCap } from '@dtl/shared';
 import { createLocalIdleApi } from './api';
-import { demoSave } from './demo';
+import { demoState } from './demo';
+import { IDLE_BLUEPRINTS, GATES, bpProgress, buildOfState, forgeQualityOdds, powerOf, swapSlots } from './model';
+
+const bp = IDLE_BLUEPRINTS.find((b) => b.id === 'dp_weapon_r0')!;
 
 describe('idle model', () => {
-  it('Đồ Phổ: mở khóa và lên cấp theo mảnh', () => {
-    const d = bpDef('dp_weapon_r0');
-    expect(bpLevel(d, d.unlockShards - 1)).toBe(0);
-    expect(bpLevel(d, d.unlockShards)).toBe(1);
-    expect(bpLevel(d, d.unlockShards + d.levelShards[0]!)).toBe(2);
-    const p = bpProgress(d, d.unlockShards + 1);
-    expect(p).toMatchObject({ level: 1, have: 1, need: d.levelShards[0] });
-    expect(bpProgress(d, 9999).maxed).toBe(true);
+  it('Đồ Phổ: tiến độ mảnh theo mốc', () => {
+    expect(bpProgress(bp, bp.unlockShards - 1)).toMatchObject({ level: 0, need: bp.unlockShards });
+    expect(bpProgress(bp, bp.unlockShards + 1)).toMatchObject({ level: 1, have: 1, need: bp.levelShards[0] });
+    expect(bpProgress(bp, 9999).maxed).toBe(true);
   });
   it('xác suất phẩm chất chuẩn hóa và dịch lên theo cấp Đồ Phổ', () => {
-    const d = bpDef('dp_weapon_r0');
-    const a = qualityOdds(d, 1);
-    const b = qualityOdds(d, 5);
+    const a = forgeQualityOdds(bp, 1);
+    const b = forgeQualityOdds(bp, 5);
     expect(a.reduce((x, y) => x + y, 0)).toBeCloseTo(1);
     expect(b[3]! + b[4]!).toBeGreaterThan(a[3]! + a[4]!);
   });
-  it('rèn trừ Khoáng + Linh Thạch, thêm món vào túi, xác định', () => {
-    const s = newSave(0);
-    const c = forgeCost(bpDef('dp_weapon_r0'), s.level);
-    const r = forgeOnce(s, 'dp_weapon_r0');
-    if ('error' in r) throw new Error(r.error);
-    expect(r.save.ores.kt_thanh_mach).toBe(600 - c.ore);
-    expect(r.save.linhThach).toBe(600 - c.linhThach);
-    expect(r.save.bag).toHaveLength(1);
-    const r2 = forgeOnce(s, 'dp_weapon_r0');
-    expect('error' in r2 ? null : r2.item).toEqual(r.item);
+  it('cổng cấp lấy từ dữ liệu: cấp 15 bị chặn bởi Ải Chủ Đột Phá', () => {
+    expect(GATES.get(15)).toBe('ac_nk_7');
   });
-  it('rèn báo lỗi thiếu tài nguyên hoặc chưa mở khóa', () => {
-    const s = newSave(0);
-    expect(forgeOnce({ ...s, ores: {} }, 'dp_weapon_r0')).toEqual({ error: 'ore' });
-    expect(forgeOnce({ ...s, linhThach: 0 }, 'dp_weapon_r0')).toEqual({ error: 'linhThach' });
-    expect(forgeOnce({ ...s, blueprints: {} }, 'dp_weapon_r0')).toEqual({ error: 'locked' });
+  it('hoán khe Pháp Lệnh giữ nguyên số khe và đánh lại thứ tự', () => {
+    const rules = [0, 1, 2].map((slot) => ({ slot, skill: 's' + slot, when: { kind: 'ready' as const } }));
+    const r = swapSlots(rules, 0, 1);
+    expect(r.map((x) => x.skill)).toEqual(['s1', 's0', 's2']);
+    expect(r.map((x) => x.slot)).toEqual([0, 1, 2]);
+    expect(swapSlots(rules, 0, 9)).toHaveLength(3);
   });
-  it('Kinh Mạch: giá tăng, trần theo cảnh giới', () => {
-    expect(meridianCost(1)).toBeGreaterThan(meridianCost(0));
-    expect(meridianCap(1)).toBe(10);
-    const api = createLocalIdleApi(() => 0, { ...newSave(0), linhThach: 1e6 });
-    for (let i = 0; i < 10; i++) expect(api.buyMeridian('cong').ok).toBe(true);
-    expect(api.buyMeridian('cong')).toEqual({ ok: false, error: 'idle.err.cap' });
+  it('lực chiến dương và tăng khi mặc đồ tốt', () => {
+    const s = demoState(0, 'mid');
+    const base = powerOf(buildOfState(s)).lc;
+    const better = { ...s, items: { ...s.items, weapon: { slot: 'weapon', q: 5 as const, ilvl: 12, bp: 5, plus: 10 } } };
+    expect(base).toBeGreaterThan(0);
+    expect(powerOf(buildOfState(better)).lc).toBeGreaterThan(base);
   });
-  it('mặc đồ tốt hơn thì Δ lực chiến dương', () => {
-    const s = demoSave(0, 'mid');
-    const better = { ...s.bag[0]!, q: 5 as const, bp: 5, plus: 10 };
-    expect(swapDelta(s, better).lc).toBeGreaterThan(0);
-    expect(powerOf(buildOf(s)).lc).toBeGreaterThan(0);
-  });
-  it('Ải: chọn Tầng bị Ải Chủ chặn', () => {
-    const s = newSave(0);
-    const st = stageOf('ai_nk_1');
-    expect(maxTier(s, st)).toBe(1);
-    expect(maxTier({ ...s, clears: { ai_nk_1: 9 } }, st)).toBe(10);
-    expect(maxTier({ ...s, clears: { ai_nk_1: 10 } }, st)).toBe(10);
-  });
-  it('Thu Hoạch: trần 8 giờ, mốc cập nhật, đăng nhập lại không cộng dồn', () => {
-    const now = 1_000_000_000;
-    const s = { ...demoSave(now, 'mid'), lastSettleTs: now - 20 * 3600 * 1000 };
-    const { save, report } = harvest(s, now);
-    expect(report.capped).toBe(true);
-    expect(report.seconds).toBe(8 * 3600);
-    expect(save.lastSettleTs).toBe(now);
-    const api = createLocalIdleApi(() => now, save);
-    expect(api.claimHarvest()).toBeNull();
-  });
-  it('trận thắng ghi tiến độ và thưởng', () => {
-    const api = createLocalIdleApi(() => 0, demoSave(0, 'mid'));
-    const before = api.get();
-    const r = api.fight('ai_nk_1', 1, false);
+});
+
+describe('IdleApi cục bộ', () => {
+  it('rèn: trừ tài nguyên, trả món, báo lỗi thiếu Khoáng', () => {
+    const api = createLocalIdleApi(() => 0, demoState(0, 'new'));
+    const before = api.view();
+    const r = api.forge('weapon', 1);
     expect(r.ok).toBe(true);
-    if (r.ok && r.summary.winner === 'A') expect(api.get().linhThach).toBeGreaterThan(before.linhThach);
+    expect(api.view().linhThach).toBeLessThan(before.linhThach);
+    expect(api.view().ores.kt_thanh_mach).toBeLessThan(before.ores.kt_thanh_mach!);
+    const poor = createLocalIdleApi(() => 0, { ...demoState(0, 'new'), ores: {} });
+    expect(poor.forge('weapon', 1)).toEqual({ ok: false, err: 'ore' });
+    expect(api.forge('weapon', 9)).toEqual({ ok: false, err: 'bad_msg' });
+  });
+  it('Kinh Mạch: giá tăng, chạm trần theo cảnh giới', () => {
+    const api = createLocalIdleApi(() => 0, { ...demoState(0, 'new'), linhThach: 1e6 });
+    const cap = kmCap(api.view());
+    for (let i = 0; i < cap; i++) expect(api.km('cong').ok).toBe(true);
+    expect(api.km('cong')).toEqual({ ok: false, err: 'cap' });
+  });
+  it('Pháp Lệnh: lưu được, chiêu lạ bị từ chối', () => {
+    const api = createLocalIdleApi(() => 0, demoState(0, 'mid'));
+    const v = api.view();
+    expect(api.tactics(v.tactics.slice().reverse().map((r, k) => ({ ...r, slot: k })), v.ult).ok).toBe(true);
+    expect(api.view().tactics[0]!.skill).toBe(v.tactics[v.tactics.length - 1]!.skill);
+    expect(api.tactics([{ slot: 0, skill: 'khong_co', when: { kind: 'ready' } }])).toEqual({ ok: false, err: 'skill' });
+  });
+  it('cày: chọn Tầng chưa mở bị từ chối, trận thắng ghi tiến độ', () => {
+    const api = createLocalIdleApi(() => 0, demoState(0, 'mid'));
+    expect(api.farmStart('ai_nk_1', 99)).toEqual({ ok: false, err: 'tier' });
+    expect(api.farmStart('ai_nk_1', 1).ok).toBe(true);
+    const b = api.tickFarm();
+    expect(b).not.toBeNull();
+    expect(b!.events.length).toBeGreaterThan(0);
+    expect(api.farmStop().ok).toBe(true);
+    expect(api.farmStop()).toEqual({ ok: false, err: 'no_farm' });
+  });
+  it('Thu Hoạch: trần 8 giờ, mốc cập nhật, không cộng dồn khi vào lại', () => {
+    let now = 1_000_000_000;
+    const api = createLocalIdleApi(() => now, demoState(now, 'mid', 20));
+    const rep = api.claimHarvest();
+    expect(rep).not.toBeNull();
+    expect(rep!.capped).toBe(true);
+    expect(rep!.seconds).toBe(8 * 3600);
+    expect(api.claimHarvest()).toBeNull();
+    now += 30_000;
+    expect(api.claimHarvest()).toBeNull();
   });
 });
