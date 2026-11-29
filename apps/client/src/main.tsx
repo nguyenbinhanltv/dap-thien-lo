@@ -28,6 +28,10 @@ if (q.get('paintedlab') === '1') {
   // Trang xem UI Kit 2.0 "Mặc Kim Giản" (U2-1), nạp động như các trang xem khác.
   document.getElementById('boot')?.remove();
   void import('./ui/u2/mount').then((m) => m.mountU2Kit(root));
+} else if (q.get('ui') === 'idle') {
+  // Trang xem UI idle (P3-UI): IdleApp với API cục bộ, không cần server/đăng nhập. `&tab=` chọn màn.
+  document.getElementById('boot')?.remove();
+  void import('./ui/idle/mount').then((m) => m.mountIdleViewer(root, q));
 } else {
   const stage = document.createElement('div');
   stage.id = 'stage';

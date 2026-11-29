@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { simulateBattle } from '@dtl/shared';
+import { IDLE_BOSSES, IDLE_STAGES } from './idle';
+import { bossBattle, refBuild, refStatBlock, stageBattle, stageWaves } from './idleBuild';
+import { lcOf, requiredScale, scaleBuild } from './idleBalance';
+
+describe('idle: build tham chiếu', () => {
+  it('chiêu mở khóa theo cấp và Pháp Lệnh bỏ khe chiêu chưa mở', () => {
+    const b1 = refBuild('kiem_tu', 1, { q: 1, plus: 0 });
+    expect(b1.skills.map((s) => s.id)).toContain('skl_kiem_khi_tram');
+    expect(b1.skills.map((s) => s.id)).not.toContain('skl_hoanh_kiem_pha_mach');
+    expect(b1.ult).toBeUndefined();
+    const b16 = refBuild('kiem_tu', 16, { q: 1, plus: 0 });
+    expect(b16.skills.map((s) => s.id)).toContain('skl_hoanh_kiem_pha_mach');
+    expect(b16.ult?.skill).toBe('skl_van_kiem_quy_tong');
+    for (const b of [b1, b16]) {
+      expect(b.tactics.length).toBeLessThanOrEqual(4);
+      for (const r of b.tactics) expect(b.skills.some((s) => s.id === r.skill)).toBe(true);
+    }
+  });
+
+  it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
+    const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
+    expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');
+    expect(b.skills.find((s) => s.id === 'skl_kim_cuong_bat_hoai')?.kind).toBe('guard');
+    const lo = refStatBlock(8, { q: 0, plus: 0 });
+    const hi = refStatBlock(8, { q: 4, plus: 5 });
+    expect(hi.atk).toBeGreaterThan(lo.atk);
+    expect(hi.hp).toBeGreaterThan(lo.hp);
+    expect(refStatBlock(20, { q: 2, plus: 0 }).hp).toBeGreaterThan(refStatBlock(10, { q: 2, plus: 0 }).hp);
+  });
+});
+
+describe('idle: Ải từ dữ liệu', () => {
+  it('mọi Ải dựng được đợt quái và trận chạy xác định', () => {
+    for (const st of IDLE_STAGES) {
+      const w = stageWaves(st, 1);
+      expect(w.length).toBe(st.waves.length);
+      const b = refBuild('kiem_tu', Math.max(1, Math.round(st.enemyLevel)), { q: 2, plus: 0 });
+      const a = stageBattle(b, st.id, 1, 11);
+      expect(JSON.stringify(stageBattle(b, st.id, 1, 11))).toBe(JSON.stringify(a));
+      expect(Number.isFinite(a.seconds)).toBe(true);
+    }
+  });
+
+  it('mọi Ải Chủ dựng được trận một đợt có enrage', () => {
+    for (const b of IDLE_BOSSES) {
+      const sb = bossBattle(b.stage, b.tier);
+      expect(sb).not.toBeNull();
+      expect(sb?.waves[0]?.groups[0]?.enemy.boss).toBe(true);
+      expect(sb?.boss.enrageSec).toBe(b.enrageSec);
+    }
+  });
+
+  it('build mạnh gấp bội thắng Ải 1, yếu hơn nhiều thì thua; Tầng cao khó hơn', () => {
+    const b = refBuild('kiem_tu', 1, { q: 1, plus: 0 });
+    expect(stageBattle(scaleBuild(b, 8), 'ai_nk_1', 1, 3).winner).toBe('A');
+    expect(stageBattle(scaleBuild(b, 0.05), 'ai_nk_1', 10, 3).winner).not.toBe('A');
+    const need = (t: number) => requiredScale(b, (bb, seed) => stageBattle(bb, 'ai_nk_1', t, seed).winner, 'test');
+    expect(need(10)).toBeGreaterThan(need(1));
+  });
+
+  it('LC dương và tăng theo cấp', () => {
+    expect(lcOf(refBuild('kiem_tu', 5, { q: 2, plus: 0 })).lc).toBeGreaterThan(lcOf(refBuild('kiem_tu', 1, { q: 2, plus: 0 })).lc);
+  });
+
+  it('golden: một trận Ải mẫu không đổi', () => {
+    const b = refBuild('the_tu', 3, { q: 2, plus: 0 });
+    const r = simulateBattle({ seed: 7, sideA: b, sideB: { waves: stageWaves(IDLE_STAGES[0]!, 3) }, noEvents: true });
+    expect({ w: r.winner, t: r.ticks, h: r.stats.hits, d: r.stats.dmgDealtA, td: r.stats.dmgDealtB }).toMatchInlineSnapshot(`
+      {
+        "d": 944,
+        "h": 59,
+        "t": 325,
+        "td": 22,
+        "w": "A",
+      }
+    `);
+  });
+});

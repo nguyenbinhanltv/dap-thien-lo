@@ -71,3 +71,19 @@ Chân bảng luôn hiện FPS/ms/draw/tam giác/texture. **Hướng Idle Auto-Ba
 **Số bước (bấm/chọn/gõ, từ lúc bảng đóng; `STEP_TASKS` ở `model.ts`, test bắt buộc v2 ít hơn cũ):** gọi quái 6 → 3; phát hiệu ứng 5 → 3; đổi nền sàn 4 → 2; mặc trang phục 5 → 3; dừng hình 4 → 2; đo DPS 5 → 2; thử build 8 → 3; xem ngân sách 2 → 1. Tổng 39 → 19.
 
 **Kiểm:** `pnpm shots labui2 --out <dir>` (720p + 1080p, mỗi màn: bảng trong khung và không đè chat/thanh máu, HUD thử không che giữa màn, không nút 0 px, tab không tràn, tương phản chữ WCAG AA tính trên màu thật, cộng việc thật: gọi quái, đổi nền, mốc timeline, tua dừng hình). Lần chạy 30/11: 66/66 đạt, 0 lỗi console.
+
+### Đo roomperf v2 so với phòng cũ (30/11, WebGPU, high, 720p, Thủy Mặc, Vite dev, cùng máy, `perf.lock`)
+
+Lệnh: `pnpm shots roomperf --set sbx [--room v2 --query "style=thuymac&room=v2"] --seconds 4` (bộ cảnh chuẩn: trống, đợt 10 sói, đợt + boss). Không tìm thấy file baseline của -327 trong repo nên đo cũ và v2 cạnh nhau cùng phiên.
+
+| Cảnh | Phòng cũ (draw / tri / CPU ms / tex MB) | v2 (draw / tri / CPU ms / tex MB) | Δ v2 |
+| --- | --- | --- | --- |
+| trống | 26 / 55k / 1,50 / 115,7 | 29 / 60k / 1,45 / 120 | +3 draw, +5k tri, −0,05 ms, +4 MB |
+| 10 sói | 59 / 68k / 1,94 / 115,7 | 44 / 67k / 1,67 / 120 | −15 draw, −1k tri, −0,27 ms |
+| 10 sói + boss | 61 / 69k / 1,85 / 115,7 | 45 / 68k / 1,73 / 120 | −16 draw, −1k tri, −0,12 ms |
+
+Đạt ngân sách thêm (≤ +10 draw, ≤ +40k tri, CPU ≤ +0,5 ms); texture v2 +4 MB (canvas sàn 1792²). Chưa đo: WebGL2, 1080p, GPU tích hợp, cổng VFX `dienvo` trên nền v2.
+
+### Texture sàn Codex (30/11): nguồn đã chuẩn bị, CHƯA vào game
+
+`tools/sbx-tiles/make_tiles.py` cắt concept d01/d06 thành 4 tấm lặp 1024² (`sbx_tex_{paper,earth,slate,water}_v01.png` trong thư mục nguồn asset (2d, sandbox)), meta ở `assets/source/hp/<id>/meta.json`; `pnpm sbx:check --require-files` ĐẠT cả 4. `toktx` 4.4.2 đã có ở `dtl-asset-source/tools/KTX-Software` (không cần cài). **Chưa làm** (chờ đường KTX2/VRAM của -327 vào main, tránh làm hai bộ nạp): nén KTX2, nạp vào `DienVoRoomV2` thay giấy thủ tục, `assets:push` R2. Bảng phông e01–e03 và d02–d05/d07 chưa xử lý.

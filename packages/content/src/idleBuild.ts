@@ -1,0 +1,141 @@
+// Dựng build tham chiếu và trận Ải cho mô phỏng idle (P2), từ dữ liệu game thật. Dùng bởi `idle:balance`, `idle:progress`, test.
+// Build tham chiếu = chỉ số gốc theo cấp + trang bị "điển hình" (phẩm chất q, cường hóa +plus, mọi ô đủ) + Kinh Mạch, Pháp Lệnh dựng sẵn.
+import {
+  idleBasicFrom,
+  idleEnemyFrom,
+  idleMarkFrom,
+  idleSkillFrom,
+  simulateBattle,
+  type IdleBattleInput,
+  type IdleBattleResult,
+  type IdleBuild,
+  type IdleBossRules,
+  type IdleSkill,
+  type IdleStageDef,
+  type IdleStatBlock,
+  type IdleTacticRule,
+  type IdleWave,
+  type Quality,
+  type GearItem,
+  type IdleMeridian,
+  IDLE_GEAR_SLOTS,
+  itemPoints as itemPointsShared,
+  statBlockFromItems as statBlockFromItemsShared,
+} from '@dtl/shared';
+import { ITEM_SYS, MARKS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
+import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
+
+/** Mô hình trang bị điển hình cho mô phỏng cân bằng. */
+export interface RefGear {
+  /** Phẩm chất trung bình của mọi ô (0..5). */
+  q: Quality;
+  /** Cường hóa trung bình. */
+  plus: number;
+  /** Cấp Đồ Phổ trung bình (mỗi cấp +`levelMul` chỉ số gốc). */
+  bpLevel?: number;
+}
+
+/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn và phản sát thương, Kiếm tu thuần công. */
+export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
+  kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
+  the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+};
+
+export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
+export const statBlockFromItems = (level: number, items: readonly GearItem[], km?: IdleMeridian): IdleStatBlock => statBlockFromItemsShared(ITEM_SYS, level, items, km);
+export type { GearItem, IdleMeridian };
+
+/** Bộ trang bị đồng đều: 8 ô cùng phẩm chất `q`, ilvl = cấp nhân vật, cùng cấp Đồ Phổ và cường hóa. */
+export const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
+
+export function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
+  return statBlockFromItems(level, uniformGear(level, gear), km);
+}
+
+const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
+
+const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
+  const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1, reflect: 0 };
+  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
+};
+
+/** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */
+export function refBuild(pathId: string, level: number, gear: RefGear | { items: GearItem[] }, km?: IdleMeridian): IdleBuild {
+  const path = PATH.get(pathId);
+  if (!path) throw new Error(`hướng tu ${pathId} không tồn tại`);
+  const preset = IDLE_TACTICS.find((t) => t.path === pathId);
+  if (!preset) throw new Error(`chưa có Pháp Lệnh mẫu cho ${pathId}`);
+  const pool = [...SKILLS, ...METHOD_SKILLS];
+  const skills = new Map<string, IdleSkill>();
+  const take = (id: string): IdleSkill | null => {
+    const def = SKILL.get(id) ?? pool.find((s) => s.id === id);
+    if (!def || def.unlock > level) return null;
+    const s = idleSkillFrom(def);
+    if (s) skills.set(id, s);
+    return s;
+  };
+  const rules: IdleTacticRule[] = [];
+  for (const r of preset.rules) if (take(r.skill)) rules.push(r);
+  // chưa đủ chiêu ở cấp thấp: nhét chiêu chung đã mở vào khe trống
+  for (const id of GENERIC_FILL) {
+    if (rules.length >= 4 || skills.has(id)) continue;
+    if (take(id)) rules.push({ slot: Math.max(-1, ...rules.map((r) => r.slot)) + 1, skill: id, when: { kind: 'ready' } });
+  }
+  let ult: IdleBuild['ult'];
+  if (preset.ult && take(preset.ult.skill)) ult = preset.ult;
+  const basic = idleBasicFrom(SKILL.get('skl_phi_kiem'));
+  return {
+    id: `${pathId}@${level}`,
+    stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId),
+    basic,
+    skills: [...skills.values()],
+    tactics: rules,
+    ...(ult ? { ult } : {}),
+  };
+}
+
+export const IDLE_MARK_RULES = MARKS.map(idleMarkFrom);
+
+export const stageById = (id: string): IdleStageDef => {
+  const s = IDLE_STAGES.find((x) => x.id === id);
+  if (!s) throw new Error(`Ải ${id} không tồn tại`);
+  return s;
+};
+
+/** Các đợt quái của một Tầng. */
+export function stageWaves(stage: IdleStageDef, tier: number): IdleWave[] {
+  return stage.waves.map((w) => ({
+    groups: w.groups.map((g) => {
+      const m = MONSTER.get(g.enemy);
+      if (!m) throw new Error(`quái ${g.enemy} không tồn tại`);
+      return { enemy: idleEnemyFrom(m, stage.enemyLevel, stage.levelPerTier, stage.growth, tier), count: g.count, row: g.row, arriveSec: g.arriveSec };
+    }),
+  }));
+}
+
+/** Trận Ải Chủ của Ải ở Tầng `tier` (một đợt: boss). */
+export function bossBattle(stageId: string, tier: number): { waves: IdleWave[]; boss: IdleBossRules } | null {
+  const stage = stageById(stageId);
+  const b = IDLE_BOSSES.find((x) => x.stage === stageId && x.tier === tier);
+  const m = b && MONSTER.get(b.enemy);
+  if (!b || !m) return null;
+  const en = idleEnemyFrom(m, stage.enemyLevel, stage.levelPerTier, stage.growth, tier);
+  en.hp = Math.round(en.hp * b.hpMul);
+  en.atk = Math.round(en.atk * b.atkMul);
+  en.boss = true;
+  return {
+    waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }],
+    boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics },
+  };
+}
+
+export function stageBattle(build: IdleBuild, stageId: string, tier: number, seed: number, over: Partial<IdleBattleInput> = {}): IdleBattleResult {
+  const stage = stageById(stageId);
+  return simulateBattle({ seed, sideA: build, sideB: { waves: stageWaves(stage, tier) }, marks: IDLE_MARK_RULES, noEvents: true, ...over });
+}
+
+export function bossRun(build: IdleBuild, stageId: string, tier: number, seed: number, over: Partial<IdleBattleInput> = {}): IdleBattleResult | null {
+  const sb = bossBattle(stageId, tier);
+  if (!sb) return null;
+  return simulateBattle({ seed, sideA: build, sideB: sb, marks: IDLE_MARK_RULES, maxSec: 120, noEvents: true, ...over });
+}

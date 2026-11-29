@@ -1,0 +1,13 @@
+{
+  "id": "sbx_tex_earth_v01",
+  "kind": "ground_tile",
+  "source": "codex",
+  "promptHash": "213362c4d58a",
+  "author": "codex (cắt + làm liền mí + chuẩn màu bằng code: Claude)",
+  "file": "2d/sandbox/sbx_tex_earth_v01.png",
+  "license": "dự án sở hữu",
+  "date": "2026-11-30",
+  "color": "neutral",
+  "role": "env",
+  "note": "từ concept d01-vat-lieu (artifact phiên -328)"
+}

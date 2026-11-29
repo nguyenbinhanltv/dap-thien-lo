@@ -11,6 +11,7 @@ import {
   type IdleBossDef,
   type IdleOreDef,
   type IdleRewardDef,
+  type IdleTacticCond,
   type IdleStageDef,
   type IdleTacticPreset,
 } from './types';
@@ -42,6 +43,8 @@ function rewardErrors(who: string, r: IdleRewardDef, oreIds: ReadonlySet<string>
     const v = r[k];
     if (v !== undefined && !(typeof v === 'number' && Number.isFinite(v) && v >= 0)) e.push(`${who}: ${k} phải là số >= 0`);
   }
+  if (r.drop && !(r.drop.chance >= 0 && r.drop.chance <= 1 && r.drop.weights.length === IDLE_QUALITY_COUNT && r.drop.weights.every((x) => x >= 0) && r.drop.weights.some((x) => x > 0)))
+    e.push(`${who}: drop cần chance trong [0,1] và ${IDLE_QUALITY_COUNT} trọng số >= 0 (tổng > 0)`);
   for (const [id, rg] of Object.entries(r.ores ?? {})) {
     if (!oreIds.has(id)) e.push(`${who}: khoáng thạch ${id} không tồn tại`);
     if (!(rg[0] >= 0 && rg[1] >= rg[0])) e.push(`${who}: khoảng khoáng ${id} phải 0 <= min <= max`);
@@ -172,14 +175,20 @@ export function idleDataErrors(d: IdleData, ctx: IdleCtx): string[] {
     if (!ctx.pathIds.has(t.path)) e.push(`${w}: hướng tu ${t.path} không tồn tại`);
     if (t.rules.length === 0 || t.rules.length > TACTIC_SLOTS) e.push(`${w}: cần 1..${TACTIC_SLOTS} luật`);
     for (const s of dupes(t.rules.map((r) => String(r.slot)))) e.push(`${w}: khe ${s} trùng`);
-    for (const r of t.rules) {
-      if (!(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < TACTIC_SLOTS)) e.push(`${w}: khe ${r.slot} ngoài 0..${TACTIC_SLOTS - 1}`);
-      if (!ctx.skillIds.has(r.skill)) e.push(`${w}: chiêu ${r.skill} không tồn tại`);
-      const c = r.when;
+    const condErr = (c: IdleTacticCond): void => {
       if (!TACTIC_COND_KINDS.includes(c.kind)) e.push(`${w}: điều kiện ${c.kind} không hợp lệ`);
       if (c.kind === 'targets_gte' && !(Number.isInteger(c.n) && (c.n as number) >= 2)) e.push(`${w}: targets_gte cần n nguyên >= 2`);
       if ((c.kind === 'hp_below' || c.kind === 'mp_gte') && !(typeof c.n === 'number' && c.n > 0 && c.n < 1)) e.push(`${w}: ${c.kind} cần n trong (0,1)`);
       if (c.kind === 'mark_has' && !c.mark) e.push(`${w}: mark_has cần mark`);
+    };
+    if (t.ult) {
+      if (!ctx.skillIds.has(t.ult.skill)) e.push(`${w}: chiêu ult ${t.ult.skill} không tồn tại`);
+      condErr(t.ult.when);
+    }
+    for (const r of t.rules) {
+      if (!(Number.isInteger(r.slot) && r.slot >= 0 && r.slot < TACTIC_SLOTS)) e.push(`${w}: khe ${r.slot} ngoài 0..${TACTIC_SLOTS - 1}`);
+      if (!ctx.skillIds.has(r.skill)) e.push(`${w}: chiêu ${r.skill} không tồn tại`);
+      condErr(r.when);
     }
   }
   return e;

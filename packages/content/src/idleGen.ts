@@ -1,0 +1,144 @@
+// Sinh data/idle/{stages,bosses,tactics}.json cho bản mẫu P2 (10 Ải, mỗi Ải 10 Tầng, một Ải Chủ ở Tầng 10, Kiếm tu + Thể tu).
+// Chạy: pnpm idle:gen (ghi đè mọi file data/idle). Số liệu thưởng tính từ `xpNeed` để dễ chỉnh khi cân bằng.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { xpNeed } from '@dtl/shared';
+
+interface StageSeed {
+  id: string;
+  realm: number;
+  level: number;
+  names: [string, string];
+  elite: string;
+  boss: string;
+  bossId: string;
+  breakthrough?: boolean;
+  ore: string;
+}
+
+const SEEDS: StageSeed[] = [
+  { id: 'ai_nk_1', realm: 0, level: 1, names: ['mon_soi_xam', 'mon_yeu_lang'], elite: 'elite_huyet_nha_lang', boss: 'boss_han_giao', bossId: 'ac_nk_1', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_2', realm: 0, level: 3, names: ['mon_thiet_boi_tru', 'mon_hoa_van_ho'], elite: 'elite_xich_dien_ho', boss: 'boss_kiem_khoi', bossId: 'ac_nk_2', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_3', realm: 0, level: 5, names: ['mon_thach_vien', 'mon_u_minh_lang'], elite: 'elite_cu_nham_vien', boss: 'boss_huyet_lang_vuong', bossId: 'ac_nk_3', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_4', realm: 0, level: 7, names: ['mon_kiem_linh', 'mon_thach_giap_te'], elite: 'elite_huyet_nha_lang', boss: 'boss_thu_mo_tuong', bossId: 'ac_nk_4', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_5', realm: 0, level: 9, names: ['mon_khai_mach_khoi_loi', 'mon_ngo_cong_au'], elite: 'elite_liet_cot_bao', boss: 'boss_dia_mach_long', bossId: 'ac_nk_5', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_6', realm: 0, level: 11, names: ['mon_mach_thuong_ho_ve', 'mon_thach_giap_te'], elite: 'elite_ho_mach_khoi_tuong', boss: 'boss_thach_tam_khoi_vuong', bossId: 'ac_nk_6', ore: 'kt_thanh_mach' },
+  { id: 'ai_nk_7', realm: 0, level: 13, names: ['mon_kinh_linh', 'mon_phu_dao_thach_quy'], elite: 'elite_xich_sa_ngo_cong', boss: 'boss_thon_mach_ngo_cong_vuong', bossId: 'ac_nk_7', breakthrough: true, ore: 'kt_thanh_mach' },
+  { id: 'ai_tc_1', realm: 1, level: 16, names: ['mon_van_hac', 'mon_bich_ngoc_kim_thien'], elite: 'elite_van_hac_vuong', boss: 'boss_kinh_nguyet_chan_quan', bossId: 'ac_tc_1', ore: 'kt_huyen_thiet' },
+  { id: 'ai_tc_2', realm: 1, level: 18, names: ['mon_tt_cot_ve', 'mon_tt_thach_tuong'], elite: 'elite_tt_cot_kiem', boss: 'boss_van_hai_kinh_vuong', bossId: 'ac_tc_2', breakthrough: true, ore: 'kt_huyen_thiet' },
+  { id: 'ai_kd_1', realm: 2, level: 20, names: ['mon_thach_tuong_vo_si', 'mon_da_minh_loc'], elite: 'elite_thach_tuong_dai_tuong', boss: 'boss_vo_dien_than_quan', bossId: 'ac_kd_1', ore: 'kt_huyen_thiet' },
+];
+
+const TIERS = 10;
+/** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
+const TU_VI_DIV_BY_REALM = [500, 1900, 2600];
+const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
+const SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
+const bpId = (slot: string, realm: number): string => `dp_${slot}_r${realm}`;
+const REALM_BPS = (realm: number): string[] => SLOTS.map((sl) => bpId(sl, realm));
+/** Xác suất rơi một mảnh Đồ Phổ mỗi lần thắng, cho mỗi Đồ Phổ của cảnh giới (tầng 1). */
+const SHARD_P = 0.06;
+const group = (enemy: string, count: number, row: 'front' | 'back', arriveSec: number) => ({ enemy, count, row, arriveSec });
+
+const stages = SEEDS.map((s, i) => {
+  const [a, b] = s.names;
+  const lv = s.level;
+  const bp = REALM_BPS(s.realm);
+  return {
+    id: s.id,
+    realm: s.realm,
+    order: SEEDS.slice(0, i + 1).filter((x) => x.realm === s.realm).length,
+    tiers: TIERS,
+    enemyLevel: lv,
+    levelPerTier: 0.2,
+    growth: 1.07,
+    waves: [
+      { groups: [group(a, 4, 'front', 2)] },
+      { groups: [group(b, 3, 'front', 2), group(a, 2, 'back', 4)] },
+      { groups: [group(a, 3, 'front', 2), group(b, 3, 'back', 3)] },
+      { groups: [group(b, 5, 'front', 2)] },
+      { groups: [group(s.elite, 1, 'front', 3)], elite: true },
+    ],
+    reward: {
+      tuVi: Math.round(xpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)),
+      linhThach: 2 + lv,
+      ores: { [ORES[s.realm] as string]: [1, 2] },
+      shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),
+      drop: { chance: 0.05, weights: [50, 32, 14, 3.5, 0.5, 0] },
+    },
+    rewardGrowth: 1.05,
+    bosses: [s.bossId],
+    ...(i > 0 ? { requires: SEEDS[i - 1]?.id } : {}),
+  };
+});
+
+const bosses = SEEDS.map((s, i) => ({
+  id: s.bossId,
+  enemy: s.boss,
+  stage: s.id,
+  tier: TIERS,
+  hpMul: 1.0,
+  atkMul: 1.0,
+  enrageSec: s.breakthrough ? 110 : 90,
+  enrageRamp: 0.05,
+  mechanics: i % 2 === 1 ? [{ kind: 'shield', atHpFrac: 0.5, value: 0.15 }] : i % 3 === 2 ? [{ kind: 'heal', atHpFrac: 0.3, value: 0.08 }] : [],
+  breakthrough: !!s.breakthrough,
+  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
+  repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
+}));
+
+const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30][realm] }));
+const blueprints = ORES.flatMap((ore, realm) =>
+  SLOTS.map((slot) => ({
+    id: bpId(slot, realm),
+    slot,
+    realm,
+    ...(slot === 'weapon' ? { element: 'kim' } : {}),
+    unlockShards: 3,
+    levelShards: [3, 5, 8, 12],
+    maxLevel: 5,
+    baseMul: 1.0,
+    levelMul: 0.12,
+    qualityWeights: [60, 28, 9, 2.5, 0.5, 0],
+    qualityShiftPerLevel: 0.06,
+    ore,
+    oreCost: { base: 100, growth: 1.12 },
+    linhThachCost: { base: 40, growth: 1.15 },
+    forgeSeconds: 30,
+  })),
+);
+
+const rule = (slot: number, skill: string, when: Record<string, unknown>) => ({ slot, skill, when });
+const tactics = [
+  {
+    id: 'pl_kiem_tu_mac_dinh',
+    path: 'kiem_tu',
+    ult: { skill: 'skl_van_kiem_quy_tong', when: { kind: 'ready' } },
+    rules: [
+      rule(0, 'skl_hoanh_kiem_pha_mach', { kind: 'targets_gte', n: 3 }),
+      rule(1, 'skl_thien_kiem_vu', { kind: 'targets_gte', n: 3 }),
+      rule(2, 'skl_phi_kiem_truy_hon', { kind: 'ready' }),
+      rule(3, 'skl_kiem_khi_tram', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_the_tu_mac_dinh',
+    path: 'the_tu',
+    ult: { skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'hp_below', n: 0.5 } },
+    rules: [
+      rule(0, 'skl_kim_chung_tran', { kind: 'hp_below', n: 0.6 }),
+      rule(1, 'skl_thiet_quyen_chan_dia', { kind: 'ready' }),
+      rule(2, 'skl_thiet_bich_xung', { kind: 'ready' }),
+      rule(3, 'skl_tran_son_an', { kind: 'ready' }),
+    ],
+  },
+];
+
+const dir = fileURLToPath(new URL('../data/idle/', import.meta.url));
+const w = (n: string, o: unknown): void => fs.writeFileSync(dir + n + '.json', JSON.stringify(o, null, 2) + '\n');
+w('ores', ores);
+w('blueprints', blueprints);
+w('stages', stages);
+w('bosses', bosses);
+w('tactics', tactics);
+console.log(`idle:gen: ${stages.length} Ải, ${bosses.length} Ải Chủ, ${tactics.length} Pháp Lệnh`);

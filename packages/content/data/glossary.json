@@ -973,23 +973,58 @@
     },
     "ores": {
       "kt_thanh_mach": "Thanh Mạch Thạch",
-      "kt_huyen_thiet": "Huyền Thiết Thạch"
+      "kt_huyen_thiet": "Huyền Thiết Thạch",
+      "kt_xich_luyen": "Xích Luyện Thạch"
     },
     "blueprints": {
-      "dp_kiem_thanh_mach": "Đồ Phổ Thanh Mạch Kiếm",
-      "dp_bao_thanh_mach": "Đồ Phổ Thanh Mạch Bào",
-      "dp_ho_uyen_huyen_thiet": "Đồ Phổ Huyền Thiết Hộ Uyển"
+      "dp_weapon_r0": "Đồ Phổ Pháp Kiếm Thanh Mạch",
+      "dp_robe_r0": "Đồ Phổ Đạo Bào Thanh Mạch",
+      "dp_bracer_r0": "Đồ Phổ Hộ Uyển Thanh Mạch",
+      "dp_boots_r0": "Đồ Phổ Vân Ngoa Thanh Mạch",
+      "dp_belt_r0": "Đồ Phổ Đai Lưng Thanh Mạch",
+      "dp_jade_r0": "Đồ Phổ Ngọc Bội Thanh Mạch",
+      "dp_ring_r0": "Đồ Phổ Giới Chỉ Thanh Mạch",
+      "dp_head_r0": "Đồ Phổ Trang Sức Đầu Thanh Mạch",
+      "dp_weapon_r1": "Đồ Phổ Pháp Kiếm Huyền Thiết",
+      "dp_robe_r1": "Đồ Phổ Đạo Bào Huyền Thiết",
+      "dp_bracer_r1": "Đồ Phổ Hộ Uyển Huyền Thiết",
+      "dp_boots_r1": "Đồ Phổ Vân Ngoa Huyền Thiết",
+      "dp_belt_r1": "Đồ Phổ Đai Lưng Huyền Thiết",
+      "dp_jade_r1": "Đồ Phổ Ngọc Bội Huyền Thiết",
+      "dp_ring_r1": "Đồ Phổ Giới Chỉ Huyền Thiết",
+      "dp_head_r1": "Đồ Phổ Trang Sức Đầu Huyền Thiết",
+      "dp_weapon_r2": "Đồ Phổ Pháp Kiếm Xích Luyện",
+      "dp_robe_r2": "Đồ Phổ Đạo Bào Xích Luyện",
+      "dp_bracer_r2": "Đồ Phổ Hộ Uyển Xích Luyện",
+      "dp_boots_r2": "Đồ Phổ Vân Ngoa Xích Luyện",
+      "dp_belt_r2": "Đồ Phổ Đai Lưng Xích Luyện",
+      "dp_jade_r2": "Đồ Phổ Ngọc Bội Xích Luyện",
+      "dp_ring_r2": "Đồ Phổ Giới Chỉ Xích Luyện",
+      "dp_head_r2": "Đồ Phổ Trang Sức Đầu Xích Luyện"
     },
     "stages": {
-      "ai_ngung_khi_1": "Tập Khí Cốc",
-      "ai_ngung_khi_2": "Thanh Mạch Hạp",
-      "ai_truc_co_1": "Huyền Thiết Nguyên"
+      "ai_nk_1": "Tập Khí Cốc",
+      "ai_nk_2": "Thanh Mạch Hạp",
+      "ai_nk_3": "Thạch Viên Lĩnh",
+      "ai_nk_4": "Kiếm Linh Đài",
+      "ai_nk_5": "Khai Mạch Nguyên",
+      "ai_nk_6": "Hộ Mạch Quan",
+      "ai_nk_7": "Kinh Hoa Quan",
+      "ai_tc_1": "Vân Hạc Nguyên",
+      "ai_tc_2": "Cốt Vệ Đạo",
+      "ai_kd_1": "Thạch Tượng Cốc"
     },
     "bosses": {
-      "ac_han_giao": "Hàn Giao Thủ Ải",
-      "ac_kiem_khoi_10": "Kiếm Khôi Gác Ải",
-      "ac_kiem_khoi": "Kiếm Khôi Phá Cảnh",
-      "ac_huyet_lang_vuong": "Huyết Lang Vương Ải"
+      "ac_nk_1": "Hàn Giao Thủ Ải",
+      "ac_nk_2": "Kiếm Khôi Thủ Ải",
+      "ac_nk_3": "Huyết Lang Vương Thủ Ải",
+      "ac_nk_4": "Thú Mộ Tướng Thủ Ải",
+      "ac_nk_5": "Địa Mạch Long Thủ Ải",
+      "ac_nk_6": "Thạch Tâm Khôi Vương Thủ Ải",
+      "ac_nk_7": "Thôn Mạch Ngô Công Vương Phá Cảnh",
+      "ac_tc_1": "Kính Nguyệt Chân Quân Thủ Ải",
+      "ac_tc_2": "Vân Hải Kinh Vương Phá Cảnh",
+      "ac_kd_1": "Vô Diện Thần Quân Thủ Ải"
     }
   }
 }

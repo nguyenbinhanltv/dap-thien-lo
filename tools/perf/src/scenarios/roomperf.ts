@@ -404,9 +404,12 @@ export default {
       .split(',')
       .filter(Boolean);
     // `--maps`: chỉ đo cảnh bản đồ thật (phiên riêng, không vào phòng tập) ở chỗ đứng đầu tiên của từng level.
+    // `--room v2`: vào Sandbox v2 (`dien_vo_v2`); với `--set sbx` đo bộ cảnh chuẩn đặt cạnh nhau cho CẢ phòng cũ và v2 (cùng quái, cùng máy quay).
+    const v2 = opt('--room', '') === 'v2';
+    const roomLevel = v2 ? 'dien_vo_v2' : 'dien_vo';
     if (!maps.length) {
-      await gm(pg, 'dvt');
-      await waitLevel(pg, 'dien_vo');
+      await gm(pg, v2 ? 'dvt v2' : 'dvt');
+      await waitLevel(pg, roomLevel);
     }
     const backend = await pg.evaluate(() => (window.__game as unknown as { renderer: { backend: { isWebGPUBackend?: boolean } } }).renderer.backend.isWebGPUBackend);
     const rows: Row[] = [];
@@ -418,7 +421,18 @@ export default {
         `[roomperf] ${id.padEnd(26)} ${kind.padEnd(9)} draw ${String(s.drawMax).padStart(3)}  tri ${(s.trisMax / 1000).toFixed(0).padStart(5)}k  CPU ${s.cpuAvg.toFixed(2)}/${s.cpuP95.toFixed(2)} ms  GPU ${s.gpuAvg ?? '—'} ms  tex ${s.texMB} MB  ${s.fps} fps${row.over.length ? '  VƯỢT: ' + row.over.join(', ') : ''}`,
       );
     };
-    for (const sc of maps.length ? [] : LAB_SCENES) {
+    if (opt('--set', '') === 'sbx') {
+      // Bộ cảnh chuẩn của sân khấu: trống, 10 quái thường (đợt), boss; nhân vật bất tử. Máy quay mặc định của phòng.
+      await gm(pg, 'god on', 900);
+      await sleep(1500);
+      push('sbx_trong', 'tĩnh', await measure(pg, seconds));
+      await gm(pg, 'spawn mon_soi_xam 10', 2500);
+      await gm(pg, 'freeze on', 900).catch(() => undefined);
+      push('sbx_dot_10_quai', 'tĩnh', await measure(pg, seconds));
+      await gm(pg, 'spawn boss_huyet_lang_vuong 1', 2500);
+      push('sbx_dot_va_boss', 'tĩnh', await measure(pg, seconds));
+    }
+    for (const sc of maps.length || opt('--set', '') === 'sbx' ? [] : LAB_SCENES) {
       if (only.length && !only.includes(sc.id)) continue;
       await gm(pg, 'scene ' + sc.id, 3500);
       if (sc.act) {
@@ -457,7 +471,7 @@ export default {
         }
       }
     }
-    if (nBots > 0 && !maps.length && (!only.length || only.includes('crowd'))) {
+    if (nBots > 0 && !maps.length && opt('--set', '') !== 'sbx' && (!only.length || only.includes('crowd'))) {
       const key = 'perf' + nBots;
       await gm(pg, 'dvt');
       await waitLevel(pg, 'van_lam');

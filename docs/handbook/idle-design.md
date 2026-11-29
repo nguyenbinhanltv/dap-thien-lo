@@ -120,6 +120,24 @@ Lực chiến (LC)     = k × √(DPSref × EHPref)        // k ≈ 2,5 để nh
 
 **Mục tiêu bảng khuyến nghị:** mỗi Tầng có "LC khuyến nghị" `LCrec(tầng)`; P2 sinh bảng này từ mô phỏng bằng cách tìm LC nhỏ nhất của build tham chiếu thắng ≥ 90% trận.
 
+### 5.2 API đã chốt (P2 PR1)
+
+Mã: `packages/shared/src/idle/` (`simtypes.ts` kiểu, `sim.ts` mô phỏng, `formulas.ts`, `cc.ts`, `rng.ts`; test `sim.test.ts`, bộ dựng test `testkit.ts`).
+
+```ts
+simulateBattle(input: IdleBattleInput): IdleBattleResult
+// input  = { seed, maxSec?, sideA: IdleBuild, sideB: { waves, boss? } | { build }, marks?, noEvents?, startHp?, startMp? }
+// result = { winner: 'A'|'B'|'timeout', ticks, seconds, waveReached, wavesCleared, stats, events }
+```
+
+- `IdleBuild` = snapshot khóa: `stats` (`IdleStatBlock`), `basic` (chuỗi đòn thường), `skills` (`IdleSkill`, giây trong dữ liệu, mô phỏng đổi sang tick), `tactics` (4 khe), `ult`. Cùng kiểu dùng cho phòng thủ Luận Đạo Đài.
+- PvE: `sideB = { waves, boss? }` (quái `IdleEnemy`, Ải Chủ qua `IdleBossRules`: enrage + cơ chế `shield/heal/summon/buff_purge/enrage_dmg`). PvP: `sideB = { build }`. Hết giờ PvE không diệt hết = `timeout` (coi như thua); PvP hết giờ người gọi quyết theo `stats.hpFracA/B`.
+- Mọi thời lượng là số nguyên tick (`TICKS_PER_SEC = 10`); không dùng `Math.random`, chỉ `makeRng(seed)` khởi tạo bộ tích lũy chí mạng. `hashSeed(...)` dựng seed (ví dụ `H(matchId, snapA, snapB)`).
+- Khống chế: `ccStunTicks` (đã quy đổi tick từ ý tưởng `skillv2`): giảm dần hiệu lực 100/50/miễn trong 8 s, tinh anh ×0,5, Ải Chủ miễn.
+- Công thức: `armorFactor`, `ehp`, `idleCombatPower` (= `LC_K × √(DPS × EHP)`), `capStats`, trần chỉ số.
+- Trần trận mặc định (`MAX_SEC`): PvE 120 s cho **cả một lượt Ải-Tầng** (5–8 đợt; sửa so với 60 s ban đầu), Ải Chủ/Tháp 120 s, PvP 90 s.
+- Hạn chế P2 PR1: chiêu `kind` hỗ trợ `damage/aoe/line/dash/taunt/guard/shield/heal/hot`; chưa có `stance/formation/summon/buff/revive`, tài nguyên công pháp (`res`: kiếm ý, huyết khí), chuỗi chiêu (`chain`), hồi chiêu chia sẻ; `idleSkillFrom(SkillDef)` và dữ liệu thật vào PR2.
+
 ## 6. Ải, Ải Chủ, Thí Luyện, Tháp
 
 **Ải** (`StageDef`): một Ải thuộc một đại cảnh giới (`realm` 0–8), thứ tự `order`, `tiers` Tầng (đề xuất 10–40), mỗi tầng 5–8 đợt, đợt cuối tinh anh. Quái/ATK tăng `growth^(tầng−1)` (đề xuất `1,07`); phần thưởng tăng `rewardGrowth^(tầng−1)` (đề xuất `1,05`, thấp hơn để ép người chơi mạnh lên thay vì leo vô hạn). `requires` = Ải phải xong trước.
@@ -199,7 +217,10 @@ thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
 
 - Đọc dữ liệu: `@dtl/content/idle` (`IDLE_DATA`). Kiểm: `idleDataErrors` (`validate.ts`) nối vào `pnpm content:check` (`checkparts/idle.ts`); test `packages/content/src/idle.test.ts`.
 - Tên hiển thị ở `glossary.json` mục `idle` (ores, blueprints, stages, bosses); chuỗi giao diện mới đi qua i18n như thường lệ.
-- Dữ liệu mẫu: 2 Khoáng, 3 Đồ Phổ, 3 Ải (2 Ngưng Khí, 1 Trúc Cơ), 4 Ải Chủ (1 Đột Phá), 2 mẫu Pháp Lệnh (Kiếm tu, Thể tu). Mục tiêu P2 là mở rộng tới 10 Ải + 1 Ải Chủ cho hai hướng tu.
+- Dữ liệu mẫu (P2): 2 Khoáng, 3 Đồ Phổ, **10 Ải** (7 Ngưng Khí, 2 Trúc Cơ, 1 Kết Đan; mỗi Ải 10 Tầng, id `ai_nk_*`, `ai_tc_*`, `ai_kd_1`), **10 Ải Chủ** (Tầng 10 của mỗi Ải; `ac_nk_7` và `ac_tc_2` là Đột Phá), 2 mẫu Pháp Lệnh (Kiếm tu, Thể tu, có khe `ult`). Ải, Ải Chủ, Pháp Lệnh sinh bằng `pnpm idle:gen` (`packages/content/src/idleGen.ts`); sửa số liệu ở đó rồi chạy lại.
+- Dựng trận từ dữ liệu: `packages/content/src/idleBuild.ts` (`refBuild`, `refStatBlock`, `stageBattle`, `bossRun`); adapter `packages/shared/src/idle/adapt.ts` (`idleSkillFrom`, `idleEnemyFrom`, `idleMarkFrom`).
+- Hệ số quái idle `IDLE_ENEMY_SCALE` (HP ×0,3, ATK ×0,15 khởi điểm): quái game cũ cân cho đánh có né nên không dùng nguyên số.
+- `pnpm idle:balance [--paths=kiem_tu,the_tu --q=2 --plus=0 --stage=<id> --tiers=1,5,10 --n=20 --hp= --atk=]`: bảng thắng/thua, thời gian, HP còn lại, DPS/EHP/LC của build tham chiếu và **LC khuyến nghị** (`requiredScale`: hệ số HP+ATK nhỏ nhất để thắng, chia đôi theo log; trận gần như xác định nên tỉ lệ thắng là hàm bậc thang theo sức mạnh).
 - `monsters.json` vào bundle client vẫn không chứa `drops`/`gold`; bảng rơi mới của idle (nếu cần tách) nằm ở data server-only theo quy tắc hiện có.
 
 ## 12. Nhịp tiến triển (mục tiêu)
@@ -217,6 +238,20 @@ Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đ�
 | Tuần 7–10 | ≈ 60 ngày | Anh Biến → Dương Thực (cấp 47); sau đó Luyện lại, Tháp, Luận Đạo, Tông Môn Ải Chủ |
 
 `pnpm idle:progress` (P2) mô phỏng người chơi theo hồ sơ hành vi (chăm 3 lần/ngày, lười 1 lần/ngày…) và so với bảng trên, sai số cho phép ±25%.
+
+### 12.1 Kết quả mô phỏng P2 (G2 đã duyệt, đã sửa 3 điểm)
+
+`pnpm idle:progress [--profile=cham|vua|luoi|all --days=40 --path=kiem_tu|the_tu]` và `pnpm idle:report --out=<file.md>`. Hồ sơ: chăm (4 lần/ngày, 45 phút chủ động), vừa (2 lần, 25 phút), lười (1 lần, 5 phút); offline 8 giờ/lần đăng nhập, hiệu suất 100% (giữ, Q7).
+
+| Mốc | Kiếm tu chăm / vừa / lười | Thể tu chăm / vừa / lười |
+| --- | --- | --- |
+| Ngưng Khí 15 | 2,5 / 3,9 / 9,8 ngày | 2,5 / 4,3 / 9,8 ngày |
+| Trúc Cơ (cấp 19) | 4,3 / 5,9 / 15,8 ngày | 4,8 / 7,9 / 17,8 ngày |
+| Kết Đan (cấp 20) | 4,8 / 6,9 / 16,8 ngày | 5,8 / 16,9 / 19,8 ngày |
+
+Đã sửa theo G2: (1) Thể tu thêm **phản sát thương** (`reflect` 25%, trần 50%), hệ số ATK ×1,2 / HP ×1,4 / DEF ×1,4 và khe 2 dùng `skl_thiet_quyen_chan_dia` khi `ready`; trần PvE 120 s (`MAX_SEC.pve`) và enrage Ải Chủ 90/110 s (thay 75/90); (2) **trang bị rơi** mô hình hóa: mỗi trận thắng 5% rơi một món ô ngẫu nhiên (trọng số phẩm chất `[50,32,14,3.5,0.5,0]`), Ải Chủ lần đầu chắc chắn rơi (`[0,25,50,20,5,0]`), mặc nếu tốt hơn, không thì phân giải thành Khoáng; rèn Luyện Bảo vẫn tự động vào ô yếu nhất (`IdleRewardDef.drop`); (3) giữ `IDLE_ENEMY_SCALE` (HP ×0,3, ATK ×0,15). Thể tu vẫn kẹt ở Ải Chủ Kết Đan 1 (`ac_kd_1`) tới khi có thêm gear: coi là stat-check hợp lệ.
+
+Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Còn chú ý: offline 100% làm hồ sơ chăm gần như cày liên tục, chênh lệch chăm/lười chủ yếu là số lần đăng nhập.
 
 ## 13. Trình bày
 
@@ -253,7 +288,7 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 
 ## 16. Còn mở cho P2
 
-1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance`.
-2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): hai ý có thể tái dùng là giảm dần hiệu lực khống chế và bị động chọn theo bậc 12/20/28, **quy đổi sang tick**; phần nạp/giữ, phản đòn, cửa nối không dùng.
-3. Xung đột tên `Đan Lô` (công trình P7) với chiêu `skl_dan_lo`.
+1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance` (đã có bản khởi điểm, xem 12.1; G2 duyệt).
+2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): giảm dần hiệu lực khống chế đã chép sang `idle/cc.ts` (quy đổi tick, P2 PR1); bị động chọn theo bậc 12/20/28 chưa cần ở P2, sẽ chép từ nhánh của #965 khi làm bị động ở P5; nạp/giữ, phản đòn, cửa nối không dùng.
+3. **Đan Lô** (công trình P7) trùng tên chiêu `skl_dan_lo`: đổi tên công trình, giữ tên chiêu cũ tới khi dữ liệu chiêu cũ bị xóa ở đợt X. Đề xuất: **Luyện Đan Phòng** (ưu tiên, cùng họ "Lò Luyện Bảo") hoặc **Đan Thất**. Chưa làm; chốt khi vào P7 rồi sửa `glossary.json` (`idle.terms.alchemyFurnace`).
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.
