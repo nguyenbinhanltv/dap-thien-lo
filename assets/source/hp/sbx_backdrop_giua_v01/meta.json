@@ -1,0 +1,13 @@
+{
+  "id": "sbx_backdrop_giua_v01",
+  "kind": "backdrop",
+  "source": "codex",
+  "promptHash": "91457d0bf83b",
+  "author": "codex (khử nền chroma + cắt + chuẩn kích thước bằng code: Claude)",
+  "file": "2d/sandbox/sbx_backdrop_giua_v01.png",
+  "license": "dự án sở hữu",
+  "date": "2026-11-30",
+  "color": "neutral",
+  "role": "env",
+  "note": "từ concept e02-phong (artifact phiên -328), lớp giữa: cụm núi xám lục"
+}

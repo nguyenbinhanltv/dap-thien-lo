@@ -115,6 +115,7 @@ import { CloneVis } from './fx/cloneVis';
 import { loadGroundTextures, resolveGroundSet, type GroundTextures } from '../base/groundTextures';
 import { DamageNumbers, Vfx } from './fx/vfx';
 import { loadForgeTextures } from './fx/forgeLoad';
+import { loadSbxBackdrops } from './world/sbxBackdropLoad';
 import { installSpriteKtx2 } from './fx/spriteKtx2';
 import { OffscreenIndicators } from './entities/offscreen';
 import { CameraShake } from './camera/shake';
@@ -795,6 +796,7 @@ export class Game {
     this.post = new PostPipeline(this.renderer, this.scene, this.camera, q);
     this.vfx = new Vfx(this.scene);
     void loadForgeTextures(this.renderer);
+    if (FLAGS.roomV2) void loadSbxBackdrops(this.renderer);
     installSpriteKtx2(this.renderer);
     if (this.iso) this.scene.add(this.iso.ring, this.iso.destMark);
     this.vfx.camera = this.camera;

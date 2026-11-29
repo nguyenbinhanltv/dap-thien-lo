@@ -20,6 +20,8 @@ const VIEWS: { id: string; x: number; z: number; dist?: number; pitch?: number }
   { id: 'cong-buc', x: 1292, z: 1004, dist: 18, pitch: 38 },
   { id: 'cong', x: 1300, z: 1008, dist: 20, pitch: 40 },
   { id: 'bia-den', x: 1280, z: 979, dist: 11, pitch: 30 },
+  // chân trời: nghiêng thấp để thấy ba lớp núi phông vẽ tay (sbx_backdrop_*), chỉ ở `?room=v2`
+  { id: 'chan-troi', x: 1300, z: 985, dist: 34, pitch: 12 },
 ];
 
 export default {
