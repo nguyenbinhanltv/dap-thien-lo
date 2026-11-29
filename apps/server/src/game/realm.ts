@@ -38,7 +38,6 @@ interface RealmHost {
   dismissShadow(id: string): void;
   stopMeditate(p: PlayerEnt): void;
   savePlayer(p: PlayerEnt): void;
-  questEvent(p: PlayerEnt, type: 'level', target: undefined, n: number): void;
   inCombat(p: PlayerEnt): boolean;
   /** Đang tỉ thí: không mở thử thách tâm ma. */
   inDuel(p: PlayerEnt): boolean;
@@ -112,7 +111,6 @@ export class RealmSystem {
     h.sys(p, (byPill ? 'sys.bk_pill_ok' : 'sys.bk_ok') + (top ? '15' : ''), { realm: realmName(lv), to: nextMajorRealmName(lv) }, 'good');
     // Chỉ hiệu ứng lên cấp nhẹ: `tribstart`/`ascend` là cảnh điện ảnh độ kiếp, không dùng cho bình cảnh.
     h.fx({ t: 'levelup', src: p.sid });
-    if (!top) h.questEvent(p, 'level', undefined, lv);
     h.savePlayer(p);
     log.info(`[bk] ${c.name} vượt bình cảnh tầng ${from}${byPill ? ' bằng Phá Cảnh Đan' : ''} → ${lv}`);
   }

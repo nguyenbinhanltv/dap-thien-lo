@@ -21,7 +21,6 @@ import {
 import { LEVELS } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
 import { Character } from '../game/character';
-import { DUNGEON_QUEST_TARGET } from '../game/dungeonquest';
 import { log } from '../log';
 import type { MonEnt, PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
@@ -112,8 +111,6 @@ export class TribulationRoom extends GameRoom {
     const id = tribArrivals.get(p.char.id);
     tribArrivals.delete(p.char.id);
     if (kieuOfLevel(this.levelId) !== null) {
-      // Hook nhiệm vụ `dungeon` của chương 7 (q7_cau_n), cùng đường với phó bản thường.
-      this.sim.questEvent(p, 'dungeon', DUNGEON_QUEST_TARGET[this.levelId], 1);
       if (id) this.kieuStart.set(p.char.id, { stage: chainCleared(p.char.meta, tribDef(id)), at: Date.now() });
     }
     if (!id) {

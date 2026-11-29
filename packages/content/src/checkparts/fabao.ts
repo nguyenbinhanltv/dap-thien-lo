@@ -13,12 +13,9 @@ import {
   ITEM,
   ITEMS,
   LEVELS,
-  MONSTER,
   MONSTERS,
   NPC,
   POSES,
-  QUEST,
-  QUESTS,
   RECIPES,
   MARK,
   PATHS,
@@ -36,7 +33,7 @@ import {
   SPIRIT_UNLOCK_LEVEL,
 } from '@dtl/shared';
 import { PLACE_ID, PLACES } from '../places';
-import { TELE_PAD, terrainOf, questSpot, inPoly } from '@dtl/shared';
+import { terrainOf, inPoly } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
 import { uniqueIds, err, ALL_SKILLS } from './base';
@@ -161,7 +158,7 @@ console.log(`Tổng tu vi Ngưng Khí 1 → viên mãn tầng 15: ${total}`);
   console.log(`Tu vi Trúc Cơ 16–19: ${span(16, 19)}, Kết Đan 20–23: ${span(20, 23)}, Nguyên Anh 24–27: ${span(24, 27)}`);
 }
 console.log(
-  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${QUESTS.length} nhiệm vụ, ${RECIPES.length} công thức, ${POSES.length} pose, ${APPEARANCE.dyes.length} màu áo`,
+  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức, ${POSES.length} pose, ${APPEARANCE.dyes.length} màu áo`,
 );
 
 // E2-H: điểm phụ (`spots`), người đồng hành (`escorts`) và NPC trạm theo glossary.
@@ -193,139 +190,8 @@ console.log(
     if (!n) err(`thiếu NPC ${id}`);
     else if (!LEVELS[n.level ?? 'van_lam']) err(`npc ${id}: level không tồn tại`);
   }
-  // Chuỗi chương 2: q2_* nối đuôi nhau, không đứt (mỗi nhiệm vụ trừ đầu chương đều `requires` một nhiệm vụ có thật).
-  for (const q of QUESTS)
-    if (q.id.startsWith('q2_') && q.id !== 'q2_thu_ha_son' && !q.requires?.startsWith('q2_'))
-      err(`quest ${q.id}: chuỗi chương 2 phải requires một q2_*`);
   // Bộ có trang phục riêng (N-7: hình là model v3; áo mô-đun đã gỡ nên không còn kiểm meta nguồn từng mảnh).
   for (const [set, parts] of Object.entries(OUTFITS)) {
     if (!parts.length) err(`outfits.json: bộ ${set} không có mảnh`);
-  }
-}
-// Chuỗi chương 3 (E3-H): q3_* nối đuôi từ q2_ket_dan tới q3_nguyen_anh; phụ s3_* nhận sau khi vào chương; mọi nhiệm vụ nhận ở NPC có thật.
-{
-  const main3 = [
-    'q3_len_may',
-    'q3_van_hac',
-    'q3_than_thuc',
-    'q3_kinh_linh',
-    'q3_thach_quy',
-    'q3_loi_van',
-    'q3_kinh_nguyet',
-    'q3_kinh_vuong',
-    'q3_nguyen_anh',
-  ];
-  main3.forEach((id, i) => {
-    const q = QUEST.get(id);
-    if (!q) return err(`thiếu nhiệm vụ chính chương 3 ${id}`);
-    const want = i === 0 ? 'q2_ket_dan' : main3[i - 1];
-    if (q.requires !== want) err(`quest ${id}: phải requires ${want}`);
-  });
-  for (const q of QUESTS)
-    if (q.id.startsWith('s3_') && !q.requires?.startsWith('q3_')) err(`quest ${q.id}: phụ chương 3 phải requires một q3_*`);
-  const first = QUEST.get('q3_len_may');
-  if (first && !(first.unlockTele ?? []).includes('vh_tp_hub')) err('q3_len_may phải mở trận vh_tp_hub (unlockTele)');
-  const na = QUEST.get('q3_nguyen_anh');
-  if (na && (na.giver !== 'npc_lam_chieu_dung' || na.turnin !== 'npc_lam_chieu_dung'))
-    err('q3_nguyen_anh phải giao và trả ở npc_lam_chieu_dung');
-  if (na && !na.objectives.some((o) => o.type === 'breakthrough' && o.target === 'nguyen_anh'))
-    err('q3_nguyen_anh phải có mục tiêu breakthrough nguyen_anh');
-}
-
-// Chuỗi chương 4 (E4-H): q4_* nối đuôi từ q3_nguyen_anh tới q4_hoa_than; phụ s4_* nhận sau khi vào chương; mục tiêu chỉ vào điểm/quái có thật.
-{
-  const main4 = [
-    'q4_bac_len',
-    'q4_thach_tuong',
-    'q4_da_minh',
-    'q4_xuat_khieu',
-    'q4_chien_ma',
-    'q4_thu_linh',
-    'q4_than_tang',
-    'q4_tra_mach',
-    'q4_hoa_than',
-  ];
-  main4.forEach((id, i) => {
-    const q = QUEST.get(id);
-    if (!q) return err(`thiếu nhiệm vụ chính chương 4 ${id}`);
-    const want = i === 0 ? 'q3_nguyen_anh' : main4[i - 1];
-    if (q.requires !== want) err(`quest ${id}: phải requires ${want}`);
-  });
-  for (const q of QUESTS)
-    if (q.id.startsWith('s4_') && !q.requires?.startsWith('q4_')) err(`quest ${q.id}: phụ chương 4 phải requires một q4_*`);
-  const first = QUEST.get('q4_bac_len');
-  if (first && !(first.unlockTele ?? []).includes('tk_tp_tram')) err('q4_bac_len phải mở trận tk_tp_tram (unlockTele)');
-  const hn = QUEST.get('q4_hoa_than');
-  if (hn && !hn.objectives.some((o) => o.type === 'breakthrough' && o.target === 'hoa_than'))
-    err('q4_hoa_than phải có mục tiêu breakthrough hoa_than');
-  const tk = at(LEVELS, 'thien_khuyet');
-  for (const q of QUESTS) {
-    if (!q.id.startsWith('q4_') && !q.id.startsWith('s4_')) continue;
-    for (const o of q.objectives) {
-      if (
-        (o.type === 'touch' || o.type === 'scan') &&
-        !tk.pois?.some((p) => p.id === o.target) &&
-        !tk.spots?.some((p) => p.id === o.target)
-      )
-        err(`quest ${q.id}: điểm ${o.target} không có ở thien_khuyet`);
-      if (o.type === 'escort' && !tk.escorts?.some((e) => e.id === o.target))
-        err(`quest ${q.id}: escort ${o.target} không có ở thien_khuyet`);
-      if (o.type === 'scan' && !tk.pois?.some((p) => p.id === o.target))
-        err(`quest ${q.id}: scan ${o.target} phải là poi (spots không hiện trong bản quét)`);
-    }
-  }
-}
-
-// Chuỗi chương 5 (DV3-H): q5_* nối đuôi từ q4_hoa_than; phụ s5_* requires một q5_*; trận mở bằng nhiệm vụ phải kiểm cấp theo level đích.
-{
-  const main5 = [
-    'q5_bac_hanh',
-    'q5_tro_lanh',
-    'q5_then_cai',
-    'q5_cot_loc',
-    'q5_nguc_khuyen',
-    'q5_qua_khich',
-    'q5_xich_tan',
-    'q5_tinh_quang',
-    'q5_thu_khich',
-    'q5_kim_da',
-    'q5_ngu_bia',
-    'q5_anh_bien',
-  ];
-  main5.forEach((id, i) => {
-    const q = QUEST.get(id);
-    if (!q) return err(`thiếu nhiệm vụ chính chương 5 ${id}`);
-    const want = i === 0 ? 'q4_hoa_than' : main5[i - 1];
-    if (q.requires !== want) err(`quest ${id}: phải requires ${want}`);
-    if (i > 0 && (q.minLevel ?? 1) < (QUEST.get(at(main5, i - 1))!.minLevel ?? 1)) err(`quest ${id}: minLevel thấp hơn nhiệm vụ trước`);
-  });
-  for (const q of QUESTS)
-    if (q.id.startsWith('s5_') && !q.requires?.startsWith('q5_')) err(`quest ${q.id}: phụ chương 5 phải requires một q5_*`);
-  const first = QUEST.get('q5_bac_hanh');
-  if (first && !(first.unlockTele ?? []).includes('bh_tp_tram')) err('q5_bac_hanh phải mở trận bh_tp_tram (unlockTele)');
-  const an = QUEST.get('q5_anh_bien');
-  if (an && !an.objectives.some((o) => o.type === 'breakthrough' && o.target === 'anh_bien'))
-    err('q5_anh_bien phải có mục tiêu breakthrough anh_bien');
-  // Server kiểm minLevel của level lúc cấp vé (#213): nhiệm vụ mở trận không được cho nhận sớm hơn cấp vào level đích.
-  for (const q of QUESTS) {
-    for (const id of q.unlockTele ?? []) {
-      const need = LEVELS[TELE_PAD.get(id)?.level ?? '']?.minLevel ?? 1;
-      if ((q.minLevel ?? 1) < need) err(`quest ${q.id}: mở trận ${id} (level cần cấp ${need}) nhưng minLevel chỉ ${q.minLevel ?? 1}`);
-    }
-  }
-  const bh = at(LEVELS, 'bac_hoang');
-  const known = new Set(['npc_to_van_ngu_tk']);
-  for (const q of QUESTS) {
-    if (!q.id.startsWith('q5_') && !q.id.startsWith('s5_')) continue;
-    for (const n of [q.giver, q.turnin])
-      if (!known.has(n) && NPC.get(n)?.level !== 'bac_hoang') err(`quest ${q.id}: NPC ${n} phải đứng ở bac_hoang`);
-    for (const o of q.objectives) {
-      if ((o.type === 'touch' || o.type === 'scan') && !questSpot(bh, o.target))
-        err(`quest ${q.id}: điểm ${o.target} không có ở bac_hoang`);
-      if (o.type === 'scan' && !bh.pois?.some((p) => p.id === o.target)) err(`quest ${q.id}: scan ${o.target} phải là poi`);
-      if (o.type === 'escort' && !bh.escorts?.some((e) => e.id === o.target)) err(`quest ${q.id}: escort ${o.target} không có ở bac_hoang`);
-      if (o.type === 'kill' && MONSTER.has(o.target ?? '') && ![...(bh.camps ?? []), ...(bh.spawns ?? [])].some((c) => c.mon === o.target))
-        err(`quest ${q.id}: quái ${o.target} không có trên bản đồ bac_hoang`);
-    }
   }
 }

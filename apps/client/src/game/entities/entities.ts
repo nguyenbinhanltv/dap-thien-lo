@@ -21,7 +21,7 @@ import {
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
-import { APPEARANCE, SET, MONSTER, NPCS, QUESTS, t, pathOf as PATH_OF_METHOD, questPathOk } from '@dtl/content';
+import { APPEARANCE, SET, MONSTER, NPCS, t, pathOf as PATH_OF_METHOD } from '@dtl/content';
 import { tpPathOf } from '../character/pathTp';
 import { BRAWLER_WEAPON } from '../character/brawlerGear';
 import { giantScale, stepGiant } from './giant';
@@ -33,7 +33,7 @@ import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
 import { bodyClassOf, COTHAN_METHOD, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
 import { type Body, solveSeparation } from './separation';
-import { hashName as hashStr, type EscortMsg, type QuestView } from '@dtl/shared';
+import { hashName as hashStr } from '@dtl/shared';
 import { LABELS, type Label } from './labelBatch';
 import { buildNode, disposeLabel, makeLabel } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
@@ -192,8 +192,6 @@ export class EntityManager {
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
   npcs: NpcVis[] = [];
-  /** Người đồng hành của nhiệm vụ hộ tống (E2-H), theo id `escorts` của level. Không phải NPC tương tác. */
-  escorts = new Map<string, NpcVis>();
   ring: THREE.Mesh;
   /** Công khai cho phòng thử (`__vfxlab.tags`). */
   readonly bars = new HeadBars();
@@ -310,52 +308,6 @@ export class EntityManager {
     this.group.add(LABELS.mesh);
   }
 
-  /** Tin `S.ESCORT`: dựng/dời người đồng hành, hoặc gỡ khi `st` = 0. Server là nguồn vị trí; client chỉ nội suy. */
-  setEscort(m: EscortMsg): void {
-    let e = this.escorts.get(m.id);
-    if (m.st === 0) {
-      if (e) this.removeEscort(m.id);
-      return;
-    }
-    if (!e) {
-      const label = makeLabel(t(`npc.${m.npc}.name`), '#ffe9a8', t(`npc.${m.npc}.title`), '#e8d6a0');
-      label.priority = 2;
-      const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markerNew, transparent: true, depthWrite: false, fog: false }));
-      marker.visible = false;
-      e = {
-        id: m.id,
-        color: '#b89a6a',
-        yaw: m.yaw,
-        model: this.npcModel(m.npc, '#b89a6a'),
-        skinPending: this.npcPending(m.npc),
-        npc: m.npc,
-        label,
-        marker,
-        markerY: 0,
-        x: m.x,
-        y: groundAt(m.x, m.z),
-        z: m.z,
-      };
-      if (!NPC_SKINS[m.npc]?.look) this.npcSkins.addWalk(e.model, m.npc);
-      this.placeNpc(e);
-      this.escorts.set(m.id, e);
-    }
-    e.tx = m.x;
-    e.tz = m.z;
-    e.yaw = m.yaw;
-  }
-
-  private removeEscort(id: string): void {
-    const e = this.escorts.get(id);
-    if (!e) return;
-    e.model.root.remove(e.label, e.marker);
-    e.model.root.removeFromParent();
-    disposeLabel(e.label);
-    e.marker.material.dispose();
-    e.model.dispose();
-    this.escorts.delete(id);
-  }
-
   /** Hero light (C1): mình và đồng đội có viền theo hướng tu + bản sao viền tối khi bị che; còn lại tắt. */
   private updateHero(v: PlayerVis, s: PState, isLocal: boolean, d2Local: number): void {
     const on = this.heroSids !== null && (isLocal || this.heroSids.has(v.sid));
@@ -415,35 +367,6 @@ export class EntityManager {
     n.marker.position.y = n.markerY;
     root.add(n.label, n.marker);
     this.group.add(root);
-  }
-
-  /** Dấu ! / ? trên đầu NPC theo trạng thái nhiệm vụ. */
-  updateQuestMarkers(q: QuestView, level: number, pathId?: string): void {
-    for (const n of this.npcs) {
-      let state = 0;
-      for (const def of QUESTS) {
-        if (q.done.includes(def.id)) continue;
-        const prog = q.active[def.id];
-        if (prog) {
-          if (def.turnin === n.id) {
-            const complete = def.objectives.every((o, i) => (prog[i] ?? 0) >= o.count || (o.type === 'talk' && o.target === n.id));
-            state = Math.max(state, complete ? 3 : 1);
-          }
-        } else if (
-          def.giver === n.id &&
-          questPathOk(def, pathId) &&
-          (!def.requires || q.done.includes(def.requires)) &&
-          (def.minLevel ?? 1) <= level
-        ) {
-          state = Math.max(state, 2);
-        }
-      }
-      n.marker.visible = state > 0;
-      if (state > 0) {
-        n.marker.material.map = state === 3 ? this.markerDone : state === 2 ? this.markerNew : this.markerWait;
-        n.marker.material.needsUpdate = true;
-      }
-    }
   }
 
   update(
@@ -780,38 +703,6 @@ export class EntityManager {
       // LOD/bóng/nhịp mixer của NPC có xương do applyLodBudget quyết định (theo camera, chung suất LOD0).
       n.model.update(dt, { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false });
       if (n.marker.visible) n.marker.position.y = n.markerY + Math.sin(this.time * 3) * 0.12;
-    }
-
-    // ----- người đồng hành hộ tống: trượt tới điểm server báo, bước đi theo quãng đã trượt -----
-    for (const e of this.escorts.values()) {
-      // Model nạp chưa xong lúc dựng (vào Vân Hải khi đang hộ tống, kết nối lại): đổi sang model thật khi xong, như NPC đứng.
-      if (e.skinPending && e.npc && !this.npcPending(e.npc)) {
-        e.skinPending = false;
-        const next = this.npcModel(e.npc, e.color);
-        if (next.constructor !== e.model.constructor) {
-          e.model.root.remove(e.label, e.marker);
-          e.model.root.removeFromParent();
-          e.model.dispose();
-          e.model = next;
-          if (!NPC_SKINS[e.npc]?.look) this.npcSkins.addWalk(e.model, e.npc);
-          this.placeNpc(e);
-        } else next.dispose();
-      }
-      const dx = (e.tx ?? e.x) - e.x;
-      const dz = (e.tz ?? e.z) - e.z;
-      const d = Math.hypot(dx, dz);
-      const step = d > 20 ? d : Math.min(d, Math.max(d * Math.min(1, dt * 6), 0));
-      if (d > 1e-4) {
-        e.x += (dx / d) * step;
-        e.z += (dz / d) * step;
-      }
-      e.y = groundAt(e.x, e.z);
-      e.model.root.position.set(e.x, e.y, e.z);
-      let dy = e.yaw - e.model.root.rotation.y;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      e.model.root.rotation.y += dy * Math.min(1, dt * 8);
-      e.model.update(dt, { speed: step > 1e-3 ? 1.4 : 0, flying: false, meditating: false, dead: false, casting: false, airborne: false });
-      e.label.visible = !this.tagsHidden;
     }
 
     bars.end();
@@ -1215,7 +1106,6 @@ export class EntityManager {
       n.marker.material.dispose();
       n.model.dispose();
     }
-    for (const id of [...this.escorts.keys()]) this.removeEscort(id);
     this.npcSkins.dispose();
     this.markerNew.dispose();
     this.markerDone.dispose();

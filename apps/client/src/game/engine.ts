@@ -42,7 +42,6 @@ import {
   SKILL,
   VARIANTS,
   MONSTERS,
-  QUESTS,
   t,
 } from '@dtl/content';
 import { barWithStance } from '../ui/stanceView';
@@ -1052,7 +1051,7 @@ export class Game {
 
   /** Phòng thử: thanh boss giả đang ép lên HUD (xem `labHudLoad`); null = HUD theo trận thật. */
   labHudBoss: BossInfo | null = null;
-  private labHudSaved: { party: ReturnType<typeof get>['party']; quests: ReturnType<typeof get>['quests'] } | null = null;
+  private labHudSaved: { party: ReturnType<typeof get>['party'] } | null = null;
 
   /**
    * Phòng thử (khu Giao diện): dồn DỮ LIỆU NẶNG NHẤT lên HUD để soi tràn/chồng — tổ đội đủ bốn người (tên dài, một người gục, một người ngoại tuyến),
@@ -1061,13 +1060,13 @@ export class Game {
    */
   labHudLoad(on: boolean): boolean {
     if (!on) {
-      if (this.labHudSaved) set({ party: this.labHudSaved.party, quests: this.labHudSaved.quests });
+      if (this.labHudSaved) set({ party: this.labHudSaved.party });
       this.labHudSaved = null;
       this.labHudBoss = null;
       return true;
     }
     const s = get();
-    if (!this.labHudSaved) this.labHudSaved = { party: s.party, quests: s.quests };
+    if (!this.labHudSaved) this.labHudSaved = { party: s.party };
     const names = LAB_NAMES;
     const roles = ['dps', 'support', 'tank', 'dps'] as const;
     set({
@@ -1089,10 +1088,6 @@ export class Game {
           dead: i === 2,
           bf: i < 2 ? { atk: [2, Date.now() + 600_000], def: [1, Date.now() + 300_000] } : undefined,
         })),
-      },
-      quests: {
-        done: s.quests.done,
-        active: Object.fromEntries(QUESTS.slice(0, 6).map((q) => [q.id, q.objectives.map((o, k) => Math.max(0, (o.count ?? 1) - 1 - k))])),
       },
     });
     const bossDef = MONSTERS.find((m) => m.boss);
@@ -1677,13 +1672,11 @@ export class Game {
 
   openNpc(id: string): void {
     this.setTarget(id, 'npc');
-    this.send(C.TALK, { npc: id });
     set({ npc: id, windows: [] });
   }
 
   // ---------- message từ server ----------
 
-  questMarkersDirty = true;
 
   /** Công pháp của người chơi `id` (mình: theo trạng thái công pháp; người khác: `mt` server gửi) để chọn giọng động tác. */
   methodOfPlayer(id: string): string | undefined {

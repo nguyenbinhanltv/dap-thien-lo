@@ -12,7 +12,6 @@ let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let sqlite: typeof import('../db').sqlite;
 let MONSTER: typeof import('@dtl/content').MONSTER;
-let QUEST: typeof import('@dtl/content').QUEST;
 let SKILL: typeof import('@dtl/content').SKILL;
 let VARIANTS: typeof import('@dtl/content').VARIANTS;
 let lootOf: typeof import('@dtl/content/loot').lootOf;
@@ -23,7 +22,7 @@ beforeAll(async () => {
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite } = await import('../db'));
-  ({ MONSTER, NPC, QUEST, SKILL, VARIANTS } = await import('@dtl/content'));
+  ({ MONSTER, NPC, SKILL, VARIANTS } = await import('@dtl/content'));
   ({ lootOf } = await import('@dtl/content/loot'));
 });
 
@@ -607,12 +606,9 @@ describe('bí tịch: nguồn và luật đổi biến thức (3-6)', () => {
     }
     expect(tags.size).toBeGreaterThanOrEqual(12);
   });
-  it('quái rơi bí tịch; có nhiệm vụ thưởng bí tịch; Dược sư chép bí tịch từ yêu đan + thiết tinh có ledger', () => {
+  it('quái rơi bí tịch; Dược sư chép bí tịch từ yêu đan + thiết tinh có ledger', () => {
     const drops = [...MONSTER.values()].filter((m) => (lootOf(m.id).drops ?? []).some((d) => d.item === SCROLL));
     expect(drops.length).toBeGreaterThanOrEqual(6);
-    expect(QUEST.size).toBeGreaterThan(0);
-    const rewarded = [...QUEST.values()].filter((q) => q.rewards.items?.some((i) => i.id === SCROLL));
-    expect(rewarded.length).toBeGreaterThanOrEqual(5);
     const { sim, p } = setup();
     const npc = NPC.get('npc_duoc_su')!;
     p.move.x = npc.x;

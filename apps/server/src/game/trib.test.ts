@@ -241,16 +241,3 @@ describe('Trúc Cơ bay thấp miễn linh lực', () => {
     }
   });
 });
-
-describe('nhiệm vụ dẫn khí nhập thể (q_dan_khi)', () => {
-  it('đả tọa đủ số giây thì mục tiêu hoàn thành; không đả tọa thì không tiến', () => {
-    const t = setup(1);
-    const tick = t.sim as unknown as { tickPlayer(p: Ent, dt: number): void };
-    t.p.char.quests.active.q_dan_khi = [0];
-    for (let i = 0; i < 20; i++) tick.tickPlayer(t.p, 1);
-    expect(t.p.char.quests.active.q_dan_khi[0]).toBe(0);
-    t.p.meditating = true;
-    for (let i = 0; i < 10; i++) tick.tickPlayer(t.p, 1);
-    expect(t.p.char.questComplete('q_dan_khi')).toBe(true);
-  });
-});

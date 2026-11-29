@@ -764,49 +764,6 @@ export interface SkillDef {
   res?: SkillRes;
 }
 
-/**
- * E2-H: `touch` (đứng trong `TOUCH_R` của điểm đáng chú ý `target` = id `pois` của level), `scan` (quét bằng thần thức E2-E, phím V: điểm `target`
- * nằm trong bán kính quét; cần Kết Đan), `escort` (đưa người đồng hành `target` = id `escorts` của level tới nơi). Cả ba do server quyết định.
- * `enhance` (M-5): món trang bị đạt +count (lấy mức cao nhất, như `level`); `dungeon`: vào Kiếm Trủng; `duel`: hoàn tất một trận tỉ thí.
- */
-export type ObjectiveType =
-  | 'kill'
-  | 'gather'
-  | 'craft'
-  | 'level'
-  | 'talk'
-  | 'fly'
-  | 'breakthrough'
-  | 'enhance'
-  | 'dungeon'
-  | 'duel'
-  | 'meditate'
-  | 'scan'
-  | 'escort'
-  | 'touch'
-  | 'clone';
-
-export interface ObjectiveDef {
-  type: ObjectiveType;
-  /** id quái / vật phẩm / npc; với 'level' là số cảnh giới. */
-  target?: string;
-  count: number;
-}
-
-export interface QuestDef {
-  id: string;
-  giver: string;
-  turnin: string;
-  requires?: string;
-  minLevel?: number;
-  objectives: ObjectiveDef[];
-  rewards: { xp: number; gold: number; items?: { id: string; n: number }[] };
-  /** Id Truyền Tống Trận mở khóa ngay khi nhận nhiệm vụ (E2-H: `dm_tp_tram` ở nhiệm vụ đầu chương 2). */
-  unlockTele?: string[];
-  /** Nhánh theo Hướng tu (id trong paths.json): chỉ người đang tu hướng này mới nhận được (kiểm ở lúc nhận, `questPathOk`). */
-  path?: string;
-}
-
 export interface RecipeDef {
   id: string;
   npc: string;
@@ -1246,10 +1203,4 @@ export interface CharView {
   trial: number;
   /** Giây còn phải đợi mới thử lại thử thách (0 = thử được). */
   retry: number;
-}
-
-export interface QuestView {
-  /** id nhiệm vụ đang làm → tiến độ từng mục tiêu. */
-  active: Record<string, number[]>;
-  done: string[];
 }

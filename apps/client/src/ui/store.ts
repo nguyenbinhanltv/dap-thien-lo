@@ -12,7 +12,6 @@ import type {
   MethodMsg,
   PartyMsg,
   RecapMsg,
-  QuestView,
   SpiritHit,
   WardrobeMsg,
   KieuBoardMsg,
@@ -254,7 +253,6 @@ interface UIState {
   wardrobe: WardrobeMsg;
   /** Bảng Thiên Lộ (`S.KIEU_BOARD`), null = chưa xin. */
   kieuBoard: KieuBoardMsg | null;
-  quests: QuestView;
   hp: number;
   mhp: number;
   mp: number;
@@ -348,8 +346,6 @@ interface UIState {
   chatSize: { w: number; h: number } | null;
   /** Chỉ báo ngoài màn hình (M4-15) bật/tắt trong Cài đặt. */
   offscreen: boolean;
-  /** Nhiệm vụ đang theo dõi (chỉ báo ngoài màn hình trỏ tới đích của nó); '' = nhiệm vụ đầu tiên trong danh sách. */
-  trackQuest: string;
   /** Ô chiêu đang chờ hết GCD để gửi (M1-11), -1 nếu không có. */
   queuedSkill: number;
   /** Công pháp: cấp chiêu, biến thức, kiếm ý/thế, vòng sạc (server gửi). null = chưa nhận. */
@@ -402,7 +398,6 @@ export const useUI = create<UIState>(() => ({
   equip: {},
   wardrobe: { owned: [], look: { over: {} } },
   kieuBoard: null,
-  quests: { active: {}, done: [] },
   hp: 1,
   mhp: 1,
   mp: 0,
@@ -467,7 +462,6 @@ export const useUI = create<UIState>(() => ({
   chatCollapsed: localStorage.getItem('dtl.chatCollapsed') === '1',
   chatTab: readChatTab(),
   chatSize: readChatSize(),
-  trackQuest: localStorage.getItem('dtl.trackQuest') ?? '',
   queuedSkill: -1,
   method: null,
   methodOff: 0,
@@ -606,12 +600,6 @@ useUI.subscribe((s, prev) => {
   if (now) sfx('ui_open', 0.8);
   else sfx('ui_close', 0.8);
 });
-
-export function setTrackQuest(id: string): void {
-  if (id) localStorage.setItem('dtl.trackQuest', id);
-  else localStorage.removeItem('dtl.trackQuest');
-  useUI.setState({ trackQuest: id });
-}
 
 export const set = useUI.setState;
 export const get = useUI.getState;
