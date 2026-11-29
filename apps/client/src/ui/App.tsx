@@ -266,7 +266,8 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
     return () => window.clearInterval(id);
   }, []);
   const place = (() => {
-    const k = placeKey(lastLevel(), lastZoneArt(), hasString);
+    // game idle: nơi đến luôn là Đài Thí Luyện (không phải Thung Lũng Thanh Phong của MMORPG cũ)
+    const k = FLAGS.gameIdle ? 'idle.remote.place' : placeKey(lastLevel(), lastZoneArt(), hasString);
     return hasString(k) ? t(k) : '';
   })();
   const done = useRef(onDone);
@@ -477,9 +478,12 @@ export function App() {
     <>
       {title && (
         <div className="title-screen">
-          <div className="ts-sub">
-            <Calli k={phase === 'login' ? 'ui.subtitle' : regional('ui.subtitle')} em={3.7} />
-          </div>
+          {/* game idle: phụ đề thư pháp "Vân Lam Sơn Mạch" chỉ ở màn đăng nhập; lúc tải bỏ (chưa có bản vẽ riêng cho Đài Thí Luyện) */}
+          {(phase === 'login' || !FLAGS.gameIdle) && (
+            <div className="ts-sub">
+              <Calli k={phase === 'login' ? 'ui.subtitle' : regional('ui.subtitle')} em={3.7} />
+            </div>
+          )}
           {phase === 'login' && <Login />}
           {(phase === 'connecting' || phase === 'loading' || phase === 'game') && <LoadingPanel onDone={() => setTitle(false)} />}
           {phase === 'error' && <ErrorPanel text={error} />}

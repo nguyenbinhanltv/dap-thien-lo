@@ -105,6 +105,8 @@ export interface IdleApi {
   setPath?(path: string): Maybe<ApiResult>;
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
+  /** Tình trạng kết nối (chỉ bản server thật): `ok` / `retrying` (đang nối lại) / `lost` (hết lần thử). */
+  readonly link?: { status(): 'ok' | 'retrying' | 'lost'; subscribe(fn: () => void): () => void };
   /** Luận Đạo Đài (P6): có thì IdleApp hiện tab Luận Đạo. */
   arena?: ArenaApi;
 }
