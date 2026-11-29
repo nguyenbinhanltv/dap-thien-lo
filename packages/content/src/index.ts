@@ -8,6 +8,10 @@ import {
   isEquipSlot,
   majorRealmOf,
   registerTerrain,
+  registerCollision,
+  terrainOf,
+  DIEN_VO_V2_LEVEL,
+  dienVoV2Shapes,
   resolveSkill,
   type BranchPicks,
   type CloneMethodDef,
@@ -125,6 +129,8 @@ import kimDaCungAssetsJson from '../data/levels/kim_da_cung.assets.json';
 import luyenThanJson from '../data/levels/luyen_than.json';
 import dienVoJson from '../data/levels/dien_vo.json';
 import dienVoAssetsJson from '../data/levels/dien_vo.assets.json';
+import dienVoV2Json from '../data/levels/dien_vo_v2.json';
+import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
 import luyenThanAssetsJson from '../data/levels/luyen_than.assets.json';
 import starsJson from '../data/stars.json';
 import doKiepAssetsJson from '../data/levels/do_kiep.assets.json';
@@ -357,6 +363,7 @@ export const LEVELS: Record<string, LevelDef> = {
   kim_da_cung: kimDaCungJson as LevelDef,
   luyen_than: luyenThanJson as LevelDef,
   dien_vo: dienVoJson as LevelDef,
+  dien_vo_v2: dienVoV2Json as LevelDef,
 };
 // Địa hình dữ liệu hóa của bản đồ mở rộng (E2-A): đăng ký khi nạp @dtl/content để server, client và công cụ cùng thấy `terrainOf('doan_mach')`.
 registerTerrain(doanMachTerrainJson as unknown as TerrainDef);
@@ -366,6 +373,8 @@ registerTerrain(vanDinhTerrainJson as unknown as TerrainDef); // TN-3: Vấn Đ�
 registerTerrain(cuuKieuTerrainJson as unknown as TerrainDef); // TN-7: Thiên Lộ Giới (chương 7, Cửu Kiều)
 registerTerrain(xichTanTerrainJson as unknown as TerrainDef); // DV-3K: hẻm núi phó bản Xích Tẫn Khích
 registerTerrain(vanHaiTerrainJson as unknown as TerrainDef); // E3-A/E3-N: đảo nổi, cầu xích, sàn mây
+// Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
+registerCollision(DIEN_VO_V2_LEVEL, dienVoV2Shapes(terrainOf(DIEN_VO_V2_LEVEL).groundAt));
 /** Asset client theo level (`levels/<id>.assets.json`, E1-D). */
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   van_lam: vanLamAssetsJson as LevelAssets,
@@ -395,6 +404,7 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   kim_da_cung: kimDaCungAssetsJson as LevelAssets,
   luyen_than: luyenThanAssetsJson as LevelAssets,
   dien_vo: dienVoAssetsJson as LevelAssets,
+  dien_vo_v2: dienVoV2AssetsJson as LevelAssets,
 };
 // Mood và lớp prop sàn phòng cầu Cửu Kiều (TN-7): bảng `KIEU_MOOD` (sinh bởi tools/maps/gen-kieu-arena.mjs) ghi đè `assets.mood` để cầu 3–9 (level thêm sau) tự theo.
 for (const [id, a] of Object.entries(LEVEL_ASSETS)) {
