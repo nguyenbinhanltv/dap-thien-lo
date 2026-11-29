@@ -21,6 +21,7 @@ import { runBag } from './security/bag';
 import { runWardrobe } from './security/wardrobe';
 import { runKieu } from './security/kieu';
 import { runRatelimit } from './security/ratelimit';
+import { runIdle } from './security/idle';
 import { testParamsChecks } from './security/testparams';
 import { type Ctx, gmAck, join, M, P, stats, W } from './security/lib';
 
@@ -67,6 +68,12 @@ async function main() {
     console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
     process.exit(stats.failed ? 1 : 0);
   }
+  // SECURITY_ONLY=idle: chỉ chạy bài hub game idle (P4).
+  if (process.env.SECURITY_ONLY === 'idle') {
+    await runIdle();
+    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
+    process.exit(stats.failed ? 1 : 0);
+  }
   // SECURITY_ONLY=kieu: chỉ chạy bài Cửu Kiều (TN-7).
   if (process.env.SECURITY_ONLY === 'kieu') {
     await runKieu();
@@ -96,6 +103,7 @@ async function main() {
   await runBag(ctx);
   await runWardrobe(ctx);
   await runKieu(ctx);
+  await runIdle();
   await runRatelimit(ctx);
   console.log(stats.failed ? `\n${stats.failed} mục HỎNG` : '\nTất cả đều ĐẠT');
   process.exit(stats.failed ? 1 : 0);

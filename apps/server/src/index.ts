@@ -8,10 +8,12 @@ import { config } from './config';
 import { startDevReload } from './devReload';
 import { sqlite } from './db';
 import { installHttpRateLimit } from './ratelimit';
-import { dungeonRoomName, ROOM_TRIBULATION, TRIB_LEVEL, tribRoomNameOf, worldRoomName } from '@dtl/shared';
+import { dungeonRoomName, ROOM_IDLE, ROOM_TRIBULATION, TRIB_LEVEL, tribRoomNameOf, worldRoomName } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import { activeRooms, defineDungeon, defineTribulation, defineWorld, onlineCount, TribulationRoom } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
+import { IdleRoom } from './rooms/idle';
+import { idleService } from './idle';
 import { log } from './log';
 
 const MIME: Record<string, string> = {
@@ -50,7 +52,7 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       ...(r.sim.prof.enabled ? { prof: r.sim.prof.report() } : {}),
     }));
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, online: onlineCount(), rooms }));
+    res.end(JSON.stringify({ ok: true, online: onlineCount(), rooms, ...(config.idle ? { idle: idleService.stats() } : {}) }));
     return;
   }
   const dist = config.clientDist;
@@ -121,6 +123,9 @@ gameServer.define(ROOM_TRIBULATION, TribulationRoom).filterBy(['tribRoom']);
 for (const lv of Object.values(LEVELS)) {
   if (lv.tribulation && lv.id !== TRIB_LEVEL) gameServer.define(tribRoomNameOf(lv.id), defineTribulation(lv.id)).filterBy(['tribRoom']);
 }
+
+// Hub game idle (P4, `?game=idle`): một room cho cả nhóm; xác thực ở onAuth, tin đi qua parseIdleMsg.
+if (config.idle) gameServer.define(ROOM_IDLE, IdleRoom);
 
 await gameServer.listen(config.port);
 // Diễn Võ Trường V3: nạp lại dữ liệu tức thì, chỉ khi đăng nhập thử đang bật (máy phát triển); production trả null.

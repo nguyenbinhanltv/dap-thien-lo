@@ -281,6 +281,14 @@ apps/client/src/            (P3) cảnh sân khấu, trình phát nhật ký, ui
 
 Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một room `HubRoom` Colyseus (xác thực Google, chat, bảng vàng, phát nhật ký); các lệnh (`farm.start`, `forge`, `pvp.attack`…) đi qua tin nhắn có `reqId`. DB: thu gọn `characters` (bỏ vị trí/phòng/quest), thêm `blueprints`, `stage_progress`, `pvp_*`; `DATA_VERSION` +1; reset tiến trình có sao lưu (Q1). Chi tiết bảng ở kế hoạch gốc, mục 6.3.
 
+### 14.1 Server idle đã có (P4 PR2)
+
+- **Giao thức** `packages/shared/src/idle/protocol.ts`: client → server `idle.state`, `idle.farm.start {stage,tier}`, `idle.farm.stop`, `idle.tactics {tactics,ult?}`, `idle.forge {slot,count≤3}`, `idle.km {line}`, `idle.boss {stage,tier}` (mỗi tin có `reqId`); server → client `idle.s.state` (ảnh chụp đầy đủ, gồm LC), `idle.s.res {reqId,ok,err?}`, `idle.s.battle` (nhật ký + `entities` để phát lại, phần thưởng thực nhận, `nextInSec`). Mọi tin qua `parseIdleMsg` (id `[a-z0-9_]`, số nguyên trong miền, bỏ trường thừa).
+- **IdleService** (`apps/server/src/idle/service.ts`): giữ phiên theo nhân vật, tick 500 ms chạy trận cày đến hạn (một trận chính thức mỗi `seconds + 3 s`), chạy Ải Chủ theo ý định (giãn cách 3 s), rèn, Kinh Mạch, đổi Pháp Lệnh (chỉ chiêu của hướng tu đã mở). Mỗi thay đổi: clone trạng thái → áp → `IdleStore.commit` (kiểm `expectSeq`, khóa `<kind>:<charId>:<seq>`, delta sổ cái); commit lệch thì hủy phiên.
+- **HubRoom** `idle` (`apps/server/src/rooms/idle.ts`): xác thực bằng `GameRoom.onAuth` (cùng tài khoản/nhân vật), token bucket 20 tin dồn + 8/giây mỗi client, 30 tin hỏng thì ngắt (4001), một nhân vật một phiên (4002). Bật mặc định, `IDLE_ENABLED=0` để tắt; `/health` có `idle: {sessions, farming, battles, avgBattleMs}`.
+- **Giao diện cho worker DB**: `IdleStore { load(charId), commit({charId, kind, expectSeq, state, delta, key}) }` ở `apps/server/src/idle/store.ts` (hiện `MemoryIdleStore`, mất khi khởi động lại); `settleOffline?(st, now)` truyền vào `IdleServiceDeps` để thu hoạch offline; thay `createIdleStore()` trong `apps/server/src/idle/index.ts` bằng bản SQLite (một transaction: trạng thái + sổ cái + khóa idempotency). Trạng thái lưu là `IdleCharState` (`packages/shared/src/idle/economy.ts`, JSON được, có `seq`).
+- **Kiểm**: `apps/server/src/idle/service.test.ts` (11 test), `packages/shared/src/idle/protocol.test.ts`, bot bảo mật `SECURITY_ONLY=idle pnpm --filter @dtl/bot-client security http://localhost:<cổng>` (29 mục: ý định sai, trường thừa, reqId lặp, mạo danh, hai phiên, dồn dập, tin rác).
+
 ## 15. Lộ trình và cổng
 
 | Phase | Nội dung | Cổng |

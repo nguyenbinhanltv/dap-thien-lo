@@ -23,7 +23,7 @@ import {
 import { ITEM_SYS } from './index';
 import { IDLE_BOSSES, IDLE_DATA, IDLE_STAGES } from './idle';
 import { bossRun, refBuild, stageBattle, type IdleMeridian } from './idleBuild';
-import { lcOf, requiredScale } from './idleBalance';
+import { lcOf, requiredScale } from './idleMeasure';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 

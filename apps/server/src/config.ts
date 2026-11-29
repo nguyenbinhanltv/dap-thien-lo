@@ -42,6 +42,8 @@ export const config = {
   clientDist: path.join(REPO_ROOT, 'apps', 'client', 'dist'),
   /** Số người tối đa mỗi kênh của bản đồ thế giới. Đầy thì tự mở kênh mới. */
   maxClients: Math.max(1, Number(process.env.MAX_CLIENTS ?? 50)),
+  /** Bật room hub idle (`idle`). IDLE_ENABLED=0 để tắt. */
+  idle: process.env.IDLE_ENABLED !== '0',
   /**
    * Giới hạn tần suất theo IP cho POST /matchmake và bắt tay WebSocket (mỗi loại một xô).
    * RATE_LIMIT_BURST (mặc định 40), RATE_LIMIT_PER_MIN (20), TRUST_PROXY=1 để đọc X-Forwarded-For,

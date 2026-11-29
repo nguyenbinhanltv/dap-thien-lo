@@ -1,0 +1,137 @@
+// Bài kiểm tra bảo mật: hub game idle (P4). Client giả mạo/lạm dụng giao thức; server phải từ chối, không đổi trạng thái, không tin số liệu từ client.
+import { Client, type Room } from 'colyseus.js';
+import { IDLE_C, IDLE_S, ROOM_IDLE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { WS, W, check, tag, waitUntil } from './lib';
+
+interface Sess {
+  client: Client;
+  room: Room;
+  state: () => IdleViewState | null;
+  res: Map<number, IdleRes>;
+  battles: IdleBattleMsg[];
+  closed: () => number | null;
+}
+
+async function joinIdle(name: string, path = 'kiem_tu'): Promise<Sess> {
+  const client = new Client(WS);
+  const room = await client.joinOrCreate(ROOM_IDLE, { dev: name, path });
+  let st: IdleViewState | null = null;
+  let code: number | null = null;
+  const res = new Map<number, IdleRes>();
+  const battles: IdleBattleMsg[] = [];
+  room.onMessage(IDLE_S.STATE, (s: IdleViewState) => (st = s));
+  room.onMessage(IDLE_S.RES, (r: IdleRes) => res.set(r.reqId, r));
+  room.onMessage(IDLE_S.BATTLE, (b: IdleBattleMsg) => battles.push(b));
+  room.onMessage('*', () => {});
+  room.onLeave((c) => (code = c));
+  await waitUntil(() => st !== null);
+  return { client, room, state: () => st, res, battles, closed: () => code };
+}
+
+let req = 1;
+async function ask(s: Sess, type: string, payload: Record<string, unknown>): Promise<IdleRes | undefined> {
+  const reqId = req++;
+  s.room.send(type, { reqId, ...payload });
+  await waitUntil(() => s.res.has(reqId), 3000);
+  return s.res.get(reqId);
+}
+
+export async function runIdle(): Promise<void> {
+  const name = `idle${tag}`;
+  const s = await joinIdle(name);
+  const st0 = s.state();
+  check('idle: vào hub nhận trạng thái ban đầu', !!st0 && st0.level === 1 && st0.linhThach === 0 && st0.farm === null);
+
+  // 1. Ý định không hợp lệ bị từ chối bằng mã lỗi, trạng thái giữ nguyên
+  const bad: [string, Record<string, unknown>, string][] = [
+    [IDLE_C.FARM_START, { stage: 'ai_nk_2', tier: 1 }, 'locked'],
+    [IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 5 }, 'tier'],
+    [IDLE_C.FARM_START, { stage: 'khong_co', tier: 1 }, 'locked'],
+    [IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: -3 }, 'bad_msg'],
+    [IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1.5 }, 'bad_msg'],
+    [IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1e12 }, 'bad_msg'],
+    [IDLE_C.FARM_START, { stage: '../../etc', tier: 1 }, 'bad_msg'],
+    [IDLE_C.FARM_START, { stage: { $ne: 1 }, tier: 1 }, 'bad_msg'],
+    [IDLE_C.BOSS, { stage: 'ai_nk_1', tier: 10 }, 'tier'],
+    [IDLE_C.FORGE, { slot: 'weapon', count: 1 }, 'locked'],
+    [IDLE_C.FORGE, { slot: 'weapon', count: 1000 }, 'bad_msg'],
+    [IDLE_C.FORGE, { slot: 'artifact', count: 1 }, 'bad_msg'],
+    [IDLE_C.KM, { line: 'cong' }, 'linh_thach'],
+    [IDLE_C.KM, { line: '__proto__' }, 'bad_msg'],
+    [IDLE_C.FARM_STOP, {}, 'no_farm'],
+    [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
+    [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
+  ];
+  for (const [type, payload, err] of bad) {
+    const r = await ask(s, type, payload);
+    check(`idle: ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
+  const st1 = s.state();
+  check('idle: ý định sai không đổi trạng thái', !!st1 && st1.linhThach === 0 && st1.tuVi === 0 && st1.farm === null);
+
+  // 2. Trường thừa (gold, reward…) bị bỏ qua; thưởng chỉ do server tính
+  const r = await ask(s, IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1, gold: 999999, linhThach: 999999, tuVi: 999999, reward: { tuVi: 1e9 }, level: 47 });
+  check('idle: bắt đầu cày hợp lệ (trường thừa bị bỏ)', !!r && r.ok, JSON.stringify(r));
+  const got = await waitUntil(() => s.battles.length >= 1, 8000);
+  check('idle: server chạy trận và gửi nhật ký', got && (s.battles[0]?.events.length ?? 0) > 5);
+  const st2 = s.state();
+  check('idle: thưởng chỉ do server tính (không nhận số của client)', !!st2 && st2.linhThach < 100 && st2.tuVi < 100 && st2.level === 1, JSON.stringify(st2 && { l: st2.level, t: st2.tuVi, lt: st2.linhThach }));
+
+  // 3. Gửi lại cùng reqId: không áp hai lần
+  s.room.send(IDLE_C.FARM_STOP, { reqId: 777 });
+  await waitUntil(() => s.res.has(777), 3000);
+  const first = s.res.get(777);
+  s.res.delete(777);
+  s.room.send(IDLE_C.FARM_STOP, { reqId: 777 });
+  await waitUntil(() => s.res.has(777), 3000);
+  check('idle: gửi lại cùng reqId nhận cùng kết quả (idempotent)', !!first?.ok && JSON.stringify(s.res.get(777)) === JSON.stringify(first));
+
+  // 4. Tin của loại server / tin lạ không làm gì và không làm sập
+  s.room.send(IDLE_S.STATE, { level: 47 });
+  s.room.send('idle.s.battle', {});
+  s.room.send('chat', { m: 'x' });
+  await W(300);
+  check('idle: tin loại server/loại lạ bị bỏ qua', s.state()?.level === 1 && s.closed() === null);
+
+  // 5. Mạo danh: không có thông tin đăng nhập hợp lệ thì không vào được
+  let denied = false;
+  try {
+    const c = new Client(WS);
+    await c.joinOrCreate(ROOM_IDLE, {});
+  } catch {
+    denied = true;
+  }
+  check('idle: không đăng nhập thì không vào được hub', denied);
+
+  // 6. Một nhân vật một phiên: đăng nhập lần hai đẩy phiên cũ
+  const s2 = await joinIdle(name);
+  const kicked = await waitUntil(() => s.closed() !== null, 4000);
+  check('idle: đăng nhập lần hai thay phiên cũ (đóng mã 4002)', kicked && s.closed() === 4002, String(s.closed()));
+  check('idle: phiên mới vẫn dùng được', s2.state()?.level === 1);
+
+  // 7. Gửi dồn dập: bị giới hạn tần suất rồi ngắt
+  let rate = 0;
+  s2.room.onMessage(IDLE_S.RES, (x: IdleRes) => {
+    if (x.err === 'rate') rate++;
+  });
+  for (let i = 0; i < 200; i++) s2.room.send(IDLE_C.KM, { reqId: 50_000 + i, line: 'cong' });
+  await waitUntil(() => rate > 0, 3000);
+  check('idle: gửi dồn dập bị trả lỗi rate', rate > 0, `rate=${rate}`);
+  const dropped = await waitUntil(() => s2.closed() !== null, 4000);
+  check('idle: lạm dụng kéo dài bị ngắt kết nối (4001)', dropped && s2.closed() === 4001, String(s2.closed()));
+
+  // 8. Tin rác (không phải đối tượng) nhiều lần cũng bị ngắt, server vẫn sống
+  const s3 = await joinIdle(`${name}b`);
+  for (let i = 0; i < 60; i++) s3.room.send(IDLE_C.FARM_START, 'rác');
+  const kicked3 = await waitUntil(() => s3.closed() !== null, 4000);
+  check('idle: tin rác lặp lại bị ngắt (4001)', kicked3 && s3.closed() === 4001, String(s3.closed()));
+  const h = await fetch(WS.replace(/^ws/, 'http') + '/health');
+  check('idle: server vẫn khỏe sau các đòn thử', h.ok);
+  for (const x of [s2, s3]) {
+    try {
+      await x.room.leave();
+    } catch {
+      /* đã đóng */
+    }
+  }
+}
