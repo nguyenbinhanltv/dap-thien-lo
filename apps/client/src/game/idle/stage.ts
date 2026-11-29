@@ -28,6 +28,11 @@ const PSTATE_KEYS = [
 /** Nghỉ giữa hai trận khi chạy liên tục (giây thật). */
 const GAP_SEC = 1.6;
 
+/** Công pháp đầu tiên của hướng tu `path` (để engine chọn màu/âm đòn theo hướng). */
+function methodOfPath(path: string): string | undefined {
+  return METHODS.find((m) => pathOf(m.id)?.id === path)?.id;
+}
+
 /** Cảnh giới của Ải theo id (`ai_nk_*` Ngưng Khí, `ai_tc_*` Trúc Cơ, còn lại Kết Đan trở lên) → chọn bài nền. */
 export function realmOfStage(id: string | undefined): number {
   if (!id || id.startsWith('ai_nk')) return 0;
@@ -273,6 +278,8 @@ export class IdleStage {
       ps.z = a.z;
       ps.y = groundAt(a.x, a.z);
       ps.yaw = a.yaw;
+      // công pháp theo hướng tu của trận → vệt va, âm và hào quang trúng đòn đúng màu hướng (không có thì VFX chung)
+      if (this.run.path) ps.mt = methodOfPath(this.run.path) ?? ps.mt;
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
       ps.fl = a.alive ? 0 : PF_DEAD;
@@ -291,7 +298,7 @@ export class IdleStage {
       // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot (không mặc đồ của mình), bộ màu khác mình
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
       ps.g = pv.oppGender;
-      ps.mt = METHODS.find((m) => pathOf(m.id)?.id === pv.oppPath)?.id ?? '';
+      ps.mt = methodOfPath(pv.oppPath) ?? '';
       ps.sk = '';
       ps.sa = '';
       ps.sn = '';
