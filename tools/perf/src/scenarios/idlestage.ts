@@ -73,6 +73,18 @@ export default {
       }
       return;
     }
+    // Nhân vật mới: màn chọn hướng tu che sân khấu. `--picker 1` chụp nó; rồi bấm chọn (Kiếm tu mặc định) để vào sân khấu.
+    {
+      const go = pg.locator('[data-testid="idle-path-go"]');
+      if (await go.isVisible({ timeout: 4000 }).catch(() => false)) {
+        if (opt('--picker', '0') === '1') {
+          await pg.waitForTimeout(500);
+          await snap(pg, r.out, 'path-picker.png');
+        }
+        await go.click();
+        await pg.waitForTimeout(5000);
+      }
+    }
     if (opt('--pvp', '0') === '1') {
       // Luận Đạo thử (hai lượt đổi bên): nạp trận mock rồi đưa lên sân khấu ngay tại thời điểm này
       await pg.evaluate(async () => {
@@ -82,6 +94,20 @@ export default {
         const feed = (await import(/* @vite-ignore */ fp)) as { runsFromPvp(m: unknown): unknown };
         (window as unknown as { __idle: { startPvp(r: unknown): void } }).__idle.startPvp(feed.runsFromPvp(await mock.mockPvp()));
       });
+    }
+    if (opt('--mech', '0') === '1') {
+      // Dấu hiệu cơ chế Ải Chủ (mechFx.ts): kích từng loại tại boss (xóa khiên: tại mình) rồi chụp 0,3 s sau; dùng với --boss 1
+      await pg.waitForTimeout(6000);
+      console.log('[mech] ents', JSON.stringify(await pg.evaluate(() => (window as unknown as { __idle: { player: { ents: { idx: number; side: string; boss: boolean; alive: boolean; visible: boolean }[] } } }).__idle.player.ents.map((e) => [e.idx, e.side, e.boss, e.alive, e.visible]))));
+      for (const kind of ['summon', 'buff_purge', 'enrage_dmg', 'shield', 'heal']) {
+        await pg.evaluate((k) => {
+          const d = (window as unknown as { __idle: { mechFx(k: string, i: number): void; player: { ents: { idx: number; side: string; visible: boolean; boss: boolean; alive: boolean }[] } } }).__idle;
+          d.mechFx(k, (d.player.ents.find((e) => e.boss && e.alive) ?? d.player.ents.find((e) => e.side === 'B' && e.alive && e.visible))?.idx ?? -1);
+        }, kind);
+        await pg.waitForTimeout(350);
+        await snap(pg, r.out, `mech-${kind}.png`);
+        await pg.waitForTimeout(2500);
+      }
     }
     if (opt('--trace', '0') === '1') {
       // nhật ký nhãn trận/đợt/thời gian mỗi giây (xem Luận Đạo: lượt, đổi trận)

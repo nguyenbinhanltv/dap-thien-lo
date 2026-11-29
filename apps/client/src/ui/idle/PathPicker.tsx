@@ -6,8 +6,8 @@ import { Button } from '../u2/win';
 import type { IdleApi } from './api';
 import { I, skillName } from './common';
 
-/** Hướng tu người mới được chọn: hướng không cần mở khóa trong `paths.json` (Kiếm tu, Thể tu, Đan sư…); không viết cứng danh sách. */
-export const PICKABLE_PATHS = PATHS.filter((p) => !p.unlock);
+/** Hướng tu người mới được chọn = đúng danh sách `IDLE_PATHS` mà server chấp nhận (Kiếm, Thể, Đan, Lôi, Đao). Điều kiện mở khóa `unlock` của game cũ KHÔNG áp ở idle: lọc theo nó từng làm mất thẻ Lôi tu/Đao tu. */
+export const PICKABLE_PATHS = PATHS.filter((p) => (IDLE_PATHS as readonly string[]).includes(p.id));
 
 /** Hướng được chọn (`IDLE_PATHS` dùng chung với server), có dữ liệu hiển thị. */
 const optionsOf = (ids: readonly string[]): typeof PATHS => PICKABLE_PATHS.filter((p) => ids.includes(p.id));

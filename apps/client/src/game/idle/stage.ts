@@ -13,14 +13,22 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { setStageProbe } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
+import { ENRAGE_KIND, mechOnMe, playMech } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 
 import * as THREE from 'three/webgpu';
+import { float, uniform } from 'three/tsl';
 
 const _top = new THREE.Vector3();
 /** Độ đục của Phân Ảnh. */
-const GHOST_ALPHA = 0.5;
+/** Phân Ảnh: mờ như mực loãng (đục trung bình 0,38, nhấp nhẹ ±0,06) và nhuộm xám loang Thủy Mặc để nhìn là bóng, không lẫn người thật. */
+const GHOST_ALPHA = 0.38;
+const GHOST_PULSE = 0.06;
+const GHOST_INK = new THREE.Color(0xa5aaa1);
+const GHOST_TINT = 0.55;
+/** Độ đục dùng chung của mọi vật liệu Phân Ảnh (uniform: nhấp nhẹ mỗi khung không phải chạm từng vật liệu). */
+const ghostOpacity = uniform(GHOST_ALPHA);
 
 const PSTATE_KEYS = [
   'name', 'x', 'y', 'z', 'yaw', 'vy', 'gr', 'fl', 'lv', 'hp', 'mhp', 'mp', 'mmp', 'seq', 'wp', 'wg', 'g', 'dye', 'hr', 'sn', 'sk', 'sa', 'dye3', 'art', 'mt', 'mk', 'hh',
@@ -92,6 +100,7 @@ export class IdleStage {
   /** Trận Thí Luyện/Ải Chủ gần nhất: nguồn `prev` cho `next` sau khi xong Luận Đạo. */
   private lastPve: IdleRun;
   private ghostAt = 0;
+  private ghostT = 0;
   private gap = 0;
   private pending: Promise<IdleRun> | null = null;
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -209,10 +218,16 @@ export class IdleStage {
       this.gap += dt;
       if (this.gap >= GAP_SEC) this.requestNext();
     }
+    // Luận Đạo lượt đổi bên: mình là phe B nên replay ẩn xác sau CORPSE_SEC; người chơi (mình và Phân Ảnh) gục vẫn ở lại tới hết banner kết quả.
+    for (const i of [this.meIdx, this.oppIdx]) {
+      const pe = this.player.ent(i);
+      if (pe) pe.visible = true;
+    }
     this.buildView(dt);
     const subs: Subject[] = [];
     for (const e of this.player.ents) {
-      if (!e.visible || (!e.alive && e.deadFor > 0.4)) continue;
+      // người chơi gục (mình/Phân Ảnh) vẫn nằm trong khung cho tới hết banner kết quả; chỉ quái chết mới rời khung
+      if (!e.visible || (!e.alive && e.deadFor > 0.4 && !this.isPlayer(e.idx))) continue;
       subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}) });
     }
     this.pose = this.director.update(dt, subs);
@@ -351,6 +366,9 @@ export class IdleStage {
    * Model nạp bất đồng bộ nên quét lại mỗi ~0,4 s tới khi hết lưới chưa xử lý.
    */
   private ghostify(dt: number): void {
+    // nhấp nhẹ độ đục mỗi khung (rẻ: chỉ gán opacity cho vật liệu đã nhân bản)
+    this.ghostT += dt;
+    ghostOpacity.value = GHOST_ALPHA + Math.sin(this.ghostT * 2.2) * GHOST_PULSE;
     this.ghostAt -= dt;
     if (this.ghostAt > 0) return;
     this.ghostAt = 0.4;
@@ -365,6 +383,9 @@ export class IdleStage {
         c.transparent = true;
         c.opacity = GHOST_ALPHA;
         c.depthWrite = false;
+        // vật liệu node: ép độ đục qua opacityNode (toon/mực có thể bỏ qua `opacity`)
+        if ((c as THREE.Material & { isNodeMaterial?: boolean }).isNodeMaterial) (c as unknown as { opacityNode: unknown }).opacityNode = float(ghostOpacity);
+        (c as THREE.Material & { color?: THREE.Color }).color?.lerp(GHOST_INK, GHOST_TINT);
         return c;
       };
       m.material = Array.isArray(m.material) ? m.material.map(fade) : fade(m.material);
@@ -451,9 +472,23 @@ export class IdleStage {
         if (e?.boss) this.director.closeup('bossDeath', e);
         break;
       }
+      case 'mech':
+        this.mechFx(c.kind, c.idx);
+        break;
+      case 'enrage':
+        this.mechFx(ENRAGE_KIND, this.player.ents.find((e) => e.boss && e.alive)?.idx ?? -1);
+        break;
       default:
         break;
     }
+  }
+
+  /** Dấu hiệu cơ chế Ải Chủ (gọi quái, xóa khiên, nổi cuồng, khiên, hồi): xem mechFx.ts. Xóa khiên phát tại phe ta, còn lại tại boss. */
+  private mechFx(kind: string, bossIdx: number): void {
+    const e = this.player.ent(mechOnMe(kind) ? this.meIdx : bossIdx);
+    const runner = this.eng.skillFx?.runner;
+    if (!e || !runner) return;
+    playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw });
   }
 
   private fx(m: FxMsg): void {
