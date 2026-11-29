@@ -279,7 +279,7 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
 /** Các hướng tu chơi được (SSOT cho server, client, bot). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu', 'hon_tu'] as const;
+export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu', 'hon_tu', 'co_tu', 'co_than', 'cam_che_su'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
 
 /**

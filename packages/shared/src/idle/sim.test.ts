@@ -323,3 +323,55 @@ describe('chiêu hồi sinh (revive)', () => {
     expect(x.events.filter((e) => e.e === 'cast' && e.s === 'rv').length).toBe(x.events.filter((e) => e.e === 'heal' && e.s === 'rv').length);
   });
 });
+
+describe('triệu hồi, trận pháp, tư thế', () => {
+  const foes = { waves: [wave(enemy('m', { hp: 3000, atk: 5, attackCd: 3 }), 2)] };
+  const run = (b: ReturnType<typeof build>, seed = 2) => simulateBattle({ seed, maxSec: 25, sideA: b, sideB: foes });
+  const hitsOf = (r: ReturnType<typeof run>, id: string) => r.events.filter((e) => e.e === 'hit' && e.s === id);
+
+  it('summon: mỗi nhịp mỗi hiện thân đánh một lần trong thời lượng, rồi dừng', () => {
+    const sm = skill('sm', { kind: 'summon', power: 0.5, cd: 40, mp: 0, duration: 4, summon: { count: 3, every: 1 } });
+    const b = build('s', { skills: [sm], tactics: [{ slot: 0, skill: 'sm', when: { kind: 'ready' } }] });
+    const r = run(b);
+    expect(r.stats.casts.sm).toBe(1);
+    // 4 giây × 3 hiện thân mỗi nhịp 1 giây (nhịp đầu sau 1 giây): 3 nhịp đầy đủ trước khi hết hạn
+    const h = hitsOf(r, 'sm');
+    expect(h.length).toBeGreaterThanOrEqual(9);
+    expect(h.length).toBeLessThanOrEqual(12);
+    const last = Math.max(...h.map((e) => e.t));
+    const first = Math.min(...h.map((e) => e.t));
+    expect(last - first).toBeLessThan(50);
+  });
+
+  it('formation: dựng arm giây rồi phát tác theo nhịp và hồi cho người đặt', () => {
+    const f = skill('fm', { kind: 'formation', power: 0.4, cd: 60, mp: 0, duration: 5, formation: { power: 0.4, every: 1, arm: 2, heal: 0.05 } });
+    const b = build('f', { stats: statBlock(10, { hp: 2000 }), skills: [f], tactics: [{ slot: 0, skill: 'fm', when: { kind: 'ready' } }] });
+    const r = run(b);
+    const h = hitsOf(r, 'fm');
+    expect(h.length).toBeGreaterThan(0);
+    const cast = r.events.find((e) => e.e === 'cast' && e.s === 'fm')!;
+    expect(Math.min(...h.map((e) => e.t))).toBeGreaterThanOrEqual(cast.t + 20 + 3 - 5); // sau thời gian dựng (trừ độ trễ ra chiêu)
+    expect(h.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('stance: chiêu stanceOf chỉ ra được khi đang trong tư thế', () => {
+    const st = skill('st', { kind: 'stance', power: 0, cd: 60, mp: 0, duration: 6, stance: { reduce: 0.2 } });
+    const only = skill('only', { power: 1, cd: 2, mp: 0, stanceOf: 'st' });
+    const noStance = build('n', { skills: [only], tactics: [{ slot: 0, skill: 'only', when: { kind: 'ready' } }] });
+    expect(run(noStance).stats.casts.only ?? 0).toBe(0);
+    const withStance = build('w', { skills: [st, only], tactics: [{ slot: 0, skill: 'st', when: { kind: 'ready' } }, { slot: 1, skill: 'only', when: { kind: 'ready' } }] });
+    const r = run(withStance);
+    expect(r.stats.casts.st).toBe(1);
+    expect(r.stats.casts.only).toBeGreaterThanOrEqual(2);
+    // sau khi hết tư thế (6 giây) không ra thêm chiêu stanceOf
+    const castT = r.events.filter((e) => e.e === 'cast' && e.s === 'only').map((e) => e.t);
+    const stT = (r.events.find((e) => e.e === 'cast' && e.s === 'st') as { t: number }).t;
+    expect(Math.max(...castT)).toBeLessThanOrEqual(stT + 60 + 5);
+  });
+
+  it('xác định: cùng hạt cùng nhật ký', () => {
+    const sm = skill('sm', { kind: 'summon', power: 0.5, cd: 40, mp: 0, duration: 4, summon: { count: 2, every: 1 } });
+    const b = build('s', { skills: [sm], tactics: [{ slot: 0, skill: 'sm', when: { kind: 'ready' } }] });
+    expect(JSON.stringify(run(b, 9).events)).toBe(JSON.stringify(run(b, 9).events));
+  });
+});

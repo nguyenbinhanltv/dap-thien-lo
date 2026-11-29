@@ -105,6 +105,8 @@ Chi phí cấp k: `c0 × 1,10^k` (c0 khởi điểm 60 Linh Thạch), trần c�
 - **Nhật ký sự kiện** nén: `spawn / cast / hit / status / death / enrage / wave`, vài KB mỗi trận.
 - **Bất biến kiểm bằng fuzz:** không NaN; HP ≥ 0; kết quả không phụ thuộc thứ tự khai báo; cùng `(input, seed)` → cùng nhật ký.
 
+**Triệu hồi, trận pháp, tư thế (P5, `sim.ts`):** `summon` = `count` hiện thân, mỗi `every` giây mỗi hiện thân đánh mục tiêu hàng trước `power × ATK` trong `duration` giây; `formation` = trận dựng `arm` giây rồi mỗi nhịp gây `power × ATK` lên ≤ 5 địch và hồi `heal` × HP tối đa cho người đặt (làm chậm `slow` chưa mô phỏng); `stance` = vào tư thế `duration` giây (giảm sát thương `reduce`), trong lúc đó chiêu có `stanceOf` = id tư thế mới ra được; `revive` bị động. Tất cả xử lý theo tick theo thứ tự thêm vào (xác định). Pháp Lệnh mẫu bỏ khe `stanceOf` nếu chiêu tư thế không có trong Pháp Lệnh (`refBuild`).
+
 ### 5.1 Công thức
 
 ```

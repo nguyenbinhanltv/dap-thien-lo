@@ -206,11 +206,45 @@ const tactics = [
   {
     id: 'pl_hon_tu_mac_dinh',
     path: 'hon_tu',
+    ult: { skill: 'skl_tat_dau_thanh_binh', when: { kind: 'target_elite' } },
     rules: [
-      rule(0, 'skl_hoang_tuyen_dan', { kind: 'targets_gte', n: 3 }),
-      rule(1, 'skl_am_hon_trieu', { kind: 'targets_gte', n: 2 }),
-      rule(2, 'skl_suu_hon_thuat', { kind: 'ready' }),
+      rule(0, 'skl_te_phien', { kind: 'ready' }),
+      rule(1, 'skl_hoang_tuyen_dan', { kind: 'targets_gte', n: 3 }),
+      rule(2, 'skl_am_phong', { kind: 'targets_gte', n: 2 }),
       rule(3, 'skl_phe_hon', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_co_tu_mac_dinh',
+    path: 'co_tu',
+    ult: { skill: 'skl_co_trieu', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_nuoi_co', { kind: 'ready' }),
+      rule(1, 'skl_hoa_co_vuong', { kind: 'ready' }),
+      rule(2, 'skl_co_bao', { kind: 'targets_gte', n: 3 }),
+      rule(3, 'skl_tha_co', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_co_than_mac_dinh',
+    path: 'co_than',
+    ult: { skill: 'skl_co_than_nhat_kich', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_hoa_hinh', { kind: 'ready' }),
+      rule(1, 'skl_huyet_cu_ho', { kind: 'hp_below', n: 0.6 }),
+      rule(2, 'skl_hinh_chan', { kind: 'targets_gte', n: 2 }),
+      rule(3, 'skl_thai_co_quyen', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_cam_che_su_mac_dinh',
+    path: 'cam_che_su',
+    ult: { skill: 'skl_mau_don_cam', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_bo_tran', { kind: 'ready' }),
+      rule(1, 'skl_phien_thien_an', { kind: 'targets_gte', n: 3 }),
+      rule(2, 'skl_khon_tran', { kind: 'ready' }),
+      rule(3, 'skl_pha_diet_cam', { kind: 'ready' }),
     ],
   },
 ];
