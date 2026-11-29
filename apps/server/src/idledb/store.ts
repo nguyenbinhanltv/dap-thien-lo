@@ -10,7 +10,7 @@ import type Database from 'better-sqlite3';
 import { INV_SIZE, MAX_LEVEL } from '@dtl/shared';
 
 /** Cột `characters` mà `IdleDelta.set` được phép đặt (danh sách trắng, tên cột = tên SQL). */
-const SETTABLE = ['level', 'xp', 'farm_stage', 'last_settle_ts', 'offline_cap_h', 'forge_slots', 'enhance_pity', 'path', 'method', 'kinh_mach', 'tactics'] as const;
+const SETTABLE = ['level', 'xp', 'farm_stage', 'last_settle_ts', 'offline_cap_h', 'forge_slots', 'enhance_pity', 'path', 'method', 'kinh_mach', 'tactics', 'idle_state'] as const;
 export type SettableCol = (typeof SETTABLE)[number];
 
 export interface IdleItemAdd {
@@ -121,9 +121,9 @@ export function applyIdleDelta(sqlite: Database.Database, charId: number, d: Idl
       checkInt(delta, `mat ${id}`);
       const cur = (sqlite.prepare('SELECT qty FROM materials WHERE char_id = ? AND mat_id = ?').get(charId, id) as { qty: number } | undefined)?.qty ?? 0;
       if (cur + delta < 0) throw new Abort('neg_mat', id);
-      sqlite
-        .prepare('INSERT INTO materials (char_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT (char_id, mat_id) DO UPDATE SET qty = qty + excluded.qty')
-        .run(charId, id, delta);
+      // UPDATE trước, INSERT sau: `INSERT … ON CONFLICT` với qty âm vi phạm CHECK (qty >= 0) trước khi xử lý xung đột (lỗi khi tiêu nguyên liệu).
+      if (sqlite.prepare('UPDATE materials SET qty = qty + ? WHERE char_id = ? AND mat_id = ?').run(delta, charId, id).changes === 0)
+        sqlite.prepare('INSERT INTO materials (char_id, mat_id, qty) VALUES (?, ?, ?)').run(charId, id, delta);
       rows.push({ kind: 'mat', ref: id, delta });
     }
 
@@ -133,9 +133,8 @@ export function applyIdleDelta(sqlite: Database.Database, charId: number, d: Idl
       checkInt(delta, `shard ${id}`);
       const cur = (sqlite.prepare('SELECT shards FROM blueprints WHERE char_id = ? AND bp_id = ?').get(charId, id) as { shards: number } | undefined)?.shards ?? 0;
       if (cur + delta < 0) throw new Abort('neg_shard', id);
-      sqlite
-        .prepare('INSERT INTO blueprints (char_id, bp_id, shards, level) VALUES (?, ?, ?, 0) ON CONFLICT (char_id, bp_id) DO UPDATE SET shards = shards + excluded.shards')
-        .run(charId, id, delta);
+      if (sqlite.prepare('UPDATE blueprints SET shards = shards + ? WHERE char_id = ? AND bp_id = ?').run(delta, charId, id).changes === 0)
+        sqlite.prepare('INSERT INTO blueprints (char_id, bp_id, shards, level) VALUES (?, ?, ?, 0)').run(charId, id, delta);
       rows.push({ kind: 'shard', ref: id, delta });
     }
     for (const [id, lv] of Object.entries(d.bpLevels ?? {})) {
@@ -204,7 +203,7 @@ export function applyIdleDelta(sqlite: Database.Database, charId: number, d: Idl
     if (set.length) {
       for (const [k, v] of set) {
         if (!(SETTABLE as readonly string[]).includes(k)) throw new Abort('bad_set', k);
-        const isStr = k === 'farm_stage' || k === 'path' || k === 'method' || k === 'kinh_mach' || k === 'tactics';
+        const isStr = k === 'farm_stage' || k === 'path' || k === 'method' || k === 'kinh_mach' || k === 'tactics' || k === 'idle_state';
         if (isStr ? typeof v !== 'string' || v.length > 4000 : typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) throw new Abort('bad_set', k);
         if (k === 'level' && (v as number) > MAX_LEVEL) throw new Abort('bad_set', k);
         if (k === 'last_settle_ts' && (v as number) > now + 36 * 3600_000) throw new Abort('bad_set', k);

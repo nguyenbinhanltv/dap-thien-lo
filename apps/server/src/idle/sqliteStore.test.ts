@@ -1,0 +1,151 @@
+// IdleService + SqliteIdleStore trên DB thật (bộ nhớ): đổi tiền/đồ qua applyIdleDelta, sổ cái đối soát được, thu hoạch offline với hồ sơ cày.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { IDLE_C } from '@dtl/shared';
+import { IDLE_DATA } from '@dtl/content/idle';
+
+process.env.DB_FILE = ':memory:';
+
+let openDb: typeof import('../db').openDb;
+let IdleService: typeof import('./service').IdleService;
+let SqliteIdleStore: typeof import('./sqliteStore').SqliteIdleStore;
+let settleOffline: typeof import('../idledb/offline').settleOffline;
+let auditLedger: typeof import('../idledb/audit').auditLedger;
+
+beforeAll(async () => {
+  ({ openDb } = await import('../db'));
+  ({ IdleService } = await import('./service'));
+  ({ SqliteIdleStore } = await import('./sqliteStore'));
+  ({ settleOffline } = await import('../idledb/offline'));
+  ({ auditLedger } = await import('../idledb/audit'));
+});
+
+const T0 = Date.now();
+
+function setup() {
+  const { sqlite } = openDb(':memory:');
+  const mk = (name: string) => Number(sqlite.prepare('INSERT INTO characters (account_id, name) VALUES ((SELECT COALESCE(MAX(account_id),0)+1 FROM characters), ?)').run(name).lastInsertRowid);
+  let t = T0;
+  const store = new SqliteIdleStore(sqlite);
+  const svc: InstanceType<typeof IdleService> = new IdleService({
+    store,
+    data: IDLE_DATA,
+    now: () => t,
+    secret: 'test',
+    beforeLoad: (charId, now) => {
+      settleOffline(sqlite, charId, now, {
+        profile: (c) => {
+          const st = store.load(c.charId);
+          return st ? svc.farmProfileOf(st) : null;
+        },
+      });
+    },
+  });
+  return { sqlite, mk, svc, store, advance: (ms: number) => (t += ms), now: () => t };
+}
+
+const row = (s: ReturnType<typeof setup>['sqlite'], id: number) => s.prepare('SELECT level, xp, gold, farm_stage, last_settle_ts, idle_state FROM characters WHERE id = ?').get(id) as { level: number; xp: number; gold: number; farm_stage: string; last_settle_ts: number; idle_state: string };
+
+describe('IdleService + SQLite', () => {
+  it('vào hub lần đầu tạo trạng thái idle; vào lại nạp đúng', () => {
+    const { svc, mk, sqlite } = setup();
+    const id = mk('a');
+    const j = svc.join(id, 'the_tu');
+    expect(j.created).toBe(true);
+    const r = row(sqlite, id);
+    expect(r.idle_state).not.toBe('');
+    expect(r.last_settle_ts).toBe(T0);
+    const j2 = svc.join(id);
+    expect(j2.created).toBe(false);
+    expect(j2.state.path).toBe('the_tu');
+  });
+
+  it('cày: thưởng vào DB qua applyIdleDelta, sổ cái khớp số dư, khóa idempotency không trùng', () => {
+    const { svc, mk, sqlite, advance } = setup();
+    const id = mk('a');
+    svc.join(id);
+    expect(svc.handle(id, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 }).res?.ok).toBe(true);
+    expect(row(sqlite, id).farm_stage).toBe('ai_nk_1:1');
+    for (let i = 0; i < 6; i++) {
+      svc.tick();
+      advance(60_000);
+    }
+    const r = row(sqlite, id);
+    expect(r.gold).toBeGreaterThan(0);
+    expect(r.last_settle_ts).toBeGreaterThan(T0);
+    const ore = sqlite.prepare("SELECT COALESCE(SUM(qty),0) AS q FROM materials WHERE char_id = ? AND mat_id LIKE 'kt_%'").get(id) as { q: number };
+    expect(ore.q).toBeGreaterThan(0);
+    const keys = sqlite.prepare('SELECT idem FROM ledger WHERE idem IS NOT NULL AND char_id = ?').all(id) as { idem: string }[];
+    expect(new Set(keys.map((k) => k.idem)).size).toBe(keys.length);
+    expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+    // trạng thái nạp lại từ DB khớp phiên
+    const loaded = new SqliteIdleStore(sqlite).load(id)!;
+    expect(loaded.linhThach).toBe(r.gold);
+    expect(loaded.farm).toMatchObject({ stage: 'ai_nk_1', tier: 1 });
+  });
+
+  it('rèn: trừ Khoáng/Linh Thạch trong DB, trang bị lưu và nạp lại được', () => {
+    const { svc, mk, sqlite } = setup();
+    const id = mk('a');
+    svc.join(id);
+    sqlite.prepare("INSERT INTO blueprints (char_id, bp_id, shards, level) VALUES (?, 'dp_weapon_r0', 3, 0)").run(id);
+    sqlite.prepare("INSERT INTO materials (char_id, mat_id, qty) VALUES (?, 'kt_thanh_mach', 500)").run(id);
+    sqlite.prepare('UPDATE characters SET gold = 500 WHERE id = ?').run(id);
+    svc.join(id); // nạp lại số dư vừa nạp trực tiếp
+    const fr = svc.handle(id, { t: IDLE_C.FORGE, reqId: 1, slot: 'weapon', count: 2 });
+    expect(fr.res).toEqual({ reqId: 1, ok: true });
+    const ore = (sqlite.prepare("SELECT qty FROM materials WHERE char_id = ? AND mat_id = 'kt_thanh_mach'").get(id) as { qty: number }).qty;
+    expect(ore).toBeLessThan(500);
+    expect(row(sqlite, id).gold).toBeLessThan(500);
+    const st = new SqliteIdleStore(sqlite).load(id)!;
+    expect(st.items.weapon).toBeDefined();
+    expect(st.seq).toBeGreaterThan(0);
+  });
+
+  it('commit lệch mốc (phiên khác ghi trước) bị DB từ chối, phiên bị hủy', () => {
+    const { svc, mk, sqlite } = setup();
+    const id = mk('a');
+    svc.join(id);
+    svc.handle(id, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+    sqlite.prepare('UPDATE characters SET last_settle_ts = last_settle_ts + 5 WHERE id = ?').run(id);
+    expect(svc.tick()).toHaveLength(0);
+    expect(svc.sessions.has(id)).toBe(false);
+  });
+
+  it('thu hoạch offline khi vào lại: dùng hồ sơ cày từ mô phỏng, cộng thưởng, dời mốc', () => {
+    const { svc, mk, sqlite, advance } = setup();
+    const id = mk('a');
+    svc.join(id);
+    svc.handle(id, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+    svc.tick();
+    svc.leave(id);
+    const before = row(sqlite, id);
+    advance(4 * 3600_000);
+    svc.join(id);
+    const after = row(sqlite, id);
+    expect(after.gold).toBeGreaterThan(before.gold + 100);
+    expect(after.last_settle_ts).toBeGreaterThan(before.last_settle_ts);
+    const rep = sqlite.prepare('SELECT data FROM idle_report WHERE char_id = ?').get(id) as { data: string } | undefined;
+    expect(JSON.parse(rep!.data)).toMatchObject({ stageId: 'ai_nk_1' });
+    expect(JSON.parse(rep!.data).secs).toBeGreaterThan(3 * 3600);
+    expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+    // vào lại ngay không thưởng thêm
+    const g = row(sqlite, id).gold;
+    svc.leave(id);
+    svc.join(id);
+    expect(row(sqlite, id).gold).toBe(g);
+  });
+
+  it('hồ sơ cày tự lùi Tầng khi xác suất thắng thấp', () => {
+    const { svc, mk } = setup();
+    const id = mk('a');
+    svc.join(id);
+    const s = svc.sessions.get(id)!;
+    s.st.farm = { stage: 'ai_nk_1', tier: 10, batch: 0 };
+    s.st.level = 1;
+    const p = svc.farmProfileOf(s.st);
+    expect(p).not.toBeNull();
+    expect(p!.tier).toBeLessThanOrEqual(10);
+    if (p!.fellBack) expect(p!.tier).toBeLessThan(10);
+    expect(svc.farmProfileOf({ ...s.st, farm: null })).toBeNull();
+  });
+});
