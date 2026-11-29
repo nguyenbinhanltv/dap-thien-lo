@@ -223,6 +223,16 @@ thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
 - `pnpm idle:balance [--paths=kiem_tu,the_tu --q=2 --plus=0 --stage=<id> --tiers=1,5,10 --n=20 --hp= --atk=]`: bảng thắng/thua, thời gian, HP còn lại, DPS/EHP/LC của build tham chiếu và **LC khuyến nghị** (`requiredScale`: hệ số HP+ATK nhỏ nhất để thắng, chia đôi theo log; trận gần như xác định nên tỉ lệ thắng là hàm bậc thang theo sức mạnh).
 - `monsters.json` vào bundle client vẫn không chứa `drops`/`gold`; bảng rơi mới của idle (nếu cần tách) nằm ở data server-only theo quy tắc hiện có.
 
+### 11.1 DB idle (P4-DB, `DATA_VERSION` 8)
+
+Mã: `apps/server/src/idledb/` (`store.ts` giao dịch, `offline.ts` thu hoạch, `reset.ts` reset Q1, `audit.ts` đối soát) và `apps/server/src/db.ts` (bảng Drizzle + DDL).
+
+- **Tái dùng cột cũ** thay vì đổi tên: `characters.level/xp` = cấp 1–47/Tu Vi, `gold` = Linh Thạch. Cột mới: `path, method, kinh_mach, tactics, farm_stage, last_settle_ts, offline_cap_h, forge_slots, enhance_pity`. Cột hệ cũ (`x/y/z/room/hp/mp/tele/bk/quests/meta`) **còn nguyên** tới đợt X (chỉ xóa sau G3).
+- **Bảng mới:** `materials` (Khoáng, Linh Trần, Đạo Bài), `blueprints` (mảnh + cấp Đồ Phổ), `stage_progress`, `boss_clears`, `idle_tower` (kỷ lục toàn thời + mùa), `forge_jobs`, `idle_report` (báo cáo Thu Hoạch cuối), `pvp_defense/pvp_rating/pvp_match` (chỉ DDL, P6 mới ghi), `idle_meta`. Túi đồ/trang bị Luyện Bảo dùng lại `items` (`inst` JSON).
+- **Cửa duy nhất đổi tiền/đồ:** `applyIdleDelta(sqlite, charId, delta, reason, idem, opts)` — một transaction `BEGIN IMMEDIATE`, kiểm không âm, ghi ledger (`gold`, `mat`, `shard`, `item`, `xp` chỉ truy vết, `noop` khi chỉ cần khóa). Khóa idem dựng bằng `idleKey.*`. `pnpm ledger:check` đối soát gold/item/mat/shard (`audit.ts`).
+- **Offline** (`settleOffline`): chỉ giờ server; Δ = min(now − last, 8 h | 12 h), < 60 s bỏ qua; đồng hồ lùi → không thưởng, không kéo mốc lùi; mốc > 36 h tương lai → neo lại; cộng + dời mốc cùng transaction, khóa `offline:<charId>:<last>` và so sánh mốc (`expectSettleTs`) nên đăng nhập đồng thời chỉ tính một lần. Hồ sơ cày (`FarmProfile {stageId,tier,cycleSec,winProb}`) do IdleService truyền vào qua `OfflineDeps.profile`; thưởng lấy mẫu có hạt `hashSeed(charId, last)`. Tu Vi tự lên cấp tới cổng Đột Phá (cấp cuối đại cảnh giới).
+- **Reset Q1:** `pnpm idle:reset --db <file>` (bắt buộc `--db`; mặc định chạy thử trên bản sao; `--apply` mới ghi, sao lưu `VACUUM INTO` kèm tag thời gian trước). Giữ accounts/invites/tên/ngoại hình/`root`/`wardrobe`/`practice_snap`/ledger; xóa còn lại; ghi ledger bù trừ để `ledger:check` vẫn xanh; cấp gói "Đạo Hữu Cũ" (Linh Thạch 40/cấp trần 2000, Khoáng cùng hạng 3/cấp trần 60 — số khởi điểm chờ duyệt; ngoại trang `itm_dao_huu_cu` chờ content thêm mẫu). Chạy lại bị chặn bởi `idle_meta` + khóa `idle-reset:<charId>`.
+
 ## 12. Nhịp tiến triển (mục tiêu)
 
 Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đêm 8 giờ. Thời gian chủ động tới Ngưng Khí 15 vẫn ≈ 3–4 giờ.
@@ -270,6 +280,14 @@ apps/client/src/            (P3) cảnh sân khấu, trình phát nhật ký, ui
 ```
 
 Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một room `HubRoom` Colyseus (xác thực Google, chat, bảng vàng, phát nhật ký); các lệnh (`farm.start`, `forge`, `pvp.attack`…) đi qua tin nhắn có `reqId`. DB: thu gọn `characters` (bỏ vị trí/phòng/quest), thêm `blueprints`, `stage_progress`, `pvp_*`; `DATA_VERSION` +1; reset tiến trình có sao lưu (Q1). Chi tiết bảng ở kế hoạch gốc, mục 6.3.
+
+### 14.1 Server idle đã có (P4 PR2)
+
+- **Giao thức** `packages/shared/src/idle/protocol.ts`: client → server `idle.state`, `idle.farm.start {stage,tier}`, `idle.farm.stop`, `idle.tactics {tactics,ult?}`, `idle.forge {slot,count≤3}`, `idle.km {line}`, `idle.boss {stage,tier}` (mỗi tin có `reqId`); server → client `idle.s.state` (ảnh chụp đầy đủ, gồm LC), `idle.s.res {reqId,ok,err?}`, `idle.s.battle` (nhật ký + `entities` để phát lại, phần thưởng thực nhận, `nextInSec`). Mọi tin qua `parseIdleMsg` (id `[a-z0-9_]`, số nguyên trong miền, bỏ trường thừa).
+- **IdleService** (`apps/server/src/idle/service.ts`): giữ phiên theo nhân vật, tick 500 ms chạy trận cày đến hạn (một trận chính thức mỗi `seconds + 3 s`), chạy Ải Chủ theo ý định (giãn cách 3 s), rèn, Kinh Mạch, đổi Pháp Lệnh (chỉ chiêu của hướng tu đã mở). Mỗi thay đổi: clone trạng thái → áp → `IdleStore.commit` (kiểm `expectSeq`, khóa `<kind>:<charId>:<seq>`, delta sổ cái); commit lệch thì hủy phiên.
+- **HubRoom** `idle` (`apps/server/src/rooms/idle.ts`): xác thực bằng `GameRoom.onAuth` (cùng tài khoản/nhân vật), token bucket 20 tin dồn + 8/giây mỗi client, 30 tin hỏng thì ngắt (4001), một nhân vật một phiên (4002). Bật mặc định, `IDLE_ENABLED=0` để tắt; `/health` có `idle: {sessions, farming, battles, avgBattleMs}`.
+- **Giao diện cho worker DB**: `IdleStore { load(charId), commit({charId, kind, expectSeq, state, delta, key}) }` ở `apps/server/src/idle/store.ts` (hiện `MemoryIdleStore`, mất khi khởi động lại); `settleOffline?(st, now)` truyền vào `IdleServiceDeps` để thu hoạch offline; thay `createIdleStore()` trong `apps/server/src/idle/index.ts` bằng bản SQLite (một transaction: trạng thái + sổ cái + khóa idempotency). Trạng thái lưu là `IdleCharState` (`packages/shared/src/idle/economy.ts`, JSON được, có `seq`).
+- **Kiểm**: `apps/server/src/idle/service.test.ts` (11 test), `packages/shared/src/idle/protocol.test.ts`, bot bảo mật `SECURITY_ONLY=idle pnpm --filter @dtl/bot-client security http://localhost:<cổng>` (29 mục: ý định sai, trường thừa, reqId lặp, mạo danh, hai phiên, dồn dập, tin rác).
 
 ## 15. Lộ trình và cổng
 

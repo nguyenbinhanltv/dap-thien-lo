@@ -80,5 +80,6 @@
   {"id": "itm_co_huyet_tinh", "kind": "material", "stack": 99, "price": 0, "sell": 0, "rarity": 4, "icon": "itm_co_huyet_tinh", "iconFallback": "🩸"},
   { "id": "itm_van_dinh_lo", "kind": "material", "stack": 10, "price": 0, "sell": 0, "rarity": 4, "iconFallback": "🌑" },
   { "id": "itm_am_hu_lo", "kind": "material", "stack": 10, "price": 0, "sell": 0, "rarity": 4, "iconFallback": "🌒" },
-  { "id": "itm_duong_thuc_lo", "kind": "material", "stack": 10, "price": 0, "sell": 0, "rarity": 4, "iconFallback": "🌕" }
+  { "id": "itm_duong_thuc_lo", "kind": "material", "stack": 10, "price": 0, "sell": 0, "rarity": 4, "iconFallback": "🌕" },
+  { "id": "itm_dao_huu_cu", "kind": "robe", "stack": 1, "price": 0, "sell": 0, "rarity": 3, "iconFallback": "👘", "reqLevel": 1, "stats": {} }
 ]

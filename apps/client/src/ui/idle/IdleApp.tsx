@@ -7,11 +7,13 @@ import { Harvest } from './Harvest';
 import type { HarvestReport } from './model';
 import { BuildScreen } from './BuildScreen';
 import { ForgeScreen } from './ForgeScreen';
+import { BattleHud } from './BattleHud';
+import { StageScreen } from './StageScreen';
 import { UpgradeScreen } from './UpgradeScreen';
 import './idle.css';
 
 export type IdleTab = 'upgrade' | 'build' | 'forge' | 'stage';
-const TABS: IdleTab[] = ['upgrade', 'build', 'forge'];
+const TABS: IdleTab[] = ['upgrade', 'build', 'forge', 'stage'];
 
 /**
  * Vỏ UI của game idle (`?game=idle`): đầu trang (cảnh giới, Linh Thạch, lực chiến) + tab màn + màn Thu Hoạch khi mở.
@@ -44,7 +46,9 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
       <Tabs label={I('nav')} value={tab} onChange={(id) => setTab(id as IdleTab)} tabs={TABS.map((id) => ({ id, label: I('tab.' + id) }))} />
       <div className="idle-body">{tab === 'upgrade' && <UpgradeScreen api={api} goStage={() => setTab('stage')} />}
         {tab === 'build' && <BuildScreen api={api} />}
-        {tab === 'forge' && <ForgeScreen api={api} />}</div>
+        {tab === 'forge' && <ForgeScreen api={api} />}
+        {tab === 'stage' && <StageScreen api={api} />}</div>
+      <BattleHud api={api} />
       {report && <Harvest report={report} onClose={() => setReport(null)} />}
     </div>
   );

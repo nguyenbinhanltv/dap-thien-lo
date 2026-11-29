@@ -63,6 +63,25 @@ export const characters = sqliteTable('characters', {
   /** Truyền Tống Trận đã mở khóa (M-4): mảng JSON id (`TELE_PADS`), không gồm trận mở sẵn; '' = chưa qua migration. */
   tele: text('tele').notNull().default(''),
   updatedAt: integer('updated_at').notNull().default(0),
+  // ---- Idle auto-battler (P4-DB, DATA_VERSION 8). Trục cảnh giới dùng lại `level`/`xp` (cấp 1–47 / Tu Vi), tiền mềm dùng lại `gold` (= Linh Thạch). ----
+  /** Hướng tu (`kiem_tu`, `the_tu`…); '' = chưa chọn. */
+  path: text('path').notNull().default(''),
+  /** Công pháp đang dùng; '' = chưa chọn. */
+  method: text('method').notNull().default(''),
+  /** Kinh Mạch JSON `{"cong":n,"thu":n,"menh":n}`. */
+  kinhMach: text('kinh_mach').notNull().default('{}'),
+  /** Pháp Lệnh (JSON `IdleTacticRule[]`); '' = dùng mẫu của hướng tu. */
+  tactics: text('tactics').notNull().default(''),
+  /** Điểm cày hiện tại `"<stageId>:<tier>"`; '' = chưa đặt (tự chọn theo hồ sơ cày). */
+  farmStage: text('farm_stage').notNull().default(''),
+  /** Mốc thu hoạch gần nhất (ms, giờ server). 0 = chưa từng thu hoạch; chỉ đổi trong giao dịch có ledger. */
+  lastSettleTs: integer('last_settle_ts').notNull().default(0),
+  /** Trần offline (giờ): 8, nâng 12 bằng Tụ Linh Trận. */
+  offlineCapH: integer('offline_cap_h').notNull().default(8),
+  /** Số lò Luyện Bảo đã mở (1..FORGE_SLOTS_MAX). */
+  forgeSlots: integer('forge_slots').notNull().default(1),
+  /** Bảo hiểm cường hóa (%) tích lũy sau thất bại (mục 7). */
+  enhancePity: integer('enhance_pity').notNull().default(0),
 });
 
 export const items = sqliteTable(
@@ -119,6 +138,125 @@ export const ledger = sqliteTable('ledger', {
   /** Khóa chống xử lý trùng; duy nhất nếu có. */
   idem: text('idem').unique(),
   ts: integer('ts').notNull(),
+});
+
+/**
+ * Nguyên liệu dạng số (idle): Khoáng Thạch (`kt_*`), Linh Trần (`linh_tran`), Đạo Bài (`dao_bai`)… Mọi thay đổi chạy trong
+ * `applyIdleDelta` (idle/store.ts) và có dòng ledger `kind='mat'`, `ref=<mat_id>`.
+ */
+export const materials = sqliteTable(
+  'materials',
+  {
+    charId: integer('char_id').notNull(),
+    matId: text('mat_id').notNull(),
+    qty: integer('qty').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.charId, t.matId] })],
+);
+
+/** Đồ Phổ theo nhân vật: `shards` = mảnh đang giữ (ledger `kind='shard'`), `level` 0 = chưa mở, 1.. = cấp Đồ Phổ. */
+export const blueprints = sqliteTable(
+  'blueprints',
+  {
+    charId: integer('char_id').notNull(),
+    bpId: text('bp_id').notNull(),
+    shards: integer('shards').notNull().default(0),
+    level: integer('level').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.charId, t.bpId] })],
+);
+
+/** Tầng cao nhất đã thắng theo Ải. */
+export const stageProgress = sqliteTable(
+  'stage_progress',
+  {
+    charId: integer('char_id').notNull(),
+    stageId: text('stage_id').notNull(),
+    best: integer('best').notNull().default(0),
+    clearedAt: integer('cleared_at').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.charId, t.stageId] })],
+);
+
+/** Ải Chủ đã hạ (mở cổng Ải/Đột Phá). */
+export const bossClears = sqliteTable(
+  'boss_clears',
+  {
+    charId: integer('char_id').notNull(),
+    bossId: text('boss_id').notNull(),
+    at: integer('at').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.charId, t.bossId] })],
+);
+
+/** Đạp Thiên Tháp: kỷ lục toàn thời và của mùa hiện tại (mùa 14 ngày, reset theo mùa). */
+export const idleTower = sqliteTable('idle_tower', {
+  charId: integer('char_id').primaryKey(),
+  best: integer('best').notNull().default(0),
+  season: integer('season').notNull().default(0),
+  seasonBest: integer('season_best').notNull().default(0),
+});
+
+/** Lò Luyện Bảo đang chạy: chi phí đã trừ lúc bắt đầu (ledger `forge:<charId>:<seq>`); nhận món khi `doneAt` đến. */
+export const forgeJobs = sqliteTable(
+  'forge_jobs',
+  {
+    charId: integer('char_id').notNull(),
+    slot: integer('slot').notNull(),
+    bpId: text('bp_id').notNull(),
+    ilvl: integer('ilvl').notNull(),
+    /** Hạt roll chốt lúc bắt đầu (không chọn lại được bằng cách thoát/vào). */
+    seed: integer('seed').notNull(),
+    startedAt: integer('started_at').notNull(),
+    doneAt: integer('done_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.charId, t.slot] })],
+);
+
+/** Báo cáo Thu Hoạch gần nhất (JSON) để client hiển thị sau đăng nhập. */
+export const idleReport = sqliteTable('idle_report', {
+  charId: integer('char_id').primaryKey(),
+  ts: integer('ts').notNull(),
+  data: text('data').notNull(),
+});
+
+/** Luận Đạo Đài (P6; bảng có sẵn để di trú một lần, P4 chưa ghi): snapshot phòng thủ khóa, Đạo Vị, trận. */
+export const pvpDefense = sqliteTable('pvp_defense', {
+  charId: integer('char_id').primaryKey(),
+  snap: text('snap').notNull(),
+  lockedUntil: integer('locked_until').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+});
+export const pvpRating = sqliteTable(
+  'pvp_rating',
+  {
+    season: integer('season').notNull(),
+    charId: integer('char_id').notNull(),
+    rating: integer('rating').notNull().default(1000),
+    wins: integer('wins').notNull().default(0),
+    losses: integer('losses').notNull().default(0),
+    /** Ngày (UTC, số ngày từ epoch) của `attempts`. */
+    day: integer('day').notNull().default(0),
+    attempts: integer('attempts').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.season, t.charId] })],
+);
+export const pvpMatch = sqliteTable('pvp_match', {
+  id: text('id').primaryKey(),
+  season: integer('season').notNull(),
+  attacker: integer('attacker').notNull(),
+  /** char_id phòng thủ, hoặc số âm nếu là Phân Ảnh. */
+  defender: integer('defender').notNull(),
+  seed: integer('seed').notNull(),
+  winner: text('winner').notNull(),
+  ratingDelta: integer('rating_delta').notNull().default(0),
+  ts: integer('ts').notNull(),
+});
+
+/** Dấu mốc một lần của idle (vd. `idle_reset_v1`). */
+export const idleMeta = sqliteTable('idle_meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
 });
 
 const DDL = `
@@ -192,6 +330,80 @@ CREATE TABLE IF NOT EXISTS practice_snap (
   data TEXT NOT NULL,
   ts INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS materials (
+  char_id INTEGER NOT NULL,
+  mat_id TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 0 CHECK (qty >= 0),
+  PRIMARY KEY (char_id, mat_id)
+);
+CREATE TABLE IF NOT EXISTS blueprints (
+  char_id INTEGER NOT NULL,
+  bp_id TEXT NOT NULL,
+  shards INTEGER NOT NULL DEFAULT 0 CHECK (shards >= 0),
+  level INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (char_id, bp_id)
+);
+CREATE TABLE IF NOT EXISTS stage_progress (
+  char_id INTEGER NOT NULL,
+  stage_id TEXT NOT NULL,
+  best INTEGER NOT NULL DEFAULT 0,
+  cleared_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (char_id, stage_id)
+);
+CREATE TABLE IF NOT EXISTS boss_clears (
+  char_id INTEGER NOT NULL,
+  boss_id TEXT NOT NULL,
+  at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (char_id, boss_id)
+);
+CREATE TABLE IF NOT EXISTS idle_tower (
+  char_id INTEGER PRIMARY KEY,
+  best INTEGER NOT NULL DEFAULT 0,
+  season INTEGER NOT NULL DEFAULT 0,
+  season_best INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS forge_jobs (
+  char_id INTEGER NOT NULL,
+  slot INTEGER NOT NULL,
+  bp_id TEXT NOT NULL,
+  ilvl INTEGER NOT NULL,
+  seed INTEGER NOT NULL,
+  started_at INTEGER NOT NULL,
+  done_at INTEGER NOT NULL,
+  PRIMARY KEY (char_id, slot)
+);
+CREATE TABLE IF NOT EXISTS idle_report (
+  char_id INTEGER PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pvp_defense (
+  char_id INTEGER PRIMARY KEY,
+  snap TEXT NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS pvp_rating (
+  season INTEGER NOT NULL,
+  char_id INTEGER NOT NULL,
+  rating INTEGER NOT NULL DEFAULT 1000,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  day INTEGER NOT NULL DEFAULT 0,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (season, char_id)
+);
+CREATE TABLE IF NOT EXISTS pvp_match (
+  id TEXT PRIMARY KEY,
+  season INTEGER NOT NULL,
+  attacker INTEGER NOT NULL,
+  defender INTEGER NOT NULL,
+  seed INTEGER NOT NULL,
+  winner TEXT NOT NULL,
+  rating_delta INTEGER NOT NULL DEFAULT 0,
+  ts INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS idle_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 /**
@@ -206,10 +418,21 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['characters', 'bk', 'INTEGER NOT NULL DEFAULT 0'],
   ['characters', 'tele', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'look', "TEXT NOT NULL DEFAULT ''"],
+  ['characters', 'path', "TEXT NOT NULL DEFAULT ''"],
+  ['characters', 'method', "TEXT NOT NULL DEFAULT ''"],
+  ['characters', 'kinh_mach', "TEXT NOT NULL DEFAULT '{}'"],
+  ['characters', 'tactics', "TEXT NOT NULL DEFAULT ''"],
+  ['characters', 'farm_stage', "TEXT NOT NULL DEFAULT ''"],
+  ['characters', 'last_settle_ts', 'INTEGER NOT NULL DEFAULT 0'],
+  ['characters', 'offline_cap_h', 'INTEGER NOT NULL DEFAULT 8'],
+  ['characters', 'forge_slots', 'INTEGER NOT NULL DEFAULT 1'],
+  ['characters', 'enhance_pity', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
+// 8 = idle (P4-DB): bảng materials/blueprints/stage_progress/boss_clears/idle_tower/forge_jobs/idle_report/pvp_*/idle_meta và cột idle của
+// `characters`. KHÔNG đổi dữ liệu cũ: reset tiến trình là script riêng `pnpm idle:reset` (có sao lưu), không chạy trong migration.
 
 /**
  * Chuyển trang bị từ 3 ô (weapon/robe/accessory) sang 8 ô: `accessory` đi vào ô đúng loại của mẫu
