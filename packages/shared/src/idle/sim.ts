@@ -167,7 +167,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     for (const sk of b.skills) {
       e.skills.set(sk.id, sk);
       const cd = sk.ult && sk.cd <= 0 ? ULT_DEFAULT_CD_SEC : sk.cd;
-      e.readyAt.set(sk.id, sk.ult ? sec2t(cd * 0.5) : 0);
+      e.readyAt.set(sk.id, sk.ult && sk.kind !== 'revive' ? sec2t(cd * 0.5) : 0);
     }
     return e;
   };
@@ -242,7 +242,22 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     return m.n;
   };
 
+  /** Chiêu hồi sinh (`revive`) là phản ứng bị động: sắp chết mà chiêu sẵn sàng thì hồi `power × HP tối đa` thay vì chết, rồi vào hồi chiêu. */
+  const tryRevive = (dst: Ent): boolean => {
+    let best: IdleSkill | null = null;
+    for (const sk of dst.skills.values()) if (sk.kind === 'revive' && (dst.readyAt.get(sk.id) ?? 0) <= t && (!best || sk.power > best.power)) best = sk;
+    if (!best) return false;
+    dst.readyAt.set(best.id, t + cdTicks(dst, best));
+    dst.hp = Math.max(1, Math.floor(dst.hpMax * best.power));
+    dst.shield = 0;
+    stats.casts[best.id] = (stats.casts[best.id] ?? 0) + 1;
+    ev({ t, e: 'cast', a: dst.idx, s: best.id, k: best.ult ? 'ult' : 'skill' });
+    ev({ t, e: 'heal', a: dst.idx, v: dst.hp, s: best.id });
+    return true;
+  };
+
   const kill = (src: Ent, dst: Ent): void => {
+    if (tryRevive(dst)) return;
     dst.alive = false;
     ev({ t, e: 'death', a: src.idx, b: dst.idx });
   };
@@ -330,6 +345,8 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       case 'heal':
         heal(src, Math.floor(src.hpMax * sk.power));
         return;
+      case 'revive':
+        return; // bị động: xử lý ở `tryRevive`
       case 'hot':
         src.hotPerSec = Math.floor((src.hpMax * sk.power) / Math.max(1, sk.duration ?? 5));
         src.hotUntil = t + sec2t(sk.duration ?? 5);
@@ -399,11 +416,11 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (foes.length === 0) return;
     if (b.ult) {
       const sk = e.skills.get(b.ult.skill);
-      if (sk && skillReady(e, sk) && condOk(e, b.ult.when, foes)) return cast(e, sk);
+      if (sk && sk.kind !== 'revive' && skillReady(e, sk) && condOk(e, b.ult.when, foes)) return cast(e, sk);
     }
     for (const r of b.tactics.slice().sort((x, y) => x.slot - y.slot)) {
       const sk = e.skills.get(r.skill);
-      if (sk && skillReady(e, sk) && condOk(e, r.when, foes)) return cast(e, sk);
+      if (sk && sk.kind !== 'revive' && skillReady(e, sk) && condOk(e, r.when, foes)) return cast(e, sk);
     }
     if (t >= e.nextBasicAt && b.basic.length > 0) {
       const hit = b.basic[e.basicIdx % b.basic.length] as (typeof b.basic)[number];

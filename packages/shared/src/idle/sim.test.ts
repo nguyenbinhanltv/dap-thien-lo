@@ -293,3 +293,33 @@ describe('idle: simulateBattle', () => {
     `);
   });
 });
+
+describe('chiêu hồi sinh (revive)', () => {
+  const frail = (withRevive: boolean) =>
+    build('r', {
+      stats: statBlock(10, { hp: 600, def: 0 }),
+      skills: withRevive ? [skill('rv', { kind: 'revive', power: 0.5, cd: 0, ult: true, mp: 0 })] : [],
+      ...(withRevive ? { ult: { skill: 'rv', when: { kind: 'ready' as const } } } : {}),
+    });
+  const input = (withRevive: boolean): IdleBattleInput => ({ seed: 3, maxSec: 30, sideA: frail(withRevive), sideB: { waves: [wave(enemy('m', { hp: 5000, atk: 120, attackCd: 1.5 }), 2)] } });
+
+  it('sắp chết thì hồi một nửa HP một lần rồi vào hồi chiêu; không có chiêu thì chết sớm hơn', () => {
+    const a = simulateBattle(input(false));
+    const b = simulateBattle(input(true));
+    expect(b.stats.casts.rv).toBeGreaterThanOrEqual(1);
+    expect(b.seconds).toBeGreaterThan(a.seconds);
+    const heals = b.events.filter((e) => e.e === 'heal' && e.s === 'rv');
+    expect(heals.length).toBe(b.stats.casts.rv);
+    expect(heals[0]?.v).toBe(300);
+    // hồi chiêu: lần thứ hai không xảy ra ngay lập tức (cd mặc định của ult)
+    const casts = b.events.filter((e) => e.e === 'cast' && e.s === 'rv').map((e) => e.t);
+    if (casts.length > 1) expect((casts[1] as number) - (casts[0] as number)).toBeGreaterThan(100);
+  });
+
+  it('xác định: cùng hạt cho cùng nhật ký; không bao giờ chủ động bắn như chiêu thường', () => {
+    const x = simulateBattle(input(true));
+    const y = simulateBattle(input(true));
+    expect(JSON.stringify(x.events)).toBe(JSON.stringify(y.events));
+    expect(x.events.filter((e) => e.e === 'cast' && e.s === 'rv').length).toBe(x.events.filter((e) => e.e === 'heal' && e.s === 'rv').length);
+  });
+});

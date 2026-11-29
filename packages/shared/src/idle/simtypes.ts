@@ -12,7 +12,7 @@ export const ULT_DEFAULT_CD_SEC = 30;
 /** Trần thời gian mặc định (giây) theo loại trận. */
 export const MAX_SEC = { pve: 120, boss: 120, tower: 120, pvp: 90 } as const;
 
-export type IdleSkillKind = 'damage' | 'aoe' | 'line' | 'dash' | 'taunt' | 'guard' | 'shield' | 'heal' | 'hot';
+export type IdleSkillKind = 'damage' | 'aoe' | 'line' | 'dash' | 'taunt' | 'guard' | 'shield' | 'heal' | 'hot' | 'revive';
 
 /** Chiêu đã rút gọn cho mô phỏng (dựng từ `SkillDef` bằng `idleSkillFrom`). Thời gian tính bằng giây trong dữ liệu. */
 export interface IdleSkill {
