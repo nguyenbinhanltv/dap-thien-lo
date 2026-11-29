@@ -308,6 +308,8 @@ describe('reset Q1', () => {
     const sum = resetIdleProgress(sqlite, { now: T0 });
     const pack = oldFriendPack(20);
     expect(sum.goldGranted).toBe(pack.gold);
+    expect(sum).toMatchObject({ outfitGranted: true, outfitMissing: false });
+    expect(sqlite.prepare("SELECT 1 FROM wardrobe WHERE char_id = ? AND item_id = 'itm_dao_huu_cu'").get(id)).toBeDefined();
     const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, look, root, equip, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;
     expect(c).toMatchObject({ name: 'Lão Hữu', level: 1, xp: 0, gold: pack.gold, appearance: '{"g":"m"}', look: 'L', root: 'kim', equip: '{}', meta: '{}', room: '', x: 0, last_settle_ts: T0 });
     expect((sqlite.prepare('SELECT COUNT(*) n FROM items WHERE char_id = ?').get(id) as { n: number }).n).toBe(0);
