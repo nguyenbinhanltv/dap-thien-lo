@@ -16,6 +16,13 @@ import {
   rewardScale,
   simulateBattle,
   stageUnlocked,
+  TOWER_GAP_MS,
+  TOWER_MAX_FLOOR,
+  TOWER_MIN_LEVEL,
+  pvpSeasonEnd,
+  towerReward,
+  towerSeasonBest,
+  towerSeasonOf,
   xpNeed,
   type IdleBattleMsg,
   type IdleBattleResult,
@@ -31,7 +38,7 @@ import {
 } from '@dtl/shared';
 import { createHmac, randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
-import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves } from '@dtl/content/idle-build';
+import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves, towerBattle } from '@dtl/content/idle-build';
 import { lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
@@ -73,6 +80,8 @@ interface Session {
   nextBattleAt: number;
   battleNo: number;
   lastBossAt: number;
+  /** Lượt Đạp Thiên Tháp đang chạy (chỉ trong phiên, không lưu): tầng kế và HP/MP mang sang. */
+  tower: { next: number; hp?: number; mp?: number; lastAt: number } | null;
   reqSeen: Map<number, IdleRes>;
   lcSig: string;
   lc: IdleViewState['lc'];
@@ -157,6 +166,7 @@ export class IdleService {
       nextBattleAt: Math.max(now, this.nextAt.get(charId) ?? 0),
       battleNo: 0,
       lastBossAt: this.bossAt.get(charId) ?? 0,
+      tower: null,
       reqSeen: new Map(),
       lcSig: '',
       lc: { dps: 0, ehp: 0, lc: 0 },
@@ -210,6 +220,7 @@ export class IdleService {
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      tower: this.towerView(s),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
@@ -343,6 +354,17 @@ export class IdleService {
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
         return none(ok(rid));
+      case IDLE_C.TOWER: {
+        if (s.st.level < TOWER_MIN_LEVEL) return none(fail(rid, 'level'));
+        const now = this.now();
+        const t = s.tower;
+        if (t && now - t.lastAt < TOWER_GAP_MS) return none(fail(rid, 'busy'));
+        if (msg.start) s.tower = { next: 1, lastAt: now };
+        else if (!t) return none(fail(rid, 'tower_over'));
+        const b = this.runTower(s, rid, now);
+        if (!b) return none(fail(rid, 'internal'));
+        return { res: ok(rid), battles: [b], stateChanged: true };
+      }
       case IDLE_C.BOSS: {
         const stage = this.stage(msg.stage);
         const boss = stage && bossAt(this.deps.data, stage.id, msg.tier);
@@ -398,6 +420,54 @@ export class IdleService {
     s.nextBattleAt = now + (nextInSec ?? FARM_GAP_SEC) * 1000;
     this.nextAt.set(s.charId, s.nextBattleAt);
     return battleMsg(s.battleNo, 'farm', stage.id, farm.tier, s.battleNo, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null, nextInSec);
+  }
+
+  private towerView(s: Session): IdleViewState['tower'] {
+    const season = towerSeasonOf(this.now());
+    return { season, seasonEndsAt: pvpSeasonEnd(season), seasonBest: towerSeasonBest(s.st.tower, season), allTime: s.st.tower?.allTime ?? 0, runNext: s.tower?.next ?? 0, minLevel: TOWER_MIN_LEVEL };
+  }
+
+  /** Một tầng Đạp Thiên Tháp: HP/MP mang sang; thắng thì sang tầng kế, thua/hết tầng thì kết thúc lượt. Thưởng chỉ khi vượt kỷ lục mùa (mỗi tầng nhận một lần mỗi mùa). */
+  private runTower(s: Session, rid: number, now: number): IdleBattleMsg | null {
+    const run = s.tower;
+    if (!run) return null;
+    const floor = run.next;
+    const tb = towerBattle(floor);
+    if (!tb) {
+      s.tower = null;
+      return null;
+    }
+    const seed = this.seedOf('tower', s.charId, s.st.seq, floor);
+    const build = buildOfState(s.st);
+    const t0 = performance.now();
+    const r = simulateBattle({ seed, sideA: build, sideB: tb.sideB, marks: IDLE_MARK_RULES, maxSec: 120, ...(run.hp !== undefined ? { startHp: run.hp } : {}), ...(run.mp !== undefined ? { startMp: run.mp } : {}) });
+    this.battlesRun++;
+    this.battleMs += performance.now() - t0;
+    const season = towerSeasonOf(now);
+    const best = towerSeasonBest(s.st.tower, season);
+    const next = structuredClone(s.st);
+    const before = snapshot(next);
+    next.lastReq = rid;
+    let newBest = false;
+    const won = r.winner === 'A';
+    if (won && floor > best) {
+      newBest = true;
+      applyReward(next, ITEM_SYS, towerReward(tb.stage.reward, floor), 1, 1, makeRng(this.seedOf('eco', s.charId, s.st.seq)), ORE_BY_REALM);
+      next.tower = { season, floor, allTime: Math.max(floor, next.tower?.allTime ?? 0) };
+    }
+    const d = diff(before, snapshot(next));
+    if (!this.apply(s, 'tower', next, d.ledger)) {
+      this.sessions.delete(s.charId);
+      this.onDrop?.(s.charId);
+      return null;
+    }
+    const over = !won || floor >= TOWER_MAX_FLOOR;
+    if (over) s.tower = null;
+    else s.tower = { next: floor + 1, hp: r.stats.hpEndA, mp: r.stats.mpEndA, lastAt: now };
+    s.battleNo++;
+    const b = battleMsg(s.battleNo, 'tower', tb.stage.id, floor, s.battleNo, r, won && newBest ? { ...d.reward, leveled: false } : null);
+    b.tower = { floor, over, newBest, hpFrac: Math.round((r.stats.hpEndA / Math.max(1, build.stats.hp)) * 1000) / 1000 };
+    return b;
   }
 
   private runBoss(s: Session, stage: IdleStageDef, tier: number, rid: number): IdleBattleMsg | null {
@@ -523,7 +593,7 @@ function diff(a: Snap, b: Snap): { ledger: Record<string, number>; reward: { tuV
 
 function battleMsg(
   id: number,
-  kind: 'farm' | 'boss',
+  kind: 'farm' | 'boss' | 'tower',
   stage: string,
   tier: number,
   seed: number,

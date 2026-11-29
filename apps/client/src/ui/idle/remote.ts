@@ -26,6 +26,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
     const subs = new Set<() => void>();
     const pending = new Map<number, (r: IdleRes) => void>();
     const bossWaiters: ((b: IdleBattleMsg) => void)[] = [];
+    const towerWaiters: ((b: IdleBattleMsg) => void)[] = [];
     const notify = (): void => subs.forEach((f) => f());
     const timer = setTimeout(() => reject(new Error('idle: không nhận được trạng thái từ server')), timeoutMs);
 
@@ -85,6 +86,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
     room.onMessage(IDLE_S.BATTLE, (b: IdleBattleMsg) => {
       last = b;
       if (b.kind === 'boss') bossWaiters.splice(0).forEach((f) => f(b));
+      if (b.kind === 'tower') towerWaiters.splice(0).forEach((f) => f(b));
       notify();
     });
     room.onMessage('*', () => {});
@@ -122,6 +124,24 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
         const r = await send(IDLE_C.BOSS, { stage, tier });
         if (!r.ok) {
           bossWaiters.pop();
+          return fail(r.err);
+        }
+        const battle = await got;
+        if (!battle) return fail('internal');
+        await settled(r.reqId);
+        return { ok: true, battle };
+      },
+      async tower(start) {
+        const got = new Promise<IdleBattleMsg | null>((res) => {
+          const t = setTimeout(() => res(null), REQ_TIMEOUT_MS);
+          towerWaiters.push((b) => {
+            clearTimeout(t);
+            res(b);
+          });
+        });
+        const r = await send(IDLE_C.TOWER, { start });
+        if (!r.ok) {
+          towerWaiters.pop();
           return fail(r.err);
         }
         const battle = await got;

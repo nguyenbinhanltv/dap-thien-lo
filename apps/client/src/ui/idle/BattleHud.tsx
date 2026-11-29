@@ -38,7 +38,7 @@ export function BattleView({ msg, state, speed, onSpeed, onSkip }: { msg: IdleBa
   const f = hpFractions(state, msg);
   const stage = stageOf(msg.stage);
   const boss = msg.kind === 'boss' ? IDLE_BOSSES.find((b) => b.stage === msg.stage && b.tier === msg.tier) : null;
-  const waves = msg.kind === 'boss' ? 1 : stage.waves.length;
+  const waves = msg.kind === 'farm' ? stage.waves.length : 1;
   const lines = state.log.filter((l) => logText(l)).slice(-6);
   const done = state.ended;
   return (

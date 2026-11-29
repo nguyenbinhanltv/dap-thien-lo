@@ -7,6 +7,7 @@ import { itemPoints, IDLE_GEAR_SLOTS, type GearItem, type GearSys, type IdleMeri
 import type { IdleData } from './validate';
 import type { IdleBlueprintDef, IdleBossDef, IdleRewardDef, IdleStageDef, IdleTacticRule } from './types';
 import type { IdleBuild } from './simtypes';
+import type { IdleTowerState } from './tower';
 
 /** Cấp đầu của từng đại cảnh giới (khớp `REALM_MUL` ở formulas.ts). */
 export const IDLE_REALM_START = [1, 16, 20, 24, 28, 32, 36, 40, 44] as const;
@@ -49,6 +50,8 @@ export interface IdleCharState {
   best: Record<string, number>;
   bossDone: string[];
   farm: { stage: string; tier: number; batch: number } | null;
+  /** Đạp Thiên Tháp: kỷ lục mùa và toàn thời (không có = chưa leo). */
+  tower?: IdleTowerState;
   lastSettleTs: number;
 }
 
