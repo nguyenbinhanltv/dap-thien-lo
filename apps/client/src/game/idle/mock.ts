@@ -24,6 +24,8 @@ export interface IdleRun {
   cfg: ReplayConfig;
   /** Nhãn hiển thị cho HUD thử. */
   label: string;
+  /** id Ải (chọn nhạc nền); trận Luận Đạo không có. */
+  stage?: string;
   /** Số thứ tự trận do server gán (`IdleBattleMsg.id`); trận thử không có. */
   battleId?: number;
   /** Trận Luận Đạo (một lượt): thông tin để dựng đối thủ và đọc kết quả theo phía mình. */
@@ -93,5 +95,5 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
   if (build.ult) ultIds.add(build.ult.skill);
   for (const s of build.skills) if (s.ult) ultIds.add(s.id);
   const cfg: ReplayConfig = { kind: o.boss ? 'boss' : 'arena', hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
-  return { kind: cfg.kind, build, result, cfg, label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
+  return { kind: cfg.kind, build, result, cfg, stage: stageId, label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
 }
