@@ -747,8 +747,6 @@
   "duel.lose": "Ngươi thua {name}. Đấu tập, không mất gì.",
   "duel.timeout": "Hết giờ, trận tỉ thí hòa.",
   "duel.abort": "Trận tỉ thí bị hủy.",
-  "duel.no_items": "Đang tỉ thí, không dùng đan dược hay đổi trang bị.",
-  "duel.not_started": "Chờ hết đếm ngược mới ra tay.",
   "item.itm_tu_kim_ho_lo.name": "Tử Kim Hồ Lô",
   "item.itm_tu_kim_ho_lo.desc": "Hồ lô hai khúc sơn tím ánh đồng. Hút linh lực quái xung quanh, hồi linh lực cho người mang. Nội tại: linh lực tối đa tăng theo cấp.",
   "item.itm_tran_hon_linh.name": "Trấn Hồn Linh",

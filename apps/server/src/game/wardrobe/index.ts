@@ -5,13 +5,11 @@
 import { canShow, emptyLook, isEmptyLook, parseLookDyeMsg, parseLookSetMsg, S, type OutfitLook, type WardrobeMsg } from '@dtl/shared';
 import { APPEARANCE, ITEM } from '@dtl/content';
 import type { PlayerEnt } from '../entities';
-import type { DuelSystem } from '../duel';
 
 const DYE_IDS: ReadonlySet<string> = new Set(APPEARANCE.dyes.map((d) => d.id));
 
 /** Phần GameSim mà tủ ngoại trang cần. */
 export interface WardrobeCtx {
-  readonly duel: DuelSystem;
   idem(p: PlayerEnt, r: unknown): string | null | undefined;
   isDead(p: PlayerEnt): boolean;
   readonly now: number;
@@ -39,7 +37,6 @@ export class WardrobeSystem {
   /** Chặn chung: đang chết, tỉ thí, tâm ma, giãn 200 ms (cùng chặn với mặc/tháo đồ). Trả khóa idem hoặc undefined nếu phải bỏ. */
   private gate(p: PlayerEnt, r: unknown): string | null | undefined {
     if (this.c.isDead(p)) return undefined;
-    if (this.c.duel.inDuel(p)) return void this.c.warn(p, 'duel.no_items');
     if (p.trial) return void this.c.warn(p, 'sys.busy');
     const idem = this.c.idem(p, r);
     if (idem === undefined || this.c.now < (p.equipCdAt ?? 0)) return undefined;

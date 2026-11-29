@@ -7,7 +7,6 @@ import {
   type CharView,
   type ChatMsg,
   type GmReply,
-  type DuelMsg,
   type InviteMsg,
   type MarkMsg,
   type PartyMsg,
@@ -342,16 +341,6 @@ export function bindRoom(eng: Game, room: Room): void {
       return { invites: m.gone ? rest : [...rest, { ...m, until }].slice(-4) };
     });
     if (!m.gone) sfx('ui_open', 0.8);
-  });
-  rm.onMessage(S.DUEL, (m: DuelMsg) => {
-    // Vào trận: nhắm đối thủ (thay mục tiêu quái cũ); hết trận: bỏ nhắm nếu vẫn đang nhắm người đó.
-    if (m.phase === 'count') {
-      eng.setTarget(m.foe, 'player');
-    } else if (m.phase === 'end' && eng.targetKind === 'player' && eng.targetId === m.foe) {
-      eng.clearTarget();
-    }
-    set({ duel: { ...m, at: m.at - eng.timeOffset } });
-    if (m.phase === 'end') setTimeout(() => set((s) => (s.duel?.phase === 'end' ? { duel: null } : {})), 4500);
   });
   rm.onMessage(S.KICK, (m: { k: string }) => {
     eng.leaving = true;

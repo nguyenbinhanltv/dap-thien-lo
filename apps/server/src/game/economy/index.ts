@@ -54,7 +54,6 @@ import {
 } from '@dtl/content';
 import { isEquipSlot, sameSlot } from '../character';
 import { methodOf, passiveOf, picksOf, setSkillLevel, skillLevelOf } from '../method';
-import type { DuelSystem } from '../duel';
 import type { NodeEnt, PlayerEnt } from '../entities';
 import type { TeleportSystem } from '../teleport';
 import type { UpgradeSystem } from '../upgrade';
@@ -76,7 +75,6 @@ export interface EconomyCtx {
     potency: number,
   ): void;
   canAssist(p: PlayerEnt, o: PlayerEnt): boolean;
-  readonly duel: DuelSystem;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   giveXp(p: PlayerEnt, n: number, announce?: boolean): void;
@@ -147,7 +145,6 @@ export class EconomySystem {
     if (!it || !def) return;
     if (isWearSlot(def.kind)) return this.onEquip(p, { slot, r: m.r });
     if (!def.use) return;
-    if (this.c.duel.inDuel(p)) return this.c.warn(p, 'duel.no_items');
     if (this.c.now < p.itemCdAt) return this.c.warn(p, 'sys.item_cd');
     // Phá Ấn Phù (E4-C): chỉ dùng được khi đứng trước một cửa đóng; cửa chỉ mở SAU KHI tx trừ bùa thành công (idem lặp thì không mở).
     const sealIdx = def.use.seal ? (this.c.sealHook?.peek(p) ?? -1) : -1;
@@ -191,7 +188,6 @@ export class EconomySystem {
     const m = msg as { slot?: unknown; r?: unknown } | null;
     const slot = m?.slot;
     if (!Number.isInteger(slot) || (slot as number) < 0 || (slot as number) >= INV_SIZE || this.c.isDead(p)) return;
-    if (this.c.duel.inDuel(p)) return this.c.warn(p, 'duel.no_items');
     // Đang tâm ma: không đổi trang bị (bóng dựng theo chỉ số lúc bắt đầu).
     if (p.trial) return this.c.warn(p, 'sys.busy');
     const idem = this.idem(p, m?.r);
@@ -231,7 +227,6 @@ export class EconomySystem {
     const m = msg as { slot?: unknown; r?: unknown } | null;
     const es = m?.slot;
     if (!isWearSlot(es) || this.c.isDead(p)) return;
-    if (this.c.duel.inDuel(p)) return this.c.warn(p, 'duel.no_items');
     if (p.trial) return this.c.warn(p, 'sys.busy');
     const idem = this.idem(p, m?.r);
     if (idem === undefined || this.c.now < (p.equipCdAt ?? 0)) return;

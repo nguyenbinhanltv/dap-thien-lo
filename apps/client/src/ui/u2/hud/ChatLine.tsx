@@ -77,7 +77,6 @@ export function sendChatText(text: string): void {
     const c = cmd[1]!.toLowerCase();
     if (c === 'moi' && arg) g?.send(C.PARTY, { a: 'inv', n: arg });
     else if (c === 'p' && arg) g?.send(C.PARTY, { a: 'say', m: arg });
-    else if (c === 'tithi' && arg) g?.send(C.DUEL, { a: 'inv', n: arg });
     else if (c === 'roi') g?.send(C.PARTY, { a: 'leave' });
   } else if (m) Game.current?.send(C.CHAT, { m });
 }

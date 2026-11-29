@@ -54,7 +54,6 @@ import { MonsterSystem } from '../monsters';
 import { MethodRt } from '../method';
 import { RealmSystem } from '../realm';
 import { SkillFlow } from '../skillflow';
-import { DuelSystem } from '../duel';
 import { SoulSystem } from '../soul';
 import { log } from '../../log';
 
@@ -66,7 +65,6 @@ export const SAVE_INTERVAL = 30_000;
 export interface PlayerCtx {
   cancelCast(p: PlayerEnt): void;
   readonly combat: CombatSystem;
-  readonly duel: DuelSystem;
   endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void;
   finishCast(p: PlayerEnt): void;
   giveXp(p: PlayerEnt, n: number, announce?: boolean): void;
@@ -192,7 +190,6 @@ export class PlayerSystem {
     if (!p) return;
     if (p.trib) this.c.endTribulation(p, false, true);
     this.c.realm.onLeave(p);
-    this.c.duel.onGone(p);
     this.savePlayer(p);
     this.c.monSys.meleeSlot.delete(sid);
     this.c.monSys.slotWait.delete(sid);

@@ -28,7 +28,6 @@ import { isInvulnerable } from '../entities';
 /** Giãn tối thiểu (ms) giữa hai FX `evade` của một người. */
 const EVADE_FX_GAP_MS = 400;
 import { RealmSystem } from '../realm';
-import { DuelSystem } from '../duel';
 import { MirrorSystem, wardMul } from '../mirror';
 import { SoulSystem } from '../soul';
 import { CloneSystem } from '../clone';
@@ -54,7 +53,6 @@ export interface DeathCtx {
     dot?: boolean,
   ): void;
   readonly domain: DomainSystem;
-  readonly duel: DuelSystem;
   emit(type: string, payload: object): void;
   endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void;
   fx(m: FxMsg): void;
@@ -213,7 +211,6 @@ export class DeathSystem {
   }
 
   killPlayer(p: PlayerEnt): void {
-    this.c.duel.onGone(p, true);
     this.c.clone.drop(p);
     const c = p.char;
     c.hp = 0;

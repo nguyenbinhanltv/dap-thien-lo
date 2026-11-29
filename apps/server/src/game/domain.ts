@@ -14,7 +14,6 @@ interface DomainHost {
   canAssist(owner: PlayerEnt, o: PlayerEnt): boolean;
   heal(p: PlayerEnt, n: number): void;
   isDead(p: PlayerEnt): boolean;
-  inDuel(p: PlayerEnt): boolean;
 }
 
 interface Aura {
@@ -42,7 +41,7 @@ export class DomainSystem {
 
   /** Chủ lĩnh vực có đang tác dụng lên người khác không: còn sống, không độ kiếp/thử thách/tỉ thí. */
   private active(p: PlayerEnt): boolean {
-    return !this.h.isDead(p) && (p.s.fl & PF_DEAD) === 0 && !p.trib && !p.trial && !this.h.inDuel(p);
+    return !this.h.isDead(p) && (p.s.fl & PF_DEAD) === 0 && !p.trib && !p.trial;
   }
 
   /** Bạo kích cộng thêm của chủ nhờ lĩnh vực kiếm tu. */

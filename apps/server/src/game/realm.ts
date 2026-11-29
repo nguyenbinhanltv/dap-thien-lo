@@ -40,7 +40,6 @@ interface RealmHost {
   savePlayer(p: PlayerEnt): void;
   inCombat(p: PlayerEnt): boolean;
   /** Đang tỉ thí: không mở thử thách tâm ma. */
-  inDuel(p: PlayerEnt): boolean;
   player(sid: string): PlayerEnt | undefined;
 }
 
@@ -66,7 +65,6 @@ export class RealmSystem {
   private startTrial(p: PlayerEnt): void {
     const h = this.h;
     const c = p.char;
-    if (h.inDuel(p)) return h.warn(p, 'duel.busy');
     if (peakGated(c.level)) return h.warn(p, 'sys.bk_not_yet');
     if (h.isDead(p) || p.trib || p.trial || !h.inWorld() || p.casting || p.move.flying) return h.warn(p, 'sys.bk_not_now');
     if (!this.ready(p)) return h.warn(p, 'sys.bk_not_ready');

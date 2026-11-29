@@ -44,7 +44,6 @@ interface CloneHost {
   isDead(p: PlayerEnt): boolean;
   /** Chủ đang bay/lơ lửng, xuất khiếu hoặc mất kết nối: phân thân không hoạt động (chặn khai thác đánh khi quái không với tới). */
   idle(p: PlayerEnt): boolean;
-  inDuel(p: PlayerEnt): boolean;
   stopMeditate(p: PlayerEnt): void;
   monsterById(id: string): MonEnt | undefined;
   monstersNear(x: number, z: number, r: number): MonEnt[];
@@ -148,7 +147,7 @@ export class CloneSystem {
 
   private blocker(p: PlayerEnt): string {
     if (!cloneUnlocked(p.char.level)) return 'sys.clone_locked';
-    if ((p.s.fl & PF_DEAD) !== 0 || p.trib || p.trial || this.h.inDuel(p) || p.casting || this.h.idle(p)) return 'sys.clone_busy';
+    if ((p.s.fl & PF_DEAD) !== 0 || p.trib || p.trial || p.casting || this.h.idle(p)) return 'sys.clone_busy';
     return '';
   }
 
@@ -280,7 +279,7 @@ export class CloneSystem {
       const c = this.clones.get(p.sid);
       if (!c || now < c.nextTick) continue;
       c.nextTick = now + CLONE_TICK_MS;
-      if (this.h.isDead(p) || p.trib || p.trial || this.h.inDuel(p) || this.h.idle(p)) {
+      if (this.h.isDead(p) || p.trib || p.trial || this.h.idle(p)) {
         this.end(p, c, 'drop');
         continue;
       }

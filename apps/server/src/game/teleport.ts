@@ -30,7 +30,6 @@ interface TeleHost {
   transfer(p: PlayerEnt, level: string, x: number, z: number): boolean;
   players(): Iterable<PlayerEnt>;
   inCombat(p: PlayerEnt): boolean;
-  inDuel(p: PlayerEnt): boolean;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string): void;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
   teleportTo(p: PlayerEnt, x: number, z: number): boolean;
@@ -82,7 +81,7 @@ export class TeleportSystem {
   private blocker(p: PlayerEnt): string {
     if (!this.h.inWorld()) return 'sys.tele_here';
     if ((p.s.fl & PF_DEAD) !== 0) return 'sys.tele_dead';
-    if (p.trib || p.trial || this.h.inDuel(p) || p.casting) return 'sys.tele_busy';
+    if (p.trib || p.trial || p.casting) return 'sys.tele_busy';
     if (this.h.inCombat(p)) return 'sys.tele_combat';
     return '';
   }

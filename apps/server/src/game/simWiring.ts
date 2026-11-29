@@ -17,7 +17,6 @@ import {
   WATER_Y,
   planDash,
   zoneAt,
-  HOME_LEVEL,
 } from '@dtl/shared';
 import { TribSystem } from './trib';
 import { MONSTER } from '@dtl/content';
@@ -37,7 +36,6 @@ import { RealmSystem } from './realm';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
-import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
@@ -86,7 +84,6 @@ export interface SimPrivates {
     potency: number,
   ): void;
   feedArtifact(p: PlayerEnt, mon: MonEnt): void;
-  duelStrike(p: PlayerEnt, o: PlayerEnt, powers: number[], elemMul: number): void;
   addPosture(m: MonEnt, n: number): void;
   hitMonster(p: PlayerEnt, mon: MonEnt, basePower: number, mul?: number, elem?: string, tier?: HitTier, defScale?: number): boolean;
   homeDist(m: MonEnt): number;
@@ -164,7 +161,6 @@ export function wireRealm(s: GameSim, priv: SimPrivates): ConstructorParameters<
     stopMeditate: (p) => priv.setMeditating(p, false),
     savePlayer: (p) => s.savePlayer(p),
     inCombat: (p) => s.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000,
-    inDuel: (p) => s.duel.inDuel(p),
     player: (sid) => s.players.get(sid),
   };
 }
@@ -265,20 +261,6 @@ export function wireCamps(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireDuel(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof DuelSystem>[0] {
-  return {
-    now: () => s.now,
-    // Võ đài chỉ có ở Vân Lam (toạ độ đài là hằng số của bản đồ đó).
-    inWorld: () => s.opts.levelId === HOME_LEVEL && !s.level.dungeon,
-    players: () => s.players.values(),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    setFlag: (p, f, on) => priv.setFlag(p, f, on),
-    cancelCast: (p) => priv.cancelCast(p),
-    stopMeditate: (p) => priv.setMeditating(p, false),
-  };
-}
-
 export function wireTele(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof TeleportSystem>[0] {
   return {
     now: () => s.now,
@@ -287,7 +269,6 @@ export function wireTele(s: GameSim, priv: SimPrivates): ConstructorParameters<t
     transfer: (p, level, x, z) => s.host.transferLevel?.(p, level, { x, z }, { combat: true, party: true }) ?? false,
     players: () => s.players.values(),
     inCombat: (p) => s.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000,
-    inDuel: (p) => s.duel.inDuel(p),
     sys: (p, k, params, type) => s.sys(p, k, params, type),
     warn: (p, k, params) => priv.warn(p, k, params),
     teleportTo: (p, x, z) => s.teleportTo(p, x, z),
@@ -299,9 +280,6 @@ export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
   return {
     applyPillBuff: (p, def, potency) => priv.applyPillBuff(p, def, potency),
     canAssist: (p, o) => priv.canAssist(p, o),
-    get duel() {
-      return s.duel;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     giveXp: (p, n, announce) => s.giveXp(p, n, announce),
@@ -334,9 +312,6 @@ export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
 
 export function wireWardrobe(s: GameSim, priv: SimPrivates): WardrobeCtx {
   return {
-    get duel() {
-      return s.duel;
-    },
     idem: (p, r) => priv.ecoSys.idem(p, r),
     isDead: (p) => priv.isDead(p),
     get now() {
@@ -442,10 +417,6 @@ export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
     get clone() {
       return s.clone;
     },
-    get duel() {
-      return s.duel;
-    },
-    duelStrike: (p, o, powers, elemMul) => priv.duelStrike(p, o, powers, elemMul),
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     hitMonster: (p, mon, basePower, mul, elem, tier, defScale) => priv.hitMonster(p, mon, basePower, mul, elem, tier, defScale),
@@ -491,9 +462,6 @@ export function wireArtSys(s: GameSim, priv: SimPrivates): ArtifactCtx {
     addRes: (p, n) => priv.combat.addRes(p, n),
     airborne: (p) => priv.airborne(p),
     canAssist: (p, o) => priv.canAssist(p, o),
-    get duel() {
-      return s.duel;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     get host() {
@@ -527,9 +495,6 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
     damageMonster: (mon, dmg, p, crit, hv, heavy, ke, dot) => s.damageMonster(mon, dmg, p, crit, hv, heavy, ke, dot),
     get domain() {
       return s.domain;
-    },
-    get duel() {
-      return s.duel;
     },
     emit: (type, payload) => priv.emit(type, payload),
     endTribulation: (p, success, silent) => priv.endTribulation(p, success, silent),
@@ -578,9 +543,6 @@ export function wireTribHub(s: GameSim, priv: SimPrivates): TribulationCtx {
     get domain() {
       return s.domain;
     },
-    get duel() {
-      return s.duel;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     get host() {
@@ -618,9 +580,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     cancelCast: (p) => priv.cancelCast(p),
     get combat() {
       return priv.combat;
-    },
-    get duel() {
-      return s.duel;
     },
     endTribulation: (p, success, silent) => priv.endTribulation(p, success, silent),
     finishCast: (p) => priv.finishCast(p),
@@ -672,7 +631,6 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
     monsters: () => s.monsters,
     playerCount: () => s.players.size,
     tickP95: () => s.tickP95(),
-    inDuel: (p) => s.duel.inDuel(p),
     isDead: (p) => priv.isDead(p),
     transferLevel: (p, level, spawn, o) => s.host.transferLevel?.(p, level, spawn, o) ?? false,
     practice: (p, key) => s.host.leavePractice?.(p) || s.host.enterPractice?.(p, key) || false,
@@ -706,7 +664,6 @@ export function wireSpirit(s: GameSim, priv: SimPrivates): ConstructorParameters
     nodes: () => s.nodes.values(),
     pois: () => s.level.pois ?? [],
     isMate: (a, b) => parties.matesInRoom(a.char.id, s.host).includes(b),
-    inDuel: (p) => s.duel.inDuel(p),
     warn: (p, k, params) => priv.warn(p, k, params),
     sys: (p, k, params, type) => s.sys(p, k, params, type),
     stopMeditate: (p) => priv.setMeditating(p, false),
@@ -749,7 +706,6 @@ export function wireSoul(s: GameSim, priv: SimPrivates): ConstructorParameters<t
     fx: (m) => s.fx(m),
     groundAt: (x, z) => s.terrain.groundAt(x, z),
     standY: (x, z, y) => standingY(s.terrain, s.collision, x, z, y),
-    inDuel: (p) => s.duel.inDuel(p),
     stopMeditate: (p) => priv.setMeditating(p, false),
     respawnPoint: () => s.opts.respawn,
     allowDeathEscape: () => s.level.dungeon?.maxRevives === undefined,
@@ -766,7 +722,6 @@ export function wireClone(s: GameSim, priv: SimPrivates): ConstructorParameters<
     fx: (m) => s.fx(m),
     groundAt: (x, z) => s.terrain.groundAt(x, z),
     isDead: (p) => priv.isDead(p),
-    inDuel: (p) => s.duel.inDuel(p),
     idle: (p) => !p.connected || priv.airborne(p) || p.move.flying || s.soul.isScouting(p) || !!s.soul.ghostOf(p),
     stopMeditate: (p) => priv.setMeditating(p, false),
     monsterById: (id) => s.monById.get(id),
@@ -797,7 +752,6 @@ export function wireDomain(s: GameSim, priv: SimPrivates): ConstructorParameters
     canAssist: (owner, o) => priv.canAssist(owner, o),
     heal: (p, n) => priv.healPlayer(p, n),
     isDead: (p) => priv.isDead(p),
-    inDuel: (p) => s.duel.inDuel(p),
   };
 }
 

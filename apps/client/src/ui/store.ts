@@ -4,7 +4,6 @@ import { create } from 'zustand';
 import type {
   BossTimerMsg,
   CharView,
-  DuelMsg,
   Equipment,
   InviteMsg,
   InvSlot,
@@ -357,8 +356,6 @@ interface UIState {
   marks: MarkInfo[];
   /** Lời mời tổ đội/tỉ thí đang chờ; `until` theo đồng hồ client (ms). */
   invites: InviteMsg[];
-  /** Trận tỉ thí của mình; `at` theo đồng hồ client (ms). */
-  duel: DuelMsg | null;
   /** Đạo hữu đang thấy trong room (không gồm mình), để mời tổ đội/tỉ thí. */
   nearby: { name: string; lv: number }[];
   /** Bảng gỡ lỗi F3 đang mở. */
@@ -456,7 +453,6 @@ export const useUI = create<UIState>(() => ({
   spiritScan: null,
   marks: [],
   invites: [],
-  duel: null,
   nearby: [],
   debugOpen: false,
   debug: null,

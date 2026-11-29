@@ -73,11 +73,9 @@ export class Aoi {
     }
     // Quái đã bị gỡ khỏi thế giới: chỉ quên (StateView tự dọn thực thể đã tách khỏi state).
     if (seen.mons.size > 0) for (const id of seen.mons) if (!sim.monById.has(id)) seen.mons.delete(id);
-    // Người chơi: trong tầm, hoặc đồng đội, hoặc đối thủ tỉ thí.
+    // Người chơi: trong tầm, hoặc đồng đội.
     const always = new Set<string>();
     for (const o of parties.matesInRoom(p.char.id, sim.host)) always.add(o.sid);
-    const foe = sim.duel.anyFoe(p);
-    if (foe) always.add(foe.sid);
     for (const o of sim.players.values()) {
       if (o === p) continue;
       const dx = o.move.x - x;
