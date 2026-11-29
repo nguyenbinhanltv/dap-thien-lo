@@ -1,5 +1,7 @@
 import type { FxTone, PathDef } from '@dtl/shared';
 import { pathOf, PATHS } from '@dtl/content';
+import { FLAGS } from '../../base/flags';
+import { thuymacPalette } from '../style/thuymac/vfxPalette';
 
 /**
  * Bảng màu hiệu ứng theo nhánh công pháp (VFX-V0): ba tầng màu (lõi đậm, thân chủ đạo, viền sáng) + điểm nhấn + bóng sẫm.
@@ -126,6 +128,11 @@ FX_PALETTE.deb_metal = { core: 0x14181c, body: 0x9fb4c8, rim: 0xffffff, accent: 
 FX_PALETTE.hit_dich = { core: 0x2a1030, body: 0xa04ad8, rim: 0xf3e2ff, accent: 0xf0e6a8, shadow: 0x12061a };
 FX_PALETTE.than_hanh = { core: 0x0a3f5e, body: 0x2cc7dc, rim: 0xdff8ff, accent: 0xf3c860, shadow: 0x08202e };
 FX_PALETTE.ngu_kiem = { core: 0x0a3f5e, body: 0x2cc7dc, rim: 0xdff8ff, accent: 0x9fe8c8, shadow: 0x08202e };
+
+// Thủy Mặc Kim Tuyến (Sandbox): đổi MỌI bảng tại chỗ một lần (thân theo nguyên tố, viền đậm, lõi ngà, kim tuyến); bảng quái giữ accent đỏ HPL2.
+if (FLAGS.thuymac) {
+  for (const [k, p] of Object.entries(FX_PALETTE)) Object.assign(p, thuymacPalette({ ...p }, k));
+}
 
 /** Mặc định: bảng của hướng tu đầu tiên (Kiếm tu). */
 const FX_PALETTE_DEFAULT = FX_PALETTE[PATHS[0]!.methods[0]!]!;

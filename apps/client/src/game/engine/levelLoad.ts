@@ -1,5 +1,4 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
-import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { paintedProp } from '../../render/painted/props';
 import * as THREE from 'three/webgpu';
 import { KIEM_TRUNG, padsOfLevel, vdGateYaw, terrainOf, propsOf, SECT, tribDef, MF_FACE, MF_FACE_T, MS_DEAD } from '@dtl/shared';
@@ -70,6 +69,7 @@ import { assets } from '../core/assets';
 import { Terrain } from '../world/terrain';
 import { loadGroundTextures, resolveGroundSet } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
+import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { kieuIndex, startKieuRoomFx } from '../fx/kieuRoomFx';
 import { DienVoRoom } from '../world/dienVoRoom';
 import { LANTERN_LIGHT, QUALITY, isWebGPU, isWorldRoom } from './common';
@@ -316,6 +316,8 @@ function moodOf(_eng: Game, id: string): GradingName {
   // `?mood=dawn|day|night` thắng; level có bộ mood riêng (ochre) lấy biến thể cùng thời điểm.
   if (URL_MOOD) return moodVariant(m as GradingName, URL_MOOD);
   // Dạ Cảnh (`?style=da`): mọi level lấy biến thể ĐÊM của bộ mood riêng (level mood cố định như bí cảnh giữ nguyên).
+  // Sandbox ?style=thuymac: phòng tập ban ngày (giấy trắng), không nhuộm lam ánh trăng.
+  if (FLAGS.thuymac && id === 'dien_vo') return moodVariant(m as GradingName, 'day');
   if (FLAGS.da) return moodVariant(m as GradingName, 'night');
   return m as GradingName;
 }
@@ -488,7 +490,7 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
       font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
     });
     eng.scene.add(eng.vdWonders.group);
-    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc, kèm preset hậu kỳ của nó
+    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc (mood ban ngày ở `moodOf`), kèm preset hậu kỳ của nó
   }
   if (kieuIndex(id)) {
     // Phòng cầu Cửu Kiều (Thiên Nhãn P4-4): vòng phù văn sàn theo cầu, cầu 9 thêm hào quang Đạp Thiên dưới chân.

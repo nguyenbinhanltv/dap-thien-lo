@@ -19,7 +19,9 @@ import {
   vec4,
   viewZToPerspectiveDepth,
 } from 'three/tsl';
+import { FLAGS } from '../../base/flags';
 import { rimParams } from '../atmosphere';
+import { toonBandsThuymac } from '../style/thuymac/actor';
 import { skyParams } from '../sky';
 import { registerDerived } from './derived';
 
@@ -143,6 +145,8 @@ export const DA_SEP_ELITE_K = 0.5;
 
 /** `sepRim`: 0/false = không viền tách nền; true = đủ mức; số = nhân hệ số (vd. `DA_SEP_ELITE_K`). */
 export function toonBands(m: THREE.MeshStandardNodeMaterial, sepRim: boolean | number = false): THREE.MeshStandardNodeMaterial {
+  // Thủy Mặc Kim Tuyến: ramp 2 bậc riêng, không viền sáng tách nền (vô dụng trên giấy sáng).
+  if (FLAGS.thuymac) return toonBandsThuymac(m);
   const lit = output.rgb;
   const base = luminance(diffuseColor.rgb).max(0.02);
   const r = luminance(lit).div(base);
