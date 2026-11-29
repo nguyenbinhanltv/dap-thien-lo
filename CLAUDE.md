@@ -1,10 +1,18 @@
-# Đạp Thiên Lộ — MMORPG tu tiên 3D trên web
+# Đạp Thiên Lộ — idle auto-battler tu tiên + PvP bất đồng bộ trên web
 
 Game chơi riêng với bạn bè, không thương mại. Toàn bộ code, shader, script Blender và asset thủ tục do Claude làm; người dùng chạy thử, chơi và báo lỗi.
 
 Spec đầy đủ (Claude Doc): https://claude.ai/artifact/S6ZYqLfR37PYy8NyccDjJt
 
-## Quyết định đã chốt (2026-11-12)
+## Định vị hiện tại (2026-11-30)
+
+- **Game = idle auto-battler + PvP bất đồng bộ (Luận Đạo)**, chốt 2026-11-29 (kế hoạch Q1–Q15, GDD `docs/handbook/idle-design.md`). Mô phỏng trận xác định ở `packages/shared/src/idle` (`simulateBattle`), dữ liệu `packages/content/data` + `idle*.ts`, dịch vụ/room ở `apps/server` (`IdleService`, `rooms/idle.ts`, `idledb/`), sân khấu/HUD ở `apps/client/src/game` + `ui/idle`. Bật bằng cờ `?game=idle` (mặc định tắt).
+- **Sandbox = "Đài Thí Luyện"** (`?room=v2`, level `dien_vo_v2`, phòng tập GM, F3): nơi thử build, chiêu, boss, VFX; tiếp tục phát triển (xem `sandbox-v2.md`).
+- **MMORPG cũ đã gỡ ở đợt X1–X2** (nhiệm vụ, chương, NPC dialog, minimap, bản đồ/bí cảnh Đoạn Mạch, Vân Hải, Thiên Khuyết, Bắc Hoang, Vấn Đỉnh, Cửu Kiều, kiếp chuỗi). Bản đầy đủ ở tag và nhánh `archive/mmorpg-2026-11-30` (commit `11d901d0`): `git show archive/mmorpg-2026-11-30:<đường dẫn>`; tài liệu thiết kế cũ ở `docs/archive/mmorpg/`.
+- **Còn giữ vì Sandbox/idle dùng:** `van_lam` (world test mặc định, `HOME_LEVEL`), `dien_vo`, `dien_vo_v2`, `do_kiep`/`do_kiep_bac_hoang`, `GameSim` và các hệ chiến đấu/quái/loot/kinh tế/tribulation VFX, nhân vật v4, UI kit, Thủy Mặc, hitjuice, entities. Phần netcode thế giới/party/duel/death/AI quái theo vị trí **chưa gỡ** (X3/X4 chưa làm hết vì `GameSim` còn là nền của Sandbox).
+- Các bảng "Quyết định đã chốt" và "Quy tắc" bên dưới viết thời MMORPG: phần camera/chiêu/server-quyết-định vẫn đúng cho Sandbox; phần thế giới mở, chương, quy mô 50 người online chỉ là lịch sử.
+
+## Quyết định đã chốt (2026-11-12, thời MMORPG)
 
 | Chủ đề | Quyết định |
 | --- | --- |
@@ -46,7 +54,7 @@ assets             README, LICENSES.md, budgets.json, palette.json, meta.schema.
 docs               README.md (chỉ mục), art-bible.md (chuẩn hình ảnh v3 + bảng SSOT), handbook/ (sổ tay sống theo chủ đề, xem dưới), logs/ (nhật ký đo đạc tách từ sổ tay), archive/ (ghi chép PR lịch sử), tripo-runbook.md, perf-report.md, compat.md, audio/, tools/, prompts/, asset-concepts/, codex-assets/, map/ (ảnh duyệt PR để ở artifact phiên, không commit)
 ```
 
-Chưa có: `apps/admin`. File nguồn asset lớn nằm ở `../dtl-asset-source` (cây thư mục 3d, 2d, anim, audio, vfx, texture; xem `assets/README.md`).
+Chưa có: `apps/admin`. Các gói/thư mục nhắc tới bản đồ, quest, minimap, Cửu Kiều ở sơ đồ trên là thời MMORPG: đã gỡ (xem "Định vị hiện tại"). File nguồn asset lớn nằm ở `../dtl-asset-source` (cây thư mục 3d, 2d, anim, audio, vfx, texture; xem `assets/README.md`).
 
 ## Sổ tay (docs/handbook/)
 
@@ -56,14 +64,15 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | --- | --- |
 | `commands.md` | cổng dev, `shots`, bench, compat, security, size, assets/audio build, tham số URL kiểm thử |
 | `client-ui.md` | UI Ngọc Giản, cửa sổ, kit, minimap, client nhiều level, lùi WebGL2, hiệu năng client |
-| `maps-levels.md` | bản đồ, phó bản, mỹ thuật từng level, truyền tống, `map:report` |
+| `idle-design.md` | **SSOT game idle**: vòng lặp, chỉ số/DPS/EHP/lực chiến, Ải, Pháp Lệnh, PvP Luận Đạo (G1) |
+| `idle-ui.md` | UI game idle: Nâng cấp/Trang bị/Luyện Bảo/Thí Luyện, HUD trận, Thu Hoạch |
+| `idle-replay.md` | trình phát trận (nhật ký → sân khấu), camera, nhịp |
 | `monsters.md` | quái, tinh anh, boss, kiểu chiêu quái |
 | `vfx-forge.md` | quy trình Họa Pháp Lô (thẻ chiêu, vfx-forge, Codex, phòng thử `?vfxlab`) |
 | `vfx-animation.md` | VFX timeline, animation K-*, nhân vật v2/v3, kiếm, pose |
 | `assets.md` | pipeline asset, KTX2, cây, bướm, Dị Vực |
 | `audio.md` | SFX, nhạc tự soạn, cân âm lượng |
 | `gameplay-systems.md` | công pháp, trang bị, độ kiếp, thần thức, nguyên anh, GM |
-| `quests.md` | nhiệm vụ theo chương |
 | `lore-boundary.md` | ranh giới Tiên Nghịch: được/không được dùng gì, thuật ngữ đã chốt, danh sách tên cấm (`content:check`) |
 | `da-canh.md` | **SSOT hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** = gộp Họa Cảnh + Dạ Cảnh (nền đêm vẽ tay, tô 3 bậc, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
 | `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui`, cửa sổ Lệnh GM) |
@@ -83,7 +92,7 @@ Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc t
 - `pnpm dev`: server (2567) + client (5173). Đăng nhập thử bằng đạo hiệu; `?auto=<tên>` tự đăng nhập.
 - Playtest **luôn tắt tiếng**: URL game/viewer có `?mute=1` (ghép tham số khác bằng `&`, ví dụ `?mute=1&auto=<tên>`), kể cả trong `ao browser`; Chromium/Playwright thêm cờ `--mute-audio`. Tab của mình đang phát tiếng thì đóng hoặc tải lại với `?mute=1` (xem skill `playtest`).
 - `pnpm lint` (R-9, ESLint + typescript-eslint, `eslint.config.mjs`): chỉ luật ranh giới/an toàn — cấm import tương đối xuyên gói (dùng `@dtl/*`), `render/` và `base/` không import `game/`/`ui/`, client không import `@dtl/content/loot`. Thêm luật theo nhóm, mỗi nhóm một PR sạch lỗi.
-- `pnpm typecheck`, `pnpm test`, `pnpm content:check`, `pnpm sim:progress`
+- `pnpm typecheck`, `pnpm test`, `pnpm content:check`; game idle: `pnpm idle:gen|balance|progress|report` (bộ mô phỏng headless), `pnpm idle:reset --db <file>` (reset tiến trình, có sao lưu), `pnpm ledger:check`. (`pnpm sim:progress` đã gỡ cùng sim cân bằng MMORPG.)
 - **Quy trình từ 2026-11-27 (người dùng chốt):** làm thẳng trên `main`, commit nhỏ và thường xuyên; KHÔNG có cổng CI tự chạy trên GitHub (các workflow trong `.github/workflows/` đã chuyển sang chạy tay `workflow_dispatch`, không chạy cả bộ CI ở máy). Chỉ chạy typecheck và test của phần vừa sửa. Đưa lên GitHub: đẩy các commit của `main` lên một nhánh `ao/…` rồi merge PR bằng `gh` (không squash).
 
 

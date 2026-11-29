@@ -25,16 +25,12 @@ Sổ tay gốc cho công việc hàng ngày là [`CLAUDE.md`](../CLAUDE.md) (ở
 | File | Nội dung | Trạng thái |
 | --- | --- | --- |
 | [`art-bible.md`](art-bible.md) | Chuẩn hình ảnh v3 (bán tả thực sương sớm, mặc định runtime hiện tại) + bảng SSOT ngoại lệ **Dạ Họa (`?style=dahoa`)** | Sống (đồng bộ với `handbook/da-canh.md`) |
-| [`GAME_DESIGN_CORE.md`](GAME_DESIGN_CORE.md) | Thiết kế vòng lõi, thế giới Huyền Linh Giới, Ngưng Khí → Trúc Cơ | Thiết kế gốc (v1, một số mục camera/số liệu đã chuyển sang `handbook/`) |
-| [`EXPANSION_DESIGN.md`](EXPANSION_DESIGN.md) | Thiết kế mở rộng Chương 2–4 (Kết Đan / Nguyên Anh / Hóa Thần) | Thiết kế gốc (đã triển khai) |
-| [`DIVUC_DESIGN.md`](DIVUC_DESIGN.md) | Thiết kế Chương 5 Bắc Hoang Dị Vực (Anh Biến, 12 quyết định chốt 2026-11-18) | Thiết kế gốc (đã triển khai) |
+| [`archive/mmorpg/`](archive/mmorpg/) | **Thiết kế và báo cáo của game MMORPG cũ** (GAME_DESIGN_CORE, EXPANSION_DESIGN, DIVUC_DESIGN, AUDIT_AND_ROADMAP, e2j–e4j-balance, sổ tay nhiệm vụ và bản đồ/phó bản). Chỉ để tra cứu: code đã gỡ ở X1–X4, bản đầy đủ ở tag `archive/mmorpg-2026-11-30` | Không sửa |
 | [`ASSET_CONCEPTS.md`](ASSET_CONCEPTS.md) | Danh mục 59 asset dựng trên Tripo kèm ảnh cỏ nguồn | Tham chiếu asset |
 | [`tripo-runbook.md`](tripo-runbook.md) | Quy trình Tripo Web/CLI → Blender → GLB (hạn mức 300 credit/đợt) | Sống |
 | [`gm-commands.md`](gm-commands.md) | Bảng đầy đủ lệnh `/gm` (cấp 1–47, bậc 1–6, phòng tập & cân bằng) | Sống |
 | [`inventory.md`](inventory.md) | Giao thức túi đồ 120 ô và khóa ô | Sống |
 | [`perf-report.md`](perf-report.md), [`compat.md`](compat.md) | Báo cáo hiệu năng đám đông / bản đồ và tương thích trình duyệt | Tham chiếu lịch sử đo đạc |
-| [`e2j-balance.md`](e2j-balance.md), [`e3j-balance.md`](e3j-balance.md), [`e4j-balance.md`](e4j-balance.md) | Báo cáo cân bằng Chương 2–4 | Tham chiếu cân bằng |
-| [`AUDIT_AND_ROADMAP.md`](AUDIT_AND_ROADMAP.md) | Kiểm toán và lộ trình Sprint 2 (2026-11-16) | Lịch sử |
 
 ---
 
