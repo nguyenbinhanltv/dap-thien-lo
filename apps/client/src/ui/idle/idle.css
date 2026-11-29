@@ -498,7 +498,7 @@
 .idle-hud.idle-arena-battle {
   top: 38%;
   z-index: calc(var(--u-z-panel) + 5);
-  box-shadow: 0 0 0 9999px rgba(20, 18, 14, 0.35), inset 0 0 0 1px var(--u-tm-paper-line);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--u-tm-ink) 35%, transparent), inset 0 0 0 1px var(--u-tm-paper-line);
 }
 .idle-arena-battle .idle-hud-ctl {
   flex-wrap: wrap;
