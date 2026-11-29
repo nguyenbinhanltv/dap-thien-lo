@@ -33,6 +33,8 @@ function logText(l: LogLine): string {
 
 /** Phần thân HUD tách ra để test/ảnh tĩnh dùng trực tiếp trên một trạng thái phát lại. */
 export function BattleView({ msg, state, speed, onSpeed, onSkip }: { msg: IdleBattleMsg; state: ReplayState; speed: Speed; onSpeed: (s: Speed) => void; onSkip: () => void }) {
+  // nhật ký chữ ẩn mặc định (sân khấu 3D đã có số sát thương, banner đợt, thanh máu); bấm "Nhật ký" để xem
+  const [showLog, setShowLog] = useState(false);
   const f = hpFractions(state, msg);
   const stage = stageOf(msg.stage);
   const boss = msg.kind === 'boss' ? IDLE_BOSSES.find((b) => b.stage === msg.stage && b.tier === msg.tier) : null;
@@ -58,14 +60,19 @@ export function BattleView({ msg, state, speed, onSpeed, onSkip }: { msg: IdleBa
           <span>{I('hud.foe')} {Math.round(f.foe * 100)}%</span>
         </div>
       </div>
-      <ul className="idle-hud-log" aria-live="off">
-        {lines.map((l, i) => (
-          <li key={l.t + ':' + i} data-k={l.kind}>
-            {logText(l)}
-          </li>
-        ))}
-      </ul>
+      {showLog && (
+        <ul className="idle-hud-log" aria-live="off">
+          {lines.map((l, i) => (
+            <li key={l.t + ':' + i} data-k={l.kind}>
+              {logText(l)}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="idle-hud-ctl">
+        <Button size="s" pressed={showLog} onClick={() => setShowLog((v) => !v)} data-testid="idle-hud-logtoggle">
+          {I('hud.log')}
+        </Button>
         {done ? (
           <b className="idle-hud-result" data-win={msg.winner === 'A' ? '1' : '0'} data-testid="idle-hud-result">
             {msg.winner === 'A' ? I('hud.win') : msg.winner === 'timeout' ? I('hud.timeout') : I('hud.lose')}

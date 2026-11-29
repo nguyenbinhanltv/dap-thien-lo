@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { simulateBattle, type IdleBuild, type IdleEnemy, type IdleSkill, type IdleWave } from '@dtl/shared';
 import { cameraPosition, CLOSEUP_GAP, Director, RATE } from './director';
-import { CORPSE_SEC, HITSTOP_MS, hitTier, ReplayPlayer, type Cue } from './replay';
+import { CORPSE_SEC, HITSTOP_MS, hitTier, ReplayPlayer, STAND_OFF, type Cue } from './replay';
 
 const skill = (id: string, o: Partial<IdleSkill> = {}): IdleSkill => ({ id, kind: 'damage', power: 2, cd: 5, mp: 10, lock: 0.9, hitAt: 0.3, ...o });
 const enemy = (id: string, o: Partial<IdleEnemy> = {}): IdleEnemy => ({ id, level: 10, hp: 300, atk: 20, def: 20, attackCd: 2, ...o });
@@ -43,6 +43,26 @@ function playAll(p: ReplayPlayer, dt = 1 / 30): Cue[] {
   for (let i = 0; i < 20000 && !p.ended; i++) out.push(...p.advance(dt));
   return out;
 }
+
+describe('ReplayPlayer áp sát', () => {
+  it('đòn thường cận chiến: phe ta áp sát tới STAND_OFF của địch rồi lùi về chỗ cũ', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    const a = p.ent(0)!;
+    let minGap = Infinity;
+    let ever = false;
+    for (let i = 0; i < 20000 && !p.ended; i++) {
+      const cues = p.advance(1 / 60);
+      if (cues.some((c) => c.k === 'hit' && c.src === 0 && !c.skill)) ever = true;
+      for (const f of p.foesAlive()) minGap = Math.min(minGap, Math.hypot(a.x - f.home.x, a.z - f.home.z));
+    }
+    expect(ever).toBe(true);
+    expect(minGap).toBeLessThan(STAND_OFF + 0.25);
+    p.skipToEnd();
+    for (let i = 0; i < 120; i++) p.advance(1 / 30);
+    expect(Math.hypot(a.x - a.home.x, a.z - a.home.z)).toBeLessThan(0.05);
+  });
+});
 
 describe('ReplayPlayer', () => {
   it('phát đủ mọi sự kiện, kết thúc, cùng tổng sát thương với nhật ký', () => {

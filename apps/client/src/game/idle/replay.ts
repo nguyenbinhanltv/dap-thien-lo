@@ -65,8 +65,12 @@ export interface StageEnt {
 export const CORPSE_SEC = 1.3;
 /** Thời gian quái bước vào sân (giây phát lại). */
 export const ENTER_SEC = 0.9;
-/** Thời gian một nhịp lao tới + lùi về (giây phát lại). */
-export const LUNGE_SEC = 0.36;
+/** Áp sát mục tiêu: thời gian vào (s), giữ sau đòn cuối (s), thời gian lùi về (s) — giây phát lại. */
+export const ENGAGE_IN = 0.22;
+export const ENGAGE_HOLD = 0.9;
+export const ENGAGE_OUT = 0.35;
+/** Khoảng đứng khi đánh cận chiến (m), tính từ chỗ đứng của mục tiêu. */
+export const STAND_OFF = 1.7;
 /** Hit-stop (ms thật) theo bậc; x2 chia đôi, x4 chỉ giữ bậc 2. */
 export const HITSTOP_MS: Readonly<Record<HitTier, number>> = { 0: 0, 1: 45, 2: 110 };
 
@@ -83,12 +87,14 @@ export class ReplayPlayer {
   time = 0;
   speed: ReplaySpeed = 1;
   wave = 0;
+  /** Tổng số đợt của trận (đếm từ nhật ký). */
+  waveCount = 1;
   ended = false;
   winner = '';
   /** Số giây thật còn khựng. */
   private hold = 0;
   private cur = 0;
-  private readonly lunges = new Map<number, { from: number; to: number }>();
+  private readonly engage = new Map<number, { from: number; until: number; to: number; melee: boolean }>();
   private readonly arrive = new Map<number, number>();
   private readonly stunUntil = new Map<number, number>();
   private readonly diedAt = new Map<number, number>();
@@ -125,6 +131,7 @@ export class ReplayPlayer {
         byWave[w]!.push({ idx: e.a, id: e.s ?? '' });
       }
     }
+    this.waveCount = Math.max(1, byWave.length);
     const allyP = allyHome(this.cfg.kind, 0);
     this.add({ idx: 0, side: 'A', id: 'ally', boss: false, mhp: this.cfg.hpA, home: allyP, wave: 0 });
     byWave.forEach((list, wi) => {
@@ -188,6 +195,8 @@ export class ReplayPlayer {
   advance(dtReal: number): Cue[] {
     const out: Cue[] = [];
     if (this.cur >= this.events.length) {
+      // hết nhật ký: vẫn cho thời gian trôi để thân lùi về chỗ, xác tan
+      this.time += Math.max(0, Math.min(dtReal, 0.25)) * this.speed;
       this.update();
       return out;
     }
@@ -234,7 +243,7 @@ export class ReplayPlayer {
         const s = this.ent(e.a);
         const tgt = this.nearestFoe(s);
         out.push({ k: 'cast', idx: e.a, skill: e.s ?? '', target: tgt?.idx ?? -1 });
-        if (s && tgt) this.startLunge(s, tgt);
+        if (s && tgt) this.startEngage(s, tgt, false);
         break;
       }
       case 'hit': {
@@ -255,7 +264,7 @@ export class ReplayPlayer {
           tier: hitTier(v, d?.mhp ?? 0, e.c === 1, ult, kill && !!d?.boss),
           kill,
         });
-        if (s && d && !e.s) this.startLunge(s, d);
+        if (s && d) this.startEngage(s, d, !e.s);
         break;
       }
       case 'heal': {
@@ -299,13 +308,34 @@ export class ReplayPlayer {
 
   private nearestFoe(s: StageEnt | undefined): StageEnt | undefined {
     if (!s) return undefined;
-    if (s.side === 'A') return this.ents.find((e) => e.side === 'B' && e.visible && e.alive);
+    if (s.side === 'A') {
+      let best: StageEnt | undefined;
+      let bd = Infinity;
+      for (const e of this.ents) {
+        if (e.side !== 'B' || !e.visible || !e.alive) continue;
+        const d = Math.hypot(e.home.x - s.home.x, e.home.z - s.home.z);
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+      return best;
+    }
     return this.ents.find((e) => e.side === 'A' && e.alive);
   }
 
-  private startLunge(s: StageEnt, tgt: StageEnt): void {
+  /**
+   * Bắt đầu/gia hạn áp sát: đòn thường (`melee`) đi sát mục tiêu (đứng cách `STAND_OFF`); chiêu thi pháp chỉ nhích nhẹ.
+   * Đánh xa (`rangedIds`) và PvP không di chuyển.
+   */
+  private startEngage(s: StageEnt, tgt: StageEnt, melee: boolean): void {
     if (this.cfg.rangedIds?.has(s.id) || this.cfg.kind === 'pvp') return;
-    this.lunges.set(s.idx, { from: this.time, to: tgt.idx });
+    const cur = this.engage.get(s.idx);
+    const t = this.time;
+    if (cur && cur.until > t && cur.to === tgt.idx) {
+      cur.until = t + ENGAGE_HOLD;
+      cur.melee = cur.melee || melee;
+    } else this.engage.set(s.idx, { from: t, until: t + ENGAGE_HOLD, to: tgt.idx, melee });
   }
 
   /** Cập nhật vị trí vẽ theo `this.time`. */
@@ -332,22 +362,31 @@ export class ReplayPlayer {
       e.deadFor = died === undefined ? -1 : Math.max(0, t - died);
       if (!e.alive && e.side === 'B' && e.deadFor > CORPSE_SEC) e.visible = false;
       e.lunge = 0;
-      const l = this.lunges.get(e.idx);
-      if (l && e.alive) {
-        const k = (t - l.from) / LUNGE_SEC;
-        if (k >= 1) this.lunges.delete(e.idx);
-        else if (k >= 0) {
-          const tgt = this.ent(l.to);
-          if (tgt) {
-            e.lunge = Math.sin(Math.PI * k);
-            const dx = tgt.home.x - lay.home.x;
-            const dz = tgt.home.z - lay.home.z;
-            const d = Math.hypot(dx, dz) || 1;
-            const reach = Math.max(0, d - 2.2) * 0.5 * e.lunge;
-            e.x += (dx / d) * reach;
-            e.z += (dz / d) * reach;
-            e.yaw = Math.atan2(dx, dz);
-          }
+      // hướng mặc định: phe ta nhìn địch gần nhất còn sống; địch nhìn phe ta
+      if (e.side === 'A' && e.alive) {
+        const f = this.nearestFoe(e);
+        if (f) e.yaw = yawTo(lay.home, f.home);
+      }
+      const g = this.engage.get(e.idx);
+      if (g && e.alive) {
+        const tgt = this.ent(g.to);
+        const kIn = Math.min(1, Math.max(0, (t - g.from) / ENGAGE_IN));
+        const kOut = t <= g.until ? 1 : Math.max(0, 1 - (t - g.until) / ENGAGE_OUT);
+        if (kOut <= 0 || !tgt || (tgt.side === 'B' && !tgt.visible)) this.engage.delete(e.idx);
+        else {
+          const k = Math.min(kIn, kOut);
+          e.lunge = k * k * (3 - 2 * k);
+          // đích đến: chỗ mục tiêu đang vẽ (địch đang áp sát phe ta thì phe ta đã nhích về phía nó nên tự rút ngắn khoảng cách)
+          // (phe ta nhắm chỗ đứng gốc của địch để hai bên không đuổi nhau; địch nhắm chỗ phe ta đang đứng)
+          const tp = e.side === 'A' ? tgt.home : tgt;
+          const dx = tp.x - lay.home.x;
+          const dz = tp.z - lay.home.z;
+          const d = Math.hypot(dx, dz) || 1;
+          const stand = g.melee ? STAND_OFF : Math.max(STAND_OFF, d - 1.2);
+          const reach = Math.max(0, d - stand) * e.lunge;
+          e.x = lay.home.x + (dx / d) * reach;
+          e.z = lay.home.z + (dz / d) * reach;
+          e.yaw = Math.atan2(dx, dz);
         }
       }
     }
