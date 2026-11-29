@@ -366,7 +366,7 @@ Số liệu thật lấy ở M0-3 và đo lại ở M3-9.
 Nguồn sự thật chi tiết nằm tại [`docs/handbook/da-canh.md`](handbook/da-canh.md) (hướng chính **Dạ Họa**) và [`docs/handbook/painted.md`](handbook/painted.md) (lớp nền vẽ tay **Họa Cảnh**).
 
 - **Dạ Họa (`?style=dahoa`, hướng hình ảnh chính chốt 2026-11-27):** bật đồng thời `FLAGS.painted` (nền vẽ tay: đất, cỏ, cây, đá hai tông, Kuwahara, hậu kỳ tối giản) và `FLAGS.da` (mood đêm theo trận, nhân vật và quái — không phải môi trường — tô 3 bậc `toonBands` và có viền mực vỏ lộn ngược `InkHulls`, trần **16 thể**, cùng lớp tối quanh trận). Trong chế độ này, các mục 3 (vật liệu PBR nền), 5 (ACES, chỉnh màu, hạt phim) và mục 8 điều cấm 3 (cel/viền mực trên nhân vật và quái) được miễn theo ngoại lệ có phạm vi.
-- **Họa Cảnh thuần (`?style=painted`) và Dạ Cảnh thuần (`?style=da`):** giữ lại làm cờ thành phần / đối chiếu; kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Mặc định game vẫn là bản v3 (mục 1–10) cho tới khi Dạ Họa hoàn tất bước D5.
+- **Họa Cảnh thuần (`?style=painted`):** giữ lại làm cờ thành phần / đối chiếu (`?style=da` đứng riêng đã bỏ 29/11); kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Mặc định game vẫn là bản v3 (mục 1–10) cho tới khi Dạ Họa hoàn tất bước D5.
 
 ## 12. Nhật ký thay đổi
 

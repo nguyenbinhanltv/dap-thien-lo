@@ -24,8 +24,6 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
-  /** `?procfx=trial` bật thêm các ô thủ tục ĐANG CHẤM (`PROC_TRIAL`), chưa qua cổng chất lượng. */
-  procTrial: boolean;
   /** `?vfxlab=1` (chỉ dev) phòng thử VFX: gắn `window.__vfxlab` (tạm dừng, chậm, bước đơn, đồng hồ ngân sách) cho `pnpm shots vfxlab`. */
   vfxLab: boolean;
   /** `?animlab=1` (chỉ dev) phòng thử animation Thân Pháp: gắn `window.__animlab`. */
@@ -105,10 +103,10 @@ interface Flags {
   /** `?vista=0` tắt "khoảnh khắc mở tầm nhìn" (camera hạ thấp khi ngự kiếm / đứng ở điểm ngắm cảnh). */
   vista: boolean;
   /**
-   * `?style=painted` phong cách "Họa Cảnh" (nền hoạt hình vẽ tay, thử ở Vân Lam); `?style=da` hướng "Dạ Cảnh" (nền đêm ít tương phản, nhân vật và chiêu nổi lên;
-   * hướng hình ảnh chính từ 27/11/2026, đang dựng sau cờ). Hai giá trị loại trừ nhau. Mặc định không đổi gì; giá trị lạ = tắt.
+   * `?style=painted` phong cách "Họa Cảnh" (nền hoạt hình vẽ tay); `?style=dahoa` "Dạ Họa" (painted + lớp Dạ Cảnh: hướng hình ảnh chính từ 27/11/2026);
+   * `?style=thuymac` (xem dưới). Dạ Cảnh đứng riêng (`?style=da`) đã bỏ 29/11; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac. Mặc định không đổi gì; giá trị lạ = tắt.
    */
-  style: 'painted' | 'da' | 'dahoa' | 'thuymac' | null;
+  style: 'painted' | 'dahoa' | 'thuymac' | null;
   /**
    * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11): CHỈ có tác dụng ở Sandbox (phòng tập Diễn Võ Trường): nền phòng `thuymac` + preset StyleLab; nhân vật/VFX (-318) rẽ nhánh theo cờ này.
    * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực; ngoài Sandbox trông như Dạ Họa.
@@ -137,7 +135,7 @@ interface Flags {
 export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test' | 'viewer'; doc: string }>> = {
   style: {
     scope: 'diag',
-    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =da: hướng Dạ Cảnh (nền đêm, nhân vật và chiêu nổi); =dahoa: Dạ Họa = gộp cả hai (nền vẽ tay ban đêm + nhân vật/trận đánh kiểu Dạ Cảnh), xem docs/handbook/da-canh.md; =thuymac: C Thủy Mặc Kim Tuyến, chỉ có tác dụng ở Sandbox (nền phòng + preset; đường ống như dahoa); mặc định tắt',
+    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: C Thủy Mặc Kim Tuyến, chỉ có tác dụng ở Sandbox (nền phòng + preset; đường ống như dahoa); mặc định tắt',
   },
   far: {
     scope: 'diag',
@@ -159,7 +157,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
   chr: { scope: 'test', doc: '=v3: nhân vật Mannequin v3 (đường lùi); mặc định v4 Tripo 78 xương' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
-  procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B); =trial: bật thêm ô đang chấm (PROC_TRIAL)' },
+  procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
   vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
   animlab: { scope: 'test', doc: '=1 (dev): phòng thử animation Thân Pháp, gắn window.__animlab; dùng với pnpm shots animlab' },
   thanphap: {
@@ -226,7 +224,7 @@ const off = (v: string | null): boolean => v === '0';
 
 /** Giá trị hợp lệ của `?style=`; lạ thì null (tắt). */
 function styleOf(v: string | null): Flags['style'] {
-  return v === 'painted' || v === 'da' || v === 'dahoa' || v === 'thuymac' ? v : null;
+  return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : null;
 }
 
 export function readFlags(search: string): Flags {
@@ -237,7 +235,7 @@ export function readFlags(search: string): Flags {
     style: styleOf(q.get('style')),
     thuymac: styleOf(q.get('style')) === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
-    da: ['da', 'dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
+    da: ['dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
     vistaFlyPitch: Number.isFinite(Number(q.get('vistafly') ?? NaN)) && q.has('vistafly') ? Number(q.get('vistafly')) : null,
@@ -252,7 +250,6 @@ export function readFlags(search: string): Flags {
     chr: q.get('chr') === 'v3' ? 'v3' : 'v4',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
-    procTrial: q.get('procfx') === 'trial',
     vfxLab: q.get('vfxlab') === '1',
     animLab: q.get('animlab') === '1',
     thanPhap: q.get('thanphap') !== '0',

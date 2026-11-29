@@ -3,7 +3,7 @@
 > **SSOT về hướng hình ảnh (chốt 2026-11-27):**
 > - **Mặc định khi chạy không cờ (hiện tại):** bán tả thực điện ảnh sương sớm (`docs/art-bible.md` v3).
 > - **Hướng hình ảnh chính đang phát triển:** **Dạ Họa (`?style=dahoa`)** — gộp lớp nền vẽ tay của Họa Cảnh (`FLAGS.painted`, `docs/handbook/painted.md`) với chiến đấu đêm, tô 3 bậc và viền mực của Dạ Cảnh (`FLAGS.da`).
-> - Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định (P10–P11) **đã dừng**; `?style=painted` và `?style=da` chỉ giữ làm cờ thành phần / đối chiếu cho tới bước D5 (khi Dạ Họa thành mặc định và nguồn cũ bị gỡ).
+> - Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định (P10–P11) **đã dừng**; `?style=painted` chỉ giữ làm cờ thành phần / đối chiếu (`?style=da` đứng riêng đã bỏ 2026-11-29; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac) cho tới bước D5 (khi Dạ Họa thành mặc định và nguồn cũ bị gỡ).
 > - Cho tới D5, mọi hiệu ứng và thay đổi hình ảnh mới cần kiểm trên **cả hai nền** (mặc định không cờ và `?style=dahoa`).
 
 Nhật ký thử nghiệm chi tiết ngày 27/11 (các vòng cổng VFX `gate-all1..6`, đợt sửa A1–A8 / B1–B6, thử hào quang quanh mình) đã tách sang [`docs/logs/2026-11-27-da-canh-experiments.md`](../logs/2026-11-27-da-canh-experiments.md).

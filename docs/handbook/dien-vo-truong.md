@@ -74,7 +74,7 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
   - Mờ vào đòn lớn boss `SKIN_TUNE.moveFade = 0,14` (`skinned.ts`) giảm giật khớp từ 5.951 → 2.514°/s.
   - Sửa khung xem trước 3D Tủ ngoại trang trong Dạ Họa/Họa Cảnh (`charPreview.ts` cấp đủ MRT `output` + `aux`), sửa tương phản nhãn/thanh máu, sửa chồng lời mời/chip nhánh, sửa mất lệnh F3 khi bấm liền.
   - **Vân Lam xuống dưới 80% trần tam giác** (không đổi asset): tắt bóng thân trúc (`lacKiemGarden.ts`), chia lưới `arch_sect` theo ô 32 m (`apps/client/src/game/world/meshCells.ts`), chuyển đèn đá sang `dense` → sân 1.453k (73%), cổng 1.558k (78%, trước vượt trần 2.139k).
-  - **Sprite → code (`procSprites.ts`):** người dùng chốt **DỪNG** (28/11 22:33) sau ~13 ô thử; giữ hạ tầng (`?procfx=0|trial`) và 2 ô đạt (`kiem_flash`, `dao_flash`).
+  - **Sprite → code (`procSprites.ts`):** người dùng chốt **DỪNG** (28/11 22:33) sau ~13 ô thử; giữ hạ tầng (`?procfx=0` so A/B; chế độ `trial` đã bỏ 29/11) và 2 ô đạt (`kiem_flash`, `dao_flash`).
   - **224 VFX quái/boss:** đã sửa 20 vụ nổ vòng tròn che thân (`tools/vfx/fix_cover.py`) và khóa chống ghi đè trong `tools/vfx/hand-fixed.json` (`VFX_REGEN_FROZEN=1`, `VFX_FX_OUT=`).
 - **Tồn đọng đang mở:**
   - **VRAM texture 344–374 MB / 512 MB** trong phòng tập (161 MB dạng RGBA8 chưa nén, chưa giải phóng texture giữa các cảnh); CPU rảnh tăng +22% (1,8 → 2,2 ms) chưa rõ commit gốc.

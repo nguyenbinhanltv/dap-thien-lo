@@ -110,7 +110,7 @@ Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc t
 
 - **Mặc định khi chạy không cờ (hiện tại):** bán tả thực điện ảnh sương sớm (`docs/art-bible.md` v3). Cho tới bước D5, thay đổi hình ảnh/VFX mới cần kiểm trên **cả hai nền** (mặc định không cờ và `?style=dahoa`).
 - **Hướng hình ảnh chính đang phát triển (chốt 2026-11-27):** **Dạ Họa (`?style=dahoa`)** = gộp hai cờ thành phần `FLAGS.painted` (nền hoạt hình vẽ tay của Họa Cảnh, `docs/handbook/painted.md`) và `FLAGS.da` (mood đêm theo loại trận, nhân vật/quái tô 3 bậc `toonBands` + viền mực `InkHulls` trần 16 thể, lớp tối quanh trận, rung trauma, đèn lửa lạnh). Khi hoàn tất lộ trình D0–D5, **Dạ Họa** sẽ thành mặc định và nguồn cũ bị gỡ.
-- **Họa Cảnh (`?style=painted`)** và **Dạ Cảnh thuần (`?style=da`)**: giữ lại làm cờ thành phần / đối chiếu; kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Nguyên tắc nền vẽ tay (ít tông, không nhiễu ảnh chụp, cảnh xa vẽ một lần, cỏ vòng gần, Kuwahara, đo khớp SSIM/ΔE bằng `tools/painted-compare`, ghi công MIT © 2026 Patch ở `assets/LICENSES.md`, không dùng âm thanh Sonniss hay ảnh tham khảo) nằm ở `docs/handbook/painted.md`.
+- **Họa Cảnh (`?style=painted`)**: giữ lại làm cờ thành phần / đối chiếu (Dạ Cảnh đứng riêng `?style=da` đã bỏ 2026-11-29; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac); kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Nguyên tắc nền vẽ tay (ít tông, không nhiễu ảnh chụp, cảnh xa vẽ một lần, cỏ vòng gần, Kuwahara, đo khớp SSIM/ΔE bằng `tools/painted-compare`, ghi công MIT © 2026 Patch ở `assets/LICENSES.md`, không dùng âm thanh Sonniss hay ảnh tham khảo) nằm ở `docs/handbook/painted.md`.
 
 ## Skill và subagent
 

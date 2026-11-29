@@ -9,7 +9,7 @@ import { FLAGS } from '../../base/flags';
  *
  * `PROC_TILES` là bảng ánh xạ TÊN Ô ở art.ts → ô thủ tục, chỉ chứa ô ĐÃ qua cổng chất lượng; `?procfx=0` trả về sprite (so A/B). Ô chỉ được thêm khi
  * qua cổng chất lượng (ảnh đặt cạnh sprite, cổng VFX từng chiêu, --fxperf; ghi kết quả ở docs/handbook/dien-vo-truong.md, mục sprite → code).
- * Ô đang chấm đặt ở `PROC_TRIAL` (chỉ bật bằng `?procfx=trial`). Các ô đã thử mà KHÔNG đạt (lưới lục giác, vũng mực, vệt đao, vòng chuông,
+ * Các ô đã thử mà KHÔNG đạt (lưới lục giác, vũng mực, vệt đao, vòng chuông,
  * tia và lưỡi liềm trăng) đã gỡ khỏi mã; lý do và số đo ở sổ tay, mã cũ ở lịch sử git (PR #925, #928 và PR gỡ này).
  */
 export type ProcTile = (q: N) => N;
@@ -48,21 +48,14 @@ export const PROC_TILES = {
   kiem_flash: starTile(0.95, 0.3, 0.07, 0.12),
   dao_flash: starTile(0.95, 0.62, 0.035, 0.07),
 } as const;
-/** Ô ĐANG CHẤM (chưa qua cổng): chỉ bật bằng `?procfx=trial`, để bản làm việc dùng chung không đổi hình khi chưa đạt. Đạt thì chuyển lên `PROC_TILES`. */
-export const PROC_TRIAL = {} as const satisfies Record<string, ProcTile>;
-/** Mọi ô có vật liệu `proc_<tên>` (đã đạt + đang chấm). */
-export const PROC_ALL = { ...PROC_TILES, ...PROC_TRIAL } as const;
-export type ProcTileName = keyof typeof PROC_ALL;
+export type ProcTileName = keyof typeof PROC_TILES;
 export type ProcKind = `proc_${ProcTileName}`;
 export const procKind = (name: ProcTileName): ProcKind => `proc_${name}`;
 const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 /** Loại vật liệu cần nạp trước theo cờ hiện tại. */
-export const PROC_KINDS: readonly ProcKind[] = (Object.keys(PROC_ALL) as ProcTileName[])
-  .filter((n) => (own(PROC_TILES, n) ? FLAGS.procFx : FLAGS.procTrial))
-  .map(procKind);
+export const PROC_KINDS: readonly ProcKind[] = FLAGS.procFx ? (Object.keys(PROC_TILES) as ProcTileName[]).map(procKind) : [];
 /** Tra theo tên sprite bất kỳ (chuỗi tự do từ JSON fx); null = dùng sprite vẽ tay. */
 export const procTileOf = (sprite: string | undefined): ProcTileName | null => {
   if (!sprite) return null;
-  if (own(PROC_TILES, sprite)) return FLAGS.procFx ? (sprite as ProcTileName) : null;
-  return FLAGS.procTrial && own(PROC_TRIAL, sprite) ? (sprite as ProcTileName) : null;
+  return FLAGS.procFx && own(PROC_TILES, sprite) ? (sprite as ProcTileName) : null;
 };

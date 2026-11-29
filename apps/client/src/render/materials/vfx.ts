@@ -9,7 +9,7 @@ import { mapDecalNodes, mapFlipNodes } from '../vfx/forgeTex';
 import { beamNodes } from '../vfx/loot';
 import { sigilNodes } from '../vfx/sigil';
 import { slashNodes } from '../vfx/slash';
-import { PROC_ALL, procKind, type ProcTileName } from '../vfx/procSprites';
+import { PROC_TILES, procKind, type ProcTileName } from '../vfx/procSprites';
 import { spriteGroupOf } from '../vfx/art';
 import { artNodes, burstNodes, cardNodes, crystalNodes, decalNodes, spriteNodesFor, toonNodes } from '../vfx/stylized';
 import { trailInkNodes, trailNodes } from '../vfx/trail';
@@ -112,10 +112,10 @@ export type FxKind =
 
 /** Mọi ô thủ tục dùng chung một cấu hình pha trộn với `sprite_*`. */
 const PROC_SPEC = Object.fromEntries(
-  (Object.keys(PROC_ALL) as ProcTileName[]).map((n) => [procKind(n), { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false }]),
+  (Object.keys(PROC_TILES) as ProcTileName[]).map((n) => [procKind(n), { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false }]),
 ) as Record<`proc_${ProcTileName}`, { blending: THREE.Blending; boost: number; bloom: number; fog: boolean }>;
 const PROC_BUILDERS = Object.fromEntries(
-  (Object.keys(PROC_ALL) as ProcTileName[]).map((n) => [procKind(n), spriteNodesFor(spriteGroupOf(n), PROC_ALL[n])]),
+  (Object.keys(PROC_TILES) as ProcTileName[]).map((n) => [procKind(n), spriteNodesFor(spriteGroupOf(n), PROC_TILES[n])]),
 ) as Record<`proc_${ProcTileName}`, (u: FxUniforms) => { color: unknown; opacity: unknown }>;
 const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: number; fog: boolean }> = {
   glow: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.5, fog: false },
