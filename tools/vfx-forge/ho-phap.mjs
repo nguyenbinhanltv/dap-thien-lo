@@ -161,7 +161,8 @@ const SPEC = {
   ],
   // Kim Cương Bất Hoại (chiêu cuối): vỏ tinh thể vàng nhiều mặt nhọn bao quanh thân như hốc geode, ánh sáng xuyên mặt, mảnh vỡ rơi.
   skl_kim_cuong_bat_hoai: () => [
-    ...[gather('hp_crystal', { size: 2.6, off: [0, 1.2, 0], rest: { at: 'self' } })],
+    // 30/11: khối tinh thể dồn lực dời ra SAU lưng (đặt ngay trên thân thì che thân 53% trên cổng, slowmo kéo dài nó qua mọi mốc đo).
+    ...[gather('hp_crystal', { size: 2.6, off: [0, 1.2, -1.7], rest: { at: 'self' } })],
     pullIn('self', [0, 1.1, 0], -0.28),
     // Hào quang quanh mình (27/11): khối tinh thể bật ĐẦY 0,16 s rồi ở lại dạng bóng mờ (giữ luật hình hộ thể ở lại >= 1 s), địch đứng sát không bị che suốt chiêu.
     strike('hp_crystal', { size: 2.4, at: 'self', off: [0, 1.1, -1.7], dur: 0.16, erodeFrom: 0.6 }),
