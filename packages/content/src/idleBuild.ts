@@ -42,12 +42,17 @@ export interface RefGear {
 }
 
 /** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn và phản sát thương, Kiếm tu thuần công. */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
+/** `early`: nhân ATK ở cấp ≤ 12, tăng tuyến tính về 1 ở cấp 24 (hướng có tư thế/triệu hồi mạnh sớm, chưa cần bù ở cấp cao). */
+export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number; early?: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
   the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+  co_than: { atk: 1.5, hp: 1.4, def: 1.4, reflect: 0.25, early: 0.8 },
+  co_tu: { atk: 1.3, hp: 1.0, def: 1.0, reflect: 0, early: 0.8 },
+  cam_che_su: { atk: 1.7, hp: 1.05, def: 1.05, reflect: 0, early: 0.65 },
+  hon_tu: { atk: 1.4, hp: 1.05, def: 1.05, reflect: 0, early: 0.8 },
   dao_tu: { atk: 1.2, hp: 1.05, def: 1.05, reflect: 0 },
   loi_tu: { atk: 1.15, hp: 1.0, def: 1.0, reflect: 0 },
-  dan_su: { atk: 1.3, hp: 1.1, def: 1.1, reflect: 0 },
+  dan_su: { atk: 1.45, hp: 1.1, def: 1.1, reflect: 0 },
 };
 
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
@@ -65,9 +70,10 @@ export function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): I
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
-const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
+const pathStats = (s: IdleStatBlock, pathId: string, level: number): IdleStatBlock => {
   const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1, reflect: 0 };
-  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
+  const early = m.early === undefined ? 1 : m.early + (1 - m.early) * Math.min(1, Math.max(0, (level - 12) / 12));
+  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk * early), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
 };
 
 /** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */
@@ -108,6 +114,16 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   const rules: IdleTacticRule[] = [];
   const useOverride = !!override && (override.tactics.length > 0 || !!override.ult);
   for (const r of useOverride ? (override as TacticOverride).tactics : preset.rules) if (take(r.skill)) rules.push(r);
+  // Mẫu có chiêu `stanceOf` mà chiêu tư thế không có trong Pháp Lệnh thì chiêu đó không bao giờ ra: bỏ khe để chiêu chung lấp.
+  if (!useOverride) {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const st = skills.get((rules[i] as IdleTacticRule).skill)?.stanceOf;
+      if (st && !rules.some((x) => x.skill === st)) {
+        skills.delete((rules[i] as IdleTacticRule).skill);
+        rules.splice(i, 1);
+      }
+    }
+  }
   // chưa đủ chiêu ở cấp thấp: nhét chiêu chung đã mở vào khe trống
   for (const id of useOverride ? [] : GENERIC_FILL) {
     if (rules.length >= 4 || skills.has(id)) continue;
@@ -120,7 +136,7 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   return {
     id: `${pathId}@${level}`,
     path: pathId,
-    stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId),
+    stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId, level),
     basic,
     skills: [...skills.values()],
     tactics: rules,

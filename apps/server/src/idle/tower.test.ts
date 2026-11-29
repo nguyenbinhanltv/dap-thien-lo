@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IDLE_C, PVP_EPOCH, PVP_SEASON_MS, TOWER_GAP_MS, TOWER_MIN_LEVEL, type IdleCharState } from '@dtl/shared';
+import { IDLE_C, PVP_EPOCH, PVP_SEASON_MS, TOWER_GAP_MS, TOWER_MIN_LEVEL, towerSeasonReward, type IdleCharState } from '@dtl/shared';
 import { IDLE_DATA } from '@dtl/content/idle';
 import { IdleService } from './service';
 import { MemoryIdleStore } from './store';
@@ -148,5 +148,62 @@ describe('chọn hướng tu (server)', () => {
       mut(svc.sessions.get(1)!.st);
       expect(svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path: 'the_tu' }).res, name).toMatchObject({ ok: false, err: 'path_locked' });
     }
+  });
+});
+
+describe('thưởng mùa và bảng Tháp (server)', () => {
+  it('sang mùa mới: vào hub chốt thưởng một lần (Linh Thạch + Khoáng), kỷ lục mùa về 0, toàn thời giữ', () => {
+    rid = 1;
+    const store = new MemoryIdleStore();
+    let t = PVP_EPOCH + 1000;
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => t, secret: 'test' });
+    svc.join(1);
+    const live = svc.sessions.get(1)!.st;
+    live.level = 16;
+    live.tower = { season: 0, floor: 23, allTime: 23 };
+    t += PVP_SEASON_MS + 5;
+    svc.leave(1);
+    const j = svc.join(1);
+    const r = towerSeasonReward(23);
+    expect(r.linhThach).toBe(460);
+    const after = store.states.get(1) as IdleCharState;
+    expect(after.linhThach).toBe(r.linhThach);
+    expect(after.ores.kt_huyen_thiet).toBe(r.ores);
+    expect(after.tower).toEqual({ season: 1, floor: 0, allTime: 23 });
+    expect(j.state.tower?.season).toBe(1);
+    expect(svc.view(1)?.tower).toMatchObject({ seasonBest: 0, allTime: 23, settled: { season: 0, floor: 23, linhThach: 460 } });
+    const kinds = store.ledger.filter((l) => l.kind === 'tower');
+    expect(kinds).toHaveLength(1);
+    // vào lại không chốt lần hai
+    svc.leave(1);
+    svc.join(1);
+    expect((store.states.get(1) as IdleCharState).linhThach).toBe(r.linhThach);
+    expect(store.ledger.filter((l) => l.kind === 'tower')).toHaveLength(1);
+  });
+
+  it('dưới ngưỡng thì không có thưởng nhưng mùa vẫn đặt lại', () => {
+    expect(towerSeasonReward(4)).toEqual({ linhThach: 0, ores: 0 });
+    expect(towerSeasonReward(50).ores).toBe(2 * 10 + 10);
+  });
+
+  it('bảng Tháp: hạng, tên, đánh dấu mình; không có nguồn thì rỗng', () => {
+    rid = 1;
+    const store = new MemoryIdleStore();
+    const t = PVP_EPOCH + 1000;
+    const rows = [
+      { charId: 2, name: 'Mặc Tử Hàn', floor: 31 },
+      { charId: 1, name: 'Lạc Thanh Vân', floor: 12 },
+    ];
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => t, secret: 'test', towerBoard: () => rows });
+    svc.join(1);
+    const out = svc.handle(1, { t: IDLE_C.TOWER_BOARD, reqId: rid++ });
+    expect(out.res?.ok).toBe(true);
+    expect(out.towerBoard).toEqual([
+      { rank: 1, name: 'Mặc Tử Hàn', floor: 31, mine: false },
+      { rank: 2, name: 'Lạc Thanh Vân', floor: 12, mine: true },
+    ]);
+    const bare = new IdleService({ store: new MemoryIdleStore(), data: IDLE_DATA, now: () => t, secret: 'test' });
+    bare.join(1);
+    expect(bare.handle(1, { t: IDLE_C.TOWER_BOARD, reqId: 1 }).towerBoard).toEqual([]);
   });
 });

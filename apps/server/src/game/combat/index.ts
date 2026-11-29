@@ -78,7 +78,6 @@ import { JOINTS, MARK, SKILL, skillRangeFor, t } from '@dtl/content';
 import { parties } from '../party';
 import { branchModsOf, gateOf, type Hot, methodOf, passiveOf, resolveFor, resourceOf, type Trail } from '../method';
 import { chainOf, takeChain } from '../skillflow';
-import type { DuelSystem } from '../duel';
 import type { MirrorSystem } from '../mirror';
 import type { CloneSystem } from '../clone';
 import { equippedArtifact, passiveValue, pruneBuffs } from '../artifact';
@@ -107,8 +106,6 @@ export interface CombatCtx {
   /** Cộng thanh phá thế của thủ lĩnh (ấn Mất thế, VS-2c). */
   addPosture(m: MonEnt, n: number): void;
   readonly clone: CloneSystem;
-  readonly duel: DuelSystem;
-  duelStrike(p: PlayerEnt, o: PlayerEnt, powers: number[], elemMul: number): void;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   /** Trả true nếu đòn có hiệu lực (quái còn sống, không miễn sát thương, không phải bóng của người khác). */
@@ -203,13 +200,7 @@ export class CombatSystem {
       if (!wantId) return this.c.warn(p, 'sys.no_target');
       const mon = this.c.monById.get(wantId);
       if (!mon && this.c.players.has(wantId)) {
-        // Người chơi chỉ là mục tiêu hợp lệ của đúng đối thủ tỉ thí, và chỉ sau khi hết đếm ngược.
-        const foe = this.c.duel.anyFoe(p);
-        if (!foe || foe.sid !== wantId) return this.c.warn(p, 'sys.no_target');
-        if (!this.c.duel.foeOf(p)) return this.c.warn(p, 'duel.not_started');
-        if (!this.inRangeP(p, foe, skill.range)) return this.c.warn(p, 'sys.out_of_range');
-        targetId = foe.sid;
-        p.s.yaw = Math.atan2(foe.move.x - p.move.x, foe.move.z - p.move.z);
+        return this.c.warn(p, 'sys.no_target');
       } else {
         if (!mon || mon.state === MS_DEAD) return this.c.warn(p, 'sys.no_target');
         if (!this.inRange(p, mon, this.skillRange(p, skill))) return this.c.warn(p, 'sys.out_of_range');
@@ -364,10 +355,7 @@ export class CombatSystem {
       const mon = this.c.monById.get(st.target);
       let ok: boolean;
       if (mon) ok = mon.state !== MS_DEAD && this.inRange(p, mon, this.skillRange(p, sk) * 1.3);
-      else {
-        const foe = this.c.duel.foeOf(p);
-        ok = !!foe && foe.sid === st.target && this.inRangeP(p, foe, sk.range * 1.3);
-      }
+      else ok = false;
       if (!ok) return this.abortStrike(p, true);
     }
     // Hồi sinh: người ngã đã được hồi, hồi sinh bởi người khác hoặc rời tầm trong lúc chờ → hủy và hoàn (không phí vòng sạc).
@@ -539,14 +527,8 @@ export class CombatSystem {
     this.c.setFlag(p, PF_CASTING, false);
     const mon = this.c.monById.get(cast.target);
     if (!mon && cast.target) {
-      // Đang niệm lên đối thủ tỉ thí: trận phải còn và đối thủ còn trong tầm.
-      const foe = this.c.duel.foeOf(p);
-      if (this.airborne(p) || !foe || foe.sid !== cast.target || !this.inRangeP(p, foe, cast.skill.range * 1.3)) {
-        this.c.fx({ t: 'castend', src: p.sid });
-        return;
-      }
-      if (p.char.mp < cast.skill.mp) return;
-      return this.executeSkill(p, cast.skill, cast.target);
+      this.c.fx({ t: 'castend', src: p.sid });
+      return;
     }
     if (this.airborne(p) || (cast.target && (!mon || mon.state === MS_DEAD || !this.inRange(p, mon, cast.skill.range * 1.3)))) {
       this.c.fx({ t: 'castend', src: p.sid });
@@ -864,7 +846,7 @@ export class CombatSystem {
    * (các thử thách này phải tự vượt, người khác không can thiệp). Chính mình luôn được.
    */
   canAssist(p: PlayerEnt, o: PlayerEnt): boolean {
-    return o === p || (!this.c.isDead(o) && !o.trib && !o.trial && !this.c.duel.inDuel(o));
+    return o === p || (!this.c.isDead(o) && !o.trib && !o.trial);
   }
 
   /** Đạo hữu còn sống gần nhất trong `r` mét (không phải mình). */

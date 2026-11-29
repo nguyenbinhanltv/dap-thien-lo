@@ -40,14 +40,20 @@ const SEEDS: StageSeed[] = [
   { id: 'ai_hth_2', realm: 4, level: 30, names: ['mon_hu_anh_ve', 'mon_bong_re'], elite: 'elite_hu_anh_nhan', boss: 'boss_dinh_linh', bossId: 'ac_hth_2', bossTuVi: 0.1, bossHp: 0.5, breakthrough: true, ore: 'kt_hu_linh', mech: [{ kind: 'buff_purge', atHpFrac: 0.65, value: 1 }, { kind: 'summon', atHpFrac: 0.5, value: 3 }, { kind: 'enrage_dmg', atSec: 70, value: 0.3 }] },
   { id: 'ai_ab_1', realm: 5, level: 32, names: ['mon_sa_no', 'mon_dong_giap_khoi'], elite: 'elite_sa_tuong', boss: 'boss_phu_chu', bossId: 'ac_ab_1', bossTuVi: 0.08, bossHp: 0.8, ore: 'kt_anh_huyen', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
   { id: 'ai_ab_2', realm: 5, level: 34, names: ['mon_kim_da_bong', 'mon_kd_bong_mac_ca'], elite: 'elite_kd_huyet_giac_ma_tuong', boss: 'boss_kim_da_ma_hau', bossId: 'ac_ab_2', bossTuVi: 0.08, bossHp: 0.7, breakthrough: true, ore: 'kt_anh_huyen', mech: [{ kind: 'summon', atHpFrac: 0.75, value: 2 }, { kind: 'buff_purge', atSec: 40, value: 1 }, { kind: 'shield', atHpFrac: 0.4, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] },
+  { id: 'ai_vd_1', realm: 6, level: 36, names: ['mon_quy_ho', 'mon_kim_van_thu'], elite: 'elite_kinh_dien_ma_quan', boss: 'boss_xich_tan_cu_khoi', bossId: 'ac_vd_1', bossTuVi: 0.08, bossHp: 1.6, ore: 'kt_dinh_cot', mech: [{ kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
+  { id: 'ai_vd_2', realm: 6, level: 38, names: ['mon_hoa_dieu', 'mon_tt_chien_ma'], elite: 'elite_loi_van_su_vuong', boss: 'boss_tu_nhan_ma_tuong', bossId: 'ac_vd_2', bossTuVi: 0.08, bossHp: 1.6, breakthrough: true, ore: 'kt_dinh_cot', mech: [{ kind: 'summon', atHpFrac: 0.75, value: 2 }, { kind: 'buff_purge', atHpFrac: 0.5, value: 1 }, { kind: 'enrage_dmg', atSec: 70, value: 0.3 }] },
+  { id: 'ai_ah_1', realm: 7, level: 40, names: ['mon_lo_thach_ve', 'mon_lo_xa'], elite: 'elite_lo_thach_tuong', boss: 'boss_tu_quang_duc_chu', bossId: 'ac_ah_1', bossTuVi: 0.07, bossHp: 1.3, ore: 'kt_huyen_minh', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'summon', atHpFrac: 0.6, value: 2 }] },
+  { id: 'ai_ah_2', realm: 7, level: 42, names: ['mon_may_lang', 'mon_may_ho'], elite: 'elite_may_lang_vuong', boss: 'boss_nhat_thuc_duc_chu', bossId: 'ac_ah_2', bossTuVi: 0.07, bossHp: 1.0, breakthrough: true, ore: 'kt_huyen_minh', mech: [{ kind: 'buff_purge', atSec: 35, value: 1 }, { kind: 'shield', atHpFrac: 0.5, value: 0.2 }, { kind: 'summon', atHpFrac: 0.4, value: 3 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] },
+  { id: 'ai_ds_1', realm: 8, level: 44, names: ['mon_bia_linh', 'mon_thien_lo_su'], elite: 'elite_hu_anh_nhan', boss: 'boss_ve_kieu', bossId: 'ac_ds_1', bossTuVi: 0.06, bossHp: 2, ore: 'kt_duong_hoang', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'heal', atHpFrac: 0.4, value: 0.1 }, { kind: 'enrage_dmg', atSec: 75, value: 0.3 }] },
+  { id: 'ai_ds_2', realm: 8, level: 46, names: ['mon_lo_anh', 'mon_kd_trien_bo_cham_ba'], elite: 'elite_sa_tuong', boss: 'boss_lo_linh', bossId: 'ac_ds_2', bossTuVi: 0.06, bossHp: 1.6, ore: 'kt_duong_hoang', mech: [{ kind: 'buff_purge', atHpFrac: 0.7, value: 1 }, { kind: 'summon', atHpFrac: 0.55, value: 3 }, { kind: 'shield', atHpFrac: 0.4, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.35 }] },
 ];
 
 const TIERS = 20;
 /** Ải Chủ chặn cổng ở Tầng này (giữ nhịp G2); Tầng sau đó là cày sâu tùy chọn. */
 const BOSS_TIER = 10;
 /** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
-const TU_VI_DIV_BY_REALM = [500, 1900, 2600, 6500, 9000, 9500];
-const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'];
+const TU_VI_DIV_BY_REALM = [500, 1900, 2600, 6500, 9000, 9500, 5500, 6300, 9000];
+const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen', 'kt_dinh_cot', 'kt_huyen_minh', 'kt_duong_hoang'];
 const SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
 const bpId = (slot: string, realm: number): string => `dp_${slot}_r${realm}`;
 const REALM_BPS = (realm: number): string[] => SLOTS.map((sl) => bpId(sl, realm));
@@ -119,7 +125,7 @@ const bosses = SEEDS.flatMap((s, i) => {
   ];
 });
 
-const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30, 70, 140, 260][realm] }));
+const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30, 70, 140, 260, 450, 700, 1000][realm] }));
 const blueprints = ORES.flatMap((ore, realm) =>
   SLOTS.map((slot) => ({
     id: bpId(slot, realm),
@@ -195,6 +201,50 @@ const tactics = [
       rule(1, 'skl_hoanh_dao', { kind: 'targets_gte', n: 2 }),
       rule(2, 'skl_bao_nhan', { kind: 'ready' }),
       rule(3, 'skl_doan_luu', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_hon_tu_mac_dinh',
+    path: 'hon_tu',
+    ult: { skill: 'skl_tat_dau_thanh_binh', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_te_phien', { kind: 'ready' }),
+      rule(1, 'skl_hoang_tuyen_dan', { kind: 'targets_gte', n: 3 }),
+      rule(2, 'skl_am_phong', { kind: 'targets_gte', n: 2 }),
+      rule(3, 'skl_phe_hon', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_co_tu_mac_dinh',
+    path: 'co_tu',
+    ult: { skill: 'skl_co_trieu', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_nuoi_co', { kind: 'ready' }),
+      rule(1, 'skl_hoa_co_vuong', { kind: 'ready' }),
+      rule(2, 'skl_co_bao', { kind: 'targets_gte', n: 3 }),
+      rule(3, 'skl_tha_co', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_co_than_mac_dinh',
+    path: 'co_than',
+    ult: { skill: 'skl_co_than_nhat_kich', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_hoa_hinh', { kind: 'ready' }),
+      rule(1, 'skl_huyet_cu_ho', { kind: 'hp_below', n: 0.6 }),
+      rule(2, 'skl_hinh_chan', { kind: 'targets_gte', n: 2 }),
+      rule(3, 'skl_thai_co_quyen', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_cam_che_su_mac_dinh',
+    path: 'cam_che_su',
+    ult: { skill: 'skl_mau_don_cam', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_bo_tran', { kind: 'ready' }),
+      rule(1, 'skl_phien_thien_an', { kind: 'targets_gte', n: 3 }),
+      rule(2, 'skl_khon_tran', { kind: 'ready' }),
+      rule(3, 'skl_pha_diet_cam', { kind: 'ready' }),
     ],
   },
 ];

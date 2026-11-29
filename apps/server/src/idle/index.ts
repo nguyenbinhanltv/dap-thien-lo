@@ -8,6 +8,7 @@ import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
 import { PvpService } from './pvp';
 import { SqliteIdleStore } from './sqliteStore';
+import { towerBoardRows } from './towerdb';
 import { MemoryIdleStore, type IdleStore } from './store';
 
 export function createIdleStore(): IdleStore {
@@ -21,6 +22,7 @@ export const idleService: IdleService = new IdleService({
   store,
   data: IDLE_DATA,
   secret,
+  ...(store instanceof SqliteIdleStore ? { towerBoard: (season: number, limit: number) => towerBoardRows(sqlite, season, limit) } : {}),
   beforeLoad:
     store instanceof SqliteIdleStore
       ? (charId, now) => {

@@ -94,7 +94,6 @@ interface GmCtx {
   monsters(): readonly MonEnt[];
   playerCount(): number;
   tickP95(): number;
-  inDuel(p: PlayerEnt): boolean;
   isDead(p: PlayerEnt): boolean;
   transferLevel(p: PlayerEnt, level: string, spawn: { x: number; z: number } | null, o?: { force?: boolean }): boolean;
   /** Vào Diễn Võ Trường (đang ở bản đồ thế giới) hoặc rời nó (đang ở trong). false = room này không làm được. */
@@ -152,7 +151,7 @@ export class GmSystem {
   tribulation(p: PlayerEnt, id: TribId = 'truc_co'): string {
     const c = p.char;
     const def = tribDef(id);
-    if (this.c.level().dungeon || this.c.isDead(p) || p.trib || p.trial || this.c.inDuel(p)) return 'trib: không độ kiếp được lúc này';
+    if (this.c.level().dungeon || this.c.isDead(p) || p.trib || p.trial) return 'trib: không độ kiếp được lúc này';
     // Đặt sau dòng kiểm bận: đang trong kiếp mà đổi tiến độ thì ải đang chạy sẽ không được lưu và nội tại pháp tắc bị mất giữa chừng.
     if (c.level !== def.from) this.setLevel(p, def.from);
     if (def.to > def.from) {

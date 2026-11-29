@@ -955,7 +955,10 @@
       "kt_xich_luyen": "Xích Luyện Thạch",
       "kt_nguyen_quang": "Nguyên Quang Thạch",
       "kt_hu_linh": "Hư Linh Thạch",
-      "kt_anh_huyen": "Anh Huyền Thạch"
+      "kt_anh_huyen": "Anh Huyền Thạch",
+      "kt_dinh_cot": "Đỉnh Cốt Thạch",
+      "kt_huyen_minh": "Huyền Minh Thạch",
+      "kt_duong_hoang": "Dương Hoàng Thạch"
     },
     "blueprints": {
       "dp_weapon_r0": "Đồ Phổ Pháp Kiếm Thanh Mạch",
@@ -1005,7 +1008,31 @@
       "dp_belt_r5": "Đồ Phổ Đai Lưng Anh Huyền",
       "dp_jade_r5": "Đồ Phổ Ngọc Bội Anh Huyền",
       "dp_ring_r5": "Đồ Phổ Giới Chỉ Anh Huyền",
-      "dp_head_r5": "Đồ Phổ Trang Sức Đầu Anh Huyền"
+      "dp_head_r5": "Đồ Phổ Trang Sức Đầu Anh Huyền",
+      "dp_weapon_r6": "Đồ Phổ Pháp Kiếm Đỉnh Cốt",
+      "dp_robe_r6": "Đồ Phổ Đạo Bào Đỉnh Cốt",
+      "dp_bracer_r6": "Đồ Phổ Hộ Uyển Đỉnh Cốt",
+      "dp_boots_r6": "Đồ Phổ Vân Ngoa Đỉnh Cốt",
+      "dp_belt_r6": "Đồ Phổ Đai Lưng Đỉnh Cốt",
+      "dp_jade_r6": "Đồ Phổ Ngọc Bội Đỉnh Cốt",
+      "dp_ring_r6": "Đồ Phổ Giới Chỉ Đỉnh Cốt",
+      "dp_head_r6": "Đồ Phổ Trang Sức Đầu Đỉnh Cốt",
+      "dp_weapon_r7": "Đồ Phổ Pháp Kiếm Huyền Minh",
+      "dp_robe_r7": "Đồ Phổ Đạo Bào Huyền Minh",
+      "dp_bracer_r7": "Đồ Phổ Hộ Uyển Huyền Minh",
+      "dp_boots_r7": "Đồ Phổ Vân Ngoa Huyền Minh",
+      "dp_belt_r7": "Đồ Phổ Đai Lưng Huyền Minh",
+      "dp_jade_r7": "Đồ Phổ Ngọc Bội Huyền Minh",
+      "dp_ring_r7": "Đồ Phổ Giới Chỉ Huyền Minh",
+      "dp_head_r7": "Đồ Phổ Trang Sức Đầu Huyền Minh",
+      "dp_weapon_r8": "Đồ Phổ Pháp Kiếm Dương Hoàng",
+      "dp_robe_r8": "Đồ Phổ Đạo Bào Dương Hoàng",
+      "dp_bracer_r8": "Đồ Phổ Hộ Uyển Dương Hoàng",
+      "dp_boots_r8": "Đồ Phổ Vân Ngoa Dương Hoàng",
+      "dp_belt_r8": "Đồ Phổ Đai Lưng Dương Hoàng",
+      "dp_jade_r8": "Đồ Phổ Ngọc Bội Dương Hoàng",
+      "dp_ring_r8": "Đồ Phổ Giới Chỉ Dương Hoàng",
+      "dp_head_r8": "Đồ Phổ Trang Sức Đầu Dương Hoàng"
     },
     "stages": {
       "ai_nk_1": "Tập Khí Cốc",
@@ -1024,7 +1051,13 @@
       "ai_hth_1": "Hư Ảnh Uyên",
       "ai_hth_2": "Đỉnh Linh Đàn",
       "ai_ab_1": "Sa Nô Hoang Nguyên",
-      "ai_ab_2": "Kim Dạ Ma Cung"
+      "ai_ab_2": "Kim Dạ Ma Cung",
+      "ai_vd_1": "Tàn Khư Cổ Lộ",
+      "ai_vd_2": "Lôi Vân Đài",
+      "ai_ah_1": "Lộ Thạch Cốc",
+      "ai_ah_2": "Vân Lang Lĩnh",
+      "ai_ds_1": "Bia Linh Đạo",
+      "ai_ds_2": "Lộ Ảnh Đài"
     },
     "bosses": {
       "ac_nk_1": "Hàn Giao Thủ Ải",
@@ -1060,7 +1093,19 @@
       "ac_ab_1": "Phủ Chủ Thủ Ải",
       "ac_ab_1_b": "Phủ Chủ Tái Chiến",
       "ac_ab_2": "Kim Dạ Ma Hậu Phá Cảnh",
-      "ac_ab_2_b": "Kim Dạ Ma Hậu Tái Chiến"
+      "ac_ab_2_b": "Kim Dạ Ma Hậu Tái Chiến",
+      "ac_vd_1": "Xích Tẫn Cự Khôi Thủ Ải",
+      "ac_vd_1_b": "Xích Tẫn Cự Khôi Tái Chiến",
+      "ac_vd_2": "Tử Nhận Ma Tướng Phá Cảnh",
+      "ac_vd_2_b": "Tử Nhận Ma Tướng Tái Chiến",
+      "ac_ah_1": "Tử Quang Dực Chủ Thủ Ải",
+      "ac_ah_1_b": "Tử Quang Dực Chủ Tái Chiến",
+      "ac_ah_2": "Nhật Thực Dực Chủ Phá Cảnh",
+      "ac_ah_2_b": "Nhật Thực Dực Chủ Tái Chiến",
+      "ac_ds_1": "Vệ Kiều Thủ Ải",
+      "ac_ds_1_b": "Vệ Kiều Tái Chiến",
+      "ac_ds_2": "Lộ Linh Thủ Ải",
+      "ac_ds_2_b": "Lộ Linh Tái Chiến"
     }
   }
 }

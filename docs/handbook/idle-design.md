@@ -105,6 +105,8 @@ Chi phí cấp k: `c0 × 1,10^k` (c0 khởi điểm 60 Linh Thạch), trần c�
 - **Nhật ký sự kiện** nén: `spawn / cast / hit / status / death / enrage / wave`, vài KB mỗi trận.
 - **Bất biến kiểm bằng fuzz:** không NaN; HP ≥ 0; kết quả không phụ thuộc thứ tự khai báo; cùng `(input, seed)` → cùng nhật ký.
 
+**Triệu hồi, trận pháp, tư thế (P5, `sim.ts`):** `summon` = `count` hiện thân, mỗi `every` giây mỗi hiện thân đánh mục tiêu hàng trước `power × ATK` trong `duration` giây; `formation` = trận dựng `arm` giây rồi mỗi nhịp gây `power × ATK` lên ≤ 5 địch và hồi `heal` × HP tối đa cho người đặt (làm chậm `slow` chưa mô phỏng); `stance` = vào tư thế `duration` giây (giảm sát thương `reduce`), trong lúc đó chiêu có `stanceOf` = id tư thế mới ra được; `revive` bị động. Tất cả xử lý theo tick theo thứ tự thêm vào (xác định). Pháp Lệnh mẫu bỏ khe `stanceOf` nếu chiêu tư thế không có trong Pháp Lệnh (`refBuild`).
+
 ### 5.1 Công thức
 
 ```
@@ -149,6 +151,8 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 **Đạp Thiên Tháp:** tầng vô hạn, mỗi tầng một đợt; sức địch tăng theo `1,05^tầng` (khởi điểm); **không hồi máu giữa tầng** (HP/MP mang sang); thua ở tầng nào thì dừng, điểm tháp = tầng cao nhất. Reset theo mùa 14 ngày (Q6), giữ kỷ lục toàn thời. Thưởng mùa theo bậc tháp, Khoáng hiếm, hạng nhóm bạn.
 
 **Bản đầu (P5, shared/idle/tower.ts (đã gỡ), server `runTower`):** vào từ cấp 16; mỗi tầng một đợt; tầng bội 5 là tinh anh, bội 10 là Ải Chủ; trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ trở lên, hết thang thì giữ Ải cuối và tăng `growth` của Ải. Lượt leo giữ trong phiên (không lưu), HP/MP mang sang. Thưởng (Linh Thạch, Khoáng, tầng boss thêm mảnh Đồ Phổ và rơi chắc, không Tu Vi) chỉ nhận **một lần cho mỗi tầng mỗi mùa** khi vượt kỷ lục mùa.
+
+**Thưởng mùa và bảng hạng (P5):** khi kỷ lục Tháp thuộc mùa cũ, server tự chốt một lần lúc vào hub/trước lượt Tháp: `20 × tầng` Linh Thạch + `2 × ⌈tầng/5⌉ + 10 × ⌊tầng/50⌋` Khoáng của cảnh giới nhân vật (dưới tầng 5 không thưởng), kỷ lục mùa về 0, toàn thời giữ. Bảng hạng cả nhóm: `idle.tower.board` (top 20 mùa hiện tại). Giao thức: `D:/claude-tmp/notes/idle-tower-board-proto.md` (UI bảng do -341 nối).
 
 **Không giới hạn lượt/ngày (quyết định 30/11):** vì thưởng đã chặn theo kỷ lục mùa nên mở lượt nhiều lần không sinh thêm tài nguyên; chi phí máy chủ bị chặn bằng giãn cách 2,5 s giữa hai yêu cầu (áp cả khi mở lượt mới), cùng mức với cày (3 s). Không cần bộ đếm theo ngày (cũng tránh thêm cột DB).
 

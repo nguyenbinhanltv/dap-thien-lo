@@ -35,7 +35,6 @@ interface SoulHost {
   groundAt(x: number, z: number): number;
   /** Mặt đứng hiệu dụng (gồm ván cầu/bậc) cho người đang ở độ cao y: hồi thân xác đang đứng trên cầu không rơi xuống hác. */
   standY(x: number, z: number, y: number): number;
-  inDuel(p: PlayerEnt): boolean;
   stopMeditate(p: PlayerEnt): void;
   /** Điểm hồi sinh của room. */
   respawnPoint(): { x: number; z: number };
@@ -124,7 +123,7 @@ export class SoulSystem {
   private blocker(p: PlayerEnt): string {
     if (!soulUnlocked(p.char.level)) return 'sys.soul_locked';
     if ((p.s.fl & PF_DEAD) !== 0) return 'sys.dead';
-    if (p.trib || p.trial || this.h.inDuel(p) || p.casting) return 'sys.soul_busy';
+    if (p.trib || p.trial || p.casting) return 'sys.soul_busy';
     return '';
   }
 

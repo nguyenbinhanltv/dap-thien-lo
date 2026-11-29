@@ -33,7 +33,6 @@ import { itemName, MARK, MONSTER, nextMajorRealmName, realmName } from '@dtl/con
 import type { PlayerEnt, MonEnt, Hazard, SimHost } from '../entities';
 import { visualSeed } from '../combat/consts';
 import { RealmSystem } from '../realm';
-import { DuelSystem } from '../duel';
 import { CloneSystem } from '../clone';
 import { DomainSystem } from '../domain';
 import { parties } from '../party';
@@ -54,7 +53,6 @@ export interface TribulationCtx {
   ): void;
   damagePlayer(p: PlayerEnt, dmg: number, src: string, hv?: boolean, ke?: 1 | -1): void;
   readonly domain: DomainSystem;
-  readonly duel: DuelSystem;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   readonly host: SimHost;
@@ -123,7 +121,6 @@ export class TribulationSystem {
    */
   onBreakthrough(p: PlayerEnt, force = false, id?: TribId): void {
     const c = p.char;
-    if (this.c.duel.inDuel(p)) return this.c.warn(p, 'duel.busy');
     if (this.c.isDead(p) || p.trib || this.c.level.dungeon) return this.c.warn(p, 'sys.trib_not_now');
     // `id` chỉ đến từ lệnh GM (tin C.BREAKTHROUGH của client không mang tham số): kiếp chuỗi chưa gắn vào thang cấp chỉ mở bằng id.
     const def = id ? tribDef(id) : tribForLevel(c.level);

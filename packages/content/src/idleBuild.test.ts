@@ -66,6 +66,40 @@ describe('idle: build tham chiếu', () => {
     expect(ab2?.tier).toBe(10);
   });
 
+  it('Hồn tu và Ải Vấn Đỉnh → Dương Thực: build hợp lệ, cổng Đột Phá đúng, Ải cuối không có Đột Phá', () => {
+    const b = refBuild('hon_tu', 36, { q: 3, plus: 3 });
+    expect(b.tactics.map((r) => r.skill)).toEqual(['skl_te_phien', 'skl_hoang_tuyen_dan', 'skl_am_phong', 'skl_phe_hon']);
+    expect(b.ult?.skill).toBe('skl_tat_dau_thanh_binh');
+    expect(b.skills.find((x) => x.id === 'skl_tat_dau_thanh_binh')?.summon?.count).toBe(3);
+    expect(b.skills.find((x) => x.id === 'skl_am_phong')?.stanceOf).toBe('skl_te_phien');
+    expect(stageBattle(b, 'ai_vd_1', 1, 4).winner).toBe('A');
+    const gates = IDLE_BOSSES.filter((x) => x.breakthrough).map((x) => x.id);
+    expect(gates).toEqual(['ac_nk_7', 'ac_tc_2', 'ac_kd_2', 'ac_na_2', 'ac_hth_2', 'ac_ab_2', 'ac_vd_2', 'ac_ah_2']);
+    const last = IDLE_STAGES[IDLE_STAGES.length - 1];
+    expect(last?.id).toBe('ai_ds_2');
+    expect(IDLE_BOSSES.filter((x) => x.stage === 'ai_ds_2').some((x) => x.breakthrough)).toBe(false);
+    expect(bossBattle('ai_ah_2', 10)?.boss.summon?.id).toBe('mon_may_lang');
+  });
+
+  it('Cổ tu, Cổ Thần, Cầm chế sư: tư thế + triệu hồi/trận pháp có trong build và thắng được Ải đầu', () => {
+    const co = refBuild('co_tu', 24, { q: 3, plus: 3 });
+    expect(co.ult?.skill).toBe('skl_co_trieu');
+    expect(co.skills.find((x) => x.id === 'skl_hoa_co_vuong')?.kind).toBe('summon');
+    expect(stageBattle(co, 'ai_na_1', 1, 5).winner).toBe('A');
+    const ct = refBuild('co_than', 24, { q: 3, plus: 3 });
+    expect(ct.skills.find((x) => x.id === 'skl_hoa_hinh')?.kind).toBe('stance');
+    expect(ct.skills.find((x) => x.id === 'skl_hinh_chan')?.stanceOf).toBe('skl_hoa_hinh');
+    expect(ct.stats.reflect).toBeGreaterThan(0);
+    expect(stageBattle(ct, 'ai_na_1', 1, 5).winner).toBe('A');
+    const cc = refBuild('cam_che_su', 24, { q: 3, plus: 3 });
+    expect(cc.ult?.skill).toBe('skl_mau_don_cam');
+    expect(cc.skills.find((x) => x.id === 'skl_khon_tran')?.formation?.arm).toBeGreaterThan(0);
+    expect(stageBattle(cc, 'ai_na_1', 1, 5).winner).toBe('A');
+    // chiêu tư thế/trận phát tác thật trong trận
+    const r = stageBattle(cc, 'ai_na_1', 5, 5);
+    expect((r.stats.casts.skl_bo_tran ?? 0) + (r.stats.casts.skl_khon_tran ?? 0)).toBeGreaterThan(0);
+  });
+
   it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
     const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
     expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');

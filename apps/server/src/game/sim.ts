@@ -7,13 +7,9 @@ import {
   type CollisionSet,
   type CdMsg,
   CHAT_MAX_LEN,
-  DUEL_DAMAGE_MUL,
   COMBAT_REGEN_DELAY,
-  computeDamage,
-  type DmgMsg,
   type MoveInput,
   type DungeonReward,
-  reduceDamage,
   type FxMsg,
   type HazardGeom,
   type HazardMsg,
@@ -25,7 +21,6 @@ import {
   MS_DEAD,
   PF_DEAD,
   PF_MEDITATING,
-  PF_SHIELD,
   S,
   type SkillDef,
   type SpawnDef,
@@ -47,7 +42,6 @@ import { NodeS, type WorldState } from '../state';
 import { type Character } from './character';
 import type { TestFlags } from '../testflags';
 import type { PlayerEnt, MonEnt, Hazard, Bolt, SimHost, SimOptions, NodeEnt } from './entities';
-import { isInvulnerable } from './entities';
 import { ArtifactSystem } from './artifacts';
 import { DeathSystem } from './death';
 import { TribulationSystem } from './tribulation';
@@ -65,7 +59,6 @@ import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
 import { chainDeadlines } from './skillflow';
-import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
@@ -83,7 +76,6 @@ import {
   wireMonSkills,
   wireZones,
   wireCamps,
-  wireDuel,
   wireTele,
   wireEcoSys,
   wireWardrobe,
@@ -179,7 +171,6 @@ export class GameSim {
     tickMethods: () => g.tickMethods(),
     applyPillBuff: (p, def, potency) => g.applyPillBuff(p, def, potency),
     feedArtifact: (p, mon) => g.feedArtifact(p, mon),
-    duelStrike: (p, o, powers, elemMul) => g.duelStrike(p, o, powers, elemMul),
     addPosture: (m, n) => g.addPosture(m, n),
     hitMonster: (p, mon, basePower, mul, elem, tier, defScale) => g.hitMonster(p, mon, basePower, mul, elem, tier, defScale),
     homeDist: (m) => g.homeDist(m),
@@ -225,8 +216,6 @@ export class GameSim {
   readonly camps = new CampSystem(wireCamps(this, this.px));
 
   /** Tỉ thí 1v1 ở võ đài (P3-9). */
-  readonly duel = new DuelSystem(wireDuel(this, this.px));
-
   /** Truyền Tống Trận (M-4): mở khóa, niệm, dịch chuyển. */
   readonly tele = new TeleportSystem(wireTele(this, this.px));
 
@@ -455,9 +444,8 @@ export class GameSim {
     this.camps.tick();
     prof.lap('camps');
     this.gmSys.tick();
-    this.duel.tick();
     this.tele.tick();
-    prof.lap('duel_tele');
+    prof.lap('tele');
     this.spirit.tick();
     prof.lap('spirit');
     this.mirror.tick();
@@ -604,41 +592,6 @@ export class GameSim {
   onBonded(p: PlayerEnt): void {
     return this.artSys.onBonded(p);
   }
-  /** Đòn đánh lên đối thủ tỉ thí: sát thương giảm (đấu tập), không xuống dưới 1 máu, không cho kiếm ý/sạc, không thưởng gì. */
-  private duelStrike(p: PlayerEnt, o: PlayerEnt, powers: number[], elemMul: number): void {
-    for (const power of powers) {
-      if (this.duel.foeOf(p) !== o) return;
-      // Né: khung bất tử cũng miễn đòn tỉ thí (đòn này không qua damagePlayer).
-      if (isInvulnerable(o, this.now)) continue;
-      const { dmg, crit } = computeDamage(
-        p.char.atk,
-        power * elemMul * DUEL_DAMAGE_MUL,
-        o.char.def,
-        Math.random(),
-        Math.random(),
-        p.char.stats.critRate,
-        p.char.stats.critMul,
-      );
-      let n = Math.max(1, Math.round(dmg));
-      if (this.now < o.mth.guardUntil) n = reduceDamage(n, o.mth.guardReduce);
-      if (o.shield) {
-        const absorbed = Math.min(o.shield.amount, n);
-        o.shield.amount -= absorbed;
-        n -= absorbed;
-        if (o.shield.amount <= 0) {
-          o.shield = null;
-          this.setFlag(o, PF_SHIELD, false);
-        }
-      }
-      p.lastCombatAt = o.lastCombatAt = this.now;
-      if (n > 0) o.char.hp = Math.max(1, o.char.hp - n);
-      const msg: DmgMsg = { dst: o.sid, n, src: p.sid };
-      if (crit) msg.crit = true;
-      this.emit(S.DMG, msg);
-      if (this.duel.afterHit(p, o)) return;
-    }
-  }
-
   addHazard(
     g: HazardGeom,
     delay: number,
@@ -953,7 +906,7 @@ export class GameSim {
    */
   leaveBlocker(p: PlayerEnt, combat = false): string {
     if (this.isDead(p)) return 'sys.tele_dead';
-    if (p.trib || p.trial || this.duel.inDuel(p) || p.casting || p.flow.pending) return 'sys.tele_busy';
+    if (p.trib || p.trial || p.casting || p.flow.pending) return 'sys.tele_busy';
     if (combat && this.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000) return 'sys.tele_combat';
     return '';
   }

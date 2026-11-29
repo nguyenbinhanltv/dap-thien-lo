@@ -50,16 +50,6 @@ export function resolveSkillImpl(sys: CombatSystem, p: PlayerEnt, skill: SkillDe
   // Hệ số gốc (trước thưởng riêng của từng chiêu/bộ): kiếm ảnh dùng cái này để không nhân đôi thưởng của bộ trang bị.
   const mulBase = mul;
   if (needsTarget(skill) && targetId && !sys.c.monById.has(targetId)) {
-    const foe = sys.c.players.get(targetId);
-    if (foe && sys.c.duel.foeOf(p) === foe) {
-      sys.c.fx({ t: skill.fx, src: p.sid, dst: foe.sid, x: foe.move.x, y: foe.move.y, z: foe.move.z, r: rs.radius ?? 0, ...tag });
-      sys.c.duelStrike(
-        p,
-        foe,
-        rs.hits.map((h) => h * mul),
-        elemMul,
-      );
-    }
     if (skill.ult) {
       p.mth.lockCharge = false;
       p.mth.charge = 0;

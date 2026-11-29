@@ -25,6 +25,10 @@ import {
   towerReward,
   towerSeasonBest,
   towerSeasonOf,
+  towerSeasonReward,
+  realmOfLevel,
+  TOWER_BOARD_SIZE,
+  type IdleTowerBoardRow,
   idleXpNeed,
   type IdleBattleMsg,
   type IdleBattleResult,
@@ -40,13 +44,14 @@ import {
 } from '@dtl/shared';
 import { createHmac, randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
+import { IDLE_ORES } from '@dtl/content/idle';
 import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves, towerBattle } from '@dtl/content/idle-build';
 import { lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
 /** Hướng tu mở cho người chơi ở P2–P4 (có dữ liệu Pháp Lệnh mẫu). */
-const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'] as const;
+const ORE_BY_REALM: readonly string[] = IDLE_ORES.slice().sort((a, b) => a.realm - b.realm).map((o) => o.id);
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
@@ -65,12 +70,16 @@ export interface IdleServiceDeps {
   settleOffline?: (st: IdleCharState, now: number) => { summary: Record<string, number> } | null;
   /** Gọi trước khi nạp trạng thái lúc vào hub (thu hoạch offline qua DB: `settleOffline` của idledb với `farmProfile`). Lỗi được bắt và ghi log. */
   beforeLoad?: (charId: number, now: number) => void;
+  /** Bảng Tháp của mùa (SQLite): `{charId, name, floor}` giảm dần theo tầng. Không có thì bảng rỗng. */
+  towerBoard?: (season: number, limit: number) => { charId: number; name: string; floor: number }[];
 }
 
 export interface IdleOutput {
   /** Phản hồi cho tin vừa xử lý (không có với tick). */
   res?: IdleRes;
   battles: IdleBattleMsg[];
+  /** Bảng Tháp (chỉ với `idle.tower.board`). */
+  towerBoard?: IdleTowerBoardRow[];
   /** Trạng thái đổi: nên gửi `S.STATE`. */
   stateChanged: boolean;
 }
@@ -83,6 +92,8 @@ interface Session {
   lastBossAt: number;
   /** Lượt Đạp Thiên Tháp đang chạy (chỉ trong phiên, không lưu): tầng kế và HP/MP mang sang. */
   tower: { next: number; hp?: number; mp?: number } | null;
+  /** Thưởng mùa Tháp vừa chốt (hiện trong view tới khi mở lượt Tháp kế). */
+  towerSettled?: { season: number; floor: number; linhThach: number; ores: number };
   /** Mốc yêu cầu Tháp gần nhất (giãn cách áp cho cả mở lượt lẫn tầng kế, kể cả sau khi lượt kết thúc). */
   towerAt: number;
   reqSeen: Map<number, IdleRes>;
@@ -163,9 +174,12 @@ export class IdleService {
         if (c) st = c;
       }
     }
+    const settledAtJoin = this.settleTowerSeason(charId, st, now);
+    st = settledAtJoin.st;
     this.sessions.set(charId, {
       charId,
       st,
+      ...(settledAtJoin.settled ? { towerSettled: settledAtJoin.settled } : {}),
       nextBattleAt: Math.max(now, this.nextAt.get(charId) ?? 0),
       battleNo: 0,
       lastBossAt: this.bossAt.get(charId) ?? 0,
@@ -360,6 +374,11 @@ export class IdleService {
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
         return none(ok(rid));
+      case IDLE_C.TOWER_BOARD: {
+        const season = towerSeasonOf(this.now());
+        const rows = this.deps.towerBoard?.(season, TOWER_BOARD_SIZE) ?? [];
+        return { res: ok(rid), battles: [], stateChanged: false, towerBoard: rows.map((r, i) => ({ rank: i + 1, name: r.name, floor: r.floor, mine: r.charId === s.charId })) };
+      }
       case IDLE_C.PATH: {
         if (!(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
         if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
@@ -373,7 +392,15 @@ export class IdleService {
         if (s.st.level < TOWER_MIN_LEVEL) return none(fail(rid, 'level'));
         const now = this.now();
         if (now - s.towerAt < TOWER_GAP_MS) return none(fail(rid, 'busy'));
-        if (msg.start) s.tower = { next: 1 };
+        const sealed = this.settleTowerSeason(s.charId, s.st, now);
+        if (sealed.settled) {
+          s.st = sealed.st;
+          s.towerSettled = sealed.settled;
+        }
+        if (msg.start) {
+          s.tower = { next: 1 };
+          delete s.towerSettled;
+        }
         else if (!s.tower) return none(fail(rid, 'tower_over'));
         s.towerAt = now;
         const b = this.runTower(s, rid, now);
@@ -437,9 +464,31 @@ export class IdleService {
     return battleMsg(s.battleNo, 'farm', stage.id, farm.tier, s.battleNo, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null, nextInSec);
   }
 
+  /**
+   * Chốt mùa Tháp cũ: kỷ lục thuộc mùa trước thì trao thưởng một lần (Linh Thạch + Khoáng của cảnh giới) và đặt kỷ lục mùa về 0 (giữ toàn thời),
+   * cùng một commit/sổ cái. Gọi lúc vào hub và trước mỗi lượt Tháp (phiên sống qua ranh giới mùa).
+   */
+  private settleTowerSeason(charId: number, st: IdleCharState, now: number): { st: IdleCharState; settled?: { season: number; floor: number; linhThach: number; ores: number } } {
+    const season = towerSeasonOf(now);
+    const t = st.tower;
+    if (!t || t.season >= season) return { st };
+    const next = structuredClone(st);
+    const r = towerSeasonReward(t.floor);
+    if (r.linhThach > 0) next.linhThach += r.linhThach;
+    const ore = ORE_BY_REALM[realmOfLevel(st.level)] ?? ORE_BY_REALM[0];
+    if (r.ores > 0 && ore) next.ores[ore] = (next.ores[ore] ?? 0) + r.ores;
+    next.tower = { season, floor: 0, allTime: t.allTime };
+    const delta: Record<string, number> = {};
+    if (r.linhThach) delta.linhThach = r.linhThach;
+    if (r.ores && ore) delta[`ore:${ore}`] = r.ores;
+    const c = this.commitNext(charId, 'tower', st, next, delta);
+    if (!c) return { st };
+    return { st: c, ...(r.linhThach > 0 ? { settled: { season: t.season, floor: t.floor, linhThach: r.linhThach, ores: r.ores } } : {}) };
+  }
+
   private towerView(s: Session): IdleViewState['tower'] {
     const season = towerSeasonOf(this.now());
-    return { season, seasonEndsAt: pvpSeasonEnd(season), seasonBest: towerSeasonBest(s.st.tower, season), allTime: s.st.tower?.allTime ?? 0, runNext: s.tower?.next ?? 0, minLevel: TOWER_MIN_LEVEL };
+    return { season, seasonEndsAt: pvpSeasonEnd(season), seasonBest: towerSeasonBest(s.st.tower, season), allTime: s.st.tower?.allTime ?? 0, runNext: s.tower?.next ?? 0, minLevel: TOWER_MIN_LEVEL, ...(s.towerSettled ? { settled: s.towerSettled } : {}) };
   }
 
   /** Một tầng Đạp Thiên Tháp: HP/MP mang sang; thắng thì sang tầng kế, thua/hết tầng thì kết thúc lượt. Thưởng chỉ khi vượt kỷ lục mùa (mỗi tầng nhận một lần mỗi mùa). */

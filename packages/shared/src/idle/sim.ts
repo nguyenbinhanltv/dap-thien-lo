@@ -73,6 +73,8 @@ interface Ent {
   hotUntil: number;
   fired: Set<number>;
   atkMul: number;
+  stanceId?: string;
+  stanceUntil: number;
 }
 
 interface Effect {
@@ -82,6 +84,18 @@ interface Effect {
   /** Đòn thường: hệ số. */
   basicPower?: number;
   special?: { mul: number };
+}
+
+/** Hiện thân (`summon`) và trận (`formation`) đang hoạt động: xử lý mỗi tick theo thứ tự thêm vào (xác định). */
+interface Ticker {
+  src: Ent;
+  skill: IdleSkill;
+  kind: 'summon' | 'formation';
+  /** Mốc bắt đầu có hiệu lực. */
+  startAt: number;
+  until: number;
+  nextAt: number;
+  every: number;
 }
 
 const frontFirst = (a: Ent, b: Ent): number => a.row - b.row || a.hp - b.hp || a.idx - b.idx;
@@ -137,6 +151,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       hotUntil: 0,
       fired: new Set(),
       atkMul: 1,
+      stanceUntil: 0,
       ...p,
     };
     ents.push(e);
@@ -212,6 +227,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
   // ---- trạng thái trận ----
   const stats: IdleBattleStats = { dmgDealtA: 0, dmgDealtB: 0, hpFracA: 1, hpFracB: 1, hpEndA: 0, mpEndA: 0, crits: 0, hits: 0, maxHit: 0, casts: {} };
   let effects: Effect[] = [];
+  let tickers: Ticker[] = [];
   let t = 0;
   let curWave = -1;
   let nextWaveAt = 0;
@@ -331,8 +347,31 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (rule.stun) stun(dst, rule.stun);
   };
 
+  const stanceOn = (e: Ent, id: string | undefined): boolean => !!id && e.stanceId === id && e.stanceUntil > t;
+
   const resolveSkill = (src: Ent, sk: IdleSkill): void => {
     switch (sk.kind) {
+      case 'summon': {
+        const every = Math.max(1, sec2t(sk.summon?.every ?? 1));
+        tickers.push({ src, skill: sk, kind: 'summon', startAt: t, until: t + sec2t(sk.duration ?? 10), nextAt: t + every, every });
+        return;
+      }
+      case 'formation': {
+        const f = sk.formation;
+        const every = Math.max(1, sec2t(f?.every ?? 1));
+        const startAt = t + sec2t(f?.arm ?? 0);
+        tickers.push({ src, skill: sk, kind: 'formation', startAt, until: startAt + sec2t(sk.duration ?? 8), nextAt: startAt, every });
+        return;
+      }
+      case 'stance': {
+        src.stanceId = sk.id;
+        src.stanceUntil = t + sec2t(sk.duration ?? 10);
+        if (sk.stance?.reduce) {
+          src.guardReduce = Math.max(src.guardReduce, sk.stance.reduce);
+          src.guardUntil = Math.max(src.guardUntil, src.stanceUntil);
+        }
+        return;
+      }
       case 'guard':
         src.guardReduce = sk.reduce ?? 0;
         src.guardUntil = t + sec2t(sk.duration ?? 5);
@@ -399,7 +438,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
   };
 
-  const skillReady = (e: Ent, sk: IdleSkill): boolean => (e.readyAt.get(sk.id) ?? 0) <= t && e.mp >= sk.mp;
+  const skillReady = (e: Ent, sk: IdleSkill): boolean => (e.readyAt.get(sk.id) ?? 0) <= t && e.mp >= sk.mp && (!sk.stanceOf || stanceOn(e, sk.stanceOf));
 
   const cast = (e: Ent, sk: IdleSkill): void => {
     e.mp -= sk.mp;
@@ -449,6 +488,31 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       ev({ t, e: 'cast', a: e.idx, s: 'basic', k: 'basic', n: 0 });
       effects.push({ at: t, src: e, basicPower: 1 });
     }
+  };
+
+  /** Hiện thân đánh và trận phát tác theo nhịp; hết hạn hoặc người đặt chết thì gỡ. */
+  const runTickers = (): void => {
+    if (tickers.length === 0) return;
+    for (const k of tickers) {
+      if (!k.src.alive || t >= k.until) {
+        k.until = -1;
+        continue;
+      }
+      if (t < k.nextAt) continue;
+      k.nextAt += k.every;
+      if (k.kind === 'summon') {
+        const sm = k.skill.summon;
+        for (let i = 0; i < (sm?.count ?? 1); i++) {
+          const dst = targetsFor(k.src, 1)[0];
+          if (dst) damage(k.src, dst, k.skill.power, k.skill.elem, 1, k.skill);
+        }
+      } else {
+        const f = k.skill.formation;
+        if (f && f.power > 0) for (const dst of targetsFor(k.src, 5)) damage(k.src, dst, f.power, k.skill.elem, 1, k.skill);
+        if (f?.heal) heal(k.src, Math.floor(k.src.hpMax * f.heal));
+      }
+    }
+    tickers = tickers.filter((k) => k.until >= 0);
   };
 
   const runEffect = (f: Effect): void => {
@@ -575,6 +639,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
 
     mech();
+    runTickers();
 
     for (const e of ents) {
       if (!e.alive || !e.present) continue;
