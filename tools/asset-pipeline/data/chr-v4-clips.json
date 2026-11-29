@@ -1,5 +1,5 @@
 {
-  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v03.glb (nếu có, ngược lại rig_v02.glb; mỗi giới một file). 18 clip nền chọn 29/11; 12 clip chiến đấu idle thêm 30/11 (victory…ult_the). `retargetFrom`: giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới (nam thiếu knockdown). Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
+  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v03.glb (nếu có, ngược lại rig_v02.glb; mỗi giới một file). 18 clip nền chọn 29/11; 12 clip chiến đấu idle thêm 30/11 (victory…ult_the). `retargetFrom` (tùy chọn): giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới (hiện không dùng: nam đã có knockdown thật từ rig_v04). Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
   "clips": {
     "idle": {
       "name": "Relaxed standing idle, in place, weight shifts slowly from one "
@@ -74,8 +74,7 @@
       "name": "Dazed stunned loop, swaying unsteadily with head lolling, arms "
     },
     "knockdown": {
-      "name": "Start in combat stance, knocked backward off the feet, lands on",
-      "retargetFrom": "nu"
+      "name": "Start in combat stance, knocked backward off the feet, lands on"
     },
     "get_up": {
       "name": "Start lying on the back on the ground, roll to one knee and sta",
