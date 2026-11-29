@@ -1,6 +1,6 @@
-# Nhân vật v4 (Tripo, `?chr=v4`)
+# Nhân vật v4 (Tripo, mặc định; đường lùi `?chr=v3`)
 
-Hai model do người dùng dựng trên Tripo (29/11/2026) đưa vào game sau cờ `?chr=v4`. **Nhân vật mặc định (v3) giữ nguyên.** Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
+Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi mặc định** (PR3); `?chr=v3` quay về Mannequin v3, và asset v4 nạp lỗi cũng rơi về v3. **Trang phục, bộ đồ, nhuộm, thời trang v3 không hiển thị trên v4** (một bộ y phục theo texture gốc) cho tới khi có outfit v4. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |

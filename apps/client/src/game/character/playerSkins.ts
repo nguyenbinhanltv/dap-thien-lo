@@ -142,6 +142,8 @@ interface Template {
  * trước khi server gửi nhân vật; model của bộ nạp khi dựng).
  */
 export function playerPrefetchIds(g: string): string[] {
+  // Mặc định v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp); `?chr=v3` là đường lùi.
+  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
   return [v3AssetOf(g), V3_LIB];
 }
 

@@ -218,7 +218,7 @@ export class EntityManager {
   /** Dựng model quái (model có xương hoặc khối); giữ asset mẫu suốt đời EntityManager. */
   private skins = new MonsterSkins();
   /** Dựng model người chơi (Thanh Phong có xương hoặc khối dự phòng), màu áo theo lựa chọn. */
-  private playerSkins: PlayerSkins = FLAGS.chr === 'v4' ? new PlayerSkinsV4() : new PlayerSkins();
+  private playerSkins: PlayerSkins = FLAGS.chr === 'v3' ? new PlayerSkins() : new PlayerSkinsV4();
   /** Nguyên anh (E3-K): bản thu nhỏ của người chơi `sid` (null nếu chưa có hoặc asset chưa nạp). */
   makeSoul(sid: string, kind: 'soul' | 'husk' | 'shadow'): CharacterView | null {
     const v = this.players.get(sid);

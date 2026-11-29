@@ -4,7 +4,7 @@ import type { AcquireOptions, AssetCache } from './assets';
 import { MONSTER_SKINS } from '../character/monsterSkins';
 import { PREFETCH_PRIORITY, prefetchWorldAssets } from './preload';
 
-// Không có `location` (test node): mọi cờ về mặc định, tức nhân vật v3 (N-7).
+// Không có `location` (test node): mọi cờ về mặc định, tức nhân vật v4 (Tripo; v3 là đường lùi ?chr=v3).
 
 function fakeCache() {
   const calls: [string, AcquireOptions][] = [];
@@ -25,8 +25,8 @@ describe('prefetchWorldAssets (M6-1)', () => {
     prefetchWorldAssets(cache, false);
     expect(viewer).toEqual([[SPAWN_POINT.x, SPAWN_POINT.z]]);
     const ids = calls.map(([id]) => id);
-    expect(ids).toContain('chr_v3_de_tu_nam'); // model v3 khởi đầu (bộ đang mặc chưa biết trước khi vào room)
-    expect(ids).toContain('anim_ual_native'); // thư viện clip UAL của nhân vật v3
+    expect(ids).toContain('chr_v4_nam'); // model v4 theo giới (v3 chỉ khi ?chr=v3)
+    expect(ids).toContain('anim_tripo_v4_nam'); // thư viện clip riêng của nhân vật v4
     expect(ids).toContain('anim_human_base'); // thư viện clip cũ: chỉ còn NPC cần
     expect(ids).toContain('prop_kiem_thanh_phong'); // kiếm mặc định
     expect(ids).toContain('arch_sect');
@@ -44,8 +44,8 @@ describe('prefetchWorldAssets (M6-1)', () => {
     expect(ids.some((id) => id.startsWith('boss_'))).toBe(false);
     const byRank = [...calls].sort((a, b) => rank(a[1], viewer[0]!) - rank(b[1], viewer[0]!)).map(([id]) => id);
     expect(byRank).toEqual([
-      'chr_v3_de_tu_nam',
-      'anim_ual_native',
+      'chr_v4_nam',
+      'anim_tripo_v4_nam',
       'prop_kiem_thanh_phong',
       'arch_sect',
       'anim_human_base',
@@ -53,7 +53,7 @@ describe('prefetchWorldAssets (M6-1)', () => {
       'prop_phi_kiem',
     ]);
     expect(calls.find(([id]) => id === 'arch_sect')![1].pos).toEqual({ x: SECT.x, z: SECT.z });
-    expect(calls.find(([id]) => id === 'chr_v3_de_tu_nam')![1].priority).toBe(PREFETCH_PRIORITY.player);
+    expect(calls.find(([id]) => id === 'chr_v4_nam')![1].priority).toBe(PREFETCH_PRIORITY.player);
     // Gói clip Tripo không còn nằm trên đường tải của nhân vật mình.
     expect(calls.find(([id]) => id === 'anim_human_base')![1].priority).toBe(PREFETCH_PRIORITY.monster);
     expect(ids.some((id) => /^chr_(kiem_tu|v2)_|^anim_human_(k3|ual)$|^set_/.test(id))).toBe(false);
@@ -71,7 +71,7 @@ describe('prefetchWorldAssets theo giới tính', () => {
     const f = fakeCache();
     prefetchWorldAssets(f.cache, false, 'f');
     const ids = f.calls.map(([id]) => id);
-    expect(ids).toContain('chr_v3_de_tu_nu');
-    expect(ids).not.toContain('chr_v3_de_tu_nam');
+    expect(ids).toContain('chr_v4_nu');
+    expect(ids).not.toContain('chr_v4_nam');
   });
 });
