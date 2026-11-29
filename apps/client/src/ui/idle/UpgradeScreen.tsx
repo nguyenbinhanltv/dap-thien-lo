@@ -5,7 +5,7 @@ import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { I, Row, Sec, bossName, fmt, pct } from './common';
 import { GATES, buildOfState } from './model';
-import { PathChange } from './PathPicker';
+import { PathLine } from './PathPicker';
 
 const KM_LINES: (keyof IdleMeridian)[] = ['cong', 'thu', 'menh'];
 
@@ -92,7 +92,7 @@ export function UpgradeScreen({ api, goStage }: { api: IdleApi; goStage: () => v
           </p>
         )}
       </Sec>
-      {api.setPath && <PathChange api={api} />}
+      <PathLine path={v.path} />
       <Sec title={I('up.stats')} aside={<small>{I('hdr.lc')} {fmt(v.lc.lc)}</small>}>
         <div className="idle-grid2">
           {stats.map(([k, val]) => (

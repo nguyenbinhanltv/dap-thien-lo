@@ -31,7 +31,7 @@ export function IdleRoot() {
         // Người mới (chưa thắng trận nào, chưa cày): tự cày Ải 1 Tầng 1 để thấy ngay trận và HUD.
         const v = conn.api.view();
         // (có màn chọn hướng tu thì chọn xong mới cày: PathPicker tự bắt đầu; URL có `?path=` thì không hiện màn nên cày luôn)
-        const picking = !!conn.api.setPath && v.pathChange.free && !new URLSearchParams(location.search).has('path');
+        const picking = !!conn.api.setPath && !v.pathLocked && !new URLSearchParams(location.search).has('path');
         if (!picking && !v.farm && v.level === 1 && (v.best.ai_nk_1 ?? 0) === 0) void conn.api.farmStart('ai_nk_1', 1);
       } catch {
         if (!closed) setFailed(true);
