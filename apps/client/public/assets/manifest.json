@@ -11862,6 +11862,328 @@
         }
       }
     },
+    "prop_sbx_bia": {
+      "id": "prop_sbx_bia",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_bia.glb",
+      "file": "prop_sbx_bia.612f85b7de.glb",
+      "bytes": 219832,
+      "rawBytes": 1195724,
+      "triangles": 2574,
+      "rawTriangles": 2574,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_bia_color",
+          "mimeType": "image/ktx2",
+          "width": 1016,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2574
+        },
+        {
+          "level": 1,
+          "triangles": 1030,
+          "target": 1030
+        },
+        {
+          "level": 2,
+          "triangles": 386,
+          "target": 386
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.85,
+          "height": 1.45,
+          "depth": 0.45,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.8501,
+          "height": 1.45,
+          "depth": 0.45,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_buc_boss": {
+      "id": "prop_sbx_buc_boss",
+      "class": "arch",
+      "source": "assets/build/raw/prop_sbx_buc_boss.glb",
+      "file": "prop_sbx_buc_boss.1e378d70d3.glb",
+      "bytes": 527488,
+      "rawBytes": 3242936,
+      "triangles": 7412,
+      "rawTriangles": 7412,
+      "lod0Cap": 8000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_buc_boss_color",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 7412
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 14,
+          "height": 0.4,
+          "depth": 14,
+          "minY": 0
+        },
+        "build": {
+          "width": 14,
+          "height": 0.3999,
+          "depth": 14,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_coc_tap": {
+      "id": "prop_sbx_coc_tap",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_coc_tap.glb",
+      "file": "prop_sbx_coc_tap.a698264c61.glb",
+      "bytes": 237920,
+      "rawBytes": 1290788,
+      "triangles": 3576,
+      "rawTriangles": 3576,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_coc_tap_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3576
+        },
+        {
+          "level": 1,
+          "triangles": 1428,
+          "target": 1430
+        },
+        {
+          "level": 2,
+          "triangles": 534,
+          "target": 536
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.5491,
+          "height": 1.15,
+          "depth": 0.6255,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.5491,
+          "height": 1.15,
+          "depth": 0.6255,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_cong": {
+      "id": "prop_sbx_cong",
+      "class": "arch",
+      "source": "assets/build/raw/prop_sbx_cong.glb",
+      "file": "prop_sbx_cong.e141651995.glb",
+      "bytes": 557256,
+      "rawBytes": 3821428,
+      "triangles": 3414,
+      "rawTriangles": 3414,
+      "lod0Cap": 8000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_cong_color",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3414
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 4.8,
+          "height": 3.6,
+          "depth": 1.5,
+          "minY": 0
+        },
+        "build": {
+          "width": 4.8,
+          "height": 3.5998,
+          "depth": 1.5002,
+          "minY": 0.0001
+        }
+      }
+    },
+    "prop_sbx_den_da": {
+      "id": "prop_sbx_den_da",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_den_da.glb",
+      "file": "prop_sbx_den_da.429cd09220.glb",
+      "bytes": 245548,
+      "rawBytes": 1406640,
+      "triangles": 2036,
+      "rawTriangles": 2036,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_den_da_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2036
+        },
+        {
+          "level": 1,
+          "triangles": 822,
+          "target": 814
+        },
+        {
+          "level": 2,
+          "triangles": 304,
+          "target": 305
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6,
+          "height": 1.15,
+          "depth": 0.6,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6001,
+          "height": 1.15,
+          "depth": 0.6001,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_tru_do": {
+      "id": "prop_sbx_tru_do",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_tru_do.glb",
+      "file": "prop_sbx_tru_do.4efdfe7bad.glb",
+      "bytes": 205316,
+      "rawBytes": 1044432,
+      "triangles": 2966,
+      "rawTriangles": 2966,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_tru_do_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2966
+        },
+        {
+          "level": 1,
+          "triangles": 1186,
+          "target": 1186
+        },
+        {
+          "level": 2,
+          "triangles": 444,
+          "target": 445
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.26,
+          "height": 0.55,
+          "depth": 0.26,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.26,
+          "height": 0.55,
+          "depth": 0.26,
+          "minY": 0
+        }
+      }
+    },
     "prop_soi_nui": {
       "id": "prop_soi_nui",
       "class": "prop",

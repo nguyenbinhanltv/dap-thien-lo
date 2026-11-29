@@ -491,6 +491,10 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
       zoneName: (z) => t('dienvo.zone.' + z),
       rulerLabel: (m) => t('dienvo.ruler.m', { n: m }),
       font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
+      loadAsset: async (assetId) => {
+        await assets.attach(eng.renderer);
+        return assets.acquire(assetId, { priority: 0 });
+      },
     });
     eng.scene.add(eng.vdWonders.group);
     resetDv2Light();
