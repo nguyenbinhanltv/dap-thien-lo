@@ -233,7 +233,7 @@
       }
     },
     "repeat": {
-      "tuVi": 3100,
+      "tuVi": 816,
       "linhThach": 63
     }
   },
@@ -265,7 +265,7 @@
       }
     },
     "repeat": {
-      "tuVi": 5125,
+      "tuVi": 1349,
       "linhThach": 69
     }
   },
@@ -290,14 +290,14 @@
       "tuVi": 56000,
       "linhThach": 300,
       "ores": {
-        "kt_huyen_thiet": [
+        "kt_xich_luyen": [
           4,
           6
         ]
       }
     },
     "repeat": {
-      "tuVi": 5600,
+      "tuVi": 1077,
       "linhThach": 75
     }
   }

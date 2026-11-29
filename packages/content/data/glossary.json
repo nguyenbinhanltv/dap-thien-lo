@@ -973,12 +973,34 @@
     },
     "ores": {
       "kt_thanh_mach": "Thanh Mạch Thạch",
-      "kt_huyen_thiet": "Huyền Thiết Thạch"
+      "kt_huyen_thiet": "Huyền Thiết Thạch",
+      "kt_xich_luyen": "Xích Luyện Thạch"
     },
     "blueprints": {
-      "dp_kiem_thanh_mach": "Đồ Phổ Thanh Mạch Kiếm",
-      "dp_bao_thanh_mach": "Đồ Phổ Thanh Mạch Bào",
-      "dp_ho_uyen_huyen_thiet": "Đồ Phổ Huyền Thiết Hộ Uyển"
+      "dp_weapon_r0": "Đồ Phổ Pháp Kiếm Thanh Mạch",
+      "dp_robe_r0": "Đồ Phổ Đạo Bào Thanh Mạch",
+      "dp_bracer_r0": "Đồ Phổ Hộ Uyển Thanh Mạch",
+      "dp_boots_r0": "Đồ Phổ Vân Ngoa Thanh Mạch",
+      "dp_belt_r0": "Đồ Phổ Đai Lưng Thanh Mạch",
+      "dp_jade_r0": "Đồ Phổ Ngọc Bội Thanh Mạch",
+      "dp_ring_r0": "Đồ Phổ Giới Chỉ Thanh Mạch",
+      "dp_head_r0": "Đồ Phổ Trang Sức Đầu Thanh Mạch",
+      "dp_weapon_r1": "Đồ Phổ Pháp Kiếm Huyền Thiết",
+      "dp_robe_r1": "Đồ Phổ Đạo Bào Huyền Thiết",
+      "dp_bracer_r1": "Đồ Phổ Hộ Uyển Huyền Thiết",
+      "dp_boots_r1": "Đồ Phổ Vân Ngoa Huyền Thiết",
+      "dp_belt_r1": "Đồ Phổ Đai Lưng Huyền Thiết",
+      "dp_jade_r1": "Đồ Phổ Ngọc Bội Huyền Thiết",
+      "dp_ring_r1": "Đồ Phổ Giới Chỉ Huyền Thiết",
+      "dp_head_r1": "Đồ Phổ Trang Sức Đầu Huyền Thiết",
+      "dp_weapon_r2": "Đồ Phổ Pháp Kiếm Xích Luyện",
+      "dp_robe_r2": "Đồ Phổ Đạo Bào Xích Luyện",
+      "dp_bracer_r2": "Đồ Phổ Hộ Uyển Xích Luyện",
+      "dp_boots_r2": "Đồ Phổ Vân Ngoa Xích Luyện",
+      "dp_belt_r2": "Đồ Phổ Đai Lưng Xích Luyện",
+      "dp_jade_r2": "Đồ Phổ Ngọc Bội Xích Luyện",
+      "dp_ring_r2": "Đồ Phổ Giới Chỉ Xích Luyện",
+      "dp_head_r2": "Đồ Phổ Trang Sức Đầu Xích Luyện"
     },
     "stages": {
       "ai_nk_1": "Tập Khí Cốc",

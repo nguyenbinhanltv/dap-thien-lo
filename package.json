@@ -17,6 +17,7 @@
     "sim:progress": "pnpm --filter @dtl/content sim",
     "idle:gen": "pnpm --filter @dtl/content exec tsx src/idleGen.ts",
     "idle:balance": "pnpm --filter @dtl/content exec tsx src/idleBalance.ts",
+    "idle:report": "pnpm --filter @dtl/content exec tsx src/idleReport.ts",
     "idle:progress": "pnpm --filter @dtl/content exec tsx src/idleProgress.ts",
     "i18n:orphans": "pnpm --filter @dtl/content i18n:orphans",
     "map:report": "pnpm --filter @dtl/content map:report",

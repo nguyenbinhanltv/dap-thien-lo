@@ -10,5 +10,11 @@
     "realm": 1,
     "tier": 2,
     "value": 12
+  },
+  {
+    "id": "kt_xich_luyen",
+    "realm": 2,
+    "tier": 3,
+    "value": 30
   }
 ]

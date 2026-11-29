@@ -70,9 +70,9 @@ describe('idle: Ải từ dữ liệu', () => {
     expect({ w: r.winner, t: r.ticks, h: r.stats.hits, d: r.stats.dmgDealtA, td: r.stats.dmgDealtB }).toMatchInlineSnapshot(`
       {
         "d": 944,
-        "h": 58,
-        "t": 321,
-        "td": 22,
+        "h": 68,
+        "t": 351,
+        "td": 25,
         "w": "A",
       }
     `);
