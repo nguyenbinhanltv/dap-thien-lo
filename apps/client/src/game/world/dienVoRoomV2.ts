@@ -52,6 +52,8 @@ export interface DienVoRoomV2Input {
 const PPM = 32;
 const SIZE = DV2_HALF * 2;
 const SEG = 28;
+/** Hệ số nhân albedo của model GLB trong phòng (Thủy Mặc nhấc sáng cả cảnh). */
+const MODEL_ALBEDO = 0.65;
 const LIFT = 0.05;
 
 /** Tọa độ thế giới → điểm ảnh trên canvas sàn. */
@@ -498,10 +500,8 @@ export class DienVoRoomV2 {
   private buildModel(h: AssetHandle, places: readonly Dv2Prop[], sink: number): THREE.BufferGeometry | null {
     const root = h.scene;
     const mats = adoptGltfMaterials(root, (m) => {
-      // Tự sáng nhẹ theo albedo (như khối tạm) để mặt khuất nắng vẫn đọc được dưới mood ban ngày phẳng của Thủy Mặc.
-      m.emissive.setScalar(1);
-      m.emissiveMap = m.map;
-      m.emissiveIntensity = 0.3;
+      // Đèn + hậu kỳ Thủy Mặc đẩy mọi tông về phía giấy: hạ albedo để đá/khung tối còn đọc được trên sàn trắng (`MODEL_ALBEDO`).
+      m.color.setScalar(MODEL_ALBEDO);
       return FLAGS.thuymac ? toonBandsThuymac(m) : m;
     });
     this.glbOwned.push(...mats);
