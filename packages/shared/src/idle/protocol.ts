@@ -28,6 +28,8 @@ export const IDLE_C = {
   HARVEST_ACK: 'idle.harvest.ack',
   /** Đạp Thiên Tháp: `start` mở lượt mới từ tầng 1, ngược lại đánh tiếp tầng kế của lượt đang chạy. */
   TOWER: 'idle.tower',
+  /** Chọn/đổi hướng tu: lần đầu miễn phí, sau đó tốn Linh Thạch (`pathChangeCost`); đổi xóa Pháp Lệnh tùy chỉnh và lượt Tháp đang chạy. */
+  PATH: 'idle.path',
 } as const;
 
 /** Tin server → client. */
@@ -52,6 +54,7 @@ export type IdleErr =
   | 'no_farm'
   | 'boss_done'
   | 'tower_over'
+  | 'same_path'
   | 'level'
   | 'internal';
 
@@ -71,6 +74,8 @@ export interface IdleViewState {
   bossDone: string[];
   farm: { stage: string; tier: number } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa/toàn thời, mùa hiện tại, tầng kế của lượt đang chạy (0 = không có lượt). */
+  /** Đổi hướng tu: các hướng được chọn, miễn phí không, giá lần đổi kế. */
+  pathChange: { options: string[]; free: boolean; cost: number };
   tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
   lc: { dps: number; ehp: number; lc: number };
@@ -143,7 +148,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
-  | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean };
+  | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
+  | { t: typeof IDLE_C.PATH; reqId: number; path: string };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -201,6 +207,9 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.HARVEST:
     case IDLE_C.HARVEST_ACK:
       return { t: type, reqId };
+    case IDLE_C.PATH:
+      if (!isId(payload.path)) return null;
+      return { t: type, reqId, path: payload.path };
     case IDLE_C.TOWER:
       if (typeof payload.start !== 'boolean') return null;
       return { t: type, reqId, start: payload.start };
