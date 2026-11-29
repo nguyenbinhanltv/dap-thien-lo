@@ -13,7 +13,6 @@ import {
   type MarkMsg,
   type PartyMsg,
   type RecapMsg,
-  TELE_PAD,
   type TeleMsg,
   type DmgMsg,
   type FxMsg,
@@ -37,8 +36,7 @@ import {
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from '../fx/fxBudget';
-import { FX_TIMELINE, MONSTER, pathOf, t } from '@dtl/content';
-import { minimapHooks } from '../../ui/minimap/model';
+import { FX_TIMELINE, pathOf, t } from '@dtl/content';
 import { visibleView } from '../net/aoiView';
 import { pushLog, set, useUI } from '../../ui/store';
 import { gmOnReply } from '../debug/gmRpc';
@@ -270,12 +268,6 @@ export function bindRoom(eng: Game, room: Room): void {
   rm.onMessage(S.BOSS_TIMERS, (m: BossTimerMsg) => {
     const off = Date.now() - m.now;
     set({ bossTimers: { ...m, off } });
-    // Móc của minimap (M-3): giờ hồi sinh boss theo id quái (đồng hồ máy), xóa khi boss sống.
-    for (const tm of m.list) {
-      if (!MONSTER.get(tm.t)?.boss) continue;
-      if (tm.at > 0) minimapHooks.bossRespawnAt.set(tm.t, tm.at + off);
-      else minimapHooks.bossRespawnAt.delete(tm.t);
-    }
   });
   rm.onMessage(S.CD, (m: CdMsg) => {
     const off = Date.now() - m.now;
@@ -324,10 +316,6 @@ export function bindRoom(eng: Game, room: Room): void {
   rm.onMessage(S.TELE, (m: TeleMsg) => {
     const now = performance.now();
     set({ tele: { open: m.open, cast: m.cast ? { id: m.cast.id, until: now + m.cast.ms } : null, cdUntil: m.cd > 0 ? now + m.cd : 0 } });
-    minimapHooks.teleports = m.open.flatMap((id) => {
-      const pad = TELE_PAD.get(id);
-      return pad ? [{ id, x: pad.x, z: pad.z, label: t(`tele.${id}`) }] : [];
-    });
   });
   rm.onMessage(S.MARK, (m: MarkMsg) => set({ marks: m.marks }));
   rm.onMessage(S.ESCORT, (m: EscortMsg) => eng.ents?.setEscort(m));

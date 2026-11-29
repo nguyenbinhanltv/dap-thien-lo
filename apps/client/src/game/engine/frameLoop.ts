@@ -317,7 +317,6 @@ export function runFrame(eng: Game): void {
     const st = get();
     eng.mapVis.setOpen(st.tele.open);
     eng.mapVis.setMarks(st.marks);
-    eng.mapVis.setQuests(st.quests);
     eng.mapVis.update(rp, st.tele.cast, performance.now(), TELE_CAST_MS);
     eng.mapVis.updateSpirit(rp, st.spirit, st.spiritScan, performance.now());
   }

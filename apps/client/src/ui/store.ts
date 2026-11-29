@@ -565,9 +565,8 @@ export function movePanel(p: Panel, x: number, y: number, save = false): void {
   }
 }
 
-/** Bản đồ lớn tự tính tọa độ chuột theo px màn hình nên không phóng (xem panels.css). */
-export function panelScale(p: Panel): number {
-  return p === 'map' ? 1 : uiScale() || 1;
+export function panelScale(_p: Panel): number {
+  return uiScale() || 1;
 }
 
 function viewportFor(p: Panel): Viewport {
@@ -579,10 +578,7 @@ function viewportFor(p: Panel): Viewport {
   return {
     vw,
     vh,
-    clear:
-      p === 'map'
-        ? null
-        : windowClear(vw, vh, mode, { skillLayout: useUI.getState().skillLayout, questCollapsed: useUI.getState().questCollapsed }),
+    clear: windowClear(vw, vh, mode, { skillLayout: useUI.getState().skillLayout, questCollapsed: useUI.getState().questCollapsed }),
   };
 }
 

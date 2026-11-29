@@ -20,7 +20,6 @@ import roomedit from './scenarios/roomedit';
 import zonecheck from './scenarios/zonecheck';
 import daread from './scenarios/daread';
 import danum from './scenarios/danum';
-import danpc from './scenarios/danpc';
 import roomperf from './scenarios/roomperf';
 import bossfaces from './scenarios/bossfaces';
 import dungeon from './scenarios/dungeon';
@@ -76,7 +75,6 @@ import thiengiai from './scenarios/thiengiai';
 import hudplay from './scenarios/hudplay';
 import touch from './scenarios/touch';
 import ui from './scenarios/ui';
-import minimap from './scenarios/minimap';
 import vfx from './scenarios/vfx';
 import vs2 from './scenarios/vs2';
 import hontu from './scenarios/hontu';
@@ -117,7 +115,6 @@ const SCENARIOS: Scenario[] = [
   vs2,
   hontu,
   ui,
-  minimap,
   hudplay,
   touch,
   hoatruc,
@@ -163,7 +160,6 @@ const SCENARIOS: Scenario[] = [
   zonecheck,
   daread,
   danum,
-  danpc,
   roomperf,
   xichkhe,
   dungeonart,

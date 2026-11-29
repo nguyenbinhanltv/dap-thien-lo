@@ -23,14 +23,14 @@ describe('window manager', () => {
   it('mở độc lập, z tăng dần, cái trên cùng là cái vừa chạm', () => {
     const vp = VPS[1]!;
     let l: WinState[] = [];
-    l = openWindow(l, 'quests', vp).list;
-    l = openWindow(l, 'map', vp).list;
-    expect(l.map((w) => w.id)).toEqual(['quests', 'map']);
-    expect(topWindow(l)?.id).toBe('map');
-    l = focusWindow(l, 'quests').list;
-    expect(topWindow(l)?.id).toBe('quests');
-    l = closeWindow(l, 'quests');
-    expect(l.map((w) => w.id)).toEqual(['map']);
+    l = openWindow(l, 'party', vp).list;
+    l = openWindow(l, 'method', vp).list;
+    expect(l.map((w) => w.id)).toEqual(['party', 'method']);
+    expect(topWindow(l)?.id).toBe('method');
+    l = focusWindow(l, 'party').list;
+    expect(topWindow(l)?.id).toBe('party');
+    l = closeWindow(l, 'party');
+    expect(l.map((w) => w.id)).toEqual(['method']);
   });
   it('mở lại cửa sổ đã mở chỉ đưa lên trên, không nhân đôi', () => {
     const vp = VPS[1]!;
@@ -78,7 +78,7 @@ describe('window manager', () => {
     const vp = VPS[1]!;
     let l = openWindow([], 'bag', vp).list;
     l = openWindow(l, 'char', vp).list;
-    l = openWindow(l, 'quests', vp).list;
+    l = openWindow(l, 'party', vp).list;
     for (let i = 0; i < 200; i++) l = focusWindow(l, i % 2 ? 'bag' : 'char').list;
     expect(Math.max(...l.map((w) => w.z))).toBeLessThanOrEqual(l.length);
     expect(new Set(l.map((w) => w.z)).size).toBe(l.length);
