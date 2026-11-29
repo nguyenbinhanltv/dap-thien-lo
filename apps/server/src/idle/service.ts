@@ -52,6 +52,8 @@ export interface IdleServiceDeps {
   secret?: string;
   /** Thu hoạch offline (worker DB cung cấp): nhận trạng thái vừa nạp, trả báo cáo và đã đổi `st` tại chỗ; null = không có gì. */
   settleOffline?: (st: IdleCharState, now: number) => { summary: Record<string, number> } | null;
+  /** Gọi trước khi nạp trạng thái lúc vào hub (thu hoạch offline qua DB: `settleOffline` của idledb với `farmProfile`). Lỗi được bắt và ghi log. */
+  beforeLoad?: (charId: number, now: number) => void;
 }
 
 export interface IdleOutput {
@@ -83,6 +85,11 @@ export class IdleService {
   private readonly gates: ReadonlyMap<number, string>;
   private readonly now: () => number;
   private readonly secret: string;
+  /** Hồ sơ cày cho thu hoạch offline (xem `farmProfile`). */
+  farmProfileOf(st: IdleCharState): FarmProfileOut | null {
+    return farmProfile(st, this.deps.data, (...p) => this.seedOf(...p));
+  }
+
   /** Hạt RNG dựng bằng HMAC-SHA256 khóa bí mật server: không đảo ngược được từ đầu ra, không lộ qua nhật ký trận. */
   private seedOf(...parts: (string | number)[]): number {
     return createHmac('sha256', this.secret).update(parts.join('|')).digest().readUInt32LE(0);
@@ -113,12 +120,19 @@ export class IdleService {
     const replaced = this.sessions.has(charId);
     if (replaced) this.sessions.delete(charId);
     const now = this.now();
+    if (this.deps.beforeLoad) {
+      try {
+        this.deps.beforeLoad(charId, now);
+      } catch (e) {
+        log.error(`[idle] thu hoạch offline nhân vật ${charId} lỗi:`, e);
+      }
+    }
     let st = this.deps.store.load(charId);
     let created = false;
     if (!st) {
       const p = (IDLE_PATHS as readonly string[]).includes(path ?? '') ? (path as string) : IDLE_PATHS[0];
-      st = newCharState(p, now);
-      if (!this.commit(charId, 'create', -1, st, {})) throw new Error('idle: tạo trạng thái thất bại');
+      st = this.deps.store.initial ? this.deps.store.initial(charId, p, now) : newCharState(p, now);
+      if (!this.commit(charId, 'create', -1, null, st, {})) throw new Error('idle: tạo trạng thái thất bại');
       created = true;
     } else if (this.deps.settleOffline) {
       const next = structuredClone(st);
@@ -391,12 +405,58 @@ export class IdleService {
 
   private commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>): IdleCharState | null {
     next.seq = old.seq + 1;
-    return this.commit(charId, kind, old.seq, next, delta) ? next : null;
+    // Mốc chốt sổ tăng chặt theo mỗi commit: đồng thời là phép so sánh-và-đặt (`expectSettleTs`) của DB và mốc tính thu hoạch offline.
+    next.lastSettleTs = Math.max(this.now(), old.lastSettleTs + 1);
+    return this.commit(charId, kind, old.seq, old, next, delta) ? next : null;
   }
 
-  private commit(charId: number, kind: IdleCommitKind, expectSeq: number, state: IdleCharState, delta: Record<string, number>): boolean {
-    return this.deps.store.commit({ charId, kind, expectSeq, state, delta, key: `${kind}:${charId}:${state.seq}` });
+  private commit(charId: number, kind: IdleCommitKind, expectSeq: number, prev: IdleCharState | null, state: IdleCharState, delta: Record<string, number>): boolean {
+    return this.deps.store.commit({ charId, kind, expectSeq, prev, state, delta, key: `${kind}:${charId}:${state.seq}` });
   }
+}
+
+// ---- hồ sơ cày (thu hoạch offline) ----
+
+export interface FarmProfileOut {
+  stageId: string;
+  tier: number;
+  cycleSec: number;
+  winProb: number;
+  fellBack?: boolean;
+}
+
+/**
+ * Hồ sơ cày của nhân vật từ mô phỏng chính thức (idle-design mục 8): 5 trận có hạt ở (Ải, Tầng) đang cày → chu kỳ và xác suất thắng;
+ * xác suất < 0,5 thì tự lùi tới Tầng thấp nhất còn thắng ≥ 90% (`fellBack`). null = chưa chọn Ải.
+ */
+export function farmProfile(st: IdleCharState, data: IdleData, seedOf: (...p: (string | number)[]) => number): FarmProfileOut | null {
+  const farm = st.farm;
+  const stage = farm && data.stages.find((x) => x.id === farm.stage);
+  if (!farm || !stage) return null;
+  const build = buildOfState(st);
+  const probe = (tier: number): { winProb: number; cycleSec: number } => {
+    let w = 0;
+    let secs = 0;
+    for (let i = 0; i < 5; i++) {
+      const r = simulateBattle({ seed: seedOf('profile', st.level, stage.id, tier, i), sideA: build, sideB: { waves: stageWaves(stage, tier) }, marks: IDLE_MARK_RULES, noEvents: true });
+      if (r.winner === 'A') w++;
+      secs += r.seconds;
+    }
+    return { winProb: w / 5, cycleSec: secs / 5 + FARM_GAP_SEC };
+  };
+  let tier = Math.min(farm.tier, stage.tiers);
+  let p = probe(tier);
+  let fellBack = false;
+  if (p.winProb < 0.5) {
+    for (let t = tier - 1; t >= 1; t--) {
+      const q = probe(t);
+      tier = t;
+      p = q;
+      fellBack = true;
+      if (q.winProb >= 0.9) break;
+    }
+  }
+  return { stageId: stage.id, tier, cycleSec: p.cycleSec, winProb: p.winProb, ...(fellBack ? { fellBack: true } : {}) };
 }
 
 // ---- tiện ích ----

@@ -1,14 +1,38 @@
 // Điểm gắn của game idle trên server: một IdleService dùng chung mọi room `idle`.
-// Store hiện là bộ nhớ (mất khi khởi động lại): worker DB thay bằng SQLite (`createIdleStore`) cùng giao diện `IdleStore`.
+// Store là SQLite (`SqliteIdleStore`, mọi đổi tiền/đồ qua `applyIdleDelta`); thu hoạch offline dùng `settleOffline` của idledb với hồ sơ cày
+// từ mô phỏng chính thức. `IDLE_STORE=memory` (dev/thử) dùng bộ nhớ, mất khi khởi động lại.
+import { randomBytes } from 'node:crypto';
 import { IDLE_DATA } from '@dtl/content/idle';
+import { sqlite } from '../db';
+import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
+import { SqliteIdleStore } from './sqliteStore';
 import { MemoryIdleStore, type IdleStore } from './store';
 
 export function createIdleStore(): IdleStore {
-  return new MemoryIdleStore();
+  return process.env.IDLE_STORE === 'memory' ? new MemoryIdleStore() : new SqliteIdleStore(sqlite);
 }
 
-export const idleService = new IdleService({ store: createIdleStore(), data: IDLE_DATA });
+const store = createIdleStore();
+const secret = randomBytes(16).toString('hex');
+
+export const idleService: IdleService = new IdleService({
+  store,
+  data: IDLE_DATA,
+  secret,
+  beforeLoad:
+    store instanceof SqliteIdleStore
+      ? (charId, now) => {
+          const out = settleOffline(sqlite, charId, now, {
+            profile: (c) => {
+              const st = store.load(c.charId);
+              return st ? idleService.farmProfileOf(st) : null;
+            },
+          });
+          if (out.kind === 'error') throw new Error(`settleOffline: ${out.reason}${out.detail ? ` (${out.detail})` : ''}`);
+        }
+      : undefined,
+});
 
 export { IdleService } from './service';
 export type { IdleStore, IdleCommit } from './store';
