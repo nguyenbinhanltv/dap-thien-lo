@@ -15,6 +15,7 @@ import { push } from './push.js';
 import { assetBase } from './r2/env.js';
 import { pruneStale, readLock, scanLock, unhashedBinaries, writeLock } from './r2/lock.js';
 import { changedKeys, hasR2Credentials, readBaseLock, rotatingSample, verifyLock, verifyRemote, verifyRemoteList } from './r2/verify.js';
+import { runUnused } from './unused.js';
 import { validate } from './validate.js';
 
 const [cmd = 'build', ...args] = process.argv.slice(2).filter((a) => a !== '--');
@@ -144,8 +145,14 @@ else if (cmd === 'lock') {
     console.error(`[gc] LỖI: ${e instanceof Error ? e.message : String(e)}`);
     ok = false;
   }
+} else if (cmd === 'unused') {
+  // Ứng viên asset không còn ai nhắc (chỉ đọc, không xóa gì). `--json <file>` ghi danh sách để báo điều phối.
+  const r = runUnused(flag('--json'));
+  const size = r.unused.reduce((n, g) => n + g.bytes, 0);
+  console.log(`[unused] ${r.total} khóa trong sổ, ${r.unused.length} không còn được mã nguồn nhắc (${mb(size)}) — chỉ là ứng viên, KHÔNG tự xóa`);
+  for (const g of r.unused.slice(0, 40)) console.log(`[unused]   ${mb(g.bytes).padStart(8)}  ${g.key}`);
 } else {
-  console.error(`Lệnh không rõ: ${cmd} (build | optimize | validate | lock | push | pull | prune | gc)`);
+  console.error(`Lệnh không rõ: ${cmd} (build | optimize | validate | lock | push | pull | prune | gc | unused)`);
   ok = false;
 }
 // Node trên Windows có thể abort (libuv UV_HANDLE_CLOSING) nếu thoát ngay khi socket fetch còn đang đóng: chờ một nhịp.
