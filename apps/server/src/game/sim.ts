@@ -41,7 +41,7 @@ import {
   type Terrain,
 } from '@dtl/shared';
 import { TribSystem, type GuardCfg } from './trib';
-import { LEVELS, monsterName, NPC, realmName, t } from '@dtl/content';
+import { LEVELS, monsterName, NPC, realmName } from '@dtl/content';
 import { PLACES } from '@dtl/content/places';
 import { NodeS, type WorldState } from '../state';
 import { type Character } from './character';
@@ -68,7 +68,6 @@ import { CampSystem } from './camps';
 import { chainDeadlines } from './skillflow';
 import { DuelSystem } from './duel';
 import { TeleportSystem } from './teleport';
-import { QuestObjSystem } from './questobj';
 import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
 import { ThanTangSystem } from './thantang';
@@ -97,7 +96,6 @@ import {
   wireTribHub,
   wirePlSys,
   wireGmSys,
-  wireQuestObj,
   wireSpirit,
   wireMirror,
   wireThan,
@@ -264,7 +262,6 @@ export class GameSim {
   readonly gmSys = new GmSystem(wireGmSys(this, this.px));
 
   /** Mục tiêu nhiệm vụ `touch`/`scan`/`escort` (E2-H). */
-  readonly questObj = new QuestObjSystem(wireQuestObj(this, this.px));
 
   /** Thần thức (E2-E, phím V): quét vùng quanh người, server quyết định kết quả. */
   readonly spirit = new SpiritSystem(wireSpirit(this, this.px));
@@ -470,8 +467,7 @@ export class GameSim {
     this.gmSys.tick();
     this.duel.tick();
     this.tele.tick();
-    this.questObj.tick();
-    prof.lap('duel_tele_quest');
+    prof.lap('duel_tele');
     this.spirit.tick();
     prof.lap('spirit');
     this.mirror.tick();
@@ -495,10 +491,6 @@ export class GameSim {
         p.client.send(S.INV, this.invMsg(p));
       }
       this.wardrobe.flush(p);
-      if (c.questDirty) {
-        c.questDirty = false;
-        p.client.send(S.QUESTS, c.quests);
-      }
       if (p.mth.dirty && this.now - p.mth.sentAt >= METHOD_SEND_MS) {
         p.mth.dirty = false;
         p.mth.sentAt = this.now;
@@ -547,15 +539,7 @@ export class GameSim {
       this.spirit.sendState(p);
       this.soul.sendState(p);
       this.clone.sendState(p);
-      this.questEvent(p, 'level', undefined, c.level);
       log.info(`[level] ${c.name}: ${before} → ${c.level}`);
-    }
-  }
-
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void {
-    const ready = p.char.questEvent(type, target, n);
-    for (const id of ready) {
-      this.sys(p, id === 'q_dan_khi' ? 'sys.dan_khi_ok' : 'sys.quest_ready', { name: t(`quest.${id}.name`) }, 'good');
     }
   }
 
@@ -854,7 +838,6 @@ export class GameSim {
     if (this.isDead(p) || p.move.flying || !p.move.grounded || p.casting || p.trib || this.clone.has(p)) return this.warn(p, 'sys.busy');
     if (this.now - p.lastCombatAt < 5000) return this.warn(p, 'sys.busy');
     this.setMeditating(p, true);
-    if (p.char.quests.active.q_dan_khi && !p.char.questComplete('q_dan_khi')) this.sys(p, 'sys.dan_khi_start', undefined, 'info');
   }
 
   private idem(p: PlayerEnt, r: unknown): string | null | undefined {
@@ -884,9 +867,6 @@ export class GameSim {
   onMoveItem(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onMoveItem(p, msg);
   }
-  onQuest(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onQuest(p, msg);
-  }
   onSell(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onSell(p, msg);
   }
@@ -902,9 +882,6 @@ export class GameSim {
 
   onStar(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onStar(p, msg);
-  }
-  onTalk(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onTalk(p, msg);
   }
   onUnequip(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onUnequip(p, msg);

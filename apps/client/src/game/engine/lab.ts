@@ -146,7 +146,7 @@ export function labUiRateGet(): number {
 
 // ---------- cửa sổ ----------
 
-export const LAB_WINDOWS: readonly Panel[] = ['char', 'bag', 'method', 'quests', 'map', 'party', 'wardrobe', 'settings', 'help'];
+export const LAB_WINDOWS: readonly Panel[] = ['char', 'bag', 'method', 'party', 'wardrobe', 'settings', 'help'];
 
 /** Đóng mọi cửa sổ rồi mở đúng một cái (`id` rỗng = chỉ đóng), để chụp từng cửa sổ một mình ở mọi cỡ màn. */
 export function labWindow(id: string): boolean {

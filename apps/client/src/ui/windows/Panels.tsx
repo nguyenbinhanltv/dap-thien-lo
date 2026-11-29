@@ -6,11 +6,8 @@ import { MethodPanel } from '../MethodPanel';
 import { PartyPanel } from '../Party';
 import { focusPanel, movePanel, panelScale, useUI } from '../store';
 import { Wardrobe } from '../wardrobe/Wardrobe';
-import { WorldMap } from '../worldmap/WorldMap';
-import { Credits } from './Credits';
 import { Help } from './Help';
 import type { WinId } from './layout';
-import { Quests } from './Quests';
 import { Settings } from './Settings';
 
 function Body({ id }: { id: WinId }): ReactNode {
@@ -19,20 +16,14 @@ function Body({ id }: { id: WinId }): ReactNode {
       return <Bag />;
     case 'char':
       return <Character />;
-    case 'quests':
-      return <Quests />;
     case 'help':
       return <Help />;
     case 'settings':
       return <Settings />;
-    case 'map':
-      return <WorldMap />;
     case 'method':
       return <MethodPanel />;
     case 'party':
       return <PartyPanel />;
-    case 'credits':
-      return <Credits />;
     case 'wardrobe':
       return <Wardrobe />;
   }

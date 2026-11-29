@@ -1016,15 +1016,25 @@
     },
     "bosses": {
       "ac_nk_1": "Hàn Giao Thủ Ải",
+      "ac_nk_1_b": "Hàn Giao Tái Chiến",
       "ac_nk_2": "Kiếm Khôi Thủ Ải",
+      "ac_nk_2_b": "Kiếm Khôi Tái Chiến",
       "ac_nk_3": "Huyết Lang Vương Thủ Ải",
+      "ac_nk_3_b": "Huyết Lang Vương Tái Chiến",
       "ac_nk_4": "Thú Mộ Tướng Thủ Ải",
+      "ac_nk_4_b": "Thú Mộ Tướng Tái Chiến",
       "ac_nk_5": "Địa Mạch Long Thủ Ải",
+      "ac_nk_5_b": "Địa Mạch Long Tái Chiến",
       "ac_nk_6": "Thạch Tâm Khôi Vương Thủ Ải",
+      "ac_nk_6_b": "Thạch Tâm Khôi Vương Tái Chiến",
       "ac_nk_7": "Thôn Mạch Ngô Công Vương Phá Cảnh",
+      "ac_nk_7_b": "Thôn Mạch Ngô Công Vương Tái Chiến",
       "ac_tc_1": "Kính Nguyệt Chân Quân Thủ Ải",
+      "ac_tc_1_b": "Kính Nguyệt Chân Quân Tái Chiến",
       "ac_tc_2": "Vân Hải Kinh Vương Phá Cảnh",
-      "ac_kd_1": "Vô Diện Thần Quân Thủ Ải"
+      "ac_tc_2_b": "Vân Hải Kinh Vương Tái Chiến",
+      "ac_kd_1": "Vô Diện Thần Quân Thủ Ải",
+      "ac_kd_1_b": "Vô Diện Thần Quân Tái Chiến"
     }
   }
 }

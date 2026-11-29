@@ -222,19 +222,12 @@ describe('vé và vào room', () => {
     expect(xfers(lead).at(-1)!.options.dgKey).not.toBe(m.options.dgKey);
   });
 
-  it('vào room: đặt ở điểm vào, nhận lời chào có tên phó bản, sự kiện nhiệm vụ `dungeon` chạy', async () => {
+  it('vào room: đặt ở điểm vào, nhận lời chào có tên phó bản', async () => {
     const r = await mkRoom(LV, rooms.defineDungeon(LV));
-    const events: string[] = [];
-    const orig = r.sim.questEvent.bind(r.sim);
-    vi.spyOn(r.sim, 'questEvent').mockImplementation((p, type, target, n) => {
-      events.push(type);
-      orig(p, type, target, n);
-    });
     const p = prime(r.join(mkChar('pmvao', 19)), 19);
     const d = DEF().dungeon!;
     expect(Math.hypot(p.move.x - d.spawn.x, p.move.z - d.spawn.z)).toBeLessThan(1);
     expect(keys(p)).toContain('sys.dungeon_enter');
-    expect(events).toContain('dungeon');
   });
 });
 

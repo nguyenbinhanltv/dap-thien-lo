@@ -63,7 +63,7 @@ NÂNG CẤP (Cảnh giới, Kinh Mạch, công pháp, Bản Nguyên, Bế Quan)
 | --- | --- | --- |
 | 3–5 phút/lượt mở | Thu Hoạch offline, rèn 1–3 món, so Δ lực chiến, thay món, đẩy Ải Chủ | Tooltip Δ DPS/EHP/LC từ chính bộ mô phỏng; mỗi lần mở ≥ 1 quyết định đáng làm |
 | 30–60 phút/phiên | Cày một Ải gom nguyên liệu, chỉnh Pháp Lệnh, thử ở Xưởng Thử Build, đột phá | Xưởng Thử Build (30 s vào bù nhìn) |
-| Ngày | Nhiệm vụ ngày (3 mục), 5 lượt Luận Đạo, 1 lượt Tháp, Thu Hoạch đêm | |
+| Ngày | Nhiệm vụ ngày (3 mục), 5 lượt Luận Đạo, leo Tháp (không giới hạn lượt, xem mục 6), Thu Hoạch đêm | |
 | Tuần/mùa | Mùa 14 ngày, Tông Môn Ải Chủ, Ải Chủ cảnh giới mới | |
 
 Không quảng cáo, không đồng hồ chờ ép buộc (thời gian rèn ngắn và có thể bỏ qua bằng cách chơi tiếp), không tiền thật.
@@ -147,6 +147,14 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 **Ải Chủ** (`BossDef`): ở mỗi tầng bội số 10 và tầng cuối của Ải. Trận stat-check: HP/ATK nhân `hpMul`/`atkMul`; sau `enrageSec` (60–90 s) ATK boss tăng thêm `enrageRamp` mỗi giây; có thể có cơ chế (`shield`, `heal`, `summon`, `buff_purge`, `enrage_dmg`) kích theo mốc HP hoặc thời gian. Thắng lần đầu nhận `firstClear`, các lần sau nhận `repeat` (tùy). **Đột Phá** (`breakthrough = true`) ở tầng cuối của Ải cuối mỗi đại cảnh giới: thắng thì lên đại cảnh giới, trình bày bằng VFX/âm thanh Độ Kiếp (`tribulations.json`) — không còn né sét.
 
 **Đạp Thiên Tháp:** tầng vô hạn, mỗi tầng một đợt; sức địch tăng theo `1,05^tầng` (khởi điểm); **không hồi máu giữa tầng** (HP/MP mang sang); thua ở tầng nào thì dừng, điểm tháp = tầng cao nhất. Reset theo mùa 14 ngày (Q6), giữ kỷ lục toàn thời. Thưởng mùa theo bậc tháp, Khoáng hiếm, hạng nhóm bạn.
+
+**Bản đầu (P5, `shared/idle/tower.ts`, server `runTower`):** vào từ cấp 16; mỗi tầng một đợt; tầng bội 5 là tinh anh, bội 10 là Ải Chủ; trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ trở lên, hết thang thì giữ Ải cuối và tăng `growth` của Ải. Lượt leo giữ trong phiên (không lưu), HP/MP mang sang. Thưởng (Linh Thạch, Khoáng, tầng boss thêm mảnh Đồ Phổ và rơi chắc, không Tu Vi) chỉ nhận **một lần cho mỗi tầng mỗi mùa** khi vượt kỷ lục mùa.
+
+**Không giới hạn lượt/ngày (quyết định 30/11):** vì thưởng đã chặn theo kỷ lục mùa nên mở lượt nhiều lần không sinh thêm tài nguyên; chi phí máy chủ bị chặn bằng giãn cách 2,5 s giữa hai yêu cầu (áp cả khi mở lượt mới), cùng mức với cày (3 s). Không cần bộ đếm theo ngày (cũng tránh thêm cột DB).
+
+### 6.1 Quy mô nội dung P5 (quyết định 30/11)
+
+Không làm "~40 Ải mỗi cảnh giới" (≈ 360 Ải). Tổng khoảng **26 Ải** cho 9 cảnh giới (≈ một Ải mỗi hai cấp, như Ngưng Khí 7 Ải/15 cấp), mỗi Ải **20–30 Tầng** (nâng từ 10; Ải Chủ ở mỗi bội số 10 và tầng cuối). Độ dày đến từ số Tầng chứ không từ thêm mẫu quái. Mỗi Ải có hai Ải Chủ: Tầng 10 chặn cổng và mang cờ Đột Phá (nếu có), Tầng 20 là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ (`idleGen`, hậu tố `_b`). `idle:progress` tính cổng theo Tầng của Ải Chủ (khớp server `best >= boss.tier`), không theo Tầng cuối. Mọi đợt nâng phải giữ nhịp G2: `pnpm idle:progress` lệch ≤ 10% so với bảng G2.
 
 **Tông Môn Ải Chủ (P7):** boss lớn cả nhóm đánh bất đồng bộ, mỗi người 3 lượt/ngày, cộng dồn sát thương, thưởng theo đóng góp.
 

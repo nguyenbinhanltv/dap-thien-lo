@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { bossAt, canEnter, rewardScale, stageUnlocked, type IdleErr, type IdleStageDef } from '@dtl/shared';
+import { canEnter, rewardScale, stageUnlocked, type IdleErr, type IdleStageDef } from '@dtl/shared';
 import { realmName } from '@dtl/content';
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { I, Sec, bossName, fmt, oreName, stageName, term } from './common';
+import { TowerPanel } from './tower/TowerPanel';
 import { IDLE_DATA, IDLE_STAGES, nextTier, stageOf } from './model';
 
 /** Màn Thí Luyện: chọn Ải/Tầng để cày liên tục, thử Ải Chủ, thấy phần thưởng kỳ vọng; Đạp Thiên Tháp chờ mở. */
@@ -18,7 +19,7 @@ export function StageScreen({ api }: { api: IdleApi }) {
   const tier = Math.min(Math.max(1, pick.tier), top);
   const rw = stage.reward;
   const sc = rewardScale(stage, tier);
-  const boss = bossAt(IDLE_DATA, stage.id, stage.tiers);
+  const boss = IDLE_DATA.bosses.find((b) => b.stage === stage.id && !v.bossDone.includes(b.id)) ?? IDLE_DATA.bosses.find((b) => b.stage === stage.id);
   const bossReady = !!boss && unlocked && (v.best[stage.id] ?? 0) >= boss.tier;
   const bossDone = !!boss && v.bossDone.includes(boss.id);
   const farmingHere = v.farm?.stage === stage.id && v.farm.tier === tier;
@@ -92,9 +93,7 @@ export function StageScreen({ api }: { api: IdleApi }) {
           </div>
         </Sec>
       )}
-      <Sec title={term('tower')}>
-        <p className="idle-note">{I('tower.soon')}</p>
-      </Sec>
+      <TowerPanel api={api} />
     </div>
   );
 }

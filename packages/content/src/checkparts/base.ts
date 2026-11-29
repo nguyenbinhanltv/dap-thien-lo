@@ -41,7 +41,6 @@ import {
   SUY_FX,
   SUY_FX_STAGE,
   SUY_FX_TIMELINES,
-  QUESTS,
   RECIPES,
   SKILLS,
   METHODS,
@@ -70,7 +69,6 @@ uniqueIds('skill', ALL_SKILLS);
 uniqueIds('method', METHODS);
 uniqueIds('recipe', RECIPES);
 uniqueIds('npc', NPCS);
-uniqueIds('quest', QUESTS);
 uniqueIds('pose', POSES);
 for (const p of POSES) for (const m of validatePose(p)) err(m);
 export const POSE = new Map(POSES.map((p) => [p.id, p]));

@@ -292,17 +292,10 @@ describe('vé và vào room', () => {
     expect(xfers(hi).at(-1)!.room).toBe('dungeon-kinh_nguyet');
   });
 
-  it('vào room: nhận lời chào, sự kiện nhiệm vụ `dungeon` chạy', async () => {
+  it('vào room: nhận lời chào', async () => {
     const r = await mkRoom(LV, rooms.defineDungeon(LV));
-    const events: string[] = [];
-    const orig = r.sim.questEvent.bind(r.sim);
-    vi.spyOn(r.sim, 'questEvent').mockImplementation((p, type, target, n) => {
-      events.push(type);
-      orig(p, type, target, n);
-    });
     const p = prime(r.join(mkChar('knvao', 21)), 21);
     expect(keys(p)).toContain('sys.dungeon_enter');
-    expect(events).toContain('dungeon');
   });
 });
 

@@ -71,7 +71,6 @@ import { type GuardCfg } from '../trib';
 import { ITEM_SYS, ITEMS, itemName, MARK, MONSTER, monsterName, t } from '@dtl/content';
 import { lootOf } from '@dtl/content/loot';
 import { MonS } from '../../state';
-import { type Character } from '../character';
 import { hitReactCfg } from '../hitreactCfg';
 import { LEASH, visualSeed } from '../combat/consts';
 import { methodOf, passiveOf } from '../method';
@@ -136,7 +135,6 @@ export interface MonsterCtx {
   readonly now: number;
   pickGuards(h: Hazard): PlayerEnt[];
   readonly players: Map<string, PlayerEnt>;
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void;
   randomPoint(cx: number, cz: number, radius: number, allowWater: boolean): { x: number; z: number };
   readonly realm: RealmSystem;
   shareToGuards(owner: PlayerEnt, n: number, h: Hazard): number;
@@ -597,7 +595,6 @@ export class MonsterSystem {
       pool.forEach((o, i) => {
         const res = parties.resonance(o) ? 1 + RESONANCE_XP : 1;
         this.c.giveXp(o, Math.max(1, Math.round((raw[i] ?? 0) * xpLevelFactor(o.char.level, mon.level) * (o.noLoot ? 0.3 : 1) * res)));
-        this.c.questEvent(o, 'kill', mon.def.id, 1);
         this.c.feedArtifact(o, mon);
         done.add(o);
       });
@@ -615,13 +612,11 @@ export class MonsterSystem {
       // Người trong tổ đội đã ra đòn nhưng đứng quá xa/đã ngã lúc quái chết: không né được phần chia để nhận trọn như người đơn;
       // chỉ được tính nhiệm vụ diệt quái (tu vi và đồ thuộc phần chia của tổ).
       if (parties.partyOf(p.char.id)) {
-        this.c.questEvent(p, 'kill', mon.def.id, 1);
         this.c.feedArtifact(p, mon);
         continue;
       }
       if (!this.c.isDead(p)) this.c.giveXp(p, Math.max(1, Math.round(xp * xpLevelFactor(p.char.level, mon.level) * (p.noLoot ? 0.3 : 1))));
       this.rollLoot(p, mon);
-      this.c.questEvent(p, 'kill', mon.def.id, 1);
       this.c.feedArtifact(p, mon);
     }
     mon.threat.clear();

@@ -55,7 +55,6 @@ import { MethodRt } from '../method';
 import { RealmSystem } from '../realm';
 import { SkillFlow } from '../skillflow';
 import { DuelSystem } from '../duel';
-import { QuestObjSystem } from '../questobj';
 import { SoulSystem } from '../soul';
 import { log } from '../../log';
 
@@ -77,8 +76,6 @@ export interface PlayerCtx {
   readonly now: number;
   readonly opts: SimOptions;
   readonly players: Map<string, PlayerEnt>;
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void;
-  readonly questObj: QuestObjSystem;
   readonly realm: RealmSystem;
   resolvePending(p: PlayerEnt): void;
   sendCd(p: PlayerEnt): void;
@@ -121,7 +118,7 @@ export class PlayerSystem {
     if (!(y >= g)) y = g;
     if (y > g + 3) y = g; // không lưu trạng thái đang bay
     char.room = this.c.opts.levelId;
-    char.charDirty = char.invDirty = char.questDirty = char.wardrobeDirty = true;
+    char.charDirty = char.invDirty = char.wardrobeDirty = true;
     const p: PlayerEnt = {
       sid: client.sessionId,
       client,
@@ -179,13 +176,12 @@ export class PlayerSystem {
       char: char.view(),
       inv: char.inv,
       equip: char.equip,
-      quests: char.quests,
       serverTime: Date.now(),
       dev,
       session,
     };
     client.send(S.INIT, init);
-    char.charDirty = char.invDirty = char.questDirty = false;
+    char.charDirty = char.invDirty = false;
     this.c.sendCd(p);
     return p;
   }
@@ -197,7 +193,6 @@ export class PlayerSystem {
     if (p.trib) this.c.endTribulation(p, false, true);
     this.c.realm.onLeave(p);
     this.c.duel.onGone(p);
-    this.c.questObj.drop(p);
     this.savePlayer(p);
     this.c.monSys.meleeSlot.delete(sid);
     this.c.monSys.slotWait.delete(sid);
@@ -368,9 +363,6 @@ export class PlayerSystem {
       sky: skyFlightUnlocked(p.char.level),
       ghost,
     });
-    if (p.move.flying && !wasFlying && !ghost) {
-      this.c.questEvent(p, 'fly', undefined, 1);
-    }
     if ((inp.f & IN_FLY) !== 0 && !canFly && !dead && !p.trib && !ghost) {
       if (p.char.level < FLY_UNLOCK_LEVEL) this.c.warn(p, 'sys.fly_locked', { realm: realmName(FLY_UNLOCK_LEVEL) });
       else if (wasFlying) this.c.sys(p, 'sys.fly_no_mp', undefined, 'bad');
@@ -419,7 +411,6 @@ export class PlayerSystem {
         if (p.medAcc >= 1) {
           const k = Math.floor(p.medAcc);
           p.medAcc -= k;
-          this.c.questEvent(p, 'meditate', undefined, k);
         }
         p.xpAcc += meditateXpPerSec(c.level) * dt;
         if (p.xpAcc >= 1) {

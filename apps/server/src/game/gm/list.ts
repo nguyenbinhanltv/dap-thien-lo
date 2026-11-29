@@ -12,7 +12,6 @@ import {
   METHODS,
   MONSTERS,
   monsterName,
-  QUESTS,
   SETS,
   SKILL,
   skillName,
@@ -56,8 +55,6 @@ function source(kind: GmListKind, ctx: GmListCtx): GmListItem[] {
       return ARTIFACTS.map((a) => item(a.id, itemName(a.id)));
     case 'place':
       return ctx.placeIds.map((id) => item(id, id, PLACE.get(id)?.level));
-    case 'quest':
-      return QUESTS.map((q) => item(q.id, t(`quest.${q.id}.name`), q.minLevel ? `cấp ${q.minLevel}` : undefined));
     case 'scene':
       return LAB_SCENES.map((s) => item(s.id, s.id, `${s.method} cấp ${s.level}`));
     case 'branch':

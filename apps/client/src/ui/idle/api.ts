@@ -8,6 +8,7 @@ import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
+  TOWER_MIN_LEVEL,
   applyReward,
   bossAt,
   canEnter,
@@ -86,6 +87,8 @@ export interface IdleApi {
   farmStart(stage: string, tier: number): Maybe<ApiResult>;
   farmStop(): Maybe<ApiResult>;
   boss(stage: string, tier: number): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
+  /** Đạp Thiên Tháp: `start` mở lượt mới, sai thì đánh tầng kế. Chỉ có với server thật. */
+  tower?(start: boolean): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
   /** Bản cục bộ chạy trận cày kế tiếp; bản server thật trả null (server tự đẩy trận). */
   tickFarm(): IdleBattleMsg | null;
   claimHarvest(): Maybe<HarvestReport | null>;
@@ -131,6 +134,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
       lc: powerOf(b),
       now: now(),
       lastReq: -1,

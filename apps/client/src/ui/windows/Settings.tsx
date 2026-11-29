@@ -6,7 +6,7 @@ import { Game } from '../../game/engine';
 import { AURA_COMBATS, AURA_MODES, AURA_OTHERS } from '../../game/fx/realmAuraRules';
 import { Button, Divider, PanelWindow, Segmented, Slider, Tabs, Tooltip } from '../u2/win';
 import { setReduceMotion, useReduceMotion } from '../u2/shell';
-import { closePanel, openPanel, set, setHudPref, useUI } from '../store';
+import { closePanel, set, setHudPref, useUI } from '../store';
 import { setUiScaleUser, uiScaleUser } from '../uiScale';
 import { setTouchPref, useTouchState, type TouchPref } from '../../input/touchMode';
 type SegProps<V extends string | number | boolean> = Parameters<typeof Segmented<V>>[0];
@@ -351,10 +351,6 @@ export function Settings() {
             options={onOff}
             hint={t('ui.settings.reduce_motion_hint')}
           />
-          <Divider label={t('ui.settings.credits')} />
-          <div>
-            <Button onClick={() => openPanel('credits')}>{t('ui.settings.credits_open')}</Button>
-          </div>
           <div>
             <Button
               onClick={() => {

@@ -35,7 +35,6 @@ import {
 } from '@dtl/shared';
 import { TribSystem } from '../trib';
 import { itemName, MARK, MONSTER, nextMajorRealmName, realmName, t } from '@dtl/content';
-import { type Character } from '../character';
 import type { PlayerEnt, MonEnt, Hazard, SimHost } from '../entities';
 import { visualSeed } from '../combat/consts';
 import { RealmSystem } from '../realm';
@@ -68,7 +67,6 @@ export interface TribulationCtx {
   readonly level: LevelDef;
   readonly now: number;
   readonly players: Map<string, PlayerEnt>;
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void;
   readonly realm: RealmSystem;
   savePlayer(p: PlayerEnt): void;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
@@ -336,7 +334,6 @@ export class TribulationSystem {
       this.suyCleared(p, def.phases.length - 1, chainId);
       this.c.sysAll(chainKey(def, 'ok'), { name: c.name, kiep: t(`ui.trib.${def.id}.title`) }, 'good');
       this.c.fx({ t: 'ascend', src: p.sid, tb: def.id });
-      this.c.questEvent(p, 'breakthrough', def.id, 1);
       log.info(`[trib] ${c.name} qua đủ chuỗi ${def.id}`);
     } else if (success) {
       if (chainId) this.suyCleared(p, def.phases.length - 1, chainId);
@@ -348,8 +345,6 @@ export class TribulationSystem {
       this.c.sysAll('sys.trib_ok', { name: c.name, realm: nextMajorRealmName(def.from) }, 'good');
       this.c.fx({ t: 'ascend', src: p.sid, tb: def.id });
       if (def.id === 'truc_co') this.c.sys(p, 'sys.tc_fly_hint', { n: TRUC_CO_FREE_FLY_ALT }, 'info');
-      this.c.questEvent(p, 'breakthrough', def.id, 1);
-      this.c.questEvent(p, 'level', undefined, c.level);
       this.c.savePlayer(p);
       log.info(`[trib] ${c.name} đạt ${realmName(c.level)} (kiếp ${def.id})`);
     } else if (chainId && def.failXpLoss <= 0) {

@@ -184,4 +184,27 @@ describe('IdleService + SQLite', () => {
     if (p!.fellBack) expect(p!.tier).toBeLessThan(10);
     expect(svc.farmProfileOf({ ...s.st, farm: null })).toBeNull();
   });
+  it('Đạp Thiên Tháp: kỷ lục ghi vào idle_tower cùng transaction, nạp lại đúng, sổ cái đối soát được', () => {
+    const { svc, mk, sqlite, advance } = setup();
+    const id = mk('thap');
+    sqlite.prepare('UPDATE characters SET level = 16 WHERE id = ?').run(id);
+    svc.join(id, 'kiem_tu');
+    const live = svc.sessions.get(id);
+    if (live) for (const it of Object.values(live.st.items)) Object.assign(it, { ilvl: 16, q: 2 });
+    const o = svc.handle(id, { t: IDLE_C.TOWER, reqId: 1, start: true });
+    expect(o.res?.ok).toBe(true);
+    const won = o.battles[0]?.winner === 'A';
+    const tw = sqlite.prepare('SELECT best, season_best FROM idle_tower WHERE char_id = ?').get(id) as { best: number; season_best: number } | undefined;
+    if (won) {
+      expect(tw).toEqual({ best: 1, season_best: 1 });
+      expect(svc.view(id)?.tower.allTime).toBe(1);
+      svc.leave(id);
+      advance(1000);
+      svc.join(id, 'kiem_tu');
+      expect(svc.view(id)?.tower.seasonBest).toBe(1);
+    } else {
+      expect(tw).toBeUndefined();
+    }
+    expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+  });
 });

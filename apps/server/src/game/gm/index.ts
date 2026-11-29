@@ -52,8 +52,6 @@ import {
   LEVELS,
   MONSTER,
   monsterName,
-  QUEST,
-  QUESTS,
   SET,
   SETS,
   SKILL,
@@ -63,7 +61,7 @@ import {
   skillName,
 } from '@dtl/content';
 import { PLACE } from '@dtl/content/places';
-import { isEquipSlot, type Character } from '../character';
+import { isEquipSlot } from '../character';
 import {
   BRANCH_METHOD,
   findIds,
@@ -120,7 +118,6 @@ interface GmCtx {
     setMonFlags(m: MonEnt, mf: number, ce: number): void;
   };
   placeIds(): string[];
-  questEvent(p: PlayerEnt, type: Parameters<Character['questEvent']>[0], target: string | undefined, n: number): void;
   damageMonster(mon: MonEnt, dmg: number, p: PlayerEnt | null): void;
   spawnMonster(def: MonsterDef, level: number, x: number, z: number, spawn: null): MonEnt;
   removeMonster(m: MonEnt): void;
@@ -146,7 +143,6 @@ export class GmSystem {
     c.recalc();
     c.hp = c.mhp;
     c.mp = c.mmp;
-    this.c.questEvent(p, 'level', undefined, lv);
   }
 
   /**
@@ -669,30 +665,6 @@ export class GmSystem {
       case 'tele': {
         const r = this.c.teleGm(p, a[1]);
         return r.startsWith('tele all |') ? usage(r) : say(r);
-      }
-      case 'qdone': {
-        // /gm qdone <id|chuong2>: ghi nhiệm vụ đã xong (bỏ qua điều kiện) để thử chuỗi nhiệm vụ; chuong2 = mọi q2_* trước q2_ket_dan.
-        const ids =
-          a[1] === 'chuong2'
-            ? QUESTS.filter((q) => q.id.startsWith('q2_') && q.id !== 'q2_ket_dan').map((q) => q.id)
-            : QUEST.has(a[1] ?? '')
-              ? [a[1]!]
-              : [];
-        if (!ids.length) return usage('qdone <id nhiệm vụ> | chuong2');
-        for (const id of ids) {
-          delete p.char.quests.active[id];
-          if (!p.char.quests.done.includes(id)) p.char.quests.done.push(id);
-        }
-        p.char.questDirty = true;
-        return done('qdone ' + ids.join(','), { ids });
-      }
-      case 'qev': {
-        // /gm qev <loại> [đích] [n]: bắn một sự kiện nhiệm vụ (ví dụ `qev dungeon phuc_mach_quat` thay cho phó bản chưa có).
-        const types = [...new Set(QUESTS.flatMap((q) => q.objectives.map((o) => o.type as string)))];
-        const cnt = a[3] === undefined ? 1 : num(a[3]);
-        if (!a[1] || !types.includes(a[1]) || cnt === null) return usage('qev <loại> [đích|-] [n] — loại: ' + types.join(' | '));
-        this.c.questEvent(p, a[1] as never, a[2] === '-' ? undefined : a[2], cnt);
-        return done(`qev ${a[1]} ${a[2] ?? '-'} ${cnt}`, { type: a[1], target: a[2] === undefined || a[2] === '-' ? null : a[2], n: cnt });
       }
       case 'god': {
         p.god = a[1] === 'off' ? false : a[1] === 'on' ? true : !p.god;

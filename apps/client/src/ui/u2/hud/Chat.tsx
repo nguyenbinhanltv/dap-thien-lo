@@ -5,7 +5,7 @@ import { uiScale } from '../../uiScale';
 import { blurAfterPointer } from './common';
 import { CHAT_MIN, chatLimits, designArea } from './layout';
 import { useHudMode } from './hudVars';
-import { Fold } from './QuestChat';
+import { Fold } from './Fold';
 import { TouchChatSheet } from '../touch/TouchChat';
 import { ChatLine, sendChatText } from './ChatLine';
 

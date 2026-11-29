@@ -56,9 +56,7 @@ import { DebugPanel } from './DebugPanel';
 import { LabV2 } from './lab/v2/LabV2';
 import { FLAGS } from '../base/flags';
 import { LabTraceView } from './LabTraceView';
-import { NpcDialog } from './NpcDialog';
 import { DuelBanner, InviteStack, PartyFrame } from './Party';
-import { Minimap } from './minimap/Minimap';
 import { Panels } from './windows/Panels';
 import { TrialBanner } from './Realm';
 import { Calli, preloadCalli } from './calli/Calli';
@@ -66,11 +64,9 @@ import { BagWarn } from './BagWarn';
 import { Recap } from './Recap';
 import { type BossLine, type ChapterCard, togglePanel, useUI } from './store';
 import { HubBar } from './u2/hud/HubBar';
-import { ChapterMap } from './chapters/ChapterMap';
 import { JadeRing } from './u2/patterns';
 import './u2/boot/trib.css';
 import { PlayerCard, BossCard, TargetCastBar } from './u2/hud/Frames';
-import { QuestTrack } from './u2/hud/QuestChat';
 import { ChatBox } from './u2/hud/Chat';
 import { SkillBanner } from './u2/hud/SkillBanner';
 import { SkillCluster } from './u2/hud/SkillCluster';
@@ -634,11 +630,7 @@ export function Hud() {
       <TargetFrame below={hasBoss} />
       <div className="u2h-zone u2h-tr">
         <HubBar />
-        <Minimap />
-        {mode !== 'touch' && <QuestTrack />}
       </div>
-      {mode === 'touch' && <QuestTrack />}
-      <ChapterMap />
       <Toasts />
       <Tribulation />
       <TrialBanner />
@@ -650,7 +642,6 @@ export function Hud() {
       {mode === 'touch' ? <TouchControls /> : <SkillCluster layout={skillLayout} utility={<UtilityRow bar={skillLayout === 'bar'} />} />}
       <ChatBox />
       <Panels />
-      {npc && <NpcDialog npcId={npc} />}
       <DeathOverlay />
       {FLAGS.labuiV2 ? <LabV2 /> : <DebugPanel />}
       <LabTraceView />
