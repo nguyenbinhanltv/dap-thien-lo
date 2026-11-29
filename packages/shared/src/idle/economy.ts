@@ -32,6 +32,8 @@ export interface IdleCharState {
   v: 1;
   /** Phiên bản trạng thái: tăng 1 mỗi lần commit; store từ chối commit lệch `seq` (chống áp hai lần). */
   seq: number;
+  /** `reqId` lớn nhất đã áp (chống gửi lại sau khi rớt kết nối); client phải đánh số tăng dần. */
+  lastReq: number;
   path: string;
   level: number;
   tuVi: number;
@@ -54,6 +56,7 @@ export function newCharState(path: string, now: number): IdleCharState {
   return {
     v: 1,
     seq: 0,
+    lastReq: -1,
     path,
     level: 1,
     tuVi: 0,

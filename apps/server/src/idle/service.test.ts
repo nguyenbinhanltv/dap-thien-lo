@@ -88,7 +88,7 @@ describe('IdleService', () => {
         st.linhThach = 1e6;
       }
       for (let i = 0; i < 20; i++) svc.handle(1, { t: IDLE_C.FORGE, reqId: i + 1, slot: 'weapon', count: 3 });
-      return JSON.stringify(store.states.get(1)!.items);
+      return JSON.stringify(store.ledger.map((l) => l.delta));
     };
     expect(run('a')).toBe(run('a'));
     expect(run('a')).not.toBe(run('b'));

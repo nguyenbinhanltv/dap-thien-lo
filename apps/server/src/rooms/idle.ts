@@ -33,14 +33,27 @@ function ensurePump(): void {
       for (const { charId, battle } of idleService.tick()) {
         const c = byChar.get(charId);
         if (!c) continue;
-        c.send(IDLE_S.BATTLE, battle);
-        sendState(c, charId);
+        try {
+          c.send(IDLE_S.BATTLE, battle);
+          sendState(c, charId);
+        } catch (e) {
+          log.warn('[idle] gửi nhật ký lỗi:', e);
+        }
       }
     } catch (e) {
       log.error('[idle] tick lỗi:', e);
     }
   }, PUMP_MS);
   pump.unref();
+  idleService.onDrop = (charId) => {
+    const c = byChar.get(charId);
+    byChar.delete(charId);
+    try {
+      c?.leave(1011);
+    } catch {
+      /* đã đóng */
+    }
+  };
 }
 
 function sendState(c: Client, charId: number): void {
@@ -94,6 +107,7 @@ export class IdleRoom extends Room {
 
   private allow(d: ClientData): boolean {
     const now = Date.now();
+    d.bad = Math.max(0, d.bad - (now - d.last) / 10_000);
     d.tokens = Math.min(IDLE_BUCKET.burst, d.tokens + ((now - d.last) / 1000) * IDLE_BUCKET.perSec);
     d.last = now;
     if (d.tokens < 1) return false;
