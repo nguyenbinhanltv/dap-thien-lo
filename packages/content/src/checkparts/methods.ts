@@ -36,6 +36,7 @@ import {
   resourceErrors,
   skillMarkErrors,
   skillResErrors,
+  skillV2Errors,
 } from '@dtl/shared';
 import { isHitTier } from '@dtl/shared';
 
@@ -88,6 +89,8 @@ for (const m of MONSTERS) {
 for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, s.pose ? POSE.get(s.pose) : undefined)) err(m);
 // VS-2b: đồ thị chuỗi chiêu (id có thật, cùng công pháp, không vòng, hệ số trong khoảng).
 for (const m of chainErrors(ALL_SKILLS)) err(m);
+// M4 (Sandbox v2): trường mở rộng của chiêu (cửa nối, nạp/giữ, khống chế, phản đòn, bị động chọn, thẻ cảm giác); chiêu cũ không khai thì không bị kiểm.
+for (const e of skillV2Errors(ALL_SKILLS, new Set(PATHS.map((p) => p.id)))) err(e);
 // VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, bộ động tác, ấn phối hợp hợp lệ; tên khớp glossary.paths).
 for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)), POSE_VOICES)) err(e);
 // TN-5: thang sao Cổ Thần, chiêu đòi sao chỉ thuộc Cổ Thần Quyết, điều kiện lĩnh ngộ trỏ đúng công pháp.

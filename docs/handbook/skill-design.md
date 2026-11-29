@@ -49,6 +49,11 @@ Thứ tự: **pilot kiếm tu trước**, rồi 4 sóng: A thể tu + đan sư; 
 
 Server quyết định mọi thứ (client chỉ gửi ý định); logic chung trong `packages/shared`; HPL2 (đỏ/cam chỉ cho vạch báo quái); chuỗi qua i18n; ngân sách ≤ 12 draw call/chiêu, ≤ 1.500 hạt, phủ màn ≤ 35% (chiêu cuối theo thẻ).
 
-## 6. Bảng thiết kế từng hướng tu
+## 6. Trạng thái triển khai (M4, pilot Kiếm tu; K1–K8 đã duyệt 29/11)
+
+- **Schema + hàm thuần (xong):** `packages/shared/src/skillv2.ts` (trường mở rộng của `SkillDef`: `basicOf`, `followUp`, `charge`, `cc`, `counter`, `passivePick`, `feel`; giảm dần hiệu lực `drApply`/`ccOutcome`, nạp/giữ `chargeResolve`, cửa nối `followUpOpen`, phản đòn `parryJudge` với bù trễ ≤ `PARRY_LAG_COMP_MS` = 100 ms, bị động `pickPassive`; kiểm dữ liệu `skillV2Errors` chạy trong `content:check`). Test `skillv2.test.ts`.
+- Còn lại: server (chuỗi 4 nhát, cửa nối, nạp/giữ, DR, phản đòn, bị động), dữ liệu 14 chiêu + i18n + glossary, `sim` cân bằng; tất cả sau cờ `?skills=v2`.
+
+## 7. Bảng thiết kế từng hướng tu
 
 *(trống: điền khi người dùng duyệt từng hướng; bắt đầu kiếm tu ở M4.)*

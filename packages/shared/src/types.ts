@@ -4,6 +4,7 @@ import type { ItemInst } from './itemtypes';
 import type { ApplyMark, ConsumeMark } from './marks';
 import type { SkillRes } from './resource';
 import type { StanceDef } from './stance';
+import type { SkillV2Fields } from './skillv2';
 
 /**
  * Tám ô trang bị (Phase 3-1): pháp kiếm, đạo bào, hộ uyển, vân ngoa, đai lưng, ngọc bội, giới chỉ, pháp bảo phụ.
@@ -652,7 +653,7 @@ export interface CancelDef {
   dash: number;
 }
 
-export interface SkillDef {
+export interface SkillDef extends SkillV2Fields {
   id: string;
   /** Chân Cảnh S1: cấp đòn của chiêu (bỏ trống: suy từ `power` bằng `hitTierOfPower`). */
   tier?: HitTier;
