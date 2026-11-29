@@ -2219,6 +2219,7 @@
   "idle.err.tower_over": "Chưa có lượt leo Tháp, hãy bắt đầu lượt mới.",
   "idle.err.level": "Chưa đủ cấp.",
   "idle.err.same_path": "Đang theo hướng tu này rồi.",
+  "idle.err.path_locked": "Hướng tu đã chọn, không đổi được nữa.",
   "idle.hud.tier": "Tầng {n}",
   "idle.hud.wave": "đợt {n}/{max}",
   "idle.hud.enrage": "cuồng nộ",
