@@ -277,7 +277,6 @@ export function runFrame(eng: Game): void {
   eng.scape?.update(rp.x, rp.z, now / 1000);
   eng.budget.mark('world');
   if (me) eng.vfx.trails.update(dt, eng.ents.players, eng.sid, eng.camera);
-  eng.suyFx?.update();
   eng.envFx?.update(dt);
   eng.statusFx?.update(dt);
   eng.skillFx?.update(dt, pscale);

@@ -17,7 +17,7 @@
 // Quy ước: trạng thái của cơ chế nằm ở `tr.mech[<id>]` (chỉ server giữ). Mọi lệnh phím (X, G) phải qua `GameSim.rateOk` và kiểm trạng thái kiếp ở server.
 
 import { METHOD, SKILL } from '@dtl/content';
-import { PF_DEAD, TRIB_MECHANIC_IDS, isHkMechanic, isSuyMechanic, tribDef, type TribDef, type TribPhaseDef, at } from '@dtl/shared';
+import { PF_DEAD, TRIB_MECHANIC_IDS, tribDef, type TribDef, type TribPhaseDef, at } from '@dtl/shared';
 import type { PlayerEnt } from './entities';
 import type { TribState } from './tribtypes';
 import type { TribHost } from './tribhost';
@@ -62,9 +62,7 @@ for (const id of TRIB_MECHANIC_IDS) {
     id === 'nhat_thuc' ||
     id === 'hoi_dao' ||
     id === 'am_lan' ||
-    id === 'duong_dap' ||
-    isSuyMechanic(id) ||
-    isHkMechanic(id)
+    id === 'duong_dap'
   )
     continue; // đã cài thật (E2-D, E3-L ở dưới; E4-D ở tribnhan.ts; TN-4 ở tribsuy.ts)
   registerMechanic(id, {

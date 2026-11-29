@@ -1,6 +1,6 @@
 // Room bí cảnh (R-7, tách từ rooms.ts).
 import { ServerError } from 'colyseus';
-import { MS_DEAD, PF_DEAD, S, type DungeonDef, type WaveDef, dungeonRoomName, at, kieuEntryDeny, kieuOfLevel } from '@dtl/shared';
+import { MS_DEAD, PF_DEAD, S, type DungeonDef, type WaveDef, dungeonRoomName, at } from '@dtl/shared';
 import { LEVELS, MONSTER, monsterName, t } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
 import { Character } from '../game/character';
@@ -8,7 +8,6 @@ import { recapOf } from '../game/matchstats';
 import { MirrorPuzzle } from '../game/mirrorpuzzle';
 import { SealSystem } from '../game/seal';
 import { KimDaSystem } from '../game/kimda';
-import { log } from '../log';
 import { RiftVeins, SteleHold } from '../game/xichtan';
 import type { MonEnt, PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
@@ -60,17 +59,6 @@ export class DungeonRoom extends GameRoom {
       const key = (options as { dgKey?: unknown } | null)?.dgKey;
       const t = tickets.peek(auth.charId, level);
       if (!t?.dg || typeof key !== 'string' || key !== t.dg) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
-    }
-    // Phòng cầu Cửu Kiều (TN-7): kiểm lại điều kiện vào ngay lúc vào room (cấp, đúng cầu kế tiếp hoặc luyện lại), không chỉ lúc cấp vé:
-    // chặn dùng vé khi điều kiện đã đổi (vé dư của người khác không qua được vì khóa `dgKey` ở trên).
-    const kn = kieuOfLevel(level);
-    if (kn !== null) {
-      const c = Character.load(auth.charId);
-      const deny = kieuEntryDeny(c.level, c.meta.kieu, kn);
-      if (deny) {
-        log.warn(`[kieu] ${c.name} vào cầu ${kn} bị từ chối ở onAuth (${deny})`);
-        throw new ServerError(ERR_NO_TICKET, 'no_ticket');
-      }
     }
     if (!tickets.take(auth.charId, level)) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
     // Phòng tập: chụp nguyên trạng nhân vật TRƯỚC khi room nạp nó (room đi đã lưu ở `sendTransfer`).

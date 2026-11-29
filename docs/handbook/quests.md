@@ -30,4 +30,4 @@
 ## Chương 7 — Đạp Thiên Cửu Kiều (TN-7, Thiên Lộ Giới `cuu_kieu`, cấp 44–47)
 - 15 chính `q7_*` + 4 phụ `s7_*`, nối từ `q6_dung_thuc`, chốt ở `q7_dap_thien` (cấp 47). NPC: `npc_luong_tu_gioi_dong` (`q7_gioi_mon` mở `ck_tp_tram`) rồi `npc_dan_kieu_nhan` ở Kiều Đầu.
 - Thứ tự: nhập giới → Dẫn Kiều Nhân → Đường Mây → 3 Bia Lộ (`touch`) → `q7_cau_1..3` → boss Kiều Thủ (cấp 45) → `q7_cau_4..9` (khớp `kieuMinLevel`: 1–3 ở 44, 4–6 ở 45, 7–9 ở 46) → Đạp Thiên.
-- **Đủ cả 9 phòng cầu `kieu_1..kieu_9`** (gồm boss cuối `boss_lo_linh`) đã triển khai và nối vào `DUNGEON_QUEST_TARGET` (apps/server/src/game/dungeonquest.ts (đã gỡ); `PENDING_DUNGEON_TARGET` hiện rỗng). Kiểm chứng end-to-end trong `apps/server/src/game/kieuroom.test.ts` và `kieu.test.ts`.
+- **Đủ cả 9 phòng cầu `kieu_1..kieu_9`** (gồm boss cuối `boss_lo_linh`) đã triển khai và nối vào `DUNGEON_QUEST_TARGET` (apps/server/src/game/dungeonquest.ts (đã gỡ); `PENDING_DUNGEON_TARGET` hiện rỗng). Kiểm chứng end-to-end trong apps/server/src/game/kieuroom.test.ts (đã gỡ) và `kieu.test.ts`.

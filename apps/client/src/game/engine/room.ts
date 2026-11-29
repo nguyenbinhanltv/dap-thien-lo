@@ -21,7 +21,6 @@ import {
   type InitMsg,
   type InvMsg,
   type WardrobeMsg,
-  type KieuBoardMsg,
   ROOM_DUNGEON,
   S,
   type SysMsg,
@@ -79,11 +78,6 @@ export function onHazard(eng: Game, m: HazardMsg): void {
       at: Date.now(),
     });
   if (import.meta.env.DEV && eng.hazardLog && eng.hazardLog.length > 200) eng.hazardLog.shift();
-  // Trảm Ly Kiếp (TN-6): vạch kiếm vô hình (chữ nhật không nguồn) hết giờ báo thì nhát chém hiện hình. Chỉ là hình.
-  if (m.sh === 'rect' && !m.src && useUI.getState().suy?.id === 'hk_tram_ly') {
-    const sid = eng.sid;
-    later(eng, m.delay, () => !eng.disposed && eng.suyFx?.cut(sid, m.x, m.z, m.yaw ?? 0));
-  }
   // Vùng chữ nhật/quạt ở xa không ai thấy: bỏ qua (chưa có AOI nên cả kênh nhận).
   if (m.sh && eng.vfx) {
     // Chiêu quái có timeline vạch báo riêng (V-P9): vẫn dùng pháp trận quạt/chữ nhật (hình đúng hitbox, tiến độ quét) nhưng vẽ đè lên thân boss.
@@ -256,7 +250,6 @@ export function bindRoom(eng: Game, room: Room): void {
   });
   rm.onMessage(S.INV, (m: InvMsg) => set({ inv: applyInvMsg(useUI.getState().inv, m), equip: m.equip }));
   rm.onMessage(S.WARDROBE, (m: WardrobeMsg) => set({ wardrobe: m }));
-  rm.onMessage(S.KIEU_BOARD, (m: KieuBoardMsg) => set({ kieuBoard: m }));
   rm.onMessage(S.BOSS_TIMERS, (m: BossTimerMsg) => {
     const off = Date.now() - m.now;
     set({ bossTimers: { ...m, off } });

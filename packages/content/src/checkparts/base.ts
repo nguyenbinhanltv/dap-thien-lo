@@ -29,25 +29,19 @@ import {
   POSES,
   FX_TIMELINES,
   MON_FX_TIMELINES,
-  HK_FX,
-  HK_FX_STAGE,
   KC_FX,
   KC_FX_STAGE,
   KC_FX_TIMELINES,
-  HK_FX_TIMELINES,
   HON_FX_TIMELINES,
   CO_FX_TIMELINES,
   TRAN_FX_TIMELINES,
-  SUY_FX,
-  SUY_FX_STAGE,
-  SUY_FX_TIMELINES,
   RECIPES,
   SKILLS,
   METHODS,
   METHOD_SKILLS,
   SKILL,
 } from '../index';
-import { checkFxCover, fxCoverEstimate, HK_MECHANICS, SUY_MECHANICS } from '@dtl/shared';
+import { checkFxCover, fxCoverEstimate } from '@dtl/shared';
 import { PATH } from '../index';
 
 import { err, errors } from './errors';
@@ -186,24 +180,6 @@ for (const f of FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => SKIL
   }
 }
 for (const f of MON_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('mon_'))) err(m);
-// TN-4: hiệu ứng Thiên Nhân Ngũ Suy. Mỗi timeline theo luật chung (≤ 12 draw); cả một ải (mọi timeline của ải hợp lại) ≤ 25 draw.
-for (const f of SUY_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('suy_'))) err(m);
-{
-  const used = new Set<string>();
-  for (const mech of SUY_MECHANICS) {
-    const keys = SUY_FX_STAGE[mech] ?? [];
-    if (!keys.length) err(`fx ngũ suy: ải ${mech} chưa có timeline`);
-    const events = keys.flatMap((k) => {
-      used.add(k);
-      const tl = SUY_FX.get(k);
-      if (!tl) err(`fx ngũ suy: ải ${mech} cần timeline ${k} (chạy python tools/vfx/gen-fx-suy.py)`);
-      return tl?.events ?? [];
-    });
-    const n = fxDrawCount(events);
-    if (n > FX_SKILL_DRAW_MAX) err(`fx ngũ suy: ải ${mech} dùng ${n} draw > ${FX_SKILL_DRAW_MAX}`);
-  }
-  for (const f of SUY_FX_TIMELINES) if (!used.has(f.skill)) err(`fx ngũ suy: timeline ${f.skill} không thuộc ải nào (SUY_FX_STAGE)`);
-}
 // TN-2: hiệu ứng tại điểm của Hồn tu. Nhịp hồn binh phát tới 3 lần mỗi giây và tia hồn phát mỗi lần quái chết nên phải rất nhẹ:
 // mỗi timeline ≤ 3 draw, ≤ 30 hạt, không khựng hình/rung/chớp.
 for (const f of HON_FX_TIMELINES) {
@@ -238,24 +214,6 @@ for (const f of TRAN_FX_TIMELINES) {
     err(`fx trận: ${f.skill} không được khựng/rung/chớp`);
   const pal = f.skill.replace(/_(stand|tick)$/, '');
   if (f.palette !== pal) err(`fx trận: ${f.skill} phải dùng bảng màu ${pal}`);
-}
-// TN-6: hiệu ứng Huyền Kiếp, cùng luật: mỗi timeline ≤ 12 draw, cả một kiếp nhỏ ≤ 25 draw.
-for (const f of HK_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('hk_'))) err(m);
-{
-  const used = new Set<string>();
-  for (const mech of HK_MECHANICS) {
-    const keys = HK_FX_STAGE[mech] ?? [];
-    if (!keys.length) err(`fx huyền kiếp: ${mech} chưa có timeline`);
-    const events = keys.flatMap((k) => {
-      used.add(k);
-      const tl = HK_FX.get(k) ?? SUY_FX.get(k);
-      if (!tl) err(`fx huyền kiếp: ${mech} cần timeline ${k} (chạy python tools/vfx/gen-fx-hk.py)`);
-      return tl?.events ?? [];
-    });
-    const n = fxDrawCount(events);
-    if (n > FX_SKILL_DRAW_MAX) err(`fx huyền kiếp: ${mech} dùng ${n} draw > ${FX_SKILL_DRAW_MAX}`);
-  }
-  for (const f of HK_FX_TIMELINES) if (!used.has(f.skill)) err(`fx huyền kiếp: timeline ${f.skill} không thuộc kiếp nào (HK_FX_STAGE)`);
 }
 // TN-3: hiệu ứng ba cơ chế kiếp chương 6, cùng luật: mỗi timeline ≤ 12 draw, cả một cơ chế ≤ 25 draw; hình có khối cao phải camFade.
 for (const f of KC_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('kc_'))) err(m);

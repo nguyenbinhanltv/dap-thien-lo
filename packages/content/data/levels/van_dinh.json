@@ -377,14 +377,7 @@
       "beamH": 30
     }
   ],
-  "portals": [
-    {
-      "x": 1370,
-      "z": 1293,
-      "r": 12,
-      "to": "gioi_tri"
-    }
-  ],
+  "portals": [],
   "spots": [
     {
       "id": "anh_bia_1",

@@ -13,11 +13,7 @@ export type TribId =
   | 'anh_bien'
   | 'van_dinh'
   | 'am_hu'
-  | 'duong_thuc'
-  | 'ngu_suy'
-  | 'huyen_ngoai'
-  | 'huyen_noi'
-  | 'huyen_hon';
+  | 'duong_thuc';
 export type TribPhaseKind = 'lei' | 'hoa' | 'tam_ma';
 /** Độ kiếp chạy ngay trong room thế giới hay room riêng (tổ đội vào cùng). */
 export type TribRoomKind = 'world' | 'tribulation';

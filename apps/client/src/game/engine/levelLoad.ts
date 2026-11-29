@@ -17,8 +17,7 @@ import { buildRiftVeil } from '../../render/riftVeil';
 import { Aurora, AURORA_BY_TOD } from '../../render/aurora';
 import { BhWonders } from '../world/bhWonders';
 import { faceBlend } from '../world/vanDinhArt';
-import { VdDungeon, VdWonders } from '../world/vdWonders';
-import { CkWonders } from '../world/ckWonders';
+import { VdWonders } from '../world/vdWonders';
 import { skyTopOf } from '../../render/sky';
 import { DeadTrees } from '../world/deadTrees';
 import { deadTreeSpots, KIEP_BH, riftBlend, riftPath } from '../world/bacHoangArt';
@@ -70,7 +69,6 @@ import { Terrain } from '../world/terrain';
 import { loadGroundTextures, resolveGroundSet } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
 import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
-import { kieuIndex, startKieuRoomFx } from '../fx/kieuRoomFx';
 import { DienVoRoom } from '../world/dienVoRoom';
 import { DienVoRoomV2 } from '../world/dienVoRoomV2';
 import { resetDv2Light } from '../world/dv2Light';
@@ -474,18 +472,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
   }
   if (id === 'bac_hoang' || id === KIEP_BH) buildBacHoang(eng);
   if (id === XICH_LEVEL) buildXich(eng, id, q);
-  if (id === 'gioi_tri') {
-    // Mood mặt Âm/Dương của Phủ Chủ: đặt lại mỗi lần dựng phòng để vào lại không còn màu mặt Âm của lần trước.
-    eng.faceMoodAm = eng.faceMoodDuong = 0;
-    eng.faceMoodApplied = -9;
-    eng.vdWonders = new VdDungeon({ heightAt: (x, z) => heightAt(x, z), center: LEVELS.gioi_tri!.dungeon!.center });
-    eng.scene.add(eng.vdWonders.group);
-  }
-  if (id === 'cuu_kieu') {
-    // Thiên Lộ Giới (TN-7): đường lát đá + lan can, chuỗi cầu vòm trên biển mây, hub có mái, cổ thụ, cỏ lau, thác (dùng chung ô `vdWonders` để dọn).
-    eng.vdWonders = new CkWonders({ heightAt: (x, z) => heightAt(x, z), seaY: levelTerrain().def.seaY ?? 0 });
-    eng.scene.add(eng.vdWonders.group);
-  }
   if (id === DIEN_VO_V2_LEVEL) {
     // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): sàn 56 × 56 m, dốc/bậc/tường, khối tạm cho vật cần Tripo (dùng chung ô `vdWonders` để dọn).
     eng.vdWonders = new DienVoRoomV2({
@@ -511,19 +497,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
     });
     eng.scene.add(eng.vdWonders.group);
     if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc (mood ban ngày ở `moodOf`), kèm preset hậu kỳ của nó
-  }
-  if (kieuIndex(id)) {
-    // Phòng cầu Cửu Kiều (Thiên Nhãn P4-4): vòng phù văn sàn theo cầu, cầu 9 thêm hào quang Đạp Thiên dưới chân.
-    const d = LEVELS[id]?.dungeon;
-    if (d)
-      startKieuRoomFx(
-        eng.vfx,
-        kieuIndex(id),
-        d.center,
-        d.bound ?? 40,
-        (out) => (out.set(eng.renderPos.x, eng.renderPos.y, eng.renderPos.z), true),
-        () => !eng.disposed && levelId() === id,
-      );
   }
   if (id === 'van_dinh') {
     // Vấn Đỉnh (TN-3): mood đổi dần giữa hai mặt theo vị trí (xem `updateRiftMood`).
