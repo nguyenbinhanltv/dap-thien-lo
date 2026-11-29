@@ -207,4 +207,21 @@ describe('IdleService + SQLite', () => {
     }
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
+  it('đổi hướng tu: cột path và bộ đếm lưu DB, nạp lại đúng, trừ Linh Thạch qua sổ cái', () => {
+    const { svc, mk, sqlite, advance } = setup();
+    const id = mk('huongtu');
+    svc.join(id, 'kiem_tu');
+    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 1, path: 'dan_su' }).res?.ok).toBe(true);
+    expect((sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path).toBe('dan_su');
+    expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+    sqlite.prepare('UPDATE characters SET gold = 100000 WHERE id = ?').run(id);
+    svc.leave(id);
+    advance(1000);
+    svc.join(id);
+    const v = svc.view(id)!;
+    expect(v.path).toBe('dan_su');
+    expect(v.pathChange.free).toBe(false);
+    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 2, path: 'the_tu' }).res?.ok).toBe(true);
+    expect((sqlite.prepare('SELECT gold FROM characters WHERE id = ?').get(id) as { gold: number }).gold).toBeLessThan(100000);
+  });
 });

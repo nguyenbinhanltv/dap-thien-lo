@@ -52,6 +52,8 @@ export interface IdleCharState {
   farm: { stage: string; tier: number; batch: number } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa và toàn thời (không có = chưa leo). */
   tower?: IdleTowerState;
+  /** Số lần đã đổi hướng tu (0/không có: chưa chọn chính thức, lần chọn đầu miễn phí). */
+  pathChanges?: number;
   lastSettleTs: number;
 }
 
@@ -271,6 +273,9 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 }
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
+/** Giá đổi hướng tu (Linh Thạch): lần chọn đầu miễn phí; lần thứ n (n ≥ 1 lần đã đổi) tốn `300 × n × (cấp + 1)`. */
+export const pathChangeCost = (changes: number, level: number): number => (changes <= 0 ? 0 : 300 * changes * (level + 1));
+
 export const kmCost = (k: number): number => Math.ceil(KM_COST0 * Math.pow(KM_GROWTH, k));
 
 /** Nâng một tuyến Kinh Mạch một cấp. */

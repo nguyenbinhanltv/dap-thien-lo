@@ -16,6 +16,7 @@ import {
   rewardScale,
   simulateBattle,
   stageUnlocked,
+  pathChangeCost,
   TOWER_GAP_MS,
   TOWER_MAX_FLOOR,
   TOWER_MIN_LEVEL,
@@ -223,6 +224,7 @@ export class IdleService {
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      pathChange: { options: [...IDLE_PATHS], free: (st.pathChanges ?? 0) <= 0, cost: pathChangeCost(st.pathChanges ?? 0, st.level) },
       tower: this.towerView(s),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
@@ -357,6 +359,22 @@ export class IdleService {
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
         return none(ok(rid));
+      case IDLE_C.PATH: {
+        if (!(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
+        if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
+        const cost = pathChangeCost(s.st.pathChanges ?? 0, s.st.level);
+        if (s.st.linhThach < cost) return none(fail(rid, 'linh_thach'));
+        const next = structuredClone(s.st);
+        next.path = msg.path;
+        next.tactics = [];
+        delete next.ult;
+        next.pathChanges = (next.pathChanges ?? 0) + 1;
+        next.linhThach -= cost;
+        next.lastReq = rid;
+        if (!this.apply(s, 'path', next, cost ? { linhThach: -cost } : {})) return none(fail(rid, 'internal'));
+        s.tower = null;
+        return none(ok(rid), true);
+      }
       case IDLE_C.TOWER: {
         if (s.st.level < TOWER_MIN_LEVEL) return none(fail(rid, 'level'));
         const now = this.now();

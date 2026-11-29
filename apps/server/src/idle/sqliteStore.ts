@@ -23,6 +23,7 @@ interface Meta {
   seq: number;
   lastReq: number;
   items: Record<string, GearItem>;
+  pathChanges?: number;
 }
 
 const parse = <T>(s: string, d: T): T => {
@@ -133,6 +134,7 @@ export class SqliteIdleStore implements IdleStore {
       ...(tac.ult ? { ult: tac.ult } : {}),
       best,
       bossDone,
+      ...(Number.isInteger(meta.pathChanges) && (meta.pathChanges as number) > 0 ? { pathChanges: meta.pathChanges as number } : {}),
       ...(tw ? { tower: { season: tw.season, floor: tw.season_best, allTime: tw.best } } : {}),
       farm: stage && Number(tier) >= 1 ? { stage, tier: Number(tier), batch: 0 } : null,
       lastSettleTs: r.last_settle_ts,
@@ -140,7 +142,7 @@ export class SqliteIdleStore implements IdleStore {
   }
 
   private metaJson(s: IdleCharState): string {
-    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items } satisfies Meta);
+    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.pathChanges ? { pathChanges: s.pathChanges } : {}) } satisfies Meta);
   }
 
   /** Suy ra `IdleDelta` từ chênh lệch hai trạng thái (mọi số nguyên; `applyIdleDelta` kiểm không âm). */
@@ -172,6 +174,7 @@ export class SqliteIdleStore implements IdleStore {
     if (b.level !== a.level) set.level = b.level;
     if (b.tuVi !== a.tuVi || b.level !== a.level) set.xp = b.tuVi;
     const fs = (s: IdleCharState): string => (s.farm ? `${s.farm.stage}:${s.farm.tier}` : '');
+    if (b.path !== a.path) set.path = b.path;
     if (fs(b) !== fs(a)) set.farm_stage = fs(b);
     if (JSON.stringify(b.km) !== JSON.stringify(a.km)) set.kinh_mach = JSON.stringify(b.km);
     if (JSON.stringify([b.tactics, b.ult ?? null]) !== JSON.stringify([a.tactics, a.ult ?? null])) set.tactics = JSON.stringify({ tactics: b.tactics, ...(b.ult ? { ult: b.ult } : {}) });

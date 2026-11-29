@@ -105,3 +105,34 @@ describe('Đạp Thiên Tháp (server)', () => {
     expect(v.tower.allTime).toBe(st.tower.allTime);
   });
 });
+
+describe('đổi hướng tu (server)', () => {
+  it('lần đầu miễn phí, lần sau tốn Linh Thạch; đổi xóa Pháp Lệnh và lượt Tháp; kiểm đầu vào', () => {
+    rid = 1;
+    const { svc, store } = mk();
+    svc.join(1);
+    const send = (path: string) => svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path });
+    expect(svc.view(1)?.pathChange).toMatchObject({ free: true, cost: 0 });
+    expect(send('kiem_tu').res).toMatchObject({ ok: false, err: 'same_path' });
+    expect(send('khong_co').res).toMatchObject({ ok: false, err: 'bad_msg' });
+    const live = svc.sessions.get(1)!;
+    live.st.tactics = [{ slot: 0, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }];
+    expect(send('dan_su').res?.ok).toBe(true);
+    let st = store.states.get(1) as IdleCharState;
+    expect(st.path).toBe('dan_su');
+    expect(st.tactics).toEqual([]);
+    expect(st.pathChanges).toBe(1);
+    const cost = svc.view(1)!.pathChange.cost;
+    expect(svc.view(1)!.pathChange.free).toBe(false);
+    expect(cost).toBeGreaterThan(0);
+    // thiếu Linh Thạch
+    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'linh_thach' });
+    live.st.linhThach = cost + 5;
+    expect(send('the_tu').res?.ok).toBe(true);
+    st = store.states.get(1) as IdleCharState;
+    expect(st.path).toBe('the_tu');
+    expect(st.linhThach).toBe(5);
+    expect(st.pathChanges).toBe(2);
+    expect(store.ledger.filter((l) => l.kind === 'path')).toHaveLength(2);
+  });
+});
