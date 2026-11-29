@@ -19,6 +19,19 @@ describe('idle: build tham chiếu', () => {
     }
   });
 
+  it('Đan sư: chiêu hồi/khiên/lửa mở theo cấp, trận thắng được và tự hồi máu', () => {
+    const b5 = refBuild('dan_su', 5, { q: 2, plus: 0 });
+    expect(b5.skills.map((s) => s.id)).toContain('skl_hoi_xuan_quyet');
+    expect(b5.skills.map((s) => s.id)).not.toContain('skl_ngung_dan_ho_the');
+    const b20 = refBuild('dan_su', 20, { q: 2, plus: 0 });
+    const kinds = b20.tactics.map((r) => b20.skills.find((s) => s.id === r.skill)?.kind);
+    expect(kinds).toEqual(['shield', 'hot', 'aoe', 'damage']);
+    expect(stageBattle(b20, 'ai_tc_2', 1, 7).winner).toBe('A');
+    // yếu hơn một chút thì bị đánh trúng, chiêu hồi phải kích (hp_below 0,7)
+    const weak = refBuild('dan_su', 20, { q: 0, plus: 0 });
+    expect(stageBattle(weak, 'ai_tc_2', 15, 7).stats.casts.skl_hoi_xuan_quyet ?? 0).toBeGreaterThan(0);
+  });
+
   it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
     const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
     expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');

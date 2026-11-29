@@ -44,6 +44,7 @@ export interface RefGear {
 export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
   the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+  dan_su: { atk: 1.15, hp: 1.1, def: 1.1, reflect: 0 },
 };
 
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);

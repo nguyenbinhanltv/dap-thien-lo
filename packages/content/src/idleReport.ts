@@ -9,7 +9,7 @@ import { MILESTONE_LEVELS, PROFILES, simulateProfile } from './idleProgress';
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const out = arg('out', '');
 const days = Number(arg('days', '40'));
-const PATHS = ['kiem_tu', 'the_tu'];
+const PATHS = ['kiem_tu', 'the_tu', 'dan_su'];
 const L: string[] = [];
 const p = (s = ''): void => void L.push(s);
 const row = (...c: (string | number)[]): void => p(`| ${c.join(' | ')} |`);
