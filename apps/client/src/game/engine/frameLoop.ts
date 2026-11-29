@@ -416,10 +416,15 @@ function startIdleStage(eng: Game): void {
   eng.idleLoading = true;
   void (async () => {
     try {
-      const [{ mockRun }, { IdleStage }] = await Promise.all([import('../idle/mock'), import('../idle/stage')]);
+      const [{ mockRun }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
       const p = new URLSearchParams(location.search);
       const run = await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1 });
-      if (!eng.disposed) eng.idle = new IdleStage(eng, run);
+      if (!eng.disposed) {
+        const stage = new IdleStage(eng, run);
+        // Server thật (mặc định): trận kế do server đẩy; `?idle=mock` giữ trận thử cục bộ.
+        if (!FLAGS.idleMock) stage.next = feed.nextFromServer(idleApi);
+        eng.idle = stage;
+      }
     } catch (e) {
       idleLog.warn('sân khấu idle không khởi động được:', e);
     }

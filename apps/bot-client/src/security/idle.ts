@@ -86,6 +86,12 @@ export async function runIdle(): Promise<void> {
   await waitUntil(() => s.res.has(777), 3000);
   check('idle: gửi lại cùng reqId nhận cùng kết quả (idempotent)', !!first?.ok && JSON.stringify(s.res.get(777)) === JSON.stringify(first));
 
+  // 3b. Thu Hoạch: nhân vật mới không có gì để nhận; không nhận được báo cáo của người khác / số do client tự khai
+  const hv = await ask(s, IDLE_C.HARVEST, { harvest: { runs: 99999, tuVi: 1e9 } });
+  check('idle: Thu Hoạch không có báo cáo → null, không thưởng', !!hv && hv.ok && !hv.harvest, JSON.stringify(hv));
+  const stH = s.state();
+  check('idle: Thu Hoạch giả không đổi số dư', !!stH && stH.linhThach < 100 && stH.level === 1);
+
   // 4. Tin của loại server / tin lạ không làm gì và không làm sập
   s.room.send(IDLE_S.STATE, { level: 47 });
   s.room.send('idle.s.battle', {});

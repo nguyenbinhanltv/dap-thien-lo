@@ -51,7 +51,7 @@ import {
   type BranchPicks,
 } from '@dtl/shared';
 import { APPEARANCE, ITEM, ITEM_SYS, METHOD, QUEST, ROOT, SETS, STARS } from '@dtl/content';
-import { branches, characters, db, items, ledger, rootForName, wardrobe } from '../db';
+import { branches, characters, db, items, ledger, rootForName, sqlite, wardrobe } from '../db';
 import { methodDefMul, methodOf, sanitizeMethodMeta, type MethodMeta } from './method';
 import { type ArtifactMeta, bondedHpPassive, passiveValue, sanitizeArtifactMeta } from './artifact';
 import { log } from '../log';
@@ -562,14 +562,23 @@ export class Character {
       .run();
   }
 
+  /**
+   * Nhân vật đã có trạng thái idle (`idle_state`): cấp/Tu Vi/Linh Thạch trong DB thuộc về IdleService (idle-design mục 14.1). Sandbox của game
+   * cũ vẫn giữ nhân vật này trong room thế giới nên KHÔNG được ghi đè các cột đó bằng số trong bộ nhớ của nó.
+   */
+  idleOwned(): boolean {
+    const r = sqlite.prepare("SELECT idle_state != '' AS o FROM characters WHERE id = ?").get(this.id) as { o: number } | undefined;
+    return r?.o === 1;
+  }
+
   /** Lưu các trường thay đổi liên tục (không phải vật phẩm/tiền — chúng lưu ngay trong transaction). */
   save(): void {
+    const idle = this.idleOwned();
     db.update(characters)
       .set({
-        level: this.level,
+        ...(idle ? {} : { level: this.level, xp: Math.floor(this.xp) }),
         bk: this.bk,
         tele: JSON.stringify(this.tele),
-        xp: Math.floor(this.xp),
         hp: Math.max(0, Math.ceil(this.hp)),
         mp: Math.max(0, Math.floor(this.mp)),
         x: this.x,
@@ -592,6 +601,11 @@ export class Character {
     const d = new InvDraft(this);
     this.txFail = '';
     if (!fn(d)) {
+      this.txFail = 'abort';
+      return false;
+    }
+    // Nhân vật idle: Linh Thạch thuộc IdleService (DB là nguồn sự thật, bộ nhớ của room thế giới đã cũ) → giao dịch đổi Linh Thạch của hệ cũ bị từ chối.
+    if (d.gold !== this.gold && this.idleOwned()) {
       this.txFail = 'abort';
       return false;
     }
@@ -643,9 +657,10 @@ export class Character {
             .onConflictDoUpdate({ target: [branches.charId, branches.method, branches.tier], set: { branch: b.branch, at: ts } })
             .run();
         }
+        const idleGold = this.idleOwned();
         tx.update(characters)
           .set({
-            gold: d.gold,
+            ...(idleGold ? {} : { gold: d.gold }),
             equip: JSON.stringify(d.equip),
             ...(d.root ? { root: d.root } : {}),
             ...(d.look ? { look: outfitLookToDb(d.look) } : {}),

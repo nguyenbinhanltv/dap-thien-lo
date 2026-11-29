@@ -22,7 +22,7 @@ export function StageScreen({ api }: { api: IdleApi }) {
   const bossReady = !!boss && unlocked && (v.best[stage.id] ?? 0) >= boss.tier;
   const bossDone = !!boss && v.bossDone.includes(boss.id);
   const farmingHere = v.farm?.stage === stage.id && v.farm.tier === tier;
-  const run = (r: { ok: boolean; err?: IdleErr }) => setErr(r.ok ? null : (r.err ?? 'internal'));
+  const run = (p: { ok: boolean; err?: IdleErr } | Promise<{ ok: boolean; err?: IdleErr }>) => void Promise.resolve(p).then((r) => setErr(r.ok ? null : (r.err ?? 'internal')));
   const row = (s: IdleStageDef) => {
     const open = stageUnlocked(st, IDLE_DATA, s);
     return (

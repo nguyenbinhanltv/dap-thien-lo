@@ -50,7 +50,10 @@ export interface ForgeMade {
   equipped: boolean;
 }
 
-export interface IdleApi {
+type Maybe<T> = T | Promise<T>;
+
+/** Bản đồng bộ (API cục bộ/mock): kết quả trả ngay. */
+export interface SyncIdleApi {
   view(): IdleViewState;
   subscribe(fn: () => void): () => void;
   /** Trận gần nhất (cày hoặc Ải Chủ) để HUD phát lại. */
@@ -68,10 +71,31 @@ export interface IdleApi {
   claimHarvest(): HarvestReport | null;
 }
 
+/**
+ * Giao diện màn dùng: lệnh có thể trả ngay (cục bộ) hoặc `Promise` (server thật qua `HubRoom`); màn luôn `await`.
+ * `SyncIdleApi` gán được vào đây.
+ */
+export interface IdleApi {
+  view(): IdleViewState;
+  subscribe(fn: () => void): () => void;
+  battle(): IdleBattleMsg | null;
+  forge(slot: string, count: number): Maybe<ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>>;
+  km(line: keyof IdleMeridian): Maybe<ApiResult>;
+  tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): Maybe<ApiResult>;
+  farmStart(stage: string, tier: number): Maybe<ApiResult>;
+  farmStop(): Maybe<ApiResult>;
+  boss(stage: string, tier: number): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
+  /** Bản cục bộ chạy trận cày kế tiếp; bản server thật trả null (server tự đẩy trận). */
+  tickFarm(): IdleBattleMsg | null;
+  claimHarvest(): Maybe<HarvestReport | null>;
+  /** true = nói chuyện với server thật. */
+  readonly remote?: boolean;
+}
+
 const GATES = levelGates(IDLE_DATA);
 const fail = (err: IdleErr): { ok: false; err: IdleErr } => ({ ok: false, err });
 
-export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleCharState): IdleApi {
+export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleCharState): SyncIdleApi {
   let st: IdleCharState = seed ?? { ...newCharState('kiem_tu', now()), linhThach: 600, ores: { kt_thanh_mach: 600 }, shards: Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards])) };
   let counter = 1;
   let last: IdleBattleMsg | null = null;
@@ -104,6 +128,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
       lc: powerOf(b),
       now: now(),
+      lastReq: -1,
     };
     viewCache = { s: st, v };
     return v;

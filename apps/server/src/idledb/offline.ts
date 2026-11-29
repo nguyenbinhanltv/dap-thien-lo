@@ -43,6 +43,8 @@ export interface OfflineDeps {
   /** Dựng hồ sơ cày từ trạng thái nhân vật; null = chưa cày được (chưa chọn hướng tu/Ải). */
   profile(c: FarmChar): FarmProfile | null;
   stageById?: (id: string) => IdleStageDef | undefined;
+  /** Hạt lấy mẫu thưởng; mặc định `hashSeed(charId, last)`. Server thật truyền hạt có khóa bí mật để người chơi không đoán/mài được kết quả. */
+  seed?: (charId: number, last: number) => number;
 }
 
 export interface FarmGain {
@@ -168,7 +170,7 @@ export function settleOffline(sqlite: Database.Database, charId: number, now: nu
 
   // Báo cáo/kỷ lục dùng tầng đã kẹp (cùng quy tắc với sampleFarm).
   profile.tier = Math.min(Math.max(1, Math.floor(profile.tier)), stage.tiers);
-  const gain = sampleFarm(stage, profile, secs, hashSeed(charId, last));
+  const gain = sampleFarm(stage, profile, secs, deps.seed ? deps.seed(charId, last) : hashSeed(charId, last));
   const lv = addTuVi(row.level, row.xp, gain.tuVi);
   const reason = `offline secs=${secs} stage=${profile.stageId}:${profile.tier} wins=${gain.wins}/${gain.runs}`;
   const mats: Record<string, number> = { ...gain.ores };
