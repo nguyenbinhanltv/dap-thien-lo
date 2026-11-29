@@ -49,7 +49,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         {tab === 'forge' && <ForgeScreen api={api} />}
         {tab === 'stage' && <StageScreen api={api} />}</div>
       <BattleHud api={api} />
-      {report && <Harvest report={report} onClose={() => setReport(null)} />}
+      {report && <Harvest report={report} onClose={() => {
+        setReport(null);
+        api.ackHarvest?.();
+      }} />}
     </div>
   );
 }

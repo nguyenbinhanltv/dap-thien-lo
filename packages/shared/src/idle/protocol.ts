@@ -20,8 +20,10 @@ export const IDLE_C = {
   KM: 'idle.km',
   /** Thử Ải Chủ một lần. */
   BOSS: 'idle.boss',
-  /** Nhận báo cáo Thu Hoạch offline (một lần; null nếu không có). */
+  /** Xem báo cáo Thu Hoạch offline chưa xác nhận (null nếu không có). */
   HARVEST: 'idle.harvest',
+  /** Xác nhận đã nhận báo cáo Thu Hoạch (server mới xóa báo cáo; rớt mạng trước đó thì lần sau vẫn nhận lại). */
+  HARVEST_ACK: 'idle.harvest.ack',
 } as const;
 
 /** Tin server → client. */
@@ -129,7 +131,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
   | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
   | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
-  | { t: typeof IDLE_C.HARVEST; reqId: number };
+  | { t: typeof IDLE_C.HARVEST; reqId: number }
+  | { t: typeof IDLE_C.HARVEST_ACK; reqId: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -185,6 +188,7 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       return { t: type, reqId, stage: payload.stage, tier: payload.tier };
     case IDLE_C.FARM_STOP:
     case IDLE_C.HARVEST:
+    case IDLE_C.HARVEST_ACK:
       return { t: type, reqId };
     case IDLE_C.TACTICS: {
       const tactics = parseRules(payload.tactics);

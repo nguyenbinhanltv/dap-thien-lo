@@ -135,7 +135,10 @@ describe('IdleService + SQLite', () => {
     expect(h1.res?.ok).toBe(true);
     expect(h1.res?.harvest).toMatchObject({ stage: 'ai_nk_1', capped: false });
     expect(h1.res!.harvest!.runs).toBeGreaterThan(50);
-    expect(svc.handle(id, { t: IDLE_C.HARVEST, reqId: 101 }).res).toEqual({ reqId: 101, ok: true, harvest: null });
+    // chưa xác nhận (rớt mạng) → vẫn nhận lại được; xác nhận rồi mới hết
+    expect(svc.handle(id, { t: IDLE_C.HARVEST, reqId: 101 }).res?.harvest).toEqual(h1.res!.harvest);
+    expect(svc.handle(id, { t: IDLE_C.HARVEST_ACK, reqId: 102 }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.HARVEST, reqId: 103 }).res).toEqual({ reqId: 103, ok: true, harvest: null });
     // vào lại ngay không thưởng thêm
     const g = row(sqlite, id).gold;
     svc.leave(id);

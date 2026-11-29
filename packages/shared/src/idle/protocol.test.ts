@@ -8,6 +8,7 @@ describe('idle: giao thức', () => {
     expect(parseIdleMsg(IDLE_C.FORGE, { reqId: 2, slot: 'weapon', count: 2 })).not.toBeNull();
     expect(parseIdleMsg(IDLE_C.KM, { reqId: 3, line: 'cong' })).not.toBeNull();
     expect(parseIdleMsg(IDLE_C.FARM_STOP, { reqId: 4 })).not.toBeNull();
+    expect(parseIdleMsg(IDLE_C.HARVEST_ACK, { reqId: 5, runs: 9 })).toEqual({ t: IDLE_C.HARVEST_ACK, reqId: 5 });
     const t = parseIdleMsg(IDLE_C.TACTICS, {
       reqId: 5,
       tactics: [

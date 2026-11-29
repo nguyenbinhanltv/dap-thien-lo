@@ -88,6 +88,8 @@ export interface IdleApi {
   /** Bản cục bộ chạy trận cày kế tiếp; bản server thật trả null (server tự đẩy trận). */
   tickFarm(): IdleBattleMsg | null;
   claimHarvest(): Maybe<HarvestReport | null>;
+  /** Báo đã nhận báo cáo Thu Hoạch (server mới xóa). Bản cục bộ không cần. */
+  ackHarvest?(): void;
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
 }
