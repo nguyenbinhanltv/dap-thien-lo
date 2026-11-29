@@ -10,6 +10,7 @@ import { applyUiArt } from './Art';
 import { Game } from '../game/engine';
 import { prefetchManifest } from '../game/core/preload';
 import { Hud } from './Hud';
+import { IdleApp } from './idle/IdleApp';
 import { RootPicker } from './Realm';
 import { Corners } from './u2/shell';
 import { Portrait } from './Art';
@@ -484,7 +485,7 @@ export function App() {
           {phase === 'error' && <ErrorPanel text={error} />}
         </div>
       )}
-      {phase === 'game' && !title && <Hud />}
+      {phase === 'game' && !title && (FLAGS.gameIdle ? <IdleApp /> : <Hud />)}
     </>
   );
 }
