@@ -5,6 +5,9 @@ import type { FxTimeline } from '@dtl/shared';
 import fxKiemKhiTramJson from '../data/fx/skl_kiem_khi_tram.json';
 import fx_skl_kiem_khi_tram__pilot from '../data/fx/skl_kiem_khi_tram__pilot.json';
 import fxPhiKiemJson from '../data/fx/skl_phi_kiem.json';
+import fx_mon_idle_summon_tick from '../data/fx/mon_idle_summon_tick.json';
+import fx_mon_idle_formation_tick from '../data/fx/mon_idle_formation_tick.json';
+import fx_mon_idle_stance from '../data/fx/mon_idle_stance.json';
 import fx_mon_idle_summon from '../data/fx/mon_idle_summon.json';
 import fx_mon_idle_purge from '../data/fx/mon_idle_purge.json';
 import fx_mon_idle_enrage from '../data/fx/mon_idle_enrage.json';
@@ -636,6 +639,9 @@ export const FX_TIMELINES = [
 export const FX_TIMELINE = new Map(FX_TIMELINES.map((f) => [f.skill, f]));
 /** Dòng thời gian hiệu ứng của quái/tinh anh/boss (VFX-V5): `data/fx/mon_*.json`, khóa theo loại sự kiện (mon_hit, mon_strike, mon_boom_circle...). Màu theo ngũ hành lúc chạy. */
 export const MON_FX_TIMELINES = [
+  fx_mon_idle_summon_tick,
+  fx_mon_idle_formation_tick,
+  fx_mon_idle_stance,
   fx_mon_idle_summon,
   fx_mon_idle_purge,
   fx_mon_idle_enrage,

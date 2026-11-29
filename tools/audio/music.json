@@ -39,6 +39,11 @@
     "idle_ai_tc": { "title": "Ải Trúc Cơ", "compose": true, "loop": true, "maxLen": 100 },
     "idle_ai_kd": { "title": "Ải Kết Đan", "compose": true, "loop": true, "maxLen": 100 },
     "idle_ai_chu": { "title": "Ải Chủ", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_na": { "title": "Ải Nguyên Anh", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_ht": { "title": "Ải Hóa Thần", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_ab": { "title": "Ải Anh Biến", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_vd": { "title": "Ải Vấn Đỉnh", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_dinh": { "title": "Ải Âm Hư — Dương Thực", "compose": true, "loop": true, "maxLen": 100 },
     "sting_idle_win": { "title": "Thắng Ải", "compose": true, "loop": false },
     "sting_idle_lose": { "title": "Bại Ải", "compose": true, "loop": false },
     "sting_idle_wave": { "title": "Đợt Quái Mới", "compose": true, "loop": false }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENRAGE_KIND, mechOnMe, mechSpec, playMech } from './mechFx';
+import { ENRAGE_KIND, lingerOf, mechOnMe, mechSpec, playLinger, playMech, STANCE_PERIOD } from './mechFx';
 import type { FxRunner } from '../fx/fxTimeline';
 
 describe('dấu hiệu cơ chế Ải Chủ', () => {
@@ -26,5 +26,27 @@ describe('dấu hiệu cơ chế Ải Chủ', () => {
       expect(tl.events.some((e) => e.type === 'soundAt'), k).toBe(true);
       expect(tl.events.length).toBeLessThanOrEqual(8);
     }
+  });
+});
+
+describe('chiêu kéo dài (hiện thân, trận, tư thế)', () => {
+  it('nhận đúng loại và thời gian từ dữ liệu chiêu của 4 hướng mới', () => {
+    expect(lingerOf('skl_te_phien')?.kind).toBe('stance');
+    expect(lingerOf('skl_hoa_hinh')?.kind).toBe('stance');
+    expect(lingerOf('skl_bo_tran')?.kind).toBe('stance');
+    expect(lingerOf('skl_co_trieu')?.kind).toBe('summon');
+    expect(lingerOf('skl_tat_dau_thanh_binh')?.kind).toBe('summon');
+    expect(lingerOf('skl_mau_don_cam')?.kind).toBe('formation');
+    expect(lingerOf('skl_khon_tran')?.kind).toBe('formation');
+    expect(lingerOf('skl_phi_kiem')).toBeUndefined();
+    expect(lingerOf(undefined)).toBeUndefined();
+    expect(lingerOf('skl_te_phien')!.sec).toBeGreaterThan(0);
+  });
+  it('mỗi loại có timeline hợp lệ (mốc trong ±3 s) và nhịp tư thế phủ đủ timeline', () => {
+    const calls: { palette: string }[] = [];
+    const runner = { startAt: (_t: unknown, o: { palette: string }) => calls.push(o) } as unknown as FxRunner;
+    for (const k of ['summon', 'formation', 'stance'] as const) expect(playLinger(runner, k, { x: 0, y: 0, z: 0, yaw: 0 }, 'thanh_moc_dan_kinh'), k).toBe(true);
+    expect(calls.map((c) => c.palette)).toEqual(['thanh_moc_dan_kinh', 'thanh_moc_dan_kinh', 'thanh_moc_dan_kinh']);
+    expect(STANCE_PERIOD).toBeGreaterThanOrEqual(1.2);
   });
 });

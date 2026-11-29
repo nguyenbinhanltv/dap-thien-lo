@@ -1,0 +1,57 @@
+{
+ "skill": "mon_idle_summon_tick",
+ "palette": "loi",
+ "events": [
+  {
+   "type": "soundAt",
+   "t": 0,
+   "id": "slash",
+   "gain": 0.16,
+   "rate": 1.4,
+   "jitter": 0.04
+  },
+  {
+   "type": "mesh",
+   "shape": "sprite",
+   "sprite": "chung_snap",
+   "billboard": true,
+   "at": "self",
+   "t": 0,
+   "dur": 0.22,
+   "offset": [
+    0,
+    1.0,
+    0
+   ],
+   "scale": 0.8,
+   "scaleTo": 1.1,
+   "sweep": 0,
+   "erodeFrom": 0.45,
+   "ragged": 0.5,
+   "tone": "rim",
+   "alpha": 0.8,
+   "tier": 0,
+   "seed": 2601,
+   "follow": true
+  },
+  {
+   "type": "particles",
+   "kind": "spark",
+   "t": 0,
+   "n": 5,
+   "speed": 3.0,
+   "spread": 1.0,
+   "life": 0.35,
+   "size": 0.07,
+   "at": "self",
+   "tone": "body",
+   "tier": 1,
+   "grav": 4,
+   "offset": [
+    0,
+    1.0,
+    0
+   ]
+  }
+ ]
+}

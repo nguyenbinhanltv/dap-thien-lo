@@ -38,6 +38,8 @@ export const INK_STATE = {
   weak: { color: 0xffd84a, mul: 3.4 },
   broken: { color: 0xa8ecff, mul: 3.6 },
   rage: { color: 0xd8121e, mul: 3.2 },
+  // Phân Ảnh (Luận Đạo, `root.userData.ghost`): viền mực loãng xám loang và mảnh, để nhìn là bóng chứ không phải người thật.
+  ghost: { color: 0xa5aaa1, mul: 0.5 },
 } as const;
 export type InkState = keyof typeof INK_STATE;
 

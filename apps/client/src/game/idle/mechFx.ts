@@ -1,6 +1,6 @@
 // Dấu hiệu nhìn + nghe cho cơ chế Ải Chủ của trận idle (nhật ký `mech`, cue `enrage`): timeline `data/fx/mon_idle_<kind>.json`
 // (tools/vfx/gen-fx-idle-mech.py) phát bằng FxRunner.startAt tại boss (hoặc tại người bị xóa khiên). HPL2: đỏ/cam chỉ cho dấu báo của địch.
-import { MON_FX } from '@dtl/content';
+import { METHOD_SKILLS, MON_FX, SKILLS } from '@dtl/content';
 import type { FxTimeline } from '@dtl/shared';
 import type { FxRunner } from '../fx/fxTimeline';
 
@@ -38,3 +38,26 @@ export function playMech(runner: FxRunner, kind: string, at: { x: number; y: num
 }
 
 export const mechOnMe = (kind: string): boolean => MECH[kind]?.onMe === true;
+
+/** Chiêu kéo dài (hiện thân, trận, tư thế): mỗi nhịp sát thương/thời gian tư thế có chớp riêng, nhẹ hơn hẳn FX cast của chiêu. */
+export type LingerKind = 'summon' | 'formation' | 'stance';
+const LINGER = new Map<string, { kind: LingerKind; sec: number }>();
+for (const s of [...SKILLS, ...METHOD_SKILLS]) {
+  if (s.kind === 'summon' || s.kind === 'formation' || s.kind === 'stance') LINGER.set(s.id, { kind: s.kind, sec: s.duration ?? 10 });
+}
+export const lingerOf = (skill: string | undefined): { kind: LingerKind; sec: number } | undefined => (skill ? LINGER.get(skill) : undefined);
+
+/** Bảng màu mặc định khi không rõ công pháp. */
+export const LINGER_FALLBACK_PALETTE = 'lac_kiem_quyet';
+/** Giây thật giữa hai lần phát nhịp tư thế (timeline dài ~2 s). */
+export const STANCE_PERIOD = 2;
+
+const LINGER_TL: Record<LingerKind, string> = { summon: 'mon_idle_summon_tick', formation: 'mon_idle_formation_tick', stance: 'mon_idle_stance' };
+
+/** Phát chớp của chiêu kéo dài tại (x, y mặt đất, z); `palette` là khóa công pháp của người ra chiêu. */
+export function playLinger(runner: FxRunner, kind: LingerKind, at: { x: number; y: number; z: number; yaw: number }, palette: string): boolean {
+  const timeline = MON_FX.get(LINGER_TL[kind]);
+  if (!timeline) return false;
+  runner.startAt(timeline, { actor: { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} }, palette, tgt: null, mul: 1 });
+  return true;
+}

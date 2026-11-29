@@ -85,6 +85,17 @@ export default {
         await pg.waitForTimeout(5000);
       }
     }
+    if (opt('--mockpath', '')) {
+      // Trận thử theo hướng tu (vd. hon_tu, co_tu, co_than, cam_che_su): thấy hiện thân/trận/tư thế (`--lv` cấp mẫu)
+      await pg.evaluate(
+        async ([path, lv]) => {
+          const mp = '/src/game/idle/mock.ts';
+          const mock = (await import(/* @vite-ignore */ mp)) as { mockRun(o: unknown): Promise<unknown> };
+          (window as unknown as { __idle: { start(r: unknown): void } }).__idle.start(await mock.mockRun({ path, level: Number(lv), seed: 3 }));
+        },
+        [opt('--mockpath', ''), opt('--lv', '24')],
+      );
+    }
     if (opt('--pvp', '0') === '1') {
       // Luận Đạo thử (hai lượt đổi bên): nạp trận mock rồi đưa lên sân khấu ngay tại thời điểm này
       await pg.evaluate(async () => {

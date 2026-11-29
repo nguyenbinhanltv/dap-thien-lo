@@ -313,7 +313,7 @@ export class EntityManager {
     const on = this.heroSids !== null && (isLocal || this.heroSids.has(v.sid));
     const root = v.model.root;
     // Viền mực Dạ Cảnh: mình luôn có; người khác trong 32 m xin suất theo khoảng cách (chia suất ở `InkHulls.sync`, chung với quái).
-    if (this.inkHulls && (isLocal || d2Local < 32 * 32)) this.inkHulls.want(root, isLocal ? -2 : d2Local);
+    if (this.inkHulls && (isLocal || d2Local < 32 * 32)) this.inkHulls.want(root, isLocal ? -2 : d2Local, root.userData.ghost ? 'ghost' : 'normal');
     if (v.heroRoot !== root) {
       if (v.heroRoot) this.heroGhosts.release(v.heroRoot);
       if (v.heroRoot) this.inkHulls?.release(v.heroRoot);
