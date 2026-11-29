@@ -22,8 +22,10 @@ export interface IdleStore {
   load(charId: number): IdleCharState | null;
   /** Trạng thái khởi tạo cho nhân vật chưa có trạng thái idle (store quan hệ nhận cấp/Tu Vi/Linh Thạch đang có). Không có thì dùng `newCharState`. */
   initial?(charId: number, path: string, now: number): IdleCharState;
-  /** Lấy và xóa báo cáo Thu Hoạch offline gần nhất (null nếu không có). */
-  takeReport?(charId: number): IdleHarvestReport | null;
+  /** Xem báo cáo Thu Hoạch offline chưa xác nhận (không xóa). */
+  peekReport?(charId: number): IdleHarvestReport | null;
+  /** Xác nhận đã nhận báo cáo: xóa. */
+  ackReport?(charId: number): void;
   /** Áp commit nguyên tử. Trả false nếu `expectSeq` lệch hoặc khóa đã dùng. */
   commit(c: IdleCommit): boolean;
 }

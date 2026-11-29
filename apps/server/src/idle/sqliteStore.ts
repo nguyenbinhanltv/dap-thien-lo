@@ -54,11 +54,15 @@ export class SqliteIdleStore implements IdleStore {
     return { ...base, path: r.path || path, lastSettleTs: now, seq: 0, lastReq: -1, items: st.items, farm: null };
   }
 
-  /** Báo cáo Thu Hoạch (bảng `idle_report`, do `settleOffline` ghi): đọc rồi xóa, nên chỉ nhận được một lần. */
-  takeReport(charId: number): IdleHarvestReport | null {
+  /** Xác nhận đã nhận báo cáo Thu Hoạch: xóa dòng `idle_report`. */
+  ackReport(charId: number): void {
+    this.sqlite.prepare('DELETE FROM idle_report WHERE char_id = ?').run(charId);
+  }
+
+  /** Báo cáo Thu Hoạch chưa xác nhận (bảng `idle_report`, do `settleOffline` ghi); chỉ đọc, xóa khi `ackReport`. */
+  peekReport(charId: number): IdleHarvestReport | null {
     const r = this.sqlite.prepare('SELECT data FROM idle_report WHERE char_id = ?').get(charId) as { data: string } | undefined;
     if (!r) return null;
-    this.sqlite.prepare('DELETE FROM idle_report WHERE char_id = ?').run(charId);
     const d = parse<Record<string, unknown>>(r.data, {});
     const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
     const rec = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as object).filter(([, x]) => typeof x === 'number')) as Record<string, number> : {});

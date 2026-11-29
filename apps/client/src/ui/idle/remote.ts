@@ -128,6 +128,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
         return { ok: true, battle };
       },
       tickFarm: () => null,
+      ackHarvest: () => void send(IDLE_C.HARVEST_ACK, {}),
       async claimHarvest() {
         const r = await send(IDLE_C.HARVEST, {});
         return r.ok ? (r.harvest ?? null) : null;

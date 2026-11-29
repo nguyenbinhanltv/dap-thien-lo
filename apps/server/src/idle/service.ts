@@ -327,9 +327,12 @@ export class IdleService {
         return none(ok(rid), true);
       }
       case IDLE_C.HARVEST: {
-        const harvest = this.deps.store.takeReport?.(s.charId) ?? null;
-        return none({ reqId: rid, ok: true, harvest }, !!harvest);
+        const harvest = this.deps.store.peekReport?.(s.charId) ?? null;
+        return none({ reqId: rid, ok: true, harvest });
       }
+      case IDLE_C.HARVEST_ACK:
+        this.deps.store.ackReport?.(s.charId);
+        return none(ok(rid));
       case IDLE_C.BOSS: {
         const stage = this.stage(msg.stage);
         const boss = stage && bossAt(this.deps.data, stage.id, msg.tier);

@@ -129,12 +129,8 @@ export function swapSlots(rules: readonly IdleTacticRule[], i: number, j: number
 /** Cấp nhân vật bị chặn ở cuối đại cảnh giới → id Ải Chủ Đột Phá (nếu có). */
 export const GATES = levelGates(IDLE_DATA);
 
-/** Xác suất phẩm chất khi rèn (khớp `pickForgeQuality` ở shared; chuẩn hóa về tổng 1). TODO: dùng hàm shared khi có. */
-export function forgeQualityOdds(bp: IdleBlueprintDef, lv: number): number[] {
-  const w = bp.qualityWeights.map((x, q) => x * Math.exp(bp.qualityShiftPerLevel * Math.max(0, lv - 1) * q));
-  const sum = w.reduce((a, c) => a + c, 0) || 1;
-  return w.map((x) => x / sum);
-}
+/** Xác suất phẩm chất khi rèn: dùng chung với server (`@dtl/shared`). */
+export { forgeQualityOdds } from '@dtl/shared';
 
 /** Tiến độ mảnh Đồ Phổ trong mốc hiện tại. `need` = 0 khi đã tối đa. */
 export function bpProgress(bp: IdleBlueprintDef, shards: number): { level: number; have: number; need: number; maxed: boolean } {
