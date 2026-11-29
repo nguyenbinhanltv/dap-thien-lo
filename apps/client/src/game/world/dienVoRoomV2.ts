@@ -7,11 +7,12 @@ import {
   DV2_CROWD,
   DV2_FX_TILES,
   DV2_HALF,
-  DV2_POND,
   DV2_PROPS,
   DV2_RULER,
   DV2_STRUCTS,
-  DV2_SURFACE_TILES,
+  DV2_WAVE_ARC,
+  DV2_ALLY_SLOTS,
+  DV2_PVP_SLOTS,
   DV2_ZONES,
   SBX_PROP_DEFS,
   dv2RulerAt,
@@ -26,7 +27,7 @@ import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
 import { paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
 
 /**
- * Sandbox v2 (Thủy Mặc Thí Luyện Đài, `?room=v2`, level `dien_vo_v2`): sàn 56 × 56 m theo sơ đồ a03. Layout/va chạm ở `@dtl/shared` (`props.dienvo.v2.ts`), file này chỉ dựng HÌNH.
+ * Sandbox v2 (Thủy Mặc Thí Luyện Đài, `?room=v2`, level `dien_vo_v2`): sàn 56 × 56 m theo sơ đồ a03, dùng làm sân khấu trận tự động (idle auto-battler; không dốc/bậc/nước). Layout/va chạm ở `@dtl/shared` (`props.dienvo.v2.ts`), file này chỉ dựng HÌNH.
  * - Sàn: MỘT texture canvas (ranh khu, vòng thước, đường thước + số, bốn tấm nền mẫu, năm ô mặt sàn, ao nước nông) → một draw call, vật liệu giấy của Thủy Mặc.
  * - Dốc, bậc, tường: MỘT mesh hợp nhất (màu theo đỉnh). Vật cần Tripo: khối TẠM dựng bằng code (đúng kích thước `SBX_PROP_DEFS`), MỘT mesh hợp nhất; id ổn định
  *   `sbx_prop_*_v01` nằm trong `placeholders` để về sau thay bằng GLB (xem `docs/handbook/sandbox-v2.md`, danh sách chờ Tripo).
@@ -44,9 +45,6 @@ const PPM = 32;
 const SIZE = DV2_HALF * 2;
 const SEG = 28;
 const LIFT = 0.05;
-
-/** Màu mặt sàn (xám giấy, không bão hòa; không đỏ/cam). */
-const SURFACE_COLOR = { stone: '#a6a499', grass: '#8a9a78', dirt: '#9b9080', sand: '#cdc4a8', wood: '#8f8068', water: '#93a9ab' } as const;
 
 /** Tọa độ thế giới → điểm ảnh trên canvas sàn. */
 export const dv2Px = (x: number, z: number): [number, number] => [(x - DV2_CENTER.x + DV2_HALF) * PPM, (z - DV2_CENTER.z + DV2_HALF) * PPM];
@@ -298,7 +296,7 @@ export class DienVoRoomV2 {
     this.paintLabels(ctx, pal);
   }
 
-  /** Mảng màu có nghĩa (không đổi theo nền): bốn tấm nền mẫu, năm ô mặt sàn, ao nước nông. */
+  /** Mảng màu có nghĩa (không đổi theo nền): bốn tấm nền mẫu và điểm đứng của sân khấu trận. */
   private paintFeatures(ctx: CanvasRenderingContext2D): void {
     for (const t of DV2_FX_TILES) {
       const f = DIEN_VO_FLOORS[t.id];
@@ -315,30 +313,25 @@ export class DienVoRoomV2 {
       ctx.strokeRect(cx - h, cy - h, h * 2, h * 2);
       ctx.globalAlpha = 1;
     }
-    for (const t of DV2_SURFACE_TILES) {
-      const [cx, cy] = dv2Px(t.x, t.z);
-      ctx.fillStyle = SURFACE_COLOR[t.s];
-      ctx.fillRect(cx - t.hx * PPM, cy - t.hz * PPM, t.hx * 2 * PPM, t.hz * 2 * PPM);
-      ctx.strokeStyle = THUYMAC.ink;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx - t.hx * PPM, cy - t.hz * PPM, t.hx * 2 * PPM, t.hz * 2 * PPM);
-      ctx.globalAlpha = 1;
-    }
-    const [px, py] = dv2Px(DV2_POND.x, DV2_POND.z);
-    ctx.fillStyle = SURFACE_COLOR.water;
-    ctx.beginPath();
-    ctx.ellipse(px, py, DV2_POND.rx * PPM, DV2_POND.rz * PPM, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#dfe9ea';
-    ctx.globalAlpha = 0.7;
-    ctx.lineWidth = 2;
-    for (let k = 1; k <= 3; k++) {
+    // Sân khấu trận: vòng cung 10 điểm phe địch (mực), 4 chỗ phe ta (xám lục), hai chỗ Luận Đạo trên bục (kim tuyến mảnh).
+    const dot = (x: number, z: number, r: number, color: string, filled: boolean) => {
+      const [cx, cy] = dv2Px(x, z);
       ctx.beginPath();
-      ctx.ellipse(px, py, DV2_POND.rx * PPM * (0.28 * k), DV2_POND.rz * PPM * (0.28 * k), 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+      ctx.arc(cx, cy, r * PPM, 0, Math.PI * 2);
+      ctx.globalAlpha = filled ? 0.5 : 0.8;
+      ctx.lineWidth = 3;
+      if (filled) {
+        ctx.fillStyle = color;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+    for (const p of DV2_WAVE_ARC) dot(p.x, p.z, 0.55, THUYMAC.ink, false);
+    for (const p of DV2_ALLY_SLOTS) dot(p.x, p.z, 0.6, THUYMAC.verdigris, true);
+    for (const p of DV2_PVP_SLOTS) dot(p.x, p.z, 0.55, THUYMAC.gold, false);
   }
 
   /** Vòng thước sàn đấu (5 m, 10 m), vạch đường thước 26 m và số (theo i18n, không bake chữ vào ảnh), tên khu. */

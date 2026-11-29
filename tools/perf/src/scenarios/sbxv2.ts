@@ -15,14 +15,14 @@ const VIEWS: { id: string; x: number; z: number; dist?: number; pitch?: number }
   { id: 'tuong-fx', x: 1320, z: 982, dist: 18, pitch: 40 },
   { id: 'hanh-lang', x: 1277, z: 980, dist: 20, pitch: 40 },
   { id: 'duong-thuoc', x: 1283, z: 987, dist: 26, pitch: 42 },
-  { id: 'duong-chan', x: 1296, z: 998, dist: 18, pitch: 38 },
+  { id: 'xuong', x: 1296, z: 998, dist: 18, pitch: 38 },
   { id: 'ho-dam-dong', x: 1316, z: 1002, dist: 16, pitch: 38 },
   { id: 'cong-buc', x: 1292, z: 1004, dist: 18, pitch: 38 },
 ];
 
 export default {
   name: 'sbxv2',
-  desc: 'Sandbox v2: ảnh 10 khu của phòng dien_vo_v2 + draw call/tam giác',
+  desc: 'Sandbox v2: ảnh 10 khu (sân khấu trận) dien_vo_v2 + draw call/tam giác',
   usage: '[--query style=thuymac] [--floor thuymac|dark|light|grass|snow] [--view 720p|1080p] [--only <id>]',
   async run(r) {
     const floor = opt('--floor', 'thuymac');
