@@ -584,6 +584,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     waveReached: Math.max(1, curWave + 1),
     wavesCleared,
     stats,
+    entities: input.noEvents ? [] : ents.map((e) => ({ idx: e.idx, id: e.id, team: e.team, row: e.row, hpMax: e.hpMax, ...(e.boss ? { boss: true as const } : {}), ...(e.elite ? { elite: true as const } : {}) })),
     events,
   };
 }

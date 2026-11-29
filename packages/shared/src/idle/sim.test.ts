@@ -82,7 +82,8 @@ describe('idle: simulateBattle', () => {
     const a = simulateBattle(pve());
     const b = simulateBattle(pve({ noEvents: true }));
     expect(b.events).toEqual([]);
-    expect({ ...a, events: [] }).toEqual(b);
+    expect({ ...a, events: [], entities: [] }).toEqual(b);
+    expect(a.entities.length).toBeGreaterThan(1);
   });
 
   it('build mạnh thắng, build yếu thua', () => {

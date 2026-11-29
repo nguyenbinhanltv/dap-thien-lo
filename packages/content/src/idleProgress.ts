@@ -5,35 +5,32 @@
 // tới khi qua Ải Chủ Đột Phá. Chưa mô hình: cường hóa, ngọc, bộ trang bị, Bế Quan, Tháp, PvP.
 import fs from 'node:fs';
 import {
-  QUALITY_COUNT,
+  applyReward as applyRewardShared,
+  forgeAll as forgeAllShared,
   hashSeed,
+  kmAuto,
+  levelGates,
+  levelUp as levelUpShared,
   makeRng,
-  xpNeed,
+  newCharState,
+  rewardScale,
+  stageUnlocked as stageUnlockedShared,
   type IdleBattleResult,
-  type IdleBlueprintDef,
-  type IdleStageDef,
   type IdleBuild,
+  type IdleCharState,
+  type IdleStageDef,
 } from '@dtl/shared';
-import { IDLE_BLUEPRINTS, IDLE_BOSSES, IDLE_STAGES } from './idle';
-import { bossRun, refBuild, stageBattle, itemPoints, type GearItem, type RefMeridian } from './idleBuild';
+import { ITEM_SYS } from './index';
+import { IDLE_BOSSES, IDLE_DATA, IDLE_STAGES } from './idle';
+import { bossRun, refBuild, stageBattle, type IdleMeridian } from './idleBuild';
 import { lcOf, requiredScale } from './idleBalance';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
 export const OFFLINE_CAP_SEC = 8 * 3600;
 const RUN_OVERHEAD_SEC = 3;
-const FORGE_ORDER = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
-/** Cấp chặn ở cuối đại cảnh giới → Ải Chủ Đột Phá phải qua mới đi tiếp. */
-const LEVEL_GATE: Record<number, string> = { 15: 'ac_nk_7', 19: 'ac_tc_2' };
-const MAX_SIM_LEVEL = 23;
-const KM_COST0 = 60;
-const KM_GROWTH = 1.1;
-const realmStartLevel = (r: number): number => [1, 16, 20, 24, 28, 32, 36, 40, 44][r] ?? 1;
-const realmOfLevel = (lv: number): number => {
-  let r = 0;
-  for (let i = 0; i < 9; i++) if (lv >= realmStartLevel(i)) r = i;
-  return r;
-};
+const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
+const GATES = levelGates(IDLE_DATA);
 
 export interface Login {
   hour: number;
@@ -67,17 +64,7 @@ export interface Milestone {
   lc: number;
 }
 
-interface State {
-  path: string;
-  level: number;
-  tuVi: number;
-  linhThach: number;
-  ores: Record<string, number>;
-  shards: Record<string, number>;
-  items: Record<string, GearItem>;
-  km: RefMeridian;
-  best: Record<string, number>;
-  bossDone: Set<string>;
+interface State extends IdleCharState {
   target: Target | null;
   dirty: boolean;
   runs: number;
@@ -88,175 +75,14 @@ interface State {
   activeSec: number;
 }
 
-const bpFor = (slot: string, realm: number): IdleBlueprintDef | undefined => IDLE_BLUEPRINTS.find((b) => b.slot === slot && b.realm === realm);
-
-/** Cấp Đồ Phổ từ số mảnh: 0 = chưa mở; k ≥ 1 theo `unlockShards` và `levelShards`. */
-function bpLevel(bp: IdleBlueprintDef, shards: number): number {
-  if (shards < bp.unlockShards) return 0;
-  let left = shards - bp.unlockShards;
-  let lv = 1;
-  for (const need of bp.levelShards) {
-    if (left < need) break;
-    left -= need;
-    lv++;
-  }
-  return lv;
-}
-
-const newState = (path: string): State => ({
-  path,
-  level: 1,
-  tuVi: 0,
-  linhThach: 0,
-  ores: {},
-  shards: {},
-  items: Object.fromEntries(FORGE_ORDER.map((slot) => [slot, { slot, q: 0 as const, ilvl: 1, bp: 1 }])),
-  km: { cong: 0, thu: 0, menh: 0 },
-  best: {},
-  bossDone: new Set(),
-  target: null,
-  dirty: true,
-  runs: 0,
-  forges: 0,
-  bossTries: 0,
-  drops: 0,
-  time: 0,
-  activeSec: 0,
-});
+const newState = (path: string): State => ({ ...newCharState(path, 0), target: null, dirty: true, runs: 0, forges: 0, bossTries: 0, drops: 0, time: 0, activeSec: 0 });
 
 const buildOf = (st: State): IdleBuild => refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km);
 
-const rewardScale = (stage: IdleStageDef, tier: number): number => Math.pow(stage.rewardGrowth, tier - 1);
+const applyReward = (st: State, r: Parameters<typeof applyRewardShared>[2], times: number, scale: number, rng: () => number): void =>
+  applyRewardShared(st, ITEM_SYS, r, times, scale, rng, ORE_BY_REALM);
 
-/** Trang bị rơi: mỗi món ô ngẫu nhiên, ilvl = cấp hiện tại; mặc nếu tốt hơn, không thì phân giải ra Khoáng của cảnh giới. */
-function rollDrops(st: State, drop: { chance: number; weights: number[] }, times: number, rng: () => number): void {
-  const e = drop.chance * times;
-  const n = Math.floor(e) + (rng() < e - Math.floor(e) ? 1 : 0);
-  const sum = drop.weights.reduce((a, c) => a + c, 0);
-  for (let i = 0; i < n; i++) {
-    let r = rng() * sum;
-    let q = 0;
-    for (let k = 0; k < drop.weights.length; k++) {
-      r -= drop.weights[k] as number;
-      if (r <= 0) {
-        q = k;
-        break;
-      }
-    }
-    const slot = FORGE_ORDER[Math.floor(rng() * FORGE_ORDER.length)] as string;
-    const cand: GearItem = { slot, q: q as 0 | 1 | 2 | 3 | 4 | 5, ilvl: st.level, bp: 1 };
-    if (itemValue(cand, st.level) > itemValue(st.items[slot] as GearItem, st.level)) {
-      st.items[slot] = cand;
-      st.drops++;
-    } else {
-      const ore = IDLE_ORES_BY_REALM[realmOfLevel(st.level)] as string;
-      st.ores[ore] = (st.ores[ore] ?? 0) + 3;
-    }
-  }
-}
-
-function applyReward(st: State, r: { tuVi?: number; linhThach?: number; ores?: Record<string, [number, number]>; shards?: Record<string, number>; drop?: { chance: number; weights: number[] } }, times: number, scale: number, rng: () => number): void {
-  if (r.drop) rollDrops(st, r.drop, times, rng);
-  st.tuVi += (r.tuVi ?? 0) * scale * times;
-  st.linhThach += (r.linhThach ?? 0) * scale * times;
-  for (const [id, [lo, hi]] of Object.entries(r.ores ?? {})) st.ores[id] = (st.ores[id] ?? 0) + ((lo + hi) / 2) * times;
-  for (const [id, p] of Object.entries(r.shards ?? {})) {
-    const e = p * times;
-    st.shards[id] = (st.shards[id] ?? 0) + Math.floor(e) + (rng() < e - Math.floor(e) ? 1 : 0);
-  }
-}
-
-function pickQuality(bp: IdleBlueprintDef, lv: number, rng: () => number): 0 | 1 | 2 | 3 | 4 | 5 {
-  const w = bp.qualityWeights.map((x, q) => x * Math.exp(bp.qualityShiftPerLevel * Math.max(0, lv - 1) * q));
-  const sum = w.reduce((a, c) => a + c, 0);
-  let r = rng() * sum;
-  for (let q = 0; q < QUALITY_COUNT; q++) {
-    r -= w[q] as number;
-    if (r <= 0) return q as 0 | 1 | 2 | 3 | 4 | 5;
-  }
-  return 0;
-}
-
-const itemValue = (it: GearItem, level: number): number => {
-  const p = itemPoints(it, level);
-  return p.atk + p.def + p.hp / 8 + p.mp / 4;
-};
-
-/** Rèn tự động: ô yếu nhất trước; dừng khi hết nguyên liệu/Linh Thạch. Trả số món rèn. */
-function forgeAll(st: State, rng: () => number): number {
-  let n = 0;
-  for (let guard = 0; guard < 400; guard++) {
-    const slots = FORGE_ORDER.slice().sort((a, b) => itemValue(st.items[a] as GearItem, st.level) - itemValue(st.items[b] as GearItem, st.level));
-    let did = false;
-    for (const slot of slots) {
-      const realm = realmOfLevel(st.level);
-      // Đồ Phổ cảnh giới hiện tại nếu đã mở, không thì cảnh giới thấp hơn gần nhất đã mở
-      let bp: IdleBlueprintDef | undefined;
-      let lv = 0;
-      for (let r = realm; r >= 0 && !bp; r--) {
-        const c = bpFor(slot, r);
-        const l = c ? bpLevel(c, st.shards[c.id] ?? 0) : 0;
-        if (c && l > 0) {
-          bp = c;
-          lv = l;
-        }
-      }
-      if (!bp) continue;
-      const step = Math.max(1, st.level - realmStartLevel(bp.realm) + 1);
-      const ore = Math.ceil(bp.oreCost.base * Math.pow(bp.oreCost.growth, step - 1));
-      const lt = Math.ceil(bp.linhThachCost.base * Math.pow(bp.linhThachCost.growth, step - 1));
-      if ((st.ores[bp.ore] ?? 0) < ore || st.linhThach < lt) continue;
-      st.ores[bp.ore] = (st.ores[bp.ore] ?? 0) - ore;
-      st.linhThach -= lt;
-      const q = pickQuality(bp, lv, rng);
-      const cand: GearItem = { slot, q, ilvl: st.level, bp: lv };
-      if (itemValue(cand, st.level) > itemValue(st.items[slot] as GearItem, st.level)) st.items[slot] = cand;
-      n++;
-      did = true;
-      break;
-    }
-    if (!did) break;
-  }
-  st.forges += n;
-  return n;
-}
-
-const IDLE_ORES_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
-
-const kmCap = (st: State): number => 10 * (realmOfLevel(st.level) + 1);
-
-/** Kinh Mạch: tiêu Linh Thạch dư (giữ dự trữ cho lần rèn kế) vào tuyến thấp nhất còn dưới trần. */
-function spendKinhMach(st: State): boolean {
-  let changed = false;
-  for (let guard = 0; guard < 500; guard++) {
-    const lines = (['cong', 'thu', 'menh'] as const).slice().sort((a, b) => st.km[a] - st.km[b]);
-    const line = lines.find((l) => st.km[l] < kmCap(st));
-    if (!line) break;
-    const cost = Math.ceil(KM_COST0 * Math.pow(KM_GROWTH, st.km[line]));
-    const reserve = 150 * Math.pow(1.15, Math.max(0, st.level - realmStartLevel(realmOfLevel(st.level))));
-    if (st.linhThach - cost < reserve) break;
-    st.linhThach -= cost;
-    st.km[line]++;
-    changed = true;
-  }
-  return changed;
-}
-
-function levelUp(st: State): boolean {
-  let up = false;
-  for (;;) {
-    const gate = LEVEL_GATE[st.level];
-    if (st.level >= MAX_SIM_LEVEL || (gate && !st.bossDone.has(gate))) break;
-    const need = xpNeed(st.level);
-    if (st.tuVi < need) break;
-    st.tuVi -= need;
-    st.level++;
-    up = true;
-  }
-  return up;
-}
-
-const stageUnlocked = (st: State, s: IdleStageDef): boolean => !s.requires || st.bossDone.has(IDLE_BOSSES.find((b) => b.stage === s.requires)?.id ?? '');
+const stageUnlocked = (st: State, s: IdleStageDef): boolean => stageUnlockedShared(st, IDLE_DATA, s);
 
 const wins = (b: IdleBuild, s: IdleStageDef, t: number, tag: string): { ok: boolean; sec: number } => {
   let sec = 0;
@@ -302,14 +128,14 @@ function pickTarget(st: State): Target | null {
 function manage(st: State, rng: () => number): void {
   for (let guard = 0; guard < 20; guard++) {
     let changed = false;
-    if (levelUp(st)) changed = true;
-    if (forgeAll(st, rng) > 0) changed = true;
-    if (spendKinhMach(st)) changed = true;
+    if (levelUpShared(st, GATES)) changed = true;
+    { const n = forgeAllShared(st, IDLE_DATA, ITEM_SYS, rng); st.forges += n; if (n > 0) changed = true; }
+    if (kmAuto(st)) changed = true;
     // Ải Chủ: khi đã thắng Tầng cuối của Ải
     for (const s of IDLE_STAGES) {
       if (!stageUnlocked(st, s)) continue;
       for (const bid of s.bosses) {
-        if (st.bossDone.has(bid) || (st.best[s.id] ?? 0) < s.tiers) continue;
+        if (st.bossDone.includes(bid) || (st.best[s.id] ?? 0) < s.tiers) continue;
         const bo = IDLE_BOSSES.find((x) => x.id === bid);
         if (!bo) continue;
         const b = buildOf(st);
@@ -317,7 +143,7 @@ function manage(st: State, rng: () => number): void {
         for (let i = 0; i < 3; i++) if (bossRun(b, s.id, bo.tier, hashSeed('boss', bid, st.level, i))?.winner === 'A') ok++;
         if (ok >= 3) {
           st.bossTries++;
-          st.bossDone.add(bid);
+          st.bossDone.push(bid);
           applyReward(st, bo.firstClear, 1, 1, rng);
           changed = true;
         }
@@ -357,7 +183,7 @@ export interface ProfileResult {
   forges: number;
   drops: number;
   avgQ: number;
-  km: RefMeridian;
+  km: IdleMeridian;
   bosses: string[];
   activeHours: number;
   /** Ải Chủ đang chặn (chưa qua) và LC hiện có so với LC khuyến nghị. */
@@ -411,7 +237,7 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
   let blocker: ProfileResult['blocker'];
   for (const s of IDLE_STAGES) {
     if (!stageUnlocked(st, s) || (st.best[s.id] ?? 0) < s.tiers) continue;
-    const bo = IDLE_BOSSES.find((x) => x.stage === s.id && !st.bossDone.has(x.id));
+    const bo = IDLE_BOSSES.find((x) => x.stage === s.id && !st.bossDone.includes(x.id));
     if (!bo) continue;
     const b = buildOf(st);
     const lc = lcOf(b).lc;
@@ -446,7 +272,7 @@ if (process.argv[1]?.endsWith('idleProgress.ts')) {
   const results = names.map((p) => simulateProfile(p, { days, path, seed }));
   console.log(`idle:progress — ${path}, ${days} ngày`);
   for (const r of results) {
-    console.log(`\n== ${r.profile}: cấp cuối ${r.finalLevel}, ${r.runs} trận, ${r.forges} món rèn, ${r.drops} món rơi mặc, phẩm chất TB ${r.avgQ.toFixed(2)}, Kinh Mạch ${JSON.stringify(r.km)}, Ải Chủ đã qua ${r.bosses.length}, chủ động ${r.activeHours.toFixed(1)} giờ`);
+    console.log(`\n== ${r.profile}: cấp cuối ${r.finalLevel}, ${r.runs} trận, ${r.forges} món rèn, phẩm chất TB ${r.avgQ.toFixed(2)}, Kinh Mạch ${JSON.stringify(r.km)}, Ải Chủ đã qua ${r.bosses.length}, chủ động ${r.activeHours.toFixed(1)} giờ`);
     if (r.blocker) console.log(`   chặn bởi ${r.blocker.boss}: LC ${r.blocker.lc.toFixed(0)} / khuyến nghị ${r.blocker.lcRec.toFixed(0)}`);
     console.log('cấp   ngày   giờ chủ động   LC');
     for (const m of r.milestones.filter((x) => MILESTONE_LEVELS.includes(x.level)))
