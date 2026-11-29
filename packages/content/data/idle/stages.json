@@ -73,8 +73,8 @@
       }
     ],
     "reward": {
-      "tuVi": 5,
-      "linhThach": 11,
+      "tuVi": 0,
+      "linhThach": 3,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -82,8 +82,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -165,8 +171,8 @@
       }
     ],
     "reward": {
-      "tuVi": 45,
-      "linhThach": 17,
+      "tuVi": 2,
+      "linhThach": 5,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -174,8 +180,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -258,8 +270,8 @@
       }
     ],
     "reward": {
-      "tuVi": 125,
-      "linhThach": 23,
+      "tuVi": 5,
+      "linhThach": 7,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -267,8 +279,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -351,8 +369,8 @@
       }
     ],
     "reward": {
-      "tuVi": 245,
-      "linhThach": 29,
+      "tuVi": 9,
+      "linhThach": 9,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -360,8 +378,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -444,8 +468,8 @@
       }
     ],
     "reward": {
-      "tuVi": 405,
-      "linhThach": 35,
+      "tuVi": 15,
+      "linhThach": 11,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -453,8 +477,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -537,8 +567,8 @@
       }
     ],
     "reward": {
-      "tuVi": 605,
-      "linhThach": 41,
+      "tuVi": 22,
+      "linhThach": 13,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -546,8 +576,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -630,8 +666,8 @@
       }
     ],
     "reward": {
-      "tuVi": 845,
-      "linhThach": 47,
+      "tuVi": 30,
+      "linhThach": 15,
       "ores": {
         "kt_thanh_mach": [
           1,
@@ -639,8 +675,14 @@
         ]
       },
       "shards": {
-        "dp_kiem_thanh_mach": 0.03,
-        "dp_bao_thanh_mach": 0.03
+        "dp_weapon_r0": 0.06,
+        "dp_robe_r0": 0.06,
+        "dp_bracer_r0": 0.06,
+        "dp_boots_r0": 0.06,
+        "dp_belt_r0": 0.06,
+        "dp_jade_r0": 0.06,
+        "dp_ring_r0": 0.06,
+        "dp_head_r0": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -723,8 +765,8 @@
       }
     ],
     "reward": {
-      "tuVi": 3111,
-      "linhThach": 56,
+      "tuVi": 29,
+      "linhThach": 18,
       "ores": {
         "kt_huyen_thiet": [
           1,
@@ -732,7 +774,14 @@
         ]
       },
       "shards": {
-        "dp_ho_uyen_huyen_thiet": 0.03
+        "dp_weapon_r1": 0.06,
+        "dp_robe_r1": 0.06,
+        "dp_bracer_r1": 0.06,
+        "dp_boots_r1": 0.06,
+        "dp_belt_r1": 0.06,
+        "dp_jade_r1": 0.06,
+        "dp_ring_r1": 0.06,
+        "dp_head_r1": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -815,8 +864,8 @@
       }
     ],
     "reward": {
-      "tuVi": 3444,
-      "linhThach": 62,
+      "tuVi": 33,
+      "linhThach": 20,
       "ores": {
         "kt_huyen_thiet": [
           1,
@@ -824,7 +873,14 @@
         ]
       },
       "shards": {
-        "dp_ho_uyen_huyen_thiet": 0.03
+        "dp_weapon_r1": 0.06,
+        "dp_robe_r1": 0.06,
+        "dp_bracer_r1": 0.06,
+        "dp_boots_r1": 0.06,
+        "dp_belt_r1": 0.06,
+        "dp_jade_r1": 0.06,
+        "dp_ring_r1": 0.06,
+        "dp_head_r1": 0.06
       }
     },
     "rewardGrowth": 1.05,
@@ -907,16 +963,23 @@
       }
     ],
     "reward": {
-      "tuVi": 5694,
-      "linhThach": 68,
+      "tuVi": 39,
+      "linhThach": 22,
       "ores": {
-        "kt_huyen_thiet": [
+        "kt_xich_luyen": [
           1,
           2
         ]
       },
       "shards": {
-        "dp_ho_uyen_huyen_thiet": 0.03
+        "dp_weapon_r2": 0.06,
+        "dp_robe_r2": 0.06,
+        "dp_bracer_r2": 0.06,
+        "dp_boots_r2": 0.06,
+        "dp_belt_r2": 0.06,
+        "dp_jade_r2": 0.06,
+        "dp_ring_r2": 0.06,
+        "dp_head_r2": 0.06
       }
     },
     "rewardGrowth": 1.05,

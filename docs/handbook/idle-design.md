@@ -239,6 +239,18 @@ Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đ�
 
 `pnpm idle:progress` (P2) mô phỏng người chơi theo hồ sơ hành vi (chăm 3 lần/ngày, lười 1 lần/ngày…) và so với bảng trên, sai số cho phép ±25%.
 
+### 12.1 Kết quả mô phỏng P2 (khởi điểm, chờ duyệt G2)
+
+`pnpm idle:progress [--profile=cham|vua|luoi|all --days=40 --path=kiem_tu|the_tu]` và `pnpm idle:report --out=<file.md>` (bảng đầy đủ). Hồ sơ: chăm (4 lần/ngày, 45 phút chủ động), vừa (2 lần, 25 phút), lười (1 lần, 5 phút); offline 8 giờ mỗi lần đăng nhập, hiệu suất 100%.
+
+| Mốc (Kiếm tu) | chăm | vừa | lười |
+| --- | --- | --- | --- |
+| Ngưng Khí 15 | 2,8 ngày (1,8 giờ chủ động) | 3,9 ngày | 9,8 ngày |
+| Trúc Cơ (cấp 19) | 4,8 ngày | 6,9 ngày | 16,8 ngày |
+| Kết Đan (cấp 20+) | 9,3 ngày | ≈ 7–10 ngày | chưa tới |
+
+Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Phát hiện cần quyết ở G2: (1) offline 100% làm hồ sơ chăm gần như cày liên tục cả ngày nên chênh lệch chăm/lười chủ yếu là số lần đăng nhập, không phải số giờ chủ động; (2) Thể tu (HP/DEF ×1,5, ATK ×0,95) vẫn kẹt ở Ải Chủ Trúc Cơ 1 vì thiếu DPS trước khi enrage: cần chỉnh enrage hoặc cho Thể tu sát thương phản/độc; (3) trang bị rơi chưa mô hình nên phẩm chất trung bình thấp, sức mạnh chủ yếu tăng theo cảnh giới và Kinh Mạch.
+
 ## 13. Trình bày
 
 - Camera Thiên Nhãn giữ (FOV 32°, nghiêng 52°, khoảng cách ~20 m, khóa góc) cộng "đạo diễn": lia theo mục tiêu bị đánh, nhích gần khi tuyệt chiêu (cut-in 0,6 s), kéo xa khi cả đợt vào. Không xoay/zoom.
@@ -274,7 +286,7 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 
 ## 16. Còn mở cho P2
 
-1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance`.
+1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance` (đã có bản khởi điểm, xem 12.1; G2 duyệt).
 2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): hai ý có thể tái dùng là giảm dần hiệu lực khống chế và bị động chọn theo bậc 12/20/28, **quy đổi sang tick**; phần nạp/giữ, phản đòn, cửa nối không dùng.
 3. Xung đột tên `Đan Lô` (công trình P7) với chiêu `skl_dan_lo`.
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.

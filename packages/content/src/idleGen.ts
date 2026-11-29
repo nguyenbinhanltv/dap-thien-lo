@@ -1,5 +1,5 @@
 // Sinh data/idle/{stages,bosses,tactics}.json cho bản mẫu P2 (10 Ải, mỗi Ải 10 Tầng, một Ải Chủ ở Tầng 10, Kiếm tu + Thể tu).
-// Chạy: pnpm idle:gen (ghi đè ba file; ores.json và blueprints.json viết tay). Số liệu thưởng tính từ `xpNeed` để dễ chỉnh khi cân bằng.
+// Chạy: pnpm idle:gen (ghi đè mọi file data/idle). Số liệu thưởng tính từ `xpNeed` để dễ chỉnh khi cân bằng.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { xpNeed } from '@dtl/shared';
@@ -30,13 +30,20 @@ const SEEDS: StageSeed[] = [
 ];
 
 const TIERS = 10;
-const BPS = ['dp_kiem_thanh_mach', 'dp_bao_thanh_mach', 'dp_ho_uyen_huyen_thiet'];
+/** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
+const TU_VI_DIV_BY_REALM = [500, 1900, 2600];
+const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen'];
+const SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
+const bpId = (slot: string, realm: number): string => `dp_${slot}_r${realm}`;
+const REALM_BPS = (realm: number): string[] => SLOTS.map((sl) => bpId(sl, realm));
+/** Xác suất rơi một mảnh Đồ Phổ mỗi lần thắng, cho mỗi Đồ Phổ của cảnh giới (tầng 1). */
+const SHARD_P = 0.06;
 const group = (enemy: string, count: number, row: 'front' | 'back', arriveSec: number) => ({ enemy, count, row, arriveSec });
 
 const stages = SEEDS.map((s, i) => {
   const [a, b] = s.names;
   const lv = s.level;
-  const bp = s.realm === 0 ? BPS.slice(0, 2) : BPS.slice(2);
+  const bp = REALM_BPS(s.realm);
   return {
     id: s.id,
     realm: s.realm,
@@ -53,10 +60,10 @@ const stages = SEEDS.map((s, i) => {
       { groups: [group(s.elite, 1, 'front', 3)], elite: true },
     ],
     reward: {
-      tuVi: Math.round(xpNeed(lv) / 18),
-      linhThach: 8 + 3 * lv,
-      ores: { [s.ore]: [1, 2] },
-      shards: Object.fromEntries(bp.map((id) => [id, 0.03])),
+      tuVi: Math.round(xpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)),
+      linhThach: 2 + lv,
+      ores: { [ORES[s.realm] as string]: [1, 2] },
+      shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),
     },
     rewardGrowth: 1.05,
     bosses: [s.bossId],
@@ -75,9 +82,30 @@ const bosses = SEEDS.map((s, i) => ({
   enrageRamp: 0.05,
   mechanics: i % 2 === 1 ? [{ kind: 'shield', atHpFrac: 0.5, value: 0.15 }] : i % 3 === 2 ? [{ kind: 'heal', atHpFrac: 0.3, value: 0.08 }] : [],
   breakthrough: !!s.breakthrough,
-  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [s.ore]: [4, 6] } },
-  repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20), linhThach: 15 + 3 * s.level },
+  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] } },
+  repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
 }));
+
+const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30][realm] }));
+const blueprints = ORES.flatMap((ore, realm) =>
+  SLOTS.map((slot) => ({
+    id: bpId(slot, realm),
+    slot,
+    realm,
+    ...(slot === 'weapon' ? { element: 'kim' } : {}),
+    unlockShards: 3,
+    levelShards: [3, 5, 8, 12],
+    maxLevel: 5,
+    baseMul: 1.0,
+    levelMul: 0.12,
+    qualityWeights: [60, 28, 9, 2.5, 0.5, 0],
+    qualityShiftPerLevel: 0.06,
+    ore,
+    oreCost: { base: 100, growth: 1.12 },
+    linhThachCost: { base: 40, growth: 1.15 },
+    forgeSeconds: 30,
+  })),
+);
 
 const rule = (slot: number, skill: string, when: Record<string, unknown>) => ({ slot, skill, when });
 const tactics = [
@@ -107,6 +135,8 @@ const tactics = [
 
 const dir = fileURLToPath(new URL('../data/idle/', import.meta.url));
 const w = (n: string, o: unknown): void => fs.writeFileSync(dir + n + '.json', JSON.stringify(o, null, 2) + '\n');
+w('ores', ores);
+w('blueprints', blueprints);
 w('stages', stages);
 w('bosses', bosses);
 w('tactics', tactics);
