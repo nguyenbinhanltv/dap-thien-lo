@@ -14,7 +14,6 @@ import type {
   RecapMsg,
   SpiritHit,
   WardrobeMsg,
-  KieuBoardMsg,
 } from '@dtl/shared';
 import { duckHold, sfx } from '../game/audio/audio';
 import { readPct } from '../game/camera/shake';
@@ -251,8 +250,6 @@ interface UIState {
   equip: Equipment;
   /** Tủ ngoại trang của mình (`S.WARDROBE`): món đã mở khóa và lựa chọn đang áp dụng. */
   wardrobe: WardrobeMsg;
-  /** Bảng Thiên Lộ (`S.KIEU_BOARD`), null = chưa xin. */
-  kieuBoard: KieuBoardMsg | null;
   hp: number;
   mhp: number;
   mp: number;
@@ -282,16 +279,6 @@ interface UIState {
   nguHanh: { e: number; at: number } | null;
   /** Trấn Giới Bia sáng của Nhật Thực Kiếp (mặt nạ bit 0..4); -1 = không trong kiếp này. */
   steles: number;
-  /**
-   * Thiên Nhân Ngũ Suy (TN-4): thanh suy khí của ải đang chạy (`id` = cơ chế `suy_*`, `mode`/`until` = nhịp tĩnh/phá vọng hoặc điều tức),
-   * mốc ngưng thần hồi xong, mốc đợt lôi ẩn đang tụ sẽ nổ, mặt nạ Thọ Đăng đang cháy. Chỉ là lớp hình, luật ở server.
-   */
-  suy: { id: string; pg: number; mode: number; until: number } | null;
-  suyCdUntil: number;
-  suyWaveUntil: number;
-  suyLamps: number;
-  /** Huyền Kiếp (TN-6): dấu `hkmark` gần nhất của chính mình cần cho dòng nhắc (loại, trạng thái `pg`, số `n`/`lv`, mốc hết hạn, cửa sổ `r`). Chỉ là lớp hình. */
-  hkMark: { s: string; pg: number; n: number; lv: number; until: number; r: number } | null;
   cloneUntil: number;
   /** Kiếp đang độ (id trong `tribulations.json`) để HUD đọc pha. */
   tribId: string;
@@ -397,7 +384,6 @@ export const useUI = create<UIState>(() => ({
   inv: [],
   equip: {},
   wardrobe: { owned: [], look: { over: {} } },
-  kieuBoard: null,
   hp: 1,
   mhp: 1,
   mp: 0,
@@ -421,11 +407,6 @@ export const useUI = create<UIState>(() => ({
   steles: -1,
   cloneUntil: 0,
   tribId: 'truc_co',
-  suy: null,
-  suyCdUntil: 0,
-  suyWaveUntil: 0,
-  suyLamps: -1,
-  hkMark: null,
   bossLine: null,
   chapter: null,
   cine: null,

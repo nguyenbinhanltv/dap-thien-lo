@@ -5,6 +5,7 @@ import {
   idleEnemyFrom,
   idleMarkFrom,
   idleSkillFrom,
+  type IdleEnemy,
   simulateBattle,
   type IdleBattleInput,
   type IdleBattleResult,
@@ -44,6 +45,7 @@ export interface RefGear {
 export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
   the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
+  loi_tu: { atk: 1.15, hp: 1.0, def: 1.0, reflect: 0 },
   dan_su: { atk: 1.3, hp: 1.1, def: 1.1, reflect: 0 },
 };
 
@@ -144,6 +146,13 @@ export function stageWaves(stage: IdleStageDef, tier: number): IdleWave[] {
   }));
 }
 
+/** Quái triệu tập của Ải Chủ có cơ chế `summon`: quái thường đầu tiên của Ải, ở cấp Tầng đó. */
+function summonRules(stage: IdleStageDef, tier: number, mechanics: { kind: string }[]): { summon?: IdleEnemy } {
+  if (!mechanics.some((m) => m.kind === 'summon')) return {};
+  const m = MONSTER.get(stage.waves[0]?.groups[0]?.enemy ?? '');
+  return m ? { summon: idleEnemyFrom(m, stage.enemyLevel, stage.levelPerTier, stage.growth, tier) } : {};
+}
+
 /** Trận Ải Chủ của Ải ở Tầng `tier` (một đợt: boss). */
 export function bossBattle(stageId: string, tier: number): { waves: IdleWave[]; boss: IdleBossRules } | null {
   const stage = stageById(stageId);
@@ -156,7 +165,7 @@ export function bossBattle(stageId: string, tier: number): { waves: IdleWave[]; 
   en.boss = true;
   return {
     waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }],
-    boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics },
+    boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics, ...summonRules(stage, tier, b.mechanics) },
   };
 }
 
@@ -177,7 +186,7 @@ export function towerBattle(floor: number): { sideB: { waves: IdleWave[]; boss?:
     en.hp = Math.round(en.hp * b.hpMul);
     en.atk = Math.round(en.atk * b.atkMul);
     en.boss = true;
-    return { stage, sideB: { waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }], boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics } } };
+    return { stage, sideB: { waves: [{ groups: [{ enemy: en, count: 1, row: 'front', arriveSec: 2 }] }], boss: { enrageSec: b.enrageSec, enrageRamp: b.enrageRamp, mechanics: b.mechanics, ...summonRules(stage, tier, b.mechanics) } } };
   }
   const all = stageWaves(stage, tier);
   const wave = kind === 'elite' ? all.find((_, i) => stage.waves[i]?.elite) : all[towerWaveIdx(floor) % Math.max(1, all.filter((_, i) => !stage.waves[i]?.elite).length)];

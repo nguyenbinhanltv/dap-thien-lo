@@ -36,6 +36,23 @@ describe('idle: build tham chiếu', () => {
     expect(stageBattle(weak, 'ai_tc_2', 15, 7).stats.casts.skl_hoi_xuan_quyet ?? 0).toBeGreaterThan(0);
   });
 
+  it('Ải Chủ Nguyên Anh có cơ chế riêng: triệu tập quái, xóa khiên, cuồng nộ', () => {
+    const sb = bossBattle('ai_na_2', 10);
+    expect(sb?.boss.mechanics.map((m) => m.kind)).toEqual(['summon', 'buff_purge', 'enrage_dmg']);
+    expect(sb?.boss.summon?.id).toBe('mon_tan_chung');
+    const b = refBuild('kiem_tu', 27, { q: 3, plus: 3 });
+    const r = simulateBattle({ seed: 5, sideA: b, sideB: sb!, maxSec: 120 });
+    const kinds = new Set(r.events.filter((e) => e.e === 'mech').map((e) => e.s));
+    expect(kinds.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Lôi tu: ult sát thương mở ở cấp 8, Pháp Lệnh gồm AoE/tia/đòn ký', () => {
+    const b = refBuild('loi_tu', 20, { q: 2, plus: 0 });
+    expect(b.ult?.skill).toBe('skl_cuu_tieu_thien_loi');
+    expect(b.tactics.map((r) => r.skill)).toEqual(['skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_loi_an_kich']);
+    expect(stageBattle(b, 'ai_kd_1', 1, 9).winner).toBe('A');
+  });
+
   it('Thể tu có ult guard và chỉ số tăng theo cấp và phẩm chất', () => {
     const b = refBuild('the_tu', 8, { q: 2, plus: 0 });
     expect(b.ult?.skill).toBe('skl_kim_cuong_bat_hoai');

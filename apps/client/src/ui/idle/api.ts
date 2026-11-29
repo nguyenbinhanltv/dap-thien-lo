@@ -9,7 +9,7 @@ import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
-  pathChangeCost,
+  IDLE_PATHS,
   applyReward,
   bossAt,
   canEnter,
@@ -106,6 +106,8 @@ export interface IdleApi {
 }
 
 const GATES = levelGates(IDLE_DATA);
+/** Bản cục bộ (demo) bỏ qua vốn khởi đầu 600 Linh Thạch/Khoáng: "mới" = cấp 1, chưa cày, chưa qua Ải/Ải Chủ. Server dùng `isFreshIdleChar` chặt hơn. */
+const localFresh = (st: IdleCharState): boolean => st.level === 1 && !st.farm && Object.keys(st.best).length === 0 && st.bossDone.length === 0;
 const fail = (err: IdleErr): { ok: false; err: IdleErr } => ({ ok: false, err });
 
 export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleCharState): SyncIdleApi {
@@ -139,7 +141,8 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
-      pathChange: { options: ['kiem_tu', 'the_tu', 'dan_su'], free: (st.pathChanges ?? 0) <= 0, cost: pathChangeCost(st.pathChanges ?? 0, st.level) },
+      pathLocked: !localFresh(st),
+      pathChange: { options: [...IDLE_PATHS], free: localFresh(st), cost: 0 },
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
       lc: powerOf(b),
       now: now(),
@@ -201,8 +204,11 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
     },
     battle: () => last,
     setPath(path) {
-      if (st.level > 1 || st.farm || Object.keys(st.best).length > 0 || st.bossDone.length > 0) return fail('bad_msg');
-      commit({ ...newCharState(path, now()), linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+      // Giống server: chỉ khi nhân vật còn mới; sau đó hướng tu bị khóa.
+      if (!(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
+      if (path === st.path) return fail('same_path');
+      if (!localFresh(st)) return fail('path_locked');
+      commit({ ...st, path, tactics: [], ult: undefined });
       return { ok: true };
     },
     forge(slot, count) {

@@ -17,8 +17,8 @@ export const realmOfLevel = (lv: number): number => {
   return r;
 };
 export const realmStartLevel = (r: number): number => IDLE_REALM_START[r] ?? 1;
-/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Kết Đan 23). */
-export const IDLE_SIM_MAX_LEVEL = 23;
+/** Trần cấp mô phỏng/dữ liệu mẫu hiện có (P2: tới Nguyên Anh 27). */
+export const IDLE_SIM_MAX_LEVEL = 27;
 
 export const KM_COST0 = 60;
 export const KM_GROWTH = 1.1;
@@ -52,8 +52,6 @@ export interface IdleCharState {
   farm: { stage: string; tier: number; batch: number } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa và toàn thời (không có = chưa leo). */
   tower?: IdleTowerState;
-  /** Số lần đã đổi hướng tu (0/không có: chưa chọn chính thức, lần chọn đầu miễn phí). */
-  pathChanges?: number;
   lastSettleTs: number;
 }
 
@@ -273,8 +271,32 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 }
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
-/** Giá đổi hướng tu (Linh Thạch): lần chọn đầu miễn phí; lần thứ n (n ≥ 1 lần đã đổi) tốn `300 × n × (cấp + 1)`. */
-export const pathChangeCost = (changes: number, level: number): number => (changes <= 0 ? 0 : 300 * changes * (level + 1));
+/** Các hướng tu chơi được (SSOT cho server, client, bot). */
+export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu'] as const;
+export type IdlePathId = (typeof IDLE_PATHS)[number];
+
+/**
+ * Nhân vật còn "mới": cấp 1, chưa đánh/rèn/nhận gì. Chỉ lúc này mới được chọn hướng tu (`idle.path`); sau đó hướng tu bị khóa.
+ * Không có tiền, Khoáng, mảnh Đồ Phổ, kỷ lục Ải/Tháp, Ải Chủ, cày; trang bị còn mặc định; Kinh Mạch chưa nâng.
+ */
+export function isFreshIdleChar(st: IdleCharState): boolean {
+  const base = newCharState(st.path, 0);
+  return (
+    st.level === 1 &&
+    st.tuVi === 0 &&
+    st.linhThach === 0 &&
+    Object.keys(st.ores).length === 0 &&
+    Object.keys(st.shards).length === 0 &&
+    Object.keys(st.best).length === 0 &&
+    st.bossDone.length === 0 &&
+    !st.farm &&
+    !st.tower &&
+    st.km.cong === 0 &&
+    st.km.thu === 0 &&
+    st.km.menh === 0 &&
+    JSON.stringify(st.items) === JSON.stringify(base.items)
+  );
+}
 
 export const kmCost = (k: number): number => Math.ceil(KM_COST0 * Math.pow(KM_GROWTH, k));
 

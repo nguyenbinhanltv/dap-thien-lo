@@ -126,9 +126,8 @@ const xfers = (p: Ent) => sent.filter((s) => s.type === S.TRANSFER && s.to === p
 
 describe('dữ liệu tribulations.json', () => {
   it('tám kiếp mở ra từ tám đại viên mãn, pha liền mạch tới hết thời lượng', () => {
-    // Kiếp chuỗi (Thiên Nhân Ngũ Suy TN-4, Huyền Kiếp TN-6) chưa gắn vào thang cấp: kiểm riêng ở tribsuy.test.ts / tribhuyen.test.ts.
     const ids = TRIB_IDS.filter((i) => !TRIB_DEFS[i].chain);
-    expect(TRIB_IDS.filter((i) => TRIB_DEFS[i].chain)).toEqual(['ngu_suy', 'huyen_ngoai', 'huyen_noi', 'huyen_hon']);
+    expect(TRIB_IDS.filter((i) => TRIB_DEFS[i].chain)).toEqual([]);
     expect(ids.sort()).toEqual(['am_hu', 'anh_bien', 'duong_thuc', 'hoa_than', 'ket_dan', 'nguyen_anh', 'truc_co', 'van_dinh']);
     for (const level of PEAK_LEVELS) expect(tribForLevel(level)?.from).toBe(level);
     expect(tribForLevel(16)).toBeNull();

@@ -148,7 +148,7 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 
 **Đạp Thiên Tháp:** tầng vô hạn, mỗi tầng một đợt; sức địch tăng theo `1,05^tầng` (khởi điểm); **không hồi máu giữa tầng** (HP/MP mang sang); thua ở tầng nào thì dừng, điểm tháp = tầng cao nhất. Reset theo mùa 14 ngày (Q6), giữ kỷ lục toàn thời. Thưởng mùa theo bậc tháp, Khoáng hiếm, hạng nhóm bạn.
 
-**Bản đầu (P5, `shared/idle/tower.ts`, server `runTower`):** vào từ cấp 16; mỗi tầng một đợt; tầng bội 5 là tinh anh, bội 10 là Ải Chủ; trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ trở lên, hết thang thì giữ Ải cuối và tăng `growth` của Ải. Lượt leo giữ trong phiên (không lưu), HP/MP mang sang. Thưởng (Linh Thạch, Khoáng, tầng boss thêm mảnh Đồ Phổ và rơi chắc, không Tu Vi) chỉ nhận **một lần cho mỗi tầng mỗi mùa** khi vượt kỷ lục mùa.
+**Bản đầu (P5, shared/idle/tower.ts (đã gỡ), server `runTower`):** vào từ cấp 16; mỗi tầng một đợt; tầng bội 5 là tinh anh, bội 10 là Ải Chủ; trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ trở lên, hết thang thì giữ Ải cuối và tăng `growth` của Ải. Lượt leo giữ trong phiên (không lưu), HP/MP mang sang. Thưởng (Linh Thạch, Khoáng, tầng boss thêm mảnh Đồ Phổ và rơi chắc, không Tu Vi) chỉ nhận **một lần cho mỗi tầng mỗi mùa** khi vượt kỷ lục mùa.
 
 **Không giới hạn lượt/ngày (quyết định 30/11):** vì thưởng đã chặn theo kỷ lục mùa nên mở lượt nhiều lần không sinh thêm tài nguyên; chi phí máy chủ bị chặn bằng giãn cách 2,5 s giữa hai yêu cầu (áp cả khi mở lượt mới), cùng mức với cày (3 s). Không cần bộ đếm theo ngày (cũng tránh thêm cột DB).
 

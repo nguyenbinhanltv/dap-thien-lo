@@ -28,7 +28,7 @@ export const IDLE_C = {
   HARVEST_ACK: 'idle.harvest.ack',
   /** Đạp Thiên Tháp: `start` mở lượt mới từ tầng 1, ngược lại đánh tiếp tầng kế của lượt đang chạy. */
   TOWER: 'idle.tower',
-  /** Chọn/đổi hướng tu: lần đầu miễn phí, sau đó tốn Linh Thạch (`pathChangeCost`); đổi xóa Pháp Lệnh tùy chỉnh và lượt Tháp đang chạy. */
+  /** Chọn hướng tu: chỉ khi nhân vật còn mới (`isFreshIdleChar`, view `pathLocked` = false); đặt lại Pháp Lệnh/ult mặc định. */
   PATH: 'idle.path',
 } as const;
 
@@ -55,6 +55,7 @@ export type IdleErr =
   | 'boss_done'
   | 'tower_over'
   | 'same_path'
+  | 'path_locked'
   | 'level'
   | 'internal';
 
@@ -74,7 +75,9 @@ export interface IdleViewState {
   bossDone: string[];
   farm: { stage: string; tier: number } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa/toàn thời, mùa hiện tại, tầng kế của lượt đang chạy (0 = không có lượt). */
-  /** Đổi hướng tu: các hướng được chọn, miễn phí không, giá lần đổi kế. */
+  /** Hướng tu đã khóa (nhân vật không còn mới): `idle.path` sẽ bị từ chối `path_locked`. */
+  pathLocked: boolean;
+  /** @deprecated Giữ cho UI cũ: `options` = `IDLE_PATHS`, `free` = !pathLocked, `cost` luôn 0. Dùng `pathLocked`. */
   pathChange: { options: string[]; free: boolean; cost: number };
   tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */

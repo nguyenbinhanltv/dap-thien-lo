@@ -583,59 +583,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       if (src === eng.sid) set({ danPg: m.pg ?? 0 });
       break;
     }
-    case 'suy': {
-      // Thanh suy khí của một ải Ngũ Suy (TN-4): `pg` < 0 khép ải (dọn mọi dấu của người đó), còn lại cập nhật thanh và nhịp.
-      eng.suyFx?.bar(m);
-      if (m.pg !== undefined && m.pg < 0) {
-        clearSuyMarks(eng, src);
-        if (src === eng.sid) set({ suy: null, suyWaveUntil: 0, suyLamps: -1 });
-        break;
-      }
-      if (src !== eng.sid) break;
-      const prev = get().suy;
-      const same = prev && prev.id === m.s;
-      set({
-        suy: {
-          id: m.s ?? '',
-          pg: m.pg ?? 0,
-          mode: m.n ?? (same ? prev.mode : 0),
-          until: m.d !== undefined ? Date.now() + m.d * 1000 : same ? prev.until : 0,
-        },
-        ...(same ? {} : { suyCdUntil: 0, suyWaveUntil: 0, suyLamps: m.s === 'suy_tho' ? 0 : -1 }),
-      });
-      break;
-    }
-    case 'suymark':
-      suyMark(eng, m);
-      break;
-    case 'hkmark':
-      hkMark(eng, m);
-      break;
-    case 'kcmark':
-      // Kiếp chương 6 (TN-3): hình do SuyFx.kcMark; luật ở server.
-      eng.suyFx?.kcMark(m);
-      if (import.meta.env.DEV && (m.src ?? '') === eng.sid)
-        (eng.suyLog ??= {})[`kc:${m.s}:${m.n ?? 0}`] = {
-          s: `kc_${m.s}`,
-          n: m.n ?? 0,
-          x: m.x ?? 0,
-          z: m.z ?? 0,
-          r: m.r ?? 0,
-          pg: m.pg ?? 0,
-          lv: m.lv ?? 0,
-          at: Date.now(),
-          d: m.d ?? 0,
-          ox: 0,
-          oz: 0,
-        };
-      break;
-    case 'suyreveal':
-      if (src === eng.sid) set({ suyCdUntil: Date.now() + (m.d ?? 0) * 1000 });
-      break;
-    case 'suyok':
-      eng.suyFx?.ok(m);
-      if (src === eng.sid) eng.post?.flash(0.18);
-      break;
     case 'tamcanh': {
       // Tâm cảnh (E3-L): của chủ kiếp; lần đầu (pg 100) cắt cảnh ngắn nhìn xuống chỗ Tâm Ma Ảnh sắp hiện.
       if (src !== eng.sid) break;
@@ -872,7 +819,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       }
       eng.cloneVfx.get(src)?.stop();
       eng.cloneVfx.delete(src);
-      clearSuyMarks(eng, src);
       if (src === eng.sid)
         set({
           danPg: -1,
@@ -881,10 +827,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
           nguHanh: null,
           cloneUntil: 0,
           steles: -1,
-          suy: null,
-          suyCdUntil: 0,
-          suyWaveUntil: 0,
-          suyLamps: -1,
         });
       v.tribulationCloud(
         (out) => e.chestOf(src, out),
@@ -899,82 +841,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
         chapter(eng, 'trib');
       }
       break;
-  }
-}
-
-/**
- * Dấu trên sân của Huyền Kiếp (TN-6): hình do `SuyFx.hkMark` phát theo timeline `hk_*.json`; ở đây chỉ giữ phần HUD của chính mình (dòng nhắc)
- * và nhật ký dev cho Playwright (`__game.suyLog`).
- */
-function hkMark(eng: Game, m: FxMsg): void {
-  const src = m.src ?? '';
-  const kind = m.s ?? '';
-  const pg = m.pg ?? 0;
-  eng.suyFx?.hkMark(m);
-  if (src !== eng.sid) return;
-  if (import.meta.env.DEV) {
-    const slot = ['tuyet', 'loi', 'chau'].includes(kind) ? (m.n ?? 0) : 0;
-    (eng.suyLog ??= {})[`${kind}:${slot}`] = {
-      s: kind,
-      n: m.n ?? 0,
-      x: m.x ?? 0,
-      z: m.z ?? 0,
-      r: m.r ?? 0,
-      pg,
-      lv: m.lv ?? 0,
-      at: Date.now(),
-      d: m.d ?? 0,
-      ox: m.ox ?? 0,
-      oz: m.oz ?? 0,
-    };
-  }
-  // Dòng nhắc HUD: chỉ các dấu có ý nghĩa nhịp/thời hạn.
-  if (['phong', 'van', 'tuc', 'luan'].includes(kind))
-    set({ hkMark: { s: kind, pg, n: m.n ?? 0, lv: m.lv ?? 0, until: Date.now() + (m.d ?? 0) * 1000, r: m.r ?? 0 } });
-}
-
-function clearSuyMarks(eng: Game, sid: string): void {
-  if (sid === eng.sid) set({ hkMark: null });
-  if (sid === eng.sid) eng.suyLog = undefined;
-  eng.suyFx?.clear(sid);
-}
-
-/**
- * Dấu trên sân của Thiên Nhân Ngũ Suy (TN-4): hình do `SuyFx` phát theo timeline `suy_*.json`; ở đây chỉ giữ phần HUD của chính mình
- * (Thọ Đăng đang cháy, đợt lôi ẩn đang tụ) và nhật ký dev cho Playwright.
- * `nhan` Linh Nhãn, `toi` Tôi Thể Lôi, `den` Thọ Đăng (ô `n`; `n` < 0 = dọn hết đèn), `thuc` đợt lôi ẩn (vạch báo đi qua S.HAZARD), `tam` nhịp phá vọng.
- */
-function suyMark(eng: Game, m: FxMsg): void {
-  const src = m.src ?? '';
-  const mine = src === eng.sid;
-  const kind = m.s ?? '';
-  eng.suyFx?.mark(m);
-  if (!mine) return;
-  if (import.meta.env.DEV) {
-    // Đợt lôi ẩn dùng `n` làm mặt nạ cung nên gom về một khóa.
-    const slot = kind === 'thuc' || kind === 'tam' ? 0 : (m.n ?? 0);
-    (eng.suyLog ??= {})[`${kind}:${slot}`] = {
-      s: kind,
-      n: m.n ?? 0,
-      x: m.x ?? 0,
-      z: m.z ?? 0,
-      r: m.r ?? 0,
-      pg: m.pg ?? 0,
-      lv: m.lv ?? 0,
-      at: Date.now(),
-    };
-  }
-  if (kind === 'den') {
-    if ((m.n ?? 0) < 0) return set({ suyLamps: -1 });
-    // 1 cháy, 0 tắt (2 suy phong đang nhắm, 3 đang thắp lại: chưa đổi số đèn).
-    if (m.pg === 0 || m.pg === 1) {
-      const cur = Math.max(0, get().suyLamps);
-      const bit = 1 << (m.n ?? 0);
-      set({ suyLamps: m.pg === 1 ? cur | bit : cur & ~bit });
-    }
-  } else if (kind === 'thuc') {
-    if (m.pg === 3) set({ suyWaveUntil: Date.now() + (m.d ?? 3) * 1000 });
-    else if (m.pg === 0) set({ suyWaveUntil: 0 });
   }
 }
 

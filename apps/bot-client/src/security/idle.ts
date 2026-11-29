@@ -60,6 +60,10 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.KM, { line: 'cong' }, 'linh_thach'],
     [IDLE_C.KM, { line: '__proto__' }, 'bad_msg'],
     [IDLE_C.FARM_STOP, {}, 'no_farm'],
+    [IDLE_C.PATH, { path: 'khong_co' }, 'bad_msg'],
+    [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],
+    [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
+    [IDLE_C.PATH, { path: 'kiem_tu' }, 'same_path'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
   ];
@@ -70,9 +74,24 @@ export async function runIdle(): Promise<void> {
   const st1 = s.state();
   check('idle: ý định sai không đổi trạng thái', !!st1 && st1.linhThach === 0 && st1.tuVi === 0 && st1.farm === null);
 
+  // 1b. Chọn hướng tu khi còn mới: được; đổi lại được; sau khi chơi thì khóa
+  check('idle: nhân vật mới chưa khóa hướng tu', s.state()?.pathLocked === false);
+  const pick = await ask(s, IDLE_C.PATH, { path: 'the_tu', linhThach: 999999, level: 47 });
+  check('idle: chọn hướng tu khi còn mới (trường thừa bị bỏ)', !!pick && pick.ok, JSON.stringify(pick));
+  await waitUntil(() => s.state()?.path === 'the_tu');
+  const stp = s.state();
+  check('idle: hướng tu đổi, không nhận số từ client', !!stp && stp.path === 'the_tu' && stp.level === 1 && stp.linhThach === 0, JSON.stringify(stp && { p: stp.path, l: stp.level, lt: stp.linhThach }));
+
+  const back = await ask(s, IDLE_C.PATH, { path: 'kiem_tu' });
+  check('idle: còn mới thì chọn lại được', !!back && back.ok, JSON.stringify(back));
+  await waitUntil(() => s.state()?.path === 'kiem_tu');
+
   // 2. Trường thừa (gold, reward…) bị bỏ qua; thưởng chỉ do server tính
   const r = await ask(s, IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1, gold: 999999, linhThach: 999999, tuVi: 999999, reward: { tuVi: 1e9 }, level: 47 });
   check('idle: bắt đầu cày hợp lệ (trường thừa bị bỏ)', !!r && r.ok, JSON.stringify(r));
+  const locked = await ask(s, IDLE_C.PATH, { path: 'dan_su' });
+  check('idle: đã cày thì khóa hướng tu (path_locked)', !!locked && !locked.ok && locked.err === 'path_locked', JSON.stringify(locked));
+  check('idle: view báo pathLocked', s.state()?.pathLocked === true);
   const got = await waitUntil(() => s.battles.length >= 1, 8000);
   check('idle: server chạy trận và gửi nhật ký', got && (s.battles[0]?.events.length ?? 0) > 5);
   const st2 = s.state();
@@ -88,6 +107,7 @@ export async function runIdle(): Promise<void> {
   check('idle: gửi lại cùng reqId nhận cùng kết quả (idempotent)', !!first?.ok && JSON.stringify(s.res.get(777)) === JSON.stringify(first));
 
   req = 1000; // reqId phải lớn hơn lastReq (777 ở trên)
+  await W(1500); // hub idle: xô token burst 20 (các bài trên gửi dồn tin) cần hồi trước bài Thu Hoạch
   // 3b. Thu Hoạch: nhân vật mới không có gì để nhận; không nhận được báo cáo của người khác / số do client tự khai
   const hv = await ask(s, IDLE_C.HARVEST, { harvest: { runs: 99999, tuVi: 1e9 } });
   check('idle: Thu Hoạch không có báo cáo → null, không thưởng', !!hv && hv.ok && !hv.harvest, JSON.stringify(hv));

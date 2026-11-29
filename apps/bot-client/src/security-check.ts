@@ -19,7 +19,6 @@ import { runMisc } from './security/misc';
 import { runTeleport } from './security/teleport';
 import { runBag } from './security/bag';
 import { runWardrobe } from './security/wardrobe';
-import { runKieu } from './security/kieu';
 import { runRatelimit } from './security/ratelimit';
 import { runIdle } from './security/idle';
 import { runPvp } from './security/pvp';
@@ -76,12 +75,6 @@ async function main() {
     console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
     process.exit(stats.failed ? 1 : 0);
   }
-  // SECURITY_ONLY=kieu: chỉ chạy bài Cửu Kiều (TN-7).
-  if (process.env.SECURITY_ONLY === 'kieu') {
-    await runKieu();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
   await runHttp();
   const { client, room, init } = await join('kiemthu');
   const me = () => (room.state as { players: Map<string, P> }).players.get(init.sid)!;
@@ -104,7 +97,6 @@ async function main() {
   await runTeleport(ctx);
   await runBag(ctx);
   await runWardrobe(ctx);
-  await runKieu(ctx);
   await runIdle();
   await runPvp();
   await runRatelimit(ctx);

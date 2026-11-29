@@ -54,5 +54,4 @@ export interface TribHost {
   /** Ngũ Suy: hồi đầy khí huyết và linh lực đầu mỗi ải. */
   refill(p: PlayerEnt): void;
   /** Ngũ Suy: ải `idx` (0-based) của kiếp chuỗi đã qua: lưu tiến độ, thưởng một lần (transaction + sổ cái). */
-  suyCleared(p: PlayerEnt, idx: number): void;
 }

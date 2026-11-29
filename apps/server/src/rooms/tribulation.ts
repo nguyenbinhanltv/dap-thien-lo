@@ -12,17 +12,10 @@ import {
   type DungeonDef,
   type TribDef,
   at,
-  chainCleared,
-  kieuEntryDeny,
-  kieuOfLevel,
-  KIEU_BOSS_ID,
-  MS_DEAD,
 } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
-import { Character } from '../game/character';
-import { log } from '../log';
-import type { MonEnt, PlayerEnt, SimOptions } from '../game/entities';
+import type { PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
 import { GameRoom, type JoinAuth } from './base';
 
@@ -37,7 +30,6 @@ const tribArrivals = new Map<number, TribId | undefined>();
 const tribOrigins = new Map<number, { level: string; x: number; z: number }>();
 
 /** Khoảng cách (m) boss Lộ Linh hiện trước người chơi. */
-const KIEU_BOSS_DIST = 14;
 
 /** Lớp room độ kiếp cho một level kiếp: `tribulation` (do_kiep) hoặc `tribulation-<id>` (sân riêng, ví dụ Nhật Thực Kiếp). */
 export function defineTribulation(levelId: string): typeof TribulationRoom {
@@ -81,16 +73,6 @@ export class TribulationRoom extends GameRoom {
   static override async onAuth(token: string, options: unknown): Promise<JoinAuth> {
     const auth = await GameRoom.onAuth(token, options);
     const key = (options as { tribRoom?: unknown } | null)?.tribRoom;
-    // Cầu kiếp chuỗi của Cửu Kiều (TN-7): kiểm lại điều kiện vào ngay lúc vào room (cấp, đúng cầu kế tiếp hoặc luyện lại).
-    const kn = kieuOfLevel(this.levelId);
-    if (kn !== null) {
-      const c = Character.load(auth.charId);
-      const deny = kieuEntryDeny(c.level, c.meta.kieu, kn);
-      if (deny) {
-        log.warn(`[kieu] ${c.name} vào cầu ${kn} bị từ chối ở onAuth (${deny})`);
-        throw new ServerError(ERR_NO_TICKET, 'no_ticket');
-      }
-    }
     const t = tickets.take(auth.charId, this.levelId);
     if (!t?.trib || typeof key !== 'string' || t.trib.key !== key) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
     return { ...auth, ticket: true, spawn: t.spawn, trib: t.trib };
@@ -105,14 +87,9 @@ export class TribulationRoom extends GameRoom {
   }
 
   /** Cầu kiếp chuỗi: số ải đã qua lúc vào (để biết lượt này là tiếp tục dở dang) và giờ vào, theo nhân vật. */
-  private kieuStart = new Map<number, { stage: number; at: number }>();
-
   override afterJoin(p: PlayerEnt): void {
     const id = tribArrivals.get(p.char.id);
     tribArrivals.delete(p.char.id);
-    if (kieuOfLevel(this.levelId) !== null) {
-      if (id) this.kieuStart.set(p.char.id, { stage: chainCleared(p.char.meta, tribDef(id)), at: Date.now() });
-    }
     if (!id) {
       this.sim.sys(p, 'sys.trib_guard', undefined, 'info');
       return;
@@ -128,62 +105,9 @@ export class TribulationRoom extends GameRoom {
     }, TribulationRoom.START_DELAY_MS);
   }
 
-  /**
-   * Kiếp xong (gọi từ `endTribulation`). Ở sân cầu Cửu Kiều: chuỗi kiếp qua trọn vẹn do SERVER thấy (success của kiếp chuỗi chỉ phát ở ải cuối) mới ghi cầu.
-   * Ải đã qua được lưu giữa các lượt nên lượt tiếp tục dở dang ngắn hơn giờ tối thiểu một cách hợp lệ: khi đó không áp giờ tối thiểu.
-   */
-  onTribulationEnd(p?: PlayerEnt, def?: TribDef, success?: boolean): void {
+  /** Kiếp xong (gọi từ `endTribulation`). */
+  onTribulationEnd(_p?: PlayerEnt, _def?: TribDef, _success?: boolean): void {
     this.startedAny = true;
-    const n = kieuOfLevel(this.levelId);
-    if (n === null || !p || !def?.chain || !success) return;
-    const st = this.kieuStart.get(p.char.id);
-    this.kieuStart.delete(p.char.id);
-    const elapsedSec = !st || st.stage > 0 ? Number.MAX_SAFE_INTEGER : (Date.now() - st.at) / 1000;
-    // Cầu 9: chỗ cắm boss Lộ Linh (PR boss): nếu có pha boss thì pha đó tự ghi cầu khi boss gục, không ghi ngay ở đây.
-    if (n === 9 && this.kieuBossPhase(p, elapsedSec)) return;
-    this.sim.kieu.onClear(p, n, { present: true, contributed: true, elapsedSec });
-  }
-
-  /**
-   * Chỗ cắm boss Lộ Linh (`KIEU_BOSS_ID` = `boss_lo_linh`) của cầu 9 (TN-7). Gọi sau khi Hồn kiếp (`huyen_hon`) qua trọn vẹn, `elapsedSec` là giờ đã trôi
-   * (đủ để pha boss tự gọi `onClear`); trả true nếu một pha boss đã tiếp quản (khi đó pha đó phải gọi `this.sim.kieu.onClear(p, 9, …)` khi boss gục,
-   * dùng `spawnTribBoss(p, KIEU_BOSS_ID, dist)`). Hiện chưa có boss: trả false, cầu ghi ngay khi Hồn kiếp xong. Room kiếp chứa được thực thể boss
-   * (`GameSim.spawnTribBoss`, như Nhật Thực Dực Chủ), nên không cần tách room riêng cho boss.
-   */
-  protected kieuBossPhase(p: PlayerEnt, elapsedSec: number): boolean {
-    const mon = this.sim.spawnTribBoss(p, KIEU_BOSS_ID, KIEU_BOSS_DIST);
-    if (!mon) return false;
-    this.kieuBoss = { mon, sid: p.sid, base: elapsedSec, at: Date.now() };
-    this.idleSince = 0;
-    this.sim.sys(p, 'sys.kieu_lo_linh', undefined, 'info');
-    return true;
-  }
-
-  /** Pha boss Lộ Linh đang chạy (cầu 9): boss, người đánh, giờ đã trôi trước pha (Hồn kiếp) và lúc bắt đầu pha. */
-  private kieuBoss: { mon: MonEnt; sid: string; base: number; at: number } | null = null;
-
-  /**
-   * Nhịp kiểm pha boss: boss gục → SERVER ghi cầu (`onClear`, giờ = Hồn kiếp + pha boss, người còn trong room); người đánh chết/rời hoặc quá `BOSS_MAX_MS`
-   * thì bỏ pha (không ghi, vé cấp lại như mọi lần thua), room về nếp cũ (đóng sau `LINGER_MS`). Trả true nếu pha còn chạy (giữ phòng, không đưa ai về).
-   */
-  private tickKieuBoss(): boolean {
-    const b = this.kieuBoss;
-    if (!b) return false;
-    const p = this.sim.players.get(b.sid);
-    if (b.mon.state === MS_DEAD) {
-      this.kieuBoss = null;
-      if (p && p.connected && (p.s.fl & PF_DEAD) === 0) {
-        const r = this.sim.kieu.onClear(p, 9, { present: true, contributed: true, elapsedSec: b.base + (Date.now() - b.at) / 1000 });
-        // Không ghi được (quá nhanh bất thường, lỗi DB): báo người chơi, đừng để mất kết quả trong im lặng.
-        if (r === 'anomaly' || r === 'db') this.sim.sys(p, 'sys.kieu_clear_fail', undefined, 'bad');
-      }
-      return false;
-    }
-    if (!p || !p.connected || (p.s.fl & PF_DEAD) !== 0 || Date.now() - b.at > TribulationRoom.BOSS_MAX_MS) {
-      this.kieuBoss = null;
-      return false;
-    }
-    return true;
   }
 
   /** Đưa mọi người về nơi cũ (người chết được hồi sinh tại sân trước). */
@@ -210,7 +134,7 @@ export class TribulationRoom extends GameRoom {
   private director(): void {
     const now = Date.now();
     if (this.sim.players.size === 0) return;
-    const active = [...this.sim.players.values()].some((p) => p.trib) || this.tickKieuBoss();
+    const active = [...this.sim.players.values()].some((p) => p.trib);
     if (active) {
       this.startedAny = true;
       this.idleSince = 0;

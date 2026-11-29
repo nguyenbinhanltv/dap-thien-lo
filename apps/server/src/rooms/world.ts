@@ -1,6 +1,6 @@
 // Room bản đồ thế giới (R-7, tách từ rooms.ts).
 import { ServerError } from 'colyseus';
-import { DIEN_VO_V2_LEVEL, HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, TELE_PARTY_R, TRIB_DEFS, TRIB_IDS, worldRoomName, at } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, TELE_PARTY_R, worldRoomName, at } from '@dtl/shared';
 import { LEVELS, realmName, t } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
 import { parties } from '../game/party';
@@ -86,34 +86,6 @@ export class WorldRoom extends GameRoom {
     }
   }
 
-  /**
-   * Xin vào cầu Cửu Kiều (TN-7): `KieuSystem.plan` quyết (cấp, tiến độ, NPC, đồng đội); room chỉ cấp vé một lần cho từng người rồi chuyển sang
-   * room cầu. Đồng đội cùng tổ đội, trong tầm, tự phải đủ điều kiện.
-   */
-  override onKieu(p: PlayerEnt, msg: unknown): void {
-    const mates: PlayerEnt[] = [];
-    if (parties.partyOf(p.char.id)) {
-      for (const m of parties.matesInRoom(p.char.id, this)) {
-        if (m === p || m.char.id === p.char.id) continue;
-        if (Math.hypot(m.move.x - p.move.x, m.move.z - p.move.z) <= TELE_PARTY_R) mates.push(m);
-      }
-    }
-    const plan = this.sim.kieu.plan(p, msg, mates);
-    if (!plan) return;
-    // Cầu kiếp chuỗi (cầu 3 Ngũ Suy, 7–9 Huyền Kiếp): level cầu là sân kiếp. Mỗi thành viên có vé kiếp riêng (tự chạy kiếp của mình trong cùng room).
-    const tid = TRIB_IDS.find((i) => TRIB_DEFS[i].level === plan.level);
-    if (tid) {
-      for (const q of plan.members) {
-        tickets.issue(q.char.id, plan.level, null, { key: plan.dgKey, id: tid });
-        this.sendTransfer(q, plan.level, { tribRoom: plan.dgKey });
-      }
-      return;
-    }
-    for (const q of plan.members) {
-      tickets.issue(q.char.id, plan.level, null, undefined, plan.dgKey);
-      this.sendTransfer(q, plan.level, { dgKey: plan.dgKey });
-    }
-  }
 }
 
 async function worldAuth(cls: { levelId: string }, token: string, options: unknown): Promise<JoinAuth> {

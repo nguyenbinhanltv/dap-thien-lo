@@ -122,9 +122,7 @@ import { KeyState } from '../input/keyboard';
 import { SkillQueue } from '../input/skillQueue';
 import { SkillPoses } from './combat/skillPose';
 import { SkillFx } from './fx/skillFx';
-import { SuyFx } from './fx/suyFx';
-import { groundAt } from '../base/levelCtx';
-import { DIEN_VO_V2_LEVEL, type Dv2LightId, PF_TRIBULATION } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, type Dv2LightId } from '@dtl/shared';
 import { applyDv2Light } from './world/dv2Light';
 import { MonFx } from './fx/monFx';
 import { HitFx, hitScaleOf } from './fx/hitFx';
@@ -406,11 +404,6 @@ export class Game {
     }
   }
   boltKinds = new Map<number, string>();
-  /** Dấu trên sân mới nhất của Thiên Nhân Ngũ Suy của chính mình, theo khóa `<loại>:<ô>` (chỉ bản dev, cho Playwright: `__game.suyLog`). */
-  suyLog?: Record<
-    string,
-    { s: string; n: number; x: number; z: number; r: number; pg: number; lv: number; at: number; d?: number; ox?: number; oz?: number }
-  >;
   /** Nhật ký vùng báo của quái (chỉ bản dev, cho Playwright: `__game.hazardLog`). */
   hazardLog?: {
     k: string;
@@ -538,9 +531,7 @@ export class Game {
   ch5Checked = false;
   danVfx = new Map<string, { set(pg: number): void; stop(): void }>();
   /** Hiệu ứng năm ải Thiên Nhân Ngũ Suy (TN-4) theo timeline `suy_*.json`. */
-  suyFx: SuyFx | null = null;
   /** Dấu tạm trên sân của Huyền Kiếp (TN-6, cột sáng), khóa `<sid>:<loại>:<ô>`; VFX riêng làm ở PR sau. */
-  hkMarks = new Map<string, { stop(): void }>();
   /** Năm Trấn Giới Bia của Nhật Thực Kiếp (của mình). */
   stelesVfx: { set(mask: number): void; stop(): void } | null = null;
   stelesMask = 0;
@@ -889,18 +880,6 @@ export class Game {
       camera: () => this.camera,
       live: () => this.vfx.pool.live,
       entities: () => this.statusEnts(),
-    });
-    this.suyFx = new SuyFx(this.skillFx.runner, {
-      vfx: this.vfx,
-      scene: this.scene,
-      mySid: () => this.sid,
-      player: (sid) => this.ents?.players.get(sid),
-      ground: (x, z) => groundAt(x, z),
-      tribOn: (sid) => ((this.view.players.get(sid)?.fl ?? 0) & PF_TRIBULATION) !== 0,
-      shadow: () => {
-        for (const m of this.view.monsters.values()) if (m.t === 'mon_tam_ma' && m.hp > 0) return { x: m.x, y: groundAt(m.x, m.z), z: m.z };
-        return null;
-      },
     });
     this.vfx.particles.setQuality(get().quality);
     buildLevelB(this, this.initLevel, q);
@@ -1940,8 +1919,6 @@ export class Game {
     this.hitFx = null;
     this.envFx = null;
     this.statusFx = null;
-    this.suyFx?.dispose();
-    this.suyFx = null;
     this.vfx?.dispose();
     this.terrain?.dispose();
     this.ground?.dispose();

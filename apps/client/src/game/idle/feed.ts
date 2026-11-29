@@ -24,7 +24,7 @@ export function runFromBattle(m: IdleBattleMsg, label?: string): IdleRun {
   const ticks = m.events.length ? (m.events[m.events.length - 1] as { t: number }).t : 0;
   const result = { winner: m.winner, ticks, seconds: m.seconds, waveReached: m.wavesCleared, wavesCleared: m.wavesCleared, stats: m.stats, entities: m.entities, events: m.events } as IdleBattleResult;
   const build = { id: 'server', stats: { level: 1, hp: hpA, mp: 0, atk: 0, def: 0, critChance: 0, critMul: 1, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 }, basic: [], skills: [], tactics: [] };
-  return { kind, build, result, cfg, battleId: m.id, stage: m.stage, label: label ?? `${m.stage} · ${m.kind === 'boss' ? 'Ải Chủ' : 'Tầng'} ${m.tier}` };
+  return { kind, build, result, cfg, battleId: m.id, stage: m.stage, ...(m.entities.find((e) => e.idx === 0)?.path ? { path: m.entities.find((e) => e.idx === 0)!.path } : {}), label: label ?? `${m.stage} · ${m.kind === 'boss' ? 'Ải Chủ' : 'Tầng'} ${m.tier}` };
 }
 
 /**

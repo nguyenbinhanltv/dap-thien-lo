@@ -1107,5 +1107,338 @@
       "ac_kd_1_b"
     ],
     "requires": "ai_tc_2"
+  },
+  {
+    "id": "ai_kd_2",
+    "realm": 2,
+    "order": 2,
+    "tiers": 20,
+    "enemyLevel": 22,
+    "levelPerTier": 0.2,
+    "growth": 1.07,
+    "waves": [
+      {
+        "groups": [
+          {
+            "enemy": "mon_cot_ve_kiem_thu",
+            "count": 4,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_co_thanh_chien_ma",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_cot_ve_kiem_thu",
+            "count": 2,
+            "row": "back",
+            "arriveSec": 4
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_cot_ve_kiem_thu",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_co_thanh_chien_ma",
+            "count": 3,
+            "row": "back",
+            "arriveSec": 3
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_co_thanh_chien_ma",
+            "count": 5,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "elite_cot_kiem_thong_linh",
+            "count": 1,
+            "row": "front",
+            "arriveSec": 3
+          }
+        ],
+        "elite": true
+      }
+    ],
+    "reward": {
+      "tuVi": 43.08,
+      "linhThach": 24,
+      "ores": {
+        "kt_xich_luyen": [
+          1,
+          2
+        ]
+      },
+      "shards": {
+        "dp_weapon_r2": 0.06,
+        "dp_robe_r2": 0.06,
+        "dp_bracer_r2": 0.06,
+        "dp_boots_r2": 0.06,
+        "dp_belt_r2": 0.06,
+        "dp_jade_r2": 0.06,
+        "dp_ring_r2": 0.06,
+        "dp_head_r2": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
+      }
+    },
+    "rewardGrowth": 1.05,
+    "bosses": [
+      "ac_kd_2",
+      "ac_kd_2_b"
+    ],
+    "requires": "ai_kd_1"
+  },
+  {
+    "id": "ai_na_1",
+    "realm": 3,
+    "order": 1,
+    "tiers": 20,
+    "enemyLevel": 24,
+    "levelPerTier": 0.2,
+    "growth": 1.07,
+    "waves": [
+      {
+        "groups": [
+          {
+            "enemy": "mon_liet_hoa_ma_nguu",
+            "count": 4,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_u_anh_cot_loc",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_liet_hoa_ma_nguu",
+            "count": 2,
+            "row": "back",
+            "arriveSec": 4
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_liet_hoa_ma_nguu",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_u_anh_cot_loc",
+            "count": 3,
+            "row": "back",
+            "arriveSec": 3
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_u_anh_cot_loc",
+            "count": 5,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "elite_da_minh_loc_vuong",
+            "count": 1,
+            "row": "front",
+            "arriveSec": 3
+          }
+        ],
+        "elite": true
+      }
+    ],
+    "reward": {
+      "tuVi": 24.92,
+      "linhThach": 26,
+      "ores": {
+        "kt_nguyen_quang": [
+          1,
+          2
+        ]
+      },
+      "shards": {
+        "dp_weapon_r3": 0.06,
+        "dp_robe_r3": 0.06,
+        "dp_bracer_r3": 0.06,
+        "dp_boots_r3": 0.06,
+        "dp_belt_r3": 0.06,
+        "dp_jade_r3": 0.06,
+        "dp_ring_r3": 0.06,
+        "dp_head_r3": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
+      }
+    },
+    "rewardGrowth": 1.05,
+    "bosses": [
+      "ac_na_1",
+      "ac_na_1_b"
+    ],
+    "requires": "ai_kd_2"
+  },
+  {
+    "id": "ai_na_2",
+    "realm": 3,
+    "order": 2,
+    "tiers": 20,
+    "enemyLevel": 26,
+    "levelPerTier": 0.2,
+    "growth": 1.07,
+    "waves": [
+      {
+        "groups": [
+          {
+            "enemy": "mon_tan_chung",
+            "count": 4,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_giac_kiem_trong_binh",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_tan_chung",
+            "count": 2,
+            "row": "back",
+            "arriveSec": 4
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_tan_chung",
+            "count": 3,
+            "row": "front",
+            "arriveSec": 2
+          },
+          {
+            "enemy": "mon_giac_kiem_trong_binh",
+            "count": 3,
+            "row": "back",
+            "arriveSec": 3
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "mon_giac_kiem_trong_binh",
+            "count": 5,
+            "row": "front",
+            "arriveSec": 2
+          }
+        ]
+      },
+      {
+        "groups": [
+          {
+            "enemy": "elite_hoi_giac_cu_thu",
+            "count": 1,
+            "row": "front",
+            "arriveSec": 3
+          }
+        ],
+        "elite": true
+      }
+    ],
+    "reward": {
+      "tuVi": 26.85,
+      "linhThach": 28,
+      "ores": {
+        "kt_nguyen_quang": [
+          1,
+          2
+        ]
+      },
+      "shards": {
+        "dp_weapon_r3": 0.06,
+        "dp_robe_r3": 0.06,
+        "dp_bracer_r3": 0.06,
+        "dp_boots_r3": 0.06,
+        "dp_belt_r3": 0.06,
+        "dp_jade_r3": 0.06,
+        "dp_ring_r3": 0.06,
+        "dp_head_r3": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
+      }
+    },
+    "rewardGrowth": 1.05,
+    "bosses": [
+      "ac_na_2",
+      "ac_na_2_b"
+    ],
+    "requires": "ai_na_1"
   }
 ]

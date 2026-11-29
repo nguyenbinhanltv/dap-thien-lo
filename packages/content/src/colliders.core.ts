@@ -3,14 +3,12 @@
 import {
   bridgeModel,
   bridgeShapes,
-  gioiTriPillars,
   instantiateShapes,
   type LocalShape,
   registerCollision,
   type Shape,
   VAN_LAM,
 } from '@dtl/shared';
-import gioiTriLevel from '../data/levels/gioi_tri.json';
 
 export interface InstFile {
   ids: string[];
@@ -66,17 +64,4 @@ export function archShapesFrom(files: readonly ArchFile[]): Shape[] {
  */
 export function registerCodeShapes(level: string): void {
   if (level === 'van_lam') registerCollision('van_lam', bridgeShapes(bridgeModel(VAN_LAM.groundAt)));
-  if (level === 'gioi_tri')
-    registerCollision(
-      'gioi_tri',
-      gioiTriPillars((gioiTriLevel as unknown as { dungeon: { center: { x: number; z: number } } }).dungeon.center).map((c): Shape => ({
-        k: 'cyl',
-        x: c.x,
-        z: c.z,
-        r: c.r,
-        y0: -1000,
-        y1: 1000,
-        tag: 'gioi_tri_cot_dong',
-      })),
-    );
 }
