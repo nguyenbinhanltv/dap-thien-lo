@@ -1,0 +1,294 @@
+/**
+ * Lớp API client mỏng của UI idle. Màn chỉ biết `IdleApi` (dựng theo giao thức P4 `@dtl/shared` idle/protocol.ts: `IdleViewState`,
+ * `IdleBattleMsg`, `IdleErr`); hôm nay là `createLocalIdleApi` (server giả cục bộ, dùng chung hàm kinh tế của shared), sau P4 thay bằng
+ * `remoteIdleApi` nói chuyện với `HubRoom` cùng giao diện, màn không phải sửa. Lệnh trả `{ ok:false, err }` thay vì ném lỗi.
+ */
+import { useSyncExternalStore } from 'react';
+import {
+  IDLE_FORGE_BATCH_MAX,
+  TACTIC_SLOTS,
+  applyReward,
+  bossAt,
+  canEnter,
+  forgeOnce as forgeOnceShared,
+  hashSeed,
+  kmUpgrade,
+  levelGates,
+  levelUp,
+  makeRng,
+  newCharState,
+  rewardScale,
+  stageUnlocked,
+  xpNeed,
+  type GearItem,
+  type IdleBattleMsg,
+  type IdleCharState,
+  type IdleErr,
+  type IdleMeridian,
+  type IdleTacticCond,
+  type IdleTacticRule,
+  type IdleViewState,
+} from '@dtl/shared';
+import {
+  IDLE_DATA,
+  IDLE_STAGES,
+  ITEM_SYS,
+  OFFLINE_CAP_SEC,
+  ORE_BY_REALM,
+  type HarvestReport,
+  buildOfState,
+  farmProfile,
+  powerOf,
+  runBattle,
+  stageOf,
+} from './model';
+
+export type ApiResult<T = object> = ({ ok: true } & T) | { ok: false; err: IdleErr };
+
+export interface ForgeMade {
+  item: GearItem;
+  equipped: boolean;
+}
+
+export interface IdleApi {
+  view(): IdleViewState;
+  subscribe(fn: () => void): () => void;
+  /** Trận gần nhất (cày hoặc Ải Chủ) để HUD phát lại. */
+  battle(): IdleBattleMsg | null;
+  /** Rèn `count` (1..3) món vào ô. Trả các món và lực chiến trước/sau. */
+  forge(slot: string, count: number): ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>;
+  km(line: keyof IdleMeridian): ApiResult;
+  tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): ApiResult;
+  farmStart(stage: string, tier: number): ApiResult;
+  farmStop(): ApiResult;
+  boss(stage: string, tier: number): ApiResult<{ battle: IdleBattleMsg }>;
+  /** Chỉ bản cục bộ: chạy trận cày kế tiếp (server thật tự đẩy `IDLE_S.BATTLE` theo `nextInSec`). */
+  tickFarm(): IdleBattleMsg | null;
+  /** Thu Hoạch offline; `null` nếu chưa tới 1 phút kể từ lần trước. (Chưa có trong giao thức P4: chốt khi `OfflineService` xong.) */
+  claimHarvest(): HarvestReport | null;
+}
+
+const GATES = levelGates(IDLE_DATA);
+const fail = (err: IdleErr): { ok: false; err: IdleErr } => ({ ok: false, err });
+
+export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleCharState): IdleApi {
+  let st: IdleCharState = seed ?? { ...newCharState('kiem_tu', now()), linhThach: 600, ores: { kt_thanh_mach: 600 }, shards: Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards])) };
+  let counter = 1;
+  let last: IdleBattleMsg | null = null;
+  let viewCache: { s: IdleCharState; v: IdleViewState } | null = null;
+  const subs = new Set<() => void>();
+  const commit = (next: IdleCharState): void => {
+    st = next;
+    subs.forEach((f) => f());
+  };
+  const clone = (): IdleCharState => structuredClone(st);
+  const rngOf = (tag: string): (() => number) => makeRng(hashSeed(tag, counter++, st.lastSettleTs));
+
+  function view(): IdleViewState {
+    if (viewCache && viewCache.s === st) return viewCache.v;
+    const b = buildOfState(st);
+    const v: IdleViewState = {
+      path: st.path,
+      level: st.level,
+      tuVi: st.tuVi,
+      tuViNeed: st.level >= 47 ? 0 : xpNeed(st.level),
+      linhThach: st.linhThach,
+      ores: st.ores,
+      shards: st.shards,
+      items: st.items,
+      km: st.km,
+      tactics: b.tactics,
+      ...(b.ult ? { ult: b.ult } : {}),
+      best: st.best,
+      bossDone: st.bossDone,
+      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      lc: powerOf(b),
+      now: now(),
+    };
+    viewCache = { s: st, v };
+    return v;
+  }
+
+  function finishBattle(n: IdleCharState, kind: 'farm' | 'boss', stage: string, tier: number, r: NonNullable<ReturnType<typeof runBattle>>): IdleBattleMsg {
+    const s = stageOf(stage);
+    const before = { tuVi: n.tuVi, linhThach: n.linhThach, ores: { ...n.ores }, shards: { ...n.shards }, level: n.level };
+    let gained = { tuVi: 0, linhThach: 0 };
+    if (r.winner === 'A') {
+      if (kind === 'boss') {
+        const bd = bossAt(IDLE_DATA, stage, tier);
+        if (bd && !n.bossDone.includes(bd.id)) {
+          n.bossDone.push(bd.id);
+          applyReward(n, ITEM_SYS, bd.firstClear, 1, 1, rngOf('boss'), ORE_BY_REALM);
+        }
+        n.best[stage] = Math.max(n.best[stage] ?? 0, tier);
+      } else {
+        applyReward(n, ITEM_SYS, s.reward, 1, rewardScale(s, tier), rngOf('farm'), ORE_BY_REALM);
+        n.best[stage] = Math.max(n.best[stage] ?? 0, tier);
+      }
+      gained = { tuVi: n.tuVi - before.tuVi, linhThach: n.linhThach - before.linhThach };
+      levelUp(n, GATES);
+    }
+    const diff = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
+      const o: Record<string, number> = {};
+      for (const k of Object.keys(b)) if ((b[k] ?? 0) - (a[k] ?? 0) > 0) o[k] = Math.floor((b[k] ?? 0) - (a[k] ?? 0));
+      return o;
+    };
+    return {
+      id: counter++,
+      kind,
+      stage,
+      tier,
+      seed: 0,
+      winner: r.winner,
+      seconds: r.seconds,
+      wavesCleared: r.wavesCleared,
+      stats: r.stats,
+      entities: r.entities,
+      events: r.events,
+      reward:
+        r.winner === 'A'
+          ? { tuVi: Math.round(gained.tuVi), linhThach: Math.round(gained.linhThach), ores: diff(before.ores, n.ores), shards: diff(before.shards, n.shards), leveled: n.level > before.level }
+          : null,
+      nextInSec: kind === 'farm' ? 3 : undefined,
+    };
+  }
+
+  return {
+    view,
+    subscribe(fn) {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+    battle: () => last,
+    forge(slot, count) {
+      if (!Number.isInteger(count) || count < 1 || count > IDLE_FORGE_BATCH_MAX) return fail('bad_msg');
+      const lcBefore = view().lc.lc;
+      const n = clone();
+      const made: ForgeMade[] = [];
+      for (let i = 0; i < count; i++) {
+        const r = forgeOnceShared(n, IDLE_DATA, ITEM_SYS, slot, rngOf('forge'));
+        if (!r.ok) {
+          if (made.length === 0) return fail(({ slot: 'slot', locked: 'locked', ore: 'ore', linhThach: 'linh_thach' } as const)[r.err]);
+          break;
+        }
+        made.push({ item: r.item, equipped: r.equipped });
+      }
+      commit(n);
+      return { ok: true, made, lcBefore, lcAfter: view().lc.lc };
+    },
+    km(line) {
+      const n = clone();
+      const r = kmUpgrade(n, line);
+      if (r !== 'ok') return fail(r === 'cap' ? 'cap' : 'linh_thach');
+      commit(n);
+      return { ok: true };
+    },
+    tactics(rules, ult) {
+      if (rules.length > TACTIC_SLOTS) return fail('bad_msg');
+      const known = new Set(buildOfState({ ...st, tactics: [] }).skills.map((s) => s.id));
+      if (rules.some((r) => !known.has(r.skill)) || (ult && !known.has(ult.skill))) return fail('skill');
+      commit({ ...st, tactics: rules, ult });
+      return { ok: true };
+    },
+    farmStart(stage, tier) {
+      const s = IDLE_STAGES.find((x) => x.id === stage);
+      if (!s) return fail('bad_msg');
+      if (!stageUnlocked(st, IDLE_DATA, s)) return fail('locked');
+      if (!canEnter(st, IDLE_DATA, s, tier)) return fail('tier');
+      commit({ ...st, farm: { stage, tier, batch: 0 } });
+      return { ok: true };
+    },
+    farmStop() {
+      if (!st.farm) return fail('no_farm');
+      commit({ ...st, farm: null });
+      return { ok: true };
+    },
+    boss(stage, tier) {
+      const s = IDLE_STAGES.find((x) => x.id === stage);
+      const bd = s && bossAt(IDLE_DATA, stage, tier);
+      if (!s || !bd) return fail('bad_msg');
+      if (!stageUnlocked(st, IDLE_DATA, s) || (st.best[stage] ?? 0) < bd.tier) return fail('locked');
+      if (st.bossDone.includes(bd.id)) return fail('boss_done');
+      const r = runBattle(st, stage, tier, true, hashSeed('bossrun', stage, tier, counter++));
+      if (!r) return fail('bad_msg');
+      const n = clone();
+      const battle = finishBattle(n, 'boss', stage, tier, r);
+      last = battle;
+      commit(n);
+      return { ok: true, battle };
+    },
+    tickFarm() {
+      if (!st.farm) return null;
+      const { stage, tier } = st.farm;
+      const r = runBattle(st, stage, tier, false, hashSeed('farmrun', stage, tier, counter++));
+      if (!r) return null;
+      const n = clone();
+      const battle = finishBattle(n, 'farm', stage, tier, r);
+      last = battle;
+      commit(n);
+      return battle;
+    },
+    claimHarvest() {
+      const t = now();
+      const raw = Math.max(0, (t - st.lastSettleTs) / 1000);
+      if (raw < 60) return null;
+      const seconds = Math.min(raw, OFFLINE_CAP_SEC);
+      const n = clone();
+      const target = n.farm ?? { stage: IDLE_STAGES[0]!.id, tier: Math.max(1, Math.min(10, (n.best[IDLE_STAGES[0]!.id] ?? 0) + 1)), batch: 0 };
+      let tier = target.tier;
+      let prof = farmProfile(n, target.stage, tier, hashSeed('harvest', st.lastSettleTs));
+      let fellBack = false;
+      // thua nhiều: lùi về tầng thấp nhất còn thắng ≥ 90% (idle-design mục 8)
+      while (prof.win < 0.5 && tier > 1) {
+        tier--;
+        fellBack = true;
+        prof = farmProfile(n, target.stage, tier, hashSeed('harvest', st.lastSettleTs));
+        if (prof.win >= 0.9) break;
+      }
+      const runs = prof.win > 0 ? Math.floor(seconds / prof.cycle) : 0;
+      const wins = Math.floor(runs * prof.win);
+      const s = stageOf(target.stage);
+      const before = { tuVi: n.tuVi, linhThach: n.linhThach, ores: { ...n.ores }, shards: { ...n.shards }, level: n.level };
+      let gained = { tuVi: 0, linhThach: 0 };
+      if (wins > 0) {
+        applyReward(n, ITEM_SYS, s.reward, wins, rewardScale(s, tier), makeRng(hashSeed('offline', n.lastSettleTs)), ORE_BY_REALM);
+        gained = { tuVi: n.tuVi - before.tuVi, linhThach: n.linhThach - before.linhThach };
+        levelUp(n, GATES);
+      }
+      n.lastSettleTs = t;
+      const diff = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
+        const o: Record<string, number> = {};
+        for (const k of Object.keys(b)) if ((b[k] ?? 0) - (a[k] ?? 0) >= 1) o[k] = Math.floor((b[k] ?? 0) - (a[k] ?? 0));
+        return o;
+      };
+      commit(n);
+      return {
+        seconds,
+        capped: raw > OFFLINE_CAP_SEC,
+        runs,
+        stage: target.stage,
+        tier,
+        fellBack,
+        tuVi: Math.round(gained.tuVi),
+        linhThach: Math.round(gained.linhThach),
+        ores: diff(before.ores, n.ores),
+        shards: diff(before.shards, n.shards),
+        levelsGained: n.level - before.level,
+      };
+    },
+  };
+}
+
+let singleton: IdleApi | null = null;
+/** API dùng chung cả ứng dụng. */
+export function idleApi(): IdleApi {
+  return (singleton ??= createLocalIdleApi());
+}
+export function setIdleApi(a: IdleApi): void {
+  singleton = a;
+}
+
+/** Trạng thái hiện tại; render lại khi API báo đổi. */
+export function useIdleView(api: IdleApi = idleApi()): IdleViewState {
+  return useSyncExternalStore(api.subscribe, api.view);
+}

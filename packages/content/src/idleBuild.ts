@@ -1,19 +1,10 @@
 // Dựng build tham chiếu và trận Ải cho mô phỏng idle (P2), từ dữ liệu game thật. Dùng bởi `idle:balance`, `idle:progress`, test.
 // Build tham chiếu = chỉ số gốc theo cấp + trang bị "điển hình" (phẩm chất q, cường hóa +plus, mọi ô đủ) + Kinh Mạch, Pháp Lệnh dựng sẵn.
 import {
-  CRIT_CHANCE,
-  CRIT_MULT,
-  STAT_CAPS,
-  STAT_PER_POINT,
-  TIER_MUL,
-  budget,
-  enhanceMul,
   idleBasicFrom,
   idleEnemyFrom,
   idleMarkFrom,
   idleSkillFrom,
-  majorRealmOf,
-  playerBaseStats,
   simulateBattle,
   type IdleBattleInput,
   type IdleBattleResult,
@@ -25,6 +16,11 @@ import {
   type IdleTacticRule,
   type IdleWave,
   type Quality,
+  type GearItem,
+  type IdleMeridian,
+  IDLE_GEAR_SLOTS,
+  itemPoints as itemPointsShared,
+  statBlockFromItems as statBlockFromItemsShared,
 } from '@dtl/shared';
 import { ITEM_SYS, MARKS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
 import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
@@ -39,103 +35,32 @@ export interface RefGear {
   bpLevel?: number;
 }
 
-/** Kinh Mạch: số cấp mỗi tuyến (idle-design mục 4: +0,8% ATK / +0,8% DEF +0,6% HP / +1% HP mỗi cấp). */
-export interface RefMeridian {
-  cong: number;
-  thu: number;
-  menh: number;
-}
-
-/**
- * Giá trị kỳ vọng MỖI DÒNG phụ quy về chỉ số idle, tính từ `affixes.json` (trọng số × trung bình khoảng giá trị; skill_dmg/elem_dmg chỉ
- * áp một phần vì chỉ tác dụng lên một chiêu/hệ). Cộng theo TỔNG số dòng của mọi ô.
- */
-const AFFIX_LINE = { atkPct: 0.0029, defPct: 0.0029, hpPct: 0.0044, mpPct: 0.0035, crit: 0.00175, critDmg: 0.007, dmgPct: 0.0034, cdr: 0.00175, lifesteal: 0.0003 };
-const BP_LEVEL_MUL = 0.12;
-
-/** Một món đang mặc (mô hình hóa): ô, phẩm chất, ilvl lúc rèn, cấp Đồ Phổ, cường hóa. */
-export interface GearItem {
-  slot: string;
-  q: Quality;
-  ilvl: number;
-  bp?: number;
-  plus?: number;
-}
-
-export function itemPoints(it: GearItem, level: number): { atk: number; def: number; hp: number; mp: number } {
-  const sd = ITEM_SYS.slots.find((x) => x.id === it.slot);
-  const out = { atk: 0, def: 0, hp: 0, mp: 0 };
-  if (!sd || sd.weight <= 0) return out;
-  const tier = Math.min(6, majorRealmOf(level) + 1);
-  const qd = ITEM_SYS.qualities[it.q];
-  const pts =
-    budget(it.ilvl, it.q, sd.weight) * (TIER_MUL[tier] ?? 1) * (1 - (qd?.affixFrac ?? 0)) * (1 + BP_LEVEL_MUL * Math.max(0, (it.bp ?? 1) - 1)) * enhanceMul(it.plus ?? 0);
-  for (const st of ['atk', 'def', 'hp', 'mp'] as const) {
-    const share = sd.main[st];
-    if (share) out[st] = pts * share * STAT_PER_POINT[st];
-  }
-  return out;
-}
-
-/** Chỉ số cuối cùng từ danh sách món đang mặc + Kinh Mạch. */
-export function statBlockFromItems(level: number, items: readonly GearItem[], km: RefMeridian = { cong: 0, thu: 0, menh: 0 }): IdleStatBlock {
-  const base = playerBaseStats(level);
-  const flat = { atk: 0, def: 0, hp: 0, mp: 0 };
-  let lines = 0;
-  for (const it of items) {
-    const p = itemPoints(it, level);
-    flat.atk += p.atk;
-    flat.def += p.def;
-    flat.hp += p.hp;
-    flat.mp += p.mp;
-    lines += ITEM_SYS.qualities[it.q]?.affixes ?? 0;
-  }
-  const atkPct = AFFIX_LINE.atkPct * lines + 0.008 * km.cong;
-  const defPct = AFFIX_LINE.defPct * lines + 0.008 * km.thu;
-  const hpPct = AFFIX_LINE.hpPct * lines + 0.006 * km.thu + 0.01 * km.menh;
-  const hp = Math.round((base.hp + flat.hp) * (1 + hpPct));
-  const mp = Math.round((base.mp + flat.mp) * (1 + AFFIX_LINE.mpPct * lines));
-  return {
-    level,
-    hp,
-    mp,
-    atk: Math.round((base.atk + flat.atk) * (1 + atkPct)),
-    def: Math.round((base.def + flat.def) * (1 + defPct)),
-    critChance: Math.min(CRIT_CHANCE + AFFIX_LINE.crit * lines, STAT_CAPS.critRate),
-    critMul: CRIT_MULT + Math.min(AFFIX_LINE.critDmg * lines, STAT_CAPS.critDmg),
-    cdr: Math.min(AFFIX_LINE.cdr * lines + (km.menh >= 50 ? 0.04 : 0), STAT_CAPS.cdr),
-    dmgPct: AFFIX_LINE.dmgPct * lines,
-    resElem: {},
-    lifesteal: Math.min(AFFIX_LINE.lifesteal * lines + (km.menh >= 25 ? 0.02 : 0), 0.25),
-    regenHp: km.menh * 0.0005 * hp,
-    regenMp: 0.012 * mp,
-  };
-}
-
-/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn, Kiếm tu thuần công. */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number }> = {
-  kiem_tu: { atk: 1, hp: 1, def: 1 },
-  the_tu: { atk: 0.95, hp: 1.5, def: 1.5 },
+/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn và phản sát thương, Kiếm tu thuần công. */
+export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
+  kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
+  the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
 };
 
-const REF_SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
+export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
+export const statBlockFromItems = (level: number, items: readonly GearItem[], km?: IdleMeridian): IdleStatBlock => statBlockFromItemsShared(ITEM_SYS, level, items, km);
+export type { GearItem, IdleMeridian };
 
 /** Bộ trang bị đồng đều: 8 ô cùng phẩm chất `q`, ilvl = cấp nhân vật, cùng cấp Đồ Phổ và cường hóa. */
-export const uniformGear = (level: number, g: RefGear): GearItem[] => REF_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
+export const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
 
-export function refStatBlock(level: number, gear: RefGear, km?: RefMeridian): IdleStatBlock {
+export function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
   return statBlockFromItems(level, uniformGear(level, gear), km);
 }
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
 const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
-  const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1 };
-  return { ...s, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
+  const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1, reflect: 0 };
+  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
 };
 
 /** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */
-export function refBuild(pathId: string, level: number, gear: RefGear | { items: GearItem[] }, km?: RefMeridian): IdleBuild {
+export function refBuild(pathId: string, level: number, gear: RefGear | { items: GearItem[] }, km?: IdleMeridian): IdleBuild {
   const path = PATH.get(pathId);
   if (!path) throw new Error(`hướng tu ${pathId} không tồn tại`);
   const preset = IDLE_TACTICS.find((t) => t.path === pathId);

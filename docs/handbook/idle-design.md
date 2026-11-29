@@ -135,7 +135,7 @@ simulateBattle(input: IdleBattleInput): IdleBattleResult
 - Mọi thời lượng là số nguyên tick (`TICKS_PER_SEC = 10`); không dùng `Math.random`, chỉ `makeRng(seed)` khởi tạo bộ tích lũy chí mạng. `hashSeed(...)` dựng seed (ví dụ `H(matchId, snapA, snapB)`).
 - Khống chế: `ccStunTicks` (đã quy đổi tick từ ý tưởng `skillv2`): giảm dần hiệu lực 100/50/miễn trong 8 s, tinh anh ×0,5, Ải Chủ miễn.
 - Công thức: `armorFactor`, `ehp`, `idleCombatPower` (= `LC_K × √(DPS × EHP)`), `capStats`, trần chỉ số.
-- Trần trận mặc định (`MAX_SEC`): PvE 90 s cho **cả một lượt Ải-Tầng** (5–8 đợt; sửa so với 60 s ban đầu), Ải Chủ/Tháp 120 s, PvP 90 s.
+- Trần trận mặc định (`MAX_SEC`): PvE 120 s cho **cả một lượt Ải-Tầng** (5–8 đợt; sửa so với 60 s ban đầu), Ải Chủ/Tháp 120 s, PvP 90 s.
 - Hạn chế P2 PR1: chiêu `kind` hỗ trợ `damage/aoe/line/dash/taunt/guard/shield/heal/hot`; chưa có `stance/formation/summon/buff/revive`, tài nguyên công pháp (`res`: kiếm ý, huyết khí), chuỗi chiêu (`chain`), hồi chiêu chia sẻ; `idleSkillFrom(SkillDef)` và dữ liệu thật vào PR2.
 
 ## 6. Ải, Ải Chủ, Thí Luyện, Tháp
@@ -239,17 +239,19 @@ Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đ�
 
 `pnpm idle:progress` (P2) mô phỏng người chơi theo hồ sơ hành vi (chăm 3 lần/ngày, lười 1 lần/ngày…) và so với bảng trên, sai số cho phép ±25%.
 
-### 12.1 Kết quả mô phỏng P2 (khởi điểm, chờ duyệt G2)
+### 12.1 Kết quả mô phỏng P2 (G2 đã duyệt, đã sửa 3 điểm)
 
-`pnpm idle:progress [--profile=cham|vua|luoi|all --days=40 --path=kiem_tu|the_tu]` và `pnpm idle:report --out=<file.md>` (bảng đầy đủ). Hồ sơ: chăm (4 lần/ngày, 45 phút chủ động), vừa (2 lần, 25 phút), lười (1 lần, 5 phút); offline 8 giờ mỗi lần đăng nhập, hiệu suất 100%.
+`pnpm idle:progress [--profile=cham|vua|luoi|all --days=40 --path=kiem_tu|the_tu]` và `pnpm idle:report --out=<file.md>`. Hồ sơ: chăm (4 lần/ngày, 45 phút chủ động), vừa (2 lần, 25 phút), lười (1 lần, 5 phút); offline 8 giờ/lần đăng nhập, hiệu suất 100% (giữ, Q7).
 
-| Mốc (Kiếm tu) | chăm | vừa | lười |
-| --- | --- | --- | --- |
-| Ngưng Khí 15 | 2,8 ngày (1,8 giờ chủ động) | 3,9 ngày | 9,8 ngày |
-| Trúc Cơ (cấp 19) | 4,8 ngày | 6,9 ngày | 16,8 ngày |
-| Kết Đan (cấp 20+) | 9,3 ngày | ≈ 7–10 ngày | chưa tới |
+| Mốc | Kiếm tu chăm / vừa / lười | Thể tu chăm / vừa / lười |
+| --- | --- | --- |
+| Ngưng Khí 15 | 2,5 / 3,9 / 9,8 ngày | 2,5 / 4,3 / 9,8 ngày |
+| Trúc Cơ (cấp 19) | 4,3 / 5,9 / 15,8 ngày | 4,8 / 7,9 / 17,8 ngày |
+| Kết Đan (cấp 20) | 4,8 / 6,9 / 16,8 ngày | 5,8 / 16,9 / 19,8 ngày |
 
-Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Phát hiện cần quyết ở G2: (1) offline 100% làm hồ sơ chăm gần như cày liên tục cả ngày nên chênh lệch chăm/lười chủ yếu là số lần đăng nhập, không phải số giờ chủ động; (2) Thể tu (HP/DEF ×1,5, ATK ×0,95) vẫn kẹt ở Ải Chủ Trúc Cơ 1 vì thiếu DPS trước khi enrage: cần chỉnh enrage hoặc cho Thể tu sát thương phản/độc; (3) trang bị rơi chưa mô hình nên phẩm chất trung bình thấp, sức mạnh chủ yếu tăng theo cảnh giới và Kinh Mạch.
+Đã sửa theo G2: (1) Thể tu thêm **phản sát thương** (`reflect` 25%, trần 50%), hệ số ATK ×1,2 / HP ×1,4 / DEF ×1,4 và khe 2 dùng `skl_thiet_quyen_chan_dia` khi `ready`; trần PvE 120 s (`MAX_SEC.pve`) và enrage Ải Chủ 90/110 s (thay 75/90); (2) **trang bị rơi** mô hình hóa: mỗi trận thắng 5% rơi một món ô ngẫu nhiên (trọng số phẩm chất `[50,32,14,3.5,0.5,0]`), Ải Chủ lần đầu chắc chắn rơi (`[0,25,50,20,5,0]`), mặc nếu tốt hơn, không thì phân giải thành Khoáng; rèn Luyện Bảo vẫn tự động vào ô yếu nhất (`IdleRewardDef.drop`); (3) giữ `IDLE_ENEMY_SCALE` (HP ×0,3, ATK ×0,15). Thể tu vẫn kẹt ở Ải Chủ Kết Đan 1 (`ac_kd_1`) tới khi có thêm gear: coi là stat-check hợp lệ.
+
+Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Còn chú ý: offline 100% làm hồ sơ chăm gần như cày liên tục, chênh lệch chăm/lười chủ yếu là số lần đăng nhập.
 
 ## 13. Trình bày
 

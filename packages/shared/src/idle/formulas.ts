@@ -12,6 +12,7 @@ export const CAP_CRIT = 0.75;
 export const CAP_CDR = 0.5;
 export const CAP_RES = 0.7;
 export const CAP_LIFESTEAL = 0.25;
+export const CAP_REFLECT = 0.5;
 
 export const armorK = (attackerLevel: number): number => ARMOR_K0 + ARMOR_K_PER_LEVEL * attackerLevel;
 
@@ -30,6 +31,7 @@ export function capStats(s: IdleStatBlock): IdleStatBlock {
     critChance: Math.min(CAP_CRIT, Math.max(0, s.critChance)),
     cdr: Math.min(CAP_CDR, Math.max(0, s.cdr)),
     lifesteal: Math.min(CAP_LIFESTEAL, Math.max(0, s.lifesteal)),
+    reflect: Math.min(CAP_REFLECT, Math.max(0, s.reflect ?? 0)),
     resElem: res,
   };
 }

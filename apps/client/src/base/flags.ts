@@ -139,6 +139,8 @@ interface Flags {
   skillsV2: boolean;
   /** `?labui=v2`: UI công cụ Sandbox mới thay bảng F3 cũ. Khung M0; mặc định tắt. */
   labuiV2: boolean;
+  /** `?game=idle`: game idle auto-battler (docs/handbook/idle-design.md); mặc định tắt tới cổng G3. */
+  gameIdle: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -164,6 +166,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); mặc định tắt, game cũ vẫn chạy' },
   labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
@@ -219,7 +222,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   tribulation: { scope: 'test', doc: 'kích độ kiếp ngay (testParams.ts)' },
   show: { scope: 'viewer', doc: 'trang xem asset/boss/chiêu (testParams.ts)' },
   viewer: { scope: 'viewer', doc: 'asset|ui' },
-  ui: { scope: 'viewer', doc: '=kit trang xem bộ giao diện Ngọc Giản' },
+  ui: { scope: 'viewer', doc: '=kit trang xem bộ giao diện Ngọc Giản; =idle xem UI idle với dữ liệu giả cục bộ' },
   sword: { scope: 'test', doc: 'ép model kiếm (testParams.ts)' },
   root: { scope: 'test', doc: 'linh căn mặc định ở màn tạo nhân vật' },
   dye: { scope: 'test', doc: 'màu áo mặc định ở màn tạo nhân vật' },
@@ -257,6 +260,7 @@ export function readFlags(search: string): Flags {
     locoV2: q.get('loco') === 'v2',
     skillsV2: q.get('skills') === 'v2',
     labuiV2: q.get('labui') === 'v2',
+    gameIdle: q.get('game') === 'idle',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),

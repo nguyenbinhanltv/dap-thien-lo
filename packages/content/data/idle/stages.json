@@ -90,6 +90,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -188,6 +199,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -287,6 +309,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -386,6 +419,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -485,6 +529,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -584,6 +639,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -683,6 +749,17 @@
         "dp_jade_r0": 0.06,
         "dp_ring_r0": 0.06,
         "dp_head_r0": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -782,6 +859,17 @@
         "dp_jade_r1": 0.06,
         "dp_ring_r1": 0.06,
         "dp_head_r1": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -881,6 +969,17 @@
         "dp_jade_r1": 0.06,
         "dp_ring_r1": 0.06,
         "dp_head_r1": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,
@@ -980,6 +1079,17 @@
         "dp_jade_r2": 0.06,
         "dp_ring_r2": 0.06,
         "dp_head_r2": 0.06
+      },
+      "drop": {
+        "chance": 0.05,
+        "weights": [
+          50,
+          32,
+          14,
+          3.5,
+          0.5,
+          0
+        ]
       }
     },
     "rewardGrowth": 1.05,

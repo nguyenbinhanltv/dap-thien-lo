@@ -1,0 +1,178 @@
+// Giao thức client ↔ server của game idle (P4). Client chỉ gửi Ý ĐỊNH; server quyết định mọi thứ (sim, thưởng, rèn).
+// Mọi tin client đi qua `parseIdleMsg` (kiểm kiểu, miền giá trị, độ dài) trước khi vào `IdleService`.
+// Tin có `reqId` nhận phản hồi `S.RES` cùng `reqId`. SSOT: docs/handbook/idle-design.md mục 14.
+import { TACTIC_COND_KINDS, TACTIC_SLOTS, type IdleTacticCond, type IdleTacticRule } from './types';
+import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './simtypes';
+import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
+
+/** Tên room Colyseus của hub idle. */
+export const ROOM_IDLE = 'idle';
+
+/** Tin client → server. */
+export const IDLE_C = {
+  /** Xin ảnh chụp trạng thái đầy đủ. */
+  STATE: 'idle.state',
+  FARM_START: 'idle.farm.start',
+  FARM_STOP: 'idle.farm.stop',
+  /** Đổi Pháp Lệnh (4 khe + ult). */
+  TACTICS: 'idle.tactics',
+  FORGE: 'idle.forge',
+  KM: 'idle.km',
+  /** Thử Ải Chủ một lần. */
+  BOSS: 'idle.boss',
+} as const;
+
+/** Tin server → client. */
+export const IDLE_S = {
+  STATE: 'idle.s.state',
+  RES: 'idle.s.res',
+  /** Nhật ký một trận để phát lại. */
+  BATTLE: 'idle.s.battle',
+} as const;
+
+export type IdleErr =
+  | 'bad_msg'
+  | 'rate'
+  | 'locked'
+  | 'tier'
+  | 'busy'
+  | 'slot'
+  | 'ore'
+  | 'linh_thach'
+  | 'cap'
+  | 'skill'
+  | 'no_farm'
+  | 'boss_done'
+  | 'internal';
+
+export interface IdleViewState {
+  path: string;
+  level: number;
+  tuVi: number;
+  tuViNeed: number;
+  linhThach: number;
+  ores: Record<string, number>;
+  shards: Record<string, number>;
+  items: Record<string, GearItem>;
+  km: IdleMeridian;
+  tactics: IdleTacticRule[];
+  ult?: { skill: string; when: IdleTacticCond };
+  best: Record<string, number>;
+  bossDone: string[];
+  farm: { stage: string; tier: number } | null;
+  /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
+  lc: { dps: number; ehp: number; lc: number };
+  /** Giờ máy chủ (ms) lúc gửi. */
+  now: number;
+}
+
+export interface IdleRes {
+  reqId: number;
+  ok: boolean;
+  err?: IdleErr;
+}
+
+export interface IdleBattleMsg {
+  /** Số thứ tự trận trong phiên (tăng dần). */
+  id: number;
+  kind: 'farm' | 'boss';
+  stage: string;
+  tier: number;
+  seed: number;
+  winner: IdleWinner;
+  seconds: number;
+  wavesCleared: number;
+  stats: IdleBattleStats;
+  entities: IdleEntityInfo[];
+  events: IdleEvent[];
+  /** Phần thưởng thực nhận (số liệu hiển thị; sổ cái do server giữ). */
+  reward: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number>; leveled: boolean } | null;
+  /** Hẹn trận kế (giây) khi đang cày liên tục. */
+  nextInSec?: number;
+}
+
+export type IdleClientMsg =
+  | { t: typeof IDLE_C.STATE }
+  | { t: typeof IDLE_C.FARM_START; reqId: number; stage: string; tier: number }
+  | { t: typeof IDLE_C.FARM_STOP; reqId: number }
+  | { t: typeof IDLE_C.TACTICS; reqId: number; tactics: IdleTacticRule[]; ult?: { skill: string; when: IdleTacticCond } }
+  | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
+  | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
+  | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number };
+
+const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
+const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
+const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Số nhỏ nhất/lớn nhất của `reqId` (client tự đánh số tăng dần). */
+export const IDLE_REQ_MAX = 2 ** 31 - 1;
+export const IDLE_FORGE_BATCH_MAX = 3;
+export const IDLE_TIER_MAX = 200;
+
+export function parseCond(v: unknown): IdleTacticCond | null {
+  if (!isObj(v) || typeof v.kind !== 'string' || !(TACTIC_COND_KINDS as readonly string[]).includes(v.kind)) return null;
+  const kind = v.kind as IdleTacticCond['kind'];
+  const out: IdleTacticCond = { kind };
+  if (v.n !== undefined) {
+    if (typeof v.n !== 'number' || !Number.isFinite(v.n) || v.n < 0 || v.n > 100) return null;
+    out.n = v.n;
+  }
+  if (v.mark !== undefined) {
+    if (!isId(v.mark)) return null;
+    out.mark = v.mark;
+  }
+  if (kind === 'targets_gte' && !(Number.isInteger(out.n) && (out.n as number) >= 2)) return null;
+  if ((kind === 'hp_below' || kind === 'mp_gte') && !(typeof out.n === 'number' && out.n > 0 && out.n < 1)) return null;
+  if (kind === 'mark_has' && !out.mark) return null;
+  return out;
+}
+
+function parseRules(v: unknown): IdleTacticRule[] | null {
+  if (!Array.isArray(v) || v.length > TACTIC_SLOTS) return null;
+  const out: IdleTacticRule[] = [];
+  const slots = new Set<number>();
+  for (const r of v) {
+    if (!isObj(r) || !isInt(r.slot, 0, TACTIC_SLOTS - 1) || !isId(r.skill) || slots.has(r.slot)) return null;
+    const when = parseCond(r.when);
+    if (!when) return null;
+    slots.add(r.slot);
+    out.push({ slot: r.slot, skill: r.skill, when });
+  }
+  return out;
+}
+
+/** Kiểm một tin từ client. Trả null nếu sai kiểu/miền giá trị (server từ chối và đếm vi phạm). */
+export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | null {
+  if (type === IDLE_C.STATE) return { t: IDLE_C.STATE };
+  if (!isObj(payload) || !isInt(payload.reqId, 0, IDLE_REQ_MAX)) return null;
+  const reqId = payload.reqId;
+  switch (type) {
+    case IDLE_C.FARM_START:
+    case IDLE_C.BOSS:
+      if (!isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
+      return { t: type, reqId, stage: payload.stage, tier: payload.tier };
+    case IDLE_C.FARM_STOP:
+      return { t: type, reqId };
+    case IDLE_C.TACTICS: {
+      const tactics = parseRules(payload.tactics);
+      if (!tactics) return null;
+      let ult: { skill: string; when: IdleTacticCond } | undefined;
+      if (payload.ult !== undefined) {
+        const u = payload.ult;
+        const when = isObj(u) ? parseCond(u.when) : null;
+        if (!isObj(u) || !isId(u.skill) || !when) return null;
+        ult = { skill: u.skill, when };
+      }
+      return { t: type, reqId, tactics, ...(ult ? { ult } : {}) };
+    }
+    case IDLE_C.FORGE:
+      if (typeof payload.slot !== 'string' || !(IDLE_GEAR_SLOTS as readonly string[]).includes(payload.slot) || !isInt(payload.count, 1, IDLE_FORGE_BATCH_MAX)) return null;
+      return { t: type, reqId, slot: payload.slot, count: payload.count };
+    case IDLE_C.KM:
+      if (payload.line !== 'cong' && payload.line !== 'thu' && payload.line !== 'menh') return null;
+      return { t: type, reqId, line: payload.line };
+    default:
+      return null;
+  }
+}

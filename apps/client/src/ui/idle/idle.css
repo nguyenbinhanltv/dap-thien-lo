@@ -1,0 +1,373 @@
+/* UI game idle (?game=idle): giấy Thủy Mặc. Chỉ token --u-… và --u-tm-… (tokens.test.ts + Stylelint quét file này); không màu cứng, không bo góc. */
+.idle-ui {
+  /* Biến của kit nút/tab/ô đọc trong phạm vi này (cùng bộ với lab/v2, luôn bật). */
+  --u-p-night-0: var(--u-tm-paper-lo);
+  --u-p-night: var(--u-tm-paper);
+  --u-p-night-2: var(--u-tm-paper-lo);
+  --u-p-edge-dim: var(--u-tm-gold);
+  --u-p-text: var(--u-tm-ink);
+  --u-p-paper: var(--u-tm-ink);
+  --u-p-text-dim: var(--u-tm-ink-dim);
+  --u-h-jade-hi: var(--u-tm-gold-deep);
+  --u-gold: var(--u-tm-gold);
+  --u-son-hi: var(--u-tm-paper);
+  --u-son: var(--u-tm-paper);
+  --u-son-lo: var(--u-tm-paper-lo);
+  --u-son-text: var(--u-tm-ink);
+  --u-ngoc-hi: var(--u-tm-paper);
+  --u-ngoc: var(--u-tm-paper-lo);
+  --u-ngoc-lo: var(--u-tm-paper-line);
+  --u-ngoc-text: var(--u-tm-ink);
+  --u-ink-3: var(--u-tm-paper-line);
+  --u-ink-2: var(--u-tm-paper-lo);
+  --u-chu-dim: var(--u-tm-ink-dim);
+  --u-bad: var(--u-tm-bad);
+  --u-ngoc-sel: var(--u-tm-gold);
+  --u-ngoc-sel-text: var(--u-tm-ink);
+  --u-emboss: none;
+  color: var(--u-tm-ink);
+  font-family: var(--u-font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  text-shadow: none;
+  pointer-events: auto;
+}
+.idle-ui .k-btn {
+  --edge: var(--u-tm-gold);
+  --in: linear-gradient(180deg, var(--u-tm-paper) 0%, var(--u-tm-paper-lo) 100%);
+  --in-fg: var(--u-tm-ink);
+}
+.idle-ui .k-btn-in {
+  text-shadow: none;
+}
+.idle-shell {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  bottom: 14px;
+  width: clamp(400px, 34vw, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--u-tm-paper);
+  border: 1px solid var(--u-tm-gold);
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
+  z-index: var(--u-z-panel);
+}
+.idle-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.idle-title {
+  font-family: var(--u-font-head);
+  font-size: 18px;
+}
+.idle-head-res {
+  display: flex;
+  gap: 12px;
+  color: var(--u-tm-ink-dim);
+}
+.idle-head-res b {
+  color: var(--u-tm-ink);
+}
+.idle-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.idle-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idle-dim {
+  color: var(--u-tm-ink-dim);
+}
+.idle-sec {
+  border-top: 1px solid var(--u-tm-gold);
+  padding-top: 6px;
+}
+.idle-sec-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--u-font-head);
+  font-size: 14px;
+  color: var(--u-tm-gold-deep);
+}
+.idle-sec-h small {
+  font-family: var(--u-font-body);
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--u-tm-ink-dim);
+  text-align: right;
+}
+.idle-realm {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.idle-realm-name {
+  font-family: var(--u-font-head);
+  font-size: 17px;
+}
+.idle-bar {
+  position: relative;
+  height: 18px;
+  background: var(--u-tm-paper-lo);
+  border: 1px solid var(--u-tm-paper-line);
+}
+.idle-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--u-tm-jade);
+  opacity: 0.55;
+}
+.idle-bar > span {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+}
+.idle-note {
+  margin: 6px 0 0;
+  color: var(--u-tm-ink-dim);
+}
+.idle-warn {
+  color: var(--u-tm-bad);
+}
+.idle-up {
+  color: var(--u-tm-gold-deep);
+  font-weight: bold;
+}
+.idle-km {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--u-tm-paper-line);
+}
+.idle-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 18px;
+}
+.idle-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dashed var(--u-tm-paper-line);
+  padding: 2px 0;
+}
+.idle-row > span {
+  color: var(--u-tm-ink-dim);
+}
+.idle-row[data-tone='up'] b {
+  color: var(--u-tm-gold-deep);
+}
+.idle-row[data-tone='down'] b {
+  color: var(--u-tm-bad);
+}
+.idle-modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--u-tm-paper-lo);
+  z-index: 2;
+}
+.idle-modal-card {
+  width: min(92%, 420px);
+  padding: 14px 16px;
+  background: var(--u-tm-paper);
+  border: 1px solid var(--u-tm-gold);
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.idle-modal-card h3 {
+  margin: 0 0 4px;
+  font-family: var(--u-font-head);
+  font-size: 18px;
+}
+.idle-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+/* Trang xem ?ui=idle: nền tối để thấy khung giấy */
+.idle-viewer {
+  position: fixed;
+  inset: 0;
+  background: var(--u-tm-ink);
+}
+/* ---- Trang bị / Luyện Bảo ---- */
+.idle-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.idle-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--u-tm-paper-lo);
+  border: 1px solid var(--u-tm-paper-line);
+  cursor: pointer;
+}
+.idle-slot[data-sel='1'] {
+  border-color: var(--u-tm-gold);
+  box-shadow: inset 0 0 0 1px var(--u-tm-gold);
+}
+.idle-slot[data-empty='1'] {
+  border-style: dashed;
+}
+.idle-slot > small {
+  color: var(--u-tm-ink-dim);
+}
+.idle-item {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.idle-item em {
+  font-style: normal;
+  color: var(--u-tm-gold-deep);
+}
+.idle-item small {
+  color: var(--u-tm-ink-dim);
+  font-size: 11px;
+}
+.idle-item[data-q='1'] b { color: var(--u-q1-ink); }
+.idle-item[data-q='2'] b { color: var(--u-q2-ink); }
+.idle-item[data-q='3'] b { color: var(--u-q3-ink); }
+.idle-item[data-q='4'] b { color: var(--u-q4-ink); }
+.idle-item[data-q='5'] b { color: var(--u-q5-ink); }
+.idle-actions-left {
+  justify-content: flex-start;
+}
+.idle-bagrow {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--u-tm-paper-line);
+}
+.idle-delta {
+  min-width: 64px;
+  text-align: right;
+  font-weight: bold;
+  color: var(--u-tm-ink-dim);
+}
+.idle-delta[data-tone='up'] {
+  color: var(--u-tm-gold-deep);
+}
+.idle-delta[data-tone='down'] {
+  color: var(--u-tm-bad);
+}
+.idle-tactics {
+  margin: 0;
+  padding-left: 18px;
+}
+.idle-tactics li[data-ult='1'] {
+  list-style: none;
+  margin-left: -18px;
+  color: var(--u-tm-gold-deep);
+}
+.idle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.idle-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--u-tm-paper-line);
+  background: var(--u-tm-paper-lo);
+}
+.idle-forged {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--u-tm-gold);
+}
+.idle-bp {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--u-tm-paper-line);
+}
+.idle-bp[data-locked='1'] .idle-bp-main > b {
+  color: var(--u-tm-ink-dim);
+}
+.idle-bp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.idle-bp-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+.idle-bar-s {
+  height: 14px;
+}
+.idle-bar-s > span {
+  font-size: 11px;
+  line-height: 12px;
+}
+.idle-btnrow {
+  display: inline-flex;
+  gap: 4px;
+}
+.idle-tactics select {
+  font: inherit;
+  color: var(--u-tm-ink);
+  background: var(--u-tm-paper-lo);
+  border: 1px solid var(--u-tm-paper-line);
+  margin: 0 4px;
+  max-width: 11em;
+}
+.idle-tactics li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 0;
+}
+.idle-tactics {
+  list-style: none;
+  padding-left: 0;
+}
+.idle-tactics li[data-ult='1'] {
+  margin-left: 0;
+}
+.idle-head > div:first-child {
+  min-width: 0;
+}
+.idle-head-res {
+  flex: none;
+  white-space: nowrap;
+}

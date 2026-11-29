@@ -1,0 +1,6 @@
+{
+  "note": "pnpm shots xuong --only anim,player --paths kiem_tu,the_tu --query style=thuymac, 30/11 (nhân vật v4 mặc định). Ngưỡng báo FootSlide: 12 cm/m. Kế hoạch M2 đặt ≤ 8% sải.",
+  "kiem_tu": { "footSlideCmPerM": 14.1, "meters": 47.9, "byClip": { "run": 10, "idle": 61, "pose_kiem_khi_tram_tp_upper": 2 }, "stride": { "run": "trôi -15%", "idle": "trôi 27% (quá ngưỡng)" } },
+  "the_tu": { "footSlideCmPerM": 14.9, "meters": 48.5, "byClip": { "run": 9, "idle": 48, "pose_phi_kiem_tt_tp_upper": 46, "pose_kiem_khi_tram_tt_tp_upper": 28, "pose_phi_kiem_3_tt_tp_upper": 10, "pose_phi_kiem_2_tt_tp_upper": 1 } },
+  "consoleErrors": 0
+}

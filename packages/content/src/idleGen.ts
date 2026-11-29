@@ -64,6 +64,7 @@ const stages = SEEDS.map((s, i) => {
       linhThach: 2 + lv,
       ores: { [ORES[s.realm] as string]: [1, 2] },
       shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),
+      drop: { chance: 0.05, weights: [50, 32, 14, 3.5, 0.5, 0] },
     },
     rewardGrowth: 1.05,
     bosses: [s.bossId],
@@ -78,11 +79,11 @@ const bosses = SEEDS.map((s, i) => ({
   tier: TIERS,
   hpMul: 1.0,
   atkMul: 1.0,
-  enrageSec: s.breakthrough ? 90 : 75,
+  enrageSec: s.breakthrough ? 110 : 90,
   enrageRamp: 0.05,
   mechanics: i % 2 === 1 ? [{ kind: 'shield', atHpFrac: 0.5, value: 0.15 }] : i % 3 === 2 ? [{ kind: 'heal', atHpFrac: 0.3, value: 0.08 }] : [],
   breakthrough: !!s.breakthrough,
-  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] } },
+  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * 0.5), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
   repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
 }));
 
@@ -126,7 +127,7 @@ const tactics = [
     ult: { skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'hp_below', n: 0.5 } },
     rules: [
       rule(0, 'skl_kim_chung_tran', { kind: 'hp_below', n: 0.6 }),
-      rule(1, 'skl_thiet_quyen_chan_dia', { kind: 'targets_gte', n: 2 }),
+      rule(1, 'skl_thiet_quyen_chan_dia', { kind: 'ready' }),
       rule(2, 'skl_thiet_bich_xung', { kind: 'ready' }),
       rule(3, 'skl_tran_son_an', { kind: 'ready' }),
     ],

@@ -10,7 +10,7 @@ export const WAVE_GAP_TICKS = 5;
 /** Chiêu tuyệt chiêu (`ult`) không khai `cd` dùng hồi chiêu này (giây); bắt đầu trận ở nửa chừng. */
 export const ULT_DEFAULT_CD_SEC = 30;
 /** Trần thời gian mặc định (giây) theo loại trận. */
-export const MAX_SEC = { pve: 90, boss: 120, tower: 120, pvp: 90 } as const;
+export const MAX_SEC = { pve: 120, boss: 120, tower: 120, pvp: 90 } as const;
 
 export type IdleSkillKind = 'damage' | 'aoe' | 'line' | 'dash' | 'taunt' | 'guard' | 'shield' | 'heal' | 'hot';
 
@@ -58,6 +58,8 @@ export interface IdleStatBlock {
   dmgPct: number;
   resElem: Partial<Record<Element, number>>;
   lifesteal: number;
+  /** Phản sát thương: tỉ lệ sát thương nhận được trả lại kẻ tấn công (Thể tu). Mặc định 0. */
+  reflect?: number;
   /** Hồi HP/giây. */
   regenHp: number;
   /** Hồi linh lực/giây. */
@@ -179,6 +181,17 @@ export interface IdleBattleStats {
   casts: Record<string, number>;
 }
 
+/** Thực thể trong trận (để client dựng và phát lại nhật ký): `idx` là chỉ số dùng trong `events`. */
+export interface IdleEntityInfo {
+  idx: number;
+  id: string;
+  team: 0 | 1;
+  row: 0 | 1;
+  hpMax: number;
+  boss?: true;
+  elite?: true;
+}
+
 export interface IdleBattleResult {
   winner: IdleWinner;
   ticks: number;
@@ -187,5 +200,7 @@ export interface IdleBattleResult {
   waveReached: number;
   wavesCleared: number;
   stats: IdleBattleStats;
+  /** Danh sách thực thể (gồm quái triệu tập giữa trận). Rỗng khi `noEvents`. */
+  entities: IdleEntityInfo[];
   events: IdleEvent[];
 }
