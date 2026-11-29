@@ -4,7 +4,7 @@ import { realmName } from '@dtl/content';
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { I, Row, Sec, bossName, fmt, pct } from './common';
-import { GATES, buildOfState } from './model';
+import { GATES, IDLE_DATA, buildOfState } from './model';
 import { PathLine } from './PathPicker';
 
 const KM_LINES: (keyof IdleMeridian)[] = ['cong', 'thu', 'menh'];
@@ -26,7 +26,7 @@ export function statRows(v: IdleViewState): [string, string][] {
 }
 
 /** Màn Nâng cấp: cảnh giới + Tu Vi, Kinh Mạch (bể hút Linh Thạch), bảng chỉ số và lực chiến. */
-export function UpgradeScreen({ api, goStage }: { api: IdleApi; goStage: () => void }) {
+export function UpgradeScreen({ api, goStage }: { api: IdleApi; goStage: (stageId?: string) => void }) {
   const v = useIdleView(api);
   const [err, setErr] = useState<IdleErr | null>(null);
   const cap = kmCap(v);
@@ -53,7 +53,7 @@ export function UpgradeScreen({ api, goStage }: { api: IdleApi; goStage: () => v
         {gated && gate && (
           <p className="idle-note idle-warn" data-testid="idle-gated">
             {I('up.gated', { boss: bossName(gate) })}{' '}
-            <Button size="s" onClick={goStage}>
+            <Button size="s" onClick={() => goStage(IDLE_DATA.bosses.find((b) => b.id === gate)?.stage)}>
               {I('up.gotoboss')}
             </Button>
           </p>
