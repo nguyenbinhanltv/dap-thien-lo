@@ -139,7 +139,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
-      pathChange: { options: ['kiem_tu', 'the_tu', 'dan_su'], free: (st.pathChanges ?? 0) <= 0, cost: pathChangeCost(st.pathChanges ?? 0, st.level) },
+      pathChange: { options: ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu'], free: (st.pathChanges ?? 0) <= 0, cost: pathChangeCost(st.pathChanges ?? 0, st.level) },
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
       lc: powerOf(b),
       now: now(),

@@ -817,5 +817,278 @@
       "growth": 1.15
     },
     "forgeSeconds": 30
+  },
+  {
+    "id": "dp_weapon_r3",
+    "slot": "weapon",
+    "realm": 3,
+    "element": "kim",
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_robe_r3",
+    "slot": "robe",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_bracer_r3",
+    "slot": "bracer",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_boots_r3",
+    "slot": "boots",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_belt_r3",
+    "slot": "belt",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_jade_r3",
+    "slot": "jade",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_ring_r3",
+    "slot": "ring",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
+  },
+  {
+    "id": "dp_head_r3",
+    "slot": "head",
+    "realm": 3,
+    "unlockShards": 3,
+    "levelShards": [
+      3,
+      5,
+      8,
+      12
+    ],
+    "maxLevel": 5,
+    "baseMul": 1,
+    "levelMul": 0.12,
+    "qualityWeights": [
+      60,
+      28,
+      9,
+      2.5,
+      0.5,
+      0
+    ],
+    "qualityShiftPerLevel": 0.06,
+    "ore": "kt_nguyen_quang",
+    "oreCost": {
+      "base": 100,
+      "growth": 1.12
+    },
+    "linhThachCost": {
+      "base": 40,
+      "growth": 1.15
+    },
+    "forgeSeconds": 30
   }
 ]
