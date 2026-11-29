@@ -27,6 +27,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
+import { FLAGS } from '../../base/flags';
 import { hash21, vnoise, type FxUniforms, type N } from './common';
 import { cardTexture } from './cards';
 import { artAtlas, ART_COUNT, spriteAtlas, SPRITE_GROUPS, type SpriteGroup } from './art';
@@ -822,7 +823,9 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const nWarm = smoothstep(0.0, 0.08, ts.r.sub(ts.g.mul(0.9)));
   const nHybrid = mix(nRamp, min(ts.rgb.mul(1.12), vec3(1.0, 0.95, 0.6)), nWarm);
   // Chọn kiểu tô theo `fxA.x`: 1 lôi, 2 kiếm, 3 hộ pháp, 4 thủy, 5 nguyệt, 6 xương, 7 đất/độc, 8 sét tím, 9 đao, 10 đan, 11 cổ thần, 12 theo bảng timeline, 13 như 12 nhưng đáy mực sáng và mực đặc trong suốt hơn (hào quang Hóa Thần) (0 = âm hồn).
-  const is = (n: number) => step(n - 0.5, U.a.x).mul(float(1).sub(step(n + 0.5, U.a.x)));
+  // Thủy Mặc Kim Tuyến: mọi sprite chọn kiểu 16 (tô theo màu sự kiện, không lên trắng) để đọc được trên giấy sáng.
+  const selX = FLAGS.thuymac ? float(16) : U.a.x;
+  const is = (n: number) => step(n - 0.5, selX).mul(float(1).sub(step(n + 0.5, selX)));
   const spStyled0 = mix(mix(mix(spLift, lRamp, is(1)), kRamp, is(2)), hRamp, is(3));
   const spStyled1 = mix(mix(mix(spStyled0, wRamp, is(4)), mRamp, is(5)), boneRamp, is(6));
   const spStyled2 = mix(mix(mix(mix(spStyled1, earthHybrid, is(7)), rawRamp, is(8)), dRamp, is(9)), cRamp, is(11));
@@ -848,7 +851,9 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   // Kiểu 14 (`spriteStyle: 14` của sự kiện): như 12 nhưng NÉT SÁNG của tranh giữ màu thân (chỉ điểm trắng nhất ánh nhẹ `rim`). Cho tranh toàn nét trắng
   // (lưới lục giác `chung_hexweb` của mặt Âm) cần ra đúng màu bảng thay vì trôi lên trắng như khiên.
   const pRamp3 = mix(mix(U.color.mul(0.15), U.color, smoothstep(0.08, 0.5, pT)), spRimIn, smoothstep(0.95, 1.0, pT).mul(0.3));
-  const spStyled3 = mix(mix(mix(mix(mix(spStyled2, nHybrid, is(10)), pRamp, is(12)), pRamp2, is(13)), pRamp3, is(14)), cRamp2, is(15));
+  // Kiểu 16 (Thủy Mặc): nét mực màu: lõi = màu sự kiện hạ tối (không đen), thân = màu sự kiện, chỉ nét sáng nhất ngả sang viền (bản đậm), không trắng.
+  const tmRamp = mix(mix(U.color.mul(0.3), U.color, smoothstep(0.08, 0.5, pT)), spRimIn, smoothstep(0.72, 0.95, pT).mul(0.6));
+  const spStyled3 = mix(mix(mix(mix(mix(mix(spStyled2, nHybrid, is(10)), pRamp, is(12)), pRamp2, is(13)), pRamp3, is(14)), cRamp2, is(15)), tmRamp, is(16));
   // Tan như khói mỏng dần: nhiễu thấp tần + mép mỏng (tranh sáng/trong) tan trước, ngưỡng rộng nên không ra đường cắt răng cưa.
   const spE = vnoise(q.mul(vec2(5, 7)).add(U.a.z.mul(7)))
     .mul(0.55)
@@ -861,8 +866,8 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
     .mul(mix(float(0.3), float(1.0), spTier))
     .mul(vec3(1.05, 0.82, 1.1));
   const spCol = min(
-    mix(spStyled3, spPaint, float(0.2).mul(float(1).sub(step(0.5, U.a.x)))).add(
-      spRimC.mul(spEdge.mul(0.5)).mul(float(1).sub(step(4.5, U.a.x))),
+    mix(spStyled3, spPaint, float(0.2).mul(float(1).sub(step(0.5, selX)))).add(
+      spRimC.mul(spEdge.mul(0.5)).mul(float(1).sub(step(4.5, selX))),
     ),
     U.maxHdr,
   ); // kiểu vẽ tay nguyên màu (5): không thêm viền tím khi tan

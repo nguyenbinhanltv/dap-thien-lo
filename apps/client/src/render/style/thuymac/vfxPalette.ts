@@ -72,10 +72,13 @@ export function thuymacPalette(p: FxPalette, key?: string): FxPalette {
   let out: FxPalette;
   if (isEnemyKey(key)) {
     // Thân quái bớt bão hòa, viền sáng thành bản đậm của thân để đọc trên giấy; accent (đỏ) giữ để vạch báo luôn rõ.
-    out = { core: p.core, body: p.body, rim: darken(p.body, 0.55), accent: p.accent, shadow: TM.ink };
+    // Thân quái tối xuống (≈0,4) để vùng nổ/vạch của quái đọc được trên giấy sáng (bản gốc sáng, chỉ nổi trên nền tối); accent đỏ HPL2 giữ nguyên.
+    const body = darken(p.body, 0.4);
+    out = { core: darken(p.body, 0.2), body, rim: darken(p.body, 0.28), accent: p.accent, shadow: TM.ink };
   } else {
     const body = TM_ELEMENT[elementOfBody(p.body)];
-    out = { core: TM_CORE, body, rim: darken(body, 0.5), accent: TM.gold, shadow: TM.ink };
+    // Lõi/viền đều là bản đậm của thân: các tầng của timeline dùng `core` làm lớp nền đậm, `rim` làm nét ngoài; ngà sáng chìm vào giấy nên không dùng ở đây.
+    out = { core: darken(body, 0.45), body, rim: darken(body, 0.68), accent: TM.gold, shadow: TM.ink };
   }
   cache.set(p, out);
   return out;
