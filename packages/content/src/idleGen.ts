@@ -154,6 +154,7 @@ const tactics = [
   {
     id: 'pl_dan_su_mac_dinh',
     path: 'dan_su',
+    ult: { skill: 'skl_hoi_thien_dan_lo', when: { kind: 'ready' } },
     rules: [
       rule(0, 'skl_ngung_dan_ho_the', { kind: 'hp_below', n: 0.6 }),
       rule(1, 'skl_hoi_xuan_quyet', { kind: 'hp_below', n: 0.7 }),

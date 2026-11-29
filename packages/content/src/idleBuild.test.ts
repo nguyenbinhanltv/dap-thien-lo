@@ -23,6 +23,10 @@ describe('idle: build tham chiếu', () => {
     const b5 = refBuild('dan_su', 5, { q: 2, plus: 0 });
     expect(b5.skills.map((s) => s.id)).toContain('skl_hoi_xuan_quyet');
     expect(b5.skills.map((s) => s.id)).not.toContain('skl_ngung_dan_ho_the');
+    expect(b5.ult).toBeUndefined();
+    const b8 = refBuild('dan_su', 8, { q: 2, plus: 0 });
+    expect(b8.ult?.skill).toBe('skl_hoi_thien_dan_lo');
+    expect(b8.skills.find((s) => s.id === 'skl_hoi_thien_dan_lo')?.kind).toBe('revive');
     const b20 = refBuild('dan_su', 20, { q: 2, plus: 0 });
     const kinds = b20.tactics.map((r) => b20.skills.find((s) => s.id === r.skill)?.kind);
     expect(kinds).toEqual(['shield', 'hot', 'aoe', 'damage']);
