@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
-import { MAX_LEVEL, PF_TRIBULATION } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, DV2_LIGHT_PRESETS, type Dv2LightId, MAX_LEVEL, PF_TRIBULATION } from '@dtl/shared';
 import {
   FX_TIMELINE,
   ITEMS,
@@ -635,9 +635,11 @@ function StyleLab() {
     </>
   );
 }
+const LIGHT_LABEL = { off: 'ui.gm.lab.light.off', som: 'ui.gm.lab.light.som', trua: 'ui.gm.lab.light.trua', chieu: 'ui.gm.lab.light.chieu' } as const;
 function LookLab() {
   const [floor, setFloor] = useState<string>(() => (Game.current?.vdWonders as { floor?: string } | null)?.floor ?? 'dahoa');
   const [pal, setPal] = useState<string>(() => Game.current?.labPalette ?? '');
+  const [light, setLight] = useState<Dv2LightId | null>(null);
   const quality = useUI((s) => s.quality);
   const backend = useUI((s) => s.debug?.perf.backend ?? '');
   return (
@@ -657,6 +659,23 @@ function LookLab() {
           </Button>
         ))}
       </div>
+      {Game.current?.shownLevel === DIEN_VO_V2_LEVEL && (
+        <div className="debug-row wrap">
+          <span>{t('ui.gm.lab.light')}</span>
+          {([null, ...DV2_LIGHT_PRESETS.map((l) => l.id)] as (Dv2LightId | null)[]).map((id) => (
+            <Button
+              key={id ?? 'off'}
+              size="s"
+              pressed={light === id}
+              onClick={() => {
+                if (Game.current?.labLight(id)) setLight(id);
+              }}
+            >
+              {t(LIGHT_LABEL[id ?? 'off'])}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="debug-row wrap">
         <Pick
           label={t('ui.gm.lab.palette')}

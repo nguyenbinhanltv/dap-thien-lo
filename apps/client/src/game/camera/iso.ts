@@ -37,6 +37,8 @@ export const ISO_YAW: Readonly<Record<string, number>> = {
   luyen_than: (45 * Math.PI) / 180,
   // Diễn Võ Trường: 0° để sáu khu và tên khu trên sàn đọc thẳng, sàn đấu nằm ngay phía trên điểm vào.
   dien_vo: 0,
+  // Sandbox v2 (sân khấu trận): 0° để vòng cung điểm địch nằm ngang trước mặt camera, khu đọc thẳng như a03.
+  dien_vo_v2: 0,
   phuc_mach: (45 * Math.PI) / 180,
   than_tang: (45 * Math.PI) / 180,
   xich_tan_khich: (-45 * Math.PI) / 180,
