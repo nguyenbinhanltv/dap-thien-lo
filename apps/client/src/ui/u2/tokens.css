@@ -192,6 +192,17 @@
   --u-z-toast: 800;
   --u-z-cine: 900;
 
+  /* ── Thủy Mặc Kim Tuyến (C5, Sandbox ?style=thuymac): bảng giấy/mực/kim tuyến cho bảng công cụ, nguồn màu ở render/style/thuymac/env.ts ── */
+  --u-tm-paper: #f0eadf;
+  --u-tm-paper-lo: #e2dccd;
+  --u-tm-paper-line: #cfc8b6;
+  --u-tm-ink: #262a29;
+  --u-tm-ink-dim: #4f5a57;
+  --u-tm-jade: #647470;
+  --u-tm-gold: #b6a15a;
+  --u-tm-gold-deep: #6b5a1d; /* chữ nhãn kim tuyến: đủ tương phản trên giấy (AA) */
+  --u-tm-bad: #8a2a26; /* chỉ chữ cảnh báo trong bảng; vạch báo quái dùng màu riêng */
+
   /* ── Giá trị chuyển từ bộ khung cửa sổ cũ: tên đổi, giá trị GIỮ NGUYÊN (U2-8) ── */
   --u-p-night: #1a2938;
   --u-p-night-2: #22364e;
