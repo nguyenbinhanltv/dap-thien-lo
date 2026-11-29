@@ -34,6 +34,13 @@
     "dungeon_edge": { "title": "Kiếm Trủng — lớp giai điệu căng", "compose": true, "loop": true, "maxLen": 150, "lufs": -25, "stem": { "of": "dungeon", "role": "edge" }, "bitrate": { "webm": "64k", "m4a": "80k" } },
     "sting_levelup": { "title": "Tu Vi Tinh Tiến", "compose": true, "loop": false },
     "sting_breakthrough": { "title": "Trúc Cơ Thành", "compose": true, "loop": false },
-    "sting_death": { "title": "Thân Tử Đạo Tiêu", "compose": true, "loop": false }
+    "sting_death": { "title": "Thân Tử Đạo Tiêu", "compose": true, "loop": false },
+    "idle_ai_nk": { "title": "Ải Ngưng Khí", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_tc": { "title": "Ải Trúc Cơ", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_kd": { "title": "Ải Kết Đan", "compose": true, "loop": true, "maxLen": 100 },
+    "idle_ai_chu": { "title": "Ải Chủ", "compose": true, "loop": true, "maxLen": 100 },
+    "sting_idle_win": { "title": "Thắng Ải", "compose": true, "loop": false },
+    "sting_idle_lose": { "title": "Bại Ải", "compose": true, "loop": false },
+    "sting_idle_wave": { "title": "Đợt Quái Mới", "compose": true, "loop": false }
   }
 }
