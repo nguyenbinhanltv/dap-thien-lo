@@ -37,18 +37,19 @@ describe('idleClips', () => {
 
   it('dịch nhật ký thành cue', () => {
     const ctx: IdleCueCtx = {
-      skill: (id) => (id === 'u' ? { kind: 'damage', ult: true } : id === 'a' ? { kind: 'aoe' } : undefined),
+      skill: (id) => (id === 'a' ? { kind: 'aoe' } : undefined),
       school: (i) => (i === 0 ? 'the_tu' : undefined),
       team: (i) => (i === 0 ? 0 : 1),
     };
-    const basic = new Map<number, number>();
-    const ev = (e: IdleEvent) => idleCuesOfEvent(e, ctx, basic, [0]).map((c) => `${c.idx}:${c.cue.t}${'index' in c.cue ? c.cue.index : ''}`);
+    const ev = (e: IdleEvent) => idleCuesOfEvent(e, ctx, [0]).map((c) => `${c.idx}:${c.cue.t}${'index' in c.cue ? c.cue.index : ''}${'ult' in c.cue && c.cue.ult ? '!' : ''}`);
     expect(ev({ t: 0, e: 'spawn', a: 0, s: 'x' })).toEqual(['0:enter']);
     expect(ev({ t: 0, e: 'spawn', a: 1, s: 'q' })).toEqual([]);
-    expect(ev({ t: 3, e: 'hit', a: 0, b: 1, v: 5 })).toEqual(['0:basic0', '1:hurt']);
-    expect(ev({ t: 8, e: 'hit', a: 0, b: 1, v: 5, c: 1 })).toEqual(['0:basic1', '1:hurt']);
-    expect(ev({ t: 9, e: 'hit', a: 0, b: 1, v: 5, s: 'a' })).toEqual(['1:hurt']);
-    expect(ev({ t: 9, e: 'cast', a: 0, s: 'u' })).toEqual(['0:skill']);
+    expect(ev({ t: 3, e: 'cast', a: 0, s: 'basic', k: 'basic', n: 2 })).toEqual(['0:basic2']);
+    expect(ev({ t: 3, e: 'hit', a: 0, b: 1, v: 5 })).toEqual(['1:hurt']);
+    expect(ev({ t: 8, e: 'hit', a: 0, b: 1, v: 5, c: 1 })).toEqual(['1:hurt']);
+    expect(ev({ t: 8, e: 'hit', a: 1, b: 0, v: 5, s: 'reflect' })).toEqual([]);
+    expect(ev({ t: 9, e: 'cast', a: 0, s: 'a', k: 'skill' })).toEqual(['0:skill']);
+    expect(ev({ t: 9, e: 'cast', a: 0, s: 'u', k: 'ult' })).toEqual(['0:skill!']);
     expect(ev({ t: 10, e: 'stun', b: 1, v: 20 })).toEqual(['1:stun']);
     expect(ev({ t: 11, e: 'death', a: 0, b: 1 })).toEqual(['1:death']);
     expect(ev({ t: 99, e: 'end', s: 'A' })).toEqual(['0:win']);

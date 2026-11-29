@@ -120,3 +120,25 @@ describe.skipIf(!have)('tripoV4 asset', () => {
     lib.release();
   });
 });
+
+describe.skipIf(!have)('tripoV4 sáu bộ trang phục rig Mixamo (30/11)', () => {
+  for (const set of ['huyen_giap', 'dan_tam', 'kinh_quang'])
+    for (const g of ['m', 'f'] as const) {
+      it(`${set}/${g}: dựng mẫu, gắn kiếm, thư viện clip chạy được trên xương`, async () => {
+        const id = v4AssetOf(g, `set_${set}`);
+        expect(MANIFEST.assets[id], id).toBeTruthy();
+        const [h, lib] = await Promise.all([cache.acquire(id), cache.acquire(V4_LIBS[g])]);
+        const t = templateOf(h, lib, g);
+        expect(t.sword).toBeTruthy();
+        const scene = cloneSkinned(h.scene);
+        const names = new Set<string>();
+        scene.traverse((o) => names.add(o.name));
+        const skinned = [] as THREE.SkinnedMesh[];
+        scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skinned.push(o as THREE.SkinnedMesh));
+        expect(skinned.length).toBeGreaterThan(0);
+        for (const sm of skinned) expect(sm.skeleton.bones.length).toBe(78);
+        // mọi track của clip có xương tương ứng trong model (clip áp được, không treo vào xương thiếu)
+        for (const c of lib.animations) for (const tr of c.tracks) expect(names.has(tr.name.split('.')[0]!), `${c.name}:${tr.name}`).toBe(true);
+      });
+    }
+});

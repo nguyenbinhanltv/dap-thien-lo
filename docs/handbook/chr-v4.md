@@ -4,7 +4,7 @@ Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật ng
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
-| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: 50 clip, 31 khác nhau; pipeline ưu tiên `rig_v03`, không có thì `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
+| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: `rig_v04.glb` 51 clip, có knockdown; pipeline ưu tiên `rig_v04` > `rig_v03` > `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
 | Tam giác LOD0/1/2 | 23 816 / 11 908 / 4 762 | 24 483 / 11 991 / 4 799 |
 | Texture | 3 × KTX2 2048² (màu, normal, ORM) | như nam |
 | Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`), cao ~0,98 m | cùng tên xương, khác vài cm và khác quay cục bộ |
@@ -27,19 +27,19 @@ Script `chr-v4.ts` làm gì với clip: lấy mẫu lại (30 fps, idle 15 fps),
 
 12 clip mới trong cả hai thư viện (số đo `tripoV4Clips.json`, ở nhịp gốc): `victory` (3,0 s), `enter_arena` (2,0 s, đi ba bước rồi vào thế chiến), `cast_aoe` (hitAt 1,17 s, giơ hai tay quá đầu), `cast_buff` (0,53 s, hai ngón lên trán), `ult_kiem` (1,33 s, bật xoay), `stunned_loop` (lặp, choáng), `knockdown` (ngã ngửa), `get_up` (nằm → quỳ → đứng), `fist_1` (0,47 s), `fist_2` (0,37 s, móc trái), `fist_3` (0,30 s, đánh chưởng hai tay), `ult_the` (0,30 s, giậm đất). `hitAt` đo bằng tay nhanh nhất (hai tay với `TWO_HAND_HITS`). Clip cũ không đổi (hash tên, đo lại ra cùng số).
 
-- **`knockdown` của nam**: Tripo chưa sinh, nên pipeline lấy clip nữ rồi retarget theo quay thế giới (`retargetFrom: "nu"` trong `chr-v4-clips.json`; `retargetFrame` đổi quay xương và dịch Hip qua không gian thế giới, nhân tỉ lệ độ cao Hip). Kiểm bằng ảnh: nam nằm đúng mặt đất như nữ. Khi người dùng sinh bản nam thật thì bỏ `retargetFrom`.
+- **`knockdown` của nam**: lúc đầu Tripo thiếu clip này nên pipeline retarget từ nữ (`retargetFrom: "nu"`, `retargetFrame` đổi quay và dịch Hip qua không gian thế giới; giữ lại làm công cụ). Từ 30/11 nam dùng file `rig_v04.glb` (51 clip, có `knocked backward`) nên không còn mượn.
 - **`get_up`**: Tripo trả clip chạy ngược prompt (đứng → nằm), nên khai `reverse: true` (đảo thời gian); khung đầu `get_up` khớp khung cuối `knockdown`.
 - Độ lệch pose khung vào/ra so với `idle_combat` trung bình 16-34° (clip cũ 19-35°) nên dùng blend như clip cũ.
 
 ### Ánh xạ sự kiện trận idle → clip (`apps/client/src/game/character/idleClips.ts`)
 
-Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleCuesOfEvent(ev, ctx, basicIdx, aliveA)` dịch một `IdleEvent` thành `{idx, cue, school}`, `idleClipFor(cue, school)` ra `{clip, loop, then}`, `idleClipTiming(clip, g, hitSec)` ra `{rate, lead}` để khung trúng (`hitAt`) rơi đúng `hitAt` của đòn/chiêu (kẹp nhịp 0,8–2,2), `idleClipSeconds`.
+Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleCuesOfEvent(ev, ctx, aliveA)` dịch một `IdleEvent` thành `{idx, cue, school}`, `idleClipFor(cue, school)` ra `{clip, loop, then}`, `idleClipTiming(clip, g, hitSec)` ra `{rate, lead}` để khung trúng (`hitAt`) rơi đúng `hitAt` của đòn/chiêu (kẹp nhịp 0,8–2,2), `idleClipSeconds`.
 
 | Sự kiện | Cue | Clip |
 | --- | --- | --- |
 | `spawn` phe A | enter | `enter_arena` |
-| `hit` không `s` (đòn thường), đếm theo thực thể | basic i | kiếm tu `attack, attack_2, attack_3`; thể tu `fist_1, fist_2, fist_3` (vòng lặp) |
-| `cast` (id → kind/ult qua `ctx.skill`) | skill | `ult` → `ult_kiem` (kiếm) / `ult_the` (thể); `damage` → `cast` (kiếm) / `fist_3` (thể); `line` → `attack_3` / `fist_2`; `aoe` → `cast_aoe`; `dash` → `dodge`; `taunt, guard, shield, heal, hot` → `cast_buff` |
+| `cast` `k:'basic'` (`n` = 0..2) | basic n | kiếm tu `attack, attack_2, attack_3`; thể tu `fist_1, fist_2, fist_3` (vòng lặp) |
+| `cast` `k:'skill'|'ult'` (id → kind qua `ctx.skill`) | skill | `ult` → `ult_kiem` (kiếm) / `ult_the` (thể); `damage` → `cast` (kiếm) / `fist_3` (thể); `line` → `attack_3` / `fist_2`; `aoe` → `cast_aoe`; `dash` → `dodge`; `taunt, guard, shield, heal, hot` → `cast_buff` |
 | `hit` lên `b` | hurt | `hit_light` (chí mạng: `hit_heavy`) |
 | `stun` | stun | `stunned_loop` (lặp) |
 | `death` | death | `death` (giữ khung cuối) |
@@ -65,6 +65,16 @@ Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoạ
 ### Viền mực InkHulls trên v4
 
 Lưới Tripo gồm nhiều mảnh tách đỉnh (đường may UV, chỗ tách tay/áo/tóc), nên vỏ mực phồng theo pháp tuyến bị tách rời và vài mảng viền lọt vào thân. `templateOf` đặt `userData.inkWeld` cho mọi lưới skin v4; `hullGeometryOf` (`inkHull.ts`) dựng hình học vỏ dùng chung vị trí/xương/chỉ mục với lưới thân nhưng pháp tuyến hàn (đỉnh trùng vị trí chung một pháp tuyến, `weldedNormals`), lưu theo hình học nên LOD và mọi người chơi dùng chung. Trần 16 thể không đổi, không thêm draw call. Đối chứng: `?inkweld=0` tắt hàn.
+
+### Model trang phục rig Mixamo (30/11): `chr-v4-mixamo.ts`
+
+Người dùng xuất 6 model trang phục từ Tripo kèm rig Mixamo 65 xương (`mixamorig:*`, có ngón, không có mắt), cùng tư thế A-pose và kích thước với model gốc. `buildChrV4Sets` tự nhận diện (`isMixamoDoc`) và **chuyển trọng số sang bộ xương 78 xương Tripo của model gốc cùng giới** (`convertMixamoToTripo`), nên mọi thứ khác (thư viện clip theo giới, IK/pose chiêu, kiếm, nhuộm) không đổi, không retarget clip.
+
+- Vì sao không retarget clip sang Mixamo: engine bám tên xương Tripo (`IkRig`, `dtl_sword` ở `Spine02`, clip nền), và retarget cần bù bind pose từng xương mà vẫn mất pose IK. Chuyển trọng số giữ nguyên vị trí đỉnh; inverse bind tính lại từ tư thế nghỉ của bộ xương gốc nên ở tư thế nghỉ mesh không méo (W · W⁻¹ = I).
+- Ánh xạ xương (`mixamoToTripo`, có test đủ 65 xương): `Hips→Pelvis`, `Spine→Waist`, `Spine1→Spine01`, `Spine2→Spine02`, `Neck→NeckTwist01`, `Head/HeadTop_End→Head`, `Shoulder→Clavicle`, `Arm→Upperarm`, `ForeArm→Forearm`, `Hand`, `UpLeg→Thigh`, `Leg→Calf`, `Foot`, `ToeBase/Toe_End→ToeBase`, ngón `Index/Middle/Ring/Pinky/Thumb 1..4 → Index/Mid/Ring/Pinky/Thumb 1..3` (khớp 4 gộp vào 3). Xương xoắn/chia sẻ của Tripo (`*Twist*`, `*ShareBone`), mắt và `FacialBone` không nhận trọng số (mesh Mixamo không có; mặt theo `Head`). Gộp trọng số trùng đích, giữ 4 lớn nhất, chuẩn hóa; xương Mixamo có trọng số mà không ánh xạ được thì pipeline dừng.
+- Cách thả: `3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` (file Mixamo), `assets/source/chr/chr_v4_<bộ>_<nam|nu>/meta.json`, `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --sets <bộ,…>` (lệnh này nay cũng dựng các bộ; trước đó `--sets` chưa được nối vào dòng lệnh), rồi `assets:optimize --only chr_v4_<bộ>_<giới>` và `assets:push`.
+- Đã có 3 bộ × 2 giới (nguồn người dùng gửi, nhận diện theo concept 324): `huyen_giap` nam=o4 nữ=n3, `dan_tam` nam=n1 nữ=n2, `kinh_quang` nam=o6 nữ=o1 (≈24k tam giác, 1 vật liệu, 3 texture 2048²). Kiểm bằng ảnh các clip idle/attack_3/ult_kiem/ult_the/cast_aoe/run/hit_heavy/death/dodge: vạt áo, giáp vai/ngực và tay áo bám đúng xương, không xé; test `tripoV4.test.ts` dựng mẫu và áp mọi clip cho cả 6 model. Vạt áo vẫn cứng theo đùi như model gốc (không có xương lò xo).
+- Còn lại 8 bộ trong `V4_OWN_SETS` chờ model.
 
 ## Hai giới
 
@@ -93,7 +103,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 
 ## Chưa làm / việc sau
 
-- Mới có model bộ `de_tu`; 11 bộ còn lại (thứ tự `plan-outfit-v4.md`: huyen_giap, dan_tam, kinh_quang trước) chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
+- Có model bộ `de_tu`, `huyen_giap`, `dan_tam`, `kinh_quang` (hai giới); 8 bộ còn lại chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa nối vào máy trạng thái (chưa có chỗ gọi `hit_heavy`/`emote_bow`; rút/tra kiếm dùng pose IK).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.
