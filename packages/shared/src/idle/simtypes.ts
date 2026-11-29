@@ -181,6 +181,17 @@ export interface IdleBattleStats {
   casts: Record<string, number>;
 }
 
+/** Thực thể trong trận (để client dựng và phát lại nhật ký): `idx` là chỉ số dùng trong `events`. */
+export interface IdleEntityInfo {
+  idx: number;
+  id: string;
+  team: 0 | 1;
+  row: 0 | 1;
+  hpMax: number;
+  boss?: true;
+  elite?: true;
+}
+
 export interface IdleBattleResult {
   winner: IdleWinner;
   ticks: number;
@@ -189,5 +200,7 @@ export interface IdleBattleResult {
   waveReached: number;
   wavesCleared: number;
   stats: IdleBattleStats;
+  /** Danh sách thực thể (gồm quái triệu tập giữa trận). Rỗng khi `noEvents`. */
+  entities: IdleEntityInfo[];
   events: IdleEvent[];
 }

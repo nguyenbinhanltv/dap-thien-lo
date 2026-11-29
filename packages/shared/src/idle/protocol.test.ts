@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { IDLE_C, parseIdleMsg } from './protocol';
+
+describe('idle: giao thức', () => {
+  it('nhận tin hợp lệ', () => {
+    expect(parseIdleMsg(IDLE_C.STATE, undefined)).toEqual({ t: IDLE_C.STATE });
+    expect(parseIdleMsg(IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: 3 })).toEqual({ t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 3 });
+    expect(parseIdleMsg(IDLE_C.FORGE, { reqId: 2, slot: 'weapon', count: 2 })).not.toBeNull();
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 3, line: 'cong' })).not.toBeNull();
+    expect(parseIdleMsg(IDLE_C.FARM_STOP, { reqId: 4 })).not.toBeNull();
+    const t = parseIdleMsg(IDLE_C.TACTICS, {
+      reqId: 5,
+      tactics: [
+        { slot: 0, skill: 'skl_a', when: { kind: 'targets_gte', n: 3 } },
+        { slot: 1, skill: 'skl_b', when: { kind: 'ready' } },
+      ],
+      ult: { skill: 'skl_u', when: { kind: 'hp_below', n: 0.5 } },
+    });
+    expect(t).not.toBeNull();
+  });
+
+  it('từ chối sai kiểu, ngoài miền, id lạ, thừa/thiếu', () => {
+    const bad: [string, unknown][] = [
+      [IDLE_C.FARM_START, { reqId: -1, stage: 'ai_nk_1', tier: 1 }],
+      [IDLE_C.FARM_START, { reqId: 1.5, stage: 'ai_nk_1', tier: 1 }],
+      [IDLE_C.FARM_START, { reqId: 1, stage: 'AI NK 1', tier: 1 }],
+      [IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: 0 }],
+      [IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: 1e9 }],
+      [IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: NaN }],
+      [IDLE_C.FARM_START, null],
+      [IDLE_C.FARM_START, 'x'],
+      [IDLE_C.FORGE, { reqId: 1, slot: 'artifact', count: 1 }],
+      [IDLE_C.FORGE, { reqId: 1, slot: 'weapon', count: 99 }],
+      [IDLE_C.KM, { reqId: 1, line: 'khac' }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: new Array(5).fill({ slot: 0, skill: 'a', when: { kind: 'ready' } }) }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [{ slot: 0, skill: 'a', when: { kind: 'ready' } }, { slot: 0, skill: 'b', when: { kind: 'ready' } }] }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [{ slot: 4, skill: 'a', when: { kind: 'ready' } }] }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [{ slot: 0, skill: 'a', when: { kind: 'targets_gte', n: 1 } }] }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [{ slot: 0, skill: 'a', when: { kind: 'hp_below', n: 5 } }] }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [{ slot: 0, skill: 'a', when: { kind: 'mark_has' } }] }],
+      [IDLE_C.TACTICS, { reqId: 1, tactics: [], ult: { skill: 'u' } }],
+      ['idle.khong_co', { reqId: 1 }],
+    ];
+    for (const [t, p] of bad) expect(parseIdleMsg(t, p), `${t} ${JSON.stringify(p)}`).toBeNull();
+  });
+
+  it('bỏ trường lạ khỏi kết quả (không đưa dữ liệu thừa xuống service)', () => {
+    const m = parseIdleMsg(IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: 1, gold: 9999, extra: { a: 1 } });
+    expect(m).toEqual({ t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+  });
+});
