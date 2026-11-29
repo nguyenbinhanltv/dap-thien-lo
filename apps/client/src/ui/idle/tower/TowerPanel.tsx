@@ -3,6 +3,7 @@ import { TOWER_BOSS_EVERY, TOWER_ELITE_EVERY, TOWER_MAX_FLOOR, type IdleErr } fr
 import { Button } from '../../u2/win';
 import { type IdleApi, useIdleView } from '../api';
 import { I, Sec, term } from '../common';
+import { TowerBoard } from './TowerBoard';
 
 const timeLeft = (ms: number): string => {
   const left = Math.max(0, ms);
@@ -75,6 +76,7 @@ export function TowerPanel({ api }: { api: IdleApi }) {
             {I('err.' + err)}
           </p>
         )}
+        <TowerBoard api={api} />
         <small className="idle-dim">{I('tower.reward.hint', { n: TOWER_BOSS_EVERY })}</small>
       </div>
     </Sec>

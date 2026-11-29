@@ -25,6 +25,7 @@ import {
   idleXpNeed,
   type GearItem,
   type IdleBattleMsg,
+  type IdleTowerBoardRow,
   type IdleCharState,
   type IdleErr,
   type IdleMeridian,
@@ -68,6 +69,7 @@ export interface SyncIdleApi {
   farmStart(stage: string, tier: number): ApiResult;
   farmStop(): ApiResult;
   boss(stage: string, tier: number): ApiResult<{ battle: IdleBattleMsg }>;
+  towerBoard(): ApiResult<{ rows: IdleTowerBoardRow[] }>;
   /** Chỉ bản cục bộ: chạy trận cày kế tiếp (server thật tự đẩy `IDLE_S.BATTLE` theo `nextInSec`). */
   tickFarm(): IdleBattleMsg | null;
   /** Thu Hoạch offline; `null` nếu chưa tới 1 phút kể từ lần trước. (Chưa có trong giao thức P4: chốt khi `OfflineService` xong.) */
@@ -92,6 +94,8 @@ export interface IdleApi {
   boss(stage: string, tier: number): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
   /** Đạp Thiên Tháp: `start` mở lượt mới, sai thì đánh tầng kế. Chỉ có với server thật. */
   tower?(start: boolean): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
+  /** Bảng Đạp Thiên Tháp của mùa (cả nhóm). Bản cục bộ trả vài dòng mẫu. */
+  towerBoard?(): Maybe<ApiResult<{ rows: IdleTowerBoardRow[] }>>;
   /** Bản cục bộ chạy trận cày kế tiếp; bản server thật trả null (server tự đẩy trận). */
   tickFarm(): IdleBattleMsg | null;
   claimHarvest(): Maybe<HarvestReport | null>;
@@ -203,6 +207,19 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       return () => subs.delete(fn);
     },
     battle: () => last,
+    towerBoard() {
+      // Demo cục bộ: kỷ lục của mình xen vài đạo hữu mẫu để thấy bảng.
+      const mine = st.tower?.floor ?? 0;
+      const rows = [
+        { name: 'Mặc Tử Hàn', floor: 31, mine: false },
+        { name: 'Lạc Thanh Vân', floor: 18, mine: false },
+        { name: 'Bạn', floor: mine, mine: true },
+      ]
+        .filter((r) => r.floor >= 1)
+        .sort((a, b) => b.floor - a.floor)
+        .map((r, i) => ({ rank: i + 1, ...r }));
+      return { ok: true, rows };
+    },
     setPath(path) {
       // Giống server: chỉ khi nhân vật còn mới; sau đó hướng tu bị khóa.
       if (!(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');

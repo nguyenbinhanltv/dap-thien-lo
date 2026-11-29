@@ -4,7 +4,7 @@
  * `reqId` bắt đầu từ `lastReq + 1` của server và tăng dần (server từ chối `reqId` ≤ `lastReq`, chống gửi lại sau khi rớt mạng).
  */
 import type { Room } from 'colyseus.js';
-import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleTowerBoardRow, type IdleViewState } from '@dtl/shared';
 import type { ApiResult, ForgeMade, IdleApi } from './api';
 import { createRemoteArena } from './arena/arenaApi';
 
@@ -27,6 +27,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
     const pending = new Map<number, (r: IdleRes) => void>();
     const bossWaiters: ((b: IdleBattleMsg) => void)[] = [];
     const towerWaiters: ((b: IdleBattleMsg) => void)[] = [];
+    const boardWaiters: ((rows: IdleTowerBoardRow[]) => void)[] = [];
     const notify = (): void => subs.forEach((f) => f());
     const timer = setTimeout(() => reject(new Error('idle: không nhận được trạng thái từ server')), timeoutMs);
 
@@ -83,6 +84,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
         f(r);
       }
     });
+    room.onMessage(IDLE_S.TOWER_BOARD, (rows: IdleTowerBoardRow[]) => boardWaiters.splice(0).forEach((f) => f(rows)));
     room.onMessage(IDLE_S.BATTLE, (b: IdleBattleMsg) => {
       last = b;
       if (b.kind === 'boss') bossWaiters.splice(0).forEach((f) => f(b));
@@ -149,6 +151,23 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
         if (!battle) return fail('internal');
         await settled(r.reqId);
         return { ok: true, battle };
+      },
+      async towerBoard() {
+        const got = new Promise<IdleTowerBoardRow[] | null>((res) => {
+          const t = setTimeout(() => res(null), REQ_TIMEOUT_MS);
+          boardWaiters.push((rows) => {
+            clearTimeout(t);
+            res(rows);
+          });
+        });
+        const r = await send(IDLE_C.TOWER_BOARD, {});
+        if (!r.ok) {
+          boardWaiters.pop();
+          return fail(r.err);
+        }
+        const rows = await got;
+        if (!rows) return fail('internal');
+        return { ok: true, rows };
       },
       tickFarm: () => null,
       ackHarvest: () => void send(IDLE_C.HARVEST_ACK, {}),
