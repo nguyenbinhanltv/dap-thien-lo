@@ -29,7 +29,7 @@ const arg = (k: string, d: string): string => process.argv.find((a) => a.startsW
 
 export const OFFLINE_CAP_SEC = 8 * 3600;
 const RUN_OVERHEAD_SEC = 3;
-const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang'];
+const ORE_BY_REALM = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'];
 const GATES = levelGates(IDLE_DATA);
 
 export interface Login {
@@ -264,7 +264,7 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
   };
 }
 
-export const MILESTONE_LEVELS = [5, 10, 15, 16, 19, 20, 23, 24, 27];
+export const MILESTONE_LEVELS = [5, 10, 15, 16, 19, 20, 23, 24, 27, 28, 31, 32, 35];
 
 if (process.argv[1]?.endsWith('idleProgress.ts')) {
   const days = Number(arg('days', '14'));

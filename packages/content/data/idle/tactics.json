@@ -166,5 +166,47 @@
         }
       }
     ]
+  },
+  {
+    "id": "pl_dao_tu_mac_dinh",
+    "path": "dao_tu",
+    "ult": {
+      "skill": "skl_tram_son_dao",
+      "when": {
+        "kind": "target_elite"
+      }
+    },
+    "rules": [
+      {
+        "slot": 0,
+        "skill": "skl_liet_dia_tram",
+        "when": {
+          "kind": "targets_gte",
+          "n": 3
+        }
+      },
+      {
+        "slot": 1,
+        "skill": "skl_hoanh_dao",
+        "when": {
+          "kind": "targets_gte",
+          "n": 2
+        }
+      },
+      {
+        "slot": 2,
+        "skill": "skl_bao_nhan",
+        "when": {
+          "kind": "ready"
+        }
+      },
+      {
+        "slot": 3,
+        "skill": "skl_doan_luu",
+        "when": {
+          "kind": "ready"
+        }
+      }
+    ]
   }
 ]

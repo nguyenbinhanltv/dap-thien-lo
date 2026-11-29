@@ -7,7 +7,7 @@
 //  - cộng + dời mốc trong MỘT transaction với khóa `offline:<charId>:<last_settle_ts>` và so sánh-và-đặt mốc (`expectSettleTs`),
 //    nên hai lần đăng nhập đồng thời hoặc gửi lại chỉ có một lần được tính;
 //  - Δ < 60 s: không làm gì và không dời mốc (đăng nhập dồn dập không bào mòn thời gian, cũng không sinh dòng ledger rác).
-import { hashSeed, makeRng, MAX_LEVEL, xpNeed, type IdleStageDef } from '@dtl/shared';
+import { hashSeed, makeRng, MAX_LEVEL, idleXpNeed, type IdleStageDef } from '@dtl/shared';
 import { IDLE_STAGES } from '@dtl/content/idle';
 import type Database from 'better-sqlite3';
 import { applyIdleDelta, idleKey, type IdleDelta, type IdleFail } from './store';
@@ -70,11 +70,11 @@ export function addTuVi(level: number, xp: number, gain: number): { level: numbe
   let lv = level;
   let x = xp + Math.floor(gain);
   const gate = levelGate(level);
-  while (lv < gate && x >= xpNeed(lv)) {
-    x -= xpNeed(lv);
+  while (lv < gate && x >= idleXpNeed(lv)) {
+    x -= idleXpNeed(lv);
     lv++;
   }
-  if (lv >= gate) x = Math.min(x, xpNeed(lv));
+  if (lv >= gate) x = Math.min(x, idleXpNeed(lv));
   return { level: lv, xp: x };
 }
 

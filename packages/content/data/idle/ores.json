@@ -22,5 +22,17 @@
     "realm": 3,
     "tier": 4,
     "value": 70
+  },
+  {
+    "id": "kt_hu_linh",
+    "realm": 4,
+    "tier": 5,
+    "value": 140
+  },
+  {
+    "id": "kt_anh_huyen",
+    "realm": 5,
+    "tier": 6,
+    "value": 260
   }
 ]

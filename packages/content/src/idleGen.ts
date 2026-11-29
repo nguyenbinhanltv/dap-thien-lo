@@ -2,7 +2,7 @@
 // Chạy: pnpm idle:gen (ghi đè mọi file data/idle). Số liệu thưởng tính từ `xpNeed` để dễ chỉnh khi cân bằng.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { xpNeed } from '@dtl/shared';
+import { idleXpNeed } from '@dtl/shared';
 
 interface StageSeed {
   id: string;
@@ -18,6 +18,8 @@ interface StageSeed {
   mech?: Record<string, unknown>[];
   /** Hệ số Tu Vi lần đầu hạ Ải Chủ (mặc định 0,5 × xpNeed(cấp+2)). */
   bossTuVi?: number;
+  /** Hệ số máu Ải Chủ để bù hpMul của mẫu quái (mặc định 1). */
+  bossHp?: number;
 }
 
 const SEEDS: StageSeed[] = [
@@ -34,14 +36,18 @@ const SEEDS: StageSeed[] = [
   { id: 'ai_kd_2', realm: 2, level: 22, names: ['mon_cot_ve_kiem_thu', 'mon_co_thanh_chien_ma'], elite: 'elite_cot_kiem_thong_linh', boss: 'boss_thien_khuyet_thu_linh', bossId: 'ac_kd_2', bossTuVi: 0.25, breakthrough: true, ore: 'kt_xich_luyen', mech: [{ kind: 'buff_purge', atHpFrac: 0.6, value: 1 }, { kind: 'shield', atHpFrac: 0.4, value: 0.15 }, { kind: 'enrage_dmg', atSec: 60, value: 0.3 }] },
   { id: 'ai_na_1', realm: 3, level: 24, names: ['mon_liet_hoa_ma_nguu', 'mon_u_anh_cot_loc'], elite: 'elite_da_minh_loc_vuong', boss: 'boss_tam_thu_nguc_khuyen', bossId: 'ac_na_1', bossTuVi: 0.12, ore: 'kt_nguyen_quang', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'heal', atHpFrac: 0.3, value: 0.08 }] },
   { id: 'ai_na_2', realm: 3, level: 26, names: ['mon_tan_chung', 'mon_giac_kiem_trong_binh'], elite: 'elite_hoi_giac_cu_thu', boss: 'boss_tan_hoa_kiem_co', bossId: 'ac_na_2', bossTuVi: 0.12, breakthrough: true, ore: 'kt_nguyen_quang', mech: [{ kind: 'summon', atHpFrac: 0.5, value: 2 }, { kind: 'buff_purge', atSec: 45, value: 1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
+  { id: 'ai_hth_1', realm: 4, level: 28, names: ['mon_tam_ma', 'mon_anh_hac'], elite: 'elite_anh_hac_vuong', boss: 'boss_hu_anh_chu', bossId: 'ac_hth_1', bossTuVi: 0.1, bossHp: 0.55, ore: 'kt_hu_linh', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'shield', atHpFrac: 0.45, value: 0.15 }] },
+  { id: 'ai_hth_2', realm: 4, level: 30, names: ['mon_hu_anh_ve', 'mon_bong_re'], elite: 'elite_hu_anh_nhan', boss: 'boss_dinh_linh', bossId: 'ac_hth_2', bossTuVi: 0.1, bossHp: 0.5, breakthrough: true, ore: 'kt_hu_linh', mech: [{ kind: 'buff_purge', atHpFrac: 0.65, value: 1 }, { kind: 'summon', atHpFrac: 0.5, value: 3 }, { kind: 'enrage_dmg', atSec: 70, value: 0.3 }] },
+  { id: 'ai_ab_1', realm: 5, level: 32, names: ['mon_sa_no', 'mon_dong_giap_khoi'], elite: 'elite_sa_tuong', boss: 'boss_phu_chu', bossId: 'ac_ab_1', bossTuVi: 0.08, bossHp: 0.8, ore: 'kt_anh_huyen', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
+  { id: 'ai_ab_2', realm: 5, level: 34, names: ['mon_kim_da_bong', 'mon_kd_bong_mac_ca'], elite: 'elite_kd_huyet_giac_ma_tuong', boss: 'boss_kim_da_ma_hau', bossId: 'ac_ab_2', bossTuVi: 0.08, bossHp: 0.7, breakthrough: true, ore: 'kt_anh_huyen', mech: [{ kind: 'summon', atHpFrac: 0.75, value: 2 }, { kind: 'buff_purge', atSec: 40, value: 1 }, { kind: 'shield', atHpFrac: 0.4, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] },
 ];
 
 const TIERS = 20;
 /** Ải Chủ chặn cổng ở Tầng này (giữ nhịp G2); Tầng sau đó là cày sâu tùy chọn. */
 const BOSS_TIER = 10;
 /** Mỗi lần thắng Tầng 1 nhận xpNeed(cấp) / TU_VI_DIV_BY_REALM[cảnh giới] Tu Vi (≈ số trận mỗi cấp): chỉnh để khớp nhịp (idle-design mục 12). */
-const TU_VI_DIV_BY_REALM = [500, 1900, 2600, 6500];
-const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang'];
+const TU_VI_DIV_BY_REALM = [500, 1900, 2600, 6500, 9000, 9500];
+const ORES = ['kt_thanh_mach', 'kt_huyen_thiet', 'kt_xich_luyen', 'kt_nguyen_quang', 'kt_hu_linh', 'kt_anh_huyen'];
 const SLOTS = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'head'];
 const bpId = (slot: string, realm: number): string => `dp_${slot}_r${realm}`;
 const REALM_BPS = (realm: number): string[] => SLOTS.map((sl) => bpId(sl, realm));
@@ -69,7 +75,7 @@ const stages = SEEDS.map((s, i) => {
       { groups: [group(s.elite, 1, 'front', 3)], elite: true },
     ],
     reward: {
-      tuVi: Math.round((xpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)) * 100) / 100,
+      tuVi: Math.round((idleXpNeed(lv) / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600)) * 100) / 100,
       linhThach: 2 + lv,
       ores: { [ORES[s.realm] as string]: [1, 2] },
       shards: Object.fromEntries(bp.map((id) => [id, SHARD_P])),
@@ -86,14 +92,14 @@ const bossOf = (s: StageSeed, i: number) => ({
   enemy: s.boss,
   stage: s.id,
   tier: BOSS_TIER,
-  hpMul: 1.0,
+  hpMul: s.bossHp ?? 1.0,
   atkMul: 1.0,
   enrageSec: s.breakthrough ? 110 : 90,
   enrageRamp: 0.05,
   mechanics: s.mech ? s.mech : i % 2 === 1 ? [{ kind: 'shield', atHpFrac: 0.5, value: 0.15 }] : i % 3 === 2 ? [{ kind: 'heal', atHpFrac: 0.3, value: 0.08 }] : [],
   breakthrough: !!s.breakthrough,
-  firstClear: { tuVi: Math.round(xpNeed(s.level + 2) * (s.bossTuVi ?? 0.5)), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
-  repeat: { tuVi: Math.round(xpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
+  firstClear: { tuVi: Math.round(idleXpNeed(s.level + 2) * (s.bossTuVi ?? 0.5)), linhThach: 60 + 12 * s.level, ores: { [ORES[s.realm] as string]: [4, 6] }, drop: { chance: 1, weights: [0, 25, 50, 20, 5, 0] } },
+  repeat: { tuVi: Math.round(idleXpNeed(s.level + 2) / 20 / (TU_VI_DIV_BY_REALM[s.realm] ?? 2600) * 500), linhThach: 15 + 3 * s.level },
 });
 /** Mỗi Ải hai Ải Chủ: Tầng 10 chặn cổng (Đột Phá nếu có), Tầng cuối là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ. */
 const bosses = SEEDS.flatMap((s, i) => {
@@ -113,7 +119,7 @@ const bosses = SEEDS.flatMap((s, i) => {
   ];
 });
 
-const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30, 70][realm] }));
+const ores = ORES.map((id, realm) => ({ id, realm, tier: realm + 1, value: [4, 12, 30, 70, 140, 260][realm] }));
 const blueprints = ORES.flatMap((ore, realm) =>
   SLOTS.map((slot) => ({
     id: bpId(slot, realm),
@@ -178,6 +184,17 @@ const tactics = [
       rule(1, 'skl_loi_phat', { kind: 'ready' }),
       rule(2, 'skl_phich_lich', { kind: 'ready' }),
       rule(3, 'skl_loi_an_kich', { kind: 'ready' }),
+    ],
+  },
+  {
+    id: 'pl_dao_tu_mac_dinh',
+    path: 'dao_tu',
+    ult: { skill: 'skl_tram_son_dao', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_liet_dia_tram', { kind: 'targets_gte', n: 3 }),
+      rule(1, 'skl_hoanh_dao', { kind: 'targets_gte', n: 2 }),
+      rule(2, 'skl_bao_nhan', { kind: 'ready' }),
+      rule(3, 'skl_doan_luu', { kind: 'ready' }),
     ],
   },
 ];

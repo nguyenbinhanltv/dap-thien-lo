@@ -953,7 +953,9 @@
       "kt_thanh_mach": "Thanh Mạch Thạch",
       "kt_huyen_thiet": "Huyền Thiết Thạch",
       "kt_xich_luyen": "Xích Luyện Thạch",
-      "kt_nguyen_quang": "Nguyên Quang Thạch"
+      "kt_nguyen_quang": "Nguyên Quang Thạch",
+      "kt_hu_linh": "Hư Linh Thạch",
+      "kt_anh_huyen": "Anh Huyền Thạch"
     },
     "blueprints": {
       "dp_weapon_r0": "Đồ Phổ Pháp Kiếm Thanh Mạch",
@@ -987,7 +989,23 @@
       "dp_belt_r3": "Đồ Phổ Đai Lưng Nguyên Quang",
       "dp_jade_r3": "Đồ Phổ Ngọc Bội Nguyên Quang",
       "dp_ring_r3": "Đồ Phổ Giới Chỉ Nguyên Quang",
-      "dp_head_r3": "Đồ Phổ Trang Sức Đầu Nguyên Quang"
+      "dp_head_r3": "Đồ Phổ Trang Sức Đầu Nguyên Quang",
+      "dp_weapon_r4": "Đồ Phổ Pháp Kiếm Hư Linh",
+      "dp_robe_r4": "Đồ Phổ Đạo Bào Hư Linh",
+      "dp_bracer_r4": "Đồ Phổ Hộ Uyển Hư Linh",
+      "dp_boots_r4": "Đồ Phổ Vân Ngoa Hư Linh",
+      "dp_belt_r4": "Đồ Phổ Đai Lưng Hư Linh",
+      "dp_jade_r4": "Đồ Phổ Ngọc Bội Hư Linh",
+      "dp_ring_r4": "Đồ Phổ Giới Chỉ Hư Linh",
+      "dp_head_r4": "Đồ Phổ Trang Sức Đầu Hư Linh",
+      "dp_weapon_r5": "Đồ Phổ Pháp Kiếm Anh Huyền",
+      "dp_robe_r5": "Đồ Phổ Đạo Bào Anh Huyền",
+      "dp_bracer_r5": "Đồ Phổ Hộ Uyển Anh Huyền",
+      "dp_boots_r5": "Đồ Phổ Vân Ngoa Anh Huyền",
+      "dp_belt_r5": "Đồ Phổ Đai Lưng Anh Huyền",
+      "dp_jade_r5": "Đồ Phổ Ngọc Bội Anh Huyền",
+      "dp_ring_r5": "Đồ Phổ Giới Chỉ Anh Huyền",
+      "dp_head_r5": "Đồ Phổ Trang Sức Đầu Anh Huyền"
     },
     "stages": {
       "ai_nk_1": "Tập Khí Cốc",
@@ -1002,7 +1020,11 @@
       "ai_kd_1": "Thạch Tượng Cốc",
       "ai_kd_2": "Cổ Thành Chiến Trường",
       "ai_na_1": "Liệt Hỏa Cốc",
-      "ai_na_2": "Tàn Hỏa Kiếm Trủng"
+      "ai_na_2": "Tàn Hỏa Kiếm Trủng",
+      "ai_hth_1": "Hư Ảnh Uyên",
+      "ai_hth_2": "Đỉnh Linh Đàn",
+      "ai_ab_1": "Sa Nô Hoang Nguyên",
+      "ai_ab_2": "Kim Dạ Ma Cung"
     },
     "bosses": {
       "ac_nk_1": "Hàn Giao Thủ Ải",
@@ -1030,7 +1052,15 @@
       "ac_na_1": "Tam Thủ Ngục Khuyển Thủ Ải",
       "ac_na_1_b": "Tam Thủ Ngục Khuyển Tái Chiến",
       "ac_na_2": "Tàn Hỏa Kiếm Cơ Phá Cảnh",
-      "ac_na_2_b": "Tàn Hỏa Kiếm Cơ Tái Chiến"
+      "ac_na_2_b": "Tàn Hỏa Kiếm Cơ Tái Chiến",
+      "ac_hth_1": "Hư Ảnh Chủ Thủ Ải",
+      "ac_hth_1_b": "Hư Ảnh Chủ Tái Chiến",
+      "ac_hth_2": "Đỉnh Linh Phá Cảnh",
+      "ac_hth_2_b": "Đỉnh Linh Tái Chiến",
+      "ac_ab_1": "Phủ Chủ Thủ Ải",
+      "ac_ab_1_b": "Phủ Chủ Tái Chiến",
+      "ac_ab_2": "Kim Dạ Ma Hậu Phá Cảnh",
+      "ac_ab_2_b": "Kim Dạ Ma Hậu Tái Chiến"
     }
   }
 }
