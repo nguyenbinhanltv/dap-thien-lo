@@ -27,7 +27,7 @@ export interface DirectorOpts {
   maxDist: number;
 }
 
-export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.62, fov: 32, baseDist: 17, minDist: 11, maxDist: 24 };
+export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Cận cảnh: giữ bao lâu (giây) và nghỉ tối thiểu giữa hai lần. */
 export const CLOSEUP_HOLD = 1.5;
@@ -141,7 +141,7 @@ export class Director {
       gx = sx / sw;
       gz = sz / sw;
       const span = Math.max(maxX - minX, (maxZ - minZ) * 1.4);
-      gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.55 + span * 0.85));
+      gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.6 + span * 0.9));
     }
     const k = this.closeAmount();
     let tx = gx;
@@ -152,7 +152,7 @@ export class Director {
       const mix = this.closeKind === 'ult' ? 0.7 : 0.85;
       tx = gx + (this.closeFor.x - gx) * mix * k;
       tz = gz + (this.closeFor.z - gz) * mix * k;
-      dist = gd + (Math.max(o.minDist * 0.62, gd * 0.55) - gd) * k;
+      dist = gd + (Math.max(o.minDist * 0.7, gd * 0.55) - gd) * k;
       fov = o.fov - 4 * k;
     }
     const p = this.pose;

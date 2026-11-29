@@ -224,6 +224,15 @@ export function runFrame(eng: Game): void {
     const sp = Math.hypot(vx, vz);
     eng.speed += (sp - eng.speed) * Math.min(1, dt * 10);
     eng.renderPos.set(px, py, pz);
+    if (eng.idle && levelId() !== IDLE_LEVEL) {
+      eng.idle.dispose();
+      eng.idle = null;
+      eng.idleLoading = false;
+    }
+    if (eng.idle) {
+      eng.idle.update(dt);
+      eng.idle.syncLocal();
+    } else if (FLAGS.gameIdle && eng.started && !eng.idleLoading && levelId() === IDLE_LEVEL) startIdleStage(eng);
 
     let faceTo = eng.facing;
     if (now < eng.faceTargetUntil && eng.ents.chestOf(eng.targetId, _v)) faceTo = Math.atan2(_v.x - px, _v.z - pz);
@@ -255,7 +264,7 @@ export function runFrame(eng: Game): void {
     // Đối số đầu LUÔN là dt thật (nội suy vị trí người khác/quái, hover, hộ tống, animation của thực thể không phải mình); `vdt` chỉ cho animation nhân vật mình.
     eng.ents.update(
       dt,
-      eng.view,
+      eng.idle ? eng.idle.view : eng.view,
       { x: rp.x, y: rp.y, z: rp.z, yaw: eng.facing, speed: eng.speed, airborne: !eng.cur.grounded && !eng.cur.flying },
       eng.targetId,
       myLevel,
@@ -399,6 +408,24 @@ export function runFrame(eng: Game): void {
   }
 }
 
+/** Tạo sân khấu idle lần đầu (nạp lười: bộ dữ liệu idle không vào bundle chính). Lỗi thì ghi log và bỏ, game cũ vẫn chạy. */
+/** Level của Đài Thí Luyện (Sandbox v2): chỉ ở đây sân khấu idle mới chạy. */
+const IDLE_LEVEL = 'dien_vo_v2';
+const idleLog = logger('idle');
+function startIdleStage(eng: Game): void {
+  eng.idleLoading = true;
+  void (async () => {
+    try {
+      const [{ mockRun }, { IdleStage }] = await Promise.all([import('../idle/mock'), import('../idle/stage')]);
+      const p = new URLSearchParams(location.search);
+      const run = await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1 });
+      if (!eng.disposed) eng.idle = new IdleStage(eng, run);
+    } catch (e) {
+      idleLog.warn('sân khấu idle không khởi động được:', e);
+    }
+  })();
+}
+
 function updateCamera(eng: Game, dt: number): void {
   const rp = eng.renderPos;
   const flying = eng.cur.flying;
@@ -425,7 +452,7 @@ function updateCamera(eng: Game, dt: number): void {
     fovKick = f.amt * Math.min(1, f.t / 0.15) * Math.max(0, Math.min(1, (f.dur - f.t) / 0.6));
     if (f.t >= f.dur) eng.fxFov = null;
   }
-  const wantFov = (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
+  const wantFov = eng.idle ? eng.idle.pose.fov + ultPunch : (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
   if (Math.abs(eng.camera.fov - wantFov) > 0.01) {
     eng.camera.fov = wantFov;
     eng.camera.updateProjectionMatrix();
@@ -514,6 +541,15 @@ function updateCamera(eng: Game, dt: number): void {
     // Cảnh điện ảnh/độ kiếp dùng camera cũ: trả tầm xa gốc.
     eng.camera.far = eng.iso.baseFar;
     eng.camera.updateProjectionMatrix();
+  }
+  if (eng.idle) {
+    const ic = eng.idle.camera();
+    cx = ic.x;
+    cy = ic.y;
+    cz = ic.z;
+    tx = ic.tx;
+    ty = ic.ty;
+    tz = ic.tz;
   }
   // Không để camera chui xuống đất: kéo lại gần nhân vật.
   for (let i = 0; i < 5 && !iso; i++) {

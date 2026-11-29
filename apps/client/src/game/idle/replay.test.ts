@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { simulateBattle } from '@dtl/shared';
-import { build, enemy, skill, wave } from '../../../../../packages/shared/src/idle/testkit';
+import { simulateBattle, type IdleBuild, type IdleEnemy, type IdleSkill, type IdleWave } from '@dtl/shared';
 import { cameraPosition, CLOSEUP_GAP, Director, RATE } from './director';
 import { CORPSE_SEC, HITSTOP_MS, hitTier, ReplayPlayer, type Cue } from './replay';
+
+const skill = (id: string, o: Partial<IdleSkill> = {}): IdleSkill => ({ id, kind: 'damage', power: 2, cd: 5, mp: 10, lock: 0.9, hitAt: 0.3, ...o });
+const enemy = (id: string, o: Partial<IdleEnemy> = {}): IdleEnemy => ({ id, level: 10, hp: 300, atk: 20, def: 20, attackCd: 2, ...o });
+const wave = (e: IdleEnemy, count = 3): IdleWave => ({ groups: [{ enemy: e, count, row: 'front', arriveSec: 1 }] });
+const build = (id: string, o: Partial<IdleBuild> = {}): IdleBuild => ({
+  id,
+  stats: { level: 10, hp: 1000, mp: 200, atk: 100, def: 50, critChance: 0.1, critMul: 1.6, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 5 },
+  basic: [
+    { power: 0.4, lock: 0.42, hitAt: 0.26 },
+    { power: 0.4, lock: 0.42, hitAt: 0.26 },
+    { power: 0.64, lock: 0.6, hitAt: 0.26 },
+  ],
+  skills: [],
+  tactics: [],
+  ...o,
+});
 
 function run(seed = 7) {
   const grunt = enemy('mon_a', { hp: 300 });
@@ -30,7 +45,7 @@ function playAll(p: ReplayPlayer, dt = 1 / 30): Cue[] {
 }
 
 describe('ReplayPlayer', () => {
-  it('phát đủ mọi sự kiện, kết thúc, cùng ttổng sát thương với nhật ký', () => {
+  it('phát đủ mọi sự kiện, kết thúc, cùng tổng sát thương với nhật ký', () => {
     const { r, cfg } = run();
     const p = new ReplayPlayer(r.events, cfg);
     const cues = playAll(p);
