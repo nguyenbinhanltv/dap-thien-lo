@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import { DIEN_VO_CENTER, DIEN_VO_HALF, DIEN_VO_ZONES, type DienVoZone } from '@dtl/shared';
 import { DIEN_VO_ART, DienVoBackdrop, paintArtFloor } from './dienVoArt';
 import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
+import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
+import { paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
 import { FLAGS } from '../../base/flags';
 
 /**
@@ -90,6 +92,10 @@ export class DienVoRoom {
   floor: DienVoFloor | typeof DIEN_VO_ART.id | typeof THUYMAC.id = FLAGS.thuymac ? THUYMAC.id : DIEN_VO_ART.id;
   /** Phông/sương Dạ Họa: chỉ dựng khi lần đầu chọn nền `dahoa` (đường nền chấm của cổng VFX không tốn gì). */
   private backdrop: DienVoBackdrop | null = null;
+  /** Phông và vật liệu sàn Thủy Mặc (C1): chỉ dựng khi lần đầu chọn nền `thuymac`. */
+  private tmBackdrop: ThuyMacBackdrop | null = null;
+  private tmMat: THREE.MeshStandardNodeMaterial | null = null;
+  private mesh!: THREE.Mesh;
   private disposables: { dispose(): void }[] = [];
   private cv: HTMLCanvasElement;
   private tex: THREE.CanvasTexture;
@@ -126,6 +132,7 @@ export class DienVoRoom {
     });
     this.mat = mat;
     const mesh = new THREE.Mesh(geo, mat);
+    this.mesh = mesh;
     mesh.receiveShadow = true;
     mesh.name = 'dien-vo-floor';
     this.group.add(mesh);
@@ -157,6 +164,7 @@ export class DienVoRoom {
 
   /** Đổi nền thử (xưởng VFX). Chỉ đổi hình ở client; trả false nếu không có nền đó. */
   setFloor(id: string): boolean {
+    if (id !== THUYMAC.id) this.leaveThuyMac();
     if (id === DIEN_VO_ART.id) {
       this.floor = DIEN_VO_ART.id;
       paintArtFloor({ ctx: this.cv.getContext('2d')!, ppm: PPM, zoneName: this.inp.zoneName, font: this.inp.font });
@@ -175,9 +183,30 @@ export class DienVoRoom {
     this.floor = id as DienVoFloor;
     this.backdrop?.setVisible(false);
     this.paint(pal);
+    if (id === THUYMAC.id) this.enterThuyMac();
     this.tex.needsUpdate = true;
     this.mat.emissiveIntensity = pal.glow;
     return true;
+  }
+
+  /** Nền Thủy Mặc: phủ loang lên sàn, đổi sang vật liệu giấy (vân theo thế giới) và bật phông giấy/núi mực. Dựng lười lần đầu. */
+  private enterThuyMac(): void {
+    paintThuyMacWash(this.cv.getContext('2d')!, PPM);
+    paintThuyMacBrush(this.cv.getContext('2d')!, PPM);
+    if (!this.tmMat) {
+      const paper = paperTexture();
+      this.tmMat = thuyMacFloorMaterial(this.tex, paper, THUYMAC.glow);
+      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper);
+      this.group.add(this.tmBackdrop.group);
+      this.disposables.push(paper, this.tmMat, this.tmBackdrop);
+    }
+    this.mesh.material = this.tmMat;
+    this.tmBackdrop!.setVisible(true);
+  }
+
+  private leaveThuyMac(): void {
+    if (this.mesh.material !== this.mat) this.mesh.material = this.mat;
+    this.tmBackdrop?.setVisible(false);
   }
 
   dispose(): void {

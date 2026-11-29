@@ -22,7 +22,7 @@ export const THUYMAC = {
 } as const;
 
 /** Bảng màu sàn phẳng xám giấy (cùng dạng với `DIEN_VO_FLOORS`): nền phẳng để VFX nổi, ranh khu bằng mực. */
-export const THUYMAC_FLOOR = { base: '#B4B6AC', tile: '#BBBDB3', line: THUYMAC.ink, text: THUYMAC.ink, glow: THUYMAC.glow } as const;
+export const THUYMAC_FLOOR = { base: '#BDBAAD', tile: '#BDBAAD', line: THUYMAC.ink, text: THUYMAC.ink, glow: THUYMAC.glow } as const;
 
 /**
  * Preset StyleLab (khóa của `LAB_STYLE`): bloom tắt, bão hòa thấp, AO thấp giữ bóng tiếp xúc, không tối viền, hạt giấy rất nhẹ,

@@ -68,6 +68,7 @@ import { Breakables } from './world/breakables';
 import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
 import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
+import { setThuyMacMood } from './engine/thuyMacMood';
 import { type RiftVeil } from '../render/riftVeil';
 import { DeadTrees } from './world/deadTrees';
 import type { BhWonders } from './world/bhWonders';
@@ -1202,8 +1203,13 @@ export class Game {
     const was = room?.floor;
     const ok = room?.setFloor?.(id) ?? false;
     // Nền Thủy Mặc đi kèm preset hậu kỳ của nó; rời nền đó thì trả hậu kỳ về giá trị gốc (chỉ khi chính nền này đã đặt preset).
-    if (ok && id === THUYMAC.id) this.labStylePreset(THUYMAC_STYLE);
-    else if (ok && was === THUYMAC.id) this.labStyleReset();
+    if (ok && id === THUYMAC.id) {
+      setThuyMacMood(this, true);
+      this.labStylePreset(THUYMAC_STYLE);
+    } else if (ok && was === THUYMAC.id) {
+      setThuyMacMood(this, false);
+      this.labStyleReset();
+    }
     return ok;
   }
 
