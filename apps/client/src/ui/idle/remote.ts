@@ -110,6 +110,7 @@ export function connectRemoteIdle(room: Room, timeoutMs = 10_000): Promise<Remot
       },
       km: (line) => simple(IDLE_C.KM, { line }),
       tactics: (tactics, ult) => simple(IDLE_C.TACTICS, { tactics, ...(ult ? { ult } : {}) }),
+      setPath: (path) => simple(IDLE_C.PATH, { path }),
       farmStart: (stage, tier) => simple(IDLE_C.FARM_START, { stage, tier }),
       farmStop: () => simple(IDLE_C.FARM_STOP),
       async boss(stage, tier) {
