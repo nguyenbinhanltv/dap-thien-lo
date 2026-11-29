@@ -55,6 +55,13 @@ export default {
       });
       console.log('[dump]', JSON.stringify(d));
     }
+    const pick = opt('--pick', '');
+    if (pick) {
+      // chọn hướng tu ở màn chọn lần đầu (server thật), rồi chờ trận của hướng đó lên sân khấu
+      await pg.click(`[data-testid="idle-path-${pick}"]`);
+      await pg.click('[data-testid="idle-path-go"]');
+      await pg.waitForTimeout(12_000);
+    }
     if (opt('--pvp', '0') === '1') {
       // Luận Đạo thử (hai lượt đổi bên): nạp trận mock rồi đưa lên sân khấu ngay tại thời điểm này
       await pg.evaluate(async () => {

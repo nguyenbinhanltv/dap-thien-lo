@@ -698,7 +698,15 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.glow?.setStage(level >= 2 ? 0 : Math.max(this.glowStage, this.tintHex ? 1 : 0));
     // Kiếm riêng chỉ ở LOD0 (LOD1/2 còn kiếm cũ trong lưới): chặn số draw call thêm ở mức `LOD0_MAX` người.
     // (onLod chạy trong constructor cha, trước khi trường của lớp này được khởi tạo.)
-    if (this.bladeHolder) this.bladeHolder.visible = level < 1;
+    if (this.bladeHolder) this.bladeHolder.visible = level < 1 && !this.brawler;
+  }
+
+  /** Thể tu đánh tay không: ẩn kiếm riêng (lưỡi + ánh kiếm), không nắm tay quanh chuôi. Bỏ thì trả lại. */
+  protected brawler = false;
+  setBrawlerGear(on: boolean): void {
+    this.brawler = on;
+    if (this.bladeHolder) this.bladeHolder.visible = !on;
+    this.glow?.setStage(on ? 0 : Math.max(this.glowStage, this.tintHex ? 1 : 0));
   }
 
   /** Đòn không có động tác riêng (clip `attack` của asset); động tác chiêu tự đếm trong `perform`. */

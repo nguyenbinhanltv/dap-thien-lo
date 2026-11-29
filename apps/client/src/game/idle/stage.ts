@@ -71,6 +71,8 @@ export interface StageClipApi {
 }
 
 export class IdleStage {
+  /** Hướng tu của mình theo trạng thái idle (nguồn tin cậy: server); nhật ký trận không luôn mang `path`. */
+  myPath: (() => string | undefined) | null = null;
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = null;
   readonly view: WorldView = { level: '', players: new Map(), monsters: new Map(), nodes: new Map() };
@@ -288,7 +290,8 @@ export class IdleStage {
       ps.y = groundAt(a.x, a.z);
       ps.yaw = a.yaw;
       // công pháp theo hướng tu của trận → vệt va, âm và hào quang trúng đòn đúng màu hướng (không có thì VFX chung)
-      if (this.run.path) ps.mt = methodOfPath(this.run.path) ?? ps.mt;
+      const mine = this.run.path ?? this.myPath?.();
+      if (mine) ps.mt = methodOfPath(mine) ?? ps.mt;
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
       ps.fl = a.alive ? 0 : PF_DEAD;
@@ -417,7 +420,7 @@ export class IdleStage {
           // đòn thường của người chơi (mình hoặc đối thủ Luận Đạo): động tác theo chuỗi 3 đòn rồi mới tới số sát thương
           const mine = c.src === this.meIdx;
           const n = (mine ? this.combo++ : this.oppCombo++) % 3;
-          const path = mine ? this.run.path : this.run.pvp?.oppPath;
+          const path = mine ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
           const model = path === 'the_tu' ? eng.ents.players.get(this.monId(c.src))?.model : undefined;
           // Thể tu: clip quyền Tripo (fist_1..3 theo n); hướng khác: chuỗi kiếm qua FxMsg như cũ
           if (!model?.perform?.(n === 0 ? 'the_quyen' : `the_quyen_${n + 1}`, { skill: 'the_quyen', combo: n })) {
