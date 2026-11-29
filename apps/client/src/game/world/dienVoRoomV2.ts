@@ -448,11 +448,11 @@ export class DienVoRoomV2 {
   private async loadModels(): Promise<void> {
     const load = this.inp.loadAsset;
     if (!load) return;
-    const byAsset = new Map<string, { roomIds: Set<string>; sink: number; places: Dv2Prop[] }>();
+    const byAsset = new Map<string, { roomIds: Set<string>; squash: number; places: Dv2Prop[] }>();
     for (const p of DV2_PROPS) {
       const a = SBX_PROP_ASSET[p.id];
       if (!a) continue;
-      const e = byAsset.get(a.asset) ?? { roomIds: new Set<string>(), sink: a.sink ?? 0, places: [] };
+      const e = byAsset.get(a.asset) ?? { roomIds: new Set<string>(), squash: a.squash ?? 1, places: [] };
       e.roomIds.add(p.id);
       e.places.push(p);
       byAsset.set(a.asset, e);
@@ -471,7 +471,7 @@ export class DienVoRoomV2 {
         return;
       }
       this.glbHandles.push(h);
-      const hull = this.buildModel(h, e.places, e.sink);
+      const hull = this.buildModel(h, e.places, e.squash);
       if (hull) hulls.push(hull);
       for (const id of e.roomIds) this.modelled.add(id);
       changed = true;
@@ -497,7 +497,7 @@ export class DienVoRoomV2 {
     this.glbOwned.push(geo, mat);
   }
 
-  private buildModel(h: AssetHandle, places: readonly Dv2Prop[], sink: number): THREE.BufferGeometry | null {
+  private buildModel(h: AssetHandle, places: readonly Dv2Prop[], squash: number): THREE.BufferGeometry | null {
     const root = h.scene;
     const mats = adoptGltfMaterials(root, (m) => {
       // Đèn + hậu kỳ Thủy Mặc đẩy mọi tông về phía giấy: hạ albedo để đá/khung tối còn đọc được trên sàn trắng (`MODEL_ALBEDO`).
@@ -522,9 +522,9 @@ export class DienVoRoomV2 {
       let material: THREE.Material | null = null;
       const m4 = new THREE.Matrix4();
       for (const p of places) {
-        m4.makeTranslation(p.x, this.inp.heightAt(p.x, p.z) - sink, p.z)
+        m4.makeTranslation(p.x, this.inp.heightAt(p.x, p.z), p.z)
           .multiply(new THREE.Matrix4().makeRotationY(p.yaw))
-          .multiply(new THREE.Matrix4().makeScale(p.s, p.s, p.s));
+          .multiply(new THREE.Matrix4().makeScale(p.s, p.s * squash, p.s));
         root.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (!mesh.isMesh || Array.isArray(mesh.material) || lodOf(mesh) !== want) return;
@@ -542,7 +542,7 @@ export class DienVoRoomV2 {
     const body = new THREE.Mesh(geo, material);
     body.name = 'dien-vo-v2-model-' + h.id;
     // Vật bẹt (bục boss 0,4 m): không đổ bóng, không viền (nét viền chỉ thêm 7k tam giác cho một mặt phẳng).
-    const flat = def.h < 0.5;
+    const flat = def.h < 0.5 || squash < 1;
     body.castShadow = !flat;
     body.receiveShadow = true;
     this.group.add(body);

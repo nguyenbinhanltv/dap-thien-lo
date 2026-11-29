@@ -177,11 +177,14 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
 /**
  * Id pipeline (`assets/source/prop/<id>`, GLB Tripo đã chuẩn hóa đúng kích thước `SBX_PROP_DEFS`) của vật đã có model. Id phòng giữ nguyên (`sbx_prop_*_v01`);
  * id asset mang tiền tố `prop_` theo schema meta. Vật chưa có ở đây vẫn dựng khối tạm ở client. Đợt 1 (30/11): cổng, bục boss, đèn đá, bia, trụ đo, cọc tập; đợt 2: cầu thang, ba đá, tùng, bảng chiến tích (đủ 12).
- * `sink`: chôn model xuống (m) khi chỉ để nhìn mà chưa có collider nâng nền (bục boss 0,4 m: quái/người đứng theo mặt đất nên bục chìm để mặt bục chỉ cao ~0,08 m).
+ * `squash`: nhân chiều cao model (chỉ hình). Bục boss cao thật 0,4 m nhưng quái trên server đứng theo `groundAt` (không theo collider), nên bục được ép xuống `DV2_BUC_RISE` và collider đi được khớp đúng mặt đó (người chơi đứng trên mặt bục, quái chìm ≤ 0,1 m).
  */
-export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; sink?: number }>> = {
+/** Mặt bục boss cao hơn đất (m): hình ép về chiều cao này, collider `walk` khớp. */
+export const DV2_BUC_RISE = 0.1;
+
+export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; squash?: number }>> = {
   sbx_prop_cong_v01: { asset: 'prop_sbx_cong' },
-  sbx_prop_buc_boss_v01: { asset: 'prop_sbx_buc_boss', sink: 0.32 },
+  sbx_prop_buc_boss_v01: { asset: 'prop_sbx_buc_boss', squash: DV2_BUC_RISE / 0.4 },
   sbx_prop_den_da_v01: { asset: 'prop_sbx_den_da' },
   sbx_prop_bia_v01: { asset: 'prop_sbx_bia' },
   sbx_prop_tru_do_v01: { asset: 'prop_sbx_tru_do' },
@@ -214,7 +217,7 @@ export const DV2_PROPS: readonly Dv2Prop[] = [
   P('sbx_prop_bang_chien_tich_v01', 1292.5, 1008.5, 0.35),
   // Buồng sáng: ba đèn theo mốc.
   ...DV2_LIGHT_PRESETS.map((l) => P('sbx_prop_den_da_v01', l.x, l.z)),
-  // Hố boss: bục (chờ Tripo; collider để trống vì quái đứng theo mặt đất).
+  // Hố boss: bục (model ép dẹt + collider đi được `DV2_BUC_RISE`).
   P('sbx_prop_buc_boss_v01', 1286, 965),
   // Đường Thước: trụ đo tại mỗi mốc.
   ...DV2_RULER.marks.map((m) => P('sbx_prop_tru_do_v01', dv2RulerAt(m).x + 0.7, dv2RulerAt(m).z)),
@@ -248,6 +251,12 @@ function propStructs(): Dv2Struct[] {
     if (p.id === 'sbx_prop_cong_v01') {
       // Hai trụ cổng (khoảng thông thủy 3,2 m) + xà ngang cao 2,6–3,6 m (đi dưới được, ngự kiếm bị chặn).
       for (const sx of [-1, 1]) out.push({ id: `cong_tru_${sx}`, x: p.x + sx * 2, z: p.z, hx: 0.4, hz: 0.75, yaw: 0, rise0: 3.6, rise1: 3.6, walk: false, fly: 'block' });
+      return;
+    }
+    if (p.id === 'sbx_prop_buc_boss_v01') {
+      // Đĩa Ø14 xấp xỉ đa giác 12 cạnh = 3 hình vuông xoay 0°/30°/60° (nửa cạnh = bán kính × cos 15°); mặt đi được (STEP_UP 0,5 > 0,1), ngự kiếm bay qua.
+      const half = (def.w / 2) * Math.cos(Math.PI / 12);
+      for (let k = 0; k < 3; k++) out.push({ id: `${p.id}#${i}_${k}`, x: p.x, z: p.z, hx: half, hz: half, yaw: (k * Math.PI) / 6, rise0: DV2_BUC_RISE, rise1: DV2_BUC_RISE, walk: true, fly: 'pass' });
       return;
     }
     if (!def.block) return;
