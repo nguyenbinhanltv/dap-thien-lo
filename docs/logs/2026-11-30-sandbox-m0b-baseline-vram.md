@@ -48,3 +48,9 @@ Máy dev chỉ có RTX 3060 Ti, KHÔNG có GPU tích hợp, nên đây là mô p
 | Vừa | soi_vo_the / boss | 52 / 54 | 213k / 246k | 8,1 (vượt, cảnh đầu có biên dịch shader) / 4,7 ms | 190 / 211 MB |
 
 **Giới hạn:** (1) GPU mạnh nên số GPU ms không nói được gì về GPU tích hợp; chỉ draw call, tam giác, VRAM (độc lập GPU) và CPU JS là dùng được; (2) Chrome headless dùng ANGLE/D3D11 của card rời, không thể buộc dùng iGPU; (3) muốn số thật cần chạy `roomperf` trên máy có iGPU (laptop) với cùng lệnh, `--quality low --renderer webgl2 --view 1080p`; chưa có máy như vậy trong tay. Ngân sách VRAM ở Thấp/Vừa đã rộng (< 215 MB).
+
+## G2 phần tiếp (30/11, -339): VRAM phòng v2 306 → 212 MB
+
+Nguyên nhân bộ 1280² + 768² (90,7 MB) nằm suốt: `Game.loadGround` nạp mảng texture mặt đất cho level khởi đầu và `enterLevel` không bao giờ giải phóng khi vào level không dùng (đổi `ground.set` không giúp vì bộ cũ vẫn nằm). Sửa: `dien_vo_v2.assets.json` đặt `"ground": false` (sàn canvas giấy phủ kín, ảnh `pnpm shots sbxv2` trước/sau không khác); `loadGround` bỏ qua level không có mặt đất; `enterLevel` giải phóng `this.ground` khi level mới không dùng và nạp lại khi quay về level có mặt đất.
+
+Đo `roomperf --set sbx --room v2` (thuymac, high, WebGPU 720p): trống 298,9 → 204,2 MB; 10 sói 298,9 → 204,2; + boss 306,4 → 211,7. Draw/tam giác/CPU không đổi. File: `tools/perf/baselines/sandbox/roomperf-v2-sbx-after-vram-thuymac-webgpu-720p.json`.
