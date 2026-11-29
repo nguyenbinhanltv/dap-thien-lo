@@ -1,6 +1,6 @@
 # Đạp Thiên Lộ
 
-MMORPG tu tiên 3D chạy trên trình duyệt, chơi riêng với bạn bè (phi thương mại). TypeScript toàn bộ: client Three.js (`WebGPURenderer`, tự lùi WebGL2) + shader TSL + React, server Colyseus + SQLite (Drizzle ORM), asset 3D dựng bằng Blender headless / Tripo và phân phối qua Cloudflare R2.
+Game tu tiên 3D chạy trên trình duyệt, chơi riêng với bạn bè (phi thương mại). **Từ 2026-11-29 là idle auto-battler + PvP bất đồng bộ (Luận Đạo)**; bản MMORPG cũ lưu ở tag `archive/mmorpg-2026-11-30`. Game mới bật bằng `?game=idle`; Sandbox "Đài Thí Luyện" (`?room=v2`) để thử build/chiêu/boss. TypeScript toàn bộ: client Three.js (`WebGPURenderer`, tự lùi WebGL2) + shader TSL + React, server Colyseus + SQLite (Drizzle ORM), asset 3D dựng bằng Blender headless / Tripo và phân phối qua Cloudflare R2.
 
 Tài liệu kỹ thuật chi tiết và sổ tay từng hệ thống nằm ở [`CLAUDE.md`](CLAUDE.md) và [`docs/README.md`](docs/README.md).
 
@@ -21,7 +21,7 @@ Mở `http://localhost:5173/?mute=1` (hoặc bỏ `?mute=1` nếu muốn nghe nh
 - Thử nhiều người: mở thêm tab với đạo hiệu khác, hoặc `http://localhost:5173/?mute=1&auto=TenKhac`.
 - Xem phong cách hình ảnh chính đang phát triển (**Dạ Họa**): thêm `?style=dahoa`.
 
-## Điều khiển
+## Điều khiển (Sandbox / Đài Thí Luyện)
 
 | Việc | Phím / Chuột |
 | --- | --- |
@@ -33,7 +33,7 @@ Mở `http://localhost:5173/?mute=1` (hoặc bỏ `?mute=1` nếu muốn nghe nh
 | Thanh kỹ năng | `1`–`8` (mở thêm ô `9`, `0` ở Kết Đan / Hóa Thần), `Shift`+số cho chiêu bậc cao, `Y` đổi thế đánh |
 | Cơ chế cảnh giới cao | `V` thần thức (giữ), `X` nguyên anh xuất khiếu, `T` Ngưng Đan Lô, `G` phân thân thần niệm |
 | Tương tác & Đả tọa | `E` hoặc bấm chuột (NPC, hái linh thảo, cổng, bia, rương); `Z` đả tọa |
-| Cửa sổ giao diện | `B` Túi trữ vật · `C` Nhân vật · `L` Nhiệm vụ · `M` Bản đồ · `K` Công pháp · `P` Tổ đội · `O` Cài đặt · `H` Hướng dẫn |
+| Cửa sổ giao diện | `B` Túi trữ vật · `C` Nhân vật · `K` Công pháp · `P` Tổ đội · `O` Cài đặt · `H` Hướng dẫn |
 | Chat & Gỡ lỗi | `Enter` chat · `F3` bảng thông số & phòng tập Diễn Võ Trường (bản dev / `?debug=1`) |
 
 Chế độ cảm ứng (mobile/tablet thử nghiệm) hỗ trợ joystick nổi và giao diện chạm lớn (ép thử trên desktop bằng `?touch=1`).
