@@ -13,8 +13,8 @@ const manifest = JSON.parse(
   fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets/manifest.json'), 'utf8'),
 ) as { assets: Record<string, Entry> };
 
-/** Vật chỉ co theo chiều cao (cọc tập có chốt nhô ra): rộng/sâu theo tỉ lệ của mẫu Tripo, không theo `SBX_PROP_DEFS`. */
-const HEIGHT_ONLY = new Set(['sbx_prop_coc_tap_v01']);
+/** Vật chỉ co theo chiều cao (cọc tập có chốt nhô ra, tùng có tán rộng hơn khối va chạm thân): rộng/sâu theo tỉ lệ mẫu Tripo, không theo `SBX_PROP_DEFS`. */
+const HEIGHT_ONLY = new Set(['sbx_prop_coc_tap_v01', 'sbx_prop_tung_v01']);
 
 describe('model GLB của Sandbox v2 (SBX_PROP_ASSET)', () => {
   it('id phòng có model đều là vật đã khai kích thước và có mặt trong phòng', () => {
