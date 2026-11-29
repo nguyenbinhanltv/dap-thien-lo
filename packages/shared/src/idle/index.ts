@@ -9,3 +9,4 @@ export * from './adapt';
 export * from './gear';
 export * from './economy';
 export * from './protocol';
+export * from './pvp';
