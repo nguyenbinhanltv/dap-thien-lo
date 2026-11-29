@@ -131,8 +131,6 @@ interface Flags {
   touch: boolean | null;
   /** `?room=v2`: Sandbox v2 (Thủy Mặc Thí Luyện Đài, docs/handbook/sandbox-v2.md). Khung M0; mặc định tắt. */
   roomV2: boolean;
-  /** `?game=idle`: sân khấu trận idle auto-battler (trình phát nhật ký trên Đài Thí Luyện, docs/handbook/idle-replay.md); mặc định tắt, cần `?room=v2`. */
-  gameIdle: boolean;
   /** `?loco=v2`: máy trạng thái di chuyển v4 mới (clip bắt đầu/dừng/đảo chiều/nhảy bốn pha). Khung M0; mặc định tắt. */
   locoV2: boolean;
   /** `?skills=v2`: bộ chiêu mở rộng (docs/handbook/skill-design.md). Khung M0; mặc định tắt. */
@@ -162,7 +160,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  game: { scope: 'test', doc: '=idle: sân khấu trận idle auto-battler (cần ?room=v2); mặc định tắt; xem docs/handbook/idle-replay.md' },
   room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
@@ -256,7 +253,6 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     roomV2: q.get('room') === 'v2',
-    gameIdle: q.get('game') === 'idle' && q.get('room') === 'v2',
     locoV2: q.get('loco') === 'v2',
     skillsV2: q.get('skills') === 'v2',
     labuiV2: q.get('labui') === 'v2',
