@@ -32,6 +32,9 @@ Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts
 
 Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45, bậc 2 = 110; x2 chia đôi; x4 chỉ giữ bậc 2. Chồng lên hit-stop hình của engine (khựng thân nạn nhân) mà không nhân đôi vì đó là hai lớp khác nhau.
 
+## Móc cho API clip v4 (-337)
+`IdleStage.clips: StageClipApi | null` (`stage.ts`): `onCue(cue, ctx)` trả true thì sân khấu bỏ ánh xạ clip cũ cho cue đó (với `hit` vẫn gửi `DmgMsg` cho số/hit-stop). Tạm thời null = dùng clip cũ qua FxMsg.
+
 ## Camera đạo diễn
 Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,6 rad, FOV 32°): không xoay, không lắc theo đòn đánh, nên không chóng mặt. Chỉ tâm/khoảng cách/FOV trượt mượt với tốc độ trần (`RATE`).
 - Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (17–34 m).

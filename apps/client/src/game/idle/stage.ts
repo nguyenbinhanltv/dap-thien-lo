@@ -10,7 +10,7 @@ import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
-import { ReplayPlayer, type Cue, type ReplaySpeed } from './replay';
+import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { allyHome } from './stageLayout';
 
 const PSTATE_KEYS = [
@@ -38,7 +38,17 @@ export interface IdleStatus {
   closing: boolean;
 }
 
+/**
+ * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: victory, enter_arena, cast_*, ult_*, stunned_loop, knockdown, get_up, fist_*).
+ * `onCue` trả true = đã tự phát hình cho cue này (bỏ qua ánh xạ clip cũ qua FxMsg); false = dùng đường cũ. Damage/số/hit-stop vẫn đi `DmgMsg`.
+ */
+export interface StageClipApi {
+  onCue(cue: Cue, ctx: { eng: Game; ent(idx: number): StageEnt | undefined; monId(idx: number): string; combo: number }): boolean;
+}
+
 export class IdleStage {
+  /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
+  clips: StageClipApi | null = null;
   readonly view: WorldView = { level: '', players: new Map(), monsters: new Map(), nodes: new Map() };
   pose: DirectorPose;
   player: ReplayPlayer;
@@ -204,6 +214,8 @@ export class IdleStage {
   private dispatch(c: Cue): void {
     const eng = this.eng;
     const ent = (i: number) => this.player.ent(i);
+    const handled = this.clips?.onCue(c, { eng, ent, monId: (i) => this.monId(i), combo: this.combo }) ?? false;
+    if (handled && c.k !== 'hit') return;
     switch (c.k) {
       case 'spawn': {
         const e = ent(c.idx);
@@ -224,7 +236,9 @@ export class IdleStage {
       }
       case 'hit': {
         const toMe = c.dst === 0;
-        if (!toMe && !c.skill && c.src === 0) {
+        if (handled) {
+          // clip do API -337 phát; chỉ còn tin sát thương
+        } else if (!toMe && !c.skill && c.src === 0) {
           // đòn thường của mình: động tác theo chuỗi 3 đòn rồi mới tới số sát thương
           const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
           this.fx({ t: basic, src: eng.sid, dst: this.monId(c.dst), n: this.combo % 3, s: 'skl_phi_kiem' });
