@@ -20,7 +20,7 @@ export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): I
     shards: rich,
     items,
     km: { cong: 6, thu: 4, menh: 3 },
-    best: { ai_nk_1: 10, ai_nk_2: 10, ai_nk_3: 4 },
+    best: { ai_nk_1: 10, ai_nk_2: 10, ai_nk_3: 10 },
     bossDone: ['ac_nk_1', 'ac_nk_2'],
     farm: { stage: 'ai_nk_3', tier: 4, batch: 0 },
     lastSettleTs: now - offlineHours * 3600 * 1000,
