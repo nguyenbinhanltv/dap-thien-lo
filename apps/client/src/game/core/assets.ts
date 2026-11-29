@@ -551,6 +551,11 @@ export class AssetCache {
     await detectKtx2Support(this.ktx2, renderer);
   }
 
+  /** Asset có trong manifest không (đồng bộ). `undefined` khi manifest chưa nạp xong. */
+  has(id: string): boolean | undefined {
+    return this.manifestValue ? !!this.manifestValue.assets[id] : undefined;
+  }
+
   getManifest(): Promise<Manifest> {
     if (!this.manifest) {
       const fetchManifest =

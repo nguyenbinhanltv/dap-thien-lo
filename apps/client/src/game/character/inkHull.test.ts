@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { INK_HULL_MAX, INK_MAX_OF_BODY, INK_STATE, INK_WIDTH, InkHulls, inkStateOf, inkWidthOf, skinnedWorldScale } from './inkHull';
+import { INK_HULL_MAX, INK_MAX_OF_BODY, INK_STATE, INK_WIDTH, InkHulls, hullGeometryOf, inkStateOf, inkWidthOf, skinnedWorldScale, weldedNormals } from './inkHull';
 
 function body(scale = 1): THREE.Group {
   const g = new THREE.Group();
@@ -175,5 +175,32 @@ describe('inkWidthOf (bề dày viền theo cỡ thân)', () => {
     h.sync();
     expect(h.count).toBe(INK_HULL_MAX);
     h.dispose();
+  });
+});
+
+describe('pháp tuyến hàn cho vỏ viền (lưới v4 nhiều mảnh)', () => {
+  // Hai tam giác chung một cạnh nhưng tách đỉnh, pháp tuyến lệch nhau (đường may).
+  const pos = new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3);
+  const nor = new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0], 3);
+  it('đỉnh trùng vị trí nhận cùng pháp tuyến đơn vị; đỉnh đơn lẻ giữ nguyên', () => {
+    const n = weldedNormals(pos, nor, 1e-4);
+    const at = (i: number) => [n[i * 3]!, n[i * 3 + 1]!, n[i * 3 + 2]!];
+    expect(at(1)).toEqual(at(3));
+    expect(at(2)).toEqual(at(4));
+    expect(Math.hypot(...at(1))).toBeCloseTo(1);
+    expect(at(1)[0]).toBeCloseTo(Math.SQRT1_2);
+    expect(at(0)).toEqual([0, 0, 1]);
+    expect(at(5)).toEqual([1, 0, 0]);
+  });
+  it('chỉ lưới cờ inkWeld dùng hình học hàn (chia sẻ vị trí/xương), lưới khác giữ nguyên hình học thân', () => {
+    const a = body();
+    const m = a.children[0] as THREE.SkinnedMesh;
+    expect(hullGeometryOf(m)).toBe(m.geometry);
+    m.userData.inkWeld = true;
+    const w = hullGeometryOf(m);
+    expect(w).not.toBe(m.geometry);
+    expect(w.getAttribute('position')).toBe(m.geometry.getAttribute('position'));
+    expect(w.getAttribute('skinIndex')).toBe(m.geometry.getAttribute('skinIndex'));
+    expect(hullGeometryOf(m)).toBe(w);
   });
 });

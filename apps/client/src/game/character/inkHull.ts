@@ -63,6 +63,59 @@ interface Hull {
 const _m = new THREE.Matrix4();
 
 /**
+ * Pháp tuyến "hàn" cho vỏ viền: đỉnh trùng vị trí (đường may UV, chỗ tách mảnh của lưới Tripo v4) nhận CHUNG một pháp tuyến (tổng rồi chuẩn hóa),
+ * nên khi vỏ phồng ra theo pháp tuyến các mảnh không tách rời nhau: không còn khe hở và mảng viền lọt vào thân. `quantum` = bước làm tròn vị trí (đơn vị cục bộ).
+ * Hàm thuần (không đổi hình học nhập). Đỉnh không có đỉnh trùng giữ pháp tuyến cũ.
+ */
+export function weldedNormals(position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, quantum: number): Float32Array {
+  const n = position.count;
+  const key = (i: number): string =>
+    `${Math.round(position.getX(i) / quantum)},${Math.round(position.getY(i) / quantum)},${Math.round(position.getZ(i) / quantum)}`;
+  const sum = new Map<string, [number, number, number]>();
+  const keys: string[] = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = (keys[i] = key(i));
+    const a = sum.get(k);
+    if (a) {
+      a[0] += normal.getX(i);
+      a[1] += normal.getY(i);
+      a[2] += normal.getZ(i);
+    } else sum.set(k, [normal.getX(i), normal.getY(i), normal.getZ(i)]);
+  }
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = sum.get(keys[i]!)!;
+    const l = Math.hypot(a[0], a[1], a[2]);
+    if (l > 1e-6) out.set([a[0] / l, a[1] / l, a[2] / l], i * 3);
+    else out.set([normal.getX(i), normal.getY(i), normal.getZ(i)], i * 3);
+  }
+  return out;
+}
+
+const welded = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/**
+ * Hình học của vỏ: lưới cờ `userData.inkWeld` (v4) dùng bản có pháp tuyến hàn (chia sẻ vị trí, xương, chỉ mục với lưới thân, chỉ thay `normal`);
+ * lưới khác dùng nguyên hình học thân.
+ */
+export function hullGeometryOf(src: THREE.SkinnedMesh): THREE.BufferGeometry {
+  const g = src.geometry;
+  if (!src.userData.inkWeld || !FLAGS.inkWeld) return g;
+  let w = welded.get(g);
+  if (w) return w;
+  const pos = g.getAttribute('position');
+  const nor = g.getAttribute('normal');
+  if (!g.boundingBox) g.computeBoundingBox();
+  const size = g.boundingBox!.getSize(new THREE.Vector3()).length();
+  w = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) w.setAttribute(name, name === 'normal' ? new THREE.BufferAttribute(weldedNormals(pos, nor, Math.max(size, 1e-6) * 1e-5), 3) : g.getAttribute(name));
+  w.setIndex(g.index);
+  w.boundingSphere = g.boundingSphere;
+  w.boundingBox = g.boundingBox;
+  welded.set(g, w);
+  return w;
+}
+
+/**
  * Tỉ lệ thế giới THẬT của đỉnh một lưới có xương: đỉnh đi qua `xương.matrixWorld × boneInverse × bindMatrix`, không qua ma trận của chính nút lưới.
  * Skin Tripo của quái để đỉnh ở đơn vị khác (xương mang tỉ lệ), nên lấy tỉ lệ của nút lưới (=1) làm viền mỏng đi cả trăm lần và biến mất.
  */
@@ -124,7 +177,7 @@ export class InkHulls {
     });
     const src = byLod.get(INK_LOD) ?? byLod.get(0) ?? null;
     if (!src || !src.parent) return false;
-    const g = new THREE.SkinnedMesh(src.geometry, this.mat);
+    const g = new THREE.SkinnedMesh(hullGeometryOf(src), this.mat);
     g.userData.inkHull = true;
     g.userData.ink = { w: 0, color: INK_COLOR };
     // Skin quái gắn xương kiểu 'detached' (xương nằm ngoài cảnh, vị trí do ma trận của nút lưới quyết định): vỏ phải cùng kiểu, nếu không three
