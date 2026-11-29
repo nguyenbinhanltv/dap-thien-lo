@@ -1,0 +1,99 @@
+{
+ "skill": "mon_idle_purge",
+ "palette": "mon_boss",
+ "events": [
+  {
+   "type": "soundAt",
+   "t": 0,
+   "id": "block",
+   "gain": 0.7,
+   "rate": 0.8,
+   "jitter": 0.04
+  },
+  {
+   "type": "mesh",
+   "shape": "sprite",
+   "sprite": "chung_ward",
+   "billboard": true,
+   "at": "self",
+   "t": 0,
+   "dur": 0.25,
+   "offset": [
+    0,
+    1.1,
+    0
+   ],
+   "scale": 1.3,
+   "scaleTo": 1.8,
+   "sweep": 0,
+   "erodeFrom": 0.45,
+   "ragged": 0.5,
+   "tone": "accent",
+   "alpha": 1.0,
+   "tier": 0,
+   "seed": 2581,
+   "follow": true
+  },
+  {
+   "type": "mesh",
+   "shape": "sprite",
+   "sprite": "chung_chips",
+   "billboard": true,
+   "at": "self",
+   "t": 0.04,
+   "dur": 0.55,
+   "offset": [
+    0,
+    1.1,
+    0
+   ],
+   "scale": 1.2,
+   "scaleTo": 2.2,
+   "sweep": 0,
+   "erodeFrom": 0.45,
+   "ragged": 0.5,
+   "tone": "body",
+   "alpha": 0.9,
+   "tier": 0,
+   "seed": 2582,
+   "follow": true
+  },
+  {
+   "type": "particles",
+   "kind": "shard",
+   "t": 0.03,
+   "n": 10,
+   "speed": 4.5,
+   "spread": 1.0,
+   "life": 0.6,
+   "size": 0.1,
+   "at": "self",
+   "tone": "rim",
+   "tier": 0,
+   "grav": 6,
+   "offset": [
+    0,
+    1.1,
+    0
+   ]
+  },
+  {
+   "type": "particles",
+   "kind": "spark",
+   "t": 0.05,
+   "n": 8,
+   "speed": 5.0,
+   "spread": 1.0,
+   "life": 0.3,
+   "size": 0.07,
+   "at": "self",
+   "tone": "accent",
+   "tier": 1,
+   "offset": [
+    0,
+    1.1,
+    0
+   ]
+  }
+ ]
+}
