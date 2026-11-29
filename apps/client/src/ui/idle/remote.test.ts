@@ -47,6 +47,21 @@ describe('remoteIdleApi', () => {
     expect(await p).toEqual({ ok: false, err: 'no_farm' });
   });
 
+  it('bảng Tháp: gửi idle.tower.board, nhận hàng qua idle.s.tower.board; từ chối trả lỗi', async () => {
+    const { room, api } = await setup(5);
+    const p = api.towerBoard!();
+    const req = room.sent.at(-1)!;
+    expect(req.type).toBe(IDLE_C.TOWER_BOARD);
+    room.emit(IDLE_S.RES, { reqId: req.payload.reqId, ok: true });
+    await new Promise((r) => setTimeout(r, 5));
+    const rows = [{ rank: 1, name: 'Mặc Tử Hàn', floor: 31, mine: false }];
+    room.emit(IDLE_S.TOWER_BOARD, rows);
+    expect(await p).toEqual({ ok: true, rows });
+    const q = api.towerBoard!();
+    room.emit(IDLE_S.RES, { reqId: room.sent.at(-1)!.payload.reqId, ok: false, err: 'rate' });
+    expect(await q).toEqual({ ok: false, err: 'rate' });
+  });
+
   it('lệnh thành công chờ trạng thái phản ánh yêu cầu rồi mới trả', async () => {
     const { room, api } = await setup(0);
     const p = api.km('cong');
