@@ -11,6 +11,7 @@ import { applyDmgMsg } from './bridge';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { idleMusic } from '../audio/idleMusic';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 
@@ -26,6 +27,12 @@ const PSTATE_KEYS = [
 
 /** Nghỉ giữa hai trận khi chạy liên tục (giây thật). */
 const GAP_SEC = 1.6;
+
+/** Cảnh giới của Ải theo id (`ai_nk_*` Ngưng Khí, `ai_tc_*` Trúc Cơ, còn lại Kết Đan trở lên) → chọn bài nền. */
+export function realmOfStage(id: string | undefined): number {
+  if (!id || id.startsWith('ai_nk')) return 0;
+  return id.startsWith('ai_tc') ? 1 : 2;
+}
 /** Nghỉ giữa hai lượt Luận Đạo (giây thật). */
 const ROUND_GAP_SEC = 1.4;
 /** Khóa người chơi đối thủ trong `view.players` của trận Luận Đạo. */
@@ -95,6 +102,7 @@ export class IdleStage {
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.lastPve = run;
+    if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     window.addEventListener('keydown', this.onKey);
     this.ov = new StageOverlay(eng.stage);
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
@@ -105,6 +113,7 @@ export class IdleStage {
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
     this.ov.dispose();
+    idleMusic.leave();
     this.eng.stage.querySelector('.dmg-layer')?.classList.remove('idle');
   }
 
@@ -155,6 +164,7 @@ export class IdleStage {
       this.view.players.delete(OPP_ID);
     }
     this.oppCombo = 0;
+    if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.player.speed = this.speed;
     this.combo = 0;
@@ -358,6 +368,7 @@ export class IdleStage {
       }
       case 'wave':
         this.director.wavePull();
+        if (c.n > 1) idleMusic.event('wave');
         if (this.player.waveCount > 1 || c.n > 1) this.ov.show(t('idle.banner.wave', { n: c.n, max: this.player.waveCount }), 'wave');
         break;
       case 'end':
@@ -365,6 +376,7 @@ export class IdleStage {
         // Luận Đạo: thắng/bại tính theo phía MÌNH (lượt 2 mình là phe B); lượt cuối hiện kết quả chung cuộc của cả trận.
         const pv = this.run.pvp;
         const won = pv ? (pv.last ? pv.won : c.winner === (pv.swapped ? 'B' : 'A')) : c.winner === 'A';
+        idleMusic.event(won ? 'win' : 'lose');
         this.ov.show(t(won ? 'idle.banner.win' : c.winner === 'timeout' && !pv?.last ? 'idle.banner.timeout' : 'idle.banner.lose'), won ? 'win' : 'lose');
       }
         break;
