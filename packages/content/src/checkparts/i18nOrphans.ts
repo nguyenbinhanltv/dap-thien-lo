@@ -16,6 +16,7 @@ import { err } from './errors';
 /** Khóa dựng nhiều mảnh (không có chuỗi literal tiền tố trong mã). Thêm dòng kèm lý do khi cần. */
 const DYNAMIC_ALLOW: { prefix: string; why: string }[] = [
   { prefix: 'appearance.hair.', why: 'appearance.hair.<giới>.<id tóc> ghép theo data/equipment/appearance.json' },
+  { prefix: 'lab2.', why: 'labui v2 (ui/lab/v2) gọi qua L("<khóa>") thêm tiền tố lab2. trong Common.tsx' },
 ];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');

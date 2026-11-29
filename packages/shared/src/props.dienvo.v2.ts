@@ -1,3 +1,4 @@
+// (Q12 idle auto-battler: bỏ dốc/bậc/nước nông, thay bằng sân khấu trận.)
 // Sandbox v2 (Thủy Mặc Thí Luyện Đài, level `dien_vo_v2`, vào bằng `/gm dvt v2` hoặc `/gm dvt v2-<khóa>`): layout 56 × 56 m theo sơ đồ chim bay a03.
 // Nguồn duy nhất cho CLIENT (dựng hình, biển khu) và SERVER (điểm gọi quái, va chạm dốc/bậc/tường). Không đụng `props.dienvo.ts` (phòng cũ).
 // Hình va chạm tính từ `groundAt` của địa hình (mượn `cuu_kieu`, không phẳng tuyệt đối): cao độ mọi khối = mặt đất tại tâm khối + độ nâng khai ở đây.
@@ -12,7 +13,7 @@ export const isPracticeRoom = (id: string): boolean => id === 'dien_vo' || id ==
 export const DV2_HALF = 28;
 export const DV2_CENTER = DIEN_VO_CENTER;
 
-export type Dv2ZoneId = 'arena' | 'boss' | 'stage' | 'props' | 'light' | 'fx' | 'chan' | 'thuoc' | 'dam' | 'cong';
+export type Dv2ZoneId = 'arena' | 'boss' | 'stage' | 'props' | 'light' | 'fx' | 'xuong' | 'thuoc' | 'dam' | 'cong';
 
 export interface Dv2Zone {
   id: Dv2ZoneId;
@@ -32,7 +33,8 @@ export const DV2_ZONES: readonly Dv2Zone[] = [
   { id: 'props', x: 1275.5, z: 980, hx: 3, hz: 13 },
   { id: 'light', x: 1317, z: 964, hx: 6, hz: 4.5 },
   { id: 'fx', x: 1322.5, z: 982, hx: 3.5, hz: 8 },
-  { id: 'chan', x: 1296.5, z: 996.5, hx: 12.5, hz: 3.5 },
+  // Xưởng Thử Build (idle auto-battler): dải phía nam sân đấu, nhân vật đứng bục xoay xem build.
+  { id: 'xuong', x: 1296.5, z: 996.5, hx: 12.5, hz: 3.5 },
   { id: 'thuoc', x: 1281, z: 987, hx: 0.8, hz: 13 },
   { id: 'dam', x: 1316, z: 1004, hx: 6.5, hz: 4.5 },
   { id: 'cong', x: 1300, z: 1008, hx: 5, hz: 4 },
@@ -77,20 +79,19 @@ export const DV2_LIGHT_PRESETS = [
 ] as const;
 export type Dv2LightId = (typeof DV2_LIGHT_PRESETS)[number]['id'];
 
-// ---- Mặt sàn (tiếng bước chân) ----
-export type Dv2Surface = 'stone' | 'grass' | 'dirt' | 'sand' | 'wood' | 'water';
-/** Năm ô sàn 2,2 × 3 m (hàng B của Đường Chân) rồi ao nước nông (sáu mặt: stone/grass/dirt/sand/wood/water). */
-export const DV2_SURFACE_TILES: readonly { s: Dv2Surface; x: number; z: number; hx: number; hz: number }[] = (
-  ['stone', 'grass', 'dirt', 'sand', 'wood'] as const
-).map((s, i) => ({ s, x: 1285.1 + i * 2.2, z: 998.5, hx: 1.1, hz: 1.5 }));
-/** Ao nước nông: chỉ trang trí (đi qua được, không chậm) + tiếng `water`. Hình elip. */
-export const DV2_POND = { x: 1301, z: 998.3, rx: 4.5, rz: 1.7 };
-
-export function dv2SurfaceAt(x: number, z: number): Dv2Surface {
-  if (((x - DV2_POND.x) / DV2_POND.rx) ** 2 + ((z - DV2_POND.z) / DV2_POND.rz) ** 2 <= 1) return 'water';
-  for (const t of DV2_SURFACE_TILES) if (Math.abs(x - t.x) <= t.hx && Math.abs(z - t.z) <= t.hz) return t.s;
-  return 'stone';
-}
+// ---- Sân khấu trận tự động (Đài Thí Luyện) ----
+/** Phe địch: 10 điểm xếp vòng cung phía bắc sân đấu (quay mặt về nam); đợt quái dùng các điểm cách đều. */
+export const DV2_WAVE_ARC: readonly { x: number; z: number }[] = Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI * 0.86 + (i / 9) * Math.PI * 0.72;
+  return { x: 1300 + Math.cos(a) * 7.5, z: 979 + Math.sin(a) * 7.5 };
+});
+/** Phe ta: 4 chỗ phía nam sân đấu (nhân vật + tối đa 3 đồng đội/triệu hoán). */
+export const DV2_ALLY_SLOTS: readonly { x: number; z: number }[] = [-4.5, -1.5, 1.5, 4.5].map((dx) => ({ x: 1300 + dx, z: 984.5 }));
+/** Luận Đạo (PvP hai phe) trên bục `stage`: hai chỗ đối mặt. */
+export const DV2_PVP_SLOTS: readonly { x: number; z: number }[] = [
+  { x: 1280, z: 1005 },
+  { x: 1284, z: 1005 },
+];
 
 // ---- Khối dựng (dốc, bậc, tường) và va chạm ----
 /**
@@ -113,44 +114,6 @@ export interface Dv2Struct {
 }
 
 const HALF_PI = Math.PI / 2;
-const DEG = Math.PI / 180;
-
-/** Dốc đi lên theo +x: tâm x, dài `len` (m), góc `deg`. */
-function rampUp(id: string, x: number, z: number, len: number, hz: number, deg: number): Dv2Struct {
-  return { id, x, z, hx: len / 2, hz, yaw: HALF_PI, rise0: 0, rise1: len * Math.tan(deg * DEG), walk: true };
-}
-function rampDown(id: string, x: number, z: number, len: number, hz: number, deg: number): Dv2Struct {
-  return { id, x, z, hx: len / 2, hz, yaw: HALF_PI, rise0: len * Math.tan(deg * DEG), rise1: 0, walk: true };
-}
-/** Hộp phẳng cao `h`, nửa kích thước (hx theo x thế giới, hz theo z thế giới), không quay. */
-function slab(id: string, x: number, z: number, hx: number, hz: number, h: number, walk = true): Dv2Struct {
-  return { id, x, z, hx, hz, yaw: 0, rise0: h, rise1: h, walk };
-}
-
-/** Dốc 10° và 20° (lên, đỉnh phẳng 1 m, xuống), rộng 3 m, ở hàng A của Đường Chân (z 994,7). Dốc ≤ 20° theo Q3. */
-const HILL_Z = 994.7;
-const HILL_W = 1.5;
-function hill(prefix: string, x0: number, len: number, deg: number): Dv2Struct[] {
-  const rise = len * Math.tan(deg * DEG);
-  return [
-    rampUp(`${prefix}_up`, x0 + len / 2, HILL_Z, len, HILL_W, deg),
-    slab(`${prefix}_top`, x0 + len + 0.5, HILL_Z, 0.5, HILL_W, rise),
-    rampDown(`${prefix}_down`, x0 + len + 1 + len / 2, HILL_Z, len, HILL_W, deg),
-  ];
-}
-
-/** Cầu thang đá: sáu bậc cao 0,15 m, mặt bậc 0,35 m, lên (+x), chiếu nghỉ 1,5 m, xuống sáu bậc. */
-function stairs(): Dv2Struct[] {
-  const out: Dv2Struct[] = [];
-  const x0 = 1299;
-  const tread = 0.35;
-  for (let i = 0; i < 6; i++) out.push(slab(`bac_len_${i}`, x0 + tread * i + (tread * (6 - i)) / 2, HILL_Z, (tread * (6 - i)) / 2, HILL_W, 0.15 * (i + 1)));
-  // Khối lên chồng nhau: bậc i phủ từ x0 + tread·i tới hết bậc cuối (đỉnh cao dần); chiếu nghỉ ở độ cao 0,9 m.
-  out.push(slab('bac_chieu', x0 + tread * 6 + 0.75, HILL_Z, 0.75, HILL_W, 0.9));
-  const x1 = x0 + tread * 6 + 1.5;
-  for (let i = 0; i < 6; i++) out.push(slab(`bac_xuong_${i}`, x1 + (tread * (i + 1)) / 2, HILL_Z, (tread * (i + 1)) / 2, HILL_W, 0.15 * (6 - i)));
-  return out;
-}
 
 /** Tường bao quanh sàn 56 × 56 (cao 4 m, dày 1 m, đặt ngoài mép). Cổng nam chỉ là hình (tường liền). */
 function perimeter(): Dv2Struct[] {
@@ -202,7 +165,6 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
   sbx_prop_bia_v01: { w: 0.85, d: 0.45, h: 1.45, block: true },
   sbx_prop_tru_do_v01: { w: 0.26, d: 0.26, h: 0.55, block: true },
   sbx_prop_coc_tap_v01: { w: 0.5, d: 0.5, h: 1.15, block: true },
-  sbx_prop_cau_thang_v01: { w: 2.4, d: 2.1, h: 0.9, block: false },
   sbx_prop_da_ngang_v01: { w: 1.4, d: 0.7, h: 0.45, block: true },
   sbx_prop_da_dung_v01: { w: 0.8, d: 0.6, h: 1.65, block: true },
   sbx_prop_da_cum_v01: { w: 1.65, d: 0.9, h: 0.65, block: true },
@@ -240,9 +202,7 @@ export const DV2_PROPS: readonly Dv2Prop[] = [
   P('sbx_prop_coc_tap_v01', 1276, 979, 0, 1),
   P('sbx_prop_coc_tap_v01', 1276, 983, 0, 1.35),
   P('sbx_prop_da_dung_v01', 1274.2, 991, 0.4),
-  // Cầu thang đá (khối tạm của chính bậc thang dựng bằng code).
-  P('sbx_prop_cau_thang_v01', 1301.7, 994.7),
-  // Đá viền Đường Chân và ao.
+  // Đá viền xưởng build.
   P('sbx_prop_da_ngang_v01', 1296.5, 1001.4, 0.1),
   P('sbx_prop_da_cum_v01', 1306.7, 1001.2, 0.3),
   P('sbx_prop_da_ngang_v01', 1305.5, 996.4, 1.2),
@@ -285,17 +245,11 @@ function propStructs(): Dv2Struct[] {
 
 /** Mọi khối va chạm của phòng (dốc, bậc, bục thấp, tường, vật thể). */
 export const DV2_STRUCTS: readonly Dv2Struct[] = [
-  ...hill('doc10', 1284, 3, 10),
-  ...hill('doc20', 1292, 2.5, 20),
-  ...stairs(),
-  slab('bac_thap', 1308, HILL_Z, 0.75, HILL_W, 0.15),
   ...crowdWalls(),
   ...perimeter(),
   ...propStructs(),
 ];
 
-/** Số bậc / độ cao để test và biển chú thích. */
-export const DV2_STAIR_RISE = 0.15;
 
 /**
  * Hình va chạm của level v2 cho `registerCollision`. `groundAt` lấy từ địa hình của level (mượn `cuu_kieu`): cao độ khối = mặt đất tại tâm.
@@ -324,6 +278,11 @@ export function dienVoV2Shapes(groundAt: (x: number, z: number) => number): Shap
 /** Cảnh có điểm gọi quái ở hố đám đông (khu mới, ngoài `LabScene.at` của phòng cũ). */
 export function dienVoV2SpawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
   const z = dv2Zone(boss ? 'boss' : 'arena');
+  if (!boss && n <= DV2_WAVE_ARC.length) {
+    // Đợt quái: các điểm vòng cung cách đều (một con thì đứng điểm giữa).
+    const k = n === 1 ? 4 : Math.round((i * (DV2_WAVE_ARC.length - 1)) / (n - 1));
+    return { ...DV2_WAVE_ARC[k]! };
+  }
   if (n <= 1) return { x: z.x, z: z.z };
   const ring = Math.min((z.r ?? 6) - 1.5, boss ? 3 : 2.5 + n * 0.25);
   const a = ((i + 0.5) / n) * Math.PI * 2;

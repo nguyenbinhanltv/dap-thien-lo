@@ -11,12 +11,12 @@ import {
   DV2_PROPS,
   DV2_RULER,
   DV2_SPAWN,
-  DV2_STRUCTS,
   DV2_ZONES,
   dienVoV2SpawnAt,
   dienVoV2StandAt,
   dv2RulerAt,
-  dv2SurfaceAt,
+  DV2_WAVE_ARC,
+  DV2_ALLY_SLOTS,
   dv2Zone,
   type MoveInput,
   type MoveState,
@@ -35,23 +35,22 @@ const inp = (mx: number, mz: number): MoveInput => ({ s: ++seq, mx, mz, yaw: 0, 
 function at(x: number, z: number): MoveState {
   return { x, y: T.groundAt(x, z), z, vy: 0, grounded: true, flying: false };
 }
-/** Bot đi thẳng theo (mx, mz) (mx=1 → +x, mz=1 → -z) n bước; trả tuyến độ cao và số lần rơi. */
-function run(s: MoveState, mx: number, mz: number, n: number): { ys: number[]; maxDy: number; airborne: number } {
-  const ys: number[] = [];
-  let maxDy = 0;
-  let airborne = 0;
-  let py = s.y;
-  for (let i = 0; i < n; i++) {
-    stepMove(s, inp(mx, mz), ctx);
-    ys.push(s.y);
-    maxDy = Math.max(maxDy, Math.abs(s.y - py));
-    py = s.y;
-    if (!s.grounded) airborne++;
-  }
-  return { ys, maxDy, airborne };
-}
-
 describe('Sandbox v2: level và layout', () => {
+  it('sân khấu trận: 10 điểm địch trong sàn đấu phía bắc, 4 chỗ phe ta phía nam, đợt quái dùng điểm vòng cung', () => {
+    const a = dv2Zone('arena');
+    expect(DV2_WAVE_ARC).toHaveLength(10);
+    for (const p of DV2_WAVE_ARC) {
+      expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeLessThanOrEqual(a.r! - 1);
+      expect(p.z).toBeLessThan(a.z);
+    }
+    for (const p of DV2_ALLY_SLOTS) {
+      expect(Math.hypot(p.x - a.x, p.z - a.z)).toBeLessThanOrEqual(a.r! - 1);
+      expect(p.z).toBeGreaterThan(a.z);
+    }
+    const w = [0, 1, 2].map((i) => dienVoV2SpawnAt(i, 3, false));
+    expect(new Set(w.map((p) => `${p.x}|${p.z}`)).size).toBe(3);
+  });
+
   it('level dien_vo_v2 là phòng tập riêng, spawn/exit khớp hằng số', () => {
     const d = LEVELS[DIEN_VO_V2_LEVEL]!.dungeon!;
     expect(d.practice && d.private).toBe(true);
@@ -62,7 +61,7 @@ describe('Sandbox v2: level và layout', () => {
   });
 
   it('mười khu, giữ sáu id cũ, khu nào cũng nằm trong sàn 56 × 56', () => {
-    expect(DV2_ZONES.map((z) => z.id).sort()).toEqual(['arena', 'boss', 'chan', 'cong', 'dam', 'fx', 'light', 'props', 'stage', 'thuoc']);
+    expect(DV2_ZONES.map((z) => z.id).sort()).toEqual(['arena', 'boss', 'cong', 'dam', 'fx', 'light', 'props', 'stage', 'thuoc', 'xuong']);
     for (const z of DV2_ZONES) {
       const hx = z.r ?? z.hx ?? 0;
       const hz = z.r ?? z.hz ?? 0;
@@ -128,46 +127,9 @@ describe('Sandbox v2: level và layout', () => {
     }
   });
 
-  it('sáu mặt sàn cho tiếng bước chân', () => {
-    const seen = new Set<string>();
-    for (let x = 1283; x < 1308; x += 0.5) for (let z = 995.5; z < 1000; z += 0.5) seen.add(dv2SurfaceAt(x, z));
-    expect([...seen].sort()).toEqual(['dirt', 'grass', 'sand', 'stone', 'water', 'wood']);
-    expect(dv2SurfaceAt(1300, 975)).toBe('stone');
-  });
-
-  it('dốc không quá 20° (Q3)', () => {
-    for (const s of DV2_STRUCTS) {
-      if (s.rise0 === s.rise1) continue;
-      const deg = (Math.atan(Math.abs(s.rise1 - s.rise0) / (2 * s.hz)) * 180) / Math.PI;
-      // `hz` cục bộ là nửa độ dài theo hướng dốc (trục z cục bộ).
-      expect(deg, s.id).toBeLessThanOrEqual(20 + 1e-6);
-    }
-  });
 });
 
 describe('Sandbox v2: bot đi qua dốc, bậc, tường (stepMove dùng chung với server)', () => {
-  it('đi dọc Đường Chân hàng A: dốc 10°, 20°, cầu thang, bậc thấp, không rơi, không nhảy cao độ', () => {
-    const s = at(1282, 994.7);
-    const { ys, maxDy, airborne } = run(s, 1, 0, 700);
-    const g = T.groundAt(1296, 994.7);
-    expect(s.x).toBeGreaterThan(1311);
-    expect(airborne).toBe(0);
-    // Mỗi bước (7 m/s × 0,05 s = 0,35 m) cao độ đổi < 0,3 m: dốc 20° ≈ 0,13 m/bước; bậc 0,15 m (chạy nhanh qua bậc ăn tới hai bậc mỗi bước).
-    expect(maxDy).toBeLessThan(0.3);
-    // Lên tới đỉnh dốc 20° (≈ 0,91 m) và chiếu nghỉ cầu thang (0,9 m).
-    expect(Math.max(...ys) - g).toBeGreaterThan(0.85);
-    // Xuống hết thì về mặt đất.
-    expect(Math.abs(s.y - T.groundAt(s.x, s.z))).toBeLessThan(0.05);
-  });
-
-  it('đi ngược lại (tây) cũng không kẹt, về đúng mặt đất', () => {
-    const s = at(1311, 994.7);
-    const { airborne, maxDy } = run(s, -1, 0, 700);
-    expect(s.x).toBeLessThan(1283);
-    expect(airborne).toBe(0);
-    expect(maxDy).toBeLessThan(0.3);
-  });
-
   it('trụ cổng chặn; đi giữa hai trụ (thông thủy 3,2 m) tới sát tường nam', () => {
     // yaw 0: mz = -1 là đi nam (+z). Đâm thẳng vào trụ cổng trái (tâm x = 1298, sâu 1,5 m quanh z = 1010,4).
     const s = at(1298, 1004);
