@@ -2219,6 +2219,7 @@
   "idle.tower.reward.hint": "Thưởng chỉ nhận một lần cho mỗi tầng mỗi mùa, nhiều nhất ở các tầng {n}, 20, 30…",
   "idle.err.tower_over": "Chưa có lượt leo Tháp, hãy bắt đầu lượt mới.",
   "idle.err.level": "Chưa đủ cấp.",
+  "idle.err.same_path": "Đang theo hướng tu này rồi.",
   "idle.hud.tier": "Tầng {n}",
   "idle.hud.wave": "đợt {n}/{max}",
   "idle.hud.enrage": "cuồng nộ",
