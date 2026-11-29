@@ -174,6 +174,16 @@ export class IdleService {
     this.commitNext(charId, 'leave', s.st, next, {});
   }
 
+  /** Nạp lại trạng thái phiên từ store sau khi một hệ khác (Luận Đạo Đài) đổi Linh Thạch/Khoáng của nhân vật ngoài phiên. Không đổi `seq`. */
+  reload(charId: number): boolean {
+    const s = this.sessions.get(charId);
+    const st = s && this.deps.store.load(charId);
+    if (!s || !st) return false;
+    s.st = st;
+    s.lcSig = '';
+    return true;
+  }
+
   // ---- xem ----
 
   view(charId: number): IdleViewState | null {

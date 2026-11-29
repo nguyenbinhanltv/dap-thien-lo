@@ -1,9 +1,9 @@
 // Hub idle (P4): một room cho cả nhóm; chỉ chuyển tin giữa client và IdleService. Xác thực ở `onAuth` (như GameRoom).
 // Mọi tin đi qua `parseIdleMsg` + token bucket mỗi client; tin hỏng nhiều lần thì ngắt. Không có state schema: server đẩy `S.STATE`/`S.BATTLE`.
 import { Room, type Client } from 'colyseus';
-import { IDLE_C, IDLE_S, parseIdleMsg, ROOM_IDLE, type IdleErr } from '@dtl/shared';
+import { IDLE_C, IDLE_S, isPvpType, parseIdleMsg, parsePvpMsg, PVP_S, ROOM_IDLE, type IdleErr } from '@dtl/shared';
 import { config } from '../config';
-import { idleService } from '../idle';
+import { idleService, pvpService } from '../idle';
 import { log } from '../log';
 import { GameRoom, type JoinAuth } from './base';
 
@@ -123,11 +123,38 @@ export class IdleRoom extends Room {
     c.send(IDLE_S.RES, { reqId, ok: false, err });
   }
 
+  /** Luận Đạo Đài: cùng token bucket và đếm tin hỏng như tin idle; phản hồi qua `PVP_S.*` cùng `reqId`. */
+  private onPvp(client: Client, d: ClientData, type: string, payload: unknown): void {
+    const rid = (payload as { reqId?: unknown } | null)?.reqId;
+    const reqId = typeof rid === 'number' && Number.isInteger(rid) && rid >= 0 && rid <= 2 ** 31 - 1 ? rid : 0;
+    const res = (err: 'rate' | 'bad_msg' | 'internal'): void => client.send(PVP_S.RES, { reqId, ok: false, err });
+    if (!this.allow(d)) {
+      this.strike(client, d);
+      return res('rate');
+    }
+    const msg = parsePvpMsg(type, payload);
+    if (!msg) {
+      this.strike(client, d);
+      return res('bad_msg');
+    }
+    if (!pvpService) return res('internal');
+    const out = pvpService.handle(d.charId, msg);
+    client.send(PVP_S.RES, out.res);
+    if (out.view) client.send(PVP_S.STATE, out.view);
+    if (out.battle) client.send(PVP_S.BATTLE, out.battle);
+    if (out.board) client.send(PVP_S.BOARD, out.board);
+    if (out.res.ok && msg.t === 'idle.pvp.claim') sendState(client, d.charId);
+  }
+
   private onClientMsg(client: Client, type: string, payload: unknown): void {
     const d = client.userData as ClientData | undefined;
     if (!d || byChar.get(d.charId) !== client) return;
     if (!type.startsWith('idle.') || type.startsWith('idle.s.')) {
       this.strike(client, d);
+      return;
+    }
+    if (isPvpType(type)) {
+      this.onPvp(client, d, type, payload);
       return;
     }
     const rid = (payload as { reqId?: unknown } | null)?.reqId;

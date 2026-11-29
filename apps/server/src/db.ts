@@ -238,6 +238,9 @@ export const pvpRating = sqliteTable(
     /** Ngày (UTC, số ngày từ epoch) của `attempts`. */
     day: integer('day').notNull().default(0),
     attempts: integer('attempts').notNull().default(0),
+    /** Làm mới gợi ý đối thủ: mốc lần gần nhất (ms) và bộ đếm (hạt ghép). */
+    refreshAt: integer('refresh_at').notNull().default(0),
+    refreshN: integer('refresh_n').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.season, t.charId] })],
 );
@@ -391,6 +394,8 @@ CREATE TABLE IF NOT EXISTS pvp_rating (
   losses INTEGER NOT NULL DEFAULT 0,
   day INTEGER NOT NULL DEFAULT 0,
   attempts INTEGER NOT NULL DEFAULT 0,
+  refresh_at INTEGER NOT NULL DEFAULT 0,
+  refresh_n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (season, char_id)
 );
 CREATE TABLE IF NOT EXISTS pvp_match (
@@ -429,6 +434,9 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['characters', 'enhance_pity', 'INTEGER NOT NULL DEFAULT 0'],
   // Trạng thái idle không quan hệ (P4 server, -333): JSON { seq, lastReq, items } — trang bị đang mặc + bộ đếm commit/yêu cầu. Chỉ đổi qua applyIdleDelta (`set.idle_state`).
   ['characters', 'idle_state', "TEXT NOT NULL DEFAULT ''"],
+  // Luận Đạo Đài (P6): làm mới gợi ý đối thủ miễn phí 1 lần/giờ.
+  ['pvp_rating', 'refresh_at', 'INTEGER NOT NULL DEFAULT 0'],
+  ['pvp_rating', 'refresh_n', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
