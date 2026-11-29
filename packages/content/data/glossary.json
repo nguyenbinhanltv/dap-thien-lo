@@ -955,20 +955,20 @@
       "arena": "Luận Đạo Đài",
       "arenaRank": "Đạo Vị",
       "arenaCoin": "Đạo Bài",
-      "shadow": "Bóng Ảnh",
+      "shadow": "Phân Ảnh",
       "tactic": "Pháp Lệnh",
       "seclusion": "Bế Quan",
       "meridian": "Kinh Mạch",
       "meridianAtk": "Công Mạch",
       "meridianDef": "Thủ Mạch",
       "meridianLife": "Mệnh Mạch",
-      "forge": "Luyện Khí",
-      "autoForge": "Tự Luyện",
-      "furnace": "Lò",
+      "forge": "Luyện Bảo",
+      "autoForge": "Tự Luyện Bảo",
+      "furnace": "Lò Luyện Bảo",
       "gather": "Tụ Linh Trận",
       "harvest": "Thu Hoạch",
       "power": "Lực chiến",
-      "sectBoss": "Boss Tông Môn",
+      "sectBoss": "Tông Môn Ải Chủ",
       "alchemyFurnace": "Đan Lô"
     },
     "ores": {
@@ -988,7 +988,7 @@
     "bosses": {
       "ac_han_giao": "Hàn Giao Thủ Ải",
       "ac_kiem_khoi_10": "Kiếm Khôi Gác Ải",
-      "ac_kiem_khoi": "Kiếm Khôi Đột Phá",
+      "ac_kiem_khoi": "Kiếm Khôi Phá Cảnh",
       "ac_huyet_lang_vuong": "Huyết Lang Vương Ải"
     }
   }
