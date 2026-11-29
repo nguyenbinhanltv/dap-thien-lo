@@ -14,6 +14,7 @@ import {
   DV2_ALLY_SLOTS,
   DV2_PVP_SLOTS,
   DV2_ZONES,
+  SBX_PROP_ASSET,
   SBX_PROP_DEFS,
   dv2RulerAt,
   type Dv2Prop,
@@ -22,6 +23,11 @@ import {
 } from '@dtl/shared';
 import { DIEN_VO_FLOORS, type DienVoFloor } from './dienVoRoom';
 import { FLAGS } from '../../base/flags';
+import type { AssetHandle } from '../core/assets';
+import { adoptGltfMaterials, createInkHullMaterial } from '../../render/materials/world';
+import { TM_INK_COLOR, toonBandsThuymac } from '../../render/style/thuymac/actor';
+import { inkScreenK, INK_WIDTH } from '../character/inkHull';
+import { bakeGeometry } from './props';
 import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
 import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
 import { paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
@@ -39,6 +45,8 @@ export interface DienVoRoomV2Input {
   /** Nhãn mốc thước, ví dụ `t('dienvo.ruler.m', { n: 5 })` → "5 m". */
   rulerLabel(m: number): string;
   font: string;
+  /** Nạp GLB theo id asset (`SBX_PROP_ASSET`); thiếu hoặc lỗi thì giữ khối tạm. */
+  loadAsset?(id: string): Promise<AssetHandle>;
 }
 
 const PPM = 32;
@@ -237,6 +245,12 @@ export class DienVoRoomV2 {
   private cv: HTMLCanvasElement;
   private tex: THREE.CanvasTexture;
   private mat: THREE.MeshStandardNodeMaterial;
+  private propsMesh: THREE.Mesh | null = null;
+  private glbHandles: AssetHandle[] = [];
+  private glbOwned: { dispose(): void }[] = [];
+  /** Id phòng đã có model GLB (không còn khối tạm). */
+  readonly modelled = new Set<string>();
+  private gone = false;
 
   constructor(private inp: DienVoRoomV2Input) {
     this.group.name = 'dien-vo-room-v2';
@@ -267,6 +281,7 @@ export class DienVoRoomV2 {
     this.buildStructs();
     this.buildProps();
     this.setFloor(this.floor);
+    void this.loadModels();
   }
 
   /** Vẽ sàn theo một bảng màu. `thuymac`: nét mực do `paintThuyMacBrush` vẽ (không vẽ khung thẳng). */
@@ -400,11 +415,18 @@ export class DienVoRoomV2 {
 
   /** Khối tạm cho vật cần Tripo: gom thành MỘT mesh. Mỗi vật đặt theo `Dv2Prop` (vị trí, yaw, tỉ lệ), đáy chạm mặt đất tại chỗ. */
   private buildProps(): void {
+    if (this.propsMesh) {
+      this.group.remove(this.propsMesh);
+      this.propsMesh.geometry.dispose();
+      (this.propsMesh.material as THREE.Material).dispose();
+      this.propsMesh = null;
+    }
+    this.placeholders.length = 0;
     const geos: THREE.BufferGeometry[] = [];
     const seen = new Set<string>();
     for (const p of DV2_PROPS) {
       const make = PLACEHOLDER[p.id];
-      if (!make) continue;
+      if (!make || this.modelled.has(p.id)) continue;
       if (!seen.has(p.id)) {
         seen.add(p.id);
         this.placeholders.push(p.id);
@@ -414,7 +436,123 @@ export class DienVoRoomV2 {
     if (!geos.length) return;
     const merged = mergeGeometries(geos, false)!;
     for (const g of geos) g.dispose();
-    this.addColored(merged, 'dien-vo-v2-props');
+    this.propsMesh = this.addColored(merged, 'dien-vo-v2-props');
+  }
+
+  /**
+   * Thay khối tạm bằng GLB Tripo (`SBX_PROP_ASSET`): mỗi asset gộp mọi bản đặt thành MỘT lưới (nướng ma trận đặt vào đỉnh) với vật liệu glTF đổi sang node
+   * (tô 2 bậc Thủy Mặc) + một lưới "vỏ lộn ngược" viền mực cùng hình học. Cọc tập nhân `s`. Asset không nạp được thì giữ khối tạm.
+   */
+  private async loadModels(): Promise<void> {
+    const load = this.inp.loadAsset;
+    if (!load) return;
+    const byAsset = new Map<string, { roomIds: Set<string>; sink: number; places: Dv2Prop[] }>();
+    for (const p of DV2_PROPS) {
+      const a = SBX_PROP_ASSET[p.id];
+      if (!a) continue;
+      const e = byAsset.get(a.asset) ?? { roomIds: new Set<string>(), sink: a.sink ?? 0, places: [] };
+      e.roomIds.add(p.id);
+      e.places.push(p);
+      byAsset.set(a.asset, e);
+    }
+    let changed = false;
+    const hulls: THREE.BufferGeometry[] = [];
+    for (const [asset, e] of byAsset) {
+      let h: AssetHandle;
+      try {
+        h = await load(asset);
+      } catch {
+        continue;
+      }
+      if (this.gone) {
+        h.release();
+        return;
+      }
+      this.glbHandles.push(h);
+      const hull = this.buildModel(h, e.places, e.sink);
+      if (hull) hulls.push(hull);
+      for (const id of e.roomIds) this.modelled.add(id);
+      changed = true;
+    }
+    if (hulls.length) this.buildHull(hulls);
+    if (changed && !this.gone) this.buildProps();
+  }
+
+  /** Viền mực của MỌI model: một lưới vỏ lộn ngược gộp (một draw call), dựng từ bậc LOD thấp nhất của từng asset. */
+  private buildHull(parts: THREE.BufferGeometry[]): void {
+    if (!FLAGS.thuymac) {
+      for (const g of parts) g.dispose();
+      return;
+    }
+    const geo = parts.length === 1 ? parts[0]! : mergeGeometries(parts, false);
+    if (parts.length > 1) for (const g of parts) g.dispose();
+    if (!geo) return;
+    const mat = createInkHullMaterial();
+    const hull = new THREE.Mesh(geo, mat);
+    hull.name = 'dien-vo-v2-model-ink';
+    hull.userData.ink = { w: INK_WIDTH * 0.7 * inkScreenK(), color: TM_INK_COLOR };
+    this.group.add(hull);
+    this.glbOwned.push(geo, mat);
+  }
+
+  private buildModel(h: AssetHandle, places: readonly Dv2Prop[], sink: number): THREE.BufferGeometry | null {
+    const root = h.scene;
+    const mats = adoptGltfMaterials(root, (m) => {
+      // Tự sáng nhẹ theo albedo (như khối tạm) để mặt khuất nắng vẫn đọc được dưới mood ban ngày phẳng của Thủy Mặc.
+      m.emissive.setScalar(1);
+      m.emissiveMap = m.map;
+      m.emissiveIntensity = 0.3;
+      return FLAGS.thuymac ? toonBandsThuymac(m) : m;
+    });
+    this.glbOwned.push(...mats);
+    root.updateMatrixWorld(true);
+    // Camera chéo cố định (~20 m): vật nhỏ (cạnh dài < 2 m) dùng LOD1 cho thân và LOD cuối cho viền; cổng/bục (lớp arch, không LOD) giữ nguyên.
+    const lodOf = (o: THREE.Object3D): number => (typeof o.userData.lod === 'number' ? (o.userData.lod as number) : 0);
+    const maxLod = (() => {
+      let k = 0;
+      root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) k = Math.max(k, lodOf(o));
+      });
+      return k;
+    })();
+    const def = SBX_PROP_DEFS[places[0]!.id]!;
+    const small = Math.max(def.w, def.d, def.h) < 2;
+    const bake = (want: number): { geo: THREE.BufferGeometry | null; material: THREE.Material | null } => {
+      const parts: THREE.BufferGeometry[] = [];
+      let material: THREE.Material | null = null;
+      const m4 = new THREE.Matrix4();
+      for (const p of places) {
+        m4.makeTranslation(p.x, this.inp.heightAt(p.x, p.z) - sink, p.z)
+          .multiply(new THREE.Matrix4().makeRotationY(p.yaw))
+          .multiply(new THREE.Matrix4().makeScale(p.s, p.s, p.s));
+        root.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh || Array.isArray(mesh.material) || lodOf(mesh) !== want) return;
+          material ??= mesh.material;
+          parts.push(bakeGeometry(mesh.geometry, new THREE.Matrix4().multiplyMatrices(m4, mesh.matrixWorld)));
+        });
+      }
+      if (!parts.length) return { geo: null, material };
+      const geo = parts.length === 1 ? parts[0]! : mergeGeometries(parts, false);
+      if (parts.length > 1) for (const g of parts) g.dispose();
+      return { geo, material };
+    };
+    const { geo, material } = bake(small ? Math.min(1, maxLod) : 0);
+    if (!geo || !material) return null;
+    const body = new THREE.Mesh(geo, material);
+    body.name = 'dien-vo-v2-model-' + h.id;
+    // Vật bẹt (bục boss 0,4 m): không đổ bóng, không viền (nét viền chỉ thêm 7k tam giác cho một mặt phẳng).
+    const flat = def.h < 0.5;
+    body.castShadow = !flat;
+    body.receiveShadow = true;
+    this.group.add(body);
+    this.glbOwned.push(geo);
+    if (!FLAGS.thuymac || flat) return null;
+    // Viền: chỉ cần hình bao, nên lấy bậc thấp nhất (nới 0,7 × bề dày; phần thân che bớt chỗ lưới thưa lệch vào trong).
+    const hull = bake(small ? maxLod : 0).geo;
+    if (!hull) return null;
+    for (const name of Object.keys(hull.attributes)) if (name !== 'position' && name !== 'normal') hull.deleteAttribute(name);
+    return hull;
   }
 
   private placeFor(p: Dv2Prop, pieces: Piece[]): THREE.BufferGeometry[] {
@@ -425,7 +563,7 @@ export class DienVoRoomV2 {
     return pieces.map((pc) => pc.geo.applyMatrix4(m));
   }
 
-  private addColored(geo: THREE.BufferGeometry, name: string): void {
+  private addColored(geo: THREE.BufferGeometry, name: string): THREE.Mesh {
     const mat = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
     const c = vertexColor();
     mat.colorNode = vec4(c.rgb, 1);
@@ -437,6 +575,7 @@ export class DienVoRoomV2 {
     mesh.receiveShadow = true;
     this.group.add(mesh);
     this.disposables.push(geo, mat);
+    return mesh;
   }
 
   /** Đổi nền thử (xưởng VFX): bốn nền chấm hoặc Thủy Mặc. `dahoa` không có ở v2. */
@@ -475,6 +614,11 @@ export class DienVoRoomV2 {
   }
 
   dispose(): void {
+    this.gone = true;
+    for (const d of this.glbOwned) d.dispose();
+    for (const h of this.glbHandles) h.release();
+    this.glbOwned = [];
+    this.glbHandles = [];
     for (const d of this.disposables) d.dispose();
     this.disposables = [];
   }
