@@ -135,6 +135,9 @@ export async function tp(page: Page, x: number, z: number, timeout = 40_000): Pr
 export async function enterLevel(page: Page, level: string, place?: string): Promise<void> {
   const id = place ?? PLACES.find((p) => p.level === level)?.id;
   if (!id) throw new Error(`không có địa điểm nào của level ${level} trong places.json`);
+  // Địa điểm bí cảnh chỉ dùng trong room bí cảnh (cần vé từ cổng): `/gm tp` không vào được, trước đây treo 90 s ở `waitLevel`.
+  if (!place && PLACES.find((p) => p.id === id)?.note?.includes('room bí cảnh') && (await shownLevel(page)) !== level)
+    throw new Error(`level ${level} là bí cảnh (cần vé từ cổng, /gm tp không vào được): dùng \`pnpm shots dungeon --level ${level}\``);
   if ((await shownLevel(page)) !== level) {
     await gm(page, 'tele all');
     await gm(page, `tp ${id}`);
