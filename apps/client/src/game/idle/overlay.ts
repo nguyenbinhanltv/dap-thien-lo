@@ -1,0 +1,96 @@
+// Lớp phủ DOM của sân khấu trận idle: thanh máu trên đầu (phe ta + địch) và banner "Đợt n/m" / "Ải Chủ" / "Thắng" / "Bại".
+// Chỉ hiển thị: đọc trạng thái từ `ReplayPlayer`, không gửi gì. Nằm trong `#stage` (dưới HUD/bảng), không nhận chuột.
+import * as THREE from 'three/webgpu';
+
+export type BannerKind = 'wave' | 'boss' | 'win' | 'lose';
+
+export interface BarItem {
+  key: string;
+  /** Tọa độ màn hình (px) của đỉnh đầu. */
+  x: number;
+  y: number;
+  /** 0..1 */
+  frac: number;
+  side: 'A' | 'B';
+  boss: boolean;
+}
+
+const _v = new THREE.Vector3();
+
+/** Chiếu điểm thế giới ra px của khung `w×h`; null nếu ở sau camera. */
+export function projectPx(p: THREE.Vector3, cam: THREE.Camera, w: number, h: number): { x: number; y: number } | null {
+  _v.copy(p).project(cam);
+  if (_v.z > 1) return null;
+  return { x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h };
+}
+
+export class StageOverlay {
+  private readonly root: HTMLDivElement;
+  private readonly banner: HTMLDivElement;
+  private readonly bars = new Map<string, HTMLDivElement>();
+  private readonly pool: HTMLDivElement[] = [];
+
+  constructor(parent: HTMLElement) {
+    this.root = document.createElement('div');
+    this.root.className = 'idle-ov';
+    this.root.setAttribute('aria-hidden', 'true');
+    this.banner = document.createElement('div');
+    this.banner.className = 'idle-ov-banner';
+    this.root.appendChild(this.banner);
+    parent.appendChild(this.root);
+  }
+
+  /** Hiện banner (hoạt họa CSS ~1,8 s, tự mờ); `end` giữ nguyên tới khi có banner khác. */
+  show(text: string, kind: BannerKind, sub = ''): void {
+    const b = this.banner;
+    b.dataset.k = kind;
+    b.innerHTML = '';
+    const h = document.createElement('b');
+    h.textContent = text;
+    b.appendChild(h);
+    if (sub) {
+      const s = document.createElement('small');
+      s.textContent = sub;
+      b.appendChild(s);
+    }
+    b.classList.remove('on');
+    void b.offsetWidth; // chạy lại hoạt họa
+    b.classList.add('on');
+  }
+
+  hideBanner(): void {
+    this.banner.classList.remove('on');
+  }
+
+  /** Cập nhật thanh máu; khóa không còn trong `items` bị gỡ. */
+  setBars(items: readonly BarItem[]): void {
+    const seen = new Set<string>();
+    for (const it of items) {
+      seen.add(it.key);
+      let el = this.bars.get(it.key);
+      if (!el) {
+        el = this.pool.pop() ?? document.createElement('div');
+        el.className = 'idle-ov-bar';
+        el.innerHTML = '<i></i>';
+        this.root.appendChild(el);
+        this.bars.set(it.key, el);
+      }
+      el.dataset.side = it.side;
+      el.dataset.boss = it.boss ? '1' : '0';
+      el.style.transform = `translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px) translate(-50%, -100%)`;
+      (el.firstElementChild as HTMLElement).style.width = `${(Math.max(0, Math.min(1, it.frac)) * 100).toFixed(1)}%`;
+    }
+    for (const [k, el] of this.bars) {
+      if (seen.has(k)) continue;
+      el.remove();
+      this.pool.push(el);
+      this.bars.delete(k);
+    }
+  }
+
+  dispose(): void {
+    this.root.remove();
+    this.bars.clear();
+    this.pool.length = 0;
+  }
+}

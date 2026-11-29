@@ -2,7 +2,7 @@
 // tổng hợp đúng các thông điệp mà server vẫn gửi (`FxMsg`, `DmgMsg`) và một `WorldView` giả cho `EntityManager`:
 // nhờ vậy clip chiêu, VFX timeline, SFX, số sát thương, hit-stop, rung camera, cái chết quái… dùng nguyên đường ống cũ.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không đổi dữ liệu nhân vật, kết quả trận không do đây quyết.
-import { MONSTER, SKILLS, METHOD_SKILLS } from '@dtl/content';
+import { MONSTER, SKILLS, METHOD_SKILLS, t } from '@dtl/content';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
@@ -11,7 +11,12 @@ import { applyDmgMsg } from './bridge';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
+
+import * as THREE from 'three/webgpu';
+
+const _top = new THREE.Vector3();
 
 const PSTATE_KEYS = [
   'name', 'x', 'y', 'z', 'yaw', 'vy', 'gr', 'fl', 'lv', 'hp', 'mhp', 'mp', 'mmp', 'seq', 'wp', 'wg', 'g', 'dye', 'hr', 'sn', 'sk', 'sa', 'dye3', 'art', 'mt', 'mk', 'hh',
@@ -58,6 +63,7 @@ export class IdleStage {
   loop = true;
   /** Xin trận kế (mặc định: trận thử cục bộ cùng Ải, đổi seed). Server P4 sẽ thay hàm này. */
   next: ((prev: IdleRun) => Promise<IdleRun>) | null = null;
+  private readonly ov: StageOverlay;
   private combo = 0;
   private gap = 0;
   private pending: Promise<IdleRun> | null = null;
@@ -77,11 +83,16 @@ export class IdleStage {
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     window.addEventListener('keydown', this.onKey);
+    this.ov = new StageOverlay(eng.stage);
+    // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
+    eng.stage.querySelector('.dmg-layer')?.classList.add('idle');
     if (import.meta.env.DEV) (window as unknown as { __idle?: unknown }).__idle = this;
   }
 
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
+    this.ov.dispose();
+    this.eng.stage.querySelector('.dmg-layer')?.classList.remove('idle');
   }
 
   setSpeed(s: ReplaySpeed): void {
@@ -117,6 +128,7 @@ export class IdleStage {
     this.combo = 0;
     this.gap = 0;
     this.view.monsters.clear();
+    this.ov.hideBanner();
   }
 
   /** Mỗi khung (gọi trước `ents.update`). `dt` là giây thật. */
@@ -133,6 +145,26 @@ export class IdleStage {
       subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1 });
     }
     this.pose = this.director.update(dt, subs);
+    this.updateBars();
+  }
+
+  /** Thanh máu trên đầu: phe ta + địch còn sống. Chiếu bằng camera khung trước (lệch ≤ 1 khung). */
+  private updateBars(): void {
+    const eng = this.eng;
+    const w = eng.stage.clientWidth;
+    const h = eng.stage.clientHeight;
+    const items: BarItem[] = [];
+    for (const e of this.player.ents) {
+      if (!e.visible || !e.alive || e.moving > 0) continue;
+      const id = this.monId(e.idx);
+      // phe ta: đỉnh đầu theo độ cao nhân vật (topOf của người chơi nằm trên cả bảng tên); địch: topOf
+      if (e.side === 'A') _top.set(e.x, groundAt(e.x, e.z) + 2.15, e.z);
+      else if (!eng.ents.topOf(id, _top)) continue;
+      const p = projectPx(_top, eng.camera, w, h);
+      if (!p) continue;
+      items.push({ key: id, x: p.x, y: p.y - 4, frac: e.mhp > 0 ? e.hp / e.mhp : 0, side: e.side, boss: e.boss });
+    }
+    this.ov.setBars(items);
   }
 
   private requestNext(): void {
@@ -219,9 +251,18 @@ export class IdleStage {
     switch (c.k) {
       case 'spawn': {
         const e = ent(c.idx);
-        if (e?.boss) this.director.closeup('boss', e);
+        if (e?.boss) {
+          this.director.closeup('boss', e);
+          this.ov.show(t('idle.banner.boss'), 'boss');
+        }
         break;
       }
+      case 'wave':
+        if (this.player.waveCount > 1 || c.n > 1) this.ov.show(t('idle.banner.wave', { n: c.n, max: this.player.waveCount }), 'wave');
+        break;
+      case 'end':
+        this.ov.show(t(c.winner === 'A' ? 'idle.banner.win' : c.winner === 'timeout' ? 'idle.banner.timeout' : 'idle.banner.lose'), c.winner === 'A' ? 'win' : 'lose');
+        break;
       case 'cast': {
         const s = ent(c.idx);
         if (!s) break;
