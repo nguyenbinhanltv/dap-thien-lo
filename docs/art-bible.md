@@ -3,7 +3,7 @@
 Phiên bản 3 · 2026-11-15 (cập nhật bảng trạng thái SSOT 2026-11-28).
 
 > **Nguồn sự thật duy nhất (SSOT) về hướng hình ảnh:**
-> - **Mặc định runtime hiện tại (không cờ URL):** bán tả thực điện ảnh, tông sương sớm núi non (tài liệu này, mục 1–10).
+> - **Mặc định runtime (từ 2026-11-29):** **Thủy Mặc Kim Tuyến** (`?style=thuymac`, xem `docs/handbook/dien-vo-truong.md` mục C0–C6) cho toàn game khi không có `?style=`. Bán tả thực điện ảnh sương sớm núi non (tài liệu này, mục 1–10) nay là hình gốc `?style=goc`, vẫn là chuẩn cho asset 3D.
 > - **Hướng hình ảnh chính đang phát triển (chốt 2026-11-27):** **Dạ Họa (`?style=dahoa`)** — gộp nền vẽ tay (`FLAGS.painted`, xem `docs/handbook/painted.md`) và lớp chiến đấu đêm + tô 3 bậc + viền mực (`FLAGS.da`, xem `docs/handbook/da-canh.md`). Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định đã **dừng**; Dạ Họa sẽ thay mặc định ở bước D5.
 > - Cho tới D5, mọi asset 3D gốc (tỉ lệ 1:7, silhouette, ngân sách, bảng màu tâm trạng, điều cấm bản quyền/lạc tông) vẫn theo tài liệu này; thay đổi VFX/render cần kiểm trên **cả nền mặc định lẫn `?style=dahoa`**.
 

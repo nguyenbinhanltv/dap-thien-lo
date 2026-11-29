@@ -104,12 +104,12 @@ interface Flags {
   vista: boolean;
   /**
    * `?style=painted` phong cách "Họa Cảnh" (nền hoạt hình vẽ tay); `?style=dahoa` "Dạ Họa" (painted + lớp Dạ Cảnh: hướng hình ảnh chính từ 27/11/2026);
-   * `?style=thuymac` (xem dưới). Dạ Cảnh đứng riêng (`?style=da`) đã bỏ 29/11; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac. Mặc định không đổi gì; giá trị lạ = tắt.
+   * `?style=thuymac` (xem dưới). Dạ Cảnh đứng riêng (`?style=da`) đã bỏ 29/11; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac. MẶC ĐỊNH (không có `?style=`) = `thuymac` từ 29/11; `?style=goc` = hình gốc không style; giá trị lạ = mặc định.
    */
   style: 'painted' | 'dahoa' | 'thuymac' | null;
   /**
-   * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11): CHỈ có tác dụng ở Sandbox (phòng tập Diễn Võ Trường): nền phòng `thuymac` + preset StyleLab; nhân vật/VFX (-318) rẽ nhánh theo cờ này.
-   * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực; ngoài Sandbox trông như Dạ Họa.
+   * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11) là style MẶC ĐỊNH của cả game: nền phòng Sandbox `thuymac` + preset StyleLab; nhân vật/VFX/UI giấy rẽ nhánh theo cờ này. Phần ngoài Sandbox mới sửa dần.
+   * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực.
    */
   thuymac: boolean;
   /**
@@ -135,7 +135,7 @@ interface Flags {
 export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test' | 'viewer'; doc: string }>> = {
   style: {
     scope: 'diag',
-    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: C Thủy Mặc Kim Tuyến, chỉ có tác dụng ở Sandbox (nền phòng + preset; đường ống như dahoa); mặc định tắt',
+    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: Thủy Mặc Kim Tuyến (đường ống như dahoa), MẶC ĐỊNH khi không có ?style=; =goc: hình gốc không style (bán tả thực, art-bible v3); công cụ đo luôn đặt style tường minh',
   },
   far: {
     scope: 'diag',
@@ -210,9 +210,9 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dye: { scope: 'test', doc: 'màu áo mặc định ở màn tạo nhân vật' },
 };
 
-/** Chuỗi truy vấn hiện tại; rỗng khi không có `location` (test node). */
+/** Chuỗi truy vấn hiện tại; không có `location` (test node) thì `?style=goc` để test không dính style mặc định Thủy Mặc. */
 export function currentSearch(): string {
-  return typeof location === 'undefined' ? '' : location.search;
+  return typeof location === 'undefined' ? '?style=goc' : location.search;
 }
 
 /** Tham số URL hiện tại. Nơi DUY NHẤT trong client được dựng `URLSearchParams` từ `location`. */
@@ -222,20 +222,25 @@ export function urlParams(search: string = currentSearch()): URLSearchParams {
 
 const off = (v: string | null): boolean => v === '0';
 
-/** Giá trị hợp lệ của `?style=`; lạ thì null (tắt). */
+/** Style mặc định khi không có `?style=` (hoặc giá trị lạ): Thủy Mặc Kim Tuyến (người dùng chốt 29/11). `?style=goc` về hình gốc không style. */
+const DEFAULT_STYLE: Flags['style'] = 'thuymac';
+
+/** Giá trị hợp lệ của `?style=`; vắng hoặc lạ = `DEFAULT_STYLE`; `goc` = null (không style). */
 function styleOf(v: string | null): Flags['style'] {
-  return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : null;
+  if (v === 'goc') return null; // hình gốc không style (bán tả thực sương sớm, art-bible v3)
+  return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
 export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const mood = q.get('mood');
+  const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    style: styleOf(q.get('style')),
-    thuymac: styleOf(q.get('style')) === 'thuymac',
-    painted: ['painted', 'dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
-    da: ['dahoa', 'thuymac'].includes(styleOf(q.get('style')) ?? ''),
+    style,
+    thuymac: style === 'thuymac',
+    painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),
+    da: ['dahoa', 'thuymac'].includes(style ?? ''),
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
     vistaFlyPitch: Number.isFinite(Number(q.get('vistafly') ?? NaN)) && q.has('vistafly') ? Number(q.get('vistafly')) : null,
