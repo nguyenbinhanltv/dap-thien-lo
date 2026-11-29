@@ -11,6 +11,7 @@ import { applyDmgMsg } from './bridge';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { setStageProbe } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
@@ -110,6 +111,13 @@ export class IdleStage {
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     window.addEventListener('keydown', this.onKey);
     this.ov = new StageOverlay(eng.stage);
+    setStageProbe({
+      battleId: () => this.run.battleId,
+      time: () => this.player.time,
+      speed: () => this.speed,
+      setSpeed: (s) => this.setSpeed(s),
+      skip: () => this.skip(),
+    });
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
     eng.stage.querySelector('.dmg-layer')?.classList.add('idle');
     if (import.meta.env.DEV) (window as unknown as { __idle?: unknown }).__idle = this;
@@ -117,6 +125,7 @@ export class IdleStage {
 
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
+    setStageProbe(null);
     this.ov.dispose();
     idleMusic.leave();
     this.eng.stage.querySelector('.dmg-layer')?.classList.remove('idle');
@@ -406,9 +415,15 @@ export class IdleStage {
           // clip do API -337 phát; chỉ còn tin sát thương
         } else if (!c.skill && byPlayer && c.dst !== c.src) {
           // đòn thường của người chơi (mình hoặc đối thủ Luận Đạo): động tác theo chuỗi 3 đòn rồi mới tới số sát thương
-          const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
           const mine = c.src === this.meIdx;
-          this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n: (mine ? this.combo++ : this.oppCombo++) % 3, s: 'skl_phi_kiem' });
+          const n = (mine ? this.combo++ : this.oppCombo++) % 3;
+          const path = mine ? this.run.path : this.run.pvp?.oppPath;
+          const model = path === 'the_tu' ? eng.ents.players.get(this.monId(c.src))?.model : undefined;
+          // Thể tu: clip quyền Tripo (fist_1..3 theo n); hướng khác: chuỗi kiếm qua FxMsg như cũ
+          if (!model?.perform?.(n === 0 ? 'the_quyen' : `the_quyen_${n + 1}`, { skill: 'the_quyen', combo: n })) {
+            const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
+            this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n, s: 'skl_phi_kiem' });
+          }
         } else if (!byPlayer) {
           this.fx({ t: 'bite', src: this.monId(c.src), dst: eng.sid });
         }

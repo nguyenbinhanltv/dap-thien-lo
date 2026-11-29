@@ -5,6 +5,7 @@ import { Button } from '../u2/win';
 import type { IdleApi } from './api';
 import { I, bossName, fmt, stageName } from './common';
 import { type LogLine, type ReplayState, advanceReplay, hpFractions, newReplay, totalTicks } from './replay';
+import { getStageProbe } from './stageProbe';
 import { stageOf } from './model';
 import { IDLE_BOSSES } from './model';
 
@@ -123,7 +124,12 @@ export function BattleHud({ api, autoFarm = true }: { api: IdleApi; autoFarm?: b
     const loop = (now: number) => {
       const s = st.current;
       if (s && !s.ended) {
-        clock.current += ((now - prev) / 1000) * speed * TICKS_PER_SEC;
+        const pr = getStageProbe();
+        if (pr && pr.battleId() === msg.id) {
+          // cùng trận với sân khấu 3D: theo đồng hồ của sân khấu (khớp cảnh, tốc độ, hit-stop)
+          clock.current = pr.time() * TICKS_PER_SEC;
+          if (pr.speed() !== speed) setSpeed(pr.speed());
+        } else clock.current += ((now - prev) / 1000) * speed * TICKS_PER_SEC;
         advanceReplay(s, msg, Math.min(clock.current, totalTicks(msg) + 1));
         force((n) => n + 1);
       } else if (s?.ended && autoFarm && api.view().farm) {
@@ -140,5 +146,14 @@ export function BattleHud({ api, autoFarm = true }: { api: IdleApi; autoFarm?: b
     return () => cancelAnimationFrame(raf);
   }, [msg, speed, api, autoFarm]);
   if (!msg || !st.current) return null;
-  return <BattleView msg={msg} state={st.current} speed={speed} onSpeed={setSpeed} onSkip={() => { advanceReplay(st.current!, msg, totalTicks(msg) + 1); force((n) => n + 1); }} />;
+  const onSpeed = (sp: Speed): void => {
+    setSpeed(sp);
+    getStageProbe()?.setSpeed(sp);
+  };
+  const onSkip = (): void => {
+    getStageProbe()?.skip();
+    advanceReplay(st.current!, msg, totalTicks(msg) + 1);
+    force((n) => n + 1);
+  };
+  return <BattleView msg={msg} state={st.current} speed={speed} onSpeed={onSpeed} onSkip={onSkip} />;
 }
