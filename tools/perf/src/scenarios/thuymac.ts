@@ -30,9 +30,12 @@ export default {
     await snap(pg, r.out, `${floor}-can.png`, { wait: 900 });
     await pg.evaluate(() => window.__game!.labCamSet(0, 28));
     if (opt('--pan', '')) {
-      // Kiểm vân giấy không rung khi pan: hai ảnh cách nhau một bước đi, so bằng mắt/diff.
-      await gm(pg, 'tp 2048 2040', 1200).catch(() => undefined);
-      await snap(pg, r.out, `${floor}-pan-a.png`, { wait: 600 });
+      // Kiểm vân giấy không rung khi pan: ảnh A, đi 1,5 m, ảnh B. Vân theo không gian thế giới nên nội dung sàn chỉ TRƯỢT: tìm độ trượt (dx, dy) khớp nhất
+      // trên một mảnh sàn xa nhân vật, rồi đo sai số còn lại (MAD) so với không trượt. Sai số nhỏ = vân bám thế giới, không rung theo màn hình.
+      for (const [name, x] of [['pan-a', 1300], ['pan-b', 1302]] as const) {
+        await gm(pg, `tp ${x} 991`, 1500).catch(() => undefined);
+        await snap(pg, r.out, `${floor}-${name}.png`, { wait: 900 });
+      }
       await sleep(10);
     }
     await gm(pg, 'labreset', 1200);

@@ -250,6 +250,8 @@ const U: FxUniforms = { color: vec3(uColor), opacity: uOpacity, k: uK, a: uA, b:
  * Decal ĐỎ (vạch báo HPL2: màu có đỏ trội) nâng vừa ×2,0 (đỏ phủ trên thân mục tiêu: ×4,2 che 80%+) để đỏ #FF1F3D còn rõ chứ không nhạt thành hồng. Kiểu khác giữ nguyên.
  */
 /** Vạch báo đỏ trên giấy (C6): cắt lớp loang alpha thấp (nền nứt thứ hai 0,1) để còn nét đỏ mảnh, bớt che thân. */
+/** Nâng độ đục decal không đỏ trên giấy (C4: 2,4; C6 hạ xuống 2,0: qua cổng phủ màn hình ở sinh_tu_cam, vẫn nổi ≥ 24%). */
+const TM_DECAL_K = 2.0;
 const TM_RED_CUT = {
   /** Vùng tròn (slam/chant): giữ nét mảnh alpha thấp; ruột rỗng rộng. */
   big: { lo: 0.03, hi: 0.1, hole0: 0.45, hole1: 0.7 },
@@ -270,7 +272,7 @@ function tmOpacity(kind: FxKind, o: THREE.Node, u: FxUniforms): THREE.Node {
   const big = float(1).sub(step(0.0001, abs(u.b.w)));
   const pick = (k: 'lo' | 'hi' | 'hole0' | 'hole1') => mix(float(TM_RED_CUT.small[k]), float(TM_RED_CUT.big[k]), big);
   const hole = smoothstep(pick('hole0'), pick('hole1'), rad);
-  return mix(flat.mul(2.4).min(1), smoothstep(pick('lo'), pick('hi'), flat).mul(0.62).mul(hole), redness) as unknown as THREE.Node;
+  return mix(flat.mul(TM_DECAL_K).min(1), smoothstep(pick('lo'), pick('hi'), flat).mul(0.62).mul(hole), redness) as unknown as THREE.Node;
 }
 
 const EMPTY_GEO = new THREE.BufferGeometry();

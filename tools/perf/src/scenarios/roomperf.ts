@@ -377,7 +377,7 @@ function verdict(s: Sample): string[] {
 export default {
   name: 'roomperf',
   desc: 'Diễn Võ Trường: đo ngân sách hiệu năng (draw call, tam giác, texture, CPU/GPU ms) ở mọi cảnh mẫu + cảnh đông N bot',
-  usage: '[--query style=dahoa] [--seconds 3] [--bots 8] [--only id1,id2] [--quality high] [--maps van_lam,doan_mach]',
+  usage: '[--query style=dahoa] [--seconds 3] [--bots 8] [--only id1,id2] [--quality high] [--view 720p|1080p] [--renderer webgpu|webgl2] [--maps van_lam,doan_mach]',
   env: { RATE_LIMIT_EXEMPT: 'loopback' },
   async run(r) {
     const seconds = num('--seconds', 3);
@@ -389,7 +389,7 @@ export default {
     const { page: pg, ctx } = await r.open({
       name: 'RoomPerf',
       quality,
-      viewport: [1280, 720],
+      viewport: opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720],
       query: { cam: 'iso', quiet: 1, gputime: 1 },
       extra: opt('--query', ''),
       seenIntro: true,
