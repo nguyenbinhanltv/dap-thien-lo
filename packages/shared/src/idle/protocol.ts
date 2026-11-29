@@ -7,6 +7,8 @@ import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
+/** Room sân khấu 3D (Đài Thí Luyện) của `?game=idle`: chỉ cảnh + nhân vật, không phải phòng tập (xem server `rooms/idleStage.ts`). */
+export const ROOM_IDLE_STAGE = 'idle_stage';
 
 /** Tin client → server. */
 export const IDLE_C = {

@@ -12312,6 +12312,63 @@
         }
       }
     },
+    "prop_sbx_bang_chien_tich": {
+      "id": "prop_sbx_bang_chien_tich",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_bang_chien_tich.glb",
+      "file": "prop_sbx_bang_chien_tich.ab8ad7d92a.glb",
+      "bytes": 207988,
+      "rawBytes": 1057708,
+      "triangles": 3556,
+      "rawTriangles": 3556,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_bang_chien_tich_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3556
+        },
+        {
+          "level": 1,
+          "triangles": 1421,
+          "target": 1422
+        },
+        {
+          "level": 2,
+          "triangles": 532,
+          "target": 533
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.6,
+          "height": 1.85,
+          "depth": 0.45,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.6,
+          "height": 1.85,
+          "depth": 0.4499,
+          "minY": 0
+        }
+      }
+    },
     "prop_sbx_bia": {
       "id": "prop_sbx_bia",
       "class": "prop",
@@ -12416,6 +12473,63 @@
         }
       }
     },
+    "prop_sbx_cau_thang": {
+      "id": "prop_sbx_cau_thang",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_cau_thang.glb",
+      "file": "prop_sbx_cau_thang.af0670a7c8.glb",
+      "bytes": 251844,
+      "rawBytes": 1227980,
+      "triangles": 4590,
+      "rawTriangles": 4590,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_cau_thang_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4590
+        },
+        {
+          "level": 1,
+          "triangles": 1836,
+          "target": 1836
+        },
+        {
+          "level": 2,
+          "triangles": 688,
+          "target": 689
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.4,
+          "height": 0.9,
+          "depth": 1.6,
+          "minY": 0
+        },
+        "build": {
+          "width": 2.4,
+          "height": 0.9001,
+          "depth": 1.6001,
+          "minY": -0.0001
+        }
+      }
+    },
     "prop_sbx_coc_tap": {
       "id": "prop_sbx_coc_tap",
       "class": "prop",
@@ -12517,6 +12631,177 @@
           "height": 3.5998,
           "depth": 1.5002,
           "minY": 0.0001
+        }
+      }
+    },
+    "prop_sbx_da_cum": {
+      "id": "prop_sbx_da_cum",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_da_cum.glb",
+      "file": "prop_sbx_da_cum.51ec6ec090.glb",
+      "bytes": 237616,
+      "rawBytes": 1128108,
+      "triangles": 4740,
+      "rawTriangles": 4740,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_da_cum_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1008,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4740
+        },
+        {
+          "level": 1,
+          "triangles": 1894,
+          "target": 1896
+        },
+        {
+          "level": 2,
+          "triangles": 710,
+          "target": 711
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.65,
+          "height": 0.65,
+          "depth": 0.9,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.65,
+          "height": 0.65,
+          "depth": 0.9001,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_da_dung": {
+      "id": "prop_sbx_da_dung",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_da_dung.glb",
+      "file": "prop_sbx_da_dung.a605a64ad1.glb",
+      "bytes": 167516,
+      "rawBytes": 894096,
+      "triangles": 3172,
+      "rawTriangles": 3172,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_da_dung_color",
+          "mimeType": "image/ktx2",
+          "width": 1020,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3172
+        },
+        {
+          "level": 1,
+          "triangles": 1268,
+          "target": 1269
+        },
+        {
+          "level": 2,
+          "triangles": 476,
+          "target": 476
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.8,
+          "height": 1.65,
+          "depth": 0.6,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.7999,
+          "height": 1.65,
+          "depth": 0.6001,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_da_ngang": {
+      "id": "prop_sbx_da_ngang",
+      "class": "prop",
+      "source": "assets/build/raw/prop_sbx_da_ngang.glb",
+      "file": "prop_sbx_da_ngang.7b1579f865.glb",
+      "bytes": 210028,
+      "rawBytes": 1060100,
+      "triangles": 3956,
+      "rawTriangles": 3956,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_da_ngang_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3956
+        },
+        {
+          "level": 1,
+          "triangles": 1582,
+          "target": 1582
+        },
+        {
+          "level": 2,
+          "triangles": 592,
+          "target": 593
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.4,
+          "height": 0.45,
+          "depth": 0.7,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.4,
+          "height": 0.45,
+          "depth": 0.6999,
+          "minY": 0
         }
       }
     },
@@ -12630,6 +12915,53 @@
           "width": 0.26,
           "height": 0.55,
           "depth": 0.26,
+          "minY": 0
+        }
+      }
+    },
+    "prop_sbx_tung": {
+      "id": "prop_sbx_tung",
+      "class": "arch",
+      "source": "assets/build/raw/prop_sbx_tung.glb",
+      "file": "prop_sbx_tung.322000f493.glb",
+      "bytes": 723772,
+      "rawBytes": 5360152,
+      "triangles": 2730,
+      "rawTriangles": 2730,
+      "lod0Cap": 8000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_sbx_tung_color",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2730
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.2127,
+          "height": 3.1,
+          "depth": 1.5415,
+          "minY": 0
+        },
+        "build": {
+          "width": 2.2129,
+          "height": 3.1,
+          "depth": 1.5414,
           "minY": 0
         }
       }

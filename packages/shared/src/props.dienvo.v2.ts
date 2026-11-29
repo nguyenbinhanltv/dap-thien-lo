@@ -165,6 +165,8 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
   sbx_prop_bia_v01: { w: 0.85, d: 0.45, h: 1.45, block: true },
   sbx_prop_tru_do_v01: { w: 0.26, d: 0.26, h: 0.55, block: true },
   sbx_prop_coc_tap_v01: { w: 0.5, d: 0.5, h: 1.15, block: true },
+  /** Chỉ trang trí (Q12 bỏ bậc): chặn đường như khối đặc, không đứng lên được. */
+  sbx_prop_cau_thang_v01: { w: 2.4, d: 1.6, h: 0.9, block: true },
   sbx_prop_da_ngang_v01: { w: 1.4, d: 0.7, h: 0.45, block: true },
   sbx_prop_da_dung_v01: { w: 0.8, d: 0.6, h: 1.65, block: true },
   sbx_prop_da_cum_v01: { w: 1.65, d: 0.9, h: 0.65, block: true },
@@ -174,7 +176,7 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
 
 /**
  * Id pipeline (`assets/source/prop/<id>`, GLB Tripo đã chuẩn hóa đúng kích thước `SBX_PROP_DEFS`) của vật đã có model. Id phòng giữ nguyên (`sbx_prop_*_v01`);
- * id asset mang tiền tố `prop_` theo schema meta. Vật chưa có ở đây vẫn dựng khối tạm ở client. Đợt 1 (30/11): cổng, bục boss, đèn đá, bia, trụ đo, cọc tập.
+ * id asset mang tiền tố `prop_` theo schema meta. Vật chưa có ở đây vẫn dựng khối tạm ở client. Đợt 1 (30/11): cổng, bục boss, đèn đá, bia, trụ đo, cọc tập; đợt 2: cầu thang, ba đá, tùng, bảng chiến tích (đủ 12).
  * `sink`: chôn model xuống (m) khi chỉ để nhìn mà chưa có collider nâng nền (bục boss 0,4 m: quái/người đứng theo mặt đất nên bục chìm để mặt bục chỉ cao ~0,08 m).
  */
 export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; sink?: number }>> = {
@@ -184,6 +186,13 @@ export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; sink?: num
   sbx_prop_bia_v01: { asset: 'prop_sbx_bia' },
   sbx_prop_tru_do_v01: { asset: 'prop_sbx_tru_do' },
   sbx_prop_coc_tap_v01: { asset: 'prop_sbx_coc_tap' },
+  // Đợt 2 (30/11).
+  sbx_prop_cau_thang_v01: { asset: 'prop_sbx_cau_thang' },
+  sbx_prop_da_ngang_v01: { asset: 'prop_sbx_da_ngang' },
+  sbx_prop_da_dung_v01: { asset: 'prop_sbx_da_dung' },
+  sbx_prop_da_cum_v01: { asset: 'prop_sbx_da_cum' },
+  sbx_prop_tung_v01: { asset: 'prop_sbx_tung' },
+  sbx_prop_bang_chien_tich_v01: { asset: 'prop_sbx_bang_chien_tich' },
 };
 
 export interface Dv2Prop {
@@ -220,6 +229,8 @@ export const DV2_PROPS: readonly Dv2Prop[] = [
   P('sbx_prop_da_ngang_v01', 1296.5, 1001.4, 0.1),
   P('sbx_prop_da_cum_v01', 1306.7, 1001.2, 0.3),
   P('sbx_prop_da_ngang_v01', 1305.5, 996.4, 1.2),
+  // Cầu thang đá trang trí phía nam bục Luận Đạo (không bậc đi được).
+  P('sbx_prop_cau_thang_v01', 1282, 1009.9),
   // Tùng mực bốn góc.
   P('sbx_prop_tung_v01', 1274.4, 959.4),
   P('sbx_prop_tung_v01', 1325.6, 959.4),
@@ -227,8 +238,8 @@ export const DV2_PROPS: readonly Dv2Prop[] = [
   P('sbx_prop_tung_v01', 1325.6, 1009.5),
 ];
 
-/** Vật cần Tripo mà bản tạm đang đứng thay (danh sách "chờ Tripo", ghi vào sổ tay). */
-export const DV2_WAIT_TRIPO: readonly string[] = Object.keys(SBX_PROP_DEFS);
+/** Vật cần Tripo mà bản tạm đang đứng thay (danh sách "chờ Tripo"); rỗng khi đủ model (đợt 2, 30/11). */
+export const DV2_WAIT_TRIPO: readonly string[] = Object.keys(SBX_PROP_DEFS).filter((id) => !(id in SBX_PROP_ASSET));
 
 function propStructs(): Dv2Struct[] {
   const out: Dv2Struct[] = [];

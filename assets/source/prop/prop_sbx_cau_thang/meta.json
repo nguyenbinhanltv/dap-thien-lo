@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "prop_sbx_cau_thang",
+  "type": "prop",
+  "budgetClass": "prop",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 5000,
+    "texture": 1024
+  },
+  "import": {
+    "kind": "tripo",
+    "source": "3d/prop/prop_sbx_cau_thang/prep/prep_v01.glb",
+    "size": {
+      "longest": 2.4
+    },
+    "yaw": 0
+  },
+  "concept": [
+    {
+      "file": "concept/c07-cau-thang.png",
+      "view": "34",
+      "tool": "Codex (artifact phiên -328, bộ concept Sandbox v2)",
+      "date": "2026-11-30",
+      "chosen": true
+    }
+  ],
+  "license": {
+    "source": "Tripo (người dùng dựng trên Tripo từ concept c07; file nguồn raw_v01.glb chứa 2–3 bản góc nhìn, tools/blender/sbx_prop_prep.py chọn cụm, cắt texture về albedo, co giãn đúng kích thước)",
+    "owner": "dự án",
+    "date": "2026-11-30"
+  }
+}

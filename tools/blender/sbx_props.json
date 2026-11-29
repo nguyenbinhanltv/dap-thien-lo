@@ -1,11 +1,211 @@
 {
-  "_doc": "Bảng chuẩn bị GLB Tripo của vật Sandbox v2 (sbx_prop_*_v01) cho sbx_props_prep.mjs → sbx_prop_prep.py. `roomId` = id ổn định trong props.dienvo.v2.ts; `asset` = id pipeline (tiền tố prop_ theo schema). `src` = GLB Tripo gốc (đợt 1: D:/claude-tmp/sbx-props/p<n>.glb, đã chép vào DTL_ASSET_SOURCE). Spec: axis/cuts/pick/reverse chọn cụm, yaw quay mặt trước về +Z glTF, fit [rộng, sâu, cao] (m) hoặc height (đều). Chọn cụm và yaw đối chiếu concept c01–c12 bằng ảnh render.",
+  "_doc": "Bảng chuẩn bị GLB Tripo của vật Sandbox v2 (sbx_prop_*_v01) cho sbx_props_prep.mjs → sbx_prop_prep.py. `roomId` = id ổn định trong props.dienvo.v2.ts; `asset` = id pipeline (tiền tố prop_ theo schema). `src` = GLB Tripo gốc (đợt 1 p1–p6, đợt 2 p7–p12: D:/claude-tmp/sbx-props/p<n>.glb, đã chép vào DTL_ASSET_SOURCE). Spec: axis/cuts/pick/reverse chọn cụm, yaw quay mặt trước về +Z glTF, fit [rộng, sâu, cao] (m) hoặc height (đều). Chọn cụm và yaw đối chiếu concept c01–c12 bằng ảnh render.",
   "props": [
-    { "roomId": "sbx_prop_cong_v01", "asset": "prop_sbx_cong", "tripo": "p1", "concept": "c01", "spec": { "axis": "y", "cuts": [-0.003], "pick": 0, "yaw": -90, "fit": [4.8, 1.5, 3.6] } },
-    { "roomId": "sbx_prop_buc_boss_v01", "asset": "prop_sbx_buc_boss", "tripo": "p2", "concept": "c02", "spec": { "fit": [14, 14, 0.4] } },
-    { "roomId": "sbx_prop_den_da_v01", "asset": "prop_sbx_den_da", "tripo": "p3", "concept": "c03", "spec": { "axis": "x", "cuts": [-0.193, 0.175], "pick": 0, "fit": [0.6, 0.6, 1.15] } },
-    { "roomId": "sbx_prop_bia_v01", "asset": "prop_sbx_bia", "tripo": "p4", "concept": "c04", "spec": { "axis": "x", "cuts": [-0.098, 0.137], "pick": 0, "fit": [0.85, 0.45, 1.45] } },
-    { "roomId": "sbx_prop_tru_do_v01", "asset": "prop_sbx_tru_do", "tripo": "p5", "concept": "c05", "spec": { "axis": "x", "cuts": [-0.148, 0.181], "pick": 0, "fit": [0.26, 0.26, 0.55] } },
-    { "roomId": "sbx_prop_coc_tap_v01", "asset": "prop_sbx_coc_tap", "tripo": "p6", "concept": "c06", "spec": { "axis": "x", "cuts": [-0.137, 0.218], "pick": 0, "height": 1.15 } }
+    {
+      "roomId": "sbx_prop_cong_v01",
+      "asset": "prop_sbx_cong",
+      "tripo": "p1",
+      "concept": "c01",
+      "spec": {
+        "axis": "y",
+        "cuts": [
+          -0.003
+        ],
+        "pick": 0,
+        "yaw": -90,
+        "fit": [
+          4.8,
+          1.5,
+          3.6
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_buc_boss_v01",
+      "asset": "prop_sbx_buc_boss",
+      "tripo": "p2",
+      "concept": "c02",
+      "spec": {
+        "fit": [
+          14,
+          14,
+          0.4
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_den_da_v01",
+      "asset": "prop_sbx_den_da",
+      "tripo": "p3",
+      "concept": "c03",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.193,
+          0.175
+        ],
+        "pick": 0,
+        "fit": [
+          0.6,
+          0.6,
+          1.15
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_bia_v01",
+      "asset": "prop_sbx_bia",
+      "tripo": "p4",
+      "concept": "c04",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.098,
+          0.137
+        ],
+        "pick": 0,
+        "fit": [
+          0.85,
+          0.45,
+          1.45
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_tru_do_v01",
+      "asset": "prop_sbx_tru_do",
+      "tripo": "p5",
+      "concept": "c05",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.148,
+          0.181
+        ],
+        "pick": 0,
+        "fit": [
+          0.26,
+          0.26,
+          0.55
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_coc_tap_v01",
+      "asset": "prop_sbx_coc_tap",
+      "tripo": "p6",
+      "concept": "c06",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.137,
+          0.218
+        ],
+        "pick": 0,
+        "height": 1.15
+      }
+    },
+    {
+      "roomId": "sbx_prop_cau_thang_v01",
+      "asset": "prop_sbx_cau_thang",
+      "tripo": "p7",
+      "concept": "c07",
+      "spec": {
+        "fit": [
+          2.4,
+          1.6,
+          0.9
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_da_ngang_v01",
+      "asset": "prop_sbx_da_ngang",
+      "tripo": "p8",
+      "concept": "c08",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.076
+        ],
+        "pick": 0,
+        "fit": [
+          1.4,
+          0.7,
+          0.45
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_da_dung_v01",
+      "asset": "prop_sbx_da_dung",
+      "tripo": "p9",
+      "concept": "c09",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.101,
+          0.136
+        ],
+        "pick": 0,
+        "fit": [
+          0.8,
+          0.6,
+          1.65
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_da_cum_v01",
+      "asset": "prop_sbx_da_cum",
+      "tripo": "p10",
+      "concept": "c10",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.078
+        ],
+        "pick": 0,
+        "fit": [
+          1.65,
+          0.9,
+          0.65
+        ]
+      }
+    },
+    {
+      "roomId": "sbx_prop_tung_v01",
+      "asset": "prop_sbx_tung",
+      "tripo": "p11",
+      "concept": "c11",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.096,
+          0.141
+        ],
+        "pick": 0,
+        "height": 3.1
+      }
+    },
+    {
+      "roomId": "sbx_prop_bang_chien_tich_v01",
+      "asset": "prop_sbx_bang_chien_tich",
+      "tripo": "p12",
+      "concept": "c12",
+      "spec": {
+        "axis": "x",
+        "cuts": [
+          -0.07,
+          0.059
+        ],
+        "pick": 0,
+        "fit": [
+          1.6,
+          0.45,
+          1.85
+        ]
+      }
+    }
   ]
 }

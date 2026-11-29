@@ -8,11 +8,12 @@ import { config } from './config';
 import { startDevReload } from './devReload';
 import { sqlite } from './db';
 import { installHttpRateLimit } from './ratelimit';
-import { dungeonRoomName, ROOM_IDLE, ROOM_TRIBULATION, TRIB_LEVEL, tribRoomNameOf, worldRoomName } from '@dtl/shared';
+import { dungeonRoomName, ROOM_IDLE, ROOM_IDLE_STAGE, ROOM_TRIBULATION, TRIB_LEVEL, tribRoomNameOf, worldRoomName } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import { activeRooms, defineDungeon, defineTribulation, defineWorld, onlineCount, TribulationRoom } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
 import { IdleRoom } from './rooms/idle';
+import { IdleStageRoom } from './rooms/idleStage';
 import { idleService } from './idle';
 import { log } from './log';
 
@@ -125,7 +126,10 @@ for (const lv of Object.values(LEVELS)) {
 }
 
 // Hub game idle (P4, `?game=idle`): một room cho cả nhóm; xác thực ở onAuth, tin đi qua parseIdleMsg.
-if (config.idle) gameServer.define(ROOM_IDLE, IdleRoom);
+if (config.idle) {
+  gameServer.define(ROOM_IDLE, IdleRoom);
+  gameServer.define(ROOM_IDLE_STAGE, IdleStageRoom);
+}
 
 await gameServer.listen(config.port);
 // Diễn Võ Trường V3: nạp lại dữ liệu tức thì, chỉ khi đăng nhập thử đang bật (máy phát triển); production trả null.
