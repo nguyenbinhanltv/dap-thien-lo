@@ -477,3 +477,19 @@
   padding: 6px calc(10px + var(--c));
   font-size: 13px;
 }
+
+/* Luận Đạo Đài (P6) */
+.idle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.idle-list > .idle-row[data-ghost='1'] {
+  opacity: 0.85;
+  font-style: italic;
+}
+.idle-list > .idle-row[data-mine='1'] b {
+  text-decoration: underline;
+}
