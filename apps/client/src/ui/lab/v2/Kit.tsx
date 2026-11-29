@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Badge, IconFrame, SkillButton } from '../../u2';
 import { Button, Segmented, Slider, Tabs } from '../../u2/win';
-import { L, Sec } from './Common';
-import { MiniBar } from './ScreensB';
+import { L, MiniBar, Sec } from './Common';
 
 /** S0 · Khung kiểu: mỗi thành phần của UI Kit hiện có đúng một lần trên nền giấy (khóa phong cách, không thêm token). */
 export function KitSpecimen() {

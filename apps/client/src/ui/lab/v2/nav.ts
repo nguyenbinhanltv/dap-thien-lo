@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Màn đang mở của labui v2 (S0–S7; S4 là lớp phủ riêng nên không nằm ở đây). Nhớ ở localStorage, chỉ là trạng thái giao diện. */
-export const SCREENS = ['hub', 'set', 'spawn', 'time', 'room', 'log', 'kit'] as const;
+export const SCREENS = ['hub', 'auto', 'build', 'set', 'spawn', 'time', 'room', 'log', 'kit'] as const;
 export type Screen = (typeof SCREENS)[number];
 const KEY = 'dtl.lab2.screen';
 const HUD_KEY = 'dtl.lab2.hud';

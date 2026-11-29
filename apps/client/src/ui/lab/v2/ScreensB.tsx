@@ -9,21 +9,13 @@ import { THUYMAC_STYLE } from '../../../render/style/thuymac/env';
 import { Segmented, Slider } from '../../u2/win';
 import { Badge } from '../../u2';
 import { type DebugPerf, set, useUI } from '../../store';
-import { Act, Find, L, Sec, useGame } from './Common';
+import { Act, Find, L, MiniBar, Sec, useGame } from './Common';
+import { SideBars } from './ScreensC';
 import { labBus, labBusClear, labDps, useLabBus } from './labBus';
 import { budgetTone, matchAll, norm, timelineMarks, tlPos } from './model';
 
 const FX_IDS = [...FX_TIMELINE.keys()].sort();
 const SPEEDS = [100, 50, 25, 10];
-
-/** Thanh tiến độ nhỏ (nền kit, chỉ biến `--u-*`); `frac` 0..1. */
-export function MiniBar({ frac, label, tone }: { frac: number; label: string; tone?: string }) {
-  return (
-    <div className="lab2-bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(frac * 100)} aria-valuemin={0} aria-valuemax={100} data-tone={tone}>
-      <i style={{ width: Math.max(0, Math.min(1, frac)) * 100 + '%' }} />
-    </div>
-  );
-}
 
 /** S4 · HUD thử nghiệm: lớp phủ hẹp ở mép phải, không che giữa màn. DPS thật của mình + FPS/khung/ping giả + hồi chung + cửa nối + dòng sự kiện. */
 export function HudOverlay({ perf, ping }: { perf: DebugPerf; ping: number }) {
@@ -39,7 +31,6 @@ export function HudOverlay({ perf, ping }: { perf: DebugPerf; ping: number }) {
   const { dps, cols } = labDps();
   const bars = norm(cols);
   const gcdLeft = Math.max(0, (gcdAt - Date.now()) / 1000);
-  const combo = labBus.combo?.() ?? null;
   const fake = Game.current?.fakePing ?? 0;
   const rows = labBus.events.slice(-5).reverse();
   return (
@@ -72,16 +63,12 @@ export function HudOverlay({ perf, ping }: { perf: DebugPerf; ping: number }) {
       </section>
       <section>
         <h4 className="lab2-sec-h">{L('hud.rhythm')}</h4>
+        <SideBars compact />
         <div className="lab2-kv">
           <span>{L('hud.gcd')}</span>
           <b>{L('hud.sec', { a: gcdLeft.toFixed(2), b: '1,00' })}</b>
         </div>
         <MiniBar frac={gcdLeft / 1} label={L('hud.gcd')} />
-        <div className="lab2-kv">
-          <span>{L('hud.combo')}</span>
-          <b>{combo ? L('hud.sec', { a: combo.left.toFixed(2), b: combo.total.toFixed(2) }) : L('hud.combo_none')}</b>
-        </div>
-        <MiniBar frac={combo ? combo.left / Math.max(0.01, combo.total) : 0} label={L('hud.combo')} />
         <div className="lab2-row-btns">
           <Act pressed={colliders} onClick={() => Game.current?.setDebugColliders(!colliders)}>
             {L('hud.hitbox')}

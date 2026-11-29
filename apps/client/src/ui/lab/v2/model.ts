@@ -4,7 +4,7 @@ import { fold } from '../palette';
 
 export interface LabEvent {
   at: number;
-  kind: 'hit' | 'cast' | 'gcd' | 'combo' | 'sound';
+  kind: 'hit' | 'cast' | 'gcd' | 'sound' | 'wave';
   note: string;
 }
 export const EVENT_CAP = 40;
@@ -74,6 +74,21 @@ export const tlPos = (t: number, len: number): number => Math.max(0, Math.min(1,
  * SỐ BƯỚC (bấm/chọn/gõ) để làm một việc từ lúc bảng đóng, đếm theo bố cục: `old` = F3 hiện tại (bảng + mục + nhóm con + ô chọn),
  * `v2` = labui v2. Đây là bảng ghi chép có kiểm (test chặn v2 > old); số `old` đếm trên `DebugPanel.tsx` + kịch bản `labui` (F3 mở = 1 bước).
  */
+/** Tổng máu một phe (hp/mhp) và tỉ lệ 0..1; phe rỗng = 0/0. */
+export function sideHp(units: readonly { hp: number; mhp: number }[]): { hp: number; mhp: number; frac: number } {
+  let hp = 0;
+  let mhp = 0;
+  for (const u of units) {
+    hp += Math.max(0, u.hp);
+    mhp += Math.max(0, u.mhp);
+  }
+  return { hp, mhp, frac: mhp > 0 ? Math.min(1, hp / mhp) : 0 };
+}
+/** Tiến trình đợt ước từ số quái còn sống so với đỉnh của đợt (0..1); chưa có quái = 0. Chỉ là số hiện thị, không phải logic trận. */
+export const waveProgress = (peak: number, alive: number): number => (peak > 0 ? Math.max(0, Math.min(1, 1 - alive / peak)) : 0);
+/** Tốc độ phát của trận tự động (nút x1/x2/x4): phần trăm timeScale. */
+export const PLAY_SPEEDS: readonly number[] = [100, 200, 400];
+
 export const STEP_TASKS: readonly { id: string; old: number; v2: number }[] = [
   { id: 'spawn', old: 6, v2: 3 }, // F3, Thử chiến đấu, Quái trong phòng, chọn quái, chọn số, Gọi  → F3, tìm+chọn (một ô), Gọi
   { id: 'fxplay', old: 5, v2: 3 }, // F3, mục, nhóm Hiệu ứng, chọn id, Phát → F3, chọn id ở Dòng thời gian, Phát
@@ -81,5 +96,6 @@ export const STEP_TASKS: readonly { id: string; old: number; v2: number }[] = [
   { id: 'outfit', old: 5, v2: 3 }, // F3, Kỹ thuật, nhóm Trang phục, chọn bộ, Mặc → F3, bấm ô bộ, Mặc
   { id: 'pause', old: 4, v2: 2 }, // F3, Cảnh và HUD, Thời gian, Dừng → F3 (hoặc HUD thử), Dừng ở thanh dòng thời gian
   { id: 'dps', old: 5, v2: 2 }, // F3, Thử chiến đấu, Cân bằng, Bắt đầu đo, Xem → HUD thử luôn hiện DPS: F3, Bắt đầu đo
+  { id: 'trial', old: 8, v2: 3 }, // F3, mục, Cân bằng, chọn hình nộm, gọi, bắt đầu đo, xem, dừng → F3, tab Build, Thử 30 s
   { id: 'budget', old: 2, v2: 1 }, // F3, Kỹ thuật → chân bảng luôn hiện số đo
 ];
