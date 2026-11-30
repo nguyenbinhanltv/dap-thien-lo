@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { float, max, min, mix, select, smoothstep, uv, vec2, vec3 } from 'three/tsl';
+import { abs, float, floor, max, min, mix, smoothstep, step, uv, vec2, vec3 } from 'three/tsl';
 import { vnoise, type FxUniforms } from './common';
+import { spriteAtlasNode, SPRITE_GROUPS } from './art';
 
 /**
  * Nét cọ Thủy Mặc (kế hoạch VFX Thủy Mặc, PR1): một dải phẳng (`brushGeometry`) tô bằng TSL, hòa trộn THƯỜNG (mực nhân lên giấy, không cộng sáng).
  * Một material `brush` dùng chung cho mọi nét; hình dải dựng một lần, gộp draw call theo lưới.
  *
  * UV: `u` dọc nét từ đầu (0) tới đuôi (1), `v` ngang nét 0..1 (tâm 0,5).
- * Tham số theo lưới: `fxA` = (đầu quét 0..1,06, ngưỡng tan giấy 0..1,1, seed, độ khô 0..1; 0 = mặc định 0,6),
+ * Tham số theo lưới: `fxA` = (đầu quét 0..1,06, ngưỡng tan giấy 0..1,1, seed, ±(ô vân cọ + 1); 0 = hình thủ tục),
  * `fxB` = (màu viền mực rgb, độ rách 0..1). Màu thân = `color`; viền mực đậm hơn (mực dồn ở mép như loang).
  *
  * Bốn phần: (1) hình dải: đầu nặng, đuôi thon, mép rách theo nhiễu; (2) vân cọ khô: sợi dọc nét, đứt nhiều dần về đuôi;
@@ -17,10 +18,12 @@ import { vnoise, type FxUniforms } from './common';
 /** Màu kim tuyến (#B6A15A) và lõi ngà (#FFF7E0), tuyến tính (khớp `vfxPalette`). */
 const GOLD = new THREE.Color(0xb6a15a);
 const IVORY = new THREE.Color(0xfff7e0);
+/** Phần chiều cao ô nét cọ mà dải thấy được (0,5 = nửa ô): bằng BRUSH_WIDTH nên vân cọ không bị méo (ô vuông, dải rộng 0,5 chiều dài). */
+export const BRUSH_TEX_V = 0.5;
 /** Độ khô mặc định khi `fxA.w` = 0. */
 export const BRUSH_DRY = 0.6;
 /** Bề rộng dải so với chiều dài (ở scale 1). */
-export const BRUSH_WIDTH = 0.34;
+export const BRUSH_WIDTH = 0.5;
 
 const sstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -92,7 +95,20 @@ export function brushNodes(U: FxUniforms): { color: unknown; opacity: unknown } 
   const head = U.a.x;
   const erode = U.a.y;
   const seed = U.a.z;
-  const dryAmt = select(U.a.w.greaterThan(0.001), U.a.w, float(BRUSH_DRY));
+  // Chế độ vân cọ vẽ tay: `fxA.w` = ±(chỉ số ô + 1) trong atlas `tm` (âm = đảo, đầu nặng ở mũi tiến u = 1); 0 = hình thủ tục.
+  const SPRITE_COLS = SPRITE_GROUPS.tm.cols;
+  const SPRITE_ROWS = SPRITE_GROUPS.tm.rows;
+  const aw = abs(U.a.w);
+  const hasTex = step(0.5, aw);
+  const rev = step(U.a.w, -0.5);
+  const cellK = max(aw.sub(1), 0);
+  const cCol = cellK.sub(floor(cellK.div(SPRITE_COLS)).mul(SPRITE_COLS));
+  const cRow = floor(cellK.div(SPRITE_COLS));
+  const uTex = mix(u, float(1).sub(u), rev).mul(0.94).add(0.03);
+  const vTex = v.sub(0.5).mul(BRUSH_TEX_V / 0.5 / 2).add(0.5);
+  const texS = spriteAtlasNode('tm').sample(vec2(uTex.add(cCol).div(SPRITE_COLS), vTex.add(float(SPRITE_ROWS - 1).sub(cRow)).div(SPRITE_ROWS)));
+  const texMask = texS.a;
+  const dryAmt = float(BRUSH_DRY);
   const rag = U.b.w;
   const one = float(1);
   const rim = U.b.xyz;
@@ -122,18 +138,22 @@ export function brushNodes(U: FxUniforms): { color: unknown; opacity: unknown } 
   const gold = mix(float(0), alive.mul(one.sub(smoothstep(erode, erode.add(0.06), e))), hasErode);
 
   // (4) Màu: mực dồn ở mép (viền đậm hơn thân), lõi ngà ngắn ở đầu nét lúc mới trúng, đường kim tuyến ở rìa tan.
-  const edgeDark = smoothstep(0.45, 0.95, d.div(max(prof, 0.05))).mul(0.8);
+  const edgeDarkProc = smoothstep(0.45, 0.95, d.div(max(prof, 0.05))).mul(0.8);
+  // Vân cọ: chỗ mực dày (mặt nạ cao) ngả sang màu viền đậm, chỗ mỏng giữ màu thân.
+  const edgeDark = mix(edgeDarkProc, smoothstep(0.3, 0.95, texMask).mul(0.75), hasTex);
   let color = mix(U.color, rim, edgeDark);
+  const coreShape = mix(one.sub(smoothstep(0, 0.45, d.div(max(prof, 0.05)))), smoothstep(0.55, 1, texMask), hasTex);
   const core = one
     .sub(U.k)
     .pow(3)
-    .mul(one.sub(smoothstep(0, 0.45, d.div(max(prof, 0.05)))))
+    .mul(coreShape)
     .mul(smoothstep(0, 0.12, u))
     .mul(one.sub(smoothstep(0.35, 0.7, u)));
   color = mix(color, vec3(IVORY.r, IVORY.g, IVORY.b), min(core.mul(0.9), 0.9));
   color = mix(color, vec3(GOLD.r, GOLD.g, GOLD.b), min(gold.mul(1.4), 1));
 
   const trail = smoothstep(head.sub(0.9), head, u).mul(0.3).add(0.7);
-  const opacity = U.opacity.mul(reveal).mul(edgeIn).mul(dry).mul(max(alive, gold.mul(0.9))).mul(trail);
+  const opProc = edgeIn.mul(dry);
+  const opacity = U.opacity.mul(reveal).mul(mix(opProc, smoothstep(0.03, 0.5, texMask).mul(one.sub(smoothstep(0.92, 1.0, uTex.sub(0.03).div(0.94)))), hasTex)).mul(max(alive, gold.mul(0.9))).mul(trail);
   return { color: min(color, U.maxHdr), opacity: min(opacity, 1) };
 }

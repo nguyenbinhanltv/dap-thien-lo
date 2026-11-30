@@ -38,7 +38,7 @@
   "silhouette": "nét cọ mảnh lao thẳng rồi vòng về bằng cung khô, loang nhỏ ở điểm trúng",
   "standard": 2,
   "materials": [
-    "smoke",
+    "sprite",
     "particles"
   ]
 }

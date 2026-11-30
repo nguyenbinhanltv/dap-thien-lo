@@ -183,7 +183,7 @@ describe('V3: Hộ pháp + Đan sư', () => {
 describe('V4: pháp tướng', () => {
   it('3 chiêu tối thượng có pháp tướng + kéo camera (≤ 0,4), đúng hình theo nhánh', () => {
     const want: Record<string, string> = {
-      skl_van_kiem_quy_tong: 'brush',
+      skl_van_kiem_quy_tong: 'brush_arc',
       skl_kim_cuong_bat_hoai: 'sprite',
       skl_hoi_thien_dan_lo: 'sprite',
     };
@@ -206,7 +206,7 @@ describe('V4: pháp tướng', () => {
           (e.shape === 'dragon' ||
             e.shape === 'dragon_sword' ||
             e.shape === 'card' ||
-            (id === 'skl_van_kiem_quy_tong' && e.shape === 'brush') ||
+            (id === 'skl_van_kiem_quy_tong' && (e.shape === 'brush' || e.shape === 'brush_arc')) ||
             (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
       );
       expect(big.length).toBeGreaterThan(0);
@@ -275,7 +275,7 @@ describe('Kiếm Khí Trảm VS-1 (chiêu mẫu phong cách mới)', () => {
     const shapes = new Set(ev.flatMap((e) => (e.type === 'mesh' ? [e.shape] : [])));
     // Thủy Mặc (30/11): nhát cung bằng nét cọ `brush_arc` + loang mực `smoke` thay vết chém toon + flipbook.
     expect(shapes.has('brush_arc')).toBe(true);
-    expect(shapes.has('smoke')).toBe(true);
+    expect(shapes.has('sprite')).toBe(true);
     expect(shapes.has('spike')).toBe(false);
     const types = new Set(ev.map((e) => e.type));
     for (const t of ['soundAt', 'hitstop', 'shake', 'camera']) expect(types.has(t as 'soundAt'), t).toBe(true);

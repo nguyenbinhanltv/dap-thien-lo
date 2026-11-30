@@ -38,7 +38,7 @@
   "silhouette": "nhát cọ ngang rất rộng quét qua bầy, nét mảnh theo sau, loang dài",
   "standard": 2,
   "materials": [
-    "smoke",
+    "sprite",
     "particles"
   ]
 }
