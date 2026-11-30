@@ -1,0 +1,104 @@
+{
+  "skill": "fx_summon_kiem_dan_ban_menh",
+  "trigger": "fx",
+  "fxKind": "~summon_kiem_dan_ban_menh",
+  "palette": "lac_kiem_quyet",
+  "events": [
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_fly",
+      "billboard": true,
+      "t": 0,
+      "dur": 1.7,
+      "at": "self",
+      "offset": [
+        0,
+        0.4,
+        0
+      ],
+      "scale": 1.2,
+      "scaleTo": 1.2,
+      "sweep": 0,
+      "erodeFrom": 0.8,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.95,
+      "tier": 0,
+      "seed": 1000
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0,
+      "dur": 1.7,
+      "at": "self",
+      "sweep": 0.2,
+      "erodeFrom": 0.7,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.6,
+      "tier": 1,
+      "seed": 1001,
+      "sprite": "tm_brush_6",
+      "rev": true,
+      "scale": [
+        1.6,
+        1,
+        2.4
+      ],
+      "offset": [
+        0,
+        0.3,
+        -1.6
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 1.7,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        186
+      ],
+      "scale": 0.72,
+      "scaleTo": 0.9,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.22,
+      "tier": 0,
+      "seed": 1002
+    },
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": 0.1,
+      "n": 2,
+      "speed": 1,
+      "spread": 1,
+      "life": 0.9,
+      "size": 0.035,
+      "at": "self",
+      "offset": [
+        0,
+        0.4,
+        0
+      ],
+      "tone": "accent",
+      "grav": 1.5,
+      "tier": 1
+    }
+  ]
+}
