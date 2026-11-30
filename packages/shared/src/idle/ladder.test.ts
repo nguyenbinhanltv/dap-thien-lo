@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_PUSH_LOSSES, AUTO_PUSH_WINS, autoPushStep, IDLE_C, newCharState, parseIdleMsg, tabLocks, type IdleStageDef } from '../index';
+import { AUTO_PUSH_LOSSES, AUTO_PUSH_WINS, autoPushStep, IDLE_C, newCharState, parseIdleMsg, pushCeiling, tabLocks, type IdleStageDef } from '../index';
 
 const stage = { id: 's1', tiers: 20 } as IdleStageDef;
 const data = { bosses: [] };
@@ -60,17 +60,31 @@ describe('khóa tab và giao thức mới', () => {
   });
 
   it('parse milestone/scan/auto/seen: miền giá trị chặt', () => {
-    expect(parseIdleMsg(IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', kind: 'boss', x: 1 })).toEqual({ t: IDLE_C.MILESTONE, reqId: 1, stage: 'ai_nk_1', kind: 'boss' });
+    expect(parseIdleMsg(IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', tier: 0, x: 1 })).toEqual({ t: IDLE_C.MILESTONE, reqId: 1, stage: 'ai_nk_1', tier: 0 });
     expect(parseIdleMsg(IDLE_C.SCAN, { reqId: 1, boss: 'ac_nk_1' })).toEqual({ t: IDLE_C.SCAN, reqId: 1, boss: 'ac_nk_1' });
-    expect(parseIdleMsg(IDLE_C.AUTO, { reqId: 1, push: false })).toEqual({ t: IDLE_C.AUTO, reqId: 1, push: false });
+    expect(parseIdleMsg(IDLE_C.AUTO, { reqId: 1, on: false })).toEqual({ t: IDLE_C.AUTO, reqId: 1, on: false });
     expect(parseIdleMsg(IDLE_C.SEEN, { reqId: 1, what: 'bp' })).toEqual({ t: IDLE_C.SEEN, reqId: 1, what: 'bp' });
     for (const [t, p] of [
-      [IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', kind: 't30' }],
-      [IDLE_C.MILESTONE, { reqId: 1, stage: '../x', kind: 't10' }],
+      [IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', tier: 99 }],
+      [IDLE_C.MILESTONE, { reqId: 1, stage: '../x', tier: 10 }],
       [IDLE_C.SCAN, { reqId: 1, boss: 5 }],
-      [IDLE_C.AUTO, { reqId: 1, push: 'true' }],
+      [IDLE_C.AUTO, { reqId: 1, on: 'true' }],
       [IDLE_C.SEEN, { reqId: 1, what: 'all' }],
     ] as const)
       expect(parseIdleMsg(t, p)).toBeNull();
+  });
+});
+
+describe('pushCeiling', () => {
+  it('chặn ở Tầng cổng Ải Chủ chưa hạ', () => {
+    const st = newCharState('kiem_tu', 0);
+    st.best.s1 = 12;
+    const d = { bosses: [{ id: 'b10', stage: 's1', tier: 10 }, { id: 'b20', stage: 's1', tier: 20 }] } as never;
+    expect(pushCeiling(st, d, stage)).toBe(10);
+    st.bossDone = ['b10'];
+    expect(pushCeiling(st, d, stage)).toBe(13);
+    st.best.s1 = 25;
+    st.bossDone = ['b10', 'b20'];
+    expect(pushCeiling(st, d, stage)).toBe(20);
   });
 });

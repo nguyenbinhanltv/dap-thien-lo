@@ -7,17 +7,15 @@ import {
   applyReward,
   autoOf,
   autoPushStep,
+  pushCeiling,
   badgesOf,
   bossAt,
   claimMilestone,
-  MILESTONE_KINDS,
-  milestoneState,
+  claimedTiers,
   newBlueprints,
   scanBoss,
   scanReward,
   tabLocks,
-  type MilestoneKind,
-  type MilestoneState,
   canEnter,
   forgeOnce,
   kmUpgrade,
@@ -58,7 +56,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
 import { IDLE_ORES } from '@dtl/content/idle';
 import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves, towerBattle } from '@dtl/content/idle-build';
-import { lcOf } from '@dtl/content/idle-measure';
+import { bossPower, lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
@@ -66,6 +64,8 @@ import type { IdleCommitKind, IdleStore } from './store';
 const ORE_BY_REALM: readonly string[] = IDLE_ORES.slice().sort((a, b) => a.realm - b.realm).map((o) => o.id);
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
+/** Thu Hoạch offline với Tự Đẩy Tầng: chỉ lên Tầng khi xác suất thắng ≥ ngưỡng này (điểm cân bằng của luật 3 thắng lên / 2 thua lùi). */
+export const PUSH_WIN_PROB = 0.62;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
 export const BOSS_COOLDOWN_MS = 10_000;
 const REQ_KEEP = 64;
@@ -256,12 +256,13 @@ export class IdleService {
       ...(st.ult ? { ult: st.ult } : {}),
       best: st.best,
       bossDone: st.bossDone,
-      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier, streak: { win: autoOf(st).w, lose: autoOf(st).l } } : null,
       pathLocked: !isFreshIdleChar(st),
       pathChange: { options: [...IDLE_PATHS], free: isFreshIdleChar(st), cost: 0 },
       tower: this.towerView(s),
-      milestones: this.milestonesView(st),
-      auto: { ...autoOf(st) },
+      stageMilestones: this.milestonesView(st),
+      autoPush: autoOf(st).push,
+      bossLc: this.bossLc(),
       tickets: st.tickets ?? 0,
       locks: tabLocks(st),
       badges: badgesOf(st, this.deps.data, s.harvestPending),
@@ -271,13 +272,16 @@ export class IdleService {
     };
   }
 
-  private milestonesView(st: IdleCharState): Record<string, Record<MilestoneKind, MilestoneState>> {
-    const out: Record<string, Record<MilestoneKind, MilestoneState>> = {};
-    for (const stage of this.deps.data.stages) {
-      if (!stageUnlocked(st, this.deps.data, stage)) continue;
-      out[stage.id] = Object.fromEntries(MILESTONE_KINDS.map((k) => [k, milestoneState(st, this.deps.data, stage, k)])) as Record<MilestoneKind, MilestoneState>;
-    }
+  private milestonesView(st: IdleCharState): Record<string, number[]> {
+    const out: Record<string, number[]> = {};
+    for (const stage of this.deps.data.stages) if (stageUnlocked(st, this.deps.data, stage)) out[stage.id] = claimedTiers(st, stage.id);
     return out;
+  }
+
+  private bossLcCache?: Record<string, number>;
+  /** Lực chiến mọi Ải Chủ: tính một lần (dữ liệu tĩnh). */
+  private bossLc(): Record<string, number> {
+    return (this.bossLcCache ??= Object.fromEntries(this.deps.data.bosses.map((b) => [b.id, bossPower(b.id)])));
   }
 
   // ---- ý định ----
@@ -411,11 +415,12 @@ export class IdleService {
         return none(ok(rid));
       case IDLE_C.MILESTONE: {
         const stage = this.stage(msg.stage);
-        if (!stage) return none(fail(rid, 'locked'));
+        if (!stage) return none(fail(rid, 'ms_bad'));
+        if (!stageUnlocked(s.st, this.deps.data, stage)) return none(fail(rid, 'locked'));
         const next = structuredClone(s.st);
         const before = snapshot(next);
         const leveledFrom = next.level;
-        const r = claimMilestone(next, this.deps.data, stage, msg.kind, makeRng(this.seedOf('milestone', s.charId, s.st.seq, stage.id, msg.kind)), ORE_BY_REALM, ITEM_SYS);
+        const r = claimMilestone(next, this.deps.data, stage, msg.tier, makeRng(this.seedOf('milestone', s.charId, s.st.seq, stage.id, msg.tier)), ORE_BY_REALM, ITEM_SYS);
         if (r !== 'ok') return none(fail(rid, r));
         levelUp(next, this.gates);
         next.lastReq = rid;
@@ -445,9 +450,9 @@ export class IdleService {
       }
       case IDLE_C.AUTO: {
         const cur = autoOf(s.st);
-        if (cur.push === msg.push) return none(ok(rid));
+        if (cur.push === msg.on) return none(ok(rid));
         const next = structuredClone(s.st);
-        next.auto = { push: msg.push, w: 0, l: 0 };
+        next.auto = { push: msg.on, w: 0, l: 0 };
         next.lastReq = rid;
         if (!this.apply(s, 'auto', next, {})) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
@@ -733,6 +738,16 @@ export function farmProfile(st: IdleCharState, data: IdleData, seedOf: (...p: (s
   let tier = Math.min(farm.tier, stage.tiers);
   let p = probe(tier);
   let fellBack = false;
+  // Tự Đẩy Tầng (bật): lên Tầng theo trần đang cho phép khi còn thắng đủ (cân bằng của luật thắng 3 lên / thua 2 lùi ≈ tỉ lệ thắng 0,62).
+  if (autoOf(st).push && p.winProb >= PUSH_WIN_PROB) {
+    const ceiling = pushCeiling(st, data, stage);
+    for (let t = tier + 1; t <= ceiling; t++) {
+      const q = probe(t);
+      if (q.winProb < PUSH_WIN_PROB) break;
+      tier = t;
+      p = q;
+    }
+  }
   if (p.winProb < 0.5) {
     for (let t = tier - 1; t >= 1; t--) {
       const q = probe(t);

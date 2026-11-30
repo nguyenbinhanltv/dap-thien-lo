@@ -1,21 +1,20 @@
 // Thang Ải (U3): Mốc Thưởng, Tự Đẩy Tầng, Quét Ải, khóa tab, chấm báo. Hàm thuần theo `IdleCharState` — server quyết định, client chỉ đọc kết quả qua view.
 // SSOT: docs/handbook/idle-design.md; đề xuất UI/UX `idle-uiux-proposal.md` mục 4.3–4.4.
-import { applyReward, bestBlueprint, bpLevel, canEnter, forgeCost, kmCap, kmCost, type IdleCharState } from './economy';
+import { applyReward, bestBlueprint, bpLevel, forgeCost, kmCap, kmCost, type IdleCharState } from './economy';
 import { TOWER_MIN_LEVEL } from './tower';
 import type { IdleData } from './validate';
 import { MERIDIAN_LINES, type IdleBossDef, type IdleRewardDef, type IdleStageDef } from './types';
 
-/** Ba mốc cố định của mỗi Ải: Tầng 10, Tầng 20, hạ Ải Chủ cuối. */
-export const MILESTONE_KINDS = ['t10', 't20', 'boss'] as const;
-export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
-export const isMilestoneKind = (v: unknown): v is MilestoneKind => typeof v === 'string' && (MILESTONE_KINDS as readonly string[]).includes(v);
-export const milestoneId = (stage: string, kind: MilestoneKind): string => `${stage}:${kind}`;
+/** Các Tầng có Mốc Thưởng (cắt theo `stage.tiers`); mốc Ải Chủ cuối là Tầng 0. */
+export const MILESTONE_TIERS = [5, 10, 15, 20] as const;
+export const BOSS_MILESTONE = 0;
+export const milestoneId = (stage: string, tier: number): string => `${stage}:${tier}`;
 
 /** Vé Quét Ải: nguyên liệu `ve_quet` (sổ cái `mat`). Nguồn: Mốc Thưởng. 1 vé = 1 lượt quét một Ải Chủ đã hạ. */
 export const SCAN_TICKET_ID = 've_quet';
-export const MILESTONE_TICKETS: Record<MilestoneKind, number> = { t10: 1, t20: 1, boss: 3 };
-/** Số trận cày quy đổi trong một Mốc Thưởng (nhân phần thưởng Ải ở Tầng mốc). */
-export const MILESTONE_RUNS: Record<MilestoneKind, number> = { t10: 10, t20: 20, boss: 30 };
+export const MILESTONE_TICKETS: Record<number, number> = { 10: 1, 20: 1, 0: 3 };
+/** Số trận cày quy đổi (Linh Thạch + Khoáng) trong một Mốc Thưởng, ở Tầng mốc. */
+export const MILESTONE_RUNS = 10;
 
 /** Tự Đẩy Tầng: thắng liên tiếp bấy nhiêu trận thì lên 1 Tầng; thua liên tiếp bấy nhiêu thì lùi 1 Tầng. */
 export const AUTO_PUSH_WINS = 3;
@@ -30,9 +29,6 @@ export interface AutoPush {
 export const DEFAULT_AUTO: AutoPush = { push: true, w: 0, l: 0 };
 export const autoOf = (st: Pick<IdleCharState, 'auto'>): AutoPush => st.auto ?? DEFAULT_AUTO;
 
-/** Tầng mốc của Ải: `t10` ở Tầng 10, `t20` ở Tầng 20 (Ải ngắn hơn: tầng cuối). */
-export const milestoneTier = (stage: IdleStageDef, kind: MilestoneKind): number => (kind === 't10' ? Math.min(10, stage.tiers) : stage.tiers);
-
 /** Ải Chủ cuối của Ải (Tầng cao nhất). */
 export function finalBoss(data: Pick<IdleData, 'bosses'>, stageId: string): IdleBossDef | undefined {
   let best: IdleBossDef | undefined;
@@ -40,36 +36,66 @@ export function finalBoss(data: Pick<IdleData, 'bosses'>, stageId: string): Idle
   return best;
 }
 
-export function milestoneReached(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, kind: MilestoneKind): boolean {
-  if (kind === 'boss') {
+/** Các Tầng mốc của một Ải (mốc Chủ = 0 ở cuối nếu Ải có Ải Chủ). */
+export function milestoneTiers(data: Pick<IdleData, 'bosses'>, stage: IdleStageDef): number[] {
+  const t: number[] = MILESTONE_TIERS.filter((x) => x <= stage.tiers);
+  if (finalBoss(data, stage.id)) t.push(BOSS_MILESTONE);
+  return t;
+}
+
+export function milestoneReached(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, tier: number): boolean {
+  if (tier === BOSS_MILESTONE) {
     const b = finalBoss(data, stage.id);
     return !!b && st.bossDone.includes(b.id);
   }
-  return (st.best[stage.id] ?? 0) >= milestoneTier(stage, kind);
+  return (st.best[stage.id] ?? 0) >= tier;
 }
 
-export const milestoneClaimed = (st: Pick<IdleCharState, 'claimed'>, stage: string, kind: MilestoneKind): boolean => (st.claimed ?? []).includes(milestoneId(stage, kind));
+export const milestoneClaimed = (st: Pick<IdleCharState, 'claimed'>, stage: string, tier: number): boolean => (st.claimed ?? []).includes(milestoneId(stage, tier));
 
-/** Phần thưởng một Mốc: phần thưởng Ải ở Tầng mốc × số trận quy đổi (lấy mẫu có hạt ở `applyReward`). */
-export function milestoneReward(stage: IdleStageDef, kind: MilestoneKind): { reward: IdleRewardDef; times: number; scale: number; tickets: number } {
-  return { reward: stage.reward, times: MILESTONE_RUNS[kind], scale: Math.pow(stage.rewardGrowth, milestoneTier(stage, kind) - 1), tickets: MILESTONE_TICKETS[kind] };
+/** Các Tầng mốc đã nhận của một Ải (mốc Chủ = 0). */
+export function claimedTiers(st: Pick<IdleCharState, 'claimed'>, stage: string): number[] {
+  const pre = `${stage}:`;
+  return (st.claimed ?? []).filter((c) => c.startsWith(pre)).map((c) => Number(c.slice(pre.length)));
+}
+
+/**
+ * Phần thưởng một Mốc (không Tu Vi, không trang bị rơi): Linh Thạch + Khoáng ≈ `MILESTONE_RUNS` trận cày ở Tầng mốc;
+ * Tầng 20 thêm 2 mảnh Đồ Phổ, mốc Chủ thêm 1 mảnh (Đồ Phổ đầu tiên theo thứ tự id trong phần thưởng Ải). Kèm vé Quét.
+ */
+export function milestoneReward(stage: IdleStageDef, tier: number): { reward: IdleRewardDef; times: number; scale: number; shards: Record<string, number>; tickets: number } {
+  const { linhThach, ores, shards } = stage.reward;
+  const first = Object.keys(shards ?? {}).sort()[0];
+  const n = tier === 20 ? 2 : tier === BOSS_MILESTONE ? 1 : 0;
+  const at = tier === BOSS_MILESTONE ? stage.tiers : tier;
+  return {
+    reward: { ...(linhThach !== undefined ? { linhThach } : {}), ...(ores ? { ores } : {}) },
+    times: MILESTONE_RUNS,
+    scale: Math.pow(stage.rewardGrowth, at - 1),
+    shards: first && n ? { [first]: n } : {},
+    tickets: MILESTONE_TICKETS[tier] ?? 0,
+  };
 }
 
 /** Mốc của một Ải đang ở trạng thái nào. */
 export type MilestoneState = 'locked' | 'ready' | 'claimed';
-export function milestoneState(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, kind: MilestoneKind): MilestoneState {
-  if (milestoneClaimed(st, stage.id, kind)) return 'claimed';
-  return milestoneReached(st, data, stage, kind) ? 'ready' : 'locked';
+export function milestoneState(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, tier: number): MilestoneState {
+  if (milestoneClaimed(st, stage.id, tier)) return 'claimed';
+  return milestoneReached(st, data, stage, tier) ? 'ready' : 'locked';
 }
 
-/** Nhận một Mốc Thưởng (đổi `st` tại chỗ). Trả mã lỗi hoặc 'ok'. Không xét thứ tự: server kiểm trước khi gọi. */
-export function claimMilestone(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, kind: MilestoneKind, rng: () => number, oreByRealm: readonly string[], sys: Parameters<typeof applyReward>[1]): 'ok' | 'not_reached' | 'claimed' {
-  if (milestoneClaimed(st, stage.id, kind)) return 'claimed';
-  if (!milestoneReached(st, data, stage, kind)) return 'not_reached';
-  const m = milestoneReward(stage, kind);
+export type MilestoneErr = 'ms_bad' | 'ms_claimed' | 'ms_unreached';
+
+/** Nhận một Mốc Thưởng (đổi `st` tại chỗ). Trả mã lỗi hoặc 'ok'. */
+export function claimMilestone(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, tier: number, rng: () => number, oreByRealm: readonly string[], sys: Parameters<typeof applyReward>[1]): 'ok' | MilestoneErr {
+  if (!milestoneTiers(data, stage).includes(tier)) return 'ms_bad';
+  if (milestoneClaimed(st, stage.id, tier)) return 'ms_claimed';
+  if (!milestoneReached(st, data, stage, tier)) return 'ms_unreached';
+  const m = milestoneReward(stage, tier);
   applyReward(st, sys, m.reward, m.times, m.scale, rng, oreByRealm);
+  for (const [id, n] of Object.entries(m.shards)) st.shards[id] = (st.shards[id] ?? 0) + n;
   st.tickets = (st.tickets ?? 0) + m.tickets;
-  (st.claimed ??= []).push(milestoneId(stage.id, kind));
+  (st.claimed ??= []).push(milestoneId(stage.id, tier));
   return 'ok';
 }
 
@@ -92,6 +118,14 @@ export function scanBoss(st: IdleCharState, data: Pick<IdleData, 'bosses'>, boss
  * Bật: thắng 3 liên tiếp → lên Tầng (tối đa Tầng cao nhất đã thắng + 1, `canEnter`); thua 2 liên tiếp → lùi 1 Tầng (Tầng 1 thì dừng cày).
  * Tắt: giữ Tầng khi thắng; thua thì lùi/dừng ngay (hành vi cũ).
  */
+/** Tầng cao nhất cày được: thắng tới đâu + 1, chặn ở Tầng cổng của Ải Chủ chưa hạ (bội 10 / Tầng cuối). */
+export function pushCeiling(st: Pick<IdleCharState, 'best' | 'bossDone'>, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef): number {
+  const top = Math.min(stage.tiers, (st.best[stage.id] ?? 0) + 1);
+  let gate = Infinity;
+  for (const b of data.bosses) if (b.stage === stage.id && !st.bossDone.includes(b.id)) gate = Math.min(gate, b.tier);
+  return Math.min(top, gate);
+}
+
 export function autoPushStep(st: IdleCharState, data: Pick<IdleData, 'bosses'>, stage: IdleStageDef, won: boolean): 'up' | 'down' | 'stop' | null {
   const farm = st.farm;
   if (!farm) return null;
@@ -102,7 +136,7 @@ export function autoPushStep(st: IdleCharState, data: Pick<IdleData, 'bosses'>, 
     a.l = 0;
     if (a.push && a.w >= AUTO_PUSH_WINS) {
       a.w = 0;
-      if (canEnter(st, data, stage, farm.tier + 1)) {
+      if (farm.tier + 1 <= pushCeiling(st, data, stage)) {
         farm.tier++;
         change = 'up';
       }
@@ -168,10 +202,10 @@ export function newBlueprints(st: IdleCharState, data: Pick<IdleData, 'blueprint
   return data.blueprints.filter((b) => !seen.has(b.id) && bpLevel(b, st.shards[b.id] ?? 0) > 0).map((b) => b.id);
 }
 
-/** Số Mốc đang nhận được (mọi Ải đã mở). */
+/** Số Mốc đang nhận được (mọi Ải). */
 export function readyMilestones(st: IdleCharState, data: Pick<IdleData, 'bosses' | 'stages'>): number {
   let n = 0;
-  for (const s of data.stages) for (const k of MILESTONE_KINDS) if (milestoneState(st, data, s, k) === 'ready') n++;
+  for (const s of data.stages) for (const t of milestoneTiers(data, s)) if (milestoneState(st, data, s, t) === 'ready') n++;
   return n;
 }
 
