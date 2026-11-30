@@ -141,6 +141,8 @@ interface Flags {
   gameIdle: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
+  /** `?tmActor=2` (cùng Thủy Mặc): pilot tô quái bằng thang mực (render/style/thuymac/actorInk.ts). Mặc định tắt. */
+  tmActor2: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -165,6 +167,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
+  tmActor: { scope: 'test', doc: '=2: pilot quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). Mặc định theo VITE_DEFAULT_GAME: bản pnpm build = idle (apps/client/.env.production), dev = tắt, game cũ vẫn chạy' },
   labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
@@ -262,6 +265,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     labuiV2: q.get('labui') === 'v2',
     gameIdle: (q.get('game') ?? defaultGame) === 'idle',
     idleMock: q.get('idle') === 'mock',
+    tmActor2: q.get('tmActor') === '2' && style === 'thuymac',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),
