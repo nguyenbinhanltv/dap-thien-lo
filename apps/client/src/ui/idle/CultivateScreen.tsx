@@ -9,11 +9,12 @@ import { type KmMode, KM_STAT, buyKm, groupStats, kmGreedy, kmPreview, kmRows } 
 import { GATES, IDLE_DATA } from './model';
 import { PathLine } from './PathPicker';
 import { TacticsPanel } from './TacticsPanel';
+import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
 import './cultivate.css';
 
-export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path';
-const TABS: CultivateTab[] = ['stat', 'km', 'gear', 'tactic', 'path'];
+export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path' | 'comp';
+const TABS: CultivateTab[] = ['stat', 'km', 'gear', 'tactic', 'path', 'comp'];
 const KM_ICON: Record<keyof IdleMeridian, TmIconName> = { cong: 'sword', thu: 'seal', menh: 'user' };
 const MODES: KmMode[] = [1, 10, 'max'];
 
@@ -88,9 +89,9 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       </section>
 
       <div className="cu-tabs" role="tablist" aria-label={term('cultivate')}>
-        {TABS.map((id) => (
-          <BrushButton key={id} variant="text" size="s" selected={tab === id} onClick={() => setTab(id)} data-testid={'idle-cult-' + id}>
-            {id === 'stat' ? I('cult.tab.stat') : id === 'km' ? term('meridian') : id === 'gear' ? I('tab.build') : id === 'tactic' ? term('tactic') : I('cult.tab.path')}
+        {TABS.filter((id) => id !== 'comp' || (api.compSet && v.companion)).map((id) => (
+          <BrushButton key={id} variant="text" size="s" selected={tab === id} dot={id === 'comp' && !!v.badges?.companion} dotLabel={I('dot.label')} onClick={() => setTab(id)} data-testid={'idle-cult-' + id}>
+            {id === 'stat' ? I('cult.tab.stat') : id === 'km' ? term('meridian') : id === 'gear' ? I('tab.build') : id === 'tactic' ? term('tactic') : id === 'comp' ? I('cult.tab.comp') : I('cult.tab.path')}
           </BrushButton>
         ))}
       </div>
@@ -205,6 +206,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'tactic' && <TacticsPanel api={api} />}
+      {tab === 'comp' && <CompanionPanel api={api} />}
 
       {tab === 'path' && (
         <section className="cu-path">
