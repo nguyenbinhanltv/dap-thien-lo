@@ -12,8 +12,9 @@ const ring = (o) => sh('sh_ring', { billboard: false, rot: [0, 0, 0], offset: [0
 const bolt = (o) => sh('sh_bolt', { billboard: true, at: 'target', ...o });
 
 
+// Giữ sprite: skl_bao_nhan (cung nhỏ thế quyền: bản shader 'chìm vào nền' 12–13% < ngưỡng 13%, bản sprite 17%).
 // ---- Bộ chuyển tự động (nhóm Lôi/Đao/Kiếm...): mỗi mesh vẽ tay -> hình shader; sprite loang lớn/nứt/hiện thân GIỮ NGUYÊN ----
-const KEEP_SPRITE = /^tm_(crack|cleft|tear|poly|ink|stain|seal|fig)/; // nứt đất, giấy xé, hiện thân...: giữ sprite Codex
+const KEEP_SPRITE = /^tm_(crack|cleft|tear|poly|ink|stain|seal|fig|sword|splat|arc)/; // nứt đất, giấy xé, hiện thân...: giữ sprite Codex
 /** Đổi một mesh vẽ tay thành hình shader tương đương; trả null nếu giữ nguyên. */
 function convertOne(e, mode) {
   if (e.type !== 'mesh') return null;
@@ -24,12 +25,8 @@ function convertOne(e, mode) {
   const s0 = Array.isArray(e.scale) ? e.scale[0] : (e.scale ?? 1);
   const sT = e.scaleTo === undefined ? undefined : Array.isArray(e.scaleTo) ? e.scaleTo[0] : e.scaleTo;
   const k = (v, f) => (v === undefined ? undefined : Math.round(v * f * 100) / 100);
-  if (e.shape === 'brush_arc') return sh('sh_arc', { ...base, scale: k(s0, 0.62), scaleTo: k(sT, 0.62), seed: seed++ });
-  if (e.shape === 'brush') {
-    // nét thẳng nằm đất (đã quay theo rot[1]) -> cung rất thoải
-    const len = Array.isArray(e.scale) ? e.scale[2] : s0;
-    return sh('sh_arc', { ...base, scale: k(len, 0.55), scaleTo: undefined, seed: seed++ });
-  }
+  if (e.shape === 'brush_arc') return sh('sh_arc', { ...base, alpha: Math.min(1, (e.alpha ?? 0.9) * 1.2), scale: k(s0, 0.72), scaleTo: k(sT, 0.72), seed: seed++ });
+  // nét thẳng `brush`: GIỮ sprite (đo 30/11: cung thoải bằng shader mảnh và mờ hơn nét cọ vẽ tay trên nền tối)
   if (e.shape === 'sprite' && /^tm_brush/.test(e.sprite ?? '')) {
     if (!e.billboard) return sh('sh_arc', { ...base, scale: k(s0 * 1.4, 0.62), scaleTo: undefined, seed: seed++ });
     // nét đứng/chéo quay mặt camera -> tia (đường gấp khúc): rộng ~0,6, dài ~1,5 lần nửa cạnh sprite
@@ -78,6 +75,7 @@ const SPEC = {
   }),
 };
 
+for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_van_kiem_quy_tong', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('arc');
 for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
