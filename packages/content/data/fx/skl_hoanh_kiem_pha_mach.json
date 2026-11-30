@@ -234,13 +234,13 @@
         0,
         292
       ],
-      "scale": 4.2,
-      "scaleTo": 5.25,
+      "scale": 3.6,
+      "scaleTo": 4.5,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.7,
+      "alpha": 0.38,
       "tier": 0,
       "seed": 1004
     },
@@ -284,7 +284,7 @@
       "at": "ahead",
       "offset": [
         0,
-        0.05,
+        0.3,
         6
       ],
       "rot": [
@@ -292,13 +292,13 @@
         0,
         38
       ],
-      "scale": 3.84,
-      "scaleTo": 4.8,
+      "scale": 3.36,
+      "scaleTo": 4.2,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.4,
       "tier": 0,
       "seed": 1006
     }

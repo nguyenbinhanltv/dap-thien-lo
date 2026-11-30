@@ -32,23 +32,23 @@ const SPEC = {
     brushStroke({ arc: true, sprite: 'tm_brush_4', t: 0.16, dur: 0.5, at: 'target', offset: [0, 0.9, 0], rot: [0, 160, 0], scale: 4, alpha: 0.7, sweep: 0.5, erodeFrom: 0.2, tier: 1 }),
     standSprite('tm_splat', { t: 0, dur: 0.5, offset: [0, 1.1, 0], size: 2.6, alpha: 0.9, erodeFrom: 0.3 }),
     goldFleck({ offset: [0, 1.1, 0], n: 6 }),
-    inkBloom({ t: 0.16, r: 1.3, alpha: 0.6 }),
+    inkBloom({ t: 0.16, r: 1.2, alpha: 0.4 }),
   ],
   // Hoành Kiếm Phá Mạch: nhát ngang rất rộng (hai vân cọ song song) quét qua cả bầy + loang dài.
   skl_hoanh_kiem_pha_mach: () => [
     ...brushTriplet({ tex: 'tm_brush_5', arc: true, at: 'ahead', offset: [0, 0.4, 2], rot: [0, 0, -6], scale: 10, scaleTo: 13, hit: { at: 'ahead', offset: [0, 1.2, 6] } }),
     tline(1, { len: 12, wid: 1.4, t: 0.02, dur: 0.4, at: 'ahead', offset: [0, 0.6, 1], sweep: 0.4, erodeFrom: 0.4, alpha: 0.65, tier: 1, move: { to: 'ahead', ahead: 12, ease: 'out' } }),
-    inkBloom({ t: 0.16, at: 'ahead', offset: [0, 0.05, 6], r: 3.2, alpha: 0.6 }),
+    inkBloom({ t: 0.16, at: 'ahead', offset: [0, 0.3, 6], r: 2.8, alpha: 0.4 }),
   ],
   // Thiên Kiếm Vũ: mưa nét cọ rơi cả vùng (đầu giọt mực hướng xuống); mỗi nét một chấm loang.
   skl_thien_kiem_vu: () => {
-    const ev = [inkBloom({ t: -0.3, at: 'area', offset: [0, 0.05, 0], r: 0.12, alpha: 0.3, fit: 'area' }), coreFlash({ t: 0.35, at: 'area', offset: [0, 1.2, 0], scale: 2.2 })];
+    const ev = [inkBloom({ t: -0.3, at: 'area', offset: [0, 0.3, 0], r: 0.12, alpha: 0.3, fit: 'area' }), coreFlash({ t: 0.35, at: 'area', offset: [0, 1.2, 0], scale: 2.2 })];
     const spots = [[0, 0], [0.5, 0.3], [-0.45, 0.35], [0.25, -0.5], [-0.3, -0.45], [0.7, -0.15], [-0.7, 0.05]];
     spots.forEach(([x, z], i) => {
       const t = 0.1 + i * 0.07;
       ev.push(
         standSprite('tm_sword', { t, dur: 0.34, at: 'area', offset: [x * 5, 11, z * 5], size: 5.2, alpha: 0.95, erodeFrom: 0.75, tone: i % 2 ? 'body' : 'shadow', move: { to: 'area', ease: 'in', offset: [x * 5, 2.7, z * 5] } }),
-        inkBloom({ t: t + 0.26, at: 'area', offset: [x * 5, 0.05, z * 5], r: 0.55, alpha: 0.6 }),
+        inkBloom({ t: t + 0.26, at: 'area', offset: [x * 5, 0.3, z * 5], r: 0.5, alpha: 0.4 }),
       );
     });
     ev.push(splatter({ t: 0.4, at: 'area', offset: [0, 0.6, 0], n: 28, speed: 6 }), goldFleck({ t: 0.4, at: 'area', offset: [0, 1.2, 0], n: 14, speed: 4 }));
@@ -56,7 +56,7 @@ const SPEC = {
   },
   // Vạn Kiếm Quy Tông (ult): vòng phi kiếm đầu giọt mực xoáy hội tụ về tâm (như concept), một thanh kiếm mực giáng xuống, đất nứt giấy xé + loang.
   skl_van_kiem_quy_tong: () => {
-    const ev = [inkBloom({ t: -0.55, at: 'area', offset: [0, 0.05, 0], r: 1.4, alpha: 0.35 })];
+    const ev = [inkBloom({ t: -0.55, at: 'area', offset: [0, 0.3, 0], r: 1.2, alpha: 0.2 })];
     const N = 12;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
@@ -67,14 +67,13 @@ const SPEC = {
       );
     }
     ev.push(
-      standSprite('tm_sword', { t: -0.4, dur: 0.42, at: 'area', offset: [0, 10, 0], size: 7, alpha: 0.98, erodeFrom: 0.97, tone: 'body', move: { to: 'area', ease: 'in', offset: [0, 3.6, 0] } }),
-      standSprite('tm_sword', { t: 0.02, dur: 0.9, at: 'area', offset: [0, 3.6, 0], size: 7, alpha: 0.98, erodeFrom: 0.5, tone: 'body' }),
+      standSprite('tm_sword', { t: -0.4, dur: 0.42, at: 'area', offset: [0, 8, 0], size: 4.6, alpha: 0.98, erodeFrom: 0.97, tone: 'shadow', move: { to: 'area', ease: 'in', offset: [0, 2.4, 0] } }),
+      standSprite('tm_sword', { t: 0.02, dur: 0.75, at: 'area', offset: [0, 2.4, 0], size: 4.6, alpha: 0.98, erodeFrom: 0.2, tone: 'shadow' }),
       coreFlash({ t: 0.03, at: 'area', offset: [0, 1.5, 0], scale: 3 }),
-      groundSprite('tm_tear', { t: 0.04, dur: 1, at: 'area', size: 9, alpha: 0.9, yaw: 20 }),
-      groundSprite('tm_tear', { t: 0.06, dur: 1, at: 'area', size: 5.5, alpha: 0.8, yaw: 130 }),
-      inkBloom({ t: 0.05, at: 'area', offset: [0, 0.05, 0], r: 3.4, alpha: 0.7 }),
-      inkBloom({ t: 0.22, at: 'area', offset: [0, 0.05, 0], r: 2.4, alpha: 0.45, dur: 1 }),
-      standSprite('tm_splat', { t: 0, dur: 0.6, at: 'area', offset: [0, 1.4, 0], size: 7, alpha: 0.9 }),
+      groundSprite('tm_tear', { t: 0.04, dur: 1, at: 'area', size: 6, alpha: 0.6, yaw: 20 }),
+      groundSprite('tm_tear', { t: 0.06, dur: 1, at: 'area', size: 3.6, alpha: 0.5, yaw: 130 }),
+      inkBloom({ t: 0.05, at: 'area', offset: [0, 0.3, 0], r: 1.8, alpha: 0.3 }),
+      inkBloom({ t: 0.22, at: 'area', offset: [0, 0.3, 0], r: 1.2, alpha: 0.18, dur: 1 }),
       splatter({ t: 0, at: 'area', offset: [0, 1, 0], n: 36, speed: 8, life: 0.5, size: 0.08 }),
       goldFleck({ t: 0.02, at: 'area', offset: [0, 1.5, 0], n: 18, speed: 5, life: 0.7, size: 0.035 }),
     );
@@ -96,7 +95,7 @@ const VARIANTS = {
     ],
   }),
   skl_thien_kiem_vu: () => ({
-    wide: [inkBloom({ t: 0.2, dur: 0.8, at: 'area', offset: [0, 0.05, 0], r: 0.4, alpha: 0.4, fit: 'area' })],
+    wide: [inkBloom({ t: 0.2, dur: 0.8, at: 'area', offset: [0, 0.3, 0], r: 0.4, alpha: 0.4, fit: 'area' })],
     focus: [standSprite('tm_sword', { t: 0.2, dur: 0.6, at: 'area', offset: [0, 7, 0], size: 10, alpha: 0.95, erodeFrom: 0.6, tone: 'shadow', move: { to: 'area', ease: 'in', offset: [0, 4.5, 0] } }), coreFlash({ t: 0.6, at: 'area', offset: [0, 1.2, 0], scale: 2 })],
   }),
 };
