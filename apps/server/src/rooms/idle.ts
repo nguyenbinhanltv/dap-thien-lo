@@ -25,10 +25,20 @@ interface ClientData {
 /** Client đang giữ phiên của từng nhân vật (xuyên mọi room idle): một nhân vật chỉ một phiên. */
 const byChar = new Map<number, Client>();
 
+/** Thời gian (ms) của các nhịp bơm gần nhất, để đo tải (/health.idle.pump). */
+const pumpMs: number[] = [];
+let pumpMax = 0;
+export function idlePumpStats(): { n: number; p95: number; max: number } {
+  if (!pumpMs.length) return { n: 0, p95: 0, max: pumpMax };
+  const a = [...pumpMs].sort((x, y) => x - y);
+  return { n: a.length, p95: Number((a[Math.min(a.length - 1, Math.floor(a.length * 0.95))] ?? 0).toFixed(2)), max: Number(pumpMax.toFixed(2)) };
+}
+
 let pump: ReturnType<typeof setInterval> | null = null;
 function ensurePump(): void {
   if (pump) return;
   pump = setInterval(() => {
+    const t0 = performance.now();
     try {
       for (const { charId, battle } of idleService.tick()) {
         const c = byChar.get(charId);
@@ -43,6 +53,10 @@ function ensurePump(): void {
     } catch (e) {
       log.error('[idle] tick lỗi:', e);
     }
+    const dt = performance.now() - t0;
+    pumpMax = Math.max(pumpMax, dt);
+    pumpMs.push(dt);
+    if (pumpMs.length > 240) pumpMs.shift();
   }, PUMP_MS);
   pump.unref();
   idleService.onDrop = (charId) => {

@@ -13,7 +13,7 @@ describe('FxRunner.scheduleEvents', () => {
     const burst = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'burst')!;
     expect(burst.at).toBeCloseTo(tm.hitAt[0]! + burst.ev.t, 6);
     // Lưỡi liềm bắt đầu trước hitAt.
-    const cres = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'slash_thick')!;
+    const cres = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'brush_arc')!;
     expect(cres.at).toBeLessThan(tm.hitAt[0]!);
     // Đã sắp theo thời gian.
     for (let i = 1; i < s.length; i++) expect(s[i]!.at).toBeGreaterThanOrEqual(s[i - 1]!.at);
@@ -25,7 +25,7 @@ describe('FxRunner.scheduleEvents', () => {
     const high = scheduleEvents(evs, hit, 2);
     expect(low.length).toBeLessThan(high.length);
     expect(low.some((x) => x.ev.type === 'decal')).toBe(false);
-    expect(low.some((x) => x.ev.type === 'mesh' && x.ev.shape === 'slash_thick')).toBe(true);
+    expect(low.some((x) => x.ev.type === 'mesh' && x.ev.shape === 'brush_arc')).toBe(true);
     expect(low.some((x) => x.ev.type === 'hitstop')).toBe(true);
   });
 
@@ -183,7 +183,7 @@ describe('V3: Hộ pháp + Đan sư', () => {
 describe('V4: pháp tướng', () => {
   it('3 chiêu tối thượng có pháp tướng + kéo camera (≤ 0,4), đúng hình theo nhánh', () => {
     const want: Record<string, string> = {
-      skl_van_kiem_quy_tong: 'sprite',
+      skl_van_kiem_quy_tong: 'brush',
       skl_kim_cuong_bat_hoai: 'sprite',
       skl_hoi_thien_dan_lo: 'sprite',
     };
@@ -206,6 +206,7 @@ describe('V4: pháp tướng', () => {
           (e.shape === 'dragon' ||
             e.shape === 'dragon_sword' ||
             e.shape === 'card' ||
+            (id === 'skl_van_kiem_quy_tong' && e.shape === 'brush') ||
             (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
       );
       expect(big.length).toBeGreaterThan(0);
@@ -272,8 +273,9 @@ describe('Kiếm Khí Trảm VS-1 (chiêu mẫu phong cách mới)', () => {
   it('dùng hình thư viện, flipbook, âm đặt mốc và khựng/rung/fov (không còn gai spike phẳng)', () => {
     const ev = fxEventsFor(tl, -1);
     const shapes = new Set(ev.flatMap((e) => (e.type === 'mesh' ? [e.shape] : [])));
-    expect(shapes.has('slash_thick')).toBe(true);
-    expect(shapes.has('flip')).toBe(true);
+    // Thủy Mặc (30/11): nhát cung bằng nét cọ `brush_arc` + loang mực `smoke` thay vết chém toon + flipbook.
+    expect(shapes.has('brush_arc')).toBe(true);
+    expect(shapes.has('smoke')).toBe(true);
     expect(shapes.has('spike')).toBe(false);
     const types = new Set(ev.map((e) => e.type));
     for (const t of ['soundAt', 'hitstop', 'shake', 'camera']) expect(types.has(t as 'soundAt'), t).toBe(true);

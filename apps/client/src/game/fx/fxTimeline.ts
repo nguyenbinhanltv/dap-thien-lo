@@ -39,6 +39,7 @@ import {
 } from '../../render/vfx/isoFx';
 import { forgeDecalIndex, forgeFlipIndex } from '../../render/vfx/forgeTex';
 import { shapeGeometry, shapeKind, QUAD_XZ } from '../../render/vfx/fxShapes';
+import { brushPhase } from '../../render/vfx/brush';
 import { spriteCell, useSpriteGroup } from '../../render/vfx/art';
 import { procKind, procTileOf } from '../../render/vfx/procSprites';
 import {
@@ -775,7 +776,11 @@ export class FxRunner {
         ] as const) {
           if (!m) continue;
           const lag = isShade ? 0.04 : 0;
-          if (kind === 'toon') {
+          if (kind === 'brush') {
+            const ph = brushPhase(k, sweep, erodeFrom);
+            m.fxA.x = ph.head;
+            m.fxA.y = ph.erode;
+          } else if (kind === 'toon') {
             m.fxA.x = Math.min(1.06, Math.max(0, (k - lag) / Math.max(sweep, 1e-3)) * 1.06);
             m.fxA.y = sstep(erodeFrom, 1, k - lag) * 1.1;
           } else if (kind === 'crystal') {

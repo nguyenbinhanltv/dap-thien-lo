@@ -117,6 +117,8 @@ export class GameSim {
   /** Hình va chạm 3D của level này (`collisionOf(levelId)`). */
   readonly collision: CollisionSet;
   private nextId = 1;
+  /** Cấu hình `sandbox` (phòng tập): bỏ tick các hệ cảnh giới cao/liên level. Xem `SimOptions.profile`. */
+  readonly sandbox: boolean;
 
   /** Cầu nối tới thành viên private cho các hàm nối hệ ở `simWiring.ts` (ngoài lớp không thấy `private`). */
   private readonly px: SimPrivates = ((g: GameSim): SimPrivates => ({
@@ -280,6 +282,7 @@ export class GameSim {
     const level = LEVELS[opts.levelId];
     if (!level) throw new Error(`level không tồn tại: ${opts.levelId}`);
     this.level = level;
+    this.sandbox = (opts.profile ?? 'full') === 'sandbox';
     this.terrain = terrainOf(this.level);
     this.collision = collisionOf(this.level);
     state.level = opts.levelId;
@@ -444,16 +447,18 @@ export class GameSim {
     this.camps.tick();
     prof.lap('camps');
     this.gmSys.tick();
-    this.tele.tick();
-    prof.lap('tele');
-    this.spirit.tick();
-    prof.lap('spirit');
-    this.mirror.tick();
-    prof.lap('mirror');
-    this.soul.tick();
-    this.clone.tick();
-    this.domain.tick();
-    prof.lap('soul_clone_domain');
+    if (!this.sandbox) {
+      this.tele.tick();
+      prof.lap('tele');
+      this.spirit.tick();
+      prof.lap('spirit');
+      this.mirror.tick();
+      prof.lap('mirror');
+      this.soul.tick();
+      this.clone.tick();
+      this.domain.tick();
+      prof.lap('soul_clone_domain');
+    }
     for (const n of this.nodes.values()) {
       if (!n.s.on && this.now >= n.respawnAt) n.s.on = true;
     }
