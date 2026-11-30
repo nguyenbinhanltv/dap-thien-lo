@@ -6,6 +6,7 @@ import type { IdleApi } from './api';
 import { I, bossName, fmt, stageName } from './common';
 import { type LogLine, type ReplayState, advanceReplay, hpFractions, newReplay, totalTicks } from './replay';
 import { getStageProbe } from './stageProbe';
+import { HomeView } from './HomeHud';
 import { stageOf } from './model';
 import { IDLE_BOSSES } from './model';
 
@@ -99,7 +100,7 @@ export function BattleView({ msg, state, speed, onSpeed, onSkip }: { msg: IdleBa
  * HUD trận (mép trên giữa): hai thanh máu, đợt, tốc độ ×1/×2/×4, nhật ký, kết quả. Phát lại `api.battle()`;
  * ở bản cục bộ tự gọi `tickFarm()` khi đang cày và trận trước đã xong (server thật đẩy `IDLE_S.BATTLE` theo `nextInSec`).
  */
-export function BattleHud({ api, autoFarm = true }: { api: IdleApi; autoFarm?: boolean }) {
+export function BattleHud({ api, autoFarm = true, variant = 'classic' }: { api: IdleApi; autoFarm?: boolean; variant?: 'classic' | 'home' }) {
   const [msg, setMsg] = useState<IdleBattleMsg | null>(() => api.battle());
   const [speed, setSpeed] = useState<Speed>(1);
   const [, force] = useState(0);
@@ -155,5 +156,6 @@ export function BattleHud({ api, autoFarm = true }: { api: IdleApi; autoFarm?: b
     advanceReplay(st.current!, msg, totalTicks(msg) + 1);
     force((n) => n + 1);
   };
+  if (variant === 'home') return <HomeView api={api} msg={msg} state={st.current} speed={speed} onSpeed={onSpeed} onSkip={onSkip} />;
   return <BattleView msg={msg} state={st.current} speed={speed} onSpeed={onSpeed} onSkip={onSkip} />;
 }

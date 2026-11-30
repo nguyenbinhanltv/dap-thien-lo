@@ -1,0 +1,49 @@
+/* HUD trang chủ Thí Luyện (U3a) + cụm nút cạnh phải. Chỉ token --u-* và --u-tm-*. */
+.hh {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 4px;
+  z-index: 2;
+  pointer-events: none;
+}
+.hh > * { pointer-events: auto; }
+.idle-app--open .hh { z-index: 0; }
+.hh-ribbon {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 22px;
+  background: var(--u-tm-ink);
+  color: var(--u-tm-paper);
+  font: 700 15px/1.2 var(--u-font-body);
+  clip-path: polygon(0 12%, 3% 0, 30% 8%, 62% 0, 100% 10%, 98% 60%, 100% 100%, 40% 92%, 2% 100%, 1% 55%);
+}
+.hh-ribbon span { font-size: 12px; font-weight: 500; color: var(--u-tm-gold); }
+.hh[data-enraged='1'] .hh-ribbon span { color: var(--u-tm-paper); font-weight: 800; }
+.hh-wave { display: flex; align-items: center; gap: 10px; }
+.hh-wave .tm-wave { flex: 1; }
+.hh-boss { display: inline-flex; flex-direction: column; align-items: center; gap: 0; color: var(--u-tm-ink); }
+.hh-boss small { font: 700 10px/1.2 var(--u-font-body); background: var(--u-tm-ink); color: var(--u-tm-paper); padding: 0 6px; margin-top: -6px; }
+.hh-go { display: flex; justify-content: center; }
+.hh-bars { display: flex; flex-direction: column; gap: 4px; }
+.hh-bars .tm-bar { height: 16px; }
+.hh-log { margin: 0; padding: 4px 10px; list-style: none; font-size: 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
+.hh-log li[data-k='crit'], .hh-log li[data-k='wave'], .hh-log li[data-k='enrage'] { font-weight: 700; }
+.hh-ctl { display: flex; align-items: center; justify-content: space-between; }
+.hh-speed { display: inline-flex; gap: 2px; align-items: center; }
+.hh-result { padding: 2px 14px; background: var(--u-tm-ink); color: var(--u-tm-gold); }
+.hh-result[data-win='0'] { color: var(--u-tm-paper); }
+.hh-side { position: absolute; top: 76px; right: 16px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.idle-app--open .hh-side { z-index: 0; }
+.hh-ms { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
+@media (max-width: 700px) {
+  .hh { top: 60px; }
+  .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; flex-direction: row-reverse; align-items: center; }
+}
