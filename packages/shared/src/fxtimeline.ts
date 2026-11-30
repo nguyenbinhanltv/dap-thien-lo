@@ -30,6 +30,9 @@ export type FxShape =
   | 'sh_bolt'
   /** Pilot shader-first: trận đồ nằm đất (hai vòng cọ + tám dấu ấn + hoa văn, vẽ dần theo góc). */
   | 'sh_array'
+  /** Shader-first: nét cọ thẳng (cùng dải `brush`) và kiếm hiện thân đứng (mũi chúc xuống, tấm đứng quay mặt camera). */
+  | 'sh_streak'
+  | 'sh_blade'
   /** Pilot shader-first: vòng khiên đứng ôm thân (tấm quay mặt về camera, vòng cọ đứt khúc xoay). */
   | 'sh_shield'
   /** Dải xoắn quanh một trục (vòng xoắn của phi kiếm). */
