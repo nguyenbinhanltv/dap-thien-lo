@@ -35,7 +35,7 @@ import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
 import { DienVoRoom } from '../world/dienVoRoom';
 import { DienVoRoomV2 } from '../world/dienVoRoomV2';
 import { resetDv2Light } from '../world/dv2Light';
-import { LANTERN_LIGHT, QUALITY, isWebGPU, isWorldRoom } from './common';
+import { LANTERN_LIGHT, QUALITY, isWebGPU } from './common';
 import { DA_FLAME, DA_LAMP_K } from './daMood';
 import type { Game } from '../engine';
 import { logger } from '../../base/log';
@@ -234,7 +234,7 @@ export function buildLevelB(eng: Game, id: string, q: (typeof QUALITY)[string]):
       ],
       true,
     );
-    eng.beacons.mesh.visible = isWorldRoom(get().room);
+    eng.beacons.mesh.visible = false;
     eng.scene.add(eng.beacons.mesh);
   }
   const gr = levelAssets(id).godRays;

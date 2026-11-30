@@ -17,7 +17,6 @@ import {
   type InitMsg,
   type InvMsg,
   type WardrobeMsg,
-  ROOM_DUNGEON,
   S,
   type SysMsg,
   type TransferMsg,
@@ -36,7 +35,7 @@ import { MapVis } from '../world/mapVis';
 import { hazardDanger } from '../../render/vfx/phases';
 import { telegraph } from '../fx/telegraph';
 import { HAZARD_COLORS } from '../fx/vfx';
-import { isWorldRoom, levelOfInit } from './common';
+import { levelOfInit } from './common';
 import { isBossSrc, flyFx, lightningFlash, monFlagFx, monsterInk, onDmg, onSys, resetSound, shakeForHazard, volumeAt } from './fxMsgs';
 import type { Game } from '../engine';
 
@@ -196,13 +195,13 @@ export function rebind(eng: Game, room: Room, init: InitMsg): void {
   eng.ents = new EntityManager(eng.scene, eng.sid, levelOfInit(init));
   eng.ents.setWarm(eng.warmObject);
   eng.mapVis?.dispose();
-  eng.mapVis = new MapVis(eng.scene, isWorldRoom(init.room) ? levelOfInit(init) : null);
-  resetSound(eng, isWorldRoom(init.room));
-  if (eng.beacons) eng.beacons.mesh.visible = isWorldRoom(init.room);
+  eng.mapVis = new MapVis(eng.scene, null);
+  resetSound(eng, false);
+  if (eng.beacons) eng.beacons.mesh.visible = false;
   eng.ents.camera = eng.camera;
   eng.ents.onSkillEvent = (sid, e) => eng.emitSkillEvent(sid, e);
   // Vào bí cảnh: thẻ chương hiện khi nhân vật đã có trong room mới (khung đầu tiên sau khi bắt kịp server).
-  eng.pendingChapter = init.room === ROOM_DUNGEON ? 'dungeon' : null;
+  eng.pendingChapter = null;
   eng.camFrame.cancel();
   eng.ents.onMonsterDeath = (m) => monsterInk(eng, m);
   eng.ents.onMonFlags = (m, e) => monFlagFx(eng, m, e);

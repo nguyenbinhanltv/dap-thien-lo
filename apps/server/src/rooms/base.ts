@@ -5,14 +5,12 @@ import { StateView } from '@colyseus/schema';
 import {
   C,
   S,
-  tribRoomNameOf,
   type TransferMsg,
   dungeonRoomName,
   isRootId,
   parseAppearance,
   terrainOf,
   validName,
-  worldRoomName,
   AOI_PERIOD_MS,
 } from '@dtl/shared';
 import { APPEARANCE, LEVELS } from '@dtl/content';
@@ -42,10 +40,9 @@ export interface JoinAuth extends AuthResult {
   trib?: Ticket['trib'];
 }
 
-/** Tên room của một level (thế giới hoặc bí cảnh). */
+/** Tên room của một level (Sandbox/bí cảnh). */
 export function roomNameOf(levelId: string): string {
-  if (LEVELS[levelId]?.tribulation) return tribRoomNameOf(levelId);
-  return LEVELS[levelId]?.dungeon ? dungeonRoomName(levelId) : worldRoomName(levelId);
+  return dungeonRoomName(levelId);
 }
 
 /** Nhân vật đang online ở room nào — để một nhân vật chỉ có mặt ở một nơi. */

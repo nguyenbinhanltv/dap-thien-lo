@@ -20,11 +20,10 @@ import {
   tribDef,
   tribForLevel,
   phaseRules,
-  ROOM_WORLD,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
 import { hasString, ITEM, itemName, MONSTER, monsterName, t } from '@dtl/content';
-import { type BossInfo, type DebugInfo, get, pushToast, set, type TargetCast, type TargetInfo } from '../../ui/store';
+import { type BossInfo, type DebugInfo, get, set, type TargetCast, type TargetInfo } from '../../ui/store';
 import { type DebugPerf } from '../../ui/store';
 import { duckHold } from '../audio/audio';
 import { rememberZone } from '../world/bootArt';
@@ -33,7 +32,7 @@ import { type MState, type PState } from '../entities/entities';
 import { type OffCandidate } from '../entities/offscreen';
 import { BOSS_BAR_RANGE, keepMonsterTarget } from '../combat/targetRange';
 import { isWebGPU } from './common';
-import { canCine, chapter, checkBossIntro, startCine } from './cine';
+import { chapter, checkBossIntro } from './cine';
 import type { Game } from '../engine';
 
 const hudLog = logger('perf');
@@ -186,7 +185,7 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     tribEnd: me.fl & PF_TRIBULATION ? Math.max(st.tribEnd, eng.tribUntil) : 0,
     castEnd: me.fl & PF_CASTING ? st.castEnd : 0,
   });
-  checkChapters(eng, rp.x, rp.z, (me.fl & PF_FLYING) !== 0);
+  checkChapters(eng);
 }
 
 /**
@@ -241,17 +240,9 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
   return out;
 }
 
-/** Thẻ đang chờ (vào bí cảnh) và lần đầu vào Lạc Kiếm Tông của nhân vật này; gọi mỗi lần đồng bộ HUD. */
-function checkChapters(eng: Game, x: number, z: number, flying = false): void {
+/** Thẻ chương đang chờ; gọi mỗi lần đồng bộ HUD. */
+function checkChapters(eng: Game): void {
   if (!eng.started || eng.snapToServer) return;
-  // Ngự kiếm lần đầu (G10): thẻ chương + gợi ý lên/xuống; đã xem thì lần sau không hiện.
-  if (flying && get().room === ROOM_WORLD && !eng.pendingChapter) {
-    const who = get().char?.name;
-    if (who && firstTime(localStorage, 'fly', who)) {
-      chapter(eng, 'fly');
-      pushToast(t('ui.fly_hint'), 'info');
-    }
-  }
   // Chương 2 · Đoạn Mạch: thẻ lần đầu nhân vật này tới (E2-D). Vào bằng room mới nên kiểm ở đây, không ở `enterLevel`.
   if (!eng.ch2Checked && levelId() === 'doan_mach' && get().phase === 'game') {
     const who = get().char?.name;
@@ -288,12 +279,6 @@ function checkChapters(eng: Game, x: number, z: number, flying = false): void {
     chapter(eng, eng.pendingChapter);
     eng.pendingChapter = null;
   }
-  const name = get().char?.name;
-  if (eng.sectChecked || !name || get().room !== ROOM_WORLD || biomeAt(x, z) !== 'sect') return;
-  eng.sectChecked = true;
-  if (!firstTime(localStorage, 'sect', name)) return;
-  if (canCine(eng, x, z)) startCine(eng);
-  else chapter(eng, 'sect');
 }
 
 /**

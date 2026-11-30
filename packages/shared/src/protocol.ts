@@ -6,25 +6,13 @@ import type { StanceState } from './stance';
 import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
 
 export const PROTOCOL_VERSION = 1;
-export const ROOM_WORLD = 'world';
 export const ROOM_DUNGEON = 'dungeon';
 /** Room Sandbox (Diễn Võ Trường, level `dien_vo`): cửa vào duy nhất của game ngoài `?game=idle`, tài khoản thử/GM vào thẳng (X3). */
 export const ROOM_SANDBOX = 'dungeon-dien_vo';
-/** Room độ kiếp riêng (E1-F): mỗi lần độ kiếp Nguyên Anh / Hóa Thần một room, tổ đội vào cùng. */
-export const ROOM_TRIBULATION = 'tribulation';
-/** Level của sân độ kiếp (địa hình dùng chung bồn Kiếm Trủng). */
-export const TRIB_LEVEL = 'do_kiep';
-/** Bí cảnh Kiếm Trủng giữ tên room `dungeon`. */
-const LEGACY_DUNGEON_LEVEL = 'kiem_trung';
 
-/** Tên room thế giới của level: `world-<id>` (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
-export function worldRoomName(levelId: string): string {
-  return `${ROOM_WORLD}-${levelId}`;
-}
-
-/** Tên room bí cảnh của level: `dungeon` cho Kiếm Trủng, `dungeon-<id>` cho bí cảnh khác. */
+/** Tên room của level Sandbox/bí cảnh: `dungeon-<id>` (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
 export function dungeonRoomName(levelId: string): string {
-  return levelId === LEGACY_DUNGEON_LEVEL ? ROOM_DUNGEON : `${ROOM_DUNGEON}-${levelId}`;
+  return `${ROOM_DUNGEON}-${levelId}`;
 }
 
 // Cờ trạng thái của người chơi (trường `fl` trong state).

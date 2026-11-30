@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import * as THREE from 'three/webgpu';
-import { type InitMsg, ROOM_DUNGEON, ROOM_TRIBULATION, ROOM_WORLD, TRIB_LEVEL } from '@dtl/shared';
+import { type InitMsg } from '@dtl/shared';
 import { knownLevel } from '../../base/levelCtx';
 import { type Appearance } from '@dtl/shared';
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
@@ -32,17 +32,8 @@ export interface LoginOptions {
  * Level của room theo `InitMsg.room` (E1-B đặt tên room theo level: `world` = Vân Lam, `world-<id>`, `dungeon` = Kiếm Trủng,
  * `dungeon-<id>`); tên lạ thì về Vân Lam.
  */
-/** Room bản đồ thế giới: `world` (Vân Lam) hoặc `world-<id>` (không phải bí cảnh). */
-export const isWorldRoom = (room: string): boolean => room === ROOM_WORLD || room.startsWith('world-');
 export function levelOfRoom(room: string): string {
-  if (room === ROOM_WORLD) return 'dien_vo';
-  if (room === ROOM_DUNGEON) return 'kiem_trung';
-  if (room === ROOM_TRIBULATION) return TRIB_LEVEL; // sân độ kiếp (E1-F)
-  if (room.startsWith(ROOM_TRIBULATION + '-')) {
-    const tl = room.slice(ROOM_TRIBULATION.length + 1);
-    return knownLevel(tl) ? tl : TRIB_LEVEL; // sân kiếp riêng (Nhật Thực Kiếp)
-  }
-  const id = room.replace(/^(world|dungeon)-/, '');
+  const id = room.replace(/^dungeon-/, '');
   return id !== room && knownLevel(id) ? id : 'dien_vo';
 }
 export function levelOfInit(init: InitMsg): string {
