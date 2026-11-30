@@ -6,7 +6,7 @@ import extraLib from '../data/colliders/extra-lib.json';
 /**
  * Collider 3D của prop theo level (COL-1 / C-2). Client và server cùng nạp ở đây khi import `@dtl/content`, cùng dữ liệu → dự đoán khớp.
  * - `lib.json`: hình cục bộ theo asset (sinh từ GLB bằng `pnpm colliders:lib`, `overrides.json` ghi tay).
- * - `<level>.inst.json`: vị trí prop đã rải (bake từ `allProps` của client bằng `pnpm colliders:bake`).
+ * - `<level>.inst.json`: vị trí prop đã rải (bake từ `allProps` của client bằng `colliders:bake (đã gỡ ở D4)`).
  * Tập hình khóa theo `levelId` (Kiếm Trủng dùng chung địa hình Vân Lam nhưng là level riêng; danh sách prop dùng chung với Vân Lam như `allPropsRaw`).
  */
 /** `lib.json` (sinh từ GLB) + `extra-lib.json` (hình ghi tay cho đồ dựng bằng mã: cây phong, thân cây vườn…, id `x_*`). */

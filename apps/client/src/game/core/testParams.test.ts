@@ -16,13 +16,11 @@ describe('tham số URL kiểm thử', () => {
     expect(readTestParams('?at=1,2,3')).toEqual({});
     expect(readTestParams('?at=1e9,2')).toEqual({});
   });
-  it('?realm và ?tribulation', () => {
+  it('?realm', () => {
     expect(readTestParams('?debug=1&realm=nk15&god=1&at=2048,2088')).toEqual({ god: true, pos: [2048, 2088], realm: 15 });
     expect(readTestParams('?realm=tc')).toEqual({ realm: 16 });
     expect(readTestParams('?realm=nk16')).toEqual({});
     expect(readTestParams('?realm=kimdan')).toEqual({});
-    expect(readTestParams('?tribulation=1')).toEqual({ trib: true });
-    expect(readTestParams('?tribulation=0')).toEqual({});
   });
   it('bảng F3: bản dev luôn mở được, bản build cần ?debug', () => {
     expect(debugAllowed('?mute=1', true)).toBe(true);

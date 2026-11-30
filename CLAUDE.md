@@ -38,7 +38,6 @@ apps/bot-client    bot headless để test tải
 tools/blender      build_sect.py (Builder + helper), thien_cong_kit.py (bộ kiến trúc mô-đun ~76 mảnh) + thien_cong_sect.py (ghép Lạc Kiếm Tông → arch_sect.glb; `-- kit <thư mục>` xuất lưới kit) + thien_cong_preview.py (ảnh 360° kit/tông môn), import_tripo.py (chuẩn hóa GLB Tripo), anim_biped_extra.py, anim_quadruped.py, anim_serpent.py, anim_bird.py, tripo_clips.py + export_anim_lib.py (clip thủ tục, thư viện `anim_human_base`), bake_impostor.py (atlas cây xa), recolor_phi_kiem.py, build_fixture_rig.py (GLB có xương cho test), run.mjs
 tools/asset-pipeline  optimize.ts (gltf-transform, LOD, meshopt, KTX2, hash, manifest), `push.ts`, `pull.ts`, `gc.ts`, `r2/` (Cloudflare R2, sổ khóa `assets/asset-lock.json`), validate.ts, ktx.ts, terrain-textures.ts (texture mặt đất), impostor
 tools/perf         size.ts (pnpm size), bench.ts (bench:client), load.ts (bench:load), crowd.ts (bench:crowd), compat.ts (compat), shots.ts + scenarios/ (pnpm shots <kịch bản>), lib/ (phần chung: cổng, server dev, Chrome tắt tiếng, đăng nhập thử, GM, chụp, kiểu window.__game), Playwright
-tools/maps         gen-<level>.mjs: sinh level (levels/*.json) từ mã
 tools/poses        gen-k5.mjs, report-k5.mjs: pose chiêu K-5
 tools/vfx-forge    lò rèn texture VFX (Codex → KTX2 + contact sheet + manifest), prompt Codex, style-sheet.json (`pnpm vfx:forge`, `vfx:check`)
 tools/vfx          gen-fx-*.py, recipes_*.py: sinh timeline VFX (data/fx/*.json)

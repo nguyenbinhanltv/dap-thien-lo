@@ -2,7 +2,6 @@
 // Chỉ là lớp trình diễn phía client (server không biết): không đổi hướng, không đổi luật chơi, camera chiến đấu khóa góc không bị đụng
 // (đáp xuống/ra khỏi điểm thì mượt về 52°). Tắt bằng `?vista=0`.
 
-import { FLAGS } from '../../base/flags';
 import { levelId } from '../../base/levelCtx';
 import { paintedFarOn } from '../../render/painted/theme';
 import { ISO_FOV, ISO_PITCH, ISO_FAR } from './iso';
@@ -36,7 +35,7 @@ export const VISTA = {
  * khung ngẩng 20° − pitch. Mặc định (không cờ) giữ `VISTA`.
  */
 export const VISTA_FAR = { pitch: (5 * Math.PI) / 180, liftY: 9 } as const;
-/** Ngự kiếm với vùng xa: mức trung gian (pitch ~9,5°, nâng 6 m) để vẫn nhìn được phía trước khi điều hướng; `?vistafly=<độ>` ghi đè pitch để so mức. */
+/** Ngự kiếm với vùng xa: mức trung gian (pitch ~9,5°, nâng 6 m) để vẫn nhìn được phía trước khi điều hướng */
 export const VISTA_FAR_FLY = { pitch: (9.5 * Math.PI) / 180, liftY: 6 } as const;
 
 /** Điểm ngắm cảnh chứa (x, z) ở level này, hoặc null. */
@@ -106,7 +105,7 @@ export function vistaView(amount: number, mode: 'spot' | 'fly' = 'spot'): VistaV
   const far = paintedFarOn(levelId());
   const tune =
     mode === 'fly'
-      ? { ...VISTA_FAR_FLY, pitch: FLAGS.vistaFlyPitch !== null ? (FLAGS.vistaFlyPitch * Math.PI) / 180 : VISTA_FAR_FLY.pitch }
+      ? VISTA_FAR_FLY
       : VISTA_FAR;
   return {
     pitch: ISO_PITCH + (far ? tune.pitch - ISO_PITCH : VISTA.pitch - ISO_PITCH) * a,

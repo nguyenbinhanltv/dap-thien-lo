@@ -113,8 +113,6 @@ interface Flags {
   paint: number | null;
   /** `?far=1|0` (cùng `?style=painted`): ép bật/tắt vùng xa nướng một lần (FarBackdrop). Không có cờ: theo bảng level (`render/painted/theme.ts` `far`; Vân Lam tắt vì thung lũng kín). */
   far: boolean | null;
-  /** `?vistafly=<độ>`: ghi đè pitch camera vista khi ngự kiếm (chỉ với ?far=1; để so mức). */
-  vistaFlyPitch: number | null;
   /** `?paintdbg=dry` (cùng `?style=painted`): đất xuất mặt nạ đất trần ra màn hình (R = (r−g của màu đỉnh)×10, G = mặt nạ dùng để tô, B = 0) để gỡ lỗi. */
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
@@ -201,7 +199,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   god: { scope: 'test', doc: 'bất tử (server kiểm lại, xem testParams.ts)' },
   at: { scope: 'test', doc: 'vào ở điểm đặt tên hoặc x,z (testParams.ts)' },
   realm: { scope: 'test', doc: 'đặt cảnh giới lúc vào (testParams.ts)' },
-  tribulation: { scope: 'test', doc: 'kích độ kiếp ngay (testParams.ts)' },
   show: { scope: 'viewer', doc: 'trang xem asset/boss/chiêu (testParams.ts)' },
   viewer: { scope: 'viewer', doc: 'asset|ui' },
   ui: { scope: 'viewer', doc: '=kit trang xem bộ giao diện Ngọc Giản; =idle xem UI idle với dữ liệu giả cục bộ' },
@@ -249,7 +246,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     da: ['dahoa', 'thuymac'].includes(style ?? ''),
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
-    vistaFlyPitch: Number.isFinite(Number(q.get('vistafly') ?? NaN)) && q.has('vistafly') ? Number(q.get('vistafly')) : null,
     paint: /^[0-3]$/.test(q.get('paint') ?? '') ? Number(q.get('paint')) : null,
     vista: q.get('vista') !== '0',
     isoYaw: q.get('isoyaw') === null || Number.isNaN(Number(q.get('isoyaw'))) ? null : (Number(q.get('isoyaw')) * Math.PI) / 180,

@@ -20,7 +20,7 @@ Common mistakes: blind decimation until unrecognisable; LODs with different mate
 Collision shapes are generated from the optimised GLB along two **different** paths:
 
 - **Library props** (`prop_*`, `pnpm colliders:lib`, `collider.ts`): the **only path that reads `COL_*` nodes**.
-- **Architecture** (`arch_*`, `pnpm colliders:arch`, `archcollider.cli.ts`): **discards** every `COL_*` node and generates boxes from the visible LOD0 triangles. Placing `COL_*` in an architecture GLB **has no effect**; to change collision, change the visible geometry or the `colliders:arch` parameters (`--cell`, `--shift`, `--place`...).
+- **Architecture** (`arch_*`, `colliders:arch (removed in D4)`, archcollider CLI (removed in D4)): **discards** every `COL_*` node and generates boxes from the visible LOD0 triangles. Placing `COL_*` in an architecture GLB **has no effect**; to change collision, change the visible geometry or the `colliders:arch` parameters (`--cell`, `--shift`, `--place`...).
 
 The rest of this section (the `COL_*` table and rules 1–5) **applies to library props only**. For a prop, from Blender you only need to **place a mesh block (box/cylinder mesh, scale applied) with the right name, never an Empty** when a shape inferred from the bounding box is not enough. `colShapes()` in `tools/asset-pipeline/src/collider.ts` ignores `COL_*` nodes without a mesh (an Empty exports a mesh-less node that is silently dropped, so the collider falls back to auto-inference) and takes the shape from the mesh bounding box:
 
