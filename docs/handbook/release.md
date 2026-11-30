@@ -12,7 +12,7 @@ Trang vận hành: đưa game idle lên một VPS, mời bạn bè, sao lưu và
 | Danh sách email Google của bạn bè | Thêm bằng `pnpm invite add a@gmail.com b@gmail.com` |
 | Bucket R2 + `VITE_ASSET_BASE` | Asset nhị phân (GLB/KTX2/webp/âm thanh) nằm trên R2, không có trong bản build |
 | Nơi chép sao lưu ra ngoài máy | `rclone`/`scp` tới nơi khác VPS |
-| Quyết định đường vào idle | Xem mục 5 |
+| Quyết định đường vào idle | Đã chốt: bản build vào thẳng idle (mục 5) |
 
 ## 2. Dựng bản build
 
@@ -56,13 +56,9 @@ pnpm invite remove ban1@gmail.com
 
 Chạy với cùng `DB_FILE` của server (đặt biến môi trường khi gọi). Người chưa được mời gặp lỗi `not_invited`.
 
-## 5. Đường vào idle (đề xuất, chưa đổi)
+## 5. Đường vào idle (đã làm, người dùng duyệt 2026-11-30)
 
-Hiện idle sau cờ `?game=idle` (mặc định tắt, đã chốt chưa đổi mặc định). Bạn bè phải gõ `https://<miền>/?game=idle`. Đề xuất, cần người dùng duyệt trước khi làm:
-
-1. **Cờ build** (khuyến nghị): `VITE_DEFAULT_GAME=idle` lúc `pnpm build`; ở `apps/client/src/base/flags.ts` đổi `gameIdle: q.get('game') === 'idle'` thành `(q.get('game') ?? import.meta.env.VITE_DEFAULT_GAME) === 'idle'` (`?game=old` hoặc tương tự ép về game cũ để QA). Dev vẫn mặc định tắt vì biến không đặt. Không ảnh hưởng người dùng đang chạy `pnpm dev`.
-2. Trang chuyển hướng ở reverse proxy: `/` → `/?game=idle`. Không đụng code, nhưng người dùng vẫn thấy query.
-3. Sau G3, gỡ cờ và để idle là mặc định (đợt X).
+Bản `pnpm build` vào thẳng idle: `apps/client/.env.production` đặt `VITE_DEFAULT_GAME=idle`, và `apps/client/src/base/flags.ts` tính `gameIdle = (q.get('game') ?? VITE_DEFAULT_GAME) === 'idle'`. Bạn bè chỉ cần mở `https://<miền>/`. `?game=old` ép về game cũ để QA. `pnpm dev` không đặt biến nên vẫn mặc định game cũ (`?game=idle` để bật). Muốn bản build giữ game cũ: `VITE_DEFAULT_GAME= pnpm build` (biến môi trường thật ghi đè file). Sau G3 sẽ gỡ cờ và để idle là mặc định (đợt X).
 
 ## 6. Sao lưu và khôi phục
 
