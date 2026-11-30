@@ -13,7 +13,7 @@ import type { EntityManager as EM, PState, WorldView } from './entities';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { groundAt, setActiveLevel } from '../../base/levelCtx';
 
-setActiveLevel('dien_vo');
+setActiveLevel('dien_vo_v2');
 
 // M3-9: LOD theo camera đi qua EntityManager.update thật (không chỉ setView). Node không có canvas: thay bằng canvas giả
 // đủ cho nhãn tên (makeLabel) và dấu nhiệm vụ.
@@ -167,7 +167,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
   });
 
   it('quái có xương cũng đi qua suất LOD: ngoài khung nhìn không chạy mixer', async () => {
-    const em = new EntityManager(new THREE.Scene(), 'me', 'dien_vo');
+    const em = new EntityManager(new THREE.Scene(), 'me', 'dien_vo_v2');
     const cache = testCache();
     const monSkins = new MonsterSkins(cache, false);
     monSkins.preload();
@@ -183,7 +183,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     em.camera = cam;
     const mon = (x: number, z: number) => ({ t: 'mon_soi_xam', x, y: groundAt(x, z), z, yaw: 0, hp: 50, mhp: 50, lv: 1, st: MS_IDLE });
     const view: WorldView = {
-      level: 'dien_vo',
+      level: 'dien_vo_v2',
       players: new Map([['me', player('Minh', 2048, 2095)]]),
       monsters: new Map([
         ['m_front', mon(2048, 2080)],
