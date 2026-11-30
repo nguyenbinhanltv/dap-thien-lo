@@ -3,6 +3,8 @@ import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
 import { ItemCard } from './BuildScreen';
+import { CachLay, howLines } from './CachLay';
+import { sourcesOfOre } from './challenge';
 import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } from './common';
 import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
 import './forge.css';
@@ -21,7 +23,7 @@ const slotIcon = (s: string): TmIconName => SLOT_ICON[s] ?? 'ore';
  * chi phí) → **nút Luyện to** → kết quả (món mới, Δ lực chiến do server tính). Công tắc Tự Luyện Bảo / Tự Chọn Giữ là chỗ giữ (khóa) tới khi server có.
  * 🔍 mở Đồ Phổ Lục (bộ sưu tập). Số liệu thuần ở `forge.ts`; rèn thật luôn do `api.forge` (server kiểm lại).
  */
-export function ForgeScreen({ api }: { api: IdleApi }) {
+export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (stageId: string) => void }) {
   const v = useIdleView(api);
   const list = useMemo(() => forgeSlots(v), [v]);
   const [slot, setSlot] = useState(() => defaultSlot(list));
@@ -139,6 +141,7 @@ export function ForgeScreen({ api }: { api: IdleApi }) {
             )}
           </section>
 
+          {cur.why === 'ore' && cur.bp && onGoStage && <CachLay lines={howLines(sourcesOfOre(v, cur.bp.ore), onGoStage)} />}
           <footer className="forge-act">
             <div className="forge-auto">
               <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="luyen">
