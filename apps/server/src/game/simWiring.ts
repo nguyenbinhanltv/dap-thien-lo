@@ -29,7 +29,6 @@ import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { MirrorSystem } from './mirror';
 import { InventorySystem } from './inventory';
-import { UpgradeSystem } from './upgrade';
 import { type HitTier } from '@dtl/shared';
 import type { SandboxSim } from './sim';
 
@@ -48,7 +47,6 @@ export interface SimPrivates {
   emit(type: string, payload: object): void;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
   isDead(p: PlayerEnt): boolean;
-  nearNpc(p: PlayerEnt, npcId: string): boolean;
   tickPlayer(p: PlayerEnt, dt: number): void;
   sendCd(p: PlayerEnt): void;
   abortStrike(p: PlayerEnt, refund: boolean, notify?: boolean): void;
@@ -170,7 +168,6 @@ export function wireEcoSys(s: SandboxSim, priv: SimPrivates): EconomyCtx {
     fx: (m) => s.fx(m),
     giveXp: (p, n, announce) => s.giveXp(p, n, announce),
     isDead: (p) => priv.isDead(p),
-    nearNpc: (p, npcId) => priv.nearNpc(p, npcId),
     get nodes() {
       return s.nodes;
     },
@@ -186,9 +183,6 @@ export function wireEcoSys(s: SandboxSim, priv: SimPrivates): EconomyCtx {
     },
     sendCd: (p) => priv.sendCd(p),
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
-    get upgrade() {
-      return s.upgrade;
-    },
     warn: (p, k, params) => priv.warn(p, k, params),
   };
 }
@@ -477,14 +471,3 @@ export function wireInventory(s: SandboxSim, priv: SimPrivates): ConstructorPara
   };
 }
 
-export function wireUpgrade(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof UpgradeSystem>[0] {
-  return {
-    now: () => s.now,
-    isDead: (p) => priv.isDead(p),
-    nearNpc: (p, id) => priv.nearNpc(p, id),
-    idem: (p, r) => priv.idem(p, r),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    fx: (m) => s.fx(m),
-  };
-}

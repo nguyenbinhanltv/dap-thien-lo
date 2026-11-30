@@ -181,6 +181,11 @@ import fx_fx_levelup from '../data/fx/fx_levelup.json';
 import fx_fx_hit_cut from '../data/fx/fx_hit_cut.json';
 import fx_fx_basic_kiem_tu from '../data/fx/fx_basic_kiem_tu.json';
 import fx_fx_basic_dao_tu from '../data/fx/fx_basic_dao_tu.json';
+import fx_fx_stance_kiem_tu from '../data/fx/fx_stance_kiem_tu.json';
+import fx_fx_stance_dao_tu from '../data/fx/fx_stance_dao_tu.json';
+import fx_fx_stance_the_tu from '../data/fx/fx_stance_the_tu.json';
+import fx_fx_stance_co_than from '../data/fx/fx_stance_co_than.json';
+import fx_fx_summon_kiem_dan_ban_menh from '../data/fx/fx_summon_kiem_dan_ban_menh.json';
 import fx_fx_basic_loi_tu from '../data/fx/fx_basic_loi_tu.json';
 import fx_fx_basic_the_tu from '../data/fx/fx_basic_the_tu.json';
 import fx_fx_basic_co_than from '../data/fx/fx_basic_co_than.json';
@@ -520,6 +525,12 @@ export const FX_TIMELINES = [
   fx_fx_basic_dan_su,
   fx_fx_basic_hon_tu,
   fx_fx_basic_loi_tu,
+  // Hiệu ứng kéo dài của họ cận chiến (tư thế, hiện thân); `stage.ts` lặp theo `loopPeriod` tới hết chiêu.
+  fx_fx_stance_kiem_tu,
+  fx_fx_stance_dao_tu,
+  fx_fx_stance_the_tu,
+  fx_fx_stance_co_than,
+  fx_fx_summon_kiem_dan_ban_menh,
   fx_fx_basic_the_tu,
   fx_fx_basic_co_than,
   fx_fx_formation_khon_tran,

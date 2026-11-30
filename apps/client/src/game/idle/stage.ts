@@ -649,6 +649,12 @@ export class IdleStage {
         return false;
       }
       for (const f of h.fx) {
+        // lặp: hết một lượt (timeline ngắn hơn chiêu 8–12 s) thì phát lượt mới cùng actor; lượt cũ tự tan nên không bị cắt đột ngột
+        f.age += dt;
+        if (runner && f.age >= f.period) {
+          f.age -= f.period;
+          f.sid = runner.startAt(f.timeline, { actor: f.actor, palette: f.palette, tgt: null, mul: 1 });
+        }
         if (f.off) {
           // hiện thân: xoay chậm quanh chủ
           const a = f.off.a0 + this.player.time * 0.8;

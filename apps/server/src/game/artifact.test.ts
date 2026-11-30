@@ -9,16 +9,14 @@ type Ent = import('./sim').PlayerEnt;
 let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
-let sqlite: typeof import('../db').sqlite;
 let MONSTER: typeof import('@dtl/content').MONSTER;
-let NPC: typeof import('@dtl/content').NPC;
+
 
 beforeAll(async () => {
   ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
-  ({ sqlite } = await import('../db'));
-  ({ MONSTER, NPC } = await import('@dtl/content'));
+  ({ MONSTER } = await import('@dtl/content'));
 });
 
 const X = 2040;
@@ -173,7 +171,6 @@ describe('linh khí và cấp pháp bảo', () => {
 });
 
 describe('đan: phẩm chất và buff', () => {
-  const duocSu = () => NPC.get('npc_duoc_su')!;
   const give = (p: Ent, id: string, n: number, plus = 0) => {
     for (let i = 0; i < p.char.inv.length && n > 0; i++) {
       if (!p.char.inv[i]) {
@@ -182,28 +179,6 @@ describe('đan: phẩm chất và buff', () => {
       }
     }
   };
-
-  it('luyện đan roll phẩm ở server, ghi ledger có vết roll, tổng số lượng đúng', () => {
-    const { sim, p } = setup();
-    p.move.x = duocSu().x;
-    p.move.z = duocSu().z;
-    p.char.gold = 100000;
-    give(p, 'itm_linh_thao', 60);
-    sim.onCraft(p, { id: 'rcp_hoi_xuan_dan', n: 20, r: 'cr-pill-01' });
-    let total = 0;
-    for (const s of p.char.inv) if (s?.id === 'itm_hoi_xuan_dan') total += s.n;
-    expect(total).toBe(20);
-    const rows = sqlite
-      .prepare("SELECT kind, ref, delta, reason FROM ledger WHERE char_id = ? AND reason LIKE 'craft:rcp_hoi_xuan_dan%'")
-      .all(p.char.id) as { kind: string; ref: string; delta: number; reason: string }[];
-    expect(rows.find((r) => r.kind === 'item' && r.ref === 'itm_hoi_xuan_dan')?.delta).toBe(20);
-    expect(rows[0].reason).toMatch(/roll=pill:[012]{20}/);
-    // Cùng khóa idem thì không luyện lần nữa.
-    sim.onCraft(p, { id: 'rcp_hoi_xuan_dan', n: 20, r: 'cr-pill-01' });
-    let again = 0;
-    for (const s of p.char.inv) if (s?.id === 'itm_hoi_xuan_dan') again += s.n;
-    expect(again).toBe(20);
-  });
 
   it('đan khác phẩm không chồng chung một ô', () => {
     const { p } = setup();
@@ -259,43 +234,6 @@ describe('đan: phẩm chất và buff', () => {
 });
 
 describe('chế tạo pháp bảo', () => {
-  const thietLao = () => NPC.get('npc_thiet_lao')!;
-  it('đủ cảnh giới và nguyên liệu thì chế, ghi ledger; chế lần hai bị chặn', () => {
-    const { sim, p } = setup(8);
-    p.move.x = thietLao().x;
-    p.move.z = thietLao().z;
-    p.char.gold = 5000;
-    p.char.inv.fill(null);
-    p.char.inv[0] = { id: 'itm_yeu_dan', n: 30 };
-    p.char.inv[1] = { id: 'itm_kiem_phach', n: 10 };
-    p.char.inv[2] = { id: 'itm_thiet_tinh', n: 10 };
-    sim.onCraft(p, { id: 'rcp_tu_kim_ho_lo', n: 1, r: 'cr-art-001' });
-    expect(p.char.inv.some((s) => s?.id === HO_LO)).toBe(true);
-    const rows = sqlite
-      .prepare("SELECT kind, ref, delta FROM ledger WHERE char_id = ? AND reason = 'craft:rcp_tu_kim_ho_lo'")
-      .all(p.char.id) as { kind: string; ref: string; delta: number }[];
-    expect(rows.find((r) => r.ref === HO_LO)?.delta).toBe(1);
-    const yeu = p.char.inv.filter((s) => s?.id === 'itm_yeu_dan').reduce((a, s) => a + s!.n, 0);
-    sim.onCraft(p, { id: 'rcp_tu_kim_ho_lo', n: 1, r: 'cr-art-002' });
-    expect(p.char.inv.filter((s) => s?.id === HO_LO).length).toBe(1);
-    expect(p.char.inv.filter((s) => s?.id === 'itm_yeu_dan').reduce((a, s) => a + s!.n, 0)).toBe(yeu);
-  });
-
-  it('thiếu cảnh giới thì không chế; n > 1 bị chặn', () => {
-    const { sim, p } = setup(3);
-    p.move.x = thietLao().x;
-    p.move.z = thietLao().z;
-    p.char.gold = 5000;
-    p.char.inv.fill(null);
-    p.char.inv[0] = { id: 'itm_yeu_dan', n: 30 };
-    p.char.inv[1] = { id: 'itm_kiem_phach', n: 10 };
-    p.char.inv[2] = { id: 'itm_thiet_tinh', n: 10 };
-    sim.onCraft(p, { id: 'rcp_tu_kim_ho_lo', n: 1, r: 'cr-art-003' });
-    expect(p.char.inv.some((s) => s?.id === HO_LO)).toBe(false);
-    p.char.level = 12;
-    sim.onCraft(p, { id: 'rcp_tu_kim_ho_lo', n: 2, r: 'cr-art-004' });
-    expect(p.char.inv.some((s) => s?.id === HO_LO)).toBe(false);
-  });
 
   it('đeo được ở ô Pháp bảo phụ và tháo ra', () => {
     const { sim, p } = setup();
