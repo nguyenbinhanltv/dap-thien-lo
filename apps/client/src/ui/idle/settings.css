@@ -1,0 +1,10 @@
+/* Trang Thiết Lập (U5). Chỉ token --u-* và --u-tm-*. */
+.st { display: flex; flex-direction: column; gap: 12px; }
+.st-grp { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); }
+.st-grp h4 { margin: 0 0 4px; font-size: 14px; color: var(--u-tm-gold-deep); border-bottom: 1px solid var(--u-tm-paper-line); padding-bottom: 3px; }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; flex-wrap: wrap; }
+.st-label { display: flex; flex-direction: column; font-weight: 600; }
+.st-label small { font-weight: 400; max-width: 260px; }
+.st-ctl { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.st-ctl input[type='range'] { width: 150px; accent-color: var(--u-tm-gold); }
+.st-val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
