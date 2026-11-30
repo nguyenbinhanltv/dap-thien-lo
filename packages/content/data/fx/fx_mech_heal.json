@@ -1,0 +1,114 @@
+{
+  "skill": "fx_mech_heal",
+  "trigger": "fx",
+  "fxKind": "~mech_heal",
+  "palette": "mon_moc",
+  "events": [
+    {
+      "type": "soundAt",
+      "t": 0,
+      "id": "heal",
+      "gain": 0.55,
+      "rate": 0.95,
+      "jitter": 0.04
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 1,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        240
+      ],
+      "scale": 2.4,
+      "scaleTo": 3,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.4,
+      "tier": 0,
+      "seed": 3000
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_swish",
+      "billboard": true,
+      "t": 0.05,
+      "dur": 0.9,
+      "at": "self",
+      "offset": [
+        0,
+        1.2,
+        0.6
+      ],
+      "scale": 2,
+      "scaleTo": 2,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.7,
+      "tier": 0,
+      "seed": 3001
+    },
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": 0.1,
+      "n": 14,
+      "speed": 3,
+      "spread": 1,
+      "life": 0.9,
+      "size": 0.045,
+      "at": "self",
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "tone": "accent",
+      "grav": 1.5,
+      "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0.3,
+      "dur": 0.9,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        346
+      ],
+      "scale": 1.68,
+      "scaleTo": 2.1,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.2,
+      "tier": 0,
+      "seed": 3002
+    }
+  ]
+}

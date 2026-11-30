@@ -179,6 +179,14 @@ import fx_fx_fly_off from '../data/fx/fx_fly_off.json';
 import fx_fx_fly_on from '../data/fx/fx_fly_on.json';
 import fx_fx_levelup from '../data/fx/fx_levelup.json';
 import fx_fx_hit_cut from '../data/fx/fx_hit_cut.json';
+import fx_fx_basic_kiem_tu from '../data/fx/fx_basic_kiem_tu.json';
+import fx_fx_basic_dao_tu from '../data/fx/fx_basic_dao_tu.json';
+import fx_fx_basic_loi_tu from '../data/fx/fx_basic_loi_tu.json';
+import fx_fx_mech_summon from '../data/fx/fx_mech_summon.json';
+import fx_fx_mech_buff_purge from '../data/fx/fx_mech_buff_purge.json';
+import fx_fx_mech_enrage from '../data/fx/fx_mech_enrage.json';
+import fx_fx_mech_shield from '../data/fx/fx_mech_shield.json';
+import fx_fx_mech_heal from '../data/fx/fx_mech_heal.json';
 import fx_fx_hit_smash from '../data/fx/fx_hit_smash.json';
 import fx_fx_hit_stab from '../data/fx/fx_hit_stab.json';
 import fx_fx_hit_crit from '../data/fx/fx_hit_crit.json';
@@ -489,6 +497,16 @@ export const FX_TIMELINES = [
   fx_fx_dotpha_tc,
   fx_fx_levelup,
   fx_fx_hit_cut,
+  // Đòn thường theo hướng tu (VFX Thủy Mặc, tools/vfx-forge/*-thuymac.mjs).
+  fx_fx_basic_kiem_tu,
+  fx_fx_basic_dao_tu,
+  fx_fx_basic_loi_tu,
+  // Cơ chế Ải Chủ kiểu Thủy Mặc (tools/vfx-forge/mech-thuymac.mjs); `mechFx.ts` ưu tiên chúng hơn mon_idle_*.
+  fx_fx_mech_summon,
+  fx_fx_mech_buff_purge,
+  fx_fx_mech_enrage,
+  fx_fx_mech_shield,
+  fx_fx_mech_heal,
   fx_fx_hit_smash,
   fx_fx_hit_stab,
   fx_fx_hit_crit,
