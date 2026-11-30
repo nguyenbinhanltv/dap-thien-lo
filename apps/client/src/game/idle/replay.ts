@@ -12,6 +12,7 @@ export type HitTier = 0 | 1 | 2;
 export type Cue =
   | { k: 'spawn'; idx: number }
   | { k: 'cast'; idx: number; skill: string; target: number }
+  | { k: 'swing'; src: number; dst: number; skill?: string }
   | { k: 'hit'; src: number; dst: number; v: number; crit: boolean; skill?: string; tier: HitTier; kill: boolean }
   | { k: 'heal'; idx: number; v: number }
   | { k: 'stun'; idx: number; sec: number }
@@ -52,7 +53,7 @@ export interface StageEnt {
   moving: number;
   /** Hiện trên sân (còn sống hoặc đang tan xác). */
   visible: boolean;
-  /** Độ lao tới mục tiêu hiện tại 0..1 (đòn cận chiến). */
+  /** Đang áp sát mục tiêu (1) hay đã/đang về chỗ (0). */
   lunge: number;
   stunned: boolean;
   /** Giây phát lại kể từ lúc chết (−1 = còn sống). */
@@ -63,8 +64,17 @@ export interface StageEnt {
 
 /** Thời gian xác còn hiện trước khi gỡ (giây phát lại). */
 export const CORPSE_SEC = 1.3;
-/** Thời gian quái bước vào sân (giây phát lại). */
-export const ENTER_SEC = 0.9;
+/** Tốc độ quái chạy vào sân (m / giây phát lại): đều, khớp clip chạy (không còn nội suy ease). */
+export const ENTER_SPEED = 7.5;
+/** Tốc độ chạy áp sát mục tiêu và đi bộ về chỗ đứng (m / giây phát lại). */
+export const RUN_SPEED = 8;
+export const WALK_SPEED = 3.2;
+/** Dung sai tầm đánh (m): đang đứng cách mục tiêu ≤ STAND_OFF + chừng này thì không nhích thêm. */
+export const REACH_SLACK = 1.1;
+/** Trần tốc độ lao khi phải bắt kịp một đòn đã tới giờ (m / giây phát lại). */
+export const CATCHUP_SPEED = 18;
+/** Giây (đồng hồ game) từ lúc vung tới khung trúng của clip đòn thường (khớp `V4_BASIC_POSES`: 0,26 s): cue `swing` phát sớm chừng này. */
+export const SWING_LEAD = 0.26;
 /** Áp sát mục tiêu: thời gian vào (s), giữ sau đòn cuối (s), thời gian lùi về (s) — giây phát lại. */
 export const ENGAGE_IN = 0.22;
 export const ENGAGE_HOLD = 0.9;
@@ -96,7 +106,15 @@ export class ReplayPlayer {
   /** Số giây thật còn khựng. */
   private hold = 0;
   private cur = 0;
-  private readonly engage = new Map<number, { from: number; until: number; to: number; melee: boolean }>();
+  /** Các lần ra đòn của từng thực thể (theo nhật ký, sắp theo giờ): nguồn để chạy tới sớm cho kịp khung trúng. */
+  private readonly acts = new Map<number, { t: number; to: number; melee: boolean }[]>();
+  /** Đã phát cue `swing` cho sự kiện `hit` thứ i chưa. */
+  private readonly swung = new Set<number>();
+  private readonly ai = new Map<number, number>();
+  private sw = 0;
+  private lastT = 0;
+  /** Thực thể đánh xa/thi pháp đứng yên tại chỗ (hướng pháp). */
+  private readonly stay = new Set<number>();
   private readonly arrive = new Map<number, number>();
   private readonly stunUntil = new Map<number, number>();
   private readonly diedAt = new Map<number, number>();
@@ -131,6 +149,14 @@ export class ReplayPlayer {
           byWave[0] = [];
         }
         byWave[w]!.push({ idx: e.a, id: e.s ?? '' });
+      }
+    }
+    for (const e of this.events) {
+      if ((e.e === 'hit' || e.e === 'cast') && e.a !== undefined) {
+        const to = e.e === 'hit' ? e.b : undefined;
+        const list = this.acts.get(e.a) ?? [];
+        list.push({ t: e.t / TICKS_PER_SEC, to: to ?? -1, melee: e.e === 'hit' && !e.s });
+        this.acts.set(e.a, list);
       }
     }
     this.waveCount = Math.max(1, byWave.length);
@@ -187,7 +213,7 @@ export class ReplayPlayer {
   /** Bỏ qua tới cuối (nút "Bỏ qua"): bắn nốt mọi cue còn lại. */
   skipToEnd(): Cue[] {
     const out: Cue[] = [];
-    while (this.cur < this.events.length) this.apply(this.events[this.cur++]!, out);
+    while (this.cur < this.events.length) this.apply(this.events[this.cur++]!, out, this.cur - 1);
     this.time = this.totalSec;
     this.update();
     return out;
@@ -210,9 +236,19 @@ export class ReplayPlayer {
     }
     this.time += dt * this.speed;
     const tick = this.time * TICKS_PER_SEC;
+    // Vung sớm: clip đòn thường cần SWING_LEAD giây (game) để tới khung trúng → phát `swing` trước `hit` chừng đó (nhân tốc độ phát lại).
+    const lead = SWING_LEAD * this.speed * TICKS_PER_SEC;
+    while (this.sw < this.events.length && this.events[this.sw]!.t <= tick + lead) {
+      const ev = this.events[this.sw]!;
+      if (ev.e === 'hit' && !ev.s && ev.a !== undefined && ev.b !== undefined && this.sw >= this.cur) {
+        this.swung.add(this.sw);
+        out.push({ k: 'swing', src: ev.a, dst: ev.b });
+      }
+      this.sw++;
+    }
     while (this.cur < this.events.length && this.events[this.cur]!.t <= tick) {
       const before = out.length;
-      this.apply(this.events[this.cur++]!, out);
+      this.apply(this.events[this.cur++]!, out, this.cur - 1);
       for (let i = before; i < out.length; i++) {
         const c = out[i]!;
         if (c.k === 'hit' && c.tier > 0 && !(this.speed === 4 && c.tier < 2)) {
@@ -225,7 +261,7 @@ export class ReplayPlayer {
     return out;
   }
 
-  private apply(e: IdleEvent, out: Cue[]): void {
+  private apply(e: IdleEvent, out: Cue[], at: number): void {
     const t = e.t / TICKS_PER_SEC;
     switch (e.e) {
       case 'spawn': {
@@ -245,17 +281,16 @@ export class ReplayPlayer {
         const s = this.ent(e.a);
         const tgt = this.nearestFoe(s);
         out.push({ k: 'cast', idx: e.a, skill: e.s ?? '', target: tgt?.idx ?? -1 });
-        if (s && tgt) this.startEngage(s, tgt, false);
         break;
       }
       case 'hit': {
         if (e.a === undefined || e.b === undefined) break;
         const d = this.ent(e.b);
-        const s = this.ent(e.a);
         const v = e.v ?? 0;
         if (d) d.hp = Math.max(0, d.hp - v);
         const kill = !!d && d.hp <= 0;
         const ult = !!e.s && (this.cfg.ultIds?.has(e.s) ?? false);
+        if (!e.s && !this.swung.has(at)) out.push({ k: 'swing', src: e.a, dst: e.b });
         out.push({
           k: 'hit',
           src: e.a,
@@ -266,7 +301,6 @@ export class ReplayPlayer {
           tier: hitTier(v, d?.mhp ?? 0, e.c === 1, ult, kill && !!d?.boss),
           kill,
         });
-        if (s && d) this.startEngage(s, d, !e.s);
         break;
       }
       case 'heal': {
@@ -326,73 +360,108 @@ export class ReplayPlayer {
     return this.ents.find((e) => e.side === 'A' && e.alive);
   }
 
-  /**
-   * Bắt đầu/gia hạn áp sát: đòn thường (`melee`) đi sát mục tiêu (đứng cách `STAND_OFF`); chiêu thi pháp chỉ nhích nhẹ.
-   * Đánh xa (`rangedIds`) và PvP không di chuyển.
-   */
-  private startEngage(s: StageEnt, tgt: StageEnt, melee: boolean): void {
-    if (s.boss || this.cfg.rangedIds?.has(s.id)) return;
-    const cur = this.engage.get(s.idx);
-    const t = this.time;
-    if (cur && cur.until > t && cur.to === tgt.idx) {
-      cur.until = t + ENGAGE_HOLD;
-      cur.melee = cur.melee || melee;
-    } else this.engage.set(s.idx, { from: t, until: t + ENGAGE_HOLD, to: tgt.idx, melee });
+  /** Đánh dấu thực thể đứng yên thi pháp từ xa (hướng pháp): không áp sát, chỉ đứng tại chỗ. */
+  setStay(idx: number, on = true): void {
+    if (on) this.stay.add(idx);
+    else this.stay.delete(idx);
   }
 
-  /** Cập nhật vị trí vẽ theo `this.time`. */
+  /**
+   * Chỗ đứng khi ra đòn `a`: đi sát mục tiêu (cách `STAND_OFF`; Ải Chủ cách `BOSS_STAND_OFF`).
+   * Luận Đạo: mỗi bên đi nửa quãng. null = chưa có đích hợp lệ (mục tiêu chưa vào sân / không còn).
+   */
+  private standPoint(e: StageEnt, home: Pt, a: { to: number; t: number }): { p: Pt; face: Pt; at: number } | null {
+    const tgt = a.to >= 0 ? this.ent(a.to) : this.nearestFoe(e);
+    if (!tgt || tgt.idx === e.idx || (tgt.side === 'B' && !tgt.visible)) return null;
+    // phe ta nhắm chỗ đứng gốc của địch để hai bên không đuổi nhau; địch nhắm chỗ phe ta đang đứng
+    const tp: Pt = e.side === 'A' || this.cfg.kind === 'pvp' ? tgt.home : tgt;
+    const base = tgt.boss ? BOSS_STAND_OFF : STAND_OFF;
+    // đã đứng trong tầm đánh của mục tiêu mới (đổi mục tiêu sát bên) thì đứng nguyên, không nhích qua lại
+    if (Math.hypot(e.x - tp.x, e.z - tp.z) <= base + REACH_SLACK) return { p: { x: e.x, z: e.z }, face: tp, at: a.t };
+    const dx = tp.x - home.x;
+    const dz = tp.z - home.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const stand = base;
+    const reach = Math.max(0, d - stand) * (this.cfg.kind === 'pvp' ? 0.5 : 1);
+    return { p: { x: home.x + (dx / d) * reach, z: home.z + (dz / d) * reach }, face: tp, at: a.t };
+  }
+
+  /** Cập nhật vị trí vẽ theo `this.time`: chuyển động động học (chạy tới / đi bộ về), không dịch chỗ tức thì. */
   private update(): void {
     const t = this.time;
+    const dtR = Math.max(0, t - this.lastT);
+    this.lastT = t;
     for (const e of this.ents) {
       const lay = this.layout.get(e.idx);
       if (!lay) continue;
-      if (e.side === 'B' && e.visible) {
-        const a = this.arrive.get(e.idx) ?? 0;
-        const k = Math.min(1, Math.max(0, (t - a) / ENTER_SEC));
-        const ease = 1 - (1 - k) * (1 - k);
-        e.x = lay.entry.x + (lay.home.x - lay.entry.x) * ease;
-        e.z = lay.entry.z + (lay.home.z - lay.entry.z) * ease;
-        e.moving = k < 1 ? 1 : 0;
-      } else {
-        e.x = lay.home.x;
-        e.z = lay.home.z;
-        e.moving = 0;
-      }
-      e.yaw = lay.yaw;
       e.stunned = (this.stunUntil.get(e.idx) ?? -1) > t && e.alive;
       const died = this.diedAt.get(e.idx);
       e.deadFor = died === undefined ? -1 : Math.max(0, t - died);
       if (!e.alive && e.side === 'B' && e.deadFor > CORPSE_SEC) e.visible = false;
       e.lunge = 0;
-      // hướng mặc định: phe ta nhìn địch gần nhất còn sống; địch nhìn phe ta
-      if (e.side === 'A' && e.alive) {
-        const f = this.nearestFoe(e);
-        if (f) e.yaw = yawTo(lay.home, f.home);
+      e.moving = 0;
+      if (!e.alive || (!e.visible && e.side === 'B')) {
+        if (!e.visible) {
+          e.x = lay.home.x;
+          e.z = lay.home.z;
+        }
+        continue; // xác nằm tại chỗ
       }
-      const g = this.engage.get(e.idx);
-      if (g && e.alive) {
-        const tgt = this.ent(g.to);
-        const kIn = Math.min(1, Math.max(0, (t - g.from) / ENGAGE_IN));
-        const kOut = t <= g.until ? 1 : Math.max(0, 1 - (t - g.until) / ENGAGE_OUT);
-        if (kOut <= 0 || !tgt || (tgt.side === 'B' && !tgt.visible)) this.engage.delete(e.idx);
-        else {
-          const k = Math.min(kIn, kOut);
-          e.lunge = k * k * (3 - 2 * k);
-          // đích đến: chỗ mục tiêu đang vẽ (địch đang áp sát phe ta thì phe ta đã nhích về phía nó nên tự rút ngắn khoảng cách)
-          // (phe ta nhắm chỗ đứng gốc của địch để hai bên không đuổi nhau; địch nhắm chỗ phe ta đang đứng)
-          const tp = e.side === 'A' || this.cfg.kind === 'pvp' ? tgt.home : tgt;
-          const dx = tp.x - lay.home.x;
-          const dz = tp.z - lay.home.z;
-          const d = Math.hypot(dx, dz) || 1;
-          const base = tgt.boss ? BOSS_STAND_OFF : STAND_OFF;
-          const stand = g.melee ? base : Math.max(base, d - 1.2);
-          // Luận Đạo: hai bên cùng tiến, mỗi bên nửa quãng (cả hai đều tính từ chỗ đứng gốc nên ổn định)
-          const reach = Math.max(0, d - stand) * e.lunge * (this.cfg.kind === 'pvp' ? 0.5 : 1);
-          e.x = lay.home.x + (dx / d) * reach;
-          e.z = lay.home.z + (dz / d) * reach;
-          e.yaw = Math.atan2(dx, dz);
+      // quái chạy vào sân từ rìa: đều tay, hướng thẳng tới chỗ đứng
+      if (e.side === 'B') {
+        const dist = Math.hypot(lay.home.x - lay.entry.x, lay.home.z - lay.entry.z);
+        const travel = ENTER_SPEED * Math.max(0, t - (this.arrive.get(e.idx) ?? 0));
+        if (dist > 0.01 && travel < dist) {
+          e.x = lay.entry.x + ((lay.home.x - lay.entry.x) * travel) / dist;
+          e.z = lay.entry.z + ((lay.home.z - lay.entry.z) * travel) / dist;
+          e.yaw = yawTo(lay.entry, lay.home);
+          e.moving = 1;
+          continue;
         }
       }
+      // đòn đang tới gần (trong HOLD) hoặc sắp tới (chạy sớm đúng bằng thời gian chạy + thời gian vung): chọn điểm đứng tương ứng
+      let want: { p: Pt; face: Pt; at: number } | null = null;
+      const list = this.acts.get(e.idx);
+      if (list && !e.boss && !this.stay.has(e.idx) && !(this.cfg.rangedIds?.has(e.id) ?? false)) {
+        let ai = this.ai.get(e.idx) ?? 0;
+        while (ai < list.length && list[ai]!.t + ENGAGE_HOLD < t) ai++;
+        this.ai.set(e.idx, ai);
+        // đòn vừa qua (còn trong HOLD) giữ nguyên chỗ đứng; đòn kế tiếp đủ gần giờ (cần chạy tới) thì đổi sang chỗ của nó
+        for (let j = ai; j < list.length && list[j]!.t - 3 <= t; j++) {
+          const a = list[j]!;
+          const sp = this.standPoint(e, lay.home, a);
+          if (!sp) continue;
+          if (a.t < t - 0.02) {
+            want = sp;
+            continue;
+          }
+          const lead = Math.hypot(sp.p.x - e.x, sp.p.z - e.z) / RUN_SPEED + 0.1 + SWING_LEAD * this.speed;
+          if (a.t - lead <= t) want = sp;
+          break;
+        }
+      }
+      const D = want ? want.p : lay.home;
+      const dx = D.x - e.x;
+      const dz = D.z - e.z;
+      const dist = Math.hypot(dx, dz);
+      // đòn sắp/đang tới mà chưa kịp tới nơi (quái vừa vào sân đã bị đánh): lao nhanh hơn để bắt kịp, tối đa CATCHUP_SPEED
+      const late = want && want.at >= t - 0.02 ? Math.min(CATCHUP_SPEED, dist / Math.max(0.2, want.at - t)) : 0;
+      const step = (want ? Math.max(RUN_SPEED, late) : WALK_SPEED) * dtR;
+      if (dist <= step) {
+        e.x = D.x;
+        e.z = D.z;
+      } else {
+        e.x += (dx / dist) * step;
+        e.z += (dz / dist) * step;
+      }
+      const near = Math.hypot(D.x - e.x, D.z - e.z) > 0.05;
+      e.lunge = want ? 1 : 0;
+      // hướng nhìn: đang áp sát thì nhìn mục tiêu; về chỗ thì vẫn nhìn địch còn lại (đi lùi), hết địch thì nhìn hướng đi
+      if (want) e.yaw = yawTo(e, want.face);
+      else if (e.side === 'A') {
+        const f = this.nearestFoe(e);
+        e.yaw = f ? yawTo(lay.home, f.home) : near ? Math.atan2(dx, dz) : lay.yaw;
+      } else e.yaw = lay.yaw;
     }
   }
 }

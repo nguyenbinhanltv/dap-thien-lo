@@ -102,6 +102,9 @@ export class IdleStage {
   /** Trận Thí Luyện/Ải Chủ gần nhất: nguồn `prev` cho `next` sau khi xong Luận Đạo. */
   private lastPve: IdleRun;
   private ghostAt = 0;
+  /** Vận tốc thật (m/s, làm mượt) của nhân vật mình trên sân: đưa cho engine để chọn clip đi/chạy và nhịp bước. */
+  private meSpeed = 0;
+  private meLast: { x: number; z: number } | null = null;
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây replay còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
   /** Chống dồn chớp hiện thân/trận: giây thật phát gần nhất theo `chiêu:đích`. */
@@ -216,7 +219,10 @@ export class IdleStage {
 
   /** Mỗi khung (gọi trước `ents.update`). `dt` là giây thật. */
   update(dt: number): void {
+    // hướng pháp đứng yên thi pháp từ xa; còn lại chạy tới mục tiêu rồi đi bộ về (replay.ts)
+    for (const i of [this.meIdx, this.oppIdx]) if (i >= 0) this.player.setStay(i, CASTER_PATHS.has(this.pathOf(i) ?? ''));
     for (const c of this.player.advance(dt)) this.dispatch(c);
+    this.trackSpeed(dt);
     this.tickStances(dt);
     if (this.player.ended && this.queue.length) {
       this.gap += dt;
@@ -242,6 +248,16 @@ export class IdleStage {
     }
     this.pose = this.director.update(dt, subs);
     this.updateBars();
+  }
+
+  /** Vận tốc thật của mình = quãng đi / dt (hit-stop dừng thời gian replay nên tự về 0); làm mượt như đường di chuyển thường. */
+  private trackSpeed(dt: number): void {
+    const a = this.player.ent(this.meIdx);
+    if (!a || dt < 1e-4) return;
+    const last = this.meLast;
+    const sp = last ? Math.hypot(a.x - last.x, a.z - last.z) / dt : 0;
+    this.meLast = { x: a.x, z: a.z };
+    this.meSpeed += (Math.min(sp, 40) - this.meSpeed) * Math.min(1, dt * 12);
   }
 
   /** Thanh máu trên đầu: phe ta + địch còn sống. Chiếu bằng camera khung trước (lệch ≤ 1 khung). */
@@ -283,7 +299,7 @@ export class IdleStage {
     const y = groundAt(a.x, a.z);
     this.eng.renderPos.set(a.x, y, a.z);
     this.eng.facing = a.yaw;
-    this.eng.speed = 0;
+    this.eng.speed = this.meSpeed < 0.05 ? 0 : this.meSpeed;
   }
 
   /** Vị trí camera cho `updateCamera`. */
@@ -451,24 +467,22 @@ export class IdleStage {
         } else this.fx({ t: 'bite', src: this.monId(c.idx), dst: eng.sid });
         break;
       }
-      case 'hit': {
-        const byPlayer = this.isPlayer(c.src);
-        if (handled) {
-          // clip do API -337 phát; chỉ còn tin sát thương
-        } else if (!c.skill && byPlayer && c.dst !== c.src) {
-          // đòn thường của người chơi (mình hoặc đối thủ Luận Đạo): động tác theo chuỗi 3 đòn rồi mới tới số sát thương
+      case 'swing': {
+        // Đòn thường: động tác phát SỚM SWING_LEAD giây để khung trúng của clip rơi đúng lúc `hit` (số sát thương, hit-stop, VFX trúng).
+        if (this.isPlayer(c.src) && c.dst !== c.src) {
           const mine = c.src === this.meIdx;
           const n = (mine ? this.combo++ : this.oppCombo++) % 3;
-          const path = mine ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
+          const path = this.pathOf(c.src);
           const model = path === 'the_tu' ? eng.ents.players.get(this.monId(c.src))?.model : undefined;
           // Thể tu: clip quyền Tripo (fist_1..3 theo n); hướng khác: chuỗi kiếm qua FxMsg như cũ
           if (!model?.perform?.(n === 0 ? 'the_quyen' : `the_quyen_${n + 1}`, { skill: 'the_quyen', combo: n })) {
             const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
             this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n, s: 'skl_phi_kiem' });
           }
-        } else if (!byPlayer) {
-          this.fx({ t: 'bite', src: this.monId(c.src), dst: eng.sid });
-        }
+        } else if (!this.isPlayer(c.src)) this.fx({ t: 'bite', src: this.monId(c.src), dst: eng.sid });
+        break;
+      }
+      case 'hit': {
         const m: DmgMsg = {
           dst: this.monId(c.dst),
           n: c.v,

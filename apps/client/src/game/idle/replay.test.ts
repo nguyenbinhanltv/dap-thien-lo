@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { simulateBattle, type IdleBuild, type IdleEnemy, type IdleSkill, type IdleWave } from '@dtl/shared';
 import { cameraPosition, CLOSEUP_GAP, Director, RATE } from './director';
-import { CORPSE_SEC, HITSTOP_MS, hitTier, ReplayPlayer, STAND_OFF, type Cue } from './replay';
+import { CATCHUP_SPEED, CORPSE_SEC, HITSTOP_MS, hitTier, REACH_SLACK, ReplayPlayer, STAND_OFF, SWING_LEAD, type Cue } from './replay';
 
 const skill = (id: string, o: Partial<IdleSkill> = {}): IdleSkill => ({ id, kind: 'damage', power: 2, cd: 5, mp: 10, lock: 0.9, hitAt: 0.3, ...o });
 const enemy = (id: string, o: Partial<IdleEnemy> = {}): IdleEnemy => ({ id, level: 10, hp: 300, atk: 20, def: 20, attackCd: 2, ...o });
@@ -57,10 +57,65 @@ describe('ReplayPlayer áp sát', () => {
       for (const f of p.foesAlive()) minGap = Math.min(minGap, Math.hypot(a.x - f.home.x, a.z - f.home.z));
     }
     expect(ever).toBe(true);
-    expect(minGap).toBeLessThan(STAND_OFF + 0.25);
+    expect(minGap).toBeLessThan(STAND_OFF + REACH_SLACK + 0.2);
     p.skipToEnd();
-    for (let i = 0; i < 120; i++) p.advance(1 / 30);
+    for (let i = 0; i < 600; i++) p.advance(1 / 30);
     expect(Math.hypot(a.x - a.home.x, a.z - a.home.z)).toBeLessThan(0.05);
+  });
+});
+
+describe('ReplayPlayer di chuyển thật', () => {
+  it('không dịch chỗ tức thì: mọi thực thể di chuyển không quá CATCHUP_SPEED mỗi giây phát lại', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    const prev = new Map(p.ents.map((e) => [e.idx, { x: e.x, z: e.z, vis: e.visible }]));
+    let moved = 0;
+    for (let i = 0; i < 20000 && !p.ended; i++) {
+      const t0 = p.time;
+      p.advance(1 / 60);
+      const dt = p.time - t0;
+      for (const e of p.ents) {
+        const q = prev.get(e.idx)!;
+        const d = Math.hypot(e.x - q.x, e.z - q.z);
+        if (e.visible && q.vis && dt > 0) expect(d).toBeLessThanOrEqual(Math.max(CATCHUP_SPEED, 12) * dt + 1e-6);
+        moved += d;
+        prev.set(e.idx, { x: e.x, z: e.z, vis: e.visible });
+      }
+    }
+    expect(moved).toBeGreaterThan(5);
+  });
+
+  it('cue swing đến trước hit đúng ~SWING_LEAD giây (tốc độ 1) và mỗi đòn thường có đúng một swing', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    const swingAt = new Map<string, number>();
+    let swings = 0;
+    let hits = 0;
+    for (let i = 0; i < 20000 && !p.ended; i++) {
+      for (const c of p.advance(1 / 60)) {
+        if (c.k === 'swing') {
+          swings++;
+          swingAt.set(`${c.src}>${c.dst}`, p.time);
+        } else if (c.k === 'hit' && !c.skill) {
+          hits++;
+          const s0 = swingAt.get(`${c.src}>${c.dst}`);
+          expect(s0).toBeDefined();
+          if (p.time > 1) expect(p.time - s0!).toBeLessThan(SWING_LEAD + 0.1);
+        }
+      }
+    }
+    expect(swings).toBe(hits);
+  });
+
+  it('hướng pháp (setStay) đứng yên tại chỗ suốt trận', () => {
+    const { r, cfg } = run();
+    const p = new ReplayPlayer(r.events, cfg);
+    p.setStay(0);
+    const a = p.ent(0)!;
+    for (let i = 0; i < 20000 && !p.ended; i++) {
+      p.advance(1 / 60);
+      expect(Math.hypot(a.x - a.home.x, a.z - a.home.z)).toBeLessThan(1e-6);
+    }
   });
 });
 
@@ -86,7 +141,8 @@ describe('ReplayPlayer', () => {
     let nb = 0;
     const cb: Cue[] = [];
     for (let i = 0; i < 20000 && !b.ended; i++, nb++) cb.push(...b.advance(1 / 30));
-    expect(cb.map((c) => c.k)).toEqual(ca.map((c) => c.k));
+    const kinds = (cs: Cue[]) => cs.filter((c) => c.k !== 'swing').map((c) => c.k); // `swing` xen kẽ theo SWING_LEAD × tốc độ nên bỏ ra
+    expect(kinds(cb)).toEqual(kinds(ca));
     expect(nb).toBeLessThan(a.time * 30);
   });
 

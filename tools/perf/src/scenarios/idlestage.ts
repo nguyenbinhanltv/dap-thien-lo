@@ -4,7 +4,7 @@
 import { opt, num } from '../lib/env';
 import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
-import { snap, writeJson } from '../lib/shot';
+import { sheet, snap, writeJson } from '../lib/shot';
 import fs from 'node:fs';
 
 interface IdleDbg {
@@ -16,7 +16,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
+  usage: '[--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
@@ -119,6 +119,27 @@ export default {
         await snap(pg, r.out, `mech-${kind}.png`);
         await pg.waitForTimeout(2500);
       }
+    }
+    if (num('--burst', 0) > 0) {
+      // Chuỗi khung liên tiếp (~0,18 s/khung) + trạng thái clip của mình/vận tốc: kiểm đi/chạy/đánh/lùi thay vì dịch chỗ. `--after` giây chờ trước khi chụp.
+      await pg.waitForTimeout(num('--after', 5) * 1000);
+      const frames: Buffer[] = [];
+      const rows: string[] = [];
+      for (let i = 0; i < num('--burst', 0); i++) {
+        const d = await pg.evaluate(() => {
+          const g = window.__game as unknown as Record<string, any>;
+          const id = (window as unknown as { __idle: any }).__idle;
+          const me = g.ents.players.get(g.sid);
+          const a = id.player.ent(id.meIdx);
+          return { st: me?.model?.state ?? null, sp: +(g.speed ?? 0).toFixed(2), x: +a.x.toFixed(2), z: +a.z.toFixed(2), lunge: a.lunge, foes: id.player.foesAlive().length, t: +id.player.time.toFixed(2) };
+        });
+        rows.push(`${i}: ${JSON.stringify(d)}`);
+        frames.push(await snap(pg, r.out, `burst-${String(i).padStart(2, '0')}.jpg`));
+        await pg.waitForTimeout(120);
+      }
+      console.log(['[burst]', ...rows].join('\n'));
+      await sheet(pg.context(), `${r.out}/burst-sheet.jpg`, [{ label: 'burst', cells: frames.map((f, i) => ({ img: f, caption: rows[i]!.slice(0, 60) })) }], { cell: 320, ratio: 0.5625 });
+      return;
     }
     if (opt('--trace', '0') === '1') {
       // nhật ký nhãn trận/đợt/thời gian mỗi giây (xem Luận Đạo: lượt, đổi trận)
