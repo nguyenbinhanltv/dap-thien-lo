@@ -32,11 +32,23 @@
 .hh-boss { display: inline-flex; flex-direction: column; align-items: center; gap: 0; color: var(--u-tm-ink); }
 .hh-boss small { font: 700 10px/1.2 var(--u-font-body); background: var(--u-tm-ink); color: var(--u-tm-paper); padding: 0 6px; margin-top: -6px; }
 .hh-go { display: flex; justify-content: center; }
-.hh-bars { display: flex; flex-direction: column; gap: 4px; }
+/* Ải Chủ chưa mở: chỉ là nhãn khóa nhỏ dưới huy hiệu, không chiếm giữa tranh; đủ Tầng thì mới thành nút kim tuyến lớn ở giữa. */
+.hh-go[data-ready='0'] { justify-content: flex-end; margin-top: -4px; }
+/* hai thanh máu cùng một hàng (ta trái, địch phải): HUD thấp hơn, nhường giữa màn cho trận */
+.hh-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hh-bars .tm-bar { height: 16px; }
 .hh-log { margin: 0; padding: 4px 10px; list-style: none; font-size: 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
 .hh-log li[data-k='crit'], .hh-log li[data-k='wave'], .hh-log li[data-k='enrage'] { font-weight: 700; }
-.hh-ctl { display: flex; align-items: center; justify-content: space-between; }
+/* hàng điều khiển gom về giữa trên một vệt giấy loang để chữ không chìm vào nét vẽ của sân */
+.hh-ctl {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 28px;
+  /* tan hết trước khi chạm mép hộp (closest-side) để không thành một băng chữ nhật */
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-paper) 82%, transparent) 0 62%, transparent 100%);
+}
 .hh-speed { display: inline-flex; gap: 2px; align-items: center; }
 .hh-result { padding: 2px 14px; background: var(--u-tm-ink); color: var(--u-tm-gold); }
 .hh-result[data-win='0'] { color: var(--u-tm-paper); }
@@ -45,6 +57,8 @@
 .hh-ms { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
 @media (max-width: 700px) {
   .hh { top: 60px; }
+  /* 5 nút không vừa bề ngang nếu gom giữa: trải hết hàng như cũ */
+  .hh-ctl { align-self: stretch; justify-content: space-between; gap: 0; padding: 2px 0; }
   /* hàng nút cột phải phải xuống dòng: 5 nút rộng ~500 px tràn khỏi mép trái 390 px (nút Nhật Khóa nằm ngoài màn, QA V1) */
   .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; max-width: calc(100vw - 24px); flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; align-items: center; }
 }
