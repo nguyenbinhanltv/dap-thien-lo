@@ -1041,7 +1041,6 @@ export const SUY_FX_TIMELINES = [
   fx_suy_toi_miss,
   fx_suy_toi_warn,
 ] as unknown as FxTimeline[];
-export const SUY_FX = new Map(SUY_FX_TIMELINES.map((f) => [f.skill, f]));
 /**
  * Dòng thời gian hiệu ứng của Huyền Kiếp (TN-6): `data/fx/hk_*.json`, sinh bằng `tools/vfx/gen-fx-hk.py`; client phát tại điểm server báo qua `hkmark`.
  */
@@ -1076,7 +1075,6 @@ export const HK_FX_TIMELINES = [
   fx_hk_van_spin,
   fx_hk_van_true,
 ] as unknown as FxTimeline[];
-export const HK_FX = new Map(HK_FX_TIMELINES.map((f) => [f.skill, f]));
 
 /**
  * Dòng thời gian hiệu ứng ba cơ chế kiếp chương 6 (TN-3): `data/fx/kc_*.json`, sinh bằng `tools/vfx/gen-fx-ch6.py`; client phát tại điểm server báo qua `kcmark`.
@@ -1124,33 +1122,3 @@ export const TRAN_FX_TIMELINES = [
   fx_tran_sinhtu_tick,
 ] as unknown as FxTimeline[];
 export const TRAN_FX = new Map(TRAN_FX_TIMELINES.map((f) => [f.skill, f]));
-/** Timeline của từng kiếp nhỏ (theo cơ chế `hk_*`), gồm cả phần chung vào/qua/trượt: ngân sách draw call kiểm theo nhóm này. */
-export const HK_FX_STAGE: Record<string, string[]> = {
-  hk_tuyet: ['hk_enter', 'hk_tuyet_drift', 'suy_ok', 'suy_fail'],
-  hk_phong: ['hk_enter', 'hk_phong_pillar', 'hk_phong_warn', 'hk_phong_blow', 'hk_phong_safe', 'hk_phong_hit', 'suy_ok', 'suy_fail'],
-  hk_loi: ['hk_enter', 'hk_loi_rod', 'hk_loi_hot', 'hk_loi_zap', 'hk_loi_boom', 'suy_ok', 'suy_fail'],
-  hk_tram_ly: ['hk_enter', 'hk_ly_seal', 'hk_ly_out', 'hk_ly_cut', 'suy_ok', 'suy_fail'],
-  hk_huyet_anh: ['hk_enter', 'hk_huyet_spawn', 'hk_huyet_kill', 'suy_ok', 'suy_fail'],
-  hk_van_tam: ['hk_enter', 'hk_van_true', 'hk_van_spin', 'hk_van_ok', 'hk_van_bad', 'suy_ok', 'suy_fail'],
-  hk_kho_than: ['hk_enter', 'hk_tuc_beat', 'hk_tuc_good', 'hk_tuc_bad', 'suy_ok', 'suy_fail'],
-  hk_hon_tho: ['hk_enter', 'hk_chau', 'hk_chau_get', 'hk_chau_gone', 'suy_ok', 'suy_fail'],
-  hk_luan_hoi: ['hk_enter', 'hk_luan_wheel', 'hk_luan_warn', 'hk_luan_grind', 'suy_ok', 'suy_fail'],
-};
-/** Timeline của từng ải (theo cơ chế `suy_*`), tính cả phần chung vào/qua/trượt ải: ngân sách draw call kiểm theo nhóm này. */
-export const SUY_FX_STAGE: Record<string, string[]> = {
-  suy_linh: ['suy_enter_linh', 'suy_nhan_open', 'suy_nhan', 'suy_nhan_end', 'suy_ok', 'suy_fail'],
-  suy_the: ['suy_enter_the', 'suy_toi_warn', 'suy_toi_hit', 'suy_toi_miss', 'suy_ok', 'suy_fail'],
-  suy_thuc: ['suy_enter_thuc', 'suy_thuc_brew', 'suy_thuc_pulse', 'suy_thuc_void', 'suy_thuc_boom', 'suy_ok', 'suy_fail'],
-  suy_tho: [
-    'suy_enter_tho',
-    'suy_den_lit',
-    'suy_den_dark',
-    'suy_den_gust',
-    'suy_den_out',
-    'suy_den_light',
-    'suy_den_relit',
-    'suy_ok',
-    'suy_fail',
-  ],
-  suy_tam: ['suy_enter_tam', 'suy_tam_open', 'suy_tam_good', 'suy_tam_bad', 'suy_tam_miss', 'suy_ok', 'suy_fail'],
-};

@@ -1,7 +1,7 @@
 import { at } from './arr';
 import { describe, expect, it } from 'vitest';
 import { FLY_SPEED, STEP, TRUC_CO_FREE_FLY_ALT, freeFlight, stepMove, type MoveCtx, type MoveInput, type MoveState } from './movement';
-import { SKY_ALT, SKY_SPEED_MUL, SOUL_ALT, SOUL_RANGE, SOUL_UNLOCK_LEVEL, blinkReplaces, inSkyBand, soulUnlocked } from './soul';
+import { SKY_ALT, SKY_SPEED_MUL, SOUL_ALT, SOUL_RANGE, SOUL_UNLOCK_LEVEL, blinkReplaces, inSkyBand, skyFlightUnlocked } from './soul';
 import { groundAt, TEST_FLAT } from './testTerrain';
 
 // E3-K: ngự không (Nguyên Anh, ≤ 30 m, chậm hơn 15%, miễn linh lực) và nguyên anh xuất khiếu (xuyên kiến trúc, giới hạn tầm/độ cao).
@@ -12,8 +12,8 @@ const ctx = (extra: Partial<MoveCtx> = {}): MoveCtx => ({ canFly: true, frozen: 
 
 describe('ngự không', () => {
   it('mở từ Nguyên Anh; miễn linh lực dưới 30 m (Trúc Cơ chỉ 20 m)', () => {
-    expect(soulUnlocked(SOUL_UNLOCK_LEVEL - 1)).toBe(false);
-    expect(soulUnlocked(SOUL_UNLOCK_LEVEL)).toBe(true);
+    expect(skyFlightUnlocked(SOUL_UNLOCK_LEVEL - 1)).toBe(false);
+    expect(skyFlightUnlocked(SOUL_UNLOCK_LEVEL)).toBe(true);
     const x = 2040;
     const z = 2040;
     const g = groundAt(x, z);

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, SPIRIT_UNLOCK_LEVEL, spiritRadius, spiritUnlocked } from '@dtl/shared';
+import { BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, SPIRIT_UNLOCK_LEVEL, spiritRadius } from '@dtl/shared';
 import { ARTIFACT, METHODS, skillBar, thanThongSkill, tierBar } from './index';
 
 describe('E2-E: thần thức, ô chiêu 9, bản mệnh pháp bảo', () => {
   it('phạm vi thần thức theo cảnh giới: 60 / 80 / 120 m, ngọc cộng thêm', () => {
-    expect(spiritUnlocked(SPIRIT_UNLOCK_LEVEL - 1)).toBe(false);
     expect([20, 21, 22, 23, 27, 28].map((l) => spiritRadius(l))).toEqual([60, 80, 80, 80, 80, 120]);
     expect(spiritRadius(20, 3)).toBe(63);
   });

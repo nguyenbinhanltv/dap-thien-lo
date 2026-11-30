@@ -7,39 +7,10 @@ import type { TelePad } from './teleport.types';
 export const TELE_PADS: readonly TelePad[] = [];
 
 export const TELE_PAD = new Map(TELE_PADS.map((p) => [p.id, p]));
-/** Trận mở sẵn cho mọi nhân vật. Đoạn Mạch Cổ Cốc không mở sẵn: vào lần đầu cần mở khóa dm_tp_tram (nhiệm vụ chương 2 của E2-H; thử bằng `/gm tele dm_tp_tram`), tới nơi thì trận tự mở (điểm đến cách trận 3 m < TELE_TOUCH_R). */
+/** Trận mở sẵn cho mọi nhân vật. Đoạn Mạch Cổ Cốc không mở sẵn: vào lần đầu cần mở khóa dm_tp_tram (nhiệm vụ chương 2 của E2-H; thử bằng `/gm tele dm_tp_tram`), tới nơi thì trận tự mở. */
 export const TELE_FREE: readonly string[] = [];
-/** Đứng trong bán kính này (m) của trận thì mở khóa. */
-export const TELE_TOUCH_R = 4;
-/** Thời gian niệm (ms): di chuyển, bị đánh, vào giao chiến hoặc chết thì hủy. */
-export const TELE_CAST_MS = 3000;
-/** Niệm khi trận đích ở level khác (ms). */
-export const TELE_CAST_LEVEL_MS = 5000;
-/** Người dẫn tổ đội truyền tống liên level kéo theo đồng đội cùng room trong bán kính này (m). */
-export const TELE_PARTY_R = 30;
-/** Hồi chiêu sau mỗi lần truyền tống thành công (ms). */
-export const TELE_CD_MS = 30_000;
-/** Đi quá chừng này (m) khỏi chỗ bắt đầu niệm thì hủy. */
-export const TELE_MOVE_CANCEL = 1.8;
-/** Giãn tối thiểu giữa hai lệnh `tele` (ms). */
-export const TELE_CMD_GAP_MS = 400;
-/** Điểm đến cách tâm trận chừng này (m) về phía tông môn để không đứng đè lên mô hình trận. */
-export const TELE_ARRIVE_OFFSET = 3;
 
-export interface TeleCmd {
-  /** Id trận cần tới (`TelePad.id`); thiếu hoặc rỗng = hủy lượt niệm đang chạy. */
-  id?: string;
-}
 
-/** Server → client (S.TELE): trạng thái Truyền Tống Trận của mình. */
-export interface TeleMsg {
-  /** Id các trận đã mở khóa. */
-  open: string[];
-  /** Đang niệm tới trận `id`, còn `ms` mili giây; null nếu không niệm. */
-  cast: { id: string; ms: number } | null;
-  /** Còn bao nhiêu ms nữa mới dùng lại được; 0 = dùng được ngay. */
-  cd: number;
-}
 
 // ---- Điểm đánh dấu ----
 

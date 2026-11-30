@@ -1,6 +1,5 @@
 // Công thức chỉ số và cân bằng. Hàm thuần, dùng chung client (hiển thị) và server (tính thật).
 import { at } from './arr';
-import { TRIB_DEFS, type TribFinal, type TribNet } from './tribulation';
 
 export const NGUNG_KHI_MAX = 15;
 export const TRUC_CO_LEVEL = 16;
@@ -214,57 +213,7 @@ export function enhanceCost(plus: number, itemPrice: number): { gold: number; or
 
 /** Tu vi mất khi tử vong (phần trăm của cảnh giới hiện tại). */
 export const DEATH_XP_LOSS = 0.05;
-// Độ kiếp (E1-F): số liệu nằm ở packages/content/data/tribulations.json (xem tribulation.ts). Các hằng dưới đây là bí danh cho Trúc Cơ
-// (hành vi S2-C giữ nguyên, có test băm ở apps/server/src/game/trib.golden.test.ts); kiếp khác đọc thẳng `tribDef(id)`.
-const TC = TRIB_DEFS.truc_co;
-const TP1 = at(TC.phases, 0, 'truc_co.phases');
-const TP2 = at(TC.phases, 1, 'truc_co.phases');
-const TP3 = at(TC.phases, 2, 'truc_co.phases');
-export const TRIBULATION_FAIL_XP_LOSS = TC.failXpLoss;
-export const TRIBULATION_DURATION = TC.duration;
-/**
- * Thiên lôi độ kiếp (3-10): tia nhắm thẳng người độ kiếp (báo trước `delay` giây, né bằng cách bước ra khỏi vòng), tia rơi quanh.
- * Độ kiếp ba pha (S2-C, `GAME_DESIGN_CORE.md` 5.3): 1 Lôi vân tụ, 2 Lôi võng, 3 Diệt thế nhất kích (tia khóa mệnh rồi mưa sét).
- * Mốc giây tính từ lúc bắt đầu; client suy pha từ đồng hồ (không cần tin riêng).
- */
-export const TRIB_FIRST_DELAY = TC.firstDelay;
-export const TRIB_AIM = { r: TC.aim.r, delay: TC.aim.delay, pct: TP1.aimPct as number };
-export const TRIB_EXTRA = {
-  r: TP1.extraR as number,
-  delayMin: TC.extraDelay.min,
-  delayMax: TC.extraDelay.max,
-  pct: TP1.extraPct as number,
-  distMin: TC.extraDist.min,
-  distMax: TC.extraDist.max,
-  maxCount: 4,
-};
-export const TRIB_PHASE_END = [TP1.end, TP2.end, TP3.end] as const;
-export function tribPhaseAt(elapsedSec: number): 1 | 2 | 3 {
-  return elapsedSec < TRIB_PHASE_END[0] ? 1 : elapsedSec < TRIB_PHASE_END[1] ? 2 : 3;
-}
-/** Nhịp hai đợt (giây) theo pha 1 và 2; pha 3 dùng `TRIB_RAIN.gap`. */
-export const TRIB_PHASE_GAP = { 1: TP1.gap, 2: TP2.gap } as const;
-/** Số tia rơi quanh mỗi đợt theo pha (pha 3 dùng `TRIB_RAIN.count`). */
-export const TRIB_PHASE_EXTRA = { 1: TP1.extra as number, 2: TP2.extra as number } as const;
-/**
- * Lôi võng (pha 2): `lines` vạch song song, mỗi vạch là chuỗi `count` vòng sét bán kính `r` cách nhau `step` (m) dựng quanh chỗ người độ kiếp đứng
- * (vạch giữa đè lên họ), các vạch cách nhau `gap`; báo trước `delay` giây, mỗi vòng `pct` khí huyết tối đa (một người chỉ ăn một lần mỗi vạch); cứ `every` đợt thả một lần.
- */
-export const TRIB_NET = TP2.net as TribNet;
-/** Tia cuối (đầu pha 3): báo trước `delay` giây quanh người độ kiếp, `pct` khí huyết tối đa, khóa mệnh (đứng đâu cũng trúng). Đan Kim Cương giảm thêm `defMul` lần mức buff phòng ngự. */
-export const TRIB_FINAL = TP3.final as TribFinal;
-/** Mưa sét sau tia cuối: nhịp dồn, nhẹ hơn mỗi tia. */
-export const TRIB_RAIN = {
-  gap: TP3.gap,
-  count: TP3.extra as number,
-  pct: TP3.extraPct as number,
-  aimPct: TP3.aimPct as number,
-  r: TP3.extraR as number,
-};
-/** Số đan hồi phục dùng được trong một lần độ kiếp (đan độc tích tụ). */
-export const TRIB_PILL_MAX = TC.pillMax;
-/** Chết sau chừng này giây thì hoàn lại Trúc Cơ Đan (viên đan cần nội đan Hàn Giao, mất trắng là phạt quá nặng). Vẫn mất tu vi. */
-export const TRIBULATION_REFUND_AFTER = TC.refundAfter;
+// Độ kiếp (E1-F): số liệu nằm ở packages/content/data/tribulations.json (xem tribulation.ts); đọc thẳng `tribDef(id)`.
 
 // ---------- hồi phục và miễn sát thương ----------
 

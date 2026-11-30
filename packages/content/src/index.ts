@@ -14,7 +14,6 @@ import {
   dienVoV2Shapes,
   resolveSkill,
   type BranchPicks,
-  type CloneMethodDef,
   type JointDef,
   type MarkDef,
   type PathBasic,
@@ -58,7 +57,6 @@ import pathsJson from '../data/paths.json';
 import labScenesJson from '../data/lab/scenes.json';
 import recipesJson from '../data/recipes.json';
 import artifactsJson from '../data/artifacts.json';
-import clonesJson from '../data/clones.json';
 import alchemyJson from '../data/alchemy.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
@@ -281,15 +279,6 @@ export const ORIGINS = originsJson as OriginDef[];
 export const ROOTS: RootDef[] = ORIGINS.filter((o) => (ROOT_IDS as readonly string[]).includes(o.id));
 export const GLOSSARY = glossaryJson;
 
-export const CREDIT_LICENSE_URL: Record<string, string> = {
-  'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
-  'CC-BY-NC-4.0': 'https://creativecommons.org/licenses/by-nc/4.0/',
-  'CC0-1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
-  MIT: 'https://opensource.org/license/mit',
-  'OFL-1.1': 'https://openfontlicense.org/open-font-license-official-text/',
-  Fontzin: 'https://fontzin.com',
-  'GeneralUser-GS-2.0': 'https://github.com/mrbumpy409/GeneralUser-GS/blob/main/LICENSE.txt',
-};
 /** Key pose cho công cụ tư thế IK (client nướng thành AnimationClip). Thêm tệp mới trong data/poses thì khai báo ở đây. */
 export const POSES = [
   poseKiemKhiTramTpJson,
@@ -452,15 +441,12 @@ export const MONSTER = index(MONSTERS);
 /** Mọi chiêu: chung + công pháp. */
 export const SKILL = index([...SKILLS, ...METHOD_SKILLS]);
 export const METHOD = index(METHODS);
-export const RECIPE = index(RECIPES);
 export const POSE = index(POSES);
 export * from './fxRegistry';
 /** Tra theo id trên CẢ 14 nguồn (nguồn nào được chọn do `isRootId` quyết định, không phải bảng này). */
 export const ROOT = index(ORIGINS);
 export const ORIGIN = ROOT;
 export const ARTIFACT = index(ARTIFACTS);
-/** Danh sách chiêu của phân thân thần niệm theo công pháp (E4-K): `data/clones.json`. */
-export const CLONE_MOVES = clonesJson as unknown as Record<string, CloneMethodDef>;
 
 /** Ngoại hình người chơi: giới tính, màu áo (quyết định 6.4b). */
 export const APPEARANCE = appearanceJson as AppearanceData;
@@ -482,11 +468,9 @@ export const SET = index(SETS);
 /** Bộ trang bị có trang phục riêng: id bộ → tên trang phục. Từ N-7 hình là model v3 nguyên khối (`V3_OWN_SETS` ở client); áo mô-đun `<mảnh>_nam|nu` đã gỡ. */
 export const OUTFITS = Object.fromEntries(Object.entries(outfitsJson).filter(([k]) => k !== '$comment')) as Record<string, string[]>;
 export const FORGE = forgeJson as ForgeRecipe[];
-export const FORGE_BY_ID = index(FORGE);
 
 /** Vật phẩm dùng để cường hóa trang bị. */
 export const ENHANCE_ORE = 'itm_thiet_tinh';
-export const TRUC_CO_PILL = 'itm_truc_co_dan';
 
 // ---- i18n ----
 

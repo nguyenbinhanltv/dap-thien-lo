@@ -47,7 +47,6 @@ export * from './spirit';
 export * from './soul';
 export * from './clone';
 export * from './alchemy';
-export * from './party';
 export * from './teleport';
 export * from './zones';
 export * from './animrules';
