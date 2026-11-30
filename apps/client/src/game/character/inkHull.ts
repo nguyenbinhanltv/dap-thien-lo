@@ -3,7 +3,8 @@
 // nên có TRẦN: hết chỗ thì thể mới không được viền cho tới khi thể khác nhả ra (chết, đi xa, rời tầm nhìn).
 import * as THREE from 'three/webgpu';
 import { FLAGS } from '../../base/flags';
-import { createInkHullMaterial } from '../../render/materials/world';
+import { createInkHullMaterial, inkParams } from '../../render/materials/world';
+import { createInkHullMaterialTm } from '../../render/style/thuymac/actorInk';
 import { TM_INK_COLOR, tmInkScale } from '../../render/style/thuymac/actor';
 import { markVfxMask } from '../../render/post';
 
@@ -139,7 +140,7 @@ function isUnder(o: THREE.Object3D, root: THREE.Object3D): boolean {
 
 /** Vật liệu vỏ viền, đã vào mặt nạ của Họa Cảnh (Dạ Họa: bút Kuwahara không nhòe viền; không tác dụng ở style khác). */
 function inkMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = createInkHullMaterial();
+  const m = FLAGS.tmActor2 ? createInkHullMaterialTm(inkParams.w, inkParams.color) : createInkHullMaterial();
   markVfxMask(m);
   return m;
 }

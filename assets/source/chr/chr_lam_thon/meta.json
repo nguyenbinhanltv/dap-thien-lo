@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "chr_lam_thon",
+  "type": "chr",
+  "budgetClass": "player_v4",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 25000,
+    "texture": 2048
+  },
+  "license": {
+    "source": "Tripo Studio MCP (multiview HD v3.1 từ turnaround Codex của nhân vật gốc Lâm Thồn), rig Tripo biped 78 xương; giảm lưới về 24k bằng tools/asset-pipeline/src/chr-lam-thon.ts (nguồn 3d/nhan-vat/chr_lam_thon/tripo/rig_v01.glb)",
+    "owner": "dự án",
+    "date": "2026-11-30"
+  }
+}
