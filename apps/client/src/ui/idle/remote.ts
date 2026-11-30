@@ -237,7 +237,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         return r.ok ? (r.harvest ?? null) : null;
       },
     };
-    // `?gm=1` (dev/QA, cần server `IDLE_DEV_GM=1`): `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`.
+    // `?gm=1` (dev/QA, cần server `IDLE_DEV_GM=1`): `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`, `('stage', 10, 'ai_nk_1')` (nhảy Tầng), `('boss', 0, 'ac_nk_1')` (hạ Ải Chủ, id Ải Chủ).
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('gm')) {
       Object.assign(window, { __idleGm: (cmd: string, n = 0, id?: string) => send(IDLE_C.GM, { cmd, n, ...(id ? { id } : {}) }) });
     }
