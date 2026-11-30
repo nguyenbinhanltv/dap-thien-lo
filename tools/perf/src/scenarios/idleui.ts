@@ -1,0 +1,61 @@
+// UI idle (U10): chụp các trang giao diện idle bằng API giả cục bộ (`?ui=idle`, không cần đăng nhập) ở 1280×720 và 390×844,
+// kiểm tràn ngang và lỗi console; `--fallback 1` chặn ảnh UI Kit để kiểm đường lùi CSS (lớp `tm-kit` phải tắt).
+//   pnpm shots idleui [--only home,forge] [--fallback 1] [--query style=goc]
+// Luôn tắt tiếng (?mute=1).
+import { opt } from '../lib/env';
+import type { Scenario } from '../lib/scenario';
+import type { Page } from 'playwright';
+
+interface Shot {
+  name: string;
+  query: string;
+  steps?: (pg: Page) => Promise<void>;
+}
+
+const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
+const SHOTS: Shot[] = [
+  { name: 'home', query: 'tab=forge&battle=farm', steps: back },
+  { name: 'forge', query: 'tab=forge' },
+  { name: 'upgrade', query: 'tab=upgrade' },
+  { name: 'stage', query: 'tab=stage&battle=farm' },
+  { name: 'arena', query: 'tab=arena' },
+  { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
+  { name: 'kit', query: 'kit=1' },
+];
+const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
+
+export default {
+  name: 'idleui',
+  desc: 'Giao diện idle (kit Thủy Mặc): ảnh các trang ở 1280 và 390 px, kiểm tràn ngang, lỗi console, đường lùi khi chặn ảnh kit',
+  usage: '[--only home,forge,...] [--fallback 1] [--query style=goc]',
+  async run(r) {
+    const only = opt('--only', '').split(',').filter(Boolean);
+    const fallback = opt('--fallback', '0') === '1';
+    const extra = opt('--query', 'style=goc');
+    const bad: string[] = [];
+    for (const [tag, width, height] of VIEWS) {
+      for (const s of SHOTS) {
+        if (only.length && !only.includes(s.name)) continue;
+        const pg = await r.browser.newPage({ viewport: { width, height } });
+        pg.on('pageerror', (e) => r.errors.push(`${s.name}: ${e.message}`));
+        pg.on('console', (m) => m.type() === 'error' && r.errors.push(`${s.name} console: ${m.text()}`));
+        if (fallback) await pg.route('**/assets/ui/tm/*.webp', (x) => x.abort());
+        await pg.goto(`http://localhost:${r.clientPort}/?mute=1&ui=idle&${extra}&${s.query}`);
+        await pg.waitForSelector(s.name === 'kit' ? '[data-testid=idle-kit]' : '[data-testid=idle-shell]', { timeout: 60_000 });
+        await pg.waitForTimeout(1500);
+        if (s.steps) await s.steps(pg);
+        await pg.waitForTimeout(600);
+        const kit = await pg.evaluate(() => document.documentElement.classList.contains('tm-kit'));
+        if (kit === fallback) bad.push(`${s.name}@${tag}: tm-kit=${kit} (mong ${!fallback})`);
+        const over = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (over > 1) bad.push(`${s.name}@${tag}: tràn ngang ${over}px`);
+        await pg.screenshot({ path: `${r.out}/${s.name}-${tag}${fallback ? '-fb' : ''}.png` });
+        await pg.close();
+      }
+    }
+    if (bad.length) {
+      for (const b of bad) console.error('[idleui] ' + b);
+      process.exitCode = 1;
+    }
+  },
+} satisfies Scenario;

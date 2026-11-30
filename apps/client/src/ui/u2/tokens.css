@@ -197,10 +197,10 @@
   --u-tm-paper-lo: #e2dccd;
   --u-tm-paper-line: #cfc8b6;
   --u-tm-ink: #262a29;
-  --u-tm-ink-dim: #4f5a57;
+  --u-tm-ink-dim: #434d4a;
   --u-tm-jade: #647470;
   --u-tm-gold: #b6a15a;
-  --u-tm-gold-deep: #6b5a1d; /* chữ nhãn kim tuyến: đủ tương phản trên giấy (AA) */
+  --u-tm-gold-deep: #5a4c16; /* chữ nhãn kim tuyến: đủ tương phản trên giấy (AA) */
   --u-tm-bad: #8a2a26; /* chỉ chữ cảnh báo trong bảng; vạch báo quái dùng màu riêng */
   /* UI idle (kit biến thể `tm`, đề xuất UI/UX 30/11): mực loang, chấm báo, nền màu nước loang có kiểm soát */
   --u-tm-wash: #a5aaa1; /* mực loang, viền thẻ, vùng khóa */
