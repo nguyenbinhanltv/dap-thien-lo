@@ -3,6 +3,7 @@ import { abs, attribute, dot, float, min, mix, normalize, normalView, positionVi
 import { markBloom, markVfxMask } from '../post';
 import type { FxUniforms } from '../vfx/common';
 import { inkNodes } from '../vfx/ink';
+import { brushNodes } from '../vfx/brush';
 import { boltInkNodes, boltNodes, vortexNodes, windNodes } from '../vfx/lightning';
 import { flipNodes } from '../vfx/flipbook';
 import { mapDecalNodes, mapFlipNodes } from '../vfx/forgeTex';
@@ -71,6 +72,8 @@ export type FxKind =
   | 'beam'
   | 'dome'
   | 'inkpool'
+  /** Nét cọ Thủy Mặc (`render/vfx/brush.ts`): hòa trộn thường, tan theo sợi giấy. */
+  | 'brush'
   | 'toon'
   | 'crystal'
   | 'burst'
@@ -134,6 +137,7 @@ const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: num
   beam: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.5, fog: false },
   dome: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.25, fog: false },
   inkpool: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: true },
+  brush: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
   toon: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.3, fog: false },
   crystal: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.35, fog: false },
   burst: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.5, fog: false },
@@ -183,6 +187,7 @@ const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opac
   trailInk: trailInkNodes,
   beam: beamNodes,
   inkpool: inkNodes,
+  brush: brushNodes,
   toon: toonNodes,
   crystal: crystalNodes,
   burst: burstNodes,

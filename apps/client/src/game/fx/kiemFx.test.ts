@@ -16,6 +16,8 @@ const IDS = [
   'skl_thuan_di_tram',
   'skl_thien_kiem_hoa_hinh',
 ];
+/** Pilot Thủy Mặc (30/11): 4 chiêu + ult dựng bằng nét cọ `brush`/`brush_arc` + loang + chớp lõi ngà `burst` tông core, không sprite `kiem_*`. */
+const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_van_kiem_quy_tong']);
 const DASH = new Set(['skl_kiem_anh_bo', 'skl_nghich_kiem_chuyen_phong']);
 const evs = (id: string): FxEvent[] => fxEventsFor(FX_TIMELINE.get(id)!, -1);
 type M = FxEvent & { sprite?: string; t?: number; shape?: string };
@@ -32,6 +34,10 @@ describe('VFX Kiếm tu', () => {
       ).toEqual([]);
       expect(fxDrawCount(evs(id)), id).toBeLessThanOrEqual(12);
       expect(fxParticleCount(evs(id)), id).toBeLessThanOrEqual(1500);
+      if (PILOT.has(id)) {
+        expect(meshes(id).filter((e) => e.shape === 'brush' || e.shape === 'brush_arc').length, id).toBeGreaterThanOrEqual(2);
+        continue;
+      }
       const sprites = meshes(id).filter((e) => e.shape === 'sprite');
       expect(sprites.length, id).toBeGreaterThanOrEqual(3);
       for (const e of sprites) {
@@ -50,7 +56,7 @@ describe('VFX Kiếm tu', () => {
           `${id} thiếu báo trước`,
         ).toBe(true);
       expect(
-        m.some((e) => e.sprite === 'kiem_flash' && Math.abs(e.t ?? 0) <= 0.05 + (id === 'skl_kiem_vu_tam_diep' ? 0.3 : 0)),
+        m.some((e) => (PILOT.has(id) ? e.shape === 'burst' : e.sprite === 'kiem_flash') && Math.abs(e.t ?? 0) <= 0.05 + (id === 'skl_kiem_vu_tam_diep' ? 0.3 : 0)),
         `${id} thiếu chớp`,
       ).toBe(true);
       expect(
