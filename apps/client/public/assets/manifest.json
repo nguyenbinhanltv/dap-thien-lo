@@ -3209,6 +3209,63 @@
         }
       }
     },
+    "chr_lam_thon": {
+      "id": "chr_lam_thon",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_lam_thon.glb",
+      "file": "chr_lam_thon.3323bbfc7f.glb",
+      "bytes": 1341036,
+      "rawBytes": 1736572,
+      "triangles": 24000,
+      "rawTriangles": 24000,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "Color_01a22b42-710d-7214-ab68-a89fc100438f",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 24000
+        },
+        {
+          "level": 1,
+          "triangles": 12000,
+          "target": 12000
+        },
+        {
+          "level": 2,
+          "triangles": 4800,
+          "target": 4800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.2473,
+          "height": 0.9999,
+          "depth": 0.4496,
+          "minY": 0.0001
+        },
+        "build": {
+          "width": 0.2473,
+          "height": 0.9999,
+          "depth": 0.4496,
+          "minY": 0.0001
+        }
+      }
+    },
     "chr_npc_chuong_mon": {
       "id": "chr_npc_chuong_mon",
       "class": "npc",
