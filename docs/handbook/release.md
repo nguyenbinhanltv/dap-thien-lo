@@ -109,3 +109,19 @@ Reset tiến trình (chỉ khi cố ý): `pnpm idle:reset --db <file> [--apply]`
 - Test tự động (chạy trong `pnpm --filter @dtl/server test`): `apps/server/src/idledb/idledb.test.ts` mục "Q5: migration v8 → hiện tại và diễn tập sao lưu/khôi phục": DB `user_version` 8 mở bằng mã hiện tại lên `DATA_VERSION` 9, giữ dữ liệu, `auditLedger` không lệch; sao lưu rồi khôi phục giữ nguyên số dư/sổ cái và không chứa thay đổi sau sao lưu.
 - Bộ bảo mật đầy đủ `pnpm --filter @dtl/bot-client security` (cổng riêng, DB mới, không `RATE_LIMIT_EXEMPT`): 232 mục ĐẠT.
 
+## Soak 100 bot idle, 30 phút (Q5, 01/12/2026)
+
+`pnpm bots --idle --count 100 --duration 1800` (cày → rèn → Thiên Tháp → Ải Chủ → Luận Đạo → Thu Hoạch, không GM) vào server dev cổng riêng, DB mới, `RATE_LIMIT_EXEMPT=loopback`, máy dev có giữ `perf.lock`.
+
+| Chỉ số | Kết quả |
+| --- | --- |
+| Phiên | 100/100 giữ đủ 30 phút, không rớt |
+| Trận mô phỏng | 3.490 trận, trung bình 0,57 ms/trận |
+| Bơm idle (`/health` → `idle.pump`) | p95 39 ms, max 630 ms (một đỉnh; p95 các cửa sổ 30–38 ms) |
+| Độ trễ phản hồi | p50 1 ms, p95 2–3 ms mọi loại tin (farm.start p95 13 ms); max 372–620 ms |
+| RSS | 134 MB (đầu) → 204 MB (phút 15) → 256 MB (phút 25) → 263–265 MB (phút 28–30, đã đi ngang), CPU 0–4% |
+| Băng thông | 0,6–1,0 KB/s/bot |
+| Dòng `refId` (bot + server) | 0 |
+| Sổ cái | `pnpm ledger:check`: 100 nhân vật, 13.064 dòng, "Sổ cái khớp" |
+
+Ghi chú: 42.889 "phản hồi lỗi" là từ chối hợp lệ (cổng cấp/khóa) do bot không dùng GM, đúng thiết kế. RSS tăng dần rồi phẳng ở ~265 MB; cần soak dài hơn (2 giờ) nếu muốn khẳng định không rò bộ nhớ. Ngưỡng 25 ms của skill `perf-budget` là tick server (`pnpm perf:server`), không phải nhịp bơm idle; nhịp bơm p95 39 ms ở cửa sổ cuối khi 100 bot cùng bơm trên máy dev dùng chung, cần theo dõi nếu tăng.
