@@ -504,6 +504,11 @@ export const FX_SPRITES = [
   'tm_splat',
   'tm_tear',
   'tm_swish',
+  // Tia sét nét cọ (vẽ thủ tục, góc cạnh, đầu nặng đuôi khô): đứng (zigzag), đứng phân nhánh, ngang (đầu bên trái, cho `brush rev`/sprite bay), mảnh.
+  'tm_bolt_v',
+  'tm_bolt_fork',
+  'tm_bolt_h',
+  'tm_bolt_thin',
 ] as const;
 export type FxSprite = (typeof FX_SPRITES)[number];
 

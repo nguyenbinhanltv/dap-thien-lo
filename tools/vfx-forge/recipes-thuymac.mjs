@@ -56,8 +56,8 @@ export function groundSprite(sprite, { t = 0, dur = 0.8, at = 'target', offset =
 }
 
 /** Sprite Codex quay mặt camera (kiếm mực, vẩy mực, vệt quét). */
-export function standSprite(sprite, { t = 0, dur = 0.6, at = 'target', offset = [0, 1.5, 0], size = 3, tone = 'body', alpha = 0.9, erodeFrom = 0.5, sizeTo, move, align } = {}) {
-  return { type: 'mesh', shape: 'sprite', sprite, billboard: true, t, dur, at, offset, scale: r2(size / 2), scaleTo: r2((sizeTo ?? size) / 2), sweep: 0, erodeFrom, ragged: 0.5, tone, alpha, tier: 0, seed: nextSeed(), ...(move ? { move } : {}), ...(align ? { align } : {}) };
+export function standSprite(sprite, { t = 0, dur = 0.6, at = 'target', offset = [0, 1.5, 0], size = 3, tone = 'body', alpha = 0.9, erodeFrom = 0.5, sizeTo, move, align, rot } = {}) {
+  return { type: 'mesh', shape: 'sprite', sprite, billboard: true, t, dur, at, offset, scale: r2(size / 2), scaleTo: r2((sizeTo ?? size) / 2), sweep: 0, erodeFrom, ragged: 0.5, tone, alpha, tier: 0, seed: nextSeed(), ...(move ? { move } : {}), ...(align ? { align } : {}), ...(rot ? { rot } : {}) };
 }
 
 /** Vẩy mực: giọt mực rơi cung ngắn quanh điểm đánh (hạt `dust` tông bóng, có trọng lực). */
