@@ -78,6 +78,9 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu'): IdleC
   }
 }
 
+/** Clip chỉ có trong thư viện riêng của Lâm Thồn (`lt`), không có ở nam/nữ (ult của hướng Tuyệt Thức Kiếm Tu). */
+export const IDLE_LT_ONLY_CLIPS: readonly string[] = [ULT.tuyet_thuc!];
+
 /** Mọi tên clip mà bảng ánh xạ có thể trả ra (để test/nạp trước). */
 export function idleClipNames(): string[] {
   const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'hit_heavy', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', SKILL_FALLBACK]);

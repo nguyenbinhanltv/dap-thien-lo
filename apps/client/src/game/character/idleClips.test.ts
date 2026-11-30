@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { IdleEvent } from '@dtl/shared';
 import { clipsOf } from './tripoV4';
-import { idleClipFor, idleClipNames, idleClipSeconds, idleClipTiming, idleCuesOfEvent, type IdleCueCtx } from './idleClips';
+import { IDLE_LT_ONLY_CLIPS, idleClipFor, idleClipNames, idleClipSeconds, idleClipTiming, idleCuesOfEvent, type IdleCueCtx } from './idleClips';
 
 describe('idleClips', () => {
   it('mọi clip ánh xạ đều có ở cả hai giới, kèm hitAt cho clip đánh', () => {
-    for (const g of ['m', 'f'] as const) for (const c of idleClipNames()) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
+    // nam/nữ có mọi clip trừ clip riêng của Lâm Thồn; thư viện lt có đủ mọi clip (kể cả clip riêng)
+    for (const g of ['m', 'f'] as const) for (const c of idleClipNames().filter((x) => !IDLE_LT_ONLY_CLIPS.includes(x))) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
+    for (const c of idleClipNames()) expect(clipsOf('lt')[c], `lt:${c}`).toBeTruthy();
+    for (const c of IDLE_LT_ONLY_CLIPS) expect(clipsOf('lt')[c]!.hitAt, `lt:${c}`).toBeGreaterThan(0);
     for (const g of ['m', 'f'] as const)
       for (const c of ['attack', 'attack_2', 'attack_3', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the']) expect(clipsOf(g)[c]!.hitAt, `${g}:${c}`).toBeGreaterThan(0);
     expect(clipsOf('m').stunned_loop!.loop).toBe(true);
