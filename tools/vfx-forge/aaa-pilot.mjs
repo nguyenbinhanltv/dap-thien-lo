@@ -69,6 +69,8 @@ function layers(id) {
     ev.push(mesh('slash_thick', { t: 0, dur: 0.24, at: 'target', offset: [0, 1.3, 0], rot: [0, 25, -28], scale: small ? 2.0 : 3.2, scaleTo: small ? 2.5 : 4.0, tone: 'body', alpha: 0.95, tier: 0 }));
     ev.push(...shards(small ? 2 : 4, 0.0, { sc: small ? 0.5 : 0.8 }));
   }
+  // Lõi HDR nhỏ ngay khung va chạm (≤ 5% màn, HDR ≤ 1,6).
+  ev.push(mesh('sh_core', { t: -0.01, dur: 0.16, at: 'target', offset: [0, 1.3, 0], billboard: true, scale: small ? 0.45 : 0.7, tone: 'core', alpha: 1, tier: 0 }));
   ev.push(...sparkBurst(small ? 5 : 7, small ? -0.02 : 0, { len: small ? 1.6 : 2.4 }));
   // 4. Dư âm: vết mực trên đất + bụi mực + tàn (chỉ chiêu).
   if (!small) {

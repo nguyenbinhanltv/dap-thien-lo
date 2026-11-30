@@ -257,6 +257,7 @@ export class Vfx {
       'sh_mai',
       'sh_streak',
       'sh_blade',
+      'sh_core',
       'flip',
       // VS-1: thư viện hình mesh có khối; vòng lặp bên dưới tự chọn kiểu, renderOrder và nhóm bóng `-2` cho hình `toon`.
       ...FX_LIB_SHAPES,
