@@ -1,4 +1,4 @@
-// labui v2 (?labui=v2, M3 phần UI): bấm thật qua cả 8 màn S0–S7 ở 720p và 1080p.
+// labui v2 (luôn bật, vào ?room=v2; M3 phần UI): bấm thật qua cả 8 màn S0–S7 ở 720p và 1080p.
 //   pnpm shots labui2 --out <thư mục> [--query style=dahoa] [--only 720,1080]
 // Kiểm: bảng nằm trong khung nhìn và không đè chat/thanh máu; HUD thử (S4) không che giữa màn; mọi nút của bảng có kích thước thật;
 // tương phản chữ WCAG AA (màu chữ tính toán so với nền đặc gần nhất) ở từng màn; làm việc thật (gọi quái, phát hiệu ứng, đổi nền); 0 lỗi console.
@@ -27,10 +27,10 @@ export default {
     for (const sz of only) {
       const vp = SIZES[sz];
       if (!vp) continue;
-      const { page: pg } = await r.open({ name: 'LabUi2', quality: 'high', viewport: vp, query: { cam: 'iso', quiet: 1, labui: 'v2' }, extra: query, seenIntro: true });
+      const { page: pg } = await r.open({ name: 'LabUi2', quality: 'high', viewport: vp, query: { cam: 'iso', quiet: 1, room: 'v2' }, extra: query, seenIntro: true });
       await skipCutscene(pg, 20);
       await gm(pg, 'dvt');
-      await waitLevel(pg, 'dien_vo');
+      await waitLevel(pg, 'dien_vo_v2');
       await gm(pg, 'scene soi_thuong', 3000);
       await pg.keyboard.press('F3');
       await sleep(700);
