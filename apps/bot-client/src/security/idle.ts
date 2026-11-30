@@ -94,6 +94,12 @@ export async function runIdle(): Promise<void> {
   // 1a. Hệ P7 (Nhật Khóa, Luyện Đan Phòng, đan): phiên riêng để đếm tin hỏng không cộng dồn với các ca ở trên (ngắt sau 30 tin hỏng).
   const sp = await joinIdle(`${name}p7`);
   const p7bad: [string, Record<string, unknown>, string][] = [
+    [IDLE_C.SHOP_BUY, { id: 'khong_co' }, 'shop_gone'],
+    [IDLE_C.SHOP_BUY, { id: 'd_ore_50', price: 0, qty: 999 }, 'linh_thach'],
+    [IDLE_C.SHOP_BUY, { id: 'd_ore_100' }, 'shop_coin'],
+    [IDLE_C.SHOP_BUY, { id: '../x' }, 'bad_msg'],
+    [IDLE_C.SHOP_BUY, {}, 'bad_msg'],
+    [IDLE_C.SHOP_EXCHANGE, {}, 'linh_thach'],
     [IDLE_C.COMP_CLAIM, { id: 'lb_tuyet_vi_ho' }, 'comp_locked'],
     [IDLE_C.COMP_SET, { id: 'lb_tuyet_vi_ho' }, 'comp_locked'],
     [IDLE_C.COMP_UP, { id: 'lb_da_dang_linh' }, 'comp_locked'],

@@ -10,6 +10,13 @@ import {
   COMPANIONS,
   COMPANION_MAX_LEVEL,
   PILLS,
+  PVP_EPOCH,
+  shopBuy,
+  shopClaimBanner,
+  shopDailyItems,
+  shopExchange,
+  shopExchangePrice,
+  shopCurrent,
   QUEST_CHESTS,
   applyPills,
   companionSim,
@@ -36,7 +43,7 @@ import { bossRun, refBuild, stageBattle, type IdleMeridian } from './idleBuild';
 import { lcOf, requiredScale } from './idleMeasure';
 
 /** Hiệu ứng P7 bật trong mô phỏng (rỗng = cơ sở). */
-export const P7 = { comp: false, pills: false, quest: false };
+export const P7 = { comp: false, pills: false, quest: false, shop: false, shopFree: false };
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
@@ -240,6 +247,17 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
   for (let d = 0; d < opts.days; d++) {
     for (const lg of logins) {
       st.time = d * 86400 + lg.hour * 3600;
+      if ((P7.shop || P7.shopFree) && lg === logins[0]) {
+        // Bảo Các (chỉ tiền Linh Thạch; Đạo Bài không mô phỏng): gói mới 1 lần, ô miễn phí, rồi mua tham lam mọi ô Linh Thạch và Đổi Khoáng khi Linh Thạch dư (≥ 2× giá).
+        const now = PVP_EPOCH + st.time * 1000;
+        shopClaimBanner(st, IDLE_DATA, now);
+        for (const it of shopDailyItems(st, IDLE_DATA)) {
+          if (it.cur !== 'linhThach') continue;
+          if (it.price === 0 || (P7.shop && st.linhThach >= it.price * 2)) shopBuy(st, IDLE_DATA, now, it.id);
+        }
+        while (P7.shop && shopCurrent(st, now).exch < 5 && st.linhThach >= shopExchangePrice(IDLE_DATA, st.level, shopCurrent(st, now).exch) * 2) if (shopExchange(st, IDLE_DATA, now) !== 'ok') break;
+        st.dirty = true;
+      }
       if (P7.quest && lg === logins[0]) {
         // rương Nhật Khóa hằng ngày + 1/7 Tuần Khóa (≈ 5 phút + 25/7 phút cày tương đương)
         const mins = QUEST_CHESTS.daily.reduce((s, c) => s + c.minutes, 0) + QUEST_CHESTS.weekly.reduce((s, c) => s + c.minutes, 0) / 7;
@@ -309,6 +327,8 @@ if (process.argv[1]?.endsWith('idleProgress.ts')) {
   P7.comp = on('comp');
   P7.pills = on('pills');
   P7.quest = on('quest');
+  P7.shop = on('shop');
+  P7.shopFree = on('shopfree');
   const which = arg('profile', 'all');
   const names = which === 'all' ? Object.keys(PROFILES) : [which];
   const results = names.map((p) => simulateProfile(p, { days, path, seed }));

@@ -17,3 +17,4 @@ export * from './alchemy';
 export * from './companion';
 export * from './sect';
 export * from './gift';
+export * from './shop';
