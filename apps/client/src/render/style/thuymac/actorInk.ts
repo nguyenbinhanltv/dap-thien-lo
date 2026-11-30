@@ -1,4 +1,4 @@
-// Thủy Mặc — "thú khói mực" (pilot `?tmActor=2`, KHÔNG phải mặc định): tô quái bằng thang mực thay cho màu tả thực của skin Tripo, không thêm draw call.
+// Thủy Mặc — "thú khói mực" (mặc định của style thuymac): tô quái bằng thang mực thay cho màu tả thực của skin Tripo, không thêm draw call.
 //   T1 gradient-map: độ sáng sau chiếu sáng → 4 bậc (mực, xám lục, loang, giấy), mép bậc rung theo nhiễu (nét cọ khô), một sắc nhấn nhạt theo hệ ngũ hành;
 //      chân/thân dưới tan thành loang (nhiễu + dither, cắt alpha, không trong suốt thật nên không sắp xếp lại).
 //   T2 viền: vỏ viền dày mảnh biến thiên theo nhiễu và đứt quãng (chỉ khi viền màu mực thường; viền trạng thái yếu/vỡ/pha giữ nguyên để đọc).

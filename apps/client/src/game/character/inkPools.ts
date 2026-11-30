@@ -1,4 +1,4 @@
-// Đốm loang mực dưới chân quái (Thủy Mặc, `?tmActor`): thay bóng đổ xám. MỘT InstancedMesh cho mọi quái = đúng 1 draw call cả bầy.
+// Đốm loang mực dưới chân quái (Thủy Mặc): thay bóng đổ xám. MỘT InstancedMesh cho mọi quái = đúng 1 draw call cả bầy.
 // Hình đốm do shader (vòng méo theo nhiễu + vài giọt), mỗi thể một ma trận (vị trí, bán kính, độ đậm qua tỉ lệ alpha trong `scale.y`).
 import * as THREE from 'three/webgpu';
 import { float, instanceIndex, smoothstep, step, uv, vec2, vec3 } from 'three/tsl';

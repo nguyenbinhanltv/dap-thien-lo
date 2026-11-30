@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TM_DISSOLVE_MAX, TM_ELEM_ACCENT, tmAccentOf, tmDissolveOf, tmInkBand, tmRankOf } from './actorInk';
 
-describe('thuymac actorInk (pilot ?tmActor=2)', () => {
+describe('thuymac actorInk (mặc định thuymac)', () => {
   it('4 bậc mực: 0..3, tăng đơn điệu theo độ sáng', () => {
     expect(tmInkBand(0)).toBeCloseTo(0, 5);
     expect(tmInkBand(1)).toBeCloseTo(3, 5);

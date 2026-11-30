@@ -123,8 +123,8 @@ interface Flags {
   sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
-  /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): MẶC ĐỊNH BẬT (30/11) khi style = thuymac; `?tmActor=1` về kiểu tô 2 bậc cũ. */
-  tmActor2: boolean;
+  /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): bật khi style = thuymac (các style khác giữ tô 2 bậc). */
+  tmActor: boolean;
   /** VFX shader-first (render/vfx/shaderFx.ts): chiêu có timeline `<id>__sh` dùng bản đó thay timeline sprite; MẶC ĐỊNH BẬT (từ 1/12), `?fxsh=0` lùi về sprite. */
   fxsh: boolean;
 }
@@ -149,7 +149,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   room: { scope: 'test', doc: '=v1: lùi về Sandbox cũ (Diễn Võ Trường `dien_vo`); mặc định Sandbox v2 (Đài Thí Luyện, `dien_vo_v2`), xem docs/handbook/sandbox-v2.md' },
-  tmActor: { scope: 'test', doc: '=1: về kiểu tô quái 2 bậc cũ; mặc định (không đặt) = quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
   fxsh: { scope: 'test', doc: '=0 lùi VFX shader-first về sprite (mặc định BẬT từ 1/12: chiêu có timeline `<id>__sh` dùng hình sinh bằng SDF + fbm trong TSL; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json luôn dùng sprite); render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
@@ -238,7 +237,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     roomV2: q.get('room') !== 'v1',
     sandbox: (q.get('game') ?? defaultGame ?? 'idle') !== 'idle',
     idleMock: q.get('idle') === 'mock',
-    tmActor2: q.get('tmActor') !== '1' && style === 'thuymac',
+    tmActor: style === 'thuymac',
     fxsh: q.get('fxsh') !== '0',
     style,
     thuymac: style === 'thuymac',
