@@ -9,6 +9,7 @@ import { autoPushStep, milestoneRows, pushCeiling } from './stagepage';
 import { BANNER_REWARD, EXCHANGE, balanceOf, canAfford, dailyItems, exchangePrice, resetAt, type BannerReward, type ShopItemView } from './shop';
 import type { ArenaApi } from './arena/arenaApi';
 import type { SectApi } from './sect/sectApi';
+import type { GiftApi } from './gift/giftApi';
 import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
@@ -161,6 +162,8 @@ export interface IdleApi {
   arena?: ArenaApi;
   /** Tông Môn Ải Chủ + Nhật Ải Chủ (P7-6): có thì Thiên Thử hiện tab Tông Môn. */
   sect?: SectApi;
+  /** Tặng Lễ / Đạo Hữu (P7-7): có thì Bảo Các hiện mục Tặng Lễ. */
+  gift?: GiftApi;
   /** Mốc Thưởng Ải (U3): vắng = server chưa hỗ trợ, UI ẩn mục nhận thưởng. */
   milestones?: MilestoneApi;
   /** Tự Đẩy Tầng (U3): vắng = server chưa hỗ trợ, UI ẩn công tắc. */

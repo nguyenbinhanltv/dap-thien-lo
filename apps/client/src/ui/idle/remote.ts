@@ -8,6 +8,7 @@ import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type Id
 import type { ApiResult, ForgeMade, IdleApi } from './api';
 import { createRemoteArena } from './arena/arenaApi';
 import { createRemoteSect } from './sect/sectApi';
+import { createRemoteGift } from './gift/giftApi';
 import { createRoomLink } from './link';
 
 const REQ_TIMEOUT_MS = 8000;
@@ -106,6 +107,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
       link: { status: room.status, subscribe: room.subscribe },
       arena: createRemoteArena(room),
       sect: createRemoteSect(room),
+      gift: createRemoteGift(room),
       view: () => view as IdleViewState,
       subscribe(fn) {
         subs.add(fn);

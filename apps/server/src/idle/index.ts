@@ -11,6 +11,7 @@ import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
 import { PvpService } from './pvp';
 import { SectService } from './sect';
+import { GiftService } from './gift';
 import { SqliteIdleStore } from './sqliteStore';
 import { towerBoardRows } from './towerdb';
 import { MemoryIdleStore, type IdleStore } from './store';
@@ -71,6 +72,9 @@ export const sectService: SectService | null =
   store instanceof SqliteIdleStore
     ? new SectService({ sqlite, data: IDLE_DATA, loadState: (id) => store.load(id), secret: process.env.IDLE_PVP_SECRET || secret, onChanged: (id) => idleService.reload(id) })
     : null;
+
+/** Tặng Lễ / Đạo Hữu (P7-7): cần SQLite; với `IDLE_STORE=memory` thì không có (null). */
+export const giftService: GiftService | null = store instanceof SqliteIdleStore ? new GiftService({ sqlite, data: IDLE_DATA, loadState: (id) => store.load(id), onChanged: (id) => idleService.reload(id) }) : null;
 
 export { IdleService } from './service';
 export type { IdleStore, IdleCommit } from './store';
