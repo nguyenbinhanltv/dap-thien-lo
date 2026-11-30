@@ -45,6 +45,7 @@ import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
 import { InkHulls, inkStateOf } from '../character/inkHull';
+import { TM_DISSOLVE_MAX, tmDissolveOf, type TmInkState } from '../../render/style/thuymac/actorInk';
 import { FLAGS } from '../../base/flags';
 import type { StopPair } from '../combat/hitjuice';
 import { ArtifactVis } from '../fx/artifactVis';
@@ -618,12 +619,21 @@ export class EntityManager {
         hidden = bd >= 0.98;
       }
       v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden;
+      // Pilot `?tmActor=2`: tham số tan/vào của shader mực (vật liệu đọc `userData.tmInk` từ root).
+      if (FLAGS.tmActor2) {
+        const ink = (v.model.root.userData.tmInk ??= { d: TM_DISSOLVE_MAX, y: 0, h: 1.5, age: 0 }) as TmInkState;
+        ink.age += dt;
+        ink.y = v.model.root.position.y;
+        ink.h = Math.max(0.5, v.model.height);
+        ink.d = tmDissolveOf(ink.age, dead, (v as MonVis & { deadFor?: number }).deadFor);
+      }
       // Viền mực Dạ Cảnh: quái còn sống trong 32 m quanh mình được viền (khi còn chỗ), màu theo trạng thái server báo; chết/ẩn/đi xa thì nhả chỗ.
       if (this.inkHulls) {
         const ir = v.model.root;
         const d2 = (v.x - local.x) ** 2 + (v.z - local.z) ** 2;
         // Mục tiêu đang khóa đứng ngay sau mình trong thứ tự ưu tiên; quái hơi được ưu tiên hơn người chơi khác cùng khoảng cách (cần đọc trạng thái).
-        if (!dead && !hidden && d2 < 32 * 32) this.inkHulls.want(ir, id === targetId ? -1 : d2 * 0.6, inkStateOf((mf & MF_WEAK) !== 0, (mf & MF_BROKEN) !== 0, s.ph ?? 0));
+        const fading = FLAGS.tmActor2 && dead && ((v as MonVis & { deadFor?: number }).deadFor ?? 99) < 1.4;
+        if ((!dead || fading) && !hidden && d2 < 32 * 32) this.inkHulls.want(ir, id === targetId ? -1 : d2 * 0.6, inkStateOf((mf & MF_WEAK) !== 0, (mf & MF_BROKEN) !== 0, s.ph ?? 0));
       }
       const vv = v as MonVis & { deadFor?: number };
       // deadFor === 0: khung trước còn sống (mô hình mới dựng của quái đã chết sẵn thì là undefined).
