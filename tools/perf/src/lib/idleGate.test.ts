@@ -6,6 +6,7 @@ const row = (o: Partial<IdlePerfRow> = {}): IdlePerfRow => ({
   speed: 1,
   renderer: 'webgpu',
   viewport: '1280x720',
+  style: 'thuymac',
   frames: 6000,
   cpuAvgMs: 1.6,
   cpuP95Ms: 2.3,
@@ -47,9 +48,10 @@ describe('cổng hiệu năng sân khấu idle', () => {
     expect(r.fail).toEqual([]);
     expect(r.warn).toHaveLength(2);
   });
-  it('khác backend hoặc viewport thì chặn, không so chéo', () => {
+  it('khác backend, viewport hoặc style thì chặn, không so chéo', () => {
     expect(checkIdlePerf(row({ renderer: 'webgl2' }), row()).fail).toHaveLength(1);
     expect(checkIdlePerf(row({ viewport: '1920x1080' }), row()).fail).toHaveLength(1);
+    expect(checkIdlePerf(row({ style: 'goc' }), row()).fail).toHaveLength(1);
   });
   it('lần đo quá ít khung là không hợp lệ', () => {
     expect(checkIdlePerf(row({ frames: 10 }), row()).fail).toHaveLength(1);

@@ -5,13 +5,15 @@
 //    cộng một khoảng tuyệt đối nhỏ để dao động vài hạt/vài quái giữa hai lượt không chặn oan).
 //  - CPU p95 của `Game.frame()` chỉ chặn khi vượt ngân sách tuyệt đối (8 ms); tệ hơn baseline quá 50% thì CẢNH BÁO (ms phụ thuộc máy).
 //  - Heap JS chỉ ghi và cảnh báo (dao động theo GC).
-//  - Baseline khác backend hoặc viewport thì CHẶN thay vì so chéo (số đếm khác thật giữa WebGPU và WebGL2).
+//  - Baseline khác backend, viewport hoặc style thì CHẶN thay vì so chéo (số đếm khác thật giữa WebGPU và WebGL2).
 
 export interface IdlePerfRow {
   scenario: string;
   speed: number;
   renderer: string;
   viewport: string;
+  /** Giá trị `?style=` lúc đo (`thuymac` = mặc định người chơi thấy). */
+  style: string;
   frames: number;
   cpuAvgMs: number;
   cpuP95Ms: number;
@@ -58,8 +60,8 @@ export function checkIdlePerf(row: IdlePerfRow, base?: IdlePerfRow, tol = 0.1): 
     warn.push('không có baseline cho cảnh này: chỉ áp ngân sách');
     return { fail, warn };
   }
-  if (base.renderer !== row.renderer || base.viewport !== row.viewport) {
-    fail.push(`baseline đo ở ${base.renderer} ${base.viewport}, lần này ${row.renderer} ${row.viewport}: không so chéo`);
+  if (base.renderer !== row.renderer || base.viewport !== row.viewport || base.style !== row.style) {
+    fail.push(`baseline đo ở ${base.renderer} ${base.viewport} style=${base.style}, lần này ${row.renderer} ${row.viewport} style=${row.style}: không so chéo`);
     return { fail, warn };
   }
   const worse = (name: string, now: number, was: number, slack: number): void => {

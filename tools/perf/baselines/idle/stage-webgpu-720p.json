@@ -1,21 +1,22 @@
 {
   "version": 1,
-  "note": "main b4aca68b, máy dev, Chrome WebGPU 1280x720, NOVSYNC=1, 20 s, trận Ải 1 Tầng 1 tốc độ x1",
+  "note": "main 099adfd2, máy dev, URL mặc định (style=thuymac), 1280x720, NOVSYNC=1, 20 s, trận Ải 1 Tầng 1 tốc độ x1",
   "rows": [
     {
       "scenario": "thi-luyen",
       "speed": 1,
       "renderer": "webgpu",
       "viewport": "1280x720",
-      "textures": 71,
-      "geometries": 172,
-      "heapMB": 201,
-      "frames": 5055,
-      "cpuAvgMs": 2.04,
-      "cpuP95Ms": 3,
-      "cpuMaxMs": 6,
+      "style": "thuymac",
+      "textures": 74,
+      "geometries": 174,
+      "heapMB": 196,
+      "frames": 7504,
+      "cpuAvgMs": 1.41,
+      "cpuP95Ms": 2,
+      "cpuMaxMs": 9.6,
       "drawMax": 68,
-      "trisMax": 263918
+      "trisMax": 310043
     }
   ]
 }
