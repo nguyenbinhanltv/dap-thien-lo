@@ -3,7 +3,8 @@
 .cu-realm { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); }
 .cu-realm-h { display: flex; align-items: baseline; justify-content: space-between; font-size: 16px; }
 .cu-gate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
-.cu-tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+/* 6 tab con trên một hàng (flex-wrap làm tab cuối rớt dòng vì thiếu đúng 2 px); ≤ 700 px chia 2 hàng × 3 ô cân nhau */
+.cu-tabs { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; justify-items: center; gap: 2px 0; }
 .cu-stat-top { display: flex; align-items: center; gap: 12px; }
 .cu-stat-top > span { display: flex; flex-direction: column; }
 .cu-lc { font: 800 11px/1 var(--u-font-body); }
@@ -32,4 +33,7 @@
 
 @media (max-width: 700px), (pointer: coarse) {
   .cu-grp summary { min-height: 44px; display: flex; align-items: center; }
+}
+@media (max-width: 700px) {
+  .cu-tabs { grid-template-columns: repeat(3, 1fr); }
 }
