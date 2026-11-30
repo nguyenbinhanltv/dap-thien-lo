@@ -625,6 +625,14 @@ export class EntityManager {
         ink.age += dt;
         ink.y = v.model.root.position.y;
         ink.h = Math.max(0.5, v.model.height);
+        ink.smoke = v.model.def.boss ? 1 : 0;
+        // Bóng đổ xám dưới chân bỏ: chân đã tan thành loang (shader), bóng chỉ làm bẩn nền giấy. Quét lại mỗi 0,5 s vì lưới nạp bất đồng bộ.
+        if (ink.age - ((ink as TmInkState & { shAt?: number }).shAt ?? -1) > 0.5) {
+          (ink as TmInkState & { shAt?: number }).shAt = ink.age;
+          v.model.root.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh) o.castShadow = false;
+          });
+        }
         ink.d = tmDissolveOf(ink.age, dead, (v as MonVis & { deadFor?: number }).deadFor);
       }
       // Viền mực Dạ Cảnh: quái còn sống trong 32 m quanh mình được viền (khi còn chỗ), màu theo trạng thái server báo; chết/ẩn/đi xa thì nhả chỗ.

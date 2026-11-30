@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "anim_tripo_lt",
+  "type": "anim",
+  "budgetClass": "anim",
+  "itemId": null,
+  "status": "animated",
+  "license": {
+    "source": "Thư viện clip của Lâm Thồn (chr_lam_thon): clip v4 nam retarget sang rig Lâm Thồn + 3 clip riêng Tripo text_to_motion (ult_co_chi, fly_hover, tam_anh), dựng bằng tools/asset-pipeline/src/chr-v4.ts",
+    "owner": "dự án",
+    "date": "2026-11-30"
+  }
+}

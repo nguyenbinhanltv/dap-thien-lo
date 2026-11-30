@@ -4,7 +4,7 @@
 // Quy ước: mọi tên clip có ở CẢ HAI giới (thư viện `anim_tripo_v4_nam|nu`); số đo (duration, hitAt) lấy theo giới qua `clipsOf(g)`.
 // Nam không có clip `knockdown` gốc nên pipeline retarget clip nữ (`chr-v4-clips.json: retargetFrom`), vẫn dùng tên `knockdown`.
 import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
-import { clipsOf } from './tripoV4';
+import { clipsOf, type V4Key } from './tripoV4';
 
 /** Môn phái quyết định giọng đòn (id trong `paths.json`). Môn khác rơi về giọng kiếm tu. */
 export type IdleSchool = 'kiem_tu' | 'the_tu' | (string & {});
@@ -43,7 +43,7 @@ const SKILL_BY_KIND: Record<string, Partial<Record<IdleSkillKind, string>>> = {
   kiem_tu: { damage: 'cast', line: 'attack_3', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
   the_tu: { damage: 'fist_3', line: 'fist_2', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
 };
-const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', the_tu: 'ult_the' };
+const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', the_tu: 'ult_the', tuyet_thuc: 'ult_co_chi' };
 const SKILL_FALLBACK = 'cast';
 
 /** Cue → clip. Mọi cue đều ra một clip có thật (kiểm bằng test với `tripoV4Clips.json`). */
@@ -102,7 +102,7 @@ const RATE_MAX = 2.2;
  * nhịp phát để `hitAt / rate = hitSec` (kẹp [0,8; 2,2]); `lead` là thời gian clip chạy trước khung trúng. Clip không có `hitAt` (hiệu ứng nền)
  * thì phát nhịp gốc, `lead = 0`.
  */
-export function idleClipTiming(clip: string, g: 'm' | 'f', hitSec: number): ClipTiming {
+export function idleClipTiming(clip: string, g: V4Key, hitSec: number): ClipTiming {
   const hit = clipsOf(g)[clip]?.hitAt;
   if (hit === undefined || hitSec <= 0) return { rate: 1, lead: 0 };
   const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, hit / hitSec));
@@ -110,7 +110,7 @@ export function idleClipTiming(clip: string, g: 'm' | 'f', hitSec: number): Clip
 }
 
 /** Thời lượng clip (giây đồng hồ trận) ở nhịp `rate`. */
-export const idleClipSeconds = (clip: string, g: 'm' | 'f', rate = 1): number => (clipsOf(g)[clip]?.duration ?? 0) / rate;
+export const idleClipSeconds = (clip: string, g: V4Key, rate = 1): number => (clipsOf(g)[clip]?.duration ?? 0) / rate;
 
 export interface IdleCueCtx {
   /** Chiêu → loại và cờ tuyệt chiêu (từ `IdleBuild.skills`); id lạ → coi là `damage`. */

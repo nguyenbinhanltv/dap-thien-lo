@@ -215,6 +215,67 @@
         "build": null
       }
     },
+    "anim_tripo_lt": {
+      "id": "anim_tripo_lt",
+      "class": "anim",
+      "source": "assets/build/raw/anim_tripo_lt.glb",
+      "file": "anim_tripo_lt.2e75ae4e75.glb",
+      "bytes": 716632,
+      "rawBytes": 1239016,
+      "triangles": 0,
+      "rawTriangles": 0,
+      "lod0Cap": 0,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [
+        "idle",
+        "idle_combat",
+        "walk",
+        "run",
+        "attack",
+        "attack_2",
+        "attack_3",
+        "cast",
+        "dodge",
+        "hit_light",
+        "hit_heavy",
+        "death",
+        "jump",
+        "meditate",
+        "fly_idle",
+        "draw",
+        "sheathe",
+        "emote_bow",
+        "victory",
+        "enter_arena",
+        "cast_aoe",
+        "cast_buff",
+        "ult_kiem",
+        "stunned_loop",
+        "knockdown",
+        "get_up",
+        "fist_1",
+        "fist_2",
+        "fist_3",
+        "ult_the",
+        "ult_co_chi",
+        "fly_hover",
+        "tam_anh"
+      ],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 0
+        }
+      ],
+      "dims": {
+        "raw": null,
+        "build": null
+      }
+    },
     "anim_tripo_v4_nam": {
       "id": "anim_tripo_v4_nam",
       "class": "anim",

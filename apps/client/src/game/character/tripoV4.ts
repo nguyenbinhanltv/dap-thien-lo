@@ -30,7 +30,9 @@ import CLIP_INFO from './tripoV4Clips.json';
 
 const log = logger('models');
 
-export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu' } as const;
+/** Khóa người chơi v4: nam, nữ, và `lt` = Lâm Thồn (hướng Tuyệt Thức Kiếm Tu; model + thư viện clip riêng, không có bộ trang phục). */
+export type V4Key = 'm' | 'f' | 'lt';
+export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon' } as const;
 /**
  * Bộ trang bị (id trong sets.json) -> tên bộ v4. Model của bộ = `chr_v4_<tên>_<nam|nu>` (thả `chr_v4_<tên>_<nam|nu>/tripo/rig_v02.glb` rồi chạy pipeline `chr-v4`).
  * `de_tu` là model gốc `V4_MODELS` (không đổi tên asset). Bộ KHÔNG có trong bảng, hoặc có trong bảng nhưng asset chưa có trong manifest, dùng áo gốc (de_tu).
@@ -55,14 +57,15 @@ export const V4_BASE_SET = 'de_tu';
 export const V4_SET_NAMES: readonly string[] = [...new Set(Object.values(V4_OWN_SETS))];
 
 /** Tên asset model v4 theo giới và bộ (chưa kiểm có trong manifest). */
-export function v4AssetOf(g: 'm' | 'f', set?: string): string {
+export function v4AssetOf(g: V4Key, set?: string): string {
+  if (g === 'lt') return V4_MODELS.lt;
   const stem = set ? V4_OWN_SETS[set] : V4_BASE_SET;
   if (!stem || stem === V4_BASE_SET) return V4_MODELS[g];
   return `chr_v4_${stem}_${g === 'f' ? 'nu' : 'nam'}`;
 }
 
 /** Asset v4 dùng thật cho (giới, bộ): asset của bộ nếu `has` báo có, không thì áo gốc. */
-export function v4ResolveAsset(g: 'm' | 'f', set: string | undefined, has: (id: string) => boolean | undefined): string {
+export function v4ResolveAsset(g: V4Key, set: string | undefined, has: (id: string) => boolean | undefined): string {
   const id = v4AssetOf(g, set);
   return id === V4_MODELS[g] || has(id) ? id : V4_MODELS[g];
 }
@@ -74,9 +77,9 @@ export function v4HasSetModel(set: string | undefined, has: (id: string) => bool
 }
 
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
-export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu' } as const;
+export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt' } as const;
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
-export const V4_HEIGHT = { m: 1.78, f: 1.68 } as const;
+export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
 export const V4_BLADE_LEN = 0.95;
 /** Nhân albedo vật liệu thân (Tripo sáng hơn áo v3). */
@@ -94,9 +97,9 @@ interface ClipMeta {
   steps?: number;
   hitAt?: number;
 }
-const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu } as unknown as Record<'m' | 'f', Record<string, ClipMeta>>;
+const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
-export const clipsOf = (g: 'm' | 'f'): Record<string, ClipMeta> => CLIPS_BY[g];
+export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
 /** Đòn thường (kiếm tu; Thể tu cho sân khấu idle): id pose (giọng gốc) → clip Tripo. */
@@ -206,7 +209,7 @@ export function addSwordBone(scene: THREE.Object3D): SwordSocketDef | null {
 interface Template {
   handle: AssetHandle;
   lib: AssetHandle;
-  g: 'm' | 'f';
+  g: V4Key;
   /** Chiều cao thô (m ở tỉ lệ model). */
   height: number;
   bounds: THREE.Sphere;
@@ -219,7 +222,7 @@ interface Template {
 
 const BASIC_DEF = (id: string, duration: number, hit: number): PoseDef => ({ id, duration, loop: false, hit: [hit, hit + 0.16], keys: [] });
 
-export function templateOf(handle: AssetHandle, lib: AssetHandle, g: 'm' | 'f'): Template {
+export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Template {
   const mats = adoptGltfMaterials(handle.scene);
   for (const m of mats) {
     // Tripo: metallic mặc định 1 làm da/vải ra như nhựa dưới nắng, game không có envMap để kim loại phản chiếu.
@@ -332,17 +335,17 @@ export class TripoV4Players {
 
   constructor(private cache: AssetCache = assets) {}
 
-  private static gOf(g: string): 'm' | 'f' {
-    return g === 'f' ? 'f' : 'm';
+  private static gOf(g: string): V4Key {
+    return g === 'f' ? 'f' : g === 'lt' ? 'lt' : 'm';
   }
 
   /** Asset model dùng thật cho (giới, bộ): bộ chưa có model hoặc model nạp lỗi -> áo gốc. */
-  assetOf(g: 'm' | 'f', set?: string): string {
+  assetOf(g: V4Key, set?: string): string {
     const id = v4ResolveAsset(g, set, (a) => this.cache.has(a));
     return this.tpl.get(id) === 'failed' ? V4_MODELS[g] : id;
   }
 
-  private get(g: 'm' | 'f', id: string): Template | null {
+  private get(g: V4Key, id: string): Template | null {
     const cur = this.tpl.get(id);
     if (cur) return typeof cur === 'string' ? null : cur;
     this.tpl.set(id, 'loading');
