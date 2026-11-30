@@ -32,8 +32,6 @@ export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: s
   const extraRaw = (o.extra ?? '').replace(/^[&?]+/, '');
   if (!('style' in query) && !/(^|&)style=/.test(extraRaw)) q.set('style', 'goc');
   // Từ 30/11 cả dev mặc định vào game idle; công cụ đo Sandbox/game cũ không được dựa vào mặc định: không đặt `game` thì dùng `old`.
-  // Sandbox mặc định v2 từ 30/11: kịch bản cũ (chờ level `dien_vo`) giữ v1 trừ khi tự đặt `room`.
-  if (!('room' in query) && !/(^|&)room=/.test(extraRaw)) q.set('room', 'v1');
   if (!('game' in query) && !/(^|&)game=/.test(extraRaw)) q.set('game', 'sandbox');
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== false) q.set(k, v === true ? '1' : String(v));
   if (o.renderer === 'webgl2') q.set('renderer', 'webgl2');

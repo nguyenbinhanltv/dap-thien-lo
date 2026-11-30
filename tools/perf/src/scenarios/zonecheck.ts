@@ -121,7 +121,7 @@ export default {
     await pg.evaluate('globalThis.__name ??= (f) => f');
     await skipCutscene(pg, 20);
     await gm(pg, 'dvt');
-    await waitLevel(pg, 'dien_vo');
+    await waitLevel(pg, 'dien_vo_v2');
     await gm(pg, 'build lac_kiem_quyet 30', 1500);
     // `--set khóa=giá trị,...`: đặt tham số khu Phong cách (`Game.labStyle`) cho cả lượt đo, để A/B một núm.
     for (const kv of opt('--set', '').split(',').filter(Boolean)) {

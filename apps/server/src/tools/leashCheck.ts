@@ -229,8 +229,8 @@ function checkType(label: string, sim: Sim, p: Ply, sys: MonSysPriv, id: string,
 }
 
 if (PRACTICE) {
-  const { sim, p, sys } = makeSim('dien_vo');
-  console.log('\n== dien_vo (quái gọi bằng lệnh) ==');
+  const { sim, p, sys } = makeSim('dien_vo_v2');
+  console.log('\n== dien_vo_v2 (quái gọi bằng lệnh) ==');
   for (const def of MONSTERS) {
     if (ONLY && def.id !== ONLY) continue;
     if (def.speed < 1) continue; // mồi nhử đứng yên
@@ -239,12 +239,12 @@ if (PRACTICE) {
     sim.gmSys.run(p, def.boss || def.elite ? ['boss', def.id, '30'] : ['spawn', def.id, '1']);
     const m = sim.monsters.find((x) => x.state !== MS_DEAD && x.def.id === def.id && !x.minionOf);
     if (!m) {
-      bad.push(`dien_vo: ${def.id} không gọi được bằng lệnh`);
+      bad.push(`dien_vo_v2: ${def.id} không gọi được bằng lệnh`);
       console.log(`! ${def.id.padEnd(30)} không gọi được`);
       continue;
     }
     p.god = true;
-    checkType('dien_vo', sim, p, sys, def.id, [m], true);
+    checkType('dien_vo_v2', sim, p, sys, def.id, [m], true);
   }
 } else
 for (const levelId of LEVELS) {

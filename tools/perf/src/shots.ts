@@ -12,7 +12,6 @@ import daotuhit from './scenarios/daotuhit';
 import herocheck from './scenarios/herocheck';
 import dienvo from './scenarios/dienvo';
 import labui2 from './scenarios/labui2';
-import roomedit from './scenarios/roomedit';
 import zonecheck from './scenarios/zonecheck';
 import daread from './scenarios/daread';
 import danum from './scenarios/danum';
@@ -23,7 +22,6 @@ import flytrail from './scenarios/flytrail';
 import kiepsan from './scenarios/kiepsan';
 import chrv3 from './scenarios/chrv3';
 import chrv3anim from './scenarios/chrv3anim';
-import thuymacui from './scenarios/thuymacui';
 import sbxv2 from './scenarios/sbxv2';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
@@ -76,7 +74,6 @@ const SCENARIOS: Scenario[] = [
   kiepsan,
   chrv3,
   chrv3anim,
-  thuymacui,
   sbxv2,
   idlestage,
   idleui,
@@ -105,7 +102,6 @@ const SCENARIOS: Scenario[] = [
   herocheck,
   dienvo,
   labui2,
-  roomedit,
   zonecheck,
   daread,
   danum,

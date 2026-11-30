@@ -27,7 +27,7 @@ const sc: Scenario = {
       });
       await skipCutscene(pg, 20);
       await gm(pg, 'dvt');
-      await waitLevel(pg, 'dien_vo');
+      await waitLevel(pg, 'dien_vo_v2');
       await hideUi(pg, 'hud');
       for (const f of floors) {
         const ok = await pg.evaluate((id) => window.__game!.labFloor(id), f);
