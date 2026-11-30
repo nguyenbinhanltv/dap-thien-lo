@@ -614,7 +614,7 @@ export class EntityManager {
     this.applyLodBudget(local, targetId);
     // Cắt cảnh (B6): ẩn cả thanh máu lẫn nhãn tên trên đầu, vì chúng nằm trong cảnh 3D chứ không thuộc lớp HUD.
     // Idle (QA N3): nhãn tên + cảnh giới của CHÍNH MÌNH đè lên nút Khiêu Chiến Ải Chủ và thanh Bạn/Địch giữa sân khấu; bản thân đã có HUD hồ sơ.
-    if (FLAGS.gameIdle) for (const v of this.players.values()) if (v.local) v.label.visible = false;
+    if (!FLAGS.sandbox) for (const v of this.players.values()) if (v.local) v.label.visible = false;
     if (this.tagsHidden) {
       this.bars.mesh.visible = false;
       for (const v of this.players.values()) v.label.visible = false;
