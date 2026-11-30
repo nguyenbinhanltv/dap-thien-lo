@@ -37,7 +37,7 @@ Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45,
 
 ## Camera đạo diễn
 Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,40 rad, FOV 40°, cách 20 m): không xoay, không lắc theo đòn đánh, nên không chóng mặt. Chỉ tâm/khoảng cách/FOV trượt mượt với tốc độ trần (`RATE`). Khung này có từ 01/12 (trước đó 0,6 rad / 32° / 25 m, xem lại bằng `?idlecam=top`): tia mép trên khung còn chúc xuống ~3° nên chân trời không vào khung, nhưng dải trên thấy sương và ba lớp núi mực vẽ tay sau mép bắc sân (phông `stage` của `ThuyMacBackdrop`, số đo ở `STAGE_RIDGES`, `render/style/thuymac/envPaper.ts`).
-- Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (13,6–27,2 m).
+- Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (13,6–27,2 m; khung ngang không có trang UI phủ: × 0,86 và trận đặt thấp xuống 0,09 NDC, xem `WIDE` ở `director.ts`).
 - Cận cảnh: Ải Chủ xuất hiện/chết, tuyệt chiêu của mình; vào/ra 0,35 s, giữ 1,5 s (Ải Chủ ×1,4); chiêu cuối cách nhau ≥ 2,5 s, Ải Chủ luôn được ưu tiên.
 - Rung màn hình giữ nguyên theo cài đặt "Rung màn hình" (`eng.shake`).
 
