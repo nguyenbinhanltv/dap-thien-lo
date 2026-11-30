@@ -120,6 +120,49 @@ export function paintThuyMacWash(ctx: CanvasRenderingContext2D, ppm: number, hal
   ctx.globalAlpha = 1;
 }
 
+/**
+ * Sắc độ sàn của SÂN KHẤU TRẬN (game idle): sàn phẳng một tông thì người đánh không có chỗ "neo". Hai lớp, vẽ sau loang nền và trước nét cọ:
+ * (1) ngoài vùng giao chiến sàn sáng dần về trắng giấy (rìa sân hòa vào biển sương của phông); (2) quanh mỗi vùng giao chiến `spots` một vành loang mực
+ * nhạt, lệch và không đều (đốm nhân màu), chừa tâm sáng: mực dồn về nơi có trận như một mảng loang dưới chân. `spots` theo toạ độ thế giới, `r` bán kính vùng.
+ */
+export function paintStageFocus(ctx: CanvasRenderingContext2D, ppm: number, half: number, spots: readonly { x: number; z: number; r: number; k?: number }[]): void {
+  const W = half * 2 * ppm;
+  const px = (x: number, z: number): [number, number] => [(x - DIEN_VO_CENTER.x + half) * ppm, (z - DIEN_VO_CENTER.z + half) * ppm];
+  const main = spots[0];
+  if (!main) return;
+  ctx.save();
+  // (1) rìa sáng dần: trong 1,3 r giữ nguyên, tới 2,7 r thì 60% trắng giấy.
+  {
+    const [cx, cy] = px(main.x, main.z);
+    const g = ctx.createRadialGradient(cx, cy, main.r * 1.3 * ppm, cx, cy, main.r * 2.7 * ppm);
+    g.addColorStop(0, 'rgba(240,234,223,0)');
+    g.addColorStop(1, 'rgba(240,234,223,0.6)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, W);
+  }
+  // (2) vành loang quanh từng vùng: đốm mềm nhân màu rải theo vành 0,7–1,25 r, dày hơn ở một phía (lệch tây bắc) cho có nhịp.
+  ctx.globalCompositeOperation = 'multiply';
+  spots.forEach((s, i) => {
+    const r = rng(9100 + i * 17);
+    const [cx, cy] = px(s.x, s.z);
+    const k = s.k ?? 1;
+    for (let n = 0; n < 64; n++) {
+      const a = r() * Math.PI * 2;
+      const lean = 0.55 + 0.45 * Math.max(0, Math.cos(a - Math.PI * 1.2));
+      const d = s.r * (0.7 + r() * 0.55) * ppm;
+      const rad = (1.4 + r() * 3.2) * (s.r / 10) * ppm;
+      const x = cx + Math.cos(a) * d;
+      const y = cy + Math.sin(a) * d;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(128,136,130,${((0.07 + r() * 0.1) * lean * k).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  });
+  ctx.restore();
+}
+
 /* ---------------------------------------------------------------- phông: trời giấy, núi mực tan, sương giấy ---------------------------------------------------------------- */
 
 function noise1(seed: number) {
@@ -351,7 +394,7 @@ export class ThuyMacBackdrop {
     this.group.name = 'thuymac-backdrop';
     this.group.visible = false;
     /** `drift`: tốc độ trôi ngang của texture (vòng/giây theo bề rộng tấm; 0 = đứng yên). */
-    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false, drift = 0, mirror = 0) => {
+    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false, drift = 0, mirror = 0, foot = 0) => {
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       if (drift) tex.wrapS = THREE.RepeatWrapping;
@@ -368,7 +411,8 @@ export class ThuyMacBackdrop {
       const u = mirror ? st.x.mul(mirror).add(sin(st.x.mul(7.3).add(order)).mul(0.17)) : drift ? st.x.add(time.mul(drift)) : st.x;
       const v = mirror ? st.y.div(sin(st.x.mul(11.1).add(order * 2.3)).mul(0.2).add(1)).min(1) : st.y;
       const t = texture(tex, vec2(u, mix(v, v.oneMinus(), flip)));
-      mat.colorNode = vec4(t.rgb.mul(grain(paper, 'xy')), t.a);
+      // `foot` (0..1 theo chiều cao tấm): chân tấm trong suốt tới mức đó rồi hiện dần, để núi tan vào biển sương thay vì cắt một đường ngang ở mặt đất.
+      mat.colorNode = vec4(t.rgb.mul(grain(paper, 'xy')), foot ? t.a.mul(smoothstep(foot, foot + 0.14, st.y)) : t.a);
       mat.fog = false;
       const m = new THREE.Mesh(geo, mat);
       m.position.set(DIEN_VO_CENTER.x + x, baseY + y, DIEN_VO_CENTER.z + z);
@@ -384,7 +428,7 @@ export class ThuyMacBackdrop {
     /** Tấm núi thứ `i` của bố cục `stage` (`STAGE_RIDGES`): núi thủ tục một ô 1024×192 lặp gương, đổi sang ảnh vẽ tay khi KTX2 về. */
     const low = (i: number, seed: number, o: Ridge, order: number) => {
       const L = STAGE_RIDGES[i]!;
-      return card(ridgeTexture(seed, o, 1024, 192, 0.75), L.h * SBX_BACKDROP_ASPECT * L.rep, L.h, L.x, 2 - L.sink + L.h / 2, -(half + L.out), order, 1, false, 0, L.rep);
+      return card(ridgeTexture(seed, o, 1024, 192, 0.75), L.h * SBX_BACKDROP_ASPECT * L.rep, L.h, L.x, 2 - L.sink + L.h / 2, -(half + L.out), order, 1, false, 0, L.rep, L.sink / L.h);
     };
     const ridges = stage
       ? [
