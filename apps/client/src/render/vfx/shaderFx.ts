@@ -135,7 +135,7 @@ export function shArcNodes(U: FxUniforms): { color: N; opacity: N } {
   color = mix(color, ivory(), min(core.mul(1.1), 0.95));
   color = mix(color, gold(), min(goldBand.mul(1.2), 1));
   const wash = mix(float(0.86), float(1), float(1).sub(depth).mul(0.6).add(edgeDark.mul(0.4)));
-  const op = U.opacity.mul(inside).mul(dry).mul(reveal).mul(max(alive, goldBand.mul(0.9))).mul(wash);
+  const op = U.opacity.mul(inside).mul(dry).mul(reveal).mul(max(alive, goldBand.mul(0.9))).mul(wash).mul(softFade(0.5));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
 
