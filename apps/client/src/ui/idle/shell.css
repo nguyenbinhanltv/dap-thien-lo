@@ -86,3 +86,9 @@
   .idle-home-pick { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; }
   .idle-dock { width: 100vw; }
 }
+
+/* Một tay / cảm ứng (U9): nút kiểu cũ (Tháp, Luận Đạo) và ô chọn cũng đủ vùng chạm 44 px. */
+@media (max-width: 700px), (pointer: coarse) {
+  .idle-app .k-btn { min-height: 44px; }
+  .ss2-auto { min-height: 44px; }
+}
