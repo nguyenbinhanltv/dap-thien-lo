@@ -24,7 +24,7 @@ import {
   type ZoneDef,
 } from '@dtl/shared';
 import { reachability } from './connect';
-import { LEVELS, MONSTER, NPCS } from './index';
+import { LEVELS, MONSTER } from './index';
 import { campCoverage, COVER_BY_LEVEL, COVER_EDGE_MAX, DEFAULT_COVER } from './coverage';
 import { PLACES } from './places';
 import { ensureLevel, FIXTURE_ID } from './fixtures';
@@ -249,7 +249,6 @@ function stuckScan(): { checked: number; stuck: [number, number][] } {
   // Điểm quan trọng: tâm bãi, NPC, cổng, điểm hồi sinh, điểm đặt tên.
   const pts: [string, number, number][] = [
     ...camps.map((c): [string, number, number] => ['camp ' + c.id, c.x, c.z]),
-    ...(IS_VL ? NPCS : []).map((n): [string, number, number] => ['npc ' + n.id, n.x, n.z]),
     ['spawn', IS_VL ? SPAWN_POINT.x : HUB.x, IS_VL ? SPAWN_POINT.z : HUB.z],
     ...(IS_VL ? ([['portal', PORTAL_POS.x, PORTAL_POS.z + 9]] as [string, number, number][]) : []),
     ...PLACES.filter((p) => p.level === LEVEL_ID).map((p): [string, number, number] => ['place ' + p.id, p.x, p.z]),

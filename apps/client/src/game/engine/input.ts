@@ -227,11 +227,10 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
       set({ chatOpen: true });
       break;
     case 'cancel':
-      // Esc lần lượt: hủy chiêu đang chờ → đóng bảng/hội thoại → bỏ chọn mục tiêu.
+      // Esc lần lượt: hủy chiêu đang chờ → đóng bảng → bỏ chọn mục tiêu.
       if (eng.cancelQueuedSkill()) break;
       if (closeTopPanel()) break;
-      if (get().npc) set({ npc: null });
-      else eng.clearTarget();
+      eng.clearTarget();
       break;
     case 'debug':
       // Bảng F3 chỉ mở ở bản dev hoặc khi URL có ?debug.

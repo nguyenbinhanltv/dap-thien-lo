@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COLLIDERS_LAYOUT, TRAILS, basePropsOf, TELE_PADS, thienCongColliders, terrainOf, WATER_Y, type HandProp } from '@dtl/shared';
-import { LEVELS, NPCS } from './index';
+import { LEVELS } from './index';
 import { SCENES, sectAxis, type Scene } from './thienCongScenes';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -99,9 +99,6 @@ for (const levelId of Object.keys(SCENES)) {
     ...(L.nodes ?? []).map((n) => ({ x: n.x, z: n.z, r: 3 })),
     ...((L as { spots?: { x: number; z: number }[] }).spots ?? []).map((p) => ({ x: p.x, z: p.z, r: 5 })),
     ...TELE_PADS.filter((p) => p.level === levelId).map((p) => ({ x: p.x, z: p.z, r: 7 })),
-    ...NPCS.filter((n) => (n as { level?: string }).level === levelId || (levelId === 'van_lam' && !(n as { level?: string }).level)).map(
-      (n) => ({ x: (n as { x: number }).x, z: (n as { z: number }).z, r: 4 }),
-    ),
     { x: L.spawn?.x ?? 0, z: L.spawn?.z ?? 0, r: 9 },
   ];
   /** Hành lang đường mòn (chỉ Vân Lam có `TRAILS` vẽ tay): các nhóm sinh từ PR4 trở đi (tran_phap, di_vuc) chừa 4 m mỗi bên trục đường; nhóm cũ giữ nguyên toạ độ đã duyệt. */

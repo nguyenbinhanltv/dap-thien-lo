@@ -776,25 +776,6 @@ export interface RecipeDef {
   reqLevel?: number;
 }
 
-export interface NpcDef {
-  id: string;
-  x: number;
-  z: number;
-  yaw: number;
-  color: string;
-  /** Level đứng của NPC; thiếu = Vân Lam. */
-  level?: string;
-  sells?: string[];
-  recipes?: boolean;
-  enhance?: boolean;
-  /** Đổi linh căn ở NPC này (tốn linh thạch, `rootChangeCost`). */
-  rootChange?: boolean;
-  /** NPC cho chọn Đạo (TN-3, từ Vấn Đỉnh): mở tab Đạo trong hộp thoại. Server vẫn tự kiểm cấp và một lần (`onChooseDao`). */
-  daoChoose?: boolean;
-  /** Dẫn Kiều Nhân (TN-7): mở tab Cửu Kiều để xin vào cầu. Server vẫn tự kiểm cấp, thứ tự cầu, đứng cạnh NPC (`KieuSystem.plan`). */
-  kieuGuide?: boolean;
-}
-
 export interface SpawnDef {
   mon: string;
   x: number;

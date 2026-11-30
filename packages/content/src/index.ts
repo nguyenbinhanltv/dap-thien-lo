@@ -39,7 +39,6 @@ import type {
   LevelAssets,
   LevelDef,
   MonsterDef,
-  NpcDef,
   PoseDef,
   RealmDef,
   OriginDef,
@@ -61,7 +60,6 @@ import recipesJson from '../data/recipes.json';
 import artifactsJson from '../data/artifacts.json';
 import clonesJson from '../data/clones.json';
 import alchemyJson from '../data/alchemy.json';
-import npcsJson from '../data/npcs.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
 import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
@@ -263,7 +261,6 @@ export const RECIPES = [...(recipesJson as RecipeDef[]), ...(alchemyJson.recipes
 export const ARTIFACTS = artifactsJson.artifacts as ArtifactDef[];
 /** Phẩm chất đan (P3-8): xác suất theo công pháp và hệ số hiệu lực. */
 export const PILL_QUALITY = alchemyJson.quality as PillQualityCfg;
-export const NPCS = npcsJson as NpcDef[];
 export const REALMS = realmsJson as RealmDef[];
 export const LEVELS: Record<string, LevelDef> = {
   dien_vo: dienVoJson as LevelDef,
@@ -456,7 +453,6 @@ export const MONSTER = index(MONSTERS);
 export const SKILL = index([...SKILLS, ...METHOD_SKILLS]);
 export const METHOD = index(METHODS);
 export const RECIPE = index(RECIPES);
-export const NPC = index(NPCS);
 export const POSE = index(POSES);
 export * from './fxRegistry';
 /** Tra theo id trên CẢ 14 nguồn (nguồn nào được chọn do `isRootId` quyết định, không phải bảng này). */
