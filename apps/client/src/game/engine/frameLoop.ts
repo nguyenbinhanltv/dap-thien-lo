@@ -648,7 +648,6 @@ function updateGrass(eng: Game, dt: number, rp: THREE.Vector3): void {
   eng.props?.update(dt, eng.camera.position.x, eng.camera.position.z, eng.camera); // LOD và tầm vẽ theo CAMERA (không theo người chơi): camera cao/xa không còn vẽ prop LOD gần
   eng.lacKiemSky?.update(eng.camera, rp.x, rp.z);
   eng.lacKiemFar?.update();
-  eng.doKiepArt?.update(dt);
   eng.cardForest?.update(eng.camera.position.x, eng.camera.position.z);
 }
 

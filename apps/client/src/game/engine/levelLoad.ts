@@ -21,8 +21,6 @@ import { LacKiemGarden } from '../world/lacKiemGarden';
 import { LacKiemBirds } from '../world/lacKiemBirds';
 import { LacKiemGround } from '../world/lacKiemGround';
 import { LacKiemScenes } from '../world/lacKiemScenes';
-import { bakeDungeonCells, planDungeonBake, type DungeonBakeInput } from '../world/dungeonBake';
-import { DoKiepArt, dkMaterialFor } from '../world/doKiepArt';
 import { LacKiemFar } from '../world/lacKiemFar';
 import { LacKiemSkyScene } from '../world/lacKiemSky';
 import { applyGrading, markBloom, markVfxMask } from '../../render/post';
@@ -300,11 +298,6 @@ export function buildLevelB(eng: Game, id: string, q: (typeof QUALITY)[string]):
     eng.lacKiemFar = new LacKiemFar(() => (eng.scene.fog as THREE.Fog | null)?.color ?? null);
     eng.scene.add(eng.lacKiemFar.group);
   }
-  if (levelAssets(id).doKiepArt) {
-    eng.doKiepArt = new DoKiepArt({ lights: q.lights && isWebGPU(eng.renderer), hazardActive: () => eng.vfx.hazards.length > 0 });
-    eng.scene.add(eng.doKiepArt.group);
-    void loadDkModel(eng, q.shadows);
-  }
   const gr = levelAssets(id).godRays;
   if (gr) {
     eng.godRays = new GodRays(gr);
@@ -405,11 +398,6 @@ export function unloadLevel(eng: Game): void {
     eng.lacKiemFar.dispose();
     eng.lacKiemFar = null;
   }
-  if (eng.doKiepArt) {
-    drop(eng.doKiepArt.group);
-    eng.doKiepArt.dispose();
-    eng.doKiepArt = null;
-  }
   if (eng.cardForest) {
     drop(eng.cardForest.group);
     eng.cardForest.dispose();
@@ -505,21 +493,6 @@ async function loadSectModel(eng: Game, shadows: boolean): Promise<void> {
 }
 
 /**
- * Nạp cảnh Độ Kiếp dựng bằng Blender (asset `arch_do_kiep`): đài lát đá khảm bát quái, tám lôi trụ, đỉnh đồng, vết sét cháy, tảng đá nung, tùng cháy.
- * Mỗi vật đặt theo `heightAt` tại chỗ (sân phẳng tới r 78, xa hơn là sườn núi).
- */
-async function loadDkModel(eng: Game, shadows: boolean): Promise<void> {
-  const c = LEVELS.do_kiep!.dungeon!.center;
-  await loadDungeonModel(eng, shadows, {
-    asset: 'arch_do_kiep',
-    enabled: () => !!levelAssets(levelId()).doKiepArt,
-    origin: { x: c.x, y: heightAt(c.x, c.z), z: c.z },
-    prefix: 'dk',
-    material: dkMaterialFor,
-  });
-}
-
-/**
  * Chân Cảnh O-tex: GLB kiến trúc có pháp tuyến 2K (UASTC), trên WebGPU giải ra RGBA8 ≈ 21 MB mỗi tấm. Camera chéo cách 20 m nên mức mip 1K vẫn nhỏ hơn
  * một điểm ảnh màn hình; `capTextures` bỏ mức 2K ngay sau khi parse (không lên GPU). `?fullnormal=1` để đối chứng.
  */
@@ -528,122 +501,6 @@ const archOpts = (pos: { x: number; z: number }): { pos: { x: number; z: number 
   pos,
   ...(FLAGS.fullNormal ? {} : { maxNormal: ARCH_NORMAL_MAX }),
 });
-
-interface DungeonModelOpts {
-  asset: string;
-  enabled: () => boolean;
-  /** Gốc GLB trong thế giới (tâm bí cảnh). */
-  origin: { x: number; y: number; z: number };
-  /** Tiền tố tên object (`<prefix>_...`). */
-  prefix: string;
-  /** Vòm hang: object `<prefix>_ceil_*` treo trần (y = cao độ vòm tại chỗ). */
-  ceiling?: { r: number; h: number };
-  /** Tiền tố tên object đặt ở mặt bằng tâm (y = gốc − 4 m, chân vách chìm dưới địa hình dốc), không theo `heightAt` tại chỗ. */
-  flat?: string[];
-  /** Độ dời y của vật `flat` so với gốc GLB (mặc định −4 m cho vách chìm; ~0 cho vật đặt trên sàn phẳng). */
-  flatDy?: number;
-  /** Tên lưới không đổ bóng (vách/trần hang chặn nắng của đèn trời: nếu đổ bóng thì cả sàn tối đen). */
-  noShadow?: RegExp;
-  /** Thay vật liệu glTF theo tên (trả null = giữ nguyên). Vật liệu mới được giải phóng cùng asset. */
-  material?: (name: string, meshName: string) => THREE.Material | null;
-  /** Bọc mọi vật liệu glTF còn lại (vd. làm mờ khi che người ở camera chéo). */
-  wrap?: (m: THREE.MeshStandardNodeMaterial) => THREE.MeshStandardNodeMaterial;
-}
-
-/**
- * Nạp GLB cảnh bí cảnh (mỗi vật một object có gốc ở chân): hạ y theo `heightAt` (hoặc treo trần), rồi gộp mọi vật dùng chung lưới + vật liệu thành một
- * `InstancedMesh` (hàng trăm object × vài primitive sẽ là hàng nghìn draw call nếu để nguyên). Lỗi thì chỉ thiếu phần trang trí.
- */
-async function loadDungeonModel(eng: Game, shadows: boolean, o: DungeonModelOpts): Promise<void> {
-  try {
-    await assets.attach(eng.renderer);
-    const handle = await assets.acquire(o.asset, archOpts({ x: o.origin.x, z: o.origin.z }));
-    if (eng.disposed || !o.enabled() || eng.ktAsset) {
-      handle.release();
-      return;
-    }
-    const root = handle.scene;
-    eng.ktAsset = { handle, mats: adoptGltfMaterials(root, o.wrap), geos: [] };
-    root.position.set(o.origin.x, o.origin.y, o.origin.z);
-    if (o.material) {
-      const made = new Map<string, THREE.Material>();
-      root.traverse((n) => {
-        const m = n as THREE.Mesh;
-        if (!m.isMesh) return;
-        const src = m.material as THREE.Material;
-        const meshName = m.name || m.parent?.name || '';
-        const key = `${src.uuid}|${meshName.replace(/_\d+$/, '')}`;
-        let rep = made.get(key);
-        if (!rep) {
-          const r = o.material!(src.name, meshName);
-          if (!r) return;
-          rep = r;
-          made.set(key, r);
-          eng.ktAsset!.mats.push(r);
-        }
-        m.material = rep;
-      });
-    }
-    // Object nằm trực tiếp dưới gốc; GLTF đổi hệ trục (x, -z → z) nên lấy toạ độ thế giới từ vị trí đã nạp.
-    for (const ch of root.children) {
-      const wx = o.origin.x + ch.position.x;
-      const wz = o.origin.z + ch.position.z;
-      if (o.flat?.some((f) => ch.name.startsWith(f))) {
-        ch.position.y += o.flatDy ?? -4;
-      } else if (o.ceiling && ch.name.startsWith(`${o.prefix}_ceil_`)) {
-        const r = Math.hypot(ch.position.x, ch.position.z);
-        const dome = o.ceiling.h * Math.sqrt(Math.max(0, 1 - (r / o.ceiling.r) ** 2));
-        ch.position.y += dome - 1.5;
-      } else {
-        ch.position.y += heightAt(wx, wz) - o.origin.y - 0.15;
-      }
-    }
-    root.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-    const groups = new Map<string, { mesh: THREE.Mesh; mats: THREE.Matrix4[] }>();
-    root.traverse((n) => {
-      const m = n as THREE.Mesh;
-      if (!m.isMesh) return;
-      const key = `${m.geometry.uuid}|${(m.material as THREE.Material).uuid}`;
-      const g = groups.get(key) ?? { mesh: m, mats: [] };
-      g.mats.push(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
-      groups.set(key, g);
-    });
-    root.clear();
-    const bake = !FLAGS.noBake && planDungeonBake([...groups.values()].map((g) => ({ geo: g.mesh.geometry, count: g.mats.length })));
-    const baked: DungeonBakeInput[] = [];
-    const rest: { mesh: THREE.Mesh; mats: THREE.Matrix4[] }[] = [];
-    for (const g of groups.values()) {
-      if (bake) baked.push({ mesh: g.mesh, mats: g.mats, cast: shadows && !o.noShadow?.test(g.mesh.name) });
-      else rest.push(g);
-    }
-    if (bake) {
-      // O2: vật trang trí bí cảnh đứng yên → nướng ma trận vào đỉnh, gộp theo (vật liệu, đổ bóng, ô 32 m). Một InstancedMesh cho mỗi lưới × vật liệu
-      // (hàng trăm) thành vài chục lưới theo ô; frustumCulled bật nên ô ngoài khung nhìn (và ngoài khung bóng) không tốn lượt vẽ.
-      for (const b of bakeDungeonCells(baked)) {
-        const mesh = new THREE.Mesh(b.geometry, b.material);
-        mesh.castShadow = b.cast;
-        mesh.receiveShadow = shadows;
-        mesh.name = `${o.prefix}-${b.name}`;
-        root.add(mesh);
-        eng.ktAsset!.geos.push(b.geometry);
-      }
-    }
-    for (const { mesh, mats } of rest) {
-      const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, mats.length);
-      mats.forEach((mt, i) => im.setMatrixAt(i, mt));
-      im.instanceMatrix.needsUpdate = true;
-      im.castShadow = shadows && !o.noShadow?.test(mesh.name);
-      im.receiveShadow = shadows;
-      im.frustumCulled = false;
-      im.name = `${o.prefix}-${mesh.name || 'part'}`;
-      root.add(im);
-    }
-    eng.scene.add(root);
-  } catch (e) {
-    assetLog.warn(`không tải được ${o.asset}:`, e);
-  }
-}
 
 /** Biên dịch trước mọi material trong cảnh theo đích của pass cảnh; lỗi thì để renderer biên dịch khi vẽ. */
 export async function precompile(eng: Game): Promise<void> {

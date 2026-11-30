@@ -1,6 +1,6 @@
 // Tách từ check.ts (tối ưu Đợt E): trib.
 
-import { ITEM, LEVELS, MONSTER, RECIPES } from '../index';
+import { ITEM, MONSTER, RECIPES } from '../index';
 import {
   PEAK_LEVELS,
   TRIB_DEFS,
@@ -31,11 +31,7 @@ import { needStr } from './palette';
     if (d.item !== null && !ITEM.get(d.item)) err(`${w}: vật phẩm đột phá ${d.item} không tồn tại`);
     if (d.enabled && d.item === null) err(`${w}: bật (enabled) mà chưa có vật phẩm đột phá`);
     if (d.room !== 'world' && d.room !== 'tribulation') err(`${w}: room phải là world hoặc tribulation`);
-    if (d.level !== undefined) {
-      const lv = LEVELS[d.level];
-      if (d.room !== 'tribulation' || !lv?.tribulation || !lv.dungeon)
-        err(`${w}: level ${d.level} phải là sân độ kiếp (tribulation + dungeon) và room = tribulation`);
-    }
+    // Sân độ kiếp (level `do_kiep*`) đã gỡ ở X3: `d.level` chỉ còn là nhãn dữ liệu cho VFX/idle, không kiểm tồn tại.
     if (!(d.duration > 0) || !(d.firstDelay >= 0) || !(d.failXpLoss >= 0 && d.failXpLoss <= 0.5) || !(d.pillMax >= 0))
       err(`${w}: thời lượng/phạt/đan ngoài khoảng`);
     if (!d.phases.length) err(`${w}: thiếu pha`);

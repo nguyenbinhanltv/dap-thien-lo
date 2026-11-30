@@ -2,11 +2,10 @@
 import { existsSync } from 'node:fs';
 
 import { MAX_LEVEL, TRUC_CO_LEVEL, majorRealmOf, ROOT_IDS, PHA_CANH_PILL, BOTTLENECK_LEVELS, ELEMENTS, xpNeed } from '@dtl/shared';
-import { LEVEL_ASSETS, GLOSSARY, ITEM, LEVELS, MONSTER, MONSTERS, NPC, NPCS, REALMS, RECIPES, ROOTS, ORIGINS, SKILLS, t } from '../index';
+import { LEVEL_ASSETS, GLOSSARY, ITEM, LEVELS, MONSTER, MONSTERS, NPCS, REALMS, RECIPES, ROOTS, ORIGINS, SKILLS, t } from '../index';
 import { originErrors, ORIGIN_GROUPS } from '@dtl/shared';
 import { checkLevel } from '../levelcheck';
 
-import { at } from '@dtl/shared';
 import { err } from './base';
 import { needStr, needItem } from './palette';
 // ---- linh căn ngũ hành và bình cảnh (P3-7) ----
@@ -161,20 +160,3 @@ for (const lv of Object.values(LEVELS)) {
   }
 }
 for (const id of Object.keys(LEVEL_ASSETS)) if (!LEVELS[id]) err(`levels/${id}.assets.json không có level tương ứng`);
-// Vân Lam: NPC giao việc ở các điểm đáng chú ý (M-5), tên theo glossary.poiNpcs.
-{
-  const vl = at(LEVELS, 'van_lam');
-  const camps = vl.camps ?? [];
-  const glossNpc = GLOSSARY.poiNpcs as Record<string, string>;
-  const clearOfCamps = (x: number, z: number, margin: number) => camps.every((c) => Math.hypot(c.x - x, c.z - z) >= c.radius + margin);
-  for (const id of Object.keys(glossNpc)) {
-    const n = NPC.get(id);
-    if (!n) {
-      err(`glossary.poiNpcs có ${id} nhưng npcs.json không có`);
-      continue;
-    }
-    if (t(`npc.${id}.name`) !== glossNpc[id]) err(`npc ${id}: tên lệch glossary.poiNpcs`);
-    if (!(vl.pois ?? []).some((p) => Math.hypot(p.x - n.x, p.z - n.z) <= 10)) err(`npc ${id}: phải đứng trong 10 m quanh một poi`);
-    if (!clearOfCamps(n.x, n.z, 4)) err(`npc ${id}: đứng trong bãi quái`);
-  }
-}

@@ -1,5 +1,5 @@
 // Phép thử QUÁI BỎ ĐUỔI và KẸT VẬT CẢN (bàn cân bằng V2e) trong sim server thật, đồng hồ giả, không mạng.
-// Chạy: pnpm --filter @dtl/server leash:check [--levels van_lam,doan_mach] [--per 3] [--only <id quái>] [--practice] [--verbose] [--strict]
+// Chạy: pnpm --filter @dtl/server leash:check [--levels dien_vo_v2] [--per 3] [--only <id quái>] [--practice] [--verbose] [--strict]
 //   --practice: thay vì các bản đồ thế giới, thử QUÁI GỌI BẰNG LỆNH ở sân Diễn Võ Trường (level dien_vo): mỗi loại quái trong dữ liệu được gọi bằng
 //   `/gm boss` (boss, tinh anh) hoặc `/gm spawn` (quái thường) vào hố boss/sàn đấu, rồi chỉ chạy phép 3 (tám hướng). Hai phép chạy không áp dụng ở sân:
 //   phòng giới hạn người chơi trong ~36 m quanh hố (không kéo quái ra tới tầm bỏ đuổi 48/80 m được). Quái mồi nhử (tốc độ < 1, như Kính Ảnh Giả) đứng yên
@@ -20,7 +20,7 @@ const arg = (name: string, def: string) => {
   const i = process.argv.indexOf('--' + name);
   return (i >= 0 ? process.argv[i + 1] : undefined) || def;
 };
-const LEVELS = arg('levels', 'van_lam,doan_mach,van_hai,thien_khuyet,bac_hoang,van_dinh,cuu_kieu').split(',');
+const LEVELS = arg('levels', 'dien_vo_v2').split(',');
 const PER = Math.max(1, Number(arg('per', '3')));
 const ONLY = arg('only', '');
 const VERBOSE = process.argv.includes('--verbose');

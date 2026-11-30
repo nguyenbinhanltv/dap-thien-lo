@@ -5,7 +5,6 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import {
   DISPLAY_SLOTS,
-  DUNGEON_MIN_LEVEL,
   initialBottleneck,
   INV_SIZE,
   isDisplaySlot,
@@ -13,14 +12,12 @@ import {
   isRootId,
   isWearSlot,
   ELEM_ROOT_IDS,
-  TELE_FREE,
-  TELE_PADS,
   TRUC_CO_LEVEL,
   HOA_THAN_LEVEL,
   xpNeed,
   at,
 } from '@dtl/shared';
-import { ITEM, LEVELS } from '@dtl/content';
+import { ITEM } from '@dtl/content';
 import { config } from './config';
 import { log } from './log';
 
@@ -521,23 +518,9 @@ function migrateRealm(sqlite: Database.Database): void {
   for (const r of rows) upd.run(isRootId(r.root) ? r.root : rootForName(r.name), initialBottleneck(r.level), r.id);
 }
 
-/**
- * M-4: nhân vật cũ chưa có cột `tele`. Mở sẵn trận của vùng mà họ đã vượt cấp (cấp cao hơn khoảng hợp của vùng nên chắc đã
- * đi qua) và trận cổng nếu đủ cấp vào Kiếm Trủng; còn lại phải chạm trận như người mới. Không đụng vật phẩm/tiền, idempotent.
- */
+/** M-4: nhân vật cũ chưa có cột `tele`. Truyền Tống Trận đã gỡ (X3): chỉ đánh dấu đã qua migration (mảng rỗng), không đụng vật phẩm/tiền. Idempotent. */
 export function migrateTele(sqlite: Database.Database): void {
-  const zones = at(LEVELS, 'van_lam').zones ?? [];
-  const rows = sqlite.prepare("SELECT id, level FROM characters WHERE tele = ''").all() as { id: number; level: number }[];
-  const upd = sqlite.prepare('UPDATE characters SET tele = ? WHERE id = ?');
-  for (const r of rows) {
-    const open = TELE_PADS.filter(
-      (p) =>
-        p.level === 'van_lam' &&
-        (p.zone ? levelPast(zones, p.zone, r.level) : p.id === 'tp_cong' && r.level >= DUNGEON_MIN_LEVEL) &&
-        !TELE_FREE.includes(p.id),
-    ).map((p) => p.id);
-    upd.run(JSON.stringify(open), r.id);
-  }
+  sqlite.prepare("UPDATE characters SET tele = '[]' WHERE tele = ''").run();
 }
 
 /** `xpNeed` cũ của cấp Trúc Cơ 16–18 trước E1-C (30k/50k/70k); cấp 18 từng là trần nên tu vi ở đó không bị chặn ở mức này. */
@@ -597,10 +580,6 @@ export function migrateWardrobe(sqlite: Database.Database): void {
   }
 }
 
-function levelPast(zones: readonly { id: string; lvMax: number }[], zone: string, level: number): boolean {
-  const z = zones.find((x) => x.id === zone);
-  return !!z && level > z.lvMax;
-}
 
 function migrate(sqlite: Database.Database): void {
   // Một transaction: lỗi giữa chừng thì không để DB nửa vời (SQLite cho ALTER trong transaction).

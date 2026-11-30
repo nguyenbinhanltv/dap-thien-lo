@@ -77,7 +77,6 @@ import type { LacKiemGround } from './world/lacKiemGround';
 import type { LacKiemBirds } from './world/lacKiemBirds';
 import type { LacKiemScenes } from './world/lacKiemScenes';
 import type { LacKiemFar } from './world/lacKiemFar';
-import type { DoKiepArt } from './world/doKiepArt';
 import type { LacKiemSkyScene } from './world/lacKiemSky';
 import { PostPipeline, postParams } from '../render/post';
 import { INK_TUNE } from './character/inkHull';
@@ -311,7 +310,6 @@ export class Game {
   /** Cây thẻ alpha thay cây Tripo ở Lạc Kiếm (MAP-1 bản B). */
   cardForest: CardForest | null = null;
   lacKiemFar: LacKiemFar | null = null;
-  doKiepArt: DoKiepArt | null = null;
   /** Bướm trang trí (DV-C): một InstancedMesh, chỉ ở level ngoài trời có khai báo. `?bf=0` tắt để so ảnh/số đo. */
   butterflies: Butterflies | null = null;
   /** Hero light (C1): tổ đội đã dựng thành tập sid (so tham chiếu để biết khi nào đổi). */
@@ -895,7 +893,7 @@ export class Game {
     return levelId();
   }
   /** Level của room lúc dựng lần đầu. */
-  initLevel = 'van_lam';
+  initLevel = 'dien_vo';
   levelSeq = 0;
   /** Các lớp đặc thù level (halo đèn…) đã dựng, để `unloadLevel` gỡ đúng. */
   levelObjs: THREE.Object3D[] = [];
@@ -1930,7 +1928,7 @@ export class Game {
       /* room đã đóng sẵn */
     }
     if (Game.current === this) Game.current = null;
-    setActiveLevel('van_lam');
+    setActiveLevel('dien_vo');
   }
 }
 

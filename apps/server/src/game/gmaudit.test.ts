@@ -124,7 +124,6 @@ const OPEN: Row[] = [
   ['skin off', 'fail'],
   ['weapon list', 'ok', ['weapons']],
   ['weapon zz', 'fail'],
-  ['tp tong_mon', 'ok', ['place', 'level', 'x', 'z']],
   ['tp 2040 2040', 'ok', ['x', 'z']],
   ['tp abc def', 'usage'],
   ['tp', 'usage'],
@@ -198,12 +197,6 @@ describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () 
     const sp = exec('spawn mon_soi_xam 3').d as { ids: string[]; n: number };
     expect(sp.ids).toHaveLength(3);
     expect(sp.n).toBe(3);
-  });
-
-  it('tp địa điểm đưa người tới đúng toạ độ trong d', () => {
-    const { p, exec } = setup('van_lam');
-    const d = exec('tp tong_mon').d as { x: number; z: number };
-    expect(Math.hypot(p.move.x - d.x, p.move.z - d.z)).toBeLessThan(1);
   });
 
   it('lệnh lạ không đổi trạng thái; tham số rác không chạy dở (không đổi cấp)', () => {

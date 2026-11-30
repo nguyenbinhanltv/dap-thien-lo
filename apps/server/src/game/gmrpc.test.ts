@@ -171,7 +171,6 @@ describe('kênh GM có cấu trúc: danh sách có lọc', () => {
     expect((list(ask, 'branch').d as GmListResult).items).toEqual([]);
     run('preset', 'dansu', '31');
     expect((list(ask, 'branch').d as GmListResult).items.map((x) => x.id)).toContain('moc_linh');
-    expect((list(ask, 'place').d as GmListResult).items.length).toBeGreaterThan(0);
   });
 });
 

@@ -7,7 +7,7 @@ import { ensureTestLevel, TEST_ASSETS, TEST_LEVEL } from './testLevel';
  * nên khi `Game.enterLevel` đổi level thì địa hình, nhạc, bước chân, VFX… đổi theo mà không phải truyền địa hình qua từng hàm.
  * Hàm bọc chỉ thêm một lần gọi con trỏ; kết quả Vân Lam giống hệt bản shared.
  */
-let curId = 'van_lam';
+let curId = 'dien_vo';
 let cur: Terrain = terrainOf('van_lam');
 
 export function levelId(): string {

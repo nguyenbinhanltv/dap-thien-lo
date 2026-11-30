@@ -83,8 +83,8 @@ if (FORCE_MON && (!MONSTER.get(FORCE_MON) || MONSTER.get(FORCE_MON)!.boss || MON
   throw new Error(`--mon: ${FORCE_MON} không phải quái thường`);
 type Sim = InstanceType<typeof SandboxSim>;
 
-const X = 2040;
-const Z = 2040;
+const X = 1300;
+const Z = 985;
 let acc = 9000;
 
 /** Trang bị dự kiến theo cấp (cùng quy tắc `gear()` của sim.ts: phần thưởng nhiệm vụ). */
@@ -126,6 +126,8 @@ function tier5Gear(level: number): Record<string, { id: string; n: number; inst:
 /** Quái thường hợp cấp: bãi gần cấp nhất trong mọi level (cùng cách chọn của sim.ts). `extra`: cấp quái ngoại suy vì cấp thử vượt mọi bãi hiện có. */
 function pickMon(level: number): { def: MonsterDef; mlv: number; extra: boolean } {
   if (FORCE_MON) return { def: MONSTER.get(FORCE_MON)!, mlv: level, extra: true };
+  // Level thế giới cũ (bãi quái theo cấp) đã gỡ ở X3: không còn bãi nào để chọn, dùng sói xám với cấp = cấp thử (ngoại suy).
+  if (!Object.values(LV).some((l) => levelSpawns(l).length)) return { def: MONSTER.get('mon_soi_xam')!, mlv: level, extra: true };
   const sp = at(
     Object.values(LV)
       .flatMap((l) => levelSpawns(l))
@@ -164,7 +166,7 @@ interface Result {
 function fightOnce(level: number, method: string | undefined): Result {
   const host = { broadcast: () => undefined };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'dien_vo_v2',
     roomName: 'fight',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },
