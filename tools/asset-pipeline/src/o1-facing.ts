@@ -13,7 +13,6 @@ const PITCH = (52 * Math.PI) / 180;
 const FOV_V = (32 * Math.PI) / 180;
 /** asset kiến trúc đã dựng theo tọa độ thế giới của level → yaw khóa (độ); khớp ISO_YAW ở apps/client/src/game/camera/iso.ts. */
 const ARCH_YAW: Record<string, number> = {
-  arch_sect: 30,
   arch_vh_island: 135,
   arch_thien_khuyet: 20,
   arch_dm_bridge: 135,

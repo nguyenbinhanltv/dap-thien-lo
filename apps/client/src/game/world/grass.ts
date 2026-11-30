@@ -23,7 +23,6 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { blocked } from './lacKiemGarden';
 import { portalPaving, sectPaving } from '../../render/groundMask';
 import { FOREST, featureWeight, fbm, hash01, KIEM_TRUNG, LAKE, SECT, TERRAIN_SEED, VALLEY, WATER_Y } from '@dtl/shared';
 import { heightAt, levelTerrain } from '../../base/levelCtx';
@@ -138,9 +137,9 @@ export function grassDensityAt(x: number, z: number, h: number, slope: number): 
   if (h < WATER_Y + 2.2 || h > 240 || slope > 2.2) return 0;
   const isl = levelTerrain().def;
   if (isl.islands && h < (isl.voidFloor ?? 0) + 40) return 0; // không cỏ trên sàn mây và vách đảo
-  // Đỉnh tông môn (MAP-1 bản B): có cỏ ở chỗ không lát đá và không có công trình/đại lộ (`blocked`, `sectPaving`).
+  // Đỉnh tông môn (MAP-1 bản B): có cỏ ở chỗ không lát đá và không có đại lộ (`sectPaving`).
   if (
-    (featureWeight(SECT, x, z) > 0.8 && (sectPaving(x - SECT.x, z - SECT.z) > 0.02 || blocked(x - SECT.x, z - SECT.z))) ||
+    (featureWeight(SECT, x, z) > 0.8 && sectPaving(x - SECT.x, z - SECT.z) > 0.02) ||
     portalPaving(x, z) > 0.02 ||
     featureWeight(KIEM_TRUNG, x, z) > 0.12
   )

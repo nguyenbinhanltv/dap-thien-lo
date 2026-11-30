@@ -1,7 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
-import { paintedProp } from '../../render/painted/props';
 import * as THREE from 'three/webgpu';
-import { DIEN_VO_V2_LEVEL, isPracticeRoom, terrainOf, propsOf, SECT } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, isPracticeRoom, terrainOf, propsOf } from '@dtl/shared';
 import { heightAt, levelAssets, levelId } from '../../base/levelCtx';
 import { LEVELS, t } from '@dtl/content';
 import { get } from '../../ui/store';
@@ -15,21 +14,11 @@ import { isoYawFor } from '../camera/iso';
 import { applyAtmosphere, createLanternHalos, setHeightFog } from '../../render/atmosphere';
 import { Beacons } from '../../render/beacons';
 import { GodRays } from '../../render/godRays';
-import { CARD_TREE_IDS, CardForest } from '../world/cardForest';
-import { loadSkyTextures } from '../world/skyAssets';
-import { LacKiemGarden } from '../world/lacKiemGarden';
-import { LacKiemBirds } from '../world/lacKiemBirds';
-import { LacKiemGround } from '../world/lacKiemGround';
-import { LacKiemScenes } from '../world/lacKiemScenes';
-import { LacKiemFar } from '../world/lacKiemFar';
-import { LacKiemSkyScene } from '../world/lacKiemSky';
 import { applyGrading, markBloom, markVfxMask } from '../../render/post';
-import { adoptGltfMaterials } from '../../render/materials/world';
 import { GRADING, GRADING_DEFAULT, moodVariant, URL_MOOD, type GradingName } from '../../render/grading';
-import { archWrap, withOccluderFade } from '../world/occlusion';
 import { LanternLights } from '../../render/lanternLights';
-import { buildPortalDisc, buildSect, SECT_LANTERNS } from '../world/sect';
 import { ISO_GATE_OPACITY, ISO_GATE_SCALE, gateFlat, gatesToDraw } from '../world/gates';
+import { buildPortalDisc } from '../world/portalDisc';
 import {
   buildCaveShell,
   buildCrystalGlow,
@@ -50,12 +39,9 @@ import { LANTERN_LIGHT, QUALITY, isWebGPU, isWorldRoom } from './common';
 import { DA_FLAME, DA_LAMP_K } from './daMood';
 import type { Game } from '../engine';
 import { logger } from '../../base/log';
-import { addSectSigns } from '../world/sectSigns';
-import { splitMeshesUnder } from '../world/meshCells';
 import { ASSET_BASE } from '../../base/assetBase';
 
 const groundLog = logger('ground');
-const assetLog = logger('asset');
 const loadLog = logger('load');
 
 /** Nạp texture mặt đất ngoài đường găng: terrain dùng màu đỉnh tới khi xong rồi mới đổi sang shader PBR. */
@@ -117,13 +103,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
   eng.terrain.shadows = q.shadows;
   eng.scene.add(eng.terrain.group);
   applyGround(eng);
-  if (F.sect) {
-    eng.sectMesh = new THREE.Mesh(buildSect(), eng.sectMat);
-    eng.sectMesh.castShadow = q.shadows;
-    eng.sectMesh.receiveShadow = q.shadows;
-    eng.sectMesh.frustumCulled = false;
-    eng.scene.add(eng.sectMesh);
-  }
   eng.envGates = [];
   if (F.portals || (LEVELS[id]?.portals?.length ?? 0) > 0) {
     eng.gateDiscs = gatesToDraw(id).map((g) => {
@@ -159,13 +138,10 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
   applyGrading(GRADING[mood]);
   setHeightFog(q.heightFog);
   if (F.lanterns) {
-    // Vân Lam: đèn lồng tông môn; level khác: đèn đá bày trong `propsOf` (E2-C).
-    const pts =
-      id === 'van_lam'
-        ? SECT_LANTERNS
-        : propsOf(id)
-            .filter((p) => p.id === 'prop_den_da')
-            .map((p) => ({ x: p.x, y: heightAt(p.x, p.z) + 2.1 * p.s, z: p.z }));
+    // Đèn đá bày trong `propsOf` (E2-C).
+    const pts = propsOf(id)
+      .filter((p) => p.id === 'prop_den_da')
+      .map((p) => ({ x: p.x, y: heightAt(p.x, p.z) + 2.1 * p.s, z: p.z }));
     // Cung gương: quầng đèn nhỏ, màu lạnh, không vào bloom (đèn đá không cháy trắng).
     const halos = levelAssets(id).palace
       ? createLanternHalos(
@@ -233,7 +209,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
     eng.scene.add(eng.vdWonders.group);
     if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc (mood ban ngày ở `moodOf`), kèm preset hậu kỳ của nó
   }
-  if (F.sect) void loadSectModel(eng, q.shadows);
 }
 
 /** Phần dựng sau VFX: cây/prop, cột linh quang, cỏ. */
@@ -242,27 +217,14 @@ export function buildLevelB(eng: Game, id: string, q: (typeof QUALITY)[string]):
   // P2-A4: prop Tripo (đèn đá, cổ thụ, đá, trúc…), nạp lười theo khoảng cách.
   if (F.trees === 'scatter') {
     const all = allProps(levelId());
-    // Lạc Kiếm (MAP-1 bản B): cây Tripo (tán đĩa phẳng) thay bằng cây thẻ alpha (cardForest.ts); PropLayer giữ phần còn lại (đèn, bia, đá…).
-    const cardTrees = !!levelAssets(id).lacKiemSky;
-    const shown = all;
-    eng.props = new PropLayer(undefined, cardTrees ? shown.filter((p) => !CARD_TREE_IDS.has(p.id)) : shown);
-    if (cardTrees) {
-      void loadSkyTextures().then((tex) => {
-        if (!tex || eng.disposed || eng.cardForest || levelId() !== id) return;
-        eng.cardForest = new CardForest(
-          all.filter((p) => CARD_TREE_IDS.has(p.id)),
-          tex,
-        );
-        eng.scene.add(eng.cardForest.group);
-      });
-    }
+    eng.props = new PropLayer(undefined, all);
     eng.props.setQuality(get().quality, q.shadows);
     eng.scene.add(eng.props.group);
   }
   const pois = LEVELS[id]?.pois ?? [];
   // Cổng vào phó bản ở bản đồ rộng (Vấn Đỉnh...) có cột linh quang như điểm tham quan: đĩa cổng nhỏ, từ xa khó thấy (chơi thử ch6).
   const portalBeams =
-    id === 'van_lam' ? [] : (LEVELS[id]?.portals ?? []).filter((q) => LEVELS[q.to]?.dungeon).map((q) => ({ x: q.x, z: q.z, h: 30 }));
+    (LEVELS[id]?.portals ?? []).filter((q) => LEVELS[q.to]?.dungeon).map((q) => ({ x: q.x, z: q.z, h: 30 }));
   if (F.beacons && (pois.length || portalBeams.length)) {
     // Giới Khích (Bắc Hoang) tự có vệt sáng riêng (render/riftVeil.ts), không thêm cột linh quang nón.
     eng.beacons = new Beacons(
@@ -274,29 +236,6 @@ export function buildLevelB(eng: Game, id: string, q: (typeof QUALITY)[string]):
     );
     eng.beacons.mesh.visible = isWorldRoom(get().room);
     eng.scene.add(eng.beacons.mesh);
-  }
-  const sky = levelAssets(id).lacKiemSky;
-  if (sky) {
-    eng.lacKiemSky = new LacKiemSkyScene(sky);
-    eng.scene.add(eng.lacKiemSky.group);
-    eng.lacKiemGarden = new LacKiemGarden();
-    eng.scene.add(eng.lacKiemGarden.group);
-    if (FLAGS.birds) {
-      eng.lacKiemBirds = new LacKiemBirds();
-      eng.scene.add(eng.lacKiemBirds.mesh);
-    }
-    if (FLAGS.ground) {
-      eng.lacKiemGround = new LacKiemGround();
-      eng.scene.add(eng.lacKiemGround.group);
-    }
-    if (FLAGS.scenes) {
-      eng.lacKiemScenes = new LacKiemScenes();
-      eng.scene.add(eng.lacKiemScenes.group);
-    }
-  }
-  if (levelAssets(id).lacKiemFar) {
-    eng.lacKiemFar = new LacKiemFar(() => (eng.scene.fog as THREE.Fog | null)?.color ?? null);
-    eng.scene.add(eng.lacKiemFar.group);
   }
   const gr = levelAssets(id).godRays;
   if (gr) {
@@ -335,7 +274,6 @@ export function buildLevelB(eng: Game, id: string, q: (typeof QUALITY)[string]):
   if (brk && FLAGS.breakables) {
     eng.breakables = new Breakables(brk);
     eng.scene.add(eng.breakables.group);
-    eng.lacKiemScenes?.bindBreakables(eng.breakables);
   }
 }
 
@@ -354,17 +292,6 @@ export function unloadLevel(eng: Game): void {
   if (eng.terrain) {
     drop(eng.terrain.group);
     eng.terrain.dispose();
-  }
-  if (eng.sectMesh) {
-    drop(eng.sectMesh);
-    eng.sectMesh.geometry.dispose();
-    eng.sectMesh = null;
-  }
-  if (eng.sectAsset) {
-    drop(eng.sectAsset.handle.scene);
-    eng.sectAsset.handle.release();
-    for (const m of eng.sectAsset.mats) m.dispose();
-    eng.sectAsset = null;
   }
   for (const d of eng.gateDiscs) {
     drop(d);
@@ -393,41 +320,6 @@ export function unloadLevel(eng: Game): void {
     eng.beacons.dispose();
     eng.beacons = null;
   }
-  if (eng.lacKiemFar) {
-    drop(eng.lacKiemFar.group);
-    eng.lacKiemFar.dispose();
-    eng.lacKiemFar = null;
-  }
-  if (eng.cardForest) {
-    drop(eng.cardForest.group);
-    eng.cardForest.dispose();
-    eng.cardForest = null;
-  }
-  if (eng.lacKiemBirds) {
-    drop(eng.lacKiemBirds.mesh);
-    eng.lacKiemBirds.dispose();
-    eng.lacKiemBirds = null;
-  }
-  if (eng.lacKiemGround) {
-    drop(eng.lacKiemGround.group);
-    eng.lacKiemGround.dispose();
-    eng.lacKiemGround = null;
-  }
-  if (eng.lacKiemScenes) {
-    drop(eng.lacKiemScenes.group);
-    eng.lacKiemScenes.dispose();
-    eng.lacKiemScenes = null;
-  }
-  if (eng.lacKiemGarden) {
-    drop(eng.lacKiemGarden.group);
-    eng.lacKiemGarden.dispose();
-    eng.lacKiemGarden = null;
-  }
-  if (eng.lacKiemSky) {
-    drop(eng.lacKiemSky.group);
-    eng.lacKiemSky.dispose();
-    eng.lacKiemSky = null;
-  }
   if (eng.godRays) {
     drop(eng.godRays.mesh);
     eng.godRays.dispose();
@@ -453,54 +345,6 @@ export function unloadLevel(eng: Game): void {
     eng.farBackdrop = null;
   }
 }
-
-/** Nạp kiến trúc tông môn dựng bằng Blender (asset `arch_sect` qua AssetCache); lỗi thì giữ bản dựng bằng code. */
-async function loadSectModel(eng: Game, shadows: boolean): Promise<void> {
-  try {
-    await assets.attach(eng.renderer);
-    const handle = await assets.acquire('arch_sect', archOpts({ x: SECT.x, z: SECT.z }));
-    if (eng.disposed || !levelAssets(levelId()).features.sect || eng.sectAsset) {
-      handle.release();
-      return;
-    }
-    const root = handle.scene;
-    // Giữ vật liệu PBR của GLB (mỗi chất liệu một material), chỉ gắn thêm làm mờ vật che.
-    eng.sectAsset = { handle, mats: adoptGltfMaterials(root, (m) => paintedProp(archWrap(m))) };
-    root.position.set(SECT.x, SECT.y, SECT.z);
-    root.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = shadows;
-      m.receiveShadow = shadows;
-      m.frustumCulled = false;
-    });
-    // Kiến trúc là vài lưới lớn trải cả tông môn: chia theo ô 32 m để lượt cảnh và lượt bóng cắt được phần ngoài khung (28/11, giữ Vân Lam dưới 80% trần tam giác).
-    const cells = splitMeshesUnder(root);
-    assetLog.info(`arch_sect: chia ${cells.split} lưới thành ${cells.made} ô`);
-    eng.sectAsset.mats.push(...addSectSigns(root, withOccluderFade)); // biển hiệu thư pháp (sau traverse: tấm biển không cần đổ bóng)
-    eng.scene.add(root);
-    if (eng.sectMesh) {
-      const old = eng.sectMesh.geometry;
-      eng.sectMesh.geometry = buildSect(false);
-      old.dispose();
-    }
-    // Còn ở màn tải, WebGL2 (M6-1): biên dịch song song thay vì biên dịch + link đồng bộ trong một khung vẽ
-    // (xem `start`). Đã vào game thì dừng vẽ để chờ cũng là khựng, để renderer tự làm.
-    if (!eng.started && !isWebGPU(eng.renderer)) await precompile(eng);
-  } catch (e) {
-    assetLog.warn('không tải được arch_sect, dùng kiến trúc dựng bằng code:', e);
-  }
-}
-
-/**
- * Chân Cảnh O-tex: GLB kiến trúc có pháp tuyến 2K (UASTC), trên WebGPU giải ra RGBA8 ≈ 21 MB mỗi tấm. Camera chéo cách 20 m nên mức mip 1K vẫn nhỏ hơn
- * một điểm ảnh màn hình; `capTextures` bỏ mức 2K ngay sau khi parse (không lên GPU). `?fullnormal=1` để đối chứng.
- */
-const ARCH_NORMAL_MAX = 1024;
-const archOpts = (pos: { x: number; z: number }): { pos: { x: number; z: number }; maxNormal?: number } => ({
-  pos,
-  ...(FLAGS.fullNormal ? {} : { maxNormal: ARCH_NORMAL_MAX }),
-});
 
 /** Biên dịch trước mọi material trong cảnh theo đích của pass cảnh; lỗi thì để renderer biên dịch khi vẽ. */
 export async function precompile(eng: Game): Promise<void> {

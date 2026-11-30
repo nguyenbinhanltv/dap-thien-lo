@@ -11,9 +11,7 @@ const INST: Record<string, () => Json<InstFile>> = {
   van_lam: () => import('../data/colliders/van_lam.inst.json'),
   do_kiep_bac_hoang: () => import('../data/colliders/do_kiep_bac_hoang.inst.json'),
 };
-const ARCH: Record<string, () => Json<ArchFile>> = {
-  van_lam: () => import('../data/colliders/arch_sect.boxes.json'),
-};
+const ARCH: Record<string, () => Json<ArchFile>> = {};
 
 let libP: Promise<Record<string, LocalShape[]>> | null = null;
 /** `lib.json` (sinh từ GLB) + `extra-lib.json` (hình ghi tay cho đồ dựng bằng mã), dùng chung mọi level: nạp một lần. */
