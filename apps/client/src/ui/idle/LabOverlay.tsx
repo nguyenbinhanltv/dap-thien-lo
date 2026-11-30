@@ -3,10 +3,7 @@ import { BrushButton } from '../u2/tm';
 import { LabV2 } from '../lab/v2/LabV2';
 import { set, useUI } from '../store';
 import { I } from './common';
-import { labAvailable } from './labGate';
 import './lab.css';
-
-export const useLabAvailable = (): boolean => useUI((s) => labAvailable(s));
 
 /**
  * Đài Thí Luyện trong game idle (U7): lớp phủ toàn màn trên sân khấu, dùng lại bảng `LabV2` (Sandbox, kit `tm`) mà KHÔNG kéo `Hud` cũ vào idle.
