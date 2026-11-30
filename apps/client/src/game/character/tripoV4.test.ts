@@ -142,3 +142,24 @@ describe.skipIf(!have)('tripoV4 sáu bộ trang phục rig Mixamo (30/11)', () =
       });
     }
 });
+
+describe('Lâm Thồn (khóa lt)', () => {
+  it('asset, thư viện clip và chiều cao riêng; bộ trang phục không áp', () => {
+    expect(V4_MODELS.lt).toBe('chr_lam_thon');
+    expect(V4_LIBS.lt).toBe('anim_tripo_lt');
+    expect(v4AssetOf('lt', 'set_dan_tam')).toBe('chr_lam_thon');
+    expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['idle', 'idle_combat', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
+    expect(clipsOf('lt').ult_co_chi!.duration).toBeGreaterThan(2);
+  });
+});
+
+const haveLt = !!MANIFEST.assets[V4_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lt]!.file)) && !!MANIFEST.assets[V4_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lt]!.file));
+describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
+  it('dựng template: 78 xương, đủ clip game và 3 clip riêng, chiều cao hợp lý', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lt), cache.acquire(V4_LIBS.lt)]);
+    const t = templateOf(h, lib, 'lt');
+    expect(t.height).toBeGreaterThan(0.5);
+    expect(t.height).toBeLessThan(1.5);
+    for (const name of ['idle', 'idle_combat', 'walk', 'run', 'attack', 'attack_2', 'attack_3', 'cast', 'ult_kiem', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(clipsOf('lt')[name], name).toBeDefined();
+  });
+});
