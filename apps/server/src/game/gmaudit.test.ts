@@ -80,7 +80,6 @@ const OPEN: Row[] = [
   ['dao zz', 'usage'],
   ['stars 3', 'ok', ['stars']],
   ['stars abc', 'usage'],
-  ['trib zzz', 'usage'],
   ['dye zz', 'usage'],
   ['skills list', 'ok', ['method', 'skills']],
   ['skills max', 'ok', ['n', 'skillLevel']],

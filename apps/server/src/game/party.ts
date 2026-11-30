@@ -116,7 +116,7 @@ class PartyManager {
     if (!e || !this.byChar.has(p.char.id)) return false;
     const roles: MethodRole[] = [];
     for (const o of this.matesInRoom(p.char.id, e.room)) {
-      if ((o.s.fl & PF_DEAD) !== 0 || o.trib || o.trial) continue;
+      if ((o.s.fl & PF_DEAD) !== 0 || o.trial) continue;
       if (o !== p && Math.hypot(o.move.x - p.move.x, o.move.z - p.move.z) > RESONANCE_RANGE) continue;
       const r = this.roleOf(o);
       if (r) roles.push(r);

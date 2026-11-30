@@ -44,7 +44,6 @@ import {
   type Terrain,
 } from '@dtl/shared';
 import { hitReactCfg } from '../hitreactCfg';
-import { TribSystem } from '../trib';
 import { ITEM, realmName, SETS } from '@dtl/content';
 import { PlayerS, type WorldState } from '../../state';
 import { type Character } from '../character';
@@ -52,7 +51,6 @@ import type { PlayerEnt, SimOptions } from '../entities';
 import { CombatSystem } from '../combat';
 import { MonsterSystem } from '../monsters';
 import { MethodRt } from '../method';
-import { RealmSystem } from '../realm';
 import { SkillFlow } from '../skillflow';
 import { SoulSystem } from '../soul';
 import { log } from '../../log';
@@ -65,7 +63,6 @@ export const SAVE_INTERVAL = 30_000;
 export interface PlayerCtx {
   cancelCast(p: PlayerEnt): void;
   readonly combat: CombatSystem;
-  endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void;
   finishCast(p: PlayerEnt): void;
   giveXp(p: PlayerEnt, n: number, announce?: boolean): void;
   isDead(p: PlayerEnt): boolean;
@@ -74,7 +71,6 @@ export interface PlayerCtx {
   readonly now: number;
   readonly opts: SimOptions;
   readonly players: Map<string, PlayerEnt>;
-  readonly realm: RealmSystem;
   resolvePending(p: PlayerEnt): void;
   sendCd(p: PlayerEnt): void;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
@@ -83,8 +79,6 @@ export interface PlayerCtx {
   readonly state: WorldState;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   readonly terrain: Terrain;
-  tickTribulation(p: PlayerEnt): void;
-  readonly tribSys: TribSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
 }
 
@@ -148,7 +142,6 @@ export class PlayerSystem {
       staggerOkAt: 0,
       meditating: false,
       xpAcc: 0,
-      trib: null,
       medAcc: 0,
       trial: null,
       warnAt: 0,
@@ -188,8 +181,6 @@ export class PlayerSystem {
     this.c.combat.echoes.delete(sid);
     const p = this.c.players.get(sid);
     if (!p) return;
-    if (p.trib) this.c.endTribulation(p, false, true);
-    this.c.realm.onLeave(p);
     this.savePlayer(p);
     this.c.monSys.meleeSlot.delete(sid);
     this.c.monSys.slotWait.delete(sid);
@@ -308,7 +299,7 @@ export class PlayerSystem {
     if (!hitReactCfg.enabled) return;
     const r = playerReaction(tier);
     if (r.staggerMs <= 0 && r.knockM <= 0) return;
-    if (this.c.isDead(p) || p.trib || p.trial || p.move.flying || this.c.soul.isScouting(p)) return;
+    if (this.c.isDead(p) || p.move.flying || this.c.soul.isScouting(p)) return;
     if (this.c.now < p.staggerOkAt) return;
     p.staggerUntil = this.c.now + r.staggerMs;
     p.staggerOkAt = p.staggerUntil + PLAYER_STAGGER_GAP_MS;
@@ -335,7 +326,7 @@ export class PlayerSystem {
   }
 
   canFly(p: PlayerEnt): boolean {
-    return !this.c.isDead(p) && !p.trib && (this.c.soul.isScouting(p) || canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z));
+    return !this.c.isDead(p) && (this.c.soul.isScouting(p) || canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z));
   }
 
   applyInput(p: PlayerEnt, inp: MoveInput): void {
@@ -352,7 +343,7 @@ export class PlayerSystem {
     const ghost = this.c.soul.ghostOf(p);
     stepMove(p.move, inp, {
       canFly,
-      frozen: dead || this.c.tribSys.soulFrozen(p) || this.c.now < p.staggerUntil,
+      frozen: dead || this.c.now < p.staggerUntil,
       speedMul: 1,
       terrain: this.c.terrain,
       collision: collisionOf(this.c.level),
@@ -360,7 +351,7 @@ export class PlayerSystem {
       sky: skyFlightUnlocked(p.char.level),
       ghost,
     });
-    if ((inp.f & IN_FLY) !== 0 && !canFly && !dead && !p.trib && !ghost) {
+    if ((inp.f & IN_FLY) !== 0 && !canFly && !dead && !ghost) {
       if (p.char.level < FLY_UNLOCK_LEVEL) this.c.warn(p, 'sys.fly_locked', { realm: realmName(FLY_UNLOCK_LEVEL) });
       else if (wasFlying) this.c.sys(p, 'sys.fly_no_mp', undefined, 'bad');
     }
@@ -391,7 +382,6 @@ export class PlayerSystem {
     }
 
     if (p.s.fl & PF_STAGGER && this.c.now >= p.staggerUntil) this.c.setFlag(p, PF_STAGGER, false);
-    this.c.realm.tick(p);
     const dead = this.c.isDead(p);
     if (!dead) {
       if (p.move.flying && !this.c.soul.isScouting(p) && !freeFlight(c.level, p.move.x, p.move.y, p.move.z)) {
@@ -423,7 +413,6 @@ export class PlayerSystem {
         p.shield = null;
         this.c.setFlag(p, PF_SHIELD, false);
       }
-      if (p.trib) this.c.tickTribulation(p);
     }
     this.syncPublic(p);
   }

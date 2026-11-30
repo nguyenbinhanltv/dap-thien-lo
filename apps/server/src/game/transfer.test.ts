@@ -200,7 +200,6 @@ describe('requestLevel (kiểm ở room đi)', () => {
 
   it.each([
     ['chết', (p: Ent) => void (p.s.fl |= PF_DEAD), 'sys.tele_dead'],
-    ['độ kiếp', (p: Ent) => void (p.trib = {} as never), 'sys.tele_busy'],
     ['tâm ma', (p: Ent) => void (p.trial = {} as never), 'sys.tele_busy'],
     ['niệm dở', (p: Ent) => void (p.casting = { endAt: 1 } as never), 'sys.tele_busy'],
   ])('đang %s thì bị chặn, không có vé', (_n, mod, key) => {

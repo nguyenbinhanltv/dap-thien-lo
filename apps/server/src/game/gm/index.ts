@@ -1,4 +1,4 @@
-// Lệnh GM của tài khoản thử (`/gm …`, `?realm=`, `?tribulation=`): tách từ GameSim (R-7), giữ nguyên hành vi.
+// Lệnh GM của tài khoản thử (`/gm …`, `?realm=`): tách từ GameSim (R-7), giữ nguyên hành vi.
 // Hệ con chỉ biết GameSim qua giao diện hẹp `GmCtx`; mọi đổi vật phẩm/tiền vẫn qua `Character.tx` (tx + idem + sổ cái).
 import {
   isRootId,
@@ -31,10 +31,6 @@ import {
   MON_SKILLS,
   bossPhaseAt,
   type MonSkillName,
-  tribDef,
-  TRIB_DEFS,
-  type TribId,
-  xpNeed,
   sanitizeStars,
   type GmErr,
   type GmState,
@@ -123,7 +119,6 @@ interface GmCtx {
   giveXp(p: PlayerEnt, n: number): void;
   sendCd(p: PlayerEnt): void;
   resetCooldowns(p: PlayerEnt): void;
-  onBreakthrough(p: PlayerEnt, force?: boolean, id?: TribId): void;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string): void;
 }
 
@@ -140,29 +135,6 @@ export class GmSystem {
     c.recalc();
     c.hp = c.mhp;
     c.mp = c.mmp;
-  }
-
-  /**
-   * Kích độ kiếp ngay cho tài khoản thử (`/gm trib [truc_co|ket_dan|nguyen_anh|hoa_than]`, `?tribulation=1`): đưa về đại viên mãn đã vượt bình cảnh
-   * của kiếp `id` (mặc định Trúc Cơ: Ngưng Khí 15), cấp một viên vật phẩm đột phá nếu có và thiếu (qua tx + sổ cái),
-   * rồi đi đúng đường `onBreakthrough` như người chơi thật (`force`: bỏ qua cờ `enabled` của kiếp chưa mở).
-   * Trả dòng báo cho người gọi.
-   */
-  tribulation(p: PlayerEnt, id: TribId = 'truc_co'): string {
-    const c = p.char;
-    const def = tribDef(id);
-    if (this.c.level().dungeon || this.c.isDead(p) || p.trib || p.trial) return 'trib: không độ kiếp được lúc này';
-    // Đặt sau dòng kiểm bận: đang trong kiếp mà đổi tiến độ thì ải đang chạy sẽ không được lưu và nội tại pháp tắc bị mất giữa chừng.
-    if (c.level !== def.from) this.setLevel(p, def.from);
-    if (def.to > def.from) {
-      c.bk = def.from;
-      c.xp = xpNeed(def.from);
-    }
-    const item = def.item;
-    if (item && !c.inv.some((it) => it?.id === item) && !c.tx('gm', null, (d) => d.add(item, 1)))
-      return 'trib: túi đầy, không thêm được vật phẩm đột phá';
-    this.c.onBreakthrough(p, true, id);
-    return p.trib ? 'trib: bắt đầu độ kiếp' : def.room === 'tribulation' ? 'trib: đang vào room độ kiếp' : 'trib: không bắt đầu được';
   }
 
   /** Mỗi tick: người bật `/gm free` được xóa hồi chiêu và hồi đầy linh lực (GCD và khóa đòn giữ nguyên để nhịp ra chiêu vẫn thật). */
@@ -508,11 +480,6 @@ export class GmSystem {
         c.charDirty = true;
         return done('dao = ' + (c.meta.dao ?? 'không'), { dao: c.meta.dao ?? null });
       }
-      case 'trib':
-        // /gm trib [id]: kích độ kiếp ngay (mặc định Trúc Cơ: Ngưng Khí 15 viên mãn + Trúc Cơ Đan nếu thiếu).
-        if (a[1] && !(a[1] in TRIB_DEFS)) return usage(`trib ${Object.keys(TRIB_DEFS).join(' | ')}`);
-        const tr = this.tribulation(p, (a[1] as TribId | undefined) ?? 'truc_co');
-        return tr.startsWith('trib: không') ? fail(tr) : done(tr, { id: a[1] ?? 'truc_co' });
       case 'xp': {
         const x = num(a[1]);
         if (x === null || x < 0) return usage('xp <n ≥ 0>');

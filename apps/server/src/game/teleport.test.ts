@@ -180,13 +180,10 @@ describe('dịch chuyển', () => {
     expect(farFromPad(p)).toBe(true);
   });
 
-  it('độ kiếp, tâm ma, chết thì không niệm', () => {
+  it('tâm ma, chết thì không niệm', () => {
     const s = setup();
     const p = s.join('a');
     p.char.unlockTele('tp_rung');
-    p.trib = { endAt: s.sim.now + 9999, nextAt: 0, n: 0, fin: true, pills: 0 };
-    s.sim.tele.command(p, { id: 'tp_rung' });
-    p.trib = null;
     p.trial = { endAt: s.sim.now + 9999, monId: 'x', x: 0, z: 0 };
     s.advance(2500);
     s.sim.tele.command(p, { id: 'tp_rung' });
@@ -195,19 +192,9 @@ describe('dịch chuyển', () => {
     s.advance(2500);
     s.sim.tele.command(p, { id: 'tp_rung' });
     const k = s.sys(p);
-    expect(k.filter((x) => x === 'sys.tele_busy').length).toBe(2);
+    expect(k.filter((x) => x === 'sys.tele_busy').length).toBe(1);
     expect(k).toContain('sys.tele_dead');
     expect(s.lastTele(p)).toBeUndefined();
-  });
-
-  it('vào độ kiếp giữa lúc niệm thì hủy, không dịch chuyển', () => {
-    const s = setup();
-    const p = s.join('a');
-    p.char.unlockTele('tp_rung');
-    s.sim.tele.command(p, { id: 'tp_rung' });
-    p.trib = { endAt: s.sim.now + 99999, nextAt: 0, n: 0, fin: true, pills: 0 };
-    s.advance(TELE_CAST_MS + 100);
-    expect(farFromPad(p)).toBe(true);
   });
 
   it('spam lệnh bị giãn; hủy bằng lệnh rỗng', () => {

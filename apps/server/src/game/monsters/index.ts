@@ -67,7 +67,6 @@ import {
   markAmp,
   MARK_DOT_MS,
 } from '@dtl/shared';
-import { type GuardCfg } from '../trib';
 import { ITEM_SYS, ITEMS, itemName, MARK, MONSTER, monsterName, t } from '@dtl/content';
 import { lootOf } from '@dtl/content/loot';
 import { MonS } from '../../state';
@@ -77,17 +76,15 @@ import { methodOf, passiveOf } from '../method';
 import { newRt } from '../monskill';
 import { parties } from '../party';
 import { passiveValue } from '../artifact';
-import type { Bolt, Hazard, MonEnt, PlayerEnt, SimHost } from '../entities';
+import type { Bolt, GuardCfg, Hazard, MonEnt, PlayerEnt, SimHost } from '../entities';
 import type { CampSystem } from '../camps';
 import type { DomainSystem } from '../domain';
 import type { GmSystem } from '../gm';
 import type { MirrorSystem } from '../mirror';
 import type { MonSkills } from '../monskill';
-import type { RealmSystem } from '../realm';
 import type { SoulSystem } from '../soul';
 import type { WorldState } from '../../state';
 import type { Terrain } from '@dtl/shared';
-import type { TribSystem } from '../trib';
 import type { MonZones } from '../monzone';
 
 import { mergeSlow } from '@dtl/shared';
@@ -125,18 +122,14 @@ export interface MonsterCtx {
   resFull(p: PlayerEnt): boolean;
   resDot(p: PlayerEnt): void;
   healPlayer(o: PlayerEnt, n: number): number;
-  lockCut(h: Hazard, p: PlayerEnt): { mul: number; max: number };
   readonly mirror: MirrorSystem;
   readonly monById: Map<string, MonEnt>;
   readonly monSkills: MonSkills;
   readonly monsters: MonEnt[];
   nextId: number;
   readonly now: number;
-  pickGuards(h: Hazard): PlayerEnt[];
   readonly players: Map<string, PlayerEnt>;
   randomPoint(cx: number, cz: number, radius: number, allowWater: boolean): { x: number; z: number };
-  readonly realm: RealmSystem;
-  shareToGuards(owner: PlayerEnt, n: number, h: Hazard): number;
   readonly soul: SoulSystem;
   readonly state: WorldState;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
@@ -144,7 +137,6 @@ export interface MonsterCtx {
   readonly terrain: Terrain;
   /** Hình va chạm 3D của level (COL-1): quái trượt khỏi vật rắn, đạn bị chặn, không đặt chỗ trong vật rắn. */
   readonly collision: CollisionSet;
-  readonly tribSys: TribSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
   readonly zones: MonZones;
 }
@@ -471,7 +463,6 @@ export class MonsterSystem {
     if (sk !== undefined) msg.sk = sk;
     this.c.emit(S.DMG, msg);
     // Tâm cảnh (E3-L): đánh trúng Tâm Ma Ảnh của mình thì hồi.
-    if (p?.trib && dmg > 0 && mon.owner === p.sid) this.c.tribSys.noteHit(p, 'hit', dot);
     if (p) {
       mon.threat.set(p.sid, (mon.threat.get(p.sid) ?? 0) + dmg);
       if (dmg > 0) this.c.host.onPlayerHitMonster?.(p, mon);
@@ -559,7 +550,6 @@ export class MonsterSystem {
     if (mon.owner) {
       // Bóng tâm ma: không tu vi, không rơi đồ, không tính nhiệm vụ; chỉ báo cho hệ bình cảnh.
       mon.threat.clear();
-      this.c.realm.onShadowDown(mon);
       return;
     }
     const xp = monsterXp(mon.level, mon.def.xpMul);
@@ -581,7 +571,7 @@ export class MonsterSystem {
       if (!party || groups.has(party)) continue;
       groups.set(
         party,
-        parties.matesInRoom(p.char.id, this.c.host).filter((o) => !this.c.isDead(o) && !o.trib && !o.trial && dist(o) <= PARTY_SHARE_RANGE),
+        parties.matesInRoom(p.char.id, this.c.host).filter((o) => !this.c.isDead(o) && !o.trial && dist(o) <= PARTY_SHARE_RANGE),
       );
     }
     for (const [party, pool] of groups) {

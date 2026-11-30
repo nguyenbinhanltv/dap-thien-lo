@@ -94,7 +94,7 @@ export class DuelSystem {
   /** Điều kiện để vào võ đài/được mời: sống, đứng trong võ đài, không bận việc khác. */
   private ready(p: PlayerEnt): string | null {
     if (!this.h.inWorld()) return 'duel.not_here';
-    if ((p.s.fl & PF_DEAD) !== 0 || p.trib || p.trial) return 'duel.busy';
+    if ((p.s.fl & PF_DEAD) !== 0 || p.trial) return 'duel.busy';
     if (this.bySid.has(p.sid)) return 'duel.in_duel';
     if (p.move.flying) return 'duel.busy';
     if (!inArena(p.move.x, p.move.z)) return 'duel.not_in_arena';
@@ -272,7 +272,7 @@ export class DuelSystem {
       this.h.setFlag(x, PF_DUEL, false);
       const s = d.snap.get(x.sid);
       // Đang độ kiếp/tâm ma (phòng hờ): không ghi đè máu, thử thách phải tự vượt.
-      if (s && x !== skipRestore && (x.s.fl & PF_DEAD) === 0 && !x.trib && !x.trial) {
+      if (s && x !== skipRestore && (x.s.fl & PF_DEAD) === 0 && !x.trial) {
         x.char.hp = Math.min(x.char.mhp, Math.max(1, s.hp));
         x.char.mp = Math.min(x.char.mmp, s.mp);
         x.lastCombatAt = 0;

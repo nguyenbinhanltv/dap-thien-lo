@@ -1,8 +1,7 @@
 // Kiểu thực thể của sim (R-7): người chơi, quái, vùng nổ, đạn, giao diện host. Tách khỏi sim.ts để các hệ con không import vòng.
 import type { CampDef, DodgeBank } from '@dtl/shared';
 import type { Client } from 'colyseus';
-import type { HazardGeom, InvSlot, MarkRt, MonsterDef, MoveInput, MoveState, PhaseRules, SkillDef, SpawnDef, TribDef } from '@dtl/shared';
-import type { GuardCfg, TribState } from './tribtypes';
+import type { HazardGeom, InvSlot, MarkRt, MonsterDef, MoveInput, MoveState, PhaseRules, SkillDef, SpawnDef } from '@dtl/shared';
 import type { MonS, NodeS, PlayerS } from '../state';
 import type { Character } from './character';
 import type { MethodRt } from './method';
@@ -83,7 +82,6 @@ export interface PlayerEnt {
   /** Giây đả tọa tích lũy chưa báo cho nhiệm vụ `meditate` (dẫn khí nhập thể). */
   medAcc: number;
   /** `fin`: đã thả tia cuối (pha 3); `pills`: số đan hồi phục đã dùng trong kiếp này. */
-  trib: TribState | null;
   /** Thử thách tâm ma đang chạy (P3-7): hết giờ `endAt`, bóng `monId`, chỗ bắt đầu (x, z). Xem `game/realm.ts`. */
   trial: { endAt: number; monId: string; x: number; z: number } | null;
   warnAt: number;
@@ -252,10 +250,6 @@ export interface SimHost {
   /** Phòng tập GM (Diễn Võ Trường): room thế giới đưa người vào, room phòng tập đưa người ra. false = không làm được ở room này. */
   enterPractice?(p: PlayerEnt, key?: string): boolean;
   leavePractice?(p: PlayerEnt): boolean;
-  /** Độ kiếp ở room riêng (E1-F): cấp vé cho người độ kiếp và đồng đội trong tầm, báo client đổi room. false = bị chặn. */
-  enterTribulationRoom?(p: PlayerEnt, def: TribDef, force: boolean): boolean;
-  /** Một lần độ kiếp vừa kết thúc (thành công hoặc không). Room độ kiếp dùng để đóng phòng. */
-  onTribulationEnd?(p: PlayerEnt, def: TribDef, success: boolean): void;
 }
 
 export interface TransferOpts {
@@ -265,6 +259,13 @@ export interface TransferOpts {
   party?: boolean;
   /** Bỏ qua kiểm điều kiện (lệnh GM / tham số kiểm thử của tài khoản thử). */
   force?: boolean;
+}
+
+/** Hộ pháp chắn thay một phần tia khóa mệnh của hố (trường `Hazard.guard`). */
+export interface GuardCfg {
+  share: number;
+  max: number;
+  r: number;
 }
 
 export interface SimOptions {

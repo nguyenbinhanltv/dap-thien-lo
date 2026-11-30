@@ -1,4 +1,4 @@
-import { computeDamage, type DmgMsg, hazardHit, inHazard, MS_DEAD, MS_RETURN, S, buffMag } from '@dtl/shared';
+import { computeDamage, type DmgMsg, hazardHit, inHazard, MS_DEAD, MS_RETURN, S } from '@dtl/shared';
 import { at } from '@dtl/shared';
 import type { MonsterSystem } from './index';
 
@@ -12,17 +12,10 @@ export function tickHazardsImpl(sys: MonsterSystem): void {
     if (h.mon && (h.mon.state === MS_DEAD || h.mon.state === MS_RETURN || !sys.c.monById.has(h.mon.id))) continue;
     // Vạch chỉ để báo (gọi đệ tử): không sát thương.
     if (h.dmg <= 0 && !h.pct) continue;
-    // Tia khóa mệnh có hộ pháp: hộ pháp chỉ chịu phần chắn thay (shareToGuards), không ăn thêm đòn của vòng.
-    const guards = h.guard && h.lock ? sys.c.pickGuards(h) : null;
     for (const p of sys.c.players.values()) {
       if (sys.c.isDead(p)) continue;
-      if (guards?.includes(p)) continue;
-      // Tia cuối khóa mệnh: chủ kiếp luôn trúng (không né bằng chạy hay bay); người khác chỉ trúng khi đứng trong vòng.
-      // Chỉ khi kiếp còn chạy: chết/hồi sinh/hủy kiếp trước lúc nổ thì tia mất khóa và rơi về kiểm vị trí.
-      const locked = !!h.lock && h.src === p.sid && !!p.trib;
-      const reached = !!h.reach && h.src === p.sid && !!p.trib;
-      if (!locked && !reached && !inHazard(h, p.move.x, p.move.z)) continue;
-      if (!locked && !reached && p.move.y - sys.c.terrain.groundAt(p.move.x, p.move.z) > 8) continue;
+      if (!inHazard(h, p.move.x, p.move.z)) continue;
+      if (p.move.y - sys.c.terrain.groundAt(p.move.x, p.move.z) > 8) continue;
       if (h.grp) {
         const key = h.grp + ':' + p.sid;
         if (hitGrp.has(key)) continue;
@@ -32,9 +25,7 @@ export function tickHazardsImpl(sys: MonsterSystem): void {
         h.atk > 0
           ? computeDamage(h.atk, h.dmg, p.char.def, Math.random(), 1).dmg
           : h.pct
-            ? p.char.mhp *
-              h.dmg *
-              (h.lock ? 1 - Math.min(sys.c.lockCut(h, p).max, buffMag(p.char.meta.buffs, 'def', Date.now()) * sys.c.lockCut(h, p).mul) : 1)
+            ? p.char.mhp * h.dmg
             : Math.max(1, h.dmg - p.char.def * 0.6);
       if (h.mon) {
         // Vùng của quái: trong cửa sổ HAZARD_IFRAME chỉ chịu vùng mạnh nhất (chống dồn đòn).
@@ -59,10 +50,6 @@ export function tickHazardsImpl(sys: MonsterSystem): void {
         n *= 1 - h.seal.cut;
         ke = 1;
       }
-      // Tia khóa mệnh: thế thân thần niệm còn sống chắn thay một phần, rồi hộ pháp chắn phần của mình (tính trên sát thương gốc).
-      const full = n;
-      if (locked && h.lock) n -= sys.c.tribSys.cloneAbsorb(p, n);
-      if (h.guard && locked) n -= sys.c.shareToGuards(p, full, h);
       sys.c.damagePlayer(p, n, h.src, true, ke);
     }
   }

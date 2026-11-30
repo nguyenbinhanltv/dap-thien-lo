@@ -28,7 +28,6 @@ import {
   S,
   type SkillDef,
   type SysMsg,
-  tribDef,
   BRANCH_RESET_COOLDOWN_SEC,
   branchResetCost,
   pickBlock,
@@ -149,15 +148,10 @@ export class EconomySystem {
     // Phá Ấn Phù (E4-C): chỉ dùng được khi đứng trước một cửa đóng; cửa chỉ mở SAU KHI tx trừ bùa thành công (idem lặp thì không mở).
     const sealIdx = def.use.seal ? (this.c.sealHook?.peek(p) ?? -1) : -1;
     if (def.use.seal && sealIdx < 0) return this.c.warn(p, 'sys.seal_need');
-    // Độ kiếp: tối đa `pillMax` của kiếp đan hồi phục (đan độc tích tụ), để không thành cuộc thi uống thuốc.
-    const healing = !!def.use.hpPct;
-    if (p.trib && healing && p.trib.pills >= tribDef(p.trib.id).pillMax)
-      return this.c.warn(p, 'sys.trib_pill_limit', { n: tribDef(p.trib.id).pillMax });
     let taken = null as InvItem | null;
     if (!c.tx('use:' + def.id, idem, (d) => !!(taken = d.removeAt(slot, 1)))) return;
     p.itemCdAt = this.c.now + def.use.cd * 1000;
     if (sealIdx >= 0) this.c.sealHook?.open(sealIdx);
-    if (p.trib && healing) p.trib.pills++;
     // Thanh Mộc Đan Kinh: hồi phục +20%, và đan dược dùng được lên đạo hữu gần (`to` = sid).
     const healMul = passiveOf(c.meta)?.healMul;
     let who = p;

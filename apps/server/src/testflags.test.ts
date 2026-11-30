@@ -35,8 +35,8 @@ describe('quyền tham số kiểm thử', () => {
     }
   });
 
-  it('?realm / ?tribulation / ?at=x,z: tài khoản thật bị từ chối như ?god', () => {
-    for (const o of [{ realm: 'nk15' }, { trib: true }, { pos: [2048, 2088] }, { realm: 15, trib: 1, pos: [1, 2] }]) {
+  it('?realm / ?at=x,z: tài khoản thật bị từ chối như ?god', () => {
+    for (const o of [{ realm: 'nk15' }, { pos: [2048, 2088] }, { realm: 15, pos: [1, 2] }]) {
       expect(readTestFlags(o, false, true), JSON.stringify(o)).toEqual({ kind: 'denied' });
       expect(readTestFlags(o, true, false), JSON.stringify(o)).toEqual({ kind: 'denied' });
     }
@@ -80,8 +80,8 @@ describe('quyền tham số kiểm thử', () => {
   });
 
   it('?at=x,z: chỉ nhận cặp số hữu hạn trong bản đồ; có địa điểm đặt tên thì bỏ qua tọa độ', () => {
-    const r = readTestFlags({ pos: [2300.5, 2400], trib: true }, true, true);
-    expect(r).toEqual({ kind: 'ok', flags: { god: false, at: null, pos: { x: 2300.5, z: 2400 }, realm: null, trib: true } });
+    const r = readTestFlags({ pos: [2300.5, 2400] }, true, true);
+    expect(r).toEqual({ kind: 'ok', flags: { god: false, at: null, pos: { x: 2300.5, z: 2400 }, realm: null } });
     for (const pos of [[1, 2, 3], [NaN, 1], [Infinity, 1], [-5, 10], [10, 99999], ['1', '2'], '10,20', { x: 1, z: 2 }, [null, null]]) {
       expect(readTestFlags({ pos }, true, true).kind, JSON.stringify(pos)).toBe('bad_place');
     }
@@ -182,7 +182,7 @@ describe('god và tp <địa điểm> trong sim', () => {
   });
 });
 
-describe('?realm, ?tribulation, /gm realm, /gm trib với nhân vật thật', () => {
+describe('?realm, /gm realm với nhân vật thật', () => {
   let GameSim: typeof import('./game/sim').GameSim;
   let WorldState: typeof import('./state').WorldState;
   let Character: typeof import('./game/character').Character;
@@ -230,39 +230,13 @@ describe('?realm, ?tribulation, /gm realm, /gm trib với nhân vật thật', (
     expect([p.move.x, p.move.z]).toEqual([2300, 2400]);
   });
 
-  it('?tribulation=1: về Ngưng Khí 15 viên mãn, cấp Trúc Cơ Đan qua sổ cái rồi tiêu đúng một viên, bắt đầu độ kiếp', () => {
-    const { sim, p, char } = join(true);
-    sim.applyTestFlags(p, { god: false, at: null, trib: true });
-    expect(char.level).toBe(15);
-    expect(char.bk).toBe(15);
-    expect(p.trib).not.toBeNull();
-    expect(char.inv.some((it) => it?.id === 'itm_truc_co_dan')).toBe(false);
-    const rows = ledger(char.id).filter((r) => r.ref === 'itm_truc_co_dan');
-    expect(rows.map((r) => [r.delta, r.reason])).toEqual([
-      [1, 'gm'],
-      [-1, 'tribulation'],
-    ]);
-  });
-
-  it('/gm trib gọi hai lần liền không chồng độ kiếp, không nhân đan', () => {
-    const { sim, p, char } = join(true);
-    sim.onChat(p, { m: '/gm trib' });
-    const trib = p.trib;
-    sim.now += 1000;
-    sim.onChat(p, { m: '/gm trib' });
-    expect(p.trib).toBe(trib);
-    expect(ledger(char.id).filter((r) => r.ref === 'itm_truc_co_dan').length).toBe(2);
-  });
-
-  it('người chơi thật: /gm realm, /gm trib và cờ kiểm thử đều không đổi gì', () => {
+  it('người chơi thật: /gm realm và cờ kiểm thử đều không đổi gì', () => {
     const { sim, p, char } = join(false);
     const x0 = p.move.x;
     sim.onChat(p, { m: '/gm realm nk15' });
     sim.now += 1000;
-    sim.onChat(p, { m: '/gm trib' });
-    sim.applyTestFlags(p, { god: true, at: null, realm: 15, trib: true, pos: { x: 100, z: 100 } });
+    sim.applyTestFlags(p, { god: true, at: null, realm: 15, pos: { x: 100, z: 100 } });
     expect(char.level).toBe(1);
-    expect(p.trib).toBeNull();
     expect(p.god).toBe(false);
     expect(p.move.x).toBe(x0);
     expect(ledger(char.id).length).toBe(0);

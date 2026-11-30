@@ -123,7 +123,7 @@ export class ArtifactSystem {
       return false;
     }
     // Đang độ kiếp hoặc tâm ma: không dùng pháp bảo (cùng luật với đan/trang bị).
-    if (p.trib || p.trial) {
+    if (p.trial) {
       this.c.warn(p, 'sys.busy');
       return false;
     }
