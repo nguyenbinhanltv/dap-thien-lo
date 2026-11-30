@@ -1,6 +1,5 @@
 import { type LocalShape, registerCollision, type Shape } from '@dtl/shared';
 import { type ArchFile, archShapesFrom, type InstFile, propShapesFrom, registerCodeShapes } from './colliders.core';
-import archSect from '../data/colliders/arch_sect.boxes.json';
 import libJson from '../data/colliders/lib.json';
 import extraLib from '../data/colliders/extra-lib.json';
 import vanLam from '../data/colliders/van_lam.inst.json';
@@ -29,9 +28,7 @@ export function propShapesOf(level: string, lib: Record<string, LocalShape[]> = 
 for (const level of Object.keys(INST_BY_LEVEL)) registerCollision(level, propShapesOf(level));
 
 /** Level → hộp kiến trúc gộp (arch_*): khóa theo level đang dùng kiến trúc đó. */
-export const ARCH_BY_LEVEL: Record<string, ArchFile[]> = {
-  van_lam: [archSect as unknown as ArchFile],
-};
+export const ARCH_BY_LEVEL: Record<string, ArchFile[]> = {};
 
 for (const level of Object.keys(ARCH_BY_LEVEL)) registerCollision(level, archShapesFrom(ARCH_BY_LEVEL[level] ?? []));
 

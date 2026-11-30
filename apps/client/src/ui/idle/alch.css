@@ -15,3 +15,7 @@
 .sp-boss, .sp-day { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .sp-board { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
 .sp-mine { font-weight: 700; }
+.gp { display: flex; flex-direction: column; gap: 6px; }
+.gp > header { display: flex; justify-content: space-between; align-items: baseline; }
+.gp-inbox, .gp-friends { display: flex; flex-direction: column; gap: 4px; }
+.gp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }

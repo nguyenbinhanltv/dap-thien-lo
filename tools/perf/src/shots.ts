@@ -20,7 +20,6 @@ import daread from './scenarios/daread';
 import danum from './scenarios/danum';
 import roomperf from './scenarios/roomperf';
 import bossfaces from './scenarios/bossfaces';
-import lackiem from './scenarios/lackiem';
 import paintedvista from './scenarios/paintedvista';
 import mons from './scenarios/mons';
 import flytrail from './scenarios/flytrail';
@@ -66,7 +65,6 @@ import silk from './scenarios/silk';
 
 const SCENARIOS: Scenario[] = [
   flytrail,
-  lackiem,
   paintedvista,
   mons,
   bossfaces,

@@ -71,22 +71,14 @@ import type { Aurora } from '../render/aurora';
 import { type EclipseSun } from '../render/eclipse';
 import { Beacons } from '../render/beacons';
 import type { GodRays } from '../render/godRays';
-import type { CardForest } from './world/cardForest';
-import type { LacKiemGarden } from './world/lacKiemGarden';
-import type { LacKiemGround } from './world/lacKiemGround';
-import type { LacKiemBirds } from './world/lacKiemBirds';
-import type { LacKiemScenes } from './world/lacKiemScenes';
-import type { LacKiemFar } from './world/lacKiemFar';
-import type { LacKiemSkyScene } from './world/lacKiemSky';
 import { PostPipeline, postParams } from '../render/post';
 import { INK_TUNE } from './character/inkHull';
 import { patchDefaultTextureDestroy } from '../render/defaultTexFix';
 import { patchNodeCacheKey } from '../render/nodeCacheFix';
-import { createWorldMaterial, daSepRim, toonDepth } from '../render/materials/world';
+import { daSepRim, toonDepth } from '../render/materials/world';
 import { themeU } from '../render/painted/theme';
 import { GRADING_DEFAULT, type GradingName } from '../render/grading';
 import { MusicController } from './audio/music';
-import { archWrap } from './world/occlusion';
 import { LanternLights } from '../render/lanternLights';
 import { PropLayer } from './world/props';
 import { type AssetHandle, assets } from './core/assets';
@@ -300,17 +292,6 @@ export class Game {
   beacons: Beacons | null = null;
   /** Tia sáng xuyên mây (MAP-1). */
   godRays: GodRays | null = null;
-  /** Đảo nổi, cầu mây, thác, Kiếm Đài (MAP-1). */
-  lacKiemSky: LacKiemSkyScene | null = null;
-  /** Vườn hoa, lùm trúc, đá rêu quanh tông môn (MAP-1). */
-  lacKiemGarden: LacKiemGarden | null = null;
-  /** Tiểu cảnh Lạc Kiếm (Chân Cảnh M1+M2): cổng bài, ao sen, kiếm bia, lối men vách, cầu treo. */
-  lacKiemScenes: LacKiemScenes | null = null;
-  lacKiemGround: LacKiemGround | null = null;
-  lacKiemBirds: LacKiemBirds | null = null;
-  /** Cây thẻ alpha thay cây Tripo ở Lạc Kiếm (MAP-1 bản B). */
-  cardForest: CardForest | null = null;
-  lacKiemFar: LacKiemFar | null = null;
   /** Bướm trang trí (DV-C): một InstancedMesh, chỉ ở level ngoài trời có khai báo. `?bf=0` tắt để so ảnh/số đo. */
   butterflies: Butterflies | null = null;
   /** Hero light (C1): tổ đội đã dựng thành tập sid (so tham chiếu để biết khi nào đổi). */
@@ -412,10 +393,6 @@ export class Game {
   canvas!: HTMLCanvasElement;
   /** Đĩa sáng của cổng vào/ra phó bản (E2-C: theo dữ liệu level, xem `gates.ts`). */
   gateDiscs: THREE.Mesh[] = [];
-  sectMesh: THREE.Mesh | null = null;
-  sectAsset: { handle: AssetHandle; mats: THREE.Material[] } | null = null;
-  /** Material kiến trúc tông môn: riêng với MODEL_MAT để làm mờ vật che mà không ảnh hưởng nhân vật. */
-  sectMat = archWrap(createWorldMaterial({ vertexColors: true }));
   shake = new CameraShake();
 
   // Dự đoán di chuyển.
@@ -1611,14 +1588,8 @@ export class Game {
   interact(): void {
     const near = this.ents.nearestInteractable(this.cur.x, this.cur.y, this.cur.z);
     if (!near) return;
-    if (near.kind === 'npc') this.openNpc(near.id);
-    else if (near.kind === 'node') this.send(C.GATHER, { id: near.id });
+    if (near.kind === 'node') this.send(C.GATHER, { id: near.id });
     else this.send(C.PORTAL);
-  }
-
-  openNpc(id: string): void {
-    this.setTarget(id, 'npc');
-    set({ npc: id, windows: [] });
   }
 
   // ---------- message từ server ----------
@@ -1869,7 +1840,6 @@ export class Game {
     this.scape?.dispose();
     duckHold('chapter', 0);
     duckHold('boss', 0);
-    duckHold('npc', 0);
     duckHold('cine', 0);
     this.idle?.dispose();
     this.idle = null;
@@ -1909,15 +1879,10 @@ export class Game {
     this.post?.dispose();
     postParams.ink.value = 0;
     postParams.inkDesat.value = 0;
-    this.sectMesh?.geometry.dispose();
-    this.sectAsset?.handle.release();
     this.ktAsset?.handle.release();
     for (const m of this.ktAsset?.mats ?? []) m.dispose();
     for (const g of this.ktAsset?.geos ?? []) g.dispose();
     this.ktAsset = null;
-    for (const m of this.sectAsset?.mats ?? []) m.dispose();
-    this.sectAsset = null;
-    this.sectMat.dispose();
     this.dmg?.clear();
     this.lootFly?.clear();
     this.lootLayer?.remove();

@@ -84,16 +84,6 @@ describe('archcollider: khối lơ lửng', () => {
 });
 
 describe('file hộp kiến trúc khớp GLB', () => {
-  it('arch_sect.boxes.json không cũ so với GLB (chạy pnpm colliders:arch nếu asset đổi)', async () => {
-    const { spawnSync } = await import('node:child_process');
-    const r = spawnSync(
-      process.execPath,
-      ['--import', 'tsx', 'src/archcollider.cli.ts', '--id', 'arch_sect', '--origin', '2048,150,2048', '--level', 'van_lam', '--check'],
-      { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' },
-    );
-    expect(r.status, r.stderr).toBe(0);
-  }, 60_000);
-
   it('arch_phuc_mach.boxes.json không cũ so với GLB và địa hình (bí cảnh, COL-B)', async () => {
     const { spawnSync } = await import('node:child_process');
     const args = (

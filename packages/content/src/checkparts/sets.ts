@@ -1,7 +1,7 @@
 // Tách từ check.ts (tối ưu Đợt E): sets.
 
 import { isEquipSlot, QUALITY_COUNT } from '@dtl/shared';
-import { FORGE, SETS, GLOSSARY, ITEM, ITEM_SYS, ITEMS, NPC, t } from '../index';
+import { FORGE, SETS, GLOSSARY, ITEM, ITEM_SYS, ITEMS, t } from '../index';
 import { LOOT } from '../loot';
 
 import { at } from '@dtl/shared';
@@ -74,7 +74,6 @@ import { needStr, needItem } from './palette';
     const w = `forge ${f.id}`;
     const out = ITEM.get(f.output);
     if (!out?.set) err(`${w}: thành phẩm phải là món của bộ`);
-    for (const n of [f.npc, ...(f.alsoAt ?? [])]) if (!NPC.get(n)?.enhance) err(`${w}: npc ${n} phải là thợ (enhance)`);
     if (f.reqLevel !== undefined && f.reqLevel !== (out ? (out.reqLevel ?? 1) : -1))
       err(`${w}: reqLevel phải bằng reqLevel của thành phẩm`);
     for (const i of f.inputs) needItem(i.id, w);

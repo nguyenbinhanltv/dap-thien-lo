@@ -43,7 +43,6 @@ import { buildSources, Soundscape } from '../audio/soundscape';
 import { audioSpatialApi } from '../audio/soundscapeAudio';
 import { gearLootTier, LOOT_ARC, LOOT_BOUNCE, LOOT_TIERS, lootColor, lootTier } from '../../render/vfx/loot';
 import { type MonVis, type PlayerVis, type PState } from '../entities/entities';
-import { SECT_LANTERNS } from '../world/sect';
 import { SoulVis, type SoulScout } from '../fx/soulVis';
 import { CloneVis } from '../fx/cloneVis';
 import { skipOthersFx } from '../fx/fxBudget';
@@ -1238,7 +1237,7 @@ export function resetSound(eng: Game, world: boolean): void {
     if (import.meta.env.DEV) audioLog.info(`${msg}`);
   };
   eng.steps = new FootstepDriver(world ? 'van_lam' : 'kiem_trung', (name, vol, at) => sfx(name, vol, at, false), log);
-  eng.scape = world ? new Soundscape(buildSources(SECT_LANTERNS), audioSpatialApi(), log) : null;
+  eng.scape = world ? new Soundscape(buildSources([]), audioSpatialApi(), log) : null;
   if (import.meta.env.DEV)
     (window as unknown as { __sound?: unknown }).__sound = {
       hits: () => eng.hitSoundLog,

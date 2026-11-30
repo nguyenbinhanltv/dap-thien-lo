@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTIFACTS, ITEMS, LEVELS, MARKS, METHODS, MONSTERS, NPCS, ORIGINS, PATHS, SETS, SKILLS, METHOD_SKILLS } from '../index';
+import { ARTIFACTS, ITEMS, LEVELS, MARKS, METHODS, MONSTERS, ORIGINS, PATHS, SETS, SKILLS, METHOD_SKILLS } from '../index';
 import { err } from './errors';
 
 /** Khóa dựng nhiều mảnh (không có chuỗi literal tiền tố trong mã). Thêm dòng kèm lý do khi cần. */
@@ -28,13 +28,13 @@ for (const f of fs.readdirSync(path.join(ROOT, I18N_DIR)).filter((n) => n.endsWi
   keys.push(...Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, I18N_DIR, f), 'utf8'))));
 
 // --- Luật 1: khóa theo thực thể ---
-// NPC ngoài `npcs.json`: NPC hộ tống khai ở `escorts[].npc` của level (npc_thuong_nhan, npc_tinh_quang_do, …).
+// NPC hộ tống khai ở `escorts[].npc` của level (npc_thuong_nhan, npc_tinh_quang_do, …).
 const levelNpcs = Object.values(LEVELS).flatMap((l) => ((l as { escorts?: { npc: string }[] }).escorts ?? []).map((e) => e.npc));
 const families: Record<string, Set<string>> = {
   item: new Set([...ITEMS, ...ARTIFACTS].map((x) => x.id)),
   skill: new Set([...SKILLS, ...METHOD_SKILLS].map((x) => x.id)),
   mon: new Set(MONSTERS.map((x) => x.id)),
-  npc: new Set([...NPCS.map((x) => x.id), ...levelNpcs]),
+  npc: new Set([...levelNpcs, 'npc_chuong_mon']), // chưởng môn: tên còn dùng ở bảng chọn công pháp (methodPick.ts)
   set: new Set(SETS.map((x) => x.id)),
   mark: new Set(MARKS.map((x) => x.id)),
   path: new Set(PATHS.map((x) => x.id)),

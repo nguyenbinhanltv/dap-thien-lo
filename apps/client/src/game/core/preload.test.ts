@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECT, SPAWN_POINT } from '@dtl/shared';
+import { SPAWN_POINT } from '@dtl/shared';
 import type { AcquireOptions, AssetCache } from './assets';
 import { MONSTER_SKINS } from '../character/monsterSkins';
 import { PREFETCH_PRIORITY, prefetchWorldAssets } from './preload';
@@ -29,7 +29,6 @@ describe('prefetchWorldAssets (M6-1)', () => {
     expect(ids).toContain('anim_tripo_v4_nam'); // thư viện clip riêng của nhân vật v4
     expect(ids).toContain('anim_human_base'); // thư viện clip cũ: chỉ còn NPC cần
     expect(ids).toContain('prop_kiem_thanh_phong'); // kiếm mặc định
-    expect(ids).toContain('arch_sect');
     expect(ids).toContain('mon_soi_xam');
     expect(ids).toContain('prop_phi_kiem');
     expect(new Set(ids).size).toBe(ids.length); // ba loài sói dùng chung một asset, Kiếm Linh dùng chung asset cáo
@@ -47,12 +46,10 @@ describe('prefetchWorldAssets (M6-1)', () => {
       'chr_v4_nam',
       'anim_tripo_v4_nam',
       'prop_kiem_thanh_phong',
-      'arch_sect',
       'anim_human_base',
       ...monsters,
       'prop_phi_kiem',
     ]);
-    expect(calls.find(([id]) => id === 'arch_sect')![1].pos).toEqual({ x: SECT.x, z: SECT.z });
     expect(calls.find(([id]) => id === 'chr_v4_nam')![1].priority).toBe(PREFETCH_PRIORITY.player);
     // Gói clip Tripo không còn nằm trên đường tải của nhân vật mình.
     expect(calls.find(([id]) => id === 'anim_human_base')![1].priority).toBe(PREFETCH_PRIORITY.monster);
@@ -62,7 +59,7 @@ describe('prefetchWorldAssets (M6-1)', () => {
   it('?models=legacy thì không tải model nhân vật/quái', () => {
     const { cache, calls } = fakeCache();
     prefetchWorldAssets(cache, true);
-    expect(calls.map(([id]) => id)).toEqual(['arch_sect', 'prop_phi_kiem']);
+    expect(calls.map(([id]) => id)).toEqual(['prop_phi_kiem']);
   });
 });
 

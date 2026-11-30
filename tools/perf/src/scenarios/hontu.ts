@@ -3,7 +3,7 @@
 //   vfx:   hình sáu chiêu + Nhiếp Hồn từ camera mặc định (hai mốc mỗi chiêu), để soát "không che camera/nhân vật".
 //   hud:   đeo hồn phiên (mesh thủ tục sau lưng), thanh Hồn lực, Phệ Hồn đặt Hồn ấn lên quái, Nhiếp Hồn (phiên bay ra phất).
 // Mọi thao tác đi đường người chơi thật (bấm nút, phím chiêu); lệnh GM chỉ để dựng cảnh (cảnh giới, linh thạch, gọi quái).
-import { NPC, PATH, SKILL, t } from '@dtl/content';
+import { PATH, SKILL, t } from '@dtl/content';
 import { list, opt } from '../lib/env';
 import { sleep } from '../lib/devserver';
 import { cam, gm, tp } from '../lib/game';
@@ -55,8 +55,7 @@ async function stepLearn(r: Run, sizes: string[]): Promise<Record<string, unknow
   // Đủ linh thạch, tới chỗ người truyền công pháp rồi bấm nút thật.
   await page.keyboard.press('KeyK', { delay: 60 });
   await gm(page, `gold ${u.gold + 500}`, 1300);
-  const npc = NPC.get('npc_chuong_mon')!;
-  await tp(page, npc.x + 1.5, npc.z + 2.5);
+  await tp(page, 2049.5, 2032.5); // cạnh chỗ chưởng môn cũ (NPC đã gỡ ở X5b)
   await sleep(1500);
   await openHonCard(page);
   log.du = await state(page);

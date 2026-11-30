@@ -366,6 +366,8 @@ export class IdleStage {
       // công pháp theo hướng tu của trận → vệt va, âm và hào quang trúng đòn đúng màu hướng (không có thì VFX chung)
       const mine = this.run.path ?? this.myPath?.();
       if (mine) ps.mt = methodOfPath(mine) ?? ps.mt;
+      // hướng Tuyệt Thức Kiếm Tu = nhân vật Lâm Thồn (model + thư viện clip riêng, khóa 'lt')
+      if (mine === 'tuyet_thuc') ps.g = 'lt';
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
       ps.fl = a.alive ? 0 : PF_DEAD;
@@ -384,7 +386,7 @@ export class IdleStage {
       // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot (không mặc đồ của mình), bộ màu khác mình
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
       ps.lv = pv.oppLevel ?? ps.lv;
-      ps.g = pv.oppGender;
+      ps.g = pv.oppPath === 'tuyet_thuc' ? 'lt' : pv.oppGender;
       ps.mt = methodOfPath(pv.oppPath) ?? '';
       ps.sk = '';
       ps.sa = '';

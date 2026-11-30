@@ -178,7 +178,6 @@ export function applyInit(eng: Game, init: InitMsg): void {
     marks: [],
     target: null,
     boss: null,
-    npc: null,
     tribEnd: 0,
     castEnd: 0,
   });

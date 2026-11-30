@@ -9,11 +9,14 @@ import { autoPushStep, milestoneRows, pushCeiling } from './stagepage';
 import { BANNER_REWARD, EXCHANGE, balanceOf, canAfford, dailyItems, exchangePrice, resetAt, type BannerReward, type ShopItemView } from './shop';
 import type { ArenaApi } from './arena/arenaApi';
 import type { SectApi } from './sect/sectApi';
+import type { GiftApi } from './gift/giftApi';
 import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
   IDLE_PATHS,
+  IDLE_SPECIAL_PATH,
+  specialPathReady,
   MILESTONE_TICKETS,
   applyReward,
   bossAt,
@@ -159,6 +162,8 @@ export interface IdleApi {
   arena?: ArenaApi;
   /** Tông Môn Ải Chủ + Nhật Ải Chủ (P7-6): có thì Thiên Thử hiện tab Tông Môn. */
   sect?: SectApi;
+  /** Tặng Lễ / Đạo Hữu (P7-7): có thì Bảo Các hiện mục Tặng Lễ. */
+  gift?: GiftApi;
   /** Mốc Thưởng Ải (U3): vắng = server chưa hỗ trợ, UI ẩn mục nhận thưởng. */
   milestones?: MilestoneApi;
   /** Tự Đẩy Tầng (U3): vắng = server chưa hỗ trợ, UI ẩn công tắc. */
@@ -302,8 +307,14 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
     },
     setPath(path) {
       // Giống server: chỉ khi nhân vật còn mới; sau đó hướng tu bị khóa.
-      if (!(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
+      const special = path === IDLE_SPECIAL_PATH;
+      if (!special && !(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
       if (path === st.path) return fail('same_path');
+      if (special) {
+        if (!specialPathReady(st)) return fail('level');
+        commit({ ...st, path, tactics: [], ult: undefined });
+        return { ok: true };
+      }
       if (!localFresh(st)) return fail('path_locked');
       commit({ ...st, path, tactics: [], ult: undefined });
       return { ok: true };
