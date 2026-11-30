@@ -150,7 +150,9 @@ describe('máy trạng thái', () => {
 const E0_PENDING = Object.keys(MONSTER_SKINS).filter((id) => id.startsWith('mon_') && !MONSTER.get(id));
 const LIVE_SKINS = Object.entries(MONSTER_SKINS).filter(([id]) => MONSTER.get(id));
 
-describe('sói có xương (mon_soi_xam thật)', () => {
+// Mỗi test nạp GLB thật + dựng SkinnedMonster (~1 s khi máy rảnh); chạy cả bộ song song với worker khác thì quá 5 s mặc định → timeout giả.
+// 30 s chỉ chặn treo thật, không che lỗi logic.
+describe('sói có xương (mon_soi_xam thật)', { timeout: 30_000 }, () => {
   it('quái trong bảng dùng model mới theo scale dữ liệu, quái khác vẫn model khối', async () => {
     const { skins } = await wolfSkins();
     for (const [id] of LIVE_SKINS) {

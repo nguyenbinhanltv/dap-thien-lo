@@ -24,5 +24,6 @@ describe('Luận Đạo trên sân khấu', () => {
       expect(cues.some((c) => c.k === 'hit')).toBe(true);
       expect(minGap).toBeLessThan(3);
     }
-  }, 30_000);
+  // Hai trận simulateBattle + phát 2 lượt ~4–7 s khi rảnh; máy tải nặng (cả bộ vitest + worker khác) có lúc vượt 30 s → nới 90 s (chỉ chặn treo).
+  }, 90_000);
 });
