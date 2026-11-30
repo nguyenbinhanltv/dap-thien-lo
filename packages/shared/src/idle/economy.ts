@@ -10,6 +10,7 @@ import type { IdleBuild } from './simtypes';
 import type { IdleTowerState } from './tower';
 import type { IdleQuestState } from './quest';
 import type { IdleAlchState } from './alchemy';
+import type { IdleCompanionState } from './companion';
 
 /** Cấp đầu của từng đại cảnh giới (khớp `REALM_MUL` ở formulas.ts). */
 export const IDLE_REALM_START = [1, 16, 20, 24, 28, 32, 36, 40, 44] as const;
@@ -73,6 +74,8 @@ export interface IdleCharState {
   quest?: IdleQuestState;
   /** Luyện Đan Phòng (P7-2): 3 khe mẻ đan. */
   alch?: IdleAlchState;
+  /** Linh Bạn (P7-3). */
+  companion?: IdleCompanionState;
   /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
   bpSeen?: string[];
   lastSettleTs: number;

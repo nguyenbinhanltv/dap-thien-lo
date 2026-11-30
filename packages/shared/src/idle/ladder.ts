@@ -184,6 +184,8 @@ export interface IdleBadges {
   quest?: number;
   /** Số mẻ đan đã xong chờ thu (P7-2). */
   alch?: number;
+  /** Linh Bạn: có thể nhận mẫu đầu / đủ mảnh nâng (P7-3). */
+  companion?: boolean;
 }
 
 export function canUpgradeMeridian(st: Pick<IdleCharState, 'level' | 'km' | 'linhThach'>): boolean {

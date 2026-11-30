@@ -62,8 +62,8 @@ describe('Luyện Đan Phòng', () => {
     expect(pillsValid(st, ['dan_khong_co'])).toBe('no_pill');
     const build = { stats: { level: 1, hp: 100, mp: 10, atk: 100, def: 50, critChance: 0.1, critMul: 1.5, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 } } as unknown as IdleBuild;
     const b = applyPills(build, ['dan_manh_luc_1', 'dan_bao_huyet_1']);
-    expect(b.stats.atk).toBeCloseTo(108);
-    expect(b.stats.critChance).toBeCloseTo(0.15);
+    expect(b.stats.atk).toBeCloseTo(103);
+    expect(b.stats.critChance).toBeCloseTo(0.13);
     expect(applyPills(build, undefined)).toBe(build);
     consumePills(st, ['dan_manh_luc_1']);
     expect(st.bag.dan_manh_luc_1).toBeUndefined();

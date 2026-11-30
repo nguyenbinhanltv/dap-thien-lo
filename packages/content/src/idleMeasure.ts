@@ -1,5 +1,5 @@
 // Đo sức mạnh build idle: tỉ lệ thắng, hệ số sức mạnh tối thiểu, DPS/EHP/lực chiến. Không đọc argv (server cũng dùng).
-import { ehp, hashSeed, idleCombatPower, simulateBattle, type IdleBuild } from '@dtl/shared';
+import { companionSustain, ehp, hashSeed, idleCombatPower, simulateBattle, type IdleBuild } from '@dtl/shared';
 import { bossBattle, IDLE_MARK_RULES } from './idleBuild';
 import { IDLE_BOSSES } from './idle';
 
@@ -59,7 +59,7 @@ export function dpsRef(build: IdleBuild, seconds = 30): number {
 
 export function lcOf(build: IdleBuild): { dps: number; ehp: number; lc: number } {
   const d = dpsRef(build);
-  const e = ehp(build.stats, build.stats.level);
+  const e = ehp(build.stats, build.stats.level) * (1 + companionSustain(build.companion));
   return { dps: d, ehp: e, lc: idleCombatPower(d, e) };
 }
 

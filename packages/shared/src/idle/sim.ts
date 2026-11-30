@@ -515,6 +515,35 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     tickers = tickers.filter((k) => k.until >= 0);
   };
 
+  // Linh Bạn (P7-3): không phải thực thể (không HP, không bị nhắm); ra tay theo nhịp, chỉ số suy từ chủ. Xác định theo tick, không dùng RNG.
+  const comp = input.sideA.companion;
+  const compEvery = comp ? Math.max(1, sec2t(comp.every)) : 0;
+  let compNextAt = compEvery;
+  let compLowReadyAt = 0;
+  const runCompanion = (): void => {
+    if (!comp || !player.alive) return;
+    if (comp.guardOnLow && player.hp < player.hpMax * 0.5 && t >= compLowReadyAt) {
+      compLowReadyAt = t + sec2t(10);
+      player.guardReduce = Math.max(player.guardReduce, 0.1);
+      player.guardUntil = Math.max(player.guardUntil, t + sec2t(3));
+    }
+    if (t < compNextAt) return;
+    compNextAt += compEvery;
+    if (comp.role === 'strike') {
+      const dst = targetsFor(player, 1)[0];
+      if (!dst) return;
+      ev({ t, e: 'cast', a: player.idx, k: 'comp', s: comp.id });
+      damage(player, dst, comp.power, comp.element, 1, undefined);
+    } else if (comp.role === 'guard') {
+      ev({ t, e: 'cast', a: player.idx, k: 'comp', s: comp.id });
+      const v = Math.floor(player.hpMax * comp.power);
+      player.shield += v;
+      player.shieldUntil = Math.max(player.shieldUntil, t + sec2t(comp.every + 1));
+    } else {
+      heal(player, Math.floor(player.hpMax * comp.power));
+    }
+  };
+
   const runEffect = (f: Effect): void => {
     const src = f.src;
     if (!src.alive) return;
@@ -640,6 +669,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
     mech();
     runTickers();
+    runCompanion();
 
     for (const e of ents) {
       if (!e.alive || !e.present) continue;

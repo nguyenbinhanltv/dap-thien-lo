@@ -344,3 +344,39 @@ describe('Luyện Đan Phòng + SQLite (P7-2)', () => {
     expect(auditLedger(sqlite).problems).toEqual([]);
   });
 });
+
+describe('Linh Bạn + SQLite (P7-3)', () => {
+  const give = (sqlite: ReturnType<typeof setup>['sqlite'], id: number, mat: string, qty: number, now: number) => {
+    sqlite.prepare('INSERT INTO materials (char_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT (char_id, mat_id) DO UPDATE SET qty = qty + excluded.qty').run(id, mat, qty);
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, 'mat', ?, ?, 'test', ?, ?)").run(id, mat, qty, `t-${mat}-${id}-${Math.random()}`, now);
+  };
+
+  it('khóa tới cấp 24; nhận mẫu đầu, nâng cấp bằng mảnh + Linh Thạch, đổi bạn bị khóa 10 phút; sổ cái khớp, nạp lại đúng', () => {
+    const { sqlite, mk, svc, advance, now } = setup();
+    const id = mk('lb');
+    svc.join(id);
+    expect(svc.handle(id, { t: IDLE_C.COMP_CLAIM, reqId: 1, id: 'lb_tuyet_vi_ho' }).res).toMatchObject({ ok: false, err: 'comp_locked' });
+    sqlite.prepare('UPDATE characters SET level = 24, gold = 100000 WHERE id = ?').run(id);
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, 'gold', '', 100000, 'test', ?, ?)").run(id, `g-${id}`, now());
+    give(sqlite, id, 'lb_tuyet_vi_ho', 5, now());
+    give(sqlite, id, 'lb_da_dang_linh', 1, now());
+    svc.reload(id);
+    expect(svc.view(id)?.badges?.companion).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.COMP_CLAIM, reqId: 2, id: 'lb_da_dang_linh' }).res).toMatchObject({ ok: false, err: 'comp_bad' });
+    expect(svc.handle(id, { t: IDLE_C.COMP_CLAIM, reqId: 3, id: 'lb_tuyet_vi_ho' }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.COMP_CLAIM, reqId: 4, id: 'lb_moc_giap_khoi' }).res).toMatchObject({ ok: false, err: 'comp_have' });
+    const lc1 = svc.view(id)!.lc.lc;
+    expect(svc.handle(id, { t: IDLE_C.COMP_UP, reqId: 5, id: 'lb_tuyet_vi_ho' }).res?.ok).toBe(true);
+    expect(svc.view(id)?.companion?.models.find((m) => m.id === 'lb_tuyet_vi_ho')?.level).toBe(2);
+    expect(svc.view(id)!.lc.lc).toBeGreaterThanOrEqual(lc1);
+    // mở Dạ Đăng Linh bằng 1 mảnh, đặt đi cùng: lần đổi đầu (chưa từng đổi) vẫn chịu khóa theo switchedAt = 0 → được
+    expect(svc.handle(id, { t: IDLE_C.COMP_UP, reqId: 6, id: 'lb_da_dang_linh' }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.COMP_SET, reqId: 7, id: 'lb_da_dang_linh' }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.COMP_SET, reqId: 8, id: 'lb_tuyet_vi_ho' }).res).toMatchObject({ ok: false, err: 'comp_lock' });
+    advance(10 * 60_000 + 1);
+    expect(svc.handle(id, { t: IDLE_C.COMP_SET, reqId: 9, id: 'lb_tuyet_vi_ho' }).res?.ok).toBe(true);
+    expect(auditLedger(sqlite).problems).toEqual([]);
+    svc.reload(id);
+    expect(svc.view(id)?.companion?.active).toBe('lb_tuyet_vi_ho');
+  });
+});

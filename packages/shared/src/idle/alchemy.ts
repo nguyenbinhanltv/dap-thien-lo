@@ -34,9 +34,9 @@ export interface PillDef {
   pct: number;
 }
 const PILL_KINDS: { key: string; stat: PillStat; pct: [number, number, number] }[] = [
-  { key: 'dan_manh_luc', stat: 'atk', pct: [0.08, 0.12, 0.16] },
-  { key: 'dan_kim_cuong', stat: 'def', pct: [0.1, 0.15, 0.2] },
-  { key: 'dan_bao_huyet', stat: 'crit', pct: [0.05, 0.08, 0.1] },
+  { key: 'dan_manh_luc', stat: 'atk', pct: [0.03, 0.05, 0.06] },
+  { key: 'dan_kim_cuong', stat: 'def', pct: [0.06, 0.09, 0.12] },
+  { key: 'dan_bao_huyet', stat: 'crit', pct: [0.03, 0.05, 0.06] },
 ];
 export const PILLS: readonly PillDef[] = PILL_KINDS.flatMap((k) => k.pct.map((pct, i) => ({ id: `${k.key}_${i + 1}`, stat: k.stat, tier: i + 1, pct })));
 export const pillDef = (id: string): PillDef | undefined => PILLS.find((p) => p.id === id);
