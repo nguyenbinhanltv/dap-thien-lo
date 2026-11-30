@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ROOM_IDLE } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { Game } from '../../game/engine';
@@ -11,8 +11,10 @@ import './idle.css';
 /**
  * Gốc UI game idle (`?game=idle`): vào room `idle` của server thật rồi dựng `IdleApp`. `?idle=mock` dùng API cục bộ (không server).
  * Hướng tu lúc tạo trạng thái: `?path=kiem_tu|the_tu` (chỉ có tác dụng với nhân vật chưa có trạng thái idle).
+ * `show = false` (màn tải còn che): vẫn nối room ngay nhưng chưa vẽ gì, để khi màn tải tắt thì vỏ idle hiện luôn,
+ * không lóe thêm một ô "đang vào" giữa hai màn. `onSettled` báo khi đã có API hoặc đã thất bại (màn tải chờ mốc này).
  */
-export function IdleRoot() {
+export function IdleRoot({ show = true, onSettled }: { show?: boolean; onSettled?: () => void }) {
   const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? idleApi() : null));
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -50,6 +52,13 @@ export function IdleRoot() {
       close?.();
     };
   }, []);
+  const settled = !!api || failed;
+  const settledCb = useRef(onSettled);
+  settledCb.current = onSettled;
+  useEffect(() => {
+    if (settled) settledCb.current?.();
+  }, [settled]);
+  if (!show) return null;
   if (!api)
     return (
       <div className="idle-ui idle-shell idle-wait" data-testid="idle-connecting">
