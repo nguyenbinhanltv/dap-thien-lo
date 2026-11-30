@@ -220,6 +220,14 @@ Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh B�
 - **UI**: nút "Nhật Khóa" ở `HomeSide` (chấm báo `badges.quest`) mở `QuestPanel` (kit `tm`). Chưa làm: chip HUD Thí Luyện riêng, hook sự kiện Luận Đạo/Nhật Ải Chủ/đan (đến cùng hệ tương ứng), kho mẫu mở rộng (~14 ngày/~8 tuần).
 - Số thưởng là khởi điểm; kiểm trần ≤ 10% nguồn lực/ngày bằng `idle:progress --p7` ở cổng G7b.
 
+### 6.4 Luyện Đan Phòng (P7-2, 30/11)
+
+- **Logic chung** `packages/shared/src/idle/alchemy.ts`: Dược Liệu 3 bậc theo cảnh giới (`hb_thanh_diep_thao` cảnh giới 0–2, `hb_ngoc_tuy_chi` 3–5, `hb_tu_ha_lien_tam` 6–8), rơi ≈ 0,15 mỗi trận cày thắng (`HERB_DROP_RATE`, không có ở Thu Hoạch offline). 3 khe mẻ; công thức `rc_<đan>` (9 loại: Mãnh Lực/Kim Cương/Bạo Huyết × Hạ/Trung/Thượng Phẩm), mỗi mẻ 1–3 viên, 10/30/60 phút (Đan sư −20%, 15% +1 viên chốt lúc bắt đầu), tiêu Dược Liệu + Linh Thạch (≈ 2/4/8 phút cày mỗi viên) ngay khi bắt đầu; mẻ xong nằm chờ, thu bất cứ lúc nào (không hết hạn); tồn tối đa 20/loại (bắt đầu bị chặn nếu tồn + mẻ chờ vượt trần). Mở sau khi hạ Ải Chủ đầu tiên.
+- **Dùng đan**: gửi kèm `pills` (≤ 2, khác chỉ số) trong `idle.boss` / `idle.tower`; server kiểm có trong túi, buff Công +8/12/16%, Thủ +10/15/20%, Chí mạng +5/8/10 điểm (chịu `capStats`) CHỈ cho đúng trận đó, trừ 1 viên cùng commit (kể cả khi thua). Không dùng ở cày, Thu Hoạch, Luận Đạo. Không có đan Tu Vi; Tụ Khí Đan (nâng trần offline 1 lần) chưa làm.
+- **Lưu**: `IdleCharState.alch` (3 khe) trong `idle_state`; Dược Liệu/đan trong `bag` → `materials` (`hb_*`, `dan_*`), ledger tự phủ. Giao thức `idle.alch.start {slot, recipe, count}` / `idle.alch.claim {slot}`; lỗi `alch_*`, `no_pill`. View `alch`, chấm báo `badges.alch`. Sự kiện nhiệm vụ mới `pill_use`, `alch_claim`.
+- **UI**: biểu tượng Luyện Đan Phòng ở trang Luyện Bảo mở `AlchPanel`; `PillPicker` trước nút Khiêu Chiến Ải Chủ và Đạp Thiên Tháp.
+- Chưa làm: đổi Dược Liệu bằng Linh Thạch ở Bảo Các, hệ số phòng, icon đan (sheet `p7_07`), đo `idle:progress --p7` (gộp vào cổng G7b cùng Linh Bạn).
+
 ## 7. Trang bị và rèn (Luyện Bảo)
 
 Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).

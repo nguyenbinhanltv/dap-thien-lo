@@ -4,9 +4,11 @@ import { GLOSSARY, t } from '@dtl/content';
 /** Chuỗi UI idle (`idle.*`). */
 export const I = (k: string, p?: Record<string, string | number>): string => t('idle.' + k, p);
 
-const G = GLOSSARY.idle as unknown as { terms: Record<string, string>; ores: Record<string, string>; blueprints: Record<string, string>; stages: Record<string, string>; bosses: Record<string, string> };
+const G = GLOSSARY.idle as unknown as { terms: Record<string, string>; pills: Record<string, string>; herbs: Record<string, string>; ores: Record<string, string>; blueprints: Record<string, string>; stages: Record<string, string>; bosses: Record<string, string> };
 export const stageName = (id: string): string => G.stages[id] ?? id;
 export const bossName = (id: string): string => G.bosses[id] ?? id;
+export const pillName = (id: string): string => G.pills[id] ?? id;
+export const herbName = (id: string): string => G.herbs[id] ?? id;
 export const oreName = (id: string): string => G.ores[id] ?? id;
 export const bpName = (id: string): string => G.blueprints[id] ?? id;
 export const term = (k: string): string => G.terms[k] ?? k;

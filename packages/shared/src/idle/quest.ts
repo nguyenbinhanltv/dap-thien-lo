@@ -21,7 +21,7 @@ export const BAG_MAT_RE = /^(tin_vat|dao_bai|hb_|dan_|lb_)/;
 export const isBagMat = (id: string): boolean => BAG_MAT_RE.test(id);
 
 /** Sự kiện server cộng tiến độ. Hệ sau (đan, Nhật Ải Chủ, Tông Môn…) thêm kind và mẫu nhiệm vụ mới. */
-export type QuestEvent = 'farm_win' | 'forge' | 'km' | 'tower_floor';
+export type QuestEvent = 'farm_win' | 'forge' | 'km' | 'tower_floor' | 'pill_use' | 'alch_claim';
 export type QuestKind = 'daily' | 'weekly';
 
 export interface QuestDef {
@@ -39,6 +39,9 @@ export const QUEST_DEFS: readonly QuestDef[] = [
   { id: 'dq_forge_2', kind: 'daily', event: 'forge', target: 2, minLevel: 1 },
   { id: 'dq_km_5', kind: 'daily', event: 'km', target: 5, minLevel: 1 },
   { id: 'dq_tower_3', kind: 'daily', event: 'tower_floor', target: 3, minLevel: TOWER_MIN_LEVEL },
+  { id: 'dq_pill_1', kind: 'daily', event: 'pill_use', target: 1, minLevel: 10 },
+  { id: 'dq_alch_1', kind: 'daily', event: 'alch_claim', target: 1, minLevel: 10 },
+  { id: 'wq_pill_3', kind: 'weekly', event: 'pill_use', target: 3, minLevel: 10 },
   { id: 'wq_farm_100', kind: 'weekly', event: 'farm_win', target: 100, minLevel: 1 },
   { id: 'wq_forge_10', kind: 'weekly', event: 'forge', target: 10, minLevel: 1 },
   { id: 'wq_km_20', kind: 'weekly', event: 'km', target: 20, minLevel: 1 },

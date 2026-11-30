@@ -9,6 +9,7 @@ import type { IdleBlueprintDef, IdleBossDef, IdleRewardDef, IdleStageDef, IdleTa
 import type { IdleBuild } from './simtypes';
 import type { IdleTowerState } from './tower';
 import type { IdleQuestState } from './quest';
+import type { IdleAlchState } from './alchemy';
 
 /** Cấp đầu của từng đại cảnh giới (khớp `REALM_MUL` ở formulas.ts). */
 export const IDLE_REALM_START = [1, 16, 20, 24, 28, 32, 36, 40, 44] as const;
@@ -70,6 +71,8 @@ export interface IdleCharState {
   bag?: Record<string, number>;
   /** Nhật Khóa / Tuần Khóa (P7-1): tiến độ nhiệm vụ và rương đã nhận. */
   quest?: IdleQuestState;
+  /** Luyện Đan Phòng (P7-2): 3 khe mẻ đan. */
+  alch?: IdleAlchState;
   /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
   bpSeen?: string[];
   lastSettleTs: number;

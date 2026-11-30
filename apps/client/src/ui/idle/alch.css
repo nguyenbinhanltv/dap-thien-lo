@@ -1,0 +1,10 @@
+/* Luyện Đan Phòng + hàng chọn đan (P7-2): token kit tm. */
+.al { display: flex; flex-direction: column; gap: 10px; }
+.al-top { display: flex; align-items: center; gap: 10px; }
+.al-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.al-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.al-count { display: flex; align-items: center; gap: 6px; }
+.al-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.al-recipe { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.pp { display: flex; flex-direction: column; gap: 4px; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }

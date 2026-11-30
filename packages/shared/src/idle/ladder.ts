@@ -182,6 +182,8 @@ export interface IdleBadges {
   harvest: boolean;
   /** Số rương Nhật Khóa/Tuần Khóa nhận được (P7-1). */
   quest?: number;
+  /** Số mẻ đan đã xong chờ thu (P7-2). */
+  alch?: number;
 }
 
 export function canUpgradeMeridian(st: Pick<IdleCharState, 'level' | 'km' | 'linhThach'>): boolean {

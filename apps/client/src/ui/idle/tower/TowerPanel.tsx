@@ -4,6 +4,8 @@ import { Button } from '../../u2/win';
 import { type IdleApi, useIdleView } from '../api';
 import { I, Sec, term } from '../common';
 import { TowerBoard } from './TowerBoard';
+import { PillPicker } from '../PillPicker';
+import { pillPick } from '../pillpick';
 
 const timeLeft = (ms: number): string => {
   const left = Math.max(0, ms);
@@ -24,10 +26,12 @@ export function TowerPanel({ api }: { api: IdleApi }) {
   const go = async (start: boolean): Promise<void> => {
     if (!api.tower || busy) return;
     setBusy(true);
-    const r = await api.tower(start);
+    const pills = pillPick.prune(v.bag);
+    const r = await api.tower(start, pills);
     setBusy(false);
     if (!r.ok) return setErr(r.err);
     setErr(null);
+    if (pills.length) pillPick.clear();
     const t = r.battle.tower;
     if (t) setLast({ floor: t.floor, won: r.battle.winner === 'A', newBest: t.newBest, hpFrac: t.hpFrac });
   };
@@ -54,6 +58,7 @@ export function TowerPanel({ api }: { api: IdleApi }) {
           <p className="idle-note">{I('tower.local')}</p>
         ) : (
           <div className="idle-actions idle-actions-left">
+            <PillPicker v={v} />
             {inRun ? (
               <Button size="s" variant="primary" disabled={busy} onClick={() => void go(false)} data-testid="idle-tower-next">
                 {I('tower.next', { n: tw.runNext })}

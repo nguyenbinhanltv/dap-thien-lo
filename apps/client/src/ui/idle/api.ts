@@ -138,9 +138,9 @@ export interface IdleApi {
   tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): Maybe<ApiResult>;
   farmStart(stage: string, tier: number): Maybe<ApiResult>;
   farmStop(): Maybe<ApiResult>;
-  boss(stage: string, tier: number): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
-  /** Đạp Thiên Tháp: `start` mở lượt mới, sai thì đánh tầng kế. Chỉ có với server thật. */
-  tower?(start: boolean): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
+  boss(stage: string, tier: number, pills?: string[]): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
+  /** Đạp Thiên Tháp: `start` mở lượt mới, sai thì đánh tầng kế. Chỉ có với server thật. `pills` = đan dùng cho tầng này (P7-2). */
+  tower?(start: boolean, pills?: string[]): Maybe<ApiResult<{ battle: IdleBattleMsg }>>;
   /** Bảng Đạp Thiên Tháp của mùa (cả nhóm). Bản cục bộ trả vài dòng mẫu. */
   towerBoard?(): Maybe<ApiResult<{ rows: IdleTowerBoardRow[] }>>;
   /** Bản cục bộ chạy trận cày kế tiếp; bản server thật trả null (server tự đẩy trận). */
@@ -168,6 +168,9 @@ export interface IdleApi {
   seen?(what: 'bp'): void;
   /** Nhận rương Nhật Khóa/Tuần Khóa (P7-1). Vắng = bản cục bộ: UI ẩn nút Nhật Khóa. */
   questClaim?(kind: 'daily' | 'weekly', tier: number): Maybe<ApiResult>;
+  /** Luyện Đan Phòng (P7-2): bắt đầu mẻ / thu mẻ. Vắng = bản cục bộ: UI ẩn. */
+  alchStart?(slot: number, recipe: string, count: number): Maybe<ApiResult>;
+  alchClaim?(slot: number): Maybe<ApiResult>;
 }
 
 const GATES = levelGates(IDLE_DATA);
