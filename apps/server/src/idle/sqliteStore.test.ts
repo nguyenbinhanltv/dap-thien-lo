@@ -80,7 +80,10 @@ describe('IdleService + SQLite', () => {
     // trạng thái nạp lại từ DB khớp phiên
     const loaded = new SqliteIdleStore(sqlite).load(id)!;
     expect(loaded.linhThach).toBe(r.gold);
-    expect(loaded.farm).toMatchObject({ stage: 'ai_nk_1', tier: 1 });
+    // Tự Đẩy Tầng bật mặc định: sau vài trận thắng liên tiếp Tầng đã tăng (lưu cùng farm_stage).
+    expect(loaded.farm?.stage).toBe('ai_nk_1');
+    expect(loaded.farm?.tier).toBeGreaterThanOrEqual(1);
+    expect(`${loaded.farm?.stage}:${loaded.farm?.tier}`).toBe(row(sqlite, id).farm_stage);
   });
 
   it('rèn: trừ Khoáng/Linh Thạch trong DB, trang bị lưu và nạp lại được', () => {

@@ -59,6 +59,14 @@ export interface IdleCharState {
   farm: { stage: string; tier: number; batch: number } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa và toàn thời (không có = chưa leo). */
   tower?: IdleTowerState;
+  /** Tự Đẩy Tầng (U3): công tắc + số thắng/thua liên tiếp. Không có = bật mặc định, chuỗi 0. */
+  auto?: { push: boolean; w: number; l: number };
+  /** Mốc Thưởng đã nhận (`<Ải>:<t10|t20|boss>`), mỗi mốc một lần. */
+  claimed?: string[];
+  /** Vé Quét Ải (nguyên liệu `ve_quet` trong DB). */
+  tickets?: number;
+  /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
+  bpSeen?: string[];
   lastSettleTs: number;
 }
 

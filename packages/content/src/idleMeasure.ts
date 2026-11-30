@@ -1,6 +1,7 @@
 // Đo sức mạnh build idle: tỉ lệ thắng, hệ số sức mạnh tối thiểu, DPS/EHP/lực chiến. Không đọc argv (server cũng dùng).
 import { ehp, hashSeed, idleCombatPower, simulateBattle, type IdleBuild } from '@dtl/shared';
-import { IDLE_MARK_RULES } from './idleBuild';
+import { bossBattle, IDLE_MARK_RULES } from './idleBuild';
+import { IDLE_BOSSES } from './idle';
 
 export interface RunStat {
   win: number;
@@ -62,3 +63,16 @@ export function lcOf(build: IdleBuild): { dps: number; ehp: number; lc: number }
   return { dps: d, ehp: e, lc: idleCombatPower(d, e) };
 }
 
+
+/**
+ * Lực chiến hiển thị của một Ải Chủ (cùng công thức `idleCombatPower` của người chơi): DPS = ATK / chu kỳ đòn (+ đòn đặc biệt), EHP = HP.
+ * Ước lượng để so với Lực chiến của mình (chip "LC" cạnh chân dung Ải Chủ), không dùng để quyết thắng thua. 0 nếu không có Ải Chủ.
+ */
+export function bossPower(bossId: string): number {
+  const def = IDLE_BOSSES.find((b) => b.id === bossId);
+  const bb = def && bossBattle(def.stage, def.tier);
+  const en = bb?.waves[0]?.groups[0]?.enemy;
+  if (!en) return 0;
+  const dps = en.atk > 0 ? en.atk / Math.max(0.1, en.attackCd) + (en.special ? (en.atk * en.special.mul) / Math.max(0.1, en.special.cd) : 0) : 0;
+  return Math.round(idleCombatPower(dps, en.hp));
+}
