@@ -9,18 +9,24 @@ const BW = 0.5;
 const r2 = (x) => Math.round(x * 100) / 100;
 const tline = (tex, { len, wid, ...o }) => brushStroke({ sprite: `tm_brush_${tex}`, scale: [r2(wid / BW), 1, len], ...o });
 const across = (tex, { len, wid, tilt = 0, dx = 0, dz = 0, y = 1.2, ...o }) => tline(tex, { len, wid, rot: [0, 90, tilt], offset: [r2(dx - len / 2), y, dz], ...o });
-/** Nứt đất: mạng nứt mực + lớp ocher mờ + đường kim tuyến (cùng sprite tông accent, nhỏ hơn). */
+/** Nổ mực trên đất: vệt cọ bắn tỏa từ tâm (đầu dày ở tâm, đuôi khô ra ngoài), loang hoàng thổ, vết nứt mảnh màu mực + chút kim tuyến. */
 const cracks = ({ t = 0.04, at = 'target', offset = [0, 0.3, 0], size = 6, yaw = 20, alpha = 0.9 } = {}) => [
-  groundSprite('tm_crack_net', { t, dur: 1.3, at, offset, size, alpha, tone: 'shadow', yaw, erodeFrom: 0.5 }),
-  groundSprite('tm_crack_net', { t: t + 0.01, dur: 1.3, at, offset: [offset[0], offset[1] + 0.08, offset[2]], size: size * 0.78, alpha: 0.85, tone: 'accent', yaw, erodeFrom: 0.55 }),
-  inkBloom({ t: t + 0.02, at, offset: [offset[0], 0.2, offset[2]], r: size * 0.3, alpha: 0.32, tone: 'body' }),
+  ...Array.from({ length: 8 }, (_, i) =>
+    tline(i % 2 ? 3 : 1, { len: r2(size * 0.62), wid: i % 2 ? 1 : 1.5, t: t + i * 0.008, dur: 0.6, at, offset: [offset[0], offset[1] + 0.05, offset[2]], rot: [0, (i / 8) * 360 + yaw, 0], alpha: 0.9 * alpha, sweep: 0.3, erodeFrom: 0.5, tone: i % 3 ? 'shadow' : 'body', tier: i < 5 ? 0 : 1 }),
+  ),
+  groundSprite('tm_crack_net', { t, dur: 1.3, at, offset, size: size * 0.8, alpha: 0.5 * alpha, tone: 'shadow', yaw, erodeFrom: 0.5 }),
+  groundSprite('tm_crack_net', { t: t + 0.01, dur: 1.3, at, offset: [offset[0], offset[1] + 0.08, offset[2]], size: size * 0.5, alpha: 0.4 * alpha, tone: 'accent', yaw, erodeFrom: 0.55 }),
+  inkBloom({ t: t + 0.01, at, offset: [offset[0], 0.2, offset[2]], r: size * 0.4, alpha: 0.42, tone: 'body' }),
+  inkBloom({ t: t + 0.04, at, offset: [offset[0] + 0.5, 0.22, offset[2] - 0.4], r: size * 0.28, alpha: 0.3, tone: 'shadow' }),
 ];
-/** Pha lê hộ thể: đa giác kim tuyến quay mặt camera + lớp thân ocher mờ. */
-const gem = ({ t = 0, dur = 1, size = 4.5, at = 'self', y = 1.4 } = {}) => [
-  standSprite('tm_poly', { t, dur, at, offset: [0, y, 0.4], size, alpha: 0.95, erodeFrom: 0.5, tone: 'accent' }),
-  standSprite('tm_poly', { t: t + 0.02, dur, at, offset: [0, y, 0.2], size: size * 0.92, alpha: 0.3, erodeFrom: 0.4, tone: 'body' }),
+/** Quả cầu xoáy mực quanh thân (thay khung dây đa giác): nhiều cung cọ xoay + loang + đốm kim tuyến, mép tan vào giấy. */
+const gem = ({ t = 0, dur = 1, size = 4.5, at = 'self', y = 1.2 } = {}) => [
+  ...Array.from({ length: 5 }, (_, i) =>
+    brushStroke({ arc: true, sprite: ['tm_brush_4', 'tm_brush_5', 'tm_brush_1'][i % 3], t: t + i * 0.04, dur: dur * 0.8, at, offset: [0, y + (i % 2) * 0.5, 0], rot: [0, i * 72, 0], scale: size * 0.9, scaleTo: size * 1.05, alpha: 0.75, sweep: 0.5, erodeFrom: 0.55, tone: i % 2 ? 'shadow' : 'body', tier: i < 3 ? 0 : 1 }),
+  ),
+  inkBloom({ t, at, offset: [0, 0.2, 0], r: size * 0.45, alpha: 0.4, dur }),
 ];
-/** Ba cung nét cọ xoáy quanh thân (dồn lực / hộ thể). */
+/** Ba cung nét cọ xoáy quanh thân (dồn lực). */
 const swirl = ({ t = -0.2, r = 4, alpha = 0.8, at = 'self', y = 0.9 } = {}) =>
   [0, 120, 240].map((a, i) => brushStroke({ arc: true, sprite: i % 2 ? 'tm_brush_5' : 'tm_brush_4', t: t + i * 0.05, dur: 0.6, at, offset: [0, y, 0], rot: [0, a, 0], scale: r, scaleTo: r * 1.1, alpha, sweep: 0.5, erodeFrom: 0.6, tone: i % 2 ? 'shadow' : 'body', tier: 1 }));
 
@@ -43,8 +49,8 @@ const SPEC = {
   // Trấn Sơn Ấn: ấn đa giác kim tuyến trên đất đè xuống mục tiêu, nứt nén, loang đậm.
   skl_tran_son_an: () => [
     ...swirl({ t: -0.25, r: 2.8, alpha: 0.6 }),
-    groundSprite('tm_poly', { t: -0.05, dur: 1.1, at: 'target', offset: [0, 0.4, 0], size: 5.4, alpha: 0.9, tone: 'accent', yaw: 12, erodeFrom: 0.55 }),
-    groundSprite('tm_poly', { t: -0.03, dur: 1.1, at: 'target', offset: [0, 0.35, 0], size: 5.2, alpha: 0.45, tone: 'body', yaw: 12, erodeFrom: 0.5 }),
+    groundSprite('tm_tear', { t: -0.03, dur: 1.1, at: 'target', offset: [0, 0.4, 0], size: 5.6, alpha: 0.6, tone: 'body', yaw: 12 }),
+    groundSprite('tm_tear', { t: 0, dur: 1.1, at: 'target', offset: [0, 0.42, 0], size: 3.6, alpha: 0.5, tone: 'shadow', yaw: 100 }),
     coreFlash({ t: 0.03, offset: [0, 0.8, 0], scale: 1.8 }),
     ...cracks({ t: 0.05, size: 5, alpha: 0.85 }),
     splatter({ t: 0.02, offset: [0, 0.6, 0], n: 20, speed: 5 }),
@@ -73,14 +79,13 @@ const SPEC = {
   // Kim Cương Bất Hoại (ult): pha lê lớn bao thân, cung xoáy dày, đá vỡ + loang đậm dưới chân, vòng giấy xé bay.
   skl_kim_cuong_bat_hoai: () => [
     ...swirl({ t: -0.4, r: 4.4 }),
-    ...gem({ t: -0.1, dur: 1.4, size: 7, y: 1.8 }),
-    groundSprite('tm_crack_net', { t: 0, dur: 1.4, at: 'self', offset: [0, 0.3, 0], size: 6, alpha: 0.9, tone: 'shadow', yaw: 40, erodeFrom: 0.5 }),
-    groundSprite('tm_tear', { t: 0.02, dur: 1.2, at: 'self', offset: [0, 0.32, 0], size: 6.5, alpha: 0.55, yaw: 30 }),
+    ...gem({ t: -0.1, dur: 1.4, size: 6, y: 1.4 }),
+    groundSprite('tm_tear', { t: 0.02, dur: 1.2, at: 'self', offset: [0, 0.32, 0], size: 6.5, alpha: 0.45, yaw: 30 }),
     inkBloom({ t: 0.02, at: 'self', offset: [0, 0.2, 0], r: 2, alpha: 0.4 }),
     inkBloom({ t: 0.25, at: 'self', offset: [0, 0.2, 0], r: 1.5, alpha: 0.2, dur: 1 }),
     coreFlash({ t: 0.03, at: 'self', offset: [0, 1.5, 0], scale: 2.6 }),
     splatter({ t: 0, at: 'self', offset: [0, 0.8, 0], n: 30, speed: 6, life: 0.5, size: 0.09 }),
-    goldFleck({ t: 0.04, at: 'self', offset: [0, 1.4, 0], n: 22, speed: 4, life: 0.8, size: 0.04 }),
+    goldFleck({ t: 0.04, at: 'self', offset: [0, 1.4, 0], n: 30, speed: 4, life: 0.9, size: 0.05 }),
   ],
 };
 
@@ -88,15 +93,15 @@ const SPEC = {
 const VARIANTS = {
   skl_kim_chung_tran: () => ({
     thorn: [...cracks({ t: 0.08, at: 'self', offset: [0, 0.3, 0], size: 4 })],
-    ally: [standSprite('tm_poly', { t: 0.1, dur: 0.9, at: 'self', offset: [0, 1.4, 1.6], size: 3.4, alpha: 0.8, erodeFrom: 0.5, tone: 'accent' })],
+    ally: [...gem({ t: 0.1, dur: 0.9, size: 2.4 })],
   }),
   skl_thiet_quyen_chan_dia: () => ({
     wide: [...cracks({ t: 0.1, size: 10, alpha: 0.7 })],
     slow: [inkBloom({ t: 0.12, r: 2.4, alpha: 0.35, dur: 1 })],
   }),
   skl_tran_son_an: () => ({
-    wide: [groundSprite('tm_poly', { t: 0.06, dur: 1, at: 'target', offset: [0, 0.38, 0], size: 8, alpha: 0.6, tone: 'accent', yaw: 30 })],
-    guard: [standSprite('tm_poly', { t: 0.1, dur: 0.9, at: 'self', offset: [0, 1.4, 0.4], size: 3.6, alpha: 0.8, erodeFrom: 0.5, tone: 'accent' })],
+    wide: [groundSprite('tm_tear', { t: 0.06, dur: 1, at: 'target', offset: [0, 0.38, 0], size: 8, alpha: 0.45, tone: 'body', yaw: 30 })],
+    guard: [...gem({ t: 0.1, dur: 0.9, size: 2.6 })],
   }),
 };
 

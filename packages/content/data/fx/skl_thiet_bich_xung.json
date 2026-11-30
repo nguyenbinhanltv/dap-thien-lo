@@ -192,6 +192,246 @@
     },
     {
       "type": "mesh",
+      "shape": "brush",
+      "t": 0.06,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.81,
+      "tier": 0,
+      "seed": 1003,
+      "sprite": "tm_brush_1",
+      "scale": [
+        3,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        20,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.068,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.81,
+      "tier": 0,
+      "seed": 1004,
+      "sprite": "tm_brush_3",
+      "scale": [
+        2,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        65,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.076,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.81,
+      "tier": 0,
+      "seed": 1005,
+      "sprite": "tm_brush_1",
+      "scale": [
+        3,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        110,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.08399999999999999,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.81,
+      "tier": 0,
+      "seed": 1006,
+      "sprite": "tm_brush_3",
+      "scale": [
+        2,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        155,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.092,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.81,
+      "tier": 0,
+      "seed": 1007,
+      "sprite": "tm_brush_1",
+      "scale": [
+        3,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        200,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.1,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.81,
+      "tier": 1,
+      "seed": 1008,
+      "sprite": "tm_brush_3",
+      "scale": [
+        2,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        245,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.108,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.81,
+      "tier": 1,
+      "seed": 1009,
+      "sprite": "tm_brush_1",
+      "scale": [
+        3,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        290,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": 0.11599999999999999,
+      "dur": 0.6,
+      "at": "ahead",
+      "sweep": 0.3,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.81,
+      "tier": 1,
+      "seed": 1010,
+      "sprite": "tm_brush_3",
+      "scale": [
+        2,
+        1,
+        2.6
+      ],
+      "offset": [
+        0,
+        0.35,
+        3
+      ],
+      "rot": [
+        0,
+        335,
+        0
+      ]
+    },
+    {
+      "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_crack_net",
       "billboard": false,
@@ -208,14 +448,14 @@
         0,
         20
       ],
-      "scale": 2.1,
+      "scale": 1.68,
       "sweep": 0,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.9,
+      "alpha": 0.45,
       "tier": 0,
-      "seed": 1003
+      "seed": 1011
     },
     {
       "type": "mesh",
@@ -235,21 +475,21 @@
         0,
         20
       ],
-      "scale": 1.64,
+      "scale": 1.05,
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.5,
       "tone": "accent",
-      "alpha": 0.85,
+      "alpha": 0.36000000000000004,
       "tier": 0,
-      "seed": 1004
+      "seed": 1012
     },
     {
       "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_bloom",
       "billboard": false,
-      "t": 0.08,
+      "t": 0.06999999999999999,
       "dur": 0.9,
       "at": "ahead",
       "offset": [
@@ -260,17 +500,45 @@
       "rot": [
         -90,
         0,
-        345
+        49
       ],
-      "scale": 1.51,
-      "scaleTo": 1.89,
+      "scale": 2.02,
+      "scaleTo": 2.52,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.32,
+      "alpha": 0.42,
       "tier": 0,
-      "seed": 1005
+      "seed": 1013
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0.1,
+      "dur": 0.9,
+      "at": "ahead",
+      "offset": [
+        0.5,
+        0.22,
+        2.6
+      ],
+      "rot": [
+        -90,
+        0,
+        102
+      ],
+      "scale": 1.41,
+      "scaleTo": 1.76,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "shadow",
+      "alpha": 0.3,
+      "tier": 0,
+      "seed": 1014
     },
     {
       "type": "particles",
@@ -307,7 +575,7 @@
       "rot": [
         -90,
         0,
-        38
+        155
       ],
       "scale": 1.56,
       "scaleTo": 1.95,
@@ -317,7 +585,7 @@
       "tone": "body",
       "alpha": 0.25,
       "tier": 0,
-      "seed": 1006
+      "seed": 1015
     }
   ],
   "palette": "bat_dong_kim_than"
