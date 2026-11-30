@@ -31,5 +31,10 @@
       "kind": "flipbook"
     }
   ],
-  "impactFrame": true
+  "impactFrame": true,
+  "materials": [
+    "smoke",
+    "particles"
+  ],
+  "silhouette": "nhát cọ cung lớn lam kiếm đầu nặng đuôi khô, mực nền, vẩy mực, loang tan"
 }
