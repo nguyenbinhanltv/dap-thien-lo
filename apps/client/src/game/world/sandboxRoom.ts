@@ -17,6 +17,7 @@ import {
   SBX_PROP_ASSET,
   SBX_PROP_DEFS,
   dv2RulerAt,
+  dv2Zone,
   type Dv2Prop,
   type Dv2Struct,
   type Dv2Zone,
@@ -30,7 +31,7 @@ import { inkScreenK, INK_WIDTH } from '../character/inkHull';
 import { bakeGeometry } from './props';
 import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
 import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
-import { paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
+import { paintStageFocus, paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
 
 /**
  * Sandbox v2 (Thủy Mặc Thí Luyện Đài, `?room=v2`, level `dien_vo_v2`): sàn 56 × 56 m theo sơ đồ a03, dùng làm sân khấu trận tự động (idle auto-battler; không dốc/bậc/nước). Layout/va chạm ở `@dtl/shared` (`props.sandbox.ts`), file này chỉ dựng HÌNH.
@@ -331,6 +332,8 @@ export class SandboxRoom {
     this.paintFeatures(ctx);
     if (thuymac) {
       paintThuyMacWash(ctx, PPM, STAGE_HALF);
+      // Sân khấu trận: sắc độ dồn về sàn đấu (và nhẹ hơn ở bục Ải Chủ), rìa sân sáng dần về giấy.
+      if (!this.dress.marks) paintStageFocus(ctx, PPM, STAGE_HALF, [{ ...dv2Zone('arena'), r: 10 }, { ...dv2Zone('boss'), r: 7, k: 0.7 }]);
       paintThuyMacBrush(ctx, PPM, this.dress.zones, STAGE_HALF);
     } else for (const z of this.dress.zones) drawZoneLine(ctx, z, pal);
     this.paintLabels(ctx, pal);
