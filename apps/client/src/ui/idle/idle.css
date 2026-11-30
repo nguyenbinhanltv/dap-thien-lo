@@ -699,11 +699,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 10px;
   padding: 24px;
-  background: color-mix(in srgb, var(--u-tm-paper) 94%, transparent);
+  /* Cuộn được khi danh sách cao hơn khung nhìn (390 px: 9 thẻ xếp một cột); nền giấy đặc để HUD phía sau không lộ bóng. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--u-tm-paper);
+  /* chỉ loang góc trên: góc dưới để giấy trơn cho dải nút xác nhận dính đáy trùng màu nền */
+  background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%);
   text-align: center;
+}
+/* Canh giữa "an toàn": đủ chỗ thì nằm giữa, tràn thì bắt đầu từ đỉnh (justify-content: center làm phần tràn phía trên không cuộn tới được). */
+.idle-pathpick > :first-child {
+  margin-top: auto;
+}
+.idle-pathpick > :last-child {
+  margin-bottom: auto;
+}
+/* Nút xác nhận luôn trong tầm tay khi phải cuộn. */
+.idle-pathpick > .idle-actions {
+  position: sticky;
+  bottom: -24px;
+  align-self: stretch;
+  justify-content: center;
+  margin-top: 0;
+  padding: 10px 0 24px;
+  background: linear-gradient(to bottom, transparent, var(--u-tm-paper) 14px);
 }
 .idle-pathcards {
   display: flex;
@@ -737,6 +758,23 @@
 }
 .idle-pathcard > small {
   color: var(--u-tm-ink-dim);
+}
+@media (max-width: 700px) {
+  .idle-pathpick {
+    padding: 16px 12px;
+  }
+  .idle-pathpick > .idle-actions {
+    bottom: -16px;
+    padding-bottom: 16px;
+  }
+  .idle-pathcards {
+    gap: 8px;
+  }
+  .idle-pathcard {
+    width: 100%;
+    gap: 3px;
+    padding: 10px 12px;
+  }
 }
 
 /* Cut-in tuyệt chiêu (game/idle/cutin.ts): bản đầy đủ = tranh ngang trượt vào từ trái; bản gọn = ấn triện mực viền kim tuyến. Không nhận chuột, không che thanh máu. */
