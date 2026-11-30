@@ -13,7 +13,6 @@ let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
-let NPC: typeof import('@dtl/content').NPC;
 let PATH: typeof import('@dtl/content').PATH;
 let MARK: typeof import('@dtl/content').MARK;
 let sanitizeMethodMeta: typeof import('./method').sanitizeMethodMeta;
@@ -23,7 +22,7 @@ beforeAll(async () => {
   ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
-  ({ MONSTER, NPC, PATH, MARK } = await import('@dtl/content'));
+  ({ MONSTER, PATH, MARK } = await import('@dtl/content'));
   ({ sanitizeMethodMeta } = await import('./method'));
   ({ sqlite } = await import('../db'));
 });
@@ -108,9 +107,8 @@ function setup(level = 28) {
 }
 
 const nearNpc = (p: Ent) => {
-  const npc = NPC.get('npc_chuong_mon')!;
-  p.move.x = npc.x;
-  p.move.z = npc.z;
+  p.move.x = 2048; // cạnh chỗ chưởng môn cũ (NPC đã gỡ ở X5b)
+  p.move.z = 2030;
 };
 const unlockRows = (charId: number) =>
   sqlite.prepare("SELECT kind, delta FROM ledger WHERE char_id = ? AND reason = 'path:unlock:co_tu'").all(charId) as {

@@ -1611,14 +1611,8 @@ export class Game {
   interact(): void {
     const near = this.ents.nearestInteractable(this.cur.x, this.cur.y, this.cur.z);
     if (!near) return;
-    if (near.kind === 'npc') this.openNpc(near.id);
-    else if (near.kind === 'node') this.send(C.GATHER, { id: near.id });
+    if (near.kind === 'node') this.send(C.GATHER, { id: near.id });
     else this.send(C.PORTAL);
-  }
-
-  openNpc(id: string): void {
-    this.setTarget(id, 'npc');
-    set({ npc: id, windows: [] });
   }
 
   // ---------- message từ server ----------
@@ -1869,7 +1863,6 @@ export class Game {
     this.scape?.dispose();
     duckHold('chapter', 0);
     duckHold('boss', 0);
-    duckHold('npc', 0);
     duckHold('cine', 0);
     this.idle?.dispose();
     this.idle = null;

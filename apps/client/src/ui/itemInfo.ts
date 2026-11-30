@@ -1,16 +1,13 @@
 // Gợi ý vật phẩm (TD-C, mục D): nguồn, công dụng, nhãn "tốt hơn", gợi ý hành động. Mọi thứ suy từ dữ liệu
 // (itemsources.json sinh từ bảng rơi của server, recipes, forge, npcs, sets), không viết tay từng món. Hàm thuần.
-import { type Equipment, type InvItem, type InvSlot, isEquipSlot, type ItemDef, PROMOTE_MAT, TIER_OPEN } from '@dtl/shared';
+import { type Equipment, type InvItem, type InvSlot, isEquipSlot, type ItemDef, PROMOTE_MAT } from '@dtl/shared';
 import {
   ENHANCE_ORE,
   FORGE,
   ITEM,
   ITEM_SOURCES,
   itemName,
-  itemTier,
   monsterName,
-  NPCS,
-  promoteTarget,
   RECIPES,
   SET,
   t,
@@ -25,25 +22,17 @@ interface InfoLine {
 const MAX_MONS = 3;
 const MAX_USES = 3;
 
-const npcName = (id: string): string => t(`npc.${id}.name`);
-
 function join(names: string[], max: number): string {
   const shown = names.slice(0, max);
   const rest = names.length - shown.length;
   return rest > 0 ? t('ui.tip.more', { list: shown.join(', '), n: rest }) : shown.join(', ');
 }
 
-/** Dòng "Nguồn": quái có thể rơi, nơi chế/rèn, cửa hàng. */
+/** Dòng "Nguồn": quái có thể rơi. */
 export function itemSources(id: string): InfoLine[] {
   const out: InfoLine[] = [];
   const mons = ITEM_SOURCES[id];
   if (mons?.length) out.push({ text: t('ui.tip.src.drop', { list: join(mons.map(monsterName), MAX_MONS) }) });
-  const craft = RECIPES.filter((r) => r.output.id === id).map((r) => npcName(r.npc));
-  if (craft.length) out.push({ text: t('ui.tip.src.craft', { list: join([...new Set(craft)], MAX_MONS) }) });
-  const forge = FORGE.filter((f) => f.output === id).map((f) => npcName(f.npc));
-  if (forge.length) out.push({ text: t('ui.tip.src.forge', { list: join([...new Set(forge)], MAX_MONS) }) });
-  const shop = NPCS.filter((n) => n.sells?.includes(id)).map((n) => npcName(n.id));
-  if (shop.length) out.push({ text: t('ui.tip.src.shop', { list: join(shop, MAX_MONS) }) });
   return out;
 }
 
@@ -79,17 +68,10 @@ function isLocked(item: InvItem): boolean {
   return !!(item as InvItem & { lk?: true }).lk;
 }
 
-const PROMOTE_NPCS = (): string[] => NPCS.filter((n) => n.enhance).map((n) => npcName(n.id));
-
 /** Gợi ý hành động theo trạng thái nhân vật. */
 export function itemHints(item: InvItem, def: ItemDef, equip: Equipment, level: number, inBag: boolean): InfoLine[] {
   const out: InfoLine[] = [];
   if (inBag && isLocked(item)) out.push({ text: t('ui.tip.hint.locked'), tone: 'dim' });
-  if (isEquipSlot(def.kind)) {
-    const to = promoteTarget(def.id);
-    if (to && itemTier(def.id) + 1 <= TIER_OPEN && PROMOTE_NPCS().length)
-      out.push({ text: t('ui.tip.hint.promote', { npc: PROMOTE_NPCS().join(' / ') }), tone: 'good' });
-  }
   const set = def.set ? SET.get(def.set) : undefined;
   if (set) {
     const worn = wornIds(equip);

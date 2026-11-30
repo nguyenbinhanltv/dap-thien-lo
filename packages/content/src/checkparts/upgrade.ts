@@ -12,7 +12,7 @@ import {
   ELEMENTS,
   isEquipSlot,
 } from '@dtl/shared';
-import { ENHANCE_ORE, GLOSSARY, ITEM, ITEMS, NPCS, pathOf, METHODS, t } from '../index';
+import { ENHANCE_ORE, GLOSSARY, ITEM, ITEMS, pathOf, METHODS, t } from '../index';
 import { LOOT } from '../loot';
 
 import { err } from './base';
@@ -60,10 +60,9 @@ import { needStr } from './palette';
     if (t(`item.${id}.name`) !== want) err(`ngọc ${id}: tên "${t(`item.${id}.name`)}" lệch glossary ("${want}")`);
   }
   for (const k of ['ui.upg.tab.gem', 'ui.upg.tab.refine', 'ui.upg.tab.salvage']) needStr(k);
-  // Ngọc/thạch/phù phải có nguồn: rơi từ quái, bán ở NPC hoặc ghép.
+  // Ngọc/thạch/phù phải có nguồn: rơi từ quái hoặc ghép.
   const sources = new Set<string>();
   for (const l of LOOT.values()) for (const d of l.drops) sources.add(d.item);
-  for (const n of NPCS) for (const i of n.sells ?? []) sources.add(i);
   for (const id of [WARD_ITEM, REFINE_ITEM]) if (!sources.has(id)) err(`${id}: không có nguồn nào (rơi/bán)`);
   for (const e of ELEMENTS) if (!sources.has(gemId(e, 1))) err(`ngọc hệ ${e} cấp 1: không có nguồn nào`);
 }
