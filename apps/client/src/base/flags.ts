@@ -166,7 +166,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); mặc định tắt, game cũ vẫn chạy' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). Mặc định theo VITE_DEFAULT_GAME: bản pnpm build = idle (apps/client/.env.production), dev = tắt, game cũ vẫn chạy' },
   labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
@@ -249,7 +249,8 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-export function readFlags(search: string): Flags {
+/** Game mặc định của bản build (`VITE_DEFAULT_GAME`, đặt ở `apps/client/.env.production`): 'idle' = vào thẳng game idle; dev không đặt = game cũ. `?game=old` ép về game cũ để QA. */
+export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const mood = q.get('mood');
   const style = styleOf(q.get('style'));
@@ -259,7 +260,7 @@ export function readFlags(search: string): Flags {
     locoV2: q.get('loco') === 'v2',
     skillsV2: q.get('skills') === 'v2',
     labuiV2: q.get('labui') === 'v2',
-    gameIdle: q.get('game') === 'idle',
+    gameIdle: (q.get('game') ?? defaultGame) === 'idle',
     idleMock: q.get('idle') === 'mock',
     style,
     thuymac: style === 'thuymac',

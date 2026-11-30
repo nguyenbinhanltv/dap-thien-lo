@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
+describe('cờ ?game và VITE_DEFAULT_GAME', () => {
+  it('mặc định (không đặt biến) tắt idle; ?game=idle bật', () => {
+    expect(readFlags('', undefined).gameIdle).toBe(false);
+    expect(readFlags('?game=idle', undefined).gameIdle).toBe(true);
+  });
+  it('build đặt VITE_DEFAULT_GAME=idle: vào thẳng idle, ?game=old ép về game cũ', () => {
+    expect(readFlags('', 'idle').gameIdle).toBe(true);
+    expect(readFlags('?room=v2', 'idle').gameIdle).toBe(true);
+    expect(readFlags('?game=old', 'idle').gameIdle).toBe(false);
+    expect(readFlags('?game=', 'idle').gameIdle).toBe(false);
+  });
+});
+
 describe('cờ ?style (mặc định Thủy Mặc)', () => {
   it('mặc định thuymac; goc = không style; painted/dahoa ép được; giá trị lạ = mặc định', () => {
     expect(readFlags('').style).toBe('thuymac');
