@@ -7646,6 +7646,52 @@
   }
  ],
  "prop_lau": [],
+ "prop_lb_da_dang_linh": [
+  {
+   "k": "cyl",
+   "x": 0,
+   "z": 0,
+   "r": 0.23,
+   "y0": 0,
+   "y1": 0.9
+  }
+ ],
+ "prop_lb_moc_giap_khoi": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.21,
+   "hz": 0.38,
+   "y0": 0,
+   "y1": 1.1,
+   "walk": true
+  }
+ ],
+ "prop_lb_thanh_phong_kiem_dong": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.34,
+   "hz": 0.48,
+   "y0": 0,
+   "y1": 1,
+   "walk": true
+  }
+ ],
+ "prop_lb_tuyet_vi_ho": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.51,
+   "hz": 0.63,
+   "y0": 0,
+   "y1": 1,
+   "walk": true
+  }
+ ],
  "prop_linh_thao": [],
  "prop_lo_dan": [
   {
@@ -7701,6 +7747,111 @@
    "y1": 6
   }
  ],
+ "prop_sbx_bang_chien_tich": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.76,
+   "hz": 0.21,
+   "y0": 0,
+   "y1": 1.85,
+   "walk": false
+  }
+ ],
+ "prop_sbx_bia": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.4,
+   "hz": 0.21,
+   "y0": 0,
+   "y1": 1.45,
+   "walk": false
+  }
+ ],
+ "prop_sbx_buc_boss": [],
+ "prop_sbx_cau_thang": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 1.14,
+   "hz": 0.76,
+   "y0": 0,
+   "y1": 0.9,
+   "walk": true
+  }
+ ],
+ "prop_sbx_coc_tap": [
+  {
+   "k": "cyl",
+   "x": 0,
+   "z": 0,
+   "r": 0.25,
+   "y0": 0,
+   "y1": 1.15
+  }
+ ],
+ "prop_sbx_cong": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 2.28,
+   "hz": 0.71,
+   "y0": 0,
+   "y1": 3.6,
+   "walk": false
+  }
+ ],
+ "prop_sbx_da_cum": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 0.78,
+   "hz": 0.43,
+   "y0": 0,
+   "y1": 0.65,
+   "walk": true
+  }
+ ],
+ "prop_sbx_da_dung": [
+  {
+   "k": "cyl",
+   "x": 0,
+   "z": 0,
+   "r": 0.27,
+   "y0": 0,
+   "y1": 1.65
+  }
+ ],
+ "prop_sbx_da_ngang": [],
+ "prop_sbx_den_da": [
+  {
+   "k": "cyl",
+   "x": 0,
+   "z": 0,
+   "r": 0.27,
+   "y0": 0,
+   "y1": 1.15
+  }
+ ],
+ "prop_sbx_tru_do": [],
+ "prop_sbx_tung": [
+  {
+   "k": "box",
+   "x": 0,
+   "z": 0,
+   "hx": 1.05,
+   "hz": 0.73,
+   "y0": 0,
+   "y1": 3.1,
+   "walk": false
+  }
+ ],
  "prop_soi_nui": [
   {
    "k": "cyl",
@@ -7711,122 +7862,6 @@
    "y1": 7.2
   }
  ],
- "prop_tc_ban_ghe_da": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 1.43,
-   "hz": 1.19,
-   "y0": 0,
-   "y1": 0.8,
-   "walk": true
-  }
- ],
- "prop_tc_ban_ghe_da_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 1.43,
-   "hz": 1.19,
-   "y0": 0,
-   "y1": 0.74,
-   "walk": true
-  }
- ],
- "prop_tc_bia_khac": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 0.81,
-   "hz": 0.43,
-   "y0": 0,
-   "y1": 3.16,
-   "walk": false
-  }
- ],
- "prop_tc_bia_khac_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 0.81,
-   "hz": 0.43,
-   "y0": 0,
-   "y1": 3.56,
-   "walk": false
-  }
- ],
- "prop_tc_bia_tran": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 0.71,
-   "hz": 0.38,
-   "y0": 0,
-   "y1": 3.02,
-   "walk": false
-  }
- ],
- "prop_tc_bia_tran_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 0.71,
-   "hz": 0.38,
-   "y0": 0,
-   "y1": 3.42,
-   "walk": false
-  }
- ],
- "prop_tc_cay_co_thu": [
-  {
-   "k": "cyl",
-   "x": -0.59,
-   "z": -0.14,
-   "r": 4.07,
-   "y0": 0,
-   "y1": 10.77
-  }
- ],
- "prop_tc_cay_co_thu_2": [
-  {
-   "k": "cyl",
-   "x": -0.34,
-   "z": 0.27,
-   "r": 4.01,
-   "y0": 0,
-   "y1": 11.59
-  }
- ],
- "prop_tc_chan_dong_do_nat": [
-  {
-   "k": "box",
-   "x": 0.22,
-   "z": 0.31,
-   "hx": 1.77,
-   "hz": 1.15,
-   "y0": 0,
-   "y1": 3.04,
-   "walk": false
-  }
- ],
- "prop_tc_chan_dong_do_nat_2": [
-  {
-   "k": "box",
-   "x": 0.37,
-   "z": 0.13,
-   "hx": 1.91,
-   "hz": 1.32,
-   "y0": 0,
-   "y1": 3.44,
-   "walk": false
-  }
- ],
  "prop_tc_chuong_dong": [
   {
    "k": "cyl",
@@ -7835,150 +7870,6 @@
    "r": 1.25,
    "y0": 0,
    "y1": 3.6
-  }
- ],
- "prop_tc_chuong_dong_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.23,
-   "hx": 1.96,
-   "hz": 1.44,
-   "y0": 0,
-   "y1": 4.46,
-   "walk": false
-  }
- ],
- "prop_tc_co_phuong": [
-  {
-   "k": "box",
-   "x": 0.5,
-   "z": 0,
-   "hx": 0.74,
-   "hz": 0.27,
-   "y0": 0,
-   "y1": 5.5,
-   "walk": false
-  }
- ],
- "prop_tc_co_phuong_2": [
-  {
-   "k": "box",
-   "x": 0.52,
-   "z": 0,
-   "hx": 0.76,
-   "hz": 0.27,
-   "y0": 0,
-   "y1": 5.5,
-   "walk": false
-  }
- ],
- "prop_tc_co_rach": [
-  {
-   "k": "box",
-   "x": 0.72,
-   "z": 0,
-   "hx": 1.16,
-   "hz": 0.75,
-   "y0": 0,
-   "y1": 4.35,
-   "walk": false
-  }
- ],
- "prop_tc_co_rach_2": [
-  {
-   "k": "box",
-   "x": 0.72,
-   "z": 0,
-   "hx": 1.16,
-   "hz": 0.75,
-   "y0": 0,
-   "y1": 4.35,
-   "walk": false
-  }
- ],
- "prop_tc_cot_da_do": [
-  {
-   "k": "cyl",
-   "x": 0.32,
-   "z": 0.4,
-   "r": 1.06,
-   "y0": 0,
-   "y1": 2.76
-  }
- ],
- "prop_tc_cot_da_do_2": [
-  {
-   "k": "cyl",
-   "x": 0.31,
-   "z": 0.4,
-   "r": 1.06,
-   "y0": 0,
-   "y1": 3.56
-  }
- ],
- "prop_tc_cot_ta_mau_tim": [
-  {
-   "k": "cyl",
-   "x": 0.02,
-   "z": 0,
-   "r": 1,
-   "y0": 0,
-   "y1": 5.04
-  }
- ],
- "prop_tc_cot_ta_mau_tim_2": [
-  {
-   "k": "cyl",
-   "x": 0.02,
-   "z": 0,
-   "r": 1,
-   "y0": 0,
-   "y1": 6.04
-  }
- ],
- "prop_tc_cot_tran": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.74,
-   "y0": 0,
-   "y1": 4.25
-  }
- ],
- "prop_tc_cot_tran_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.74,
-   "y0": 0,
-   "y1": 4.25
-  }
- ],
- "prop_tc_da_linh_khi": [
-  {
-   "k": "box",
-   "x": 0.11,
-   "z": 0.07,
-   "hx": 1.51,
-   "hz": 1.21,
-   "y0": 0,
-   "y1": 1.75,
-   "walk": false
-  }
- ],
- "prop_tc_da_linh_khi_2": [
-  {
-   "k": "box",
-   "x": 0.12,
-   "z": -0.02,
-   "hx": 1.49,
-   "hz": 1.24,
-   "y0": 0,
-   "y1": 1.75,
-   "walk": false
   }
  ],
  "prop_tc_da_reu": [
@@ -7993,58 +7884,6 @@
    "walk": true
   }
  ],
- "prop_tc_da_reu_2": [
-  {
-   "k": "box",
-   "x": 0.14,
-   "z": 0.02,
-   "hx": 1.42,
-   "hz": 1.02,
-   "y0": 0,
-   "y1": 0.86,
-   "walk": true
-  }
- ],
- "prop_tc_den_da": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.56,
-   "y0": 0,
-   "y1": 2.18
-  }
- ],
- "prop_tc_den_da_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.7,
-   "y0": 0,
-   "y1": 2.72
-  }
- ],
- "prop_tc_dinh_lu_dong": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.86,
-   "y0": 0,
-   "y1": 3.2
-  }
- ],
- "prop_tc_dinh_lu_dong_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.76,
-   "y0": 0,
-   "y1": 3.2
-  }
- ],
  "prop_tc_gia_kiem": [
   {
    "k": "box",
@@ -8057,207 +7896,7 @@
    "walk": false
   }
  ],
- "prop_tc_gia_kiem_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 1.62,
-   "hz": 0.47,
-   "y0": 0,
-   "y1": 2.08,
-   "walk": false
-  }
- ],
- "prop_tc_gieng_nuoc": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.86,
-   "y0": 0,
-   "y1": 2.11
-  }
- ],
- "prop_tc_gieng_nuoc_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 1.28,
-   "hz": 0.95,
-   "y0": 0,
-   "y1": 2.96,
-   "walk": false
-  }
- ],
- "prop_tc_gio_thuoc": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.47,
-   "y0": 0,
-   "y1": 1.07
-  }
- ],
- "prop_tc_gio_thuoc_2": [
-  {
-   "k": "box",
-   "x": 0.73,
-   "z": 0.33,
-   "hx": 1.21,
-   "hz": 0.81,
-   "y0": 0,
-   "y1": 1.07,
-   "walk": true
-  }
- ],
- "prop_tc_goc_cay": [
-  {
-   "k": "box",
-   "x": 0.17,
-   "z": 0.05,
-   "hx": 0.76,
-   "hz": 0.8,
-   "y0": 0,
-   "y1": 0.97,
-   "walk": true
-  }
- ],
- "prop_tc_goc_cay_2": [
-  {
-   "k": "box",
-   "x": -0.21,
-   "z": 0.04,
-   "hx": 0.88,
-   "hz": 0.9,
-   "y0": 0,
-   "y1": 1.09,
-   "walk": true
-  }
- ],
- "prop_tc_hang_rao_tre": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.02,
-   "hx": 1.51,
-   "hz": 0.09,
-   "y0": 0,
-   "y1": 1.6,
-   "walk": false
-  }
- ],
- "prop_tc_hang_rao_tre_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.02,
-   "hx": 1.51,
-   "hz": 0.09,
-   "y0": 0,
-   "y1": 1.6,
-   "walk": false
-  }
- ],
- "prop_tc_kho_go": [
-  {
-   "k": "box",
-   "x": 0.04,
-   "z": 0.69,
-   "hx": 1.85,
-   "hz": 1.24,
-   "y0": 0,
-   "y1": 1.13,
-   "walk": true
-  }
- ],
- "prop_tc_kho_go_2": [
-  {
-   "k": "box",
-   "x": 0.04,
-   "z": 0.68,
-   "hx": 1.85,
-   "hz": 1.24,
-   "y0": 0,
-   "y1": 1.18,
-   "walk": true
-  }
- ],
- "prop_tc_linh_thach": [
-  {
-   "k": "cyl",
-   "x": 0.14,
-   "z": 0.12,
-   "r": 0.66,
-   "y0": 0,
-   "y1": 1.9
-  }
- ],
- "prop_tc_linh_thach_2": [
-  {
-   "k": "cyl",
-   "x": -0.09,
-   "z": 0.12,
-   "r": 0.96,
-   "y0": 0,
-   "y1": 2.2
-  }
- ],
- "prop_tc_linh_thao": [
-  {
-   "k": "cyl",
-   "x": -0.03,
-   "z": -0.07,
-   "r": 0.7,
-   "y0": 0,
-   "y1": 1.68
-  }
- ],
- "prop_tc_linh_thao_2": [
-  {
-   "k": "cyl",
-   "x": 0.07,
-   "z": -0.07,
-   "r": 0.61,
-   "y0": 0,
-   "y1": 1.68
-  }
- ],
- "prop_tc_lo_luyen_dan": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0.13,
-   "r": 1.03,
-   "y0": 0,
-   "y1": 3.1
-  }
- ],
- "prop_tc_lo_luyen_dan_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0.15,
-   "r": 1.15,
-   "y0": 0,
-   "y1": 3.1
-  }
- ],
  "prop_tc_long_den_giay": [
-  {
-   "k": "box",
-   "x": 0.61,
-   "z": 0,
-   "hx": 0.75,
-   "hz": 0.29,
-   "y0": 0,
-   "y1": 3,
-   "walk": false
-  }
- ],
- "prop_tc_long_den_giay_2": [
   {
    "k": "box",
    "x": 0.61,
@@ -8279,184 +7918,6 @@
    "y1": 1.47
   }
  ],
- "prop_tc_lu_huong_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.48,
-   "y0": 0,
-   "y1": 1.25
-  }
- ],
- "prop_tc_lu_nuoc": [
-  {
-   "k": "box",
-   "x": 0.22,
-   "z": 0.11,
-   "hx": 0.84,
-   "hz": 0.72,
-   "y0": 0,
-   "y1": 1.4,
-   "walk": false
-  }
- ],
- "prop_tc_lu_nuoc_2": [
-  {
-   "k": "box",
-   "x": -0.05,
-   "z": 0.11,
-   "hx": 1.1,
-   "hz": 0.72,
-   "y0": 0,
-   "y1": 1.4,
-   "walk": false
-  }
- ],
- "prop_tc_mo_co": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.38,
-   "hx": 1.44,
-   "hz": 1.57,
-   "y0": 0,
-   "y1": 1.57,
-   "walk": false
-  }
- ],
- "prop_tc_mo_co_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.38,
-   "hx": 1.44,
-   "hz": 1.57,
-   "y0": 0,
-   "y1": 1.57,
-   "walk": false
-  }
- ],
- "prop_tc_nam_phat_sang": [
-  {
-   "k": "box",
-   "x": 0.16,
-   "z": -0.26,
-   "hx": 0.79,
-   "hz": 0.7,
-   "y0": 0,
-   "y1": 0.75,
-   "walk": true
-  }
- ],
- "prop_tc_nam_phat_sang_2": [
-  {
-   "k": "box",
-   "x": -0.08,
-   "z": -0.01,
-   "hx": 0.89,
-   "hz": 0.9,
-   "y0": 0,
-   "y1": 0.66,
-   "walk": true
-  }
- ],
- "prop_tc_re_cay": [
-  {
-   "k": "box",
-   "x": -0.15,
-   "z": 0.26,
-   "hx": 2.5,
-   "hz": 2.22,
-   "y0": 0,
-   "y1": 2.63,
-   "walk": false
-  }
- ],
- "prop_tc_re_cay_2": [
-  {
-   "k": "box",
-   "x": 0.1,
-   "z": 0.14,
-   "hx": 2.11,
-   "hz": 2.02,
-   "y0": 0,
-   "y1": 2.91,
-   "walk": false
-  }
- ],
- "prop_tc_sap_hang": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.16,
-   "hx": 1.57,
-   "hz": 1.29,
-   "y0": 0,
-   "y1": 2.95,
-   "walk": false
-  }
- ],
- "prop_tc_sap_hang_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.16,
-   "hx": 1.76,
-   "hz": 1.39,
-   "y0": 0,
-   "y1": 2.95,
-   "walk": false
-  }
- ],
- "prop_tc_te_dan": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.53,
-   "hx": 2.38,
-   "hz": 2.87,
-   "y0": 0,
-   "y1": 2.16,
-   "walk": false
-  }
- ],
- "prop_tc_te_dan_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.53,
-   "hx": 2.38,
-   "hz": 2.87,
-   "y0": 0,
-   "y1": 2.16,
-   "walk": false
-  }
- ],
- "prop_tc_thung_go": [
-  {
-   "k": "box",
-   "x": -0.13,
-   "z": 0.16,
-   "hx": 1.18,
-   "hz": 0.52,
-   "y0": 0,
-   "y1": 1.32,
-   "walk": false
-  }
- ],
- "prop_tc_thung_go_2": [
-  {
-   "k": "box",
-   "x": 0.36,
-   "z": 0.05,
-   "hx": 0.72,
-   "hz": 0.41,
-   "y0": 0,
-   "y1": 1.32,
-   "walk": false
-  }
- ],
  "prop_tc_tinh_the_tim": [
   {
    "k": "box",
@@ -8466,156 +7927,6 @@
    "hz": 2.12,
    "y0": 0,
    "y1": 2.6,
-   "walk": false
-  }
- ],
- "prop_tc_tinh_the_tim_2": [
-  {
-   "k": "box",
-   "x": -0.01,
-   "z": -0.02,
-   "hx": 2.83,
-   "hz": 2.76,
-   "y0": 0,
-   "y1": 3.6,
-   "walk": false
-  }
- ],
- "prop_tc_tran_do_khac_san": [],
- "prop_tc_tran_do_khac_san_2": [],
- "prop_tc_tre": [
-  {
-   "k": "cyl",
-   "x": 0.12,
-   "z": 0.07,
-   "r": 1.56,
-   "y0": 0,
-   "y1": 6.81
-  }
- ],
- "prop_tc_tre_2": [
-  {
-   "k": "cyl",
-   "x": 0.25,
-   "z": -0.12,
-   "r": 1.8,
-   "y0": 0,
-   "y1": 7.61
-  }
- ],
- "prop_tc_trong": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.74,
-   "y0": 0,
-   "y1": 1.81
-  }
- ],
- "prop_tc_trong_2": [
-  {
-   "k": "cyl",
-   "x": 0,
-   "z": 0,
-   "r": 0.95,
-   "y0": 0,
-   "y1": 2.35
-  }
- ],
- "prop_tc_vo_ruou": [
-  {
-   "k": "box",
-   "x": -0.09,
-   "z": -0.35,
-   "hx": 0.91,
-   "hz": 0.82,
-   "y0": 0,
-   "y1": 1.36,
-   "walk": false
-  }
- ],
- "prop_tc_vo_ruou_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 1.28,
-   "hz": 0.49,
-   "y0": 0,
-   "y1": 1.43,
-   "walk": false
-  }
- ],
- "prop_tc_xe_keo": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.79,
-   "hx": 0.74,
-   "hz": 1.62,
-   "y0": 0,
-   "y1": 1.63,
-   "walk": false
-  }
- ],
- "prop_tc_xe_keo_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0.79,
-   "hx": 0.74,
-   "hz": 1.62,
-   "y0": 0,
-   "y1": 1.51,
-   "walk": false
-  }
- ],
- "prop_tc_xich_bua": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 4.38,
-   "hz": 0.04,
-   "y0": 0,
-   "y1": 3.18,
-   "walk": false
-  }
- ],
- "prop_tc_xich_bua_2": [
-  {
-   "k": "box",
-   "x": 0,
-   "z": 0,
-   "hx": 4.38,
-   "hz": 0.04,
-   "y0": 0,
-   "y1": 3.18,
-   "walk": false
-  }
- ],
- "prop_tc_xuong_cu_thu": [
-  {
-   "k": "box",
-   "x": 0.82,
-   "z": 0.07,
-   "hx": 2.64,
-   "hz": 0.75,
-   "y0": 0,
-   "y1": 1.79,
-   "walk": false
-  }
- ],
- "prop_tc_xuong_cu_thu_2": [
-  {
-   "k": "box",
-   "x": 0.82,
-   "z": 0.07,
-   "hx": 2.64,
-   "hz": 0.75,
-   "y0": 0,
-   "y1": 1.79,
    "walk": false
   }
  ],

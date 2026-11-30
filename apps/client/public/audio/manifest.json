@@ -1137,6 +1137,150 @@
         "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
         "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
       }
+    },
+    "idle_ai_nk": {
+      "src": [
+        "music/idle_ai_nk.f088b14a45.webm",
+        "music/idle_ai_nk.440d26d3ee.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Ngưng Khí",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_tc": {
+      "src": [
+        "music/idle_ai_tc.4a9d1506a8.webm",
+        "music/idle_ai_tc.398a7bc16d.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Trúc Cơ",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_kd": {
+      "src": [
+        "music/idle_ai_kd.cb410cd5c5.webm",
+        "music/idle_ai_kd.edb12dd4f5.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Kết Đan",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_chu": {
+      "src": [
+        "music/idle_ai_chu.2772130080.webm",
+        "music/idle_ai_chu.0f31c1e3de.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Chủ",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_na": {
+      "src": [
+        "music/idle_ai_na.c9e38a99aa.webm",
+        "music/idle_ai_na.c9aff5a368.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Nguyên Anh",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_ht": {
+      "src": [
+        "music/idle_ai_ht.e31c960364.webm",
+        "music/idle_ai_ht.767ffc0970.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Hóa Thần",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_ab": {
+      "src": [
+        "music/idle_ai_ab.8234999e8c.webm",
+        "music/idle_ai_ab.2078764ad9.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Anh Biến",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_vd": {
+      "src": [
+        "music/idle_ai_vd.621ba55a20.webm",
+        "music/idle_ai_vd.1e03c33fe1.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Vấn Đỉnh",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "idle_ai_dinh": {
+      "src": [
+        "music/idle_ai_dinh.478c2d17e8.webm",
+        "music/idle_ai_dinh.468334be6a.m4a"
+      ],
+      "loop": true,
+      "credit": {
+        "title": "Ải Âm Hư — Dương Thực",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "sting_idle_win": {
+      "src": [
+        "music/sting_idle_win.648e1c9878.webm",
+        "music/sting_idle_win.8f4d141cd4.m4a"
+      ],
+      "loop": false,
+      "credit": {
+        "title": "Thắng Ải",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "sting_idle_lose": {
+      "src": [
+        "music/sting_idle_lose.ab85f316c7.webm",
+        "music/sting_idle_lose.87f39c99f4.m4a"
+      ],
+      "loop": false,
+      "credit": {
+        "title": "Bại Ải",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
+    },
+    "sting_idle_wave": {
+      "src": [
+        "music/sting_idle_wave.043e5014c8.webm",
+        "music/sting_idle_wave.6e859bf9f9.m4a"
+      ],
+      "loop": false,
+      "credit": {
+        "title": "Đợt Quái Mới",
+        "by": "Đạp Thiên Lộ (original, CC0/tự soạn)",
+        "license": "CC0-1.0; tiếng nhạc cụ: soundfont GeneralUser GS v2.0.3 của S. Christian Collins (GeneralUser GS License v2.0)"
+      }
     }
   },
   "ambient": {
