@@ -159,8 +159,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.DODGE, (p, m) => this.sim.onDodge(p, m));
     on(C.ARTIFACT, (p) => this.sim.onArtifact(p));
     on(C.BONDED, (p) => this.sim.onBonded(p));
-    on(C.SPIRIT, (p, m) => this.sim.spirit.command(p, m));
-    on(C.SOUL, (p, m) => this.sim.soul.command(p, m));
     on(C.MEDITATE, (p, m) => this.sim.onMeditate(p, m));
     on(C.GATHER, (p, m) => this.sim.onGather(p, m));
     on(C.USE, (p, m) => this.sim.onUse(p, m));
@@ -187,15 +185,20 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.GM, (p, m) => this.sim.onGm(p, m));
     on(C.RESPAWN, (p) => this.onRespawn(p));
     on(C.BREAKTHROUGH, (p) => this.sim.onBreakthrough(p));
-    on(C.TRIB_SOUL, (p) => this.sim.onTribSoul(p));
-    on(C.TRIB_CLONE, (p) => this.sim.onTribClone(p));
-    on(C.CLONE, (p, m) => this.sim.onClone(p, m));
     on(C.BOTTLENECK, (p, m) => this.sim.onBottleneck(p, m));
     on(C.ROOT, (p, m) => this.sim.onChangeRoot(p, m));
     on(C.DAO, (p, m) => this.sim.onChooseDao(p, m));
     on(C.PARTY, (p, m) => parties.command(p, m));
     on(C.PORTAL, (p) => this.onPortal(p));
-    on(C.TELE, (p, m) => this.sim.tele.command(p, m));
+    // Phòng tập (profile `sandbox`) không có nguyên anh, phân thân, thần thức, Truyền Tống Trận.
+    if (!this.sim.sandbox) {
+      on(C.SPIRIT, (p, m) => this.sim.spirit.command(p, m));
+      on(C.SOUL, (p, m) => this.sim.soul.command(p, m));
+      on(C.TRIB_SOUL, (p) => this.sim.onTribSoul(p));
+      on(C.TRIB_CLONE, (p) => this.sim.onTribClone(p));
+      on(C.CLONE, (p, m) => this.sim.onClone(p, m));
+      on(C.TELE, (p, m) => this.sim.tele.command(p, m));
+    }
     on(C.MARK, (p, m) => this.markers.command(p, m));
     // Bỏ qua message lạ thay vì báo lỗi.
     this.onMessage('*', () => {});
