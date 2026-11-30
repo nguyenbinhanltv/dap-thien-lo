@@ -88,16 +88,10 @@ interface Flags {
   cinematics: boolean;
   /** `?bf=0` tắt bướm trang trí (so ảnh, đo). */
   butterflies: boolean;
-  /** `?birds=0` tắt đàn chim lượn trên Lạc Kiếm (Chân Cảnh M4): ảnh đối chứng. */
-  birds: boolean;
   /** `?hero=0` tắt viền nhân vật (hero light, C1). */
   hero: boolean;
   /** `?brk=0` tắt vật thể vỡ (vò, bia, cọc). */
   breakables: boolean;
-  /** `?scenes=0` tắt tiểu cảnh Lạc Kiếm (cổng bài, ao sen, kiếm bia, cầu treo; Chân Cảnh M1+M2): ảnh đối chứng (chỉ tắt hình; va chạm vẫn còn, ảnh có thể có tường vô hình). */
-  scenes: boolean;
-  /** `?ground=0` tắt decal mặt đất kể chuyện Lạc Kiếm (vết chân, vũng nước, gạch vỡ, ấn trận, rễ; Chân Cảnh M3): ảnh đối chứng. */
-  ground: boolean;
   /** `?isoyaw=<độ>` ghi đè hướng nhìn cố định của camera chéo (chỉ để chọn hướng đẹp nhất cho từng bản đồ). */
   isoYaw: number | null;
   /** `?vista=0` tắt "khoảnh khắc mở tầm nhìn" (camera hạ thấp khi ngự kiếm / đứng ở điểm ngắm cảnh). */
@@ -217,10 +211,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   ambient: { scope: 'diag', doc: 'id âm môi trường thử (dev)' },
   cine: { scope: 'diag', doc: '=0 tắt cảnh mở đầu/boss (công cụ đo dùng)' },
   bf: { scope: 'diag', doc: '=0 tắt bướm trang trí' },
-  birds: { scope: 'diag', doc: '=0 tắt đàn chim lượn trên Lạc Kiếm (Chân Cảnh M4)' },
   hero: { scope: 'diag', doc: '=0 tắt viền nhân vật (hero light)' },
-  ground: { scope: 'diag', doc: '=0 tắt decal mặt đất kể chuyện Lạc Kiếm (Chân Cảnh M3)' },
-  scenes: { scope: 'diag', doc: '=0 tắt HÌNH tiểu cảnh Lạc Kiếm (Chân Cảnh M1+M2); va chạm vật đặc vẫn còn (shared)' },
   brk: { scope: 'diag', doc: '=0 tắt vật thể vỡ (vò, bia, cọc)' },
   god: { scope: 'test', doc: 'bất tử (server kiểm lại, xem testParams.ts)' },
   at: { scope: 'test', doc: 'vào ở điểm đặt tên hoặc x,z (testParams.ts)' },
@@ -320,11 +311,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     ambient: q.get('ambient'),
     cinematics: !off(q.get('cine')),
     butterflies: !off(q.get('bf')),
-    birds: !off(q.get('birds')),
     hero: !off(q.get('hero')),
     breakables: !off(q.get('brk')),
-    scenes: !off(q.get('scenes')),
-    ground: !off(q.get('ground')),
   };
 }
 

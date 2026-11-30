@@ -16,3 +16,4 @@ export * from './quest';
 export * from './alchemy';
 export * from './companion';
 export * from './sect';
+export * from './gift';

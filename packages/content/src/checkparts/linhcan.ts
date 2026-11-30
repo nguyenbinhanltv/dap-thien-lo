@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 
 import { MAX_LEVEL, TRUC_CO_LEVEL, majorRealmOf, ROOT_IDS, PHA_CANH_PILL, BOTTLENECK_LEVELS, ELEMENTS, xpNeed } from '@dtl/shared';
-import { LEVEL_ASSETS, GLOSSARY, ITEM, LEVELS, MONSTER, MONSTERS, NPCS, REALMS, RECIPES, ROOTS, ORIGINS, SKILLS, t } from '../index';
+import { LEVEL_ASSETS, GLOSSARY, ITEM, LEVELS, MONSTER, MONSTERS, REALMS, RECIPES, ROOTS, ORIGINS, SKILLS, t } from '../index';
 import { originErrors, ORIGIN_GROUPS } from '@dtl/shared';
 import { checkLevel } from '../levelcheck';
 
@@ -62,8 +62,6 @@ REALMS.forEach((r, i) => {
 if (!t(`realm.${MAX_LEVEL}`).startsWith('Dương Thực') || !t(`realm.${MAX_LEVEL}`).endsWith('đại viên mãn'))
   err('cấp tối đa (TN-7) là Dương Thực đại viên mãn');
 if (!MONSTER.has('mon_tam_ma')) err('thiếu quái mon_tam_ma (bóng tâm ma của thử thách bình cảnh)');
-if (!NPCS.some((n) => n.rootChange)) err('không NPC nào đổi linh căn');
-for (const n of NPCS) if (n.rootChange) needStr(`npc.${n.id}.root`);
 // Mọi level (E1-G): bố cục, camp, tinh anh, spawn, trận truyền tống, id quái/prop — xem levelcheck.ts.
 for (const lv of Object.values(LEVELS)) for (const m of checkLevel(lv)) err(m);
 // E1-D: mỗi level khai báo asset client (levels/<id>.assets.json): mood hợp lệ, bài nhạc có tên, minimap có nền nếu khai báo.

@@ -1,9 +1,9 @@
 // Hub idle (P4): một room cho cả nhóm; chỉ chuyển tin giữa client và IdleService. Xác thực ở `onAuth` (như GameRoom).
 // Mọi tin đi qua `parseIdleMsg` + token bucket mỗi client; tin hỏng nhiều lần thì ngắt. Không có state schema: server đẩy `S.STATE`/`S.BATTLE`.
 import { Room, type Client } from 'colyseus';
-import { IDLE_C, IDLE_S, isPvpType, isSectType, parseIdleMsg, parsePvpMsg, parseSectMsg, PVP_S, ROOM_IDLE, SECT_S, type IdleErr } from '@dtl/shared';
+import { IDLE_C, IDLE_S, isPvpType, isGiftType, isSectType, GIFT_S, parseGiftMsg, parseIdleMsg, parsePvpMsg, parseSectMsg, PVP_S, ROOM_IDLE, SECT_S, type IdleErr } from '@dtl/shared';
 import { config } from '../config';
-import { idleService, pvpService, sectService } from '../idle';
+import { giftService, idleService, pvpService, sectService } from '../idle';
 import { log } from '../log';
 import { GameRoom, type JoinAuth } from './base';
 
@@ -183,11 +183,36 @@ export class IdleRoom extends Room {
     if (out.res.ok && out.view) sendState(client, d.charId);
   }
 
+  /** Tặng Lễ / Đạo Hữu: cùng token bucket và đếm tin hỏng; phản hồi qua `GIFT_S.*` cùng `reqId`. */
+  private onGift(client: Client, d: ClientData, type: string, payload: unknown): void {
+    const rid = (payload as { reqId?: unknown } | null)?.reqId;
+    const reqId = typeof rid === 'number' && Number.isInteger(rid) && rid >= 0 && rid <= 2 ** 31 - 1 ? rid : 0;
+    const res = (err: 'rate' | 'bad_msg' | 'internal'): void => client.send(GIFT_S.RES, { reqId, ok: false, err });
+    if (!this.allow(d)) {
+      this.strike(client, d);
+      return res('rate');
+    }
+    const msg = parseGiftMsg(type, payload);
+    if (!msg) {
+      this.strike(client, d);
+      return res('bad_msg');
+    }
+    if (!giftService) return res('internal');
+    const out = giftService.handle(d.charId, msg);
+    client.send(GIFT_S.RES, out.res);
+    if (out.view) client.send(GIFT_S.STATE, out.view);
+    if (out.res.ok && msg.t !== 'idle.gift.list') sendState(client, d.charId);
+  }
+
   private onClientMsg(client: Client, type: string, payload: unknown): void {
     const d = client.userData as ClientData | undefined;
     if (!d || byChar.get(d.charId) !== client) return;
     if (!type.startsWith('idle.') || type.startsWith('idle.s.')) {
       this.strike(client, d);
+      return;
+    }
+    if (isGiftType(type)) {
+      this.onGift(client, d, type, payload);
       return;
     }
     if (isSectType(type)) {

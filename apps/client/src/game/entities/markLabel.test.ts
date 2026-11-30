@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_ORDER, packMarks, type MarkRt } from '@dtl/shared';
+import { IDLE_ONLY_MARKS, MARK_ORDER, packMarks, type MarkRt } from '@dtl/shared';
 import { MARKS } from '@dtl/content';
 import { markLabelSpec, markText, markViews } from './markLabel';
 
@@ -17,8 +17,11 @@ describe('nhãn ấn trên đầu mục tiêu (VS-2c)', () => {
     expect(markText({ name: 'Mộc ấn', n: 1 })).toBe('Mộc ấn');
   });
   it('mọi ấn trong bảng đều có tên và màu hiển thị', () => {
-    expect(MARKS.map((m) => m.id)).toEqual([...MARK_ORDER]);
-    for (const m of MARKS) {
+    // ấn idle-only (Mai ấn của Tuyệt Thức Kiếm Tu) không gói vào trường `mk` của Sandbox nên không nằm trong MARK_ORDER và không có nhãn đầu mục tiêu
+    const sandbox = MARKS.filter((m) => !IDLE_ONLY_MARKS.includes(m.id));
+    expect(sandbox.map((m) => m.id)).toEqual([...MARK_ORDER]);
+    expect(MARKS.filter((m) => IDLE_ONLY_MARKS.includes(m.id)).map((m) => m.id)).toEqual([...IDLE_ONLY_MARKS]);
+    for (const m of sandbox) {
       const v = markViews(packMarks([rt(m.id, 1)], 0))[0]!;
       expect(v.name, m.id).not.toMatch(/^mark\./);
       expect(v.color, m.id).toMatch(/^#[0-9a-f]{6}$/i);

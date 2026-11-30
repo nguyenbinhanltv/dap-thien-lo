@@ -8,14 +8,11 @@ import {
   GLOSSARY,
   ITEM,
   ITEMS,
-  LEVELS,
   MONSTER,
-  NPCS,
   REALMS,
   t,
 } from '../index';
 import { LOOT, LOOT_MATS } from '../loot';
-import { terrainOf } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
 import { err } from './base';
@@ -53,19 +50,6 @@ import { needItem, needStr } from './palette';
       if (!(d.chance > 0 && d.chance <= 1 && d.min >= 1 && d.max >= d.min)) err(`loot.$mats ${d.item}: chance/min/max sai`);
     }
     for (const m of r.mons) if (MONSTER.has(m) && !LOOT.has(m)) err(`loot.$mats: quái ${m} chưa có bảng rơi`);
-  }
-}
-for (const n of NPCS) {
-  needStr(`npc.${n.id}.name`);
-  // NPC không đặt level = bản đồ thế giới cũ (đã gỡ): chỉ kiểm tọa độ khi có level.
-  const nl = n.level ? LEVELS[n.level] : undefined;
-  if (n.level && !nl) err(`npc ${n.id}: level không tồn tại ${n.level}`);
-  else if (nl && !Number.isFinite(terrainOf(nl).groundAt(n.x, n.z))) err(`npc ${n.id}: tọa độ (${n.x}, ${n.z}) ngoài bản đồ ${nl.id}`);
-  needStr(`npc.${n.id}.title`);
-  needStr(`npc.${n.id}.greet`);
-  for (const s of n.sells ?? []) {
-    needItem(s, `npc ${n.id}`);
-    if ((ITEM.get(s)?.price ?? 0) <= 0) err(`npc ${n.id}: bán vật phẩm không có giá ${s}`);
   }
 }
 for (const r of REALMS) needStr(r.key);

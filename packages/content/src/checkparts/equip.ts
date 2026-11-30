@@ -21,7 +21,7 @@ import {
   type MonsterDef,
   phaseRules,
 } from '@dtl/shared';
-import { SETS, GLOSSARY, hasString, ITEM, ITEM_SYS, ITEMS, MONSTER, MONSTERS, NPC, RECIPES, SKILLS, t } from '../index';
+import { SETS, GLOSSARY, hasString, ITEM, ITEM_SYS, ITEMS, MONSTER, MONSTERS, RECIPES, SKILLS, t } from '../index';
 import { LOOT } from '../loot';
 import { monSkillsOf } from '@dtl/shared';
 import { TRIB_DEFS } from '@dtl/shared';
@@ -534,7 +534,6 @@ if (MONSTERS.some((m) => m.ai?.chant) && !SKILLS.some((s) => s.interrupt && s.un
 for (const r of RECIPES) {
   needItem(r.output.id, `recipe ${r.id}`);
   for (const i of r.inputs) needItem(i.id, `recipe ${r.id}`);
-  if (!NPC.has(r.npc)) err(`recipe ${r.id}: npc không tồn tại ${r.npc}`);
   // Luyện rồi bán không được lời.
   const out = ITEM.get(r.output.id);
   if (out) {

@@ -14,7 +14,6 @@ import {
   ITEMS,
   LEVELS,
   MONSTERS,
-  NPC,
   POSES,
   RECIPES,
   MARK,
@@ -177,12 +176,11 @@ console.log(
       needStr(`npc.${e.npc}.name`);
       if (e.path.length < 2) err(`level ${lv.id}: escort ${e.id} cần ≥ 2 điểm`);
       if (!(e.speed > 0 && e.speed <= 6)) err(`level ${lv.id}: escort ${e.id} tốc độ ${e.speed} ngoài (0; 6] m/s`);
-      if (NPC.has(e.npc)) err(`level ${lv.id}: escort ${e.id} dùng npc ${e.npc} đang là NPC đứng thật (cần id riêng)`);
     }
   }
   for (const id of Object.keys(glossNpc)) {
-    if (!NPC.has(id) && !Object.values(LEVELS).some((lv) => lv.escorts?.some((e) => e.npc === id)))
-      err(`glossary.stationNpcs có ${id} nhưng không có NPC/escort`);
+    if (!Object.values(LEVELS).some((lv) => lv.escorts?.some((e) => e.npc === id)))
+      err(`glossary.stationNpcs có ${id} nhưng không có escort`);
     if (t(`npc.${id}.name`) !== glossNpc[id]) err(`npc ${id}: tên lệch glossary.stationNpcs`);
   }
   // Bộ có trang phục riêng (N-7: hình là model v3; áo mô-đun đã gỡ nên không còn kiểm meta nguồn từng mảnh).

@@ -84,33 +84,26 @@ import { ASSET_BASE } from '../base/assetBase';
 function TargetFrame({ below }: { below: boolean }) {
   const target = useUI((s) => s.target);
   const bossId = useUI((s) => s.boss?.id);
-  const talking = useUI((s) => s.npc !== null);
   // Boss đang chọn đã có thanh lớn ở giữa phía trên.
   if (!target || (target.boss && target.id === bossId)) return null;
-  // Đang mở bảng hội thoại/cửa hàng của NPC: tên NPC đã nằm trên tiêu đề bảng, ẩn khung mục tiêu để khỏi bị tab tiêu đề đè.
-  if (talking && target.kind === 'npc') return null;
   return (
     <div className={'frame target-frame' + (below ? ' below-boss' : '')} data-kind={target.kind}>
       <Corners />
       {target.kind !== 'player' && <Portrait id={target.def} className="frame-portrait" />}
       <div className="frame-head">
         <span className="frame-name">{target.name}</span>
-        {target.kind !== 'npc' && (
-          <span className="frame-realm">{target.kind === 'mon' ? t('ui.level_short', { n: target.level }) : realmName(target.level)}</span>
-        )}
+        <span className="frame-realm">{target.kind === 'mon' ? t('ui.level_short', { n: target.level }) : realmName(target.level)}</span>
       </div>
-      {target.kind !== 'npc' && (
-        <ProgressBar
-          key={target.id}
-          cls={'hp ' + (target.kind === 'player' ? 'ally' : 'enemy')}
-          value={target.hp}
-          max={target.mhp}
-          text={`${target.hp} / ${target.mhp}`}
-          segs={4}
-          trail
-          label={t('ui.hp')}
-        />
-      )}
+      <ProgressBar
+        key={target.id}
+        cls={'hp ' + (target.kind === 'player' ? 'ally' : 'enemy')}
+        value={target.hp}
+        max={target.mhp}
+        text={`${target.hp} / ${target.mhp}`}
+        segs={4}
+        trail
+        label={t('ui.hp')}
+      />
       {target.cast && <TargetCastBar cast={target.cast} />}
       <MarkChips mk={target.mk} />
     </div>
@@ -484,7 +477,6 @@ function Corner() {
 
 export function Hud() {
   const hint = useUI((s) => s.hint);
-  const npc = useUI((s) => s.npc);
   const hasBoss = useUI((s) => s.boss !== null);
   const chapter = useUI((s) => s.chapter);
   const bossLine = useUI((s) => s.bossLine);
@@ -536,7 +528,7 @@ export function Hud() {
       <TrialBanner />
       <BagWarn />
       <Recap />
-      {hint && !npc && <div className="hint">{hint}</div>}
+      {hint && <div className="hint">{hint}</div>}
       <CastBar />
       <SkillBanner />
       {mode === 'touch' ? <TouchControls /> : <SkillCluster layout={skillLayout} utility={<UtilityRow bar={skillLayout === 'bar'} />} />}

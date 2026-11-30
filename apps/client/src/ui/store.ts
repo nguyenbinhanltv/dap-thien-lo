@@ -14,7 +14,7 @@ import type {
   SpiritHit,
   WardrobeMsg,
 } from '@dtl/shared';
-import { duckHold, sfx } from '../game/audio/audio';
+import { sfx } from '../game/audio/audio';
 import { readPct } from '../game/camera/shake';
 import {
   auraCombatOf,
@@ -47,7 +47,7 @@ import {
 
 export interface TargetInfo {
   id: string;
-  kind: 'mon' | 'npc' | 'player';
+  kind: 'mon' | 'player';
   name: string;
   /** id quái hoặc NPC: chọn chân dung (Portrait). */
   def?: string;
@@ -178,7 +178,6 @@ export interface DebugPerf {
   textures: number;
   players: number;
   monsters: number;
-  npcs: number;
   /** Số thực thể đang vẽ ở từng mức LOD và số ngoài khung nhìn. */
   lod: number[];
   offscreen: number;
@@ -286,7 +285,6 @@ interface UIState {
   cine: CineState | null;
   /** Cửa sổ đang mở (TD-B): nhiều cái cùng lúc, `z` lớn nhất nằm trên cùng. */
   windows: WinState[];
-  npc: string | null;
   hint: string;
   x: number;
   y: number;
@@ -408,7 +406,6 @@ export const useUI = create<UIState>(() => ({
   chapter: null,
   cine: null,
   windows: [],
-  npc: null,
   hint: '',
   x: 0,
   y: 0,
@@ -498,9 +495,9 @@ export function pushToast(text: string, type = 'info'): void {
   setTimeout(() => useUI.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 3200);
 }
 
-/** Mở một cửa sổ (đã mở thì đưa lên trên). Mở cửa sổ tắt hội thoại NPC như trước. Nhân vật và Tủ ngoại trang loại trừ nhau (`withoutPreviewPeer`). */
+/** Mở một cửa sổ (đã mở thì đưa lên trên). Nhân vật và Tủ ngoại trang loại trừ nhau (`withoutPreviewPeer`). */
 export function openPanel(p: Panel): void {
-  useUI.setState((s) => ({ windows: openWindow(withoutPreviewPeer(s.windows, p), p, viewportFor(p), loadSavedPos(p)).list, npc: null }));
+  useUI.setState((s) => ({ windows: openWindow(withoutPreviewPeer(s.windows, p), p, viewportFor(p), loadSavedPos(p)).list }));
 }
 
 export function closePanel(p: Panel): void {
@@ -567,12 +564,10 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// Mở/đóng bảng hay hội thoại NPC (bằng phím, nút hay nút đóng): tiếng giở/gấp sách.
+// Mở/đóng bảng (bằng phím, nút hay nút đóng): tiếng giở/gấp sách.
 useUI.subscribe((s, prev) => {
-  // Hội thoại NPC: hạ nhạc nền suốt lúc nói chuyện (D2).
-  if (!!s.npc !== !!prev.npc) duckHold('npc', s.npc ? 0.35 : 0);
-  const now = s.windows.length ? 'w' : s.npc;
-  const was = prev.windows.length ? 'w' : prev.npc;
+  const now = s.windows.length > 0;
+  const was = prev.windows.length > 0;
   if (now === was) return;
   if (now) sfx('ui_open', 0.8);
   else sfx('ui_close', 0.8);

@@ -35,12 +35,12 @@ export const TM_ACCENT_DEFAULT = THUYMAC.verdigris;
 /** Tỉ lệ giữ sắc nhấn trên thang xám (0 = xám thuần). */
 export const TM_INK_SAT = 0.38;
 /** Biên bậc trên thang 0..1 (mực | xám lục | loang | giấy) và độ mềm. */
-export const TM_INK_EDGES = [0.2, 0.42, 0.7] as const;
+export const TM_INK_EDGES = [0.3, 0.5, 0.66] as const;
 /** Ánh xạ độ sáng (sau gamma ≈ 0,45) → thang mực: [LO, HI] kéo giãn, rồi nhân GAIN (<1) để thân trên giấy sáng luôn tối hơn nền; giấy chỉ ở điểm sáng nhất. */
 export const TM_INK_LO = 0.16;
 export const TM_INK_HI = 1.0;
-export const TM_INK_GAIN = 0.86;
-export const TM_INK_SOFT = 0.04;
+export const TM_INK_GAIN = 0.98;
+export const TM_INK_SOFT = 0.05;
 /** Mực đậm hơn cho Ải Chủ (trừ vào thang sáng). */
 export const TM_RANK_SHIFT: Readonly<Record<TmRank, number>> = { normal: 0, elite: 0.02, boss: 0.12 };
 
@@ -111,17 +111,19 @@ const fibre = (u: N): N => vnoise(u.mul(9)).mul(0.55).add(vnoise(u.mul(37)).mul(
  * Còn "mực" hay đã tan: gộp (a) chân tan thành loang (20% dưới thân, theo nhiễu) và (b) ngưỡng tan của vào/chết (từ đỉnh xuống).
  * Trả `{ alive 0|1, edge 0..1 (rìa tan, 1 sát ngưỡng), gold 0..1, foot 0..1 (1 = nguyên màu, 0 = loang chân) }`.
  */
-function inkAlive(u: N): { alive: N; edge: N; gold: N; foot: N } {
+function inkAlive(u: N): { alive: N; edge: N; gold: N; foot: N; dis: N; footAlive: N } {
   const hgt = tmInkU.h.max(0.2);
   const hf = positionWorld.y.sub(tmInkU.y).div(hgt);
-  const foot = hf.div(0.2).clamp(0, 1);
-  const footAlive = step(vnoise(u.mul(11)).mul(0.9), foot);
+  // Thân dưới/đuôi tan thành khói: vùng tan cao 60% thân, ngưỡng theo nhiễu kéo dọc (vệt cọ khô), càng thấp càng thưa.
+  const foot = hf.div(0.6).clamp(0, 1);
+  const streak = vnoise(vec2(u.x.mul(26), u.y.mul(3.5)).add(vnoise(u.mul(4)).mul(2)));
+  const footAlive = step(streak.mul(0.95), foot.pow(0.85));
   const n = fibre(u).mul(0.55).add(float(1).sub(hf.clamp(0, 1)).mul(0.45));
   const d = tmInkU.d;
   const alive = smoothstep(d.sub(0.06), d, n);
   const gold = alive.mul(float(1).sub(smoothstep(d, d.add(0.06), n))).mul(step(0.001, d));
   const edge = float(1).sub(smoothstep(d, d.add(0.14), n)).mul(step(0.001, d));
-  return { alive: step(0.5, alive).mul(footAlive), edge, gold, foot };
+  return { alive: step(0.5, alive).mul(footAlive), edge, gold, foot, dis: step(0.5, alive), footAlive };
 }
 
 /**
@@ -139,17 +141,23 @@ export function toonBandsInk(m: THREE.MeshStandardNodeMaterial, opts: { elem?: s
   const t0 = luminance(lit).max(0).pow(0.45).sub(TM_INK_LO).div(TM_INK_HI - TM_INK_LO).clamp(0, 1).mul(TM_INK_GAIN);
   const brush = vnoise(u.mul(18)).mul(0.6).add(vnoise(u.mul(53)).mul(0.4));
   const grain = vnoise(screenCoordinate.xy.mul(0.9));
-  const t = t0.add(brush.sub(0.5).mul(0.2)).add(grain.sub(0.5).mul(0.05)).sub(TM_RANK_SHIFT[rank]);
+  const t1 = smoothstep(0.12, 0.88, t0); // đường cong S: đẩy tối về mực, sáng về giấy, ít trung gian
+  const t = t1.add(brush.sub(0.5).mul(0.2)).add(grain.sub(0.5).mul(0.05)).sub(TM_RANK_SHIFT[rank]);
   const s1 = smoothstep(TM_INK_EDGES[0] - TM_INK_SOFT, TM_INK_EDGES[0] + TM_INK_SOFT, t);
   const s2 = smoothstep(TM_INK_EDGES[1] - TM_INK_SOFT, TM_INK_EDGES[1] + TM_INK_SOFT, t);
   const s3 = smoothstep(TM_INK_EDGES[2] - TM_INK_SOFT, TM_INK_EDGES[2] + TM_INK_SOFT, t);
-  let c: N = mix(mix(mix(INK_C, MID_C, s1), WASH_C, s2), PAPER_C, s3);
+  let c: N = mix(mix(mix(INK_C, mix(INK_C, MID_C, 0.4), s1), WASH_C, s2), PAPER_C, s3);
   const gray = luminance(c);
   c = mix(c, gray.mul(accNorm), TM_INK_SAT);
   if (rank === 'boss') {
     // Loang đậm: nhiễu thấp tần phủ mực lên các bậc tối/giữa.
     const low = smoothstep(0.35, 0.8, vnoise(u.mul(3.5)));
     c = mix(c, INK_C, low.mul(float(1).sub(s3)).mul(0.45));
+  }
+  if (rank === 'boss') {
+    // Điểm nhấn kim tuyến lấp lánh trên chỗ sáng (không đỏ): hạt thưa theo nhiễu mịn.
+    const fleck = step(0.9, vnoise(u.mul(46))).mul(smoothstep(0.45, 0.7, t));
+    c = mix(c, GOLD_C, fleck.mul(0.85));
   }
   if (rank === 'elite') {
     // Đường kim tuyến mảnh sát rìa hình bóng.
@@ -159,7 +167,7 @@ export function toonBandsInk(m: THREE.MeshStandardNodeMaterial, opts: { elem?: s
   }
   const a = inkAlive(u);
   // Chân tan thành loang; rìa đang tan sẫm mực + đường kim tuyến mảnh.
-  c = mix(WASH_C, c, a.foot);
+  c = mix(mix(WASH_C, INK_C, 0.25), c, smoothstep(0.0, 0.75, a.foot));
   c = mix(c, INK_C, a.edge.mul(0.85));
   c = mix(c, GOLD_C, a.gold.mul(0.6));
   m.outputNode = vec4(c, output.a);
@@ -176,18 +184,21 @@ export function createInkHullMaterialTm(inkW: N, inkColor: N): THREE.MeshStandar
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.BackSide, fog: false });
   m.lights = false;
   const u = uv();
-  const wv = mix(float(0.45), float(1.5), vnoise(u.mul(7)));
+  const wv = mix(float(0.2), float(2.2), smoothstep(0.25, 0.75, vnoise(u.mul(5))));
   // Ải Chủ: khói mực — viền phồng dày mỏng theo nhiễu trôi theo thời gian, rách thành sợi (cùng một draw call).
   const drift = vnoise(u.mul(5).add(vec2(time.mul(0.15), time.mul(-0.45))));
-  const puff = float(1).add(tmInkU.smoke.mul(drift).mul(3.2));
+  const puff = float(1).add(tmInkU.smoke.mul(drift).mul(5.5));
   m.positionNode = positionLocal.add(normalLocal.mul(inkW.mul(wv).mul(puff)));
   m.colorNode = inkColor;
   m.emissiveNode = vec3(0, 0, 0);
   // Chỉ viền mực thường (tối) mới đứt; viền trạng thái (vàng/lam/đỏ thẫm) và Phân Ảnh (xám sáng) giữ liền để đọc.
   const normalInk = step(luminance(inkColor), 0.06);
-  const keep = float(1).sub(normalInk.mul(step(vnoise(u.mul(23).add(vec2(3.7, 1.3))), 0.14)));
+  const keep = float(1).sub(normalInk.mul(step(vnoise(u.mul(17).add(vec2(3.7, 1.3))), 0.27)));
   const wisp = float(1).sub(tmInkU.smoke.mul(step(vnoise(u.mul(13).add(vec2(time.mul(0.3), 0))), 0.38)));
-  m.opacityNode = keep.mul(wisp).mul(inkAlive(u).alive);
+  // Phần thân dưới đã tan: viền còn lại vài sợi khói mực treo lơ lửng, trôi chậm (sợi dọc theo nhiễu kéo dài).
+  const a = inkAlive(u);
+  const strands = step(0.62, vnoise(vec2(u.x.mul(40), u.y.mul(2.5).sub(time.mul(0.3))))).mul(float(1).sub(a.foot));
+  m.opacityNode = keep.mul(wisp).mul(a.dis).mul(a.footAlive.max(strands));
   m.alphaTest = 0.5;
   return m;
 }

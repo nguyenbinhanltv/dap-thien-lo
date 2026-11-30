@@ -207,3 +207,25 @@ describe('thưởng mùa và bảng Tháp (server)', () => {
     expect(bare.handle(1, { t: IDLE_C.TOWER_BOARD, reqId: 1 }).towerBoard).toEqual([]);
   });
 });
+
+describe('hướng đặc biệt Tuyệt Thức Kiếm Tu (Lâm Thồn)', () => {
+  it('cấp < 30 bị từ chối; đủ cấp nhận được, giữ tiến trình, về Pháp Lệnh mẫu, một chiều; nhận lại báo same_path', () => {
+    const { svc, store } = mk();
+    svc.join(1);
+    const send = (path: string) => svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path });
+    const st = () => store.states.get(1) as IdleCharState;
+    expect(send('tuyet_thuc').res).toMatchObject({ ok: false, err: 'level' });
+    const live = svc.sessions.get(1)!.st;
+    live.level = 30;
+    live.linhThach = 777;
+    live.tactics = [{ slot: 0, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }];
+    expect(send('tuyet_thuc').res?.ok).toBe(true);
+    expect(st()).toMatchObject({ path: 'tuyet_thuc', level: 30, linhThach: 777, tactics: [] });
+    expect(send('tuyet_thuc').res).toMatchObject({ ok: false, err: 'same_path' });
+    // một chiều: hướng thường vẫn khóa vì nhân vật không còn mới
+    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'path_locked' });
+    // chạy được trận với hướng đặc biệt (build tham chiếu + nội tại + Pháp Lệnh mẫu)
+    const farm = svc.handle(1, { t: IDLE_C.FARM_START, reqId: rid++, stage: 'ai_nk_1', tier: 1 });
+    expect(farm.res?.ok).toBe(true);
+  });
+});

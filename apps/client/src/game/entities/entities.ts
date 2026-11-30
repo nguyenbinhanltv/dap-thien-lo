@@ -21,7 +21,7 @@ import {
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
-import { APPEARANCE, SET, MONSTER, NPCS, t, pathOf as PATH_OF_METHOD } from '@dtl/content';
+import { APPEARANCE, SET, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
 import { tpPathOf } from '../character/pathTp';
 import { BRAWLER_WEAPON } from '../character/brawlerGear';
 import { giantScale, stepGiant } from './giant';
@@ -35,16 +35,16 @@ import { bodyClassOf, COTHAN_METHOD, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PL
 import { type Body, solveSeparation } from './separation';
 import { hashName as hashStr } from '@dtl/shared';
 import { LABELS, type Label } from './labelBatch';
-import { buildNode, disposeLabel, makeLabel } from '../core/models';
+import { buildNode } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
 import { beginFeetFrame } from '../character/mannequinFeet';
 import { MonsterSkins } from '../character/monsterSkins';
-import { NPC_SKINS, NpcSkins } from '../character/npcSkins';
 import { type PlayerLook, PlayerSkins } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
 import { InkHulls, inkStateOf } from '../character/inkHull';
+import { InkPools } from '../character/inkPools';
 import { TM_DISSOLVE_MAX, tmDissolveOf, type TmInkState } from '../../render/style/thuymac/actorInk';
 import { FLAGS } from '../../base/flags';
 import type { StopPair } from '../combat/hitjuice';
@@ -74,45 +74,7 @@ function angleLerp(a: number, b: number, k: number): number {
   return a + d * k;
 }
 
-interface NpcVis {
-  id: string;
-  color: string;
-  yaw: number;
-  model: CharacterView;
-  /** Asset NPC đang nạp: đang dùng model khối, nạp xong thì đổi. */
-  skinPending: boolean;
-  label: Label;
-  marker: THREE.Sprite;
-  /** Độ cao dấu ! / ? (theo chiều cao model). */
-  markerY: number;
-  x: number;
-  y: number;
-  z: number;
-  /** Người đồng hành hộ tống (E2-H): đích từ server, vẽ trượt tới đó. */
-  tx?: number;
-  tz?: number;
-  /** Id NPC mượn model (người đồng hành; `id` là id tuyến hộ tống). */
-  npc?: string;
-}
-
-function makeMarker(ch: string, color: string): THREE.Texture {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const g = cv.getContext('2d')!;
-  g.font = '900 110px Georgia, serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.lineWidth = 10;
-  g.strokeStyle = 'rgba(20,14,4,0.9)';
-  g.strokeText(ch, 64, 68);
-  g.fillStyle = color;
-  g.fillText(ch, 64, 68);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-type PickResult = { kind: 'mon' | 'npc' | 'node' | 'player'; id: string } | null;
+type PickResult = { kind: 'mon' | 'node' | 'player'; id: string } | null;
 
 const _v = new THREE.Vector3();
 const _frustum = new THREE.Frustum();
@@ -189,10 +151,11 @@ export class EntityManager {
   private heroGhosts = new HeroGhosts();
   /** Viền mực Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
   private inkHulls = FLAGS.da ? new InkHulls() : null;
+  /** Đốm loang dưới chân quái (Thủy Mặc, quái mực): 1 draw call cho cả bầy. */
+  private inkPools = FLAGS.tmActor2 ? new InkPools() : null;
   private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
-  npcs: NpcVis[] = [];
   ring: THREE.Mesh;
   /** Công khai cho phòng thử (`__vfxlab.tags`). */
   readonly bars = new HeadBars();
@@ -200,9 +163,6 @@ export class EntityManager {
   tagsHidden = false;
   /** Boss đang có thanh máu lớn trên HUD (engine đặt mỗi lần đồng bộ HUD): bảng tên 3D của nó ẩn đi. */
   hudBossId = '';
-  private markerNew = makeMarker('!', '#ffd84a');
-  private markerDone = makeMarker('?', '#ffd84a');
-  private markerWait = makeMarker('?', '#9aa3ad');
   private time = 0;
   /** Nghe sự kiện chiêu của mọi người chơi trong tầm (K-4): `sid`, sự kiện (windup/hit/recovery/cancel/end). */
   onSkillEvent: ((sid: string, e: SkillEvent) => void) | null = null;
@@ -226,20 +186,6 @@ export class EntityManager {
 
   /** Ngoại hình của mình: bóng tâm ma dựng theo đây (chỉ người độ mới thấy gần, và là bóng của chính mình). */
   private localLook: PlayerLook = { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye, self: true };
-  /** Dựng model NPC (có xương theo id dữ liệu hoặc khối dự phòng). */
-  private npcSkins = new NpcSkins();
-
-  /** NPC có `look` (E3-H) dùng model nhân vật nền nhuộm kênh vải; còn lại dùng model NPC riêng. */
-  private npcModel(id: string, robe: string): CharacterView {
-    const look = NPC_SKINS[id]?.look;
-    return look ? this.playerSkins.createNpc(look) : this.npcSkins.create(id, robe);
-  }
-
-  private npcPending(id: string): boolean {
-    const look = NPC_SKINS[id]?.look;
-    return look ? this.playerSkins.npcPending(look.g) : this.npcSkins.pending(id);
-  }
-  hasNpcs: boolean;
   private gates: Gate[];
   /** Camera để chọn LOD theo khoảng cách nhìn và cắt mixer ngoài khung nhìn (engine gán). */
   camera: THREE.Camera | null = null;
@@ -259,37 +205,7 @@ export class EntityManager {
     };
     // Boss model xương của màn này (bí cảnh, Hàn Giao ở thế giới): nạp ngay khi vào room; boss màn khác không nạp.
     this.skins.preloadLazy(levelId);
-    // `hasNpcs` chỉ còn nghĩa "đây là thế giới Vân Lam" (cổng bí cảnh Kiếm Trủng); NPC dựng ở mọi level theo `NpcDef.level` (E2-H).
-    this.hasNpcs = levelId === 'van_lam';
     this.gates = gatesOf(levelId);
-    const here = NPCS.filter((n) => (n.level ?? 'van_lam') === levelId);
-    if (here.length) {
-      this.npcSkins.preload();
-      for (const n of here) {
-        const label = makeLabel(t(`npc.${n.id}.name`), '#ffe9a8', t(`npc.${n.id}.title`), '#e8d6a0');
-        label.priority = 2;
-        const marker = new THREE.Sprite(
-          new THREE.SpriteMaterial({ map: this.markerNew, transparent: true, depthWrite: false, fog: false }),
-        );
-        marker.scale.set(0.9, 0.9, 1);
-        marker.visible = false;
-        const npc: NpcVis = {
-          id: n.id,
-          color: n.color,
-          yaw: n.yaw,
-          model: this.npcModel(n.id, n.color),
-          skinPending: this.npcPending(n.id),
-          label,
-          marker,
-          markerY: 0,
-          x: n.x,
-          y: groundAt(n.x, n.z),
-          z: n.z,
-        };
-        this.placeNpc(npc);
-        this.npcs.push(npc);
-      }
-    }
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.85, 1.05, 40),
       new THREE.MeshBasicMaterial({
@@ -355,19 +271,6 @@ export class EntityManager {
       ring.add(f.x, v.y, f.z);
     }
     ring.end();
-  }
-
-  /** Gắn model NPC vào cảnh: vị trí, hướng theo dữ liệu, nhãn và dấu nhiệm vụ theo chiều cao model. */
-  private placeNpc(n: NpcVis): void {
-    const root = n.model.root;
-    root.position.set(n.x, n.y, n.z);
-    root.rotation.y = n.yaw;
-    // Model khối: nhãn 2,6, dấu 3,5 như cũ; model có xương (1,65–1,75 m) hạ theo chiều cao.
-    n.label.position.y = Math.min(2.6, n.model.height + 0.7);
-    n.markerY = n.label.position.y + 0.9;
-    n.marker.position.y = n.markerY;
-    root.add(n.label, n.marker);
-    this.group.add(root);
   }
 
   update(
@@ -543,6 +446,7 @@ export class EntityManager {
     }
 
     // ----- quái -----
+    this.inkPools?.begin();
     view.monsters.forEach((s, id) => {
       let v = this.monsters.get(id);
       const d2 = (s.x - local.x) ** 2 + (s.z - local.z) ** 2;
@@ -626,6 +530,10 @@ export class EntityManager {
         ink.y = v.model.root.position.y;
         ink.h = Math.max(0.5, v.model.height);
         ink.smoke = v.model.def.boss ? 1 : 0;
+        if (this.inkPools && ink.d < 0.9 * TM_DISSOLVE_MAX) {
+          if (!this.inkPools.mesh.parent) this.group.add(this.inkPools.mesh);
+          this.inkPools.add(v.x, v.y, v.z, (v.model.def.scale ?? 1) * (v.model.def.boss ? 1.5 : 1.0) * 0.8, hashStr(id) % 6);
+        }
         // Bóng đổ xám dưới chân bỏ: chân đã tan thành loang (shader), bóng chỉ làm bẩn nền giấy. Quét lại mỗi 0,5 s vì lưới nạp bất đồng bộ.
         if (ink.age - ((ink as TmInkState & { shAt?: number }).shAt ?? -1) > 0.5) {
           (ink as TmInkState & { shAt?: number }).shAt = ink.age;
@@ -667,6 +575,7 @@ export class EntityManager {
       if (v.label) v.label.visible = !dead && !hidden && named && d2 < 70 * 70 && id !== this.hudBossId;
       v.wasAttack = s.st === MS_ATTACK;
     });
+    this.inkPools?.end();
     for (const [id, v] of this.monsters) {
       if (!view.monsters.has(id)) {
         this.group.remove(v.model.root);
@@ -701,30 +610,6 @@ export class EntityManager {
       }
     });
 
-    // ----- NPC -----
-    for (const n of this.npcs) {
-      if (n.skinPending && !this.npcPending(n.id)) {
-        n.skinPending = false;
-        const next = this.npcModel(n.id, n.color);
-        if (next.constructor !== n.model.constructor) {
-          n.model.root.remove(n.label, n.marker);
-          n.model.root.removeFromParent();
-          n.model.dispose();
-          n.model = next;
-          this.placeNpc(n);
-        } else next.dispose();
-      }
-      // Độ cao theo địa hình của level đang hiển thị: NPC dựng khi vào room, lúc đó địa hình level mới có thể chưa nạp xong (Đoạn Mạch).
-      const gy = groundAt(n.x, n.z);
-      if (gy !== n.y) {
-        n.y = gy;
-        n.model.root.position.y = gy;
-      }
-      // LOD/bóng/nhịp mixer của NPC có xương do applyLodBudget quyết định (theo camera, chung suất LOD0).
-      n.model.update(dt, { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false });
-      if (n.marker.visible) n.marker.position.y = n.markerY + Math.sin(this.time * 3) * 0.12;
-    }
-
     bars.end();
     this.applyLodBudget(local, targetId);
     // Cắt cảnh (B6): ẩn cả thanh máu lẫn nhãn tên trên đầu, vì chúng nằm trong cảnh 3D chứ không thuộc lớp HUD.
@@ -733,27 +618,24 @@ export class EntityManager {
       for (const v of this.players.values()) v.label.visible = false;
       for (const v of this.monsters.values()) if (v.label) v.label.visible = false;
     }
-    // Nhãn NPC không có chỗ nào khác đặt lại (luôn hiện), nên gán theo cờ mỗi khung để hiện lại khi hết cảnh.
-    for (const n of this.npcs) n.label.visible = !this.tagsHidden;
-    const tgtLabel = this.monsters.get(targetId)?.label ?? this.players.get(targetId)?.label ?? this.npcs.find((n) => n.id === targetId)?.label ?? null;
+    const tgtLabel = this.monsters.get(targetId)?.label ?? this.players.get(targetId)?.label ?? null;
     LABELS.update(this.camera, tgtLabel);
 
     // ----- vòng chọn mục tiêu -----
     const tm = this.monsters.get(targetId);
     const tp = this.players.get(targetId);
-    const tn = this.npcs.find((n) => n.id === targetId);
     if (tm && tm.s.st !== MS_DEAD) {
       this.ring.visible = true;
       const sc = tm.model.def.scale * (tm.model.def.boss ? 1.6 : 1.1);
       this.ring.scale.setScalar(sc * (1 + Math.sin(this.time * 5) * 0.05));
       this.ring.position.set(tm.x, tm.y + 0.15, tm.z);
       (this.ring.material as THREE.MeshBasicMaterial).color.set(0xff5a4a);
-    } else if (tp || tn) {
-      const p = tp ?? tn!;
+    } else if (tp) {
+      const p = tp;
       this.ring.visible = true;
       this.ring.scale.setScalar(0.8);
       this.ring.position.set(p.x, p.y + 0.12, p.z);
-      (this.ring.material as THREE.MeshBasicMaterial).color.set(tn ? 0xffd84a : 0x6fd0ff);
+      (this.ring.material as THREE.MeshBasicMaterial).color.set(0x6fd0ff);
     } else {
       this.ring.visible = false;
     }
@@ -782,7 +664,6 @@ export class EntityManager {
       n++;
     };
     for (const v of this.players.values()) put(v.x, v.z, PLAYER_BODY_RADIUS, true, null);
-    for (const npc of this.npcs) put(npc.x, npc.z, PLAYER_BODY_RADIUS, true, null);
     for (const v of this.monsters.values()) {
       if (v.s.st === MS_DEAD) {
         v.sepX *= 0.9;
@@ -840,8 +721,6 @@ export class EntityManager {
     };
     for (const [sid, v] of this.players) add(v.model, sid === this.mySid, v.label, sid === targetId);
     for (const [id, v] of this.monsters) add(v.model, false, v.label, id === targetId, true);
-    // NPC có model xương (khi có) cũng vào chung suất LOD0; model khối thì bỏ qua. Nhãn NPC luôn hiện.
-    for (const npc of this.npcs) add(npc.model as CharacterView, false);
     list.length = n;
     // Mình trước, rồi trong khung nhìn theo gần → xa.
     list.sort((a, b) => (a.local !== b.local ? (a.local ? -1 : 1) : a.inView !== b.inView ? (a.inView ? -1 : 1) : a.d - b.d));
@@ -1022,7 +901,7 @@ export class EntityManager {
   pick(mx: number, my: number, w: number, h: number, camera: THREE.Camera, aim = 26): PickResult {
     let best: PickResult = null;
     let bestScore = 1e9;
-    const test = (kind: 'mon' | 'npc' | 'node' | 'player', id: string, x: number, y: number, z: number, radius: number) => {
+    const test = (kind: 'mon' | 'node' | 'player', id: string, x: number, y: number, z: number, radius: number) => {
       _v.set(x, y, z).project(camera);
       if (_v.z > 1 || _v.z < -1) return;
       const sx = (_v.x * 0.5 + 0.5) * w;
@@ -1042,7 +921,6 @@ export class EntityManager {
       if (m.s.st === MS_DEAD) continue;
       test('mon', id, m.x, m.y + m.model.height * 0.5, m.z, m.model.height * 0.6);
     }
-    for (const n of this.npcs) test('npc', n.id, n.x, n.y + 1.1, n.z, 1.1);
     for (const [id, g] of this.nodes) if (g.visible) test('node', id, g.position.x, g.position.y + 0.5, g.position.z, 0.7);
     for (const [sid, p] of this.players) {
       if (sid === this.mySid) continue;
@@ -1051,13 +929,9 @@ export class EntityManager {
     return best;
   }
 
-  /** Thứ có thể tương tác gần nhất (NPC, cây thuốc, cổng bí cảnh). */
-  nearestInteractable(x: number, y: number, z: number): { kind: 'npc' | 'node' | 'portal'; id: string; dist: number; to?: string } | null {
-    let best: { kind: 'npc' | 'node' | 'portal'; id: string; dist: number; to?: string } | null = null;
-    for (const n of this.npcs) {
-      const d = Math.hypot(n.x - x, n.z - z);
-      if (d < 7 && (!best || d < best.dist)) best = { kind: 'npc', id: n.id, dist: d };
-    }
+  /** Thứ có thể tương tác gần nhất (cây thuốc, cổng bí cảnh). */
+  nearestInteractable(x: number, y: number, z: number): { kind: 'node' | 'portal'; id: string; dist: number; to?: string } | null {
+    let best: { kind: 'node' | 'portal'; id: string; dist: number; to?: string } | null = null;
     for (const [id, g] of this.nodes) {
       if (!g.visible) continue;
       const d = Math.hypot(g.position.x - x, g.position.z - z);
@@ -1116,20 +990,12 @@ export class EntityManager {
   dispose(): void {
     this.heroGhosts.dispose();
     this.inkHulls?.dispose();
+    this.inkPools?.dispose();
     this.heroRing.dispose();
     for (const v of this.players.values()) v.dispose();
     for (const v of this.monsters.values()) v.dispose();
     this.skins.dispose();
     this.playerSkins.dispose();
-    for (const n of this.npcs) {
-      disposeLabel(n.label);
-      n.marker.material.dispose();
-      n.model.dispose();
-    }
-    this.npcSkins.dispose();
-    this.markerNew.dispose();
-    this.markerDone.dispose();
-    this.markerWait.dispose();
     this.bars.dispose();
     LABELS.mesh.removeFromParent();
     this.group.removeFromParent();

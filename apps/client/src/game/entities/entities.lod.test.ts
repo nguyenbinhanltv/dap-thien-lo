@@ -3,10 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { APPEARANCE } from '@dtl/content';
+import { APPEARANCE, MONSTER } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, type SkinnedPlayer } from '../character/playerSkins';
-import { NpcSkins } from '../character/npcSkins';
 import { MonsterSkins } from '../character/monsterSkins';
 import type { SkinnedCharacter } from '../character/skinned';
 import { groundAt, MS_IDLE } from '@dtl/shared';
@@ -167,18 +166,15 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     expect(old.minLod.every((x) => x === 0)).toBe(true);
   });
 
-  it('NPC và quái có xương cũng đi qua suất LOD: ngoài khung nhìn không chạy mixer', async () => {
+  it('quái có xương cũng đi qua suất LOD: ngoài khung nhìn không chạy mixer', async () => {
     const em = new EntityManager(new THREE.Scene(), 'me', 'van_lam');
     const cache = testCache();
-    const npcSkins = new NpcSkins(cache, false);
-    npcSkins.preload();
     const monSkins = new MonsterSkins(cache, false);
     monSkins.preload();
-    for (let i = 0; i < 500 && ['npc_chuong_mon', 'npc_duoc_su', 'npc_thiet_lao'].some((id) => npcSkins.pending(id)); i++)
-      await new Promise((r) => setTimeout(r, 10));
+    for (let i = 0; i < 500 && monSkins.pending(MONSTER.get('mon_soi_xam')!); i++) await new Promise((r) => setTimeout(r, 10));
     await new Promise((r) => setTimeout(r, 50));
-    Object.assign(em as unknown as Record<string, unknown>, { npcSkins, skins: monSkins });
-    // Camera giữa sân nhìn về Chính điện (-z): chưởng môn trước mặt; dược sư, Thiết lão ở hai bên ngoài khung nhìn.
+    Object.assign(em as unknown as Record<string, unknown>, { skins: monSkins });
+    // Camera nhìn về -z: quái m_front trước mặt, m_behind sau lưng ngoài khung nhìn.
     const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 9000);
     const gy = groundAt(2048, 2100);
     cam.position.set(2048, gy + 2, 2100);
@@ -197,12 +193,8 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     };
     const local = { x: 2048, y: groundAt(2048, 2095), z: 2095, yaw: 0, speed: 0, airborne: false };
     for (let i = 0; i < 3; i++) em.update(1 / 60, view, local, '', 1);
-    const npc = (id: string) => em.npcs.find((n) => n.id === id)!.model as unknown as SkinnedCharacter;
     const monster = (id: string) => em.monsters.get(id)!.model as unknown as SkinnedCharacter;
     const cases = [
-      { m: npc('npc_chuong_mon'), moves: true },
-      { m: npc('npc_duoc_su'), moves: false },
-      { m: npc('npc_thiet_lao'), moves: false },
       { m: monster('m_front'), moves: true },
       { m: monster('m_behind'), moves: false },
     ];
@@ -216,20 +208,6 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
       if (c.moves) expect((t - t0[i]! + dur) % dur).toBeGreaterThan(0);
       else expect(t).toBe(t0[i]);
     });
-    em.dispose();
-  });
-
-  it('nhãn NPC ẩn trong cắt cảnh và hiện lại khi hết cảnh', () => {
-    const em = new EntityManager(new THREE.Scene(), 'me', 'van_lam');
-    const view: WorldView = { level: 'van_lam', players: new Map([['me', player('Minh', 0, 0)]]), monsters: new Map(), nodes: new Map() };
-    const local = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, airborne: false };
-    expect(em.npcs.length).toBeGreaterThan(0);
-    em.tagsHidden = true;
-    em.update(1 / 60, view, local, '', 1);
-    expect(em.npcs.every((n) => !n.label.visible)).toBe(true);
-    em.tagsHidden = false;
-    em.update(1 / 60, view, local, '', 1);
-    expect(em.npcs.every((n) => n.label.visible)).toBe(true);
     em.dispose();
   });
 });

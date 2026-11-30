@@ -1,7 +1,7 @@
 // Bài kiểm tra bảo mật: hub game idle (P4). Client giả mạo/lạm dụng giao thức; server phải từ chối, không đổi trạng thái, không tin số liệu từ client.
 import { Client, type Room } from 'colyseus.js';
 import { S } from '@dtl/shared';
-import { SECT_C, SECT_S } from '@dtl/shared';
+import { GIFT_C, GIFT_S, SECT_C, SECT_S } from '@dtl/shared';
 import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 import { WS, W, check, tag, waitUntil } from './lib';
 
@@ -141,6 +141,31 @@ export async function runIdle(): Promise<void> {
   for (const [type, payload, err] of sectBad) {
     await W(150);
     const r = await sectAsk(type, payload);
+    check(`idle(p7): ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
+  // Tặng Lễ / Đạo Hữu (P7-7): kênh riêng `idle.s.gift.res`.
+  const giftAsk = async (type: string, payload: Record<string, unknown>): Promise<{ ok: boolean; err?: string } | undefined> => {
+    const reqId = req++;
+    let got: { ok: boolean; err?: string } | undefined;
+    sp.room.onMessage(GIFT_S.RES, (r: { reqId: number; ok: boolean; err?: string }) => {
+      if (r.reqId === reqId) got = r;
+    });
+    sp.room.send(type, { reqId, ...payload });
+    await waitUntil(() => got !== undefined, 3000);
+    return got;
+  };
+  const giftBad: [string, Record<string, unknown>, string][] = [
+    [GIFT_C.SEND, { to: 0 }, 'bad_msg'],
+    [GIFT_C.SEND, { to: -3 }, 'bad_msg'],
+    [GIFT_C.SEND, { to: { $ne: 1 } }, 'bad_msg'],
+    [GIFT_C.SEND, { to: 999999, qty: 50, item: 'dao_bai' }, 'no_user'],
+    [GIFT_C.CLAIM, { id: 1.5 }, 'bad_msg'],
+    [GIFT_C.CLAIM, { id: 424242 }, 'nothing'],
+    [GIFT_C.CLAIM, {}, 'bad_msg'],
+  ];
+  for (const [type, payload, err] of giftBad) {
+    await W(1700);
+    const r = await giftAsk(type, payload);
     check(`idle(p7): ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
   }
   let paced7 = 0;

@@ -143,7 +143,7 @@ interface Template {
  */
 export function playerPrefetchIds(g: string): string[] {
   // Mặc định v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp); `?chr=v3` là đường lùi.
-  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
+  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
   return [v3AssetOf(g), V3_LIB];
 }
 
@@ -216,25 +216,6 @@ export class PlayerSkins {
     if (this.legacy || !id) return false;
     // Kiếm riêng còn nạp: tạm cầm kiếm mặc định, nạp xong thì entities dựng lại (cùng cơ chế với asset nhân vật).
     return this.templates.get(id) === 'loading' || this.swords.get(look.w ?? SWORD_MODEL_DEFAULT) === 'loading';
-  }
-
-  /** NPC dựng từ model người chơi (E3-H): giống `pending` nhưng theo giới tính của NPC. */
-  npcPending(g: string): boolean {
-    return this.oldPending({ g, dye: '' });
-  }
-
-  /**
-   * NPC dùng model nhân vật nền (có mặt, tóc, áo thật) nhuộm kênh vải bằng `applyDye` như người chơi: `hex` màu áo, `accent` màu viền/điểm nhấn.
-   * Không nhân màu cả mesh (làm mất mặt, tóc). Chưa nạp xong thì model khối, `npcPending` báo để dựng lại.
-   */
-  createNpc(look: { g: string; hex: string; accent?: string }): CharacterView {
-    const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (id && skin && !this.legacy) this.load(id);
-    const t = id && skin && !this.legacy ? this.templates.get(id) : undefined;
-    if (!id || !skin || !t || typeof t === 'string') return new Humanoid({ robe: look.hex, trim: look.accent ?? look.hex, sword: false });
-    const mat = this.material(id, skin, t, `npc:${look.hex}:${look.accent ?? ''}`, look.hex, look.accent);
-    return this.build(id, skin, t, mat);
   }
 
   create(look: PlayerLook): CharacterView {

@@ -25,7 +25,6 @@ import {
   ITEMS,
   MONSTER,
   MONSTERS,
-  NPCS,
   POSES,
   FX_TIMELINES,
   MON_FX_TIMELINES,
@@ -62,7 +61,6 @@ export const ALL_SKILLS = [...SKILLS, ...METHOD_SKILLS];
 uniqueIds('skill', ALL_SKILLS);
 uniqueIds('method', METHODS);
 uniqueIds('recipe', RECIPES);
-uniqueIds('npc', NPCS);
 uniqueIds('pose', POSES);
 for (const p of POSES) for (const m of validatePose(p)) err(m);
 export const POSE = new Map(POSES.map((p) => [p.id, p]));

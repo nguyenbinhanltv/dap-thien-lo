@@ -295,7 +295,6 @@ export function runFrame(eng: Game): void {
   if (FLAGS.painted) updateLampPools(eng.lanterns?.lights ?? []); // level không có đèn: xóa vũng của level trước
   if (me) eng.ambient.update(dt, eng.camera.position, rp);
   if (me) eng.butterflies?.update(dt, rp);
-  eng.lacKiemBirds?.update(rp.x, rp.y, rp.z, eng.camera.position);
   eng.breakables?.update(dt);
   if (eng.mapVis && me) {
     const st = get();
@@ -603,22 +602,16 @@ function updateCamera(eng: Game, dt: number): void {
       // Vista: trả cảnh xa (nếu iso đã ẩn) và để nguyên.
       if (iso.farHidden) {
         eng.env.cloudSea.group.visible = iso.cloudWas;
-        if (eng.lacKiemSky) eng.lacKiemSky.group.visible = true;
-        if (eng.lacKiemFar) eng.lacKiemFar.group.visible = true;
         iso.farHidden = false;
       }
     } else {
       if (!iso.farHidden) iso.cloudWas = eng.env.cloudSea.group.visible;
       eng.env.cloudSea.group.visible = false;
-      if (eng.lacKiemSky) eng.lacKiemSky.group.visible = false;
-      if (eng.lacKiemFar) eng.lacKiemFar.group.visible = false;
       iso.farHidden = true;
     }
   } else if (eng.iso?.farHidden) {
     // Iso tạm tắt (cine/độ kiếp): hiện lại cảnh xa mà iso đã ẩn.
     eng.env.cloudSea.group.visible = eng.iso.cloudWas;
-    if (eng.lacKiemSky) eng.lacKiemSky.group.visible = true;
-    if (eng.lacKiemFar) eng.lacKiemFar.group.visible = true;
     eng.iso.farHidden = false;
   }
 }
@@ -646,9 +639,6 @@ function updateGrass(eng: Game, dt: number, rp: THREE.Vector3): void {
   pickPushers(eng.pushSelf, pool, eng.pushers, 40, n);
   eng.grass.update(dt, rp, eng.pushers, eng.started ? 1 : 6);
   eng.props?.update(dt, eng.camera.position.x, eng.camera.position.z, eng.camera); // LOD và tầm vẽ theo CAMERA (không theo người chơi): camera cao/xa không còn vẽ prop LOD gần
-  eng.lacKiemSky?.update(eng.camera, rp.x, rp.z);
-  eng.lacKiemFar?.update();
-  eng.cardForest?.update(eng.camera.position.x, eng.camera.position.z);
 }
 
 /**
