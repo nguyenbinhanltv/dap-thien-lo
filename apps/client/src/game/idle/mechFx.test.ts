@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENRAGE_KIND, lingerOf, mechOnMe, mechSpec, playLinger, playMech, STANCE_PERIOD } from './mechFx';
+import { CASTER_PATHS, castPoseOf, ENRAGE_KIND, lingerOf, mechOnMe, mechSpec, playLinger, playMech, STANCE_PERIOD } from './mechFx';
 import type { FxRunner } from '../fx/fxTimeline';
 
 describe('dấu hiệu cơ chế Ải Chủ', () => {
@@ -48,5 +48,23 @@ describe('chiêu kéo dài (hiện thân, trận, tư thế)', () => {
     for (const k of ['summon', 'formation', 'stance'] as const) expect(playLinger(runner, k, { x: 0, y: 0, z: 0, yaw: 0 }, 'thanh_moc_dan_kinh'), k).toBe(true);
     expect(calls.map((c) => c.palette)).toEqual(['thanh_moc_dan_kinh', 'thanh_moc_dan_kinh', 'thanh_moc_dan_kinh']);
     expect(STANCE_PERIOD).toBeGreaterThanOrEqual(1.2);
+  });
+});
+
+describe('niệm chiêu của hướng pháp', () => {
+  it('chọn pose cast theo loại chiêu; tuyệt chiêu luôn cast_aoe; chiêu lướt giữ động tác cũ', () => {
+    expect(castPoseOf('skl_phe_hon')).toBe('cast_single'); // damage
+    expect(castPoseOf('skl_hoang_tuyen_dan')).toBe('cast_aoe'); // aoe
+    expect(castPoseOf('skl_ngung_dan_ho_the')).toBe('cast_buff'); // shield
+    expect(castPoseOf('skl_te_phien')).toBe('cast_buff'); // stance
+    expect(castPoseOf('skl_co_trieu')).toBe('cast_aoe'); // summon
+    expect(castPoseOf('skl_khon_tran')).toBe('cast_aoe'); // formation
+    expect(castPoseOf('skl_phe_hon', true)).toBe('cast_aoe');
+    expect(castPoseOf('skl_luu_huong_bo')).toBeUndefined(); // dash
+    expect(castPoseOf(undefined)).toBeUndefined();
+  });
+  it('hướng pháp không gồm hướng cận chiến', () => {
+    for (const p of ['kiem_tu', 'the_tu', 'dao_tu', 'co_than']) expect(CASTER_PATHS.has(p), p).toBe(false);
+    for (const p of ['dan_su', 'hon_tu', 'cam_che_su', 'co_tu', 'loi_tu']) expect(CASTER_PATHS.has(p), p).toBe(true);
   });
 });

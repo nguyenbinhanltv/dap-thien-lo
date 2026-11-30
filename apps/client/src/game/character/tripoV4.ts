@@ -110,6 +110,16 @@ export const V4_BASIC_POSES: Readonly<Record<string, string>> = {
   the_quyen_3: 'fist_3',
 };
 
+/**
+ * Niệm chiêu của hướng pháp ở sân khấu idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu, Lôi tu): id pose → [clip Tripo, giây tới khung ra chiêu, nhịp phát].
+ * Chỉ sân khấu idle gọi (`game/idle/mechFx.ts#castPoseOf`); khung ra chiêu dồn về `hit` giây để trùng nhịp trúng của trận.
+ */
+export const V4_CAST_POSES: Readonly<Record<string, readonly [clip: string, hit: number, rate: number]>> = {
+  cast_single: ['cast', 0.5, 1.5],
+  cast_aoe: ['cast_aoe', 0.7, 1.7],
+  cast_buff: ['cast_buff', 0.4, 1.3],
+};
+
 /** Trạng thái nền → clip Tripo; chiêu/niệm chú/rút-tra kiếm dùng pose IK (xem `withPoses`). */
 export const V4_CLIP_MAP: ClipMap = {
   idle: 'idle',
@@ -250,12 +260,15 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: 'm' | 'f'):
     // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.
     const rig = IkRig.from(handle.scene);
     if (rig) {
-      for (const [pid, clipName] of Object.entries(V4_BASIC_POSES)) {
+      const table: [string, string, number, number][] = [
+        ...Object.entries(V4_BASIC_POSES).map(([pid, clipName]): [string, string, number, number] => [pid, clipName, 0.26, V4_ATK_RATE]),
+        ...Object.entries(V4_CAST_POSES).map(([pid, [clipName, hit, rate]]): [string, string, number, number] => [pid, clipName, hit, rate]),
+      ];
+      for (const [pid, clipName, hit0, rate] of table) {
         const src = base.get(clipName);
         const meta = CL[clipName];
         if (!src || meta?.hitAt === undefined) continue;
-        const hit0 = 0.26;
-        const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, hit0);
+        const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, hit0, rate);
         const pc: PoseClips = {
           def: BASIC_DEF(pid, full.duration, hit0),
           full,
