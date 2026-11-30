@@ -100,8 +100,8 @@ export async function runDashaoi(_ctx: Ctx): Promise<void> {
       g.room.send(C.CHAT, { m });
       await W(1000);
     };
-    await chat(A, '/gm tp thung_lung');
-    await chat(B, '/gm tp ho');
+    // Sandbox là phòng nhỏ (bản đồ thế giới đã gỡ ở X3): gọi vài con sói cho A thay vì dịch chuyển tới điểm đặt tên.
+    await chat(A, '/gm spawn mon_soi_xam 4');
     await W(900);
     const total = ((await (await fetch(HTTP + '/health')).json()) as { rooms: { monsters: number }[] }).rooms.reduce(
       (n, r) => n + r.monsters,
@@ -114,12 +114,6 @@ export async function runDashaoi(_ctx: Ctx): Promise<void> {
       'AOI: client chỉ nhận quái trong tầm (không quái ngoài AOI_OUT)',
       mons(A).size > 0 && worst <= 5,
       `${mons(A).size}/${total} quái, vượt tầm ${worst.toFixed(0)} m`,
-    );
-    check('AOI: số quái nhận được ít hơn nửa tổng số', total > 100 && mons(A).size < total / 2, `${mons(A).size}/${total}`);
-    check(
-      'AOI: thấy chính mình, không thấy người ở xa',
-      plrs(A).has(A.init.sid) && !plrs(A).has(B.init.sid) && !plrs(B).has(A.init.sid),
-      `A thấy ${plrs(A).size} người`,
     );
     // Vẫn đánh được quái trong tầm: chọn con gần nhất trong state, bắn phi kiếm, máu giảm.
     let nearest: [string, Ent] | undefined;

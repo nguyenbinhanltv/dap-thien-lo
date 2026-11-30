@@ -7,7 +7,7 @@ export async function runMovement(ctx: Ctx): Promise<void> {
   const { room, me, mons, gm } = ctx;
   // 2. Không ra chiêu được khi lơ lửng trên không.
   await gm('level 15');
-  await gm('tp 2048 2455');
+  await gm('spawn mon_soi_xam 4'); // Sandbox không có bãi quái sẵn: gọi vài con sói quanh mình
   // Sau tp, AOI gửi quái quanh điểm mới sau vài nhịp: chờ có quái sống trong tầm thấy thay vì giả định có ngay (gmAck không còn ngủ cố định 900 ms nên nhanh hơn đồng bộ state).
   await waitUntil(() => [...mons().values()].some((m) => m.st !== 4 && Math.hypot(m.x - me().x, m.z - me().z) < 80), 8000);
   let target = '';
@@ -47,14 +47,15 @@ export async function runMovement(ctx: Ctx): Promise<void> {
   const hp1 = mons().get(target)?.hp ?? -1;
   check('không ra chiêu được khi đang ở trên không', hp1 === hp0, `máu quái ${hp0} → ${hp1}, thông báo: ${sysMsg}`);
 
-  // 9. Rơi không bị làm chậm khi gửi input thưa: rơi 20m phải xong trong dưới 3 giây.
+  // 9. Rơi không bị làm chậm khi gửi input thưa: rơi 20m phải xong trong dưới 3 giây (so với độ cao đất lúc đứng, Sandbox không còn bản đồ thế giới).
   const t0 = Date.now();
+  const groundY = me().y - 20;
   for (let i = 0; i < 16; i++) {
     room.send(C.INPUT, { s: seq++, mx: 0, mz: 0, yaw: 0, f: 0 });
     await W(190);
-    if (me().y < 45) break;
+    if (me().y < groundY + 5) break;
   }
-  check('rơi theo giờ thật dù gửi input thưa', me().y < 45 && Date.now() - t0 < 3000, `${Date.now() - t0}ms, y=${me().y.toFixed(1)}`);
+  check('rơi theo giờ thật dù gửi input thưa', me().y < groundY + 5 && Date.now() - t0 < 3000, `${Date.now() - t0}ms, y=${me().y.toFixed(1)}`);
 
   // 10. Ngắt chú boss (M5-3): trong đoạn hộ chú không phá được; qua hộ chú thì boss choáng.
   // Dùng hai nhân vật mới vào (đứng trên đất ở điểm xuất hiện); `kiemthu` lúc này còn đang ngự kiếm.
@@ -124,9 +125,14 @@ export async function runMovement(ctx: Ctx): Promise<void> {
   const again = await join('kiemthu');
   await W(400);
   const p2 = (again.room.state as { players: Map<string, P> }).players.get(again.init.sid)!;
+  // Điểm hồi sinh = điểm xuất hiện của người mới vào (Sandbox có một điểm, không còn (2048, 2088) của Vân Lam).
+  const fresh = await join('kiemthu4');
+  await W(400);
+  const pf = (fresh.room.state as { players: Map<string, P> }).players.get(fresh.init.sid)!;
+  await fresh.room.leave(true);
   check(
     'chết rồi vào lại thì về điểm hồi sinh',
-    Math.hypot(p2.x - 2048, p2.z - 2088) < 5 && p2.hp > 0,
+    Math.hypot(p2.x - pf.x, p2.z - pf.z) < 5 && p2.hp > 0,
     `(${p2.x.toFixed(0)}, ${p2.z.toFixed(0)}) hp ${p2.hp}`,
   );
   await again.room.leave(true);
