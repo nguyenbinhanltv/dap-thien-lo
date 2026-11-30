@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { dtlHotData } from './dtlHotData';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -110,6 +112,15 @@ export default defineConfig(({ command, mode }) => {
     // strictPort: cổng bận thì báo lỗi thay vì âm thầm nhảy sang cổng khác (có thể là của worktree khác).
     server: { port: clientPort ?? 5173, strictPort: true, host: true },
     preview: { port: clientPort ?? 4173, strictPort: true },
+    // Vitest (Q2): máy dev chạy nhiều worker song song (mỗi worktree một bộ test, kèm Chromium chụp ảnh) nên mặc định 5 s/10 s quá chặt cho
+    // test nạp GLB thật/dựng cảnh; trần tiến trình để không tự tranh CPU. Test đo thời gian dùng `cpuBudget` (hệ số nới, xem cpuBudget.ts).
+    test: {
+      testTimeout: 30_000,
+      hookTimeout: 60_000,
+      teardownTimeout: 30_000,
+      minWorkers: 1,
+      maxWorkers: Math.max(2, Math.min(4, Math.floor(os.availableParallelism() / 2))),
+    },
     build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
   };
 });

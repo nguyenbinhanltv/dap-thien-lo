@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
+import { cpuBudget, fastest } from '../character/cpuBudget';
 import { createLabel, LABELS, releaseLabel } from './labelBatch';
 
 /** `spread` là phần riêng của lô nhãn; nạp thẳng các instance (không cần canvas) và kiểm thứ tự đẩy. */
@@ -52,10 +53,13 @@ describe('né chồng nhãn', () => {
   it('chi phí: 96 nhãn dồn một cụm vẫn dưới 1 ms mỗi khung', () => {
     const items = Array.from({ length: 96 }, (_, k) => ({ x: (k % 8) * 0.4, y: 2 + (k % 5) * 0.1, pri: 1 + (k % 3) }));
     run(items);
-    const t0 = performance.now();
-    for (let r = 0; r < 50; r++) run(items);
-    const ms = (performance.now() - t0) / 50;
+    // lần nhanh nhất trong 5 đợt: bỏ nhiễu GC/worker khác; ngưỡng 1 ms nhân hệ số của `cpuBudget` (nới khi không ở chế độ đo)
+    const ms = fastest(5, () => {
+      const t0 = performance.now();
+      for (let r = 0; r < 50; r++) run(items);
+      return (performance.now() - t0) / 50;
+    });
     console.log(`spread 96 nhãn dồn cụm: ${ms.toFixed(3)} ms/khung (gồm tạo/giải phóng nhãn)`);
-    expect(ms).toBeLessThan(1);
+    expect(ms).toBeLessThan(cpuBudget(1));
   });
 });
