@@ -397,6 +397,11 @@ import fx_skl_huyet_cu_ho from '../data/fx/skl_huyet_cu_ho.json';
 import fx_skl_co_than_nhat_kich from '../data/fx/skl_co_than_nhat_kich.json';
 import fx_skl_co_than_nhat_kich__pilot from '../data/fx/skl_co_than_nhat_kich__pilot.json';
 import fx_skl_hoa_hinh from '../data/fx/skl_hoa_hinh.json';
+import fx_fx_basic_loi_tu__sh from '../data/fx/fx_basic_loi_tu__sh.json';
+import fx_skl_loi_hai__sh from '../data/fx/skl_loi_hai__sh.json';
+import fx_skl_loi_phat__sh from '../data/fx/skl_loi_phat__sh.json';
+import fx_skl_phich_lich__sh from '../data/fx/skl_phich_lich__sh.json';
+import fx_skl_cuu_tieu_thien_loi__sh from '../data/fx/skl_cuu_tieu_thien_loi__sh.json';
 import fx_skl_kiem_khi_tram__sh from '../data/fx/skl_kiem_khi_tram__sh.json';
 import fx_skl_thiet_quyen_chan_dia__sh from '../data/fx/skl_thiet_quyen_chan_dia__sh.json';
 import fx_skl_loi_an_kich__sh from '../data/fx/skl_loi_an_kich__sh.json';
@@ -691,6 +696,11 @@ export const FX_TIMELINES = [
   fx_skl_co_than_nhat_kich__pilot,
   fx_skl_hoa_hinh,
   fx_skl_hinh_chan,
+  fx_fx_basic_loi_tu__sh,
+  fx_skl_loi_hai__sh,
+  fx_skl_loi_phat__sh,
+  fx_skl_phich_lich__sh,
+  fx_skl_cuu_tieu_thien_loi__sh,
   fx_skl_kiem_khi_tram__sh,
   fx_skl_thiet_quyen_chan_dia__sh,
   fx_skl_loi_an_kich__sh,
