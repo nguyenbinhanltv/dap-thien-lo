@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, MF_STUN, MS_DEAD, unpackMarks } from '@dtl/shared';
+import { MF_STUN, MS_DEAD, unpackMarks } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2c: ấn trên mục tiêu. Server đặt, tiêu, tính thưởng và đồng bộ gói bit `mk`; client chỉ vẽ.
 process.env.DB_FILE = ':memory:';
@@ -26,7 +27,7 @@ let nextAcc = 9000;
 
 function setup(level = 28) {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

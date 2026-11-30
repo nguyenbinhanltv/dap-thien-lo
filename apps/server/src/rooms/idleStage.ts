@@ -23,7 +23,7 @@ export class IdleStageRoom extends GameRoom {
 
   /**
    * Đặt nhân vật vào sân khấu: client suy ra level từ `char.room` trong `S.INIT`, nên phải đặt đúng `dien_vo_v2` và điểm vào (nhân vật mới còn
-   * lưu `van_lam`; thiếu bước này client dựng bản đồ Vân Lam thay vì Đài Thí Luyện).
+   * lưu level mặc định của bản cũ; thiếu bước này client dựng nhầm level thay vì Đài Thí Luyện).
    */
   override prepareChar(char: Character): void {
     const d = at(LEVELS, DIEN_VO_V2_LEVEL).dungeon!;

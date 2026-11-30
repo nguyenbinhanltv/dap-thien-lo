@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, MS_DEAD, PF_DEAD } from '@dtl/shared';
+import { MS_DEAD, PF_DEAD } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // E4-G: chiêu Nguyên Anh (24/26) và biến thức cấp 28. Dựng sim như e2g.test.ts.
 process.env.DB_FILE = ':memory:';
@@ -33,7 +34,7 @@ function setup(method: string, level = 22) {
   const sent: { type: string; msg: Record<string, unknown> }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg: msg as Record<string, unknown> }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

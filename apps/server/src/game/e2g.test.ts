@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { DASH_IFRAME_MS, groundAt, MS_DEAD, S } from '@dtl/shared';
+import { DASH_IFRAME_MS, MS_DEAD, S } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // E2-G: chiêu bậc 2–3 (Lạc Kiếm Quyết / Bất Động Kim Thân / Thanh Mộc Đan Kinh). Server áp sát thương tại hitAt như K-2.
 process.env.DB_FILE = ':memory:';
@@ -33,7 +34,7 @@ function setup(method: string, level = 22) {
   const sent: { type: string; msg: Record<string, unknown> }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg: msg as Record<string, unknown> }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

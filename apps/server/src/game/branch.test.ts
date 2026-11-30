@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { branchResetCost, groundAt, S, type MethodMsg, type SysMsg } from '@dtl/shared';
+import { branchResetCost, S, type MethodMsg, type SysMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2d: nhánh công pháp. Chọn/reset ghi DB trong một giao dịch có khóa chống trùng và dòng ledger; server chặn chiêu theo nhánh.
 process.env.DB_FILE = ':memory:';
@@ -27,7 +28,7 @@ let nextAcc = 12_000;
 function setup() {
   const sent: { type: string; msg: unknown }[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

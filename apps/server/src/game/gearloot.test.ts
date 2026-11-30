@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { groundAt, INV_SIZE, mulberry32, rollEquipDrops, S, type SysMsg, VALLEY } from '@dtl/shared';
+import { INV_SIZE, mulberry32, rollEquipDrops, S, type SysMsg, VALLEY } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Rơi trang bị (3-2): phân bố theo nguồn, roll ở server, mặc/tháo có idempotency + ledger.
 process.env.DB_FILE = ':memory:';
@@ -31,7 +32,7 @@ function setup(level = 15) {
     new WorldState(),
     { broadcast: (type: string, msg: unknown) => sent.push({ type, to: '*', msg }) } as never,
     {
-      levelId: 'van_lam',
+      levelId: 'test_arena',
       roomName: 'test',
       spawn: { x: X, z: Z },
       respawn: { x: X, z: Z },

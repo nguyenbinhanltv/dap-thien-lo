@@ -29,8 +29,8 @@ export function boltLift(targetY: number, groundY: number): number {
 }
 
 /** Độ cao tâm đạn tại (x, z) với độ nâng `lift`: bám mặt "đứng được" (groundAt đã tính mặt nước hồ). */
-export function boltY(x: number, z: number, lift = 0): number {
-  return groundAt(x, z) + BOLT_HEIGHT + lift;
+export function boltY(x: number, z: number, lift = 0, ground: (x: number, z: number) => number = groundAt): number {
+  return ground(x, z) + BOLT_HEIGHT + lift;
 }
 
 /** Vị trí ngang của đạn sau `t` giây (bay thẳng theo `yaw`, quy ước yaw = atan2(dx, dz)). */
@@ -80,6 +80,7 @@ export function boltHits(
   px: number,
   py: number,
   pz: number,
+  ground: (x: number, z: number) => number = groundAt,
 ): boolean {
   const t = segParam(ax, az, bx, bz, px, pz);
   const qx = ax + (bx - ax) * t;
@@ -88,7 +89,7 @@ export function boltHits(
   const dz = qz - pz;
   const rr = r + PLAYER_RADIUS;
   if (dx * dx + dz * dz > rr * rr) return false;
-  const by = boltY(qx, qz, lift);
+  const by = boltY(qx, qz, lift, ground);
   return !(by + r < py || by - r > py + BOLT_BODY_H);
 }
 

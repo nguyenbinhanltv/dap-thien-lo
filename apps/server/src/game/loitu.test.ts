@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, MF_STUN, unpackMarks } from '@dtl/shared';
+import { MF_STUN, unpackMarks } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Lôi tu (Liệt Nhận Lôi Kinh). Server quyết định hết: lĩnh ngộ hướng tu, Lôi tích (đòn thường, chịu đòn), Lôi ấn, chém xả thế.
 process.env.DB_FILE = ':memory:';
@@ -33,7 +34,7 @@ let nextAcc = 14000;
 
 function setup(level = 28) {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

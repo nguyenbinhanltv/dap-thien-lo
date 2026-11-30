@@ -1,21 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  computeDamage,
-  groundAt,
-  MF_BURN,
-  MF_DAZED,
-  MF_POISON,
-  MF_SLOW,
-  MF_STUN,
-  PF_HOT,
-  MAX_LEVEL,
-  monsterStats,
-  playerBaseStats,
-  realmMul,
-  S,
-  xpNeed,
-  type DmgMsg,
-} from '@dtl/shared';
+import { computeDamage, MF_BURN, MF_DAZED, MF_POISON, MF_SLOW, MF_STUN, PF_HOT, MAX_LEVEL, monsterStats, playerBaseStats, realmMul, S, xpNeed, type DmgMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Cân bằng 3-10: khắc chế ngũ hành (cờ `ke` do server tính), nội tại ba công pháp, hoàn Trúc Cơ Đan khi độ kiếp.
 process.env.DB_FILE = ':memory:';
@@ -44,7 +29,7 @@ function setup(level = 10, method?: string) {
   const sent: { type: string; msg: unknown }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },
