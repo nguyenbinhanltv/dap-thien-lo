@@ -1,14 +1,11 @@
 // Prop điểm nhấn đặt tay (P2-A4, brief level-dressing P2-A1). Chỉ dữ liệu thuần. Cao độ lấy từ heightAt lúc dựng cảnh (client). Rải tự động theo khu:
 // apps/client/src/game/propScatter.ts.
-import { DIEN_VO_PROPS } from './props.dienvo';
 
 export type { HandProp } from './props.types';
 import type { HandProp } from './props.types';
 
 /** Level có bố cục prop điểm nhấn. */
-const PROP_LEVELS: Record<string, readonly HandProp[]> = {
-  dien_vo: DIEN_VO_PROPS,
-};
+const PROP_LEVELS: Record<string, readonly HandProp[]> = {};
 
 /** Prop điểm nhấn đặt tay của level. */
 export function basePropsOf(levelId: string): readonly HandProp[] {
@@ -21,7 +18,6 @@ export function propsOf(levelId: string): readonly HandProp[] {
 }
 
 /** Va chạm của prop điểm nhấn theo level. */
-export function propCollidersOf(levelId: string): { x: number; z: number; r: number }[] {
-  if (levelId === 'dien_vo') return DIEN_VO_PROPS.filter((p) => p.r).map((p) => ({ x: p.x, z: p.z, r: p.r as number }));
+export function propCollidersOf(_levelId: string): { x: number; z: number; r: number }[] {
   return [];
 }

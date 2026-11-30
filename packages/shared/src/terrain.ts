@@ -326,8 +326,8 @@ export function makeTerrain(def: TerrainDef): Terrain {
 const REGISTRY = new Map<string, Terrain>();
 /** Level dùng chung địa hình với level khác. */
 const TERRAIN_ALIAS: Record<string, string> = {
-  // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng với Diễn Võ, layout 56 × 56 m ở props.sandbox.ts.
-  dien_vo_v2: 'dien_vo',
+  // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng với Diễn Võ cũ, layout 56 × 56 m ở props.sandbox.ts.
+  dien_vo_v2: 'sandbox',
 };
 
 /** Đăng ký (hoặc thay) địa hình của một level. Trả địa hình đã dựng. */
