@@ -28,7 +28,14 @@ export interface DirectorOpts {
   maxDist: number;
 }
 
-export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
+/**
+ * Khung mặc định (01/12): nghiêng 0,40 rad (≈ 23°), FOV 40°. Tia mép trên khung còn chúc xuống ~3° nên đường chân trời KHÔNG vào khung, nhưng dải trên của khung
+ * thấy được ngoài mép bắc sân: sương và ba lớp núi mực của phông `stage` (`STAGE_RIDGES` ở `render/style/thuymac/envPaper.ts`, số đo chọn theo khung này).
+ * Khoảng cách co lại theo FOV (25 → 20 m) để nhân vật giữ nguyên cỡ trên màn so với khung cũ.
+ */
+export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
+/** Khung cũ (`?idlecam=top`): nhìn chúc 0,6 rad, FOV 32°, cả khung là mặt sàn. Giữ để so ảnh. */
+export const DIRECTOR_TOP: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Cận cảnh: giữ bao lâu (giây) và nghỉ tối thiểu giữa hai lần. */
 export const CLOSEUP_HOLD = 1.5;

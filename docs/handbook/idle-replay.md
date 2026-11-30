@@ -36,8 +36,8 @@ Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45,
 `IdleStage.clips: StageClipApi | null` (`stage.ts`): `onCue(cue, ctx)` trả true thì sân khấu bỏ ánh xạ clip cũ cho cue đó (với `hit` vẫn gửi `DmgMsg` cho số/hit-stop). Tạm thời null = dùng clip cũ qua FxMsg.
 
 ## Camera đạo diễn
-Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,6 rad, FOV 32°): không xoay, không lắc theo đòn đánh, nên không chóng mặt. Chỉ tâm/khoảng cách/FOV trượt mượt với tốc độ trần (`RATE`).
-- Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (17–34 m).
+Góc nhìn CỐ ĐỊNH (nhìn về bắc, nghiêng 0,40 rad, FOV 40°, cách 20 m): không xoay, không lắc theo đòn đánh, nên không chóng mặt. Chỉ tâm/khoảng cách/FOV trượt mượt với tốc độ trần (`RATE`). Khung này có từ 01/12 (trước đó 0,6 rad / 32° / 25 m, xem lại bằng `?idlecam=top`): tia mép trên khung còn chúc xuống ~3° nên chân trời không vào khung, nhưng dải trên thấy sương và ba lớp núi mực vẽ tay sau mép bắc sân (phông `stage` của `ThuyMacBackdrop`, số đo ở `STAGE_RIDGES`, `render/style/thuymac/envPaper.ts`).
+- Toàn cảnh: tâm = trọng tâm có trọng số (mình 1,2; quái 1; Ải Chủ 2,6), khoảng cách dãn theo độ rộng nhóm (13,6–27,2 m).
 - Cận cảnh: Ải Chủ xuất hiện/chết, tuyệt chiêu của mình; vào/ra 0,35 s, giữ 1,5 s (Ải Chủ ×1,4); chiêu cuối cách nhau ≥ 2,5 s, Ải Chủ luôn được ưu tiên.
 - Rung màn hình giữ nguyên theo cài đặt "Rung màn hình" (`eng.shake`).
 

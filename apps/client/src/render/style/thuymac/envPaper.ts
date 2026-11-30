@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { positionWorld, texture, uniform, uv, vec4 } from 'three/tsl';
+import { color, max, mix, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec4 } from 'three/tsl';
 import { DIEN_VO_CENTER, DIEN_VO_HALF } from '@dtl/shared';
 import { THUYMAC } from './env';
 import { buildGoldLeaves, curbTexture } from './envBrush';
@@ -147,10 +147,11 @@ interface Ridge {
   gold?: number;
 }
 
-/** Một lớp núi thủy mặc: thân loang đậm ở sống núi, tan dần xuống chân vào giấy; sống núi có nét mực đứt khúc; thông là mảng mực cọ. */
-function ridgeTexture(seed: number, o: Ridge): HTMLCanvasElement {
-  const W = 1024;
-  const H = 256;
+/**
+ * Một lớp núi thủy mặc: thân loang đậm ở sống núi, tan dần xuống chân vào giấy; sống núi có nét mực đứt khúc; thông là mảng mực cọ.
+ * `W`×`H` cỡ canvas, `k` tỉ lệ nét (chu kỳ đỉnh, cỡ thông, bề dày nét) so với bản 1024×256.
+ */
+function ridgeTexture(seed: number, o: Ridge, W = 1024, H = 256, k = 1): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -159,8 +160,8 @@ function ridgeTexture(seed: number, o: Ridge): HTMLCanvasElement {
   const n2 = noise1(seed + 7);
   const ys: number[] = [];
   for (let x = 0; x <= W; x++) {
-    const peaks = 1 - Math.abs(n1(x / 150) * 2 - 1);
-    ys.push(H * (o.base - o.amp * (0.55 * peaks * peaks + 0.3 * n2(x / 48) + 0.15 * n1(x / 17))));
+    const peaks = 1 - Math.abs(n1(x / (150 * k)) * 2 - 1);
+    ys.push(H * (o.base - o.amp * (0.55 * peaks * peaks + 0.3 * n2(x / (48 * k)) + 0.15 * n1(x / (17 * k)))));
   }
   const g = c.createLinearGradient(0, H * (o.base - o.amp), 0, H);
   g.addColorStop(0, o.color);
@@ -180,10 +181,10 @@ function ridgeTexture(seed: number, o: Ridge): HTMLCanvasElement {
     c.strokeStyle = THUYMAC.ink;
     c.lineCap = 'round';
     for (let x = 0; x < W; ) {
-      const seg = 14 + r() * 40;
-      const gap = 6 + r() * 26;
+      const seg = (14 + r() * 40) * k;
+      const gap = (6 + r() * 26) * k;
       c.globalAlpha = o.line * (0.5 + r() * 0.5);
-      c.lineWidth = 1 + r() * 1.6;
+      c.lineWidth = (1 + r() * 1.6) * Math.sqrt(k);
       c.beginPath();
       c.moveTo(x, ys[Math.min(W, Math.round(x))]! + 0.8);
       for (let xx = x; xx < x + seg && xx <= W; xx += 4) c.lineTo(xx, ys[Math.round(xx)]! + 0.8);
@@ -193,10 +194,10 @@ function ridgeTexture(seed: number, o: Ridge): HTMLCanvasElement {
     c.globalAlpha = 1;
   }
   c.fillStyle = THUYMAC.ink;
-  for (let k = 0; k < o.pines; k++) {
+  for (let i = 0; i < o.pines; i++) {
     const x = 20 + r() * (W - 40);
     const y = ys[Math.round(x)]!;
-    const s = 7 + r() * 8;
+    const s = (7 + r() * 8) * k;
     c.globalAlpha = 0.55 + r() * 0.3;
     for (let t = 0; t < 3; t++) {
       c.beginPath();
@@ -208,20 +209,20 @@ function ridgeTexture(seed: number, o: Ridge): HTMLCanvasElement {
     }
   }
   c.fillStyle = THUYMAC.gold;
-  for (let k = 0; k < (o.gold ?? 0); k++) {
+  for (let i = 0; i < (o.gold ?? 0); i++) {
     const x = 20 + r() * (W - 40);
-    const y = ys[Math.round(x)]! - 4 - r() * 14;
+    const y = ys[Math.round(x)]! - (4 + r() * 14) * k;
     c.globalAlpha = 0.85;
     c.beginPath();
-    c.ellipse(x, y, 3.2, 1.6, r() * Math.PI, 0, Math.PI * 2);
+    c.ellipse(x, y, 3.2 * k, 1.6 * k, r() * Math.PI, 0, Math.PI * 2);
     c.fill();
   }
   c.globalAlpha = 1;
   return cv;
 }
 
-/** Dải sương giấy: vệt trắng ngà mềm, che chân núi cho núi "tan" vào giấy. */
-function mistTexture(seed: number): HTMLCanvasElement {
+/** Dải sương giấy: vệt trắng ngà mềm, che chân núi cho núi "tan" vào giấy. `wrap`: vẽ lặp liền theo chiều ngang (cho dải sương trôi). */
+function mistTexture(seed: number, wrap = false): HTMLCanvasElement {
   const W = 512;
   const H = 128;
   const cv = document.createElement('canvas');
@@ -237,17 +238,48 @@ function mistTexture(seed: number): HTMLCanvasElement {
     const g = c.createRadialGradient(x, y, 0, x, y, rx);
     g.addColorStop(0, 'rgba(240,234,223,0.5)');
     g.addColorStop(1, 'rgba(240,234,223,0)');
-    c.save();
-    c.translate(x, y);
-    c.scale(1, ry / rx);
-    c.translate(-x, -y);
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, rx, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
+    for (const ox of wrap ? [-W, 0, W] : [0]) {
+      c.save();
+      c.translate(x + ox, y);
+      c.scale(1, ry / rx);
+      c.translate(-x, -y);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, rx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
   }
   return cv;
+}
+
+/** Vân sương lặp liền 256² (kênh đỏ 0..1): đốm mềm tần thấp, lấy mẫu hai lần lệch nhịp cho sương trôi trên biển giấy. */
+function mistTileTexture(): THREE.CanvasTexture {
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  const r = rng(515);
+  for (let k = 0; k < 26; k++) {
+    const x = r() * N;
+    const y = r() * N;
+    const rad = 26 + r() * 54;
+    const a = 0.22 + r() * 0.2;
+    for (const ox of [-N, 0, N])
+      for (const oy of [-N, 0, N]) {
+        const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        g.addColorStop(0, `rgba(255,255,255,${a})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g;
+        c.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
 }
 
 /** Trời giấy: gần như trắng ngà, sáng dần lên cao. */
@@ -286,24 +318,56 @@ function seaTexture(): HTMLCanvasElement {
 }
 
 /**
+ * Bố cục phông. `lab` (phòng tập): núi cao 40–70 m đứng xa, chỉ thấy khi camera nhìn ngang. `stage` (sân khấu trận của game idle, camera chéo nhìn xuống ~24°):
+ * ba lớp núi THẤP và GẦN mép bắc (núi thu nhỏ theo phép phối cảnh cưỡng bức: thông chỉ cao ~0,7 m nên đọc là núi xa), sống núi nằm gọn trong dải trên của khung;
+ * hai dải sương trôi chậm; biển giấy rộng hơn, nhạt dần về xa (viễn cận không khí) và có vân sương trôi.
+ */
+export type BackdropLayout = 'lab' | 'stage';
+
+/**
+ * Ba lớp núi của bố cục `stage` (xa → gần, cùng thứ tự `SBX_BACKDROP_IDS`). Mỗi tấm cao `h` mét, chân chìm `sink` mét dưới mặt đất (phần giấy trống ở đáy ảnh),
+ * đứng cách mép bắc sàn `out` mét, lệch ngang `x` mét; ảnh (tỉ lệ `SBX_BACKDROP_ASPECT`) lặp GƯƠNG `rep` lần theo chiều ngang nên bề rộng tấm = h × tỉ lệ × rep.
+ * Số đo chọn theo camera đạo diễn (`DIRECTOR_DEFAULT`: nghiêng 0,40 rad, FOV 40°, cách 20 m): tia mép trên khung cao ~6,6 m ở lớp gần, ~5,8 m ở lớp giữa,
+ * ~4,6 m ở lớp xa (khi camera vào sát 13,6 m: 4,4 / 3,6 / 2,4 m), nên sống núi các lớp nằm trong dải trên của khung và lớp gần vươn ra ngoài mép trên.
+ */
+export const STAGE_RIDGES = [
+  { h: 6, sink: 1.2, rep: 6, out: 46, x: 0 },
+  { h: 8.5, sink: 1.7, rep: 3, out: 22, x: 6 },
+  { h: 11, sink: 2.2, rep: 3, out: 7, x: 0 },
+] as const;
+
+/**
  * Phông Thủy Mặc của Sandbox: các tấm đứng ngoài sàn về phía bắc (camera chéo nhìn từ nam), biển giấy và gờ quanh sàn. Không nhận sáng, không ghi độ sâu cho tấm
- * trong suốt, không va chạm. 9 draw call.
+ * trong suốt, không va chạm. 9 draw call (cả hai bố cục).
  */
 export class ThuyMacBackdrop {
   readonly group = new THREE.Group();
   private own: { dispose(): void }[] = [];
 
-  /** `half`: nửa cạnh sàn (m): 24 cho Sandbox cũ, 28 cho Sandbox v2. */
-  constructor(heightAt: (x: number, z: number) => number, paper: THREE.Texture, half: number = DIEN_VO_HALF) {
+  /** `half`: nửa cạnh sàn (m): 24 cho Sandbox cũ, 28 cho Sandbox v2. `layout`: xem `BackdropLayout`. */
+  constructor(heightAt: (x: number, z: number) => number, paper: THREE.Texture, half: number = DIEN_VO_HALF, layout: BackdropLayout = 'lab') {
+    const stage = layout === 'stage';
     const baseY = heightAt(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z - half) - 2;
     this.group.name = 'thuymac-backdrop';
     this.group.visible = false;
-    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false) => {
+    /** `drift`: tốc độ trôi ngang của texture (vòng/giây theo bề rộng tấm; 0 = đứng yên). */
+    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false, drift = 0, mirror = 0) => {
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
+      if (drift) tex.wrapS = THREE.RepeatWrapping;
+      if (mirror) tex.wrapS = THREE.MirroredRepeatWrapping;
       const geo = new THREE.PlaneGeometry(w, h);
-      const mat = new THREE.MeshBasicNodeMaterial({ transparent: !opaque, depthWrite: false, opacity });
-      const t = texture(tex);
+      // Tấm đặc (trời giấy) GHI độ sâu: không thì địa hình xa của bản đồ nền (vẽ sau) đè lên trời thành một dải tối ở mép trên khung.
+      const mat = new THREE.MeshBasicNodeMaterial({ transparent: !opaque, depthWrite: opaque, opacity });
+      // `mirror`: lặp gương `mirror` lần theo chiều ngang (mép ảnh tự khớp, không cần ảnh lặp liền).
+      // `flip`: lật trục v. Canvas (flipY) để 0; texture KTX2 (không flipY, hàng đầu là đỉnh ảnh) đặt 1, không thì núi vẽ tay chúc đỉnh xuống.
+      const flip = uniform(0);
+      const st = uv();
+      // Lặp gương cho hai nửa đối xứng y hệt ở chỗ nối: bẻ nhẹ theo chiều ngang (bề rộng mỗi lần lặp khác nhau) và co giãn chiều cao theo sóng chậm dọc tấm
+      // (liên tục, không bậc) để mỗi bản lặp có dáng riêng. `order` làm pha nên ba lớp không bẻ cùng nhịp.
+      const u = mirror ? st.x.mul(mirror).add(sin(st.x.mul(7.3).add(order)).mul(0.17)) : drift ? st.x.add(time.mul(drift)) : st.x;
+      const v = mirror ? st.y.div(sin(st.x.mul(11.1).add(order * 2.3)).mul(0.2).add(1)).min(1) : st.y;
+      const t = texture(tex, vec2(u, mix(v, v.oneMinus(), flip)));
       mat.colorNode = vec4(t.rgb.mul(grain(paper, 'xy')), t.a);
       mat.fog = false;
       const m = new THREE.Mesh(geo, mat);
@@ -313,33 +377,54 @@ export class ThuyMacBackdrop {
       m.name = 'thuymac-backdrop-card';
       this.group.add(m);
       this.own.push(tex, geo, mat);
-      return { m, t, w, h };
+      return { m, t, w, h, flip };
     };
     card(skyTexture(), 520, 190, 0, 60, -110, 0, 1, true);
     // Ba lớp núi: xa nhạt như loang nước, gần đậm có nét mực đứt khúc và thông.
-    const ridges = [
-      card(ridgeTexture(11, { color: '#A5AAA1', alpha: 0.5, amp: 0.62, base: 0.8, pines: 0, line: 0 }), 260, 70, 0, 28, -74, 1),
-      card(ridgeTexture(23, { color: '#7C8884', alpha: 0.62, amp: 0.5, base: 0.82, pines: 10, line: 0.35, gold: 4 }), 210, 52, 8, 17, -52, 3),
-      card(ridgeTexture(37, { color: THUYMAC.verdigris, alpha: 0.75, amp: 0.34, base: 0.88, pines: 26, line: 0.55, gold: 10 }), 170, 40, -6, 10, -37, 5),
-    ];
+    /** Tấm núi thứ `i` của bố cục `stage` (`STAGE_RIDGES`): núi thủ tục một ô 1024×192 lặp gương, đổi sang ảnh vẽ tay khi KTX2 về. */
+    const low = (i: number, seed: number, o: Ridge, order: number) => {
+      const L = STAGE_RIDGES[i]!;
+      return card(ridgeTexture(seed, o, 1024, 192, 0.75), L.h * SBX_BACKDROP_ASPECT * L.rep, L.h, L.x, 2 - L.sink + L.h / 2, -(half + L.out), order, 1, false, 0, L.rep);
+    };
+    const ridges = stage
+      ? [
+          low(0, 11, { color: '#A5AAA1', alpha: 0.55, amp: 0.42, base: 0.8, pines: 0, line: 0 }, 1),
+          low(1, 23, { color: '#7C8884', alpha: 0.7, amp: 0.5, base: 0.8, pines: 10, line: 0.35, gold: 2 }, 3),
+          low(2, 37, { color: THUYMAC.verdigris, alpha: 0.86, amp: 0.4, base: 0.8, pines: 18, line: 0.6, gold: 4 }, 5),
+        ]
+      : [
+          card(ridgeTexture(11, { color: '#A5AAA1', alpha: 0.5, amp: 0.62, base: 0.8, pines: 0, line: 0 }), 260, 70, 0, 28, -74, 1),
+          card(ridgeTexture(23, { color: '#7C8884', alpha: 0.62, amp: 0.5, base: 0.82, pines: 10, line: 0.35, gold: 4 }), 210, 52, 8, 17, -52, 3),
+          card(ridgeTexture(37, { color: THUYMAC.verdigris, alpha: 0.75, amp: 0.34, base: 0.88, pines: 26, line: 0.55, gold: 10 }), 170, 40, -6, 10, -37, 5),
+        ];
     // Phông vẽ tay (e01–e03, `?room=v2`): ba lớp núi xa → gần đổi sang ảnh khi KTX2 về; chưa có ảnh thì giữ núi thủ tục. Chân ảnh nằm yên chỗ chân thẻ cũ.
     this.own.push({ dispose: onSbxBackdropTexture((id, tex) => {
       const r = ridges[SBX_BACKDROP_IDS.indexOf(id)];
       if (!r) return;
       r.t.value = tex;
+      r.flip.value = tex.flipY ? 0 : 1;
+      // `stage`: tấm đã dựng đúng tỉ lệ ảnh × số lần lặp gương, không co lại.
+      if (stage) return;
       const bottom = r.m.position.y - r.h / 2;
       r.m.scale.y = r.w / SBX_BACKDROP_ASPECT / r.h;
       r.m.position.y = bottom + (r.h * r.m.scale.y) / 2;
     }) });
-    card(mistTexture(5), 240, 40, 0, 12, -66, 2, 0.9);
-    card(mistTexture(9), 200, 30, 0, 7, -44, 4, 0.85);
-    const SEA_LIFT = 0.16;
+    if (stage) {
+      // Hai dải sương thấp trôi ngược chiều nhau: một dải giữa núi giữa và núi gần, một dải trước chân núi gần (che chỗ giáp biển giấy).
+      card(mistTexture(5, true), 190, 5, 0, 2 - 0.4 + 2.5, -(half + 16), 4, 0.85, false, 0.0016);
+      card(mistTexture(9, true), 170, 2.4, 0, 2 - 0.5 + 1.2, -(half + 3.5), 6, 0.75, false, -0.0024);
+    } else {
+      card(mistTexture(5), 240, 40, 0, 12, -66, 2, 0.9);
+      card(mistTexture(9), 200, 30, 0, 7, -44, 4, 0.85);
+    }
+    const SEA_LIFT = stage ? 0.3 : 0.16;
     {
       const tex = new THREE.CanvasTexture(seaTexture());
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      const R = 56;
-      const STEP = 2;
+      // `stage`: biển giấy phải phủ tới sau lớp núi xa (camera thấy mặt đất tới ~100 m).
+      const R = stage ? 104 : 56;
+      const STEP = stage ? 4 : 2;
       const n = (R * 2) / STEP;
       const pos: number[] = [];
       const uvs: number[] = [];
@@ -349,7 +434,7 @@ export class ThuyMacBackdrop {
           const x = -R + i * STEP;
           const z = -R + j * STEP;
           pos.push(x, heightAt(DIEN_VO_CENTER.x + x, DIEN_VO_CENTER.z + z) + SEA_LIFT, z);
-          uvs.push((i / n) * 3, (j / n) * 3);
+          uvs.push((i / n) * (R / 56) * 3, (j / n) * (R / 56) * 3);
         }
       const hole = half + 0.6;
       for (let j = 0; j < n; j++)
@@ -366,7 +451,17 @@ export class ThuyMacBackdrop {
       geo.setIndex(idx);
       geo.computeVertexNormals();
       const mat = new THREE.MeshBasicNodeMaterial();
-      mat.colorNode = vec4(texture(tex, uv()).rgb.mul(grain(paper, 'xz')), 1);
+      const sea = texture(tex, uv()).rgb.mul(grain(paper, 'xz'));
+      if (stage) {
+        // Viễn cận không khí: càng xa sàn càng tan về trắng giấy; vân sương trôi chậm (hai lớp lệch nhịp nhân nhau) vén lên từng mảng.
+        const mistTile = mistTileTexture();
+        this.own.push(mistTile);
+        const far = smoothstep(half + 0.5, half + 9, positionWorld.xz.sub(vec2(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z)).length());
+        const a = texture(mistTile, positionWorld.xz.div(41).add(vec2(time.mul(0.007), 0))).r;
+        const b = texture(mistTile, positionWorld.xz.div(19).add(vec2(time.mul(-0.004), time.mul(0.0025)))).r;
+        const wisp = smoothstep(0.1, 0.5, a.mul(b).mul(2.2));
+        mat.colorNode = vec4(mix(sea, color(THUYMAC.paper).mul(grain(paper, 'xz')), max(far, wisp.mul(0.75))), 1);
+      } else mat.colorNode = vec4(sea, 1);
       mat.fog = false;
       const m = new THREE.Mesh(geo, mat);
       m.position.set(DIEN_VO_CENTER.x, 0, DIEN_VO_CENTER.z);
