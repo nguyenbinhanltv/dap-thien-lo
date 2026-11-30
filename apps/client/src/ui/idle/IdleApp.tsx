@@ -149,8 +149,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         <span title={`${realmName(v.level)} · ${I('up.level', { n: v.level })}`}>
           <InkRing size={44}>{v.level}</InkRing>
         </span>
-        <CurrencyPill icon="stone" label={I('hdr.stone')} value={fmt(v.linhThach)} onPlus={() => setPage('stage')} plusLabel={I('plus.label')} />
-        {api.arena && <CurrencyPill icon="dao" label={term('arenaCoin')} value={fmt(v.ores['dao_bai'] ?? 0)} onPlus={() => setPage('challenge')} plusLabel={I('plus.label')} />}
+        <CurrencyPill icon="stone" label={I('hdr.stone')} value={fmt(v.linhThach)} amount={v.linhThach} format={fmt} onPlus={() => setPage('stage')} plusLabel={I('plus.label')} />
+        {api.arena && <CurrencyPill icon="dao" label={term('arenaCoin')} value={fmt(v.ores['dao_bai'] ?? 0)} amount={v.ores['dao_bai'] ?? 0} format={fmt} onPlus={() => setPage('challenge')} plusLabel={I('plus.label')} />}
         <span className="idle-top-grow" />
         <span className="idle-top-lc" title={I('hdr.lc')}>
           {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>

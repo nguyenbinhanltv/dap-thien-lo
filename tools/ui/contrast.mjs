@@ -56,6 +56,18 @@ add('U2 tab: chữ trên ngọc tối', '#d9fff5', 1, [hex('#17493f')]);
 add('U2 tab chọn: chữ trên ngọc nhạt', '#08302a', 1, [hex('#5fd0bb')]);
 add('U2 nút son: chữ', '#fff3c6', 1, [hex('#b3261e')]);
 add('U2 tiêu đề cuộn: chữ kim trên ngọc', '#fff6cf', 1, [hex('#2f8f7f')], 3);
+// ── Kit Thủy Mặc (tm): token --u-tm-* và ảnh thật (màu đo từ mảnh WebP) ──
+const TP = ['#f0eadf', '#e2dccd', '#cfc8b6'].map(hex); // --u-tm-paper, -lo, -line
+const TCARD = ['#d1c7b5', '#f2e8da'].map(hex); // thẻ giấy (ảnh card: tối/sáng nhất)
+add('tm giấy: chữ mực --u-tm-ink', '#262a29', 1, TP);
+add('tm giấy: chữ phụ --u-tm-ink-dim', '#434d4a', 1, TP);
+add('tm giấy: nhãn kim --u-tm-gold-deep', '#5a4c16', 1, TP);
+add('tm giấy: cảnh báo --u-tm-bad', '#8a2a26', 1, TP);
+add('tm thẻ ảnh: chữ mực', '#262a29', 1, TCARD);
+add('tm thẻ ảnh: chữ phụ', '#434d4a', 1, TCARD);
+add('tm nút mực ảnh: chữ ngà', '#f0eadf', 1, [hex('#353735')]);
+add('tm nút vàng ảnh: chữ mực', '#262a29', 1, [hex('#ab9041'), hex('#ebd27e')]);
+add('tm tab chọn ảnh: chữ mực', '#262a29', 1, [hex('#c6a85d'), hex('#f2eadd')], 3);
 for (const r of rows) console.log(`${r.ok ? 'OK ' : 'LỖI'} ${String(r.ratio).padStart(5)} (≥${r.min})  ${r.name}`);
 const bad = rows.filter((r) => !r.ok);
 console.log(bad.length ? `\n${bad.length} cặp chưa đạt` : '\nTất cả đạt AA');
