@@ -18,6 +18,7 @@ import {
   shopView,
   companionClaimFirst,
   companionDef,
+  TIN_VAT_ID,
   companionSet,
   companionUp,
   companionView,
@@ -637,6 +638,12 @@ export class IdleService {
             if (!msg.id || !companionDef(msg.id) || msg.n < 1) return none(fail(rid, 'bad_msg'));
             const bag = (next.bag ??= {});
             bag[msg.id] = (bag[msg.id] ?? 0) + msg.n;
+            break;
+          }
+          case 'tinvat': {
+            if (msg.n < 1) return none(fail(rid, 'bad_msg'));
+            const bag = (next.bag ??= {});
+            bag[TIN_VAT_ID] = (bag[TIN_VAT_ID] ?? 0) + msg.n;
             break;
           }
           case 'friend':

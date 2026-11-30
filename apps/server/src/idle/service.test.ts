@@ -301,6 +301,18 @@ describe('IdleService', () => {
     expect((store.states.get(1) as IdleCharState).bag?.lb_da_dang_linh).toBe(5);
   });
 
+  it('lệnh GM tinvat: cấp Tín Vật để thử Tặng Lễ (chỉ devGm, n ≥ 1)', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'tinvat', n: 3 }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    expect(svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'tinvat', n: 4 }).res?.ok).toBe(true);
+    expect(svc.handle(1, { t: IDLE_C.GM, reqId: 2, cmd: 'tinvat', n: 0 }).res).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect((store.states.get(1) as IdleCharState).bag?.tin_vat).toBe(4);
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);
