@@ -274,7 +274,7 @@ async function runGame(
   };
   const t0 = Date.now();
   try {
-    await page.goto(`${ORIGIN}/?mute=1&game=old&debug=1&cine=0&auto=${name}${forced ? '&renderer=webgl2' : ''}`, {
+    await page.goto(`${ORIGIN}/?mute=1&game=sandbox&debug=1&cine=0&auto=${name}${forced ? '&renderer=webgl2' : ''}`, {
       waitUntil: 'load',
       timeout: 120_000,
     });
@@ -593,7 +593,7 @@ async function runAudioLive(browser: Browser, label: string, blockWebm: boolean)
       };`,
   });
   try {
-    await page.goto(`${ORIGIN}/?game=old&auto=A_${label.slice(0, 4)}${blockWebm ? '_m4a' : ''}`, { waitUntil: 'load', timeout: 120_000 });
+    await page.goto(`${ORIGIN}/?game=sandbox&auto=A_${label.slice(0, 4)}${blockWebm ? '_m4a' : ''}`, { waitUntil: 'load', timeout: 120_000 });
     await page.waitForFunction(
       () => {
         const g = window.__game;

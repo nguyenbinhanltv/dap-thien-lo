@@ -55,6 +55,28 @@
   box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
   z-index: var(--u-z-panel);
 }
+/* Màn chờ vào phòng / lỗi nối (QA N2): thẻ mực giữa màn theo kit `tm`, không phải ô kem trơ ở góc phải. */
+.idle-shell.idle-wait {
+  inset: 0;
+  width: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.idle-wait .idle-note {
+  margin: 0;
+  padding: 14px 28px;
+  background: var(--u-tm-ink);
+  color: var(--u-tm-gold);
+  border: 2px solid var(--u-tm-gold);
+  font: 800 18px/1.3 var(--u-font-body);
+  text-align: center;
+}
+.idle-wait .idle-note.idle-warn { color: var(--u-tm-paper); }
 .idle-head {
   display: flex;
   justify-content: space-between;
@@ -379,7 +401,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: calc(var(--u-z-panel) + 30);
+  z-index: var(--idle-z-banner);
   margin: 0;
   display: flex;
   align-items: center;

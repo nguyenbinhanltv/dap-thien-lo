@@ -157,7 +157,7 @@ export interface IdleApi {
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
   /** Tình trạng kết nối (chỉ bản server thật): `ok` / `retrying` (đang nối lại) / `lost` (hết lần thử). */
-  readonly link?: { status(): 'ok' | 'retrying' | 'lost'; subscribe(fn: () => void): () => void };
+  readonly link?: { status(): 'ok' | 'retrying' | 'lost'; subscribe(fn: () => void): () => void; nextRetryAt?(): number | null; retryNow?(): void };
   /** Luận Đạo Đài (P6): có thì IdleApp hiện tab Luận Đạo. */
   arena?: ArenaApi;
   /** Tông Môn Ải Chủ + Nhật Ải Chủ (P7-6): có thì Thiên Thử hiện tab Tông Môn. */

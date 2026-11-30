@@ -11,9 +11,7 @@ import asset from './scenarios/asset';
 import daotuhit from './scenarios/daotuhit';
 import herocheck from './scenarios/herocheck';
 import dienvo from './scenarios/dienvo';
-import labui from './scenarios/labui';
 import labui2 from './scenarios/labui2';
-import xuong from './scenarios/xuong';
 import roomedit from './scenarios/roomedit';
 import zonecheck from './scenarios/zonecheck';
 import daread from './scenarios/daread';
@@ -108,9 +106,7 @@ const SCENARIOS: Scenario[] = [
   daotuhit,
   herocheck,
   dienvo,
-  labui,
   labui2,
-  xuong,
   roomedit,
   zonecheck,
   daread,

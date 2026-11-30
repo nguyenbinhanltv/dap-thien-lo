@@ -70,4 +70,13 @@ describe('phủ VFX Thủy Mặc cho game idle', () => {
     }
     expect(skipLegacyFx('skl_phi_kiem', true)).toBe(false);
   });
+  it('fxsh mặc định bật: mỗi chiêu Pháp Lệnh có bản `__sh` hoặc nằm trong danh sách giữ-sprite có lý do (và chiêu giữ-sprite không có bản `__sh`)', () => {
+    const keep = JSON.parse(readFileSync(`${ROOT}tools/vfx-forge/fxsh-keep-sprite.json`, 'utf8')) as Record<string, string>;
+    for (const [id, why] of Object.entries(keep)) {
+      expect(why.trim().length, `${id} cần lý do`).toBeGreaterThan(5);
+      expect(FX_TIMELINE.has(id + '__sh'), `${id} giữ sprite nhưng có bản __sh`).toBe(false);
+    }
+    const lacking = idleSkills().filter((id) => !FX_TIMELINE.has(id + '__sh') && !(id in keep));
+    expect(lacking).toEqual([]);
+  });
 });

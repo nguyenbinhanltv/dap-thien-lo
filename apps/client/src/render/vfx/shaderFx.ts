@@ -372,3 +372,36 @@ export function shBladeNodes(U: FxUniforms): { color: N; opacity: N } {
   const op = U.opacity.mul(ink).mul(appear).mul(max(alive, goldBand.mul(0.9)));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
+
+/**
+ * Hoa mai mực (Mai Hoa Phong Ấn): bông năm cánh tròn đứng quay mặt camera, cánh loãng viền mực đậm, nhụy kim tuyến ba chấm + lõi ngà; nở dần rồi tan theo giấy.
+ * `seed` đổi góc xoay và độ chụm cánh để mỗi bông một dáng.
+ */
+export function shMaiNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P0 = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const TAU = Math.PI * 2;
+  const grow = float(0.62).add(float(0.38).mul(float(1).sub(pow(float(1).sub(min(k.mul(3), 1)), 3))));
+  const P = warp(P0, seed, float(0.03)).div(grow);
+  const rot = hash21(vec2(seed, 3.1)).mul(TAU);
+  const ang = atan(P.y, P.x).add(rot);
+  const r = length(P);
+  // 5 cánh: đĩa nhỏ ở khoảng cách 0,38, nở ra theo góc (SDF hợp = min).
+  let d: N = float(9);
+  for (let i = 0; i < 5; i++) {
+    const a = ang.sub((i * TAU) / 5);
+    const c = vec2(r.mul(a.cos()), r.mul(a.sin()));
+    d = min(d, length(c.sub(vec2(0.4, 0))).sub(0.3));
+  }
+  const inside = float(1).sub(smoothstep(-0.01, 0.015, d));
+  const edge = smoothstep(-0.07, -0.005, d);
+  const { alive, goldBand } = erodeNodes(P0, seed, U.a.y);
+  const stamen = float(1).sub(smoothstep(0.02, 0.05, abs(r.sub(0.14)))).mul(step(0.6, fract(ang.mul(5 / TAU).add(0.5))));
+  const core = float(1).sub(smoothstep(0.05, 0.1, r));
+  let color: N = mix(U.color, U.b.xyz, edge.mul(0.85));
+  color = mix(color, gold(), min(stamen.mul(1.1).add(goldBand.mul(1.1)), 1));
+  color = mix(color, ivory(), core.mul(0.8));
+  const op = U.opacity.mul(max(inside.mul(0.78), max(stamen, core))).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(1.35, 1.6, r)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}

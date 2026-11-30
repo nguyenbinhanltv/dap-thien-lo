@@ -22,7 +22,7 @@ Mã nguồn chính: `apps/server/src/game/gm/meter.ts`, `apps/server/src/game/gm
 | `/gm cast <loại> [loop] \| off` | Ép quái gọi chiêu ngay (`chant`, `sweep`, `slam`, `caster`, `line`, `leap`, `charge`, `burrow`, `summon`, `reflect`, `reveal`); `loop` lặp mỗi ~1,2 s. |
 | `/gm preset <kiem\|hophap\|dansu> <cấp> [phẩm 0-5] [chiêu 1-5]` | Dựng nhanh nhân vật đúng đồ theo mốc (nhiệm vụ dưới cấp 15, bộ bậc 1–6 từ cấp 15–32, phẩm mặc định 2, chiêu cấp 1, nhánh đầu tiên mỗi mốc, tắt `free`) để chơi thử cân bằng giống điều kiện `fight:check`. |
 
-Giao diện cho nhóm lệnh này đã gắn tại F3 → Diễn Võ → nhóm con **Cân bằng** (`BalanceLab` trong `apps/client/src/ui/DebugPanel.tsx`).
+Giao diện cho nhóm lệnh này đã gắn tại F3 → Diễn Võ → nhóm con **Cân bằng** (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2 01/12, nay là Lab v2 `ui/lab/v2/`).
 
 ---
 

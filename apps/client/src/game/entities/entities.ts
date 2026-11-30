@@ -372,7 +372,7 @@ export class EntityManager {
       v.model.setGiant?.(giantScale(v.giant));
       v.model.setBrawlerGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(BRAWLER_WEAPON) ?? false) : false, s.mt === COTHAN_METHOD);
       // Idle: hướng không cầm vũ khí (pháp khí/chiêu thức) ẩn kiếm trên avatar v4.
-      v.model.setBladeless?.(FLAGS.gameIdle && !!s.mt && BLADELESS_PATHS.has(PATH_OF_METHOD(s.mt)?.id ?? ''));
+      v.model.setBladeless?.(!FLAGS.sandbox && !!s.mt && BLADELESS_PATHS.has(PATH_OF_METHOD(s.mt)?.id ?? ''));
       v.model.setGreatBlade?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(GREATBLADE_WEAPON) ?? false) : false);
       v.model.setTpPath?.(tpPathOf(s.mt));
       v.model.setCoGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(COHU_WEAPON) ?? false) : false);
@@ -613,6 +613,8 @@ export class EntityManager {
     bars.end();
     this.applyLodBudget(local, targetId);
     // Cắt cảnh (B6): ẩn cả thanh máu lẫn nhãn tên trên đầu, vì chúng nằm trong cảnh 3D chứ không thuộc lớp HUD.
+    // Idle (QA N3): nhãn tên + cảnh giới của CHÍNH MÌNH đè lên nút Khiêu Chiến Ải Chủ và thanh Bạn/Địch giữa sân khấu; bản thân đã có HUD hồ sơ.
+    if (FLAGS.gameIdle) for (const v of this.players.values()) if (v.local) v.label.visible = false;
     if (this.tagsHidden) {
       this.bars.mesh.visible = false;
       for (const v of this.players.values()) v.label.visible = false;

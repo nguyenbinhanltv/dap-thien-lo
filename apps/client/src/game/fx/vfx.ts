@@ -254,6 +254,7 @@ export class Vfx {
       'sh_bolt',
       'sh_array',
       'sh_shield',
+      'sh_mai',
       'sh_streak',
       'sh_blade',
       'flip',

@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
 describe('cờ ?game và VITE_DEFAULT_GAME', () => {
-  it('mặc định (không đặt biến, cả dev) là idle; ?game=old ép về game cũ', () => {
-    expect(readFlags('', undefined).gameIdle).toBe(true);
-    expect(readFlags('?game=idle', undefined).gameIdle).toBe(true);
-    expect(readFlags('?game=old', undefined).gameIdle).toBe(false);
+  it('mặc định (không đặt biến, cả dev) là idle; ?game=sandbox ép về Sandbox (old là bí danh)', () => {
+    expect(readFlags('', undefined).sandbox).toBe(false);
+    expect(readFlags('?game=idle', undefined).sandbox).toBe(false);
+    expect(readFlags('?game=sandbox', undefined).sandbox).toBe(true);
+    expect(readFlags('?game=old', undefined).sandbox).toBe(true);
   });
   it('VITE_DEFAULT_GAME=idle như mặc định; đặt rỗng thì giữ game cũ', () => {
-    expect(readFlags('', 'idle').gameIdle).toBe(true);
-    expect(readFlags('?game=old', 'idle').gameIdle).toBe(false);
-    expect(readFlags('?game=', 'idle').gameIdle).toBe(false);
-    expect(readFlags('', '').gameIdle).toBe(false);
-    expect(readFlags('?game=idle', '').gameIdle).toBe(true);
+    expect(readFlags('', 'idle').sandbox).toBe(false);
+    expect(readFlags('?game=sandbox', 'idle').sandbox).toBe(true);
+    expect(readFlags('?game=', 'idle').sandbox).toBe(true);
+    expect(readFlags('', '').sandbox).toBe(true);
+    expect(readFlags('?game=idle', '').sandbox).toBe(false);
   });
 });
 

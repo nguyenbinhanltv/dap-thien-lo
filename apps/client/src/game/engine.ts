@@ -591,7 +591,7 @@ export class Game {
     pushLog(t('ui.reconnecting'), 'bad');
     const token = room.reconnectionToken;
     // Idle (người treo máy qua đêm, server khởi động lại ~vài chục giây): kiên nhẫn ~2 phút thay vì rơi ra màn tiêu đề (QA V4).
-    const patient = FLAGS.gameIdle;
+    const patient = !FLAGS.sandbox;
     const resumeTries = patient ? 8 : 4;
     const freshTries = patient ? 12 : 1;
     const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -869,7 +869,7 @@ export class Game {
     if (this.disposed) return;
     // game idle: trần FPS + Tiết kiệm pin (Thiết Lập); bỏ khung khi chưa tới nhịp. Game cũ không đổi.
     this.renderer.setAnimationLoop((now: number) => {
-      if (FLAGS.gameIdle && !idleFrameGate(now)) return;
+      if (!FLAGS.sandbox && !idleFrameGate(now)) return;
       this.frame();
     });
   }

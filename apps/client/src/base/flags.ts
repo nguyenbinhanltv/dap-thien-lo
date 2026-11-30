@@ -64,14 +64,10 @@ interface Flags {
   headLift: number;
   /** `?renderer=webgl2|webgpu|auto` (xem `rendererChoice`). */
   renderer: string | null;
-  /** `?nobake=1` giữ InstancedMesh cho vật trang trí bí cảnh (không nướng/gộp theo ô, O2): đối chứng trước/sau. */
-  noBake: boolean;
   /** `?keeptex=1` giữ bản sao texture phía CPU sau khi đã lên GPU (đối chứng heap JS, O4′). */
   keepTex: boolean;
   /** `?inkweld=0` tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau, chỉ chẩn đoán). */
   inkWeld: boolean;
-  /** `?fullnormal=1` giữ pháp tuyến 2K của GLB kiến trúc (không thu về 1K): đối chứng bộ nhớ texture. */
-  fullNormal: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
   gpuTime: boolean;
   /** `?slowmo=<0.05..1>` chậm thời gian hiển thị (chỉ dev). */
@@ -125,13 +121,13 @@ interface Flags {
   touch: boolean | null;
   /** Sandbox v2 (Đài Thí Luyện, docs/handbook/sandbox-v2.md): MẶC ĐỊNH BẬT (30/11); `?room=v1` lùi về Diễn Võ Trường cũ. */
   roomV2: boolean;
-  /** Game idle auto-battler (docs/handbook/idle-design.md): MẶC ĐỊNH BẬT (30/11); `?game=old` về game cũ/Sandbox. */
-  gameIdle: boolean;
+  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` (bí danh `?game=old`); mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
+  sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
   /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): MẶC ĐỊNH BẬT (30/11) khi style = thuymac; `?tmActor=1` về kiểu tô 2 bậc cũ. */
   tmActor2: boolean;
-  /** `?fxsh=1`: pilot VFX shader-first (render/vfx/shaderFx.ts): 3 chiêu dùng timeline `<id>__sh` thay timeline sprite; mặc định tắt. */
+  /** VFX shader-first (render/vfx/shaderFx.ts): chiêu có timeline `<id>__sh` dùng bản đó thay timeline sprite; MẶC ĐỊNH BẬT (từ 1/12), `?fxsh=0` lùi về sprite. */
   fxsh: boolean;
 }
 
@@ -156,9 +152,9 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   room: { scope: 'test', doc: '=v1: lùi về Sandbox cũ (Diễn Võ Trường `dien_vo`); mặc định Sandbox v2 (Đài Thí Luyện, `dien_vo_v2`), xem docs/handbook/sandbox-v2.md' },
   tmActor: { scope: 'test', doc: '=1: về kiểu tô quái 2 bậc cũ; mặc định (không đặt) = quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
-  fxsh: { scope: 'test', doc: '=1: pilot VFX shader-first (hình sinh bằng SDF + fbm/domain-warp trong TSL, không sprite vẽ tay) cho Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích; mặc định tắt; render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
+  fxsh: { scope: 'test', doc: '=0 lùi VFX shader-first về sprite (mặc định BẬT từ 1/12: chiêu có timeline `<id>__sh` dùng hình sinh bằng SDF + fbm trong TSL; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json luôn dùng sprite); render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -190,10 +186,8 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   v3off: { scope: 'test', doc: 'proc,feet,twist,cloth,park: tắt từng hệ phụ của v3 (chẩn đoán; park = đỗ rig ở LOD2)' },
   headlift: { scope: 'test', doc: 'góc ngửa đầu bù clip Idle cho model giữ gốc (rad, mặc định 0,23)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
-  fullnormal: { scope: 'diag', doc: '=1 giữ pháp tuyến 2K của GLB kiến trúc (đối chứng bộ nhớ texture)' },
   inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
-  nobake: { scope: 'diag', doc: '=1 không gộp vật trang trí bí cảnh (đối chứng O2)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
   slowmo: { scope: 'diag', doc: 'chậm hiển thị (dev)' },
   quiet: { scope: 'diag', doc: '=1 bỏ nháy trúng đòn (dev)' },
@@ -237,7 +231,7 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=old` ép về game cũ/Sandbox. */
+/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=sandbox` (bí danh `old`) ép về Sandbox. */
 export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const mood = q.get('mood');
@@ -245,10 +239,10 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
   return {
     mute: q.get('mute') === '1',
     roomV2: q.get('room') !== 'v1',
-    gameIdle: (q.get('game') ?? defaultGame ?? 'idle') === 'idle',
+    sandbox: (q.get('game') ?? defaultGame ?? 'idle') !== 'idle',
     idleMock: q.get('idle') === 'mock',
     tmActor2: q.get('tmActor') !== '1' && style === 'thuymac',
-    fxsh: q.get('fxsh') === '1',
+    fxsh: q.get('fxsh') !== '0',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),
@@ -287,10 +281,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     v3Off: (q.get('v3off') ?? '').split(',').filter(Boolean),
     headLift: Number.isFinite(Number(q.get('headlift') ?? NaN)) && q.get('headlift') !== null ? Number(q.get('headlift')) : 0.23,
     renderer: q.get('renderer'),
-    noBake: q.get('nobake') === '1',
     keepTex: q.get('keeptex') === '1',
     inkWeld: q.get('inkweld') !== '0',
-    fullNormal: q.get('fullnormal') === '1',
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
     quiet: q.get('quiet') === '1',
