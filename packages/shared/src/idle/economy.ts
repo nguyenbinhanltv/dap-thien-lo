@@ -303,6 +303,8 @@ export type IdlePathId = (typeof IDLE_PATHS)[number];
 /** Hướng tu đặc biệt thứ 10 (Tuyệt Thức Kiếm Tu, nhân vật Lâm Thồn): không chọn lúc tạo nhân vật; mở khóa từ cấp này, nhận qua `idle.path` giữ nguyên tiến trình (một chiều). */
 export const IDLE_SPECIAL_PATH = 'tuyet_thuc';
 export const IDLE_SPECIAL_UNLOCK_LEVEL = 30;
+/** Hướng tu vào Luận Đạo (PvP): 9 hướng chọn lúc tạo nhân vật + hướng đặc biệt (chỉ người đã nhận ở cấp 30 trở lên). */
+export const IDLE_PVP_PATHS = [...IDLE_PATHS, IDLE_SPECIAL_PATH] as const;
 /** Đủ điều kiện nhận hướng đặc biệt (chưa nhận và đủ cấp). */
 export const specialPathReady = (st: Pick<IdleCharState, 'level' | 'path'>): boolean => st.path !== IDLE_SPECIAL_PATH && st.level >= IDLE_SPECIAL_UNLOCK_LEVEL;
 

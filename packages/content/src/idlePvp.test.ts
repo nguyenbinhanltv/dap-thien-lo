@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { IDLE_PATHS } from '@dtl/shared';
+import { IDLE_PVP_PATHS } from '@dtl/shared';
 import { refBuild } from './idleBuild';
 import { gearPosition, PVP_ANCHOR_LEVELS, PVP_GEARS, PVP_PATH_SCALE, pvpBuild, pvpScaleAt } from './idlePvp';
 import { lcOf } from './idleMeasure';
 
 describe('hệ số cân bằng Luận Đạo', () => {
-  it('có đủ bảng cho 9 hướng, đúng kích thước (mốc cấp × mốc trang bị), số hợp lý', () => {
-    for (const p of IDLE_PATHS) {
+  it('có đủ bảng cho 10 hướng (9 + hướng đặc biệt), đúng kích thước (mốc cấp × mốc trang bị), số hợp lý', () => {
+    for (const p of IDLE_PVP_PATHS) {
       const t = PVP_PATH_SCALE[p];
       expect(t, p).toBeTruthy();
       expect(t).toHaveLength(PVP_ANCHOR_LEVELS.length);
