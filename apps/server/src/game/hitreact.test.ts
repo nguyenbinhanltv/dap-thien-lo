@@ -1,17 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  BOSS_STAGGER_GAP_MS,
-  groundAt,
-  HIT_TIER,
-  MF_STUN,
-  MS_CHASE,
-  PF_STAGGER,
-  PLAYER_KNOCK_MAX_M,
-  PLAYER_STAGGER_GAP_MS,
-  PLAYER_STAGGER_MAX_MS,
-  registerCollision,
-  VALLEY,
-} from '@dtl/shared';
+import { BOSS_STAGGER_GAP_MS, HIT_TIER, MF_STUN, MS_CHASE, PF_STAGGER, PLAYER_KNOCK_MAX_M, PLAYER_STAGGER_GAP_MS, PLAYER_STAGGER_MAX_MS, registerCollision, VALLEY } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Chân Cảnh S1: đẩy lùi / khựng / ngã do server quyết, kiểm va chạm; thủ lĩnh chống khựng nhẹ.
 process.env.DB_FILE = ':memory:';
@@ -56,7 +45,7 @@ let slot = 0;
 function setup(monId = 'mon_soi_xam', wall = false) {
   const [X, Z] = flatSpot(slot++);
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },
@@ -83,7 +72,7 @@ function setup(monId = 'mon_soi_xam', wall = false) {
   };
   sim.players.set('p1', p as never);
   // Cột chắn cách người chơi ~1 m về hướng bị đẩy (+z).
-  if (wall) registerCollision('van_lam', [{ k: 'cyl', x: X, z: Z + 3.2, r: 0.8, y0: p.move.y - 5, y1: p.move.y + 6 }]);
+  if (wall) registerCollision('test_arena', [{ k: 'cyl', x: X, z: Z + 3.2, r: 0.8, y0: p.move.y - 5, y1: p.move.y + 6 }]);
   return { sim, mon, p, X, Z };
 }
 

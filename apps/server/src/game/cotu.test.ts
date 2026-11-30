@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, unpackMarks } from '@dtl/shared';
+import { unpackMarks } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Cổ tu (Dưỡng Cổ Kinh). Server quyết định hết: lĩnh ngộ hướng tu, số cổ đang nuôi, Cổ độc (bào mòn + rút máu), bầy cổ, Cổ Vương.
 process.env.DB_FILE = ':memory:';
@@ -35,7 +36,7 @@ let nextAcc = 16000;
 function setup(level = 28) {
   const sent: { t?: string }[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: (_type: unknown, msg: { t?: string }) => sent.push(msg) } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, type HazardMsg, MF_BURROW, MF_FACE, MF_REFLECT, MF_WEAK, MS_CHASE, type MonsterAi, S, VALLEY } from '@dtl/shared';
+import { type HazardMsg, MF_BURROW, MF_FACE, MF_REFLECT, MF_WEAK, MS_CHASE, type MonsterAi, S, VALLEY } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Nguyên tắc quái mở rộng (E1-E): server phán định theo vị trí người chơi lúc vạch nổ.
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.
@@ -53,7 +54,7 @@ function makePlayer(sim: Sim, sid: string, x: number, z: number) {
 function setup(ai: MonsterAi, defExtra: Record<string, unknown> = {}) {
   const sent: Sent[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

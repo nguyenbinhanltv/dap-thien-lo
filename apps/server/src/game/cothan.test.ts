@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Cổ Thần (TN-5): lĩnh ngộ từ Thể tu, thang sao (rèn bằng Cổ Huyết Tinh + linh thạch), chiêu đòi sao, Cổ huyết, thưởng sao.
 process.env.DB_FILE = ':memory:';
@@ -32,7 +32,7 @@ let nextAcc = 16000;
 
 function setup(level = 32) {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

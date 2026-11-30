@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { groundAt, methodLateMul } from '@dtl/shared';
+import { methodLateMul } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Hệ số sát thương cấp cao theo công pháp (`MethodDef.late`, cân bằng 28/11): server nhân vào đòn trực tiếp lên quái từ mốc cấp đã khai.
 process.env.DB_FILE = ':memory:';
@@ -29,7 +30,7 @@ let acc = 97000;
 /** Sát thương một đòn hệ số 1 (không bạo kích, roll cố định) của nhân vật công pháp `method`, chỉ số tính ở cấp 40, phán định ở cấp `at`. */
 function oneHit(method: string, at: number): number {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

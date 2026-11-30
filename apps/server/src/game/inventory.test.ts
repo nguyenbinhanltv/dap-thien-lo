@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyInvMsg, groundAt, INV_PAGE, INV_PAGES, INV_SIZE, S, type InvMsg, type InvSlot } from '@dtl/shared';
+import { applyInvMsg, INV_PAGE, INV_PAGES, INV_SIZE, S, type InvMsg, type InvSlot } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 process.env.DB_FILE = ':memory:';
 
@@ -30,7 +31,7 @@ const ORE = 'itm_thiet_tinh';
 function setup() {
   const sent: { type: string; msg: unknown }[] = [];
   const sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: 2040, z: 2040 },
     respawn: { x: 2040, z: 2040 },

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ARTIFACT_MAX_LEVEL, BONDED_ARTIFACT_ID, bondedLevel, groundAt } from '@dtl/shared';
+import { ARTIFACT_MAX_LEVEL, BONDED_ARTIFACT_ID, bondedLevel } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Bản mệnh pháp bảo Ngưng Đan Lô (E2-E): tự có từ Kết Đan, cấp theo cấp của chủ, hồi khí huyết, không đụng túi/tiền.
 process.env.DB_FILE = ':memory:';
@@ -32,7 +33,7 @@ function setup(level = 20) {
   const sent: Sent[] = [];
   const host = { broadcast: () => {} };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

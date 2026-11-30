@@ -14,14 +14,12 @@ export const ROOM_SANDBOX = 'dungeon-dien_vo';
 export const ROOM_TRIBULATION = 'tribulation';
 /** Level của sân độ kiếp (địa hình dùng chung bồn Kiếm Trủng). */
 export const TRIB_LEVEL = 'do_kiep';
-/** Level gốc: room của nó giữ tên `world` (bot, test, script cũ không đổi); đăng nhập thường vào đây. */
-export const HOME_LEVEL = 'van_lam';
 /** Bí cảnh Kiếm Trủng giữ tên room `dungeon`. */
 const LEGACY_DUNGEON_LEVEL = 'kiem_trung';
 
-/** Tên room thế giới của level: `world` cho Vân Lam, `world-<id>` cho level khác (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
+/** Tên room thế giới của level: `world-<id>` (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
 export function worldRoomName(levelId: string): string {
-  return levelId === HOME_LEVEL ? ROOM_WORLD : `${ROOM_WORLD}-${levelId}`;
+  return `${ROOM_WORLD}-${levelId}`;
 }
 
 /** Tên room bí cảnh của level: `dungeon` cho Kiếm Trủng, `dungeon-<id>` cho bí cảnh khác. */

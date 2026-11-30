@@ -28,8 +28,8 @@ export async function runTransfer(ctx: Ctx): Promise<void> {
       }
     };
     const j1 = await tryJoin('world-doan_mach', { dev: 'xferbad' });
-    const j2 = await tryJoin('dungeon-van_lam', { dev: 'xferbad' });
-    const j3 = await tryJoin('world-van_lam', { dev: 'xferbad' });
+    const j2 = await tryJoin('dungeon-khong_co', { dev: 'xferbad' });
+    const j3 = await tryJoin('world-khong_co', { dev: 'xferbad' });
     check('room level không tồn tại / đặt tên bậy bị từ chối', !j1 && !j2 && !j3, `${j1}/${j2}/${j3}`);
 
     const b = await join('xferb' + tag);

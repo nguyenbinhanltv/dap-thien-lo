@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, MAX_LEVEL, S } from '@dtl/shared';
+import { MAX_LEVEL, S } from '@dtl/shared';
+import { groundAt } from './testArena';
 import { readTestFlags, testAccess } from './testflags';
 
 // M1-10: ?god / ?at chỉ cho tài khoản thử; tài khoản thật và server production bị từ chối.
@@ -88,7 +89,7 @@ describe('god và tp <địa điểm> trong sim', () => {
     ({ PLACE } = await import('@dtl/content/places'));
   });
 
-  function setup(dev: boolean, levelId = 'van_lam') {
+  function setup(dev: boolean, levelId = 'test_arena') {
     const sent: { type: string; msg: unknown }[] = [];
     const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
@@ -149,7 +150,7 @@ describe('?realm, /gm realm với nhân vật thật', () => {
   });
 
   let n = 0;
-  function join(dev: boolean, levelId = 'van_lam') {
+  function join(dev: boolean, levelId = 'test_arena') {
     const sent: { type: string; msg: unknown }[] = [];
     const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
@@ -221,7 +222,7 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
   function join(dev: boolean) {
     const sent: { type: string; msg: unknown }[] = [];
     const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
-      levelId: 'van_lam',
+      levelId: 'test_arena',
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
       respawn: { x: 2048, z: 2088 },

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, S, type MethodMsg } from '@dtl/shared';
+import { S, type MethodMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2a: tài nguyên riêng của công pháp (Kiếm ý / Huyết khí / Đan hỏa). Server tích, xả, rụng; client chỉ nhận số.
 process.env.DB_FILE = ':memory:';
@@ -26,7 +27,7 @@ function setup(level = 10) {
   const sent: { to: string; type: string; msg: unknown }[] = [];
   const host = { broadcast: () => undefined };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

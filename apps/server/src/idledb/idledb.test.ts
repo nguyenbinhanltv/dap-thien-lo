@@ -276,7 +276,7 @@ describe('reset Q1', () => {
   function seed() {
     const { sqlite, mk } = fresh();
     const id = mk('Lão Hữu', 20);
-    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', look = 'L', root = 'kim', equip = ?, meta = '{\"x\":1}', room = 'van_lam', x = 5 WHERE id = ?").run(JSON.stringify({ weapon: { id: 'itm_kiem', n: 1 } }), id);
+    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', look = 'L', root = 'kim', equip = ?, meta = '{\"x\":1}', room = 'test_arena', x = 5 WHERE id = ?").run(JSON.stringify({ weapon: { id: 'itm_kiem', n: 1 } }), id);
     // Dữ liệu "cũ" có ledger khớp: tiền, túi, trang bị.
     sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, ts) VALUES (?, 'gold', '', 500, 'old', 1), (?, 'item', 'itm_a', 4, 'old', 1), (?, 'item', 'itm_kiem', 1, 'old', 1)").run(id, id, id);
     sqlite.prepare('UPDATE characters SET gold = 500 WHERE id = ?').run(id);

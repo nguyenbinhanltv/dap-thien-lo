@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, MS_CHASE, VALLEY } from '@dtl/shared';
+import { MS_CHASE, VALLEY } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Bảng tổng kết trận (U5): bộ đếm chỉ cộng dồn tại điểm sát thương/hồi máu thật của server.
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.
@@ -22,7 +23,7 @@ const Z = VALLEY.z + 40;
 
 function setup() {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

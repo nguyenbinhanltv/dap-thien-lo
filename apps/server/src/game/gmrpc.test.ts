@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, GM_LIST_KINDS, GM_LIST_MAX, GM_MAX_ARG_LEN, GM_MAX_ARGS, S, type GmListResult, type GmReply, type GmState } from '@dtl/shared';
+import { GM_LIST_KINDS, GM_LIST_MAX, GM_MAX_ARG_LEN, GM_MAX_ARGS, S, type GmListResult, type GmReply, type GmState } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Kênh GM có cấu trúc (C.GM → S.GM): chạy lệnh có kết quả thành công/lỗi + dữ liệu, trạng thái, danh sách có lọc; chỉ tài khoản thử; yêu cầu hỏng không đụng trạng thái.
 process.env.DB_FILE = ':memory:';
@@ -19,7 +20,7 @@ const X = 2040;
 const Z = 2040;
 let nextAcc = 97500;
 
-function setup(dev = true, levelId = 'van_lam') {
+function setup(dev = true, levelId = 'test_arena') {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'test',

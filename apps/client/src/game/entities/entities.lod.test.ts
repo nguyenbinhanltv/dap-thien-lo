@@ -12,6 +12,9 @@ import type { SkinnedCharacter } from '../character/skinned';
 import { groundAt, MS_IDLE } from '@dtl/shared';
 import type { EntityManager as EM, PState, WorldView } from './entities';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // NPC đứng trên địa hình Vân Lam (X5b: mặc định client là Đài Thí Luyện)
 
 // M3-9: LOD theo camera đi qua EntityManager.update thật (không chỉ setView). Node không có canvas: thay bằng canvas giả
 // đủ cho nhãn tên (makeLabel) và dấu nhiệm vụ.

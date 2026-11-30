@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { comboDefScale, DASH_MIN_GAP_MS, groundAt, MS_DEAD, PF_DEAD, S, WORLD_MARGIN, type CdMsg, type FxMsg } from '@dtl/shared';
+import { comboDefScale, DASH_MIN_GAP_MS, MS_DEAD, PF_DEAD, S, WORLD_MARGIN, type CdMsg, type FxMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // K-2: server áp sát thương tại hitAt, chuỗi đánh thường, cường hóa, lướt có kiểm đường, hủy chiêu, chống spam.
 process.env.DB_FILE = ':memory:';
@@ -34,7 +35,7 @@ function setup(level = 10, method?: string) {
   const sent: Sent[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },
