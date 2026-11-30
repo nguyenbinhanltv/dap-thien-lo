@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
 import {
   BrushTabBar,
@@ -23,6 +23,8 @@ import { BattleHud } from './BattleHud';
 import { LinkBanner } from './LinkBanner';
 import { HomeSide } from './HomeHud';
 import { PathPicker, isFreshChar } from './PathPicker';
+import { SettingsScreen } from './SettingsScreen';
+import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
 import { TowerPanel } from './tower/TowerPanel';
 import { ArenaScreen } from './arena/ArenaScreen';
@@ -60,7 +62,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
 
   // ── Chấm Báo + toast ──
-  const flags = useMemo(() => shellFlags(v), [v]);
+  const prefs = useSyncExternalStore(subscribeIdleSettings, getIdleSettings);
+  const flags = useMemo(() => filterDots(shellFlags(v), prefs.dots), [v, prefs.dots]);
   const ore = useMemo(() => oreMeter(v), [v]);
   const [toasts, setToasts] = useState<TmToast[]>([]);
   const prev = useRef<ShellFlags | null>(null);
@@ -176,13 +179,13 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
             {page === 'forge' && <ForgeScreen api={api} />}
             {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
             {page === 'shop' && <p className="idle-note">{I('shop.soon')}</p>}
-            {page === 'settings' && <p className="idle-note">{I('settings.soon')}</p>}
+            {page === 'settings' && <SettingsScreen api={api} />}
           </div>
         </section>
       )}
       <footer className="idle-dock">
         <TmToasts items={toasts} onPick={pickToast} />
-        {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
+        {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
