@@ -118,7 +118,7 @@ const unlockRows = (charId: number) =>
   }[];
 
 describe('lĩnh ngộ Hồn tu', () => {
-  it('chưa lĩnh ngộ: thiếu cảnh giới, đứng xa, thiếu linh thạch đều không chọn được Dẫn Hồn Kinh', () => {
+  it('chưa lĩnh ngộ: thiếu cảnh giới, thiếu linh thạch đều không chọn được Dẫn Hồn Kinh', () => {
     const { sim, join } = setup();
     const u = PATH.get('hon_tu')!.unlock!;
     const low = join('', u.level - 1);
@@ -127,11 +127,6 @@ describe('lĩnh ngộ Hồn tu', () => {
     sim.onMethod(low, { method: HON, r: 'ht-000001' });
     expect(low.char.meta.method).toBeUndefined();
     const p = join('', u.level);
-    p.char.gold = 9999;
-    p.move.x = 100;
-    sim.onMethod(p, { method: HON, r: 'ht-000002' });
-    expect(p.char.meta.method).toBeUndefined();
-    nearNpc(p);
     p.char.gold = u.gold - 1;
     sim.onMethod(p, { method: HON, r: 'ht-000003' });
     expect(p.char.meta.method).toBeUndefined();

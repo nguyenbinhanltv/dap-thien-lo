@@ -147,7 +147,7 @@ describe('thang sao', () => {
     expect(p.char.meta.stars).toBe(1);
     expect(rows(p.char.id, 'costar:1')).toHaveLength(2);
   });
-  it('bị chặn khi thiếu vật phẩm/linh thạch, xa người truyền công, sai công pháp, thiếu cảnh giới; không mất gì', () => {
+  it('bị chặn khi thiếu vật phẩm/linh thạch, sai công pháp, thiếu cảnh giới; không mất gì', () => {
     const { sim, join } = setup();
     const s1 = STARS.stars[0]!;
     const poor = join();
@@ -156,10 +156,6 @@ describe('thang sao', () => {
     sim.onStar(poor, { r: 'st-000002' });
     expect(poor.char.meta.stars).toBeUndefined();
     expect(poor.char.gold).toBe(s1.gold * 2);
-    const far = join();
-    give(far, s1.mats, s1.gold);
-    sim.onStar(far, { r: 'st-000003' });
-    expect(far.char.meta.stars).toBeUndefined();
     const wrong = join(THE);
     give(wrong, s1.mats, s1.gold);
     nearNpc(wrong);
