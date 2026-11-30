@@ -203,11 +203,12 @@
   justify-content: flex-end;
   margin-top: 12px;
 }
-/* Trang xem ?ui=idle: nền tối để thấy khung giấy */
+/* Trang xem ?ui=idle: không có sân khấu 3D, nền sáng loang như sân Thủy Mặc để thấy vỏ HUD (U1) đúng như trong game */
 .idle-viewer {
   position: fixed;
   inset: 0;
-  background: var(--u-tm-ink);
+  background: var(--u-tm-paper-lo);
+  background-image: radial-gradient(ellipse at 10% 15%, var(--u-tm-bleed-a), transparent 55%), radial-gradient(ellipse at 92% 88%, var(--u-tm-bleed-b), transparent 55%);
 }
 /* ---- Trang bị / Luyện Bảo ---- */
 .idle-slots {

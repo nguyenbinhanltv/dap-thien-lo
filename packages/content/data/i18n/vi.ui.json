@@ -2344,5 +2344,15 @@
   "idle.kit.sample.lockreason": "Mở khi đạt cấp 16",
   "idle.dot.label": "Có việc cần làm",
   "idle.plus.label": "Cách Lấy",
-  "idle.ore.ready": "Đủ Khoáng để Luyện Bảo"
+  "idle.ore.ready": "Đủ Khoáng để Luyện Bảo",
+  "idle.toast.forge": "Đủ Khoáng — Luyện Bảo",
+  "idle.toast.boss": "Ải Chủ đã mở — Thí Luyện",
+  "idle.toast.km": "Đủ Linh Thạch — Tu Luyện",
+  "idle.lock.level": "Mở khi đạt cấp {n}",
+  "idle.lock.stage1": "Mở sau khi qua Ải đầu",
+  "idle.page.close": "Về trận",
+  "idle.pick.stage": "Chọn Ải",
+  "idle.tab.sub": "Ải {n} · T{t}",
+  "idle.shop.soon": "Bảo Các đang dựng, sẽ mở sớm.",
+  "idle.settings.soon": "Thiết Lập đang dựng, sẽ mở sớm."
 }

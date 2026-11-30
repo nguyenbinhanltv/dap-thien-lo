@@ -13,7 +13,7 @@ Giao diện người chơi của game idle auto-battler (`docs/handbook/idle-des
 | --- | --- |
 | `api.ts` | **Lớp API mỏng**. Giao diện `IdleApi` dựng theo giao thức P4 (`@dtl/shared` `idle/protocol.ts`: `IdleViewState`, `IdleBattleMsg`, `IdleErr`). Hôm nay `createLocalIdleApi` = máy chủ giả cục bộ dùng thẳng hàm kinh tế chung (`economy.ts`: `forgeOnce`, `kmUpgrade`, `applyReward`, `levelUp`, `canEnter`). Sau P4 chỉ cần viết `remoteIdleApi` (Colyseus `HubRoom`) cùng giao diện, **màn không phải sửa** |
 | `model.ts` | Ghép dữ liệu nội dung vào: dựng `IdleBuild` từ trạng thái (`buildOfState`, Pháp Lệnh người chơi đè mẫu), lực chiến (`powerOf`), chạy trận, hồ sơ cày, tiến độ mảnh Đồ Phổ, xác suất phẩm chất |
-| `IdleApp.tsx` | Vỏ: đầu trang (cảnh giới, Linh Thạch, lực chiến), 4 tab, `BattleHud`, màn Thu Hoạch khi mở |
+| `IdleApp.tsx` + `shell.ts` + `shell.css` | **Vỏ HUD (U1, 30/11)**: thanh trên (⚙, hồ sơ, Linh Thạch, Đạo Bài, Lực chiến), thanh dưới 5 tab **Tu Luyện · Thiên Thử · Luyện Bảo · Thí Luyện · Bảo Các** (tab chọn phóng to, khóa theo tiến trình, Chấm Báo), **thanh Khoáng luôn hiện**, toast nhắc việc, trang tab là **cột giữa 560 px** (≤ 700 px toàn màn) đè lên sân khấu tối; Thí Luyện = trang chủ (sân khấu + `BattleHud`), nút "Chọn Ải" mở trang Ải. `shell.ts` thuần: cờ Chấm Báo, `oreMeter`, `tabLock` (Thiên Thử từ cấp 16, Bảo Các sau Ải đầu), `diffToasts` (lần đầu chỉ một toast), `fromLegacyTab` (`?tab=upgrade/build/forge/stage/arena` vẫn nhận). Ruột các trang còn là màn cũ; Bảo Các và Thiết Lập mới là chỗ giữ |
 | `UpgradeScreen` | Cảnh giới + Tu Vi, cổng Đột Phá (đi tới Ải Chủ), Kinh Mạch (mua cấp, trần theo cảnh giới), chỉ số |
 | `BuildScreen` | 8 ô (mỗi ô một món), **Pháp Lệnh chỉnh được** (đổi chiêu, điều kiện, ưu tiên; lưu một lần qua `api.tactics`, server kiểm lại), chỉ số |
 | `ForgeScreen` | Luyện Bảo theo ô: Đồ Phổ tốt nhất đã mở, chi phí, xác suất phẩm chất, tiến độ mảnh, ×1/×3, kết quả + Δ lực chiến |
@@ -31,3 +31,7 @@ Quy ước: chuỗi `idle.*` ở `vi.ui.json` qua `I()` (`common.tsx`; đã khai
 - `forgeQualityOdds` ở `model.ts` sao công thức `pickForgeQuality` của shared: nên export hàm chung từ `economy.ts` rồi bỏ bản sao.
 - Chưa gắn HUD với sân khấu 3D (P3-scene): `BattleHud` chỉ cần `IdleApi.battle()`/`subscribe`, scene có thể đọc cùng nguồn.
 - Tệp nhỏ ngoài vùng UI đã sửa: `base/flags.ts` (cờ `game`), `main.tsx` (`?ui=idle`), `ui/App.tsx` (rẽ nhánh), `packages/content/package.json` (export `./idle-build`), `checkparts/i18nOrphans.ts` (`idle.`).
+
+## Kit Thủy Mặc (biến thể `tm`, U0)
+
+Mã `apps/client/src/ui/u2/tm/` (`index.tsx` thành phần, `tm.css`, `icons.tsx`, `toast.ts` hàng đợi thuần, `tm.test.tsx`). Nút cọ, nút icon tròn mực, thanh nét cọ/đợt, vòng mực, thẻ giấy xé, thanh tiền tệ, thanh Khoáng, tab dải cọ, toast. Hình bằng `clip-path`, màu chỉ token `--u-*`/`--u-tm-*` (token mới `--u-tm-wash/dot/bleed-a/bleed-b` ở `apps/client/src/ui/u2/tokens.css`); Chấm Báo chu sa (`--u-tm-dot`) **chỉ** là chấm ≤ 10 px (HPL2). Xem: `?ui=idle&kit=1` (`KitViewer.tsx`). Thuật ngữ mới ở `glossary.idle.terms` (Tu Luyện, Thiên Thử, Bảo Các, Thiết Lập, Khoáng Cảnh, Quét Ải, Chấm Báo, Nhật Khóa, Mốc Thưởng, Cách Lấy, Đồ Phổ Lục, Tự Chọn Giữ, Đổi Khoáng, Nên Mua, Được Chuộng, Tự Đẩy Tầng). Kế hoạch tổng: đề xuất UI/UX idle (artifact -352, đã duyệt 30/11), giai đoạn U0–U10.

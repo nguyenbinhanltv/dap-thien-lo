@@ -1,0 +1,88 @@
+/* Vỏ HUD idle (U1): thanh trên, thanh dưới 5 tab, thanh Khoáng, toast, trang tab là cột giữa. Chỉ token --u-* và --u-tm-*. */
+.idle-app {
+  --idle-dock-h: 156px;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--u-z-panel);
+}
+.idle-app > * { pointer-events: auto; }
+.idle-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  pointer-events: none;
+  z-index: 3;
+}
+.idle-top > * { pointer-events: auto; }
+.idle-top-grow { flex: 1; pointer-events: none; }
+.idle-top-lc {
+  padding: 4px 14px;
+  background: var(--u-tm-ink);
+  color: var(--u-tm-paper);
+  font: 600 13px/1.2 var(--u-font-body);
+  clip-path: polygon(0 18%, 4% 0, 100% 10%, 97% 100%, 3% 90%);
+}
+.idle-top-lc b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.idle-home-pick { position: absolute; top: 76px; right: 18px; z-index: 2; }
+.idle-app .idle-hud { top: 72px; z-index: 2; }
+/* Trang đang mở: HUD trận cũ nằm dưới lớp phủ (U3 sẽ thay bằng HUD trang chủ) */
+.idle-app--open .idle-hud { z-index: 0; }
+.idle-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--u-tm-ink) 58%, transparent);
+}
+.idle-page {
+  position: absolute;
+  top: 68px;
+  bottom: var(--idle-dock-h);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+  background: var(--u-tm-paper);
+  background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%);
+  border: 1px solid var(--u-tm-gold);
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.idle-page-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--u-tm-gold);
+  font-size: 15px;
+}
+.idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+.idle-dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(640px, 100vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+.idle-dock > * { pointer-events: auto; }
+.idle-dock .tm-toasts { pointer-events: none; }
+@media (max-width: 700px) {
+  .idle-page { top: 60px; width: 100vw; border-left: 0; border-right: 0; }
+  .idle-top { gap: 8px; padding: 8px; }
+  .idle-top-lc { display: none; }
+  .idle-top .tm-cur-l { display: none; }
+  .idle-home-pick { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; }
+  .idle-dock { width: 100vw; }
+}
