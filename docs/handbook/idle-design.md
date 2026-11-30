@@ -249,6 +249,14 @@ Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh B�
 - **Chỉ Tín Vật** (Q14): gửi trừ NGAY 1 Tín Vật của người gửi trong một transaction (ledger khóa `gift:<id>`); người nhận bấm Nhận mới được +1 Tín Vật (khóa `giftclaim:<id>`; KHÔNG sinh Linh Thạch để tài khoản phụ vòng tặng không tạo tiền, theo soát P7-7). Hạn mức: gửi ≤ 3/ngày UTC, ≤ 1 lần/người/ngày, nhận ≤ 10/ngày; không tự tặng; giãn cách 1,5 s/lệnh; quà hết hạn sau 14 ngày (Tín Vật không hoàn). Chưa làm: 1 Điểm Khóa cho người gửi.
 - UI: mục Tặng Lễ cuối trang Bảo Các (`GiftPanel`): hộp thư (Nhận, Nhận Hết) + danh sách Đạo Hữu (nút Tặng).
 
+### 6.8 Bảo Các thật (30/11)
+
+- `packages/shared/src/idle/shop.ts` (logic + view), lệnh `idle.shop.buy {id}` / `idle.shop.exchange` / `idle.shop.banner` trong `IdleService` (cùng commit/`reqId`/sổ cái như rèn), `view.shop`. **Chỉ tiền trong game** (Linh Thạch; Đạo Bài `dao_bai` ở `bag`): không tiền thật, không gacha trả phí. Giá do server dựng từ cảnh giới, client chỉ gửi id.
+- **Hằng Ngày** (reset 00:00 UTC, mỗi ô một lần/ngày): Khoáng ×20 miễn phí; Khoáng ×50 = 50 × giá phân giải × 2,5 Linh Thạch; 1 mảnh Đồ Phổ vũ khí tốt nhất = 8 phút cày; Linh Thạch (12 phút cày) = 12 Đạo Bài; Khoáng ×100 = Đạo Bài theo tỉ giá 1 Đạo Bài ≈ 1 phút cày (giá phân giải ×1,5). **Đổi Khoáng**: 20 Khoáng giá `20 × giá phân giải × 3 × 1,2^lần`, tối đa 5 lần/ngày. **Gói Đạo Hữu Mới** (nhận một lần mỗi nhân vật): 30 Khoáng + Linh Thạch ≈ 15 phút cày. Giá Khoáng ≥ 2× giá phân giải nên mua rồi phân giải không có lời (test).
+- **Lỗi**: `shop_bought`, `shop_coin` (thiếu Đạo Bài), `shop_cap`, `shop_gone`, `shop_have`; thiếu Linh Thạch trả `linh_thach`. Trạng thái `IdleCharState.shop` trong `idle_state`; tài sản vào `ores`/`shards`/`bag` nên ledger tự phủ.
+- **Cân bằng** (`pnpm idle:progress --p7=comp,pills,quest,shop|shopfree`, vừa, 4 hạt, 60 ngày): cấp 47 trung bình ngày 34,0 (P7 không Bảo Các) → 34,7 (mua tham lam Linh Thạch + Đổi Khoáng + gói) / 34,7 (chỉ ô miễn phí + gói): Bảo Các không làm nhanh hơn (trong nhiễu ±1 ngày), nằm trong ngưỡng +3%. Đạo Bài (PvP) chưa mô phỏng.
+- Client: `remote.ts` dùng `view.shop` thật; mock cục bộ (`?idle=mock`) giữ nguyên.
+
 ## 7. Trang bị và rèn (Luyện Bảo)
 
 Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).

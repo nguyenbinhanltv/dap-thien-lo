@@ -2566,5 +2566,10 @@
   "idle.err.pair_cap": "Hôm nay đã tặng người này rồi.",
   "idle.err.claim_cap": "Hôm nay đã nhận đủ quà.",
   "idle.err.expired": "Quà đã hết hạn.",
+  "idle.err.shop_bought": "Hôm nay đã mua món này.",
+  "idle.err.shop_coin": "Không đủ Đạo Bài.",
+  "idle.err.shop_cap": "Hôm nay đã hết lượt đổi.",
+  "idle.err.shop_gone": "Món này không còn.",
+  "idle.err.shop_have": "Đã nhận Gói Đạo Hữu Mới.",
   "idle.set.more": "Khác"
 }

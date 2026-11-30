@@ -1,7 +1,7 @@
 // Giao diện lưu trạng thái idle. Bản dev/test: `MemoryIdleStore`. Worker DB thay bằng SQLite (một transaction: trạng thái + sổ cái + khóa idempotency).
 import type { IdleCharState, IdleHarvestReport } from '@dtl/shared';
 
-export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'tower' | 'path' | 'gm' | 'forge' | 'km' | 'tactics' | 'offline' | 'milestone' | 'scan' | 'auto' | 'seen' | 'quest' | 'alch' | 'comp';
+export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'tower' | 'path' | 'gm' | 'forge' | 'km' | 'tactics' | 'offline' | 'milestone' | 'scan' | 'auto' | 'seen' | 'quest' | 'alch' | 'comp' | 'shop';
 
 export interface IdleCommit {
   charId: number;
