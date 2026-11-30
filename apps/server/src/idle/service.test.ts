@@ -282,6 +282,7 @@ describe('IdleService', () => {
     }
     expect(worst).toBeLessThanOrEqual(3); // 8 ms ÷ 3 ms/trận: không quá 3 trận mỗi nhịp
     expect(seen.size).toBe(N); // trễ nhưng không bỏ ai
+  });
 
   it('lệnh GM shard: cấp mảnh Linh Bạn (chỉ devGm, id phải là mẫu lb_*)', () => {
     const off = mk();
