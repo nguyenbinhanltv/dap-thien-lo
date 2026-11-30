@@ -25,6 +25,12 @@ function convertOne(e, mode) {
   const s0 = Array.isArray(e.scale) ? e.scale[0] : (e.scale ?? 1);
   const sT = e.scaleTo === undefined ? undefined : Array.isArray(e.scaleTo) ? e.scaleTo[0] : e.scaleTo;
   const k = (v, f) => (v === undefined ? undefined : Math.round(v * f * 100) / 100);
+  if (mode === 'melee') {
+    // Họ cận chiến (worker -369): nét thẳng `brush` -> sh_streak (cùng dải, giữ scale/rot), kiếm hiện thân tm_sword -> sh_blade; loang/nứt/xé GIỮ sprite.
+    // nét thẳng `brush` -> sh_streak: ĐO 30/11 (-369) xấu hơn sprite (lưỡi thoi mờ, sọc xanh): GIỮ sprite; bật lại bằng STREAK=1 để thử.
+    if (e.shape === 'brush' && process.env.STREAK === '1') return sh('sh_streak', { ...base, seed: seed++ });
+    if (e.shape === 'sprite' && e.sprite === 'tm_sword' && process.env.SWORD === '1') return sh('sh_blade', { ...base, seed: seed++ });
+  }
   if (e.shape === 'brush_arc') return sh('sh_arc', { ...base, alpha: Math.min(1, (e.alpha ?? 0.9) * 1.2), scale: k(s0, 0.72), scaleTo: k(sT, 0.72), seed: seed++ });
   // nét thẳng `brush`: GIỮ sprite (đo 30/11: cung thoải bằng shader mảnh và mờ hơn nét cọ vẽ tay trên nền tối)
   if (e.shape === 'sprite' && /^tm_brush/.test(e.sprite ?? '')) {
@@ -37,7 +43,7 @@ function convertOne(e, mode) {
 }
 function convertList(list, mode) {
   if (mode === 'none') return list;
-  return list.map((e) => (KEEP_SPRITE.test(e.sprite ?? '') ? e : (convertOne(e, mode) ?? e)));
+  return list.map((e) => (KEEP_SPRITE.test(e.sprite ?? '') && !(mode === 'melee' && e.sprite === 'tm_sword' && process.env.SWORD === '1') ? e : (convertOne(e, mode) ?? e)));
 }
 function auto(mode, extra = []) {
   return { auto: true, mode, extra };
@@ -79,7 +85,8 @@ const SPEC = {
   }),
 };
 
-for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_van_kiem_quy_tong', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('arc');
+// Họ cận chiến (-369): Đao tu + Kiếm tu dùng bộ chuyển 'melee' (cung + nét thẳng + kiếm hiện thân bằng shader).
+for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('melee');
 for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
 // Nhóm 3: vòng/khiên/trận đồ (thêm hình shader mới cạnh cung/nét đã chuyển).
 // Mây mực loang xanh xám dưới trận đồ (sprite loang Codex `tm_bloom`: giữ sprite cho loang lớn).
@@ -99,6 +106,8 @@ const G3 = {
 const G3_NOARC = new Set([]); // cung quanh thân đã che thân khi đổi sang shader: giữ sprite, chỉ thêm trận đồ. Vòng khiên ôm thân (sh_shield) chồng lên mục tiêu đứng sát (che 46%) nên chỉ dùng ở Cấm chế.
 for (const [id, ex] of Object.entries(G3)) SPEC[id] = () => auto(G3_NOARC.has(id) ? 'none' : 'arc', ex);
 
+// Thể tu / Cổ Thần / Ải Chủ (-369): chỉ cung `brush_arc` -> sh_arc (nét thẳng, kiếm, loang, nứt giữ sprite).
+for (const id of ['skl_kim_chung_tran', 'fx_mech_shield']) SPEC[id] = () => auto('melee');
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
 for (const id of ids) {
   if (!SPEC[id]) throw new Error(`chưa có công thức cho ${id}`);

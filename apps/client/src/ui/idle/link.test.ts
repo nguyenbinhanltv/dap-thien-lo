@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRoomLink } from './link';
+import { createRoomLink, LINK_RETRY_MS } from './link';
 
 class FakeRoom {
   handlers = new Map<string, ((m: never) => void)[]>();
@@ -49,6 +49,10 @@ describe('createRoomLink', () => {
     await tick(40);
     expect(rejoin).toHaveBeenCalledTimes(3);
     expect(link.status()).toBe('lost');
+  });
+
+  it('mặc định kiên nhẫn ≥ 60 s: đủ để server khởi động lại trước khi báo lost (QA V4)', () => {
+    expect(LINK_RETRY_MS.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(60_000);
   });
 
   it('mã 4002 (phiên bị thay) không thử nối lại', async () => {

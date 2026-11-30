@@ -6,7 +6,7 @@
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Cờ `?room=v2`, `?loco=v2`, `?skills=v2`, `?labui=v2` | **khung M0**: có trong `FLAG_DOCS`/`readFlags` (`apps/client/src/base/flags.ts`: `roomV2`, `locoV2`, `skillsV2`, `labuiV2`), mặc định **tắt**, chưa có hành vi |
+| Cờ `?room`, `?labui` | **30/11:** `roomV2` mặc định **bật** (`?room=v1` lùi Diễn Võ Trường cũ); bảng Lab v2 luôn bật (nhánh `labuiV2` đã gỡ, `DebugPanel.tsx` không còn được gắn); `?loco=v2`, `?skills=v2` đã gỡ khỏi `readFlags` (không có chỗ dùng) |
 | Quy chuẩn asset vẽ tay + `pnpm sbx:check` | xong (`docs/handbook/hand-painted-standard.md`) |
 | Khung bộ chiêu mở rộng | khung (`docs/handbook/skill-design.md`) |
 | M3 map: layout + collider + hình (`?room=v2`, level `dien_vo_v2`, vào bằng `/gm dvt v2`) | **xong PR1–PR2** (#966, #967); chưa đổi mặc định (cổng G3 người dùng duyệt) |
@@ -57,7 +57,7 @@ Cờ + đường lùi cho mọi thay đổi hành vi; số đo trước/sau (`ro
 
 ## 7. labui v2 (M3 phần UI, `?labui=v2`)
 
-Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS `ui/lab/v2/labv2.css`, `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx` thay `DebugPanel` khi có cờ). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Mặc định tắt; bảng F3 cũ không đổi.
+Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS `ui/lab/v2/labv2.css`, `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx`, thay `DebugPanel`). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Luôn bật từ 30/11 (không còn `?labui=v2`).
 
 | Màn | Tab / vị trí | Nối dữ liệu thật |
 | --- | --- | --- |

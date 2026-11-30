@@ -123,15 +123,9 @@ interface Flags {
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
-  /** `?room=v2`: Sandbox v2 (Thủy Mặc Thí Luyện Đài, docs/handbook/sandbox-v2.md). Khung M0; mặc định tắt. */
+  /** Sandbox v2 (Đài Thí Luyện, docs/handbook/sandbox-v2.md): MẶC ĐỊNH BẬT (30/11); `?room=v1` lùi về Diễn Võ Trường cũ. */
   roomV2: boolean;
-  /** `?loco=v2`: máy trạng thái di chuyển v4 mới (clip bắt đầu/dừng/đảo chiều/nhảy bốn pha). Khung M0; mặc định tắt. */
-  locoV2: boolean;
-  /** `?skills=v2`: bộ chiêu mở rộng (docs/handbook/skill-design.md). Khung M0; mặc định tắt. */
-  skillsV2: boolean;
-  /** `?labui=v2`: UI công cụ Sandbox mới thay bảng F3 cũ. Khung M0; mặc định tắt. */
-  labuiV2: boolean;
-  /** `?game=idle`: game idle auto-battler (docs/handbook/idle-design.md); mặc định tắt tới cổng G3. */
+  /** Game idle auto-battler (docs/handbook/idle-design.md): MẶC ĐỊNH BẬT (30/11); `?game=old` về game cũ/Sandbox. */
   gameIdle: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
@@ -160,14 +154,11 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  room: { scope: 'test', doc: '=v2: Sandbox v2 (Thủy Mặc Thí Luyện Đài); khung M0, mặc định tắt; xem docs/handbook/sandbox-v2.md' },
-  loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
-  skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
+  room: { scope: 'test', doc: '=v1: lùi về Sandbox cũ (Diễn Võ Trường `dien_vo`); mặc định Sandbox v2 (Đài Thí Luyện, `dien_vo_v2`), xem docs/handbook/sandbox-v2.md' },
   tmActor: { scope: 'test', doc: '=1: về kiểu tô quái 2 bậc cũ; mặc định (không đặt) = quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
   fxsh: { scope: 'test', doc: '=1: pilot VFX shader-first (hình sinh bằng SDF + fbm/domain-warp trong TSL, không sprite vẽ tay) cho Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích; mặc định tắt; render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). Mặc định theo VITE_DEFAULT_GAME: bản pnpm build = idle (apps/client/.env.production), dev = tắt, game cũ vẫn chạy' },
-  labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -246,18 +237,15 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định của bản build (`VITE_DEFAULT_GAME`, đặt ở `apps/client/.env.production`): 'idle' = vào thẳng game idle; dev không đặt = game cũ. `?game=old` ép về game cũ để QA. */
+/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=old` ép về game cũ/Sandbox. */
 export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const mood = q.get('mood');
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    roomV2: q.get('room') === 'v2',
-    locoV2: q.get('loco') === 'v2',
-    skillsV2: q.get('skills') === 'v2',
-    labuiV2: q.get('labui') === 'v2',
-    gameIdle: (q.get('game') ?? defaultGame) === 'idle',
+    roomV2: q.get('room') !== 'v1',
+    gameIdle: (q.get('game') ?? defaultGame ?? 'idle') === 'idle',
     idleMock: q.get('idle') === 'mock',
     tmActor2: q.get('tmActor') !== '1' && style === 'thuymac',
     fxsh: q.get('fxsh') === '1',

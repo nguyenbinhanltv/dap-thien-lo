@@ -52,6 +52,8 @@ describe('idle: giao thức', () => {
   it('idle.gm: chỉ nhận lệnh trong danh sách, n nguyên trong miền, id hợp lệ', () => {
     expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'level', n: 30 })).toEqual({ t: IDLE_C.GM, reqId: 1, cmd: 'level', n: 30 });
     expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'ore', n: 5, id: 'kt_thanh_mach' })).toMatchObject({ id: 'kt_thanh_mach' });
+    expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'stage', n: 10, id: 'ai_nk_1' })).toMatchObject({ cmd: 'stage', id: 'ai_nk_1' });
+    expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'boss', n: 0, id: 'ac_nk_1' })).toMatchObject({ cmd: 'boss' });
     for (const bad of [{ cmd: 'xoa_het', n: 1 }, { cmd: 'gold', n: -1 }, { cmd: 'gold', n: 1.5 }, { cmd: 'gold', n: 2e9 }, { cmd: 'ore', n: 1, id: '../x' }, { cmd: 5, n: 1 }]) {
       expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, ...bad })).toBeNull();
     }

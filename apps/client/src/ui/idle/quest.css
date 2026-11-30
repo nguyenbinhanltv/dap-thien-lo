@@ -7,4 +7,9 @@
 .qp-row { display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .qp-chests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .qp-chest { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; }
-@media (max-width: 720px) { .qp { right: 8px; top: auto; bottom: calc(var(--idle-dock-h, 64px) + 56px); } }
+/* HUD trận (.idle-hud, z 2) nằm sau .hh-side trong DOM nên đè lên panel: nâng cả cột phải khi panel mở (QA V1). */
+.hh-side:has(.qp) { z-index: 6; }
+/* Mobile: panel cố định trong khung nhìn (không tính theo cột phải), nằm trên dock, có cuộn; tiêu đề và nút đóng luôn thấy. */
+@media (max-width: 720px) {
+  .qp { position: fixed; right: 8px; left: 8px; width: auto; top: 72px; bottom: calc(var(--idle-dock-h, 64px) + 8px); max-height: none; }
+}

@@ -27,6 +27,8 @@ export function projectPx(p: THREE.Vector3, cam: THREE.Camera, w: number, h: num
 export class StageOverlay {
   private readonly root: HTMLDivElement;
   private readonly banner: HTMLDivElement;
+  private readonly cutin: HTMLDivElement;
+  private cutinTimer = 0;
   private readonly bars = new Map<string, HTMLDivElement>();
   private readonly pool: HTMLDivElement[] = [];
 
@@ -37,6 +39,9 @@ export class StageOverlay {
     this.banner = document.createElement('div');
     this.banner.className = 'idle-ov-banner';
     this.root.appendChild(this.banner);
+    this.cutin = document.createElement('div');
+    this.cutin.className = 'idle-ov-cutin';
+    this.root.appendChild(this.cutin);
     parent.appendChild(this.root);
   }
 
@@ -56,6 +61,33 @@ export class StageOverlay {
     b.classList.remove('on');
     void b.offsetWidth; // chạy lại hoạt họa
     b.classList.add('on');
+  }
+
+  /**
+   * Cut-in tuyệt chiêu: `full` = tranh ngang trượt vào + tên chiêu (≤ 2 s); `compact` = ấn triện nhỏ + tên chiêu (≈ 0,6 s). Tự tắt sau `sec`; gọi lại thì chạy lại.
+   * `art` thiếu (hướng chưa có tranh) thì bản đầy đủ lùi về bản gọn.
+   */
+  showCutin(mode: 'full' | 'compact', title: string, sec: number, art?: string): void {
+    const c = this.cutin;
+    const m = mode === 'full' && !art ? 'compact' : mode;
+    c.dataset.m = m;
+    c.style.setProperty('--cutin-sec', `${sec}s`);
+    c.innerHTML = '';
+    if (m === 'full' && art) {
+      const im = document.createElement('img');
+      im.src = art;
+      im.alt = '';
+      im.draggable = false;
+      c.appendChild(im);
+    }
+    const h = document.createElement('b');
+    h.textContent = title;
+    c.appendChild(h);
+    c.classList.remove('on');
+    void c.offsetWidth; // chạy lại hoạt họa
+    c.classList.add('on');
+    window.clearTimeout(this.cutinTimer);
+    this.cutinTimer = window.setTimeout(() => c.classList.remove('on'), sec * 1000 + 100);
   }
 
   hideBanner(): void {
@@ -89,6 +121,7 @@ export class StageOverlay {
   }
 
   dispose(): void {
+    window.clearTimeout(this.cutinTimer);
     this.root.remove();
     this.bars.clear();
     this.pool.length = 0;

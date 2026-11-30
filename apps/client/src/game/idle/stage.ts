@@ -2,6 +2,8 @@
 // tổng hợp đúng các thông điệp mà server vẫn gửi (`FxMsg`, `DmgMsg`) và một `WorldView` giả cho `EntityManager`:
 // nhờ vậy clip chiêu, VFX timeline, SFX, số sát thương, hit-stop, rung camera, cái chết quái… dùng nguyên đường ống cũ.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không đổi dữ liệu nhân vật, kết quả trận không do đây quyết.
+import { cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
+import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
 import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
@@ -226,6 +228,7 @@ export class IdleStage {
       this.view.players.delete(OPP_ID);
     }
     this.oppCombo = 0;
+    this.ultsSeen = 0;
     this.stances.clear();
     this.dropHeld();
     this.tickAt.clear();
@@ -498,6 +501,7 @@ export class IdleStage {
           if (castPose) eng.ents.players.get(this.monId(c.idx))?.model.perform?.(castPose, { skill: c.skill });
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
+          if (c.idx === this.meIdx) this.maybeCutin(c.skill);
           const lg = lingerOf(c.skill);
           if (lg) this.startLinger(c, lg.kind, lg.sec);
           const p = { x: s.x, z: s.z };
@@ -570,6 +574,19 @@ export class IdleStage {
   }
 
   /** Hướng tu của người chơi `idx` (mình theo trận/hub, đối thủ Luận Đạo theo snapshot). */
+  /** Số tuyệt chiêu của phe ta đã ra trong trận này (chọn cut-in đầy đủ hay gọn). */
+  private ultsSeen = 0;
+
+  /** Cut-in tuyệt chiêu của hướng có tranh riêng (Lâm Thồn): đầy đủ lần đầu mỗi trận và ở Ải Chủ, gọn sau đó; tắt ở Thiết Lập thì thôi. */
+  private maybeCutin(skill: string): void {
+    if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return;
+    const art = cutinArtUrl(this.run.path ?? this.myPath?.());
+    if (!art) return;
+    const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen });
+    this.ultsSeen++;
+    if (mode) this.ov.showCutin(mode, t('skill.' + skill + '.name'), cutinSeconds(mode), art);
+  }
+
   private pathOf(idx: number): string | undefined {
     return idx === this.meIdx ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
   }

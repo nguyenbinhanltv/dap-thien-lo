@@ -104,6 +104,14 @@ export function SettingsScreen({ api, onOpenLab }: { api: IdleApi; onOpenLab?: (
         </Row>
       </Group>
 
+      <Group title={I('set.cutin')}>
+        <Row label={I('set.cutin')} hint={I('set.cutin.hint')}>
+          <BrushButton variant="text" size="s" selected={s.cutin} onClick={() => setIdleSettings({ cutin: !s.cutin })} data-testid="idle-cutin">
+            {s.cutin ? I('set.on') : I('set.off')}
+          </BrushButton>
+        </Row>
+      </Group>
+
       <Group title={term('badge')}>
         {(Object.keys(DOT_LABEL) as (keyof DotPrefs)[]).map((k) => (
           <Row key={k} label={DOT_LABEL[k]()}>

@@ -593,8 +593,13 @@ export class Game {
   async tryReconnect(room: Room, code: number): Promise<void> {
     pushLog(t('ui.reconnecting'), 'bad');
     const token = room.reconnectionToken;
-    for (let i = 0; i < 4 && Game.client && token; i++) {
-      await new Promise((r) => setTimeout(r, 1200 + i * 1500));
+    // Idle (người treo máy qua đêm, server khởi động lại ~vài chục giây): kiên nhẫn ~2 phút thay vì rơi ra màn tiêu đề (QA V4).
+    const patient = FLAGS.gameIdle;
+    const resumeTries = patient ? 8 : 4;
+    const freshTries = patient ? 12 : 1;
+    const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < resumeTries && Game.client && token; i++) {
+      await wait(Math.min(1200 + i * 1500, 6000));
       try {
         const again = await Game.client.reconnect(token);
         this.room = again;
@@ -610,15 +615,21 @@ export class Game {
       }
     }
     // Không nối lại được phiên cũ: vào lại từ đầu bằng thông tin đăng nhập trước đó.
-    try {
-      this.leaving = true;
-      const entry = entryRoom();
-      const fresh = await Game.join(entry.name, entry.extra);
-      await Game.enter(fresh);
-      pushLog(t('ui.reconnected'), 'good');
-    } catch {
-      set({ phase: 'error', error: t('ui.err.disconnected') + ` (${code})` });
+    for (let i = 0; i < freshTries; i++) {
+      if (i > 0) await wait(8000);
+      if (this.disposed) return;
+      try {
+        this.leaving = true;
+        const entry = entryRoom();
+        const fresh = await Game.join(entry.name, entry.extra);
+        await Game.enter(fresh);
+        pushLog(t('ui.reconnected'), 'good');
+        return;
+      } catch {
+        /* thử lại */
+      }
     }
+    set({ phase: 'error', error: t('ui.err.disconnected') + ` (${code})` });
   }
 
   async transfer(m: TransferMsg): Promise<void> {
