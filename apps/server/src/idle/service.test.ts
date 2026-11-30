@@ -256,6 +256,34 @@ describe('IdleService', () => {
     expect(gm('friend', 0)).toMatchObject({ ok: false, err: 'bad_msg' });
   });
 
+  it('tick có ngân sách thời gian: 100 phiên đến hạn cùng lúc không dồn vào một nhịp, không phiên nào đói', () => {
+    const { svc, advance } = mk();
+    let fake = 0;
+    svc.clock = () => fake;
+    const N = 100;
+    for (let i = 1; i <= N; i++) {
+      svc.join(i);
+      svc.handle(i, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+    }
+    // mô phỏng mỗi trận tốn 3 ms: đồng hồ giả nhích mỗi lần `runFarm` gọi `apply`... đo bằng số trận chạy trong nhịp
+    const orig = (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm.bind(svc);
+    (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm = (s, n) => {
+      fake += 3;
+      return orig(s, n);
+    };
+    const seen = new Set<number>();
+    let worst = 0;
+    for (let k = 0; k < 400 && seen.size < N; k++) {
+      advance(500);
+      fake = 0;
+      const out = svc.tick(8);
+      worst = Math.max(worst, out.length);
+      for (const o of out) seen.add(o.charId);
+    }
+    expect(worst).toBeLessThanOrEqual(3); // 8 ms ÷ 3 ms/trận: không quá 3 trận mỗi nhịp
+    expect(seen.size).toBe(N); // trễ nhưng không bỏ ai
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);
@@ -292,7 +320,7 @@ describe('IdleService', () => {
     const t0 = performance.now();
     let n = 0;
     for (let i = 0; i < 3; i++) {
-      n += svc.tick().length;
+      n += svc.tick(Infinity).length; // không ngân sách: đo giá thành từng trận
       advance(60_000);
     }
     expect(n).toBeGreaterThanOrEqual(40);
