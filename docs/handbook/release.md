@@ -102,3 +102,10 @@ Reset tiến trình (chỉ khi cố ý): `pnpm idle:reset --db <file> [--apply]`
 - Người dùng: VPS, tên miền/HTTPS, Google Client ID, email mời, R2/`VITE_ASSET_BASE`, nơi sao lưu ngoài máy, quyết định mục 5.
 - Chưa đo ở mạng thật (độ trễ ở ngoài loopback), chưa đo tải client thật (GPU), chưa thử Safari thật.
 - Giám sát: chưa có cảnh báo; tối thiểu dùng uptime check gọi `/health`.
+
+## Diễn tập sao lưu → khôi phục (Q5, 01/12/2026)
+
+- Thực hiện trên DB dev đã chạy bộ bot bảo mật (33 nhân vật, 108 dòng sổ cái): `pnpm db:backup --db <DB> --dir <thư mục> --keep 3` (0,2 MB, `integrity_check` ok) → chép bản sao lưu sang file mới → `DB_FILE=<file mới> pnpm ledger:check` in "Sổ cái khớp". Mất khoảng vài giây.
+- Test tự động (chạy trong `pnpm --filter @dtl/server test`): `apps/server/src/idledb/idledb.test.ts` mục "Q5: migration v8 → hiện tại và diễn tập sao lưu/khôi phục": DB `user_version` 8 mở bằng mã hiện tại lên `DATA_VERSION` 9, giữ dữ liệu, `auditLedger` không lệch; sao lưu rồi khôi phục giữ nguyên số dư/sổ cái và không chứa thay đổi sau sao lưu.
+- Bộ bảo mật đầy đủ `pnpm --filter @dtl/bot-client security` (cổng riêng, DB mới, không `RATE_LIMIT_EXEMPT`): 232 mục ĐẠT.
+

@@ -344,3 +344,37 @@ describe('cứng hóa sau soát', () => {
     expect(applyIdleDelta(sqlite, id, { set: { offline_cap_h: 12, path: 'kiem_tu' } }, 't', null, { now: T0 })).toEqual({ ok: true });
   });
 });
+
+describe('Q5: migration v8 → hiện tại và diễn tập sao lưu/khôi phục', () => {
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dtl-q5-'));
+  it('DB v8 (chưa có bảng Tông Môn/Nhật Ải Chủ) mở bằng mã hiện tại: lên DATA_VERSION, giữ dữ liệu + sổ cái khớp', () => {
+    const file = path.join(tmp(), 'v8.db');
+    const a = openDb(file);
+    const id = Number(a.sqlite.prepare("INSERT INTO characters (account_id, name, level) VALUES (1, 'v8', 5)").run().lastInsertRowid);
+    expect(applyIdleDelta(a.sqlite, id, { gold: 500, mats: { kt_thanh_mach: 3 } }, 't', 'v8k1', { now: T0 })).toEqual({ ok: true });
+    a.sqlite.exec('DROP TABLE sect_week; DROP TABLE sect_hit; DROP TABLE sect_try; DROP TABLE day_boss;');
+    a.sqlite.pragma('user_version = 8');
+    a.sqlite.close();
+    const b = openDb(file);
+    expect(b.sqlite.pragma('user_version', { simple: true })).toBe(DATA_VERSION);
+    const tables = (b.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[]).map((x) => x.name);
+    for (const n of ['sect_week', 'sect_hit', 'sect_try', 'day_boss']) expect(tables).toContain(n);
+    expect(gold(b.sqlite, id)).toBe(500);
+    expect(auditLedger(b.sqlite).problems).toEqual([]);
+    b.sqlite.close();
+  });
+  it('sao lưu (VACUUM INTO) rồi khôi phục sang file khác: dữ liệu và sổ cái y nguyên', () => {
+    const dir = tmp();
+    const live = openDb(path.join(dir, 'live.db'));
+    const id = Number(live.sqlite.prepare("INSERT INTO characters (account_id, name, level) VALUES (1, 'bk', 7)").run().lastInsertRowid);
+    applyIdleDelta(live.sqlite, id, { gold: 1234, shards: { dp_weapon_r0: 2 } }, 't', 'bk1', { now: T0 });
+    const bak = backupDb(live.sqlite, path.join(dir, 'bak', 'game.20260101-000000.db'));
+    applyIdleDelta(live.sqlite, id, { gold: 66 }, 't', 'bk2', { now: T0 }); // thay đổi SAU sao lưu không có trong bản khôi phục
+    live.sqlite.close();
+    fs.copyFileSync(bak, path.join(dir, 'restored.db')); // khôi phục = chép đè DB_FILE (đã tắt server)
+    const r = openDb(path.join(dir, 'restored.db'));
+    expect(gold(r.sqlite, id)).toBe(1234);
+    expect(auditLedger(r.sqlite).problems).toEqual([]);
+    r.sqlite.close();
+  });
+});
