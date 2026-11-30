@@ -97,6 +97,7 @@ export const idleKey = {
   sectWeek: (week: number, charId: number) => `sectweek:${week}:${charId}`,
   dayBoss: (day: number, charId: number) => `dayboss:${day}:${charId}`,
   gift: (id: number) => `gift:${id}`,
+  giftClaim: (id: number) => `giftclaim:${id}`,
   reset: (charId: number) => `idle-reset:${charId}`,
 };
 

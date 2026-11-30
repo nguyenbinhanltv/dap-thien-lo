@@ -4,6 +4,7 @@ import { BrushButton, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bpName, fmt, oreName, term } from './common';
 import { balanceOf, canAfford, countdown, type ShopItemView } from './shop';
+import { GiftPanel } from './gift/GiftPanel';
 import './shop.css';
 
 const KIND_ICON: Record<ShopItemView['kind'], TmIconName> = { ore: 'ore', shard: 'scroll', stone: 'seal' };
@@ -85,6 +86,7 @@ export function ShopScreen({ api }: { api: IdleApi }) {
           {term('exchangeOre')}
         </BrushButton>
       </footer>
+      {api.gift && <GiftPanel api={api.gift} />}
     </div>
   );
 }
