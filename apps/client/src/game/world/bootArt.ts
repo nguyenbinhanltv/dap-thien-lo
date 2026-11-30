@@ -1,4 +1,3 @@
-import { biomeAt, featureWeight, SUOI, VACH } from '@dtl/shared';
 import { loadArtUrl } from '../../ui/Art';
 import { mountBootScene } from '../../ui/u2/boot/bootScene';
 import { levelId } from '../../base/levelCtx';
@@ -30,17 +29,9 @@ const LEVEL_ART: Record<string, string> = {
   gioi_tri: 'van_dinh',
 };
 
-/** Id ảnh theo vị trí: khớp tên vùng ở `zone.<id>` của i18n, riêng tông môn/Kiếm Trủng theo biome. */
-function zoneArtId(x: number, z: number): string {
-  const byLevel = LEVEL_ART[levelId()];
-  if (byLevel) return byLevel;
-  const biome = biomeAt(x, z);
-  if (biome === 'sect') return DEFAULT_ZONE;
-  if (biome === 'dungeon') return 'kiem_trung';
-  if (biome === 'lake') return 'ho_suong_mu';
-  if (biome === 'forest') return 'rung_linh_thao';
-  if (biome === 'valley') return featureWeight(SUOI, x, z) > 0.35 ? 'suoi_thanh_khe' : 'thung_lung';
-  return featureWeight(VACH, x, z) > 0.1 ? 'vach_da_ngoc' : 'thung_lung';
+/** Id ảnh theo level (vùng Vân Lam — tông môn, hồ, rừng, thung lũng — đã gỡ ở X5b): level không có tranh riêng dùng tranh mặc định. */
+function zoneArtId(_x: number, _z: number): string {
+  return LEVEL_ART[levelId()] ?? DEFAULT_ZONE;
 }
 
 let last = '';

@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { INV_SIZE, mulberry32, rollEquipDrops, S, type SysMsg, VALLEY } from '@dtl/shared';
+import { INV_SIZE, mulberry32, rollEquipDrops, S, type SysMsg } from '@dtl/shared';
 import { groundAt } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // Rơi trang bị (3-2): phân bố theo nguồn, roll ở server, mặc/tháo có idempotency + ledger.
 process.env.DB_FILE = ':memory:';

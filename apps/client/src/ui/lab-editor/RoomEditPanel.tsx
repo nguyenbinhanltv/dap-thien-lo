@@ -3,7 +3,7 @@
 // nhúng thì mở bằng F4 (`mount.tsx`). Chỉ có ở bản dev.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { t } from '@dtl/content';
-import { DIEN_VO_PROPS, HAND_PROPS, PROP_LIB } from '@dtl/shared';
+import { DIEN_VO_PROPS, PROP_LIB } from '@dtl/shared';
 import { labAuto, roomEditor, zoneOverlay } from '../../game/editor/boot';
 import { hotEntries, onHotData } from '../../game/editor/hotData';
 import type { RoomEditState } from '../../game/editor/roomEdit';
@@ -65,7 +65,7 @@ export function RoomEditPanel() {
             ? t('ui.gm.lab.edit.s_saved', { at: hhmmss(savedAt ?? 0) })
             : t('ui.gm.lab.edit.clean');
   // Danh sách chọn: món đang có trong phòng trước, rồi tới prop đặt tay của các bản đồ và thư viện prop.
-  const ids = useMemo(() => [...new Set([...DIEN_VO_PROPS, ...HAND_PROPS, ...PROP_LIB].map((p) => p.id))].filter((id) => id !== LAMP), []);
+  const ids = useMemo(() => [...new Set([...DIEN_VO_PROPS, ...PROP_LIB].map((p) => p.id))].filter((id) => id !== LAMP), []);
   const sel = st.selInfo;
   useEffect(() => {
     if (!st.on || !st.dirty) setAskOff(false);

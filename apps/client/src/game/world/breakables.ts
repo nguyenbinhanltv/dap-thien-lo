@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { tierRank, TC_ORIGIN, type HitTier } from '@dtl/shared';
+import { tierRank, type HitTier } from '@dtl/shared';
 import { heightAt } from '../../base/levelCtx';
 
 /**
@@ -43,43 +43,11 @@ export interface BreakableSpec {
   yaw: number;
 }
 
-/** Tọa độ thế giới từ tọa độ tương đối tâm tông môn (cùng hệ với `SCENE_GLB`). */
-const rel = (x: number, z: number): { x: number; z: number } => ({ x: TC_ORIGIN.x + x, z: TC_ORIGIN.z + z });
-const brk = (id: string, kind: BreakKind, x: number, z: number, yaw: number): BreakableSpec => ({ id, kind, ...rel(x, z), yaw });
-
 /**
- * Vật vỡ theo level (M5: bố cục). Lạc Kiếm Tông: sân luyện võ phía đông bệ trung tâm (quanh điểm xuất hiện), rồi rải theo các tiểu cảnh
- * để chỗ nào đánh nhau cũng có thứ vỡ: vò bên đại lộ gần cổng bài, đá nhỏ bờ ao sen, cọc quanh kiếm bia, đá nhỏ thạch lâm, đá bên lối men vách.
- * Không va chạm (chỉ hình), nên đặt cách lối đi chính và prop ≥ 1,2 m cho khỏi chồng hình (test `breakables.test.ts`).
+ * Vật vỡ theo level (M5: bố cục). Bố cục của bản đồ Vân Lam (Lạc Kiếm Tông) đã gỡ ở X5b: hiện chưa level nào khai vật vỡ.
+ * Không va chạm (chỉ hình).
  */
-export const BREAKABLES_BY_LEVEL: Record<string, BreakableSpec[]> = {
-  van_lam: [
-    { id: 'vl_jar_a', kind: 'jar', x: 2052.2, z: 2092.6, yaw: 0.4 },
-    { id: 'vl_jar_b', kind: 'jar', x: 2053.3, z: 2093.4, yaw: 1.9 },
-    { id: 'vl_jar_c', kind: 'jar', x: 2051.6, z: 2093.9, yaw: 3.1 },
-    { id: 'vl_dummy', kind: 'dummy', x: 2044.2, z: 2092.8, yaw: 0.6 },
-    { id: 'vl_stake', kind: 'stake', x: 2046.6, z: 2094.4, yaw: 0 },
-    // cổng bài: vò bên ngoài hàng đèn đá (x = ±6,5)
-    brk('vl_cb_jar_a', 'jar', -9.5, 106, 0.8),
-    brk('vl_cb_jar_b', 'jar', -10.7, 107.3, 2.4),
-    brk('vl_cb_jar_c', 'jar', 9.8, 104, 1.3),
-    // ao sen: đá nhỏ bờ nam và vò bờ đông bắc
-    brk('vl_as_rock_a', 'rock', -66, 80, 0.5),
-    brk('vl_as_rock_b', 'rock', -58.5, 81, 2.2),
-    brk('vl_as_jar', 'jar', -49.5, 53, 0.3),
-    // kiếm bia: ba cọc tập và một bia người rơm quanh bãi kiếm gãy
-    brk('vl_kb_stake_a', 'stake', 60, 54, 0),
-    brk('vl_kb_stake_b', 'stake', 66.5, 50, 0),
-    brk('vl_kb_stake_c', 'stake', 72.5, 52, 0),
-    brk('vl_kb_dummy', 'dummy', 79, 59, 3.5),
-    // thạch lâm: đá nhỏ lẫn giữa đá tảng
-    brk('vl_tl_rock_a', 'rock', 91, -9.5, 0.2),
-    brk('vl_tl_rock_b', 'rock', 99.5, -9.5, 1.7),
-    brk('vl_tl_rock_c', 'rock', 94, 1, 4.1),
-    // lối men vách
-    brk('vl_lv_rock', 'rock', -101, 52, 2.9),
-  ],
-};
+export const BREAKABLES_BY_LEVEL: Record<string, BreakableSpec[]> = {};
 
 /** Chỉ số các vật còn nguyên bị đòn cấp `tier` ở (x, z) bán kính `r` làm vỡ. Hàm thuần để test. */
 export function brokenBy(

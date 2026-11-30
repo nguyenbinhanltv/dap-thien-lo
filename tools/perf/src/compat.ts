@@ -25,7 +25,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SPAWN_POINT } from '@dtl/shared';
 import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from 'playwright';
 import { createDevServer, ROOT, sleep } from './lib/devserver';
 import { args, opt, ports } from './lib/env';
@@ -46,7 +45,7 @@ const ORIGIN = `http://localhost:${CLIENT_PORT}`;
 const FIXTURES = path.join(ROOT, 'tools/perf/fixtures');
 const KTX2_SAMPLES = ['2d_etc1s.ktx2', '2d_uastc.ktx2'];
 /** Góc chụp cố định ở sân tông môn (giống nhau mọi trình duyệt để so ảnh). */
-const SHOT = { x: SPAWN_POINT.x, z: SPAWN_POINT.z, yaw: 0.6, pitch: 0.32, dist: 14 };
+const SHOT = { x: 2048, z: 2088, yaw: 0.6, pitch: 0.32, dist: 14 };
 
 const dev = createDevServer({ port: PORT, clientPort: CLIENT_PORT, tag: 'compat', command: 'pnpm compat' });
 

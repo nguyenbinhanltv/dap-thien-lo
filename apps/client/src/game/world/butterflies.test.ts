@@ -50,7 +50,7 @@ describe('bướm trang trí (DV-C)', () => {
   });
 
   it('rải theo ô: xác định, gần nhất trước, không quá giới hạn, bỏ chỗ không hợp', () => {
-    const cfg = BUTTERFLY_LEVELS.van_lam!;
+    const cfg = { density: 0.3, flock: [2, 4] as [number, number], palette: ['#7fe3d0', '#e6ddcb', '#e9b4c0', '#f2c47e'] as [string, string, string, string] }; // mật độ thử (bảng `van_lam` đã gỡ ở X5b)
     const all = () => true;
     const a = spotsNear(2048, 2400, cfg, 48, all);
     const b = spotsNear(2048, 2400, cfg, 48, all);

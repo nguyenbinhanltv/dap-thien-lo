@@ -1,13 +1,9 @@
-import { at } from './arr';
 import { describe, expect, it } from 'vitest';
-import { COLLIDERS, VALLEY } from './level';
 import { PLAYER_RADIUS } from './movement';
 import { FLY_MIN_CLEAR } from './movement';
 import {
   BOLT_BODY_H,
   BOLT_MAX_LIFT,
-  boltBlocked,
-  boltBlockedAt,
   boltHits,
   boltLift,
   boltXZ,
@@ -15,7 +11,10 @@ import {
   boltYaws,
   segDist2,
 } from './projectile';
-import { groundAt } from './terrain';
+
+/** Mặt đất phẳng 60 m cho test (địa hình Vân Lam đã gỡ ở X5b). */
+const groundAt = (_x: number, _z: number): number => 60;
+const VALLEY = { x: 2048, z: 2460 };
 
 describe('đạn đánh xa (D1)', () => {
   it('bay thẳng theo yaw = atan2(dx, dz)', () => {
@@ -47,18 +46,18 @@ describe('đạn đánh xa (D1)', () => {
     const py = groundAt(x, z);
     const r = 0.6;
     // Đạn đi từ z-1 tới z+1 qua người đứng ở (x, z).
-    expect(boltHits(x, z - 1, x, z + 1, r, 0, x, py, z)).toBe(true);
+    expect(boltHits(x, z - 1, x, z + 1, r, 0, x, py, z, groundAt)).toBe(true);
     // Bước ngang vừa đủ: r + bán kính người + chút dư thì thoát.
-    expect(boltHits(x, z - 1, x, z + 1, r, 0, x + r + PLAYER_RADIUS + 0.05, py, z)).toBe(false);
+    expect(boltHits(x, z - 1, x, z + 1, r, 0, x + r + PLAYER_RADIUS + 0.05, py, z, groundAt)).toBe(false);
   });
 
   it('bay cao (ngự kiếm) hoặc thấp hơn đạn quá thân người thì không trúng', () => {
     const x = VALLEY.x;
     const z = VALLEY.z;
     const g = groundAt(x, z);
-    expect(boltY(x, z)).toBeGreaterThan(g);
-    expect(boltHits(x, z - 1, x, z + 1, 0.6, 0, x, g + 4, z)).toBe(false);
-    expect(boltHits(x, z - 1, x, z + 1, 0.6, 0, x, g - BOLT_BODY_H - 2, z)).toBe(false);
+    expect(boltY(x, z, 0, groundAt)).toBeGreaterThan(g);
+    expect(boltHits(x, z - 1, x, z + 1, 0.6, 0, x, g + 4, z, groundAt)).toBe(false);
+    expect(boltHits(x, z - 1, x, z + 1, 0.6, 0, x, g - BOLT_BODY_H - 2, z, groundAt)).toBe(false);
   });
 
   it('đạn nâng theo độ cao mục tiêu lúc bắn: ngự kiếm sát đất không né được bằng cách lơ lửng', () => {
@@ -68,23 +67,11 @@ describe('đạn đánh xa (D1)', () => {
     const fly = g + FLY_MIN_CLEAR + 0.5;
     const lift = boltLift(fly, g);
     expect(lift).toBeCloseTo(FLY_MIN_CLEAR + 0.5);
-    expect(boltHits(x, z - 1, x, z + 1, 0.45, 0, x, fly, z)).toBe(false); // đạn bám đất: bay qua dưới chân
-    expect(boltHits(x, z - 1, x, z + 1, 0.45, lift, x, fly, z)).toBe(true);
+    expect(boltHits(x, z - 1, x, z + 1, 0.45, 0, x, fly, z, groundAt)).toBe(false); // đạn bám đất: bay qua dưới chân
+    expect(boltHits(x, z - 1, x, z + 1, 0.45, lift, x, fly, z, groundAt)).toBe(true);
     // Đổi độ cao sau khi đạn bắn thì né được.
-    expect(boltHits(x, z - 1, x, z + 1, 0.45, lift, x, fly + 4, z)).toBe(false);
+    expect(boltHits(x, z - 1, x, z + 1, 0.45, lift, x, fly + 4, z, groundAt)).toBe(false);
     expect(boltLift(g - 1, g)).toBe(0);
     expect(boltLift(g + 100, g)).toBe(BOLT_MAX_LIFT);
-  });
-
-  it('vỡ khi chạm vật cản tĩnh, xét cả đoạn quét (tick dài không xuyên tường)', () => {
-    const c = at(COLLIDERS, 0);
-    expect(boltBlocked(c.x, c.z, 0.5)).toBe(true);
-    expect(boltBlocked(c.x + c.r + 2, c.z, 0.5)).toBe(false);
-    // Đoạn đi xuyên qua tâm vật cản từ ngoài này sang ngoài kia: chạm ở mép gần.
-    const L = c.r + 10;
-    const t = boltBlockedAt(c.x - L, c.z, c.x + L, c.z, 0.5);
-    expect(t).toBeGreaterThan(0);
-    expect(c.x - L + 2 * L * t).toBeCloseTo(c.x - c.r - 0.5);
-    expect(boltBlockedAt(c.x - L, c.z + c.r + 3, c.x + L, c.z + c.r + 3, 0.5)).toBe(-1);
   });
 });

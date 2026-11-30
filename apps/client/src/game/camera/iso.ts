@@ -15,8 +15,6 @@ export const ISO_FAR = 250;
 export const ISO_YAW_DEFAULT = Math.PI * 0.25;
 /** Hướng nhìn cố định riêng từng bản đồ (độ → rad). Chọn bằng ảnh so sánh `?isoyaw=` (docs/handbook/client-ui.md). */
 export const ISO_YAW: Readonly<Record<string, number>> = {
-  // Lạc Kiếm Tông + Vân Lam: lệch 30° so với trục bắc–nam của tông môn để thấy cả mặt trước lẫn mặt bên công trình, lát đá không thành lưới thẳng phẳng (so với 0°, −30°, 45°).
-  van_lam: (30 * Math.PI) / 180,
   // Vân Hải Phù Đảo: 135° (so với 0°, 45°, −45°): người không bị đình/cây cao che, bóng đổ dài đẹp, thấy rõ mặt nước và đảo.
   van_hai: (135 * Math.PI) / 180,
   // Thiên Khuyết Cổ Thành: 20°. 135° đặt camera ra sau cổng Thần Tàng Điện (mặt sau một mặt che kín nửa khung); 0°/20°/45° nhìn từ phía trước cổng, cột đá cao đã mờ nhờ `sight`.

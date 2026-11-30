@@ -267,7 +267,6 @@ export function runFrame(eng: Game): void {
   eng.ents.syncHero();
   if (me) eng.steps?.update(eng.ents, eng.sid, rp, !eng.cur.grounded && !eng.cur.flying);
   eng.budget.mark('anim');
-  eng.scape?.update(rp.x, rp.z, now / 1000);
   eng.budget.mark('world');
   if (me) eng.vfx.trails.update(dt, eng.ents.players, eng.sid, eng.camera);
   eng.envFx?.update(dt);
@@ -789,7 +788,7 @@ function moveCtx(_eng: Game, me: PState): MoveCtx {
   const soul = get().soul;
   const scouting = (me.fl & PF_SOUL) !== 0 && soul.k === SOUL_SCOUT && !dead;
   return {
-    canFly: !dead && (me.fl & PF_TRIBULATION) === 0 && (scouting || canFlyAt(me.lv, me.mp, me.x, me.y, me.z)),
+    canFly: !dead && (me.fl & PF_TRIBULATION) === 0 && (scouting || canFlyAt(me.lv, me.mp, me.x, me.y, me.z, levelTerrain())),
     // Khựng do trúng đòn (S1): server không cho đi trong lúc cờ `PF_STAGGER` bật, dự đoán đứng yên để không bị kéo lại.
     frozen: dead || (me.fl & PF_STAGGER) !== 0,
     speedMul: 1,

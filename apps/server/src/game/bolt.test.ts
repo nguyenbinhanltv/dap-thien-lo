@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { BOLT_MAX_LIVE, type BoltEndMsg, type BoltMsg, COLLIDERS, FLY_MIN_CLEAR, type MonsterCaster, MS_CHASE, MS_RETURN, S, VALLEY } from '@dtl/shared';
-import { groundAt } from '../testArena';
+import { BOLT_MAX_LIVE, type BoltEndMsg, type BoltMsg, collisionOf, FLY_MIN_CLEAR, type MonsterCaster, MS_CHASE, MS_RETURN, S } from '@dtl/shared';
+import { groundAt, TEST_ARENA } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // Đạn đánh xa (D1): server mô phỏng và phán định theo vị trí người chơi server giữ.
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.
@@ -86,6 +89,7 @@ describe('đạn đánh xa: server phán định', () => {
     expect(ends[0].hit).toBe('p1');
     expect(p.char.hp).toBeLessThan(1000);
     expect(sim.bolts).toHaveLength(0);
+    collisionOf(TEST_ARENA).clear();
   });
 
   it('bước ngang ra khỏi đường bay thì né được, đạn hết hạn không gửi tin', () => {
@@ -120,7 +124,8 @@ describe('đạn đánh xa: server phán định', () => {
 
   it('không trúng người đứng sau vật cản dù tick dài', () => {
     const { sim, mon, p, fire, tickTo } = setup();
-    const c = COLLIDERS[COLLIDERS.length - 1]; // cự kiếm Kiếm Trủng
+    const c = { x: X + 30, z: Z, r: 3.4 }; // cột đá tròn chặn đường đạn
+    collisionOf(TEST_ARENA).add([{ k: 'cyl', x: c.x, z: c.z, r: c.r, y0: -5, y1: 200 }]);
     mon.s.x = c.x;
     mon.s.z = c.z - c.r - 3;
     p.move.x = c.x;

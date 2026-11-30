@@ -11,9 +11,9 @@ describe('Environment: preset Cực cao', () => {
     expect(env.cloudSea.layers).toBe(2);
     env.setQuality('ultra');
     expect(env.cloudSea.layers).toBe(3);
-    env.setLevel('van_hai', { clouds: true, lake: false });
+    env.setLevel('van_hai', { clouds: true });
     expect(env.cloudSea.layers).toBe(3);
-    env.setLevel('van_lam', { clouds: true, lake: true });
+    env.setLevel('dien_vo', { clouds: true });
     expect(env.cloudSea.layers).toBe(3);
   });
   it('Thấp 1 lớp, Vừa 2 lớp; đổi level ở Vừa không đổi mức', () => {
@@ -21,7 +21,7 @@ describe('Environment: preset Cực cao', () => {
     env.setQuality('low');
     expect(env.cloudSea.layers).toBe(1);
     env.setQuality('medium');
-    env.setLevel('van_hai', { clouds: true, lake: false });
+    env.setLevel('van_hai', { clouds: true });
     expect(env.cloudSea.layers).toBe(2);
   });
 });

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SPAWN_POINT } from '@dtl/shared';
 import type { AcquireOptions, AssetCache } from './assets';
 import { MONSTER_SKINS } from '../character/monsterSkins';
 import { PREFETCH_PRIORITY, prefetchWorldAssets } from './preload';
@@ -23,7 +22,7 @@ describe('prefetchWorldAssets (M6-1)', () => {
   it('tải trước nhân vật, kiến trúc, quái, phi kiếm theo thứ tự gần người chơi trước', () => {
     const { cache, calls, viewer } = fakeCache();
     prefetchWorldAssets(cache, false);
-    expect(viewer).toEqual([[SPAWN_POINT.x, SPAWN_POINT.z]]);
+    expect(viewer).toEqual([[2048, 2088]]);
     const ids = calls.map(([id]) => id);
     expect(ids).toContain('chr_v4_nam'); // model v4 theo giới (v3 chỉ khi ?chr=v3)
     expect(ids).toContain('anim_tripo_v4_nam'); // thư viện clip riêng của nhân vật v4

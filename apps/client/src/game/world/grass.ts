@@ -23,8 +23,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { portalPaving, sectPaving } from '../../render/groundMask';
-import { FOREST, featureWeight, fbm, hash01, KIEM_TRUNG, LAKE, SECT, TERRAIN_SEED, VALLEY, WATER_Y } from '@dtl/shared';
+import { fbm, hash01, TERRAIN_SEED, WATER_Y } from '@dtl/shared';
 import { heightAt, levelTerrain } from '../../base/levelCtx';
 import type { N } from '../../render/vfx/common';
 import { logger } from '../../base/log';
@@ -78,7 +77,6 @@ const MAX_INSTANCES = 100000;
 
 const C_SUN = new THREE.Color(0x7ea25a); // leaf_grass
 const C_DRY = new THREE.Color(0xb7ac74); // leaf_dry
-const C_SHADE = new THREE.Color(0x3e7552); // leaf
 const _c = new THREE.Color();
 
 /** Ô lưới độ cao (m): trùng ô của lưới địa hình gần (TILE 256 / res 64) để cỏ nằm đúng trên mặt đất đang vẽ. */
@@ -130,30 +128,18 @@ function nearCollider(x: number, z: number, pad: number): boolean {
 }
 
 /**
- * Mật độ cỏ tại (x, z) với độ cao `h`, độ dốc `slope`: 0 nếu không mọc (sân đá, bệ cổng, Kiếm Trủng, nước, dốc, tuyết, chân công trình),
+ * Mật độ cỏ tại (x, z) với độ cao `h`, độ dốc `slope`: 0 nếu không mọc (nước, dốc, tuyết, sàn mây),
  * ngược lại 0..~1,3 (cỏ vẽ tay Họa Cảnh và bụi cỏ thường cùng dùng luật này). Không xét va chạm vật (`nearCollider`).
  */
 export function grassDensityAt(x: number, z: number, h: number, slope: number): number {
   if (h < WATER_Y + 2.2 || h > 240 || slope > 2.2) return 0;
   const isl = levelTerrain().def;
   if (isl.islands && h < (isl.voidFloor ?? 0) + 40) return 0; // không cỏ trên sàn mây và vách đảo
-  // Đỉnh tông môn (MAP-1 bản B): có cỏ ở chỗ không lát đá và không có đại lộ (`sectPaving`).
-  if (
-    (featureWeight(SECT, x, z) > 0.8 && sectPaving(x - SECT.x, z - SECT.z) > 0.02) ||
-    portalPaving(x, z) > 0.02 ||
-    featureWeight(KIEM_TRUNG, x, z) > 0.12
-  )
-    return 0;
-  const wValley = featureWeight(VALLEY, x, z);
-  const wForest = featureWeight(FOREST, x, z);
-  const wLake = featureWeight(LAKE, x, z);
   const n = fbm(x * 0.045, z * 0.045, 2, TERRAIN_SEED + 777);
-  // Mật độ theo vùng, cộng nhiễu thành từng đám, thưa dần trên dốc và trên cao.
-  let dens = 0.62 + wValley * 0.3 - wForest * 0.15 + n * 0.55;
+  // Mật độ cộng nhiễu thành từng đám, thưa dần trên dốc và trên cao. (Trọng số vùng Vân Lam — thung lũng, rừng, bờ hồ — đã gỡ ở X5b.)
+  let dens = 0.62 + n * 0.55;
   dens *= 1 - slope / 2.6;
   if (h > 170) dens *= 0.5;
-  // Bờ hồ thưa dần: không cỏ sát mặt nước, đầy dần khi cách mực nước 2 → 9 m.
-  if (wLake > 0.3) dens *= Math.min(1, Math.max(0, (h - WATER_Y - 2.2) / 6.8));
   return Math.max(0, dens);
 }
 
@@ -180,14 +166,11 @@ function grassTuftAt(x: number, z: number, h: number, slope: number, r: number, 
   if (dens <= 0 || r > dens) return false;
   if (nearCollider(x, z, 1.2)) return false;
   const isl = levelTerrain().def;
-  const wForest = featureWeight(FOREST, x, z);
-  const wLake = featureWeight(LAKE, x, z);
   const n = fbm(x * 0.045, z * 0.045, 2, TERRAIN_SEED + 777);
 
   const r2 = hash01(Math.floor(x * 7.3), Math.floor(z * 7.3), 811);
   _c.copy(C_SUN);
-  if (wForest > 0) _c.lerp(C_SHADE, Math.min(1, wForest * 1.2) * 0.75);
-  _c.lerp(C_DRY, Math.max(0, Math.min(1, -n * 0.9 + (h > 150 ? 0.35 : 0) + (wLake > 0.3 ? 0.25 : 0))));
+  _c.lerp(C_DRY, Math.max(0, Math.min(1, -n * 0.9 + (h > 150 ? 0.35 : 0))));
   if (isl.islands) _c.lerp(C_DRY, 0.7); // đảo nổi: cỏ nhạt, tông trầm
   _c.multiplyScalar(0.82 + r2 * 0.3);
   out[o] = x;

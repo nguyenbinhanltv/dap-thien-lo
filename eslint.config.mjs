@@ -13,7 +13,7 @@ const CROSS_PACKAGE = {
 };
 
 /** Hai chỗ tools còn nhập thẳng mã client (chưa có `exports` cho @dtl/client): ghi nhận ở đây, gỡ khi dời hàm thuần xuống packages/shared (R-5). */
-const CLIENT_IMPORT_EXCEPTIONS = ['tools/asset-pipeline/src/terrain-textures.ts', 'tools/audio/walkthrough/route.ts'];
+const CLIENT_IMPORT_EXCEPTIONS = ['tools/asset-pipeline/src/terrain-textures.ts'];
 
 /**
  * U2-1: giao diện chỉ dùng token của UI Kit 2.0 (`apps/client/src/ui/u2/tokens.css`). Cấm hex/rgb/hsl viết thẳng trong chuỗi

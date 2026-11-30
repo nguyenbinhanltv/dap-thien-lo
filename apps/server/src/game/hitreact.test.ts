@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOSS_STAGGER_GAP_MS, HIT_TIER, MF_STUN, MS_CHASE, PF_STAGGER, PLAYER_KNOCK_MAX_M, PLAYER_STAGGER_GAP_MS, PLAYER_STAGGER_MAX_MS, registerCollision, VALLEY } from '@dtl/shared';
+import { BOSS_STAGGER_GAP_MS, HIT_TIER, MF_STUN, MS_CHASE, PF_STAGGER, PLAYER_KNOCK_MAX_M, PLAYER_STAGGER_GAP_MS, PLAYER_STAGGER_MAX_MS, registerCollision } from '@dtl/shared';
 import { groundAt } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // Chân Cảnh S1: đẩy lùi / khựng / ngã do server quyết, kiểm va chạm; thủ lĩnh chống khựng nhẹ.
 process.env.DB_FILE = ':memory:';

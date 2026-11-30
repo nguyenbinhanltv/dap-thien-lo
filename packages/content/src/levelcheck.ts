@@ -25,7 +25,7 @@ import { campCoverage, COVER_BY_LEVEL, DEFAULT_COVER } from './coverage';
 import { GLOSSARY, hasString, ITEM, MONSTER, t } from './index';
 
 /** Level giữ bố cục M-1 (ngưỡng số quái tuyệt đối). Level khác dùng mật độ. */
-const LEGACY_LEVELS: readonly string[] = ['van_lam', 'kiem_trung'];
+const LEGACY_LEVELS: readonly string[] = [];
 /** Mật độ quái thường/km² vùng săn cho level mới (bản đồ mở rộng). */
 const DENSITY_MIN = 100;
 const DENSITY_MAX = 140;

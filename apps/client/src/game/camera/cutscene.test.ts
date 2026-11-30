@@ -1,4 +1,5 @@
-import { groundAt } from '@dtl/shared';
+import { terrainOf } from '@dtl/shared';
+import '@dtl/content';
 import { describe, expect, it } from 'vitest';
 import {
   bossIntroPath,
@@ -12,6 +13,8 @@ import {
   samplePath,
   type Vec3,
 } from './cutscene';
+
+const groundAt = terrainOf('dien_vo').groundAt;
 
 const END_P: Vec3 = { x: 2048, y: 156.4, z: 2100 };
 const END_L: Vec3 = { x: 2048, y: 151.6, z: 2088 };

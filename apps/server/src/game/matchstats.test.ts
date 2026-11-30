@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MS_CHASE, VALLEY } from '@dtl/shared';
+import { MS_CHASE } from '@dtl/shared';
 import { groundAt } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // Bảng tổng kết trận (U5): bộ đếm chỉ cộng dồn tại điểm sát thương/hồi máu thật của server.
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.

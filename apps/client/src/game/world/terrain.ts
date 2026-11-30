@@ -16,7 +16,7 @@ import {
 import type { GroundTextures } from '../../base/groundTextures';
 import { logger } from '../../base/log';
 import { levelId, levelTerrain } from '../../base/levelCtx';
-import { COLLIDERS_LAYOUT, featureWeight, FOREST, hash01, LAKE, trailsOf, WATER_Y } from '@dtl/shared';
+import { hash01, trailsOf } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import type { TileReq, TileRes } from './terrainBuild.worker';
 import { withSightFade } from './occlusion';
@@ -32,7 +32,6 @@ import {
   CLIFF_SKIP,
   T,
   heightAt,
-  isVanLam,
   onPlayWall,
   onIslandBevel,
   quadSpan,
@@ -438,7 +437,7 @@ export class Terrain {
   setGround(tex: GroundTextures | null, level: GroundLevel): void {
     setPaintedTheme(T.id);
     setGroundTileBreak(false);
-    setGroundStrata(isVanLam());
+    setGroundStrata(false);
     setGroundNoSnow(false);
     setGroundCliff(11, false);
     setGroundRedStrata(false, undefined);
@@ -486,7 +485,7 @@ export function renderMinimap(size: number): HTMLCanvasElement {
       let gg = c.g * shade;
       let bb = c.b * shade;
       const wy = levelTerrain().def.water?.y;
-      if (isVanLam() ? h < WATER_Y && featureWeight(LAKE, x, z) > 0 : wy !== undefined && h < wy) {
+      if (wy !== undefined && h < wy) {
         r = 0.25;
         gg = 0.5;
         bb = 0.66;
@@ -585,7 +584,6 @@ export function createInkMap(n = 1536): InkBuilder {
   const H = new Float32Array(stride * stride);
   const water = new Float32Array(n * n);
   const wy = t0.def.water?.y;
-  const vl = isVanLam();
   const cv = document.createElement('canvas');
   cv.width = cv.height = n;
   const g = cv.getContext('2d')!;
@@ -617,7 +615,7 @@ export function createInkMap(n = 1536): InkBuilder {
             if (i >= 1 && i <= n && j >= 1 && j <= n) {
               if (h < hMin) hMin = h;
               if (h > hMax) hMax = h;
-              const w = vl ? h < WATER_Y && featureWeight(LAKE, x, z) > 0 : wy !== undefined && h < wy;
+              const w = wy !== undefined && h < wy;
               water[(j - 1) * n + (i - 1)] = w ? 1 : 0;
             }
           }
@@ -653,12 +651,7 @@ export function createInkMap(n = 1536): InkBuilder {
         } else if (phase === 4) {
           overlayBase();
           row = 0;
-          if (vl) phase = 5;
-          else b.done = true;
-        } else {
-          // Rừng: từng hàng z (mỗi hàng ~190 mẫu).
-          if (!treeRow(row)) b.done = true;
-          row++;
+          b.done = true;
         }
       }
       return true;
@@ -667,7 +660,7 @@ export function createInkMap(n = 1536): InkBuilder {
 
   function shadeRow(j: number): void {
     const range = Math.max(1, hMax - hMin);
-    const waterY = vl ? WATER_Y : (wy ?? -1e9);
+    const waterY = wy ?? -1e9;
     for (let i = 0; i < n; i++) {
       const c = (j + 1) * stride + (i + 1);
       const h = H[c]!;
@@ -730,38 +723,6 @@ export function createInkMap(n = 1536): InkBuilder {
       }
       g.stroke();
     }
-    if (!vl) return;
-    // Kiến trúc: khối mực đặc có viền, to nhỏ theo bán kính va chạm (chính điện, đan phòng, tàng kiếm các, cổng…).
-    g.fillStyle = 'rgba(46, 38, 30, 0.82)';
-    g.strokeStyle = 'rgba(46, 38, 30, 0.95)';
-    g.lineWidth = Math.max(1, 2 * k);
-    for (const c of COLLIDERS_LAYOUT) {
-      g.beginPath();
-      g.arc(c.x * k, c.z * k, Math.max(2.2, c.r * k * 1.25), 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-    }
-  }
-
-  /** Rừng: một hàng z của lưới mẫu 22 m (chấm mực theo mật độ rừng, tránh nước). Trả false khi hết hàng. */
-  function treeRow(zi: number): boolean {
-    const step = 22;
-    const z = step / 2 + zi * step;
-    if (z >= size) return false;
-    const k = n / size;
-    g.fillStyle = 'rgba(52, 62, 44, 0.62)';
-    for (let x = step / 2; x < size; x += step) {
-      const w = featureWeight(FOREST, x, z);
-      if (w < 0.45) continue;
-      if (hash01(x, z, 4191) > 0.28 + w * 0.3) continue;
-      const px = (x + (hash01(z, x, 4192) - 0.5) * step) * k;
-      const pz = (z + (hash01(x, z, 4193) - 0.5) * step) * k;
-      if (water[Math.min(n - 1, Math.floor(pz)) * n + Math.min(n - 1, Math.floor(px))]! > 0.4) continue;
-      g.beginPath();
-      g.arc(px, pz, Math.max(0.9, 3.2 * k), 0, Math.PI * 2);
-      g.fill();
-    }
-    return true;
   }
   return b;
 }

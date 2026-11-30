@@ -3,14 +3,13 @@
 // Nguồn lớn (JPG 1K gốc) để ở ../dtl-asset-source/texture/<id>/ (ngoài repo, xem assets/README.md).
 // Mỗi lớp ra 2 file WebP 1024: `<layer>.a.*.webp` (albedo sRGB) và `<layer>.n.*.webp`
 // (R,G = pháp tuyến OpenGL, B = độ nhám). Client ghép các lớp thành 2 texture mảng (game/groundTextures.ts), nên shader
-// chỉ tốn 2 slot texture dù có 8 lớp. Thêm `mask.<hash>.png` (RGBA, groundMask.ts). Ghi `apps/client/public/terrain/manifest.json` (kèm hash nội dung).
+// chỉ tốn 2 slot texture dù có 8 lớp. Ghi `apps/client/public/terrain/manifest.json` (kèm hash nội dung).
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from './config.js';
-import { buildMaskData, MASK_RES } from '../../../apps/client/src/render/groundMask.js';
 import { at as checkedAt } from '@dtl/shared';
 
 /** Thứ tự = chỉ số lớp trong texture mảng; khớp `GROUND_LAYER` ở client. */
@@ -470,15 +469,8 @@ async function main(): Promise<void> {
     await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ size: SIZE, layers: manifest }, null, 2) + '\n');
     return;
   }
-  // Mặt nạ vùng (đường mòn, sân lát, cát, nhiễu vĩ mô): tính một lần ở đây (~1 s), client chỉ giải mã PNG.
-  const maskRaw = buildMaskData();
-  const maskPng = await sharp(Buffer.from(maskRaw.buffer), { raw: { width: MASK_RES, height: MASK_RES, channels: 4 } })
-    .png({ compressionLevel: 9 })
-    .toBuffer();
-  const mask = `mask.${createHash('sha1').update(maskPng).digest('hex').slice(0, 10)}.png`;
-  await writeFile(path.join(OUT, mask), maskPng);
-  console.log(`[terrain] mask: ${(maskPng.length / 1024) | 0} KB`);
-  await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ size: SIZE, mask, layers: manifest }, null, 2) + '\n');
+  // Mặt nạ vùng của bản đồ Vân Lam (`groundMask.ts`: đường mòn, sân lát, cát) đã gỡ ở X5b: manifest không còn `mask` (client dùng mặt nạ 'neutral').
+  await writeFile(path.join(OUT, 'manifest.json'), JSON.stringify({ size: SIZE, layers: manifest }, null, 2) + '\n');
 }
 
 void main();

@@ -1,6 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { boltY, type BoltMsg, VALLEY } from '@dtl/shared';
+import { boltY, type BoltMsg } from '@dtl/shared';
+import { groundAt } from '../../base/levelCtx';
+
+const VALLEY = { x: 2048, z: 2460 };
 import { FxPool, fxMaterial } from '../materials/vfx';
 import type { Particles } from './particles';
 import { BOLT_FADE, BoltFx, type BoltHost, boltAge, boltAlpha, boltLook, coreColor } from './projectile';
@@ -71,7 +74,7 @@ describe('đạn đánh xa phía client (D1)', () => {
     const core = group.children[0]!;
     expect(core.position.x).toBeCloseTo(VALLEY.x);
     expect(core.position.z).toBeCloseTo(VALLEY.z + 5);
-    expect(Math.abs(core.position.y - boltY(VALLEY.x, VALLEY.z + 5))).toBeLessThan(0.1);
+    expect(Math.abs(core.position.y - boltY(VALLEY.x, VALLEY.z + 5, 0, groundAt))).toBeLessThan(0.1);
   });
 
   it('tin kết thúc: nổ tại chỗ server báo, trả lưới về pool; hết hạn thì tự tắt', () => {

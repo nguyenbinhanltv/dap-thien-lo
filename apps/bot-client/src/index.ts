@@ -12,7 +12,7 @@
 // Không có --url thì dùng SERVER_URL hoặc PORT (xem target.ts).
 
 import { Client, type Room } from 'colyseus.js';
-import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, PORTAL_POS, ROOM_SANDBOX, S, STEP, type TransferMsg } from '@dtl/shared';
+import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, ROOM_SANDBOX, S, STEP, type TransferMsg } from '@dtl/shared';
 import { APPEARANCE } from '@dtl/content';
 import { defaultServerWs } from './target';
 import { runIdleBots } from './idle';
@@ -53,7 +53,6 @@ const FLY_ALL = process.argv.includes('--fly');
 const CROWD = point('crowd', 25);
 const FIGHT = point('fight', 25);
 const LEVEL = Number(arg('level', '0'));
-const DUNGEON = process.argv.includes('--dungeon');
 const TP = process.argv.includes('--tp');
 // --boss <id quái>: bot đầu tiên giữ một con boss/quái này sống bằng /gm spawn (chết hoặc chưa có thì gọi lại), để đo tick server ở cảnh boss.
 const BOSS = arg('boss', '');
@@ -213,11 +212,6 @@ class Bot {
           this.room.send(C.LOOK_DYE, { dye: [d(0), d(1), d(2)], r });
         }
       }, 1500).unref();
-    }
-    if (DUNGEON && roomName === ROOM_SANDBOX) {
-      setTimeout(() => this.chat(`/gm tp ${PORTAL_POS.x} ${PORTAL_POS.z + 4}`), at);
-      setTimeout(() => this.room.send(C.PORTAL), at + 1200);
-      return;
     }
     if (BOSS && roomName === ROOM_SANDBOX && this.name === PREFIX + '1' && !this.bossTimer) {
       this.bossTimer = setInterval(() => {

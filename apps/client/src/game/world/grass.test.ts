@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { heightAt, KIEM_TRUNG, SECT, VALLEY } from '@dtl/shared';
+import { registerTerrain } from '@dtl/shared';
 import {
   monsterPushRadius,
   buildGrassChunk,
@@ -11,9 +11,20 @@ import {
   pickPushers,
   type Pusher,
 } from './grass';
-import { setActiveLevel } from '../../base/levelCtx';
+import { heightAt, setActiveLevel } from '../../base/levelCtx';
 
-setActiveLevel('van_lam'); // địa hình mặc định của client là Đài Thí Luyện (X5b); test cảnh Lạc Kiếm cần Vân Lam
+// Địa hình thử phẳng 60 m trên mực nước (địa hình Vân Lam đã gỡ ở X5b).
+registerTerrain({
+  id: 'test_grass',
+  seed: 11,
+  size: 4096,
+  margin: 24,
+  natural: { freq: 0.002, baseOct: 2, ridgeOct: 1, level: 60, baseAmp: 0, ridgeAmp: 0, maskFreq: 0.001, maskOct: 1, maskLo: 0, maskHi: 1 },
+  features: [],
+  colliders: [],
+});
+setActiveLevel('test_grass');
+const VALLEY = { x: 2048, z: 2460 };
 
 const slots = (): Pusher[] => Array.from({ length: GRASS_PUSH_SLOTS }, () => ({ x: 0, y: 0, z: 0, r: 0 }));
 const count = (cx: number, cz: number) => buildGrassChunk(Math.floor(cx / 16), Math.floor(cz / 16), 1).length / 8;
@@ -55,10 +66,8 @@ describe('pickPushers', () => {
 });
 
 describe('chỗ mọc cỏ', () => {
-  it('đồng cỏ thung lũng dày, vườn tông môn có cỏ (MAP-1 bản B), Kiếm Trủng không có', () => {
+  it('đồng cỏ phẳng mọc dày', () => {
     expect(count(VALLEY.x + 40, VALLEY.z + 40)).toBeGreaterThan(120);
-    expect(count(SECT.x + 62, SECT.z + 40)).toBeGreaterThan(20);
-    expect(count(KIEM_TRUNG.x, KIEM_TRUNG.z)).toBe(0);
   });
   it('dữ liệu ô xác định (mọi client thấy cỏ cùng chỗ)', () => {
     expect(buildGrassChunk(160, 165, 1)).toEqual(buildGrassChunk(160, 165, 1));
@@ -72,7 +81,7 @@ describe('chỗ mọc cỏ', () => {
 describe('Grass', () => {
   it('Thấp tắt cỏ; Vừa có cỏ quanh người chơi, không vượt trần', () => {
     const g = new Grass();
-    const at = { x: VALLEY.x + 30, y: 42, z: VALLEY.z + 30 };
+    const at = { x: VALLEY.x + 30, y: 60, z: VALLEY.z + 30 };
     const p = slots();
     g.setQuality('medium');
     for (let i = 0; i < 80; i++) g.update(0.016, at, p, 4);
@@ -86,7 +95,7 @@ describe('Grass', () => {
     expect(GRASS_PRESETS.low!.radius).toBe(0);
   });
   it('preset Cao nhiều cỏ hơn Vừa', () => {
-    const at = { x: VALLEY.x, y: 42, z: VALLEY.z };
+    const at = { x: VALLEY.x, y: 60, z: VALLEY.z };
     const n: Record<string, number> = {};
     for (const q of ['medium', 'high']) {
       const g = new Grass();

@@ -1,13 +1,7 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { AssetCache, type Manifest } from './assets';
-import { nodeGltfLoader } from './gltfTestLoader';
-
-const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 
 function manifestOf(...ids: string[]): Manifest {
   const assets: Manifest['assets'] = {};
@@ -264,32 +258,6 @@ describe('AssetCache', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(fetched).toEqual([]);
     expect(cache.stats()).toEqual({ loaded: 0, loading: 0, refs: 0 });
-  });
-
-  it('parse được arch_sect thật (meshopt + quantize) bằng loader chung', async () => {
-    const m = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
-    const a = m.assets.arch_sect!;
-    expect(a).toBeDefined();
-    const buf = fs.readFileSync(path.join(PUBLIC_ASSETS, a.file));
-    const loader = nodeGltfLoader();
-    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    const gltf = await loader.parseAsync(ab, '');
-    let tris = 0;
-    const mats = new Set<THREE.MeshStandardMaterial>();
-    gltf.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || (o.userData.lod ?? 0) > 0) return;
-      const g = mesh.geometry;
-      tris += (g.index ? g.index.count : g.attributes.position!.count) / 3;
-      expect(g.attributes.color).toBeDefined();
-      mats.add(mesh.material as THREE.MeshStandardMaterial);
-    });
-    expect(tris).toBe(a.triangles);
-    // Vật liệu PBR theo chất liệu (M2-9): màu đỉnh nhân texture chi tiết lặp theo KHR_texture_transform.
-    const tile = [...mats].find((m) => m.name === 'arch_sect_tile');
-    expect(tile?.vertexColors).toBe(true);
-    expect(tile?.map?.repeat.x).toBeGreaterThan(1);
-    expect([...mats].some((m) => m.metalness > 0)).toBe(true);
   });
 });
 

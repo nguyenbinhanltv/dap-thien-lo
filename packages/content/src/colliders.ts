@@ -1,9 +1,7 @@
 import { type LocalShape, registerCollision, type Shape } from '@dtl/shared';
-import { type ArchFile, archShapesFrom, type InstFile, propShapesFrom, registerCodeShapes } from './colliders.core';
+import { type ArchFile, archShapesFrom, type InstFile, propShapesFrom } from './colliders.core';
 import libJson from '../data/colliders/lib.json';
 import extraLib from '../data/colliders/extra-lib.json';
-import vanLam from '../data/colliders/van_lam.inst.json';
-import doKiepBacHoang from '../data/colliders/do_kiep_bac_hoang.inst.json';
 
 /**
  * Collider 3D của prop theo level (COL-1 / C-2). Client và server cùng nạp ở đây khi import `@dtl/content`, cùng dữ liệu → dự đoán khớp.
@@ -15,10 +13,7 @@ import doKiepBacHoang from '../data/colliders/do_kiep_bac_hoang.inst.json';
 export const COLLIDER_LIB = { ...libJson, ...extraLib } as unknown as Record<string, LocalShape[]>;
 
 /** Level → file prop đã bake (kiếm cắm Kiếm Trủng, vườn Lạc Kiếm… nằm trong cùng file qua `extraInstances`). */
-export const INST_BY_LEVEL: Record<string, InstFile> = {
-  van_lam: vanLam,
-  do_kiep_bac_hoang: doKiepBacHoang,
-} as Record<string, InstFile>;
+export const INST_BY_LEVEL: Record<string, InstFile> = {};
 
 /** Hình thế giới của mọi prop một level (hàm thuần, dùng cho test và công cụ). */
 export function propShapesOf(level: string, lib: Record<string, LocalShape[]> = COLLIDER_LIB): Shape[] {
@@ -31,5 +26,3 @@ for (const level of Object.keys(INST_BY_LEVEL)) registerCollision(level, propSha
 export const ARCH_BY_LEVEL: Record<string, ArchFile[]> = {};
 
 for (const level of Object.keys(ARCH_BY_LEVEL)) registerCollision(level, archShapesFrom(ARCH_BY_LEVEL[level] ?? []));
-
-for (const level of ['van_lam', 'gioi_tri']) registerCodeShapes(level);

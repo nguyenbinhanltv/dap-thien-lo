@@ -1,7 +1,10 @@
 // Điểm đánh dấu (M-4): mỗi người một điểm trên bản đồ, đồng đội cùng room thấy điểm của nhau. Chỉ giữ trong bộ nhớ.
 // Server kiểm toạ độ (trong vùng chơi), giãn lệnh, hết hạn sau MARK_TTL_MS; mỗi nhịp đồng bộ chỉ gửi cho người có thay đổi.
 
-import { MARK_GAP_MS, MARK_TTL_MS, type MarkCmd, type MarkInfo, type MarkMsg, S, validMark } from '@dtl/shared';
+import { MARK_GAP_MS, MARK_TTL_MS, type MarkCmd, type MarkInfo, type MarkMsg, S, validMark, WORLD_SIZE } from '@dtl/shared';
+
+/** Khung hợp lệ mặc định khi level không khai vùng chơi: cả thế giới. */
+const WORLD_BOUNDS = { x0: 0, z0: 0, x1: WORLD_SIZE, z1: WORLD_SIZE };
 import type { PlayerEnt } from './entities';
 
 interface Mark {
@@ -31,7 +34,7 @@ export class MarkerSystem {
     if (now - (this.cmdAt.get(p.sid) ?? 0) < MARK_GAP_MS) return;
     this.cmdAt.set(p.sid, now);
     if (m.clear === true) this.marks.delete(p.sid);
-    else if (validMark(m.x, m.z, this.bounds))
+    else if (validMark(m.x, m.z, this.bounds ?? WORLD_BOUNDS))
       this.marks.set(p.sid, { x: Math.round(m.x * 10) / 10, z: Math.round((m.z as number) * 10) / 10, at: now });
     else return;
     this.sync();

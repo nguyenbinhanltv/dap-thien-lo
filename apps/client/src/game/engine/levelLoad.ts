@@ -132,7 +132,7 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
   }
   const mood = moodOf(eng, id);
   eng.levelMood = mood;
-  eng.env.setLevel(terrainOf(id).id, { clouds: F.clouds, lake: F.lake });
+  eng.env.setLevel(terrainOf(id).id, { clouds: F.clouds });
   eng.env.setQuality(get().quality);
   applyAtmosphere(eng.scene, eng.env, GRADING[mood], mood);
   applyGrading(GRADING[mood]);

@@ -4,7 +4,6 @@
 import { GCD } from './formulas';
 import { cloneMoveState, stepMove, type MoveCtx, type MoveInput, type MoveState } from './movement';
 import type { PoseDef } from './pose';
-import { groundAt } from './terrain';
 import type { ComboDef, DashDef, SkillDef } from './types';
 
 /** Đòn thường liên hoàn đứt nếu ngừng đánh quá chừng này (giây). */
@@ -108,8 +107,8 @@ export function planDash(
   start: MoveState,
   dir: { x: number; z: number },
   dist: number,
-  stopAt?: { x: number; z: number; r: number },
-  level?: Pick<MoveCtx, 'terrain' | 'bound' | 'collision'>,
+  stopAt: { x: number; z: number; r: number } | undefined,
+  level: Pick<MoveCtx, 'terrain' | 'bound' | 'collision'>,
 ): DashPlan {
   const s = cloneMoveState(start);
   s.grounded = true;
@@ -122,9 +121,9 @@ export function planDash(
     canFly: false,
     frozen: false,
     speedMul: DASH_SPEED / 7,
-    terrain: level?.terrain,
-    bound: level?.bound,
-    collision: level?.collision,
+    terrain: level.terrain,
+    bound: level.bound,
+    collision: level.collision,
   };
   const want = DASH_SPEED * DASH_STEP;
   let moved = 0;
@@ -146,7 +145,7 @@ export function planDash(
       break;
     }
     // Dốc theo mặt đất (không theo s.y: bước hụt khỏi vách thì s.y rơi chậm): lên hay xuống vách đứng đều dừng.
-    if (Math.abs(groundAt(s.x, s.z) - groundAt(px, pz)) > DASH_MAX_SLOPE * run) {
+    if (Math.abs(level.terrain.groundAt(s.x, s.z) - level.terrain.groundAt(px, pz)) > DASH_MAX_SLOPE * run) {
       s.x = px;
       s.z = pz;
       s.y = py;

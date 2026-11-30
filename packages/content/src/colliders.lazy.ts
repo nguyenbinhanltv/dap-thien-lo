@@ -2,14 +2,12 @@
 // `./colliders` bằng `colliders.stub.ts` (xem apps/client/vite.config.ts) và gọi `ensureColliders(level)` trước khi vào level.
 // Server/công cụ/test vẫn dùng `colliders.ts` (đăng ký đồng bộ mọi level). Mỗi level chỉ đăng ký MỘT lần.
 import { collisionOf, type LocalShape, registerCollision, type Shape } from '@dtl/shared';
-import { type ArchFile, archShapesFrom, type InstFile, propShapesFrom, registerCodeShapes } from './colliders.core';
+import { type ArchFile, archShapesFrom, type InstFile, propShapesFrom } from './colliders.core';
 
 type Json<T> = Promise<{ default: unknown } & Partial<T>>;
 
 /** Mỗi level một chunk (import() với chuỗi cố định để Vite tách): file prop đã bake + các hộp kiến trúc gộp của level đó. */
 const INST: Record<string, () => Json<InstFile>> = {
-  van_lam: () => import('../data/colliders/van_lam.inst.json'),
-  do_kiep_bac_hoang: () => import('../data/colliders/do_kiep_bac_hoang.inst.json'),
 };
 const ARCH: Record<string, () => Json<ArchFile>> = {};
 
@@ -70,9 +68,8 @@ export function ensureColliders(level: string, o: EnsureOptions = {}): Promise<v
           await sleep(delayMs * 2 ** (n - 1));
         }
       }
-      // Thứ tự đăng ký giống `colliders.ts`: prop → kiến trúc → hình dựng bằng mã.
+      // Thứ tự đăng ký giống `colliders.ts`: prop → kiến trúc.
       registerCollision(level, shapes);
-      registerCodeShapes(level);
       ready.add(level);
     })();
     done.set(level, p);

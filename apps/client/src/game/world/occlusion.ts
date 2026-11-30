@@ -18,7 +18,7 @@ import {
   uniform,
   vec2,
 } from 'three/tsl';
-import { OCCLUDERS } from '@dtl/shared';
+import type { CircleCollider } from '@dtl/shared';
 import { withIsoSurfaceDetail } from '../../render/materials/isoDetail';
 
 /**
@@ -33,6 +33,8 @@ import { withIsoSurfaceDetail } from '../../render/materials/isoDetail';
  * Bóng đổ không bị ảnh hưởng vì shadow pass dùng material ghi đè không có `maskNode`.
  */
 
+/** Vật che tầm nhìn theo vòng tròn: bản đồ Vân Lam (kiến trúc tông môn) đã gỡ ở X5b nên rỗng. */
+const OCCLUDERS: readonly CircleCollider[] = [];
 const SLOTS = 4;
 /** Tỉ lệ điểm ảnh bị bỏ khi mờ hẳn (còn lại 1 − MAX_FADE để vẫn thấy dáng vật). */
 const MAX_FADE = 0.78;

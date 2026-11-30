@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, it, vi } from 'vitest';
 import { allProps } from './propScatter';
 import { bakeGeometry, PropLayer, treeInView } from './props';
+import { levelId } from '../../base/levelCtx';
 
 describe('prop layer (P2-A4)', () => {
   it('bakeGeometry: vị trí int16 chuẩn hóa + ma trận nút ra đúng kích thước, không bị kẹp về [-1, 1]', () => {
@@ -24,7 +25,7 @@ describe('prop layer (P2-A4)', () => {
 
   it('gom instance theo ô × asset, không mất instance nào', () => {
     const layer = new PropLayer({} as never);
-    expect(layer.count).toBe(allProps().length);
+    expect(layer.count).toBe(allProps(levelId()).length);
     layer.dispose();
   });
 

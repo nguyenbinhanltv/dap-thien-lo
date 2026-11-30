@@ -5,7 +5,6 @@ import {
   comboNext,
   dashDir,
   DASH_MAX_SLOPE,
-  groundAt,
   hitOffsets,
   planDash,
   strikeDelay,
@@ -16,7 +15,9 @@ import {
   type PoseDef,
   type SkillDef,
 } from './index';
-import { COLLIDERS } from './level';
+import { groundAt, TEST_FLAT } from './testTerrain';
+
+const LVL = { terrain: TEST_FLAT };
 
 const SK: SkillDef = {
   id: 'x',
@@ -96,7 +97,7 @@ describe('lướt', () => {
     expect(dashDir({ dist: 8, dir: 'target' }, 0, null)!.z).toBeCloseTo(1);
   });
   it('đất thoáng: đi đủ quãng, ra gần đúng điểm đến', () => {
-    const pl = planDash(state(X, Z), { x: 1, z: 0 }, 8);
+    const pl = planDash(state(X, Z), { x: 1, z: 0 }, 8, undefined, LVL);
     // Có thể bị chặn bởi dốc; thử vài hướng và lấy hướng đi được.
     const dirs = [
       { x: 1, z: 0 },
@@ -104,28 +105,26 @@ describe('lướt', () => {
       { x: 0, z: 1 },
       { x: 0, z: -1 },
     ];
-    const best = dirs.map((d) => planDash(state(X, Z), d, 8)).sort((a, b) => b.dist - a.dist)[0];
+    const best = dirs.map((d) => planDash(state(X, Z), d, 8, undefined, LVL)).sort((a, b) => b.dist - a.dist)[0];
     expect(best?.dist).toBeGreaterThan(7.5);
     expect(pl.dist).toBeLessThanOrEqual(8 + 1e-6);
   });
   it('mép bản đồ: không ra ngoài, dừng sớm', () => {
-    const pl = planDash(state(WORLD_MARGIN + 2, 2040), { x: -1, z: 0 }, 8);
+    const pl = planDash(state(WORLD_MARGIN + 2, 2040), { x: -1, z: 0 }, 8, undefined, LVL);
     expect(pl.blocked).toBe(true);
     expect(pl.x).toBeGreaterThanOrEqual(WORLD_MARGIN - 1e-6);
     expect(pl.dist).toBeLessThan(5);
   });
   it('không xuyên kiến trúc: lướt thẳng vào tâm một collider thì dừng trước nó', () => {
-    const col = COLLIDERS.find((c) => c.r >= 0.8);
-    expect(col).toBeDefined();
-    const c = col!;
+    const c = TEST_FLAT.colliders[0]!;
     // Đứng cách tâm 6 m (phía -x), lướt +x qua tâm.
     const start = state(c.x - 6, c.z);
-    const pl = planDash(start, { x: 1, z: 0 }, 12);
+    const pl = planDash(start, { x: 1, z: 0 }, 12, undefined, LVL);
     expect(pl.x).toBeLessThan(c.x);
     expect(pl.blocked).toBe(true);
   });
   it('dừng trước mục tiêu khi có stopAt', () => {
-    const pl = planDash(state(X, Z), { x: 1, z: 0 }, 8, { x: X + 6, z: Z, r: 1.8 });
+    const pl = planDash(state(X, Z), { x: 1, z: 0 }, 8, { x: X + 6, z: Z, r: 1.8 }, LVL);
     if (!pl.blocked) return; // hướng này bị dốc chặn: ca khác đã kiểm
     expect(Math.hypot(X + 6 - pl.x, 0)).toBeLessThanOrEqual(2.5);
   });

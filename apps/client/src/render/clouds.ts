@@ -17,7 +17,6 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { FOREST, LAKE, VALLEY } from '@dtl/shared';
 import { heightAt, levelTerrain } from '../base/levelCtx';
 import { getCloudNoise } from './noiseTex';
 import { skyParams } from './sky';
@@ -62,14 +61,8 @@ function getWorldMask(): THREE.DataTexture {
   }
   const data = new Uint8Array(GRID * GRID * 4);
   // [khu, bắt đầu hòa, hết hòa] theo tỉ lệ outerR: tâm khu hoàn toàn không mây.
-  const zones: [typeof VALLEY, number, number][] =
-    levelTerrain().id === 'van_lam'
-      ? [
-          [VALLEY, 0.3, 0.8],
-          [FOREST, 0.5, 1.0],
-          [LAKE, 0.62, 1.12],
-        ]
-      : [];
+  // Khu không mây (thung lũng, rừng, hồ của Vân Lam) đã gỡ ở X5b: mây phủ đều.
+  const zones: [{ x: number; z: number; outerR: number }, number, number][] = [];
   const ss = (a: number, b: number, v: number) => {
     const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
     return t * t * (3 - 2 * t);

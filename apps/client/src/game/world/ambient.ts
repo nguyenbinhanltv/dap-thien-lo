@@ -1,4 +1,4 @@
-import { FOREST, featureWeight, KIEM_TRUNG, LAKE, SECT, VALLEY, WATER_Y } from '@dtl/shared';
+import { WATER_Y } from '@dtl/shared';
 import { heightAt, levelId } from '../../base/levelCtx';
 import type { Particles } from '../../render/vfx/particles';
 
@@ -56,7 +56,7 @@ const COLOR = {
  * Hàm thuần để test: vùng nào ra loại hạt nào.
  */
 
-export function ambientRates(x: number, z: number, above: number, out?: AmbientRates, level = 'van_lam'): AmbientRates {
+export function ambientRates(_x: number, _z: number, above: number, out?: AmbientRates, level = ''): AmbientRates {
   const r = out ?? ({} as AmbientRates);
   for (const k of KINDS) r[k] = 0;
   // Đoạn Mạch (E2-I): cốc khô, chỉ bụi nắng thưa; không phấn hoa, sương, lá xanh (các khu Vân Lam không có ở đây).
@@ -85,25 +85,11 @@ export function ambientRates(x: number, z: number, above: number, out?: AmbientR
     r.ash = 2.5;
     return r;
   }
-  const wSect = featureWeight(SECT, x, z);
-  const wValley = featureWeight(VALLEY, x, z);
-  const wForest = featureWeight(FOREST, x, z);
-  const wLake = featureWeight(LAKE, x, z);
-  const wTomb = featureWeight(KIEM_TRUNG, x, z);
-  const wild = Math.max(0, 1 - wSect - wValley - wForest - wLake - wTomb);
-  // Sân tông môn: bụi bắt nắng lơ lửng, cánh đào từ hàng cây quanh sân.
-  r.mote += wSect * 34 + wValley * 10 + wild * 8 + wLake * 6;
-  r.petal += wSect * 7;
-  // Thung lũng và đồng cỏ: phấn hoa.
-  r.pollen += wValley * 30 + wild * 14 + wLake * 4;
-  // Rừng: lá rơi, linh khí ngọc lấp lánh.
-  r.leaf += wForest * 16 + wild * 1.5;
-  r.jade += wForest * 5 + wLake * 1.5;
-  // Sương mỏng sát đất: dày ở hồ, có ở thung lũng và rừng.
-  r.mist += wLake * 5 + wValley * 1.6 + wForest * 2.2 + wild * 1;
-  // Kiếm Trủng: tro xám bay, thỉnh thoảng ánh kiếm gãy.
-  r.ash += wTomb * 34;
-  r.mote *= 1 - wTomb;
+  // Level ngoài trời mặc định (các khu Vân Lam: tông môn, thung lũng, rừng, hồ, Kiếm Trủng đã gỡ ở X5b): bụi nắng, phấn hoa, ít lá và sương.
+  r.mote += 8;
+  r.pollen += 14;
+  r.leaf += 1.5;
+  r.mist += 1;
   // Bay cao (ngự kiếm): hạt sát đất thưa dần, chỉ còn bụi sáng.
   const lowK = Math.max(0, Math.min(1, 1 - (above - 12) / 25));
   r.mist *= lowK;

@@ -1,22 +1,11 @@
 import { CollisionSet } from './collision';
 import { fbm, lerp, ridged, smoothstep } from './noise';
-import { thienCongColliders } from './props.thiencong';
-import { gorgeDrop, lacKiemSceneColliders } from './tieucanh';
 import {
   type Biome,
   type CircleCollider,
   type Feature,
-  FOREST,
-  KIEM_TRUNG,
-  LAKE,
-  PORTAL_PAD,
-  SECT,
-  SUOI,
   type TerrainDef,
   type TerrainFeature,
-  VACH,
-  VALLEY,
-  VAN_LAM_TERRAIN,
 } from './level';
 
 /** Hai đầu cầu giữ phẳng đúng độ cao đảo (m) để mặt cầu gặp mặt đảo liền mạch (không vấp bậc ở vai mép đảo). */
@@ -73,7 +62,6 @@ export function makeTerrain(def: TerrainDef): Terrain {
   const islands = def.islands?.length ? def.islands : undefined;
   const bridges = def.bridges?.length ? def.bridges : undefined;
   const ponds = def.ponds?.length ? def.ponds : undefined;
-  const gorges = def.gorges?.length ? def.gorges : undefined;
   const canyon = def.canyon;
 
   /**
@@ -237,8 +225,6 @@ export function makeTerrain(def: TerrainDef): Terrain {
 
     if (canyon) h += canyonRise(x, z);
 
-    if (gorges) for (const g of gorges) h -= gorgeDrop(g, x, z);
-
     if (bridges && withDeck) h = withBridges(h, x, z);
 
     // Ranh vùng chơi: ngay sau chân vách địa hình dựng đứng lên, đi tới đó gặp vách.
@@ -338,36 +324,21 @@ export function makeTerrain(def: TerrainDef): Terrain {
 // ---- Đăng ký theo level ----
 
 const REGISTRY = new Map<string, Terrain>();
-/** Level dùng chung địa hình với level khác (bí cảnh Kiếm Trủng nằm trên bản đồ Vân Lam). */
+/** Level dùng chung địa hình với level khác. */
 const TERRAIN_ALIAS: Record<string, string> = {
-  kiem_trung: 'van_lam',
-  do_kiep: 'van_lam',
-  phuc_mach: 'van_lam',
-  kinh_nguyet: 'van_lam',
-  than_tang: 'van_lam',
-  kim_da_cung: 'van_lam',
-  luyen_than: 'van_lam',
-  do_kiep_bac_hoang: 'bac_hoang',
-  gioi_tri: 'van_dinh',
   // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): cùng bãi phẳng với Diễn Võ, layout 56 × 56 m ở props.dienvo.v2.ts.
   dien_vo_v2: 'dien_vo',
 };
 
 /** Đăng ký (hoặc thay) địa hình của một level. Trả địa hình đã dựng. */
 export function registerTerrain(def: TerrainDef): Terrain {
-  // Va chạm của bộ prop PROP-1 (client và server cùng cộng ở đây để khớp nhau).
-  const extra = [...thienCongColliders(def.id), ...(def.id === 'van_lam' ? lacKiemSceneColliders() : [])]; // + tiểu cảnh Lạc Kiếm (tieucanh.ts)
-  const t = makeTerrain(extra.length ? { ...def, colliders: [...def.colliders, ...extra] } : def);
+  const t = makeTerrain(def);
   REGISTRY.set(def.id, t);
   return t;
 }
 
-export const VAN_LAM: Terrain = registerTerrain(VAN_LAM_TERRAIN);
-
 /**
- * Bí cảnh dựng trên bản đồ Vân Lam (chung heightmap) nhưng KHÔNG chung vòng tròn va chạm của Vân Lam: cự kiếm Kiếm Trủng (1520, 1300) nằm đúng tâm hầm của
- * chúng thành một cột vô hình, cổng bí cảnh/prop tông môn ở xa nhưng vô nghĩa. Hình va chạm riêng của từng bí cảnh khóa theo levelId (`collisionOf`).
- * Kiếm Trủng vẫn dùng `VAN_LAM` nguyên bản (cự kiếm có thật ở đó).
+ * Level có hình va chạm riêng (khóa theo levelId, `collisionOf`), KHÔNG dùng vòng tròn `colliders` của địa hình gốc: `terrainOf` trả bản sao nông bỏ vòng tròn.
  */
 const OWN_COLLIDERS = new Set([
   'dien_vo',
@@ -395,31 +366,5 @@ export function terrainOf(level: string | { id: string; terrain?: string }): Ter
   return c;
 }
 
-// ---- Lối tắt cho Vân Lam (giữ API cũ) ----
-
-/** Độ cao mặt đất Vân Lam tại (x, z). Hàm thuần, tất định. */
-export const heightAt = VAN_LAM.heightAt;
-export const inLakeWater = VAN_LAM.inWater;
-export const groundAt = VAN_LAM.groundAt;
-export const biomeAt = VAN_LAM.biomeAt;
-
 /** Lơ lửng cao hơn mức này so với mặt đất thì coi là đang trên không (không ra chiêu được). Server và HUD dùng chung. */
 export const AIRBORNE_HEIGHT = 2.5;
-
-const LEGACY = new Map<Feature, TerrainFeature>(
-  [
-    [VALLEY, 'valley'],
-    [SUOI, 'suoi'],
-    [FOREST, 'forest'],
-    [VACH, 'vach'],
-    [PORTAL_PAD, 'portal'],
-    [LAKE, 'lake'],
-    [KIEM_TRUNG, 'kiem_trung'],
-    [SECT, 'sect'],
-  ].map(([f, id]) => [f as Feature, VAN_LAM_TERRAIN.features.find((x) => x.id === id) as TerrainFeature]),
-);
-/** Trọng số khu Vân Lam theo hằng `Feature` của level.ts (SECT, LAKE…). */
-export function featureWeight(f: Feature, x: number, z: number): number {
-  const tf = LEGACY.get(f) ?? (f as TerrainFeature);
-  return VAN_LAM.featureWeight(tf, x, z);
-}

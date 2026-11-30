@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { collisionOf, MS_CHASE, type Shape, VALLEY } from '@dtl/shared';
+import { collisionOf, MS_CHASE, type Shape } from '@dtl/shared';
 import { groundAt } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // COL-1 / C-2: quái bị vật rắn chặn không được đứng ép mãi (không hồi máu, không miễn sát thương) trong khi người đánh an toàn:
 // kẹt quá 4 s mà không tiến gần thì coi là không với tới → bỏ đuổi, hồi đầy, miễn sát thương (`evadeUntil`).

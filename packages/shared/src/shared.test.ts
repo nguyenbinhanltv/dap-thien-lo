@@ -9,23 +9,19 @@ import {
   INTERRUPT_VULN_MUL,
   FLY_MAX_ALT,
   FLY_SPEED,
-  groundAt,
   HAZARD_IFRAME,
   hazardHit,
   HP_REGEN_IDLE,
   HP_REGEN_MEDITATE,
-  heightAt,
   inHazard,
   isHeavyHit,
   IN_FLY,
   IN_JUMP,
   IN_UP,
-  KIEM_TRUNG,
   monsterStats,
   type MoveState,
   playerBaseStats,
   RUN_SPEED,
-  SECT,
   STEP,
   stepMove,
   validName,
@@ -34,8 +30,9 @@ import {
   WORLD_SIZE,
   xpNeed,
 } from './index';
+import { groundAt, heightAt, TEST_FLAT } from './testTerrain';
 
-const ctx = { canFly: true, frozen: false, speedMul: 1 };
+const ctx = { canFly: true, frozen: false, speedMul: 1, terrain: TEST_FLAT };
 const start = (x: number, z: number): MoveState => ({ x, y: groundAt(x, z), z, vy: 0, grounded: true, flying: false });
 
 describe('địa hình', () => {
@@ -46,10 +43,9 @@ describe('địa hình', () => {
       expect(heightAt(x, z)).toBe(heightAt(x, z));
     }
   });
-  it('sân tông môn và Kiếm Trủng phẳng đúng độ cao', () => {
-    expect(heightAt(SECT.x, SECT.z)).toBeCloseTo(SECT.y, 5);
-    expect(heightAt(SECT.x + 40, SECT.z - 30)).toBeCloseTo(SECT.y, 5);
-    expect(Math.abs(heightAt(KIEM_TRUNG.x + 30, KIEM_TRUNG.z) - KIEM_TRUNG.y)).toBeLessThan(1);
+  it('địa hình thử phẳng đúng độ cao 60 m', () => {
+    expect(heightAt(1000, 1000)).toBeCloseTo(60, 5);
+    expect(heightAt(3000.5, 200.25)).toBeCloseTo(60, 5);
   });
   it('không có vùng trũng dưới mặt nước ngoài hồ', () => {
     for (let x = 64; x < WORLD_SIZE; x += 128) {

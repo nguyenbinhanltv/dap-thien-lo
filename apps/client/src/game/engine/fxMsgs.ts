@@ -39,8 +39,6 @@ import { get, pushLog, pushToast, set } from '../../ui/store';
 import { sysChannel } from '../../ui/u2/hud/chatChannel';
 import { duck, lootChime, playSting, type Sfx, sfx } from '../audio/audio';
 import { FootstepDriver } from '../audio/footsteps';
-import { buildSources, Soundscape } from '../audio/soundscape';
-import { audioSpatialApi } from '../audio/soundscapeAudio';
 import { gearLootTier, LOOT_ARC, LOOT_BOUNCE, LOOT_TIERS, lootColor, lootTier } from '../../render/vfx/loot';
 import { type MonVis, type PlayerVis, type PState } from '../entities/entities';
 import { SoulVis, type SoulScout } from '../fx/soulVis';
@@ -1230,19 +1228,16 @@ export function volumeAt(eng: Game, x: number, z: number): number {
   return d < 8 ? 1 : Math.max(0, 1 - (d - 8) / 70);
 }
 
-/** Dựng lại bước chân và nguồn âm theo vị trí cho room hiện tại (bí cảnh chỉ có bước chân trên nền đá). */
+/** Dựng lại bước chân cho room hiện tại (bí cảnh chỉ có bước chân trên nền đá). */
 export function resetSound(eng: Game, world: boolean): void {
-  eng.scape?.dispose();
   const log = (msg: string) => {
     if (import.meta.env.DEV) audioLog.info(`${msg}`);
   };
-  eng.steps = new FootstepDriver(world ? 'van_lam' : 'kiem_trung', (name, vol, at) => sfx(name, vol, at, false), log);
-  eng.scape = world ? new Soundscape(buildSources([]), audioSpatialApi(), log) : null;
+  eng.steps = new FootstepDriver(world ? 'outdoor' : 'stone', (name, vol, at) => sfx(name, vol, at, false), log);
   if (import.meta.env.DEV)
     (window as unknown as { __sound?: unknown }).__sound = {
       hits: () => eng.hitSoundLog,
       steps: () => eng.steps?.stats,
-      scape: () => ({ active: eng.scape?.state(), ...eng.scape?.stats }),
     };
 }
 

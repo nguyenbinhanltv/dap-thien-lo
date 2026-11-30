@@ -1,30 +1,14 @@
 // Truyền Tống Trận và điểm đánh dấu (M-4). Hằng số, bảng trận, kiểu tin nhắn dùng chung server và client.
 
-import { PLAY_BOUNDS } from './level';
-
 export type { TelePad } from './teleport.types';
 import type { TelePad } from './teleport.types';
 
-/**
- * Mỗi vùng một trận, cộng trận ở sân tông môn (mở sẵn) và ở bệ cổng Kiếm Trủng. Vị trí là chỗ bằng phẳng, không đè
- * collider/nước, nằm ngoài bán kính bãi quái gần nhất (ít nhất 5 m, vì các vùng phủ kín bãi), gần phía tông môn của vùng (chỗ đi vào) —
- * `content:check` kiểm lại các điều kiện này. Id dùng làm khóa lưu DB: đừng đổi tên.
- */
-export const TELE_PADS: readonly TelePad[] = [
-  { id: 'tp_tong_mon', level: 'van_lam', zone: '', x: 2048, z: 2112 },
-  { id: 'tp_cong', level: 'van_lam', zone: '', x: 2048, z: 1750 },
-  { id: 'tp_thung_lung', level: 'van_lam', zone: 'thung_lung', x: 2010, z: 2375 },
-  { id: 'tp_suoi', level: 'van_lam', zone: 'suoi_thanh_khe', x: 2405, z: 2500 },
-  { id: 'tp_rung', level: 'van_lam', zone: 'rung_linh_thao', x: 2335, z: 2110 },
-  { id: 'tp_vach', level: 'van_lam', zone: 'vach_da_ngoc', x: 2420, z: 1815 },
-  { id: 'tp_ho', level: 'van_lam', zone: 'ho_suong_mu', x: 1580, z: 2070 },
-  // Thiên Mạch Đài (E2-A): bệ ở sân Lạc Kiếm Tông, phía bắc Chính điện; truyền tống tới Hạ Khuyết Trạm (Đoạn Mạch Cổ Cốc).
-  { id: 'tp_thien_mach', level: 'van_lam', zone: '', x: 2048, z: 1968 },
-];
+/** Bảng Truyền Tống Trận: rỗng từ X5b (các trận Vân Lam đã gỡ cùng bản đồ). Id dùng làm khóa lưu DB: đừng đổi tên khi thêm trận mới. */
+export const TELE_PADS: readonly TelePad[] = [];
 
 export const TELE_PAD = new Map(TELE_PADS.map((p) => [p.id, p]));
 /** Trận mở sẵn cho mọi nhân vật. Đoạn Mạch Cổ Cốc không mở sẵn: vào lần đầu cần mở khóa dm_tp_tram (nhiệm vụ chương 2 của E2-H; thử bằng `/gm tele dm_tp_tram`), tới nơi thì trận tự mở (điểm đến cách trận 3 m < TELE_TOUCH_R). */
-export const TELE_FREE: readonly string[] = ['tp_tong_mon'];
+export const TELE_FREE: readonly string[] = [];
 /** Đứng trong bán kính này (m) của trận thì mở khóa. */
 export const TELE_TOUCH_R = 4;
 /** Thời gian niệm (ms): di chuyển, bị đánh, vào giao chiến hoặc chết thì hủy. */
@@ -86,7 +70,7 @@ export interface MarkMsg {
 }
 
 /** Điểm (x, z) hợp lệ để đánh dấu: số hữu hạn nằm trong vùng chơi. */
-export function validMark(x: unknown, z: unknown, b: { x0: number; z0: number; x1: number; z1: number } = PLAY_BOUNDS): x is number {
+export function validMark(x: unknown, z: unknown, b: { x0: number; z0: number; x1: number; z1: number }): x is number {
   return (
     typeof x === 'number' &&
     typeof z === 'number' &&
