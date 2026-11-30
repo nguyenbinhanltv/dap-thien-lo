@@ -41,8 +41,9 @@ export function inkUnder(o = {}) {
 }
 
 /** Loang mực dưới đất (khói toon phẳng, nở rồi tan theo nhiễu). `r` = bán kính (m). */
-export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.05, 0], r = 2, tone = 'body', alpha = 0.55 } = {}) {
-  return { type: 'mesh', shape: 'smoke', t, dur, at, offset, scale: r2(r), scaleTo: r2(r * 1.25), sweep: 0.35, erodeFrom: 0.45, ragged: 0.7, tone, alpha, tier: 0, seed: nextSeed() };
+export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.05, 0], r = 2, tone = 'body', alpha = 0.55, fit } = {}) {
+  // `fit: 'area'`: `r` là tỉ lệ theo bán kính vùng của chiêu (không phải mét).
+  return { type: 'mesh', shape: 'smoke', t, dur, at, offset, scale: r2(r), scaleTo: r2(r * 1.25), sweep: 0.35, erodeFrom: 0.45, ragged: 0.7, tone, alpha, tier: 0, seed: nextSeed(), ...(fit ? { fit } : {}) };
 }
 
 /** Vẩy mực: giọt mực rơi cung ngắn quanh điểm đánh (hạt `dust` tông bóng, có trọng lực). */
@@ -77,6 +78,6 @@ export function brushTriplet({ arc = true, at = 'ahead', offset = [0, 0.35, 0.5]
     coreFlash({ at: hit.at, offset: hit.offset }),
     splatter({ at: hit.at, offset: hit.offset }),
     goldFleck({ at: hit.at, offset: hit.offset }),
-    inkBloom({ t: 0.12, at: hit.at, offset: [hit.offset[0], 0.05, hit.offset[2]], r: scale * 0.35 }),
+    inkBloom({ t: 0.16, at: hit.at, offset: [hit.offset[0], 0.05, hit.offset[2]], r: scale * 0.35 }),
   ];
 }
