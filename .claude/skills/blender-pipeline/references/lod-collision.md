@@ -20,7 +20,7 @@ Sai thường gặp: decimate mù đến khi không nhận ra; LOD khác số sl
 Hình va chạm của dự án sinh từ GLB đã tối ưu theo hai đường **khác nhau**, chi tiết ở `docs/handbook/maps-levels.md` (mục COL-1):
 
 - **Prop thư viện** (`prop_*`, `pnpm colliders:lib`, `collider.ts`): đây là **đường duy nhất đọc node `COL_*`**.
-- **Kiến trúc** (`arch_*`, `pnpm colliders:arch`, `archcollider.cli.ts`): **loại bỏ** mọi node `COL_*` và sinh hộp từ chính tam giác LOD0 hiển thị. Đặt `COL_*` trong GLB kiến trúc **không có tác dụng**; muốn đổi va chạm thì sửa hình học hiển thị hoặc tham số của `colliders:arch` (`--cell`, `--shift`, `--place`…).
+- **Kiến trúc** (`arch_*`, `colliders:arch (đã gỡ ở D4)`, CLI archcollider (đã gỡ ở D4)): **loại bỏ** mọi node `COL_*` và sinh hộp từ chính tam giác LOD0 hiển thị. Đặt `COL_*` trong GLB kiến trúc **không có tác dụng**; muốn đổi va chạm thì sửa hình học hiển thị hoặc tham số của `colliders:arch` (`--cell`, `--shift`, `--place`…).
 
 Phần còn lại của mục này (bảng `COL_*` và nguyên tắc 1–5) **chỉ áp cho prop thư viện**. Với prop, từ Blender chỉ cần **đặt một khối lưới (mesh hộp/trụ, đã áp scale) có tên đúng, không dùng Empty** nếu hình suy từ hộp bao không đủ. `colShapes()` trong `tools/asset-pipeline/src/collider.ts` bỏ qua node `COL_*` không có mesh (Empty xuất ra node không mesh nên bị bỏ âm thầm, collider rơi về suy tự động) và lấy hình từ hộp bao của lưới:
 

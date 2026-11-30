@@ -27,7 +27,6 @@
     "ledger:check": "pnpm --filter @dtl/server ledger:check",
     "idle:reset": "pnpm --filter @dtl/server idle:reset --",
     "size": "pnpm --filter @dtl/perf size",
-    "bench:aoi": "pnpm --filter @dtl/perf aoi --",
     "perf:server": "pnpm --filter @dtl/perf servergate --",
     "compat": "pnpm --filter @dtl/perf compat",
     "bench:load": "pnpm --filter @dtl/perf load",
@@ -73,8 +72,6 @@
     "docs:binaries": "node tools/docs/check-binaries.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "colliders:lib": "pnpm --filter @dtl/asset-pipeline run colliders",
-    "colliders:bake": "node tools/maps/bake-colliders.mjs",
-    "colliders:arch": "pnpm --filter @dtl/asset-pipeline run colliders:arch --",
     "colliders:prop": "pnpm --filter @dtl/asset-pipeline run colliders:prop --"
   },
   "devDependencies": {
