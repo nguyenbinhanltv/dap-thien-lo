@@ -44,6 +44,7 @@ import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
 import { InkHulls, inkStateOf } from '../character/inkHull';
+import { InkPools } from '../character/inkPools';
 import { TM_DISSOLVE_MAX, tmDissolveOf, type TmInkState } from '../../render/style/thuymac/actorInk';
 import { FLAGS } from '../../base/flags';
 import type { StopPair } from '../combat/hitjuice';
@@ -150,6 +151,8 @@ export class EntityManager {
   private heroGhosts = new HeroGhosts();
   /** Viền mực Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
   private inkHulls = FLAGS.da ? new InkHulls() : null;
+  /** Đốm loang dưới chân quái (Thủy Mặc, quái mực): 1 draw call cho cả bầy. */
+  private inkPools = FLAGS.tmActor2 ? new InkPools() : null;
   private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
@@ -443,6 +446,7 @@ export class EntityManager {
     }
 
     // ----- quái -----
+    this.inkPools?.begin();
     view.monsters.forEach((s, id) => {
       let v = this.monsters.get(id);
       const d2 = (s.x - local.x) ** 2 + (s.z - local.z) ** 2;
@@ -526,6 +530,10 @@ export class EntityManager {
         ink.y = v.model.root.position.y;
         ink.h = Math.max(0.5, v.model.height);
         ink.smoke = v.model.def.boss ? 1 : 0;
+        if (this.inkPools && ink.d < 0.9 * TM_DISSOLVE_MAX) {
+          if (!this.inkPools.mesh.parent) this.group.add(this.inkPools.mesh);
+          this.inkPools.add(v.x, v.y, v.z, (v.model.def.scale ?? 1) * (v.model.def.boss ? 1.5 : 1.0) * 0.8, hashStr(id) % 6);
+        }
         // Bóng đổ xám dưới chân bỏ: chân đã tan thành loang (shader), bóng chỉ làm bẩn nền giấy. Quét lại mỗi 0,5 s vì lưới nạp bất đồng bộ.
         if (ink.age - ((ink as TmInkState & { shAt?: number }).shAt ?? -1) > 0.5) {
           (ink as TmInkState & { shAt?: number }).shAt = ink.age;
@@ -567,6 +575,7 @@ export class EntityManager {
       if (v.label) v.label.visible = !dead && !hidden && named && d2 < 70 * 70 && id !== this.hudBossId;
       v.wasAttack = s.st === MS_ATTACK;
     });
+    this.inkPools?.end();
     for (const [id, v] of this.monsters) {
       if (!view.monsters.has(id)) {
         this.group.remove(v.model.root);
@@ -981,6 +990,7 @@ export class EntityManager {
   dispose(): void {
     this.heroGhosts.dispose();
     this.inkHulls?.dispose();
+    this.inkPools?.dispose();
     this.heroRing.dispose();
     for (const v of this.players.values()) v.dispose();
     for (const v of this.monsters.values()) v.dispose();
