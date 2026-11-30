@@ -189,7 +189,11 @@ Thêm/đổi texture: thêm mục ở `tools/vfx-forge/src/sharedTex.ts` (`forge
 **Kết quả quét nền mặc định sau sửa (1 lượt, 104 chiêu): 101/104 đạt** (trước 47/104). Ba chiêu còn trượt (che thân, đo lặp 3: Lôi Phạt 50%, Cửu Tiêu Thiên Lôi 49%, Phệ Hồn 54%) sửa trong dữ liệu chiêu, tìm lớp thủ phạm bằng `--layersoff`: Lôi Phạt lớp 16 (`loi_flash` ở thân) lên y 3,0 và thu nhỏ; Phệ Hồn lớp 11 (`ink_smoke` ở thân) lên y 2,4; Cửu Tiêu lớp 21 (`loi_ground_arcs`) alpha 0,12 và lớp 22 (`loi_sparks`) neo y 4,4 alpha 0,35. Sau sửa (trung vị 3 lượt) nền mặc định / Dạ Họa: Lôi Phạt 25% / 10%, Phệ Hồn 23% / 20%, Cửu Tiêu 34% / 22%, đều đạt. **Tổng sau cùng: 104/104 đạt ở CẢ HAI nền** (Dạ Họa: 104/104 trước và sau; lượt đầu có 5 chiêu hỏng giả do mục tiêu mất giữa lô, chạy lại riêng đều đạt). Hiệu năng `--fxperf` mẫu 4 chiêu: khung TB 8,33–8,61 ms so với nền 8,33 ms, draw +6…+9 (không thêm pass hay vật liệu; chỉ đổi hệ số bloom; Lôi Phạt có một khung 75 ms đơn lẻ). Bảng từng chiêu trước/sau: artifact `vfx-truoc-sau.md` của phiên.
 
 
-## Pilot VFX shader-first (`?fxsh=1`, 30/11, worker -368)
+## VFX shader-first: MẶC ĐỊNH BẬT từ 1/12 (`?fxsh=0` lùi về sprite)
+
+Người dùng chốt 30/11: shader-first là mặc định. `FLAGS.fxsh` = bật trừ khi `?fxsh=0`; `skillFx`/`hitFx` ưu tiên timeline `<id>__sh` nếu có. Chiêu NÀO bản shader xấu hơn sprite thì KHÔNG có bản `__sh` và được ghi (kèm lý do) trong `tools/vfx-forge/fxsh-keep-sprite.json`; `thuymacCoverage.test.ts` bắt buộc mỗi chiêu Pháp Lệnh có `__sh` hoặc nằm trong danh sách đó (và chiêu trong danh sách không được có `__sh`). Quy tắc chung: không chiêu nào xấu hơn bản sprite. Bài học: shader thắng ở tia/nét/vòng/trận đồ; thua ở nét cọ thẳng (`sh_streak`, đang dựng sẵn nhưng chưa dùng, bật bằng `STREAK=1` ở `shader-pilot.mjs`), kiếm hiện thân (`sh_blade`, `SWORD=1`), loang mực lớn, nứt đất, xé giấy.
+
+## Pilot VFX shader-first (lịch sử, 30/11, worker -368)
 
 Hướng lai: tấm vuông + fragment TSL sinh hình bằng SDF + fbm/domain-warp + tan theo ngưỡng giấy (không sprite vẽ tay, không texture). Mã `render/vfx/shaderFx.ts` (kind `shArc|shRing|shBolt`, hình `sh_arc|sh_ring|sh_bolt`), timeline `<chiêu>__sh` sinh bởi `tools/vfx-forge/shader-pilot.mjs` từ timeline Thủy Mặc (giữ âm/hạt/lõi ngà, thay nét cọ + sprite). Chỉ 3 chiêu: Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích. Bật bằng `?fxsh=1` (`skillFx` ưu tiên `__sh`); mặc định tắt. Phòng thử tấm đơn: `/fxsh-lab.html?bg=paper|night&gl=1` (dev server). So sánh: `pnpm shots dienvo --fx a,a__sh --gate 1`.
 
