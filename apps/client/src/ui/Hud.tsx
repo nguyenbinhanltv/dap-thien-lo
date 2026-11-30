@@ -52,9 +52,7 @@ import { Game } from '../game/engine';
 import { artifactLines } from './gear';
 import { Corners, RingSweep } from './u2/shell';
 import { Button, Divider, Header, Panel, PanelBody, ProgressBar, TipCard, Tooltip } from './u2/win';
-import { DebugPanel } from './DebugPanel';
 import { LabV2 } from './lab/v2/LabV2';
-import { FLAGS } from '../base/flags';
 import { LabTraceView } from './LabTraceView';
 import { InviteStack, PartyFrame } from './Party';
 import { Panels } from './windows/Panels';
@@ -535,7 +533,7 @@ export function Hud() {
       <ChatBox />
       <Panels />
       <DeathOverlay />
-      {FLAGS.labuiV2 ? <LabV2 /> : <DebugPanel />}
+      <LabV2 />
       <LabTraceView />
       <Corner />
     </div>

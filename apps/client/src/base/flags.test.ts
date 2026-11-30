@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
 describe('cờ ?game và VITE_DEFAULT_GAME', () => {
-  it('mặc định (không đặt biến) tắt idle; ?game=idle bật', () => {
-    expect(readFlags('', undefined).gameIdle).toBe(false);
+  it('mặc định (không đặt biến, cả dev) là idle; ?game=old ép về game cũ', () => {
+    expect(readFlags('', undefined).gameIdle).toBe(true);
     expect(readFlags('?game=idle', undefined).gameIdle).toBe(true);
+    expect(readFlags('?game=old', undefined).gameIdle).toBe(false);
   });
-  it('build đặt VITE_DEFAULT_GAME=idle: vào thẳng idle, ?game=old ép về game cũ', () => {
+  it('VITE_DEFAULT_GAME=idle như mặc định; đặt rỗng thì giữ game cũ', () => {
     expect(readFlags('', 'idle').gameIdle).toBe(true);
-    expect(readFlags('?room=v2', 'idle').gameIdle).toBe(true);
     expect(readFlags('?game=old', 'idle').gameIdle).toBe(false);
     expect(readFlags('?game=', 'idle').gameIdle).toBe(false);
+    expect(readFlags('', '').gameIdle).toBe(false);
+    expect(readFlags('?game=idle', '').gameIdle).toBe(true);
   });
 });
 
@@ -46,16 +48,17 @@ describe('cờ ?style (mặc định Thủy Mặc)', () => {
   });
 });
 
-describe('cờ Sandbox v2 (khung M0, mặc định tắt)', () => {
-  it('mặc định tắt; chỉ =v2 mới bật', () => {
-    for (const k of ['roomV2', 'locoV2', 'skillsV2', 'labuiV2'] as const) expect(readFlags('')[k]).toBe(false);
-    const f = readFlags('?room=v2&loco=v2&skills=v2&labui=v2');
-    expect([f.roomV2, f.locoV2, f.skillsV2, f.labuiV2]).toEqual([true, true, true, true]);
-    expect(readFlags('?room=1&loco=v3').roomV2).toBe(false);
-    expect(readFlags('?loco=v3').locoV2).toBe(false);
+describe('cờ Sandbox v2 (mặc định bật, ?room=v1 lùi)', () => {
+  it('mặc định v2; chỉ ?room=v1 mới lùi', () => {
+    expect(readFlags('').roomV2).toBe(true);
+    expect(readFlags('?room=v2').roomV2).toBe(true);
+    expect(readFlags('?room=v1').roomV2).toBe(false);
   });
 
-  it('có mô tả trong FLAG_DOCS', () => {
-    for (const k of ['room', 'loco', 'skills', 'labui']) expect(FLAG_DOCS[k]?.doc).toMatch(/v2/);
+  it('cờ chết loco/skills/labui đã gỡ; room có mô tả trong FLAG_DOCS', () => {
+    const f = readFlags('?loco=v2&skills=v2&labui=v2') as unknown as Record<string, unknown>;
+    for (const k of ['locoV2', 'skillsV2', 'labuiV2']) expect(k in f).toBe(false);
+    for (const k of ['loco', 'skills', 'labui']) expect(FLAG_DOCS[k]).toBeUndefined();
+    expect(FLAG_DOCS.room?.doc).toMatch(/v1/);
   });
 });
