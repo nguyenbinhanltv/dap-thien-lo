@@ -9,6 +9,6 @@
 .shp-grid .tm-bw-card { display: flex; }
 .shp-grid .tm-card { gap: 6px; padding: 14px 8px 12px; }
 .shp-tag { position: absolute; top: 6px; left: 8px; padding: 0 6px; background: var(--u-tm-gold); color: var(--u-tm-ink); font: 800 10px/1.6 var(--u-font-body); }
-.shp-ex { margin-top: auto; /* không dính đáy: thanh dính che hàng thẻ thứ hai khi chưa cuộn (QA V2) */  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: var(--u-tm-paper); border-top: 2px solid var(--u-tm-gold); z-index: 4; }
+.shp-ex { margin-top: auto; /* không dính đáy: thanh dính che hàng thẻ thứ hai khi chưa cuộn (QA V2) */  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: var(--u-tm-paper); border-top: 2px solid var(--u-tm-gold); z-index: var(--idle-z-sticky); }
 .shp-ex > span { display: flex; flex-direction: column; }
 @media (max-width: 480px) { .shp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

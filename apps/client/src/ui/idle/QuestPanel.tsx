@@ -48,7 +48,7 @@ export function QuestPanel({ api, onClose }: { api: IdleApi; onClose: () => void
     </section>
   );
   return (
-    <div className="idle-ui qp" role="dialog" aria-label={I('quest.title')} data-testid="idle-quest-panel">
+    <div className="idle-ui idle-float qp" role="dialog" aria-label={I('quest.title')} data-testid="idle-quest-panel">
       <div className="qp-h">
         <b>{I('quest.title')}</b>
         <small>{I('quest.bag', { n: v.bag?.tin_vat ?? 0 })}</small>

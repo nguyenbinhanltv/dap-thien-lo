@@ -29,7 +29,7 @@
 .forge-result b[data-q='3'] { color: var(--u-q3-ink); }
 .forge-result b[data-q='4'] { color: var(--u-q4-ink); }
 .forge-result b[data-q='5'] { color: var(--u-q5-ink); }
-.forge-act { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: 4; }
+.forge-act { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
 .forge-auto { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .forge-batch { margin-left: auto; display: inline-flex; gap: 2px; }
 .forge-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

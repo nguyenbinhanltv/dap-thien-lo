@@ -9,11 +9,11 @@
   flex-direction: column;
   gap: 8px;
   padding: 6px 4px;
-  z-index: 2;
+  z-index: var(--idle-z-hud);
   pointer-events: none;
 }
 .hh > * { pointer-events: auto; }
-.idle-app--open .hh { z-index: 0; }
+.idle-app--open .hh { z-index: var(--idle-z-under); }
 .hh-ribbon {
   display: flex;
   align-items: baseline;
@@ -40,10 +40,11 @@
 .hh-speed { display: inline-flex; gap: 2px; align-items: center; }
 .hh-result { padding: 2px 14px; background: var(--u-tm-ink); color: var(--u-tm-gold); }
 .hh-result[data-win='0'] { color: var(--u-tm-paper); }
-.hh-side { position: absolute; top: 76px; right: 16px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.idle-app--open .hh-side { z-index: 0; }
+.hh-side { position: absolute; top: 76px; right: 16px; z-index: var(--idle-z-hud); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.idle-app--open .hh-side { z-index: var(--idle-z-under); }
 .hh-ms { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
 @media (max-width: 700px) {
   .hh { top: 60px; }
-  .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; flex-direction: row-reverse; align-items: center; }
+  /* hàng nút cột phải phải xuống dòng: 5 nút rộng ~500 px tràn khỏi mép trái 390 px (nút Nhật Khóa nằm ngoài màn, QA V1) */
+  .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; max-width: calc(100vw - 24px); flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; align-items: center; }
 }

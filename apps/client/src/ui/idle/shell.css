@@ -1,5 +1,20 @@
 /* Vỏ HUD idle (U1): thanh trên, thanh dưới 5 tab, thanh Khoáng, toast, trang tab là cột giữa. Chỉ token --u-* và --u-tm-*. */
+/*
+ * HỆ LỚP VÀ ĐIỂM GÃY CHUNG CỦA UI IDLE (Q1 việc 1). Mọi z-index trong `.idle-app` dùng các biến dưới đây, không viết số trơn.
+ *   under 0 (HUD lùi khi trang tab mở) < stage 1 (màn phủ) < hud 2 (HUD trận, cột phải) < chrome 3 (thanh trên, dock)
+ *   < sticky 4 (thanh hành động dính đáy trang) < float 6 (panel nổi cuộn giấy `.idle-float`) < dialog 10 < banner 30 (mất kết nối).
+ * Điểm gãy duy nhất cho bố cục: MOBILE `max-width: 700px` (media query không đọc được biến nên chép số 700 ở mọi nơi) và
+ * RỘNG `max-width: 1500px` (idle.css). Không thêm điểm gãy thứ ba.
+ */
 .idle-app {
+  --idle-z-under: 0;
+  --idle-z-stage: 1;
+  --idle-z-hud: 2;
+  --idle-z-chrome: 3;
+  --idle-z-sticky: 4;
+  --idle-z-float: 6;
+  --idle-z-dialog: 10;
+  --idle-z-banner: 30;
   --idle-dock-h: 156px;
   position: fixed;
   inset: 0;
@@ -7,6 +22,30 @@
   z-index: var(--u-z-panel);
 }
 .idle-app > * { pointer-events: auto; }
+/*
+ * Panel nổi "cuộn giấy" dùng chung (Nhật Khóa, và mọi panel nổi sau này): luôn nằm trên HUD, không bao giờ cao hơn khung nhìn
+ * (max-height + cuộn trong), mobile thì cố định giữa thanh trên và dock. Chỉ đặt vị trí riêng (top/right/width) ở CSS của panel.
+ */
+.idle-float {
+  position: absolute;
+  z-index: var(--idle-z-float);
+  max-height: min(70vh, calc(100dvh - 160px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  border: 1px solid var(--u-tm-gold);
+  border-radius: 8px;
+}
+/* chủ của panel nổi (cột HUD) được nâng lên trên HUD trận trong lúc panel mở */
+.hh-side:has(.idle-float) { z-index: var(--idle-z-float); }
+@media (max-width: 700px) {
+  .idle-ui.idle-float { position: fixed; left: 8px; right: 8px; width: auto; top: 72px; bottom: calc(var(--idle-dock-h) + 8px); max-height: none; }
+}
 .idle-top {
   position: absolute;
   left: 0;
@@ -17,7 +56,7 @@
   gap: 12px;
   padding: 10px 14px;
   pointer-events: none;
-  z-index: 3;
+  z-index: var(--idle-z-chrome);
 }
 .idle-top > * { pointer-events: auto; }
 .idle-top-grow { flex: 1; pointer-events: none; }
@@ -29,14 +68,14 @@
   clip-path: polygon(0 18%, 4% 0, 100% 10%, 97% 100%, 3% 90%);
 }
 .idle-top-lc b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.idle-home-pick { position: absolute; top: 76px; right: 18px; z-index: 2; }
-.idle-app .idle-hud { top: 72px; z-index: 2; }
+.idle-home-pick { position: absolute; top: 76px; right: 18px; z-index: var(--idle-z-hud); }
+.idle-app .idle-hud { top: 72px; z-index: var(--idle-z-hud); }
 /* Trang đang mở: HUD trận cũ nằm dưới lớp phủ (U3 sẽ thay bằng HUD trang chủ) */
-.idle-app--open .idle-hud { z-index: 0; }
+.idle-app--open .idle-hud { z-index: var(--idle-z-under); }
 .idle-scrim {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--idle-z-stage);
   background: color-mix(in srgb, var(--u-tm-ink) 58%, transparent);
 }
 .idle-page {
@@ -48,7 +87,7 @@
   width: min(560px, calc(100vw - 24px));
   display: flex;
   flex-direction: column;
-  z-index: 2;
+  z-index: var(--idle-z-hud);
   background: var(--u-tm-paper);
   background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%);
   border: 1px solid var(--u-tm-gold);
@@ -73,7 +112,7 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  z-index: 3;
+  z-index: var(--idle-z-chrome);
   pointer-events: none;
 }
 .idle-dock > * { pointer-events: auto; }
