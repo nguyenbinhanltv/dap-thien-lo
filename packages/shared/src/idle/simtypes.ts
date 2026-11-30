@@ -47,7 +47,9 @@ export interface IdleSkill {
   stance?: { reduce?: number; basic?: string };
   /** Chỉ dùng được khi đang trong tư thế của chiêu này (id). */
   stanceOf?: string;
-  applyMark?: { id: string };
+  applyMark?: { id: string; /** Số tầng mỗi lần đặt (mặc định 1). */ n?: number };
+  /** Kẻ miễn choáng trúng chiêu có `stun` chịu Đoạn Thế `dur` giây, nhận thêm `amp` sát thương (Tuyệt Thức Kiếm Tu). */
+  breakStance?: { dur: number; amp: number };
   /** Tiêu ấn: sát thương nhân thêm `1 + perMark × tầng`; `extraHit` = thêm một đòn phụ `extraHit × tầng` hệ số. */
   consumeMark?: { id: string; perMark?: number; extraHit?: number };
 }
@@ -75,6 +77,17 @@ export interface IdleStatBlock {
   regenMp: number;
 }
 
+/**
+ * Nội tại tích tầng (Sát Ý Tụ Lôi, Tuyệt Thức Kiếm Tu): mỗi đòn/chiêu ra đòn +1 tầng; đủ `max` thì sau đòn đó bắn thêm một đường xuyên `power × ATK`
+ * lên tối đa `targets` mục tiêu (Thần Thức Quy Nhất) rồi xóa tầng.
+ */
+export interface IdlePassiveSat {
+  id: string;
+  max: number;
+  power: number;
+  targets: number;
+}
+
 export interface IdleBasicHit {
   power: number;
   lock: number;
@@ -94,6 +107,8 @@ export interface IdleBuild {
   skills: IdleSkill[];
   /** Pháp Lệnh: 4 khe chủ động, khe nhỏ hơn ưu tiên hơn. */
   tactics: IdleTacticRule[];
+  /** Nội tại tích tầng (tùy chọn; chỉ Tuyệt Thức Kiếm Tu dùng). */
+  passive?: IdlePassiveSat;
   /** Khe tuyệt chiêu riêng (kiểm trước các khe khác). */
   ult?: { skill: string; when: IdleTacticCond };
   /** Linh Bạn (P7-3): hiện thân thường trực, không HP; chỉ phe A. */
