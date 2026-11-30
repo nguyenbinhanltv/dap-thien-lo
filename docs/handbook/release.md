@@ -37,11 +37,11 @@ DB_FILE=<đường dẫn DB> # ngoài thư mục repo để git pull không đ�
 IDLE_PVP_SECRET=<chuỗi ngẫu nhiên dài, giữ cố định>
 ```
 
-- **`IDLE_PVP_SECRET` nên đặt**: không đặt thì khóa dựng seed trận Luận Đạo sinh ngẫu nhiên mỗi lần khởi động, trận cũ không dựng lại được sau khi khởi động lại.
+- **`IDLE_PVP_SECRET` bắt buộc ở production** (≥ 16 ký tự; Q5): thiếu hoặc quá ngắn thì server KHÔNG khởi động (`productionIssues` trong `apps/server/src/config.ts`, gọi ở đầu `index.ts`). Cũng bắt buộc `GOOGLE_CLIENT_ID`. Cảnh báo (không chặn): `OPEN_INVITE=1`, `TRUST_PROXY` chưa bật, các cờ dev bị bỏ qua. `IDLE_ENABLED=0` thì không cần secret.
 - **Không bao giờ bật** `AUTH_DEV_BYPASS`, `IDLE_DEV_GM`, `OPEN_INVITE`, `RATE_LIMIT_EXEMPT`. Server đã tự tắt `AUTH_DEV_BYPASS`/`IDLE_DEV_GM` khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID` (test: `apps/server/src/releaseGuards.test.ts`), nhưng đừng dựa vào đó.
 - Chạy: `pnpm start` (= `tsx src/index.ts`). Dùng systemd (`Restart=always`) hoặc pm2 để tự dựng lại.
 - Reverse proxy chuyển cả HTTP lẫn WebSocket (`Upgrade`) tới `127.0.0.1:2567`. Với Caddy: `reverse_proxy 127.0.0.1:2567`.
-- `GET /health` trả JSON: `online`, `idle.{sessions,farming,battles,avgBattleMs,pump.{p95,max}}`, `proc.{rssMB,heapMB,cpuPct}`. Dùng cho giám sát (uptime check). `cpuPct` là trung bình từ lần gọi `/health` trước, nên tự gọi bằng cron sẽ làm số này lệch.
+- `GET /health` trả JSON: `online`, `idle.{sessions,farming,battles,avgBattleMs,pump.{p95,max}}`, `proc.{rssMB,heapMB,cpuPct}`. Chỉ có khi gọi từ loopback thật (không có `X-Forwarded-For`) hoặc kèm token: đặt `HEALTH_TOKEN=<chuỗi>` rồi gọi với header `x-health-token: <chuỗi>` (hoặc `?token=`). Gọi công khai qua proxy chỉ trả `{"ok":true}` (đủ cho uptime check). `cpuPct` là trung bình từ lần gọi `/health` trước, nên tự gọi bằng cron sẽ làm số này lệch.
 - Giới hạn: POST `/matchmake` và bắt tay WebSocket theo IP (burst 40, 20/phút; `RATE_LIMIT_*`); mỗi client idle 20 tin dồn + 8 tin/giây, 30 tin hỏng thì bị ngắt. Một nhân vật chỉ giữ một phiên (đăng nhập đôi thì phiên cũ bị đá, mã 4002).
 
 ## 4. Mời bạn bè (đăng nhập Google)

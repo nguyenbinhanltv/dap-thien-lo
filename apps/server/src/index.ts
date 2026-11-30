@@ -4,7 +4,7 @@ import path from 'node:path';
 import { matchMaker, Server } from 'colyseus';
 import { Encoder } from '@colyseus/schema';
 import { WebSocketClient, WebSocketTransport } from '@colyseus/ws-transport';
-import { config } from './config';
+import { config, productionIssues } from './config';
 import { startDevReload } from './devReload';
 import { sqlite } from './db';
 import { installHttpRateLimit } from './ratelimit';
@@ -16,7 +16,17 @@ import { IdleRoom, idlePumpStats } from './rooms/idle';
 import { cacheControl, loadEncoded, pickEncoding } from './staticServe';
 import { IdleStageRoom } from './rooms/idleStage';
 import { idleService } from './idle';
+import { healthDetailAllowed } from './health';
 import { log } from './log';
+
+// Q5: production không khởi động khi thiếu cấu hình bắt buộc (IDLE_PVP_SECRET, GOOGLE_CLIENT_ID).
+const prodCheck = productionIssues(process.env);
+for (const w of prodCheck.warnings) log.warn(`[config] ${w}`);
+if (prodCheck.errors.length) {
+  for (const e of prodCheck.errors) log.error(`[config] ${e}`);
+  log.error('[config] cấu hình production không hợp lệ, server dừng.');
+  process.exit(1);
+}
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -59,6 +69,11 @@ function procStats(): { rssMB: number; heapMB: number; cpuPct: number } {
 function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname === '/health') {
+    if (!healthDetailAllowed(req)) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+      return;
+    }
     const rooms = [...activeRooms].map((r) => ({
       name: r.roomName,
       players: r.sim.players.size,

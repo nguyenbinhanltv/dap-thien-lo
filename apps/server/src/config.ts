@@ -57,3 +57,25 @@ export const config = {
    */
   rateLimit: rateLimitFromEnv(process.env),
 };
+
+/**
+ * Kiểm cấu hình khi khởi động production (Q5): trả danh sách lỗi chặn (server không được lên) và cảnh báo.
+ * Chỉ áp khi `NODE_ENV=production`; dev/test luôn trả rỗng.
+ */
+export function productionIssues(env: NodeJS.ProcessEnv): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (env.NODE_ENV !== 'production') return { errors, warnings };
+  if (env.IDLE_ENABLED !== '0' && !(env.IDLE_PVP_SECRET ?? '').trim()) {
+    errors.push('thiếu IDLE_PVP_SECRET: không có nó seed trận Luận Đạo/Tông Môn đổi sau mỗi lần khởi động lại (đặt chuỗi ngẫu nhiên dài, giữ bí mật)');
+  } else if (env.IDLE_ENABLED !== '0' && (env.IDLE_PVP_SECRET ?? '').trim().length < 16) {
+    errors.push('IDLE_PVP_SECRET quá ngắn (cần ≥ 16 ký tự)');
+  }
+  if (!(env.GOOGLE_CLIENT_ID ?? '').trim()) errors.push('thiếu GOOGLE_CLIENT_ID: production không có đăng nhập thử nên không ai vào được');
+  if (env.OPEN_INVITE === '1') warnings.push('OPEN_INVITE=1: mọi tài khoản Google đều vào được (bỏ qua danh sách mời)');
+  if (env.AUTH_DEV_BYPASS === '1') warnings.push('AUTH_DEV_BYPASS=1 bị bỏ qua ở production');
+  if (env.IDLE_DEV_GM === '1') warnings.push('IDLE_DEV_GM=1 bị bỏ qua ở production');
+  if (env.RATE_LIMIT_EXEMPT) warnings.push('RATE_LIMIT_EXEMPT bị bỏ qua ở production');
+  if (env.TRUST_PROXY !== '1') warnings.push('TRUST_PROXY chưa bật: sau reverse proxy mọi người dùng chung một IP giới hạn tần suất');
+  return { errors, warnings };
+}
