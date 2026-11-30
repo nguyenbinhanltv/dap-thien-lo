@@ -2,6 +2,7 @@
 // Nguyên tắc chống chóng mặt: góc nhìn (hướng + độ nghiêng) KHÔNG đổi theo đòn đánh; chỉ tâm, khoảng cách và FOV trượt mượt
 // với tốc độ trần; cận cảnh nghỉ ≥ 0,35 s vào/ra, không quá 1 lần mỗi 2,5 s, không lắc, không xoay quanh.
 import type { Cue } from './replay';
+import { FRAME_FULL, type StageFrame } from './stageFrame';
 import type { Pt } from './stageLayout';
 
 export interface DirectorPose {
@@ -61,6 +62,11 @@ export class Director {
   private punchK = 0;
   private punchAmp = 0;
   private pullT = 0;
+  /** Khung mong muốn (trang UI phủ lên), tỉ lệ khung hình, và mức đã làm mượt (0..1 cho dãn hai bên, NDC cho dịch lên). */
+  private frame: StageFrame = FRAME_FULL;
+  private aspect = 16 / 9;
+  private sideK = 0;
+  private upCur = 0;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -70,6 +76,12 @@ export class Director {
   ) {
     this.base = { tx: start?.x ?? 0, ty: 1.2, tz: start?.z ?? 0, dist: opts.baseDist, yaw: opts.yaw, pitch: opts.pitch, fov: opts.fov };
     this.pose = { ...this.base };
+  }
+
+  /** Đặt khung theo trang UI phủ (xem `frameFor`) và tỉ lệ khung hình `w/h`. Chuyển khung trượt mượt, không giật. */
+  setFrame(frame: StageFrame, aspect: number): void {
+    this.frame = frame;
+    if (aspect > 0.2 && aspect < 10) this.aspect = aspect;
   }
 
   /** Đang cận cảnh? */
@@ -172,6 +184,34 @@ export class Director {
       gz = sz / sw;
       const span = Math.max(maxX - minX, (maxZ - minZ) * 1.4);
       gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.6 + span * 0.9));
+    }
+    // Khung có trang UI phủ: làm mượt rồi dãn/dịch khung toàn cảnh.
+    const ease = 1 - Math.exp(-dt * 6);
+    this.sideK += ((this.frame.sides > 0 ? 1 : 0) - this.sideK) * ease;
+    this.upCur += (this.frame.up - this.upCur) * ease;
+    const tanH = Math.tan((o.fov * Math.PI) / 360);
+    const rx = -Math.cos(o.yaw);
+    const rz = Math.sin(o.yaw);
+    if (sw > 0 && this.sideK > 0.001 && this.frame.sides > 0) {
+      // Phe ta rơi vào dải trái, địch vào dải phải: mép ngoài của khung trận ở |NDC| = sides.
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const s of subjects) {
+        const l = s.x * rx + s.z * rz;
+        lo = Math.min(lo, l - (s.r ?? 0));
+        hi = Math.max(hi, l + (s.r ?? 0));
+      }
+      const fit = Math.max(o.minDist, Math.min(o.maxDist * 1.2, (hi - lo) / 2 / (this.frame.sides * tanH * this.aspect)));
+      gd += (fit - gd) * this.sideK;
+      const shift = ((hi + lo) / 2 - (gx * rx + gz * rz)) * this.sideK;
+      gx += shift * rx;
+      gz += shift * rz;
+    }
+    if (Math.abs(this.upCur) > 0.001) {
+      // Trận nằm ở phần trên: tâm nhìn lùi về phía gần camera (đối tượng hiện lên trên giữa màn).
+      const shift = (this.upCur * tanH * gd) / Math.sin(o.pitch);
+      gx -= Math.sin(o.yaw) * shift;
+      gz -= Math.cos(o.yaw) * shift;
     }
     const k = this.closeAmount();
     let tx = gx;

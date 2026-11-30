@@ -68,7 +68,8 @@ export const CORPSE_SEC = 1.3;
 export const ENTER_SPEED = 7.5;
 /** Tốc độ chạy áp sát mục tiêu và đi bộ về chỗ đứng (m / giây phát lại). */
 export const RUN_SPEED = 8;
-export const WALK_SPEED = 3.2;
+/** Đi bộ về chỗ: 1,4 m/s = ngưỡng `locoMix` còn trọn clip đi bộ (trên 2,4 m/s là clip chạy gốc 5,4 m/s phát chậm). */
+export const WALK_SPEED = 1.4;
 /** Dung sai tầm đánh (m): đang đứng cách mục tiêu ≤ STAND_OFF + chừng này thì không nhích thêm. */
 export const REACH_SLACK = 1.1;
 /** Trần tốc độ lao khi phải bắt kịp một đòn đã tới giờ (m / giây phát lại). */
