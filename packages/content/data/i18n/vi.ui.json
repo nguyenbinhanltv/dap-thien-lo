@@ -2350,6 +2350,8 @@
   "idle.pick.stage": "Chọn Ải",
   "idle.tab.sub": "Ải {n} · T{t}",
   "idle.shop.soon": "Bảo Các đang dựng, sẽ mở sớm.",
+  "idle.set.cutin": "Cut-in tuyệt chiêu",
+  "idle.set.cutin.hint": "Bản đầy đủ chỉ ở tuyệt chiêu đầu tiên mỗi trận và khi đánh Ải Chủ; các lần sau bản gọn. Tắt thì không hiện.",
   "idle.settings.soon": "Thiết Lập đang dựng, sẽ mở sớm.",
   "idle.forge.codex.back": "Về Luyện Bảo",
   "idle.forge.prev": "Ô trước",
