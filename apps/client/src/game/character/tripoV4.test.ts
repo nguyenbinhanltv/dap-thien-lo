@@ -30,6 +30,7 @@ describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
+    expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.lt, V4_LIBS.lt]);
   });
 });
 
@@ -141,4 +142,25 @@ describe.skipIf(!have)('tripoV4 sáu bộ trang phục rig Mixamo (30/11)', () =
         for (const c of lib.animations) for (const tr of c.tracks) expect(names.has(tr.name.split('.')[0]!), `${c.name}:${tr.name}`).toBe(true);
       });
     }
+});
+
+describe('Lâm Thồn (khóa lt)', () => {
+  it('asset, thư viện clip và chiều cao riêng; bộ trang phục không áp', () => {
+    expect(V4_MODELS.lt).toBe('chr_lam_thon');
+    expect(V4_LIBS.lt).toBe('anim_tripo_lt');
+    expect(v4AssetOf('lt', 'set_dan_tam')).toBe('chr_lam_thon');
+    expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['idle', 'idle_combat', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
+    expect(clipsOf('lt').ult_co_chi!.duration).toBeGreaterThan(2);
+  });
+});
+
+const haveLt = !!MANIFEST.assets[V4_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lt]!.file)) && !!MANIFEST.assets[V4_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lt]!.file));
+describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
+  it('dựng template: 78 xương, đủ clip game và 3 clip riêng, chiều cao hợp lý', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lt), cache.acquire(V4_LIBS.lt)]);
+    const t = templateOf(h, lib, 'lt');
+    expect(t.height).toBeGreaterThan(0.5);
+    expect(t.height).toBeLessThan(1.5);
+    for (const name of ['idle', 'idle_combat', 'walk', 'run', 'attack', 'attack_2', 'attack_3', 'cast', 'ult_kiem', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(clipsOf('lt')[name], name).toBeDefined();
+  });
 });

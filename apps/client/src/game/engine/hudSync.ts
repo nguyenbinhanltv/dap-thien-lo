@@ -20,8 +20,8 @@ import {
   tribDef,
   tribForLevel,
   phaseRules,
-  ROOM_WORLD,
   SOUL_SCOUT,
+  ROOM_WORLD,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
 import { hasString, ITEM, itemName, MONSTER, monsterName, t } from '@dtl/content';
@@ -130,20 +130,7 @@ export function syncHud(eng: Game, me: PState | undefined): void {
       const p = eng.view.players.get(eng.targetId);
       if (p) target = { id: eng.targetId, kind: 'player', name: p.name, level: p.lv, hp: p.hp, mhp: p.mhp, boss: false, mk: p.mk ?? 0 };
       else eng.targetId = '';
-    } else {
-      target = {
-        id: eng.targetId,
-        kind: 'npc',
-        name: t(`npc.${eng.targetId}.name`),
-        def: eng.targetId,
-        level: 0,
-        hp: 1,
-        mhp: 1,
-        boss: false,
-      };
-      const n = eng.ents.npcs.find((e) => e.id === eng.targetId);
-      if (n && Math.hypot(n.x - rp.x, n.z - rp.z) > 30) eng.targetId = '';
-    }
+    } else eng.targetId = '';
   }
   // Phòng thử có thể ép một thanh boss giả lên HUD (`Game.labHudLoad`) để soi bố cục khi nhiều dữ liệu nhất.
   const boss = eng.labHudBoss ?? bossFor(eng, target, rp.x, rp.z);
@@ -155,8 +142,7 @@ export function syncHud(eng: Game, me: PState | undefined): void {
   if (!(me.fl & PF_DEAD)) {
     const near = eng.ents.nearestInteractable(eng.cur.x, eng.cur.y, eng.cur.z);
     if (near) {
-      if (near.kind === 'npc') hint = t('ui.hint.talk', { name: t(`npc.${near.id}.name`) });
-      else if (near.kind === 'node') hint = t('ui.hint.gather', { name: t(`item.${eng.view.nodes.get(near.id)?.t}.name`) });
+      if (near.kind === 'node') hint = t('ui.hint.gather', { name: t(`item.${eng.view.nodes.get(near.id)?.t}.name`) });
       else
         hint = t(near.id === 'exit' ? 'ui.hint.exit' : 'ui.hint.portal', {
           name: t(`dungeon.${near.id === 'exit' ? levelId() : (near.to ?? 'kiem_trung')}.name`),
@@ -164,12 +150,6 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     }
   }
   const st = get();
-  // Đóng hộp thoại NPC khi đi xa.
-  let npc = st.npc;
-  if (npc) {
-    const n = eng.ents.npcs.find((e) => e.id === npc);
-    if (!n || Math.hypot(n.x - rp.x, n.z - rp.z) > 10) npc = null;
-  }
   rememberZone(rp.x, rp.z);
   recoverTribulation(eng, me);
   const fps = eng.fpsAcc > 0 ? Math.round(eng.fpsFrames / eng.fpsAcc) : 0;
@@ -204,7 +184,6 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     target,
     boss,
     hint,
-    npc,
     x: rp.x,
     y: rp.y,
     z: rp.z,
@@ -233,25 +212,19 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
     const e = eng.view.monsters.get(id) ?? eng.view.players.get(id);
     return !!e && (o.set(e.x, e.y + 1, e.z), true);
   };
-  const npcPos = (id: string) => {
-    const n = ents.npcs.find((e) => e.id === id);
-    return n ? (o: THREE.Vector3) => (o.set(n.x, n.y + 1.6, n.z), true) : null;
-  };
   // Từ ngực (chestOf) xuống chân.
   const spanOf = (id: string) => {
     const m = ents.monsters.get(id);
     return m ? m.model.height * 0.55 : 1.2;
   };
   if (target) {
-    const pos = target.kind === 'npc' ? npcPos(target.id) : entityPos(target.id);
-    if (pos)
-      out.push({
-        key: target.id,
-        kind: target.boss ? 'boss' : target.kind === 'mon' ? 'foe' : 'target',
-        label: target.name,
-        pos,
-        span: target.kind === 'npc' ? 1.6 : spanOf(target.id),
-      });
+    out.push({
+      key: target.id,
+      kind: target.boss ? 'boss' : target.kind === 'mon' ? 'foe' : 'target',
+      label: target.name,
+      pos: entityPos(target.id),
+      span: spanOf(target.id),
+    });
   }
   if (boss && boss.id !== target?.id)
     out.push({ key: boss.id, kind: 'boss', label: monsterName(boss.def), pos: entityPos(boss.id), span: spanOf(boss.id) });
@@ -429,7 +402,6 @@ function debugPerfInfo(eng: Game, fps: number): DebugPerf {
     textures: mem.textures,
     players: eng.ents.players.size,
     monsters: eng.ents.monsters.size,
-    npcs: eng.ents.npcs.length,
     lod: lod.lod,
     offscreen: lod.offscreen,
     fxMeshes: eng.vfx.pool.live,

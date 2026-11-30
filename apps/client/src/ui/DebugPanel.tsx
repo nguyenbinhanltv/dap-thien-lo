@@ -117,7 +117,7 @@ function PerfRows({ p }: { p: DebugPerf }) {
       <dt>{t('ui.debug.mem')}</dt>
       <dd>{t('ui.debug.mem_v', { geo: p.geometries, tex: p.textures })}</dd>
       <dt>{t('ui.debug.ents')}</dt>
-      <dd>{t('ui.debug.ents_v', { players: p.players, monsters: p.monsters, npcs: p.npcs })}</dd>
+      <dd>{t('ui.debug.ents_v', { players: p.players, monsters: p.monsters })}</dd>
       <dt>{t('ui.debug.lod')}</dt>
       <dd>{t('ui.debug.lod_v', { lod: p.lod.join(' / '), off: p.offscreen })}</dd>
       <dt>{t('ui.debug.vfx')}</dt>

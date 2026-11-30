@@ -243,6 +243,12 @@ Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh B�
 - **Luật**: cấp ≥ 16; 3 lượt/ngày UTC, cách nhau ≥ 3 s; mục tiêu nhóm `N_hoạtĐộng(14 ngày, chốt khi tuần tạo, ≥ 3) × 21 × 0,04 × 0,55`; một lượt = MỘT transaction (`sect_try` PRIMARY KEY (tuần, nhân vật, ngày, số thứ tự) chống đồng thời, `UPDATE total = total + ?`, trừ đan + thưởng qua `applyIdleDelta`, khóa `sect:`). Thưởng lượt: ≈ 1,5 trận cày + 1 Dược Liệu. Hạ boss (cả nhóm, ≥ 3 lượt): Linh Thạch ≈ 10 phút cày + 2 Tín Vật + 3 Dược Liệu, `idle.sect.claim {what:'kill'}`. Cuối tuần (≥ 5 lượt): 3 Đạo Bài + 2 Tín Vật, nửa trên thêm Dược Liệu bậc 3, top 3 thêm mảnh Linh Bạn (`what:'week'`, tuần chưa nhận gần nhất). **Nhật Ải Chủ**: 1 lượt/ngày, máu ≈ 3% boss tuần, thưởng 2 Dược Liệu + 1 vé Quét (+1 Tín Vật khi thắng, 10% mảnh Linh Bạn).
 - **DB** (`DATA_VERSION` 9): `sect_week`, `sect_hit`, `sect_try`, `day_boss`. Chưa làm: UI (P7-6), sự kiện nhiệm vụ "gây % máu Tông Môn", danh hiệu chữ cuối tuần.
 
+### 6.7 Tặng Lễ / Đạo Hữu (P7-7, 30/11)
+
+- `packages/shared/src/idle/gift.ts` + `apps/server/src/idle/gift.ts` (`GiftService`, kênh `idle.gift.list|send|claim`, phản hồi `idle.s.gift.*`, bảng `idle_gift`). **Đạo Hữu** = cả nhóm (tối đa 50 người đã vào idle, sắp theo hoạt động; chỉ tên, cấp, hướng tu, hoạt động 24 giờ; không email, không tài nguyên).
+- **Chỉ Tín Vật** (Q14): gửi trừ NGAY 1 Tín Vật của người gửi trong một transaction (ledger khóa `gift:<id>`); người nhận bấm Nhận mới được +1 Tín Vật (khóa `giftclaim:<id>`; KHÔNG sinh Linh Thạch để tài khoản phụ vòng tặng không tạo tiền, theo soát P7-7). Hạn mức: gửi ≤ 3/ngày UTC, ≤ 1 lần/người/ngày, nhận ≤ 10/ngày; không tự tặng; giãn cách 1,5 s/lệnh; quà hết hạn sau 14 ngày (Tín Vật không hoàn). Chưa làm: 1 Điểm Khóa cho người gửi.
+- UI: mục Tặng Lễ cuối trang Bảo Các (`GiftPanel`): hộp thư (Nhận, Nhận Hết) + danh sách Đạo Hữu (nút Tặng).
+
 ## 7. Trang bị và rèn (Luyện Bảo)
 
 Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).
@@ -361,6 +367,13 @@ Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đ�
 Đã sửa theo G2: (1) Thể tu thêm **phản sát thương** (`reflect` 25%, trần 50%), hệ số ATK ×1,2 / HP ×1,4 / DEF ×1,4 và khe 2 dùng `skl_thiet_quyen_chan_dia` khi `ready`; trần PvE 120 s (`MAX_SEC.pve`) và enrage Ải Chủ 90/110 s (thay 75/90); (2) **trang bị rơi** mô hình hóa: mỗi trận thắng 5% rơi một món ô ngẫu nhiên (trọng số phẩm chất `[50,32,14,3.5,0.5,0]`), Ải Chủ lần đầu chắc chắn rơi (`[0,25,50,20,5,0]`), mặc nếu tốt hơn, không thì phân giải thành Khoáng; rèn Luyện Bảo vẫn tự động vào ô yếu nhất (`IdleRewardDef.drop`); (3) giữ `IDLE_ENEMY_SCALE` (HP ×0,3, ATK ×0,15). Thể tu vẫn kẹt ở Ải Chủ Kết Đan 1 (`ac_kd_1`) tới khi có thêm gear: coi là stat-check hợp lệ.
 
 Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Còn chú ý: offline 100% làm hồ sơ chăm gần như cày liên tục, chênh lệch chăm/lười chủ yếu là số lần đăng nhập.
+
+### 12.2 P7: Linh Bạn, đan, nhiệm vụ, Tông Môn, Tặng Lễ (30/11)
+
+- **Nhịp** (`pnpm idle:progress --p7=all`, Kiếm tu, hồ sơ vừa, 4 hạt, 60 ngày; Linh Bạn xung nâng 1 cấp/3 ngày từ cấp 24, đan Công+Thủ bậc cao nhất LUÔN dùng ở mọi Ải Chủ = xấu nhất, rương Nhật/Tuần Khóa): cấp 47 trung bình ngày 36,1 → 34,0 (nhanh hơn ≈ 5,8%, ngưỡng 10%). Chăm/lười lệch ≤ 2% (một hạt). Nhiệm vụ ≈ 8,5 phút cày tương đương/ngày, không ảnh hưởng nhịp đo được.
+- **Lực chiến** (`pnpm idle:comp`): Linh Bạn cấp 10 cộng +7…+10% (trung bình 9 hướng), cấp 1 +3…+5%. **Tông Môn** (`pnpm idle:sect`): máu boss theo cảnh giới (`SECT_BOSS_HP`) để người tham chiếu gây ≈ 4%/lượt; mục tiêu nhóm 55% số lượt tối đa của nhóm hoạt động; thưởng ≤ vài phút cày/lượt (đo nguồn lực thật sau G7c).
+- **Tải** (`pnpm bots --idle --count 100 --duration 90`, server dev, `RATE_LIMIT_EXEMPT=loopback`): 100 bot vào, 0 thất bại, 0 dòng `refId`, RSS 161 MB, CPU ≈ 3–9%, p95 phản hồi 2–4 ms (vào hub 424 ms), sổ cái khớp. Bot chưa gọi lệnh P7 (kiểm gian lận P7 ở bot bảo mật idle: 120 ca đạt).
+- Chưa đo: thưởng Tông Môn/Tặng Lễ trong `idle:progress` (cần dữ liệu chơi thật, G7c); Linh Bạn trong Luận Đạo v2 (Q1: không ở v1).
 
 ## 13. Trình bày
 

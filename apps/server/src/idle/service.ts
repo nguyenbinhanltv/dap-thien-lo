@@ -47,6 +47,8 @@ import {
   stageUnlocked,
   IDLE_PATHS,
   isFreshIdleChar,
+  IDLE_SPECIAL_PATH,
+  specialPathReady,
   TOWER_GAP_MS,
   TOWER_MAX_FLOOR,
   TOWER_MIN_LEVEL,
@@ -586,8 +588,16 @@ export class IdleService {
         return { res: ok(rid), battles: [], stateChanged: false, towerBoard: rows.map((r, i) => ({ rank: i + 1, name: r.name, floor: r.floor, mine: r.charId === s.charId })) };
       }
       case IDLE_C.PATH: {
-        if (!(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
+        const special = msg.path === IDLE_SPECIAL_PATH;
+        if (!special && !(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
         if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
+        if (special) {
+          // Hướng đặc biệt: giữ nguyên tiến trình (cấp, trang bị, Khoáng...), chỉ đổi hướng và về Pháp Lệnh/ult mẫu; một chiều (sau đó hướng tu khóa như thường).
+          if (!specialPathReady(s.st)) return none(fail(rid, 'level'));
+          const sp = { ...structuredClone(s.st), path: IDLE_SPECIAL_PATH, tactics: [], ult: undefined, seq: s.st.seq, lastReq: rid };
+          if (!this.apply(s, 'path', sp, {})) return none(fail(rid, 'internal'));
+          return none(ok(rid), true);
+        }
         if (!isFreshIdleChar(s.st)) return none(fail(rid, 'path_locked'));
         // Như nhân vật mới tạo với hướng này: Pháp Lệnh/ult về mẫu, trang bị/Khoáng mặc định (fresh nên không mất gì).
         const next = { ...structuredClone(s.st), ...newCharState(msg.path, s.st.lastSettleTs), seq: s.st.seq, lastReq: rid };

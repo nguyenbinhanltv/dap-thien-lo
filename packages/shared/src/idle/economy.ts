@@ -300,6 +300,11 @@ export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOf
 /** Các hướng tu chơi được (SSOT cho server, client, bot). */
 export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu', 'hon_tu', 'co_tu', 'co_than', 'cam_che_su'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
+/** Hướng tu đặc biệt thứ 10 (Tuyệt Thức Kiếm Tu, nhân vật Lâm Thồn): không chọn lúc tạo nhân vật; mở khóa từ cấp này, nhận qua `idle.path` giữ nguyên tiến trình (một chiều). */
+export const IDLE_SPECIAL_PATH = 'tuyet_thuc';
+export const IDLE_SPECIAL_UNLOCK_LEVEL = 30;
+/** Đủ điều kiện nhận hướng đặc biệt (chưa nhận và đủ cấp). */
+export const specialPathReady = (st: Pick<IdleCharState, 'level' | 'path'>): boolean => st.path !== IDLE_SPECIAL_PATH && st.level >= IDLE_SPECIAL_UNLOCK_LEVEL;
 
 /**
  * Nhân vật còn "mới": cấp 1, chưa đánh/rèn/nhận gì. Chỉ lúc này mới được chọn hướng tu (`idle.path`); sau đó hướng tu bị khóa.
