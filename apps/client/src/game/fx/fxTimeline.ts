@@ -39,6 +39,7 @@ import {
 } from '../../render/vfx/isoFx';
 import { forgeDecalIndex, forgeFlipIndex } from '../../render/vfx/forgeTex';
 import { shapeGeometry, shapeKind, QUAD_XZ } from '../../render/vfx/fxShapes';
+import { brushPhase } from '../../render/vfx/brush';
 import { spriteCell, useSpriteGroup } from '../../render/vfx/art';
 import { procKind, procTileOf } from '../../render/vfx/procSprites';
 import {
@@ -391,9 +392,9 @@ export class FxRunner {
 
   /**
    * Phát một timeline tại điểm bất kỳ (V5: FX quái, không phải chiêu người chơi). Luôn tính như của người khác (hạ một bậc chất lượng,
-   * không khựng hình/rung/chớp). Mỗi lần phát một khóa riêng nên nhiều hiệu ứng chồng nhau không đè nhau.
+   * không khựng hình/rung/chớp). Mỗi lần phát một khóa riêng nên nhiều hiệu ứng chồng nhau không đè nhau; trả khóa đó để `drop(sid)` tắt sớm (hiệu ứng kéo dài của sân khấu idle).
    */
-  startAt(tl: FxTimeline, o: FxAtOpts): void {
+  startAt(tl: FxTimeline, o: FxAtOpts): string {
     const sid = `~mon${++this.serial}`;
     const tier = fxTierFor(this.env.quality(), !!o.mine);
     // Timeline RIÊNG của một quái/chiêu (`mon_*__<quái>…`) được chọn bảng màu riêng (vd. lôi tím cho Thú Mộ Tướng); timeline chung theo hệ của quái.
@@ -422,6 +423,7 @@ export class FxRunner {
     };
     this.casts.set(sid, cast);
     this.pump(cast, 0);
+    return sid;
   }
 
   private tgtOf(c: Cast): FxTarget | null {
@@ -774,7 +776,11 @@ export class FxRunner {
         ] as const) {
           if (!m) continue;
           const lag = isShade ? 0.04 : 0;
-          if (kind === 'toon') {
+          if (kind === 'brush') {
+            const ph = brushPhase(k, sweep, erodeFrom);
+            m.fxA.x = ph.head;
+            m.fxA.y = ph.erode;
+          } else if (kind === 'toon') {
             m.fxA.x = Math.min(1.06, Math.max(0, (k - lag) / Math.max(sweep, 1e-3)) * 1.06);
             m.fxA.y = sstep(erodeFrom, 1, k - lag) * 1.1;
           } else if (kind === 'crystal') {

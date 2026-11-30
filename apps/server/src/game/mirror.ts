@@ -19,9 +19,8 @@ import {
   type MonsterDef,
   type SpiritHit,
 } from '@dtl/shared';
-import { SKILL } from '@dtl/content';
+import { METHOD, SKILL } from '@dtl/content';
 import type { MonEnt, PlayerEnt } from './entities';
-import { tamMaSkills } from './tribmech';
 
 /** Tia đĩa gương: góc (rad) của tia `i` lúc `t` giây sau khi bắt đầu quay. Client dùng chính hàm này (qua `discAngle`). */
 export function discAngle(theta0: number, i: number, beams: number, spinDeg: number, t: number): number {
@@ -392,4 +391,21 @@ export class MirrorSystem {
     if (rt.disc) this.h.fx({ t: 'mirror_disc', src: id, d: 0 });
     this.rt.delete(id);
   }
+}
+
+/** Hai chiêu của người chơi mà bóng gương dùng: chiêu đặc trưng của công pháp (nếu là chiêu sát thương) và một chiêu diện rộng/đòn nặng đã mở. */
+function tamMaSkills(method: string | undefined, level: number): string[] {
+  const ok = (id: string | undefined) => {
+    const s = id ? SKILL.get(id) : undefined;
+    return s && !s.locked && s.unlock <= level && (s.kind === 'damage' || s.kind === 'aoe') ? s.id : undefined;
+  };
+  const out: string[] = [];
+  const sig = ok(method ? METHOD.get(method)?.sig : undefined);
+  if (sig) out.push(sig);
+  for (const id of ['skl_thien_kiem_vu', 'skl_kiem_khi_tram', 'skl_loi_dinh_nhat_kiem', 'skl_phi_kiem']) {
+    const k = ok(id);
+    if (k && !out.includes(k)) out.push(k);
+    if (out.length >= 2) break;
+  }
+  return out;
 }

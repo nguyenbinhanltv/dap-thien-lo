@@ -13,7 +13,6 @@ import {
   playerBaseStats,
   realmMul,
   S,
-  TRIBULATION_REFUND_AFTER,
   xpNeed,
   type DmgMsg,
 } from '@dtl/shared';
@@ -28,13 +27,13 @@ let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 let SKILL: typeof import('@dtl/content').SKILL;
-let TRUC_CO_PILL: string;
+
 
 beforeAll(async () => {
   ({ GameSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
-  ({ MONSTER, SKILL, TRUC_CO_PILL } = await import('@dtl/content'));
+  ({ MONSTER, SKILL } = await import('@dtl/content'));
 });
 
 const X = 2040;
@@ -232,23 +231,6 @@ describe('bản sắc công pháp (số)', () => {
     kt.sim.onSkill(kt.p, { id: 'skl_phi_kiem', t: b.id });
     expect(sup.dmgOn(a.id).some((x) => x.n > 0)).toBe(true);
     expect(kt.dmgOn(b.id).some((x) => x.n > 0)).toBe(false);
-  });
-});
-
-describe('độ kiếp: hoàn Trúc Cơ Đan', () => {
-  const dieAt = (secs: number) => {
-    const { sim, p } = setup(15);
-    p.char.level = 15;
-    p.char.recalc();
-    p.trib = { endAt: sim.now + (40 - secs) * 1000, nextAt: sim.now + 1e9, n: 0, fin: true, pills: 0 };
-    const have = () => p.char.inv.reduce((n, it) => n + (it && it.id === TRUC_CO_PILL ? it.n : 0), 0);
-    const before = have();
-    (sim as unknown as { endTribulation(p: Ent, ok: boolean, silent: boolean): void }).endTribulation(p, false, false);
-    return have() - before;
-  };
-  it('chết trước nửa thời gian: không hoàn; từ nửa trở đi: hoàn một viên', () => {
-    expect(dieAt(TRIBULATION_REFUND_AFTER - 5)).toBe(0);
-    expect(dieAt(TRIBULATION_REFUND_AFTER + 1)).toBe(1);
   });
 });
 

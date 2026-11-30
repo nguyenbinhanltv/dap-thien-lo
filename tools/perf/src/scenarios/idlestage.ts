@@ -4,8 +4,9 @@
 import { opt, num } from '../lib/env';
 import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
-import { snap, writeJson } from '../lib/shot';
+import { sheet, snap, writeJson } from '../lib/shot';
 import fs from 'node:fs';
+import path from 'node:path';
 
 interface IdleDbg {
   status(): { wave: number; time: number; speed: number; ended: boolean; winner: string; hp: number; mhp: number; closing: boolean };
@@ -16,7 +17,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
+  usage: '[--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
@@ -32,6 +33,18 @@ export default {
     if (!(await pg.evaluate((f) => window.__game!.labFloor(f), floor))) throw new Error(`không đặt được nền ${floor}`);
     await gm(pg, 'god on', 1500);
     await pg.waitForFunction(() => !!(window as unknown as { __idle?: unknown }).__idle, undefined, { timeout: 60_000 });
+    if (opt('--alias', '0') === '1') {
+      // Kiểm điểm gọi VFX mới khi timeline của -350 chưa có: gán tạm tên mới → timeline cũ để thấy lúc bật/tắt (không đổi dữ liệu thật)
+      const reg = '/@fs/' + path.resolve(process.cwd(), '../../packages/content/src/fxRegistry.ts').split(path.sep).join('/').replace(/^\//, '');
+      await pg.evaluate(async (u) => {
+        const m = (await import(/* @vite-ignore */ u)) as { FX_TIMELINE: Map<string, any>; MON_FX: Map<string, any> };
+        for (const [to, from] of [['fx_mech_summon', 'mon_idle_summon'], ['fx_mech_buff_purge', 'mon_idle_purge'], ['fx_mech_enrage', 'mon_idle_enrage'], ['fx_mech_shield', 'mon_idle_shield'], ['fx_mech_heal', 'mon_idle_heal'], ['fx_stance_kiem_tu', 'mon_idle_stance'], ['fx_stance_co_tu', 'mon_idle_stance'], ['fx_summon_co_trieu', 'mon_idle_summon_tick'], ['fx_formation_khon_tran', 'mon_idle_formation_tick']] as const) {
+          const t = m.FX_TIMELINE.get(from) ?? m.MON_FX.get(from);
+          if (t) m.MON_FX.set(to, { ...t, skill: to });
+        }
+        m.FX_TIMELINE.set('fx_basic_kiem_tu', { ...(m.FX_TIMELINE.get('fx_hit_lieu') ?? m.FX_TIMELINE.get('fx_hit_cut')), skill: 'fx_basic_kiem_tu' });
+      }, reg);
+    }
     const sp = Number(opt('--speed', '1'));
     await pg.evaluate((s) => (window as unknown as { __idle: IdleDbg }).__idle.setSpeed(s), sp);
     const st = () => pg.evaluate(() => (window as unknown as { __idle: IdleDbg }).__idle.status());
@@ -119,6 +132,41 @@ export default {
         await snap(pg, r.out, `mech-${kind}.png`);
         await pg.waitForTimeout(2500);
       }
+    }
+    if (opt('--playclip', '')) {
+      // Phát tay một clip của thư viện v4 lên nhân vật của mình (xem `SkinnedCharacter.playClip`) và chụp 6 khung 0,25 s
+      await pg.waitForTimeout(5000);
+      const ok = await pg.evaluate((n) => {
+        const g = window.__game as unknown as Record<string, any>;
+        return g.ents.players.get(g.sid)?.model?.playClip?.(n) ?? null;
+      }, opt('--playclip', ''));
+      console.log('[playclip]', opt('--playclip', ''), ok);
+      for (let i = 0; i < 6; i++) {
+        await pg.waitForTimeout(250);
+        await snap(pg, r.out, `clip-${i}.jpg`);
+      }
+      return;
+    }
+    if (num('--burst', 0) > 0) {
+      // Chuỗi khung liên tiếp (~0,18 s/khung) + trạng thái clip của mình/vận tốc: kiểm đi/chạy/đánh/lùi thay vì dịch chỗ. `--after` giây chờ trước khi chụp.
+      await pg.waitForTimeout(num('--after', 5) * 1000);
+      const frames: Buffer[] = [];
+      const rows: string[] = [];
+      for (let i = 0; i < num('--burst', 0); i++) {
+        const d = await pg.evaluate(() => {
+          const g = window.__game as unknown as Record<string, any>;
+          const id = (window as unknown as { __idle: any }).__idle;
+          const me = g.ents.players.get(g.sid);
+          const a = id.player.ent(id.meIdx);
+          return { st: me?.model?.state ?? null, sp: +(g.speed ?? 0).toFixed(2), x: +a.x.toFixed(2), z: +a.z.toFixed(2), lunge: a.lunge, foes: id.player.foesAlive().length, t: +id.player.time.toFixed(2) };
+        });
+        rows.push(`${i}: ${JSON.stringify(d)}`);
+        frames.push(await snap(pg, r.out, `burst-${String(i).padStart(2, '0')}.jpg`));
+        await pg.waitForTimeout(120);
+      }
+      console.log(['[burst]', ...rows].join('\n'));
+      await sheet(pg.context(), `${r.out}/burst-sheet.jpg`, [{ label: 'burst', cells: frames.map((f, i) => ({ img: f, caption: rows[i]!.slice(0, 60) })) }], { cell: 320, ratio: 0.5625 });
+      return;
     }
     if (opt('--trace', '0') === '1') {
       // nhật ký nhãn trận/đợt/thời gian mỗi giây (xem Luận Đạo: lượt, đổi trận)

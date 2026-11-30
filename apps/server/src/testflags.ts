@@ -2,7 +2,6 @@
 //   `?god`            bất tử
 //   `?at=<địa điểm>`  vào game ở điểm đặt tên; `?at=x,z` vào ở tọa độ (client gửi thành `pos: [x, z]`)
 //   `?realm=nk15`     đặt cảnh giới lúc vào (`nk1`…`nk15`, `tc`, `tc1`…`tc3` hoặc số cấp)
-//   `?tribulation=1`  kích độ kiếp ngay sau khi vào (client gửi `trib: true`)
 // Client chỉ gửi ý định trong options lúc join; server quyết định có cho hay không.
 //
 // Chỉ tài khoản thử được dùng: đăng nhập thử (`auth.dev`) VÀ server đang bật AUTH_DEV_BYPASS.
@@ -20,7 +19,6 @@ export interface TestFlags {
   /** Cấp cần đặt lúc vào (đã kiểm 1…MAX_LEVEL), hoặc null. */
   realm?: number | null;
   /** Kích độ kiếp ngay sau khi vào. */
-  trib?: boolean;
 }
 
 type TestFlagsResult =
@@ -53,13 +51,12 @@ function readPos(v: unknown): { x: number; z: number } | null {
  * Giá trị sai thì không áp gì cả (trả `bad_place` / `bad_realm`), không áp một nửa.
  */
 export function readTestFlags(options: unknown, dev: boolean, devBypass: boolean): TestFlagsResult {
-  const o = (options ?? {}) as { god?: unknown; at?: unknown; pos?: unknown; realm?: unknown; trib?: unknown };
+  const o = (options ?? {}) as { god?: unknown; at?: unknown; pos?: unknown; realm?: unknown };
   const wantGod = truthy(o.god);
-  const wantTrib = truthy(o.trib);
   const hasAt = asked(o.at);
   const hasPos = asked(o.pos);
   const hasRealm = asked(o.realm);
-  if (!wantGod && !wantTrib && !hasAt && !hasPos && !hasRealm) return { kind: 'none' };
+  if (!wantGod && !hasAt && !hasPos && !hasRealm) return { kind: 'none' };
   if (!testAccess(dev, devBypass)) return { kind: 'denied' };
   let at: PlaceDef | null = null;
   if (hasAt) {
@@ -77,5 +74,5 @@ export function readTestFlags(options: unknown, dev: boolean, devBypass: boolean
     realm = parseRealmCode(o.realm);
     if (realm === null) return { kind: 'bad_realm', id: typeof o.realm === 'string' ? o.realm.slice(0, 8) : '?' };
   }
-  return { kind: 'ok', flags: { god: wantGod, at, pos, realm, trib: wantTrib } };
+  return { kind: 'ok', flags: { god: wantGod, at, pos, realm } };
 }

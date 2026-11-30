@@ -80,6 +80,8 @@ export interface CharacterView {
   /** Vị trí ngang thật của thân đang vẽ (đã cộng độ lệch lướt/trượt), để vòng chân luôn nằm dưới chân. Ghi vào `out` (x, z). */
   footXZ?(out: { x: number; z: number }): void;
   dashFrom?(fromX: number, fromZ: number, dur: number, strike?: boolean): void;
+  /** Phát một clip thư viện theo tên một lần rồi về nền (sân khấu idle); false nếu không có clip hoặc đã chết. */
+  playClip?(name: string, rate?: number): boolean;
   /** Bị hất ngã rồi đứng dậy (K-4). */
   knockdown?(): void;
   /** Đồng hồ animation chiêu đang phát (K-6): bùng nổ VFX hẹn theo đồng hồ này để khớp hitAt kể cả khi hit-stop. */

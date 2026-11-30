@@ -123,7 +123,7 @@ export class SoulSystem {
   private blocker(p: PlayerEnt): string {
     if (!soulUnlocked(p.char.level)) return 'sys.soul_locked';
     if ((p.s.fl & PF_DEAD) !== 0) return 'sys.dead';
-    if (p.trib || p.trial || p.casting) return 'sys.soul_busy';
+    if (p.trial || p.casting) return 'sys.soul_busy';
     return '';
   }
 

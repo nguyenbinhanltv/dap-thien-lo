@@ -177,14 +177,6 @@ describe('tạo và thu phân thân (G)', () => {
     expect(sim.clone.has(p)).toBe(false);
   });
 
-  it('trong kiếp, G vẫn là thế thân của kiếp, không sinh phân thân', () => {
-    const { sim, join } = world();
-    const p = join(28, 'lac_kiem_quyet');
-    p.trib = { id: 'hoa_than', endAt: Date.now() + 80_000 } as never;
-    sim.onClone(p, {});
-    expect(sim.clone.has(p)).toBe(false);
-  });
-
   it('phân thân đi theo khi chủ chạy xa', () => {
     const { sim, join, advance } = world();
     const p = join(28, 'lac_kiem_quyet');
