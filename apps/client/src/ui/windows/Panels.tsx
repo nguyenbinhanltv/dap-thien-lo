@@ -3,7 +3,6 @@ import { installNewMarks } from '../bag/dnd';
 import { Bag } from '../bag/Bag';
 import { Character } from '../character/Character';
 import { MethodPanel } from '../MethodPanel';
-import { PartyPanel } from '../Party';
 import { focusPanel, movePanel, panelScale, useUI } from '../store';
 import { Wardrobe } from '../wardrobe/Wardrobe';
 import { Help } from './Help';
@@ -22,8 +21,6 @@ function Body({ id }: { id: WinId }): ReactNode {
       return <Settings />;
     case 'method':
       return <MethodPanel />;
-    case 'party':
-      return <PartyPanel />;
     case 'wardrobe':
       return <Wardrobe />;
   }

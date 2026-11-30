@@ -3,7 +3,7 @@
  * `vw`/`vh` truyền vào đã chia cho hệ số phóng.
  */
 
-export type WinId = 'bag' | 'char' | 'help' | 'settings' | 'method' | 'party' | 'wardrobe';
+export type WinId = 'bag' | 'char' | 'help' | 'settings' | 'method' | 'wardrobe';
 
 export interface WinState {
   id: WinId;
@@ -44,7 +44,6 @@ const WIN_WIDTH: Record<WinId, number> = {
   help: 520,
   settings: 540,
   method: 600,
-  party: 460,
   wardrobe: 760,
 };
 /** Chiều cao ước lượng để canh giữa (cửa sổ cuộn nên không biết trước). */
@@ -54,7 +53,6 @@ const WIN_HEIGHT: Record<WinId, number> = {
   help: 460,
   settings: 600,
   method: 600,
-  party: 520,
   wardrobe: 500,
 };
 

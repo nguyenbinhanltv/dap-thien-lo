@@ -5,18 +5,14 @@
 // của IP này, chạy lại cả bộ sau khoảng 1 phút.
 
 import { runHttp } from './security/http';
-import { runTransfer } from './security/transfer';
 import { runMovement } from './security/movement';
 import { runHitReact } from './security/hitreact';
 import { runAim } from './security/aim';
-import { runRealm } from './security/realm';
 import { runGear } from './security/gear';
-import { runParty } from './security/party';
 import { runCombo } from './security/combo';
 import { runGm } from './security/gm';
 import { runDashaoi } from './security/dashaoi';
 import { runMisc } from './security/misc';
-import { runTeleport } from './security/teleport';
 import { runBag } from './security/bag';
 import { runWardrobe } from './security/wardrobe';
 import { runRatelimit } from './security/ratelimit';
@@ -83,18 +79,14 @@ async function main() {
   await W(500);
 
   const ctx: Ctx = { client, room, init, me, mons, gm };
-  await runTransfer(ctx);
   await runMovement(ctx);
   await runHitReact();
   await runAim(ctx);
   await runCombo();
   await runGm();
-  await runRealm(ctx);
   await runGear(ctx);
-  await runParty(ctx);
   await runDashaoi(ctx);
   await runMisc(ctx);
-  await runTeleport(ctx);
   await runBag(ctx);
   await runWardrobe(ctx);
   await runIdle();

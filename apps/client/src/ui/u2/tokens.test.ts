@@ -16,7 +16,6 @@ const MIGRATED = [
   'bag/bag.css',
   'character/character.css',
   'methodpanel.css',
-  'party.css',
   'upgrade.css',
   'character/hoatruc.css',
   'lab/v2/labv2.css',

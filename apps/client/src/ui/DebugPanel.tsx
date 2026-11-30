@@ -165,7 +165,7 @@ const LAB_FLOORS = ['dark', 'light', 'grass', 'snow', 'dahoa', 'thuymac'] as con
 const LAB_SEEKS = [33, 100, 200, 400, 800, 1500];
 const LAB_NUM_KINDS = ['hit', 'hv', 'crit', 'ke', 'heal', 'hurt', 'immune', 'mix'] as const;
 const LAB_NUM_COUNTS = [1, 5, 20];
-const LAB_MOMENTS = ['toast', 'log', 'chapter', 'ascend', 'bossline', 'loot', 'recap', 'invite', 'ult'] as const;
+const LAB_MOMENTS = ['toast', 'log', 'chapter', 'ascend', 'bossline', 'loot', 'recap', 'ult'] as const;
 /** Máu/linh lực giả trên HUD: [khóa i18n, kênh, phần của tối đa (null = số thật)]. */
 const LAB_VITALS: [string, 'hp' | 'mp', number | null][] = [
   ['hp50', 'hp', 0.5],

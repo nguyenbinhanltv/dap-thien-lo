@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { playerBaseStats } from '@dtl/shared';
-import { breakInfo, nextTrib } from './breakthrough';
 import { charPower, elemRows, statRows } from './stats';
 
 const base = (level: number) => {
@@ -36,32 +35,7 @@ describe('bảng thuộc tính', () => {
   });
 });
 
-describe('khối độ kiếp theo dữ liệu', () => {
-  it('kiếp kế tiếp theo cấp, không riêng Trúc Cơ', () => {
-    expect(nextTrib(3)?.id).toBe('truc_co');
-    expect(nextTrib(15)?.id).toBe('truc_co');
-    expect(nextTrib(16)?.id).toBe('ket_dan');
-    expect(nextTrib(19)?.id).toBe('ket_dan');
-    expect(nextTrib(20)?.id).toBe('nguyen_anh');
-  });
-
-  it('Kết Đan: cần vật phẩm của chính kiếp và tu vi đầy', () => {
-    const c = { level: 19, bk: 19, xp: 100, xpNeed: 100 };
-    const no = breakInfo(c, []);
-    expect(no.def?.id).toBe('ket_dan');
-    expect(no.item).toBe('itm_ket_dan_dich');
-    expect(no.ready).toBe(false);
-    expect(breakInfo(c, [{ id: 'itm_ket_dan_dich', n: 1 }]).ready).toBe(true);
-    expect(breakInfo({ ...c, xp: 10 }, [{ id: 'itm_ket_dan_dich', n: 1 }]).ready).toBe(false);
-    expect(breakInfo({ ...c, bk: 17 }, [{ id: 'itm_ket_dan_dich', n: 1 }]).bkOk).toBe(false);
-  });
-
-  it('Thiên Nhân Kiếp đã bật (E4-D) nhưng thiếu Hóa Thần Lộ thì chưa sẵn sàng', () => {
-    const c = { level: 27, bk: 27, xp: 100, xpNeed: 100 };
-    expect(breakInfo(c, []).enabled).toBe(true);
-    expect(breakInfo(c, []).ready).toBe(false);
-  });
-
+describe('Đạo (TN-3) trong bảng thuộc tính', () => {
   it('Đạo (TN-3) là nguồn riêng: kim cộng nửa bạo kích và nửa sát thương hệ, lực chiến tăng', () => {
     const lv = 36;
     const rows = statRows(lv, {}, 'moc', base(lv), 'kim');

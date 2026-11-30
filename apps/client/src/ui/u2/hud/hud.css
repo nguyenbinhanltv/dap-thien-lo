@@ -931,10 +931,6 @@
   opacity: 0;
   pointer-events: none;
 }
-.hud.u2hud .pty-frame {
-  left: var(--h-safe);
-  top: calc(var(--h-safe) + var(--h-tl-h) + var(--u-sp-3));
-}
 .hud.u2hud .target-frame.below-boss {
   top: calc(var(--h-safe) + 104px);
 }
@@ -1134,10 +1130,6 @@
 }
 .u2h-tl.lite .u2h-pc-main {
   gap: var(--u-sp-2);
-}
-.pty-frame {
-  left: var(--h-safe);
-  top: calc(var(--h-safe) + var(--h-tl-h) + 10px);
 }
 
 /* Thanh máu boss nhiều lớp (Chân Cảnh U3): lớp đang đánh tô màu riêng, lớp kế dưới lộ ra làm nền; ×N = số lớp còn lại */

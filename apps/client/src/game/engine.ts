@@ -19,8 +19,6 @@ import {
   CHARGE_MAX,
   BONDED_ARTIFACT_ID,
   bondedLevel,
-  spiritUnlocked,
-  type SpiritScanMsg,
 } from '@dtl/shared';
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
 import {
@@ -293,7 +291,6 @@ export class Game {
   /** Bướm trang trí (DV-C): một InstancedMesh, chỉ ở level ngoài trời có khai báo. `?bf=0` tắt để so ảnh/số đo. */
   butterflies: Butterflies | null = null;
   /** Hero light (C1): tổ đội đã dựng thành tập sid (so tham chiếu để biết khi nào đổi). */
-  heroPartyRef: unknown = undefined;
   /** Vật thể vỡ của level (S1c), null nếu level không có. */
   breakables: Breakables | null = null;
   /** Hạt môi trường quanh camera (V4), phát vào hệ hạt chung. */
@@ -821,7 +818,7 @@ export class Game {
       mode: auraModeOf,
       others: auraOthersOf,
       combat: auraCombatOf,
-      partySids: () => new Set((get().party?.members ?? []).map((m) => m.sid).filter(Boolean)),
+      partySids: () => new Set<string>(),
     };
     this.realmAura = new RealmAuraFx(this.vfx, auraEnv);
     this.pathAura = new PathAuraFx(this.vfx, auraEnv);
@@ -983,45 +980,16 @@ export class Game {
 
   /** Phòng thử: thanh boss giả đang ép lên HUD (xem `labHudLoad`); null = HUD theo trận thật. */
   labHudBoss: BossInfo | null = null;
-  private labHudSaved: { party: ReturnType<typeof get>['party'] } | null = null;
-
   /**
-   * Phòng thử (khu Giao diện): dồn DỮ LIỆU NẶNG NHẤT lên HUD để soi tràn/chồng — tổ đội đủ bốn người (tên dài, một người gục, một người ngoại tuyến),
-   * nhiều nhiệm vụ đang theo dõi, thanh boss có thanh niệm chú + thanh phá thế + vạch pha, bốn thông báo nổi, nhật ký nhiều dòng dài.
+   * Phòng thử (khu Giao diện): dồn DỮ LIỆU NẶNG NHẤT lên HUD để soi tràn/chồng — thanh boss có thanh niệm chú + thanh phá thế + vạch pha, bốn thông báo nổi, nhật ký nhiều dòng dài.
    * Chỉ ghi vào store giao diện ở client: không gửi gì lên server, không đổi dữ liệu nhân vật. `on = false` trả HUD về như cũ.
    */
   labHudLoad(on: boolean): boolean {
     if (!on) {
-      if (this.labHudSaved) set({ party: this.labHudSaved.party });
-      this.labHudSaved = null;
       this.labHudBoss = null;
       return true;
     }
-    const s = get();
-    if (!this.labHudSaved) this.labHudSaved = { party: s.party };
     const names = LAB_NAMES;
-    const roles = ['dps', 'support', 'tank', 'dps'] as const;
-    set({
-      party: {
-        loot: 'ffa' as never,
-        res: true,
-        members: names.map((name, i) => ({
-          id: 9000 + i,
-          sid: i === 0 ? this.sid : i === 3 ? '' : 'lab' + i,
-          name,
-          lv: 30 - i,
-          hp: [6691, 2100, 0, 4000][i]!,
-          mhp: [6691, 5200, 9800, 6000][i]!,
-          mp: [2673, 900, 400, 0][i]!,
-          mmp: [2673, 3100, 1800, 2400][i]!,
-          role: roles[i] as never,
-          lead: i === 0,
-          room: i === 3 ? '' : 'lab',
-          dead: i === 2,
-          bf: i < 2 ? { atk: [2, Date.now() + 600_000], def: [1, Date.now() + 300_000] } : undefined,
-        })),
-      },
-    });
     const bossDef = MONSTERS.find((m) => m.boss);
     this.labHudBoss = bossDef
       ? {
@@ -1336,11 +1304,6 @@ export class Game {
 
   // ---------- thao tác của người chơi (UI cũng gọi) ----------
 
-  /** Xin truyền tống tới trận `id` (server kiểm mở khóa, giao chiến, hồi chiêu). Không `id` = hủy lượt niệm. */
-  teleport(id?: string): void {
-    this.send(C.TELE, id ? { id } : {});
-  }
-
   /** Đặt điểm đánh dấu ở (x, z), hoặc xóa nếu không có toạ độ. Server giãn lệnh và chia sẻ cho tổ đội. */
   setMark(pos?: { x: number; z: number }): void {
     this.send(C.MARK, pos ? { x: pos.x, z: pos.z } : { clear: true });
@@ -1473,13 +1436,6 @@ export class Game {
     if (res === 'send') fireSkill(this, i);
   }
 
-  /** Nguyên anh xuất khiếu / nhập lại (phím X): chỉ gửi ý định, server kiểm cấp, hồi chiêu, giao chiến. */
-  soulToggle(): void {
-    const me = this.me();
-    if (!me || (me.fl & PF_DEAD) !== 0) return;
-    this.send(C.SOUL, {});
-  }
-
   /** Chiêu lướt của công pháp (phím Q, không nằm trên thanh chiêu): chỉ gửi ý định, server lập đường và kiểm (K-2). */
   /** Vào tư thế của công pháp (VS-2e, phím Y): chỉ gửi ý định, server kiểm cảnh giới, hồi chiêu, linh lực. */
   useStance(): void {
@@ -1499,31 +1455,6 @@ export class Game {
     if ((get().char?.level ?? 0) < skill.unlock) return;
     if ((get().cds[skill.id] ?? 0) > Date.now() + 80) return;
     this.send(C.SKILL, { id: skill.id, t: this.targetId || undefined });
-  }
-
-  /** Nhật ký các lần quét thần thức đã nhận (dev, để ảnh chụp/kiểm tay). */
-  spiritLog: { r: number; n: number; kinds: Record<string, number>; hits: SpiritScanMsg['hits'] }[] = [];
-
-  /** Thần thức (phím V, giữ): chỉ gửi ý định bắt đầu/thả; server giữ 2,5 giây, kiểm điều kiện, quyết định kết quả. */
-  spiritHeld = false;
-
-  spiritHold(on: boolean): void {
-    const st = get();
-    if (on) {
-      const me = this.me();
-      if (!me || me.fl & PF_DEAD) return;
-      if (!spiritUnlocked(st.char?.level ?? 0)) {
-        pushToast(t('sys.spirit_locked'), 'info');
-        return;
-      }
-      if (st.spirit.chUntil > performance.now()) return;
-      this.spiritHeld = true;
-    } else {
-      // Thả phím: luôn gửi nếu đã gửi lệnh giữ, bất kể server đã báo `chUntil` hay chưa (chạm nhanh trong một RTT).
-      if (!this.spiritHeld) return;
-      this.spiritHeld = false;
-    }
-    this.send(C.SPIRIT, { on });
   }
 
   /** Bản mệnh pháp bảo Ngưng Đan Lô (phím T): có từ Kết Đan; chỉ gửi ý định, server quyết định hồi chiêu, linh lực, mục tiêu. */

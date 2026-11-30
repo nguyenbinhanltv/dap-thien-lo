@@ -1,42 +1,4 @@
-/* Cảnh giới P3-7: bình cảnh, tâm ma, linh căn. Dùng biến --u-* (u2/tokens.css). */
-.bk-box {
-  display: grid;
-  gap: 6px;
-  border-left-color: var(--u-x-hb04bff);
-  background: var(--u-x-rgba-70-30-110-0-24);
-}
-.bk-title {
-  font: 700 15px var(--u-p-font-serif);
-  color: var(--u-p-gold);
-}
-.bk-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.bk-live {
-  color: var(--u-x-hd9a8ff);
-  font-weight: 600;
-}
-.trial-banner {
-  position: absolute;
-  top: 74px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 18px;
-  border: 1px solid var(--u-x-rgba-176-75-255-0-7);
-  border-radius: 999px;
-  background: var(--u-x-rgba-24-12-42-0-82);
-  color: var(--u-x-he6c6ff);
-  font: 700 14px var(--u-p-font-serif);
-  letter-spacing: 0.04em;
-  pointer-events: none;
-  box-shadow: 0 0 18px var(--u-x-rgba-176-75-255-0-45);
-}
-.trial-glyph {
-  display: inline-block;
-  margin-right: 4px;
-}
+/* Linh căn. Dùng biến --u-* (u2/tokens.css). */
 .root-card {
   display: flex;
   align-items: center;
@@ -160,17 +122,6 @@
   min-height: 1.3em;
   font-size: 12.5px;
 }
-.frame-bk {
-  width: fit-content;
-  margin: 2px 0 4px;
-  padding: 1px 8px;
-  border: 1px solid var(--u-x-rgba-176-75-255-0-7);
-  border-radius: 999px;
-  color: var(--u-x-he6c6ff);
-  font-size: 11.5px;
-  background: var(--u-x-rgba-60-24-100-0-55);
-}
-
 /* Linh căn có tranh: bỏ nền màu, để icon tự đứng. */
 .root-glyph:has(.content-icon:not(.fallback)) {
   min-width: 44px;

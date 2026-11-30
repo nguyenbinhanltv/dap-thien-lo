@@ -463,14 +463,12 @@
   .u2-win
   :is(
     .k-card,
-    .pty-row,
     .mp-card,
     .mp-var,
     .mp-detail,
     .bag-sel,
     .upg-select,
     .upg-cell,
-    .pty-invite,
     .skill-item,
     .upg-row,
     .shop-row,
@@ -502,17 +500,11 @@
   color: var(--u-muc);
   border-color: var(--u-card-line);
 }
-:root:root .u2-win .bk-box {
-  background: var(--u-wash-tim);
-}
-:root:root .u2-win .pty-mp {
-  background: var(--u-wash-gold);
-}
 
 /* ───────── màu chữ sáng cứng trong CSS cũ → bản đậm hợp nền giấy (bảng chưa chuyển) ───────── */
 :root:root
   .u2-win
-  :is(.k-panel .ok, .quest-obj.ok, .mp-up, .craft-chance[data-support='1'], .pty-role.support, .wm-zone[data-status='low'] .wm-zone-lv) {
+  :is(.k-panel .ok, .quest-obj.ok, .mp-up, .craft-chance[data-support='1'], .wm-zone[data-status='low'] .wm-zone-lv) {
   color: var(--u-ok-ink);
 }
 :root:root .u2-win :is(.wm-zone[data-status='high'] .wm-zone-lv) {
@@ -537,12 +529,6 @@
 }
 :root:root .u2-win :is(.craft-chance, .wm-cd, .wm-zone-lv) {
   color: var(--u-muc-dim);
-}
-:root:root .u2-win .pty-role.dps {
-  color: var(--u-info-ink);
-}
-:root:root .u2-win .pty-role.tank {
-  color: var(--u-q4-ink);
 }
 :root:root .u2-win .r0 {
   color: var(--u-q0-ink);
