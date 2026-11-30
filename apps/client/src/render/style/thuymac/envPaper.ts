@@ -373,6 +373,9 @@ export type BackdropLayout = 'lab' | 'stage';
  * Số đo chọn theo camera đạo diễn (`DIRECTOR_DEFAULT`: nghiêng 0,40 rad, FOV 40°, cách 20 m): tia mép trên khung cao ~6,6 m ở lớp gần, ~5,8 m ở lớp giữa,
  * ~4,6 m ở lớp xa (khi camera vào sát 13,6 m: 4,4 / 3,6 / 2,4 m), nên sống núi các lớp nằm trong dải trên của khung và lớp gần vươn ra ngoài mép trên.
  */
+/** Sương sát sàn của bố cục `stage`: cao trên mặt đất `lift` m; trong `clear` × bán kính vùng giao chiến thì trong suốt, từ `full` × bán kính trở ra đạt độ đục `alpha`. */
+export const FLOOR_MIST = { lift: 0.3, clear: 1.05, full: 1.9, alpha: 0.5 } as const;
+
 export const STAGE_RIDGES = [
   { h: 6, sink: 1.2, rep: 6, out: 46, x: 0 },
   { h: 8.5, sink: 1.7, rep: 3, out: 22, x: 6 },
@@ -388,7 +391,14 @@ export class ThuyMacBackdrop {
   private own: { dispose(): void }[] = [];
 
   /** `half`: nửa cạnh sàn (m): 24 cho Sandbox cũ, 28 cho Sandbox v2. `layout`: xem `BackdropLayout`. */
-  constructor(heightAt: (x: number, z: number) => number, paper: THREE.Texture, half: number = DIEN_VO_HALF, layout: BackdropLayout = 'lab') {
+  constructor(
+    heightAt: (x: number, z: number) => number,
+    paper: THREE.Texture,
+    half: number = DIEN_VO_HALF,
+    layout: BackdropLayout = 'lab',
+    /** Bố cục `stage`: các vùng giao chiến (toạ độ thế giới, bán kính m) được chừa trống khỏi sương sát sàn. */
+    focus: readonly { x: number; z: number; r: number }[] = [],
+  ) {
     const stage = layout === 'stage';
     const baseY = heightAt(DIEN_VO_CENTER.x, DIEN_VO_CENTER.z - half) - 2;
     this.group.name = 'thuymac-backdrop';
@@ -564,6 +574,45 @@ export class ThuyMacBackdrop {
       m.name = 'thuymac-curb';
       this.group.add(m);
       this.own.push(ctex, geo, mat);
+    }
+    if (stage && focus.length) {
+      // Sương sát sàn (một draw call): tấm mỏng nằm trên sàn 0,3 m, vân sương hai lớp trôi lệch nhịp; trong vùng giao chiến trong suốt hẳn, ra vòng ngoài dày dần,
+      // nên chân vật cảnh và quái vừa bước vào được sương che mềm còn chỗ đánh vẫn rõ. Không ghi độ sâu, không nhận sáng.
+      const STEP = 4;
+      const n = (half * 2) / STEP;
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let j = 0; j <= n; j++)
+        for (let i = 0; i <= n; i++) {
+          const x = -half + i * STEP;
+          const z = -half + j * STEP;
+          pos.push(x, heightAt(DIEN_VO_CENTER.x + x, DIEN_VO_CENTER.z + z) + FLOOR_MIST.lift, z);
+        }
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const a0 = j * (n + 1) + i;
+          idx.push(a0, a0 + n + 1, a0 + 1, a0 + 1, a0 + n + 1, a0 + n + 2);
+        }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      const tile = mistTileTexture();
+      const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+      // Độ đục vòng ngoài = nhỏ nhất theo mọi vùng: chỗ nào gần một vùng giao chiến thì trong.
+      const ring = focus
+        .map((f) => smoothstep(f.r * FLOOR_MIST.clear, f.r * FLOOR_MIST.full, positionWorld.xz.sub(vec2(f.x, f.z)).length()))
+        .reduce((p, q) => p.min(q));
+      const a = texture(tile, positionWorld.xz.div(23).add(vec2(time.mul(0.011), time.mul(0.003)))).r;
+      const b = texture(tile, positionWorld.xz.div(9.5).add(vec2(time.mul(-0.007), time.mul(0.005)))).r;
+      mat.colorNode = vec4(color(THUYMAC.paper), smoothstep(0.08, 0.5, a.mul(b).mul(2.4)).mul(ring).mul(FLOOR_MIST.alpha));
+      mat.fog = false;
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(DIEN_VO_CENTER.x, 0, DIEN_VO_CENTER.z);
+      m.frustumCulled = false;
+      m.renderOrder = 2;
+      m.name = 'thuymac-floor-mist';
+      this.group.add(m);
+      this.own.push(geo, tile, mat);
     }
     // Lá vàng kim tuyến lác đác ở mép sân (một draw call).
     const leaves = buildGoldLeaves(heightAt, 90, half);
