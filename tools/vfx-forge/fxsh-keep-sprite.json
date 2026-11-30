@@ -1,0 +1,12 @@
+{
+  "skl_van_kiem_quy_tong": "cung sh_arc thành dải sọc xanh to, xấu hơn nét cọ sprite",
+  "fx_basic_dao_tu": "chỉ có nét thẳng brush; sh_streak thành lưỡi thoi mờ, kém sprite",
+  "skl_liet_dia_tram": "nét thẳng + nứt đất/xé giấy; sh_streak kém sprite, nứt phải giữ sprite",
+  "skl_hoanh_dao": "nét thẳng brush; sh_streak kém sprite",
+  "skl_doan_luu": "nét thẳng brush; sh_streak kém sprite",
+  "fx_basic_kiem_tu": "nét thẳng brush; sh_streak kém sprite",
+  "skl_thien_kiem_vu": "kiếm hiện thân: sh_blade mất chất mực so với tm_sword",
+  "skl_kim_cuong_bat_hoai": "cung shader che thân mục tiêu 17%→58% (cổng Diễn Võ hỏng)",
+  "skl_thai_co_quyen": "bản shader ngang sprite, +1,4 ms nhiễu: không đáng đổi",
+  "skl_co_than_nhat_kich": "mất lớp loang mực và vết nứt vàng so với sprite"
+}

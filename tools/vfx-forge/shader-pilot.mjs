@@ -86,7 +86,7 @@ const SPEC = {
 };
 
 // Họ cận chiến (-369): Đao tu + Kiếm tu dùng bộ chuyển 'melee' (cung + nét thẳng + kiếm hiện thân bằng shader).
-for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_van_kiem_quy_tong', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('melee');
+for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('melee');
 for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
 // Nhóm 3: vòng/khiên/trận đồ (thêm hình shader mới cạnh cung/nét đã chuyển).
 // Mây mực loang xanh xám dưới trận đồ (sprite loang Codex `tm_bloom`: giữ sprite cho loang lớn).

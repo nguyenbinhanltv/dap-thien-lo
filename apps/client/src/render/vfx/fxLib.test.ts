@@ -35,7 +35,7 @@ describe('thư viện hình mesh VFX (VS-1)', () => {
         expect(uv.getY(i), s).toBeLessThanOrEqual(1 + 1e-6);
       }
     }
-  });
+  }, 30_000); // dựng mọi hình thư viện mất ~8 s trên máy chậm/đang tải (mặc định 5 s)
 
   it('ngân sách tam giác: mỗi hình ≤ 2.500 (kiếm khổng lồ), còn lại ≤ 1.800; cả thư viện ≤ 16.000', () => {
     let total = 0;
