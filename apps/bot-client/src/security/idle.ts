@@ -64,6 +64,8 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.KM, { line: 'cong', count: -2 }, 'bad_msg'],
     [IDLE_C.FARM_STOP, {}, 'no_farm'],
     [IDLE_C.GM, { cmd: 'gold', n: 999999 }, 'gm_off'],
+    [IDLE_C.GM, { cmd: 'stage', n: 10, id: 'ai_nk_1' }, 'gm_off'],
+    [IDLE_C.GM, { cmd: 'boss', n: 0, id: 'ac_nk_1' }, 'gm_off'],
     [IDLE_C.GM, { cmd: 'xoa_het', n: 1 }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'khong_co' }, 'bad_msg'],
     [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],

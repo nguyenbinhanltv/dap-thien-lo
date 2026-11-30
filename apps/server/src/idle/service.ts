@@ -593,6 +593,19 @@ export class IdleService {
             next.tower = { season: towerSeasonOf(this.now()), floor: msg.n, allTime: Math.max(msg.n, next.tower?.allTime ?? 0) };
             break;
           }
+          case 'stage': {
+            const st = msg.id ? this.stage(msg.id) : undefined;
+            if (!st || msg.n < 1 || msg.n > st.tiers) return none(fail(rid, 'bad_msg'));
+            next.best[st.id] = Math.max(next.best[st.id] ?? 0, msg.n);
+            break;
+          }
+          case 'boss': {
+            const b = msg.id ? this.deps.data.bosses.find((x) => x.id === msg.id) : undefined;
+            if (!b) return none(fail(rid, 'bad_msg'));
+            next.best[b.stage] = Math.max(next.best[b.stage] ?? 0, b.tier);
+            if (!next.bossDone.includes(b.id)) next.bossDone = [...next.bossDone, b.id];
+            break;
+          }
           case 'pvp':
             if (!this.deps.devPvp?.(s.charId, msg.n)) return none(fail(rid, 'internal'));
             return none(ok(rid), true);
