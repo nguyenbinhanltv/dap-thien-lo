@@ -37,7 +37,7 @@ export const IDLE_C = {
   PATH: 'idle.path',
   /** Bảng Đạp Thiên Tháp của mùa hiện tại (cả nhóm); trả qua `IDLE_S.TOWER_BOARD`. */
   TOWER_BOARD: 'idle.tower.board',
-  /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp, stage, boss, herb, friend, shard. Tắt thì trả `gm_off`. */
+  /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp, stage, boss, herb, friend, shard, tinvat. Tắt thì trả `gm_off`. */
   GM: 'idle.gm',
   /** Nhận Mốc Thưởng của một Ải (`tier` 5/10/15/20, 0 = mốc Ải Chủ), một lần mỗi mốc. */
   MILESTONE: 'idle.ms.claim',
@@ -265,8 +265,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
  * `stage` (`id` Ải, `n` Tầng: nâng Tầng cao nhất đã thắng lên ít nhất `n`, không quá số Tầng của Ải),
  * `boss` (`id` Ải Chủ: đánh dấu đã hạ + nâng Tầng cao nhất của Ải tới Tầng chặn; không phát thưởng),
  * `herb` (+`n` Dược Liệu `id` — mặc định loại hợp cấp — để thử Luyện Đan Phòng), `friend` (tạo nhân vật thử tên `id` để Tặng Lễ có đạo hữu),
- * `shard` (+`n` mảnh Linh Bạn `id` — id mẫu `lb_*` — để thử mở/nâng Linh Bạn). */
-export const IDLE_GM_CMDS = ['level', 'gold', 'ore', 'tower', 'pvp', 'stage', 'boss', 'herb', 'friend', 'shard'] as const;
+ * `shard` (+`n` mảnh Linh Bạn `id` — id mẫu `lb_*` — để thử mở/nâng Linh Bạn),
+ * `tinvat` (+`n` Tín Vật để thử Tặng Lễ). */
+export const IDLE_GM_CMDS = ['level', 'gold', 'ore', 'tower', 'pvp', 'stage', 'boss', 'herb', 'friend', 'shard', 'tinvat'] as const;
 export type IdleGmCmd = (typeof IDLE_GM_CMDS)[number];
 
 export const IDLE_REQ_MAX = 2 ** 31 - 1;
