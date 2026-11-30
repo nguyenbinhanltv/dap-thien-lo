@@ -15,6 +15,7 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
+import { LEGACY_FX_SKIP } from '../fx/skillFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
@@ -145,6 +146,7 @@ export class IdleStage {
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.lastPve = run;
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
+    LEGACY_FX_SKIP.add('skl_phi_kiem');
     window.addEventListener('keydown', this.onKey);
     this.ov = new StageOverlay(eng.stage);
     setStageProbe({
@@ -161,6 +163,7 @@ export class IdleStage {
   }
 
   dispose(): void {
+    LEGACY_FX_SKIP.delete('skl_phi_kiem');
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
     this.offInset();
