@@ -46,6 +46,11 @@ export const PULL_SEC = 0.9;
 export const PULL_DIST = 3.5;
 export const PUNCH_DECAY = 14;
 export const RATE = { center: 14, dist: 9, fov: 14 };
+/**
+ * Khung NGANG (tỉ lệ ≥ `WIDE.aspect`, không có trang UI phủ): bề ngang dư nhiều nên camera vào gần hơn (`close` × khoảng cách) cho nhân vật to lên,
+ * và trận đặt thấp xuống `down` (NDC) để bảng tên không chạm dải HUD phía trên, phần giấy trống phía dưới bớt đi, dải núi xa phía trên rộng ra.
+ */
+export const WIDE = { aspect: 1.3, close: 0.86, down: 0.09 } as const;
 
 export interface Subject extends Pt {
   /** Trọng số khi lấy trọng tâm (phe ta 2, địch 1, Ải Chủ 1,5). */
@@ -76,6 +81,7 @@ export class Director {
   private cxCur = 0;
   private halfCur = 0;
   private upCur = 0;
+  private wideK = 0;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -197,6 +203,10 @@ export class Director {
     // Khung có trang UI phủ: làm mượt (≈ 0,25 s, đồng hồ thực) rồi dãn/dịch khung toàn cảnh.
     const ease = 1 - Math.exp(-dt * 12);
     const on = this.frame.half > 0;
+    // Khung ngang toàn cảnh: vào gần và đặt trận thấp xuống (trượt mượt cùng nhịp với khung trang).
+    const wide = !on && this.frame.up === 0 && this.aspect >= WIDE.aspect ? 1 : 0;
+    this.wideK += (wide - this.wideK) * ease;
+    gd *= 1 + (WIDE.close - 1) * this.wideK;
     this.sideK += ((on ? 1 : 0) - this.sideK) * ease;
     if (on) {
       this.cxCur += (this.frame.cx - this.cxCur) * ease;
@@ -222,9 +232,10 @@ export class Director {
       gx += shift * rx;
       gz += shift * rz;
     }
-    if (Math.abs(this.upCur) > 0.001) {
-      // Trận nằm ở phần trên: tâm nhìn lùi về phía gần camera (đối tượng hiện lên trên giữa màn).
-      const shift = (this.upCur * tanH * gd) / Math.sin(o.pitch);
+    const up = this.upCur - WIDE.down * this.wideK;
+    if (Math.abs(up) > 0.001) {
+      // Trận nằm ở phần trên (up > 0): tâm nhìn lùi về phía gần camera (đối tượng hiện lên trên giữa màn); up < 0 thì ngược lại.
+      const shift = (up * tanH * gd) / Math.sin(o.pitch);
       gx -= Math.sin(o.yaw) * shift;
       gz -= Math.cos(o.yaw) * shift;
     }
