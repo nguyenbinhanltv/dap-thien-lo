@@ -1,10 +1,12 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
 //   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
+//   Cổng hiệu năng (Q4): --perf 1 [--baseline tools/perf/baselines/idle/stage-webgpu-720p.json] [--make-baseline <file> --note "main <sha>"]
 // Chụp theo mốc: đầu mỗi đợt, khi camera cận cảnh (Ải Chủ/chiêu cuối), và định kỳ. Luôn tắt tiếng. Số ms đo bằng `roomperf` (cần perf.lock).
-import { opt, num } from '../lib/env';
+import { env, opt, num } from '../lib/env';
 import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
 import { sheet, snap, writeJson } from '../lib/shot';
+import { checkIdlePerf, findBaseline, mergeBaseline, type IdleBaseline, type IdlePerfRow } from '../lib/idleGate';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -25,6 +27,9 @@ export default {
     const secs = num('--secs', 40);
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', game: 'idle' };
     if (boss) q.boss = 1;
+    // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
+    const perfStyle = /(?:^|&)style=([^&]+)/.exec(opt('--query', ''))?.[1] ?? 'thuymac';
+    if (opt('--perf', '0') === '1' && !/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;
     const { page: pg } = await r.open({ name: 'IdleStage', quality: 'high', viewport: [w, h], query: q, extra: opt('--query', ''), seenIntro: true });
     await waitInGame(pg);
     await skipCutscene(pg, 20);
@@ -203,10 +208,21 @@ export default {
         const f = await pg.evaluate(() => (window as unknown as { __ip: { f: number[][] } }).__ip.f);
         const cpu = f.map((x) => x[0]!).sort((a, b) => a - b);
         const avg = cpu.reduce((a, b) => a + b, 0) / Math.max(1, cpu.length);
-        const row = {
+        const mem = await pg.evaluate(() => {
+          const i = window.__game!.info();
+          const m = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+          return { backend: String(i.backend).toLowerCase(), textures: i.textures, geometries: i.geometries, heapMB: m ? Math.round(m.usedJSHeapSize / 1048576) : null };
+        });
+        const row: IdlePerfRow & { status: unknown; budget: unknown } = {
           scenario: boss ? 'boss' : 'thi-luyen',
           speed: sp,
-          renderer: r.renderer,
+          // backend trang THẬT SỰ dùng (lùi WebGL2 im lặng không được so với dòng WebGPU), không phải backend đã yêu cầu
+          renderer: mem.backend,
+          viewport: `${w}x${h}`,
+          style: perfStyle,
+          textures: mem.textures,
+          geometries: mem.geometries,
+          heapMB: mem.heapMB,
           frames: cpu.length,
           cpuAvgMs: +avg.toFixed(2),
           cpuP95Ms: +(cpu[Math.floor(cpu.length * 0.95)] ?? 0).toFixed(2),
@@ -218,6 +234,27 @@ export default {
         };
         writeJson(r.out, `perf-${row.scenario}-x${sp}.json`, row);
         console.log('[idlestage perf]', JSON.stringify(row));
+        // Cổng (Q4): `--baseline <file>` so với baseline và CHẶN khi tệ hơn (luật ở lib/idleGate.ts); `--make-baseline <file>` ghi/gộp dòng này.
+        const { status: _st, budget: _bg, ...bare } = row;
+        const readBase = (f: string): IdleBaseline | null => (fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as IdleBaseline) : null);
+        const mk = opt('--make-baseline', '');
+        if (mk) {
+          const f = path.resolve(env('INIT_CWD', process.cwd()), mk);
+          fs.mkdirSync(path.dirname(f), { recursive: true });
+          fs.writeFileSync(f, JSON.stringify(mergeBaseline(readBase(f), bare, opt('--note', '')), null, 2) + '\n');
+          console.log('[idlestage gate] đã ghi baseline', f);
+        }
+        const bl = opt('--baseline', '');
+        if (bl) {
+          const f = path.resolve(env('INIT_CWD', process.cwd()), bl);
+          // file baseline được chỉ rõ mà không có (gõ sai, sai thư mục): chặn, không cho qua với một dòng cảnh báo
+          if (!fs.existsSync(f)) throw new Error(`cổng hiệu năng idle: không thấy baseline ${f}`);
+          const g = checkIdlePerf(bare, findBaseline(readBase(f), bare));
+          for (const m of g.warn) console.log('[idlestage gate] CẢNH BÁO:', m);
+          for (const m of g.fail) console.log('[idlestage gate] CHẶN:', m);
+          if (g.fail.length) throw new Error(`cổng hiệu năng idle: ${g.fail.length} mục chặn`);
+          console.log('[idlestage gate] ĐẠT');
+        }
       } finally {
         fs.rmSync(lock, { force: true });
       }
