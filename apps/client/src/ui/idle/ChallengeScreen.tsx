@@ -6,6 +6,8 @@ import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { bossCards, hiddenBosses, rewardParts } from './challenge';
 import { ArenaScreen } from './arena/ArenaScreen';
 import { TowerPanel } from './tower/TowerPanel';
+import { PillPicker } from './PillPicker';
+import { pillPick } from './pillpick';
 import './challenge.css';
 
 export type ChallengeTab = 'boss' | 'tower' | 'arena' | 'ore';
@@ -53,6 +55,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                     {I('chal.first')}: {[rw.linhThach ? `${fmt(rw.linhThach)} ${I('hdr.stone')}` : '', ...rw.ores.map(oreName), rw.shards ? I('chal.shards', { n: rw.shards }) : ''].filter(Boolean).join(' · ')}
                   </small>
                   <small className="ch-status">{c.done ? I('stage.boss.done') : c.ready ? I('stage.boss.ready', { n: c.boss.tier }) : I('stage.boss.need', { n: c.boss.tier })}</small>
+                  {!c.done && c.ready && <PillPicker v={v} />}
                   <BrushButton
                     variant="gold"
                     size="s"
@@ -60,7 +63,13 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                     disabled={c.done}
                     locked={!c.ready && !c.done}
                     title={c.ready ? undefined : I('hud2.boss.need', { n: c.boss.tier })}
-                    onClick={() => void Promise.resolve(api.boss(c.stage.id, c.boss.tier)).then((r) => setErr(r.ok ? null : r.err))}
+                    onClick={() => {
+                      const pills = pillPick.prune(v.bag);
+                      void Promise.resolve(api.boss(c.stage.id, c.boss.tier, pills)).then((r) => {
+                        setErr(r.ok ? null : r.err);
+                        if (r.ok && pills.length) pillPick.clear();
+                      });
+                    }}
                   >
                     {I('hud2.boss.go')}
                   </BrushButton>

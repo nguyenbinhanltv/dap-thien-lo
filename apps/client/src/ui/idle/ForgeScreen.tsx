@@ -7,6 +7,7 @@ import { CachLay, howLines } from './CachLay';
 import { sourcesOfOre } from './challenge';
 import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } from './common';
 import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
+import { AlchPanel } from './AlchPanel';
 import './forge.css';
 
 interface Outcome {
@@ -31,6 +32,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
   const [out, setOut] = useState<Outcome | null>(null);
   const [err, setErr] = useState<IdleErr | null>(null);
   const [codex, setCodex] = useState(false);
+  const [room, setRoom] = useState(false);
   // Mở Luyện Bảo = đã xem Đồ Phổ mới: báo server tắt chấm báo (chỉ server thật có `seen`).
   const newBp = v.badges?.newBp.length ?? 0;
   useEffect(() => {
@@ -51,6 +53,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
   };
   const entries = useMemo(() => (codex ? codexEntries(v) : []), [codex, v]);
 
+  if (room) return <AlchPanel api={api} onBack={() => setRoom(false)} />;
   return (
     <div className="idle-screen idle-forge2" data-testid="idle-forge">
       <div className="forge-top">
@@ -62,6 +65,9 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
             {I('hdr.lc')} <b>{fmt(v.lc.lc)}</b>
           </span>
         </span>
+        {api.alchStart && v.alch && (
+          <InkIconButton icon="elixir" label={I('alch.open')} size={36} dot={(v.badges?.alch ?? 0) > 0} dotLabel={I('dot.label')} onClick={() => setRoom(true)} data-testid="idle-alch-open" />
+        )}
         <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
       </div>
 

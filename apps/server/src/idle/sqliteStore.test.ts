@@ -290,3 +290,57 @@ describe('Nhật Khóa / Tuần Khóa + SQLite (P7-1)', () => {
     expect(svc.view(id)?.quest?.daily.quests.find((q) => q.event === 'km')?.progress).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Luyện Đan Phòng + SQLite (P7-2)', () => {
+  const giveMat = (sqlite: ReturnType<typeof setup>['sqlite'], id: number, mat: string, qty: number, now: number) => {
+    sqlite.prepare('INSERT INTO materials (char_id, mat_id, qty) VALUES (?, ?, ?) ON CONFLICT (char_id, mat_id) DO UPDATE SET qty = qty + excluded.qty').run(id, mat, qty);
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, 'mat', ?, ?, 'test', ?, ?)").run(id, mat, qty, `test-${mat}-${id}-${Math.random()}`, now);
+  };
+
+  it('luyện đan: trừ Dược Liệu + Linh Thạch, chờ đủ giờ mới thu, đan vào túi/DB, sổ cái khớp', () => {
+    const { sqlite, mk, svc, advance, now } = setup();
+    const id = mk('alch');
+    svc.join(id);
+    sqlite.prepare('UPDATE characters SET gold = 5000 WHERE id = ?').run(id);
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, 'gold', '', 5000, 'test', ?, ?)").run(id, `g-${id}`, now());
+    giveMat(sqlite, id, 'hb_thanh_diep_thao', 10, now());
+    // chưa hạ Ải Chủ đầu → khóa
+    svc.reload(id);
+    expect(svc.handle(id, { t: IDLE_C.ALCH_START, reqId: 1, slot: 0, recipe: 'rc_dan_manh_luc_1', count: 1 }).res).toMatchObject({ ok: false, err: 'alch_locked' });
+    const meta = JSON.parse(row(sqlite, id).idle_state) as Record<string, unknown>;
+    sqlite.prepare("INSERT INTO boss_clears (char_id, boss_id) VALUES (?, 'x_test')").run(id);
+    sqlite.prepare('UPDATE characters SET idle_state = ? WHERE id = ?').run(JSON.stringify(meta), id);
+    svc.reload(id);
+    expect(svc.handle(id, { t: IDLE_C.ALCH_START, reqId: 2, slot: 0, recipe: 'rc_dan_manh_luc_1', count: 2 }).res?.ok).toBe(true);
+    const herb = sqlite.prepare("SELECT qty FROM materials WHERE char_id = ? AND mat_id = 'hb_thanh_diep_thao'").get(id) as { qty: number };
+    expect(herb.qty).toBe(10 - 4);
+    expect(svc.handle(id, { t: IDLE_C.ALCH_CLAIM, reqId: 3, slot: 0 }).res).toMatchObject({ ok: false, err: 'alch_wait' });
+    advance(11 * 60_000);
+    expect(svc.view(id)?.badges?.alch).toBe(1);
+    expect(svc.handle(id, { t: IDLE_C.ALCH_CLAIM, reqId: 4, slot: 0 }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.ALCH_CLAIM, reqId: 5, slot: 0 }).res).toMatchObject({ ok: false, err: 'alch_empty' });
+    const pill = sqlite.prepare("SELECT qty FROM materials WHERE char_id = ? AND mat_id = 'dan_manh_luc_1'").get(id) as { qty: number };
+    expect(pill.qty).toBe(2);
+    expect(svc.view(id)?.bag?.dan_manh_luc_1).toBe(2);
+    expect(auditLedger(sqlite).problems).toEqual([]);
+    svc.reload(id);
+    expect(svc.view(id)?.alch?.slots.every((s) => s === null)).toBe(true);
+  });
+
+  it('dùng đan ở Tháp: phải có trong túi (no_pill), có thì bị trừ đúng 1 viên; Luận Đạo không nhận đan', () => {
+    const { sqlite, mk, svc, now } = setup();
+    const id = mk('pill');
+    svc.join(id);
+    sqlite.prepare('UPDATE characters SET level = 20 WHERE id = ?').run(id);
+    svc.reload(id);
+    expect(svc.handle(id, { t: IDLE_C.TOWER, reqId: 1, start: true, pills: ['dan_manh_luc_1'] }).res).toMatchObject({ ok: false, err: 'no_pill' });
+    giveMat(sqlite, id, 'dan_manh_luc_1', 1, now());
+    svc.reload(id);
+    const out = svc.handle(id, { t: IDLE_C.TOWER, reqId: 2, start: true, pills: ['dan_manh_luc_1'] });
+    expect(out.res?.ok).toBe(true);
+    expect(out.battles).toHaveLength(1);
+    const left = sqlite.prepare("SELECT qty FROM materials WHERE char_id = ? AND mat_id = 'dan_manh_luc_1'").get(id) as { qty: number };
+    expect(left.qty).toBe(0);
+    expect(auditLedger(sqlite).problems).toEqual([]);
+  });
+});

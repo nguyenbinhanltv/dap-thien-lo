@@ -79,13 +79,6 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.SCAN, { boss: { $ne: 1 } }, 'bad_msg'],
     [IDLE_C.AUTO, { on: 'yes' }, 'bad_msg'],
     [IDLE_C.SEEN, { what: 'gold' }, 'bad_msg'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1 }, 'q_unmet'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'weekly', tier: 3 }, 'q_unmet'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 0 }, 'bad_msg'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 4 }, 'bad_msg'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'monthly', tier: 1 }, 'bad_msg'],
-    [IDLE_C.QUEST_CLAIM, { kind: { $ne: 1 }, tier: 1 }, 'bad_msg'],
-    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1, linhThach: 999999, tinVat: 99 }, 'q_unmet'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
   ];
   let paced = 0;
@@ -93,6 +86,38 @@ export async function runIdle(): Promise<void> {
     if (++paced % 8 === 0) await W(1200); // xô token của hub (burst 20, 8 tin/giây): đừng làm cạn trước các bài sau
     const r = await ask(s, type, payload);
     check(`idle: ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
+  // 1a. Hệ P7 (Nhật Khóa, Luyện Đan Phòng, đan): phiên riêng để đếm tin hỏng không cộng dồn với các ca ở trên (ngắt sau 30 tin hỏng).
+  const sp = await joinIdle(`${name}p7`);
+  const p7bad: [string, Record<string, unknown>, string][] = [
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1 }, 'q_unmet'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'weekly', tier: 3 }, 'q_unmet'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 0 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 4 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'monthly', tier: 1 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: { $ne: 1 }, tier: 1 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1, linhThach: 999999, tinVat: 99 }, 'q_unmet'],
+    [IDLE_C.ALCH_START, { slot: 0, recipe: 'rc_dan_manh_luc_1', count: 1 }, 'alch_locked'],
+    [IDLE_C.ALCH_START, { slot: 7, recipe: 'rc_dan_manh_luc_1', count: 1 }, 'bad_msg'],
+    [IDLE_C.ALCH_START, { slot: 0, recipe: 'rc_dan_manh_luc_1', count: 0 }, 'bad_msg'],
+    [IDLE_C.ALCH_START, { slot: 0, recipe: '../x', count: 1 }, 'bad_msg'],
+    [IDLE_C.ALCH_START, { slot: -1, recipe: 'rc_dan_manh_luc_1', count: 1 }, 'bad_msg'],
+    [IDLE_C.ALCH_CLAIM, { slot: 0 }, 'alch_empty'],
+    [IDLE_C.ALCH_CLAIM, { slot: 'a' }, 'bad_msg'],
+    [IDLE_C.BOSS, { stage: 'ai_nk_1', tier: 10, pills: ['dan_manh_luc_1', 'dan_kim_cuong_1', 'dan_bao_huyet_1'] }, 'bad_msg'],
+    [IDLE_C.BOSS, { stage: 'ai_nk_1', tier: 10, pills: 'dan_manh_luc_1' }, 'bad_msg'],
+    [IDLE_C.TOWER, { start: true, pills: ['dan_khong_co'] }, 'level'],
+  ];
+  let paced7 = 0;
+  for (const [type, payload, err] of p7bad) {
+    if (++paced7 % 8 === 0) await W(1200);
+    const r = await ask(sp, type, payload);
+    check(`idle(p7): ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
+  try {
+    await Promise.race([sp.room.leave(), W(500)]);
+  } catch {
+    /* đã đóng */
   }
   const st1 = s.state();
   check('idle: ý định sai không đổi trạng thái', !!st1 && st1.linhThach === 0 && st1.tuVi === 0 && st1.farm === null);

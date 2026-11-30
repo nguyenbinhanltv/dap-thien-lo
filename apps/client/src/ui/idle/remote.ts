@@ -150,11 +150,13 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
       },
       seen: (what) => void send(IDLE_C.SEEN, { what }),
       questClaim: (kind, tier) => simple(IDLE_C.QUEST_CLAIM, { kind, tier }),
+      alchStart: (slot, recipe, count) => simple(IDLE_C.ALCH_START, { slot, recipe, count }),
+      alchClaim: (slot) => simple(IDLE_C.ALCH_CLAIM, { slot }),
       tactics: (tactics, ult) => simple(IDLE_C.TACTICS, { tactics, ...(ult ? { ult } : {}) }),
       setPath: (path) => simple(IDLE_C.PATH, { path }),
       farmStart: (stage, tier) => simple(IDLE_C.FARM_START, { stage, tier }),
       farmStop: () => simple(IDLE_C.FARM_STOP),
-      async boss(stage, tier) {
+      async boss(stage, tier, pills) {
         // RES tới trước rồi tới nhật ký trận (cùng tick): đăng ký chờ trước khi gửi để không lỡ.
         const got = new Promise<IdleBattleMsg | null>((res) => {
           const t = setTimeout(() => res(null), REQ_TIMEOUT_MS);
@@ -163,7 +165,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
             res(b);
           });
         });
-        const r = await send(IDLE_C.BOSS, { stage, tier });
+        const r = await send(IDLE_C.BOSS, { stage, tier, ...(pills?.length ? { pills } : {}) });
         if (!r.ok) {
           bossWaiters.pop();
           return fail(r.err);
@@ -173,7 +175,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         await settled(r.reqId);
         return { ok: true, battle };
       },
-      async tower(start) {
+      async tower(start, pills) {
         const got = new Promise<IdleBattleMsg | null>((res) => {
           const t = setTimeout(() => res(null), REQ_TIMEOUT_MS);
           towerWaiters.push((b) => {
@@ -181,7 +183,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
             res(b);
           });
         });
-        const r = await send(IDLE_C.TOWER, { start });
+        const r = await send(IDLE_C.TOWER, { start, ...(pills?.length ? { pills } : {}) });
         if (!r.ok) {
           towerWaiters.pop();
           return fail(r.err);

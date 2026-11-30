@@ -993,6 +993,17 @@
       "hb_tu_ha_lien_tam": "Tử Hà Liên Tâm",
       "tin_vat": "Tín Vật"
     },
+    "pills": {
+      "dan_manh_luc_1": "Hạ Phẩm Mãnh Lực Đan",
+      "dan_manh_luc_2": "Trung Phẩm Mãnh Lực Đan",
+      "dan_manh_luc_3": "Thượng Phẩm Mãnh Lực Đan",
+      "dan_kim_cuong_1": "Hạ Phẩm Kim Cương Đan",
+      "dan_kim_cuong_2": "Trung Phẩm Kim Cương Đan",
+      "dan_kim_cuong_3": "Thượng Phẩm Kim Cương Đan",
+      "dan_bao_huyet_1": "Hạ Phẩm Bạo Huyết Đan",
+      "dan_bao_huyet_2": "Trung Phẩm Bạo Huyết Đan",
+      "dan_bao_huyet_3": "Thượng Phẩm Bạo Huyết Đan"
+    },
     "ores": {
       "kt_thanh_mach": "Thanh Mạch Thạch",
       "kt_huyen_thiet": "Huyền Thiết Thạch",

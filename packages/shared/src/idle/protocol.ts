@@ -6,6 +6,7 @@ import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './s
 import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
 import type { IdleBadges, IdleTabLocks } from './ladder';
 import type { IdleQuestView, QuestKind } from './quest';
+import type { IdleAlchView } from './alchemy';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -46,6 +47,9 @@ export const IDLE_C = {
   SEEN: 'idle.seen',
   /** Nhận rương Nhật Khóa/Tuần Khóa (`kind`, bậc `tier` 1..3). */
   QUEST_CLAIM: 'idle.quest.claim',
+  /** Luyện Đan Phòng: bắt đầu mẻ (`slot` 0..2, `recipe`, `count` 1..3) / thu mẻ đã xong. */
+  ALCH_START: 'idle.alch.start',
+  ALCH_CLAIM: 'idle.alch.claim',
 } as const;
 
 /** Tin server → client. */
@@ -83,6 +87,15 @@ export type IdleErr =
   | 'q_bad'
   | 'q_claimed'
   | 'q_unmet'
+  | 'alch_locked'
+  | 'alch_bad'
+  | 'alch_busy'
+  | 'alch_herb'
+  | 'alch_gold'
+  | 'alch_cap'
+  | 'alch_wait'
+  | 'alch_empty'
+  | 'no_pill'
   | 'internal';
 
 export interface IdleViewState {
@@ -125,6 +138,8 @@ export interface IdleViewState {
   bag?: Record<string, number>;
   /** Nhật Khóa / Tuần Khóa (P7-1). */
   quest?: IdleQuestView;
+  /** Luyện Đan Phòng (P7-2). */
+  alch?: IdleAlchView;
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
   /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
@@ -195,10 +210,10 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.TACTICS; reqId: number; tactics: IdleTacticRule[]; ult?: { skill: string; when: IdleTacticCond } }
   | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
   | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian; count?: number }
-  | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
+  | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number; pills?: string[] }
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
-  | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
+  | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean; pills?: string[] }
   | { t: typeof IDLE_C.PATH; reqId: number; path: string }
   | { t: typeof IDLE_C.TOWER_BOARD; reqId: number }
   | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string }
@@ -206,7 +221,9 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.AUTO; reqId: number; on: boolean }
   | { t: typeof IDLE_C.SCAN; reqId: number; boss: string }
   | { t: typeof IDLE_C.SEEN; reqId: number; what: 'bp' }
-  | { t: typeof IDLE_C.QUEST_CLAIM; reqId: number; kind: QuestKind; tier: number };
+  | { t: typeof IDLE_C.QUEST_CLAIM; reqId: number; kind: QuestKind; tier: number }
+  | { t: typeof IDLE_C.ALCH_START; reqId: number; slot: number; recipe: string; count: number }
+  | { t: typeof IDLE_C.ALCH_CLAIM; reqId: number; slot: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -256,6 +273,13 @@ function parseRules(v: unknown): IdleTacticRule[] | null {
   return out;
 }
 
+/** Danh sách id đan kèm tin đánh (≤ 2, id hợp lệ); vắng = rỗng; sai kiểu = null. */
+function parsePills(v: unknown): string[] | null {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > 2 || !v.every(isId)) return null;
+  return v as string[];
+}
+
 /** Kiểm một tin từ client. Trả null nếu sai kiểu/miền giá trị (server từ chối và đếm vi phạm). */
 export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | null {
   if (type === IDLE_C.STATE) return { t: IDLE_C.STATE };
@@ -263,9 +287,20 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
   const reqId = payload.reqId;
   switch (type) {
     case IDLE_C.FARM_START:
-    case IDLE_C.BOSS:
       if (!isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
       return { t: type, reqId, stage: payload.stage, tier: payload.tier };
+    case IDLE_C.BOSS: {
+      if (!isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
+      const pills = parsePills(payload.pills);
+      if (pills === null) return null;
+      return { t: type, reqId, stage: payload.stage, tier: payload.tier, ...(pills.length ? { pills } : {}) };
+    }
+    case IDLE_C.ALCH_START:
+      if (!isInt(payload.slot, 0, 2) || !isId(payload.recipe) || !isInt(payload.count, 1, 3)) return null;
+      return { t: type, reqId, slot: payload.slot, recipe: payload.recipe, count: payload.count };
+    case IDLE_C.ALCH_CLAIM:
+      if (!isInt(payload.slot, 0, 2)) return null;
+      return { t: type, reqId, slot: payload.slot };
     case IDLE_C.FARM_STOP:
     case IDLE_C.HARVEST:
     case IDLE_C.HARVEST_ACK:
@@ -295,9 +330,12 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.SEEN:
       if (payload.what !== 'bp') return null;
       return { t: type, reqId, what: 'bp' };
-    case IDLE_C.TOWER:
+    case IDLE_C.TOWER: {
       if (typeof payload.start !== 'boolean') return null;
-      return { t: type, reqId, start: payload.start };
+      const pills = parsePills(payload.pills);
+      if (pills === null) return null;
+      return { t: type, reqId, start: payload.start, ...(pills.length ? { pills } : {}) };
+    }
     case IDLE_C.TACTICS: {
       const tactics = parseRules(payload.tactics);
       if (!tactics) return null;

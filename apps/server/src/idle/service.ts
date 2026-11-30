@@ -12,6 +12,16 @@ import {
   bossAt,
   claimMilestone,
   claimedTiers,
+  HERB_DROP_RATE,
+  alchClaim,
+  alchReadyCount,
+  alchStart,
+  alchView,
+  applyPills,
+  consumePills,
+  herbOfTier,
+  herbTierOf,
+  pillsValid,
   questClaim,
   questEvent,
   questReadyCount,
@@ -269,9 +279,10 @@ export class IdleService {
       bossLc: this.bossLc(),
       tickets: st.tickets ?? 0,
       locks: tabLocks(st),
-      badges: { ...badgesOf(st, this.deps.data, s.harvestPending), quest: questReadyCount(this.deps.data, st, charId, this.now()) },
+      badges: { ...badgesOf(st, this.deps.data, s.harvestPending), quest: questReadyCount(this.deps.data, st, charId, this.now()), alch: alchReadyCount(st, this.now()) },
       bag: { ...(st.bag ?? {}) },
       quest: questView(this.deps.data, st, charId, this.now()),
+      alch: alchView(st, this.deps.data, this.now()),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
@@ -435,6 +446,24 @@ export class IdleService {
         if (!this.apply(s, 'quest', next, d)) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
       }
+      case IDLE_C.ALCH_START: {
+        const next = structuredClone(s.st);
+        const now = this.now();
+        const r = alchStart(next, this.deps.data, now, msg.slot, msg.recipe, msg.count, makeRng(this.seedOf('alch', s.charId, s.st.seq, msg.slot)));
+        if (r !== 'ok') return none(fail(rid, r));
+        next.lastReq = rid;
+        if (!this.apply(s, 'alch', next, matsDelta(s.st, next))) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.ALCH_CLAIM: {
+        const next = structuredClone(s.st);
+        const r = alchClaim(next, this.now(), msg.slot);
+        if (typeof r === 'string') return none(fail(rid, r));
+        questEvent(next, s.charId, this.now(), 'alch_claim', 1);
+        next.lastReq = rid;
+        if (!this.apply(s, 'alch', next, matsDelta(s.st, next))) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
       case IDLE_C.HARVEST: {
         const harvest = this.deps.store.peekReport?.(s.charId) ?? null;
         return none({ reqId: rid, ok: true, harvest });
@@ -545,6 +574,7 @@ export class IdleService {
       }
       case IDLE_C.TOWER: {
         if (s.st.level < TOWER_MIN_LEVEL) return none(fail(rid, 'level'));
+        if (pillsValid(s.st, msg.pills) !== 'ok') return none(fail(rid, 'no_pill'));
         const now = this.now();
         if (now - s.towerAt < TOWER_GAP_MS) return none(fail(rid, 'busy'));
         const sealed = this.settleTowerSeason(s.charId, s.st, now);
@@ -558,7 +588,7 @@ export class IdleService {
         }
         else if (!s.tower) return none(fail(rid, 'tower_over'));
         s.towerAt = now;
-        const b = this.runTower(s, rid, now);
+        const b = this.runTower(s, rid, now, msg.pills);
         if (!b) return none(fail(rid, 'internal'));
         return { res: ok(rid), battles: [b], stateChanged: true };
       }
@@ -568,11 +598,12 @@ export class IdleService {
         if (!stage || !boss) return none(fail(rid, 'locked'));
         if (!stageUnlocked(s.st, this.deps.data, stage) || (s.st.best[stage.id] ?? 0) < boss.tier) return none(fail(rid, 'tier'));
         if (s.st.bossDone.includes(boss.id)) return none(fail(rid, 'boss_done'));
+        if (pillsValid(s.st, msg.pills) !== 'ok') return none(fail(rid, 'no_pill'));
         const now = this.now();
         if (now - s.lastBossAt < BOSS_COOLDOWN_MS) return none(fail(rid, 'busy'));
         s.lastBossAt = now;
         this.bossAt.set(s.charId, now);
-        const b = this.runBoss(s, stage, boss.tier, rid);
+        const b = this.runBoss(s, stage, boss.tier, rid, msg.pills);
         if (!b) return none(fail(rid, 'internal'));
         return { res: ok(rid), battles: [b], stateChanged: true };
       }
@@ -603,6 +634,12 @@ export class IdleService {
       (next.farm as NonNullable<typeof next.farm>).batch++;
       autoPushStep(next, this.deps.data, stage, true);
       questEvent(next, s.charId, this.now(), 'farm_win', 1);
+      // Dược Liệu rơi (≈ 0,15/trận thắng), bậc theo cảnh giới.
+      if (makeRng(this.seedOf('herb', s.charId, s.st.seq))() < HERB_DROP_RATE) {
+        const h = herbOfTier(herbTierOf(next.level) + 1);
+        const bag = (next.bag ??= {});
+        bag[h] = (bag[h] ?? 0) + 1;
+      }
     } else {
       (next.farm as NonNullable<typeof next.farm>).batch++;
       autoPushStep(next, this.deps.data, stage, false);
@@ -648,7 +685,7 @@ export class IdleService {
   }
 
   /** Một tầng Đạp Thiên Tháp: HP/MP mang sang; thắng thì sang tầng kế, thua/hết tầng thì kết thúc lượt. Thưởng chỉ khi vượt kỷ lục mùa (mỗi tầng nhận một lần mỗi mùa). */
-  private runTower(s: Session, rid: number, now: number): IdleBattleMsg | null {
+  private runTower(s: Session, rid: number, now: number, pills?: readonly string[]): IdleBattleMsg | null {
     const run = s.tower;
     if (!run) return null;
     const floor = run.next;
@@ -658,7 +695,7 @@ export class IdleService {
       return null;
     }
     const seed = this.seedOf('tower', s.charId, s.st.seq, floor);
-    const build = buildOfState(s.st);
+    const build = applyPills(buildOfState(s.st), pills);
     const t0 = performance.now();
     const r = simulateBattle({ seed, sideA: build, sideB: tb.sideB, marks: IDLE_MARK_RULES, maxSec: 120, ...(run.hp !== undefined ? { startHp: run.hp } : {}), ...(run.mp !== undefined ? { startMp: run.mp } : {}) });
     this.battlesRun++;
@@ -668,6 +705,10 @@ export class IdleService {
     const next = structuredClone(s.st);
     const before = snapshot(next);
     next.lastReq = rid;
+    if (pills?.length) {
+      consumePills(next, pills);
+      questEvent(next, s.charId, this.now(), 'pill_use', pills.length);
+    }
     let newBest = false;
     const won = r.winner === 'A';
     if (won) questEvent(next, s.charId, this.now(), 'tower_floor', 1);
@@ -691,16 +732,20 @@ export class IdleService {
     return b;
   }
 
-  private runBoss(s: Session, stage: IdleStageDef, tier: number, rid: number): IdleBattleMsg | null {
+  private runBoss(s: Session, stage: IdleStageDef, tier: number, rid: number, pills?: readonly string[]): IdleBattleMsg | null {
     const sb = bossBattle(stage.id, tier);
     const def = bossAt(this.deps.data, stage.id, tier);
     if (!sb || !def) return null;
     const seed = this.seedOf('boss', s.charId, s.st.seq, def.id);
-    const r = this.simulate(buildOfState(s.st), seed, sb, 120);
+    const r = this.simulate(applyPills(buildOfState(s.st), pills), seed, sb, 120);
     const next = structuredClone(s.st);
     const before = snapshot(next);
     const leveledFrom = next.level;
     next.lastReq = rid;
+    if (pills?.length) {
+      consumePills(next, pills);
+      questEvent(next, s.charId, this.now(), 'pill_use', pills.length);
+    }
     if (r.winner === 'A') {
       next.bossDone.push(def.id);
       // Đang cày chính Ải này thì giữ Tầng cao nhất đã thắng (không rơi về Tầng 1 sau khi hạ Ải Chủ).
@@ -801,6 +846,17 @@ interface Snap {
   shards: Record<string, number>;
 }
 const snapshot = (st: IdleCharState): Snap => ({ tuVi: st.tuVi, linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+
+/** Chênh lệch túi nguyên liệu + Linh Thạch của một commit (khóa sổ cái cho bộ nhớ test; DB suy từ trạng thái). */
+function matsDelta(a: IdleCharState, b: IdleCharState): Record<string, number> {
+  const d: Record<string, number> = {};
+  if (b.linhThach !== a.linhThach) d.linhThach = b.linhThach - a.linhThach;
+  for (const k of new Set([...Object.keys(a.bag ?? {}), ...Object.keys(b.bag ?? {})])) {
+    const x = (b.bag?.[k] ?? 0) - (a.bag?.[k] ?? 0);
+    if (x) d[`mat:${k}`] = x;
+  }
+  return d;
+}
 
 function diff(a: Snap, b: Snap): { ledger: Record<string, number>; reward: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number> } } {
   const ledger: Record<string, number> = {};
