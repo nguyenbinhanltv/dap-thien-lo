@@ -1,6 +1,7 @@
 // Đăng ký timeline VFX (`data/fx/*.json`) cho chiêu, quái, Ngũ Suy, Huyền Kiếp, kiếp chương 6, hồn tu, cổ tu, trận.
 // Tách từ index.ts (Đợt E); index.ts `export *` lại nên đường import `@dtl/content` không đổi.
 import type { FxTimeline } from '@dtl/shared';
+import { FX_SH_TAMXA } from './fxRegistryShTamxa';
 
 import fxKiemKhiTramJson from '../data/fx/skl_kiem_khi_tram.json';
 import fx_skl_kiem_khi_tram__pilot from '../data/fx/skl_kiem_khi_tram__pilot.json';
@@ -760,6 +761,7 @@ export const FX_TIMELINES = [
   fx_skl_loi_the,
   fx_skl_loi_lien,
   fx_skl_loi_giap,
+  ...FX_SH_TAMXA,
 ] as unknown as FxTimeline[];
 export const FX_TIMELINE = new Map(FX_TIMELINES.map((f) => [f.skill, f]));
 /** Dòng thời gian hiệu ứng của quái/tinh anh/boss (VFX-V5): `data/fx/mon_*.json`, khóa theo loại sự kiện (mon_hit, mon_strike, mon_boom_circle...). Màu theo ngũ hành lúc chạy. */
