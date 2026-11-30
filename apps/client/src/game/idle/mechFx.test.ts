@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASTER_PATHS, castPoseOf, ENRAGE_KIND, lingerOf, mechOnMe, mechSpec, playLinger, playMech, STANCE_PERIOD } from './mechFx';
+import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, lingerOf, mechOnMe, mechSpec, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey } from './mechFx';
 import type { FxRunner } from '../fx/fxTimeline';
 
 describe('dấu hiệu cơ chế Ải Chủ', () => {
@@ -66,5 +66,31 @@ describe('niệm chiêu của hướng pháp', () => {
   it('hướng pháp không gồm hướng cận chiến', () => {
     for (const p of ['kiem_tu', 'the_tu', 'dao_tu', 'co_than']) expect(CASTER_PATHS.has(p), p).toBe(false);
     for (const p of ['dan_su', 'hon_tu', 'cam_che_su', 'co_tu', 'loi_tu']) expect(CASTER_PATHS.has(p), p).toBe(true);
+  });
+});
+
+describe('hiệu ứng kéo dài kiểu mới (VFX Thủy Mặc)', () => {
+  it('khóa timeline theo hướng tu / id chiêu (bỏ tiền tố skl_)', () => {
+    expect(stanceFxKey('kiem_tu')).toBe('fx_stance_kiem_tu');
+    expect(formationFxKey('skl_khon_tran')).toBe('fx_formation_khon_tran');
+    expect(summonFxKey('skl_co_trieu')).toBe('fx_summon_co_trieu');
+  });
+  it('chưa có timeline thì holdFx trả undefined và không gọi runner (an toàn)', () => {
+    let n = 0;
+    const runner = { startAt: () => ++n + '' } as unknown as FxRunner;
+    expect(holdFx(runner, 'fx_stance_khong_co', { x: 0, y: 0, z: 0, yaw: 0 }, 'p')).toBeUndefined();
+    expect(n).toBe(0);
+  });
+  it('có timeline thì holdFx giữ khóa + actor cao hơn đất 1 m để bám/tắt sau', () => {
+    const runner = { startAt: () => 'sid1' } as unknown as FxRunner;
+    const h = holdFx(runner, 'mon_idle_stance', { x: 1, y: 2, z: 3, yaw: 0.5 }, 'p', { r: 1.8, a0: 0 });
+    expect(h?.sid).toBe('sid1');
+    expect(h?.actor.y).toBe(3);
+    expect(h?.off).toEqual({ r: 1.8, a0: 0 });
+  });
+  it('số hiện thân và thời gian dựng trận lấy từ dữ liệu chiêu', () => {
+    expect(summonCountOf('skl_co_trieu')).toBe(4);
+    expect(summonCountOf('skl_khong_co')).toBe(1);
+    expect(armOf('skl_phi_kiem')).toBe(0);
   });
 });
