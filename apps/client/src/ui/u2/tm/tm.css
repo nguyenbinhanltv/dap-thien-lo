@@ -78,7 +78,8 @@
 .tm-brush:hover:not(:disabled):not(.is-lock) { filter: brightness(1.12); }
 .tm-brush:active:not(:disabled):not(.is-lock) { transform: translateY(1px); filter: brightness(0.94); }
 .tm-brush:focus-visible { outline: none; }
-.tm-brush.is-sel { background: linear-gradient(110deg, var(--u-tm-ink) 0 30%, var(--u-tm-paper) 30% 70%, var(--u-tm-ink) 70%); color: var(--u-tm-ink); }
+.tm-brush-text.is-sel { background: var(--u-tm-gold); color: var(--u-tm-ink); clip-path: var(--tm-edge); }
+.tm-brush.is-sel:not(.tm-brush-text) { background: linear-gradient(110deg, var(--u-tm-ink) 0 30%, var(--u-tm-paper) 30% 70%, var(--u-tm-ink) 70%); color: var(--u-tm-ink); }
 .tm-brush.is-lock,
 .tm-brush:disabled { opacity: 0.45; cursor: not-allowed; }
 .tm-brush.is-lock { cursor: help; }
