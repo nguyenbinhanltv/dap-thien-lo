@@ -3,20 +3,14 @@ name: threejs-aaa-vfx-builder
 description: "Author AAA real-time Three.js game VFX: combat abilities, spells, weapon fire, melee slashes, explosions, shields, portals, boosts, and environmental FX. Covers 5-beat choreography, anti-circle 3D topology diversity, 2-pass HDR DepthTexture soft particles and contact rims, procedural noise/curl-flowmap atlases, NaN-safe stylized shaders, dynamic trails and fractal lightning, bone-anchored cast/muzzle anticipation, and optical shockwave/heat-haze/lensing/impact-frame post passes. Use when building or upgrading game VFX; not for base hero/world modeling (threejs-aaa-graphics-builder) or core gameplay/hitstop mechanics (threejs-gameplay-systems)."
 ---
 
-> Nguồn: https://github.com/majidmanzarpour/threejs-game-skills (MIT, © 2026 Majid Manzarpour; giấy phép ở `LICENSE` cạnh file này). Chép về 28/11/2026, đã bỏ các phần gọi API ngoài/đọc khóa.
+> Source: https://github.com/majidmanzarpour/threejs-game-skills (MIT, © 2026 Majid Manzarpour; licence in the adjacent `LICENSE`). Copied 2026-11-28 with every external-API / credential-reading part removed. Translated notes below are the project's own.
 
-## Áp dụng cho Đạp Thiên Lộ
+## Applying this skill to Đạp Thiên Lộ
 
-Quy ước dự án THẮNG mọi chỗ xung đột với bên dưới (bản gốc viết cho game Three.js một file, WebGLRenderer + GLSL):
-
-- Renderer là `WebGPURenderer` (tự lùi WebGL2), shader viết bằng **TSL** (`three/tsl`), KHÔNG `ShaderMaterial`/GLSL thuần. Mã GLSL trong `assets/vfx-kit/` chỉ để THAM KHẢO kỹ thuật; cần thì port sang TSL vào module của mình (`apps/client/src/render/vfx/`), không import nguyên. Shader không đọc `positionLocal` (lưới gộp instanced).
-- **HPL2:** đỏ/cam CHỈ dành cho vạch báo đòn của quái; thân VFX quái và chiêu người chơi dùng màu theo nguyên tố/bảng màu nhánh (`render/vfx/palette.ts`).
-- Ngân sách hiệu năng desktop của dự án (CLAUDE.md: dưới 300 draw call, CPU dưới 8 ms/khung) thay các con số "VFX budget" của bản gốc. Không dùng EffectComposer/UnrealBloomPass của bản gốc: hậu kỳ có sẵn ở `render/post.ts` (bloom chọn lọc, mặt nạ VFX).
-- Chuỗi hiển thị qua i18n, server quyết định mọi thứ; VFX chỉ là hiển thị.
-- Cổng kiểm VFX: `pnpm shots dienvo --out <thư mục> --query style=dahoa --fx <id|tiền_tố*> --gate 1 [--floor light] [--repeat 3]` (độ đọc, che thân, nổi) và `--fxperf 1 --repeat 3` (khung/draw call từng chiêu); xem `docs/handbook/dien-vo-truong.md`. Playtest luôn `?mute=1`.
-- Không dùng `threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh` và mọi thứ gọi API ngoài/đọc khóa (không có credit); skill cùng tên không được chép vào repo. Tham chiếu tới `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` trong tài liệu gốc: dùng skill `playtest`, `perf-budget`, `threejs-client` của dự án.
-- Cùng việc có skill dự án `tsl-shaders-vfx` (phong cách VFX đã duyệt, timeline JSON, kiểm): đọc nó trước, skill này bổ sung kỹ thuật.
-- Dùng nhiều nhất cho việc **sprite thay bằng code** (`render/vfx/procSprites.ts`): SDF vòng/chớp/sigil (`VfxShaders.ts` `SdfSigil`), khói fbm + ramp xói mòn (`SoftSmoke`, `ProceduralVfxTextures.ts`), nhiễu curl/flowmap, dải ruy-băng, nhịp 5 pha và `pulseEnvelope` (`VfxTimeline.ts`). Ô thủ tục phải giữ cổng chất lượng ≥ sprite.
+- Project conventions WIN over this skill wherever they conflict (the original targets a single-file WebGLRenderer + GLSL game). The full list lives in one place: the section "Conventions for the third-party threejs-* skills" in `.claude/skills/tsl-shaders-vfx/SKILL.md`. Read it first.
+- In short: `WebGPURenderer` + TSL (never raw `ShaderMaterial`/GLSL; GLSL in `assets/vfx-kit/` is reference only, port it to TSL under `apps/client/src/render/vfx/`), project perf budget (under 300 draw calls, CPU under 8 ms/frame) replaces the original numbers, existing post stack in `render/post.ts` (no EffectComposer/UnrealBloomPass), red/orange only for enemy telegraphs, strings via i18n, server decides everything (VFX is display only), playtest always `?mute=1`.
+- Do not use `threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh` or anything that calls an external API or reads keys; references to `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` map to the project skills `playtest`, `perf-budget`, `threejs-client`.
+- Most useful for **code-driven sprites** (`render/vfx/procSprites.ts`): SDF rings/flashes/sigils (`VfxShaders.ts` `SdfSigil`), fbm smoke + erosion ramp (`SoftSmoke`, `ProceduralVfxTextures.ts`), curl/flowmap noise, ribbons, the 5-beat structure and `pulseEnvelope` (`VfxTimeline.ts`). A procedural tile must pass the same quality gate as a sprite. Project style, timeline JSON and checks: `tsl-shaders-vfx`. Pilot of the shader-first path: `?fxsh=1`.
 
 # Three.js AAA VFX Builder
 

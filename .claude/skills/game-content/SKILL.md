@@ -1,58 +1,64 @@
 ---
 name: game-content
-description: Thêm và cân bằng nội dung game Đạp Thiên Lộ — cảnh giới theo Tiên Nghịch, quái, skill, vật phẩm, đan dược, pháp bảo, nhiệm vụ, bí cảnh, bảng thuật ngữ — dưới dạng dữ liệu trong packages/content, và mô phỏng tốc độ lên cấp/kinh tế. Dùng khi tạo hoặc sửa nội dung, công thức chỉ số, hay chữ hiển thị trong game.
+description: "Add and balance game content for Đạp Thiên Lộ as data in packages/content (realms per Tiên Nghịch, monsters, skills, items, idle stages/bosses/tactics, glossary) and run the idle balance simulators. Use when creating or editing content, stat formulas, or any player-facing text. Display text in the game stays Vietnamese."
 ---
 
-# Nội dung và cân bằng
+# Content and balance
 
-> Hiện trạng (2026-11-15): dữ liệu nằm trong `packages/content/data/` (items.json, monsters.json, loot.json, skills.json, methods.json (công pháp), origins.json (14 Bản Nguyên, gồm năm linh căn ngũ hành), equipment/ (mẫu trang bị, `sets.json`, `setItems.json`, `forge.json`), recipes.json, npcs.json, quests.json, realms.json, places.json, appearance.json, poses/, levels/*.json, glossary.json, i18n/vi.json, i18n/vi.ui.json). Hệ thăng tiến Phase 3: trang bị 8 ô × 5 phẩm (Phàm/Linh/Huyền/Địa/Thiên), nâng cấp, bộ, công pháp, biến thức, bình cảnh NK 5/10/15 + tâm ma, linh căn; ghi chú từng hạng mục ở `docs/p3-*/`. `pnpm content:check` còn gọi `icons:check`. Chưa có schema zod; `src/check.ts` kiểm tra bằng code. Các đợt quái bí cảnh khai trong `apps/server/src/rooms/` (WAVES). Bảng rơi đồ và linh thạch rơi (`gold`, `drops`) của quái nằm trong `loot.json` (khóa theo id quái), chỉ server đọc qua `@dtl/content/loot`; không đặt lại vào `monsters.json` vì tệp đó vào bundle client.
+Current state (2026-12): the game is an idle auto-battler (SSOT `docs/handbook/idle-design.md`) plus the Sandbox "Đài Thí Luyện". Quests, NPCs, chapters, dungeons (bí cảnh), maps and the party system were removed (archive branch `archive/mmorpg-2026-11-30`, old design docs in `docs/archive/mmorpg/`); do not add them back.
 
-## Dữ liệu ở đâu
+**Language rule:** these instructions are English, but every string shown to players is Vietnamese with full diacritics, classical-leaning but readable tone, living in `packages/content/data/i18n/vi.json` / `vi.ui.json` (never hard-coded in components).
+
+## Where data lives
 
 ```
-packages/content/
-  glossary.json      thuật ngữ chuẩn: cảnh giới, chỉ số, loại vật phẩm (vi + key i18n)
-  realms.json        thang cảnh giới, tu vi cần, chỉ số gốc, skill mở khóa
-  monsters/*.json    quái
-  skills/*.json      skill theo môn phái
-  items/*.json       vật phẩm, đan dược, pháp bảo, nguyên liệu
-  recipes/*.json     công thức luyện đan, cường hóa
-  quests/*.json      nhiệm vụ
-  dungeons/*.json    bí cảnh
-  levels/*.json      xuất từ Blender (xem skill blender-pipeline)
-  vfx/*.json         (hướng mở rộng, chưa có) cấu hình hiệu ứng
-  i18n/vi.json       chuỗi hiển thị
+packages/content/data/
+  glossary.json      canonical terms: realms, stats, item types (vi + i18n key)
+  realms.json        realm ladder, cultivation needed, base stats, unlocked skills
+  paths.json         cultivation paths (hướng tu)    origins.json  Bản Nguyên + five-element roots
+  methods.json       công pháp                        skills.json   skills
+  monsters.json      monsters (NO drops/gold: client bundle)   loot.json   drop tables + gold (server only, via @dtl/content/loot)
+  items.json  itemsources.json  artifacts.json  alchemy.json  recipes.json  equipment/ (templates, sets, setItems, forge, qualities, affixes, slots, outfits)
+  idle/              blueprints.json  bosses.json  ores.json  stages.json  tactics.json   (idle game: Ải stages, Ải Chủ, ore, Đồ Phổ, Pháp Lệnh)
+  levels/*.json      Sandbox levels (dien_vo, dien_vo_v2); lab/ Lab v2 data; fx/ VFX timelines; poses/ IK poses
+  i18n/vi.json, vi.ui.json   display strings
 ```
 
-- Chưa có schema zod (thư mục schema riêng là hướng mở rộng, chưa có); `pnpm content:check` (`src/check.ts`) kiểm tra bằng code: id trùng, tham chiếu hỏng (quái rơi vật phẩm không tồn tại…). Chạy lệnh này sau mọi thay đổi.
-- Id: `snake_case` không dấu, có tiền tố (`mon_soi_xam`, `skl_kiem_khi_tram`, `itm_truc_co_dan`). Không đổi id đã phát hành; đổi tên hiển thị qua i18n.
+- Code in `packages/content/src/`: `check.ts` (+ `checkparts/`, validates by code, no zod schema), `idle*.ts` (generators, balance, progression, PvP, sect, companion), `lore.ts` (`BANNED_NAMES`), `loot.ts`. `pnpm content:check` also runs `icons:check` and `i18n:orphans`. Run it after every change.
+- Ids: `snake_case`, no diacritics, with a prefix (`mon_soi_xam`, `skl_kiem_khi_tram`, `itm_truc_co_dan`). Never rename a released id; change the display name through i18n.
+- Idle generated data (`stages.json`, `bosses.json`, `tactics.json`...) comes from `pnpm idle:gen`; edit the generator/table in `idle*.ts` and regenerate rather than hand-editing.
 
-## Thang cảnh giới (theo Tiên Nghịch)
+## Realm ladder (after Tiên Nghịch)
 
-| Bước | Cảnh giới | Có từ |
+| Step | Realm | Status |
 | --- | --- | --- |
-| 1 | Ngưng Khí (tầng 1–15) → Trúc Cơ | MVP |
-| 1 | Kết Đan → Nguyên Anh → Hóa Thần → Anh Biến → Vấn Đỉnh | Alpha |
-| 2 | Âm Hư → Dương Thực → Khuy Niết → Tịnh Niết → Toái Niết, qua Thiên Nhân Ngũ Suy | Dài hạn |
-| 3 | Không Niết → Không Linh → Không Huyền → Không Kiếp | Dài hạn |
-| 4 | Đạp Thiên | Đích cuối |
+| 1 | Ngưng Khí (levels 1–15, Qi Condensation) → Trúc Cơ (Foundation) | in game |
+| 1 | Kết Đan → Nguyên Anh → Hóa Thần → Anh Biến → Vấn Đỉnh | in game (idle ladder runs level 1–47, Ngưng Khí → Dương Thực) |
+| 2 | Âm Hư → Dương Thực → Khuy Niết → Tịnh Niết → Toái Niết, via Thiên Nhân Ngũ Suy | long-term |
+| 3 | Không Niết → Không Linh → Không Huyền → Không Kiếp | long-term |
+| 4 | Đạp Thiên | final goal |
 
-- Từ Trúc Cơ trở lên: sơ kỳ / trung kỳ / hậu kỳ / đại viên mãn.
-- Tên viết từ trí nhớ bản dịch tiếng Việt; khi người dùng sửa thì `realms.json` và `glossary.json` là nguồn đúng.
-- Ranh giới Tiên Nghịch (TN-0, chi tiết ở `docs/handbook/lore-boundary.md`): mượn được thang cảnh giới, khái niệm (Bản Nguyên, Huyền Kiếp, Cửu Kiều, Cổ Thần…) và **tên** kỹ năng gốc, chỉ vì game chơi riêng, không thương mại; cơ chế và mô tả tự viết. Tên tông môn, quốc gia, nhân vật, NPC, địa danh, pháp bảo và cốt truyện phải tự sáng tác, không chép tình tiết, nhân vật hay câu chữ của truyện. Tên mượn phải có trong `glossary.json` trước khi dùng; `pnpm content:check` báo lỗi nếu dữ liệu hoặc i18n chứa tên cấm (`BANNED_NAMES` trong `packages/content/src/lore.ts`).
+- From Trúc Cơ up: early / middle / late / great-perfection stage (sơ kỳ / trung kỳ / hậu kỳ / đại viên mãn).
+- Names were written from memory of the Vietnamese translation; when the user corrects one, `realms.json` and `glossary.json` are the truth.
+- Tiên Nghịch boundary (`docs/handbook/lore-boundary.md`): the realm ladder, concepts (Bản Nguyên, Huyền Kiếp, Cửu Kiều, Cổ Thần...) and original **skill names** may be borrowed because the game is private and non-commercial; mechanics and descriptions are original. Sect, country, character, NPC and place names, artefacts and plot must be invented; never copy plot, characters or wording. A borrowed name must be in `glossary.json` before use; `pnpm content:check` fails on banned names in data or i18n (`BANNED_NAMES` in `packages/content/src/lore.ts`).
+- World: Huyền Linh Giới. Starting sect: Lạc Kiếm Tông (sword cultivators) as lore only; the maps are gone.
 
-## Thế giới
+## Balance
 
-- Thế giới: Huyền Linh Giới. Bản đồ MVP: Vân Lam Sơn Mạch. Tông môn khởi đầu: Lạc Kiếm Tông (kiếm tu).
+- Formulas (damage, defence, cultivation needed per level, breakthrough rate, DPS/EHP/combat power) are pure functions + tests in `packages/shared/src/` (`idle/formulas.ts`, `idle/economy.ts`, `idle/gear.ts`, `idle/tower.ts`, `idle/pvp/`, and for Sandbox `formulas.ts`, `upgrade.ts`, `sets.ts`). The battle itself is the deterministic `simulateBattle` (`packages/shared/src/idle/sim.ts`).
+- **Idle simulators (headless):**
+  - `pnpm idle:gen` regenerates Ải / Ải Chủ / Pháp Lệnh / Đồ Phổ data
+  - `pnpm idle:balance` win/loss per Ải
+  - `pnpm idle:progress --path=<path> --profile=vua|cham|luoi --days=N` levelling pace
+  - `pnpm idle:report --out=<file.md>` number tables
+  - `pnpm idle:pvp` PvP matrix (Luận Đạo), `pnpm idle:sect`, `pnpm idle:comp` (Linh Bạn companions)
+  - Run them after changing XP, rewards, prices, stats or the simulation. Number table approved as G2 (2026-11-30); changing the XP curve or reward scale is the user's decision.
+- Sandbox balance bench: `/gm dps`, `/gm boss`..., `pnpm --filter @dtl/server fight:check` (`docs/handbook/dien-vo-can-bang.md`).
+- No selling stats for real money (the game is free, but keep the rule if it ever expands).
+- Every item/currency grant in idle goes through the server ledger (`colyseus-server`); do not add content that bypasses it.
 
-## Cân bằng
+## Display text
 
-- Công thức (sát thương, phòng thủ, tu vi cần mỗi tầng, tỉ lệ đột phá) viết trong `packages/shared/src/` (`formulas.ts`, `upgrade.ts`, `sets.ts`, `party.ts`…) dưới dạng hàm thuần + test.
-- Mục tiêu nhịp MVP (chốt 2026-11-15, thay mốc 10–15 giờ cũ): Ngưng Khí 1 → viên mãn tầng 15 khoảng 3–4 giờ chơi thực tế, và từ 3-10 `pnpm sim:progress` ra thẳng 3–4 giờ (sim đã tính đi giữa các cụm quái, kéo 2 con mỗi cụm và áp lực quái; chưa tính boss, bí cảnh) và báo LỖI nếu lệch; `xpNeed` hiện `90·L²`. Nhịp sẽ dài thêm khi có thêm nội dung; đổi đường cong `xpNeed` là quyết định của người dùng.
-- `pnpm sim:progress` mô phỏng một người chơi 30 ngày (giờ chơi/ngày làm tham số), in thời điểm đạt từng cảnh giới và tổng linh thạch sinh/tiêu. Chạy sau khi đổi số tu vi, phần thưởng hay giá.
-- Không bán chỉ số bằng tiền thật (game không thu tiền, nhưng giữ nguyên tắc này nếu sau này mở rộng).
-
-## Chữ hiển thị
-
-- Mọi chữ hiển thị nằm trong `i18n/vi.json`, viết tiếng Việt có dấu, giọng cổ phong vừa phải, dễ đọc.
-- Sau khi thêm nội dung có tên riêng, gọi subagent `lore-keeper` để soát thuật ngữ và tính nhất quán.
+- All display text lives in `i18n/vi.json` (and `vi.ui.json`): Vietnamese with diacritics, moderate classical tone, readable.
+- After adding content with proper names, call the `lore-keeper` subagent to check terminology and consistency.
+- Concept/art for new content: every plan gets Codex concept images (see `docs/handbook/vfx-forge.md` and `docs/codex-assets/`); character/monster 3D goes through the `character-3d` / `blender-pipeline` skills.
