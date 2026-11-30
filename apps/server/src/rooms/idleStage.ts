@@ -13,7 +13,7 @@ export class IdleStageRoom extends GameRoom {
   simOptions(): SimOptions {
     const d = at(LEVELS, DIEN_VO_V2_LEVEL).dungeon!;
     // `roomName` đi vào S.INIT: client suy ra level từ tên này (`levelOfRoom`), nên dùng tên room của level (`dungeon-dien_vo_v2`).
-    return { levelId: DIEN_VO_V2_LEVEL, roomName: dungeonRoomName(DIEN_VO_V2_LEVEL), spawn: d.spawn, respawn: d.spawn, persistPosition: false };
+    return { levelId: DIEN_VO_V2_LEVEL, roomName: dungeonRoomName(DIEN_VO_V2_LEVEL), spawn: d.spawn, respawn: d.spawn, persistPosition: false, profile: 'sandbox' };
   }
 
   override onCreate(options: unknown): void {
