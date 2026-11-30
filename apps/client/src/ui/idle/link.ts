@@ -1,6 +1,7 @@
 /**
- * Liên kết room idle có nối lại: báo mất kết nối NGAY khi socket đóng, thử nối lại có lùi nhịp (nhiều lần, ~90 s) rồi mới báo `lost`,
- * và ngừng gửi khi không còn kết nối (tránh spam `WebSocket is already in CLOSING or CLOSED state`).
+ * Liên kết room idle có nối lại: báo mất kết nối NGAY khi socket đóng, thử nối lại MÃI với backoff có trần 30 s (người treo máy qua đêm
+ * không bao giờ bị đẩy ra tiêu đề vì server khởi động lại lâu), ngừng gửi khi không còn kết nối (tránh spam `WebSocket is already in
+ * CLOSING or CLOSED state`). Chỉ báo `lost` khi server chủ động đóng (4001/4002) hoặc không có cách nối lại.
  * Handler đăng ký một lần qua liên kết, được gắn lại vào room mới sau khi nối lại.
  */
 import type { Room } from 'colyseus.js';
@@ -18,6 +19,10 @@ export interface RoomLink extends RoomLike {
   subscribe(fn: () => void): () => void;
   /** Gọi sau mỗi lần nối lại thành công. */
   onRestored(fn: () => void): void;
+  /** Mốc (ms, `Date.now()`) của lần thử kế tiếp khi đang `retrying` và chờ; null khi đang thử hoặc không chờ. */
+  nextRetryAt(): number | null;
+  /** Bỏ phần chờ còn lại, thử nối ngay (nút "Thử ngay"). Không làm gì nếu không đang chờ. */
+  retryNow(): void;
   /** Gửi nếu đang nối; trả false (không gửi gì) khi mất kết nối. */
   trySend(type: string, payload?: unknown): boolean;
   close(): void;
@@ -25,10 +30,7 @@ export interface RoomLink extends RoomLike {
 
 /** Mã đóng do server chủ động (phiên bị thay, vi phạm): không thử nối lại để khỏi giành phiên với tab khác. */
 export const LINK_NO_RETRY_CODES: ReadonlySet<number> = new Set([4001, 4002]);
-/**
- * Chờ trước mỗi lần thử (ms): ~90 s tổng, đủ để server khởi động lại (QA V4: 3 lần ~8 s thì người treo máy rơi ra tiêu đề);
- * hết các lần mới báo `lost` (nút Thử lại).
- */
+/** Chờ trước mỗi lần thử (ms); hết bảng thì lặp phần tử cuối (trần 30 s), không bao giờ bỏ cuộc. */
 export const LINK_RETRY_MS: readonly number[] = [1000, 2500, 5000, 8000, 10000, 15000, 20000, 30000];
 
 export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room>, delays: readonly number[] = LINK_RETRY_MS): RoomLink {
@@ -46,12 +48,27 @@ export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room
   const watch = (r: Room): void => {
     r.onLeave?.((code: number) => void lost(r, code));
   };
+  let nextAt: number | null = null;
+  let wake: (() => void) | null = null;
+  const sleep = (ms: number): Promise<void> =>
+    new Promise((res) => {
+      const t = setTimeout(done, ms);
+      function done(): void {
+        clearTimeout(t);
+        wake = null;
+        nextAt = null;
+        res();
+      }
+      wake = done;
+      nextAt = Date.now() + ms;
+      subs.forEach((f) => f());
+    });
   const lost = async (r: Room, code: number): Promise<void> => {
     if (closing || r !== room) return;
     if (!rejoin || LINK_NO_RETRY_CODES.has(code)) return setStatus('lost');
     setStatus('retrying');
-    for (const d of delays) {
-      await new Promise((res) => setTimeout(res, d));
+    for (let i = 0; ; i++) {
+      await sleep(delays[Math.min(i, delays.length - 1)] ?? 30_000);
       if (closing) return;
       try {
         const next = await rejoin(r);
@@ -66,10 +83,9 @@ export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room
         restored.forEach((f) => f());
         return;
       } catch {
-        /* thử lần sau */
+        /* thử lần sau (backoff có trần) */
       }
     }
-    setStatus('lost');
   };
   watch(room);
   return {
@@ -90,6 +106,8 @@ export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room
       }
     },
     status: () => status,
+    nextRetryAt: () => nextAt,
+    retryNow: () => wake?.(),
     subscribe(fn) {
       subs.add(fn);
       return () => subs.delete(fn);
@@ -97,6 +115,7 @@ export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room
     onRestored: (fn) => void restored.push(fn),
     close() {
       closing = true;
+      wake?.();
       void room.leave();
     },
   };
