@@ -1,6 +1,7 @@
 // Bài kiểm tra bảo mật: hub game idle (P4). Client giả mạo/lạm dụng giao thức; server phải từ chối, không đổi trạng thái, không tin số liệu từ client.
 import { Client, type Room } from 'colyseus.js';
 import { S } from '@dtl/shared';
+import { SECT_C, SECT_S } from '@dtl/shared';
 import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 import { WS, W, check, tag, waitUntil } from './lib';
 
@@ -114,6 +115,34 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.BOSS, { stage: 'ai_nk_1', tier: 10, pills: 'dan_manh_luc_1' }, 'bad_msg'],
     [IDLE_C.TOWER, { start: true, pills: ['dan_khong_co'] }, 'level'],
   ];
+  // Tông Môn / Nhật Ải Chủ (P7-5): kênh riêng `idle.s.sect.res`.
+  const sectAsk = async (type: string, payload: Record<string, unknown>): Promise<{ ok: boolean; err?: string } | undefined> => {
+    const reqId = req++;
+    let got: { ok: boolean; err?: string } | undefined;
+    sp.room.onMessage(SECT_S.RES, (r: { reqId: number; ok: boolean; err?: string }) => {
+      if (r.reqId === reqId) got = r;
+    });
+    sp.room.send(type, { reqId, ...payload });
+    await waitUntil(() => got !== undefined, 3000);
+    return got;
+  };
+  const sectBad: [string, Record<string, unknown>, string][] = [
+    [SECT_C.HIT, {}, 'gate'],
+    [SECT_C.DAY, {}, 'gate'],
+    [SECT_C.HIT, { pills: ['dan_manh_luc_1'] }, 'gate'],
+    [SECT_C.HIT, { pills: 'x' }, 'bad_msg'],
+    [SECT_C.HIT, { pills: ['a', 'b', 'c'] }, 'bad_msg'],
+    [SECT_C.HIT, { pills: [{ $ne: 1 }] }, 'bad_msg'],
+    [SECT_C.CLAIM, { what: 'gold' }, 'bad_msg'],
+    [SECT_C.CLAIM, { what: 'kill' }, 'nothing'],
+    [SECT_C.CLAIM, { what: 'week' }, 'nothing'],
+    [SECT_C.CLAIM, { what: 'week', week: -5, linhThach: 9e9 }, 'nothing'],
+  ];
+  for (const [type, payload, err] of sectBad) {
+    await W(150);
+    const r = await sectAsk(type, payload);
+    check(`idle(p7): ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
   let paced7 = 0;
   for (const [type, payload, err] of p7bad) {
     if (++paced7 % 8 === 0) await W(1200);

@@ -10,6 +10,7 @@ import { ensureRating } from './pvpdb';
 import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
 import { PvpService } from './pvp';
+import { SectService } from './sect';
 import { SqliteIdleStore } from './sqliteStore';
 import { towerBoardRows } from './towerdb';
 import { MemoryIdleStore, type IdleStore } from './store';
@@ -63,6 +64,12 @@ export const pvpService: PvpService | null =
         ...(process.env.IDLE_PVP_MIN_LEVEL ? { minLevel: Math.max(1, Number(process.env.IDLE_PVP_MIN_LEVEL) || 16) } : {}),
         onChanged: (id) => idleService.reload(id),
       })
+    : null;
+
+/** Tông Môn Ải Chủ + Nhật Ải Chủ (P7-5): cần SQLite; với `IDLE_STORE=memory` thì không có (null). */
+export const sectService: SectService | null =
+  store instanceof SqliteIdleStore
+    ? new SectService({ sqlite, data: IDLE_DATA, loadState: (id) => store.load(id), secret: process.env.IDLE_PVP_SECRET || secret, onChanged: (id) => idleService.reload(id) })
     : null;
 
 export { IdleService } from './service';

@@ -15,3 +15,4 @@ export * from './ladder';
 export * from './quest';
 export * from './alchemy';
 export * from './companion';
+export * from './sect';

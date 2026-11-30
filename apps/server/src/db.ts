@@ -406,6 +406,37 @@ CREATE TABLE IF NOT EXISTS pvp_match (
   ts INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS idle_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sect_week (
+  week INTEGER PRIMARY KEY,
+  boss TEXT NOT NULL,
+  target INTEGER NOT NULL,
+  total INTEGER NOT NULL DEFAULT 0,
+  n_active INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sect_hit (
+  week INTEGER NOT NULL,
+  char_id INTEGER NOT NULL,
+  score INTEGER NOT NULL DEFAULT 0,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  kill_claimed INTEGER NOT NULL DEFAULT 0,
+  week_claimed INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (week, char_id)
+);
+CREATE TABLE IF NOT EXISTS sect_try (
+  week INTEGER NOT NULL,
+  char_id INTEGER NOT NULL,
+  day INTEGER NOT NULL,
+  n INTEGER NOT NULL,
+  milli INTEGER NOT NULL,
+  PRIMARY KEY (week, char_id, day, n)
+);
+CREATE TABLE IF NOT EXISTS day_boss (
+  char_id INTEGER NOT NULL,
+  day INTEGER NOT NULL,
+  milli INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (char_id, day)
+);
 `;
 
 /**
@@ -437,7 +468,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 8;
+export const DATA_VERSION = 9;
+// 9 = P7-5: sect_week/sect_hit/sect_try/day_boss (Tông Môn Ải Chủ, Nhật Ải Chủ); chỉ thêm bảng, không đổi dữ liệu cũ.
 // 8 = idle (P4-DB): bảng materials/blueprints/stage_progress/boss_clears/idle_tower/forge_jobs/idle_report/pvp_*/idle_meta và cột idle của
 // `characters`. KHÔNG đổi dữ liệu cũ: reset tiến trình là script riêng `pnpm idle:reset` (có sao lưu), không chạy trong migration.
 

@@ -1,9 +1,9 @@
 // Hub idle (P4): một room cho cả nhóm; chỉ chuyển tin giữa client và IdleService. Xác thực ở `onAuth` (như GameRoom).
 // Mọi tin đi qua `parseIdleMsg` + token bucket mỗi client; tin hỏng nhiều lần thì ngắt. Không có state schema: server đẩy `S.STATE`/`S.BATTLE`.
 import { Room, type Client } from 'colyseus';
-import { IDLE_C, IDLE_S, isPvpType, parseIdleMsg, parsePvpMsg, PVP_S, ROOM_IDLE, type IdleErr } from '@dtl/shared';
+import { IDLE_C, IDLE_S, isPvpType, isSectType, parseIdleMsg, parsePvpMsg, parseSectMsg, PVP_S, ROOM_IDLE, SECT_S, type IdleErr } from '@dtl/shared';
 import { config } from '../config';
-import { idleService, pvpService } from '../idle';
+import { idleService, pvpService, sectService } from '../idle';
 import { log } from '../log';
 import { GameRoom, type JoinAuth } from './base';
 
@@ -160,11 +160,38 @@ export class IdleRoom extends Room {
     if (out.res.ok && msg.t === 'idle.pvp.claim') sendState(client, d.charId);
   }
 
+  /** Tông Môn Ải Chủ / Nhật Ải Chủ: cùng token bucket và đếm tin hỏng; phản hồi qua `SECT_S.*` cùng `reqId`. */
+  private onSect(client: Client, d: ClientData, type: string, payload: unknown): void {
+    const rid = (payload as { reqId?: unknown } | null)?.reqId;
+    const reqId = typeof rid === 'number' && Number.isInteger(rid) && rid >= 0 && rid <= 2 ** 31 - 1 ? rid : 0;
+    const res = (err: 'rate' | 'bad_msg' | 'internal'): void => client.send(SECT_S.RES, { reqId, ok: false, err });
+    if (!this.allow(d)) {
+      this.strike(client, d);
+      return res('rate');
+    }
+    const msg = parseSectMsg(type, payload);
+    if (!msg) {
+      this.strike(client, d);
+      return res('bad_msg');
+    }
+    if (!sectService) return res('internal');
+    const out = sectService.handle(d.charId, msg);
+    client.send(SECT_S.RES, out.res);
+    if (out.view) client.send(SECT_S.STATE, out.view);
+    if (out.battle) client.send(SECT_S.BATTLE, out.battle);
+    if (out.board) client.send(SECT_S.BOARD, out.board);
+    if (out.res.ok && out.view) sendState(client, d.charId);
+  }
+
   private onClientMsg(client: Client, type: string, payload: unknown): void {
     const d = client.userData as ClientData | undefined;
     if (!d || byChar.get(d.charId) !== client) return;
     if (!type.startsWith('idle.') || type.startsWith('idle.s.')) {
       this.strike(client, d);
+      return;
+    }
+    if (isSectType(type)) {
+      this.onSect(client, d, type, payload);
       return;
     }
     if (isPvpType(type)) {
