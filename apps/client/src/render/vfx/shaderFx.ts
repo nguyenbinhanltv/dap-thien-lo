@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
 import { hash21, vnoise, type FxUniforms, type N } from './common';
 
 /**
@@ -17,8 +17,65 @@ const IVORY = new THREE.Color(0xfff7e0);
 const gold = () => vec3(GOLD.r, GOLD.g, GOLD.b);
 const ivory = () => vec3(IVORY.r, IVORY.g, IVORY.b);
 
-/** fbm 3 tầng (0..1), chuẩn hóa. */
-const fbm = (p: N): N => vnoise(p).mul(0.5).add(vnoise(p.mul(2).add(vec2(17.3, 5.1))).mul(0.25)).add(vnoise(p.mul(4).add(vec2(3.7, 29.2))).mul(0.125)).div(0.875);
+/**
+ * Texture nhiễu 256 px sinh bằng mã lúc chạy (không file, không R2): tuần hoàn nên lát kín.
+ * R = fbm (chu kỳ 4/8/16), G = sợi cọ kéo dài theo x (chu kỳ 3 × 48), B = fbm thứ hai lệch pha (cho domain warp), A = 1.
+ * Thay fbm bằng hash 3 tầng (12 phép hash/điểm ảnh) bằng một lần lấy mẫu.
+ */
+const NOISE_N = 256;
+let NOISE_TEX: THREE.DataTexture | null = null;
+export function noiseData(n = NOISE_N): Uint8Array {
+  const hash = (x: number, y: number, sd: number): number => {
+    let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(sd | 0, 2147483647)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  /** Nhiễu giá trị tuần hoàn chu kỳ (px, py) ô trên cả ảnh, u v trong [0,1). */
+  const vn = (u: number, v: number, px: number, py: number, sd: number): number => {
+    const x = u * px;
+    const y = v * py;
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const wx = fx * fx * (3 - 2 * fx);
+    const wy = fy * fy * (3 - 2 * fy);
+    const h = (a: number, b: number) => hash(((a % px) + px) % px, ((b % py) + py) % py, sd);
+    const a = h(ix, iy) + (h(ix + 1, iy) - h(ix, iy)) * wx;
+    const b = h(ix, iy + 1) + (h(ix + 1, iy + 1) - h(ix, iy + 1)) * wx;
+    return a + (b - a) * wy;
+  };
+  const out = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const v = j / n;
+      const f1 = (vn(u, v, 4, 4, 1) * 0.5 + vn(u, v, 8, 8, 2) * 0.25 + vn(u, v, 16, 16, 3) * 0.125) / 0.875;
+      const f2 = (vn(u, v, 4, 4, 11) * 0.5 + vn(u, v, 8, 8, 12) * 0.25 + vn(u, v, 16, 16, 13) * 0.125) / 0.875;
+      const br = vn(u, v, 3, 48, 21) * 0.65 + vn(u, v, 6, 96, 22) * 0.35;
+      const k = (j * n + i) * 4;
+      out[k] = Math.round(f1 * 255);
+      out[k + 1] = Math.round(br * 255);
+      out[k + 2] = Math.round(f2 * 255);
+      out[k + 3] = 255;
+    }
+  return out;
+}
+function noiseTexture(): THREE.DataTexture {
+  if (NOISE_TEX) return NOISE_TEX;
+  const t = new THREE.DataTexture(noiseData(), NOISE_N, NOISE_N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  NOISE_TEX = t;
+  return t;
+}
+/** Lấy mẫu texture nhiễu (đơn vị: 1 ô = 1 chu kỳ lát). */
+const nt = (p: N): N => texture(noiseTexture(), p);
+
+/** fbm tuần hoàn (0..1): kênh R. `p` đơn vị P; hệ số 0,31 khớp độ mịn của fbm hash cũ. */
+const fbm = (p: N): N => nt(p.mul(0.31)).r;
 
 /** Domain warp: méo tọa độ bằng hai fbm lệch pha, `amt` là biên độ (đơn vị P). Mép SDF sau đó tự rách như mực loang. */
 const warp = (p: N, seed: N, amt: N): N => {
@@ -51,7 +108,7 @@ export function shArcNodes(U: FxUniforms): { color: N; opacity: N } {
   const head = min(float(1.08), k.div(0.3).mul(1.08));
   const reveal = float(1).sub(smoothstep(head.sub(0.08), head, s));
   // Vân cọ khô: sợi dọc theo nét (nhiễu kéo dài theo s, dày theo q.y), đứt nhiều dần về cuối nhát; luôn chừa vài khe giấy.
-  const bristle = vnoise(vec2(s.mul(3).add(seed), q.y.mul(70)));
+  const bristle = nt(vec2(s.mul(0.32).add(seed.mul(0.17)), q.y.mul(1.4).add(seed.mul(0.31)))).g;
   const streak = vnoise(vec2(s.mul(1.3).sub(seed), q.y.mul(16)));
   const dryK = smoothstep(0.05, 1, s).mul(0.7).add(0.26);
   const dry = float(1).sub(dryK.mul(smoothstep(0.36, 0.7, bristle.mul(0.6).add(streak.mul(0.4)))));

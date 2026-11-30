@@ -11,6 +11,39 @@ const arc = (o) => sh('sh_arc', o);
 const ring = (o) => sh('sh_ring', { billboard: false, rot: [0, 0, 0], offset: [0, 0.3, 0], at: 'target', ...o });
 const bolt = (o) => sh('sh_bolt', { billboard: true, at: 'target', ...o });
 
+
+// ---- Bộ chuyển tự động (nhóm Lôi/Đao/Kiếm...): mỗi mesh vẽ tay -> hình shader; sprite loang lớn/nứt/hiện thân GIỮ NGUYÊN ----
+const KEEP_SPRITE = /^tm_(crack|cleft|tear|poly|ink|stain|seal|fig)/; // nứt đất, giấy xé, hiện thân...: giữ sprite Codex
+/** Đổi một mesh vẽ tay thành hình shader tương đương; trả null nếu giữ nguyên. */
+function convertOne(e, mode) {
+  if (e.type !== 'mesh') return null;
+  const base = { ...e };
+  delete base.sprite;
+  delete base.shape;
+  delete base.rev;
+  const s0 = Array.isArray(e.scale) ? e.scale[0] : (e.scale ?? 1);
+  const sT = e.scaleTo === undefined ? undefined : Array.isArray(e.scaleTo) ? e.scaleTo[0] : e.scaleTo;
+  const k = (v, f) => (v === undefined ? undefined : Math.round(v * f * 100) / 100);
+  if (e.shape === 'brush_arc') return sh('sh_arc', { ...base, scale: k(s0, 0.62), scaleTo: k(sT, 0.62), seed: seed++ });
+  if (e.shape === 'brush') {
+    // nét thẳng nằm đất (đã quay theo rot[1]) -> cung rất thoải
+    const len = Array.isArray(e.scale) ? e.scale[2] : s0;
+    return sh('sh_arc', { ...base, scale: k(len, 0.55), scaleTo: undefined, seed: seed++ });
+  }
+  if (e.shape === 'sprite' && /^tm_brush/.test(e.sprite ?? '')) {
+    if (!e.billboard) return sh('sh_arc', { ...base, scale: k(s0 * 1.4, 0.62), scaleTo: undefined, seed: seed++ });
+    // nét đứng/chéo quay mặt camera -> tia (đường gấp khúc): rộng ~0,6, dài ~1,5 lần nửa cạnh sprite
+    return sh(mode === 'streak' ? 'sh_bolt' : 'sh_bolt', { ...base, scale: [k(s0, 0.85), k(s0, 1.5), 1], alpha: Math.min(1, (e.alpha ?? 0.9) * 1.25), scaleTo: sT === undefined ? undefined : [k(sT, 0.6), k(sT, 1.5), 1], seed: seed++ });
+  }
+  return null; // burst, tm_crack..., sprite khác: giữ
+}
+function convertList(list, mode) {
+  return list.map((e) => (KEEP_SPRITE.test(e.sprite ?? '') ? e : (convertOne(e, mode) ?? e)));
+}
+function auto(mode) {
+  return { auto: true, mode };
+}
+
 const SPEC = {
   // Kiếm Khí Trảm: một nhát cung quét theo đường bay tới mục tiêu: lớp mực nền + lớp màu, nhát dọn đường mờ, loang chạm.
   skl_kiem_khi_tram: () => ({
@@ -45,12 +78,24 @@ const SPEC = {
   }),
 };
 
+for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
+
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
 for (const id of ids) {
   if (!SPEC[id]) throw new Error(`chưa có công thức cho ${id}`);
   seed = 3000;
   const base = JSON.parse(fs.readFileSync(`packages/content/data/fx/${id}.json`, 'utf8'));
   const add = SPEC[id]();
+  if (add.auto) {
+    const conv = (list) => convertList(list, add.mode);
+    const out = { ...base, skill: `${id}__sh`, events: conv(base.events) };
+    delete out.replaces;
+    if (base.variants) out.variants = Object.fromEntries(Object.entries(base.variants).map(([k, v]) => [k, conv(v)]));
+    if (base.combo) out.combo = Object.fromEntries(Object.entries(base.combo).map(([k, v]) => [k, conv(v)]));
+    fs.writeFileSync(`packages/content/data/fx/${id}__sh.json`, JSON.stringify(out, null, 2) + '\n');
+    console.log(`${id}__sh (auto): ${out.events.length} sự kiện`);
+    continue;
+  }
   const out = { ...base, skill: `${id}__sh`, events: [...base.events.filter((e) => !isHand(e)), ...add.events] };
   delete out.replaces; // bản thử chỉ phát qua `?fxsh=1` (skillFx) hoặc labFx; không tranh chỗ `replaces` của bản chính
   if (base.variants) out.variants = Object.fromEntries(Object.entries(base.variants).map(([k, v]) => [k, [...v.filter((e) => !isHand(e)), ...(add.variants?.[k] ?? [])]]));

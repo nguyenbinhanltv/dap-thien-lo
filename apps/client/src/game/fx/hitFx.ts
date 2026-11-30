@@ -79,7 +79,8 @@ export class HitFx {
   ) {}
 
   private ok(key: string, v: HitPoint, gap: number, mine: boolean, force: boolean): FxTimeline | undefined {
-    const tl = FX_TIMELINE.get(key);
+    // `?fxsh=1`: pilot shader-first dùng bản `<key>__sh` nếu có.
+    const tl = (FLAGS.fxsh ? FX_TIMELINE.get(key + '__sh') : undefined) ?? FX_TIMELINE.get(key);
     if (!tl) return undefined;
     if (force) return tl;
     if (this.lab) return undefined;

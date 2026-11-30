@@ -2,7 +2,8 @@
 import { chromium, type Browser, type Page } from 'playwright';
 import './window';
 
-export const CHROME_ARGS = ['--mute-audio', '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist'];
+/** `NOVSYNC=1`: tắt giới hạn khung/vsync để thời gian khung phản ánh tải GPU/CPU thật (đo VFX), không bị khóa ở nhịp màn hình. */
+export const CHROME_ARGS = ['--mute-audio', '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.env.NOVSYNC === '1' ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])];
 
 /** Chrome cài sẵn (`channel`), không có thì lùi về Chromium của Playwright. `channel: 'chromium'` dùng thẳng bản Playwright. */
 export async function launchChrome(o: { channel?: string; headed?: boolean; args?: string[]; tag?: string } = {}): Promise<Browser> {
