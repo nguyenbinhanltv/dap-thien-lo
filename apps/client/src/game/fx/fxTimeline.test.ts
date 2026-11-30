@@ -207,7 +207,7 @@ describe('V4: pháp tướng', () => {
             e.shape === 'dragon_sword' ||
             e.shape === 'card' ||
             ((id === 'skl_van_kiem_quy_tong' || id === 'skl_hoi_thien_dan_lo') && (e.shape === 'brush' || e.shape === 'brush_arc')) ||
-            (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
+            (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|tm_poly|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
       );
       expect(big.length).toBeGreaterThan(0);
       for (const e of big) if (e.type === 'mesh') expect(e.erodeFrom ?? 0.5).toBeLessThan(0.9);
@@ -426,10 +426,10 @@ describe('VS-1 Hộ pháp: 10 chiêu làm lại (đồng/nâu/đá, mỗi chiêu
       fxEventsFor(FX_TIMELINE.get(id)!, -1).some(
         (e) => e.type === 'mesh' && e.shape === 'sprite' && sprites.includes(String((e as { sprite?: string }).sprite)) && e.dur >= 1,
       );
-    expect(stay('skl_tran_son_an', ['hp_fieldcracks'])).toBe(true);
-    expect(stay('skl_kim_chung_tran', ['hp_bell'])).toBe(true);
+    expect(stay('skl_tran_son_an', ['hp_fieldcracks', 'tm_poly'])).toBe(true);
+    expect(stay('skl_kim_chung_tran', ['hp_bell', 'tm_poly'])).toBe(true);
     expect(stay('skl_son_nhac_hoa_than', ['hp_peaks'])).toBe(true);
-    expect(stay('skl_kim_cuong_bat_hoai', ['hp_crystal'])).toBe(true);
+    expect(stay('skl_kim_cuong_bat_hoai', ['hp_crystal', 'tm_poly'])).toBe(true);
     expect(stay('skl_thien_kim_phap_tuong', ['hp_guardian'])).toBe(true);
     expect(stay('skl_anh_thiet_than', ['hp_armor'])).toBe(true);
     expect(stay('skl_thuan_di_ho_the', ['hp_shield'])).toBe(true);
