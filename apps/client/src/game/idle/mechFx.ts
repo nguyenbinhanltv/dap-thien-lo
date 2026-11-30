@@ -128,6 +128,21 @@ export interface Held {
   actor: FxCaster;
   /** Lệch so với chủ (vòng quanh hiện thân); null = đứng yên tại chỗ dựng (trận). */
   off: { r: number; a0: number } | null;
+  /** Để lặp (timeline chỉ phát một lượt ≤ vài giây, chiêu kéo dài 8–12 s): timeline + bảng màu + chu kỳ (giây thật) + tuổi lượt hiện tại. */
+  timeline: FxTimeline;
+  palette: string;
+  period: number;
+  age: number;
+}
+
+/** Chu kỳ lặp của một timeline kéo dài: mốc kết thúc muộn nhất của hình/hạt (t + dur), kẹp [0,8; 3,6] giây. */
+export function loopPeriod(tl: FxTimeline): number {
+  let end = 0;
+  for (const e of tl.events) {
+    const x = e as { type: string; t?: number; dur?: number; life?: number };
+    if (x.type === 'mesh' || x.type === 'decal') end = Math.max(end, (x.t ?? 0) + (x.dur ?? 0));
+  }
+  return Math.min(3.6, Math.max(0.8, end));
 }
 
 /** Bật một timeline kéo dài tại (x, y mặt đất, z); undefined khi chưa có timeline (bên gọi lùi về nhịp chớp cũ). */
@@ -135,7 +150,7 @@ export function holdFx(runner: FxRunner, key: string, at: { x: number; y: number
   const timeline = lookupFx(key);
   if (!timeline) return undefined;
   const actor: FxCaster = { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} };
-  return { sid: runner.startAt(timeline, { actor, palette, tgt: null, mul: 1 }), actor, off };
+  return { sid: runner.startAt(timeline, { actor, palette, tgt: null, mul: 1 }), actor, off, timeline, palette, period: loopPeriod(timeline), age: 0 };
 }
 
 /** Phát chớp của chiêu kéo dài tại (x, y mặt đất, z); `palette` là khóa công pháp của người ra chiêu. `key` ghi đè khóa timeline (nhịp phát tác kiểu mới). */

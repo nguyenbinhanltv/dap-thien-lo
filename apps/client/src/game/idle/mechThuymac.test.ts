@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL } from '@dtl/content';
 import { fxDrawCount, fxEventsFor, fxParticleCount, validateFxTimeline } from '@dtl/shared';
-import { lookupFx, mechSpec } from './mechFx';
+import { holdFx, loopPeriod, lookupFx, mechSpec, stanceFxKey, summonFxKey } from './mechFx';
 
 // Cơ chế Ải Chủ kiểu Thủy Mặc (P1c): fx_mech_* do tools/vfx-forge/mech-thuymac.mjs sinh; mechFx.ts ưu tiên chúng hơn mon_idle_*.
 const KINDS = ['summon', 'buff_purge', 'enrage_dmg', 'shield', 'heal'] as const;
@@ -34,5 +34,23 @@ describe('fx_mech_* Thủy Mặc', () => {
   it('buff_purge hướng tới người chơi', () => {
     expect(mechSpec('buff_purge')?.toward).toBe(true);
     expect(mechSpec('summon')?.toward).toBe(false);
+  });
+
+  it('tư thế/hiện thân cận chiến: có timeline, hợp lệ, trong ngân sách, chu kỳ lặp 0,8–3,6 s; holdFx mang chu kỳ để sân khấu lặp', () => {
+    const keys = [stanceFxKey('kiem_tu'), stanceFxKey('dao_tu'), stanceFxKey('the_tu'), stanceFxKey('co_than'), summonFxKey('skl_kiem_dan_ban_menh')];
+    for (const k of keys) {
+      const tl = lookupFx(k)!;
+      expect(tl, k).toBeDefined();
+      expect(validateFxTimeline(tl, (x) => SKILL.has(x) || x === k), k).toEqual([]);
+      expect(fxDrawCount(fxEventsFor(tl, -1)), k).toBeLessThanOrEqual(12);
+      const p = loopPeriod(tl);
+      expect(p, k).toBeGreaterThanOrEqual(0.8);
+      expect(p, k).toBeLessThanOrEqual(3.6);
+      const calls: unknown[] = [];
+      const runner = { startAt: (...a: unknown[]) => (calls.push(a), 'sid') } as never;
+      const h = holdFx(runner, k, { x: 0, y: 0, z: 0, yaw: 0 }, 'p')!;
+      expect([h.period, h.age, h.palette]).toEqual([p, 0, 'p']);
+      expect(h.timeline.skill).toBe(k);
+    }
   });
 });

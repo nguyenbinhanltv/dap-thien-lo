@@ -1,0 +1,136 @@
+{
+  "skill": "fx_stance_kiem_tu",
+  "trigger": "fx",
+  "fxKind": "~stance_kiem_tu",
+  "palette": "lac_kiem_quyet",
+  "events": [
+    {
+      "type": "mesh",
+      "shape": "brush_arc",
+      "t": 0,
+      "dur": 1.7,
+      "at": "self",
+      "sweep": 0.18,
+      "erodeFrom": 0.7,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.72,
+      "tier": 0,
+      "seed": 1000,
+      "sprite": "tm_brush_1",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "spin": 170,
+      "scale": 3.4
+    },
+    {
+      "type": "mesh",
+      "shape": "brush_arc",
+      "t": 0.05,
+      "dur": 1.65,
+      "at": "self",
+      "sweep": 0.18,
+      "erodeFrom": 0.7,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.72,
+      "tier": 0,
+      "seed": 1001,
+      "sprite": "tm_brush_4",
+      "offset": [
+        0,
+        0.4,
+        0
+      ],
+      "rot": [
+        0,
+        120,
+        0
+      ],
+      "spin": -170,
+      "scale": 3.4
+    },
+    {
+      "type": "mesh",
+      "shape": "brush_arc",
+      "t": 0.1,
+      "dur": 1.5999999999999999,
+      "at": "self",
+      "sweep": 0.18,
+      "erodeFrom": 0.7,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.72,
+      "tier": 1,
+      "seed": 1002,
+      "sprite": "tm_brush_1",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "rot": [
+        0,
+        240,
+        0
+      ],
+      "spin": 170,
+      "scale": 3.4
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 1.7,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        239
+      ],
+      "scale": 1.8,
+      "scaleTo": 2.25,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.25,
+      "tier": 0,
+      "seed": 1003
+    },
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": 0.1,
+      "n": 5,
+      "speed": 1.8,
+      "spread": 1,
+      "life": 1.1,
+      "size": 0.045,
+      "at": "self",
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "tone": "accent",
+      "grav": 1.5,
+      "tier": 1
+    }
+  ]
+}
