@@ -14,7 +14,7 @@ const isTm = (e: { type: string; shape?: string; sprite?: string }): boolean =>
   e.type === 'mesh' && (e.shape === 'brush' || e.shape === 'brush_arc' || /^tm_/.test(e.sprite ?? ''));
 
 /** Chiêu còn timeline cũ / chưa có timeline: hạ dần về rỗng khi VFX làm xong (không được THÊM chiêu mới vào đây). */
-const KNOWN_GAPS = new Set(['skl_hoa_hinh', 'skl_hinh_chan']);
+const KNOWN_GAPS = new Set<string>([]);
 
 function idleSkills(): string[] {
   const out = new Set<string>();

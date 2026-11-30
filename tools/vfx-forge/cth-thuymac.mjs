@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // VFX Thủy Mặc — Cổ Thần (CẬN CHIẾN nặng, concept `concept_co_than_v01`): đá xám + kim tuyến, bụi cuộn xoáy quanh thân, đĩa đất nứt có mép kim tuyến, quyền nện đá vỡ.
 //   fx_basic_co_than, skl_huyet_cu_ho (khe 1, hộ), skl_thai_co_quyen (khe 3), skl_co_than_nhat_kich (ult).
-//   KHÔNG dựng skl_hoa_hinh (giữ khoảnh khắc Cổ Thần khổng lồ, có test riêng) và skl_hinh_chan (chiêu của tư thế mượn hình chiêu nền: cothanFx.test cấm có timeline riêng).
+//   skl_hoa_hinh: GIỮ khoảnh khắc Cổ Thần khổng lồ (thẻ colossus, shock_cone, slowmo: có test riêng), chỉ THÊM lớp nét cọ/đĩa nứt/kim tuyến (`KEEP`: không xóa mesh cũ).
+//   skl_hinh_chan (chiêu tư thế, khe 2): quyền chấn đá xoáy bụi + đĩa nứt + vẩy mực (timeline riêng, không `replaces`).
 // Chạy lại an toàn. Dùng: node tools/vfx-forge/cth-thuymac.mjs [id...]
 import fs from 'node:fs';
 import { brushStroke, coreFlash, goldFleck, groundSprite, inkBloom, resetSeed, splatter, standSprite } from './recipes-thuymac.mjs';
@@ -62,7 +63,31 @@ const SPEC = {
     goldFleck({ t: 0.03, offset: [0, 1.3, 0], n: 22, speed: 5, life: 0.8, size: 0.04 }),
     inkBloom({ t: 0.26, r: 2, alpha: 0.2, dur: 1 }),
   ],
+  // Hóa Hình (tư thế 12 s, khe 0): bụi cuộn xoáy quanh người + đĩa nứt kim tuyến dưới chân; bóng Cổ Thần cũ giữ nguyên.
+  skl_hoa_hinh: () => [
+    ...swirl({ t: -0.3, r: 4.2, alpha: 0.75 }),
+    groundSprite('tm_crack_net', { t: 0.02, dur: 1.8, at: 'self', offset: [0, 0.3, 0], size: 6.5, alpha: 0.5, tone: 'shadow', yaw: 20, erodeFrom: 0.5 }),
+    groundSprite('tm_crack_net', { t: 0.03, dur: 1.8, at: 'self', offset: [0, 0.38, 0], size: 4.2, alpha: 0.4, tone: 'accent', yaw: 20, erodeFrom: 0.55 }),
+    groundSprite('tm_tear', { t: 0.04, dur: 1.5, at: 'self', offset: [0, 0.34, 0], size: 6, alpha: 0.5, tone: 'body', yaw: 60 }),
+    standSprite('tm_poly', { t: 0.1, dur: 1.4, at: 'self', offset: [0, 1.4, 0.4], size: 4.2, alpha: 0.7, erodeFrom: 0.5, tone: 'accent' }),
+    coreFlash({ t: 0.03, at: 'self', offset: [0, 1.3, 0], scale: 2 }),
+    inkBloom({ t: 0.05, at: 'self', offset: [0, 0.2, 0], r: 2.4, alpha: 0.3 }),
+    goldFleck({ t: 0.05, at: 'self', offset: [0, 0.6, 0], n: 14, speed: 3.5, life: 0.8 }),
+  ],
+  // Hình Chấn (tư thế, AoE bán kính 6 làm choáng 0,5 s): quyền đá nện, đĩa nứt lan, bụi xoáy.
+  skl_hinh_chan: () => [
+    ...swirl({ t: -0.28, r: 3.4, alpha: 0.65 }),
+    across(2, { len: 4, wid: 3, tilt: -10, t: -0.08, dur: 0.3, at: 'target', y: 1.3, sweep: 0.3, erodeFrom: 0.45, alpha: 0.96 }),
+    coreFlash({ t: 0.03, offset: [0, 1, 0], scale: 1.8 }),
+    ...disc({ t: 0.04, size: 7.5, lip: false }),
+    splatter({ t: 0, offset: [0, 0.9, 0], n: 22, speed: 6 }),
+    goldFleck({ t: 0.03, offset: [0, 1, 0], n: 10 }),
+    inkBloom({ t: 0.28, r: 1.5, alpha: 0.2, dur: 0.8 }),
+  ],
 };
+
+// Chiêu giữ nguyên sự kiện cũ (chỉ thêm lớp Thủy Mặc): bộ sinh chỉ xóa mesh do chính nó dựng (seed >= 1000).
+const KEEP = new Set(['skl_hoa_hinh']);
 
 const HEAD = {
   fx_basic_co_than: { trigger: 'fx', fxKind: '~basic_co_than' },
@@ -74,7 +99,9 @@ for (const id of ids) {
   resetSeed(1000);
   const p = `packages/content/data/fx/${id}.json`;
   const t = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { skill: id, ...(HEAD[id] ?? {}), events: [] };
-  t.events = t.events.filter(
+  // chạy lại an toàn: bỏ sự kiện do bộ sinh dựng lần trước (mesh seed >= 1000, hạt cũ)
+  if (KEEP.has(id)) t.events = t.events.filter((e) => !(e.type === 'mesh' && (e.seed ?? 0) >= 1000) && !(e.type === 'particles' && (e.grav === 9 || e.grav === 1.5)));
+  else t.events = t.events.filter(
     (e) =>
       e.type !== 'mesh' &&
       !(e.type === 'decal' && ['crack', 'scorch', 'rune'].includes(e.tex)) &&
