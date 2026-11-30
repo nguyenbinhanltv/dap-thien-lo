@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TM_DISSOLVE_MAX, TM_ELEM_ACCENT, tmAccentOf, tmDissolveOf, tmInkBand, tmRankOf } from './actorInk';
+import { TM_DISSOLVE_MAX, TM_ELEM_ACCENT, tmAccentOf, tmDissolveOf, tmInkBand, tmInkTone, tmRankOf } from './actorInk';
 
 describe('thuymac actorInk (mặc định thuymac)', () => {
   it('4 bậc mực: 0..3, tăng đơn điệu theo độ sáng', () => {
@@ -11,6 +11,17 @@ describe('thuymac actorInk (mặc định thuymac)', () => {
       expect(b).toBeGreaterThanOrEqual(prev);
       prev = b;
     }
+  });
+  it('hình khối theo ánh sáng: quái lông tối có mặt sáng lên bậc xám lục/loang, mặt khuất vẫn là mực, không thành giấy trắng', () => {
+    const dark = 0.05;
+    expect(tmInkBand(tmInkTone(dark, 0))).toBeLessThan(0.2);
+    const lit = tmInkBand(tmInkTone(dark, 1));
+    expect(lit).toBeGreaterThan(1.3);
+    expect(lit).toBeLessThan(2.6);
+    // lông sáng: hình khối chỉ làm sáng thêm, không làm tối
+    for (const f of [0, 0.5, 1]) expect(tmInkTone(0.9, f)).toBeGreaterThanOrEqual(tmInkTone(0.9, 0));
+    // đơn điệu theo ánh sáng
+    expect(tmInkTone(0.3, 0.8)).toBeGreaterThan(tmInkTone(0.3, 0.2));
   });
   it('sắc nhấn theo hệ, không đỏ/cam, hệ lạ = xám lục', () => {
     for (const hex of Object.values(TM_ELEM_ACCENT)) {
