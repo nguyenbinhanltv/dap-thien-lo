@@ -13,7 +13,7 @@ describe('Environment: preset Cực cao', () => {
     expect(env.cloudSea.layers).toBe(3);
     env.setLevel('van_hai', { clouds: true });
     expect(env.cloudSea.layers).toBe(3);
-    env.setLevel('dien_vo', { clouds: true });
+    env.setLevel('dien_vo_v2', { clouds: true });
     expect(env.cloudSea.layers).toBe(3);
   });
   it('Thấp 1 lớp, Vừa 2 lớp; đổi level ở Vừa không đổi mức', () => {

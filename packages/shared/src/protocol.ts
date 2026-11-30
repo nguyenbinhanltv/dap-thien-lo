@@ -8,7 +8,7 @@ import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
 export const PROTOCOL_VERSION = 1;
 export const ROOM_DUNGEON = 'dungeon';
 /** Room Sandbox (Diễn Võ Trường, level `dien_vo`): cửa vào duy nhất của game ngoài `?game=idle`, tài khoản thử/GM vào thẳng (X3). */
-export const ROOM_SANDBOX = 'dungeon-dien_vo';
+export const ROOM_SANDBOX = 'dungeon-dien_vo_v2';
 
 /** Tên room của level Sandbox/bí cảnh: `dungeon-<id>` (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
 export function dungeonRoomName(levelId: string): string {

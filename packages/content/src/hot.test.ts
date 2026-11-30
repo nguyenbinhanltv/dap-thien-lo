@@ -13,7 +13,7 @@ describe('nạp lại dữ liệu tức thì (@dtl/content/hot)', () => {
     expect(hotKind('packages/content/data/i18n/vi.ui.json')).toBe('i18n');
     expect(hotKind(HOT_LAYOUT_PATH)).toBe('layout');
     // Dữ liệu luật chơi và phần thưởng KHÔNG nạp lại tức thì.
-    for (const f of ['loot.json', 'skills.json', 'monsters.json', 'items.json', 'levels/dien_vo.json', 'fx/../loot.json', 'fx/a/b.json'])
+    for (const f of ['loot.json', 'skills.json', 'monsters.json', 'items.json', 'levels/dien_vo_v2.json', 'fx/../loot.json', 'fx/a/b.json'])
       expect(hotKind('packages/content/data/' + f), f).toBeNull();
     expect(hotKind('apps/server/src/config.ts')).toBeNull();
     expect(applyHotData('packages/content/data/loot.json', {}).ok).toBe(false);

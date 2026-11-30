@@ -1,6 +1,6 @@
 // Báo cáo bố cục bản đồ (M-1): diện tích vùng, mật độ quái, khoảng cách giữa các vùng, độ phủ của bãi quái, quét chỗ kẹt.
 // Chạy: pnpm map:report [--level <id>] [--json out.json] [--png out.png] [--seed N]
-//   --level: level cần đo (mặc định dien_vo); địa hình, collider, vùng chơi lấy theo level (`terrainOf`). Mục khoảng cách tới tông môn/cổng/Kiếm Trủng chỉ có nghĩa với Vân Lam.
+//   --level: level cần đo (mặc định dien_vo_v2); địa hình, collider, vùng chơi lấy theo level (`terrainOf`). Mục khoảng cách tới tông môn/cổng/Kiếm Trủng chỉ có nghĩa với Vân Lam.
 //   --png: ảnh nhìn từ trên xuống (bóng đổ địa hình, nước, ranh vùng, bãi quái) để làm ảnh trước/sau.
 // Hàm thuần theo dữ liệu level + địa hình dùng chung với client/server, nên số đo khớp cái người chơi gặp.
 
@@ -35,7 +35,7 @@ const SEED = Number(opt('--seed') ?? 1);
 /** pnpm chạy trong packages/content; đường dẫn tương đối tính từ nơi gõ lệnh. */
 const abs = (p: string) => path.resolve(process.env.INIT_CWD ?? process.cwd(), p);
 
-const LEVEL_ID = opt('--level') ?? 'dien_vo';
+const LEVEL_ID = opt('--level') ?? 'dien_vo_v2';
 const level = ensureLevel(LEVEL_ID);
 if (!level) throw new Error(`map:report: không có level ${LEVEL_ID} (có: ${[...Object.keys(LEVELS), FIXTURE_ID].join(', ')})`);
 const terrain = terrainOf(level);

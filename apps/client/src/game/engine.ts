@@ -881,7 +881,7 @@ export class Game {
     return levelId();
   }
   /** Level của room lúc dựng lần đầu. */
-  initLevel = 'dien_vo';
+  initLevel = 'dien_vo_v2';
   levelSeq = 0;
   /** Các lớp đặc thù level (halo đèn…) đã dựng, để `unloadLevel` gỡ đúng. */
   levelObjs: THREE.Object3D[] = [];
@@ -1837,7 +1837,7 @@ export class Game {
       /* room đã đóng sẵn */
     }
     if (Game.current === this) Game.current = null;
-    setActiveLevel('dien_vo');
+    setActiveLevel('dien_vo_v2');
   }
 }
 

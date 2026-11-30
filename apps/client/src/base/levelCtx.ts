@@ -5,10 +5,10 @@ import { ensureTestLevel, TEST_ASSETS, TEST_LEVEL } from './testLevel';
 /**
  * Level đang hiển thị ở client (E1-D). Mọi code client hỏi độ cao/biome qua các hàm dưới (thay cho `heightAt` Vân Lam của shared),
  * nên khi `Game.enterLevel` đổi level thì địa hình, nhạc, bước chân, VFX… đổi theo mà không phải truyền địa hình qua từng hàm.
- * Hàm bọc chỉ thêm một lần gọi con trỏ; mặc định là Đài Thí Luyện (`dien_vo`).
+ * Hàm bọc chỉ thêm một lần gọi con trỏ; mặc định là Đài Thí Luyện (`dien_vo_v2`).
  */
-let curId = 'dien_vo';
-let cur: Terrain = terrainOf('dien_vo');
+let curId = 'dien_vo_v2';
+let cur: Terrain = terrainOf('dien_vo_v2');
 
 export function levelId(): string {
   return curId;

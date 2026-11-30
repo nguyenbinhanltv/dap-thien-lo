@@ -332,7 +332,7 @@ export const useUI = create<UIState>(() => ({
   needName: false,
   nameError: '',
   room: '',
-  level: 'dien_vo',
+  level: 'dien_vo_v2',
   dev: false,
   char: null,
   inv: [],

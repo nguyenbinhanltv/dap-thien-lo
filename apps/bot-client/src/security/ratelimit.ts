@@ -12,7 +12,7 @@ export async function runRatelimit(_ctx: Ctx): Promise<void> {
     for (let batch = 0; batch < 10 && !limited; batch++) {
       const rs = await Promise.all(
         Array.from({ length: 20 }, () =>
-          fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo', {
+          fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo_v2', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-forwarded-for': `203.0.113.${1 + (sent++ % 250)}` },
             body: '{}',

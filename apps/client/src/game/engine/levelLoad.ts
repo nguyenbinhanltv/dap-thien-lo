@@ -32,7 +32,6 @@ import { Terrain } from '../world/terrain';
 import { loadGroundTextures, resolveGroundSet } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
 import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
-import { DienVoRoom } from '../world/dienVoRoom';
 import { DienVoRoomV2 } from '../world/dienVoRoomV2';
 import { resetDv2Light } from '../world/dv2Light';
 import { LANTERN_LIGHT, QUALITY, isWebGPU } from './common';
@@ -198,16 +197,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
     eng.scene.add(eng.vdWonders.group);
     resetDv2Light();
     if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE);
-  }
-  if (id === 'dien_vo') {
-    // Diễn Võ Trường (phòng tập GM): sàn đá đều màu có ranh và tên sáu khu (dùng chung ô `vdWonders` để dọn).
-    eng.vdWonders = new DienVoRoom({
-      heightAt: (x, z) => heightAt(x, z),
-      zoneName: (z) => t('dienvo.zone.' + z),
-      font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
-    });
-    eng.scene.add(eng.vdWonders.group);
-    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc (mood ban ngày ở `moodOf`), kèm preset hậu kỳ của nó
   }
 }
 

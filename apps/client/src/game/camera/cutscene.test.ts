@@ -14,7 +14,7 @@ import {
   type Vec3,
 } from './cutscene';
 
-const groundAt = terrainOf('dien_vo').groundAt;
+const groundAt = terrainOf('dien_vo_v2').groundAt;
 
 const END_P: Vec3 = { x: 2048, y: 156.4, z: 2100 };
 const END_L: Vec3 = { x: 2048, y: 151.6, z: 2088 };

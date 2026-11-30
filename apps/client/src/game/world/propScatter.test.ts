@@ -5,10 +5,10 @@ import { PROP_CFG } from './props';
 
 // Bố cục prop Vân Lam (rải tự động, kiếm gãy Kiếm Trủng, đèn tông môn) đã gỡ ở X5b; còn danh sách prop điểm nhấn theo level.
 describe('bố cục prop theo level', () => {
-  const all = allProps('dien_vo');
+  const all = allProps('dien_vo_v2');
 
   it('xác định: gọi lại trả cùng danh sách, mọi số hữu hạn', () => {
-    expect(allProps('dien_vo')).toBe(all);
+    expect(allProps('dien_vo_v2')).toBe(all);
     for (const p of all) expect([p.x, p.y, p.z, p.yaw, p.s].every(Number.isFinite)).toBe(true);
   });
 

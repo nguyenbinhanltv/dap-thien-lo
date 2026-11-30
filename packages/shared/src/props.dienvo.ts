@@ -1,5 +1,6 @@
 // Diễn Võ Trường (phòng tập GM, level `dien_vo`): sáu khu và đạo cụ. Dùng chung client (vẽ sàn, biển tên) và server (xếp quái gọi ra, va chạm).
 // Sàn vuông 48 × 48 m quanh tâm (1300, 985); +z là phía cửa ra.
+import type { Dv2ZoneId } from './props.dienvo.v2';
 import type { HandProp } from './props.types';
 import layoutJson from './props.dienvo.layout.json';
 
@@ -69,7 +70,7 @@ export function dienVoStandAt(id: DienVoZoneId): { x: number; z: number } {
  */
 export interface LabScene {
   id: string;
-  at: DienVoZoneId;
+  at: Dv2ZoneId;
   /** Công pháp và cấp của nhân vật thử. */
   method: string;
   level: number;

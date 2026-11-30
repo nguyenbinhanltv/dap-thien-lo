@@ -34,7 +34,7 @@ export interface LoginOptions {
  */
 export function levelOfRoom(room: string): string {
   const id = room.replace(/^dungeon-/, '');
-  return id !== room && knownLevel(id) ? id : 'dien_vo';
+  return id !== room && knownLevel(id) ? id : 'dien_vo_v2';
 }
 export function levelOfInit(init: InitMsg): string {
   return levelOfRoom(init.room);

@@ -94,7 +94,7 @@ describe('kênh GM có cấu trúc: chạy lệnh', () => {
     expect(pre.st!.method).toBe('thanh_moc_dan_kinh');
     expect(Object.keys(pre.st!.branches)).toEqual(['16']);
 
-    const b = setup(true, 'dien_vo');
+    const b = setup(true, 'dien_vo_v2');
     const boss = b.run('boss', 'boss_han_giao', '15')!;
     expect(boss.ok).toBe(true);
     expect(boss.d).toMatchObject({ def: 'boss_han_giao', level: 15, phases: 2 });
@@ -119,7 +119,7 @@ describe('kênh GM có cấu trúc: chạy lệnh', () => {
 
 describe('kênh GM có cấu trúc: trạng thái', () => {
   it('phản ánh công tắc và quái gọi bằng lệnh', () => {
-    const { ask, run } = setup(true, 'dien_vo');
+    const { ask, run } = setup(true, 'dien_vo_v2');
     const st0 = (ask({ q: 'state' })!.d as GmState);
     expect(st0).toMatchObject({ god: false, free: false, freeze: false, lockhp: false, phaseLock: false, dummy: false, meter: false, loop: null, spawned: [] });
     expect(st0.practice).toBe(true);

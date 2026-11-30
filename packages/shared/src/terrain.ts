@@ -341,7 +341,6 @@ export function registerTerrain(def: TerrainDef): Terrain {
  * Level có hình va chạm riêng (khóa theo levelId, `collisionOf`), KHÔNG dùng vòng tròn `colliders` của địa hình gốc: `terrainOf` trả bản sao nông bỏ vòng tròn.
  */
 const OWN_COLLIDERS = new Set([
-  'dien_vo',
   'dien_vo_v2',
   'do_kiep',
   'gioi_tri',

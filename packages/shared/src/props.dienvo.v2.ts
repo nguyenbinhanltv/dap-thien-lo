@@ -7,8 +7,8 @@ import type { Shape } from './collision';
 import { DIEN_VO_CENTER } from './props.dienvo';
 
 export const DIEN_VO_V2_LEVEL = 'dien_vo_v2';
-/** Level là phòng tập GM (Sandbox cũ `dien_vo` hoặc Sandbox v2). */
-export const isPracticeRoom = (id: string): boolean => id === 'dien_vo' || id === DIEN_VO_V2_LEVEL;
+/** Level là phòng tập GM (Sandbox v2). */
+export const isPracticeRoom = (id: string): boolean => id === DIEN_VO_V2_LEVEL;
 /** Nửa cạnh sàn v2 (m): 56 × 56. */
 export const DV2_HALF = 28;
 export const DV2_CENTER = DIEN_VO_CENTER;
