@@ -294,7 +294,7 @@ describe('kết nối lại', () => {
 
 describe('migration DB v4 → v5', () => {
   it('thêm cột locked, giữ đồ ở ô 0–29, ô khóa mặc định mở', () => {
-    expect(DATA_VERSION).toBe(8);
+    expect(DATA_VERSION).toBe(9);
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dtl-tda-')), 'v4.db');
     const a = openDb(file);
     a.sqlite.exec(
