@@ -35,7 +35,7 @@ export class DungeonRoom extends GameRoom {
 
   simOptions(): SimOptions {
     const d = this.def;
-    return { levelId: this.levelId, roomName: dungeonRoomName(this.levelId), spawn: d.spawn, respawn: d.spawn, persistPosition: false };
+    return { levelId: this.levelId, roomName: dungeonRoomName(this.levelId), spawn: d.spawn, respawn: d.spawn, persistPosition: false, profile: d.practice ? 'sandbox' : 'full' };
   }
 
   override onCreate(options: unknown): void {
