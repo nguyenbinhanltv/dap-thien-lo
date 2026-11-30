@@ -4,7 +4,7 @@
 //   fx_basic_dao_tu (đòn thường), skl_bao_nhan (khe 2), skl_hoanh_dao (khe 1), skl_doan_luu (khe 3), skl_liet_dia_tram (khe 0, AoE), skl_tram_son_dao (ult).
 // Chạy lại an toàn (bỏ mesh, decal crack/scorch/rune, hạt do recipes sinh). Dùng: node tools/vfx-forge/dao-thuymac.mjs [id...]
 import fs from 'node:fs';
-import { brushStroke, brushTriplet, coreFlash, goldFleck, groundSprite, inkBloom, resetSeed, splatter } from './recipes-thuymac.mjs';
+import { brushStroke, brushTriplet, coreFlash, goldFleck, groundSprite, inkBloom, resetSeed, splatter, standSprite } from './recipes-thuymac.mjs';
 
 const BW = 0.5; // BRUSH_WIDTH
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -45,31 +45,32 @@ const SPEC = {
     goldFleck({ t: 0.02, offset: [0, 1.1, 0], n: 5 }),
     inkBloom({ t: 0.16, r: 1, alpha: 0.28 }),
   ],
-  // Liệt Địa Trảm (AoE): nhát bổ ngang, đất nứt tỏa thành các nét cọ nằm đất + vòng giấy xé.
-  skl_liet_dia_tram: () => {
-    const ev = [
-      across(2, { len: 6, wid: 3.6, tilt: -8, t: -0.15, dur: 0.32, at: 'target', y: 1.4, sweep: 0.3, erodeFrom: 0.45, alpha: 0.98 }),
-      coreFlash({ t: 0.03, offset: [0, 1.2, 0], scale: 1.8 }),
-    ];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * 360 + 15;
-      ev.push(tline(i % 2 ? 5 : 1, { len: 5, wid: 1.2, t: 0.04 + i * 0.01, dur: 0.7, at: 'target', offset: [0, 0.3, 0], rot: [0, a, 0], sweep: 0.3, erodeFrom: 0.5, alpha: 0.9, tone: i % 2 ? 'shadow' : 'body', tier: 1 }));
-    }
-    ev.push(...crack({ t: 0.04, size: 6, alpha: 0.6 }), splatter({ t: 0, offset: [0, 0.8, 0], n: 26, speed: 7 }), goldFleck({ t: 0.03, offset: [0, 1, 0], n: 10 }), inkBloom({ t: 0.3, r: 1.4, alpha: 0.2, dur: 0.8 }));
-    return ev;
-  },
-  // Trảm Sơn Đao (ult): vòng cung khổng lồ bổ ngang qua mục tiêu, đất nứt toác dài, giấy xé viền kim tuyến.
+  // Liệt Địa Trảm (AoE): nhát bổ ngang, đất nứt tỏa mạng nứt mực + đường kim tuyến, loang xám, giấy xé.
+  skl_liet_dia_tram: () => [
+    across(2, { len: 6, wid: 3.6, tilt: -8, t: -0.15, dur: 0.32, at: 'target', y: 1.4, sweep: 0.3, erodeFrom: 0.45, alpha: 0.98 }),
+    across(1, { len: 6, wid: 2.4, tilt: -8, t: -0.13, dur: 0.3, at: 'target', y: 1.3, sweep: 0.3, erodeFrom: 0.4, alpha: 0.9, tone: 'shadow', tier: 1 }),
+    coreFlash({ t: 0.03, offset: [0, 1.2, 0], scale: 1.8 }),
+    groundSprite('tm_crack_net', { t: 0.04, dur: 1.3, size: 6.2, alpha: 0.8, tone: 'shadow', yaw: 20, erodeFrom: 0.5 }),
+    groundSprite('tm_crack_net', { t: 0.06, dur: 1.3, size: 4.8, alpha: 0.85, tone: 'accent', yaw: 20, offset: [0, 0.4, 0], erodeFrom: 0.55 }),
+    ...crack({ t: 0.05, size: 5, alpha: 0.45 }),
+    splatter({ t: 0, offset: [0, 0.8, 0], n: 26, speed: 7 }),
+    goldFleck({ t: 0.03, offset: [0, 1, 0], n: 12 }),
+    inkBloom({ t: 0.3, r: 1.4, alpha: 0.2, dur: 0.8 }),
+  ],
+  // Trảm Sơn Đao (ult): vòng cung cọ ĐỨNG đậm bổ xuống (sprite cung quay mặt camera), đất toác dài viền kim tuyến, giấy xé bay.
   skl_tram_son_dao: () => [
-    brushStroke({ arc: true, sprite: 'tm_brush_4', t: -0.25, dur: 0.55, at: 'target', offset: [0, 1.6, -1.5], rot: [0, 0, 0], scale: 13, scaleTo: 15, alpha: 0.98, sweep: 0.45, erodeFrom: 0.55 }),
-    brushStroke({ arc: true, sprite: 'tm_brush_2', t: -0.2, dur: 0.5, at: 'target', offset: [0, 1.5, -1.5], rot: [0, 0, 0], scale: 12, scaleTo: 13.5, alpha: 0.9, sweep: 0.4, erodeFrom: 0.5, tone: 'shadow', tier: 1 }),
+    brushStroke({ arc: true, sprite: 'tm_brush_4', t: -0.25, dur: 0.5, at: 'target', offset: [0, 1.4, -1.5], rot: [0, 0, 0], scale: 10, scaleTo: 11.5, alpha: 0.8, sweep: 0.45, erodeFrom: 0.55, tone: 'shadow' }),
+    standSprite('tm_arc_v', { t: -0.15, dur: 0.75, at: 'target', offset: [-3.2, 3.4, -1.5], size: 8.4, sizeTo: 9.4, alpha: 0.95, erodeFrom: 0.45, tone: 'shadow' }),
+    standSprite('tm_arc_v', { t: -0.12, dur: 0.7, at: 'target', offset: [-2.8, 3.3, -1.5], size: 8, sizeTo: 9, alpha: 0.6, erodeFrom: 0.4, tone: 'body' }),
     coreFlash({ t: 0.03, offset: [0, 1.3, 0], scale: 2.8 }),
-    across(5, { len: 12, wid: 3.2, y: 0.3, dz: 0.5, t: 0.02, dur: 0.9, at: 'target', sweep: 0.3, erodeFrom: 0.55, alpha: 0.95, tone: 'shadow' }),
-    groundSprite('tm_tear', { t: 0.04, dur: 1.1, size: 7, alpha: 0.55, yaw: 15 }),
-    groundSprite('tm_tear', { t: 0.06, dur: 1.1, size: 4, alpha: 0.45, yaw: 120 }),
-    inkBloom({ t: 0.05, r: 1.8, alpha: 0.3 }),
-    inkBloom({ t: 0.22, r: 1.3, alpha: 0.16, dur: 1 }),
+    groundSprite('tm_cleft', { t: 0.04, dur: 1.4, size: 12, alpha: 0.95, tone: 'shadow', yaw: 0, offset: [0, 0.3, 0], erodeFrom: 0.5 }),
+    groundSprite('tm_cleft_edge', { t: 0.06, dur: 1.4, size: 12, alpha: 0.98, tone: 'accent', yaw: 0, offset: [0, 0.4, 0], erodeFrom: 0.55 }),
+    groundSprite('tm_crack_net', { t: 0.05, dur: 1.2, size: 7, alpha: 0.8, tone: 'shadow', yaw: 70, offset: [0, 0.35, 0], erodeFrom: 0.5 }),
+    groundSprite('tm_tear', { t: 0.06, dur: 1.1, size: 6, alpha: 0.5, yaw: 15 }),
+    inkBloom({ t: 0.08, r: 1.8, alpha: 0.28 }),
+    inkBloom({ t: 0.24, r: 1.3, alpha: 0.16, dur: 1 }),
     splatter({ t: 0, offset: [0, 1, 0], n: 40, speed: 8, life: 0.5, size: 0.09 }),
-    goldFleck({ t: 0.02, offset: [0, 1.4, 0], n: 18, speed: 5, life: 0.7, size: 0.035 }),
+    goldFleck({ t: 0.03, offset: [0, 1.4, 0], n: 22, speed: 5, life: 0.8, size: 0.04 }),
   ],
 };
 

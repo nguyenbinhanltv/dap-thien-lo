@@ -50,7 +50,7 @@ describe('VFX Lôi tu', () => {
           `${s.id} thiếu báo trước`,
         ).toBe(true);
       expect(
-        m.some((e) => (TM.has(s.id) ? e.shape === 'burst' : e.sprite === 'loi_flash') && Math.abs(e.t ?? 0) <= (TM.has(s.id) ? 0.25 : 0.05)),
+        m.some((e) => (TM.has(s.id) ? (e as { shape?: string }).shape === 'burst' : e.sprite === 'loi_flash') && Math.abs(e.t ?? 0) <= (TM.has(s.id) ? 0.25 : 0.05)),
         `${s.id} thiếu chớp`,
       ).toBe(true);
       expect(

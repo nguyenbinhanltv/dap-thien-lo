@@ -85,10 +85,12 @@ describe('nét cọ Thủy Mặc (brush)', () => {
     expect(shapeGeometry('brush')).not.toBe(shapeGeometry('brush_arc'));
   });
 
-  it('atlas `tm`: nét cọ ở ô 0–7, hình Vạn Kiếm ở ô 8–15, tia sét 16–19, lưới 4×5', () => {
-    expect(SPRITE_GROUPS.tm.cols * SPRITE_GROUPS.tm.rows).toBe(20);
+  it('atlas `tm`: nét cọ ở ô 0–7, hình Vạn Kiếm ở ô 8–15, tia sét 16–19, cận chiến 20–24, lưới 4×7', () => {
+    expect(SPRITE_GROUPS.tm.cols * SPRITE_GROUPS.tm.rows).toBe(28);
     expect(spriteCell('tm_bolt_v')).toEqual({ group: 'tm', idx: 16 });
     expect(spriteCell('tm_bolt_thin')).toEqual({ group: 'tm', idx: 19 });
+    expect(spriteCell('tm_arc_v')).toEqual({ group: 'tm', idx: 20 });
+    expect(spriteCell('tm_poly')).toEqual({ group: 'tm', idx: 24 });
     for (let i = 1; i <= 8; i++) expect(spriteCell(`tm_brush_${i}`)).toEqual({ group: 'tm', idx: i - 1 });
     expect(spriteCell('tm_sword')).toEqual({ group: 'tm', idx: 8 });
     expect(spriteCell('tm_swish')).toEqual({ group: 'tm', idx: 15 });
