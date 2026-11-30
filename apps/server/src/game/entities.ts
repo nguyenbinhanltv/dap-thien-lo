@@ -1,5 +1,5 @@
 // Kiểu thực thể của sim (R-7): người chơi, quái, vùng nổ, đạn, giao diện host. Tách khỏi sim.ts để các hệ con không import vòng.
-import type { CampDef, DodgeBank } from '@dtl/shared';
+import type { DodgeBank } from '@dtl/shared';
 import type { Client } from 'colyseus';
 import type { HazardGeom, InvSlot, MarkRt, MonsterDef, MoveInput, MoveState, PhaseRules, SkillDef, SpawnDef } from '@dtl/shared';
 import type { MonS, NodeS, PlayerS } from '../state';
@@ -113,8 +113,6 @@ export interface MonEnt {
   homeX: number;
   homeZ: number;
   spawn: SpawnDef | null;
-  /** Cụm (bãi quái) mà con này thuộc về (M-2); hồi sinh do cụm quản. */
-  camp?: CampRt;
   state: number;
   target: string;
   attackAt: number;
@@ -285,20 +283,6 @@ export interface StrikeCtx {
   mul?: number;
   mpMul?: number;
   cdMul?: number;
-}
-
-/** Trạng thái chạy của một bãi. */
-export interface CampRt {
-  def: CampDef;
-  /** Các SpawnDef của bãi (con thường, con đánh xa) để quái giữ khoảng cấp. */
-  sp: SpawnDef;
-  spRanged?: SpawnDef;
-  /** Góc đầu vòng đội hình (cố định theo bãi). */
-  phase: number;
-  melee: MonEnt[];
-  ranged?: MonEnt;
-  /** Giờ (ms) cả cụm sẽ tái sinh, 0 = đang có quái sống. */
-  respawnAt: number;
 }
 
 /** Đang trong khung bất tử (né): mọi đường gây sát thương lên người chơi phải kiểm hàm này (damagePlayer, tỉ thí...). */
