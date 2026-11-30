@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { makeStageClips, type ClipEnv } from './clipApi';
+import type { Cue, StageEnt } from './replay';
+
+function setup(path = 'kiem_tu') {
+  const calls: string[] = [];
+  const model = { playClip: (n: string, r?: number) => (calls.push(`clip:${n}:${r?.toFixed(1)}`), true), knockdown: () => calls.push('knockdown') };
+  const ents = new Map<number, StageEnt>([
+    [0, { idx: 0, alive: true, boss: false } as StageEnt],
+    [1, { idx: 1, alive: true, boss: true } as StageEnt],
+  ]);
+  const env: ClipEnv = { pathOf: (i) => (i === 0 ? path : undefined), genderOf: () => 'm', isPlayer: (i) => i === 0, won: (w) => w === 'A', meIdx: () => 0, oppIdx: () => -1 };
+  const api = makeStageClips(env);
+  const ctx = { eng: { ents: { players: new Map([['me', { model }]]) } } as never, ent: (i: number) => ents.get(i), monId: (i: number) => (i === 0 ? 'me' : `i${i}`), combo: 0, ultIds: new Set(['skl_ult_x']) };
+  return { calls, play: (c: Cue) => api.onCue(c, ctx) };
+}
+
+describe('StageClipApi', () => {
+  it('không bao giờ chặn đường cũ (luôn false)', () => {
+    const t = setup();
+    expect(t.play({ k: 'end', winner: 'A' })).toBe(false);
+  });
+  it('thắng → victory cho mình; hòa giờ (timeout) không', () => {
+    const t = setup();
+    t.play({ k: 'end', winner: 'A' });
+    t.play({ k: 'end', winner: 'timeout' });
+    t.play({ k: 'end', winner: 'B' });
+    expect(t.calls).toEqual(['clip:victory:undefined']);
+  });
+  it('tuyệt chiêu kiếm tu → ult_kiem, thể tu → ult_the; hướng pháp không', () => {
+    const a = setup('kiem_tu');
+    a.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
+    expect(a.calls[0]).toMatch(/^clip:ult_kiem/);
+    const b = setup('the_tu');
+    b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
+    expect(b.calls[0]).toMatch(/^clip:ult_the/);
+    const c = setup('dan_su');
+    c.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
+    expect(c.calls).toEqual([]);
+  });
+  it('Ải Chủ đánh nặng không kết liễu → knockdown; đòn nhẹ/kết liễu thì không', () => {
+    const t = setup();
+    t.play({ k: 'hit', src: 1, dst: 0, v: 5, crit: false, tier: 2, kill: false });
+    t.play({ k: 'hit', src: 1, dst: 0, v: 5, crit: false, tier: 1, kill: false });
+    t.play({ k: 'hit', src: 1, dst: 0, v: 5, crit: false, tier: 2, kill: true });
+    expect(t.calls).toEqual(['knockdown']);
+  });
+});
