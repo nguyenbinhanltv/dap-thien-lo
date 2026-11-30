@@ -9,6 +9,8 @@ import { MirrorPuzzle } from '../game/mirrorpuzzle';
 import { SealSystem } from '../game/seal';
 import type { MonEnt, PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
+import { config } from '../config';
+import { testAccess } from '../testflags';
 import { practiceBegin, practiceEnd, practiceOrigin } from '../game/practice';
 import { GameRoom, today, type JoinAuth } from './base';
 
@@ -24,6 +26,8 @@ export class DungeonRoom extends GameRoom {
   protected clearedAt = 0;
   /** Số lần hồi sinh đã dùng của từng nhân vật (giới hạn `DungeonDef.maxRevives`). */
   private revives = new Map<number, number>();
+  /** Nhân vật vào phòng tập thẳng không qua vé (Sandbox trực tiếp). */
+  private readonly direct = new Set<number>();
 
   protected get def(): DungeonDef {
     return at(LEVELS, this.levelId).dungeon!;
@@ -51,16 +55,24 @@ export class DungeonRoom extends GameRoom {
   static override async onAuth(token: string, options: unknown): Promise<JoinAuth> {
     const auth = await GameRoom.onAuth(token, options);
     const level = (this as unknown as { levelId: string }).levelId;
+    // Phòng tập: tài khoản thử/GM vào thẳng không cần vé (Sandbox không còn bản đồ thế giới làm cửa); người khác vẫn cần vé.
+    const direct = !!LEVELS[level]?.dungeon?.practice && testAccess(auth.dev, config.devBypass);
     // Phó bản riêng: vé phải mang khóa nhóm và client phải gửi đúng khóa đó (không khóa/khóa lạ = không vé, vé không bị đốt).
-    if (LEVELS[level]?.dungeon?.private) {
+    if (LEVELS[level]?.dungeon?.private && !(direct && !tickets.peek(auth.charId, level))) {
       const key = (options as { dgKey?: unknown } | null)?.dgKey;
       const t = tickets.peek(auth.charId, level);
       if (!t?.dg || typeof key !== 'string' || key !== t.dg) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
     }
-    if (!tickets.take(auth.charId, level)) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
+    const hadTicket = !!tickets.take(auth.charId, level);
+    if (!hadTicket && !direct) throw new ServerError(ERR_NO_TICKET, 'no_ticket');
     // Phòng tập: chụp nguyên trạng nhân vật TRƯỚC khi room nạp nó (room đi đã lưu ở `sendTransfer`).
     if (LEVELS[level]?.dungeon?.practice) practiceBegin(auth.charId);
-    return { ...auth, ticket: true };
+    return { ...auth, ticket: true, direct: direct && !hadTicket };
+  }
+
+  override onJoin(client: Parameters<GameRoom['onJoin']>[0], options: unknown, auth: JoinAuth): void {
+    if (auth.direct) this.direct.add(auth.charId);
+    super.onJoin(client, options, auth);
   }
 
   /** Ngày đã dùng lượt thưởng của phó bản này (Kiếm Trủng giữ cột cũ `dungeonDay`). */
@@ -91,6 +103,8 @@ export class DungeonRoom extends GameRoom {
     if (d.practice) {
       // Về đúng level và chỗ đứng trước khi vào (vé không mang điểm = vị trí đã lưu, tức vị trí trong ảnh chụp).
       const back = practiceOrigin(p.char.id);
+      // Vào thẳng (không đi từ bản đồ thế giới): không có chỗ để về, ở lại phòng (cổng ra và `/gm dvt` không làm gì).
+      if (this.direct.has(p.char.id)) return;
       const lv = back && LEVELS[back] && !LEVELS[back]!.dungeon ? back : null;
       tickets.issue(p.char.id, lv ?? d.returnLevel, lv ? null : d.returnSpawn);
       return this.sendTransfer(p, lv ?? d.returnLevel);
