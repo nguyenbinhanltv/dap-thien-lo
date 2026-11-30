@@ -439,9 +439,16 @@ export function App() {
   // Trần IDLE_WAIT_MS sau (a) để không bao giờ kẹt ở màn tải nếu room không trả lời; khi đó IdleRoot tự hiện ô chờ.
   const [loaded, setLoaded] = useState(false);
   const [idleUp, setIdleUp] = useState(false);
+  // Đặt lại khi LoadingPanel ĐÃ báo xong (đang chờ room idle mà pha rời `game`): bản đang hiện sẽ không gọi `onDone` lần nữa và
+  // màn tải kẹt, nên đổi `key` để nó dựng lại và chạy lại. Luồng thường (connecting → loading → game) chưa báo xong nên không
+  // dựng lại, thanh tiến trình không bị về 0.
+  const [loadRun, setLoadRun] = useState(0);
+  const loadedRef = useRef(false);
+  loadedRef.current = loaded;
   useEffect(() => {
     if (phase === 'game') return;
     setTitle(true);
+    if (loadedRef.current) setLoadRun((n) => n + 1);
     setLoaded(false);
     setIdleUp(false);
   }, [phase]);
@@ -466,7 +473,7 @@ export function App() {
             </div>
           )}
           {phase === 'login' && <Login />}
-          {(phase === 'connecting' || phase === 'loading' || phase === 'game') && <LoadingPanel onDone={() => setLoaded(true)} />}
+          {(phase === 'connecting' || phase === 'loading' || phase === 'game') && <LoadingPanel key={loadRun} onDone={() => setLoaded(true)} />}
           {phase === 'error' && <ErrorPanel text={error} />}
         </div>
       )}
