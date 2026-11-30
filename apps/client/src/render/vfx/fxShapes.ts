@@ -488,6 +488,7 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
       return QUAD_XZ;
     case 'sh_bolt':
     case 'sh_blade':
+    case 'sh_core':
     case 'sh_shield':
     case 'sh_mai':
       return QUAD_XY;
@@ -501,7 +502,7 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
 }
 
 /** Kiểu material của một hình (theo lớp). */
-export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'shArray' | 'shShield' | 'shMai' | 'shStreak' | 'shBlade' | 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
+export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'shArray' | 'shShield' | 'shMai' | 'shStreak' | 'shBlade' | 'shCore' | 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
   if (s === 'card') return 'card';
   if (s === 'sprite') return 'sprite';
   if (s === 'flip') return 'flip';
@@ -514,6 +515,7 @@ export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'shArray
   if (s === 'sh_mai') return 'shMai';
   if (s === 'sh_streak') return 'shStreak';
   if (s === 'sh_blade') return 'shBlade';
+  if (s === 'sh_core') return 'shCore';
   if (FX_TOON_SHAPES.has(s)) return 'toon';
   if (
     s.startsWith('blade_') ||

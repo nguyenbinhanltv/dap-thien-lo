@@ -72,7 +72,7 @@ import {
   type GmBranch,
 } from './tools';
 import { grantPathOf, methodOf, picksOf, resourceOf, setSkillLevel, skillLevelOf } from '../method';
-import { DIEN_VO_V2_LEVEL, DIEN_VO_ZONES, dienVoSpawnAt, dienVoStandAt, dienVoV2SpawnAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
+import { STAGE_ZONES, sandboxSpawnAt, sandboxStandAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
 import type { MonEnt, PlayerEnt } from '../entities';
 import { labMeter, meterLines } from './meter';
 
@@ -210,15 +210,15 @@ export class GmSystem {
    * `/gm scene <id>`: dựng lại một cảnh mẫu của phòng tập: trả phòng về như mới, dựng nhân vật, đưa tới khu, gọi quái vào chỗ cố định,
    * đóng băng + khóa máu + bất tử rồi ép trạng thái. Chỉ chạy trong phòng tập (chỗ đứng là tọa độ của phòng).
    */
-  /** Chỗ gọi quái của phòng tập đang đứng: Sandbox v2 (`dien_vo_v2`) có sàn đấu/hố boss riêng. */
+  /** Chỗ gọi quái của phòng tập (Sandbox v2): sàn đấu/hố boss. */
   private spawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
-    return this.c.level().id === DIEN_VO_V2_LEVEL ? dienVoV2SpawnAt(i, n, boss) : dienVoSpawnAt(i, n, boss);
+    return sandboxSpawnAt(i, n, boss);
   }
 
   private scene(p: PlayerEnt, sc: LabScene): string {
     this.run(p, ['labreset']);
     this.run(p, ['build', sc.method, String(sc.level)]);
-    const at = dienVoStandAt(sc.at);
+    const at = sandboxStandAt(sc.at);
     this.c.teleportTo(p, at.x, at.z);
     const lab = this.c.lab();
     lab.gmFreeze = true;
@@ -244,8 +244,8 @@ export class GmSystem {
 
   /** Cảnh đang dựng dưới dạng `LabScene`: khu gần người gọi nhất, quái gọi bằng lệnh (gộp theo loại, giữ thứ tự gọi), trạng thái chung nếu mọi con cùng mang. */
   sceneOf(p: PlayerEnt, id: string): LabScene {
-    let at = DIEN_VO_ZONES[0]!;
-    for (const z of DIEN_VO_ZONES) if (Math.hypot(z.x - p.move.x, z.z - p.move.z) < Math.hypot(at.x - p.move.x, at.z - p.move.z)) at = z;
+    let at = STAGE_ZONES[0]!;
+    for (const z of STAGE_ZONES) if (Math.hypot(z.x - p.move.x, z.z - p.move.z) < Math.hypot(at.x - p.move.x, at.z - p.move.z)) at = z;
     const live = [...this.spawned].filter((m) => m.state !== MS_DEAD);
     const mons: { id: string; n: number }[] = [];
     for (const m of live) {

@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import * as THREE from 'three/webgpu';
-import { DIEN_VO_V2_LEVEL, isPracticeRoom, terrainOf, propsOf } from '@dtl/shared';
+import { SANDBOX_LEVEL, isPracticeRoom, terrainOf, propsOf } from '@dtl/shared';
 import { heightAt, levelAssets, levelId } from '../../base/levelCtx';
 import { LEVELS, t } from '@dtl/content';
 import { get } from '../../ui/store';
@@ -32,8 +32,7 @@ import { Terrain } from '../world/terrain';
 import { loadGroundTextures, resolveGroundSet } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
 import { THUYMAC_STYLE } from '../../render/style/thuymac/env';
-import { DienVoRoom } from '../world/dienVoRoom';
-import { DienVoRoomV2 } from '../world/dienVoRoomV2';
+import { SandboxRoom } from '../world/sandboxRoom';
 import { resetDv2Light } from '../world/dv2Light';
 import { LANTERN_LIGHT, QUALITY, isWebGPU } from './common';
 import { DA_FLAME, DA_LAMP_K } from './daMood';
@@ -183,9 +182,9 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
       eng.levelObjs.push(floor, hall);
     }
   }
-  if (id === DIEN_VO_V2_LEVEL) {
+  if (id === SANDBOX_LEVEL) {
     // Sandbox v2 (`?room=v2`, vào bằng `/gm dvt v2`): sàn 56 × 56 m, dốc/bậc/tường, khối tạm cho vật cần Tripo (dùng chung ô `vdWonders` để dọn).
-    eng.vdWonders = new DienVoRoomV2({
+    eng.vdWonders = new SandboxRoom({
       heightAt: (x, z) => heightAt(x, z),
       zoneName: (z) => t('dienvo.zone.' + z),
       rulerLabel: (m) => t('dienvo.ruler.m', { n: m }),
@@ -198,16 +197,6 @@ export function buildLevelA(eng: Game, id: string, q: (typeof QUALITY)[string]):
     eng.scene.add(eng.vdWonders.group);
     resetDv2Light();
     if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE);
-  }
-  if (id === 'dien_vo') {
-    // Diễn Võ Trường (phòng tập GM): sàn đá đều màu có ranh và tên sáu khu (dùng chung ô `vdWonders` để dọn).
-    eng.vdWonders = new DienVoRoom({
-      heightAt: (x, z) => heightAt(x, z),
-      zoneName: (z) => t('dienvo.zone.' + z),
-      font: getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif',
-    });
-    eng.scene.add(eng.vdWonders.group);
-    if (FLAGS.thuymac) eng.labStylePreset(THUYMAC_STYLE); // ?style=thuymac: nền phòng là Thủy Mặc (mood ban ngày ở `moodOf`), kèm preset hậu kỳ của nó
   }
 }
 

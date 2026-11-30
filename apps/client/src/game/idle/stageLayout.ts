@@ -1,6 +1,6 @@
 // Bố trí sân khấu trận idle trên Đài Thí Luyện (?room=v2). Hàm thuần: chỉ toạ độ, không dựng hình.
-// Nguồn toạ độ: `props.dienvo.v2.ts` (DV2_ALLY_SLOTS, DV2_WAVE_ARC, DV2_PVP_SLOTS, khu boss/arena).
-import { DV2_ALLY_SLOTS, DV2_PVP_SLOTS, dienVoV2SpawnAt, dv2Zone } from '@dtl/shared';
+// Nguồn toạ độ: `props.sandbox.ts` (STAGE_ALLY_SLOTS, STAGE_WAVE_ARC, STAGE_PVP_SLOTS, khu boss/arena).
+import { STAGE_ALLY_SLOTS, STAGE_PVP_SLOTS, sandboxSpawnAt, dv2Zone } from '@dtl/shared';
 
 export interface Pt {
   x: number;
@@ -11,18 +11,18 @@ export type StageKind = 'arena' | 'boss' | 'pvp';
 
 /** Chỗ phe ta đứng: một nhân vật đứng ô thứ hai (lệch trái tâm); hạng ô dùng cho đồng hành sau này. */
 export function allyHome(kind: StageKind, slot: number): Pt {
-  if (kind === 'pvp') return { ...DV2_PVP_SLOTS[0]! };
+  if (kind === 'pvp') return { ...STAGE_PVP_SLOTS[0]! };
   if (kind === 'boss') {
     const b = dv2Zone('boss');
     return { x: b.x + (slot - 1) * 3, z: b.z + (b.r ?? 7) - 0.3 };
   }
-  return { ...DV2_ALLY_SLOTS[(1 + slot) % DV2_ALLY_SLOTS.length]! };
+  return { ...STAGE_ALLY_SLOTS[(1 + slot) % STAGE_ALLY_SLOTS.length]! };
 }
 
 /** Chỗ địch đứng cuối cùng (sau khi vào sân): `i`-th trong `n` của đợt; hàng trước tiến gần phe ta, hàng sau giữ ở cung. */
 export function enemyHome(kind: StageKind, i: number, n: number, boss: boolean, front: boolean): Pt {
-  if (kind === 'pvp') return { ...DV2_PVP_SLOTS[1]! };
-  const base = dienVoV2SpawnAt(i, n, boss);
+  if (kind === 'pvp') return { ...STAGE_PVP_SLOTS[1]! };
+  const base = sandboxSpawnAt(i, n, boss);
   if (boss || !front) return base;
   const ally = allyHome(kind, 0);
   return { x: base.x + (ally.x - base.x) * 0.38, z: base.z + (ally.z - base.z) * 0.38 };

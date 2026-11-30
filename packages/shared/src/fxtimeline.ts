@@ -33,6 +33,8 @@ export type FxShape =
   /** Shader-first: nét cọ thẳng (cùng dải `brush`) và kiếm hiện thân đứng (mũi chúc xuống, tấm đứng quay mặt camera). */
   | 'sh_streak'
   | 'sh_blade'
+  /** Lõi năng lượng nhỏ HDR ≤ 1,6 trong vòng mực (`?fxq=aaa`), tấm đứng quay mặt camera. */
+  | 'sh_core'
   /** Pilot shader-first: vòng khiên đứng ôm thân (tấm quay mặt về camera, vòng cọ đứt khúc xoay). */
   | 'sh_shield'
   /** Shader-first: hoa mai mực năm cánh (Tuyệt Thức), tấm đứng quay mặt camera. */

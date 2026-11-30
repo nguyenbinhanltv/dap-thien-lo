@@ -21,7 +21,7 @@ export async function runHttp(): Promise<void> {
 
   // 4. Matchmake không có thông tin đăng nhập bị từ chối và không dựng room.
   const before = ((await (await fetch(HTTP + '/health')).json()) as { rooms: unknown[] }).rooms.length;
-  const r1 = await fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo', {
+  const r1 = await fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo_v2', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: '{}',

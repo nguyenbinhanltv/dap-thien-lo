@@ -123,13 +123,13 @@ describe('lệnh GM phòng thử', () => {
 
   it('scene: chỉ nạp trong phòng tập; mọi cảnh mẫu dựng đủ quái, đúng khu, đúng trạng thái', async () => {
     const { LAB_SCENES } = await import('@dtl/content');
-    const { dienVoZone, dienVoStandAt } = await import('@dtl/shared');
+    const { dv2Zone: dienVoZone, sandboxStandAt: dienVoStandAt } = await import('@dtl/shared');
     const out = setup();
     const n0 = out.sim.monsters.length;
     out.gm('scene soi_thuong');
     expect(out.sim.monsters.length).toBe(n0);
 
-    const { sim, p, gm } = setup(true, 'dien_vo');
+    const { sim, p, gm } = setup(true, 'dien_vo_v2');
     for (const sc of LAB_SCENES) {
       gm('scene ' + sc.id);
       const live = sim.monsters.filter((m) => m.state !== MS_DEAD);
@@ -149,7 +149,7 @@ describe('lệnh GM phòng thử', () => {
 
   it('scene save: cảnh đang dựng đọc lại đúng như cảnh mẫu đã nạp', async () => {
     const { LAB_SCENES } = await import('@dtl/content');
-    const { sim, p, gm } = setup(true, 'dien_vo');
+    const { sim, p, gm } = setup(true, 'dien_vo_v2');
     for (const id of ['soi_vo_the', 'tinh_anh', 'boss', 'nhan_vat_can']) {
       const sc = LAB_SCENES.find((s) => s.id === id)!;
       gm('scene ' + id);
@@ -225,7 +225,7 @@ describe('bàn cân bằng và sân boss (V2e)', () => {
     out.gm('dummy');
     expect(out.sim.monsters.length).toBe(n0);
 
-    const { sim, p, gm, run } = setup(true, 'dien_vo');
+    const { sim, p, gm, run } = setup(true, 'dien_vo_v2');
     gm('dummy elite_xich_dien_ho 10');
     const live = sim.monsters.filter((m) => m.state !== MS_DEAD);
     expect(live).toHaveLength(1);
@@ -248,8 +248,8 @@ describe('bàn cân bằng và sân boss (V2e)', () => {
   });
 
   it('boss + phase + hp: gọi boss vào hố, khóa pha thì máu đổi không đổi pha, bỏ khóa thì pha theo máu (cả khi tua máu lên)', async () => {
-    const { bossPhaseAt, dienVoZone } = await import('@dtl/shared');
-    const { sim, p, gm } = setup(true, 'dien_vo');
+    const { bossPhaseAt, dv2Zone: dienVoZone } = await import('@dtl/shared');
+    const { sim, p, gm } = setup(true, 'dien_vo_v2');
     gm('scene boss'); // đưa mình tới khu boss
     const before = sim.monsters.filter((m) => m.state !== MS_DEAD).map((m) => m.id);
     gm('boss mon_soi_xam'); // quái thường: không gọi, không dọn cảnh đang có
@@ -285,7 +285,7 @@ describe('bàn cân bằng và sân boss (V2e)', () => {
   });
 
   it('cast: ra ngay một chiêu; loop thì chỉ lặp chiêu đó và hoãn chiêu khác; off thì trả lại', () => {
-    const { sim, gm, run } = setup(true, 'dien_vo');
+    const { sim, gm, run } = setup(true, 'dien_vo_v2');
     gm('scene boss');
     gm('boss boss_han_giao 15');
     const b = sim.monsters.find((m) => m.state !== MS_DEAD)!;

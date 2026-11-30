@@ -938,7 +938,7 @@ export interface DungeonReward {
 
 /** Bí cảnh theo dữ liệu (E1-B): điểm vào/ra, tâm trận, đợt quái, nơi về. */
 /** Level phòng tập GM. */
-export const PRACTICE_LEVEL = 'dien_vo';
+export const PRACTICE_LEVEL = 'dien_vo_v2';
 
 export interface DungeonDef {
   spawn: { x: number; z: number };

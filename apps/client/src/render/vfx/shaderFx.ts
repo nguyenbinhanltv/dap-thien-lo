@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cameraFar, cameraNear, linearDepth, viewportLinearDepth, texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { positionWorld, texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
 import { hash21, vnoise, type FxUniforms, type N } from './common';
 
@@ -73,13 +73,14 @@ function noiseTexture(): THREE.DataTexture {
   return t;
 }
 /**
- * Làm mềm theo độ sâu (`?fxq=aaa`): mờ dần ở chỗ hình cắt vào vật bên dưới (sàn gồ ghề, thân địch/người) thay vì cắt cứng.
- * `softM` = khoảng (mét) từ điểm cắt tới độ mờ đầy đủ. Tắt (trả 1) khi không bật cờ nên không phát sinh lần đọc depth.
+ * Làm mềm chỗ chạm sàn (`?fxq=aaa`): mờ dần khi điểm ảnh sát mặt đất (độ cao thế giới < `softM` mét) thay vì cắt cứng trên sàn.
+ * GHI CHÚ (1/12): bản đầu dùng `viewportLinearDepth` (đọc depth cảnh để mềm cả chỗ cắt thân địch) KHÔNG hoạt động trong đường ống
+ * Thủy Mặc/Dạ Họa: `viewportDepthTexture` trả độ sâu của chính mảnh đang vẽ (gap ≡ 0, đo bằng màu debug), nên bỏ; sàn Sandbox/idle phẳng ở y = 0
+ * nên dùng độ cao thế giới. Mềm theo thân địch cần pass depth riêng (chưa làm). `?fxsoft=0` tắt, hệ số nhân `softM`.
  */
 const softFade = (softM: number): N => {
-  if (FLAGS.fxq !== 'aaa') return float(1);
-  const gap = viewportLinearDepth.sub(linearDepth()).mul(cameraFar.sub(cameraNear));
-  return smoothstep(0, softM, gap);
+  if (!(FLAGS.fxsoft > 0)) return float(1);
+  return smoothstep(0, softM * FLAGS.fxsoft, positionWorld.y);
 };
 
 /** Lấy mẫu texture nhiễu (đơn vị: 1 ô = 1 chu kỳ lát). */
@@ -415,4 +416,24 @@ export function shMaiNodes(U: FxUniforms): { color: N; opacity: N } {
   color = mix(color, ivory(), core.mul(0.8));
   const op = U.opacity.mul(max(inside.mul(0.78), max(stamen, core))).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(1.35, 1.6, r)));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
+
+/**
+ * Lõi năng lượng nhỏ (`?fxq=aaa`): đĩa ngà nóng ở tâm (HDR tối đa 1,6) trong một vòng mực đậm để vẫn đọc được trên giấy sáng; chớp nhanh rồi tan.
+ * Dùng cho khung va chạm: cỡ nhỏ (phủ ≤ 5% màn). Tấm đứng quay mặt camera; `fxA.x` = tiến độ k.
+ */
+export function shCoreNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const pw = warp(P, seed, float(0.03));
+  const r = length(pw);
+  const hot = float(1).sub(smoothstep(0.12, 0.42, r));
+  const disc = float(1).sub(smoothstep(0.5, 0.62, r));
+  const ring = smoothstep(0.38, 0.5, r).mul(disc);
+  const pop = float(1).sub(smoothstep(0.05, 0.55, k));
+  let color: N = mix(U.b.xyz, U.color, hot.mul(0.5));
+  color = mix(color, ivory().mul(1.6), hot.mul(pop));
+  const op = U.opacity.mul(max(disc.mul(0.9), ring)).mul(float(1).sub(smoothstep(0.45, 1, k)));
+  return { color: min(color, vec3(1.6, 1.6, 1.6)), opacity: min(op, 1) };
 }

@@ -220,7 +220,7 @@ describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () 
 
 describe('soát lệnh /gm: phòng tập (Diễn Võ Trường)', () => {
   it('boss / dummy / cast / hp / phase / face trả d có cấu trúc', () => {
-    const { sim, p, exec } = setup('dien_vo');
+    const { sim, p, exec } = setup('dien_vo_v2');
     const b = exec('boss boss_han_giao 30');
     expect(b.ok, JSON.stringify(b)).toBe(true);
     expect(b.d).toMatchObject({ def: 'boss_han_giao', level: 30 });
