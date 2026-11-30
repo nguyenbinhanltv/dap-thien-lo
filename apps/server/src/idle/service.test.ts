@@ -265,11 +265,11 @@ describe('IdleService', () => {
       svc.join(i);
       svc.handle(i, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
     }
-    // mô phỏng mỗi trận tốn 3 ms: đồng hồ giả nhích mỗi lần `runFarm` gọi `apply`... đo bằng số trận chạy trong nhịp
-    const orig = (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm.bind(svc);
-    (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm = (s, n) => {
+    // mô phỏng mỗi trận tốn 3 ms: đồng hồ giả nhích mỗi lần `simulate` (runFarm gọi nó đúng một lần mỗi trận cày)
+    const orig = svc.simulate.bind(svc);
+    svc.simulate = (...a) => {
       fake += 3;
-      return orig(s, n);
+      return orig(...a);
     };
     const seen = new Set<number>();
     let worst = 0;
