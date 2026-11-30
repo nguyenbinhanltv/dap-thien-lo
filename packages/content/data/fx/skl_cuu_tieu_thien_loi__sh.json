@@ -157,7 +157,7 @@
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.75,
+      "alpha": 0.8999999999999999,
       "tier": 1,
       "seed": 3000,
       "t": -0.4,
@@ -173,7 +173,7 @@
         0,
         20
       ],
-      "scale": 1.49
+      "scale": 1.73
     },
     {
       "type": "mesh",
@@ -182,7 +182,7 @@
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 1,
       "seed": 3002,
       "t": -0.35000000000000003,
@@ -198,7 +198,7 @@
         180,
         -20
       ],
-      "scale": 1.24
+      "scale": 1.44
     },
     {
       "type": "mesh",
