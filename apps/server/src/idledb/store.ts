@@ -86,6 +86,17 @@ export const idleKey = {
   pvp: (matchId: string, charId: number) => `pvp:${matchId}:${charId}`,
   season: (season: number, charId: number) => `season:${season}:${charId}`,
   daily: (day: number, charId: number) => `daily:${day}:${charId}`,
+  // P7 (kế hoạch Linh Bạn / Tông Môn / Luyện Đan Phòng / Nhật Khóa).
+  quest: (kind: 'daily' | 'weekly', period: number, charId: number, id: string) => `${kind}:${period}:${charId}:${id}`,
+  comp: (charId: number, id: string, level: number) => `comp:${charId}:${id}:${level}`,
+  compFirst: (charId: number) => `compfirst:${charId}`,
+  alch: (charId: number, slot: number, n: number) => `alch:${charId}:${slot}:${n}`,
+  alchClaim: (charId: number, slot: number, n: number) => `alchclaim:${charId}:${slot}:${n}`,
+  sect: (week: number, charId: number, day: number, n: number) => `sect:${week}:${charId}:${day}:${n}`,
+  sectKill: (week: number, charId: number) => `sectkill:${week}:${charId}`,
+  sectWeek: (week: number, charId: number) => `sectweek:${week}:${charId}`,
+  dayBoss: (day: number, charId: number) => `dayboss:${day}:${charId}`,
+  gift: (id: number) => `gift:${id}`,
   reset: (charId: number) => `idle-reset:${charId}`,
 };
 
