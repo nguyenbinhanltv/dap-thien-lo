@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { cameraFar, cameraNear, linearDepth, viewportLinearDepth, texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { FLAGS } from '../../base/flags';
 import { hash21, vnoise, type FxUniforms, type N } from './common';
 
 /**
@@ -71,6 +72,16 @@ function noiseTexture(): THREE.DataTexture {
   NOISE_TEX = t;
   return t;
 }
+/**
+ * Làm mềm theo độ sâu (`?fxq=aaa`): mờ dần ở chỗ hình cắt vào vật bên dưới (sàn gồ ghề, thân địch/người) thay vì cắt cứng.
+ * `softM` = khoảng (mét) từ điểm cắt tới độ mờ đầy đủ. Tắt (trả 1) khi không bật cờ nên không phát sinh lần đọc depth.
+ */
+const softFade = (softM: number): N => {
+  if (FLAGS.fxq !== 'aaa') return float(1);
+  const gap = viewportLinearDepth.sub(linearDepth()).mul(cameraFar.sub(cameraNear));
+  return smoothstep(0, softM, gap);
+};
+
 /** Lấy mẫu texture nhiễu (đơn vị: 1 ô = 1 chu kỳ lát). */
 const nt = (p: N): N => texture(noiseTexture(), p);
 
@@ -213,7 +224,7 @@ export function shBoltNodes(U: FxUniforms): { color: N; opacity: N } {
   color = mix(color, U.b.xyz, splat.mul(0.6));
   color = mix(color, gold(), min(goldBand.mul(1.4), 1));
   const inkA = max(outline, splat.mul(0.55));
-  const op = U.opacity.mul(inkA).mul(reveal).mul(flick).mul(max(alive, goldBand.mul(0.9)));
+  const op = U.opacity.mul(inkA).mul(reveal).mul(flick).mul(max(alive, goldBand.mul(0.9))).mul(softFade(0.35));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
 
@@ -291,7 +302,7 @@ export function shShieldNodes(U: FxUniforms): { color: N; opacity: N } {
   const flash = max(float(0), float(1).sub(k.mul(6))).mul(ringA);
   color = mix(color, ivory(), min(flash.mul(0.9), 0.9));
   color = mix(color, gold(), min(goldBand.mul(1.3).add(ringB.mul(0.25)), 1));
-  const op = U.opacity.mul(ink).mul(0.7).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(0.93, 1, r)));
+  const op = U.opacity.mul(ink).mul(0.7).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(0.93, 1, r))).mul(softFade(0.3));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
 
