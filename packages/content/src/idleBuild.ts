@@ -2,6 +2,7 @@
 // Build tham chiếu = chỉ số gốc theo cấp + trang bị "điển hình" (phẩm chất q, cường hóa +plus, mọi ô đủ) + Kinh Mạch, Pháp Lệnh dựng sẵn.
 import {
   idleBasicFrom,
+  type IdleBasicHit,
   idleEnemyFrom,
   idleMarkFrom,
   idleSkillFrom,
@@ -54,6 +55,8 @@ export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: numbe
   dao_tu: { atk: 1.32, hp: 1.1, def: 1.1, reflect: 0, early: 0.85 },
   loi_tu: { atk: 1.22, hp: 1.0, def: 1.0, reflect: 0 },
   dan_su: { atk: 1.45, hp: 1.1, def: 1.1, reflect: 0 },
+  // Tuyệt Thức Kiếm Tu (Lâm Thồn): nội tại + Mai ấn đã cho thêm sát thương; mục tiêu DPS ≈ +5–8% so với Kiếm tu cùng cấp (cân 30/11).
+  tuyet_thuc: { atk: 0.9, hp: 1.0, def: 1.0, reflect: 0 },
 };
 
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
@@ -68,6 +71,14 @@ export const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_
 export function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
   return statBlockFromItems(level, uniformGear(level, gear), km);
 }
+
+/** Tuyệt Thức Kiếm Tu (Lâm Thồn): chuỗi đòn thường Tam Ảnh Kiếm (3 nhịp, nhịp 3 nặng) và nội tại Sát Ý Tụ Lôi (10 tầng → Thần Thức Quy Nhất xuyên 3). */
+export const TAM_ANH_KIEM: IdleBasicHit[] = [
+  { power: 0.35, lock: 0.3, hitAt: 0.15 },
+  { power: 0.35, lock: 0.3, hitAt: 0.15 },
+  { power: 0.7, lock: 0.5, hitAt: 0.25 },
+];
+export const SAT_Y_TU_LOI = { id: 'skl_sat_y_tu_loi', max: 10, power: 3, targets: 3 } as const;
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
@@ -133,7 +144,8 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   let ult: IdleBuild['ult'];
   const wantUlt = useOverride ? (override as TacticOverride).ult : preset.ult;
   if (wantUlt && take(wantUlt.skill)) ult = wantUlt;
-  const basic = idleBasicFrom(SKILL.get('skl_phi_kiem'));
+  const special = pathId === 'tuyet_thuc';
+  const basic = special ? TAM_ANH_KIEM : idleBasicFrom(SKILL.get('skl_phi_kiem'));
   return {
     id: `${pathId}@${level}`,
     path: pathId,
@@ -142,6 +154,7 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
     skills: [...skills.values()],
     tactics: rules,
     ...(ult ? { ult } : {}),
+    ...(special ? { passive: { ...SAT_Y_TU_LOI } } : {}),
   };
 }
 
