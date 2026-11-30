@@ -44,7 +44,11 @@ Cờ chạy: toàn bộ game mới sau `?game=idle` (mặc định tắt) tới 
 | Nâng trần offline | **Tụ Linh Trận** | |
 | Báo cáo offline | **Thu Hoạch** | |
 | Boss tuần cả nhóm | **Tông Môn Ải Chủ** | P7 |
-| Hàng đợi đan | **Đan Lô** | P7; trùng tên chiêu `skl_dan_lo` → đổi một trong hai trước P7 |
+| Hàng đợi đan | **Luyện Đan Phòng** | P7; đã đổi từ "Đan Lô" (trùng chiêu `skl_dan_lo`, chiêu giữ tên tới đợt X) |
+| Đồng hành | **Linh Bạn** (4 mẫu; mức gắn bó **Thân Cận**) | P7: Tuyết Vĩ Hồ, Mộc Giáp Khôi, Thanh Phong Kiếm Đồng, Dạ Đăng Linh |
+| Boss ngày / bảng điểm tuần | **Nhật Ải Chủ** / **Công Trạng Bảng** (điểm **Công Trạng**, không phải tiền) | P7 |
+| Nhiệm vụ / quà / tặng | **Nhật Khóa**, **Tuần Khóa** (**Điểm Khóa**) / **Tín Vật** / **Tặng Lễ** (đối tượng **Đạo Hữu**) | P7 |
+| Nguyên liệu đan | **Dược Liệu**: Thanh Diệp Thảo, Ngọc Tủy Chi, Tử Hà Liên Tâm | P7 |
 | Tiền mềm / xp | **Linh Thạch** (cột `gold`) / **Tu Vi** | |
 | Lực chiến | **Lực chiến (LC)** | Chỉ để so sánh, không quyết thắng thua |
 
@@ -367,7 +371,7 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 | P4 | Server/DB thật, ledger, `netcode-reviewer`, bot 100 | cùng G3 |
 | P5 | Nội dung 9 hướng tu, 9 cảnh giới, Tháp | G4a |
 | P6 | Luận Đạo Đài | G4 |
-| P7 | Tông Môn Ải Chủ, đồng hành, Đan Lô, quà tặng, nhiệm vụ ngày | tùy |
+| P7 | Tông Môn Ải Chủ, Linh Bạn, Luyện Đan Phòng, Tặng Lễ, Nhật/Tuần Khóa (kế hoạch đã duyệt 30/11, GĐ P7-0…P7-8) | G7a qua; G7b cân bằng; G7c chơi thử |
 | P8 | Xóa X1–X5, dọn docs, tải 100 bot | G5: phát hành |
 
 **Xóa an toàn:** gắn tag annotated + nhánh lưu trữ ngay sau G1 (không viết lại lịch sử); X1 UI cốt truyện/quest/NPC/minimap, X2 bản đồ/bí cảnh/Cửu Kiều/level, X3 netcode thế giới, X4 AI quái theo vị trí/party/duel/death, X5 docs/`CLAUDE.md`/asset GC (duyệt riêng). Đồ thị phụ thuộc và thứ tự: tài liệu X0 (artifact phiên -333). Sandbox (`dien_vo`, `practice`) và địa hình mượn của `cuu_kieu` phải giữ cho tới khi Đài Thí Luyện độc lập.
@@ -376,5 +380,5 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 
 1. Hệ số `K` của `armor`, `k` của LC, bảng `LCrec(tầng)`, đường cong `growth`/`rewardGrowth` — chốt bằng `idle:balance` (đã có bản khởi điểm, xem 12.1; G2 duyệt).
 2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): giảm dần hiệu lực khống chế đã chép sang `idle/cc.ts` (quy đổi tick, P2 PR1); bị động chọn theo bậc 12/20/28 chưa cần ở P2, sẽ chép từ nhánh của #965 khi làm bị động ở P5; nạp/giữ, phản đòn, cửa nối không dùng.
-3. **Đan Lô** (công trình P7) trùng tên chiêu `skl_dan_lo`: đổi tên công trình, giữ tên chiêu cũ tới khi dữ liệu chiêu cũ bị xóa ở đợt X. Đề xuất: **Luyện Đan Phòng** (ưu tiên, cùng họ "Lò Luyện Bảo") hoặc **Đan Thất**. Chưa làm; chốt khi vào P7 rồi sửa `glossary.json` (`idle.terms.alchemyFurnace`).
+3. ~~Đan Lô~~ **đã chốt (30/11, P7-0): Luyện Đan Phòng**; chiêu `skl_dan_lo` giữ tên tới đợt X.
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.

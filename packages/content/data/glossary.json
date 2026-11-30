@@ -947,7 +947,18 @@
       "harvest": "Thu Hoạch",
       "power": "Lực chiến",
       "sectBoss": "Tông Môn Ải Chủ",
-      "alchemyFurnace": "Đan Lô",
+      "alchemyFurnace": "Luyện Đan Phòng",
+      "dailyBoss": "Nhật Ải Chủ",
+      "companion": "Linh Bạn",
+      "bond": "Thân Cận",
+      "sectRank": "Công Trạng Bảng",
+      "merit": "Công Trạng",
+      "weekly": "Tuần Khóa",
+      "mission": "Điểm Khóa",
+      "reward": "Tín Vật",
+      "gift": "Tặng Lễ",
+      "friends": "Đạo Hữu",
+      "herb": "Dược Liệu",
       "cultivate": "Tu Luyện",
       "challenge": "Thiên Thử",
       "shop": "Bảo Các",
@@ -964,6 +975,23 @@
       "bestBuy": "Nên Mua",
       "popular": "Được Chuộng",
       "autoPush": "Tự Đẩy Tầng"
+    },
+    "companions": {
+      "lb_tuyet_vi_ho": "Tuyết Vĩ Hồ",
+      "lb_moc_giap_khoi": "Mộc Giáp Khôi",
+      "lb_thanh_phong_kiem_dong": "Thanh Phong Kiếm Đồng",
+      "lb_da_dang_linh": "Dạ Đăng Linh"
+    },
+    "sectBosses": {
+      "sb_hac_lan_cu_mang": "Hắc Lân Cự Mãng",
+      "sb_vong_dang_quy_mau": "Vong Đăng Quỷ Mẫu",
+      "sb_co_tuong_thiet_khoi": "Cổ Tượng Thiết Khôi"
+    },
+    "herbs": {
+      "hb_thanh_diep_thao": "Thanh Diệp Thảo",
+      "hb_ngoc_tuy_chi": "Ngọc Tủy Chi",
+      "hb_tu_ha_lien_tam": "Tử Hà Liên Tâm",
+      "tin_vat": "Tín Vật"
     },
     "ores": {
       "kt_thanh_mach": "Thanh Mạch Thạch",
