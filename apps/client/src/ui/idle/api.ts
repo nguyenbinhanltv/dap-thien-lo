@@ -5,6 +5,7 @@
  */
 import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
 import { getStageProbe } from './stageProbe';
+import { autoPushStep, milestoneRows, pushCeiling } from './stagepage';
 import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
@@ -50,6 +51,24 @@ import {
 
 export type ApiResult<T = object> = ({ ok: true } & T) | { ok: false; err: IdleErr };
 
+/** Phần thưởng một Mốc Thưởng Ải (số hiển thị; sổ cái do server giữ). */
+export interface MilestoneReward {
+  linhThach: number;
+  ores: Record<string, number>;
+}
+
+/** U3 (mock cục bộ, server chưa có — ghi chú u3-proto.md): Mốc Thưởng Ải. Tầng 0 = mốc Ải Chủ. */
+export interface MilestoneApi {
+  claimed(stage: string): number[];
+  claim(stage: string, tier: number): Maybe<ApiResult<{ reward: MilestoneReward }>>;
+}
+
+/** U3 (mock cục bộ): Tự Đẩy Tầng (thắng 3 → lên, thua 2 → lùi). */
+export interface AutoPushApi {
+  on(): boolean;
+  set(on: boolean): Maybe<ApiResult>;
+}
+
 export interface ForgeMade {
   item: GearItem;
   equipped: boolean;
@@ -77,6 +96,8 @@ export interface SyncIdleApi {
   claimHarvest(): HarvestReport | null;
   /** Chọn hướng tu lần đầu (chỉ khi còn mới). */
   setPath(path: string): ApiResult;
+  milestones: MilestoneApi;
+  autoPush: AutoPushApi;
 }
 
 /**
@@ -110,6 +131,10 @@ export interface IdleApi {
   readonly link?: { status(): 'ok' | 'retrying' | 'lost'; subscribe(fn: () => void): () => void };
   /** Luận Đạo Đài (P6): có thì IdleApp hiện tab Luận Đạo. */
   arena?: ArenaApi;
+  /** Mốc Thưởng Ải (U3): vắng = server chưa hỗ trợ, UI ẩn mục nhận thưởng. */
+  milestones?: MilestoneApi;
+  /** Tự Đẩy Tầng (U3): vắng = server chưa hỗ trợ, UI ẩn công tắc. */
+  autoPush?: AutoPushApi;
 }
 
 const GATES = levelGates(IDLE_DATA);
@@ -129,6 +154,10 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
   };
   const clone = (): IdleCharState => structuredClone(st);
   const rngOf = (tag: string): (() => number) => makeRng(hashSeed(tag, counter++, st.lastSettleTs));
+  // U3 mock (bộ nhớ, không lưu): Mốc Thưởng đã nhận + Tự Đẩy Tầng
+  const claimedMs: Record<string, number[]> = {};
+  let autoOn = true;
+  let streak = { win: 0, lose: 0 };
 
   function view(): IdleViewState {
     if (viewCache && viewCache.s === st) return viewCache.v;
@@ -295,9 +324,42 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       if (!r) return null;
       const n = clone();
       const battle = finishBattle(n, 'farm', stage, tier, r);
+      if (autoOn && n.farm) {
+        const step = autoPushStep({ tier: n.farm.tier, ...streak }, battle.winner === 'A', pushCeiling(n as unknown as IdleViewState, stageOf(stage)));
+        streak = { win: step.win, lose: step.lose };
+        n.farm = { ...n.farm, tier: step.tier };
+      }
       last = battle;
       commit(n);
       return battle;
+    },
+    milestones: {
+      claimed: (stage) => [...(claimedMs[stage] ?? [])],
+      claim(stage, tier) {
+        const s = stageOf(stage);
+        const row = milestoneRows(view(), s, claimedMs[stage] ?? []).find((x) => x.tier === tier);
+        if (!row || !row.reached || row.claimed) return fail('locked');
+        const sc = rewardScale(s, tier || s.tiers);
+        const reward: MilestoneReward = {
+          linhThach: Math.round(10 * (s.reward.linhThach ?? 0) * sc),
+          ores: Object.fromEntries(Object.entries(s.reward.ores ?? {}).map(([k, [a, b]]) => [k, Math.max(1, Math.floor(((a + b) / 2) * 5 * sc))])),
+        };
+        const n = clone();
+        n.linhThach += reward.linhThach;
+        for (const [k, c] of Object.entries(reward.ores)) n.ores[k] = (n.ores[k] ?? 0) + c;
+        (claimedMs[stage] ??= []).push(tier);
+        commit(n);
+        return { ok: true, reward };
+      },
+    },
+    autoPush: {
+      on: () => autoOn,
+      set(on) {
+        autoOn = on;
+        streak = { win: 0, lose: 0 };
+        commit(clone());
+        return { ok: true };
+      },
     },
     claimHarvest() {
       const t = now();
