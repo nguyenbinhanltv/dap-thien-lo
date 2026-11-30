@@ -943,19 +943,13 @@ export class CombatSystem {
   }
 
   /** Quái bị khiêu khích: vào trận ngay nếu đang rảnh. */
-  aggroMonster(mon: MonEnt, p: PlayerEnt, assist = false): void {
+  aggroMonster(mon: MonEnt, p: PlayerEnt): void {
     if (mon.state === MS_IDLE || (mon.state === MS_RETURN && this.c.homeDist(mon) < LEASH * 0.7)) {
       this.c.resetAi(mon);
       mon.target = p.sid;
       mon.state = MS_CHASE;
       mon.s.st = MS_CHASE;
       mon.unreachableSince = 0;
-      // Cụm cùng đánh: đồng bọn đang rảnh trong 14 m cũng lao vào.
-      if (mon.camp && !assist) {
-        for (const o of [...mon.camp.melee, ...(mon.camp.ranged ? [mon.camp.ranged] : [])]) {
-          if (o !== mon && o.state === MS_IDLE && Math.hypot(o.s.x - mon.s.x, o.s.z - mon.s.z) <= 14) this.aggroMonster(o, p, true);
-        }
-      }
     }
   }
 

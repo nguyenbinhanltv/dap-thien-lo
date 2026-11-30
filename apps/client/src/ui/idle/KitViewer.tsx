@@ -82,8 +82,8 @@ export function KitViewer() {
       <section>
         <h3>{I('kit.misc')}</h3>
         <div className="idle-kit-row">
-          <CurrencyPill icon="ore" label={I('hdr.stone')} value="24,2k" onPlus={() => undefined} plusLabel={I('plus.label')} />
-          <CurrencyPill icon="seal" label={term('arenaCoin')} value="12" onPlus={() => undefined} plusLabel={I('plus.label')} />
+          <CurrencyPill icon="stone" label={I('hdr.stone')} value="24,2k" onPlus={() => undefined} plusLabel={I('plus.label')} />
+          <CurrencyPill icon="dao" label={term('arenaCoin')} value="12" onPlus={() => undefined} plusLabel={I('plus.label')} />
         </div>
         <TmToasts items={[{ key: 'a', text: I('kit.sample.toast') }]} onPick={() => undefined} />
       </section>

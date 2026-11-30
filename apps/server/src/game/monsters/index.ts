@@ -70,7 +70,6 @@ import { methodOf, passiveOf } from '../method';
 import { newRt } from '../monskill';
 import { passiveValue } from '../artifact';
 import type { Bolt, GuardCfg, Hazard, MonEnt, PlayerEnt, SimHost } from '../entities';
-import type { CampSystem } from '../camps';
 import type { GmSystem } from '../gm';
 import type { MirrorSystem } from '../mirror';
 import type { MonSkills } from '../monskill';
@@ -95,7 +94,6 @@ export interface MonsterCtx {
   /** Đẩy quái ra xa (kiểm địa hình): xem `CombatSystem.pushMonster`. */
   pushMonster(mon: MonEnt, fx: number, fz: number, dist: number): void;
   readonly bolts: Bolt[];
-  readonly camps: CampSystem;
   damagePlayer(p: PlayerEnt, dmg: number, src: string, hv?: boolean, ke?: 1 | -1): void;
   emit(type: string, payload: object): void;
   feedArtifact(p: PlayerEnt, mon: MonEnt): void;
@@ -525,8 +523,7 @@ export class MonsterSystem {
     mon.s.st = MS_DEAD;
     mon.target = '';
     this.resetAi(mon);
-    if (mon.camp) this.c.camps.onKill(mon);
-    else if (mon.spawn) mon.respawnAt = this.c.now + mon.spawn.respawn * 1000;
+    if (mon.spawn) mon.respawnAt = this.c.now + mon.spawn.respawn * 1000;
     else mon.removeAt = this.c.now + 4000;
     if (this.isTimed(mon)) this.sendBossTimers();
     this.c.mirror.onKill(mon);
@@ -706,9 +703,9 @@ export class MonsterSystem {
     if (this.isTimed(m)) this.sendBossTimers();
   }
 
-  /** Tinh anh/boss đứng lẻ (không thuộc bãi): có giờ hồi sinh gửi xuống client (BossTimerMsg). */
+  /** Tinh anh/boss có điểm sinh: có giờ hồi sinh gửi xuống client (BossTimerMsg). */
   isTimed(m: MonEnt): boolean {
-    return !m.camp && !!m.spawn && !m.owner && (!!m.def.boss || !!m.def.elite);
+    return !!m.spawn && !m.owner && (!!m.def.boss || !!m.def.elite);
   }
 
   /** Giờ hồi sinh mọi tinh anh/boss của bản đồ; `at` = 0 khi đang sống. Không phụ thuộc AOI. */

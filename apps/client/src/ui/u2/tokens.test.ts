@@ -21,6 +21,7 @@ const MIGRATED = [
   'character/hoatruc.css',
   'lab/v2/labv2.css',
   'u2/tm/tm.css',
+  'u2/tm/tm.img.css',
   'idle/kit.css',
   'idle/shell.css',
   'idle/forge.css',

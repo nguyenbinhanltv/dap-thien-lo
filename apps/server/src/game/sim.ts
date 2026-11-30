@@ -54,7 +54,6 @@ import { WardrobeSystem } from './wardrobe';
 import { branchModsOf, picksOf } from './method';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
-import { CampSystem } from './camps';
 import { chainDeadlines } from './skillflow';
 import { MirrorSystem } from './mirror';
 import { InventorySystem } from './inventory';
@@ -71,7 +70,6 @@ import {
 import {
   wireMonSkills,
   wireZones,
-  wireCamps,
   wireEcoSys,
   wireWardrobe,
   wireMonSys,
@@ -144,7 +142,7 @@ export class SandboxSim {
     tickPlayer: (p, dt) => g.tickPlayer(p, dt),
     sendCd: (p) => g.sendCd(p),
     abortStrike: (p, refund, notify) => g.abortStrike(p, refund, notify),
-    aggroMonster: (mon, p, assist) => g.aggroMonster(mon, p, assist),
+    aggroMonster: (mon, p) => g.aggroMonster(mon, p),
     airborne: (p) => g.airborne(p),
     canAssist: (p, o) => g.canAssist(p, o),
     cancelCast: (p) => g.cancelCast(p),
@@ -187,7 +185,6 @@ export class SandboxSim {
   readonly zones: MonZones = new MonZones(wireZones(this, this.px));
 
   /** Bãi quái theo cụm (M-2): đội hình, tái sinh cả cụm, hồi sinh theo số người trong vùng. */
-  readonly camps = new CampSystem(wireCamps(this, this.px));
 
   /** Tỉ thí 1v1 ở võ đài (P3-9). */
   /** Kinh tế và nhiệm vụ (R-7): xem `game/economy/`. */
@@ -243,7 +240,6 @@ export class SandboxSim {
     for (const sp of this.level.spawns) {
       for (let i = 0; i < sp.count; i++) this.spawnFromDef(sp);
     }
-    this.camps.init(this.level.camps ?? []);
     for (const nd of this.level.nodes) {
       for (let i = 0; i < nd.count; i++) {
         const pos = this.randomPoint(nd.x, nd.z, nd.radius, false);
@@ -397,8 +393,6 @@ export class SandboxSim {
     prof.lap('bolts');
     this.tickMethods();
     prof.lap('methods');
-    this.camps.tick();
-    prof.lap('camps');
     this.gmSys.tick();
     this.mirror.tick();
     prof.lap('mirror');
@@ -481,8 +475,8 @@ export class SandboxSim {
   private abortStrike(p: PlayerEnt, refund: boolean, notify = true): void {
     return this.combat.abortStrike(p, refund, notify);
   }
-  private aggroMonster(mon: MonEnt, p: PlayerEnt, assist = false): void {
-    return this.combat.aggroMonster(mon, p, assist);
+  private aggroMonster(mon: MonEnt, p: PlayerEnt): void {
+    return this.combat.aggroMonster(mon, p);
   }
   private airborne(p: PlayerEnt): boolean {
     return this.combat.airborne(p);

@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { TmIcon, type TmIconName } from './icons';
+import { installTmKit } from './kit';
 import './tm.css';
+import './tm.img.css';
 
 /**
  * Kit biến thể `tm` ("Thủy Mặc") của UI Kit 2.0 cho game idle (`?game=idle`). Cùng API cấp cao với `u2` (Button/Tabs/Bar/Toasts)
@@ -8,7 +10,11 @@ import './tm.css';
  * Hình dạng là `clip-path` (không ảnh); Chấm Báo nằm ngoài phần bị cắt để không mất.
  */
 export { TmIcon, type TmIconName } from './icons';
+export { KIT, installTmKit, kitUrl, kitVars } from './kit';
 export { MAX_TOASTS, TOAST_TTL_MS, dismissToast, expireToasts, pushToast, type TmToast, type ToastIn } from './toast';
+
+// Nạp ảnh thật của kit một lần (trình duyệt); thất bại thì kit vẫn chạy bằng CSS thuần.
+void installTmKit();
 
 const cx = (...a: (string | false | undefined | null)[]): string => a.filter(Boolean).join(' ');
 

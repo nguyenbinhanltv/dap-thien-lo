@@ -14,7 +14,6 @@ import {
   type SpawnDef,
   WATER_Y,
   planDash,
-  zoneAt,
 } from '@dtl/shared';
 import { MONSTER } from '@dtl/content';
 import type { PlayerEnt, MonEnt } from './entities';
@@ -28,7 +27,6 @@ import { EconomySystem, type EconomyCtx } from './economy';
 import { type WardrobeCtx } from './wardrobe';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
-import { CampSystem } from './camps';
 import { MirrorSystem } from './mirror';
 import { InventorySystem } from './inventory';
 import { UpgradeSystem } from './upgrade';
@@ -54,7 +52,7 @@ export interface SimPrivates {
   tickPlayer(p: PlayerEnt, dt: number): void;
   sendCd(p: PlayerEnt): void;
   abortStrike(p: PlayerEnt, refund: boolean, notify?: boolean): void;
-  aggroMonster(mon: MonEnt, p: PlayerEnt, assist?: boolean): void;
+  aggroMonster(mon: MonEnt, p: PlayerEnt): void;
   airborne(p: PlayerEnt): boolean;
   canAssist(p: PlayerEnt, o: PlayerEnt): boolean;
   cancelCast(p: PlayerEnt): void;
@@ -164,28 +162,6 @@ export function wireZones(s: SandboxSim, priv: SimPrivates): ConstructorParamete
   };
 }
 
-export function wireCamps(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof CampSystem>[0] {
-  return {
-    now: () => s.now,
-    spawn: (monId, level, x, z, sp) => {
-      const def = MONSTER.get(monId);
-      return def ? s.spawnMonster(def, level, x, z, sp) : null;
-    },
-    revive: (m, x, z) => priv.respawnMonster(m, { x, z }),
-    remove: (m) => priv.removeMonster(m),
-    snap: (x, z) => priv.randomPoint(x, z, 1.5, false),
-    playersIn: (zone) => {
-      let n = 0;
-      // Chỉ người đang kết nối và còn hoạt động (có input hoặc giao chiến trong 30 s): người "ma" hay treo máy không kéo số con/tốc độ hồi sinh.
-      for (const p of s.players.values()) {
-        if (!p.connected || priv.isDead(p) || (s.now - p.lastInputAt > 30_000 && s.now - p.lastCombatAt > 30_000)) continue;
-        if (zoneAt(s.level.zones, p.move.x, p.move.z)?.id === zone) n++;
-      }
-      return n;
-    },
-  };
-}
-
 export function wireEcoSys(s: SandboxSim, priv: SimPrivates): EconomyCtx {
   return {
     applyPillBuff: (p, def, potency) => priv.applyPillBuff(p, def, potency),
@@ -232,9 +208,6 @@ export function wireMonSys(s: SandboxSim, priv: SimPrivates): MonsterCtx {
   return {
     get bolts() {
       return s.bolts;
-    },
-    get camps() {
-      return s.camps;
     },
     damagePlayer: (p, dmg, src, hv, ke) => s.damagePlayer(p, dmg, src, hv, ke),
     pushMonster: (mon, fx, fz, dist) => priv.combat.pushMonster(mon, fx, fz, dist),

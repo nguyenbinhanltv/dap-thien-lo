@@ -16,6 +16,8 @@ const IDS = [
   'skl_thuan_di_ho_the',
   'skl_thien_kim_phap_tuong',
 ];
+/** Thủy Mặc (30/11): 5 chiêu Pháp Lệnh dựng bằng nét cọ + sprite `tm_*` (mạng nứt, đa giác pha lê kim tuyến) + chớp lõi ngà `burst`, không sprite `hp_*`. */
+const PILOT = new Set(['skl_thiet_bich_xung', 'skl_tran_son_an', 'skl_kim_cuong_bat_hoai', 'skl_thiet_quyen_chan_dia', 'skl_kim_chung_tran']);
 const DASH = new Set(['skl_thiet_bich_xung', 'skl_dich_son_xung']);
 const evs = (id: string): FxEvent[] => fxEventsFor(FX_TIMELINE.get(id)!, -1);
 type M = FxEvent & { sprite?: string; t?: number; shape?: string };
@@ -33,6 +35,10 @@ describe('VFX Hộ pháp (Thể tu)', () => {
       expect(fxDrawCount(evs(id)), id).toBeLessThanOrEqual(12);
       expect(fxParticleCount(evs(id)), id).toBeLessThanOrEqual(1500);
       const sprites = meshes(id).filter((e) => e.shape === 'sprite');
+      if (PILOT.has(id)) {
+        expect(sprites.some((e) => /^tm_/.test(String(e.sprite))) || meshes(id).some((e) => e.shape === 'brush' || e.shape === 'brush_arc'), id).toBe(true);
+        continue;
+      }
       expect(sprites.length, id).toBeGreaterThanOrEqual(3);
       for (const e of sprites) {
         expect(String(e.sprite), id).toMatch(/^hp_/);
@@ -50,7 +56,7 @@ describe('VFX Hộ pháp (Thể tu)', () => {
           `${id} thiếu báo trước`,
         ).toBe(true);
       expect(
-        m.some((e) => e.sprite === 'hp_flash' && Math.abs(e.t ?? 0) <= 0.05 + (id === 'skl_hp_vu_tam_diep' ? 0.3 : 0)),
+        m.some((e) => (PILOT.has(id) ? e.shape === 'burst' : e.sprite === 'hp_flash') && Math.abs(e.t ?? 0) <= 0.05 + (id === 'skl_hp_vu_tam_diep' ? 0.3 : 0)),
         `${id} thiếu chớp`,
       ).toBe(true);
       expect(
