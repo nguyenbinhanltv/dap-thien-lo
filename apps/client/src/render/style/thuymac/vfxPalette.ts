@@ -22,8 +22,8 @@ export const TM_ELEMENT = {
   hoa: 0x8b7930,
   tho: 0x786a49,
   loi: 0x6b5391,
-  /** Thép lạnh (Đao tu): xám lục của bảng, không lam. */
-  kim: 0x647470,
+  /** Mực thép (Đao tu): xám than, không lam (concept: mực đen/xám đậm + loang #A5AAA1). */
+  kim: 0x4a5452,
 } as const;
 export type TmElement = keyof typeof TM_ELEMENT;
 

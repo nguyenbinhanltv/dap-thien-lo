@@ -509,6 +509,12 @@ export const FX_SPRITES = [
   'tm_bolt_fork',
   'tm_bolt_h',
   'tm_bolt_thin',
+  // Cận chiến (vẽ thủ tục): cung đứng, vết toác đất (khối mực + đường kim tuyến viền), mạng nứt tỏa, đa giác pha lê (đường kim tuyến).
+  'tm_arc_v',
+  'tm_cleft',
+  'tm_cleft_edge',
+  'tm_crack_net',
+  'tm_poly',
 ] as const;
 export type FxSprite = (typeof FX_SPRITES)[number];
 
