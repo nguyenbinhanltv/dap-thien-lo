@@ -5,6 +5,7 @@ import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';
 import type { StageClipApi } from './stage';
 import { idleClipFor, idleClipTiming, type IdleSchool } from '../character/idleClips';
+import type { V4Key } from '../character/tripoV4';
 import type { IdleSkillKind } from '@dtl/shared';
 
 /** Môn có clip ult/dodge riêng (cận chiến); hướng pháp dùng clip cast của mechFx. */
@@ -16,7 +17,7 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hit
 export interface ClipEnv {
   /** Hướng tu của thực thể người chơi `idx`; undefined với quái. */
   pathOf(idx: number): string | undefined;
-  genderOf(idx: number): 'm' | 'f';
+  genderOf(idx: number): V4Key;
   isPlayer(idx: number): boolean;
   /** Mình thắng/thua theo cue `end` (Luận Đạo: theo phía mình). */
   won(winner: string): boolean;

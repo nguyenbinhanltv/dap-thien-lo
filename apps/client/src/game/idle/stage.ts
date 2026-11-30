@@ -88,7 +88,7 @@ export class IdleStage {
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = makeStageClips({
     pathOf: (i) => (this.isPlayer(i) ? this.pathOf(i) : undefined),
-    genderOf: (i) => (i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.run.pvp?.oppGender === 'f' ? 'f' : 'm'),
+    genderOf: (i) => this.pathOf(i) === 'tuyet_thuc' ? 'lt' : (i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.run.pvp?.oppGender === 'f' ? 'f' : 'm'),
     isPlayer: (i) => this.isPlayer(i),
     won: (w) => (this.run.pvp ? (this.run.pvp.last ? this.run.pvp.won : w === (this.run.pvp.swapped ? 'B' : 'A')) : w === 'A'),
     meIdx: () => this.meIdx,
