@@ -375,3 +375,49 @@ describe('triệu hồi, trận pháp, tư thế', () => {
     expect(JSON.stringify(run(b, 9).events)).toBe(JSON.stringify(run(b, 9).events));
   });
 });
+
+describe('idle: Tuyệt Thức Kiếm Tu (nội tại Sát ý, Đoạn Thế, applyMark.n)', () => {
+  const psv = { id: 'psv', max: 3, power: 2, targets: 3 };
+  const run = (b: ReturnType<typeof build>, sideB: IdleBattleInput['sideB'], over: Partial<IdleBattleInput> = {}) =>
+    simulateBattle({ seed: 7, sideA: b, sideB, ...over });
+
+  it('đủ max tầng thì bắn đường xuyên lên tối đa `targets` mục tiêu rồi xóa tầng', () => {
+    const b = build('p', { passive: psv });
+    const r = run(b, { waves: [wave(enemy('m', { hp: 99999, atk: 0 }), 4)] }, { maxSec: 12 });
+    const casts = r.events.filter((e) => e.e === 'cast' && e.s === 'psv');
+    expect(casts.length).toBeGreaterThan(0);
+    const t0 = casts[0]!.t;
+    const hits = r.events.filter((e) => e.e === 'hit' && e.s === 'psv' && e.t === t0);
+    expect(hits.length).toBeLessThanOrEqual(3);
+    expect(hits.length).toBeGreaterThan(1);
+    // cứ max+1 đòn thì một lần bắn: số lần bắn ≈ số đòn / (max+1)
+    const basics = r.events.filter((e) => e.e === 'cast' && e.s === 'basic').length;
+    expect(casts.length).toBe(Math.floor(basics / (psv.max + 1)));
+  });
+
+  it('không có passive thì kết quả không đổi (không sinh cast psv)', () => {
+    const r = run(build('p'), { waves: [wave(enemy('m'), 2)] });
+    expect(r.events.some((e) => e.s === 'psv')).toBe(false);
+  });
+
+  it('Ải Chủ miễn choáng chịu Đoạn Thế: nhận thêm sát thương sau chiêu choáng có breakStance', () => {
+    const stunSk = skill('st', { power: 0.1, cd: 60, stun: 1.5, breakStance: { dur: 5, amp: 0.5 } });
+    const plain = skill('st', { power: 0.1, cd: 60, stun: 1.5 });
+    const bossWave = { waves: [wave(enemy('b', { boss: true, hp: 9999, atk: 0 }), 1)] };
+    const mk = (s: typeof stunSk) => build('p', { skills: [s], tactics: [{ slot: 0, skill: 'st', when: { kind: 'ready' } }] });
+    const a = run(mk(stunSk), bossWave, { maxSec: 8 });
+    const c = run(mk(plain), bossWave, { maxSec: 8 });
+    expect(a.stats.dmgDealtA).toBeGreaterThan(c.stats.dmgDealtA);
+    expect(a.events.some((e) => e.e === 'stun')).toBe(false);
+  });
+
+  it('applyMark.n đặt nhiều tầng mỗi lần (amp theo tầng làm sát thương đòn sau cao hơn), kẹp trong max', () => {
+    const mk = (n?: number) => build('p', { skills: [skill('mk', { power: 0.5, cd: 60, applyMark: { id: 'mai', ...(n ? { n } : {}) } })], tactics: [{ slot: 0, skill: 'mk', when: { kind: 'ready' } }] });
+    const sideB = { waves: [wave(enemy('m', { hp: 99999, atk: 0 }), 1)] };
+    const marks = [{ id: 'mai', max: 4, dur: 12, amp: 0.1 }];
+    const one = run(mk(), sideB, { maxSec: 10, marks });
+    const six = run(mk(6), sideB, { maxSec: 10, marks });
+    expect(six.stats.dmgDealtA).toBeGreaterThan(one.stats.dmgDealtA);
+    expect(six.stats.casts['mk']).toBe(1);
+  });
+});

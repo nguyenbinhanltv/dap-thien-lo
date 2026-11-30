@@ -403,7 +403,7 @@ function startIdleStage(eng: Game): void {
       const p = new URLSearchParams(location.search);
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
-      const run = first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1 });
+      const run = first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1, ...(p.get('stage') ? { stage: p.get('stage')! } : {}) });
       if (!eng.disposed) {
         const stage = new IdleStage(eng, run);
         // Server thật (mặc định): trận kế do server đẩy; `?idle=mock` giữ trận thử cục bộ.

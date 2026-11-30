@@ -75,6 +75,11 @@ interface Ent {
   atkMul: number;
   stanceId?: string;
   stanceUntil: number;
+  /** Nội tại tích tầng (Sát ý) hiện có. */
+  sat: number;
+  /** Đoạn Thế: nhận thêm `exposedAmp` sát thương tới `exposedUntil`. */
+  exposedUntil: number;
+  exposedAmp: number;
 }
 
 interface Effect {
@@ -152,6 +157,9 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       fired: new Set(),
       atkMul: 1,
       stanceUntil: 0,
+      sat: 0,
+      exposedUntil: 0,
+      exposedAmp: 0,
       ...p,
     };
     ents.push(e);
@@ -289,6 +297,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (src.team === 0) for (const [id, rule] of marks) if (rule.amp) m *= 1 + rule.amp * markCount(dst, id);
     if (el && dst.resElem[el]) m *= 1 - (dst.resElem[el] ?? 0);
     if (dst.guardUntil > t) m *= 1 - dst.guardReduce;
+    if (dst.exposedUntil > t) m *= 1 + dst.exposedAmp;
     const raw = src.atk * power * m * (crit ? src.critMul : 1) * armorFactor(dst.def, src.level);
     let dmg = Math.max(1, Math.floor(raw));
     stats.hits++;
@@ -339,10 +348,10 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
   const targetsFor = (src: Ent, max: number): Ent[] => opponents(src).sort(frontFirst).slice(0, max);
 
-  const applyMarkTo = (dst: Ent, id: string): void => {
+  const applyMarkTo = (dst: Ent, id: string, add = 1): void => {
     const rule = marks.get(id);
     if (!rule || !dst.alive) return;
-    const n = Math.min(rule.max, markCount(dst, id) + 1);
+    const n = Math.min(rule.max, markCount(dst, id) + add);
     dst.marks.set(id, { n, until: t + sec2t(rule.dur) });
     if (rule.stun) stun(dst, rule.stun);
   };
@@ -407,8 +416,16 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       }
       damage(src, dst, sk.power, sk.elem, mul, sk);
       if (extra > 0) damage(src, dst, extra, sk.elem, 1, sk);
-      if (dst.alive && sk.stun) stun(dst, sk.stun);
-      if (dst.alive && sk.applyMark) applyMarkTo(dst, sk.applyMark.id);
+      if (dst.alive && sk.stun) {
+        const was = dst.stunUntil;
+        stun(dst, sk.stun);
+        // miễn choáng (Ải Chủ) thì chịu Đoạn Thế thay vì choáng
+        if (sk.breakStance && dst.stunUntil === was) {
+          dst.exposedUntil = Math.max(dst.exposedUntil, t + sec2t(sk.breakStance.dur));
+          dst.exposedAmp = sk.breakStance.amp;
+        }
+      }
+      if (dst.alive && sk.applyMark) applyMarkTo(dst, sk.applyMark.id, sk.applyMark.n ?? 1);
     }
   };
 
@@ -544,16 +561,34 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
   };
 
+  /** Nội tại tích tầng: chiêu gây sát thương +1 tầng; đủ `max` (tính từ lần trước) thì bắn đường xuyên rồi xóa tầng. */
+  const satTick = (src: Ent, kind: string): void => {
+    const ps = src.build?.passive;
+    if (!ps || !src.alive || !['damage', 'aoe', 'line', 'dash'].includes(kind)) return;
+    if (src.sat < ps.max) {
+      src.sat++;
+      return;
+    }
+    src.sat = 0;
+    ev({ t, e: 'cast', a: src.idx, s: ps.id, k: 'skill' });
+    const psv = { id: ps.id, kind: 'line', power: ps.power, cd: 0, mp: 0, lock: 0, hitAt: 0 } as IdleSkill;
+    for (const dst of targetsFor(src, ps.targets)) damage(src, dst, ps.power, src.elem, 1, psv);
+  };
+
   const runEffect = (f: Effect): void => {
     const src = f.src;
     if (!src.alive) return;
-    if (f.skill) return resolveSkill(src, f.skill);
+    if (f.skill) {
+      resolveSkill(src, f.skill);
+      return satTick(src, f.skill.kind);
+    }
     if (f.special) {
       for (const dst of opponents(src)) damage(src, dst, f.special.mul, src.elem, 1);
       return;
     }
     const dst = targetsFor(src, 1)[0];
     if (dst) damage(src, dst, f.basicPower ?? 1, undefined, 1);
+    if (f.basicPower !== undefined && src.team === 0) satTick(src, 'damage');
   };
 
   const spawnWave = (wi: number): void => {

@@ -6,12 +6,13 @@ import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { bossCards, hiddenBosses, rewardParts } from './challenge';
 import { ArenaScreen } from './arena/ArenaScreen';
 import { TowerPanel } from './tower/TowerPanel';
+import { SectPanel } from './sect/SectPanel';
 import { PillPicker } from './PillPicker';
 import { pillPick } from './pillpick';
 import './challenge.css';
 
-export type ChallengeTab = 'boss' | 'tower' | 'arena' | 'ore';
-const TABS: ChallengeTab[] = ['boss', 'tower', 'arena', 'ore'];
+export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
+const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
 
 /**
  * Trang Thiên Thử (U6, theo đề xuất UI/UX §4.4 và trang Challenge của ảnh tham khảo): một trang mỗi chế độ, **tab con ở đáy** —
@@ -122,14 +123,15 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
             )}
           </section>
         )}
+        {tab === 'sect' && (api.sect ? <SectPanel api={api} sect={api.sect} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
         {tab === 'tower' && <TowerPanel api={api} />}
         {tab === 'arena' && (api.arena ? <ArenaScreen api={api.arena} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
         {tab === 'ore' && <p className="idle-note">{I('chal.ore.soon')}</p>}
       </div>
       <nav className="ch-tabs" aria-label={term('challenge')}>
-        {TABS.map((id) => (
+        {TABS.filter((id) => id !== 'sect' || api.sect).map((id) => (
           <BrushButton key={id} variant="text" size="s" selected={tab === id} locked={id === 'ore'} title={id === 'ore' ? I('chal.ore.soon') : undefined} onClick={() => setTab(id)} data-testid={'idle-ch-' + id}>
-            {id === 'boss' ? term('stageBoss') : id === 'tower' ? term('tower') : id === 'arena' ? term('arena') : term('oreRealm')}
+            {id === 'boss' ? term('stageBoss') : id === 'sect' ? I('chal.tab.sect') : id === 'tower' ? term('tower') : id === 'arena' ? term('arena') : term('oreRealm')}
           </BrushButton>
         ))}
       </nav>

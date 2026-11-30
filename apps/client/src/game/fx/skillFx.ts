@@ -26,6 +26,7 @@ import {
   tintOfMethod,
 } from '../../render/vfx/phases';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from './fxBudget';
+import { FLAGS } from '../../base/flags';
 import { G } from '../core/geo';
 import type { SkillEvent } from '../character/view';
 import { FxRunner, type FxRunnerEnv } from './fxTimeline';
@@ -120,6 +121,17 @@ function wantsPhaseFx(def: SkillDef | undefined): def is SkillDef {
   return !!def && def.kind !== 'dash';
 }
 
+/**
+ * Chiêu mà sân khấu idle KHÔNG phát timeline cũ (kiểu gợn sóng/xoắn/diều của V6) vì đã có vết Thủy Mặc thay: đòn thường `skl_phi_kiem` chạy mỗi
+ * nhịp nên là hiệu ứng người chơi thấy nhiều nhất; vết va `fx_basic_<hướng>` (HitFx) và chiêu `skl_*` Thủy Mặc đã phủ phần còn lại.
+ * Sân khấu idle thêm vào khi dựng, xóa khi dọn; chỉ có tác dụng với Thủy Mặc (`?style=goc` vẫn thấy hình cũ).
+ */
+export const LEGACY_FX_SKIP = new Set<string>();
+
+export function skipLegacyFx(skill: string, thuymac: boolean): boolean {
+  return thuymac && LEGACY_FX_SKIP.has(skill);
+}
+
 /** Người khác chỉ được vẽ khi gần và pool chưa đông (cùng quy tắc `skipOthersFx`, nhưng không đụng chiêu liên quan tới mình). */
 function othersAllowed(dist: number, live: number): boolean {
   return dist <= OTHERS_FX_DIST && live < OTHERS_FX_LIVE_MAX;
@@ -155,6 +167,7 @@ export class SkillFx {
     if (mine) this.combatUntil = this.clock + AURA_CALM;
     const def = SKILL.get(e.skill);
     if (!wantsPhaseFx(def)) return;
+    if (skipLegacyFx(def.id, FLAGS.thuymac)) return;
     const cam = this.env.camera();
     const dist = Math.hypot(actor.x - cam.position.x, actor.z - cam.position.z);
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;

@@ -215,6 +215,67 @@
         "build": null
       }
     },
+    "anim_tripo_lt": {
+      "id": "anim_tripo_lt",
+      "class": "anim",
+      "source": "assets/build/raw/anim_tripo_lt.glb",
+      "file": "anim_tripo_lt.2e75ae4e75.glb",
+      "bytes": 716632,
+      "rawBytes": 1239016,
+      "triangles": 0,
+      "rawTriangles": 0,
+      "lod0Cap": 0,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [
+        "idle",
+        "idle_combat",
+        "walk",
+        "run",
+        "attack",
+        "attack_2",
+        "attack_3",
+        "cast",
+        "dodge",
+        "hit_light",
+        "hit_heavy",
+        "death",
+        "jump",
+        "meditate",
+        "fly_idle",
+        "draw",
+        "sheathe",
+        "emote_bow",
+        "victory",
+        "enter_arena",
+        "cast_aoe",
+        "cast_buff",
+        "ult_kiem",
+        "stunned_loop",
+        "knockdown",
+        "get_up",
+        "fist_1",
+        "fist_2",
+        "fist_3",
+        "ult_the",
+        "ult_co_chi",
+        "fly_hover",
+        "tam_anh"
+      ],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 0
+        }
+      ],
+      "dims": {
+        "raw": null,
+        "build": null
+      }
+    },
     "anim_tripo_v4_nam": {
       "id": "anim_tripo_v4_nam",
       "class": "anim",
@@ -11775,6 +11836,234 @@
           "width": 1.7859,
           "height": 1.8,
           "depth": 1.4337,
+          "minY": 0
+        }
+      }
+    },
+    "prop_lb_da_dang_linh": {
+      "id": "prop_lb_da_dang_linh",
+      "class": "prop",
+      "source": "assets/build/raw/prop_lb_da_dang_linh.glb",
+      "file": "prop_lb_da_dang_linh.31d43149c5.glb",
+      "bytes": 316392,
+      "rawBytes": 273444,
+      "triangles": 4998,
+      "rawTriangles": 5876,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_lb_da_dang_linh_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4998
+        },
+        {
+          "level": 1,
+          "triangles": 1998,
+          "target": 1999
+        },
+        {
+          "level": 2,
+          "triangles": 750,
+          "target": 750
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.5109,
+          "height": 0.9,
+          "depth": 0.5436,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.5109,
+          "height": 0.9,
+          "depth": 0.5436,
+          "minY": 0
+        }
+      }
+    },
+    "prop_lb_moc_giap_khoi": {
+      "id": "prop_lb_moc_giap_khoi",
+      "class": "prop",
+      "source": "assets/build/raw/prop_lb_moc_giap_khoi.glb",
+      "file": "prop_lb_moc_giap_khoi.d2b22d75da.glb",
+      "bytes": 335228,
+      "rawBytes": 303100,
+      "triangles": 4996,
+      "rawTriangles": 5672,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_lb_moc_giap_khoi_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4996
+        },
+        {
+          "level": 1,
+          "triangles": 2024,
+          "target": 1998
+        },
+        {
+          "level": 2,
+          "triangles": 748,
+          "target": 749
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.4446,
+          "height": 1.1,
+          "depth": 0.8048,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.4446,
+          "height": 1.1,
+          "depth": 0.8048,
+          "minY": 0
+        }
+      }
+    },
+    "prop_lb_thanh_phong_kiem_dong": {
+      "id": "prop_lb_thanh_phong_kiem_dong",
+      "class": "prop",
+      "source": "assets/build/raw/prop_lb_thanh_phong_kiem_dong.glb",
+      "file": "prop_lb_thanh_phong_kiem_dong.a1e067e0c0.glb",
+      "bytes": 339828,
+      "rawBytes": 304816,
+      "triangles": 5000,
+      "rawTriangles": 5874,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_lb_thanh_phong_kiem_dong_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 5000
+        },
+        {
+          "level": 1,
+          "triangles": 1998,
+          "target": 2000
+        },
+        {
+          "level": 2,
+          "triangles": 742,
+          "target": 750
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.7193,
+          "height": 1,
+          "depth": 1.018,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.7192,
+          "height": 1,
+          "depth": 1.018,
+          "minY": 0
+        }
+      }
+    },
+    "prop_lb_tuyet_vi_ho": {
+      "id": "prop_lb_tuyet_vi_ho",
+      "class": "prop",
+      "source": "assets/build/raw/prop_lb_tuyet_vi_ho.glb",
+      "file": "prop_lb_tuyet_vi_ho.07c3dcb99a.glb",
+      "bytes": 327312,
+      "rawBytes": 292968,
+      "triangles": 4998,
+      "rawTriangles": 5762,
+      "lod0Cap": 5000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "prop_lb_tuyet_vi_ho_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4998
+        },
+        {
+          "level": 1,
+          "triangles": 1996,
+          "target": 1999
+        },
+        {
+          "level": 2,
+          "triangles": 748,
+          "target": 750
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.0788,
+          "height": 1,
+          "depth": 1.3248,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.0788,
+          "height": 1.0001,
+          "depth": 1.3248,
           "minY": 0
         }
       }

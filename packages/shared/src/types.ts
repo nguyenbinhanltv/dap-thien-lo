@@ -685,6 +685,8 @@ export interface SkillDef {
   /** VS-2c: đặt ấn lên mục tiêu trúng đòn / người được hồi, và tiêu ấn của mình để lấy thưởng. Luật ở `marks.ts`. */
   applyMark?: ApplyMark;
   consumeMark?: ConsumeMark;
+  /** Idle (Tuyệt Thức Kiếm Tu): kẻ miễn choáng (Ải Chủ) trúng chiêu có `stun` thì chịu Đoạn Thế `dur` giây, nhận thêm `amp` sát thương. */
+  breakStance?: { dur: number; amp: number };
   /** VS-2e: chiêu tư thế (kind 'stance'): vào tư thế `dur` giây, đổi các ô chiêu theo `swap`. Luật ở `stance.ts`. */
   stance?: StanceDef;
   /** VS-2e: chiêu chỉ dùng được khi đang trong tư thế của chiêu tư thế này (id). */
