@@ -121,8 +121,8 @@ interface Flags {
   touch: boolean | null;
   /** Sandbox v2 (Đài Thí Luyện, docs/handbook/sandbox-v2.md): MẶC ĐỊNH BẬT (30/11); `?room=v1` lùi về Diễn Võ Trường cũ. */
   roomV2: boolean;
-  /** Game idle auto-battler (docs/handbook/idle-design.md): MẶC ĐỊNH BẬT (30/11); `?game=old` về game cũ/Sandbox. */
-  gameIdle: boolean;
+  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` (bí danh `?game=old`); mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
+  sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
   /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): MẶC ĐỊNH BẬT (30/11) khi style = thuymac; `?tmActor=1` về kiểu tô 2 bậc cũ. */
@@ -154,7 +154,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   tmActor: { scope: 'test', doc: '=1: về kiểu tô quái 2 bậc cũ; mặc định (không đặt) = quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
   fxsh: { scope: 'test', doc: '=0 lùi VFX shader-first về sprite (mặc định BẬT từ 1/12: chiêu có timeline `<id>__sh` dùng hình sinh bằng SDF + fbm trong TSL; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json luôn dùng sprite); render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -231,7 +231,7 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=old` ép về game cũ/Sandbox. */
+/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=sandbox` (bí danh `old`) ép về Sandbox. */
 export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const mood = q.get('mood');
@@ -239,7 +239,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
   return {
     mute: q.get('mute') === '1',
     roomV2: q.get('room') !== 'v1',
-    gameIdle: (q.get('game') ?? defaultGame ?? 'idle') === 'idle',
+    sandbox: (q.get('game') ?? defaultGame ?? 'idle') !== 'idle',
     idleMock: q.get('idle') === 'mock',
     tmActor2: q.get('tmActor') !== '1' && style === 'thuymac',
     fxsh: q.get('fxsh') !== '0',

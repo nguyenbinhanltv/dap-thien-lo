@@ -1,6 +1,6 @@
 """Cắt tờ Codex 3×2 (1536×1024) thành icon 256 px: nền đa thức, căn giữa, độ lấp đầy 74 %, QC (chạm biên, đọc ở 32 px, trùng hình).
 
-Dùng: DTL_ASSET_SOURCE=<thư mục> python tools/icons/v2/slice_qc.py   (cần pillow + numpy). Đọc `<src>/2d/icons-v2/sheets/<tờ>.png`, ghi `png256/` và `qc.json`.
+Dùng: DTL_ASSET_SOURCE=<thư mục> python tools/icons/sheets/slice_qc.py   (cần pillow + numpy). Đọc `<src>/2d/icons-v2/sheets/<tờ>.png`, ghi `png256/` và `qc.json`.
 """
 import json, io, os, glob, sys, math
 import numpy as np

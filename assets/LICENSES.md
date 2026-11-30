@@ -819,7 +819,7 @@ SquigglyFish, https://squigglyfish.itch.io/godot-elemental-spells-vfx-sfx. Chỉ
 
 ## Icon 2D Codex v2 (U2-I, 2026-11-18)
 
-Sinh bằng công cụ ảnh tích hợp Codex (`codex exec`) cho dự án Đạp Thiên Lộ, thiết kế gốc, không dùng Tripo hay dịch vụ ngoài. Mỗi tờ là một lưới 3×2 icon (1536×1024) cắt và căn giữa thành PNG 256 px; atlas WebP 128/64 px ở `apps/client/public/assets/ui/icons-{hud,items}.v2.*.webp`. Nguồn: `<DTL_ASSET_SOURCE>/2d/icon/v2/` (`sheets/` tờ gốc + prompt, `png256/` icon đã cắt). Danh sách tờ và prompt: `tools/icons/sheets.v2.json`.
+Sinh bằng công cụ ảnh tích hợp Codex (`codex exec`) cho dự án Đạp Thiên Lộ, thiết kế gốc, không dùng Tripo hay dịch vụ ngoài. Mỗi tờ là một lưới 3×2 icon (1536×1024) cắt và căn giữa thành PNG 256 px; atlas WebP 128/64 px ở `apps/client/public/assets/ui/icons-{hud,items}.v2.*.webp`. Nguồn: `<DTL_ASSET_SOURCE>/2d/icon/v2/` (`sheets/` tờ gốc + prompt, `png256/` icon đã cắt). Danh sách tờ và prompt: `tools/icons/sheets/sheets.v2.json`.
 
 | Nhóm | Số icon | Nguồn |
 | --- | --- | --- |
@@ -854,17 +854,17 @@ Mỗi icon trong atlas (tên khóa = id icon):
 | `gem_thuy_1` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_02.png` |
 | `gem_thuy_2` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_02.png` |
 | `gem_thuy_3` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_02.png` |
-| `hud_cai_dat` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_cong_phap` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_ngu_kiem` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_nguyen_anh` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_nhan_vat` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_nhiem_vu` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_than_thuc` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_thien` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_to_doi` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_tro_giup` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `hud_tui` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
+| `hud_cai_dat` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_cong_phap` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_ngu_kiem` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_nguyen_anh` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_nhan_vat` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_nhiem_vu` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_than_thuc` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_thien` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_to_doi` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_tro_giup` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `hud_tui` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
 | `itm_bac_hoang_van_ngoa` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_extra_09.png` |
 | `itm_bao_huyet_dan` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_extra_01.png` |
 | `itm_bao_huyet_dan_2` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_extra_02.png` |
@@ -1047,8 +1047,8 @@ Mỗi icon trong atlas (tên khóa = id icon):
 | `itm_vk_ho_uyen` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_set_van_kinh.png` |
 | `itm_vk_van_ngoa` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_set_van_kinh.png` |
 | `itm_yeu_dan` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_item_12.png` |
-| `mark_nhan` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
-| `mark_xong` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/v2/sysicons.py`, rasterize |
+| `mark_nhan` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
+| `mark_xong` | Dự án | dự án | 2026-11-18 | SVG tự viết `tools/icons/sheets/sysicons.py`, rasterize |
 | `met_bat_dong_kim_than` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_05.png` |
 | `met_lac_kiem_quyet` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_05.png` |
 | `met_thanh_moc_dan_kinh` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_misc_05.png` |
@@ -1105,24 +1105,24 @@ Mỗi icon trong atlas (tên khóa = id icon):
 | `skl_tran_son_an` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_skill_03.png` |
 | `skl_van_kiem_quy_tong` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_skill_05.png` |
 | `skl_xuan_phong_hoa_vu` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/icon/v2/sheets/s_skill_06.png` |
-| `var_hoi_nguyen_thuat_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_hoi_nguyen_thuat_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_hoi_xuan_quyet_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_hoi_xuan_quyet_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_kiem_khi_tram_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_kiem_khi_tram_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_linh_khi_ho_the_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_linh_khi_ho_the_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_loi_dinh_nhat_kiem_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_loi_dinh_nhat_kiem_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_phi_kiem_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_phi_kiem_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_phi_kiem_truy_hon_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_phi_kiem_truy_hon_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_thien_kiem_vu_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_thien_kiem_vu_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_tran_son_an_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
-| `var_tran_son_an_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/v2) |
+| `var_hoi_nguyen_thuat_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_hoi_nguyen_thuat_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_hoi_xuan_quyet_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_hoi_xuan_quyet_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_kiem_khi_tram_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_kiem_khi_tram_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_linh_khi_ho_the_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_linh_khi_ho_the_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_loi_dinh_nhat_kiem_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_loi_dinh_nhat_kiem_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_phi_kiem_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_phi_kiem_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_phi_kiem_truy_hon_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_phi_kiem_truy_hon_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_thien_kiem_vu_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_thien_kiem_vu_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_tran_son_an_a` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
+| `var_tran_son_an_b` | Dự án | dự án | 2026-11-18 | dẫn xuất từ icon chiêu gốc + chip A/B (tools/icons/sheets) |
 
 ## Nền sơn thủy và lớp parallax Codex (U2-4, 2026-11-18)
 

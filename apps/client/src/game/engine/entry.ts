@@ -7,7 +7,7 @@ import { currentSearch, FLAGS } from '../../base/flags';
 const sandboxKey = new URLSearchParams(currentSearch()).get('dvt') || Math.random().toString(36).slice(2, 12);
 
 export function entryRoom(): { name: string; extra: Record<string, string> } {
-  if (FLAGS.gameIdle) return { name: ROOM_IDLE_STAGE, extra: {} };
+  if (!FLAGS.sandbox) return { name: ROOM_IDLE_STAGE, extra: {} };
   if (FLAGS.roomV2) return { name: dungeonRoomName(DIEN_VO_V2_LEVEL), extra: { dgKey: 'dvt:' + sandboxKey } };
   return { name: ROOM_SANDBOX, extra: { dgKey: 'dvt:' + sandboxKey } };
 }
