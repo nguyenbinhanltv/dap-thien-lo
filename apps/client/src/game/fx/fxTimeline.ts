@@ -783,7 +783,7 @@ export class FxRunner {
             const ph = brushPhase(k, sweep, erodeFrom);
             m.fxA.x = ph.head;
             m.fxA.y = ph.erode;
-          } else if (kind === 'shArc' || kind === 'shRing' || kind === 'shBolt' || kind === 'shArray' || kind === 'shShield' || kind === 'shMai' || kind === 'shStreak' || kind === 'shBlade') {
+          } else if (kind === 'shArc' || kind === 'shRing' || kind === 'shBolt' || kind === 'shArray' || kind === 'shShield' || kind === 'shMai' || kind === 'shStreak' || kind === 'shBlade' || kind === 'shCore') {
             // Pilot shader-first: `fxA.x` = tiến độ 0..1 của cả hiệu ứng, `fxA.y` = ngưỡng tan giấy; mọi thứ còn lại do fragment tự sinh.
             m.fxA.x = k;
             m.fxA.y = erode;
