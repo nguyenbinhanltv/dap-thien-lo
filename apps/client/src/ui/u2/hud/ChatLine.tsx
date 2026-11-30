@@ -67,16 +67,8 @@ export function ChatLine({ l }: { l: Line }) {
   );
 }
 
-/** Gửi một dòng chat hoặc lệnh /moi /p /tithi /roi: chỉ là ý định, server kiểm mọi điều kiện (dùng chung PC và cảm ứng). */
+/** Gửi một dòng chat: chỉ là ý định, server kiểm mọi điều kiện (dùng chung PC và cảm ứng). */
 export function sendChatText(text: string): void {
   const m = text.trim();
-  const cmd = /^\/(moi|p|tithi|roi)(?:\s+(.*))?$/i.exec(m);
-  if (cmd) {
-    const arg = (cmd[2] ?? '').trim();
-    const g = Game.current;
-    const c = cmd[1]!.toLowerCase();
-    if (c === 'moi' && arg) g?.send(C.PARTY, { a: 'inv', n: arg });
-    else if (c === 'p' && arg) g?.send(C.PARTY, { a: 'say', m: arg });
-    else if (c === 'roi') g?.send(C.PARTY, { a: 'leave' });
-  } else if (m) Game.current?.send(C.CHAT, { m });
+  if (m) Game.current?.send(C.CHAT, { m });
 }

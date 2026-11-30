@@ -14,7 +14,7 @@ const CHAT_IDLE_MS = 12_000;
 /**
  * Chat góc trái dưới "Truyền Âm Gian" (U2-7b): thu gọn = thẻ ngọc mảnh chạy dòng tin mới nhất + số tin chưa đọc (bấm hoặc Enter mở);
  * mở ra có tab kênh (Tất cả, Thế giới, Tổ đội, Hệ thống, Chiến đấu), góc trên-phải để kéo giãn (nhớ kích thước, bấm đúp về mặc định),
- * mờ dần khi lâu không có tin, rõ lại khi rê chuột hoặc có tin mới. Lệnh /moi /p /tithi /roi giữ nguyên: chỉ là ý định, server kiểm mọi điều kiện.
+ * mờ dần khi lâu không có tin, rõ lại khi rê chuột hoặc có tin mới.
  */
 export function ChatBox() {
   const log = useUI((s) => s.log);

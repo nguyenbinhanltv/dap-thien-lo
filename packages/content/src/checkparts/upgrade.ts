@@ -42,9 +42,6 @@ import { needStr } from './palette';
         );
     }
   }
-  for (const [role, name] of Object.entries(GLOSSARY.party.roles)) {
-    if (t(`ui.party.role.${role}`) !== name) err(`vai trò tổ đội ${role}: tên lệch glossary.party.roles`);
-  }
   for (const m of METHODS) {
     // Nhãn vai của công pháp là tên hướng tu của nó (ba hướng đầu trùng tên vai tổ đội; hướng mới như Hồn tu có tên riêng).
     const pathName = (GLOSSARY.paths as Record<string, string>)[pathOf(m.id)?.id ?? ''];

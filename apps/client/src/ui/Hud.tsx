@@ -1,4 +1,4 @@
-import { ContentIcon, UiIcon } from './ContentIcon';
+import { ContentIcon } from './ContentIcon';
 import './panels.css';
 import './tutien.css';
 import './u2/shell/hud.css';
@@ -9,20 +9,8 @@ import {
   ARTIFACT_MAX_LEVEL,
   artifactLevelMods,
   BAR_SIZE,
-  CLONE_UNLOCK_LEVEL,
   BONDED_ARTIFACT_ID,
   bondedLevel,
-  SPIRIT_CD_MS,
-  SPIRIT_CHANNEL_MS,
-  SPIRIT_MP,
-  spiritUnlocked,
-  soulUnlocked,
-  SOUL_DEATH_CD_MS,
-  SOUL_RANGE,
-  SOUL_SCOUT,
-  SOUL_SCOUT_CD_MS,
-  SOUL_SCOUT_MS,
-  PF_SOUL,
   C,
   tribDef,
   ELEMENTS,
@@ -54,9 +42,7 @@ import { Corners, RingSweep } from './u2/shell';
 import { Button, Divider, Header, Panel, PanelBody, ProgressBar, TipCard, Tooltip } from './u2/win';
 import { LabV2 } from './lab/v2/LabV2';
 import { LabTraceView } from './LabTraceView';
-import { InviteStack, PartyFrame } from './Party';
 import { Panels } from './windows/Panels';
-import { TrialBanner } from './Realm';
 import { Calli, preloadCalli } from './calli/Calli';
 import { BagWarn } from './BagWarn';
 import { Recap } from './Recap';
@@ -433,22 +419,18 @@ function Toasts() {
  */
 function DeathOverlay() {
   const dead = useUI((s) => (s.flags & PF_DEAD) !== 0);
-  const soulFlee = useUI((s) => (s.flags & PF_SOUL) !== 0);
-  const until = useUI((s) => s.soul.until);
-  const now = performance.now();
-  useNow(250);
   if (!dead) return null;
   return (
     <div className="death">
       <Panel tone="paper" size="s" className="death-panel" role="alertdialog" aria-labelledby="death-title">
         <Header
           id="death-title"
-          title={<Calli k={soulFlee ? 'ui.dead.soul_title' : 'ui.dead.title'} em={2.7} />}
-          sub={soulFlee ? t('ui.dead.soul_sub') : t('ui.dead.sub')}
+          title={<Calli k="ui.dead.title" em={2.7} />}
+          sub={t('ui.dead.sub')}
         />
         <PanelBody>
           <p className="death-line">
-            {soulFlee ? t('ui.dead.soul_line', { n: Math.max(0, Math.ceil((until - now) / 1000)) }) : t('ui.dead.line')}
+            {t('ui.dead.line')}
           </p>
           <Divider />
           <p className="death-hint">{t('ui.dead.hint')}</p>
@@ -495,7 +477,6 @@ export function Hud() {
   }, []);
   const cining = useUI((s) => s.cine !== null && !s.cine.out && s.cine.kind !== 'dan');
   const skillLayout = useUI((s) => s.skillLayout);
-  const questCollapsed = useUI((s) => s.questCollapsed);
   const chatCollapsed = useUI((s) => s.chatCollapsed);
   const chatSize = useUI((s) => s.chatSize);
   const mode = useHudMode();
@@ -505,13 +486,11 @@ export function Hud() {
       data-cut={cut}
       data-mode={mode}
       data-skills={skillLayout}
-      style={hudVars(mode, { skillLayout, questCollapsed, chatCollapsed, chatSize })}
+      style={hudVars(mode, { skillLayout, chatCollapsed, chatSize })}
     >
       <TribBars />
       <PlayerCard lite={mode !== 'touch' && skillLayout === 'bar'} />
       {mode !== 'touch' && skillLayout === 'bar' && <VitalsDock />}
-      <PartyFrame />
-      <InviteStack />
       <CineView />
       <ChapterCardView />
       <UltCardView />
@@ -523,7 +502,6 @@ export function Hud() {
       </div>
       <Toasts />
       <Tribulation />
-      <TrialBanner />
       <BagWarn />
       <Recap />
       {hint && <div className="hint">{hint}</div>}
@@ -552,7 +530,6 @@ function UtilityRow({ bar }: { bar: boolean }) {
   const airborne = useUI((s) => s.airborne);
   const method = useUI((s) => s.method);
   const empowered = useUI((s) => s.empowered);
-  const clone = useUI((s) => s.clone);
   const now = useNow(100);
   if (!char) return null;
   const tier = tierBar(method?.method, method?.br);
@@ -631,8 +608,6 @@ function UtilityRow({ bar }: { bar: boolean }) {
           <ArtifactSlot />
           <BondedSlot />
           <StanceSlot />
-          <SpiritSlot />
-          <SoulSlot />
         </div>
       </div>
       <div className="u2h-chips">
@@ -642,16 +617,6 @@ function UtilityRow({ bar }: { bar: boolean }) {
           </button>
         )}
         {!bar && <ResourceBar />}
-        {char.level >= CLONE_UNLOCK_LEVEL && (
-          <div className={'clone-chip' + (now < clone.until ? ' on' : '')} data-testid="clone-chip" aria-label={t('ui.clone.title')}>
-            <span className="clone-key">G</span>
-            {now < clone.until
-              ? t('ui.clone.left', { n: Math.ceil((clone.until - now) / 1000) })
-              : now < clone.cdUntil
-                ? t('ui.clone.cd', { n: Math.ceil((clone.cdUntil - now) / 1000) })
-                : t('ui.clone.title')}
-          </div>
-        )}
         {!bar && <BuffRow />}
       </div>
     </>
@@ -839,104 +804,6 @@ function StanceSlot() {
         {!active && left > 80 && (
           <>
             <span className="skill-sweep" style={{ '--p': Math.min(1, left / total) } as CSSProperties} />
-            {left > 1000 && <span className="skill-cd-text">{Math.ceil(left / 1000)}</span>}
-          </>
-        )}
-      </button>
-    </Tooltip>
-  );
-}
-
-/** Thần thức (E2-E, phím V giữ): hiện từ Kết Đan; vòng sạc khi đang vận, đồng hồ hồi chiêu sau khi quét. */
-function SpiritSlot() {
-  const level = useUI((s) => s.char?.level ?? 0);
-  const sp = useUI((s) => s.spirit);
-  const mp = useUI((s) => s.mp);
-  const now = performance.now();
-  useNow(100);
-  if (!spiritUnlocked(level)) return null;
-  const channel = sp.chUntil > now;
-  const left = Math.max(0, sp.cdUntil - now);
-  const noMp = mp < SPIRIT_MP;
-  const state = channel ? 'charging' : left > 80 ? 'cd' : noMp ? 'nomp' : 'ready';
-  const lines = [
-    { text: t('ui.spirit.range', { n: sp.r }) },
-    { text: `${t('ui.mp')}: ${SPIRIT_MP}`, tone: noMp ? ('bad' as const) : undefined },
-    { text: t('ui.skill.cd', { n: SPIRIT_CD_MS / 1000 }) },
-  ];
-  return (
-    <Tooltip content={<TipCard title={t('ui.spirit.title')} lines={lines} desc={t('ui.spirit.desc')} />}>
-      <button
-        type="button"
-        className="skill"
-        data-state={state}
-        data-method="1"
-        aria-label={`${t('ui.spirit.title')} (V)`}
-        onPointerDown={(e) => {
-          Game.current?.spiritHold(true);
-          blurAfterPointer(e);
-        }}
-        onPointerUp={() => Game.current?.spiritHold(false)}
-        onPointerLeave={() => Game.current?.spiritHold(false)}
-      >
-        <span className="skill-icon">
-          <UiIcon id="hud_than_thuc" fallback="👁" />
-        </span>
-        <span className="skill-key">V</span>
-        {channel && (
-          <span className="skill-charge" style={{ '--p': 1 - Math.min(1, (sp.chUntil - now) / SPIRIT_CHANNEL_MS) } as CSSProperties} />
-        )}
-        {!channel && left > 80 && (
-          <>
-            <span className="skill-sweep" style={{ '--p': Math.min(1, left / SPIRIT_CD_MS) } as CSSProperties} />
-            {left > 1000 && <span className="skill-cd-text">{Math.ceil(left / 1000)}</span>}
-          </>
-        )}
-      </button>
-    </Tooltip>
-  );
-}
-
-/** Nguyên anh xuất khiếu (E3-K, phím X): hiện từ Nguyên Anh; đồng hồ hồi chiêu, đếm ngược lúc đang xuất khiếu. */
-function SoulSlot() {
-  const level = useUI((s) => s.char?.level ?? 0);
-  const soul = useUI((s) => s.soul);
-  const now = performance.now();
-  useNow(100);
-  if (!soulUnlocked(level)) return null;
-  const out = soul.k === SOUL_SCOUT;
-  const left = Math.max(0, soul.cdUntil - now);
-  const state = out ? 'charging' : left > 80 ? 'cd' : 'ready';
-  const rescue = soul.deathCdUntil - now;
-  const lines = [
-    { text: t('ui.soul.range', { n: SOUL_RANGE, s: SOUL_SCOUT_MS / 1000 }) },
-    { text: t('ui.skill.cd', { n: SOUL_SCOUT_CD_MS / 1000 }) },
-    {
-      text: rescue > 0 ? t('ui.soul.rescue_cd', { n: Math.ceil(rescue / 1000) }) : t('ui.soul.rescue', { n: SOUL_DEATH_CD_MS / 60000 }),
-      tone: rescue > 0 ? ('bad' as const) : undefined,
-    },
-  ];
-  return (
-    <Tooltip content={<TipCard title={t('ui.soul.title')} lines={lines} desc={t('ui.soul.desc')} />}>
-      <button
-        type="button"
-        className="skill"
-        data-state={state}
-        data-method="1"
-        aria-label={`${t('ui.soul.title')} (X)`}
-        onPointerDown={(e) => {
-          Game.current?.soulToggle();
-          blurAfterPointer(e);
-        }}
-      >
-        <span className="skill-icon">
-          <UiIcon id="hud_nguyen_anh" fallback="👻" />
-        </span>
-        <span className="skill-key">X</span>
-        {out && <span className="skill-cd-text">{Math.max(0, Math.ceil((soul.until - now) / 1000))}</span>}
-        {!out && left > 80 && (
-          <>
-            <span className="skill-sweep" style={{ '--p': Math.min(1, left / SOUL_SCOUT_CD_MS) } as CSSProperties} />
             {left > 1000 && <span className="skill-cd-text">{Math.ceil(left / 1000)}</span>}
           </>
         )}

@@ -16,13 +16,12 @@ interface HubItem {
 }
 
 /**
- * Năm mục của Ngọc Đái: Túi B, Nhân vật C, Công pháp K, Tổ đội P, Cài đặt O.
+ * Bốn mục của Ngọc Đái: Túi B, Nhân vật C, Công pháp K, Cài đặt O.
  */
 const HUB_ITEMS: readonly HubItem[] = [
   { id: 'bag', icon: 'bag', name: 'ui.bag.short', key: 'B', panel: 'bag' },
   { id: 'char', icon: 'character', name: 'ui.char', key: 'C', panel: 'char' },
   { id: 'method', icon: 'method', name: 'ui.method.key', key: 'K', panel: 'method' },
-  { id: 'party', icon: 'party', name: 'ui.party.key', key: 'P', panel: 'party' },
   { id: 'settings', icon: 'settings', name: 'ui.settings', key: 'O', panel: 'settings' },
 ];
 

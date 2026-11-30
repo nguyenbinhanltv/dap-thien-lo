@@ -5,11 +5,9 @@ import type {
   BossTimerMsg,
   CharView,
   Equipment,
-  InviteMsg,
   InvSlot,
   MarkInfo,
   MethodMsg,
-  PartyMsg,
   RecapMsg,
   SpiritHit,
   WardrobeMsg,
@@ -188,31 +186,6 @@ export interface DebugPerf {
   tiles: number;
 }
 
-/** Truyền Tống Trận của mình (S.TELE). `until`/`cdUntil` đã đổi sang đồng hồ `performance.now()` của client. */
-interface TeleState {
-  open: string[];
-  cast: { id: string; until: number } | null;
-  cdUntil: number;
-}
-
-/** Thần thức của mình (S.SPIRIT_STATE). Thời gian đổi sang đồng hồ `performance.now()` của client. */
-/** Nguyên anh xuất khiếu (E3-K): thời gian theo đồng hồ client (performance.now). */
-interface SoulState {
-  open: boolean;
-  /** 0 không, 1 thám thính, 2 vừa thoát ra khi tử vong. */
-  k: 0 | 1 | 2;
-  /** Hết dạng nguyên anh lúc này (0 = không). */
-  until: number;
-  /** Thân xác. */
-  bx: number;
-  by: number;
-  bz: number;
-  /** Nơi nguyên anh bay về khi tử vong. */
-  to: { x: number; z: number } | null;
-  cdUntil: number;
-  deathCdUntil: number;
-}
-
 export interface SpiritState {
   open: boolean;
   /** Quét xong lúc này (0 = không đang quét). */
@@ -322,8 +295,7 @@ interface UIState {
   chapterCards: boolean;
   /** HUD U2-2: kiểu cụm kỹ năng ('arc' cung góc phải dưới | 'bar' thanh ngang giữa dưới), lưu `dtl.skillLayout`. */
   skillLayout: 'arc' | 'bar';
-  /** Theo dõi nhiệm vụ / chat thu gọn (lưu `dtl.questCollapsed`, `dtl.chatCollapsed`). */
-  questCollapsed: boolean;
+  /** Chat thu gọn (lưu `dtl.chatCollapsed`). */
   chatCollapsed: boolean;
   /** Tab chat đang xem (lưu `dtl.chatTab`) và kích thước người chơi kéo (đơn vị thiết kế, lưu `dtl.chatSize`; null = mặc định theo cỡ màn hình). */
   chatTab: ChatTab;
@@ -339,23 +311,10 @@ interface UIState {
   /** Thẻ ngắn 0,6 giây khi mình tung chiêu tối thượng (tên chiêu, màu); `until` theo đồng hồ client. */
   /** `cutin`: tên tranh cut-in (Thân Pháp T7, `assets/cutin/<tên>.webp`); thiếu thì chỉ có thẻ ngắn cũ. */
   ultCard: { id: number; skill: string; color: string; until: number; cutin?: string } | null;
-  /** Tổ đội của mình (P3-9); null = không có. */
-  party: PartyMsg | null;
   /** Bảng tổng kết trận (U5) do server gửi sau khi hoàn thành bí cảnh; null = không hiện. */
   recap: RecapMsg | null;
-  tele: TeleState;
-  spirit: SpiritState;
-  soul: SoulState;
-  /** Phân thân thần niệm (E4-K): mở từ Hóa Thần; mốc tan và mốc tạo lại được (ms đồng hồ client). */
-  clone: { open: boolean; until: number; cdUntil: number };
-  /** Kết quả quét thần thức đang hiện (E2-E); null = không. */
-  spiritScan: SpiritScan | null;
   /** Điểm đánh dấu mình và đồng đội đang thấy (S.MARK). */
   marks: MarkInfo[];
-  /** Lời mời tổ đội/tỉ thí đang chờ; `until` theo đồng hồ client (ms). */
-  invites: InviteMsg[];
-  /** Đạo hữu đang thấy trong room (không gồm mình), để mời tổ đội/tỉ thí. */
-  nearby: { name: string; lv: number }[];
   /** Bảng gỡ lỗi F3 đang mở. */
   debugOpen: boolean;
   debug: DebugInfo | null;
@@ -433,7 +392,6 @@ export const useUI = create<UIState>(() => ({
   offscreen: localStorage.getItem('dtl.offscreen') !== '0',
   chapterCards: localStorage.getItem('dtl.chapterCards') !== '0',
   skillLayout: initialSkillLayout(localStorage.getItem('dtl.skillLayout'), true),
-  questCollapsed: localStorage.getItem('dtl.questCollapsed') === '1',
   chatCollapsed: localStorage.getItem('dtl.chatCollapsed') === '1',
   chatTab: readChatTab(),
   chatSize: readChatSize(),
@@ -441,16 +399,8 @@ export const useUI = create<UIState>(() => ({
   method: null,
   methodOff: 0,
   ultCard: null,
-  party: null,
   recap: null,
-  tele: { open: [], cast: null, cdUntil: 0 },
-  spirit: { open: false, chUntil: 0, cdUntil: 0, r: 60 },
-  soul: { open: false, k: 0, until: 0, bx: 0, by: 0, bz: 0, to: null, cdUntil: 0, deathCdUntil: 0 },
-  clone: { open: false, until: 0, cdUntil: 0 },
-  spiritScan: null,
   marks: [],
-  invites: [],
-  nearby: [],
   debugOpen: false,
   debug: null,
   debugAllowed: false,
@@ -546,7 +496,7 @@ function viewportFor(p: Panel): Viewport {
   return {
     vw,
     vh,
-    clear: windowClear(vw, vh, mode, { skillLayout: useUI.getState().skillLayout, questCollapsed: useUI.getState().questCollapsed }),
+    clear: windowClear(vw, vh, mode, { skillLayout: useUI.getState().skillLayout }),
   };
 }
 
@@ -603,7 +553,7 @@ export function setChatSize(size: { w: number; h: number } | null): void {
 }
 
 /** Lưu và áp một tùy chọn bố cục HUD (U2-2). */
-export function setHudPref<K extends 'skillLayout' | 'questCollapsed' | 'chatCollapsed'>(key: K, value: UIState[K]): void {
+export function setHudPref<K extends 'skillLayout' | 'chatCollapsed'>(key: K, value: UIState[K]): void {
   localStorage.setItem('dtl.' + key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
   set({ [key]: value } as Pick<UIState, K>);
 }

@@ -9,7 +9,6 @@ import {
   COMBO_BUFFER_MS,
   C,
   caveBoundOf,
-  TELE_CAST_MS,
   cloneMoveState,
   canFlyAt,
   IN_DOWN,
@@ -30,10 +29,7 @@ import {
   type SkillDef,
   CHARGE_MAX,
   needsTarget,
-  PF_SOUL,
   PF_STAGGER,
-  SOUL_RANGE,
-  SOUL_SCOUT,
   skyFlightUnlocked,
   domainRadius,
   isPracticeRoom,
@@ -247,12 +243,8 @@ export function runFrame(eng: Game): void {
   // Hero light (C1): công tắc chung + tập đồng đội (đổi khi tổ đội đổi).
   const heroOn = heroRimOn();
   if (heroParams.enabled.value !== (heroOn ? 1 : 0)) heroParams.enabled.value = heroOn ? 1 : 0;
-  const party = get().party;
   if (!heroOn) eng.ents.heroSids = null;
-  else if (eng.heroPartyRef !== party || !eng.ents.heroSids) {
-    eng.heroPartyRef = party;
-    eng.ents.heroSids = new Set(party?.members.map((m) => m.sid).filter(Boolean) ?? []);
-  }
+  else if (!eng.ents.heroSids) eng.ents.heroSids = new Set();
   if (me) {
     // Đối số đầu LUÔN là dt thật (nội suy vị trí người khác/quái, hover, hộ tống, animation của thực thể không phải mình); `vdt` chỉ cho animation nhân vật mình.
     eng.ents.update(
@@ -297,12 +289,9 @@ export function runFrame(eng: Game): void {
   eng.breakables?.update(dt);
   if (eng.mapVis && me) {
     const st = get();
-    eng.mapVis.setOpen(st.tele.open);
     eng.mapVis.setMarks(st.marks);
-    eng.mapVis.update(rp, st.tele.cast, performance.now(), TELE_CAST_MS);
-    eng.mapVis.updateSpirit(rp, st.spirit, st.spiritScan, performance.now());
   }
-  updateSoulVis(eng, dt, me);
+  updateSoulVis(eng, dt);
   // Lĩnh vực (E4-K): vòng nhạt dưới chân mình từ Nguyên Anh trung kỳ.
   const dr = me ? domainRadius(get().char?.level ?? 0) : 0;
   if (dr > 0 || eng.cloneVis)
@@ -785,10 +774,8 @@ function reconcile(eng: Game, me: PState): void {
 
 function moveCtx(_eng: Game, me: PState): MoveCtx {
   const dead = (me.fl & PF_DEAD) !== 0;
-  const soul = get().soul;
-  const scouting = (me.fl & PF_SOUL) !== 0 && soul.k === SOUL_SCOUT && !dead;
   return {
-    canFly: !dead && (me.fl & PF_TRIBULATION) === 0 && (scouting || canFlyAt(me.lv, me.mp, me.x, me.y, me.z, levelTerrain())),
+    canFly: !dead && (me.fl & PF_TRIBULATION) === 0 && (canFlyAt(me.lv, me.mp, me.x, me.y, me.z, levelTerrain())),
     // Khựng do trúng đòn (S1): server không cho đi trong lúc cờ `PF_STAGGER` bật, dự đoán đứng yên để không bị kéo lại.
     frozen: dead || (me.fl & PF_STAGGER) !== 0,
     speedMul: 1,
@@ -796,7 +783,6 @@ function moveCtx(_eng: Game, me: PState): MoveCtx {
     collision: collisionOf(levelId()),
     bound: caveBoundOf(LEVELS[levelId()]),
     sky: skyFlightUnlocked(me.lv),
-    ghost: scouting ? { x: soul.bx, z: soul.bz, r: SOUL_RANGE } : undefined,
   };
 }
 

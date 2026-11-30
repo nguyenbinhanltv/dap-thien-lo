@@ -26,7 +26,7 @@ function useVisualViewport(): { height: number; top: number } {
 
 /**
  * Tấm chat cảm ứng (U2-6): chạm thẻ chat để mở; ô nhập dùng bàn phím ảo của hệ điều hành (iOS/Android), tấm co theo
- * `visualViewport` nên không bị bàn phím che. Có tab kênh, nút Gửi và nút đóng ≥ 44 px. Lệnh /moi /p /tithi /roi giữ nguyên.
+ * `visualViewport` nên không bị bàn phím che. Có tab kênh, nút Gửi và nút đóng ≥ 44 px.
  */
 export function TouchChatSheet({ onClose }: { onClose: () => void }) {
   const log = useUI((s) => s.log);

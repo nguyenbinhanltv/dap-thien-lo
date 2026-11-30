@@ -20,7 +20,6 @@ import {
   tribDef,
   tribForLevel,
   phaseRules,
-  SOUL_SCOUT,
   ROOM_WORLD,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
@@ -165,15 +164,7 @@ export function syncHud(eng: Game, me: PState | undefined): void {
   // Dòng gọn ở góc khi có ?debug (chỉ số và đơn vị quốc tế, không có chữ cần dịch); số đủ nằm trong bảng F3.
   if (eng.debugPerf)
     perf = `${eng.cpuAvg.toFixed(1)} ms · ${eng.lastRender.drawCalls} draw · ${Math.round(eng.lastRender.triangles / 1000)}k tri`;
-  const nearby: { name: string; lv: number }[] = [];
-  eng.view.players.forEach((p, sid) => {
-    if (sid !== eng.sid) nearby.push({ name: p.name, lv: p.lv });
-  });
-  nearby.sort((a, b) => a.name.localeCompare(b.name));
-  const nearbyKey = nearby.map((n) => n.name + n.lv).join('|');
-  const sameNearby = nearbyKey === st.nearby.map((n) => n.name + n.lv).join('|');
   set({
-    ...(sameNearby ? {} : { nearby }),
     debug: st.debugOpen ? debugInfo(eng, me, Math.round(st.fps ? st.fps * 0.6 + fps * 0.4 : fps)) : null,
     // Phòng thử: máu/linh lực giả chỉ đổi số HUD đọc (`labVitalsSet`), state của server giữ nguyên.
     hp: typeof eng.labVitals?.hp === 'number' ? Math.round(me.mhp * eng.labVitals.hp) : me.hp,
@@ -254,7 +245,7 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
 function checkChapters(eng: Game, x: number, z: number, flying = false): void {
   if (!eng.started || eng.snapToServer) return;
   // Ngự kiếm lần đầu (G10): thẻ chương + gợi ý lên/xuống; đã xem thì lần sau không hiện.
-  if (flying && get().room === ROOM_WORLD && !eng.pendingChapter && get().soul.k !== SOUL_SCOUT) {
+  if (flying && get().room === ROOM_WORLD && !eng.pendingChapter) {
     const who = get().char?.name;
     if (who && firstTime(localStorage, 'fly', who)) {
       chapter(eng, 'fly');

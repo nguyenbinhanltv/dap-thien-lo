@@ -15,9 +15,7 @@ describe('bindings', () => {
     expect(HELD.down).toEqual(['ShiftLeft']);
   });
 
-  it('E2-E: V là thần thức, T là bản mệnh pháp bảo, bảng Công pháp chuyển sang K; không phím nào trùng', () => {
-    expect(KEY_ACTIONS.KeyV).toBe('spirit');
-    expect(KEY_ACTIONS.KeyX).toBe('soul');
+  it('E2-E: T là bản mệnh pháp bảo, bảng Công pháp ở K; không phím nào trùng', () => {
     expect(KEY_ACTIONS.KeyT).toBe('bonded');
     expect(KEY_ACTIONS.KeyK).toBe('method');
     expect(Object.values(KEY_ACTIONS).filter((a) => a === 'method')).toHaveLength(1);

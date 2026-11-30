@@ -7,11 +7,8 @@ import {
   type CharView,
   type ChatMsg,
   type GmReply,
-  type InviteMsg,
   type MarkMsg,
-  type PartyMsg,
   type RecapMsg,
-  type TeleMsg,
   type DmgMsg,
   type FxMsg,
   type HazardMsg,
@@ -25,10 +22,6 @@ import {
   type SysMsg,
   type TransferMsg,
   type MethodMsg,
-  type SpiritScanMsg,
-  type SpiritStateMsg,
-  type SoulStateMsg,
-  type CloneStateMsg,
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from '../fx/fxBudget';
@@ -289,58 +282,10 @@ export function bindRoom(eng: Game, room: Room): void {
   rm.onMessage(S.CHAT, (m: ChatMsg) => pushLog(m.m, m.c === 'party' ? 'party' : 'chat', m.from));
   // Kênh GM có cấu trúc (phòng tập): chỉ tài khoản thử nhận; giao diện Lệnh GM chờ trả lời theo mã `r`.
   rm.onMessage(S.GM, (m: GmReply) => gmOnReply(m));
-  // Tổ đội và tỉ thí (P3-9): chỉ hiển thị; mọi phán định ở server. Giờ server đổi sang đồng hồ client.
   // Bảng tổng kết trận (U5): số liệu do server tổng hợp, client chỉ hiển thị.
   rm.onMessage(S.RECAP, (m: RecapMsg) => set({ recap: m }));
-  rm.onMessage(S.PARTY, (m: PartyMsg | null) => set({ party: m }));
-  // Truyền Tống Trận và điểm đánh dấu (M-4): chỉ hiển thị; server quyết định. Thời gian còn lại đổi sang đồng hồ client.
-  rm.onMessage(S.TELE, (m: TeleMsg) => {
-    const now = performance.now();
-    set({ tele: { open: m.open, cast: m.cast ? { id: m.cast.id, until: now + m.cast.ms } : null, cdUntil: m.cd > 0 ? now + m.cd : 0 } });
-  });
+  // Điểm đánh dấu (M-4): chỉ hiển thị; server quyết định.
   rm.onMessage(S.MARK, (m: MarkMsg) => set({ marks: m.marks }));
-  // Thần thức (E2-E): chỉ hiển thị; server quyết định kết quả quét. Thời gian đổi sang đồng hồ client.
-  rm.onMessage(S.SPIRIT_STATE, (m: SpiritStateMsg) => {
-    const now = performance.now();
-    set({ spirit: { open: m.open, chUntil: m.ch > 0 ? now + m.ch : 0, cdUntil: m.cd > 0 ? now + m.cd : 0, r: m.r } });
-  });
-  // Nguyên anh (E3-K): chỉ hiển thị; server quyết định.
-  rm.onMessage(S.SOUL_STATE, (m: SoulStateMsg) => {
-    const now = performance.now();
-    set({
-      soul: {
-        open: m.open,
-        k: m.k,
-        until: m.left > 0 ? now + m.left : 0,
-        bx: m.bx,
-        by: m.by,
-        bz: m.bz,
-        to: m.to ?? null,
-        cdUntil: m.cd > 0 ? now + m.cd : 0,
-        deathCdUntil: m.dcd > 0 ? now + m.dcd : 0,
-      },
-    });
-  });
-  // Phân thân thần niệm (E4-K): chỉ hiển thị; server quyết định.
-  rm.onMessage(S.CLONE_STATE, (m: CloneStateMsg) => {
-    const now = performance.now();
-    set({ clone: { open: m.open, until: m.left > 0 ? now + m.left : 0, cdUntil: m.cd > 0 ? now + m.cd : 0 } });
-  });
-  rm.onMessage(S.SPIRIT_SCAN, (m: SpiritScanMsg) => {
-    const now = performance.now();
-    set({ spiritScan: { x: m.x, z: m.z, r: m.r, at: now, until: now + m.ttl, hits: m.hits } });
-    const kinds: Record<string, number> = {};
-    for (const h of m.hits) kinds[h.k] = (kinds[h.k] ?? 0) + 1;
-    eng.spiritLog.push({ r: m.r, n: m.hits.length, kinds, hits: m.hits });
-  });
-  rm.onMessage(S.INVITE, (m: InviteMsg) => {
-    const until = m.until - eng.timeOffset;
-    set((s) => {
-      const rest = s.invites.filter((i) => !(i.kind === m.kind && i.id === m.id));
-      return { invites: m.gone ? rest : [...rest, { ...m, until }].slice(-4) };
-    });
-    if (!m.gone) sfx('ui_open', 0.8);
-  });
   rm.onMessage(S.KICK, (m: { k: string }) => {
     eng.leaving = true;
     set({ phase: 'error', error: t(m.k) });

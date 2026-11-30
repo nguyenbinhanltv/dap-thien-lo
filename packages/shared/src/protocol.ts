@@ -97,11 +97,6 @@ export const C = {
   /** Lệnh GM có cấu trúc (CHỈ tài khoản thử, phòng tập): `GmRequest` → server trả `S.GM` (`GmReply`). Song song với `/gm …` qua chat, không thay nó. */
   GM: 'gm',
   RESPAWN: 'resp',
-  BREAKTHROUGH: 'brk',
-  /** Xuất khiếu trong Tam Trọng Kiếp (E3-L, móc tạm cho tới khi E3-K nối phím X thật): không tham số. */
-  TRIB_SOUL: 'tsoul',
-  /** Phân thân thần niệm trong Thiên Nhân Kiếp (E4-D, phím G): không tham số. */
-  TRIB_CLONE: 'tclone',
   MOVE_ITEM: 'mv',
   /** Sắp xếp túi: `{ r }` (xem docs/inventory.md). */
   INV_SORT: 'isort',
@@ -120,30 +115,12 @@ export const C = {
   BRANCH: 'brn',
   /** Rèn sao Cổ Thần (TN-5): `{ r }` (khóa chống trùng); sao kế tiếp do server quyết, client không gửi số sao. */
   STAR: 'star',
-  /** Vượt bình cảnh: `{ m: 'trial' | 'pill', r? }` (r = khóa chống trùng khi dùng đan). */
-  BOTTLENECK: 'bk',
-  /** Đổi linh căn ở NPC: `{ npc, root, r? }`. */
-  ROOT: 'root',
-  /** Chọn Đạo (TN-3, từ Vấn Đỉnh, một lần): `{ root }`. */
-  DAO: 'dao',
-  /** Tổ đội (P3-9): `PartyCmd`. */
-  PARTY: 'pty',
-  /** Tỉ thí 1v1 ở võ đài: `DuelCmd`. */
-  DUEL: 'duel',
   /** Kích hoạt pháp bảo phụ đang đeo (P3-8): không tham số. */
   ARTIFACT: 'art',
-  /** Dùng Truyền Tống Trận đã mở khóa (M-4): `TeleCmd`. */
-  TELE: 'tele',
   /** Đặt/xóa điểm đánh dấu (M-4): `MarkCmd`. */
   MARK: 'mark',
-  /** Thần thức (E2-E, phím V): `SpiritCmd`. */
-  SPIRIT: 'spi',
   /** Kích hoạt bản mệnh pháp bảo Ngưng Đan Lô (E2-E): không tham số. */
   BONDED: 'bm',
-  /** Nguyên anh xuất khiếu/nhập lại (E3-K, phím X): `SoulCmd`. */
-  SOUL: 'soul',
-  /** Phân thân thần niệm (E4-K, phím G): `CloneCmd`. Trong Thiên Nhân Kiếp là thế thân của kiếp. */
-  CLONE: 'clone',
   /** Tủ ngoại trang (P4): hiện món `id` (đã mở khóa) thay cho món đang mặc ở ô `slot`; `id: null` = về món đang mặc. `LookSetMsg`. */
   LOOK_SET: 'lk',
   /** Nhuộm 3 kênh (`LookDyeMsg`); `dye: null` = bỏ nhuộm. */
@@ -171,26 +148,10 @@ export const S = {
   TRANSFER: 'xfer',
   /** Trạng thái công pháp của mình (cấp chiêu, biến thức, kiếm ý/thế, vòng sạc). */
   METHOD: 'mth',
-  /** Trạng thái tổ đội của mình (`PartyMsg | null`). */
-  PARTY: 'pty',
-  /** Lời mời tổ đội/tỉ thí đang chờ (`InviteMsg`). */
-  INVITE: 'inv',
-  /** Trạng thái tỉ thí của mình (`DuelMsg`). */
-  DUEL: 'duel',
-  /** Truyền Tống Trận của mình: đã mở khóa, đang niệm, hồi chiêu (`TeleMsg`). */
-  TELE: 'tele',
   /** Điểm đánh dấu mình và đồng đội đang thấy (`MarkMsg`). */
   MARK: 'mark',
   /** Giờ hồi sinh tinh anh và boss của bản đồ (`BossTimerMsg`), gửi lúc vào và mỗi khi một con đổi trạng thái (M-2). */
   BOSS_TIMERS: 'btm',
-  /** Trạng thái thần thức của mình (`SpiritStateMsg`). */
-  SPIRIT_STATE: 'spis',
-  /** Kết quả một lần quét thần thức (`SpiritScanMsg`). */
-  SPIRIT_SCAN: 'spic',
-  /** Trạng thái nguyên anh của mình (`SoulStateMsg`, E3-K). */
-  SOUL_STATE: 'souls',
-  /** Trạng thái phân thân thần niệm của mình (`CloneStateMsg`, E4-K). */
-  CLONE_STATE: 'clonest',
   /** Tủ ngoại trang của mình (`WardrobeMsg`): gửi khi vào phòng, mở khóa món mới, đổi lựa chọn. */
   WARDROBE: 'wd',
   /** Bảng tổng kết trận sau bí cảnh (`RecapMsg`, Chân Cảnh U5): server tổng hợp, gửi một lần khi hoàn thành. */

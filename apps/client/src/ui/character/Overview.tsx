@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { C, EQUIP_SLOTS, wearableBy, type WearSlot } from '@dtl/shared';
-import { ITEM, itemName, realmName, SETS, swordModelOf, t } from '@dtl/content';
+import { ITEM, SETS, swordModelOf, t } from '@dtl/content';
 import { Game, reqId } from '../../game/engine';
 import { gearQuality, pctText } from '../gear';
 import { Button, ProgressBar } from '../u2/win';
-import { BottleneckBox } from '../Realm';
-import { closePanel, useUI } from '../store';
+import { useUI } from '../store';
 import { openWardrobe } from '../wardrobe/nav';
 import { ItemDetail, ItemIcon } from '../windows/common';
-import { breakInfo } from './breakthrough';
 import { dropFromDrag } from '../bag/Bag';
 import { useBagDrag } from '../bag/dnd';
 import { itemKindOk } from '../bag/model';
@@ -135,42 +133,6 @@ export function statText(id: StatId, kind: 'flat' | 'pct', v: number): string {
   return pctText(x) + '%';
 }
 
-/** Khối độ kiếp theo `tribulations.json` cho mọi cảnh giới (không còn viết cứng Trúc Cơ). */
-function BreakBox() {
-  const char = useUI((s) => s.char);
-  const inv = useUI((s) => s.inv);
-  if (!char) return null;
-  const b = breakInfo(char, inv);
-  if (!b.def) return null;
-  const id = b.def.id;
-  const tick = (ok: boolean, text: string) => (
-    <div className={ok ? 'ok' : 'bad'}>
-      {ok ? '✔' : '✘'} {text}
-    </div>
-  );
-  return (
-    <div className="k-card trib-box" data-testid="trib-box" data-trib={id}>
-      <div className="bk-title">{t(`ui.trib.${id}.title`)}</div>
-      <div className="k-dim">{t('ui.char.trib.hint', { from: realmName(b.def.from), to: realmName(b.def.to) })}</div>
-      {!b.atPeak && tick(false, t('ui.char.trib.need_peak', { realm: realmName(b.def.from) }))}
-      {b.atPeak && tick(b.xpFull, t('ui.xp_full'))}
-      {b.atPeak && tick(b.bkOk, t('ui.char.trib.bk_ok'))}
-      {b.item && tick(b.have > 0, `${itemName(b.item)} (${b.have})`)}
-      {!b.enabled && <div className="k-dim">{t('ui.char.trib.locked')}</div>}
-      <Button
-        variant="primary"
-        disabled={!b.ready}
-        onClick={() => {
-          Game.current?.send(C.BREAKTHROUGH);
-          closePanel('char');
-        }}
-      >
-        {t('ui.char.trib.go', { name: t(`ui.trib.${id}.title`) })}
-      </Button>
-    </div>
-  );
-}
-
 export function Overview() {
   const char = useUI((s) => s.char);
   const equip = useUI((s) => s.equip);
@@ -203,8 +165,6 @@ export function Overview() {
           );
         })}
       </dl>
-      <BottleneckBox char={char} />
-      <BreakBox />
     </div>
   );
 }

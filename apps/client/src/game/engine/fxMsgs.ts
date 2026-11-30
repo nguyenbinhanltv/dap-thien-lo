@@ -21,7 +21,6 @@ import {
   BONDED_ARTIFACT_ID,
   PF_SOUL,
   inSkyBand,
-  SOUL_SCOUT,
   tribDef,
   HIT_TIER_ORDER,
   hitTierOfPower,
@@ -40,7 +39,7 @@ import { sysChannel } from '../../ui/u2/hud/chatChannel';
 import { duck, lootChime, playSting, type Sfx, sfx } from '../audio/audio';
 import { FootstepDriver } from '../audio/footsteps';
 import { gearLootTier, LOOT_ARC, LOOT_BOUNCE, LOOT_TIERS, lootColor, lootTier } from '../../render/vfx/loot';
-import { type MonVis, type PlayerVis, type PState } from '../entities/entities';
+import { type MonVis, type PlayerVis } from '../entities/entities';
 import { SoulVis, type SoulScout } from '../fx/soulVis';
 import { CloneVis } from '../fx/cloneVis';
 import { skipOthersFx } from '../fx/fxBudget';
@@ -128,7 +127,7 @@ export function ensureCloneVis(eng: Game): CloneVis {
 }
 
 /** Nguyên anh (bản thu nhỏ) của mọi người đang thám thính, thân xác bỏ lại của mình, gợn linh khí dưới chân khi ngự không. */
-export function updateSoulVis(eng: Game, dt: number, me: PState | undefined): void {
+export function updateSoulVis(eng: Game, dt: number): void {
   const e = eng.ents;
   if (!e) return;
   const scouts: SoulScout[] = [];
@@ -136,8 +135,7 @@ export function updateSoulVis(eng: Game, dt: number, me: PState | undefined): vo
     const fl = v.s.fl;
     if ((fl & PF_SOUL) !== 0 && (fl & PF_DEAD) === 0) scouts.push({ sid, x: v.x, y: v.y, z: v.z, yaw: v.yaw, speed: v.speed });
   }
-  const soul = get().soul;
-  const body = me && (me.fl & PF_SOUL) !== 0 && soul.k === SOUL_SCOUT ? { x: soul.bx, y: soul.by, z: soul.bz } : null;
+  const body = null;
   // Ngự không: gợn linh khí dưới chân người đang bay không kiếm (tối đa 3 người gần, mỗi 0,8 s).
   const now = performance.now();
   const skyers: PlayerVis[] = [];

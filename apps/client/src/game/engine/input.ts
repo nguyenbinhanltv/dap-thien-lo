@@ -1,5 +1,5 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
-import { C, BAR_SIZE, CLONE_UNLOCK_LEVEL } from '@dtl/shared';
+import { C, BAR_SIZE } from '@dtl/shared';
 import { t } from '@dtl/content';
 import { levelId } from '../../base/levelCtx';
 import { spotAt } from '../camera/vista';
@@ -51,7 +51,6 @@ export function bindInput(eng: Game): void {
   });
   eng.on(window, 'keyup', (e: KeyboardEvent) => {
     eng.keys.onUp(e.code);
-    if (e.code === 'KeyV') eng.spiritHold(false);
   });
   const c = eng.canvas;
   eng.on(c, 'contextmenu', (e: Event) => e.preventDefault());
@@ -139,26 +138,8 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
     else pushToast(t('ui.method.empty_slot'), 'info');
     return;
   }
-  // Xuất khiếu trong Tam Trọng Kiếp (E3-L, móc tạm: E3-K sẽ nối phím X thật). Chỉ gửi ý định, server kiểm pha, hồi chiêu.
-  // Cùng phím X trong ải Thần Thức Suy (TN-4) là ngưng thần soi lôi ẩn.
-  if (
-    code === 'KeyX' &&
-    !e.shiftKey &&
-    (eng.tribId === 'nguyen_anh' || eng.tribId === 'ngu_suy' || eng.tribId.startsWith('huyen_')) &&
-    get().tribEnd > Date.now()
-  ) {
-    eng.send(C.TRIB_SOUL, {});
-    return;
-  }
-  // Phím G: trong Thiên Nhân Kiếp là thế thân của kiếp (E4-D), ngoài kiếp là phân thân thần niệm (E4-K, Hóa Thần).
-  // Chỉ gửi ý định; server kiểm cấp, linh lực, hồi chiêu, tần suất, nơi đặt.
   if (code === 'KeyU') {
     eng.vista.dismiss(spotAt(levelId(), eng.renderPos.x, eng.renderPos.z));
-    return;
-  }
-  if (code === 'KeyG' && !e.shiftKey) {
-    if (eng.tribId === 'hoa_than' && get().tribEnd > Date.now()) eng.send(C.TRIB_CLONE, {});
-    else if ((get().char?.level ?? 0) >= CLONE_UNLOCK_LEVEL) eng.send(C.CLONE, {});
     return;
   }
   const slot = skillSlot(code);
@@ -194,12 +175,6 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
     case 'stance':
       eng.useStance();
       break;
-    case 'spirit':
-      eng.spiritHold(true);
-      break;
-    case 'soul':
-      eng.soulToggle();
-      break;
     case 'bonded':
       eng.useBonded();
       break;
@@ -211,9 +186,6 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
       break;
     case 'method':
       togglePanel('method');
-      break;
-    case 'party':
-      togglePanel('party');
       break;
     case 'help':
       togglePanel('help');

@@ -36,15 +36,6 @@ export function labMomentExtra(eng: Game, kind: string): boolean {
         ),
       });
       return true;
-    case 'invite': {
-      const until = Date.now() + 20_000;
-      set({
-        invites: [
-          { kind: 'party', id: 9001, name: LAB_NAMES[1]!, until },
-        ],
-      });
-      return true;
-    }
     case 'ult': {
       // Chiêu tối thượng của công pháp mình đang tu nếu có, không thì chiêu tối thượng đầu danh sách.
       const mine = get().method?.method;
@@ -54,8 +45,8 @@ export function labMomentExtra(eng: Game, kind: string): boolean {
       return true;
     }
     case 'clear':
-      // Dọn các khoảnh khắc còn treo (lời mời sống 20 giây, bảng tổng kết chờ bấm đóng) để lượt soi kế tiếp không bị chúng che.
-      set({ invites: [], recap: null, ultCard: null, bossLine: null });
+      // Dọn các khoảnh khắc còn treo (bảng tổng kết chờ bấm đóng) để lượt soi kế tiếp không bị chúng che.
+      set({ recap: null, ultCard: null, bossLine: null });
       return true;
     default:
       return false;
@@ -145,7 +136,7 @@ export function labUiRateGet(): number {
 
 // ---------- cửa sổ ----------
 
-export const LAB_WINDOWS: readonly Panel[] = ['char', 'bag', 'method', 'party', 'wardrobe', 'settings', 'help'];
+export const LAB_WINDOWS: readonly Panel[] = ['char', 'bag', 'method', 'wardrobe', 'settings', 'help'];
 
 /** Đóng mọi cửa sổ rồi mở đúng một cái (`id` rỗng = chỉ đóng), để chụp từng cửa sổ một mình ở mọi cỡ màn. */
 export function labWindow(id: string): boolean {

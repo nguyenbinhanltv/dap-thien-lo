@@ -13,14 +13,11 @@ type Action =
   | 'autorun'
   | 'dash'
   | 'stance'
-  | 'spirit'
-  | 'soul'
   | 'bonded'
   | 'bag'
   | 'char'
   | 'quests'
   | 'method'
-  | 'party'
   | 'map'
   | 'journey'
   | 'help'
@@ -38,10 +35,7 @@ export const KEY_ACTIONS: Readonly<Record<string, Action>> = {
   KeyQ: 'dash',
   // Tư thế của công pháp (VS-2e).
   KeyY: 'stance',
-  // Thần thức (giữ, thả để hủy) và bản mệnh pháp bảo (E2-E).
-  KeyV: 'spirit',
-  // Nguyên anh xuất khiếu (E3-K). Bay xuống chỉ còn Shift (X không còn là phím xuống).
-  KeyX: 'soul',
+  // Bản mệnh pháp bảo (E2-E).
   KeyT: 'bonded',
   KeyB: 'bag',
   KeyI: 'bag',
@@ -49,7 +43,6 @@ export const KEY_ACTIONS: Readonly<Record<string, Action>> = {
   KeyL: 'quests',
   KeyJ: 'quests',
   KeyK: 'method',
-  KeyP: 'party',
   KeyM: 'map',
   // Hành trình (hub, U2-2): mở bản đồ chương khi màn đó có (U2-4); tạm mở bản đồ lớn.
   KeyN: 'journey',
