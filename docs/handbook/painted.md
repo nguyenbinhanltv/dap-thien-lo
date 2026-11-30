@@ -1,5 +1,7 @@
 # Họa Cảnh (`?style=painted`)
 
+> **D5 (01/12/2026):** đã gỡ `?style=painted` (Họa Cảnh thuần), `?paintedlab`, `tools/painted-compare` và các trang `render/painted/lab/{page,farLab,frame,ref/world}`. Phần còn lại của `render/painted/*` là nền vẽ tay dùng chung cho Dạ Họa/Thủy Mặc (`FLAGS.painted`). Các mô tả bên dưới về `?style=painted` là lịch sử.
+
 > **Trạng thái SSOT (cập nhật 2026-11-27):** Kế hoạch đưa Họa Cảnh thuần (`?style=painted`) thành mặc định ở P10–P11 **đã dừng**. Tầng nền vẽ tay của Họa Cảnh (`FLAGS.painted`) nay là **một trong hai thành phần lõi của hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** — xem SSOT tại `docs/handbook/da-canh.md`. Cờ `?style=painted` giữ lại để so sánh và kiểm thử độc lập; **mặc định game vẫn chưa đổi** (vẫn là Art Bible v3 bán tả thực cho tới bước D5 của Dạ Họa).
 
 Tài liệu này mô tả nguyên tắc kỹ thuật, giấy phép và triển khai của lớp nền hoạt hình vẽ tay (`FLAGS.painted` trong `src/base/flags.ts`).
@@ -72,7 +74,7 @@ Lần đầu (bụi cỏ hai tông + nét cọ xoay theo dốc) bị người d�
 
 ## Cảnh thử đo khớp (đạt)
 
-`?paintedlab=1` (`render/painted/lab/`) dựng cánh đồng của painted-valley (đất, lá mảnh, hoa, Kuwahara paint 3) bằng TSL dịch từng dòng; `tools/painted-compare/ref-capture.mjs` chụp tham chiếu (giờ 15,5, thời gian đóng băng, camera 52°/20 m/FOV 32°, 1080p) và `lab-capture.mjs` chụp bản của ta rồi `compare.mjs` tính SSIM và ΔE. **Kết quả: SSIM 0,931, ΔE00 trung bình 1,82** (ngưỡng ≥ 0,90 và ≤ 5). Dải trên cùng của ảnh (khoảng 7%) còn khác: đất ở xa phía sau đỉnh đồi chưa vẽ trong cảnh thử. Bài học TSL rút ra (`.toVar()` trong `select` phải bọc `Fn` + `varyingProperty`) ở skill `tsl-shaders-vfx`, mục "Bẫy three r178 / TSL".
+`?paintedlab=1` (`render/painted/lab/`) dựng cánh đồng của painted-valley (đất, lá mảnh, hoa, Kuwahara paint 3) bằng TSL dịch từng dòng; công cụ painted-compare (đã gỡ ở D5) chụp tham chiếu (giờ 15,5, thời gian đóng băng, camera 52°/20 m/FOV 32°, 1080p) và `lab-capture.mjs` chụp bản của ta rồi `compare.mjs` tính SSIM và ΔE. **Kết quả: SSIM 0,931, ΔE00 trung bình 1,82** (ngưỡng ≥ 0,90 và ≤ 5). Dải trên cùng của ảnh (khoảng 7%) còn khác: đất ở xa phía sau đỉnh đồi chưa vẽ trong cảnh thử. Bài học TSL rút ra (`.toVar()` trong `select` phải bọc `Fn` + `varyingProperty`) ở skill `tsl-shaders-vfx`, mục "Bẫy three r178 / TSL".
 
 ## Phản hồi chiến đấu, VFX và bloom dưới Họa Cảnh
 

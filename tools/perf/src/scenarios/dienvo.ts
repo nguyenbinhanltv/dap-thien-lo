@@ -230,11 +230,11 @@ export default {
       .split(',')
       .filter(Boolean);
     const scenes = LAB_SCENES.filter((s) => !only.length || only.includes(s.id));
-    // `--styles 1`: bảng SO PHONG CÁCH — mở game ba lần (mặc định, painted, dahoa), mỗi lần chụp CÙNG ba khung (bản đồ ngoài trời lúc vừa vào,
+    // `--styles 1`: bảng SO PHONG CÁCH — mở game ba lần (mặc định, goc, dahoa), mỗi lần chụp CÙNG ba khung (bản đồ ngoài trời lúc vừa vào,
     // cảnh cận nhân vật và cảnh sói thường trong phòng tập) rồi ghép thành một tấm lưới: cột = phong cách, hàng = khung. Không chụp bộ cảnh mẫu.
     if (opt('--styles', '')) {
-      const styles = ['', 'painted', 'dahoa'];
-      const names = ['mac dinh', 'style=painted (Hoa Canh)', 'style=dahoa (Da Hoa)'];
+      const styles = ['', 'goc', 'dahoa'];
+      const names = ['mac dinh', 'style=goc (hinh goc)', 'style=dahoa (Da Hoa)'];
       const frames = ['ngoai-troi', 'nhan_vat_can', 'soi_thuong'];
       const cw = 640;
       const ch = 360;
