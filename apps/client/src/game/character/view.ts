@@ -59,6 +59,8 @@ export interface CharacterView {
   setWeaponArc?(on: boolean): void;
   /** Thể tu: tay không, găng + giáp nhẹ (model không hỗ trợ thì bỏ qua). */
   setBrawlerGear?(on: boolean, ancient?: boolean): void;
+  /** Idle: hướng dùng pháp khí/chiêu thức, không cầm vũ khí → ẩn kiếm (model không hỗ trợ thì bỏ qua). */
+  setBladeless?(on: boolean): void;
   /** Cổ Thần hóa hình: nhân vật to lên `k` lần (1 = bình thường); model không hỗ trợ thì bỏ qua. */
   setGiant?(k: number): void;
   /** Đao tu: thay kiếm bằng đao lớn thủ tục (model không hỗ trợ thì bỏ qua). */

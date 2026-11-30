@@ -8,6 +8,8 @@ export interface StageProbe {
   speed(): 1 | 2 | 4;
   setSpeed(s: 1 | 2 | 4): void;
   skip(): void;
+  /** Đang phát lại một trận mà kết quả không được lộ trước (Ải Chủ, Luận Đạo; Tháp có màn riêng): UI giữ số cũ tới khi sân khấu phát xong. */
+  replaying?(): boolean;
 }
 
 let probe: StageProbe | null = null;

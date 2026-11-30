@@ -52,7 +52,7 @@ export function runsFromPvp(m: PvpBattleMsg): IdleRun[] {
       result,
       cfg,
       label: `pvp ${m.matchId}`,
-      pvp: { round: i, rounds: m.rounds.length, swapped: r.swapped, oppName: m.opp.name, oppPath: m.opp.path, oppGender: gender, ghost: m.opp.ghost, last: i === m.rounds.length - 1, won: m.won },
+      pvp: { round: i, rounds: m.rounds.length, swapped: r.swapped, oppName: m.opp.name, oppLevel: m.opp.level, oppPath: m.opp.path, oppGender: gender, ghost: m.opp.ghost, last: i === m.rounds.length - 1, won: m.won },
     } satisfies IdleRun;
   });
 }

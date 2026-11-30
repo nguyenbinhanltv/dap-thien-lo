@@ -642,15 +642,28 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.applyGlow();
   }
 
+  /** Lôi tu (`setWeaponArc`): kiếm sáng mạnh màu sét trắng-lam, thay cho tia điện thủ tục của model v3. */
+  private arc = false;
+  setWeaponArc(on: boolean): void {
+    if (on === this.arc) return;
+    this.arc = on;
+    this.applyGlow();
+  }
+
+  /** Bậc phát sáng đang áp (cường hóa, bộ trang bị, sét). */
+  private glowTarget(): number {
+    return Math.max(this.glowStage, this.tintHex ? 1 : 0, this.arc ? 2 : 0);
+  }
+
   private applyGlow(): void {
     if (!this.sword) return;
-    const stage = Math.max(this.glowStage, this.tintHex ? 1 : 0);
+    const stage = this.glowTarget();
     if (!this.glow && stage > 0) {
       this.glow = new SwordGlow(this.sword.glowLocal, this.glowDims);
       // Cùng hệ với cây xương (rig nằm ngoài cảnh nhưng trùng hệ của `inner`).
       this.inner.add(this.glow.group);
     }
-    const tint = this.swordTint || this.tintHex;
+    const tint = this.arc ? '#a8d8ff' : this.swordTint || this.tintHex;
     this.glow?.setTint(tint ? new THREE.Color(tint).getHex() : null);
     this.glow?.setStage(this.lod >= 2 ? 0 : stage);
   }
@@ -695,7 +708,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.ribbons?.setNear(level === 0);
     const aura = this.flySword?.children[1];
     if (aura) aura.visible = level < 2;
-    this.glow?.setStage(level >= 2 ? 0 : Math.max(this.glowStage, this.tintHex ? 1 : 0));
+    this.glow?.setStage(level >= 2 ? 0 : this.glowTarget());
     // Kiếm riêng chỉ ở LOD0 (LOD1/2 còn kiếm cũ trong lưới): chặn số draw call thêm ở mức `LOD0_MAX` người.
     // (onLod chạy trong constructor cha, trước khi trường của lớp này được khởi tạo.)
     if (this.bladeHolder) this.bladeHolder.visible = level < 1 && !this.brawler;
@@ -706,7 +719,12 @@ export class SkinnedPlayer extends SkinnedCharacter {
   setBrawlerGear(on: boolean): void {
     this.brawler = on;
     if (this.bladeHolder) this.bladeHolder.visible = !on;
-    this.glow?.setStage(on ? 0 : Math.max(this.glowStage, this.tintHex ? 1 : 0));
+    this.glow?.setStage(on ? 0 : this.glowTarget());
+  }
+
+  /** Hướng không cầm vũ khí ở idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu: pháp khí/chiêu thức thay kiếm): ẩn kiếm riêng. */
+  setBladeless(on: boolean): void {
+    this.setBrawlerGear(on);
   }
 
   /** Đòn không có động tác riêng (clip `attack` của asset); động tác chiêu tự đếm trong `perform`. */

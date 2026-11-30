@@ -81,6 +81,8 @@ export interface StageClipApi {
 export class IdleStage {
   /** Hướng tu của mình theo trạng thái idle (nguồn tin cậy: server); nhật ký trận không luôn mang `path`. */
   myPath: (() => string | undefined) | null = null;
+  /** Cấp hiện tại của mình theo hub idle (nametag cảnh giới đổi ngay sau Đột Phá, không đợi tải lại). */
+  myLevel: (() => number | undefined) | null = null;
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = null;
   readonly view: WorldView = { level: '', players: new Map(), monsters: new Map(), nodes: new Map() };
@@ -132,6 +134,7 @@ export class IdleStage {
       speed: () => this.speed,
       setSpeed: (s) => this.setSpeed(s),
       skip: () => this.skip(),
+      replaying: () => (this.run.kind === 'boss' || this.run.kind === 'pvp') && !this.player.ended,
     });
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
     eng.stage.querySelector('.dmg-layer')?.classList.add('idle');
@@ -307,6 +310,7 @@ export class IdleStage {
       const src = me as unknown as Record<string, unknown>;
       const dst = ps as unknown as Record<string, unknown>;
       for (const k of PSTATE_KEYS) dst[k] = src[k];
+      ps.lv = this.myLevel?.() ?? ps.lv;
       ps.x = a.x;
       ps.z = a.z;
       ps.y = groundAt(a.x, a.z);
@@ -331,6 +335,7 @@ export class IdleStage {
       for (const k of PSTATE_KEYS) dst[k] = src[k];
       // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot (không mặc đồ của mình), bộ màu khác mình
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
+      ps.lv = pv.oppLevel ?? ps.lv;
       ps.g = pv.oppGender;
       ps.mt = methodOfPath(pv.oppPath) ?? '';
       ps.sk = '';

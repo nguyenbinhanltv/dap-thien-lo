@@ -3,7 +3,8 @@
  * `IdleBattleMsg`, `IdleErr`); hôm nay là `createLocalIdleApi` (server giả cục bộ, dùng chung hàm kinh tế của shared), sau P4 thay bằng
  * `remoteIdleApi` nói chuyện với `HubRoom` cùng giao diện, màn không phải sửa. Lệnh trả `{ ok:false, err }` thay vì ném lỗi.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
+import { getStageProbe } from './stageProbe';
 import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
@@ -358,5 +359,16 @@ export function setIdleApi(a: IdleApi): void {
 
 /** Trạng thái hiện tại; render lại khi API báo đổi. */
 export function useIdleView(api: IdleApi = idleApi()): IdleViewState {
-  return useSyncExternalStore(api.subscribe, api.view);
+  const live = useSyncExternalStore(api.subscribe, api.view);
+  // Chống lộ kết quả: trong lúc sân khấu còn phát lại trận Ải Chủ/Tháp/Luận Đạo, giữ trạng thái cũ (cấp, Lực chiến, thưởng); phát xong mới cập nhật.
+  const held = useRef(live);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const busy = getStageProbe()?.replaying?.() === true;
+  if (!busy) held.current = live;
+  useEffect(() => {
+    if (!busy) return;
+    const id = window.setInterval(() => bump(), 250);
+    return () => window.clearInterval(id);
+  }, [busy]);
+  return held.current;
 }

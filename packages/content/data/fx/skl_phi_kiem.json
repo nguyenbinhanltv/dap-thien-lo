@@ -344,7 +344,8 @@
     "sweep": 0.25,
     "erodeFrom": 0.55,
     "alpha": 0.97,
-    "seed": 1
+    "seed": 1,
+    "tone": "body"
    },
    {
     "type": "mesh",
@@ -367,7 +368,8 @@
     "sweep": 0.25,
     "erodeFrom": 0.55,
     "alpha": 0.97,
-    "seed": 2
+    "seed": 2,
+    "tone": "body"
    },
    {
     "type": "mesh",
@@ -390,7 +392,8 @@
     "sweep": 0.25,
     "erodeFrom": 0.55,
     "alpha": 0.97,
-    "seed": 3
+    "seed": 3,
+    "tone": "body"
    },
    {
     "type": "mesh",
@@ -413,7 +416,8 @@
     "sweep": 0.25,
     "erodeFrom": 0.55,
     "alpha": 0.97,
-    "seed": 4
+    "seed": 4,
+    "tone": "body"
    },
    {
     "type": "mesh",
@@ -436,7 +440,8 @@
     "sweep": 0.25,
     "erodeFrom": 0.55,
     "alpha": 0.97,
-    "seed": 5
+    "seed": 5,
+    "tone": "body"
    },
    {
     "type": "mesh",
