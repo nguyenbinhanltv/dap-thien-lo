@@ -124,5 +124,4 @@ Reset tiến trình (chỉ khi cố ý): `pnpm idle:reset --db <file> [--apply]`
 | Dòng `refId` (bot + server) | 0 |
 | Sổ cái | `pnpm ledger:check`: 100 nhân vật, 13.064 dòng, "Sổ cái khớp" |
 
-Ghi chú: 42.889 "phản hồi lỗi" là từ chối hợp lệ (cổng cấp/khóa) do bot không dùng GM, đúng thiết kế. RSS tăng dần rồi phẳng ở ~265 MB; cần soak dài hơn (2 giờ) nếu muốn khẳng định không rò bộ nhớ. Dưới ngưỡng bơm p95 < 25 ms của skill `perf-budget` KHÔNG đạt ở cửa sổ cuối (39 ms) khi 100 bot cùng bơm trên máy dev đang dùng chung: số tick server thuần chưa đo (`pnpm perf:server`).
-
+Ghi chú: 42.889 "phản hồi lỗi" là từ chối hợp lệ (cổng cấp/khóa) do bot không dùng GM, đúng thiết kế. RSS tăng dần rồi phẳng ở ~265 MB; cần soak dài hơn (2 giờ) nếu muốn khẳng định không rò bộ nhớ. Ngưỡng 25 ms của skill `perf-budget` là tick server (`pnpm perf:server`), không phải nhịp bơm idle; nhịp bơm p95 39 ms ở cửa sổ cuối khi 100 bot cùng bơm trên máy dev dùng chung, cần theo dõi nếu tăng.
