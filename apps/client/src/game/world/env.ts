@@ -3,7 +3,6 @@ import { FLAGS } from '../../base/flags';
 import { baseOf } from '../../base/quality';
 import { CloudSea } from '../../render/clouds';
 import { createSky, setSkyQuality, setSunDirection } from '../../render/sky';
-import { Lake } from '../../render/water';
 
 const SKY_HORIZON = 0xcfe0ea;
 
@@ -14,8 +13,6 @@ export class Environment {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   cloudSea: CloudSea;
-  lake: Lake;
-  water: THREE.Mesh;
   /** Vector từ người chơi tới mặt trời (hướng + khoảng cách); applyAtmosphere đặt theo độ cao nắng của preset. */
   sunDir = new THREE.Vector3(120, 220, 90);
   private t = 0;
@@ -49,12 +46,9 @@ export class Environment {
     this.group.add(this.sun);
     this.group.add(this.sun.target);
 
-    // Biển mây dưới núi (render/clouds.ts) và hồ sương (render/water.ts).
+    // Biển mây dưới núi (render/clouds.ts) .
     this.cloudSea = new CloudSea();
     this.group.add(this.cloudSea.group);
-    this.lake = new Lake();
-    this.water = this.lake.water;
-    this.group.add(this.lake.group);
 
     scene.add(this.group);
   }
@@ -65,7 +59,6 @@ export class Environment {
     const base = baseOf(preset);
     setSkyQuality(base);
     this.cloudSea.setQuality(base);
-    this.lake.setQuality(base);
     this.setShadowQuality(preset === 'ultra');
   }
 
@@ -92,7 +85,7 @@ export class Environment {
   private preset = 'medium';
   private isoShadow = false;
   private isoK = 1;
-  private seaFor = 'van_lam';
+  private seaFor = '';
 
   /** Bật/tắt bản đồ bóng ôm khung hình cho camera chéo; `k` = khoảng cách camera / khoảng cách chuẩn (ngự kiếm lùi xa thì bóng rộng theo). */
   setIso(on: boolean, k = 1): void {
@@ -104,10 +97,10 @@ export class Environment {
   }
 
   /**
-   * Đổi level (E1-D): biển mây nướng lại theo địa hình mới (dispose bản cũ, reset texture module), hồ chỉ hiện khi level có hồ.
+   * Đổi level (E1-D): biển mây nướng lại theo địa hình mới (dispose bản cũ, reset texture module).
    * Gọi sau `setActiveLevel`. Cùng địa hình thì không dựng lại.
    */
-  setLevel(terrainId: string, f: { clouds: boolean; lake: boolean }): void {
+  setLevel(terrainId: string, f: { clouds: boolean }): void {
     if (f.clouds && this.seaFor !== terrainId) {
       this.group.remove(this.cloudSea.group);
       this.cloudSea.dispose();
@@ -117,7 +110,6 @@ export class Environment {
       this.seaFor = terrainId;
     }
     this.cloudSea.group.visible = f.clouds;
-    this.lake.group.visible = f.lake;
   }
 
   /** Thời gian (s) từ lần vẽ lại bản đồ bóng gần nhất. */
@@ -139,7 +131,6 @@ export class Environment {
     this.sun.target.position.copy(focus);
     this.sun.position.set(focus.x + this.sunDir.x, focus.y + this.sunDir.y, focus.z + this.sunDir.z);
     this.cloudSea.update(camera);
-    this.lake.update(this.t);
     setSunDirection(this.sunDir.x, this.sunDir.y, this.sunDir.z);
   }
 }

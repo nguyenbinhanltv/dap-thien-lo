@@ -1,7 +1,7 @@
 import { BODY_H, type CollisionSet, STEP_UP } from './collision';
 import { FLY_UNLOCK_LEVEL, TRUC_CO_LEVEL } from './formulas';
 import { SKY_ALT, SKY_SPEED_MUL, SOUL_ALT, SOUL_UNLOCK_LEVEL } from './soul';
-import { type Terrain, VAN_LAM } from './terrain';
+import type { Terrain } from './terrain';
 
 /** Bước mô phỏng cố định, dùng chung cho dự đoán ở client và xử lý ở server. */
 export const STEP = 0.05;
@@ -21,13 +21,13 @@ export const MAX_SLOPE_UP = 1.5;
 export const TRUC_CO_FREE_FLY_ALT = 20;
 
 /** Có được (tiếp tục) ngự kiếm không: đủ cảnh giới và còn linh lực, hoặc Trúc Cơ bay thấp (miễn linh lực). Dùng chung client dự đoán và server. */
-export function canFlyAt(level: number, mp: number, x: number, y: number, z: number, terrain: Terrain = VAN_LAM): boolean {
+export function canFlyAt(level: number, mp: number, x: number, y: number, z: number, terrain: Terrain): boolean {
   if (level < FLY_UNLOCK_LEVEL) return false;
   return mp >= 1 || freeFlight(level, x, y, z, terrain);
 }
 
 /** Bay miễn linh lực: từ Trúc Cơ dưới `TRUC_CO_FREE_FLY_ALT`; từ Nguyên Anh (ngự không, E3-K) dưới `SKY_ALT` so với mặt đất. */
-export function freeFlight(level: number, x: number, y: number, z: number, terrain: Terrain = VAN_LAM): boolean {
+export function freeFlight(level: number, x: number, y: number, z: number, terrain: Terrain): boolean {
   if (level < TRUC_CO_LEVEL) return false;
   const alt = level >= SOUL_UNLOCK_LEVEL ? SKY_ALT : TRUC_CO_FREE_FLY_ALT;
   return y - terrain.groundAt(x, z) <= alt;
@@ -66,8 +66,8 @@ export interface MoveCtx {
   /** Không điều khiển được (đã chết, đang độ kiếp bị khống chế…). */
   frozen: boolean;
   speedMul: number;
-  /** Địa hình của level đang đứng (E1-A); thiếu thì Vân Lam. */
-  terrain?: Terrain;
+  /** Địa hình của level đang đứng (E1-A). */
+  terrain: Terrain;
   /** Hình va chạm 3D của level đang đứng (`collisionOf(levelId)`); thiếu thì `terrain.collision` (rỗng). */
   collision?: CollisionSet;
   /** Vách hang của phó bản (E2-C, `DungeonDef.bound`): đẩy ngược về trong vòng tròn này mỗi bước, cả khi bay; client và server cùng truyền. */
@@ -118,7 +118,7 @@ function groundSlope(groundAt: (x: number, z: number) => number, x: number, z: n
 
 /** Áp một bước input lên trạng thái di chuyển. Sửa trực tiếp `s`. */
 export function stepMove(s: MoveState, i: MoveInput, ctx: MoveCtx, dt: number = STEP): void {
-  const terrain = ctx.terrain ?? VAN_LAM;
+  const terrain = ctx.terrain;
   const groundAt = terrain.groundAt;
   const col3d = ctx.ghost ? undefined : (ctx.collision ?? terrain.collision);
   let mx = ctx.frozen ? 0 : i.mx;

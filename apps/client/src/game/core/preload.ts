@@ -1,5 +1,8 @@
 import { APPEARANCE, SWORD_MODEL_DEFAULT } from '@dtl/content';
-import { genderEnabled, SPAWN_POINT } from '@dtl/shared';
+import { genderEnabled } from '@dtl/shared';
+
+/** Điểm người xem mặc định khi tải trước (thứ tự ưu tiên theo khoảng cách tới điểm này). */
+const PRELOAD_VIEWER = { x: 2048, z: 2088 };
 import { type AssetCache, assets } from './assets';
 import { HUMAN_ANIM_LIB } from '../character/animLib';
 import { MONSTER_SKINS } from '../character/monsterSkins';
@@ -52,7 +55,7 @@ export function prefetchWorldAssets(cache: AssetCache = assets, legacy = legacyM
     for (const asset of new Set(eager.map((s) => s.asset))) ids.push([asset, { priority: PREFETCH_PRIORITY.monster }]);
   }
   ids.push(['prop_phi_kiem', { priority: PREFETCH_PRIORITY.vfx }]);
-  cache.setViewer(SPAWN_POINT.x, SPAWN_POINT.z);
+  cache.setViewer(PRELOAD_VIEWER.x, PRELOAD_VIEWER.z);
   for (const [id, o] of ids) cache.prefetch(id, o);
   return ids.map(([id]) => id);
 }

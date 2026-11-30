@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import { fbm, featureWeight, FOREST, hash01, KIEM_TRUNG, LAKE, SECT, TERRAIN_SEED, VALLEY, WATER_Y } from '@dtl/shared';
+import { fbm } from '@dtl/shared';
 import { levelTerrain } from '../../base/levelCtx';
-import { col, G, GeoBuilder, mat } from '../core/geo';
-import { portalPaving, sectPaving } from '../../render/groundMask';
-import { nearPropTree } from './propScatter';
+import { col } from '../core/geo';
 import { dienVoGroundColor } from './dienVoGround';
 
 export const TILE = 256;
@@ -17,36 +15,20 @@ export const COARSE_CELL = 32;
 export const VEG_NEAR_R = 2;
 export const VEG_FAR_R = 4;
 
-const C_GRASS_SECT = col(0x58a65c);
-const C_GRASS_GOLD = col(0xb7b45a);
-const C_GRASS_MOSS = col(0x3f7a47);
-const C_GRASS_FRESH = col(0x84c168);
-const C_ROCK_BLUE = col(0x7f95aa);
-const C_GRASS_VALLEY = col(0x86b45c);
-const C_GRASS_FOREST = col(0x4f8f4c);
 const C_GRASS_WILD = col(0x6f9d58);
 const C_GRASS_DRY = col(0x9aa86a);
 const C_ROCK = col(0x7d7a76);
 const C_ROCK_DARK = col(0x5f5d5c);
 const C_SNOW = col(0xf3f6fa);
 const C_SAND = col(0xcdbf96);
-const C_STONE = col(0xb9b3a6);
-const C_LAKEBED = col(0x5e7f86);
-const C_TOMB = col(0x5d5a66);
 const _c = new THREE.Color();
 
-/** Địa hình riêng của Vân Lam (và Kiếm Trủng): các khu Vân Lam dùng cho màu, cây, mặt nạ. Level khác dùng màu theo biome. */
 /** Địa hình của Terrain đang dựng (gắn lúc `new Terrain()`): hàm dựng ô gọi thẳng, không qua con trỏ level từng đỉnh. */
 export let T = levelTerrain();
-let VL = T.id === 'van_lam';
 const _tk: [number, number, number] = [0, 0, 0];
 export function heightAt(x: number, z: number): number {
   return T.surfaceAt(x, z);
 }
-export function isVanLam(): boolean {
-  return VL;
-}
-
 /** Màu mặt đất của level không phải Vân Lam: cỏ/đá/tuyết theo độ dốc và độ cao, bờ nước ra cát. */
 function genericColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
   const t = T;
@@ -68,71 +50,12 @@ export function terrainColor(x: number, z: number, h: number, ny: number, out: T
     dienVoGroundColor(T.def, x, z, ny, _tk);
     return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
   }
-  if (!isVanLam()) return genericColor(x, z, h, ny, out);
-  const wSect = featureWeight(SECT, x, z);
-  const wValley = featureWeight(VALLEY, x, z);
-  const wForest = featureWeight(FOREST, x, z);
-  const wLake = featureWeight(LAKE, x, z);
-  const n = fbm(x * 0.013, z * 0.013, 2, TERRAIN_SEED + 300);
-
-  out.copy(C_GRASS_WILD);
-  if (wValley > 0) out.lerp(C_GRASS_VALLEY, Math.min(1, wValley * 1.4));
-  if (wForest > 0) out.lerp(C_GRASS_FOREST, Math.min(1, wForest * 1.4));
-  out.lerp(C_GRASS_DRY, Math.max(0, n) * 0.35);
-  // MAP-1: cỏ đổi sắc theo mảng (vàng nắng, xanh đậm có rêu, lục non) thay cho một xanh bão hòa đều; giảm bão hòa nhẹ.
-  const n2 = fbm(x * 0.045, z * 0.045, 2, TERRAIN_SEED + 410);
-  const n3 = fbm(x * 0.021 + 90, z * 0.021, 2, TERRAIN_SEED + 520);
-  out.lerp(C_GRASS_GOLD, Math.max(0, Math.min(1, (n2 - 0.05) * 2.2)) * 0.5);
-  out.lerp(C_GRASS_MOSS, Math.max(0, Math.min(1, (-n2 - 0.1) * 2.2)) * 0.45);
-  out.lerp(C_GRASS_FRESH, Math.max(0, Math.min(1, (n3 - 0.1) * 2.5)) * 0.4);
-  const lum = out.r * 0.3 + out.g * 0.59 + out.b * 0.11;
-  out.r += (lum - out.r) * 0.1;
-  out.g += (lum - out.g) * 0.1;
-  out.b += (lum - out.b) * 0.1;
-  out.multiplyScalar(0.92 + n * 0.14);
-
-  // Dốc đứng lộ đá: vân đá xếp tầng theo độ cao (vách trầm tích kiểu sơn thủy), càng cao càng ngả lam nhạt.
-  const slope = 1 - ny;
-  if (slope > 0.12) {
-    const rock = n > 0 ? C_ROCK : C_ROCK_DARK;
-    out.lerp(rock, Math.min(1, (slope - 0.12) * 4.5));
-    const k = Math.min(1, (slope - 0.12) * 4.5);
-    // Dải tầng rộng (chu kỳ ~55 m, hợp lưới thô của ô xa) + vệt khe dọc theo nhiễu: vách sơn thủy có vân thay vì mảng phẳng.
-    const band = 0.5 + 0.5 * Math.sin(h * 0.115 + n * 4 + n2 * 3);
-    const streak = fbm(x * 0.05 + z * 0.021, z * 0.05 - x * 0.021, 2, TERRAIN_SEED + 640);
-    out.multiplyScalar(1 - k * (0.32 - band * 0.5 + Math.max(0, -streak) * 0.5));
-    out.lerp(C_ROCK_BLUE, k * Math.max(0, Math.min(1, (h - 150) / 170)) * 0.4);
-  }
-  // Tuyết chỉ ở các đỉnh rất cao, mỏng (không phủ trắng cả sườn núi gần).
-  if (h > 340) out.lerp(C_SNOW, Math.min(1, (h - 340) / 70) * (slope < 0.45 ? 0.75 : 0.3));
-  // Bờ cát và lòng hồ.
-  if (wLake > 0) {
-    if (h < WATER_Y + 2.2) out.lerp(C_SAND, Math.min(1, (WATER_Y + 2.2 - h) / 1.6));
-    if (h < WATER_Y - 1) out.lerp(C_LAKEBED, Math.min(1, (WATER_Y - 1 - h) / 5));
-  }
-  // Sân lát đá của tông môn và bệ cổng bí cảnh.
-  // MAP-1: đỉnh núi tông môn phủ cỏ ngọc tươi; chỉ chỗ lát thật (đại lộ, sân, bát quái: `sectPaving`) mới ngả màu đá.
-  if (wSect > 0.5) out.lerp(C_GRASS_SECT, Math.min(0.85, (wSect - 0.5) * 3));
-  const paved = sectPaving(x - SECT.x, z - SECT.z);
-  if (paved > 0) out.lerp(C_STONE, paved);
-  const pPad = portalPaving(x, z); // chỉ vòng quanh cổng (r ≤ 31 m); phần còn lại của cao nguyên phẳng là cỏ (POLISH-1)
-  if (pPad > 0) out.lerp(C_STONE, pPad);
-  // Đất chết xám tím của Kiếm Trủng.
-  const wTomb = featureWeight(KIEM_TRUNG, x, z);
-  if (wTomb > 0.15) out.lerp(C_TOMB, Math.min(1, (wTomb - 0.15) * 1.8));
+  return genericColor(x, z, h, ny, out);
 }
 
 /** Trọng số vùng cho shader mặt đất: x rừng, y đất khô, z đất chết Kiếm Trủng, w dự phòng. */
-function biomeWeights(x: number, z: number, o: Float32Array, k: number): void {
-  if (!isVanLam()) {
-    o[k] = o[k + 1] = o[k + 2] = o[k + 3] = 0;
-    return;
-  }
-  const n = fbm(x * 0.013, z * 0.013, 2, TERRAIN_SEED + 300);
-  o[k] = Math.min(1, featureWeight(FOREST, x, z) * 1.4);
-  o[k + 1] = Math.max(0, Math.min(1, n * 1.6 + 0.1 - featureWeight(VALLEY, x, z) * 0.6));
-  o[k + 2] = Math.min(1, Math.max(0, (featureWeight(KIEM_TRUNG, x, z) - 0.15) * 1.8));
-  o[k + 3] = 0;
+function biomeWeights(_x: number, _z: number, o: Float32Array, k: number): void {
+  o[k] = o[k + 1] = o[k + 2] = o[k + 3] = 0; // trọng số vùng Vân Lam (rừng, đất khô, đất chết Kiếm Trủng) đã gỡ ở X5b
 }
 
 /** Level đảo nổi: ô lưới có độ chênh cao hơn mức này (m) là vách đảo, không dựng mặt (vách là khối đá treo ở skyIslands.ts). */
@@ -271,67 +194,14 @@ export function buildTileGeometry(x0: number, z0: number, size: number, res: num
 
 // ---------- cây cối ----------
 
-const C_STONE_ROCK = [col(0x8a8782), col(0x76746f), col(0x9a968f)];
-
-function addRock(b: GeoBuilder, x: number, y: number, z: number, s: number, r: number): void {
-  b.add(G.ico0, mat(x, y + 0.3 * s, z, r * 2, r * 6, r, 1.3 * s, 0.9 * s, 1.1 * s), C_STONE_ROCK[(r * 3) | 0]!);
-}
-
-export function buildVegetation(tx: number, tz: number, far: boolean): THREE.BufferGeometry | null {
-  if (!isVanLam()) return null;
-  const b = new GeoBuilder();
-  const cellSize = 16;
-  const cells = TILE / cellSize;
-  const x0 = tx * TILE;
-  const z0 = tz * TILE;
-  for (let j = 0; j < cells; j++) {
-    for (let i = 0; i < cells; i++) {
-      const gx = tx * cells + i;
-      const gz = tz * cells + j;
-      const r1 = hash01(gx, gz, 11);
-      const r2 = hash01(gx, gz, 23);
-      const r3 = hash01(gx, gz, 37);
-      const r4 = hash01(gx, gz, 53);
-      const x = x0 + (i + 0.15 + r1 * 0.7) * cellSize;
-      const z = z0 + (j + 0.15 + r2 * 0.7) * cellSize;
-      const h = heightAt(x, z);
-      if (h < WATER_Y + 1.2 || h > 285) continue;
-      if (T.def.islands && h < (T.def.voidFloor ?? 0) + 40) continue; // không cây/bụi trên sàn mây hay vách
-      const wSect = featureWeight(SECT, x, z);
-      const wForest = featureWeight(FOREST, x, z);
-      const wValley = featureWeight(VALLEY, x, z);
-      const wLake = featureWeight(LAKE, x, z);
-      if (portalPaving(x, z) > 0.02 || featureWeight(KIEM_TRUNG, x, z) > 0.25) continue;
-      // Quanh cổ thụ/thông Tripo (P2-A4) bỏ cây thủ tục để không chồng lên nhau.
-      if (nearPropTree(x, z)) continue;
-      // Độ dốc: bỏ cây trên vách đá.
-      const slope = Math.abs(heightAt(x + 3, z) - h) + Math.abs(heightAt(x, z + 3) - h);
-
-      if (wSect > 0.8) continue; // trong tông môn không rải đá/cây
-      if (slope > 5.5) {
-        // quanh bệ cổng bí cảnh đá khối thủ tục (icosahedron phẳng) bị bỏ: đá PROP-1 (da_reu, cột đá) thay thế (POLISH-2)
-        if (r3 < 0.12 && !far && Math.hypot(x - 2048, z - 1708) > 190) addRock(b, x, h, z, 1 + r4 * 2.2, r1);
-        continue;
-      }
-      let density = 0.3;
-      if (wForest > 0.3) density = 0.8;
-      else if (wValley > 0.4) density = 0.14;
-      else if (wLake > 0.3) density = 0.2;
-      if (h > 200) density *= 0.5;
-      if (r3 > density) {
-        if (r3 > 0.94 && !far && Math.hypot(x - 2048, z - 1708) > 190) addRock(b, x, h, z, 0.6 + r4 * 1.4, r1); // quanh bệ cổng: đá PROP-1 thay đá khối thủ tục
-        continue;
-      }
-      // Cây là của propScatter.scatterTrees + PropLayer (cây Tripo); terrain chỉ rải đá.
-    }
-  }
-  return b.count > 0 ? b.build() : null;
+/** Đá thủ tục rải theo ô (chỉ có ở Vân Lam, đã gỡ ở X5b): không còn level nào dùng, trả null. Cây thật là của `propScatter.ts` + `PropLayer`. */
+export function buildVegetation(_tx: number, _tz: number, _far: boolean): THREE.BufferGeometry | null {
+  return null;
 }
 
 /** Khởi tạo trạng thái dựng theo level đang hoạt động (`levelCtx`): gọi ở constructor `Terrain` (luồng chính) và ở worker sau `setActiveLevel`. */
 export function initTerrainBuild(): void {
   T = levelTerrain();
-  VL = T.id === 'van_lam';
 }
 
 /** Hình học dạng mảng thuần (chuyển qua worker không sao chép). */

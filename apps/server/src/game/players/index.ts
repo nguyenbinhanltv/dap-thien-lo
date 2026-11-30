@@ -323,7 +323,7 @@ export class PlayerSystem {
   }
 
   canFly(p: PlayerEnt): boolean {
-    return !this.c.isDead(p) && (canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z));
+    return !this.c.isDead(p) && (canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z, this.c.terrain));
   }
 
   applyInput(p: PlayerEnt, inp: MoveInput): void {
@@ -379,7 +379,7 @@ export class PlayerSystem {
     if (p.s.fl & PF_STAGGER && this.c.now >= p.staggerUntil) this.c.setFlag(p, PF_STAGGER, false);
     const dead = this.c.isDead(p);
     if (!dead) {
-      if (p.move.flying && !freeFlight(c.level, p.move.x, p.move.y, p.move.z)) {
+      if (p.move.flying && !freeFlight(c.level, p.move.x, p.move.y, p.move.z, this.c.terrain)) {
         c.mp -= FLY_MP_PER_SEC * dt;
         if (c.mp < 0) c.mp = 0;
       }

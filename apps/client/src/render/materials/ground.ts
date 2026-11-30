@@ -30,7 +30,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { SUOI, WORLD_SIZE } from '@dtl/shared';
+import { WORLD_SIZE } from '@dtl/shared';
 import { GROUND_LAYER as L, type GroundTextures } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
 import { isoTerrainDetail } from './isoDetail';
@@ -662,12 +662,7 @@ export function applyGroundShader(mat: THREE.MeshStandardNodeMaterial, tex: Grou
     const painted = groundColor(F, flatTextures(), positionWorld, nGeo, {
       m: vec4(0.25, float(1).sub(pathW), 0, 0.55),
       landNormal: nGeo,
-      // vùng suối nhiều hoa hơn: hệ số chấm hoa lên tới 2,4 trong bán kính phẳng của suối, tắt dần tới ~0,75 bán kính ngoài (toạ độ SUOI của Vân Lam; level khác ở xa nên không ảnh hưởng)
-      dab: mix(
-        float(1),
-        float(2.4),
-        float(1).sub(smoothstep(SUOI.flatR, SUOI.outerR * 0.75, distance(positionWorld.xz, vec2(SUOI.x, SUOI.z)))),
-      ),
+      dab: float(1),
     });
     // cặp đá lát theo level (theme.ts `paving`; mặc định = cặp `paving` chung, Vân Lam giữ nguyên)
     const pavTone = mix(vec3(themeU.pShade), vec3(themeU.pLit), smoothstep(0.14, 0.26, dot(col.rgb, vec3(0.299, 0.587, 0.114))));

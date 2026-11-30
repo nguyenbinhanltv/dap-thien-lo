@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import { FLAGS } from '../../base/flags';
-import { MS_ATTACK, MS_CHASE, MS_DEAD, PF_DEAD, SPAWN_POINT } from '@dtl/shared';
+import { MS_ATTACK, MS_CHASE, MS_DEAD, PF_DEAD } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { hasString, MONSTER, monsterName, t } from '@dtl/content';
 import { get, set } from '../../ui/store';
@@ -37,9 +37,9 @@ export function chapter(eng: Game, kind: ChapterKind, sting = true): void {
   duckHold('chapter', 0.5, p.card / 1000 + 0.3);
 }
 
-/** Cảnh mở đầu chỉ chạy khi đứng gần điểm hồi sinh (đường camera dựng cho sân tông môn) , người chơi chưa tắt thẻ chương trong Cài đặt và không tắt bằng `?cine=0`. */
-export function canCine(_eng: Game, x: number, z: number): boolean {
-  return get().chapterCards && FLAGS.cinematics && Math.hypot(x - SPAWN_POINT.x, z - SPAWN_POINT.z) < 40;
+/** Cảnh mở đầu (đường camera dựng cho sân tông môn Vân Lam) đã gỡ cùng bản đồ ở X5b: không còn chỗ nào chạy được. */
+export function canCine(_eng: Game, _x: number, _z: number): boolean {
+  return false;
 }
 
 export function startCine(eng: Game): void {

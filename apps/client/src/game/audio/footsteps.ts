@@ -128,7 +128,7 @@ export class FootstepDriver {
    * `onLog` ghi dòng nhật ký lần đầu mỗi cặp (chất liệu, loại nguồn).
    */
   constructor(
-    private level: 'van_lam' | 'kiem_trung',
+    private level: 'outdoor' | 'stone',
     private play: (name: Sfx, volume: number, at: { x: number; z: number } | undefined) => void,
     private onLog: (msg: string) => void = () => {},
   ) {}

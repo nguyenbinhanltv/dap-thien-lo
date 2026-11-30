@@ -7,7 +7,7 @@
  * chính là camera thường của người chơi (truyền vào mỗi khung) nên bàn giao không có mối nối.
  */
 
-import { OCCLUDERS, type CircleCollider } from '@dtl/shared';
+import type { CircleCollider } from '@dtl/shared';
 
 export interface Vec3 {
   x: number;
@@ -214,7 +214,7 @@ export function bossIntroPath(
   scale: number,
   player: Vec3,
   groundAt: (x: number, z: number) => number,
-  occ: readonly CircleCollider[] = OCCLUDERS,
+  occ: readonly CircleCollider[] = [],
 ): Waypoint[] {
   // Người chơi nằm bên nào của trục nhìn (dấu của tích có hướng) thì camera đứng bên đó.
   const fx = Math.sin(yaw);
@@ -250,7 +250,7 @@ export function phaseShiftPath(
   yaw: number,
   scale: number,
   groundAt: (x: number, z: number) => number,
-  occ: readonly CircleCollider[] = OCCLUDERS,
+  occ: readonly CircleCollider[] = [],
 ): Waypoint[] {
   const TAU = Math.PI * 2;
   const wrap = (a: number): number => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;

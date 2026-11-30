@@ -1,4 +1,7 @@
-import { type LevelAssets, registerTerrain, SECT, type TerrainDef } from '@dtl/shared';
+import { type LevelAssets, registerTerrain, type TerrainDef } from '@dtl/shared';
+
+/** Tâm đảo chính của level thử (trước là tông môn Vân Lam). */
+const SECT = { x: 2048, z: 2048, y: 150 };
 
 /**
  * Level thử `thu_nghiem` (E1-D): vài đảo nổi giữa biển mây, chỉ có ở client để chứng minh `Game.enterLevel` đổi level hai chiều

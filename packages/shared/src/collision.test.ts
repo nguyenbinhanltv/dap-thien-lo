@@ -3,10 +3,21 @@ import { blockedAt, CollisionSet, collisionOf, footprintDist, instantiateShapes,
 import { boltBlockedAt } from './projectile';
 import { IN_FLY, IN_JUMP, IN_UP, type MoveInput, type MoveState, PLAYER_RADIUS, stepMove } from './movement';
 import { registerTerrain, type Terrain } from './terrain';
-import { VAN_LAM_TERRAIN } from './level';
+import type { TerrainDef } from './level';
+
+/** Địa hình phẳng 60 m, 4096 m, không vùng chơi (thay VAN_LAM_TERRAIN đã gỡ ở X5b). */
+const TEST_TERRAIN: TerrainDef = {
+  id: 'col_base',
+  seed: 20261130,
+  size: 4096,
+  margin: 24,
+  natural: { freq: 0.002, baseOct: 2, ridgeOct: 1, level: 60, baseAmp: 0, ridgeAmp: 0, maskFreq: 0.001, maskOct: 1, maskLo: 0, maskHi: 1 },
+  features: [],
+  colliders: [],
+};
 
 // Địa hình thử riêng (id khác) để không làm bẩn bộ va chạm của level thật.
-const T: Terrain = registerTerrain({ ...VAN_LAM_TERRAIN, id: 'col_test', colliders: [] });
+const T: Terrain = registerTerrain({ ...TEST_TERRAIN, id: 'col_test', colliders: [] });
 const X = 2048;
 const Z = 2040; // sân tông môn, phẳng
 const G = T.groundAt(X, Z);
@@ -183,7 +194,7 @@ describe('va chạm 3D', () => {
 
   it('level blockRise: cầu hộp bắc qua mép vách đảo vẫn đi được, không rơi xuyên', () => {
     const IS = registerTerrain({
-      ...VAN_LAM_TERRAIN,
+      ...TEST_TERRAIN,
       id: 'col_rise',
       colliders: [],
       features: [],

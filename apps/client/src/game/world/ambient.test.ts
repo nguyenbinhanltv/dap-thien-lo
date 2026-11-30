@@ -1,24 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { FOREST, KIEM_TRUNG, LAKE, SECT, VALLEY } from '@dtl/shared';
 import { AmbientParticles, ambientRates, ambientScaleFor } from './ambient';
 import { PARTICLE_BUDGET, Particles } from '../../render/vfx/particles';
 
+const SECT = { x: 2048, z: 2048 };
+
 describe('hạt môi trường theo vùng', () => {
-  it('mỗi vùng có loại hạt riêng', () => {
-    const sect = ambientRates(SECT.x, SECT.z, 3);
-    expect(sect.mote).toBeGreaterThan(20);
-    expect(sect.petal).toBeGreaterThan(0);
-    expect(sect.leaf).toBe(0);
-    const valley = ambientRates(VALLEY.x, VALLEY.z, 3);
-    expect(valley.pollen).toBeGreaterThan(valley.leaf);
-    const forest = ambientRates(FOREST.x, FOREST.z, 3);
-    expect(forest.leaf).toBeGreaterThan(5);
-    expect(forest.jade).toBeGreaterThan(0);
-    const lake = ambientRates(LAKE.x, LAKE.z, 3);
-    expect(lake.mist).toBeGreaterThan(valley.mist);
-    const tomb = ambientRates(KIEM_TRUNG.x, KIEM_TRUNG.z, 3);
-    expect(tomb.ash).toBeGreaterThan(20);
-    expect(tomb.pollen + tomb.petal + tomb.leaf).toBe(0);
+  it('level mặc định: bụi nắng, phấn hoa, ít lá và sương (các vùng Vân Lam đã gỡ ở X5b)', () => {
+    const r = ambientRates(SECT.x, SECT.z, 3);
+    expect(r.mote).toBeGreaterThan(0);
+    expect(r.pollen).toBeGreaterThan(r.leaf);
+    expect(r.ash).toBe(0);
   });
   it('Vân Hải không có sương billboard, lá, phấn hoa (E3-H): chỉ bụi sáng và linh khí', () => {
     const r = ambientRates(1024, 1036, 3, undefined, 'van_hai');
@@ -26,7 +17,7 @@ describe('hạt môi trường theo vùng', () => {
     expect(r.mote).toBeGreaterThan(0);
   });
   it('bay cao thì hết sương/lá sát đất', () => {
-    const r = ambientRates(FOREST.x, FOREST.z, 60);
+    const r = ambientRates(SECT.x, SECT.z, 60);
     expect(r.mist + r.leaf).toBe(0);
   });
   it('lượng hạt sống nhỏ so với ngân sách preset, Thấp ít hơn Cao', () => {

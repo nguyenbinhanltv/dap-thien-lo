@@ -2,13 +2,13 @@ import { at } from './arr';
 import { describe, expect, it } from 'vitest';
 import { FLY_SPEED, STEP, TRUC_CO_FREE_FLY_ALT, freeFlight, stepMove, type MoveCtx, type MoveInput, type MoveState } from './movement';
 import { SKY_ALT, SKY_SPEED_MUL, SOUL_ALT, SOUL_RANGE, SOUL_UNLOCK_LEVEL, blinkReplaces, inSkyBand, soulUnlocked } from './soul';
-import { VAN_LAM, groundAt } from './terrain';
+import { groundAt, TEST_FLAT } from './testTerrain';
 
 // E3-K: ngự không (Nguyên Anh, ≤ 30 m, chậm hơn 15%, miễn linh lực) và nguyên anh xuất khiếu (xuyên kiến trúc, giới hạn tầm/độ cao).
 
 const fwd = (yaw: number): MoveInput => ({ s: 0, mx: 0, mz: 1, yaw, f: 2 });
 const state = (x: number, z: number, y = groundAt(x, z) + 5): MoveState => ({ x, y, z, vy: 0, grounded: false, flying: true });
-const ctx = (extra: Partial<MoveCtx> = {}): MoveCtx => ({ canFly: true, frozen: false, speedMul: 1, ...extra });
+const ctx = (extra: Partial<MoveCtx> = {}): MoveCtx => ({ canFly: true, frozen: false, speedMul: 1, terrain: TEST_FLAT, ...extra });
 
 describe('ngự không', () => {
   it('mở từ Nguyên Anh; miễn linh lực dưới 30 m (Trúc Cơ chỉ 20 m)', () => {
@@ -17,10 +17,10 @@ describe('ngự không', () => {
     const x = 2040;
     const z = 2040;
     const g = groundAt(x, z);
-    expect(freeFlight(18, x, g + 25, z)).toBe(false);
-    expect(freeFlight(18, x, g + TRUC_CO_FREE_FLY_ALT - 1, z)).toBe(true);
-    expect(freeFlight(SOUL_UNLOCK_LEVEL, x, g + 25, z)).toBe(true);
-    expect(freeFlight(SOUL_UNLOCK_LEVEL, x, g + SKY_ALT + 5, z)).toBe(false);
+    expect(freeFlight(18, x, g + 25, z, TEST_FLAT)).toBe(false);
+    expect(freeFlight(18, x, g + TRUC_CO_FREE_FLY_ALT - 1, z, TEST_FLAT)).toBe(true);
+    expect(freeFlight(SOUL_UNLOCK_LEVEL, x, g + 25, z, TEST_FLAT)).toBe(true);
+    expect(freeFlight(SOUL_UNLOCK_LEVEL, x, g + SKY_ALT + 5, z, TEST_FLAT)).toBe(false);
     expect(inSkyBand(SOUL_UNLOCK_LEVEL, g + 10, g)).toBe(true);
     expect(inSkyBand(SOUL_UNLOCK_LEVEL, g + 60, g)).toBe(false);
     expect(inSkyBand(SOUL_UNLOCK_LEVEL - 1, g + 10, g)).toBe(false);
@@ -43,7 +43,7 @@ describe('ngự không', () => {
 });
 
 describe('nguyên anh xuất khiếu (ghost)', () => {
-  const col = VAN_LAM.colliders.find((c) => c.r >= 2 && c.r <= 8) ?? at(VAN_LAM.colliders, 0);
+  const col = at(TEST_FLAT.colliders, 0);
 
   it('xuyên kiến trúc; người thường bị đẩy ra ngoài vòng va chạm', () => {
     const start = (): MoveState => state(col.x - col.r - 3, col.z, groundAt(col.x, col.z) + 2);

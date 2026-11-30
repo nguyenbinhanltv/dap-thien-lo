@@ -7,9 +7,8 @@ describe('Cực cao: cây/đá/cỏ dày hơn, có điều tiết', () => {
     expect(GRASS_PRESETS.ultra!.radius).toBeGreaterThan(GRASS_PRESETS.high!.radius);
     expect(GRASS_PRESETS.ultra!.spacing).toBeLessThan(GRASS_PRESETS.high!.spacing);
   });
-  it('tầm cây/đá theo bản đồ: Vân Lam > Vân Hải > Thiên Khuyết > bản đồ khác, luôn ≥ Cao (1,15)', () => {
+  it('tầm cây/đá theo bản đồ: Vân Hải > Thiên Khuyết > bản đồ khác, luôn ≥ Cao (1,15)', () => {
     const g = 1;
-    expect(ultraRangeScale('van_lam', g)).toBeGreaterThan(ultraRangeScale('van_hai', g));
     expect(ultraRangeScale('van_hai', g)).toBeGreaterThan(ultraRangeScale('thien_khuyet', g));
     expect(ultraRangeScale('thien_khuyet', g)).toBeGreaterThan(ultraRangeScale('bac_hoang', g));
     for (const lv of [...Object.keys(ULTRA_RANGE), 'bac_hoang', 'xich_tan_khich'])

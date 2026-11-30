@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAY_HALF, PLAY_WALL, playDist, SECT } from './level';
 import { type MoveCtx, type MoveState, stepMove } from './movement';
-import { heightAt } from './terrain';
+import { registerTerrain } from './terrain';
 import type { CampDef, LevelDef } from './types';
 import { campSpawns, inPoly, levelSpawns, polyArea, zoneAt } from './zones';
 
@@ -63,17 +62,31 @@ describe('camp → điểm sinh', () => {
 });
 
 describe('ranh vùng chơi (vách)', () => {
+  const PLAY_HALF = 1100;
+  const SECT = { x: 2048, z: 2048 };
+  const T = registerTerrain({
+    id: 'test_play',
+    seed: 20261130,
+    size: 4096,
+    margin: 24,
+    natural: { freq: 0.002, baseOct: 2, ridgeOct: 1, level: 60, baseAmp: 0, ridgeAmp: 0, maskFreq: 0.001, maskOct: 1, maskLo: 0, maskHi: 1 },
+    features: [],
+    play: { cx: SECT.x, cz: SECT.z, half: PLAY_HALF, wallH: 330 },
+    colliders: [],
+  });
+  const PLAY_WALL = T.playWall;
+  const playDist = T.playDist;
   it('playDist: PLAY_HALF giữa cạnh, lớn hơn ở góc', () => {
     expect(playDist(SECT.x + PLAY_HALF, SECT.z)).toBeCloseTo(PLAY_HALF);
     expect(playDist(SECT.x + PLAY_HALF, SECT.z + PLAY_HALF)).toBeGreaterThan(PLAY_HALF * 1.1);
   });
   it('sau chân vách địa hình dựng cao ít nhất 250 m', () => {
-    const foot = heightAt(SECT.x + PLAY_WALL - 20, SECT.z + 300);
-    const top = heightAt(SECT.x + PLAY_WALL + 80, SECT.z + 300);
+    const foot = T.heightAt(SECT.x + PLAY_WALL - 20, SECT.z + 300);
+    const top = T.heightAt(SECT.x + PLAY_WALL + 80, SECT.z + 300);
     expect(top - foot).toBeGreaterThan(250);
   });
   it('đi bộ hoặc bay thẳng ra ngoài thì dừng ở chân vách, không dịch chuyển', () => {
-    const ctx: MoveCtx = { canFly: true, frozen: false, speedMul: 1 };
+    const ctx: MoveCtx = { canFly: true, frozen: false, speedMul: 1, terrain: T };
     for (const fly of [false, true]) {
       const s: MoveState = { x: SECT.x + PLAY_WALL - 30, y: 200, z: SECT.z + 300, vy: 0, grounded: !fly, flying: fly };
       // yaw = π/2: hướng tiến (-sin, -cos) = (-1, 0); yaw = -π/2: về phía +x (đông).

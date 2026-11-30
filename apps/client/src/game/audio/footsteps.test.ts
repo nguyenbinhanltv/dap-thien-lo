@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MS_DEAD, PF_DEAD, PF_FLYING, PF_MEDITATING, SECT } from '@dtl/shared';
+import { MS_DEAD, PF_DEAD, PF_FLYING, PF_MEDITATING } from '@dtl/shared';
+
+const SECT = { x: 2048, z: 2048 }; // vị trí thử (nền level mặc định)
 import { FootstepDriver, HEAR, PER_FRAME, StepClock, stepVolume, strideFor, WINDOW_MAX } from './footsteps';
 
 describe('StepClock', () => {
@@ -50,7 +52,7 @@ interface M {
   s: { st: number };
 }
 
-function rig(level: 'van_lam' | 'kiem_trung' = 'van_lam') {
+function rig(level: 'outdoor' | 'stone' = 'stone') {
   const calls: { name: string; vol: number; at: unknown }[] = [];
   const logs: string[] = [];
   const d = new FootstepDriver(
@@ -83,7 +85,7 @@ describe('FootstepDriver', () => {
     expect(r.logs.some((l) => l.includes('stone:mình'))).toBe(true);
   });
   it('bí cảnh là nền đá; bay/thiền/chết/đứng yên thì im', () => {
-    const r = rig('kiem_trung');
+    const r = rig('stone');
     const me: P = { x: 900, z: 1000, speed: 5, s: { fl: 0 } };
     r.players.set('me', me);
     r.run(3, 5, me);

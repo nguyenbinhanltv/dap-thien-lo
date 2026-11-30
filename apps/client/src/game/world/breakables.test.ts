@@ -1,9 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_A, BRIDGE_B, SCENE_GLB, TC_GATE, TC_ORIGIN, TC_POND } from '@dtl/shared';
 import {
   Breakables,
-  BREAKABLES_BY_LEVEL,
   BREAK_KINDS,
   breakableTriangles,
   SHARD_LIFE,
@@ -19,6 +17,16 @@ const specs: BreakableSpec[] = [
   { id: 'c', kind: 'stake', x: 0, z: 10, yaw: 0 },
 ];
 
+/** Bố cục thử (bố cục Lạc Kiếm Tông của Vân Lam đã gỡ ở X5b). */
+const LIST: BreakableSpec[] = [
+  { id: 'j1', kind: 'jar', x: 2052, z: 2092, yaw: 0.4 },
+  { id: 'j2', kind: 'jar', x: 2053, z: 2093, yaw: 1.9 },
+  { id: 'd1', kind: 'dummy', x: 2044, z: 2092, yaw: 0.6 },
+  { id: 's1', kind: 'stake', x: 2046, z: 2094, yaw: 0 },
+  { id: 'r1', kind: 'rock', x: 2060, z: 2100, yaw: 0.5 },
+  { id: 'r2', kind: 'rock', x: 2070, z: 2110, yaw: 2.2 },
+];
+
 describe('vật thể vỡ: chọn vật bị đòn', () => {
   it('đòn nhẹ không làm vỡ, từ vừa trở lên thì vỡ vật trong tầm (bán kính đòn + thân)', () => {
     expect(brokenBy(specs, [true, true, true], 0, 0, 1.5, 'light')).toEqual([]);
@@ -32,11 +40,6 @@ describe('vật thể vỡ: chọn vật bị đòn', () => {
   });
   it('mọi loại cần tối thiểu cấp vừa (đề: vỡ khi trúng chiêu cấp vừa trở lên)', () => {
     for (const k of Object.values(BREAK_KINDS)) expect(k.minTier).toBe('medium');
-  });
-  it('Lạc Kiếm Tông (van_lam) có vò và bia mẫu, id duy nhất', () => {
-    const list = BREAKABLES_BY_LEVEL.van_lam!;
-    expect(new Set(list.map((s) => s.kind))).toEqual(new Set(['jar', 'dummy', 'stake', 'rock']));
-    expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
   });
 });
 
@@ -64,38 +67,9 @@ describe('mảnh vỡ', () => {
   });
 });
 
-describe('vật vỡ Lạc Kiếm: bố cục (M5)', () => {
-  const list = BREAKABLES_BY_LEVEL.van_lam!;
-  const relOf = (s: BreakableSpec) => ({ x: s.x - TC_ORIGIN.x, z: s.z - TC_ORIGIN.z });
-  const scene = list.filter((s) => s.id.startsWith('vl_') && !['vl_jar_a', 'vl_jar_b', 'vl_jar_c', 'vl_dummy', 'vl_stake'].includes(s.id));
-  it('cách mọi prop tiểu cảnh ≥ 1,2 m (khỏi chồng hình)', () => {
-    const glbs = Object.values(SCENE_GLB).flat();
-    for (const s of scene) {
-      const r = relOf(s);
-      for (const g of glbs) expect(Math.hypot(g.x - r.x, g.z - r.z), `${s.id} ~ ${g.id}`).toBeGreaterThanOrEqual(1.2);
-    }
-  });
-  it('không đè lối đại lộ qua cổng, không trong ao, không trên nhịp cầu', () => {
-    for (const s of scene) {
-      const r = relOf(s);
-      expect(Math.hypot(r.x - TC_POND.x, r.z - TC_POND.z), s.id).toBeGreaterThan(TC_POND.r + 1.5);
-      if (r.z > 90 && r.z < TC_GATE.z + 20) expect(Math.abs(r.x), s.id).toBeGreaterThan(8);
-      const bx = BRIDGE_B[0] - BRIDGE_A[0];
-      const bz = BRIDGE_B[1] - BRIDGE_A[1];
-      const t = ((r.x - BRIDGE_A[0]) * bx + (r.z - BRIDGE_A[1]) * bz) / (bx * bx + bz * bz);
-      if (t > 0 && t < 1) expect(Math.hypot(r.x - BRIDGE_A[0] - bx * t, r.z - BRIDGE_A[1] - bz * t), s.id).toBeGreaterThan(5);
-    }
-  });
-  it('vật vỡ rải ở ≥ 5 vùng khác nhau và có đá nhỏ', () => {
-    const cells = new Set(list.map((s) => `${Math.round((s.x - TC_ORIGIN.x) / 40)},${Math.round((s.z - TC_ORIGIN.z) / 40)}`));
-    expect(cells.size).toBeGreaterThanOrEqual(5);
-    expect(list.filter((s) => s.kind === 'rock').length).toBeGreaterThanOrEqual(3);
-  });
-});
-
 describe('vật vỡ: chi phí vẽ (đếm offline, tất định)', () => {
-  it('vò/bia/cọc Lạc Kiếm chỉ tốn ≤ 3 draw call (mỗi loại một InstancedMesh; đá dùng mesh kit) và ≤ 12k tam giác', () => {
-    const list = BREAKABLES_BY_LEVEL.van_lam!;
+  it('vò/bia/cọc chỉ tốn ≤ 3 draw call (mỗi loại một InstancedMesh; đá dùng mesh kit) và ≤ 12k tam giác', () => {
+    const list = LIST;
     const b = new Breakables(list);
     const kinds = new Set(list.filter((s) => s.kind !== 'rock').map((s) => s.kind)); // đá dùng mesh đá của kit (không thêm draw call)
     expect(b.meshCount).toBe(kinds.size);
@@ -107,7 +81,7 @@ describe('vật vỡ: chi phí vẽ (đếm offline, tất định)', () => {
     b.dispose();
   });
   it('vỡ rồi mọc lại vẫn đúng số lượng, không thêm mesh', () => {
-    const list = BREAKABLES_BY_LEVEL.van_lam!;
+    const list = LIST;
     const b = new Breakables(list);
     const n = b.meshCount;
     const first = list.find((s) => s.kind === 'jar')!;
@@ -118,7 +92,7 @@ describe('vật vỡ: chi phí vẽ (đếm offline, tất định)', () => {
     b.dispose();
   });
   it('đá vỡ dùng mesh kit: chưa gắn thì không vỡ; gắn rồi vỡ → ẩn ô, mọc lại → khôi phục', () => {
-    const list = BREAKABLES_BY_LEVEL.van_lam!;
+    const list = LIST;
     const rock = list.find((s) => s.kind === 'rock')!;
     const b = new Breakables(list);
     expect(b.hit(rock.x, rock.z, 1, 'heavy')).toBe(0);

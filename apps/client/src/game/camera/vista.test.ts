@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ISO_FOV, ISO_PITCH } from './iso';
-import { spotAt, VISTA, VISTA_SPOTS, VistaRig, vistaView } from './vista';
+import { spotAt, VISTA, VistaRig, vistaView } from './vista';
+
+/** Điểm ngắm thử (3 điểm ngắm cảnh Vân Lam đã gỡ ở X5b nên `VISTA_SPOTS` rỗng). */
+const SPOT = { id: 'thu', level: 'level_thu', x: 100, z: 100, r: 10 };
 
 describe('vista', () => {
   it('amount 0 trả đúng camera chéo gốc', () => {
@@ -16,11 +19,8 @@ describe('vista', () => {
     expect(v.pitch).toBeLessThan(ISO_PITCH);
     expect(v.fov).toBeGreaterThan(ISO_FOV);
   });
-  it('tìm điểm ngắm cảnh theo level và bán kính', () => {
-    const s = VISTA_SPOTS[1]!;
-    expect(spotAt(s.level, s.x, s.z)?.id).toBe(s.id);
-    expect(spotAt(s.level, s.x + s.r + 1, s.z)).toBeNull();
-    expect(spotAt('level_khac', s.x, s.z)).toBeNull();
+  it('chưa level nào khai điểm ngắm cảnh: không tìm thấy', () => {
+    expect(spotAt(SPOT.level, SPOT.x, SPOT.z)).toBeNull();
   });
   it('ngự kiếm mở mượt rồi trả về 0 khi hạ cánh', () => {
     const r = new VistaRig();
@@ -34,7 +34,7 @@ describe('vista', () => {
   });
   it('bấm thoát tắt ở điểm đó, rời khỏi rồi vào lại thì mở lại', () => {
     const r = new VistaRig();
-    const s = VISTA_SPOTS[0]!;
+    const s = SPOT;
     for (let i = 0; i < 120; i++) r.update(1 / 60, false, s, true);
     expect(r.amount).toBeCloseTo(1);
     r.dismiss(s);
@@ -46,7 +46,7 @@ describe('vista', () => {
   });
   it('giao chiến thì đóng mượt, hết giao chiến thì mở lại (kể cả ngự kiếm)', () => {
     const r = new VistaRig();
-    const s = VISTA_SPOTS[0]!;
+    const s = SPOT;
     for (let i = 0; i < 120; i++) r.update(1 / 60, false, s, true);
     expect(r.amount).toBeCloseTo(1);
     const mid = r.update(1 / 60, false, s, true, true);
@@ -73,7 +73,7 @@ describe('vista', () => {
   });
   it('gợi ý hiện đúng một lần mỗi lần vào điểm', () => {
     const r = new VistaRig();
-    const s = VISTA_SPOTS[0]!;
+    const s = SPOT;
     expect(r.hint(s)).toBe(true);
     expect(r.hint(s)).toBe(false);
     r.hint(null);

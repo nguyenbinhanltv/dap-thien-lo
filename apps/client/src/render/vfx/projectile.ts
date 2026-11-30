@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { BOLT_HEIGHT, boltXZ, boltY, type BoltMsg } from '@dtl/shared';
+import { groundAt } from '../../base/levelCtx';
 import type { FxKind, FxMesh } from '../materials/vfx';
 import type { Particles } from './particles';
 
@@ -149,7 +150,7 @@ export class BoltFx {
     const i = this.live.findIndex((b) => b.id === id);
     if (i < 0) return;
     const b = this.live[i]!;
-    _v.set(x, boltY(x, z, b.lift), z);
+    _v.set(x, boltY(x, z, b.lift, groundAt), z);
     this.host.burst(_v, b.color, hit ? 1.5 : 0.9, hit ? 0.32 : 0.24);
     // Tóe hạt theo hướng bay.
     const fx = Math.sin(b.yaw);
@@ -192,7 +193,7 @@ export class BoltFx {
 
   private place(b: Live, dt: number): void {
     boltXZ(b.x0, b.z0, b.yaw, b.v, b.age, _p);
-    const by = boltY(_p.x, _p.z, b.lift);
+    const by = boltY(_p.x, _p.z, b.lift, groundAt);
     const y = by + Math.sin(b.age * 9 + b.sd) * 0.06;
     const a = boltAlpha(b.age, b.life);
     const pulse = 1 + Math.sin(b.age * 22 + b.sd) * 0.08;

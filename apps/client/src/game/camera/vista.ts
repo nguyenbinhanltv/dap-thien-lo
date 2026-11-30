@@ -16,12 +16,8 @@ export interface VistaSpot {
   r: number;
 }
 
-/** 3 điểm trên Vân Lam (tọa độ theo bảng địa điểm của level): cổng bắc tông môn, Vách Đá Ngọc, bãi ven hồ. */
-export const VISTA_SPOTS: readonly VistaSpot[] = [
-  { id: 'cong', level: 'van_lam', x: 2048, z: 1730, r: 10 },
-  { id: 'thach_vien', level: 'van_lam', x: 2450, z: 1760, r: 12 },
-  { id: 'ho', level: 'van_lam', x: 1490, z: 2230, r: 12 },
-];
+/** Điểm ngắm toàn cảnh: 3 điểm trên Vân Lam (cổng bắc tông môn, Vách Đá Ngọc, bãi ven hồ) đã gỡ cùng bản đồ ở X5b; chưa level nào khai điểm mới. */
+export const VISTA_SPOTS: readonly VistaSpot[] = [];
 
 /** Giá trị đích khi mở hết cỡ (amount = 1). */
 export const VISTA = {

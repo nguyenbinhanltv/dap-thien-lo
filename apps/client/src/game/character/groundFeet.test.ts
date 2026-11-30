@@ -5,15 +5,25 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
-import { groundAt } from '@dtl/shared';
+import { registerTerrain } from '@dtl/shared';
 import { AssetCache, type Manifest } from '../core/assets';
 import { withPoses } from './poseLib';
 import { SkinnedCharacter } from './skinned';
 import type { AnimState } from './view';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
-import { setActiveLevel } from '../../base/levelCtx';
+import { groundAt, setActiveLevel } from '../../base/levelCtx';
 
-setActiveLevel('van_lam'); // test dốc dùng địa hình Vân Lam (X5b: mặc định client là Đài Thí Luyện)
+// Test dốc cần mặt đất có sườn: địa hình thử nhấp nhô (địa hình Vân Lam đã gỡ ở X5b).
+registerTerrain({
+  id: 'test_slope',
+  seed: 7,
+  size: 4096,
+  margin: 24,
+  natural: { freq: 0.02, baseOct: 2, ridgeOct: 1, level: 60, baseAmp: 60, ridgeAmp: 0, maskFreq: 0.001, maskOct: 1, maskLo: 0, maskHi: 1 },
+  features: [],
+  colliders: [],
+});
+setActiveLevel('test_slope');
 
 // Chân bám đất (P2-E3) trên model thật: Thanh Phong (hai chân), sói (bốn chân, nghiêng thân), Thạch Viên (vượn hai chân).
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');

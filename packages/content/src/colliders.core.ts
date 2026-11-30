@@ -1,14 +1,6 @@
 // Phần THUẦN của collider theo level (không import dữ liệu JSON lớn): dùng chung cho `colliders.ts` (server/công cụ: nạp hết lúc import)
 // và `colliders.lazy.ts` (client: nạp từng level bằng import() để không đưa ~1,8 MB JSON vào bundle khởi động, B7).
-import {
-  bridgeModel,
-  bridgeShapes,
-  instantiateShapes,
-  type LocalShape,
-  registerCollision,
-  type Shape,
-  VAN_LAM,
-} from '@dtl/shared';
+import { instantiateShapes, type LocalShape, type Shape } from '@dtl/shared';
 
 export interface InstFile {
   ids: string[];
@@ -54,14 +46,4 @@ export function archShapesFrom(files: readonly ArchFile[]): Shape[] {
         tag: f.id,
       });
   return out;
-}
-
-/**
- * Hình dựng bằng mã (không nằm trong file bake) của một level, đăng ký thẳng vào `registerCollision`:
- * - Cầu treo Lạc Kiếm đi được (Chân Cảnh M2, `van_lam`): ván dốc theo võng + lan can đặc, dựng từ mô hình chung `cautreo.ts` (cùng nguồn với hình ở client).
- * - Giới Trì Động Phủ (TN-3, `gioi_tri`): 14 cột đồng quanh sân là cảnh dựng bằng code ở client; chặn bằng cột tròn cao vô hạn tại đúng chỗ
- *   `gioiTriPillars` dựng hình (công thức chung ở `packages/shared/src/vandinh.ts`).
- */
-export function registerCodeShapes(level: string): void {
-  if (level === 'van_lam') registerCollision('van_lam', bridgeShapes(bridgeModel(VAN_LAM.groundAt)));
 }

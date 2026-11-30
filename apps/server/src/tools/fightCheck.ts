@@ -27,7 +27,7 @@ process.env.DB_FILE = ':memory:';
 import {
   CHARGE_MAX,
   droppableSlots,
-  groundAt,
+  terrainOf,
   ANH_BIEN_LEVEL,
   HOA_THAN_LEVEL,
   rollItemInstance,
@@ -203,7 +203,7 @@ function fightOnce(level: number, method: string | undefined): Result {
     const p = sim.addPlayer({ sessionId: sid, send: () => undefined } as never, char, true, sid);
     p.move.x = X - k;
     p.move.z = Z + k;
-    p.move.y = groundAt(X, Z);
+    p.move.y = terrainOf('dien_vo_v2').groundAt(X, Z);
     return { char, p, hp0: char.hp };
   });
   const { def, mlv } = pickTarget(level);

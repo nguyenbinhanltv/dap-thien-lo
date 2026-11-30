@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type HazardMsg, MF_BURROW, MF_FACE, MF_REFLECT, MF_WEAK, MS_CHASE, type MonsterAi, S, VALLEY } from '@dtl/shared';
+import { type HazardMsg, MF_BURROW, MF_FACE, MF_REFLECT, MF_WEAK, MS_CHASE, type MonsterAi, S } from '@dtl/shared';
 import { groundAt } from '../testArena';
+
+/** Toạ độ thử quanh thung lũng cũ (bản đồ Vân Lam đã gỡ ở X5b): nền phẳng của `test_arena`. */
+const VALLEY = { x: 2048, z: 2460 };
 
 // Nguyên tắc quái mở rộng (E1-E): server phán định theo vị trí người chơi lúc vạch nổ.
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.

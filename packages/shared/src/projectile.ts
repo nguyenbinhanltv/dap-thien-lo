@@ -3,9 +3,7 @@
 // bằng cùng công thức dưới đây từ gói spawn (gốc, hướng, tốc độ, thời điểm phát).
 
 import type { CollisionSet } from './collision';
-import { COLLIDERS } from './level';
 import { PLAYER_RADIUS } from './movement';
-import { groundAt } from './terrain';
 
 /** Đạn bay cách mặt đất (hoặc mặt nước) chừng này mét, ngang ngực người. */
 export const BOLT_HEIGHT = 1.1;
@@ -29,7 +27,7 @@ export function boltLift(targetY: number, groundY: number): number {
 }
 
 /** Độ cao tâm đạn tại (x, z) với độ nâng `lift`: bám mặt "đứng được" (groundAt đã tính mặt nước hồ). */
-export function boltY(x: number, z: number, lift = 0, ground: (x: number, z: number) => number = groundAt): number {
+export function boltY(x: number, z: number, lift = 0, ground: (x: number, z: number) => number): number {
   return ground(x, z) + BOLT_HEIGHT + lift;
 }
 
@@ -80,7 +78,7 @@ export function boltHits(
   px: number,
   py: number,
   pz: number,
-  ground: (x: number, z: number) => number = groundAt,
+  ground: (x: number, z: number) => number,
 ): boolean {
   const t = segParam(ax, az, bx, bz, px, pz);
   const qx = ax + (bx - ax) * t;
@@ -98,23 +96,7 @@ export function boltHits(
  * nào; -1 nếu không chạm. Xét cả đoạn nên tick dài cũng không xuyên tường.
  */
 export function boltBlockedAt(ax: number, az: number, bx: number, bz: number, r: number, set?: CollisionSet, y = 0): number {
-  const ux = bx - ax;
-  const uz = bz - az;
-  const a = ux * ux + uz * uz;
   let best = -1;
-  for (const c of COLLIDERS) {
-    const fx = ax - c.x;
-    const fz = az - c.z;
-    const rr = c.r + r;
-    const cc = fx * fx + fz * fz - rr * rr;
-    if (cc <= 0) return 0; // đã ở trong vật cản
-    if (a <= 0) continue;
-    const b = 2 * (fx * ux + fz * uz);
-    const disc = b * b - 4 * a * cc;
-    if (disc < 0) continue;
-    const t = (-b - Math.sqrt(disc)) / (2 * a);
-    if (t >= 0 && t <= 1 && (best < 0 || t < best)) best = t;
-  }
   // Hình 3D của level (cây, đá, tường thấy được; COL-1): chạm sớm hơn thì lấy.
   if (set) {
     const ts = set.segmentBlockedAt(ax, az, bx, bz, r, y);

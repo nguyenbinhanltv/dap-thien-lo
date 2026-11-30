@@ -35,7 +35,6 @@ import {
   MAX_ENHANCE,
   MAX_LEVEL,
   playerBaseStats,
-  SPAWN_POINT,
   xpNeed,
   TELE_FREE,
   TELE_PAD,
@@ -332,9 +331,9 @@ export class Character {
         gold: 0,
         hp: base.hp,
         mp: base.mp,
-        x: SPAWN_POINT.x,
+        x: 2048, // chỗ đặt tạm; room đặt lại theo điểm vào của level (`room: ''`)
         y: 0,
-        z: SPAWN_POINT.z,
+        z: 2088,
         room: '',
         appearance: JSON.stringify(appearance ?? { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye }),
         // Người chơi chọn thì theo, không thì thiên ý (ngẫu nhiên thật, server quyết).

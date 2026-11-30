@@ -13,7 +13,6 @@ import {
   type MoveState,
   PF_DEAD,
   PF_MEDITATING,
-  SECT,
   S,
   type TransferMsg,
   type SkillDef,
@@ -40,6 +39,7 @@ import {
   SKILL,
   VARIANTS,
   MONSTERS,
+  LEVELS,
   t,
 } from '@dtl/content';
 import { barWithStance } from '../ui/stanceView';
@@ -51,7 +51,6 @@ import { ColliderViz } from './debug/debugColliders';
 import { duckHold, type Sfx, sfx } from './audio/audio';
 import { rememberLevel } from './world/bootArt';
 import { FootstepDriver } from './audio/footsteps';
-import { Soundscape } from './audio/soundscape';
 import { CamFrame, type ChapterKind } from './camera/chapter';
 import { DeathFx } from './fx/deathFx';
 import { Cutscene } from './camera/cutscene';
@@ -277,7 +276,6 @@ export class Game {
   lanterns: LanternLights | null = null;
   /** Bước chân theo chất liệu mặt đất và nguồn âm theo vị trí (P2-D3); dựng lại mỗi khi đổi room (`resetSound`). */
   steps: FootstepDriver | null = null;
-  scape: Soundscape | null = null;
   /** `matrixWorldAutoUpdate = false`: `frame()` tự cập nhật ma trận một lần trước khi vẽ (M3-9). */
   scene = Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false });
   camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
@@ -1247,7 +1245,7 @@ export class Game {
     try {
       const A = levelAssets(id);
       // 1. nạp trước (bài cũ vẫn phát, level cũ vẫn hiện sau màn tải): GLB cả level, stem nhạc, mặt nạ mặt đất.
-      for (const glb of A.glb) assets.prefetch(glb, { pos: { x: SECT.x, z: SECT.z } });
+      for (const glb of A.glb) assets.prefetch(glb, { pos: { x: LEVELS[id]?.spawn?.x ?? 0, z: LEVELS[id]?.spawn?.z ?? 0 } });
       const maskKind = A.ground ? A.ground.mask : null;
       let commitMask: () => void = () => undefined;
       // E2-I: level dùng bộ texture khác (Đoạn Mạch: ochre) thì nạp bộ mới trước, đổi sau khi gỡ địa hình cũ rồi giải phóng bộ cũ.
@@ -1837,7 +1835,6 @@ export class Game {
     this.renderer?.setAnimationLoop(null);
     for (const off of this.listeners) off();
     this.music.dispose();
-    this.scape?.dispose();
     duckHold('chapter', 0);
     duckHold('boss', 0);
     duckHold('cine', 0);
