@@ -1,7 +1,6 @@
 import { LEVELS } from '@dtl/content';
-import { levelId, setActiveLevel, heightAt } from '../../base/levelCtx';
+import { levelId, setActiveLevel } from '../../base/levelCtx';
 import { LEAN_MIN } from '@dtl/shared';
-import { gardenPlan } from './lacKiemGarden';
 import { allProps } from './propScatter';
 
 /**
@@ -34,24 +33,7 @@ interface ExtraInst {
 }
 
 /** Hàm rải riêng theo level (COL-B). Chạy với địa hình của level đó đang hoạt động. */
-const EXTRA: Record<string, () => ExtraInst[]> = {
-  // Lạc Kiếm Tông (COL-A2): thân trúc vườn (cụm cuối sân), đá rêu vườn. Hoa không va chạm. `gardenPlan` dùng chung với dựng cảnh.
-  van_lam: () => {
-    const g = gardenPlan();
-    return [
-      ...g.bamboo.map((b) => ({
-        id: 'x_bamboo',
-        x: b.x,
-        z: b.z,
-        y: heightAt(b.x, b.z) - 0.1,
-        yaw: b.ry,
-        s: (b.sx + b.sz) / 2,
-        sy: b.sy / ((b.sx + b.sz) / 2),
-      })),
-      ...g.rocks.map((r) => ({ id: 'x_garden_rock', x: r.x, z: r.z, y: heightAt(r.x, r.z) + r.s * 0.1, yaw: r.ry, s: r.s })),
-    ];
-  },
-};
+const EXTRA: Record<string, () => ExtraInst[]> = {};
 
 function extraInstances(level: string): ExtraInst[] {
   const fn = EXTRA[level];

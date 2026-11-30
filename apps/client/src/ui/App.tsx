@@ -4,7 +4,6 @@ import { APPEARANCE, hasString, t } from '@dtl/content';
 import { firstTipIndex, placeKey, tipKey } from './loadTips';
 import { assets } from '../game/core/assets';
 import { playMusic, sfx, unlockAudio } from '../game/audio/audio';
-import { TitleBackdrop } from '../game/world/backdrop';
 import { lastLevel, lastZoneArt, regionOfArt, setBootArt } from '../game/world/bootArt';
 import { applyUiArt } from './Art';
 import { Game } from '../game/engine';
@@ -15,11 +14,9 @@ import { RootPicker } from './Realm';
 import { Corners } from './u2/shell';
 import { Portrait } from './Art';
 import { Calli } from './calli/Calli';
-import { get, type Phase, set, useUI } from './store';
+import { get, set, useUI } from './store';
 import { FLAGS, urlParams } from '../base/flags';
-import { logger } from '../base/log';
 
-const titleLog = logger('title');
 
 const GOOGLE_CLIENT_ID = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_GOOGLE_CLIENT_ID ?? '';
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost');
@@ -363,40 +360,7 @@ function ErrorPanel({ text }: { text: string }) {
   );
 }
 
-/**
- * Cảnh nền 3D sau form đăng nhập. Chỉ dựng khi chưa có Game (lần vào đầu); chuyển room giữa
- * chừng thì màn tiêu đề dùng nền sương tĩnh của khung hình đầu.
- */
-let backdrop: TitleBackdrop | null = null;
 const bootEl = () => document.getElementById('boot');
-
-function syncBackdrop(phase: Phase): void {
-  const boot = bootEl();
-  if (!boot) return;
-  if (phase === 'game') return;
-  if (phase === 'loading') {
-    backdrop?.pause(); // nhường CPU/GPU cho Game đang dựng thế giới; giữ khung cuối
-    return;
-  }
-  // Có nền sơn thủy U2-4 thì không dựng cảnh 3D tiêu đề (nhẹ hơn, đỡ tranh chấp GPU lúc nạp); `?ts=3d` bật lại cảnh cũ.
-  if (!backdrop && !Game.current && new URLSearchParams(location.search).get('ts') === '3d') {
-    const host = boot.querySelector<HTMLElement>('.ts-scene');
-    if (!host) return;
-    const b = new TitleBackdrop(host, () => boot.classList.add('lit'));
-    backdrop = b;
-    b.start().catch((e) => {
-      titleLog.warn('không dựng được cảnh nền, giữ nền tĩnh:', e);
-      if (backdrop === b) dropBackdrop();
-    });
-  }
-  backdrop?.resume();
-}
-
-function dropBackdrop(): void {
-  backdrop?.dispose();
-  backdrop = null;
-  bootEl()?.classList.remove('lit');
-}
 
 export function App() {
   // M6-1: biết sẵn tên file GLB trước khi bắt đầu kết nối (game/preload.ts).
@@ -465,13 +429,9 @@ export function App() {
   const [title, setTitle] = useState(true);
   useEffect(() => {
     if (phase !== 'game') setTitle(true);
-    syncBackdrop(phase);
   }, [phase]);
   useEffect(() => {
     bootEl()?.classList.toggle('gone', !title);
-    if (title) return;
-    const timer = window.setTimeout(dropBackdrop, 1000); // sau khi #boot mờ hẳn
-    return () => window.clearTimeout(timer);
   }, [title]);
 
   return (

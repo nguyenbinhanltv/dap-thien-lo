@@ -1,6 +1,6 @@
 // Báo cáo bố cục bản đồ (M-1): diện tích vùng, mật độ quái, khoảng cách giữa các vùng, độ phủ của bãi quái, quét chỗ kẹt.
 // Chạy: pnpm map:report [--level <id>] [--json out.json] [--png out.png] [--seed N]
-//   --level: level cần đo (mặc định van_lam); địa hình, collider, vùng chơi lấy theo level (`terrainOf`). Mục khoảng cách tới tông môn/cổng/Kiếm Trủng chỉ có nghĩa với Vân Lam.
+//   --level: level cần đo (mặc định dien_vo); địa hình, collider, vùng chơi lấy theo level (`terrainOf`). Mục khoảng cách tới tông môn/cổng/Kiếm Trủng chỉ có nghĩa với Vân Lam.
 //   --png: ảnh nhìn từ trên xuống (bóng đổ địa hình, nước, ranh vùng, bãi quái) để làm ảnh trước/sau.
 // Hàm thuần theo dữ liệu level + địa hình dùng chung với client/server, nên số đo khớp cái người chơi gặp.
 
@@ -9,14 +9,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {
   inPoly,
-  KIEM_TRUNG,
   levelSpawns,
   MoveCtx,
   MoveState,
   polyArea,
-  PORTAL_POS,
-  SECT,
-  SPAWN_POINT,
   stepMove,
   terrainOf,
   WATER_Y,
@@ -39,11 +35,9 @@ const SEED = Number(opt('--seed') ?? 1);
 /** pnpm chạy trong packages/content; đường dẫn tương đối tính từ nơi gõ lệnh. */
 const abs = (p: string) => path.resolve(process.env.INIT_CWD ?? process.cwd(), p);
 
-const LEVEL_ID = opt('--level') ?? 'van_lam';
+const LEVEL_ID = opt('--level') ?? 'dien_vo';
 const level = ensureLevel(LEVEL_ID);
 if (!level) throw new Error(`map:report: không có level ${LEVEL_ID} (có: ${[...Object.keys(LEVELS), FIXTURE_ID].join(', ')})`);
-/** Mục tông môn/cổng/Kiếm Trủng/NPC chỉ có nghĩa với Vân Lam; level khác lấy tâm vùng chơi làm "tâm". */
-const IS_VL = LEVEL_ID === 'van_lam';
 const terrain = terrainOf(level);
 const { heightAt, groundAt } = terrain;
 const COLLIDERS = terrain.colliders;
@@ -52,7 +46,7 @@ const zones: ZoneDef[] = level.zones ?? [];
 const camps = level.camps ?? [];
 /** Vùng chơi chính của level (M-1), không có ranh thì cả thế giới. */
 const PLAY = terrain.playBounds;
-const HUB = IS_VL ? { x: SECT.x, z: SECT.z } : { x: (PLAY.x0 + PLAY.x1) / 2, z: (PLAY.z0 + PLAY.z1) / 2 };
+const HUB = { x: (PLAY.x0 + PLAY.x1) / 2, z: (PLAY.z0 + PLAY.z1) / 2 };
 const isLand = (x: number, z: number) => groundAt(x, z) > WATER_Y + 0.5 && heightAt(x, z) > WATER_Y + 0.5;
 
 function rng(seed: number) {
@@ -172,8 +166,6 @@ if (zones.length) {
   const boss = level.spawns.find((s) => kindOf(s.mon) === 'boss');
   if (boss) sectToZone.push({ zone: boss.mon, m: Math.hypot(boss.x - HUB.x, boss.z - HUB.z) });
 }
-const portalM = !IS_VL ? NaN : Math.hypot(PORTAL_POS.x - SECT.x, PORTAL_POS.z - SECT.z);
-const ktM = !IS_VL ? NaN : Math.hypot(KIEM_TRUNG.x - PORTAL_POS.x, KIEM_TRUNG.z - PORTAL_POS.z);
 
 // ---- độ phủ: khoảng cách từ điểm đi được tới quái thường gần nhất ----
 function coverage(step: number, inArea: (x: number, z: number) => boolean) {
@@ -249,8 +241,7 @@ function stuckScan(): { checked: number; stuck: [number, number][] } {
   // Điểm quan trọng: tâm bãi, NPC, cổng, điểm hồi sinh, điểm đặt tên.
   const pts: [string, number, number][] = [
     ...camps.map((c): [string, number, number] => ['camp ' + c.id, c.x, c.z]),
-    ['spawn', IS_VL ? SPAWN_POINT.x : HUB.x, IS_VL ? SPAWN_POINT.z : HUB.z],
-    ...(IS_VL ? ([['portal', PORTAL_POS.x, PORTAL_POS.z + 9]] as [string, number, number][]) : []),
+    ['spawn', HUB.x, HUB.z],
     ...PLACES.filter((p) => p.level === LEVEL_ID).map((p): [string, number, number] => ['place ' + p.id, p.x, p.z]),
   ];
   for (const [name, x, z] of pts) {
@@ -266,11 +257,8 @@ function stuckScan(): { checked: number; stuck: [number, number][] } {
 const stuck = stuckScan();
 // Khoang kín trong công trình (người chơi không thể vào) không phải bẫy: bỏ điểm kẹt trong vùng tông môn mà không tới được từ điểm hồi sinh (BFS bằng chính stepMove).
 {
-  // Vân Lam: vùng tông môn từ điểm hồi sinh; bí cảnh: vùng quanh tâm hang từ điểm vào.
   const dg = LEVELS[LEVEL_ID]?.dungeon;
-  const area = IS_VL
-    ? { box: { x0: 1900, z0: 1930, x1: 2200, z1: 2150 }, from: SPAWN_POINT }
-    : dg
+  const area = dg
       ? {
           box: {
             x0: dg.center.x - (dg.bound ?? 200),
@@ -334,9 +322,8 @@ out.push('|---|---|---|---|---|---|');
 for (const r of zoneRows) out.push(`| ${r.id} | ${r.lv} | ${r.areaKm2.toFixed(3)} | ${r.normal} | ${r.elite} | ${f1(r.densityPerKm2)} |`);
 out.push('');
 out.push('## Khoảng cách');
-if (IS_VL) out.push(`Tông môn → cổng bí cảnh: ${f1(portalM)} m; cổng → tâm Kiếm Trủng: ${f1(ktM)} m`);
 out.push(
-  `${IS_VL ? 'Tông môn' : 'Tâm vùng chơi'} → tâm vùng/điểm sinh: ` + sectToZone.map((s) => `${s.zone} ${Math.round(s.m)} m`).join(', '),
+  'Tâm vùng chơi → tâm vùng/điểm sinh: ' + sectToZone.map((s) => `${s.zone} ${Math.round(s.m)} m`).join(', '),
 );
 if (gaps.length) {
   out.push('');
@@ -349,7 +336,7 @@ out.push('## Độ phủ: khoảng cách tới quái thường gần nhất (m�
 out.push(
   `Trong vùng săn (${covHunt.points} điểm, lưới 12 m): ≤35 m ${pct(covHunt.within35)}, p50 ${f1(covHunt.p50)} m, p95 ${f1(covHunt.p95)} m, max ${f1(covHunt.max)} m`,
 );
-if (!IS_VL && camps.length) {
+if (camps.length) {
   const cc = campCoverage(level);
   out.push(
     `Chuẩn bản đồ mở rộng: khoảng cách tới MÉP cụm gần nhất trong vùng săn (${cc.points} điểm, lưới 12 m): ≤${COVER_EDGE_MAX} m ${pct(cc.within)}, p50 ${f1(cc.p50)} m, p95 ${f1(cc.p95)} m, max ${f1(cc.max)} m; chuẩn level p95 ≤ ${(COVER_BY_LEVEL[LEVEL_ID] ?? DEFAULT_COVER).p95}, max ≤ ${(COVER_BY_LEVEL[LEVEL_ID] ?? DEFAULT_COVER).max} ${cc.p95 <= (COVER_BY_LEVEL[LEVEL_ID] ?? DEFAULT_COVER).p95 && cc.max <= (COVER_BY_LEVEL[LEVEL_ID] ?? DEFAULT_COVER).max ? '(ĐẠT)' : '(KHÔNG ĐẠT)'}`,
@@ -378,7 +365,7 @@ if (jsonOut) {
   fs.writeFileSync(
     abs(jsonOut),
     JSON.stringify(
-      { play: PLAY, normal: normal.length, zones: zoneRows, gaps, covHunt, covAll, stuck: stuck.stuck, portalM, sectToZone },
+      { play: PLAY, normal: normal.length, zones: zoneRows, gaps, covHunt, covAll, stuck: stuck.stuck, sectToZone },
       null,
       1,
     ),
@@ -459,7 +446,6 @@ if (pngOut) {
       m.kind === 'normal' ? 0.85 : 1,
     );
   dot(HUB.x, HUB.z, 5, [255, 255, 255]);
-  if (IS_VL) dot(PORTAL_POS.x, PORTAL_POS.z, 4, [120, 220, 255]);
   // PNG tối giản (RGB 8 bit, không lọc).
   const raw = Buffer.alloc((SIZE * 3 + 1) * SIZE);
   for (let j = 0; j < SIZE; j++) {
