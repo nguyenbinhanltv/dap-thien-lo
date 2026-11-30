@@ -17,6 +17,7 @@
     "idle:gen": "pnpm --filter @dtl/content exec tsx src/idleGen.ts",
     "idle:balance": "pnpm --filter @dtl/content exec tsx src/idleBalance.ts",
     "idle:report": "pnpm --filter @dtl/content exec tsx src/idleReport.ts",
+    "idle:sect": "pnpm --filter @dtl/content exec tsx src/idleSect.ts",
     "idle:comp": "pnpm --filter @dtl/content exec tsx src/idleCompanion.ts",
     "idle:progress": "pnpm --filter @dtl/content exec tsx src/idleProgress.ts",
     "idle:pvp": "pnpm --filter @dtl/content exec tsx src/idlePvpMatrix.ts",
