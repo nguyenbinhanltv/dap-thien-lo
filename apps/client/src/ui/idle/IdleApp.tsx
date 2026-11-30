@@ -24,6 +24,7 @@ import { LinkBanner } from './LinkBanner';
 import { HomeSide } from './HomeHud';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { SettingsScreen } from './SettingsScreen';
+import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
 import { ChallengeScreen } from './ChallengeScreen';
@@ -188,7 +189,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
               />
             )}
             {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
-            {page === 'shop' && <p className="idle-note">{I('shop.soon')}</p>}
+            {page === 'shop' && <ShopScreen api={api} />}
             {page === 'settings' && <SettingsScreen api={api} />}
           </div>
         </section>

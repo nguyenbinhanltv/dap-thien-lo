@@ -2427,5 +2427,14 @@
   "idle.how.stage": "Cày {stage}",
   "idle.how.stage.at": "Cày {stage} (rơi {pct}%)",
   "idle.how.go": "Đi",
-  "idle.how.none": "Chưa rõ nguồn."
+  "idle.how.none": "Chưa rõ nguồn.",
+  "idle.shop.banner": "Gói Đạo Hữu Mới",
+  "idle.shop.claim": "Nhận",
+  "idle.shop.claimed": "Đã nhận",
+  "idle.shop.daily": "Hằng Ngày",
+  "idle.shop.reset": "đổi mới sau {t}",
+  "idle.shop.free": "Miễn phí",
+  "idle.shop.bought": "ĐÃ MUA",
+  "idle.shop.short": "Chưa đủ tiền",
+  "idle.shop.ex.left": "còn {n} lần hôm nay"
 }

@@ -6,6 +6,7 @@
 import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
 import { getStageProbe } from './stageProbe';
 import { autoPushStep, milestoneRows, pushCeiling } from './stagepage';
+import { BANNER_REWARD, EXCHANGE, balanceOf, canAfford, dailyItems, exchangePrice, resetAt, type BannerReward, type ShopItemView } from './shop';
 import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
@@ -22,6 +23,7 @@ import {
   levelUp,
   makeRng,
   newCharState,
+  realmOfLevel,
   rewardScale,
   stageUnlocked,
   idleXpNeed,
@@ -69,6 +71,22 @@ export interface AutoPushApi {
   set(on: boolean): Maybe<ApiResult>;
 }
 
+/** Bảo Các (U8, mock cục bộ; ghi chú u8-shop-proto.md): chỉ tiền trong game. */
+export interface ShopView {
+  items: ShopItemView[];
+  /** Mốc đổi mới kế (ms, giờ máy chủ). */
+  resetAt: number;
+  /** Đổi Khoáng: giá Linh Thạch lần kế, số Khoáng nhận, số lần còn trong ngày. */
+  exchange: { price: number; ore: number; left: number };
+  banner: { reward: BannerReward; claimed: boolean };
+}
+export interface ShopApi {
+  view(): ShopView;
+  buy(id: string): Maybe<ApiResult>;
+  exchange(): Maybe<ApiResult>;
+  claimBanner(): Maybe<ApiResult>;
+}
+
 export interface ForgeMade {
   item: GearItem;
   equipped: boolean;
@@ -98,6 +116,7 @@ export interface SyncIdleApi {
   setPath(path: string): ApiResult;
   milestones: MilestoneApi;
   autoPush: AutoPushApi;
+  shop: ShopApi;
 }
 
 /**
@@ -135,6 +154,8 @@ export interface IdleApi {
   milestones?: MilestoneApi;
   /** Tự Đẩy Tầng (U3): vắng = server chưa hỗ trợ, UI ẩn công tắc. */
   autoPush?: AutoPushApi;
+  /** Bảo Các (U8): vắng = server chưa hỗ trợ, UI hiện chỗ giữ. */
+  shop?: ShopApi;
 }
 
 const GATES = levelGates(IDLE_DATA);
@@ -158,6 +179,9 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
   const claimedMs: Record<string, number[]> = {};
   let autoOn = true;
   let streak = { win: 0, lose: 0 };
+  const boughtShop = new Set<string>();
+  let exchanged = 0;
+  let bannerClaimed = false;
 
   function view(): IdleViewState {
     if (viewCache && viewCache.s === st) return viewCache.v;
@@ -358,6 +382,50 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         autoOn = on;
         streak = { win: 0, lose: 0 };
         commit(clone());
+        return { ok: true };
+      },
+    },
+    shop: {
+      view: () => ({
+        items: dailyItems(view()).map((i) => ({ ...i, bought: boughtShop.has(i.id) })),
+        resetAt: resetAt(now()),
+        exchange: { price: exchangePrice(exchanged), ore: EXCHANGE.ore, left: Math.max(0, EXCHANGE.cap - exchanged) },
+        banner: { reward: BANNER_REWARD, claimed: bannerClaimed },
+      }),
+      buy(id) {
+        const it = dailyItems(view()).find((x) => x.id === id);
+        if (!it || boughtShop.has(id)) return fail('locked');
+        if (!canAfford(balanceOf(view()), it)) return fail(it.cur === 'linhThach' ? 'linh_thach' : 'locked');
+        const n = clone();
+        if (it.cur === 'linhThach') n.linhThach -= it.price;
+        else n.ores['dao_bai'] = (n.ores['dao_bai'] ?? 0) - it.price;
+        if (it.kind === 'stone') n.linhThach += it.qty;
+        else if (it.kind === 'ore') n.ores[it.ref!] = (n.ores[it.ref!] ?? 0) + it.qty;
+        else n.shards[it.ref!] = (n.shards[it.ref!] ?? 0) + it.qty;
+        boughtShop.add(id);
+        commit(n);
+        return { ok: true };
+      },
+      exchange() {
+        if (exchanged >= EXCHANGE.cap) return fail('locked');
+        const price = exchangePrice(exchanged);
+        if (st.linhThach < price) return fail('linh_thach');
+        const n = clone();
+        const ore = ORE_BY_REALM[Math.min(realmOfLevel(n.level), ORE_BY_REALM.length - 1)]!;
+        n.linhThach -= price;
+        n.ores[ore] = (n.ores[ore] ?? 0) + EXCHANGE.ore;
+        exchanged++;
+        commit(n);
+        return { ok: true };
+      },
+      claimBanner() {
+        if (bannerClaimed) return fail('locked');
+        const n = clone();
+        const ore = ORE_BY_REALM[Math.min(realmOfLevel(n.level), ORE_BY_REALM.length - 1)]!;
+        n.linhThach += BANNER_REWARD.stone;
+        n.ores[ore] = (n.ores[ore] ?? 0) + BANNER_REWARD.ore;
+        bannerClaimed = true;
+        commit(n);
         return { ok: true };
       },
     },

@@ -16,7 +16,7 @@ export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): I
     level: 12,
     tuVi: 2400,
     linhThach: 4200,
-    ores: { kt_thanh_mach: 1800 },
+    ores: { kt_thanh_mach: 1800, dao_bai: 12 },
     shards: rich,
     items,
     km: { cong: 6, thu: 4, menh: 3 },
