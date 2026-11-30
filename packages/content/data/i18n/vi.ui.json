@@ -2498,5 +2498,13 @@
   "idle.err.no_pill": "Đan không hợp lệ hoặc đã hết.",
   "idle.quest.ev.pill_use": "Dùng {n} viên đan",
   "idle.quest.ev.alch_claim": "Thu {n} mẻ đan",
+  "idle.err.comp_locked": "Linh Bạn mở ở cấp 24.",
+  "idle.err.comp_bad": "Linh Bạn không hợp lệ.",
+  "idle.err.comp_have": "Đã nhận Linh Bạn đầu tiên.",
+  "idle.err.comp_none": "Chưa có Linh Bạn này.",
+  "idle.err.comp_lock": "Vừa đổi Linh Bạn, chờ thêm chút mới đổi được.",
+  "idle.err.comp_max": "Linh Bạn đã đạt cấp tối đa.",
+  "idle.err.comp_shard": "Không đủ mảnh Linh Bạn.",
+  "idle.err.comp_gold": "Không đủ Linh Thạch.",
   "idle.set.more": "Khác"
 }

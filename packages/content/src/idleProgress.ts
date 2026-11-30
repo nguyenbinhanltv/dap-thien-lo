@@ -1,10 +1,20 @@
 // pnpm idle:progress — mô phỏng người chơi theo hồ sơ hành vi (chăm / vừa / lười) qua nhiều ngày, in mốc thời gian lên cấp.
 //   Tham số: --profile=cham|vua|luoi|all --days=14 --path=kiem_tu --seed=1 --json=<file>
+//   --p7=comp,pills,quest|all (P7, cổng G7b): Linh Bạn xung (cấp 24+, nâng 1 cấp mỗi 3 ngày), đan Công+Thủ bậc theo cảnh giới LUÔN dùng khi thử Ải Chủ
+//   (trường hợp xấu nhất), Linh Thạch từ rương Nhật/Tuần Khóa. Mặc định tắt: số liệu cơ sở không đổi.
 // Mô hình (idle-design mục 8, 12): Thí Luyện chọn Ải-Tầng thắng được có Tu Vi/giây cao nhất; offline thu hoạch tối đa 8 giờ mỗi lần đăng nhập
 // với hiệu suất 100%; rèn Luyện Bảo tự động vào ô yếu nhất; Kinh Mạch tiêu Linh Thạch dư; Ải Chủ khi build đủ mạnh; cấp bị chặn ở cuối cảnh giới
 // tới khi qua Ải Chủ Đột Phá. Chưa mô hình: cường hóa, ngọc, bộ trang bị, Bế Quan, Tháp, PvP.
 import fs from 'node:fs';
 import {
+  COMPANIONS,
+  COMPANION_MAX_LEVEL,
+  PILLS,
+  QUEST_CHESTS,
+  applyPills,
+  companionSim,
+  herbTierOf,
+  questGold,
   applyReward as applyRewardShared,
   forgeAll as forgeAllShared,
   hashSeed,
@@ -24,6 +34,9 @@ import { ITEM_SYS } from './index';
 import { IDLE_BOSSES, IDLE_DATA, IDLE_STAGES } from './idle';
 import { bossRun, refBuild, stageBattle, type IdleMeridian } from './idleBuild';
 import { lcOf, requiredScale } from './idleMeasure';
+
+/** Hiệu ứng P7 bật trong mô phỏng (rỗng = cơ sở). */
+export const P7 = { comp: false, pills: false, quest: false };
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
@@ -77,7 +90,22 @@ interface State extends IdleCharState {
 
 const newState = (path: string): State => ({ ...newCharState(path, 0), target: null, dirty: true, runs: 0, forges: 0, bossTries: 0, drops: 0, time: 0, activeSec: 0 });
 
-const buildOf = (st: State): IdleBuild => refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km);
+/** Giờ (giây mô phỏng) đạt cấp 24 để tính cấp Linh Bạn theo ngày. */
+let t24 = -1;
+const compLevel = (st: State): number => (t24 < 0 ? 1 : Math.min(COMPANION_MAX_LEVEL, 1 + Math.floor((st.time - t24) / (3 * 86400))));
+const buildOf = (st: State): IdleBuild => {
+  const b = refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km);
+  if (!P7.comp || st.level < 24) return b;
+  if (t24 < 0) t24 = st.time;
+  return { ...b, companion: companionSim(COMPANIONS[0] as (typeof COMPANIONS)[number], compLevel(st)) };
+};
+/** Đan xấu nhất: Công + Thủ bậc cao nhất của cảnh giới. */
+const bossBuildOf = (st: State): IdleBuild => {
+  const b = buildOf(st);
+  if (!P7.pills) return b;
+  const tier = herbTierOf(st.level) + 1;
+  return applyPills(b, PILLS.filter((p) => p.tier === tier && (p.stat === 'atk' || p.stat === 'def')).map((p) => p.id));
+};
 
 const applyReward = (st: State, r: Parameters<typeof applyRewardShared>[2], times: number, scale: number, rng: () => number): void =>
   applyRewardShared(st, ITEM_SYS, r, times, scale, rng, ORE_BY_REALM);
@@ -141,7 +169,7 @@ function manage(st: State, rng: () => number): void {
         if (st.bossDone.includes(bid) || (st.best[s.id] ?? 0) < (IDLE_BOSSES.find((x) => x.id === bid)?.tier ?? s.tiers)) continue;
         const bo = IDLE_BOSSES.find((x) => x.id === bid);
         if (!bo) continue;
-        const b = buildOf(st);
+        const b = bossBuildOf(st);
         let ok = 0;
         for (let i = 0; i < 3; i++) if (bossRun(b, s.id, bo.tier, hashSeed('boss', bid, st.level, i))?.winner === 'A') ok++;
         if (ok >= 3) {
@@ -195,6 +223,7 @@ export interface ProfileResult {
 
 export function simulateProfile(profile: string, opts: { days: number; path: string; seed: number }): ProfileResult {
   const rng = makeRng(opts.seed);
+  t24 = -1;
   const st = newState(opts.path);
   const milestones: Milestone[] = [];
   let lastLevel = 1;
@@ -211,6 +240,11 @@ export function simulateProfile(profile: string, opts: { days: number; path: str
   for (let d = 0; d < opts.days; d++) {
     for (const lg of logins) {
       st.time = d * 86400 + lg.hour * 3600;
+      if (P7.quest && lg === logins[0]) {
+        // rương Nhật Khóa hằng ngày + 1/7 Tuần Khóa (≈ 5 phút + 25/7 phút cày tương đương)
+        const mins = QUEST_CHESTS.daily.reduce((s, c) => s + c.minutes, 0) + QUEST_CHESTS.weekly.reduce((s, c) => s + c.minutes, 0) / 7;
+        st.linhThach += questGold(IDLE_DATA, st.level, mins);
+      }
       // thu hoạch offline
       if (lastLogout >= 0 && st.target) {
         const away = Math.min(st.time - lastLogout, OFFLINE_CAP_SEC);
@@ -270,10 +304,15 @@ if (process.argv[1]?.endsWith('idleProgress.ts')) {
   const days = Number(arg('days', '14'));
   const path = arg('path', 'kiem_tu');
   const seed = Number(arg('seed', '1'));
+  const p7 = arg('p7', '');
+  const on = (k: string): boolean => p7 === 'all' || p7.split(',').includes(k);
+  P7.comp = on('comp');
+  P7.pills = on('pills');
+  P7.quest = on('quest');
   const which = arg('profile', 'all');
   const names = which === 'all' ? Object.keys(PROFILES) : [which];
   const results = names.map((p) => simulateProfile(p, { days, path, seed }));
-  console.log(`idle:progress — ${path}, ${days} ngày`);
+  console.log(`idle:progress — ${path}, ${days} ngày${p7 ? ', P7: ' + p7 : ''}`);
   for (const r of results) {
     console.log(`\n== ${r.profile}: cấp cuối ${r.finalLevel}, ${r.runs} trận, ${r.forges} món rèn, phẩm chất TB ${r.avgQ.toFixed(2)}, Kinh Mạch ${JSON.stringify(r.km)}, Ải Chủ đã qua ${r.bosses.length}, chủ động ${r.activeHours.toFixed(1)} giờ`);
     if (r.blocker) console.log(`   chặn bởi ${r.blocker.boss}: LC ${r.blocker.lc.toFixed(0)} / khuyến nghị ${r.blocker.lcRec.toFixed(0)}`);

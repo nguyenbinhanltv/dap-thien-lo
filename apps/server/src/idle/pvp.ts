@@ -154,7 +154,7 @@ export class PvpService {
   // ---- phòng thủ ----
 
   private snapshotOf(charId: number, st: IdleCharState, now: number, withLc: boolean): PvpSnapshot {
-    const build = buildOfState(st);
+    const build = { ...buildOfState(st), companion: undefined }; // Q1: Linh Bạn không vào Luận Đạo v1
     return { v: PVP_SNAP_VERSION, charId, name: playerName(this.deps.sqlite, charId), path: st.path, level: st.level, lc: withLc ? Math.round(lcOf(build).lc) : 0, ts: now, build };
   }
 

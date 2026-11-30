@@ -27,6 +27,7 @@ import {
   towerWaveIdx,
   itemPoints as itemPointsShared,
   statBlockFromItems as statBlockFromItemsShared,
+  activeCompanionSim,
 } from '@dtl/shared';
 import { ITEM_SYS, MARKS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
 import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
@@ -223,5 +224,7 @@ export function bossRun(build: IdleBuild, stageId: string, tier: number, seed: n
 
 /** Build chính thức của nhân vật từ trạng thái lưu (Pháp Lệnh người chơi nếu có, không thì mẫu hướng tu). */
 export function buildOfState(st: IdleCharState): IdleBuild {
-  return refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km, st.tactics.length > 0 || st.ult ? { tactics: st.tactics, ult: st.ult } : undefined);
+  const b = refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km, st.tactics.length > 0 || st.ult ? { tactics: st.tactics, ult: st.ult } : undefined);
+  const c = activeCompanionSim(st);
+  return c ? { ...b, companion: c } : b;
 }

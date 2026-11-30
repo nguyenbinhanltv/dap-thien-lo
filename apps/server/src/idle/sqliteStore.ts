@@ -30,6 +30,7 @@ interface Meta {
   /** P7-1: Nhật Khóa / Tuần Khóa. */
   quest?: IdleCharState['quest'];
   alch?: IdleCharState['alch'];
+  companion?: IdleCharState['companion'];
 }
 
 const parse = <T>(s: string, d: T): T => {
@@ -154,6 +155,7 @@ export class SqliteIdleStore implements IdleStore {
       ...(Object.keys(bag).length ? { bag } : {}),
       ...(meta.quest ? { quest: meta.quest } : {}),
       ...(meta.alch ? { alch: meta.alch } : {}),
+      ...(meta.companion ? { companion: meta.companion } : {}),
       ...(meta.bpSeen?.length ? { bpSeen: meta.bpSeen } : {}),
       ...(tw ? { tower: { season: tw.season, floor: tw.season_best, allTime: tw.best } } : {}),
       farm: stage && Number(tier) >= 1 ? { stage, tier: Number(tier), batch: 0 } : null,
@@ -162,7 +164,7 @@ export class SqliteIdleStore implements IdleStore {
   }
 
   private metaJson(s: IdleCharState): string {
-    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}), ...(s.quest ? { quest: s.quest } : {}), ...(s.alch ? { alch: s.alch } : {}) } satisfies Meta);
+    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}), ...(s.quest ? { quest: s.quest } : {}), ...(s.alch ? { alch: s.alch } : {}), ...(s.companion ? { companion: s.companion } : {}) } satisfies Meta);
   }
 
   /** Suy ra `IdleDelta` từ chênh lệch hai trạng thái (mọi số nguyên; `applyIdleDelta` kiểm không âm). */

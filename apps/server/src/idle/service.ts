@@ -12,6 +12,11 @@ import {
   bossAt,
   claimMilestone,
   claimedTiers,
+  companionClaimFirst,
+  companionSet,
+  companionUp,
+  companionView,
+  questGold,
   HERB_DROP_RATE,
   alchClaim,
   alchReadyCount,
@@ -251,7 +256,7 @@ export class IdleService {
     const s = this.sessions.get(charId);
     if (!s) return null;
     const st = s.st;
-    const sig = JSON.stringify([st.level, st.items, st.km, st.tactics, st.ult, st.path]);
+    const sig = JSON.stringify([st.level, st.items, st.km, st.tactics, st.ult, st.path, st.companion?.active, st.companion?.owned]);
     if (s.lcSig !== sig) {
       s.lc = lcOf(buildOfState(st));
       s.lcSig = sig;
@@ -279,10 +284,11 @@ export class IdleService {
       bossLc: this.bossLc(),
       tickets: st.tickets ?? 0,
       locks: tabLocks(st),
-      badges: { ...badgesOf(st, this.deps.data, s.harvestPending), quest: questReadyCount(this.deps.data, st, charId, this.now()), alch: alchReadyCount(st, this.now()) },
+      badges: { ...badgesOf(st, this.deps.data, s.harvestPending), quest: questReadyCount(this.deps.data, st, charId, this.now()), alch: alchReadyCount(st, this.now()), companion: companionBadge(st, this.deps.data, this.now()) },
       bag: { ...(st.bag ?? {}) },
       quest: questView(this.deps.data, st, charId, this.now()),
       alch: alchView(st, this.deps.data, this.now()),
+      companion: companionView(st, this.deps.data, this.now()),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
@@ -444,6 +450,22 @@ export class IdleService {
         if (dt) d.ticket = dt;
         for (const [k, v] of Object.entries(next.bag ?? {})) if (v !== (s.st.bag?.[k] ?? 0)) d[`mat:${k}`] = v - (s.st.bag?.[k] ?? 0);
         if (!this.apply(s, 'quest', next, d)) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.COMP_CLAIM:
+      case IDLE_C.COMP_SET:
+      case IDLE_C.COMP_UP: {
+        const next = structuredClone(s.st);
+        const now = this.now();
+        const r =
+          msg.t === IDLE_C.COMP_CLAIM
+            ? companionClaimFirst(next, msg.id)
+            : msg.t === IDLE_C.COMP_SET
+              ? companionSet(next, msg.id, now)
+              : companionUp(next, msg.id, (min) => questGold(this.deps.data, next.level, min));
+        if (r !== 'ok') return none(fail(rid, r));
+        next.lastReq = rid;
+        if (!this.apply(s, 'comp', next, matsDelta(s.st, next))) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
       }
       case IDLE_C.ALCH_START: {
@@ -846,6 +868,14 @@ interface Snap {
   shards: Record<string, number>;
 }
 const snapshot = (st: IdleCharState): Snap => ({ tuVi: st.tuVi, linhThach: st.linhThach, ores: { ...st.ores }, shards: { ...st.shards } });
+
+/** Chấm báo Linh Bạn: chưa có bạn mà được nhận, hoặc đủ mảnh + Linh Thạch nâng một bạn. */
+function companionBadge(st: IdleCharState, data: IdleData, now: number): boolean {
+  const v = companionView(st, data, now);
+  if (!v.unlocked) return false;
+  if (v.canClaimFirst) return true;
+  return v.models.some((m) => m.next && m.shards >= m.next.shards && st.linhThach >= m.next.gold);
+}
 
 /** Chênh lệch túi nguyên liệu + Linh Thạch của một commit (khóa sổ cái cho bộ nhớ test; DB suy từ trạng thái). */
 function matsDelta(a: IdleCharState, b: IdleCharState): Record<string, number> {

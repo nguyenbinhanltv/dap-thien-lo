@@ -2,6 +2,7 @@
 // Đầu vào và đầu ra đều là dữ liệu thuần (JSON được), không có hàm/Map, để lưu snapshot PvP và nhật ký.
 import type { Element } from '../elements';
 import type { IdleBossMechanicDef, IdleTacticCond, IdleTacticRule } from './types';
+import type { IdleCompanionSim } from './companion';
 
 /** Một tick = 0,1 giây. Mọi thời lượng trong mô phỏng là số nguyên tick. */
 export const TICKS_PER_SEC = 10;
@@ -95,6 +96,8 @@ export interface IdleBuild {
   tactics: IdleTacticRule[];
   /** Khe tuyệt chiêu riêng (kiểm trước các khe khác). */
   ult?: { skill: string; when: IdleTacticCond };
+  /** Linh Bạn (P7-3): hiện thân thường trực, không HP; chỉ phe A. */
+  companion?: IdleCompanionSim;
 }
 
 export interface IdleEnemy {
@@ -174,7 +177,7 @@ export interface IdleEvent {
   /** 1 nếu chí mạng. */
   c?: 1;
   /** `cast`: loại ra đòn để ánh xạ clip: `basic` (đòn thường, `n` = thứ tự trong chuỗi), `skill`, `ult` (tuyệt chiêu). */
-  k?: 'basic' | 'skill' | 'ult';
+  k?: 'basic' | 'skill' | 'ult' | 'comp';
   /** `cast` đòn thường: chỉ số trong chuỗi đòn (0,1,2…). */
   n?: number;
 }
