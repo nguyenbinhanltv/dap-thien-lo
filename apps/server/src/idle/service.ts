@@ -174,6 +174,9 @@ export class IdleService {
   }
   /** Mốc trận cày kế và lần thử Ải Chủ gần nhất theo nhân vật: sống qua lần vào/ra hub để vào lại không bỏ qua giãn cách. */
   private readonly nextAt = new Map<number, number>();
+  private lastPrune = 0;
+  /** Đồng hồ đo ngân sách nhịp bơm (ms, đơn điệu); test thay được. */
+  clock: () => number = () => performance.now();
   private readonly bossAt = new Map<number, number>();
   /** Số trận chính thức đã chạy và tổng thời gian (ms) để đo tải (`stats()`). */
   private battlesRun = 0;
@@ -335,12 +338,25 @@ export class IdleService {
     return out;
   }
 
-  /** Chạy các trận cày đến hạn của mọi phiên. Gọi định kỳ (~500 ms). */
-  tick(): Array<{ charId: number; battle: IdleBattleMsg; stateChanged: boolean }> {
+  /**
+   * Chạy các trận cày đến hạn. Gọi định kỳ (~500 ms). Mỗi nhịp có NGÂN SÁCH thời gian (`budgetMs`, mặc định 8 ms): chạy phiên trễ hạn nhất
+   * trước, hết ngân sách thì dừng, phần còn lại vẫn đến hạn và được chạy ở nhịp sau (trận tới chậm vài trăm ms khi đông, chấp nhận). Nhờ vậy
+   * 100 phiên cùng bắt đầu không dồn thành một nhịp trăm ms; mỗi phiên chạy xong tự lệch pha vì `nextBattleAt` tính từ lúc nó được chạy.
+   * Luôn chạy ít nhất một trận mỗi nhịp (không đói). Phần dọn `nextAt` của phiên đã rời quá hạn làm mỗi phút một lần.
+   */
+  tick(budgetMs = 8): Array<{ charId: number; battle: IdleBattleMsg; stateChanged: boolean }> {
     const now = this.now();
     const out: Array<{ charId: number; battle: IdleBattleMsg; stateChanged: boolean }> = [];
-    for (const s of [...this.sessions.values()]) {
-      if (!s.st.farm || now < s.nextBattleAt) continue;
+    if (now - this.lastPrune >= 60_000) {
+      this.lastPrune = now;
+      for (const [id, at] of this.nextAt) if (at <= now) this.nextAt.delete(id); // đã quá hạn: `join` dùng max(now, ·) nên giữ cũng vô nghĩa
+    }
+    const due: Session[] = [];
+    for (const s of this.sessions.values()) if (s.st.farm && now >= s.nextBattleAt) due.push(s);
+    due.sort((x, y) => x.nextBattleAt - y.nextBattleAt || x.charId - y.charId);
+    const t0 = this.clock();
+    for (const s of due) {
+      if (out.length > 0 && this.clock() - t0 >= budgetMs) break;
       try {
         const b = this.runFarm(s, now);
         if (b) out.push({ charId: s.charId, battle: b, stateChanged: true });

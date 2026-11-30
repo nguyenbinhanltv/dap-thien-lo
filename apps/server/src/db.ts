@@ -649,6 +649,8 @@ export function openDb(file: string = config.dbFile) {
   const sqlite = new Database(file);
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('synchronous = NORMAL');
+  // Checkpoint WAL ít lần hơn (mặc định 1000 trang ~ 4 MB): mỗi lần checkpoint fsync đồng bộ ngay trong commit của nhịp bơm idle (Q1.3).
+  sqlite.pragma('wal_autocheckpoint = 8000');
   sqlite.exec(DDL);
   migrate(sqlite);
   return { sqlite, db: drizzle(sqlite) };
