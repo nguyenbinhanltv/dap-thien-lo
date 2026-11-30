@@ -152,7 +152,7 @@ export class EntityManager {
   /** Viền mực Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
   private inkHulls = FLAGS.da ? new InkHulls() : null;
   /** Đốm loang dưới chân quái (Thủy Mặc, quái mực): 1 draw call cho cả bầy. */
-  private inkPools = FLAGS.tmActor2 ? new InkPools() : null;
+  private inkPools = FLAGS.tmActor ? new InkPools() : null;
   private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
@@ -523,8 +523,8 @@ export class EntityManager {
         hidden = bd >= 0.98;
       }
       v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden;
-      // Pilot `?tmActor=2`: tham số tan/vào của shader mực (vật liệu đọc `userData.tmInk` từ root).
-      if (FLAGS.tmActor2) {
+      // Quái Thủy Mặc: tham số tan/vào của shader mực (vật liệu đọc `userData.tmInk` từ root).
+      if (FLAGS.tmActor) {
         const ink = (v.model.root.userData.tmInk ??= { d: TM_DISSOLVE_MAX, y: 0, h: 1.5, age: 0 }) as TmInkState;
         ink.age += dt;
         ink.y = v.model.root.position.y;
@@ -548,7 +548,7 @@ export class EntityManager {
         const ir = v.model.root;
         const d2 = (v.x - local.x) ** 2 + (v.z - local.z) ** 2;
         // Mục tiêu đang khóa đứng ngay sau mình trong thứ tự ưu tiên; quái hơi được ưu tiên hơn người chơi khác cùng khoảng cách (cần đọc trạng thái).
-        const fading = FLAGS.tmActor2 && dead && ((v as MonVis & { deadFor?: number }).deadFor ?? 99) < 1.4;
+        const fading = FLAGS.tmActor && dead && ((v as MonVis & { deadFor?: number }).deadFor ?? 99) < 1.4;
         if ((!dead || fading) && !hidden && d2 < 32 * 32) this.inkHulls.want(ir, id === targetId ? -1 : d2 * 0.6, inkStateOf((mf & MF_WEAK) !== 0, (mf & MF_BROKEN) !== 0, s.ph ?? 0));
       }
       const vv = v as MonVis & { deadFor?: number };

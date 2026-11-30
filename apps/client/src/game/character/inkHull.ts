@@ -140,7 +140,7 @@ function isUnder(o: THREE.Object3D, root: THREE.Object3D): boolean {
 
 /** Vật liệu vỏ viền, đã vào mặt nạ của Họa Cảnh (Dạ Họa: bút Kuwahara không nhòe viền; không tác dụng ở style khác). */
 function inkMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = FLAGS.tmActor2 ? createInkHullMaterialTm(inkParams.w, inkParams.color) : createInkHullMaterial();
+  const m = FLAGS.tmActor ? createInkHullMaterialTm(inkParams.w, inkParams.color) : createInkHullMaterial();
   markVfxMask(m);
   return m;
 }

@@ -947,7 +947,7 @@ export class MonsterSkins {
     }
     // Dạ Cảnh: quái cũng tô bóng chia bậc như nhân vật (quái bán trong suốt `ghost` giữ nguyên).
     if (FLAGS.da && s.ghost === undefined) {
-      if (FLAGS.tmActor2) toonBandsInk(m, { elem: def.elem, rank: tmRankOf(def) });
+      if (FLAGS.tmActor) toonBandsInk(m, { elem: def.elem, rank: tmRankOf(def) });
       else toonBands(m, def.boss || def.elite ? DA_SEP_ELITE_K : true);
       markVfxMask(m);
     }

@@ -46,7 +46,7 @@ async function start(br, path, name, extra) {
   note('72 server dựng lại: tự nối lại và còn trong game', !stillBanner && shellOk, `banner=${stillBanner} shell=${shellOk}`);
   await br.close();
 }
-for (const [tag, q] of [['mac_dinh', ''], ['fxsh0', 'fxsh=0'], ['fxsh1', 'fxsh=1'], ['tmActor1', 'tmActor=1']]) {
+for (const [tag, q] of [['mac_dinh', ''], ['fxsh0', 'fxsh=0'], ['fxsh1', 'fxsh=1']]) {
   for (const p of ['kiem_tu', 'loi_tu', 'hon_tu']) {
     const br = await launch();
     try {
