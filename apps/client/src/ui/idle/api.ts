@@ -15,6 +15,8 @@ import {
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
   IDLE_PATHS,
+  IDLE_SPECIAL_PATH,
+  specialPathReady,
   MILESTONE_TICKETS,
   applyReward,
   bossAt,
@@ -305,8 +307,14 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
     },
     setPath(path) {
       // Giống server: chỉ khi nhân vật còn mới; sau đó hướng tu bị khóa.
-      if (!(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
+      const special = path === IDLE_SPECIAL_PATH;
+      if (!special && !(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
       if (path === st.path) return fail('same_path');
+      if (special) {
+        if (!specialPathReady(st)) return fail('level');
+        commit({ ...st, path, tactics: [], ult: undefined });
+        return { ok: true };
+      }
       if (!localFresh(st)) return fail('path_locked');
       commit({ ...st, path, tactics: [], ult: undefined });
       return { ok: true };

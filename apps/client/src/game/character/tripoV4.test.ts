@@ -30,6 +30,7 @@ describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
+    expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.lt, V4_LIBS.lt]);
   });
 });
 

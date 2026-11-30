@@ -143,7 +143,7 @@ interface Template {
  */
 export function playerPrefetchIds(g: string): string[] {
   // Mặc định v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp); `?chr=v3` là đường lùi.
-  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
+  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
   return [v3AssetOf(g), V3_LIB];
 }
 
