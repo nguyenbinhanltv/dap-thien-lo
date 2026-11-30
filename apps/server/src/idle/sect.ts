@@ -89,7 +89,7 @@ export class SectService {
   }
 
   handle(charId: number, msg: SectClientMsg): SectOut {
-    const key = `${charId}:${msg.reqId}`;
+    const key = `${charId}:${msg.t}:${msg.reqId}`;
     const cached = this.seen.get(key);
     if (cached && this.now() - cached.at < SEEN_TTL_MS) return cached.out;
     let out: SectOut;
@@ -99,7 +99,8 @@ export class SectService {
       log.error(`[sect] ${msg.t} của nhân vật ${charId} lỗi:`, e);
       out = fail(msg.reqId, 'internal');
     }
-    if (msg.t === SECT_C.HIT || msg.t === SECT_C.DAY || msg.t === SECT_C.CLAIM) {
+    const transient = !out.res.ok && (out.res.err === 'busy' || out.res.err === 'internal');
+    if (!transient && (msg.t === SECT_C.HIT || msg.t === SECT_C.DAY || msg.t === SECT_C.CLAIM)) {
       this.seen.set(key, { out, at: this.now() });
       if (this.seen.size > 512) this.seen.delete(this.seen.keys().next().value as string);
     }
@@ -133,6 +134,8 @@ export class SectService {
   /** Tạo lười dòng tuần: số người hoạt động chốt MỘT lần khi tuần được tạo. */
   private ensureWeek(week: number): { total: number; target: number; nActive: number } {
     const db = this.deps.sqlite;
+    const have = db.prepare('SELECT total, target, n_active FROM sect_week WHERE week = ?').get(week) as { total: number; target: number; n_active: number } | undefined;
+    if (have) return { total: have.total, target: have.target, nActive: have.n_active };
     const now = this.now();
     const n = (db.prepare('SELECT COUNT(*) AS n FROM characters WHERE last_settle_ts >= ?').get(now - ACTIVE_WINDOW_MS) as { n: number }).n;
     db.prepare('INSERT OR IGNORE INTO sect_week (week, boss, target, total, n_active, created) VALUES (?, ?, ?, 0, ?, ?)').run(week, sectBossOfWeek(week), sectTargetMilli(n), n, now);
@@ -144,10 +147,10 @@ export class SectService {
     return (this.deps.sqlite.prepare('SELECT score, attempts, kill_claimed, week_claimed FROM sect_hit WHERE week = ? AND char_id = ?').get(week, charId) as HitRow | undefined) ?? { score: 0, attempts: 0, kill_claimed: 0, week_claimed: 0 };
   }
 
-  private rankOf(week: number, charId: number, score: number): number {
+  /** Hạng trong tuần: điểm cao hơn xếp trước, hòa theo `char_id` nhỏ hơn (cùng thứ tự với bảng). `minAttempts` > 0 chỉ xếp người đủ lượt (thưởng cuối tuần). */
+  private rankOf(week: number, charId: number, score: number, minAttempts = 0): number {
     if (score <= 0) return 0;
-    const better = (this.deps.sqlite.prepare('SELECT COUNT(*) AS n FROM sect_hit WHERE week = ? AND score > ?').get(week, score) as { n: number }).n;
-    void charId;
+    const better = (this.deps.sqlite.prepare('SELECT COUNT(*) AS n FROM sect_hit WHERE week = ? AND attempts >= ? AND (score > ? OR (score = ? AND char_id < ?))').get(week, minAttempts, score, score, charId) as { n: number }).n;
     return better + 1;
   }
 
@@ -176,7 +179,7 @@ export class SectService {
       myRank: this.rankOf(week, charId, me.score),
       killReady: w.total >= w.target && me.attempts >= SECT_KILL_MIN_ATTEMPTS && !me.kill_claimed,
       killClaimed: !!me.kill_claimed,
-      weekClaim: prev ? { week: prev.week, rank: this.rankOf(prev.week, charId, prev.score) } : null,
+      weekClaim: prev ? { week: prev.week, rank: this.rankOf(prev.week, charId, prev.score, SECT_WEEK_MIN_ATTEMPTS) } : null,
       dayDone,
       gate: { ok: st.level >= SECT_MIN_LEVEL, minLevel: SECT_MIN_LEVEL },
       now,
@@ -223,7 +226,7 @@ export class SectService {
     const prev = db.prepare('SELECT week, score, attempts FROM sect_hit WHERE char_id = ? AND week < ? AND week_claimed = 0 AND attempts >= ? ORDER BY week DESC LIMIT 1').get(charId, week, SECT_WEEK_MIN_ATTEMPTS) as { week: number; score: number; attempts: number } | undefined;
     if (!prev) return fail(rid, 'nothing');
     const n = (db.prepare('SELECT COUNT(*) AS n FROM sect_hit WHERE week = ? AND attempts >= ?').get(prev.week, SECT_WEEK_MIN_ATTEMPTS) as { n: number }).n;
-    const rank = this.rankOf(prev.week, charId, prev.score);
+    const rank = this.rankOf(prev.week, charId, prev.score, SECT_WEEK_MIN_ATTEMPTS);
     const rw = sectWeekReward(rank, n, prev.attempts);
     if (!rw) return fail(rid, 'nothing');
     try {
@@ -245,7 +248,8 @@ export class SectService {
     if (st.level < SECT_MIN_LEVEL) return fail(rid, 'gate');
     if (pillsValid(st, pills) !== 'ok') return fail(rid, 'no_pill');
     const now = this.now();
-    if (now - (this.lastHit.get(charId) ?? 0) < SECT_GAP_MS) return fail(rid, 'busy');
+    const gap = now - (this.lastHit.get(charId) ?? 0);
+    if (gap >= 0 && gap < SECT_GAP_MS) return fail(rid, 'busy');
     const db = this.deps.sqlite;
     const week = this.week();
     const day = sectDayOf(now);
