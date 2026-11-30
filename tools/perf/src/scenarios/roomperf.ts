@@ -390,7 +390,7 @@ export default {
       name: 'RoomPerf',
       quality,
       viewport: opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720],
-      query: { cam: 'iso', quiet: 1, gputime: 1 },
+      query: { cam: 'iso', quiet: 1, gputime: 1, dvt: 'perfroom', ...(opt('--room', '') === 'v2' ? { room: 'v2' } : {}) },
       extra: opt('--query', ''),
       seenIntro: true,
     });
@@ -408,7 +408,6 @@ export default {
     const v2 = opt('--room', '') === 'v2';
     const roomLevel = v2 ? 'dien_vo_v2' : 'dien_vo';
     if (!maps.length) {
-      await gm(pg, v2 ? 'dvt v2' : 'dvt');
       await waitLevel(pg, roomLevel);
     }
     const backend = await pg.evaluate(() => (window.__game as unknown as { renderer: { backend: { isWebGPUBackend?: boolean } } }).renderer.backend.isWebGPUBackend);
@@ -472,14 +471,9 @@ export default {
       }
     }
     if (nBots > 0 && !maps.length && opt('--set', '') !== 'sbx' && (!only.length || only.includes('crowd'))) {
-      const key = 'perf' + nBots;
-      await gm(pg, 'dvt');
-      await waitLevel(pg, 'van_lam');
-      await gm(pg, 'dvt ' + key);
-      await waitLevel(pg, 'dien_vo');
       const bots = new Bots(r.port);
       try {
-        const joined = await bots.start(nBots, 'pf' + nBots + 'b', ['--gm', 'dvt ' + key, '--crowd', '1300,985,7']);
+        const joined = await bots.start(nBots, 'pf' + nBots + 'b', ['--room-key', 'perfroom', '--crowd', '1300,985,7']);
         const players = () => pg.evaluate(() => (window.__game as unknown as { room: { state: { players: { size: number } } } }).room.state.players.size);
         const until = Date.now() + 60_000;
         while (Date.now() < until && (await players()) < nBots + 1) await sleep(500);

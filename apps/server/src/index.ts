@@ -8,9 +8,9 @@ import { config } from './config';
 import { startDevReload } from './devReload';
 import { sqlite } from './db';
 import { installHttpRateLimit } from './ratelimit';
-import { dungeonRoomName, ROOM_IDLE, ROOM_IDLE_STAGE, worldRoomName } from '@dtl/shared';
+import { dungeonRoomName, ROOM_IDLE, ROOM_IDLE_STAGE } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
-import { activeRooms, defineDungeon, defineWorld, onlineCount } from './rooms';
+import { activeRooms, defineDungeon, onlineCount } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
 import { IdleRoom, idlePumpStats } from './rooms/idle';
 import { cacheControl, loadEncoded, pickEncoding } from './staticServe';
@@ -143,7 +143,6 @@ installHttpRateLimit(httpServer, rl, (req) => ({
 for (const lv of Object.values(LEVELS)) {
   if (lv.tribulation) continue;
   if (lv.dungeon) gameServer.define(dungeonRoomName(lv.id), defineDungeon(lv.id)).filterBy(['dgKey']);
-  else gameServer.define(worldRoomName(lv.id), defineWorld(lv.id));
 }
 
 // Hub game idle (P4, `?game=idle`): một room cho cả nhóm; xác thực ở onAuth, tin đi qua parseIdleMsg.

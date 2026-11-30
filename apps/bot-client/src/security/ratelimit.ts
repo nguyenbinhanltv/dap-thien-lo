@@ -1,6 +1,6 @@
 // Bài kiểm tra bảo mật: Giới hạn tần suất /matchmake theo IP (chạy cuối: làm cạn xô của IP) (R-7, tách từ security-check.ts).
 import { Client } from 'colyseus.js';
-import { ROOM_WORLD } from '@dtl/shared';
+import { ROOM_SANDBOX } from '@dtl/shared';
 import { HTTP, WS, check, health, type Ctx } from './lib';
 
 export async function runRatelimit(_ctx: Ctx): Promise<void> {
@@ -12,7 +12,7 @@ export async function runRatelimit(_ctx: Ctx): Promise<void> {
     for (let batch = 0; batch < 10 && !limited; batch++) {
       const rs = await Promise.all(
         Array.from({ length: 20 }, () =>
-          fetch(HTTP + '/matchmake/joinOrCreate/world', {
+          fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-forwarded-for': `203.0.113.${1 + (sent++ % 250)}` },
             body: '{}',
@@ -35,7 +35,7 @@ export async function runRatelimit(_ctx: Ctx): Promise<void> {
     // Bị chặn rồi thì join qua colyseus.js báo lỗi 429 thay vì treo.
     let code: number | undefined;
     try {
-      const r = await new Client(WS).joinOrCreate(ROOM_WORLD, { dev: 'kiemthu' });
+      const r = await new Client(WS).joinOrCreate(ROOM_SANDBOX, { dev: 'kiemthu' });
       await r.leave(true);
     } catch (e) {
       code = (e as { code?: number }).code;

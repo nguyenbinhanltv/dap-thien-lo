@@ -8,6 +8,8 @@ import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
 export const PROTOCOL_VERSION = 1;
 export const ROOM_WORLD = 'world';
 export const ROOM_DUNGEON = 'dungeon';
+/** Room Sandbox (Diễn Võ Trường, level `dien_vo`): cửa vào duy nhất của game ngoài `?game=idle`, tài khoản thử/GM vào thẳng (X3). */
+export const ROOM_SANDBOX = 'dungeon-dien_vo';
 /** Room độ kiếp riêng (E1-F): mỗi lần độ kiếp Nguyên Anh / Hóa Thần một room, tổ đội vào cùng. */
 export const ROOM_TRIBULATION = 'tribulation';
 /** Level của sân độ kiếp (địa hình dùng chung bồn Kiếm Trủng). */

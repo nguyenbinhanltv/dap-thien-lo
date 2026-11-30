@@ -1,13 +1,13 @@
 // Bài ?god/?at (M1-10): tài khoản thử, tham số lạ, server production (R-7, tách từ security-check.ts).
 import { Client } from 'colyseus.js';
-import { C, type InitMsg, ROOM_WORLD, S } from '@dtl/shared';
+import { C, type InitMsg, ROOM_SANDBOX, S } from '@dtl/shared';
 import { WS, W, check, health, withServer, type P } from './lib';
 
 export async function testParamsChecks(): Promise<void> {
   // a) Tài khoản thử trên server dev: ?at đưa tới điểm đặt tên, ?god không mất máu dù bị quái đánh.
   {
     const client = new Client(WS);
-    const room = await client.joinOrCreate(ROOM_WORLD, { dev: 'kiemthu_god', god: true, at: 'thung_lung' });
+    const room = await client.joinOrCreate(ROOM_SANDBOX, { dev: 'kiemthu_god', god: true, at: 'thung_lung' });
     const init = await new Promise<InitMsg>((res) => room.onMessage(S.INIT, res));
     let hits = 0;
     room.onMessage(S.DMG, (m: { dst: string; n: number }) => {
@@ -41,7 +41,7 @@ export async function testParamsChecks(): Promise<void> {
   for (const at of ['__proto__', 'khong_co', { x: 1 }, 'a'.repeat(5000)]) {
     let ok = false;
     try {
-      const r = await new Client(WS).joinOrCreate(ROOM_WORLD, { dev: 'kiemthu_at', at });
+      const r = await new Client(WS).joinOrCreate(ROOM_SANDBOX, { dev: 'kiemthu_at', at });
       const init = await new Promise<InitMsg>((res) => r.onMessage(S.INIT, res));
       r.onMessage('*', () => {});
       await W(300);
@@ -72,7 +72,7 @@ export async function testParamsChecks(): Promise<void> {
         let code: number | undefined;
         let joined = false;
         try {
-          const r = await new Client(ws).joinOrCreate(ROOM_WORLD, opts);
+          const r = await new Client(ws).joinOrCreate(ROOM_SANDBOX, opts);
           joined = true;
           await r.leave(true);
         } catch (e) {

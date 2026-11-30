@@ -14,7 +14,6 @@ import {
   PF_DEAD,
   PF_MEDITATING,
   SECT,
-  ROOM_WORLD,
   S,
   type TransferMsg,
   type SkillDef,
@@ -664,7 +663,8 @@ export class Game {
     } catch (e) {
       engineLog.error(e);
       try {
-        const room = await Game.join(ROOM_WORLD);
+        const entry = entryRoom();
+        const room = await Game.join(entry.name, entry.extra);
         await Game.enter(room);
       } catch {
         set({ phase: 'error', error: t('ui.err.disconnected') });

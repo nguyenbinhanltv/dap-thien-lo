@@ -1,6 +1,6 @@
 // Bài kiểm tra bảo mật: Request HTTP xấu, matchmake không đăng nhập, ngoại hình lúc tạo nhân vật (R-7, tách từ security-check.ts).
 import { Client, type Room } from 'colyseus.js';
-import { ROOM_WORLD } from '@dtl/shared';
+import { ROOM_SANDBOX } from '@dtl/shared';
 import { HTTP, WS, W, check, health, tag } from './lib';
 
 export async function runHttp(): Promise<void> {
@@ -17,7 +17,7 @@ export async function runHttp(): Promise<void> {
 
   // 4. Matchmake không có thông tin đăng nhập bị từ chối và không dựng room.
   const before = ((await (await fetch(HTTP + '/health')).json()) as { rooms: unknown[] }).rooms.length;
-  const r1 = await fetch(HTTP + '/matchmake/joinOrCreate/world', {
+  const r1 = await fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: '{}',
@@ -47,7 +47,7 @@ export async function runHttp(): Promise<void> {
     const c = new Client(WS);
     let r: Room;
     try {
-      r = await c.joinOrCreate(ROOM_WORLD, { dev: name, ap });
+      r = await c.joinOrCreate(ROOM_SANDBOX, { dev: name, ap });
     } catch (e) {
       // Body quá lớn bị chặn trước khi tới onAuth (giới hạn kích thước /matchmake) cũng là đạt.
       const code = (e as { code?: number }).code;
@@ -67,7 +67,7 @@ export async function runHttp(): Promise<void> {
   // Ca dương tính: nữ tu hợp lệ được nhận lúc tạo nhân vật mới.
   {
     const c = new Client(WS);
-    const r = await c.joinOrCreate(ROOM_WORLD, { dev: 'ap' + tag + 'f', ap: { g: 'f', dye: 'attire_ink' } });
+    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'f', ap: { g: 'f', dye: 'attire_ink' } });
     r.onMessage('*', () => {});
     await W(400);
     const me = (r.state as unknown as { players: Map<string, { g: string; dye: string }> }).players.get(r.sessionId);
@@ -77,7 +77,7 @@ export async function runHttp(): Promise<void> {
   // Chỉ nhận lúc tạo: vào lại nhân vật cũ với lựa chọn khác không đổi được màu.
   {
     const c = new Client(WS);
-    const r = await c.joinOrCreate(ROOM_WORLD, { dev: 'ap' + tag + 'a', ap: { g: 'm', dye: 'attire_ink' } });
+    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'a', ap: { g: 'm', dye: 'attire_ink' } });
     r.onMessage('*', () => {});
     await W(400);
     const me = (r.state as unknown as { players: Map<string, { dye: string }> }).players.get(r.sessionId);
