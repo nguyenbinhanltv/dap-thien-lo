@@ -93,10 +93,10 @@ interface Flags {
   /** `?vista=0` tắt "khoảnh khắc mở tầm nhìn" (camera hạ thấp khi ngự kiếm / đứng ở điểm ngắm cảnh). */
   vista: boolean;
   /**
-   * `?style=painted` phong cách "Họa Cảnh" (nền hoạt hình vẽ tay); `?style=dahoa` "Dạ Họa" (painted + lớp Dạ Cảnh: hướng hình ảnh chính từ 27/11/2026);
+   * `?style=painted` (Họa Cảnh thuần) đã bỏ ở D5 (01/12, giá trị lạ = mặc định); `?style=dahoa` "Dạ Họa" (painted + lớp Dạ Cảnh: hướng hình ảnh chính từ 27/11/2026);
    * `?style=thuymac` (xem dưới). Dạ Cảnh đứng riêng (`?style=da`) đã bỏ 29/11; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac. MẶC ĐỊNH (không có `?style=`) = `thuymac` từ 29/11; `?style=goc` = hình gốc không style; giá trị lạ = mặc định.
    */
-  style: 'painted' | 'dahoa' | 'thuymac' | null;
+  style: 'dahoa' | 'thuymac' | null;
   /**
    * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11) là style MẶC ĐỊNH của cả game: nền phòng Sandbox `thuymac` + preset StyleLab; nhân vật/VFX/UI giấy rẽ nhánh theo cờ này. Phần ngoài Sandbox mới sửa dần.
    * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực.
@@ -111,9 +111,9 @@ interface Flags {
   da: boolean;
   /** `?paint=0..3` mức lớp Kuwahara của Họa Cảnh (0 tắt; không có cờ: 3 = bút rộng bán kính 2). */
   paint: number | null;
-  /** `?far=1|0` (cùng `?style=painted`): ép bật/tắt vùng xa nướng một lần (FarBackdrop). Không có cờ: theo bảng level (`render/painted/theme.ts` `far`; Vân Lam tắt vì thung lũng kín). */
+  /** `?far=1|0` (cần style có nền vẽ tay): ép bật/tắt vùng xa nướng một lần (FarBackdrop). Không có cờ: theo bảng level (`render/painted/theme.ts` `far`; Vân Lam tắt vì thung lũng kín). */
   far: boolean | null;
-  /** `?paintdbg=dry` (cùng `?style=painted`): đất xuất mặt nạ đất trần ra màn hình (R = (r−g của màu đỉnh)×10, G = mặt nạ dùng để tô, B = 0) để gỡ lỗi. */
+  /** `?paintdbg=dry` (cần style có nền vẽ tay): đất xuất mặt nạ đất trần ra màn hình (R = (r−g của màu đỉnh)×10, G = mặt nạ dùng để tô, B = 0) để gỡ lỗi. */
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
@@ -133,19 +133,15 @@ interface Flags {
 export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test' | 'viewer'; doc: string }>> = {
   style: {
     scope: 'diag',
-    doc: '=painted: phong cách Họa Cảnh (nền hoạt hình vẽ tay, pilot Vân Lam), xem docs/handbook/painted.md; =dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: Thủy Mặc Kim Tuyến (đường ống như dahoa), MẶC ĐỊNH khi không có ?style=; =goc: hình gốc không style (bán tả thực, art-bible v3); công cụ đo luôn đặt style tường minh',
+    doc: '=dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: Thủy Mặc Kim Tuyến (đường ống như dahoa), MẶC ĐỊNH khi không có ?style=; =goc: hình gốc không style (bán tả thực, art-bible v3); công cụ đo luôn đặt style tường minh',
   },
   far: {
     scope: 'diag',
-    doc: '=1: vùng xa Họa Cảnh (núi nướng một lần, render/painted/farBackdrop.ts); =0 tắt; chỉ có tác dụng với ?style=painted, WebGPU; mặc định theo level (Bắc Hoang bật)',
+    doc: '=1: vùng xa Họa Cảnh (núi nướng một lần, render/painted/farBackdrop.ts); =0 tắt; WebGPU; mặc định theo level (Bắc Hoang bật)',
   },
   paintdbg: { scope: 'diag', doc: '=dry|vc: gỡ lỗi mảng đất trần của Họa Cảnh (xuất mặt nạ ra đất; xem render/painted/theme.ts dryMix)' },
-  paint: { scope: 'diag', doc: '0..3: mức Kuwahara của ?style=painted (0 tắt, mặc định 3)' },
+  paint: { scope: 'diag', doc: '0..3: mức Kuwahara của nền vẽ tay (0 tắt, mặc định 3)' },
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
-  paintedlab: {
-    scope: 'test',
-    doc: '=1: cảnh thử đối chiếu Họa Cảnh với painted-valley (render/painted/lab; tools/painted-compare); ?win=x,z ?paint=0..3; =far: bản đồ độ cao vùng xa (P3a)',
-  },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   room: { scope: 'test', doc: '=v1: lùi về Sandbox cũ (Diễn Võ Trường `dien_vo`); mặc định Sandbox v2 (Đài Thí Luyện, `dien_vo_v2`), xem docs/handbook/sandbox-v2.md' },
@@ -224,7 +220,7 @@ const DEFAULT_STYLE: Flags['style'] = 'thuymac';
 /** Giá trị hợp lệ của `?style=`; vắng hoặc lạ = `DEFAULT_STYLE`; `goc` = null (không style). */
 function styleOf(v: string | null): Flags['style'] {
   if (v === 'goc') return null; // hình gốc không style (bán tả thực sương sớm, art-bible v3)
-  return v === 'painted' || v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
+  return v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
 /** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=sandbox` (bí danh `old`) ép về Sandbox. */
@@ -241,7 +237,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     fxsh: q.get('fxsh') !== '0',
     style,
     thuymac: style === 'thuymac',
-    painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),
+    painted: ['dahoa', 'thuymac'].includes(style ?? ''),
     da: ['dahoa', 'thuymac'].includes(style ?? ''),
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
