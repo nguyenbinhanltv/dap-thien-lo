@@ -379,7 +379,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: calc(var(--u-z-panel) + 30);
+  z-index: var(--idle-z-banner);
   margin: 0;
   display: flex;
   align-items: center;
