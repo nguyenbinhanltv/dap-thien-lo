@@ -24,6 +24,10 @@ export type FxShape =
   | 'brush'
   /** Như `brush` nhưng cong cung 120° (mặt XZ, lồi +Z): nhát chém, vệt phi kiếm. */
   | 'brush_arc'
+  /** Pilot shader-first (`?fxsh=1`, timeline `<chiêu>__sh`): tấm vuông nằm đất, hình do fragment TSL sinh bằng SDF + nhiễu fbm (không sprite vẽ tay). `sh_arc` = nhát chém cung, `sh_ring` = sóng xung kích + nổ mực; `sh_bolt` = tia sét gãy khúc (tấm đứng quay mặt về camera). */
+  | 'sh_arc'
+  | 'sh_ring'
+  | 'sh_bolt'
   /** Dải xoắn quanh một trục (vòng xoắn của phi kiếm). */
   | 'helix'
   /** Dải xoắn mảnh (nét bút lông) cho vòng lụa cỡ lớn quanh một vùng: bề rộng dải chỉ bằng 1/3 `helix` khi phóng to. */

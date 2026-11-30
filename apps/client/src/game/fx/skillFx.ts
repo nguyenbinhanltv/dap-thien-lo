@@ -173,7 +173,8 @@ export class SkillFx {
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
-    const tl = FX_TIMELINE.get(def.id);
+    // `?fxsh=1`: pilot shader-first thay timeline của 3 chiêu bằng bản `<id>__sh` (không có bản thì dùng timeline thường).
+    const tl = (FLAGS.fxsh ? FX_TIMELINE.get(def.id + '__sh') : undefined) ?? FX_TIMELINE.get(def.id);
     if (tl) {
       if (e.kind === 'windup') this.runner.start(sid, actor, def, tl, e, mine, dist, this.env.myMethod());
       else if (e.kind === 'end') this.runner.drop(sid);
