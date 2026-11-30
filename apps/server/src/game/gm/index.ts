@@ -95,7 +95,6 @@ interface GmCtx {
   /** Vào Diễn Võ Trường (đang ở bản đồ thế giới) hoặc rời nó (đang ở trong). false = room này không làm được. */
   practice(p: PlayerEnt, key?: string): boolean;
   teleportTo(p: PlayerEnt, x: number, z: number, level?: string): boolean;
-  teleGm(p: PlayerEnt, arg: string | undefined): string;
   players(): Iterable<PlayerEnt>;
   /** Công tắc và thao tác trên quái của phòng thử (MonsterSystem). */
   lab(): {
@@ -118,7 +117,6 @@ interface GmCtx {
   heal(p: PlayerEnt): void;
   giveXp(p: PlayerEnt, n: number): void;
   sendCd(p: PlayerEnt): void;
-  resetCooldowns(p: PlayerEnt): void;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string): void;
 }
 
@@ -159,7 +157,6 @@ export class GmSystem {
       if (p.cds.size) {
         p.cds.clear();
         this.c.sendCd(p);
-        this.c.resetCooldowns(p);
       }
     }
   }
@@ -609,10 +606,6 @@ export class GmSystem {
         this.c.teleportTo(p, x, z);
         return done(`tp ${x} ${z}`, { x, z });
       }
-      case 'tele': {
-        const r = this.c.teleGm(p, a[1]);
-        return r.startsWith('tele all |') ? usage(r) : say(r);
-      }
       case 'god': {
         p.god = a[1] === 'off' ? false : a[1] === 'on' ? true : !p.god;
         if (p.god) this.c.heal(p);
@@ -673,7 +666,6 @@ export class GmSystem {
         p.cds.clear();
         p.gcdAt = 0;
         this.c.sendCd(p);
-        this.c.resetCooldowns(p);
         return done('đã xóa hồi chiêu', {});
       case 'variant': {
         // /gm variant <id chiêu> <a|b>: chọn biến thức ngay (không cần cấp 3, ngoài combat, hồi chờ) để chụp ảnh/thử.

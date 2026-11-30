@@ -277,14 +277,7 @@ export interface SimOptions {
   respawn: { x: number; z: number };
   /** Có lưu vị trí khi rời room không (bí cảnh thì không). */
   persistPosition: boolean;
-  /**
-   * Cấu hình hệ chạy trong tick (X3 pha 1). `sandbox` = phòng tập Đài Thí Luyện: không chạy nguyên anh, phân thân, thần thức,
-   * cung gương, lĩnh vực, Truyền Tống Trận. Mặc định `full` (mọi test hiện có).
-   */
-  profile?: SimProfile;
 }
-
-export type SimProfile = 'full' | 'sandbox';
 
 /** Ngữ cảnh một lần áp chiêu: đòn thứ mấy của chuỗi đánh thường, hệ số nhân (combo, chuỗi chiêu), thưởng chuỗi lên linh lực và hồi chiêu. */
 export interface StrikeCtx {

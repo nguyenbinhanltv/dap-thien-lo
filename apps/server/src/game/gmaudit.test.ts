@@ -128,8 +128,6 @@ const OPEN: Row[] = [
   ['tp 2040 2040', 'ok', ['x', 'z']],
   ['tp abc def', 'usage'],
   ['tp', 'usage'],
-  ['tele zz', 'usage'],
-  ['tele', 'usage'],
   ['spawn mon_soi_xam 2', 'ok', ['def', 'n', 'ids']],
   ['spawn zz', 'fail'],
   ['spawn', 'usage'],

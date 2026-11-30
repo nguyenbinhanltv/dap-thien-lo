@@ -2,7 +2,6 @@
 import { noteReflect, noteTaken } from '../matchstats';
 import {
   chargeFromTaken,
-  RESONANCE_DEF,
   DEATH_XP_LOSS,
   type DmgMsg,
   type DungeonReward,
@@ -16,7 +15,6 @@ import {
   S,
   type SysMsg,
   buffMag,
-  SOUL_DEATH_HP,
   xpNeed,
   type Terrain,
 } from '@dtl/shared';
@@ -27,10 +25,6 @@ import { isInvulnerable } from '../entities';
 /** Giãn tối thiểu (ms) giữa hai FX `evade` của một người. */
 const EVADE_FX_GAP_MS = 400;
 import { MirrorSystem, wardMul } from '../mirror';
-import { SoulSystem } from '../soul';
-import { CloneSystem } from '../clone';
-import { DomainSystem } from '../domain';
-import { parties } from '../party';
 
 import { at, COTHAN_METHOD, monsterHitTier, sanitizeStars, starBonus, tierRank, type HitTier } from '@dtl/shared';
 /** Phần GameSim mà hệ chết/hồi sinh cần. */
@@ -39,7 +33,6 @@ export interface DeathCtx {
   hitReact(p: PlayerEnt, tier: HitTier, fromX: number, fromZ: number): void;
   abortStrike(p: PlayerEnt, refund: boolean, notify?: boolean): void;
   readonly bossDmgMul: number;
-  readonly clone: CloneSystem;
   damageMonster(
     mon: MonEnt,
     dmg: number,
@@ -50,7 +43,6 @@ export interface DeathCtx {
     ke?: 0 | 1 | -1,
     dot?: boolean,
   ): void;
-  readonly domain: DomainSystem;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   gainCharge(p: PlayerEnt, n: number): void;
@@ -64,7 +56,6 @@ export interface DeathCtx {
   readonly opts: SimOptions;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
   setMeditating(p: PlayerEnt, on: boolean): void;
-  readonly soul: SoulSystem;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   readonly terrain: Terrain;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
@@ -114,7 +105,7 @@ export class DeathSystem {
   }
 
   damagePlayer(p: PlayerEnt, dmg: number, src: string, hv = false, ke?: 1 | -1): void {
-    if (this.c.isDead(p) || this.c.soul.isScouting(p)) return;
+    if (this.c.isDead(p)) return;
     // Né (P1 Thiên Nhãn): trong khung bất tử do server cấp thì không nhận sát thương.
     if (isInvulnerable(p, this.c.now)) {
       // Chỉ là lớp hình: báo "đã né trúng" để client vẽ tàn ảnh; không đổi sát thương hay trạng thái.
@@ -141,10 +132,6 @@ export class DeathSystem {
       const sr = starBonus(STARS, sanitizeStars(c.meta.stars)).reduce;
       if (sr > 0) n = reduceDamage(n, sr);
     }
-    // Lĩnh vực hộ pháp (E4-K) giảm sát thương; phân thân hộ pháp gánh một phần sát thương quái ở gần nó.
-    const dRed = this.c.domain.reduce(p);
-    if (dRed > 0) n = reduceDamage(n, dRed);
-    n = Math.max(1, this.c.clone.absorb(p, n, src));
     // Kim Chung Trấn (E2-G): phản một phần sát thương (sau khi giảm) về quái đánh mình.
     if (this.c.now < p.mth.reflectUntil && src) {
       const attacker = this.c.monById.get(src);
@@ -154,7 +141,6 @@ export class DeathSystem {
         noteReflect(p, back);
       }
     }
-    if (parties.resonance(p)) n = Math.max(1, Math.round(n * (1 - RESONANCE_DEF)));
     if (p.shield) {
       const absorbed = Math.min(p.shield.amount, n);
       p.shield.amount -= absorbed;
@@ -204,7 +190,6 @@ export class DeathSystem {
   }
 
   killPlayer(p: PlayerEnt): void {
-    this.c.clone.drop(p);
     const c = p.char;
     c.hp = 0;
     p.casting = null;
@@ -213,26 +198,23 @@ export class DeathSystem {
     p.shield = null;
     p.meditating = false;
     p.s.fl = PF_DEAD;
-    if (!this.c.soul.onDeath(p)) {
-      const lost = c.loseXp(DEATH_XP_LOSS);
-      this.c.sys(p, lost > 0 ? 'sys.died' : 'sys.died_free', { n: lost }, 'bad');
-    }
+    const lost = c.loseXp(DEATH_XP_LOSS);
+    this.c.sys(p, lost > 0 ? 'sys.died' : 'sys.died_free', { n: lost }, 'bad');
     this.c.fx({ t: 'death', src: p.sid });
   }
 
   onRespawn(p: PlayerEnt): void {
     if (!this.c.isDead(p)) return;
     const c = p.char;
-    const soulWake = this.c.soul.consumeDeath(p);
     const { x, z } = this.c.opts.respawn;
     p.move = { x, y: this.c.terrain.groundAt(x, z), z, vy: 0, grounded: true, flying: false };
     p.inputs.length = 0;
-    c.hp = Math.round(c.mhp * (soulWake ? SOUL_DEATH_HP : 0.5));
+    c.hp = Math.round(c.mhp * 0.5);
     c.mp = Math.round(c.mmp * 0.5);
     p.s.fl = 0;
     p.lastCombatAt = 0;
     p.hazardWin = { until: 0, taken: 0 };
-    this.c.sys(p, soulWake ? 'sys.respawned_soul' : 'sys.respawned', undefined, 'info');
+    this.c.sys(p, 'sys.respawned', undefined, 'info');
     this.c.fx({ t: 'respawn', src: p.sid });
   }
 

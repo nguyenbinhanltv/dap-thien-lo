@@ -6,7 +6,6 @@ import type { StateView } from '@colyseus/schema';
 import { aoiVisible } from '@dtl/shared';
 import type { GameSim } from './game/sim';
 import type { PlayerEnt } from './game/entities';
-import { parties } from './game/party';
 import type { MonS, PlayerS } from './state';
 
 interface Seen {
@@ -75,7 +74,6 @@ export class Aoi {
     if (seen.mons.size > 0) for (const id of seen.mons) if (!sim.monById.has(id)) seen.mons.delete(id);
     // Người chơi: trong tầm, hoặc đồng đội.
     const always = new Set<string>();
-    for (const o of parties.matesInRoom(p.char.id, sim.host)) always.add(o.sid);
     for (const o of sim.players.values()) {
       if (o === p) continue;
       const dx = o.move.x - x;

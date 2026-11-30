@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ARTIFACT_MAX_LEVEL, BONDED_ARTIFACT_ID, bondedLevel, groundAt } from '@dtl/shared';
 
 // Bản mệnh pháp bảo Ngưng Đan Lô (E2-E): tự có từ Kết Đan, cấp theo cấp của chủ, hồi khí huyết, không đụng túi/tiền.
@@ -10,17 +10,14 @@ let GameSim: typeof import('./sim').GameSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let ARTIFACT: typeof import('@dtl/content').ARTIFACT;
-let parties: typeof import('./party').parties;
 
 beforeAll(async () => {
   ({ GameSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ ARTIFACT } = await import('@dtl/content'));
-  ({ parties } = await import('./party'));
 });
 
-afterEach(() => parties.reset());
 
 const X = 2040;
 const Z = 2040;
@@ -55,7 +52,6 @@ function setup(level = 20) {
     p.move.x = X;
     p.move.z = Z;
     p.move.y = groundAt(X, Z);
-    parties.attach(p, host);
     return p;
   };
   const p = join('a');
@@ -102,23 +98,6 @@ describe('Ngưng Đan Lô (bản mệnh pháp bảo)', () => {
     expect((hi.p.char.hp - 1) / hi.p.char.mhp).toBeGreaterThan((lo.p.char.hp - 1) / lo.p.char.mhp);
   });
 
-  it('hồi cho đồng đội cùng tổ đội trong tầm, không hồi người ngoài tổ đội hay người xa', () => {
-    const { sim, p, join } = setup(20);
-    const mate = join('b');
-    const stranger = join('c');
-    const far = join('d');
-    mate.move.x = X + 6;
-    far.move.x = X + 60;
-    for (const o of [p, mate, stranger, far]) o.char.hp = 1;
-    for (const o of [mate, far]) {
-      parties.command(p, { a: 'inv', n: o.char.name });
-      parties.command(o, { a: 'acc', id: p.char.id });
-    }
-    sim.onBonded(p);
-    expect(mate.char.hp).toBeGreaterThan(1);
-    expect(stranger.char.hp).toBe(1);
-    expect(far.char.hp).toBe(1);
-  });
 
   it('không đụng túi đồ: không thêm/bớt vật phẩm, không đổi linh thạch', () => {
     const { sim, p } = setup(20);

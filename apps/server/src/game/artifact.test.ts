@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, MS_CHASE, MS_DEAD, MF_STUN, PF_SHIELD, S, type MethodMsg } from '@dtl/shared';
+import { groundAt, MS_CHASE, MS_DEAD, MF_STUN, S, type MethodMsg } from '@dtl/shared';
 
 // Pháp bảo phụ và đan (Phase 3-8): server quyết định hồi chiêu, hiệu ứng, linh khí, phẩm đan, buff.
 process.env.DB_FILE = ':memory:';
@@ -126,19 +126,6 @@ describe('kích hoạt pháp bảo', () => {
     expect(boss.stunUntil).toBe(0);
   });
 
-  it('Thanh Liên Ấn che cả đồng đội trong tổ đội gần, không che người xa', () => {
-    const { sim, p, join, wear } = setup();
-    wear(p, AN);
-    const b = join('b');
-    sim.onArtifact(p);
-    expect(p.shield?.amount ?? 0).toBeGreaterThan(0);
-    expect(p.s.fl & PF_SHIELD).toBeTruthy();
-    // Không cùng tổ đội: người kia không được che.
-    expect(b.shield).toBeNull();
-    const dur = (p.shield!.until - Date.now()) / 1000;
-    expect(dur).toBeGreaterThan(3);
-    expect(dur).toBeLessThanOrEqual(4.1);
-  });
 
   it('chết hoặc đang bay thì không dùng được', () => {
     const { sim, p, wear, mon } = setup();

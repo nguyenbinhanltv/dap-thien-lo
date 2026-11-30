@@ -2,7 +2,6 @@
 // Server kiểm toạ độ (trong vùng chơi), giãn lệnh, hết hạn sau MARK_TTL_MS; mỗi nhịp đồng bộ chỉ gửi cho người có thay đổi.
 
 import { MARK_GAP_MS, MARK_TTL_MS, type MarkCmd, type MarkInfo, type MarkMsg, S, validMark } from '@dtl/shared';
-import { parties } from './party';
 import type { PlayerEnt } from './entities';
 
 interface Mark {
@@ -19,7 +18,7 @@ export class MarkerSystem {
 
   /** `room`: danh tính room (cùng khái niệm với `parties.attach`) để tìm đồng đội cùng room. */
   constructor(
-    private room: object,
+    _room: object,
     private players: () => Iterable<PlayerEnt>,
     private now: () => number = Date.now,
     /** Vùng chơi của level (E1-B); mặc định Vân Lam. */
@@ -50,7 +49,7 @@ export class MarkerSystem {
     const out: MarkInfo[] = [];
     const mine = this.marks.get(viewer.sid);
     if (mine) out.push({ id: viewer.char.id, name: viewer.char.name, x: mine.x, z: mine.z, own: true });
-    for (const o of parties.matesInRoom(viewer.char.id, this.room)) {
+    for (const o of this.players()) {
       if (o === viewer) continue;
       const m = this.marks.get(o.sid);
       if (m) out.push({ id: o.char.id, name: o.char.name, x: m.x, z: m.z, own: false });

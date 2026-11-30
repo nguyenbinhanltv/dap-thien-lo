@@ -27,7 +27,6 @@ import type { CombatSystem } from './index';
 /** Áp hiệu quả của chiêu (sát thương, hồi, khiên...): tại `hitAt` hoặc ngay khi không có độ trễ. */
 export function resolveSkillImpl(sys: CombatSystem, p: PlayerEnt, skill: SkillDef, targetId: string, ctx: StrikeCtx = {}): void {
   const c = p.char;
-  sys.c.clone.noteSkill(p, skill, targetId);
   const rs = resolveFor(c.meta, skill);
   const v = rs.variant;
   const pas = passiveOf(c.meta);

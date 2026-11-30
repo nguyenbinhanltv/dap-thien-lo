@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
 import { groundAt, S, unpackMarks, type SysMsg } from '@dtl/shared';
 
@@ -11,16 +11,13 @@ let GameSim: typeof import('./sim').GameSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
-let parties: typeof import('./party').parties;
 
 beforeAll(async () => {
   ({ GameSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
-  ({ parties } = await import('./party'));
 });
-beforeEach(() => parties.reset());
 
 const X = 2040;
 const Z = 2040;
@@ -58,15 +55,10 @@ function setup() {
     p.move.z = Z;
     p.move.y = groundAt(x, Z);
     sim.onMethod(p, { method });
-    parties.attach(p, host);
     return p;
   };
-  const team = (a: Ent, ...others: Ent[]) => {
-    for (const o of others) {
-      parties.command(a, { a: 'inv', n: o.char.name });
-      parties.command(o, { a: 'acc', id: a.char.id });
-    }
-  };
+  // Cùng phòng = đồng đội (không còn tổ đội): `team` giữ lại chỉ để các ca đọc như trước.
+  const team = (_a: Ent, ..._others: Ent[]) => undefined;
   const mon = (x = X + 3, hp = 50_000_000) => {
     const m = sim.spawnMonster(MONSTER.get('mon_soi_xam')!, 10, x, Z, null);
     m.s.hp = m.s.mhp = hp;
@@ -148,45 +140,6 @@ describe('Phá Thế Trảm', () => {
     expect(joints(sword)).toBe(c0 + 1);
     expect(joints(tank)).toBeGreaterThan(0);
   });
-  it('không nổ: người ngoài tổ đội, chính người mở, chiêu không xả tài nguyên, cặp còn hồi nội bộ', () => {
-    const { sim, priv, join, team, mon, use, breakPosture, joints, has } = setup();
-    const tank = join('bat_dong_kim_than');
-    const sword = join('lac_kiem_quyet');
-    const m = mon();
-    // Chưa cùng tổ đội.
-    breakPosture(tank, m);
-    sword.mth.res = 5;
-    sword.mth.resAt = sim.now;
-    use(sword, 'skl_loi_dinh_nhat_kiem', m.id);
-    expect(joints(sword)).toBe(0);
-    expect(has(m, 'mat_the')).toBe(true);
-    // Chính Hộ pháp xả Huyết khí lên ấn của mình: không tính.
-    tank.mth.res = 60;
-    tank.mth.resAt = sim.now;
-    use(tank, 'skl_kiem_khi_tram', m.id);
-    expect(joints(tank)).toBe(0);
-    team(tank, sword);
-    // Cùng tổ đội nhưng chiêu không xả gì (không có Kiếm ý).
-    sword.mth.res = 0;
-    use(sword, 'skl_loi_dinh_nhat_kiem', m.id);
-    expect(joints(sword)).toBe(0);
-    // Nổ một lần, rồi mở lại ngay: cặp còn hồi 6 giây.
-    sword.mth.res = 5;
-    sword.mth.resAt = sim.now;
-    use(sword, 'skl_loi_dinh_nhat_kiem', m.id);
-    expect(joints(sword)).toBe(1);
-    m.marks.push({ id: 'mat_the', sid: tank.sid, n: 1, until: sim.now + 1e9 });
-    sword.mth.res = 5;
-    sword.mth.resAt = sim.now;
-    use(sword, 'skl_loi_dinh_nhat_kiem', m.id);
-    expect(joints(sword)).toBe(1);
-    expect(priv.combat.jointCd.size).toBe(1);
-    sim.now += 6001;
-    sword.mth.res = 5;
-    sword.mth.resAt = sim.now;
-    use(sword, 'skl_loi_dinh_nhat_kiem', m.id);
-    expect(joints(sword)).toBe(2);
-  });
   it('chiêu vùng và chiêu vệt cũng kết được (Vạn Kiếm Quy Tông, Hoành Kiếm Phá Mạch)', () => {
     const { sim, priv, join, team, mon, use, joints } = setup();
     const tank = join('bat_dong_kim_than');
@@ -249,15 +202,5 @@ describe('Mộc Ấn Kết', () => {
     use(healer, 'skl_hoi_xuan_quyet');
     use(healer, 'skl_phi_kiem', weak.id);
     expect(joints(healer)).toBe(1);
-  });
-  it('người ngoài tổ đội mang Mộc ấn hạ quái: không kết', () => {
-    const { join, mon, use, joints } = setup();
-    const healer = join('thanh_moc_dan_kinh');
-    const sword = join('lac_kiem_quyet', X + 2);
-    use(healer, 'skl_hoi_xuan_quyet');
-    const weak = mon(X + 4, 5);
-    use(sword, 'skl_phi_kiem', weak.id);
-    expect(joints(sword)).toBe(0);
-    expect(sword.marks.some((x) => x.id === 'moc_an')).toBe(true);
   });
 });

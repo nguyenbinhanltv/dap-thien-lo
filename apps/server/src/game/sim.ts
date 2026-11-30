@@ -34,7 +34,7 @@ import {
   terrainOf,
   type Terrain,
 } from '@dtl/shared';
-import { LEVELS, MARK, MONSTER, monsterName, NPC, realmName } from '@dtl/content';
+import { LEVELS, MONSTER, monsterName, NPC, realmName } from '@dtl/content';
 import { noteHeal } from './matchstats';
 import { PLACES } from '@dtl/content/places';
 import { NodeS, type WorldState } from '../state';
@@ -56,27 +56,15 @@ import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
 import { chainDeadlines } from './skillflow';
-import { TeleportSystem } from './teleport';
-import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
-import { SoulSystem } from './soul';
-import { CloneSystem } from './clone';
-import { DomainSystem } from './domain';
 import { InventorySystem } from './inventory';
 import { UpgradeSystem } from './upgrade';
 import { artifactMsg, buffsMsg } from './artifact';
 import { log } from '../log';
 import {
   at,
-  computeDamage,
-  counterMul,
   dodgeRefill,
-  elemCounter,
-  markAmp,
   MS_CHASE,
-  skillDamageMul,
-  STAT_CAPS,
-  vulnerableDamage,
   type DmgMsg,
   type HitTier,
 } from '@dtl/shared';
@@ -84,7 +72,6 @@ import {
   wireMonSkills,
   wireZones,
   wireCamps,
-  wireTele,
   wireEcoSys,
   wireWardrobe,
   wireMonSys,
@@ -93,11 +80,7 @@ import {
   wireDeathSys,
   wirePlSys,
   wireGmSys,
-  wireSpirit,
   wireMirror,
-  wireSoul,
-  wireClone,
-  wireDomain,
   wireInventory,
   wireUpgrade,
   type SimPrivates,
@@ -124,8 +107,6 @@ export class GameSim {
   /** Hình va chạm 3D của level này (`collisionOf(levelId)`). */
   readonly collision: CollisionSet;
   private nextId = 1;
-  /** Cấu hình `sandbox` (phòng tập): bỏ tick các hệ cảnh giới cao/liên level. Xem `SimOptions.profile`. */
-  readonly sandbox: boolean;
 
   /** Cầu nối tới thành viên private cho các hàm nối hệ ở `simWiring.ts` (ngoài lớp không thấy `private`). */
   private readonly px: SimPrivates = ((g: GameSim): SimPrivates => ({
@@ -188,7 +169,6 @@ export class GameSim {
     tickHazards: () => g.tickHazards(),
     tickMonster: (m, dt) => g.tickMonster(m, dt),
     tryInterrupt: (p, mon, extraStun) => g.tryInterrupt(p, mon, extraStun),
-    cloneHit: (p, mon, power, skill) => g.cloneHit(p, mon, power, skill),
     healPlayer: (p, n) => g.healPlayer(p, n),
     setMeditating: (p, on) => g.setMeditating(p, on),
     idem: (p, r) => g.idem(p, r),
@@ -210,9 +190,6 @@ export class GameSim {
   readonly camps = new CampSystem(wireCamps(this, this.px));
 
   /** Tỉ thí 1v1 ở võ đài (P3-9). */
-  /** Truyền Tống Trận (M-4): mở khóa, niệm, dịch chuyển. */
-  readonly tele = new TeleportSystem(wireTele(this, this.px));
-
   /** Kinh tế và nhiệm vụ (R-7): xem `game/economy/`. */
   private readonly ecoSys = new EconomySystem(wireEcoSys(this, this.px));
 
@@ -239,23 +216,11 @@ export class GameSim {
 
   /** Mục tiêu nhiệm vụ `touch`/`scan`/`escort` (E2-H). */
 
-  /** Thần thức (E2-E, phím V): quét vùng quanh người, server quyết định kết quả. */
-  readonly spirit = new SpiritSystem(wireSpirit(this, this.px));
-
   /** Cung gương (E3-M): bóng giả, lặp lại, đĩa gương, nguyệt phản của Kính Nguyệt Chân Quân. Chỉ chạy khi room có boss `mirror`. */
   readonly mirror = new MirrorSystem(wireMirror(this, this.px));
 
   /** Phá Ấn Phù (E4-C): do room phó bản nối vào; trả true nếu mở được một cửa phong ấn. */
   sealHook: { peek(p: PlayerEnt): number; open(i: number): void } | null = null;
-
-  /** Nguyên anh xuất khiếu (E3-K, phím X; cứu mạng khi chết ở Nguyên Anh trở lên). */
-  readonly soul = new SoulSystem(wireSoul(this, this.px));
-
-  /** Phân thân thần niệm (E4-K, phím G, Hóa Thần). */
-  readonly clone: CloneSystem = new CloneSystem(wireClone(this, this.px));
-
-  /** Lĩnh vực (E4-K): bạo kích kiếm tu, giảm sát thương hộ pháp, hồi đan sư. */
-  readonly domain: DomainSystem = new DomainSystem(wireDomain(this, this.px));
 
   /** Sắp xếp, khóa ô, tách chồng (TD-A). */
   readonly inventory = new InventorySystem(wireInventory(this, this.px));
@@ -271,7 +236,6 @@ export class GameSim {
     const level = LEVELS[opts.levelId];
     if (!level) throw new Error(`level không tồn tại: ${opts.levelId}`);
     this.level = level;
-    this.sandbox = (opts.profile ?? 'full') === 'sandbox';
     this.terrain = terrainOf(this.level);
     this.collision = collisionOf(this.level);
     state.level = opts.levelId;
@@ -436,18 +400,8 @@ export class GameSim {
     this.camps.tick();
     prof.lap('camps');
     this.gmSys.tick();
-    if (!this.sandbox) {
-      this.tele.tick();
-      prof.lap('tele');
-      this.spirit.tick();
-      prof.lap('spirit');
-      this.mirror.tick();
-      prof.lap('mirror');
-      this.soul.tick();
-      this.clone.tick();
-      this.domain.tick();
-      prof.lap('soul_clone_domain');
-    }
+    this.mirror.tick();
+    prof.lap('mirror');
     for (const n of this.nodes.values()) {
       if (!n.s.on && this.now >= n.respawnAt) n.s.on = true;
     }
@@ -507,9 +461,6 @@ export class GameSim {
     if (ups > 0) {
       this.sys(p, 'sys.levelup', { realm: realmName(c.level) }, 'good');
       this.fx({ t: 'levelup', src: p.sid });
-      this.spirit.sendState(p);
-      this.soul.sendState(p);
-      this.clone.sendState(p);
       log.info(`[level] ${c.name}: ${before} → ${c.level}`);
     }
   }
@@ -706,17 +657,6 @@ export class GameSim {
   onRespawn(p: PlayerEnt): void {
     return this.deathSys.onRespawn(p);
   }
-  /** Phân thân đánh quái bằng chỉ số của chủ: không cộng kiếm ý/vòng sạc, không đánh người. */
-  private cloneHit(p: PlayerEnt, mon: MonEnt, power: number, skill: SkillDef | undefined): void {
-    if (mon.state === MS_DEAD || (mon.owner && mon.owner !== p.sid) || this.now < mon.evadeUntil) return;
-    const elem = skill?.elem;
-    const ke = elemCounter(elem, mon.def.elem);
-    const pw = power * (1 + markAmp(mon.marks, MARK, p.sid, this.now));
-    const em = skillDamageMul(p.char.stats, elem);
-    const crit0 = Math.min(STAT_CAPS.critRate, p.char.stats.critRate + this.domain.critAdd(p));
-    const { dmg, crit } = computeDamage(p.char.atk, pw * em * counterMul(ke), mon.defn, Math.random(), Math.random(), crit0, p.char.stats.critMul);
-    this.damageMonster(mon, vulnerableDamage(dmg, this.now < mon.stunUntil), p, crit, false, false, ke);
-  }
   /** Hồi `n` khí huyết (kẹp theo tối đa, tính hồi phục nhận vào) và báo số. */
   private healPlayer(p: PlayerEnt, n: number): void {
     const amt = Math.max(1, Math.round(n * (1 + p.char.stats.healRecv)));
@@ -724,10 +664,6 @@ export class GameSim {
     p.char.hp = Math.min(p.char.mhp, p.char.hp + amt);
     noteHeal(p, p.char.hp - before);
     this.emit(S.DMG, { dst: p.sid, n: amt, heal: true } satisfies DmgMsg);
-  }
-  /** Phím G: phân thân thần niệm. */
-  onClone(p: PlayerEnt, msg: unknown): void {
-    this.clone.command(p, msg);
   }
   /** Bóng của `p` (cung gương): quái riêng, đứng trước mặt người chơi, đuổi đúng người đó. */
   spawnShadow(p: PlayerEnt, st: { hp: number; atk: number; def: number }, o: { dyaw?: number; level?: number } = {}): MonEnt | null {
@@ -754,7 +690,7 @@ export class GameSim {
   onMeditate(p: PlayerEnt, msg: unknown): void {
     const on = !!(msg as { on?: unknown } | null)?.on;
     if (!on) return this.setMeditating(p, false);
-    if (this.isDead(p) || p.move.flying || !p.move.grounded || p.casting || this.clone.has(p)) return this.warn(p, 'sys.busy');
+    if (this.isDead(p) || p.move.flying || !p.move.grounded || p.casting) return this.warn(p, 'sys.busy');
     if (this.now - p.lastCombatAt < 5000) return this.warn(p, 'sys.busy');
     this.setMeditating(p, true);
   }

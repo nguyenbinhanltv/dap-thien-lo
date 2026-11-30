@@ -3,7 +3,6 @@
 import {
   blockedAt,
   standingY,
-  COMBAT_REGEN_DELAY,
   computeDamage,
   caveBoundOf,
   type HazardMsg,
@@ -12,7 +11,6 @@ import {
   MS_DEAD,
   MS_RETURN,
   S,
-  type SkillDef,
   type SpawnDef,
   WATER_Y,
   planDash,
@@ -28,18 +26,10 @@ import { CombatSystem, type CombatCtx } from './combat';
 import { MonsterSystem, type MonsterCtx } from './monsters';
 import { EconomySystem, type EconomyCtx } from './economy';
 import { type WardrobeCtx } from './wardrobe';
-import { TAUNT_BOSS_MUL } from './combat/consts';
-import { resolveFor } from './method';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
-import { TeleportSystem } from './teleport';
-import { SpiritSystem } from './spirit';
 import { MirrorSystem } from './mirror';
-import { SoulSystem } from './soul';
-import { CloneSystem } from './clone';
-import { DomainSystem } from './domain';
-import { parties } from './party';
 import { InventorySystem } from './inventory';
 import { UpgradeSystem } from './upgrade';
 import { type HitTier } from '@dtl/shared';
@@ -93,7 +83,6 @@ export interface SimPrivates {
   tickHazards(): void;
   tickMonster(m: MonEnt, dt: number): void;
   tryInterrupt(p: PlayerEnt, mon: MonEnt, extraStun?: number): void;
-  cloneHit(p: PlayerEnt, mon: MonEnt, power: number, skill: SkillDef | undefined): void;
   healPlayer(p: PlayerEnt, n: number): void;
   setMeditating(p: PlayerEnt, on: boolean): void;
   idem(p: PlayerEnt, r: unknown): string | null | undefined;
@@ -141,7 +130,7 @@ export function wireZones(s: GameSim, priv: SimPrivates): ConstructorParameters<
     isDead: (p) => priv.isDead(p as PlayerEnt),
     resists: (p) => {
       const e = p as PlayerEnt;
-      return priv.airborne(e) || s.soul.isScouting(e) || !!s.soul.ghostOf(e);
+      return priv.airborne(e);
     },
     active: (m) => {
       const e = m as MonEnt;
@@ -197,21 +186,6 @@ export function wireCamps(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireTele(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof TeleportSystem>[0] {
-  return {
-    now: () => s.now,
-    inWorld: () => !s.level.dungeon,
-    level: () => s.level.id,
-    transfer: (p, level, x, z) => s.host.transferLevel?.(p, level, { x, z }, { combat: true, party: true }) ?? false,
-    players: () => s.players.values(),
-    inCombat: (p) => s.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000,
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    teleportTo: (p, x, z) => s.teleportTo(p, x, z),
-    stopMeditate: (p) => priv.setMeditating(p, false),
-  };
-}
-
 export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
   return {
     applyPillBuff: (p, def, potency) => priv.applyPillBuff(p, def, potency),
@@ -236,9 +210,6 @@ export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
     },
     sendCd: (p) => priv.sendCd(p),
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
-    get tele() {
-      return s.tele;
-    },
     get upgrade() {
       return s.upgrade;
     },
@@ -267,9 +238,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     },
     damagePlayer: (p, dmg, src, hv, ke) => s.damagePlayer(p, dmg, src, hv, ke),
     pushMonster: (mon, fx, fz, dist) => priv.combat.pushMonster(mon, fx, fz, dist),
-    get domain() {
-      return s.domain;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     feedArtifact: (p, mon) => priv.feedArtifact(p, mon),
     fx: (m) => s.fx(m),
@@ -314,9 +282,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
       return s.players;
     },
     randomPoint: (cx, cz, radius, allowWater) => priv.randomPoint(cx, cz, radius, allowWater),
-    get soul() {
-      return s.soul;
-    },
     get state() {
       return s.state;
     },
@@ -341,9 +306,6 @@ export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
       return s.host;
     },
     addPosture: (m, n) => priv.addPosture(m, n),
-    get clone() {
-      return s.clone;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     hitMonster: (p, mon, basePower, mul, elem, tier, defScale) => priv.hitMonster(p, mon, basePower, mul, elem, tier, defScale),
@@ -383,6 +345,9 @@ export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
 
 export function wireArtSys(s: GameSim, priv: SimPrivates): ArtifactCtx {
   return {
+    get players() {
+      return s.players;
+    },
     addPosture: (m, n) => priv.addPosture(m, n),
     markMon: (p, mon, id, n) => priv.combat.markMon(p, mon, id, n),
     addRes: (p, n) => priv.combat.addRes(p, n),
@@ -415,13 +380,7 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
     get bossDmgMul() {
       return s.bossDmgMul;
     },
-    get clone() {
-      return s.clone;
-    },
     damageMonster: (mon, dmg, p, crit, hv, heavy, ke, dot) => s.damageMonster(mon, dmg, p, crit, hv, heavy, ke, dot),
-    get domain() {
-      return s.domain;
-    },
     emit: (type, payload) => priv.emit(type, payload),
     fx: (m) => s.fx(m),
     gainCharge: (p, n) => priv.gainCharge(p, n),
@@ -441,9 +400,6 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
     },
     setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
     setMeditating: (p, on) => priv.setMeditating(p, on),
-    get soul() {
-      return s.soul;
-    },
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
     get terrain() {
       return s.terrain;
@@ -480,9 +436,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     sendCd: (p) => priv.sendCd(p),
     setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
     setMeditating: (p, on) => priv.setMeditating(p, on),
-    get soul() {
-      return s.soul;
-    },
     get state() {
       return s.state;
     },
@@ -504,7 +457,6 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
     transferLevel: (p, level, spawn, o) => s.host.transferLevel?.(p, level, spawn, o) ?? false,
     practice: (p, key) => s.host.leavePractice?.(p) || s.host.enterPractice?.(p, key) || false,
     teleportTo: (p, x, z, level) => s.teleportTo(p, x, z, level),
-    teleGm: (p, arg) => s.tele.gm(p, arg),
     players: () => s.players.values(),
     lab: () => priv.monSys,
     placeIds: () => s.placeIds(),
@@ -515,29 +467,7 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
     heal: (p) => priv.heal(p),
     giveXp: (p, n) => s.giveXp(p, n),
     sendCd: (p) => priv.sendCd(p),
-    resetCooldowns: (p) => {
-      s.spirit.resetCooldown(p);
-      s.soul.resetCooldown(p);
-      s.clone.resetCooldown(p);
-    },
     sys: (p, k, params, type) => s.sys(p, k, params, type),
-  };
-}
-
-export function wireSpirit(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof SpiritSystem>[0] {
-  return {
-    now: () => s.now,
-    players: () => s.players.values(),
-    monsters: () => s.monsters,
-    nodes: () => s.nodes.values(),
-    pois: () => s.level.pois ?? [],
-    isMate: (a, b) => parties.matesInRoom(a.char.id, s.host).includes(b),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    stopMeditate: (p) => priv.setMeditating(p, false),
-    onScanned: (p, hits) => {
-      s.mirror.onScan(p, hits);
-    },
   };
 }
 
@@ -562,64 +492,6 @@ export function wireMirror(s: GameSim, priv: SimPrivates): ConstructorParameters
     sense: (m, until) => s.monSkills.sense(m, until),
     markReal: (m) => s.monSkills.markReal(m),
     groundAt: (x, z) => s.terrain.groundAt(x, z),
-  };
-}
-
-export function wireSoul(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof SoulSystem>[0] {
-  return {
-    now: () => s.now,
-    players: () => s.players.values(),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    fx: (m) => s.fx(m),
-    groundAt: (x, z) => s.terrain.groundAt(x, z),
-    standY: (x, z, y) => standingY(s.terrain, s.collision, x, z, y),
-    stopMeditate: (p) => priv.setMeditating(p, false),
-    respawnPoint: () => s.opts.respawn,
-    allowDeathEscape: () => s.level.dungeon?.maxRevives === undefined,
-    respawn: (p) => s.onRespawn(p),
-  };
-}
-
-export function wireClone(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof CloneSystem>[0] {
-  return {
-    now: () => s.now,
-    players: () => s.players.values(),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    fx: (m) => s.fx(m),
-    groundAt: (x, z) => s.terrain.groundAt(x, z),
-    isDead: (p) => priv.isDead(p),
-    idle: (p) => !p.connected || priv.airborne(p) || p.move.flying || s.soul.isScouting(p) || !!s.soul.ghostOf(p),
-    stopMeditate: (p) => priv.setMeditating(p, false),
-    monsterById: (id) => s.monById.get(id),
-    monstersNear: (x, z, r) => priv.monstersNear(x, z, r),
-    powers: (p, skill) => {
-      const rs = resolveFor(p.char.meta, skill);
-      return { hits: rs.hits, radius: rs.radius ?? 0 };
-    },
-    hit: (owner, mon, power, skill) => priv.cloneHit(owner, mon, power, skill),
-    taunt: (owner, mon, sec) => {
-      mon.taunt = { sid: owner.sid, until: s.now + sec * 1000 * (mon.def.boss ? TAUNT_BOSS_MUL : 1) };
-      priv.aggroMonster(mon, owner);
-    },
-    heal: (p, n) => priv.healPlayer(p, n),
-    canAssist: (owner, o) => priv.canAssist(owner, o),
-    spendMp: (p, n) => {
-      if (p.char.mp < n) return false;
-      p.char.mp -= n;
-      return true;
-    },
-  };
-}
-
-export function wireDomain(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof DomainSystem>[0] {
-  return {
-    now: () => s.now,
-    players: () => s.players.values(),
-    canAssist: (owner, o) => priv.canAssist(owner, o),
-    heal: (p, n) => priv.healPlayer(p, n),
-    isDead: (p) => priv.isDead(p),
   };
 }
 

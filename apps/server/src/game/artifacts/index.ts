@@ -25,7 +25,6 @@ import {
 } from '@dtl/shared';
 import { ARTIFACT, itemName, MARK, t } from '@dtl/content';
 import type { PlayerEnt, MonEnt, SimHost } from '../entities';
-import { parties } from '../party';
 import { equippedArtifact, feedQi, progressOf } from '../artifact';
 
 /** Phần GameSim mà hệ pháp bảo cần. */
@@ -39,6 +38,7 @@ export interface ArtifactCtx {
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   readonly host: SimHost;
+  readonly players: Map<string, PlayerEnt>;
   isDead(p: PlayerEnt): boolean;
   monstersNear(x: number, z: number, r: number, except?: MonEnt): MonEnt[];
   readonly now: number;
@@ -178,7 +178,7 @@ export class ArtifactSystem {
       case 'shield': {
         const dur = def.duration ?? 4;
         const who = new Set<PlayerEnt>([p]);
-        for (const o of parties.matesInRoom(c.id, this.c.host)) {
+        for (const o of this.c.players.values()) {
           if (o !== p && this.c.canAssist(p, o) && Math.hypot(o.move.x - p.move.x, o.move.z - p.move.z) <= def.radius) who.add(o);
         }
         for (const o of who) {
@@ -212,7 +212,7 @@ export class ArtifactSystem {
       case 'heal': {
         // Ngưng Đan Lô: hồi khí huyết cho bản thân và đồng đội trong tầm (đồng đội cần cùng tổ đội, cùng room, còn sống).
         const who = new Set<PlayerEnt>([p]);
-        for (const o of parties.matesInRoom(c.id, this.c.host)) {
+        for (const o of this.c.players.values()) {
           if (o !== p && !this.c.isDead(o) && this.c.canAssist(p, o) && Math.hypot(o.move.x - p.move.x, o.move.z - p.move.z) <= def.radius)
             who.add(o);
         }

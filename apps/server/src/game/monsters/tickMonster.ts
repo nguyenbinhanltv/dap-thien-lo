@@ -67,7 +67,7 @@ export function tickMonsterImpl(sys: MonsterSystem, m: MonEnt, dt: number): void
       let best: PlayerEnt | null = null;
       let bestD = def.aggro * def.aggro;
       for (const p of sys.c.players.values()) {
-        if (sys.c.isDead(p) || sys.c.soul.isScouting(p) || (m.owner && p.sid !== m.owner)) continue;
+        if (sys.c.isDead(p) || (m.owner && p.sid !== m.owner)) continue;
         const dx = p.move.x - m.s.x;
         const dz = p.move.z - m.s.z;
         const dy = p.move.y - m.s.y;
@@ -154,13 +154,13 @@ export function tickMonsterImpl(sys: MonsterSystem, m: MonEnt, dt: number): void
     }
   }
   let target = sys.c.players.get(m.target);
-  if (!target || sys.c.isDead(target) || sys.c.soul.isScouting(target)) {
+  if (!target || sys.c.isDead(target)) {
     // Chuyển sang kẻ gây sát thương nhiều nhất còn sống.
     target = undefined;
     let top = 0;
     for (const [sid, v] of m.threat) {
       const q = sys.c.players.get(sid);
-      if (q && !sys.c.isDead(q) && !sys.c.soul.isScouting(q) && v > top && Math.hypot(q.move.x - m.s.x, q.move.z - m.s.z) < 50) {
+      if (q && !sys.c.isDead(q) && v > top && Math.hypot(q.move.x - m.s.x, q.move.z - m.s.z) < 50) {
         top = v;
         target = q;
       }

@@ -5,7 +5,6 @@ import { StateView } from '@colyseus/schema';
 import {
   C,
   S,
-  TELE_PARTY_R,
   tribRoomNameOf,
   type TransferMsg,
   dungeonRoomName,
@@ -24,7 +23,6 @@ import { config } from '../config';
 import { Character } from '../game/character';
 import { MarkerSystem } from '../game/marker';
 import { practiceEnd } from '../game/practice';
-import { parties } from '../game/party';
 import { GameSim } from '../game/sim';
 import type { MonEnt, PlayerEnt, SimHost, SimOptions, TransferOpts } from '../game/entities';
 import { WorldState } from '../state';
@@ -59,14 +57,6 @@ export function onlineCount(): number {
 }
 
 export const activeRooms = new Set<GameRoom>();
-
-let partyTimer: ReturnType<typeof setInterval> | null = null;
-/** Đẩy trạng thái tổ đội (máu, linh lực) mỗi 500 ms, hết hạn lời mời, dọn người ngoại tuyến. */
-function ensurePartyTick(): void {
-  if (partyTimer) return;
-  partyTimer = setInterval(() => parties.tick(), 500);
-  partyTimer.unref();
-}
 
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -103,9 +93,6 @@ function uncorkAll(socks: Corkable[]): void {
     }
   }
 }
-
-/** Lệnh còn dùng được khi nguyên anh đang xuất khiếu (E3-K). */
-const SOUL_ALLOWED: ReadonlySet<string> = new Set([C.INPUT, C.SOUL, C.CHAT, C.SPIRIT, C.MARK, C.PARTY]);
 
 export abstract class GameRoom extends Room<WorldState> implements SimHost {
   sim!: GameSim;
@@ -144,8 +131,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
       this.onMessage(type, (client, msg) => {
         const p = this.sim.players.get(client.sessionId);
         if (!p || !this.sim.rateOk(p)) return;
-        // Nguyên anh đang xuất khiếu (E3-K): chỉ di chuyển, nhập lại, trò chuyện, thần thức, đánh dấu; mọi thao tác khác của thân xác bị chặn.
-        if (!SOUL_ALLOWED.has(type) && this.sim.soul.isScouting(p)) return;
         try {
           handler(p, msg);
         } catch (e) {
@@ -183,15 +168,7 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.CHAT, (p, m) => this.sim.onChat(p, m));
     on(C.GM, (p, m) => this.sim.onGm(p, m));
     on(C.RESPAWN, (p) => this.onRespawn(p));
-    on(C.PARTY, (p, m) => parties.command(p, m));
     on(C.PORTAL, (p) => this.onPortal(p));
-    // Phòng tập (profile `sandbox`) không có nguyên anh, phân thân, thần thức, Truyền Tống Trận.
-    if (!this.sim.sandbox) {
-      on(C.SPIRIT, (p, m) => this.sim.spirit.command(p, m));
-      on(C.SOUL, (p, m) => this.sim.soul.command(p, m));
-      on(C.CLONE, (p, m) => this.sim.onClone(p, m));
-      on(C.TELE, (p, m) => this.sim.tele.command(p, m));
-    }
     on(C.MARK, (p, m) => this.markers.command(p, m));
     // Bỏ qua message lạ thay vì báo lỗi.
     this.onMessage('*', () => {});
@@ -274,13 +251,8 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     if (prev) {
       const old = prev.room.clients.getById(prev.sid);
       const oldP = prev.room.sim.players.get(prev.sid);
-      if (oldP) parties.detach(oldP);
       prev.room.beforeRemove(prev.sid);
       if (oldP) {
-        prev.room.sim.tele.drop(oldP);
-        prev.room.sim.spirit.drop(oldP);
-        prev.room.sim.soul.drop(oldP);
-        prev.room.sim.clone.drop(oldP);
         prev.room.markers.drop(oldP);
       }
       prev.room.sim.removePlayer(prev.sid);
@@ -313,12 +285,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     this.aoi.update((sid) => (sid === p.sid ? client.view : this.clients.getById(sid)?.view));
     this.sim.sendBossTimers(p);
     online.set(auth.charId, { room: this, sid: client.sessionId });
-    parties.attach(p, this);
-    this.sim.tele.sendState(p);
-    this.sim.spirit.sendState(p);
-    this.sim.soul.sendState(p);
-    this.sim.clone.sendState(p);
-    ensurePartyTick();
     log.info(`[join] ${char.name} vào ${this.roomName} (${this.sim.players.size} người)`);
     this.afterJoin(p);
     // M1-10: ?god / ?at=<địa điểm>. Server kiểm quyền; tài khoản thật bị từ chối và được báo.
@@ -370,11 +336,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     const cur = online.get(p.char.id);
     if (cur && cur.room === this && cur.sid === sid) online.delete(p.char.id);
     this.beforeRemove(sid);
-    parties.detach(p);
-    this.sim.tele.drop(p);
-    this.sim.spirit.drop(p);
-    this.sim.soul.drop(p);
-    this.sim.clone.drop(p);
     this.markers.drop(p);
     this.aoi.detach(sid);
     this.sim.removePlayer(sid);
@@ -389,8 +350,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
 
   /** Lưu nhân vật rồi bảo client sang room của `level` (vé phải được cấp trước). */
   protected sendTransfer(p: PlayerEnt, level: string, options: Record<string, string> = {}): void {
-    this.sim.soul.drop(p);
-    this.sim.clone.drop(p);
     this.sim.savePlayer(p);
     p.client.send(S.TRANSFER, { room: roomNameOf(level), level, options } satisfies TransferMsg);
   }
@@ -417,15 +376,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     }
     tickets.issue(p.char.id, level, spawn);
     this.sendTransfer(p, level);
-    if (o.party && parties.partyOf(p.char.id)?.leader === p.char.id) {
-      for (const m of parties.matesInRoom(p.char.id, this)) {
-        if (m === p || m.char.id === p.char.id) continue;
-        if (Math.hypot(m.move.x - p.move.x, m.move.z - p.move.z) > TELE_PARTY_R || this.sim.leaveBlocker(m, o.combat)) continue;
-        if (lv.minLevel && m.char.level < lv.minLevel) continue;
-        tickets.issue(m.char.id, level, spawn);
-        this.sendTransfer(m, level);
-      }
-    }
     return true;
   }
 
@@ -442,7 +392,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
   override onDispose(): void {
     this.sim.saveAll();
     for (const p of this.sim.players.values()) {
-      parties.detach(p);
       const cur = online.get(p.char.id);
       if (cur && cur.room === this) online.delete(p.char.id);
     }

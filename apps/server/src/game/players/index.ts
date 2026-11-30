@@ -52,7 +52,6 @@ import { CombatSystem } from '../combat';
 import { MonsterSystem } from '../monsters';
 import { MethodRt } from '../method';
 import { SkillFlow } from '../skillflow';
-import { SoulSystem } from '../soul';
 import { log } from '../../log';
 
 const INPUT_BUDGET_MAX = 0.3;
@@ -75,7 +74,6 @@ export interface PlayerCtx {
   sendCd(p: PlayerEnt): void;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
   setMeditating(p: PlayerEnt, on: boolean): void;
-  readonly soul: SoulSystem;
   readonly state: WorldState;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   readonly terrain: Terrain;
@@ -191,8 +189,7 @@ export class PlayerSystem {
   savePlayer(p: PlayerEnt): void {
     const c = p.char;
     if (this.c.opts.persistPosition) {
-      // Đang xuất khiếu thám thính: lưu chỗ thân xác, không phải chỗ nguyên anh (có thể trong tường/giữa không).
-      const at = this.c.soul.bodyOf(p) ?? p.move;
+      const at = p.move;
       c.x = at.x;
       c.y = at.y;
       c.z = at.z;
@@ -299,7 +296,7 @@ export class PlayerSystem {
     if (!hitReactCfg.enabled) return;
     const r = playerReaction(tier);
     if (r.staggerMs <= 0 && r.knockM <= 0) return;
-    if (this.c.isDead(p) || p.move.flying || this.c.soul.isScouting(p)) return;
+    if (this.c.isDead(p) || p.move.flying) return;
     if (this.c.now < p.staggerOkAt) return;
     p.staggerUntil = this.c.now + r.staggerMs;
     p.staggerOkAt = p.staggerUntil + PLAYER_STAGGER_GAP_MS;
@@ -326,7 +323,7 @@ export class PlayerSystem {
   }
 
   canFly(p: PlayerEnt): boolean {
-    return !this.c.isDead(p) && (this.c.soul.isScouting(p) || canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z));
+    return !this.c.isDead(p) && (canFlyAt(p.char.level, p.char.mp, p.move.x, p.move.y, p.move.z));
   }
 
   applyInput(p: PlayerEnt, inp: MoveInput): void {
@@ -340,7 +337,6 @@ export class PlayerSystem {
     const wasFlying = p.move.flying;
     const px = p.move.x;
     const pz = p.move.z;
-    const ghost = this.c.soul.ghostOf(p);
     stepMove(p.move, inp, {
       canFly,
       frozen: dead || this.c.now < p.staggerUntil,
@@ -349,9 +345,8 @@ export class PlayerSystem {
       collision: collisionOf(this.c.level),
       bound: caveBoundOf(this.c.level),
       sky: skyFlightUnlocked(p.char.level),
-      ghost,
     });
-    if ((inp.f & IN_FLY) !== 0 && !canFly && !dead && !ghost) {
+    if ((inp.f & IN_FLY) !== 0 && !canFly && !dead) {
       if (p.char.level < FLY_UNLOCK_LEVEL) this.c.warn(p, 'sys.fly_locked', { realm: realmName(FLY_UNLOCK_LEVEL) });
       else if (wasFlying) this.c.sys(p, 'sys.fly_no_mp', undefined, 'bad');
     }
@@ -384,7 +379,7 @@ export class PlayerSystem {
     if (p.s.fl & PF_STAGGER && this.c.now >= p.staggerUntil) this.c.setFlag(p, PF_STAGGER, false);
     const dead = this.c.isDead(p);
     if (!dead) {
-      if (p.move.flying && !this.c.soul.isScouting(p) && !freeFlight(c.level, p.move.x, p.move.y, p.move.z)) {
+      if (p.move.flying && !freeFlight(c.level, p.move.x, p.move.y, p.move.z)) {
         c.mp -= FLY_MP_PER_SEC * dt;
         if (c.mp < 0) c.mp = 0;
       }
