@@ -93,3 +93,29 @@ describe('authenticate: Google + danh sách mời', () => {
     expect(r.accountId).toBeGreaterThan(0);
   });
 });
+
+describe('productionIssues (Q5)', () => {
+  it('dev/test không có lỗi', async () => {
+    const { productionIssues } = await import('./config');
+    expect(productionIssues({ NODE_ENV: 'development' })).toEqual({ errors: [], warnings: [] });
+    expect(productionIssues({}).errors).toEqual([]);
+  });
+  it('production thiếu IDLE_PVP_SECRET hoặc GOOGLE_CLIENT_ID → lỗi chặn', async () => {
+    const { productionIssues } = await import('./config');
+    const r = productionIssues({ NODE_ENV: 'production' });
+    expect(r.errors.some((e) => e.includes('IDLE_PVP_SECRET'))).toBe(true);
+    expect(r.errors.some((e) => e.includes('GOOGLE_CLIENT_ID'))).toBe(true);
+  });
+  it('secret ngắn bị từ chối; đủ dài + Google thì sạch', async () => {
+    const { productionIssues } = await import('./config');
+    expect(productionIssues({ NODE_ENV: 'production', GOOGLE_CLIENT_ID: 'x', IDLE_PVP_SECRET: 'abc' }).errors).toHaveLength(1);
+    const ok = productionIssues({ NODE_ENV: 'production', GOOGLE_CLIENT_ID: 'x', IDLE_PVP_SECRET: 'a'.repeat(32), TRUST_PROXY: '1' });
+    expect(ok).toEqual({ errors: [], warnings: [] });
+  });
+  it('IDLE_ENABLED=0 không cần secret; cờ nguy hiểm sinh cảnh báo', async () => {
+    const { productionIssues } = await import('./config');
+    const r = productionIssues({ NODE_ENV: 'production', GOOGLE_CLIENT_ID: 'x', IDLE_ENABLED: '0', OPEN_INVITE: '1', AUTH_DEV_BYPASS: '1', TRUST_PROXY: '1' });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.length).toBe(2);
+  });
+});
