@@ -147,6 +147,7 @@ export class IdleStage {
     this.director = new Director(FLAGS.idleCamTop ? DIRECTOR_TOP : DIRECTOR_DEFAULT, home);
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
+    this.preloadFoes();
     this.lastPve = run;
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     LEGACY_FX_SKIP.add('skl_phi_kiem');
@@ -235,12 +236,23 @@ export class IdleStage {
     this.tickAt.clear();
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     this.player = new ReplayPlayer(run.result.events, run.cfg);
+    this.preloadFoes();
     this.player.speed = this.speed;
     this.combo = 0;
     this.gap = 0;
     this.view.monsters.clear();
     this.ov.hideBanner();
     if (run.pvp) this.ov.show(t('idle.banner.round', { n: run.pvp.round + 1, max: run.pvp.rounds }), 'wave', run.pvp.ghost ? t('idle.arena.ghost') : run.pvp.oppName);
+  }
+
+  /** Nạp trước skin của mọi loại địch trong trận (kể cả đợt sau và Ải Chủ) để chúng không hiện bằng model khối tạm. */
+  private preloadFoes(): void {
+    const seen = new Set<string>();
+    for (const e of this.player.ents) {
+      if (e.side !== 'B' || seen.has(e.id)) continue;
+      seen.add(e.id);
+      this.eng.ents.preloadMonster(e.id);
+    }
   }
 
   /** Phát một trận Luận Đạo (các lượt nối nhau) ngay lên sân khấu. */

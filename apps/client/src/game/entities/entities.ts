@@ -522,7 +522,9 @@ export class EntityManager {
         v.model.root.position.y -= bd * v.model.height * 1.2;
         hidden = bd >= 0.98;
       }
-      v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden;
+      // Thủy Mặc: model khối tạm (lúc skin còn nạp) là một cục low-poly màu, lạc hẳn khỏi tranh mực → ẩn tới khi skin về (lúc đó mực tụ từ chân lên như một lần vào sân).
+      // Skin nạp hỏng thì `pending` trả false nên model khối vẫn hiện làm đường lùi.
+      v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden && !(FLAGS.tmActor && v.skinPending);
       // Quái Thủy Mặc: tham số tan/vào của shader mực (vật liệu đọc `userData.tmInk` từ root).
       if (FLAGS.tmActor) {
         const ink = (v.model.root.userData.tmInk ??= { d: TM_DISSOLVE_MAX, y: 0, h: 1.5, age: 0 }) as TmInkState;
@@ -760,6 +762,12 @@ export class EntityManager {
       }
       e.model.setView({ dist: e.local ? 0 : e.d, inView: e.local || e.inView, allowLod0: allow, self: e.local, minLod });
     }
+  }
+
+  /** Báo trước loại quái sắp ra sân (sân khấu idle biết cả trận từ đầu): skin nạp lười bắt đầu tải ngay, tới lúc quái xuất hiện thường đã có model thật. */
+  preloadMonster(type: string): void {
+    const def = MONSTER.get(type);
+    if (def) this.skins.pending(def);
   }
 
   /** Nhờ renderer biên dịch trước skin quái vừa nạp (T5). */

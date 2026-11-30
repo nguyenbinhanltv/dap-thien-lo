@@ -5,7 +5,7 @@
 //   T3 hạng: thường = mực xám; tinh anh = đường kim tuyến mảnh ở rìa; Ải Chủ = bóng mực đậm + loang.
 //   T4 vào/chết: xuất hiện = mực loang tụ từ chân lên; chết = tan giấy từ đỉnh xuống, rìa mực đậm + kim tuyến (`paperErode`).
 // Tham số theo vật nằm ở `root.userData.tmInk` (`TmInkState`, game/entities đặt mỗi khung); shader đọc ngược cây cha nên vật liệu dùng chung vẫn có giá trị riêng.
-import { float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, screenCoordinate, smoothstep, step, time, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
+import { diffuseColor, float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, screenCoordinate, smoothstep, step, time, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { vnoise } from '../../vfx/common';
 import { THUYMAC } from './env';
@@ -41,6 +41,13 @@ export const TM_INK_LO = 0.16;
 export const TM_INK_HI = 1.0;
 export const TM_INK_GAIN = 0.98;
 export const TM_INK_SOFT = 0.05;
+/**
+ * Hình khối theo ÁNH SÁNG (không theo màu lông): tỉ lệ sáng/màu gốc trong [LO, HI] → 0..1, rồi kéo độ sáng về phía giấy tối đa GAIN lần phần còn thiếu.
+ * Không có nó thì quái lông tối (sói, quạ) rơi hết vào bậc mực thành một mảng đen đặc; có nó thì mặt đón sáng lên bậc xám lục/loang, mặt khuất vẫn là mực.
+ */
+export const TM_FORM_LO = 0.7;
+export const TM_FORM_HI = 1.25;
+export const TM_FORM_GAIN = 0.52;
 /** Mực đậm hơn cho Ải Chủ (trừ vào thang sáng). */
 export const TM_RANK_SHIFT: Readonly<Record<TmRank, number>> = { normal: 0, elite: 0.02, boss: 0.12 };
 
@@ -75,6 +82,13 @@ export function tmInkBand(t: number): number {
     return x * x * (3 - 2 * x);
   };
   return s(TM_INK_EDGES[0]) + s(TM_INK_EDGES[1]) + s(TM_INK_EDGES[2]);
+}
+
+/** Độ sáng trên thang mực (0..1, trước nhiễu và dịch hạng) từ độ sáng texture `tex` và hình khối theo ánh sáng `form` (0..1): cùng công thức shader. */
+export function tmInkTone(tex: number, form: number): number {
+  const t0 = tex + (1 - tex) * sat01(form) * TM_FORM_GAIN;
+  const x = sat01((t0 - 0.12) / 0.76);
+  return x * x * (3 - 2 * x);
 }
 
 // ---------- shader ----------
@@ -138,7 +152,9 @@ export function toonBandsInk(m: THREE.MeshStandardNodeMaterial, opts: { elem?: s
   const u = uv();
   const lit = output.rgb;
   // sRGB gần đúng, kéo dải: texture sói tối nên đẩy sáng nhẹ để có đủ bậc giữa.
-  const t0 = luminance(lit).max(0).pow(0.45).sub(TM_INK_LO).div(TM_INK_HI - TM_INK_LO).clamp(0, 1).mul(TM_INK_GAIN);
+  const tex = luminance(lit).max(0).pow(0.45).sub(TM_INK_LO).div(TM_INK_HI - TM_INK_LO).clamp(0, 1).mul(TM_INK_GAIN);
+  const form = smoothstep(TM_FORM_LO, TM_FORM_HI, luminance(lit).div(luminance(diffuseColor.rgb).max(0.02)));
+  const t0 = tex.add(float(1).sub(tex).mul(form).mul(TM_FORM_GAIN));
   const brush = vnoise(u.mul(18)).mul(0.6).add(vnoise(u.mul(53)).mul(0.4));
   const grain = vnoise(screenCoordinate.xy.mul(0.9));
   const t1 = smoothstep(0.12, 0.88, t0); // đường cong S: đẩy tối về mực, sáng về giấy, ít trung gian
