@@ -19,10 +19,11 @@ describe('stageDress: phần phòng được dựng hình theo chế độ', () 
     expect(d.structs.some((s) => s.id.startsWith('dam_'))).toBe(false);
   });
 
-  it('sân khấu trận giữ vật cảnh (bục Ải Chủ, cổng, đèn đá, tùng, đá) và tường bao', () => {
+  it('sân khấu trận giữ vật cảnh (bục Ải Chủ, cổng, đèn đá, tùng, đá); không còn tường bao (dải xa là sương và núi mực của phông)', () => {
     const d = stageDress(false);
     const ids = new Set(d.props.map((p) => p.id));
     for (const id of ['sbx_prop_buc_boss_v01', 'sbx_prop_cong_v01', 'sbx_prop_den_da_v01', 'sbx_prop_tung_v01', 'sbx_prop_da_cum_v01']) expect(ids.has(id), id).toBe(true);
-    expect(d.structs.filter((s) => s.id.startsWith('tuong')).length).toBe(stageDress(true).structs.filter((s) => s.id.startsWith('tuong')).length);
+    expect(d.structs.filter((s) => s.id.startsWith('tuong')).length).toBe(0);
+    expect(stageDress(true).structs.filter((s) => s.id.startsWith('tuong')).length).toBe(4);
   });
 });

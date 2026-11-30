@@ -7,12 +7,13 @@ import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
 import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
 import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
-import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
+import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
@@ -143,7 +144,7 @@ export class IdleStage {
     private run: IdleRun,
   ) {
     const home = allyHome(run.kind, 0);
-    this.director = new Director(undefined, home);
+    this.director = new Director(FLAGS.idleCamTop ? DIRECTOR_TOP : DIRECTOR_DEFAULT, home);
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.lastPve = run;
