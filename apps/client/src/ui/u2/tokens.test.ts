@@ -20,6 +20,8 @@ const MIGRATED = [
   'upgrade.css',
   'character/hoatruc.css',
   'lab/v2/labv2.css',
+  'u2/tm/tm.css',
+  'idle/kit.css',
 ];
 
 describe('u2 token', () => {
