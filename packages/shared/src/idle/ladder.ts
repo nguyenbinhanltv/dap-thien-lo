@@ -180,6 +180,8 @@ export interface IdleBadges {
   forge: boolean;
   /** Có báo cáo Thu Hoạch chưa nhận. */
   harvest: boolean;
+  /** Số rương Nhật Khóa/Tuần Khóa nhận được (P7-1). */
+  quest?: number;
 }
 
 export function canUpgradeMeridian(st: Pick<IdleCharState, 'level' | 'km' | 'linhThach'>): boolean {

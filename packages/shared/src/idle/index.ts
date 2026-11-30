@@ -12,3 +12,4 @@ export * from './protocol';
 export * from './pvp';
 export * from './tower';
 export * from './ladder';
+export * from './quest';

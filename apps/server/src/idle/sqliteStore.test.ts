@@ -244,3 +244,49 @@ describe('IdleService + SQLite', () => {
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
 });
+
+describe('Nhật Khóa / Tuần Khóa + SQLite (P7-1)', () => {
+  it('sự kiện km cộng tiến độ; nhận rương ghi Tín Vật + Linh Thạch vào DB, sổ cái khớp, không nhận hai lần', async () => {
+    const { questPick, questDayOf, questWeekOf } = await import('@dtl/shared');
+    const { sqlite, mk, svc, now } = setup();
+    const id = mk('q');
+    svc.join(id);
+    expect(svc.view(id)?.quest?.daily.quests).toHaveLength(3);
+    // Đặt tiến độ đủ cho cả 3 nhiệm vụ ngày (như đã chơi đủ), qua đúng đường lưu của store.
+    const day = questDayOf(now());
+    const prog = Object.fromEntries(questPick('daily', day, id, 1).map((q) => [q.id, q.target]));
+    const meta = JSON.parse(row(sqlite, id).idle_state) as Record<string, unknown>;
+    meta.quest = { day, week: questWeekOf(now()), d: prog, w: {}, dc: [], wc: [] };
+    sqlite.prepare('UPDATE characters SET idle_state = ? WHERE id = ?').run(JSON.stringify(meta), id);
+    svc.reload(id);
+    const v = svc.view(id)!;
+    expect(v.quest!.daily.points).toBe(60);
+    expect(v.badges?.quest).toBe(3);
+    let rid = 1;
+    for (const tier of [1, 2, 3]) expect(svc.handle(id, { t: IDLE_C.QUEST_CLAIM, reqId: rid++, kind: 'daily', tier }).res?.ok).toBe(true);
+    expect(svc.handle(id, { t: IDLE_C.QUEST_CLAIM, reqId: rid++, kind: 'daily', tier: 1 }).res).toMatchObject({ ok: false, err: 'q_claimed' });
+    expect(svc.handle(id, { t: IDLE_C.QUEST_CLAIM, reqId: rid++, kind: 'weekly', tier: 1 }).res).toMatchObject({ ok: false, err: 'q_unmet' });
+    const tin = sqlite.prepare("SELECT qty FROM materials WHERE char_id = ? AND mat_id = 'tin_vat'").get(id) as { qty: number };
+    expect(tin.qty).toBe(4);
+    expect(svc.view(id)?.bag?.tin_vat).toBe(4);
+    expect(svc.view(id)?.tickets).toBe(1);
+    expect(auditLedger(sqlite).problems).toEqual([]);
+    // Nạp lại từ DB: rương đã nhận vẫn còn.
+    svc.reload(id);
+    expect(svc.view(id)?.quest?.daily.chests.every((c) => c.claimed)).toBe(true);
+  });
+
+  it('nâng Kinh Mạch cộng tiến độ nhiệm vụ km (sự kiện từ server)', async () => {
+    const { questPick, questDayOf } = await import('@dtl/shared');
+    const { sqlite, mk, svc, now } = setup();
+    const id = mk('k');
+    svc.join(id);
+    const day = questDayOf(now());
+    if (!questPick('daily', day, id, 1).some((q) => q.event === 'km')) return; // bộ ngày này không có nhiệm vụ km
+    sqlite.prepare('UPDATE characters SET gold = 100000 WHERE id = ?').run(id);
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, 'gold', '', 100000, 'test', 'test-gold', ?)").run(id, now());
+    svc.reload(id);
+    expect(svc.handle(id, { t: IDLE_C.KM, reqId: 1, line: 'cong', count: 3 }).res?.ok).toBe(true);
+    expect(svc.view(id)?.quest?.daily.quests.find((q) => q.event === 'km')?.progress).toBeGreaterThanOrEqual(3);
+  });
+});

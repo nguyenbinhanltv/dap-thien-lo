@@ -5,6 +5,7 @@ import { TACTIC_COND_KINDS, TACTIC_SLOTS, type IdleTacticCond, type IdleTacticRu
 import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './simtypes';
 import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
 import type { IdleBadges, IdleTabLocks } from './ladder';
+import type { IdleQuestView, QuestKind } from './quest';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -43,6 +44,8 @@ export const IDLE_C = {
   SCAN: 'idle.scan',
   /** Đánh dấu đã xem (tắt chấm báo): hiện chỉ `bp` = mọi Đồ Phổ đang mở. */
   SEEN: 'idle.seen',
+  /** Nhận rương Nhật Khóa/Tuần Khóa (`kind`, bậc `tier` 1..3). */
+  QUEST_CLAIM: 'idle.quest.claim',
 } as const;
 
 /** Tin server → client. */
@@ -77,6 +80,9 @@ export type IdleErr =
   | 'ms_bad'
   | 'not_done'
   | 'ticket'
+  | 'q_bad'
+  | 'q_claimed'
+  | 'q_unmet'
   | 'internal';
 
 export interface IdleViewState {
@@ -115,6 +121,10 @@ export interface IdleViewState {
   /** Khóa tab (server là nguồn sự thật) và chấm báo. */
   locks?: IdleTabLocks;
   badges?: IdleBadges;
+  /** Nguyên liệu "túi": Tín Vật, Đạo Bài, Dược Liệu, đan… (id → số lượng). */
+  bag?: Record<string, number>;
+  /** Nhật Khóa / Tuần Khóa (P7-1). */
+  quest?: IdleQuestView;
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
   /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
@@ -195,7 +205,8 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.MILESTONE; reqId: number; stage: string; tier: number }
   | { t: typeof IDLE_C.AUTO; reqId: number; on: boolean }
   | { t: typeof IDLE_C.SCAN; reqId: number; boss: string }
-  | { t: typeof IDLE_C.SEEN; reqId: number; what: 'bp' };
+  | { t: typeof IDLE_C.SEEN; reqId: number; what: 'bp' }
+  | { t: typeof IDLE_C.QUEST_CLAIM; reqId: number; kind: QuestKind; tier: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -278,6 +289,9 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.SCAN:
       if (!isId(payload.boss)) return null;
       return { t: type, reqId, boss: payload.boss };
+    case IDLE_C.QUEST_CLAIM:
+      if ((payload.kind !== 'daily' && payload.kind !== 'weekly') || !isInt(payload.tier, 1, 3)) return null;
+      return { t: type, reqId, kind: payload.kind, tier: payload.tier };
     case IDLE_C.SEEN:
       if (payload.what !== 'bp') return null;
       return { t: type, reqId, what: 'bp' };

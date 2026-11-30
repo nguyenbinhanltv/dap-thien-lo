@@ -3,7 +3,7 @@
 // Ánh xạ: level/xp/gold = cấp/Tu Vi/Linh Thạch; materials `kt_*` = Khoáng; blueprints.shards; stage_progress.best; boss_clears;
 // farm_stage = "<Ải>:<Tầng>"; kinh_mach, tactics = JSON; `idle_state` = JSON { seq, lastReq, items } (trang bị đang mặc + bộ đếm).
 import type Database from 'better-sqlite3';
-import { IDLE_GEAR_SLOTS, SCAN_TICKET_ID, idleXpNeed, newCharState, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
+import { IDLE_GEAR_SLOTS, SCAN_TICKET_ID, isBagMat, idleXpNeed, newCharState, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
 import { applyIdleDelta, type IdleDelta } from '../idledb/store';
 import type { IdleCommit, IdleStore } from './store';
 
@@ -27,6 +27,8 @@ interface Meta {
   auto?: IdleCharState['auto'];
   claimed?: string[];
   bpSeen?: string[];
+  /** P7-1: Nhật Khóa / Tuần Khóa. */
+  quest?: IdleCharState['quest'];
 }
 
 const parse = <T>(s: string, d: T): T => {
@@ -112,9 +114,11 @@ export class SqliteIdleStore implements IdleStore {
     const base = newCharState(r.path || 'kiem_tu', r.last_settle_ts);
     const ores: Record<string, number> = {};
     let tickets = 0;
+    const bag: Record<string, number> = {};
     for (const m of this.sqlite.prepare('SELECT mat_id, qty FROM materials WHERE char_id = ?').all(charId) as { mat_id: string; qty: number }[]) {
       if (m.mat_id.startsWith(ORE_PREFIX)) ores[m.mat_id] = m.qty;
       else if (m.mat_id === TICKET_ID) tickets = m.qty;
+      else if (isBagMat(m.mat_id) && m.qty > 0) bag[m.mat_id] = m.qty;
     }
     const shards: Record<string, number> = {};
     for (const b of this.sqlite.prepare('SELECT bp_id, shards FROM blueprints WHERE char_id = ?').all(charId) as { bp_id: string; shards: number }[]) shards[b.bp_id] = b.shards;
@@ -146,6 +150,8 @@ export class SqliteIdleStore implements IdleStore {
       ...(meta.auto ? { auto: meta.auto } : {}),
       ...(meta.claimed?.length ? { claimed: meta.claimed } : {}),
       ...(tickets ? { tickets } : {}),
+      ...(Object.keys(bag).length ? { bag } : {}),
+      ...(meta.quest ? { quest: meta.quest } : {}),
       ...(meta.bpSeen?.length ? { bpSeen: meta.bpSeen } : {}),
       ...(tw ? { tower: { season: tw.season, floor: tw.season_best, allTime: tw.best } } : {}),
       farm: stage && Number(tier) >= 1 ? { stage, tier: Number(tier), batch: 0 } : null,
@@ -154,7 +160,7 @@ export class SqliteIdleStore implements IdleStore {
   }
 
   private metaJson(s: IdleCharState): string {
-    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}) } satisfies Meta);
+    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}), ...(s.quest ? { quest: s.quest } : {}) } satisfies Meta);
   }
 
   /** Suy ra `IdleDelta` từ chênh lệch hai trạng thái (mọi số nguyên; `applyIdleDelta` kiểm không âm). */
@@ -168,6 +174,10 @@ export class SqliteIdleStore implements IdleStore {
     }
     const dt = (b.tickets ?? 0) - (a.tickets ?? 0);
     if (dt) mats[TICKET_ID] = dt;
+    for (const k of new Set([...Object.keys(a.bag ?? {}), ...Object.keys(b.bag ?? {})])) {
+      const x = (b.bag?.[k] ?? 0) - (a.bag?.[k] ?? 0);
+      if (x) mats[k] = x;
+    }
     if (Object.keys(mats).length) d.mats = mats;
     const shards: Record<string, number> = {};
     for (const k of new Set([...Object.keys(a.shards), ...Object.keys(b.shards)])) {
