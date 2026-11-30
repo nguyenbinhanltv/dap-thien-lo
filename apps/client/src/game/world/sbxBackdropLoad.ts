@@ -18,7 +18,9 @@ export async function loadSbxBackdrops(renderer: THREE.WebGPURenderer): Promise<
         try {
           const tex = await ktx2.loadAsync(`${assetBaseUrl()}sbx/${id}.ktx2`);
           tex.colorSpace = THREE.SRGBColorSpace;
-          tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+          // Lặp gương theo chiều ngang: phòng tập lấy mẫu u trong 0..1 (không đổi gì), sân khấu trận lặp ảnh vài lần mà mép vẫn khớp.
+          tex.wrapS = THREE.MirroredRepeatWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
           tex.minFilter = tex.mipmaps?.length ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
           tex.magFilter = THREE.LinearFilter;
           setSbxBackdropTexture(id, tex);

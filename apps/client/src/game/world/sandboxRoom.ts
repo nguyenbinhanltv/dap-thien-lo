@@ -242,7 +242,7 @@ const LAB_PROPS: ReadonlySet<string> = new Set(['sbx_prop_tru_do_v01', 'sbx_prop
 /**
  * Phần của phòng được dựng HÌNH theo chế độ. `lab` (Sandbox, `?game=sandbox`): đủ mọi khu, dấu điểm đứng, đạo cụ đo. Không `lab` (sân khấu trận của game idle):
  * chỉ còn vòng sàn đấu, bục Ải Chủ, bục Luận Đạo và vật cảnh; bỏ ranh khu phòng tập, dấu điểm gọi quái/chỗ đứng, tấm nền mẫu, trụ thước, cọc tập, tường hố đám đông
- * (mặt giấy trống để mực dồn vào người đánh). Chỉ là hình: va chạm và điểm gọi quái vẫn theo `@dtl/shared`.
+ * (mặt giấy trống để mực dồn vào người đánh) và tường bao (ngoài mép sân là gờ thấp, sương và núi mực của phông `stage`). Chỉ là hình: va chạm và điểm gọi quái vẫn theo `@dtl/shared`.
  */
 export function stageDress(lab: boolean): { zones: readonly Dv2Zone[]; props: readonly Dv2Prop[]; structs: readonly Dv2Struct[]; marks: boolean } {
   const structs = STAGE_STRUCTS.filter((s) => !s.id.includes('#') && !s.id.startsWith('cong_'));
@@ -250,7 +250,7 @@ export function stageDress(lab: boolean): { zones: readonly Dv2Zone[]; props: re
   return {
     zones: STAGE_ZONES.filter((z) => !LAB_ZONES.has(z.id)),
     props: STAGE_PROPS.filter((p) => !LAB_PROPS.has(p.id)),
-    structs: structs.filter((s) => !s.id.startsWith('dam_')),
+    structs: structs.filter((s) => !s.id.startsWith('dam_') && !s.id.startsWith('tuong')),
     marks: false,
   };
 }
@@ -436,6 +436,8 @@ export class SandboxRoom {
       const vis = s.id === 'tuong_nam' ? 1.2 / 4 : s.id.startsWith('tuong') ? 2.4 / 4 : 1;
       return structGeometry(s, this.inp.heightAt(s.x, s.z), structColor(s.id), vis);
     });
+    // Sân khấu trận không có khối dựng nào (tường và hố đám đông chỉ thuộc phòng tập).
+    if (!geos.length) return;
     const merged = mergeGeometries(geos, false)!;
     for (const g of geos) g.dispose();
     this.addColored(merged, 'dien-vo-v2-structs');
@@ -621,7 +623,7 @@ export class SandboxRoom {
     if (!this.tmMat) {
       const paper = paperTexture();
       this.tmMat = thuyMacFloorMaterial(this.tex, paper, THUYMAC.glow);
-      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, STAGE_HALF);
+      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, STAGE_HALF, this.dress.marks ? 'lab' : 'stage');
       this.group.add(this.tmBackdrop.group);
       this.disposables.push(paper, this.tmMat, this.tmBackdrop);
     }
