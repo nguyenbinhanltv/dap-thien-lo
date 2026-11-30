@@ -25,7 +25,9 @@ export class InkPools {
     // Mỗi đốm một hạt giống khác nhau theo chỉ số thể.
     const seed = float(instanceIndex).mul(7.31);
     const r = c.length().add(vnoise(u.mul(5).add(vec2(seed, seed.mul(0.7)))).sub(0.5).mul(0.75));
-    const body = float(1).sub(smoothstep(0.5, 0.82, r));
+    // Nhiễu có thể đẩy mép đốm ra ngoài tấm vuông (r < 0,82 ngay tại cạnh) → đốm bị cắt thành cạnh thẳng. Ép tắt dần trong vòng tròn nội tiếp.
+    const inside = float(1).sub(smoothstep(0.74, 0.98, c.length()));
+    const body = float(1).sub(smoothstep(0.5, 0.82, r)).mul(inside);
     const drops = step(0.8, vnoise(u.mul(11).add(seed))).mul(float(1).sub(smoothstep(0.7, 1, c.length()))).mul(0.5);
     mat.colorNode = vec3(...new THREE.Color(TM_INK_COLOR).toArray());
     mat.opacityNode = body.add(drops).clamp(0, 1).mul(0.5);
@@ -44,8 +46,10 @@ export class InkPools {
   /** Thêm một đốm tại (x, y mặt đất, z) bán kính `r` (m). Vượt trần thì bỏ. */
   add(x: number, y: number, z: number, r: number, yaw: number): void {
     if (this.n >= INK_POOL_MAX) return;
-    this.p.set(x, y + 0.04, z);
-    this.s.set(r * 2, r * 2, 1);
+    // Sàn Đài Thí Luyện nằm trên mặt đất 0,05 m (`LIFT` ở sandboxRoom.ts): đốm phải cao hơn thế, không thì bị tam giác sàn cắt thành mảng cạnh thẳng.
+    this.p.set(x, y + 0.09, z);
+    // Tấm rộng hơn 2r một chút: phần tắt dần ở mép (xem `inside`) không ăn vào cỡ đốm nhìn thấy.
+    this.s.set(r * 2.3, r * 2.3, 1);
     this.m.compose(this.p, this.q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yaw)), this.s);
     this.mesh.setMatrixAt(this.n++, this.m);
   }
