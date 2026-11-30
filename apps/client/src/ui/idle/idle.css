@@ -364,8 +364,16 @@
 .idle-tactics li[data-ult='1'] {
   margin-left: 0;
 }
+.idle-head {
+  flex-wrap: wrap;
+}
 .idle-head > div:first-child {
+  /* tên cảnh giới dài không xuống dòng: cả cụm Linh Thạch/Lực chiến xuống hàng riêng */
   min-width: 0;
+  white-space: nowrap;
+}
+.idle-linkbar {
+  margin: 0;
 }
 .idle-head-res {
   flex: none;

@@ -1359,6 +1359,8 @@ export class Game {
 
   send(type: string, msg?: unknown): void {
     if (this.leaving) return;
+    // socket đã đóng (đang chờ nối lại): không gửi để khỏi spam `WebSocket is already in CLOSING or CLOSED state`
+    if (this.room.connection && !this.room.connection.isOpen) return;
     this.labTrace?.send(type, msg, performance.now());
     // Phòng thử: ping giả trễ nửa chiều đi (nửa còn lại ở chiều về, xem `bindRoom`). Tin bị giữ mà phòng đã đổi/đang rời thì bỏ.
     const lag = this.debugOk ? this.fakePing / 2 : 0;

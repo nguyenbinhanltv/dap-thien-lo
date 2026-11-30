@@ -72,6 +72,10 @@ export interface IdleServiceDeps {
   beforeLoad?: (charId: number, now: number) => void;
   /** Bảng Tháp của mùa (SQLite): `{charId, name, floor}` giảm dần theo tầng. Không có thì bảng rỗng. */
   towerBoard?: (season: number, limit: number) => { charId: number; name: string; floor: number }[];
+  /** Bật lệnh GM idle (`IDLE_DEV_GM`, dev/QA; không bao giờ ở production). */
+  devGm?: boolean;
+  /** Lệnh GM `pvp`: đặt Đạo Vị `rating` và làm mới lượt trong ngày của nhân vật (cần SQLite). */
+  devPvp?: (charId: number, rating: number) => boolean;
 }
 
 export interface IdleOutput {
@@ -374,6 +378,39 @@ export class IdleService {
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
         return none(ok(rid));
+      case IDLE_C.GM: {
+        if (!this.deps.devGm) return none(fail(rid, 'gm_off'));
+        const next = structuredClone(s.st);
+        const before = snapshot(next);
+        next.lastReq = rid;
+        switch (msg.cmd) {
+          case 'level':
+            if (msg.n < 1 || msg.n > 47) return none(fail(rid, 'bad_msg'));
+            next.level = msg.n;
+            next.tuVi = 0;
+            break;
+          case 'gold':
+            next.linhThach += msg.n;
+            break;
+          case 'ore': {
+            if (!msg.id || !this.deps.data.ores.some((o) => o.id === msg.id)) return none(fail(rid, 'bad_msg'));
+            next.ores[msg.id] = (next.ores[msg.id] ?? 0) + msg.n;
+            break;
+          }
+          case 'tower': {
+            if (msg.n > TOWER_MAX_FLOOR) return none(fail(rid, 'bad_msg'));
+            next.tower = { season: towerSeasonOf(this.now()), floor: msg.n, allTime: Math.max(msg.n, next.tower?.allTime ?? 0) };
+            break;
+          }
+          case 'pvp':
+            if (!this.deps.devPvp?.(s.charId, msg.n)) return none(fail(rid, 'internal'));
+            return none(ok(rid), true);
+        }
+        const d = diff(before, snapshot(next));
+        if (!this.apply(s, 'gm', next, d.ledger)) return none(fail(rid, 'internal'));
+        s.tower = null;
+        return none(ok(rid), true);
+      }
       case IDLE_C.TOWER_BOARD: {
         const season = towerSeasonOf(this.now());
         const rows = this.deps.towerBoard?.(season, TOWER_BOARD_SIZE) ?? [];
@@ -546,6 +583,8 @@ export class IdleService {
     next.lastReq = rid;
     if (r.winner === 'A') {
       next.bossDone.push(def.id);
+      // Đang cày chính Ải này thì giữ Tầng cao nhất đã thắng (không rơi về Tầng 1 sau khi hạ Ải Chủ).
+      if (next.farm && next.farm.stage === stage.id) next.farm.tier = Math.max(next.farm.tier, Math.min(stage.tiers, next.best[stage.id] ?? 0));
       applyReward(next, ITEM_SYS, def.firstClear, 1, 1, makeRng(this.seedOf('eco', s.charId, s.st.seq)), ORE_BY_REALM);
       levelUp(next, this.gates);
     }

@@ -202,7 +202,7 @@ Cơ chế chiêu mô phỏng được (mục 5): `damage`, `aoe`, `line`, `dash`
 
 **Đạp Thiên Tháp** (`packages/shared/src/idle/tower.ts`, server `IdleService.runTower`): vào từ cấp 16; mỗi tầng một đợt (tầng 5 tinh anh, tầng 10 Ải Chủ), HP/MP mang sang, thua thì dừng lượt, trần 300 tầng; thang địch lấy các Ải từ Trúc Cơ, hết thang thì tăng `growth`; thưởng một lần cho mỗi tầng mỗi mùa; không giới hạn lượt/ngày (giãn cách 2,5 s); thưởng mùa tự chốt khi sang mùa mới (`towerSeasonReward`); bảng cả nhóm `idle.tower.board`.
 
-**Cân bằng Luận Đạo giữa các hướng** (`pnpm idle:pvp`, `packages/content/src/idlePvp.ts`): mô phỏng ma trận 9×9 ngang lực chiến; hệ số PvP `PVP_PATH_SCALE[hướng][mốc cấp][mốc trang bị]` nhân HP và ATK của build khi vào trận Luận Đạo (`pvpBuild`, nội suy theo cấp và theo lực chiến so với ba bộ trang bị mốc), không đụng nhịp cày; khớp lại bằng `pnpm idle:pvp --fit` và dán bảng vào `idlePvp.ts`. Kết quả ở trang bị q2+3: thắng trung bình mỗi hướng 43–56%, 51/54 ô (hướng × cấp) nằm trong 40–60%, cực trị 36–69%; ở trang bị yếu/mạnh (q0+0, q4+5) 49/54 ô, cực trị 33–75%.
+**Cân bằng Luận Đạo giữa các hướng** (`pnpm idle:pvp`, `packages/content/src/idlePvp.ts`): mô phỏng ma trận 9×9 ngang lực chiến; hệ số PvP `PVP_PATH_SCALE[hướng][mốc cấp][mốc trang bị]` nhân HP và ATK của build khi vào trận Luận Đạo (`pvpBuild`, nội suy theo cấp và theo lực chiến so với ba bộ trang bị mốc), không đụng nhịp cày; khớp lại bằng `pnpm idle:pvp --fit` và dán bảng vào `idlePvp.ts`. Kết quả ở trang bị q2+3: 51/54 ô (hướng × cấp) nằm trong 40–60%, cực trị 38–64%; ở trang bị yếu/mạnh (q0+0, q4+5) 46/54 và 50/54 ô, cực trị 23–71%.
 
 ## 7. Trang bị và rèn (Luyện Bảo)
 

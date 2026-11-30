@@ -3,7 +3,10 @@
 // từ mô phỏng chính thức. `IDLE_STORE=memory` (dev/thử) dùng bộ nhớ, mất khi khởi động lại.
 import { randomBytes } from 'node:crypto';
 import { IDLE_DATA } from '@dtl/content/idle';
+import { pvpDayOf, pvpSeasonOf } from '@dtl/shared';
+import { config } from '../config';
 import { sqlite } from '../db';
+import { ensureRating } from './pvpdb';
 import { settleOffline } from '../idledb/offline';
 import { IdleService } from './service';
 import { PvpService } from './pvp';
@@ -22,6 +25,18 @@ export const idleService: IdleService = new IdleService({
   store,
   data: IDLE_DATA,
   secret,
+  devGm: config.idleDevGm,
+  ...(config.idleDevGm && store instanceof SqliteIdleStore
+    ? {
+        devPvp: (charId: number, rating: number) => {
+          const now = Date.now();
+          const season = pvpSeasonOf(now);
+          ensureRating(sqlite, season, charId, pvpDayOf(now));
+          sqlite.prepare('UPDATE pvp_rating SET rating = ?, attempts = 0, refresh_at = 0 WHERE season = ? AND char_id = ?').run(rating, season, charId);
+          return true;
+        },
+      }
+    : {}),
   ...(store instanceof SqliteIdleStore ? { towerBoard: (season: number, limit: number) => towerBoardRows(sqlite, season, limit) } : {}),
   beforeLoad:
     store instanceof SqliteIdleStore
