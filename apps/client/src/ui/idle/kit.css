@@ -1,0 +1,16 @@
+/* Trang xem kit Thủy Mặc (?ui=idle&kit=1): chỉ token --u-* và --u-tm-*. */
+.idle-kit {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  min-height: 100vh;
+  background-image: radial-gradient(ellipse at 8% 10%, var(--u-tm-bleed-a), transparent 50%), radial-gradient(ellipse at 96% 92%, var(--u-tm-bleed-b), transparent 50%);
+}
+.idle-kit h2 { margin: 0 0 12px; }
+.idle-kit h3 { margin: 22px 0 8px; font-size: 13px; color: var(--u-tm-gold-deep); border-bottom: 1px solid var(--u-tm-paper-line); }
+.idle-kit-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
+.idle-kit-col { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.idle-kit-wide { display: flex; flex-direction: column; gap: 8px; max-width: 520px; background: var(--u-tm-paper-lo); padding: 12px; }
+.idle-kit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
