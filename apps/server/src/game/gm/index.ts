@@ -72,7 +72,7 @@ import {
   type GmBranch,
 } from './tools';
 import { grantPathOf, methodOf, picksOf, resourceOf, setSkillLevel, skillLevelOf } from '../method';
-import { DV2_ZONES, dienVoV2SpawnAt, dienVoV2StandAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
+import { STAGE_ZONES, sandboxSpawnAt, sandboxStandAt, type LabScene, type LevelDef, type MonsterDef } from '@dtl/shared';
 import type { MonEnt, PlayerEnt } from '../entities';
 import { labMeter, meterLines } from './meter';
 
@@ -212,13 +212,13 @@ export class GmSystem {
    */
   /** Chỗ gọi quái của phòng tập (Sandbox v2): sàn đấu/hố boss. */
   private spawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
-    return dienVoV2SpawnAt(i, n, boss);
+    return sandboxSpawnAt(i, n, boss);
   }
 
   private scene(p: PlayerEnt, sc: LabScene): string {
     this.run(p, ['labreset']);
     this.run(p, ['build', sc.method, String(sc.level)]);
-    const at = dienVoV2StandAt(sc.at);
+    const at = sandboxStandAt(sc.at);
     this.c.teleportTo(p, at.x, at.z);
     const lab = this.c.lab();
     lab.gmFreeze = true;
@@ -244,8 +244,8 @@ export class GmSystem {
 
   /** Cảnh đang dựng dưới dạng `LabScene`: khu gần người gọi nhất, quái gọi bằng lệnh (gộp theo loại, giữ thứ tự gọi), trạng thái chung nếu mọi con cùng mang. */
   sceneOf(p: PlayerEnt, id: string): LabScene {
-    let at = DV2_ZONES[0]!;
-    for (const z of DV2_ZONES) if (Math.hypot(z.x - p.move.x, z.z - p.move.z) < Math.hypot(at.x - p.move.x, at.z - p.move.z)) at = z;
+    let at = STAGE_ZONES[0]!;
+    for (const z of STAGE_ZONES) if (Math.hypot(z.x - p.move.x, z.z - p.move.z) < Math.hypot(at.x - p.move.x, at.z - p.move.z)) at = z;
     const live = [...this.spawned].filter((m) => m.state !== MS_DEAD);
     const mons: { id: string; n: number }[] = [];
     for (const m of live) {

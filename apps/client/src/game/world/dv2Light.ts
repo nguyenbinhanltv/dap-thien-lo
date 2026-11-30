@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import { DV2_LIGHT_PRESETS, type Dv2LightId } from '@dtl/shared';
+import { STAGE_LIGHT_PRESETS, type Dv2LightId } from '@dtl/shared';
 
 /**
  * Ba mốc sáng của buồng sáng Sandbox v2 (sớm/trưa/chiều, đối chiếu f01–f03): chỉ đổi màu, cường độ và hướng của đèn mặt trời ở máy mình.
@@ -32,7 +32,7 @@ export function applyDv2Light(env: SunLike, id: Dv2LightId | null): boolean {
     env.sunDir?.set(...base.dir);
     return true;
   }
-  const p = DV2_LIGHT_PRESETS.find((l) => l.id === id);
+  const p = STAGE_LIGHT_PRESETS.find((l) => l.id === id);
   if (!p) return false;
   env.sun.color.set(p.color);
   env.sun.intensity = base.intensity * p.intensity;

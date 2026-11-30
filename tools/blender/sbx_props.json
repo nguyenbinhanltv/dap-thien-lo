@@ -1,5 +1,5 @@
 {
-  "_doc": "Bảng chuẩn bị GLB Tripo của vật Sandbox v2 (sbx_prop_*_v01) cho sbx_props_prep.mjs → sbx_prop_prep.py. `roomId` = id ổn định trong props.dienvo.v2.ts; `asset` = id pipeline (tiền tố prop_ theo schema). `src` = GLB Tripo gốc (đợt 1 p1–p6, đợt 2 p7–p12: D:/claude-tmp/sbx-props/p<n>.glb, đã chép vào DTL_ASSET_SOURCE). Spec: axis/cuts/pick/reverse chọn cụm, yaw quay mặt trước về +Z glTF, fit [rộng, sâu, cao] (m) hoặc height (đều). Chọn cụm và yaw đối chiếu concept c01–c12 bằng ảnh render.",
+  "_doc": "Bảng chuẩn bị GLB Tripo của vật Sandbox v2 (sbx_prop_*_v01) cho sbx_props_prep.mjs → sbx_prop_prep.py. `roomId` = id ổn định trong props.sandbox.ts; `asset` = id pipeline (tiền tố prop_ theo schema). `src` = GLB Tripo gốc (đợt 1 p1–p6, đợt 2 p7–p12: D:/claude-tmp/sbx-props/p<n>.glb, đã chép vào DTL_ASSET_SOURCE). Spec: axis/cuts/pick/reverse chọn cụm, yaw quay mặt trước về +Z glTF, fit [rộng, sâu, cao] (m) hoặc height (đều). Chọn cụm và yaw đối chiếu concept c01–c12 bằng ảnh render.",
   "props": [
     {
       "roomId": "sbx_prop_cong_v01",

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DV2_PROPS, SBX_PROP_ASSET, SBX_PROP_DEFS } from '@dtl/shared';
+import { STAGE_PROPS, SBX_PROP_ASSET, SBX_PROP_DEFS } from '@dtl/shared';
 
 interface Entry {
   class: string;
@@ -18,7 +18,7 @@ const HEIGHT_ONLY = new Set(['sbx_prop_coc_tap_v01', 'sbx_prop_tung_v01']);
 
 describe('model GLB của Sandbox v2 (SBX_PROP_ASSET)', () => {
   it('id phòng có model đều là vật đã khai kích thước và có mặt trong phòng', () => {
-    const placed = new Set(DV2_PROPS.map((p) => p.id));
+    const placed = new Set(STAGE_PROPS.map((p) => p.id));
     for (const id of Object.keys(SBX_PROP_ASSET)) {
       expect(SBX_PROP_DEFS[id], id).toBeDefined();
       expect(placed.has(id), id).toBe(true);

@@ -3,7 +3,7 @@ export * from './noise';
 export * from './level';
 export * from './props';
 export * from './props.dienvo';
-export * from './props.dienvo.v2';
+export * from './props.sandbox';
 export * from './trails';
 export * from './terrain';
 export * from './collision';

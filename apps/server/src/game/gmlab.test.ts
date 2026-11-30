@@ -123,7 +123,7 @@ describe('lệnh GM phòng thử', () => {
 
   it('scene: chỉ nạp trong phòng tập; mọi cảnh mẫu dựng đủ quái, đúng khu, đúng trạng thái', async () => {
     const { LAB_SCENES } = await import('@dtl/content');
-    const { dv2Zone: dienVoZone, dienVoV2StandAt: dienVoStandAt } = await import('@dtl/shared');
+    const { dv2Zone: dienVoZone, sandboxStandAt: dienVoStandAt } = await import('@dtl/shared');
     const out = setup();
     const n0 = out.sim.monsters.length;
     out.gm('scene soi_thuong');

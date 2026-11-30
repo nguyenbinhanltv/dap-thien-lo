@@ -95,7 +95,7 @@ import { KeyState } from '../input/keyboard';
 import { SkillQueue } from '../input/skillQueue';
 import { SkillPoses } from './combat/skillPose';
 import { SkillFx } from './fx/skillFx';
-import { DIEN_VO_V2_LEVEL, type Dv2LightId } from '@dtl/shared';
+import { SANDBOX_LEVEL, type Dv2LightId } from '@dtl/shared';
 import { applyDv2Light } from './world/dv2Light';
 import { MonFx } from './fx/monFx';
 import { HitFx, hitScaleOf } from './fx/hitFx';
@@ -1103,7 +1103,7 @@ export class Game {
 
   /** Sandbox v2: chọn mốc sáng của buồng sáng (`som|trua|chieu`), `null` = mood gốc. Chỉ ở máy mình. */
   labLight(id: Dv2LightId | null): boolean {
-    if (!this.env || this.shownLevel !== DIEN_VO_V2_LEVEL) return false;
+    if (!this.env || this.shownLevel !== SANDBOX_LEVEL) return false;
     return applyDv2Light(this.env, id);
   }
 

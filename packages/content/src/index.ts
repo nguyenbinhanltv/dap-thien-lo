@@ -10,7 +10,7 @@ import {
   registerTerrain,
   registerCollision,
   terrainOf,
-  DIEN_VO_V2_LEVEL,
+  SANDBOX_LEVEL,
   dienVoV2Shapes,
   resolveSkill,
   type BranchPicks,
@@ -264,7 +264,7 @@ export const LEVELS: Record<string, LevelDef> = {
 // Địa hình dữ liệu hóa của bản đồ mở rộng (E2-A): đăng ký khi nạp @dtl/content để server, client và công cụ cùng thấy `terrainOf('doan_mach')`.
 registerTerrain(dienVoTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
 // Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
-registerCollision(DIEN_VO_V2_LEVEL, dienVoV2Shapes(terrainOf(DIEN_VO_V2_LEVEL).groundAt));
+registerCollision(SANDBOX_LEVEL, dienVoV2Shapes(terrainOf(SANDBOX_LEVEL).groundAt));
 /** Asset client theo level (`levels/<id>.assets.json`, E1-D). */
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   dien_vo_v2: dienVoV2AssetsJson as LevelAssets,
