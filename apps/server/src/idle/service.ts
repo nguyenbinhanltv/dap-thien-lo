@@ -12,6 +12,10 @@ import {
   bossAt,
   claimMilestone,
   claimedTiers,
+  shopBuy,
+  shopClaimBanner,
+  shopExchange,
+  shopView,
   companionClaimFirst,
   companionSet,
   companionUp,
@@ -291,6 +295,7 @@ export class IdleService {
       quest: questView(this.deps.data, st, charId, this.now()),
       alch: alchView(st, this.deps.data, this.now()),
       companion: companionView(st, this.deps.data, this.now()),
+      shop: shopView(st, this.deps.data, this.now()),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
@@ -454,6 +459,21 @@ export class IdleService {
         if (!this.apply(s, 'quest', next, d)) return none(fail(rid, 'internal'));
         return none(ok(rid), true);
       }
+      case IDLE_C.SHOP_BUY:
+      case IDLE_C.SHOP_EXCHANGE:
+      case IDLE_C.SHOP_BANNER: {
+        const next = structuredClone(s.st);
+        const now = this.now();
+        const r = msg.t === IDLE_C.SHOP_BUY ? shopBuy(next, this.deps.data, now, msg.id) : msg.t === IDLE_C.SHOP_EXCHANGE ? shopExchange(next, this.deps.data, now) : shopClaimBanner(next, this.deps.data, now);
+        if (r !== 'ok') return none(fail(rid, r));
+        next.lastReq = rid;
+        // Đồng hồ ngày: nếu trạng thái lưu còn ngày cũ mà vừa đổi mới thì đã cuộn trong `shop*` (ghi vào `next.shop`).
+        const d = diff(snapshot(s.st), snapshot(next));
+        const bagD = matsDelta(s.st, next);
+        for (const [k, v] of Object.entries(bagD)) if (k.startsWith('mat:')) d.ledger[k] = v;
+        if (!this.apply(s, 'shop', next, d.ledger)) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
       case IDLE_C.COMP_CLAIM:
       case IDLE_C.COMP_SET:
       case IDLE_C.COMP_UP: {
@@ -571,6 +591,19 @@ export class IdleService {
           case 'tower': {
             if (msg.n > TOWER_MAX_FLOOR) return none(fail(rid, 'bad_msg'));
             next.tower = { season: towerSeasonOf(this.now()), floor: msg.n, allTime: Math.max(msg.n, next.tower?.allTime ?? 0) };
+            break;
+          }
+          case 'stage': {
+            const st = msg.id ? this.stage(msg.id) : undefined;
+            if (!st || msg.n < 1 || msg.n > st.tiers) return none(fail(rid, 'bad_msg'));
+            next.best[st.id] = Math.max(next.best[st.id] ?? 0, msg.n);
+            break;
+          }
+          case 'boss': {
+            const b = msg.id ? this.deps.data.bosses.find((x) => x.id === msg.id) : undefined;
+            if (!b) return none(fail(rid, 'bad_msg'));
+            next.best[b.stage] = Math.max(next.best[b.stage] ?? 0, b.tier);
+            if (!next.bossDone.includes(b.id)) next.bossDone = [...next.bossDone, b.id];
             break;
           }
           case 'pvp':

@@ -58,7 +58,7 @@ Chạy với cùng `DB_FILE` của server (đặt biến môi trường khi gọ
 
 ## 5. Đường vào idle (đã làm, người dùng duyệt 2026-11-30)
 
-Bản `pnpm build` vào thẳng idle: `apps/client/.env.production` đặt `VITE_DEFAULT_GAME=idle`, và `apps/client/src/base/flags.ts` tính `gameIdle = (q.get('game') ?? VITE_DEFAULT_GAME) === 'idle'`. Bạn bè chỉ cần mở `https://<miền>/`. `?game=old` ép về game cũ để QA. `pnpm dev` không đặt biến nên vẫn mặc định game cũ (`?game=idle` để bật). Muốn bản build giữ game cũ: `VITE_DEFAULT_GAME= pnpm build` (biến môi trường thật ghi đè file). Sau G3 sẽ gỡ cờ và để idle là mặc định (đợt X).
+Bản `pnpm build` vào thẳng idle: `apps/client/.env.production` đặt `VITE_DEFAULT_GAME=idle`, và `apps/client/src/base/flags.ts` tính `gameIdle = (q.get('game') ?? VITE_DEFAULT_GAME ?? 'idle') === 'idle'`. Bạn bè chỉ cần mở `https://<miền>/`. `?game=old` ép về game cũ để QA. Từ 30/11 `pnpm dev` cũng mặc định idle (không đặt biến thì `readFlags` coi là idle; đặt `VITE_DEFAULT_GAME=` rỗng thì về game cũ). Muốn bản build giữ game cũ: `VITE_DEFAULT_GAME= pnpm build` (biến môi trường thật ghi đè file). Sau G3 sẽ gỡ cờ và để idle là mặc định (đợt X).
 
 ## 6. Sao lưu và khôi phục
 

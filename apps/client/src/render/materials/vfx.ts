@@ -4,7 +4,7 @@ import { markBloom, markVfxMask } from '../post';
 import type { FxUniforms } from '../vfx/common';
 import { inkNodes } from '../vfx/ink';
 import { brushNodes } from '../vfx/brush';
-import { shArcNodes, shArrayNodes, shBoltNodes, shRingNodes, shShieldNodes } from '../vfx/shaderFx';
+import { shArcNodes, shArrayNodes, shBladeNodes, shBoltNodes, shRingNodes, shShieldNodes, shStreakNodes } from '../vfx/shaderFx';
 import { boltInkNodes, boltNodes, vortexNodes, windNodes } from '../vfx/lightning';
 import { flipNodes } from '../vfx/flipbook';
 import { mapDecalNodes, mapFlipNodes } from '../vfx/forgeTex';
@@ -81,6 +81,8 @@ export type FxKind =
   | 'shBolt'
   | 'shArray'
   | 'shShield'
+  | 'shStreak'
+  | 'shBlade'
   | 'toon'
   | 'crystal'
   | 'burst'
@@ -151,6 +153,8 @@ const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: num
   shBolt: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
   shArray: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
   shShield: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
+  shStreak: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
+  shBlade: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0, fog: false },
   toon: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.3, fog: false },
   crystal: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.35, fog: false },
   burst: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.5, fog: false },
@@ -207,6 +211,8 @@ const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opac
   shBolt: shBoltNodes,
   shArray: shArrayNodes,
   shShield: shShieldNodes,
+  shStreak: shStreakNodes,
+  shBlade: shBladeNodes,
   toon: toonNodes,
   crystal: crystalNodes,
   burst: burstNodes,

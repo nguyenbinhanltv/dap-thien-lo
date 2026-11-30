@@ -209,6 +209,30 @@ describe('IdleService', () => {
     expect(store.ledger.filter((l) => l.kind === 'gm').length).toBe(4);
   });
 
+  it('lệnh GM stage/boss: nhảy Tầng và hạ Ải Chủ (chỉ khi devGm), sai id/Tầng thì bad_msg', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'stage', n: 5, id: 'ai_nk_1' }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 2, cmd: 'boss', n: 0, id: 'ac_nk_1' }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    let id = 1;
+    const gm = (cmd: 'stage' | 'boss', n: number, oid?: string) => svc.handle(1, { t: IDLE_C.GM, reqId: id++, cmd, n, ...(oid ? { id: oid } : {}) }).res;
+    expect(gm('stage', 5, 'ai_khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('stage', 9999, 'ai_nk_1')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('stage', 5)).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('stage', 5, 'ai_nk_1')?.ok).toBe(true);
+    expect(gm('stage', 3, 'ai_nk_1')?.ok).toBe(true); // không hạ Tầng đã đạt
+    expect((store.states.get(1) as IdleCharState).best.ai_nk_1).toBe(5);
+    expect(gm('boss', 0, 'khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    const boss = IDLE_DATA.bosses.find((b) => b.id === 'ac_nk_1')!;
+    expect(gm('boss', 0, 'ac_nk_1')?.ok).toBe(true);
+    const st = store.states.get(1) as IdleCharState;
+    expect(st.bossDone).toContain('ac_nk_1');
+    expect(st.best[boss.stage]).toBeGreaterThanOrEqual(boss.tier);
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);

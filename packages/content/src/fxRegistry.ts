@@ -397,6 +397,8 @@ import fx_skl_tinh_bao from '../data/fx/skl_tinh_bao.json';
 import fx_skl_huyet_cu_ho from '../data/fx/skl_huyet_cu_ho.json';
 import fx_skl_co_than_nhat_kich from '../data/fx/skl_co_than_nhat_kich.json';
 import fx_skl_co_than_nhat_kich__pilot from '../data/fx/skl_co_than_nhat_kich__pilot.json';
+import fx_skl_kim_chung_tran__sh from '../data/fx/skl_kim_chung_tran__sh.json';
+import fx_fx_mech_shield__sh from '../data/fx/fx_mech_shield__sh.json';
 import fx_skl_hoa_hinh from '../data/fx/skl_hoa_hinh.json';
 import fx_fx_basic_loi_tu__sh from '../data/fx/fx_basic_loi_tu__sh.json';
 import fx_skl_loi_hai__sh from '../data/fx/skl_loi_hai__sh.json';
@@ -406,7 +408,6 @@ import fx_skl_cuu_tieu_thien_loi__sh from '../data/fx/skl_cuu_tieu_thien_loi__sh
 import fx_skl_hoanh_kiem_pha_mach__sh from '../data/fx/skl_hoanh_kiem_pha_mach__sh.json';
 import fx_skl_phi_kiem_truy_hon__sh from '../data/fx/skl_phi_kiem_truy_hon__sh.json';
 import fx_skl_tram_son_dao__sh from '../data/fx/skl_tram_son_dao__sh.json';
-import fx_skl_van_kiem_quy_tong__sh from '../data/fx/skl_van_kiem_quy_tong__sh.json';
 import fx_skl_bo_tran__sh from '../data/fx/skl_bo_tran__sh.json';
 import fx_skl_khon_tran__sh from '../data/fx/skl_khon_tran__sh.json';
 import fx_skl_mau_don_cam__sh from '../data/fx/skl_mau_don_cam__sh.json';
@@ -705,6 +706,8 @@ export const FX_TIMELINES = [
   fx_skl_huyet_cu_ho,
   fx_skl_co_than_nhat_kich,
   fx_skl_co_than_nhat_kich__pilot,
+  fx_skl_kim_chung_tran__sh,
+  fx_fx_mech_shield__sh,
   fx_skl_hoa_hinh,
   fx_skl_hinh_chan,
   fx_fx_basic_loi_tu__sh,
@@ -715,7 +718,6 @@ export const FX_TIMELINES = [
   fx_skl_hoanh_kiem_pha_mach__sh,
   fx_skl_phi_kiem_truy_hon__sh,
   fx_skl_tram_son_dao__sh,
-  fx_skl_van_kiem_quy_tong__sh,
   fx_skl_bo_tran__sh,
   fx_skl_khon_tran__sh,
   fx_skl_mau_don_cam__sh,

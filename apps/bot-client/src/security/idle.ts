@@ -64,11 +64,16 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.KM, { line: 'cong', count: -2 }, 'bad_msg'],
     [IDLE_C.FARM_STOP, {}, 'no_farm'],
     [IDLE_C.GM, { cmd: 'gold', n: 999999 }, 'gm_off'],
+    [IDLE_C.GM, { cmd: 'stage', n: 10, id: 'ai_nk_1' }, 'gm_off'],
+    [IDLE_C.GM, { cmd: 'boss', n: 0, id: 'ac_nk_1' }, 'gm_off'],
     [IDLE_C.GM, { cmd: 'xoa_het', n: 1 }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'khong_co' }, 'bad_msg'],
     [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],
     [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'kiem_tu' }, 'same_path'],
+    // hướng đặc biệt Tuyệt Thức Kiếm Tu: server kiểm cấp (≥ 30), bỏ qua `level` giả trong payload
+    [IDLE_C.PATH, { path: 'tuyet_thuc' }, 'level'],
+    [IDLE_C.PATH, { path: 'tuyet_thuc', level: 99 }, 'level'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
     [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }, 'ms_unreached'],
     [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 7 }, 'ms_bad'],
@@ -91,6 +96,12 @@ export async function runIdle(): Promise<void> {
   // 1a. Hệ P7 (Nhật Khóa, Luyện Đan Phòng, đan): phiên riêng để đếm tin hỏng không cộng dồn với các ca ở trên (ngắt sau 30 tin hỏng).
   const sp = await joinIdle(`${name}p7`);
   const p7bad: [string, Record<string, unknown>, string][] = [
+    [IDLE_C.SHOP_BUY, { id: 'khong_co' }, 'shop_gone'],
+    [IDLE_C.SHOP_BUY, { id: 'd_ore_50', price: 0, qty: 999 }, 'linh_thach'],
+    [IDLE_C.SHOP_BUY, { id: 'd_ore_100' }, 'shop_coin'],
+    [IDLE_C.SHOP_BUY, { id: '../x' }, 'bad_msg'],
+    [IDLE_C.SHOP_BUY, {}, 'bad_msg'],
+    [IDLE_C.SHOP_EXCHANGE, {}, 'linh_thach'],
     [IDLE_C.COMP_CLAIM, { id: 'lb_tuyet_vi_ho' }, 'comp_locked'],
     [IDLE_C.COMP_SET, { id: 'lb_tuyet_vi_ho' }, 'comp_locked'],
     [IDLE_C.COMP_UP, { id: 'lb_da_dang_linh' }, 'comp_locked'],

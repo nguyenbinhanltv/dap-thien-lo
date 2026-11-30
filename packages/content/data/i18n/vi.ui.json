@@ -2350,6 +2350,8 @@
   "idle.pick.stage": "Chọn Ải",
   "idle.tab.sub": "Ải {n} · T{t}",
   "idle.shop.soon": "Bảo Các đang dựng, sẽ mở sớm.",
+  "idle.set.cutin": "Cut-in tuyệt chiêu",
+  "idle.set.cutin.hint": "Bản đầy đủ chỉ ở tuyệt chiêu đầu tiên mỗi trận và khi đánh Ải Chủ; các lần sau bản gọn. Tắt thì không hiện.",
   "idle.settings.soon": "Thiết Lập đang dựng, sẽ mở sớm.",
   "idle.forge.codex.back": "Về Luyện Bảo",
   "idle.forge.prev": "Ô trước",
@@ -2566,5 +2568,10 @@
   "idle.err.pair_cap": "Hôm nay đã tặng người này rồi.",
   "idle.err.claim_cap": "Hôm nay đã nhận đủ quà.",
   "idle.err.expired": "Quà đã hết hạn.",
+  "idle.err.shop_bought": "Hôm nay đã mua món này.",
+  "idle.err.shop_coin": "Không đủ Đạo Bài.",
+  "idle.err.shop_cap": "Hôm nay đã hết lượt đổi.",
+  "idle.err.shop_gone": "Món này không còn.",
+  "idle.err.shop_have": "Đã nhận Gói Đạo Hữu Mới.",
   "idle.set.more": "Khác"
 }

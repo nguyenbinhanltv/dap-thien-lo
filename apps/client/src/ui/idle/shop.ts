@@ -57,7 +57,8 @@ export interface Balance {
   linhThach: number;
   daoBai: number;
 }
-export const balanceOf = (v: Pick<IdleViewState, 'linhThach' | 'ores'>): Balance => ({ linhThach: v.linhThach, daoBai: v.ores['dao_bai'] ?? 0 });
+/** Đạo Bài: server thật để trong `bag.dao_bai`; bản mock cục bộ để ở `ores.dao_bai`. */
+export const balanceOf = (v: Pick<IdleViewState, 'linhThach' | 'ores'> & { bag?: Record<string, number> }): Balance => ({ linhThach: v.linhThach, daoBai: v.bag?.['dao_bai'] ?? v.ores['dao_bai'] ?? 0 });
 
 /** Đủ tiền mua món (miễn phí luôn đủ). */
 export const canAfford = (b: Balance, it: Pick<ShopItem, 'cur' | 'price'>): boolean => it.price <= 0 || b[it.cur] >= it.price;

@@ -223,3 +223,17 @@ describe('luận đạo: mùa', () => {
     expect(call(a, PVP_C.STATE).view?.claim).toBeNull();
   });
 });
+
+describe('Phân Ảnh mang hướng đặc biệt (Lâm Thồn)', () => {
+  it('Phân Ảnh cuối chỉ mang tuyet_thuc khi cấp ≥ 30; các Phân Ảnh khác vẫn kiếm/thể', async () => {
+    const { ghostSnapshot } = await import('./pvp');
+    const lo = newCharState('kiem_tu', 0);
+    lo.level = 20;
+    const hi = newCharState('kiem_tu', 0);
+    hi.level = 32;
+    expect(ghostSnapshot(lo, 4).path).not.toBe('tuyet_thuc');
+    expect(ghostSnapshot(hi, 4).path).toBe('tuyet_thuc');
+    expect(ghostSnapshot(hi, 4).build.passive).toBeTruthy();
+    for (const k of [0, 1, 2, 3]) expect(['kiem_tu', 'the_tu']).toContain(ghostSnapshot(hi, k).path);
+  });
+});
