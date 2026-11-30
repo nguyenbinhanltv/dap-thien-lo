@@ -182,6 +182,8 @@ import fx_fx_hit_cut from '../data/fx/fx_hit_cut.json';
 import fx_fx_basic_kiem_tu from '../data/fx/fx_basic_kiem_tu.json';
 import fx_fx_basic_dao_tu from '../data/fx/fx_basic_dao_tu.json';
 import fx_fx_basic_loi_tu from '../data/fx/fx_basic_loi_tu.json';
+import fx_fx_basic_the_tu from '../data/fx/fx_basic_the_tu.json';
+import fx_fx_basic_co_than from '../data/fx/fx_basic_co_than.json';
 import fx_fx_mech_summon from '../data/fx/fx_mech_summon.json';
 import fx_fx_mech_buff_purge from '../data/fx/fx_mech_buff_purge.json';
 import fx_fx_mech_enrage from '../data/fx/fx_mech_enrage.json';
@@ -518,6 +520,8 @@ export const FX_TIMELINES = [
   fx_fx_basic_dan_su,
   fx_fx_basic_hon_tu,
   fx_fx_basic_loi_tu,
+  fx_fx_basic_the_tu,
+  fx_fx_basic_co_than,
   fx_fx_formation_khon_tran,
   fx_fx_formation_khon_tran_tick,
   fx_fx_formation_mau_don_cam,

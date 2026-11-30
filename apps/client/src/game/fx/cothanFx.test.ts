@@ -90,10 +90,15 @@ describe('VFX Cổ Thần', () => {
   it('Họa Pháp Lô 2: Thái Cổ Quyền = sprite nắm đấm vỉa `cth_fist` ngay trên mục tiêu; Nhất Kích = sprite cánh tay đá `cth_arm` bổ xuống mục tiêu + hố `cth_crater`', () => {
     const sprites = (id: string) =>
       evs(id).filter((x) => x.type === 'mesh' && x.shape === 'sprite') as (FxEvent & { sprite?: string; at?: string })[];
-    expect(sprites('skl_thai_co_quyen').some((x) => x.sprite === 'cth_fist' && (x.at ?? 'target') === 'target')).toBe(true);
+    // Thủy Mặc (30/11): Thái Cổ Quyền = nét cọ nện + đĩa nứt `tm_crack_net`; Nhất Kích = cung cọ nặng + đĩa nứt lớn `tm_crack_net` + vết toác `tm_cleft` (mép kim tuyến `tm_cleft_edge`).
+    const hasBrush = (id: string) => evs(id).some((x) => x.type === 'mesh' && (x.shape === 'brush' || x.shape === 'brush_arc'));
+    expect(hasBrush('skl_thai_co_quyen')).toBe(true);
+    expect(sprites('skl_thai_co_quyen').some((x) => x.sprite === 'tm_crack_net' && (x.at ?? 'target') === 'target')).toBe(true);
     const k = sprites('skl_co_than_nhat_kich');
-    expect(k.some((x) => x.sprite === 'cth_arm')).toBe(true);
-    expect(k.some((x) => x.sprite === 'cth_crater')).toBe(true);
+    expect(hasBrush('skl_co_than_nhat_kich')).toBe(true);
+    expect(k.some((x) => x.sprite === 'tm_crack_net')).toBe(true);
+    expect(k.some((x) => x.sprite === 'tm_cleft')).toBe(true);
+    expect(k.some((x) => x.sprite === 'tm_cleft_edge')).toBe(true);
   });
 
   it('không che camera/nhân vật/mục tiêu: khối đứng hoặc rơi cao và mọi tảng đá đều camFade; đá có trần 2,2 m', () => {
