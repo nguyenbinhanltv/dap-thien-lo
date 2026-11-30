@@ -57,8 +57,8 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
         )}
       </div>
       {hb && !hb.done && (
-        <div className="hh-go">
-          <BrushButton variant="gold" size="l" icon="sword" locked={!hb.ready} title={hb.ready ? bossName(hb.boss.id) : I('hud2.boss.need', { n: hb.boss.tier })} dot={hb.ready} dotLabel={I('dot.label')} onClick={go} data-testid="idle-hud-boss">
+        <div className="hh-go" data-ready={hb.ready ? '1' : '0'}>
+          <BrushButton variant="gold" size={hb.ready ? 'l' : 's'} icon="sword" locked={!hb.ready} title={hb.ready ? bossName(hb.boss.id) : I('hud2.boss.need', { n: hb.boss.tier })} dot={hb.ready} dotLabel={I('dot.label')} onClick={go} data-testid="idle-hud-boss">
             {I('hud2.boss.go')}
           </BrushButton>
         </div>
