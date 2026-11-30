@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELD, isHeld, isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from './bindings';
+import { engineKeysActive, HELD, isHeld, isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from './bindings';
 import { KEY_LOG_SIZE, KeyState } from './keyboard';
 import { MAX_SENDS, QUEUE_MAX_WAIT_MS, QUEUE_WINDOW_MS, RESEND_MS, SERVER_TICK_MS, SkillQueue } from './skillQueue';
 
@@ -37,6 +37,13 @@ describe('bindings', () => {
     expect(preventsDefault('ArrowUp')).toBe(true);
     expect(preventsDefault('F3')).toBe(true);
     expect(preventsDefault('KeyW')).toBe(false);
+  });
+
+  it('engineKeysActive: idle nhường bàn phím cho UI, trừ khi Đài Thí Luyện mở', () => {
+    expect(engineKeysActive(true, false)).toBe(true);
+    expect(engineKeysActive(true, true)).toBe(true);
+    expect(engineKeysActive(false, false)).toBe(false);
+    expect(engineKeysActive(false, true)).toBe(true);
   });
 });
 

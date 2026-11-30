@@ -96,8 +96,31 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // Báo cho sân khấu vùng cột trang che (camera dời tâm nhìn; hợp đồng ở stageProbe.ts / u3-proto.md mục 4). ≤ 700 px: không che giữa.
   const pageRef = useRef<HTMLElement | null>(null);
+  // Bàn phím (Q6): mở/đổi trang thì tiêu điểm vào trang để Tab đi tiếp từ nội dung trang; đóng thì trả về nút đã mở nó.
+  // Nút mở có thể bị gỡ ngay khi trang mở (cột trang chủ) nên phải nhớ từ `focusin`, không đọc `activeElement` lúc effect chạy.
+  const lastFocus = useRef<{ el: HTMLElement; id?: string } | null>(null);
+  useEffect(() => {
+    const onFocus = (e: FocusEvent): void => {
+      const el = e.target;
+      if (el instanceof HTMLElement && !pageRef.current?.contains(el)) lastFocus.current = { el, id: el.dataset.testid };
+    };
+    document.addEventListener('focusin', onFocus);
+    return () => document.removeEventListener('focusin', onFocus);
+  }, []);
+  useEffect(() => {
+    if (open) pageRef.current?.focus({ preventScroll: true });
+  }, [open, page]);
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      const f = lastFocus.current;
+      const back = f?.el.isConnected ? f.el : f?.id ? document.querySelector<HTMLElement>(`[data-testid="${f.id}"]`) : null;
+      back?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  // Báo cho sân khấu vùng cột trang che (camera dời tâm nhìn; hợp đồng ở stageProbe.ts / u3-proto.md mục 4). ≤ 700 px: không che giữa.
   useEffect(() => {
     if (!open) return;
     const apply = () => {
@@ -159,7 +182,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} onOpenLab={labOk ? () => setLab(true) : undefined} />}
       {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
       {open && (
-        <section ref={pageRef} className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
+        <section ref={pageRef} className="idle-page" tabIndex={-1} aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
           <div className="idle-page-h">
             <b>{title[page]}</b>
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
