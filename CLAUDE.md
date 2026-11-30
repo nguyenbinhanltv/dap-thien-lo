@@ -75,7 +75,7 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | `gameplay-systems.md` | công pháp, trang bị, độ kiếp, thần thức, nguyên anh, GM |
 | `lore-boundary.md` | ranh giới Tiên Nghịch: được/không được dùng gì, thuật ngữ đã chốt, danh sách tên cấm (`content:check`) |
 | `da-canh.md` | **SSOT hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** = gộp Họa Cảnh + Dạ Cảnh (nền đêm vẽ tay, tô 3 bậc, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
-| `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui`, cửa sổ Lệnh GM) |
+| `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui2`, cửa sổ Lệnh GM) |
 | `dien-vo-can-bang.md` | bàn cân bằng và sân boss của Diễn Võ Trường (V2e): `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase`, `/gm hp`, `/gm cast`, `/gm preset`, kênh `C.GM`/`S.GM`, `fight:check`, `leash:check`, việc cân bằng còn mở |
 | `painted.md` | tầng nền vẽ tay Họa Cảnh (`?style=painted`, nay là thành phần nền `FLAGS.painted` của Dạ Họa; kế hoạch đưa Họa Cảnh thuần thành mặc định đã dừng ngày 2026-11-27): ranh giới giấy phép, nguyên tắc, P1–P9 |
 | `chr-v4.md` | nhân vật v4 Tripo (nam/nữ 78 xương, `?chr=v4`): quy trình sinh clip mới → vào game (`chr-v4`, `chr-v4-stretch`, kịch bản `chrv4`), thư viện clip riêng từng giới, đòn thường kiếm tu bằng clip Tripo, kiếm lưng/tay, phần chưa làm |

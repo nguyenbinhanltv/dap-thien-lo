@@ -71,7 +71,7 @@ export function bootLabEditor(): void {
   });
   // Cổng cho console / Playwright (kịch bản kiểm): `__labEdit.editor()`, `__labEdit.hot()`, `__labEdit.zones()` (vùng trúng thật).
   (window as unknown as { __labEdit?: unknown }).__labEdit = { editor: roomEditor, hot: hotEntries, auto: labAuto, zones: zoneOverlay };
-  // F4: mở/đóng bảng Chỉnh phòng nổi (bảng F3 → Diễn Võ có thể nhúng cùng component `RoomEditPanel`).
+  // F4: mở/đóng bảng Chỉnh phòng nổi (mở Lab v2 ở mục Bố cục phòng).
   let panel: Promise<{ toggleRoomEditPanel(): void }> | null = null;
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'F4' || e.repeat) return;
