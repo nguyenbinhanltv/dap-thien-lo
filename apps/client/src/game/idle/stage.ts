@@ -14,7 +14,7 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { setStageProbe } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
-import { CASTER_PATHS, castPoseOf, ENRAGE_KIND, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD } from './mechFx';
+import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 
@@ -107,6 +107,8 @@ export class IdleStage {
   private meLast: { x: number; z: number } | null = null;
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây replay còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
+  /** Hiệu ứng kéo dài kiểu mới (tư thế/trận/hiện thân) đang bật: tắt khi hết `left` giây replay hoặc chủ chết. */
+  private held: { owner: number; kind: 'stance' | 'formation' | 'summon'; left: number; fx: Held[] }[] = [];
   /** Chống dồn chớp hiện thân/trận: giây thật phát gần nhất theo `chiêu:đích`. */
   private tickAt = new Map<string, number>();
   private ghostT = 0;
@@ -148,6 +150,7 @@ export class IdleStage {
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
     this.ov.dispose();
+    this.dropHeld();
     idleMusic.leave();
     this.eng.stage.querySelector('.dmg-layer')?.classList.remove('idle');
   }
@@ -188,6 +191,7 @@ export class IdleStage {
   /** Bỏ qua phần còn lại của trận (nút "Bỏ qua"): cue còn lại bắn một loạt, thực thể về trạng thái cuối. */
   skip(): void {
     for (const c of this.player.skipToEnd()) this.dispatch(c);
+    this.dropHeld();
   }
 
   /** Đổi sang trận mới (từ server hoặc mock). */
@@ -200,6 +204,7 @@ export class IdleStage {
     }
     this.oppCombo = 0;
     this.stances.clear();
+    this.dropHeld();
     this.tickAt.clear();
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     this.player = new ReplayPlayer(run.result.events, run.cfg);
@@ -224,6 +229,7 @@ export class IdleStage {
     for (const c of this.player.advance(dt)) this.dispatch(c);
     this.trackSpeed(dt);
     this.tickStances(dt);
+    this.tickHeld(dt);
     if (this.player.ended && this.queue.length) {
       this.gap += dt;
       if (this.gap >= ROUND_GAP_SEC) {
@@ -461,7 +467,7 @@ export class IdleStage {
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
           const lg = lingerOf(c.skill);
-          if (lg?.kind === 'stance') this.stances.set(c.idx, { left: lg.sec, next: 0, pal: this.palOf(c.idx) });
+          if (lg) this.startLinger(c, lg.kind, lg.sec);
           const p = { x: s.x, z: s.z };
           this.director.onCue(c, () => p, this.run.cfg.ultIds);
         } else this.fx({ t: 'bite', src: this.monId(c.idx), dst: eng.sid });
@@ -491,7 +497,11 @@ export class IdleStage {
           ...(c.tier > 0 ? { hv: true } : {}),
           tr: TR[c.tier],
         };
+        // Thủy Mặc: vết va của đòn thường theo hướng tu (fx_basic_<path>); HitFx lùi về vết chung khi chưa có timeline
+        const bp = !c.skill && this.isPlayer(c.src) ? this.pathOf(c.src) : undefined;
+        if (eng.hitFx) eng.hitFx.basicPath = bp ?? null;
         applyDmgMsg(eng, m);
+        if (eng.hitFx) eng.hitFx.basicPath = null;
         this.lingerTick(c);
         // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
         if (c.src === this.meIdx && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
@@ -521,7 +531,10 @@ export class IdleStage {
     const e = this.player.ent(mechOnMe(kind) ? this.meIdx : bossIdx);
     const runner = this.eng.skillFx?.runner;
     if (!e || !runner) return;
-    playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw });
+    // buff_purge kiểu mới: phát tại boss, hướng tới người chơi
+    const me = this.player.ent(this.meIdx);
+    const toward = me ? { x: me.x, y: groundAt(me.x, me.z), z: me.z, chest: 1.3 } : undefined;
+    playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw }, toward);
   }
 
   /** Hướng tu của người chơi `idx` (mình theo trận/hub, đối thủ Luận Đạo theo snapshot). */
@@ -546,7 +559,83 @@ export class IdleStage {
     const now = performance.now() / 1000;
     if (now - (this.tickAt.get(key) ?? -1) < 0.3) return;
     this.tickAt.set(key, now);
-    playLinger(runner, lg.kind, { x: dst.x, y: groundAt(dst.x, dst.z), z: dst.z, yaw: dst.yaw }, this.palOf(c.src));
+    playLinger(runner, lg.kind, { x: dst.x, y: groundAt(dst.x, dst.z), z: dst.z, yaw: dst.yaw }, this.palOf(c.src), lg.kind === 'formation' ? `${formationFxKey(c.skill!)}_tick` : undefined);
+  }
+
+  /**
+   * Chiêu kéo dài bắt đầu (cast): bật timeline kiểu mới nếu có và giữ tới hết `sec` (+ thời gian dựng trận); chưa có thì lùi về nhịp chớp cũ.
+   *  stance → fx_stance_<path> bám người ra chiêu; formation → fx_formation_<id> tại chỗ dựng (chỗ địch bị nhắm), phát tác theo hit; summon → N bản
+   *  fx_summon_<id> xoay quanh chủ.
+   */
+  private startLinger(c: Extract<Cue, { k: 'cast' }>, kind: 'stance' | 'formation' | 'summon', sec: number): void {
+    const runner = this.eng.skillFx?.runner;
+    const s = this.player.ent(c.idx);
+    if (!s) return;
+    // cùng chủ, cùng loại: bản mới thay bản cũ (tắt bản cũ ngay)
+    this.held = this.held.filter((h) => {
+      if (h.owner !== c.idx || h.kind !== kind) return true;
+      for (const f of h.fx) runner?.drop(f.sid);
+      return false;
+    });
+    const pal = this.palOf(c.idx);
+    const at = { x: s.x, y: groundAt(s.x, s.z), z: s.z, yaw: s.yaw };
+    const fx: Held[] = [];
+    if (runner) {
+      if (kind === 'stance') {
+        const h = holdFx(runner, stanceFxKey(this.pathOf(c.idx)), at, pal);
+        if (h) fx.push(h);
+      } else if (kind === 'formation') {
+        const t = this.player.ent(c.target);
+        const p = t ? { x: t.x, y: groundAt(t.x, t.z), z: t.z, yaw: t.yaw } : at;
+        const h = holdFx(runner, formationFxKey(c.skill), p, pal);
+        if (h) fx.push(h);
+        sec += armOf(c.skill);
+      } else {
+        const n = summonCountOf(c.skill);
+        for (let i = 0; i < n; i++) {
+          const a0 = (i / n) * Math.PI * 2;
+          const h = holdFx(runner, summonFxKey(c.skill), { ...at, x: at.x + Math.sin(a0) * 1.8, z: at.z + Math.cos(a0) * 1.8 }, pal, { r: 1.8, a0 });
+          if (h) fx.push(h);
+        }
+      }
+    }
+    if (fx.length) this.held.push({ owner: c.idx, kind, left: sec, fx });
+    // chưa có timeline kéo dài: tư thế giữ nhịp aura cũ
+    else if (kind === 'stance') this.stances.set(c.idx, { left: sec, next: 0, pal });
+  }
+
+  private dropHeld(): void {
+    const runner = this.eng.skillFx?.runner;
+    for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
+    this.held = [];
+  }
+
+  /** Tắt hiệu ứng kéo dài hết giờ/chủ chết; hiện thân và tư thế bám theo chủ (hiện thân xoay chậm quanh chủ). */
+  private tickHeld(dt: number): void {
+    const runner = this.eng.skillFx?.runner;
+    if (!this.held.length) return;
+    this.held = this.held.filter((h) => {
+      h.left -= dt * this.speed;
+      const o = this.player.ent(h.owner);
+      if (h.left <= 0 || !o || !o.alive) {
+        for (const f of h.fx) runner?.drop(f.sid);
+        return false;
+      }
+      for (const f of h.fx) {
+        if (f.off) {
+          // hiện thân: xoay chậm quanh chủ
+          const a = f.off.a0 + this.player.time * 0.8;
+          f.actor.x = o.x + Math.sin(a) * f.off.r;
+          f.actor.z = o.z + Math.cos(a) * f.off.r;
+        } else if (h.kind === 'stance') {
+          f.actor.x = o.x;
+          f.actor.z = o.z;
+        } else continue; // trận: đứng yên tại chỗ dựng
+        f.actor.y = groundAt(f.actor.x, f.actor.z) + 1;
+        f.actor.yaw = o.yaw;
+      }
+      return true;
+    });
   }
 
   /** Nhịp aura của tư thế đang bật (phát lại mỗi `STANCE_PERIOD` giây thật tới hết thời gian tư thế theo giây replay). */

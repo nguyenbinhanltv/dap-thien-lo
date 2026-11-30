@@ -5,6 +5,7 @@
 
 import { FX_TIMELINE, MON_FX, pathOf } from '@dtl/content';
 import type { FxTimeline } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import { FX_PALETTE } from '../../render/vfx/palette';
 import type { FxRunner, FxTarget } from './fxTimeline';
 import { OTHERS_FX_LIVE_MAX } from './fxBudget';
@@ -67,6 +68,8 @@ export class HitFx {
   private last = new Map<string, number>();
   /** Phòng thử (`?vfxlab=1` đang bật `monLab`): bỏ hiệu ứng do tin server kích, chỉ lời gọi có `force` mới vẽ. */
   lab = false;
+  /** Hướng tu của người đang đánh đòn thường (sân khấu idle đặt ngay trước tin sát thương rồi xóa); null = đòn khác. */
+  basicPath: string | null = null;
   /** Nhật ký dev: `__game.hitFx.log`. */
   readonly log: { key: string; id: string; at: number }[] = [];
 
@@ -126,7 +129,9 @@ export class HitFx {
   /** Đòn của NGƯỜI CHƠI trúng `v`: vết va theo hướng tu (`method`) của người đánh; `crit` thêm khe nứt chí mạng. `mine` = đòn của mình hoặc mình là nạn nhân. */
   hit(v: HitPoint, from: { x: number; z: number } | null, method: string | undefined, crit: boolean, mine: boolean, force = false): void {
     const pal = method ?? 'hit_chung';
-    const tl = this.ok('fx_hit_' + hitKindOf(method), v, HIT_GAP.hit, mine, force);
+    // Sân khấu idle, Thủy Mặc: đòn thường theo hướng tu có vết riêng `fx_basic_<path>` thay vết chung (không có timeline thì dùng vết cũ).
+    const bk = this.basicPath && FLAGS.thuymac ? 'fx_basic_' + this.basicPath : '';
+    const tl = bk && FX_TIMELINE.has(bk) ? this.ok(bk, v, HIT_GAP.hit, mine, force) : this.ok('fx_hit_' + hitKindOf(method), v, HIT_GAP.hit, mine, force);
     if (tl) this.play(tl, v, from, pal, mine);
     if (!crit) return;
     const ct = this.ok('fx_hit_crit', v, HIT_GAP.crit, mine, force);

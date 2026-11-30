@@ -392,9 +392,9 @@ export class FxRunner {
 
   /**
    * Phát một timeline tại điểm bất kỳ (V5: FX quái, không phải chiêu người chơi). Luôn tính như của người khác (hạ một bậc chất lượng,
-   * không khựng hình/rung/chớp). Mỗi lần phát một khóa riêng nên nhiều hiệu ứng chồng nhau không đè nhau.
+   * không khựng hình/rung/chớp). Mỗi lần phát một khóa riêng nên nhiều hiệu ứng chồng nhau không đè nhau; trả khóa đó để `drop(sid)` tắt sớm (hiệu ứng kéo dài của sân khấu idle).
    */
-  startAt(tl: FxTimeline, o: FxAtOpts): void {
+  startAt(tl: FxTimeline, o: FxAtOpts): string {
     const sid = `~mon${++this.serial}`;
     const tier = fxTierFor(this.env.quality(), !!o.mine);
     // Timeline RIÊNG của một quái/chiêu (`mon_*__<quái>…`) được chọn bảng màu riêng (vd. lôi tím cho Thú Mộ Tướng); timeline chung theo hệ của quái.
@@ -423,6 +423,7 @@ export class FxRunner {
     };
     this.casts.set(sid, cast);
     this.pump(cast, 0);
+    return sid;
   }
 
   private tgtOf(c: Cast): FxTarget | null {
