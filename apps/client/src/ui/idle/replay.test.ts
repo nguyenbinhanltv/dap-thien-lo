@@ -33,4 +33,23 @@ describe('phát lại trận', () => {
     advanceReplay(s, msg, 99999);
     expect(s.log.length).toBeLessThanOrEqual(40);
   });
+  it('con trỏ đứng yên thì trạng thái hiển thị không đổi (HUD dựa vào đây để bỏ vẽ lại)', () => {
+    const api = createLocalIdleApi(() => 0, demoState(0, 'mid'));
+    api.farmStart('ai_nk_1', 1);
+    const msg = api.tickFarm()!;
+    const s = newReplay(msg);
+    const shown = (): string => JSON.stringify([s.hp, s.present, s.dead, s.wave, s.waveSet, s.enraged, s.ended, s.log]);
+    let moved = 0;
+    for (let tick = 0; tick <= totalTicks(msg) + 1; tick += 0.25) {
+      const at = s.cursor;
+      const before = shown();
+      advanceReplay(s, msg, tick);
+      if (s.cursor === at) expect(shown()).toBe(before);
+      else moved++;
+    }
+    expect(s.ended).toBe(true);
+    // số lần phải vẽ lại ít hơn hẳn số bước thời gian
+    expect(moved).toBeLessThan((totalTicks(msg) + 1) * 4);
+    expect(moved).toBeGreaterThan(0);
+  });
 });

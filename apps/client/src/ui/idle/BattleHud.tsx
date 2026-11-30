@@ -131,8 +131,11 @@ export function BattleHud({ api, autoFarm = true, variant = 'classic' }: { api: 
           clock.current = pr.time() * TICKS_PER_SEC;
           if (pr.speed() !== speed) setSpeed(pr.speed());
         } else clock.current += ((now - prev) / 1000) * speed * TICKS_PER_SEC;
+        // Mọi thứ HUD hiển thị (máu, đợt, cuồng nộ, kết quả, nhật ký) chỉ đổi khi có sự kiện mới được áp: không vẽ lại React ở
+        // những khung không có sự kiện (trước đây vẽ lại mỗi khung, 120 lần/giây trên màn 120 Hz).
+        const at = s.cursor;
         advanceReplay(s, msg, Math.min(clock.current, totalTicks(msg) + 1));
-        force((n) => n + 1);
+        if (s.cursor !== at) force((n) => n + 1);
       } else if (s?.ended && autoFarm && api.view().farm) {
         pause += now - prev;
         if (pause > 1500 / speed) {
