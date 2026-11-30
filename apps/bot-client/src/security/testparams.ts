@@ -54,7 +54,8 @@ export async function testParamsChecks(): Promise<void> {
   //    Tài khoản Google thật xin ?god/?at bị bỏ qua: xem apps/server/src/testflags.test.ts (cần token thật mới chạy được ở đây).
   const envs: Record<string, string>[] = [
     { GOOGLE_CLIENT_ID: 'security-check.apps.googleusercontent.com' },
-    { NODE_ENV: 'production', GOOGLE_CLIENT_ID: '' },
+    // Q5: production không khởi động nếu thiếu GOOGLE_CLIENT_ID/IDLE_PVP_SECRET nên cả hai đều đặt (giá trị giả).
+    { NODE_ENV: 'production', GOOGLE_CLIENT_ID: 'security-check.apps.googleusercontent.com', IDLE_PVP_SECRET: 'security-check-secret-0123456789' },
   ];
   for (const env of envs) {
     const tag = env.NODE_ENV ? 'NODE_ENV=production' : 'có GOOGLE_CLIENT_ID';

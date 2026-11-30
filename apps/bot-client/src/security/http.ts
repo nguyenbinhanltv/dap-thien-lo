@@ -15,6 +15,10 @@ export async function runHttp(): Promise<void> {
   await W(300);
   check('request HTTP xấu không làm sập server', await health());
 
+  // Q5: /health qua reverse proxy (có X-Forwarded-For) chỉ trả {ok:true}, không lộ số người/tick/RSS.
+  const pub = (await (await fetch(HTTP + '/health', { headers: { 'x-forwarded-for': '203.0.113.9' } })).json()) as Record<string, unknown>;
+  check('/health công khai chỉ trả ok', pub.ok === true && Object.keys(pub).length === 1, JSON.stringify(pub).slice(0, 80));
+
   // 4. Matchmake không có thông tin đăng nhập bị từ chối và không dựng room.
   const before = ((await (await fetch(HTTP + '/health')).json()) as { rooms: unknown[] }).rooms.length;
   const r1 = await fetch(HTTP + '/matchmake/joinOrCreate/dungeon-dien_vo', {
