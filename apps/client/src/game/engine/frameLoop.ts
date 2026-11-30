@@ -414,6 +414,7 @@ function startIdleStage(eng: Game): void {
           feed.watchPvpBattles(() => idleApi().arena, (b) => stage.startPvp(feed.runsFromPvp(b)), () => !eng.disposed && eng.idle === stage);
         }
         stage.myPath = () => idleApi().view()?.path;
+        stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
         // `?pvp=1`: trận Luận Đạo thử cục bộ (xem sân khấu hai lượt khi chưa có server)
         if (p.get('pvp') === '1') stage.startPvp(feed.runsFromPvp(await mockPvp({ seed: Number(p.get('seed') ?? 1) || 1 })));

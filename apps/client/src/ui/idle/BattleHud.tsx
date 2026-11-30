@@ -45,7 +45,7 @@ export function BattleView({ msg, state, speed, onSpeed, onSkip }: { msg: IdleBa
   return (
     <div className="idle-ui idle-hud" data-testid="idle-hud" data-enraged={state.enraged ? '1' : undefined}>
       <div className="idle-hud-top">
-        <b>{boss ? bossName(boss.id) : stageName(msg.stage)}</b>
+        <b>{msg.kind === 'tower' ? I('hud.tower') : boss ? bossName(boss.id) : stageName(msg.stage)}</b>
         <span className="idle-dim">
           {I('hud.tier', { n: msg.tier })} · {I('hud.wave', { n: Math.max(1, state.wave), max: waves })}
           {state.enraged ? ' · ' + I('hud.enrage') : ''}

@@ -89,15 +89,24 @@ const LOCK30_SHARE = 0.85;
  * Tự hạ preset khi nghẽn kéo dài (xem `optionsFor`): hạ MỘT bậc rồi chờ cooldown. Khung cách nhau > 1 s (tab ẩn, màn tải)
  * làm cửa sổ bắt đầu lại để không hạ oan.
  */
+/** Bỏ qua mẫu trong chừng này ms đầu: dựng cảnh/nạp asset làm vài khung 150–350 ms, không phản ánh sức máy (QA idle: tự hạ medium → low oan ngay giây đầu). */
+export const AUTO_WARMUP_MS = 5000;
+
 export class AutoQuality {
+  private firstAt = -1;
   private t: number[] = [];
   private cpu: number[] = [];
   private since = 0;
 
-  constructor(private o: AutoOptions | null = null) {}
+  constructor(
+    private o: AutoOptions | null = null,
+    private warmupMs: number = AUTO_WARMUP_MS,
+  ) {}
 
   /** Gọi mỗi khung: `now` (ms) và thời gian CPU của khung (ms). */
   frame(now: number, cpuMs: number): void {
+    if (this.firstAt < 0) this.firstAt = now;
+    if (now - this.firstAt < this.warmupMs) return;
     const n = this.t.length;
     if (n > 0 && now - this.t[n - 1]! > 1000) this.reset(now);
     this.t.push(now);

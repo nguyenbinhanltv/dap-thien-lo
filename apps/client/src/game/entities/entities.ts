@@ -25,7 +25,7 @@ import { APPEARANCE, SET, MONSTER, NPCS, t, pathOf as PATH_OF_METHOD } from '@dt
 import { tpPathOf } from '../character/pathTp';
 import { BRAWLER_WEAPON } from '../character/brawlerGear';
 import { giantScale, stepGiant } from './giant';
-import { bladeLook, loiArc } from './loiBlade';
+import { BLADELESS_PATHS, bladeLook, loiArc } from './loiBlade';
 import { GREATBLADE_WEAPON } from '../character/greatblade';
 import { COHU_WEAPON } from '../character/coGear';
 import { TRAN_KY_WEAPON } from '../character/tranGear';
@@ -467,6 +467,8 @@ export class EntityManager {
       v.giant = stepGiant(v.giant, (s.hh ?? 0) === 1, dt);
       v.model.setGiant?.(giantScale(v.giant));
       v.model.setBrawlerGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(BRAWLER_WEAPON) ?? false) : false, s.mt === COTHAN_METHOD);
+      // Idle: hướng không cầm vũ khí (pháp khí/chiêu thức) ẩn kiếm trên avatar v4.
+      v.model.setBladeless?.(FLAGS.gameIdle && !!s.mt && BLADELESS_PATHS.has(PATH_OF_METHOD(s.mt)?.id ?? ''));
       v.model.setGreatBlade?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(GREATBLADE_WEAPON) ?? false) : false);
       v.model.setTpPath?.(tpPathOf(s.mt));
       v.model.setCoGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(COHU_WEAPON) ?? false) : false);

@@ -353,6 +353,8 @@ export class DienVoRoomV2 {
 
   /** Vòng thước sàn đấu (5 m, 10 m), vạch đường thước 26 m và số (theo i18n, không bake chữ vào ảnh), tên khu. */
   private paintLabels(ctx: CanvasRenderingContext2D, pal: FloorPal): void {
+    // Game idle (`?game=idle`): sân khấu trận, không phải phòng tập — bỏ vòng thước 5/10 m, đường thước 26 m, số mốc và tên khu ("Sàn đấu", "Bục nhân vật"…).
+    if (FLAGS.gameIdle) return;
     const arena = DV2_ZONES.find((z) => z.id === 'arena')!;
     const [ax, ay] = dv2Px(arena.x, arena.z);
     ctx.strokeStyle = pal.line;

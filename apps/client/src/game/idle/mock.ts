@@ -42,6 +42,8 @@ export interface PvpRunInfo {
   /** Lượt đổi bên: mình là phe B (idx 1), đối thủ là phe A (idx 0). */
   swapped: boolean;
   oppName: string;
+  /** Cấp đối thủ (nametag cảnh giới của đối thủ, không lấy của mình). */
+  oppLevel?: number;
   oppPath: string;
   oppGender: 'm' | 'f';
   ghost: boolean;

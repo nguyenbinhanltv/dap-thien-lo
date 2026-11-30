@@ -38,6 +38,9 @@ const hash01 = (n: number): number => {
 };
 
 /** Hướng tu có kiếm điện (tia điện nhẹ dọc kiếm, kể cả lúc kiếm còn trên lưng). */
+/** Hướng không cầm vũ khí ở idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu). Thể tu/Cổ Thần đã tay không (`setBrawlerGear`). */
+export const BLADELESS_PATHS: ReadonlySet<string> = new Set(['dan_su', 'hon_tu', 'cam_che_su', 'co_tu']);
+
 export const loiArc = (mt: string | undefined): boolean => mt === LOI_METHOD;
 
 /**

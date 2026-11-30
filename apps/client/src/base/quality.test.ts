@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AutoQuality, type GpuHint, baseOf, downgradeOf, isQuality, suggestQuality } from './quality';
+import { AUTO_WARMUP_MS, AutoQuality, type GpuHint, baseOf, downgradeOf, isQuality, suggestQuality } from './quality';
 
 const GB = 1024 ** 3;
 const rtx: GpuHint = {
@@ -74,19 +74,19 @@ function run(a: AutoQuality, from: number, seconds: number, cpu: (i: number) => 
 
 describe('AutoQuality', () => {
   it('đủ nhanh thì không hạ', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     const now = run(a, 0, 12, () => 5);
     expect(a.check(now, 'ultra', false)).toBeNull();
   });
   it('CPU p95 > 12 ms trong 10 s thì hạ Cực cao → Cao; có cooldown', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     let now = run(a, 0, 11, (i) => (i % 5 === 0 ? 30 : 6)); // 20% khung 30 ms → p95 30
     expect(a.check(now, 'ultra', false)).toBe('high');
     now = run(a, now, 5, () => 30);
     expect(a.check(now, 'ultra', false)).toBeNull(); // đang cooldown
   });
   it('Cao/Vừa chỉ hạ khi tụt KÉO DÀI 20 s (CPU p95 > 14 ms hoặc fps < 45), cách nhau 30 s', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     let now = run(a, 0, 12, () => 30);
     expect(a.check(now, 'high', false)).toBeNull(); // 12 s chưa đủ cửa sổ 20 s: một trận boss ngắn không hạ
     now = run(a, now, 10, () => 30);
@@ -99,15 +99,15 @@ describe('AutoQuality', () => {
     expect(a.check(now, 'low', false)).toBeNull(); // Thấp là đáy
   });
   it('Vừa: fps < 45 kéo dài thì hạ dù CPU thấp; 50 fps thì không', () => {
-    const slow = new AutoQuality();
+    const slow = new AutoQuality(null, 0);
     const n1 = run(slow, 0, 22, () => 4, 25); // 40 fps
     expect(slow.check(n1, 'medium', false)).toBe('low');
-    const ok = new AutoQuality();
+    const ok = new AutoQuality(null, 0);
     const n2 = run(ok, 0, 22, () => 4, 20); // 50 fps
     expect(ok.check(n2, 'medium', false)).toBeNull();
   });
   it('fps < 40 thì Cực cao hạ dù CPU thấp (nhịp không đều, không phải khóa 30 fps)', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     let now = 0;
     for (let i = 0; now < 11_000; i++) {
       a.frame(now, 4);
@@ -117,18 +117,18 @@ describe('AutoQuality', () => {
   });
   it('trình duyệt khóa 30 fps (khung đều 33,3 ms, CPU thấp) thì KHÔNG hạ ở mọi preset', () => {
     for (const q of ['ultra', 'high', 'medium']) {
-      const a = new AutoQuality();
+      const a = new AutoQuality(null, 0);
       const now = run(a, 0, 25, () => 3, 33.3);
       expect(a.check(now, q, false), q).toBeNull();
     }
   });
   it('khóa 30 fps nhưng CPU p95 cao thì vẫn hạ', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     const now = run(a, 0, 25, () => 30, 33.3);
     expect(a.check(now, 'high', false)).toBe('medium');
   });
   it('đường nối thật: Game.setQuality gọi reset(now) sau lần hạ nhưng cooldown 30 s vẫn giữ', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     let now = run(a, 0, 22, () => 30);
     expect(a.check(now, 'high', false)).toBe('medium');
     a.reset(now); // đúng như setQuality làm ngay sau check
@@ -140,20 +140,37 @@ describe('AutoQuality', () => {
     expect(a.check(now, 'medium', false)).toBe('low'); // hạ lần hai cách lần đầu ≥ cooldown
   });
   it('khóa preset thì không hạ', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     const now = run(a, 0, 11, () => 40);
     expect(a.check(now, 'ultra', true)).toBeNull();
   });
   it('khoảng trống > 1 s (tab ẩn, màn tải) làm cửa sổ bắt đầu lại, không hạ oan', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     let now = run(a, 0, 6, () => 30);
     now += 5000;
     now = run(a, now, 6, () => 30);
     expect(a.check(now, 'ultra', false)).toBeNull();
   });
   it('chưa đủ cửa sổ 10 s thì chưa xét', () => {
-    const a = new AutoQuality();
+    const a = new AutoQuality(null, 0);
     const now = run(a, 0, 5, () => 40);
     expect(a.check(now, 'ultra', false)).toBeNull();
+  });
+});
+
+describe('AutoQuality khởi động', () => {
+  it('bỏ qua mẫu 5 s đầu (hitch nạp cảnh) rồi mới tính cửa sổ 20 s', () => {
+    const a = new AutoQuality();
+    // 5 s đầu khung rất chậm (nạp cảnh), sau đó 60 fps bình thường: không được hạ.
+    let t = 0;
+    for (; t < AUTO_WARMUP_MS; t += 100) a.frame(t, 60);
+    for (; t < AUTO_WARMUP_MS + 40_000; t += 16.7) a.frame(t, 3);
+    expect(a.check(t, 'high', false)).toBeNull();
+  });
+  it('khung chậm kéo dài SAU khởi động vẫn hạ', () => {
+    const a = new AutoQuality();
+    let t = 0;
+    for (; t < AUTO_WARMUP_MS + 25_000; t += 16.7) a.frame(t, 30);
+    expect(a.check(t, 'high', false)).not.toBeNull();
   });
 });
