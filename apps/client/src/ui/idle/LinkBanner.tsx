@@ -7,7 +7,7 @@ import { I } from './common';
 
 const NOOP = (): (() => void) => () => {};
 
-/** Dải báo mất kết nối: đang nối lại (tự thử 3 lần) rồi hết lần thì mới có nút Thử lại (về màn đăng nhập như `ErrorPanel`). */
+/** Dải báo mất kết nối: đang nối lại (tự thử nhiều lần ~90 s) rồi hết lần thì mới có nút Thử lại (về màn đăng nhập như `ErrorPanel`). */
 export function LinkBanner({ api }: { api: IdleApi }) {
   const status = useSyncExternalStore(api.link?.subscribe ?? NOOP, api.link?.status ?? (() => 'ok' as const));
   if (status === 'ok') return null;

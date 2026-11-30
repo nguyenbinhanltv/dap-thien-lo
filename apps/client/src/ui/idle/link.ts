@@ -1,5 +1,5 @@
 /**
- * Liên kết room idle có nối lại: báo mất kết nối NGAY khi socket đóng, thử nối lại có lùi nhịp (3 lần) rồi mới báo `lost`,
+ * Liên kết room idle có nối lại: báo mất kết nối NGAY khi socket đóng, thử nối lại có lùi nhịp (nhiều lần, ~90 s) rồi mới báo `lost`,
  * và ngừng gửi khi không còn kết nối (tránh spam `WebSocket is already in CLOSING or CLOSED state`).
  * Handler đăng ký một lần qua liên kết, được gắn lại vào room mới sau khi nối lại.
  */
@@ -25,8 +25,11 @@ export interface RoomLink extends RoomLike {
 
 /** Mã đóng do server chủ động (phiên bị thay, vi phạm): không thử nối lại để khỏi giành phiên với tab khác. */
 export const LINK_NO_RETRY_CODES: ReadonlySet<number> = new Set([4001, 4002]);
-/** Chờ trước mỗi lần thử (ms): 3 lần. */
-export const LINK_RETRY_MS: readonly number[] = [1000, 2500, 5000];
+/**
+ * Chờ trước mỗi lần thử (ms): ~90 s tổng, đủ để server khởi động lại (QA V4: 3 lần ~8 s thì người treo máy rơi ra tiêu đề);
+ * hết các lần mới báo `lost` (nút Thử lại).
+ */
+export const LINK_RETRY_MS: readonly number[] = [1000, 2500, 5000, 8000, 10000, 15000, 20000, 30000];
 
 export function createRoomLink(first: Room, rejoin?: (old: Room) => Promise<Room>, delays: readonly number[] = LINK_RETRY_MS): RoomLink {
   let room = first;
