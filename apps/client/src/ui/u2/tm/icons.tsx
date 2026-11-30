@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
  * Biểu tượng mực đơn sắc cho kit `tm` (nét `currentColor`, không màu cứng). Hình học tối giản, thay bằng tranh cọ sau
  * (U10) mà không đổi API. `TmIconName` là khóa duy nhất các màn dùng.
  */
-export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close';
+export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close' | 'left' | 'right';
 
 const P: Record<TmIconName, ReactElement> = {
   gear: <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0-6 1.4 2.2 2.5-.6.6 2.5 2.4 1.2-1.1 2.3 1.1 2.3-2.4 1.2-.6 2.5-2.5-.6L12 21.5l-1.4-2.2-2.5.6-.6-2.5-2.4-1.2 1.1-2.3-1.1-2.3 2.4-1.2.6-2.5 2.5.6z" />,
@@ -21,6 +21,8 @@ const P: Record<TmIconName, ReactElement> = {
   bag: <path d="M8 8c0-3 2-5 4-5s4 2 4 5M6 8h12l1 12H5z" />,
   seal: <path d="M5 5h14v14H5zM9 9h6M9 13h6" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  left: <path d="M15 5 8 12l7 7" />,
+  right: <path d="m9 5 7 7-7 7" />,
   user: <path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 21c1-5 4-7 7-7s6 2 7 7" />,
 };
 

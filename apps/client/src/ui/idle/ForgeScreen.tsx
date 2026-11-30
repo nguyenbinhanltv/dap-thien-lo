@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { IDLE_GEAR_SLOTS, IDLE_FORGE_BATCH_MAX, bestBlueprint, forgeCost, type IdleCharState, type IdleErr } from '@dtl/shared';
-import { Button } from '../u2/win';
+import { useMemo, useState } from 'react';
+import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
+import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
 import { ItemCard } from './BuildScreen';
-import { I, Sec, bpName, fmt, oreName, pct, qualityName, signed } from './common';
-import { IDLE_DATA, bpProgress, forgeQualityOdds } from './model';
+import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } from './common';
+import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
+import './forge.css';
 
 interface Outcome {
   slot: string;
@@ -12,111 +13,166 @@ interface Outcome {
   dLc: number;
 }
 
+const SLOT_ICON: Record<string, TmIconName> = { weapon: 'sword', robe: 'user', jade: 'seal', belt: 'bag' };
+const slotIcon = (s: string): TmIconName => SLOT_ICON[s] ?? 'ore';
+
 /**
- * Màn Luyện Bảo: mỗi ô dùng Đồ Phổ tốt nhất đã mở; rèn ×1 hoặc ×3. Hiện chi phí, xác suất phẩm chất, tiến độ mảnh,
- * và kết quả (món mới, có tự mặc không, Δ lực chiến do server tính bằng mô phỏng).
+ * Trang Luyện Bảo (U2, theo trang Forge của đề xuất UI/UX): băng chuyền ô ngang → thẻ thông tin Đồ Phổ tốt nhất đã mở (cấp, mảnh, thanh phẩm chất,
+ * chi phí) → **nút Luyện to** → kết quả (món mới, Δ lực chiến do server tính). Công tắc Tự Luyện Bảo / Tự Chọn Giữ là chỗ giữ (khóa) tới khi server có.
+ * 🔍 mở Đồ Phổ Lục (bộ sưu tập). Số liệu thuần ở `forge.ts`; rèn thật luôn do `api.forge` (server kiểm lại).
  */
 export function ForgeScreen({ api }: { api: IdleApi }) {
   const v = useIdleView(api);
+  const list = useMemo(() => forgeSlots(v), [v]);
+  const [slot, setSlot] = useState(() => defaultSlot(list));
+  const [batch, setBatch] = useState(1);
   const [out, setOut] = useState<Outcome | null>(null);
   const [err, setErr] = useState<IdleErr | null>(null);
-  // bestBlueprint chỉ đọc level + shards từ trạng thái
-  const st = v as unknown as IdleCharState;
+  const [codex, setCodex] = useState(false);
+  const cur = list.find((s) => s.slot === slot) ?? list[0]!;
+  const idx = list.indexOf(cur);
+  const step = (d: number) => setSlot(list[(idx + d + list.length) % list.length]!.slot);
+  const item = v.items[cur.slot];
+  const segs = oddsSegments(cur.odds);
+  const run = () => {
+    void Promise.resolve(api.forge(cur.slot, batch)).then((r) => {
+      if (r.ok) {
+        setOut({ slot: cur.slot, made: r.made, dLc: r.lcAfter - r.lcBefore });
+        setErr(null);
+      } else setErr(r.err);
+    });
+  };
+  const entries = useMemo(() => (codex ? codexEntries(v) : []), [codex, v]);
+
   return (
-    <div className="idle-screen" data-testid="idle-forge">
-      <Sec title={I('forge.res')}>
-        <div className="idle-chips">
-          <span className="idle-chip">
-            {I('hdr.stone')} <b>{fmt(v.linhThach)}</b>
+    <div className="idle-screen idle-forge2" data-testid="idle-forge">
+      <div className="forge-top">
+        <span className="forge-lc" title={I('hdr.lc')}>
+          <InkRing size={44} tone="gold">
+            <TmIcon name="luyen" size={18} />
+          </InkRing>
+          <span>
+            {I('hdr.lc')} <b>{fmt(v.lc.lc)}</b>
           </span>
-          {Object.entries(v.ores).map(([k, n]) => (
-            <span className="idle-chip" key={k}>
-              {oreName(k)} <b>{fmt(n)}</b>
-            </span>
-          ))}
-        </div>
-        {out && (
-          <div className="idle-forged" role="status" data-testid="idle-forged">
-            <span>{I('forge.made', { n: out.made.length })}</span>
-            {out.made.map((m, i) => (
-              <b key={i} data-q={m.item.q}>
-                {qualityName(m.item.q)}
-                {m.equipped ? ' ✓' : ''}
-              </b>
+        </span>
+        <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
+      </div>
+
+      {codex ? (
+        <section className="forge-codex" data-testid="idle-codex" aria-label={term('blueprintCodex')}>
+          <h4>{term('blueprintCodex')}</h4>
+          <div className="forge-codex-grid">
+            {entries.map((e) => (
+              <PaperCard key={e.bp.id} locked={!e.unlocked} selected={e.bp.id === cur.bp?.id}>
+                <TmIcon name={slotIcon(e.bp.slot)} size={22} />
+                <b>{bpName(e.bp.id)}</b>
+                <small>{slotName(e.bp.slot)}</small>
+                <small>{e.unlocked ? I('forge.lv', { n: e.level, max: e.bp.maxLevel }) : I('forge.locked')}</small>
+                <small>{e.progress.maxed ? I('forge.maxed') : I('forge.shards.n', { have: e.progress.have, need: e.progress.need })}</small>
+              </PaperCard>
             ))}
-            <small>
-              {I('hdr.lc')} {signed(Math.round(out.dLc))}
-            </small>
           </div>
-        )}
-        {err && (
-          <p className="idle-note idle-warn" role="alert">
-            {I('err.' + err)}
-          </p>
-        )}
-      </Sec>
-      <Sec title={I('forge.list')} aside={<small>{I('forge.hint')}</small>}>
-        {IDLE_GEAR_SLOTS.map((slot) => {
-          const best = bestBlueprint(st, IDLE_DATA, slot);
-          const it = v.items[slot];
-          const cost = best ? forgeCost(best.bp, v.level) : null;
-          const pr = best ? bpProgress(best.bp, v.shards[best.bp.id] ?? 0) : null;
-          const odds = best ? forgeQualityOdds(best.bp, best.lv) : [];
-          const why: IdleErr | null = !best || !cost ? 'locked' : (v.ores[best.bp.ore] ?? 0) < cost.ore ? 'ore' : v.linhThach < cost.linhThach ? 'linh_thach' : null;
-          const run = (count: number) => {
-            void Promise.resolve(api.forge(slot, count)).then((r) => {
-              if (r.ok) {
-                setOut({ slot, made: r.made, dLc: r.lcAfter - r.lcBefore });
-                setErr(null);
-              } else setErr(r.err);
-            });
-          };
-          return (
-            <div className="idle-bp" key={slot} data-locked={best ? undefined : '1'} data-testid={'idle-bp-' + slot}>
-              <div className="idle-bp-main">
-                {it && <ItemCard slot={slot} it={it} level={v.level} />}
-                {best && pr ? (
-                  <>
-                    <small className="idle-dim">
-                      {bpName(best.bp.id)} · {I('forge.lv', { n: pr.level, max: best.bp.maxLevel })}
-                    </small>
-                    <div className="idle-bar idle-bar-s" role="progressbar" aria-label={I('forge.shards')} aria-valuemin={0} aria-valuemax={pr.need || 1} aria-valuenow={pr.maxed ? 1 : pr.have}>
-                      <i style={{ width: `${pr.maxed ? 100 : Math.min(100, (pr.have / Math.max(1, pr.need)) * 100)}%` }} />
-                      <span>{pr.maxed ? I('forge.maxed') : I('forge.shards.n', { have: pr.have, need: pr.need })}</span>
-                    </div>
-                    <small className="idle-dim">
-                      {odds
-                        .map((p, q) => ({ p, q }))
-                        .filter((x) => x.p >= 0.005)
-                        .map((x) => `${qualityName(x.q)} ${pct(x.p, x.p < 0.1 ? 1 : 0)}`)
-                        .join(' · ')}
-                    </small>
-                  </>
-                ) : (
-                  <small className="idle-dim">{I('forge.locked')}</small>
-                )}
-              </div>
-              <div className="idle-bp-act">
-                {best && cost && (
-                  <small className="idle-dim">
-                    {fmt(cost.ore)} {oreName(best.bp.ore)}
-                    <br />
-                    {fmt(cost.linhThach)} {I('hdr.stone')}
-                  </small>
-                )}
-                <span className="idle-btnrow">
-                  <Button size="s" variant="primary" disabled={!!why} title={why ? I('err.' + why) : undefined} onClick={() => run(1)}>
-                    {I('forge.do')}
-                  </Button>
-                  <Button size="s" disabled={!!why} title={why ? I('err.' + why) : undefined} onClick={() => run(IDLE_FORGE_BATCH_MAX)}>
-                    ×{IDLE_FORGE_BATCH_MAX}
-                  </Button>
-                </span>
-              </div>
+        </section>
+      ) : (
+        <>
+          <div className="forge-belt" role="group" aria-label={term('forge')}>
+            <span className="forge-arrow forge-arrow-l">
+              <InkIconButton icon="left" label={I('forge.prev')} size={30} onClick={() => step(-1)} />
+            </span>
+            <div className="forge-belt-row">
+              {list.map((s) => (
+                <PaperCard key={s.slot} selected={s.slot === cur.slot} locked={!s.bp} dot={!s.why} dotLabel={I('dot.label')} onClick={() => setSlot(s.slot)} data-testid={'idle-bp-' + s.slot} className="forge-belt-card">
+                  <TmIcon name={slotIcon(s.slot)} size={24} />
+                  <b>{slotName(s.slot)}</b>
+                  <small>{s.bp ? I('forge.lv', { n: s.progress?.level ?? 0, max: s.bp.maxLevel }) : I('forge.locked')}</small>
+                </PaperCard>
+              ))}
             </div>
-          );
-        })}
-      </Sec>
+            <span className="forge-arrow forge-arrow-r">
+              <InkIconButton icon="right" label={I('forge.next')} size={30} onClick={() => step(1)} />
+            </span>
+          </div>
+
+          {out && (
+            <div className="forge-result" role="status" data-testid="idle-forged">
+              <span>{I('forge.made', { n: out.made.length })}</span>
+              {out.made.map((m, i) => (
+                <b key={i} data-q={m.item.q}>
+                  {qualityName(m.item.q)}
+                  {m.equipped ? ' ✓' : ''}
+                </b>
+              ))}
+              <small>
+                {I('hdr.lc')} {signed(Math.round(out.dLc))}
+              </small>
+            </div>
+          )}
+          {err && (
+            <p className="idle-note idle-warn" role="alert">
+              {I('err.' + err)}
+            </p>
+          )}
+
+          <section className="forge-card" aria-live="polite">
+            <header>
+              <b>{cur.bp ? bpName(cur.bp.id) : slotName(cur.slot)}</b>
+              <span className="forge-state" data-have={cur.bp ? '1' : '0'}>
+                {cur.bp ? I('forge.state.have') : I('forge.state.none')}
+              </span>
+            </header>
+            {item && <ItemCard slot={cur.slot} it={item} level={v.level} />}
+            {cur.bp && cur.progress ? (
+              <>
+                <div className="idle-bar idle-bar-s" role="progressbar" aria-label={I('forge.shards')} aria-valuemin={0} aria-valuemax={cur.progress.need || 1} aria-valuenow={cur.progress.maxed ? 1 : cur.progress.have}>
+                  <i style={{ width: `${cur.progress.maxed ? 100 : Math.min(100, (cur.progress.have / Math.max(1, cur.progress.need)) * 100)}%` }} />
+                  <span>{cur.progress.maxed ? I('forge.maxed') : I('forge.shards.n', { have: cur.progress.have, need: cur.progress.need })}</span>
+                </div>
+                <div className="forge-odds" role="img" aria-label={segs.map((s) => `${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`).join(', ')}>
+                  {segs.map((s) => (
+                    <i key={s.q} data-q={s.q} style={{ flexGrow: s.w }} title={`${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`} />
+                  ))}
+                </div>
+                <small className="idle-dim forge-odds-t">{segs.map((s) => `${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`).join(' · ')}</small>
+              </>
+            ) : (
+              <p className="idle-note">{I('forge.locked')}</p>
+            )}
+          </section>
+
+          <footer className="forge-act">
+            <div className="forge-auto">
+              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="luyen">
+                {term('autoForge')}
+              </BrushButton>
+              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="bag">
+                {term('autoKeep')}
+              </BrushButton>
+              <span className="forge-batch" role="group" aria-label={I('forge.batch')}>
+                {[1, IDLE_FORGE_BATCH_MAX].map((n) => (
+                  <BrushButton key={n} variant="text" size="s" selected={batch === n} onClick={() => setBatch(n)}>
+                    ×{n}
+                  </BrushButton>
+                ))}
+              </span>
+            </div>
+            <div className="forge-go">
+              {cur.bp && cur.cost && (
+                <span className="forge-cost" data-short={cur.why ?? undefined}>
+                  <span data-short={cur.why === 'ore' ? '1' : undefined}>
+                    {fmt(cur.cost.ore * batch)} {oreName(cur.bp.ore)}
+                  </span>
+                  <span data-short={cur.why === 'linh_thach' ? '1' : undefined}>
+                    {fmt(cur.cost.linhThach * batch)} {I('hdr.stone')}
+                  </span>
+                </span>
+              )}
+              <BrushButton variant="gold" size="l" icon="luyen" disabled={!!cur.why} dot={!cur.why} dotLabel={I('dot.label')} title={cur.why ? I('err.' + cur.why) : undefined} onClick={run} data-testid="idle-forge-go">
+                {I('forge.do')}
+              </BrushButton>
+            </div>
+          </footer>
+        </>
+      )}
     </div>
   );
 }

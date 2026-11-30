@@ -2354,5 +2354,12 @@
   "idle.pick.stage": "Chọn Ải",
   "idle.tab.sub": "Ải {n} · T{t}",
   "idle.shop.soon": "Bảo Các đang dựng, sẽ mở sớm.",
-  "idle.settings.soon": "Thiết Lập đang dựng, sẽ mở sớm."
+  "idle.settings.soon": "Thiết Lập đang dựng, sẽ mở sớm.",
+  "idle.forge.codex.back": "Về Luyện Bảo",
+  "idle.forge.prev": "Ô trước",
+  "idle.forge.next": "Ô sau",
+  "idle.forge.state.have": "Đã có",
+  "idle.forge.state.none": "Chưa luyện",
+  "idle.forge.soon": "Sắp có",
+  "idle.forge.batch": "Số lần luyện"
 }
