@@ -167,14 +167,42 @@
     },
     {
       "type": "mesh",
+      "shape": "sprite",
+      "sweep": 0,
+      "erodeFrom": 0.5,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.42,
+      "tier": 0,
+      "seed": 3004,
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "at": "self",
+      "rot": [
+        -90,
+        0,
+        40
+      ],
+      "offset": [
+        0,
+        0.08,
+        0
+      ],
+      "scale": 3.4,
+      "scaleTo": 4.3,
+      "t": 0,
+      "dur": 1.9
+    },
+    {
+      "type": "mesh",
       "shape": "sh_array",
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.55,
-      "tone": "accent",
+      "tone": "shadow",
       "alpha": 1,
       "tier": 0,
-      "seed": 3004,
+      "seed": 3005,
       "billboard": false,
       "rot": [
         0,
@@ -188,8 +216,8 @@
       ],
       "at": "self",
       "t": 0,
-      "dur": 1.8,
-      "scale": 3.8
+      "dur": 1.9,
+      "scale": 3.6
     }
   ],
   "palette": "cam_che_kinh"

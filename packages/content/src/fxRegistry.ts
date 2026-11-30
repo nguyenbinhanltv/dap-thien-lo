@@ -406,7 +406,6 @@ import fx_skl_hoanh_kiem_pha_mach__sh from '../data/fx/skl_hoanh_kiem_pha_mach__
 import fx_skl_phi_kiem_truy_hon__sh from '../data/fx/skl_phi_kiem_truy_hon__sh.json';
 import fx_skl_tram_son_dao__sh from '../data/fx/skl_tram_son_dao__sh.json';
 import fx_skl_van_kiem_quy_tong__sh from '../data/fx/skl_van_kiem_quy_tong__sh.json';
-import fx_fx_basic_cam_che_su__sh from '../data/fx/fx_basic_cam_che_su__sh.json';
 import fx_skl_bo_tran__sh from '../data/fx/skl_bo_tran__sh.json';
 import fx_skl_khon_tran__sh from '../data/fx/skl_khon_tran__sh.json';
 import fx_skl_mau_don_cam__sh from '../data/fx/skl_mau_don_cam__sh.json';
@@ -716,7 +715,6 @@ export const FX_TIMELINES = [
   fx_skl_phi_kiem_truy_hon__sh,
   fx_skl_tram_son_dao__sh,
   fx_skl_van_kiem_quy_tong__sh,
-  fx_fx_basic_cam_che_su__sh,
   fx_skl_bo_tran__sh,
   fx_skl_khon_tran__sh,
   fx_skl_mau_don_cam__sh,
