@@ -26,8 +26,7 @@ import { PathPicker, isFreshChar } from './PathPicker';
 import { SettingsScreen } from './SettingsScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
-import { TowerPanel } from './tower/TowerPanel';
-import { ArenaScreen } from './arena/ArenaScreen';
+import { ChallengeScreen } from './ChallengeScreen';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
@@ -171,12 +170,23 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
               />
             )}
             {page === 'challenge' && (
-              <>
-                {api.arena && <ArenaScreen api={api.arena} />}
-                <TowerPanel api={api} />
-              </>
+              <ChallengeScreen
+                api={api}
+                goStage={(id) => {
+                  setFocusStage(id);
+                  setPage('stage');
+                }}
+              />
             )}
-            {page === 'forge' && <ForgeScreen api={api} />}
+            {page === 'forge' && (
+              <ForgeScreen
+                api={api}
+                onGoStage={(id) => {
+                  setFocusStage(id);
+                  setPage('stage');
+                }}
+              />
+            )}
             {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
             {page === 'shop' && <p className="idle-note">{I('shop.soon')}</p>}
             {page === 'settings' && <SettingsScreen api={api} />}

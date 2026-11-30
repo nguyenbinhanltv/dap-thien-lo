@@ -2410,5 +2410,22 @@
   "idle.set.net.ok": "Ổn",
   "idle.set.net.retrying": "Đang nối lại",
   "idle.set.net.lost": "Mất kết nối",
-  "idle.set.net.local": "Chạy cục bộ (không server)"
+  "idle.set.net.local": "Chạy cục bộ (không server)",
+  "idle.chal.none": "Chưa có Ải Chủ nào mở. Đi cày Ải để mở.",
+  "idle.chal.hidden": "Còn {n} Ải Chủ ở Ải chưa mở.",
+  "idle.chal.first": "Thưởng lần đầu",
+  "idle.chal.shards": "{n} loại mảnh Đồ Phổ",
+  "idle.chal.enrage": "Cuồng nộ sau {n} giây",
+  "idle.chal.lc": "Lực chiến đề xuất {n}",
+  "idle.chal.mech.shield": "Khiên",
+  "idle.chal.mech.heal": "Hồi máu",
+  "idle.chal.mech.summon": "Triệu hồi",
+  "idle.chal.mech.buff_purge": "Xóa tăng ích",
+  "idle.chal.mech.enrage_dmg": "Cuồng nộ",
+  "idle.chal.noarena": "Luận Đạo Đài cần kết nối server.",
+  "idle.chal.ore.soon": "Khoáng Cảnh chưa mở, đang thiết kế.",
+  "idle.how.stage": "Cày {stage}",
+  "idle.how.stage.at": "Cày {stage} (rơi {pct}%)",
+  "idle.how.go": "Đi",
+  "idle.how.none": "Chưa rõ nguồn."
 }
