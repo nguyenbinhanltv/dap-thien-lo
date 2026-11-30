@@ -13,6 +13,7 @@ import { LEVELS } from '@dtl/content';
 import { activeRooms, defineDungeon, defineTribulation, defineWorld, onlineCount, TribulationRoom } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
 import { IdleRoom, idlePumpStats } from './rooms/idle';
+import { cacheControl, loadEncoded, pickEncoding } from './staticServe';
 import { IdleStageRoom } from './rooms/idleStage';
 import { idleService } from './idle';
 import { log } from './log';
@@ -85,12 +86,25 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
   }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dist, 'index.html');
   const ext = path.extname(file);
-  const headers: Record<string, string> = { 'content-type': MIME[ext] ?? 'application/octet-stream' };
-  if (url.pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
+  const enc = pickEncoding(req.headers['accept-encoding'], ext);
+  const e = loadEncoded(file, enc);
+  const headers: Record<string, string> = {
+    'content-type': MIME[ext] ?? 'application/octet-stream',
+    // Chỉ file có băm trong tên mới immutable; index.html và manifest không băm phải hỏi lại (xem staticServe.ts).
+    'cache-control': cacheControl(path.basename(file) === 'index.html' ? '/index.html' : url.pathname),
+    etag: e.etag,
+    vary: 'Accept-Encoding',
+    'x-content-type-options': 'nosniff',
+  };
+  if (enc) headers['content-encoding'] = enc;
+  if (req.headers['if-none-match'] === e.etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  headers['content-length'] = String(e.data.length);
   res.writeHead(200, headers);
-  const stream = fs.createReadStream(file);
-  stream.on('error', () => res.destroy());
-  stream.pipe(res);
+  res.end(req.method === 'HEAD' ? undefined : e.data);
 }
 
 // Trạng thái đầy đủ của một kênh 50–100 người vượt bộ đệm mặc định 8KB của bộ mã hóa.
