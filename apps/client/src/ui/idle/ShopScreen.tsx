@@ -33,6 +33,7 @@ export function ShopScreen({ api }: { api: IdleApi }) {
   if (!shop) return <p className="idle-note">{I('shop.soon')}</p>;
   const sv = shop.view();
   const bal = balanceOf(v);
+  if (sv.items.length === 0 && api.remote) return <p className="idle-note">{I('shop.soon')}</p>;
   const run = (p: ReturnType<typeof shop.buy>) => void Promise.resolve(p).then((r) => setErr(r.ok ? null : r.err));
   const exOk = sv.exchange.left > 0 && bal.linhThach >= sv.exchange.price;
   return (
