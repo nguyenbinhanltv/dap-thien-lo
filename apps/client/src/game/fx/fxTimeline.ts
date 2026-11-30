@@ -783,6 +783,10 @@ export class FxRunner {
             const ph = brushPhase(k, sweep, erodeFrom);
             m.fxA.x = ph.head;
             m.fxA.y = ph.erode;
+          } else if (kind === 'shArc' || kind === 'shRing' || kind === 'shBolt') {
+            // Pilot shader-first: `fxA.x` = tiến độ 0..1 của cả hiệu ứng, `fxA.y` = ngưỡng tan giấy; mọi thứ còn lại do fragment tự sinh.
+            m.fxA.x = k;
+            m.fxA.y = erode;
           } else if (kind === 'toon') {
             m.fxA.x = Math.min(1.06, Math.max(0, (k - lag) / Math.max(sweep, 1e-3)) * 1.06);
             m.fxA.y = sstep(erodeFrom, 1, k - lag) * 1.1;
