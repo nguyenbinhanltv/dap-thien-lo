@@ -16,7 +16,7 @@ describe('cây nhánh công pháp (VS-2d)', () => {
     expect(branchState(m, { 16: 'khong_co' }, a!, 20)).toBe('open');
   });
   it('mỗi công pháp tối đa bốn mốc, mốc đã làm có hai nhánh, có đủ tên, mô tả và chiêu hiển thị được', () => {
-    for (const md of METHODS) {
+    for (const md of METHODS.filter((x) => !x.special)) {
       for (const t of BRANCH_TIERS)
         // TN-2: công pháp mới có thể chưa làm tới mốc cao (0 nhánh); mốc đã làm thì đúng hai nhánh.
         expect([0, 2], `${md.id} ${t}`).toContain(md.branches.filter((x) => x.tier === t).length);

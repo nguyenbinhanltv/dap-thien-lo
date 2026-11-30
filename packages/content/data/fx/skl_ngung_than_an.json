@@ -1,5 +1,8 @@
 {
   "skill": "skl_ngung_than_an",
+  "replaces": [
+    "ngungthan"
+  ],
   "events": [
     {
       "type": "mesh",

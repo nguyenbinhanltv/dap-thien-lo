@@ -254,6 +254,17 @@ const tactics = [
       rule(3, 'skl_pha_diet_cam', { kind: 'ready' }),
     ],
   },
+  // Tuyệt Thức Kiếm Tu (Lâm Thồn, hướng đặc biệt thứ 10): chưa nằm trong IDLE_PATHS (H5 mới cho chọn); 3 chiêu + ult, khe 3 để trống.
+  {
+    id: 'pl_tuyet_thuc_mac_dinh',
+    path: 'tuyet_thuc',
+    ult: { skill: 'skl_co_chi_tran_the', when: { kind: 'target_elite' } },
+    rules: [
+      rule(0, 'skl_ho_phong_hoan_vu', { kind: 'targets_gte', n: 3 }),
+      rule(1, 'skl_ngung_than_an', { kind: 'target_elite' }),
+      rule(2, 'skl_mai_hoa_phong_an', { kind: 'ready' }),
+    ],
+  },
 ];
 
 const dir = fileURLToPath(new URL('../data/idle/', import.meta.url));

@@ -10,7 +10,7 @@ describe('tư thế trên thanh chiêu (VS-2e)', () => {
     expect(activeStance({ st: { id: 'khong_co', until: 9e9 } }, 0)).toBeNull();
   });
   it('mỗi công pháp: đang giữ tư thế thì đúng ba ô đổi sang chiêu tư thế, các ô còn lại không đổi', () => {
-    for (const m of METHODS) {
+    for (const m of METHODS.filter((x) => !x.special)) {
       const st = stanceSkill(m.id)!;
       const bar = skillBar(m.id);
       const now = 5000;

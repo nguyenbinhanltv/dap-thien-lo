@@ -6,7 +6,7 @@ import { FX_PALETTE } from '../../render/vfx/palette';
 
 // Tuyệt Thức Kiếm Tu (Lâm Thồn), H3: 7 timeline Thủy Mặc sinh bởi tools/vfx-forge/tuyet-thuc.mjs. Chưa đăng ký ở fxRegistry (chờ H2 thêm chiêu),
 // nên đọc thẳng file JSON. Kiểm: hợp lệ, ngân sách, ba pha, bảng màu không đỏ/cam.
-const IDS = ['fx_basic_tuyet_thuc', 'skl_tam_anh_kiem', 'skl_sat_y_tu_loi', 'skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu', 'skl_co_chi_tran_the'];
+const IDS = ['fx_basic_tuyet_thuc', 'fx_tam_anh_kiem', 'fx_sat_y_tu_loi', 'skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu', 'skl_co_chi_tran_the'];
 const load = (id: string): FxTimeline => JSON.parse(readFileSync(new URL(`../../../../../packages/content/data/fx/${id}.json`, import.meta.url), 'utf8')) as FxTimeline;
 const hue = (c: number): number => {
   const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;

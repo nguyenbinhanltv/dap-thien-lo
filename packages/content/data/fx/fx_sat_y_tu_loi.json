@@ -1,10 +1,12 @@
 {
-  "skill": "skl_sat_y_tu_loi",
+  "skill": "fx_sat_y_tu_loi",
+  "trigger": "fx",
+  "fxKind": "~sat_y_tu_loi",
   "events": [
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.45,
+      "t": 0,
       "dur": 0.55,
       "at": "self",
       "sweep": 0.5,
@@ -30,7 +32,7 @@
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.41000000000000003,
+      "t": 0,
       "dur": 0.55,
       "at": "self",
       "sweep": 0.5,
@@ -56,7 +58,7 @@
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.37,
+      "t": 0,
       "dur": 0.55,
       "at": "self",
       "sweep": 0.5,
@@ -82,7 +84,7 @@
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.33,
+      "t": 0,
       "dur": 0.55,
       "at": "self",
       "sweep": 0.5,
@@ -108,7 +110,7 @@
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.2,
+      "t": 0,
       "dur": 0.2,
       "at": "self",
       "sweep": 0.6,
