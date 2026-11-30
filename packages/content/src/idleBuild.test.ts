@@ -159,3 +159,16 @@ describe('idle: Ải từ dữ liệu', () => {
     `);
   });
 });
+
+describe('idle: Tuyệt Thức Kiếm Tu (Lâm Thồn)', () => {
+  it('build tham chiếu có nội tại + Tam Ảnh Kiếm, thắng Ải đầu và Sát ý bắn đường xuyên', () => {
+    const b = refBuild('tuyet_thuc', 30, { q: 2, plus: 0 });
+    expect(b.passive).toMatchObject({ id: 'skl_sat_y_tu_loi', max: 10 });
+    expect(b.basic).toHaveLength(3);
+    expect(b.ult?.skill).toBe('skl_co_chi_tran_the');
+    expect(b.tactics.map((r) => r.skill)).toEqual(expect.arrayContaining(['skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu']));
+    const r = simulateBattle({ seed: 3, sideA: b, sideB: { waves: stageWaves(IDLE_STAGES[0]!, 1) }, marks: [{ id: 'mai_an', max: 18, dur: 12, amp: 0.02 }] });
+    expect(r.winner).toBe('A');
+    expect(r.events.some((e) => e.e === 'cast' && e.s === 'skl_sat_y_tu_loi')).toBe(true);
+  });
+});
