@@ -1,19 +1,18 @@
 ---
 name: guizang-game-skill
 license: AGPL-3.0
-description: Kinh nghiệm thực chiến (tiếng Trung) khi làm game hành động 3D trên web bằng three.js — cảm giác đòn đánh (hit-stop, knockback, đỡ/phản đòn), animation thủ tục bằng IK hai đốt, VFX kiếm khí/pháp trận/rơi đồ, camera, bẫy input bàn phím, tự kiểm chứng bằng bước khung thủ công, nén asset glTF. Chỉ đọc để tham khảo khi làm cảm giác combat, animation, VFX, camera hoặc gỡ lỗi input trong Đạp Thiên Lộ; quy ước dự án (WebGPU/TSL, server quyết định, i18n, ngân sách) luôn thắng. Không dùng làm quy trình dựng game mới.
+description: "Reference-only field notes (written in Chinese) on building 3D action games for the web with three.js: hit feel (hit-stop, knockback, block/parry), procedural two-bone IK animation, sword-qi/formation/loot VFX, camera, keyboard input traps, manual frame-stepping verification, glTF compression. Use only as inspiration when working on combat feel, animation, VFX, camera or input bugs in Đạp Thiên Lộ; project conventions (WebGPU/TSL, server decides, i18n, budget) always win. Not a workflow for building a new game."
 ---
 
-> **Ghi chú của Đạp Thiên Lộ (thêm khi chép vào dự án, 2026-11-14).** Bản gốc: https://github.com/op7418/guizang-game-skill, commit `6001e56e1eaa60be49e5aa4ef81d08b746a1b4e2`, giấy phép AGPL-3.0 (xem `LICENSE`, `SOURCE.md`). Đã sửa: frontmatter `description` và ghi chú này; bỏ `scripts/` và `media/`. Phần thân bên dưới giữ nguyên.
+> **Đạp Thiên Lộ note (added when copied into the project, 2026-11-14; rewritten in English 2026-12-01).** Original: https://github.com/op7418/guizang-game-skill, commit `6001e56e1eaa60be49e5aa4ef81d08b746a1b4e2`, licence AGPL-3.0 (see `LICENSE`, `SOURCE.md`). Changed: the frontmatter `description` and this note; `scripts/` and `media/` were not copied. The body below (Chinese) is verbatim.
 >
-> Skill gốc viết cho game offline chơi một mình, đóng gói thành một file HTML. Đạp Thiên Lộ là MMO có server, nên khi xung đột thì **quy ước trong CLAUDE.md và các skill dự án thắng**:
+> The original is written for a single-player offline game packaged as one HTML file. Đạp Thiên Lộ is an idle auto-battler with a server, so wherever they conflict **CLAUDE.md and the project skills win**:
 >
-> - Render là `WebGPURenderer` + shader TSL (skill `threejs-client`, `tsl-shaders-vfx`), không viết GLSL/WebGL thuần như bản gốc.
-> - Combat là tab-target GCD 1 giây, **server quyết định** sát thương, trúng đòn, rơi đồ. Hit-stop, knockback, rung, tia lửa chỉ là hiệu ứng hiển thị phía client; không đưa phán định trúng đòn, "攻击吸附" hay đỡ đòn/phản đòn kiểu action vào client.
-> - Không áp dụng: đóng gói một file HTML/mini-app, chuỗi 8 giai đoạn, công cụ AI trả phí (Tripo, 即梦, Suno) khi người dùng chưa đồng ý, `G.step` thay cho skill `playtest`.
-> - Chữ hiển thị qua i18n và bảng thuật ngữ; asset theo skill `blender-pipeline`/`procedural-assets` và ngân sách `perf-budget`.
-> - Các file `scripts/*` được nhắc bên dưới không được chép vào dự án. Đừng chép code AGPL từ repo gốc vào `apps/` hay `packages/`: chỉ học ý tưởng rồi tự viết.
-
+> - Rendering is `WebGPURenderer` + TSL shaders (skills `threejs-client`, `tsl-shaders-vfx`), not raw GLSL/WebGL as in the original.
+> - Battles are decided by the deterministic simulation (`packages/shared/src/idle`, run on the server); the Sandbox ("Đài Thí Luyện") combat is server-authoritative too (damage, hit resolution, drops). Hit-stop, knockback, shake and sparks are client-side display only; do not move hit detection, "攻击吸附" (attack magnetism) or action-style block/parry into the client.
+> - Not applicable: single-HTML / mini-app packaging, the 8-stage pipeline, paid AI tools (Tripo, 即梦, Suno) without user consent, `G.step` in place of the `playtest` skill.
+> - Display text goes through i18n and the glossary; assets follow `blender-pipeline`/`procedural-assets` and the `perf-budget` budget.
+> - The `scripts/*` files mentioned below were not copied into the project. Do not copy AGPL code from the original repo into `apps/` or `packages/`: learn the idea, then write it yourself.
 
 # 网页 3D 动作游戏：从零到单文件
 

@@ -282,6 +282,22 @@ describe('IdleService', () => {
     }
     expect(worst).toBeLessThanOrEqual(3); // 8 ms ÷ 3 ms/trận: không quá 3 trận mỗi nhịp
     expect(seen.size).toBe(N); // trễ nhưng không bỏ ai
+
+  it('lệnh GM shard: cấp mảnh Linh Bạn (chỉ devGm, id phải là mẫu lb_*)', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'shard', n: 3, id: 'lb_da_dang_linh' }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    let id = 1;
+    const gm = (n: number, oid?: string) => svc.handle(1, { t: IDLE_C.GM, reqId: id++, cmd: 'shard', n, ...(oid ? { id: oid } : {}) }).res;
+    expect(gm(3, 'lb_da_dang_linh')?.ok).toBe(true);
+    expect(gm(2, 'lb_da_dang_linh')?.ok).toBe(true);
+    expect(gm(1, 'khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm(1)).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm(0, 'lb_da_dang_linh')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect((store.states.get(1) as IdleCharState).bag?.lb_da_dang_linh).toBe(5);
   });
 
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {

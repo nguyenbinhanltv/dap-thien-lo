@@ -12,7 +12,7 @@
 
 ## 1. Bảng F3 & 12 nhóm con của tab Diễn Võ
 
-- Điểm gắn duy nhất: `apps/client/src/ui/DebugPanel.tsx` (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở `apps/client/src/game/engine/lab.ts` (`__game.labx`).
+- Điểm gắn duy nhất: `apps/client/src/ui/lab/v2/LabV2.tsx` (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2, 01/12; mô tả bên dưới là lịch sử) (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở `apps/client/src/game/engine/lab.ts` (`__game.labx`).
 - Mọi nút lệnh GM trong bảng F3 và cửa sổ Lệnh GM gửi qua kênh có cấu trúc `C.GM`/`S.GM` (`apps/client/src/game/debug/gmRpc.ts`, giãn 45 ms, không bị giới hạn chat 800 ms).
 - **12 nhóm con (cộng nhóm Lệnh GM):**
   1. **Cảnh và nhân vật:** dựng cảnh mẫu (`scenes.json`), máy quay cận (`labCamSet`), vào/ra phòng.
@@ -54,8 +54,7 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
 
 | Kịch bản | Mục đích & Tùy chọn chính |
 | --- | --- |
-| `pnpm shots labui --out <dir> --query style=dahoa` | Kiểm công cụ F3 (`--only tools,contrast,motion,windows,sound,anim,panel`): tương phản WCAG AA trên pixel thật, 9 cửa sổ × 5 cỡ màn, `prefers-reduced-motion`, 12 nhóm con trong khung 720p. |
-| `pnpm shots xuong --out <dir> --query style=dahoa` | Xưởng âm thanh & animation (`--only cast,anim,loud,mons,bossfade,stopfade,ui`, `--paths`, `--ping 150`, `--skills`). |
+| `pnpm shots labui2 --out <dir> --query style=dahoa` | Kiểm Lab v2 (tám màn S0–S7; kịch bản `labui` cũ đã gỡ ở D2): tương phản WCAG AA trên pixel thật, 9 cửa sổ × 5 cỡ màn, `prefers-reduced-motion`, 12 nhóm con trong khung 720p. |
 | `pnpm --filter @dtl/perf exec tsx src/roomedit.ts --out <dir> --query style=dahoa` | Kiểm 19 mục V3 nạp nóng fx/pose và thao tác chuột trình chỉnh phòng. |
 | `pnpm --filter @dtl/perf exec tsx src/roomperf.ts --out <dir> --query style=dahoa` | Đo ngân sách 25 cảnh phòng tập và bản đồ (`--maps`, `--parts 1`, `--break 1`, `--spots tong_mon,cong`, `--snap 1`). |
 | `pnpm shots dienvo --out <dir> --query style=dahoa --fx <ids> --gate 1` | Cổng duyệt VFX chiêu người chơi & `mon_*` (`--floor light`, `--repeat 3`, `--fxperf 1`, `--layersoff`). |

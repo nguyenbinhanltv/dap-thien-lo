@@ -1,6 +1,6 @@
 # Sân khấu trận idle — trình phát nhật ký (P3 phần sân khấu)
 
-Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (cờ `FLAGS.gameIdle` của P3-UI + `FLAGS.roomV2`) (mặc định tắt). Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
+Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (cờ `!FLAGS.sandbox` (trước là `FLAGS.gameIdle`) của P3-UI + `FLAGS.roomV2`) (mặc định tắt). Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
 
 ## Nguyên tắc
 - **Chỉ hiển thị.** Kết quả trận do `simulateBattle` (server P4 sẽ chạy bản chính thức); client phát lại `IdleEvent[]`. Không gửi gì lên server, không đổi dữ liệu nhân vật.
@@ -17,7 +17,7 @@ Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (c
 | `mock.ts` | trận thử chạy cục bộ (`refBuild` + `stageBattle`/`bossBattle` của `@dtl/content/idle-build`), nạp lười, **chỉ để hiển thị** |
 | `bridge.ts` | điểm duy nhất gọi `onDmg` của engine |
 
-Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts` — `startIdleStage`, cập nhật sau khi tính `renderPos`, view giả cho `ents.update`, FOV và camera trong `updateCamera`; cờ `FLAGS.gameIdle` (`base/flags.ts`).
+Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts` — `startIdleStage`, cập nhật sau khi tính `renderPos`, view giả cho `ents.update`, FOV và camera trong `updateCamera`; cờ `!FLAGS.sandbox` (trước là `FLAGS.gameIdle`) (`base/flags.ts`).
 
 ## Ánh xạ sự kiện → hình
 | Sự kiện | Hiển thị |

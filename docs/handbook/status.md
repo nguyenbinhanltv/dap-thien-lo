@@ -28,6 +28,7 @@
 ## Việc còn mở
 
 - **Lộ trình Dạ Họa (D1–D5):** hoàn thiện D1 (rim/fill đạo cụ xa, bố cục tiền cảnh, mắt phát sáng quái), **D2** (đòn thường hành động cho 8 hướng tu còn lại ngoài Kiếm tu), **D3** (mood đêm + nền vẽ tay cho Đoạn Mạch, Thiên Khuyết và các phó bản), **D4** (tinh chỉnh UI/âm thanh), **D5** (bật mặc định và dọn nguồn cũ). Xem `docs/handbook/da-canh.md`.
+- **VFX shader-first (1/12): MẶC ĐỊNH BẬT**, `?fxsh=0` lùi về sprite; chiêu giữ sprite (kèm lý do) ở `tools/vfx-forge/fxsh-keep-sprite.json`, test phủ `thuymacCoverage.test.ts`. Xem `vfx-forge.md`.
 - **VFX & Animation tồn đọng:** sửa lỗi tàng hình 23 kiếm cắm `skl_thien_kiem_vu`; xử lý 33/104 chiêu VFX trượt cổng `gate-all6` và 57/104 chiêu trượt nền mặc định; sửa lóa trắng nhân vật Hóa Thần trong Dạ Họa; sửa clip `boss_kinh_nguyet_chan_quan`, giật dừng chạy `PM_Sprint_To_Idle`, thay 29/94 quái mô hình khối bằng GLB thật.
 - **Hiệu năng & Bộ nhớ:** giảm VRAM texture đang chạm 344–374 MB / 512 MB (thêm giải phóng texture giữa các cảnh); kéo CPU p95 đám đông 50 bot về dưới 8 ms; điều tra CPU rảnh tăng +22% ở phòng tập; đo máy mục tiêu GPU tích hợp (Iris Xe / Radeon 680M / GTX 1650).
 - **Cân bằng & Nội dung:** chơi thử bằng tay Đan sư / Thể tu để giải mâu thuẫn `fight:check` vs `sim:progress`; xử lý 2 lỗi mềm `sim:progress` sau #880; bổ sung collider COL-1 cho 4 phó bản `dun1-art` còn thiếu; hoàn thiện Anh Thân (phím X), cảnh credits Cửu Kiều, hào quang Đạp Thiên đồng bộ, nhạc/VFX riêng từng cầu; 81/350 icon còn dùng emoji; hoàn thiện 5 nhóm còn lại của cửa sổ Lệnh GM (`GmLab.tsx`).

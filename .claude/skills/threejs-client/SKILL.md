@@ -1,68 +1,68 @@
 ---
 name: threejs-client
-description: Quy ước code client Three.js của Đạp Thiên Lộ — renderer WebGPU/WebGL2, streaming địa hình theo ô, LOD, instancing, camera, input, giải phóng bộ nhớ. Dùng khi viết hoặc sửa bất kỳ code nào trong apps/client liên quan đến render, thế giới 3D, nhân vật, camera hay vòng lặp game.
+description: "Client conventions for Đạp Thiên Lộ (Three.js, WebGPU/WebGL2, React UI): layering of apps/client/src, idle stage + HUD, Sandbox rendering, asset loading, memory, camera, input, UI kit, URL flags. Use when writing or editing code in apps/client that touches rendering, the 3D scene, characters, camera, the game loop or the UI."
 ---
 
-# Client Three.js
+# Three.js client
 
-> Hiện trạng (2026-11-18, sau R-8): `apps/client/src/` chia tầng. `base/` (tầng thấp nhất: `flags.ts` = mọi tham số URL có kiểu, `levelCtx.ts` = level đang hiển thị, `groundTextures.ts`, `testLevel.ts`); `render/` (TSL, vật liệu, VFX; **không import `game/` hay `ui/`**, ESLint ép); `game/{core,world,entities,combat,fx,audio,camera,net,debug}/` theo miền; `game/character/`; `game/engine.ts` (lớp `Game`: trạng thái và API) + `game/engine/*.ts` (phần tách ra, mỗi hàm nhận `eng: Game`: `fxMsgs` xử lý tin FX/sát thương, `frameLoop` vòng khung + camera + dự đoán, `levelLoad` dựng/gỡ level, `input`, `hudSync`, `cine`, `room`; hằng số dùng chung ở `common.ts`); `ui/`. Mới thêm code vào đúng miền, không nối vào `engine.ts`; không file nào quá 1200 dòng, madge 0 vòng. `Game.frame()`/`Game.onFx()` giữ làm phương thức mỏng vì công cụ đo (`bench`, `compat`, `shots vfx`) bọc `__game.frame`/`__game.onFx`.
-> Lưu ý WebGPU: không thay `geometry.index` bằng buffer mới sau khi đã vẽ — ghi đè nội dung buffer cũ và dùng `setDrawRange` (xem `Terrain.rebuildCoarseIndex`).
+Current state (2026-12): the client has two faces. **Idle game** (default, `?game=idle`/`pnpm dev`): React screens in `ui/idle/` (home, Ải stage, upgrade, forge/Luyện Bảo, Thí Luyện, arena Luận Đạo, shop, settings) plus a battle "stage" scene (`game/idle/`: `stage.ts`, `replay.ts`, `director.ts`, `cutin.ts`, `mechFx.ts`; docs `docs/handbook/idle-ui.md`, `idle-replay.md`) that only **replays the battle log the server produced**. **Sandbox** "Đài Thí Luyện" (`?game=old`, default `?room=v2`): a small practice room driven by `game/engine.ts`. The open-world map, tile streaming of big terrains, NPCs, chapter cutscenes and the map/minimap UI were removed (X1–X5).
 
-## Khởi tạo renderer
+## Layering (`apps/client/src/`)
 
-- Dùng `WebGPURenderer` từ `three/webgpu`; nó tự lùi về WebGL2 khi không có WebGPU. Không tạo `WebGLRenderer` riêng.
-- `await renderer.init()` trước khi render khung đầu.
-- Ở màn hình loading gọi `renderer.compileAsync(scene, camera)` để biên dịch shader trước, tránh giật khi skill đầu tiên nổ.
-- `renderer.setPixelRatio(Math.min(devicePixelRatio, preset.maxPixelRatio))`, preset Thấp = 1, Vừa = 1.5, Cao = 2.
-- Ghim version `three` trong package.json, nâng cấp có chủ đích (API WebGPU/TSL còn thay đổi giữa các bản).
+- `base/`: lowest layer: `flags.ts` (every typed URL flag), `levelCtx.ts` (current level), `quality.ts`, `groundTextures.ts`, `testLevel.ts`. `render/` (TSL, materials, VFX, `render/style/thuymac/`) **never imports `game/` or `ui/`** (ESLint enforces). `base/` neither.
+- `game/{core,world,entities,combat,fx,audio,camera,net,debug,idle,character}/` by domain; `game/engine.ts` (class `Game`: state and API) + `game/engine/*.ts` (each function takes `eng: Game`: `fxMsgs`, `frameLoop`, `levelLoad`, `input`, `hudSync`, `cine`, `room`, `lab`, `thuyMacMood`...). Add new code in the right domain, not to `engine.ts`; no file over 1200 lines; madge 0 cycles. `Game.frame()`/`Game.onFx()` stay thin methods because measuring tools (`bench`, `compat`, `shots vfx`) wrap `__game.frame`/`__game.onFx`.
+- `ui/` React (idle screens in `ui/idle/`, UI kit in `ui/u2/`), `input/` (bindings, keyboard, touch), `viewer/` (asset viewer).
+- WebGPU: never replace `geometry.index` with a new buffer after it was drawn: overwrite the old buffer's contents and use `setDrawRange`.
 
-## Vòng lặp
+## Renderer
 
-- Một `renderer.setAnimationLoop(tick)` duy nhất. Thứ tự trong tick: input → gửi lệnh mạng → áp snapshot server + nội suy → dự đoán chuyển động bản thân → hệ thống ECS → camera → render.
-- Thực thể là object thường trong `game/entities/entities.ts` (`PlayerVis`/`MonVis` ở `entityVis.ts`; người, quái, NPC); trạng thái do server gửi, `Object3D` chỉ là lớp hiển thị. Không dùng ECS.
-- Không đặt logic game trong `Object3D.userData` hay trong component React.
+- Use `WebGPURenderer` from `three/webgpu`; it falls back to WebGL2 by itself. Never create a separate `WebGLRenderer`.
+- `await renderer.init()` before the first frame. During the loading screen call `renderer.compileAsync(scene, camera)` to precompile shaders (see "Loading order").
+- `renderer.setPixelRatio(Math.min(devicePixelRatio, preset.maxPixelRatio))`: Low = 1, Medium = 1.5, High = 2.
+- Pin the `three` version in package.json; upgrade deliberately (WebGPU/TSL APIs still change between releases; the project is on r178).
+- Default look is Thủy Mặc (`?style=thuymac`); `?style=goc`/`?style=dahoa` for comparison. New render code branches on `FLAGS.thuymac`/`FLAGS.painted`/`FLAGS.da`, never by comparing `style` strings. Shaders and VFX: skill `tsl-shaders-vfx`.
 
-## Thế giới và streaming
+## Game loop
 
-- Địa hình chia ô 256×256m, khóa ô `"${cx}_${cz}"`. Tải ô trong bán kính R quanh người chơi, R lớn hơn khi ngự kiếm, kèm LOD thấp hơn.
-- Tải asset GLB qua `assets` (`AssetCache` trong `game/core/assets.ts`: GLTFLoader + MeshoptDecoder + KTX2Loader, transcoder cục bộ, nạp theo `public/assets/manifest.json`, hàng đợi ưu tiên theo khoảng cách, đếm tham chiếu). File có hash nên trình duyệt/CDN cache được vĩnh viễn. Parse vẫn chạy trên luồng chính (chỉ transcoder KTX2 chạy trong worker); chưa dùng Cache Storage.
-- Thứ tự tải "khung hình đầu trước" (M6-1, `game/core/preload.ts`): HTML có tiêu đề + nền sương; JS dựng thế giới thủ tục không chờ file; `prefetchWorldAssets()` (gọi trong `Game.connect`) tải trước byte GLB qua `assets.prefetch` theo ưu tiên tính như khoảng cách (nhân vật mình 0, `arch_sect` theo vị trí, quái 120, phi kiếm 400), 2 luồng song song; nơi dùng vẫn `acquire` như cũ và chỉ parse. Thêm GLB cần ngay lúc vào game thì thêm vào `prefetchWorldAssets`, cùng thang ưu tiên. Nhạc/âm môi trường chỉ tải sau thao tác đầu tiên (AudioContext). Không chặn vào game bởi GLB: chưa về thì dùng model khối.
-- Biên dịch trước (M6-1): `Game.start` gọi `vfx.update(0)` rồi `PostPipeline.compileScene()` (`renderer.compileAsync` với đúng render target + MRT của pass cảnh, tạm tắt frustum culling) trước vòng vẽ đầu. Luôn biên dịch cả cảnh: biên dịch cây con chưa nằm trong cảnh ra shader khác (khóa cache gồm scene). Khi đang chờ biên dịch (`Game.compiling > 0`) `frame()` bỏ qua: three r178 vẽ với pipeline WebGPU còn dở là lỗi. Quad hậu kỳ không biên dịch trước được. Đo bằng `pnpm bench:load` (skill `perf-budget`).
-- Cây (5 loài Tripo), đá, cỏ: `InstancedMesh`/pool toàn cục theo loài × mức LOD (`props.ts`, rải theo ô ở `propScatter.ts`); cây xa hơn `TREE_START` dùng impostor hai tấm cắt chéo từ atlas (`treeImpostor.ts`, bake bằng `pnpm assets:impostor`). Cỏ: `grass.ts`, 1 draw call, preset Thấp tắt.
-- NPC và quái đông: hiện dùng `SkinnedMesh` có ngân sách: `applyLodBudget` trong `entities.ts` cho tối đa `LOD0_MAX` thể gần nhất trong khung nhìn LOD0 (và đổ bóng), còn lại LOD1+, ngoài khung nhìn không cập nhật mixer. Vertex Animation Texture là hướng mở rộng nếu `pnpm bench:crowd` báo vượt.
-- Người chơi khác: cùng cơ chế LOD theo camera ở trên (model có xương nhiều mức LOD qua pipeline); hiệu ứng của người khác giảm hạt, bước chân chỉ trong 26 m. Impostor nhân vật là hướng mở rộng (impostor đang có chỉ dành cho cây xa: `treeImpostor.ts`).
-- Sương mù và tầng mây che biên tải. Không để người chơi nhìn thấy mép ô chưa tải.
+- A single `renderer.setAnimationLoop(tick)`. Order inside the tick: input → send network commands → apply server snapshot + interpolation → predict own movement → systems → camera → render.
+- Entities are plain objects in `game/entities/entities.ts` (`PlayerVis`/`MonVis` in `entityVis.ts`); state comes from the server and `Object3D` is only the display layer. No ECS. No game logic in `Object3D.userData` or React components.
+- Idle stage: the replay is driven by the battle log (`game/idle/replay.ts`); it must never decide outcomes. Tearing down a stage disposes every mesh/texture it created.
 
-## Giải phóng bộ nhớ
+## Assets and loading
 
-- Khi gỡ ô hoặc thực thể: `geometry.dispose()`, `material.dispose()`, `texture.dispose()` cho mọi tài nguyên không dùng chung. Tài nguyên dùng chung đi qua `AssetCache` có đếm tham chiếu.
-- Không tạo `Vector3`/`Matrix4` mới trong tick; dùng biến tạm cấp module.
+- Load GLBs through `assets` (`AssetCache` in `game/core/assets.ts`: GLTFLoader + MeshoptDecoder + KTX2Loader with a local transcoder, driven by `public/assets/manifest.json`, distance-prioritised queue, reference counting). Files are hashed, so the browser/CDN caches them forever; binaries live on R2 (`VITE_ASSET_BASE`). Parsing runs on the main thread (only the KTX2 transcoder is in a worker).
+- Loading order "first frame first" (`game/core/preload.ts`): HTML with title + background; JS builds procedural scenery without waiting for files; `prefetchWorldAssets()` (called in `Game.connect`) prefetches GLB bytes by priority. A GLB needed at entry goes into `prefetchWorldAssets` on the same priority scale. Music/ambience load only after the first user gesture (AudioContext). Never block entry on a GLB: use a box model until it arrives.
+- Precompile: `Game.start` calls `vfx.update(0)` then `PostPipeline.compileScene()` (`renderer.compileAsync` with the real render target + MRT of the scene pass, frustum culling temporarily off) before the first draw. Always compile the whole scene (compiling a sub-tree that is not in the scene yields different shaders: the cache key includes the scene). While compiling (`Game.compiling > 0`) `frame()` skips: three r178 draws with a half-built WebGPU pipeline is an error. Measure with `pnpm bench:load` (skill `perf-budget`).
+- Crowds of monsters/NPCs use budgeted `SkinnedMesh`: `applyLodBudget` in `entities.ts` gives at most `LOD0_MAX` nearest bodies in view LOD0 (and shadows), the rest LOD1+, out of view skips the mixer. Vertex Animation Textures are an option only if `pnpm shots roomperf --bots N` reports an overrun.
+- Hand-painted/Thủy Mặc environment assets obey `docs/handbook/hand-painted-standard.md` (`pnpm sbx:check`).
 
-## Camera và input
+## Freeing memory
 
-- Camera chéo khóa góc là mặc định (Thiên Nhãn, P5c): `game/camera/iso.ts` + `isoRig.ts`, hướng cố định theo bản đồ (`ISO_YAW`), khoảng cách khóa, không xoay, không zoom, chuột phải đi tới điểm; vật che mờ qua `withSightFade`/`archWrap` (`game/world/occlusion.ts`) — prop/cây/vách cao mới phải bật `sight`. Camera cũ (chuột phải xoay, lăn chuột zoom, khóa con trỏ kiểu FPS) đã gỡ; chỉ cảnh điện ảnh (`cine`) tự đặt camera. Camera theo khu (P2-E4) đã gỡ (B1); cảnh điện ảnh (`game/camera/cutscene.ts`: mở đầu, boss xuất hiện, chuyển pha), thẻ chương và cảnh độ kiếp/chết là lớp riêng, bỏ qua được và không đổi luật. Chưa có raycast Rapier cho camera.
-- Phím: WASD, Space nhảy, Tab chọn mục tiêu, phím số cho thanh chiêu 8 ô, F ngự kiếm, Z đả tọa, B/C/L/V/P/M/H/O mở bảng (xem `KEY_ACTIONS`). Map phím trong `apps/client/src/input/bindings.ts` để sau này cho người chơi đổi.
-- Chuột: phải = đi tới điểm, trái = chọn/đánh (UI React vẫn nhận click); Space = né về phía con trỏ. Không khóa con trỏ, không kéo xoay camera.
+- When removing an entity, scene or stage: `geometry.dispose()`, `material.dispose()`, `texture.dispose()` for everything not shared. Shared resources go through the ref-counted `AssetCache`.
+- No new `Vector3`/`Matrix4` inside the tick; use module-level temporaries.
+
+## Camera and input
+
+- Locked diagonal ("Thiên Nhãn") camera is the default for the Sandbox: `game/camera/iso.ts` + `isoRig.ts`, fixed direction (`ISO_YAW`), fixed distance, no rotation, no zoom, right-click moves to a point; occluders fade via `withSightFade`/`archWrap` (`game/world/occlusion.ts`): new props/walls must enable `sight`. The old orbit/FPS-style camera is gone; cutscenes (`cine`, `game/camera/cutscene.ts`) set their own camera and are skippable. The idle stage has its own director camera (`game/idle/director.ts`, `stageLayout.ts`).
+- Keys: WASD, Space dodge toward the cursor, Tab target, number keys for the skill bar, F sword-flight, panel keys (see `KEY_ACTIONS`). Bindings live in `apps/client/src/input/bindings.ts` (remappable later). Mouse: right = move to point, left = select/attack (React UI still receives clicks); no pointer lock.
 
 ## UI
 
-- UI là React nằm trên canvas, đọc trạng thái qua store (zustand), chuỗi qua i18n. Không re-render React mỗi khung; chỉ cập nhật khi trạng thái đổi.
-- **UI Kit 2.0 "Mặc Kim Giản"** (`apps/client/src/ui/u2/`, xem `?mute=1&ui=kit`) là bộ khung duy nhất cho bảng/HUD mới: import từ `ui/u2` (Panel, Tabs, Button, Badge, Bar, Slot/IconFrame, Tooltip, Dialog, SkillButton, SysGlyph, SetMark…). Màu/khoảng cách/font **chỉ** là biến `--u-*` ở `apps/client/src/ui/u2/tokens.css` (dải: mực `ink`, kim `gold`, son, ngọc, giấy, Ngọc Thanh `thanh`, phẩm chất `q0–q5`); **không** viết hex/rgb trong TSX hay CSS mới (ESLint `UI_STYLE_RULES` và `apps/client/src/ui/u2/tokens.test.ts` chặn; Stylelint chặn màu cứng ở mọi CSS; chỉ 3 file canvas 2D trong `CANVAS_UI_STYLE` được miễn vĩnh viễn, không thêm file khác). Hình khối: vát góc `--u-cut-*` bằng `clip-path`, không `border-radius` trừ vòng tròn. HUD = sơn mài tối, cửa sổ = giấy ngà; icon vật phẩm/chiêu qua `ContentIcon`/`UiIcon` (atlas, ảnh không có khung: khung và viền phẩm chất do `IconFrame`/`Slot`), icon hệ thống là `SysGlyph` (`apps/client/src/ui/u2/sysGlyphs.ts`, sinh từ `tools/icons/v2/sysicons.py`).
-- Thêm bảng mới: dùng `PanelWindow`/`Panel` (vỏ U2), kích thước theo vùng thiết kế (`ui/u2/hud/layout.ts`, chia `--ui-scale` vì `zoom` nhân vw/vh), không chồng lên vùng cụm kỹ năng/hub. Màn toàn màn (Bản đồ chương, ui/chapters/ (đã gỡ)) có store riêng và chặn phím game khi mở (`game/engine/input.ts`).
-- Màn tiêu đề/tải dùng nền sơn thủy nhiều lớp (`ui/u2/boot/`), tranh nạp lười qua `art.json`; luôn tôn trọng Giảm chuyển động (`data-reduce-motion`).
-- **Kiểm UI:** `pnpm shots ui [--part hud|panels|extra] --sizes 720p,1080p,1440p --out <thư mục>` (mọi cảnh, mặc định 3 cỡ); so hai lần chạy bằng `node tools/ui/compare.mjs <trước> <sau> <ra> [--min 0.2]` (ảnh ghép + % điểm ảnh lệch); workflow tay `UI compare` (`.github/workflows/ui-compare.yml`) làm việc đó trên CI. Tắt tiếng: `?mute=1` + `--mute-audio` (khung `shots` đã làm sẵn).
-- Tên và thanh máu trên đầu nhân vật vẽ trong WebGL (sprite/SDF text), không dùng DOM.
+- UI is React over the canvas, reads state through stores (zustand), strings through i18n. Do not re-render React every frame; update only on state change.
+- **UI Kit 2.0 "Mặc Kim Giản"** (`apps/client/src/ui/u2/`, preview `?mute=1&ui=kit`) is the only frame for new panels/HUD: import from `ui/u2` (Panel, Tabs, Button, Badge, Bar, Slot/IconFrame, Tooltip, Dialog, SkillButton, SysGlyph...). Colours/spacing/fonts are **only** `--u-*` variables in `apps/client/src/ui/u2/tokens.css`; **no** hex/rgb in new TSX or CSS (ESLint `UI_STYLE_RULES`, `ui/u2/tokens.test.ts` and Stylelint block it; only the 3 canvas-2D files in `CANVAS_UI_STYLE` are exempt, add no more). Shapes: chamfered corners `--u-cut-*` via `clip-path`, no `border-radius` except circles. HUD = dark lacquer, windows = ivory paper; item/skill icons via `ContentIcon`/`UiIcon` (atlas, frameless: frame and quality border come from `IconFrame`/`Slot`), system icons are `SysGlyph` (`ui/u2/sysGlyphs.ts`, generated by `tools/icons/sheets/sysicons.py`).
+- Idle UI uses the Thủy Mặc kit "tm" and the 5-tab navigation (`docs/handbook/idle-ui.md`); screens must work at 1280×720 and 390×844 without horizontal overflow (`pnpm shots idleui`).
+- New panel: use `PanelWindow`/`Panel` (U2 shell), size by design zone (`ui/u2/hud/layout.ts`, divided by `--ui-scale` because `zoom` multiplies vw/vh), do not overlap the skill cluster/hub area. Full-screen views have their own store and block game keys while open (`game/engine/input.ts`).
+- Title/loading screens use layered ink-wash art (`ui/u2/boot/`), lazy-loaded through `art.json`; always honour Reduce motion (`data-reduce-motion`).
+- UI check: `pnpm shots ui [--part hud|panels|extra] --sizes 720p,1080p,1440p --out <dir>`; compare two runs with `node tools/ui/compare.mjs <before> <after> <out> [--min 0.2]`. Mute: `?mute=1` + `--mute-audio` (the `shots` harness does it).
+- Names and health bars over characters are drawn in WebGL (sprite/SDF text), not DOM.
 
-## Cờ URL và lint
+## URL flags and lint
 
-- Tham số URL chỉ đọc qua `base/flags.ts` (`FLAGS`, `FLAG_DOCS`); không dùng `new URLSearchParams(location.search)` nơi khác. Cờ mới: thêm vào `Flags`, `readFlags`, `FLAG_DOCS` (phạm vi `user|diag|test|viewer`).
-- `pnpm lint` (ESLint): cấm import tương đối xuyên gói, `render/` và `base/` không import `game/`/`ui/`, client không import `@dtl/content/loot`. TypeScript bật `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride` (tham số cố ý không dùng đặt `_x`).
+- URL parameters are read only through `base/flags.ts` (`FLAGS`, `FLAG_DOCS`); never `new URLSearchParams(location.search)` elsewhere. New flag: add to `Flags`, `readFlags`, `FLAG_DOCS` (scope `user|diag|test|viewer`). Flags that change defaults must keep the fallback (`?room=v1`, `?tmActor=1`, `?fxsh=0`, `?chr=v3`, `?style=goc`).
+- `pnpm lint` (ESLint): no cross-package relative imports, `render/`/`base/` do not import `game/`/`ui/`, the client does not import `@dtl/content/loot` (`no-server-data.test.ts` guards `monsters.json`). TypeScript has `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride` (intentionally unused parameters are named `_x`).
 
-## Trước khi xong việc
+## Before you finish
 
-- Chạy skill `perf-budget` nếu thay đổi ảnh hưởng render (`pnpm bench:client` là số đo chuẩn).
-- Mở game bằng skill `playtest` và nhìn tận mắt, không chỉ dựa vào typecheck.
-
-## Họa Cảnh (`?style=painted`)
-
-Mọi nhánh mới nằm sau `FLAGS.style === 'painted'` (đọc qua `src/base/flags.ts`), mặc định không đổi; lớp cỏ chi tiết chỉ vòng gần (theo khoảng cách tới camera), cảnh xa vẽ sẵn không tốn gì mỗi khung; cảnh thử đối chiếu `?paintedlab=1` và `tools/painted-compare` (SSIM, ΔE) (vào cùng PR #614) trước khi áp vào địa hình thật. Xem `docs/handbook/painted.md`.
+- Run skill `perf-budget` if the change affects rendering (`pnpm shots roomperf` is the reference measurement).
+- Open the game with skill `playtest` and look at it yourself (always `?mute=1`); do not rely on typecheck alone.
+- Painted pipeline notes (`?style=painted` is a component of Thủy Mặc/Dạ Họa): `docs/handbook/painted.md`; near-ring-only detailed grass, far scenery painted once, comparisons via `?paintedlab=1` and `tools/painted-compare` (SSIM, ΔE).

@@ -23,5 +23,10 @@
   "skl_lac_thu_dai_tran": "trận shader không tốt hơn sprite (phủ 35%)",
   "skl_hon_trao": "cung shader che thân 25% (sprite 9%)",
   "skl_hut_mau_co": "cung shader che thân 20% (sprite 2%)",
-  "skl_tha_co": "cung shader che thân 26% (sprite 5%)"
+  "skl_tha_co": "cung shader che thân 26% (sprite 5%)",
+  "skl_bao_nhan": "cung nhỏ thế quyền: bản shader 'chìm vào nền' 12–13% < ngưỡng 13%, sprite 17% (đo 30/11)",
+  "skl_hinh_chan": "chủ yếu nét thẳng brush + nứt đất tm_crack_net; sh_streak kém sprite, nứt phải giữ sprite",
+  "skl_hoa_hinh": "thân hiện hình bằng card/flip + nứt/xé/poly vẽ tay; chưa có hình shader tương đương, giữ sprite",
+  "skl_huyet_cu_ho": "hiện thân tm_poly + xé giấy tm_tear + loang; chưa có hình shader ngang chất mực, giữ sprite",
+  "skl_thiet_bich_xung": "10 nét thẳng brush + nứt tm_crack_net; sh_streak kém sprite, giữ sprite"
 }

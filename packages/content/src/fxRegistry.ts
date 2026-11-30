@@ -4,7 +4,6 @@ import type { FxTimeline } from '@dtl/shared';
 import { FX_SH_TAMXA } from './fxRegistryShTamxa';
 
 import fxKiemKhiTramJson from '../data/fx/skl_kiem_khi_tram.json';
-import fx_skl_kiem_khi_tram__pilot from '../data/fx/skl_kiem_khi_tram__pilot.json';
 import fxPhiKiemJson from '../data/fx/skl_phi_kiem.json';
 import fx_mon_idle_summon_tick from '../data/fx/mon_idle_summon_tick.json';
 import fx_mon_idle_formation_tick from '../data/fx/mon_idle_formation_tick.json';
@@ -358,7 +357,6 @@ import fx_skl_hoanh_dao from '../data/fx/skl_hoanh_dao.json';
 import fx_skl_thuan_dao_tram from '../data/fx/skl_thuan_dao_tram.json';
 import fx_skl_huyet_chien_the from '../data/fx/skl_huyet_chien_the.json';
 import fx_skl_doan_thien_dao from '../data/fx/skl_doan_thien_dao.json';
-import fx_skl_doan_thien_dao__pilot from '../data/fx/skl_doan_thien_dao__pilot.json';
 import fx_skl_phan_co_thuat from '../data/fx/skl_phan_co_thuat.json';
 import fx_skl_kim_thien_co from '../data/fx/skl_kim_thien_co.json';
 import fx_skl_van_co_phe_the from '../data/fx/skl_van_co_phe_the.json';
@@ -396,7 +394,6 @@ import fx_skl_thai_co_quyen from '../data/fx/skl_thai_co_quyen.json';
 import fx_skl_tinh_bao from '../data/fx/skl_tinh_bao.json';
 import fx_skl_huyet_cu_ho from '../data/fx/skl_huyet_cu_ho.json';
 import fx_skl_co_than_nhat_kich from '../data/fx/skl_co_than_nhat_kich.json';
-import fx_skl_co_than_nhat_kich__pilot from '../data/fx/skl_co_than_nhat_kich__pilot.json';
 import fx_skl_kim_chung_tran__sh from '../data/fx/skl_kim_chung_tran__sh.json';
 import fx_fx_mech_shield__sh from '../data/fx/fx_mech_shield__sh.json';
 import fx_skl_hoa_hinh from '../data/fx/skl_hoa_hinh.json';
@@ -544,7 +541,6 @@ import fx_skl_nuoi_co from '../data/fx/skl_nuoi_co.json';
 /** Dòng thời gian hiệu ứng theo chiêu (VFX-V0): `data/fx/<id chiêu>.json`. Chiêu không có thì dùng đường hiệu ứng cũ. */
 export const FX_TIMELINES = [
   fxKiemKhiTramJson,
-  fx_skl_kiem_khi_tram__pilot,
   fx_skl_bo_tran,
   fx_skl_khon_tran,
   fx_skl_nuoi_co,
@@ -679,7 +675,6 @@ export const FX_TIMELINES = [
   fx_skl_thuan_dao_tram,
   fx_skl_huyet_chien_the,
   fx_skl_doan_thien_dao,
-  fx_skl_doan_thien_dao__pilot,
   fx_skl_phan_co_thuat,
   fx_skl_kim_thien_co,
   fx_skl_van_co_phe_the,
@@ -705,7 +700,6 @@ export const FX_TIMELINES = [
   fx_skl_tinh_bao,
   fx_skl_huyet_cu_ho,
   fx_skl_co_than_nhat_kich,
-  fx_skl_co_than_nhat_kich__pilot,
   fx_skl_kim_chung_tran__sh,
   fx_fx_mech_shield__sh,
   fx_skl_hoa_hinh,

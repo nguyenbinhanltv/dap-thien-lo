@@ -1,41 +1,41 @@
-# Rig bind A-pose + tách lưới C2: tham số theo bộ
+# A-pose bind rig + C2 mesh split: per-set parameters
 
-Tất cả cấu hình ở MỘT file `tools/blender/skins/v3sets/<bộ>.json` (mẫu `_template_ao_dai.json`, `_template_giap.json`, `_template_de_tu.json`; tên bắt đầu `_` bị bỏ qua). `run.mjs` (`v3SetEntries`) sinh job `chr_v3_<set>_<giới>` và truyền cờ: `--bind-a` (khi `bindA` bao gồm giới đó). **`--keep-original`, `--split-cloth`, `--c2` (và `--tris`) nằm trong cùng nhánh `bindA`**: chỉ được truyền cho giới có trong `bindA`; đặt `keepOriginal`/`splitCloth`/`c2`/`tris` cho giới không có trong `bindA` (vd nam khi `bindA` là `["nu"]`) thì job vẫn chạy nhưng **không giữ gốc, không tách lưới, không cảnh báo**. Muốn bật cho giới nào thì thêm giới đó vào `bindA`. Mẫu đã chạy: file `tinh_khuyet.json` của Tinh Khuyết nữ.
+All configuration lives in ONE file `tools/blender/skins/v3sets/<set>.json` (templates `_template_ao_dai.json`, `_template_giap.json`, `_template_de_tu.json`; names starting with `_` are ignored). `run.mjs` (`v3SetEntries`) generates the job `chr_v3_<set>_<gender>` and passes flags: `--bind-a` (when `bindA` includes that gender). **`--keep-original`, `--split-cloth`, `--c2` (and `--tris`) sit in the same `bindA` branch**: they are passed only for a gender listed in `bindA`; setting `keepOriginal`/`splitCloth`/`c2`/`tris` for a gender not in `bindA` (e.g. male when `bindA` is `["nu"]`) still runs the job but **does not keep the original, does not split, and does not warn**. To enable a gender, add it to `bindA`. A worked example: the female Tinh Khuyết file `tinh_khuyet.json`.
 
-## Khối cấu hình
-| Khóa | Ý nghĩa |
+## Config blocks
+| Key | Meaning |
 |---|---|
-| `raw`, `height`, `bindA` | GLB nguồn (`{g}` = nam/nu), chiều cao m theo giới, giới nào bind A (`["nu"]`) |
-| `keepOriginal`, `splitCloth` | LOD0 nguyên gốc; tách mesh phụ `_oldsleeve` (client chỉ dùng khi thử `?cloth`) |
-| `groups`, `robe`, `sleeve`, `limbs` | lò xo vạt/tóc/tua, trọng số vạt trước/sau, voan tay áo (geodesic), lò xo cẳng tay (số theo phần chiều cao) |
-| `anatomy` | mốc giải phẫu m (model cao 1,7): `shoulderDz` (vai hạ), `shoulderX`, `ankleX` (cổ chân vào), `spine3Z` (hạ `spine_03`), `smoothIters`/`smoothAlpha` (làm mượt đồ thị cạnh), `finalSmooth` |
-| `c2` | tách lưới (bên dưới) |
+| `raw`, `height`, `bindA` | source GLB (`{g}` = nam/nu), height in m per gender, which gender uses A-bind (`["nu"]`) |
+| `keepOriginal`, `splitCloth` | original LOD0; split off the `_oldsleeve` extra mesh (the client uses it only when trying `?cloth`) |
+| `groups`, `robe`, `sleeve`, `limbs` | skirt/hair/tassel springs, front/back skirt weights, sleeve veil (geodesic), forearm springs (numbers as fractions of height) |
+| `anatomy` | anatomy landmarks in m (model 1.7 tall): `shoulderDz` (lowered shoulder), `shoulderX`, `ankleX` (ankle inset), `spine3Z` (lowers `spine_03`), `smoothIters`/`smoothAlpha` (edge-graph smoothing), `finalSmooth` |
+| `c2` | mesh split (below) |
 
-## Mốc giải phẫu
-`--auto` ước lượng từ tỉ lệ Mannequin 8 đầu; model đầu to/mão sai vai ~12 cm, cổ chân ~8 cm, đoạn `spine_03→neck_01` 5 cm thay vì ~18 cm. Quy trình: build → ảnh xương chồng lưới (nhìn trước và bên, đo cm) → đặt `anatomy` → build lại. Chỉnh mốc không giảm lỗi vải đủ (Idle 3,3% → 1,6%); bắt buộc mặt nạ phía + làm mượt + tách lưới.
+## Anatomy landmarks
+`--auto` estimates from Mannequin 8-head proportions; big-head/crowned models get shoulders ~12 cm off, ankles ~8 cm, and a `spine_03→neck_01` span of 5 cm instead of ~18 cm. Procedure: build → bone-over-mesh image (front and side, measure in cm) → set `anatomy` → rebuild. Tuning landmarks does not cut cloth errors enough (Idle 3.3% → 1.6%); the side mask + smoothing + mesh split are mandatory.
 
-## Khối `c2` (mặc định trong script `chr_v3_c2.py`, đè bằng JSON)
-| Khóa | Mặc định | Ghi chú |
+## `c2` block (defaults in the `chr_v3_c2.py` script, overridden by JSON)
+| Key | Default | Notes |
 |---|---|---|
-| `lavLum` | 0,42 | độ sáng texel tối thiểu của voan (kèm B > G + 0,06) |
-| `veilX`, `armKeep` | 0,12; 0,045 | voan nằm ngoài trục thân quá `veilX`, cách trục tay quá `armKeep` (phần chiều cao 1,7 m) |
-| `veilXLow`, `veilZLow` | 0,20; 0,9 | dưới `veilZLow` mọi thứ ngoài `veilXLow` là voan (gấu voan lavender lẫn ren vàng) |
-| `waistZ` | 0,96 | trên là thân, dưới là vạt (trước/sau theo y của hông) |
-| `legR`, `legZ` | 0,065; 0,30 | chân/ủng: trong bán kính quanh cẳng/bàn và dưới độ cao này |
-| `seamTie` | 0,3 | trộn trọng số hai bản sao ở đường cắt |
-| `veilStrips`, `veilLinks` | 3; 2 | chuỗi xương phụ voan mỗi bên (giữ tổng xương ≤ 128) |
-| `veilParent`, `veilChain`, `veilPelvis`, `veilArmR`, `veilTop`, `veilHem` | `pelvis`; 0,45; 0,7; 0,10; 1,05; 0,08 | cha chuỗi, phần trọng số về chuỗi, phần về hông, bán kính ảnh hưởng tay, mốc trên/dưới voan |
-| `skirtThighK` | 0,5 | tỉ lệ giữ phần vạt bám đùi/cẳng/bàn |
-| `smooth` | 12 | vòng làm mượt theo vùng |
-| `armTube`, `legTube` | false | ống tay/chân của thân dưới áo (lòi ra ngoài vải) |
-| `underScale`, `underColor` | 0,85; `[0.25,0.20,0.34]` | cỡ ống thân; màu texel nền (lấy UV của đỉnh có texel gần màu này) |
+| `lavLum` | 0.42 | minimum texel brightness of the veil (with B > G + 0.06) |
+| `veilX`, `armKeep` | 0.12; 0.045 | the veil lies farther than `veilX` from the body axis and farther than `armKeep` from the arm axis (fraction of the 1.7 m height) |
+| `veilXLow`, `veilZLow` | 0.20; 0.9 | below `veilZLow` anything beyond `veilXLow` is veil (lavender hem mixed with gold lace) |
+| `waistZ` | 0.96 | above is torso, below is skirt (front/back by the hip's y) |
+| `legR`, `legZ` | 0.065; 0.30 | legs/boots: within this radius around shin/foot and below this height |
+| `seamTie` | 0.3 | weight blend of the two copies at the cut |
+| `veilStrips`, `veilLinks` | 3; 2 | extra veil bone chains per side (keep total bones ≤ 128) |
+| `veilParent`, `veilChain`, `veilPelvis`, `veilArmR`, `veilTop`, `veilHem` | `pelvis`; 0.45; 0.7; 0.10; 1.05; 0.08 | chain parent, weight share to the chain, share to the hips, arm influence radius, upper/lower veil marks |
+| `skirtThighK` | 0.5 | fraction kept of skirt weight following thigh/shin/foot |
+| `smooth` | 12 | per-region smoothing iterations |
+| `armTube`, `legTube` | false | arm/leg tubes of the under-robe body (they poke out of the cloth) |
+| `underScale`, `underColor` | 0.85; `[0.25,0.20,0.34]` | torso tube size; base texel colour (takes the UV of a vertex whose texel is close to this colour) |
 
-Thử nhanh không sửa file: biến môi trường `C2_JSON='{"seamTie":0}'` (trộn đè lên khối `c2`); `C2_DUMP2=<file.npz>` ghi vị trí, nhãn vùng, trọng số để vẽ ảnh phân vùng bằng numpy/matplotlib (chạy Python **ngoài** thư mục có file tên trùng thư viện chuẩn như `inspect.py`).
+Try values without editing files: env var `C2_JSON='{"seamTie":0}'` (merged over the `c2` block); `C2_DUMP2=<file.npz>` writes positions, region labels and weights so you can draw the partition image with numpy/matplotlib (run that Python **outside** any folder holding a file whose name clashes with a standard-library module such as `inspect.py`).
 
-## Thứ tự trong `chr_v3.py` (chỗ cần biết khi sửa)
-1. Nhập mẫu + model, KEEP: không hàn/decimate. 2. Khung xương F theo mốc, trọng số khoảng cách + mặt nạ phía + làm mượt 40 vòng. 3. Bind A: giữ lưới A, khung xương đặt theo lưới. 4. Xương game, twist, lò xo (`groups`, `robe`, `sleeve`, `limbs`). 5. **Giai đoạn C2 chèn ngay trước khi tạo nhóm đỉnh** (sau lò xo, trước `finalSmooth`): sau đó mọi mảng theo đỉnh (`W`, `VP`, `adj`, `RIGID`, `SLEEVE`, `TEXEL`) đã được dựng lại theo lưới mới. 6. Nhóm đỉnh + xuất; vá góc nghỉ nút xương theo template.
+## Order inside `chr_v3.py` (worth knowing when editing)
+1. Import template + model, KEEP: no welding/decimation. 2. Skeleton frame F from the landmarks, distance weights + side mask + 40 smoothing iterations. 3. A-bind: keep the A mesh, place the skeleton by the mesh. 4. Game bones, twist, springs (`groups`, `robe`, `sleeve`, `limbs`). 5. **The C2 stage is inserted right before creating vertex groups** (after springs, before `finalSmooth`): after it every per-vertex array (`W`, `VP`, `adj`, `RIGID`, `SLEEVE`, `TEXEL`) has been rebuilt for the new mesh. 6. Vertex groups + export; patch bone-node rest angles to the template.
 
-## Kiểm sau khi build
-- Log có dòng `C2 cạnh cầu nối sau cắt: {… 0 …}`, `C2 xong`, `xuất … bones ≤ 128`.
-- `Traceback` = lỗi; `run.mjs` vẫn thoát 0.
-- Chứng minh bảo toàn: so tập (vị trí×1000, UV×1000) lưới gốc với mọi mesh của GLB sau (trừ LOD): thiếu ≤ vài chục do làm tròn; mặt = gốc + 2 × (số ô thân dưới áo). Ảnh trước/sau cùng camera, **bỏ Armature modifier** khi dựng ảnh tĩnh (nút xương đã vá về góc nghỉ template nên import vào Blender trông méo).
+## Checks after a build
+- The log has `C2 bridging edges after cut: {… 0 …}` (the Vietnamese log line `C2 cạnh cầu nối sau cắt`), `C2 xong` (done), `xuất … bones ≤ 128` (export).
+- `Traceback` = error; `run.mjs` still exits 0.
+- Preservation proof: compare the set of (position×1000, UV×1000) of the original mesh with every mesh of the resulting GLB (except LODs): a few dozen missing from rounding at most; faces = original + 2 × (number of under-robe body cells). Before/after images from the same camera, **drop the Armature modifier** when building still images (bone nodes are patched back to template rest angles, so importing into Blender looks distorted).

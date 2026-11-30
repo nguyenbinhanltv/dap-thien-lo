@@ -17,6 +17,7 @@ import {
   shopExchange,
   shopView,
   companionClaimFirst,
+  companionDef,
   companionSet,
   companionUp,
   companionView,
@@ -630,6 +631,12 @@ export class IdleService {
             if (!(HERB_IDS as readonly string[]).includes(hid) || msg.n < 1) return none(fail(rid, 'bad_msg'));
             const bag = (next.bag ??= {});
             bag[hid] = (bag[hid] ?? 0) + msg.n;
+            break;
+          }
+          case 'shard': {
+            if (!msg.id || !companionDef(msg.id) || msg.n < 1) return none(fail(rid, 'bad_msg'));
+            const bag = (next.bag ??= {});
+            bag[msg.id] = (bag[msg.id] ?? 0) + msg.n;
             break;
           }
           case 'friend':
