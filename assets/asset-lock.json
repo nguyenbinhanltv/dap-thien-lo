@@ -626,23 +626,8 @@
     "hoa-truc/vfx_sprites_tinh.2c4a99f7e9.webp": {"sha256":"2c4a99f7e91f672e34cac6e2d0d9996762aa0a6fce0b5af24683a2dbb35d6ec7","bytes":1886134},
     "hoa-truc/vfx_sprites_tinh.da3d9b2e33.ktx2": {"sha256":"da3d9b2e339a4f6744e2c13729deccb5a8dcef111b3350824ce4a23cbfb22892","bytes":1229765},
     "map/bac_hoang.json": {"sha256":"6cc63b10d46b0a9c4ab837a2a6158d3dc4fb33a123d44bd0ef31fe8a27b84e12","bytes":41},
-    "map/bac_hoang.webp": {"sha256":"ee1b70eb6b3493f5e2fcc801d81f9e73b667969d6a44a944895faa5043cf762e","bytes":352556},
     "map/cuu_kieu.json": {"sha256":"6e01087266283f33d81eb2ce8506cdfb8ce12c1958ff5dc4e3cafee38b7e638e","bytes":42},
-    "map/cuu_kieu.webp": {"sha256":"f5a4d0f8b003177e42cfa553f74bd3b0c33a954ffe38913055bf038361da6d68","bytes":370292},
-    "map/doan_mach.json": {"sha256":"c34d0ea89debec6b8dbe44fefbb5c7f9dfd2fd29dd4ec5614595d1a560c98509","bytes":42},
-    "map/doan_mach.webp": {"sha256":"0273fd32b2931ea9dc9b5fc014fc056aa6620ee9b2d8dd3e0108dfb92575207e","bytes":408814},
-    "map/gioi_tri.json": {"sha256":"82fa527a9bd900359e40c461580edea9fa655a98c48db345d56a95c7fcca6e0a","bytes":43},
-    "map/gioi_tri.webp": {"sha256":"c6949c348f8e9c3afdedb4446a6beb796651da3ad713eec4b808db34a46dbab7","bytes":62940},
-    "map/thien_khuyet.json": {"sha256":"26d60095212851b8312b6b3c3950c4acd473580304d2d20d302f81c83d76820e","bytes":41},
-    "map/thien_khuyet.webp": {"sha256":"660cd5e7c915432e5e8d4e72d8104292ca8c087b67b94f0f695a72ac12262c3c","bytes":353416},
-    "map/van_dinh.json": {"sha256":"77f45b3f1f9915163f45485f5c750878de2c82905cb2725145a9083fb81c88be","bytes":42},
-    "map/van_dinh.webp": {"sha256":"773d550e4d440d96495360c3dc3241b691454a4111a9efffe26128e4d46c374a","bytes":349532},
-    "map/van_hai.json": {"sha256":"195b9222120a31331f32ec5f1b0c13d6698e842285c7a2ddfddae0044fcdfc74","bytes":40},
-    "map/van_hai.webp": {"sha256":"bdd2ed976f3e6a06c31db9985b1a6c32d5634f5d8152a1ca91ff26655a3e162f","bytes":343488},
     "map/van_lam.json": {"sha256":"f80a5224dd196bf947c538d8d7acf34815dd185993378dd7aeb8ddf235070b12","bytes":42},
-    "map/van_lam.webp": {"sha256":"e11501a9d75b5ef79b14c1642ded9877de3e35926fb01937b533739f10ce4216","bytes":498162},
-    "map/xich_tan_khich.json": {"sha256":"48f3e4dc12740c8c76515973b16534815aa7a9a036fd4817818d9f89d7113cc0","bytes":43},
-    "map/xich_tan_khich.webp": {"sha256":"a7ee80cbc1a54e9f878d6b273e3906e6974411b1dc4eed105360bec310427056","bytes":160150},
     "sky/foliage.db3fb6814a.webp": {"sha256":"1f59e6473cae80952dde7cfb8e84246c3876d282ebe44fe45187f9dd99201f1d","bytes":479550},
     "sky/manifest.json": {"sha256":"24b2ba91206e733785acec10ba30ca502b81a56204824501e4957ac06afdbb22","bytes":294},
     "sky/rock.a.bae8cea7e9.webp": {"sha256":"976a5802fd0bda426e7b8fa283199ed3578d1b1c4d7ef5cd72a1eb98d88a787e","bytes":165954},
@@ -766,7 +751,6 @@
     "terrain/rock.a.d8669afd61.webp": {"sha256":"9453d0e2b50b562c2c99d8e2bf7c2254ed027b6b7559ca7b2e77ced32da166f3","bytes":113020},
     "terrain/rock.n.9420e3b6ef.webp": {"sha256":"a899823745cf76d5d220cf36e22759ee99345110f506775c76952a7f92bbae7d","bytes":168326},
     "terrain/sand.a.8a5c7c9515.webp": {"sha256":"0c734987987b4b867f8c2c85660948ee2e7bcbb3eb1957b6ddddf15264504adb","bytes":144328},
-    "terrain/sand.n.1732136520.webp": {"sha256":"548fee12d18fcb0b34b8d3072f90398746c6d8d456f01620e794b8375d59526f","bytes":300780},
-    "thien_y/chr_v3_tinh_khuyet_nu.png": {"sha256":"3262bbf87f6ed5b50fd5ec5f2b9a3933ae16bdbff0d20bb8e9c143a0ca5005a7","bytes":598502}
+    "terrain/sand.n.1732136520.webp": {"sha256":"548fee12d18fcb0b34b8d3072f90398746c6d8d456f01620e794b8375d59526f","bytes":300780}
   }
 }

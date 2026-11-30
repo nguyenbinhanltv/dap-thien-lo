@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { FX_TOON_SHAPES, type FxShape } from '@dtl/shared';
 import { libGeometry } from './fxLib';
+import { brushGeometry } from './brush';
 
 /**
  * Lưới nền của hiệu ứng vẽ tay (VFX-V0). Quy ước cục bộ: +Z tiến, +Y lên, +X phải.
@@ -475,6 +476,10 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
       return memo('ribbon', () => helixGeometry(2.6, 0.22, 0.03, 96));
     case 'gust':
       return memo('gust', () => gustGeometry());
+    case 'brush':
+      return memo('brush', () => brushGeometry(0));
+    case 'brush_arc':
+      return memo('brush_arc', () => brushGeometry(120));
     case 'flip':
       return QUAD_XY;
     case 'sprite':
@@ -485,10 +490,11 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
 }
 
 /** Kiểu material của một hình (theo lớp). */
-export function shapeKind(s: ShapeKey): 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
+export function shapeKind(s: ShapeKey): 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
   if (s === 'card') return 'card';
   if (s === 'sprite') return 'sprite';
   if (s === 'flip') return 'flip';
+  if (s === 'brush' || s === 'brush_arc') return 'brush';
   if (FX_TOON_SHAPES.has(s)) return 'toon';
   if (
     s.startsWith('blade_') ||

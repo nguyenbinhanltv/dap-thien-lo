@@ -35,10 +35,10 @@
       "kind": "flipbook"
     }
   ],
-  "silhouette": "một đạo kiếm khí bản rộng mép răng cưa quét ngang, để lại vết nứt đất",
+  "silhouette": "nhát cọ ngang rất rộng quét qua bầy, nét mảnh theo sau, loang dài",
   "standard": 2,
   "materials": [
-    "sprite",
+    "smoke",
     "particles"
   ]
 }
