@@ -8,6 +8,7 @@ import type { IdleBadges, IdleTabLocks } from './ladder';
 import type { IdleQuestView, QuestKind } from './quest';
 import type { IdleAlchView } from './alchemy';
 import type { IdleCompanionView } from './companion';
+import type { ShopView } from './shop';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -55,6 +56,10 @@ export const IDLE_C = {
   COMP_CLAIM: 'idle.comp.claim',
   COMP_SET: 'idle.comp.set',
   COMP_UP: 'idle.comp.up',
+  /** Bảo Các thật: mua một ô Hằng Ngày (`id`) / Đổi Khoáng / nhận Gói Đạo Hữu Mới. Chỉ tiền trong game. */
+  SHOP_BUY: 'idle.shop.buy',
+  SHOP_EXCHANGE: 'idle.shop.exchange',
+  SHOP_BANNER: 'idle.shop.banner',
 } as const;
 
 /** Tin server → client. */
@@ -109,6 +114,11 @@ export type IdleErr =
   | 'comp_max'
   | 'comp_shard'
   | 'comp_gold'
+  | 'shop_bought'
+  | 'shop_coin'
+  | 'shop_cap'
+  | 'shop_gone'
+  | 'shop_have'
   | 'internal';
 
 export interface IdleViewState {
@@ -155,6 +165,8 @@ export interface IdleViewState {
   alch?: IdleAlchView;
   /** Linh Bạn (P7-3). */
   companion?: IdleCompanionView;
+  /** Bảo Các (server thật). */
+  shop?: ShopView;
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
   /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
@@ -239,7 +251,9 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.QUEST_CLAIM; reqId: number; kind: QuestKind; tier: number }
   | { t: typeof IDLE_C.ALCH_START; reqId: number; slot: number; recipe: string; count: number }
   | { t: typeof IDLE_C.ALCH_CLAIM; reqId: number; slot: number }
-  | { t: typeof IDLE_C.COMP_CLAIM | typeof IDLE_C.COMP_SET | typeof IDLE_C.COMP_UP; reqId: number; id: string };
+  | { t: typeof IDLE_C.COMP_CLAIM | typeof IDLE_C.COMP_SET | typeof IDLE_C.COMP_UP; reqId: number; id: string }
+  | { t: typeof IDLE_C.SHOP_BUY; reqId: number; id: string }
+  | { t: typeof IDLE_C.SHOP_EXCHANGE | typeof IDLE_C.SHOP_BANNER; reqId: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -314,6 +328,12 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.ALCH_START:
       if (!isInt(payload.slot, 0, 2) || !isId(payload.recipe) || !isInt(payload.count, 1, 3)) return null;
       return { t: type, reqId, slot: payload.slot, recipe: payload.recipe, count: payload.count };
+    case IDLE_C.SHOP_BUY:
+      if (!isId(payload.id)) return null;
+      return { t: type, reqId, id: payload.id };
+    case IDLE_C.SHOP_EXCHANGE:
+    case IDLE_C.SHOP_BANNER:
+      return { t: type, reqId };
     case IDLE_C.COMP_CLAIM:
     case IDLE_C.COMP_SET:
     case IDLE_C.COMP_UP:

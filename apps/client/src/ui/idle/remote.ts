@@ -153,6 +153,19 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         return { ok: true, reward: { linhThach: w?.linhThach ?? 0, ores: w?.ores ?? {}, shards: w?.shards, tickets: w?.tickets } };
       },
       seen: (what) => void send(IDLE_C.SEEN, { what }),
+      // Bảo Các thật: view do server dựng (`view.shop`); mọi giao dịch là lệnh `idle.shop.*` (server kiểm tiền, trần, ngày UTC, ghi sổ cái).
+      shop: {
+        view: () =>
+          view?.shop ?? {
+            items: [],
+            resetAt: Date.now() + 86_400_000,
+            exchange: { price: 0, ore: 0, left: 0 },
+            banner: { reward: { ore: 0, stone: 0 }, claimed: true },
+          },
+        buy: (id) => simple(IDLE_C.SHOP_BUY, { id }),
+        exchange: () => simple(IDLE_C.SHOP_EXCHANGE),
+        claimBanner: () => simple(IDLE_C.SHOP_BANNER),
+      },
       questClaim: (kind, tier) => simple(IDLE_C.QUEST_CLAIM, { kind, tier }),
       alchStart: (slot, recipe, count) => simple(IDLE_C.ALCH_START, { slot, recipe, count }),
       alchClaim: (slot) => simple(IDLE_C.ALCH_CLAIM, { slot }),

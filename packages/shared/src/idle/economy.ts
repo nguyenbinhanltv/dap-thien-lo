@@ -11,6 +11,7 @@ import type { IdleTowerState } from './tower';
 import type { IdleQuestState } from './quest';
 import type { IdleAlchState } from './alchemy';
 import type { IdleCompanionState } from './companion';
+import type { IdleShopState } from './shop';
 
 /** Cấp đầu của từng đại cảnh giới (khớp `REALM_MUL` ở formulas.ts). */
 export const IDLE_REALM_START = [1, 16, 20, 24, 28, 32, 36, 40, 44] as const;
@@ -76,6 +77,8 @@ export interface IdleCharState {
   alch?: IdleAlchState;
   /** Linh Bạn (P7-3). */
   companion?: IdleCompanionState;
+  /** Bảo Các (U8 thật): đã mua trong ngày, số lần Đổi Khoáng, Gói Đạo Hữu Mới. */
+  shop?: IdleShopState;
   /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
   bpSeen?: string[];
   lastSettleTs: number;
