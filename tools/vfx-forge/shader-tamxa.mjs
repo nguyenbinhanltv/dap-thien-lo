@@ -13,6 +13,7 @@ const arc = (o) => sh('sh_arc', o);
 const ring = (o) => sh('sh_ring', { billboard: false, rot: [0, 0, 0], offset: [0, 0.3, 0], at: 'target', ...o });
 const bolt = (o) => sh('sh_bolt', { billboard: true, at: 'target', offset: [0, 2.05, 0], scale: [1, 2.1, 1], ...o });
 const array = (o) => sh('sh_array', { billboard: false, rot: [0, 0, 0], offset: [0, 0.12, 0], at: 'self', ...o });
+const mai = (o) => sh('sh_mai', { billboard: true, at: 'target', tone: 'body', alpha: 0.8, erodeFrom: 0.6, ...o });
 const shield = (o) => sh('sh_shield', { billboard: true, at: 'self', offset: [0, 1.2, 0], ...o });
 
 // Giữ sprite (loang lớn/nứt/giấy xé/hiện thân/hình vẽ tay riêng): KHÔNG đổi sang shader.
@@ -56,15 +57,25 @@ const P = {
   /** Lướt bước: vệt cung theo hướng lướt. */
   dash: () => [arc({ t: -0.05, dur: 0.35, at: 'self', offset: [0, 0.9, 0.3], rot: [0, 0, -8], scale: 3.0, alpha: 0.5, tier: 1 })],
   /** Tia sét giáng từ trên. */
-  strike: (d = 0) => [bolt({ t: -0.04 + d, dur: 0.32 }), bolt({ t: 0.02 + d, dur: 0.28, offset: [0.15, 2.05, 0], tone: 'shadow', alpha: 0.7, scale: [0.8, 2.1, 1] })],
+  strike: (d = 0) => [bolt({ t: -0.04 + d, dur: 0.32, offset: [0, 1.35, 0], scale: [0.9, 1.4, 1], tone: 'shadow', alpha: 0.6 }), bolt({ t: 0.02 + d, dur: 0.28, offset: [0.12, 1.35, 0], tone: 'body', alpha: 0.5, scale: [0.7, 1.4, 1] })],
   /** Thế đứng quanh thân (stance). */
   aura: (r = 1.5) => [ring({ t: 0, dur: 1.0, at: 'self', scale: r, alpha: 0.45, tone: 'shadow' })],
 };
 
+/** Hoa mai mực rải quanh mục tiêu (Mai Hoa Phong Ấn): n bông, nở lần lượt, trôi lên nhẹ. */
+const blossoms = (n, spread = 1.6, t0 = 0.02) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + 0.7;
+    const r = spread * (0.45 + 0.55 * ((i * 37) % 10) / 10);
+    return mai({ t: t0 + i * 0.06, dur: 0.9, offset: [Math.round(Math.cos(a) * r * 100) / 100, 0.9 + ((i * 53) % 10) / 10 * 1.4, Math.round(Math.sin(a) * r * 100) / 100], scale: 0.4 + ((i * 29) % 10) / 40, move: { to: 'self', rise: 0.5 } });
+  });
+
+const isPoly = (e) => e.type === 'mesh' && /^tm_poly/.test(e.sprite ?? ''); // khối đa diện wireframe (trông như hình debug) → thay hoa mai
+
 /** Bảng chiêu: mode chuyển nét cọ ('arc' | 'bolt' | 'none') + hình shader thêm (thunk, vì seed chạy tuần tự). */
 const SPEC = {
   // --- Lôi tu (phần còn lại): hình Codex loi_* GIỮ NGUYÊN (tia/mạng/xoắn vẽ tay), thêm tia sét + vòng shader ---
-  skl_loi_chich: ['bolt', () => [...P.strike(), ring({ t: 0.04, dur: 0.6, scale: 1.1, scaleTo: 1.4, alpha: 0.5 })]],
+  skl_loi_chich: ['bolt', () => [...P.strike()]],
   skl_thiem_loi_bo: ['bolt', () => [...P.dash(), ...P.strike(0.05)]],
   skl_loi_lien: ['bolt', () => [...P.strike(), ...P.burst(0.9)]],
   skl_loi_the: ['bolt', () => P.aura(1.6)],
@@ -93,7 +104,7 @@ const SPEC = {
   skl_dinh_than_thuat: ['arc', () => P.seal(1.7, 'target', 1.2)],
   skl_hoang_tuyen_dan: ['arc', () => [...P.seal(2.6, 'target', 1.4), ...P.burst(0.9)]],
   skl_hon_chuong: ['arc', () => P.ward(1.9)],
-  skl_hon_trao: ['arc', () => P.shot(0.9)],
+  skl_hon_trao: ['none', () => []], // GIỮ SPRITE: cung shader che thân 25% (sprite 9%)
   skl_phe_hon: ['none', () => []], // GIỮ SPRITE: cung/vòng shader tăng che thân (sprite đã 48%)
   skl_suu_hon_thuat: ['arc', () => P.shot(0.9)],
   skl_tat_dau_thanh_binh: ['arc', () => P.seal(2.4, 'target', 1.5)],
@@ -102,19 +113,19 @@ const SPEC = {
   fx_basic_hon_tu: ['arc', () => [ring({ t: 0.06, dur: 0.5, scale: 1.0, scaleTo: 1.3, alpha: 0.5, tone: 'shadow' })]],
   // --- Cổ tu ---
   skl_co_anh_bo: ['arc', () => P.dash()],
-  skl_tha_co: ['arc', () => P.shot(0.9)],
-  skl_co_trieu: ['arc', () => P.seal(2.2, 'target', 1.4)],
+  skl_tha_co: ['none', () => []], // GIỮ SPRITE: cung shader che thân 26% (sprite 5%)
+  skl_co_trieu: ['arc', () => []], // GIỮ SPRITE: trận/vòng vạch chia độ kiểu UI (đã bị loại ở #1132)
   skl_nuoi_co: ['arc', () => P.aura(1.5)],
   skl_co_chich: ['arc', () => P.shot(0.9)],
   skl_doc_vu: ['arc', () => P.burst(1.1)],
   skl_co_giap: ['arc', () => P.ward(1.7)],
-  skl_hut_mau_co: ['arc', () => P.shot(0.8)],
-  skl_co_bao: ['arc', () => [...P.burst(1.2), ...P.seal(2.8, 'target', 1.2)]],
-  skl_thu_co: ['arc', () => [...P.burst(1.5)]],
-  skl_hoa_co_vuong: ['arc', () => P.seal(2.6, 'target', 1.6)],
-  skl_phan_co_thuat: ['arc', () => P.burst(1.3)],
+  skl_hut_mau_co: ['none', () => []], // GIỮ SPRITE: cung shader che thân 20% (sprite 2%)
+  skl_co_bao: ['none', () => []], // GIỮ SPRITE: lưỡi/cung shader to cắt mép khung, trận đồ vạch chia độ kém sprite
+  skl_thu_co: ['arc', () => []], // GIỮ SPRITE: trận/vòng vạch chia độ kiểu UI (đã bị loại ở #1132)
+  skl_hoa_co_vuong: ['arc', () => []], // GIỮ SPRITE: trận/vòng vạch chia độ kiểu UI (đã bị loại ở #1132)
+  skl_phan_co_thuat: ['arc', () => []], // GIỮ SPRITE: trận/vòng vạch chia độ kiểu UI (đã bị loại ở #1132)
   skl_kim_thien_co: ['arc', () => P.ward(1.8)],
-  skl_van_co_phe_the: ['arc', () => [...P.burst(1.8), ...P.seal(3.4, 'target', 1.5)]],
+  skl_van_co_phe_the: ['arc', () => []], // GIỮ SPRITE: trận/vòng vạch chia độ kiểu UI (đã bị loại ở #1132)
   fx_basic_co_tu: ['arc', () => [ring({ t: 0.06, dur: 0.5, scale: 1.0, scaleTo: 1.3, alpha: 0.5 })]],
   // --- Cấm chế sư (phần còn lại; Bố Trận/Khôn Trận/Mẫu Đơn/Phiên Thiên Ấn/Phá Diệt Cấm đã ở shader-pilot.mjs, Phá Diệt Cấm thêm điểm nổ ở đây) ---
   skl_don_dia_bo: ['arc', () => P.dash()],
@@ -132,11 +143,11 @@ const SPEC = {
   // --- Tuyệt Thức Kiếm Tu (Lâm Thồn): tím tro + mực + kim tuyến, KHÔNG đỏ ---
   fx_basic_tuyet_thuc: ['arc', () => [ring({ t: 0.06, dur: 0.5, scale: 1.0, scaleTo: 1.3, alpha: 0.5 })]],
   fx_tam_anh_kiem: ['arc', () => [ring({ t: 0.1, dur: 0.7, scale: 1.4, alpha: 0.55 })]],
-  fx_sat_y_tu_loi: ['arc', () => [...P.seal(2.0, 'self', 1.3), ...P.aura(1.4)]],
-  skl_mai_hoa_phong_an: ['arc', () => [array({ t: 0.04, dur: 1.0, at: 'target', scale: 2.8, alpha: 1, tone: 'shadow' })]],
-  skl_ngung_than_an: ['arc', () => P.seal(2.0, 'target', 1.3)],
-  skl_ho_phong_hoan_vu: ['arc', () => [...P.seal(3.0, 'self', 1.6), ...P.ward(1.9)]],
-  skl_co_chi_tran_the: ['arc', () => [...P.seal(4.2, 'area', 1.8), ...P.burst(1.6)]],
+  fx_sat_y_tu_loi: ['arc', () => P.aura(1.4)],
+  skl_mai_hoa_phong_an: ['none', () => blossoms(10, 1.7), isPoly],
+  skl_ngung_than_an: ['arc', () => blossoms(4, 2.0), isPoly],
+  skl_ho_phong_hoan_vu: ['arc', () => P.ward(1.9)],
+  skl_co_chi_tran_the: ['none', () => blossoms(12, 2.6), isPoly],
   // Phá Diệt Cấm (bản pilot đã có trận đồ): thêm điểm nổ sáng ở tâm trận; xử lý ở khối PHA_DIET bên dưới.
 };
 
@@ -149,12 +160,12 @@ for (const id of ids) {
     continue;
   }
   seed = 4000;
-  const [mode, extra] = SPEC[id];
+  const [mode, extra, drop] = SPEC[id];
   const base = JSON.parse(fs.readFileSync(src, 'utf8'));
   const conv = (list) => convertList(list, mode);
-  const out = { ...base, skill: `${id}__sh`, events: [...conv(base.events), ...extra()] };
+  const out = { ...base, skill: `${id}__sh`, events: [...conv(base.events.filter((e) => !drop?.(e))), ...extra()] };
   delete out.replaces;
-  if (base.variants) out.variants = Object.fromEntries(Object.entries(base.variants).map(([k, v]) => [k, conv(v)]));
+  if (base.variants) out.variants = Object.fromEntries(Object.entries(base.variants).map(([k, v]) => [k, conv(v.filter((e) => !drop?.(e)))]));
   if (base.combo) out.combo = Object.fromEntries(Object.entries(base.combo).map(([k, v]) => [k, conv(v)]));
   const b2 = { ...base };
   delete b2.replaces;
