@@ -52,7 +52,7 @@ export function IdleRoot() {
   }, []);
   if (!api)
     return (
-      <div className="idle-ui idle-shell" data-testid="idle-connecting">
+      <div className="idle-ui idle-shell idle-wait" data-testid="idle-connecting">
         <p className="idle-note" role={failed ? 'alert' : 'status'}>
           {I(failed ? 'remote.error' : 'remote.connecting')}
         </p>
