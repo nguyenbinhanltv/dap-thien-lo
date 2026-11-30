@@ -1,6 +1,6 @@
 // Test cơ chế chiến đấu/quái đặt người và quái ở toạ độ cố định trên bản đồ thật; prop thật (cây, đá, tường: COL-1) nay chặn đúng chỗ đó.
 // Dọn bộ hình va chạm của mọi level trước mỗi file test; test va chạm tự đăng ký hình riêng bằng `registerCollision`.
-import { INST_BY_LEVEL } from '@dtl/content';
+import { INST_BY_LEVEL, LEVELS } from '@dtl/content';
 import { collisionOf } from '@dtl/shared';
 
 for (const level of Object.keys(INST_BY_LEVEL)) collisionOf(level).clear();
@@ -9,3 +9,7 @@ for (const level of Object.keys(INST_BY_LEVEL)) collisionOf(level).clear();
 import { hitReactCfg } from './src/game/hitreactCfg';
 
 hitReactCfg.enabled = false;
+
+// Level thử cho test cơ chế (X3): thay dữ liệu `van_lam` bằng bản không quái/bãi/cổng (id và NPC giữ nguyên để test cửa hàng, rèn, đổi công pháp
+// còn chạy). Server không còn room thế giới; level này chỉ tồn tại để dựng `GameSim` trong test.
+Object.assign(LEVELS['van_lam']!, { spawns: [], camps: [], portals: [], nodes: [] });

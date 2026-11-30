@@ -14,7 +14,6 @@ import {
   PF_DEAD,
   PF_MEDITATING,
   SECT,
-  ROOM_WORLD,
   S,
   type TransferMsg,
   type SkillDef,
@@ -664,7 +663,8 @@ export class Game {
     } catch (e) {
       engineLog.error(e);
       try {
-        const room = await Game.join(ROOM_WORLD);
+        const entry = entryRoom();
+        const room = await Game.join(entry.name, entry.extra);
         await Game.enter(room);
       } catch {
         set({ phase: 'error', error: t('ui.err.disconnected') });
@@ -728,6 +728,9 @@ export class Game {
     // Đổi preset lúc chạy làm pass cảnh đổi giữa có/không MRT bloom: phải tách cache shader theo đích (nodeCacheFix.ts).
     patchNodeCacheKey(this.renderer);
     patchDefaultTextureDestroy(this.renderer); // vá three r178: dispose texture chưa nạp không được destroy GPU texture 1×1 dùng chung (issue #692)
+    // KTX2Loader phải dò định dạng nén GPU TRƯỚC khi prop/kiến trúc đầu tiên được nạp: vào thẳng Sandbox thì level dựng ngay lúc khởi tạo,
+    // không có `loadSectModel` (cũng gọi attach) chạy trước như khi đi qua bản đồ thế giới, và texture KTX2 của prop báo 'Couldn't load texture'.
+    await assets.attach(this.renderer);
     mark('rendererInit');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;

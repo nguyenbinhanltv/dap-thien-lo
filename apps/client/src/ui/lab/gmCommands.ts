@@ -76,11 +76,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'res', group: 'char', params: [I('n', 0, 99, '', true)] },
   { name: 'cd', group: 'char', params: [] },
   { name: 'free', group: 'char', params: [P('onoff', OnOff, true)] },
-  {
-    name: 'trib',
-    group: 'char',
-    params: [P('trib', ['truc_co', 'ket_dan', 'nguyen_anh', 'hoa_than', 'anh_bien', 'ngu_suy', 'huyen_ngoai', 'huyen_noi', 'huyen_hon'], true), I('stage', 1, 5, '', true)],
-  },
   { name: 'build', group: 'char', params: [S('method', 'methods'), I('level', 1, MAX_LEVEL, '30', true)] },
   { name: 'preset', group: 'char', params: [P('branch', Branch), I('level', 1, MAX_LEVEL, '20'), I('quality', 0, 5, '5', true), I('skill', 1, 5, '5', true)] },
   { name: 'skills', group: 'char', params: [P('mode', ['list', 'max', 'all'])] },
@@ -124,8 +119,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   // ----- Di chuyển -----
   { name: 'tp', key: 'tp', group: 'move', params: [S('place', 'places')] },
   { name: 'tp', key: 'tp_xz', group: 'move', params: [I('x', 0, 100000, '2048'), I('z', 0, 100000, '2048')] },
-  { name: 'tele', group: 'move', params: [P('tele', ['all', 'none', 'cd'])] },
-  { name: 'tele', key: 'tele_id', group: 'move', params: [X('pad')] },
   { name: 'dvt', group: 'move', params: [X('room_key', true)] },
 
   // ----- Thế giới -----

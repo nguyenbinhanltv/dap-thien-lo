@@ -11,7 +11,7 @@ import type { MonEnt, PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
 import { config } from '../config';
 import { testAccess } from '../testflags';
-import { practiceBegin, practiceEnd, practiceOrigin } from '../game/practice';
+import { practiceBegin, practiceEnd } from '../game/practice';
 import { GameRoom, today, type JoinAuth } from './base';
 
 /** Số người tối đa của một phòng tập chung. */
@@ -101,13 +101,8 @@ export class DungeonRoom extends GameRoom {
   protected leave(p: PlayerEnt): void {
     const d = this.def;
     if (d.practice) {
-      // Về đúng level và chỗ đứng trước khi vào (vé không mang điểm = vị trí đã lưu, tức vị trí trong ảnh chụp).
-      const back = practiceOrigin(p.char.id);
-      // Vào thẳng (không đi từ bản đồ thế giới): không có chỗ để về, ở lại phòng (cổng ra và `/gm dvt` không làm gì).
-      if (this.direct.has(p.char.id)) return;
-      const lv = back && LEVELS[back] && !LEVELS[back]!.dungeon ? back : null;
-      tickets.issue(p.char.id, lv ?? d.returnLevel, lv ? null : d.returnSpawn);
-      return this.sendTransfer(p, lv ?? d.returnLevel);
+      // Sandbox không còn bản đồ thế giới để quay về: cổng ra và `/gm dvt` không làm gì (thoát bằng đóng trang).
+      return;
     }
     tickets.issue(p.char.id, d.returnLevel, d.returnSpawn);
     this.sendTransfer(p, d.returnLevel);

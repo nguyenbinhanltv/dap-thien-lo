@@ -14,9 +14,8 @@ import {
   validName,
   worldRoomName,
   AOI_PERIOD_MS,
-  at,
 } from '@dtl/shared';
-import { APPEARANCE, LEVELS, realmName, t } from '@dtl/content';
+import { APPEARANCE, LEVELS } from '@dtl/content';
 import { Aoi } from '../aoi';
 import { authenticate, type AuthResult, ERR_NAME_TAKEN, ERR_NEED_NAME, issueSession, sessionAuth } from '../auth';
 import { config } from '../config';
@@ -24,7 +23,7 @@ import { Character } from '../game/character';
 import { MarkerSystem } from '../game/marker';
 import { practiceEnd } from '../game/practice';
 import { GameSim } from '../game/sim';
-import type { MonEnt, PlayerEnt, SimHost, SimOptions, TransferOpts } from '../game/entities';
+import type { MonEnt, PlayerEnt, SimHost, SimOptions } from '../game/entities';
 import { WorldState } from '../state';
 import { readTestFlags, testAccess } from '../testflags';
 import { tickets, type Ticket } from '../transfer';
@@ -354,40 +353,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     p.client.send(S.TRANSFER, { room: roomNameOf(level), level, options } satisfies TransferMsg);
   }
 
-  /**
-   * Chuyển người chơi sang bản đồ thế giới khác (E1-B). Kiểm ở room đi: level đích có thật và là bản đồ thế giới,
-   * người chơi không chết/độ kiếp/tâm ma/tỉ thí/niệm dở (`o.combat`: cả giao chiến); rồi cấp vé một lần (15 s),
-   * lưu ngay, báo client. Người dẫn tổ đội (`o.party`) kéo theo đồng đội cùng room trong tầm nếu họ cũng qua được kiểm.
-   */
-  requestLevel(p: PlayerEnt, level: string, spawn: { x: number; z: number } | null, o: TransferOpts = {}): boolean {
-    const lv = LEVELS[level];
-    if (!lv || lv.dungeon || level === this.levelId) return false;
-    if (spawn && !this.validSpawn(level, spawn)) return false;
-    if (lv.minLevel && p.char.level < lv.minLevel) {
-      this.sim.sys(p, 'sys.dungeon_level', { realm: realmName(lv.minLevel), name: t('map.' + level) }, 'bad');
-      return false;
-    }
-    if (!o.force) {
-      const why = this.sim.leaveBlocker(p, o.combat);
-      if (why) {
-        this.sim.sys(p, why, undefined, 'bad');
-        return false;
-      }
-    }
-    tickets.issue(p.char.id, level, spawn);
-    this.sendTransfer(p, level);
-    return true;
-  }
-
-  transferLevel(p: PlayerEnt, level: string, spawn: { x: number; z: number } | null, o?: TransferOpts): boolean {
-    return this.requestLevel(p, level, spawn, o);
-  }
-
-  /** Điểm xuất hiện nằm trong vùng chơi của level đích (dữ liệu server; kiểm để phòng bảng sai, không phải đầu vào client). */
-  private validSpawn(level: string, pos: { x: number; z: number }): boolean {
-    const b = terrainOf(at(LEVELS, level)).playBounds;
-    return Number.isFinite(pos.x) && Number.isFinite(pos.z) && pos.x >= b.x0 && pos.x <= b.x1 && pos.z >= b.z0 && pos.z <= b.z1;
-  }
 
   override onDispose(): void {
     this.sim.saveAll();
