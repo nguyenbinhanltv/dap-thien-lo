@@ -9,11 +9,11 @@ import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
-import { frameFor, PAGE_COLUMN_PX } from './stageFrame';
+import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
-import { setStageProbe } from '../../ui/idle/stageProbe';
+import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
@@ -115,6 +115,9 @@ export class IdleStage {
   private meSpeed = 0;
   /** Bề rộng cột trang UI đang phủ giữa màn (px); 0 = không có trang (khung toàn cảnh). UI gọi `setPageColumn`. */
   private pageColumnPx = 0;
+  /** Vùng cột trang che do UI khai báo (`setStageInset`); ưu tiên hơn `pageColumnPx`. */
+  private inset: StageInset | null = getStageInset();
+  private offInset = subscribeStageInset((r) => (this.inset = r));
   private meLast: { x: number; z: number } | null = null;
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây replay còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
@@ -160,6 +163,7 @@ export class IdleStage {
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
+    this.offInset();
     this.ov.dispose();
     this.dropHeld();
     idleMusic.leave();
@@ -270,7 +274,7 @@ export class IdleStage {
     }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
-    this.director.setFrame(frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
+    this.director.setFrame(this.inset ? frameForInset(vw, vh, this.inset) : frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
     this.pose = this.director.update(dt, subs);
     this.updateBars();
   }

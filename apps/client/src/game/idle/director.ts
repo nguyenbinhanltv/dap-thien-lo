@@ -66,6 +66,8 @@ export class Director {
   private frame: StageFrame = FRAME_FULL;
   private aspect = 16 / 9;
   private sideK = 0;
+  private cxCur = 0;
+  private halfCur = 0;
   private upCur = 0;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
@@ -185,15 +187,20 @@ export class Director {
       const span = Math.max(maxX - minX, (maxZ - minZ) * 1.4);
       gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.6 + span * 0.9));
     }
-    // Khung có trang UI phủ: làm mượt rồi dãn/dịch khung toàn cảnh.
-    const ease = 1 - Math.exp(-dt * 6);
-    this.sideK += ((this.frame.sides > 0 ? 1 : 0) - this.sideK) * ease;
+    // Khung có trang UI phủ: làm mượt (≈ 0,25 s, đồng hồ thực) rồi dãn/dịch khung toàn cảnh.
+    const ease = 1 - Math.exp(-dt * 12);
+    const on = this.frame.half > 0;
+    this.sideK += ((on ? 1 : 0) - this.sideK) * ease;
+    if (on) {
+      this.cxCur += (this.frame.cx - this.cxCur) * ease;
+      this.halfCur += (this.frame.half - this.halfCur) * ease;
+    }
     this.upCur += (this.frame.up - this.upCur) * ease;
     const tanH = Math.tan((o.fov * Math.PI) / 360);
     const rx = -Math.cos(o.yaw);
     const rz = Math.sin(o.yaw);
-    if (sw > 0 && this.sideK > 0.001 && this.frame.sides > 0) {
-      // Phe ta rơi vào dải trái, địch vào dải phải: mép ngoài của khung trận ở |NDC| = sides.
+    if (sw > 0 && this.sideK > 0.001 && this.halfCur > 0.01) {
+      // Khung trận lấp vùng [cx − half, cx + half] (NDC ngang): phe ta ở mép trái, địch ở mép phải.
       let lo = Infinity;
       let hi = -Infinity;
       for (const s of subjects) {
@@ -201,9 +208,10 @@ export class Director {
         lo = Math.min(lo, l - (s.r ?? 0));
         hi = Math.max(hi, l + (s.r ?? 0));
       }
-      const fit = Math.max(o.minDist, Math.min(o.maxDist * 1.2, (hi - lo) / 2 / (this.frame.sides * tanH * this.aspect)));
+      const fit = Math.max(o.minDist, Math.min(o.maxDist * 1.2, (hi - lo) / 2 / (this.halfCur * tanH * this.aspect)));
       gd += (fit - gd) * this.sideK;
-      const shift = ((hi + lo) / 2 - (gx * rx + gz * rz)) * this.sideK;
+      const halfW = tanH * gd * this.aspect;
+      const shift = ((hi + lo) / 2 - this.cxCur * halfW - (gx * rx + gz * rz)) * this.sideK;
       gx += shift * rx;
       gz += shift * rz;
     }

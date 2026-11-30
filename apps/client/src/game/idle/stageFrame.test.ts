@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { locoMix } from '../character/mannequinAnim';
 import { Director, DIRECTOR_DEFAULT } from './director';
-import { frameFor, FRAME_FULL, PAGE_COLUMN_PX } from './stageFrame';
+import { frameFor, frameForInset, FRAME_FULL, PAGE_COLUMN_PX } from './stageFrame';
 import { WALK_SPEED } from './replay';
 
 describe('stageFrame', () => {
@@ -9,9 +9,23 @@ describe('stageFrame', () => {
     expect(frameFor(1920, 1080, 0)).toEqual(FRAME_FULL);
     const d = frameFor(1920, 1080);
     expect(d.up).toBe(0);
-    expect(d.sides).toBeCloseTo((1920 + PAGE_COLUMN_PX) / 3840, 5);
-    expect(frameFor(600, 900).sides).toBe(0);
+    expect(d.half).toBeCloseTo((1920 + PAGE_COLUMN_PX) / 3840, 5);
+    expect(d.cx).toBeCloseTo(0, 5);
+    expect(frameFor(600, 900).half).toBe(0);
     expect(frameFor(600, 900).up).toBeGreaterThan(0);
+  });
+});
+
+describe('frameForInset', () => {
+  it('hai dải đủ rộng → lấp cả hai; một dải đủ rộng → thu vào dải đó; cả hai hẹp → không dời', () => {
+    const both = frameForInset(1920, 1080, { left: 680, right: 1240 });
+    expect(both.half).toBeGreaterThan(0.5);
+    expect(both.cx).toBeCloseTo(0, 5);
+    const one = frameForInset(1100, 800, { left: 200, right: 760 });
+    expect(one.cx).toBeGreaterThan(0.4); // chỉ dải phải (340 px) đủ rộng
+    expect(one.half).toBeGreaterThan(0);
+    expect(frameForInset(900, 800, { left: 170, right: 730 })).toEqual(FRAME_FULL);
+    expect(frameForInset(1920, 1080, null)).toEqual(FRAME_FULL);
   });
 });
 
@@ -31,8 +45,8 @@ describe('Director.setFrame', () => {
     settle(d);
     const tanH = Math.tan((DIRECTOR_DEFAULT.fov * Math.PI) / 360);
     const ndc = 8 / (d.pose.dist * tanH * aspect);
-    expect(ndc).toBeGreaterThan(f.sides * 0.8);
-    expect(ndc).toBeLessThan(f.sides * 1.25);
+    expect(ndc).toBeGreaterThan(f.half * 0.8);
+    expect(ndc).toBeLessThan(f.half * 1.25);
     expect(Math.abs(d.pose.tx)).toBeLessThan(0.1);
   });
   it('đóng trang → trả về khung cũ', () => {
