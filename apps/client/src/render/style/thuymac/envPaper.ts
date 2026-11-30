@@ -394,7 +394,7 @@ export class ThuyMacBackdrop {
     this.group.name = 'thuymac-backdrop';
     this.group.visible = false;
     /** `drift`: tốc độ trôi ngang của texture (vòng/giây theo bề rộng tấm; 0 = đứng yên). */
-    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false, drift = 0, mirror = 0) => {
+    const card = (cv: HTMLCanvasElement, w: number, h: number, x: number, y: number, z: number, order: number, opacity = 1, opaque = false, drift = 0, mirror = 0, foot = 0) => {
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       if (drift) tex.wrapS = THREE.RepeatWrapping;
@@ -411,7 +411,8 @@ export class ThuyMacBackdrop {
       const u = mirror ? st.x.mul(mirror).add(sin(st.x.mul(7.3).add(order)).mul(0.17)) : drift ? st.x.add(time.mul(drift)) : st.x;
       const v = mirror ? st.y.div(sin(st.x.mul(11.1).add(order * 2.3)).mul(0.2).add(1)).min(1) : st.y;
       const t = texture(tex, vec2(u, mix(v, v.oneMinus(), flip)));
-      mat.colorNode = vec4(t.rgb.mul(grain(paper, 'xy')), t.a);
+      // `foot` (0..1 theo chiều cao tấm): chân tấm trong suốt tới mức đó rồi hiện dần, để núi tan vào biển sương thay vì cắt một đường ngang ở mặt đất.
+      mat.colorNode = vec4(t.rgb.mul(grain(paper, 'xy')), foot ? t.a.mul(smoothstep(foot, foot + 0.14, st.y)) : t.a);
       mat.fog = false;
       const m = new THREE.Mesh(geo, mat);
       m.position.set(DIEN_VO_CENTER.x + x, baseY + y, DIEN_VO_CENTER.z + z);
@@ -427,7 +428,7 @@ export class ThuyMacBackdrop {
     /** Tấm núi thứ `i` của bố cục `stage` (`STAGE_RIDGES`): núi thủ tục một ô 1024×192 lặp gương, đổi sang ảnh vẽ tay khi KTX2 về. */
     const low = (i: number, seed: number, o: Ridge, order: number) => {
       const L = STAGE_RIDGES[i]!;
-      return card(ridgeTexture(seed, o, 1024, 192, 0.75), L.h * SBX_BACKDROP_ASPECT * L.rep, L.h, L.x, 2 - L.sink + L.h / 2, -(half + L.out), order, 1, false, 0, L.rep);
+      return card(ridgeTexture(seed, o, 1024, 192, 0.75), L.h * SBX_BACKDROP_ASPECT * L.rep, L.h, L.x, 2 - L.sink + L.h / 2, -(half + L.out), order, 1, false, 0, L.rep, L.sink / L.h);
     };
     const ridges = stage
       ? [
