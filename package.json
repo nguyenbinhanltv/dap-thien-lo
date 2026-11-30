@@ -63,6 +63,7 @@
     "palette": "node tools/palette/gen_palette.mjs",
     "palette:check": "node tools/palette/gen_palette.mjs --check",
     "invite": "pnpm --filter @dtl/server invite",
+    "db:backup": "pnpm --filter @dtl/server db:backup --",
     "calli": "node tools/calli/build.mjs",
     "calli:check": "node tools/calli/build.mjs --check",
     "vfx:forge": "pnpm --filter @dtl/vfx-forge forge",

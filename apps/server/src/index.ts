@@ -96,7 +96,7 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
     vary: 'Accept-Encoding',
     'x-content-type-options': 'nosniff',
   };
-  if (enc) headers['content-encoding'] = enc;
+  if (enc && e.encoded) headers['content-encoding'] = enc;
   if (req.headers['if-none-match'] === e.etag) {
     res.writeHead(304, headers);
     res.end();
