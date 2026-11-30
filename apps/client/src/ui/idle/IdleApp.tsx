@@ -1,10 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { realmName } from '@dtl/content';
 import { Tabs } from '../u2';
+import {
+  BrushButton,
+  BrushTabBar,
+  CurrencyPill,
+  InkIconButton,
+  InkRing,
+  ThanhKhoang,
+  TmToasts,
+  dismissToast,
+  expireToasts,
+  pushToast,
+  type BrushTab,
+  type TmToast,
+} from '../u2/tm';
 import { type IdleApi, idleApi, useIdleView } from './api';
-import { I, fmt } from './common';
+import { I, fmt, oreName, term } from './common';
 import { Harvest } from './Harvest';
-import type { HarvestReport } from './model';
+import { IDLE_STAGES, type HarvestReport } from './model';
 import { BuildScreen } from './BuildScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
@@ -12,58 +26,179 @@ import { LinkBanner } from './LinkBanner';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { StageScreen } from './StageScreen';
 import { UpgradeScreen } from './UpgradeScreen';
+import { TowerPanel } from './tower/TowerPanel';
 import { ArenaScreen } from './arena/ArenaScreen';
+import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
+import '../u2/tm/tm.css';
+import './shell.css';
 
-export type IdleTab = 'upgrade' | 'build' | 'forge' | 'stage' | 'arena';
-const TABS: IdleTab[] = ['upgrade', 'build', 'forge', 'stage'];
+/** Tên tab cũ (`?tab=` của trang xem, công cụ chụp); vẫn nhận, đổi sang tab mới ở `fromLegacyTab`. */
+export type IdleTab = LegacyTab;
+
+type Page = 'home' | ShellTab | 'stage' | 'settings';
+const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'thi', shop: 'bao' } as const;
 
 /**
- * Vỏ UI của game idle (`?game=idle`): đầu trang (cảnh giới, Linh Thạch, lực chiến) + tab màn + màn Thu Hoạch khi mở.
- * Dùng giấy Thủy Mặc (token `--u-tm-*`), tái dùng khung tab/nút của kit u2. Dữ liệu qua `IdleApi` (cục bộ trước P4).
+ * Vỏ UI của game idle (`?game=idle`), U1 của đề xuất UI/UX 30/11: thanh trên (cài đặt, hồ sơ, Linh Thạch, Đạo Bài), thanh dưới 5 tab
+ * (Tu Luyện · Thiên Thử · Luyện Bảo · Thí Luyện · Bảo Các) với tab chọn phóng to / khóa / Chấm Báo, thanh Khoáng luôn hiện, toast nhắc việc,
+ * và trang tab là cột giữa (≤ 700 px: toàn màn) đè lên sân khấu tối. Thí Luyện = trang chủ (chỉ có sân khấu + HUD trận).
+ * Ruột các trang giữ màn cũ (U2–U6 thay dần). Dữ liệu qua `IdleApi`.
  */
 export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true }: { api?: IdleApi; initialTab?: IdleTab; claim?: boolean }) {
   const v = useIdleView(api);
-  const [tab, setTab] = useState<IdleTab>(initialTab);
+  const init = useMemo(() => fromLegacyTab(initialTab), [initialTab]);
+  const [page, setPage] = useState<Page>(init.page ?? init.tab);
+  const [sub, setSub] = useState<'up' | 'build'>(init.sub ?? 'up');
   const [report, setReport] = useState<HarvestReport | null>(null);
   useEffect(() => {
     if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
   }, [api, claim]);
-  /** Ải cần mở sẵn khi sang tab Thí Luyện (nút "Đến Ải Chủ" ở màn Nâng cấp). */
+  /** Ải cần mở sẵn khi sang trang Chọn Ải (nút "Đến Ải Chủ" ở Tu Luyện). */
   const [focusStage, setFocusStage] = useState<string | undefined>();
   const [picked, setPicked] = useState(false);
   // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
   const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
-  const lc = v.lc.lc;
+
+  // ── Chấm Báo + toast ──
+  const flags = useMemo(() => shellFlags(v), [v]);
+  const ore = useMemo(() => oreMeter(v), [v]);
+  const [toasts, setToasts] = useState<TmToast[]>([]);
+  const prev = useRef<ShellFlags | null>(null);
+  const { km: kmOn, forge: forgeOn, boss: bossOn } = flags;
+  useEffect(() => {
+    const now: ShellFlags = { km: kmOn, forge: forgeOn, boss: bossOn };
+    const add = diffToasts(prev.current, now, (k) => I('toast.' + k));
+    prev.current = now;
+    if (add.length) setToasts((l) => add.reduce((a, t) => pushToast(a, t, Date.now()), l));
+  }, [kmOn, forgeOn, bossOn]);
+  const hasToast = toasts.length > 0;
+  useEffect(() => {
+    if (!hasToast) return;
+    const id = setInterval(() => setToasts((l) => expireToasts(l, Date.now())), 400);
+    return () => clearInterval(id);
+  }, [hasToast]);
+
+  const active: ShellTab = page === 'home' || page === 'stage' || page === 'settings' ? 'trial' : page;
+  const open = page !== 'home';
+  const close = () => setPage('home');
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPage('home');
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const goTab = (id: string) => {
+    if (id === 'trial') return setPage('home');
+    setPage((p) => (p === id ? 'home' : (id as ShellTab)));
+  };
+  const pickToast = (key: string) => {
+    setToasts((l) => dismissToast(l, key));
+    const to = TOAST_TARGET[key];
+    if (to) setPage(to);
+  };
+
+  const dots = tabDots(flags);
+  const farmIdx = v.farm ? IDLE_STAGES.findIndex((s) => s.id === v.farm?.stage) : -1;
+  const tabs: BrushTab[] = SHELL_TABS.map((id) => {
+    const lock = tabLock(id, v);
+    return {
+      id,
+      label: term(id),
+      icon: TAB_ICON[id],
+      sub: id === 'trial' && v.farm && farmIdx >= 0 ? I('tab.sub', { n: farmIdx + 1, t: v.farm.tier }) : undefined,
+      locked: !!lock,
+      lockReason: lock ? I('lock.' + lock.reason, { n: lock.n ?? 0 }) : undefined,
+      dot: dots[id],
+      dotLabel: I('dot.label'),
+    };
+  });
+  const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
+
   return (
-    <div className="idle-ui idle-shell" data-testid="idle-shell">
+    <div className={open ? 'idle-ui idle-app idle-app--open' : 'idle-ui idle-app'} data-testid="idle-shell">
       <LinkBanner api={api} />
-      <header className="idle-head">
-        <div>
-          <b className="idle-title">{realmName(v.level)}</b>
-          <span className="idle-dim"> · {I('up.level', { n: v.level })}</span>
-        </div>
-        <div className="idle-head-res">
-          <span title={I('hdr.stone')}>
-            {I('hdr.stone')} <b>{fmt(v.linhThach)}</b>
-          </span>
-          <span title={I('hdr.lc')}>
-            {I('hdr.lc')} <b data-testid="idle-lc">{fmt(lc)}</b>
-          </span>
-        </div>
+      <header className="idle-top">
+        <InkIconButton icon="gear" label={term('settings')} onClick={() => setPage('settings')} />
+        <span title={`${realmName(v.level)} · ${I('up.level', { n: v.level })}`}>
+          <InkRing size={44}>{v.level}</InkRing>
+        </span>
+        <CurrencyPill icon="ore" label={I('hdr.stone')} value={fmt(v.linhThach)} onPlus={() => setPage('stage')} plusLabel={I('plus.label')} />
+        {api.arena && <CurrencyPill icon="seal" label={term('arenaCoin')} value={fmt(v.ores['dao_bai'] ?? 0)} onPlus={() => setPage('challenge')} plusLabel={I('plus.label')} />}
+        <span className="idle-top-grow" />
+        <span className="idle-top-lc" title={I('hdr.lc')}>
+          {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
+        </span>
       </header>
-      <Tabs label={I('nav')} value={tab} onChange={(id) => setTab(id as IdleTab)} tabs={(api.arena ? [...TABS, 'arena' as const] : TABS).map((id) => ({ id, label: I('tab.' + id) }))} />
-      <div className="idle-body">{tab === 'upgrade' && <UpgradeScreen api={api} goStage={(id) => { setFocusStage(id); setTab('stage'); }} />}
-        {tab === 'build' && <BuildScreen api={api} />}
-        {tab === 'forge' && <ForgeScreen api={api} />}
-        {tab === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
-        {tab === 'arena' && api.arena && <ArenaScreen api={api.arena} />}</div>
+      {page === 'home' && (
+        <div className="idle-home-pick">
+          <BrushButton icon="thi" onClick={() => setPage('stage')}>
+            {I('pick.stage')}
+          </BrushButton>
+        </div>
+      )}
+      {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
+      {open && (
+        <section className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
+          <div className="idle-page-h">
+            <b>{title[page]}</b>
+            <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
+          </div>
+          <div className="idle-body">
+            {page === 'cultivate' && (
+              <>
+                <Tabs
+                  label={term('cultivate')}
+                  value={sub}
+                  onChange={(id) => setSub(id as 'up' | 'build')}
+                  tabs={[
+                    { id: 'up', label: I('tab.upgrade') },
+                    { id: 'build', label: I('tab.build') },
+                  ]}
+                />
+                {sub === 'up' ? (
+                  <UpgradeScreen
+                    api={api}
+                    goStage={(id) => {
+                      setFocusStage(id);
+                      setPage('stage');
+                    }}
+                  />
+                ) : (
+                  <BuildScreen api={api} />
+                )}
+              </>
+            )}
+            {page === 'challenge' && (
+              <>
+                {api.arena && <ArenaScreen api={api.arena} />}
+                <TowerPanel api={api} />
+              </>
+            )}
+            {page === 'forge' && <ForgeScreen api={api} />}
+            {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
+            {page === 'shop' && <p className="idle-note">{I('shop.soon')}</p>}
+            {page === 'settings' && <p className="idle-note">{I('settings.soon')}</p>}
+          </div>
+        </section>
+      )}
+      <footer className="idle-dock">
+        <TmToasts items={toasts} onPick={pickToast} />
+        {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
+        <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
+      </footer>
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} />
-      {report && <Harvest report={report} onClose={() => {
-        setReport(null);
-        api.ackHarvest?.();
-      }} />}
+      {report && (
+        <Harvest
+          report={report}
+          onClose={() => {
+            setReport(null);
+            api.ackHarvest?.();
+          }}
+        />
+      )}
     </div>
   );
 }
