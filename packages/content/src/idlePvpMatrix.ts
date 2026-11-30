@@ -1,9 +1,10 @@
 // pnpm idle:pvp — ma trận Luận Đạo giữa các hướng tu: mỗi cặp đánh nhiều trận có hạt (đổi bên A/B), cùng cấp và cùng trang bị tham chiếu,
 // build được nhân HP/ATK để ngang lực chiến rồi áp hệ số PvP (`pvpBuild`).
 //   Tham số: --levels=20,35,47 --n=20 --q=2 --plus=3 --limit=0.6 --equallc=0 (bỏ chuẩn hóa lực chiến) --nopvp (bỏ hệ số PvP)
+//   --fit-special: khớp riêng hướng đặc biệt (các hướng khác giữ nguyên).
 //   --fit: khớp lại `PVP_PATH_SCALE` (từng mốc cấp × từng mốc trang bị), in bảng số để dán vào idlePvp.ts. Tham số --iters --gain --n.
 // In tỉ lệ thắng của hàng trước cột (hòa/hết giờ tính nửa), trung bình mỗi hướng và cảnh báo hướng ngoài [1−limit, limit].
-import { hashSeed, IDLE_PATHS, simulateBattle, type IdleBuild, type Quality } from '@dtl/shared';
+import { hashSeed, IDLE_PATHS, IDLE_PVP_PATHS, simulateBattle, type IdleBuild, type Quality } from '@dtl/shared';
 import { IDLE_MARK_RULES, refBuild, type RefGear } from './idleBuild';
 import { lcOf, scaleBuild } from './idleMeasure';
 import { PVP_ANCHOR_LEVELS, PVP_GEARS, PVP_PATH_SCALE, pvpBuild } from './idlePvp';
@@ -54,7 +55,7 @@ export interface MatrixResult {
   lc: number[];
 }
 
-export function pvpMatrix(level: number, gear: RefGear, n: number, paths: readonly string[] = IDLE_PATHS, equalLc = true): MatrixResult {
+export function pvpMatrix(level: number, gear: RefGear, n: number, paths: readonly string[] = IDLE_PVP_PATHS, equalLc = true): MatrixResult {
   const lcTarget = equalLc ? lcOf(refBuild('kiem_tu', level, gear)).lc : 0;
   const ps = [...paths];
   const rate = ps.map(() => ps.map(() => 0.5));
@@ -102,8 +103,57 @@ function fit(): void {
   console.log('PVP_PATH_SCALE = ' + JSON.stringify(out));
 }
 
+/**
+ * Khớp riêng hệ số PvP của hướng đặc biệt (các hướng khác GIỮ NGUYÊN bảng đã duyệt): mỗi mốc cấp ≥ 30 × mốc trang bị, chỉnh `PVP_PATH_SCALE[hướng]` tới khi tỉ lệ thắng
+ * trung bình trước 9 hướng còn lại ≈ 50% (cùng lực chiến). Mốc cấp < 30 (hướng chưa mở) lấy bằng mốc 35. In dòng dán vào idlePvp.ts. Tham số: --special=tuyet_thuc --n --iters --gain.
+ */
+function fitSpecial(): void {
+  const sp = arg('special', 'tuyet_thuc');
+  const nF = Number(arg('n', '8'));
+  const iters = Number(arg('iters', '14'));
+  const others = IDLE_PATHS.filter((p) => p !== sp);
+  const tbl = PVP_ANCHOR_LEVELS.map(() => PVP_GEARS.map(() => 1));
+  PVP_PATH_SCALE[sp] = tbl;
+  PVP_ANCHOR_LEVELS.forEach((lv, k) => {
+    if (lv < 30) return;
+    PVP_GEARS.forEach((gear, g) => {
+      const lcTarget = lcOf(refBuild('kiem_tu', lv, gear)).lc;
+      let cur = 1;
+      let best = 1;
+      let bestDev = 9;
+      for (let it = 0; it < iters; it++) {
+        tbl[k]![g] = cur;
+        let w = 0;
+        let m = 0;
+        for (const o of others) {
+          const d = pvpDuel(sp, o, lv, gear, nF, lcTarget);
+          w += d.win;
+          m += d.margin;
+        }
+        const avg = w / others.length;
+        const mavg = m / others.length;
+        const dev = Math.abs(avg - 0.5) + Math.abs(mavg) * 0.5;
+        if (dev < bestDev) {
+          bestDev = dev;
+          best = cur;
+        }
+        cur *= Math.exp(-(Number(arg('gain', '0.8')) / Math.sqrt(it + 1)) * (mavg + (avg - 0.5)));
+      }
+      tbl[k]![g] = best;
+      console.log(`cấp ${lv} q${gear.q}+${gear.plus}: hệ số ${best.toFixed(3)} (lệch ${(bestDev * 100).toFixed(0)}%)`);
+    });
+  });
+  // mốc cấp < 30: bằng mốc 35 (không dùng được, chỉ để bảng đủ kích thước)
+  const first = PVP_ANCHOR_LEVELS.findIndex((l) => l >= 30);
+  for (let k = 0; k < first; k++) tbl[k] = [...(tbl[first] as number[])];
+  console.log(`${sp}: ` + JSON.stringify(tbl.map((r) => r.map((x) => Math.round(x * 100) / 100))));
+}
+
 if (process.argv[1]?.endsWith('idlePvpMatrix.ts')) {
-  if (process.argv.includes('--fit')) {
+  if (process.argv.includes('--fit-special')) {
+    usePvp = true;
+    fitSpecial();
+  } else if (process.argv.includes('--fit')) {
     usePvp = true;
     fit();
   } else {
@@ -115,7 +165,7 @@ if (process.argv[1]?.endsWith('idlePvpMatrix.ts')) {
     const equalLc = arg('equallc', '1') !== '0';
     let bad = 0;
     for (const lv of levels) {
-      const m = pvpMatrix(lv, gear, n, IDLE_PATHS, equalLc);
+      const m = pvpMatrix(lv, gear, n, IDLE_PVP_PATHS, equalLc);
       console.log(`\n== Luận Đạo cấp ${lv} (trang bị q=${gear.q} +${gear.plus}, n=${n}×2, ${equalLc ? 'cùng lực chiến' : 'lực chiến gốc'}${usePvp ? ', hệ số PvP' : ''}) — hàng thắng cột`);
       console.log(['        '.slice(0, 10), ...m.paths.map((p) => p.slice(0, 7).padStart(7))].join(' '));
       m.paths.forEach((p, i) => console.log([p.padEnd(10), ...m.rate[i]!.map((x, j) => (i === j ? '   -   ' : `${(x * 100).toFixed(0)}%`.padStart(7)))].join(' ')));
