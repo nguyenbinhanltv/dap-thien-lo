@@ -48,17 +48,11 @@ describe('cờ ?style (mặc định Thủy Mặc)', () => {
   });
 });
 
-describe('cờ Sandbox v2 (mặc định bật, ?room=v1 lùi)', () => {
-  it('mặc định v2; chỉ ?room=v1 mới lùi', () => {
-    expect(readFlags('').roomV2).toBe(true);
-    expect(readFlags('?room=v2').roomV2).toBe(true);
-    expect(readFlags('?room=v1').roomV2).toBe(false);
-  });
-
-  it('cờ chết loco/skills/labui đã gỡ; room có mô tả trong FLAG_DOCS', () => {
+describe('cờ Sandbox v2 (luôn v2; ?room=v1 đã bỏ ở D5)', () => {
+  it('cờ chết loco/skills/labui đã gỡ; ?room đã gỡ', () => {
     const f = readFlags('?loco=v2&skills=v2&labui=v2') as unknown as Record<string, unknown>;
     for (const k of ['locoV2', 'skillsV2', 'labuiV2']) expect(k in f).toBe(false);
     for (const k of ['loco', 'skills', 'labui']) expect(FLAG_DOCS[k]).toBeUndefined();
-    expect(FLAG_DOCS.room?.doc).toMatch(/v1/);
+    expect(FLAG_DOCS.room).toBeUndefined();
   });
 });
