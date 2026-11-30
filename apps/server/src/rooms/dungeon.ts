@@ -39,7 +39,7 @@ export class DungeonRoom extends GameRoom {
 
   simOptions(): SimOptions {
     const d = this.def;
-    return { levelId: this.levelId, roomName: dungeonRoomName(this.levelId), spawn: d.spawn, respawn: d.spawn, persistPosition: false, profile: d.practice ? 'sandbox' : 'full' };
+    return { levelId: this.levelId, roomName: dungeonRoomName(this.levelId), spawn: d.spawn, respawn: d.spawn, persistPosition: false };
   }
 
   override onCreate(options: unknown): void {
@@ -233,7 +233,7 @@ export class DungeonRoom extends GameRoom {
         now: () => Date.now(),
         players: () => this.sim.players.values(),
         isDead: (p) => (p.s.fl & PF_DEAD) !== 0,
-        isGhost: (p) => this.sim.soul.isScouting(p),
+        isGhost: () => false,
         teleport: (p, x, z) => void this.sim.teleportTo(p, x, z),
         sys: (p, k, params, type) => this.sim.sys(p, k, params, type),
         sysAll: (k, params, type) => this.sim.sysAll(k, params, type),

@@ -1,9 +1,8 @@
 // Room bản đồ thế giới (R-7, tách từ rooms.ts).
 import { ServerError } from 'colyseus';
-import { DIEN_VO_V2_LEVEL, HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, TELE_PARTY_R, worldRoomName, at } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, HOME_LEVEL, PRACTICE_LEVEL, PF_DEAD, SPAWN_POINT, worldRoomName, at } from '@dtl/shared';
 import { LEVELS, realmName, t } from '@dtl/content';
 import { ERR_NO_TICKET } from '../auth';
-import { parties } from '../game/party';
 import type { PlayerEnt, SimOptions } from '../game/entities';
 import { tickets } from '../transfer';
 import { randomUUID } from 'node:crypto';
@@ -71,19 +70,8 @@ export class WorldRoom extends GameRoom {
     // Mỗi lượt vào là một room riêng (khóa `dgKey` chia sẻ cho đồng đội đi cùng); đồng đội cùng tổ đội trong tầm được kéo theo
     // nếu đủ cấp và rảnh, người khác không lọt vào room này.
     const opts: Record<string, string> = d.private ? { dgKey: randomUUID() } : {};
-    const mates: PlayerEnt[] = [];
-    if (d.private && parties.partyOf(p.char.id)) {
-      for (const m of parties.matesInRoom(p.char.id, this)) {
-        if (m === p || m.char.id === p.char.id || m.char.level < d.minLevel || this.sim.leaveBlocker(m)) continue;
-        if (Math.hypot(m.move.x - p.move.x, m.move.z - p.move.z) <= TELE_PARTY_R) mates.push(m);
-      }
-    }
     tickets.issue(p.char.id, portal.to, null, undefined, opts.dgKey);
     this.sendTransfer(p, portal.to, opts);
-    for (const m of mates.slice(0, 4)) {
-      tickets.issue(m.char.id, portal.to, null, undefined, opts.dgKey);
-      this.sendTransfer(m, portal.to, opts);
-    }
   }
 
 }

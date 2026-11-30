@@ -151,7 +151,7 @@ export const GM_GROUPS: readonly { id: string; cmds: readonly string[] }[] = [
   { id: 'gear', cmds: ['kit', 'roll', 'set', 'plus', 'art', 'give', 'bag'] },
   { id: 'outfit', cmds: ['outfit', 'skin'] },
   { id: 'weapon', cmds: ['weapon'] },
-  { id: 'map', cmds: ['tp', 'tele', 'dvt'] },
+  { id: 'map', cmds: ['tp', 'dvt'] },
   { id: 'mon', cmds: ['spawn', 'killall', 'hurt', 'freeze', 'face', 'lockhp', 'state', 'scene', 'labreset', 'tick', 'dps', 'dummy', 'boss', 'phase', 'hp', 'cast'] },
   { id: 'find', cmds: ['find'] },
 ];

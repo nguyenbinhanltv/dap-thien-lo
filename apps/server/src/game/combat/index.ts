@@ -75,11 +75,9 @@ import {
   type HitTier,
 } from '@dtl/shared';
 import { JOINTS, MARK, SKILL, skillRangeFor, t } from '@dtl/content';
-import { parties } from '../party';
 import { branchModsOf, gateOf, type Hot, methodOf, passiveOf, resolveFor, resourceOf, type Trail } from '../method';
 import { chainOf, takeChain } from '../skillflow';
 import type { MirrorSystem } from '../mirror';
-import type { CloneSystem } from '../clone';
 import { equippedArtifact, passiveValue, pruneBuffs } from '../artifact';
 import type { MonEnt, PlayerEnt, StrikeCtx, Stomp, Summon } from '../entities';
 import { resolveSkillImpl } from './resolveSkill';
@@ -105,7 +103,6 @@ export interface CombatCtx {
   readonly room: object;
   /** Cộng thanh phá thế của thủ lĩnh (ấn Mất thế, VS-2c). */
   addPosture(m: MonEnt, n: number): void;
-  readonly clone: CloneSystem;
   emit(type: string, payload: object): void;
   fx(m: FxMsg): void;
   /** Trả true nếu đòn có hiệu lực (quái còn sống, không miễn sát thương, không phải bóng của người khác). */
@@ -666,7 +663,7 @@ export class CombatSystem {
     const ok = jointAllowed({
       openerId: opener.char.id,
       finisherId: p.char.id,
-      sameParty: parties.same(opener.char.id, p.char.id),
+      sameParty: true, // cùng một phòng = đồng đội (không còn tổ đội)
       readyAt: this.jointCd.get(key),
       nowMs: this.c.now,
     });
@@ -719,7 +716,7 @@ export class CombatSystem {
       markTake(p.marks, j.mark, mk.sid, this.c.now);
       p.s.mk = packMarks(p.marks, this.c.now);
       if (j.healPct && j.r) {
-        for (const o of parties.matesInRoom(p.char.id, this.c.room)) {
+        for (const o of this.c.players.values()) {
           if (!this.canAssist(p, o) || Math.hypot(o.move.x - p.move.x, o.move.z - p.move.z) > j.r) continue;
           this.healPlayer(o, Math.round(o.char.mhp * j.healPct));
         }

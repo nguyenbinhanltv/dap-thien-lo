@@ -18,12 +18,6 @@ import {
   chargeFromDealt,
   bossPhaseAt,
   chantInterrupt,
-  nextTurn,
-  PARTY_SHARE_RANGE,
-  RESONANCE_DMG,
-  RESONANCE_XP,
-  splitXp,
-  xpShareWeight,
   computeDamage,
   type DmgMsg,
   rollEquipDrops,
@@ -74,15 +68,12 @@ import { hitReactCfg } from '../hitreactCfg';
 import { LEASH, visualSeed } from '../combat/consts';
 import { methodOf, passiveOf } from '../method';
 import { newRt } from '../monskill';
-import { parties } from '../party';
 import { passiveValue } from '../artifact';
 import type { Bolt, GuardCfg, Hazard, MonEnt, PlayerEnt, SimHost } from '../entities';
 import type { CampSystem } from '../camps';
-import type { DomainSystem } from '../domain';
 import type { GmSystem } from '../gm';
 import type { MirrorSystem } from '../mirror';
 import type { MonSkills } from '../monskill';
-import type { SoulSystem } from '../soul';
 import type { WorldState } from '../../state';
 import type { Terrain } from '@dtl/shared';
 import type { MonZones } from '../monzone';
@@ -106,7 +97,6 @@ export interface MonsterCtx {
   readonly bolts: Bolt[];
   readonly camps: CampSystem;
   damagePlayer(p: PlayerEnt, dmg: number, src: string, hv?: boolean, ke?: 1 | -1): void;
-  readonly domain: DomainSystem;
   emit(type: string, payload: object): void;
   feedArtifact(p: PlayerEnt, mon: MonEnt): void;
   fx(m: FxMsg): void;
@@ -130,7 +120,6 @@ export interface MonsterCtx {
   readonly now: number;
   readonly players: Map<string, PlayerEnt>;
   randomPoint(cx: number, cz: number, radius: number, allowWater: boolean): { x: number; z: number };
-  readonly soul: SoulSystem;
   readonly state: WorldState;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   sysAll(k: string, params?: Record<string, string | number>, type?: string): void;
@@ -177,13 +166,12 @@ export class MonsterSystem {
   hitMonster(p: PlayerEnt, mon: MonEnt, basePower: number, mul = 1, elem?: string, tier?: HitTier, defScale = 1): boolean {
     // Ấn trên quái (VS-2c): ấn của chính người đánh cộng theo tầng (Truy hồn), ấn chung (Mất thế) cộng cho mọi người.
     const power0 = basePower * (1 + markAmp(mon.marks, MARK, p.sid, this.c.now));
-    // Cộng hưởng vai trò (tổ đội đủ Kiếm tu/Hộ pháp/Đan sư đứng gần nhau): đánh mạnh hơn một chút.
-    const power = parties.resonance(p) ? power0 * (1 + RESONANCE_DMG) : power0;
+    const power = power0;
     // Khắc chế ngũ hành (3-10): server tính, client chỉ nhận cờ `ke` để hiển thị.
     const ke = elemCounter(elem, mon.def.elem);
     // Nội tại công pháp (3-10): kiếm tu đủ kiếm ý thì bạo kích cao hơn; hộ pháp đánh cận chiến mạnh hơn.
     const pas0 = passiveOf(p.char.meta);
-    let critRate = Math.min(STAT_CAPS.critRate, p.char.stats.critRate + this.c.domain.critAdd(p));
+    let critRate = Math.min(STAT_CAPS.critRate, p.char.stats.critRate);
     if (pas0?.critAtMax && this.c.resFull(p)) critRate = Math.min(STAT_CAPS.critRate, critRate + pas0.critAtMax);
     let meleeMul = 1;
     if (pas0?.melee && Math.hypot(mon.s.x - p.move.x, mon.s.z - p.move.z) <= pas0.melee.r + mon.def.scale) meleeMul += pas0.melee.mul;
@@ -561,47 +549,7 @@ export class MonsterSystem {
       if (Math.hypot(p.move.x - mon.s.x, p.move.z - mon.s.z) > 90) continue;
       dealers.add(p);
     }
-    const done = new Set<PlayerEnt>();
-    const dist = (o: PlayerEnt) => Math.hypot(o.move.x - mon.s.x, o.move.z - mon.s.z);
-    // Tổ đội (P3-9): đồng đội còn sống trong tầm cùng chia tu vi, cùng được tính diệt quái và chia đồ,
-    // kể cả khi không ra đòn (Hộ pháp, Đan sư). Người đánh mà ở xa/đã ngã thì tính riêng như người đơn.
-    const groups = new Map<NonNullable<ReturnType<typeof parties.partyOf>>, PlayerEnt[]>();
     for (const p of dealers) {
-      const party = parties.partyOf(p.char.id);
-      if (!party || groups.has(party)) continue;
-      groups.set(
-        party,
-        parties.matesInRoom(p.char.id, this.c.host).filter((o) => !this.c.isDead(o) && !o.trial && dist(o) <= PARTY_SHARE_RANGE),
-      );
-    }
-    for (const [party, pool] of groups) {
-      const raw = splitXp(
-        xp,
-        pool.map((o) => xpShareWeight(dist(o))),
-      );
-      pool.forEach((o, i) => {
-        const res = parties.resonance(o) ? 1 + RESONANCE_XP : 1;
-        this.c.giveXp(o, Math.max(1, Math.round((raw[i] ?? 0) * xpLevelFactor(o.char.level, mon.level) * (o.noLoot ? 0.3 : 1) * res)));
-        this.c.feedArtifact(o, mon);
-        done.add(o);
-      });
-      // Chia đồ: boss hoặc chế độ tự do thì ai cũng có phần riêng; theo lượt thì một người nhận đồ, mọi người nhận linh thạch.
-      const turn = party.loot === 'turn' && !mon.def.boss;
-      let pick = -1;
-      if (turn) {
-        pick = nextTurn(party.members.length, party.lastTurn, (i) => pool.some((o) => o.char.id === party.members[i] && !o.noLoot));
-        if (pick >= 0) party.lastTurn = pick;
-      }
-      for (const o of pool) this.rollLoot(o, mon, !turn || party.members[pick] === o.char.id ? 'all' : 'gold');
-    }
-    for (const p of dealers) {
-      if (done.has(p)) continue;
-      // Người trong tổ đội đã ra đòn nhưng đứng quá xa/đã ngã lúc quái chết: không né được phần chia để nhận trọn như người đơn;
-      // chỉ được tính nhiệm vụ diệt quái (tu vi và đồ thuộc phần chia của tổ).
-      if (parties.partyOf(p.char.id)) {
-        this.c.feedArtifact(p, mon);
-        continue;
-      }
       if (!this.c.isDead(p)) this.c.giveXp(p, Math.max(1, Math.round(xp * xpLevelFactor(p.char.level, mon.level) * (p.noLoot ? 0.3 : 1))));
       this.rollLoot(p, mon);
       this.c.feedArtifact(p, mon);

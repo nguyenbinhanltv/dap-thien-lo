@@ -54,7 +54,6 @@ import {
 import { isEquipSlot, sameSlot } from '../character';
 import { methodOf, passiveOf, picksOf, setSkillLevel, skillLevelOf } from '../method';
 import type { NodeEnt, PlayerEnt } from '../entities';
-import type { TeleportSystem } from '../teleport';
 import type { UpgradeSystem } from '../upgrade';
 
 /** Quá số ô đổi này thì gửi ảnh túi đầy đủ thay vì delta. */
@@ -86,7 +85,6 @@ export interface EconomyCtx {
   readonly sealHook: { peek(p: PlayerEnt): number; open(i: number): void } | null;
   sendCd(p: PlayerEnt): void;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
-  readonly tele: TeleportSystem;
   readonly upgrade: UpgradeSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
 }
