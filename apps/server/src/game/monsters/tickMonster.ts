@@ -35,7 +35,6 @@ function syncDisplayFlags(sys: MonsterSystem, m: MonEnt): void {
 
 export function tickMonsterImpl(sys: MonsterSystem, m: MonEnt, dt: number): void {
   if (m.state === MS_DEAD) {
-    if (m.camp) return;
     if (m.spawn) {
       if (sys.c.now >= m.respawnAt) sys.respawnMonster(m);
     } else if (sys.c.now >= m.removeAt) {
