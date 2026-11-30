@@ -171,6 +171,10 @@ export interface IdleApi {
   /** Luyện Đan Phòng (P7-2): bắt đầu mẻ / thu mẻ. Vắng = bản cục bộ: UI ẩn. */
   alchStart?(slot: number, recipe: string, count: number): Maybe<ApiResult>;
   alchClaim?(slot: number): Maybe<ApiResult>;
+  /** Linh Bạn (P7-4): nhận mẫu đầu / đặt đi cùng / nâng (hoặc mở bằng mảnh). Vắng = ẩn trang Linh Bạn. */
+  compClaim?(id: string): Maybe<ApiResult>;
+  compSet?(id: string): Maybe<ApiResult>;
+  compUp?(id: string): Maybe<ApiResult>;
 }
 
 const GATES = levelGates(IDLE_DATA);
