@@ -40,10 +40,24 @@ export function inkUnder(o = {}) {
   return brushStroke({ tone: 'shadow', alpha: 0.75, ragged: 0.8, sweep: 0.34, erodeFrom: 0.4, ...rest, scale: r2(scale * 0.96), ...(scaleTo ? { scaleTo: r2(scaleTo * 0.96) } : {}) });
 }
 
-/** Loang mực dưới đất (khói toon phẳng, nở rồi tan theo nhiễu). `r` = bán kính (m). */
-export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.05, 0], r = 2, tone = 'body', alpha = 0.55, fit } = {}) {
-  // `fit: 'area'`: `r` là tỉ lệ theo bán kính vùng của chiêu (không phải mét).
-  return { type: 'mesh', shape: 'smoke', t, dur, at, offset, scale: r2(r), scaleTo: r2(r * 1.25), sweep: 0.35, erodeFrom: 0.45, ragged: 0.7, tone, alpha, tier: 0, seed: nextSeed(), ...(fit ? { fit } : {}) };
+/**
+ * Loang mực dưới đất: sprite Codex `tm_bloom` (loang có viền sậm, mép giấy rách) nằm phẳng trên đất. `r` = nửa cạnh ô (m; nội dung chiếm ~60%).
+ * Nhận `fit: 'area'` (r tỉ lệ theo bán kính vùng). `yaw` xoay quanh trục đứng để các vết không giống hệt nhau.
+ */
+export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.05, 0], r = 2, tone = 'body', alpha = 0.7, fit, yaw } = {}) {
+  const seed = nextSeed();
+  return { type: 'mesh', shape: 'sprite', sprite: 'tm_bloom', billboard: false, t, dur, at, offset, rot: [-90, 0, yaw ?? (seed * 53) % 360], scale: r2(r * 1.2), scaleTo: r2(r * 1.5), sweep: 0, erodeFrom: 0.45, ragged: 0.6, tone, alpha, tier: 0, seed, ...(fit ? { fit } : {}) };
+}
+
+/** Sprite Codex đặt phẳng trên đất (vòng giấy xé `tm_tear`, loang...). */
+export function groundSprite(sprite, { t = 0, dur = 0.8, at = 'target', offset = [0, 0.06, 0], size = 3, tone = 'body', alpha = 0.8, yaw, erodeFrom = 0.4, fit } = {}) {
+  const seed = nextSeed();
+  return { type: 'mesh', shape: 'sprite', sprite, billboard: false, t, dur, at, offset, rot: [-90, 0, yaw ?? (seed * 53) % 360], scale: r2(size / 2), sweep: 0, erodeFrom, ragged: 0.5, tone, alpha, tier: 0, seed, ...(fit ? { fit } : {}) };
+}
+
+/** Sprite Codex quay mặt camera (kiếm mực, vẩy mực, vệt quét). */
+export function standSprite(sprite, { t = 0, dur = 0.6, at = 'target', offset = [0, 1.5, 0], size = 3, tone = 'body', alpha = 0.9, erodeFrom = 0.5, sizeTo, move, align } = {}) {
+  return { type: 'mesh', shape: 'sprite', sprite, billboard: true, t, dur, at, offset, scale: r2(size / 2), scaleTo: r2((sizeTo ?? size) / 2), sweep: 0, erodeFrom, ragged: 0.5, tone, alpha, tier: 0, seed: nextSeed(), ...(move ? { move } : {}), ...(align ? { align } : {}) };
 }
 
 /** Vẩy mực: giọt mực rơi cung ngắn quanh điểm đánh (hạt `dust` tông bóng, có trọng lực). */
@@ -70,11 +84,11 @@ export function paperTear({ scale = 4, ...o } = {}) {
  * Bộ ba nhịp chuẩn cho một nhát cọ (HPL2 chuẩn 2): báo trước (nét mảnh vạch đường, t < 0), trúng (nét đầy + mực nền + lõi ngà + vẩy + kim tuyến), dư ba (loang tan).
  * `strokeAt` neo nét; `hit` = điểm trúng. Trả mảng sự kiện.
  */
-export function brushTriplet({ arc = true, at = 'ahead', offset = [0, 0.35, 0.5], rot = [0, 0, 0], scale = 4, scaleTo, move, hit = { at: 'target', offset: [0, 1.2, 0] }, anticipation = 0.15 } = {}) {
+export function brushTriplet({ tex, rev, arc = true, at = 'ahead', offset = [0, 0.35, 0.5], rot = [0, 0, 0], scale = 4, scaleTo, move, hit = { at: 'target', offset: [0, 1.2, 0] }, anticipation = 0.15 } = {}) {
   return [
-    brushStroke({ arc, t: -anticipation, dur: anticipation + 0.05, at, offset, rot, scale: r2(scale * 0.8), alpha: 0.35, ragged: 0.4, sweep: 0.9, erodeFrom: 0.8, tier: 1, ...(move ? { move } : {}) }),
-    inkUnder({ arc, t: 0, dur: 0.4, at, offset, rot, scale, ...(scaleTo ? { scaleTo } : {}), ...(move ? { move } : {}) }),
-    brushStroke({ arc, t: 0, dur: 0.4, at, offset, rot, scale, ...(scaleTo ? { scaleTo } : {}), ...(move ? { move } : {}) }),
+    brushStroke({ arc, ...(tex ? { sprite: tex } : {}), ...(rev ? { rev } : {}), t: -anticipation, dur: anticipation + 0.05, at, offset, rot, scale: r2(scale * 0.8), alpha: 0.35, ragged: 0.4, sweep: 0.9, erodeFrom: 0.8, tier: 1, ...(move ? { move } : {}) }),
+    inkUnder({ arc, ...(tex ? { sprite: tex } : {}), ...(rev ? { rev } : {}), t: 0, dur: 0.4, at, offset, rot, scale, ...(scaleTo ? { scaleTo } : {}), ...(move ? { move } : {}) }),
+    brushStroke({ arc, ...(tex ? { sprite: tex } : {}), ...(rev ? { rev } : {}), t: 0, dur: 0.4, at, offset, rot, scale, ...(scaleTo ? { scaleTo } : {}), ...(move ? { move } : {}) }),
     coreFlash({ at: hit.at, offset: hit.offset }),
     splatter({ at: hit.at, offset: hit.offset }),
     goldFleck({ at: hit.at, offset: hit.offset }),

@@ -35,7 +35,8 @@ describe('VFX Kiếm tu', () => {
       expect(fxDrawCount(evs(id)), id).toBeLessThanOrEqual(12);
       expect(fxParticleCount(evs(id)), id).toBeLessThanOrEqual(1500);
       if (PILOT.has(id)) {
-        expect(meshes(id).filter((e) => e.shape === 'brush' || e.shape === 'brush_arc').length, id).toBeGreaterThanOrEqual(2);
+        // Nét cọ vân vẽ tay (`brush`/`brush_arc` + `tm_brush_*`) hoặc kiếm mực `tm_sword` (mưa kiếm).
+        expect(meshes(id).filter((e) => e.shape === 'brush' || e.shape === 'brush_arc' || String(e.sprite) === 'tm_sword').length, id).toBeGreaterThanOrEqual(2);
         continue;
       }
       const sprites = meshes(id).filter((e) => e.shape === 'sprite');

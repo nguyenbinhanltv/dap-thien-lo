@@ -81,6 +81,7 @@ export const SPRITE_STYLE: Record<string, number> = {
   // A6: gương/bóng ngọc lam (kiểu kiếm teal), nét cọ mực `mac_` (nguyệt, bạc), đồng đỉnh + cát (vàng đất hue 46–50), hai mặt/ngà/mây (màu thật). `tuq_` (tím Tử Quang) KHÔNG khai: kiểu 0
   // (bảng tím theo độ sáng) bỏ quầng teal do nền chroma để lại ở mép sương.
   guong_: 2,
+  tm_: 12,
   mac_: 5,
   dong_: 3,
   phu_: 8,
@@ -367,7 +368,7 @@ export class FxRunner {
     const pal = paletteOf(tl.palette ?? def?.method ?? (mine ? method : undefined));
     const events = fxEventsFor(tl, -1, this.env.variantOf(sid, def?.id ?? tl.skill));
     // Cảnh kích theo S.FX (đột phá...): nạp atlas sprite ngay lúc nhận tin, để nhịp tụ đầu timeline đủ thời gian cho ảnh về trước mốc vỡ.
-    for (const e of events) if (e.type === 'mesh' && e.shape === 'sprite' && e.sprite) useSpriteGroup(spriteCell(e.sprite).group);
+    for (const e of events) if (e.type === 'mesh' && (e.shape === 'sprite' || e.shape === 'brush' || e.shape === 'brush_arc') && e.sprite) useSpriteGroup(spriteCell(e.sprite).group);
     const q = scheduleEvents(events, [0], tier).map((s, idx) => ({ ...s, idx, done: false }));
     const cast: Cast = {
       sid,
@@ -635,6 +636,7 @@ export class FxRunner {
             | 'sprite_lam'
             | 'sprite_dan'
             | 'sprite_guong'
+            | 'sprite_tm'
             | 'sprite_dong'
             | 'sprite_kieu'
             | 'sprite_dp'
@@ -646,6 +648,7 @@ export class FxRunner {
       : kind0;
     const isSprite = cell !== null;
     if (cell) useSpriteGroup(cell.group);
+    if (kind0 === 'brush' && ev.sprite) useSpriteGroup('tm');
     const start = this.anchor(c, ev.at ?? 'self', ev.offset, yaw, tgt, new THREE.Vector3());
     if (isBoltGroundHit(ev.shape, ev.at)) this.boltFoot(c, ev, start);
     if (kind === 'card' && (ev.at ?? 'self') === 'self') {
@@ -863,6 +866,8 @@ export class FxRunner {
                 ? 1
                 : 0;
     m.fxA.z = ev.seed ?? 0;
+    // Nét cọ có `sprite` (ô `tm_brush_*`): `fxA.w` = ±(ô + 1) để shader `brush` lấy vân cọ vẽ tay (âm = đảo đầu nặng ra mũi tiến).
+    if (kind === 'brush') m.fxA.w = ev.sprite ? (ev.rev ? -1 : 1) * (spriteCell(ev.sprite).idx + 1) : 0;
     // Sprite: `fxA.x` chọn kiểu tô theo tiền tố tên: 0 = âm hồn tím mực, 1 = lôi (viền mực chàm, lõi trắng xanh), 2 = kiếm (viền mực lam lục, thân xanh ngọc, viền bạc),
     // 3 = hộ pháp (vàng đất), 4 = thủy (chàm → xanh biển → bọt trắng), 5 = nguyệt (thép sẫm → bạc → trắng), 6 = xương cot_ (bảng kim lạnh),
     // 7 = đất/đá/độc tho_/doc_ (bảng nâu, giữ phần ngả lục), 8 = sét tím tim_ (nguyên màu), 9 = đao dao_ (than thép), 10 = đan dan_ (lục), 11 = cổ thần cth_ (nâu sẫm + hổ phách).

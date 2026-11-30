@@ -102,6 +102,7 @@ export type FxKind =
   | 'sprite_kiep'
   | 'sprite_dong'
   | 'sprite_guong'
+  | 'sprite_tm'
   /** Ô sprite thay bằng shader thủ tục (`render/vfx/procSprites.ts`, `?procfx=0` trả về sprite): một kind cho mỗi ô trong `PROC_TILES`. */
   | `proc_${ProcTileName}`
   | 'wind'
@@ -165,6 +166,7 @@ const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: num
   sprite_kiep: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_dong: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_guong: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
+  sprite_tm: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   wind: { blending: THREE.AdditiveBlending, boost: 1.0, bloom: 0.2, fog: false },
   flip: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.25, fog: false },
   mapDecal: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.1, fog: false },
@@ -215,6 +217,7 @@ const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opac
   sprite_kiep: spriteNodesFor('kiep'),
   sprite_dong: spriteNodesFor('dong'),
   sprite_guong: spriteNodesFor('guong'),
+  sprite_tm: spriteNodesFor('tm'),
   wind: windNodes,
   flip: flipNodes,
   mapDecal: mapDecalNodes,

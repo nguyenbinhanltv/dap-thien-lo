@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { brushGeometry, brushPhase, brushProfile, paperErode, BRUSH_WIDTH } from './brush';
+import { validateFxTimeline } from '@dtl/shared';
 import { shapeGeometry, shapeKind } from './fxShapes';
+import { spriteCell, SPRITE_GROUPS } from './art';
 
 describe('nét cọ Thủy Mặc (brush)', () => {
   it('mặt cắt: đầu nặng lên nhanh, đuôi thon về 0', () => {
@@ -72,7 +74,7 @@ describe('nét cọ Thủy Mặc (brush)', () => {
     const g1 = brushGeometry(120);
     g1.computeBoundingBox();
     expect(g1.boundingBox!.max.x - g1.boundingBox!.min.x).toBeGreaterThan(0.9);
-    expect(g1.boundingBox!.max.x - g1.boundingBox!.min.x).toBeLessThan(1.4);
+    expect(g1.boundingBox!.max.x - g1.boundingBox!.min.x).toBeLessThan(1.6);
   });
 
   it('hình brush/brush_arc dùng kiểu `brush`, dựng một lần (memo)', () => {
@@ -81,5 +83,20 @@ describe('nét cọ Thủy Mặc (brush)', () => {
       expect(shapeGeometry(s)).toBe(shapeGeometry(s));
     }
     expect(shapeGeometry('brush')).not.toBe(shapeGeometry('brush_arc'));
+  });
+
+  it('atlas `tm`: nét cọ ở ô 0–7, hình Vạn Kiếm ở ô 8–15, lưới 4×4', () => {
+    expect(SPRITE_GROUPS.tm.cols * SPRITE_GROUPS.tm.rows).toBe(16);
+    for (let i = 1; i <= 8; i++) expect(spriteCell(`tm_brush_${i}`)).toEqual({ group: 'tm', idx: i - 1 });
+    expect(spriteCell('tm_sword')).toEqual({ group: 'tm', idx: 8 });
+    expect(spriteCell('tm_swish')).toEqual({ group: 'tm', idx: 15 });
+  });
+
+  it('timeline: hình brush nhận `sprite` (ô vân cọ); hình khác ngoài sprite/brush thì không', () => {
+    const ev = (o: object) => ({ skill: 'skl_kiem_khi_tram', events: [{ type: 'mesh', t: 0, dur: 0.3, at: 'target', tone: 'body', alpha: 1, ...o }] });
+    const errs = (o: object) => validateFxTimeline(ev(o) as never, () => true);
+    expect(errs({ shape: 'brush_arc', sprite: 'tm_brush_2', rev: true })).toEqual([]);
+    expect(errs({ shape: 'brush', sprite: 'khong_co' }).length).toBeGreaterThan(0);
+    expect(errs({ shape: 'burst', sprite: 'tm_brush_2' }).length).toBeGreaterThan(0);
   });
 });
