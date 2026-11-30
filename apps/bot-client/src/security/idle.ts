@@ -79,6 +79,13 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.SCAN, { boss: { $ne: 1 } }, 'bad_msg'],
     [IDLE_C.AUTO, { on: 'yes' }, 'bad_msg'],
     [IDLE_C.SEEN, { what: 'gold' }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1 }, 'q_unmet'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'weekly', tier: 3 }, 'q_unmet'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 0 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 4 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'monthly', tier: 1 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: { $ne: 1 }, tier: 1 }, 'bad_msg'],
+    [IDLE_C.QUEST_CLAIM, { kind: 'daily', tier: 1, linhThach: 999999, tinVat: 99 }, 'q_unmet'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
   ];
   let paced = 0;
@@ -89,6 +96,7 @@ export async function runIdle(): Promise<void> {
   }
   const st1 = s.state();
   check('idle: ý định sai không đổi trạng thái', !!st1 && st1.linhThach === 0 && st1.tuVi === 0 && st1.farm === null);
+  check('idle: Nhật Khóa có 3 nhiệm vụ ngày/tuần, rương chưa nhận được, không có Tín Vật', !!st1 && st1.quest?.daily.quests.length === 3 && st1.quest.weekly.quests.length === 3 && st1.quest.daily.chests.every((c) => !c.ready) && !(st1.bag?.tin_vat), JSON.stringify(st1?.quest?.daily.points));
   check('idle: Tự Đẩy Tầng bật mặc định, không vé, tab khóa theo cấp/Ải Chủ', !!st1 && st1.autoPush === true && st1.tickets === 0 && st1.locks?.thienThu.open === false && st1.locks.baoCac.open === false && st1.badges?.milestone === 0, JSON.stringify(st1 && { a: st1.autoPush, k: st1.locks }));
 
   // 1b. Chọn hướng tu khi còn mới: được; đổi lại được; sau khi chơi thì khóa

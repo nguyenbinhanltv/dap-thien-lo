@@ -166,6 +166,8 @@ export interface IdleApi {
   scan?(boss: string): Maybe<ApiResult<{ reward: MilestoneReward }>>;
   /** Đánh dấu đã xem Đồ Phổ mới (tắt chấm báo); server thật có. */
   seen?(what: 'bp'): void;
+  /** Nhận rương Nhật Khóa/Tuần Khóa (P7-1). Vắng = bản cục bộ: UI ẩn nút Nhật Khóa. */
+  questClaim?(kind: 'daily' | 'weekly', tier: number): Maybe<ApiResult>;
 }
 
 const GATES = levelGates(IDLE_DATA);

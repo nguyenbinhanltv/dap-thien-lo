@@ -149,6 +149,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         return { ok: true, reward: { linhThach: w?.linhThach ?? 0, ores: w?.ores ?? {}, shards: w?.shards, tickets: w?.tickets } };
       },
       seen: (what) => void send(IDLE_C.SEEN, { what }),
+      questClaim: (kind, tier) => simple(IDLE_C.QUEST_CLAIM, { kind, tier }),
       tactics: (tactics, ult) => simple(IDLE_C.TACTICS, { tactics, ...(ult ? { ult } : {}) }),
       setPath: (path) => simple(IDLE_C.PATH, { path }),
       farmStart: (stage, tier) => simple(IDLE_C.FARM_START, { stage, tier }),

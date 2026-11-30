@@ -210,6 +210,16 @@ Cơ chế chiêu mô phỏng được (mục 5): `damage`, `aoe`, `line`, `dash`
 
 **Cân bằng Luận Đạo giữa các hướng** (`pnpm idle:pvp`, `packages/content/src/idlePvp.ts`): mô phỏng ma trận 9×9 ngang lực chiến; hệ số PvP `PVP_PATH_SCALE[hướng][mốc cấp][mốc trang bị]` nhân HP và ATK của build khi vào trận Luận Đạo (`pvpBuild`, nội suy theo cấp và theo lực chiến so với ba bộ trang bị mốc), không đụng nhịp cày; khớp lại bằng `pnpm idle:pvp --fit` và dán bảng vào `idlePvp.ts`. Kết quả ở trang bị q2+3: 51/54 ô (hướng × cấp) nằm trong 40–60%, cực trị 38–64%; ở trang bị yếu/mạnh (q0+0, q4+5) 46/54 và 50/54 ô, cực trị 23–71%.
 
+### 6.3 Nhật Khóa / Tuần Khóa (P7-1, 30/11)
+
+Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh Bạn, Tông Môn Ải Chủ + Nhật Ải Chủ, Luyện Đan Phòng, Nhật/Tuần Khóa + Tặng Lễ, làm tuần tự P7-0 → P7-8. Đã có (P7-1):
+
+- **Logic chung** `packages/shared/src/idle/quest.ts`: ngày/tuần UTC tính từ `PVP_EPOCH`; mỗi kỳ chọn 3 nhiệm vụ xác định theo `hash(kỳ, charId, cảnh giới)` từ `QUEST_DEFS`; tiến độ chỉ tăng bằng **sự kiện server** (`questEvent`: `farm_win`, `forge`, `km`, `tower_floor`; hệ sau thêm kind) ghi trong cùng commit với hành động; sang ngày/tuần thì reset, đồng hồ lùi không mở lại kỳ cũ.
+- **Điểm Khóa** (20/nhiệm vụ ngày, 50/nhiệm vụ tuần) không phải tiền, không ledger. Rương ở 1/2/3 nhiệm vụ xong: Linh Thạch (≈ 1,5–2 phút cày mỗi rương ngày; 5/8/12 phút mỗi rương tuần), **Tín Vật** (`tin_vat`, bảng `materials`), vé Quét, Đạo Bài (rương tuần bậc 2–3). Nhận bằng `idle.quest.claim {kind, tier}`; lỗi `q_bad`/`q_unmet`/`q_claimed`.
+- **Lưu**: `IdleCharState.quest` nằm trong JSON `idle_state`; nguyên liệu túi (`tin_vat`, `dao_bai`, `hb_*`, `dan_*`, `lb_*`) = `IdleCharState.bag`, ánh xạ `materials` nên `ledger:check` tự phủ. Khóa idempotency mới ở `idleKey` (P7-0).
+- **UI**: nút "Nhật Khóa" ở `HomeSide` (chấm báo `badges.quest`) mở `QuestPanel` (kit `tm`). Chưa làm: chip HUD Thí Luyện riêng, hook sự kiện Luận Đạo/Nhật Ải Chủ/đan (đến cùng hệ tương ứng), kho mẫu mở rộng (~14 ngày/~8 tuần).
+- Số thưởng là khởi điểm; kiểm trần ≤ 10% nguồn lực/ngày bằng `idle:progress --p7` ở cổng G7b.
+
 ## 7. Trang bị và rèn (Luyện Bảo)
 
 Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).
