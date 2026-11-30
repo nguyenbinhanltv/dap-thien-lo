@@ -18,9 +18,9 @@ const cast = ({ t = -0.3, n = 10, off = [0, 1.4, 0.7], tone = 'body' } = {}) => 
 ];
 
 /** Đạn: nét cọ đầu nặng ở mũi, bay từ tay tới mục tiêu (+ nét mực nền dưới). `rot` lệch hướng để ghép zigzag. */
-const bolt = ({ tex = 6, len = 5, wid = 1, t = 0, dur = 0.3, off = [0, 1.4, 0.8], to = [0, 1.2, -0.4], rot = [0, 0, 0], tone = 'body', alpha = 0.95, tier = 0, at = 'self', toAt = 'target' } = {}) => [
+const bolt = ({ tex = 6, len = 5, wid = 1, t = 0, dur = 0.3, off = [0, 1.4, 0.8], to = null, rot = [0, 0, 0], tone = 'body', alpha = 0.95, tier = 0, at = 'self', toAt = 'target' } = {}) => [
   // sprite quay mặt camera, tranh nét cọ chạy dọc hướng bay (đầu nặng ở mũi): đọc rõ ở camera chéo (dải phẳng nằm đất bị nhìn mép)
-  { ...standSprite(`tm_brush_${tex}`, { t, dur: r2(dur * 1.5), at, offset: off, size: r2(len * 1.5), sizeTo: r2(len * 1.5), alpha, erodeFrom: 0.7, tone, align: 'aim', move: { to: toAt, ease: 'in', offset: to } }), rot: [0, 0, 180 + (rot[1] || 0) * 0.5], tier },
+  { ...standSprite(`tm_brush_${tex}`, { t, dur: r2(dur * 1.5), at, offset: off, size: r2(len * 1.5), sizeTo: r2(len * 1.5), alpha, erodeFrom: 0.7, tone, align: 'aim', move: { to: toAt, ease: 'in', offset: to ?? [0, 1.2, r2(0.3 - len * 0.75)] } }), rot: [0, 0, 180 + (rot[1] || 0) * 0.5], tier },
 ];
 
 /** Sét zigzag: chuỗi đoạn cọ gấp khúc lần lượt lao tới mục tiêu (mỗi đoạn lệch hướng một góc). */
@@ -29,7 +29,7 @@ const zig = ({ segs = 4, angle = 32, t = 0, step = 0.05, len = 3, wid = 1.5, ...
 
 /** Sét giáng từ trời xuống một điểm của vùng/mục tiêu. */
 const sky = ({ t = 0, at = 'target', x = 0, z = 0, h = 10, tex = 6, len = 5.5, wid = 1.1, tone = 'body', fall = 0.3 } = {}) => [
-  { ...standSprite(`tm_brush_${tex}`, { t, dur: fall, at, offset: [x, h, z], size: len * 1.7, alpha: 0.95, erodeFrom: 0.8, tone, move: { to: at, ease: 'in', offset: [x, 2.6, z] } }), rot: [0, 0, 90] },
+  { ...standSprite(`tm_brush_${tex}`, { t, dur: fall, at, offset: [x, h, z], size: len * 1.1, alpha: 0.75, erodeFrom: 0.8, tone, move: { to: at, ease: 'in', offset: [x, 2.6, z] } }), rot: [0, 0, 90] },
   coreFlash({ t: r2(t + fall * 0.9), at, offset: [x, 1.2, z], scale: 0.45 }),
   inkBloom({ t: r2(t + fall * 0.9), at, offset: [x, 0.05, z], r: 0.55, alpha: 0.4 }),
 ];
@@ -62,6 +62,13 @@ for (const [id, r] of [['khon_tran', 5], ['mau_don_cam', 9]]) {
 for (const id of ['tat_dau_thanh_binh', 'hoa_co_vuong', 'co_trieu']) {
   HELD[`fx_summon_${id}`] = () => [standSprite('tm_splat', { t: 0, dur: 3.6, at: 'self', offset: [0, 1, 0], size: 2, alpha: 0.8, erodeFrom: 0.85, tone: 'shadow' }), inkBloom({ t: 0, at: 'self', offset: [0, 0.3, 0], r: 0.9, alpha: 0.3, dur: 3.6 }), splatter({ t: 0.3, at: 'self', offset: [0, 0.6, 0], n: 5, speed: 1.5, life: 0.5, size: 0.05 })];
 }
+
+/** Bầy trùng/hạt nhỏ bắn theo hướng tiến (spread 0) hoặc tỏa (spread 1): hạt mực mịn, không trọng lực. */
+const swarm = ({ t = 0, at = 'self', offset = [0, 1.3, 0.8], n = 36, speed = 10, spread = 0.12, life = 0.32 } = {}) => ({ type: 'particles', kind: 'dust', t, n, speed, spread, life, size: 0.075, at, offset, tone: 'shadow', tier: 1 });
+/** Triện văn dưới đất bằng NÉT (decal rune_*, kiểu mực): trận đồ của Cấm chế sư/Đan sư. */
+const rune = ({ tex = 'rune', r = 4, t = 0, dur = 1.6, at = 'self', offset = [0, 0, 0], tone = 'body', alpha = 0.5, grow = 0.25 } = {}) => ({ type: 'decal', tex, ink: true, t, at, offset, r, grow, dur, tone, alpha, tier: 0 });
+/** Hồn binh bóng mực đứng (hình soul_soldier, tông bóng). */
+const soldier = ({ t = 0, k = 0, scale = 1.8, dur = 1.1 } = {}) => ({ type: 'mesh', shape: 'soul_soldier', t, dur, at: 'self', offset: [k * 1.7, 0, 1.3], scale, sweep: 0.5, erodeFrom: 0.6, ragged: 0.5, tone: 'shadow', alpha: 0.72, tier: 0, seed: 1900 + k });
 
 const SPEC = {
   // (Lôi tu do loi-thuymac.mjs của -350 làm, đã đăng ở P1b — không dựng lại ở đây)
@@ -118,9 +125,42 @@ const SPEC = {
   ...HELD,
 };
 
+// ===== VÒNG 2 (30/11, theo ảnh so concept): nhỏ + nhạt hơn, họ màu đúng, bầy trùng, trận đồ nét, hồn binh bóng mực =====
+Object.assign(SPEC, {
+  skl_ngung_dan_ho_the: () => [...cast({ t: -0.25, n: 8, off: [0, 1.2, 0.5] }), groundSprite('tm_tear', { t: 0, dur: 1.4, at: 'self', size: 3.4, alpha: 0.8, yaw: 10 }), groundSprite('tm_tear', { t: 0.04, dur: 1.4, at: 'self', size: 2.4, alpha: 0.6, yaw: 80 }), inkBloom({ t: 0.05, at: 'self', offset: [0, 0.3, 0], r: 1.5, alpha: 0.28 }), inkBloom({ t: 0.2, at: 'self', offset: [0, 0.3, 0], r: 1.2, alpha: 0.22, dur: 1 }), leaves({ at: 'self', n: 12 }), goldFleck({ at: 'self', offset: [0, 1.2, 0], n: 10, speed: 2.2 })],
+  skl_dan_hoa_vu: () => [...cast({ n: 10, off: [0, 2, 0.4] }), inkBloom({ t: -0.2, at: 'area', offset: [0, 0.3, 0], r: 0.25, alpha: 0.22, fit: 'area' }), ...rain(7, 5, 0.05, 0.07, { tex: 3, len: 2.4, wid: 0.9, h: 8 }), leaves({ t: 0.1, at: 'area', n: 22 }), goldFleck({ t: 0.35, at: 'area', offset: [0, 1.2, 0], n: 20, speed: 4 }), inkBloom({ t: 0.3, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.2, fit: 'area', dur: 1 })],
+  skl_dan_hoa_phong_tran: () => [...cast({ n: 10, off: [0, 1.3, 0.6] }), rune({ tex: 'rune', r: 4.2, at: 'area', tone: 'accent', t: -0.1, dur: 1.8 }), groundSprite('tm_tear', { t: -0.1, dur: 1.1, at: 'area', size: 5.2, alpha: 0.45, yaw: 15, fit: 'area' }), inkBloom({ t: 0.2, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.3, fit: 'area', dur: 1.1 }), coreFlash({ t: 0.25, at: 'area', offset: [0, 1.2, 0], scale: 1.4 }), goldFleck({ t: 0.25, at: 'area', offset: [0, 1.2, 0], n: 16, speed: 4 })],
+  skl_hoi_thien_dan_lo: () => [...cast({ t: -0.3, n: 12, off: [0, 1.3, 0.6] }), groundSprite('tm_tear', { t: 0, dur: 1.4, at: 'self', size: 5.6, alpha: 0.6, yaw: 30 }), ...lotus(), inkBloom({ t: 0.05, at: 'self', offset: [0, 0.3, 0], r: 2.4, alpha: 0.3, dur: 1.2 }), inkBloom({ t: 0.22, at: 'self', offset: [0, 0.3, 0], r: 1.6, alpha: 0.22, dur: 1 }), coreFlash({ t: 0.2, at: 'self', offset: [0, 3, 0], scale: 1.3 }), goldFleck({ t: 0.2, at: 'self', offset: [0, 2.6, 0], n: 26, speed: 4 }), leaves({ at: 'self', n: 24 })],
+
+  skl_phe_hon: () => [...cast(), ...bolt({ tex: 2, len: 4.6, wid: 1.6, t: 0, dur: 0.34 }), ...hit({ t: 0.26 }), brushStroke({ arc: true, sprite: 'tm_brush_4', t: 0.28, dur: 0.5, at: 'target', offset: [0, 0.9, 0], rot: [0, 160, 0], scale: 3.4, alpha: 0.6, sweep: 0.5, erodeFrom: 0.2, tier: 1 }), inkBloom({ t: 0.28, r: 1.3, alpha: 0.38 })],
+  skl_hoang_tuyen_dan: () => [...cast({ n: 10 }), rune({ tex: 'rune', r: 3.4, at: 'area', t: -0.1, dur: 1.6, alpha: 0.6 }), inkBloom({ t: -0.1, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.35, fit: 'area', dur: 1.2 }), ...rain(3, 3, 0.1, 0.1, { tex: 3, len: 1.8, wid: 1, h: 7 }), splatter({ t: 0.3, at: 'area', offset: [0, 0.6, 0], n: 18, speed: 5 })],
+  skl_tat_dau_thanh_binh: () => [...cast({ t: -0.3, n: 14, off: [0, 1.4, 0.6] }), inkBloom({ t: -0.1, at: 'self', offset: [0, 0.3, 0], r: 2.2, alpha: 0.3, dur: 1.2 }), groundSprite('tm_tear', { t: 0, dur: 1, at: 'self', size: 4.4, alpha: 0.5, yaw: 40 }), ...[-1, 0, 1].map((k, i) => soldier({ t: r2(0.05 + i * 0.05), k })), coreFlash({ t: 0.1, at: 'self', offset: [0, 1.6, 1], scale: 1.4 }), splatter({ t: 0.05, at: 'self', offset: [0, 0.8, 1], n: 20, speed: 5 }), goldFleck({ t: 0.1, at: 'self', offset: [0, 1.5, 1], n: 8, speed: 3 })],
+
+  skl_tha_co: () => [...cast(), swarm({ t: -0.05, n: 44 }), ...bolt({ tex: 1, len: 3, wid: 0.6, t: 0, dur: 0.3, alpha: 0.7 }), ...hit({ t: 0.26 }), swarm({ t: 0.26, at: 'target', offset: [0, 1, 0], n: 30, speed: 3, spread: 1, life: 0.5 }), inkBloom({ t: 0.28, r: 1.4, alpha: 0.4 })],
+  skl_co_bao: () => [...cast({ n: 12 }), inkBloom({ t: 0, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.35, fit: 'area', dur: 1.2 }), ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return brushStroke({ arc: true, sprite: `tm_brush_${i % 2 ? 4 : 2}`, rev: true, t: r2(i * 0.04), dur: 0.5, at: 'area', rot: [0, r2((a * 180) / Math.PI + 90), 0], offset: [r2(Math.sin(a) * 5.5), 0.9, r2(Math.cos(a) * 5.5)], scale: 3.2, alpha: 0.8, sweep: 0.6, erodeFrom: 0.5, tone: i % 3 === 0 ? 'shadow' : 'body', tier: i < 5 ? 0 : 1, move: { to: 'area', ease: 'in', offset: [r2(Math.sin(a + 0.8) * 0.6), 0.9, r2(Math.cos(a + 0.8) * 0.6)] } }); }), swarm({ t: 0.05, at: 'area', offset: [0, 0.8, 0], n: 90, speed: 5, spread: 1, life: 0.7 }), splatter({ t: 0.3, at: 'area', offset: [0, 0.6, 0], n: 22, speed: 5 })],
+  skl_co_trieu: () => [...cast({ t: -0.3, n: 14 }), inkBloom({ t: -0.1, at: 'self', offset: [0, 0.3, 0], r: 2.4, alpha: 0.32, dur: 1.2 }), groundSprite('tm_tear', { t: 0, dur: 1, at: 'self', size: 4.6, alpha: 0.5, yaw: 70 }), swarm({ t: 0, at: 'self', offset: [0, 0.8, 1], n: 90, speed: 3.5, spread: 1, life: 0.9 }), ...[-1.5, -0.5, 0.5, 1.5].map((k, i) => standSprite('tm_splat', { t: r2(0.06 + i * 0.04), dur: 0.7, at: 'self', offset: [k * 1.4, 1.1, 1.4], size: 1.3, alpha: 0.7, erodeFrom: 0.45, tone: 'shadow' })), coreFlash({ t: 0.1, at: 'self', offset: [0, 1.5, 1], scale: 1.4 }), splatter({ t: 0.05, at: 'self', offset: [0, 0.8, 1], n: 20, speed: 5 }), goldFleck({ t: 0.1, at: 'self', offset: [0, 1.5, 1], n: 8, speed: 3 })],
+
+  skl_pha_diet_cam: () => [...cast(), ...bolt({ tex: 6, len: 5, wid: 0.5, t: 0, dur: 0.28, alpha: 0.8 }), ...hit({ t: 0.24 }), rune({ tex: 'rune', r: 1.8, at: 'target', t: 0.22, dur: 1.2, tone: 'accent' }), groundSprite('tm_tear', { t: 0.26, dur: 0.8, size: 2.6, alpha: 0.45 }), inkBloom({ t: 0.26, r: 1.2, alpha: 0.32 })],
+  skl_phien_thien_an: () => [...cast({ n: 10, off: [0, 2, 0.3] }), rune({ tex: 'rune', r: 5, at: 'area', t: -0.05, dur: 1.8, fit: 'area' }), groundSprite('tm_tear', { t: 0.1, dur: 1, at: 'area', size: 4.8, alpha: 0.5, fit: 'area' }), inkBloom({ t: 0.2, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.3, fit: 'area' }), coreFlash({ t: 0.15, at: 'area', offset: [0, 1, 0], scale: 1.5 }), goldFleck({ t: 0.18, at: 'area', offset: [0, 1.2, 0], n: 14, speed: 4 }), splatter({ t: 0.18, at: 'area', offset: [0, 0.6, 0], n: 14, speed: 5 })],
+  skl_mau_don_cam: () => [...cast({ t: -0.3, n: 14, off: [0, 1.4, 0.6] }), rune({ tex: 'rune', r: 8, t: -0.1, dur: 2, alpha: 0.5 }), rune({ tex: 'rune', r: 5.5, t: 0, dur: 2, tone: 'accent', alpha: 0.6 }), inkBloom({ t: -0.2, at: 'self', offset: [0, 0.3, 0], r: 3.2, alpha: 0.25, dur: 1.4 }), groundSprite('tm_tear', { t: 0, dur: 1.2, at: 'self', size: 9, alpha: 0.45, yaw: 20 }), ...lotus(), coreFlash({ t: 0.25, at: 'self', offset: [0, 1.2, 0], scale: 1.8 }), goldFleck({ t: 0.25, at: 'self', offset: [0, 1.2, 0], n: 20, speed: 5 }), splatter({ t: 0.25, at: 'self', offset: [0, 0.6, 0], n: 20, speed: 6 })],
+  skl_khon_tran: () => [...cast({ n: 10 }), rune({ tex: 'rune', r: 5, at: 'ahead', offset: [0, 0, 5], t: -0.1, dur: 1.8 }), groundSprite('tm_tear', { t: -0.1, dur: 1, at: 'ahead', offset: [0, 0.3, 5], size: 6, alpha: 0.45, yaw: 25 }), inkBloom({ t: 0.2, at: 'ahead', offset: [0, 0.3, 5], r: 2.4, alpha: 0.28, dur: 1 }), goldFleck({ t: 0.3, at: 'ahead', offset: [0, 0.6, 5], n: 10, speed: 3 })],
+  skl_bo_tran: () => [...cast({ t: -0.25, n: 10, off: [0, 1.3, 0.6] }), ...ring({ r: 1.5, t: 0, n: 1 }), rune({ tex: 'rune', r: 2.2, t: 0, dur: 1.4 }), groundSprite('tm_tear', { t: 0, dur: 0.9, at: 'self', size: 3.4, alpha: 0.4 }), goldFleck({ at: 'self', offset: [0, 1, 0], n: 8, speed: 2.5 })],
+});
+HELD.fx_formation_khon_tran = () => [rune({ tex: 'rune', r: 5, t: 0, dur: 3.8, alpha: 0.6, at: 'self' }), groundSprite('tm_tear', { t: 0, dur: 3.8, size: 8, alpha: 0.4, yaw: 20 }), inkBloom({ t: 0, r: 2.5, alpha: 0.22, dur: 3.8, offset: [0, 0.3, 0] }), goldFleck({ t: 0.6, n: 8, speed: 2.5, offset: [0, 0.4, 0] })];
+HELD.fx_formation_mau_don_cam = () => [rune({ tex: 'rune', r: 9, t: 0, dur: 3.8, alpha: 0.6, at: 'self' }), groundSprite('tm_tear', { t: 0, dur: 3.8, size: 14, alpha: 0.4, yaw: 20 }), inkBloom({ t: 0, r: 4.5, alpha: 0.22, dur: 3.8, offset: [0, 0.3, 0] }), goldFleck({ t: 0.6, n: 10, speed: 2.5, offset: [0, 0.4, 0] })];
+HELD.fx_summon_tat_dau_thanh_binh = () => [{ ...soldier({ t: 0, k: 0, scale: 1.1, dur: 3.6 }), offset: [0, 0, 0], erodeFrom: 0.9 }, inkBloom({ t: 0, at: 'self', offset: [0, 0.3, 0], r: 0.9, alpha: 0.25, dur: 3.6 })];
+Object.assign(SPEC, HELD);
+
+
 const HEAD = {};
 for (const p of ['loi_tu', 'dan_su', 'hon_tu', 'co_tu', 'cam_che_su']) HEAD[`fx_basic_${p}`] = { trigger: 'fx', fxKind: `~basic_${p}`, palette: 'lac_kiem_quyet' };
 
+const PALETTE_OF = [
+  [/dan_su|dan_ho_the|hoi_xuan|dan_hoa|hoi_thien_dan/, 'thanh_moc_dan_kinh'],
+  [/hon_tu|phe_hon|hoang_tuyen|am_phong|tat_dau|te_phien/, 'dan_hon_kinh'],
+  [/co_tu|tha_co|co_bao|co_vuong|co_trieu|nuoi_co/, 'duong_co_kinh'],
+  [/cam_che|pha_diet|phien_thien|khon_tran|mau_don|bo_tran/, 'cam_che_kinh'],
+];
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
 for (const id of ids) {
   if (!SPEC[id]) throw new Error(`chưa có công thức cho ${id}`);
@@ -131,9 +171,12 @@ for (const id of ids) {
   t.events = t.events.filter(
     (e) =>
       e.type !== 'mesh' &&
-      !(e.type === 'decal' && ['crack', 'scorch', 'rune', 'strike'].includes(e.tex)) &&
+      !(e.type === 'decal' && ['crack', 'scorch', 'rune', 'strike', 'rune_hex', 'rune_cage', 'rune_twin'].includes(e.tex)) &&
       !(e.type === 'particles' && e.tier === 1 && (e.kind === 'dust' || e.kind === 'spark')),
   );
+  // Bảng màu họ (không ép thì lab/ảnh dùng bảng Kiếm tu lam): theo công pháp của hướng; chiêu đã khai bảng riêng (tran_sat...) giữ nguyên.
+  const pal = PALETTE_OF.find(([re]) => re.test(id))?.[1];
+  if (pal && (!t.palette || t.palette === 'lac_kiem_quyet')) t.palette = pal;
   const evs = SPEC[id]().flat();
   if (t.trigger === 'fx') for (const e of evs) e.t = Math.max(0, e.t);
   t.events.push(...evs);

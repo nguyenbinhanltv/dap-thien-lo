@@ -97,6 +97,44 @@
     },
     {
       "type": "particles",
+      "kind": "petal",
+      "t": 0,
+      "n": 12,
+      "speed": 2.4,
+      "spread": 1,
+      "life": 0.9,
+      "size": 0.09,
+      "at": "self",
+      "offset": [
+        0,
+        0.8,
+        0
+      ],
+      "tone": "body",
+      "grav": -0.6,
+      "tier": 1
+    },
+    {
+      "type": "particles",
+      "kind": "petal",
+      "t": 0,
+      "n": 12,
+      "speed": 2.4,
+      "spread": 1,
+      "life": 0.9,
+      "size": 0.09,
+      "at": "self",
+      "offset": [
+        0,
+        0.8,
+        0
+      ],
+      "tone": "body",
+      "grav": -0.6,
+      "tier": 1
+    },
+    {
+      "type": "particles",
       "kind": "spark",
       "t": -0.25,
       "n": 8,
@@ -147,107 +185,57 @@
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
       "t": 0,
-      "dur": 0.7,
+      "dur": 1.4,
       "at": "self",
-      "sweep": 0.7,
-      "erodeFrom": 0.55,
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        10
+      ],
+      "scale": 1.7,
+      "sweep": 0,
+      "erodeFrom": 0.4,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.85,
+      "alpha": 0.8,
       "tier": 0,
-      "seed": 2001,
-      "sprite": "tm_brush_2",
-      "offset": [
-        0,
-        0.7,
-        0
-      ],
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "scale": 3.15
+      "seed": 2001
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.03,
-      "dur": 0.7,
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": 0.04,
+      "dur": 1.4,
       "at": "self",
-      "sweep": 0.7,
-      "erodeFrom": 0.55,
-      "ragged": 0.5,
-      "tone": "shadow",
-      "alpha": 0.85,
-      "tier": 0,
-      "seed": 2002,
-      "sprite": "tm_brush_4",
       "offset": [
         0,
-        0.7,
+        0.3,
         0
       ],
       "rot": [
+        -90,
         0,
-        180,
-        0
+        80
       ],
-      "scale": 3.15
-    },
-    {
-      "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.06,
-      "dur": 0.7,
-      "at": "self",
-      "sweep": 0.7,
-      "erodeFrom": 0.55,
+      "scale": 1.2,
+      "sweep": 0,
+      "erodeFrom": 0.4,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.85,
-      "tier": 1,
-      "seed": 2003,
-      "sprite": "tm_brush_2",
-      "offset": [
-        0,
-        1,
-        0
-      ],
-      "rot": [
-        0,
-        400,
-        0
-      ],
-      "scale": 3.15
-    },
-    {
-      "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.09,
-      "dur": 0.7,
-      "at": "self",
-      "sweep": 0.7,
-      "erodeFrom": 0.55,
-      "ragged": 0.5,
-      "tone": "shadow",
-      "alpha": 0.85,
-      "tier": 1,
-      "seed": 2004,
-      "sprite": "tm_brush_4",
-      "offset": [
-        0,
-        1,
-        0
-      ],
-      "rot": [
-        0,
-        580,
-        0
-      ],
-      "scale": 3.15
+      "alpha": 0.6,
+      "tier": 0,
+      "seed": 2002
     },
     {
       "type": "mesh",
@@ -265,17 +253,17 @@
       "rot": [
         -90,
         0,
-        65
+        319
       ],
-      "scale": 2.04,
-      "scaleTo": 2.55,
+      "scale": 1.8,
+      "scaleTo": 2.25,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.3,
+      "alpha": 0.28,
       "tier": 0,
-      "seed": 2005
+      "seed": 2003
     },
     {
       "type": "mesh",
@@ -293,23 +281,42 @@
       "rot": [
         -90,
         0,
-        118
+        12
       ],
-      "scale": 1.56,
-      "scaleTo": 1.95,
+      "scale": 1.44,
+      "scaleTo": 1.8,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.25,
+      "alpha": 0.22,
       "tier": 0,
-      "seed": 2006
+      "seed": 2004
+    },
+    {
+      "type": "particles",
+      "kind": "petal",
+      "t": 0,
+      "n": 12,
+      "speed": 2.4,
+      "spread": 1,
+      "life": 0.9,
+      "size": 0.09,
+      "at": "self",
+      "offset": [
+        0,
+        0.8,
+        0
+      ],
+      "tone": "body",
+      "grav": -0.6,
+      "tier": 1
     },
     {
       "type": "particles",
       "kind": "spark",
       "t": 0,
-      "n": 8,
+      "n": 10,
       "speed": 2.2,
       "spread": 1,
       "life": 0.6,
@@ -583,5 +590,6 @@
         "tier": 0
       }
     ]
-  }
+  },
+  "palette": "thanh_moc_dan_kinh"
 }

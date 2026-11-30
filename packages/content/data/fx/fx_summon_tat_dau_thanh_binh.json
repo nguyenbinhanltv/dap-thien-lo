@@ -1,29 +1,26 @@
 {
   "skill": "fx_summon_tat_dau_thanh_binh",
-  "palette": "lac_kiem_quyet",
+  "palette": "dan_hon_kinh",
   "events": [
     {
       "type": "mesh",
-      "shape": "sprite",
-      "sprite": "tm_splat",
-      "billboard": true,
+      "shape": "soul_soldier",
       "t": 0,
       "dur": 3.6,
       "at": "self",
       "offset": [
         0,
-        1,
+        0,
         0
       ],
-      "scale": 1,
-      "scaleTo": 1,
-      "sweep": 0,
-      "erodeFrom": 0.85,
+      "scale": 1.1,
+      "sweep": 0.5,
+      "erodeFrom": 0.9,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.8,
+      "alpha": 0.72,
       "tier": 0,
-      "seed": 2000
+      "seed": 1900
     },
     {
       "type": "mesh",
@@ -41,7 +38,7 @@
       "rot": [
         -90,
         0,
-        213
+        160
       ],
       "scale": 1.08,
       "scaleTo": 1.35,
@@ -49,28 +46,9 @@
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.3,
+      "alpha": 0.25,
       "tier": 0,
-      "seed": 2001
-    },
-    {
-      "type": "particles",
-      "kind": "dust",
-      "t": 0.3,
-      "n": 5,
-      "speed": 1.5,
-      "spread": 1,
-      "life": 0.5,
-      "size": 0.05,
-      "at": "self",
-      "offset": [
-        0,
-        0.6,
-        0
-      ],
-      "tone": "shadow",
-      "grav": 9,
-      "tier": 1
+      "seed": 2000
     }
   ]
 }

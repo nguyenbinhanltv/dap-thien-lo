@@ -1,6 +1,6 @@
 {
   "skill": "fx_stance_cam_che_su",
-  "palette": "lac_kiem_quyet",
+  "palette": "cam_che_kinh",
   "events": [
     {
       "type": "mesh",

@@ -24,6 +24,8 @@ export const TM_ELEMENT = {
   loi: 0x6b5391,
   /** Mực thép (Đao tu): xám than, không lam (concept: mực đen/xám đậm + loang #A5AAA1). */
   kim: 0x4a5452,
+  /** Hồn tu: xám lục u (tro lạnh), không lam. */
+  hon: 0x5d6a64,
 } as const;
 export type TmElement = keyof typeof TM_ELEMENT;
 
@@ -71,7 +73,7 @@ export function isEnemyKey(key: string | undefined): boolean {
 }
 
 /** Khóa bảng (công pháp) → họ nguyên tố ép tay khi suy từ hue của thân cho ra họ sai (Lôi tu thân lam điện → phải tím; Đao tu xám → thép). */
-const KEY_ELEMENT: Record<string, TmElement> = { cuu_tieu_loi_kinh: 'loi', liet_nhan_dao_kinh: 'kim' };
+const KEY_ELEMENT: Record<string, TmElement> = { cuu_tieu_loi_kinh: 'loi', liet_nhan_dao_kinh: 'kim', dan_hon_kinh: 'hon', cam_che_kinh: 'kim', tran_sat: 'kim', tran_khon: 'kim', tran_sinhtu: 'kim', thanh_moc_dan_kinh: 'moc', duong_co_kinh: 'moc' };
 
 const cache = new WeakMap<FxPalette, FxPalette>();
 /** Bảng Thủy Mặc của một bảng gốc. Hàm thuần, kết quả nhớ theo đối tượng gốc. Bảng quái: chỉ làm thân bớt chói, đỏ cảnh báo giữ nguyên. */

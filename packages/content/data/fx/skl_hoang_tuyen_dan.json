@@ -121,6 +121,24 @@
       ]
     },
     {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": -0.1,
+      "at": "area",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "r": 3.4,
+      "grow": 0.25,
+      "dur": 1.6,
+      "tone": "body",
+      "alpha": 0.6,
+      "tier": 0
+    },
+    {
       "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_bloom",
@@ -138,13 +156,13 @@
         0,
         213
       ],
-      "scale": 0.38,
-      "scaleTo": 0.48,
+      "scale": 0.36,
+      "scaleTo": 0.45,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.4,
+      "alpha": 0.35,
       "tier": 0,
       "seed": 2001,
       "fit": "area"
@@ -159,16 +177,16 @@
       "at": "area",
       "offset": [
         0,
-        8,
+        7,
         0
       ],
-      "scale": 3.06,
-      "scaleTo": 3.06,
+      "scale": 0.99,
+      "scaleTo": 0.99,
       "sweep": 0,
       "erodeFrom": 0.8,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.95,
+      "alpha": 0.75,
       "tier": 0,
       "seed": 2002,
       "move": {
@@ -244,16 +262,16 @@
       "at": "area",
       "offset": [
         1.5,
-        8,
+        7,
         0.9
       ],
-      "scale": 3.06,
-      "scaleTo": 3.06,
+      "scale": 0.99,
+      "scaleTo": 0.99,
       "sweep": 0,
       "erodeFrom": 0.8,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.95,
+      "alpha": 0.75,
       "tier": 0,
       "seed": 2005,
       "move": {
@@ -329,16 +347,16 @@
       "at": "area",
       "offset": [
         -1.35,
-        8,
+        7,
         1.05
       ],
-      "scale": 3.06,
-      "scaleTo": 3.06,
+      "scale": 0.99,
+      "scaleTo": 0.99,
       "sweep": 0,
       "erodeFrom": 0.8,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.95,
+      "alpha": 0.75,
       "tier": 0,
       "seed": 2008,
       "move": {
@@ -423,5 +441,6 @@
       "grav": 9,
       "tier": 1
     }
-  ]
+  ],
+  "palette": "dan_hon_kinh"
 }
