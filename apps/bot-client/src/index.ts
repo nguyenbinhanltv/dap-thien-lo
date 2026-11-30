@@ -7,6 +7,7 @@
 // --tp: lúc vào game /gm tp tới một chỗ ngẫu nhiên trong vùng --fight/--crowd thay vì đi bộ tới (cần đăng nhập thử).
 // --gm "a;b": sau khi vào game chạy các lệnh /gm này theo thứ tự, chỉ ở room thế giới đầu tiên (vd. "tele all;tp vh_hub" để cả đám bot sang Vân Hải; đăng nhập thử).
 // --dungeon: tới cổng Kiếm Trủng rồi vào bí cảnh (room tối đa 5 người, cần --level ≥ 8); thường đi kèm --fight 1520,1288.
+// --idle: bot game idle (xem idle.ts); --gm-idle: bot tự đặt cấp 30 + vàng bằng idle.gm (server cần IDLE_DEV_GM=1).
 // Gõ "quit" vào stdin để mọi bot rời room ngay (pnpm bench:crowd kết thúc bot theo cách này).
 // Không có --url thì dùng SERVER_URL hoặc PORT (xem target.ts).
 
@@ -14,6 +15,7 @@ import { Client, type Room } from 'colyseus.js';
 import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, PORTAL_POS, ROOM_WORLD, S, STEP, type TransferMsg } from '@dtl/shared';
 import { APPEARANCE } from '@dtl/content';
 import { defaultServerWs } from './target';
+import { runIdleBots } from './idle';
 
 function arg(name: string, def: string): string {
   const i = process.argv.indexOf('--' + name);
@@ -377,6 +379,7 @@ class Bot {
 }
 
 async function main() {
+  if (process.argv.includes('--idle')) return runIdleBots(COUNT, DURATION, PREFIX, { url: URL, gm: process.argv.includes('--gm-idle'), verbose: VERBOSE });
   console.log(`Khởi động ${COUNT} bot tới ${URL}, chạy ${DURATION} giây…`);
   const bots: Bot[] = [];
   let failed = 0;
