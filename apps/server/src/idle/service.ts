@@ -378,7 +378,7 @@ export class IdleService {
         let firstErr: IdleErr = 'internal';
         const before = snapshot(next);
         const delta: Record<string, number> = {};
-        for (let i = 0; i < msg.count; i++) {
+        for (let i = 0; i < (msg.count ?? 1); i++) {
           const r = forgeOnce(next, this.deps.data, ITEM_SYS, msg.slot, rng);
           if (!r.ok) {
             if (made === 0) firstErr = r.err === 'linhThach' ? 'linh_thach' : r.err;
@@ -399,11 +399,20 @@ export class IdleService {
       case IDLE_C.KM: {
         const next = structuredClone(s.st);
         const before = next.linhThach;
-        const r = kmUpgrade(next, msg.line);
-        if (r !== 'ok') return none(fail(rid, r === 'cap' ? 'cap' : 'linh_thach'));
+        let levels = 0;
+        let firstErr: IdleErr = 'internal';
+        for (let i = 0; i < (msg.count ?? 1); i++) {
+          const r = kmUpgrade(next, msg.line);
+          if (r !== 'ok') {
+            if (levels === 0) firstErr = r === 'cap' ? 'cap' : 'linh_thach';
+            break;
+          }
+          levels++;
+        }
+        if (levels === 0) return none(fail(rid, firstErr));
         next.lastReq = rid;
-        if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before })) return none(fail(rid, 'internal'));
-        return none(ok(rid), true);
+        if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before, kmLevels: levels })) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, levels }, true);
       }
       case IDLE_C.HARVEST: {
         const harvest = this.deps.store.peekReport?.(s.charId) ?? null;

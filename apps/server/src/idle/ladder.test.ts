@@ -191,3 +191,25 @@ describe('Lưu SQLite và đối soát sổ cái', () => {
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
 });
+
+describe('idle.km count', () => {
+  it('nâng nhiều cấp một lệnh trong một commit, dừng khi hết tiền/trần; count ngoài miền bị từ chối', () => {
+    const { svc, store, patch } = memSvc();
+    svc.join(1);
+    patch(1, (st) => (st.linhThach = 100_000));
+    const seq0 = store.states.get(1)!.seq;
+    const r = send(svc, 1, IDLE_C.KM, { line: 'cong', count: 5 });
+    expect(r.res).toMatchObject({ ok: true, levels: 5 });
+    expect(view(svc, 1).km.cong).toBe(5);
+    expect(store.states.get(1)!.seq).toBe(seq0 + 1);
+    expect(store.ledger.at(-1)!.delta.kmLevels).toBe(5);
+    patch(1, (st) => (st.linhThach = 300));
+    const part = send(svc, 1, IDLE_C.KM, { line: 'cong', count: 100 });
+    expect(part.res?.ok).toBe(true);
+    expect(part.res!.levels!).toBeLessThan(100);
+    expect(send(svc, 1, IDLE_C.KM, { line: 'cong', count: 50 }).res).toMatchObject({ ok: false, err: 'linh_thach' });
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong', count: 0 })).toBeNull();
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong', count: 101 })).toBeNull();
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong' })).toMatchObject({ count: 1 });
+  });
+});

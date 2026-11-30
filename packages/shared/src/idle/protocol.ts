@@ -151,6 +151,8 @@ export interface IdleRes {
   made?: IdleForgeMade[];
   /** `idle.harvest`: báo cáo (null = không có gì để nhận). */
   harvest?: IdleHarvestReport | null;
+  /** `idle.km`: số cấp đã nâng (có thể ít hơn `count` khi hết Linh Thạch/chạm trần). */
+  levels?: number;
   /** `idle.milestone` / `idle.scan`: phần thưởng thực nhận (cùng dạng `IdleBattleMsg.reward`, thêm `tickets`). */
   reward?: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number>; tickets: number; leveled: boolean };
 }
@@ -182,7 +184,7 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.FARM_STOP; reqId: number }
   | { t: typeof IDLE_C.TACTICS; reqId: number; tactics: IdleTacticRule[]; ult?: { skill: string; when: IdleTacticCond } }
   | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
-  | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
+  | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian; count?: number }
   | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
@@ -207,6 +209,8 @@ export type IdleGmCmd = (typeof IDLE_GM_CMDS)[number];
 
 export const IDLE_REQ_MAX = 2 ** 31 - 1;
 export const IDLE_FORGE_BATCH_MAX = 3;
+/** `idle.km` nâng tối đa bấy nhiêu cấp một lệnh (trần Kinh Mạch ≤ 90/tuyến; dừng sớm khi hết Linh Thạch hoặc chạm trần). */
+export const IDLE_KM_BATCH_MAX = 100;
 export const IDLE_TIER_MAX = 200;
 
 export function parseCond(v: unknown): IdleTacticCond | null {
@@ -297,7 +301,8 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       return { t: type, reqId, slot: payload.slot, count: payload.count };
     case IDLE_C.KM:
       if (payload.line !== 'cong' && payload.line !== 'thu' && payload.line !== 'menh') return null;
-      return { t: type, reqId, line: payload.line };
+      if (payload.count !== undefined && !isInt(payload.count, 1, IDLE_KM_BATCH_MAX)) return null;
+      return { t: type, reqId, line: payload.line, count: (payload.count as number | undefined) ?? 1 };
     default:
       return null;
   }
