@@ -8,6 +8,7 @@ import type { IdleData } from './validate';
 import type { IdleBlueprintDef, IdleBossDef, IdleRewardDef, IdleStageDef, IdleTacticRule } from './types';
 import type { IdleBuild } from './simtypes';
 import type { IdleTowerState } from './tower';
+import type { IdleQuestState } from './quest';
 
 /** Cấp đầu của từng đại cảnh giới (khớp `REALM_MUL` ở formulas.ts). */
 export const IDLE_REALM_START = [1, 16, 20, 24, 28, 32, 36, 40, 44] as const;
@@ -65,6 +66,10 @@ export interface IdleCharState {
   claimed?: string[];
   /** Vé Quét Ải (nguyên liệu `ve_quet` trong DB). */
   tickets?: number;
+  /** Nguyên liệu "túi" (Tín Vật, Đạo Bài, Dược Liệu, đan…): id → số lượng, bảng `materials` trong DB. */
+  bag?: Record<string, number>;
+  /** Nhật Khóa / Tuần Khóa (P7-1): tiến độ nhiệm vụ và rương đã nhận. */
+  quest?: IdleQuestState;
   /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
   bpSeen?: string[];
   lastSettleTs: number;

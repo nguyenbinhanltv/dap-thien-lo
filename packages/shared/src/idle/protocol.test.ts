@@ -57,3 +57,10 @@ describe('idle: giao thức', () => {
     }
   });
 });
+
+describe('idle.quest.claim (P7-1)', () => {
+  it('chỉ nhận kind daily/weekly và bậc 1..3', () => {
+    expect(parseIdleMsg(IDLE_C.QUEST_CLAIM, { reqId: 1, kind: 'daily', tier: 2 })).toEqual({ t: IDLE_C.QUEST_CLAIM, reqId: 1, kind: 'daily', tier: 2 });
+    for (const p of [{ reqId: 1, kind: 'x', tier: 1 }, { reqId: 1, kind: 'daily', tier: 0 }, { reqId: 1, kind: 'weekly', tier: 4 }, { reqId: 1, kind: 'daily' }]) expect(parseIdleMsg(IDLE_C.QUEST_CLAIM, p)).toBeNull();
+  });
+});

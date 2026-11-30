@@ -12,6 +12,10 @@ import {
   bossAt,
   claimMilestone,
   claimedTiers,
+  questClaim,
+  questEvent,
+  questReadyCount,
+  questView,
   newBlueprints,
   scanBoss,
   scanReward,
@@ -265,7 +269,9 @@ export class IdleService {
       bossLc: this.bossLc(),
       tickets: st.tickets ?? 0,
       locks: tabLocks(st),
-      badges: badgesOf(st, this.deps.data, s.harvestPending),
+      badges: { ...badgesOf(st, this.deps.data, s.harvestPending), quest: questReadyCount(this.deps.data, st, charId, this.now()) },
+      bag: { ...(st.bag ?? {}) },
+      quest: questView(this.deps.data, st, charId, this.now()),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
@@ -391,6 +397,7 @@ export class IdleService {
           delta[ik] = (delta[ik] ?? 0) + 1;
         }
         if (made === 0) return none(fail(rid, firstErr));
+        questEvent(next, s.charId, this.now(), 'forge', made);
         Object.assign(delta, diff(before, snapshot(next)).ledger);
         next.lastReq = rid;
         if (!this.apply(s, 'forge', next, delta)) return none(fail(rid, 'internal'));
@@ -410,9 +417,23 @@ export class IdleService {
           levels++;
         }
         if (levels === 0) return none(fail(rid, firstErr));
+        questEvent(next, s.charId, this.now(), 'km', levels);
         next.lastReq = rid;
         if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before, kmLevels: levels })) return none(fail(rid, 'internal'));
         return none({ reqId: rid, ok: true, levels }, true);
+      }
+      case IDLE_C.QUEST_CLAIM: {
+        const next = structuredClone(s.st);
+        const r = questClaim(next, this.deps.data, s.charId, this.now(), msg.kind, msg.tier);
+        if (r !== 'ok') return none(fail(rid, r));
+        next.lastReq = rid;
+        const d: Record<string, number> = {};
+        if (next.linhThach !== s.st.linhThach) d.linhThach = next.linhThach - s.st.linhThach;
+        const dt = (next.tickets ?? 0) - (s.st.tickets ?? 0);
+        if (dt) d.ticket = dt;
+        for (const [k, v] of Object.entries(next.bag ?? {})) if (v !== (s.st.bag?.[k] ?? 0)) d[`mat:${k}`] = v - (s.st.bag?.[k] ?? 0);
+        if (!this.apply(s, 'quest', next, d)) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
       }
       case IDLE_C.HARVEST: {
         const harvest = this.deps.store.peekReport?.(s.charId) ?? null;
@@ -581,6 +602,7 @@ export class IdleService {
       levelUp(next, this.gates);
       (next.farm as NonNullable<typeof next.farm>).batch++;
       autoPushStep(next, this.deps.data, stage, true);
+      questEvent(next, s.charId, this.now(), 'farm_win', 1);
     } else {
       (next.farm as NonNullable<typeof next.farm>).batch++;
       autoPushStep(next, this.deps.data, stage, false);
@@ -648,6 +670,7 @@ export class IdleService {
     next.lastReq = rid;
     let newBest = false;
     const won = r.winner === 'A';
+    if (won) questEvent(next, s.charId, this.now(), 'tower_floor', 1);
     if (won && floor > best) {
       newBest = true;
       applyReward(next, ITEM_SYS, towerReward(tb.stage.reward, floor), 1, 1, makeRng(this.seedOf('eco', s.charId, s.st.seq)), ORE_BY_REALM);

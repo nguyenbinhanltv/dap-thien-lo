@@ -7,6 +7,7 @@ import { I, bossName, stageName, term } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
 import { IDLE_BOSSES, stageOf } from './model';
 import { type ReplayState, hpFractions } from './replay';
+import { QuestPanel } from './QuestPanel';
 import './hud2.css';
 
 const SPEEDS = [1, 2, 4] as const;
@@ -116,6 +117,8 @@ export function HomeSide({ api, onOpenStage, onOpenLab }: { api: IdleApi; onOpen
     return claimableCount(milestoneRows(v, stageOf(stageId), api.milestones.claimed(stageId)));
   }, [api, v, stageId]);
   const auto = api.autoPush;
+  const [questOpen, setQuestOpen] = useState(false);
+  const questReady = v.badges?.quest ?? 0;
   return (
     <div className="hh-side" data-testid="idle-home-side">
       <BrushButton icon="thi" onClick={onOpenStage} data-testid="idle-pick-stage">
@@ -131,6 +134,13 @@ export function HomeSide({ api, onOpenStage, onOpenLab }: { api: IdleApi; onOpen
           {I('hud2.auto')}
         </BrushButton>
       )}
+      {api.questClaim && v.quest && (
+        <span className="hh-ms">
+          <InkIconButton icon="scroll" label={I('quest.open')} dot={questReady > 0} dotLabel={I('dot.label')} onClick={() => setQuestOpen((o) => !o)} data-testid="idle-quest-open" />
+          <small>{I('quest.open')}</small>
+        </span>
+      )}
+      {questOpen && <QuestPanel api={api} onClose={() => setQuestOpen(false)} />}
       {api.milestones && stageId && (
         <span className="hh-ms">
           <InkIconButton icon="scroll" label={I('hud2.ms')} dot={claimable > 0} dotLabel={I('dot.label')} onClick={onOpenStage} />
