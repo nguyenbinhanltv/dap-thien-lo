@@ -5,7 +5,7 @@
 //   T3 hạng: thường = mực xám; tinh anh = đường kim tuyến mảnh ở rìa; Ải Chủ = bóng mực đậm + loang.
 //   T4 vào/chết: xuất hiện = mực loang tụ từ chân lên; chết = tan giấy từ đỉnh xuống, rìa mực đậm + kim tuyến (`paperErode`).
 // Tham số theo vật nằm ở `root.userData.tmInk` (`TmInkState`, game/entities đặt mỗi khung); shader đọc ngược cây cha nên vật liệu dùng chung vẫn có giá trị riêng.
-import { float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, screenCoordinate, smoothstep, step, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
+import { float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, screenCoordinate, smoothstep, step, time, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { vnoise } from '../../vfx/common';
 import { THUYMAC } from './env';
@@ -19,6 +19,8 @@ export interface TmInkState {
   h: number;
   /** Tuổi (s) từ lúc dựng: dùng cho hiệu ứng vào. */
   age: number;
+  /** 1 = Ải Chủ: viền hóa khói mực bốc nhẹ (dày mỏng chuyển động, rách). */
+  smoke?: number;
 }
 
 /** Sắc nhấn nhạt theo hệ ngũ hành: không đỏ/cam (HPL2); hỏa = nâu đất xám. Bảo hòa cuối ≈ TM_INK_SAT. */
@@ -99,6 +101,7 @@ export const tmInkU = {
   d: uniform(0).onObjectUpdate(({ object }) => findInk(object)?.d ?? 0),
   y: uniform(0).onObjectUpdate(({ object }) => findInk(object)?.y ?? 0),
   h: uniform(1.5).onObjectUpdate(({ object }) => findInk(object)?.h ?? 1.5),
+  smoke: uniform(0).onObjectUpdate(({ object }) => findInk(object)?.smoke ?? 0),
 };
 
 /** Nhiễu sợi 0..~0,95 theo UV (ổn định trên thân, không bơi khi quái đi). */
@@ -174,13 +177,17 @@ export function createInkHullMaterialTm(inkW: N, inkColor: N): THREE.MeshStandar
   m.lights = false;
   const u = uv();
   const wv = mix(float(0.45), float(1.5), vnoise(u.mul(7)));
-  m.positionNode = positionLocal.add(normalLocal.mul(inkW.mul(wv)));
+  // Ải Chủ: khói mực — viền phồng dày mỏng theo nhiễu trôi theo thời gian, rách thành sợi (cùng một draw call).
+  const drift = vnoise(u.mul(5).add(vec2(time.mul(0.15), time.mul(-0.45))));
+  const puff = float(1).add(tmInkU.smoke.mul(drift).mul(3.2));
+  m.positionNode = positionLocal.add(normalLocal.mul(inkW.mul(wv).mul(puff)));
   m.colorNode = inkColor;
   m.emissiveNode = vec3(0, 0, 0);
   // Chỉ viền mực thường (tối) mới đứt; viền trạng thái (vàng/lam/đỏ thẫm) và Phân Ảnh (xám sáng) giữ liền để đọc.
   const normalInk = step(luminance(inkColor), 0.06);
   const keep = float(1).sub(normalInk.mul(step(vnoise(u.mul(23).add(vec2(3.7, 1.3))), 0.14)));
-  m.opacityNode = keep.mul(inkAlive(u).alive);
+  const wisp = float(1).sub(tmInkU.smoke.mul(step(vnoise(u.mul(13).add(vec2(time.mul(0.3), 0))), 0.38)));
+  m.opacityNode = keep.mul(wisp).mul(inkAlive(u).alive);
   m.alphaTest = 0.5;
   return m;
 }
