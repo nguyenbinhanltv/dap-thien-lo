@@ -5,7 +5,7 @@
 //   T3 hạng: thường = mực xám; tinh anh = đường kim tuyến mảnh ở rìa; Ải Chủ = bóng mực đậm + loang.
 //   T4 vào/chết: xuất hiện = mực loang tụ từ chân lên; chết = tan giấy từ đỉnh xuống, rìa mực đậm + kim tuyến (`paperErode`).
 // Tham số theo vật nằm ở `root.userData.tmInk` (`TmInkState`, game/entities đặt mỗi khung); shader đọc ngược cây cha nên vật liệu dùng chung vẫn có giá trị riêng.
-import { diffuseColor, float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, screenCoordinate, smoothstep, step, time, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
+import { diffuseColor, float, luminance, mix, normalView, output, positionLocal, positionViewDirection, positionWorld, normalWorld, screenCoordinate, smoothstep, step, time, uniform, uv, vec2, vec3, vec4, normalLocal } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { vnoise } from '../../vfx/common';
 import { THUYMAC } from './env';
@@ -48,6 +48,8 @@ export const TM_INK_SOFT = 0.05;
 export const TM_FORM_LO = 0.7;
 export const TM_FORM_HI = 1.25;
 export const TM_FORM_GAIN = 0.52;
+/** Hình khối theo hướng mặt: pháp tuyến thế giới y trong [0], [1] → 0..1, nhân [2] (trần, thấp hơn 1 để mặt trên không sáng bằng mặt đón nắng thật). */
+export const TM_FORM_TOP = [0.25, 0.85, 0.8] as const;
 /** Mực đậm hơn cho Ải Chủ (trừ vào thang sáng). */
 export const TM_RANK_SHIFT: Readonly<Record<TmRank, number>> = { normal: 0, elite: 0.02, boss: 0.12 };
 
@@ -153,7 +155,10 @@ export function toonBandsInk(m: THREE.MeshStandardNodeMaterial, opts: { elem?: s
   const lit = output.rgb;
   // sRGB gần đúng, kéo dải: texture sói tối nên đẩy sáng nhẹ để có đủ bậc giữa.
   const tex = luminance(lit).max(0).pow(0.45).sub(TM_INK_LO).div(TM_INK_HI - TM_INK_LO).clamp(0, 1).mul(TM_INK_GAIN);
-  const form = smoothstep(TM_FORM_LO, TM_FORM_HI, luminance(lit).div(luminance(diffuseColor.rgb).max(0.02)));
+  const ratio = smoothstep(TM_FORM_LO, TM_FORM_HI, luminance(lit).div(luminance(diffuseColor.rgb).max(0.02)));
+  // Vật liệu ít phản ứng sáng (kim loại/nhám thấp) cho tỉ lệ thấp ở mọi mặt: thêm thành phần "mặt hướng lên" (ánh sáng tranh mực quy ước từ trên xuống), độc lập vật liệu.
+  const top = smoothstep(TM_FORM_TOP[0], TM_FORM_TOP[1], normalWorld.y).mul(TM_FORM_TOP[2]);
+  const form = ratio.max(top);
   const t0 = tex.add(float(1).sub(tex).mul(form).mul(TM_FORM_GAIN));
   const brush = vnoise(u.mul(18)).mul(0.6).add(vnoise(u.mul(53)).mul(0.4));
   const grain = vnoise(screenCoordinate.xy.mul(0.9));
