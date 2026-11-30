@@ -50,6 +50,8 @@ export const SPRITE_GROUPS = {
   canh: { file: 'hoa-truc/vfx_sprites_canh.4de3f41ad0.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_canh.35f5bbf619.ktx2' },
   kiep: { file: 'hoa-truc/vfx_sprites_kiep.d00db05f37.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_kiep.219628728f.ktx2' },
   // V-P10: hào quang cảnh giới (đan vân, mây mực thấp, đốm có đuôi, vạt đạo văn), tranh đơn sắc tô theo bảng màu cảnh giới; nạp khi có người đạt Kết Đan trở lên trong tầm nhìn.
+  // Thủy Mặc (30/11): nét cọ (ô 0–7) + sprite Vạn Kiếm/loang/giấy xé (ô 8–15), tranh đơn sắc tô theo màu sự kiện.
+  tm: { file: 'hoa-truc/vfx_sprites_tm.9eb51f2171.webp', cols: 4, rows: 4 },
   hq: { file: 'hoa-truc/vfx_sprites_hq.da9c3606aa.webp', cols: 4, rows: 2, ktx2: 'hoa-truc/vfx_sprites_hq.b50d92c559.ktx2' },
 } as const;
 export type SpriteGroup = keyof typeof SPRITE_GROUPS;

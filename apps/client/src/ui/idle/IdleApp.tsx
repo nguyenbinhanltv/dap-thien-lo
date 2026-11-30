@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { realmName } from '@dtl/content';
 import { Tabs } from '../u2';
 import {
-  BrushButton,
   BrushTabBar,
   CurrencyPill,
   InkIconButton,
@@ -23,11 +22,13 @@ import { BuildScreen } from './BuildScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
 import { LinkBanner } from './LinkBanner';
+import { HomeSide } from './HomeHud';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { StageScreen } from './StageScreen';
 import { UpgradeScreen } from './UpgradeScreen';
 import { TowerPanel } from './tower/TowerPanel';
 import { ArenaScreen } from './arena/ArenaScreen';
+import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
 import '../u2/tm/tm.css';
@@ -89,6 +90,24 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Báo cho sân khấu vùng cột trang che (camera dời tâm nhìn; hợp đồng ở stageProbe.ts / u3-proto.md mục 4). ≤ 700 px: không che giữa.
+  const pageRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const apply = () => {
+      const el = pageRef.current;
+      if (!el || window.innerWidth <= 700) return setStageInset(null);
+      const r = el.getBoundingClientRect();
+      setStageInset({ left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) });
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => {
+      window.removeEventListener('resize', apply);
+      setStageInset(null);
+    };
+  }, [open, page]);
+
   const goTab = (id: string) => {
     if (id === 'trial') return setPage('home');
     setPage((p) => (p === id ? 'home' : (id as ShellTab)));
@@ -131,16 +150,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
           {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
         </span>
       </header>
-      {page === 'home' && (
-        <div className="idle-home-pick">
-          <BrushButton icon="thi" onClick={() => setPage('stage')}>
-            {I('pick.stage')}
-          </BrushButton>
-        </div>
-      )}
+      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}
       {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
       {open && (
-        <section className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
+        <section ref={pageRef} className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
           <div className="idle-page-h">
             <b>{title[page]}</b>
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
@@ -189,7 +202,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
-      <BattleHud api={api} />
+      <BattleHud api={api} variant="home" />
       {report && (
         <Harvest
           report={report}

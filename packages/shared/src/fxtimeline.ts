@@ -487,6 +487,23 @@ export const FX_SPRITES = [
   'kiep_smoke',
   'kiep_arcs',
   'kiep_knot',
+  // Thủy Mặc (30/11): nhóm `tm`. 0–7 nét cọ (đầu nặng bên trái, mặt nạ cho `brush` có `sprite`, hoặc sprite thường), 8–15 hình Codex cho Vạn Kiếm: kiếm, kiếm nứt, phi kiếm, chùm 5 phi kiếm, loang đất, vẩy mực, vòng giấy xé, vệt quét.
+  'tm_brush_1',
+  'tm_brush_2',
+  'tm_brush_3',
+  'tm_brush_4',
+  'tm_brush_5',
+  'tm_brush_6',
+  'tm_brush_7',
+  'tm_brush_8',
+  'tm_sword',
+  'tm_sword_crack',
+  'tm_fly',
+  'tm_fly5',
+  'tm_bloom',
+  'tm_splat',
+  'tm_tear',
+  'tm_swish',
 ] as const;
 export type FxSprite = (typeof FX_SPRITES)[number];
 
@@ -580,6 +597,8 @@ export interface FxMeshEvent extends FxBase {
   flip?: FlipAtlas | ForgeFlip;
   /** Ô sprite của hình `sprite` (bắt buộc với `shape: "sprite"`). */
   sprite?: FxSprite;
+  /** Hình `brush` có `sprite` (ô `tm_brush_*`): vẽ nét theo bản đồ nét cọ (đầu nặng ở u=0), `rev` đảo để đầu nặng nằm ở mũi tiến (u=1: đạn bay). */
+  rev?: boolean;
   /** Ghi đè kiểu tô của sprite (mặc định theo tiền tố tên). `14` = tranh đơn sắc mà nét sáng giữ màu thân (không trôi lên trắng). Chỉ là lớp hình. */
   spriteStyle?: number;
   /** Sprite billboard: `aim` xoay trong mặt phẳng nhìn để trục +x của tranh chạy dọc HƯỚNG NGẮM (chiêu tia/giáo/đường sét dài), tính từ camera chéo; `rot[2]` cộng thêm. */
@@ -923,9 +942,9 @@ export function validateFxTimeline(tl: FxTimeline, skillExists: (id: string) => 
       )
         errs.push(`${p}: mesh flip thiếu/sai atlas (${e.flip}), hợp lệ: ${[...FLIP_ATLASES, ...FORGE_FLIPS].join('|')}`);
       if (e.type === 'mesh' && e.shape !== 'flip' && e.flip) errs.push(`${p}: chỉ hình flip mới có trường flip`);
-      if (e.type === 'mesh' && e.shape === 'sprite' && !(e.sprite && (FX_SPRITES as readonly string[]).includes(e.sprite)))
+      if (e.type === 'mesh' && (e.shape === 'sprite' || (e.shape === 'brush' || e.shape === 'brush_arc') && e.sprite) && !(e.sprite && (FX_SPRITES as readonly string[]).includes(e.sprite)))
         errs.push(`${p}: mesh sprite thiếu/sai ô (${e.sprite}), hợp lệ: ${FX_SPRITES.join('|')}`);
-      if (e.type === 'mesh' && e.shape !== 'sprite' && e.sprite) errs.push(`${p}: chỉ hình sprite mới có trường sprite`);
+      if (e.type === 'mesh' && e.shape !== 'sprite' && e.shape !== 'brush' && e.shape !== 'brush_arc' && e.sprite) errs.push(`${p}: chỉ hình sprite mới có trường sprite`);
       if (e.type === 'decal' && e.strip !== undefined) {
         if (!(e.strip[0] > 0 && e.strip[0] <= 40 && e.strip[1] > 0 && e.strip[1] <= 12))
           errs.push(`${p}: decal strip=${e.strip} ngoài (0, 40] × (0, 12] m`);

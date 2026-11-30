@@ -180,6 +180,7 @@ export class Vfx {
       'sprite_kiep',
       'sprite_dong',
       'sprite_guong',
+      'sprite_tm',
       'wind',
       'mapDecal',
       'mapDecalTop',
