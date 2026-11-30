@@ -14,9 +14,9 @@ export type TribId =
   | 'van_dinh'
   | 'am_hu'
   | 'duong_thuc';
-export type TribPhaseKind = 'lei' | 'hoa' | 'tam_ma';
+type TribPhaseKind = 'lei' | 'hoa' | 'tam_ma';
 /** Độ kiếp chạy ngay trong room thế giới hay room riêng (tổ đội vào cùng). */
-export type TribRoomKind = 'world' | 'tribulation';
+type TribRoomKind = 'world' | 'tribulation';
 
 export interface TribNet {
   lines: number;
@@ -43,7 +43,7 @@ export interface TribFinal {
   gateSteles?: number;
 }
 
-export interface TribGrid {
+interface TribGrid {
   cols: number;
   rows: number;
   /** Cạnh một ô (m). */
@@ -55,7 +55,7 @@ export interface TribGrid {
   pct: number;
 }
 
-export interface TribShadows {
+interface TribShadows {
   /** Chu kỳ (giây) giữa các đợt; thiếu + `once` = chỉ một đợt đầu pha. */
   every?: number;
   once?: boolean;
@@ -67,7 +67,7 @@ export interface TribShadows {
 }
 
 /** Đan Trận (Kết Đan, cơ chế `dan_tran`): vòng dưới chân, đứng yên trong vòng thì thanh ngưng đan đầy, ra khỏi vòng thì tụt; thiên lôi quét vạch qua vòng. */
-export interface TribDanTran {
+interface TribDanTran {
   /** Bán kính vòng (m). */
   r: number;
   /** Số giây đứng yên trong vòng để thanh 0→100. */
@@ -85,7 +85,7 @@ export interface TribDanTran {
 }
 
 /** Tia xích (Nguyên Anh, cơ chế `tia_xich`): hai tia nối nhau bằng một vạch sét đi qua chỗ người độ kiếp đứng. */
-export interface TribTiaXich {
+interface TribTiaXich {
   /** Chu kỳ (giây), chiều dài vạch (m), bề rộng (m), thời gian báo (s), % khí huyết tối đa của vạch; hai đầu là tia tròn bán kính `endR`, `endPct`. */
   every: number;
   len: number;
@@ -97,13 +97,13 @@ export interface TribTiaXich {
 }
 
 /** Xuất khiếu (Nguyên Anh, cơ chế `xuat_khieu`): nguyên anh rời thân `dur` giây, hồi `cd` giây; thân đứng yên, lửa nặng nhất bị đẩy sang ô kề. */
-export interface TribXuatKhieu {
+interface TribXuatKhieu {
   dur: number;
   cd: number;
 }
 
 /** Tâm cảnh (Nguyên Anh, cơ chế `tam_canh`): thanh 0..100; bị Tâm Ma Ảnh đánh trúng thì giảm `hurt`, đánh trúng nó thì hồi `hit`; về 0 là thất bại. Bóng ra chiêu của người độ kiếp mỗi `skillEvery` giây (báo `skillWarn`, hệ số `skillPow`). */
-export interface TribTamCanh {
+interface TribTamCanh {
   hurt: number;
   hit: number;
   skillEvery: number;
@@ -116,7 +116,7 @@ export interface TribTamCanh {
  * (trận môn `i` ứng hành `ELEMENTS[i]`). Mỗi `every` giây một tia kiếp mang hành kế tiếp (Kim → Mộc → Thủy → Hỏa → Thổ) quét cả sân (bán kính `ring + sealR + pad`),
  * báo `warn` giây; đứng trong trận môn khắc chế hành đó thì giảm `cut` (cờ `ke` ở DmgMsg).
  */
-export interface TribNguHanh {
+interface TribNguHanh {
   ring: number;
   sealR: number;
   pad: number;
@@ -136,7 +136,7 @@ export interface TribNguHanh {
  * `linkAt` mạch nối thiên phạt đánh thẳng người độ kiếp (`linkPct`) trừ khi thế thân hoặc chính thân đứng trong trận môn thứ hai (`LINK_SEAL`).
  * Pha cuối: thế thân còn sống chắn thay `absorb` tia khóa mệnh.
  */
-export interface TribPhanThan {
+interface TribPhanThan {
   life: number;
   /** Tối đa bao nhiêu thế thân mỗi kiếp. */
   max: number;
@@ -156,8 +156,6 @@ export interface TribPhanThan {
   absorb?: number;
 }
 
-/** Trận môn thứ hai (hành Mộc) gánh mạch nối thiên phạt. */
-export const TRIB_LINK_SEAL = 1;
 
 /** Vị trí trận môn `i` (0..4) quanh tâm `c` với bán kính vòng `ring`. */
 export function tribSealPos(c: { x: number; z: number }, ring: number, i: number): { x: number; z: number } {
@@ -170,21 +168,13 @@ export function elemCounterOf(e: Element): Element {
   return ELEMENTS.find((c) => ELEM_BEATS[c] === e) as Element;
 }
 
-/** Chỉ số hành (0..4) của tia kiếp thứ `n` (xoay vòng Kim → Mộc → Thủy → Hỏa → Thổ). */
-export function nguHanhIndex(n: number): number {
-  return ((n % ELEMENTS.length) + ELEMENTS.length) % ELEMENTS.length;
-}
 
-/** Trận môn khắc chế hành `i`: chỉ số trận môn đứng vào để giảm sát thương. */
-export function nguHanhSealFor(i: number): number {
-  return ELEMENTS.indexOf(elemCounterOf(at(ELEMENTS, nguHanhIndex(i), 'ELEMENTS')));
-}
 
 /**
  * Dẫn lôi (Anh Biến, cơ chế `dan_loi`): năm Trấn Giới Bia (thực thể của kiếp) ở ngũ giác bán kính `ring` quanh tâm sân của level kiếp.
  * Mỗi `every` giây một tia nhắm chỗ người độ kiếp đang đứng, báo `warn` giây rồi rơi ở đúng chỗ đó; rơi trong `steleR` mét quanh một bia chưa sáng thì bia đó sáng.
  */
-export interface TribDanLoi {
+interface TribDanLoi {
   ring: number;
   steleR: number;
   first: number;
@@ -201,7 +191,7 @@ export interface TribDanLoi {
  * Thiên lôi vẫn rơi mỗi `every` giây quanh người độ kiếp (`warn`, `r`, `pct`) và đánh cả hắn: hắn đứng trong `r` thì mất thế `stun` giây.
  * Tịnh Quang đỡ thay một đòn mỗi `shieldEvery` giây.
  */
-export interface TribNhatThuc {
+interface TribNhatThuc {
   boss: string;
   dist: number;
   smashEvery: number;
@@ -221,7 +211,7 @@ export interface TribNhatThuc {
  * mỗi cổng mang 1–3 vành khác nhau. Sau `ask` giây, đứng trong cổng cùng số vành với dấu giữa sân là đúng; sai hoặc không đứng cổng nào mất `pct` khí huyết tối đa.
  * Đúng thì hồi `heal` (phân số khí huyết tối đa). `rounds` vòng, vòng đầu sau `first` giây, nghỉ `rest` giây giữa các vòng. Server chọn đáp án; client chỉ đi lại.
  */
-export interface TribHoiDao {
+interface TribHoiDao {
   ring: number;
   gateR: number;
   rounds: number;
@@ -237,7 +227,7 @@ export interface TribHoiDao {
  * `seed` giây đầu chỉ là mầm (không hại), rồi lan từ `r0` tới `r1` trong `grow` giây, giữ `hold` giây rồi tan. Đứng trong bất kỳ âm vực nào đang lan, cứ `tick` giây
  * bị bào `dps` (phân số khí huyết tối đa mỗi giây) một lần: nhiều vực chồng nhau KHÔNG cộng dồn. Tối đa `max` vực sống cùng lúc.
  */
-export interface TribAmLan {
+interface TribAmLan {
   ring: number;
   keep: number;
   first: number;
@@ -256,7 +246,7 @@ export interface TribAmLan {
  * Dương Thực Kiếp, cơ chế `duong_dap` (TN-3): mỗi `every` giây một "đòn nhịp" nung cả sân, ủ `windup` giây rồi giáng `pct` khí huyết tối đa lên chủ kiếp (không né bằng chỗ đứng).
  * Dùng bất kỳ chiêu nào trong `win` giây cuối trước khi đòn giáng là phản đòn: đòn giảm `cut` (phân số) và hồi `heal` khí huyết tối đa. Dùng chiêu sớm hơn cửa sổ không tính.
  */
-export interface TribDuongDap {
+interface TribDuongDap {
   first: number;
   every: number;
   windup: number;
@@ -271,7 +261,7 @@ export interface TribDuongDap {
  * `rise` %/giây, nặng dần tới `riseEnd` ở cuối ải; chạm 100 là ải thất bại. Chỉ thao tác riêng của ải (khối cấu hình tương ứng) mới kéo thanh xuống.
  * Suy khí không phải sát thương: nó rút linh lực, khí huyết, tầm cảm ứng… theo tỉ lệ thanh.
  */
-export interface TribSuy {
+interface TribSuy {
   rest: number;
   /** Thanh lúc vào ải (0..100). */
   start: number;
@@ -285,7 +275,7 @@ export interface TribSuy {
 }
 
 /** Linh Lực Suy (`suy_linh`): một Linh Nhãn bán kính `r` hiện trên vòng `ring` quanh tâm ải, sau `life` giây (ngắn dần tới `lifeEnd`) thì dời chỗ. Đứng trong đó thanh giảm `cure` %/giây; linh lực bị rút `drain` × thanh mỗi giây (phần của linh lực tối đa). */
-export interface TribSuyLinh {
+interface TribSuyLinh {
   ring: number;
   r: number;
   life: number;
@@ -295,7 +285,7 @@ export interface TribSuyLinh {
 }
 
 /** Nhục Thân Suy (`suy_the`): mỗi `every` giây một tia Tôi Thể Lôi rơi cách người `dist` mét (bán kính `r`, báo `warn` giây). Đứng trong đó lúc rơi thì thanh giảm `cure`, mất `cost` khí huyết tối đa; khí huyết rỉ `bleed` × thanh mỗi giây. */
-export interface TribSuyThe {
+interface TribSuyThe {
   every: number;
   warn: number;
   r: number;
@@ -310,7 +300,7 @@ export interface TribSuyThe {
  * Server KHÔNG báo trước cung nào nổ; bấm ngưng thần (phím X) thì đợt đang chờ mới hiện vạch. Hồi chiêu ngưng thần dài dần theo thanh (`cd` → `cdEnd`).
  * Đứng cung yên lúc nổ: thanh giảm `cure`. Trúng (hoặc ra ngoài sân): thanh tăng `hurt`, mất `pct` khí huyết tối đa.
  */
-export interface TribSuyThuc {
+interface TribSuyThuc {
   sectors: number;
   safe: number;
   r: number;
@@ -327,7 +317,7 @@ export interface TribSuyThuc {
  * Thọ Nguyên Suy (`suy_tho`): `lamps` ngọn Thọ Đăng trên vòng `ring`. Mỗi `gust` giây (dày dần tới `gustEnd`) suy phong nhắm một ngọn đang cháy, báo `warn` giây rồi thổi tắt.
  * Đứng trong `r` mét quanh ngọn tắt liền `light` giây thì thắp lại. Mỗi ngọn tắt cộng `per` %/giây vào thanh; đủ mọi ngọn cháy thì thanh giảm `cure` %/giây. Tắt hết là thất bại.
  */
-export interface TribSuyTho {
+interface TribSuyTho {
   lamps: number;
   ring: number;
   r: number;
@@ -343,7 +333,7 @@ export interface TribSuyTho {
  * Đạo Tâm Suy (`suy_tam`): Tâm Ma Ảnh (bóng tâm ma, máu `hpFrac` × khí huyết chủ) quấy nhiễu. Nhịp `calm` giây tĩnh rồi `strike` giây phá vọng xoay vòng.
  * Lúc tĩnh mà ra tay trúng bóng: thanh tăng `hitBad`. Lúc phá vọng trúng bóng (một lần mỗi nhịp): thanh giảm `hitGood`; hết nhịp không trúng: tăng `miss`. Bị bóng đánh trúng: tăng `hurt`.
  */
-export interface TribSuyTam {
+interface TribSuyTam {
   calm: number;
   strike: number;
   hitBad: number;
@@ -354,14 +344,14 @@ export interface TribSuyTam {
 }
 
 /** Pháp tắc sơ ngộ (thưởng nội tại khi qua đủ Ngũ Suy): phần cộng thêm vào khí huyết, linh lực, công, thủ. */
-export interface TribLaw {
+interface TribLaw {
   hp: number;
   mp: number;
   atk: number;
   def: number;
 }
 
-export interface TribPhaseDef {
+interface TribPhaseDef {
   id: string;
   kind: TribPhaseKind;
   /** Giây kể từ lúc bắt đầu mà pha kết thúc (pha cuối = `duration`). */
@@ -401,7 +391,7 @@ export interface TribPhaseDef {
   mechanic?: string;
 }
 
-export interface TribDef {
+interface TribDef {
   id: TribId;
   /** Cấp đại viên mãn đứng trước kiếp, và cấp đạt được khi thành công. */
   from: number;
@@ -510,11 +500,3 @@ export function tribPhaseStart(def: TribDef, i: number): number {
   return i <= 0 ? 0 : at(def.phases, i - 1, 'phases').end;
 }
 
-/** Nhịp thực của pha tại `elapsed` (có `gapEnd` thì nội suy). */
-export function tribGapAt(def: TribDef, i: number, elapsed: number): number {
-  const p = at(def.phases, i, 'phases');
-  if (p.gapEnd === undefined) return p.gap;
-  const a = tribPhaseStart(def, i);
-  const t = Math.min(1, Math.max(0, (elapsed - a) / Math.max(1e-6, p.end - a)));
-  return p.gap + (p.gapEnd - p.gap) * t;
-}
