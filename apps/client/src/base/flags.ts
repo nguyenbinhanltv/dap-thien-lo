@@ -36,7 +36,7 @@ interface Flags {
   aura: boolean;
   /** `?mood=dawn|day|dusk|night` đổi thời điểm trong ngày (không lưu). */
   mood: 'dawn' | 'day' | 'dusk' | 'night' | null;
-  /** `?fxq=low|medium|high` ép chất lượng hiệu ứng (chuỗi thô, nơi dùng kiểm lại). */
+  /** `?fxq=low|medium|high` ép chất lượng hiệu ứng; `?fxq=aaa` = pilot VFX chất lượng AAA (timeline `<id>__aaa`, làm mềm theo độ sâu; mặc định tắt). Chuỗi thô, nơi dùng kiểm lại. */
   fxq: string | null;
   /** `?jog=<số>` ép tốc độ clip chạy v3 (chụp). */
   jog: number;
@@ -170,7 +170,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vfxwarm: { scope: 'diag', doc: '=0: tắt biên dịch trước VFX' },
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
   mood: { scope: 'diag', doc: 'dawn|day|dusk|night' },
-  fxq: { scope: 'diag', doc: 'low|medium|high' },
+  fxq: { scope: 'diag', doc: 'low|medium|high; =aaa pilot VFX chất lượng AAA (Kiếm tu, Lôi tu): timeline <id>__aaa + làm mềm theo độ sâu; docs/handbook/vfx-forge.md' },
   jog: { scope: 'test', doc: 'tốc độ clip chạy v3' },
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
