@@ -783,6 +783,7 @@
   left: 0;
   right: 0;
   top: 30%;
+  z-index: 2; /* trên biểu ngữ đợt (z-index 1): tranh cut-in không bị chữ "Đợt" còn sót đè lên */
   pointer-events: none;
   opacity: 0;
   --cutin-sec: 1.8s;
