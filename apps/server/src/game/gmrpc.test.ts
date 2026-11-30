@@ -4,13 +4,13 @@ import { groundAt, GM_LIST_KINDS, GM_LIST_MAX, GM_MAX_ARG_LEN, GM_MAX_ARGS, S, t
 // Kênh GM có cấu trúc (C.GM → S.GM): chạy lệnh có kết quả thành công/lỗi + dữ liệu, trạng thái, danh sách có lọc; chỉ tài khoản thử; yêu cầu hỏng không đụng trạng thái.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
 });
@@ -20,7 +20,7 @@ const Z = 2040;
 let nextAcc = 97500;
 
 function setup(dev = true, levelId = 'van_lam') {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'test',
     spawn: { x: X, z: Z },

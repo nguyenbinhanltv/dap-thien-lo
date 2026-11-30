@@ -1,4 +1,4 @@
-// Nền chung của mọi room game (R-7): xác thực vé, giữ chỗ, vòng đời, cầu nối GameSim ↔ client; helper dùng chung.
+// Nền chung của mọi room game (R-7): xác thực vé, giữ chỗ, vòng đời, cầu nối SandboxSim ↔ client; helper dùng chung.
 import { type Client, Room, ServerError } from 'colyseus';
 import { installViewPatchFix } from '../viewSerializer';
 import { StateView } from '@colyseus/schema';
@@ -22,7 +22,7 @@ import { config } from '../config';
 import { Character } from '../game/character';
 import { MarkerSystem } from '../game/marker';
 import { practiceEnd } from '../game/practice';
-import { GameSim } from '../game/sim';
+import { SandboxSim } from '../game/sim';
 import type { MonEnt, PlayerEnt, SimHost, SimOptions } from '../game/entities';
 import { WorldState } from '../state';
 import { readTestFlags, testAccess } from '../testflags';
@@ -94,7 +94,7 @@ function uncorkAll(socks: Corkable[]): void {
 }
 
 export abstract class GameRoom extends Room<WorldState> implements SimHost {
-  sim!: GameSim;
+  sim!: SandboxSim;
   markers!: MarkerSystem;
   /** Vùng quan tâm của từng client (chỉ nhận state quái/người trong tầm). */
   aoi!: Aoi;
@@ -103,7 +103,7 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
   override onCreate(options: unknown): void {
     this.maxClients = config.maxClients;
     this.setState(new WorldState());
-    this.sim = new GameSim(this.state, this, this.simOptions(options));
+    this.sim = new SandboxSim(this.state, this, this.simOptions(options));
     this.setPatchRate(50);
     this.aoi = new Aoi(this.sim);
     let aoiAt = 0;

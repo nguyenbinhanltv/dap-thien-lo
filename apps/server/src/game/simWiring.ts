@@ -1,5 +1,5 @@
-// Nối các hệ của GameSim (Đợt E): mỗi hàm dựng giao diện hẹp `*Ctx` (hoặc tham số dựng) cho một `*System`, chỉ chuyển từ s.ts.
-// Thành viên private của GameSim đi qua `SimPrivates` (cầu nối `px` do lớp tự dựng), phần public qua `s`.
+// Nối các hệ của SandboxSim (Đợt E): mỗi hàm dựng giao diện hẹp `*Ctx` (hoặc tham số dựng) cho một `*System`, chỉ chuyển từ s.ts.
+// Thành viên private của SandboxSim đi qua `SimPrivates` (cầu nối `px` do lớp tự dựng), phần public qua `s`.
 import {
   blockedAt,
   standingY,
@@ -33,9 +33,9 @@ import { MirrorSystem } from './mirror';
 import { InventorySystem } from './inventory';
 import { UpgradeSystem } from './upgrade';
 import { type HitTier } from '@dtl/shared';
-import type { GameSim } from './sim';
+import type { SandboxSim } from './sim';
 
-/** Thành viên private của `GameSim` mà các hàm nối hệ cần dùng; do lớp tự dựng (`px`). */
+/** Thành viên private của `SandboxSim` mà các hàm nối hệ cần dùng; do lớp tự dựng (`px`). */
 export interface SimPrivates {
   readonly ecoSys: EconomySystem;
   readonly monSys: MonsterSystem;
@@ -90,7 +90,7 @@ export interface SimPrivates {
   heal(p: PlayerEnt): void;
 }
 
-export function wireMonSkills(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof MonSkills>[0] {
+export function wireMonSkills(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof MonSkills>[0] {
   return {
     now: () => s.now,
     mon: (id) => s.monById.get(id),
@@ -123,7 +123,7 @@ export function wireMonSkills(s: GameSim, priv: SimPrivates): ConstructorParamet
   };
 }
 
-export function wireZones(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof MonZones>[0] {
+export function wireZones(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof MonZones>[0] {
   return {
     now: () => s.now,
     players: () => s.players.values(),
@@ -164,7 +164,7 @@ export function wireZones(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireCamps(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof CampSystem>[0] {
+export function wireCamps(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof CampSystem>[0] {
   return {
     now: () => s.now,
     spawn: (monId, level, x, z, sp) => {
@@ -186,7 +186,7 @@ export function wireCamps(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
+export function wireEcoSys(s: SandboxSim, priv: SimPrivates): EconomyCtx {
   return {
     applyPillBuff: (p, def, potency) => priv.applyPillBuff(p, def, potency),
     canAssist: (p, o) => priv.canAssist(p, o),
@@ -217,7 +217,7 @@ export function wireEcoSys(s: GameSim, priv: SimPrivates): EconomyCtx {
   };
 }
 
-export function wireWardrobe(s: GameSim, priv: SimPrivates): WardrobeCtx {
+export function wireWardrobe(s: SandboxSim, priv: SimPrivates): WardrobeCtx {
   return {
     idem: (p, r) => priv.ecoSys.idem(p, r),
     isDead: (p) => priv.isDead(p),
@@ -228,7 +228,7 @@ export function wireWardrobe(s: GameSim, priv: SimPrivates): WardrobeCtx {
   };
 }
 
-export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
+export function wireMonSys(s: SandboxSim, priv: SimPrivates): MonsterCtx {
   return {
     get bolts() {
       return s.bolts;
@@ -300,7 +300,7 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
   };
 }
 
-export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
+export function wireCombat(s: SandboxSim, priv: SimPrivates): CombatCtx {
   return {
     get room() {
       return s.host;
@@ -343,7 +343,7 @@ export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
   };
 }
 
-export function wireArtSys(s: GameSim, priv: SimPrivates): ArtifactCtx {
+export function wireArtSys(s: SandboxSim, priv: SimPrivates): ArtifactCtx {
   return {
     get players() {
       return s.players;
@@ -372,7 +372,7 @@ export function wireArtSys(s: GameSim, priv: SimPrivates): ArtifactCtx {
   };
 }
 
-export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
+export function wireDeathSys(s: SandboxSim, priv: SimPrivates): DeathCtx {
   return {
     hitReact: (p, tier, fx, fz) => priv.plSys.hitReact(p, tier, fx, fz),
     abortStrike: (p, refund, notify) => priv.abortStrike(p, refund, notify),
@@ -408,7 +408,7 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
   };
 }
 
-export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
+export function wirePlSys(s: SandboxSim, priv: SimPrivates): PlayerCtx {
   return {
     cancelCast: (p) => priv.cancelCast(p),
     get combat() {
@@ -447,7 +447,7 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
   };
 }
 
-export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof GmSystem>[0] {
+export function wireGmSys(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof GmSystem>[0] {
   return {
     level: () => s.level,
     monsters: () => s.monsters,
@@ -471,7 +471,7 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
   };
 }
 
-export function wireMirror(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof MirrorSystem>[0] {
+export function wireMirror(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof MirrorSystem>[0] {
   return {
     now: () => s.now,
     players: () => s.players.values(),
@@ -495,7 +495,7 @@ export function wireMirror(s: GameSim, priv: SimPrivates): ConstructorParameters
   };
 }
 
-export function wireInventory(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof InventorySystem>[0] {
+export function wireInventory(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof InventorySystem>[0] {
   return {
     now: () => s.now,
     isDead: (p) => priv.isDead(p),
@@ -504,7 +504,7 @@ export function wireInventory(s: GameSim, priv: SimPrivates): ConstructorParamet
   };
 }
 
-export function wireUpgrade(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof UpgradeSystem>[0] {
+export function wireUpgrade(s: SandboxSim, priv: SimPrivates): ConstructorParameters<typeof UpgradeSystem>[0] {
   return {
     now: () => s.now,
     isDead: (p) => priv.isDead(p),

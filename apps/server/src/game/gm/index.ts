@@ -1,5 +1,5 @@
-// Lệnh GM của tài khoản thử (`/gm …`, `?realm=`): tách từ GameSim (R-7), giữ nguyên hành vi.
-// Hệ con chỉ biết GameSim qua giao diện hẹp `GmCtx`; mọi đổi vật phẩm/tiền vẫn qua `Character.tx` (tx + idem + sổ cái).
+// Lệnh GM của tài khoản thử (`/gm …`, `?realm=`): tách từ SandboxSim (R-7), giữ nguyên hành vi.
+// Hệ con chỉ biết SandboxSim qua giao diện hẹp `GmCtx`; mọi đổi vật phẩm/tiền vẫn qua `Character.tx` (tx + idem + sổ cái).
 import {
   isRootId,
   ROOT_IDS,
@@ -84,7 +84,7 @@ const CAST_KINDS: readonly CastKind[] = [...CAST_BASE, ...MON_SKILLS];
 const CAST_LOOP_GAP = 1200;
 const CAST_HOLD = 600_000;
 
-/** Phần GameSim mà lệnh GM cần (giao diện hẹp, tránh import vòng lớp GameSim). */
+/** Phần SandboxSim mà lệnh GM cần (giao diện hẹp, tránh import vòng lớp SandboxSim). */
 interface GmCtx {
   level(): LevelDef;
   monsters(): readonly MonEnt[];

@@ -5,13 +5,13 @@ import { groundAt, type GmReply } from '@dtl/shared';
 // Bảng chạy tuần tự trên MỘT nhân vật (trạng thái nối tiếp: build trước rồi mới có công pháp cho res/branch).
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
 });
@@ -21,7 +21,7 @@ const Z = 2040;
 let nextAcc = 98500;
 
 function setup(levelId: string) {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'audit',
     spawn: { x: X, z: Z },

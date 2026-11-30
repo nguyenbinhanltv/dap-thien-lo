@@ -5,16 +5,16 @@ import { groundAt, S, type CdMsg } from '@dtl/shared';
 // VS-2b: chuỗi chiêu khai báo trong JSON (`chain.after`, `window`). Server mở/đóng cửa sổ và tính thưởng; client chỉ nhận hạn để sáng ô.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 let SKILL: typeof import('@dtl/content').SKILL;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, SKILL } = await import('@dtl/content'));
@@ -26,7 +26,7 @@ let nextAcc = 8000;
 
 function setup(method: string, level = 28) {
   const sent: { type: string; msg: unknown }[] = [];
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

@@ -30,12 +30,12 @@ const STRICT = process.argv.includes('--strict');
 let fake = Date.now();
 Date.now = () => fake;
 
-const { GameSim } = await import('../game/sim');
+const { SandboxSim } = await import('../game/sim');
 const { WorldState } = await import('../state');
 const { Character } = await import('../game/character');
 const { LEVELS: LV, MONSTERS } = await import('@dtl/content');
 const { LEASH } = await import('../game/combat/consts');
-type Sim = InstanceType<typeof GameSim>;
+type Sim = InstanceType<typeof SandboxSim>;
 type Mon = Sim['monsters'][number];
 type Ply = ReturnType<Sim['addPlayer']>;
 interface MonSysPriv {
@@ -58,7 +58,7 @@ function makeSim(levelId: string): { sim: Sim; p: Ply; sys: MonSysPriv } {
   const lv = LV[levelId];
   if (!lv) throw new Error(`--levels: không có level ${levelId}`);
   const spawn = lv.spawn ?? { x: 1024, z: 1024 };
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId,
     roomName: 'leash',
     spawn,

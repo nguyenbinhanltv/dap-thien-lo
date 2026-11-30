@@ -4,14 +4,14 @@ import { MS_ATTACK, MS_CHASE, MS_IDLE, MS_RETURN } from '@dtl/shared';
 // Quái bỏ đuổi rồi về nhà (phép thử `leash:check`): về tới nơi thì đứng yên, đầy máu; nhà sát vật cản cũng không được kẹt ở trạng thái "đang về".
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
@@ -23,7 +23,7 @@ let acc = 98000;
 
 /** Kéo một con sói có nhà ở (hx, hz) chạy 14 giây về phía đông rồi đứng yên; trả về trạng thái sau tối đa 60 giây. */
 function pull(hx: number, hz: number) {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: hx, z: hz },

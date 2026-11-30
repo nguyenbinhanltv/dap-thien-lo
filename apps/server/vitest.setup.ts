@@ -11,5 +11,5 @@ import { hitReactCfg } from './src/game/hitreactCfg';
 hitReactCfg.enabled = false;
 
 // Level thử cho test cơ chế (X3): thay dữ liệu `van_lam` bằng bản không quái/bãi/cổng (id và NPC giữ nguyên để test cửa hàng, rèn, đổi công pháp
-// còn chạy). Server không còn room thế giới; level này chỉ tồn tại để dựng `GameSim` trong test.
+// còn chạy). Server không còn room thế giới; level này chỉ tồn tại để dựng `SandboxSim` trong test.
 Object.assign(LEVELS['van_lam']!, { spawns: [], camps: [], portals: [], nodes: [] });

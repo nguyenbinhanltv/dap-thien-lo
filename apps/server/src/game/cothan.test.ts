@@ -5,9 +5,9 @@ import { groundAt } from '@dtl/shared';
 // Cổ Thần (TN-5): lĩnh ngộ từ Thể tu, thang sao (rèn bằng Cổ Huyết Tinh + linh thạch), chiêu đòi sao, Cổ huyết, thưởng sao.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
@@ -17,7 +17,7 @@ let STARS: typeof import('@dtl/content').STARS;
 let sqlite: typeof import('../db').sqlite;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, NPC, PATH, STARS } = await import('@dtl/content'));
@@ -31,7 +31,7 @@ const THE = 'bat_dong_kim_than';
 let nextAcc = 16000;
 
 function setup(level = 32) {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

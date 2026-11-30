@@ -16,9 +16,9 @@ import {
 // Chân Cảnh S1: đẩy lùi / khựng / ngã do server quyết, kiểm va chạm; thủ lĩnh chống khựng nhẹ.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 let hitReactCfg: typeof import('./hitreactCfg').hitReactCfg;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let PlayerS: typeof import('../state').PlayerS;
 let MONSTER: typeof import('@dtl/content').MONSTER;
@@ -26,7 +26,7 @@ let MONSTER: typeof import('@dtl/content').MONSTER;
 beforeAll(async () => {
   ({ hitReactCfg } = await import('./hitreactCfg'));
   hitReactCfg.enabled = true;
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState, PlayerS } = await import('../state'));
   ({ MONSTER } = await import('@dtl/content'));
 });
@@ -55,7 +55,7 @@ function flatSpot(n: number): [number, number] {
 let slot = 0;
 function setup(monId = 'mon_soi_xam', wall = false) {
   const [X, Z] = flatSpot(slot++);
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

@@ -7,7 +7,7 @@ import { applyInvMsg, groundAt, INV_PAGE, INV_PAGES, INV_SIZE, S, type InvMsg, t
 
 process.env.DB_FILE = ':memory:';
 
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let openDb: typeof import('../db').openDb;
@@ -16,7 +16,7 @@ let sqlite: typeof import('../db').sqlite;
 let ITEM: typeof import('@dtl/content').ITEM;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ openDb, DATA_VERSION, sqlite } = await import('../db'));
@@ -29,7 +29,7 @@ const ORE = 'itm_thiet_tinh';
 
 function setup() {
   const sent: { type: string; msg: unknown }[] = [];
-  const sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: 2040, z: 2040 },

@@ -4,7 +4,7 @@
 
 import type { StateView } from '@colyseus/schema';
 import { aoiVisible } from '@dtl/shared';
-import type { GameSim } from './game/sim';
+import type { SandboxSim } from './game/sim';
 import type { PlayerEnt } from './game/entities';
 import type { MonS, PlayerS } from './state';
 
@@ -20,7 +20,7 @@ export class Aoi {
   private monSum = 0;
   private plrSum = 0;
 
-  constructor(private sim: GameSim) {}
+  constructor(private sim: SandboxSim) {}
 
   /** Dựng view cho người vừa vào: chỉ thấy mình, cho tới lần cập nhật kế. */
   attach(view: StateView, own: PlayerS): void {

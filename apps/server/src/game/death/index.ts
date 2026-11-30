@@ -27,7 +27,7 @@ const EVADE_FX_GAP_MS = 400;
 import { MirrorSystem, wardMul } from '../mirror';
 
 import { at, COTHAN_METHOD, monsterHitTier, sanitizeStars, starBonus, tierRank, type HitTier } from '@dtl/shared';
-/** Phần GameSim mà hệ chết/hồi sinh cần. */
+/** Phần SandboxSim mà hệ chết/hồi sinh cần. */
 export interface DeathCtx {
   /** Chân Cảnh S1: khựng/đẩy lùi người chơi trúng đòn của quái ở (fromX, fromZ). */
   hitReact(p: PlayerEnt, tier: HitTier, fromX: number, fromZ: number): void;

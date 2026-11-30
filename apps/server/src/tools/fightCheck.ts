@@ -71,7 +71,7 @@ const NOSTANCE = process.argv.includes('--nostance');
 let fake = Date.now();
 Date.now = () => fake;
 
-const { GameSim } = await import('../game/sim');
+const { SandboxSim } = await import('../game/sim');
 const { WorldState } = await import('../state');
 const { Character } = await import('../game/character');
 const { grantPathOf } = await import('../game/method');
@@ -81,7 +81,7 @@ const { MAX_LEVEL } = await import('@dtl/shared');
 for (const lv of LEVELS) if (!(lv >= 1 && lv <= MAX_LEVEL)) throw new Error(`--levels: cấp ${lv} ngoài 1–${MAX_LEVEL}`);
 if (FORCE_MON && (!MONSTER.get(FORCE_MON) || MONSTER.get(FORCE_MON)!.boss || MONSTER.get(FORCE_MON)!.elite))
   throw new Error(`--mon: ${FORCE_MON} không phải quái thường`);
-type Sim = InstanceType<typeof GameSim>;
+type Sim = InstanceType<typeof SandboxSim>;
 
 const X = 2040;
 const Z = 2040;
@@ -163,7 +163,7 @@ interface Result {
 
 function fightOnce(level: number, method: string | undefined): Result {
   const host = { broadcast: () => undefined };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'fight',
     spawn: { x: X, z: Z },

@@ -4,15 +4,15 @@ import { ARTIFACT_MAX_LEVEL, BONDED_ARTIFACT_ID, bondedLevel, groundAt } from '@
 // Bản mệnh pháp bảo Ngưng Đan Lô (E2-E): tự có từ Kết Đan, cấp theo cấp của chủ, hồi khí huyết, không đụng túi/tiền.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let ARTIFACT: typeof import('@dtl/content').ARTIFACT;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ ARTIFACT } = await import('@dtl/content'));
@@ -31,7 +31,7 @@ interface Sent {
 function setup(level = 20) {
   const sent: Sent[] = [];
   const host = { broadcast: () => {} };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

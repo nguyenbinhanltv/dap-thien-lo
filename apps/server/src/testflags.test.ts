@@ -97,19 +97,19 @@ describe('quyền tham số kiểm thử', () => {
 });
 
 describe('god và tp <địa điểm> trong sim', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let PlayerS: typeof import('./state').PlayerS;
   let PLACE: typeof import('@dtl/content/places').PLACE;
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState, PlayerS } = await import('./state'));
     ({ PLACE } = await import('@dtl/content/places'));
   });
 
   function setup(dev: boolean, levelId = 'van_lam') {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
@@ -183,12 +183,12 @@ describe('god và tp <địa điểm> trong sim', () => {
 });
 
 describe('?realm, /gm realm với nhân vật thật', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let Character: typeof import('./game/character').Character;
   let sqlite: typeof import('./db').sqlite;
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState } = await import('./state'));
     ({ Character } = await import('./game/character'));
     ({ sqlite } = await import('./db'));
@@ -197,7 +197,7 @@ describe('?realm, /gm realm với nhân vật thật', () => {
   let n = 0;
   function join(dev: boolean, levelId = 'van_lam') {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
@@ -246,7 +246,7 @@ describe('?realm, /gm realm với nhân vật thật', () => {
 
 // GM-TEST: lệnh thử đồ/kỹ năng/trang phục/quái chỉ chạy với tài khoản thử; mọi thay đổi vật phẩm đi qua tx + sổ cái.
 describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find, spawn, bag', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let Character: typeof import('./game/character').Character;
   let sqlite: typeof import('./db').sqlite;
@@ -254,7 +254,7 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
   let content: typeof import('@dtl/content');
   let tools: typeof import('./game/gm/tools');
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState } = await import('./state'));
     ({ Character } = await import('./game/character'));
     ({ sqlite } = await import('./db'));
@@ -266,7 +266,7 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
   let n = 0;
   function join(dev: boolean) {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId: 'van_lam',
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
