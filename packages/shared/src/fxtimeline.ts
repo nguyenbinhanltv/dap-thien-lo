@@ -993,7 +993,7 @@ export function validateFxTimeline(tl: FxTimeline, skillExists: (id: string) => 
   for (const c of combos) {
     for (const v of vars) {
       const ev = fxEventsFor(tl, c, v);
-      if (fxDrawCount(ev) > 12) errs.push(`${p}: ${fxDrawCount(ev)} draw > 12 (đòn ${c}${v ? ', biến thức ' + v : ''})`);
+      if (fxDrawCount(ev) > (tl.skill.endsWith('__aaa') ? 20 : 12)) errs.push(`${p}: ${fxDrawCount(ev)} draw > ${tl.skill.endsWith('__aaa') ? 20 : 12} (đòn ${c}${v ? ', biến thức ' + v : ''})`);
       if (fxParticleCount(ev) > 1500) errs.push(`${p}: ${fxParticleCount(ev)} hạt > 1500 (đòn ${c}${v ? ', biến thức ' + v : ''})`);
     }
   }
