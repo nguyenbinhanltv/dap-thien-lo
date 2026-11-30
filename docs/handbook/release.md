@@ -1,0 +1,108 @@
+# Phát hành cho nhóm bạn (P8 / G5)
+
+Trang vận hành: đưa game idle lên một VPS, mời bạn bè, sao lưu và cập nhật. Đo đạc ngày 2026-11-30 ở cuối trang. **Chưa có gì được deploy**; mọi bước dưới đây do người dùng chạy (VPS, tên miền, Google Client ID đều cần tài khoản của người dùng).
+
+## 1. Người dùng cần chuẩn bị
+
+| Việc | Ghi chú |
+| --- | --- |
+| VPS Linux nhỏ (1–2 vCPU, 1–2 GB RAM đủ: 100 bot idle chỉ tốn ~190 MB RSS, CPU ~6%) | Node.js 24, pnpm 10, một reverse proxy có HTTPS (Caddy/nginx) |
+| Tên miền + HTTPS | Đăng nhập Google và WebSocket `wss://` bắt buộc HTTPS |
+| Google OAuth Client ID (Web application) | Console Google Cloud → Credentials; thêm `https://<miền>` vào Authorized JavaScript origins. Không cần client secret (server chỉ kiểm ID token) |
+| Danh sách email Google của bạn bè | Thêm bằng `pnpm invite add a@gmail.com b@gmail.com` |
+| Bucket R2 + `VITE_ASSET_BASE` | Asset nhị phân (GLB/KTX2/webp/âm thanh) nằm trên R2, không có trong bản build |
+| Nơi chép sao lưu ra ngoài máy | `rclone`/`scp` tới nơi khác VPS |
+| Quyết định đường vào idle | Xem mục 5 |
+
+## 2. Dựng bản build
+
+```
+pnpm install --frozen-lockfile
+pnpm assets:pull                 # chỉ khi cần file nhị phân để build cục bộ; bản phát hành đọc từ R2
+VITE_GOOGLE_CLIENT_ID=<client id> VITE_ASSET_BASE=https://<cdn> pnpm build
+```
+
+`pnpm build` ghi `apps/client/dist`; server tự phục vụ thư mục này (cùng cổng với WebSocket), nên chỉ cần một tiến trình. Kích thước (2026-11-30): JS/CSS 6,8 MB thô → **1,28 MB brotli / 1,62 MB gzip**; chunk chính `index-*.js` 4,6 MB → 1,1 MB. Server nén theo `Accept-Encoding` (br ưu tiên), có `ETag`/304; chỉ file có băm trong tên mới `immutable` 1 năm, `index.html` và manifest không băm là `no-cache` (nên cập nhật bản mới không bị kẹt cache).
+
+## 3. Chạy server (production)
+
+Tạo `apps/server/.env.local` (xem `apps/server/.env.example`):
+
+```
+NODE_ENV=production
+PORT=2567
+GOOGLE_CLIENT_ID=<client id>
+TRUST_PROXY=1                 # chỉ khi đứng sau reverse proxy của mình
+DB_FILE=<đường dẫn DB> # ngoài thư mục repo để git pull không đụng
+IDLE_PVP_SECRET=<chuỗi ngẫu nhiên dài, giữ cố định>
+```
+
+- **`IDLE_PVP_SECRET` nên đặt**: không đặt thì khóa dựng seed trận Luận Đạo sinh ngẫu nhiên mỗi lần khởi động, trận cũ không dựng lại được sau khi khởi động lại.
+- **Không bao giờ bật** `AUTH_DEV_BYPASS`, `IDLE_DEV_GM`, `OPEN_INVITE`, `RATE_LIMIT_EXEMPT`. Server đã tự tắt `AUTH_DEV_BYPASS`/`IDLE_DEV_GM` khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID` (test: `apps/server/src/releaseGuards.test.ts`), nhưng đừng dựa vào đó.
+- Chạy: `pnpm start` (= `tsx src/index.ts`). Dùng systemd (`Restart=always`) hoặc pm2 để tự dựng lại.
+- Reverse proxy chuyển cả HTTP lẫn WebSocket (`Upgrade`) tới `127.0.0.1:2567`. Với Caddy: `reverse_proxy 127.0.0.1:2567`.
+- `GET /health` trả JSON: `online`, `idle.{sessions,farming,battles,avgBattleMs,pump.{p95,max}}`, `proc.{rssMB,heapMB,cpuPct}`. Dùng cho giám sát (uptime check). `cpuPct` là trung bình từ lần gọi `/health` trước, nên tự gọi bằng cron sẽ làm số này lệch.
+- Giới hạn: POST `/matchmake` và bắt tay WebSocket theo IP (burst 40, 20/phút; `RATE_LIMIT_*`); mỗi client idle 20 tin dồn + 8 tin/giây, 30 tin hỏng thì bị ngắt. Một nhân vật chỉ giữ một phiên (đăng nhập đôi thì phiên cũ bị đá, mã 4002).
+
+## 4. Mời bạn bè (đăng nhập Google)
+
+Luồng: client lấy ID token Google → server `verifyIdToken` (đúng audience, `email_verified`) → email (chữ thường) phải nằm trong bảng `invites` (trừ khi `OPEN_INVITE=1`). Không có token Google hợp lệ thì không dựng được room (xác thực ở `static onAuth`).
+
+```
+pnpm invite add ban1@gmail.com ban2@gmail.com
+pnpm invite list
+pnpm invite remove ban1@gmail.com
+```
+
+Chạy với cùng `DB_FILE` của server (đặt biến môi trường khi gọi). Người chưa được mời gặp lỗi `not_invited`.
+
+## 5. Đường vào idle (đề xuất, chưa đổi)
+
+Hiện idle sau cờ `?game=idle` (mặc định tắt, đã chốt chưa đổi mặc định). Bạn bè phải gõ `https://<miền>/?game=idle`. Đề xuất, cần người dùng duyệt trước khi làm:
+
+1. **Cờ build** (khuyến nghị): `VITE_DEFAULT_GAME=idle` lúc `pnpm build`; ở `apps/client/src/base/flags.ts` đổi `gameIdle: q.get('game') === 'idle'` thành `(q.get('game') ?? import.meta.env.VITE_DEFAULT_GAME) === 'idle'` (`?game=old` hoặc tương tự ép về game cũ để QA). Dev vẫn mặc định tắt vì biến không đặt. Không ảnh hưởng người dùng đang chạy `pnpm dev`.
+2. Trang chuyển hướng ở reverse proxy: `/` → `/?game=idle`. Không đụng code, nhưng người dùng vẫn thấy query.
+3. Sau G3, gỡ cờ và để idle là mặc định (đợt X).
+
+## 6. Sao lưu và khôi phục
+
+DB là SQLite (WAL) ở `DB_FILE` (dưới đây `$DTL_DB` là đường dẫn đó); sổ cái (`ledger`) nằm cùng DB.
+
+```
+pnpm db:backup --db $DTL_DB --dir /var/backups/dtl --keep 14
+```
+
+Dùng `VACUUM INTO` (nhất quán khi server đang chạy), kiểm `integrity_check`, đặt tên `game.<UTC YYYYMMDD-HHMMSS>.db`, xóa bản cũ quá `--keep`. Cron (mỗi 6 giờ, rồi chép ra ngoài máy):
+
+```
+0 */6 * * *  cd /srv/dtl && pnpm db:backup --db $DTL_DB --dir /var/backups/dtl --keep 28 && rclone copy /var/backups/dtl remote:dtl-backups
+```
+
+**Khôi phục:** tắt server → chép bản sao lưu đè `DB_FILE` (xóa `game.db-wal` và `game.db-shm` nếu còn) → `DB_FILE=… pnpm ledger:check` phải in "Sổ cái khớp" → bật server. Nên thử khôi phục vào máy khác một lần trước khi cần thật.
+
+`pnpm ledger:check` (đặt `DB_FILE`) chạy được bất cứ lúc nào, kể cả khi server mở; nên chạy sau mỗi lần cập nhật lớn.
+
+## 7. Cập nhật phiên bản
+
+1. `git pull` (hoặc `git fetch && git merge --ff-only origin/main`).
+2. `pnpm install --frozen-lockfile`.
+3. `pnpm db:backup …` trước (schema có migration cộng thêm khi khởi động).
+4. `pnpm build` (cùng `VITE_*` như lần trước).
+5. Khởi động lại tiến trình server (người chơi tự nối lại; phiên idle được lưu theo từng lần commit, trận đang cày không mất tiền thưởng đã trao).
+6. `curl https://<miền>/health` và vào thử bằng một tài khoản bạn bè.
+
+Reset tiến trình (chỉ khi cố ý): `pnpm idle:reset --db <file> [--apply]` (mặc định chạy thử, có sao lưu trước).
+
+## 8. Kết quả kiểm tra trước phát hành (2026-11-30)
+
+**Tải 100 bot idle** (`pnpm bots --idle --gm-idle --count 100 --duration 300`, máy dev, SQLite thật): 100/100 vào, 2622 trận. Bơm trận (500 ms/nhịp) p95 14 ms, đỉnh 445 ms một lần khi cả 100 bot bắt đầu cày cùng lúc; RSS 150 → 188 MB, CPU ~4–8%, 0,2–1,1 KB/s mỗi bot. Độ trễ phản hồi p50 1–4 ms, p95 ≤ 11 ms (riêng lúc vào ồ ạt `farm.start` p95 128 ms, `gm` 76 ms; đỉnh hiếm ~600 ms trùng nhịp đỉnh của bơm). `pnpm ledger:check`: 106 nhân vật, 6461 dòng sổ cái, khớp. Bot chủ yếu bấm các tin bị từ chối hợp lệ (`locked`/`gate`) ở Ải Chủ, rèn, Luận Đạo: tuy vậy mọi đường tin đều chạy qua `parseIdleMsg` + token bucket; đường thưởng thật (cày, Tháp) có sổ cái.
+
+**Trình duyệt** (`cd tools/perf && pnpm exec tsx src/idlebrowsers.ts --url http://localhost:2567 [--query renderer=webgl2]`; Playwright Chromium, Firefox, WebKit 26.6 thay Safari): cả ba vào được shell idle, chọn hướng tu, HUD trận, 5 tab (Nâng cấp, Trang bị, Luyện Bảo, Thí Luyện, Luận Đạo), ảnh đúng. Máy không GPU nên cả ba tự lùi **WebGL2**; ép `?renderer=webgl2` cũng đạt. Lỗi duy nhất: WebKit in `Wrong protocol for WebSocket '[object Object]'` — colyseus.js thử `new WebSocket(url, {headers})` trước rồi lùi sang kiểu trình duyệt; kết nối vẫn thành công, vô hại (lỗi nằm ở thư viện, không sửa). Chưa thử Safari thật/iOS (không có thiết bị).
+
+**Bảo mật đã soát:** Google token (audience, `email_verified`, danh sách mời) và chốt chặn production có test; idle: reqId tăng dần + cửa sổ (chống phát lại), `parseIdleMsg`, token bucket; `/matchmake`+WS rate limit theo IP; `loot.json` không lọt bundle (`no-server-data.test.ts`, và grep `dist`). Dữ liệu idle (Ải, Ải Chủ `chance: 1`, Đồ Phổ) có trong bundle client chủ đích vì UI hiển thị; không phải bảng rơi ngẫu nhiên.
+
+## 9. Việc còn mở
+
+- Người dùng: VPS, tên miền/HTTPS, Google Client ID, email mời, R2/`VITE_ASSET_BASE`, nơi sao lưu ngoài máy, quyết định mục 5.
+- Chưa đo ở mạng thật (độ trễ ở ngoài loopback), chưa đo tải client thật (GPU), chưa thử Safari thật.
+- Giám sát: chưa có cảnh báo; tối thiểu dùng uptime check gọi `/health`.
