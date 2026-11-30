@@ -14,7 +14,6 @@ import {
   PF_DEAD,
   PF_MEDITATING,
   SECT,
-  ROOM_WORLD,
   S,
   type TransferMsg,
   type SkillDef,
@@ -78,7 +77,6 @@ import type { LacKiemGround } from './world/lacKiemGround';
 import type { LacKiemBirds } from './world/lacKiemBirds';
 import type { LacKiemScenes } from './world/lacKiemScenes';
 import type { LacKiemFar } from './world/lacKiemFar';
-import type { DoKiepArt } from './world/doKiepArt';
 import type { LacKiemSkyScene } from './world/lacKiemSky';
 import { PostPipeline, postParams } from '../render/post';
 import { INK_TUNE } from './character/inkHull';
@@ -147,6 +145,7 @@ import { debugAllowed, readTestParams } from './core/testParams';
 import { CharPreview } from './camera/charPreview';
 import { IsoRig } from './camera/isoRig';
 import { currentSearch, FLAGS } from '../base/flags';
+import { idleFrameGate } from './idle/frameCap';
 import { VistaRig } from './camera/vista';
 import { BurrowFx } from './fx/burrowFx';
 import { installVfxLab } from './debug/vfxLab';
@@ -312,7 +311,6 @@ export class Game {
   /** Cây thẻ alpha thay cây Tripo ở Lạc Kiếm (MAP-1 bản B). */
   cardForest: CardForest | null = null;
   lacKiemFar: LacKiemFar | null = null;
-  doKiepArt: DoKiepArt | null = null;
   /** Bướm trang trí (DV-C): một InstancedMesh, chỉ ở level ngoài trời có khai báo. `?bf=0` tắt để so ảnh/số đo. */
   butterflies: Butterflies | null = null;
   /** Hero light (C1): tổ đội đã dựng thành tập sid (so tham chiếu để biết khi nào đổi). */
@@ -664,7 +662,8 @@ export class Game {
     } catch (e) {
       engineLog.error(e);
       try {
-        const room = await Game.join(ROOM_WORLD);
+        const entry = entryRoom();
+        const room = await Game.join(entry.name, entry.extra);
         await Game.enter(room);
       } catch {
         set({ phase: 'error', error: t('ui.err.disconnected') });
@@ -728,6 +727,9 @@ export class Game {
     // Đổi preset lúc chạy làm pass cảnh đổi giữa có/không MRT bloom: phải tách cache shader theo đích (nodeCacheFix.ts).
     patchNodeCacheKey(this.renderer);
     patchDefaultTextureDestroy(this.renderer); // vá three r178: dispose texture chưa nạp không được destroy GPU texture 1×1 dùng chung (issue #692)
+    // KTX2Loader phải dò định dạng nén GPU TRƯỚC khi prop/kiến trúc đầu tiên được nạp: vào thẳng Sandbox thì level dựng ngay lúc khởi tạo,
+    // không có `loadSectModel` (cũng gọi attach) chạy trước như khi đi qua bản đồ thế giới, và texture KTX2 của prop báo 'Couldn't load texture'.
+    await assets.attach(this.renderer);
     mark('rendererInit');
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -882,7 +884,11 @@ export class Game {
       mark('compile');
     }
     if (this.disposed) return;
-    this.renderer.setAnimationLoop(() => this.frame());
+    // game idle: trần FPS + Tiết kiệm pin (Thiết Lập); bỏ khung khi chưa tới nhịp. Game cũ không đổi.
+    this.renderer.setAnimationLoop((now: number) => {
+      if (FLAGS.gameIdle && !idleFrameGate(now)) return;
+      this.frame();
+    });
   }
 
   // ---------- level (E1-D) ----------
@@ -892,7 +898,7 @@ export class Game {
     return levelId();
   }
   /** Level của room lúc dựng lần đầu. */
-  initLevel = 'van_lam';
+  initLevel = 'dien_vo';
   levelSeq = 0;
   /** Các lớp đặc thù level (halo đèn…) đã dựng, để `unloadLevel` gỡ đúng. */
   levelObjs: THREE.Object3D[] = [];
@@ -1927,7 +1933,7 @@ export class Game {
       /* room đã đóng sẵn */
     }
     if (Game.current === this) Game.current = null;
-    setActiveLevel('van_lam');
+    setActiveLevel('dien_vo');
   }
 }
 

@@ -87,6 +87,8 @@ for (const id of ids) {
       !(e.type === 'decal' && ['crack', 'scorch', 'rune'].includes(e.tex)) &&
       !(e.type === 'particles' && e.tier === 1 && ((e.tone === 'rim' && e.kind === 'spark') || (e.kind === 'dust' && e.grav === 9) || (e.kind === 'spark' && e.grav === 1.5))),
   );
+  // Ép bảng màu theo công pháp của hướng (bảng mặc định theo người ra chiêu = Kiếm tu lam).
+  t.palette = 'liet_nhan_dao_kinh';
   const evs = SPEC[id]().flat();
   if (t.trigger === 'fx') for (const e of evs) e.t = Math.max(0, e.t);
   t.events.push(...evs);

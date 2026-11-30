@@ -4,9 +4,9 @@ import { C, groundAt, S } from '@dtl/shared';
 // Tủ ngoại trang (P4): mở khóa trong transaction, chọn dáng/nhuộm do server kiểm, chỉ đổi hiển thị không đổi chỉ số.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let sqlite: typeof import('../db').sqlite;
@@ -16,7 +16,7 @@ let ITEM: typeof import('@dtl/content').ITEM;
 let APPEARANCE: typeof import('@dtl/content').APPEARANCE;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite, migrateWardrobe, openDb } = await import('../db'));
@@ -35,7 +35,7 @@ const SWORD_B = 'itm_thanh_phong_kiem';
 function setup(g: 'm' | 'f' = 'm') {
   const said: { type: string; msg: unknown }[] = [];
   const host = { broadcast: () => undefined, broadcastExcept: () => undefined };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

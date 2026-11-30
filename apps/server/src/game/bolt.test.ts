@@ -17,14 +17,14 @@ import {
 // DB trong bộ nhớ: sim.ts kéo theo character.ts → db.ts.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let PlayerS: typeof import('../state').PlayerS;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState, PlayerS } = await import('../state'));
   ({ MONSTER } = await import('@dtl/content'));
 });
@@ -40,7 +40,7 @@ interface Sent {
 
 function setup() {
   const sent: Sent[] = [];
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

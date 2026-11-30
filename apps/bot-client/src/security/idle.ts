@@ -59,6 +59,8 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.FORGE, { slot: 'artifact', count: 1 }, 'bad_msg'],
     [IDLE_C.KM, { line: 'cong' }, 'linh_thach'],
     [IDLE_C.KM, { line: '__proto__' }, 'bad_msg'],
+    [IDLE_C.KM, { line: 'cong', count: 100000 }, 'bad_msg'],
+    [IDLE_C.KM, { line: 'cong', count: -2 }, 'bad_msg'],
     [IDLE_C.FARM_STOP, {}, 'no_farm'],
     [IDLE_C.GM, { cmd: 'gold', n: 999999 }, 'gm_off'],
     [IDLE_C.GM, { cmd: 'xoa_het', n: 1 }, 'bad_msg'],
@@ -67,6 +69,16 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'kiem_tu' }, 'same_path'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
+    [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }, 'ms_unreached'],
+    [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 7 }, 'ms_bad'],
+    [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 'gold' }, 'bad_msg'],
+    [IDLE_C.MILESTONE, { stage: 'khong_co', tier: 5 }, 'ms_bad'],
+    [IDLE_C.MILESTONE, { stage: 'ai_nk_2', tier: 5 }, 'locked'],
+    [IDLE_C.SCAN, { boss: 'ac_nk_1' }, 'not_done'],
+    [IDLE_C.SCAN, { boss: 'khong_co' }, 'locked'],
+    [IDLE_C.SCAN, { boss: { $ne: 1 } }, 'bad_msg'],
+    [IDLE_C.AUTO, { on: 'yes' }, 'bad_msg'],
+    [IDLE_C.SEEN, { what: 'gold' }, 'bad_msg'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 9, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }] }, 'bad_msg'],
   ];
   let paced = 0;
@@ -77,6 +89,7 @@ export async function runIdle(): Promise<void> {
   }
   const st1 = s.state();
   check('idle: ý định sai không đổi trạng thái', !!st1 && st1.linhThach === 0 && st1.tuVi === 0 && st1.farm === null);
+  check('idle: Tự Đẩy Tầng bật mặc định, không vé, tab khóa theo cấp/Ải Chủ', !!st1 && st1.autoPush === true && st1.tickets === 0 && st1.locks?.thienThu.open === false && st1.locks.baoCac.open === false && st1.badges?.milestone === 0, JSON.stringify(st1 && { a: st1.autoPush, k: st1.locks }));
 
   // 1b. Chọn hướng tu khi còn mới: được; đổi lại được; sau khi chơi thì khóa
   check('idle: nhân vật mới chưa khóa hướng tu', s.state()?.pathLocked === false);

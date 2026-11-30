@@ -29,3 +29,7 @@
 .cu-conds { display: flex; flex-wrap: wrap; gap: 2px; }
 .cu-rule-move { display: flex; flex-direction: column; gap: 4px; }
 .cu-act { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+@media (max-width: 700px), (pointer: coarse) {
+  .cu-grp summary { min-height: 44px; display: flex; align-items: center; }
+}

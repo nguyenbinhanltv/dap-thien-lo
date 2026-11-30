@@ -51,8 +51,8 @@ interface Circle {
 /** Vùng cấm đặt prop: lõi spawn quái (R30), vòng NPC (≥4 m), spawn người, cổng, đảo Hàn Giao, lõi Kiếm Trủng, node hái. */
 const KEEP_CLEAR: Circle[] = [
   // Tâm mỗi bãi quái (M-1): chừa 5 m để prop không nằm giữa chỗ đứng của cụm.
-  ...(LEVELS.van_lam!.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 5 })),
-  ...LEVELS.van_lam!.spawns.filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: 6 })),
+  ...(LEVELS.van_lam?.camps ?? []).map((c) => ({ x: c.x, z: c.z, r: 5 })),
+  ...(LEVELS.van_lam?.spawns ?? []).filter((sp) => sp.radius > 4).map((sp) => ({ x: sp.x, z: sp.z, r: 6 })),
   { x: 2048, z: 2030, r: 6 },
   { x: 2004, z: 2064, r: 6 },
   { x: 2092, z: 2064, r: 6 },
@@ -62,7 +62,7 @@ const KEEP_CLEAR: Circle[] = [
   { x: KIEM_TRUNG.x, z: KIEM_TRUNG.z, r: 28 },
   { x: DUNGEON_EXIT.x, z: DUNGEON_EXIT.z - 20, r: 14 },
   // Điểm hái thảo dược.
-  ...LEVELS.van_lam!.nodes.map((n) => ({ x: n.x, z: n.z, r: 8 })),
+  ...(LEVELS.van_lam?.nodes ?? []).map((n) => ({ x: n.x, z: n.z, r: 8 })),
 ];
 
 /** Lối đi: sân tông môn theo trục cổng–điện, sơn đạo dọc x=2048 (rộng 7,5 m, chừa thêm hai bên), đường xuống thung lũng, lối lên cổng bí cảnh. */

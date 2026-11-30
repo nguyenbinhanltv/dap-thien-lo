@@ -294,7 +294,7 @@ export default {
       quality: opt('--quality', 'high'),
       renderer: opt('--renderer', '') || undefined,
       viewport: view === '1080p' ? [1920, 1080] : [1280, 720],
-      query: { cam: 'iso', quiet: 1 },
+      query: { cam: 'iso', quiet: 1, dvt: 'dvroom' },
       extra: query,
       seenIntro: true,
       // `--panel 1`: kiểm tab Diễn Võ bằng cách BẤM NÚT THẬT, nên phải để giao diện hiện.
@@ -320,12 +320,9 @@ export default {
     if (crowd.length) {
       const out: unknown[] = [];
       for (const n of crowd) {
-        const key = 'crowd' + n;
-        await gm(pg, 'dvt ' + key);
-        await waitLevel(pg, 'dien_vo');
         const bots = new Bots(r.port);
         try {
-          const joined = await bots.start(n, 'dv' + n + 'b', ['--gm', 'dvt ' + key, '--crowd', '1300,985,7']);
+          const joined = await bots.start(n, 'dv' + n + 'b', ['--room-key', 'dvroom', '--crowd', '1300,985,7']);
           const others = () => pg.evaluate(() => (window.__game as unknown as { room: { state: { players: { size: number } } } }).room.state.players.size);
           const until = Date.now() + 60_000;
           while (Date.now() < until && (await others()) < n + 1) await sleep(500);
@@ -339,8 +336,6 @@ export default {
         } finally {
           await bots.stop();
         }
-        await gm(pg, 'dvt');
-        await waitLevel(pg, 'van_lam');
         await sleep(1500);
       }
       writeJson(r.out, `dienvo-crowd-${view}.json`, { view, query, crowd: out });
@@ -658,9 +653,6 @@ export default {
       await sleep(2000);
       const n2 = await mons();
       check('nút "Trả phòng về như mới" dọn quái', n2 === 0, `${n2} quái sống`);
-      await btn('Vào / rời Diễn Võ Trường').click();
-      await waitLevel(pg, 'van_lam');
-      check('nút "Vào / rời Diễn Võ Trường" đưa về bản đồ', true);
       writeJson(r.out, `dienvo-panel-${view}.json`, { view, checks });
       const bad = checks.filter((c) => !c.ok);
       console.log(bad.length ? `[shots:dienvo] ${bad.length} nút HỎNG` : `[shots:dienvo] ${checks.length}/${checks.length} mục của tab Diễn Võ đạt`);
@@ -780,8 +772,6 @@ export default {
           console.log(`  ${id.padEnd(34)} draw đỉnh ${String(r.drawMax).padStart(3)} (+${r.drawPlus})  khung TB ${r.frameMean} ms  p95 ${r.frameP95}  max ${r.frameMax}`);
         }
         await gm(pg, 'labreset', 1500);
-        await gm(pg, 'dvt');
-        await waitLevel(pg, 'van_lam');
         writeJson(r.out, `dienvo-fxperf-${view}.json`, { view, query, base: b, rows });
         return;
       }
@@ -959,8 +949,6 @@ export default {
         fxRows.splice(0, fxRows.length, ...merged);
       }
       await gm(pg, 'labreset', 1500);
-      await gm(pg, 'dvt');
-      await waitLevel(pg, 'van_lam');
       if (gate) {
         // Ngoại lệ có chủ đích (tools/vfx/soft-warn.json `keepSolid`): vạch báo giữ đặc để đọc vùng nguy hiểm; hỏng ở đây KHÔNG tính, chỉ in nhãn NGOẠI LỆ.
         const keep = keepSolidIds();
@@ -1106,8 +1094,6 @@ export default {
       rows.push({ id: sc.id, file, perf: await perfSample(pg), ink });
     }
     await gm(pg, 'labreset', 1500);
-    await gm(pg, 'dvt');
-    await waitLevel(pg, 'van_lam');
     const back = await pg.evaluate(() => window.__game!.info());
     console.log(`[shots:dienvo] backend ${back.backend}, preset ${opt('--quality', 'high')}`);
 

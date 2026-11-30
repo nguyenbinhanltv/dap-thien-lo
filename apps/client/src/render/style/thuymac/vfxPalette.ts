@@ -70,6 +70,9 @@ export function isEnemyKey(key: string | undefined): boolean {
   return !!key && /^(mon_|face_|hit_dich$|suy_|hk_|kc_)/.test(key);
 }
 
+/** Khóa bảng (công pháp) → họ nguyên tố ép tay khi suy từ hue của thân cho ra họ sai (Lôi tu thân lam điện → phải tím; Đao tu xám → thép). */
+const KEY_ELEMENT: Record<string, TmElement> = { cuu_tieu_loi_kinh: 'loi', liet_nhan_dao_kinh: 'kim' };
+
 const cache = new WeakMap<FxPalette, FxPalette>();
 /** Bảng Thủy Mặc của một bảng gốc. Hàm thuần, kết quả nhớ theo đối tượng gốc. Bảng quái: chỉ làm thân bớt chói, đỏ cảnh báo giữ nguyên. */
 export function thuymacPalette(p: FxPalette, key?: string): FxPalette {
@@ -82,7 +85,7 @@ export function thuymacPalette(p: FxPalette, key?: string): FxPalette {
     const body = darken(p.body, 0.4);
     out = { core: darken(p.body, 0.2), body, rim: darken(p.body, 0.28), accent: p.accent, shadow: TM.ink };
   } else {
-    const body = TM_ELEMENT[elementOfBody(p.body)];
+    const body = TM_ELEMENT[(key && KEY_ELEMENT[key]) || elementOfBody(p.body)];
     // Lõi/viền đều là bản đậm của thân: các tầng của timeline dùng `core` làm lớp nền đậm, `rim` làm nét ngoài; ngà sáng chìm vào giấy nên không dùng ở đây.
     out = { core: darken(body, 0.45), body, rim: darken(body, 0.68), accent: TM.gold, shadow: TM.ink };
   }

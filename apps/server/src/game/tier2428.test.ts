@@ -7,16 +7,16 @@ import { METHOD } from '@dtl/content';
 // lên tài nguyên/ấn, và cơ chế từng chiêu (thuấn di, giậm đất, xả tài nguyên, trận đặt lên đất). Đo sát thương bằng cách cộng nhiều nhát để bỏ dao động bạo kích.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
 type Mon = import('./entities').MonEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
@@ -31,7 +31,7 @@ const PATH_OF: Record<string, string> = { [DAO]: 'dao_tu', [CO]: 'co_tu', [CCK]:
 let nextAcc = 21000;
 
 function setup() {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

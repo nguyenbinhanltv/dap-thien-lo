@@ -9,10 +9,11 @@ import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
+import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
-import { setStageProbe } from '../../ui/idle/stageProbe';
+import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
@@ -112,6 +113,11 @@ export class IdleStage {
   private ghostAt = 0;
   /** Vận tốc thật (m/s, làm mượt) của nhân vật mình trên sân: đưa cho engine để chọn clip đi/chạy và nhịp bước. */
   private meSpeed = 0;
+  /** Bề rộng cột trang UI đang phủ giữa màn (px); 0 = không có trang (khung toàn cảnh). UI gọi `setPageColumn`. */
+  private pageColumnPx = 0;
+  /** Vùng cột trang che do UI khai báo (`setStageInset`); ưu tiên hơn `pageColumnPx`. */
+  private inset: StageInset | null = getStageInset();
+  private offInset = subscribeStageInset((r) => (this.inset = r));
   private meLast: { x: number; z: number } | null = null;
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây replay còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
@@ -157,10 +163,16 @@ export class IdleStage {
   dispose(): void {
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
+    this.offInset();
     this.ov.dispose();
     this.dropHeld();
     idleMusic.leave();
     this.eng.stage.querySelector('.dmg-layer')?.classList.remove('idle');
+  }
+
+  /** Trang UI mở/đóng: `px` = bề rộng cột trang ở giữa (mặc định 560 px), 0 hoặc `null` = đóng. Camera tự dãn khung ra hai dải bên (desktop) hoặc đẩy trận lên trên (≤ 700 px). */
+  setPageColumn(px: number | null = PAGE_COLUMN_PX): void {
+    this.pageColumnPx = px && px > 0 ? px : 0;
   }
 
   setSpeed(s: ReplaySpeed): void {
@@ -260,6 +272,9 @@ export class IdleStage {
       if (!e.visible || (!e.alive && e.deadFor > 0.4 && !this.isPlayer(e.idx))) continue;
       subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}) });
     }
+    const vw = this.eng.stage.clientWidth;
+    const vh = this.eng.stage.clientHeight;
+    this.director.setFrame(this.inset ? frameForInset(vw, vh, this.inset) : frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
     this.pose = this.director.update(dt, subs);
     this.updateBars();
   }

@@ -4,14 +4,14 @@ import { groundAt, MF_BROKEN, MF_CHANT, MF_STUN, MF_WEAK, MS_DEAD } from '@dtl/s
 // Lệnh GM của phòng thử (Diễn Võ Trường): đóng băng quái, khóa máu, ép trạng thái, chiêu không hồi. Server quyết định hết.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
@@ -22,7 +22,7 @@ const Z = 2040;
 let nextAcc = 93000;
 
 function setup(dev = true, levelId = 'van_lam') {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'test',
     spawn: { x: X, z: Z },

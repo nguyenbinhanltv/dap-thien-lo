@@ -64,27 +64,7 @@ for (const id of ['tat_dau_thanh_binh', 'hoa_co_vuong', 'co_trieu']) {
 }
 
 const SPEC = {
-  // ===== LÔI TU (tím-lam) =====
-  fx_basic_loi_tu: () => [...zig({ segs: 2, len: 2.4, wid: 0.5, angle: 26, step: 0.04, to: [0, 1.2, -0.4] }), coreFlash({ t: 0.1, offset: [0, 1.3, 0], scale: 0.8 }), splatter({ t: 0.1, n: 5, speed: 3, life: 0.28, size: 0.06 })],
-  // Lôi Ấn Kích (ký): niệm → tia sét zigzag cọ ký xuyên tới mục tiêu → loang tím + vẩy.
-  skl_loi_an_kich: () => [...cast(), ...zig({ segs: 4, len: 3.2, wid: 1.6, angle: 30, step: 0.06, to: [0, 1.2, -0.4] }), ...hit({ t: 0.22 }), inkBloom({ t: 0.24, r: 1.5, alpha: 0.4 }), standSprite('tm_splat', { t: 0.22, dur: 0.5, offset: [0, 1.1, 0], size: 2.2, alpha: 0.85, erodeFrom: 0.3 })],
-  // Phích Lịch: tia thẳng ngắn, dữ (tầm 12): một nét rộng quét về trước + loang dài.
-  skl_phich_lich: () => [...cast({ n: 8 }), ...bolt({ tex: 2, len: 6, wid: 1.8, t: 0, dur: 0.22, off: [0, 1.3, 0.6], to: [0, 1.3, 2], at: 'self', toAt: 'ahead' }), coreFlash({ t: 0.18, at: 'ahead', offset: [0, 1.2, 10], scale: 1.4 }), splatter({ t: 0.18, at: 'ahead', offset: [0, 1, 10], n: 12, speed: 5 }), goldFleck({ t: 0.18, at: 'ahead', offset: [0, 1.2, 10], n: 6 }), inkBloom({ t: 0.2, at: 'ahead', offset: [0, 0.05, 8], r: 2.4, alpha: 0.38 })],
-  // Lôi Phạt: một cột sét giáng từ trời (hai nét song song) + vòng giấy xé dưới đất.
-  skl_loi_phat: () => [...cast({ off: [0, 2.2, 0.2] }), ...sky({ t: 0, h: 12, len: 7, wid: 1.9, tex: 2, fall: 0.32 }), ...sky({ t: 0.03, x: 0.4, h: 12, len: 6, wid: 0.9, tex: 6, fall: 0.3, tone: 'shadow' }), groundSprite('tm_tear', { t: 0.3, dur: 0.9, size: 3.6, alpha: 0.5 }), splatter({ t: 0.3, n: 16, speed: 6 }), goldFleck({ t: 0.3, n: 8, speed: 4 })],
-  // Lôi Hải: biển sét — loang tím trải cả vùng, 7 nét sét lần lượt giáng.
-  skl_loi_hai: () => [...cast({ n: 12, off: [0, 2, 0.2] }), inkBloom({ t: -0.1, at: 'area', offset: [0, 0.3, 0], r: 0.3, alpha: 0.3, fit: 'area', dur: 1.1 }), ...rain(7, 5, 0.05, 0.06), splatter({ t: 0.4, at: 'area', offset: [0, 0.6, 0], n: 24, speed: 6 }), goldFleck({ t: 0.4, at: 'area', offset: [0, 1.2, 0], n: 12, speed: 4 })],
-  // Cửu Tiêu Thiên Lôi (ult): chín cột sét giáng liên hoàn + loang tím lớn + vòng giấy xé (phủ ≤ 0,35).
-  skl_cuu_tieu_thien_loi: () => [
-    inkBloom({ t: -0.5, at: 'self', r: 1, alpha: 0.2 }),
-    ...cast({ t: -0.3, n: 14, off: [0, 2.4, 0.2] }),
-    ...rain(9, 4.5, 0, 0.055, { h: 13, len: 7.5, wid: 1.5 }),
-    inkBloom({ t: 0.2, at: 'area', offset: [0, 0.3, 0], r: 0.35, alpha: 0.32, fit: 'area', dur: 1.2 }),
-    groundSprite('tm_tear', { t: 0.35, dur: 1, at: 'area', size: 6, alpha: 0.55, yaw: 25 }),
-    coreFlash({ t: 0.45, at: 'area', offset: [0, 1.5, 0], scale: 2.6 }),
-    splatter({ t: 0.45, at: 'area', offset: [0, 1, 0], n: 36, speed: 8, life: 0.5, size: 0.08 }),
-    goldFleck({ t: 0.45, at: 'area', offset: [0, 1.5, 0], n: 18, speed: 5, life: 0.7, size: 0.035 }),
-  ],
+  // (Lôi tu do loi-thuymac.mjs của -350 làm, đã đăng ở P1b — không dựng lại ở đây)
   // ===== ĐAN SƯ (lục + vàng-kim, hỗ trợ: hồi/khiên bằng loang lục + vòng cọ ôm thân; lửa vàng không cam) =====
   fx_basic_dan_su: () => [...bolt({ tex: 3, len: 2.2, wid: 0.5, t: 0, dur: 0.22, off: [0, 1.3, 0.8], to: [0, 1.2, -0.4] }), coreFlash({ t: 0.12, offset: [0, 1.3, 0], scale: 0.7 }), goldFleck({ t: 0.12, n: 4 }), inkBloom({ t: 0.12, r: 0.6, alpha: 0.28 })],
   // Ngưng Đan Hộ Thể: vòng cọ khép kín ôm thân + loang lục dưới chân + kim tuyến (khiên).

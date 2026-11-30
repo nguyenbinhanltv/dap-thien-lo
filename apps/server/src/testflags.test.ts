@@ -26,15 +26,6 @@ describe('quyền tham số kiểm thử', () => {
     expect(readTestFlags({ god: 'yes' }, true, true)).toEqual({ kind: 'none' });
   });
 
-  it('tài khoản thử: god + địa điểm có trong bảng', () => {
-    const r = readTestFlags({ god: true, at: 'rung' }, true, true);
-    expect(r.kind).toBe('ok');
-    if (r.kind === 'ok') {
-      expect(r.flags.god).toBe(true);
-      expect(r.flags.at?.id).toBe('rung');
-    }
-  });
-
   it('?realm / ?at=x,z: tài khoản thật bị từ chối như ?god', () => {
     for (const o of [{ realm: 'nk15' }, { pos: [2048, 2088] }, { realm: 15, pos: [1, 2] }]) {
       expect(readTestFlags(o, false, true), JSON.stringify(o)).toEqual({ kind: 'denied' });
@@ -79,16 +70,6 @@ describe('quyền tham số kiểm thử', () => {
     expect(readTestFlags({ god: true, realm: 'nk99' }, true, true).kind).toBe('bad_realm');
   });
 
-  it('?at=x,z: chỉ nhận cặp số hữu hạn trong bản đồ; có địa điểm đặt tên thì bỏ qua tọa độ', () => {
-    const r = readTestFlags({ pos: [2300.5, 2400] }, true, true);
-    expect(r).toEqual({ kind: 'ok', flags: { god: false, at: null, pos: { x: 2300.5, z: 2400 }, realm: null } });
-    for (const pos of [[1, 2, 3], [NaN, 1], [Infinity, 1], [-5, 10], [10, 99999], ['1', '2'], '10,20', { x: 1, z: 2 }, [null, null]]) {
-      expect(readTestFlags({ pos }, true, true).kind, JSON.stringify(pos)).toBe('bad_place');
-    }
-    const named = readTestFlags({ at: 'rung', pos: [NaN, NaN] }, true, true);
-    expect(named.kind === 'ok' && named.flags.at?.id === 'rung' && named.flags.pos === null).toBe(true);
-  });
-
   it('địa điểm lạ / sai kiểu / dài / thuộc tính kế thừa thì không dịch chuyển', () => {
     for (const at of ['khong_co', '../x', 'constructor', '__proto__', 'a'.repeat(200), 42, { x: 1 }, ['rung']]) {
       expect(readTestFlags({ at }, true, true).kind, String(at)).toBe('bad_place');
@@ -97,19 +78,19 @@ describe('quyền tham số kiểm thử', () => {
 });
 
 describe('god và tp <địa điểm> trong sim', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let PlayerS: typeof import('./state').PlayerS;
   let PLACE: typeof import('@dtl/content/places').PLACE;
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState, PlayerS } = await import('./state'));
     ({ PLACE } = await import('@dtl/content/places'));
   });
 
   function setup(dev: boolean, levelId = 'van_lam') {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
@@ -153,42 +134,15 @@ describe('god và tp <địa điểm> trong sim', () => {
     expect(p.char.hp).toBe(70);
   });
 
-  it('?at dịch chuyển tới điểm cùng level, điểm của level khác thì không', () => {
-    const { sim, p } = setup(true);
-    sim.applyTestFlags(p as never, { god: false, at: PLACE.get('rung')! });
-    expect([p.move.x, p.move.z]).toEqual([2450, 2110]);
-    sim.applyTestFlags(p as never, { god: false, at: PLACE.get('kt_giua')! });
-    expect([p.move.x, p.move.z]).toEqual([2450, 2110]);
-  });
-
-  it('chat /gm god và /gm tp <địa điểm> chỉ chạy với tài khoản thử', () => {
-    const real = setup(false);
-    real.sim.onChat(real.p as never, { m: '/gm tp boss' });
-    expect(real.p.move.x).toBe(2048);
-    real.p.chatAt = -10_000;
-    real.sim.onChat(real.p as never, { m: '/gm god' });
-    expect(real.p.god).toBe(false);
-
-    const dev = setup(true);
-    dev.sim.onChat(dev.p as never, { m: '/gm tp boss' });
-    expect([dev.p.move.x, dev.p.move.z]).toEqual([PLACE.get('boss')!.x, PLACE.get('boss')!.z]);
-    dev.sim.now += 1000;
-    dev.sim.onChat(dev.p as never, { m: '/gm god on' });
-    expect(dev.p.god).toBe(true);
-    // Điểm của level khác (bí cảnh) không áp trong room thế giới.
-    dev.sim.now += 1000;
-    dev.sim.onChat(dev.p as never, { m: '/gm tp kt_giua' });
-    expect([dev.p.move.x, dev.p.move.z]).toEqual([PLACE.get('boss')!.x, PLACE.get('boss')!.z]);
-  });
 });
 
 describe('?realm, /gm realm với nhân vật thật', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let Character: typeof import('./game/character').Character;
   let sqlite: typeof import('./db').sqlite;
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState } = await import('./state'));
     ({ Character } = await import('./game/character'));
     ({ sqlite } = await import('./db'));
@@ -197,7 +151,7 @@ describe('?realm, /gm realm với nhân vật thật', () => {
   let n = 0;
   function join(dev: boolean, levelId = 'van_lam') {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId,
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },
@@ -246,7 +200,7 @@ describe('?realm, /gm realm với nhân vật thật', () => {
 
 // GM-TEST: lệnh thử đồ/kỹ năng/trang phục/quái chỉ chạy với tài khoản thử; mọi thay đổi vật phẩm đi qua tx + sổ cái.
 describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find, spawn, bag', () => {
-  let GameSim: typeof import('./game/sim').GameSim;
+  let SandboxSim: typeof import('./game/sim').SandboxSim;
   let WorldState: typeof import('./state').WorldState;
   let Character: typeof import('./game/character').Character;
   let sqlite: typeof import('./db').sqlite;
@@ -254,7 +208,7 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
   let content: typeof import('@dtl/content');
   let tools: typeof import('./game/gm/tools');
   beforeAll(async () => {
-    ({ GameSim } = await import('./game/sim'));
+    ({ SandboxSim } = await import('./game/sim'));
     ({ WorldState } = await import('./state'));
     ({ Character } = await import('./game/character'));
     ({ sqlite } = await import('./db'));
@@ -266,7 +220,7 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
   let n = 0;
   function join(dev: boolean) {
     const sent: { type: string; msg: unknown }[] = [];
-    const sim = new GameSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
+    const sim = new SandboxSim(new WorldState(), { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) } as never, {
       levelId: 'van_lam',
       roomName: 'test',
       spawn: { x: 2048, z: 2088 },

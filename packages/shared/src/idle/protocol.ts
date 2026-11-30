@@ -4,6 +4,7 @@
 import { TACTIC_COND_KINDS, TACTIC_SLOTS, type IdleTacticCond, type IdleTacticRule } from './types';
 import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './simtypes';
 import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
+import type { IdleBadges, IdleTabLocks } from './ladder';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -34,6 +35,14 @@ export const IDLE_C = {
   TOWER_BOARD: 'idle.tower.board',
   /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp. Tắt thì trả `gm_off`. */
   GM: 'idle.gm',
+  /** Nhận Mốc Thưởng của một Ải (`tier` 5/10/15/20, 0 = mốc Ải Chủ), một lần mỗi mốc. */
+  MILESTONE: 'idle.ms.claim',
+  /** Bật/tắt Tự Đẩy Tầng. */
+  AUTO: 'idle.farm.auto',
+  /** Quét một Ải Chủ đã hạ (tốn 1 vé `ve_quet`). */
+  SCAN: 'idle.scan',
+  /** Đánh dấu đã xem (tắt chấm báo): hiện chỉ `bp` = mọi Đồ Phổ đang mở. */
+  SEEN: 'idle.seen',
 } as const;
 
 /** Tin server → client. */
@@ -63,6 +72,11 @@ export type IdleErr =
   | 'gm_off'
   | 'path_locked'
   | 'level'
+  | 'ms_unreached'
+  | 'ms_claimed'
+  | 'ms_bad'
+  | 'not_done'
+  | 'ticket'
   | 'internal';
 
 export interface IdleViewState {
@@ -79,7 +93,8 @@ export interface IdleViewState {
   ult?: { skill: string; when: IdleTacticCond };
   best: Record<string, number>;
   bossDone: string[];
-  farm: { stage: string; tier: number } | null;
+  /** `streak`: số trận thắng/thua liên tiếp ở Tầng đang cày (Tự Đẩy Tầng). */
+  farm: { stage: string; tier: number; streak?: { win: number; lose: number } } | null;
   /** Đạp Thiên Tháp: kỷ lục mùa/toàn thời, mùa hiện tại, tầng kế của lượt đang chạy (0 = không có lượt). */
   /** Hướng tu đã khóa (nhân vật không còn mới): `idle.path` sẽ bị từ chối `path_locked`. */
   pathLocked: boolean;
@@ -88,6 +103,18 @@ export interface IdleViewState {
   tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number; settled?: { season: number; floor: number; linhThach: number; ores: number } };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
   lc: { dps: number; ehp: number; lc: number };
+  // Các trường U3 dưới đây do server LUÔN gửi; để optional chỉ vì client cục bộ/mock (`ui/idle/api.ts`) chưa điền.
+  /** Mốc Thưởng đã nhận theo Ải: id Ải → các Tầng mốc đã nhận (mốc Ải Chủ = 0). */
+  stageMilestones?: Record<string, number[]>;
+  /** Tự Đẩy Tầng (mặc định bật). */
+  autoPush?: boolean;
+  /** Lực chiến của từng Ải Chủ (hiển thị chip LC; công thức `bossPower`). */
+  bossLc?: Record<string, number>;
+  /** Số vé Quét Ải đang có. */
+  tickets?: number;
+  /** Khóa tab (server là nguồn sự thật) và chấm báo. */
+  locks?: IdleTabLocks;
+  badges?: IdleBadges;
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
   /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
@@ -124,6 +151,10 @@ export interface IdleRes {
   made?: IdleForgeMade[];
   /** `idle.harvest`: báo cáo (null = không có gì để nhận). */
   harvest?: IdleHarvestReport | null;
+  /** `idle.km`: số cấp đã nâng (có thể ít hơn `count` khi hết Linh Thạch/chạm trần). */
+  levels?: number;
+  /** `idle.milestone` / `idle.scan`: phần thưởng thực nhận (cùng dạng `IdleBattleMsg.reward`, thêm `tickets`). */
+  reward?: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number>; tickets: number; leveled: boolean };
 }
 
 export interface IdleBattleMsg {
@@ -153,14 +184,18 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.FARM_STOP; reqId: number }
   | { t: typeof IDLE_C.TACTICS; reqId: number; tactics: IdleTacticRule[]; ult?: { skill: string; when: IdleTacticCond } }
   | { t: typeof IDLE_C.FORGE; reqId: number; slot: string; count: number }
-  | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian }
+  | { t: typeof IDLE_C.KM; reqId: number; line: keyof IdleMeridian; count?: number }
   | { t: typeof IDLE_C.BOSS; reqId: number; stage: string; tier: number }
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
   | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
   | { t: typeof IDLE_C.PATH; reqId: number; path: string }
   | { t: typeof IDLE_C.TOWER_BOARD; reqId: number }
-  | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string };
+  | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string }
+  | { t: typeof IDLE_C.MILESTONE; reqId: number; stage: string; tier: number }
+  | { t: typeof IDLE_C.AUTO; reqId: number; on: boolean }
+  | { t: typeof IDLE_C.SCAN; reqId: number; boss: string }
+  | { t: typeof IDLE_C.SEEN; reqId: number; what: 'bp' };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -174,6 +209,8 @@ export type IdleGmCmd = (typeof IDLE_GM_CMDS)[number];
 
 export const IDLE_REQ_MAX = 2 ** 31 - 1;
 export const IDLE_FORGE_BATCH_MAX = 3;
+/** `idle.km` nâng tối đa bấy nhiêu cấp một lệnh (trần Kinh Mạch ≤ 90/tuyến; dừng sớm khi hết Linh Thạch hoặc chạm trần). */
+export const IDLE_KM_BATCH_MAX = 100;
 export const IDLE_TIER_MAX = 200;
 
 export function parseCond(v: unknown): IdleTacticCond | null {
@@ -232,6 +269,18 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.PATH:
       if (!isId(payload.path)) return null;
       return { t: type, reqId, path: payload.path };
+    case IDLE_C.MILESTONE:
+      if (!isId(payload.stage) || !isInt(payload.tier, 0, 20)) return null;
+      return { t: type, reqId, stage: payload.stage, tier: payload.tier };
+    case IDLE_C.AUTO:
+      if (typeof payload.on !== 'boolean') return null;
+      return { t: type, reqId, on: payload.on };
+    case IDLE_C.SCAN:
+      if (!isId(payload.boss)) return null;
+      return { t: type, reqId, boss: payload.boss };
+    case IDLE_C.SEEN:
+      if (payload.what !== 'bp') return null;
+      return { t: type, reqId, what: 'bp' };
     case IDLE_C.TOWER:
       if (typeof payload.start !== 'boolean') return null;
       return { t: type, reqId, start: payload.start };
@@ -252,7 +301,8 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       return { t: type, reqId, slot: payload.slot, count: payload.count };
     case IDLE_C.KM:
       if (payload.line !== 'cong' && payload.line !== 'thu' && payload.line !== 'menh') return null;
-      return { t: type, reqId, line: payload.line };
+      if (payload.count !== undefined && !isInt(payload.count, 1, IDLE_KM_BATCH_MAX)) return null;
+      return { t: type, reqId, line: payload.line, count: (payload.count as number | undefined) ?? 1 };
     default:
       return null;
   }

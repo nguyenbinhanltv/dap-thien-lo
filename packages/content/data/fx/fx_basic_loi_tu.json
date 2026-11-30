@@ -2,96 +2,93 @@
   "skill": "fx_basic_loi_tu",
   "trigger": "fx",
   "fxKind": "~basic_loi_tu",
-  "palette": "lac_kiem_quyet",
+  "palette": "cuu_tieu_loi_kinh",
   "events": [
     {
       "type": "mesh",
       "shape": "sprite",
-      "sprite": "tm_brush_6",
+      "sprite": "tm_bolt_h",
       "billboard": true,
       "t": 0,
-      "dur": 0.39,
+      "dur": 0.2,
       "at": "self",
       "offset": [
         0,
         1.4,
-        0.8
+        1
       ],
-      "scale": 1.8,
-      "scaleTo": 1.8,
-      "sweep": 0,
-      "erodeFrom": 0.7,
-      "ragged": 0.5,
-      "tone": "shadow",
-      "alpha": 0.95,
-      "tier": 0,
-      "seed": 2000,
-      "move": {
-        "to": "target",
-        "ease": "in",
-        "offset": [
-          0,
-          1.2,
-          -0.4
-        ]
-      },
-      "align": "aim",
-      "rot": [
-        0,
-        0,
-        167
-      ]
-    },
-    {
-      "type": "mesh",
-      "shape": "sprite",
-      "sprite": "tm_brush_4",
-      "billboard": true,
-      "t": 0.04,
-      "dur": 0.39,
-      "at": "self",
-      "offset": [
-        0,
-        1.4,
-        0.8
-      ],
-      "scale": 1.8,
-      "scaleTo": 1.8,
+      "scale": 1.3,
+      "scaleTo": 1.3,
       "sweep": 0,
       "erodeFrom": 0.7,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.95,
+      "alpha": 0.98,
       "tier": 0,
-      "seed": 2001,
+      "seed": 2000,
       "move": {
         "to": "target",
-        "ease": "in",
         "offset": [
           0,
           1.2,
-          -0.4
-        ]
+          0
+        ],
+        "ease": "in"
       },
       "align": "aim",
       "rot": [
         0,
         0,
-        193
+        180
       ]
     },
     {
       "type": "mesh",
+      "shape": "brush",
+      "t": 0,
+      "dur": 0.26,
+      "at": "self",
+      "sweep": 0.5,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.85,
+      "tier": 1,
+      "seed": 2001,
+      "sprite": "tm_brush_6",
+      "rev": true,
+      "scale": [
+        2.6,
+        1,
+        4
+      ],
+      "offset": [
+        0,
+        1.4,
+        -3
+      ],
+      "move": {
+        "to": "target",
+        "offset": [
+          0,
+          1.2,
+          -3.5
+        ],
+        "ease": "in"
+      }
+    },
+    {
+      "type": "mesh",
       "shape": "burst",
-      "t": 0.1,
+      "t": 0.03,
       "dur": 0.1,
       "at": "target",
       "offset": [
         0,
-        1.3,
+        1.2,
         0
       ],
-      "scale": 0.8,
+      "scale": 0.9,
       "billboard": true,
       "sweep": 0,
       "tone": "core",
@@ -103,16 +100,16 @@
     {
       "type": "particles",
       "kind": "dust",
-      "t": 0.1,
-      "n": 5,
-      "speed": 3,
+      "t": 0,
+      "n": 6,
+      "speed": 3.5,
       "spread": 1,
-      "life": 0.28,
-      "size": 0.06,
+      "life": 0.3,
+      "size": 0.07,
       "at": "target",
       "offset": [
         0,
-        1,
+        1.1,
         0
       ],
       "tone": "shadow",

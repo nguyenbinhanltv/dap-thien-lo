@@ -4,15 +4,15 @@ import { groundAt, MF_STUN, S, type MethodMsg, type SysMsg } from '@dtl/shared';
 // VS-2e: tư thế. Server giữ id + hạn, chỉ cho dùng chiêu tư thế khi đang giữ đúng tư thế; client chỉ đổi ô theo tin `mth`.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
@@ -24,7 +24,7 @@ let nextAcc = 14_000;
 
 function setup(method: string, level = 12) {
   const sent: { type: string; msg: unknown }[] = [];
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

@@ -261,3 +261,14 @@ button.tm-ore { cursor: pointer; }
   .tm-toast { animation: none; }
   .tm-bar > i { transition: none; }
 }
+
+/* Một tay / cảm ứng (U9): vùng chạm ≥ 44 px (màn ≤ 700 px hoặc con trỏ thô). Hình giữ nguyên, chỉ nới chiều cao/vùng bấm. */
+@media (max-width: 700px), (pointer: coarse) {
+  .tm-brush { min-height: 44px; }
+  .tm-bw-l .tm-brush { min-height: 48px; }
+  .tm-inkbtn { min-width: 44px; min-height: 44px; }
+  .tm-cur-p { position: relative; }
+  .tm-cur-p::after { content: ''; position: absolute; inset: -11px; }
+  .tm-ore { min-height: 44px; }
+  .tm-toast { min-height: 40px; }
+}

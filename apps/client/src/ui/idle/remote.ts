@@ -118,7 +118,37 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         const made: ForgeMade[] = (r.made ?? []).map((m) => ({ item: m.item, equipped: m.equipped }));
         return { ok: true, made, lcBefore, lcAfter: view?.lc.lc ?? lcBefore };
       },
-      km: (line) => simple(IDLE_C.KM, { line }),
+      async km(line, count) {
+        const r = await send(IDLE_C.KM, count && count > 1 ? { line, count } : { line });
+        if (!r.ok) return fail(r.err);
+        await settled(r.reqId);
+        return { ok: true, levels: r.levels ?? 1 };
+      },
+      milestones: {
+        claimed: (stage) => view?.stageMilestones?.[stage] ?? [],
+        async claim(stage, tier) {
+          const r = await send(IDLE_C.MILESTONE, { stage, tier });
+          if (!r.ok) return fail(r.err);
+          await settled(r.reqId);
+          const w = r.reward;
+          return { ok: true, reward: { linhThach: w?.linhThach ?? 0, ores: w?.ores ?? {}, shards: w?.shards, tickets: w?.tickets } };
+        },
+      },
+      autoPush: {
+        on: () => view?.autoPush ?? true,
+        async set(on) {
+          const r = await simple(IDLE_C.AUTO, { on });
+          return r;
+        },
+      },
+      async scan(boss) {
+        const r = await send(IDLE_C.SCAN, { boss });
+        if (!r.ok) return fail(r.err);
+        await settled(r.reqId);
+        const w = r.reward;
+        return { ok: true, reward: { linhThach: w?.linhThach ?? 0, ores: w?.ores ?? {}, shards: w?.shards, tickets: w?.tickets } };
+      },
+      seen: (what) => void send(IDLE_C.SEEN, { what }),
       tactics: (tactics, ult) => simple(IDLE_C.TACTICS, { tactics, ...(ult ? { ult } : {}) }),
       setPath: (path) => simple(IDLE_C.PATH, { path }),
       farmStart: (stage, tier) => simple(IDLE_C.FARM_START, { stage, tier }),

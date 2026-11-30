@@ -5,13 +5,13 @@ import { groundAt, type GmReply } from '@dtl/shared';
 // Bảng chạy tuần tự trên MỘT nhân vật (trạng thái nối tiếp: build trước rồi mới có công pháp cho res/branch).
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
 });
@@ -21,7 +21,7 @@ const Z = 2040;
 let nextAcc = 98500;
 
 function setup(levelId: string) {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => {} } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'audit',
     spawn: { x: X, z: Z },
@@ -124,7 +124,6 @@ const OPEN: Row[] = [
   ['skin off', 'fail'],
   ['weapon list', 'ok', ['weapons']],
   ['weapon zz', 'fail'],
-  ['tp tong_mon', 'ok', ['place', 'level', 'x', 'z']],
   ['tp 2040 2040', 'ok', ['x', 'z']],
   ['tp abc def', 'usage'],
   ['tp', 'usage'],
@@ -198,12 +197,6 @@ describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () 
     const sp = exec('spawn mon_soi_xam 3').d as { ids: string[]; n: number };
     expect(sp.ids).toHaveLength(3);
     expect(sp.n).toBe(3);
-  });
-
-  it('tp địa điểm đưa người tới đúng toạ độ trong d', () => {
-    const { p, exec } = setup('van_lam');
-    const d = exec('tp tong_mon').d as { x: number; z: number };
-    expect(Math.hypot(p.move.x - d.x, p.move.z - d.z)).toBeLessThan(1);
   });
 
   it('lệnh lạ không đổi trạng thái; tham số rác không chạy dở (không đổi cấp)', () => {

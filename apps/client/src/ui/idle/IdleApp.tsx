@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
 import {
   BrushTabBar,
@@ -24,10 +24,11 @@ import { LinkBanner } from './LinkBanner';
 import { HomeSide } from './HomeHud';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { SettingsScreen } from './SettingsScreen';
+import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
-import { TowerPanel } from './tower/TowerPanel';
-import { ArenaScreen } from './arena/ArenaScreen';
+import { ChallengeScreen } from './ChallengeScreen';
+import { LabOverlay, useLabAvailable } from './LabOverlay';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
@@ -46,7 +47,7 @@ const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'th
  * và trang tab là cột giữa (≤ 700 px: toàn màn) đè lên sân khấu tối. Thí Luyện = trang chủ (chỉ có sân khấu + HUD trận).
  * Ruột các trang giữ màn cũ (U2–U6 thay dần). Dữ liệu qua `IdleApi`.
  */
-export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true }: { api?: IdleApi; initialTab?: IdleTab; claim?: boolean }) {
+export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: { api?: IdleApi; initialTab?: IdleTab; claim?: boolean }) {
   const v = useIdleView(api);
   const init = useMemo(() => fromLegacyTab(initialTab), [initialTab]);
   const [page, setPage] = useState<Page>(init.page ?? init.tab);
@@ -58,6 +59,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   /** Ải cần mở sẵn khi sang trang Chọn Ải (nút "Đến Ải Chủ" ở Tu Luyện). */
   const [focusStage, setFocusStage] = useState<string | undefined>();
   const [picked, setPicked] = useState(false);
+  // Đài Thí Luyện (U7): lớp phủ Lab chỉ ở bản dev/GM; vào thì ẩn vỏ HUD idle.
+  const [lab, setLab] = useState(false);
+  const labOk = useLabAvailable();
+  const closeLab = useCallback(() => setLab(false), []);
   // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
   const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
 
@@ -119,7 +124,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
     if (to) setPage(to);
   };
 
-  const dots = tabDots(flags);
+  const dots = tabDots(flags, v);
   const farmIdx = v.farm ? IDLE_STAGES.findIndex((s) => s.id === v.farm?.stage) : -1;
   const tabs: BrushTab[] = SHELL_TABS.map((id) => {
     const lock = tabLock(id, v);
@@ -137,7 +142,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
 
   return (
-    <div className={open ? 'idle-ui idle-app idle-app--open' : 'idle-ui idle-app'} data-testid="idle-shell">
+    <div className={['idle-ui idle-app', open ? 'idle-app--open' : '', lab ? 'idle-app--lab' : ''].filter(Boolean).join(' ')} data-testid="idle-shell">
       <LinkBanner api={api} />
       <header className="idle-top">
         <InkIconButton icon="gear" label={term('settings')} onClick={() => setPage('settings')} />
@@ -151,7 +156,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
           {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
         </span>
       </header>
-      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}
+      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} onOpenLab={labOk ? () => setLab(true) : undefined} />}
       {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
       {open && (
         <section ref={pageRef} className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
@@ -171,15 +176,38 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
               />
             )}
             {page === 'challenge' && (
-              <>
-                {api.arena && <ArenaScreen api={api.arena} />}
-                <TowerPanel api={api} />
-              </>
+              <ChallengeScreen
+                api={api}
+                goStage={(id) => {
+                  setFocusStage(id);
+                  setPage('stage');
+                }}
+              />
             )}
-            {page === 'forge' && <ForgeScreen api={api} />}
+            {page === 'forge' && (
+              <ForgeScreen
+                api={api}
+                onGoStage={(id) => {
+                  setFocusStage(id);
+                  setPage('stage');
+                }}
+              />
+            )}
             {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
-            {page === 'shop' && <p className="idle-note">{I('shop.soon')}</p>}
-            {page === 'settings' && <SettingsScreen api={api} />}
+            {page === 'shop' && <ShopScreen api={api} />}
+            {page === 'settings' && (
+              <SettingsScreen
+                api={api}
+                onOpenLab={
+                  labOk
+                    ? () => {
+                        setPage('home');
+                        setLab(true);
+                      }
+                    : undefined
+                }
+              />
+            )}
           </div>
         </section>
       )}
@@ -188,6 +216,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
+      {lab && <LabOverlay onClose={closeLab} />}
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} variant="home" />
       {report && (

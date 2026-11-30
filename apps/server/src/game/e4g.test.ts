@@ -5,16 +5,16 @@ import { groundAt, MS_DEAD, PF_DEAD } from '@dtl/shared';
 // E4-G: chiêu Nguyên Anh (24/26) và biến thức cấp 28. Dựng sim như e2g.test.ts.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 let METHOD_SKILLS: typeof import('@dtl/content').METHOD_SKILLS;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, METHOD_SKILLS } = await import('@dtl/content'));
@@ -32,7 +32,7 @@ function setup(method: string, level = 22) {
   vi.setSystemTime(1_800_000_000_000);
   const sent: { type: string; msg: Record<string, unknown> }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg: msg as Record<string, unknown> }) };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

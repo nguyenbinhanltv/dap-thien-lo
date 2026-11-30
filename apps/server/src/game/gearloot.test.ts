@@ -4,8 +4,8 @@ import { groundAt, INV_SIZE, mulberry32, rollEquipDrops, S, type SysMsg, VALLEY 
 // Rơi trang bị (3-2): phân bố theo nguồn, roll ở server, mặc/tháo có idempotency + ledger.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let PlayerS: typeof import('../state').PlayerS;
 let Character: typeof import('./character').Character;
@@ -14,7 +14,7 @@ let content: typeof import('@dtl/content');
 let loot: typeof import('@dtl/content/loot');
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState, PlayerS } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite } = await import('../db'));
@@ -27,7 +27,7 @@ const Z = VALLEY.z + 40;
 
 function setup(level = 15) {
   const sent: { type: string; to: string; msg: unknown }[] = [];
-  const sim: Sim = new GameSim(
+  const sim: Sim = new SandboxSim(
     new WorldState(),
     { broadcast: (type: string, msg: unknown) => sent.push({ type, to: '*', msg }) } as never,
     {

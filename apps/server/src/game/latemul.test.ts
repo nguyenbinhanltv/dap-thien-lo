@@ -4,17 +4,17 @@ import { groundAt, methodLateMul } from '@dtl/shared';
 // Hệ số sát thương cấp cao theo công pháp (`MethodDef.late`, cân bằng 28/11): server nhân vào đòn trực tiếp lên quái từ mốc cấp đã khai.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
 type Mon = import('./sim').MonEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 let METHOD: typeof import('@dtl/content').METHOD;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, METHOD } = await import('@dtl/content'));
@@ -28,7 +28,7 @@ let acc = 97000;
 
 /** Sát thương một đòn hệ số 1 (không bạo kích, roll cố định) của nhân vật công pháp `method`, chỉ số tính ở cấp 40, phán định ở cấp `at`. */
 function oneHit(method: string, at: number): number {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

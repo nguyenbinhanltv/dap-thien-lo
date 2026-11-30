@@ -4,9 +4,9 @@ import { COSMETIC_SLOTS, EQUIP_SLOTS, groundAt, isEquipSlot, isWearSlot, wearabl
 // Ô ngoại hình (skin, ô thứ 10): chỉ đổi hình, không chỉ số; mặc/tháo qua giao dịch có idem + ledger như trang bị.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let sqlite: typeof import('../db').sqlite;
@@ -14,7 +14,7 @@ let ITEM: typeof import('@dtl/content').ITEM;
 let APPEARANCE: typeof import('@dtl/content').APPEARANCE;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite } = await import('../db'));
@@ -30,7 +30,7 @@ let acc = 61_000;
 function setup(test = false, g: 'm' | 'f' = 'f') {
   const said: string[] = [];
   const host = { broadcast: () => undefined, broadcastExcept: () => undefined };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

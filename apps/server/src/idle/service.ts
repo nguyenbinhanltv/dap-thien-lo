@@ -5,7 +5,17 @@ import {
   IDLE_C,
   IDLE_GEAR_SLOTS,
   applyReward,
+  autoOf,
+  autoPushStep,
+  pushCeiling,
+  badgesOf,
   bossAt,
+  claimMilestone,
+  claimedTiers,
+  newBlueprints,
+  scanBoss,
+  scanReward,
+  tabLocks,
   canEnter,
   forgeOnce,
   kmUpgrade,
@@ -46,7 +56,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
 import { IDLE_ORES } from '@dtl/content/idle';
 import { bossBattle, buildOfState, idleSkillPool, IDLE_MARK_RULES, stageWaves, towerBattle } from '@dtl/content/idle-build';
-import { lcOf } from '@dtl/content/idle-measure';
+import { bossPower, lcOf } from '@dtl/content/idle-measure';
 import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 
@@ -54,6 +64,8 @@ import type { IdleCommitKind, IdleStore } from './store';
 const ORE_BY_REALM: readonly string[] = IDLE_ORES.slice().sort((a, b) => a.realm - b.realm).map((o) => o.id);
 /** Khoảng nghỉ giữa hai trận cày (giây) ngoài thời gian trận: tải màn, hiển thị thưởng. */
 export const FARM_GAP_SEC = 3;
+/** Thu Hoạch offline với Tự Đẩy Tầng: chỉ lên Tầng khi xác suất thắng ≥ ngưỡng này (điểm cân bằng của luật 3 thắng lên / 2 thua lùi). */
+export const PUSH_WIN_PROB = 0.62;
 /** Giãn cách tối thiểu giữa hai lần thử Ải Chủ (ms). */
 export const BOSS_COOLDOWN_MS = 10_000;
 const REQ_KEEP = 64;
@@ -100,6 +112,8 @@ interface Session {
   towerSettled?: { season: number; floor: number; linhThach: number; ores: number };
   /** Mốc yêu cầu Tháp gần nhất (giãn cách áp cho cả mở lượt lẫn tầng kế, kể cả sau khi lượt kết thúc). */
   towerAt: number;
+  /** Có báo cáo Thu Hoạch chưa nhận (đọc một lần lúc vào hub, tắt khi `harvest.ack`). */
+  harvestPending: boolean;
   reqSeen: Map<number, IdleRes>;
   lcSig: string;
   lc: IdleViewState['lc'];
@@ -189,6 +203,7 @@ export class IdleService {
       lastBossAt: this.bossAt.get(charId) ?? 0,
       tower: null,
       towerAt: 0,
+      harvestPending: this.deps.store.peekReport?.(charId) != null,
       reqSeen: new Map(),
       lcSig: '',
       lc: { dps: 0, ehp: 0, lc: 0 },
@@ -241,14 +256,32 @@ export class IdleService {
       ...(st.ult ? { ult: st.ult } : {}),
       best: st.best,
       bossDone: st.bossDone,
-      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier, streak: { win: autoOf(st).w, lose: autoOf(st).l } } : null,
       pathLocked: !isFreshIdleChar(st),
       pathChange: { options: [...IDLE_PATHS], free: isFreshIdleChar(st), cost: 0 },
       tower: this.towerView(s),
+      stageMilestones: this.milestonesView(st),
+      autoPush: autoOf(st).push,
+      bossLc: this.bossLc(),
+      tickets: st.tickets ?? 0,
+      locks: tabLocks(st),
+      badges: badgesOf(st, this.deps.data, s.harvestPending),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
     };
+  }
+
+  private milestonesView(st: IdleCharState): Record<string, number[]> {
+    const out: Record<string, number[]> = {};
+    for (const stage of this.deps.data.stages) if (stageUnlocked(st, this.deps.data, stage)) out[stage.id] = claimedTiers(st, stage.id);
+    return out;
+  }
+
+  private bossLcCache?: Record<string, number>;
+  /** Lực chiến mọi Ải Chủ: tính một lần (dữ liệu tĩnh). */
+  private bossLc(): Record<string, number> {
+    return (this.bossLcCache ??= Object.fromEntries(this.deps.data.bosses.map((b) => [b.id, bossPower(b.id)])));
   }
 
   // ---- ý định ----
@@ -302,6 +335,7 @@ export class IdleService {
         if (s.st.farm && s.st.farm.stage === stage.id && s.st.farm.tier === msg.tier) return none(ok(rid));
         const next = structuredClone(s.st);
         next.farm = { stage: stage.id, tier: msg.tier, batch: 0 };
+        if (next.auto) next.auto = { ...next.auto, w: 0, l: 0 };
         next.lastReq = rid;
         if (!this.apply(s, 'farm_ctl', next, {})) return none(fail(rid, 'internal'));
         s.nextBattleAt = Math.max(s.nextBattleAt, this.now());
@@ -344,7 +378,7 @@ export class IdleService {
         let firstErr: IdleErr = 'internal';
         const before = snapshot(next);
         const delta: Record<string, number> = {};
-        for (let i = 0; i < msg.count; i++) {
+        for (let i = 0; i < (msg.count ?? 1); i++) {
           const r = forgeOnce(next, this.deps.data, ITEM_SYS, msg.slot, rng);
           if (!r.ok) {
             if (made === 0) firstErr = r.err === 'linhThach' ? 'linh_thach' : r.err;
@@ -365,11 +399,20 @@ export class IdleService {
       case IDLE_C.KM: {
         const next = structuredClone(s.st);
         const before = next.linhThach;
-        const r = kmUpgrade(next, msg.line);
-        if (r !== 'ok') return none(fail(rid, r === 'cap' ? 'cap' : 'linh_thach'));
+        let levels = 0;
+        let firstErr: IdleErr = 'internal';
+        for (let i = 0; i < (msg.count ?? 1); i++) {
+          const r = kmUpgrade(next, msg.line);
+          if (r !== 'ok') {
+            if (levels === 0) firstErr = r === 'cap' ? 'cap' : 'linh_thach';
+            break;
+          }
+          levels++;
+        }
+        if (levels === 0) return none(fail(rid, firstErr));
         next.lastReq = rid;
-        if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before })) return none(fail(rid, 'internal'));
-        return none(ok(rid), true);
+        if (!this.apply(s, 'km', next, { linhThach: next.linhThach - before, kmLevels: levels })) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, levels }, true);
       }
       case IDLE_C.HARVEST: {
         const harvest = this.deps.store.peekReport?.(s.charId) ?? null;
@@ -377,7 +420,61 @@ export class IdleService {
       }
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
+        s.harvestPending = false;
         return none(ok(rid));
+      case IDLE_C.MILESTONE: {
+        const stage = this.stage(msg.stage);
+        if (!stage) return none(fail(rid, 'ms_bad'));
+        if (!stageUnlocked(s.st, this.deps.data, stage)) return none(fail(rid, 'locked'));
+        const next = structuredClone(s.st);
+        const before = snapshot(next);
+        const leveledFrom = next.level;
+        const r = claimMilestone(next, this.deps.data, stage, msg.tier, makeRng(this.seedOf('milestone', s.charId, s.st.seq, stage.id, msg.tier)), ORE_BY_REALM, ITEM_SYS);
+        if (r !== 'ok') return none(fail(rid, r));
+        levelUp(next, this.gates);
+        next.lastReq = rid;
+        const d = diff(before, snapshot(next));
+        const tickets = (next.tickets ?? 0) - (s.st.tickets ?? 0);
+        if (tickets) d.ledger.ticket = tickets;
+        if (!this.apply(s, 'milestone', next, d.ledger)) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, reward: { ...d.reward, tickets, leveled: next.level > leveledFrom } }, true);
+      }
+      case IDLE_C.SCAN: {
+        const sc = scanBoss(s.st, this.deps.data, msg.boss);
+        if (!sc.ok) return none(fail(rid, sc.err));
+        const stage = this.stage(sc.boss.stage);
+        if (!stage) return none(fail(rid, 'locked'));
+        const next = structuredClone(s.st);
+        const before = snapshot(next);
+        const leveledFrom = next.level;
+        const rw = scanReward(stage, sc.boss);
+        next.tickets = (next.tickets ?? 0) - 1;
+        applyReward(next, ITEM_SYS, rw.reward, rw.times, rw.scale, makeRng(this.seedOf('scan', s.charId, s.st.seq, sc.boss.id)), ORE_BY_REALM);
+        levelUp(next, this.gates);
+        next.lastReq = rid;
+        const d = diff(before, snapshot(next));
+        d.ledger.ticket = -1;
+        if (!this.apply(s, 'scan', next, d.ledger)) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, reward: { ...d.reward, tickets: -1, leveled: next.level > leveledFrom } }, true);
+      }
+      case IDLE_C.AUTO: {
+        const cur = autoOf(s.st);
+        if (cur.push === msg.on) return none(ok(rid));
+        const next = structuredClone(s.st);
+        next.auto = { push: msg.on, w: 0, l: 0 };
+        next.lastReq = rid;
+        if (!this.apply(s, 'auto', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.SEEN: {
+        const fresh = newBlueprints(s.st, this.deps.data);
+        if (!fresh.length) return none(ok(rid));
+        const next = structuredClone(s.st);
+        next.bpSeen = [...new Set([...(next.bpSeen ?? []), ...fresh])];
+        next.lastReq = rid;
+        if (!this.apply(s, 'seen', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
       case IDLE_C.GM: {
         if (!this.deps.devGm) return none(fail(rid, 'gm_off'));
         const next = structuredClone(s.st);
@@ -483,10 +580,10 @@ export class IdleService {
       if (farm.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = farm.tier;
       levelUp(next, this.gates);
       (next.farm as NonNullable<typeof next.farm>).batch++;
-    } else if (farm.tier > 1) {
-      next.farm = { stage: stage.id, tier: farm.tier - 1, batch: farm.batch + 1 };
+      autoPushStep(next, this.deps.data, stage, true);
     } else {
-      next.farm = null;
+      (next.farm as NonNullable<typeof next.farm>).batch++;
+      autoPushStep(next, this.deps.data, stage, false);
     }
     const d = diff(before, snapshot(next));
     if (!this.apply(s, 'farm', next, d.ledger)) {
@@ -650,6 +747,16 @@ export function farmProfile(st: IdleCharState, data: IdleData, seedOf: (...p: (s
   let tier = Math.min(farm.tier, stage.tiers);
   let p = probe(tier);
   let fellBack = false;
+  // Tự Đẩy Tầng (bật): lên Tầng theo trần đang cho phép khi còn thắng đủ (cân bằng của luật thắng 3 lên / thua 2 lùi ≈ tỉ lệ thắng 0,62).
+  if (autoOf(st).push && p.winProb >= PUSH_WIN_PROB) {
+    const ceiling = pushCeiling(st, data, stage);
+    for (let t = tier + 1; t <= ceiling; t++) {
+      const q = probe(t);
+      if (q.winProb < PUSH_WIN_PROB) break;
+      tier = t;
+      p = q;
+    }
+  }
   if (p.winProb < 0.5) {
     for (let t = tier - 1; t >= 1; t--) {
       const q = probe(t);

@@ -12,7 +12,7 @@
 // Không có --url thì dùng SERVER_URL hoặc PORT (xem target.ts).
 
 import { Client, type Room } from 'colyseus.js';
-import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, PORTAL_POS, ROOM_WORLD, S, STEP, type TransferMsg } from '@dtl/shared';
+import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, PORTAL_POS, ROOM_SANDBOX, S, STEP, type TransferMsg } from '@dtl/shared';
 import { APPEARANCE } from '@dtl/content';
 import { defaultServerWs } from './target';
 import { runIdleBots } from './idle';
@@ -57,6 +57,8 @@ const DUNGEON = process.argv.includes('--dungeon');
 const TP = process.argv.includes('--tp');
 // --boss <id quái>: bot đầu tiên giữ một con boss/quái này sống bằng /gm spawn (chết hoặc chưa có thì gọi lại), để đo tick server ở cảnh boss.
 const BOSS = arg('boss', '');
+/** `--room-key K`: vào chung phòng Sandbox khóa `dvt:K` (cùng `?dvt=K` của client); mặc định phòng chung không khóa. */
+const ROOM_KEY = arg('room-key', '');
 const GM_CMDS = arg('gm', '')
   .split(';')
   .map((c) => c.trim())
@@ -112,7 +114,7 @@ class Bot {
   ) {}
 
   async connect(): Promise<void> {
-    await this.join(ROOM_WORLD);
+    await this.join(ROOM_SANDBOX, ROOM_KEY ? { dgKey: 'dvt:' + ROOM_KEY } : undefined);
     this.timer = setInterval(() => this.step(), STEP * 1000);
   }
 
@@ -167,7 +169,7 @@ class Bot {
       await this.join(roomName, options);
     } catch (e) {
       console.error(`bot ${this.name} không vào được ${roomName}:`, (e as Error).message);
-      await this.join(ROOM_WORLD).catch(() => undefined);
+      await this.join(ROOM_SANDBOX, ROOM_KEY ? { dgKey: 'dvt:' + ROOM_KEY } : undefined).catch(() => undefined);
     } finally {
       this.transferring = false;
     }
@@ -185,7 +187,7 @@ class Bot {
       this.level = LEVEL;
       at += 1000;
     }
-    if (GM_CMDS.length && roomName === ROOM_WORLD) {
+    if (GM_CMDS.length && roomName === ROOM_SANDBOX) {
       for (const c of GM_CMDS) {
         setTimeout(() => this.chat(`/gm ${c}`), at);
         at += 1000;
@@ -212,12 +214,12 @@ class Bot {
         }
       }, 1500).unref();
     }
-    if (DUNGEON && roomName === ROOM_WORLD) {
+    if (DUNGEON && roomName === ROOM_SANDBOX) {
       setTimeout(() => this.chat(`/gm tp ${PORTAL_POS.x} ${PORTAL_POS.z + 4}`), at);
       setTimeout(() => this.room.send(C.PORTAL), at + 1200);
       return;
     }
-    if (BOSS && roomName === ROOM_WORLD && this.name === PREFIX + '1' && !this.bossTimer) {
+    if (BOSS && roomName === ROOM_SANDBOX && this.name === PREFIX + '1' && !this.bossTimer) {
       this.bossTimer = setInterval(() => {
         const mons = (this.room?.state as { monsters?: Map<string, MonView> } | undefined)?.monsters;
         if (!mons || !this.sid) return;

@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
-import { DIEN_VO_V2_LEVEL, DV2_LIGHT_PRESETS, type Dv2LightId, MAX_LEVEL, PF_TRIBULATION } from '@dtl/shared';
+import { DIEN_VO_V2_LEVEL, DV2_LIGHT_PRESETS, type Dv2LightId, MAX_LEVEL } from '@dtl/shared';
 import {
   FX_TIMELINE,
   ITEMS,
@@ -831,7 +831,6 @@ const GENDERS = (['m', 'f'] as const).map((v) => ({ value: v, label: t('ui.gm.ge
  */
 function Tools({ sec }: { sec: DebugSec }) {
   const level = useUI((s) => s.char?.level ?? 1);
-  const inTrib = useUI((s) => (s.flags & PF_TRIBULATION) !== 0);
   const colliders = useUI((s) => s.debugColliders);
   const [group, setGroup] = useState<GmGroup>('char');
   const [realm, setRealm] = useState(0);
@@ -1077,9 +1076,6 @@ function Tools({ sec }: { sec: DebugSec }) {
             <Button size="s" onClick={() => gm('god')}>
               {t('ui.debug.god')}
             </Button>
-            <Button size="s" variant="primary" disabled={inTrib} onClick={() => gm('trib')}>
-              {t('ui.debug.trib')}
-            </Button>
             <Button size="s" onClick={() => gm('cd')}>
               {t('ui.debug.cd')}
             </Button>
@@ -1209,7 +1205,7 @@ function Tools({ sec }: { sec: DebugSec }) {
             </Button>
             <Button
               size="s"
-              onClick={() => void Game.current?.enterLevel(Game.current.shownLevel === 'thu_nghiem' ? 'van_lam' : 'thu_nghiem')}
+              onClick={() => void Game.current?.enterLevel(Game.current.shownLevel === 'thu_nghiem' ? 'dien_vo' : 'thu_nghiem')}
             >
               {t('ui.debug.level_test')}
             </Button>

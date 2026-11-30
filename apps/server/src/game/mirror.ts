@@ -4,7 +4,7 @@
 //  - Lặp lại: người chơi ra chiêu thì bóng thật phản lại đúng chỗ người đó sau một nhịp báo (Hazard), mỗi người có hồi riêng.
 //  - Đĩa gương: các tia xoay quanh boss; server kiểm người trong tia theo thời gian (đồng hồ server), client vẽ theo cùng công thức.
 //  - Nguyệt phản: người trong màn gương bị Tâm Ma Ảnh của chính mình đuổi và ném chiêu; hết màn thì bóng tan.
-// Sát thương từ quái có `glass` (hoặc boss gương) bị Định Thần Phù giảm ở `GameSim.damagePlayer` (hàm `wardMul`).
+// Sát thương từ quái có `glass` (hoặc boss gương) bị Định Thần Phù giảm ở `SandboxSim.damagePlayer` (hàm `wardMul`).
 
 import {
   computeDamage,

@@ -35,7 +35,7 @@ export interface LoginOptions {
 /** Room bản đồ thế giới: `world` (Vân Lam) hoặc `world-<id>` (không phải bí cảnh). */
 export const isWorldRoom = (room: string): boolean => room === ROOM_WORLD || room.startsWith('world-');
 export function levelOfRoom(room: string): string {
-  if (room === ROOM_WORLD) return 'van_lam';
+  if (room === ROOM_WORLD) return 'dien_vo';
   if (room === ROOM_DUNGEON) return 'kiem_trung';
   if (room === ROOM_TRIBULATION) return TRIB_LEVEL; // sân độ kiếp (E1-F)
   if (room.startsWith(ROOM_TRIBULATION + '-')) {
@@ -43,7 +43,7 @@ export function levelOfRoom(room: string): string {
     return knownLevel(tl) ? tl : TRIB_LEVEL; // sân kiếp riêng (Nhật Thực Kiếp)
   }
   const id = room.replace(/^(world|dungeon)-/, '');
-  return id !== room && knownLevel(id) ? id : 'van_lam';
+  return id !== room && knownLevel(id) ? id : 'dien_vo';
 }
 export function levelOfInit(init: InitMsg): string {
   return levelOfRoom(init.room);

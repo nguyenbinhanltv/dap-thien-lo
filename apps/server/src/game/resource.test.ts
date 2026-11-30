@@ -4,15 +4,15 @@ import { groundAt, S, type MethodMsg } from '@dtl/shared';
 // VS-2a: tài nguyên riêng của công pháp (Kiếm ý / Huyết khí / Đan hỏa). Server tích, xả, rụng; client chỉ nhận số.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER } = await import('@dtl/content'));
@@ -25,7 +25,7 @@ let nextAcc = 7000;
 function setup(level = 10) {
   const sent: { to: string; type: string; msg: unknown }[] = [];
   const host = { broadcast: () => undefined };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },
