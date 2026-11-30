@@ -227,7 +227,7 @@ const rendererQ = RENDERER === 'webgl2' ? '&renderer=webgl2' : '';
 async function runLogin(browser: Browser): Promise<LoginRun> {
   const { ctx, page } = await newPage(browser);
   try {
-    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=old${rendererQ}${TS3D ? '&ts=3d' : ''}&style=goc`, { waitUntil: 'load', timeout: 120_000 });
+    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=sandbox${rendererQ}${TS3D ? '&ts=3d' : ''}&style=goc`, { waitUntil: 'load', timeout: 120_000 });
     // Cảnh nền 3D màn tiêu đề (`TitleBackdrop`, mốc `backdropLit`) chỉ dựng khi `?ts=3d`; mặc định là nền sơn thủy tĩnh, nên chờ form đăng nhập
     // (trước đây chờ `backdropLit` vô điều kiện: bản đo hỏng, timeout 60 s). `--ts3d` đo cả cảnh nền 3D.
     await page.waitForFunction(
@@ -256,7 +256,7 @@ async function runGame(browser: Browser, i: number): Promise<GameRun> {
   const name = `Load_${Date.now().toString(36).slice(-5)}${i}`;
   const gm = (cmd: string) => page.evaluate((m) => window.__game!.send('chat', { m }), '/gm ' + cmd);
   try {
-    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=old&cine=0&auto=${name}${rendererQ}${env('LOAD_QUERY')}${styleGoc(env('LOAD_QUERY'))}`, {
+    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=sandbox&cine=0&auto=${name}${rendererQ}${env('LOAD_QUERY')}${styleGoc(env('LOAD_QUERY'))}`, {
       waitUntil: 'load',
       timeout: 120_000,
     });

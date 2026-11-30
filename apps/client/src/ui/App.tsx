@@ -264,7 +264,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
   }, []);
   const place = (() => {
     // game idle: nơi đến luôn là Đài Thí Luyện (không phải Thung Lũng Thanh Phong của MMORPG cũ)
-    const k = FLAGS.gameIdle ? 'idle.remote.place' : placeKey(lastLevel(), lastZoneArt(), hasString);
+    const k = !FLAGS.sandbox ? 'idle.remote.place' : placeKey(lastLevel(), lastZoneArt(), hasString);
     return hasString(k) ? t(k) : '';
   })();
   const done = useRef(onDone);
@@ -336,7 +336,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
         <span ref={pct}>0%</span>
       </p>
       <p className="ts-tip" key={tip} data-testid="load-tip">
-        <b>{t('ui.tip.label')}</b> {t(tipKey(tip, FLAGS.gameIdle))}
+        <b>{t('ui.tip.label')}</b> {t(tipKey(tip, !FLAGS.sandbox))}
       </p>
     </div>
   );
@@ -439,7 +439,7 @@ export function App() {
       {title && (
         <div className="title-screen">
           {/* game idle: phụ đề thư pháp "Vân Lam Sơn Mạch" chỉ ở màn đăng nhập; lúc tải bỏ (chưa có bản vẽ riêng cho Đài Thí Luyện) */}
-          {(phase === 'login' || !FLAGS.gameIdle) && (
+          {(phase === 'login' || FLAGS.sandbox) && (
             <div className="ts-sub">
               <Calli k={phase === 'login' ? 'ui.subtitle' : regional('ui.subtitle')} em={3.7} />
             </div>
@@ -449,7 +449,7 @@ export function App() {
           {phase === 'error' && <ErrorPanel text={error} />}
         </div>
       )}
-      {phase === 'game' && !title && (FLAGS.gameIdle ? <IdleRoot /> : <Hud />)}
+      {phase === 'game' && !title && (!FLAGS.sandbox ? <IdleRoot /> : <Hud />)}
     </>
   );
 }
