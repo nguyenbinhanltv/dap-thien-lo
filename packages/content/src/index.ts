@@ -60,7 +60,7 @@ import artifactsJson from '../data/artifacts.json';
 import alchemyJson from '../data/alchemy.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
-import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
+import sandboxTerrainJson from '../data/levels/sandbox.terrain.json';
 import dienVoV2Json from '../data/levels/dien_vo_v2.json';
 import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
 import starsJson from '../data/stars.json';
@@ -262,7 +262,7 @@ export const LEVELS: Record<string, LevelDef> = {
   dien_vo_v2: dienVoV2Json as LevelDef,
 };
 // Địa hình dữ liệu hóa của bản đồ mở rộng (E2-A): đăng ký khi nạp @dtl/content để server, client và công cụ cùng thấy `terrainOf('doan_mach')`.
-registerTerrain(dienVoTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
+registerTerrain(sandboxTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
 // Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
 registerCollision(SANDBOX_LEVEL, dienVoV2Shapes(terrainOf(SANDBOX_LEVEL).groundAt));
 /** Asset client theo level (`levels/<id>.assets.json`, E1-D). */

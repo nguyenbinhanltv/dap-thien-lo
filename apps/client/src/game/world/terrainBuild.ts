@@ -46,7 +46,7 @@ function genericColor(x: number, z: number, h: number, ny: number, out: THREE.Co
 
 /** Màu mặt đất theo vị trí, độ cao và độ dốc. */
 export function terrainColor(x: number, z: number, h: number, ny: number, out: THREE.Color): void {
-  if (T.id === 'dien_vo') {
+  if (T.id === 'sandbox') {
     dienVoGroundColor(T.def, x, z, ny, _tk);
     return void out.setRGB(_tk[0], _tk[1], _tk[2], THREE.SRGBColorSpace);
   }
