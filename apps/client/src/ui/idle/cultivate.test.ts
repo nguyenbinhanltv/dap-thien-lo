@@ -39,16 +39,23 @@ describe('Kinh Mạch: kế hoạch nâng', () => {
 });
 
 describe('Kinh Mạch: nâng nhiều cấp', () => {
-  it('buyKm gọi api.km từng cấp và dừng ở lỗi đầu tiên', async () => {
+  it('buyKm gửi MỘT lệnh api.km(line, n) và báo số cấp thật', async () => {
     const api = mk('mid');
     const before = api.view().km.cong;
     const r = await buyKm(api, 'cong', 2);
     expect(r).toEqual({ done: 2, err: null });
     expect(api.view().km.cong).toBe(before + 2);
-    const failing = { km: vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValue({ ok: false, err: 'linh_thach' }) };
-    const r2 = await buyKm(failing as never, 'cong', 5);
-    expect(r2).toEqual({ done: 1, err: 'linh_thach' });
-    expect(failing.km).toHaveBeenCalledTimes(2);
+  });
+  it('lỗi thì done = 0 và trả mã lỗi; server báo ít cấp hơn thì done theo server; n <= 0 không gọi', async () => {
+    const failing = { km: vi.fn().mockResolvedValue({ ok: false, err: 'linh_thach' }) };
+    expect(await buyKm(failing as never, 'cong', 5)).toEqual({ done: 0, err: 'linh_thach' });
+    expect(failing.km).toHaveBeenCalledTimes(1);
+    expect(failing.km).toHaveBeenCalledWith('cong', 5);
+    const partial = { km: vi.fn().mockResolvedValue({ ok: true, levels: 3 }) };
+    expect(await buyKm(partial as never, 'cong', 5)).toEqual({ done: 3, err: null });
+    const none = { km: vi.fn() };
+    expect(await buyKm(none as never, 'cong', 0)).toEqual({ done: 0, err: null });
+    expect(none.km).not.toHaveBeenCalled();
   });
 });
 

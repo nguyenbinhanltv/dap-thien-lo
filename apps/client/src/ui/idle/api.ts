@@ -13,6 +13,7 @@ import {
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
   IDLE_PATHS,
+  MILESTONE_TICKETS,
   applyReward,
   bossAt,
   canEnter,
@@ -57,6 +58,9 @@ export type ApiResult<T = object> = ({ ok: true } & T) | { ok: false; err: IdleE
 export interface MilestoneReward {
   linhThach: number;
   ores: Record<string, number>;
+  shards?: Record<string, number>;
+  /** Vé Quét Ải nhận thêm. */
+  tickets?: number;
 }
 
 /** U3 (mock cục bộ, server chưa có — ghi chú u3-proto.md): Mốc Thưởng Ải. Tầng 0 = mốc Ải Chủ. */
@@ -102,7 +106,7 @@ export interface SyncIdleApi {
   battle(): IdleBattleMsg | null;
   /** Rèn `count` (1..3) món vào ô. Trả các món và lực chiến trước/sau. */
   forge(slot: string, count: number): ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>;
-  km(line: keyof IdleMeridian): ApiResult;
+  km(line: keyof IdleMeridian, count?: number): ApiResult<{ levels: number }>;
   tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): ApiResult;
   farmStart(stage: string, tier: number): ApiResult;
   farmStop(): ApiResult;
@@ -117,6 +121,7 @@ export interface SyncIdleApi {
   milestones: MilestoneApi;
   autoPush: AutoPushApi;
   shop: ShopApi;
+  scan(boss: string): ApiResult<{ reward: MilestoneReward }>;
 }
 
 /**
@@ -128,7 +133,8 @@ export interface IdleApi {
   subscribe(fn: () => void): () => void;
   battle(): IdleBattleMsg | null;
   forge(slot: string, count: number): Maybe<ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>>;
-  km(line: keyof IdleMeridian): Maybe<ApiResult>;
+  /** Nâng `count` cấp (mặc định 1) một lệnh; `levels` = số cấp thật sự nâng (ít hơn khi hết Linh Thạch/chạm trần). */
+  km(line: keyof IdleMeridian, count?: number): Maybe<ApiResult<{ levels: number }>>;
   tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): Maybe<ApiResult>;
   farmStart(stage: string, tier: number): Maybe<ApiResult>;
   farmStop(): Maybe<ApiResult>;
@@ -156,6 +162,10 @@ export interface IdleApi {
   autoPush?: AutoPushApi;
   /** Bảo Các (U8): vắng = server chưa hỗ trợ, UI hiện chỗ giữ. */
   shop?: ShopApi;
+  /** Quét Ải (U6): quét một Ải Chủ đã hạ, tốn 1 vé. Vắng = chưa hỗ trợ. */
+  scan?(boss: string): Maybe<ApiResult<{ reward: MilestoneReward }>>;
+  /** Đánh dấu đã xem Đồ Phổ mới (tắt chấm báo); server thật có. */
+  seen?(what: 'bp'): void;
 }
 
 const GATES = levelGates(IDLE_DATA);
@@ -179,6 +189,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
   const claimedMs: Record<string, number[]> = {};
   let autoOn = true;
   let streak = { win: 0, lose: 0 };
+  let tickets = 2;
   const boughtShop = new Set<string>();
   let exchanged = 0;
   let bannerClaimed = false;
@@ -201,6 +212,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      tickets,
       pathLocked: !localFresh(st),
       pathChange: { options: [...IDLE_PATHS], free: localFresh(st), cost: 0 },
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
@@ -300,12 +312,21 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       commit(n);
       return { ok: true, made, lcBefore, lcAfter: view().lc.lc };
     },
-    km(line) {
+    km(line, count = 1) {
       const n = clone();
-      const r = kmUpgrade(n, line);
-      if (r !== 'ok') return fail(r === 'cap' ? 'cap' : 'linh_thach');
+      let levels = 0;
+      let why: 'cap' | 'linh_thach' | null = null;
+      for (let i = 0; i < Math.max(1, Math.min(count, 100)); i++) {
+        const r = kmUpgrade(n, line);
+        if (r !== 'ok') {
+          why = r === 'cap' ? 'cap' : 'linh_thach';
+          break;
+        }
+        levels++;
+      }
+      if (levels === 0) return fail(why ?? 'linh_thach');
       commit(n);
-      return { ok: true };
+      return { ok: true, levels };
     },
     tactics(rules, ult) {
       if (rules.length > TACTIC_SLOTS) return fail('bad_msg');
@@ -371,6 +392,9 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         const n = clone();
         n.linhThach += reward.linhThach;
         for (const [k, c] of Object.entries(reward.ores)) n.ores[k] = (n.ores[k] ?? 0) + c;
+        const tk = MILESTONE_TICKETS[tier] ?? 0;
+        tickets += tk;
+        reward.tickets = tk;
         (claimedMs[stage] ??= []).push(tier);
         commit(n);
         return { ok: true, reward };
@@ -384,6 +408,23 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         commit(clone());
         return { ok: true };
       },
+    },
+    scan(bossId) {
+      const b = IDLE_DATA.bosses.find((x) => x.id === bossId);
+      if (!b || !st.bossDone.includes(bossId)) return fail('not_done');
+      if (tickets < 1) return fail('ticket');
+      const rw = b.repeat ?? b.firstClear;
+      const reward: MilestoneReward = {
+        linhThach: Math.round(rw.linhThach ?? 0),
+        ores: Object.fromEntries(Object.entries(rw.ores ?? {}).map(([k, [a, c]]) => [k, Math.max(1, Math.floor((a + c) / 2))])),
+        tickets: 0,
+      };
+      const n = clone();
+      n.linhThach += reward.linhThach;
+      for (const [k, c] of Object.entries(reward.ores)) n.ores[k] = (n.ores[k] ?? 0) + c;
+      tickets--;
+      commit(n);
+      return { ok: true, reward };
     },
     shop: {
       view: () => ({
