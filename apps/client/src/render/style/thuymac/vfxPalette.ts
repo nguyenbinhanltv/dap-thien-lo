@@ -73,7 +73,7 @@ export function isEnemyKey(key: string | undefined): boolean {
 }
 
 /** Khóa bảng (công pháp) → họ nguyên tố ép tay khi suy từ hue của thân cho ra họ sai (Lôi tu thân lam điện → phải tím; Đao tu xám → thép). */
-const KEY_ELEMENT: Record<string, TmElement> = { cuu_tieu_loi_kinh: 'loi', liet_nhan_dao_kinh: 'kim', bat_dong_kim_than: 'tho', co_than_quyet: 'tho', dan_hon_kinh: 'hon', cam_che_kinh: 'kim', tran_sat: 'kim', tran_khon: 'kim', tran_sinhtu: 'kim', thanh_moc_dan_kinh: 'moc', duong_co_kinh: 'moc' };
+const KEY_ELEMENT: Record<string, TmElement> = { cuu_tieu_loi_kinh: 'loi', liet_nhan_dao_kinh: 'kim', bat_dong_kim_than: 'tho', co_than_quyet: 'tho', tuyet_thuc_quyet: 'loi', dan_hon_kinh: 'hon', cam_che_kinh: 'kim', tran_sat: 'kim', tran_khon: 'kim', tran_sinhtu: 'kim', thanh_moc_dan_kinh: 'moc', duong_co_kinh: 'moc' };
 
 const cache = new WeakMap<FxPalette, FxPalette>();
 /** Bảng Thủy Mặc của một bảng gốc. Hàm thuần, kết quả nhớ theo đối tượng gốc. Bảng quái: chỉ làm thân bớt chói, đỏ cảnh báo giữ nguyên. */
