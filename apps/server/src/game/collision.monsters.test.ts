@@ -5,14 +5,14 @@ import { collisionOf, groundAt, MS_CHASE, type Shape, VALLEY } from '@dtl/shared
 // kẹt quá 4 s mà không tiến gần thì coi là không với tới → bỏ đuổi, hồi đầy, miễn sát thương (`evadeUntil`).
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
-let GameSim: typeof import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let PlayerS: typeof import('../state').PlayerS;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState, PlayerS } = await import('../state'));
   ({ MONSTER } = await import('@dtl/content'));
 });
@@ -25,7 +25,7 @@ function setup(shapes: Shape[], playerLift = 0) {
   const set = collisionOf('van_lam');
   set.clear();
   set.add(shapes);
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

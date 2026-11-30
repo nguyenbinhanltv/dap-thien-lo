@@ -1,5 +1,5 @@
 // Quái (R-7): AI từng tick, hồi sinh, vùng nổ (Hazard), đạn, sát thương/chết/rơi đồ của quái, pha và thế của boss.
-// Tách nguyên văn từ GameSim, chỉ nhận giao diện hẹp `MonsterCtx`; sát thương lên người vẫn qua damagePlayer của sim.
+// Tách nguyên văn từ SandboxSim, chỉ nhận giao diện hẹp `MonsterCtx`; sát thương lên người vẫn qua damagePlayer của sim.
 import { tickMonsterImpl } from './tickMonster';
 import { tickHazardsImpl } from './tickHazards';
 import { tickBoltsImpl } from './tickBolts';
@@ -90,7 +90,7 @@ const SLOT_REST_MS = 1500;
 const SLOT_CLAIM_DIST = 4;
 const boltCount = (c: MonsterCaster) => Math.max(1, Math.min(5, c.n ?? 1));
 
-/** Phần GameSim mà hệ quái cần. */
+/** Phần SandboxSim mà hệ quái cần. */
 export interface MonsterCtx {
   /** Đẩy quái ra xa (kiểm địa hình): xem `CombatSystem.pushMonster`. */
   pushMonster(mon: MonEnt, fx: number, fz: number, dist: number): void;
@@ -432,7 +432,7 @@ export class MonsterSystem {
       return;
     }
     dmg = mxDmg;
-    // Khe mạch (DV-3D): boss có `rift` không chết vì sát thương, chỉ về 1 máu; chỉ gột hết tầng cháy (GameSim.purifyMonster) mới hạ được.
+    // Khe mạch (DV-3D): boss có `rift` không chết vì sát thương, chỉ về 1 máu; chỉ gột hết tầng cháy (SandboxSim.purifyMonster) mới hạ được.
     const hp = Math.max(mon.def.rift || this.gmLockHp ? 1 : 0, mon.s.hp - dmg);
     // Tổng kết trận (U5): chỉ tính phần sát thương thật (không vượt máu còn lại), không tính bóng tâm ma của độ kiếp.
     if (!mon.owner) noteDealt(p, mon.s.hp - hp);

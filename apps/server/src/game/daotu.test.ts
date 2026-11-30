@@ -5,10 +5,10 @@ import { groundAt, MF_STUN, unpackMarks } from '@dtl/shared';
 // Đao tu (Liệt Nhận Đao Kinh). Server quyết định hết: lĩnh ngộ hướng tu, Khí thế (đòn thường, chịu đòn), Đao ngấn, chém xả thế.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
 type Mon = import('./entities').MonEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
@@ -18,7 +18,7 @@ let sanitizeMethodMeta: typeof import('./method').sanitizeMethodMeta;
 let sqlite: typeof import('../db').sqlite;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, NPC, PATH } = await import('@dtl/content'));
@@ -32,7 +32,7 @@ const DAO = 'liet_nhan_dao_kinh';
 let nextAcc = 14000;
 
 function setup(level = 28) {
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: () => undefined } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

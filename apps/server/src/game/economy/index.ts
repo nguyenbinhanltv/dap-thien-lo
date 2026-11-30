@@ -1,5 +1,5 @@
 // Kinh tế và nhiệm vụ (R-7): dùng/mặc/mua/bán/chế vật phẩm, công pháp và chiêu, trò chuyện NPC, nhận/giao nhiệm vụ, thu thập.
-// Tách nguyên văn từ GameSim, chỉ nhận giao diện hẹp `EconomyCtx`; mọi đổi vật phẩm/tiền vẫn qua Character.tx (transaction + idem + sổ cái).
+// Tách nguyên văn từ SandboxSim, chỉ nhận giao diện hẹp `EconomyCtx`; mọi đổi vật phẩm/tiền vẫn qua Character.tx (transaction + idem + sổ cái).
 import { randomInt } from 'node:crypto';
 import {
   pillPotency,
@@ -65,7 +65,7 @@ const METHOD_NPC = 'npc_chuong_mon';
 const POTION_ALLY_RANGE = 12;
 const GATHER_RANGE = 5;
 
-/** Phần GameSim mà hệ kinh tế/nhiệm vụ cần. */
+/** Phần SandboxSim mà hệ kinh tế/nhiệm vụ cần. */
 export interface EconomyCtx {
   applyPillBuff(
     p: PlayerEnt,

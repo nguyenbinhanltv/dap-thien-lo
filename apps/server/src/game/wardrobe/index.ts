@@ -8,7 +8,7 @@ import type { PlayerEnt } from '../entities';
 
 const DYE_IDS: ReadonlySet<string> = new Set(APPEARANCE.dyes.map((d) => d.id));
 
-/** Phần GameSim mà tủ ngoại trang cần. */
+/** Phần SandboxSim mà tủ ngoại trang cần. */
 export interface WardrobeCtx {
   idem(p: PlayerEnt, r: unknown): string | null | undefined;
   isDead(p: PlayerEnt): boolean;

@@ -5,10 +5,10 @@ import { groundAt, MF_STUN, unpackMarks } from '@dtl/shared';
 // Cấm chế sư (Cấm Chế Kinh, TN-8). Server quyết định hết: lĩnh ngộ hướng tu, Cấm lực, Cấm ấn, thực thể trận (đặt trên đất, chờ dựng, nhịp, giới hạn, hết hạn).
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
 type Mon = import('./entities').MonEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
@@ -18,7 +18,7 @@ let sanitizeMethodMeta: typeof import('./method').sanitizeMethodMeta;
 let sqlite: typeof import('../db').sqlite;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, NPC, PATH } = await import('@dtl/content'));
@@ -33,7 +33,7 @@ let nextAcc = 18000;
 
 function setup(level = 28) {
   const sent: { t?: string; fid?: number; src?: string }[] = [];
-  const sim: Sim = new GameSim(new WorldState(), { broadcast: (_type: unknown, msg: { t?: string }) => sent.push(msg) } as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), { broadcast: (_type: unknown, msg: { t?: string }) => sent.push(msg) } as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

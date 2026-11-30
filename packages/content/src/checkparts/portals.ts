@@ -15,7 +15,8 @@ for (const lv of Object.values(LEVELS)) {
   if (!d) continue;
   const w = `bí cảnh ${lv.id}`;
   const ret = LEVELS[d.returnLevel];
-  if (!ret || ret.dungeon) err(`${w}: returnLevel ${d.returnLevel} không phải bản đồ thế giới`);
+  // Phòng tập không còn bản đồ thế giới để quay về (X3): chỉ bí cảnh thường mới cần returnLevel hợp lệ.
+  if (!d.practice && (!ret || ret.dungeon)) err(`${w}: returnLevel ${d.returnLevel} không phải bản đồ thế giới`);
   // Sân độ kiếp (E1-F) vào bằng vé của kiếp, không có cổng và không có đợt quái.
   if (lv.tribulation) {
     if (d.waves.length) err(`${w}: sân độ kiếp không có đợt quái`);
@@ -106,4 +107,3 @@ for (const lv of Object.values(LEVELS)) {
   for (const pt of [d.spawn, d.exit, d.center])
     if (!Number.isFinite(terrainOf(lv).groundAt(pt.x, pt.z))) err(`${w}: điểm (${pt.x}, ${pt.z}) ngoài bản đồ`);
 }
-if (!at(LEVELS, 'van_lam').spawn) err('van_lam: thiếu spawn');

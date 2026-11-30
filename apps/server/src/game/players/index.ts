@@ -58,7 +58,7 @@ const INPUT_BUDGET_MAX = 0.3;
 const FLY_MP_PER_SEC = 1.5;
 export const SAVE_INTERVAL = 30_000;
 
-/** Phần GameSim mà hệ người chơi cần. */
+/** Phần SandboxSim mà hệ người chơi cần. */
 export interface PlayerCtx {
   cancelCast(p: PlayerEnt): void;
   readonly combat: CombatSystem;

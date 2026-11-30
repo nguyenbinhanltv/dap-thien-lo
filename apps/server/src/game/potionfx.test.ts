@@ -4,12 +4,12 @@ import { groundAt, S, type FxMsg } from '@dtl/shared';
 // HPL2 A: tin `potion` cho client biết đan vừa hồi LINH LỰC (`v: 'mp'`) để vẽ hình khác hồi máu. Chỉ là lớp hình.
 process.env.DB_FILE = ':memory:';
 
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
 });
@@ -21,7 +21,7 @@ let acc = 9400;
 function setup() {
   const sent: { type: string; msg: unknown }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
-  const sim = new GameSim(new WorldState(), host as never, {
+  const sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

@@ -4,9 +4,9 @@ import { comboDefScale, DASH_MIN_GAP_MS, groundAt, MS_DEAD, PF_DEAD, S, WORLD_MA
 // K-2: server áp sát thương tại hitAt, chuỗi đánh thường, cường hóa, lướt có kiểm đường, hủy chiêu, chống spam.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
@@ -14,7 +14,7 @@ let SKILL: typeof import('@dtl/content').SKILL;
 let sanitizeMethodMeta: typeof import('./method').sanitizeMethodMeta;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ MONSTER, SKILL } = await import('@dtl/content'));
@@ -33,7 +33,7 @@ interface Sent {
 function setup(level = 10, method?: string) {
   const sent: Sent[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

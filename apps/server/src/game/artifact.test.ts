@@ -4,9 +4,9 @@ import { groundAt, MS_CHASE, MS_DEAD, MF_STUN, S, type MethodMsg } from '@dtl/sh
 // Pháp bảo phụ và đan (Phase 3-8): server quyết định hồi chiêu, hiệu ứng, linh khí, phẩm đan, buff.
 process.env.DB_FILE = ':memory:';
 
-type Sim = import('./sim').GameSim;
+type Sim = import('./sim').SandboxSim;
 type Ent = import('./sim').PlayerEnt;
-let GameSim: typeof import('./sim').GameSim;
+let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let sqlite: typeof import('../db').sqlite;
@@ -14,7 +14,7 @@ let MONSTER: typeof import('@dtl/content').MONSTER;
 let NPC: typeof import('@dtl/content').NPC;
 
 beforeAll(async () => {
-  ({ GameSim } = await import('./sim'));
+  ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite } = await import('../db'));
@@ -36,7 +36,7 @@ interface Sent {
 function setup(level = 12) {
   const sent: Sent[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
     levelId: 'van_lam',
     roomName: 'test',
     spawn: { x: X, z: Z },

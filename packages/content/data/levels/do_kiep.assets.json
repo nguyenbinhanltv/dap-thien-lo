@@ -1,9 +1,0 @@
-{
-  "mood": "dk",
-  "glb": [],
-  "ground": { "set": "terrain-ochre", "mask": "neutral" },
-  "music": ["dungeon", "tribulation"],
-  "features": { "sect": false, "portals": true, "lanterns": false, "lake": false, "clouds": true, "grass": false, "trees": "none", "beacons": false, "vegetation": false },
-  "minimap": "van_lam",
-  "doKiepArt": true
-}

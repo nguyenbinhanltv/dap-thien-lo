@@ -1205,7 +1205,7 @@ function Tools({ sec }: { sec: DebugSec }) {
             </Button>
             <Button
               size="s"
-              onClick={() => void Game.current?.enterLevel(Game.current.shownLevel === 'thu_nghiem' ? 'van_lam' : 'thu_nghiem')}
+              onClick={() => void Game.current?.enterLevel(Game.current.shownLevel === 'thu_nghiem' ? 'dien_vo' : 'thu_nghiem')}
             >
               {t('ui.debug.level_test')}
             </Button>

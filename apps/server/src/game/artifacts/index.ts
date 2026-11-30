@@ -27,7 +27,7 @@ import { ARTIFACT, itemName, MARK, t } from '@dtl/content';
 import type { PlayerEnt, MonEnt, SimHost } from '../entities';
 import { equippedArtifact, feedQi, progressOf } from '../artifact';
 
-/** Phần GameSim mà hệ pháp bảo cần. */
+/** Phần SandboxSim mà hệ pháp bảo cần. */
 export interface ArtifactCtx {
   addPosture(m: MonEnt, n: number): void;
   /** TN-2 (hồn phiên): đặt ấn của `p` lên quái và tích tài nguyên riêng; cả hai tự bỏ qua nếu `p` không tu đúng công pháp. */

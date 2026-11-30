@@ -71,7 +71,7 @@ const NOSTANCE = process.argv.includes('--nostance');
 let fake = Date.now();
 Date.now = () => fake;
 
-const { GameSim } = await import('../game/sim');
+const { SandboxSim } = await import('../game/sim');
 const { WorldState } = await import('../state');
 const { Character } = await import('../game/character');
 const { grantPathOf } = await import('../game/method');
@@ -81,10 +81,10 @@ const { MAX_LEVEL } = await import('@dtl/shared');
 for (const lv of LEVELS) if (!(lv >= 1 && lv <= MAX_LEVEL)) throw new Error(`--levels: cấp ${lv} ngoài 1–${MAX_LEVEL}`);
 if (FORCE_MON && (!MONSTER.get(FORCE_MON) || MONSTER.get(FORCE_MON)!.boss || MONSTER.get(FORCE_MON)!.elite))
   throw new Error(`--mon: ${FORCE_MON} không phải quái thường`);
-type Sim = InstanceType<typeof GameSim>;
+type Sim = InstanceType<typeof SandboxSim>;
 
-const X = 2040;
-const Z = 2040;
+const X = 1300;
+const Z = 985;
 let acc = 9000;
 
 /** Trang bị dự kiến theo cấp (cùng quy tắc `gear()` của sim.ts: phần thưởng nhiệm vụ). */
@@ -126,6 +126,8 @@ function tier5Gear(level: number): Record<string, { id: string; n: number; inst:
 /** Quái thường hợp cấp: bãi gần cấp nhất trong mọi level (cùng cách chọn của sim.ts). `extra`: cấp quái ngoại suy vì cấp thử vượt mọi bãi hiện có. */
 function pickMon(level: number): { def: MonsterDef; mlv: number; extra: boolean } {
   if (FORCE_MON) return { def: MONSTER.get(FORCE_MON)!, mlv: level, extra: true };
+  // Level thế giới cũ (bãi quái theo cấp) đã gỡ ở X3: không còn bãi nào để chọn, dùng sói xám với cấp = cấp thử (ngoại suy).
+  if (!Object.values(LV).some((l) => levelSpawns(l).length)) return { def: MONSTER.get('mon_soi_xam')!, mlv: level, extra: true };
   const sp = at(
     Object.values(LV)
       .flatMap((l) => levelSpawns(l))
@@ -163,8 +165,8 @@ interface Result {
 
 function fightOnce(level: number, method: string | undefined): Result {
   const host = { broadcast: () => undefined };
-  const sim: Sim = new GameSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+  const sim: Sim = new SandboxSim(new WorldState(), host as never, {
+    levelId: 'dien_vo_v2',
     roomName: 'fight',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

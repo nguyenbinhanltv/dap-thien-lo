@@ -64,19 +64,12 @@ import alchemyJson from '../data/alchemy.json';
 import npcsJson from '../data/npcs.json';
 import realmsJson from '../data/realms.json';
 import originsJson from '../data/origins.json';
-import vanLamJson from '../data/levels/van_lam.json';
-import doKiepBhJson from '../data/levels/do_kiep_bac_hoang.json';
-import vanLamAssetsJson from '../data/levels/van_lam.assets.json';
-import doKiepBhAssetsJson from '../data/levels/do_kiep_bac_hoang.assets.json';
 import dienVoTerrainJson from '../data/levels/dien_vo.terrain.json';
-import bacHoangTerrainJson from '../data/levels/bac_hoang.terrain.json';
-import doKiepJson from '../data/levels/do_kiep.json';
 import dienVoJson from '../data/levels/dien_vo.json';
 import dienVoAssetsJson from '../data/levels/dien_vo.assets.json';
 import dienVoV2Json from '../data/levels/dien_vo_v2.json';
 import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
 import starsJson from '../data/stars.json';
-import doKiepAssetsJson from '../data/levels/do_kiep.assets.json';
 import glossaryJson from '../data/glossary.json';
 import itemSourcesJson from '../data/itemsources.json';
 import viJson from '../data/i18n/vi.json';
@@ -273,22 +266,15 @@ export const PILL_QUALITY = alchemyJson.quality as PillQualityCfg;
 export const NPCS = npcsJson as NpcDef[];
 export const REALMS = realmsJson as RealmDef[];
 export const LEVELS: Record<string, LevelDef> = {
-  van_lam: vanLamJson as unknown as LevelDef,
-  do_kiep: doKiepJson as LevelDef,
-  do_kiep_bac_hoang: doKiepBhJson as unknown as LevelDef,
   dien_vo: dienVoJson as LevelDef,
   dien_vo_v2: dienVoV2Json as LevelDef,
 };
 // Địa hình dữ liệu hóa của bản đồ mở rộng (E2-A): đăng ký khi nạp @dtl/content để server, client và công cụ cùng thấy `terrainOf('doan_mach')`.
 registerTerrain(dienVoTerrainJson as unknown as TerrainDef); // Địa hình Đài Thí Luyện / Diễn Võ (chép từ Cửu Kiều cũ, X2)
-registerTerrain(bacHoangTerrainJson as unknown as TerrainDef); // địa hình Bắc Hoang: sân độ kiếp do_kiep_bac_hoang mượn (gỡ cùng độ kiếp ở X4)
 // Sandbox v2: dốc/bậc/tường dựng thành hình va chạm trên mặt đất của level (cùng dữ liệu cho client và server).
 registerCollision(DIEN_VO_V2_LEVEL, dienVoV2Shapes(terrainOf(DIEN_VO_V2_LEVEL).groundAt));
 /** Asset client theo level (`levels/<id>.assets.json`, E1-D). */
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
-  van_lam: vanLamAssetsJson as LevelAssets,
-  do_kiep_bac_hoang: doKiepBhAssetsJson as LevelAssets,
-  do_kiep: doKiepAssetsJson as LevelAssets,
   dien_vo: dienVoAssetsJson as LevelAssets,
   dien_vo_v2: dienVoV2AssetsJson as LevelAssets,
 };

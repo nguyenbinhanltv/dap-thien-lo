@@ -93,7 +93,7 @@ const METHOD_SEND_MS = 250;
 
 const INTERACT_RANGE = 9;
 
-export class GameSim {
+export class SandboxSim {
   now = Date.now();
   players = new Map<string, PlayerEnt>();
   monsters: MonEnt[] = [];
@@ -109,7 +109,7 @@ export class GameSim {
   private nextId = 1;
 
   /** Cầu nối tới thành viên private cho các hàm nối hệ ở `simWiring.ts` (ngoài lớp không thấy `private`). */
-  private readonly px: SimPrivates = ((g: GameSim): SimPrivates => ({
+  private readonly px: SimPrivates = ((g: SandboxSim): SimPrivates => ({
     get ecoSys() {
       return g.ecoSys;
     },

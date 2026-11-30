@@ -5,19 +5,13 @@
   "type": "module",
   "scripts": {
     "size": "tsx src/size.ts",
-    "bench": "tsx src/bench.ts",
-    "iso": "tsx src/iso.ts",
-    "gate": "tsx src/gate.ts",
     "aoi": "tsx src/aoi.ts",
     "servergate": "tsx src/servergate.ts",
     "typecheck": "tsc -p tsconfig.json",
     "compat": "tsx src/compat.ts",
     "load": "tsx src/load.ts",
-    "crowd": "tsx src/crowd.ts",
-    "crowd:repeat": "tsx src/crowd-repeat.ts",
     "shots": "tsx src/shots.ts",
     "check:black": "tsx src/check-black.ts",
-    "levels": "tsx src/levelswitch.ts",
     "test": "vitest run"
   },
   "dependencies": {

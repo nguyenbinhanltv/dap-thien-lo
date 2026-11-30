@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelDef } from '@dtl/shared';
 import { ensureLevel, FIXTURE_FREE, FIXTURE_ID, FIXTURE_PADS, FIXTURE_PROPS } from './fixtures';
-import { LEVELS } from './index';
 import { checkLevel, type LevelCheckOpts } from './levelcheck';
 
 import { at } from '@dtl/shared';
@@ -17,10 +16,6 @@ const OPTS: LevelCheckOpts = {
 const run = (lv: LevelDef, o: LevelCheckOpts = {}) => checkLevel(lv, { ...OPTS, ...o });
 
 describe('checkLevel: mọi level', () => {
-  it('Vân Lam đạt (ngưỡng cũ giữ nguyên)', () => {
-    expect(checkLevel(at(LEVELS, 'van_lam'))).toEqual([]);
-  });
-
   it('level thử nhỏ đạt: mật độ trong 100–140/km², tinh anh 2 mỗi vùng', () => {
     expect(run(base())).toEqual([]);
   });

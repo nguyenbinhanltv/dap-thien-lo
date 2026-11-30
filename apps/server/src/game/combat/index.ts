@@ -1,5 +1,5 @@
 // Chiêu và công pháp của người chơi (R-7): onSkill/onDash, resolveSkill, hồi/hộ thể/triệu hồi, tickMethods.
-// Tách nguyên văn từ GameSim, chỉ nhận giao diện hẹp `CombatCtx`; mọi sát thương vẫn qua damageMonster/damagePlayer của sim.
+// Tách nguyên văn từ SandboxSim, chỉ nhận giao diện hẹp `CombatCtx`; mọi sát thương vẫn qua damageMonster/damagePlayer của sim.
 import { noteHeal } from '../matchstats';
 import {
   addCharge,
@@ -97,7 +97,7 @@ import {
   sanitizeStars,
   starEnough,
 } from '@dtl/shared';
-/** Phần GameSim mà hệ chiêu cần. */
+/** Phần SandboxSim mà hệ chiêu cần. */
 export interface CombatCtx {
   /** Đối tượng room (khóa tra thành viên tổ đội cùng room, VS-2f). */
   readonly room: object;
