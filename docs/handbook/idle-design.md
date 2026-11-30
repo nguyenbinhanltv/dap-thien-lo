@@ -368,6 +368,13 @@ Giả định: 2–3 lần mở/ngày (5 phút) + 1 phiên 30 phút; offline đ�
 
 Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packages/content/src/idleGen.ts`: 500 / 1900 / 2600 trận mỗi cấp). Còn chú ý: offline 100% làm hồ sơ chăm gần như cày liên tục, chênh lệch chăm/lười chủ yếu là số lần đăng nhập.
 
+### 12.2 P7: Linh Bạn, đan, nhiệm vụ, Tông Môn, Tặng Lễ (30/11)
+
+- **Nhịp** (`pnpm idle:progress --p7=all`, Kiếm tu, hồ sơ vừa, 4 hạt, 60 ngày; Linh Bạn xung nâng 1 cấp/3 ngày từ cấp 24, đan Công+Thủ bậc cao nhất LUÔN dùng ở mọi Ải Chủ = xấu nhất, rương Nhật/Tuần Khóa): cấp 47 trung bình ngày 36,1 → 34,0 (nhanh hơn ≈ 5,8%, ngưỡng 10%). Chăm/lười lệch ≤ 2% (một hạt). Nhiệm vụ ≈ 8,5 phút cày tương đương/ngày, không ảnh hưởng nhịp đo được.
+- **Lực chiến** (`pnpm idle:comp`): Linh Bạn cấp 10 cộng +7…+10% (trung bình 9 hướng), cấp 1 +3…+5%. **Tông Môn** (`pnpm idle:sect`): máu boss theo cảnh giới (`SECT_BOSS_HP`) để người tham chiếu gây ≈ 4%/lượt; mục tiêu nhóm 55% số lượt tối đa của nhóm hoạt động; thưởng ≤ vài phút cày/lượt (đo nguồn lực thật sau G7c).
+- **Tải** (`pnpm bots --idle --count 100 --duration 90`, server dev, `RATE_LIMIT_EXEMPT=loopback`): 100 bot vào, 0 thất bại, 0 dòng `refId`, RSS 161 MB, CPU ≈ 3–9%, p95 phản hồi 2–4 ms (vào hub 424 ms), sổ cái khớp. Bot chưa gọi lệnh P7 (kiểm gian lận P7 ở bot bảo mật idle: 120 ca đạt).
+- Chưa đo: thưởng Tông Môn/Tặng Lễ trong `idle:progress` (cần dữ liệu chơi thật, G7c); Linh Bạn trong Luận Đạo v2 (Q1: không ở v1).
+
 ## 13. Trình bày
 
 - Camera Thiên Nhãn giữ (FOV 32°, nghiêng 52°, khoảng cách ~20 m, khóa góc) cộng "đạo diễn": lia theo mục tiêu bị đánh, nhích gần khi tuyệt chiêu (cut-in 0,6 s), kéo xa khi cả đợt vào. Không xoay/zoom.
