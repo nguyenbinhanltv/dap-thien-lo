@@ -637,8 +637,13 @@
 .idle-ov-banner small {
   font-size: 20px;
 }
+/* Ải Chủ: mực đậm + viền kim tuyến dày hơn biểu ngữ đợt thường. KHÔNG dùng đỏ (HPL2: đỏ/cam chỉ dành cho vạch báo đòn của địch). */
 .idle-ov-banner[data-k='boss'] b {
-  color: var(--u-tm-bad);
+  color: var(--u-tm-ink);
+  text-shadow:
+    0 0 16px color-mix(in srgb, var(--u-tm-paper) 95%, transparent),
+    0 0 4px color-mix(in srgb, var(--u-tm-paper) 90%, transparent),
+    0 4px 0 var(--u-tm-gold);
 }
 .idle-ov-banner[data-k='win'] b {
   color: var(--u-tm-gold-deep);
