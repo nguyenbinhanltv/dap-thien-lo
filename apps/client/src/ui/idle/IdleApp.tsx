@@ -46,7 +46,7 @@ const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'th
  * và trang tab là cột giữa (≤ 700 px: toàn màn) đè lên sân khấu tối. Thí Luyện = trang chủ (chỉ có sân khấu + HUD trận).
  * Ruột các trang giữ màn cũ (U2–U6 thay dần). Dữ liệu qua `IdleApi`.
  */
-export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true }: { api?: IdleApi; initialTab?: IdleTab; claim?: boolean }) {
+export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: { api?: IdleApi; initialTab?: IdleTab; claim?: boolean }) {
   const v = useIdleView(api);
   const init = useMemo(() => fromLegacyTab(initialTab), [initialTab]);
   const [page, setPage] = useState<Page>(init.page ?? init.tab);
@@ -119,7 +119,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
     if (to) setPage(to);
   };
 
-  const dots = tabDots(flags);
+  const dots = tabDots(flags, v);
   const farmIdx = v.farm ? IDLE_STAGES.findIndex((s) => s.id === v.farm?.stage) : -1;
   const tabs: BrushTab[] = SHELL_TABS.map((id) => {
     const lock = tabLock(id, v);

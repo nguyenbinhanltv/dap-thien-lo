@@ -1,4 +1,4 @@
-import { stageUnlocked, type IdleBossDef, type IdleCharState, type IdleStageDef, type IdleViewState } from '@dtl/shared';
+import { AUTO_PUSH_LOSSES, AUTO_PUSH_WINS, BOSS_MILESTONE, MILESTONE_TIERS, stageUnlocked, type IdleBossDef, type IdleCharState, type IdleStageDef, type IdleViewState } from '@dtl/shared';
 import { IDLE_DATA, IDLE_STAGES, stageOf } from './model';
 
 /**
@@ -7,9 +7,8 @@ import { IDLE_DATA, IDLE_STAGES, stageOf } from './model';
  */
 const asState = (v: IdleViewState): IdleCharState => v as unknown as IdleCharState;
 
-/** Các Tầng có Mốc Thưởng (cắt theo `stage.tiers`); mốc Ải Chủ là Tầng 0 trong `claimed`. */
-export const MILESTONE_TIERS = [5, 10, 15, 20] as const;
-export const BOSS_MILESTONE = 0;
+/** Các Tầng có Mốc Thưởng (cắt theo `stage.tiers`); mốc Ải Chủ là Tầng 0 trong `claimed`. Hằng số dùng chung với server (`@dtl/shared` ladder). */
+export { BOSS_MILESTONE, MILESTONE_TIERS };
 
 export interface RealmChip {
   realm: number;
@@ -105,7 +104,7 @@ export interface AutoPushCfg {
   /** Thua liên tiếp bao nhiêu trận thì lùi Tầng. */
   down: number;
 }
-export const AUTO_PUSH: AutoPushCfg = { up: 3, down: 2 };
+export const AUTO_PUSH: AutoPushCfg = { up: AUTO_PUSH_WINS, down: AUTO_PUSH_LOSSES };
 export interface AutoPushState {
   tier: number;
   win: number;

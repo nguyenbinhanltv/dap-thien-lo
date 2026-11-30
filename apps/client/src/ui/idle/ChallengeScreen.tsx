@@ -20,6 +20,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
   const v = useIdleView(api);
   const [tab, setTab] = useState<ChallengeTab>(initial);
   const [err, setErr] = useState<IdleErr | null>(null);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
   const cards = useMemo(() => bossCards(v), [v]);
   const hidden = hiddenBosses(v);
   return (
@@ -63,6 +64,29 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                   >
                     {I('hud2.boss.go')}
                   </BrushButton>
+                  {c.done && api.scan && (
+                    <BrushButton
+                      variant="ink"
+                      size="s"
+                      icon="sword"
+                      locked={(v.tickets ?? 0) < 1}
+                      title={(v.tickets ?? 0) < 1 ? I('err.ticket') : undefined}
+                      data-testid={'idle-scan-' + c.boss.id}
+                      onClick={() =>
+                        void Promise.resolve(api.scan!(c.boss.id)).then((r) => {
+                          if (r.ok) {
+                            setErr(null);
+                            setScanMsg(I('chal.scanned', { stone: fmt(r.reward.linhThach), ore: Object.entries(r.reward.ores).map(([k, n]) => `${fmt(n)} ${oreName(k)}`).join(' · ') }));
+                          } else {
+                            setScanMsg(null);
+                            setErr(r.err);
+                          }
+                        })
+                      }
+                    >
+                      {I('chal.scan')}
+                    </BrushButton>
+                  )}
                   {!c.ready && !c.done && (
                     <BrushButton variant="text" size="s" onClick={() => goStage(c.stage.id)}>
                       {I('up.gotoboss')}
@@ -71,6 +95,16 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                 </PaperCard>
               );
             })}
+            {api.scan && (
+              <p className="idle-dim ch-hidden" data-testid="idle-tickets">
+                {I('chal.tickets', { n: v.tickets ?? 0 })}
+              </p>
+            )}
+            {scanMsg && (
+              <p className="idle-note" role="status" data-testid="idle-scan-got">
+                {scanMsg}
+              </p>
+            )}
             {hidden > 0 && <p className="idle-dim ch-hidden">{I('chal.hidden', { n: hidden })}</p>}
             {err && (
               <p className="idle-note idle-warn" role="alert">

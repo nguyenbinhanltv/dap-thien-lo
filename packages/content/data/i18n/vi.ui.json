@@ -2345,7 +2345,7 @@
   "idle.toast.boss": "Ải Chủ đã mở — Thí Luyện",
   "idle.toast.km": "Đủ Linh Thạch — Tu Luyện",
   "idle.lock.level": "Mở khi đạt cấp {n}",
-  "idle.lock.stage1": "Mở sau khi qua Ải đầu",
+  "idle.lock.stage1": "Mở sau khi hạ Ải Chủ đầu tiên",
   "idle.page.close": "Về trận",
   "idle.pick.stage": "Chọn Ải",
   "idle.tab.sub": "Ải {n} · T{t}",
@@ -2432,5 +2432,14 @@
   "idle.shop.free": "Miễn phí",
   "idle.shop.bought": "ĐÃ MUA",
   "idle.shop.short": "Chưa đủ tiền",
-  "idle.shop.ex.left": "còn {n} lần hôm nay"
+  "idle.shop.ex.left": "còn {n} lần hôm nay",
+  "idle.err.ms_unreached": "Chưa đạt mốc này.",
+  "idle.err.ms_claimed": "Đã nhận mốc này rồi.",
+  "idle.err.ms_bad": "Mốc không hợp lệ.",
+  "idle.err.not_done": "Chưa hạ Ải Chủ này.",
+  "idle.err.ticket": "Hết vé Quét Ải.",
+  "idle.chal.scan": "Quét Ải",
+  "idle.chal.tickets": "Vé Quét Ải: {n}",
+  "idle.chal.scanned": "Quét xong: {stone} Linh Thạch · {ore}",
+  "idle.stage2.ms.tickets": "+{n} vé Quét Ải"
 }

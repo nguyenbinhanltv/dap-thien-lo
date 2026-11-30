@@ -72,7 +72,7 @@ describe('remoteIdleApi', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(done).toBe(false);
     room.emit(IDLE_S.STATE, view(id));
-    expect(await p).toEqual({ ok: true });
+    expect(await p).toEqual({ ok: true, levels: 1 });
   });
 
   it('rèn trả các món server báo và chênh lệch lực chiến', async () => {
@@ -122,5 +122,80 @@ describe('remoteIdleApi', () => {
   it('không có phản hồi thì lỗi internal sau thời hạn; không có trạng thái thì từ chối kết nối', async () => {
     const room = new FakeRoom();
     await expect(connectRemoteIdle(room as never, 80)).rejects.toThrow();
+  });
+});
+
+describe('remoteIdleApi: U3/U6 (Mốc Thưởng, Tự Đẩy Tầng, km count, Quét Ải, seen)', () => {
+  /** Gửi lệnh, đáp RES rồi STATE (lastReq = reqId) như server thật. */
+  async function reply(room: FakeRoom, p: unknown, res: Record<string, unknown>, over: Partial<IdleViewState> = {}): Promise<{ type: string; payload: Record<string, unknown> }> {
+    const req = room.sent.at(-1)!;
+    const id = req.payload.reqId as number;
+    room.emit(IDLE_S.RES, { reqId: id, ok: true, ...res });
+    room.emit(IDLE_S.STATE, view(id, over));
+    await Promise.resolve(p);
+    return req;
+  }
+
+  it('km: gửi count khi > 1 (không gửi khi 1) và trả số cấp thật server báo', async () => {
+    const { room, api } = await setup(0);
+    const p = api.km('cong', 5);
+    const req = await reply(room, p, { levels: 3 });
+    expect(req.type).toBe(IDLE_C.KM);
+    expect(req.payload).toMatchObject({ line: 'cong', count: 5 });
+    expect(await p).toEqual({ ok: true, levels: 3 });
+    const q = api.km('thu');
+    const r2 = await reply(room, q, { levels: 1 });
+    expect('count' in r2.payload).toBe(false);
+  });
+
+  it('Mốc Thưởng: gửi idle.ms.claim, trả thưởng (kèm vé); claimed đọc từ view.stageMilestones', async () => {
+    const { room, api } = await setup(0);
+    expect(api.milestones!.claimed('ai_nk_1')).toEqual([]);
+    const p = api.milestones!.claim('ai_nk_1', 10);
+    const req = await reply(room, p, { reward: { tuVi: 0, linhThach: 80, ores: { kt_thanh_mach: 12 }, shards: {}, tickets: 1, leveled: false } }, { stageMilestones: { ai_nk_1: [10] } });
+    expect(req.type).toBe(IDLE_C.MILESTONE);
+    expect(req.payload).toMatchObject({ stage: 'ai_nk_1', tier: 10 });
+    const r = await p;
+    expect(r).toMatchObject({ ok: true, reward: { linhThach: 80, ores: { kt_thanh_mach: 12 }, tickets: 1 } });
+    expect(api.milestones!.claimed('ai_nk_1')).toEqual([10]);
+  });
+
+  it('Mốc Thưởng bị từ chối trả đúng mã lỗi server', async () => {
+    const { room, api } = await setup(0);
+    const p = api.milestones!.claim('ai_nk_1', 15);
+    const id = room.sent.at(-1)!.payload.reqId as number;
+    room.emit(IDLE_S.RES, { reqId: id, ok: false, err: 'ms_unreached' });
+    expect(await p).toEqual({ ok: false, err: 'ms_unreached' });
+  });
+
+  it('Tự Đẩy Tầng: on() đọc view.autoPush (mặc định bật), set gửi idle.farm.auto', async () => {
+    const { room, api } = await setup(0);
+    expect(api.autoPush!.on()).toBe(true);
+    const p = api.autoPush!.set(false);
+    const req = await reply(room, p, {}, { autoPush: false });
+    expect(req.type).toBe(IDLE_C.AUTO);
+    expect(req.payload).toMatchObject({ on: false });
+    expect(api.autoPush!.on()).toBe(false);
+  });
+
+  it('Quét Ải: gửi idle.scan {boss}, trả thưởng; hết vé trả lỗi ticket', async () => {
+    const { room, api } = await setup(0);
+    const p = api.scan!('hg_thu_ai');
+    const req = await reply(room, p, { reward: { tuVi: 0, linhThach: 40, ores: {}, shards: {}, tickets: 0, leveled: false } });
+    expect(req.type).toBe(IDLE_C.SCAN);
+    expect(req.payload).toMatchObject({ boss: 'hg_thu_ai' });
+    expect(await p).toMatchObject({ ok: true, reward: { linhThach: 40 } });
+    const q = api.scan!('hg_thu_ai');
+    const id = room.sent.at(-1)!.payload.reqId as number;
+    room.emit(IDLE_S.RES, { reqId: id, ok: false, err: 'ticket' });
+    expect(await q).toEqual({ ok: false, err: 'ticket' });
+  });
+
+  it('seen: gửi idle.seen {what:bp}', async () => {
+    const { room, api } = await setup(0);
+    api.seen!('bp');
+    const req = room.sent.at(-1)!;
+    expect(req.type).toBe(IDLE_C.SEEN);
+    expect(req.payload).toMatchObject({ what: 'bp' });
   });
 });
