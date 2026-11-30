@@ -7,6 +7,8 @@ import fs from 'node:fs';
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.wasm', '.txt', '.map']);
 /** File nhỏ hơn mức này không đáng nén. */
 const MIN_BYTES = 1024;
+/** Trên mức này không nén đồng bộ trong request (file dist thật đều nhỏ hơn nhiều): trả nguyên. */
+const MAX_COMPRESS_BYTES = 16 * 1024 * 1024;
 /** Tên có đoạn băm Vite/Rollup (8+ ký tự chữ-số/_/-) ngay trước đuôi. */
 const HASHED = /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/;
 
@@ -38,6 +40,8 @@ interface Entry {
   size: number;
   etag: string;
   data: Buffer;
+  /** Dữ liệu đã nén theo mã hóa yêu cầu (file nhỏ/quá lớn thì trả nguyên, không gắn content-encoding). */
+  encoded: boolean;
 }
 const cache = new Map<string, Entry>();
 const CACHE_MAX_BYTES = 64 * 1024 * 1024;
@@ -51,10 +55,12 @@ export function loadEncoded(file: string, enc: Encoding): Entry {
   if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
   const raw = fs.readFileSync(file);
   let data = raw;
-  if (enc && raw.length >= MIN_BYTES) {
+  let encoded = false;
+  if (enc && raw.length >= MIN_BYTES && raw.length <= MAX_COMPRESS_BYTES) {
     data = enc === 'br' ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : gzipSync(raw, { level: 9 });
+    encoded = true;
   }
-  const e: Entry = { mtimeMs: st.mtimeMs, size: st.size, etag: `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${enc ?? 'id'}"`, data };
+  const e: Entry = { encoded, mtimeMs: st.mtimeMs, size: st.size, etag: `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${encoded ? enc : 'id'}"`, data };
   if (hit) cacheBytes -= hit.data.length;
   if (cacheBytes + data.length <= CACHE_MAX_BYTES) {
     cache.set(key, e);
