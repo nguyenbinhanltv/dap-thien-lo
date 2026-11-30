@@ -12,7 +12,7 @@ import { dungeonRoomName, ROOM_IDLE, ROOM_IDLE_STAGE, ROOM_TRIBULATION, TRIB_LEV
 import { LEVELS } from '@dtl/content';
 import { activeRooms, defineDungeon, defineTribulation, defineWorld, onlineCount, TribulationRoom } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
-import { IdleRoom } from './rooms/idle';
+import { IdleRoom, idlePumpStats } from './rooms/idle';
 import { IdleStageRoom } from './rooms/idleStage';
 import { idleService } from './idle';
 import { log } from './log';
@@ -42,6 +42,19 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void 
   }
 }
 
+let lastCpu = process.cpuUsage();
+let lastCpuAt = Date.now();
+/** RSS (MB) và CPU % (trung bình từ lần gọi trước) của tiến trình, cho /health. */
+function procStats(): { rssMB: number; heapMB: number; cpuPct: number } {
+  const now = Date.now();
+  const u = process.cpuUsage(lastCpu);
+  const pct = ((u.user + u.system) / 1000 / Math.max(1, now - lastCpuAt)) * 100;
+  lastCpu = process.cpuUsage();
+  lastCpuAt = now;
+  const m = process.memoryUsage();
+  return { rssMB: Math.round(m.rss / 1048576), heapMB: Math.round(m.heapUsed / 1048576), cpuPct: Number(pct.toFixed(1)) };
+}
+
 function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname === '/health') {
@@ -53,7 +66,7 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       ...(r.sim.prof.enabled ? { prof: r.sim.prof.report() } : {}),
     }));
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, online: onlineCount(), rooms, ...(config.idle ? { idle: idleService.stats() } : {}) }));
+    res.end(JSON.stringify({ ok: true, online: onlineCount(), rooms, ...(config.idle ? { idle: { ...idleService.stats(), pump: idlePumpStats() } } : {}), proc: procStats() }));
     return;
   }
   const dist = config.clientDist;
