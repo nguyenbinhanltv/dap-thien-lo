@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
 import {
   BrushTabBar,
@@ -28,7 +28,8 @@ import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
 import { ChallengeScreen } from './ChallengeScreen';
-import { LabOverlay, useLabAvailable } from './LabOverlay';
+import { labAvailable } from './labGate';
+import { useUI } from '../store';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
@@ -37,6 +38,9 @@ import './shell.css';
 
 /** Tên tab cũ (`?tab=` của trang xem, công cụ chụp); vẫn nhận, đổi sang tab mới ở `fromLegacyTab`. */
 export type IdleTab = LegacyTab;
+
+/** Đài Thí Luyện (bảng Lab của Sandbox) chỉ mở ở bản dev/GM: nạp động để người chơi thường không tải nó (T5). */
+const LabOverlay = lazy(() => import('./LabOverlay').then((m) => ({ default: m.LabOverlay })));
 
 type Page = 'home' | ShellTab | 'stage' | 'settings';
 const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'thi', shop: 'bao' } as const;
@@ -61,7 +65,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   const [picked, setPicked] = useState(false);
   // Đài Thí Luyện (U7): lớp phủ Lab chỉ ở bản dev/GM; vào thì ẩn vỏ HUD idle.
   const [lab, setLab] = useState(false);
-  const labOk = useLabAvailable();
+  const labOk = useUI((u) => labAvailable(u));
   const closeLab = useCallback(() => setLab(false), []);
   // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
   const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
@@ -240,7 +244,11 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
-      {lab && <LabOverlay onClose={closeLab} />}
+      {lab && (
+        <Suspense fallback={null}>
+          <LabOverlay onClose={closeLab} />
+        </Suspense>
+      )}
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} variant="home" />
       {report && (

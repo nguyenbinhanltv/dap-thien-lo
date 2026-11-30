@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { type Appearance, genderEnabled, type Gender, isRootId, parseAppearance, type RootId, validName } from '@dtl/shared';
 import { APPEARANCE, hasString, t } from '@dtl/content';
 import { firstTipIndex, placeKey, tipKey } from './loadTips';
@@ -8,7 +8,6 @@ import { lastLevel, lastZoneArt, regionOfArt, setBootArt } from '../game/world/b
 import { applyUiArt } from './Art';
 import { Game } from '../game/engine';
 import { prefetchManifest } from '../game/core/preload';
-import { Hud } from './Hud';
 import { IdleRoot } from './idle/IdleRoot';
 import { RootPicker } from './Realm';
 import { Corners } from './u2/shell';
@@ -17,6 +16,12 @@ import { Calli } from './calli/Calli';
 import { get, set, useUI } from './store';
 import { FLAGS, urlParams } from '../base/flags';
 
+
+/** HUD điều khiển tay của Sandbox (T5): nạp động để người chơi idle không tải mã và CSS của nó trong chunk chính. */
+const loadHud = () => import('./Hud').then((m) => ({ default: m.Hud }));
+const Hud = lazy(loadHud);
+// Sandbox: tải sẵn chunk HUD ngay từ màn đăng nhập/tải để lúc vào game không phải chờ thêm một lượt mạng.
+if (FLAGS.sandbox) void loadHud();
 
 const GOOGLE_CLIENT_ID = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_GOOGLE_CLIENT_ID ?? '';
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost');
@@ -467,7 +472,11 @@ export function App() {
       )}
       {/* idle: nối room idle ngay khi vào game, lúc màn tải còn che (`show` = màn tải đã tắt) */}
       {phase === 'game' && !FLAGS.sandbox && <IdleRoot show={!title} onSettled={() => setIdleUp(true)} />}
-      {phase === 'game' && !title && FLAGS.sandbox && <Hud />}
+      {phase === 'game' && !title && FLAGS.sandbox && (
+        <Suspense fallback={null}>
+          <Hud />
+        </Suspense>
+      )}
     </>
   );
 }
