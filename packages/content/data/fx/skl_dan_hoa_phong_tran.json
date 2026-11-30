@@ -156,6 +156,24 @@
       ]
     },
     {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": -0.1,
+      "at": "area",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "r": 4.2,
+      "grow": 0.25,
+      "dur": 1.8,
+      "tone": "accent",
+      "alpha": 0.5,
+      "tier": 0
+    },
+    {
       "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_tear",
@@ -178,7 +196,7 @@
       "erodeFrom": 0.4,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.5,
+      "alpha": 0.45,
       "tier": 0,
       "seed": 2001,
       "fit": "area"
@@ -188,7 +206,7 @@
       "shape": "sprite",
       "sprite": "tm_bloom",
       "billboard": false,
-      "t": 0,
+      "t": 0.2,
       "dur": 1.1,
       "at": "area",
       "offset": [
@@ -207,7 +225,7 @@
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.35,
+      "alpha": 0.3,
       "tier": 0,
       "seed": 2002,
       "fit": "area"
@@ -223,7 +241,7 @@
         1.2,
         0
       ],
-      "scale": 1.8,
+      "scale": 1.4,
       "billboard": true,
       "sweep": 0,
       "tone": "core",
@@ -236,7 +254,7 @@
       "type": "particles",
       "kind": "spark",
       "t": 0.25,
-      "n": 14,
+      "n": 16,
       "speed": 4,
       "spread": 1,
       "life": 0.6,
@@ -249,25 +267,6 @@
       ],
       "tone": "accent",
       "grav": 1.5,
-      "tier": 1
-    },
-    {
-      "type": "particles",
-      "kind": "dust",
-      "t": 0.25,
-      "n": 14,
-      "speed": 4,
-      "spread": 1,
-      "life": 0.45,
-      "size": 0.09,
-      "at": "area",
-      "offset": [
-        0,
-        0.6,
-        0
-      ],
-      "tone": "shadow",
-      "grav": 9,
       "tier": 1
     }
   ],
@@ -682,5 +681,6 @@
         "tier": 1
       }
     ]
-  }
+  },
+  "palette": "thanh_moc_dan_kinh"
 }

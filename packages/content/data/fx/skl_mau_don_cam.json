@@ -164,6 +164,42 @@
       ]
     },
     {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": -0.1,
+      "at": "self",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "r": 8,
+      "grow": 0.25,
+      "dur": 2,
+      "tone": "body",
+      "alpha": 0.5,
+      "tier": 0
+    },
+    {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": 0,
+      "at": "self",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "r": 5.5,
+      "grow": 0.25,
+      "dur": 2,
+      "tone": "accent",
+      "alpha": 0.6,
+      "tier": 0
+    },
+    {
       "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_bloom",
@@ -181,13 +217,13 @@
         0,
         213
       ],
-      "scale": 4.08,
-      "scaleTo": 5.1,
+      "scale": 3.84,
+      "scaleTo": 4.8,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.3,
+      "alpha": 0.25,
       "tier": 0,
       "seed": 2001
     },
@@ -214,7 +250,7 @@
       "erodeFrom": 0.4,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.55,
+      "alpha": 0.45,
       "tier": 0,
       "seed": 2002
     },
@@ -364,7 +400,7 @@
         1.2,
         0
       ],
-      "scale": 2.2,
+      "scale": 1.8,
       "billboard": true,
       "sweep": 0,
       "tone": "core",
@@ -377,7 +413,7 @@
       "type": "particles",
       "kind": "spark",
       "t": 0.25,
-      "n": 16,
+      "n": 20,
       "speed": 5,
       "spread": 1,
       "life": 0.6,
@@ -396,7 +432,7 @@
       "type": "particles",
       "kind": "dust",
       "t": 0.25,
-      "n": 24,
+      "n": 20,
       "speed": 6,
       "spread": 1,
       "life": 0.45,

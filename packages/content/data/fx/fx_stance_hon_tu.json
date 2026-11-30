@@ -1,6 +1,6 @@
 {
   "skill": "fx_stance_hon_tu",
-  "palette": "lac_kiem_quyet",
+  "palette": "dan_hon_kinh",
   "events": [
     {
       "type": "mesh",

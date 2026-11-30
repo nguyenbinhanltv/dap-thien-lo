@@ -135,13 +135,13 @@
         1.4,
         0.8
       ],
-      "scale": 4.5,
-      "scaleTo": 4.5,
+      "scale": 3.75,
+      "scaleTo": 3.75,
       "sweep": 0,
       "erodeFrom": 0.7,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.95,
+      "alpha": 0.8,
       "tier": 0,
       "seed": 2001,
       "move": {
@@ -150,7 +150,7 @@
         "offset": [
           0,
           1.2,
-          -0.4
+          -3.45
         ]
       },
       "align": "aim",
@@ -219,6 +219,24 @@
       "tier": 1
     },
     {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": 0.22,
+      "at": "target",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "r": 1.8,
+      "grow": 0.25,
+      "dur": 1.2,
+      "tone": "accent",
+      "alpha": 0.5,
+      "tier": 0
+    },
+    {
       "type": "mesh",
       "shape": "sprite",
       "sprite": "tm_tear",
@@ -241,7 +259,7 @@
       "erodeFrom": 0.4,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.5,
+      "alpha": 0.45,
       "tier": 0,
       "seed": 2003
     },
@@ -269,7 +287,7 @@
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.36,
+      "alpha": 0.32,
       "tier": 0,
       "seed": 2004
     }

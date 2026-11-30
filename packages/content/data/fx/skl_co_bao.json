@@ -163,7 +163,7 @@
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.38,
+      "alpha": 0.35,
       "tier": 0,
       "seed": 2001,
       "fit": "area"
@@ -459,6 +459,24 @@
     {
       "type": "particles",
       "kind": "dust",
+      "t": 0.05,
+      "n": 90,
+      "speed": 5,
+      "spread": 1,
+      "life": 0.7,
+      "size": 0.075,
+      "at": "area",
+      "offset": [
+        0,
+        0.8,
+        0
+      ],
+      "tone": "shadow",
+      "tier": 1
+    },
+    {
+      "type": "particles",
+      "kind": "dust",
       "t": 0.3,
       "n": 22,
       "speed": 5,
@@ -475,5 +493,6 @@
       "grav": 9,
       "tier": 1
     }
-  ]
+  ],
+  "palette": "duong_co_kinh"
 }

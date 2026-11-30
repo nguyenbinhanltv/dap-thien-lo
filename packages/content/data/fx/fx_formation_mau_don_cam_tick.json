@@ -1,6 +1,6 @@
 {
   "skill": "fx_formation_mau_don_cam_tick",
-  "palette": "lac_kiem_quyet",
+  "palette": "cam_che_kinh",
   "events": [
     {
       "type": "mesh",

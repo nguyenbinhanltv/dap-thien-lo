@@ -1,6 +1,6 @@
 {
   "skill": "fx_summon_co_trieu",
-  "palette": "lac_kiem_quyet",
+  "palette": "duong_co_kinh",
   "events": [
     {
       "type": "mesh",

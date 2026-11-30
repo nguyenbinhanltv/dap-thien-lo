@@ -2,7 +2,7 @@
   "skill": "fx_basic_dan_su",
   "trigger": "fx",
   "fxKind": "~basic_dan_su",
-  "palette": "lac_kiem_quyet",
+  "palette": "thanh_moc_dan_kinh",
   "events": [
     {
       "type": "mesh",
