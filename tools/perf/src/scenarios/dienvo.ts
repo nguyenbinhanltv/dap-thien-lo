@@ -259,7 +259,7 @@ export default {
         shots.push(await snap(sp, r.out, `styles/${st || 'macdinh'}-${frames[0]}.png`, { wait: 300 }));
         const p0 = await perfSample(sp);
         await gm(sp, 'dvt');
-        await waitLevel(sp, 'dien_vo');
+        await waitLevel(sp, 'dien_vo_v2');
         const dflt = await sp.evaluate(() => ({ pitch: window.__game!.camPitch, dist: window.__game!.camDist }));
         for (const id of frames.slice(1)) {
           const sc = LAB_SCENES.find((s) => s.id === id);
@@ -342,7 +342,7 @@ export default {
       return;
     }
     await gm(pg, 'dvt');
-    await waitLevel(pg, 'dien_vo');
+    await waitLevel(pg, 'dien_vo_v2');
     // `--ping N`: bật ping giả N ms (khứ hồi) cho cả lượt chụp; `--swings 1`: cảnh đang đánh chỉ ĐẾM số đòn thường ra trong `--window` ms (mặc định 4000)
     // thay cho đo che quái, để so nhịp chuỗi đòn giữa các mức ping.
     // `--floor light|grass|snow`: nền thử của sàn phòng cho cả lượt chụp (mặc định nền tối `dark`, đặt tường minh trong `waitLevel`; mặc định của phòng là `dahoa` nên chỉ dùng `DV_FLOOR=room` để kiểm chính nó).

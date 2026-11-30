@@ -50,7 +50,7 @@ export default {
       await gm(pg, 'god on');
     } else {
       await gm(pg, 'dvt');
-      await waitLevel(pg, 'dien_vo');
+      await waitLevel(pg, 'dien_vo_v2');
     }
     let frozen = false;
     const step = async (frames = 3) => {

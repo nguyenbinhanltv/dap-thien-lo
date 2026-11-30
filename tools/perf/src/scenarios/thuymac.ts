@@ -18,7 +18,7 @@ export default {
     await waitInGame(pg);
     await skipCutscene(pg, 20);
     await gm(pg, 'dvt');
-    await waitLevel(pg, 'dien_vo');
+    await waitLevel(pg, 'dien_vo_v2');
     const ok = await pg.evaluate((f) => window.__game!.labFloor(f), floor);
     if (!ok) throw new Error(`không đặt được nền ${floor}`);
     await gm(pg, 'scene soi_vo_the', 3500);

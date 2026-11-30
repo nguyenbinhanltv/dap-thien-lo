@@ -55,7 +55,7 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
 | Kịch bản | Mục đích & Tùy chọn chính |
 | --- | --- |
 | `pnpm shots labui2 --out <dir> --query style=dahoa` | Kiểm Lab v2 (tám màn S0–S7; kịch bản `labui` cũ đã gỡ ở D2): tương phản WCAG AA trên pixel thật, 9 cửa sổ × 5 cỡ màn, `prefers-reduced-motion`, 12 nhóm con trong khung 720p. |
-| `pnpm --filter @dtl/perf exec tsx src/roomedit.ts --out <dir> --query style=dahoa` | Kiểm 19 mục V3 nạp nóng fx/pose và thao tác chuột trình chỉnh phòng. |
+| (đã gỡ ở D5) `roomedit --out <dir> --query style=dahoa` | Kiểm 19 mục V3 nạp nóng fx/pose và thao tác chuột trình chỉnh phòng. |
 | `pnpm --filter @dtl/perf exec tsx src/roomperf.ts --out <dir> --query style=dahoa` | Đo ngân sách 25 cảnh phòng tập và bản đồ (`--maps`, `--parts 1`, `--break 1`, `--spots tong_mon,cong`, `--snap 1`). |
 | `pnpm shots dienvo --out <dir> --query style=dahoa --fx <ids> --gate 1` | Cổng duyệt VFX chiêu người chơi & `mon_*` (`--floor light`, `--repeat 3`, `--fxperf 1`, `--layersoff`). |
 
@@ -127,4 +127,4 @@ Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (t
 - **Vân giấy khi pan (720p):** `pnpm --filter @dtl/perf exec tsx src/thuymac.ts --out <dir> --query style=thuymac --pan 1` chụp hai ảnh cách 2 m; `node tools/perf/panscore.mjs a.png b.png` dò độ trượt: khớp tại dịch −110 px, sai số 5,3 (18,5 khi không trượt); hai ảnh đứng yên cách nhau 1,7. Vân bám thế giới, không có nhiễu theo màn hình.
 - **fxperf (6 mẫu, perf.lock):** nền không hiệu ứng 55 draw call (Thủy Mặc) so với 52 (Dạ Họa), chiêu tăng cùng mức (+1…+10); CPU/khung 8,33 ms ở cả hai bị giới hạn vsync nên chưa kết luận ms.
 - **Nhân vật v4 trên giấy:** viền mực đúng #262A29 (đọc pixel), hai bậc tô; vài mảng viền lọt vào thân vì vỏ mực của lưới v4 gồm nhiều mảnh (chưa xử lý).
-- **Ảnh và so sánh:** `pnpm shots thuymacui --out <dir> --query style=thuymac|dahoa` (nhân vật v4 cận + bảng F3 hai tab). Trang so sánh Dạ Họa vs Thủy Mặc là artifact phiên -321.
+- **Ảnh và so sánh:** (kịch bản thuymacui đã gỡ ở D5, bảng F3 cũ không còn) (nhân vật v4 cận + bảng F3 hai tab). Trang so sánh Dạ Họa vs Thủy Mặc là artifact phiên -321.

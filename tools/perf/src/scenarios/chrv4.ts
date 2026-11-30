@@ -29,7 +29,7 @@ export default {
       await waitInGame(pg);
       await skipCutscene(pg, 20);
       await gm(pg, 'dvt');
-      await waitLevel(pg, 'dien_vo');
+      await waitLevel(pg, 'dien_vo_v2');
       await pg.evaluate(() => window.__game!.labCamSet(9, 40));
       await sleep(2500);
       const tag = `${v3 ? 'v3' : 'v4'}-${g}`;

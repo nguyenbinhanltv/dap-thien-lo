@@ -170,7 +170,7 @@ export default {
     await pg.evaluate('globalThis.__name ??= (f) => f');
     await skipCutscene(pg, 20);
     await gm(pg, 'dvt');
-    await waitLevel(pg, 'dien_vo');
+    await waitLevel(pg, 'dien_vo_v2');
     await gm(pg, 'build lac_kiem_quyet 30', 1500);
     await pg.evaluate(INSTALL);
     const rows: PhaseRow[] = [];
