@@ -7,6 +7,8 @@ import { paletteOf } from '../../render/vfx/palette';
 // Lôi tu (TN-9 PR3): 6 timeline sét riêng cho chiêu có pose riêng; chiêu của tư thế (mượn hình) và chiêu lướt không có timeline.
 const METHOD = 'cuu_tieu_loi_kinh';
 const OWN = ['skl_loi_an_kich', 'skl_cuu_tieu_thien_loi', 'skl_phich_lich', 'skl_loi_vong', 'skl_loi_phat', 'skl_loi_hai'];
+// 30/11: 5 chiêu Lôi tu dựng lại theo Thủy Mặc (nét cọ + loang, `tools/vfx-forge/tam-xa-thuymac.mjs`): không dùng sprite `loi_*` cũ, có bộ kiểm riêng ở cuối.
+const TM = new Set(['skl_loi_an_kich', 'skl_cuu_tieu_thien_loi', 'skl_phich_lich', 'skl_loi_phat', 'skl_loi_hai']);
 const evs = (id: string): FxEvent[] => fxEventsFor(FX_TIMELINE.get(id)!, -1);
 
 describe('VFX Lôi tu', () => {
@@ -26,7 +28,7 @@ describe('VFX Lôi tu', () => {
   });
 
   it('cả 11 chiêu Lôi tu (kể cả tư thế và chiêu lướt) có timeline riêng, hợp lệ, dùng sprite sét vẽ tay `loi_*`', () => {
-    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD)) {
+    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && !TM.has(x.id))) {
       const tl = FX_TIMELINE.get(s.id)!;
       expect(tl, s.id).toBeDefined();
       const sprites = evs(s.id).filter((e) => e.type === 'mesh' && e.shape === 'sprite');
@@ -36,7 +38,7 @@ describe('VFX Lôi tu', () => {
   });
 
   it('ba nhịp: báo trước (trừ chiêu lướt kích theo S.FX), chớp sáng `loi_flash` ở ±50 ms quanh mốc trúng, dư ba từ +150 ms', () => {
-    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD)) {
+    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && !TM.has(x.id))) {
       const m = evs(s.id).filter((e) => e.type === 'mesh') as (FxEvent & { sprite?: string; t?: number })[];
       if (s.kind !== 'dash')
         expect(
@@ -110,5 +112,25 @@ describe('VFX Lôi tu', () => {
     expect(pal.core).toBe(parseInt(p.core, 16));
     expect(pal.body).toBe(parseInt(p.body, 16));
     expect(pal.rim).toBe(parseInt(p.rim, 16));
+  });
+
+  it('Thủy Mặc: 5 chiêu Lôi tu dùng nét cọ, có niệm ≤ 0,3 s ở tay, lõi ngà báo trúng, loang dư ba, trần đạn 6, không rune/sprite loi_*', () => {
+    for (const id of TM) {
+      const e = evs(id);
+      const mesh = e.filter((x) => x.type === 'mesh') as (FxEvent & { shape: string; sprite?: string; tone?: string; t?: number; dur?: number; at?: string })[];
+      expect(mesh.some((x) => x.shape === 'brush' || x.shape === 'brush_arc'), id).toBe(true);
+      expect(mesh.some((x) => x.shape === 'burst' && x.tone === 'core'), `${id} thiếu lõi ngà`).toBe(true);
+      expect(mesh.some((x) => x.sprite === 'tm_bloom' && (x.t ?? 0) > 0), `${id} thiếu loang dư ba`).toBe(true);
+      expect(mesh.filter((x) => String(x.sprite).startsWith('loi_')).length, id).toBe(0);
+      const cue = e.filter((x) => x.type === 'particles' && x.inward) as (FxEvent & { t?: number; life?: number })[];
+      expect(cue.length, `${id} thiếu cue niệm`).toBeGreaterThan(0);
+      for (const c of cue) expect(c.life!, id).toBeLessThanOrEqual(0.3);
+      // đạn sống cùng lúc (nét cọ có move tới đích): ≤ 6 tại một thời điểm
+      const proj = mesh.filter((x) => x.shape.startsWith('brush') && (x as { move?: unknown }).move && x.tone !== 'shadow');
+      for (const a of proj) {
+        const live = proj.filter((b) => (b.t ?? 0) <= (a.t ?? 0) && (b.t ?? 0) + (b.dur ?? 0) > (a.t ?? 0)).length;
+        expect(live, `${id} quá 6 đạn cùng lúc`).toBeLessThanOrEqual(6);
+      }
+    }
   });
 });

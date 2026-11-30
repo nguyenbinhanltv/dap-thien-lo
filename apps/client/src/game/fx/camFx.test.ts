@@ -27,7 +27,7 @@ describe('VFX Cấm chế sư: timeline chiêu', () => {
   });
 
   it('không có timeline cho chiêu tư thế / lướt / đòn thường (mượn hình chiêu nền)', () => {
-    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && !OWN.includes(x.id) && !TIER.includes(x.id)))
+    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && !OWN.includes(x.id) && !TIER.includes(x.id) && !['skl_bo_tran', 'skl_khon_tran'].includes(x.id)))
       expect(FX_TIMELINE.has(s.id), s.id).toBe(false);
   });
 
@@ -43,13 +43,14 @@ describe('VFX Cấm chế sư: timeline chiêu', () => {
   });
 
   it('vết nứt nối tới đích: chiêu đơn/vùng có vệt chạy từ người tới target/area; hình cao đều camFade; ấn rơi cao <= 6 m', () => {
-    for (const id of ['skl_phong_cam', 'skl_pha_diet_cam', 'skl_tue_nguyet_cam', 'skl_phien_thien_an']) {
+    for (const id of ['skl_phong_cam', 'skl_tue_nguyet_cam']) {
       const link = evs(id).find(
         (x) => x.type === 'mesh' && x.shape === 'spark_streak' && x.at === 'self' && (x.move?.to === 'target' || x.move?.to === 'area'),
       );
       expect(link, id).toBeDefined();
     }
-    for (const id of OWN)
+    // Thủy Mặc (30/11): Phá Diệt Cầm, Phiên Thiên Ấn, Mẫu Đơn Cầm dựng bằng nét cọ phẳng (không khối cao): bỏ khỏi kiểm vệt/camFade.
+    for (const id of OWN.filter((x) => !['skl_pha_diet_cam', 'skl_phien_thien_an', 'skl_mau_don_cam'].includes(x)))
       for (const x of evs(id)) {
         if (x.type !== 'mesh') continue;
         const y = x.offset?.[1] ?? 0;

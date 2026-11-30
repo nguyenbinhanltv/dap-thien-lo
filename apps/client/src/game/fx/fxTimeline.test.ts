@@ -206,7 +206,7 @@ describe('V4: pháp tướng', () => {
           (e.shape === 'dragon' ||
             e.shape === 'dragon_sword' ||
             e.shape === 'card' ||
-            (id === 'skl_van_kiem_quy_tong' && (e.shape === 'brush' || e.shape === 'brush_arc')) ||
+            ((id === 'skl_van_kiem_quy_tong' || id === 'skl_hoi_thien_dan_lo') && (e.shape === 'brush' || e.shape === 'brush_arc')) ||
             (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
       );
       expect(big.length).toBeGreaterThan(0);

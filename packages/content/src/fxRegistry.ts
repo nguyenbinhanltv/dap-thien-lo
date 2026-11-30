@@ -477,10 +477,50 @@ import fx_mon_warn_line__elite_lo_thach_tuong__line from '../data/fx/mon_warn_li
 import fx_mon_warn_line__elite_may_lang_vuong__charge from '../data/fx/mon_warn_line__elite_may_lang_vuong__charge.json';
 import fx_mon_warn_line__elite_sa_tuong__line from '../data/fx/mon_warn_line__elite_sa_tuong__line.json';
 
+// Thủy Mặc họ tầm xa (30/11)
+import fx_fx_basic_cam_che_su from '../data/fx/fx_basic_cam_che_su.json';
+import fx_fx_basic_co_tu from '../data/fx/fx_basic_co_tu.json';
+import fx_fx_basic_dan_su from '../data/fx/fx_basic_dan_su.json';
+import fx_fx_basic_hon_tu from '../data/fx/fx_basic_hon_tu.json';
+import fx_fx_basic_loi_tu from '../data/fx/fx_basic_loi_tu.json';
+import fx_fx_formation_khon_tran from '../data/fx/fx_formation_khon_tran.json';
+import fx_fx_formation_khon_tran_tick from '../data/fx/fx_formation_khon_tran_tick.json';
+import fx_fx_formation_mau_don_cam from '../data/fx/fx_formation_mau_don_cam.json';
+import fx_fx_formation_mau_don_cam_tick from '../data/fx/fx_formation_mau_don_cam_tick.json';
+import fx_fx_stance_cam_che_su from '../data/fx/fx_stance_cam_che_su.json';
+import fx_fx_stance_co_tu from '../data/fx/fx_stance_co_tu.json';
+import fx_fx_stance_hon_tu from '../data/fx/fx_stance_hon_tu.json';
+import fx_fx_summon_co_trieu from '../data/fx/fx_summon_co_trieu.json';
+import fx_fx_summon_hoa_co_vuong from '../data/fx/fx_summon_hoa_co_vuong.json';
+import fx_fx_summon_tat_dau_thanh_binh from '../data/fx/fx_summon_tat_dau_thanh_binh.json';
+
+// Thủy Mặc họ tầm xa (30/11)
+import fx_skl_bo_tran from '../data/fx/skl_bo_tran.json';
+import fx_skl_khon_tran from '../data/fx/skl_khon_tran.json';
+import fx_skl_nuoi_co from '../data/fx/skl_nuoi_co.json';
+
 /** Dòng thời gian hiệu ứng theo chiêu (VFX-V0): `data/fx/<id chiêu>.json`. Chiêu không có thì dùng đường hiệu ứng cũ. */
 export const FX_TIMELINES = [
   fxKiemKhiTramJson,
   fx_skl_kiem_khi_tram__pilot,
+  fx_skl_bo_tran,
+  fx_skl_khon_tran,
+  fx_skl_nuoi_co,
+  fx_fx_basic_cam_che_su,
+  fx_fx_basic_co_tu,
+  fx_fx_basic_dan_su,
+  fx_fx_basic_hon_tu,
+  fx_fx_basic_loi_tu,
+  fx_fx_formation_khon_tran,
+  fx_fx_formation_khon_tran_tick,
+  fx_fx_formation_mau_don_cam,
+  fx_fx_formation_mau_don_cam_tick,
+  fx_fx_stance_cam_che_su,
+  fx_fx_stance_co_tu,
+  fx_fx_stance_hon_tu,
+  fx_fx_summon_co_trieu,
+  fx_fx_summon_hoa_co_vuong,
+  fx_fx_summon_tat_dau_thanh_binh,
   fxPhiKiemJson,
   fx_fx_blink,
   fx_fx_dotpha_hn,

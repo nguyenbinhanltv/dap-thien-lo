@@ -1,0 +1,76 @@
+{
+  "skill": "fx_summon_tat_dau_thanh_binh",
+  "palette": "lac_kiem_quyet",
+  "events": [
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_splat",
+      "billboard": true,
+      "t": 0,
+      "dur": 3.6,
+      "at": "self",
+      "offset": [
+        0,
+        1,
+        0
+      ],
+      "scale": 1,
+      "scaleTo": 1,
+      "sweep": 0,
+      "erodeFrom": 0.85,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 2000
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 3.6,
+      "at": "self",
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        213
+      ],
+      "scale": 1.08,
+      "scaleTo": 1.35,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.3,
+      "tier": 0,
+      "seed": 2001
+    },
+    {
+      "type": "particles",
+      "kind": "dust",
+      "t": 0.3,
+      "n": 5,
+      "speed": 1.5,
+      "spread": 1,
+      "life": 0.5,
+      "size": 0.05,
+      "at": "self",
+      "offset": [
+        0,
+        0.6,
+        0
+      ],
+      "tone": "shadow",
+      "grav": 9,
+      "tier": 1
+    }
+  ]
+}
