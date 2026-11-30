@@ -1,0 +1,164 @@
+{
+  "skill": "fx_mech_summon",
+  "trigger": "fx",
+  "fxKind": "~mech_summon",
+  "palette": "mon_neutral",
+  "events": [
+    {
+      "type": "soundAt",
+      "t": 0,
+      "id": "cast",
+      "gain": 0.55,
+      "rate": 0.8,
+      "jitter": 0.04
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 0.9,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        240
+      ],
+      "scale": 2.64,
+      "scaleTo": 3.3,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.5,
+      "tier": 0,
+      "seed": 3000
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": 0,
+      "dur": 0.9,
+      "at": "self",
+      "offset": [
+        0,
+        0.3500000000000001,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        293
+      ],
+      "scale": 2.5,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.5,
+      "tier": 0,
+      "seed": 3001
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_swish",
+      "billboard": true,
+      "t": 0.05,
+      "dur": 0.7,
+      "at": "self",
+      "offset": [
+        -1.8,
+        1.4,
+        0.8
+      ],
+      "scale": 1.7,
+      "scaleTo": 1.7,
+      "sweep": 0,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.9,
+      "tier": 0,
+      "seed": 3002
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_swish",
+      "billboard": true,
+      "t": 0.15,
+      "dur": 0.7,
+      "at": "self",
+      "offset": [
+        1.8,
+        1.4,
+        0.8
+      ],
+      "scale": 1.7,
+      "scaleTo": 1.7,
+      "sweep": 0,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "shadow",
+      "alpha": 0.9,
+      "tier": 0,
+      "seed": 3003
+    },
+    {
+      "type": "particles",
+      "kind": "dust",
+      "t": 0.05,
+      "n": 20,
+      "speed": 4,
+      "spread": 1,
+      "life": 0.45,
+      "size": 0.09,
+      "at": "self",
+      "offset": [
+        0,
+        0.6000000000000001,
+        0
+      ],
+      "tone": "shadow",
+      "grav": 9,
+      "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0.3,
+      "dur": 0.9,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        92
+      ],
+      "scale": 1.92,
+      "scaleTo": 2.4,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.25,
+      "tier": 0,
+      "seed": 3004
+    }
+  ]
+}

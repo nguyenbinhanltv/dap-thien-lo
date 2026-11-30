@@ -1,0 +1,158 @@
+{
+  "skill": "fx_mech_enrage",
+  "trigger": "fx",
+  "fxKind": "~mech_enrage",
+  "palette": "mon_boss",
+  "events": [
+    {
+      "type": "soundAt",
+      "t": 0,
+      "id": "cast",
+      "gain": 0.7,
+      "rate": 0.6,
+      "jitter": 0.04
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 1,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        240
+      ],
+      "scale": 3.12,
+      "scaleTo": 3.9,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "shadow",
+      "alpha": 0.55,
+      "tier": 0,
+      "seed": 3000
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": 0.02,
+      "dur": 1,
+      "at": "self",
+      "offset": [
+        0,
+        0.3800000000000001,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        293
+      ],
+      "scale": 2.7,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "accent",
+      "alpha": 0.85,
+      "tier": 0,
+      "seed": 3001
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0.35,
+      "dur": 1,
+      "at": "self",
+      "offset": [
+        0,
+        0.30000000000000004,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        346
+      ],
+      "scale": 3.84,
+      "scaleTo": 4.8,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "shadow",
+      "alpha": 0.5,
+      "tier": 0,
+      "seed": 3002
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": 0.37,
+      "dur": 1,
+      "at": "self",
+      "offset": [
+        0,
+        0.3800000000000001,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        140
+      ],
+      "scale": 3.5,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "accent",
+      "alpha": 0.7,
+      "tier": 0,
+      "seed": 3003
+    },
+    {
+      "type": "particles",
+      "kind": "dust",
+      "t": 0.35,
+      "n": 28,
+      "speed": 6,
+      "spread": 1,
+      "life": 0.45,
+      "size": 0.09,
+      "at": "self",
+      "offset": [
+        0,
+        0.6000000000000001,
+        0
+      ],
+      "tone": "accent",
+      "grav": 9,
+      "tier": 1
+    },
+    {
+      "type": "soundAt",
+      "t": 0.35,
+      "id": "impact",
+      "gain": 0.6,
+      "rate": 0.6,
+      "jitter": 0.04
+    },
+    {
+      "type": "shake",
+      "t": 0.35,
+      "level": 0.3
+    }
+  ]
+}
