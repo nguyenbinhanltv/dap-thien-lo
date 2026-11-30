@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "prop_lb_thanh_phong_kiem_dong",
+  "type": "prop",
+  "budgetClass": "prop",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 6000,
+    "texture": 1024
+  },
+  "import": {
+    "kind": "tripo",
+    "source": "3d/prop/prop_lb_thanh_phong_kiem_dong/tripo/raw_v1.glb",
+    "size": {
+      "height": 1.0
+    },
+    "yaw": 0
+  },
+  "tripo": [
+    {
+      "step": "text_to_model",
+      "channel": "mcp",
+      "version": 1,
+      "taskId": "01a22b5b-f27e-7527-8480-f7c20dfd161e",
+      "parentTaskId": null,
+      "params": {
+        "family": "hd",
+        "model_version": "v3.1-20260211",
+        "texture": true,
+        "texture_quality": "standard",
+        "face_limit": 6000
+      },
+      "seed": null,
+      "quote": 0,
+      "credits": 0,
+      "batch": null,
+      "date": "2026-11-30",
+      "output": "tripo/raw_v1.glb",
+      "result": "ok",
+      "note": "Linh Bạn P7-4: Thanh Phong Kiếm Đồng (đồng tử kiếm); GLB tĩnh không xương, chuyển động thủ tục trong game. Credit thực không đo được (không có công cụ số dư)."
+    }
+  ],
+  "license": {
+    "source": "Tripo Studio (text→3D, MCP)",
+    "owner": "dự án",
+    "date": "2026-11-30"
+  }
+}
