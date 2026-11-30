@@ -7,10 +7,8 @@ export async function runBag(_ctx: Ctx): Promise<void> {
   {
     const g = await join('kt_tui' + (Date.now() % 100000));
     let inv: InvSlot[] = [];
-    let gold = -1;
     const msgs: { k: string }[] = [];
     g.room.onMessage(S.SYS, (m: { k: string }) => msgs.push(m));
-    g.room.onMessage(S.CHAR, (c: { gold: number }) => (gold = c.gold));
     g.room.onMessage(S.INV, (m: InvMsg) => (inv = applyInvMsg(inv, m)));
     const chat = async (m: string) => {
       g.room.send(C.CHAT, { m });
@@ -78,20 +76,8 @@ export async function runBag(_ctx: Ctx): Promise<void> {
     g.room.send(C.INV_LOCK, { slot: s2, on: true });
     await waitUntil(() => inv[s2]?.lk === true);
     check('khóa ô được ghi nhận', inv[s2]?.lk === true);
-    await chat('/gm tp 2006 2066');
-    const gold0 = gold;
-    g.room.send(C.SELL, { npc: 'npc_duoc_su', slot: s2, n: 10, r: 'sec-sell-lock' });
-    await W(500);
-    check(
-      'ô khóa không bán được',
-      count('itm_linh_thao') === 10 && gold === gold0 && msgs.some((m) => m.k === 'sys.item_locked'),
-      `gold ${gold0} → ${gold}`,
-    );
     g.room.send(C.INV_LOCK, { slot: s2, on: false });
     await W(300);
-    g.room.send(C.SELL, { npc: 'npc_duoc_su', slot: s2, n: 10, r: 'sec-sell-free' });
-    await W(500);
-    check('mở khóa thì bán được', count('itm_linh_thao') === 0 && gold > gold0, `gold ${gold0} → ${gold}`);
     await g.room.leave(true);
   }
 }

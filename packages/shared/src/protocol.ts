@@ -94,12 +94,7 @@ export const C = {
   USE: 'use',
   EQUIP: 'eq',
   UNEQUIP: 'uneq',
-  BUY: 'buy',
-  SELL: 'sell',
-  CRAFT: 'craft',
-  ENHANCE: 'enh',
   /** Khảm/tháo/ghép ngọc, tẩy luyện, phân giải ở Thiết lão: `{ npc, op, ..., r }` (xem server/game/upgrade.ts). */
-  UPGRADE: 'upg',
   CHAT: 'chat',
   /** Lệnh GM có cấu trúc (CHỈ tài khoản thử, phòng tập): `GmRequest` → server trả `S.GM` (`GmReply`). Song song với `/gm …` qua chat, không thay nó. */
   GM: 'gm',

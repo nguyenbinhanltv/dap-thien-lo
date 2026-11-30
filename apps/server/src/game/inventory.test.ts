@@ -188,19 +188,6 @@ describe('khóa ô', () => {
     expect(t.char.inv[0]).toEqual({ id: ORE, n: 1 });
     expect(t.char.inv[2]).toEqual({ id: ORE, n: 5, lk: true });
   });
-
-  it('ô khóa không bán được (kiểm ở server); ô không khóa bán được', () => {
-    const t = setup();
-    t.p.move.x = 2004;
-    t.p.move.z = 2064;
-    t.give((d) => ((d.inv[0] = { id: ORE, n: 5, lk: true }), (d.inv[1] = { id: ORE, n: 5 })));
-    const gold = t.char.gold;
-    t.sim.onSell(t.p, { npc: 'npc_duoc_su', slot: 0, n: 5, r: 'sell-lock' });
-    expect(t.char.gold).toBe(gold);
-    expect(t.char.inv[0]?.n).toBe(5);
-    t.sim.onSell(t.p, { npc: 'npc_duoc_su', slot: 1, n: 5, r: 'sell-free' });
-    expect(t.char.gold).toBeGreaterThan(gold);
-  });
 });
 
 describe('tách chồng', () => {

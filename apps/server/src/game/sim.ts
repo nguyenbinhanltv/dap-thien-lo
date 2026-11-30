@@ -30,11 +30,10 @@ import {
   AOI_BOSS_OUT,
   AOI_OUT,
   type BossTimerMsg,
-  HOME_LEVEL,
   terrainOf,
   type Terrain,
 } from '@dtl/shared';
-import { LEVELS, MONSTER, monsterName, NPC, realmName } from '@dtl/content';
+import { LEVELS, MONSTER, monsterName, realmName } from '@dtl/content';
 import { noteHeal } from './matchstats';
 import { PLACES } from '@dtl/content/places';
 import { NodeS, type WorldState } from '../state';
@@ -57,7 +56,6 @@ import { MonZones } from './monzone';
 import { chainDeadlines } from './skillflow';
 import { MirrorSystem } from './mirror';
 import { InventorySystem } from './inventory';
-import { UpgradeSystem } from './upgrade';
 import { artifactMsg, buffsMsg } from './artifact';
 import { log } from '../log';
 import {
@@ -80,7 +78,6 @@ import {
   wireGmSys,
   wireMirror,
   wireInventory,
-  wireUpgrade,
   type SimPrivates,
 } from './simWiring';
 
@@ -89,7 +86,6 @@ export type { Bolt, Hazard, MonEnt, NodeEnt, PlayerEnt, SimHost, SimOptions, Sto
 /** Gửi trạng thái công pháp tối đa chừng này ms một lần. */
 const METHOD_SEND_MS = 250;
 
-const INTERACT_RANGE = 9;
 
 export class SandboxSim {
   now = Date.now();
@@ -138,7 +134,6 @@ export class SandboxSim {
     emit: (type, payload) => g.emit(type, payload),
     setFlag: (p, flag, on) => g.setFlag(p, flag, on),
     isDead: (p) => g.isDead(p),
-    nearNpc: (p, npcId) => g.nearNpc(p, npcId),
     tickPlayer: (p, dt) => g.tickPlayer(p, dt),
     sendCd: (p) => g.sendCd(p),
     abortStrike: (p, refund, notify) => g.abortStrike(p, refund, notify),
@@ -221,9 +216,6 @@ export class SandboxSim {
 
   /** Sắp xếp, khóa ô, tách chồng (TD-A). */
   readonly inventory = new InventorySystem(wireInventory(this, this.px));
-
-  /** Cường hóa, khảm ngọc, tẩy luyện, phân giải (P3-3). */
-  readonly upgrade = new UpgradeSystem(wireUpgrade(this, this.px));
 
   constructor(
     public state: WorldState,
@@ -336,14 +328,6 @@ export class SandboxSim {
 
   private isDead(p: PlayerEnt): boolean {
     return (p.s.fl & PF_DEAD) !== 0;
-  }
-
-  private nearNpc(p: PlayerEnt, npcId: string): boolean {
-    const n = NPC.get(npcId);
-    if (!n || (n.level ?? HOME_LEVEL) !== this.level.id) return false;
-    const dx = p.move.x - n.x;
-    const dz = p.move.z - n.z;
-    return dx * dx + dz * dz <= INTERACT_RANGE * INTERACT_RANGE;
   }
 
   // ---------- người chơi vào/ra ----------
@@ -695,15 +679,6 @@ export class SandboxSim {
   private invMsg(p: PlayerEnt): InvMsg {
     return this.ecoSys.invMsg(p);
   }
-  onBuy(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onBuy(p, msg);
-  }
-  onCraft(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onCraft(p, msg);
-  }
-  onEnhance(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onEnhance(p, msg);
-  }
   onEquip(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onEquip(p, msg);
   }
@@ -715,9 +690,6 @@ export class SandboxSim {
   }
   onMoveItem(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onMoveItem(p, msg);
-  }
-  onSell(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onSell(p, msg);
   }
   onSkillUp(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onSkillUp(p, msg);
@@ -734,9 +706,6 @@ export class SandboxSim {
   }
   onUnequip(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onUnequip(p, msg);
-  }
-  onUpgrade(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onUpgrade(p, msg);
   }
   onUse(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onUse(p, msg);

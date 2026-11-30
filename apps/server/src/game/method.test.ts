@@ -14,16 +14,13 @@ let sqlite: typeof import('../db').sqlite;
 let MONSTER: typeof import('@dtl/content').MONSTER;
 let SKILL: typeof import('@dtl/content').SKILL;
 let VARIANTS: typeof import('@dtl/content').VARIANTS;
-let lootOf: typeof import('@dtl/content/loot').lootOf;
-let NPC: typeof import('@dtl/content').NPC;
 
 beforeAll(async () => {
   ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
   ({ sqlite } = await import('../db'));
-  ({ MONSTER, NPC, SKILL, VARIANTS } = await import('@dtl/content'));
-  ({ lootOf } = await import('@dtl/content/loot'));
+  ({ MONSTER, SKILL, VARIANTS } = await import('@dtl/content'));
 });
 
 const X = 2040;
@@ -122,13 +119,7 @@ describe('chọn và đổi công pháp', () => {
     const { sim, p } = setup();
     sim.onMethod(p, { method: 'lac_kiem_quyet' });
     p.lastCombatAt = 0;
-    p.move.x = 100; // xa NPC
     p.char.gold = 5000;
-    sim.onMethod(p, { method: 'bat_dong_kim_than', r: 'sw-000001' });
-    expect(p.char.meta.method).toBe('lac_kiem_quyet');
-    const npc = NPC.get('npc_chuong_mon')!;
-    p.move.x = npc.x;
-    p.move.z = npc.z;
     // còn trong thời gian chờ
     sim.onMethod(p, { method: 'bat_dong_kim_than', r: 'sw-000001' });
     expect(p.char.meta.method).toBe('lac_kiem_quyet');
@@ -146,9 +137,6 @@ describe('chọn và đổi công pháp', () => {
   it('không đổi khi đang giao chiến, thiếu tiền thì không đổi', () => {
     const { sim, p } = setup();
     sim.onMethod(p, { method: 'lac_kiem_quyet' });
-    const npc = NPC.get('npc_chuong_mon')!;
-    p.move.x = npc.x;
-    p.move.z = npc.z;
     p.char.meta.methodAt = 0;
     p.char.gold = 0;
     p.lastCombatAt = 0;
@@ -493,7 +481,6 @@ describe('soát netcode: lỗ hổng đã vá', () => {
 });
 
 describe('bí tịch: nguồn và luật đổi biến thức (3-6)', () => {
-  const cnt = (p: Ent, id: string) => p.char.inv.reduce((n, s) => (s?.id === id ? n + s.n : n), 0);
   const lvs = (p: Ent, o: Record<string, number>) => {
     p.char.meta.skillLv = o;
   };
@@ -542,27 +529,5 @@ describe('bí tịch: nguồn và luật đổi biến thức (3-6)', () => {
       }
     }
     expect(tags.size).toBeGreaterThanOrEqual(12);
-  });
-  it('quái rơi bí tịch; Dược sư chép bí tịch từ yêu đan + thiết tinh có ledger', () => {
-    const drops = [...MONSTER.values()].filter((m) => (lootOf(m.id).drops ?? []).some((d) => d.item === SCROLL));
-    expect(drops.length).toBeGreaterThanOrEqual(6);
-    const { sim, p } = setup();
-    const npc = NPC.get('npc_duoc_su')!;
-    p.move.x = npc.x;
-    p.move.z = npc.z;
-    p.char.tx('mat', null, (d) => d.add('itm_yeu_dan', 8) && d.add('itm_thiet_tinh', 2) && (d.addGold(500), true));
-    const gold = p.char.gold;
-    sim.onCraft(p, { id: 'rcp_bi_tich', n: 1, r: 'cr-000001' });
-    sim.onCraft(p, { id: 'rcp_bi_tich', n: 1, r: 'cr-000001' });
-    expect(cnt(p, SCROLL)).toBe(1);
-    expect(cnt(p, 'itm_yeu_dan')).toBe(0);
-    expect(p.char.gold).toBe(gold - 120);
-    // Thiếu nguyên liệu: không ra thêm.
-    sim.onCraft(p, { id: 'rcp_bi_tich', n: 1, r: 'cr-000002' });
-    expect(cnt(p, SCROLL)).toBe(1);
-    const rows = sqlite
-      .prepare("SELECT kind, ref, delta FROM ledger WHERE char_id = ? AND reason = 'craft:rcp_bi_tich'")
-      .all(p.char.id) as { kind: string; ref: string; delta: number }[];
-    expect(rows.find((r) => r.ref === SCROLL)?.delta).toBe(1);
   });
 });

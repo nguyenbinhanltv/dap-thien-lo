@@ -1,10 +1,7 @@
 // Kinh tế và nhiệm vụ (R-7): dùng/mặc/mua/bán/chế vật phẩm, công pháp và chiêu, trò chuyện NPC, nhận/giao nhiệm vụ, thu thập.
 // Tách nguyên văn từ SandboxSim, chỉ nhận giao diện hẹp `EconomyCtx`; mọi đổi vật phẩm/tiền vẫn qua Character.tx (transaction + idem + sổ cái).
-import { randomInt } from 'node:crypto';
 import {
   pillPotency,
-  PILL_TIERS,
-  rollPillQuality,
   COMBAT_REGEN_DELAY,
   type DmgMsg,
   isWearSlot,
@@ -19,7 +16,6 @@ import {
   skillUpgradeCost,
   variantSwitchBlock,
   BIND_QUALITY,
-  sellPrice,
   type InvItem,
   type FxMsg,
   INV_SIZE,
@@ -39,9 +35,7 @@ import {
   PILL_QUALITY,
   ITEM,
   itemName,
-  NPC,
   realmName,
-  RECIPE,
   SKILL,
   t,
   METHOD,
@@ -51,16 +45,14 @@ import {
   STARS,
   GLOSSARY,
 } from '@dtl/content';
-import { isEquipSlot, sameSlot } from '../character';
+import { sameSlot } from '../character';
 import { methodOf, passiveOf, picksOf, setSkillLevel, skillLevelOf } from '../method';
 import type { NodeEnt, PlayerEnt } from '../entities';
-import type { UpgradeSystem } from '../upgrade';
 
 /** Quá số ô đổi này thì gửi ảnh túi đầy đủ thay vì delta. */
 const INV_DELTA_MAX = 24;
 /** Bí Tịch Tàn Quyển: nguyên liệu nâng cấp chiêu. */
 const SKILL_SCROLL = 'itm_bi_tich_tan_quyen';
-const METHOD_NPC = 'npc_chuong_mon';
 /** Đan dược dùng lên đồng đội (Thanh Mộc Đan Kinh) trong tầm này (mét). */
 const POTION_ALLY_RANGE = 12;
 const GATHER_RANGE = 5;
@@ -77,7 +69,6 @@ export interface EconomyCtx {
   fx(m: FxMsg): void;
   giveXp(p: PlayerEnt, n: number, announce?: boolean): void;
   isDead(p: PlayerEnt): boolean;
-  nearNpc(p: PlayerEnt, npcId: string): boolean;
   readonly nodes: Map<string, NodeEnt>;
   readonly now: number;
   readonly players: Map<string, PlayerEnt>;
@@ -85,7 +76,6 @@ export interface EconomyCtx {
   readonly sealHook: { peek(p: PlayerEnt): number; open(i: number): void } | null;
   sendCd(p: PlayerEnt): void;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
-  readonly upgrade: UpgradeSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
 }
 
@@ -270,126 +260,6 @@ export class EconomySystem {
     });
   }
 
-  onBuy(p: PlayerEnt, msg: unknown): void {
-    const m = msg as { npc?: unknown; item?: unknown; n?: unknown; r?: unknown } | null;
-    if (!m || typeof m.npc !== 'string' || typeof m.item !== 'string' || !Number.isInteger(m.n)) return;
-    const n = m.n as number;
-    const idem = this.idem(p, m.r);
-    if (idem === undefined || n < 1 || n > 99 || this.c.isDead(p)) return;
-    const npc = NPC.get(m.npc);
-    const def = ITEM.get(m.item);
-    if (!npc || !def || !npc.sells?.includes(def.id) || def.price <= 0) return;
-    if (!this.c.nearNpc(p, npc.id)) return this.c.warn(p, 'sys.too_far');
-    const cost = def.price * n;
-    if (p.char.gold < cost) return this.c.warn(p, 'sys.not_enough_gold');
-    const ok = p.char.tx('buy:' + def.id, idem, (d) => d.spendGold(cost) && d.add(def.id, n));
-    if (!ok) {
-      if (p.char.txFail === 'abort') this.c.warn(p, 'sys.inv_full');
-      return;
-    }
-    this.c.sys(p, 'sys.bought', { item: itemName(def.id), n }, 'loot');
-  }
-
-  onSell(p: PlayerEnt, msg: unknown): void {
-    const m = msg as { npc?: unknown; slot?: unknown; n?: unknown; r?: unknown } | null;
-    if (!m || typeof m.npc !== 'string' || !Number.isInteger(m.slot) || !Number.isInteger(m.n)) return;
-    const slot = m.slot as number;
-    const n = m.n as number;
-    const idem = this.idem(p, m.r);
-    if (idem === undefined || slot < 0 || slot >= INV_SIZE || n < 1 || this.c.isDead(p)) return;
-    const npc = NPC.get(m.npc);
-    if (!npc || !npc.sells) return;
-    if (!this.c.nearNpc(p, npc.id)) return this.c.warn(p, 'sys.too_far');
-    const it = p.char.inv[slot];
-    const def = it ? ITEM.get(it.id) : undefined;
-    if (!it || !def || it.n < n || def.sell <= 0) return;
-    if (it.lk) return this.c.warn(p, 'sys.item_locked');
-    if (it.inst?.bound) return this.c.warn(p, 'sys.item_bound');
-    const gold = sellPrice(it, def) * n;
-    const ok = p.char.tx('sell:' + def.id, idem, (d) => {
-      if (d.inv[slot]?.lk || !d.removeAt(slot, n)) return false;
-      d.addGold(gold);
-      return true;
-    });
-    if (ok) this.c.sys(p, 'sys.sold', { item: itemName(def.id, it.plus), n, gold }, 'loot');
-  }
-
-  onCraft(p: PlayerEnt, msg: unknown): void {
-    const m = msg as { id?: unknown; n?: unknown; r?: unknown } | null;
-    if (!m || typeof m.id !== 'string' || !Number.isInteger(m.n)) return;
-    const n = m.n as number;
-    const idem = this.idem(p, m.r);
-    if (idem === undefined || n < 1 || n > 20 || this.c.isDead(p)) return;
-    const rcp = RECIPE.get(m.id);
-    if (!rcp) return;
-    if (!this.c.nearNpc(p, rcp.npc)) return this.c.warn(p, 'sys.too_far');
-    const c = p.char;
-    if (rcp.reqLevel && c.level < rcp.reqLevel) return this.c.warn(p, 'sys.craft_level');
-    // Pháp bảo: mỗi người chỉ cần một món mỗi loại.
-    const outDef = ITEM.get(rcp.output.id);
-    if (outDef && isEquipSlot(outDef.kind) && (n !== 1 || c.inv.some((s) => s?.id === rcp.output.id) || c.equipCount(rcp.output.id) > 0))
-      return this.c.warn(p, 'sys.art_owned');
-    if (c.gold < rcp.gold * n) return this.c.warn(p, 'sys.not_enough_gold');
-    // Phẩm chất đan (P3-8): mỗi viên roll riêng ở server; công pháp đan sư (Thanh Mộc) ra phẩm cao dễ hơn.
-    const support = passiveOf(c.meta)?.kind === 'dan_kinh';
-    const tiers = new Array<number>(PILL_TIERS).fill(0);
-    let missing = false;
-    let full = false;
-    const ok = c.tx('craft:' + rcp.id, idem, (d) => {
-      for (const i of rcp.inputs) {
-        if (!d.remove(i.id, i.n * n)) {
-          missing = true;
-          return false;
-        }
-      }
-      if (!d.spendGold(rcp.gold * n)) return false;
-      if (rcp.quality) {
-        const rolls: number[] = [];
-        for (let i = 0; i < rcp.output.n * n; i++) {
-          const q = rollPillQuality(PILL_QUALITY, support, randomInt(1_000_000) / 1_000_000);
-          tiers[q] = (tiers[q] ?? 0) + 1;
-          rolls.push(q);
-        }
-        for (let q = 0; q < PILL_TIERS; q++) {
-          const cnt = tiers[q] ?? 0;
-          if (cnt > 0 && !d.add(rcp.output.id, cnt, q)) {
-            full = true;
-            return false;
-          }
-        }
-        d.rollSeeds.push(`pill:${rolls.join('')}`);
-      } else if (!d.add(rcp.output.id, rcp.output.n * n)) {
-        full = true;
-        return false;
-      }
-      return true;
-    });
-    if (!ok) {
-      if (missing) this.c.warn(p, 'sys.not_enough_mat');
-      else if (full) this.c.warn(p, 'sys.inv_full');
-      return;
-    }
-    if (rcp.quality) {
-      for (let q = PILL_TIERS - 1; q >= 0; q--)
-        if ((tiers[q] ?? 0) > 0)
-          this.c.sys(
-            p,
-            'sys.crafted_q',
-            { item: itemName(rcp.output.id), q: t('ui.pill.q' + q), n: tiers[q] ?? 0 },
-            q > 0 ? 'good' : 'loot',
-          );
-    } else this.c.sys(p, 'sys.crafted', { item: itemName(rcp.output.id), n: rcp.output.n * n }, 'loot');
-    this.c.fx({ t: 'craft', src: p.sid });
-  }
-
-  onEnhance(p: PlayerEnt, msg: unknown): void {
-    this.c.upgrade.onEnhance(p, msg);
-  }
-
-  onUpgrade(p: PlayerEnt, msg: unknown): void {
-    this.c.upgrade.onUpgrade(p, msg);
-  }
-
   // ---------- công pháp (Phase 3-5) ----------
 
   /** Chọn lần đầu (Ngưng Khí tầng 5 trở lên, ở đâu cũng được) hoặc đổi (phải ở chỗ Lạc Vân chân nhân, tốn linh thạch). */
@@ -411,7 +281,6 @@ export class EconomySystem {
       if (c.level < unlock.level) return this.c.warn(p, 'sys.path_low', { realm: realmName(unlock.level), path: pathName });
       if (unlock.from && c.meta.method !== unlock.from)
         return this.c.warn(p, 'sys.path_need_from', { from: t(`method.${unlock.from}.name`), path: pathName });
-      if (!this.c.nearNpc(p, METHOD_NPC)) return this.c.warn(p, 'sys.path_far', { npc: t(`npc.${METHOD_NPC}.name`), path: pathName });
       const idem = this.idem(p, m.r);
       if (idem === undefined) return;
       if (c.gold < unlock.gold) return this.c.warn(p, 'sys.not_enough_gold');
@@ -425,7 +294,6 @@ export class EconomySystem {
       this.c.sys(p, 'sys.path_learned', { path: pathName, n: unlock.gold }, 'good');
     } else if (c.meta.method) {
       // Đổi công pháp: gặp người, tốn linh thạch, có chờ.
-      if (!this.c.nearNpc(p, METHOD_NPC)) return this.c.warn(p, 'sys.method_far', { npc: t(`npc.${METHOD_NPC}.name`) });
       if (this.c.now - (c.meta.methodAt ?? 0) < METHOD_SWITCH_COOLDOWN_SEC * 1000) return this.c.warn(p, 'sys.method_cd');
       const idem = this.idem(p, m.r);
       if (idem === undefined) return;
@@ -537,7 +405,6 @@ export class EconomySystem {
     if (chk === 'method') return this.c.warn(p, 'sys.star_method');
     if (chk === 'level') return this.c.warn(p, 'sys.star_level', { realm: realmName(next!.level) });
     if (this.c.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000 || p.casting || p.flow.pending) return this.c.warn(p, 'sys.star_combat');
-    if (!this.c.nearNpc(p, METHOD_NPC)) return this.c.warn(p, 'sys.star_far', { npc: t(`npc.${METHOD_NPC}.name`) });
     const idem = this.idem(p, m.r);
     if (!idem) return;
     const s = next!;
