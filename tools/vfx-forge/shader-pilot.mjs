@@ -35,11 +35,14 @@ function convertOne(e, mode) {
   return null; // burst, tm_crack..., sprite khác: giữ
 }
 function convertList(list, mode) {
+  if (mode === 'none') return list;
   return list.map((e) => (KEEP_SPRITE.test(e.sprite ?? '') ? e : (convertOne(e, mode) ?? e)));
 }
-function auto(mode) {
-  return { auto: true, mode };
+function auto(mode, extra = []) {
+  return { auto: true, mode, extra };
 }
+const array = (o) => sh('sh_array', { billboard: false, rot: [0, 0, 0], offset: [0, 0.12, 0], at: 'self', ...o });
+const shield = (o) => sh('sh_shield', { billboard: true, at: 'self', offset: [0, 1.2, 0], ...o });
 
 const SPEC = {
   // Kiếm Khí Trảm: một nhát cung quét theo đường bay tới mục tiêu: lớp mực nền + lớp màu, nhát dọn đường mờ, loang chạm.
@@ -54,7 +57,7 @@ const SPEC = {
   // Thiết Quyền Chấn Địa: sóng xung kích hai lớp + nổ mực quanh mục tiêu; thế quyền = hai nhát cung quanh người ra chiêu.
   skl_thiet_quyen_chan_dia: () => ({
     events: [
-      arc({ t: -0.25, dur: 0.55, at: 'self', offset: [0, 0.9, 0], rot: [0, 0, 0], scale: 1.7, scaleTo: 1.9, alpha: 0.75, tier: 1 }),
+      arc({ t: -0.25, dur: 0.55, at: 'self', offset: [0, 0.9, 0], rot: [0, 0, 0], scale: 1.0, scaleTo: 1.15, alpha: 0.55, tier: 1 }),
       arc({ t: -0.18, dur: 0.5, at: 'self', offset: [0, 0.9, 0], rot: [0, 150, 0], scale: 1.7, scaleTo: 1.9, tone: 'shadow', alpha: 0.75, tier: 1 }),
       ring({ t: 0.04, dur: 0.85, scale: 3.8, tone: 'shadow', alpha: 0.95 }),
       ring({ t: 0.06, dur: 0.75, scale: 3, offset: [0, 0.36, 0], alpha: 0.95 }),
@@ -77,6 +80,20 @@ const SPEC = {
 
 for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_van_kiem_quy_tong', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('arc');
 for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
+// Nhóm 3: vòng/khiên/trận đồ (thêm hình shader mới cạnh cung/nét đã chuyển).
+const G3 = {
+  skl_tran_son_an: () => [array({ t: 0.02, dur: 1.3, at: 'target', scale: 2.4, alpha: 0.9, tone: 'accent' })],
+  skl_thiet_bich_xung: () => [],
+  fx_basic_the_tu: () => [],
+  skl_mau_don_cam: () => [shield({ t: 0.02, dur: 1.1, scale: 1.9, alpha: 1, tone: 'accent' }), array({ t: 0, dur: 1.4, scale: 2.4, alpha: 1, tone: 'accent' })],
+  skl_bo_tran: () => [array({ t: 0, dur: 1.8, scale: 3.8, alpha: 1, tone: 'accent' })],
+  skl_khon_tran: () => [array({ t: 0.05, dur: 1.6, at: 'ahead', offset: [0, 0.12, 2.4], scale: 2.8, alpha: 0.95 })],
+  skl_phien_thien_an: () => [array({ t: 0.05, dur: 1.7, at: 'area', offset: [0, 0.12, 0], scale: 4.2, alpha: 0.95, tone: 'accent' })],
+  skl_pha_diet_cam: () => [array({ t: 0.04, dur: 1.2, at: 'target', scale: 2.2, alpha: 0.95 })],
+  fx_basic_cam_che_su: () => [],
+};
+const G3_NOARC = new Set([]); // cung quanh thân đã che thân khi đổi sang shader: giữ sprite, chỉ thêm trận đồ. Vòng khiên ôm thân (sh_shield) chồng lên mục tiêu đứng sát (che 46%) nên chỉ dùng ở Cấm chế.
+for (const [id, ex] of Object.entries(G3)) SPEC[id] = () => auto(G3_NOARC.has(id) ? 'none' : 'arc', ex);
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
 for (const id of ids) {
@@ -86,11 +103,17 @@ for (const id of ids) {
   const add = SPEC[id]();
   if (add.auto) {
     const conv = (list) => convertList(list, add.mode);
-    const out = { ...base, skill: `${id}__sh`, events: conv(base.events) };
+    const out = { ...base, skill: `${id}__sh`, events: [...conv(base.events), ...(typeof add.extra === 'function' ? add.extra() : add.extra)] };
     delete out.replaces;
     if (base.variants) out.variants = Object.fromEntries(Object.entries(base.variants).map(([k, v]) => [k, conv(v)]));
     if (base.combo) out.combo = Object.fromEntries(Object.entries(base.combo).map(([k, v]) => [k, conv(v)]));
-    fs.writeFileSync(`packages/content/data/fx/${id}__sh.json`, JSON.stringify(out, null, 2) + '\n');
+    const fp = `packages/content/data/fx/${id}__sh.json`;
+    if (JSON.stringify({ ...out, skill: id }) === JSON.stringify({ ...base, replaces: undefined })) {
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+      console.log(`${id}: không có gì chuyển sang shader (giữ nguyên sprite), bỏ qua`);
+      continue;
+    }
+    fs.writeFileSync(fp, JSON.stringify(out, null, 2) + '\n');
     console.log(`${id}__sh (auto): ${out.events.length} sự kiện`);
     continue;
   }

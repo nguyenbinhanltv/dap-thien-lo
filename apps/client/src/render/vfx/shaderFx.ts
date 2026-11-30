@@ -216,3 +216,72 @@ export function shBoltNodes(U: FxUniforms): { color: N; opacity: N } {
   const op = U.opacity.mul(inkA).mul(reveal).mul(flick).mul(max(alive, goldBand.mul(0.9)));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
+
+/** Trận đồ nằm đất: vòng cọ ngoài + vòng trong, tám dấu ấn giữa hai vòng, hoa văn hoa hồng sáu cánh; vẽ dần theo góc, xoay chậm, tan theo giấy. */
+export function shArrayNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const TAU = Math.PI * 2;
+  const pw = warp(P, seed, rag.mul(0.03).add(0.012));
+  const r = length(pw);
+  const ang0 = atan(pw.y, pw.x);
+  const ang = ang0.add(k.mul(0.7));
+  // Vẽ dần theo góc quanh vòng (đầu bút), đến hết ở k ≈ 0,35.
+  const head = min(float(1.05), k.div(0.35).mul(1.05));
+  const along = ang0.div(TAU).add(0.5);
+  const reveal = float(1).sub(smoothstep(head.sub(0.06), head, along));
+  const pop = float(0.92).add(float(0.08).mul(float(1).sub(pow(float(1).sub(min(k.mul(3), 1)), 2))));
+  // Nét cọ khô: độ dày thay đổi dọc vòng.
+  const wob = nt(vec2(along.mul(1.7).add(seed.mul(0.21)), r.mul(0.9))).g.sub(0.5).mul(0.03);
+  const ringOut = float(1).sub(smoothstep(0.022, 0.07, abs(r.sub(0.9).mul(pop).add(wob))));
+  const ringIn = float(1).sub(smoothstep(0.015, 0.048, abs(r.sub(0.62).add(wob.mul(0.6)))));
+  // Tám dấu ấn: vạch xuyên tâm giữa hai vòng, mỗi dấu có một nhát chéo.
+  const sector = fract(ang.div(TAU).mul(8));
+  const tick = float(1).sub(smoothstep(0.02, 0.055, abs(sector.sub(0.5)).mul(r)));
+  const band = smoothstep(0.6, 0.66, r).mul(float(1).sub(smoothstep(0.86, 0.9, r)));
+  const tickM = tick.mul(band);
+  // Hoa văn trung tâm: đường cong hoa hồng sáu cánh.
+  const rose = float(0.32).add(float(0.14).mul(abs(ang.mul(3).cos())));
+  const glyph = float(1).sub(smoothstep(0.015, 0.045, abs(r.sub(rose))));
+  const ink = max(max(ringOut, ringIn.mul(0.9)), max(tickM.mul(0.95), glyph.mul(0.85)));
+  const dryM = float(1).sub(smoothstep(0.55, 0.85, nt(vec2(along.mul(2.6).add(seed), r.mul(2.1))).g).mul(0.7));
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, min(ringOut.mul(0.55).add(tickM.mul(0.5)), 1));
+  const flash = max(float(0), float(1).sub(k.mul(5))).mul(float(1).sub(smoothstep(0, 0.4, r)));
+  color = mix(color, ivory(), min(flash.mul(0.9), 0.9));
+  color = mix(color, gold(), min(tickM.mul(0.55).add(goldBand.mul(1.3)), 1));
+  const op = U.opacity.mul(ink).mul(dryM).mul(reveal).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(0.96, 1, r)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
+
+/** Vòng khiên đứng ôm thân: vòng cọ đứt khúc xoay quanh, vòng thứ hai ngược chiều, lớp loang mờ bên trong; nở ra rồi tan. */
+export function shShieldNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const TAU = Math.PI * 2;
+  const pw = warp(P, seed, rag.mul(0.035).add(0.015));
+  const r = length(pw);
+  const ang = atan(pw.y, pw.x);
+  const grow = float(0.7).add(float(0.22).mul(float(1).sub(pow(float(1).sub(min(k.mul(3), 1)), 3))));
+  const arcA = ang.div(TAU).add(0.5).add(k.mul(0.5));
+  const arcB = ang.div(TAU).add(0.5).sub(k.mul(0.8));
+  // Hai vòng cọ đứt khúc: nhiễu theo góc quyết định chỗ đứt (khe giấy), đầu nặng đuôi khô.
+  const gapA = smoothstep(0.12, 0.34, nt(vec2(arcA.mul(2.2).add(seed.mul(0.2)), float(0.25))).r);
+  const gapB = smoothstep(0.15, 0.38, nt(vec2(arcB.mul(2.0).add(seed.mul(0.4)), float(0.6))).r);
+  const bristle = nt(vec2(arcA.mul(0.9), r.mul(1.6).add(seed))).g;
+  const ringA = float(1).sub(smoothstep(0.03, 0.1, abs(r.sub(grow)))).mul(gapA).mul(float(1).sub(smoothstep(0.55, 0.85, bristle).mul(0.55)));
+  const ringB = float(1).sub(smoothstep(0.02, 0.06, abs(r.sub(grow.mul(0.82))))).mul(gapB).mul(0.8);
+  const wash = float(1).sub(smoothstep(0, grow, r)).mul(0.08);
+  const ink = max(max(ringA, ringB), wash);
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, min(ringA.mul(0.6), 1));
+  const flash = max(float(0), float(1).sub(k.mul(6))).mul(ringA);
+  color = mix(color, ivory(), min(flash.mul(0.9), 0.9));
+  color = mix(color, gold(), min(goldBand.mul(1.3).add(ringB.mul(0.25)), 1));
+  const op = U.opacity.mul(ink).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(0.93, 1, r)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}

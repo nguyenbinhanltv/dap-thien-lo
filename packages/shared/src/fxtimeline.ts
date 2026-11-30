@@ -28,6 +28,10 @@ export type FxShape =
   | 'sh_arc'
   | 'sh_ring'
   | 'sh_bolt'
+  /** Pilot shader-first: trận đồ nằm đất (hai vòng cọ + tám dấu ấn + hoa văn, vẽ dần theo góc). */
+  | 'sh_array'
+  /** Pilot shader-first: vòng khiên đứng ôm thân (tấm quay mặt về camera, vòng cọ đứt khúc xoay). */
+  | 'sh_shield'
   /** Dải xoắn quanh một trục (vòng xoắn của phi kiếm). */
   | 'helix'
   /** Dải xoắn mảnh (nét bút lông) cho vòng lụa cỡ lớn quanh một vùng: bề rộng dải chỉ bằng 1/3 `helix` khi phóng to. */
