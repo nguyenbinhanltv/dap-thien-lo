@@ -204,20 +204,20 @@
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.55,
-      "tone": "body",
-      "alpha": 0.9,
+      "tone": "shadow",
+      "alpha": 0.6,
       "tier": 0,
       "seed": 4000,
       "billboard": true,
       "at": "target",
       "offset": [
         0,
-        2.05,
+        1.35,
         0
       ],
       "scale": [
-        1,
-        2.1,
+        0.9,
+        1.4,
         1
       ],
       "t": -0.04,
@@ -229,51 +229,24 @@
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.55,
-      "tone": "shadow",
-      "alpha": 0.7,
+      "tone": "body",
+      "alpha": 0.5,
       "tier": 0,
       "seed": 4001,
       "billboard": true,
       "at": "target",
       "offset": [
-        0.15,
-        2.05,
+        0.12,
+        1.35,
         0
       ],
       "scale": [
-        0.8,
-        2.1,
+        0.7,
+        1.4,
         1
       ],
       "t": 0.02,
       "dur": 0.28
-    },
-    {
-      "type": "mesh",
-      "shape": "sh_ring",
-      "sweep": 0,
-      "erodeFrom": 0.55,
-      "ragged": 0.55,
-      "tone": "body",
-      "alpha": 0.5,
-      "tier": 0,
-      "seed": 4002,
-      "billboard": false,
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "offset": [
-        0,
-        0.3,
-        0
-      ],
-      "at": "target",
-      "t": 0.04,
-      "dur": 0.6,
-      "scale": 1.1,
-      "scaleTo": 1.4
     }
   ]
 }
