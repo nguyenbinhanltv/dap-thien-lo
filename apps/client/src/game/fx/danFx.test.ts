@@ -20,6 +20,8 @@ const IDS = [
   'skl_hoi_thien_dan_lo',
   'skl_thien_dan_phap_gioi',
 ];
+// 30/11: 6 chiêu Đan sư dựng lại theo Thủy Mặc (nét cọ + loang, tools/vfx-forge/tam-xa-thuymac.mjs): bỏ khỏi kiểm sprite `dan_*` cũ; có kiểm riêng ở loiFx.test.ts (họ tầm xa).
+const TM = new Set(['skl_dan_hoa_vu', 'skl_dan_hoa_phong_tran', 'skl_hoi_xuan_quyet', 'skl_ngung_dan_ho_the', 'skl_hoi_thien_dan_lo']);
 const evs = (id: string): FxEvent[] => fxEventsFor(FX_TIMELINE.get(id)!, -1);
 type Mesh = FxEvent & { sprite?: string; t?: number };
 
@@ -38,7 +40,7 @@ describe('VFX Đan sư', () => {
   });
 
   it('hình chính là sprite vẽ tay `dan_*` (ít nhất 3 sprite, tất cả thuộc nhóm đan)', () => {
-    for (const id of IDS) {
+    for (const id of IDS.filter((x) => !TM.has(x))) {
       const sprites = evs(id).filter((e) => e.type === 'mesh' && e.shape === 'sprite') as Mesh[];
       expect(sprites.length, id).toBeGreaterThanOrEqual(3);
       for (const e of sprites) expect(String(e.sprite), id).toMatch(/^dan_/);
@@ -46,7 +48,7 @@ describe('VFX Đan sư', () => {
   });
 
   it('ba nhịp: báo trước (trừ chiêu lướt kích theo S.FX), chớp đốm vàng `dan_sparks` ở ±50 ms quanh mốc trúng, dư ba từ +150 ms', () => {
-    for (const id of IDS) {
+    for (const id of IDS.filter((x) => !TM.has(x))) {
       const m = evs(id).filter((e) => e.type === 'mesh') as Mesh[];
       if (SKILL.get(id)!.kind !== 'dash')
         expect(
@@ -65,7 +67,7 @@ describe('VFX Đan sư', () => {
   });
 
   it('không vòng ấn rune dưới chân, không khuôn chung (rune_ring2/ripple/crescent) làm hình chính; lõi mực tối (decal scorch) cho nền sáng', () => {
-    for (const id of IDS) {
+    for (const id of IDS.filter((x) => !TM.has(x))) {
       const e = evs(id);
       expect(
         e.some((x) => x.type === 'decal' && x.tex === 'rune'),

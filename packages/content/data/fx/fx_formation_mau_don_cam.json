@@ -1,0 +1,80 @@
+{
+  "skill": "fx_formation_mau_don_cam",
+  "palette": "lac_kiem_quyet",
+  "events": [
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": 0,
+      "dur": 3.8,
+      "at": "target",
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        20
+      ],
+      "scale": 7.2,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.45,
+      "tier": 0,
+      "seed": 2000
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0,
+      "dur": 3.8,
+      "at": "target",
+      "offset": [
+        0,
+        0.3,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        213
+      ],
+      "scale": 5.4,
+      "scaleTo": 6.75,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.28,
+      "tier": 0,
+      "seed": 2001
+    },
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": 0.6,
+      "n": 8,
+      "speed": 2.5,
+      "spread": 1,
+      "life": 0.6,
+      "size": 0.045,
+      "at": "target",
+      "offset": [
+        0,
+        0.4,
+        0
+      ],
+      "tone": "accent",
+      "grav": 1.5,
+      "tier": 1
+    }
+  ]
+}
