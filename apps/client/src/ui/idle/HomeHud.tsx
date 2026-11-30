@@ -3,7 +3,7 @@ import type { IdleBattleMsg, IdleErr } from '@dtl/shared';
 import { t } from '@dtl/content';
 import { BrushBar, BrushButton, InkIconButton, InkRing, TmIcon, WaveBar } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
-import { I, bossName, stageName } from './common';
+import { I, bossName, stageName, term } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
 import { IDLE_BOSSES, stageOf } from './model';
 import { type ReplayState, hpFractions } from './replay';
@@ -108,7 +108,7 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
 /**
  * Cụm nút cạnh phải trang chủ (không phụ thuộc có trận hay chưa): Chọn Ải, Tự Đẩy Tầng (khi server hỗ trợ), Mốc Thưởng (chấm báo khi có mốc nhận được).
  */
-export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () => void }) {
+export function HomeSide({ api, onOpenStage, onOpenLab }: { api: IdleApi; onOpenStage: () => void; onOpenLab?: () => void }) {
   const v = useIdleView(api);
   const stageId = v.farm?.stage;
   const claimable = useMemo(() => {
@@ -121,6 +121,11 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
       <BrushButton icon="thi" onClick={onOpenStage} data-testid="idle-pick-stage">
         {I('pick.stage')}
       </BrushButton>
+      {onOpenLab && (
+        <BrushButton size="s" icon="sword" onClick={onOpenLab} title={I('lab.hint')} data-testid="idle-lab-enter">
+          {term('trialHall')}
+        </BrushButton>
+      )}
       {auto && (
         <BrushButton size="s" selected={auto.on()} onClick={() => void auto.set(!auto.on())} title={I('hud2.auto.tip')} data-testid="idle-autopush">
           {I('hud2.auto')}

@@ -6,12 +6,14 @@
 import { useEffect, useReducer, useRef, useSyncExternalStore } from 'react';
 import { getStageProbe } from './stageProbe';
 import { autoPushStep, milestoneRows, pushCeiling } from './stagepage';
+import { BANNER_REWARD, EXCHANGE, balanceOf, canAfford, dailyItems, exchangePrice, resetAt, type BannerReward, type ShopItemView } from './shop';
 import type { ArenaApi } from './arena/arenaApi';
 import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
   IDLE_PATHS,
+  MILESTONE_TICKETS,
   applyReward,
   bossAt,
   canEnter,
@@ -22,6 +24,7 @@ import {
   levelUp,
   makeRng,
   newCharState,
+  realmOfLevel,
   rewardScale,
   stageUnlocked,
   idleXpNeed,
@@ -55,6 +58,9 @@ export type ApiResult<T = object> = ({ ok: true } & T) | { ok: false; err: IdleE
 export interface MilestoneReward {
   linhThach: number;
   ores: Record<string, number>;
+  shards?: Record<string, number>;
+  /** Vé Quét Ải nhận thêm. */
+  tickets?: number;
 }
 
 /** U3 (mock cục bộ, server chưa có — ghi chú u3-proto.md): Mốc Thưởng Ải. Tầng 0 = mốc Ải Chủ. */
@@ -67,6 +73,22 @@ export interface MilestoneApi {
 export interface AutoPushApi {
   on(): boolean;
   set(on: boolean): Maybe<ApiResult>;
+}
+
+/** Bảo Các (U8, mock cục bộ; ghi chú u8-shop-proto.md): chỉ tiền trong game. */
+export interface ShopView {
+  items: ShopItemView[];
+  /** Mốc đổi mới kế (ms, giờ máy chủ). */
+  resetAt: number;
+  /** Đổi Khoáng: giá Linh Thạch lần kế, số Khoáng nhận, số lần còn trong ngày. */
+  exchange: { price: number; ore: number; left: number };
+  banner: { reward: BannerReward; claimed: boolean };
+}
+export interface ShopApi {
+  view(): ShopView;
+  buy(id: string): Maybe<ApiResult>;
+  exchange(): Maybe<ApiResult>;
+  claimBanner(): Maybe<ApiResult>;
 }
 
 export interface ForgeMade {
@@ -84,7 +106,7 @@ export interface SyncIdleApi {
   battle(): IdleBattleMsg | null;
   /** Rèn `count` (1..3) món vào ô. Trả các món và lực chiến trước/sau. */
   forge(slot: string, count: number): ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>;
-  km(line: keyof IdleMeridian): ApiResult;
+  km(line: keyof IdleMeridian, count?: number): ApiResult<{ levels: number }>;
   tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): ApiResult;
   farmStart(stage: string, tier: number): ApiResult;
   farmStop(): ApiResult;
@@ -98,6 +120,8 @@ export interface SyncIdleApi {
   setPath(path: string): ApiResult;
   milestones: MilestoneApi;
   autoPush: AutoPushApi;
+  shop: ShopApi;
+  scan(boss: string): ApiResult<{ reward: MilestoneReward }>;
 }
 
 /**
@@ -109,7 +133,8 @@ export interface IdleApi {
   subscribe(fn: () => void): () => void;
   battle(): IdleBattleMsg | null;
   forge(slot: string, count: number): Maybe<ApiResult<{ made: ForgeMade[]; lcBefore: number; lcAfter: number }>>;
-  km(line: keyof IdleMeridian): Maybe<ApiResult>;
+  /** Nâng `count` cấp (mặc định 1) một lệnh; `levels` = số cấp thật sự nâng (ít hơn khi hết Linh Thạch/chạm trần). */
+  km(line: keyof IdleMeridian, count?: number): Maybe<ApiResult<{ levels: number }>>;
   tactics(rules: IdleTacticRule[], ult?: { skill: string; when: IdleTacticCond }): Maybe<ApiResult>;
   farmStart(stage: string, tier: number): Maybe<ApiResult>;
   farmStop(): Maybe<ApiResult>;
@@ -135,6 +160,12 @@ export interface IdleApi {
   milestones?: MilestoneApi;
   /** Tự Đẩy Tầng (U3): vắng = server chưa hỗ trợ, UI ẩn công tắc. */
   autoPush?: AutoPushApi;
+  /** Bảo Các (U8): vắng = server chưa hỗ trợ, UI hiện chỗ giữ. */
+  shop?: ShopApi;
+  /** Quét Ải (U6): quét một Ải Chủ đã hạ, tốn 1 vé. Vắng = chưa hỗ trợ. */
+  scan?(boss: string): Maybe<ApiResult<{ reward: MilestoneReward }>>;
+  /** Đánh dấu đã xem Đồ Phổ mới (tắt chấm báo); server thật có. */
+  seen?(what: 'bp'): void;
 }
 
 const GATES = levelGates(IDLE_DATA);
@@ -158,6 +189,10 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
   const claimedMs: Record<string, number[]> = {};
   let autoOn = true;
   let streak = { win: 0, lose: 0 };
+  let tickets = 2;
+  const boughtShop = new Set<string>();
+  let exchanged = 0;
+  let bannerClaimed = false;
 
   function view(): IdleViewState {
     if (viewCache && viewCache.s === st) return viewCache.v;
@@ -177,6 +212,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       best: st.best,
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
+      tickets,
       pathLocked: !localFresh(st),
       pathChange: { options: [...IDLE_PATHS], free: localFresh(st), cost: 0 },
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
@@ -276,12 +312,21 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       commit(n);
       return { ok: true, made, lcBefore, lcAfter: view().lc.lc };
     },
-    km(line) {
+    km(line, count = 1) {
       const n = clone();
-      const r = kmUpgrade(n, line);
-      if (r !== 'ok') return fail(r === 'cap' ? 'cap' : 'linh_thach');
+      let levels = 0;
+      let why: 'cap' | 'linh_thach' | null = null;
+      for (let i = 0; i < Math.max(1, Math.min(count, 100)); i++) {
+        const r = kmUpgrade(n, line);
+        if (r !== 'ok') {
+          why = r === 'cap' ? 'cap' : 'linh_thach';
+          break;
+        }
+        levels++;
+      }
+      if (levels === 0) return fail(why ?? 'linh_thach');
       commit(n);
-      return { ok: true };
+      return { ok: true, levels };
     },
     tactics(rules, ult) {
       if (rules.length > TACTIC_SLOTS) return fail('bad_msg');
@@ -347,6 +392,9 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         const n = clone();
         n.linhThach += reward.linhThach;
         for (const [k, c] of Object.entries(reward.ores)) n.ores[k] = (n.ores[k] ?? 0) + c;
+        const tk = MILESTONE_TICKETS[tier] ?? 0;
+        tickets += tk;
+        reward.tickets = tk;
         (claimedMs[stage] ??= []).push(tier);
         commit(n);
         return { ok: true, reward };
@@ -358,6 +406,67 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         autoOn = on;
         streak = { win: 0, lose: 0 };
         commit(clone());
+        return { ok: true };
+      },
+    },
+    scan(bossId) {
+      const b = IDLE_DATA.bosses.find((x) => x.id === bossId);
+      if (!b || !st.bossDone.includes(bossId)) return fail('not_done');
+      if (tickets < 1) return fail('ticket');
+      const rw = b.repeat ?? b.firstClear;
+      const reward: MilestoneReward = {
+        linhThach: Math.round(rw.linhThach ?? 0),
+        ores: Object.fromEntries(Object.entries(rw.ores ?? {}).map(([k, [a, c]]) => [k, Math.max(1, Math.floor((a + c) / 2))])),
+        tickets: 0,
+      };
+      const n = clone();
+      n.linhThach += reward.linhThach;
+      for (const [k, c] of Object.entries(reward.ores)) n.ores[k] = (n.ores[k] ?? 0) + c;
+      tickets--;
+      commit(n);
+      return { ok: true, reward };
+    },
+    shop: {
+      view: () => ({
+        items: dailyItems(view()).map((i) => ({ ...i, bought: boughtShop.has(i.id) })),
+        resetAt: resetAt(now()),
+        exchange: { price: exchangePrice(exchanged), ore: EXCHANGE.ore, left: Math.max(0, EXCHANGE.cap - exchanged) },
+        banner: { reward: BANNER_REWARD, claimed: bannerClaimed },
+      }),
+      buy(id) {
+        const it = dailyItems(view()).find((x) => x.id === id);
+        if (!it || boughtShop.has(id)) return fail('locked');
+        if (!canAfford(balanceOf(view()), it)) return fail(it.cur === 'linhThach' ? 'linh_thach' : 'locked');
+        const n = clone();
+        if (it.cur === 'linhThach') n.linhThach -= it.price;
+        else n.ores['dao_bai'] = (n.ores['dao_bai'] ?? 0) - it.price;
+        if (it.kind === 'stone') n.linhThach += it.qty;
+        else if (it.kind === 'ore') n.ores[it.ref!] = (n.ores[it.ref!] ?? 0) + it.qty;
+        else n.shards[it.ref!] = (n.shards[it.ref!] ?? 0) + it.qty;
+        boughtShop.add(id);
+        commit(n);
+        return { ok: true };
+      },
+      exchange() {
+        if (exchanged >= EXCHANGE.cap) return fail('locked');
+        const price = exchangePrice(exchanged);
+        if (st.linhThach < price) return fail('linh_thach');
+        const n = clone();
+        const ore = ORE_BY_REALM[Math.min(realmOfLevel(n.level), ORE_BY_REALM.length - 1)]!;
+        n.linhThach -= price;
+        n.ores[ore] = (n.ores[ore] ?? 0) + EXCHANGE.ore;
+        exchanged++;
+        commit(n);
+        return { ok: true };
+      },
+      claimBanner() {
+        if (bannerClaimed) return fail('locked');
+        const n = clone();
+        const ore = ORE_BY_REALM[Math.min(realmOfLevel(n.level), ORE_BY_REALM.length - 1)]!;
+        n.linhThach += BANNER_REWARD.stone;
+        n.ores[ore] = (n.ores[ore] ?? 0) + BANNER_REWARD.ore;
+        bannerClaimed = true;
+        commit(n);
         return { ok: true };
       },
     },

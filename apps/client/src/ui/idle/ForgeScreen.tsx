@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
@@ -31,6 +31,11 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
   const [out, setOut] = useState<Outcome | null>(null);
   const [err, setErr] = useState<IdleErr | null>(null);
   const [codex, setCodex] = useState(false);
+  // Mở Luyện Bảo = đã xem Đồ Phổ mới: báo server tắt chấm báo (chỉ server thật có `seen`).
+  const newBp = v.badges?.newBp.length ?? 0;
+  useEffect(() => {
+    if (newBp > 0) api.seen?.('bp');
+  }, [newBp, api]);
   const cur = list.find((s) => s.slot === slot) ?? list[0]!;
   const idx = list.indexOf(cur);
   const step = (d: number) => setSlot(list[(idx + d + list.length) % list.length]!.slot);

@@ -68,5 +68,37 @@ describe('tab cũ → tab mới', () => {
     expect(fromLegacyTab('forge')).toEqual({ tab: 'forge' });
     expect(fromLegacyTab('stage')).toEqual({ tab: 'trial', page: 'stage' });
     expect(fromLegacyTab('arena')).toEqual({ tab: 'challenge' });
+    expect(fromLegacyTab('home')).toEqual({ tab: 'trial', page: 'home' });
+  });
+});
+
+describe('vỏ HUD: khóa và chấm báo do server cấp', () => {
+  it('view.locks của server thắng luật suy ra ở client', () => {
+    const v = view('mid');
+    const closed = { thienThu: { open: false, minLevel: 18 }, baoCac: { open: false } };
+    expect(tabLock('challenge', { ...v, level: 30, locks: closed })).toEqual({ reason: 'level', n: 18 });
+    expect(tabLock('shop', { ...v, locks: closed })).toEqual({ reason: 'stage1' });
+    const open = { thienThu: { open: true, minLevel: 16 }, baoCac: { open: true } };
+    expect(tabLock('challenge', { ...v, level: 1, locks: open })).toBeNull();
+    expect(tabLock('shop', { ...view('new'), locks: open })).toBeNull();
+  });
+  it('Bảo Các (không có locks) mở sau khi hạ Ải Chủ đầu, khớp luật server', () => {
+    const v = view('mid');
+    expect(tabLock('shop', { ...v, bossDone: [] })).toEqual({ reason: 'stage1' });
+    expect(tabLock('shop', { ...v, bossDone: ['ac_nk_1'] })).toBeNull();
+  });
+  it('view.badges ghi đè cờ km/forge; Mốc Thưởng → chấm Thí Luyện; Đồ Phổ mới → chấm Luyện Bảo', () => {
+    const v = view('mid');
+    const badges = { km: false, forge: false, milestone: 2, newBp: ['dp_a'], harvest: false };
+    const f = shellFlags({ ...v, badges });
+    expect(f.km).toBe(false);
+    expect(f.forge).toBe(false);
+    const d = tabDots(f, { badges });
+    expect(d.trial).toBe(true);
+    expect(d.forge).toBe(true);
+    expect(d.cultivate).toBe(false);
+    const none = tabDots(f, { badges: { ...badges, milestone: 0, newBp: [] } });
+    expect(none.trial).toBe(false);
+    expect(none.forge).toBe(false);
   });
 });

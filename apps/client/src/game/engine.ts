@@ -145,6 +145,7 @@ import { debugAllowed, readTestParams } from './core/testParams';
 import { CharPreview } from './camera/charPreview';
 import { IsoRig } from './camera/isoRig';
 import { currentSearch, FLAGS } from '../base/flags';
+import { idleFrameGate } from './idle/frameCap';
 import { VistaRig } from './camera/vista';
 import { BurrowFx } from './fx/burrowFx';
 import { installVfxLab } from './debug/vfxLab';
@@ -883,7 +884,11 @@ export class Game {
       mark('compile');
     }
     if (this.disposed) return;
-    this.renderer.setAnimationLoop(() => this.frame());
+    // game idle: trần FPS + Tiết kiệm pin (Thiết Lập); bỏ khung khi chưa tới nhịp. Game cũ không đổi.
+    this.renderer.setAnimationLoop((now: number) => {
+      if (FLAGS.gameIdle && !idleFrameGate(now)) return;
+      this.frame();
+    });
   }
 
   // ---------- level (E1-D) ----------

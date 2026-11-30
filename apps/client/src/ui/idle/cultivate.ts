@@ -69,15 +69,12 @@ export function kmPreview(v: IdleViewState, line: keyof IdleMeridian, n: number)
   return { stat, before, after: b2.stats[stat], dLc: powerOf(b2).lc - v.lc.lc };
 }
 
-/** Nâng lần lượt `n` cấp (mỗi cấp một lệnh để server kiểm); dừng ở lỗi đầu tiên. */
+/** Nâng `n` cấp bằng MỘT lệnh `api.km(line, n)` (server nâng tới khi hết Linh Thạch/chạm trần, trả số cấp thật). `done` = số cấp đã nâng. */
 export async function buyKm(api: IdleApi, line: keyof IdleMeridian, n: number): Promise<{ done: number; err: IdleErr | null }> {
-  let done = 0;
-  for (let i = 0; i < n; i++) {
-    const r = await Promise.resolve(api.km(line));
-    if (!r.ok) return { done, err: r.err };
-    done++;
-  }
-  return { done, err: null };
+  if (n <= 0) return { done: 0, err: null };
+  const r = await Promise.resolve(api.km(line, n));
+  if (!r.ok) return { done: 0, err: r.err };
+  return { done: Math.min(n, r.levels ?? n), err: null };
 }
 
 export type StatGroupId = 'atk' | 'def' | 'misc';

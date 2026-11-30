@@ -8,8 +8,8 @@ describe('dấu hiệu cơ chế Ải Chủ', () => {
     expect(mechSpec('gi_la')).toBeUndefined();
     expect(mechSpec(ENRAGE_KIND)?.palette).toBe('mon_boss');
   });
-  it('chỉ xóa khiên phát tại phe ta', () => {
-    expect(mechOnMe('buff_purge')).toBe(true);
+  it('chỉ xóa khiên nhắm tới phe ta: bản cũ phát tại mình, bản Thủy Mặc phát tại boss rồi quét tới người chơi', () => {
+    expect(mechOnMe('buff_purge') || mechSpec('buff_purge')?.toward === true).toBe(true);
     expect(['summon', 'enrage_dmg', 'shield', 'heal'].some(mechOnMe)).toBe(false);
   });
   it('playMech gọi startAt với actor cao hơn đất 1 m', () => {

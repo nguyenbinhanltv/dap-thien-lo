@@ -43,7 +43,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
     void Promise.resolve(api.milestones!.claim(stage.id, t)).then((r) => {
       if (r.ok) {
         setErr(null);
-        setGot(I('stage2.ms.got', { stone: fmt(r.reward.linhThach), ore: Object.entries(r.reward.ores).map(([k, n]) => `${fmt(n)} ${oreName(k)}`).join(' · ') }));
+        setGot(I('stage2.ms.got', { stone: fmt(r.reward.linhThach), ore: Object.entries(r.reward.ores).map(([k, n]) => `${fmt(n)} ${oreName(k)}`).join(' · ') }) + ((r.reward.tickets ?? 0) > 0 ? ' · ' + I('stage2.ms.tickets', { n: r.reward.tickets ?? 0 }) : ''));
       } else {
         setGot(null);
         setErr(r.err);

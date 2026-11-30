@@ -10,9 +10,11 @@ export type ShellTab = 'cultivate' | 'challenge' | 'forge' | 'trial' | 'shop';
 export const SHELL_TABS: ShellTab[] = ['cultivate', 'challenge', 'forge', 'trial', 'shop'];
 
 /** Tên tab cũ của `?tab=` (trang xem, công cụ chụp) → tab mới + trang con. */
-export type LegacyTab = 'upgrade' | 'build' | 'forge' | 'stage' | 'arena';
-export function fromLegacyTab(t: LegacyTab): { tab: ShellTab; sub?: 'up' | 'build'; page?: 'stage' } {
+export type LegacyTab = 'upgrade' | 'build' | 'forge' | 'stage' | 'arena' | 'home';
+export function fromLegacyTab(t: LegacyTab): { tab: ShellTab; sub?: 'up' | 'build'; page?: 'stage' | 'home' } {
   switch (t) {
+    case 'home':
+      return { tab: 'trial', page: 'home' };
     case 'upgrade':
       return { tab: 'cultivate', sub: 'up' };
     case 'build':
@@ -72,20 +74,25 @@ export function shellFlags(v: IdleViewState): ShellFlags {
     const stage = stageOf(b.stage);
     return stageUnlocked(st, IDLE_DATA, stage) && (v.best[stage.id] ?? 0) >= b.tier;
   });
-  return { km, forge: oreMeter(v)?.ready ?? false, boss };
+  const b = v.badges; // server là nguồn sự thật khi có (idle.badges); cục bộ/mock tự suy
+  return { km: b ? b.km : km, forge: b ? b.forge : (oreMeter(v)?.ready ?? false), boss };
 }
 
 /** Chấm Báo từng tab (tab đang mở và tab khóa do thành phần tự ẩn). */
-export function tabDots(f: ShellFlags): Record<ShellTab, boolean> {
-  return { cultivate: f.km, challenge: f.boss, forge: f.forge, trial: false, shop: false };
+export function tabDots(f: ShellFlags, v?: Pick<IdleViewState, 'badges'>): Record<ShellTab, boolean> {
+  // Server: Mốc Thưởng nhận được → chấm ở Thí Luyện; Đồ Phổ mới chưa xem → chấm ở Luyện Bảo.
+  const b = v?.badges;
+  return { cultivate: f.km, challenge: f.boss, forge: f.forge || (b?.newBp.length ?? 0) > 0, trial: (b?.milestone ?? 0) > 0, shop: false };
 }
 
 export type LockReason = 'level' | 'stage1';
 
-/** Tab khóa theo tiến trình: Thiên Thử tới cấp 16 (cổng Tháp/Luận Đạo), Bảo Các sau Ải đầu. */
+/** Tab khóa theo tiến trình: Thiên Thử tới cấp 16 (cổng Tháp/Luận Đạo), Bảo Các sau khi hạ Ải Chủ đầu. */
 export function tabLock(tab: ShellTab, v: IdleViewState): { reason: LockReason; n?: number } | null {
-  if (tab === 'challenge' && v.level < TOWER_MIN_LEVEL) return { reason: 'level', n: TOWER_MIN_LEVEL };
-  if (tab === 'shop' && (v.best['ai_nk_1'] ?? 0) <= 0) return { reason: 'stage1' };
+  // Server là nguồn sự thật (view.locks: Thiên Thử từ cấp 16, Bảo Các sau khi hạ Ải Chủ đầu); không có thì suy cùng luật (mock).
+  const L = v.locks;
+  if (tab === 'challenge' && !(L ? L.thienThu.open : v.level >= TOWER_MIN_LEVEL)) return { reason: 'level', n: L?.thienThu.minLevel ?? TOWER_MIN_LEVEL };
+  if (tab === 'shop' && !(L ? L.baoCac.open : v.bossDone.length > 0)) return { reason: 'stage1' };
   return null;
 }
 
