@@ -44,3 +44,15 @@ describe('loadEncoded', () => {
     fs.rmSync(dir, { recursive: true });
   });
 });
+
+describe('loadEncoded: file nhỏ', () => {
+  it('dưới ngưỡng thì trả nguyên và encoded=false', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dtl-static-'));
+    const f = path.join(dir, 'tiny.js');
+    fs.writeFileSync(f, 'x=1');
+    const e = loadEncoded(f, 'br');
+    expect(e.encoded).toBe(false);
+    expect(e.data.toString()).toBe('x=1');
+    fs.rmSync(dir, { recursive: true });
+  });
+});
