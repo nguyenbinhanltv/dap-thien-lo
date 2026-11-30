@@ -191,7 +191,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
             <b>{title[page]}</b>
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
           </div>
-          <div className="idle-body">
+          {/* key theo trang: đổi tab thì ruột trang dựng lại để chuyển cảnh `idle-rise-in` chạy lại (khung giữ nguyên) */}
+          <div className="idle-body" key={page}>
             {page === 'cultivate' && (
               <CultivateScreen
                 api={api}

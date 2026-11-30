@@ -234,8 +234,31 @@ function structColor(id: string): string {
   return STONE;
 }
 
+/** Khu chỉ có nghĩa ở phòng tập (hành lang đạo cụ, buồng sáng, tường FX, xưởng build, đường thước, hố đám đông, cổng): sân khấu trận của game idle không vẽ ranh. */
+const LAB_ZONES: ReadonlySet<string> = new Set(['props', 'light', 'fx', 'xuong', 'thuoc', 'dam', 'cong']);
+/** Đạo cụ đo/tập của phòng tập (trụ thước, cọc tập): không dựng trên sân khấu trận. */
+const LAB_PROPS: ReadonlySet<string> = new Set(['sbx_prop_tru_do_v01', 'sbx_prop_coc_tap_v01']);
+
+/**
+ * Phần của phòng được dựng HÌNH theo chế độ. `lab` (Sandbox, `?game=sandbox`): đủ mọi khu, dấu điểm đứng, đạo cụ đo. Không `lab` (sân khấu trận của game idle):
+ * chỉ còn vòng sàn đấu, bục Ải Chủ, bục Luận Đạo và vật cảnh; bỏ ranh khu phòng tập, dấu điểm gọi quái/chỗ đứng, tấm nền mẫu, trụ thước, cọc tập, tường hố đám đông
+ * (mặt giấy trống để mực dồn vào người đánh). Chỉ là hình: va chạm và điểm gọi quái vẫn theo `@dtl/shared`.
+ */
+export function stageDress(lab: boolean): { zones: readonly Dv2Zone[]; props: readonly Dv2Prop[]; structs: readonly Dv2Struct[]; marks: boolean } {
+  const structs = STAGE_STRUCTS.filter((s) => !s.id.includes('#') && !s.id.startsWith('cong_'));
+  if (lab) return { zones: STAGE_ZONES, props: STAGE_PROPS, structs, marks: true };
+  return {
+    zones: STAGE_ZONES.filter((z) => !LAB_ZONES.has(z.id)),
+    props: STAGE_PROPS.filter((p) => !LAB_PROPS.has(p.id)),
+    structs: structs.filter((s) => !s.id.startsWith('dam_')),
+    marks: false,
+  };
+}
+
 export class SandboxRoom {
   readonly group = new THREE.Group();
+  /** Phần phòng được dựng hình: đủ bộ phòng tập ở Sandbox, sân khấu trống ở game idle (xem `stageDress`). */
+  private readonly dress = stageDress(FLAGS.sandbox);
   /** Nền đang dùng: Thủy Mặc khi chạy `?style=thuymac` (mặc định của game), không thì nền chấm tối. Công cụ đo/cổng VFX đặt nền tường minh. */
   floor: DienVoFloor | typeof THUYMAC.id = FLAGS.thuymac ? THUYMAC.id : 'dark';
   /** Id Tripo đang có khối tạm trong phòng (danh sách chờ Tripo). */
@@ -308,13 +331,14 @@ export class SandboxRoom {
     this.paintFeatures(ctx);
     if (thuymac) {
       paintThuyMacWash(ctx, PPM, STAGE_HALF);
-      paintThuyMacBrush(ctx, PPM, STAGE_ZONES, STAGE_HALF);
-    } else for (const z of STAGE_ZONES) drawZoneLine(ctx, z, pal);
+      paintThuyMacBrush(ctx, PPM, this.dress.zones, STAGE_HALF);
+    } else for (const z of this.dress.zones) drawZoneLine(ctx, z, pal);
     this.paintLabels(ctx, pal);
   }
 
   /** Mảng màu có nghĩa (không đổi theo nền): bốn tấm nền mẫu và điểm đứng của sân khấu trận. */
   private paintFeatures(ctx: CanvasRenderingContext2D): void {
+    if (!this.dress.marks) return;
     for (const t of STAGE_FX_TILES) {
       const f = DIEN_VO_FLOORS[t.id];
       const [cx, cy] = dv2Px(t.x, t.z);
@@ -408,7 +432,7 @@ export class SandboxRoom {
 
   /** Dốc, bậc, tường: MỘT mesh hợp nhất, màu theo đỉnh. Tường bao chỉ vẽ thấp (camera chéo nhìn từ nam): nam 1,2 m, còn lại 2,4 m. */
   private buildStructs(): void {
-    const geos = STAGE_STRUCTS.filter((s) => !s.id.includes('#') && !s.id.startsWith('cong_')).map((s) => {
+    const geos = this.dress.structs.map((s) => {
       const vis = s.id === 'tuong_nam' ? 1.2 / 4 : s.id.startsWith('tuong') ? 2.4 / 4 : 1;
       return structGeometry(s, this.inp.heightAt(s.x, s.z), structColor(s.id), vis);
     });
@@ -428,7 +452,7 @@ export class SandboxRoom {
     this.placeholders.length = 0;
     const geos: THREE.BufferGeometry[] = [];
     const seen = new Set<string>();
-    for (const p of STAGE_PROPS) {
+    for (const p of this.dress.props) {
       const make = PLACEHOLDER[p.id];
       if (!make || this.modelled.has(p.id)) continue;
       if (!seen.has(p.id)) {
@@ -451,7 +475,7 @@ export class SandboxRoom {
     const load = this.inp.loadAsset;
     if (!load) return;
     const byAsset = new Map<string, { roomIds: Set<string>; squash: number; places: Dv2Prop[] }>();
-    for (const p of STAGE_PROPS) {
+    for (const p of this.dress.props) {
       const a = SBX_PROP_ASSET[p.id];
       if (!a) continue;
       const e = byAsset.get(a.asset) ?? { roomIds: new Set<string>(), squash: a.squash ?? 1, places: [] };

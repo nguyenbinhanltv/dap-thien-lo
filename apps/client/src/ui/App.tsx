@@ -57,6 +57,9 @@ function GoogleButton({ onToken }: { onToken: (token: string) => void }) {
   return <div ref={ref} className="google-btn" />;
 }
 
+/** Sau khi các dòng tải hiện xong, chờ room idle tối đa bấy nhiêu rồi vẫn tắt màn tải. */
+const IDLE_WAIT_MS = 5000;
+
 const LOOK_KEY = 'dtl.look';
 
 /** Lựa chọn ngoại hình nhớ lần trước (hoặc `?dye=<id>` khi thử); không hợp lệ thì mặc định. */
@@ -432,9 +435,22 @@ export function App() {
   }, [phase]);
   // Màn tiêu đề còn che game cho tới khi các dòng chữ tải đã hiện xong.
   const [title, setTitle] = useState(true);
+  // Màn tải chỉ tắt khi (a) các dòng tải đã hiện xong và (b) với game idle: room idle đã trả lời (hoặc báo lỗi).
+  // Trần IDLE_WAIT_MS sau (a) để không bao giờ kẹt ở màn tải nếu room không trả lời; khi đó IdleRoot tự hiện ô chờ.
+  const [loaded, setLoaded] = useState(false);
+  const [idleUp, setIdleUp] = useState(false);
   useEffect(() => {
-    if (phase !== 'game') setTitle(true);
+    if (phase === 'game') return;
+    setTitle(true);
+    setLoaded(false);
+    setIdleUp(false);
   }, [phase]);
+  useEffect(() => {
+    if (!loaded) return;
+    if (FLAGS.sandbox || idleUp) return setTitle(false);
+    const id = window.setTimeout(() => setTitle(false), IDLE_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [loaded, idleUp]);
   useEffect(() => {
     bootEl()?.classList.toggle('gone', !title);
   }, [title]);
@@ -450,18 +466,17 @@ export function App() {
             </div>
           )}
           {phase === 'login' && <Login />}
-          {(phase === 'connecting' || phase === 'loading' || phase === 'game') && <LoadingPanel onDone={() => setTitle(false)} />}
+          {(phase === 'connecting' || phase === 'loading' || phase === 'game') && <LoadingPanel onDone={() => setLoaded(true)} />}
           {phase === 'error' && <ErrorPanel text={error} />}
         </div>
       )}
-      {phase === 'game' && !title &&
-        (!FLAGS.sandbox ? (
-          <IdleRoot />
-        ) : (
-          <Suspense fallback={null}>
-            <Hud />
-          </Suspense>
-        ))}
+      {/* idle: nối room idle ngay khi vào game, lúc màn tải còn che (`show` = màn tải đã tắt) */}
+      {phase === 'game' && !FLAGS.sandbox && <IdleRoot show={!title} onSettled={() => setIdleUp(true)} />}
+      {phase === 'game' && !title && FLAGS.sandbox && (
+        <Suspense fallback={null}>
+          <Hud />
+        </Suspense>
+      )}
     </>
   );
 }
