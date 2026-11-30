@@ -20,6 +20,10 @@ export type FxShape =
   | 'burst'
   /** Tấm khói toon phẳng trên mặt đất, nở rồi tan theo nhiễu. */
   | 'smoke'
+  /** Nét cọ Thủy Mặc (kiểu `brush`): dải thẳng dọc +Z dài 1, đầu nặng đuôi khô, mép rách, vân cọ khô; tan theo sợi giấy (viền kim tuyến). */
+  | 'brush'
+  /** Như `brush` nhưng cong cung 120° (mặt XZ, lồi +Z): nhát chém, vệt phi kiếm. */
+  | 'brush_arc'
   /** Dải xoắn quanh một trục (vòng xoắn của phi kiếm). */
   | 'helix'
   /** Dải xoắn mảnh (nét bút lông) cho vòng lụa cỡ lớn quanh một vùng: bề rộng dải chỉ bằng 1/3 `helix` khi phóng to. */
