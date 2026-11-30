@@ -69,6 +69,9 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],
     [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
     [IDLE_C.PATH, { path: 'kiem_tu' }, 'same_path'],
+    // hướng đặc biệt Tuyệt Thức Kiếm Tu: server kiểm cấp (≥ 30), bỏ qua `level` giả trong payload
+    [IDLE_C.PATH, { path: 'tuyet_thuc' }, 'level'],
+    [IDLE_C.PATH, { path: 'tuyet_thuc', level: 99 }, 'level'],
     [IDLE_C.TACTICS, { tactics: [{ slot: 0, skill: 'skl_kim_cuong_bat_hoai', when: { kind: 'ready' } }] }, 'skill'],
     [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }, 'ms_unreached'],
     [IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 7 }, 'ms_bad'],
