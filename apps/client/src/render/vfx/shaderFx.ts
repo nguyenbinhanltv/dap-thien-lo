@@ -294,3 +294,81 @@ export function shShieldNodes(U: FxUniforms): { color: N; opacity: N } {
   const op = U.opacity.mul(ink).mul(0.7).mul(max(alive, goldBand.mul(0.9))).mul(float(1).sub(smoothstep(0.93, 1, r)));
   return { color: min(color, U.maxHdr), opacity: min(op, 1) };
 }
+
+/**
+ * Nét cọ thẳng (thay `brush` có `tm_brush_*`): cùng dải `brushGeometry(0)` (dọc +Z, u dọc nét, v ngang nét), nhưng mép/vân do shader sinh:
+ * lưỡi thoi nhọn hai đầu nặng gần đầu, sợi cọ kéo dọc từ texture nhiễu, đứt dần về đuôi, mép đậm, lõi ngà ở đầu nét, kim tuyến ở rìa tan.
+ */
+export function shStreakNodes(U: FxUniforms): { color: N; opacity: N } {
+  const st = uv();
+  const u = st.x;
+  const v = st.y;
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const P = vec2(u.mul(2).sub(1), v.mul(2).sub(1));
+  const d = v.sub(0.5).abs().mul(2);
+  const lens = pow(max(u, 0.0001), float(0.45)).mul(pow(max(float(1).sub(u), 0.0001), float(0.8))).mul(2.3);
+  // Bề rộng thấy được ≈ 0,42 dải (sprite `tm_brush_*` chỉ dùng nửa giữa ô).
+  const prof = min(lens, 1).mul(0.42);
+  const wobble = nt(vec2(u.mul(0.9).add(seed.mul(0.13)), v.mul(0.6))).b.sub(0.5).mul(rag.mul(0.2).add(0.07));
+  const rough = vnoise(vec2(u.mul(22).add(seed.mul(7)), v.mul(9))).sub(0.5).mul(rag.mul(0.1).add(0.025));
+  const inside = float(1).sub(smoothstep(prof.mul(0.86), prof.mul(1.0).add(0.006), d.add(wobble).add(rough)));
+  const head = min(float(1.08), k.div(0.32).mul(1.08));
+  const reveal = float(1).sub(smoothstep(head.sub(0.07), head, u));
+  const bristle = nt(vec2(u.mul(0.36).add(seed.mul(0.17)), v.mul(1.9).add(seed.mul(0.29)))).g;
+  const fine = nt(vec2(u.mul(0.9).add(seed.mul(0.11)), v.mul(7))).r;
+  const dryK = smoothstep(0.08, 1, u).pow(1.3).mul(0.72).add(0.12);
+  const dry = float(1).sub(dryK.mul(smoothstep(0.38, 0.72, bristle.mul(0.65).add(fine.mul(0.35)))));
+  const edgeDark = smoothstep(0.45, 0.97, d.div(max(prof, 0.06))).mul(0.85);
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, edgeDark);
+  const core = pow(float(1).sub(k), 2.2).mul(float(1).sub(smoothstep(0, 0.45, d.div(max(prof, 0.06))))).mul(smoothstep(0, 0.12, u)).mul(float(1).sub(smoothstep(0.3, 0.75, u)));
+  color = mix(color, ivory(), min(core.mul(1.0), 0.92));
+  color = mix(color, gold(), min(goldBand.mul(1.3), 1));
+  const trail = smoothstep(head.sub(0.9), head, u).mul(0.3).add(0.7);
+  const op = U.opacity.mul(inside).mul(dry).mul(reveal).mul(max(alive, goldBand.mul(0.9))).mul(trail);
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
+
+/**
+ * Kiếm hiện thân (thay `tm_sword`): thanh kiếm mực đứng, mũi chúc xuống (tấm đứng quay mặt camera): lưỡi nhọn có sống, tấm chắn, cán + đầu cán, vệt gió mờ phía trên.
+ * Mép lưỡi đậm, sống lưỡi sáng ngà, mép cọ rách bằng domain warp; hiện nhanh rồi tan theo giấy.
+ */
+export function shBladeNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P0 = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const P = warp(P0, seed, rag.mul(0.05).add(0.018));
+  const x = P.x;
+  const y = P.y;
+  // Lưỡi: nhọn dần về mũi (y = -0,92), rộng nhất gần tấm chắn (y = 0,22).
+  const tipT = smoothstep(-0.95, -0.4, y);
+  const wBlade = tipT.pow(0.75).mul(0.072).add(0.003);
+  const inBlade = float(1).sub(smoothstep(wBlade.sub(0.004), wBlade.add(0.008), abs(x))).mul(step(-0.96, y)).mul(float(1).sub(smoothstep(0.375, 0.385, y)));
+  const guardD = max(abs(x).sub(0.19), abs(y.sub(0.41)).sub(0.022));
+  const guard = float(1).sub(smoothstep(-0.004, 0.008, guardD));
+  const gripD = max(abs(x).sub(0.026), abs(y.sub(0.57)).sub(0.15));
+  const grip = float(1).sub(smoothstep(-0.004, 0.008, gripD));
+  const pomD = length(vec2(x, y.sub(0.74))).sub(0.05);
+  const pom = float(1).sub(smoothstep(-0.004, 0.01, pomD));
+  const body = max(max(inBlade, guard), max(grip, pom));
+  // Gió/vệt rơi phía trên cán: ba sợi mảnh, tan dần lên trên.
+  const sx = abs(x.sub(nt(vec2(y.mul(0.6), seed.mul(0.1))).b.sub(0.5).mul(0.05)));
+  const streakLine = (xo: number, w: number): N => float(1).sub(smoothstep(w, w * 2.4, abs(sx.sub(xo)))).mul(smoothstep(0.8, 0.9, y)).mul(float(1).sub(smoothstep(0.9, 1, y)));
+  const wisp = max(streakLine(0.0, 0.012), max(streakLine(0.07, 0.008), streakLine(0.15, 0.006))).mul(0.55);
+  // Sống lưỡi sáng, mép đậm.
+  const ridge = float(1).sub(smoothstep(0.003, 0.014, abs(x))).mul(inBlade).mul(smoothstep(-0.85, -0.5, y));
+  const edge = smoothstep(0.55, 1, abs(x).div(max(wBlade, 0.01))).mul(inBlade);
+  const dryTex = nt(vec2(y.mul(0.45).add(seed.mul(0.3)), x.mul(1.2))).g;
+  const dryM = float(1).sub(smoothstep(0.55, 0.9, dryTex).mul(0.28));
+  const { alive, goldBand } = erodeNodes(P0, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, max(edge.mul(0.75), max(guard, pom).mul(0.6)));
+  color = mix(color, ivory(), min(ridge.mul(0.55).add(pow(float(1).sub(k), 2.5).mul(inBlade).mul(0.4)), 0.85));
+  color = mix(color, gold(), min(goldBand.mul(1.3).add(guard.mul(0.18)), 1));
+  const ink = max(body.mul(dryM), wisp);
+  const appear = smoothstep(0, 0.1, k);
+  const op = U.opacity.mul(ink).mul(appear).mul(max(alive, goldBand.mul(0.9)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
