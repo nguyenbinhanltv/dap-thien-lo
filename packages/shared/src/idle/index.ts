@@ -11,3 +11,4 @@ export * from './economy';
 export * from './protocol';
 export * from './pvp';
 export * from './tower';
+export * from './ladder';

@@ -4,6 +4,7 @@
 import { TACTIC_COND_KINDS, TACTIC_SLOTS, type IdleTacticCond, type IdleTacticRule } from './types';
 import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './simtypes';
 import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
+import { isMilestoneKind, type IdleBadges, type IdleTabLocks, type MilestoneKind, type MilestoneState } from './ladder';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -34,6 +35,14 @@ export const IDLE_C = {
   TOWER_BOARD: 'idle.tower.board',
   /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp. Tắt thì trả `gm_off`. */
   GM: 'idle.gm',
+  /** Nhận Mốc Thưởng của một Ải (`t10`/`t20`/`boss`), một lần mỗi mốc. */
+  MILESTONE: 'idle.milestone',
+  /** Bật/tắt Tự Đẩy Tầng. */
+  AUTO: 'idle.auto',
+  /** Quét một Ải Chủ đã hạ (tốn 1 vé `ve_quet`). */
+  SCAN: 'idle.scan',
+  /** Đánh dấu đã xem (tắt chấm báo): hiện chỉ `bp` = mọi Đồ Phổ đang mở. */
+  SEEN: 'idle.seen',
 } as const;
 
 /** Tin server → client. */
@@ -63,6 +72,10 @@ export type IdleErr =
   | 'gm_off'
   | 'path_locked'
   | 'level'
+  | 'not_reached'
+  | 'claimed'
+  | 'not_done'
+  | 'ticket'
   | 'internal';
 
 export interface IdleViewState {
@@ -88,6 +101,16 @@ export interface IdleViewState {
   tower: { season: number; seasonEndsAt: number; seasonBest: number; allTime: number; runNext: number; minLevel: number; settled?: { season: number; floor: number; linhThach: number; ores: number } };
   /** Lực chiến hiện tại (DPS đo 30 s vào bù nhìn, EHP, LC). */
   lc: { dps: number; ehp: number; lc: number };
+  // Năm trường dưới đây (U3) do server LUÔN gửi; để optional chỉ vì client cục bộ/mock (`ui/idle/api.ts`) chưa điền.
+  /** Mốc Thưởng theo Ải: id Ải → trạng thái 3 mốc (`locked`/`ready`/`claimed`). Chỉ Ải đã mở. */
+  milestones?: Record<string, Record<MilestoneKind, MilestoneState>>;
+  /** Tự Đẩy Tầng: công tắc (mặc định bật) và chuỗi thắng/thua liên tiếp ở Tầng đang cày. */
+  auto?: { push: boolean; w: number; l: number };
+  /** Số vé Quét Ải đang có. */
+  tickets?: number;
+  /** Khóa tab (server là nguồn sự thật) và chấm báo. */
+  locks?: IdleTabLocks;
+  badges?: IdleBadges;
   /** Giờ máy chủ (ms) lúc gửi. */
   now: number;
   /** `reqId` lớn nhất server đã áp: client đánh số tiếp từ `lastReq + 1`. */
@@ -124,6 +147,8 @@ export interface IdleRes {
   made?: IdleForgeMade[];
   /** `idle.harvest`: báo cáo (null = không có gì để nhận). */
   harvest?: IdleHarvestReport | null;
+  /** `idle.milestone` / `idle.scan`: phần thưởng thực nhận (cùng dạng `IdleBattleMsg.reward`, thêm `tickets`). */
+  reward?: { tuVi: number; linhThach: number; ores: Record<string, number>; shards: Record<string, number>; tickets: number; leveled: boolean };
 }
 
 export interface IdleBattleMsg {
@@ -160,7 +185,11 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean }
   | { t: typeof IDLE_C.PATH; reqId: number; path: string }
   | { t: typeof IDLE_C.TOWER_BOARD; reqId: number }
-  | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string };
+  | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string }
+  | { t: typeof IDLE_C.MILESTONE; reqId: number; stage: string; kind: MilestoneKind }
+  | { t: typeof IDLE_C.AUTO; reqId: number; push: boolean }
+  | { t: typeof IDLE_C.SCAN; reqId: number; boss: string }
+  | { t: typeof IDLE_C.SEEN; reqId: number; what: 'bp' };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -232,6 +261,18 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.PATH:
       if (!isId(payload.path)) return null;
       return { t: type, reqId, path: payload.path };
+    case IDLE_C.MILESTONE:
+      if (!isId(payload.stage) || !isMilestoneKind(payload.kind)) return null;
+      return { t: type, reqId, stage: payload.stage, kind: payload.kind };
+    case IDLE_C.AUTO:
+      if (typeof payload.push !== 'boolean') return null;
+      return { t: type, reqId, push: payload.push };
+    case IDLE_C.SCAN:
+      if (!isId(payload.boss)) return null;
+      return { t: type, reqId, boss: payload.boss };
+    case IDLE_C.SEEN:
+      if (payload.what !== 'bp') return null;
+      return { t: type, reqId, what: 'bp' };
     case IDLE_C.TOWER:
       if (typeof payload.start !== 'boolean') return null;
       return { t: type, reqId, start: payload.start };

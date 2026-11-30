@@ -5,7 +5,19 @@ import {
   IDLE_C,
   IDLE_GEAR_SLOTS,
   applyReward,
+  autoOf,
+  autoPushStep,
+  badgesOf,
   bossAt,
+  claimMilestone,
+  MILESTONE_KINDS,
+  milestoneState,
+  newBlueprints,
+  scanBoss,
+  scanReward,
+  tabLocks,
+  type MilestoneKind,
+  type MilestoneState,
   canEnter,
   forgeOnce,
   kmUpgrade,
@@ -100,6 +112,8 @@ interface Session {
   towerSettled?: { season: number; floor: number; linhThach: number; ores: number };
   /** Mốc yêu cầu Tháp gần nhất (giãn cách áp cho cả mở lượt lẫn tầng kế, kể cả sau khi lượt kết thúc). */
   towerAt: number;
+  /** Có báo cáo Thu Hoạch chưa nhận (đọc một lần lúc vào hub, tắt khi `harvest.ack`). */
+  harvestPending: boolean;
   reqSeen: Map<number, IdleRes>;
   lcSig: string;
   lc: IdleViewState['lc'];
@@ -189,6 +203,7 @@ export class IdleService {
       lastBossAt: this.bossAt.get(charId) ?? 0,
       tower: null,
       towerAt: 0,
+      harvestPending: this.deps.store.peekReport?.(charId) != null,
       reqSeen: new Map(),
       lcSig: '',
       lc: { dps: 0, ehp: 0, lc: 0 },
@@ -245,10 +260,24 @@ export class IdleService {
       pathLocked: !isFreshIdleChar(st),
       pathChange: { options: [...IDLE_PATHS], free: isFreshIdleChar(st), cost: 0 },
       tower: this.towerView(s),
+      milestones: this.milestonesView(st),
+      auto: { ...autoOf(st) },
+      tickets: st.tickets ?? 0,
+      locks: tabLocks(st),
+      badges: badgesOf(st, this.deps.data, s.harvestPending),
       lc: { dps: Math.round(s.lc.dps), ehp: Math.round(s.lc.ehp), lc: Math.round(s.lc.lc) },
       now: this.now(),
       lastReq: st.lastReq,
     };
+  }
+
+  private milestonesView(st: IdleCharState): Record<string, Record<MilestoneKind, MilestoneState>> {
+    const out: Record<string, Record<MilestoneKind, MilestoneState>> = {};
+    for (const stage of this.deps.data.stages) {
+      if (!stageUnlocked(st, this.deps.data, stage)) continue;
+      out[stage.id] = Object.fromEntries(MILESTONE_KINDS.map((k) => [k, milestoneState(st, this.deps.data, stage, k)])) as Record<MilestoneKind, MilestoneState>;
+    }
+    return out;
   }
 
   // ---- ý định ----
@@ -302,6 +331,7 @@ export class IdleService {
         if (s.st.farm && s.st.farm.stage === stage.id && s.st.farm.tier === msg.tier) return none(ok(rid));
         const next = structuredClone(s.st);
         next.farm = { stage: stage.id, tier: msg.tier, batch: 0 };
+        if (next.auto) next.auto = { ...next.auto, w: 0, l: 0 };
         next.lastReq = rid;
         if (!this.apply(s, 'farm_ctl', next, {})) return none(fail(rid, 'internal'));
         s.nextBattleAt = Math.max(s.nextBattleAt, this.now());
@@ -377,7 +407,60 @@ export class IdleService {
       }
       case IDLE_C.HARVEST_ACK:
         this.deps.store.ackReport?.(s.charId);
+        s.harvestPending = false;
         return none(ok(rid));
+      case IDLE_C.MILESTONE: {
+        const stage = this.stage(msg.stage);
+        if (!stage) return none(fail(rid, 'locked'));
+        const next = structuredClone(s.st);
+        const before = snapshot(next);
+        const leveledFrom = next.level;
+        const r = claimMilestone(next, this.deps.data, stage, msg.kind, makeRng(this.seedOf('milestone', s.charId, s.st.seq, stage.id, msg.kind)), ORE_BY_REALM, ITEM_SYS);
+        if (r !== 'ok') return none(fail(rid, r));
+        levelUp(next, this.gates);
+        next.lastReq = rid;
+        const d = diff(before, snapshot(next));
+        const tickets = (next.tickets ?? 0) - (s.st.tickets ?? 0);
+        if (tickets) d.ledger.ticket = tickets;
+        if (!this.apply(s, 'milestone', next, d.ledger)) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, reward: { ...d.reward, tickets, leveled: next.level > leveledFrom } }, true);
+      }
+      case IDLE_C.SCAN: {
+        const sc = scanBoss(s.st, this.deps.data, msg.boss);
+        if (!sc.ok) return none(fail(rid, sc.err));
+        const stage = this.stage(sc.boss.stage);
+        if (!stage) return none(fail(rid, 'locked'));
+        const next = structuredClone(s.st);
+        const before = snapshot(next);
+        const leveledFrom = next.level;
+        const rw = scanReward(stage, sc.boss);
+        next.tickets = (next.tickets ?? 0) - 1;
+        applyReward(next, ITEM_SYS, rw.reward, rw.times, rw.scale, makeRng(this.seedOf('scan', s.charId, s.st.seq, sc.boss.id)), ORE_BY_REALM);
+        levelUp(next, this.gates);
+        next.lastReq = rid;
+        const d = diff(before, snapshot(next));
+        d.ledger.ticket = -1;
+        if (!this.apply(s, 'scan', next, d.ledger)) return none(fail(rid, 'internal'));
+        return none({ reqId: rid, ok: true, reward: { ...d.reward, tickets: -1, leveled: next.level > leveledFrom } }, true);
+      }
+      case IDLE_C.AUTO: {
+        const cur = autoOf(s.st);
+        if (cur.push === msg.push) return none(ok(rid));
+        const next = structuredClone(s.st);
+        next.auto = { push: msg.push, w: 0, l: 0 };
+        next.lastReq = rid;
+        if (!this.apply(s, 'auto', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
+      case IDLE_C.SEEN: {
+        const fresh = newBlueprints(s.st, this.deps.data);
+        if (!fresh.length) return none(ok(rid));
+        const next = structuredClone(s.st);
+        next.bpSeen = [...new Set([...(next.bpSeen ?? []), ...fresh])];
+        next.lastReq = rid;
+        if (!this.apply(s, 'seen', next, {})) return none(fail(rid, 'internal'));
+        return none(ok(rid), true);
+      }
       case IDLE_C.GM: {
         if (!this.deps.devGm) return none(fail(rid, 'gm_off'));
         const next = structuredClone(s.st);
@@ -483,10 +566,10 @@ export class IdleService {
       if (farm.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = farm.tier;
       levelUp(next, this.gates);
       (next.farm as NonNullable<typeof next.farm>).batch++;
-    } else if (farm.tier > 1) {
-      next.farm = { stage: stage.id, tier: farm.tier - 1, batch: farm.batch + 1 };
+      autoPushStep(next, this.deps.data, stage, true);
     } else {
-      next.farm = null;
+      (next.farm as NonNullable<typeof next.farm>).batch++;
+      autoPushStep(next, this.deps.data, stage, false);
     }
     const d = diff(before, snapshot(next));
     if (!this.apply(s, 'farm', next, d.ledger)) {
