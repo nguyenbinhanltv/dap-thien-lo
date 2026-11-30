@@ -22,6 +22,8 @@ export const TM_ELEMENT = {
   hoa: 0x8b7930,
   tho: 0x786a49,
   loi: 0x6b5391,
+  /** Thép lạnh (Đao tu): xám lục của bảng, không lam. */
+  kim: 0x647470,
 } as const;
 export type TmElement = keyof typeof TM_ELEMENT;
 
@@ -47,7 +49,7 @@ export function hsv(h: number): { h: number; s: number; v: number } {
 /** Họ nguyên tố gần nhất theo hue của thân gốc: lam ngọc → kiếm, lục → mộc, lam → thủy, vàng/hổ phách/đỏ → hỏa, nâu → thổ, tím → lôi. */
 export function elementOfBody(body: number): TmElement {
   const { h, s } = hsv(body);
-  if (s < 0.18) return 'kiem';
+  if (s < 0.18) return 'kim';
   if (h >= 255 && h < 335) return 'loi';
   if (h >= 75 && h < 165) return 'moc';
   if (h >= 165 && h < 195) return 'kiem';
