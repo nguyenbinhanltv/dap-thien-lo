@@ -21,7 +21,7 @@ describe('E2-E: thần thức, ô chiêu 9, bản mệnh pháp bảo', () => {
 
   it('hàng bậc cao còn 16, 18, 22, 24, 26 theo thứ tự (không gồm 20)', () => {
     // VS-2d: hàng bậc cao là chiêu mốc 16 và 24; chưa chọn nhánh thì hiện cả hai chiêu mỗi mốc, chọn rồi chỉ còn chiêu của nhánh.
-    for (const m of METHODS) {
+    for (const m of METHODS.filter((x) => !x.special)) {
       // TN-2: công pháp chưa làm tới mốc 24 (Dẫn Hồn Kinh) thì hàng bậc cao chỉ có mốc 16.
       const b24 = m.branches.find((b) => b.tier === 24);
       expect(tierBar(m.id).map((s) => s.unlock)).toEqual(b24 ? [16, 16, 24, 24] : [16, 16]);

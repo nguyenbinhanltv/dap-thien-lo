@@ -1,5 +1,8 @@
 {
   "skill": "skl_co_chi_tran_the",
+  "replaces": [
+    "cochi"
+  ],
   "events": [
     {
       "type": "mesh",

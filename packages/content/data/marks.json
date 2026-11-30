@@ -8,5 +8,6 @@
   {"id": "dao_ngan", "on": "mon", "max": 3, "dur": 8, "method": "liet_nhan_dao_kinh", "color": "b8c2ce"},
   {"id": "co_doc", "on": "mon", "max": 3, "dur": 10, "method": "duong_co_kinh", "dot": {"per": 0.08, "leech": 0.15}, "color": "7fc24a"},
   {"id": "loi_an", "on": "mon", "max": 3, "dur": 7, "method": "cuu_tieu_loi_kinh", "color": "9a7bff"},
-  {"id": "cam_an", "on": "mon", "max": 3, "dur": 10, "method": "cam_che_kinh", "color": "8f82ff"}
+  {"id": "cam_an", "on": "mon", "max": 3, "dur": 10, "method": "cam_che_kinh", "color": "8f82ff"},
+  { "id": "mai_an", "on": "mon", "max": 18, "dur": 12, "method": "tuyet_thuc_quyet", "color": "b6a15a" }
 ]

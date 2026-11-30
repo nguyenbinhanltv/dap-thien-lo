@@ -1,7 +1,7 @@
 // Tài nguyên riêng của công pháp (VS-2a): Kiếm ý, Huyết khí, Đan hỏa. Hàm thuần dùng chung server (tính thật) và client (vẽ thanh).
 // Dữ liệu nằm ở packages/content/data/methods.json (`methods[].resource`, `skills[].res`).
 
-export type ResourceId = 'kiem_y' | 'huyet_khi' | 'dan_hoa' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc';
+export type ResourceId = 'kiem_y' | 'huyet_khi' | 'dan_hoa' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc' | 'sat_y';
 export const RESOURCE_IDS: readonly ResourceId[] = [
   'kiem_y',
   'huyet_khi',
@@ -12,6 +12,7 @@ export const RESOURCE_IDS: readonly ResourceId[] = [
   'co_huyet',
   'loi_tich',
   'cam_luc',
+  'sat_y',
 ];
 
 /** Nguồn tích tài nguyên. Trường nào vắng thì nguồn đó không cho gì. */

@@ -1,5 +1,8 @@
 {
   "skill": "skl_ho_phong_hoan_vu",
+  "replaces": [
+    "hophong"
+  ],
   "events": [
     {
       "type": "mesh",

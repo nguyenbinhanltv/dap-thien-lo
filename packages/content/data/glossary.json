@@ -52,6 +52,10 @@
       "huyet_tran": "Huyết Trận",
       "huyet_cu": "Huyết Cự"
     },
+    "tuyet_thuc_quyet": {
+      "ngung_than": "Ngưng Thần",
+      "ho_phong": "Hô Phong"
+    },
     "cuu_tieu_loi_kinh": {
       "phich_lich": "Phích Lịch",
       "loi_vong": "Lôi Võng",
@@ -136,7 +140,8 @@
     "loi_tu": "Lôi tu",
     "co_tu": "Cổ tu",
     "co_than": "Cổ Thần",
-    "cam_che_su": "Cấm chế sư"
+    "cam_che_su": "Cấm chế sư",
+    "tuyet_thuc": "Tuyệt Thức Kiếm Tu"
   },
   "joints": {
     "pha_the_tram": "Phá Thế Trảm",
@@ -152,7 +157,8 @@
     "dao_ngan": "Đao ngấn",
     "co_doc": "Cổ độc",
     "cam_an": "Cấm ấn",
-    "loi_an": "Lôi ấn"
+    "loi_an": "Lôi ấn",
+    "mai_an": "Mai ấn"
   },
   "resources": {
     "kiem_y": "Kiếm ý",
@@ -163,7 +169,8 @@
     "loi_tich": "Lôi tích",
     "co": "Cổ",
     "co_huyet": "Cổ huyết",
-    "cam_luc": "Cấm lực"
+    "cam_luc": "Cấm lực",
+    "sat_y": "Sát ý"
   },
   "realms": [
     "Ngưng Khí",
@@ -494,6 +501,8 @@
     "npc_hai_duoc": "Hạ Thảo"
   },
   "skillsTier": {
+    "skl_ngung_than_an": "Ngưng Thần Ấn",
+    "skl_ho_phong_hoan_vu": "Hô Phong Hoán Vũ",
     "skl_phich_lich": "Phích Lịch Tuyến",
     "skl_loi_vong": "Lôi Võng",
     "skl_loi_phat": "Lôi Phạt",

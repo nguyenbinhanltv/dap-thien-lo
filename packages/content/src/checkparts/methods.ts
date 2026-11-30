@@ -119,6 +119,7 @@ for (const j of JOINTS) {
 // VS-2e: tư thế (mỗi công pháp đúng một chiêu tư thế, đổi 3–4 ô chiêu chung, chiêu tư thế trỏ ngược về nó).
 for (const e of stanceErrors(ALL_SKILLS, new Set(SKILLS.map((s) => s.id)))) err(e);
 for (const m of METHODS) {
+  if (m.special) continue;
   const n = METHOD_SKILLS.filter((s) => s.method === m.id && s.kind === 'stance').length;
   if (n !== 1) err(`method ${m.id}: cần đúng một chiêu tư thế (đang có ${n})`);
 }
@@ -128,7 +129,7 @@ for (const s of ALL_SKILLS) {
 }
 // VS-2d: cây nhánh công pháp (mỗi mốc 2–3 nhánh, chiêu bậc cao nào cũng thuộc một nhánh), tên khớp glossary.branches.
 for (const m of METHODS) {
-  for (const e of branchErrors(m, ALL_SKILLS)) err(e);
+  if (!m.special) for (const e of branchErrors(m, ALL_SKILLS)) err(e);
   const names = (GLOSSARY.branches as Record<string, Record<string, string>>)[m.id] ?? {};
   for (const b of m.branches ?? []) {
     needStr(`branch.${m.id}.${b.id}.name`);
@@ -150,7 +151,7 @@ for (const m of MARKS) {
 }
 // K-5: pose theo đòn trong chuỗi và theo giọng công pháp phải đủ bộ và khớp nhịp từng đòn.
 for (const s of ALL_SKILLS) {
-  if (!s.pose) continue;
+  if (!s.pose || METHOD.get(s.method ?? '')?.special) continue;
   const hits = s.combo?.hits.length ?? 1;
   const ids = poseIdsFor(s.pose, hits);
   // `poseIdsFor` liệt kê theo giọng rồi theo đòn: đòn thứ n = n % hits.

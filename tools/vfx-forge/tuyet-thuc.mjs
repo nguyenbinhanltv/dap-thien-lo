@@ -2,7 +2,7 @@
 // VFX Thủy Mặc — Tuyệt Thức Kiếm Tu (nhân vật Lâm Thồn, hướng tu đặc biệt thứ 10; kế hoạch lam-thon-plan.md mục 4, H3).
 // Bảng màu: tím tro loãng (họ `loi` của Thủy Mặc) + mực + kim tuyến; KHÔNG đỏ/cam (đỏ chỉ ở đôi mắt trên model).
 // Mỗi chiêu ba pha: Khởi thủ (t < 0) → Bộc phát (t = 0, lõi ngà +30 ms) → Dư chấn (t ≥ 0,15); lớp đất dưới, lớp phủ trên.
-//   fx_basic_tuyet_thuc (một nhịp đòn thường), skl_tam_anh_kiem (3 nhịp), skl_sat_y_tu_loi (nội tại: vòng tụ + Thần Thức Quy Nhất),
+//   fx_basic_tuyet_thuc (một nhịp đòn thường), fx_tam_anh_kiem (3 nhịp), fx_sat_y_tu_loi (nội tại: vòng tụ + Thần Thức Quy Nhất),
 //   skl_mai_hoa_phong_an (K1), skl_ngung_than_an (K2), skl_ho_phong_hoan_vu (K3), skl_co_chi_tran_the (ult).
 // Dùng sprite `tm_*` sẵn có; atlas riêng (cánh mai, ấn, tay mực) chờ ảnh Codex (lam-thon-codex-prompts.md L3–L5). Chạy lại an toàn.
 // Dùng: node tools/vfx-forge/tuyet-thuc.mjs [id...]
@@ -41,7 +41,7 @@ const SPEC = {
     goldFleck({ n: 5 }),
   ],
   // Tam Ảnh Kiếm: ba nhát cọ chồng 0 / 0,1 / 0,24 s; nhát 3 nặng (viền kim tuyến, lõi ngà, hit-stop 0,05 s do replay).
-  skl_tam_anh_kiem: () => [
+  fx_tam_anh_kiem: () => [
     brushStroke({ arc: true, sprite: 'tm_brush_4', t: -0.15, dur: 0.2, at: 'self', offset: [0, 1.2, 1.2], rot: [0, 0, 30], scale: 2.4, alpha: 0.35, sweep: 0.9, erodeFrom: 0.8, tier: 1 }),
     brushStroke({ arc: true, sprite: 'tm_brush_2', t: 0, dur: 0.26, at: 'target', offset: [0, 1.2, 0], rot: [0, 0, -20], scale: 3.4, alpha: 0.85 }),
     brushStroke({ arc: true, rev: true, sprite: 'tm_brush_6', t: 0.1, dur: 0.26, at: 'target', offset: [0, 1.1, 0], rot: [0, 0, 22], scale: 3.6, alpha: 0.85, tone: 'shadow' }),
@@ -53,7 +53,7 @@ const SPEC = {
     inkBloom({ t: 0.4, r: 1.3, alpha: 0.25, dur: 0.8 }),
   ],
   // Sát Ý Tụ Lôi (nội tại, kích khi đủ 10 tầng): vòng mực khởi thủ → tia tím tro xuyên một đường → dư chấn loang + kim tuyến.
-  skl_sat_y_tu_loi: () => [
+  fx_sat_y_tu_loi: () => [
     ...rings({ t: -0.45, n: 4, r: 1.7 }),
     brushStroke({ arc: true, sprite: 'tm_brush_6', t: -0.2, dur: 0.2, at: 'self', offset: [0.4, 1.4, 0.8], rot: [0, 0, 20], scale: 1.8, alpha: 0.7, sweep: 0.6, tier: 1 }),
     ...piercing({ t: 0, len: 12 }),
@@ -111,8 +111,15 @@ const SPEC = {
   ],
 };
 
+// Timeline `fx_*` kích theo S.FX (không gắn chiêu); timeline `skl_*` thay loại FX (`fx`) của chiêu trong methods.json (`replaces`).
 const HEAD = {
   fx_basic_tuyet_thuc: { trigger: 'fx', fxKind: '~basic_tuyet_thuc' },
+  fx_tam_anh_kiem: { trigger: 'fx', fxKind: '~tam_anh_kiem' },
+  fx_sat_y_tu_loi: { trigger: 'fx', fxKind: '~sat_y_tu_loi' },
+  skl_mai_hoa_phong_an: { replaces: ['maiphong'] },
+  skl_ngung_than_an: { replaces: ['ngungthan'] },
+  skl_ho_phong_hoan_vu: { replaces: ['hophong'] },
+  skl_co_chi_tran_the: { replaces: ['cochi'] },
 };
 
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC);
@@ -120,8 +127,7 @@ for (const id of ids) {
   if (!SPEC[id]) throw new Error(`chưa có công thức cho ${id}`);
   resetSeed(1000);
   const p = `packages/content/data/fx/${id}.json`;
-  const t = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { skill: id, ...(HEAD[id] ?? {}), events: [] };
-  t.events = [];
+  const t = { skill: id, ...(HEAD[id] ?? {}), events: [] };
   t.palette = PALETTE;
   const evs = SPEC[id]().flat();
   if (t.trigger === 'fx') for (const e of evs) e.t = Math.max(0, e.t);

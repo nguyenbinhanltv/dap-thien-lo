@@ -1,10 +1,12 @@
 {
-  "skill": "skl_tam_anh_kiem",
+  "skill": "fx_tam_anh_kiem",
+  "trigger": "fx",
+  "fxKind": "~tam_anh_kiem",
   "events": [
     {
       "type": "mesh",
       "shape": "brush_arc",
-      "t": -0.15,
+      "t": 0,
       "dur": 0.2,
       "at": "self",
       "sweep": 0.9,

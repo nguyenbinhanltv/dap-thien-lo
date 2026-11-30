@@ -189,6 +189,13 @@ import fx_fx_summon_kiem_dan_ban_menh from '../data/fx/fx_summon_kiem_dan_ban_me
 import fx_fx_basic_loi_tu from '../data/fx/fx_basic_loi_tu.json';
 import fx_fx_basic_the_tu from '../data/fx/fx_basic_the_tu.json';
 import fx_fx_basic_co_than from '../data/fx/fx_basic_co_than.json';
+import fx_fx_basic_tuyet_thuc from '../data/fx/fx_basic_tuyet_thuc.json';
+import fx_fx_tam_anh_kiem from '../data/fx/fx_tam_anh_kiem.json';
+import fx_fx_sat_y_tu_loi from '../data/fx/fx_sat_y_tu_loi.json';
+import fx_skl_mai_hoa_phong_an from '../data/fx/skl_mai_hoa_phong_an.json';
+import fx_skl_ngung_than_an from '../data/fx/skl_ngung_than_an.json';
+import fx_skl_ho_phong_hoan_vu from '../data/fx/skl_ho_phong_hoan_vu.json';
+import fx_skl_co_chi_tran_the from '../data/fx/skl_co_chi_tran_the.json';
 import fx_fx_mech_summon from '../data/fx/fx_mech_summon.json';
 import fx_fx_mech_buff_purge from '../data/fx/fx_mech_buff_purge.json';
 import fx_fx_mech_enrage from '../data/fx/fx_mech_enrage.json';
@@ -533,6 +540,13 @@ export const FX_TIMELINES = [
   fx_fx_summon_kiem_dan_ban_menh,
   fx_fx_basic_the_tu,
   fx_fx_basic_co_than,
+  fx_fx_basic_tuyet_thuc,
+  fx_fx_tam_anh_kiem,
+  fx_fx_sat_y_tu_loi,
+  fx_skl_mai_hoa_phong_an,
+  fx_skl_ngung_than_an,
+  fx_skl_ho_phong_hoan_vu,
+  fx_skl_co_chi_tran_the,
   fx_fx_formation_khon_tran,
   fx_fx_formation_khon_tran_tick,
   fx_fx_formation_mau_don_cam,

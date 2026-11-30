@@ -415,3 +415,18 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 2. Khe `ult` trong Pháp Lệnh và cách bị động chọn (xem `skillv2` ở PR #965): giảm dần hiệu lực khống chế đã chép sang `idle/cc.ts` (quy đổi tick, P2 PR1); bị động chọn theo bậc 12/20/28 chưa cần ở P2, sẽ chép từ nhánh của #965 khi làm bị động ở P5; nạp/giữ, phản đòn, cửa nối không dùng.
 3. ~~Đan Lô~~ **đã chốt (30/11, P7-0): Luyện Đan Phòng**; chiêu `skl_dan_lo` giữ tên tới đợt X.
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.
+
+## 17. Hướng tu đặc biệt thứ 10: Tuyệt Thức Kiếm Tu (nhân vật Lâm Thồn, H2, 30/11)
+
+Nhân vật gốc (không chép truyện): hướng `tuyet_thuc`, công pháp `tuyet_thuc_quyet` (cờ `special: true` = idle-only, miễn luật Sandbox: tư thế, 2–3 nhánh mỗi mốc, pose/GCD, thần thông ô 9). Mở khóa cấp 30 (`paths.json` `unlock.level`), **chưa nằm trong `IDLE_PATHS`**: H5 mới cho chọn. Tài nguyên `sat_y` (Sát ý, tối đa 10), ấn `mai_an` (tối đa 18, `IDLE_ONLY_MARKS`, không gói vào trường `mk` của Sandbox).
+
+| Chiêu | Kiểu | Ghi chú |
+| --- | --- | --- |
+| Tam Ảnh Kiếm (đòn thường) | chuỗi 3 nhịp | H1: chọn chuỗi đòn thường theo hướng tu (hiện `idleBuild` luôn dùng `skl_phi_kiem`) |
+| Mai Hoa Phong Ấn (đặc trưng) | damage 1,2× + `applyMark mai_an` | H1: `applyMark.n` (nhiều tầng mỗi lần, mục tiêu 18) |
+| Ngưng Thần Ấn | damage 0,8× + choáng 1,5 s | H1: `breakStance` (Đoạn Thế +25% 5 s) cho Ải Chủ miễn choáng |
+| Hô Phong Hoán Vũ | formation 4 s | |
+| Cổ Chỉ Trấn Thế (ult) | aoe 4,8×, `consumeMark mai_an` | H1: `extraHit` cho aoe |
+| Nội tại Sát Ý Tụ Lôi | 10 tầng → Thần Thức Quy Nhất (xuyên 3) | H1: bộ đếm trong sim |
+
+VFX: `tools/vfx-forge/tuyet-thuc.mjs` (7 timeline, bảng `tuyet_thuc_quyet` tím tro; đỏ chỉ ở mắt model). Model: `chr_lam_thon` (24k tam giác, 78 xương), 3 clip riêng ở `dtl-asset-source/3d/nhan-vat/chr_lam_thon/tripo/clips`. Pháp Lệnh `pl_tuyet_thuc_mac_dinh` (idle:gen). Kế hoạch đầy đủ: artifact `lam-thon-plan.md`.

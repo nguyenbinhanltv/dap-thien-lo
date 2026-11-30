@@ -241,7 +241,9 @@ for (const f of KC_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => i
 }
 // Mỗi skill một động tác riêng, không dài quá GCD (chiêu niệm chú: động tác chém sau khi niệm xong cũng ≤ GCD).
 // Chiêu lướt (K-2) không có động tác riêng: dùng chung fx `dash`, hình lướt do client dựng.
-const POSED = ALL_SKILLS.filter((s) => s.kind !== 'dash');
+// Hướng tu đặc biệt idle-only (`MethodDef.special`) chưa có động tác Sandbox: không buộc pose riêng/GCD (xem docs/handbook/idle-design.md).
+const SPECIAL_METHODS = new Set(METHODS.filter((m) => m.special).map((m) => m.id));
+const POSED = ALL_SKILLS.filter((s) => s.kind !== 'dash' && !SPECIAL_METHODS.has(s.method ?? ''));
 for (const s of POSED) for (const m of validateSkillPose(s.id, s.pose, POSE, GCD)) err(m);
 // VS-2e: chiêu tư thế (`kind: 'stance'` và chiêu có `stanceOf`) mượn hình của một chiêu thường: không tính vào luật "riêng",
 // nhưng phải trùng khít pose + fx + mốc ra đòn với đúng một chiêu thường để client (tra chiêu theo fx) vẫn ra đúng động tác.

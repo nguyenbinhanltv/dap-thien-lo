@@ -380,5 +380,57 @@
       "level": 10,
       "gold": 300
     }
+  },
+  {
+    "id": "tuyet_thuc",
+    "basic": {
+      "range": 5,
+      "arc": {
+        "r": 5.5,
+        "deg": 110,
+        "mul": 0.3
+      }
+    },
+    "role": "dps",
+    "methods": [
+      "tuyet_thuc_quyet"
+    ],
+    "dao": "kiem",
+    "art": "kiem",
+    "voice": "kt",
+    "gm": "tuyetthuc",
+    "weapons": [
+      "sword"
+    ],
+    "palette": {
+      "core": "1a1426",
+      "body": "7a6a9a",
+      "rim": "e9e4f2",
+      "accent": "e0c872",
+      "shadow": "0c0a12"
+    },
+    "tint": "e9e4f2",
+    "hit": {
+      "sfx": "crit",
+      "gain": 0.18,
+      "rate": 1.2,
+      "strongOnly": true
+    },
+    "match": [
+      "tuyet_thuc",
+      "tuyet_thuc_quyet"
+    ],
+    "synergy": {
+      "gives": [
+        "mai_an"
+      ],
+      "wants": [
+        "mat_the"
+      ]
+    },
+    "unlock": {
+      "level": 30,
+      "gold": 0
+    }
   }
 ]
