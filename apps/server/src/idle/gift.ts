@@ -83,7 +83,7 @@ export class GiftService {
     if (msg.t === GIFT_C.STATE) return ok(rid, this.view(charId, st));
     const now = this.now();
     const gap = now - (this.last.get(charId) ?? 0);
-    if (gap >= 0 && gap < GIFT_GAP_MS) return fail(rid, 'busy');
+    if (gap < GIFT_GAP_MS) return fail(rid, 'busy'); // đồng hồ lùi (gap < 0) cũng bị coi là dồn dập
     this.last.set(charId, now);
     return msg.t === GIFT_C.SEND ? this.send(charId, st, msg.to, rid) : this.claim(charId, st, msg.id, rid);
   }
@@ -144,8 +144,8 @@ export class GiftService {
         const n = (db.prepare('SELECT COUNT(*) AS n FROM idle_gift WHERE to_char = ? AND claim_day = ?').get(charId, day) as { n: number }).n;
         if (n >= GIFT_CLAIM_PER_DAY) throw new Rollback('claim_cap');
         if (db.prepare('UPDATE idle_gift SET claimed_at = ?, claim_day = ? WHERE id = ? AND to_char = ? AND claimed_at IS NULL').run(now, day, id, charId).changes === 0) throw new Rollback('nothing');
-        const rw = giftOpenReward(this.deps.data, st.level);
-        const r = applyIdleDelta(db, charId, { gold: rw.linhThach, mats: { [GIFT_ITEM]: rw.tinVat } }, 'giftclaim', idleKey.giftClaim(id), { now });
+        const rw = giftOpenReward();
+        const r = applyIdleDelta(db, charId, { mats: { [GIFT_ITEM]: rw.tinVat } }, 'giftclaim', idleKey.giftClaim(id), { now });
         if (!r.ok) throw new Rollback(r.reason === 'dup' ? 'nothing' : 'internal');
       })();
     } catch (e) {

@@ -64,7 +64,7 @@ describe('Tặng Lễ / Đạo Hữu', () => {
     expect(h.claim(a, inbox[0]!.id).res).toMatchObject({ ok: false, err: 'nothing' }); // người khác không nhận hộ được
     expect(h.claim(b, inbox[0]!.id).res.ok).toBe(true);
     expect(h.tin(b)).toBe(1);
-    expect((h.sqlite.prepare('SELECT gold FROM characters WHERE id = ?').get(b) as { gold: number }).gold).toBeGreaterThan(0);
+    expect((h.sqlite.prepare('SELECT gold FROM characters WHERE id = ?').get(b) as { gold: number }).gold).toBe(0); // chỉ chuyển Tín Vật, không sinh Linh Thạch
     h.advance(GIFT_GAP_MS + 1);
     expect(h.claim(b, inbox[0]!.id).res).toMatchObject({ ok: false, err: 'nothing' });
     expect(h.view(b).inbox).toHaveLength(0);

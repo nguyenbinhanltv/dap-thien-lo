@@ -246,7 +246,7 @@ Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh B�
 ### 6.7 Tặng Lễ / Đạo Hữu (P7-7, 30/11)
 
 - `packages/shared/src/idle/gift.ts` + `apps/server/src/idle/gift.ts` (`GiftService`, kênh `idle.gift.list|send|claim`, phản hồi `idle.s.gift.*`, bảng `idle_gift`). **Đạo Hữu** = cả nhóm (tối đa 50 người đã vào idle, sắp theo hoạt động; chỉ tên, cấp, hướng tu, hoạt động 24 giờ; không email, không tài nguyên).
-- **Chỉ Tín Vật** (Q14): gửi trừ NGAY 1 Tín Vật của người gửi trong một transaction (ledger khóa `gift:<id>`); người nhận bấm Nhận mới được +1 Tín Vật và Linh Thạch ≈ 1 phút cày theo cảnh giới (khóa `giftclaim:<id>`). Hạn mức: gửi ≤ 3/ngày UTC, ≤ 1 lần/người/ngày, nhận ≤ 10/ngày; không tự tặng; giãn cách 1,5 s/lệnh; quà hết hạn sau 14 ngày (Tín Vật không hoàn). Chưa làm: 1 Điểm Khóa cho người gửi.
+- **Chỉ Tín Vật** (Q14): gửi trừ NGAY 1 Tín Vật của người gửi trong một transaction (ledger khóa `gift:<id>`); người nhận bấm Nhận mới được +1 Tín Vật (khóa `giftclaim:<id>`; KHÔNG sinh Linh Thạch để tài khoản phụ vòng tặng không tạo tiền, theo soát P7-7). Hạn mức: gửi ≤ 3/ngày UTC, ≤ 1 lần/người/ngày, nhận ≤ 10/ngày; không tự tặng; giãn cách 1,5 s/lệnh; quà hết hạn sau 14 ngày (Tín Vật không hoàn). Chưa làm: 1 Điểm Khóa cho người gửi.
 - UI: mục Tặng Lễ cuối trang Bảo Các (`GiftPanel`): hộp thư (Nhận, Nhận Hết) + danh sách Đạo Hữu (nút Tặng).
 
 ## 7. Trang bị và rèn (Luyện Bảo)

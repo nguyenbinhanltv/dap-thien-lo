@@ -1,7 +1,6 @@
 // Tặng Lễ / Đạo Hữu (P7-7): chuyển 1 Tín Vật cho một đạo hữu (cả nhóm ≤ 50 người, chưa có đồ thị kết bạn). Chỉ Tín Vật (Q14): không trang bị, không Khoáng.
-// Người gửi −1 Tín Vật ngay (một transaction + ledger); người nhận bấm "Nhận" mới được +1 Tín Vật và một ít Linh Thạch theo cảnh giới. Hộp thư giữ 14 ngày rồi hết hạn.
-import { questDayOf, questGold, TIN_VAT_ID } from './quest';
-import type { IdleData } from './validate';
+// Người gửi −1 Tín Vật ngay (một transaction + ledger); người nhận bấm "Nhận" mới được +1 Tín Vật (không sinh Linh Thạch). Hộp thư giữ 14 ngày rồi hết hạn.
+import { questDayOf, TIN_VAT_ID } from './quest';
 
 export const GIFT_ITEM = TIN_VAT_ID;
 export const GIFT_SEND_PER_DAY = 3;
@@ -13,9 +12,9 @@ export const GIFT_FRIENDS_MAX = 50;
 export const GIFT_GAP_MS = 1500;
 export const giftDayOf = questDayOf;
 
-/** Nội dung mở quà (nhỏ, cố định theo cảnh giới người nhận): Tín Vật chuyển sang + Linh Thạch ≈ 1 phút cày. */
-export function giftOpenReward(data: Pick<IdleData, 'stages'>, level: number): { linhThach: number; tinVat: number } {
-  return { linhThach: questGold(data, level, 1), tinVat: 1 };
+/** Nội dung mở quà: CHỈ Tín Vật chuyển sang (không sinh Linh Thạch mới, để tài khoản phụ vòng tặng nhau không tạo tiền; reviewer P7-7). */
+export function giftOpenReward(): { tinVat: number } {
+  return { tinVat: 1 };
 }
 
 export const GIFT_C = { STATE: 'idle.gift.list', SEND: 'idle.gift.send', CLAIM: 'idle.gift.claim' } as const;
