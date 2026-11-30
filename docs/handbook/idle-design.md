@@ -243,6 +243,12 @@ Kế hoạch P7 đã duyệt 30/11 (artifact phiên -359 `p7-plan.md`): Linh B�
 - **Luật**: cấp ≥ 16; 3 lượt/ngày UTC, cách nhau ≥ 3 s; mục tiêu nhóm `N_hoạtĐộng(14 ngày, chốt khi tuần tạo, ≥ 3) × 21 × 0,04 × 0,55`; một lượt = MỘT transaction (`sect_try` PRIMARY KEY (tuần, nhân vật, ngày, số thứ tự) chống đồng thời, `UPDATE total = total + ?`, trừ đan + thưởng qua `applyIdleDelta`, khóa `sect:`). Thưởng lượt: ≈ 1,5 trận cày + 1 Dược Liệu. Hạ boss (cả nhóm, ≥ 3 lượt): Linh Thạch ≈ 10 phút cày + 2 Tín Vật + 3 Dược Liệu, `idle.sect.claim {what:'kill'}`. Cuối tuần (≥ 5 lượt): 3 Đạo Bài + 2 Tín Vật, nửa trên thêm Dược Liệu bậc 3, top 3 thêm mảnh Linh Bạn (`what:'week'`, tuần chưa nhận gần nhất). **Nhật Ải Chủ**: 1 lượt/ngày, máu ≈ 3% boss tuần, thưởng 2 Dược Liệu + 1 vé Quét (+1 Tín Vật khi thắng, 10% mảnh Linh Bạn).
 - **DB** (`DATA_VERSION` 9): `sect_week`, `sect_hit`, `sect_try`, `day_boss`. Chưa làm: UI (P7-6), sự kiện nhiệm vụ "gây % máu Tông Môn", danh hiệu chữ cuối tuần.
 
+### 6.7 Tặng Lễ / Đạo Hữu (P7-7, 30/11)
+
+- `packages/shared/src/idle/gift.ts` + `apps/server/src/idle/gift.ts` (`GiftService`, kênh `idle.gift.list|send|claim`, phản hồi `idle.s.gift.*`, bảng `idle_gift`). **Đạo Hữu** = cả nhóm (tối đa 50 người đã vào idle, sắp theo hoạt động; chỉ tên, cấp, hướng tu, hoạt động 24 giờ; không email, không tài nguyên).
+- **Chỉ Tín Vật** (Q14): gửi trừ NGAY 1 Tín Vật của người gửi trong một transaction (ledger khóa `gift:<id>`); người nhận bấm Nhận mới được +1 Tín Vật và Linh Thạch ≈ 1 phút cày theo cảnh giới (khóa `giftclaim:<id>`). Hạn mức: gửi ≤ 3/ngày UTC, ≤ 1 lần/người/ngày, nhận ≤ 10/ngày; không tự tặng; giãn cách 1,5 s/lệnh; quà hết hạn sau 14 ngày (Tín Vật không hoàn). Chưa làm: 1 Điểm Khóa cho người gửi.
+- UI: mục Tặng Lễ cuối trang Bảo Các (`GiftPanel`): hộp thư (Nhận, Nhận Hết) + danh sách Đạo Hữu (nút Tặng).
+
 ## 7. Trang bị và rèn (Luyện Bảo)
 
 Giữ nguyên: 9 ô (`slots.json`), 6 phẩm chất (`qualities.json`, `QUALITY_MUL`), phụ tố theo phẩm (0–5 dòng), bộ, ngọc, luyện lại (`refineCost`), phân giải (`salvageYield`).

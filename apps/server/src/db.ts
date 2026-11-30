@@ -431,6 +431,19 @@ CREATE TABLE IF NOT EXISTS sect_try (
   milli INTEGER NOT NULL,
   PRIMARY KEY (week, char_id, day, n)
 );
+CREATE TABLE IF NOT EXISTS idle_gift (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_char INTEGER NOT NULL,
+  to_char INTEGER NOT NULL,
+  item TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1,
+  created INTEGER NOT NULL,
+  day INTEGER NOT NULL,
+  claimed_at INTEGER,
+  claim_day INTEGER
+);
+CREATE INDEX IF NOT EXISTS idle_gift_to ON idle_gift (to_char, claimed_at);
+CREATE INDEX IF NOT EXISTS idle_gift_from ON idle_gift (from_char, day);
 CREATE TABLE IF NOT EXISTS day_boss (
   char_id INTEGER NOT NULL,
   day INTEGER NOT NULL,
