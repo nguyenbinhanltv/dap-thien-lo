@@ -19,3 +19,27 @@ export function setStageProbe(p: StageProbe | null): void {
 }
 
 export const getStageProbe = (): StageProbe | null => probe;
+
+/**
+ * Vùng màn hình bị cột trang tab che (U1/U3): sân khấu dời tâm nhìn khỏi vùng này. `null` = không che (trang chủ, đóng trang, <= 700 px).
+ * UI gọi `setStageInset`; sân khấu (game/idle) đăng ký `subscribeStageInset`. Chi tiết hành vi: ghi chú u3-proto.md mục 4.
+ */
+export interface StageInset {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+let inset: StageInset | null = null;
+const insetSubs = new Set<(r: StageInset | null) => void>();
+export function setStageInset(r: StageInset | null): void {
+  const same = r === inset || (!!r && !!inset && r.left === inset.left && r.right === inset.right && r.top === inset.top && r.bottom === inset.bottom);
+  if (same) return;
+  inset = r;
+  insetSubs.forEach((f) => f(r));
+}
+export const getStageInset = (): StageInset | null => inset;
+export function subscribeStageInset(fn: (r: StageInset | null) => void): () => void {
+  insetSubs.add(fn);
+  return () => insetSubs.delete(fn);
+}

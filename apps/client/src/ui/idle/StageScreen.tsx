@@ -1,77 +1,140 @@
-import { useState } from 'react';
-import { canEnter, rewardScale, stageUnlocked, type IdleErr, type IdleStageDef } from '@dtl/shared';
-import { realmName } from '@dtl/content';
-import { Button } from '../u2/win';
+import { useMemo, useState } from 'react';
+import { canEnter, rewardScale, type IdleErr } from '@dtl/shared';
+import { GLOSSARY, realmName } from '@dtl/content';
+import { BrushButton, PaperCard, TmIcon } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
-import { I, Sec, bossName, fmt, oreName, stageName, term } from './common';
-import { TowerPanel } from './tower/TowerPanel';
-import { IDLE_DATA, IDLE_STAGES, nextTier, stageOf } from './model';
+import { I, bossName, fmt, oreName, stageName, term } from './common';
+import { IDLE_DATA, nextTier, stageOf } from './model';
+import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, realmChips, stageNodes } from './stagepage';
+import './stage2.css';
 
-/** Màn Thí Luyện: chọn Ải/Tầng để cày liên tục, thử Ải Chủ, thấy phần thưởng kỳ vọng; Đạp Thiên Tháp chờ mở. */
+const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
+
+/**
+ * Trang Chọn Ải (U3a, theo ảnh concept 06): chip cảnh giới → đường nút Ải (khóa kèm nguyên nhân, tiến Tầng) → chi tiết: thanh trượt Tầng,
+ * thưởng/giờ kỳ vọng, hàng Mốc Thưởng (khi server hỗ trợ), Tự Đẩy Tầng, Ải Chủ, nút Thí Luyện tại đây. Số liệu thuần ở `stagepage.ts`;
+ * server luôn quyết định (`farmStart`, `boss`, `milestones.claim`). Đạp Thiên Tháp nằm ở trang Thiên Thử.
+ */
 export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: string }) {
   const v = useIdleView(api);
-  const [pick, setPick] = useState<{ stage: string; tier: number }>(() => (focusStage && IDLE_STAGES.some((x) => x.id === focusStage) ? { stage: focusStage, tier: 1 } : v.farm ? { ...v.farm } : { stage: IDLE_STAGES[0]!.id, tier: 1 }));
+  const [pick, setPick] = useState<{ stage: string; tier: number }>(() => {
+    const first = focusStage ?? v.farm?.stage;
+    return first ? { stage: first, tier: focusStage ? 1 : (v.farm?.tier ?? 1) } : { stage: stageNodes(v, defaultRealm(v))[0]!.stage.id, tier: 1 };
+  });
+  const [realm, setRealm] = useState(() => stageOf(pick.stage).realm);
   const [err, setErr] = useState<IdleErr | null>(null);
+  const [got, setGot] = useState<string | null>(null);
   const st = v as unknown as Parameters<typeof canEnter>[0];
+  const chips = useMemo(() => realmChips(v), [v]);
+  const nodes = useMemo(() => stageNodes(v, realm), [v, realm]);
   const stage = stageOf(pick.stage);
-  const unlocked = stageUnlocked(st, IDLE_DATA, stage);
+  const node = nodes.find((n) => n.stage.id === stage.id) ?? nodes[0]!;
+  const unlocked = node.open;
   const top = nextTier(v, stage);
   const tier = Math.min(Math.max(1, pick.tier), top);
   const rw = stage.reward;
   const sc = rewardScale(stage, tier);
-  const boss = IDLE_DATA.bosses.find((b) => b.stage === stage.id && !v.bossDone.includes(b.id)) ?? IDLE_DATA.bosses.find((b) => b.stage === stage.id);
-  const bossReady = !!boss && unlocked && (v.best[stage.id] ?? 0) >= boss.tier;
-  const bossDone = !!boss && v.bossDone.includes(boss.id);
+  const hb = homeBoss(v, stage.id);
   const farmingHere = v.farm?.stage === stage.id && v.farm.tier === tier;
+  const claimed = api.milestones?.claimed(stage.id) ?? [];
+  const rows = useMemo(() => (api.milestones ? milestoneRows(v, stage, claimed) : []), [api, v, stage, claimed]);
   const run = (p: { ok: boolean; err?: IdleErr } | Promise<{ ok: boolean; err?: IdleErr }>) => void Promise.resolve(p).then((r) => setErr(r.ok ? null : (r.err ?? 'internal')));
-  const row = (s: IdleStageDef) => {
-    const open = stageUnlocked(st, IDLE_DATA, s);
-    return (
-      <button type="button" key={s.id} className="idle-stage" data-sel={s.id === stage.id ? '1' : undefined} data-locked={open ? undefined : '1'} aria-pressed={s.id === stage.id} onClick={() => setPick({ stage: s.id, tier: Math.min(pick.tier, nextTier(v, s)) })} data-testid={'idle-stage-' + s.id}>
-        <b>{stageName(s.id)}</b>
-        <small>
-          {realmName(s.enemyLevel)} · {open ? I('stage.best', { n: v.best[s.id] ?? 0, max: s.tiers }) : I('stage.locked')}
-        </small>
-      </button>
-    );
+  const claim = (t: number) => {
+    void Promise.resolve(api.milestones!.claim(stage.id, t)).then((r) => {
+      if (r.ok) {
+        setErr(null);
+        setGot(I('stage2.ms.got', { stone: fmt(r.reward.linhThach), ore: Object.entries(r.reward.ores).map(([k, n]) => `${fmt(n)} ${oreName(k)}`).join(' · ') }));
+      } else {
+        setGot(null);
+        setErr(r.err);
+      }
+    });
   };
+  const pickStage = (id: string) => setPick({ stage: id, tier: 1 });
+  const cap = Math.min(top, pushCeiling(v, stage));
+
   return (
-    <div className="idle-screen" data-testid="idle-stage">
-      <Sec title={term('stage')} aside={v.farm ? <small>{I('stage.farming', { stage: stageName(v.farm.stage), tier: v.farm.tier })}</small> : undefined}>
-        <div className="idle-stages">{IDLE_STAGES.map(row)}</div>
-      </Sec>
-      <Sec title={stageName(stage.id)} aside={<small>{I('stage.enemy', { n: Math.round(stage.enemyLevel + stage.levelPerTier * (tier - 1)) })}</small>}>
+    <div className="idle-screen ss2" data-testid="idle-stage">
+      <div className="ss2-chips" role="tablist" aria-label={term('stage')}>
+        {chips.map((c) => (
+          <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => setRealm(c.realm)}>
+            {realmLabel(c.realm)}
+          </BrushButton>
+        ))}
+      </div>
+      {v.farm && (
+        <p className="idle-dim ss2-now">
+          {I('stage.farming', { stage: stageName(v.farm.stage), tier: v.farm.tier })}
+        </p>
+      )}
+
+      <div className="ss2-path" role="list">
+        {nodes.map((n, i) => (
+          <span className="ss2-node" role="listitem" key={n.stage.id}>
+            {i > 0 && <i className="ss2-link" data-open={n.open ? '1' : undefined} />}
+            <PaperCard selected={n.stage.id === stage.id} locked={!n.open} onClick={() => pickStage(n.stage.id)} dot={n.current} dotLabel={I('stage2.current')} data-testid={'idle-stage-' + n.stage.id}>
+              <span className="ss2-no">{n.open ? <b>{n.stage.order}</b> : <TmIcon name="lock" size={16} />}</span>
+              <b>{stageName(n.stage.id)}</b>
+              <small>{n.open ? I('stage.best', { n: n.best, max: n.stage.tiers }) : n.needs ? I('stage.need', { stage: stageName(n.needs) }) : I('stage.locked')}</small>
+            </PaperCard>
+          </span>
+        ))}
+      </div>
+
+      <section className="ss2-card" aria-live="polite">
+        <header>
+          <b>{stageName(stage.id)}</b>
+          <small>{I('stage.enemy', { n: Math.round(stage.enemyLevel + stage.levelPerTier * (tier - 1)) })} · {realmName(Math.round(stage.enemyLevel))}</small>
+        </header>
         {!unlocked ? (
           <p className="idle-note">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</p>
         ) : (
           <>
-            <div className="idle-tierpick">
-              <Button size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
-                ◀
-              </Button>
-              <b data-testid="idle-tier">{term('tier')} {tier} / {stage.tiers}</b>
-              <Button size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
-                ▶
-              </Button>
-              <Button size="s" disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: top })}>
+            <div className="ss2-tier">
+              <BrushButton variant="text" size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
+                ‹
+              </BrushButton>
+              <input type="range" min={1} max={Math.max(1, top)} value={tier} aria-label={term('tier')} onChange={(e) => setPick({ stage: stage.id, tier: Number(e.target.value) })} />
+              <BrushButton variant="text" size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
+                ›
+              </BrushButton>
+              <b data-testid="idle-tier">
+                {term('tier')} {tier} / {stage.tiers}
+              </b>
+              <BrushButton variant="text" size="s" disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: top })}>
                 {I('stage.max')}
-              </Button>
+              </BrushButton>
             </div>
             <p className="idle-dim" data-testid="idle-reward">
               {I('stage.reward')}: {I('res.tuvi')} {fmt((rw.tuVi ?? 0) * sc)} · {I('hdr.stone')} {fmt((rw.linhThach ?? 0) * sc)}
               {Object.entries(rw.ores ?? {}).map(([k, [a, b]]) => ` · ${oreName(k)} ${fmt(((a + b) / 2) * sc)}`)}
             </p>
-            <div className="idle-actions idle-actions-left">
-              {farmingHere ? (
-                <Button size="s" onClick={() => run(api.farmStop())}>
-                  {I('stage.stop')}
-                </Button>
-              ) : (
-                <Button size="s" variant="primary" disabled={!canEnter(st, IDLE_DATA, stage, tier)} onClick={() => run(api.farmStart(stage.id, tier))}>
-                  {I('stage.farm')}
-                </Button>
-              )}
-            </div>
+            {rows.length > 0 && (
+              <div className="ss2-ms" role="group" aria-label={I('hud2.ms')}>
+                <span className="ss2-ms-h">
+                  {I('hud2.ms')}
+                  {claimableCount(rows) > 0 && <i className="tm-dot" aria-hidden="true" />}
+                </span>
+                {rows.map((r) => (
+                  <BrushButton key={r.tier} variant="text" size="s" selected={r.reached && !r.claimed} locked={!r.reached} disabled={r.claimed} dot={r.reached && !r.claimed} dotLabel={I('dot.label')} title={r.claimed ? I('stage2.ms.claimed') : r.reached ? I('stage2.ms.claim') : I('stage2.ms.need')} onClick={() => claim(r.tier)} data-testid={'idle-ms-' + r.tier}>
+                    {r.boss ? term('stageBoss') : `T${r.tier}`}
+                    {r.claimed ? ' ✓' : ''}
+                  </BrushButton>
+                ))}
+              </div>
+            )}
+            {got && (
+              <p className="idle-note" role="status" data-testid="idle-ms-got">
+                {got}
+              </p>
+            )}
+            {api.autoPush && (
+              <label className="ss2-auto">
+                <input type="checkbox" checked={api.autoPush.on()} onChange={(e) => void api.autoPush!.set(e.target.checked)} />
+                <span>{I('hud2.auto')}</span>
+                <small className="idle-dim">{I('stage2.auto.cap', { n: cap })}</small>
+              </label>
+            )}
           </>
         )}
         {err && (
@@ -79,21 +142,33 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
             {I('err.' + err)}
           </p>
         )}
-      </Sec>
-      {boss && (
-        <Sec title={term('stageBoss')} aside={<small>{boss.breakthrough ? term('breakthrough') : ''}</small>}>
-          <div className="idle-km" data-testid="idle-boss">
-            <div>
-              <b>{bossName(boss.id)}</b>
-              <div className="idle-dim">{bossDone ? I('stage.boss.done') : bossReady ? I('stage.boss.ready', { n: boss.tier }) : I('stage.boss.need', { n: boss.tier })}</div>
-            </div>
-            <Button size="s" variant="primary" disabled={!bossReady || bossDone} onClick={() => run(api.boss(stage.id, boss.tier))}>
-              {I('stage.boss.go')}
-            </Button>
-          </div>
-        </Sec>
+      </section>
+
+      {hb && unlocked && (
+        <section className="ss2-boss" data-testid="idle-boss">
+          <span>
+            <b>{bossName(hb.boss.id)}</b>
+            <small className="idle-dim">{hb.boss.breakthrough ? term('breakthrough') + ' · ' : ''}{hb.done ? I('stage.boss.done') : hb.ready ? I('stage.boss.ready', { n: hb.boss.tier }) : I('stage.boss.need', { n: hb.boss.tier })}</small>
+          </span>
+          <BrushButton variant="gold" size="s" icon="sword" disabled={hb.done} locked={!hb.ready && !hb.done} onClick={() => run(api.boss(stage.id, hb.boss.tier))}>
+            {I('stage.boss.go')}
+          </BrushButton>
+        </section>
       )}
-      <TowerPanel api={api} />
+
+      {unlocked && (
+        <footer className="ss2-act">
+          {farmingHere ? (
+            <BrushButton variant="ink" size="l" onClick={() => run(api.farmStop())}>
+              {I('stage.stop')}
+            </BrushButton>
+          ) : (
+            <BrushButton variant="gold" size="l" icon="thi" disabled={!canEnter(st, IDLE_DATA, stage, tier)} onClick={() => run(api.farmStart(stage.id, tier))} data-testid="idle-farm-go">
+              {I('stage2.here')}
+            </BrushButton>
+          )}
+        </footer>
+      )}
     </div>
   );
 }
