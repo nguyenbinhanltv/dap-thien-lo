@@ -14,7 +14,6 @@ import {
   PF_DEAD,
   PF_MEDITATING,
   SECT,
-  ROOM_IDLE_STAGE,
   ROOM_WORLD,
   S,
   type TransferMsg,
@@ -152,6 +151,7 @@ import { VistaRig } from './camera/vista';
 import { BurrowFx } from './fx/burrowFx';
 import { installVfxLab } from './debug/vfxLab';
 import { ANIM_LAB, VFX_LAB } from './engine/common';
+import { entryRoom } from './engine/entry';
 import { installAnimLab } from './debug/animLab';
 import { LoginOptions, QUALITY, isWebGPU, isWorldRoom, levelOfInit, levelOfRoom, serverUrl } from './engine/common';
 import { describeGpu, fireSkill, pickRenderer, runFrame, watchGpuDevice } from './engine/frameLoop';
@@ -232,7 +232,8 @@ export class Game {
       Game.client = new Client(serverUrl());
       // M1-10: ?god / ?at=<địa điểm>; server chỉ nhận với tài khoản thử, tài khoản thật bị từ chối.
       // `?game=idle`: vào thẳng sân khấu Đài Thí Luyện (room `idle_stage`), KHÔNG vào bản đồ thế giới cũ.
-      const room = await Game.client.joinOrCreate(FLAGS.gameIdle ? ROOM_IDLE_STAGE : ROOM_WORLD, { ...opts, ...readTestParams(currentSearch()) });
+      const entry = entryRoom();
+      const room = await Game.client.joinOrCreate(entry.name, { ...opts, ...entry.extra, ...readTestParams(currentSearch()) });
       await Game.enter(room);
     } catch (e) {
       const err = e as { code?: number; message?: string };
@@ -638,7 +639,8 @@ export class Game {
     // Không nối lại được phiên cũ: vào lại từ đầu bằng thông tin đăng nhập trước đó.
     try {
       this.leaving = true;
-      const fresh = await Game.join(FLAGS.gameIdle ? ROOM_IDLE_STAGE : ROOM_WORLD);
+      const entry = entryRoom();
+      const fresh = await Game.join(entry.name, entry.extra);
       await Game.enter(fresh);
       pushLog(t('ui.reconnected'), 'good');
     } catch {
