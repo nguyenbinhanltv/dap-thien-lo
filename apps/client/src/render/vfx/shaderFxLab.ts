@@ -9,10 +9,12 @@ const ROWS: { kind: FxKind; body: number; rim: number; seed: number; geo: THREE.
   { kind: 'shArc', body: 0x316a87, rim: 0x1b3b4c, seed: 3.37, geo: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), rag: 0.55 },
   { kind: 'shRing', body: 0x786a49, rim: 0x3c3524, seed: 5.37, geo: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), rag: 0.55 },
   { kind: 'shBolt', body: 0x6b5391, rim: 0x372b4a, seed: 7.37, geo: new THREE.PlaneGeometry(2, 2), rag: 0.55 },
+  { kind: 'shArray', body: 0x527658, rim: 0x2a3b2c, seed: 9.37, geo: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), rag: 0.55 },
+  { kind: 'shShield', body: 0x786a49, rim: 0x3c3524, seed: 11.37, geo: new THREE.PlaneGeometry(2, 2), rag: 0.55 },
 ];
 async function main(): Promise<void> {
   const W = 1800;
-  const H = 640;
+  const H = 1070;
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: q.get('gl') === '1' });
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);
@@ -20,7 +22,7 @@ async function main(): Promise<void> {
   await renderer.init();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(q.get('bg') === 'night' ? 0x1b2536 : 0xdcd5c2);
-  const cam = new THREE.OrthographicCamera(0, 6, 0, -3, -10, 10);
+  const cam = new THREE.OrthographicCamera(0, 6, 0, -5, -10, 10);
   cam.position.z = 5;
   ROWS.forEach((r, ri) =>
     KS.forEach((k, ci) => {
@@ -41,7 +43,7 @@ async function main(): Promise<void> {
   );
   // tấm XZ nằm ngang: nhìn từ trên xuống (camera ortho nhìn -Z) thì phải dựng lại thành mặt XY → xoay trục X +90° cho hai hàng đầu.
   scene.traverse((o) => {
-    if (o instanceof FxMesh && o.fxKind !== 'shBolt') o.rotation.x = Math.PI / 2;
+    if (o instanceof FxMesh && o.fxKind !== 'shBolt' && o.fxKind !== 'shShield') o.rotation.x = Math.PI / 2;
   });
   renderer.render(scene, cam);
   await new Promise((r) => requestAnimationFrame(() => r(null)));

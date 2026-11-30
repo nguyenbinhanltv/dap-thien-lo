@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const [,, url, out] = process.argv;
+const b = await chromium.launch({ args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1800, height: 1070 } });
+p.on('pageerror', (e) => console.log('[err]', e.message.slice(0, 400)));
+p.on('console', (m) => { if (m.type() === 'error') console.log('[console]', m.text().slice(0, 300)); });
+await p.goto(url);
+await p.waitForFunction(() => window.__done === true, undefined, { timeout: 60000 });
+await p.screenshot({ path: out });
+await b.close();

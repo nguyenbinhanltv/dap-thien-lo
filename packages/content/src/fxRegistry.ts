@@ -402,16 +402,16 @@ import fx_skl_loi_hai__sh from '../data/fx/skl_loi_hai__sh.json';
 import fx_skl_loi_phat__sh from '../data/fx/skl_loi_phat__sh.json';
 import fx_skl_phich_lich__sh from '../data/fx/skl_phich_lich__sh.json';
 import fx_skl_cuu_tieu_thien_loi__sh from '../data/fx/skl_cuu_tieu_thien_loi__sh.json';
-import fx_fx_basic_dao_tu__sh from '../data/fx/fx_basic_dao_tu__sh.json';
-import fx_fx_basic_kiem_tu__sh from '../data/fx/fx_basic_kiem_tu__sh.json';
-import fx_skl_doan_luu__sh from '../data/fx/skl_doan_luu__sh.json';
-import fx_skl_hoanh_dao__sh from '../data/fx/skl_hoanh_dao__sh.json';
 import fx_skl_hoanh_kiem_pha_mach__sh from '../data/fx/skl_hoanh_kiem_pha_mach__sh.json';
-import fx_skl_liet_dia_tram__sh from '../data/fx/skl_liet_dia_tram__sh.json';
 import fx_skl_phi_kiem_truy_hon__sh from '../data/fx/skl_phi_kiem_truy_hon__sh.json';
-import fx_skl_thien_kiem_vu__sh from '../data/fx/skl_thien_kiem_vu__sh.json';
 import fx_skl_tram_son_dao__sh from '../data/fx/skl_tram_son_dao__sh.json';
 import fx_skl_van_kiem_quy_tong__sh from '../data/fx/skl_van_kiem_quy_tong__sh.json';
+import fx_skl_bo_tran__sh from '../data/fx/skl_bo_tran__sh.json';
+import fx_skl_khon_tran__sh from '../data/fx/skl_khon_tran__sh.json';
+import fx_skl_mau_don_cam__sh from '../data/fx/skl_mau_don_cam__sh.json';
+import fx_skl_pha_diet_cam__sh from '../data/fx/skl_pha_diet_cam__sh.json';
+import fx_skl_phien_thien_an__sh from '../data/fx/skl_phien_thien_an__sh.json';
+import fx_skl_tran_son_an__sh from '../data/fx/skl_tran_son_an__sh.json';
 import fx_skl_kiem_khi_tram__sh from '../data/fx/skl_kiem_khi_tram__sh.json';
 import fx_skl_thiet_quyen_chan_dia__sh from '../data/fx/skl_thiet_quyen_chan_dia__sh.json';
 import fx_skl_loi_an_kich__sh from '../data/fx/skl_loi_an_kich__sh.json';
@@ -711,16 +711,16 @@ export const FX_TIMELINES = [
   fx_skl_loi_phat__sh,
   fx_skl_phich_lich__sh,
   fx_skl_cuu_tieu_thien_loi__sh,
-  fx_fx_basic_dao_tu__sh,
-  fx_fx_basic_kiem_tu__sh,
-  fx_skl_doan_luu__sh,
-  fx_skl_hoanh_dao__sh,
   fx_skl_hoanh_kiem_pha_mach__sh,
-  fx_skl_liet_dia_tram__sh,
   fx_skl_phi_kiem_truy_hon__sh,
-  fx_skl_thien_kiem_vu__sh,
   fx_skl_tram_son_dao__sh,
   fx_skl_van_kiem_quy_tong__sh,
+  fx_skl_bo_tran__sh,
+  fx_skl_khon_tran__sh,
+  fx_skl_mau_don_cam__sh,
+  fx_skl_pha_diet_cam__sh,
+  fx_skl_phien_thien_an__sh,
+  fx_skl_tran_son_an__sh,
   fx_skl_kiem_khi_tram__sh,
   fx_skl_thiet_quyen_chan_dia__sh,
   fx_skl_loi_an_kich__sh,

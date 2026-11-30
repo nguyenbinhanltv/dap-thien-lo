@@ -1,0 +1,174 @@
+{
+  "skill": "skl_khon_tran__sh",
+  "events": [
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": -0.3,
+      "n": 10,
+      "speed": 2.2,
+      "spread": 1,
+      "life": 0.28,
+      "size": 0.04,
+      "at": "self",
+      "offset": [
+        0,
+        1.4,
+        0.7
+      ],
+      "tone": "body",
+      "inward": true,
+      "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "brush",
+      "t": -0.3,
+      "dur": 0.3,
+      "at": "self",
+      "sweep": 0.9,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.4,
+      "tier": 1,
+      "seed": 2000,
+      "scale": [
+        1,
+        1,
+        1.6
+      ],
+      "sprite": "tm_brush_6",
+      "rev": false,
+      "offset": [
+        0,
+        1.4,
+        0.7
+      ],
+      "rot": [
+        0,
+        0,
+        20
+      ]
+    },
+    {
+      "type": "decal",
+      "tex": "rune",
+      "ink": true,
+      "t": -0.1,
+      "at": "ahead",
+      "offset": [
+        0,
+        0,
+        5
+      ],
+      "r": 5,
+      "grow": 0.25,
+      "dur": 1.8,
+      "tone": "body",
+      "alpha": 0.5,
+      "tier": 0
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
+      "t": -0.1,
+      "dur": 1,
+      "at": "ahead",
+      "offset": [
+        0,
+        0.3,
+        5
+      ],
+      "rot": [
+        -90,
+        0,
+        25
+      ],
+      "scale": 3,
+      "sweep": 0,
+      "erodeFrom": 0.4,
+      "ragged": 0.5,
+      "tone": "body",
+      "alpha": 0.45,
+      "tier": 0,
+      "seed": 2001
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
+      "t": 0.2,
+      "dur": 1,
+      "at": "ahead",
+      "offset": [
+        0,
+        0.3,
+        5
+      ],
+      "rot": [
+        -90,
+        0,
+        266
+      ],
+      "scale": 2.88,
+      "scaleTo": 3.6,
+      "sweep": 0,
+      "erodeFrom": 0.45,
+      "ragged": 0.6,
+      "tone": "body",
+      "alpha": 0.28,
+      "tier": 0,
+      "seed": 2002
+    },
+    {
+      "type": "particles",
+      "kind": "spark",
+      "t": 0.3,
+      "n": 10,
+      "speed": 3,
+      "spread": 1,
+      "life": 0.6,
+      "size": 0.045,
+      "at": "ahead",
+      "offset": [
+        0,
+        0.6,
+        5
+      ],
+      "tone": "accent",
+      "grav": 1.5,
+      "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.85,
+      "tier": 0,
+      "seed": 3000,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        2.4
+      ],
+      "at": "ahead",
+      "t": 0.05,
+      "dur": 1.6,
+      "scale": 2.8
+    }
+  ],
+  "palette": "cam_che_kinh"
+}
