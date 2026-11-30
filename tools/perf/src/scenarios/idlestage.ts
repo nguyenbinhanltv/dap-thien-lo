@@ -1,5 +1,5 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
-//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]
+//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
 // Chụp theo mốc: đầu mỗi đợt, khi camera cận cảnh (Ải Chủ/chiêu cuối), và định kỳ. Luôn tắt tiếng. Số ms đo bằng `roomperf` (cần perf.lock).
 import { opt, num } from '../lib/env';
 import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
@@ -17,9 +17,10 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
+  usage: '[--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
   async run(r) {
-    const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
+    const view = opt('--view', '720p');
+    const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
     const secs = num('--secs', 40);
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', game: 'idle' };
