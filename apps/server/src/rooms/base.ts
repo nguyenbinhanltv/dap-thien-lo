@@ -42,6 +42,8 @@ export interface JoinAuth extends AuthResult {
   spawn?: { x: number; z: number } | null;
   /** Vào bằng vé tới đúng level của room (đã tiêu thụ ở onAuth): nhân vật còn ghi level nguồn, không được dẫn ngược về đó. */
   ticket?: boolean;
+  /** Vào phòng tập thẳng bằng quyền tài khoản thử, không qua vé (DungeonRoom). */
+  direct?: boolean;
   /** Vé vào room độ kiếp: khóa room và kiếp cần bắt đầu (E1-F). */
   trib?: Ticket['trib'];
 }
