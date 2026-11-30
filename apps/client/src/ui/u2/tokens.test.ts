@@ -26,6 +26,7 @@ const MIGRATED = [
   'idle/forge.css',
   'idle/hud2.css',
   'idle/stage2.css',
+  'idle/cultivate.css',
 ];
 
 describe('u2 token', () => {
