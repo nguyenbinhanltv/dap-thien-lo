@@ -45,6 +45,9 @@ function keepSolidIds(): Set<string> {
   }
 }
 
+/** Khoảng cách chấm mặc định (m) từ người chơi tới mục tiêu ở cổng VFX: cận chiến, mục tiêu nằm gọn trong khung camera chéo. */
+export const GATE_NEAR = 3;
+
 /** Tổng chênh ba kênh (0–765) để coi một điểm ảnh của thân là bị hiệu ứng thay hẳn. */
 export const HID_DIFF = 120;
 
@@ -705,7 +708,27 @@ export default {
         g.targetId = best;
         return dist;
       }, far);
-      console.log(`[shots:dienvo] mục tiêu chấm đứng cách người chơi ${targetDist.toFixed(1)} m${far > 0 ? ` (--far ${far})` : ''}`);
+      // Sandbox v2 (sau D5): cảnh `soi_thuong` đặt người chơi ở mép nam sàn đấu còn quái ở vòng cung phía bắc (~16,6 m), mục tiêu nằm NGOÀI khung nên cổng
+      // che/nổi báo hỏng giả. Dời người chơi tới đứng phía nam mục tiêu đúng khoảng cách chấm (mặc định `GATE_NEAR` m, hoặc `--far N`), nhìn về bắc như camera.
+      let gateDist = targetDist;
+      const want = far > 0 ? far : GATE_NEAR;
+      if (Math.abs(targetDist - want) > 1) {
+        const at = await pg.evaluate(() => {
+          const g = window.__game!;
+          const m = g.view.monsters.get(g.targetId);
+          return m ? { x: m.x, z: m.z } : null;
+        });
+        if (at) {
+          await gm(pg, `tp ${at.x.toFixed(2)} ${(at.z + want).toFixed(2)}`, 1500);
+          gateDist = await pg.evaluate(() => {
+            const g = window.__game!;
+            const me = g.info();
+            const m = g.view.monsters.get(g.targetId);
+            return m ? Math.hypot(m.x - me.x, m.z - me.z) : -1;
+          });
+        }
+      }
+      console.log(`[shots:dienvo] mục tiêu chấm đứng cách người chơi ${gateDist.toFixed(1)} m${far > 0 ? ` (--far ${far})` : ''}${gateDist !== targetDist ? ` (đã dời người chơi từ ${targetDist.toFixed(1)} m)` : ''}`);
       // Cổng duyệt: tắt sự kiện màn hình/camera (chỉ số -1 = `FX_SCREEN_OFF`), nếu không camera đẩy và chớp vẫn chạy giữa ảnh có VFX và ảnh ẩn VFX,
       // thân mục tiêu lệch đi và bị tính nhầm là bị che (đo 27/11: Kiếm Khí Trảm 60% → xem số sau khi tắt).
       if (gate) await pg.evaluate(() => void (window as unknown as { __fxLayerOff?: Set<number> }).__fxLayerOff?.add(-1));
