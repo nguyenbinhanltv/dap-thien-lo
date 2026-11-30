@@ -20,7 +20,7 @@ export async function runCombo(): Promise<void> {
   };
   // Nhân vật cấp thấp đánh một tinh anh vừa gọi ra: máu đủ dày để quái không chết giữa bài (đòn hủy vì mục tiêu chết sẽ làm sai phép đếm).
   await gm('level 3');
-  await gm('tp 2048 2095');
+  await gm('tp 1300 990');
   await gm('spawn clear');
   await gm('spawn elite_liet_cot_bao 1');
   await gm('god on');
