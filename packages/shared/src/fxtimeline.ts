@@ -35,6 +35,8 @@ export type FxShape =
   | 'sh_blade'
   /** Pilot shader-first: vòng khiên đứng ôm thân (tấm quay mặt về camera, vòng cọ đứt khúc xoay). */
   | 'sh_shield'
+  /** Shader-first: hoa mai mực năm cánh (Tuyệt Thức), tấm đứng quay mặt camera. */
+  | 'sh_mai'
   /** Dải xoắn quanh một trục (vòng xoắn của phi kiếm). */
   | 'helix'
   /** Dải xoắn mảnh (nét bút lông) cho vòng lụa cỡ lớn quanh một vùng: bề rộng dải chỉ bằng 1/3 `helix` khi phóng to. */

@@ -30,17 +30,18 @@
     },
     {
       "type": "mesh",
-      "shape": "sh_arc",
+      "shape": "brush_arc",
+      "t": -0.4,
+      "dur": 0.6,
+      "at": "target",
       "sweep": 0.5,
       "erodeFrom": 0.55,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 1,
+      "alpha": 0.85,
       "tier": 0,
-      "seed": 4000,
-      "t": -0.4,
-      "dur": 0.6,
-      "at": "target",
+      "seed": 1001,
+      "sprite": "tm_brush_4",
       "offset": [
         0,
         4,
@@ -51,8 +52,8 @@
         0,
         0
       ],
-      "scale": 6.48,
-      "scaleTo": 7.56
+      "scale": 9,
+      "scaleTo": 10.5
     },
     {
       "type": "mesh",
@@ -306,55 +307,303 @@
     },
     {
       "type": "mesh",
-      "shape": "sh_array",
+      "shape": "sh_mai",
       "sweep": 0,
-      "erodeFrom": 0.55,
+      "erodeFrom": 0.6,
       "ragged": 0.55,
-      "tone": "shadow",
-      "alpha": 0.75,
+      "tone": "body",
+      "alpha": 0.8,
       "tier": 0,
-      "seed": 4002,
-      "billboard": false,
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "offset": [
-        0,
-        0.12,
-        0
-      ],
-      "at": "area",
+      "seed": 4000,
+      "billboard": true,
+      "at": "target",
       "t": 0.02,
-      "dur": 1.8,
-      "scale": 2.6
+      "dur": 0.9,
+      "offset": [
+        0.89,
+        0.9,
+        0.75
+      ],
+      "scale": 0.4,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
     },
     {
       "type": "mesh",
-      "shape": "sh_array",
+      "shape": "sh_mai",
       "sweep": 0,
-      "erodeFrom": 0.55,
+      "erodeFrom": 0.6,
       "ragged": 0.55,
-      "tone": "shadow",
-      "alpha": 0.7,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4001,
+      "billboard": true,
+      "at": "target",
+      "t": 0.08,
+      "dur": 0.9,
+      "offset": [
+        0.74,
+        1.32,
+        2.04
+      ],
+      "scale": 0.625,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4002,
+      "billboard": true,
+      "at": "target",
+      "t": 0.13999999999999999,
+      "dur": 0.9,
+      "offset": [
+        -0.31,
+        1.74,
+        1.71
+      ],
+      "scale": 0.6000000000000001,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
       "tier": 0,
       "seed": 4003,
-      "billboard": false,
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "offset": [
-        0,
-        0.12,
-        0
-      ],
+      "billboard": true,
       "at": "target",
-      "t": 0.04,
+      "t": 0.19999999999999998,
       "dur": 0.9,
-      "scale": 4
+      "offset": [
+        -0.85,
+        2.16,
+        1
+      ],
+      "scale": 0.575,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4004,
+      "billboard": true,
+      "at": "target",
+      "t": 0.26,
+      "dur": 0.9,
+      "offset": [
+        -2.18,
+        1.18,
+        0.79
+      ],
+      "scale": 0.55,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4005,
+      "billboard": true,
+      "at": "target",
+      "t": 0.32,
+      "dur": 0.9,
+      "offset": [
+        -1.86,
+        1.6,
+        -0.33
+      ],
+      "scale": 0.525,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4006,
+      "billboard": true,
+      "at": "target",
+      "t": 0.38,
+      "dur": 0.9,
+      "offset": [
+        -1.11,
+        2.02,
+        -0.94
+      ],
+      "scale": 0.5,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4007,
+      "billboard": true,
+      "at": "target",
+      "t": 0.44,
+      "dur": 0.9,
+      "offset": [
+        -0.84,
+        1.04,
+        -2.31
+      ],
+      "scale": 0.47500000000000003,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4008,
+      "billboard": true,
+      "at": "target",
+      "t": 0.5,
+      "dur": 0.9,
+      "offset": [
+        0.36,
+        1.46,
+        -2
+      ],
+      "scale": 0.45,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4009,
+      "billboard": true,
+      "at": "target",
+      "t": 0.56,
+      "dur": 0.9,
+      "offset": [
+        1.03,
+        1.88,
+        -1.22
+      ],
+      "scale": 0.42500000000000004,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4010,
+      "billboard": true,
+      "at": "target",
+      "t": 0.62,
+      "dur": 0.9,
+      "offset": [
+        1.1,
+        0.9,
+        -0.4
+      ],
+      "scale": 0.4,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_mai",
+      "sweep": 0,
+      "erodeFrom": 0.6,
+      "ragged": 0.55,
+      "tone": "body",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4011,
+      "billboard": true,
+      "at": "target",
+      "t": 0.6799999999999999,
+      "dur": 0.9,
+      "offset": [
+        2.14,
+        1.32,
+        0.38
+      ],
+      "scale": 0.625,
+      "move": {
+        "to": "self",
+        "rise": 0.5
+      }
     }
   ],
   "palette": "tuyet_thuc_quyet"
