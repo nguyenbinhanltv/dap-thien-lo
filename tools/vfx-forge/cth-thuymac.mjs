@@ -13,12 +13,15 @@ const across = (tex, { len, wid, tilt = 0, dx = 0, dz = 0, y = 1.2, ...o }) => t
 /** Bụi cuộn xoáy quanh một điểm (ba cung nét cọ, như vòng bụi trong concept). */
 const swirl = ({ t = -0.2, r = 4.4, alpha = 0.8, at = 'self', y = 0.9 } = {}) =>
   [0, 120, 240].map((a, i) => brushStroke({ arc: true, sprite: i % 2 ? 'tm_brush_5' : 'tm_brush_4', t: t + i * 0.05, dur: 0.7, at, offset: [0, y, 0], rot: [0, a, 0], scale: r, scaleTo: r * 1.12, alpha, sweep: 0.5, erodeFrom: 0.6, tone: i % 2 ? 'shadow' : 'body', tier: 1 }));
-/** Đĩa đất nứt: mạng nứt mực + đường kim tuyến + mép toác kim tuyến (vòng giấy xé) + loang xám. */
+/** Nổ đĩa đất: vệt cọ bắn tỏa + loang xám + vết nứt mảnh mực/kim tuyến + mép giấy xé (như concept: bụi loang, đá vụn, nứt mảnh). */
 const disc = ({ t = 0.04, at = 'target', offset = [0, 0.3, 0], size = 8, yaw = 20, lip = true } = {}) => [
-  groundSprite('tm_crack_net', { t, dur: 1.4, at, offset, size, alpha: 0.9, tone: 'shadow', yaw, erodeFrom: 0.5 }),
-  groundSprite('tm_crack_net', { t: t + 0.01, dur: 1.4, at, offset: [offset[0], offset[1] + 0.08, offset[2]], size: size * 0.75, alpha: 0.85, tone: 'accent', yaw, erodeFrom: 0.55 }),
-  ...(lip ? [groundSprite('tm_tear', { t: t + 0.02, dur: 1.3, at, offset: [offset[0], offset[1] + 0.04, offset[2]], size: size * 0.85, alpha: 0.6, tone: 'body', yaw: yaw + 40 })] : []),
-  inkBloom({ t: t + 0.03, at, offset: [offset[0], 0.2, offset[2]], r: size * 0.32, alpha: 0.32 }),
+  ...Array.from({ length: 8 }, (_, i) =>
+    tline(i % 2 ? 3 : 1, { len: r2(size * 0.6), wid: i % 2 ? 1.1 : 1.7, t: t + i * 0.008, dur: 0.65, at, offset: [offset[0], offset[1] + 0.05, offset[2]], rot: [0, (i / 8) * 360 + yaw, 0], alpha: 0.88, sweep: 0.3, erodeFrom: 0.5, tone: i % 3 ? 'shadow' : 'body', tier: i < 5 ? 0 : 1 }),
+  ),
+  groundSprite('tm_crack_net', { t, dur: 1.4, at, offset, size: size * 0.8, alpha: 0.5, tone: 'shadow', yaw, erodeFrom: 0.5 }),
+  groundSprite('tm_crack_net', { t: t + 0.01, dur: 1.4, at, offset: [offset[0], offset[1] + 0.08, offset[2]], size: size * 0.5, alpha: 0.4, tone: 'accent', yaw, erodeFrom: 0.55 }),
+  ...(lip ? [groundSprite('tm_tear', { t: t + 0.02, dur: 1.3, at, offset: [offset[0], offset[1] + 0.04, offset[2]], size: size * 0.85, alpha: 0.5, tone: 'body', yaw: yaw + 40 })] : []),
+  inkBloom({ t: t + 0.01, at, offset: [offset[0], 0.2, offset[2]], r: size * 0.4, alpha: 0.4 }),
 ];
 
 const SPEC = {
