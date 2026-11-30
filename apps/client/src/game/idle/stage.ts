@@ -14,7 +14,7 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { setStageProbe } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
-import { ENRAGE_KIND, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD } from './mechFx';
+import { CASTER_PATHS, castPoseOf, ENRAGE_KIND, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 
@@ -134,7 +134,7 @@ export class IdleStage {
       speed: () => this.speed,
       setSpeed: (s) => this.setSpeed(s),
       skip: () => this.skip(),
-      replaying: () => (this.run.kind === 'boss' || this.run.kind === 'pvp') && !this.player.ended,
+      replaying: () => (this.run.hold === true || this.run.kind === 'boss' || this.run.kind === 'pvp') && !this.player.ended,
     });
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
     eng.stage.querySelector('.dmg-layer')?.classList.add('idle');
@@ -439,6 +439,9 @@ export class IdleStage {
         if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
           if (fx) this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0 });
+          // hướng pháp: niệm bằng clip cast của v4 (đè tư thế IK cầm kiếm mà FxMsg vừa gọi)
+          const castPose = CASTER_PATHS.has(this.pathOf(c.idx) ?? '') ? castPoseOf(c.skill, this.run.cfg.ultIds?.has(c.skill) ?? false) : undefined;
+          if (castPose) eng.ents.players.get(this.monId(c.idx))?.model.perform?.(castPose, { skill: c.skill });
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
           const lg = lingerOf(c.skill);
@@ -505,6 +508,11 @@ export class IdleStage {
     const runner = this.eng.skillFx?.runner;
     if (!e || !runner) return;
     playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw });
+  }
+
+  /** Hướng tu của người chơi `idx` (mình theo trận/hub, đối thủ Luận Đạo theo snapshot). */
+  private pathOf(idx: number): string | undefined {
+    return idx === this.meIdx ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
   }
 
   /** Khóa bảng màu VFX (công pháp) của người chơi `idx`; không rõ thì bảng mặc định. */

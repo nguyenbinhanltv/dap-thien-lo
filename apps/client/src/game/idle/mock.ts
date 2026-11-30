@@ -29,6 +29,8 @@ export interface IdleRun {
   stage?: string;
   /** Hướng tu của phe ta (chọn công pháp → màu vệt va/âm đòn trúng). */
   path?: string;
+  /** Trận mà kết quả không được lộ trước khi phát xong (Ải Chủ, Tháp): UI giữ số cũ tới lúc đó (StageProbe.replaying). */
+  hold?: boolean;
   /** Số thứ tự trận do server gán (`IdleBattleMsg.id`); trận thử không có. */
   battleId?: number;
   /** Trận Luận Đạo (một lượt): thông tin để dựng đối thủ và đọc kết quả theo phía mình. */
@@ -100,5 +102,5 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
   if (build.ult) ultIds.add(build.ult.skill);
   for (const s of build.skills) if (s.ult) ultIds.add(s.id);
   const cfg: ReplayConfig = { kind: o.boss ? 'boss' : 'arena', hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
-  return { kind: cfg.kind, build, result, cfg, stage: stageId, path, label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
+  return { kind: cfg.kind, build, result, cfg, stage: stageId, path, ...(o.boss ? { hold: true } : {}), label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
 }

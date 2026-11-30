@@ -564,6 +564,9 @@ const COMBAT_HOLD = 4;
  * Người chơi dùng model có xương: thêm phi kiếm dưới chân khi ngự kiếm và các bộ đếm cho vệt/hạt theo nhân vật
  * (`steps`, `attacks`, `grounded`, `hasSword`) như model khối.
  */
+/** Tỉ lệ lưỡi của Đao tu so với kiếm thường (x, y = bề ngang và bề dày, z = chiều dài). */
+export const GREAT_BLADE_SCALE = { x: 2.3, y: 2.3, z: 1.3 } as const;
+
 export class SkinnedPlayer extends SkinnedCharacter {
   readonly hasSword = true;
   steps = 0;
@@ -720,6 +723,19 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.brawler = on;
     if (this.bladeHolder) this.bladeHolder.visible = !on;
     this.glow?.setStage(on ? 0 : this.glowTarget());
+  }
+
+  /**
+   * Đao tu (idle): chưa có model đao riêng cho nhân vật v4, nên cây kiếm đang cầm được bản to (lưỡi dày và rộng hơn, dài thêm một phần)
+   * để đọc là đao lớn; tắt thì trả đúng tỉ lệ ban đầu. Chỉ đổi tỉ lệ mesh lưỡi, không đổi xương/tư thế.
+   */
+  private bladeBase: THREE.Vector3 | null = null;
+  setGreatBlade(on: boolean): void {
+    const b = this.blade;
+    if (!b) return;
+    this.bladeBase ??= b.scale.clone();
+    const k = on ? GREAT_BLADE_SCALE : { x: 1, y: 1, z: 1 };
+    b.scale.set(this.bladeBase.x * k.x, this.bladeBase.y * k.y, this.bladeBase.z * k.z);
   }
 
   /** Hướng không cầm vũ khí ở idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu: pháp khí/chiêu thức thay kiếm): ẩn kiếm riêng. */
