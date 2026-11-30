@@ -64,14 +64,10 @@ interface Flags {
   headLift: number;
   /** `?renderer=webgl2|webgpu|auto` (xem `rendererChoice`). */
   renderer: string | null;
-  /** `?nobake=1` giữ InstancedMesh cho vật trang trí bí cảnh (không nướng/gộp theo ô, O2): đối chứng trước/sau. */
-  noBake: boolean;
   /** `?keeptex=1` giữ bản sao texture phía CPU sau khi đã lên GPU (đối chứng heap JS, O4′). */
   keepTex: boolean;
   /** `?inkweld=0` tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau, chỉ chẩn đoán). */
   inkWeld: boolean;
-  /** `?fullnormal=1` giữ pháp tuyến 2K của GLB kiến trúc (không thu về 1K): đối chứng bộ nhớ texture. */
-  fullNormal: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
   gpuTime: boolean;
   /** `?slowmo=<0.05..1>` chậm thời gian hiển thị (chỉ dev). */
@@ -190,10 +186,8 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   v3off: { scope: 'test', doc: 'proc,feet,twist,cloth,park: tắt từng hệ phụ của v3 (chẩn đoán; park = đỗ rig ở LOD2)' },
   headlift: { scope: 'test', doc: 'góc ngửa đầu bù clip Idle cho model giữ gốc (rad, mặc định 0,23)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
-  fullnormal: { scope: 'diag', doc: '=1 giữ pháp tuyến 2K của GLB kiến trúc (đối chứng bộ nhớ texture)' },
   inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
-  nobake: { scope: 'diag', doc: '=1 không gộp vật trang trí bí cảnh (đối chứng O2)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
   slowmo: { scope: 'diag', doc: 'chậm hiển thị (dev)' },
   quiet: { scope: 'diag', doc: '=1 bỏ nháy trúng đòn (dev)' },
@@ -287,10 +281,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     v3Off: (q.get('v3off') ?? '').split(',').filter(Boolean),
     headLift: Number.isFinite(Number(q.get('headlift') ?? NaN)) && q.get('headlift') !== null ? Number(q.get('headlift')) : 0.23,
     renderer: q.get('renderer'),
-    noBake: q.get('nobake') === '1',
     keepTex: q.get('keeptex') === '1',
     inkWeld: q.get('inkweld') !== '0',
-    fullNormal: q.get('fullnormal') === '1',
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
     quiet: q.get('quiet') === '1',
