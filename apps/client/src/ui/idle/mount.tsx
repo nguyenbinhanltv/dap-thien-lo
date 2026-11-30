@@ -14,6 +14,12 @@ const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena'];
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
+  if (q.get('kit')) {
+    // Trang xem kit Thủy Mặc (U0): không cần API.
+    el.className = 'idle-viewer';
+    void import('./KitViewer').then((m) => createRoot(el).render(<m.KitViewer />));
+    return;
+  }
   const now = Date.now();
   const hours = Number(q.get('offline') ?? 0) || 0;
   const api = createLocalIdleApi(() => now, demoState(now, q.get('demo') === 'new' ? 'new' : 'mid', hours));

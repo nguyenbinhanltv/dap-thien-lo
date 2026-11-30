@@ -17,6 +17,7 @@ import { idleMusic } from '../audio/idleMusic';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
+import { makeStageClips } from './clipApi';
 
 import * as THREE from 'three/webgpu';
 import { float, uniform } from 'three/tsl';
@@ -75,7 +76,7 @@ export interface IdleStatus {
  * `onCue` trả true = đã tự phát hình cho cue này (bỏ qua ánh xạ clip cũ qua FxMsg); false = dùng đường cũ. Damage/số/hit-stop vẫn đi `DmgMsg`.
  */
 export interface StageClipApi {
-  onCue(cue: Cue, ctx: { eng: Game; ent(idx: number): StageEnt | undefined; monId(idx: number): string; combo: number }): boolean;
+  onCue(cue: Cue, ctx: { eng: Game; ent(idx: number): StageEnt | undefined; monId(idx: number): string; combo: number; ultIds?: ReadonlySet<string> }): boolean;
 }
 
 export class IdleStage {
@@ -84,7 +85,14 @@ export class IdleStage {
   /** Cấp hiện tại của mình theo hub idle (nametag cảnh giới đổi ngay sau Đột Phá, không đợi tải lại). */
   myLevel: (() => number | undefined) | null = null;
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
-  clips: StageClipApi | null = null;
+  clips: StageClipApi | null = makeStageClips({
+    pathOf: (i) => (this.isPlayer(i) ? this.pathOf(i) : undefined),
+    genderOf: (i) => (i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.run.pvp?.oppGender === 'f' ? 'f' : 'm'),
+    isPlayer: (i) => this.isPlayer(i),
+    won: (w) => (this.run.pvp ? (this.run.pvp.last ? this.run.pvp.won : w === (this.run.pvp.swapped ? 'B' : 'A')) : w === 'A'),
+    meIdx: () => this.meIdx,
+    oppIdx: () => this.oppIdx,
+  });
   readonly view: WorldView = { level: '', players: new Map(), monsters: new Map(), nodes: new Map() };
   pose: DirectorPose;
   player: ReplayPlayer;
@@ -428,10 +436,14 @@ export class IdleStage {
   }
 
   private dispatch(c: Cue): void {
+    this.dispatchBase(c);
+    // clip chiến đấu chạy SAU đường cũ để ghi đè động tác IK mà FxMsg vừa gọi
+    this.clips?.onCue(c, { eng: this.eng, ent: (i) => this.player.ent(i), monId: (i) => this.monId(i), combo: this.combo, ultIds: this.run.cfg.ultIds });
+  }
+
+  private dispatchBase(c: Cue): void {
     const eng = this.eng;
     const ent = (i: number) => this.player.ent(i);
-    const handled = this.clips?.onCue(c, { eng, ent, monId: (i) => this.monId(i), combo: this.combo }) ?? false;
-    if (handled && c.k !== 'hit') return;
     switch (c.k) {
       case 'spawn': {
         const e = ent(c.idx);

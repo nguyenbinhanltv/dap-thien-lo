@@ -202,6 +202,11 @@
   --u-tm-gold: #b6a15a;
   --u-tm-gold-deep: #6b5a1d; /* chữ nhãn kim tuyến: đủ tương phản trên giấy (AA) */
   --u-tm-bad: #8a2a26; /* chỉ chữ cảnh báo trong bảng; vạch báo quái dùng màu riêng */
+  /* UI idle (kit biến thể `tm`, đề xuất UI/UX 30/11): mực loang, chấm báo, nền màu nước loang có kiểm soát */
+  --u-tm-wash: #a5aaa1; /* mực loang, viền thẻ, vùng khóa */
+  --u-tm-dot: #a8402f; /* CHỈ Chấm Báo ≤ 10 px và triện trang trí (HPL2: đỏ chỉ báo nguy + chấm báo) */
+  --u-tm-bleed-a: rgba(100, 116, 112, 0.35); /* loang xám lục ở mép trang */
+  --u-tm-bleed-b: rgba(127, 138, 140, 0.3); /* loang lam xám */
 
   /* ── Giá trị chuyển từ bộ khung cửa sổ cũ: tên đổi, giá trị GIỮ NGUYÊN (U2-8) ── */
   --u-p-night: #1a2938;
