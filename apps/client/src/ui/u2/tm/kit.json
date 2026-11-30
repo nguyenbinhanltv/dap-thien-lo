@@ -1,0 +1,288 @@
+{
+  "preload": [
+    "btn_ink",
+    "btn_gold",
+    "band_l",
+    "band_m",
+    "band_r",
+    "tab_sel",
+    "disc",
+    "pill",
+    "res_strip",
+    "plus_disc",
+    "card",
+    "toast",
+    "ribbon_ink",
+    "badge_ink",
+    "bar_track",
+    "bar_ink",
+    "bar_gold",
+    "ico_tu_w",
+    "ico_thu_w",
+    "ico_luyen_w",
+    "ico_thi_w",
+    "ico_bao_w",
+    "ico_gear_w",
+    "ico_lock_w",
+    "item_stone",
+    "item_dao",
+    "item_ore"
+  ],
+  "sprites": {
+    "btn_ink": {
+      "file": "assets/ui/tm/btn_ink.d6573b83e6.webp",
+      "w": 393,
+      "h": 89
+    },
+    "btn_ink_hover": {
+      "file": "assets/ui/tm/btn_ink_hover.ffaa0bc839.webp",
+      "w": 391,
+      "h": 90
+    },
+    "btn_ink_press": {
+      "file": "assets/ui/tm/btn_ink_press.e1bb93b615.webp",
+      "w": 392,
+      "h": 71
+    },
+    "btn_ink_lock": {
+      "file": "assets/ui/tm/btn_ink_lock.6643ba4d34.webp",
+      "w": 393,
+      "h": 87
+    },
+    "btn_gold": {
+      "file": "assets/ui/tm/btn_gold.049e9ee46f.webp",
+      "w": 397,
+      "h": 125
+    },
+    "btn_gold_press": {
+      "file": "assets/ui/tm/btn_gold_press.dcc75aafdf.webp",
+      "w": 395,
+      "h": 93
+    },
+    "btn_gold_lock": {
+      "file": "assets/ui/tm/btn_gold_lock.4a5984a9e0.webp",
+      "w": 397,
+      "h": 110
+    },
+    "band_l": {
+      "file": "assets/ui/tm/band_l.ed0a48b056.webp",
+      "w": 379,
+      "h": 113
+    },
+    "band_m": {
+      "file": "assets/ui/tm/band_m.992835599b.webp",
+      "w": 378,
+      "h": 110
+    },
+    "band_r": {
+      "file": "assets/ui/tm/band_r.e40f0083db.webp",
+      "w": 386,
+      "h": 118
+    },
+    "tab_sel": {
+      "file": "assets/ui/tm/tab_sel.92c8edc9e4.webp",
+      "w": 394,
+      "h": 96
+    },
+    "disc": {
+      "file": "assets/ui/tm/disc.9209e98bb2.webp",
+      "w": 186,
+      "h": 183
+    },
+    "card": {
+      "file": "assets/ui/tm/card.670813f447.webp",
+      "w": 306,
+      "h": 179
+    },
+    "card_sel": {
+      "file": "assets/ui/tm/card_sel.8c4ff17cee.webp",
+      "w": 313,
+      "h": 181
+    },
+    "card_lock": {
+      "file": "assets/ui/tm/card_lock.cff5f182d3.webp",
+      "w": 315,
+      "h": 180
+    },
+    "toast": {
+      "file": "assets/ui/tm/toast.076a67bd53.webp",
+      "w": 370,
+      "h": 85
+    },
+    "badge_ink": {
+      "file": "assets/ui/tm/badge_ink.9ed3726e52.webp",
+      "w": 179,
+      "h": 175
+    },
+    "badge_gold": {
+      "file": "assets/ui/tm/badge_gold.53301925fb.webp",
+      "w": 195,
+      "h": 173
+    },
+    "ribbon_ink": {
+      "file": "assets/ui/tm/ribbon_ink.b6b1ce5e77.webp",
+      "w": 367,
+      "h": 86
+    },
+    "bar_track": {
+      "file": "assets/ui/tm/bar_track.6793e2484b.webp",
+      "w": 394,
+      "h": 53
+    },
+    "bar_ink": {
+      "file": "assets/ui/tm/bar_ink.928f8f438d.webp",
+      "w": 393,
+      "h": 53
+    },
+    "bar_gold": {
+      "file": "assets/ui/tm/bar_gold.71dd691ccf.webp",
+      "w": 395,
+      "h": 55
+    },
+    "bar_jade": {
+      "file": "assets/ui/tm/bar_jade.366dc83d4d.webp",
+      "w": 397,
+      "h": 54
+    },
+    "pill": {
+      "file": "assets/ui/tm/pill.e28623e426.webp",
+      "w": 394,
+      "h": 100
+    },
+    "res_strip": {
+      "file": "assets/ui/tm/res_strip.fc083c9a2c.webp",
+      "w": 396,
+      "h": 56
+    },
+    "plus_disc": {
+      "file": "assets/ui/tm/plus_disc.3c1eb1dfe5.webp",
+      "w": 180,
+      "h": 176
+    },
+    "ico_tu": {
+      "file": "assets/ui/tm/ico_tu.de9dca41a5.webp",
+      "w": 221,
+      "h": 233
+    },
+    "ico_thu": {
+      "file": "assets/ui/tm/ico_thu.a824aebc20.webp",
+      "w": 194,
+      "h": 238
+    },
+    "ico_luyen": {
+      "file": "assets/ui/tm/ico_luyen.4e7b2cfb19.webp",
+      "w": 211,
+      "h": 199
+    },
+    "ico_thi": {
+      "file": "assets/ui/tm/ico_thi.927e5affd3.webp",
+      "w": 245,
+      "h": 176
+    },
+    "ico_bao": {
+      "file": "assets/ui/tm/ico_bao.149820b755.webp",
+      "w": 237,
+      "h": 218
+    },
+    "ico_gear": {
+      "file": "assets/ui/tm/ico_gear.5efc752436.webp",
+      "w": 194,
+      "h": 191
+    },
+    "ico_scroll": {
+      "file": "assets/ui/tm/ico_scroll.ff3c0e8abf.webp",
+      "w": 198,
+      "h": 208
+    },
+    "ico_lock": {
+      "file": "assets/ui/tm/ico_lock.3e7c700d4b.webp",
+      "w": 163,
+      "h": 189
+    },
+    "ico_tu_w": {
+      "file": "assets/ui/tm/ico_tu_w.d60a06ee7f.webp",
+      "w": 223,
+      "h": 230
+    },
+    "ico_thu_w": {
+      "file": "assets/ui/tm/ico_thu_w.1d01a29a31.webp",
+      "w": 197,
+      "h": 239
+    },
+    "ico_luyen_w": {
+      "file": "assets/ui/tm/ico_luyen_w.025cffda1d.webp",
+      "w": 219,
+      "h": 203
+    },
+    "ico_thi_w": {
+      "file": "assets/ui/tm/ico_thi_w.92cc1cacbc.webp",
+      "w": 249,
+      "h": 177
+    },
+    "ico_bao_w": {
+      "file": "assets/ui/tm/ico_bao_w.7c9a56085d.webp",
+      "w": 238,
+      "h": 216
+    },
+    "ico_gear_w": {
+      "file": "assets/ui/tm/ico_gear_w.ed0e8656d1.webp",
+      "w": 201,
+      "h": 199
+    },
+    "ico_scroll_w": {
+      "file": "assets/ui/tm/ico_scroll_w.6c45e671c7.webp",
+      "w": 203,
+      "h": 213
+    },
+    "ico_lock_w": {
+      "file": "assets/ui/tm/ico_lock_w.4642c3d2cc.webp",
+      "w": 169,
+      "h": 193
+    },
+    "item_stone": {
+      "file": "assets/ui/tm/item_stone.a3b72d530f.webp",
+      "w": 211,
+      "h": 207
+    },
+    "item_dao": {
+      "file": "assets/ui/tm/item_dao.8f3d6df4e4.webp",
+      "w": 206,
+      "h": 247
+    },
+    "item_ore": {
+      "file": "assets/ui/tm/item_ore.994a26e4cb.webp",
+      "w": 225,
+      "h": 200
+    },
+    "item_ticket": {
+      "file": "assets/ui/tm/item_ticket.80a4b5b9dd.webp",
+      "w": 209,
+      "h": 214
+    },
+    "item_bp": {
+      "file": "assets/ui/tm/item_bp.354c0097c7.webp",
+      "w": 230,
+      "h": 208
+    },
+    "item_sword": {
+      "file": "assets/ui/tm/item_sword.63c34d2361.webp",
+      "w": 226,
+      "h": 246
+    },
+    "item_elixir": {
+      "file": "assets/ui/tm/item_elixir.07801cf1cb.webp",
+      "w": 232,
+      "h": 228
+    },
+    "item_boss": {
+      "file": "assets/ui/tm/item_boss.1de3a3884f.webp",
+      "w": 223,
+      "h": 238
+    },
+    "tex_paper": {
+      "file": "assets/ui/tm/tex_paper.718117641b.webp",
+      "w": 512,
+      "h": 512
+    }
+  }
+}

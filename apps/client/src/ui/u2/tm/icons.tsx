@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
  * Biểu tượng mực đơn sắc cho kit `tm` (nét `currentColor`, không màu cứng). Hình học tối giản, thay bằng tranh cọ sau
  * (U10) mà không đổi API. `TmIconName` là khóa duy nhất các màn dùng.
  */
-export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close' | 'left' | 'right' | 'up' | 'down';
+export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close' | 'left' | 'right' | 'up' | 'down' | 'stone' | 'dao' | 'ticket' | 'bp' | 'boss' | 'elixir';
 
 const P: Record<TmIconName, ReactElement> = {
   gear: <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0-6 1.4 2.2 2.5-.6.6 2.5 2.4 1.2-1.1 2.3 1.1 2.3-2.4 1.2-.6 2.5-2.5-.6L12 21.5l-1.4-2.2-2.5.6-.6-2.5-2.4-1.2 1.1-2.3-1.1-2.3 2.4-1.2.6-2.5 2.5.6z" />,
@@ -25,13 +25,29 @@ const P: Record<TmIconName, ReactElement> = {
   right: <path d="m9 5 7 7-7 7" />,
   up: <path d="m5 15 7-7 7 7" />,
   down: <path d="m5 9 7 7 7-7" />,
+  stone: <path d="M12 3l6 5-2 10H8L6 8z M12 3v15" />,
+  dao: <path d="M7 4h10v16H7zM10 8h4M10 12h4" />,
+  ticket: <path d="M5 7h14v10H5zM9 7v10" />,
+  bp: <path d="M7 5h11v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7M9 9h6M9 13h6" />,
+  boss: <path d="M5 18c0-6 3-11 7-11s7 5 7 11M9 13h1M14 13h1M5 7l3 3M19 7l-3 3" />,
+  elixir: <path d="M10 3h4v4l3 5a6 6 0 1 1-10 0l3-5z" />,
   user: <path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 21c1-5 4-7 7-7s6 2 7 7" />,
 };
 
+/** Tên có ảnh sprite (tranh Codex) khi kit ảnh bật (`html.tm-kit`); nếu chưa bật thì dùng nét SVG ở trên. */
+export const SPRITE_ICONS: readonly TmIconName[] = ['tu', 'thu', 'luyen', 'thi', 'bao', 'gear', 'scroll', 'lock', 'ore', 'stone', 'dao', 'ticket', 'bp', 'sword', 'elixir', 'boss'];
+
 export function TmIcon({ name, size = 18 }: { name: TmIconName; size?: number }) {
-  return (
+  const svg = (
     <svg className="tm-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {P[name]}
     </svg>
+  );
+  if (!SPRITE_ICONS.includes(name)) return svg;
+  return (
+    <span className="tm-iw" style={{ width: size, height: size }} aria-hidden="true">
+      {svg}
+      <span className="tm-spr" data-i={name} style={{ width: size, height: size }} />
+    </span>
   );
 }

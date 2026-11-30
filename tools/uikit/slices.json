@@ -1,0 +1,92 @@
+{
+  "sheets": {
+    "A": {
+      "file": "A_buttons_tabs.png", "cols": 4, "rows": 4,
+      "cells": [
+        { "r": 0, "c": 0, "name": "btn_ink" },
+        { "r": 0, "c": 1, "name": "btn_ink_hover" },
+        { "r": 0, "c": 2, "name": "btn_ink_press" },
+        { "r": 0, "c": 3, "name": "btn_ink_lock" },
+        { "r": 1, "c": 0, "name": "btn_ink_sel" },
+        { "r": 1, "c": 1, "name": "btn_gold" },
+        { "r": 1, "c": 2, "name": "btn_gold_press" },
+        { "r": 1, "c": 3, "name": "btn_gold_lock" },
+        { "r": 2, "c": 0, "name": "band_l" },
+        { "r": 2, "c": 1, "name": "band_m" },
+        { "r": 2, "c": 2, "name": "band_r" },
+        { "r": 2, "c": 3, "name": "ridge" },
+        { "r": 3, "c": 0, "name": "tab_sel" },
+        { "r": 3, "c": 1, "name": "tab_sel_s" },
+        { "r": 3, "c": 2, "name": "divider" },
+        { "r": 3, "c": 3, "name": "disc" }
+      ]
+    },
+    "B": {
+      "file": "B_frames_cards.png", "cols": 4, "rows": 4,
+      "cells": [
+        { "r": 0, "c": 0, "name": "card" },
+        { "r": 0, "c": 1, "name": "card_sel" },
+        { "r": 0, "c": 2, "name": "card_lock" },
+        { "r": 0, "c": 3, "name": "card_blank" },
+        { "r": 1, "c": 0, "name": "scroll" },
+        { "r": 1, "c": 1, "name": "scroll_s" },
+        { "r": 1, "c": 2, "name": "tooltip" },
+        { "r": 1, "c": 3, "name": "toast" },
+        { "r": 2, "c": 0, "name": "ring_l" },
+        { "r": 2, "c": 1, "name": "ring_m" },
+        { "r": 2, "c": 2, "name": "badge_ink" },
+        { "r": 2, "c": 3, "name": "badge_gold" },
+        { "r": 3, "c": 0, "name": "ribbon_ink" },
+        { "r": 3, "c": 1, "name": "ribbon_gold" },
+        { "r": 3, "c": 2, "name": "plate" },
+        { "r": 3, "c": 3, "name": "seal_frame" }
+      ]
+    },
+    "C": {
+      "file": "C_bars_currency.png", "cols": 4, "rows": 4,
+      "cells": [
+        { "r": 0, "c": 0, "name": "bar_track" },
+        { "r": 0, "c": 1, "name": "bar_ink" },
+        { "r": 0, "c": 2, "name": "bar_gold" },
+        { "r": 0, "c": 3, "name": "bar_jade" },
+        { "r": 1, "c": 0, "name": "bar_ink_cloud" },
+        { "r": 1, "c": 1, "name": "bar_track_cloud" },
+        { "r": 1, "c": 2, "name": "wave_empty" },
+        { "r": 1, "c": 3, "name": "wave_full" },
+        { "r": 2, "c": 0, "name": "pill" },
+        { "r": 2, "c": 1, "name": "pill_off" },
+        { "r": 2, "c": 2, "name": "res_strip" },
+        { "r": 2, "c": 3, "name": "plus_disc" },
+        { "r": 3, "c": 0, "name": "toggle_off" },
+        { "r": 3, "c": 1, "name": "toggle_on" },
+        { "r": 3, "c": 2, "name": "slider" },
+        { "r": 3, "c": 3, "name": "seg_sel" }
+      ]
+    },
+    "D": {
+      "file": "D_icons_tabs.png", "cols": 8, "rows": 2,
+      "cells": [
+        { "r": 0, "c": 0, "name": "ico_tu_w" }, { "r": 0, "c": 1, "name": "ico_thu_w" }, { "r": 0, "c": 2, "name": "ico_luyen_w" }, { "r": 0, "c": 3, "name": "ico_thi_w" },
+        { "r": 0, "c": 4, "name": "ico_bao_w" }, { "r": 0, "c": 5, "name": "ico_gear_w" }, { "r": 0, "c": 6, "name": "ico_scroll_w" }, { "r": 0, "c": 7, "name": "ico_lock_w" },
+        { "r": 1, "c": 0, "name": "ico_tu" }, { "r": 1, "c": 1, "name": "ico_thu" }, { "r": 1, "c": 2, "name": "ico_luyen" }, { "r": 1, "c": 3, "name": "ico_thi" },
+        { "r": 1, "c": 4, "name": "ico_bao" }, { "r": 1, "c": 5, "name": "ico_gear" }, { "r": 1, "c": 6, "name": "ico_scroll" }, { "r": 1, "c": 7, "name": "ico_lock" }
+      ]
+    },
+    "E": {
+      "file": "E_currency_icons_seals.png", "cols": 8, "rows": 2,
+      "cells": [
+        { "r": 0, "c": 0, "name": "item_stone" }, { "r": 0, "c": 1, "name": "item_dao" }, { "r": 0, "c": 2, "name": "item_ore" }, { "r": 0, "c": 3, "name": "item_ticket" },
+        { "r": 0, "c": 4, "name": "item_bp" }, { "r": 0, "c": 5, "name": "item_sword" }, { "r": 0, "c": 6, "name": "item_elixir" }, { "r": 0, "c": 7, "name": "item_boss" },
+        { "r": 1, "c": 0, "name": "sil_stone" }, { "r": 1, "c": 1, "name": "sil_dao" }, { "r": 1, "c": 2, "name": "sil_ore" }, { "r": 1, "c": 3, "name": "sil_ticket" },
+        { "r": 1, "c": 4, "name": "sil_bp" }, { "r": 1, "c": 5, "name": "sil_sword" }, { "r": 1, "c": 6, "name": "sil_elixir" }, { "r": 1, "c": 7, "name": "sil_boss" }
+      ]
+    },
+    "F": {
+      "file": "F_textures_edges.png", "cols": 2, "rows": 2, "raw": true,
+      "cells": [
+        { "r": 0, "c": 0, "name": "tex_paper_raw" },
+        { "r": 0, "c": 1, "name": "tex_mist_raw" }
+      ]
+    }
+  }
+}

@@ -272,3 +272,6 @@ button.tm-ore { cursor: pointer; }
   .tm-ore { min-height: 44px; }
   .tm-toast { min-height: 40px; }
 }
+.tm-iw { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.tm-spr { display: none; }
+.tm-iw > .tm-ico { display: block; }
