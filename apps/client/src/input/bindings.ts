@@ -94,6 +94,14 @@ export function preventsDefault(code: string): boolean {
 }
 
 /**
+ * Engine có nhận bàn phím không. Game idle tự đánh nên bàn phím thuộc về UI (Tab đổi tiêu điểm, Space/Enter bấm nút, mũi tên cuộn):
+ * engine chỉ nghe phím ở Sandbox, hoặc khi Đài Thí Luyện (bảng Lab) đang mở trong idle để thử chiêu bằng tay.
+ */
+export function engineKeysActive(sandbox: boolean, labOpen: boolean): boolean {
+  return sandbox || labOpen;
+}
+
+/**
  * Phím bổ trợ hay nuốt sự kiện thả phím khác (Cmd/Ctrl). Cố ý không có Shift (hạ độ cao khi bay)
  * và Alt (phím chơi: thả/khóa con trỏ); Alt xử lý hẹp hơn trong `KeyState`.
  */

@@ -6,7 +6,8 @@ import { spotAt } from '../camera/vista';
 import { closeTopPanel, get, pushToast, set, setHudPref, togglePanel } from '../../ui/store';
 import { unlockAudio } from '../audio/audio';
 import { budgetPixelRatio } from '../../render/post';
-import { isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from '../../input/bindings';
+import { FLAGS } from '../../base/flags';
+import { engineKeysActive, isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from '../../input/bindings';
 import { QUALITY, WEBGL2_MAX_PIXELS, isWebGPU } from './common';
 import { skipCine } from './cine';
 import { bindTouch } from './touch';
@@ -45,6 +46,8 @@ export function bindInput(eng: Game): void {
   // Bấm chuột ở bất cứ đâu (kể cả trên HUD) cũng bỏ qua cảnh mở đầu, đúng như gợi ý "bấm phím bất kỳ".
   eng.on(window, 'pointerdown', () => skipCine(eng), { capture: true });
   eng.on(window, 'keydown', (e: KeyboardEvent) => {
+    // Idle: không ghi phím, không chặn mặc định, không gửi di chuyển/né lên server (xem `engineKeysActive`).
+    if (!engineKeysActive(FLAGS.sandbox, get().debugOpen)) return;
     if (!e.repeat) skipCine(eng);
     eng.keys.onDown(e.code, e.altKey, e.repeat);
     onKeyDown(eng, e);
