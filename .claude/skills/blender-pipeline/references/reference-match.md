@@ -1,50 +1,50 @@
-# Vòng lặp "khớp ảnh tham chiếu" (headless)
+# "Match the reference image" loop (headless)
 
-Dùng khi người dùng đưa ảnh concept/multiview/ảnh mẫu và muốn asset **giống ảnh**, nhất là vật hữu cơ hoặc có mặt/tay/tượng (tượng thần Thiên Khuyết, đầu tượng, phù điêu). Mục tiêu là **hội tụ dần bằng mắt**, không phải khớp từng điểm ảnh.
+Use when the user supplies a concept/multiview/sample image and wants the asset to **look like the image**, especially organic objects or anything with a face/hands/statue (a deity statue, a head, a relief). The goal is **converging by eye, round by round**, not pixel matching.
 
-> Bài học gốc: tượng Thiên Khuyết dựng bằng cách ghép primitive (hộp, ống, cầu) qua nhiều bản mà mặt vẫn không đọc được từ 100–200 m (MAP-DEBT 1, `docs/handbook/maps-levels.md`). Hai thứ cứu được: (1) **đo bằng góc máy cố định ở đúng khoảng cách chơi** (`mat110/mat150/mat200` trong `tools/perf/src/scenarios/thienkhuyet.ts`) thay vì ngắm cận trong Blender; (2) dựng khối **liền** (một lưới chạy dọc đường cong, đầu tròn/nắp bán cầu kín) thay vì ghép ống rời. Vòng lặp dưới đây biến hai điều đó thành quy trình.
+> Origin lesson: the Thiên Khuyết (Heaven's Gate) deity statue was built by gluing primitives (boxes, tubes, spheres) over many versions and the face still did not read from 100–200 m (the old map was removed in X5; history in git). Two things saved it: (1) **measure from a fixed camera at the real play distance** instead of inspecting up close in Blender; (2) build **one continuous mass** (a single mesh swept along a curve, round ends/closed hemispherical caps) instead of joining loose tubes. The loop below turns both into a procedure.
 
-Nguồn ý tưởng: `reference-image-match` + `visual-match-checklist` (blender-skills, MIT, xem `assets/LICENSES.md`), viết lại theo quy ước dự án (bpy nền qua `tools/blender/run.mjs`, không thao tác giao diện, không Blender MCP).
+Ideas adapted from `reference-image-match` + `visual-match-checklist` (blender-skills, MIT, see `assets/LICENSES.md`), rewritten for project conventions (headless bpy via `tools/blender/run.mjs`, no GUI operations, no Blender MCP).
 
-## Quy tắc
+## Rules
 
-1. **Viết bản phân tích ảnh trước khi dựng gì** (bảng bên dưới). Không có bản này thì không bắt đầu.
-2. **Khớp camera trước** — khung hình sai làm mọi vòng sau trông sai.
-3. Dựng **ba tầng, từ to đến nhỏ**: silhouette/tỉ lệ → mặt phẳng và nhịp cắt (gờ, bậc, hõm, vát) → chi tiết nhỏ và đặc điểm riêng (hoa văn, mão, ngón tay). Chưa xong tầng trước thì không sang tầng sau. Hộp 90° trơ trụi nghĩa là thiếu tầng 2.
-4. **Chụp so sánh sau mỗi tầng**, không dồn cuối.
-5. **Tối đa 3 vòng** mỗi mục tiêu. Hết 3 vòng vẫn Miss ở "đọc được ở khoảng cách chơi" thì **đổi thiết kế** (đổi tư thế, góc, tỉ lệ đặc điểm) và báo người dùng, đừng mài tiếp (tượng ngã sấp ở MAP-DEBT 1 là ví dụ).
-6. Sửa tại chỗ khi script nguồn đã có (`tools/blender/*_arch.py`): thêm/chỉnh theo tham số, không viết lại từ đầu trừ khi người dùng yêu cầu.
+1. **Write the image analysis before building anything** (table below). No analysis, no start.
+2. **Match the camera first**: a wrong frame makes every later round look wrong.
+3. Build **three tiers, large to small**: silhouette/proportion → planes and cut rhythm (ridges, steps, recesses, chamfers) → small detail and identity features (motifs, crown, fingers). Do not start a tier before the previous one is done. A bare 90° box means tier 2 is missing.
+4. **Capture a comparison after every tier**, not all at the end.
+5. **At most 3 rounds** per target. If after 3 rounds "readable at play distance" is still Miss, **change the design** (pose, angle, feature proportion) and tell the user; do not keep grinding (the fallen-forward statue is the example).
+6. Edit in place when a source script exists (`tools/blender/*.py`): add/adjust by parameter, do not rewrite from scratch unless the user asks.
 
-## Bước 0: phân tích ảnh (viết ra, ngắn)
+## Step 0: image analysis (write it out, short)
 
-| Mục | Ghi gì |
+| Item | What to write |
 | --- | --- |
-| Chủ thể | loại asset, hướng "trước", vai trò (nhân vật chính/phông) |
-| Silhouette | khối lớn, độ thon/bè, các điểm nhô ra |
-| Tỉ lệ | dài:rộng:cao; với người/tượng dùng "đơn vị đầu" (xem `character-3d/references/weights-proportions.md`) |
-| Camera | góc (3/4, ngang, ngước, từ trên), ống kính (rộng/thường/tele), chủ thể chiếm bao nhiêu % khung |
-| Ánh sáng | hướng sáng chính, sáng phụ, viền sáng sau lưng, màu môi trường |
-| Vật liệu | đá/kim/gỗ/vải/da; nhám–bóng; mức phong hóa |
-| Màu | 5–8 mã hex, đối chiếu `assets/palette.json` và mood trong `docs/art-bible.md` mục 4 |
-| Đặc điểm riêng | những thứ thiếu là "sai người" (mặt, mão, trâm, hoa văn) |
-| Cảm xúc | uy nghiêm, hoang tàn, tĩnh lặng… |
+| Subject | asset type, which way is "front", role (hero/backdrop) |
+| Silhouette | major masses, slender/wide, protruding points |
+| Proportions | length:width:height; for people/statues use "head units" (see `character-3d/references/weights-proportions.md`) |
+| Camera | angle (3/4, level, low, top-down), lens (wide/normal/tele), % of frame the subject fills |
+| Lighting | key direction, fill, rim light, ambient colour |
+| Material | stone/metal/wood/cloth/skin; rough–glossy; weathering level |
+| Colour | 5–8 hex codes, checked against `assets/palette.json` and the mood in `docs/art-bible.md` section 4 (default Thủy Mặc: `docs/handbook/hand-painted-standard.md`) |
+| Identity features | things whose absence makes it "the wrong person" (face, crown, hairpin, motifs) |
+| Emotion | majestic, desolate, serene... |
 
-## Bước 1: khớp camera (headless)
+## Step 1: match the camera (headless)
 
-Dùng **cùng định dạng góc máy với `shots`**: `{ name, eye:[x,y,z], at:[x,y,z], fov }` (tọa độ thế giới game, Y lên, fov dọc, như mảng `VIEWS` trong `tools/perf/src/scenarios/thienkhuyet.ts`). Một khai báo dùng cho cả hai nơi: Blender (ảnh dựng) và trong game (`__game.freeCam`, chỉ chạy khi URL có `?debug=1`, luôn thêm `?mute=1`).
+Use the **same camera format as `shots`**: `{ name, eye:[x,y,z], at:[x,y,z], fov }` (game world coordinates, Y up, vertical fov). One declaration serves both places: Blender (the build image) and in game (`__game.freeCam`, only works when the URL has `?debug=1`; always add `?mute=1`).
 
-Chuyển sang Blender (glTF import: game `(x, y, z)` → Blender `(x, -z, y)`):
+Converting to Blender (glTF import maps game `(x, y, z)` → Blender `(x, -z, y)`):
 
 ```python
 import math, bpy
 from mathutils import Vector
 
-def game_to_bl(p):                    # (x,y,z) game → Blender
+def game_to_bl(p):                    # game (x,y,z) → Blender
     return Vector((p[0], -p[2], p[1]))
 
 def make_cam(eye, at, fov_deg, aspect_w=16, aspect_h=9):
     cam = bpy.data.cameras.new('cam')
-    cam.sensor_fit = 'VERTICAL'       # fov của game là fov DỌC
+    cam.sensor_fit = 'VERTICAL'       # the game's fov is VERTICAL
     cam.sensor_height = 24.0
     cam.lens = 12.0 / math.tan(math.radians(fov_deg) / 2)
     ob = bpy.data.objects.new('cam', cam)
@@ -56,46 +56,46 @@ def make_cam(eye, at, fov_deg, aspect_w=16, aspect_h=9):
     return ob
 ```
 
-Khung ảnh tham chiếu khác tỉ lệ 16:9 thì ghi rõ `--size` và cắt ảnh tham chiếu cùng tỉ lệ. Ảnh tham chiếu chỉ có góc nhìn chung (không có số): thử 3 ống kính (28/40/60 mm tương đương) rồi chọn khung có chủ thể chiếm % gần nhất; ghi lựa chọn vào bản phân tích.
+If the reference frame is not 16:9, state `--size` and crop the reference to the same ratio. If the reference gives only a general viewpoint (no numbers), try 3 lenses (28/40/60 mm equivalent) and pick the framing where the subject's frame % is closest; record the choice in the analysis.
 
-Ánh sáng/xuất ảnh dựng lại từ `tools/blender/thien_cong_preview.py` (Cycles CPU, ít mẫu, chạy không cần GPU). Chưa có script `refmatch` riêng: khi cần, thêm `tools/blender/refmatch.py` (nhận `--glb`, `--views <json>`, `--out`) và job tương ứng, đừng chép lệnh rời vào skill.
+Lighting and render setup: reuse `tools/blender/thien_cong_preview.py` (Cycles CPU, few samples, no GPU needed). There is no dedicated `refmatch` script: when needed, add `tools/blender/refmatch.py` (taking `--glb`, `--views <json>`, `--out`) and a matching job; do not paste loose commands into the skill.
 
-## Bước 2: chụp so sánh
+## Step 2: comparison captures
 
-Mỗi vòng ra **ba ảnh**:
+Each round produces **three images**:
 
-1. **Ảnh dựng** ở đúng góc máy (Blender), và **ảnh trong game** cùng góc (`pnpm shots <kịch bản> --out <thư mục tuyệt đối>`; thêm view vào kịch bản đã có hoặc kịch bản mới ở `tools/perf/src/scenarios/`, không viết script chụp rời). Ảnh Blender để lặp nhanh, ảnh game mới là bằng chứng cuối (sương, mood, bloom đổi cách đọc).
-2. **Ảnh ghép cạnh nhau**: tham chiếu | dựng | chồng viền (silhouette của hai ảnh trên nền khác màu). Ghép bằng numpy trong chính script bpy (Blender có sẵn numpy) hoặc Pillow nếu có.
-3. **Chỉ số silhouette** (nếu tham chiếu tách nền được): IoU hai mặt nạ. Đây chỉ để theo dõi xu hướng giữa các vòng, **không** là tiêu chí đạt; tiêu chí đạt là bảng chấm bên dưới.
+1. **The build image** at the exact camera (Blender), and the **in-game image** at the same camera (`pnpm shots <scenario> --out <absolute dir>`; add the view to an existing scenario such as `chrv4`/`asset`/`sbxdirect`, or a new one under `tools/perf/src/scenarios/`, never a loose capture script). The Blender image is for fast iteration; the in-game image is the final evidence (fog, mood and bloom change how it reads).
+2. **A side-by-side composite**: reference | build | outline overlay (silhouettes of the two on contrasting backgrounds). Compose with numpy inside the bpy script (Blender ships numpy) or Pillow if available.
+3. **Silhouette metric** (if the reference can be background-separated): IoU of the two masks. Only for tracking the trend between rounds, **not** a pass criterion; the pass criterion is the scoring table below.
 
-Ảnh dành cho người duyệt để ở artifact phiên, không commit (`docs/<hạng mục>/README.md` chỉ ghi ghi chú).
+Images for the human reviewer go to the session artifacts, not the repo (`docs/<topic>/README.md` holds notes only).
 
-## Bước 3: chấm và lập danh sách khoảng cách
+## Step 3: score and list the gaps
 
-Chấm từng mục **Match / Close / Miss**; đạt khi ≥ 8/10 mục Match hoặc Close và không có Miss ở mục 1–2.
+Score each item **Match / Close / Miss**; pass at ≥ 8/10 items Match or Close and no Miss in items 1–2.
 
-| # | Mục | Hỏi |
+| # | Item | Ask |
 | --- | --- | --- |
-| 1 | Camera/khung | cùng hướng, cùng góc, chủ thể chiếm % tương tự? |
-| 2 | Silhouette/tỉ lệ | khối lớn đúng chỗ, không thiếu/thừa khối so với ảnh? |
-| 3 | **Đọc được ở khoảng cách chơi** | từ 100–200 m (hoặc khoảng cách camera chơi thật) vẫn nhận ra đặc điểm chính (mặt, tay, mão)? |
-| 4 | Chiều sâu | có gờ, bậc, hõm; vát/trụ phá góc 90° ở nơi ảnh có? |
-| 5 | Mật độ chi tiết | cùng cỡ với ảnh (không trống, không rối)? |
-| 6 | Vật liệu | dải giá trị sáng–tối, nhám/bóng đúng loại? |
-| 7 | Màu | khớp bảng màu mood, không cháy trắng? |
-| 8 | Ánh sáng | hướng sáng chính, phần tối không đen kịt trừ khi ảnh vậy? |
-| 9 | Đặc điểm riêng | mọi mục "đặc điểm riêng" trong bản phân tích đều có? |
-| 10 | Ngân sách | tam giác/draw call/texture trong `assets/budgets.json`? |
+| 1 | Camera/frame | same direction, same angle, subject fills a similar %? |
+| 2 | Silhouette/proportions | major masses in the right place, nothing missing/extra versus the image? |
+| 3 | **Readable at play distance** | from 100–200 m (or the real play camera distance) are the main features (face, hands, crown) still recognisable? |
+| 4 | Depth | ridges, steps, recesses; chamfers/cylinders breaking 90° where the image has them? |
+| 5 | Detail density | the same scale as the image (not empty, not noisy)? |
+| 6 | Material | light–dark value range, rough/glossy right for the type? |
+| 7 | Colour | matches the mood palette, nothing blown to white? |
+| 8 | Lighting | key direction right, shadows not pitch black unless the image is? |
+| 9 | Identity features | every "identity feature" in the analysis is present? |
+| 10 | Budget | triangles/draw calls/texture within `assets/budgets.json`? |
 
-Mỗi Miss ghi **một** sửa cụ thể, tối đa 5 mục, xếp theo thứ tự mục ở trên (camera trước, vi mô sau).
+Each Miss gets **one** concrete fix, at most 5 items, in the order of the items above (camera first, micro last).
 
-**Tự rớt, sửa trước khi nộp**: camera nhìn nhầm mặt/hướng; chủ thể quá nhỏ trong khung; mảng phát sáng làm trắng cả thân (vật liệu phát sáng dùng chung); vật nối "lơ lửng" không dính bề mặt; lưới lộ khe hở giữa các ống rời.
+**Automatic fail, fix before submitting**: the camera looks at the wrong face/direction; the subject is too small in frame; an emissive part whitens the whole body (shared emissive material); a joining piece "floats" off the surface; the mesh shows gaps between loose tubes.
 
-## Kỹ thuật dựng khối hữu cơ không ghép primitive
+## Building organic forms without glued primitives
 
-(Chi tiết hơn ở `procedural-assets/references/modeling-tips.md`.)
+(More detail in `procedural-assets/references/modeling-tips.md`.)
 
-- Chi, ngón, đuôi, dải: **một lưới liền** quét dọc đường cong (Catmull-Rom hoặc Bezier) với bán kính đổi theo vị trí; đầu bằng nắp tròn kín hoặc mặt gãy có nhiễu. Không nối ống bằng cầu.
-- Mặt/đầu: khối sọ → hõm hốc mắt → gờ mày → sống mũi → môi bằng **vài phép dịch có nhiễu thấp tần** lên một cầu đủ mịn, đo ở góc nhìn xa chứ không phải cận cảnh.
-- Mỗi đặc điểm (mão, trâm, vòng) là mảnh riêng có tên, gắn lên bề mặt (không rơi về gốc tọa độ).
-- Mọi bộ sinh nhận seed; không commit asset sinh ra mà không kèm script + seed (quy tắc chung của `procedural-assets`).
+- Limbs, fingers, tails, ribbons: **one continuous mesh** swept along a curve (Catmull-Rom or Bezier) with radius varying along it; ends are closed round caps or a noisy broken face. Never join tubes with spheres.
+- Face/head: skull mass → eye-socket hollows → brow ridge → nose bridge → lips with **a few low-frequency noisy displacements** on a fine-enough sphere, judged from a far angle, not up close.
+- Each identity feature (crown, hairpin, ring) is its own named piece attached to the surface (not dropped to the origin).
+- Every generator takes a seed; never commit a generated asset without its script + seed (general rule of `procedural-assets`).
