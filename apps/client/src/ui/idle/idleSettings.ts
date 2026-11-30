@@ -15,9 +15,11 @@ export interface IdleSettings {
   fpsCap: FpsCap;
   powerSaver: PowerSaver;
   dots: DotPrefs;
+  /** Cut-in tuyệt chiêu (đầy đủ lần đầu mỗi trận và ở Ải Chủ, gọn sau đó); tắt = không hiện. */
+  cutin: boolean;
 }
 
-export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true } };
+export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true };
 export const FPS_CAPS: readonly FpsCap[] = [0, 60, 30];
 export const POWER_SAVERS: readonly PowerSaver[] = ['off', 'auto', 'on'];
 const KEY = 'dtl.idle.settings';
@@ -39,6 +41,7 @@ export function parseSettings(raw: string | null): IdleSettings {
     fpsCap: (FPS_CAPS as readonly unknown[]).includes(o.fpsCap) ? (o.fpsCap as FpsCap) : DEFAULT_SETTINGS.fpsCap,
     powerSaver: (POWER_SAVERS as readonly unknown[]).includes(o.powerSaver) ? (o.powerSaver as PowerSaver) : DEFAULT_SETTINGS.powerSaver,
     dots: { km: b(d.km, true), forge: b(d.forge, true), boss: b(d.boss, true) },
+    cutin: b(o.cutin, true),
   };
 }
 

@@ -698,3 +698,85 @@
 .idle-pathcard > small {
   color: var(--u-tm-ink-dim);
 }
+
+/* Cut-in tuyệt chiêu (game/idle/cutin.ts): bản đầy đủ = tranh ngang trượt vào từ trái; bản gọn = ấn triện mực viền kim tuyến. Không nhận chuột, không che thanh máu. */
+.idle-ov-cutin {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  pointer-events: none;
+  opacity: 0;
+  --cutin-sec: 1.8s;
+}
+.idle-ov-cutin.on {
+  animation: idle-cutin-in var(--cutin-sec) ease-out both;
+}
+.idle-ov-cutin img {
+  display: block;
+  width: min(86%, 1100px);
+  margin: 0 auto;
+  border-top: 2px solid var(--u-tm-gold);
+  border-bottom: 2px solid var(--u-tm-gold);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--u-tm-ink) 40%, transparent);
+}
+.idle-ov-cutin b {
+  display: block;
+  text-align: center;
+  font-family: var(--u-p-font-serif, serif);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: var(--u-tm-ink);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--u-tm-paper) 95%, transparent), 0 2px 2px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
+}
+.idle-ov-cutin[data-m='full'] b {
+  margin-top: -2.4em;
+  font-size: 38px;
+  text-align: right;
+  padding-right: 9%;
+}
+.idle-ov-cutin[data-m='compact'] {
+  top: 24%;
+}
+.idle-ov-cutin[data-m='compact'] b {
+  width: max-content;
+  margin: 0 auto;
+  padding: 6px 22px;
+  font-size: 26px;
+  background: color-mix(in srgb, var(--u-tm-paper) 88%, transparent);
+  border: 2px solid var(--u-tm-ink);
+  outline: 1px solid var(--u-tm-gold);
+  outline-offset: 2px;
+}
+@keyframes idle-cutin-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
+  14% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(2%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-ov-cutin.on {
+    animation: idle-cutin-fade var(--cutin-sec) linear both;
+  }
+  @keyframes idle-cutin-fade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    20%,
+    80% {
+      opacity: 1;
+    }
+  }
+}
