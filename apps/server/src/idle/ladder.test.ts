@@ -26,36 +26,48 @@ let rid = 1;
 const send = (svc: IdleService, id: number, t: string, p: Record<string, unknown>) => svc.handle(id, parseIdleMsg(t, { reqId: rid++, ...p })!);
 
 describe('Mốc Thưởng', () => {
-  it('khóa tới khi đạt; nhận một lần; thưởng + vé; ledger', () => {
+  it('khóa tới khi đạt; nhận một lần; thưởng không Tu Vi + vé; ledger', () => {
     const { svc, store, patch } = memSvc();
     svc.join(1);
-    expect(view(svc, 1).milestones.ai_nk_1).toEqual({ t10: 'locked', t20: 'locked', boss: 'locked' });
-    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 't10' }).res).toMatchObject({ ok: false, err: 'not_reached' });
+    expect(view(svc, 1).stageMilestones.ai_nk_1).toEqual([]);
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }).res).toMatchObject({ ok: false, err: 'ms_unreached' });
     patch(1, (st) => (st.best.ai_nk_1 = 10));
-    expect(view(svc, 1).milestones.ai_nk_1!.t10).toBe('ready');
-    expect(view(svc, 1).badges.milestone).toBe(1);
-    const r = send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 't10' });
+    expect(view(svc, 1).badges.milestone).toBe(2); // T5 và T10
+    const r = send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 });
     expect(r.res?.ok).toBe(true);
     expect(r.res?.reward?.tickets).toBe(1);
     expect(r.res?.reward?.linhThach).toBeGreaterThan(0);
+    expect(r.res?.reward?.tuVi).toBe(0);
     const v = view(svc, 1);
-    expect(v.milestones.ai_nk_1!.t10).toBe('claimed');
+    expect(v.stageMilestones.ai_nk_1).toEqual([10]);
     expect(v.tickets).toBe(1);
-    expect(v.badges.milestone).toBe(0);
-    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 't10' }).res).toMatchObject({ ok: false, err: 'claimed' });
+    expect(v.badges.milestone).toBe(1);
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }).res).toMatchObject({ ok: false, err: 'ms_claimed' });
     expect(store.ledger.filter((l) => l.kind === 'milestone')).toHaveLength(1);
     expect(store.ledger.find((l) => l.kind === 'milestone')!.delta.ticket).toBe(1);
   });
 
-  it('mốc Ải Chủ cần hạ Ải Chủ cuối; Ải chưa mở không nhận được', () => {
+  it('mốc Ải Chủ (tier 0) cần hạ Ải Chủ cuối, thêm mảnh; tier/stage sai bị từ chối', () => {
     const { svc, patch } = memSvc();
     svc.join(1);
     patch(1, (st) => (st.bossDone = ['ac_nk_1']));
-    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 'boss' }).res).toMatchObject({ err: 'not_reached' });
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 0 }).res).toMatchObject({ err: 'ms_unreached' });
     patch(1, (st) => (st.bossDone = ['ac_nk_1', 'ac_nk_1_b']));
-    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 'boss' }).res?.reward?.tickets).toBe(3);
-    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_9', kind: 't10' }).res?.ok).toBe(false);
-    expect(parseIdleMsg(IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', kind: 'x' })).toBeNull();
+    const r = send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 0 });
+    expect(r.res?.reward?.tickets).toBe(3);
+    expect(Object.values(r.res?.reward?.shards ?? {}).reduce((a, c) => a + c, 0)).toBeGreaterThanOrEqual(1);
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 7 }).res).toMatchObject({ err: 'ms_bad' });
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'khong_co', tier: 5 }).res).toMatchObject({ err: 'ms_bad' });
+    expect(send(svc, 1, IDLE_C.MILESTONE, { stage: 'ai_nk_3', tier: 5 }).res).toMatchObject({ err: 'locked' });
+    expect(parseIdleMsg(IDLE_C.MILESTONE, { reqId: 1, stage: 'ai_nk_1', tier: 21 })).toBeNull();
+  });
+
+  it('view có bossLc cho mọi Ải Chủ', () => {
+    const { svc } = memSvc();
+    svc.join(1);
+    const lc = view(svc, 1).bossLc;
+    expect(lc.ac_nk_1).toBeGreaterThan(0);
+    expect(lc.ac_nk_1_b).toBeGreaterThan(lc.ac_nk_1!);
   });
 });
 
@@ -81,12 +93,12 @@ describe('Tự Đẩy Tầng', () => {
   it('bật mặc định; tắt/bật qua idle.auto; không đổi thì không commit', () => {
     const { svc, store } = memSvc();
     svc.join(1);
-    expect(view(svc, 1).auto).toEqual({ push: true, w: 0, l: 0 });
-    expect(send(svc, 1, IDLE_C.AUTO, { push: true }).res?.ok).toBe(true);
+    expect(view(svc, 1).autoPush).toBe(true);
+    expect(send(svc, 1, IDLE_C.AUTO, { on: true }).res?.ok).toBe(true);
     expect(store.states.get(1)!.seq).toBe(0);
-    send(svc, 1, IDLE_C.AUTO, { push: false });
-    expect(view(svc, 1).auto.push).toBe(false);
-    expect(parseIdleMsg(IDLE_C.AUTO, { reqId: 1, push: 1 })).toBeNull();
+    send(svc, 1, IDLE_C.AUTO, { on: false });
+    expect(view(svc, 1).autoPush).toBe(false);
+    expect(parseIdleMsg(IDLE_C.AUTO, { reqId: 1, on: 1 })).toBeNull();
   });
 
   it(`thắng ${AUTO_PUSH_WINS} liên tiếp → lên Tầng (tối đa best+1); tắt thì giữ Tầng`, () => {
@@ -164,18 +176,40 @@ describe('Lưu SQLite và đối soát sổ cái', () => {
     svc.join(id);
     applyIdleDelta(sqlite, id, { stageBest: { ai_nk_1: 10 }, bossClears: ['ac_nk_1'] }, 'test', 'test:seed');
     svc.reload(id);
-    expect(send(svc, id, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 't10' }).res?.ok).toBe(true);
+    expect(send(svc, id, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }).res?.ok).toBe(true);
     expect(send(svc, id, IDLE_C.SCAN, { boss: 'ac_nk_1' }).res?.ok).toBe(true);
-    send(svc, id, IDLE_C.AUTO, { push: false });
+    send(svc, id, IDLE_C.AUTO, { on: false });
     t += 1000;
     svc.leave(id);
     const st = store.load(id)!;
-    expect(st.claimed).toEqual(['ai_nk_1:t10']);
+    expect(st.claimed).toEqual(['ai_nk_1:10']);
     expect(st.tickets ?? 0).toBe(0);
     expect(st.auto?.push).toBe(false);
     const j = svc.join(id).state;
-    expect(j.claimed).toEqual(['ai_nk_1:t10']);
-    expect(send(svc, id, IDLE_C.MILESTONE, { stage: 'ai_nk_1', kind: 't10' }).res).toMatchObject({ err: 'claimed' });
+    expect(j.claimed).toEqual(['ai_nk_1:10']);
+    expect(send(svc, id, IDLE_C.MILESTONE, { stage: 'ai_nk_1', tier: 10 }).res).toMatchObject({ err: 'ms_claimed' });
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
+  });
+});
+
+describe('idle.km count', () => {
+  it('nâng nhiều cấp một lệnh trong một commit, dừng khi hết tiền/trần; count ngoài miền bị từ chối', () => {
+    const { svc, store, patch } = memSvc();
+    svc.join(1);
+    patch(1, (st) => (st.linhThach = 100_000));
+    const seq0 = store.states.get(1)!.seq;
+    const r = send(svc, 1, IDLE_C.KM, { line: 'cong', count: 5 });
+    expect(r.res).toMatchObject({ ok: true, levels: 5 });
+    expect(view(svc, 1).km.cong).toBe(5);
+    expect(store.states.get(1)!.seq).toBe(seq0 + 1);
+    expect(store.ledger.at(-1)!.delta.kmLevels).toBe(5);
+    patch(1, (st) => (st.linhThach = 300));
+    const part = send(svc, 1, IDLE_C.KM, { line: 'cong', count: 100 });
+    expect(part.res?.ok).toBe(true);
+    expect(part.res!.levels!).toBeLessThan(100);
+    expect(send(svc, 1, IDLE_C.KM, { line: 'cong', count: 50 }).res).toMatchObject({ ok: false, err: 'linh_thach' });
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong', count: 0 })).toBeNull();
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong', count: 101 })).toBeNull();
+    expect(parseIdleMsg(IDLE_C.KM, { reqId: 1, line: 'cong' })).toMatchObject({ count: 1 });
   });
 });
