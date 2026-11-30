@@ -43,6 +43,8 @@ export type IdleTab = LegacyTab;
 const LabOverlay = lazy(() => import('./LabOverlay').then((m) => ({ default: m.LabOverlay })));
 
 type Page = 'home' | ShellTab | 'stage' | 'settings';
+/** Thời lượng chuyển cảnh đóng trang; khớp `idle-brush-out` ở shell.css. */
+const PAGE_OUT_MS = 180;
 const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'thi', shop: 'bao' } as const;
 
 /**
@@ -93,6 +95,24 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   const active: ShellTab = page === 'home' || page === 'stage' || page === 'settings' ? 'trial' : page;
   const open = page !== 'home';
   const close = () => setPage('home');
+  // Đóng trang có chuyển cảnh (rubric 16): giữ trang vừa đóng thêm PAGE_OUT_MS để nét cọ rút về dock. Trong lúc đó trang không nhận
+  // chuột/tiêu điểm (`inert`), còn HUD trận, camera và tiêu điểm đã trở về ngay (các effect bên dưới chỉ theo `open`).
+  const [leaving, setLeaving] = useState<Page | null>(null);
+  // Tính NGAY trong lúc render (không qua effect): nếu chờ effect thì có một khung trang bị gỡ rồi mới hiện lại, nháy.
+  const [lastPage, setLastPage] = useState<Page>(page);
+  if (page !== lastPage) {
+    setLastPage(page);
+    const animate = page === 'home' && lastPage !== 'home' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setLeaving(animate ? lastPage : null);
+  }
+  useEffect(() => {
+    if (leaving === null) return;
+    const id = window.setTimeout(() => setLeaving(null), PAGE_OUT_MS);
+    return () => window.clearTimeout(id);
+  }, [leaving]);
+  /** Trang đang vẽ: trang mở, hoặc trang vừa đóng trong lúc chuyển cảnh. */
+  const shown: Page = open ? page : (leaving ?? 'home');
+  const out = !open && leaving !== null;
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPage('home');
@@ -184,16 +204,16 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         </span>
       </header>
       {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} onOpenLab={labOk ? () => setLab(true) : undefined} />}
-      {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
-      {open && (
-        <section ref={pageRef} className="idle-page" tabIndex={-1} aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
+      {(open || out) && <div className={out ? 'idle-scrim is-leaving' : 'idle-scrim'} onClick={close} aria-hidden="true" />}
+      {(open || out) && (
+        <section ref={pageRef} className={out ? 'idle-page is-leaving' : 'idle-page'} tabIndex={-1} aria-label={title[shown] ?? ''} data-testid={'idle-page-' + shown} inert={out || undefined}>
           <div className="idle-page-h">
-            <b>{title[page]}</b>
+            <b>{title[shown]}</b>
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
           </div>
           {/* key theo trang: đổi tab thì ruột trang dựng lại để chuyển cảnh `idle-rise-in` chạy lại (khung giữ nguyên) */}
-          <div className="idle-body" key={page}>
-            {page === 'cultivate' && (
+          <div className="idle-body" key={shown}>
+            {shown === 'cultivate' && (
               <CultivateScreen
                 api={api}
                 initial={sub === 'build' ? 'gear' : 'km'}
@@ -203,7 +223,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
                 }}
               />
             )}
-            {page === 'challenge' && (
+            {shown === 'challenge' && (
               <ChallengeScreen
                 api={api}
                 goStage={(id) => {
@@ -212,7 +232,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
                 }}
               />
             )}
-            {page === 'forge' && (
+            {shown === 'forge' && (
               <ForgeScreen
                 api={api}
                 onGoStage={(id) => {
@@ -221,9 +241,9 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
                 }}
               />
             )}
-            {page === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
-            {page === 'shop' && <ShopScreen api={api} />}
-            {page === 'settings' && (
+            {shown === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
+            {shown === 'shop' && <ShopScreen api={api} />}
+            {shown === 'settings' && (
               <SettingsScreen
                 api={api}
                 onOpenLab={
