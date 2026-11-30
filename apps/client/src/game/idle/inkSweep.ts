@@ -63,7 +63,9 @@ export function paintSweep(ctx: CanvasRenderingContext2D, w: number, h: number, 
   ctx.clearRect(0, 0, w, h);
   const k = h / SWEEP_H;
   const pts = sweepPath(w, h);
+  // Hai lượt: thân khô (sợi thưa, đứt nhiều) rồi lõi đẫm mực hẹp hơn, để giữa nét đen sâu còn hai mép vẫn xơ giấy.
   dryStroke(ctx, pts, { w: MAIN_W * k, color: THUYMAC.ink, alpha: 0.9, seed: 4101, dry: 0.5 });
+  dryStroke(ctx, pts, { w: MAIN_W * 0.58 * k, color: THUYMAC.ink, alpha: 1, seed: 4103, dry: 0.18, hairs: Math.round(MAIN_W * 0.9) });
   dryStroke(ctx, pts.map(([x, y]): Pt => [x, y + MAIN_W * k * 0.62]), { w: ACCENT_W * k, color: hex(accent), alpha: 0.85, seed: 4102, dry: 0.55 });
   // Giọt văng theo hướng nét ở một phần ba cuối (tất định).
   let s = 97;
