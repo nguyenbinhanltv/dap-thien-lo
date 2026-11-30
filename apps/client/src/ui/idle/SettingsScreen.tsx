@@ -61,7 +61,7 @@ function Volume({ k }: { k: VolumeKey }) {
  * giới hạn FPS), Tiết kiệm pin (Tắt/Tự/Bật), Chấm Báo (bật/tắt từng loại), Kết nối. `fpsCap`/`powerSaver` lưu ở `idleSettings.ts`; sân khấu đọc để áp dụng.
  * Chưa làm (cần hàm ngoài vùng UI): "Tắt tiếng khi tab nền" (audio.ts chưa có tạm lặng không lưu), xóa dữ liệu/sao lưu (server chưa có tin).
  */
-export function SettingsScreen({ api }: { api: IdleApi }) {
+export function SettingsScreen({ api, onOpenLab }: { api: IdleApi; onOpenLab?: () => void }) {
   const s = useSyncExternalStore(subscribeIdleSettings, getIdleSettings);
   const quality = useUI((u) => u.quality);
   const link = useSyncExternalStore(api.link?.subscribe ?? (() => () => undefined), () => api.link?.status() ?? (api.remote ? 'ok' : 'local'));
@@ -113,6 +113,16 @@ export function SettingsScreen({ api }: { api: IdleApi }) {
           </Row>
         ))}
       </Group>
+
+      {onOpenLab && (
+        <Group title={I('set.more')}>
+          <Row label={term('trialHall')} hint={I('lab.hint')}>
+            <BrushButton variant="gold" size="s" icon="sword" onClick={onOpenLab} data-testid="idle-lab-enter-set">
+              {I('lab.enter')}
+            </BrushButton>
+          </Row>
+        </Group>
+      )}
 
       <Group title={I('set.net')}>
         <Row label={I('set.net.status')}>
