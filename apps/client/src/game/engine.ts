@@ -751,7 +751,7 @@ export class Game {
     this.post = new PostPipeline(this.renderer, this.scene, this.camera, q);
     this.vfx = new Vfx(this.scene);
     void loadForgeTextures(this.renderer);
-    if (FLAGS.roomV2) void loadSbxBackdrops(this.renderer);
+    void loadSbxBackdrops(this.renderer);
     installSpriteKtx2(this.renderer);
     if (this.iso) this.scene.add(this.iso.ring, this.iso.destMark);
     this.vfx.camera = this.camera;

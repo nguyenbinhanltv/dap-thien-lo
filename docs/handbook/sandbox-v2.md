@@ -6,7 +6,7 @@
 
 | Hạng mục | Trạng thái |
 | --- | --- |
-| Cờ `?room`, `?labui` | **30/11:** `roomV2` mặc định **bật** (`?room=v1` lùi Diễn Võ Trường cũ); bảng Lab v2 luôn bật (nhánh `labuiV2` đã gỡ, `DebugPanel.tsx` không còn được gắn); `?loco=v2`, `?skills=v2` đã gỡ khỏi `readFlags` (không có chỗ dùng) |
+| Cờ `?room`, `?labui` | **30/11:** `roomV2` mặc định **bật** (`?room=v1` đã bỏ ở D5, 01/12); bảng Lab v2 luôn bật (nhánh `labuiV2` đã gỡ, `DebugPanel.tsx` không còn được gắn); `?loco=v2`, `?skills=v2` đã gỡ khỏi `readFlags` (không có chỗ dùng) |
 | Quy chuẩn asset vẽ tay + `pnpm sbx:check` | xong (`docs/handbook/hand-painted-standard.md`) |
 | Khung bộ chiêu mở rộng | khung (`docs/handbook/skill-design.md`) |
 | M3 map: layout + collider + hình (`?room=v2`, level `dien_vo_v2`, vào bằng `/gm dvt v2`) | **xong PR1–PR2** (#966, #967); chưa đổi mặc định (cổng G3 người dùng duyệt) |

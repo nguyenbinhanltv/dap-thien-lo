@@ -5,7 +5,7 @@ description: "Run Đạp Thiên Lộ locally (Colyseus server + Vite client) on 
 
 # Playtest and load test
 
-Current state (2026-12): `pnpm dev` opens the **idle game** directly (`?game=old` enters the Sandbox / old game; shots and bench scripts add `game=old` themselves). The Sandbox "Đài Thí Luyện" (`dien_vo_v2`) is the default Sandbox room (`?room=v1` falls back to the old Diễn Võ Trường); it admits only test/GM accounts, and `?dvt=<key>` lets several people or bots share a room. Default style is Thủy Mặc; `?style=goc` is the unstyled original, `?style=dahoa` the painted night look. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
+Current state (2026-12): `pnpm dev` opens the **idle game** directly (`?game=sandbox` enters the Sandbox / old game; shots and bench scripts add `game=old` themselves). The Sandbox "Đài Thí Luyện" (`dien_vo_v2`) is the default Sandbox room (`?room=v1` falls back to the old Diễn Võ Trường); it admits only test/GM accounts, and `?dvt=<key>` lets several people or bots share a room. Default style is Thủy Mặc; `?style=goc` is the unstyled original, `?style=dahoa` the painted night look. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
 
 ## Always mute
 
