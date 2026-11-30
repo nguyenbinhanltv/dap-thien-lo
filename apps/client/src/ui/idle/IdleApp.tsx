@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { realmName } from '@dtl/content';
-import { Tabs } from '../u2';
 import {
-  BrushButton,
   BrushTabBar,
   CurrencyPill,
   InkIconButton,
@@ -19,15 +17,16 @@ import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
 import { Harvest } from './Harvest';
 import { IDLE_STAGES, type HarvestReport } from './model';
-import { BuildScreen } from './BuildScreen';
+import { CultivateScreen } from './CultivateScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
 import { LinkBanner } from './LinkBanner';
+import { HomeSide } from './HomeHud';
 import { PathPicker, isFreshChar } from './PathPicker';
 import { StageScreen } from './StageScreen';
-import { UpgradeScreen } from './UpgradeScreen';
 import { TowerPanel } from './tower/TowerPanel';
 import { ArenaScreen } from './arena/ArenaScreen';
+import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
 import '../u2/tm/tm.css';
@@ -49,7 +48,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
   const v = useIdleView(api);
   const init = useMemo(() => fromLegacyTab(initialTab), [initialTab]);
   const [page, setPage] = useState<Page>(init.page ?? init.tab);
-  const [sub, setSub] = useState<'up' | 'build'>(init.sub ?? 'up');
+  const sub = init.sub ?? 'up';
   const [report, setReport] = useState<HarvestReport | null>(null);
   useEffect(() => {
     if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
@@ -88,6 +87,24 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+
+  // Báo cho sân khấu vùng cột trang che (camera dời tâm nhìn; hợp đồng ở stageProbe.ts / u3-proto.md mục 4). ≤ 700 px: không che giữa.
+  const pageRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const apply = () => {
+      const el = pageRef.current;
+      if (!el || window.innerWidth <= 700) return setStageInset(null);
+      const r = el.getBoundingClientRect();
+      setStageInset({ left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) });
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => {
+      window.removeEventListener('resize', apply);
+      setStageInset(null);
+    };
+  }, [open, page]);
 
   const goTab = (id: string) => {
     if (id === 'trial') return setPage('home');
@@ -131,44 +148,24 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
           {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
         </span>
       </header>
-      {page === 'home' && (
-        <div className="idle-home-pick">
-          <BrushButton icon="thi" onClick={() => setPage('stage')}>
-            {I('pick.stage')}
-          </BrushButton>
-        </div>
-      )}
+      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}
       {open && <div className="idle-scrim" onClick={close} aria-hidden="true" />}
       {open && (
-        <section className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
+        <section ref={pageRef} className="idle-page" aria-label={title[page] ?? ''} data-testid={'idle-page-' + page}>
           <div className="idle-page-h">
             <b>{title[page]}</b>
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
           </div>
           <div className="idle-body">
             {page === 'cultivate' && (
-              <>
-                <Tabs
-                  label={term('cultivate')}
-                  value={sub}
-                  onChange={(id) => setSub(id as 'up' | 'build')}
-                  tabs={[
-                    { id: 'up', label: I('tab.upgrade') },
-                    { id: 'build', label: I('tab.build') },
-                  ]}
-                />
-                {sub === 'up' ? (
-                  <UpgradeScreen
-                    api={api}
-                    goStage={(id) => {
-                      setFocusStage(id);
-                      setPage('stage');
-                    }}
-                  />
-                ) : (
-                  <BuildScreen api={api} />
-                )}
-              </>
+              <CultivateScreen
+                api={api}
+                initial={sub === 'build' ? 'gear' : 'km'}
+                goStage={(id) => {
+                  setFocusStage(id);
+                  setPage('stage');
+                }}
+              />
             )}
             {page === 'challenge' && (
               <>
@@ -189,7 +186,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'upgrade', claim = true 
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
-      <BattleHud api={api} />
+      <BattleHud api={api} variant="home" />
       {report && (
         <Harvest
           report={report}

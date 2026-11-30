@@ -79,7 +79,8 @@
 .tm-brush:active:not(:disabled):not(.is-lock) { transform: translateY(1px); filter: brightness(0.94); }
 .tm-brush:focus-visible { outline: none; }
 .tm-brush-text.is-sel { background: var(--u-tm-gold); color: var(--u-tm-ink); clip-path: var(--tm-edge); }
-.tm-brush.is-sel:not(.tm-brush-text) { background: linear-gradient(110deg, var(--u-tm-ink) 0 30%, var(--u-tm-paper) 30% 70%, var(--u-tm-ink) 70%); color: var(--u-tm-ink); }
+.tm-brush.is-sel:not(.tm-brush-text) { background: linear-gradient(110deg, var(--u-tm-ink) 0 7%, var(--u-tm-paper) 7% 93%, var(--u-tm-ink) 93%); color: var(--u-tm-ink); }
+.tm-brush.is-sel:not(.tm-brush-text) .tm-brush-ico { background: var(--u-tm-ink); color: var(--u-tm-paper); }
 .tm-brush.is-lock,
 .tm-brush:disabled { opacity: 0.45; cursor: not-allowed; }
 .tm-brush.is-lock { cursor: help; }
@@ -111,7 +112,7 @@
 .tm-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--u-tm-ink); transition: width 0.25s; }
 .tm-bar-gold > i { background: var(--u-tm-gold); }
 .tm-bar-jade > i { background: var(--u-tm-jade); }
-.tm-bar > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 10px/1 var(--u-font-body); color: var(--u-tm-paper); mix-blend-mode: difference; }
+.tm-bar > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 10px/1 var(--u-font-body); color: var(--u-tm-paper); text-shadow: 0 0 2px var(--u-tm-ink), 0 0 3px var(--u-tm-ink); }
 .tm-wave { display: flex; gap: 3px; width: 100%; min-width: 120px; }
 .tm-wave > i {
   flex: 1;

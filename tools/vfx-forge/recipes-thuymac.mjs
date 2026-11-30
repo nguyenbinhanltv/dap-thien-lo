@@ -44,13 +44,13 @@ export function inkUnder(o = {}) {
  * Loang mực dưới đất: sprite Codex `tm_bloom` (loang có viền sậm, mép giấy rách) nằm phẳng trên đất. `r` = nửa cạnh ô (m; nội dung chiếm ~60%).
  * Nhận `fit: 'area'` (r tỉ lệ theo bán kính vùng). `yaw` xoay quanh trục đứng để các vết không giống hệt nhau.
  */
-export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.05, 0], r = 2, tone = 'body', alpha = 0.7, fit, yaw } = {}) {
+export function inkBloom({ t = 0, dur = 0.9, at = 'target', offset = [0, 0.3, 0], r = 2, tone = 'body', alpha = 0.7, fit, yaw } = {}) {
   const seed = nextSeed();
   return { type: 'mesh', shape: 'sprite', sprite: 'tm_bloom', billboard: false, t, dur, at, offset, rot: [-90, 0, yaw ?? (seed * 53) % 360], scale: r2(r * 1.2), scaleTo: r2(r * 1.5), sweep: 0, erodeFrom: 0.45, ragged: 0.6, tone, alpha, tier: 0, seed, ...(fit ? { fit } : {}) };
 }
 
 /** Sprite Codex đặt phẳng trên đất (vòng giấy xé `tm_tear`, loang...). */
-export function groundSprite(sprite, { t = 0, dur = 0.8, at = 'target', offset = [0, 0.06, 0], size = 3, tone = 'body', alpha = 0.8, yaw, erodeFrom = 0.4, fit } = {}) {
+export function groundSprite(sprite, { t = 0, dur = 0.8, at = 'target', offset = [0, 0.3, 0], size = 3, tone = 'body', alpha = 0.8, yaw, erodeFrom = 0.4, fit } = {}) {
   const seed = nextSeed();
   return { type: 'mesh', shape: 'sprite', sprite, billboard: false, t, dur, at, offset, rot: [-90, 0, yaw ?? (seed * 53) % 360], scale: r2(size / 2), sweep: 0, erodeFrom, ragged: 0.5, tone, alpha, tier: 0, seed, ...(fit ? { fit } : {}) };
 }
@@ -92,6 +92,6 @@ export function brushTriplet({ tex, rev, arc = true, at = 'ahead', offset = [0, 
     coreFlash({ at: hit.at, offset: hit.offset }),
     splatter({ at: hit.at, offset: hit.offset }),
     goldFleck({ at: hit.at, offset: hit.offset }),
-    inkBloom({ t: 0.16, at: hit.at, offset: [hit.offset[0], 0.05, hit.offset[2]], r: scale * 0.35 }),
+    inkBloom({ t: 0.16, at: hit.at, offset: [hit.offset[0], 0.05, hit.offset[2]], r: scale * 0.3, alpha: 0.38 }),
   ];
 }

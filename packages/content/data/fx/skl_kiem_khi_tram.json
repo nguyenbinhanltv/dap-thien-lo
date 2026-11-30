@@ -263,13 +263,13 @@
         0,
         292
       ],
-      "scale": 2.94,
-      "scaleTo": 3.68,
+      "scale": 2.52,
+      "scaleTo": 3.15,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.7,
+      "alpha": 0.38,
       "tier": 0,
       "seed": 1004
     }

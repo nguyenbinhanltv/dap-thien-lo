@@ -211,7 +211,7 @@
       "at": "target",
       "offset": [
         0,
-        0.05,
+        0.3,
         0
       ],
       "rot": [
@@ -219,13 +219,13 @@
         0,
         292
       ],
-      "scale": 1.56,
-      "scaleTo": 1.95,
+      "scale": 1.44,
+      "scaleTo": 1.8,
       "sweep": 0,
       "erodeFrom": 0.45,
       "ragged": 0.6,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.4,
       "tier": 0,
       "seed": 1004
     }
