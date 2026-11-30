@@ -480,6 +480,11 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
       return memo('brush', () => brushGeometry(0));
     case 'brush_arc':
       return memo('brush_arc', () => brushGeometry(120));
+    case 'sh_arc':
+    case 'sh_ring':
+      return QUAD_XZ;
+    case 'sh_bolt':
+      return QUAD_XY;
     case 'flip':
       return QUAD_XY;
     case 'sprite':
@@ -490,11 +495,14 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
 }
 
 /** Kiểu material của một hình (theo lớp). */
-export function shapeKind(s: ShapeKey): 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
+export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
   if (s === 'card') return 'card';
   if (s === 'sprite') return 'sprite';
   if (s === 'flip') return 'flip';
   if (s === 'brush' || s === 'brush_arc') return 'brush';
+  if (s === 'sh_arc') return 'shArc';
+  if (s === 'sh_ring') return 'shRing';
+  if (s === 'sh_bolt') return 'shBolt';
   if (FX_TOON_SHAPES.has(s)) return 'toon';
   if (
     s.startsWith('blade_') ||

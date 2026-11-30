@@ -26,9 +26,13 @@ describe('VFX Cổ Thần', () => {
     }
   });
 
-  it('chiêu của tư thế (mượn hình chiêu nền) không có timeline; chiêu lướt Cự Bộ Xung có timeline riêng kích theo S.FX (Họa Pháp Lô 2)', () => {
-    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && (x.stanceOf || x.kind === 'dash') && x.id !== 'skl_cu_bo_xung'))
+  it('chiêu của tư thế (mượn hình chiêu nền) không có timeline, trừ Hình Chấn (Thủy Mặc 30/11: timeline riêng, không `replaces`); chiêu lướt Cự Bộ Xung có timeline riêng kích theo S.FX (Họa Pháp Lô 2)', () => {
+    for (const s of METHOD_SKILLS.filter((x) => x.method === METHOD && (x.stanceOf || x.kind === 'dash') && x.id !== 'skl_cu_bo_xung' && x.id !== 'skl_hinh_chan'))
       expect(FX_TIMELINE.has(s.id), s.id).toBe(false);
+    const chan = FX_TIMELINE.get('skl_hinh_chan')!;
+    expect(chan.replaces ?? []).toEqual([]);
+    expect(validateFxTimeline(chan, (x) => SKILL.has(x))).toEqual([]);
+    expect(fxDrawCount(fxEventsFor(chan, -1))).toBeLessThanOrEqual(12);
     const dash = FX_TIMELINE.get('skl_cu_bo_xung')!;
     expect([dash.trigger, dash.fxKind, dash.method]).toEqual(['fx', 'dash', METHOD]);
   });

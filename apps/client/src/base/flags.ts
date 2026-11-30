@@ -137,6 +137,8 @@ interface Flags {
   idleMock: boolean;
   /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): MẶC ĐỊNH BẬT (30/11) khi style = thuymac; `?tmActor=1` về kiểu tô 2 bậc cũ. */
   tmActor2: boolean;
+  /** `?fxsh=1`: pilot VFX shader-first (render/vfx/shaderFx.ts): 3 chiêu dùng timeline `<id>__sh` thay timeline sprite; mặc định tắt. */
+  fxsh: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -162,6 +164,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   loco: { scope: 'test', doc: '=v2: máy trạng thái di chuyển v4 mới (start/stop/pivot/8 hướng/nhảy 4 pha); khung M0, mặc định tắt' },
   skills: { scope: 'test', doc: '=v2: bộ chiêu mở rộng (docs/handbook/skill-design.md); khung M0, mặc định tắt' },
   tmActor: { scope: 'test', doc: '=1: về kiểu tô quái 2 bậc cũ; mặc định (không đặt) = quái "thú khói mực" (thang mực 4 bậc, viền cọ khô, chân tan loang, vào/chết kiểu tan mực; render/style/thuymac/actorInk.ts); chỉ có tác dụng với Thủy Mặc; mặc định tắt' },
+  fxsh: { scope: 'test', doc: '=1: pilot VFX shader-first (hình sinh bằng SDF + fbm/domain-warp trong TSL, không sprite vẽ tay) cho Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích; mặc định tắt; render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =old: ép về game cũ (QA). Mặc định theo VITE_DEFAULT_GAME: bản pnpm build = idle (apps/client/.env.production), dev = tắt, game cũ vẫn chạy' },
   labui: { scope: 'test', doc: '=v2: UI công cụ Sandbox mới thay bảng F3 cũ; khung M0, mặc định tắt' },
@@ -257,6 +260,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     gameIdle: (q.get('game') ?? defaultGame) === 'idle',
     idleMock: q.get('idle') === 'mock',
     tmActor2: q.get('tmActor') !== '1' && style === 'thuymac',
+    fxsh: q.get('fxsh') === '1',
     style,
     thuymac: style === 'thuymac',
     painted: ['painted', 'dahoa', 'thuymac'].includes(style ?? ''),

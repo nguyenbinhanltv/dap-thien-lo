@@ -1,0 +1,161 @@
+import * as THREE from 'three/webgpu';
+import { atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { hash21, vnoise, type FxUniforms, type N } from './common';
+
+/**
+ * VFX shader-first (pilot `?fxsh=1`, tháng 11/2026): hình chiêu do FRAGMENT sinh bằng SDF + nhiễu fbm / domain-warp + tan theo ngưỡng,
+ * không dùng sprite vẽ tay (kỹ thuật: gokayfem/glsl-studies, MIT; KHÔNG raymarch). Mesh chỉ là tấm vuông, `uv` 0..1 → `P` ∈ [-1, 1]².
+ * Chạy như nhau trên WebGPU và WebGL2: chỉ dùng phép toán TSL cơ bản (không texture, không vòng lặp động, không derivative).
+ *
+ * Tham số theo lưới (như `brush`): `fxA` = (tiến độ k 0..1, ngưỡng tan giấy 0..1,1, seed, 0), `fxB` = (màu viền mực rgb, độ rách 0..1).
+ * Ba builder: `shArcNodes` nhát chém cung (Kiếm Khí Trảm), `shRingNodes` sóng xung kích + nổ mực (Thiết Quyền Chấn Địa),
+ * `shBoltNodes` tia sét gãy khúc lõi sáng viền mực (Lôi Ấn Kích). Mực = NormalBlending, lõi ngà + kim tuyến là điểm nhấn duy nhất sáng.
+ */
+
+const GOLD = new THREE.Color(0xb6a15a);
+const IVORY = new THREE.Color(0xfff7e0);
+const gold = () => vec3(GOLD.r, GOLD.g, GOLD.b);
+const ivory = () => vec3(IVORY.r, IVORY.g, IVORY.b);
+
+/** fbm 3 tầng (0..1), chuẩn hóa. */
+const fbm = (p: N): N => vnoise(p).mul(0.5).add(vnoise(p.mul(2).add(vec2(17.3, 5.1))).mul(0.25)).add(vnoise(p.mul(4).add(vec2(3.7, 29.2))).mul(0.125)).div(0.875);
+
+/** Domain warp: méo tọa độ bằng hai fbm lệch pha, `amt` là biên độ (đơn vị P). Mép SDF sau đó tự rách như mực loang. */
+const warp = (p: N, seed: N, amt: N): N => {
+  const q = vec2(fbm(p.mul(1.7).add(seed)), fbm(p.mul(1.7).add(seed).add(vec2(5.2, 1.3))));
+  return p.add(q.sub(0.5).mul(amt));
+};
+
+/** Tan theo sợi giấy chung: `e` nhiễu sợi 0..1; trả (alive, gold) như `paperErode` ở brush.ts (không tan khi erode ≈ 0). */
+const erodeNodes = (P: N, seed: N, erode: N): { alive: N; goldBand: N } => {
+  const fibre = vnoise(P.mul(15).add(seed.mul(3))).mul(0.55).add(vnoise(P.mul(5).sub(seed)).mul(0.45));
+  const has = smoothstep(0.001, 0.02, erode);
+  const alive = mix(float(1), smoothstep(erode.sub(0.05), erode, fibre), has);
+  const goldBand = mix(float(0), alive.mul(float(1).sub(smoothstep(erode, erode.add(0.045), fibre))), has);
+  return { alive, goldBand };
+};
+
+/** Nhát chém cung: lưỡi liềm mảnh SDF (đĩa ngoài trừ đĩa trong gần phẳng), quét theo trục x, vân cọ khô + khe giấy, mép đậm. */
+export function shArcNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  // Domain warp nhỏ (lưỡi liềm mảnh) + gợn dọc nét để mép rách như cọ lướt.
+  const pw = warp(P, seed, rag.mul(0.07).add(0.035));
+  const q = vec2(pw.x, pw.y.negate());
+  // Lồi về +Z (q.y dương = phía +Z): đĩa ngoài R 1,0 đỉnh +0,4; đĩa trong R 1,3 đỉnh +0,12, cùng đi qua hai đầu nhọn x = ±0,95 → dày giữa, nhọn hai đầu.
+  const sdf = max(length(q.sub(vec2(0, -0.6))).sub(1.0), length(q.sub(vec2(0, -1.19))).sub(1.31).negate());
+  // s: tọa độ dọc nhát 0..1 (trái → phải), đầu nặng (s nhỏ), cuối khô.
+  const s = P.x.mul(0.5).div(0.95).add(0.5);
+  const head = min(float(1.08), k.div(0.3).mul(1.08));
+  const reveal = float(1).sub(smoothstep(head.sub(0.08), head, s));
+  // Vân cọ khô: sợi dọc theo nét (nhiễu kéo dài theo s, dày theo q.y), đứt nhiều dần về cuối nhát; luôn chừa vài khe giấy.
+  const bristle = vnoise(vec2(s.mul(3).add(seed), q.y.mul(70)));
+  const streak = vnoise(vec2(s.mul(1.3).sub(seed), q.y.mul(16)));
+  const dryK = smoothstep(0.05, 1, s).mul(0.7).add(0.26);
+  const dry = float(1).sub(dryK.mul(smoothstep(0.36, 0.7, bristle.mul(0.6).add(streak.mul(0.4)))));
+  const inside = float(1).sub(smoothstep(-0.008, 0.012, sdf));
+  const depth = smoothstep(0, -0.2, sdf);
+  // Loang mép đậm: mép dày mực, giữa là lớp loãng hơn.
+  const edgeDark = smoothstep(-0.1, -0.004, sdf);
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, edgeDark.mul(0.9));
+  // Lõi ngà ngắn ở mũi nhát lúc mới chém.
+  const nearHead = float(1).sub(smoothstep(0, 0.3, abs(s.sub(head.mul(0.95)))));
+  const core = pow(float(1).sub(k), 1.4).mul(nearHead).mul(smoothstep(0, -0.12, sdf));
+  color = mix(color, ivory(), min(core.mul(1.1), 0.95));
+  color = mix(color, gold(), min(goldBand.mul(1.2), 1));
+  const wash = mix(float(0.86), float(1), float(1).sub(depth).mul(0.6).add(edgeDark.mul(0.4)));
+  const op = U.opacity.mul(inside).mul(dry).mul(reveal).mul(max(alive, goldBand.mul(0.9))).mul(wash);
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
+
+/** Sóng xung kích + nổ mực: vòng loang rách lan ra, vết nứt tỏa, vẩy mực quanh vành, mảng loang trong tan dần. */
+export function shRingNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const r0 = length(P);
+  const ang = atan(P.y, P.x);
+  const e = float(1).sub(pow(float(1).sub(min(k.mul(2.3), 1)), 3));
+  const R = e.mul(0.9);
+  const rw = r0.add(fbm(vec2(ang.mul(2.2).add(seed), r0.mul(3))).sub(0.5).mul(rag.mul(0.16).add(0.08)));
+  const w = mix(float(0.15), float(0.04), e);
+  const ring = float(1).sub(smoothstep(0, w, abs(rw.sub(R))));
+  // Mảng loang trong vòng (nổ mực): ngưỡng theo fbm, tan dần.
+  const insideK = float(1).sub(smoothstep(R.mul(0.55), R, rw));
+  const blotN = fbm(P.mul(3.6).add(seed));
+  const blot = smoothstep(0.52, 0.64, blotN.mul(0.8).add(insideK.mul(0.4))).mul(insideK).mul(float(1).sub(smoothstep(0.3, 0.85, k)));
+  // Vết nứt tỏa: sợi theo góc, chỉ trong vòng, mảnh dần ra ngoài.
+  const rays = vnoise(vec2(ang.mul(7.5).add(seed.mul(3)), r0.mul(2.2)));
+  const crack = smoothstep(0.68, 0.75, rays).mul(smoothstep(0.08, 0.22, rw)).mul(float(1).sub(smoothstep(R.mul(0.8), R.mul(1.02), rw))).mul(float(1).sub(smoothstep(0.5, 1, k)));
+  // Vẩy mực: chấm trên lưới ngẫu nhiên quanh vành.
+  const g = P.mul(10);
+  const cell = floor(g);
+  const h = hash21(cell.add(seed));
+  const jit = vec2(hash21(cell.add(11.3)), hash21(cell.add(7.7))).sub(0.5).mul(0.5);
+  const dotD = length(fract(g).sub(0.5).sub(jit));
+  const band = smoothstep(R.mul(0.8), R.mul(0.98), r0).mul(float(1).sub(smoothstep(R.mul(1.06), R.mul(1.24), r0)));
+  const dots = float(1).sub(smoothstep(0.1, 0.2, dotD)).mul(step(0.84, h)).mul(band).mul(float(1).sub(smoothstep(0.55, 0.95, k)));
+  const ink = max(max(ring, blot.mul(0.85)), max(crack.mul(0.9), dots));
+  const fade = float(1).sub(smoothstep(0.62, 1, k)).mul(float(1).sub(smoothstep(0.93, 1, r0)));
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  let color: N = mix(U.color, U.b.xyz, min(ring.mul(0.55).add(blot.mul(0.5)).add(dots), 1));
+  const flash = max(float(0), float(1).sub(k.mul(4))).mul(float(1).sub(smoothstep(0, 0.45, r0)));
+  color = mix(color, ivory(), min(flash.mul(0.9), 0.9));
+  color = mix(color, gold(), min(goldBand.mul(1.4).add(ring.mul(0.18).mul(smoothstep(0.7, 0.9, vnoise(vec2(ang.mul(18), seed))))), 1));
+  const op = U.opacity.mul(ink).mul(fade).mul(max(alive, goldBand.mul(0.9)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
+
+/** Tia sét gãy khúc: đường gấp khúc theo hash, lõi ngà → thân → viền mực, nhánh rẽ, chớp tắt, vết mực chạm đất. Tấm đứng quay mặt về camera. */
+export function shBoltNodes(U: FxUniforms): { color: N; opacity: N } {
+  const P = uv().sub(0.5).mul(2);
+  const v = uv().y;
+  const k = U.a.x;
+  const seed = U.a.z;
+  const rag = U.b.w;
+  const t = float(1).sub(v);
+  // Đường chính: 9 đoạn thẳng nối đỉnh hash; chặn hai đầu để tia xuất phát và chạm đất đúng giữa tấm.
+  const poly = (tt: N, sd: N, amp: N, segs: number): N => {
+    const yy = tt.mul(segs).add(sd.mul(0.71));
+    const i = floor(yy);
+    const f = fract(yy);
+    const a = hash21(vec2(i, sd)).sub(0.5);
+    const b = hash21(vec2(i.add(1), sd)).sub(0.5);
+    return mix(a, b, f).mul(2).mul(amp);
+  };
+  const env = smoothstep(0, 0.1, t).mul(smoothstep(0, 0.07, v));
+  const xMain = poly(t, seed, float(0.5), 9).mul(env).add(vnoise(vec2(t.mul(40), seed)).sub(0.5).mul(0.035));
+  const thick = mix(float(1), float(0.6), t);
+  const jag = vnoise(vec2(t.mul(60).add(seed), P.x.mul(18))).sub(0.5).mul(rag.mul(0.05).add(0.02));
+  const dMain = abs(P.x.sub(xMain)).mul(0.78).add(jag).div(thick);
+  // Nhánh rẽ: xuất phát tại t = 0,38, đi lệch ra, mảnh hơn, tắt trước khi tới đất.
+  const t0 = float(0.38);
+  const x0 = poly(t0, seed, float(0.5), 9).mul(smoothstep(0, 0.1, t0));
+  const tb = t.sub(t0);
+  const xBr = x0.add(tb.mul(0.9)).add(poly(tb.mul(2.2), seed.add(3), float(0.22), 5).mul(smoothstep(0, 0.1, tb)));
+  const brOn = smoothstep(0, 0.03, tb).mul(float(1).sub(smoothstep(0.26, 0.4, tb)));
+  const dBr = abs(P.x.sub(xBr)).mul(0.78).add(jag).mul(1.9);
+  const d = min(dMain, mix(float(9), dBr, brOn));
+  const core = float(1).sub(smoothstep(0.02, 0.05, d));
+  const bodyM = float(1).sub(smoothstep(0.05, 0.12, d));
+  const outline = float(1).sub(smoothstep(0.11, 0.2, d));
+  // Hiện từ trên xuống; chớp tắt theo bước thời gian rời rạc (sét chập chờn).
+  const head = min(float(1.06), k.div(0.22).mul(1.06));
+  const reveal = float(1).sub(smoothstep(head.sub(0.06), head, t));
+  const flick = float(0.78).add(hash21(vec2(floor(k.mul(26)), seed)).mul(0.22));
+  const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
+  // Vết mực chạm đất: đốm loang rách ở chân tia.
+  const foot = length(vec2(P.x.sub(xMain.mul(0)), v.mul(2.6))).add(vnoise(vec2(P.x.mul(11), seed.add(v.mul(7)))).sub(0.5).mul(0.22));
+  const splat = float(1).sub(smoothstep(0.2, 0.34, foot)).mul(smoothstep(0.05, 0.25, k));
+  let color: N = mix(U.b.xyz, U.color, bodyM);
+  color = mix(color, ivory(), core.mul(float(1).sub(smoothstep(0.5, 0.95, k)).mul(0.9).add(0.1)));
+  color = mix(color, U.b.xyz, splat.mul(0.6));
+  color = mix(color, gold(), min(goldBand.mul(1.4), 1));
+  const inkA = max(outline, splat.mul(0.55));
+  const op = U.opacity.mul(inkA).mul(reveal).mul(flick).mul(max(alive, goldBand.mul(0.9)));
+  return { color: min(color, U.maxHdr), opacity: min(op, 1) };
+}
