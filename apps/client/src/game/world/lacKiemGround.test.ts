@@ -3,6 +3,9 @@ import '@dtl/content'; // đăng ký địa hình van_lam
 import { heightAt } from '../../base/levelCtx';
 import { SECT } from '@dtl/shared';
 import { buildGroundGeometry, groundStats, vignettes } from './lacKiemGround';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // địa hình mặc định của client là Đài Thí Luyện (X5b); test cảnh Lạc Kiếm cần Vân Lam
 
 describe('lacKiemGround (Chân Cảnh M3: sáu tiểu cảnh kể chuyện)', () => {
   it('tất định, đúng 2 draw call (ground + puddle) và ≤ 10k tam giác', () => {

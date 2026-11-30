@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, MF_STUN, unpackMarks } from '@dtl/shared';
+import { MF_STUN, unpackMarks } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Cấm chế sư (Cấm Chế Kinh, TN-8). Server quyết định hết: lĩnh ngộ hướng tu, Cấm lực, Cấm ấn, thực thể trận (đặt trên đất, chờ dựng, nhịp, giới hạn, hết hạn).
 process.env.DB_FILE = ':memory:';
@@ -34,7 +35,7 @@ let nextAcc = 18000;
 function setup(level = 28) {
   const sent: { t?: string; fid?: number; src?: string }[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: (_type: unknown, msg: { t?: string }) => sent.push(msg) } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

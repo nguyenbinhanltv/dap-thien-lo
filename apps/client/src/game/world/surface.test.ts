@@ -3,6 +3,9 @@ import { bridgeModel, cauTreoDeckY, heightAt, LAKE, VAN_LAM, PORTAL_PAD, SECT, V
 import { pathPolylines } from '../../render/groundMask';
 import { shorePoints } from '../audio/soundscape';
 import { ROCK_SLOPE, SURFACES, surfaceAt, WOOD_ZONES } from './surface';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // địa hình mặc định của client là Đài Thí Luyện (X5b); test cảnh Lạc Kiếm cần Vân Lam
 
 describe('surfaceAt: cầu treo Lạc Kiếm', () => {
   const m = bridgeModel(VAN_LAM.groundAt);

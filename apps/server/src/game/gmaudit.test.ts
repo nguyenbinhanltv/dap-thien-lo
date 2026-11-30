@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, type GmReply } from '@dtl/shared';
+import { type GmReply } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Soát từng lệnh /gm qua kênh có cấu trúc: thành công thì ok + `d` đúng khóa; tham số rác thì `usage`; đích không có thì `fail`; lệnh lạ thì `unknown`.
 // Bảng chạy tuần tự trên MỘT nhân vật (trạng thái nối tiếp: build trước rồi mới có công pháp cho res/branch).
@@ -163,7 +164,7 @@ const OPEN: Row[] = [
 describe('soát lệnh /gm: ok / mã lỗi / d', () => {
   let ctx: ReturnType<typeof setup>;
   beforeAll(() => {
-    ctx = setup('van_lam');
+    ctx = setup('test_arena');
   });
   for (const [line, want, keys] of OPEN) {
     it(`/gm ${line} → ${want}${keys ? ' + d{' + keys.join(',') + '}' : ''}`, () => {
@@ -186,7 +187,7 @@ describe('soát lệnh /gm: ok / mã lỗi / d', () => {
 
 describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () => {
   it('level / gold / give / spawn', () => {
-    const { p, exec } = setup('van_lam');
+    const { p, exec } = setup('test_arena');
     expect((exec('level 17').d as { level: number }).level).toBe(17);
     expect(p.char.level).toBe(17);
     const g0 = p.char.gold;
@@ -200,7 +201,7 @@ describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () 
   });
 
   it('lệnh lạ không đổi trạng thái; tham số rác không chạy dở (không đổi cấp)', () => {
-    const { p, exec } = setup('van_lam');
+    const { p, exec } = setup('test_arena');
     const lv = p.char.level;
     exec('level abc');
     exec('level');
@@ -208,7 +209,7 @@ describe('soát lệnh /gm: giá trị trong d khớp trạng thái thật', () 
   });
 
   it('hp/state/phase/hurt khi không có quái trong 40 m → fail, không phải ok', () => {
-    const { exec } = setup('van_lam');
+    const { exec } = setup('test_arena');
     for (const l of ['hp 50', 'state break', 'phase 1']) {
       const r = exec(l);
       expect(r.ok, l).toBe(false);

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, S, type CdMsg } from '@dtl/shared';
+import { S, type CdMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2b: chuỗi chiêu khai báo trong JSON (`chain.after`, `window`). Server mở/đóng cửa sổ và tính thưởng; client chỉ nhận hạn để sáng ô.
 process.env.DB_FILE = ':memory:';
@@ -27,7 +28,7 @@ let nextAcc = 8000;
 function setup(method: string, level = 28) {
   const sent: { type: string; msg: unknown }[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

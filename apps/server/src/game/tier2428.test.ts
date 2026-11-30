@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { branchMods, groundAt, skillGate } from '@dtl/shared';
+import { branchMods, skillGate } from '@dtl/shared';
+import { groundAt } from '../testArena';
 import { METHOD } from '@dtl/content';
 
 // Nhánh công pháp mốc 24/28 của ba hướng tu mới (Đao tu, Cổ tu, Cấm chế sư). Server quyết định: chiêu theo nhánh đã chọn, luật nhánh mốc 28
@@ -32,7 +33,7 @@ let nextAcc = 21000;
 
 function setup() {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { COSMETIC_SLOTS, EQUIP_SLOTS, groundAt, isEquipSlot, isWearSlot, wearableBy, WEAR_SLOTS } from '@dtl/shared';
+import { COSMETIC_SLOTS, EQUIP_SLOTS, isEquipSlot, isWearSlot, wearableBy, WEAR_SLOTS } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Ô ngoại hình (skin, ô thứ 10): chỉ đổi hình, không chỉ số; mặc/tháo qua giao dịch có idem + ledger như trang bị.
 process.env.DB_FILE = ':memory:';
@@ -31,7 +32,7 @@ function setup(test = false, g: 'm' | 'f' = 'f') {
   const said: string[] = [];
   const host = { broadcast: () => undefined, broadcastExcept: () => undefined };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

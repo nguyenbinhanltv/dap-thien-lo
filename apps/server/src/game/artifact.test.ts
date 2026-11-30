@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, MS_CHASE, MS_DEAD, MF_STUN, S, type MethodMsg } from '@dtl/shared';
+import { MS_CHASE, MS_DEAD, MF_STUN, S, type MethodMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Pháp bảo phụ và đan (Phase 3-8): server quyết định hồi chiêu, hiệu ứng, linh khí, phẩm đan, buff.
 process.env.DB_FILE = ':memory:';
@@ -35,7 +36,7 @@ function setup(level = 12) {
   const sent: Sent[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

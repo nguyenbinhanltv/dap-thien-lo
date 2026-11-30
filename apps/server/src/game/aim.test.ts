@@ -1,16 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  AIM_MAX_DIST,
-  DODGE_MIN_GAP_MS,
-  DODGE_RECHARGE_MS,
-  DODGE_DIST,
-  DODGE_IFRAME_MS,
-  groundAt,
-  S,
-  sanitizeAim,
-  type CdMsg,
-  type FxMsg,
-} from '@dtl/shared';
+import { AIM_MAX_DIST, DODGE_MIN_GAP_MS, DODGE_RECHARGE_MS, DODGE_DIST, DODGE_IFRAME_MS, S, sanitizeAim, type CdMsg, type FxMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Thiên Nhãn P1: điểm ngắm (kẹp, tự khóa phía server, đổi hướng chiêu) và né Space (hồi, quãng, khung bất tử do server giữ).
 process.env.DB_FILE = ':memory:';
@@ -42,7 +32,7 @@ function setup(level = 10, method?: string) {
   const sent: Sent[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

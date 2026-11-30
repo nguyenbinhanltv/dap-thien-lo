@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { collisionOf, groundAt, MS_CHASE, type Shape, VALLEY } from '@dtl/shared';
+import { collisionOf, MS_CHASE, type Shape, VALLEY } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // COL-1 / C-2: quái bị vật rắn chặn không được đứng ép mãi (không hồi máu, không miễn sát thương) trong khi người đánh an toàn:
 // kẹt quá 4 s mà không tiến gần thì coi là không với tới → bỏ đuổi, hồi đầy, miễn sát thương (`evadeUntil`).
@@ -22,11 +23,11 @@ const Z = VALLEY.z + 40;
 const T0 = 2_000_000;
 
 function setup(shapes: Shape[], playerLift = 0) {
-  const set = collisionOf('van_lam');
+  const set = collisionOf('test_arena');
   set.clear();
   set.add(shapes);
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

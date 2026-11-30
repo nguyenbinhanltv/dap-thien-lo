@@ -15,6 +15,9 @@ import {
 } from '@dtl/shared';
 import { heightAt } from '../../base/levelCtx';
 import { SCENES, sceneStats } from './lacKiemScenes';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // địa hình mặc định của client là Đài Thí Luyện (X5b); test cảnh Lạc Kiếm cần Vân Lam
 
 const abs = (x: number, z: number): [number, number] => [SECT.x + x, SECT.z + z];
 const own = lacKiemSceneColliders();

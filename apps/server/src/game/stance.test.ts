@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, MF_STUN, S, type MethodMsg, type SysMsg } from '@dtl/shared';
+import { MF_STUN, S, type MethodMsg, type SysMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2e: tư thế. Server giữ id + hạn, chỉ cho dùng chiêu tư thế khi đang giữ đúng tư thế; client chỉ đổi ô theo tin `mth`.
 process.env.DB_FILE = ':memory:';
@@ -25,7 +26,7 @@ let nextAcc = 14_000;
 function setup(method: string, level = 12) {
   const sent: { type: string; msg: unknown }[] = [];
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => undefined } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

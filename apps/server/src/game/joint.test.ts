@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { groundAt, S, unpackMarks, type SysMsg } from '@dtl/shared';
+import { S, unpackMarks, type SysMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // VS-2f: hợp kích tổ đội. Server tính qua ấn trên mục tiêu; chỉ giữa hai người khác nhau cùng tổ đội, có hồi nội bộ theo cặp.
 process.env.DB_FILE = ':memory:';
@@ -27,7 +28,7 @@ function setup() {
   const sent: { to: number; type: string; msg: unknown }[] = [];
   const host = { broadcast: () => undefined };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

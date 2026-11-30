@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { groundAt, S, type FxMsg } from '@dtl/shared';
+import { S, type FxMsg } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // HPL2 A: tin `potion` cho client biết đan vừa hồi LINH LỰC (`v: 'mp'`) để vẽ hình khác hồi máu. Chỉ là lớp hình.
 process.env.DB_FILE = ':memory:';
@@ -22,7 +23,7 @@ function setup() {
   const sent: { type: string; msg: unknown }[] = [];
   const host = { broadcast: (type: string, msg: unknown) => sent.push({ type, msg }) };
   const sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

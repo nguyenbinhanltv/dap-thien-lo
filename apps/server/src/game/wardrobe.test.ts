@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { C, groundAt, S } from '@dtl/shared';
+import { C, S } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Tủ ngoại trang (P4): mở khóa trong transaction, chọn dáng/nhuộm do server kiểm, chỉ đổi hiển thị không đổi chỉ số.
 process.env.DB_FILE = ':memory:';
@@ -36,7 +37,7 @@ function setup(g: 'm' | 'f' = 'm') {
   const said: { type: string; msg: unknown }[] = [];
   const host = { broadcast: () => undefined, broadcastExcept: () => undefined };
   const sim: Sim = new SandboxSim(new WorldState(), host as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: X, z: Z },
     respawn: { x: X, z: Z },

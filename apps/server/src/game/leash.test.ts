@@ -24,7 +24,7 @@ let acc = 98000;
 /** Kéo một con sói có nhà ở (hx, hz) chạy 14 giây về phía đông rồi đứng yên; trả về trạng thái sau tối đa 60 giây. */
 function pull(hx: number, hz: number) {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
-    levelId: 'van_lam',
+    levelId: 'test_arena',
     roomName: 'test',
     spawn: { x: hx, z: hz },
     respawn: { x: hx, z: hz },

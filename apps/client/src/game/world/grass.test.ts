@@ -11,6 +11,9 @@ import {
   pickPushers,
   type Pusher,
 } from './grass';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // địa hình mặc định của client là Đài Thí Luyện (X5b); test cảnh Lạc Kiếm cần Vân Lam
 
 const slots = (): Pusher[] => Array.from({ length: GRASS_PUSH_SLOTS }, () => ({ x: 0, y: 0, z: 0, r: 0 }));
 const count = (cx: number, cz: number) => buildGrassChunk(Math.floor(cx / 16), Math.floor(cz / 16), 1).length / 8;

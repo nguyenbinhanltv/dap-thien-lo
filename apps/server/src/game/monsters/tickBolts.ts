@@ -27,7 +27,7 @@ export function tickBoltsImpl(sys: MonsterSystem): void {
     let best = Infinity;
     for (const p of sys.c.players.values()) {
       if (sys.c.isDead(p)) continue;
-      if (!boltHits(b.px, b.pz, _bp.x, _bp.z, b.r, b.lift, p.move.x, p.move.y, p.move.z)) continue;
+      if (!boltHits(b.px, b.pz, _bp.x, _bp.z, b.r, b.lift, p.move.x, p.move.y, p.move.z, sys.c.terrain.groundAt)) continue;
       // Nhiều người trên đường bay: trúng người gần điểm xuất phát tick này nhất.
       const dd = (p.move.x - b.px) ** 2 + (p.move.z - b.pz) ** 2;
       if (dd < best) {

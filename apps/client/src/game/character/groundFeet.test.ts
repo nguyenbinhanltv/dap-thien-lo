@@ -11,6 +11,9 @@ import { withPoses } from './poseLib';
 import { SkinnedCharacter } from './skinned';
 import type { AnimState } from './view';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
+import { setActiveLevel } from '../../base/levelCtx';
+
+setActiveLevel('van_lam'); // test dốc dùng địa hình Vân Lam (X5b: mặc định client là Đài Thí Luyện)
 
 // Chân bám đất (P2-E3) trên model thật: Thanh Phong (hai chân), sói (bốn chân, nghiêng thân), Thạch Viên (vượn hai chân).
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');

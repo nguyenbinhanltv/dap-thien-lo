@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { groundAt, MF_BROKEN, MF_CHANT, MF_STUN, MF_WEAK, MS_DEAD } from '@dtl/shared';
+import { MF_BROKEN, MF_CHANT, MF_STUN, MF_WEAK, MS_DEAD } from '@dtl/shared';
+import { groundAt } from '../testArena';
 
 // Lệnh GM của phòng thử (Diễn Võ Trường): đóng băng quái, khóa máu, ép trạng thái, chiêu không hồi. Server quyết định hết.
 process.env.DB_FILE = ':memory:';
@@ -21,7 +22,7 @@ const X = 2040;
 const Z = 2040;
 let nextAcc = 93000;
 
-function setup(dev = true, levelId = 'van_lam') {
+function setup(dev = true, levelId = 'test_arena') {
   const sim: Sim = new SandboxSim(new WorldState(), { broadcast: () => {} } as never, {
     levelId,
     roomName: 'test',

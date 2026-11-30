@@ -10,6 +10,5 @@ import { hitReactCfg } from './src/game/hitreactCfg';
 
 hitReactCfg.enabled = false;
 
-// Level thử cho test cơ chế (X3): level `van_lam` (bản đồ thế giới cũ) đã gỡ khỏi dữ liệu; test vẫn dựng SandboxSim trên một level trống mang id này
-// (địa hình Vân Lam còn trong @dtl/shared, NPC mặc định đứng ở đây) để giữ nguyên toạ độ và các ca cửa hàng/rèn/đổi công pháp.
-LEVELS['van_lam'] = { id: 'van_lam', spawn: { x: 2048, z: 2088 }, portals: [], zones: [], pois: [], camps: [], spawns: [], nodes: [] } as unknown as (typeof LEVELS)[string];
+// Level thử `test_arena` (X5b): thay bản đồ Vân Lam đã gỡ; đăng ký địa hình + LevelDef ở testArena.ts.
+import './src/testArena';
