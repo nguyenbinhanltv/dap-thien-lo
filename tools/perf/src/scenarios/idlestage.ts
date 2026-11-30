@@ -17,7 +17,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--alias 1] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
+  usage: '[--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
@@ -132,6 +132,20 @@ export default {
         await snap(pg, r.out, `mech-${kind}.png`);
         await pg.waitForTimeout(2500);
       }
+    }
+    if (opt('--playclip', '')) {
+      // Phát tay một clip của thư viện v4 lên nhân vật của mình (xem `SkinnedCharacter.playClip`) và chụp 6 khung 0,25 s
+      await pg.waitForTimeout(5000);
+      const ok = await pg.evaluate((n) => {
+        const g = window.__game as unknown as Record<string, any>;
+        return g.ents.players.get(g.sid)?.model?.playClip?.(n) ?? null;
+      }, opt('--playclip', ''));
+      console.log('[playclip]', opt('--playclip', ''), ok);
+      for (let i = 0; i < 6; i++) {
+        await pg.waitForTimeout(250);
+        await snap(pg, r.out, `clip-${i}.jpg`);
+      }
+      return;
     }
     if (num('--burst', 0) > 0) {
       // Chuỗi khung liên tiếp (~0,18 s/khung) + trạng thái clip của mình/vận tốc: kiểm đi/chạy/đánh/lùi thay vì dịch chỗ. `--after` giây chờ trước khi chụp.

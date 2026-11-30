@@ -1091,6 +1091,17 @@ export class SkinnedCharacter implements CharacterView {
     this.shot = { state, action: act, left: dur ?? clip.duration / rate + (lie ? KNOCK_LIE : 0), next, lie: lie ? 0 : undefined };
   }
 
+  /**
+   * Phát một clip của thư viện theo tên, một lần, rồi về nền (sân khấu idle: victory, dodge, ult_*). Đòn trúng không cắt ngang (như động tác đòn).
+   * false nếu đã chết hoặc thư viện không có clip.
+   */
+  playClip(name: string, rate = 1): boolean {
+    if (this.dead || !this.clips.has(name)) return false;
+    this.pendingMove = null;
+    this.playShot('attack', name, rate);
+    return true;
+  }
+
   private startMove(clip: string, rate: number): void {
     let act = this.actions.get(clip);
     if (!act) {

@@ -1,0 +1,65 @@
+// Gán clip chiến đấu v4 cho sự kiện trận trên sân khấu idle (StageClipApi): ult_kiem/ult_the cho tuyệt chiêu cận chiến, dodge cho chiêu lướt,
+// victory khi thắng, knockdown + get_up khi Ải Chủ đánh trúng nặng. Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md).
+// Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner vẫn chạy như trước; chạy SAU đường cũ để clip ghi đè động tác IK.
+import { METHOD_SKILLS, SKILLS } from '@dtl/content';
+import type { Cue } from './replay';
+import type { StageClipApi } from './stage';
+import { idleClipFor, idleClipTiming, type IdleSchool } from '../character/idleClips';
+import type { IdleSkillKind } from '@dtl/shared';
+
+/** Môn có clip ult/dodge riêng (cận chiến); hướng pháp dùng clip cast của mechFx. */
+const MELEE_SCHOOLS: ReadonlySet<string> = new Set(['kiem_tu', 'the_tu']);
+
+const DEF = new Map<string, { kind: string; hitAt: number }>();
+for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hitAt: s.hitAt?.[0] ?? 0.5 });
+
+export interface ClipEnv {
+  /** Hướng tu của thực thể người chơi `idx`; undefined với quái. */
+  pathOf(idx: number): string | undefined;
+  genderOf(idx: number): 'm' | 'f';
+  isPlayer(idx: number): boolean;
+  /** Mình thắng/thua theo cue `end` (Luận Đạo: theo phía mình). */
+  won(winner: string): boolean;
+  meIdx(): number;
+  oppIdx(): number;
+}
+
+export function makeStageClips(env: ClipEnv): StageClipApi {
+  return {
+    onCue(c: Cue, ctx): boolean {
+      const model = (idx: number) => ctx.eng.ents.players.get(ctx.monId(idx))?.model;
+      switch (c.k) {
+        case 'cast': {
+          if (!env.isPlayer(c.idx)) break;
+          const school: IdleSchool = env.pathOf(c.idx) ?? 'kiem_tu';
+          if (!MELEE_SCHOOLS.has(school)) break;
+          const d = DEF.get(c.skill);
+          const ult = ctx.ultIds?.has(c.skill) ?? false;
+          if (!ult && d?.kind !== 'dash') break;
+          const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school);
+          model(c.idx)?.playClip?.(plan.clip, idleClipTiming(plan.clip, env.genderOf(c.idx), d?.hitAt ?? 0.5).rate);
+          break;
+        }
+        case 'hit': {
+          // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip knockdown/get_up của v4
+          const src = ctx.ent(c.src);
+          if (c.tier === 2 && !c.kill && src?.boss && env.isPlayer(c.dst)) model(c.dst)?.knockdown?.();
+          break;
+        }
+        case 'end': {
+          if (c.winner === 'timeout') break;
+          const mineWon = env.won(c.winner);
+          for (const idx of [env.meIdx(), env.oppIdx()]) {
+            if (idx < 0 || !ctx.ent(idx)?.alive) continue;
+            const wins = idx === env.meIdx() ? mineWon : !mineWon;
+            if (wins) model(idx)?.playClip?.(idleClipFor({ t: 'win' }).clip);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+      return false;
+    },
+  };
+}
