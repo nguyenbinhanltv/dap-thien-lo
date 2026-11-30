@@ -6,12 +6,12 @@
 import type { Shape } from './collision';
 import { DIEN_VO_CENTER } from './props.dienvo';
 
-export const DIEN_VO_V2_LEVEL = 'dien_vo_v2';
+export const SANDBOX_LEVEL = 'dien_vo_v2';
 /** Level là phòng tập GM (Sandbox v2). */
-export const isPracticeRoom = (id: string): boolean => id === DIEN_VO_V2_LEVEL;
+export const isPracticeRoom = (id: string): boolean => id === SANDBOX_LEVEL;
 /** Nửa cạnh sàn v2 (m): 56 × 56. */
-export const DV2_HALF = 28;
-export const DV2_CENTER = DIEN_VO_CENTER;
+export const STAGE_HALF = 28;
+export const STAGE_CENTER = DIEN_VO_CENTER;
 
 export type Dv2ZoneId = 'arena' | 'boss' | 'stage' | 'props' | 'light' | 'fx' | 'xuong' | 'thuoc' | 'dam' | 'cong';
 
@@ -26,7 +26,7 @@ export interface Dv2Zone {
 }
 
 /** Sáu id cũ giữ nguyên nghĩa (kịch bản `shots`, `scenes.json`); thêm bốn khu mới. +z là phía cổng (nam). */
-export const DV2_ZONES: readonly Dv2Zone[] = [
+export const STAGE_ZONES: readonly Dv2Zone[] = [
   { id: 'arena', x: 1300, z: 979, r: 10 },
   { id: 'boss', x: 1286, z: 965, r: 7 },
   { id: 'stage', x: 1282, z: 1005, r: 4 },
@@ -41,30 +41,30 @@ export const DV2_ZONES: readonly Dv2Zone[] = [
 ];
 
 export function dv2Zone(id: Dv2ZoneId): Dv2Zone {
-  return DV2_ZONES.find((z) => z.id === id)!;
+  return STAGE_ZONES.find((z) => z.id === id)!;
 }
 
 /** Điểm vào và lối ra (cổng nam). */
-export const DV2_SPAWN = { x: 1300, z: 1004 };
-export const DV2_EXIT = { x: 1300, z: 1010 };
+export const STAGE_SPAWN = { x: 1300, z: 1004 };
+export const STAGE_EXIT = { x: 1300, z: 1010 };
 
 /** Hố đám đông: 12 điểm gọi quái, lưới 4 × 3 cách 3 m. */
-export const DV2_CROWD: readonly { x: number; z: number }[] = (() => {
+export const STAGE_CROWD: readonly { x: number; z: number }[] = (() => {
   const out: { x: number; z: number }[] = [];
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out.push({ x: 1310.5 + c * 3, z: 1001 + r * 3 });
   return out;
 })();
 
 /** Đường Thước: cọc đo ở các mốc (m) tính từ đầu nam, chạy lên bắc dọc x = 1281. */
-export const DV2_RULER = { x: 1281, z0: 1000, marks: [5, 10, 15, 20, 26] as const };
+export const STAGE_RULER = { x: 1281, z0: 1000, marks: [5, 10, 15, 20, 26] as const };
 /** Tọa độ thế giới của mốc `m` mét trên Đường Thước. */
-export const dv2RulerAt = (m: number): { x: number; z: number } => ({ x: DV2_RULER.x, z: DV2_RULER.z0 - m });
+export const dv2RulerAt = (m: number): { x: number; z: number } => ({ x: STAGE_RULER.x, z: STAGE_RULER.z0 - m });
 
 /** Vòng thước của sàn đấu (m): 5, 10 (rìa sàn). */
-export const DV2_ARENA_RINGS = [5, 10] as const;
+export const STAGE_ARENA_RINGS = [5, 10] as const;
 
 /** Bốn tấm nền mẫu 3 × 3 m của Tường FX (id = nền chấm của cổng VFX), xếp dọc từ bắc xuống nam. */
-export const DV2_FX_TILES: readonly { id: 'dark' | 'light' | 'grass' | 'snow'; x: number; z: number; size: number }[] = [
+export const STAGE_FX_TILES: readonly { id: 'dark' | 'light' | 'grass' | 'snow'; x: number; z: number; size: number }[] = [
   { id: 'dark', x: 1322.5, z: 976, size: 3 },
   { id: 'light', x: 1322.5, z: 980, size: 3 },
   { id: 'grass', x: 1322.5, z: 984, size: 3 },
@@ -72,23 +72,23 @@ export const DV2_FX_TILES: readonly { id: 'dark' | 'light' | 'grass' | 'snow'; x
 ];
 
 /** Ba mốc sáng của buồng sáng (f01–f03): đèn theo thứ tự tây → đông. Màu trung tính, chiều chỉ ngả vàng kim xỉn (không đỏ/cam, Q9). */
-export const DV2_LIGHT_PRESETS = [
+export const STAGE_LIGHT_PRESETS = [
   { id: 'som', x: 1313.5, z: 963, sun: { az: -35, el: 28 }, color: '#e8eef0', intensity: 0.9 },
   { id: 'trua', x: 1317, z: 963, sun: { az: 0, el: 62 }, color: '#f6f3ea', intensity: 1.15 },
   { id: 'chieu', x: 1320.5, z: 963, sun: { az: 40, el: 18 }, color: '#e6dcb4', intensity: 0.85 },
 ] as const;
-export type Dv2LightId = (typeof DV2_LIGHT_PRESETS)[number]['id'];
+export type Dv2LightId = (typeof STAGE_LIGHT_PRESETS)[number]['id'];
 
 // ---- Sân khấu trận tự động (Đài Thí Luyện) ----
 /** Phe địch: 10 điểm xếp vòng cung phía bắc sân đấu (quay mặt về nam); đợt quái dùng các điểm cách đều. */
-export const DV2_WAVE_ARC: readonly { x: number; z: number }[] = Array.from({ length: 10 }, (_, i) => {
+export const STAGE_WAVE_ARC: readonly { x: number; z: number }[] = Array.from({ length: 10 }, (_, i) => {
   const a = -Math.PI * 0.86 + (i / 9) * Math.PI * 0.72;
   return { x: 1300 + Math.cos(a) * 7.5, z: 979 + Math.sin(a) * 7.5 };
 });
 /** Phe ta: 4 chỗ phía nam sân đấu (nhân vật + tối đa 3 đồng đội/triệu hoán). */
-export const DV2_ALLY_SLOTS: readonly { x: number; z: number }[] = [-4.5, -1.5, 1.5, 4.5].map((dx) => ({ x: 1300 + dx, z: 984.5 }));
+export const STAGE_ALLY_SLOTS: readonly { x: number; z: number }[] = [-4.5, -1.5, 1.5, 4.5].map((dx) => ({ x: 1300 + dx, z: 984.5 }));
 /** Luận Đạo (PvP hai phe) trên bục `stage`: hai chỗ đối mặt. */
-export const DV2_PVP_SLOTS: readonly { x: number; z: number }[] = [
+export const STAGE_PVP_SLOTS: readonly { x: number; z: number }[] = [
   { x: 1280, z: 1005 },
   { x: 1284, z: 1005 },
 ];
@@ -118,8 +118,8 @@ const HALF_PI = Math.PI / 2;
 /** Tường bao quanh sàn 56 × 56 (cao 4 m, dày 1 m, đặt ngoài mép). Cổng nam chỉ là hình (tường liền). */
 function perimeter(): Dv2Struct[] {
   const t = 0.5;
-  const e = DV2_HALF + t;
-  const { x: cx, z: cz } = DV2_CENTER;
+  const e = STAGE_HALF + t;
+  const { x: cx, z: cz } = STAGE_CENTER;
   const wall = (id: string, x: number, z: number, hx: number, hz: number): Dv2Struct => ({ id, x, z, hx, hz, yaw: 0, rise0: 4, rise1: 4, walk: false, fly: 'block' });
   return [
     wall('tuong_bac', cx, cz - e, e + t, t),
@@ -177,14 +177,14 @@ export const SBX_PROP_DEFS: Readonly<Record<string, Dv2PropDef>> = {
 /**
  * Id pipeline (`assets/source/prop/<id>`, GLB Tripo đã chuẩn hóa đúng kích thước `SBX_PROP_DEFS`) của vật đã có model. Id phòng giữ nguyên (`sbx_prop_*_v01`);
  * id asset mang tiền tố `prop_` theo schema meta. Vật chưa có ở đây vẫn dựng khối tạm ở client. Đợt 1 (30/11): cổng, bục boss, đèn đá, bia, trụ đo, cọc tập; đợt 2: cầu thang, ba đá, tùng, bảng chiến tích (đủ 12).
- * `squash`: nhân chiều cao model (chỉ hình). Bục boss cao thật 0,4 m nhưng quái trên server đứng theo `groundAt` (không theo collider), nên bục được ép xuống `DV2_BUC_RISE` và collider đi được khớp đúng mặt đó (người chơi đứng trên mặt bục, quái chìm ≤ 0,1 m).
+ * `squash`: nhân chiều cao model (chỉ hình). Bục boss cao thật 0,4 m nhưng quái trên server đứng theo `groundAt` (không theo collider), nên bục được ép xuống `STAGE_BUC_RISE` và collider đi được khớp đúng mặt đó (người chơi đứng trên mặt bục, quái chìm ≤ 0,1 m).
  */
 /** Mặt bục boss cao hơn đất (m): hình ép về chiều cao này, collider `walk` khớp. */
-export const DV2_BUC_RISE = 0.1;
+export const STAGE_BUC_RISE = 0.1;
 
 export const SBX_PROP_ASSET: Readonly<Record<string, { asset: string; squash?: number }>> = {
   sbx_prop_cong_v01: { asset: 'prop_sbx_cong' },
-  sbx_prop_buc_boss_v01: { asset: 'prop_sbx_buc_boss', squash: DV2_BUC_RISE / 0.4 },
+  sbx_prop_buc_boss_v01: { asset: 'prop_sbx_buc_boss', squash: STAGE_BUC_RISE / 0.4 },
   sbx_prop_den_da_v01: { asset: 'prop_sbx_den_da' },
   sbx_prop_bia_v01: { asset: 'prop_sbx_bia' },
   sbx_prop_tru_do_v01: { asset: 'prop_sbx_tru_do' },
@@ -209,18 +209,18 @@ export interface Dv2Prop {
 
 const P = (id: Dv2Prop['id'], x: number, z: number, yaw = 0, s = 1): Dv2Prop => ({ id, x, z, yaw, s });
 
-export const DV2_PROPS: readonly Dv2Prop[] = [
+export const STAGE_PROPS: readonly Dv2Prop[] = [
   // Cổng nam + hai đèn đá + bảng chiến tích.
   P('sbx_prop_cong_v01', 1300, 1010.4),
   P('sbx_prop_den_da_v01', 1296.2, 1007.2),
   P('sbx_prop_den_da_v01', 1303.8, 1007.2),
   P('sbx_prop_bang_chien_tich_v01', 1292.5, 1008.5, 0.35),
   // Buồng sáng: ba đèn theo mốc.
-  ...DV2_LIGHT_PRESETS.map((l) => P('sbx_prop_den_da_v01', l.x, l.z)),
-  // Hố boss: bục (model ép dẹt + collider đi được `DV2_BUC_RISE`).
+  ...STAGE_LIGHT_PRESETS.map((l) => P('sbx_prop_den_da_v01', l.x, l.z)),
+  // Hố boss: bục (model ép dẹt + collider đi được `STAGE_BUC_RISE`).
   P('sbx_prop_buc_boss_v01', 1286, 965),
   // Đường Thước: trụ đo tại mỗi mốc.
-  ...DV2_RULER.marks.map((m) => P('sbx_prop_tru_do_v01', dv2RulerAt(m).x + 0.7, dv2RulerAt(m).z)),
+  ...STAGE_RULER.marks.map((m) => P('sbx_prop_tru_do_v01', dv2RulerAt(m).x + 0.7, dv2RulerAt(m).z)),
   // Hành lang đạo cụ (tây): bia, cọc tập ba cỡ, đá dáng đứng.
   P('sbx_prop_bia_v01', 1274.2, 972, HALF_PI),
   P('sbx_prop_bia_v01', 1274.2, 986, HALF_PI),
@@ -242,11 +242,11 @@ export const DV2_PROPS: readonly Dv2Prop[] = [
 ];
 
 /** Vật cần Tripo mà bản tạm đang đứng thay (danh sách "chờ Tripo"); rỗng khi đủ model (đợt 2, 30/11). */
-export const DV2_WAIT_TRIPO: readonly string[] = Object.keys(SBX_PROP_DEFS).filter((id) => !(id in SBX_PROP_ASSET));
+export const STAGE_WAIT_TRIPO: readonly string[] = Object.keys(SBX_PROP_DEFS).filter((id) => !(id in SBX_PROP_ASSET));
 
 function propStructs(): Dv2Struct[] {
   const out: Dv2Struct[] = [];
-  DV2_PROPS.forEach((p, i) => {
+  STAGE_PROPS.forEach((p, i) => {
     const def = SBX_PROP_DEFS[p.id]!;
     if (p.id === 'sbx_prop_cong_v01') {
       // Hai trụ cổng (khoảng thông thủy 3,2 m) + xà ngang cao 2,6–3,6 m (đi dưới được, ngự kiếm bị chặn).
@@ -256,7 +256,7 @@ function propStructs(): Dv2Struct[] {
     if (p.id === 'sbx_prop_buc_boss_v01') {
       // Đĩa Ø14 xấp xỉ đa giác 12 cạnh = 3 hình vuông xoay 0°/30°/60° (nửa cạnh = bán kính × cos 15°); mặt đi được (STEP_UP 0,5 > 0,1), ngự kiếm bay qua.
       const half = (def.w / 2) * Math.cos(Math.PI / 12);
-      for (let k = 0; k < 3; k++) out.push({ id: `${p.id}#${i}_${k}`, x: p.x, z: p.z, hx: half, hz: half, yaw: (k * Math.PI) / 6, rise0: DV2_BUC_RISE, rise1: DV2_BUC_RISE, walk: true, fly: 'pass' });
+      for (let k = 0; k < 3; k++) out.push({ id: `${p.id}#${i}_${k}`, x: p.x, z: p.z, hx: half, hz: half, yaw: (k * Math.PI) / 6, rise0: STAGE_BUC_RISE, rise1: STAGE_BUC_RISE, walk: true, fly: 'pass' });
       return;
     }
     if (!def.block) return;
@@ -278,7 +278,7 @@ function propStructs(): Dv2Struct[] {
 }
 
 /** Mọi khối va chạm của phòng (dốc, bậc, bục thấp, tường, vật thể). */
-export const DV2_STRUCTS: readonly Dv2Struct[] = [
+export const STAGE_STRUCTS: readonly Dv2Struct[] = [
   ...crowdWalls(),
   ...perimeter(),
   ...propStructs(),
@@ -289,7 +289,7 @@ export const DV2_STRUCTS: readonly Dv2Struct[] = [
  * Hình va chạm của level v2 cho `registerCollision`. `groundAt` lấy từ địa hình của level (mượn `cuu_kieu`): cao độ khối = mặt đất tại tâm.
  */
 export function dienVoV2Shapes(groundAt: (x: number, z: number) => number): Shape[] {
-  return DV2_STRUCTS.map((s): Shape => {
+  return STAGE_STRUCTS.map((s): Shape => {
     const g = groundAt(s.x, s.z);
     const slope = s.rise0 !== s.rise1;
     return {
@@ -310,12 +310,12 @@ export function dienVoV2Shapes(groundAt: (x: number, z: number) => number): Shap
 }
 
 /** Cảnh có điểm gọi quái ở hố đám đông (khu mới, ngoài `LabScene.at` của phòng cũ). */
-export function dienVoV2SpawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
+export function sandboxSpawnAt(i: number, n: number, boss: boolean): { x: number; z: number } {
   const z = dv2Zone(boss ? 'boss' : 'arena');
-  if (!boss && n <= DV2_WAVE_ARC.length) {
+  if (!boss && n <= STAGE_WAVE_ARC.length) {
     // Đợt quái: các điểm vòng cung cách đều (một con thì đứng điểm giữa).
-    const k = n === 1 ? 4 : Math.round((i * (DV2_WAVE_ARC.length - 1)) / (n - 1));
-    return { ...DV2_WAVE_ARC[k]! };
+    const k = n === 1 ? 4 : Math.round((i * (STAGE_WAVE_ARC.length - 1)) / (n - 1));
+    return { ...STAGE_WAVE_ARC[k]! };
   }
   if (n <= 1) return { x: z.x, z: z.z };
   const ring = Math.min((z.r ?? 6) - 1.5, boss ? 3 : 2.5 + n * 0.25);
@@ -324,8 +324,8 @@ export function dienVoV2SpawnAt(i: number, n: number, boss: boolean): { x: numbe
 }
 
 /** Chỗ người chơi đứng khi nạp cảnh mẫu ở khu `id` (mép nam của khu, nhìn vào giữa khu). */
-export function dienVoV2StandAt(id: Dv2ZoneId): { x: number; z: number } {
-  if (id === 'cong') return { ...DV2_SPAWN };
+export function sandboxStandAt(id: Dv2ZoneId): { x: number; z: number } {
+  if (id === 'cong') return { ...STAGE_SPAWN };
   const z = dv2Zone(id);
   const half = z.r ?? z.hz ?? 0;
   if (half > 5) return { x: z.x, z: z.z + half - 2 };

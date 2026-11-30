@@ -10,7 +10,7 @@ Trạng thái: **PR1 (khung chạy được)**, sau cờ `?game=idle&room=v2` (c
 ## Mã (`apps/client/src/game/idle/`)
 | File | Vai trò |
 | --- | --- |
-| `stageLayout.ts` | chỗ đứng từ `DV2_ALLY_SLOTS`, `DV2_WAVE_ARC` (qua `dienVoV2SpawnAt`), `DV2_PVP_SLOTS`, hố boss; hàng trước tiến gần phe ta 38%, hàng sau giữ ở cung; điểm bước vào sân |
+| `stageLayout.ts` | chỗ đứng từ `STAGE_ALLY_SLOTS`, `STAGE_WAVE_ARC` (qua `sandboxSpawnAt`), `STAGE_PVP_SLOTS`, hố boss; hàng trước tiến gần phe ta 38%, hàng sau giữ ở cung; điểm bước vào sân |
 | `replay.ts` | `ReplayPlayer`: tiến theo giây thật × tốc độ (x1/x2/x4), hit-stop theo bậc, trả `Cue[]` và `StageEnt[]` (vị trí vẽ, HP, còn sống, đang bước, lao tới khi đánh). Thuần, có test |
 | `director.ts` | `Director`: camera đạo diễn, thuần, có test |
 | `stage.ts` | `IdleStage`: nối `ReplayPlayer`/`Director` vào engine (FxMsg/DmgMsg, view giả, camera, vị trí mình); `window.__idle` ở dev (`status()`, `setSpeed()`, `skip()`) |

@@ -2,18 +2,18 @@ import * as THREE from 'three/webgpu';
 import { vertexColor, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  DV2_ARENA_RINGS,
-  DV2_CENTER,
-  DV2_CROWD,
-  DV2_FX_TILES,
-  DV2_HALF,
-  DV2_PROPS,
-  DV2_RULER,
-  DV2_STRUCTS,
-  DV2_WAVE_ARC,
-  DV2_ALLY_SLOTS,
-  DV2_PVP_SLOTS,
-  DV2_ZONES,
+  STAGE_ARENA_RINGS,
+  STAGE_CENTER,
+  STAGE_CROWD,
+  STAGE_FX_TILES,
+  STAGE_HALF,
+  STAGE_PROPS,
+  STAGE_RULER,
+  STAGE_STRUCTS,
+  STAGE_WAVE_ARC,
+  STAGE_ALLY_SLOTS,
+  STAGE_PVP_SLOTS,
+  STAGE_ZONES,
   SBX_PROP_ASSET,
   SBX_PROP_DEFS,
   dv2RulerAt,
@@ -33,13 +33,13 @@ import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
 import { paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
 
 /**
- * Sandbox v2 (Thủy Mặc Thí Luyện Đài, `?room=v2`, level `dien_vo_v2`): sàn 56 × 56 m theo sơ đồ a03, dùng làm sân khấu trận tự động (idle auto-battler; không dốc/bậc/nước). Layout/va chạm ở `@dtl/shared` (`props.dienvo.v2.ts`), file này chỉ dựng HÌNH.
+ * Sandbox v2 (Thủy Mặc Thí Luyện Đài, `?room=v2`, level `dien_vo_v2`): sàn 56 × 56 m theo sơ đồ a03, dùng làm sân khấu trận tự động (idle auto-battler; không dốc/bậc/nước). Layout/va chạm ở `@dtl/shared` (`props.sandbox.ts`), file này chỉ dựng HÌNH.
  * - Sàn: MỘT texture canvas (ranh khu, vòng thước, đường thước + số, bốn tấm nền mẫu, năm ô mặt sàn, ao nước nông) → một draw call, vật liệu giấy của Thủy Mặc.
  * - Dốc, bậc, tường: MỘT mesh hợp nhất (màu theo đỉnh). Vật cần Tripo: khối TẠM dựng bằng code (đúng kích thước `SBX_PROP_DEFS`), MỘT mesh hợp nhất; id ổn định
  *   `sbx_prop_*_v01` nằm trong `placeholders` để về sau thay bằng GLB (xem `docs/handbook/sandbox-v2.md`, danh sách chờ Tripo).
  * - Không đỏ/cam (Q9, HPL2). Chỉ là hình: va chạm và điểm gọi quái do server quyết từ cùng dữ liệu.
  */
-export interface DienVoRoomV2Input {
+export interface SandboxRoomInput {
   heightAt(x: number, z: number): number;
   zoneName(id: string): string;
   /** Nhãn mốc thước, ví dụ `t('dienvo.ruler.m', { n: 5 })` → "5 m". */
@@ -50,14 +50,14 @@ export interface DienVoRoomV2Input {
 }
 
 const PPM = 32;
-const SIZE = DV2_HALF * 2;
+const SIZE = STAGE_HALF * 2;
 const SEG = 28;
 /** Hệ số nhân albedo của model GLB trong phòng (Thủy Mặc nhấc sáng cả cảnh). */
 const MODEL_ALBEDO = 0.65;
 const LIFT = 0.05;
 
 /** Tọa độ thế giới → điểm ảnh trên canvas sàn. */
-export const dv2Px = (x: number, z: number): [number, number] => [(x - DV2_CENTER.x + DV2_HALF) * PPM, (z - DV2_CENTER.z + DV2_HALF) * PPM];
+export const dv2Px = (x: number, z: number): [number, number] => [(x - STAGE_CENTER.x + STAGE_HALF) * PPM, (z - STAGE_CENTER.z + STAGE_HALF) * PPM];
 
 interface FloorPal {
   base: string;
@@ -124,7 +124,7 @@ function boxAt(w: number, h: number, d: number, color: THREE.ColorRepresentation
 }
 
 /**
- * Khối tạm của từng id Tripo: hình đơn giản ĐÚNG kích thước ngoài (rộng × sâu × cao, `s` đã nhân). Thay bằng GLB: thêm nhánh nạp theo id ở `DienVoRoomV2.buildProps`
+ * Khối tạm của từng id Tripo: hình đơn giản ĐÚNG kích thước ngoài (rộng × sâu × cao, `s` đã nhân). Thay bằng GLB: thêm nhánh nạp theo id ở `SandboxRoom.buildProps`
  * và bỏ id đó khỏi bảng này; collider không đổi (nằm ở `@dtl/shared`).
  */
 const PLACEHOLDER: Record<string, (s: number) => Piece[]> = {
@@ -234,7 +234,7 @@ function structColor(id: string): string {
   return STONE;
 }
 
-export class DienVoRoomV2 {
+export class SandboxRoom {
   readonly group = new THREE.Group();
   /** Nền đang dùng: Thủy Mặc khi chạy `?style=thuymac` (mặc định của game), không thì nền chấm tối. Công cụ đo/cổng VFX đặt nền tường minh. */
   floor: DienVoFloor | typeof THUYMAC.id = FLAGS.thuymac ? THUYMAC.id : 'dark';
@@ -254,7 +254,7 @@ export class DienVoRoomV2 {
   readonly modelled = new Set<string>();
   private gone = false;
 
-  constructor(private inp: DienVoRoomV2Input) {
+  constructor(private inp: SandboxRoomInput) {
     this.group.name = 'dien-vo-room-v2';
     this.cv = document.createElement('canvas');
     this.cv.width = this.cv.height = SIZE * PPM;
@@ -267,8 +267,8 @@ export class DienVoRoomV2 {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + DV2_CENTER.x;
-      const z = pos.getZ(i) + DV2_CENTER.z;
+      const x = pos.getX(i) + STAGE_CENTER.x;
+      const z = pos.getZ(i) + STAGE_CENTER.z;
       pos.setXYZ(i, x, this.inp.heightAt(x, z) + LIFT, z);
     }
     geo.computeVertexNormals();
@@ -307,15 +307,15 @@ export class DienVoRoomV2 {
     }
     this.paintFeatures(ctx);
     if (thuymac) {
-      paintThuyMacWash(ctx, PPM, DV2_HALF);
-      paintThuyMacBrush(ctx, PPM, DV2_ZONES, DV2_HALF);
-    } else for (const z of DV2_ZONES) drawZoneLine(ctx, z, pal);
+      paintThuyMacWash(ctx, PPM, STAGE_HALF);
+      paintThuyMacBrush(ctx, PPM, STAGE_ZONES, STAGE_HALF);
+    } else for (const z of STAGE_ZONES) drawZoneLine(ctx, z, pal);
     this.paintLabels(ctx, pal);
   }
 
   /** Mảng màu có nghĩa (không đổi theo nền): bốn tấm nền mẫu và điểm đứng của sân khấu trận. */
   private paintFeatures(ctx: CanvasRenderingContext2D): void {
-    for (const t of DV2_FX_TILES) {
+    for (const t of STAGE_FX_TILES) {
       const f = DIEN_VO_FLOORS[t.id];
       const [cx, cy] = dv2Px(t.x, t.z);
       const h = (t.size / 2) * PPM;
@@ -346,21 +346,21 @@ export class DienVoRoomV2 {
       }
       ctx.globalAlpha = 1;
     };
-    for (const p of DV2_WAVE_ARC) dot(p.x, p.z, 0.55, THUYMAC.ink, false);
-    for (const p of DV2_ALLY_SLOTS) dot(p.x, p.z, 0.6, THUYMAC.verdigris, true);
-    for (const p of DV2_PVP_SLOTS) dot(p.x, p.z, 0.55, THUYMAC.gold, false);
+    for (const p of STAGE_WAVE_ARC) dot(p.x, p.z, 0.55, THUYMAC.ink, false);
+    for (const p of STAGE_ALLY_SLOTS) dot(p.x, p.z, 0.6, THUYMAC.verdigris, true);
+    for (const p of STAGE_PVP_SLOTS) dot(p.x, p.z, 0.55, THUYMAC.gold, false);
   }
 
   /** Vòng thước sàn đấu (5 m, 10 m), vạch đường thước 26 m và số (theo i18n, không bake chữ vào ảnh), tên khu. */
   private paintLabels(ctx: CanvasRenderingContext2D, pal: FloorPal): void {
     // Game idle (`?game=idle`): sân khấu trận, không phải phòng tập — bỏ vòng thước 5/10 m, đường thước 26 m, số mốc và tên khu ("Sàn đấu", "Bục nhân vật"…).
     if (!FLAGS.sandbox) return;
-    const arena = DV2_ZONES.find((z) => z.id === 'arena')!;
+    const arena = STAGE_ZONES.find((z) => z.id === 'arena')!;
     const [ax, ay] = dv2Px(arena.x, arena.z);
     ctx.strokeStyle = pal.line;
     ctx.globalAlpha = 0.3;
     ctx.lineWidth = 2;
-    for (const r of DV2_ARENA_RINGS) {
+    for (const r of STAGE_ARENA_RINGS) {
       ctx.beginPath();
       ctx.arc(ax, ay, r * PPM, 0, Math.PI * 2);
       ctx.stroke();
@@ -375,8 +375,8 @@ export class DienVoRoomV2 {
       ctx.stroke();
     }
     // Đường thước: vạch dọc + vạch ngang mỗi mét, dài ở mốc.
-    const [r0x, r0y] = dv2Px(DV2_RULER.x, DV2_RULER.z0);
-    const [, r1y] = dv2Px(DV2_RULER.x, DV2_RULER.z0 - 26);
+    const [r0x, r0y] = dv2Px(STAGE_RULER.x, STAGE_RULER.z0);
+    const [, r1y] = dv2Px(STAGE_RULER.x, STAGE_RULER.z0 - 26);
     ctx.globalAlpha = 0.75;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -385,8 +385,8 @@ export class DienVoRoomV2 {
     ctx.stroke();
     ctx.lineWidth = 2;
     for (let m = 0; m <= 26; m++) {
-      const [, y] = dv2Px(DV2_RULER.x, DV2_RULER.z0 - m);
-      const long = (DV2_RULER.marks as readonly number[]).includes(m);
+      const [, y] = dv2Px(STAGE_RULER.x, STAGE_RULER.z0 - m);
+      const long = (STAGE_RULER.marks as readonly number[]).includes(m);
       ctx.beginPath();
       ctx.moveTo(r0x - (long ? 0.5 : 0.22) * PPM, y);
       ctx.lineTo(r0x + (long ? 0.5 : 0.22) * PPM, y);
@@ -397,18 +397,18 @@ export class DienVoRoomV2 {
     ctx.font = `700 ${Math.round(PPM * 0.55)}px ${this.inp.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    for (const m of DV2_RULER.marks) {
+    for (const m of STAGE_RULER.marks) {
       const p = dv2RulerAt(m);
       const [, y] = dv2Px(p.x, p.z);
       ctx.fillText(this.inp.rulerLabel(m), r0x - 0.7 * PPM, y);
     }
     ctx.globalAlpha = 1;
-    for (const z of DV2_ZONES) drawZoneName(ctx, z, this.inp.zoneName(z.id), this.inp.font, pal);
+    for (const z of STAGE_ZONES) drawZoneName(ctx, z, this.inp.zoneName(z.id), this.inp.font, pal);
   }
 
   /** Dốc, bậc, tường: MỘT mesh hợp nhất, màu theo đỉnh. Tường bao chỉ vẽ thấp (camera chéo nhìn từ nam): nam 1,2 m, còn lại 2,4 m. */
   private buildStructs(): void {
-    const geos = DV2_STRUCTS.filter((s) => !s.id.includes('#') && !s.id.startsWith('cong_')).map((s) => {
+    const geos = STAGE_STRUCTS.filter((s) => !s.id.includes('#') && !s.id.startsWith('cong_')).map((s) => {
       const vis = s.id === 'tuong_nam' ? 1.2 / 4 : s.id.startsWith('tuong') ? 2.4 / 4 : 1;
       return structGeometry(s, this.inp.heightAt(s.x, s.z), structColor(s.id), vis);
     });
@@ -428,7 +428,7 @@ export class DienVoRoomV2 {
     this.placeholders.length = 0;
     const geos: THREE.BufferGeometry[] = [];
     const seen = new Set<string>();
-    for (const p of DV2_PROPS) {
+    for (const p of STAGE_PROPS) {
       const make = PLACEHOLDER[p.id];
       if (!make || this.modelled.has(p.id)) continue;
       if (!seen.has(p.id)) {
@@ -451,7 +451,7 @@ export class DienVoRoomV2 {
     const load = this.inp.loadAsset;
     if (!load) return;
     const byAsset = new Map<string, { roomIds: Set<string>; squash: number; places: Dv2Prop[] }>();
-    for (const p of DV2_PROPS) {
+    for (const p of STAGE_PROPS) {
       const a = SBX_PROP_ASSET[p.id];
       if (!a) continue;
       const e = byAsset.get(a.asset) ?? { roomIds: new Set<string>(), squash: a.squash ?? 1, places: [] };
@@ -597,7 +597,7 @@ export class DienVoRoomV2 {
     if (!this.tmMat) {
       const paper = paperTexture();
       this.tmMat = thuyMacFloorMaterial(this.tex, paper, THUYMAC.glow);
-      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, DV2_HALF);
+      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, STAGE_HALF);
       this.group.add(this.tmBackdrop.group);
       this.disposables.push(paper, this.tmMat, this.tmBackdrop);
     }
@@ -612,7 +612,7 @@ export class DienVoRoomV2 {
 
   /** Điểm gọi quái của hố đám đông (hiển thị chấm khi gỡ lỗi); cùng dữ liệu với server. */
   get crowdPoints(): readonly { x: number; z: number }[] {
-    return DV2_CROWD;
+    return STAGE_CROWD;
   }
 
   dispose(): void {
