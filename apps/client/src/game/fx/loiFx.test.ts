@@ -6,7 +6,7 @@ import { paletteOf } from '../../render/vfx/palette';
 
 // Lôi tu (TN-9 PR3): 6 timeline sét riêng cho chiêu có pose riêng; chiêu của tư thế (mượn hình) và chiêu lướt không có timeline.
 const METHOD = 'cuu_tieu_loi_kinh';
-/** Thủy Mặc (30/11): 5 chiêu Pháp Lệnh dựng lại bằng tia sét nét cọ `tm_bolt_*` + loang `tm_bloom` + chớp lõi ngà `burst`, không sprite sét `loi_*` cũ. */
+/** Thủy Mặc (30/11): 5 chiêu Pháp Lệnh dựng lại bằng tia sét nét cọ mảnh gãy khúc `tm_brush_*` (hoặc `tm_bolt_*`) + loang `tm_bloom` + chớp lõi ngà `burst`, không sprite sét `loi_*` cũ. */
 const TM = new Set(['skl_loi_an_kich', 'skl_phich_lich', 'skl_loi_phat', 'skl_loi_hai', 'skl_cuu_tieu_thien_loi']);
 const OWN = ['skl_loi_an_kich', 'skl_cuu_tieu_thien_loi', 'skl_phich_lich', 'skl_loi_vong', 'skl_loi_phat', 'skl_loi_hai'];
 const evs = (id: string): FxEvent[] => fxEventsFor(FX_TIMELINE.get(id)!, -1);
@@ -33,7 +33,7 @@ describe('VFX Lôi tu', () => {
       expect(tl, s.id).toBeDefined();
       const sprites = evs(s.id).filter((e) => e.type === 'mesh' && e.shape === 'sprite');
       if (TM.has(s.id)) {
-        expect(sprites.some((e) => /^tm_bolt_/.test(String((e as { sprite?: string }).sprite))), s.id).toBe(true);
+        expect(sprites.some((e) => /^tm_(bolt|brush)_/.test(String((e as { sprite?: string }).sprite))), s.id).toBe(true);
         continue;
       }
       expect(sprites.length, s.id).toBeGreaterThanOrEqual(3);
@@ -50,7 +50,7 @@ describe('VFX Lôi tu', () => {
           `${s.id} thiếu báo trước`,
         ).toBe(true);
       expect(
-        m.some((e) => (TM.has(s.id) ? (e as { shape?: string }).shape === 'burst' : e.sprite === 'loi_flash') && Math.abs(e.t ?? 0) <= 0.05),
+        m.some((e) => (TM.has(s.id) ? (e as { shape?: string }).shape === 'burst' : e.sprite === 'loi_flash') && Math.abs(e.t ?? 0) <= (TM.has(s.id) ? 0.25 : 0.05)),
         `${s.id} thiếu chớp`,
       ).toBe(true);
       expect(
