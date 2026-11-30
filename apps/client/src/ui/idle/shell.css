@@ -109,9 +109,11 @@
  * tại trong lúc animation chạy, xong thì gỡ); đổi tab = ruột trang nhô lên. Tổng ≤ 300 ms. Khung `.idle-page` KHÔNG dịch chuyển (sân khấu đo
  * `getBoundingClientRect()` của nó ngay khi mở, xem `setStageInset`). Tắt hết khi `prefers-reduced-motion`.
  */
-.idle-scrim { animation: idle-fade-in 200ms ease-out both; }
+/* `backwards` cho cả ba: hết animation thì không còn thuộc tính nào bị giữ (fill `both` trên transform/opacity biến phần tử thành
+   stacking context và khối chứa của con `position: fixed` vĩnh viễn). */
+.idle-scrim { animation: idle-fade-in 200ms ease-out backwards; }
 .idle-page { animation: idle-brush-wipe 300ms cubic-bezier(0.45, 0.1, 0.55, 0.95) backwards; }
-.idle-page > .idle-body { animation: idle-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.idle-page > .idle-body { animation: idle-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes idle-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
