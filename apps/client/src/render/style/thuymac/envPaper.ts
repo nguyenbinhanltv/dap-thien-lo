@@ -194,7 +194,7 @@ function ridgeTexture(seed: number, o: Ridge, W = 1024, H = 256, k = 1): HTMLCan
     c.globalAlpha = 1;
   }
   c.fillStyle = THUYMAC.ink;
-  for (let k = 0; k < o.pines; k++) {
+  for (let i = 0; i < o.pines; i++) {
     const x = 20 + r() * (W - 40);
     const y = ys[Math.round(x)]!;
     const s = (7 + r() * 8) * k;
@@ -209,7 +209,7 @@ function ridgeTexture(seed: number, o: Ridge, W = 1024, H = 256, k = 1): HTMLCan
     }
   }
   c.fillStyle = THUYMAC.gold;
-  for (let k = 0; k < (o.gold ?? 0); k++) {
+  for (let i = 0; i < (o.gold ?? 0); i++) {
     const x = 20 + r() * (W - 40);
     const y = ys[Math.round(x)]! - (4 + r() * 14) * k;
     c.globalAlpha = 0.85;
