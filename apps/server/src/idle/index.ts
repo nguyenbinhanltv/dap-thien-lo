@@ -30,6 +30,17 @@ export const idleService: IdleService = new IdleService({
   devGm: config.idleDevGm,
   ...(config.idleDevGm && store instanceof SqliteIdleStore
     ? {
+        devFriend: (name: string) => {
+          try {
+            const now = Date.now();
+            sqlite
+              .prepare("INSERT INTO characters (account_id, name, level, path, last_settle_ts, idle_state) VALUES ((SELECT COALESCE(MAX(account_id),0)+1 FROM characters), ?, 10, 'kiem_tu', ?, ?)")
+              .run(name, now, JSON.stringify({ seq: 0, lastReq: -1, items: {} }));
+            return true;
+          } catch {
+            return false; // trùng tên
+          }
+        },
         devPvp: (charId: number, rating: number) => {
           const now = Date.now();
           const season = pvpSeasonOf(now);

@@ -29,6 +29,7 @@ import {
   applyPills,
   consumePills,
   herbOfTier,
+  HERB_IDS,
   herbTierOf,
   pillsValid,
   questClaim,
@@ -113,6 +114,8 @@ export interface IdleServiceDeps {
   devGm?: boolean;
   /** Lệnh GM `pvp`: đặt Đạo Vị `rating` và làm mới lượt trong ngày của nhân vật (cần SQLite). */
   devPvp?: (charId: number, rating: number) => boolean;
+  /** Lệnh GM `friend`: tạo nhân vật thử tên `name` (có trạng thái idle) để Tặng Lễ có đạo hữu. Trả false nếu trùng tên/lỗi. */
+  devFriend?: (name: string) => boolean;
 }
 
 export interface IdleOutput {
@@ -606,6 +609,16 @@ export class IdleService {
             if (!next.bossDone.includes(b.id)) next.bossDone = [...next.bossDone, b.id];
             break;
           }
+          case 'herb': {
+            const hid = msg.id ?? herbOfTier(herbTierOf(next.level) + 1);
+            if (!(HERB_IDS as readonly string[]).includes(hid) || msg.n < 1) return none(fail(rid, 'bad_msg'));
+            const bag = (next.bag ??= {});
+            bag[hid] = (bag[hid] ?? 0) + msg.n;
+            break;
+          }
+          case 'friend':
+            if (!msg.id || !this.deps.devFriend?.(msg.id)) return none(fail(rid, 'bad_msg'));
+            return none(ok(rid), true);
           case 'pvp':
             if (!this.deps.devPvp?.(s.charId, msg.n)) return none(fail(rid, 'internal'));
             return none(ok(rid), true);

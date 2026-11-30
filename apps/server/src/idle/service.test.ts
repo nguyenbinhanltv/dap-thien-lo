@@ -233,6 +233,29 @@ describe('IdleService', () => {
     expect(st.best[boss.stage]).toBeGreaterThanOrEqual(boss.tier);
   });
 
+  it('lệnh GM herb/friend: cấp Dược Liệu để nấu đan, tạo đạo hữu thử (chỉ khi devGm; sai id thì bad_msg)', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'herb', n: 5 }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 2, cmd: 'friend', n: 0, id: 'ban_thu' }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const made: string[] = [];
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true, devFriend: (n) => (made.includes(n) ? false : !!made.push(n)) });
+    svc.join(1);
+    let id = 1;
+    const gm = (cmd: 'herb' | 'friend', n: number, oid?: string) => svc.handle(1, { t: IDLE_C.GM, reqId: id++, cmd, n, ...(oid ? { id: oid } : {}) }).res;
+    expect(gm('herb', 7)?.ok).toBe(true);
+    expect(gm('herb', 3, 'hb_ngoc_tuy_chi')?.ok).toBe(true);
+    expect(gm('herb', 1, 'khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm('herb', 0)).toMatchObject({ ok: false, err: 'bad_msg' });
+    const bag = (store.states.get(1) as IdleCharState).bag ?? {};
+    expect(bag.hb_ngoc_tuy_chi).toBe(3);
+    expect(Object.values(bag).reduce((a, b) => a + b, 0)).toBe(10);
+    expect(gm('friend', 0, 'ban_thu')?.ok).toBe(true);
+    expect(gm('friend', 0, 'ban_thu')).toMatchObject({ ok: false, err: 'bad_msg' }); // trùng tên
+    expect(gm('friend', 0)).toMatchObject({ ok: false, err: 'bad_msg' });
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);
