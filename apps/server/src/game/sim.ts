@@ -25,7 +25,6 @@ import {
   type SkillDef,
   type SpawnDef,
   type SysMsg,
-  type TribDef,
   WATER_Y,
   xpNeed,
   AOI_BOSS_OUT,
@@ -35,16 +34,15 @@ import {
   terrainOf,
   type Terrain,
 } from '@dtl/shared';
-import { TribSystem, type GuardCfg } from './trib';
-import { LEVELS, monsterName, NPC, realmName } from '@dtl/content';
+import { LEVELS, MARK, MONSTER, monsterName, NPC, realmName } from '@dtl/content';
+import { noteHeal } from './matchstats';
 import { PLACES } from '@dtl/content/places';
 import { NodeS, type WorldState } from '../state';
 import { type Character } from './character';
 import type { TestFlags } from '../testflags';
-import type { PlayerEnt, MonEnt, Hazard, Bolt, SimHost, SimOptions, NodeEnt } from './entities';
+import type { PlayerEnt, MonEnt, Hazard, Bolt, GuardCfg, SimHost, SimOptions, NodeEnt } from './entities';
 import { ArtifactSystem } from './artifacts';
 import { DeathSystem } from './death';
-import { TribulationSystem } from './tribulation';
 import { PlayerSystem, SAVE_INTERVAL } from './players';
 import { GmSystem } from './gm';
 import { gmList } from './gm/list';
@@ -54,7 +52,6 @@ import { MonsterSystem } from './monsters';
 import { EconomySystem } from './economy';
 import { WardrobeSystem } from './wardrobe';
 import { branchModsOf, picksOf } from './method';
-import { RealmSystem } from './realm';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
@@ -69,10 +66,21 @@ import { InventorySystem } from './inventory';
 import { UpgradeSystem } from './upgrade';
 import { artifactMsg, buffsMsg } from './artifact';
 import { log } from '../log';
-import { at, dodgeRefill, type HitTier, type TribId } from '@dtl/shared';
 import {
-  wireTribSys,
-  wireRealm,
+  at,
+  computeDamage,
+  counterMul,
+  dodgeRefill,
+  elemCounter,
+  markAmp,
+  MS_CHASE,
+  skillDamageMul,
+  STAT_CAPS,
+  vulnerableDamage,
+  type DmgMsg,
+  type HitTier,
+} from '@dtl/shared';
+import {
   wireMonSkills,
   wireZones,
   wireCamps,
@@ -83,7 +91,6 @@ import {
   wireCombat,
   wireArtSys,
   wireDeathSys,
-  wireTribHub,
   wirePlSys,
   wireGmSys,
   wireSpirit,
@@ -122,9 +129,6 @@ export class GameSim {
 
   /** Cầu nối tới thành viên private cho các hàm nối hệ ở `simWiring.ts` (ngoài lớp không thấy `private`). */
   private readonly px: SimPrivates = ((g: GameSim): SimPrivates => ({
-    get tribSys() {
-      return g.tribSys;
-    },
     get ecoSys() {
       return g.ecoSys;
     },
@@ -139,9 +143,6 @@ export class GameSim {
     },
     get deathSys() {
       return g.deathSys;
-    },
-    get tribHub() {
-      return g.tribHub;
     },
     get plSys() {
       return g.plSys;
@@ -188,12 +189,7 @@ export class GameSim {
     tickMonster: (m, dt) => g.tickMonster(m, dt),
     tryInterrupt: (p, mon, extraStun) => g.tryInterrupt(p, mon, extraStun),
     cloneHit: (p, mon, power, skill) => g.cloneHit(p, mon, power, skill),
-    endTribulation: (p, success, silent) => g.endTribulation(p, success, silent),
     healPlayer: (p, n) => g.healPlayer(p, n),
-    lockCut: (h, p) => g.lockCut(h, p),
-    pickGuards: (h) => g.pickGuards(h),
-    shareToGuards: (owner, n, h) => g.shareToGuards(owner, n, h),
-    tickTribulation: (p) => g.tickTribulation(p),
     setMeditating: (p, on) => g.setMeditating(p, on),
     idem: (p, r) => g.idem(p, r),
     invMsg: (p) => g.invMsg(p),
@@ -203,10 +199,6 @@ export class GameSim {
   /** Profiler theo hệ (TICK_PROF=1), xem game/tickprof.ts. */
   readonly prof = new TickProf();
   tickSamples: number[] = [];
-  /** Lõi nhịp độ kiếp theo dữ liệu (E1-F, game/trib.ts). */
-  private readonly tribSys = new TribSystem(wireTribSys(this, this.px));
-  /** Bình cảnh, tâm ma, linh căn (P3-7). */
-  readonly realm = new RealmSystem(wireRealm(this, this.px));
 
   /** Nguyên tắc quái mở rộng (E1-E): đường thẳng, lao tới, nhảy đập, chui đất, phản đòn, gọi đệ tử, lộ yếu điểm. */
   readonly monSkills: MonSkills = new MonSkills(wireMonSkills(this, this.px));
@@ -238,9 +230,6 @@ export class GameSim {
 
   /** Chết và hồi sinh của người chơi (R-7) (R-7): xem `game/death/`. */
   private readonly deathSys = new DeathSystem(wireDeathSys(this, this.px));
-
-  /** Độ kiếp phía sim (R-7) (R-7): xem `game/tribulation/`. */
-  private readonly tribHub = new TribulationSystem(wireTribHub(this, this.px));
 
   /** Vòng đời và tick người chơi (R-7) (R-7): xem `game/players/`. */
   private readonly plSys = new PlayerSystem(wirePlSys(this, this.px));
@@ -645,9 +634,6 @@ export class GameSim {
     return this.monSys.fireBolts(m, c, yaw, lift);
   }
   /** Quái của sân kiếp (Nhật Thực Dực Chủ, Lộ Linh cầu 9): đứng `dist` mét trước người chơi, đuổi người đó, không rơi đồ. */
-  spawnTribBoss(p: PlayerEnt, id: string, dist: number): MonEnt | null {
-    return this.tribHub.spawnTribBoss(p, id, dist);
-  }
 
   private hitMonster(p: PlayerEnt, mon: MonEnt, basePower: number, mul = 1, elem?: string, tier?: HitTier, defScale = 1): boolean {
     return this.monSys.hitMonster(p, mon, basePower, mul, elem, tier, defScale);
@@ -712,13 +698,7 @@ export class GameSim {
     return this.monSys.tryInterrupt(p, mon, extraStun);
   }
   damagePlayer(p: PlayerEnt, dmg: number, src: string, hv = false, ke?: 1 | -1): void {
-    // Đánh dấu "đang chịu đòn": sát thương phản lại quái trong lúc này (Kim Chung Trấn, bộ Huyền Giáp) là thụ động, không phải ra tay (ải Đạo Tâm Suy).
-    this.tribSys.hurting++;
-    try {
-      return this.deathSys.damagePlayer(p, dmg, src, hv, ke);
-    } finally {
-      this.tribSys.hurting--;
-    }
+    return this.deathSys.damagePlayer(p, dmg, src, hv, ke);
   }
   grantDungeonReward(p: PlayerEnt, r: DungeonReward, key: string, label: string): boolean {
     return this.deathSys.grantDungeonReward(p, r, key, label);
@@ -726,53 +706,45 @@ export class GameSim {
   onRespawn(p: PlayerEnt): void {
     return this.deathSys.onRespawn(p);
   }
-  beginTribulation(p: PlayerEnt, def: TribDef, consume: boolean): boolean {
-    return this.tribHub.beginTribulation(p, def, consume);
-  }
+  /** Phân thân đánh quái bằng chỉ số của chủ: không cộng kiếm ý/vòng sạc, không đánh người. */
   private cloneHit(p: PlayerEnt, mon: MonEnt, power: number, skill: SkillDef | undefined): void {
-    return this.tribHub.cloneHit(p, mon, power, skill);
+    if (mon.state === MS_DEAD || (mon.owner && mon.owner !== p.sid) || this.now < mon.evadeUntil) return;
+    const elem = skill?.elem;
+    const ke = elemCounter(elem, mon.def.elem);
+    const pw = power * (1 + markAmp(mon.marks, MARK, p.sid, this.now));
+    const em = skillDamageMul(p.char.stats, elem);
+    const crit0 = Math.min(STAT_CAPS.critRate, p.char.stats.critRate + this.domain.critAdd(p));
+    const { dmg, crit } = computeDamage(p.char.atk, pw * em * counterMul(ke), mon.defn, Math.random(), Math.random(), crit0, p.char.stats.critMul);
+    this.damageMonster(mon, vulnerableDamage(dmg, this.now < mon.stunUntil), p, crit, false, false, ke);
   }
-  private endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void {
-    return this.tribHub.endTribulation(p, success, silent);
-  }
+  /** Hồi `n` khí huyết (kẹp theo tối đa, tính hồi phục nhận vào) và báo số. */
   private healPlayer(p: PlayerEnt, n: number): void {
-    return this.tribHub.healPlayer(p, n);
+    const amt = Math.max(1, Math.round(n * (1 + p.char.stats.healRecv)));
+    const before = p.char.hp;
+    p.char.hp = Math.min(p.char.mhp, p.char.hp + amt);
+    noteHeal(p, p.char.hp - before);
+    this.emit(S.DMG, { dst: p.sid, n: amt, heal: true } satisfies DmgMsg);
   }
-  private lockCut(h: Hazard, p: PlayerEnt): { mul: number; max: number } {
-    return this.tribHub.lockCut(h, p);
-  }
-  onBottleneck(p: PlayerEnt, msg: unknown): void {
-    return this.tribHub.onBottleneck(p, msg);
-  }
-  onBreakthrough(p: PlayerEnt, force = false, id?: TribId): void {
-    return this.tribHub.onBreakthrough(p, force, id);
-  }
-  onChangeRoot(p: PlayerEnt, msg: unknown): void {
-    return this.tribHub.onChangeRoot(p, msg);
-  }
-  onChooseDao(p: PlayerEnt, msg: unknown): void {
-    return this.tribHub.onChooseDao(p, msg);
-  }
+  /** Phím G: phân thân thần niệm. */
   onClone(p: PlayerEnt, msg: unknown): void {
-    return this.tribHub.onClone(p, msg);
+    this.clone.command(p, msg);
   }
-  onTribClone(p: PlayerEnt): void {
-    return this.tribHub.onTribClone(p);
-  }
-  onTribSoul(p: PlayerEnt): void {
-    return this.tribHub.onTribSoul(p);
-  }
-  private pickGuards(h: Hazard): PlayerEnt[] {
-    return this.tribHub.pickGuards(h);
-  }
-  private shareToGuards(owner: PlayerEnt, n: number, h: Hazard): number {
-    return this.tribHub.shareToGuards(owner, n, h);
-  }
+  /** Bóng của `p` (cung gương): quái riêng, đứng trước mặt người chơi, đuổi đúng người đó. */
   spawnShadow(p: PlayerEnt, st: { hp: number; atk: number; def: number }, o: { dyaw?: number; level?: number } = {}): MonEnt | null {
-    return this.tribHub.spawnShadow(p, st, o);
-  }
-  private tickTribulation(p: PlayerEnt): void {
-    return this.tribHub.tickTribulation(p);
+    const def = MONSTER.get('mon_tam_ma');
+    if (!def) return null;
+    const yaw = p.s.yaw + (o.dyaw ?? 0);
+    const x = p.move.x + Math.sin(yaw) * 7;
+    const z = p.move.z + Math.cos(yaw) * 7;
+    const m = this.spawnMonster(def, o.level ?? p.char.level, x, z, null);
+    m.owner = p.sid;
+    m.atk = st.atk;
+    m.defn = st.def;
+    m.s.mhp = st.hp;
+    m.s.hp = st.hp;
+    m.target = p.sid;
+    this.setMonState(m, MS_CHASE);
+    return m;
   }
   private setMeditating(p: PlayerEnt, on: boolean): void {
     p.meditating = on;
@@ -782,7 +754,7 @@ export class GameSim {
   onMeditate(p: PlayerEnt, msg: unknown): void {
     const on = !!(msg as { on?: unknown } | null)?.on;
     if (!on) return this.setMeditating(p, false);
-    if (this.isDead(p) || p.move.flying || !p.move.grounded || p.casting || p.trib || this.clone.has(p)) return this.warn(p, 'sys.busy');
+    if (this.isDead(p) || p.move.flying || !p.move.grounded || p.casting || this.clone.has(p)) return this.warn(p, 'sys.busy');
     if (this.now - p.lastCombatAt < 5000) return this.warn(p, 'sys.busy');
     this.setMeditating(p, true);
   }
@@ -911,7 +883,7 @@ export class GameSim {
    */
   leaveBlocker(p: PlayerEnt, combat = false): string {
     if (this.isDead(p)) return 'sys.tele_dead';
-    if (p.trib || p.trial || p.casting || p.flow.pending) return 'sys.tele_busy';
+    if (p.trial || p.casting || p.flow.pending) return 'sys.tele_busy';
     if (combat && this.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000) return 'sys.tele_combat';
     return '';
   }
@@ -954,6 +926,5 @@ export class GameSim {
     else if (f.at && this.teleportTo(p, f.at.x, f.at.z, f.at.level)) this.sys(p, 'sys.gm', { m: `at ${f.at.id}` }, 'info');
     else if (!f.at && f.pos && this.teleportTo(p, f.pos.x, f.pos.z))
       this.sys(p, 'sys.gm', { m: `at ${Math.round(f.pos.x)},${Math.round(f.pos.z)}` }, 'info');
-    if (f.trib) this.sys(p, 'sys.gm', { m: this.gmSys.tribulation(p) }, 'info');
   }
 }

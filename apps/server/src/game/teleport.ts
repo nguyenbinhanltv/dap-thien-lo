@@ -81,7 +81,7 @@ export class TeleportSystem {
   private blocker(p: PlayerEnt): string {
     if (!this.h.inWorld()) return 'sys.tele_here';
     if ((p.s.fl & PF_DEAD) !== 0) return 'sys.tele_dead';
-    if (p.trib || p.trial || p.casting) return 'sys.tele_busy';
+    if (p.trial || p.casting) return 'sys.tele_busy';
     if (this.h.inCombat(p)) return 'sys.tele_combat';
     return '';
   }

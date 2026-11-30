@@ -20,14 +20,12 @@ import {
   xpNeed,
   type Terrain,
 } from '@dtl/shared';
-import { TribSystem } from '../trib';
 import { ITEM_SYS, ITEMS, itemName, STARS, t } from '@dtl/content';
 import type { PlayerEnt, MonEnt, SimOptions } from '../entities';
 import { isInvulnerable } from '../entities';
 
 /** Giãn tối thiểu (ms) giữa hai FX `evade` của một người. */
 const EVADE_FX_GAP_MS = 400;
-import { RealmSystem } from '../realm';
 import { MirrorSystem, wardMul } from '../mirror';
 import { SoulSystem } from '../soul';
 import { CloneSystem } from '../clone';
@@ -54,7 +52,6 @@ export interface DeathCtx {
   ): void;
   readonly domain: DomainSystem;
   emit(type: string, payload: object): void;
-  endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void;
   fx(m: FxMsg): void;
   gainCharge(p: PlayerEnt, n: number): void;
   /** Nhận `dmg` sát thương (đã trừ khiên): tích tài nguyên riêng (Huyết khí). */
@@ -65,13 +62,11 @@ export interface DeathCtx {
   readonly monById: Map<string, MonEnt>;
   readonly now: number;
   readonly opts: SimOptions;
-  readonly realm: RealmSystem;
   setFlag(p: PlayerEnt, flag: number, on: boolean): void;
   setMeditating(p: PlayerEnt, on: boolean): void;
   readonly soul: SoulSystem;
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   readonly terrain: Terrain;
-  readonly tribSys: TribSystem;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
 }
 
@@ -200,8 +195,6 @@ export class DeathSystem {
     if (hv) msg.hv = true;
     if (ke) msg.ke = ke;
     this.c.emit(S.DMG, msg);
-    // Tâm cảnh (E3-L): bị Tâm Ma Ảnh của chính mình đánh trúng thì giảm.
-    if (p.trib && src && this.c.monById.get(src)?.owner === p.sid) this.c.tribSys.noteHit(p, 'hurt');
     if (c.hp <= 0) this.killPlayer(p);
     else if (src) {
       // Chân Cảnh S1: chỉ quái đánh mới khựng/đẩy lùi (đòn từ nguồn khác như hố độc, kiếp, tỉ thí không gọi).
@@ -220,12 +213,7 @@ export class DeathSystem {
     p.shield = null;
     p.meditating = false;
     p.s.fl = PF_DEAD;
-    if (p.trib) {
-      this.c.endTribulation(p, false, false);
-    } else if (p.trial) {
-      // Chết trong thử thách tâm ma: thua ngay, không mất tu vi (đúng lời hứa của UI), đợi 60 giây thử lại.
-      this.c.realm.failTrial(p, 'dead');
-    } else if (!this.c.soul.onDeath(p)) {
+    if (!this.c.soul.onDeath(p)) {
       const lost = c.loseXp(DEATH_XP_LOSS);
       this.c.sys(p, lost > 0 ? 'sys.died' : 'sys.died_free', { n: lost }, 'bad');
     }

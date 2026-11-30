@@ -6,9 +6,7 @@ import {
   C,
   S,
   TELE_PARTY_R,
-  tribLevelOf,
   tribRoomNameOf,
-  type TribDef,
   type TransferMsg,
   dungeonRoomName,
   isRootId,
@@ -32,7 +30,6 @@ import type { MonEnt, PlayerEnt, SimHost, SimOptions, TransferOpts } from '../ga
 import { WorldState } from '../state';
 import { readTestFlags, testAccess } from '../testflags';
 import { tickets, type Ticket } from '../transfer';
-import { randomUUID } from 'node:crypto';
 import { log } from '../log';
 
 export interface JoinAuth extends AuthResult {
@@ -186,18 +183,12 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.CHAT, (p, m) => this.sim.onChat(p, m));
     on(C.GM, (p, m) => this.sim.onGm(p, m));
     on(C.RESPAWN, (p) => this.onRespawn(p));
-    on(C.BREAKTHROUGH, (p) => this.sim.onBreakthrough(p));
-    on(C.BOTTLENECK, (p, m) => this.sim.onBottleneck(p, m));
-    on(C.ROOT, (p, m) => this.sim.onChangeRoot(p, m));
-    on(C.DAO, (p, m) => this.sim.onChooseDao(p, m));
     on(C.PARTY, (p, m) => parties.command(p, m));
     on(C.PORTAL, (p) => this.onPortal(p));
     // Phòng tập (profile `sandbox`) không có nguyên anh, phân thân, thần thức, Truyền Tống Trận.
     if (!this.sim.sandbox) {
       on(C.SPIRIT, (p, m) => this.sim.spirit.command(p, m));
       on(C.SOUL, (p, m) => this.sim.soul.command(p, m));
-      on(C.TRIB_SOUL, (p) => this.sim.onTribSoul(p));
-      on(C.TRIB_CLONE, (p) => this.sim.onTribClone(p));
       on(C.CLONE, (p, m) => this.sim.onClone(p, m));
       on(C.TELE, (p, m) => this.sim.tele.command(p, m));
     }
@@ -402,43 +393,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     this.sim.clone.drop(p);
     this.sim.savePlayer(p);
     p.client.send(S.TRANSFER, { room: roomNameOf(level), level, options } satisfies TransferMsg);
-  }
-
-  /**
-   * Độ kiếp ở room riêng (E1-F, Nguyên Anh và Hóa Thần): room này chỉ kiểm điều kiện rồi cấp vé một lần; mỗi lần độ kiếp một room (khóa `tribRoom`).
-   * Đồng đội cùng tổ đội trong tầm (`def.guard.r`) vào cùng làm hộ pháp (vé không mang kiếp: chỉ xem, chắn, diệt tâm ma).
-   * Một mình vẫn độ được. Vật phẩm đột phá bị tiêu khi tới nơi (`GameSim.beginTribulation`), không phải lúc rời.
-   */
-  enterTribulationRoom(p: PlayerEnt, def: TribDef, force: boolean): boolean {
-    if (!force) {
-      const why = this.sim.leaveBlocker(p);
-      if (why) {
-        this.sim.sys(p, why, undefined, 'bad');
-        return false;
-      }
-    }
-    const level = tribLevelOf(def);
-    const key = randomUUID();
-    const opts = { tribRoom: key };
-    const mates: PlayerEnt[] = [];
-    if (parties.partyOf(p.char.id)) {
-      const r = def.guard?.r ?? 20;
-      for (const m of parties.matesInRoom(p.char.id, this)) {
-        if (m === p || m.char.id === p.char.id || m.trib || this.sim.leaveBlocker(m)) continue;
-        // Sân kiếp trả mọi người về `returnLevel`: hộ pháp chưa đủ cấp vào level đó thì không kéo theo (nếu không sẽ bị đưa tới bản đồ quá cấp).
-        if (m.char.level < (LEVELS[at(LEVELS, level).dungeon?.returnLevel ?? '']?.minLevel ?? 0)) continue;
-        if (Math.hypot(m.move.x - p.move.x, m.move.z - p.move.z) <= r) mates.push(m);
-      }
-    }
-    // Kiếp `returnOrigin` (chương 6): vé mang level + chỗ đứng, xong kiếp về đúng đó (hộ pháp cũng về chỗ của chính họ).
-    const from = (who: PlayerEnt) => (def.returnOrigin ? { from: { level: this.levelId, x: who.move.x, z: who.move.z } } : {});
-    tickets.issue(p.char.id, level, null, { key, id: def.id, ...from(p) });
-    this.sendTransfer(p, level, opts);
-    for (const m of mates) {
-      tickets.issue(m.char.id, level, null, { key, ...from(m) });
-      this.sendTransfer(m, level, opts);
-    }
-    return true;
   }
 
   /**

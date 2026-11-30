@@ -126,7 +126,6 @@ export interface CombatCtx {
   sys(p: PlayerEnt, k: string, params?: Record<string, string | number>, type?: string, drop?: Pick<SysMsg, 'i' | 'src' | 'q'>): void;
   readonly terrain: Terrain;
   /** Người độ kiếp vừa bấm một chiêu mà server chấp nhận (trước kiểm mục tiêu): phản đòn của Dương Thực Kiếp. */
-  tribSkill(p: PlayerEnt): void;
   tryInterrupt(p: PlayerEnt, mon: MonEnt, extraStun?: number): void;
   warn(p: PlayerEnt, k: string, params?: Record<string, string | number>): void;
 }
@@ -191,7 +190,6 @@ export class CombatSystem {
     if (skill.blinkAlly && skill.kind !== 'revive' && !this.nearestAlly(p, skill.blinkAlly.range)) return this.c.warn(p, 'sys.no_ally');
     // Ý định dùng chiêu đã qua mọi kiểm của server (sống, GCD, hồi chiêu, linh lực, không niệm/đang chờ đòn) nhưng CHƯA kiểm mục tiêu và tầm:
     // trong sân độ kiếp không có quái, nên chiêu cần mục tiêu vẫn tính là phản đòn (Dương Thực Kiếp), và chiêu có niệm tính từ lúc bấm.
-    this.c.tribSkill(p);
     const rs = resolveFor(c.meta, skill);
     let targetId = '';
     if (needsTarget(skill)) {
@@ -846,7 +844,7 @@ export class CombatSystem {
    * (các thử thách này phải tự vượt, người khác không can thiệp). Chính mình luôn được.
    */
   canAssist(p: PlayerEnt, o: PlayerEnt): boolean {
-    return o === p || (!this.c.isDead(o) && !o.trib && !o.trial);
+    return o === p || (!this.c.isDead(o) && !o.trial);
   }
 
   /** Đạo hữu còn sống gần nhất trong `r` mét (không phải mình). */

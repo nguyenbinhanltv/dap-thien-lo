@@ -66,7 +66,7 @@ export class WorldRoom extends GameRoom {
     const d = LEVELS[portal.to]?.dungeon;
     if (!d) return;
     const name = t('dungeon.' + portal.to + '.name');
-    if ((p.s.fl & PF_DEAD) !== 0 || p.trib || p.trial) return this.sim.sys(p, 'sys.busy', undefined, 'bad');
+    if ((p.s.fl & PF_DEAD) !== 0 || p.trial) return this.sim.sys(p, 'sys.busy', undefined, 'bad');
     if (p.char.level < d.minLevel) return this.sim.sys(p, 'sys.dungeon_level', { realm: realmName(d.minLevel), name }, 'bad');
     // Mỗi lượt vào là một room riêng (khóa `dgKey` chia sẻ cho đồng đội đi cùng); đồng đội cùng tổ đội trong tầm được kéo theo
     // nếu đủ cấp và rảnh, người khác không lọt vào room này.

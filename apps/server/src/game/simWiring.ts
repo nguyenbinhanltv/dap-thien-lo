@@ -18,12 +18,10 @@ import {
   planDash,
   zoneAt,
 } from '@dtl/shared';
-import { TribSystem } from './trib';
 import { MONSTER } from '@dtl/content';
-import type { PlayerEnt, MonEnt, Hazard } from './entities';
+import type { PlayerEnt, MonEnt } from './entities';
 import { ArtifactSystem, type ArtifactCtx } from './artifacts';
 import { DeathSystem, type DeathCtx } from './death';
-import { TribulationSystem, type TribulationCtx } from './tribulation';
 import { PlayerSystem, type PlayerCtx } from './players';
 import { GmSystem } from './gm';
 import { CombatSystem, type CombatCtx } from './combat';
@@ -32,7 +30,6 @@ import { EconomySystem, type EconomyCtx } from './economy';
 import { type WardrobeCtx } from './wardrobe';
 import { TAUNT_BOSS_MUL } from './combat/consts';
 import { resolveFor } from './method';
-import { RealmSystem } from './realm';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { CampSystem } from './camps';
@@ -50,13 +47,11 @@ import type { GameSim } from './sim';
 
 /** Thành viên private của `GameSim` mà các hàm nối hệ cần dùng; do lớp tự dựng (`px`). */
 export interface SimPrivates {
-  readonly tribSys: TribSystem;
   readonly ecoSys: EconomySystem;
   readonly monSys: MonsterSystem;
   readonly combat: CombatSystem;
   readonly artSys: ArtifactSystem;
   readonly deathSys: DeathSystem;
-  readonly tribHub: TribulationSystem;
   readonly plSys: PlayerSystem;
   nextId: number;
   randomPoint(cx: number, cz: number, radius: number, allowWater: boolean): { x: number; z: number };
@@ -99,70 +94,11 @@ export interface SimPrivates {
   tickMonster(m: MonEnt, dt: number): void;
   tryInterrupt(p: PlayerEnt, mon: MonEnt, extraStun?: number): void;
   cloneHit(p: PlayerEnt, mon: MonEnt, power: number, skill: SkillDef | undefined): void;
-  endTribulation(p: PlayerEnt, success: boolean, silent: boolean): void;
   healPlayer(p: PlayerEnt, n: number): void;
-  lockCut(h: Hazard, p: PlayerEnt): { mul: number; max: number };
-  pickGuards(h: Hazard): PlayerEnt[];
-  shareToGuards(owner: PlayerEnt, n: number, h: Hazard): number;
-  tickTribulation(p: PlayerEnt): void;
   setMeditating(p: PlayerEnt, on: boolean): void;
   idem(p: PlayerEnt, r: unknown): string | null | undefined;
   invMsg(p: PlayerEnt): InvMsg;
   heal(p: PlayerEnt): void;
-}
-
-export function wireTribSys(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof TribSystem>[0] {
-  return {
-    now: () => s.now,
-    addHazard: (g, delay, dmg, pct, kind, src, atk, lock, grp, guard, cut, hot, extra) =>
-      s.addHazard(g, delay, dmg, pct, kind, src, atk, lock, grp, guard, cut, extra?.mv, hot, extra?.dur ?? 0, extra?.seal, extra?.reach),
-    damage: (p, n, ke) => s.damagePlayer(p, n, p.sid, true, ke),
-    fx: (m) => s.fx(m),
-    isDead: (p) => priv.isDead(p),
-    nextGrp: () => s.nextHazardGrp(),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    spawnShadow: (p, st, o) => s.spawnShadow(p, st, o),
-    aliveShadows: (p) => s.monsters.filter((m) => m.owner === p.sid && m.state !== MS_DEAD).length,
-    shadowOf: (p) => s.monsters.find((m) => m.owner === p.sid && m.state !== MS_DEAD) ?? null,
-    end: (p, ok) => priv.endTribulation(p, ok, false),
-    spawnBoss: (p, id, dist) => priv.tribHub.spawnTribBoss(p, id, dist),
-    removeMonster: (m) => priv.removeMonster(m),
-    stunMonster: (m, sec) => priv.monSys.stun(m, sec),
-    heal: (p, n) => priv.healPlayer(p, n),
-    drainMp: (p, n) => {
-      p.char.mp = Math.max(0, p.char.mp - Math.max(0, n));
-    },
-    // Nguồn sát thương là chính chủ kiếp (không phải id quái): `damagePlayer` không tìm thấy quái nào để phản đòn hay tính "bị bóng đánh trúng".
-    sap: (p, n) => {
-      if (n > 0) s.damagePlayer(p, n, p.sid, false);
-    },
-    refill: (p) => {
-      p.char.hp = p.char.mhp;
-      p.char.mp = p.char.mmp;
-    },
-  };
-}
-
-export function wireRealm(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof RealmSystem>[0] {
-  return {
-    now: () => s.now,
-    inWorld: () => !s.level.dungeon,
-    isDead: (p) => priv.isDead(p),
-    nearNpc: (p, id) => priv.nearNpc(p, id),
-    idem: (p, r) => priv.idem(p, r),
-    warn: (p, k, params) => priv.warn(p, k, params),
-    sys: (p, k, params, type) => s.sys(p, k, params, type),
-    fx: (m) => s.fx(m),
-    spawnShadow: (p, st) => s.spawnShadow(p, st),
-    dismissShadow: (id) => {
-      const m = s.monById.get(id);
-      if (m) priv.removeMonster(m);
-    },
-    stopMeditate: (p) => priv.setMeditating(p, false),
-    savePlayer: (p) => s.savePlayer(p),
-    inCombat: (p) => s.now - p.lastCombatAt < COMBAT_REGEN_DELAY * 1000,
-    player: (sid) => s.players.get(sid),
-  };
 }
 
 export function wireMonSkills(s: GameSim, priv: SimPrivates): ConstructorParameters<typeof MonSkills>[0] {
@@ -205,7 +141,7 @@ export function wireZones(s: GameSim, priv: SimPrivates): ConstructorParameters<
     isDead: (p) => priv.isDead(p as PlayerEnt),
     resists: (p) => {
       const e = p as PlayerEnt;
-      return priv.airborne(e) || !!e.trib || s.soul.isScouting(e) || !!s.soul.ghostOf(e);
+      return priv.airborne(e) || s.soul.isScouting(e) || !!s.soul.ghostOf(e);
     },
     active: (m) => {
       const e = m as MonEnt;
@@ -353,7 +289,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     resDot: (p) => priv.combat.resDot(p),
     healPlayer: (o, n) => priv.combat.healPlayer(o, n),
     resFull: (p) => priv.combat.resFull(p),
-    lockCut: (h, p) => priv.lockCut(h, p),
     get mirror() {
       return s.mirror;
     },
@@ -375,15 +310,10 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     get now() {
       return s.now;
     },
-    pickGuards: (h) => priv.pickGuards(h),
     get players() {
       return s.players;
     },
     randomPoint: (cx, cz, radius, allowWater) => priv.randomPoint(cx, cz, radius, allowWater),
-    get realm() {
-      return s.realm;
-    },
-    shareToGuards: (owner, n, h) => priv.shareToGuards(owner, n, h),
     get soul() {
       return s.soul;
     },
@@ -397,9 +327,6 @@ export function wireMonSys(s: GameSim, priv: SimPrivates): MonsterCtx {
     },
     get terrain() {
       return s.terrain;
-    },
-    get tribSys() {
-      return priv.tribSys;
     },
     warn: (p, k, params) => priv.warn(p, k, params),
     get zones() {
@@ -441,7 +368,6 @@ export function wireCombat(s: GameSim, priv: SimPrivates): CombatCtx {
       return s.players;
     },
     resetAi: (m) => priv.resetAi(m),
-    tribSkill: (p) => priv.tribSys.noteSkill(p),
     sendCd: (p) => priv.sendCd(p),
     setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
     setMeditating: (p, on) => priv.setMeditating(p, on),
@@ -497,7 +423,6 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
       return s.domain;
     },
     emit: (type, payload) => priv.emit(type, payload),
-    endTribulation: (p, success, silent) => priv.endTribulation(p, success, silent),
     fx: (m) => s.fx(m),
     gainCharge: (p, n) => priv.gainCharge(p, n),
     giveXp: (p, n, announce) => s.giveXp(p, n, announce),
@@ -514,9 +439,6 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
     get opts() {
       return s.opts;
     },
-    get realm() {
-      return s.realm;
-    },
     setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
     setMeditating: (p, on) => priv.setMeditating(p, on),
     get soul() {
@@ -525,51 +447,6 @@ export function wireDeathSys(s: GameSim, priv: SimPrivates): DeathCtx {
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
     get terrain() {
       return s.terrain;
-    },
-    get tribSys() {
-      return priv.tribSys;
-    },
-    warn: (p, k, params) => priv.warn(p, k, params),
-  };
-}
-
-export function wireTribHub(s: GameSim, priv: SimPrivates): TribulationCtx {
-  return {
-    get clone() {
-      return s.clone;
-    },
-    damageMonster: (mon, dmg, p, crit, hv, heavy, ke, dot) => s.damageMonster(mon, dmg, p, crit, hv, heavy, ke, dot),
-    damagePlayer: (p, dmg, src, hv, ke) => s.damagePlayer(p, dmg, src, hv, ke),
-    get domain() {
-      return s.domain;
-    },
-    emit: (type, payload) => priv.emit(type, payload),
-    fx: (m) => s.fx(m),
-    get host() {
-      return s.host;
-    },
-    isDead: (p) => priv.isDead(p),
-    get level() {
-      return s.level;
-    },
-    get now() {
-      return s.now;
-    },
-    get players() {
-      return s.players;
-    },
-    get realm() {
-      return s.realm;
-    },
-    savePlayer: (p) => s.savePlayer(p),
-    setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
-    setMeditating: (p, on) => priv.setMeditating(p, on),
-    setMonState: (m, st) => priv.setMonState(m, st),
-    spawnMonster: (def, level, x, z, spawn) => s.spawnMonster(def, level, x, z, spawn),
-    sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
-    sysAll: (k, params, type) => s.sysAll(k, params, type),
-    get tribSys() {
-      return priv.tribSys;
     },
     warn: (p, k, params) => priv.warn(p, k, params),
   };
@@ -581,7 +458,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     get combat() {
       return priv.combat;
     },
-    endTribulation: (p, success, silent) => priv.endTribulation(p, success, silent),
     finishCast: (p) => priv.finishCast(p),
     giveXp: (p, n, announce) => s.giveXp(p, n, announce),
     isDead: (p) => priv.isDead(p),
@@ -600,9 +476,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     get players() {
       return s.players;
     },
-    get realm() {
-      return s.realm;
-    },
     resolvePending: (p) => priv.resolvePending(p),
     sendCd: (p) => priv.sendCd(p),
     setFlag: (p, flag, on) => priv.setFlag(p, flag, on),
@@ -616,10 +489,6 @@ export function wirePlSys(s: GameSim, priv: SimPrivates): PlayerCtx {
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
     get terrain() {
       return s.terrain;
-    },
-    tickTribulation: (p) => priv.tickTribulation(p),
-    get tribSys() {
-      return priv.tribSys;
     },
     warn: (p, k, params) => priv.warn(p, k, params),
   };
@@ -651,7 +520,6 @@ export function wireGmSys(s: GameSim, priv: SimPrivates): ConstructorParameters<
       s.soul.resetCooldown(p);
       s.clone.resetCooldown(p);
     },
-    onBreakthrough: (p, force, id) => s.onBreakthrough(p, force, id),
     sys: (p, k, params, type) => s.sys(p, k, params, type),
   };
 }
