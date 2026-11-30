@@ -28,5 +28,6 @@
   "skl_hinh_chan": "chủ yếu nét thẳng brush + nứt đất tm_crack_net; sh_streak kém sprite, nứt phải giữ sprite",
   "skl_hoa_hinh": "thân hiện hình bằng card/flip + nứt/xé/poly vẽ tay; chưa có hình shader tương đương, giữ sprite",
   "skl_huyet_cu_ho": "hiện thân tm_poly + xé giấy tm_tear + loang; chưa có hình shader ngang chất mực, giữ sprite",
-  "skl_thiet_bich_xung": "10 nét thẳng brush + nứt tm_crack_net; sh_streak kém sprite, giữ sprite"
+  "skl_thiet_bich_xung": "10 nét thẳng brush + nứt tm_crack_net; sh_streak kém sprite, giữ sprite",
+  "skl_thiet_quyen_chan_dia": "bản shader che thân mục tiêu 70% (sprite 62%), cổng Diễn Võ HỎNG; giữ sprite"
 }
