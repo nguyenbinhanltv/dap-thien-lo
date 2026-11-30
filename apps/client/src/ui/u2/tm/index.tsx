@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { TmIcon, type TmIconName } from './icons';
 import { installTmKit } from './kit';
+import { useCountUp } from './countup';
 import './tm.css';
 import './tm.img.css';
 
@@ -11,6 +12,7 @@ import './tm.img.css';
  */
 export { TmIcon, type TmIconName } from './icons';
 export { KIT, installTmKit, kitUrl, kitVars } from './kit';
+export { countUpValue, useCountUp } from './countup';
 export { MAX_TOASTS, TOAST_TTL_MS, dismissToast, expireToasts, pushToast, type TmToast, type ToastIn } from './toast';
 
 // Nạp ảnh thật của kit một lần (trình duyệt); thất bại thì kit vẫn chạy bằng CSS thuần.
@@ -128,12 +130,12 @@ export function PaperCard({ selected, locked, stamp, dot, dotLabel, onClick, chi
 }
 
 /** Thanh tiền tệ: vệt cọ + biểu tượng + nhãn + số + nút ＋ ("Cách Lấy"). */
-export function CurrencyPill({ icon, label, value, onPlus, plusLabel }: { icon: TmIconName; label: string; value: string; onPlus?: () => void; plusLabel: string }) {
+export function CurrencyPill({ icon, label, value, amount, format, onPlus, plusLabel }: { icon: TmIconName; label: string; value: string; amount?: number; format?: (n: number) => string; onPlus?: () => void; plusLabel: string }) {
   return (
     <span className="tm tm-cur">
       <span className="tm-cur-i"><TmIcon name={icon} size={16} /></span>
       <span className="tm-cur-l">{label}</span>
-      <b className="tm-cur-v">{value}</b>
+      {amount !== undefined && format ? <CountValue amount={amount} format={format} /> : <b className="tm-cur-v">{value}</b>}
       {onPlus && (
         <button type="button" className="tm-cur-p" onClick={onPlus} aria-label={plusLabel} title={plusLabel}>
           <TmIcon name="plus" size={14} />
@@ -210,5 +212,15 @@ export function TmToasts({ items, onPick }: { items: { key: string; text: string
         </button>
       ))}
     </div>
+  );
+}
+
+/** Số tiền đếm lên/xuống khi đổi (hiệu ứng nhận/tiêu); trình đọc màn hình luôn nghe số đích, không nghe số đang nhảy. */
+function CountValue({ amount, format }: { amount: number; format: (n: number) => string }) {
+  const shown = useCountUp(amount);
+  return (
+    <b className="tm-cur-v" aria-label={format(amount)}>
+      <span aria-hidden="true">{format(shown)}</span>
+    </b>
   );
 }

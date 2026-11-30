@@ -30,6 +30,7 @@ import chrv3anim from './scenarios/chrv3anim';
 import thuymacui from './scenarios/thuymacui';
 import sbxv2 from './scenarios/sbxv2';
 import idlestage from './scenarios/idlestage';
+import idleui from './scenarios/idleui';
 import sbxdirect from './scenarios/sbxdirect';
 import v3sets from './scenarios/v3sets';
 import v3views from './scenarios/v3views';
@@ -84,6 +85,7 @@ const SCENARIOS: Scenario[] = [
   thuymacui,
   sbxv2,
   idlestage,
+  idleui,
   sbxdirect,
   v3sets,
   dye23,
