@@ -626,7 +626,7 @@ export class SandboxRoom {
     if (!this.tmMat) {
       const paper = paperTexture();
       this.tmMat = thuyMacFloorMaterial(this.tex, paper, THUYMAC.glow);
-      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, STAGE_HALF, this.dress.marks ? 'lab' : 'stage');
+      this.tmBackdrop = new ThuyMacBackdrop(this.inp.heightAt, paper, STAGE_HALF, this.dress.marks ? 'lab' : 'stage', [{ ...dv2Zone('arena'), r: 10 }, { ...dv2Zone('boss'), r: 7 }, { ...dv2Zone('stage'), r: 4 }]);
       this.group.add(this.tmBackdrop.group);
       this.disposables.push(paper, this.tmMat, this.tmBackdrop);
     }
