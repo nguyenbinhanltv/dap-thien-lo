@@ -8,7 +8,6 @@
 
 //   ?at=x,z         vào game ở tọa độ (mét), gửi thành `pos: [x, z]`
 //   ?realm=nk15     đặt cảnh giới lúc vào: nk1…nk15, tc, tc1…tc3 hoặc số cấp (như `/gm realm`)
-//   ?tribulation=1  kích độ kiếp Trúc Cơ ngay sau khi vào (như `/gm trib`)
 //   ?debug=1        cho mở bảng gỡ lỗi F3 ở bản build (bản dev luôn mở được); chỉ là hiển thị, không gửi server
 
 import { parseRealmCode } from '@dtl/shared';
@@ -18,7 +17,6 @@ interface TestJoinOptions {
   at?: string;
   pos?: [number, number];
   realm?: number;
-  trib?: true;
 }
 
 /** Model mặc định của alias `?show=`. */
@@ -38,7 +36,6 @@ export function readTestParams(search: string): TestJoinOptions {
   else if (at && ID.test(at)) out.at = at;
   const realm = parseRealmCode(q.get('realm') ?? '');
   if (realm !== null) out.realm = realm;
-  if (on(q.get('tribulation'))) out.trib = true;
   return out;
 }
 

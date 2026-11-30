@@ -8,7 +8,7 @@ export interface InstFile {
 }
 
 /**
- * Kiến trúc dựng thành MỘT lưới gộp (arch_*): hộp trục thế giới sinh từ hình học GLB bằng `pnpm colliders:arch` (`tools/asset-pipeline/src/archcollider.ts`).
+ * Kiến trúc dựng thành MỘT lưới gộp (arch_*): hộp trục thế giới sinh từ hình học GLB bằng `colliders:arch (đã gỡ ở D4)` (`tools/asset-pipeline/src/archcollider.ts`).
  * [x0, z0, x1, z1, y0, y1, walk(1)|rắn(0)].
  */
 export interface ArchFile {

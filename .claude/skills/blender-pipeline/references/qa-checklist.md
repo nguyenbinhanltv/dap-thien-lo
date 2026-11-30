@@ -1,23 +1,23 @@
-# Checklist QA asset trước khi xuất
+# Asset QA checklist before export
 
-Chạy sau khi dựng xong và **trước** `pnpm assets:build`/PR. Phần đo được đã có trong `pnpm assets:validate` (xem `tools/asset-pipeline/src/validate.ts`, ghi rõ bên dưới); phần còn lại là soát tay và ảnh. Kết thúc bằng một **phán quyết rõ ràng** (SHIP / SHIP CÓ GHI CHÚ / KHÔNG SHIP).
+Run it after modelling and **before** `pnpm assets:build`/PR. Measurable parts are already in `pnpm assets:validate` (see `tools/asset-pipeline/src/validate.ts`, marked below); the rest is manual review and images. End with a **clear verdict** (SHIP / SHIP WITH NOTES / NO SHIP).
 
-Nguồn ý tưởng: `qa-review`, `asset-optimization`, `lod-pipeline`, `collision-proxy` (blender-skills, MIT, xem `assets/LICENSES.md`), viết lại theo quy ước dự án.
+Ideas adapted from `qa-review`, `asset-optimization`, `lod-pipeline`, `collision-proxy` (blender-skills, MIT, see `assets/LICENSES.md`), rewritten for project conventions.
 
-## 1. Hình học (trong script bpy, trước khi xuất)
+## 1. Geometry (inside the bpy script, before export)
 
-| Kiểm | Cách | Tự động ở validate? |
+| Check | How | Automatic in validate? |
 | --- | --- | --- |
-| Tam giác LOD0 trong lớp ngân sách | `assets/budgets.json` (lớp suy từ tiền tố id) | có |
-| Đã áp scale/rotation (scale 1,1,1) | `transform_apply` trước khi xuất | một phần (chiều cao raw/build lệch >1%) |
-| Gốc ở chân vật, 1 unit = 1 m, trục Y lên | `export_yup` | chiều cao |
-| Cạnh không-manifold, mặt thừa bên trong, đỉnh rời | bmesh (đoạn mẫu dưới) | không |
-| Đỉnh trùng (hàn) | `remove_doubles` khoảng cách nhỏ; **không hàn** lưới giữ gốc của Tripo (`character-3d` mục 2) | không |
-| Pháp tuyến hướng ra ngoài, không lật | `recalc_face_normals`; nhìn ảnh có mặt tối bất thường | không |
-| Tên node/mesh/material không dấu, không khoảng trắng | quy ước `blender-pipeline` | cảnh báo |
-| Modifier còn sống (mirror, boolean, bevel…) | áp hết trước xuất, trừ khi cố ý | không |
+| LOD0 triangles within the budget class | `assets/budgets.json` (class derived from the id prefix) | yes |
+| Scale/rotation applied (scale 1,1,1) | `transform_apply` before export | partly (raw/build height differing > 1%) |
+| Origin at the feet, 1 unit = 1 m, Y up | `export_yup` | height |
+| Non-manifold edges, stray inner faces, loose vertices | bmesh (sample below) | no |
+| Duplicate vertices (weld) | `remove_doubles` with a small distance; **do not weld** Tripo's original mesh (`character-3d` section 2) | no |
+| Normals face outward, none flipped | `recalc_face_normals`; look for abnormal dark faces in the images | no |
+| Node/mesh/material names without diacritics or spaces | `blender-pipeline` convention | warning |
+| Live modifiers (mirror, boolean, bevel...) | apply all before export unless deliberate | no |
 
-Đoạn mẫu soát nhanh (để dán vào script job, **chưa có file riêng**):
+Quick audit snippet (paste into a job script, **no standalone file yet**):
 
 ```python
 import bmesh, bpy
@@ -32,62 +32,62 @@ def audit(ob):
                 scale=tuple(round(s, 4) for s in ob.scale), mats=len(ob.material_slots))
 ```
 
-Không-manifold ở vật **cố ý hở** (lá, cờ, voan, mặt phẳng một lớp) là chấp nhận được; ghi lý do vào bản phán quyết. Khối đặc kín mà hở là blocker.
+Non-manifold on **deliberately open** objects (leaves, flags, veils, single-sided planes) is acceptable; record the reason in the verdict. A solid closed block that is open is a blocker.
 
-## 2. UV và texture
+## 2. UV and textures
 
-- Hiệu suất xếp UV > 75% với asset tự dựng (asset Tripo giữ UV gốc, không ép).
-- Mật độ texel đồng đều giữa các mảnh cùng asset (so bằng ảnh lưới ô vuông kiểm tra), nhất là mặt và bàn tay so với thân.
-- Không chồng UV ngoài ý muốn (đối xứng gương cố ý thì được).
-- Texture theo lớp ngân sách và KTX2 (`blender-pipeline` bước 2); validate đã chặn vượt ngân sách.
+- UV packing efficiency > 75% for self-built assets (Tripo assets keep their original UV, do not force it).
+- Even texel density across parts of one asset (compare with a checker-grid image), especially face and hands versus the body.
+- No unintended UV overlap (deliberate mirrored symmetry is fine).
+- Textures per budget class and KTX2 (`blender-pipeline` step 2); validate already blocks budget overruns.
 
-## 3. Vật liệu và draw call
+## 3. Materials and draw calls
 
-- **Số material = số draw call mỗi mảnh**: gộp các material trùng, dùng chung atlas/trim sheet khi có thể (ngân sách cả cảnh < 300 draw call, `CLAUDE.md`).
-- Không có slot rỗng/không dùng. Mọi slot cùng thứ tự ở các LOD.
-- **Mảng phát sáng là material riêng theo từng vật**; tuyệt đối không dùng chung một material cấu trúc cho nơi cần nhấp nháy/đổi cường độ phát (đổi một lần làm trắng cả thân). Hiệu ứng nhấp nháy làm ở shader/phía client, không bằng cách lật `emission` của material dùng chung.
-- Màu lấy từ `assets/palette.json`; không flat/cel shading (art bible mục 8).
+- **Material count = draw calls per piece**: merge duplicate materials, share atlas/trim sheets where possible (whole-scene budget < 300 draw calls, `CLAUDE.md`).
+- No empty/unused slots. Every LOD has the same slot order.
+- **Emissive parts are per-object materials**; never share one structural material where the glow must flicker or change intensity (changing it once whitens the whole body). Flicker belongs in a shader/client side, not by flipping `emission` on a shared material.
+- Colours come from `assets/palette.json`; the default Thủy Mặc look uses the hand-painted palette (`docs/handbook/hand-painted-standard.md`, `pnpm sbx:check`); no red/orange outside enemy telegraphs.
 
-## 4. Tổ chức và xuất
+## 4. Organisation and export
 
-- Tên asset theo tiền tố loại (`chr_`, `mon_`, `prop_`, `arch_`…); có `assets/source/<loại>/<id>/meta.json` và dòng trong `assets/LICENSES.md`.
-- Hình va chạm (nếu cần) đi theo hệ **COL-1** của dự án, không phải UCX của Unreal: xem `lod-collision.md`.
-- Custom property cần cho game (`extras`) có mặt; các node chỉ để dựng (cutter boolean, đối tượng hỗ trợ, camera, đèn) không lọt vào GLB.
-- Kết quả build: **grep `Traceback` trong log** (run.mjs vẫn trả 0 khi script lỗi và giữ asset cũ, `character-3d` mục 7).
+- Asset name uses the type prefix (`chr_`, `mon_`, `prop_`, `arch_`...); `assets/source/<type>/<id>/meta.json` exists and a row in `assets/LICENSES.md`.
+- Collision shapes (if needed) follow the project's **COL-1** system, not Unreal's UCX: see `lod-collision.md`.
+- Custom properties the game needs (`extras`) are present; build-only nodes (boolean cutters, helpers, cameras, lights) do not leak into the GLB.
+- Build result: **grep `Traceback` in the log** (run.mjs still returns 0 when a script fails and keeps the old asset, `character-3d` section 7).
 
-## 5. Ảnh bắt buộc
+## 5. Required images
 
-| # | Ảnh | Khi nào |
+| # | Image | When |
 | --- | --- | --- |
-| 1 | 3/4 chính (trước) | luôn |
-| 2 | 3/4 đối diện hoặc mặt sau | luôn |
-| 3 | Hồ sơ ngang, hoặc nhìn thẳng từng 45° | khi tỉ lệ quan trọng; kiểm silhouette ở mỗi 45° |
-| 4 | Lưới/wireframe hoặc ảnh mật độ tam giác | tùy chọn, hữu ích khi lệch ngân sách |
-| 5 | **Ở khoảng cách chơi trong game** (`pnpm shots …` hoặc trang xem asset `?mute=1&viewer=asset`) | luôn: ảnh Blender cận cảnh không chứng minh được gì về cách nó đọc trong game |
-| 6 | So với ảnh tham chiếu | nếu có ảnh tham chiếu (`reference-match.md`) |
+| 1 | Main 3/4 (front) | always |
+| 2 | Opposite 3/4 or back | always |
+| 3 | Side profile, or straight views at every 45° | when proportions matter; check the silhouette at each 45° |
+| 4 | Wireframe or triangle-density image | optional, useful when over budget |
+| 5 | **At the play distance in game** (`pnpm shots ...` or the asset viewer `?mute=1&viewer=asset`) | always: a close-up Blender render proves nothing about how it reads in game |
+| 6 | Versus the reference image | when a reference exists (`reference-match.md`) |
 
-Trang xem asset có sẵn người chuẩn 1,7 m để so tỉ lệ.
+The asset viewer has a 1.7 m reference person for scale.
 
-## 6. Mức nghiêm trọng
+## 6. Severity
 
-| Mức | Nghĩa | Ví dụ |
+| Level | Meaning | Example |
 | --- | --- | --- |
-| Blocker | không vào game được | sai scale/hướng, pháp tuyến hỏng, vượt ngân sách mạnh, thiếu LICENSES/meta, LOD mất skin |
-| Major | đọc được kém, lỗi dễ thấy | silhouette sai, gốc sai, khe hở lộ, mặt/tay méo |
-| Minor | tinh chỉnh | tên chưa chuẩn, lệch shading nhỏ |
-| Ghi chú | tùy chọn | ý tưởng đánh bóng |
+| Blocker | cannot enter the game | wrong scale/orientation, broken normals, far over budget, missing LICENSES/meta, LOD lost skin |
+| Major | reads poorly, easy to see | wrong silhouette, wrong origin, visible gaps, distorted face/hands |
+| Minor | polish | non-standard name, small shading mismatch |
+| Note | optional | polish ideas |
 
-## 7. Mẫu phán quyết (dán vào mô tả PR)
+## 7. Verdict template (paste into the PR description)
 
 ```markdown
-## QA: <id asset>
-**Kết quả:** SHIP / SHIP CÓ GHI CHÚ / KHÔNG SHIP
-**Ngân sách:** <tam giác LOD0/1/2, texture, xương> so với lớp `<lớp>`
-**Ảnh:** <liệt kê các góc đã chụp, có ảnh ở khoảng cách chơi không>
-**Blocker:** …
-**Major:** …
-**Minor:** …
-**Chạy lại sau:** <thay đổi nào cần kiểm lại>
+## QA: <asset id>
+**Result:** SHIP / SHIP WITH NOTES / NO SHIP
+**Budget:** <triangles LOD0/1/2, textures, bones> versus class `<class>`
+**Images:** <angles captured, and whether there is one at the play distance>
+**Blocker:** ...
+**Major:** ...
+**Minor:** ...
+**Re-check after:** <which changes need re-verification>
 ```
 
-Quy tắc: không đóng dấu SHIP nếu việc về hình ảnh mà chưa có ảnh; sau mỗi lần sửa phải kiểm lại trước khi đổi phán quyết; vượt ngân sách mà chưa được người dùng cho phép thì không SHIP (`perf-budget`: không hạ ngưỡng để cho qua).
+Rules: never stamp SHIP on visual work without images; after every fix re-verify before changing the verdict; over budget without the user's permission is not SHIP (`perf-budget`: never lower thresholds to pass).

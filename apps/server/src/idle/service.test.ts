@@ -256,6 +256,63 @@ describe('IdleService', () => {
     expect(gm('friend', 0)).toMatchObject({ ok: false, err: 'bad_msg' });
   });
 
+  it('tick có ngân sách thời gian: 100 phiên đến hạn cùng lúc không dồn vào một nhịp, không phiên nào đói', () => {
+    const { svc, advance } = mk();
+    let fake = 0;
+    svc.clock = () => fake;
+    const N = 100;
+    for (let i = 1; i <= N; i++) {
+      svc.join(i);
+      svc.handle(i, { t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
+    }
+    // mô phỏng mỗi trận tốn 3 ms: đồng hồ giả nhích mỗi lần `runFarm` gọi `apply`... đo bằng số trận chạy trong nhịp
+    const orig = (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm.bind(svc);
+    (svc as unknown as { runFarm: (s: unknown, n: number) => unknown }).runFarm = (s, n) => {
+      fake += 3;
+      return orig(s, n);
+    };
+    const seen = new Set<number>();
+    let worst = 0;
+    for (let k = 0; k < 400 && seen.size < N; k++) {
+      advance(500);
+      fake = 0;
+      const out = svc.tick(8);
+      worst = Math.max(worst, out.length);
+      for (const o of out) seen.add(o.charId);
+    }
+    expect(worst).toBeLessThanOrEqual(3); // 8 ms ÷ 3 ms/trận: không quá 3 trận mỗi nhịp
+    expect(seen.size).toBe(N); // trễ nhưng không bỏ ai
+  });
+
+  it('lệnh GM shard: cấp mảnh Linh Bạn (chỉ devGm, id phải là mẫu lb_*)', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'shard', n: 3, id: 'lb_da_dang_linh' }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    let id = 1;
+    const gm = (n: number, oid?: string) => svc.handle(1, { t: IDLE_C.GM, reqId: id++, cmd: 'shard', n, ...(oid ? { id: oid } : {}) }).res;
+    expect(gm(3, 'lb_da_dang_linh')?.ok).toBe(true);
+    expect(gm(2, 'lb_da_dang_linh')?.ok).toBe(true);
+    expect(gm(1, 'khong_co')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm(1)).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(gm(0, 'lb_da_dang_linh')).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect((store.states.get(1) as IdleCharState).bag?.lb_da_dang_linh).toBe(5);
+  });
+
+  it('lệnh GM tinvat: cấp Tín Vật để thử Tặng Lễ (chỉ devGm, n ≥ 1)', () => {
+    const off = mk();
+    off.svc.join(1);
+    expect(off.svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'tinvat', n: 3 }).res).toMatchObject({ ok: false, err: 'gm_off' });
+    const store = new MemoryIdleStore();
+    const svc = new IdleService({ store, data: IDLE_DATA, now: () => 1_000_000, devGm: true });
+    svc.join(1);
+    expect(svc.handle(1, { t: IDLE_C.GM, reqId: 1, cmd: 'tinvat', n: 4 }).res?.ok).toBe(true);
+    expect(svc.handle(1, { t: IDLE_C.GM, reqId: 2, cmd: 'tinvat', n: 0 }).res).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect((store.states.get(1) as IdleCharState).bag?.tin_vat).toBe(4);
+  });
+
   it('commit lệch seq (phiên khác ghi trước) hủy phiên, không áp thưởng', () => {
     const { svc, store } = mk();
     svc.join(1);
@@ -292,7 +349,7 @@ describe('IdleService', () => {
     const t0 = performance.now();
     let n = 0;
     for (let i = 0; i < 3; i++) {
-      n += svc.tick().length;
+      n += svc.tick(Infinity).length; // không ngân sách: đo giá thành từng trận
       advance(60_000);
     }
     expect(n).toBeGreaterThanOrEqual(40);

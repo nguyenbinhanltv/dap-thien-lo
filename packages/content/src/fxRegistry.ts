@@ -414,6 +414,13 @@ import fx_skl_tran_son_an__sh from '../data/fx/skl_tran_son_an__sh.json';
 import fx_skl_kiem_khi_tram__sh from '../data/fx/skl_kiem_khi_tram__sh.json';
 import fx_skl_thiet_quyen_chan_dia__sh from '../data/fx/skl_thiet_quyen_chan_dia__sh.json';
 import fx_skl_loi_an_kich__sh from '../data/fx/skl_loi_an_kich__sh.json';
+import fx_skl_thien_kiem_vu__aaa from '../data/fx/skl_thien_kiem_vu__aaa.json';
+import fx_skl_phich_lich__aaa from '../data/fx/skl_phich_lich__aaa.json';
+import fx_skl_phi_kiem_truy_hon__aaa from '../data/fx/skl_phi_kiem_truy_hon__aaa.json';
+import fx_skl_loi_an_kich__aaa from '../data/fx/skl_loi_an_kich__aaa.json';
+import fx_skl_kiem_khi_tram__aaa from '../data/fx/skl_kiem_khi_tram__aaa.json';
+import fx_fx_hit_cut__aaa from '../data/fx/fx_hit_cut__aaa.json';
+import fx_fx_basic_kiem_tu__aaa from '../data/fx/fx_basic_kiem_tu__aaa.json';
 import fx_skl_hinh_chan from '../data/fx/skl_hinh_chan.json';
 import fx_skl_loi_an_kich from '../data/fx/skl_loi_an_kich.json';
 import fx_skl_cuu_tieu_thien_loi from '../data/fx/skl_cuu_tieu_thien_loi.json';
@@ -721,6 +728,13 @@ export const FX_TIMELINES = [
   fx_skl_kiem_khi_tram__sh,
   fx_skl_thiet_quyen_chan_dia__sh,
   fx_skl_loi_an_kich__sh,
+  fx_skl_thien_kiem_vu__aaa,
+  fx_skl_phich_lich__aaa,
+  fx_skl_phi_kiem_truy_hon__aaa,
+  fx_skl_loi_an_kich__aaa,
+  fx_skl_kiem_khi_tram__aaa,
+  fx_fx_hit_cut__aaa,
+  fx_fx_basic_kiem_tu__aaa,
   fx_skl_loi_an_kich,
   fx_skl_cuu_tieu_thien_loi,
   fx_skl_phich_lich,

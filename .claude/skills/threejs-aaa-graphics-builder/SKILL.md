@@ -3,20 +3,14 @@ name: threejs-aaa-graphics-builder
 description: "Upgrade Three.js games from prototype visuals to premium browser graphics: art-direction critique, procedural hero/world model kits, PBR material and texture libraries, lighting and shadows, surface shaders (onBeforeCompile, skies, HDR bloom), LOD/instancing, render budgets, and the 10-category visual scorecard. Use when scenes look basic or need authored geometry, materials, lighting, or scoring; delegate complex combat, ability, spell, explosion, trail, and optical impact VFX to threejs-aaa-vfx-builder."
 ---
 
-> Nguồn: https://github.com/majidmanzarpour/threejs-game-skills (MIT, © 2026 Majid Manzarpour; giấy phép ở `LICENSE` cạnh file này). Chép về 28/11/2026, đã bỏ các phần gọi API ngoài/đọc khóa.
+> Source: https://github.com/majidmanzarpour/threejs-game-skills (MIT, © 2026 Majid Manzarpour; licence in the adjacent `LICENSE`). Copied 2026-11-28 with every external-API / credential-reading part removed. Translated notes below are the project's own.
 
-## Áp dụng cho Đạp Thiên Lộ
+## Applying this skill to Đạp Thiên Lộ
 
-Quy ước dự án THẮNG mọi chỗ xung đột với bên dưới (bản gốc viết cho game Three.js một file, WebGLRenderer + GLSL):
-
-- Renderer là `WebGPURenderer` (tự lùi WebGL2), shader viết bằng **TSL** (`three/tsl`), KHÔNG `ShaderMaterial`/GLSL thuần. Mã GLSL trong `assets/vfx-kit/` chỉ để THAM KHẢO kỹ thuật; cần thì port sang TSL vào module của mình (`apps/client/src/render/vfx/`), không import nguyên. Shader không đọc `positionLocal` (lưới gộp instanced).
-- **HPL2:** đỏ/cam CHỈ dành cho vạch báo đòn của quái; thân VFX quái và chiêu người chơi dùng màu theo nguyên tố/bảng màu nhánh (`render/vfx/palette.ts`).
-- Ngân sách hiệu năng desktop của dự án (CLAUDE.md: dưới 300 draw call, CPU dưới 8 ms/khung) thay các con số "VFX budget" của bản gốc. Không dùng EffectComposer/UnrealBloomPass của bản gốc: hậu kỳ có sẵn ở `render/post.ts` (bloom chọn lọc, mặt nạ VFX).
-- Chuỗi hiển thị qua i18n, server quyết định mọi thứ; VFX chỉ là hiển thị.
-- Cổng kiểm VFX: `pnpm shots dienvo --out <thư mục> --query style=dahoa --fx <id|tiền_tố*> --gate 1 [--floor light] [--repeat 3]` (độ đọc, che thân, nổi) và `--fxperf 1 --repeat 3` (khung/draw call từng chiêu); xem `docs/handbook/dien-vo-truong.md`. Playtest luôn `?mute=1`.
-- Không dùng `threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh` và mọi thứ gọi API ngoài/đọc khóa (không có credit); skill cùng tên không được chép vào repo. Tham chiếu tới `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` trong tài liệu gốc: dùng skill `playtest`, `perf-budget`, `threejs-client` của dự án.
-- Cùng việc có skill dự án `tsl-shaders-vfx` (phong cách VFX đã duyệt, timeline JSON, kiểm): đọc nó trước, skill này bổ sung kỹ thuật.
-- Chỉ dùng phần `shader-cookbook.md` (kỹ thuật vật liệu/texture thủ tục, port sang TSL), `technical-art.md` (ngân sách, instancing) và `visual-scorecard.md` (chấm 10 hạng mục). Ảnh mốc chấm điểm (`assets/scorecard-anchors/*.jpg`) KHÔNG chép vào repo (luật không commit nhị phân); chấm bằng ảnh `pnpm shots` của mình.
+- Project conventions WIN over this skill wherever they conflict (the original targets a single-file WebGLRenderer + GLSL game). The full list lives in one place: the section "Conventions for the third-party threejs-* skills" in `.claude/skills/tsl-shaders-vfx/SKILL.md`. Read it first.
+- In short: `WebGPURenderer` + TSL (never raw `ShaderMaterial`/GLSL; GLSL in `assets/vfx-kit/` is reference only, port it to TSL under `apps/client/src/render/vfx/`), project perf budget (under 300 draw calls, CPU under 8 ms/frame) replaces the original numbers, existing post stack in `render/post.ts` (no EffectComposer/UnrealBloomPass), red/orange only for enemy telegraphs, strings via i18n, server decides everything (VFX is display only), playtest always `?mute=1`.
+- Do not use `threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh` or anything that calls an external API or reads keys; references to `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` map to the project skills `playtest`, `perf-budget`, `threejs-client`.
+- Only use `shader-cookbook.md` (procedural material/texture techniques, port to TSL), `technical-art.md` (budgets, instancing) and `visual-scorecard.md` (10-category scoring). The scorecard anchor images (`assets/scorecard-anchors/*.jpg`) are NOT in the repo (no binaries in git); score with your own `pnpm shots` images. The default look is Thủy Mặc (ink-wash), not photorealism: judge against `docs/handbook/da-canh.md`, not the original's AAA realism targets.
 
 # Three.js AAA Graphics Builder
 
@@ -54,7 +48,7 @@ Glow does not make primitives look AAA. Build authored forms first, then materia
 
 ## Asset sourcing
 
-Procedural code only (see "Áp dụng cho Đạp Thiên Lộ"): no external generation, no credential probe. Asset binaries come from the project's own pipeline (`tools/asset-pipeline`, R2).
+Procedural code only (see "Applying this skill to Đạp Thiên Lộ"): no external generation, no credential probe. Asset binaries come from the project's own pipeline (`tools/asset-pipeline`, R2).
 
 ## Report
 

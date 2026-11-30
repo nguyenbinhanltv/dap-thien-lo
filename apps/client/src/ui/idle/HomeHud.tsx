@@ -8,7 +8,7 @@ import { claimableCount, homeBoss, milestoneRows } from './stagepage';
 import { IDLE_BOSSES, stageOf } from './model';
 import { type ReplayState, hpFractions } from './replay';
 import { QuestPanel } from './QuestPanel';
-import './hud2.css';
+import './battleHud.css';
 
 const SPEEDS = [1, 2, 4] as const;
 type Speed = (typeof SPEEDS)[number];

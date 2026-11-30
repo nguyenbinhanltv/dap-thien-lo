@@ -6,7 +6,7 @@ import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { IDLE_DATA, nextTier, stageOf } from './model';
 import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, realmChips, stageNodes } from './stagepage';
-import './stage2.css';
+import './stage.css';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 

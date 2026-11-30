@@ -12,6 +12,8 @@ export const IDLE_BUCKET = { burst: 20, perSec: 8 };
 /** Số tin hỏng/vượt giới hạn trước khi ngắt kết nối. */
 export const IDLE_MAX_BAD = 30;
 const PUMP_MS = 500;
+/** Ngân sách thời gian mô phỏng mỗi nhịp bơm (ms): p95 nhịp < 25 ms, đỉnh < 100 ms @100 phiên (Q1.3); phần dư sang nhịp sau. */
+const PUMP_BUDGET_MS = 8;
 export const CLOSE_BAD = 4001;
 export const CLOSE_REPLACED = 4002;
 
@@ -39,8 +41,13 @@ function ensurePump(): void {
   if (pump) return;
   pump = setInterval(() => {
     const t0 = performance.now();
+    let tickMs = 0;
+    let sent = 0;
     try {
-      for (const { charId, battle } of idleService.tick()) {
+      const batch = idleService.tick(PUMP_BUDGET_MS);
+      tickMs = performance.now() - t0;
+      sent = batch.length;
+      for (const { charId, battle } of batch) {
         const c = byChar.get(charId);
         if (!c) continue;
         try {
@@ -54,6 +61,7 @@ function ensurePump(): void {
       log.error('[idle] tick lỗi:', e);
     }
     const dt = performance.now() - t0;
+    if (dt > 100) log.warn(`[idle] nhịp bơm chậm ${dt.toFixed(0)} ms (mô phỏng ${tickMs.toFixed(0)} ms, ${sent} trận)`);
     pumpMax = Math.max(pumpMax, dt);
     pumpMs.push(dt);
     if (pumpMs.length > 240) pumpMs.shift();
