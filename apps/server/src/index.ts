@@ -8,10 +8,7 @@ import { config, productionIssues } from './config';
 import { startDevReload } from './devReload';
 import { sqlite } from './db';
 import { installHttpRateLimit } from './ratelimit';
-import { dungeonRoomName, ROOM_IDLE, ROOM_IDLE_STAGE } from '@dtl/shared';
-import { LEVELS } from '@dtl/content';
-import { activeRooms, defineDungeon, onlineCount } from './rooms';
-import { maybeCpuProfile } from './game/tickprof';
+import { ROOM_IDLE, ROOM_IDLE_STAGE } from '@dtl/shared';
 import { IdleRoom, idlePumpStats } from './rooms/idle';
 import { cacheControl, loadEncoded, pickEncoding } from './staticServe';
 import { IdleStageRoom, stageCount } from './rooms/idleStage';
@@ -74,15 +71,8 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       res.end('{"ok":true}');
       return;
     }
-    const rooms = [...activeRooms].map((r) => ({
-      name: r.roomName,
-      players: r.sim.players.size,
-      monsters: r.sim.monsters.length,
-      tickP95: Number(r.sim.tickP95().toFixed(2)),
-      ...(r.sim.prof.enabled ? { prof: r.sim.prof.report() } : {}),
-    }));
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, online: onlineCount() + stageCount(), rooms, ...(config.idle ? { idle: { ...idleService.stats(), pump: idlePumpStats() } } : {}), proc: procStats() }));
+    res.end(JSON.stringify({ ok: true, online: stageCount(), ...(config.idle ? { idle: { ...idleService.stats(), pump: idlePumpStats() } } : {}), proc: procStats() }));
     return;
   }
   const dist = config.clientDist;
@@ -153,13 +143,6 @@ installHttpRateLimit(httpServer, rl, (req) => ({
   ...matchMaker.controller.getCorsHeaders(req),
 }));
 
-// Mỗi level một loại room (E1-B): bản đồ thế giới `world` (Vân Lam) / `world-<id>`, bí cảnh `dungeon` (Kiếm Trủng) / `dungeon-<id>`.
-// Vào level ngoài Vân Lam và bí cảnh cần vé một lần (xem transfer.ts); client không tự tạo room được (exposedMethods ở trên).
-for (const lv of Object.values(LEVELS)) {
-  if (lv.tribulation) continue;
-  if (lv.dungeon) gameServer.define(dungeonRoomName(lv.id), defineDungeon(lv.id)).filterBy(['dgKey']);
-}
-
 // Hub game idle (P4, `?game=idle`): một room cho cả nhóm; xác thực ở onAuth, tin đi qua parseIdleMsg.
 if (config.idle) {
   gameServer.define(ROOM_IDLE, IdleRoom);
@@ -169,7 +152,6 @@ if (config.idle) {
 await gameServer.listen(config.port);
 // Diễn Võ Trường V3: nạp lại dữ liệu tức thì, chỉ khi đăng nhập thử đang bật (máy phát triển); production trả null.
 startDevReload();
-void maybeCpuProfile();
 log.info(`[server] Đạp Thiên Lộ chạy ở cổng ${config.port}`);
 log.info(
   `[server] giới hạn /matchmake + websocket: ${rl.burst > 0 ? `${rl.burst} dồn, ${rl.perMin}/phút mỗi IP` : 'TẮT'}` +
@@ -179,22 +161,11 @@ log.info(
   `[server] đăng nhập dev: ${config.devBypass ? 'BẬT (chỉ dùng khi phát triển)' : 'tắt'}; Google: ${config.googleClientId ? 'đã cấu hình' : 'chưa cấu hình'}`,
 );
 
-setInterval(() => {
-  for (const r of activeRooms) {
-    if (r.sim.players.size > 0) {
-      log.info(
-        `[metric] room=${r.roomName} players=${r.sim.players.size} monsters=${r.sim.monsters.length} tick_ms_p95=${r.sim.tickP95().toFixed(2)}`,
-      );
-    }
-  }
-}, 30_000).unref();
-
 let closing = false;
 async function shutdown() {
   if (closing) return;
   closing = true;
   log.info('[server] đang lưu và tắt…');
-  for (const r of activeRooms) r.sim.saveAll();
   try {
     await gameServer.gracefullyShutdown(false);
   } catch (e) {
@@ -206,7 +177,6 @@ async function shutdown() {
 // Lỗi lọt lưới: ghi log, lưu mọi nhân vật, và tiếp tục chạy thay vì để cả nhóm rớt mạng.
 process.on('uncaughtException', (e) => {
   log.error('[server] uncaughtException:', e);
-  for (const r of activeRooms) r.sim.saveAll();
 });
 process.on('unhandledRejection', (e) => {
   log.error('[server] unhandledRejection:', e);

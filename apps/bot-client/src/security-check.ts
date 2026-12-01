@@ -1,63 +1,18 @@
-// Kiểm tra hồi quy các lỗ hổng đã vá (soát netcode 2026-11-12).
+// Kiểm tra hồi quy các lỗ hổng đã vá (soát netcode 2026-11-12; W3b 01/12: chỉ còn phần idle/PvP/sân khấu/HTTP/giới hạn tần suất).
 // Chạy khi server dev đang bật với AUTH_DEV_BYPASS=1:  pnpm --filter @dtl/bot-client security
 // Server khác cổng: thêm đối số http://localhost:2597, hoặc đặt SERVER_URL / PORT.
-// Server KHÔNG được bật RATE_LIMIT_EXEMPT (bài 11 kiểm giới hạn /matchmake). Bài 11 làm cạn xô
+// Server KHÔNG được bật RATE_LIMIT_EXEMPT (bài cuối kiểm giới hạn /matchmake). Bài cuối làm cạn xô
 // của IP này, chạy lại cả bộ sau khoảng 1 phút.
 
 import { runHttp } from './security/http';
-import { runMovement } from './security/movement';
-import { runHitReact } from './security/hitreact';
-import { runAim } from './security/aim';
-import { runGear } from './security/gear';
-import { runCombo } from './security/combo';
-import { runGm } from './security/gm';
-import { runDashaoi } from './security/dashaoi';
-import { runMisc } from './security/misc';
-import { runBag } from './security/bag';
 import { runRatelimit } from './security/ratelimit';
 import { runIdle } from './security/idle';
 import { runPvp } from './security/pvp';
-import { testParamsChecks } from './security/testparams';
-import { type Ctx, gmAck, join, M, P, stats, W } from './security/lib';
+import { runStage } from './security/stage';
+import { stats } from './security/lib';
 
 async function main() {
-  // SECURITY_ONLY=testparams: chỉ chạy bài ?god/?at (bài 13) để thử lại nhanh.
-  if (process.env.SECURITY_ONLY === 'testparams') {
-    await testParamsChecks();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=aim: chỉ chạy bài điểm ngắm/né (Thiên Nhãn P1).
-  if (process.env.SECURITY_ONLY === 'aim') {
-    const { client, room, init } = await join('kiemthu');
-    void client;
-    const me = () => (room.state as { players: Map<string, P> }).players.get(init.sid)!;
-    const mons = () => (room.state as { monsters: Map<string, M> }).monsters;
-    const gm = (cmd: string) => gmAck(room, cmd);
-    await W(500);
-    await runAim({ client, room, init, me, mons, gm });
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=hitreact: chỉ chạy bài đẩy lùi/khựng (Chân Cảnh S1).
-  if (process.env.SECURITY_ONLY === 'hitreact') {
-    await runHitReact();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=combo: chỉ chạy bài chuỗi đòn thường hành động (Dạ Cảnh).
-  if (process.env.SECURITY_ONLY === 'combo') {
-    await runCombo();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=gm: chỉ chạy bài kênh GM có cấu trúc (C.GM).
-  if (process.env.SECURITY_ONLY === 'gm') {
-    await runGm();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=idle: chỉ chạy bài hub game idle (P4).
+  // SECURITY_ONLY=idle: chỉ chạy bài hub game idle (P4) + Luận Đạo.
   if (process.env.SECURITY_ONLY === 'idle') {
     await runIdle();
     await runPvp();
@@ -65,25 +20,10 @@ async function main() {
     process.exit(stats.failed ? 1 : 0);
   }
   await runHttp();
-  const { client, room, init } = await join('kiemthu');
-  const me = () => (room.state as { players: Map<string, P> }).players.get(init.sid)!;
-  const mons = () => (room.state as { monsters: Map<string, M> }).monsters;
-  const gm = (cmd: string) => gmAck(room, cmd);
-  await W(500);
-
-  const ctx: Ctx = { client, room, init, me, mons, gm };
-  await runMovement(ctx);
-  await runHitReact();
-  await runAim(ctx);
-  await runCombo();
-  await runGm();
-  await runGear(ctx);
-  await runDashaoi(ctx);
-  await runMisc(ctx);
-  await runBag(ctx);
+  await runStage();
   await runIdle();
   await runPvp();
-  await runRatelimit(ctx);
+  await runRatelimit();
   console.log(stats.failed ? `\n${stats.failed} mục HỎNG` : '\nTất cả đều ĐẠT');
   process.exit(stats.failed ? 1 : 0);
 }

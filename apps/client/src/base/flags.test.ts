@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
-describe('cờ ?game và VITE_DEFAULT_GAME', () => {
-  it('mặc định (không đặt biến, cả dev) là idle; ?game=sandbox ép về Sandbox (?game=old đã bỏ)', () => {
-    expect(readFlags('', undefined).sandbox).toBe(false);
-    expect(readFlags('?game=idle', undefined).sandbox).toBe(false);
-    expect(readFlags('?game=sandbox', undefined).sandbox).toBe(true);
-    expect(readFlags('?game=old', undefined).sandbox).toBe(false);
-  });
-  it('VITE_DEFAULT_GAME=idle như mặc định; đặt rỗng cũng là idle; chỉ sandbox mới vào Sandbox', () => {
-    expect(readFlags('', 'idle').sandbox).toBe(false);
-    expect(readFlags('?game=sandbox', 'idle').sandbox).toBe(true);
-    expect(readFlags('?game=', 'idle').sandbox).toBe(false);
-    expect(readFlags('', 'sandbox').sandbox).toBe(true);
-    expect(readFlags('?game=idle', '').sandbox).toBe(false);
+describe('cờ ?game (Sandbox đã gỡ ở W3a)', () => {
+  it('sandbox luôn tắt: ?game=sandbox/old và VITE_DEFAULT_GAME=sandbox đều vào idle', () => {
+    for (const [q, d] of [['', undefined], ['?game=idle', undefined], ['?game=sandbox', undefined], ['?game=old', undefined], ['', 'sandbox'], ['?game=', 'idle']] as const) {
+      expect(readFlags(q, d).sandbox).toBe(false);
+    }
   });
 });
 
