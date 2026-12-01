@@ -567,7 +567,7 @@
       "seed": 9002,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -581,7 +581,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           1.7,
@@ -600,7 +600,7 @@
       "seed": 9003,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -614,7 +614,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.8582383778197579,
@@ -633,7 +633,7 @@
       "seed": 9004,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -647,7 +647,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.833443396279189,
@@ -666,7 +666,7 @@
       "seed": 9005,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -680,7 +680,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           1.6997596818518057,
@@ -699,7 +699,7 @@
       "seed": 9006,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -713,7 +713,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.8827907119983655,
@@ -732,7 +732,7 @@
       "seed": 9007,
       "t": 0,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.7,
@@ -746,7 +746,7 @@
       "scale": 0.4,
       "scaleTo": 0.6000000000000001,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.8084127775931873,
@@ -765,7 +765,7 @@
       "seed": 9008,
       "t": 0.04,
       "dur": 0.3,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.6,
@@ -797,7 +797,7 @@
       "seed": 9009,
       "t": 0.04,
       "dur": 0.35,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.6,
@@ -829,7 +829,7 @@
       "seed": 9010,
       "t": 0.04,
       "dur": 0.4,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.6,
@@ -861,7 +861,7 @@
       "seed": 9011,
       "t": 0.04,
       "dur": 0.3,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.6,
@@ -893,7 +893,7 @@
       "seed": 9012,
       "t": 0.02,
       "dur": 0.9,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.05,
@@ -912,7 +912,7 @@
       "tex": "strike",
       "ink": true,
       "t": 0.03,
-      "at": "self",
+      "at": "area",
       "r": 2.2,
       "grow": 0.08,
       "dur": 1.9,
@@ -925,7 +925,7 @@
       "kind": "dust",
       "t": 0.1,
       "n": 14,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.3,
@@ -944,7 +944,7 @@
       "kind": "spark",
       "t": 0.14,
       "n": 10,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         1.5,

@@ -49,7 +49,19 @@ describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
     }
   });
 
-  it('khựng không vượt trần 80 ms; chiêu quanh mình (không có sự kiện ở mục tiêu) không được thêm khung va chạm', () => {
+  it('lớp va chạm/dư âm thêm vào nằm đúng nơi chiêu rơi: mục tiêu → vùng → quanh mình (theo bản gốc), tụ lực luôn ở người ra chiêu', () => {
+    for (const id of skills) {
+      if (PILOT_STRIKE.has(id)) continue;
+      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const added = eventsOf(id + '__aaa').slice(base.length + (base.some((e) => e.at === 'target') && !base.some((e) => e.type === 'impact') ? 1 : 0));
+      const want = base.some((e) => e.at === 'target') ? 'target' : base.some((e) => e.at === 'area') ? 'area' : 'self';
+      // dư âm (vết mực) phải ở điểm neo; không lớp nào sau mốc trúng (t ≥ 0) được đặt ở người ra chiêu khi chiêu rơi nơi khác
+      for (const e of added.filter((x) => x.type === 'decal')) expect(e.at, id + ': dư âm').toBe(want);
+      if (want !== 'self') expect(added.filter((e) => (e.t ?? 0) >= 0 && e.at === 'self').length, id + ': lớp va chạm ở người ra chiêu').toBe(0);
+    }
+  });
+
+  it('khựng không vượt trần 80 ms; chiêu theo vùng và chiêu quanh mình không được thêm khung va chạm', () => {
     for (const id of skills) {
       const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
       const aaa = eventsOf(id + '__aaa');

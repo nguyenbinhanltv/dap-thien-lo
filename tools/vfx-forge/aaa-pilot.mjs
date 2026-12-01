@@ -84,8 +84,8 @@ function layers(id) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // MỞ RỘNG (01/12, worker -378): mọi chiêu Pháp Lệnh của game idle, vẫn sau `?fxq=aaa`. Mỗi hướng tu một HỌ hình (ngôn ngữ hình riêng);
-// chiêu có sự kiện `at: 'target'` ở bản gốc = đánh vào mục tiêu (va chạm ở ngực mục tiêu, có khung va chạm); không có = chiêu quanh mình (hỗ trợ, trận,
-// tư thế: hình nở trên đất quanh người ra chiêu, KHÔNG thêm khựng/khung va chạm). 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
+// điểm neo lớp va chạm/dư âm lấy từ bản gốc (`impactAnchor`): `target` = đánh vào mục tiêu (va chạm ở ngực mục tiêu, thêm khựng + khung va chạm);
+// `area` = chiêu theo vùng (hình nở tại vùng chiêu rơi); `self` = chiêu quanh mình (hỗ trợ, tư thế). Hai loại sau KHÔNG thêm khựng/khung va chạm. 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
 // ---------------------------------------------------------------------------------------------------------------
 /** Hướng tu → họ hình. */
 export const FAMILY = { kiem_tu: 'kiem', tuyet_thuc: 'kiem', loi_tu: 'loi', dao_tu: 'dao', the_tu: 'the', co_than: 'the', hon_tu: 'hon', co_tu: 'co', dan_su: 'dan', cam_che_su: 'cam' };
@@ -136,11 +136,21 @@ const ANTIC = {
   cam: [['rune_ring2', 0.9, 0.22, 'body'], ['rift_line', 1.2, 0.3, 'shadow']],
 };
 
-function layersFor(id, fam, onTarget) {
+/**
+ * Điểm neo của lớp va chạm/dư âm, lấy từ bản gốc: có sự kiện ở `target` → mục tiêu; không thì có sự kiện ở `area` → vùng chiêu rơi (chiêu đánh/hồi theo vùng:
+ * `FxRunner.anchor` đưa `area` về vùng chiêu, KHÔNG phải người ra chiêu); không thì → quanh mình.
+ */
+export function impactAnchor(events) {
+  if (events.some((e) => e.at === 'target')) return 'target';
+  if (events.some((e) => e.at === 'area')) return 'area';
+  return 'self';
+}
+
+function layersFor(id, fam, at) {
+  const onTarget = at === 'target';
   if (fam === 'kiem' && onTarget) return layers(id);
   const ev = [];
   const hand = [0.45, 1.1, 0.55];
-  const at = onTarget ? 'target' : 'self';
   const chest = onTarget ? 1.3 : 1.0;
   // 1. Tụ lực neo tay: hạt hút + hai hình của họ co về tay.
   ev.push({ type: 'particles', kind: 'spark', t: -0.4, n: 22, at: 'self', offset: hand, speed: 3.2, spread: 1, life: 0.36, size: 0.08, tone: 'rim', inward: true, tier: 0 });
@@ -155,7 +165,7 @@ function layersFor(id, fam, onTarget) {
     for (const [k, shp] of [[0, 'bolt'], [0.05, 'bolt_b'], [0.1, 'bolt_c']]) ev.push(mesh(shp, { t: k, dur: 0.13, at, offset: [0, 0, 0], rot: [-90, k * 200, 0], scale: [1.3, 1.3, 5.2], tone: k === 0.05 ? 'core' : 'body', alpha: 0.95, tier: 0 }));
     ev.push(mesh('crack_radial', ground));
   } else if (fam === 'dao') {
-    for (const [k, rz] of [[0, -28], [0.05, 34]]) ev.push(mesh('slash_thick', { t: k, dur: 0.26, at, offset: [0, chest, onTarget ? 0 : 1.5], rot: [0, 25 + k * 400, rz], scale: onTarget ? 3.4 : 2.4, scaleTo: onTarget ? 4.3 : 3.1, tone: k ? 'shadow' : 'body', alpha: 0.95, tier: 0 }));
+    for (const [k, rz] of [[0, -28], [0.05, 34]]) ev.push(mesh('slash_thick', { t: k, dur: 0.26, at, offset: [0, chest, at === 'self' ? 1.5 : 0], rot: [0, 25 + k * 400, rz], scale: onTarget ? 3.4 : 2.4, scaleTo: onTarget ? 4.3 : 3.1, tone: k ? 'shadow' : 'body', alpha: 0.95, tier: 0 }));
     ev.push(...fling('rubble_a', 3, 0.02, at, { y: 0.4, sc: 0.5, r: 1.9 }));
     ev.push(mesh('rift_line', { t: 0.02, dur: 1.0, at, offset: [0, 0.05, -1.6], rot: [0, 0, 0], scale: [1.4, 1, 3.4], tone: 'shadow', alpha: 0.9 }));
   } else if (fam === 'the') {
@@ -203,11 +213,12 @@ for (const id of ids) {
   const pilot = PILOT.includes(id);
   const fam = FAMILY[SKILL_PATH.get(id)];
   if (!pilot && !fam) throw new Error(`${id}: không thuộc Pháp Lệnh idle nào, không biết họ hình`);
-  const onTarget = base.events.some((e) => e.at === 'target');
-  const strike = pilot || onTarget;
+  const anchor = impactAnchor(base.events);
+  // Khựng 80 ms + khung va chạm chỉ thêm cho chiêu đánh vào MỘT mục tiêu; chiêu theo vùng (có cả hồi máu, trận) và chiêu quanh mình giữ nhịp của bản gốc.
+  const strike = pilot || anchor === 'target';
   const events = base.events.map((e) => (e.type === 'hitstop' && strike ? { ...e, ms: Math.min(80, Math.max(e.ms, 80)) } : e));
   if (strike && !HIT.has(id) && !id.startsWith('fx_basic_') && !events.some((e) => e.type === 'impact')) events.push({ type: 'impact', t: 0, frames: 2, tint: 'cool', tier: 1 });
-  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...(pilot ? layers(id) : layersFor(id, fam, onTarget))] };
+  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...(pilot ? layers(id) : layersFor(id, fam, anchor))] };
   delete out.replaces;
   fs.writeFileSync(`${DIR}${id}__aaa.json`, JSON.stringify(out, null, 2) + '\n');
   console.log(`${id}__aaa: ${out.events.length} sự kiện`);

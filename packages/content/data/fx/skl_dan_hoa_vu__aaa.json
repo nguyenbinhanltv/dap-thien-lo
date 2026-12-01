@@ -872,7 +872,7 @@
       "seed": 9002,
       "t": 0,
       "dur": 0.9,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.05,
@@ -891,7 +891,7 @@
       "seed": 9003,
       "t": 0.05,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.8,
@@ -905,7 +905,7 @@
       "scale": 0.35,
       "scaleTo": 0.5249999999999999,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           1.8,
@@ -924,7 +924,7 @@
       "seed": 9004,
       "t": 0.05,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.8,
@@ -938,7 +938,7 @@
       "scale": 0.35,
       "scaleTo": 0.5249999999999999,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.9087229882797436,
@@ -957,7 +957,7 @@
       "seed": 9005,
       "t": 0.05,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.8,
@@ -971,7 +971,7 @@
       "scale": 0.35,
       "scaleTo": 0.5249999999999999,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           -0.882469478413259,
@@ -990,7 +990,7 @@
       "seed": 9006,
       "t": 0.05,
       "dur": 0.5,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.8,
@@ -1004,7 +1004,7 @@
       "scale": 0.35,
       "scaleTo": 0.5249999999999999,
       "move": {
-        "to": "self",
+        "to": "area",
         "ease": "out",
         "offset": [
           1.7997455454901472,
@@ -1023,7 +1023,7 @@
       "seed": 9007,
       "t": -0.02,
       "dur": 0.3,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         1,
@@ -1037,7 +1037,7 @@
       "tex": "strike",
       "ink": true,
       "t": 0.03,
-      "at": "self",
+      "at": "area",
       "r": 2.2,
       "grow": 0.08,
       "dur": 1.9,
@@ -1050,7 +1050,7 @@
       "kind": "dust",
       "t": 0.1,
       "n": 14,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         0.3,
@@ -1069,7 +1069,7 @@
       "kind": "spark",
       "t": 0.14,
       "n": 10,
-      "at": "self",
+      "at": "area",
       "offset": [
         0,
         1.5,
