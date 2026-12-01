@@ -62,16 +62,16 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | Trang | Nội dung |
 | --- | --- |
 | `commands.md` | cổng dev, `shots`, bench, compat, security, size, assets/audio build, tham số URL kiểm thử |
-| `client-ui.md` | UI Ngọc Giản, cửa sổ, kit, minimap, client nhiều level, lùi WebGL2, hiệu năng client |
+| `client-ui.md` | client Sandbox: camera Thiên Nhãn, UI phóng theo màn hình, thư pháp, lùi WebGL2, hiệu năng client (các mục minimap, nhiều level là lịch sử MMORPG; UI idle ở `idle-ui.md`) |
 | `idle-design.md` | **SSOT game idle**: vòng lặp, chỉ số/DPS/EHP/lực chiến, Ải, Pháp Lệnh, PvP Luận Đạo (G1) |
-| `idle-ui.md` | UI game idle: Nâng cấp/Trang bị/Luyện Bảo/Thí Luyện, HUD trận, Thu Hoạch |
+| `idle-ui.md` | UI game idle: vỏ 5 tab, Nâng cấp/Trang bị/Luyện Bảo/Thí Luyện, HUD trận, Thu Hoạch, chuyển cảnh, bàn phím |
 | `idle-replay.md` | trình phát trận (nhật ký → sân khấu), camera, nhịp |
 | `monsters.md` | quái, tinh anh, boss, kiểu chiêu quái |
 | `vfx-forge.md` | quy trình Họa Pháp Lô (thẻ chiêu, vfx-forge, Codex, phòng thử `?vfxlab`) |
 | `vfx-animation.md` | VFX timeline, animation K-*, nhân vật v2/v3, kiếm, pose |
 | `assets.md` | pipeline asset, KTX2, cây, bướm, Dị Vực |
 | `audio.md` | SFX, nhạc tự soạn, cân âm lượng |
-| `gameplay-systems.md` | công pháp, trang bị, độ kiếp, thần thức, nguyên anh, GM |
+| `gameplay-systems.md` | phần lớn là lịch sử hệ MMORPG đã gỡ (độ kiếp, thần thức, nguyên anh, Cửu Kiều); còn dùng: cân bằng ngắm tay và cấp đòn của Sandbox |
 | `lore-boundary.md` | ranh giới Tiên Nghịch: được/không được dùng gì, thuật ngữ đã chốt, danh sách tên cấm (`content:check`) |
 | `da-canh.md` | **SSOT hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** = gộp Họa Cảnh + Dạ Cảnh (nền đêm vẽ tay, tô 3 bậc, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
 | `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui2`, cửa sổ Lệnh GM) |
