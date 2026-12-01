@@ -67,14 +67,20 @@ export interface Subject extends Pt {
 
 /** Vùng an toàn (NDC): lề ngang và dải dọc tránh HUD trên/dưới. Khổ dọc có dải HUD dưới cao hơn (nút + thanh + tab). */
 export const SAFE = {
-  wide: { x: 0.88, lo: -0.6, hi: 0.76 },
-  tall: { x: 0.78, lo: -0.5, hi: 0.72 },
+  // `hiC`: mép trên trong cột giữa |x| < `cx`, nơi HUD trận `.hh` (ribbon + thanh đợt + hai thanh máu + hàng nút, 64 → ~270 px) chiếm; ngoài cột đó dùng `hi`.
+  wide: { x: 0.88, lo: -0.6, hi: 0.76, hiC: 0.22, cx: 0.45 },
+  // Khổ dọc: HUD rộng hết màn nên một mép trên cho mọi x.
+  tall: { x: 0.78, lo: -0.5, hi: 0.25, hiC: 0.25, cx: 2 },
 } as const;
+/** Mép trên cho phép tại hoành độ NDC `x`. */
+export function safeTop(band: (typeof SAFE)['wide'] | (typeof SAFE)['tall'], x: number): number {
+  return Math.abs(x) < band.cx ? band.hiC : band.hi;
+}
 /** Thân nhân vật dùng để dựng khung: bán kính (m) và độ cao đầu + nhãn (m). */
 /** Khoảng cách tối đa của khung ngang (m): xa hơn thì nhân vật nhỏ quá, bỏ bớt quái xa khỏi khung thay vì lùi tiếp. */
-const WIDE_CAP = 23;
-const BODY_R = 0.9;
-const BODY_H = 3.3;
+const WIDE_CAP = 26;
+const BODY_R = 0.6;
+const BODY_H = 3;
 const BOSS_H = 4.5;
 
 export interface NdcPoint {
@@ -279,7 +285,7 @@ export class Director {
     const fhz = Math.cos(o.yaw);
     const rhx = -Math.cos(o.yaw);
     const rhz = Math.sin(o.yaw);
-    const cy = (band.lo + band.hi) / 2;
+    const cy = (band.lo + band.hiC) / 2; // tâm dải cột giữa (nơi HUD trận chiếm trên cao): nội dung dồn về phía dưới
     const trial = (list: readonly Subject[], d: number): { ok: boolean; tx: number; tz: number } => {
       let tx = cx;
       let tz = cz;
@@ -290,6 +296,7 @@ export class Director {
         let x1 = -Infinity;
         let y0 = Infinity;
         let y1 = -Infinity;
+        let bad = false;
         for (const s of list) {
           const r = s.r ?? BODY_R;
           const h = s.r ? BOSS_H : BODY_H;
@@ -301,11 +308,12 @@ export class Director {
                 x1 = Math.max(x1, p.x);
                 y0 = Math.min(y0, p.y);
                 y1 = Math.max(y1, p.y);
+                if (Math.abs(p.x) > band.x + 1e-3 || p.y < band.lo - 1e-3 || p.y > safeTop(band, p.x) + 1e-3) bad = true;
               }
             }
           }
         }
-        ok = x0 >= -band.x - 1e-3 && x1 <= band.x + 1e-3 && y0 >= band.lo - 1e-3 && y1 <= band.hi + 1e-3;
+        ok = !bad;
         // đưa tâm hộp bao về giữa dải an toàn: nội dung cần lên (dy > 0) thì tâm nhìn lùi về phía camera, và ngược lại
         const dy = cy - (y0 + y1) / 2;
         const dxn = (x0 + x1) / 2;
@@ -350,6 +358,7 @@ export class Director {
       let x1 = -Infinity;
       let y0 = Infinity;
       let y1 = -Infinity;
+      let over = 0;
       for (const s of subjects) {
         if (!s.keep || s.r) continue; // Ải Chủ to chiếm khung riêng, chỉ ép nhân vật của mình
         for (const y of [0, BODY_H]) {
@@ -358,11 +367,12 @@ export class Director {
           x1 = Math.max(x1, q.x);
           y0 = Math.min(y0, q.y);
           y1 = Math.max(y1, q.y);
+          over = Math.max(over, q.y - safeTop(band, q.x));
         }
       }
       if (!Number.isFinite(x0)) return;
       // dy > 0: thân thấp hơn mép dưới → nội dung phải lên → tâm lùi về phía camera (−hướng nhìn)
-      const dy = y0 < band.lo ? band.lo - y0 : y1 > band.hi ? band.hi - y1 : 0;
+      const dy = y0 < band.lo ? band.lo - y0 : over > 0 ? -over : 0;
       const dx = x0 < -band.x ? -band.x - x0 : x1 > band.x ? band.x - x1 : 0;
       if (!dy && !dx) return;
       const my = (dy * tanH * p.dist) / sinP;

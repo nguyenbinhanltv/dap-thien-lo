@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, DIRECTOR_DEFAULT, SAFE, projectNdc, type DirectorPose, type Subject } from './director';
+import { Director, DIRECTOR_DEFAULT, SAFE, projectNdc, safeTop, type DirectorPose, type Subject } from './director';
 import { frameFor } from './stageFrame';
 
 /** Cụm điển hình: mình ở dưới trái, bốn quái rải cung phía bắc/đông. */
@@ -34,7 +34,7 @@ describe('khung top-down của sân khấu idle', () => {
         const b = box(p, aspect, s);
         expect(Math.abs(b.x), `x ${s.x},${s.z}`).toBeLessThanOrEqual(band.x + 0.02);
         expect(b.y0, 'chân').toBeGreaterThanOrEqual(band.lo - 0.02);
-        expect(b.y1, 'đầu').toBeLessThanOrEqual(band.hi + 0.02);
+        expect(b.y1, 'đầu').toBeLessThanOrEqual(safeTop(band, b.x) + 0.02);
       }
     });
   }
@@ -57,9 +57,9 @@ describe('khung top-down của sân khấu idle', () => {
     for (const s of fight.slice(0, 2)) {
       const b = box(p, 16 / 9, s);
       expect(b.y0).toBeGreaterThanOrEqual(SAFE.wide.lo - 0.02);
-      expect(b.y1).toBeLessThanOrEqual(SAFE.wide.hi + 0.02);
+      expect(b.y1).toBeLessThanOrEqual(safeTop(SAFE.wide, b.x) + 0.02);
     }
-    expect(p.dist).toBeLessThanOrEqual(23 + 1e-6);
+    expect(p.dist).toBeLessThanOrEqual(26 + 1e-6);
   });
 
   it('quái mới vào xa đột ngột: ngay khung kế tiếp nhân vật của mình vẫn trong vùng an toàn (không chờ làm mượt)', () => {
@@ -73,17 +73,17 @@ describe('khung top-down của sân khấu idle', () => {
         const p = { ...d.update(1 / 60, burst) };
         const b = box(p, aspect, burst[0]!);
         expect(b.y0, `khung ${i} chân`).toBeGreaterThanOrEqual(band.lo - 0.03);
-        expect(b.y1, `khung ${i} đầu`).toBeLessThanOrEqual(band.hi + 0.03);
+        expect(b.y1, `khung ${i} đầu`).toBeLessThanOrEqual(safeTop(band, b.x) + 0.03);
         expect(Math.abs(b.x)).toBeLessThanOrEqual(band.x + 0.03);
       }
     }
   });
 
-  it('nhân vật đủ to: hình thân nhìn từ trên (cao 1,8 m foreshorten + bề ngang 0,7 m) ≥ 7% chiều cao màn hình khi địch đứng gần', () => {
+  it('nhân vật đủ to: hình thân nhìn từ trên (cao 1,8 m foreshorten + bề ngang 0,7 m) ≥ 5% chiều cao màn hình khi địch đứng gần (HUD trận chiếm dải trên nên khung không thể gần hơn)', () => {
     const near: Subject[] = [{ x: 0, z: 2, w: 1.2, keep: true }, { x: 3, z: -2, w: 1 }, { x: -3, z: -3, w: 1 }];
     const p = settle(16 / 9, near);
     const visual = 1.8 * Math.cos(p.pitch) + 0.7 * Math.sin(p.pitch);
-    expect(visual / (2 * Math.tan((p.fov * Math.PI) / 360) * p.dist)).toBeGreaterThanOrEqual(0.07);
+    expect(visual / (2 * Math.tan((p.fov * Math.PI) / 360) * p.dist)).toBeGreaterThanOrEqual(0.05);
   });
 
   it('góc nhìn không đổi theo tỉ lệ khung', () => {
