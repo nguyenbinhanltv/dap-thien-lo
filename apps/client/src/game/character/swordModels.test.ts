@@ -3,14 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { APPEARANCE, ITEMS, SWORD_MODELS, SWORD_MODELS_TIER, swordModelOf } from '@dtl/content';
+import { APPEARANCE, ITEMS, SWORD_MODELS, swordModelOf } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, SkinnedPlayer } from './playerSkins';
 import { bladeLocal, bladeScale, glowDims } from './swordModel';
 import type { AnimState } from './view';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 
-// Kiếm riêng theo trang bị: 5 model Tripo web (prop_kiem_*) thay kiếm nướng trong lưới nhân vật, trên model nam và nữ thật.
+// Kiếm thủ tục (jian Thủy Mặc) thay kiếm nướng trong lưới nhân vật, trên model nam và nữ thật.
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
 const anim = (o: Partial<AnimState> = {}): AnimState => ({
@@ -54,10 +54,8 @@ describe('model kiếm theo trang bị', () => {
     expect(swordModelOf('itm_moc_kiem')).toBe('prop_kiem_thiet');
     expect(swordModelOf('')).toBe('prop_kiem_thanh_phong');
     expect(swordModelOf('itm_khong_co')).toBe('prop_kiem_thanh_phong');
-    for (const it of ITEMS.filter((i) => i.kind === 'weapon')) {
-      expect(MANIFEST.assets[swordModelOf(it.id)], it.id).toBeTruthy();
-    }
-    for (const id of SWORD_MODELS) expect((MANIFEST.assets[id] as unknown as { class: string }).class, id).toBe('weapon');
+    // Id model chỉ còn là khóa kiểu kiếm: hình luôn là jian thủ tục (không còn asset GLB).
+    for (const it of ITEMS.filter((i) => i.kind === 'weapon')) expect(SWORD_MODELS, it.id).toContain(swordModelOf(it.id));
   });
 
   it('toán gắn: tâm chuôi trùng khung chuôi, mũi theo hướng mũi, kiếm mới dài bằng kiếm cũ (kẹp)', () => {
@@ -77,7 +75,7 @@ describe('model kiếm theo trang bị', () => {
   });
 
   for (const g of ['m', 'f'] as const) {
-    it(`nhân vật ${g}: 5 kiếm đều thay kiếm cũ, rút/tra kiếm đưa kiếm mới giữa lưng và tay phải`, async () => {
+    it(`nhân vật ${g}: mọi kiểu kiếm đều thay kiếm cũ, rút/tra kiếm đưa kiếm mới giữa lưng và tay phải`, async () => {
       const s = new PlayerSkins(cache(), undefined);
       s.preload();
       const dye = APPEARANCE.defaultDye;
@@ -104,8 +102,7 @@ describe('model kiếm theo trang bị', () => {
         const back = box.getCenter(new THREE.Vector3());
         const len = box.getSize(new THREE.Vector3()).length();
         expect(len).toBeGreaterThan(0.7);
-        // Kiếm bậc mới dài hơn theo thiết kế (1,1–1,2 m so với 0,95 m), nên trần cao hơn.
-        expect(len).toBeLessThan(SWORD_MODELS_TIER.includes(w) ? 1.75 : 1.4);
+        expect(len).toBeLessThan(1.4);
         // Rút kiếm: ra chiêu → kiếm vào tay phải, tâm kiếm gần bàn tay.
         m.hitReact({});
         for (let i = 0; i < 120 && !m.swordDrawn; i++) m.update(DT, anim());

@@ -24,11 +24,8 @@ import {
   cutOldSword,
   glowDims,
   type OldSwordSpan,
-  SWORD_METALNESS,
-  SWORD_ROUGHNESS,
-  SWORD_TINT,
   type SwordTemplate,
-  swordTemplateOf,
+  proceduralSwordTemplate,
 } from './swordModel';
 import type { CharState, ClipMap } from './states';
 import { applySoulLook, type SoulKind } from './soulLook';
@@ -338,45 +335,11 @@ export class PlayerSkins {
     );
   }
 
-  /** Nạp model kiếm (một lần mỗi asset). Lỗi chỉ cảnh báo và trả null: nhân vật dùng kiếm mặc định hoặc kiếm cũ. */
+  /** Kiếm thủ tục (jian Thủy Mặc), dựng ngay; mọi kiểu kiếm dùng chung một mẫu (model GLB đã bỏ). */
   private loadSword(id: string): Promise<SwordTemplate | null> {
-    let p = this.swordLoads.get(id);
-    if (p) return p;
-    this.swords.set(id, 'loading');
-    p = this.cache.acquire(id, { priority: 20 }).then(
-      (h) => {
-        if (this.disposed) {
-          h.release();
-          return null;
-        }
-        const tpl = swordTemplateOf(h.scene, partExtras(h.scene), () => h.release());
-        if (!tpl) {
-          modelsLog.warn(`${id} thiếu số đo kiếm (extras dtl.blade), bỏ qua`);
-          h.release();
-          this.swords.set(id, 'failed');
-          return null;
-        }
-        for (const m of adoptGltfMaterials(h.scene)) {
-          m.metalness = SWORD_METALNESS;
-          m.roughness = SWORD_ROUGHNESS;
-          const tint = SWORD_TINT[id];
-          if (tint) m.color.setRGB(tint[0], tint[1], tint[2]);
-        }
-        // Dev: chỉnh vật liệu kiếm lúc chạy (tools/perf/src/shots-kiem.ts --tune).
-        if (import.meta.env.DEV && typeof window !== 'undefined')
-          ((window as unknown as { __swordMats?: Record<string, THREE.Material> }).__swordMats ??= {})[id] = tpl.mesh
-            .material as THREE.Material;
-        this.swords.set(id, tpl);
-        return tpl;
-      },
-      (err) => {
-        modelsLog.warn(`không nạp được ${id}`, err);
-        this.swords.set(id, 'failed');
-        return null;
-      },
-    );
-    this.swordLoads.set(id, p);
-    return p;
+    const tpl = proceduralSwordTemplate();
+    this.swords.set(id, tpl);
+    return Promise.resolve(tpl);
   }
 
   private shadowMaterial(id: string, t: Template): THREE.MeshStandardNodeMaterial {
