@@ -142,3 +142,7 @@ Cách đo nhanh (vài phút): ép GC qua CDP (`HeapProfiler.collectGarbage`) r�
 ## Nhịp bơm idle đo lại trên server sạch (01/12/2026)
 
 `pnpm bots --idle --count 100 --duration 110` vào một server không watch, DB mới, không có tiến trình đo nào khác dùng server đó: bơm p95 **11,2 ms**, max **13,1 ms**; mỗi trận khoảng 1,4 ms (mô phỏng 0,6 + ghi DB 0,4 + gửi tin 0,35). Nhịp bị chặn bởi ngân sách 8 ms mỗi nhịp của `IdleService.tick` cộng một trận. Số p95 39 ms / max 630 ms ở mục soak 30 phút bên trên đo lúc máy đang tải (và lần chạy trên server dev có watch của tôi cho p95 22 ms, max 139 ms với đúng số bot đó), nên chưa coi là số của server; cần một lượt soak 30 phút trên máy rảnh để chốt.
+
+## Migration DB v12 (W3c, 01/12): bỏ bảng/cột MMORPG
+
+Lần khởi động đầu sau khi cập nhật, `openDb` tự sao lưu (VACUUM INTO, kiểm integrity) vào `<thư mục DB>/backup/<tên>.pre-drop-mmorpg-<giờ>.db` rồi bỏ bảng `branches`, `practice_snap` và cột `characters.quests|tele|bk` trong một transaction (idempotent, ghi `idle_meta.mmorpg_drop_v12`). KHÔNG đụng `ledger` và kho idle `items`/`materials`/`blueprints` (idle dùng). DB cũ hơn v10 không còn được nâng tự động (đã gỡ migration v1–v6). Khôi phục: tắt server, chép bản sao lưu đè `game.db` (xóa `game.db-wal`/`-shm`).
