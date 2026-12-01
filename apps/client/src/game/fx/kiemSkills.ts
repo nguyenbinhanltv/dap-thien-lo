@@ -275,7 +275,37 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
   const R = () => fx.rand();
   const { o, t } = F;
   const org = o(1.2);
-  fx.array(F.ox, F.oy + 2.4, F.oz, 2.6, 1.45); // vương miện trên đầu
+  // vương miện (`spawnHeavenlyCrown` của v4): 12 thanh kiếm xoay quanh trục X trên đầu, mở rồi khép trong 1,45 s
+  {
+    const slots = Array.from({ length: 12 }, () => fx.decoAcquire());
+    const pos = V();
+    const base = new THREE.Quaternion();
+    const rx = new THREE.Quaternion();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const AX = V(1, 0, 0);
+    fx.ticker(
+      'vkqt_crown:' + actorKey(c.actor),
+      1.45,
+      (_dt, age, p) => {
+        const open = p < 0.2 ? 1 - Math.pow(1 - p / 0.2, 3) : p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
+        rx.setFromAxisAngle(AX, age * 1.1);
+        for (let i = 0; i < 12; i++) {
+          if (slots[i]! < 0) continue;
+          const a = (i / 12) * Math.PI * 2;
+          pos.set(-0.6, Math.sin(a) * 2.2, Math.cos(a) * 2.2).applyQuaternion(rx);
+          base.setFromEuler(e.set(a, 0, Math.PI / 2));
+          q.copy(rx).multiply(base);
+          const k = Math.max(0.1, open);
+          fx.decoSword(slots[i]!, c.actor.x + pos.x * k, c.actor.y + 2.2 + pos.y * k, c.actor.z + pos.z * k, q.x, q.y, q.z, q.w, 1.55 * k, true, 1);
+        }
+        return true;
+      },
+      () => {
+        for (const sl of slots) if (sl >= 0) fx.decoSlotClear(sl);
+      },
+    );
+  }
   fx.array(F.ox, F.oy, F.oz, 4.2, 1.6);
   fx.array(c.tx, c.ty, c.tz, 10.2, 2.8, true);
   const streams = Math.max(3, Math.min(5, c.kiemY ?? 0));
