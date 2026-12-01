@@ -99,6 +99,32 @@ export function jianGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Quy ước +Y (cho kiếm cầm tay): mũi +Y, tâm CHUÔI (chỗ nắm) ở Y = 0. Cùng hình với `jianGeometry` (xoay z→y rồi dịch +0,52).
+ * Số đo theo trục Y: `len` tổng 2,24; `tip` 1,94; `pommel` -0,30; chuôi nắm từ `gripMin` -0,20 tới `gripMax` 0,20 (`grip` dài 0,4); `guard` (mặt trước hộ thủ) 0,30; `bladeStart` 0,27.
+ */
+export const JIAN_Y = {
+  len: JIAN.length,
+  tip: JIAN.tipZ + 0.52,
+  pommel: JIAN.pommelZ + 0.52,
+  gripMin: -0.72 + 0.52,
+  gripMax: -0.32 + 0.52,
+  grip: 0.4,
+  guard: JIAN.guardZ + 0.52,
+  bladeStart: JIAN.bladeStartZ + 0.52,
+  /** Nửa bề rộng hộ thủ. */
+  guardHalfWidth: 0.19,
+} as const;
+
+/** Hình học thanh kiếm theo quy ước +Y (mũi +Y, tâm chuôi Y = 0): bản mới mỗi lần gọi. Vật liệu `jianMaterial` dựng cho trục +Z: gắn mesh con xoay -90° quanh X nếu dùng. */
+export function jianGeometryY(): THREE.BufferGeometry {
+  const g = jianGeometry();
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0.52, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
 let shared: THREE.BufferGeometry | null = null;
 /** Hình học dùng chung toàn phiên (đừng `dispose`). */
 export function sharedJianGeometry(): THREE.BufferGeometry {
