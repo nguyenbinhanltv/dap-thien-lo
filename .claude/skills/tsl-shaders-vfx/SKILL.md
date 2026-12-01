@@ -7,7 +7,7 @@ description: "Project conventions for shaders and VFX in TSL (Three Shading Lang
 
 Read in order: principles → style → VFX architecture → adding an effect → spec template → budget → traps → checks.
 
-Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the Sandbox "Đài Thí Luyện" (`?room=v2`, effect lab `?vfxlab`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); characters, monsters and bosses render their original materials with no ink treatment (no ink hulls, banding or dissolve; removed 2026-12-01, see `docs/handbook/chr-v4.md`); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
+Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the client-only test lab (`?idle=mock&lab=…`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); characters, monsters and bosses render their original materials with no ink treatment (no ink hulls, banding or dissolve; removed 2026-12-01, see `docs/handbook/chr-v4.md`); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
 
 Companion skills (third-party, English, MIT, copied 2026-11-28): `threejs-aaa-vfx-builder` (5-beat timing, SDF rings/flashes/sigils, fbm smoke + erosion, ribbons, optical post; `.claude/skills/threejs-aaa-vfx-builder/assets/vfx-kit/*.ts` is GLSL, reference only), `threejs-aaa-graphics-builder` (materials, 10-category scorecard), `threejs-debug-profiler` (NaN/black bloom, measuring). This file owns the project conventions; those skills only add technique.
 
@@ -20,7 +20,7 @@ Wherever they conflict with the original text, these win:
 - **HPL2:** red/orange is ONLY for enemy attack telegraphs; monster FX bodies and player skills use element/branch colours (`render/vfx/palette.ts`); Thủy Mặc ink seals use no red.
 - Strings through i18n; the server (battle simulation) decides everything, VFX is display only; playtest always `?mute=1`.
 - No external generator/API/credential tools (`threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh`). `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` → use `playtest`, `perf-budget`, `threejs-client`.
-- VFX gate: `pnpm shots dienvo --out <dir> --query style=thuymac --fx <id|prefix*> --gate 1 [--floor light] [--repeat 3]` (readability, body occlusion, pop) and `--fxperf 1 --repeat 3` (frame/draw calls per skill); see `docs/handbook/dien-vo-truong.md`.
+- VFX check (manual; the automatic per-skill gate of the removed `dienvo` scenario — readability, body occlusion, pop, `--fx/--gate/--repeat/--fxperf` — does NOT exist any more): open the client-only lab `/?mute=1&idle=mock&lab=<skillId>&dummies=3` (see `docs/handbook/dien-vo-truong.md`), look at it at 720p and 1080p, and capture with `pnpm shots idlestage --out <dir> --query "idle=mock&lab=<skillId>&dummies=3" --perf 1` (flags that exist: `--query`, `--perf`, `--secs`, `--view`, `--gender`, `--floor`). Judge readability/occlusion by eye until an automatic gate is rebuilt for idle.
 
 ## Principles
 
@@ -145,8 +145,8 @@ Checklist before reporting done:
 
 Commands:
 
-- `pnpm shots vfx --out <dir> --skills <id,...>`: 0.25× slow-mo webm + real-speed + frame strip, male/female, muted. Add `--perf` (draw calls/triangles/ms), `--crowd 50`, `--skills mon:<type>[:<monster id>]`, `--skills scene_<name>`. Put `--out` outside the repo or in artifacts; the repo keeps at most 5 key WebP images (`pnpm docs:check`). Effect lab: `?vfxlab`.
-- Budget numbers: `pnpm shots roomperf|dienvo --fxperf 1` (skill `perf-budget`).
+- Effect preview: the client-only lab (`/?mute=1&idle=mock&lab=<skillId>&dummies=3`) and `pnpm shots idlestage --out <dir> --query "idle=mock&lab=<skillId>" --perf 1` (draw calls/triangles). The old `shots vfx`/`?vfxlab` slow-mo strip tool was removed in W4/W4e (history: `git show archive/mmorpg-2026-11-30:tools/perf/src/scenarios/vfx.ts`).
+- Budget numbers: `pnpm shots idlestage --perf 1` (add `--query "idle=mock&lab=<skillId>"` for one skill; skill `perf-budget`).
 - `pnpm test` (includes `phases.test.ts`, `fxShapes.test.ts`, `fxTimeline.test.ts`, `fxBudget.test.ts`, `fxBatch.test.ts`, `shaderFx.test.ts`), `pnpm content:check`.
 - After editing VFX, call the `vfx-reviewer` subagent.
 

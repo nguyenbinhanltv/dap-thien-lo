@@ -13,7 +13,7 @@ Current state (2026-12): the project is built by AI only, so environment assets 
 
 | Asset | Method | Where it lives now |
 | --- | --- | --- |
-| Sandbox room, backdrop, ground | Procedural/painted layers generated at runtime or baked from code; levels `dien_vo`/`dien_vo_v2` | `apps/client/src/game/world/` (`sandboxRoom.ts`, `dienVoGround.ts`, `sbxBackdropLoad.ts`), `render/style/thuymac/` (`backdropTex.ts`, `envPaper.ts`, `envBrush.ts`), `packages/shared/src/terrain.ts` (`heightAt`, server and client share it) |
+| Stage room (Đài Thí Luyện), backdrop, ground | Procedural/painted layers generated at runtime or baked from code; levels `dien_vo`/`dien_vo_v2` | `apps/client/src/game/world/` (`sandboxRoom.ts`, `dienVoGround.ts`, `sbxBackdropLoad.ts`), `render/style/thuymac/` (`backdropTex.ts`, `envPaper.ts`, `envBrush.ts`), `packages/shared/src/terrain.ts` (`heightAt`, server and client share it) |
 | Rocks, trees, grass, herbs | Tripo (`prop_*`) scattered by zone; grass generated at runtime | `game/world/props.ts` + `propScatter.ts`, `grass.ts`, `env.ts` |
 | Architecture (pavilions, gates, bridges) | Procedural bpy: curved roofs, columns, railings, stone steps. **Not via Tripo** | `tools/blender/build_sect.py` (Builder + helpers), `thien_cong_kit.py` (~76 modular pieces) + `thien_cong_sect.py`, preview `thien_cong_preview.py`; jobs in `tools/blender/run.mjs` |
 | Flying swords, artefacts, alchemy furnace | Tripo (`prop_phi_kiem`, `prop_lo_dan`...) + emissive material; recolour per gear set (`recolor_phi_kiem.py`, `game/fx/swordGlow.ts`) | `assets/source/prop/` |
