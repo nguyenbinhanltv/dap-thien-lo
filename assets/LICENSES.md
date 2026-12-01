@@ -1127,10 +1127,10 @@ Sinh bằng công cụ ảnh tích hợp Codex cho dự án Đạp Thiên Lộ (
 
 | Ảnh | Nguồn tạo | Tác giả | Ngày | Nguồn |
 | --- | --- | --- | --- | --- |
-| `title_cuon` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/nen/loading/title_cuon.png` |
+| `title_cuon` | Sinh bởi Codex cho dự án | dự án | 2026-12-01 (vẽ lại Thủy Mặc; gốc 2026-11-18) | `2d/nen/loading/title_cuon.png` |
 | `load_song` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/nen/loading/load_song.png` |
 | `bac_hoang` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/nen/loading/bac_hoang.png` |
-| `canh_tung` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/nen/layers/canh_tung.png` |
+| `canh_tung` | Sinh bởi Codex cho dự án | dự án | 2026-12-01 (vẽ lại Thủy Mặc; gốc 2026-11-18) | `2d/nen/layers/canh_tung.png` |
 | `suong` | Sinh bởi Codex cho dự án | dự án | 2026-11-18 | `2d/nen/layers/suong.png` |
 
 ## Texture mặt đất Bắc Hoang (MAP-5 PR2)

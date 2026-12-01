@@ -4,8 +4,8 @@
 }
 #boot.u2-on.art-on .ts-veil {
   background:
-    radial-gradient(ellipse 52% 24% at 50% 24%, var(--u-thanh-1), transparent 100%),
-    linear-gradient(180deg, transparent 0%, transparent 52%, var(--u-thanh-6) 130%);
+    radial-gradient(ellipse 52% 24% at 50% 24%, var(--u-tm-paper), transparent 100%),
+    linear-gradient(180deg, transparent 0%, transparent 52%, var(--u-tm-jade) 130%);
   opacity: 0.55;
 }
 .u2s {
@@ -14,7 +14,7 @@
   overflow: hidden;
   --sx: 0;
   --sy: 0;
-  background: var(--u-thanh-1);
+  background: var(--u-tm-paper-lo);
 }
 .u2s-wrap {
   position: absolute;
@@ -76,8 +76,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(0deg, var(--u-thanh-6) 0%, transparent 46%);
-  opacity: 0.55;
+  background: linear-gradient(0deg, var(--u-tm-jade) 0%, transparent 46%);
+  opacity: 0.4;
 }
 .u2s-zone .u2s-shade {
   opacity: 0.8;
@@ -88,7 +88,7 @@
   width: 64px;
   height: 26px;
   opacity: 0.78;
-  color: var(--u-ink-0);
+  color: var(--u-tm-ink);
   animation: u2s-fly 72s linear infinite;
   pointer-events: none;
 }
@@ -130,8 +130,9 @@
   top: -30px;
   width: calc(11px * var(--s, 1));
   height: calc(8px * var(--s, 1));
-  background: var(--u-son-hi);
-  opacity: 0.55;
+  /* Cánh mai trắng ngà, chuyển xám lục mực ở mép (không đỏ/hồng/cam, HPL2) */
+  background: linear-gradient(135deg, var(--u-tm-paper), var(--u-tm-wash));
+  opacity: 0.85;
   clip-path: polygon(0 50%, 40% 0, 100% 30%, 60% 100%);
   animation: u2s-fall linear infinite;
 }
@@ -164,8 +165,9 @@
   bottom: 0;
   width: 46px;
   z-index: 2;
-  background: linear-gradient(90deg, var(--u-thanh-5), var(--u-thanh-3) 40%, var(--u-thanh-1) 55%, var(--u-thanh-4) 80%, var(--u-thanh-6));
-  box-shadow: 0 0 26px var(--u-ink-0);
+  /* Trục giấy/gỗ xám lục mực, nắp kim tuyến nhạt (kit tm) */
+  background: linear-gradient(90deg, var(--u-tm-ink-dim), var(--u-tm-jade) 38%, var(--u-tm-wash) 56%, var(--u-tm-jade) 80%, var(--u-tm-ink-dim));
+  box-shadow: 0 0 26px var(--u-tm-bleed-a);
   animation: 3.2s cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 .u2s-roller::before,
@@ -175,7 +177,7 @@
   left: -6px;
   right: -6px;
   height: 20px;
-  background: linear-gradient(90deg, var(--u-gold-lo), var(--u-gold), var(--u-gold-lo));
+  background: linear-gradient(90deg, var(--u-tm-gold-deep), var(--u-tm-gold) 30%, var(--u-tm-paper-lo) 55%, var(--u-tm-gold) 75%, var(--u-tm-gold-deep));
 }
 .u2s-roller::before {
   top: -6px;
