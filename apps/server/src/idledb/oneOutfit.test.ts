@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
-import { openDb } from '../db';
+import { DATA_VERSION, openDb } from '../db';
 import { backupBeforeOneOutfit, migrateOneOutfit, needsOneOutfit, oneOutfitKey } from './oneOutfit';
 
 /** DB tối thiểu theo lược đồ trước DATA_VERSION 11 (còn bảng wardrobe, cột look, ô Skin). */
@@ -78,8 +78,8 @@ describe('migrateOneOutfit', () => {
     const { sqlite } = openDb(file);
     const c = sqlite.prepare('SELECT equip, appearance, gold, level FROM characters WHERE id = 1').get() as { equip: string; appearance: string; gold: number; level: number };
     expect(c).toMatchObject({ equip: '{}', appearance: '{"g":"m"}', gold: 7, level: 5 });
-    expect(sqlite.pragma('user_version', { simple: true })).toBe(11);
-    const baks = fs.readdirSync(path.join(dir, 'backup'));
+    expect(sqlite.pragma('user_version', { simple: true })).toBe(DATA_VERSION);
+    const baks = fs.readdirSync(path.join(dir, 'backup')).filter((f) => !f.includes('pre-drop-mmorpg'));
     expect(baks).toHaveLength(1);
     const bak = new Database(path.join(dir, 'backup', baks[0]!), { readonly: true });
     expect((bak.prepare('SELECT equip FROM characters WHERE id = 1').get() as { equip: string }).equip).toContain('itm_skin_korvaden');

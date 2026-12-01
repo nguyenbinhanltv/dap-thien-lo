@@ -1,5 +1,5 @@
 // Q1: reset tiến trình sang idle auto-battler. CHỈ chạy khi người dùng đồng ý, bằng `pnpm idle:reset` (tools/idleReset.ts), KHÔNG chạy trong migration.
-// Giữ: accounts, invites, tên, ngoại hình (`appearance`, `root`), `practice_snap`, toàn bộ lịch sử ledger.
+// Giữ: accounts, invites, tên, ngoại hình (`appearance`, `root`), toàn bộ lịch sử ledger.
 // Xóa: cấp/Tu Vi/tiền/túi/trang bị/nhiệm vụ/vị trí/meta/nhánh công pháp, và mọi bảng idle (làm lại từ đầu).
 // Sổ cái vẫn khớp: mỗi nhân vật được ghi dòng bù trừ (gold, item) trước khi xóa, rồi dòng cấp gói "Đạo Hữu Cũ" (có khóa idempotency).
 import fs from 'node:fs';
@@ -123,14 +123,13 @@ export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions 
 
       // Xóa tiến trình.
       sqlite.prepare('DELETE FROM items WHERE char_id = ?').run(c.id);
-      sqlite.prepare('DELETE FROM branches WHERE char_id = ?').run(c.id);
       for (const t of ['materials', 'blueprints', 'stage_progress', 'boss_clears', 'idle_tower', 'forge_jobs', 'idle_report', 'pvp_defense', 'pvp_rating']) {
         sqlite.prepare(`DELETE FROM ${t} WHERE char_id = ?`).run(c.id);
       }
       sqlite
         .prepare(
           `UPDATE characters SET level = 1, xp = 0, gold = 0, hp = 1, mp = 0, x = 0, y = 0, z = 0, room = '', equip = '{}',
-             quests = '{"active":{},"done":[]}', meta = '{}', bk = 0, tele = '', path = '', method = '', kinh_mach = '{}', tactics = '',
+             meta = '{}', path = '', method = '', kinh_mach = '{}', tactics = '',
              farm_stage = '', last_settle_ts = ?, offline_cap_h = 8, forge_slots = 1, enhance_pity = 0, updated_at = ?
            WHERE id = ?`,
         )
