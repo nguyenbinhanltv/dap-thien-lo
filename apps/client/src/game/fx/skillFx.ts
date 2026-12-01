@@ -192,6 +192,7 @@ export class SkillFx {
             tgt: fx.targetOf(sid),
             area: fx.areaOf(sid) ?? undefined,
             mine,
+            soundSid: sid,
           }),
         );
       }

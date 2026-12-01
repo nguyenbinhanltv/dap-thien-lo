@@ -7,7 +7,7 @@ import type { Vfx } from './vfx';
 
 /** Review #1231: timeline `__kiem` (chiêu cuối) dài tới ~2,6 s phải sống sót sau `end` của pose (1 s) và sau windup kế tiếp của cùng người. */
 describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
-  const calls: { id: string; at: number }[] = [];
+  const calls: { id: string; at: number; sid: string }[] = [];
   let now = 0;
   const swarms: unknown[] = [];
   const vfx = { kiem: (skill: string) => swarms.push(skill) } as unknown as Vfx;
@@ -31,8 +31,8 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       camFov: () => {},
       slowmo: () => {},
       vignette: () => {},
-      soundRate: (id: string) => calls.push({ id, at: now }),
-      sound: (id: string) => calls.push({ id, at: now }),
+      soundRate: (id: string, _g: number, sid: string) => calls.push({ id, at: now, sid }),
+      sound: (id: string, _g: number, sid: string) => calls.push({ id, at: now, sid }),
       areaOf: () => null,
       originOf: () => null,
       variantOf: () => undefined,
@@ -59,6 +59,9 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       expect(swarms.length).toBeGreaterThanOrEqual(1);
       expect(swarms[0]).toBe('van_kiem_quy_tong');
       expect(calls.some((c) => c.id === 'impact' && c.at > 2.0)).toBe(true);
+      // âm thanh phải đi theo sid THẬT của người ra chiêu (khóa giả `~mon<N>` của startAt làm `soundRate` im lặng ở engine thật)
+      expect(calls.length).toBeGreaterThan(3);
+      expect(calls.every((c) => c.sid === 'me')).toBe(true);
       });
   }
 });
