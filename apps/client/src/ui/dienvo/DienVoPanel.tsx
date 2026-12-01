@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
 import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
+import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import './dienvo.css';
@@ -51,6 +52,55 @@ function MeterStrip({ ctx }: { ctx: DienVoCtx }) {
   );
 }
 
+/** Nhóm Thời gian: tốc độ hình, dừng (Space), bước 1/5 khung (. và ,), lặp, phát lại. */
+function TimeGroup({ tr }: { tr: Transport }) {
+  const [, bump] = useState(0);
+  useEffect(() => tr.onChange(() => bump((n) => n + 1)), [tr]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const el = e.target;
+      if (e.ctrlKey || e.metaKey || e.altKey || (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      if (e.key === ' ') tr.toggle();
+      else if (e.key === '.') tr.step(1);
+      else if (e.key === ',') tr.step(5);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tr]);
+  return (
+    <section className="dv-group" data-testid="dienvo-time">
+      <h4>{t('dienvo.time.title')}</h4>
+      <div className="dv-row">
+        {DV_RATES.map((r) => (
+          <BrushButton key={r} size="s" variant="ink" selected={tr.rate === r} onClick={() => tr.setRate(r)} data-testid={`dienvo-rate-${Math.round(r * 100)}`}>
+            {`${Math.round(r * 100)}%`}
+          </BrushButton>
+        ))}
+      </div>
+      <div className="dv-row">
+        <BrushButton size="s" variant="gold" selected={tr.paused} onClick={() => tr.toggle()} data-testid="dienvo-pause">
+          {tr.paused ? t('dienvo.time.play') : t('dienvo.time.pause')}
+        </BrushButton>
+        <BrushButton size="s" variant="ink" onClick={() => tr.step(1)} data-testid="dienvo-step1">
+          {t('dienvo.time.step1')}
+        </BrushButton>
+        <BrushButton size="s" variant="ink" onClick={() => tr.step(5)} data-testid="dienvo-step5">
+          {t('dienvo.time.step5')}
+        </BrushButton>
+        <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
+          {t('dienvo.time.loop')}
+        </BrushButton>
+        <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
+          {t('dienvo.time.restart')}
+        </BrushButton>
+      </div>
+      <p className="dv-hint">{t('dienvo.time.keys')}</p>
+    </section>
+  );
+}
+
 /** Nhóm Camera: Toàn cảnh / Đạo diễn (Director của game) / Tự do (chuột: kéo trái xoay, kéo phải dịch, lăn zoom). */
 function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
   const [mode, setMode] = useState<DvCamMode | null>(ctx.cam.mode);
@@ -94,6 +144,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
         <div className="dv-body">
           <p className="dv-hint">{t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
+          <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
         </div>
       )}

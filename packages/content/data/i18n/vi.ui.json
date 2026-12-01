@@ -1207,5 +1207,13 @@
   "dienvo.cam.director": "Đạo diễn",
   "dienvo.cam.free": "Tự do",
   "dienvo.cam.reset": "Về gốc",
-  "dienvo.cam.free_hint": "Kéo trái: xoay · kéo phải/giữa: dịch · lăn: zoom."
+  "dienvo.cam.free_hint": "Kéo trái: xoay · kéo phải/giữa: dịch · lăn: zoom.",
+  "dienvo.time.title": "Thời gian",
+  "dienvo.time.pause": "Dừng",
+  "dienvo.time.play": "Chạy",
+  "dienvo.time.step1": "Bước 1",
+  "dienvo.time.step5": "Bước 5",
+  "dienvo.time.loop": "Lặp",
+  "dienvo.time.restart": "Phát lại",
+  "dienvo.time.keys": "Space: dừng/chạy · phím chấm: bước 1 khung · phím phẩy: bước 5 khung."
 }
