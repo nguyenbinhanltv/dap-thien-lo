@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BLEND_SEC, Director, DIRECTOR_DEFAULT, OVERVIEW, SAFE_X, boundsPoints, cameraPosition, fitOverview, projectNdc, type DirectorPose, type Subject } from './director';
 import { STAGE_FLOOR, overviewBounds, safeAreaFor } from './stageLayout';
+import { NARROW_COVER_BOTTOM, coveredSafe } from './stageFrame';
 
 const VIEWS: [string, number, number][] = [
   ['16:9 1280×720', 1280, 720],
@@ -195,4 +196,57 @@ describe('dịch tâm theo mặt sàn', () => {
       });
     }
   }
+});
+
+describe('trang UI phủ lên: tư thế cố định tính lại cho phần còn thấy', () => {
+  it('desktop: cột trang 560 px giữa màn → trận nằm trọn một dải bên', () => {
+    const w = 1280;
+    const h = 720;
+    const cov = coveredSafe(w, h, 560, null)!;
+    expect(cov.xLo).toBeDefined();
+    const b = overviewBounds('arena');
+    const safe = { ...safeAreaFor(w, h), xLo: cov.xLo!, xHi: cov.xHi! };
+    const pose = fitOverview(b, w / h, safe);
+    for (const p of boundsPoints(b, 0)) {
+      const q = projectNdc(pose, w / h, p.x, p.y, p.z);
+      expect(q.x).toBeGreaterThanOrEqual(cov.xLo! - 1e-3);
+      expect(q.x).toBeLessThanOrEqual(cov.xHi! + 1e-3);
+    }
+    // dải trái: mép phải của vùng thấy được nằm trước cột trang (NDC −0,125 ở 1280 px)
+    expect(cov.xHi!).toBeLessThan(-0.125);
+  });
+
+  it('khổ hẹp: trang toàn màn che 55% dưới → trận nằm ở nửa trên (phía trên đáy còn thấy)', () => {
+    const w = 390;
+    const h = 844;
+    const cov = coveredSafe(w, h, 560, null)!;
+    expect(cov.bottom).toBe(NARROW_COVER_BOTTOM);
+    const b = overviewBounds('arena');
+    const pose = fitOverview(b, w / h, { ...safeAreaFor(w, h), bottom: cov.bottom! });
+    for (const p of boundsPoints(b, 0)) {
+      expect(projectNdc(pose, w / h, p.x, p.y, p.z).y).toBeGreaterThanOrEqual(-1 + 2 * NARROW_COVER_BOTTOM - 1e-3);
+    }
+  });
+
+  it('không có trang → null (không dời)', () => {
+    expect(coveredSafe(1280, 720, 0, null)).toBeNull();
+  });
+
+  it('Director: mở trang giữa trận → chuyển mượt tới tư thế mới rồi đứng yên; đóng trang → về tư thế cũ', () => {
+    const d = new Director(DIRECTOR_DEFAULT, { x: 1300, z: 984 });
+    d.setFrame({ half: 0, cx: 0, up: 0 }, 16 / 9);
+    d.setMode('overview');
+    const full = fitOverview(overviewBounds('arena'), 16 / 9, safeAreaFor(1280, 720));
+    d.setOverview(full);
+    d.update(1 / 60, []);
+    const cov = coveredSafe(1280, 720, 560, null)!;
+    const open = fitOverview(overviewBounds('arena'), 16 / 9, { ...safeAreaFor(1280, 720), xLo: cov.xLo!, xHi: cov.xHi! });
+    d.setOverview(open);
+    for (let i = 0; i < 40; i++) d.update(1 / 60, []);
+    expect(d.pose).toEqual(open);
+    expect(open.dist).toBeGreaterThan(full.dist);
+    d.setOverview(full);
+    for (let i = 0; i < 40; i++) d.update(1 / 60, []);
+    expect(d.pose).toEqual(full);
+  });
 });

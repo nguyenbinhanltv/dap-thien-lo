@@ -12,7 +12,7 @@ import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
-import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
+import { coveredSafe, frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type SafeArea, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
@@ -415,10 +415,13 @@ export class IdleStage {
       const hh = document.querySelector('.hh')?.getBoundingClientRect();
       this.safe = safeAreaFor(vw, vh, hh && hh.height > 0 ? hh.bottom : undefined);
     }
-    const key = `${this.run.kind}|${vw}x${vh}|${this.safe.top.toFixed(3)}|${this.safe.bottom.toFixed(3)}`;
+    // Trang UI phủ lên: tính lại tư thế cố định cho phần màn hình còn thấy (dải bên ở desktop, nửa trên ở khổ hẹp), chuyển mượt 0,4 s như khi đổi kích thước.
+    const cov = coveredSafe(vw, vh, this.pageColumnPx, this.inset);
+    const safe: SafeArea = { top: this.safe.top, bottom: Math.max(this.safe.bottom, cov?.bottom ?? 0), ...(cov?.xLo !== undefined ? { xLo: cov.xLo, xHi: cov.xHi! } : {}) };
+    const key = `${this.run.kind}|${vw}x${vh}|${safe.top.toFixed(3)}|${safe.bottom.toFixed(3)}|${safe.xLo?.toFixed(3) ?? ''}|${safe.xHi?.toFixed(3) ?? ''}`;
     if (key === this.camKey) return;
     this.camKey = key;
-    this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), this.safe, STAGE_FLOOR));
+    this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), safe, STAGE_FLOOR));
   }
 
   /** Vòng đánh dấu mảnh dưới chân nhân vật của mình, chỉ ở Toàn cảnh (nhân vật nhỏ trên màn). Ngọc lam/vàng, không đỏ. */

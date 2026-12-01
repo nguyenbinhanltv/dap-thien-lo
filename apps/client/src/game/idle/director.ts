@@ -95,6 +95,9 @@ export interface ArenaBounds {
 export interface SafeArea {
   top: number;
   bottom: number;
+  /** Dải ngang còn thấy (NDC) khi trang UI che giữa màn (desktop): mặc định ±`SAFE_X`. */
+  xLo?: number;
+  xHi?: number;
 }
 /** Hình chữ nhật mặt sàn (m): camera toàn cảnh dịch tâm để cửa sổ nhìn không vượt ra ngoài sàn (không lộ mép giấy) khi vẫn giữ trọn vùng chiến đấu. */
 export interface FloorRect {
@@ -168,6 +171,8 @@ export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea, floo
   const o = OVERVIEW;
   const lo = -1 + 2 * Math.max(0, safe.bottom);
   const hi = 1 - 2 * Math.max(0, safe.top);
+  const xLo = safe.xLo ?? -SAFE_X;
+  const xHi = safe.xHi ?? SAFE_X;
   const pts = boundsPoints(b);
   const ctr = boundsCenter(b);
   const tanH = Math.tan((o.fov * Math.PI) / 360);
@@ -193,11 +198,11 @@ export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea, floo
         y0 = Math.min(y0, q.y);
         y1 = Math.max(y1, q.y);
       }
-      ok = x0 >= -SAFE_X - 1e-4 && x1 <= SAFE_X + 1e-4 && y0 >= lo - 1e-4 && y1 <= hi + 1e-4;
+      ok = x0 >= xLo - 1e-4 && x1 <= xHi + 1e-4 && y0 >= lo - 1e-4 && y1 <= hi + 1e-4;
       if (pass === 4) break;
       // đưa tâm hộp bao về giữa vùng an toàn: nội dung cần lên (dy > 0) thì tâm nhìn lùi về phía camera
       const my = (((lo + hi) / 2 - (y0 + y1) / 2) * tanH * d) / sinP;
-      const mx = ((x0 + x1) / 2) * tanH * aspect * d;
+      const mx = ((x0 + x1) / 2 - (xLo + xHi) / 2) * tanH * aspect * d;
       tx += -fhx * my + rhx * mx;
       tz += -fhz * my + rhz * mx;
     }
@@ -226,7 +231,7 @@ export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea, floo
       const pose: DirectorPose = { tx: x, ty: o.ty, tz: z, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
       return pts.every((p) => {
         const q = projectNdc(pose, aspect, p.x, p.y, p.z);
-        return Math.abs(q.x) <= SAFE_X + 1e-4 && q.y >= lo - 1e-4 && q.y <= hi + 1e-4;
+        return q.x >= xLo - 1e-4 && q.x <= xHi + 1e-4 && q.y >= lo - 1e-4 && q.y <= hi + 1e-4;
       });
     };
     // thử dịch cả hai trục, rồi từng trục, rồi bước nhỏ dần về tâm cũ
