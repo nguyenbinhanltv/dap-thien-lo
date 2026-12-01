@@ -6681,18 +6681,7 @@
    "fly": "pass"
   }
  ],
- "prop_kiem_han_giao": [],
- "prop_kiem_han_quang": [],
- "prop_kiem_kinh_quang": [],
- "prop_kiem_kinh_quang_cuoi": [],
- "prop_kiem_liet_mach": [],
- "prop_kiem_liet_mach_cuoi": [],
  "prop_kiem_tan_hoa": [],
- "prop_kiem_thanh_phong": [],
- "prop_kiem_thiet": [],
- "prop_kiem_tinh_khuyet": [],
- "prop_kiem_tinh_khuyet_cuoi": [],
- "prop_kiem_tram_ta": [],
  "prop_kinh_ho_dai": [
   {
    "k": "box",
@@ -8012,8 +8001,5 @@
    "y1": 7,
    "walk": false
   }
- ],
- "prop_vo_kiem_kinh_quang": [],
- "prop_vo_kiem_liet_mach": [],
- "prop_vo_kiem_tinh_khuyet": []
+ ]
 }
