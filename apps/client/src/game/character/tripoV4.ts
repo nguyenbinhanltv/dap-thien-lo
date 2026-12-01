@@ -343,6 +343,8 @@ class TripoV4Player extends SkinnedPlayer {
 
   /** Clip chiêu của bộ kt: phát bằng `playClip`; clip có kế hoạch ngự kiếm thì kiếm rời tay bay theo `FLIGHTS` (client chỉ diễn). */
   override playClip(name: string, rate = 1): boolean {
+    // Pose kt_* nằm sẵn trong thư viện của mọi model người (nướng cùng pose khác) nhưng chỉ hợp bộ kt (Kiếm tu nam, bật animx): model khác để bên gọi dùng fallback.
+    if (!this.overlap && name.startsWith('pose_kt_')) return false;
     const ok = super.playClip(name, rate);
     const plan = ok && this.overlap ? FLIGHTS[name.replace(/^pose_/, '')] : undefined;
     const bc = ok && this.overlap ? BODY_CLIPS[name] : undefined;
