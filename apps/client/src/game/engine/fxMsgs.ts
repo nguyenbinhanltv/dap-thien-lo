@@ -918,7 +918,6 @@ export function applyDmg(
   // Cảnh boss/chuyển pha ngắn (≤ 2,6 s) và boss vốn đang đánh mình: chỉ đòn nặng mới hủy; cảnh mở đầu thì mọi đòn đều hủy.
   if (mine && !m.heal && m.n > 0) skipCine(eng, eng.cineKind === 'sect' || !!m.hv);
   // Viền đỏ trúng đòn chỉ cho Sandbox điều khiển tay; game idle là người xem (HPL2: không đỏ ngoài vạch báo địch).
-  if (FLAGS.sandbox && mine && !m.heal && m.n > 0) eng.post?.hit(m.n / Math.max(1, eng.me()?.mhp ?? 1), !!m.crit || !!m.hv);
   if (m.hv && !m.heal && m.n > 0) heavyInk(eng, m.dst, m.src);
   if (!m.heal && m.n > 0 && !(QUIET && m.dst === eng.sid))
     eng.ents.hitReact(m.dst, m.src, !!m.crit, m.src && eng.view.players.has(m.src) ? 0.2 : 0, !!m.hv, stops, m.tr);

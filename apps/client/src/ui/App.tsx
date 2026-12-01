@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Appearance, defaultAppearance, genderEnabled, type Gender, isRootId, parseAppearance, type RootId, validName } from '@dtl/shared';
 import { APPEARANCE, hasString, t } from '@dtl/content';
-import { firstTipIndex, placeKey, tipKey } from './loadTips';
+import { firstTipIndex, tipKey } from './loadTips';
 import { assets } from '../game/core/assets';
 import { playMusic, sfx, unlockAudio } from '../game/audio/audio';
-import { lastLevel, lastZoneArt, regionOfArt, setBootArt } from '../game/world/bootArt';
+import { lastZoneArt, regionOfArt, setBootArt } from '../game/world/bootArt';
 import { applyUiArt } from './Art';
 import { Game } from '../game/engine';
 import { prefetchManifest } from '../game/core/preload';
@@ -17,12 +17,6 @@ import { Calli } from './calli/Calli';
 import { get, set, useUI } from './store';
 import { FLAGS, urlParams } from '../base/flags';
 
-
-/** HUD điều khiển tay của Sandbox (T5): nạp động để người chơi idle không tải mã và CSS của nó trong chunk chính. */
-const loadHud = () => import('./Hud').then((m) => ({ default: m.Hud }));
-const Hud = lazy(loadHud);
-// Sandbox: tải sẵn chunk HUD ngay từ màn đăng nhập/tải để lúc vào game không phải chờ thêm một lượt mạng.
-if (FLAGS.sandbox) void loadHud();
 
 const GOOGLE_CLIENT_ID = (import.meta as unknown as { env: Record<string, string | undefined> }).env.VITE_GOOGLE_CLIENT_ID ?? '';
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost');
@@ -254,7 +248,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
   }, []);
   const place = (() => {
     // game idle: nơi đến luôn là Đài Thí Luyện (không phải Thung Lũng Thanh Phong của MMORPG cũ)
-    const k = !FLAGS.sandbox ? 'idle.remote.place' : placeKey(lastLevel(), lastZoneArt(), hasString);
+    const k = 'idle.remote.place';
     return hasString(k) ? t(k) : '';
   })();
   const done = useRef(onDone);
@@ -328,7 +322,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
         <span ref={pct}>0%</span>
       </p>
       <p className="ts-tip" key={tip} data-testid="load-tip">
-        <b>{t('ui.tip.label')}</b> {t(tipKey(tip, !FLAGS.sandbox))}
+        <b>{t('ui.tip.label')}</b> {t(tipKey(tip, true))}
       </p>
     </div>
   );
@@ -437,7 +431,7 @@ export function App() {
   }, [phase]);
   useEffect(() => {
     if (!loaded) return;
-    if (FLAGS.sandbox || idleUp) return setTitle(false);
+    if (idleUp) return setTitle(false);
     const id = window.setTimeout(() => setTitle(false), IDLE_WAIT_MS);
     return () => window.clearTimeout(id);
   }, [loaded, idleUp]);
@@ -450,9 +444,9 @@ export function App() {
       {title && (
         <div className="title-screen">
           {/* game idle: phụ đề thư pháp "Vân Lam Sơn Mạch" chỉ ở màn đăng nhập; lúc tải bỏ (chưa có bản vẽ riêng cho Đài Thí Luyện) */}
-          {(phase === 'login' || FLAGS.sandbox) && (
+          {phase === 'login' && (
             <div className="ts-sub">
-              <Calli k={phase === 'login' ? 'ui.subtitle' : regional('ui.subtitle')} em={3.7} />
+              <Calli k="ui.subtitle" em={3.7} />
             </div>
           )}
           {phase === 'login' && <Login />}
@@ -461,12 +455,7 @@ export function App() {
         </div>
       )}
       {/* idle: nối room idle ngay khi vào game, lúc màn tải còn che (`show` = màn tải đã tắt) */}
-      {phase === 'game' && !FLAGS.sandbox && <IdleRoot show={!title} onSettled={() => setIdleUp(true)} />}
-      {phase === 'game' && !title && FLAGS.sandbox && (
-        <Suspense fallback={null}>
-          <Hud />
-        </Suspense>
-      )}
+      {phase === 'game' && <IdleRoot show={!title} onSettled={() => setIdleUp(true)} />}
     </>
   );
 }

@@ -259,7 +259,7 @@ export function stageDress(lab: boolean): { zones: readonly Dv2Zone[]; props: re
 export class SandboxRoom {
   readonly group = new THREE.Group();
   /** Phần phòng được dựng hình: đủ bộ phòng tập ở Sandbox, sân khấu trống ở game idle (xem `stageDress`). */
-  private readonly dress = stageDress(FLAGS.sandbox);
+  private readonly dress = stageDress(false);
   /** Nền đang dùng: luôn Thủy Mặc ban ngày (mọi style, kể cả `?style=goc`); nền chấm chỉ do công cụ đo/cổng VFX và xưởng thử đặt tường minh. */
   floor: DienVoFloor | typeof THUYMAC.id = THUYMAC.id;
   /** Id Tripo đang có khối tạm trong phòng (danh sách chờ Tripo). */
@@ -381,7 +381,7 @@ export class SandboxRoom {
   /** Vòng thước sàn đấu (5 m, 10 m), vạch đường thước 26 m và số (theo i18n, không bake chữ vào ảnh), tên khu. */
   private paintLabels(ctx: CanvasRenderingContext2D, pal: FloorPal): void {
     // Game idle (`?game=idle`): sân khấu trận, không phải phòng tập — bỏ vòng thước 5/10 m, đường thước 26 m, số mốc và tên khu ("Sàn đấu", "Bục nhân vật"…).
-    if (!FLAGS.sandbox) return;
+    return;
     const arena = STAGE_ZONES.find((z) => z.id === 'arena')!;
     const [ax, ay] = dv2Px(arena.x, arena.z);
     ctx.strokeStyle = pal.line;

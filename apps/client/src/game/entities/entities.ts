@@ -2,22 +2,7 @@ import { monFlagEdge, monHidden, type MonFlagEdge } from './monFlags';
 import * as THREE from 'three/webgpu';
 import { uiScale } from '../../ui/uiScale';
 import { boxesOverlap, fitFactor, screenWidthPx, type Box } from '../core/screenFit';
-import {
-  locoAngleOf,
-  locoDirOf,
-  inSkyBand,
-  PF_SOUL,
-  MF_CHANT,
-  MF_STUN,
-  MF_WEAK,
-  MS_ATTACK,
-  MS_CHASE,
-  MS_DEAD,
-  PF_CASTING,
-  PF_DEAD,
-  PF_FLYING,
-  PF_MEDITATING,
-} from '@dtl/shared';
+import { locoAngleOf, locoDirOf, inSkyBand, PF_SOUL, MF_CHANT, MF_STUN, MF_WEAK, MS_ATTACK, MS_CHASE, MS_DEAD, PF_CASTING, PF_DEAD, PF_FLYING, PF_MEDITATING } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
 import { APPEARANCE, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
@@ -35,7 +20,6 @@ import { type PlayerLook } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
-import { FLAGS } from '../../base/flags';
 import type { StopPair } from '../combat/hitjuice';
 import { ArtifactVis } from '../fx/artifactVis';
 import { PState, MState, PlayerVis, MonVis, lookOf } from './entityVis';
@@ -535,7 +519,7 @@ export class EntityManager {
     this.applyLodBudget(local, targetId);
     // Cắt cảnh (B6): ẩn cả thanh máu lẫn nhãn tên trên đầu, vì chúng nằm trong cảnh 3D chứ không thuộc lớp HUD.
     // Idle (QA N3): nhãn tên + cảnh giới của CHÍNH MÌNH đè lên nút Khiêu Chiến Ải Chủ và thanh Bạn/Địch giữa sân khấu; bản thân đã có HUD hồ sơ.
-    if (!FLAGS.sandbox) for (const v of this.players.values()) if (v.local) v.label.visible = false;
+    for (const v of this.players.values()) if (v.local) v.label.visible = false;
     if (this.tagsHidden) {
       this.bars.mesh.visible = false;
       for (const v of this.players.values()) v.label.visible = false;
