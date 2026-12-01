@@ -6,8 +6,6 @@
 // Quy ước model kiếm (tools/blender/orient_sword.py): mũi hướng +Y, cạnh lưỡi dọc X, pháp tuyến mặt lưỡi dọc Z, cầu chuôi
 // ở Y = 0; extras `dtl.blade` = { len, grip, guard, bladeStart } (mét, theo Y).
 import * as THREE from 'three/webgpu';
-import { positionLocal, vec3 } from 'three/tsl';
-import { JIAN, jianGeometry, jianMaterial } from '../../render/vfx/jian';
 import type { SwordExtras } from './sword';
 
 /** Số đo kiếm mới (extras `dtl.blade`, mét theo trục mũi). */
@@ -30,6 +28,8 @@ export interface SwordTemplate {
   info: BladeInfo;
   /** Trả handle asset (AssetCache). */
   release: () => void;
+  /** Vỏ kiếm thủ tục (cùng hệ toạ độ, gắn lưng). */
+  scabbard?: THREE.Mesh;
 }
 
 /** Kiếm gắn cho một bản sao nhân vật. */
@@ -37,6 +37,8 @@ export interface BladeMount {
   mesh: THREE.Mesh;
   info: BladeInfo;
   old: OldSwordSpan;
+  /** Vỏ kiếm thủ tục (gắn lưng, cùng hệ toạ độ và tỉ lệ với `mesh`). */
+  scabbard?: THREE.Mesh;
   /** Màu hào quang cường hóa riêng của kiếm (hex), ưu tiên hơn màu theo bộ trang bị (`SWORD_GLOW_TINT`). */
   tint?: string;
 }
@@ -172,31 +174,5 @@ export function cutOldSword(scene: THREE.Object3D, ex: SwordExtras): OldSwordSpa
   return { minS, maxS };
 }
 
-/**
- * Kiếm thủ tục (jian Thủy Mặc dùng chung với bộ VFX Kiếm tu, `render/vfx/jian.ts`) theo quy ước model kiếm: mũi +Y, cạnh lưỡi X, pháp tuyến Z, đốc ở Y = 0.
- * Hình jian gốc: mũi +Z, thân dẹt theo Y ⇒ xoay -90° quanh X và dời đốc về gốc. Một mesh, một draw call; hình và vật liệu dùng chung mọi bản sao.
- * Dài 0,95 m; `tripoV4` thu tiếp về `V4_BLADE_LEN`.
- */
-/** Thu về mét (kiếm cũ dài ~0,95 m) để đường v3 cũ (`bladeScale` kẹp theo kiếm nướng trong lưới) cũng đúng cỡ. */
-const K = 0.95 / JIAN.length;
-let proc: SwordTemplate | null = null;
-export function proceduralSwordTemplate(): SwordTemplate {
-  if (proc) return proc;
-  // Shader jian đọc vị trí ở hệ gốc (mũi +Z): đưa ngược phép biến đổi hình học (dời đốc, xoay -90° quanh X, thu K) về hệ đó.
-  const local = vec3(positionLocal.x.div(K), positionLocal.z.negate().div(K), positionLocal.y.div(K).add(JIAN.pommelZ));
-  const g = jianGeometry();
-  g.translate(0, 0, -JIAN.pommelZ);
-  g.rotateX(-Math.PI / 2);
-  g.scale(K, K, K);
-  const mesh = new THREE.Mesh(g, jianMaterial({ local }));
-  mesh.name = 'jian-hand';
-  mesh.frustumCulled = false;
-  const info: BladeInfo = {
-    len: JIAN.length * K,
-    grip: (-0.52 - JIAN.pommelZ) * K,
-    guard: (JIAN.guardZ - JIAN.pommelZ) * K,
-    bladeStart: (JIAN.bladeStartZ - JIAN.pommelZ) * K,
-  };
-  proc = { mesh, info, release: () => {} };
-  return proc;
-}
+/** Kiếm thủ tục theo id model (`swordProc.ts`); mọi kiểu dùng chung hình học theo (bậc, dạng cuối). */
+export { proceduralSword as proceduralSwordTemplate } from './swordProc';

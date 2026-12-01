@@ -21,6 +21,7 @@ import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
 import { type SwordSocketDef } from './sword';
 import { type BladeMount, type OldSwordSpan, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
+import { SWORD_BASE_LEN } from './swordProc';
 import type { CharState, ClipMap } from './states';
 import type { CharacterView } from './view';
 import CLIP_INFO from './tripoV4Clips.json';
@@ -320,8 +321,8 @@ export class TripoV4Players {
   }
 
   /** Kiếm thủ tục (jian), dựng ngay, một mẫu cho mọi kiểu kiếm (model GLB đã bỏ). */
-  private sword(_id?: string): SwordTemplate {
-    return proceduralSwordTemplate();
+  private sword(id?: string): SwordTemplate {
+    return proceduralSwordTemplate(id);
   }
 
   /** Model gốc của giới này nạp lỗi (cả đường lùi cũng hỏng) -> bên ngoài rơi về v3. */
@@ -346,16 +347,18 @@ export class TripoV4Players {
     const st = this.sword(w);
     let blade: BladeMount | null = null;
     if (st && t.sword) {
-      // Kiếm có độ dài mét thật; thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu về V4_BLADE_LEN / scale. `bladeScale` kẹp k ≥ 0,75: thu sẵn
-      // vào lưới và số đo, để `old` đúng bằng độ dài lưỡi thu ⇒ k = 1.
-      const pre = V4_BLADE_LEN / scale / st.info.len;
+      // Kiếm có độ dài mét thật (chuẩn SWORD_BASE_LEN, bậc cao dài hơn chút); thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu theo V4_BLADE_LEN / scale.
+      // `bladeScale` kẹp k ≥ 0,75: thu sẵn vào lưới và số đo, để `old` đúng bằng độ dài lưỡi thu ⇒ k = 1.
+      const pre = V4_BLADE_LEN / scale / SWORD_BASE_LEN;
       const mesh = st.mesh.clone();
       // Thu về gốc xương kiếm: cả tỉ lệ lẫn độ lệch của node lưới trong asset kiếm (số đo `info` tính trong hệ đã gồm các phép này).
       mesh.scale.multiplyScalar(pre);
       mesh.position.multiplyScalar(pre);
       const info = { len: st.info.len * pre, grip: st.info.grip * pre, guard: st.info.guard * pre, bladeStart: st.info.bladeStart * pre };
       const old: OldSwordSpan = { minS: -info.grip, maxS: info.len - info.grip };
-      blade = { mesh, info, old };
+      const scabbard = st.scabbard?.clone();
+      scabbard?.scale.multiplyScalar(pre);
+      blade = { mesh, info, old, scabbard };
     }
     const meta = clipsOf(k).run!;
     const player = new TripoV4Player(
