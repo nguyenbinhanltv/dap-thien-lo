@@ -52,5 +52,5 @@ Shared logic lives in `packages/shared/src/idle` (`simulateBattle`, formulas, `c
 - Pure logic (formulas, validators, the simulation) with vitest in `packages/shared` and `packages/content`; `apps/server/src/idle/*.test.ts` and `idledb/idledb.test.ts` cover the service/store (`pnpm --filter @dtl/server test`).
 - Idle balance/progression sims: `pnpm idle:gen|balance|progress|report|pvp` (see `game-content`).
 - After touching `rooms/`, `auth.ts`, `index.ts`, `ratelimit.ts`, `idledb/` or the protocol: `pnpm --filter @dtl/bot-client security` (fresh DB via `DB_FILE`, no `RATE_LIMIT_EXEMPT`; suites: http, stage, idle, pvp, rate limit; re-runs need a fresh DB and about a minute between runs).
-- Load: `pnpm bots --count 100 --duration 120` must show 0 `refId` lines, then `pnpm ledger:check`; `pnpm perf:server` for tick time (100 bots on one IP need `RATE_LIMIT_EXEMPT=loopback`). Use a private port pair (`PORT=2xxx CLIENT_PORT=5xxx`, see `playtest`).
+- Load: `pnpm bots --count 100 --duration 120` must show 0 `refId` lines, then `pnpm ledger:check`; `pnpm perf:server` for idle pump p95, CPU/RSS and response latency (100 bots on one IP need `RATE_LIMIT_EXEMPT=loopback`). Use a private port pair (`PORT=2xxx CLIENT_PORT=5xxx`, see `playtest`).
 - After editing, call the `netcode-reviewer` subagent.
