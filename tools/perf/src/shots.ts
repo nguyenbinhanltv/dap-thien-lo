@@ -8,49 +8,13 @@
 import { args, flag } from './lib/env';
 import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
-import dienvo from './scenarios/dienvo';
-import labui2 from './scenarios/labui2';
-import zonecheck from './scenarios/zonecheck';
-import roomperf from './scenarios/roomperf';
-import bossfaces from './scenarios/bossfaces';
-import mons from './scenarios/mons';
-import sbxv2 from './scenarios/sbxv2';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
-import sbxdirect from './scenarios/sbxdirect';
-import animlab from './scenarios/animlab';
-import ktlab from './scenarios/ktlab';
-import vfxlab from './scenarios/vfxlab';
-import vfxmon from './scenarios/vfxmon';
-import hoatruc from './scenarios/hoatruc';
-import hudplay from './scenarios/hudplay';
-import touch from './scenarios/touch';
-import ui from './scenarios/ui';
-import vfx from './scenarios/vfx';
-import fxlib from './scenarios/fxlib';
 
 const SCENARIOS: Scenario[] = [
-  mons,
-  bossfaces,
   asset,
-  vfx,
-  ui,
-  hudplay,
-  touch,
-  hoatruc,
-  sbxv2,
   idlestage,
   idleui,
-  sbxdirect,
-  animlab,
-  ktlab,
-  vfxlab,
-  vfxmon,
-  dienvo,
-  labui2,
-  zonecheck,
-  roomperf,
-  fxlib,
 ];
 
 const name = args[0] && !args[0].startsWith('--') ? args[0] : 'dienvo';
