@@ -8,7 +8,7 @@ import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
-import { V4_BASIC_POSES, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
+import { TripoV4Players, V4_BASIC_POSES, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -167,5 +167,35 @@ describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
     // Số đo đúng rig: attack_3 của Lâm Thồn hi và lp lệch nhau; sân khấu idle phải đọc bản đang hiển thị (lp)
     expect(clipsOf(v4KeyOf('lt')).attack_3!.hitAt).toBe(clipsOf('ltlp').attack_3!.hitAt);
     expect(clipsOf('lt').attack_3!.hitAt).not.toBe(clipsOf('ltlp').attack_3!.hitAt);
+  });
+});
+
+describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi chết / sang LOD xa', () => {
+  it('chạy nghiêng + nảy, rồi chết hoặc LOD1 thì rotation.x và position.y về 0', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(view).not.toBeNull();
+    const p = view as unknown as { update(dt: number, a: object): void; state: string; inner: THREE.Object3D; lodLevel: number };
+    const base = { speed: 5, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    p.lodLevel = 0;
+    for (let i = 0; i < 90; i++) p.update(1 / 60, base);
+    if (p.state === 'run') expect(p.inner.rotation.x).toBeGreaterThan(0.05);
+    // sang LOD1: trả nghỉ
+    p.lodLevel = 1;
+    p.update(1 / 60, base);
+    expect(p.inner.rotation.x).toBe(0);
+    expect(p.inner.position.y).toBe(0);
+    // chết khi đang nghiêng: cũng trả nghỉ
+    p.lodLevel = 0;
+    for (let i = 0; i < 60; i++) p.update(1 / 60, base);
+    p.update(1 / 60, { ...base, dead: true });
+    expect(p.inner.rotation.x).toBe(0);
+    expect(p.inner.position.y).toBe(0);
+    players.dispose();
   });
 });

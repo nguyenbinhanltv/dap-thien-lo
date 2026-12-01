@@ -389,12 +389,25 @@ class TripoV4Player extends SkinnedPlayer {
     if (o.apply(dt, this.root.position)) this.rigChanged();
   }
 
+  /** Trả lớp thân về nghỉ (không nghiêng, không nâng, bỏ clip thân đang chạy). */
+  private restBody(): void {
+    this.body = null;
+    this.leanNow = 0;
+    this.inner.rotation.x = 0;
+    this.inner.position.y = 0;
+  }
+
   /**
    * Lớp thân (`ktBody.ts`): xoay cả người, bật lùi, nâng thân theo clip chiêu; khinh công nghiêng tiến + nảy nhẹ khi chạy. Chỉ lệch hình trong `inner`
    * (x/z/rotation.y của `inner` được `SkinnedCharacter.update` dựng lại mỗi khung nên cộng thẳng là đủ; rotation.x/position.y của người hai chân thì tự quản).
    */
   private applyBody(dt: number, a: AnimState): void {
-    if (!this.overlap || a.dead || this.lodLevel !== 0) return;
+    if (!this.overlap) return;
+    if (a.dead || this.lodLevel !== 0) {
+      // Chết / sang LOD xa: trả thân về nghỉ (rotation.x và position.y chỉ lớp này ghi, không ai đặt lại) để xác không nghiêng/nổi và LOD1 không chúi về trước.
+      this.restBody();
+      return;
+    }
     const k = 1 / this.scaleK;
     let o: BodyOffset = { spin: 0, fwd: 0, lift: 0 };
     const b = this.body;
