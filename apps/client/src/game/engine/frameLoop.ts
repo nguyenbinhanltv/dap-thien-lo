@@ -357,7 +357,7 @@ function startIdleStage(eng: Game): void {
           seed: Number(p.get('seed') ?? 1) || 1,
         };
       };
-      const run = labOn ? await mockLab(labOpts()) : first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1, ...(p.get('stage') ? { stage: p.get('stage')! } : {}) });
+      const run = labOn ? await mockLab(labOpts()) : first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', ...(p.get('tower') ? { tower: Number(p.get('tower')) || 1 } : {}), path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1, ...(p.get('stage') ? { stage: p.get('stage')! } : {}) });
       if (!eng.disposed) {
         const stage = new IdleStage(eng, run);
         // Server thật (mặc định): trận kế do server đẩy; `?idle=mock` giữ trận thử cục bộ.
