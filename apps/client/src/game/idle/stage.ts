@@ -380,8 +380,8 @@ export class IdleStage {
 
   /** Vị trí camera cho `updateCamera`. */
   camera(): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
-    // Độ cao điểm nhìn lấy theo mặt đất ở đó (phòng không nằm ở y = 0).
-    const p = { ...this.pose, ty: groundAt(this.pose.tx, this.pose.tz) + 1.2 };
+    // Độ cao điểm nhìn = mặt đất ở đó + `pose.ty` (1,2 m khi khung bình thường; cut-in 3D đặt độ cao tương đối so với mặt đất, phòng không nằm ở y = 0).
+    const p = { ...this.pose, ty: groundAt(this.pose.tx, this.pose.tz) + this.pose.ty };
     const c = cameraPosition(p);
     return { ...c, tx: p.tx, ty: p.ty, tz: p.tz };
   }
@@ -719,9 +719,9 @@ export class IdleStage {
     const fz = (tz - me.z) / f;
     const yaw = this.pose.yaw;
     const O = CUTIN_3D_OFFSET;
-    const gy = groundAt(me.x, me.z);
-    const mid = { x: me.x - fx * O.back - Math.sin(yaw) * O.toCam, y: gy + O.up, z: me.z - fz * O.back - Math.cos(yaw) * O.toCam };
-    this.director.cutin3d(mid, { x: tx, y: groundAt(tx, tz) + O.lookY, z: tz }, dur);
+    // độ cao TƯƠNG ĐỐI mặt đất (xem `camera()`): sàn phẳng nên một mức dùng chung cho điểm giữa và điểm nhìn
+    const mid = { x: me.x - fx * O.back - Math.sin(yaw) * O.toCam, y: O.up, z: me.z - fz * O.back - Math.cos(yaw) * O.toCam };
+    this.director.cutin3d(mid, { x: tx, y: O.lookY, z: tz }, dur);
   }
 
   private pathOf(idx: number): string | undefined {
