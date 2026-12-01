@@ -59,6 +59,8 @@ const ROUND_GAP_SEC = 1.4;
 /** Khóa người chơi đối thủ trong `view.players` của trận Luận Đạo. */
 const OPP_ID = 'pvp_opp';
 
+/** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
+const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
 
@@ -515,8 +517,8 @@ export class IdleStage {
         if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
           if (fx) {
-            // `?vkqt`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
-            const foes = FLAGS.vkqt && c.skill === 'skl_van_kiem_quy_tong' && c.idx === this.meIdx ? this.foesOfMe() : [];
+            // `?kiemfx`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
+            const foes = FLAGS.kiemfx && AOE_KIEM.has(c.skill) && c.idx === this.meIdx ? this.foesOfMe() : [];
             const area = foes.length ? { x: foes.reduce((a, e) => a + e.x, 0) / foes.length, z: foes.reduce((a, e) => a + e.z, 0) / foes.length, r: 10 } : null;
             this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
           }

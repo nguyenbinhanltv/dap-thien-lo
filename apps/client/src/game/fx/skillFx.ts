@@ -175,10 +175,10 @@ export class SkillFx {
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
-    // `?vkqt=gemini|ink` (thử nghiệm): Vạn Kiếm Quy Tông dùng bầy phi kiếm port từ demo Gemini thay timeline AAA.
-    const vk = FLAGS.vkqt && def.id === 'skl_van_kiem_quy_tong' ? FX_TIMELINE.get(`${def.id}__vkqt_${FLAGS.vkqt}`) : undefined;
+    // Bộ VFX Kiếm tu (`?kiemfx=0` lùi): timeline `<id>__kiem` thay timeline AAA.
+    const vk = (FLAGS.kiemfx ? FX_TIMELINE.get(`${def.id}__kiem`) : undefined);
     if (vk) {
-      // Timeline vkqt kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
+      // Timeline kiem kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
       // (`startAt`) không gắn vòng đời đòn nên cự kiếm chạm đất (tiếng, khựng, rung, chớp...) vẫn phát. `end`/`cancel` bỏ qua.
       if (e.kind === 'windup') {
         const old = this.vkKeys.get(sid);

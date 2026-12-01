@@ -1,0 +1,51 @@
+{
+  "skill": "skl_phi_kiem_truy_hon__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "phi_kiem_truy_hon",
+      "dur": 2.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "sword",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.2,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.5,
+      "rate": 1.0,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.72,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.8,
+      "rate": 0.85,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.72,
+      "from": "start",
+      "type": "shake",
+      "level": 0.22
+    },
+    {
+      "t": 0.72,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 50
+    }
+  ]
+}

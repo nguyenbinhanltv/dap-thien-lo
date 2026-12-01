@@ -70,12 +70,3 @@ describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
   });
 });
 
-describe('?vkqt (Vạn Kiếm Quy Tông port Gemini, thử nghiệm)', () => {
-  it('mặc định tắt (không đổi bản AAA); chỉ nhận gemini|ink', () => {
-    expect(readFlags('', undefined).vkqt).toBeNull();
-    expect(readFlags('?vkqt=gemini', undefined).vkqt).toBe('gemini');
-    expect(readFlags('?vkqt=ink', undefined).vkqt).toBe('ink');
-    expect(readFlags('?vkqt=1', undefined).vkqt).toBeNull();
-    expect(FLAG_DOCS.vkqt?.scope).toBe('test');
-  });
-});

@@ -830,28 +830,24 @@ export interface FxSoundEvent extends FxBase {
   gain?: number;
 }
 
+/** Trần thời lượng của sự kiện `kiem` (ngoại lệ so với trần 4 s của mesh). */
+export const FX_KIEM_DUR_MAX = 6;
+
 /**
- * Bầy phi kiếm Vạn Kiếm Quy Tông port từ demo Gemini (`?vkqt=gemini|ink`, render/vfx/vanKiem.ts): 200 phi kiếm instanced dàn vòm sau lưng người ra chiêu,
- * bay Bezier xuống vùng chiêu, cự kiếm giáng, sóng xung kích. `variant`: `gemini` trung thành (cyan/vàng), `ink` Thủy Mặc hóa (lam ngọc/bạc, nét cọ).
- * Mốc `t` tính như mọi sự kiện (nên dùng `from: "start"`). NGOẠI LỆ riêng sự kiện này: `dur` tới 6 s (trần 4 s của mesh không áp), tối đa 1 sự kiện mỗi timeline.
- * Tám draw call cố định bất kể số kiếm (tính trong `fxDrawCount`).
+ * Bộ VFX Kiếm tu (`kiemfx`, render/vfx/kiemFx.ts + game/fx/kiemSkills.ts): một sự kiện phát cả kịch bản chiêu `skill` (khóa trong KIEM_KEYS) từ lúc nhận
+ * (nên `from: "start"`). Ngoại lệ thời lượng riêng: `dur` tới 6 s, tối đa một sự kiện `kiem` mỗi timeline; mười draw call cố định.
  */
-export interface FxSwarmEvent extends FxBase {
-  type: 'swarm';
-  variant: 'gemini' | 'ink';
-  /** Số phi kiếm 8..200 (mặc định 200). */
-  n?: number;
-  /** Thời lượng cả bầy (giây), tới 6. */
+export interface FxKiemEvent extends FxBase {
+  type: 'kiem';
+  skill: string;
   dur: number;
 }
 
-/** Số draw call cố định của một bầy Vạn Kiếm: kiếm, vệt, vòng xung kích, tia/hạt, trận đồ, cự kiếm, trụ sáng (+1 dự phòng ấm). */
-export const FX_SWARM_DRAWS = 7;
-/** Trần thời lượng của sự kiện `swarm` (ngoại lệ so với trần 4 s của mesh). */
-export const FX_SWARM_DUR_MAX = 6;
+/** Số draw call cố định của bộ VFX Kiếm tu (kiếm, vệt, dải lụa gộp, vòng, tia, trận đồ, trăng khuyết, tấm phẳng, cự kiếm, trụ sáng). */
+export const FX_KIEM_DRAWS = 10;
 
 export type FxEvent =
-  | FxSwarmEvent
+  | FxKiemEvent
   | FxMeshEvent
   | FxParticleEvent
   | FxDecalEvent
@@ -906,7 +902,7 @@ export function fxDrawCount(events: readonly FxEvent[]): number {
     } else if (e.type === 'decal') groups.add('decal:' + e.tex);
     else if (e.type === 'trail') groups.add('trail');
     else if (e.type === 'bolt') bolts++;
-    else if (e.type === 'swarm') for (let i = 0; i < FX_SWARM_DRAWS; i++) groups.add('swarm:' + i);
+    else if (e.type === 'kiem') for (let i = 0; i < FX_KIEM_DRAWS; i++) groups.add('kiem:' + i);
   }
   // Tia sét (`Vfx.lightning`) KHÔNG gộp instanced: mỗi tia một draw call; thêm hai nhóm gộp dùng chung (cầu sáng + vòng chạm đất) cho mọi tia.
   if (bolts > 0) {
@@ -965,10 +961,9 @@ export function validateFxTimeline(tl: FxTimeline, skillExists: (id: string) => 
     for (const e of list) {
       if (!Number.isFinite(e.t) || Math.abs(e.t) > 3) errs.push(`${p}: mốc t=${e.t} ngoài [-3, 3]`);
       if (e.type === 'mesh' && !(e.dur > 0 && e.dur <= 4)) errs.push(`${p}: mesh ${e.shape} dur=${e.dur} ngoài (0, 4]`);
-      if (e.type === 'swarm') {
-        if (!(e.dur > 0 && e.dur <= FX_SWARM_DUR_MAX)) errs.push(`${p}: swarm dur=${e.dur} ngoài (0, ${FX_SWARM_DUR_MAX}]`);
-        if (!(e.n === undefined || (Number.isInteger(e.n) && e.n >= 8 && e.n <= 200))) errs.push(`${p}: swarm n=${e.n} ngoài 8–200`);
-        if (e.variant !== 'gemini' && e.variant !== 'ink') errs.push(`${p}: swarm variant=${String(e.variant)} phải là gemini|ink`);
+      if (e.type === 'kiem') {
+        if (!(e.dur > 0 && e.dur <= FX_KIEM_DUR_MAX)) errs.push(`${p}: kiem dur=${e.dur} ngoài (0, ${FX_KIEM_DUR_MAX}]`);
+        if (!e.skill) errs.push(`${p}: kiem thiếu skill`);
       }
       if (e.type === 'decal' && !(e.dur > 0 && e.dur <= 8)) errs.push(`${p}: decal dur=${e.dur} ngoài (0, 8]`);
       if (e.type === 'impact' && ![1, 2].includes(e.frames)) errs.push(`${p}: impact frames ${e.frames} ngoài 1–2`);
@@ -1057,11 +1052,11 @@ export function validateFxTimeline(tl: FxTimeline, skillExists: (id: string) => 
       const n = fxEventsFor(tl, c, v).filter((e) => e.type === 'bolt').length;
       if (n > 4) errs.push(`${p}: ${n} tia sét > 4 (đòn ${c}${v ? ', biến thức ' + v : ''})`);
     }
-  // Bầy Vạn Kiếm: tối đa một mỗi đòn (cả bộ lưới dùng chung, một trận một lúc).
+  // Bộ VFX Kiếm tu: tối đa một mỗi đòn (cả bộ lưới dùng chung).
   for (const c of combos)
     for (const v of vars) {
-      const n = fxEventsFor(tl, c, v).filter((e) => e.type === 'swarm').length;
-      if (n > 1) errs.push(`${p}: ${n} sự kiện swarm > 1 (đòn ${c}${v ? ', biến thức ' + v : ''})`);
+      const n = fxEventsFor(tl, c, v).filter((e) => e.type === 'kiem').length;
+      if (n > 1) errs.push(`${p}: ${n} sự kiện kiem > 1 (đòn ${c}${v ? ', biến thức ' + v : ''})`);
     }
   if (tl.trigger === 'fx' && !tl.fxKind) errs.push(`${p}: trigger fx thiếu fxKind`);
   return errs;
