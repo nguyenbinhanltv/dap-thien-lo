@@ -1,7 +1,7 @@
 // Làm chậm quái: nhiều nguồn cùng ghi `slow` (chiêu vùng biến thức, đòn bạo kích của bộ trang bị, trận Khốn), nên gộp thay vì ghi đè.
 
 /** Hiệu ứng làm chậm: hết hạn lúc `until` (ms), nhân tốc độ `mul` (nhỏ hơn = chậm hơn). */
-export interface SlowState {
+interface SlowState {
   until: number;
   mul: number;
 }

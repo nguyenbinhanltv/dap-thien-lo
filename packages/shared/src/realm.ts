@@ -32,7 +32,7 @@ export const BOTTLENECK_LEVELS: readonly number[] = [5, 10, 15, 17, 19, 21, 23, 
  */
 export const PEAK_LEVELS: readonly number[] = [15, 19, 23, 27, 31, 35, 39, 43];
 
-export function isPeakLevel(level: number): boolean {
+function isPeakLevel(level: number): boolean {
   return PEAK_LEVELS.includes(level);
 }
 
@@ -47,7 +47,7 @@ export function peakGated(level: number): boolean {
   return !d || !d.enabled;
 }
 
-export function isBottleneckLevel(level: number): boolean {
+function isBottleneckLevel(level: number): boolean {
   return BOTTLENECK_LEVELS.includes(level);
 }
 
@@ -70,22 +70,13 @@ export function bottleneckBlocked(level: number, bk: number): boolean {
 export function bottleneckReady(level: number, bk: number, xp: number, need: number): boolean {
   return bottleneckBlocked(level, bk) && xp >= need;
 }
-
-/** Thất bại hay bỏ dở thử thách thì đợi chừng này giây mới thử lại (không mất tu vi). */
-export const BOTTLENECK_RETRY_SEC = 60;
-/** Thời gian tối đa của thử thách tâm ma (giây): 2–3 phút theo thiết kế. */
-export const TRIAL_DURATION = 150;
-/** Rời khỏi chỗ bắt đầu quá xa (mét) thì thử thách hỏng. */
-export const TRIAL_RADIUS = 45;
-/** Mã tin nhắn chọn đường vượt bình cảnh. */
-export type BottleneckMode = 'trial' | 'pill';
 export const PHA_CANH_PILL = 'itm_pha_canh_dan';
 /** Phá Cảnh Đan bậc hai (E2-F): dùng cho bình cảnh từ Trúc Cơ tầng 17 trở lên. */
-export const PHA_CANH_PILL_2 = 'itm_pha_canh_dan_2';
+const PHA_CANH_PILL_2 = 'itm_pha_canh_dan_2';
 /** Vân Phá Cảnh Đan (E3-F): dùng cho bình cảnh từ Kết Đan tầng 21 trở lên. */
-export const PHA_CANH_PILL_3 = 'itm_pha_canh_dan_3';
+const PHA_CANH_PILL_3 = 'itm_pha_canh_dan_3';
 /** Hư Phá Cảnh Đan (TN-3): dùng cho bình cảnh từ Anh Biến tầng 33 trở lên (chương 6). */
-export const PHA_CANH_PILL_4 = 'itm_pha_canh_dan_4';
+const PHA_CANH_PILL_4 = 'itm_pha_canh_dan_4';
 /** Đan phá cảnh cần dùng ở bình cảnh tại cấp `level`. */
 export function bottleneckPill(level: number): string {
   return level >= 33 ? PHA_CANH_PILL_4 : level >= 21 ? PHA_CANH_PILL_3 : level >= 17 ? PHA_CANH_PILL_2 : PHA_CANH_PILL;

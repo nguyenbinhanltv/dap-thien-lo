@@ -13,8 +13,6 @@ export const AOI_OUT = 140;
 /** Boss (vạch báo/chiêu rộng, thấy từ xa hơn quái thường): tầm rộng hơn. */
 export const AOI_BOSS_IN = 200;
 export const AOI_BOSS_OUT = 230;
-/** Chu kỳ cập nhật AOI (ms). */
-export const AOI_PERIOD_MS = 200;
 
 /** Đã/đang trong tầm: `inView` là trạng thái hiện tại (để áp độ trễ). */
 export function aoiVisible(d2: number, inView: boolean, boss: boolean): boolean {

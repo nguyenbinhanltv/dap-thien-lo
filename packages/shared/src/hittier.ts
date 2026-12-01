@@ -12,7 +12,7 @@ export function tierRank(t: HitTier): number {
   return HIT_TIER_ORDER.indexOf(t);
 }
 
-export interface HitTierSpec {
+interface HitTierSpec {
   /** Hit-stop (ms) của mục tiêu và người đánh (client, cục bộ; không dừng mô phỏng mạng). */
   stopMs: number;
   /** Rung camera: biên độ (m, dịch nhẹ, KHÔNG xoay) và thời gian (ms). */
@@ -33,8 +33,6 @@ export const HIT_TIER: Record<HitTier, HitTierSpec> = {
 
 /** Người chơi mất điều khiển tối đa chừng này (ms) vì đòn thường; ngã chỉ có khi hazard có báo trước. */
 export const PLAYER_STAGGER_MAX_MS = 600;
-/** Sau một lần khựng/đẩy lùi, người chơi miễn khựng thêm chừng này (ms): đòn dồn dập không khóa điều khiển. */
-export const PLAYER_STAGGER_GAP_MS = 800;
 /** Quái bị ngã (knockdown) bởi chiêu cuối: nằm chừng này (ms). Tinh anh nửa thời gian, thủ lĩnh miễn. */
 export const MONSTER_KNOCKDOWN_MS = 1200;
 /** Người chơi bị đẩy lùi tối đa (m) một đòn. */
@@ -71,7 +69,7 @@ export function poiseOf(def: Pick<MonsterDef, 'boss' | 'elite' | 'poise'>): HitT
   return def.poise ?? (def.boss ? 'heavy' : def.elite ? 'medium' : 'light');
 }
 
-export interface MonsterReaction {
+interface MonsterReaction {
   /** Mét đẩy lùi (0 = đứng vững). */
   knockM: number;
   /** ms khựng (0 = không). */
@@ -104,7 +102,7 @@ export function monsterHitTier(def: Pick<MonsterDef, 'boss' | 'tier'>, hv: boole
   return def.tier ?? (def.boss ? 'heavy' : 'medium');
 }
 
-export interface PlayerReaction {
+interface PlayerReaction {
   knockM: number;
   staggerMs: number;
 }

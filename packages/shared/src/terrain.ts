@@ -9,9 +9,9 @@ import {
 } from './level';
 
 /** Hai đầu cầu giữ phẳng đúng độ cao đảo (m) để mặt cầu gặp mặt đảo liền mạch (không vấp bậc ở vai mép đảo). */
-export const BRIDGE_FLAT_END = 10;
+const BRIDGE_FLAT_END = 10;
 /** Độ cao mặt cầu tại tham số t (0..1) dọc nhịp: hai đầu phẳng `BRIDGE_FLAT_END` m, giữa nội suy tuyến tính có võng (võng tắt dần về hai đầu). */
-export function bridgeDeckY(
+function bridgeDeckY(
   b: { ax?: number; az?: number; bx?: number; bz?: number; ay: number; by: number; sag: number },
   t: number,
 ): number {
@@ -51,7 +51,7 @@ export interface Terrain {
   clampPlay(x: number, z: number, out: { x: number; z: number }): { x: number; z: number };
 }
 
-export function makeTerrain(def: TerrainDef): Terrain {
+function makeTerrain(def: TerrainDef): Terrain {
   const seed = def.seed;
   const nat = def.natural;
   const feats = def.features;

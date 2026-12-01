@@ -9,9 +9,9 @@ import { lcOf } from './idleMeasure';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 /** Trần đóng góp LC ở cấp bạn tối đa (trung bình các hướng). */
-export const COMPANION_LC_CAP = 0.08;
+const COMPANION_LC_CAP = 0.08;
 
-export interface CompRow {
+interface CompRow {
   path: string;
   level: number;
   lb: string;
@@ -24,7 +24,7 @@ export interface CompRow {
 /** Phẩm chất trang bị mẫu theo cấp (xấp xỉ bảng của `idle:balance`: +1 phẩm mỗi ~12 cấp, tối đa 4). */
 const gearQ = (level: number): Quality => Math.min(4, Math.floor(level / 12)) as Quality;
 
-export function companionTable(levels: number[], lbLevels: number[]): CompRow[] {
+function companionTable(levels: number[], lbLevels: number[]): CompRow[] {
   const rows: CompRow[] = [];
   for (const path of IDLE_PATHS) {
     for (const level of levels) {

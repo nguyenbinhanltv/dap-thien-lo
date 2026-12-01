@@ -29,7 +29,7 @@ function grad(ix: number, iz: number, dx: number, dz: number, seed: number): num
 }
 
 /** Perlin 2D, giá trị xấp xỉ trong [-1, 1]. */
-export function perlin2(x: number, z: number, seed: number): number {
+function perlin2(x: number, z: number, seed: number): number {
   const x0 = Math.floor(x);
   const z0 = Math.floor(z);
   const fx = x - x0;

@@ -8,8 +8,6 @@ export function isHeavyHit(power: number): boolean {
   return power >= HEAVY_POWER;
 }
 
-export type HazardShape = 'circle' | 'rect' | 'cone';
-
 /** Vùng báo trước: xem `HazardMsg` trong protocol.ts cho ý nghĩa từng trường. */
 export interface HazardGeom {
   x: number;

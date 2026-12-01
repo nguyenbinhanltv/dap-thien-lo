@@ -18,7 +18,7 @@ import {
   hotStrings,
 } from './index';
 
-export type HotKind = 'fx' | 'pose' | 'lab' | 'i18n' | 'layout';
+type HotKind = 'fx' | 'pose' | 'lab' | 'i18n' | 'layout';
 
 export interface HotResult {
   ok: boolean;

@@ -92,7 +92,6 @@ export const REALM_MUL: readonly { from: number; mul: number }[] = [
   { from: AM_HU_LEVEL, mul: 15.5 },
   { from: DUONG_THUC_LEVEL, mul: 22 },
 ];
-export const MONSTER_REALM_MUL = REALM_MUL;
 
 export function realmMul(level: number): number {
   let m = 1;
@@ -154,10 +153,6 @@ export function monsterStats(level: number, hpMul: number, atkMul: number): Base
   };
 }
 
-export function monsterXp(level: number, xpMul: number): number {
-  return Math.round((12 + 7 * level) * xpMul);
-}
-
 /**
  * Sát thương sau phòng thủ. `roll` trong [0,1) quyết định dao động ±10%,
  * `critRoll` trong [0,1) quyết định bạo kích. Server truyền số ngẫu nhiên thật.
@@ -176,19 +171,6 @@ export function computeDamage(
   if (crit) raw *= critMul;
   const dmg = Math.max(1, Math.round(raw - def * 0.6));
   return { dmg, crit };
-}
-
-/** Hệ số tu vi nhận được khi chênh lệch cảnh giới với quái. */
-export function xpLevelFactor(playerLevel: number, monsterLevel: number): number {
-  const d = playerLevel - monsterLevel;
-  if (d <= 2) return 1;
-  if (d >= 8) return 0.1;
-  return 1 - (d - 2) * 0.15;
-}
-
-/** Tu vi mỗi giây khi đả tọa. */
-export function meditateXpPerSec(level: number): number {
-  return 0.4 + 0.12 * level;
 }
 
 /** Hệ số cộng chỉ số trang bị theo cấp cường hóa. */
@@ -210,22 +192,9 @@ export function enhanceCost(plus: number, itemPrice: number): { gold: number; or
     ore: 1 + Math.floor(plus / 3),
   };
 }
-
-/** Tu vi mất khi tử vong (phần trăm của cảnh giới hiện tại). */
-export const DEATH_XP_LOSS = 0.05;
-// Độ kiếp (E1-F): số liệu nằm ở packages/content/data/tribulations.json (xem tribulation.ts); đọc thẳng `tribDef(id)`.
-
-// ---------- hồi phục và miễn sát thương ----------
-
-/** Giây kể từ lần cuối đánh/bị đánh mới tính là ra khỏi chiến đấu. */
-export const COMBAT_REGEN_DELAY = 6;
 /** Tỉ lệ máu tối đa hồi mỗi giây: ngoài chiến đấu, đang đả tọa (trong chiến đấu không hồi). */
 export const HP_REGEN_IDLE = 0.02;
 export const HP_REGEN_MEDITATE = 0.05;
-/** Tỉ lệ linh lực tối đa hồi mỗi giây: trong chiến đấu, ngoài chiến đấu, đang đả tọa (đang bay không hồi). */
-export const MP_REGEN_COMBAT = 0.012;
-export const MP_REGEN_IDLE = 0.03;
-export const MP_REGEN_MEDITATE = 0.08;
 
 /**
  * Cửa sổ miễn vùng nổ: sau khi trúng một vùng nổ của quái, trong chừng này giây tổng sát thương từ vùng nổ
@@ -251,11 +220,6 @@ export function hazardHit(n: number, until: number, taken: number, now: number):
 
 /** Boss bị ngắt chú thì choáng và nhận thêm chừng này lần sát thương cho tới khi hết choáng. */
 export const INTERRUPT_VULN_MUL = 1.5;
-/**
- * Tối đa lệnh dùng skill mỗi giây một người chơi; vượt thì server bỏ lệnh (chống spam).
- * Đủ rộng cho hàng đợi chiêu của client (tới 3 lần gửi lại mỗi lần bấm, xem skillQueue.ts) cộng tự đánh.
- */
-export const SKILL_MSG_PER_SEC = 12;
 
 /**
  * Kết quả một chiêu ngắt trúng boss đang niệm chú, từ lúc bắt đầu `startAt` tới `endAt` (ms server).

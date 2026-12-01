@@ -5,9 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type BannedKind = 'title' | 'character' | 'place' | 'sect' | 'artifact';
+type BannedKind = 'title' | 'character' | 'place' | 'sect' | 'artifact';
 
-export interface BannedName {
+interface BannedName {
   /** Tên tiếng Việt có dấu, viết như trong bản dịch. So khớp không phân biệt hoa thường, theo ranh giới từ. */
   name: string;
   kind: BannedKind;
@@ -15,7 +15,7 @@ export interface BannedName {
   exact?: boolean;
 }
 
-export const BANNED_KIND_LABEL: Record<BannedKind, string> = {
+const BANNED_KIND_LABEL: Record<BannedKind, string> = {
   title: 'tên truyện/tác giả',
   character: 'tên nhân vật Tiên Nghịch',
   place: 'địa danh khởi đầu của Tiên Nghịch',
@@ -171,8 +171,8 @@ export interface LoreGlossary {
   coThanStars: string[];
 }
 
-export const ORIGIN_GROUP_SIZES = { real: 6, void: 4, special: 4 } as const;
-export const HUYEN_KIEP_GROUPS = ['ngoai', 'noi', 'hon'] as const;
+const ORIGIN_GROUP_SIZES = { real: 6, void: 4, special: 4 } as const;
+const HUYEN_KIEP_GROUPS = ['ngoai', 'noi', 'hon'] as const;
 
 function distinct(what: string, list: string[], errors: string[]) {
   const seen = new Set<string>();

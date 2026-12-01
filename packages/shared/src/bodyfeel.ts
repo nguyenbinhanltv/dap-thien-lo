@@ -4,7 +4,7 @@ import type { MonsterDef } from './types';
  * Hạng thân (P2-E1/E2): chỉ để TRÌNH BÀY ở client (độ giật khi trúng đòn, tách thân khỏi nhau). Server không đọc,
  * không ảnh hưởng va chạm hay sát thương logic.
  */
-export type BodyClass = 'small' | 'medium' | 'large' | 'boss';
+type BodyClass = 'small' | 'medium' | 'large' | 'boss';
 
 /** Hạng theo `scale` trong monsters.json; boss luôn là `boss`. */
 export function bodyClassOf(def: Pick<MonsterDef, 'scale' | 'boss'>): BodyClass {

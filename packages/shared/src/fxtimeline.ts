@@ -130,7 +130,7 @@ export const FX_TOON_SHAPES: ReadonlySet<string> = new Set([
 
 /** Atlas flipbook có sẵn (4×4 khung mỗi atlas, sinh thủ tục ở `render/vfx/flipbook.ts`). */
 export const FLIP_ATLASES = ['ink_smoke', 'spark_burst', 'dust_kick', 'slash_streak'] as const;
-export type FlipAtlas = (typeof FLIP_ATLASES)[number];
+type FlipAtlas = (typeof FLIP_ATLASES)[number];
 
 /**
  * Sprite vẽ tay (Codex, qua `tools/vfx-forge/sprite-pack.mjs`): thứ tự = ô trong atlas 4×10 (hàng trên trước, trái sang phải). Mỗi sprite là khối khói/hình có
@@ -412,8 +412,8 @@ export type FxSprite = (typeof FX_SPRITES)[number];
  */
 export const FORGE_DECALS = ['warn_crack', 'ice_crack', 'steel_crack', 'ember_crack', 'bolt_scorch', 'jade_crack', 'root_mat'] as const;
 export const FORGE_FLIPS = ['ice_flip', 'steel_flip', 'fire_flip', 'bolt_flip', 'earth_flip', 'root_flip'] as const;
-export type ForgeDecal = (typeof FORGE_DECALS)[number];
-export type ForgeFlip = (typeof FORGE_FLIPS)[number];
+type ForgeDecal = (typeof FORGE_DECALS)[number];
+type ForgeFlip = (typeof FORGE_FLIPS)[number];
 /** Hai atlas KTX2 chứa các texture trên (`apps/client/public/assets/vfx/<id>.ktx2`): decal xếp ô vuông 4×2 theo thứ tự `FORGE_DECALS`; flipbook xếp 3×2 tấm (mỗi tấm 4×4 khung) theo thứ tự `FORGE_FLIPS`. */
 export const FORGE_ATLAS_IDS = ['decal_atlas', 'flip_atlas'] as const;
 export const FORGE_DECAL_COLS = 4;
@@ -435,7 +435,7 @@ export function fxHierarchy(mine: boolean, staticMode: boolean, hostile = false)
 /** `area`: tâm vùng của chiêu diện rộng (`S.FX` x,z; không có thì như `ground`). `ground`: chân mục tiêu (mặt đất dưới chân); không có mục tiêu thì 5 m trước mặt, ngang chân người ra chiêu. */
 export type FxAnchor = 'self' | 'target' | 'ahead' | 'ground' | 'area' | 'origin';
 
-export interface FxBase {
+interface FxBase {
   /** Giây so với mốc neo (mặc định `hitAt` của mốc trúng đang xét; `from: "start"` thì tính từ lúc bấm chiêu). Có thể âm. */
   t: number;
   from?: 'hit' | 'start';
@@ -609,27 +609,27 @@ export interface FxDecalEvent extends FxBase {
   lift?: number;
 }
 
-export interface FxTrailEvent extends FxBase {
+interface FxTrailEvent extends FxBase {
   type: 'trail';
   /** Thời lượng lấy mẫu vệt kiếm bám xương `dtl_sword` (giây). */
   dur: number;
   tone?: FxTone;
 }
 
-export interface FxHitstopEvent extends FxBase {
+interface FxHitstopEvent extends FxBase {
   type: 'hitstop';
   /** Mili giây (40–80). */
   ms: number;
 }
 
-export interface FxShakeEvent extends FxBase {
+interface FxShakeEvent extends FxBase {
   type: 'shake';
   /** Mức rung của `CameraShake` (0..1). */
   level: number;
 }
 
 /** Tia sét thiên lôi (hình có sẵn của `Vfx.lightning`), tông theo bảng màu; mảnh, không chớp toàn cảnh. */
-export interface FxBoltEvent extends FxBase {
+interface FxBoltEvent extends FxBase {
   type: 'bolt';
   at?: FxAnchor;
   offset?: [number, number, number];
@@ -646,7 +646,7 @@ export interface FxBoltEvent extends FxBase {
  * Kéo camera ra xa nhẹ (chỉ của mình): `pull` = hệ số khoảng cách thêm (0..0,4), lên trong 0,4 s, giữ rồi hạ trong 0,6 s cuối của `dur`.
  * `fov` (VS-1, tùy chọn): đẩy góc nhìn thêm 0..8° cùng nhịp (đòn nặng "nện" vào mắt); theo công tắc "Rung màn hình".
  */
-export interface FxCameraEvent extends FxBase {
+interface FxCameraEvent extends FxBase {
   type: 'camera';
   pull: number;
   dur: number;
@@ -657,14 +657,14 @@ export interface FxCameraEvent extends FxBase {
  * Chậm thời gian TRÌNH DIỄN (VS-1; chỉ của mình, theo công tắc "Rung màn hình"): hình ảnh/hạt/animation chạy `scale`× tốc độ trong `ms`;
  * di chuyển, dự đoán, luật chơi và server không đổi. `scale` 0,2..0,9, `ms` 40..300.
  */
-export interface FxSlowmoEvent extends FxBase {
+interface FxSlowmoEvent extends FxBase {
   type: 'slowmo';
   scale: number;
   ms: number;
 }
 
 /** Chớp tối/sáng ở viền khung hình (VS-1; chỉ của mình): `amount` 0..0,5, tự tan trong `ms` (100..900). */
-export interface FxVignetteEvent extends FxBase {
+interface FxVignetteEvent extends FxBase {
   type: 'vignette';
   amount: number;
   ms: number;
@@ -672,7 +672,7 @@ export interface FxVignetteEvent extends FxBase {
 }
 
 /** Âm đặt đúng mốc (VS-1): như `sound` nhưng chỉnh được tốc độ phát `rate` (0,6..1,6) và biến thiên ngẫu nhiên `jitter` (0..0,25). */
-export interface FxSoundAtEvent extends FxBase {
+interface FxSoundAtEvent extends FxBase {
   type: 'soundAt';
   id: string;
   gain?: number;
@@ -680,7 +680,7 @@ export interface FxSoundAtEvent extends FxBase {
   jitter?: number;
 }
 
-export interface FxFlashEvent extends FxBase {
+interface FxFlashEvent extends FxBase {
   type: 'flash';
   /** Độ chớp toàn cảnh 0..0,3 (tắt theo công tắc rung màn hình? không: giới hạn cứng để không lóa). */
   amount: number;
@@ -690,26 +690,26 @@ export interface FxFlashEvent extends FxBase {
  * Khung va chạm (V-P0): 1–2 khung hình tương phản cao ám màu ngay lúc trúng đòn (chỉ chiêu của mình, có công tắc tắt ở Cài đặt).
  * `tint`: `ink` ám xám mực, `warm` ám vàng nhạt, `cool` ám lam nhạt (KHÔNG có đỏ/cam: dành riêng cho cảnh báo của địch).
  */
-export interface FxImpactEvent extends FxBase {
+interface FxImpactEvent extends FxBase {
   type: 'impact';
   frames: 1 | 2;
   tint?: 'ink' | 'warm' | 'cool';
 }
 
-export interface FxSoundEvent extends FxBase {
+interface FxSoundEvent extends FxBase {
   type: 'sound';
   id: string;
   gain?: number;
 }
 
 /** Trần thời lượng của sự kiện `kiem` (ngoại lệ so với trần 4 s của mesh). */
-export const FX_KIEM_DUR_MAX = 6;
+const FX_KIEM_DUR_MAX = 6;
 
 /**
  * Bộ VFX Kiếm tu (`kiemfx`, render/vfx/kiemFx.ts + game/fx/kiemSkills.ts): một sự kiện phát cả kịch bản chiêu `skill` (khóa trong KIEM_KEYS) từ lúc nhận
  * (nên `from: "start"`). Ngoại lệ thời lượng riêng: `dur` tới 6 s, tối đa một sự kiện `kiem` mỗi timeline; mười draw call cố định.
  */
-export interface FxKiemEvent extends FxBase {
+interface FxKiemEvent extends FxBase {
   type: 'kiem';
   skill: string;
   dur: number;

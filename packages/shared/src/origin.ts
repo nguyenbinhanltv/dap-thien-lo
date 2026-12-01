@@ -2,7 +2,7 @@
 // kiểu và luật thuần. Sáu nguồn nhóm `real` (ngũ hành + Lôi) là thứ người chơi mang; tám nguồn còn lại có dữ liệu nhưng khóa
 // theo chương (`chapter`), server không cho chọn. Bậc Bản Nguyên 0..3 do Huyền Kiếp nâng (`huyenOriginTier`), không lưu riêng.
 
-export type OriginGroup = 'real' | 'void' | 'special';
+type OriginGroup = 'real' | 'void' | 'special';
 export const ORIGIN_GROUPS: readonly OriginGroup[] = ['real', 'void', 'special'];
 
 /** Phần cộng chỉ số phụ của một nguồn (phân số: 0,05 = 5%). */
@@ -33,7 +33,7 @@ export interface OriginDef {
 /** Bậc Bản Nguyên cao nhất (ba chuỗi Huyền Kiếp). */
 export const ORIGIN_TIER_MAX = 3;
 /** Mỗi bậc nhân thưởng của nguồn thêm chừng này. */
-export const ORIGIN_TIER_STEP = 0.25;
+const ORIGIN_TIER_STEP = 0.25;
 
 /** Nguồn đã mở cho người chơi chọn chưa. */
 export function originOpen(def: OriginDef): boolean {

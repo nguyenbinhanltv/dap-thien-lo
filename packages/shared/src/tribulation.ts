@@ -2,10 +2,9 @@
 // Dữ liệu ở packages/content/data/tribulations.json; hằng số Trúc Cơ cũ (`TRIB_*` trong formulas.ts) suy ra từ đây.
 
 import raw from '../../content/data/tribulations.json';
-import { at } from './arr';
-import { ELEM_BEATS, ELEMENTS, type Element } from './elements';
+import { ELEMENTS } from './elements';
 
-export type TribId =
+type TribId =
   | 'truc_co'
   | 'ket_dan'
   | 'nguyen_anh'
@@ -18,7 +17,7 @@ type TribPhaseKind = 'lei' | 'hoa' | 'tam_ma';
 /** Độ kiếp chạy ngay trong room thế giới hay room riêng (tổ đội vào cùng). */
 type TribRoomKind = 'world' | 'tribulation';
 
-export interface TribNet {
+interface TribNet {
   lines: number;
   count: number;
   r: number;
@@ -29,7 +28,7 @@ export interface TribNet {
   every: number;
 }
 
-export interface TribFinal {
+interface TribFinal {
   r: number;
   delay: number;
   pct: number;
@@ -161,11 +160,6 @@ interface TribPhanThan {
 export function tribSealPos(c: { x: number; z: number }, ring: number, i: number): { x: number; z: number } {
   const a = (i * Math.PI * 2) / ELEMENTS.length;
   return { x: c.x + Math.sin(a) * ring, z: c.z + Math.cos(a) * ring };
-}
-
-/** Hành khắc chế `e` (hành nào thắng `e`). */
-export function elemCounterOf(e: Element): Element {
-  return ELEMENTS.find((c) => ELEM_BEATS[c] === e) as Element;
 }
 
 
@@ -474,29 +468,8 @@ export function tribDef(id: string | undefined | null): TribDef {
   return TRIB_DEFS[(id ?? 'truc_co') as TribId] ?? TRIB_DEFS.truc_co;
 }
 
-/** Level kiếp của `def` (mặc định `do_kiep`). */
-export function tribLevelOf(def: TribDef): string {
-  return def.level ?? 'do_kiep';
-}
-
-/** Tên room kiếp của level: `tribulation` cho `do_kiep`, `tribulation-<id>` cho level kiếp riêng. */
-export function tribRoomNameOf(level: string): string {
-  return level === 'do_kiep' ? 'tribulation' : `tribulation-${level}`;
-}
-
 /** Kiếp mở ra từ cấp đại viên mãn `level` (15, 19, 23, 27), hoặc null. Chuỗi chưa gắn vào thang cấp (`to` = `from`) không tính: chỉ mở bằng id. */
 export function tribForLevel(level: number): TribDef | null {
   return TRIB_IDS.map((i) => TRIB_DEFS[i]).find((d) => d.from === level && d.to > d.from) ?? null;
-}
-
-/** Chỉ số pha (0-based) tại giây `elapsed`. */
-export function tribPhaseIndex(def: TribDef, elapsed: number): number {
-  const i = def.phases.findIndex((p) => elapsed < p.end);
-  return i < 0 ? def.phases.length - 1 : i;
-}
-
-/** Đầu pha `i` (giây). */
-export function tribPhaseStart(def: TribDef, i: number): number {
-  return i <= 0 ? 0 : at(def.phases, i - 1, 'phases').end;
 }
 

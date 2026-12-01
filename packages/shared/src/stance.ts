@@ -14,10 +14,10 @@ export interface StanceDef {
   res?: Pick<ResourceMods, 'noDecay' | 'gainMul'>;
 }
 
-export const STANCE_DUR_MIN = 8;
-export const STANCE_DUR_MAX = 12;
-export const STANCE_SWAP_MIN = 3;
-export const STANCE_SWAP_MAX = 4;
+const STANCE_DUR_MIN = 8;
+const STANCE_DUR_MAX = 12;
+const STANCE_SWAP_MIN = 3;
+const STANCE_SWAP_MAX = 4;
 
 /** Tư thế đang giữ: id chiêu tư thế và giờ server (ms) hết hạn. */
 export interface StanceState {

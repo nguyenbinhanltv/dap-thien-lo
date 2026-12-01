@@ -2,13 +2,11 @@
 // Dữ liệu (3 pháp bảo, hệ số kỹ năng) nằm ở packages/content/data/artifacts.json.
 
 export const ARTIFACT_MAX_LEVEL = 5;
-/** Số mục tiêu quái tối đa Hồ Lô hút một lần. */
-export const DRAIN_MAX_TARGETS = 5;
 /** Người chơi chỉ hưởng linh khí từ quái không thấp hơn mình quá chừng này cấp. */
-export const ARTIFACT_QI_LEVEL_GAP = 5;
+const ARTIFACT_QI_LEVEL_GAP = 5;
 
 export type ArtifactKind = 'drain' | 'seal' | 'shield' | 'heal';
-export type ArtifactPassiveKind = 'mp' | 'posture' | 'def' | 'hp';
+type ArtifactPassiveKind = 'mp' | 'posture' | 'def' | 'hp';
 
 export interface ArtifactDef {
   /** id vật phẩm (mẫu trang bị ô `artifact`). */
@@ -45,12 +43,7 @@ export function bondedLevel(playerLevel: number): number {
   return Math.max(1, Math.min(ARTIFACT_MAX_LEVEL, playerLevel - BONDED_UNLOCK_LEVEL + 1));
 }
 
-/** Ngưng Đan Lô (kind `heal`): lượng khí huyết hồi cho một người (tỉ lệ khí huyết tối đa của người đó). */
-export function furnaceHeal(def: ArtifactDef, level: number, mhp: number): number {
-  return Math.round(mhp * def.power * artifactLevelMods(level).powerMul);
-}
-
-export interface ArtifactLevelMods {
+interface ArtifactLevelMods {
   powerMul: number;
   cdMul: number;
 }
@@ -101,12 +94,6 @@ export function sealStun(def: ArtifactDef, level: number): number {
 /** Ấn: lượng khiên cho một người. */
 export function shieldAmount(def: ArtifactDef, level: number, mhp: number): number {
   return Math.round(mhp * def.power * artifactLevelMods(level).powerMul);
-}
-
-/** Trạng thái pháp bảo của riêng người chơi trong `characters.meta`: id vật phẩm → cấp và linh khí. */
-export interface ArtifactProgress {
-  lv: number;
-  qi: number;
 }
 
 /** Tin gửi client (nằm trong `MethodMsg.art`). */

@@ -10,7 +10,7 @@ export interface Appearance {
   g: Gender;
 }
 
-export interface GenderDef {
+interface GenderDef {
   id: Gender;
   /** Cho chọn khi tạo nhân vật. */
   enabled: boolean;

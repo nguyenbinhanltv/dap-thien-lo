@@ -21,13 +21,8 @@ function buildAt(p: string, level: number, gear: RefGear, lcTarget: number): Idl
   return usePvp ? pvpBuild(scaled, lc0) : scaled;
 }
 
-/** Tỉ lệ thắng của `a` trước `b` (0..1) qua `n` hạt. */
-export function pvpWinRate(a: string, b: string, level: number, gear: RefGear, n: number, lcTarget = 0): number {
-  return pvpDuel(a, b, level, gear, n, lcTarget).win;
-}
-
 /** Kết quả đối đầu: `win` (thắng 1, hòa 0,5) và `margin` = HP còn lại của `a` trừ HP còn lại của `b` (−1..1, liên tục, dùng để khớp hệ số). */
-export function pvpDuel(a: string, b: string, level: number, gear: RefGear, n: number, lcTarget = 0): { win: number; margin: number } {
+function pvpDuel(a: string, b: string, level: number, gear: RefGear, n: number, lcTarget = 0): { win: number; margin: number } {
   const ba = buildAt(a, level, gear, lcTarget);
   const bb = buildAt(b, level, gear, lcTarget);
   let score = 0;
@@ -44,7 +39,7 @@ export function pvpDuel(a: string, b: string, level: number, gear: RefGear, n: n
   return { win: score / (2 * n), margin: margin / (2 * n) };
 }
 
-export interface MatrixResult {
+interface MatrixResult {
   level: number;
   paths: string[];
   /** rate[i][j] = tỉ lệ thắng của paths[i] trước paths[j]. */
@@ -55,7 +50,7 @@ export interface MatrixResult {
   lc: number[];
 }
 
-export function pvpMatrix(level: number, gear: RefGear, n: number, paths: readonly string[] = IDLE_PVP_PATHS, equalLc = true): MatrixResult {
+function pvpMatrix(level: number, gear: RefGear, n: number, paths: readonly string[] = IDLE_PVP_PATHS, equalLc = true): MatrixResult {
   const lcTarget = equalLc ? lcOf(refBuild('kiem_tu', level, gear)).lc : 0;
   const ps = [...paths];
   const rate = ps.map(() => ps.map(() => 0.5));

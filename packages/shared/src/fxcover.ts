@@ -8,11 +8,11 @@ import type { FxEvent } from './fxtimeline';
 export const FX_SCREEN_GROUND_M2 = 300;
 
 /** Vùng của chiêu: kích cỡ nhân (`mul`: tròn r/4, quạt/dải r/8, kẹp 0,5..4) như `hazardMul` ở client. */
-export interface FxCoverCtx {
+interface FxCoverCtx {
   mul: number;
 }
 
-export interface FxCoverEstimate {
+interface FxCoverEstimate {
   /** Tổng (diện tích × độ đậm) các lớp phủ mặt đất ở lúc đỉnh, chia diện tích khung (có thể > 1 khi nhiều lớp chồng). */
   cover: number;
   /** Số lớp phủ mặt đất (decal + sprite phẳng + sprite đứng cỡ lớn) chồng nhau nhiều nhất tại một thời điểm. */
@@ -68,7 +68,7 @@ export function fxCoverEstimate(events: readonly FxEvent[], ctx: FxCoverCtx): Fx
  * Hệ số hiệu chỉnh ước lượng tĩnh → độ phủ đo trên ảnh (`pixelCover`/mặt nạ màu): ước lượng cộng diện tích mọi lớp như thể không bị đè lên nhau và không cắt theo khung nên
  * cao hơn số đo khoảng 7–10 lần (A5: Thiên Khuyết chant ước 1,43 → đo ~0,11–0,18; Địa Mạch Long chant ước 2,05). 0,13 là trần hiệu chỉnh sao cho mọi thẻ đã duyệt đều qua.
  */
-export const FX_COVER_CALIB = 0.13;
+const FX_COVER_CALIB = 0.13;
 
 /** Số lớp chồng tối đa theo ước lượng tĩnh (thô: lớp đứng/ngoài khung đều được đếm). Chốt ở mức lớn nhất của nội dung đã duyệt (12) cộng dư; chỉ để chặn hồi quy lớn. */
 export const FX_OVERDRAW_LAYERS_MAX = 14;
