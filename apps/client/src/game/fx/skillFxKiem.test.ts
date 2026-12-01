@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { FLAGS } from '../../base/flags';
 import { FX_TIMELINE } from '@dtl/content';
 import { SkillFx } from './skillFx';
 import type { FxRunnerEnv } from './fxTimeline';
@@ -45,7 +44,6 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
 
   {
     it('sự kiện 1,67 s vẫn phát dù có end ở 1 s và windup mới', () => {
-      (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
       expect(FX_TIMELINE.get('skl_van_kiem_quy_tong__kiem')).toBeDefined();
       calls.length = 0;
       swarms.length = 0;
@@ -68,7 +66,6 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
   // Review #1249: chiêu lướt (`kind: dash`) đi đường S.FX, `handle` loại windup của chúng → phải phát qua `startKiem`.
   for (const id of ['skl_nghich_kiem_chuyen_phong', 'skl_kiem_anh_bo']) {
     it(`startKiem(${id}) phát timeline __kiem đúng khóa, âm theo sid thật`, () => {
-      (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
       calls.length = 0;
       swarms.length = 0;
       now = 0;
@@ -80,21 +77,14 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       expect(calls.every((c) => c.sid === 'me')).toBe(true);
     });
   }
-  it('hasKiem: true cho hai chiêu lướt khi bật cờ (đường S.FX bỏ timeline lướt cũ), false khi tắt/không có', () => {
+  it('hasKiem: true cho hai chiêu lướt (đường S.FX bỏ timeline lướt cũ), false khi không có timeline __kiem', () => {
     const fx = new SkillFx(vfx, env as never);
-    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
     expect(fx.hasKiem('skl_kiem_anh_bo')).toBe(true);
     expect(fx.hasKiem('skl_nghich_kiem_chuyen_phong')).toBe(true);
     expect(fx.hasKiem('skl_khong_co')).toBe(false);
-    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = false;
-    expect(fx.hasKiem('skl_kiem_anh_bo')).toBe(false);
-    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
   });
-  it('startKiem tắt khi ?kiemfx=0 hoặc chiêu không có timeline __kiem', () => {
+  it('startKiem trả false khi chiêu không có timeline __kiem', () => {
     const fx = new SkillFx(vfx, env as never);
     expect(fx.startKiem('me', 'skl_khong_co')).toBe(false);
-    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = false;
-    expect(fx.startKiem('me', 'skl_kiem_anh_bo')).toBe(false);
-    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
   });
 });

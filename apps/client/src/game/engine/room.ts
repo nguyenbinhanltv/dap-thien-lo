@@ -1,7 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import { type Room } from 'colyseus.js';
 import {
-  applyInvMsg,
   type BossTimerMsg,
   type CdMsg,
   type CharView,
@@ -15,17 +14,16 @@ import {
   type BoltEndMsg,
   type BoltMsg,
   type InitMsg,
-  type InvMsg,
+  
   S,
   type SysMsg,
   type TransferMsg,
-  type MethodMsg,
-} from '@dtl/shared';
+  type MethodMsg } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from '../fx/fxBudget';
 import { FX_TIMELINE, t } from '@dtl/content';
 import { visibleView } from '../net/aoiView';
-import { pushLog, set, useUI } from '../../ui/store';
+import { pushLog, set } from '../../ui/store';
 import { gmOnReply } from '../debug/gmRpc';
 import { sfx } from '../audio/audio';
 import { BOLT_VIEW_DIST, boltAge } from '../../render/vfx/projectile';
@@ -164,8 +162,6 @@ export function applyInit(eng: Game, init: InitMsg): void {
     dev: init.dev,
     debugAllowed: eng.debugOk,
     char: init.char,
-    inv: init.inv,
-    equip: init.equip,
     marks: [],
     target: null,
     boss: null,
@@ -233,7 +229,6 @@ export function bindRoom(eng: Game, room: Room): void {
   rm.onMessage(S.CHAR, (c: CharView) => {
     set({ char: c });
   });
-  rm.onMessage(S.INV, (m: InvMsg) => set({ inv: applyInvMsg(useUI.getState().inv, m), equip: m.equip }));
   rm.onMessage(S.BOSS_TIMERS, (m: BossTimerMsg) => {
     const off = Date.now() - m.now;
     set({ bossTimers: { ...m, off } });

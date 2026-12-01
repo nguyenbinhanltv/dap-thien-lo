@@ -706,7 +706,7 @@ interface FxSoundEvent extends FxBase {
 const FX_KIEM_DUR_MAX = 6;
 
 /**
- * Bộ VFX Kiếm tu (`kiemfx`, render/vfx/kiemFx.ts + game/fx/kiemSkills.ts): một sự kiện phát cả kịch bản chiêu `skill` (khóa trong KIEM_KEYS) từ lúc nhận
+ * Bộ VFX Kiếm tu (render/vfx/kiemFx.ts + game/fx/kiemSkills.ts): một sự kiện phát cả kịch bản chiêu `skill` (khóa trong KIEM_KEYS) từ lúc nhận
  * (nên `from: "start"`). Ngoại lệ thời lượng riêng: `dur` tới 6 s, tối đa một sự kiện `kiem` mỗi timeline; mười draw call cố định.
  */
 interface FxKiemEvent extends FxBase {

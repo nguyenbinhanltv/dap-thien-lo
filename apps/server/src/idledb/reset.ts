@@ -5,7 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { EQUIP_SLOTS } from '@dtl/shared';
 import { IDLE_ORES } from '@dtl/content/idle';
 import { applyIdleDelta, idleKey, type IdleDelta } from './store';
 import { IDLE_REALM_START } from './offline';
@@ -72,7 +71,6 @@ export interface ResetSummary {
   dryRun: boolean;
   characters: number;
   goldRemoved: number;
-  itemsRemoved: number;
   goldGranted: number;
   oresGranted: number;
 }
@@ -83,11 +81,11 @@ class Rollback extends Error {}
 export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions = {}): ResetSummary {
   const now = opts.now ?? Date.now();
   const rates = opts.rates ?? DEFAULT_RATES;
-  const sum: ResetSummary = { dryRun: !!opts.dryRun, characters: 0, goldRemoved: 0, itemsRemoved: 0, goldGranted: 0, oresGranted: 0 };
+  const sum: ResetSummary = { dryRun: !!opts.dryRun, characters: 0, goldRemoved: 0, goldGranted: 0, oresGranted: 0 };
 
   const run = sqlite.transaction((): void => {
     if (!opts.force && sqlite.prepare('SELECT 1 FROM idle_meta WHERE key = ?').get(RESET_META_KEY)) throw new Error('đã reset trước đó (idle_meta), dùng force nếu thật sự muốn chạy lại');
-    const chars = sqlite.prepare('SELECT id, level, gold, equip FROM characters ORDER BY id').all() as { id: number; level: number; gold: number; equip: string }[];
+    const chars = sqlite.prepare('SELECT id, level, gold FROM characters ORDER BY id').all() as { id: number; level: number; gold: number }[];
     const ledgerIns = sqlite.prepare('INSERT INTO ledger (char_id, kind, ref, delta, reason, idem, ts) VALUES (?, ?, ?, ?, ?, ?, ?)');
     for (const c of chars) {
       sum.characters++;
@@ -95,40 +93,22 @@ export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions 
       // `force` thêm hậu tố thời gian nên cho phép chạy lại có chủ ý (sẽ cấp thêm gói Đạo Hữu Cũ).
       ledgerIns.run(c.id, 'noop', '', 0, 'idle:reset', opts.force ? `${idleKey.reset(c.id)}:${now}` : idleKey.reset(c.id), now);
 
-      // Bù trừ để ledger:check vẫn khớp: tiền và từng món đang giữ (túi + trang bị).
+      // Bù trừ để ledger:check vẫn khớp: tiền, nguyên liệu, mảnh Đồ Phổ đang giữ.
       if (c.gold !== 0) {
         ledgerIns.run(c.id, 'gold', '', -c.gold, 'idle:reset', null, now);
         sum.goldRemoved += c.gold;
       }
-      const have = new Map<string, number>();
-      for (const r of sqlite.prepare('SELECT item_id, qty FROM items WHERE char_id = ?').all(c.id) as { item_id: string; qty: number }[]) have.set(r.item_id, (have.get(r.item_id) ?? 0) + r.qty);
-      let eq: Record<string, { id?: unknown } | null> = {};
-      try {
-        eq = JSON.parse(c.equip) as typeof eq;
-      } catch {
-        // ledger:check cũng coi equip hỏng là lỗi; ở đây chỉ bỏ qua phần trang bị.
-      }
-      for (const slot of EQUIP_SLOTS) {
-        const id = eq?.[slot]?.id;
-        if (typeof id === 'string') have.set(id, (have.get(id) ?? 0) + 1);
-      }
-      for (const [id, qty] of have) {
-        if (qty !== 0) ledgerIns.run(c.id, 'item', id, -qty, 'idle:reset', null, now);
-        sum.itemsRemoved += qty;
-      }
-
       // Nguyên liệu và mảnh Đồ Phổ đang giữ (nếu reset chạy lại sau khi đã chơi idle).
       for (const r of sqlite.prepare('SELECT mat_id, qty FROM materials WHERE char_id = ? AND qty <> 0').all(c.id) as { mat_id: string; qty: number }[]) ledgerIns.run(c.id, 'mat', r.mat_id, -r.qty, 'idle:reset', null, now);
       for (const r of sqlite.prepare('SELECT bp_id, shards FROM blueprints WHERE char_id = ? AND shards <> 0').all(c.id) as { bp_id: string; shards: number }[]) ledgerIns.run(c.id, 'shard', r.bp_id, -r.shards, 'idle:reset', null, now);
 
       // Xóa tiến trình.
-      sqlite.prepare('DELETE FROM items WHERE char_id = ?').run(c.id);
       for (const t of ['materials', 'blueprints', 'stage_progress', 'boss_clears', 'idle_tower', 'forge_jobs', 'idle_report', 'pvp_defense', 'pvp_rating']) {
         sqlite.prepare(`DELETE FROM ${t} WHERE char_id = ?`).run(c.id);
       }
       sqlite
         .prepare(
-          `UPDATE characters SET level = 1, xp = 0, gold = 0, hp = 1, mp = 0, x = 0, y = 0, z = 0, room = '', equip = '{}',
+          `UPDATE characters SET level = 1, xp = 0, gold = 0, hp = 1, mp = 0, x = 0, y = 0, z = 0, room = '',
              meta = '{}', path = '', method = '', kinh_mach = '{}', tactics = '',
              farm_stage = '', last_settle_ts = ?, offline_cap_h = 8, forge_slots = 1, enhance_pity = 0, updated_at = ?
            WHERE id = ?`,

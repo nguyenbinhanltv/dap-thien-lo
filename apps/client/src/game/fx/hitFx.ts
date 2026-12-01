@@ -80,7 +80,7 @@ export class HitFx {
 
   private ok(key: string, v: HitPoint, gap: number, mine: boolean, force: boolean): FxTimeline | undefined {
     // Bản AAA (`<key>__aaa`) nếu bật, không thì bản chính (đã là shader-first từ R-10; chiêu trong fxsh-keep-sprite.json giữ sprite).
-    const tl = (FLAGS.kiemfx ? FX_TIMELINE.get(key + '__kiem') : undefined) ?? (FLAGS.fxAaa ? FX_TIMELINE.get(key + '__aaa') : undefined) ?? FX_TIMELINE.get(key);
+    const tl = FX_TIMELINE.get(key + '__kiem') ?? (FLAGS.fxAaa ? FX_TIMELINE.get(key + '__aaa') : undefined) ?? FX_TIMELINE.get(key);
     if (!tl) return undefined;
     if (force) return tl;
     if (this.lab) return undefined;
@@ -132,7 +132,7 @@ export class HitFx {
     const pal = method ?? 'hit_chung';
     // Sân khấu idle, Thủy Mặc: đòn thường theo hướng tu có vết riêng `fx_basic_<path>` thay vết chung (không có timeline thì dùng vết cũ).
     const bk = this.basicPath && FLAGS.thuymac ? 'fx_basic_' + this.basicPath : '';
-    const tl = bk && FX_TIMELINE.has(bk) ? this.ok(bk, v, HIT_GAP.hit, mine, force) : this.ok('fx_hit_' + hitKindOf(method), v, HIT_GAP.hit, mine, force);
+    const tl = bk && (FX_TIMELINE.has(bk) || FX_TIMELINE.has(bk + '__kiem')) ? this.ok(bk, v, HIT_GAP.hit, mine, force) : this.ok('fx_hit_' + hitKindOf(method), v, HIT_GAP.hit, mine, force);
     if (tl) this.play(tl, v, from, pal, mine);
     if (!crit) return;
     const ct = this.ok('fx_hit_crit', v, HIT_GAP.crit, mine, force);

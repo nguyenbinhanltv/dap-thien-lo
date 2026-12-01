@@ -1,5 +1,8 @@
 {
   "skill": "skl_kiem_khi_tram__kiem",
+  "replaces": [
+    "slash"
+  ],
   "events": [
     {
       "t": 0,

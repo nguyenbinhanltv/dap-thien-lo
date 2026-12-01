@@ -1,5 +1,8 @@
 {
   "skill": "skl_ngu_kiem_tran__kiem",
+  "replaces": [
+    "phananh"
+  ],
   "events": [
     {
       "t": 0,

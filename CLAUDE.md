@@ -8,7 +8,7 @@ Spec đầy đủ (Claude Doc): https://claude.ai/artifact/S6ZYqLfR37PYy8NyccDjJ
 
 - **Game duy nhất = idle auto-battler + PvP bất đồng bộ (Luận Đạo)** (kế hoạch Q1–Q15, SSOT `docs/handbook/idle-design.md`). Chỉ còn hai nhân vật: Kiếm tu (`kiem_tu`) và Lâm Thồn (`tuyet_thuc`, nhận ở cấp 30). `pnpm dev` và `pnpm build` đều vào thẳng idle (không còn cờ `?game=`).
 - **Mô phỏng trận xác định** ở `packages/shared/src/idle` (`simulateBattle`); dữ liệu `packages/content/data` + `idle*.ts`; server `apps/server` (`IdleService`, `rooms/idle.ts` = hub, `rooms/idleStage.ts` = sân khấu mỏng không tick, `idledb/`); sân khấu/HUD client `apps/client/src/game` + `ui/idle`.
-- **Đã gỡ (xem tag/nhánh `archive/mmorpg-2026-11-30`: `git show archive/mmorpg-2026-11-30:<đường dẫn>`):** MMORPG thế giới mở (X1–X5), Sandbox "Đài Thí Luyện" phía server (`SandboxSim`, `GameRoom`, phòng tập, thư mục `game/` của server, lệnh `/gm` của Sandbox), HUD điều khiển tay/túi/nhân vật, Lab/F3, `?vfxlab`/`?animlab`, bí cảnh/vé, 8 hướng tu khác, hệ nhiều trang phục, nhân vật v3, cảnh đêm/Dạ Họa (W1–W4, 01/12). Bảng DB `branches`/`practice_snap` và cột `quests/tele/bk` đã bỏ ở migration v12; **`items`, `materials`, `blueprints` là bảng SỐNG của idle, đừng xóa**.
+- **Đã gỡ (xem tag/nhánh `archive/mmorpg-2026-11-30`: `git show archive/mmorpg-2026-11-30:<đường dẫn>`):** MMORPG thế giới mở (X1–X5), Sandbox "Đài Thí Luyện" phía server (`SandboxSim`, `GameRoom`, phòng tập, thư mục `game/` của server, lệnh `/gm` của Sandbox), HUD điều khiển tay/túi/nhân vật, Lab/F3, `?vfxlab`/`?animlab`, bí cảnh/vé, 8 hướng tu khác, hệ nhiều trang phục, nhân vật v3, cảnh đêm/Dạ Họa (W1–W4, 01/12). Bảng DB `branches`/`practice_snap` và cột `quests/tele/bk` đã bỏ ở migration v12; Bảng `items` + cột `characters.equip` (túi đồ MMORPG) đã bỏ ở migration v13 (02/12); **`materials`, `blueprints` là bảng SỐNG của idle, đừng xóa**; trang bị idle nằm trong `characters.idle_state`.
 - **Phòng thử chiêu/boss thuần client** (dev, không cần server Sandbox): `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`; console `__idleLab`. Chi tiết `docs/handbook/dien-vo-truong.md`.
 - Còn giữ cho idle/công cụ: level `dien_vo_v2` (nền sân khấu) và địa hình/collider của nó, nhân vật v4 Tripo, Thủy Mặc (mặc định, `?style=goc` về hình gốc), VFX timeline + shader-first, 6 quái/boss idle chưa dùng (sẽ làm Ải Chủ mới).
 
@@ -20,7 +20,7 @@ packages/content   dữ liệu game JSON trong data/ (poses, fx, i18n), check.ts
 apps/client        Vite + Three.js (WebGPU, lùi WebGL2) + React: src/base (cờ URL), src/game (engine, entities, fx, idle stage…), src/render (TSL, VFX), src/ui (idle UI, kit u2/tm)
 apps/server        Colyseus: rooms/, idle/ (IdleService), idledb/ (kho, migration, sổ cái), charStore.ts, auth.ts, db.ts, log.ts (nơi duy nhất gọi console)
 apps/bot-client    bot idle (pnpm bots) + kiểm bảo mật (pnpm --filter @dtl/bot-client security)
-tools/perf         shots (idlestage, idleui, asset), size, load/compat/servergate (cần viết lại cho idle)
+tools/perf         shots (idlestage, idleui, asset), size, load (`pnpm bench:load`), compat, check-black (`pnpm check:black`), servergate (`pnpm perf:server`): đều đo sân khấu/server idle
 tools/asset-pipeline  optimize, push/pull/gc R2, sổ khóa assets/asset-lock.json, validate
 tools/blender, vfx, vfx-forge, poses, audio, icons, calli, palette, fonts, codex-assets, docs   công cụ dựng asset/VFX/âm thanh/tài liệu
 assets             README, LICENSES.md, budgets.json, palette.json, source/<loại>/<id>/meta.json
@@ -53,6 +53,7 @@ Trang Sandbox đã gỡ nằm ở `docs/archive/sandbox-2026-12/`. `pnpm docs:pa
 - `pnpm typecheck`, `pnpm lint` (luật ranh giới/an toàn: không import tương đối xuyên gói, `render/` và `base/` không import `game/`/`ui/`), `pnpm test`, `pnpm content:check`, `pnpm docs:paths`.
 - Idle: `pnpm idle:gen|balance|progress|report` (mô phỏng headless), `pnpm idle:reset --db <file>` (có sao lưu), `pnpm ledger:check`, `pnpm bots --count 100` (0 dòng `refId` trong log server), `pnpm --filter @dtl/bot-client security` (DB tạm, không bật `RATE_LIMIT_EXEMPT`).
 - Hình: `pnpm shots idlestage|idleui|asset --out <thư mục>` (`--renderer webgl2` kiểm đường lùi; console phải sạch, khung không đen).
+- Đo (sân khấu/server idle, cảnh `thiluyen|aichu|thap|pvp`): `pnpm bench:load` (MB tải lần đầu, draw/tam giác/CPU p95), `pnpm compat` (trình duyệt × preset), `pnpm check:black` (khung đen WebGPU/WebGL2), `pnpm perf:server` (50–100 bot idle: nhịp bơm, CPU/RSS, độ trễ); chi tiết `docs/handbook/commands.md`, skill `perf-budget`.
 - **Quy trình:** KHÔNG có cổng CI tự chạy (workflow chỉ `workflow_dispatch`). Mỗi thay đổi là một PR nhỏ từ nhánh `ao/<phiên>/<chủ đề>` vào `main`: chạy typecheck, lint và test vùng sửa ở máy, ảnh trước/sau nếu đổi hình, chờ reviewer duyệt rồi `gh pr merge --merge` (không squash, không force-push; cập nhật nhánh bằng `git merge origin/main`). Commit kèm đường dẫn tường minh.
 
 ## Điều đã rút ra từ soát netcode (đừng làm hỏng lại)

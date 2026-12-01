@@ -104,12 +104,10 @@ export class Vfx {
     this.group.add(this.batch.root);
     PARTICLES.attach(this.group);
     this.group.add(RAIN.group);
-    // Bộ VFX Kiếm tu (render/vfx/kiemFx.ts, mặc định bật, `?kiemfx=0` tắt): dựng lưới một lần, ấm shader lúc tải.
-    if (FLAGS.kiemfx) {
-      const kf = kiemFx();
-      this.group.add(kf.group);
-      kf.prewarm();
-    }
+    // Bộ VFX Kiếm tu (render/vfx/kiemFx.ts): dựng lưới một lần, ấm shader lúc tải.
+    const kf = kiemFx();
+    this.group.add(kf.group);
+    kf.prewarm();
     this.trails = new Trails(this, PARTICLES);
     this.bolts = new BoltFx(this);
     // Vẽ ấm các material mới (mưa kiếm, tia sét, mây kiếp, vệt kiếm) vài khung lúc đang tải: biên dịch
@@ -517,7 +515,6 @@ export class Vfx {
    */
   /** Bộ VFX Kiếm tu (sự kiện timeline `kiem`): phát kịch bản chiêu `skill`. */
   kiem(skill: string, o: { actor: { x: number; y: number; z: number }; tx: number; ty: number; tz: number; cam: { x: number; y: number; z: number }; seed: number; mine: boolean; marks?: number }): void {
-    if (!FLAGS.kiemfx) return;
     const kf = kiemFx();
     if (!kf.group.parent) this.group.add(kf.group);
     kf.setRand(mulberry32(o.seed));
