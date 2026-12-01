@@ -85,7 +85,8 @@ function layers(id) {
 // ---------------------------------------------------------------------------------------------------------------
 // MỞ RỘNG (01/12, worker -378): mọi chiêu Pháp Lệnh của game idle, vẫn sau `?fxq=aaa`. Mỗi hướng tu một HỌ hình (ngôn ngữ hình riêng);
 // điểm neo lớp va chạm/dư âm lấy từ bản gốc (`impactAnchor`): `target` = đánh vào mục tiêu (va chạm ở ngực mục tiêu, thêm khựng + khung va chạm);
-// `area` = chiêu theo vùng (hình nở tại vùng chiêu rơi); `self` = chiêu quanh mình (hỗ trợ, tư thế). Hai loại sau KHÔNG thêm khựng/khung va chạm. 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
+// `area` = chiêu theo vùng (hình nở tại vùng chiêu rơi); `ahead` = chiêu rơi phía trước (đường thẳng, trận đặt trước mặt); `self` = chiêu quanh mình (hỗ trợ, tư thế).
+// Ba loại sau KHÔNG thêm khựng/khung va chạm. 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
 // ---------------------------------------------------------------------------------------------------------------
 /** Hướng tu → họ hình. */
 export const FAMILY = { kiem_tu: 'kiem', tuyet_thuc: 'kiem', loi_tu: 'loi', dao_tu: 'dao', the_tu: 'the', co_than: 'the', hon_tu: 'hon', co_tu: 'co', dan_su: 'dan', cam_che_su: 'cam' };
@@ -143,10 +144,23 @@ const ANTIC = {
 export function impactAnchor(events) {
   if (events.some((e) => e.at === 'target')) return 'target';
   if (events.some((e) => e.at === 'area')) return 'area';
-  return 'self';
+  return aheadOf(events) ? 'ahead' : 'self';
 }
 
-function layersFor(id, fam, at) {
+/**
+ * Chiêu rơi PHÍA TRƯỚC người ra chiêu (đường thẳng, trận đặt phía trước): bản gốc neo `ahead`. Tính là chiêu phía trước khi từ mốc trúng trở đi có ít nhất
+ * 3 sự kiện ở `ahead` hoặc chúng chiếm từ 30% số sự kiện có neo (một sự kiện `ahead` lẻ giữa chiêu quanh mình thì không tính). Trả khoảng lệch z (m) trung vị
+ * của các sự kiện đó để lớp thêm vào rơi đúng chỗ; null nếu không phải.
+ */
+export function aheadOf(events) {
+  const live = events.filter((e) => (e.t ?? 0) >= -0.05 && (e.at === 'ahead' || e.at === 'self'));
+  const ahead = live.filter((e) => e.at === 'ahead');
+  if (!ahead.length || (ahead.length < 3 && ahead.length < live.length * 0.3)) return null;
+  const zs = ahead.map((e) => e.offset?.[2] ?? 0).sort((a, b) => a - b);
+  return { z: zs[Math.floor(zs.length / 2)] };
+}
+
+function layersFor(id, fam, at, aheadZ = 0) {
   const onTarget = at === 'target';
   if (fam === 'kiem' && onTarget) return layers(id);
   const ev = [];
@@ -199,22 +213,26 @@ function layersFor(id, fam, at) {
   ev.push({ ...decalInk('strike', onTarget ? 1.8 : 2.2, 1.9, onTarget ? 0.85 : 0.6), at });
   ev.push({ type: 'particles', kind: 'dust', t: 0.1, n: 14, at, offset: [0, 0.3, 0], speed: 1.6, spread: 1, life: 1.1, size: 0.18, tone: 'shadow', grav: -0.3, tier: 0 });
   ev.push({ type: 'particles', kind: 'spark', t: 0.14, n: 10, at, offset: [0, 1.5, 0], speed: 1.6, spread: 1, life: 0.9, size: 0.05, tone: 'accent', grav: 2.4, tier: 1 });
-  return ev.map((e) => grounded(e, at));
+  return ev.map((e) => grounded(e, at, aheadZ));
 }
 
 /**
  * Mọi lớp va chạm/dư âm ở trên được viết với độ cao TÍNH TỪ MẶT ĐẤT. FxRunner thì đặt `self`/`target` ở ngang ngực (y + 1,15) và `ground`/`area` sát đất,
  * nên: chiêu neo mục tiêu đổi sang `ground` (chân mục tiêu), chiêu theo vùng giữ `area`, chiêu quanh mình giữ `self` nhưng trừ 1,15 m. Lớp tụ lực (t < 0, ở tay) giữ nguyên.
  */
-function grounded(e, at) {
+function grounded(e, at, aheadZ = 0) {
   if ((e.t ?? 0) < -0.05 && e.at === 'self') return e;
   if (e.at !== at) return e;
   const g = at === 'target' ? 'ground' : at;
-  const y = (h) => +(at === 'self' ? h - 1.15 : h).toFixed(2);
+  // `self` và `ahead` của FxRunner đều ở ngang ngực (y + 1,15); `ahead` còn cộng khoảng lệch z của bản gốc để rơi đúng chỗ chiêu rơi.
+  const chestAnchor = at === 'self' || at === 'ahead';
+  const y = (h) => +(chestAnchor ? h - 1.15 : h).toFixed(2);
+  const z = (v) => (at === 'ahead' ? +(v + aheadZ).toFixed(2) : v);
   const out = { ...e, at: g };
-  if (e.offset) out.offset = [e.offset[0], y(e.offset[1]), e.offset[2]];
-  else if (at === 'self' && e.type !== 'decal') out.offset = [0, -1.15, 0];
-  if (e.move) out.move = { ...e.move, to: e.move.to === at ? g : e.move.to, ...(e.move.offset ? { offset: [e.move.offset[0], y(e.move.offset[1]), e.move.offset[2]] } : {}) };
+  if (e.offset) out.offset = [e.offset[0], y(e.offset[1]), z(e.offset[2])];
+  else if (chestAnchor && e.type !== 'decal') out.offset = [0, -1.15, z(0)];
+  else if (at === 'ahead') out.offset = [0, 0, z(0)];
+  if (e.move) out.move = { ...e.move, to: e.move.to === at ? g : e.move.to, ...(e.move.offset ? { offset: [e.move.offset[0], y(e.move.offset[1]), z(e.move.offset[2])] } : {}) };
   return out;
 }
 
@@ -235,7 +253,7 @@ for (const id of ids) {
   const strike = pilot || anchor === 'target';
   const events = base.events.map((e) => (e.type === 'hitstop' && strike ? { ...e, ms: Math.min(80, Math.max(e.ms, 80)) } : e));
   if (strike && !HIT.has(id) && !id.startsWith('fx_basic_') && !events.some((e) => e.type === 'impact')) events.push({ type: 'impact', t: 0, frames: 2, tint: 'cool', tier: 1 });
-  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...(pilot ? layers(id) : layersFor(id, fam, anchor))] };
+  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...(pilot ? layers(id) : layersFor(id, fam, anchor, aheadOf(base.events)?.z ?? 0))] };
   delete out.replaces;
   fs.writeFileSync(`${DIR}${id}__aaa.json`, JSON.stringify(out, null, 2) + '\n');
   console.log(`${id}__aaa: ${out.events.length} sự kiện`);

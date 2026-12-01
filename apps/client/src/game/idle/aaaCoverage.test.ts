@@ -30,6 +30,13 @@ const PILOT_STRIKE = new Set(['skl_thien_kiem_vu']);
 /** 5 chiêu thí điểm (công thức cũ của -369, giữ nguyên chờ duyệt): không áp các luật neo mới. */
 const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu', 'skl_loi_an_kich', 'skl_phich_lich']);
 
+/** Cùng luật với `aheadOf` của trình sinh: từ mốc trúng trở đi có ≥ 3 sự kiện ở `ahead`, hoặc chúng chiếm ≥ 30% số sự kiện neo self/ahead. */
+function aheadStrike(base: Ev[]): boolean {
+  const live = base.filter((e) => (e.t ?? 0) >= -0.05 && (e.at === 'ahead' || e.at === 'self'));
+  const n = live.filter((e) => e.at === 'ahead').length;
+  return n > 0 && (n >= 3 || n >= live.length * 0.3);
+}
+
 const eventsOf = (id: string): Ev[] => (FX_TIMELINE.get(id) as { events: Ev[] } | undefined)?.events ?? [];
 
 describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
@@ -56,7 +63,7 @@ describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
       if (PILOT_STRIKE.has(id)) continue;
       const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
       const added = eventsOf(id + '__aaa').slice(base.length + (base.some((e) => e.at === 'target') && !base.some((e) => e.type === 'impact') ? 1 : 0));
-      const want = base.some((e) => e.at === 'target') ? 'ground' : base.some((e) => e.at === 'area') ? 'area' : 'self';
+      const want = base.some((e) => e.at === 'target') ? 'ground' : base.some((e) => e.at === 'area') ? 'area' : aheadStrike(base) ? 'ahead' : 'self';
       // dư âm (vết mực) phải ở điểm neo; không lớp nào sau mốc trúng (t ≥ 0) được đặt ở người ra chiêu khi chiêu rơi nơi khác
       // vết mực luôn bị `decal()` ép sát đất nên neo `target` (công thức kiếm dùng chung với bản thí điểm) cũng là chân mục tiêu
       for (const e of added.filter((x) => x.type === 'decal')) expect(want === 'ground' ? ['ground', 'target'] : [want], id + ': dư âm').toContain(e.at);
@@ -73,7 +80,7 @@ describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
       for (const e of added) {
         if (e.type !== 'mesh' || !GROUND.has(e.shape ?? '') || (e.t ?? 0) < -0.05) continue;
         const y = e.offset?.[1] ?? 0;
-        if (e.at === 'self') expect(y, `${id}: ${e.shape} ở self`).toBeLessThan(-0.9);
+        if (e.at === 'self' || e.at === 'ahead') expect(y, `${id}: ${e.shape} ở ${e.at}`).toBeLessThan(-0.9);
         else {
           expect(['ground', 'area'], `${id}: ${e.shape} neo ${e.at}`).toContain(e.at);
           expect(Math.abs(y), `${id}: ${e.shape}`).toBeLessThan(0.3);
