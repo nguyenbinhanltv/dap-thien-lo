@@ -10,6 +10,7 @@ import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
 import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
+import { releaseRenderObjects } from '../../render/renderObjectRelease';
 import { type AnimState, type BossMoveKind, type CharacterView, type LabAnimPort, type MonsterView, type PerformOpts, type SkillEvent } from './view';
 
 export interface SkinnedOpts {
@@ -877,6 +878,9 @@ export class SkinnedCharacter implements CharacterView {
       if (sk) skeletons.add(sk);
     });
     for (const sk of skeletons) sk.dispose();
+    // Geometry/material dùng chung nên three không tự giải phóng render object của bản sao này: làm tay, không thì rò (renderObjectRelease.ts).
+    releaseRenderObjects(this.root);
+    releaseRenderObjects(this.scene); // rig có thể đang đỗ ngoài `root` (detachRig)
     this.root.removeFromParent();
   }
 
