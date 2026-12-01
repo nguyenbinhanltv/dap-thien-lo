@@ -165,8 +165,11 @@ export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMater
   const silver = max(ridge.mul(0.7), fres.mul(0.8));
   let col: N = mix(color(INK_JIAN.body), color(INK_JIAN.silver), min(silver, 1));
   // hộ thủ, chuôi, đốc: kim tuyến nhạt
-  const hilt = step(P.z, float(JIAN.bladeStartZ + 0.03));
-  col = mix(col, color(INK_JIAN.gold), hilt);
+  // kim tuyến chỉ ở điểm nhỏ: mép hộ thủ loe và đầu đốc (chuôi nắm giữ màu mực/bạc), không phủ cả chuôi
+  const guardBand = step(P.z, float(JIAN.guardZ)).mul(step(float(-0.36), P.z));
+  const pommelTip = step(P.z, float(JIAN.pommelZ + 0.07));
+  const hilt = max(guardBand, pommelTip);
+  col = mix(col, mix(color(INK_JIAN.gold), color(INK_JIAN.silver), 0.45).mul(0.85), hilt);
   // viền mực mảnh ở rìa nhìn nghiêng (sống lưỡi vẫn bạc)
   col = mix(col, color(INK_JIAN.outline), smoothstep(0.82, 0.97, fres).mul(float(1).sub(hilt)).mul(0.75));
   if (o.reveal) {

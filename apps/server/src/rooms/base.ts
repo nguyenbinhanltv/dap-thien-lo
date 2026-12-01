@@ -5,7 +5,6 @@ import { StateView } from '@colyseus/schema';
 import {
   C,
   S,
-  type TransferMsg,
   dungeonRoomName,
   terrainOf,
   AOI_PERIOD_MS,
@@ -21,18 +20,11 @@ import { SandboxSim } from '../game/sim';
 import type { MonEnt, PlayerEnt, SimHost, SimOptions } from '../game/entities';
 import { WorldState } from '../state';
 import { readTestFlags, testAccess } from '../testflags';
-import { tickets, type Ticket } from '../transfer';
 import { log } from '../log';
 
 export interface JoinAuth extends StageAuth {
-  /** Điểm xuất hiện do vé chỉ định (E1-B); null = vị trí đã lưu / điểm mặc định của room. */
-  spawn?: { x: number; z: number } | null;
-  /** Vào bằng vé tới đúng level của room (đã tiêu thụ ở onAuth): nhân vật còn ghi level nguồn, không được dẫn ngược về đó. */
-  ticket?: boolean;
-  /** Vào phòng tập thẳng bằng quyền tài khoản thử, không qua vé (DungeonRoom). */
+  /** Vào phòng tập thẳng bằng quyền tài khoản thử (DungeonRoom). */
   direct?: boolean;
-  /** Vé vào room độ kiếp: khóa room và kiếp cần bắt đầu (E1-F). */
-  trib?: Ticket['trib'];
 }
 
 /** Tên room của một level (Sandbox/bí cảnh). */
@@ -189,31 +181,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     return (this.constructor as unknown as { levelId: string }).levelId;
   }
 
-  /**
-   * Nhân vật đang lưu ở level khác (đăng nhập lại sau khi thoát giữa bản đồ khác, hoặc giữa bí cảnh): trả đích cần tới,
-   * hoặc null nếu không cần dời. Bí cảnh không giữ người qua lần đăng nhập: về `returnLevel` tại `returnSpawn`.
-   */
-  resumeTarget(char: Character): { level: string; spawn: { x: number; z: number } | null } | null {
-    // Bí cảnh chỉ vào bằng vé (đã kiểm ở onAuth): người vào luôn được đặt ở điểm vào, không dẫn về level đang lưu.
-    if (LEVELS[this.levelId]?.dungeon) return null;
-    const lv = LEVELS[char.room];
-    if (!lv) return null;
-    const d = lv.dungeon;
-    if (d) return { level: d.returnLevel, spawn: d.returnSpawn };
-    return lv.id === this.levelId ? null : { level: lv.id, spawn: null };
-  }
-
-  /** Chỉnh nhân vật trước khi đưa vào (vé chỉ định điểm; vừa rời bí cảnh thì về chỗ `returnSpawn`). */
-  prepareChar(char: Character, spawn: { x: number; z: number } | null = null): void {
-    const back = this.resumeTarget(char);
-    const at = spawn ?? (back && back.level === this.levelId ? back.spawn : null);
-    if (!at) return;
-    char.room = this.levelId;
-    char.x = at.x;
-    char.z = at.z;
-    char.y = 0;
-  }
-
   override onJoin(client: Client, options: unknown, auth: JoinAuth): void {
     // Đăng nhập trùng: đá phiên cũ (và lưu) trước khi nạp nhân vật.
     const prev = online.get(auth.charId);
@@ -235,17 +202,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     // Đặt sau khối đá phiên cũ ở trên: `removePlayer` của phiên cũ lưu lần cuối, ảnh chụp ghi đè lên sau.
     if (!LEVELS[this.levelId]?.dungeon?.practice && practiceEnd(auth.charId)) log.info(`[practice] trả nhân vật ${auth.charId} về ảnh chụp`);
     const char = Character.load(auth.charId);
-    // Lưu ở bản đồ khác (không phải room này): cấp vé, bảo client sang đúng room. Không dựng người ở đây
-    // (savePlayer sẽ ghi đè vị trí đã lưu bằng toạ độ của level này).
-    const resume = this.resumeTarget(char);
-    if (!auth.ticket && resume && resume.level !== this.levelId) {
-      tickets.issue(char.id, resume.level, resume.spawn);
-      client.send(S.TRANSFER, { room: roomNameOf(resume.level), level: resume.level, options: {} } satisfies TransferMsg);
-      // Client đúng sẽ tự rời ngay; client cố ở lại (không có người chơi nào trong room) bị ngắt để không chiếm chỗ.
-      this.clock.setTimeout(() => client.leave(), 3000);
-      return;
-    }
-    this.prepareChar(char, auth.spawn ?? null);
     const dev = testAccess(auth.dev, config.devBypass);
     const p = this.sim.addPlayer(client, char, dev, auth.session, this.noLootFor(char));
     // AOI: client mới chỉ thấy mình cho tới lần cập nhật kế (tối đa 200 ms); StateView phải có trước khi gửi state đầy đủ.
@@ -317,11 +273,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
   /** Sau khi người chơi đã bị gỡ và lưu lần cuối. */
   afterDrop(_charId: number): void {}
 
-  /** Lưu nhân vật rồi bảo client sang room của `level` (vé phải được cấp trước). */
-  protected sendTransfer(p: PlayerEnt, level: string, options: Record<string, string> = {}): void {
-    this.sim.savePlayer(p);
-    p.client.send(S.TRANSFER, { room: roomNameOf(level), level, options } satisfies TransferMsg);
-  }
 
 
   override onDispose(): void {

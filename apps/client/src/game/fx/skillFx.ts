@@ -180,22 +180,7 @@ export class SkillFx {
     if (vk) {
       // Timeline kiem kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
       // (`startAt`) không gắn vòng đời đòn nên cự kiếm chạm đất (tiếng, khựng, rung, chớp...) vẫn phát. `end`/`cancel` bỏ qua.
-      if (e.kind === 'windup') {
-        const old = this.vkKeys.get(sid);
-        if (old) this.runner.drop(old);
-        const fx = this.env.fx;
-        this.vkKeys.set(
-          sid,
-          this.runner.startAt(vk, {
-            actor,
-            palette: def.method ?? this.env.myMethod() ?? '',
-            tgt: fx.targetOf(sid),
-            area: fx.areaOf(sid) ?? undefined,
-            mine,
-            soundSid: sid,
-          }),
-        );
-      }
+      if (e.kind === 'windup') this.runKiem(sid, actor, def, vk, mine);
       return;
     }
     // Bản AAA (`<id>__aaa`) nếu bật, không thì bản chính (đã là shader-first từ R-10; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json giữ sprite).
@@ -220,6 +205,48 @@ export class SkillFx {
       if (i >= 0) this.pending.splice(i, 1);
       this.onHit(actor, def, mine, ult, color);
     } else if (e.kind === 'cancel' || e.kind === 'end') this.dropPending(sid);
+  }
+
+  /** Phát timeline `__kiem` bằng khóa riêng (`startAt`), thay bản cũ của cùng người ra chiêu; âm thanh theo sid thật. */
+  private runKiem(sid: string, actor: SkillFxActor, def: SkillDef, tl: import('@dtl/shared').FxTimeline, mine: boolean): void {
+    const old = this.vkKeys.get(sid);
+    if (old) this.runner.drop(old);
+    const fx = this.env.fx;
+    this.vkKeys.set(
+      sid,
+      this.runner.startAt(tl, {
+        actor,
+        palette: def.method ?? this.env.myMethod() ?? '',
+        tgt: fx.targetOf(sid),
+        area: fx.areaOf(sid) ?? undefined,
+        mine,
+        soundSid: sid,
+      }),
+    );
+  }
+
+  /** Chiêu `skillId` có timeline `__kiem` đang được dùng (cờ `?kiemfx` bật): đường lướt dùng để bỏ timeline lướt cũ. */
+  hasKiem(skillId: string): boolean {
+    return FLAGS.kiemfx && FX_TIMELINE.has(`${skillId}__kiem`);
+  }
+
+  /**
+   * Chiêu LƯỚT của bộ VFX Kiếm tu (`kind: dash`: Kiếm Ảnh Bộ, Nghịch Kiếm Chuyển Phong): chúng đi đường `S.FX`, không qua `handle` (windup bị `wantsPhaseFx` loại), nên
+   * `fxMsgs` gọi hàm này khi nhận S.FX lướt. Trả true nếu đã phát timeline `<id>__kiem`.
+   */
+  startKiem(sid: string, skillId: string): boolean {
+    if (!FLAGS.kiemfx) return false;
+    const tl = FX_TIMELINE.get(`${skillId}__kiem`);
+    const actor = this.env.player(sid);
+    if (!tl || !actor) return false;
+    const mine = sid === this.env.mySid();
+    const cam = this.env.camera();
+    const dist = Math.hypot(actor.x - cam.position.x, actor.z - cam.position.z);
+    if (!mine && !othersAllowed(dist, this.v.pool.live)) return false;
+    const def = SKILL.get(skillId);
+    if (!def) return false;
+    this.runKiem(sid, actor, def, tl, mine);
+    return true;
   }
 
   /** Phát timeline kích hoạt theo S.FX (lướt...) cho `sid`. */
