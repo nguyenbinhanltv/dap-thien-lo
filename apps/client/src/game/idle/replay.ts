@@ -153,6 +153,9 @@ export class ReplayPlayer {
   private readonly arrive = new Map<number, number>();
   private readonly stunUntil = new Map<number, number>();
   private readonly diedAt = new Map<number, number>();
+  /** Tài nguyên HUD (Kiếm Ý) theo thực thể và ấn trên thực thể (số tầng + giây phát lại hết hạn), cập nhật từ sự kiện `res`/`mark` của mô phỏng. */
+  private readonly resV = new Map<number, number>();
+  private readonly markOn = new Map<number, Map<string, { n: number; until: number }>>();
   private readonly layout = new Map<number, { home: Pt; entry: Pt; yaw: number }>();
   private readonly totalSec: number;
 
@@ -363,6 +366,17 @@ export class ReplayPlayer {
         }
         break;
       }
+      case 'res':
+        if (e.a !== undefined) this.resV.set(e.a, e.v ?? 0);
+        break;
+      case 'mark': {
+        if (e.b === undefined || !e.s) break;
+        const m = this.markOn.get(e.b) ?? new Map<string, { n: number; until: number }>();
+        if (!e.v) m.delete(e.s);
+        else m.set(e.s, { n: e.v, until: t + (e.n ?? 0) / TICKS_PER_SEC });
+        this.markOn.set(e.b, m);
+        break;
+      }
       case 'enrage':
         out.push({ k: 'enrage' });
         break;
@@ -375,6 +389,22 @@ export class ReplayPlayer {
         out.push({ k: 'end', winner: this.winner });
         break;
     }
+  }
+
+  /** Mô phỏng đã ghi tài nguyên HUD cho `idx` chưa (có sự kiện `res`). */
+  hasResource(idx: number): boolean {
+    return this.resV.has(idx);
+  }
+
+  /** Giá trị tài nguyên HUD (Kiếm Ý) của thực thể `idx`, 0 nếu không có. */
+  resource(idx: number): number {
+    return this.resV.get(idx) ?? 0;
+  }
+
+  /** Số tầng ấn `id` đang có trên thực thể `idx` (đã trừ ấn hết hạn theo giây phát lại). */
+  markStacks(idx: number, id: string): number {
+    const m = this.markOn.get(idx)?.get(id);
+    return m && m.until > this.time ? m.n : 0;
   }
 
   private nearestFoe(s: StageEnt | undefined): StageEnt | undefined {

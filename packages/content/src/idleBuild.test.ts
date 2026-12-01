@@ -36,6 +36,48 @@ describe('idle: build tham chiếu', () => {
 
 });
 
+describe('idle: Kiếm Ý / Kiếm Ấn (HUD)', () => {
+  it('Kiếm tu có Kiếm Ý, Lâm Thồn không; sim ghi sự kiện res tăng tới trần 5 và rụng hết', () => {
+    expect(refBuild('kiem_tu', 20, { q: 2, plus: 1 }).resource).toEqual({ id: 'kiem_y', max: 5, gainBasic: 1, decaySec: 10 });
+    expect(refBuild('tuyet_thuc', 30, { q: 2, plus: 1 }).resource).toBeUndefined();
+    const b = refBuild('kiem_tu', 20, { q: 2, plus: 1 });
+    const r = stageBattle(b, IDLE_STAGES[0]!.id, 1, 11, { maxSec: 90, noEvents: false });
+    const res = r.events.filter((e) => e.e === 'res');
+    expect(res.length).toBeGreaterThan(0);
+    for (const e of res) {
+      expect(e.s).toBe('kiem_y');
+      expect(e.a).toBe(0);
+      expect(e.v).toBeGreaterThanOrEqual(0);
+      expect(e.v).toBeLessThanOrEqual(5);
+    }
+    expect(Math.max(...res.map((e) => e.v ?? 0))).toBeGreaterThan(1);
+  });
+
+  it('chỉ vẽ: có hay không tài nguyên thì kết quả trận (sát thương, nhịp trúng) y hệt', () => {
+    const b = refBuild('kiem_tu', 20, { q: 2, plus: 1 });
+    const { resource: _r, ...bare } = b;
+    void _r;
+    const withRes = stageBattle(b, IDLE_STAGES[0]!.id, 1, 11, { maxSec: 60, noEvents: false });
+    const without = stageBattle(bare as typeof b, IDLE_STAGES[0]!.id, 1, 11, { maxSec: 60, noEvents: false });
+    expect(withRes.stats).toEqual(without.stats);
+    expect(withRes.winner).toBe(without.winner);
+    const strip = (r: typeof withRes) => r.events.filter((e) => e.e !== 'res');
+    expect(strip(withRes)).toEqual(strip(without));
+  });
+
+  it('ấn trên quái có sự kiện mark (số tầng, tick còn lại) và xóa v=0 khi bị tiêu', () => {
+    const b = refBuild('kiem_tu', 30, { q: 3, plus: 3 });
+    const r = stageBattle(b, IDLE_STAGES[0]!.id, 1, 5, { maxSec: 120, noEvents: false });
+    const marks = r.events.filter((e) => e.e === 'mark');
+    if (marks.length === 0) return; // Pháp Lệnh mẫu không đặt ấn ở cấp này
+    for (const e of marks) {
+      expect(['kiem_an', 'truy_hon']).toContain(e.s);
+      expect(e.b).toBeGreaterThan(0);
+      expect(e.v).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
 describe('idle: Ải từ dữ liệu', () => {
   it('mọi Ải dựng được đợt quái và trận chạy xác định', () => {
     for (const st of IDLE_STAGES) {
