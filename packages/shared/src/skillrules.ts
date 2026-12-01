@@ -14,7 +14,7 @@ export const COMBO_WINDOW = 2;
  */
 export const COMBO_BUFFER_MS = 250;
 /** Khoảng tối thiểu (giây) giữa lúc đòn chuỗi trúng và lúc hết khóa: đòn kế không được bắt đầu trước khi đòn này áp xong. */
-export const COMBO_LOCK_MARGIN = 0.05;
+const COMBO_LOCK_MARGIN = 0.05;
 
 /**
  * Hệ số phòng ngự áp cho một đòn chuỗi kiểu mới (có `lock`): bằng tỉ lệ hệ số đòn so với hệ số gốc của chiêu. Phòng ngự trừ PHẲNG mỗi đòn, nên chia một đòn
@@ -32,12 +32,10 @@ export function skillLock(s: SkillDef, comboIdx?: number): number {
   return l ?? GCD;
 }
 /** Tốc độ lướt (m/s) và bước mô phỏng nhỏ để không xuyên vật cản mỏng. */
-export const DASH_SPEED = 28;
-export const DASH_STEP = 0.0125;
+const DASH_SPEED = 28;
+const DASH_STEP = 0.0125;
 /** Độ dốc tối đa (độ cao đổi / quãng ngang) mà lướt còn đi tiếp; dốc hơn coi như vách. */
 export const DASH_MAX_SLOPE = 1.2;
-/** Khe tối thiểu giữa hai lần lướt bất kể hồi chiêu (ms): chặn dội lệnh. */
-export const DASH_MIN_GAP_MS = 400;
 
 /** Kiểu thi triển: mặc định suy từ `cast`. */
 export function castTypeOf(s: SkillDef): NonNullable<SkillDef['castType']> {
@@ -86,7 +84,7 @@ export function dashDir(def: DashDef, yaw: number, toTarget: { dx: number; dz: n
   return { x, z };
 }
 
-export interface DashPlan {
+interface DashPlan {
   /** Điểm đến (đã dừng trước vật cản, vách, hay mục tiêu). */
   x: number;
   z: number;
@@ -244,11 +242,3 @@ export function distToSegment(ax: number, az: number, bx: number, bz: number, x:
 export function needsTarget(s: Pick<SkillDef, 'kind' | 'self'>): boolean {
   return s.kind === 'damage' || s.kind === 'line' || (s.kind === 'aoe' && !s.self);
 }
-
-/** Chiêu gây sát thương lên quái: tiêu thụ thế (hộ pháp), tính dấu ấn. */
-export function dealsDamage(s: Pick<SkillDef, 'kind'>): boolean {
-  return s.kind === 'damage' || s.kind === 'aoe' || s.kind === 'line';
-}
-
-/** Quãng lướt tối đa của một chiêu (kiểm tra dữ liệu và biến thức `lenMul`). */
-export const DASH_MAX_DIST = 12;

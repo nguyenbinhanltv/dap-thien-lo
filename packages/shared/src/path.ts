@@ -7,12 +7,12 @@ import type { MethodRole } from './methods';
 import type { PoseVoice } from './posestyle';
 
 /** Khóa hào quang cảnh giới và hình phân thân (client có bộ hình cho từng khóa). */
-export type PathDao = 'kiem';
+type PathDao = 'kiem';
 /** Khóa tranh đạo (chân dung, pháp tướng). */
-export type PathArt = 'kiem';
+type PathArt = 'kiem';
 
 /** Bảng màu VFX năm tầng (số hex 0xRRGGBB viết dạng chuỗi 6 ký tự trong JSON). */
-export interface PathPalette {
+interface PathPalette {
   core: string;
   body: string;
   rim: string;
@@ -80,21 +80,9 @@ export interface PathDef {
   unlock?: PathUnlock;
 }
 
-export interface PathUnlock {
+interface PathUnlock {
   level: number;
   gold: number;
-}
-
-/** Hướng `p` đã mở với nhân vật có danh sách hướng đã lĩnh ngộ `learned` chưa (hướng không có `unlock` luôn mở). */
-export function pathOpen(p: PathDef | undefined, learned: readonly string[] | undefined): boolean {
-  return !p?.unlock || !!learned?.includes(p.id);
-}
-
-/** Làm sạch danh sách hướng đã lĩnh ngộ đọc từ DB: chỉ giữ id hướng có `unlock`, bỏ trùng. */
-export function sanitizeLearnedPaths(paths: readonly PathDef[], raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const ok = new Set(paths.filter((p) => p.unlock).map((p) => p.id));
-  return [...new Set(raw.filter((x): x is string => typeof x === 'string' && ok.has(x)))];
 }
 
 /**

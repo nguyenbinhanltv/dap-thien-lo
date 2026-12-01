@@ -148,7 +148,7 @@ function crowdWalls(): Dv2Struct[] {
 }
 
 // ---- Vật cần Tripo: chỉ kích thước (m), id ổn định để thay GLB về sau ----
-export interface Dv2PropDef {
+interface Dv2PropDef {
   /** Rộng (x), sâu (z), cao (y) khi yaw = 0. */
   w: number;
   d: number;
@@ -240,9 +240,6 @@ export const STAGE_PROPS: readonly Dv2Prop[] = [
   P('sbx_prop_tung_v01', 1274.4, 1009.5),
   P('sbx_prop_tung_v01', 1325.6, 1009.5),
 ];
-
-/** Vật cần Tripo mà bản tạm đang đứng thay (danh sách "chờ Tripo"); rỗng khi đủ model (đợt 2, 30/11). */
-export const STAGE_WAIT_TRIPO: readonly string[] = Object.keys(SBX_PROP_DEFS).filter((id) => !(id in SBX_PROP_ASSET));
 
 function propStructs(): Dv2Struct[] {
   const out: Dv2Struct[] = [];

@@ -8,9 +8,9 @@ export const DIEN_VO_CENTER = { x: 1300, z: 985 };
 /** Nửa cạnh sàn đá (m). */
 export const DIEN_VO_HALF = 24;
 
-export type DienVoZoneId = 'arena' | 'boss' | 'stage' | 'props' | 'light' | 'fx';
+type DienVoZoneId = 'arena' | 'boss' | 'stage' | 'props' | 'light' | 'fx';
 
-export interface DienVoZone {
+interface DienVoZone {
   id: DienVoZoneId;
   x: number;
   z: number;
@@ -55,15 +55,6 @@ export function dienVoSpawnAt(i: number, n: number, boss: boolean): { x: number;
   return { x: z.x + Math.sin(a) * ring, z: z.z - Math.cos(a) * ring };
 }
 
-/** Chỗ người chơi đứng khi nạp cảnh mẫu ở khu `id`: mép nam của khu (phía cửa ra), nhìn vào giữa khu; khu nhỏ thì đứng giữa. */
-export function dienVoStandAt(id: DienVoZoneId): { x: number; z: number } {
-  const z = dienVoZone(id);
-  const half = z.r ?? z.hz ?? 0;
-  // Khu tròn/lớn: đứng trong, sát mép nam. Khu chữ nhật hẹp (hành lang): đứng ngay ngoài mép nam để không đè lên vật bày.
-  if (half > 5) return { x: z.x, z: z.z + half - 2 };
-  return { x: z.x, z: z.hz ? z.z + z.hz + 1.5 : z.z };
-}
-
 /**
  * Cảnh mẫu của phòng tập (`packages/content/data/lab/scenes.json`): một tình huống dựng lại y hệt bằng `/gm scene <id>`,
  * là gốc của bộ ảnh chuẩn (`pnpm shots dienvo`). `state` ép lên mọi quái của cảnh; `cam` chỉ dùng khi chụp.
@@ -86,7 +77,7 @@ export interface LabScene {
 }
 
 /** Khu có điểm gọi quái đặt tay. */
-export type DienVoSpawnZone = 'arena' | 'boss';
+type DienVoSpawnZone = 'arena' | 'boss';
 
 /**
  * Bố cục chỉnh tay của phòng (`props.dienvo.layout.json`): đạo cụ (đèn đá `prop_den_da` cũng là nguồn sáng) và điểm gọi quái.

@@ -13,7 +13,7 @@ export function spiritRadius(level: number, bonus = 0): number {
 
 
 /** Loại điểm lộ ra: boss, tinh anh, quái thường, điểm hái, người chơi khác, điểm đáng chú ý. */
-export type SpiritKind = 'boss' | 'elite' | 'mon' | 'node' | 'player' | 'poi';
+type SpiritKind = 'boss' | 'elite' | 'mon' | 'node' | 'player' | 'poi';
 
 export interface SpiritHit {
   k: SpiritKind;
@@ -23,16 +23,4 @@ export interface SpiritHit {
   n: string;
   /** Cấp quái (chỉ quái). */
   lv?: number;
-}
-
-
-
-/** Server → client: kết quả một lần quét. */
-export interface SpiritScanMsg {
-  x: number;
-  z: number;
-  r: number;
-  /** Hiện bao lâu (ms) kể từ lúc nhận. */
-  ttl: number;
-  hits: SpiritHit[];
 }

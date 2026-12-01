@@ -40,7 +40,7 @@ export function canChooseDao(level: number, meta: { dao?: unknown } | null | und
  * `crit` bạo kích cho chủ, `reduce` giảm sát thương nhận cho chủ và đồng đội trong vùng (lấy mức cao nhất, không cộng dồn giữa chủ),
  * `regen` hồi khí huyết mỗi giây (tỉ lệ khí huyết tối đa) cho chủ và đồng đội trong vùng. Màu vòng ở `origins.json`.
  */
-export interface DomainVariant {
+interface DomainVariant {
   crit?: number;
   reduce?: number;
   regen?: number;

@@ -30,7 +30,7 @@ export async function loadLevelShapes(level: string): Promise<Shape[]> {
   return [...(inst ? propShapesFrom(inst.default as InstFile, lib) : []), ...(arch ? archShapesFrom([arch.default as ArchFile]) : [])];
 }
 
-export interface EnsureOptions {
+interface EnsureOptions {
   /** Số lần thử tối đa khi `import()` lỗi (mạng chập chờn, hash chunk cũ 404 sau khi deploy). */
   tries?: number;
   /** Chờ trước lần thử lại thứ n (ms): delayMs × 2^(n-1). */

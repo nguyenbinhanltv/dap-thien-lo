@@ -2,10 +2,10 @@
 import { INV_SIZE, type InvItem, type InvSlot, type ItemDef } from './types';
 import { isEquipSlot, legacyQuality, type PlayerStats } from './items';
 
-export type ItemCategory = 'gear' | 'pill' | 'material' | 'quest' | 'other';
+type ItemCategory = 'gear' | 'pill' | 'material' | 'quest' | 'other';
 
 /** Thứ tự loại khi sắp xếp và hiển thị tab. */
-export const CATEGORY_ORDER: readonly ItemCategory[] = ['gear', 'pill', 'material', 'quest', 'other'];
+const CATEGORY_ORDER: readonly ItemCategory[] = ['gear', 'pill', 'material', 'quest', 'other'];
 
 /** Loại của vật phẩm: trang bị theo ô, đan (consumable), nguyên liệu, nhiệm vụ (cờ `quest`), còn lại. */
 export function itemCategory(def: ItemDef | undefined | null): ItemCategory {
@@ -19,7 +19,7 @@ export function itemCategory(def: ItemDef | undefined | null): ItemCategory {
 }
 
 /** Trọng số lực chiến (xem docs/inventory.md). */
-export const POWER_W = { atk: 4, def: 3, hp: 0.2, mp: 0.1 } as const;
+const POWER_W = { atk: 4, def: 3, hp: 0.2, mp: 0.1 } as const;
 
 /**
  * Lực chiến: (công·4 + thủ·3 + khí huyết·0,2 + linh lực·0,1) nhân hệ số phụ
@@ -35,7 +35,7 @@ export function combatPower(
   return Math.round(base * crit * misc);
 }
 
-export interface SortCtx {
+interface SortCtx {
   def(id: string): ItemDef | undefined;
   /** Tên hiển thị (để so tên). */
   name(it: InvItem): string;

@@ -6,9 +6,7 @@ import type { StanceState } from './stance';
 import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
 
 export const PROTOCOL_VERSION = 1;
-export const ROOM_DUNGEON = 'dungeon';
-/** Room Sandbox (Diễn Võ Trường, level `dien_vo`): cửa vào duy nhất của game ngoài `?game=idle`, tài khoản thử/GM vào thẳng (X3). */
-export const ROOM_SANDBOX = 'dungeon-dien_vo_v2';
+const ROOM_DUNGEON = 'dungeon';
 
 /** Tên room của level Sandbox/bí cảnh: `dungeon-<id>` (Colyseus chỉ nhận `[A-Za-z0-9_-]` trong tên room, dấu chấm bị cắt). */
 export function dungeonRoomName(levelId: string): string {
@@ -22,8 +20,6 @@ export const PF_MEDITATING = 4;
 export const PF_CASTING = 8;
 export const PF_TRIBULATION = 16;
 export const PF_SHIELD = 32;
-/** Đang tỉ thí (chỉ để hiển thị). */
-export const PF_DUEL = 64;
 /** Nguyên anh đã xuất khiếu (E3-K): đang thám thính hoặc vừa thoát ra khi tử vong; hiển thị bóng anh. */
 export const PF_SOUL = 128;
 /** Đang khựng vì trúng đòn (Chân Cảnh S1): server không cho đi trong lúc này (≤ `PLAYER_STAGGER_MAX_MS`); client dùng để dự đoán đứng yên và vào dáng trúng đòn. */
@@ -35,7 +31,6 @@ export const PF_HOT = 512;
 export const MS_IDLE = 0;
 export const MS_CHASE = 1;
 export const MS_ATTACK = 2;
-export const MS_RETURN = 3;
 export const MS_DEAD = 4;
 
 // Cờ quái (trường `mf`). `ce` là thời điểm server (ms) kết thúc trạng thái đang bật.
@@ -66,8 +61,6 @@ export const MF_POISON = 2048;
 export const MF_BURN = 4096;
 /** Choáng THẬT (ngắt chú, choáng của chiêu): khác khựng/ngã 350 ms của đòn nặng (`reactMonster`), vốn cũng bật `MF_STUN` để cắt đòn. */
 export const MF_DAZED = 8192;
-export const MF_DISP_MASK = MF_SLOW | MF_POISON | MF_BURN | MF_DAZED;
-export const MF_MX_MASK = MF_REFLECT | MF_WEAK | MF_BURROW | MF_REAL | MF_SENSED | MF_FACE | MF_FACE_T;
 
 /** Client → server. */
 export const C = {
@@ -167,13 +160,6 @@ export function applyInvMsg(prev: readonly InvSlot[], m: InvMsg): InvSlot[] {
   while (out.length < INV_SIZE) out.push(null);
   for (const [i, it] of m.d ?? []) if (Number.isInteger(i) && i >= 0 && i < INV_SIZE) out[i] = it;
   return out;
-}
-
-export interface SkillMsg {
-  /** id skill. */
-  id: string;
-  /** id mục tiêu (quái) nếu cần. */
-  t?: string;
 }
 
 /** Trạng thái công pháp của riêng người chơi (server gửi khi đổi, tối đa vài lần mỗi giây). Chỉ để hiển thị. */
@@ -304,28 +290,11 @@ export interface ChatMsg {
 }
 
 /** Loại danh sách của truy vấn `list` của kênh GM. */
-export const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skill', 'method', 'set', 'art', 'place', 'scene', 'branch', 'level'] as const;
+const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skill', 'method', 'set', 'art', 'place', 'scene', 'branch', 'level'] as const;
 export type GmListKind = (typeof GM_LIST_KINDS)[number];
 
-/**
- * Yêu cầu của kênh GM (`C.GM`). `r` là mã yêu cầu do client đặt (số nguyên, trả lại nguyên trong `GmReply.r`).
- * - chạy lệnh: `{ r, a }`, `a` là các từ của lệnh KHÔNG có tiền tố `/gm` (ví dụ `['level', '20']`); tối đa `GM_MAX_ARGS` từ, mỗi từ `GM_MAX_ARG_LEN` ký tự;
- * - trạng thái: `{ r, q: 'state' }` → `d` là `GmState`;
- * - danh sách có lọc: `{ r, q: 'list', k, f?, n? }` → `d` là `GmListResult` (`f` lọc không dấu theo id/tên, `n` tối đa `GM_LIST_MAX`).
- */
-export type GmRequest =
-  | { r: number; a: string[] }
-  | { r: number; q: 'state' }
-  | { r: number; q: 'list'; k: GmListKind; f?: string; n?: number };
-
-export const GM_MAX_ARGS = 8;
-export const GM_MAX_ARG_LEN = 64;
-export const GM_LIST_MAX = 200;
-/** Khoảng cách tối thiểu giữa hai yêu cầu GM của một người (ms). */
-export const GM_MIN_GAP_MS = 40;
-
 /** Mã lỗi: `unknown` lệnh không có; `usage` thiếu/sai tham số; `bad` yêu cầu hỏng (kiểu/độ dài); `fail` lệnh hợp lệ nhưng không làm được (túi đầy, không đúng phòng…); `rate` quá nhanh. */
-export type GmErr = 'unknown' | 'usage' | 'bad' | 'fail' | 'rate';
+type GmErr = 'unknown' | 'usage' | 'bad' | 'fail' | 'rate';
 
 export interface GmReply {
   r: number;
@@ -339,7 +308,7 @@ export interface GmReply {
   st?: GmState;
 }
 
-export interface GmListItem {
+interface GmListItem {
   id: string;
   name: string;
   /** Ghi chú ngắn (loại, cấp, công pháp…). */
@@ -376,7 +345,7 @@ export interface GmState {
   spawned: { id: string; def: string; hp: number; mhp: number; phase: number; state: number }[];
 }
 
-export type HazardKind = 'lightning' | 'frost' | 'fire' | 'spirit';
+type HazardKind = 'lightning' | 'frost' | 'fire' | 'spirit';
 
 /**
  * Vùng báo trước. Không có `sh` = hình tròn tâm (x, z) bán kính r (client cũ vẫn vẽ được).
@@ -458,9 +427,7 @@ export interface TransferMsg {
   level?: string;
   options: Record<string, string>;
 }
-
-export const CHAT_MAX_LEN = 160;
-export const NAME_MIN = 2;
+const NAME_MIN = 2;
 export const NAME_MAX = 14;
 
 export function validName(name: unknown): name is string {

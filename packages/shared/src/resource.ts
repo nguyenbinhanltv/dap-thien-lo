@@ -1,8 +1,8 @@
 // Tài nguyên riêng của công pháp (VS-2a): Kiếm ý, Huyết khí, Đan hỏa. Hàm thuần dùng chung server (tính thật) và client (vẽ thanh).
 // Dữ liệu nằm ở packages/content/data/methods.json (`methods[].resource`, `skills[].res`).
 
-export type ResourceId = 'kiem_y' | 'huyet_khi' | 'dan_hoa' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc' | 'sat_y';
-export const RESOURCE_IDS: readonly ResourceId[] = [
+type ResourceId = 'kiem_y' | 'huyet_khi' | 'dan_hoa' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc' | 'sat_y';
+const RESOURCE_IDS: readonly ResourceId[] = [
   'kiem_y',
   'huyet_khi',
   'dan_hoa',
@@ -16,7 +16,7 @@ export const RESOURCE_IDS: readonly ResourceId[] = [
 ];
 
 /** Nguồn tích tài nguyên. Trường nào vắng thì nguồn đó không cho gì. */
-export interface ResourceGain {
+interface ResourceGain {
   /** Mỗi đòn thường (chiêu có `combo`) trúng đích. */
   basic?: number;
   /** Nhận đòn: mỗi 1% khí huyết tối đa bị mất cho chừng này điểm; mỗi đòn tối thiểu `takenMin`. */
@@ -106,20 +106,13 @@ export function resFromTaken(def: ResourceDef, dmg: number, mhp: number): number
   return Math.max(g.takenMin ?? 0, (dmg / mhp) * 100 * g.takenPct);
 }
 
-/** Điểm thu hồn khi một quái chết cách người chơi `dist` mét (0 = ngoài tầm hoặc tài nguyên không thu hồn). */
-export function resFromKill(def: ResourceDef, kind: 'mob' | 'elite' | 'boss', dist: number): number {
-  const k = def.gain.kill;
-  if (!k || !(dist <= k.r)) return 0;
-  return kind === 'boss' ? k.boss : kind === 'elite' ? k.elite : k.base;
-}
-
 /** Điểm tích khi hồi được `healed` khí huyết thật cho người có khí huyết tối đa `mhp`. */
 export function resFromHeal(def: ResourceDef, healed: number, mhp: number): number {
   if (!def.gain.healPct || !(healed > 0) || !(mhp > 0)) return 0;
   return (healed / mhp) * 100 * def.gain.healPct;
 }
 
-export interface ResSpend {
+interface ResSpend {
   /** Lượng còn lại sau khi xả. */
   left: number;
   /** Điểm đã xả. */

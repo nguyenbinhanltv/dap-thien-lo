@@ -1,7 +1,7 @@
 // Đường mòn vẽ trên bản đồ (minimap/bản đồ lớn): chỉ để hiển thị.
 
 /** Đường mòn tự động cho level không có `TRAILS` riêng: nối tâm các vùng liên tiếp theo cấp (đường đi tu luyện). */
-export function autoTrails(zones: { lvMin: number; poly: [number, number][] }[], hub?: [number, number]): [number, number][][] {
+function autoTrails(zones: { lvMin: number; poly: [number, number][] }[], hub?: [number, number]): [number, number][][] {
   // Có trạm trung tâm ngoài mọi vùng (Đoạn Mạch Cổ Cốc): đường mòn tỏa từ trạm tới tâm từng vùng.
   if (hub)
     return zones.map((z): [number, number][] => [

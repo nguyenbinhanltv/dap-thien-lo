@@ -44,7 +44,7 @@ export interface RefGear {
 }
 
 /** Hệ số chỉ số theo hướng tu (khởi điểm P2): Kiếm tu là mốc, Lâm Thồn đánh đổi công lấy nội tại. */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
+const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
   // Tuyệt Thức Kiếm Tu (Lâm Thồn): nội tại + Mai ấn đã cho thêm sát thương; mục tiêu DPS ≈ +5–8% so với Kiếm tu cùng cấp (cân 30/11).
   tuyet_thuc: { atk: 0.9, hp: 1.0, def: 1.0, reflect: 0 },
@@ -53,23 +53,21 @@ export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: numbe
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
 export const statBlockFromItems = (level: number, items: readonly GearItem[], km?: IdleMeridian): IdleStatBlock => statBlockFromItemsShared(ITEM_SYS, level, items, km);
 export type { GearItem, IdleMeridian };
-/** Tên cũ của `IdleMeridian` (client UI idle còn dùng). */
-export type RefMeridian = IdleMeridian;
 
 /** Bộ trang bị đồng đều: 8 ô cùng phẩm chất `q`, ilvl = cấp nhân vật, cùng cấp Đồ Phổ và cường hóa. */
-export const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
+const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.map((slot) => ({ slot, q: g.q, ilvl: level, bp: g.bpLevel ?? 1, plus: g.plus }));
 
-export function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
+function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
   return statBlockFromItems(level, uniformGear(level, gear), km);
 }
 
 /** Tuyệt Thức Kiếm Tu (Lâm Thồn): chuỗi đòn thường Tam Ảnh Kiếm (3 nhịp, nhịp 3 nặng) và nội tại Sát Ý Tụ Lôi (10 tầng → Thần Thức Quy Nhất xuyên 3). */
-export const TAM_ANH_KIEM: IdleBasicHit[] = [
+const TAM_ANH_KIEM: IdleBasicHit[] = [
   { power: 0.35, lock: 0.3, hitAt: 0.15 },
   { power: 0.35, lock: 0.3, hitAt: 0.15 },
   { power: 0.7, lock: 0.5, hitAt: 0.25 },
 ];
-export const SAT_Y_TU_LOI = { id: 'skl_sat_y_tu_loi', max: 10, power: 3, targets: 3 } as const;
+const SAT_Y_TU_LOI = { id: 'skl_sat_y_tu_loi', max: 10, power: 3, targets: 3 } as const;
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
@@ -94,7 +92,7 @@ export function idleSkillPool(pathId: string, level: number): Map<string, IdleSk
   return out;
 }
 
-export interface TacticOverride {
+interface TacticOverride {
   tactics: IdleTacticRule[];
   ult?: IdleBuild['ult'];
 }

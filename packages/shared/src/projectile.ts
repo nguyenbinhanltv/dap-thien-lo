@@ -9,10 +9,6 @@ import { PLAYER_RADIUS } from './movement';
 export const BOLT_HEIGHT = 1.1;
 /** Chiều cao thân người chơi dùng để phán định trúng theo trục đứng (mét, tính từ chân). */
 export const BOLT_BODY_H = 1.8;
-/** Tối đa số đạn đang bay trong một room; vượt thì quái không bắn thêm (chặn phình bộ nhớ/băng thông). */
-export const BOLT_MAX_LIVE = 64;
-/** Đạn sống tối đa (giây) dù dữ liệu ghi gì. */
-export const BOLT_MAX_LIFE = 4;
 
 /** Đạn được nâng tối đa chừng này mét theo độ cao mục tiêu lúc bắn (vùng nổ trúng người bay tới 8 m). */
 export const BOLT_MAX_LIFT = 6.5;
@@ -47,7 +43,7 @@ export function boltYaws(yaw: number, n: number, spread: number): number[] {
 }
 
 /** Tham số t ∈ [0, 1] của điểm trên đoạn AB gần (cx, cz) nhất (mặt phẳng ngang). */
-export function segParam(ax: number, az: number, bx: number, bz: number, cx: number, cz: number): number {
+function segParam(ax: number, az: number, bx: number, bz: number, cx: number, cz: number): number {
   const ux = bx - ax;
   const uz = bz - az;
   const L = ux * ux + uz * uz;

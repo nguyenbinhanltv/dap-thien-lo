@@ -5,7 +5,7 @@ import { at } from './arr';
 import { ELEMENTS, type Element } from './elements';
 import type { AffixRoll, AffixStat } from './itemtypes';
 
-export const GEM_TIERS = 3;
+const GEM_TIERS = 3;
 /** Số ngọc cùng cấp ghép thành một ngọc cấp trên. */
 export const GEM_MERGE_COUNT = 3;
 
@@ -17,7 +17,7 @@ export const GEM_STATS: Record<Element, { stat: AffixStat; v: readonly [number, 
   hoa: { stat: 'crit_dmg', v: [0.04, 0.07, 0.1] },
   tho: { stat: 'def_pct', v: [0.02, 0.035, 0.05] },
 };
-export const GEM_ELEM_DMG: readonly [number, number, number] = [0.01, 0.02, 0.03];
+const GEM_ELEM_DMG: readonly [number, number, number] = [0.01, 0.02, 0.03];
 
 export function gemId(elem: Element, tier: number): string {
   return `gem_${elem}_${tier}`;

@@ -16,7 +16,7 @@ export function bossPhaseAt(frac: number, phases: readonly MonsterPhase[] | unde
 }
 
 /** Bộ chiêu và hệ số nhịp của boss ở pha `ph`: lần lượt ghi đè pha 1..ph lên `def.ai`. */
-export interface PhaseRules {
+interface PhaseRules {
   ai: MonsterAi;
   cdMul: number;
   speedMul: number;

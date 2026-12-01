@@ -11,7 +11,7 @@ import type { StanceDef } from './stance';
  */
 export type EquipSlot = 'weapon' | 'robe' | 'bracer' | 'boots' | 'belt' | 'jade' | 'ring' | 'artifact' | 'head';
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade', 'ring', 'artifact', 'head'];
-export type ItemKind = 'material' | 'consumable' | EquipSlot;
+type ItemKind = 'material' | 'consumable' | EquipSlot;
 
 export interface StatBlock {
   atk?: number;
@@ -89,7 +89,7 @@ export interface EquipRollDef {
   set?: string;
 }
 
-export type MonsterLook = 'golem' | 'wisp' | 'road';
+type MonsterLook = 'golem' | 'wisp' | 'road';
 
 /** Cấp đòn (Chân Cảnh S1): nhẹ, vừa, nặng, chiêu cuối. Bảng hằng số ở `hittier.ts`. */
 export type HitTier = 'light' | 'medium' | 'heavy' | 'finisher';
@@ -150,7 +150,7 @@ export interface MonsterDef {
  * - `disc`: đĩa gương, `beams` tia dài `len` rộng `w` xoay `spin` độ/giây trong `dur` giây (báo `warn` giây đầu, chưa trúng); trúng mỗi 0,5 giây `mul` × công.
  * - `veil`: màn gương vùng `r` mét quanh boss trong `dur` giây: người trong vùng lúc dựng bị Tâm Ma Ảnh của chính mình đuổi; hồi `cd` giây.
  */
-export interface MonsterMirror {
+interface MonsterMirror {
   decoys?: { phase: number; mon: string; n: number; r: number; boom: { r: number; delay: number; mul: number } };
   echo?: { phase: number; r: number; delay: number; mul: number; cd: number };
   disc?: { phase: number; beams: number; len: number; w: number; dur: number; warn: number; spin: number; mul: number; cd: number };
@@ -166,7 +166,7 @@ export interface MonsterMirror {
  * - `rings`: `n` vòng đá bán kính `r` xoay quanh sàn (quỹ đạo `orbit`, `spin` độ/giây) trong `dur` giây, chạm trúng `mul` × công; sau đó tia **Phản hồi**
  *   (rộng `w`, dài `r`, báo `delay`): nếu cả đội đứng trong `gather` m thì sát thương gấp đôi.
  */
-export interface MonsterThan {
+interface MonsterThan {
   hands?: { phase: number; n: number; r: number; w: number; delay: number; turn: number; cd: number; mul: number };
   elem?: { phase: number; cd: number; r: number; delay: number; mul: number; cut: number; sealR: number; ring: number };
   clone?: { phase: number; mon: string; n: number; r: number; life: number; heal: number; weak: number; cd: number };
@@ -188,7 +188,7 @@ export interface MonsterThan {
  * Boss đang niệm chú (`ai.chant`) mà đứng trên một khe thì chú bị phản lại: boss mất thế `weak` giây và mất một tầng "cháy" (tổng `burn` tầng).
  * Hết tầng cháy: boss không chết vì sát thương (sàn 1 máu); chỉ gột hết tầng thì hạ qua đường giết chung (cùng tu vi, rơi đồ, nhiệm vụ).
  */
-export interface MonsterRift {
+interface MonsterRift {
   phase: number;
   veins: { x: number; z: number; r: number }[];
   burn: number;
@@ -202,7 +202,7 @@ export interface MonsterRift {
  *  - `bargain` (Ma Hậu, từ pha `phase`): mỗi lần niệm chú có thêm một bóng niệm chú ở phía đối diện sảnh (`mon`, cách tâm `sep` mét); chú xong mà bóng còn sống thì cả đội chịu `pen` × khí huyết tối đa (thay Tẫn ấn 5 tầng).
  *  - `night` (Ma Hậu, từ pha `phase`): sàn tối, chỉ vòng quanh các bia `steles` là sáng; ngoài vòng mất `press` × khí huyết tối đa mỗi giây. Boss dập luân phiên từng bia (báo `warn` s, mul, bia tắt `dur` s); bia trống quá `grace` s cũng tắt.
  */
-export interface MonsterKimDa {
+interface MonsterKimDa {
   mend?: { cd: number; r: number; pct: number };
   twin?: { mul: number };
   bargain?: { phase: number; mon: string; sep: number; pen: number };
@@ -219,7 +219,7 @@ export interface MonsterKimDa {
 }
 
 /** Đòn đôi: sau một đòn cận chiến, có xác suất đánh thêm một đòn nặng sau `delay` giây (né được nếu ra khỏi tầm). */
-export interface MonsterCombo {
+interface MonsterCombo {
   chance: number;
   delay: number;
   /** Hệ số sát thương của đòn thứ hai. */
@@ -231,7 +231,7 @@ export interface MonsterCombo {
  * bắn `n` viên đạn bay chậm (`speed` m/s, bán kính `r`) nhắm vào chỗ mục tiêu đang đứng lúc bắn; đạn bay
  * tối đa `range` × 1,6 mét. Né bằng cách bước ngang ra khỏi đường bay (`delay` bỏ qua với đạn).
  */
-export interface MonsterCaster {
+interface MonsterCaster {
   /** Tầm bắt đầu niệm (mét). */
   range: number;
   cast: number;
@@ -258,7 +258,7 @@ export interface MonsterCaster {
  * bán kính `r` quanh mình, nổ sau `delay` giây. Đoạn đầu (tỉ lệ `open`) có hộ chú; sau đó trúng chiêu ngắt
  * (`SkillDef.interrupt`) thì chú bị phá, boss choáng `stun` giây và nhận thêm sát thương (`INTERRUPT_VULN_MUL`).
  */
-export interface MonsterChant {
+interface MonsterChant {
   cd: number;
   cast: number;
   open: number;
@@ -278,7 +278,7 @@ export interface MonsterChant {
  * rồi mọi người đứng trong vòng (trừ người đang ngự kiếm/lơ lửng: kháng) bị server kéo về phía boss trong `dur` giây
  * tới cách tâm boss `stop` m. Kéo theo `planDash` nên không qua vách, không rơi khỏi đảo; vùng nổ của chú nổ sau khi kéo xong.
  */
-export interface MonsterPull {
+interface MonsterPull {
   range: number;
   delay: number;
   dur: number;
@@ -294,7 +294,7 @@ export interface MonsterPull {
  * lúc đó, kéo dài `dur` giây; mỗi `tick` giây ai đứng trong vệt chịu `mul` × sát thương của quái. Vệt là chuỗi vũng tròn bán kính
  * `r` đặt đều dọc vạch (server phán định, client chỉ vẽ).
  */
-export interface MonsterTrail {
+interface MonsterTrail {
   dur: number;
   tick: number;
   mul: number;
@@ -302,7 +302,7 @@ export interface MonsterTrail {
   kind: 'lightning' | 'frost' | 'fire' | 'spirit';
 }
 
-export interface MonsterDeathPool {
+interface MonsterDeathPool {
   r: number;
   delay: number;
   dur: number;
@@ -315,7 +315,7 @@ export interface MonsterDeathPool {
  * Boss đập vùng: mỗi `cd` giây thả một vùng tròn bán kính `r` dưới chân tối đa `max` người chơi trong 45 m,
  * nổ sau `delay` giây với hệ số `mul` theo `atk` của boss.
  */
-export interface MonsterSlam {
+interface MonsterSlam {
   cd: number;
   r: number;
   delay: number;
@@ -328,7 +328,7 @@ export interface MonsterSlam {
  * Boss chém một vùng quạt/chữ nhật từ chỗ mình về phía mục tiêu: mỗi `cd` giây (khi mục tiêu trong tầm `r`),
  * boss đứng yên khóa hướng, vùng báo trước hiện ngay và nổ sau `delay` giây. Né bằng cách ra khỏi vùng.
  */
-export interface MonsterSweep {
+interface MonsterSweep {
   cd: number;
   shape: 'rect' | 'cone';
   /** Chiều dài (chữ nhật) hoặc bán kính (quạt). */
@@ -384,12 +384,12 @@ export interface MonsterResist {
   counter: number;
 }
 
-export interface MonsterAnchor {
+interface MonsterAnchor {
   r: number;
   pct: number;
 }
 
-export type MonsterKind = 'lightning' | 'frost' | 'fire' | 'spirit';
+type MonsterKind = 'lightning' | 'frost' | 'fire' | 'spirit';
 
 /**
  * Đường thẳng: khi mục tiêu trong `range` mét, quái đứng yên khóa hướng, vạch chữ nhật dài `r` rộng `w` từ chỗ
@@ -582,7 +582,7 @@ export type SkillKind =
   | 'formation';
 
 /** Kiểu thi triển (K-2). `channel`/`charge` đã khai báo nhưng server chưa hỗ trợ (check chặn). */
-export type CastType = 'instant' | 'cast' | 'channel' | 'charge';
+type CastType = 'instant' | 'cast' | 'channel' | 'charge';
 
 /** Lướt (K-2): quãng, hướng (tới mục tiêu / theo hướng nhìn / ra sau). Server lập đường bằng stepMove, không xuyên vách. */
 export interface DashDef {
@@ -597,7 +597,7 @@ export interface DashDef {
 }
 
 /** Một đòn của chuỗi đánh thường: hệ số, lúc áp (giây từ lúc bấm), đòn đẩy lùi (chỉ hiển thị). */
-export interface ComboHit {
+interface ComboHit {
   power: number;
   /** Cấp đòn (bỏ trống: suy từ `power`, đòn `kb` tối thiểu vừa). */
   tier?: HitTier;
@@ -634,7 +634,7 @@ export interface ChainDef {
 }
 
 /** Cửa sổ hủy (giây từ lúc bấm): từ mốc đó, di chuyển / lướt được phép hủy phần thu về. Client dùng để cắt hình; server chỉ nhận lướt sau `dash`. */
-export interface CancelDef {
+interface CancelDef {
   move: number;
   dash: number;
 }
@@ -774,7 +774,7 @@ export interface SpawnDef {
   respawn: number;
 }
 
-export interface NodeSpawnDef {
+interface NodeSpawnDef {
   item: string;
   x: number;
   z: number;
@@ -844,7 +844,7 @@ export interface LevelDef {
 }
 
 /** Cổng dẫn từ bản đồ thế giới vào bí cảnh. */
-export interface PortalDef {
+interface PortalDef {
   x: number;
   z: number;
   /** Đứng trong bán kính này (m) mới dùng được. */
@@ -909,7 +909,7 @@ export interface WaveDef {
 }
 
 /** Thưởng khi dẹp xong phó bản, nhận một lần mỗi ngày và mỗi nhân vật (khóa idem `dungeon:<level>:<ngày>`). */
-export interface DungeonReward {
+interface DungeonReward {
   /** Phần trăm tu vi cần để lên tầng kế tiếp (15% theo thiết kế). */
   xpPct: number;
   /** [thấp, cao] linh thạch. */
@@ -920,10 +920,6 @@ export interface DungeonReward {
   /** Cấp để tính ilvl trang bị rơi. */
   level: number;
 }
-
-/** Bí cảnh theo dữ liệu (E1-B): điểm vào/ra, tâm trận, đợt quái, nơi về. */
-/** Level phòng tập GM. */
-export const PRACTICE_LEVEL = 'dien_vo_v2';
 
 export interface DungeonDef {
   spawn: { x: number; z: number };
@@ -1021,7 +1017,7 @@ export interface LevelAssets {
 }
 
 /** Đảo tiên cung nổi của Thiên Khuyết (toạ độ thế giới tuyệt đối; `y` là cao độ mặt trên). */
-export interface TkIsland {
+interface TkIsland {
   id: string;
   x: number;
   z: number;
@@ -1036,7 +1032,7 @@ export interface TkIsland {
  * Cảnh Thiên Khuyết (MAP-4, game/world/thienKhuyetSky.ts): đảo tiên cung đổ nát, bậc thang xoắn lên trời tới Cổng Tiên Vỡ,
  * tượng thần khổng lồ gãy đổ, cột ngọc vỡ, mảnh đá trời, trận pháp cổ trên quảng trường. Toạ độ thế giới tuyệt đối. Không va chạm.
  */
-export interface ThienKhuyetSky {
+interface ThienKhuyetSky {
   islands: TkIsland[];
   /** Bậc thang xoắn quanh quảng trường: tâm (cx, cz), bán kính đầu/cuối, số vòng, cao độ đầu/cuối, góc đầu (rad), bề ngang. */
   stair: { cx: number; cz: number; r0: number; r1: number; turns: number; y0: number; y1: number; a0: number; width: number };
@@ -1051,7 +1047,7 @@ export interface ThienKhuyetSky {
 }
 
 /** Loại công trình trên đảo nổi (script Blender chọn mảnh kit theo loại). */
-export type SkyIslandKind = 'kiem_dai' | 'dinh' | 'dinh_luc' | 'thap' | 'dien';
+type SkyIslandKind = 'kiem_dai' | 'dinh' | 'dinh_luc' | 'thap' | 'dien';
 
 export interface SkyIsland {
   id: string;
@@ -1069,12 +1065,12 @@ export interface SkyIsland {
 }
 
 /** Cầu mây nối hai đảo, hoặc nối sân tông môn (`sect`) với một đảo. */
-export interface SkyBridge {
+interface SkyBridge {
   from: string;
   to: string;
 }
 
-export interface LacKiemSky {
+interface LacKiemSky {
   islands: SkyIsland[];
   bridges: SkyBridge[];
   /** Cao độ tuyệt đối (m) nơi thác tan vào biển mây. */
@@ -1084,7 +1080,7 @@ export interface LacKiemSky {
 }
 
 /** Điểm phụ của nhiệm vụ (E2-H). Tên ở i18n `spot.<id>.name`. */
-export interface SpotDef {
+interface SpotDef {
   id: string;
   zone: string;
   x: number;
@@ -1092,7 +1088,7 @@ export interface SpotDef {
 }
 
 /** Người đồng hành của nhiệm vụ hộ tống: đi dọc `path` (x, z) với tốc độ `speed` m/s khi người nhận ở gần. */
-export interface EscortDef {
+interface EscortDef {
   id: string;
   /** Id NPC mượn model và tên (`npc.<npc>.name`); đứng ở đầu đường, không phải NPC thật. */
   npc: string;
@@ -1101,7 +1097,7 @@ export interface EscortDef {
 }
 
 /** Điểm đáng chú ý trong một vùng săn (M-5). */
-export interface PoiDef {
+interface PoiDef {
   id: string;
   zone: string;
   x: number;
@@ -1138,9 +1134,9 @@ export interface InvItem {
 }
 export type InvSlot = InvItem | null;
 /** Số ô mỗi trang túi (client chia trang). */
-export const INV_PAGE = 30;
+const INV_PAGE = 30;
 /** Số trang túi; mở sẵn hết, không có lệnh mở trang. */
-export const INV_PAGES = 4;
+const INV_PAGES = 4;
 export const INV_SIZE = INV_PAGE * INV_PAGES;
 
 export type Equipment = Partial<Record<EquipSlot, InvItem>>;

@@ -17,11 +17,6 @@ export const SKY_ALT = 30;
 /** Ngự không chậm hơn ngự kiếm 15%. */
 export const SKY_SPEED_MUL = 0.85;
 
-// --- Thuấn di (thay Lướt cơ bản của cả ba công pháp) ---
-export const BLINK_DIST = 12;
-/** Hồi chiêu (giây). */
-export const BLINK_CD = 14;
-
 
 /** Ngự không: Nguyên Anh trở lên. */
 export function skyFlightUnlocked(level: number): boolean {
@@ -37,8 +32,5 @@ export function inSkyBand(level: number, y: number, ground: number): boolean {
 export function blinkReplaces(level: number, dash: { pierce?: unknown; push?: unknown } | undefined): boolean {
   return level >= SOUL_UNLOCK_LEVEL && !!dash && !dash.pierce && !dash.push;
 }
-
-/** Trạng thái nguyên anh: 0 không, 1 thám thính (phím X), 2 vừa thoát ra khi tử vong. */
-export type SoulKind = 0 | 1 | 2;
 
 

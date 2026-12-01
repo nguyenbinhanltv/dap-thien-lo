@@ -1,49 +1,5 @@
-import {
-  clampTier,
-  pathOfKey,
-  ROOT_IDS,
-  registerMethodVoices,
-  pickedBranch,
-  skillGate,
-  isEquipSlot,
-  majorRealmOf,
-  registerTerrain,
-  registerCollision,
-  terrainOf,
-  SANDBOX_LEVEL,
-  dienVoV2Shapes,
-  resolveSkill,
-  type BranchPicks,
-  type JointDef,
-  type MarkDef,
-  type PathBasic,
-  type LabScene,
-  type PathDef,
-  type ResolvedSkill,
-  type TerrainDef,
-} from '@dtl/shared';
-import type {
-  ArtifactDef,
-  PillQualityCfg,
-  AppearanceData,
-  MethodDef,
-  SkillVariant,
-  ItemDef,
-  ForgeRecipe,
-  ItemSysData,
-  SetDef,
-  QualityDef,
-  SlotDef,
-  LevelAssets,
-  LevelDef,
-  MonsterDef,
-  PoseDef,
-  RealmDef,
-  OriginDef,
-  RootDef,
-  RecipeDef,
-  SkillDef,
-} from '@dtl/shared';
+import { clampTier, pathOfKey, ROOT_IDS, registerMethodVoices, pickedBranch, skillGate, isEquipSlot, registerTerrain, registerCollision, terrainOf, SANDBOX_LEVEL, dienVoV2Shapes, resolveSkill, type BranchPicks, type JointDef, type MarkDef, type PathBasic, type LabScene, type PathDef, type ResolvedSkill, type TerrainDef } from '@dtl/shared';
+import type { ArtifactDef, PillQualityCfg, AppearanceData, MethodDef, SkillVariant, ItemDef, ForgeRecipe, ItemSysData, SetDef, QualityDef, SlotDef, LevelAssets, LevelDef, MonsterDef, PoseDef, RealmDef, OriginDef, RootDef, RecipeDef, SkillDef } from '@dtl/shared';
 import './colliders'; // COL-1: đăng ký va chạm 3D theo level khi nạp content (client và server cùng dữ liệu)
 export { COLLIDER_LIB, INST_BY_LEVEL, propShapesOf } from './colliders';
 import itemsJson from '../data/items.json';
@@ -63,7 +19,6 @@ import sandboxTerrainJson from '../data/levels/sandbox.terrain.json';
 import dienVoV2Json from '../data/levels/dien_vo_v2.json';
 import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
 import glossaryJson from '../data/glossary.json';
-import itemSourcesJson from '../data/itemsources.json';
 import viJson from '../data/i18n/vi.json';
 import viUiJson from '../data/i18n/vi.ui.json';
 import poseKiemThuJson from '../data/poses/kiem_thu.json';
@@ -244,9 +199,6 @@ function index<T extends { id: string }>(list: T[]): Map<string, T> {
   return m;
 }
 
-/** Nguồn rơi (id vật phẩm → id quái), sinh từ loot.json, không có tỉ lệ (xem sources.ts). */
-export const ITEM_SOURCES = itemSourcesJson as Record<string, string[]>;
-
 export const ITEM = index(ITEMS);
 
 /** Bậc trang bị của món (thiếu = 1). */
@@ -330,11 +282,6 @@ export function realmName(level: number): string {
   return t('realm.' + level);
 }
 
-/** Tên đại cảnh giới kế tiếp (đích của độ kiếp) từ cấp `level`: Ngưng Khí → Trúc Cơ, Trúc Cơ → Kết Đan... Lấy từ bảng thuật ngữ. */
-export function nextMajorRealmName(level: number): string {
-  return GLOSSARY.realms[majorRealmOf(level) + 1] ?? '';
-}
-
 export function itemName(id: string, plus?: number): string {
   const n = t('item.' + id + '.name');
   if (!plus) return n;
@@ -354,7 +301,7 @@ const SWORD_MODEL_BY_RARITY = [
   'prop_kiem_tram_ta',
 ];
 /** Kiếm bậc mới (E2): Liệt Mạch (bậc 2) đã gắn vật phẩm `itm_liet_mach_kiem`; Kính Quang (bậc 3) và Tinh Khuyết (bậc 4) đã nhập model, chờ E3/E4 thêm vật phẩm. */
-export const SWORD_MODELS_TIER = [
+const SWORD_MODELS_TIER = [
   'prop_kiem_liet_mach',
   'prop_kiem_kinh_quang',
   'prop_kiem_tinh_khuyet',
@@ -420,12 +367,12 @@ export function stanceSkill(methodId: string | undefined): SkillDef | undefined 
 }
 
 /** Phím tắt hàng chiêu bậc cao: Shift + số (E2-G). */
-export const TIER_MIN_UNLOCK = 16;
+const TIER_MIN_UNLOCK = 16;
 /** Cấp mở thần thông ô 9 (Kết Đan sơ kỳ, E2-E). */
-export const THAN_THONG_UNLOCK = 20;
+const THAN_THONG_UNLOCK = 20;
 
 /** Cấp mở thần thông ô 10 (Hóa Thần sơ kỳ, E4-K). */
-export const THAN_THONG_10_UNLOCK = 28;
+const THAN_THONG_10_UNLOCK = 28;
 
 /** Thần thông ô 10 của công pháp (chiêu cấp 28): chỉ số `BAR_SIZE + 1` trong `Game.bar()`, phím `` ` `` (Backquote), ngay sau ô 9. */
 export function thanThong10Skill(methodId: string | undefined): SkillDef | undefined {
