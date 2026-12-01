@@ -320,7 +320,8 @@ export function checkStandard2(c: VfxCard, events: readonly TlEvent[], ult: bool
     e.push(`${at}: thiếu nhịp báo trước (không có sự kiện hình trước mốc trúng dù anticipationMs ${c.timing.anticipationMs})`);
   if (!vis.some((x) => Math.abs(rel(x)) <= 0.05))
     e.push(`${at}: thiếu điểm nhấn lúc trúng (không có sự kiện hình ở ±50 ms quanh mốc trúng)`);
-  if (!vis.some((x) => rel(x) >= 0.15)) e.push(`${at}: thiếu dư ba (không có sự kiện hình từ +150 ms trở đi)`);
+  // Dư ba = hình còn hiện sau +150 ms (bắt đầu từ đó, hoặc bắt đầu sớm hơn nhưng kéo dài qua mốc): bản shader-first (R-10) kéo dài một lớp thay vì thêm lớp muộn.
+  if (!vis.some((x) => rel(x) >= 0.15 || rel(x) + ((x as { dur?: number }).dur ?? 0) >= 0.15)) e.push(`${at}: thiếu dư ba (không có sự kiện hình từ +150 ms trở đi)`);
   const cap = ult ? 0.35 : 0.2;
   if (c.budget.screenCover > cap)
     e.push(`${at}: budget.screenCover ${c.budget.screenCover} > ${cap}${ult ? '' : ' (chỉ chiêu cuối được tới 0,35)'}`);

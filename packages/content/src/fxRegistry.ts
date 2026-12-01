@@ -1,7 +1,6 @@
 // Đăng ký timeline VFX (`data/fx/*.json`) cho chiêu, quái, Ngũ Suy, Huyền Kiếp, kiếp chương 6, hồn tu, cổ tu, trận.
 // Tách từ index.ts (Đợt E); index.ts `export *` lại nên đường import `@dtl/content` không đổi.
 import type { FxTimeline } from '@dtl/shared';
-import { FX_SH_TAMXA } from './fxRegistryShTamxa';
 
 import fxKiemKhiTramJson from '../data/fx/skl_kiem_khi_tram.json';
 import fxPhiKiemJson from '../data/fx/skl_phi_kiem.json';
@@ -394,25 +393,7 @@ import fx_skl_thai_co_quyen from '../data/fx/skl_thai_co_quyen.json';
 import fx_skl_tinh_bao from '../data/fx/skl_tinh_bao.json';
 import fx_skl_huyet_cu_ho from '../data/fx/skl_huyet_cu_ho.json';
 import fx_skl_co_than_nhat_kich from '../data/fx/skl_co_than_nhat_kich.json';
-import fx_skl_kim_chung_tran__sh from '../data/fx/skl_kim_chung_tran__sh.json';
-import fx_fx_mech_shield__sh from '../data/fx/fx_mech_shield__sh.json';
 import fx_skl_hoa_hinh from '../data/fx/skl_hoa_hinh.json';
-import fx_fx_basic_loi_tu__sh from '../data/fx/fx_basic_loi_tu__sh.json';
-import fx_skl_loi_hai__sh from '../data/fx/skl_loi_hai__sh.json';
-import fx_skl_loi_phat__sh from '../data/fx/skl_loi_phat__sh.json';
-import fx_skl_phich_lich__sh from '../data/fx/skl_phich_lich__sh.json';
-import fx_skl_cuu_tieu_thien_loi__sh from '../data/fx/skl_cuu_tieu_thien_loi__sh.json';
-import fx_skl_hoanh_kiem_pha_mach__sh from '../data/fx/skl_hoanh_kiem_pha_mach__sh.json';
-import fx_skl_phi_kiem_truy_hon__sh from '../data/fx/skl_phi_kiem_truy_hon__sh.json';
-import fx_skl_tram_son_dao__sh from '../data/fx/skl_tram_son_dao__sh.json';
-import fx_skl_bo_tran__sh from '../data/fx/skl_bo_tran__sh.json';
-import fx_skl_khon_tran__sh from '../data/fx/skl_khon_tran__sh.json';
-import fx_skl_mau_don_cam__sh from '../data/fx/skl_mau_don_cam__sh.json';
-import fx_skl_pha_diet_cam__sh from '../data/fx/skl_pha_diet_cam__sh.json';
-import fx_skl_phien_thien_an__sh from '../data/fx/skl_phien_thien_an__sh.json';
-import fx_skl_tran_son_an__sh from '../data/fx/skl_tran_son_an__sh.json';
-import fx_skl_kiem_khi_tram__sh from '../data/fx/skl_kiem_khi_tram__sh.json';
-import fx_skl_loi_an_kich__sh from '../data/fx/skl_loi_an_kich__sh.json';
 import fx_skl_thien_kiem_vu__aaa from '../data/fx/skl_thien_kiem_vu__aaa.json';
 import fx_skl_phich_lich__aaa from '../data/fx/skl_phich_lich__aaa.json';
 import fx_skl_phi_kiem_truy_hon__aaa from '../data/fx/skl_phi_kiem_truy_hon__aaa.json';
@@ -750,26 +731,8 @@ export const FX_TIMELINES = [
   fx_skl_tinh_bao,
   fx_skl_huyet_cu_ho,
   fx_skl_co_than_nhat_kich,
-  fx_skl_kim_chung_tran__sh,
-  fx_fx_mech_shield__sh,
   fx_skl_hoa_hinh,
   fx_skl_hinh_chan,
-  fx_fx_basic_loi_tu__sh,
-  fx_skl_loi_hai__sh,
-  fx_skl_loi_phat__sh,
-  fx_skl_phich_lich__sh,
-  fx_skl_cuu_tieu_thien_loi__sh,
-  fx_skl_hoanh_kiem_pha_mach__sh,
-  fx_skl_phi_kiem_truy_hon__sh,
-  fx_skl_tram_son_dao__sh,
-  fx_skl_bo_tran__sh,
-  fx_skl_khon_tran__sh,
-  fx_skl_mau_don_cam__sh,
-  fx_skl_pha_diet_cam__sh,
-  fx_skl_phien_thien_an__sh,
-  fx_skl_tran_son_an__sh,
-  fx_skl_kiem_khi_tram__sh,
-  fx_skl_loi_an_kich__sh,
   fx_skl_thien_kiem_vu__aaa,
   fx_skl_phich_lich__aaa,
   fx_skl_phi_kiem_truy_hon__aaa,
@@ -855,7 +818,6 @@ export const FX_TIMELINES = [
   fx_skl_loi_the,
   fx_skl_loi_lien,
   fx_skl_loi_giap,
-  ...FX_SH_TAMXA,
 ] as unknown as FxTimeline[];
 export const FX_TIMELINE = new Map(FX_TIMELINES.map((f) => [f.skill, f]));
 /** Dòng thời gian hiệu ứng của quái/tinh anh/boss (VFX-V5): `data/fx/mon_*.json`, khóa theo loại sự kiện (mon_hit, mon_strike, mon_boom_circle...). Màu theo ngũ hành lúc chạy. */

@@ -35,7 +35,7 @@ describe('VFX Đao tu', () => {
       expect(fxDrawCount(evs(id)), id).toBeLessThanOrEqual(12);
       expect(fxParticleCount(evs(id)), id).toBeLessThanOrEqual(1500);
       if (PILOT.has(id)) {
-        expect(meshes(id).filter((e) => e.shape === 'brush' || e.shape === 'brush_arc').length, id).toBeGreaterThanOrEqual(1);
+        expect(meshes(id).filter((e) => e.shape === 'brush' || e.shape === 'brush_arc' || String(e.shape).startsWith('sh_')).length, id).toBeGreaterThanOrEqual(1);
         continue;
       }
       const sprites = meshes(id).filter((e) => e.shape === 'sprite');

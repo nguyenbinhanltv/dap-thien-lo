@@ -36,7 +36,7 @@ interface Flags {
   fxq: string | null;
   /**
    * Bản VFX "AAA" (timeline `<id>__aaa`: tụ lực neo tay, khựng + khung va chạm, hình khối theo hướng tu, dư âm mực; làm mềm chạm sàn). MẶC ĐỊNH BẬT từ 01/12
-   * (người dùng duyệt); `?fxq=0` lùi về bản `__sh`/gốc (giữ một vòng), `?fxsh=0` (về sprite cũ) cũng tắt. `?fxq=aaa` cũ vẫn nhận (không đổi gì).
+   * (người dùng duyệt); `?fxq=0` lùi về bản chính (timeline shader-first `<id>`, giữ một vòng). `?fxq=aaa` cũ vẫn nhận (không đổi gì).
    */
   fxAaa: boolean;
   /** `?fxsoft=<hệ số>`: nhân khoảng làm mềm chạm sàn của VFX; 0 = tắt (để so ảnh bật/tắt); mặc định 1 khi bản AAA bật (`fxAaa`), 0 khi không. */
@@ -106,8 +106,6 @@ interface Flags {
   idleMock: boolean;
   /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): bật khi style = thuymac (các style khác giữ tô 2 bậc). */
   tmActor: boolean;
-  /** VFX shader-first (render/vfx/shaderFx.ts): chiêu có timeline `<id>__sh` dùng bản đó thay timeline sprite; MẶC ĐỊNH BẬT (từ 1/12), `?fxsh=0` lùi về sprite. */
-  fxsh: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -125,7 +123,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  fxsh: { scope: 'test', doc: '=0 lùi VFX shader-first về sprite (mặc định BẬT từ 1/12: chiêu có timeline `<id>__sh` dùng hình sinh bằng SDF + fbm trong TSL; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json luôn dùng sprite); render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
@@ -145,7 +142,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
   fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
   idlecam: { scope: 'diag', doc: '=top: sân khấu idle về khung camera cũ (nghiêng 0,6 rad, FOV 32°, không thấy dải núi xa); để so ảnh trước/sau' },
-  fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline __sh/gốc; docs/handbook/vfx-forge.md' },
+  fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline chính (shader-first); docs/handbook/vfx-forge.md' },
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
@@ -201,7 +198,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     sandbox: (q.get('game') ?? defaultGame ?? 'idle') !== 'idle',
     idleMock: q.get('idle') === 'mock',
     tmActor: style === 'thuymac',
-    fxsh: q.get('fxsh') !== '0',
     style,
     thuymac: style === 'thuymac',
     painted: style === 'thuymac',
@@ -224,8 +220,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     vfxWarm: !off(q.get('vfxwarm')),
     aura: !off(q.get('aura')),
     fxq: q.get('fxq'),
-    fxAaa: q.get('fxq') !== '0' && q.get('fxsh') !== '0',
-    fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' && q.get('fxsh') !== '0' ? 1 : 0,
+    fxAaa: q.get('fxq') !== '0',
+    fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' ? 1 : 0,
     idleCamTop: q.get('idlecam') === 'top',
     propLod0: q.get('proplod0') === null ? 0.7 : Math.max(0.1, Number(q.get('proplod0')) || 1),
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),

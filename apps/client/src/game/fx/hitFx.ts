@@ -79,8 +79,8 @@ export class HitFx {
   ) {}
 
   private ok(key: string, v: HitPoint, gap: number, mine: boolean, force: boolean): FxTimeline | undefined {
-    // VFX shader-first (mặc định bật, `?fxsh=0` lùi): dùng bản `<key>__sh` nếu có; chiêu giữ sprite không có bản này.
-    const tl = (FLAGS.fxAaa ? FX_TIMELINE.get(key + '__aaa') : undefined) ?? (FLAGS.fxsh ? FX_TIMELINE.get(key + '__sh') : undefined) ?? FX_TIMELINE.get(key);
+    // Bản AAA (`<key>__aaa`) nếu bật, không thì bản chính (đã là shader-first từ R-10; chiêu trong fxsh-keep-sprite.json giữ sprite).
+    const tl = (FLAGS.fxAaa ? FX_TIMELINE.get(key + '__aaa') : undefined) ?? FX_TIMELINE.get(key);
     if (!tl) return undefined;
     if (force) return tl;
     if (this.lab) return undefined;

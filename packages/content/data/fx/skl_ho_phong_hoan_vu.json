@@ -1,23 +1,19 @@
 {
   "skill": "skl_ho_phong_hoan_vu",
-  "replaces": [
-    "hophong"
-  ],
   "events": [
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": -0.4,
-      "dur": 1.2,
-      "at": "target",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.6,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.8,
+      "alpha": 0.96,
       "tier": 0,
-      "seed": 1000,
-      "sprite": "tm_brush_4",
+      "seed": 4000,
+      "t": -0.4,
+      "dur": 1.2,
+      "at": "target",
       "offset": [
         0,
         0.6,
@@ -28,23 +24,22 @@
         0,
         0
       ],
-      "scale": 2.2,
-      "scaleTo": 3
+      "scale": 1.58,
+      "scaleTo": 2.16
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": -0.30000000000000004,
-      "dur": 1.2,
-      "at": "target",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.6,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.8,
+      "alpha": 0.96,
       "tier": 0,
-      "seed": 1001,
-      "sprite": "tm_brush_5",
+      "seed": 4002,
+      "t": -0.30000000000000004,
+      "dur": 1.2,
+      "at": "target",
       "offset": [
         0,
         1.5,
@@ -55,23 +50,22 @@
         120,
         0
       ],
-      "scale": 2.7,
-      "scaleTo": 3.6
+      "scale": 1.94,
+      "scaleTo": 2.59
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": -0.2,
-      "dur": 1.2,
-      "at": "target",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.6,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.8,
+      "alpha": 0.96,
       "tier": 0,
-      "seed": 1002,
-      "sprite": "tm_brush_4",
+      "seed": 4004,
+      "t": -0.2,
+      "dur": 1.2,
+      "at": "target",
       "offset": [
         0,
         2.4,
@@ -82,8 +76,8 @@
         240,
         0
       ],
-      "scale": 3.2,
-      "scaleTo": 4.2
+      "scale": 2.3,
+      "scaleTo": 3.02
     },
     {
       "type": "mesh",
@@ -279,7 +273,31 @@
       "tone": "accent",
       "grav": 1.5,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_shield",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 4006,
+      "billboard": true,
+      "at": "self",
+      "offset": [
+        0,
+        1.2,
+        0
+      ],
+      "t": 0.02,
+      "dur": 1.1,
+      "scale": 1.9
     }
   ],
-  "palette": "tuyet_thuc_quyet"
+  "palette": "tuyet_thuc_quyet",
+  "replaces": [
+    "hophong"
+  ]
 }

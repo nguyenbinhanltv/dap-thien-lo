@@ -4,6 +4,9 @@
 // (vòng `sh_ring`, trận đồ `sh_array`, khiên `sh_shield`, cung quét `sh_arc`, tia `sh_bolt`). GIỮ sprite Codex cho loang lớn/nứt/giấy xé/hiện thân/hình vẽ tay riêng của hướng
 // (dan_*, hon_*, loi_*, tm_bloom/tm_tear/tm_cleft/tm_crack*/tm_poly/tm_splat) — bản shader thuần mất chất vẽ tay (bài học pilot -368). Chạy lại an toàn.
 // Dùng: node tools/vfx-forge/shader-tamxa.mjs [id...]   (không đối số = mọi chiêu trong bảng); kèm ghi `packages/content/src/fxRegistryShTamxa.ts`.
+// ĐÃ HOÀN THÀNH (R-10, 01/12): `<id>__sh` đã đổi thành bản chính; script này chuyển sprite → shader từ bản sprite cũ (không còn) nên KHÔNG chạy lại được. Giữ để tra cứu công thức.
+console.error('script đã hoàn thành ở R-10; bản chính đã là bản shader-first. Xem lịch sử git để chạy lại.');
+process.exit(1);
 import fs from 'node:fs';
 
 const DIR = 'packages/content/data/fx';

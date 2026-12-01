@@ -11,7 +11,7 @@ import { skipLegacyFx, LEGACY_FX_SKIP } from '../fx/skillFx';
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 
 const isTm = (e: { type: string; shape?: string; sprite?: string }): boolean =>
-  e.type === 'mesh' && (e.shape === 'brush' || e.shape === 'brush_arc' || /^tm_/.test(e.sprite ?? ''));
+  e.type === 'mesh' && (e.shape === 'brush' || e.shape === 'brush_arc' || /^sh_/.test(e.shape ?? '') || /^tm_/.test(e.sprite ?? ''));
 
 /** Chiêu còn timeline cũ / chưa có timeline: hạ dần về rỗng khi VFX làm xong (không được THÊM chiêu mới vào đây). */
 const KNOWN_GAPS = new Set<string>([]);
@@ -70,13 +70,14 @@ describe('phủ VFX Thủy Mặc cho game idle', () => {
     }
     expect(skipLegacyFx('skl_phi_kiem', true)).toBe(false);
   });
-  it('fxsh mặc định bật: mỗi chiêu Pháp Lệnh có bản `__sh` hoặc nằm trong danh sách giữ-sprite có lý do (và chiêu giữ-sprite không có bản `__sh`)', () => {
+  it('bản chính là shader-first (có mesh `sh_*`): mỗi chiêu Pháp Lệnh dùng shader hoặc nằm trong danh sách giữ-sprite có lý do (và chiêu giữ-sprite không có mesh `sh_*`)', () => {
+    const isShader = (id: string) => (FX_TIMELINE.get(id)?.events ?? []).some((e) => e.type === 'mesh' && typeof e.shape === 'string' && e.shape.startsWith('sh_'));
     const keep = JSON.parse(readFileSync(`${ROOT}tools/vfx-forge/fxsh-keep-sprite.json`, 'utf8')) as Record<string, string>;
     for (const [id, why] of Object.entries(keep)) {
       expect(why.trim().length, `${id} cần lý do`).toBeGreaterThan(5);
-      expect(FX_TIMELINE.has(id + '__sh'), `${id} giữ sprite nhưng có bản __sh`).toBe(false);
+      expect(isShader(id), `${id} giữ sprite nhưng bản chính có mesh sh_*`).toBe(false);
     }
-    const lacking = idleSkills().filter((id) => !FX_TIMELINE.has(id + '__sh') && !(id in keep));
+    const lacking = idleSkills().filter((id) => !isShader(id) && !(id in keep));
     expect(lacking).toEqual([]);
   });
 });

@@ -292,6 +292,32 @@
       "tone": "accent",
       "grav": 1.5,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.75,
+      "tier": 0,
+      "seed": 4000,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        0
+      ],
+      "at": "target",
+      "t": 0.02,
+      "dur": 1.5,
+      "scale": 2.4
     }
   ],
   "palette": "dan_hon_kinh"

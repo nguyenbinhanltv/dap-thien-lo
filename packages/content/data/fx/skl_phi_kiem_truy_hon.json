@@ -1,8 +1,5 @@
 {
   "skill": "skl_phi_kiem_truy_hon",
-  "replaces": [
-    "kanh"
-  ],
   "events": [
     {
       "type": "soundAt",
@@ -135,18 +132,17 @@
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.16,
-      "dur": 0.5,
-      "at": "target",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.2,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.7,
+      "alpha": 0.84,
       "tier": 1,
-      "seed": 1002,
-      "sprite": "tm_brush_4",
+      "seed": 3000,
+      "t": 0.16,
+      "dur": 0.5,
+      "at": "target",
       "offset": [
         0,
         0.9,
@@ -157,7 +153,7 @@
         160,
         0
       ],
-      "scale": 4
+      "scale": 2.88
     },
     {
       "type": "mesh",
@@ -355,5 +351,8 @@
         }
       }
     ]
-  }
+  },
+  "replaces": [
+    "kanh"
+  ]
 }

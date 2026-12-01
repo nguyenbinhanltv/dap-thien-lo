@@ -1,8 +1,5 @@
 {
   "skill": "skl_tram_son_dao",
-  "replaces": [
-    "tramson"
-  ],
   "events": [
     {
       "type": "soundAt",
@@ -111,18 +108,17 @@
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": -0.25,
-      "dur": 0.5,
-      "at": "target",
+      "shape": "sh_arc",
       "sweep": 0.45,
       "erodeFrom": 0.55,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.8,
+      "alpha": 0.96,
       "tier": 0,
-      "seed": 1000,
-      "sprite": "tm_brush_4",
+      "seed": 3000,
+      "t": -0.25,
+      "dur": 0.5,
+      "at": "target",
       "offset": [
         0,
         1.4,
@@ -133,8 +129,8 @@
         0,
         0
       ],
-      "scale": 10,
-      "scaleTo": 11.5
+      "scale": 7.2,
+      "scaleTo": 8.28
     },
     {
       "type": "mesh",
@@ -405,5 +401,8 @@
       "tier": 1
     }
   ],
-  "palette": "liet_nhan_dao_kinh"
+  "palette": "liet_nhan_dao_kinh",
+  "replaces": [
+    "tramson"
+  ]
 }
