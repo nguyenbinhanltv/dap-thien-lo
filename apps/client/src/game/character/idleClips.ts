@@ -104,7 +104,8 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
         const sid = skillId ?? cue.skillId;
         const own = sid ? KT_BY_SKILL[sid] : undefined;
         if (!own && cue.kind === 'dash') return once(KT_DODGE.clip, 'idle_combat', KT_DODGE.fallback);
-        if (own) return once(own.clip, 'idle_combat', own.fallback);
+        // chiêu lướt có clip riêng vẫn lùi về clip `dodge` của Tripo khi model không có bộ kt (nữ, Lâm Thồn, `?animx=0`): trước PR này chúng đi nhánh dash → kt_dodge/dodge
+        if (own) return once(own.clip, 'idle_combat', own.fallback ?? (cue.kind === 'dash' ? KT_DODGE.fallback : undefined));
       }
       if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
       return once((SKILL_BY_KIND[school] ?? SKILL_BY_KIND.kiem_tu!)[cue.kind] ?? SKILL_FALLBACK);

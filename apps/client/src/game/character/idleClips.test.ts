@@ -51,6 +51,12 @@ describe('idleClips', () => {
       expect(idleClipTiming(clip, 'm', 0.4).lead, clip).toBeGreaterThan(0);
       expect(idleClipSeconds(clip, 'm'), clip).toBeGreaterThan(0.5);
     }
+    // chiêu lướt (kind dash) có clip riêng LUÔN có fallback `dodge` (model không thuộc bộ kt phát clip Tripo thay vì đứng yên)
+    for (const skill of ['skl_nghich_kiem_chuyen_phong', 'skl_kiem_anh_bo']) {
+      const plan = idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu', skill);
+      expect(plan.clip, skill).toMatch(/^pose_kt_/);
+      expect(plan.fallback, skill).toBe('dodge');
+    }
     // dash không có clip riêng vẫn là né; thể tu giữ ánh xạ cũ
     expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu', 'skl_la').clip).toBe('pose_kt_dodge');
     expect(idleClipFor({ t: 'skill', kind: 'aoe' }, 'the_tu', 'skl_thien_kiem_vu').clip).toBe('cast_aoe');
