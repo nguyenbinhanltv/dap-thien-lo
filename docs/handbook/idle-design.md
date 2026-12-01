@@ -8,7 +8,7 @@ Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nh�
 
 | # | Quyết định |
 | --- | --- |
-| Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình, Tủ ngoại trang; gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
+| Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình (giới tính; Tủ ngoại trang đã gỡ 01/12); gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
 | Q2 | Cảnh giới (cấp 1–47) là trục chính; đột phá qua Ải Chủ "Đột Phá" |
 | Q3 | Trận mô phỏng **hai dải** trừu tượng (không vị trí 2D/3D); 3D chỉ để trình bày |
 | Q4 | P2 chỉ có **Kiếm tu + Thể tu**; P5 mở 9 hướng; **từ 01/12 chỉ còn Kiếm tu + Lâm Thồn** (mục 6.2) |

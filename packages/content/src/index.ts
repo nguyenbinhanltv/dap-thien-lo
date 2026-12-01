@@ -107,7 +107,6 @@ import equipQualitiesJson from '../data/equipment/qualities.json';
 import equipTemplatesJson from '../data/equipment/templates.json';
 import equipAffixesJson from '../data/equipment/affixes.json';
 import equipSetsJson from '../data/equipment/sets.json';
-import outfitsJson from '../data/equipment/outfits.json';
 import equipSetItemsJson from '../data/equipment/setItems.json';
 import forgeJson from '../data/equipment/forge.json';
 
@@ -248,9 +247,8 @@ export const ROOT = index(ORIGINS);
 export const ORIGIN = ROOT;
 export const ARTIFACT = index(ARTIFACTS);
 
-/** Ngoại hình người chơi: giới tính, màu áo (quyết định 6.4b). */
+/** Ngoại hình người chơi: chỉ giới tính. */
 export const APPEARANCE = appearanceJson as AppearanceData;
-export const DYE = index(APPEARANCE.dyes);
 
 /** Bảng trang bị 8 ô: ô, phẩm, dòng phụ (truyền vào các hàm roll/tính chỉ số của `@dtl/shared`). */
 export const ITEM_SYS: ItemSysData = {
@@ -265,8 +263,6 @@ export const SETS = equipSetsJson as unknown as SetDef[];
 export const SET = index(SETS);
 
 /** Hành trình theo chương (U2-4): màn "Bản đồ chương". */
-/** Bộ trang bị có trang phục riêng: id bộ → tên trang phục. Từ N-7 hình là model v3 nguyên khối (`V3_OWN_SETS` ở client); áo mô-đun `<mảnh>_nam|nu` đã gỡ. */
-export const OUTFITS = Object.fromEntries(Object.entries(outfitsJson).filter(([k]) => k !== '$comment')) as Record<string, string[]>;
 export const FORGE = forgeJson as ForgeRecipe[];
 
 /** Vật phẩm dùng để cường hóa trang bị. */
@@ -346,15 +342,6 @@ export const SWORD_FINAL: Record<string, string> = {
   prop_kiem_tinh_khuyet: 'prop_kiem_tinh_khuyet_cuoi',
   prop_kiem_kinh_quang: 'prop_kiem_kinh_quang_cuoi',
 };
-/** Vỏ kiếm đeo lưng khi mặc áo bộ mô-đun: dùng chung tạm cho mọi kiếm chưa có vỏ riêng. */
-export const SCABBARD_DEFAULT = 'prop_vo_kiem_liet_mach';
-/** Vỏ riêng theo model kiếm (cả dạng gốc và dạng cuối dùng chung một vỏ); kiếm không có tên ở đây dùng `SCABBARD_DEFAULT`. */
-export const SCABBARD_OF: Record<string, string> = {
-  prop_kiem_tinh_khuyet: 'prop_vo_kiem_tinh_khuyet',
-  prop_kiem_tinh_khuyet_cuoi: 'prop_vo_kiem_tinh_khuyet',
-  prop_kiem_kinh_quang: 'prop_vo_kiem_kinh_quang',
-  prop_kiem_kinh_quang_cuoi: 'prop_vo_kiem_kinh_quang',
-};
 /** Màu hào quang cường hóa theo model kiếm (ưu tiên hơn màu của bộ): Tinh Khuyết là tím sao, Kính Quang là lam băng, không phải xanh ngọc của kiếm thấp. */
 export const SWORD_GLOW_TINT: Record<string, string> = {
   prop_kiem_tinh_khuyet: '#9B84F2',
@@ -362,9 +349,6 @@ export const SWORD_GLOW_TINT: Record<string, string> = {
   prop_kiem_kinh_quang: '#8FD8F0',
   prop_kiem_kinh_quang_cuoi: '#8FD8F0',
 };
-export function scabbardOf(swordModel?: string): string {
-  return (swordModel && SCABBARD_OF[swordModel]) || SCABBARD_DEFAULT;
-}
 export const SWORD_MODELS = [...new Set([SWORD_MODEL_DEFAULT, ...SWORD_MODEL_BY_RARITY, ...SWORD_MODELS_TIER])];
 
 /** Asset model 3D của kiếm đang cầm: `model` của món nếu có, không thì theo phẩm; id không phải vũ khí → kiếm mặc định. */

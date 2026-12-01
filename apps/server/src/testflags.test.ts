@@ -328,7 +328,6 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
       expect(char.equip[slot]?.inst?.q, slot).toBe(4);
     }
     expect(char.equip.artifact).toBeTruthy();
-    expect(p.s.sk).toBe('set_liet_mach');
     expect(char.level).toBeGreaterThanOrEqual(16);
     ledgerBalanced(char);
   });
@@ -359,23 +358,6 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
         expect(new Set(plan.pieces.map((x) => x.slot)).size).toBe(plan.pieces.length);
       }
     }
-  });
-
-  it('outfit list / mặc bộ / off, bộ chưa có vật phẩm bị báo', () => {
-    const { p, char, run } = join(true);
-    const list = run('outfit list');
-    expect(list).toContain('set_liet_mach');
-    expect(list).toContain('set_tinh_khuyet');
-    expect(run('outfit set_tinh_khuyet')).toContain('Đã mặc');
-    expect(p.s.sk).toBe('set_tinh_khuyet');
-    expect(run('outfit khong_co')).toContain('khong_co');
-    expect(run('outfit set_liet_mach f')).toContain('Đã mặc');
-    expect(p.s.sk).toBe('set_liet_mach');
-    expect(p.s.g).toBe('f');
-    ledgerBalanced(char);
-    run('outfit off');
-    expect(char.equip.robe).toBeUndefined();
-    ledgerBalanced(char);
   });
 
   it('weapon list / lấy kiếm +N / id lạ', () => {

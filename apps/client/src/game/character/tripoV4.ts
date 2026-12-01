@@ -3,26 +3,24 @@
 //  - clip nền (đứng, thủ thế, đi, chạy, nhảy, bay, thiền, trúng đòn, chết, lướt) lấy từ clip Tripo;
 //  - ba đòn thường của kiếm tu (`phi_kiem`, `_2`, `_3`) dùng clip Tripo `attack`/`attack_2`/`attack_3` đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt` của dữ liệu chiêu;
 //  - chiêu khác (kể cả giọng công pháp khác) vẫn là pose IK của K-5 (xương Tripo đã có trong bảng tên của `IkRig`);
-//  - trang phục/nhuộm v3 chưa áp: một bộ y phục theo texture gốc.
+//  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { APPEARANCE, DYE, SWORD_MODEL_DEFAULT } from '@dtl/content';
 import type { PoseDef } from '@dtl/shared';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
-import { adoptGltfMaterials, cloneWorldMaterial, rimLight, toonBands } from '../../render/materials/world';
+import { adoptGltfMaterials, rimLight, toonBands } from '../../render/materials/world';
 import { markVfxMask } from '../../render/post';
 import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { IkRig, maskClip } from './ikpose';
 import { libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
-import { type PlayerLook, PlayerSkins, SkinnedPlayer } from './playerSkins';
-import { applyV4Dye, v4MainDye } from './v4Dye';
+import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
 import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
-import { type SwordSocketDef, partExtras } from './sword';
-import { SWORD_METALNESS, SWORD_ROUGHNESS, SWORD_TINT, type BladeMount, type OldSwordSpan, type SwordTemplate, swordTemplateOf } from './swordModel';
+import { type SwordSocketDef } from './sword';
+import { type BladeMount, type OldSwordSpan, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
 import type { CharState, ClipMap } from './states';
 import type { CharacterView } from './view';
 import CLIP_INFO from './tripoV4Clips.json';
@@ -32,49 +30,6 @@ const log = logger('models');
 /** Khóa người chơi v4: nam, nữ, và `lt` = Lâm Thồn (hướng Tuyệt Thức Kiếm Tu; model + thư viện clip riêng, không có bộ trang phục). */
 export type V4Key = 'm' | 'f' | 'lt';
 export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon' } as const;
-/**
- * Bộ trang bị (id trong sets.json) -> tên bộ v4. Model của bộ = `chr_v4_<tên>_<nam|nu>` (thả `chr_v4_<tên>_<nam|nu>/tripo/rig_v02.glb` rồi chạy pipeline `chr-v4`).
- * `de_tu` là model gốc `V4_MODELS` (không đổi tên asset). Bộ KHÔNG có trong bảng, hoặc có trong bảng nhưng asset chưa có trong manifest, dùng áo gốc (de_tu).
- * Không mặc bộ nào = de_tu.
- */
-export const V4_OWN_SETS: Readonly<Record<string, string>> = {
-  set_de_tu: 'de_tu',
-  set_huyen_giap: 'huyen_giap',
-  set_dan_tam: 'dan_tam',
-  set_kinh_quang: 'kinh_quang',
-  set_liet_mach: 'liet_mach',
-  set_tinh_khuyet: 'tinh_khuyet',
-  set_co_thanh: 'co_thanh',
-  set_dia_giap: 'dia_long',
-  set_van_kinh: 'van_kinh',
-  set_luu_ly: 'luu_ly',
-  set_phuc_mach: 'phuc_mach',
-  set_than_tang: 'than_tang',
-};
-/** Bộ khởi đầu: model gốc; chỉ bộ này nhuộm được (một kênh áo). */
-export const V4_BASE_SET = 'de_tu';
-export const V4_SET_NAMES: readonly string[] = [...new Set(Object.values(V4_OWN_SETS))];
-
-/** Tên asset model v4 theo giới và bộ (chưa kiểm có trong manifest). */
-export function v4AssetOf(g: V4Key, set?: string): string {
-  if (g === 'lt') return V4_MODELS.lt;
-  const stem = set ? V4_OWN_SETS[set] : V4_BASE_SET;
-  if (!stem || stem === V4_BASE_SET) return V4_MODELS[g];
-  return `chr_v4_${stem}_${g === 'f' ? 'nu' : 'nam'}`;
-}
-
-/** Asset v4 dùng thật cho (giới, bộ): asset của bộ nếu `has` báo có, không thì áo gốc. */
-export function v4ResolveAsset(g: V4Key, set: string | undefined, has: (id: string) => boolean | undefined): string {
-  const id = v4AssetOf(g, set);
-  return id === V4_MODELS[g] || has(id) ? id : V4_MODELS[g];
-}
-
-/** Bộ đang mặc có model v4 đúng bộ chưa (không mặc bộ = de_tu = có). Tủ đồ dùng để hiện ghi chú "đang dựng". */
-export function v4HasSetModel(set: string | undefined, has: (id: string) => boolean | undefined): boolean {
-  if (!set) return true;
-  return v4ResolveAsset('m', set, has) !== V4_MODELS.m || V4_OWN_SETS[set] === V4_BASE_SET;
-}
-
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
 export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt' } as const;
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
@@ -328,20 +283,12 @@ class TripoV4Player extends SkinnedPlayer {
  */
 export class TripoV4Players {
   private tpl = new Map<string, Template | 'loading' | 'failed'>();
-  private dyed = new Map<string, THREE.MeshStandardNodeMaterial>();
-  private swords = new Map<string, SwordTemplate | 'loading' | 'failed'>();
   private disposed = false;
 
   constructor(private cache: AssetCache = assets) {}
 
   private static gOf(g: string): V4Key {
     return g === 'f' ? 'f' : g === 'lt' ? 'lt' : 'm';
-  }
-
-  /** Asset model dùng thật cho (giới, bộ): bộ chưa có model hoặc model nạp lỗi -> áo gốc. */
-  assetOf(g: V4Key, set?: string): string {
-    const id = v4ResolveAsset(g, set, (a) => this.cache.has(a));
-    return this.tpl.get(id) === 'failed' ? V4_MODELS[g] : id;
   }
 
   private get(g: V4Key, id: string): Template | null {
@@ -372,29 +319,9 @@ export class TripoV4Players {
     return null;
   }
 
-  private sword(id: string): SwordTemplate | null {
-    const cur = this.swords.get(id);
-    if (cur) return typeof cur === 'string' ? null : cur;
-    this.swords.set(id, 'loading');
-    this.cache.acquire(id, { priority: 20 }).then(
-      (h) => {
-        const tpl = this.disposed ? null : swordTemplateOf(h.scene, partExtras(h.scene), () => h.release());
-        if (!tpl) {
-          h.release();
-          this.swords.set(id, 'failed');
-          return;
-        }
-        for (const m of adoptGltfMaterials(h.scene)) {
-          m.metalness = SWORD_METALNESS;
-          m.roughness = SWORD_ROUGHNESS;
-          const tint = SWORD_TINT[id];
-          if (tint) m.color.setRGB(tint[0], tint[1], tint[2]);
-        }
-        this.swords.set(id, tpl);
-      },
-      () => this.swords.set(id, 'failed'),
-    );
-    return null;
+  /** Kiếm thủ tục (jian), dựng ngay, một mẫu cho mọi kiểu kiếm (model GLB đã bỏ). */
+  private sword(_id?: string): SwordTemplate {
+    return proceduralSwordTemplate();
   }
 
   /** Model gốc của giới này nạp lỗi (cả đường lùi cũng hỏng) -> bên ngoài rơi về v3. */
@@ -402,43 +329,21 @@ export class TripoV4Players {
     return this.tpl.get(V4_MODELS[TripoV4Players.gOf(g)]) === 'failed';
   }
 
-  pending(g: string, w?: string, set?: string): boolean {
+  pending(g: string, _w?: string): boolean {
     const k = TripoV4Players.gOf(g);
-    this.get(k, this.assetOf(k, set));
-    this.sword(w ?? SWORD_MODEL_DEFAULT);
-    return this.tpl.get(this.assetOf(k, set)) === 'loading' || this.swords.get(w ?? SWORD_MODEL_DEFAULT) === 'loading';
+    this.get(k, V4_MODELS[k]);
+    return this.tpl.get(V4_MODELS[k]) === 'loading';
   }
 
-  /** Vật liệu nhuộm `hex` của vật liệu mẫu `src` (bản sao riêng, dùng chung giữa mọi người cùng màu). */
-  private dyedMaterial(id: string, src: THREE.MeshStandardNodeMaterial, idx: number, hex: string): THREE.MeshStandardNodeMaterial {
-    const key = `${id}/${idx}/${hex.toLowerCase()}`;
-    let m = this.dyed.get(key);
-    if (!m) {
-      m = applyV4Dye(cloneWorldMaterial(src), hex);
-      if (FLAGS.da) markVfxMask(m);
-      this.dyed.set(key, m);
-    }
-    return m;
-  }
-
-  create(g: string, w?: string, set?: string, dyeHex?: string | null): CharacterView | null {
+  create(g: string, w?: string): CharacterView | null {
     const k = TripoV4Players.gOf(g);
-    const id = this.assetOf(k, set);
+    const id = V4_MODELS[k];
     const t = this.get(k, id);
     if (!t) return null;
     const scene = cloneSkinned(t.handle.scene);
-    // Chỉ model khởi đầu nhuộm được (một kênh áo, mặt nạ theo màu texel); bộ khác giữ màu gốc.
-    if (dyeHex && id === V4_MODELS[k])
-      scene.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-        const idx = t.mat.indexOf(mesh.material as THREE.MeshStandardNodeMaterial);
-        if (idx >= 0) mesh.material = this.dyedMaterial(id, t.mat[idx]!, idx, dyeHex);
-      });
     const worldH = V4_HEIGHT[k];
     const scale = worldH / t.height;
-    const swordId = this.swords.get(w ?? SWORD_MODEL_DEFAULT) && typeof this.swords.get(w ?? SWORD_MODEL_DEFAULT) === 'object' ? (w ?? SWORD_MODEL_DEFAULT) : SWORD_MODEL_DEFAULT;
-    const st = this.sword(swordId);
+    const st = this.sword(w);
     let blade: BladeMount | null = null;
     if (st && t.sword) {
       // Kiếm có độ dài mét thật; thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu về V4_BLADE_LEN / scale. `bladeScale` kẹp k ≥ 0,75: thu sẵn
@@ -477,39 +382,35 @@ export class TripoV4Players {
 
   dispose(): void {
     this.disposed = true;
-    for (const m of this.dyed.values()) m.dispose();
-    this.dyed.clear();
     for (const t of this.tpl.values()) {
       if (typeof t === 'string') continue;
       t.handle.release();
       t.lib.release();
     }
     this.tpl.clear();
-    for (const s of this.swords.values()) if (typeof s === 'object') s.release();
-    this.swords.clear();
   }
 }
 
 /**
- * `PlayerSkins` cho người chơi (kể cả mình) dựng bằng model Tripo; NPC, bóng tâm ma, Nguyên Anh giữ đường cũ. Trong lúc nạp asset hiện model khối
- * (như đường v3) và `pending` báo để EntityManager dựng lại khi xong. Asset v4 lỗi thì rơi về model Mixamo cũ (`PlayerSkins`).
+ * Dựng người chơi (kể cả mình) bằng model Tripo, nạp lười. Trong lúc nạp asset hiện model khối và `pending` báo để EntityManager dựng lại khi xong;
+ * asset v4 lỗi thì giữ model khối (không còn đường lùi sang model Mixamo cũ, 01/12).
  */
-export class PlayerSkinsV4 extends PlayerSkins {
-  private v4 = new TripoV4Players();
+export class PlayerSkinsV4 {
+  private v4: TripoV4Players;
 
-  override pending(look: PlayerLook): boolean {
-    return this.v4.failed(look.g) ? super.pending(look) : this.v4.pending(look.g, look.w, look.set);
+  constructor(cache: AssetCache = assets) {
+    this.v4 = new TripoV4Players(cache);
   }
 
-  override create(look: PlayerLook): CharacterView {
-    if (this.v4.failed(look.g)) return super.create(look);
-    // Nhuộm một kênh áo (de_tu): tủ ngoại trang `tint.hex` hoặc màu đạo bào lúc tạo nhân vật.
-    const dye = v4MainDye(look, DYE, APPEARANCE.defaultDye);
-    return this.v4.create(look.g, look.w, look.set, dye) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
+  pending(look: PlayerLook): boolean {
+    return this.v4.pending(look.g, look.w);
   }
 
-  override dispose(): void {
+  create(look: PlayerLook): CharacterView {
+    return this.v4.create(look.g, look.w) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
+  }
+
+  dispose(): void {
     this.v4.dispose();
-    super.dispose();
   }
 }

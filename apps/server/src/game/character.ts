@@ -1,58 +1,14 @@
 import { randomInt } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import {
-  type Appearance,
-  appearanceFromDb,
-  bottleneckBlocked,
-  BOTTLENECK_LEVELS,
-  isPeakLevel,
-  initialBottleneck,
-  isRootId,
-  levelAfterBottleneck,
-  ROOT_IDS,
-  type RootId,
-  buffMag,
-  STAT_CAPS,
-  type CharView,
-  computePlayerStats,
-  COSMETIC_SLOTS,
-  EQUIP_SLOTS,
-  WEAR_SLOTS,
-  type Equipment,
-  type InvItem,
-  type InvSlot,
-  INV_SIZE,
-  type ItemInst,
-  type EquippedEntry,
-  parseInst,
-  type PlayerStats,
-  type Quality,
-  QUALITY_COUNT,
-  rollItemInstance,
-  seededRng,
-  isEquipSlot,
-  wearableBy,
-  MAX_ENHANCE,
-  MAX_LEVEL,
-  playerBaseStats,
-  xpNeed,
-  TELE_FREE,
-  TELE_PAD,
-  sanitizePicks,
-  type BranchPicks,
-} from '@dtl/shared';
+import { type Appearance, appearanceFromDb, defaultAppearance, bottleneckBlocked, BOTTLENECK_LEVELS, isPeakLevel, initialBottleneck, isRootId, levelAfterBottleneck, ROOT_IDS, type RootId, buffMag, STAT_CAPS, type CharView, computePlayerStats, EQUIP_SLOTS, type Equipment, type InvItem, type InvSlot, INV_SIZE, type ItemInst, type EquippedEntry, parseInst, type PlayerStats, type Quality, QUALITY_COUNT, rollItemInstance, seededRng, isEquipSlot, MAX_ENHANCE, MAX_LEVEL, playerBaseStats, xpNeed, TELE_FREE, TELE_PAD, sanitizePicks, type BranchPicks } from '@dtl/shared';
 import { APPEARANCE, ITEM, ITEM_SYS, METHOD, ROOT, SETS } from '@dtl/content';
-import { branches, characters, db, items, ledger, rootForName, sqlite, wardrobe } from '../db';
+import { branches, characters, db, items, ledger, rootForName, sqlite } from '../db';
 import { methodDefMul, methodOf, sanitizeMethodMeta, type MethodMeta } from './method';
 import { type ArtifactMeta, bondedHpPassive, passiveValue, sanitizeArtifactMeta } from './artifact';
 import { log } from '../log';
 
-import {
-  daoOf,
-  daoOrigin,
-  originAtTier,
-} from '@dtl/shared';
-import { at, emptyLook, isWardrobeKind, outfitLookFromDb, outfitLookToDb, type OutfitLook } from '@dtl/shared';
+import { daoOf, daoOrigin, originAtTier } from '@dtl/shared';
+import { at } from '@dtl/shared';
 interface CharMeta extends MethodMeta, ArtifactMeta {
   /** Đạo (TN-3): nguồn Bản Nguyên chọn từ Vấn Đỉnh (một lần). Đọc qua `daoOf` (đã làm sạch). */
   dao?: string;
@@ -71,8 +27,6 @@ interface CharMeta extends MethodMeta, ArtifactMeta {
 }
 
 /** Bản nháp thay đổi túi đồ/tiền. Chỉ thành thật khi commit trong một transaction. */
-const DYE_IDS: ReadonlySet<string> = new Set(APPEARANCE.dyes.map((d) => d.id));
-
 export class InvDraft {
   inv: InvSlot[];
   equip: Equipment;
@@ -84,7 +38,6 @@ export class InvDraft {
   /** Linh căn mới (đổi ở NPC); ghi cùng transaction với phí linh thạch. */
   root: RootId | '' = '';
   /** Lựa chọn tủ ngoại trang mới (đã kiểm ở `WardrobeSystem`); ghi cùng transaction với dòng ledger `noop`. */
-  look: OutfitLook | null = null;
   /** Nhánh công pháp (VS-2d): chọn mới và công pháp cần reset; ghi cùng transaction với phí linh thạch/dòng ledger. */
   branchSet: { method: string; tier: number; branch: string }[] = [];
   branchClear: string[] = [];
@@ -92,8 +45,7 @@ export class InvDraft {
   constructor(c: Character) {
     this.inv = c.inv.map((s) => (s ? { ...s } : null));
     this.equip = {};
-    // Cả ô ngoại hình (skin): bản nháp ghi đè toàn bộ cột `equip`, bỏ sót là mất món đang mặc.
-    for (const k of WEAR_SLOTS) {
+    for (const k of EQUIP_SLOTS) {
       const e = c.equip[k];
       if (e) this.equip[k] = { ...e };
     }
@@ -273,14 +225,9 @@ export class Character {
   equip: Equipment = {};
   meta: CharMeta = {};
   /** Ngoại hình đã kiểm (server quyết định; client chỉ gửi lựa chọn lúc tạo nhân vật). */
-  appearance: Appearance = { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye };
-  /** Tủ ngoại trang (P4): id món đã mở khóa (bảng `wardrobe`) và lựa chọn đang áp dụng (cột `look`). Chỉ để hiển thị, không đổi chỉ số. */
-  wardrobe = new Set<string>();
+  appearance: Appearance = defaultAppearance(APPEARANCE);
   /** Nhánh công pháp đã chọn (VS-2d, bảng `branches`): id công pháp → mốc → id nhánh. Chỉ đổi qua `tx`. */
   branches: Record<string, BranchPicks> = {};
-  look: OutfitLook = emptyLook();
-  /** Cần gửi lại `S.WARDROBE` cho chủ. */
-  wardrobeDirty = true;
 
   /** Linh căn ngũ hành (`RootId`), gán lúc tạo nhân vật hoặc migration; đổi ở NPC (tx). */
   root: RootId = 'kim';
@@ -332,7 +279,7 @@ export class Character {
         y: 0,
         z: 2088,
         room: '',
-        appearance: JSON.stringify(appearance ?? { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye }),
+        appearance: JSON.stringify(appearance ?? defaultAppearance(APPEARANCE)),
         // Người chơi chọn thì theo, không thì thiên ý (ngẫu nhiên thật, server quyết).
         root: root ?? ROOT_IDS[randomInt(ROOT_IDS.length)],
         updatedAt: Date.now(),
@@ -358,7 +305,7 @@ export class Character {
     c.y = row.y;
     c.z = row.z;
     c.room = row.room;
-    c.appearance = appearanceFromDb(APPEARANCE, row.appearance, row.name);
+    c.appearance = appearanceFromDb(APPEARANCE, row.appearance);
     c.root = isRootId(row.root) ? row.root : rootForName(row.name);
     c.bk = row.bk === 0 || BOTTLENECK_LEVELS.includes(row.bk) ? row.bk : initialBottleneck(row.level);
     c.tele = parseTele(row.tele);
@@ -369,16 +316,12 @@ export class Character {
       const clean = sanitizePicks(METHOD.get(mid), picks);
       if (Object.keys(clean).length) c.branches[mid] = clean;
     }
-    for (const r of db.select({ itemId: wardrobe.itemId }).from(wardrobe).where(eq(wardrobe.charId, id)).all()) {
-      if (isWardrobeKind(ITEM.get(r.itemId)?.kind)) c.wardrobe.add(r.itemId);
-    }
-    c.look = outfitLookFromDb(row.look, c.appearance.g, (i) => ITEM.get(i), c.wardrobe, DYE_IDS);
     // Món nằm sai chỗ trong cột `equip` (DB hỏng/sửa tay): `stray` trả về túi, `dropped` (mẫu không còn) ghi sổ cái -1.
     let misplaced: { stray: InvItem[]; dropped: string[] } = { stray: [], dropped: [] };
     let rawEquip: Equipment | null = null;
     try {
       rawEquip = JSON.parse(row.equip) as Equipment;
-      const clean = sanitizeEquip(rawEquip, c.appearance.g);
+      const clean = sanitizeEquip(rawEquip);
       c.equip = clean.equip;
       misplaced = clean;
       c.meta = JSON.parse(row.meta) as CharMeta;
@@ -567,8 +510,6 @@ export class Character {
       return false;
     }
     const ts = Date.now();
-    // Mở khóa tủ ngoại trang: tính từ bản nháp và ghi TRONG cùng transaction (không có cửa sổ "đã vào túi nhưng chưa vào tủ").
-    const unlock = this.newWardrobeIds(d);
     try {
       db.transaction((tx) => {
         const rows: (typeof ledger.$inferInsert)[] = [];
@@ -601,7 +542,6 @@ export class Character {
               .run();
           }
         }
-        for (const id of unlock) tx.insert(wardrobe).values({ charId: this.id, itemId: id, at: ts }).onConflictDoNothing().run();
         // Nhánh công pháp: reset trước rồi mới ghi lựa chọn mới (cùng transaction với ledger ở trên).
         for (const m of d.branchClear) {
           tx.delete(branches)
@@ -620,7 +560,6 @@ export class Character {
             ...(idleGold ? {} : { gold: d.gold }),
             equip: JSON.stringify(d.equip),
             ...(d.root ? { root: d.root } : {}),
-            ...(d.look ? { look: outfitLookToDb(d.look) } : {}),
           })
           .where(eq(characters.id, this.id))
           .run();
@@ -638,9 +577,6 @@ export class Character {
     // Chỉ sau khi commit thành công mới đổi bộ nhớ và báo cho chủ.
     for (const m of d.branchClear) delete this.branches[m];
     for (const b of d.branchSet) (this.branches[b.method] ??= {})[b.tier] = b.branch;
-    for (const id of unlock) this.wardrobe.add(id);
-    if (d.look) this.look = d.look;
-    if (unlock.length || d.look) this.wardrobeDirty = true;
     this.inv = d.inv;
     this.equip = d.equip;
     this.gold = d.gold;
@@ -651,17 +587,6 @@ export class Character {
     this.invDirty = true;
     this.charDirty = true;
     return true;
-  }
-
-  /** Món có hình trên người đang ở túi/trang bị của bản nháp mà chưa có trong tủ. */
-  private newWardrobeIds(d: InvDraft): string[] {
-    const out = new Set<string>();
-    const see = (id: string | undefined) => {
-      if (id && !this.wardrobe.has(id) && isWardrobeKind(ITEM.get(id)?.kind)) out.add(id);
-    };
-    for (const s of d.inv) see(s?.id);
-    for (const k of WEAR_SLOTS) see(d.equip[k]?.id);
-    return [...out];
   }
 
   /** Trần cấp của nhân vật (`MAX_LEVEL`). */
@@ -726,7 +651,7 @@ export class Character {
 
   equipCount(id: string): number {
     let n = 0;
-    for (const k of WEAR_SLOTS) if (this.equip[k]?.id === id) n++;
+    for (const k of EQUIP_SLOTS) if (this.equip[k]?.id === id) n++;
     return n;
   }
 }
@@ -747,10 +672,10 @@ function parseStoredInst(itemId: string, raw: string | null): ItemInst | null {
 
 /**
  * Đọc JSON trang bị: chỉ giữ ô hợp lệ, mẫu còn tồn tại, `inst` đã qua kiểm. Món không được ở ô đó không bị lặng lẽ xóa:
- * `stray` = món còn mẫu nhưng sai lớp ô (skin nằm ở ô có chỉ số, hoặc món không phải skin nằm ở ô skin) để trả về túi;
+ * `stray` = món còn mẫu nhưng không phải trang bị (nằm ở ô trang bị) để trả về túi;
  * `dropped` = id món mà mẫu không còn tồn tại, để ghi sổ cái.
  */
-function sanitizeEquip(raw: unknown, gender: string): { equip: Equipment; stray: InvItem[]; dropped: string[] } {
+function sanitizeEquip(raw: unknown): { equip: Equipment; stray: InvItem[]; dropped: string[] } {
   const out: Equipment = {};
   const stray: InvItem[] = [];
   const dropped: string[] = [];
@@ -764,7 +689,7 @@ function sanitizeEquip(raw: unknown, gender: string): { equip: Equipment; stray:
       dropped.push(e.id);
       continue;
     }
-    // Skin ở ô có chỉ số: không bao giờ hợp lệ (ô đó sẽ vào tính chỉ số, nâng cấp): trả về túi.
+    // Món không phải trang bị ở ô có chỉ số: không bao giờ hợp lệ (ô đó sẽ vào tính chỉ số, nâng cấp): trả về túi.
     if (!isEquipSlot(kind)) {
       log.warn('[load] món không phải trang bị nằm ở ô có chỉ số, trả về túi:', e.id, 'ở', k);
       stray.push({ id: e.id, n: 1 });
@@ -777,28 +702,6 @@ function sanitizeEquip(raw: unknown, gender: string): { equip: Equipment; stray:
     if (inst) it.inst = inst;
     else if (e.inst) log.warn('[load] inst trang bị bị bác, về chỉ số mẫu:', e.id, k);
     out[k] = it;
-  }
-  // Ô ngoại hình: chỉ giữ món còn tồn tại và đúng loại; không có plus/inst (skin không có chỉ số).
-  for (const k of COSMETIC_SLOTS) {
-    const e = (raw as Record<string, InvItem | undefined>)[k];
-    if (!e || typeof e.id !== 'string') continue;
-    const def = ITEM.get(e.id);
-    // Đúng loại nhưng sai giới (vd. nhân vật nam còn mặc skin chỉ cho nữ từ trước khi có giới hạn, hoặc đổi giới tính): cũng trả về túi.
-    if (def?.kind === k && wearableBy(def, gender)) out[k] = { id: e.id, n: 1 };
-    else if (def) {
-      // Món khác loại hoặc sai giới nằm ở ô skin: trả về túi, giữ cấp cường hóa và dòng đã roll nếu là trang bị.
-      log.warn('[load] món không hợp lệ ở ô ngoại hình (sai loại hoặc sai giới), trả về túi:', e.id);
-      const it: InvItem = { id: e.id, n: 1 };
-      if (isEquipSlot(def.kind)) {
-        if (e.plus && e.plus > 0) it.plus = Math.min(e.plus | 0, MAX_ENHANCE);
-        const inst = e.inst ? parseInst(ITEM_SYS, def.kind, e.inst) : null;
-        if (inst) it.inst = inst;
-      }
-      stray.push(it);
-    } else {
-      log.warn('[load] bỏ món ở ô ngoại hình có mẫu không còn tồn tại:', e.id);
-      dropped.push(e.id);
-    }
   }
   return { equip: out, stray, dropped };
 }

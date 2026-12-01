@@ -6,10 +6,9 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
-import { cutinSetKeyOf } from './animFx';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
-import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, V4_OWN_SETS, basicAttackClip, clipsOf, templateOf, v4AssetOf, v4HasSetModel, v4ResolveAsset, warpClip } from './tripoV4';
+import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -31,35 +30,6 @@ describe('tripoV4 mặc định', () => {
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
     expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.lt, V4_LIBS.lt]);
-  });
-});
-
-describe('tripoV4 model theo bộ', () => {
-  const only = (...ids: string[]) => (id: string) => ids.includes(id);
-  it('khóa cut-in theo bộ khớp bảng bộ v4 (cùng id bộ riêng)', () => {
-    for (const [set, key] of Object.entries(V4_OWN_SETS)) expect(cutinSetKeyOf(set), set).toBe(key);
-    expect(cutinSetKeyOf()).toBe('de_tu');
-    expect(cutinSetKeyOf('set_han_giao')).toBe('lac_kiem');
-    expect(cutinSetKeyOf('set_la_hoac_chua_co')).toBe('lac_kiem');
-  });
-  it('không bộ / de_tu = model gốc; bộ khác = chr_v4_<bộ>_<nam|nu>', () => {
-    expect(v4AssetOf('m')).toBe(V4_MODELS.m);
-    expect(v4AssetOf('f', 'set_de_tu')).toBe(V4_MODELS.f);
-    expect(v4AssetOf('m', 'set_huyen_giap')).toBe('chr_v4_huyen_giap_nam');
-    expect(v4AssetOf('f', 'set_dia_giap')).toBe('chr_v4_dia_long_nu');
-    expect(v4AssetOf('m', 'set_la_hoac_chua_co')).toBe(V4_MODELS.m);
-  });
-  it('bộ chưa có asset trong manifest dùng áo gốc; có thì dùng asset của bộ', () => {
-    expect(v4ResolveAsset('m', 'set_huyen_giap', only())).toBe(V4_MODELS.m);
-    expect(v4ResolveAsset('m', 'set_huyen_giap', () => undefined)).toBe(V4_MODELS.m);
-    expect(v4ResolveAsset('m', 'set_huyen_giap', only('chr_v4_huyen_giap_nam'))).toBe('chr_v4_huyen_giap_nam');
-  });
-  it('ghi chú tủ đồ "đang dựng" chỉ khi bộ đang mặc chưa có model v4', () => {
-    expect(v4HasSetModel(undefined, only())).toBe(true);
-    expect(v4HasSetModel('set_de_tu', only())).toBe(true);
-    expect(v4HasSetModel('set_huyen_giap', only())).toBe(false);
-    expect(v4HasSetModel('set_lac_kiem', only())).toBe(false);
-    expect(v4HasSetModel('set_huyen_giap', only('chr_v4_huyen_giap_nam'))).toBe(true);
   });
 });
 
@@ -125,33 +95,10 @@ describe.skipIf(!have)('tripoV4 asset', () => {
   });
 });
 
-describe.skipIf(!have)('tripoV4 sáu bộ trang phục rig Mixamo (30/11)', () => {
-  for (const set of ['huyen_giap', 'dan_tam', 'kinh_quang'])
-    for (const g of ['m', 'f'] as const) {
-      it(`${set}/${g}: dựng mẫu, gắn kiếm, thư viện clip chạy được trên xương`, async () => {
-        const id = v4AssetOf(g, `set_${set}`);
-        expect(MANIFEST.assets[id], id).toBeTruthy();
-        const [h, lib] = await Promise.all([cache.acquire(id), cache.acquire(V4_LIBS[g])]);
-        const t = templateOf(h, lib, g);
-        expect(t.sword).toBeTruthy();
-        const scene = cloneSkinned(h.scene);
-        const names = new Set<string>();
-        scene.traverse((o) => names.add(o.name));
-        const skinned = [] as THREE.SkinnedMesh[];
-        scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skinned.push(o as THREE.SkinnedMesh));
-        expect(skinned.length).toBeGreaterThan(0);
-        for (const sm of skinned) expect(sm.skeleton.bones.length).toBe(78);
-        // mọi track của clip có xương tương ứng trong model (clip áp được, không treo vào xương thiếu)
-        for (const c of lib.animations) for (const tr of c.tracks) expect(names.has(tr.name.split('.')[0]!), `${c.name}:${tr.name}`).toBe(true);
-      });
-    }
-});
-
 describe('Lâm Thồn (khóa lt)', () => {
-  it('asset, thư viện clip và chiều cao riêng; bộ trang phục không áp', () => {
+  it('asset, thư viện clip và chiều cao riêng', () => {
     expect(V4_MODELS.lt).toBe('chr_lam_thon');
     expect(V4_LIBS.lt).toBe('anim_tripo_lt');
-    expect(v4AssetOf('lt', 'set_dan_tam')).toBe('chr_lam_thon');
     expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['idle', 'idle_combat', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
     expect(clipsOf('lt').ult_co_chi!.duration).toBeGreaterThan(2);
   });

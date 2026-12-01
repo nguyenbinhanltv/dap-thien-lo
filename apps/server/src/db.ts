@@ -3,24 +3,12 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import {
-  DISPLAY_SLOTS,
-  initialBottleneck,
-  INV_SIZE,
-  isDisplaySlot,
-  isEquipSlot,
-  isRootId,
-  isWearSlot,
-  ELEM_ROOT_IDS,
-  TRUC_CO_LEVEL,
-  HOA_THAN_LEVEL,
-  xpNeed,
-  at,
-} from '@dtl/shared';
+import { initialBottleneck, INV_SIZE, isEquipSlot, isRootId, ELEM_ROOT_IDS, TRUC_CO_LEVEL, HOA_THAN_LEVEL, xpNeed, at } from '@dtl/shared';
 import { ITEM } from '@dtl/content';
 import { config } from './config';
 import { log } from './log';
 import { backupBeforeKiemTuOnly, migrateKiemTuOnly } from './idledb/kiemtuOnly';
+import { backupBeforeOneOutfit, migrateOneOutfit } from './idledb/oneOutfit';
 
 export const accounts = sqliteTable('accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -50,10 +38,8 @@ export const characters = sqliteTable('characters', {
   equip: text('equip').notNull().default('{}'),
   quests: text('quests').notNull().default('{"active":{},"done":[]}'),
   meta: text('meta').notNull().default('{}'),
-  /** Ngoại hình JSON `{"g":"m","dye":"attire_sect"}` (quyết định 6.4b); '' = nhân vật cũ, màu theo tên. */
+  /** Ngoại hình JSON `{"g":"m"}`; '' = mặc định. */
   appearance: text('appearance').notNull().default(''),
-  /** Tủ ngoại trang (P4): JSON `OutfitLook` (ghi đè hiển thị theo ô + nhuộm 3 kênh); rỗng = không dùng. */
-  look: text('look').notNull().default(''),
   /** Linh căn ngũ hành (`RootId`); '' chỉ tồn tại tới lần migration/nạp đầu, sau đó luôn có. */
   root: text('root').notNull().default(''),
   /** Bình cảnh đã vượt cao nhất: 0, 5, 10 hoặc 15 (Phase 3-7). */
@@ -99,16 +85,6 @@ export const items = sqliteTable(
 );
 
 /** Tủ ngoại trang (P4): món đã mở khóa theo nhân vật, vĩnh viễn (bán/phân giải món vẫn còn). Chỉ ghi trong `Character.tx`. */
-export const wardrobe = sqliteTable(
-  'wardrobe',
-  {
-    charId: integer('char_id').notNull(),
-    itemId: text('item_id').notNull(),
-    at: integer('at').notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.charId, t.itemId] })],
-);
-
 /**
  * Nhánh công pháp đã chọn (VS-2d): mỗi nhân vật, mỗi công pháp, mỗi mốc cảnh giới một dòng. Chỉ ghi trong `Character.tx`
  * (có khóa chống trùng và dòng ledger). Đổi công pháp không xóa: quay lại công pháp cũ thì nhánh cũ còn.
@@ -285,7 +261,6 @@ CREATE TABLE IF NOT EXISTS characters (
   quests TEXT NOT NULL DEFAULT '{"active":{},"done":[]}',
   meta TEXT NOT NULL DEFAULT '{}',
   appearance TEXT NOT NULL DEFAULT '',
-  look TEXT NOT NULL DEFAULT '',
   root TEXT NOT NULL DEFAULT '',
   bk INTEGER NOT NULL DEFAULT 0,
   tele TEXT NOT NULL DEFAULT '',
@@ -300,12 +275,6 @@ CREATE TABLE IF NOT EXISTS items (
   inst TEXT,
   locked INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (char_id, slot)
-);
-CREATE TABLE IF NOT EXISTS wardrobe (
-  char_id INTEGER NOT NULL,
-  item_id TEXT NOT NULL,
-  at INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (char_id, item_id)
 );
 CREATE TABLE IF NOT EXISTS branches (
   char_id INTEGER NOT NULL,
@@ -464,7 +433,6 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['characters', 'root', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'bk', 'INTEGER NOT NULL DEFAULT 0'],
   ['characters', 'tele', "TEXT NOT NULL DEFAULT ''"],
-  ['characters', 'look', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'path', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'method', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'kinh_mach', "TEXT NOT NULL DEFAULT '{}'"],
@@ -481,8 +449,9 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['pvp_rating', 'refresh_n', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
-/** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 10;
+/** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (đã gỡ ở 11); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
+export const DATA_VERSION = 11;
+// 11 = 01/12 chỉ 1 trang phục: bỏ bảng `wardrobe`, cột `characters.look`, dye/hair trong `appearance`, vật phẩm Skin (`idledb/oneOutfit.ts`, có sao lưu trước, ledger âm idempotent).
 // 10 = 01/12 chỉ giữ Kiếm tu + Lâm Thồn: nhân vật ở 8 hướng đã gỡ ép về kiem_tu (`idledb/kiemtuOnly.ts`, có sao lưu trước, ledger `noop` idempotent).
 // 9 = P7-5: sect_week/sect_hit/sect_try/day_boss (Tông Môn Ải Chủ, Nhật Ải Chủ); chỉ thêm bảng, không đổi dữ liệu cũ.
 // 8 = idle (P4-DB): bảng materials/blueprints/stage_progress/boss_clears/idle_tower/forge_jobs/idle_report/pvp_*/idle_meta và cột idle của
@@ -514,7 +483,7 @@ function migrateEquipSlots(sqlite: Database.Database): void {
         changed = true;
         continue;
       }
-      if (isWearSlot(k)) {
+      if (isEquipSlot(k)) {
         out[k] = it;
         continue;
       }
@@ -601,33 +570,6 @@ function migrateTrucCoXp(sqlite: Database.Database): void {
   }
 }
 
-/**
- * Tủ ngoại trang (P4): điền `wardrobe` từ mọi món có hình trên người đang nằm ở túi hoặc trang bị của từng nhân vật.
- * Không tạo/mất vật phẩm hay tiền nên không ghi ledger. Idempotent (INSERT OR IGNORE).
- */
-export function migrateWardrobe(sqlite: Database.Database): void {
-  const ins = sqlite.prepare('INSERT OR IGNORE INTO wardrobe (char_id, item_id, at) VALUES (?, ?, ?)');
-  const now = Date.now();
-  const show = (id: unknown): id is string => typeof id === 'string' && isDisplaySlot(ITEM.get(id)?.kind);
-  for (const r of sqlite.prepare('SELECT char_id, item_id FROM items').all() as { char_id: number; item_id: string }[]) {
-    if (show(r.item_id)) ins.run(r.char_id, r.item_id, now);
-  }
-  for (const r of sqlite.prepare('SELECT id, equip FROM characters').all() as { id: number; equip: string }[]) {
-    let eq: Record<string, { id?: unknown } | null> = {};
-    try {
-      eq = JSON.parse(r.equip) as typeof eq;
-    } catch {
-      continue;
-    }
-    if (!eq || typeof eq !== 'object') continue;
-    for (const slot of DISPLAY_SLOTS) {
-      const id = eq[slot]?.id;
-      if (show(id)) ins.run(r.id, id, now);
-    }
-  }
-}
-
-
 function migrate(sqlite: Database.Database): void {
   // Một transaction: lỗi giữa chừng thì không để DB nửa vời (SQLite cho ALTER trong transaction).
   sqlite.transaction(() => {
@@ -641,8 +583,8 @@ function migrate(sqlite: Database.Database): void {
     if (v < 3) migrateTele(sqlite);
     if (v < 4) migrateTrucCoXp(sqlite);
     if (v < 6) migrateHoaThanXp(sqlite);
-    if (v < 7) migrateWardrobe(sqlite);
     if (v < 10) migrateKiemTuOnly(sqlite);
+    if (v < 11) migrateOneOutfit(sqlite);
     if (v < DATA_VERSION) sqlite.pragma(`user_version = ${DATA_VERSION}`);
   })();
 }
@@ -658,6 +600,10 @@ export function openDb(file: string = config.dbFile) {
   if ((sqlite.pragma('user_version', { simple: true }) as number) < 10) {
     const bak = backupBeforeKiemTuOnly(sqlite, file);
     if (bak) log.info(`[migrate] đã sao lưu DB trước khi ép hướng tu về Kiếm tu: ${bak}`);
+  }
+  if ((sqlite.pragma('user_version', { simple: true }) as number) < 11) {
+    const bak = backupBeforeOneOutfit(sqlite, file);
+    if (bak) log.info(`[migrate] đã sao lưu DB trước khi gỡ hệ nhiều trang phục: ${bak}`);
   }
   migrate(sqlite);
   return { sqlite, db: drizzle(sqlite) };

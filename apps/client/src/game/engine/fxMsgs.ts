@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import type { FxCaster } from '../fx/fxTimeline';
-import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, cutinSetKeyOf } from '../character/animFx';
+import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt } from '../character/animFx';
 import { flyTimeline } from '../fx/flyTimeline';
 import { PATH_TP, tpPathOf } from '../character/pathTp';
 import * as THREE from 'three/webgpu';
@@ -113,12 +113,12 @@ function onSoulFx(eng: Game, m: FxMsg, src: string): boolean {
 }
 
 function ensureSoulVis(eng: Game): SoulVis {
-  eng.soulVis ??= new SoulVis(eng.scene, (sid, kind) => eng.ents?.makeSoul(sid, kind) ?? null);
+  eng.soulVis ??= new SoulVis(eng.scene, () => null);
   return eng.soulVis;
 }
 
 export function ensureCloneVis(eng: Game): CloneVis {
-  eng.cloneVis ??= new CloneVis(eng.scene, eng.vfx!, eng.sid, (sid) => eng.ents?.makeSoul(sid, 'soul') ?? null);
+  eng.cloneVis ??= new CloneVis(eng.scene, eng.vfx!, eng.sid, () => null);
   return eng.cloneVis;
 }
 
@@ -228,11 +228,11 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     if (!(replacedFx(m.t) && typeof pSrc?.model.performClock === 'function')) playMethodFx(mctx);
     // Chiêu tối thượng của mình: thẻ ngắn 0,6 giây (viền sáng, tên chiêu), không khóa input.
     const ult = src === eng.sid ? METHOD_SKILLS.find((s) => s.fx === m.t && s.ult) : undefined;
-    // Thân Pháp T7/TP-3 (cờ ?thanphap): chiêu cuối của người mặc bộ có tranh cut-in (theo bộ đang mặc) thì khựng trình diễn 0,5 s (chỉ hình, không đụng server/input) và hiện cut-in.
+    // Thân Pháp T7/TP-3 (cờ ?thanphap): chiêu cuối có tranh cut-in thì khựng trình diễn 0,5 s (chỉ hình, không đụng server/input) và hiện cut-in.
     const mine = eng.ents.players.get(eng.sid);
     const cutin =
       ult && ANIM_FX.cutin && PATH_TP[tpPathOf(mine?.mt) ?? '']?.cutin
-        ? cutinArt(cutinSetKeyOf(mine?.look.set), mine?.look.g ?? 'm')
+        ? cutinArt(mine?.look.g ?? 'm')
         : null;
     if (cutin && eng.shake.enabled) eng.fxSlow = { scale: 0.04, until: performance.now() + CUTIN_FREEZE_MS };
     if (ult)
@@ -910,7 +910,8 @@ export function applyDmg(
   }
   // Cảnh boss/chuyển pha ngắn (≤ 2,6 s) và boss vốn đang đánh mình: chỉ đòn nặng mới hủy; cảnh mở đầu thì mọi đòn đều hủy.
   if (mine && !m.heal && m.n > 0) skipCine(eng, eng.cineKind === 'sect' || !!m.hv);
-  if (mine && !m.heal && m.n > 0) eng.post?.hit(m.n / Math.max(1, eng.me()?.mhp ?? 1), !!m.crit || !!m.hv);
+  // Viền đỏ trúng đòn chỉ cho Sandbox điều khiển tay; game idle là người xem (HPL2: không đỏ ngoài vạch báo địch).
+  if (FLAGS.sandbox && mine && !m.heal && m.n > 0) eng.post?.hit(m.n / Math.max(1, eng.me()?.mhp ?? 1), !!m.crit || !!m.hv);
   if (m.hv && !m.heal && m.n > 0) heavyInk(eng, m.dst, m.src);
   if (!m.heal && m.n > 0 && !(QUIET && m.dst === eng.sid))
     eng.ents.hitReact(m.dst, m.src, !!m.crit, m.src && eng.view.players.has(m.src) ? 0.2 : 0, !!m.hv, stops, m.tr);

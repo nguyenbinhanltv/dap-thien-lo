@@ -19,7 +19,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
+  usage: '[--gender m|f] [--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
@@ -30,7 +30,7 @@ export default {
     // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
     const perfStyle = /(?:^|&)style=([^&]+)/.exec(opt('--query', ''))?.[1] ?? 'thuymac';
     if (opt('--perf', '0') === '1' && !/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;
-    const { page: pg } = await r.open({ name: 'IdleStage', quality: 'high', viewport: [w, h], query: q, extra: opt('--query', ''), seenIntro: true });
+    const { page: pg } = await r.open({ name: 'IdleStage', quality: 'high', viewport: [w, h], query: q, extra: opt('--query', ''), seenIntro: true, ...(opt('--gender', '') ? { look: { g: opt('--gender', '') } } : {}) });
     await waitInGame(pg);
     await skipCutscene(pg, 20);
     await gm(pg, 'dvt v2');

@@ -10,7 +10,6 @@ import type {
   MethodMsg,
   RecapMsg,
   SpiritHit,
-  WardrobeMsg,
 } from '@dtl/shared';
 import { sfx } from '../game/audio/audio';
 import { readPct } from '../game/camera/shake';
@@ -38,7 +37,6 @@ import {
   savePos,
   topWindow,
   type Viewport,
-  withoutPreviewPeer,
   type WinId,
   type WinState,
 } from './windows/layout';
@@ -220,7 +218,6 @@ interface UIState {
   inv: InvSlot[];
   equip: Equipment;
   /** Tủ ngoại trang của mình (`S.WARDROBE`): món đã mở khóa và lựa chọn đang áp dụng. */
-  wardrobe: WardrobeMsg;
   hp: number;
   mhp: number;
   mp: number;
@@ -337,7 +334,6 @@ export const useUI = create<UIState>(() => ({
   char: null,
   inv: [],
   equip: {},
-  wardrobe: { owned: [], look: { over: {} } },
   hp: 1,
   mhp: 1,
   mp: 0,
@@ -445,9 +441,9 @@ export function pushToast(text: string, type = 'info'): void {
   setTimeout(() => useUI.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 3200);
 }
 
-/** Mở một cửa sổ (đã mở thì đưa lên trên). Nhân vật và Tủ ngoại trang loại trừ nhau (`withoutPreviewPeer`). */
+/** Mở một cửa sổ (đã mở thì đưa lên trên). */
 export function openPanel(p: Panel): void {
-  useUI.setState((s) => ({ windows: openWindow(withoutPreviewPeer(s.windows, p), p, viewportFor(p), loadSavedPos(p)).list }));
+  useUI.setState((s) => ({ windows: openWindow(s.windows, p, viewportFor(p), loadSavedPos(p)).list }));
 }
 
 export function closePanel(p: Panel): void {

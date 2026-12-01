@@ -137,8 +137,6 @@ colors.forEach((c, i) => {
   byId.set(c.id, c);
 });
 for (const g of groups) if (!colors.some((c) => c.group === g)) errors.push(`nhóm ${g} không có màu nào`);
-for (const id of pal.playerDyes.options) if (!byId.has(id)) errors.push(`playerDyes tham chiếu màu không có: ${id}`);
-if (!pal.playerDyes.options.includes(pal.playerDyes.default)) errors.push('playerDyes.default không nằm trong options');
 // Mọi giá trị màu trong khối grading phải là hex hợp lệ.
 const walkHex = (obj, path) => {
   for (const [k, v] of Object.entries(obj)) {

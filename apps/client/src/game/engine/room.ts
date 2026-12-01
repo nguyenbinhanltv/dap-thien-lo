@@ -16,7 +16,6 @@ import {
   type BoltMsg,
   type InitMsg,
   type InvMsg,
-  type WardrobeMsg,
   S,
   type SysMsg,
   type TransferMsg,
@@ -239,7 +238,6 @@ export function bindRoom(eng: Game, room: Room): void {
     set({ char: c });
   });
   rm.onMessage(S.INV, (m: InvMsg) => set({ inv: applyInvMsg(useUI.getState().inv, m), equip: m.equip }));
-  rm.onMessage(S.WARDROBE, (m: WardrobeMsg) => set({ wardrobe: m }));
   rm.onMessage(S.BOSS_TIMERS, (m: BossTimerMsg) => {
     const off = Date.now() - m.now;
     set({ bossTimers: { ...m, off } });

@@ -238,9 +238,9 @@ function feedbackLayers(rgb: Node, fromCenter: Node, keepMask?: Node): Node {
   const mMask = smoothstep(MOOD_R0, MOOD_R1, length(fd)).mul(MOOD_MAX).mul(postParams.moodW).mul(float(1).sub(fKeep));
   const mLum = luminance(vec3(g));
   g = vec3(mix(vec3(g), vec3(postParams.moodTint).mul(mLum.mul(2.2).add(0.05)), mMask));
-  // Trúng đòn: viền đỏ ở mép. Chớp: sáng trắng cả màn.
+  // Trúng đòn (Sandbox điều khiển tay): viền mực xám lục ở mép (không đỏ, HPL2). Chớp: sáng trắng cả màn.
   const edge = smoothstep(0.3, 0.75, length(fromCenter));
-  g = vec3(mix(g, vec3(0.75, 0.05, 0.04), edge.mul(postParams.hit).mul(0.55)));
+  g = vec3(mix(g, vec3(0.1, 0.17, 0.16), edge.mul(postParams.hit).mul(0.55)));
   g = vec3(mix(g, vec3(1, 0.98, 0.94), postParams.flash.mul(0.75)));
   // Khung va chạm: bớt sắc, kéo tương phản mạnh quanh 0,5 rồi ám màu.
   const imp = vec3(mix(vec3(luminance(g)), g, 0.35))

@@ -94,7 +94,7 @@ describe('chân bám đất trên dốc', () => {
   });
 
   it('Thanh Phong: đứng ngang dốc, hai chân cùng cách đất sau khi bám', async () => {
-    const handle = await load('chr_kiem_tu_nam');
+    const handle = await load('chr_npc_chuong_mon');
     const extra = withPoses(handle.scene, BASE);
     const make = (ground?: 'biped') =>
       new SkinnedCharacter({ scene: cloneSkinned(handle.scene), clips: handle.animations, height: 1.75, refSpeed: 3, ground, ...extra });
@@ -114,7 +114,7 @@ describe('chân bám đất trên dốc', () => {
   });
 
   it('Thanh Phong: bay thì tắt', async () => {
-    const handle = await load('chr_kiem_tu_nam');
+    const handle = await load('chr_npc_chuong_mon');
     const extra = withPoses(handle.scene, BASE);
     const c = new SkinnedCharacter({
       scene: cloneSkinned(handle.scene),
@@ -132,7 +132,7 @@ describe('chân bám đất trên dốc', () => {
   });
 
   it('12 thể LOD0 trên dốc: CPU thêm ≤ 0,5 ms mỗi khung', async () => {
-    const handle = await load('chr_kiem_tu_nam');
+    const handle = await load('chr_npc_chuong_mon');
     const extra = withPoses(handle.scene, BASE);
     const build = (ground?: 'biped') =>
       Array.from({ length: 12 }, (_, i) => {

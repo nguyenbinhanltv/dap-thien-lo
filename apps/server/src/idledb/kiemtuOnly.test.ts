@@ -105,7 +105,7 @@ describe('ép hướng tu về Kiếm tu (01/12)', () => {
     }
     const { sqlite } = openDb(file);
     expect(row(sqlite, 1)).toMatchObject({ path: 'kiem_tu', method: 'lac_kiem_quyet', level: 20, gold: 99 });
-    expect(sqlite.pragma('user_version', { simple: true })).toBe(10);
+    expect(sqlite.pragma('user_version', { simple: true })).toBe(11);
     const baks = fs.readdirSync(path.join(dir, 'backup'));
     expect(baks).toHaveLength(1);
     const bak = new Database(path.join(dir, 'backup', baks[0]!), { readonly: true });

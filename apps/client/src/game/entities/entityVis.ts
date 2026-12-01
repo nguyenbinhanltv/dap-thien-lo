@@ -1,15 +1,15 @@
 import type * as THREE from 'three/webgpu';
 import { currentSearch } from '../../base/flags';
-import { decodeDye3, TRUC_CO_LEVEL } from '@dtl/shared';
+import { TRUC_CO_LEVEL } from '@dtl/shared';
 import { swordOverride } from '../core/testParams';
-import { APPEARANCE, DYE, ITEM, SET, MONSTER, monsterName, realmName, SWORD_MODELS, swordModelOf, t } from '@dtl/content';
+import { APPEARANCE, MONSTER, monsterName, realmName, SWORD_MODELS, swordModelOf, t } from '@dtl/content';
 import { bodyRadiusOf } from '@dtl/shared';
-import { legacyAppearance } from '@dtl/shared';
 import { type Label } from './labelBatch';
 import { disposeLabel, Humanoid, makeLabel } from '../core/models';
 import { type CharacterView, type MonsterView, type SkillEvent } from '../character/view';
 import { MonsterSkins } from '../character/monsterSkins';
-import { type PlayerLook, PlayerSkins } from '../character/playerSkins';
+import type { PlayerLook } from '../character/playerSkins';
+import type { PlayerSkinsV4 } from '../character/tripoV4';
 import { BAR_ALLY, BAR_BOSS, BAR_ELITE, BAR_ENEMY } from './headBars';
 import { HpTrail } from './hpTrail';
 import { markLabelSpec } from './markLabel';
@@ -33,19 +33,8 @@ export interface PState {
   wp: string;
   /** Bậc phát sáng của vũ khí (0/1/2); server cũ chưa gửi thì undefined. */
   wg?: number;
-  /** Ngoại hình: giới tính, id màu áo (appearance.json). Server cũ chưa gửi thì undefined. */
+  /** Giới tính hiển thị ('m' | 'f'). Server cũ chưa gửi thì undefined. */
   g?: string;
-  dye?: string;
-  /** Kiểu tóc nhân vật nền v2. */
-  hr?: string;
-  /** id vật phẩm skin đang mặc (ô ngoại hình); server cũ chưa gửi thì undefined. */
-  sn?: string;
-  /** Bộ trang bị đang nhuộm áo/ánh kiếm (id bộ); '' hoặc thiếu = không. */
-  sk?: string;
-  /** Mã phụ kiện hình dáng của đồ bộ (`accessoryCode`); '' hoặc thiếu = không. */
-  sa?: string;
-  /** Nhuộm 3 kênh của tủ ngoại trang (`encodeDye3`: "a,b,c"); '' hoặc thiếu = không. */
-  dye3?: string;
   /** id pháp bảo phụ đang đeo (P3-8); '' hoặc thiếu = không. */
   art?: string;
   /** id công pháp đang tu (chọn giọng động tác, K-5); '' hoặc thiếu = chưa chọn. */
@@ -138,7 +127,7 @@ export class PlayerVis {
     public sid: string,
     public s: PState,
     public local: boolean,
-    skins: PlayerSkins,
+    skins: PlayerSkinsV4,
   ) {
     this.look = lookOf(s, local);
     this.model = skins.create(this.look);
@@ -316,34 +305,13 @@ function labelY(m: CharacterView): number {
   return m instanceof Humanoid ? 2.55 : m.height + 0.75;
 }
 
-const DYE_IDS: ReadonlySet<string> = new Set(APPEARANCE.dyes.map((d) => d.id));
-
-/** Nhuộm 3 kênh → màu (kênh 1 = vải chính `hex`, kênh 2 = viền `trim`, kênh 3 = tua/kim loại `accent`; v1 dùng hai kênh đầu, v3 dùng cả ba). Sai định dạng thì bỏ. */
-export function tintOf(dye3: string | undefined): PlayerLook['tint'] {
-  return tintOfTriple(dye3 ? decodeDye3(DYE_IDS, dye3) : undefined);
-}
-
-/** Như `tintOf` nhưng từ bộ ba id màu đã giải mã (bản nháp của Tủ ngoại trang). */
-export function tintOfTriple(d: readonly string[] | null | undefined): PlayerLook['tint'] {
-  const a = d ? DYE.get(d[0] ?? '') : undefined;
-  const b = d ? DYE.get(d[1] ?? '') : undefined;
-  const c = d ? DYE.get(d[2] ?? '') : undefined;
-  return a && b ? { hex: a.hex, trim: b.hex, ...(c ? { accent: c.hex } : {}) } : undefined;
-}
-
-/** Ngoại hình hiển thị: theo server; server cũ chưa gửi thì màu theo tên như trước. */
+/** Ngoại hình hiển thị: giới tính theo server (mỗi giới một trang phục) + kiếm đang cầm. */
 export function lookOf(s: PState, self = false): PlayerLook {
-  const base = {
-    ...(s.dye ? { g: s.g || APPEARANCE.defaultGender, dye: s.dye } : legacyAppearance(APPEARANCE, s.name)),
+  return {
+    g: s.g || APPEARANCE.defaultGender,
     w: SWORD_FORCED ?? swordModelOf(s.wp, s.wg ?? 0),
     ...(self ? { self: true } : {}),
   };
-  const look: PlayerLook = s.sk && SET.has(s.sk) ? { ...base, set: s.sk } : base;
-  const skin = s.sn ? ITEM.get(s.sn)?.skin : undefined;
-  const tint = tintOf(s.dye3);
-  const tinted = tint ? { ...look, tint } : look;
-  const full = s.sa ? { ...tinted, acc: s.sa } : tinted;
-  return skin ? { ...full, skin } : full;
 }
 
 /** Dòng cảnh giới trên bảng tên người chơi: `[Ngưng Khí tầng 9]`. */

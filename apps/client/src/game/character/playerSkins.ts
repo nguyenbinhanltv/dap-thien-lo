@@ -1,453 +1,30 @@
 import * as THREE from 'three/webgpu';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { APPEARANCE, DYE, SET, SWORD_GLOW_TINT, SWORD_MODEL_DEFAULT } from '@dtl/content';
-import { type Gender, type MonsterDef, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
-import { type AssetCache, type AssetHandle, assets } from '../core/assets';
-import { buildFlySword, Humanoid } from '../core/models';
-import { adoptGltfMaterials, rimLight } from '../../render/materials/world';
+import { POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
+import { buildFlySword } from '../core/models';
 import { boneKey } from './ikpose';
 import { proportionBones } from './hero';
 import { FLAGS } from '../../base/flags';
-import { acquireWithHumanLib, mergeClips, retargetClips } from './animLib';
-import { applyDye } from './dye';
-import { applyPalette } from './monsterSkins';
-import { poseClipName } from './ikpose';
-import { libraryClips, type PoseLibrary, withPoses } from './poseLib';
 import { type HitOpts } from '../combat/hitreact';
 import { SkinnedCharacter, type SkinnedOpts } from './skinned';
-import { type SpringDef, springDefs } from './spring';
 import { SwordGlow } from '../fx/swordGlow';
-import { partExtras, stripPartTracks, SwordSocket, type SwordSocketDef, swordSocketDef } from './sword';
-import {
-  type BladeMount,
-  bladeLocal,
-  cutOldSword,
-  glowDims,
-  type OldSwordSpan,
-  SWORD_METALNESS,
-  SWORD_ROUGHNESS,
-  SWORD_TINT,
-  type SwordTemplate,
-  swordTemplateOf,
-} from './swordModel';
-import type { CharState, ClipMap } from './states';
-import { applySoulLook, type SoulKind } from './soulLook';
-import { type AnimState, type CharacterView, legacyModelsRequested, type MonsterView, type PerformOpts } from './view';
-import { logger } from '../../base/log';
+import { SwordSocket, type SwordSocketDef } from './sword';
+import { type BladeMount, bladeLocal, glowDims } from './swordModel';
+import type { AnimState, PerformOpts } from './view';
 
-const modelsLog = logger('models');
-
-/** Ngoại hình hiển thị của một người chơi (từ schema server: `g`, `dye`). */
+/** Ngoại hình hiển thị của một người chơi (từ schema server: `g`; mỗi giới đúng một trang phục). */
 export interface PlayerLook {
   g: string;
-  dye: string;
-  /** Bộ trang bị đang quyết định màu áo/ánh kiếm (id trong sets.json; undefined = màu đã chọn). */
-  set?: string;
-  /** Nhân vật của người đang chơi máy này (entities gán; không đến từ server): model v3 nạp texture đầy đủ, người khác bị chặn cỡ (N-7). */
+  /** Nhân vật của người đang chơi máy này (entities gán; không đến từ server): model của mình nạp texture đầy đủ, người khác bị chặn cỡ. */
   self?: boolean;
   /** Asset model kiếm đang cầm (prop_kiem_*, `swordModelOf`); thiếu = kiếm mặc định. */
   w?: string;
-  /** Mã phụ kiện hình dáng của đồ bộ (`accessoryCode`): hiện theo từng món đã mặc, không cần đủ 2 món. */
-  acc?: string;
-  /** Nhuộm tủ ngoại trang (P4): vải chính + viền (+ kênh 3 tua/kim loại `accent`); thắng cả màu bộ. Nhân vật v1 dùng hai kênh đầu, v3 dùng cả ba (`v3Dye.ts`). */
-  tint?: { hex: string; trim: string; accent?: string };
-  /** Skin đang mặc ở ô ngoại hình (`ItemDef.skin`, vd. `set_skin_varkessa`): lưới phủ toàn thân, đè mọi trang phục. */
-  skin?: string;
-}
-
-/** Cấu hình model người chơi có xương theo asset. */
-interface PlayerSkin {
-  clips: ClipMap;
-  /**
-   * Trạng thái chưa có clip thật → pose IK (packages/content/data/poses). Bay và niệm chú đã có sẵn từ M3-4
-   * (`withPoses`: `ngu_kiem`, `niem_chu`); ở đây thêm thiền (`tam_thien`, tạm) và nhảy (mượn tư thế ngự kiếm).
-   */
-  poses: Partial<Record<CharState, string>>;
-  /** Tốc độ (m/s, scale 1) mà clip chạy phát 1× thì chân không trượt (đo bằng chân trụ). */
-  refSpeed: number;
-  /** Số lần chân chạm đất trong một vòng clip chạy (cho bụi chân, render/vfx/trail.ts). */
-  runSteps: number;
-  maxLocoScale: number;
-  rates: Partial<Record<CharState, number>>;
-  /** Màu vải trong texture sau bước recolor của pipeline (meta.json `import.recolor[0].to`). */
-  clothRef: string;
 }
 
 /**
- * Thanh Phong (chr_kiem_tu_nam, PR #36): rig Mixamo, 5 clip idle/run/attack/hit_light/death.
- *
- * - `run` chứa 2 chu kỳ bước (4 lần chạm đất) trong 1,23 s; chân trụ lùi ≈ 3,0 m/s ở 1× (đo bằng cách lấy mẫu xương
- *   chân 240 khung). Tốc độ chạy trong game 7 m/s → đúng tỉ lệ là 2,3×, trông giật; giới hạn 1,8× (chân trượt ~20%).
- * - `idle` dài 15,3 s, cử động chậm: phát 1,3×.
- * - `attack` dài 1,2 s, dài hơn GCD 1 s: phát 1,25× (0,96 s).
- * - Ra chiêu dùng động tác pose của M3-4 (`perform`); clip `attack` của asset chỉ còn cho đòn không có động tác riêng.
- * - Chưa có clip bay/niệm chú/thiền/nhảy: bay `ngu_kiem` và niệm chú `niem_chu` (M3-4), thiền `tam_thien` (tạm),
- *   nhảy mượn `ngu_kiem`.
- */
-export const PLAYER_SKINS: Record<string, PlayerSkin> = {
-  chr_kiem_tu_nam: {
-    clips: { idle: 'idle', run: 'run', attack: 'heavy_chop', hit: 'hit_light', death: 'death' },
-    poses: { jump: 'ngu_kiem', meditate: 'tam_thien' },
-    refSpeed: 3.0,
-    runSteps: 4,
-    maxLocoScale: 1.8,
-    rates: { idle: 1.3, attack: 1.25 },
-    clothRef: '#3B6584',
-  },
-  /** Lam Chi (chr_kiem_tu_nu): cùng bộ xương Mixamo 65 khớp và thư viện clip chung; cao 1,68 m nên bước ngắn hơn một chút. */
-  chr_kiem_tu_nu: {
-    clips: { idle: 'idle', run: 'run', attack: 'heavy_chop', hit: 'hit_light', death: 'death' },
-    poses: { jump: 'ngu_kiem', meditate: 'tam_thien' },
-    refSpeed: 2.9,
-    runSteps: 4,
-    maxLocoScale: 1.8,
-    rates: { idle: 1.3, attack: 1.25 },
-    clothRef: '#3B6584',
-  },
-};
-
-interface Template {
-  handle: AssetHandle;
-  /** Thư viện clip chung (anim_human_base), retarget sang asset này lúc dựng mẫu. */
-  lib: AssetHandle;
-  height: number;
-  bounds: THREE.Sphere;
-  clips: THREE.AnimationClip[];
-  clipMap: ClipMap;
-  /** Động tác chiêu và clip nền bay/niệm chú (M3-4); null nếu rig không phải người Mixamo. */
-  poses: PoseLibrary | null;
-  /** Kiếm tách sang xương riêng (M3-2); null nếu asset chưa có. */
-  sword: SwordSocketDef | null;
-  /** Xương lò xo vạt áo (M3-10). */
-  springs: SpringDef[];
-  /** Đoạn kiếm cũ đã cắt khỏi lưới (kiếm riêng theo trang bị thay vào); null = kiếm cũ còn nguyên, không thay. */
-  oldSword: OldSwordSpan | null;
-}
-
-/**
- * Asset cần tải trước cho nhân vật mình lúc vào game: mặc định model v3 khởi đầu của giới tính + thư viện clip UAL (bộ đang mặc chưa biết
- * trước khi server gửi nhân vật; model của bộ nạp khi dựng).
+ * Asset cần tải trước cho nhân vật mình lúc vào game: model v4 của giới tính + thư viện clip riêng (`tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp).
  */
 export function playerPrefetchIds(g: string): string[] {
-  // Model v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp).
   return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
-}
-
-/** Model asset của giới tính; giới tính lạ hoặc chưa có model thì dùng model của giới tính mặc định. */
-function modelOf(g: string): string | null {
-  const own = APPEARANCE.genders.find((x) => x.id === (g as Gender))?.model;
-  return own ?? APPEARANCE.genders.find((x) => x.id === APPEARANCE.defaultGender)?.model ?? null;
-}
-
-function dyeOf(id: string, set?: string, tint?: { hex: string; trim: string; accent?: string }) {
-  if (tint) return { id: `tint:${tint.hex}:${tint.trim}`, hex: tint.hex, trim: tint.trim, accent: tint.trim };
-  const look = set ? SET.get(set)?.look : undefined;
-  // Bộ trang bị nhuộm áo bằng chính cơ chế `applyDye` (tham số material), id riêng để không đụng cache màu thường.
-  if (look) return { id: `set:${set}`, hex: look.hex, trim: look.trim, accent: look.trim };
-  return DYE.get(id) ?? DYE.get(APPEARANCE.defaultDye)!;
-}
-
-/**
- * Dựng model người chơi: model có xương theo giới tính nếu asset đã nạp, nếu không (đang nạp, lỗi, `?models=legacy`)
- * thì model khối `Humanoid` cùng màu áo. Giữ handle mẫu suốt đời đối tượng này (giống `MonsterSkins`).
- */
-const _bpM = new THREE.Matrix4();
-export class PlayerSkins {
-  private templates = new Map<string, Template | 'loading' | 'failed'>();
-  /** Model kiếm theo asset (prop_kiem_*), nạp lười; kiếm mặc định nạp cùng nhân vật. */
-  private swords = new Map<string, SwordTemplate | 'loading' | 'failed'>();
-  private swordLoads = new Map<string, Promise<SwordTemplate | null>>();
-  /** Material theo asset + màu áo (dùng chung giữa mọi người chơi cùng màu). */
-  private mats = new Map<string, THREE.MeshStandardNodeMaterial>();
-  private disposed = false;
-  /** Hình học phụ kiện đã dựng theo asset + mã phụ kiện (dùng chung giữa người chơi cùng đồ). */
-
-  constructor(
-    private cache: AssetCache = assets,
-    readonly legacy = legacyModelsRequested(),
-  ) {}
-
-  preload(): void {
-    if (this.legacy) return;
-    // Giới tính mặc định nạp sớm; giới tính khác nạp khi có người chơi đó xuất hiện (`create`), khỏi tải thừa ~2,5 MB.
-    const id = modelOf(APPEARANCE.defaultGender);
-    if (id && PLAYER_SKINS[id]) this.load(id);
-  }
-
-  /** Người chơi này sẽ có model nhưng asset đang nạp (tạm model khối, nạp xong thì đổi). */
-  pending(look: PlayerLook): boolean {
-    const id = modelOf(look.g);
-    if (this.legacy || !id) return false;
-    // Kiếm riêng còn nạp: tạm cầm kiếm mặc định, nạp xong thì entities dựng lại (cùng cơ chế với asset nhân vật).
-    return this.templates.get(id) === 'loading' || this.swords.get(look.w ?? SWORD_MODEL_DEFAULT) === 'loading';
-  }
-
-  create(look: PlayerLook): CharacterView {
-    const dye = dyeOf(look.dye, look.set, look.tint);
-    const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (id && skin && !this.legacy) this.load(id);
-    const t = id && skin && !this.legacy ? this.templates.get(id) : undefined;
-    if (!id || !skin || !t || typeof t === 'string') return new Humanoid({ robe: dye.hex, trim: dye.trim, sword: true });
-    if (t.oldSword && look.w) this.loadSword(look.w);
-    // Đường dự phòng (khi asset v4 lỗi): model Mixamo gốc nhuộm màu áo.
-    return this.build(skin, t, this.material(id, skin, t, dye.id, dye.hex, 'accent' in dye ? dye.accent : undefined), look.w);
-  }
-
-  /** Asset người của `look` chưa nạp xong (bóng tâm ma tạm dùng model khối của quái). */
-  shadowPending(look: PlayerLook): boolean {
-    return this.pending(look);
-  }
-
-  /**
-   * Bóng tâm ma (P3-7): bản sao model người chơi (cùng giới), nhuộm đen-tím mờ, viền khói tím ở mép.
-   * Trả null nếu asset chưa nạp hoặc đang `?models=legacy` (bên gọi dùng model quái dự phòng).
-   */
-  createShadow(look: PlayerLook, def: MonsterDef): MonsterView | null {
-    const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (!id || !skin || this.legacy) return null;
-    this.load(id);
-    const t = this.templates.get(id);
-    if (!t || typeof t === 'string') return null;
-    const view = this.build(skin, t, this.shadowMaterial(id, t), undefined, true);
-    return Object.assign(view, { def }) as unknown as MonsterView;
-  }
-
-  /**
-   * Nguyên anh (E3-K): bản thu nhỏ của chính nhân vật (cùng giới, cùng model), vật liệu linh thể.
-   * `soul`: trong mờ ánh ngọc, rìa vàng nhạt kiểu fresnel; `husk`: thân xác bỏ lại, xám ngọc mờ hơn nhiều.
-   * Trả null nếu asset chưa nạp hoặc `?models=legacy` (bên gọi dùng hình dự phòng).
-   */
-  createSoul(look: PlayerLook, kind: SoulKind): CharacterView | null {
-    const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (!id || !skin || this.legacy) return null;
-    this.load(id);
-    const t = this.templates.get(id);
-    if (!t || typeof t === 'string') return null;
-    return this.build(skin, t, this.soulMaterial(id, t, kind), undefined, true);
-  }
-
-  private soulMaterial(id: string, t: Template, kind: SoulKind): THREE.MeshStandardNodeMaterial {
-    const key = `${id}/${kind}`;
-    let m = this.mats.get(key);
-    if (m) return m;
-    let src: THREE.Material | null = null;
-    t.handle.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!src && mesh.isMesh) src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
-    });
-    m = adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined))[0]!;
-    applySoulLook(m, kind);
-    this.mats.set(key, m);
-    return m;
-  }
-
-  /** Kiếm của một bản sao: model của `want` nếu đã nạp, không thì kiếm mặc định; null nếu mẫu không thay được kiếm. */
-  private bladeFor(t: Template, want: string | undefined, shadowMat?: THREE.Material): BladeMount | null {
-    if (!t.oldSword) return null;
-    const pick = (id: string) => {
-      const s = this.swords.get(id);
-      return typeof s === 'object' ? s : null;
-    };
-    const id = pick(want ?? SWORD_MODEL_DEFAULT) ? (want ?? SWORD_MODEL_DEFAULT) : SWORD_MODEL_DEFAULT;
-    const tpl = pick(id);
-    if (!tpl) return null;
-    const mesh = tpl.mesh.clone();
-    // Bóng tâm ma dùng chung material mờ của bóng; thân kiếm thật dùng chung material của model (không dispose theo bản sao).
-    if (shadowMat) mesh.material = shadowMat;
-    return { mesh, info: tpl.info, old: t.oldSword, tint: SWORD_GLOW_TINT[id] };
-  }
-
-  private build(
-    skin: PlayerSkin,
-    t: Template,
-    mat: THREE.MeshStandardNodeMaterial,
-    want?: string,
-    shadow = false,
-  ): SkinnedPlayer {
-    const scene = cloneSkinned(t.handle.scene);
-    scene.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) m.material = mat;
-    });
-    const blade = this.bladeFor(t, want, shadow ? mat : undefined);
-    return new SkinnedPlayer(
-      {
-        scene,
-        clips: t.clips,
-        clipMap: t.clipMap,
-        height: t.height,
-        refSpeed: skin.refSpeed,
-        bounds: t.bounds,
-        rates: skin.rates,
-        poses: t.poses ?? undefined,
-        maxLocoScale: skin.maxLocoScale,
-        sink: false,
-        springs: t.springs,
-        ground: 'biped',
-      },
-      skin.runSteps,
-      t.sword,
-      blade,
-    );
-  }
-
-  dispose(): void {
-    this.disposed = true;
-    for (const t of this.templates.values()) {
-      if (typeof t === 'string') continue;
-      t.handle.release();
-      t.lib.release();
-    }
-    this.templates.clear();
-    for (const s of this.swords.values()) if (typeof s === 'object') s.release();
-    this.swords.clear();
-    this.swordLoads.clear();
-    for (const m of this.mats.values()) m.dispose();
-    this.mats.clear();
-  }
-
-  private load(id: string): void {
-    if (this.templates.has(id)) return;
-    this.templates.set(id, 'loading');
-    // Nhân vật + thư viện clip chung (anim_human_base): thiếu thư viện thì dùng model khối, không để T-pose đứng giữa sân.
-    // Cùng lúc nạp kiếm mặc định: có nó rồi mới cắt kiếm cũ khỏi lưới (lỗi nạp kiếm thì giữ kiếm cũ).
-    Promise.all([acquireWithHumanLib(this.cache, id), this.loadSword(SWORD_MODEL_DEFAULT)]).then(
-      ([[handle, lib], sword]) => {
-        if (this.disposed) {
-          handle.release();
-          lib.release();
-          return;
-        }
-        try {
-          this.templates.set(id, templateOf(handle, lib, PLAYER_SKINS[id]!, !!sword));
-        } catch (err) {
-          modelsLog.warn(`không dựng được ${id}, dùng model khối`, err);
-          handle.release();
-          lib.release();
-          this.templates.set(id, 'failed');
-        }
-      },
-      (err) => {
-        if (this.disposed) return;
-        modelsLog.warn(`không nạp được ${id} hoặc thư viện clip, dùng model khối`, err);
-        this.templates.set(id, 'failed');
-      },
-    );
-  }
-
-  /** Nạp model kiếm (một lần mỗi asset). Lỗi chỉ cảnh báo và trả null: nhân vật dùng kiếm mặc định hoặc kiếm cũ. */
-  private loadSword(id: string): Promise<SwordTemplate | null> {
-    let p = this.swordLoads.get(id);
-    if (p) return p;
-    this.swords.set(id, 'loading');
-    p = this.cache.acquire(id, { priority: 20 }).then(
-      (h) => {
-        if (this.disposed) {
-          h.release();
-          return null;
-        }
-        const tpl = swordTemplateOf(h.scene, partExtras(h.scene), () => h.release());
-        if (!tpl) {
-          modelsLog.warn(`${id} thiếu số đo kiếm (extras dtl.blade), bỏ qua`);
-          h.release();
-          this.swords.set(id, 'failed');
-          return null;
-        }
-        for (const m of adoptGltfMaterials(h.scene)) {
-          m.metalness = SWORD_METALNESS;
-          m.roughness = SWORD_ROUGHNESS;
-          const tint = SWORD_TINT[id];
-          if (tint) m.color.setRGB(tint[0], tint[1], tint[2]);
-        }
-        // Dev: chỉnh vật liệu kiếm lúc chạy (tools/perf/src/shots-kiem.ts --tune).
-        if (import.meta.env.DEV && typeof window !== 'undefined')
-          ((window as unknown as { __swordMats?: Record<string, THREE.Material> }).__swordMats ??= {})[id] = tpl.mesh
-            .material as THREE.Material;
-        this.swords.set(id, tpl);
-        return tpl;
-      },
-      (err) => {
-        modelsLog.warn(`không nạp được ${id}`, err);
-        this.swords.set(id, 'failed');
-        return null;
-      },
-    );
-    this.swordLoads.set(id, p);
-    return p;
-  }
-
-  private shadowMaterial(id: string, t: Template): THREE.MeshStandardNodeMaterial {
-    const key = `${id}/shadow`;
-    let m = this.mats.get(key);
-    if (m) return m;
-    let src: THREE.Material | null = null;
-    t.handle.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!src && mesh.isMesh) src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
-    });
-    m = adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined))[0]!;
-    applyPalette(m, { dark: '#0d0916', light: '#5a4080', glow: '#c24a7a' });
-    m.transparent = true;
-    m.opacity = 0.86;
-    m.depthWrite = false;
-    this.mats.set(key, m);
-    return m;
-  }
-
-  private material(id: string, skin: PlayerSkin, t: Template, dyeId: string, hex: string, accent?: string): THREE.MeshStandardNodeMaterial {
-    const key = `${id}/${dyeId}`;
-    let m = this.mats.get(key);
-    if (m) return m;
-    let src: THREE.Material | null = null;
-    t.handle.scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!src && mesh.isMesh) src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
-    });
-    m = rimLight(adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined), (x) => applyDye(x, skin.clothRef, hex, accent))[0]!);
-    this.mats.set(key, m);
-    return m;
-  }
-}
-
-/** Chiều cao, khung cầu, clip (gồm tư thế tạm đã nướng) của asset người chơi. */
-function templateOf(handle: AssetHandle, lib: AssetHandle, skin: PlayerSkin, swordReady: boolean): Template {
-  const box = new THREE.Box3();
-  handle.scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh || (o.userData.lod ?? 0) > 0) return;
-    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-    box.union(m.geometry.boundingBox!);
-  });
-  if (box.isEmpty()) box.set(new THREE.Vector3(-0.4, 0, -0.3), new THREE.Vector3(0.4, 1.75, 0.3));
-  const height = box.max.y;
-  // Đủ rộng cho mọi tư thế: chết nằm dài ~1 thân người về một phía, chém giơ tay qua đầu.
-  const bounds = new THREE.Sphere(new THREE.Vector3(0, height * 0.5, 0), height * 1.15);
-
-  // Nướng mọi pose một lần trên bản gốc (rig trả về tư thế nghỉ sau khi nướng); clip theo tên xương nên dùng chung.
-  const extra = withPoses(handle.scene, { ...skin.clips });
-  const poses = extra.poses ?? null;
-  // Xương phụ của pipeline (kiếm, lò xo) do client điều khiển: bỏ kênh lấy mẫu ở tư thế nghỉ của exporter.
-  // Clip riêng của asset (nếu còn) thắng clip chung cùng tên; clip chung retarget theo tên xương và tỉ lệ độ dài xương.
-  const own = mergeClips(handle.animations.map(stripPartTracks), retargetClips(lib.scene, lib.animations, handle.scene));
-  const clips = poses ? [...own, ...libraryClips(poses)] : own;
-  const clipMap: ClipMap = { ...extra.clipMap };
-  if (poses) {
-    for (const [state, pid] of Object.entries(skin.poses) as [CharState, string][]) {
-      if (!clipMap[state] && poses.has(pid)) clipMap[state] = poseClipName(pid);
-    }
-  } else {
-    modelsLog.warn('asset người chơi thiếu xương Mixamo, không có động tác chiêu/tư thế tạm');
-  }
-  const parts = partExtras(handle.scene);
-  const sword = parts.sword ? swordSocketDef(handle.scene, parts.sword) : null;
-  if (parts.sword && !sword) modelsLog.warn('asset người chơi có extras kiếm nhưng thiếu xương, kiếm giữ trên lưng');
-  const springs = parts.springs ? springDefs(handle.scene, parts.springs) : [];
-  // Kiếm riêng theo trang bị: cắt kiếm cũ khỏi lưới khi đã có kiếm mới để thay (nếu không cắt được thì giữ kiếm cũ).
-  const oldSword = sword && parts.sword && swordReady ? cutOldSword(handle.scene, parts.sword) : null;
-  return { handle, lib, height, bounds, clips, clipMap, poses, sword, springs, oldSword };
 }
 
 /** Rảnh bao lâu (giây: không ra chiêu, không trúng đòn, không niệm chú) thì tra kiếm (M3-2). */
@@ -461,6 +38,7 @@ const COMBAT_HOLD = 4;
  */
 /** Tỉ lệ lưỡi của Đao tu so với kiếm thường (x, y = bề ngang và bề dày, z = chiều dài). */
 
+const _bpM = new THREE.Matrix4();
 export class SkinnedPlayer extends SkinnedCharacter {
   readonly hasSword = true;
   steps = 0;
@@ -480,8 +58,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private bladeHolder = new THREE.Group();
   private bladeLocal = new THREE.Matrix4();
   private glowDims: { start: number; len: number } | undefined;
-  private tintHex = '';
-  /** Màu hào quang riêng của kiếm đang cầm (thắng màu theo bộ); '' = dùng màu bộ/mặc định. */
+  /** Màu hào quang riêng của kiếm đang cầm; '' = mặc định. */
   private swordTint = '';
   /** Động tác rút/tra đang phát: đổi chỗ kiếm khi tới `at` (giây trong clip) hoặc khi động tác bị thay/hủy. */
   private swap: { id: string; at: number; drawn: boolean } | null = null;
@@ -520,16 +97,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.applyGlow();
   }
 
-  /** Ánh kiếm theo bộ trang bị: bậc tối thiểu 1 với màu của bộ ('' = bỏ). */
-  setWeaponTint(hex: string): void {
-    if (hex === this.tintHex) return;
-    this.tintHex = hex;
-    this.applyGlow();
-  }
-
-  /** Bậc phát sáng đang áp (cường hóa, bộ trang bị, sét). */
+  /** Bậc phát sáng đang áp (cường hóa). */
   private glowTarget(): number {
-    return Math.max(this.glowStage, this.tintHex ? 1 : 0);
+    return this.glowStage;
   }
 
   private applyGlow(): void {
@@ -540,7 +110,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
       // Cùng hệ với cây xương (rig nằm ngoài cảnh nhưng trùng hệ của `inner`).
       this.inner.add(this.glow.group);
     }
-    const tint = this.swordTint || this.tintHex;
+    const tint = this.swordTint;
     this.glow?.setTint(tint ? new THREE.Color(tint).getHex() : null);
     this.glow?.setStage(this.lod >= 2 ? 0 : stage);
   }

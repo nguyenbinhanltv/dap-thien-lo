@@ -1,0 +1,30 @@
+/* Khung xem trước 3D nhân vật xoay được (CharPreview3D): chỉ dùng token --u-*. */
+.char-pv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--u-sp-1);
+}
+.char-pv-stage {
+  width: 190px;
+  height: 262px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  border: 1px solid var(--u-gold-line);
+  background: radial-gradient(ellipse at 50% 70%, var(--u-wash-gold), transparent 70%);
+}
+.char-pv-stage:active {
+  cursor: grabbing;
+}
+.char-pv-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.char-pv-hint {
+  font-size: var(--u-fs-1);
+}

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { C, EQUIP_SLOTS, wearableBy, type WearSlot } from '@dtl/shared';
-import { ITEM, SETS, swordModelOf, t } from '@dtl/content';
+import { C, EQUIP_SLOTS, type EquipSlot } from '@dtl/shared';
+import { ITEM, swordModelOf, t } from '@dtl/content';
 import { Game, reqId } from '../../game/engine';
 import { gearQuality, pctText } from '../gear';
 import { Button, ProgressBar } from '../u2/win';
 import { useUI } from '../store';
-import { openWardrobe } from '../wardrobe/nav';
 import { ItemDetail, ItemIcon } from '../windows/common';
 import { dropFromDrag } from '../bag/Bag';
 import { useBagDrag } from '../bag/dnd';
@@ -17,14 +16,13 @@ import { pickPortrait } from './portraitPick';
 import './hoatruc.css';
 import { statRows, type StatId } from './stats';
 
-const BOARD_LEFT: WearSlot[] = ['weapon', 'bracer', 'belt', 'ring', 'head'];
-/** Ô thứ 10 `skin` là ô ngoại hình: đổi hình toàn thân, không có chỉ số. */
-const BOARD_RIGHT: WearSlot[] = ['robe', 'boots', 'jade', 'artifact', 'skin'];
+const BOARD_LEFT: EquipSlot[] = ['weapon', 'bracer', 'belt', 'ring', 'head'];
+const BOARD_RIGHT: EquipSlot[] = ['robe', 'boots', 'jade', 'artifact'];
 
-/** 9 ô trang bị + ô skin quanh xem trước nhân vật. Thả đồ từ túi lên ô để mặc; chọn ô để xem chi tiết và tháo. */
+/** Ô trang bị quanh xem trước nhân vật. Thả đồ từ túi lên ô để mặc; chọn ô để xem chi tiết và tháo. */
 function EquipBoard() {
   const equip = useUI((s) => s.equip);
-  const [sel, setSel] = useState<WearSlot | null>(null);
+  const [sel, setSel] = useState<EquipSlot | null>(null);
   // Giữa khung: tranh Họa Trúc (mặc định) hoặc mô hình 3D xoay được; nhớ lựa chọn.
   const [view, setView] = useState<CharView>(readCharView);
   const pickView = (v: CharView) => {
@@ -35,10 +33,7 @@ function EquipBoard() {
   const g = Game.current;
   const level = useUI((s) => s.char?.level ?? 1);
   const methodId = useUI((s) => s.method?.method);
-  const worn = EQUIP_SLOTS.flatMap((es) => (equip[es] ? [equip[es]!.id] : []));
   const pick = pickPortrait({
-    sets: SETS,
-    worn,
     gender: g?.myGender() ?? '',
     level,
     swordModel: equip.weapon ? swordModelOf(equip.weapon.id) : undefined,
@@ -46,19 +41,14 @@ function EquipBoard() {
     method: methodId,
   });
   const best = EQUIP_SLOTS.reduce((m, es) => (equip[es] ? Math.max(m, gearQuality(equip[es]!)) : m), -1);
-  // Thả được khi đúng loại ô VÀ nhân vật của mình mặc được món đó (giới hạn giới tính); server vẫn là bên quyết định.
-  const canDrop = (id: string, es: WearSlot) => itemKindOk((x) => ITEM.get(x), id, es) && wearableBy(ITEM.get(id), g?.myGender() ?? '');
-  const cell = (es: WearSlot) => (
+  // Thả được khi đúng loại ô; server vẫn là bên quyết định.
+  const canDrop = (id: string, es: EquipSlot) => itemKindOk((x) => ITEM.get(x), id, es);
+  const cell = (es: EquipSlot) => (
     <div
       key={es}
       className="equip-cell"
       data-slot={es}
       data-drop={drag ? (canDrop(drag.id, es) ? 'ok' : 'no') : undefined}
-      title={
-        drag && itemKindOk((x) => ITEM.get(x), drag.id, es) && !canDrop(drag.id, es)
-          ? t('ui.item.gender.' + ITEM.get(drag.id)!.gender)
-          : undefined
-      }
       onDragOver={(e) => {
         if (drag && canDrop(drag.id, es)) {
           e.preventDefault();
@@ -117,9 +107,6 @@ function EquipBoard() {
       ) : (
         <div className="k-dim equip-hint">{EQUIP_SLOTS.some((es) => equip[es]) ? t('ui.equip.hint2') : t('ui.equip.none')}</div>
       )}
-      <div>
-        <Button onClick={openWardrobe}>{t('ui.wardrobe.open')}</Button>
-      </div>
     </div>
   );
 }

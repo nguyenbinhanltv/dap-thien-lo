@@ -30,7 +30,7 @@ describe('tham số URL kiểm thử', () => {
     expect(debugAllowed('?debug=0', false)).toBe(false);
   });
   it('?show=char là alias của model người chơi', () => {
-    expect(showAssetId('?show=char')).toBe('chr_kiem_tu_nam');
+    expect(showAssetId('?show=char')).toBe('chr_v4_nam');
     expect(showAssetId('?show=mon_soi_xam')).toBe('mon_soi_xam');
     expect(showAssetId('?show=../a.glb')).toBeNull();
     expect(showAssetId('?mute=1')).toBeNull();

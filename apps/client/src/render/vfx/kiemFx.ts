@@ -494,9 +494,7 @@ export class KiemFx {
     const verts = KF.ribbons * KF.segs * 2;
     const geo = new THREE.BufferGeometry();
     this.ribPos = new THREE.BufferAttribute(new Float32Array(verts * 3), 3);
-    this.ribPos.setUsage(THREE.DynamicDrawUsage);
     this.ribAttr = new THREE.BufferAttribute(new Float32Array(verts * 4), 4);
-    this.ribAttr.setUsage(THREE.DynamicDrawUsage);
     const uvs = new Float32Array(verts * 2);
     const idx: number[] = [];
     for (let r = 0; r < KF.ribbons; r++) {
