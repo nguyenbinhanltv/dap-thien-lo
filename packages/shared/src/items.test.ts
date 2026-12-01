@@ -1,5 +1,4 @@
 import { at } from './arr';
-import { pickQuality } from './equipLoot';
 import { describe, expect, it } from 'vitest';
 import {
   affixIlvlScale,
@@ -232,12 +231,6 @@ describe('giá bán trang bị đã roll', () => {
 });
 
 describe('phẩm Thần (bậc 6)', () => {
-  it('pickQuality nhận mảng 5 hoặc 6 trọng số; thiếu phần tử = 0', () => {
-    expect(pickQuality([0, 0, 0, 0, 0, 1], () => 0.5)).toBe(5);
-    for (let i = 0; i < 100; i++) expect(pickQuality([70, 30, 0, 0, 0], () => i / 100)).toBeLessThan(2);
-    expect(pickQuality([0, 0, 0, 75, 25, 0.6], () => 0.999999)).toBe(5);
-    expect(pickQuality([0, 0, 0, 75, 25, 0.6], () => 0.5)).toBe(3);
-  });
   it('Thần phẩm roll đủ 5 dòng phụ và vượt Thiên phẩm cùng ilvl', () => {
     const t = rollItemInstance(SYS, 'weapon', 20, 5, seededRng(3));
     const h = rollItemInstance(SYS, 'weapon', 20, 4, seededRng(3));

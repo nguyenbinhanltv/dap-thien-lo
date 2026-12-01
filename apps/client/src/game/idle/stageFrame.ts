@@ -56,3 +56,29 @@ export function frameFor(w: number, h: number, columnPx: number = PAGE_COLUMN_PX
   const col = Math.min(columnPx, w * 0.8);
   return frameForInset(w, h, { left: (w - col) / 2, right: (w + col) / 2 });
 }
+
+/**
+ * Phần màn hình còn thấy khi trang UI phủ lên (cùng luật với `frameFor`/`frameForInset`), cho camera toàn cảnh cố định: khổ hẹp (trang toàn màn) → dải dưới `NARROW_COVER_BOTTOM`
+ * bị che; desktop → chỉ còn dải bên rộng hơn (≥ `MIN_STRIP_PX`) và lề ngang theo dải đó (NDC). Không có trang hoặc cả hai dải hẹp → null (không dời).
+ */
+export function coveredSafe(w: number, h: number, columnPx: number, inset: InsetPx | null): { bottom?: number; xLo?: number; xHi?: number } | null {
+  if (!(w > 0) || !(h > 0)) return null;
+  let L: number;
+  let R: number;
+  if (inset) {
+    L = Math.max(0, inset.left);
+    R = Math.max(0, w - inset.right);
+  } else {
+    if (!(columnPx > 0)) return null;
+    if (w <= NARROW_PX || columnPx >= w * 0.92) return { bottom: NARROW_COVER_BOTTOM };
+    const col = Math.min(columnPx, w * 0.8);
+    L = (w - col) / 2;
+    R = L;
+  }
+  const okL = L >= MIN_STRIP_PX;
+  const okR = R >= MIN_STRIP_PX;
+  if (!okL && !okR) return null;
+  const m = 0.04; // lề trong dải
+  if (okL && (!okR || L >= R)) return { xLo: -0.97, xHi: (2 * L) / w - 1 - m };
+  return { xLo: 1 - (2 * R) / w + m, xHi: 0.97 };
+}

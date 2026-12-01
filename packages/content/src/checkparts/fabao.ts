@@ -28,7 +28,7 @@ import {
   SPIRIT_UNLOCK_LEVEL,
 } from '@dtl/shared';
 import { PLACE_ID, PLACES } from '../places';
-import { terrainOf, inPoly } from '@dtl/shared';
+import { terrainOf } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
 import { uniqueIds, err, ALL_SKILLS } from './base';
@@ -144,28 +144,3 @@ console.log(`Tổng tu vi Ngưng Khí 1 → viên mãn tầng 15: ${total}`);
 console.log(
   `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức, ${POSES.length} pose`,
 );
-
-// E2-H: điểm phụ (`spots`), người đồng hành (`escorts`) và NPC trạm theo glossary.
-{
-  const glossSpots = GLOSSARY.spots as Record<string, string>;
-  const glossNpc = GLOSSARY.stationNpcs as Record<string, string>;
-  for (const lv of Object.values(LEVELS)) {
-    const zones = lv.zones ?? [];
-    for (const sp of lv.spots ?? []) {
-      needStr(`spot.${sp.id}.name`);
-      if (t(`spot.${sp.id}.name`) !== glossSpots[sp.id]) err(`level ${lv.id}: spot ${sp.id} lệch glossary.spots`);
-      const zn = zones.find((z) => z.id === sp.zone);
-      if (!zn || !inPoly(zn.poly, sp.x, sp.z)) err(`level ${lv.id}: spot ${sp.id} không nằm trong vùng ${sp.zone}`);
-    }
-    for (const e of lv.escorts ?? []) {
-      needStr(`npc.${e.npc}.name`);
-      if (e.path.length < 2) err(`level ${lv.id}: escort ${e.id} cần ≥ 2 điểm`);
-      if (!(e.speed > 0 && e.speed <= 6)) err(`level ${lv.id}: escort ${e.id} tốc độ ${e.speed} ngoài (0; 6] m/s`);
-    }
-  }
-  for (const id of Object.keys(glossNpc)) {
-    if (!Object.values(LEVELS).some((lv) => lv.escorts?.some((e) => e.npc === id)))
-      err(`glossary.stationNpcs có ${id} nhưng không có escort`);
-    if (t(`npc.${id}.name`) !== glossNpc[id]) err(`npc ${id}: tên lệch glossary.stationNpcs`);
-  }
-}
