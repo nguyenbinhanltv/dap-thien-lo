@@ -664,6 +664,7 @@ export class IdleStage {
       case 'death': {
         const e = ent(c.idx);
         if (e?.boss) this.director.closeup('bossDeath', e);
+        if (this.isPlayer(c.idx)) kiemFxIfAny()?.tickerStopAll(); // Kiếm tu ngã: Kiếm Đan/Phân Anh tắt theo
         break;
       }
       case 'mech':

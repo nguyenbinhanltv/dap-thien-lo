@@ -161,7 +161,7 @@ const kiem_khi_tram: KiemScript = (fx, c, F) => {
     const rL = fx.ribbonNew(start, 0.24, false);
     const rR = fx.ribbonNew(start, 0.24, true);
     const pos = new THREE.Vector3();
-    fx.ticker('kkt_rib', 0.32, (_dt, _age, p) => {
+    fx.ticker('kkt_rib:' + actorKey(c.actor), 0.32, (_dt, _age, p) => {
       const e = 1 - Math.pow(1 - p, 3);
       pos.lerpVectors(start, end, e);
       fx.ribbonPush(rL, V(pos.x + lx * 1.55, pos.y, pos.z + lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
@@ -277,7 +277,12 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
   fx.array(c.tx, c.ty, c.tz, 10.2, 2.8, true);
   const streams = Math.max(3, Math.min(5, c.kiemY ?? 0));
   for (let k = 0; k < streams; k++) fx.spiral(o(1.5), t(15.5), 1.2, 4.2, 0.85 * 1.5, 0.28, k % 2 === 1, (k / 5) * Math.PI * 2);
-  const outer = 36;
+  // nền giấy sáng: trời xoáy + tối nền cục bộ quanh vùng chiêu + cột sáng + đá bay để glow cộng sáng nổi
+  fx.darken(c.tx, c.tz, 15, 4.2, 0.5);
+  fx.sky(c.tx, c.ty + 24, c.tz, 15, 3.9, false);
+  for (let k = 0; k < 4; k++) fx.after(0.9 + k * 0.15, () => fx.pillar(c.tx + Math.cos(k * 1.57 + 0.4) * 9.6, c.ty, c.tz + Math.sin(k * 1.57 + 0.4) * 9.6, 1.6, 20, 1.2, k % 2 === 1));
+  fx.after(1.22, () => fx.rocks(c.tx, c.ty, c.tz, 10, 9));
+  const outer = 48;
   for (let i = 0; i < outer; i++) {
     const ang = (i / outer) * Math.PI * 2;
     const rx = c.tx + Math.cos(ang) * 9.6;
@@ -297,7 +302,7 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
       plant: true,
     });
   }
-  const inner = 60;
+  const inner = 110;
   for (let i = 0; i < inner; i++) {
     const a = R() * Math.PI * 2;
     const r = Math.sqrt(R()) * 7.8;
