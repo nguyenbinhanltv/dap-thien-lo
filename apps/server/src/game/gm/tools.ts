@@ -9,8 +9,6 @@ import {
   methodName,
   MONSTERS,
   monsterName,
-  OUTFITS,
-  SET,
   SETS,
   SKILL,
   skillName,
@@ -92,24 +90,6 @@ export function weaponIds(): string[] {
     .map((i) => i.id);
 }
 
-/** Skin ngoại hình (vật phẩm kind `skin`), xếp theo id. */
-export function skinIds(): string[] {
-  return ITEMS.filter((i) => i.kind === 'skin')
-    .map((i) => i.id)
-    .sort();
-}
-
-/** Bộ mặc được (có vật phẩm) kèm ghi chú mảnh asset trang phục. */
-export function outfitRows(): { id: string; wearable: boolean; parts: number }[] {
-  const ids = new Set<string>([...SETS.map((s) => s.id), ...Object.keys(OUTFITS)]);
-  return [...ids].map((id) => ({ id, wearable: !!SET.get(id)?.pieces.length, parts: OUTFITS[id]?.length ?? 0 }));
-}
-
-/** Bộ có asset trang phục (outfits.json) dù chưa có vật phẩm. */
-export function hasOutfitAsset(id: string): boolean {
-  return Object.prototype.hasOwnProperty.call(OUTFITS, id);
-}
-
 /** `+10` hoặc `10` → 0..max; không phải số thì null. */
 export function parsePlus(v: string | undefined, max: number): number | null {
   if (v === undefined) return null;
@@ -145,11 +125,10 @@ export function findIds(q: string, limit = 30): FindHit[] {
 export const GM_GROUPS: readonly { id: string; cmds: readonly string[] }[] = [
   {
     id: 'char',
-    cmds: ['help', 'level', 'realm', 'xp', 'gold', 'god', 'heal', 'die', 'charge', 'res', 'branch', 'cd', 'free', 'build', 'preset', 'dye', 'dao'],
+    cmds: ['help', 'level', 'realm', 'xp', 'gold', 'god', 'heal', 'die', 'charge', 'res', 'branch', 'cd', 'free', 'build', 'preset', 'dao'],
   },
   { id: 'skill', cmds: ['skills', 'learn', 'method', 'variant'] },
   { id: 'gear', cmds: ['kit', 'roll', 'set', 'plus', 'art', 'give', 'bag'] },
-  { id: 'outfit', cmds: ['outfit', 'skin'] },
   { id: 'weapon', cmds: ['weapon'] },
   { id: 'map', cmds: ['tp', 'dvt'] },
   { id: 'mon', cmds: ['spawn', 'killall', 'hurt', 'freeze', 'face', 'lockhp', 'state', 'scene', 'labreset', 'tick', 'dps', 'dummy', 'boss', 'phase', 'hp', 'cast'] },

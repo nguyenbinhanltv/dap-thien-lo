@@ -17,7 +17,6 @@ const MAX_SHOWN = 60;
 const KIND: Partial<Record<NonNullable<GmParam['src']>, GmListKind>> = {
   items: 'item',
   weapons: 'weapon',
-  skins: 'skin',
   monsters: 'mon',
   skills: 'skill',
   methods: 'method',

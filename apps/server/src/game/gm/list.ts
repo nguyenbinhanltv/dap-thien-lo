@@ -19,7 +19,7 @@ import {
 } from '@dtl/content';
 import { PLACE } from '@dtl/content/places';
 import { GM_LIST_MAX, type GmListItem, type GmListKind, type GmListResult } from '@dtl/shared';
-import { fold, skinIds, weaponIds } from './tools';
+import { fold, weaponIds } from './tools';
 
 /** Những gì truy vấn cần biết về người hỏi/phòng. */
 export interface GmListCtx {
@@ -43,8 +43,6 @@ function source(kind: GmListKind, ctx: GmListCtx): GmListItem[] {
       return ITEMS.map((i) => item(i.id, itemName(i.id), `${i.kind} · bậc ${itemTier(i.id)}${i.reqLevel ? ' · cấp ' + i.reqLevel : ''}`));
     case 'weapon':
       return weaponIds().map((id) => item(id, itemName(id), `bậc ${itemTier(id)}`));
-    case 'skin':
-      return skinIds().map((id) => item(id, itemName(id)));
     case 'skill':
       return [...SKILL.values()].map((s) => item(s.id, skillName(s.id), `${s.method ? methodName(s.method) : 'chung'} · mở cấp ${s.unlock}`));
     case 'method':

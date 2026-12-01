@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { APPEARANCE, ITEMS, SWORD_MODELS, swordModelOf } from '@dtl/content';
+import { ITEMS, SWORD_MODELS, swordModelOf } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, SkinnedPlayer } from './playerSkins';
 import { bladeLocal, bladeScale, glowDims } from './swordModel';
@@ -36,7 +36,7 @@ function cache() {
   });
 }
 
-async function ready(s: PlayerSkins, look: { g: string; dye: string; w?: string }): Promise<void> {
+async function ready(s: PlayerSkins, look: { g: string; w?: string }): Promise<void> {
   s.create(look).dispose(); // kích hoạt nạp lười (nhân vật giới tính khác, kiếm riêng)
   for (let i = 0; i < 300 && s.pending(look); i++) await new Promise((r) => setTimeout(r, 10));
   expect(s.pending(look)).toBe(false);
@@ -78,7 +78,6 @@ describe('model kiếm theo trang bị', () => {
     it(`nhân vật ${g}: mọi kiểu kiếm đều thay kiếm cũ, rút/tra kiếm đưa kiếm mới giữa lưng và tay phải`, async () => {
       const s = new PlayerSkins(cache(), undefined);
       s.preload();
-      const dye = APPEARANCE.defaultDye;
       const hand = (m: SkinnedPlayer) => {
         let b: THREE.Object3D | null = null;
         m.rig.traverse((o) => {
@@ -87,7 +86,7 @@ describe('model kiếm theo trang bị', () => {
         return b!;
       };
       for (const w of SWORD_MODELS) {
-        const look = { g, dye, w };
+        const look = { g, w };
         await ready(s, look);
         const m = s.create(look) as SkinnedPlayer;
         expect(m).toBeInstanceOf(SkinnedPlayer);
@@ -127,7 +126,7 @@ describe('model kiếm theo trang bị', () => {
   it('kiếm cũ đã bị cắt khỏi lưới (không còn hai thanh kiếm)', async () => {
     const s = new PlayerSkins(cache(), undefined);
     s.preload();
-    const look = { g: 'm', dye: APPEARANCE.defaultDye };
+    const look = { g: 'm' };
     await ready(s, look);
     const m = s.create(look) as SkinnedPlayer;
     const tpl = (s as unknown as { templates: Map<string, { oldSword: { minS: number; maxS: number } | null }> }).templates.get(

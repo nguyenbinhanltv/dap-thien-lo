@@ -1,5 +1,5 @@
 // Hàng rào của Diễn Võ Trường (phòng tập GM): mọi thứ làm trong phòng KHÔNG được ở lại trên nhân vật thật.
-// Lúc vào: chụp nguyên trạng nhân vật trong DB (dòng `characters`, túi, tủ ngoại trang, nhánh công pháp) vào bảng `practice_snap`.
+// Lúc vào: chụp nguyên trạng nhân vật trong DB (dòng `characters`, túi, nhánh công pháp) vào bảng `practice_snap`.
 // Lúc ra (rời room, đăng nhập lại, hoặc server chết giữa chừng rồi vào lại bất kỳ room nào): trả về đúng ảnh chụp trong MỘT giao dịch.
 // Sổ cái không bị xóa: các dòng ghi trong phòng được đánh dấu `practice:` và bỏ khóa chống trùng (để thưởng thật về sau không bị coi là
 // đã phát), kèm một dòng bù cho từng món/tiền lệch để tổng sổ cái vẫn khớp với túi.
@@ -9,19 +9,18 @@ type Row = Record<string, string | number | null>;
 interface Snap {
   char: Row;
   items: Row[];
-  wardrobe: Row[];
   branches: Row[];
   /** id lớn nhất của sổ cái lúc chụp: dòng sau mốc này là dòng ghi trong phòng. */
   ledgerMax: number;
 }
 
-const CHILD = ['items', 'wardrobe', 'branches'] as const;
+const CHILD = ['items', 'branches'] as const;
 
 function readState(charId: number): Omit<Snap, 'ledgerMax'> | null {
   const char = sqlite.prepare('SELECT * FROM characters WHERE id = ?').get(charId) as Row | undefined;
   if (!char) return null;
   const rows = (t: string) => sqlite.prepare(`SELECT * FROM ${t} WHERE char_id = ?`).all(charId) as Row[];
-  return { char, items: rows('items'), wardrobe: rows('wardrobe'), branches: rows('branches') };
+  return { char, items: rows('items'), branches: rows('branches') };
 }
 
 /** Số lượng từng vật phẩm của một trạng thái: túi + món đang mặc (cột `equip`). */

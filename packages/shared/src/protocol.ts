@@ -108,12 +108,6 @@ export const C = {
   MARK: 'mark',
   /** Kích hoạt bản mệnh pháp bảo Ngưng Đan Lô (E2-E): không tham số. */
   BONDED: 'bm',
-  /** Tủ ngoại trang (P4): hiện món `id` (đã mở khóa) thay cho món đang mặc ở ô `slot`; `id: null` = về món đang mặc. `LookSetMsg`. */
-  LOOK_SET: 'lk',
-  /** Nhuộm 3 kênh (`LookDyeMsg`); `dye: null` = bỏ nhuộm. */
-  LOOK_DYE: 'lkd',
-  /** Xóa mọi ghi đè và nhuộm của tủ ngoại trang: `{ r }`. */
-  LOOK_RESET: 'lkr',
 } as const;
 
 /** Server → client. */
@@ -139,8 +133,6 @@ export const S = {
   MARK: 'mark',
   /** Giờ hồi sinh tinh anh và boss của bản đồ (`BossTimerMsg`), gửi lúc vào và mỗi khi một con đổi trạng thái (M-2). */
   BOSS_TIMERS: 'btm',
-  /** Tủ ngoại trang của mình (`WardrobeMsg`): gửi khi vào phòng, mở khóa món mới, đổi lựa chọn. */
-  WARDROBE: 'wd',
   /** Bảng tổng kết trận sau bí cảnh (`RecapMsg`, Chân Cảnh U5): server tổng hợp, gửi một lần khi hoàn thành. */
   RECAP: 'recap',
 } as const;
@@ -312,7 +304,7 @@ export interface ChatMsg {
 }
 
 /** Loại danh sách của truy vấn `list` của kênh GM. */
-export const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skin', 'skill', 'method', 'set', 'art', 'place', 'scene', 'branch', 'level'] as const;
+export const GM_LIST_KINDS = ['mon', 'boss', 'item', 'weapon', 'skill', 'method', 'set', 'art', 'place', 'scene', 'branch', 'level'] as const;
 export type GmListKind = (typeof GM_LIST_KINDS)[number];
 
 /**

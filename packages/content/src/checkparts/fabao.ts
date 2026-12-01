@@ -7,8 +7,6 @@ import {
   thanThongSkill,
   ARTIFACTS,
   PILL_QUALITY,
-  OUTFITS,
-  APPEARANCE,
   GLOSSARY,
   ITEM,
   ITEMS,
@@ -144,7 +142,7 @@ console.log(`Tổng tu vi Ngưng Khí 1 → viên mãn tầng 15: ${total}`);
   console.log(`Tu vi Trúc Cơ 16–19: ${span(16, 19)}, Kết Đan 20–23: ${span(20, 23)}, Nguyên Anh 24–27: ${span(24, 27)}`);
 }
 console.log(
-  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức, ${POSES.length} pose, ${APPEARANCE.dyes.length} màu áo`,
+  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức, ${POSES.length} pose`,
 );
 
 // E2-H: điểm phụ (`spots`), người đồng hành (`escorts`) và NPC trạm theo glossary.
@@ -169,9 +167,5 @@ console.log(
     if (!Object.values(LEVELS).some((lv) => lv.escorts?.some((e) => e.npc === id)))
       err(`glossary.stationNpcs có ${id} nhưng không có escort`);
     if (t(`npc.${id}.name`) !== glossNpc[id]) err(`npc ${id}: tên lệch glossary.stationNpcs`);
-  }
-  // Bộ có trang phục riêng (N-7: hình là model v3; áo mô-đun đã gỡ nên không còn kiểm meta nguồn từng mảnh).
-  for (const [set, parts] of Object.entries(OUTFITS)) {
-    if (!parts.length) err(`outfits.json: bộ ${set} không có mảnh`);
   }
 }

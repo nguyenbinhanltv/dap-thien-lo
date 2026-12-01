@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useTouchMode } from '../../input/touchMode';
 import { justTouchDragged, touchDragHandlers, type GhostState, type TouchDragOpts } from './touchDrag';
 import { createPortal } from 'react-dom';
-import { C, INV_PAGE, INV_PAGES, INV_SIZE, isWearSlot, wearableBy, type InvItem, type InvSlot } from '@dtl/shared';
+import { C, INV_PAGE, INV_PAGES, INV_SIZE, isEquipSlot, type InvItem, type InvSlot } from '@dtl/shared';
 import { ITEM, itemName, t } from '@dtl/content';
 import { ContentIcon, UiIcon } from '../ContentIcon';
 import { Game, reqId } from '../../game/engine';
@@ -92,8 +92,6 @@ function BagCell({
   const touchDrag = useRef(touchDragHandlers(() => dragOpts.current)).current;
   const def = item ? ITEM.get(item.id) : undefined;
   const g = Game.current;
-  // Món giới hạn giới tính mà nhân vật của mình không mặc được: tô xám, có dấu khóa (server cũng từ chối khi mặc).
-  const noWear = !!def && !wearableBy(def, g?.myGender() ?? '');
   const onDragStart = (e: DragEvent): void => {
     if (!item) return e.preventDefault();
     e.dataTransfer.effectAllowed = 'move';
@@ -112,7 +110,7 @@ function BagCell({
     e.preventDefault();
     if (!item || !def || touch) return; // cảm ứng: giữ ngón = bốc kéo; dùng/mặc bằng nút ở chi tiết món
     if (def.kind === 'consumable') g?.send(C.USE, { slot, r: reqId() });
-    else if (isWearSlot(def.kind)) g?.send(C.EQUIP, { slot, r: reqId() });
+    else if (isEquipSlot(def.kind)) g?.send(C.EQUIP, { slot, r: reqId() });
   };
   const body =
     item && def ? (
@@ -137,7 +135,6 @@ function BagCell({
       data-dim={dim ? '1' : undefined}
       data-over={over ? '1' : undefined}
       data-locked={item?.lk ? '1' : undefined}
-      data-nowear={noWear ? '1' : undefined}
       data-new={isNew ? '1' : undefined}
       draggable={!!item && !touch}
       {...touchDrag}
@@ -367,19 +364,14 @@ export function Bag() {
               {t('ui.item.use')}
             </Button>
           )}
-          {isWearSlot(selDef.kind) && (
+          {isEquipSlot(selDef.kind) && (
             <Button
               size="s"
               variant="primary"
-              disabled={!wearableBy(selDef, g?.myGender() ?? '')}
-              title={selDef.gender && !wearableBy(selDef, g?.myGender() ?? '') ? t('ui.item.gender.' + selDef.gender) : undefined}
               onClick={() => g?.send(C.EQUIP, { slot: sel, r: reqId() })}
             >
               {t('ui.item.equip')}
             </Button>
-          )}
-          {selDef.gender && !wearableBy(selDef, g?.myGender() ?? '') && (
-            <span className="bad bag-sel-why">{t('ui.item.gender.' + selDef.gender)}</span>
           )}
           <Button size="s" onClick={() => g?.send(C.INV_LOCK, { slot: sel, on: !selItem.lk })}>
             {selItem.lk ? t('ui.bag.unlock') : t('ui.bag.lock')}

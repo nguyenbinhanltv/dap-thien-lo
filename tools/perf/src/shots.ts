@@ -42,7 +42,6 @@ import vfx from './scenarios/vfx';
 import realmaura from './scenarios/realmaura';
 import fxlib from './scenarios/fxlib';
 import xichkhe from './scenarios/xichkhe';
-import dye23 from './scenarios/dye23';
 
 const SCENARIOS: Scenario[] = [
   flytrail,
@@ -60,7 +59,6 @@ const SCENARIOS: Scenario[] = [
   idlestage,
   idleui,
   sbxdirect,
-  dye23,
   thetu,
   loitu,
   loivfx,

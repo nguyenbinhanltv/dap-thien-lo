@@ -42,10 +42,10 @@ export async function runHttp(): Promise<void> {
 
   // Ngoại hình lúc tạo nhân vật: giới tính không tồn tại ('x'; nữ 'f' đã mở nên là ca dương tính bên dưới), màu tự do, dữ liệu sai kiểu/quá lớn → server dùng mặc định, không lỗi.
   const bad: [string, unknown][] = [
-    ['ap' + tag + 'a', { g: 'x', dye: 'attire_ink' }],
+    ['ap' + tag + 'a', { g: 'x' }],
     ['ap' + tag + 'b', { g: 'm', dye: '#ff00ff' }],
     ['ap' + tag + 'c', { g: 'm', dye: 'x'.repeat(100000) }],
-    ['ap' + tag + 'd', ['m', 'attire_ink']],
+    ['ap' + tag + 'd', ['m', 'f']],
   ];
   for (const [name, ap] of bad) {
     const c = new Client(WS);
@@ -60,32 +60,28 @@ export async function runHttp(): Promise<void> {
     }
     r.onMessage('*', () => {});
     await W(400);
-    const me = (r.state as unknown as { players: Map<string, { g: string; dye: string }> }).players.get(r.sessionId);
-    check(
-      `ngoại hình không hợp lệ thì về mặc định (${JSON.stringify(ap).slice(0, 30)})`,
-      me?.g === 'm' && me?.dye === 'attire_sect',
-      `${me?.g}/${me?.dye}`,
-    );
+    const me = (r.state as unknown as { players: Map<string, { g: string }> }).players.get(r.sessionId);
+    check(`ngoại hình không hợp lệ thì về mặc định (${JSON.stringify(ap).slice(0, 30)})`, me?.g === 'm', String(me?.g));
     await r.leave(true);
   }
   // Ca dương tính: nữ tu hợp lệ được nhận lúc tạo nhân vật mới.
   {
     const c = new Client(WS);
-    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'f', ap: { g: 'f', dye: 'attire_ink' } });
+    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'f', ap: { g: 'f' } });
     r.onMessage('*', () => {});
     await W(400);
-    const me = (r.state as unknown as { players: Map<string, { g: string; dye: string }> }).players.get(r.sessionId);
-    check('giới tính nữ hợp lệ được nhận lúc tạo nhân vật', me?.g === 'f' && me?.dye === 'attire_ink', `${me?.g}/${me?.dye}`);
+    const me = (r.state as unknown as { players: Map<string, { g: string }> }).players.get(r.sessionId);
+    check('giới tính nữ hợp lệ được nhận lúc tạo nhân vật', me?.g === 'f', String(me?.g));
     await r.leave(true);
   }
-  // Chỉ nhận lúc tạo: vào lại nhân vật cũ với lựa chọn khác không đổi được màu.
+  // Chỉ nhận lúc tạo: vào lại nhân vật cũ với lựa chọn khác không đổi được giới tính.
   {
     const c = new Client(WS);
-    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'a', ap: { g: 'm', dye: 'attire_ink' } });
+    const r = await c.joinOrCreate(ROOM_SANDBOX, { dev: 'ap' + tag + 'a', ap: { g: 'f' } });
     r.onMessage('*', () => {});
     await W(400);
-    const me = (r.state as unknown as { players: Map<string, { dye: string }> }).players.get(r.sessionId);
-    check('ngoại hình chỉ nhận lúc tạo nhân vật', me?.dye === 'attire_sect', String(me?.dye));
+    const me = (r.state as unknown as { players: Map<string, { g: string }> }).players.get(r.sessionId);
+    check('ngoại hình chỉ nhận lúc tạo nhân vật', me?.g === 'm', String(me?.g));
     await r.leave(true);
   }
 }

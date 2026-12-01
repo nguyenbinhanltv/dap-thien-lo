@@ -1,33 +1,6 @@
 // Kinh tế và nhiệm vụ (R-7): dùng/mặc/mua/bán/chế vật phẩm, công pháp và chiêu, trò chuyện NPC, nhận/giao nhiệm vụ, thu thập.
 // Tách nguyên văn từ SandboxSim, chỉ nhận giao diện hẹp `EconomyCtx`; mọi đổi vật phẩm/tiền vẫn qua Character.tx (transaction + idem + sổ cái).
-import {
-  pillPotency,
-  COMBAT_REGEN_DELAY,
-  type DmgMsg,
-  isWearSlot,
-  wearableBy,
-  type WearSlot,
-  healAmount,
-  methodSwitchCost,
-  METHOD_SWITCH_COOLDOWN_SEC,
-  METHOD_UNLOCK_LEVEL,
-  pathOpen,
-  MAX_SKILL_LEVEL,
-  skillUpgradeCost,
-  variantSwitchBlock,
-  BIND_QUALITY,
-  type InvItem,
-  type FxMsg,
-  INV_SIZE,
-  type InvMsg,
-  type InvSlot,
-  S,
-  type SkillDef,
-  type SysMsg,
-  BRANCH_RESET_COOLDOWN_SEC,
-  branchResetCost,
-  pickBlock,
-} from '@dtl/shared';
+import { pillPotency, COMBAT_REGEN_DELAY, type DmgMsg, isEquipSlot, type EquipSlot, healAmount, methodSwitchCost, METHOD_SWITCH_COOLDOWN_SEC, METHOD_UNLOCK_LEVEL, pathOpen, MAX_SKILL_LEVEL, skillUpgradeCost, variantSwitchBlock, BIND_QUALITY, type InvItem, type FxMsg, INV_SIZE, type InvMsg, type InvSlot, S, type SkillDef, type SysMsg, BRANCH_RESET_COOLDOWN_SEC, branchResetCost, pickBlock } from '@dtl/shared';
 import {
   PILL_QUALITY,
   ITEM,
@@ -125,7 +98,7 @@ export class EconomySystem {
     const it = c.inv[slot];
     const def = it ? ITEM.get(it.id) : undefined;
     if (!it || !def) return;
-    if (isWearSlot(def.kind)) return this.onEquip(p, { slot, r: m.r });
+    if (isEquipSlot(def.kind)) return this.onEquip(p, { slot, r: m.r });
     if (!def.use) return;
     if (this.c.now < p.itemCdAt) return this.c.warn(p, 'sys.item_cd');
     // Phá Ấn Phù (E4-C): chỉ dùng được khi đứng trước một cửa đóng; cửa chỉ mở SAU KHI tx trừ bùa thành công (idem lặp thì không mở).
@@ -174,11 +147,9 @@ export class EconomySystem {
     const it = c.inv[slot as number];
     const def = it ? ITEM.get(it.id) : undefined;
     // Ô có chỉ số hoặc ô ngoại hình (skin): cùng một đường giao dịch. Sở hữu = món đang nằm trong túi của chính người chơi.
-    if (!it || !def || !isWearSlot(def.kind)) return;
+    if (!it || !def || !isEquipSlot(def.kind)) return;
     if ((def.reqLevel ?? 1) > c.level) return this.c.warn(p, 'sys.equip_level');
-    // Món giới hạn giới tính (skin dựng cho một dáng): sai giới thì từ chối, món vẫn nằm trong túi.
-    if (!wearableBy(def, c.appearance.g)) return this.c.warn(p, 'sys.equip_gender');
-    const es: WearSlot = def.kind;
+    const es: EquipSlot = def.kind;
     // Đổi đồ không sinh/mất vật phẩm nên ledger ghi một dòng 'noop' có khóa idem và lý do (món vào/ra) để truy vết.
     const prev0 = c.equip[es];
     const ok = c.tx(`equip:${es}:${it.id}${prev0 ? '<-' + prev0.id : ''}`, idem, (d) => {
@@ -203,7 +174,7 @@ export class EconomySystem {
   onUnequip(p: PlayerEnt, msg: unknown): void {
     const m = msg as { slot?: unknown; r?: unknown } | null;
     const es = m?.slot;
-    if (!isWearSlot(es) || this.c.isDead(p)) return;
+    if (!isEquipSlot(es) || this.c.isDead(p)) return;
     if (p.trial) return this.c.warn(p, 'sys.busy');
     const idem = this.idem(p, m?.r);
     if (idem === undefined || this.c.now < (p.equipCdAt ?? 0)) return;

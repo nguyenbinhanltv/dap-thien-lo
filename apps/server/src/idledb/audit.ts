@@ -2,7 +2,7 @@
 //   gold  ↔ characters.gold        item  ↔ items (+ trang bị đang mặc)     mat   ↔ materials        shard ↔ blueprints.shards
 // `xp` và `noop` chỉ để truy vết, không đối soát. Trả danh sách lỗi (rỗng = khớp).
 import type Database from 'better-sqlite3';
-import { WEAR_SLOTS } from '@dtl/shared';
+import { EQUIP_SLOTS } from '@dtl/shared';
 
 export interface AuditResult {
   problems: string[];
@@ -46,7 +46,7 @@ export function auditLedger(sqlite: Database.Database): AuditResult {
     }
     try {
       const eq = JSON.parse(c.equip) as Record<string, { id: string } | undefined>;
-      for (const s of WEAR_SLOTS) {
+      for (const s of EQUIP_SLOTS) {
         const e = eq[s];
         if (e) have.set(e.id, (have.get(e.id) ?? 0) + 1);
       }

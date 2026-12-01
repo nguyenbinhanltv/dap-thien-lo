@@ -284,7 +284,6 @@
   box-shadow: 0 0 0 1px var(--u-tm-ink);
 }
 #root .ts-card.ts-tm .login-hint,
-#root .ts-card.ts-tm .look-name,
 #root .ts-card.ts-tm .look-key {
   color: var(--u-tm-ink-dim);
 }
@@ -304,7 +303,7 @@
   width: 0;
   transition: none; /* cập nhật mỗi 40 ms: transition của kit sẽ chạy lại liên tục và bar tụt sau số % */
 }
-/* Chọn giới tính: hai thẻ có chân dung; chọn = viền mực đậm. Màu áo: hạt tròn viền kim. */
+/* Chọn giới tính: hai thẻ có chân dung; chọn = viền mực đậm. */
 #root .ts-card.ts-tm .look-row:first-of-type .look-key {
   display: none;
 }
@@ -340,14 +339,6 @@
 #root .ts-card.ts-tm .look-gender.sel .look-face {
   opacity: 1;
   filter: none;
-}
-#root .ts-card.ts-tm .look-dye {
-  border: 2px solid var(--u-tm-paper);
-  box-shadow: 0 0 0 1px var(--u-tm-gold);
-}
-#root .ts-card.ts-tm .look-dye.sel {
-  box-shadow: 0 0 0 2px var(--u-tm-ink);
-  transform: scale(1.12);
 }
 /* Linh căn: chip mực + một chấm sắc nhạt (data-root); không nền đa sắc, không đỏ/cam; chọn = viền mực. Chỉ trong thẻ đăng nhập (Sandbox giữ kiểu cũ). */
 #root .ts-card.ts-tm .root-opt {

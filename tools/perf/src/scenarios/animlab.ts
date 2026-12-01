@@ -82,16 +82,14 @@ async function run(r: Run, poses: string[], cams: string[], sizes: string[]): Pr
       await page.keyboard.up(k);
     };
     if (stillsMode === 'ref') {
-      // Ảnh tham chiếu cho Codex (tranh cut-in theo bộ): nhân vật thật, cận chính diện, 1080p, nền cảnh. `--set <khóa gm outfit|none>` `--gender m|f`.
-      const set = opt('--set', 'none');
-      if (set !== 'none') await gm(page, `outfit ${set} ${opt('--gender', 'm')}`, 3500);
+      // Ảnh tham chiếu cho Codex (tranh cut-in): nhân vật thật, cận chính diện, 1080p, nền cảnh. `--gender m|f`.
       await page.evaluate(() => window.__animlab!.cam('front'));
       await sleep(900);
       const buf = await page.screenshot({ clip: { x: 320 * sk, y: 20 * sk, width: 640 * sk, height: 690 * sk }, type: 'png' });
       await sharp(buf)
         .resize(880, 960)
         .png()
-        .toFile(path.join(r.out, `ref-${opt('--set', 'none')}-${opt('--gender', 'm')}.png`));
+        .toFile(path.join(r.out, `ref-${opt('--gender', 'm')}.png`));
       console.log('  ảnh ref');
       await ctx.close();
       return { ...out, stills: stillsMode };
@@ -99,8 +97,6 @@ async function run(r: Run, poses: string[], cams: string[], sizes: string[]): Pr
     if (stillsMode === 'b3') {
       // So model Lạc Kiếm b2 / b3 (tua + dải đai lò xo): (1) cận trước/sườn đứng yên; (2) tạm dừng rồi xoay thẳng xương `dtl_o_tassel_*` để thấy vùng lưới bám theo;
       // (3) đo biên độ xương tassel/hair khi chạy rồi dừng (lò xo có thật sự đung đưa).
-      // Mặc bộ Lạc Kiếm (mặc định mới tạo là Đồ Đệ Tử `chr_v3_de_tu_*`, không dùng model Lạc Kiếm).
-      await gm(page, `outfit set_lac_kiem ${opt('--gender', 'm')}`, 3500);
       const cam = async (k: string, wait = 700) => {
         await page.evaluate((x) => window.__animlab!.cam(x as never), k);
         await sleep(wait);
@@ -316,18 +312,16 @@ async function run(r: Run, poses: string[], cams: string[], sizes: string[]): Pr
   }
   const cut = opt('--cutin', '');
   if (cut) {
-    // Cut-in chiêu cuối theo bộ đang mặc (T7/TP-3): thời gian thật (có khựng), ghim animation CSS ở các mốc; `--set <khóa gm outfit>` mặc bộ trước,
-    // `--sizes 720p,1080p` chụp lần lượt từng cỡ màn hình cùng một góc. Ảnh: cutin-<bộ>-<cỡ>-<ms>.jpg.
+    // Cut-in chiêu cuối (T7/TP-3): thời gian thật (có khựng), ghim animation CSS ở các mốc; `--gender m|f`,
+    // `--sizes 720p,1080p` chụp lần lượt từng cỡ màn hình cùng một góc. Ảnh: cutin-de_tu-<giới>-<cỡ>-<ms>.jpg.
     const marks = list('--cutin-at', '0.3,0.5').map(Number);
-    const setId = opt('--set', 'none');
-    if (setId !== 'none') await gm(page, `outfit ${setId} ${opt('--gender', 'm')}`, 3500);
     await page.evaluate(() => window.__animlab!.cam('iso'));
     for (const tag of list('--sizes', '720p,1080p')) {
       const [w, h] = UI_SIZES[tag] ?? UI_SIZES['1080p']!;
       await page.setViewportSize({ width: w, height: h });
       await sleep(1200);
-      const ok = await page.evaluate((s) => window.__animlab!.cutin(s), cut);
-      if (!ok) throw new Error(`bộ ${setId} chưa có tranh cut-in (thiếu trong CUTIN_SETS?)`);
+      const ok = await page.evaluate(([s, gd]) => window.__animlab!.cutin(s!, gd), [cut, opt('--gender', 'm')] as const);
+      if (!ok) throw new Error('cut-in không hiện');
       let t = 0;
       for (const m of marks) {
         await sleep(Math.max(0, (m - t) * 1000));
@@ -337,7 +331,7 @@ async function run(r: Run, poses: string[], cams: string[], sizes: string[]): Pr
         await snap(
           page,
           r.out,
-          `cutin-${setId === 'none' ? 'de_tu' : setId}-${opt('--gender', 'm')}-${tag}-${Math.round(m * 1000)}ms.jpg`,
+          `cutin-de_tu-${opt('--gender', 'm')}-${tag}-${Math.round(m * 1000)}ms.jpg`,
           { wait: 0 },
         );
       }

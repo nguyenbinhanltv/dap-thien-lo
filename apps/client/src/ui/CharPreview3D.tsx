@@ -1,10 +1,10 @@
 // Xem trước 3D nhân vật xoay được bằng cách kéo chuột (Chân Cảnh U10): vẽ bằng `CharPreview` của game (cùng đường dựng nhân vật).
-// Dùng ở Tủ ngoại trang (bản nháp) và bảng Nhân vật (đang mặc). Chỉ một khung xem trước tồn tại cùng lúc: `openPanel` (ui/store.ts) đóng cửa sổ kia khi mở `char` hoặc `wardrobe`.
+// Dùng ở bảng Nhân vật (đang mặc). Chỉ một khung xem trước tồn tại cùng lúc.
 import { type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import { t } from '@dtl/content';
 import { Game } from '../game/engine';
 import type { PlayerLook } from '../game/character/playerSkins';
-import './wardrobe/wardrobe.css';
+import './charPreview.css';
 
 export function CharPreview3D({
   look,
@@ -50,20 +50,20 @@ export function CharPreview3D({
   };
   const up = () => void (drag.current = null);
   return (
-    <div className="wd-pv">
+    <div className="char-pv">
       <div
-        className="wd-pv-stage"
+        className="char-pv-stage"
         data-testid={testId}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
         role="img"
-        aria-label={t('ui.wardrobe.preview')}
+        aria-label={t('ui.charpreview.label')}
       >
-        {failed ? <div className="k-dim">{t('ui.wardrobe.preview_off')}</div> : <canvas ref={canvas} />}
+        {failed ? <div className="k-dim">{t('ui.charpreview.off')}</div> : <canvas ref={canvas} />}
       </div>
-      <div className="k-dim wd-pv-hint">{t('ui.wardrobe.drag')}</div>
+      <div className="k-dim char-pv-hint">{t('ui.charpreview.drag')}</div>
     </div>
   );
 }

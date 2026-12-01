@@ -3,7 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { APPEARANCE } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, type SkinnedPlayer } from '../character/playerSkins';
 import type { EntityManager as EM, PState, WorldView } from './entities';
@@ -50,7 +49,6 @@ const player = (wp: string): PState => ({
   seq: 0,
   wp,
   g: 'm',
-  dye: APPEARANCE.defaultDye,
 });
 
 let EntityManager: typeof EM;
@@ -66,7 +64,7 @@ async function run(preloadFirst: boolean): Promise<void> {
   const em = new EntityManager(new THREE.Scene(), 'me', 'kiem_trung');
   const skins = new PlayerSkins(testCache(), false);
   (em as unknown as { playerSkins: PlayerSkins }).playerSkins = skins;
-  const look = { g: 'm', dye: APPEARANCE.defaultDye };
+  const look = { g: 'm' };
   skins.preload();
   if (preloadFirst) for (let i = 0; i < 300 && skins.pending(look); i++) await new Promise((r) => setTimeout(r, 10));
   const view: WorldView = { level: 'kiem_trung', players: new Map([['me', player('')]]), monsters: new Map(), nodes: new Map() };
