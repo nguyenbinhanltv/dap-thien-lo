@@ -525,6 +525,22 @@ export class FxRunner {
     }
     const tgt = this.tgtOf(c);
     switch (ev.type) {
+      case 'swarm': {
+        // Bầy Vạn Kiếm (?vkqt): vùng chiêu theo S.FX/`radius` của chiêu (mặc định 10 m); chiêu của người khác hoặc bậc Thấp dùng nửa số kiếm.
+        const ar = this.areaOf(c);
+        const yaw = this.aim(c, tgt);
+        this.v.swarm({
+          variant: ev.variant,
+          actor: c.actor,
+          cx: ar?.x ?? tgt?.x ?? c.actor.x + Math.sin(yaw) * 8,
+          cz: ar?.z ?? tgt?.z ?? c.actor.z + Math.cos(yaw) * 8,
+          r: ar?.r ?? c.def.radius ?? 10,
+          seed: Math.floor(c.seed * 1000) + 7,
+          cam: this.env.camera().position,
+          n: c.mine && c.tier > 0 ? (ev.n ?? 200) : Math.min(100, ev.n ?? 200),
+        });
+        break;
+      }
       case 'mesh':
         this.mesh(c, ev, tgt, s.idx);
         break;

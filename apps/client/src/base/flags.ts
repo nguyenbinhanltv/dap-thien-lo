@@ -112,6 +112,8 @@ interface Flags {
   tmActor: boolean;
   /** VFX shader-first (render/vfx/shaderFx.ts): chiêu có timeline `<id>__sh` dùng bản đó thay timeline sprite; MẶC ĐỊNH BẬT (từ 1/12), `?fxsh=0` lùi về sprite. */
   fxsh: boolean;
+  /** `?vkqt=gemini|ink` (thử nghiệm 01/12): Vạn Kiếm Quy Tông bản port từ demo Gemini (gemini = trung thành, ink = Thủy Mặc hóa); không có = bản AAA hiện tại. */
+  vkqt: 'gemini' | 'ink' | null;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -129,6 +131,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
+  vkqt: { scope: 'test', doc: '=gemini|ink thử VFX Vạn Kiếm Quy Tông port từ demo Gemini (200 phi kiếm instanced, 4 pha ~5,5 s; ink = Thủy Mặc hóa); mặc định tắt, không đổi bản AAA; render/vfx/vanKiem.ts, docs/handbook/vfx-animation.md' },
   fxsh: { scope: 'test', doc: '=0 lùi VFX shader-first về sprite (mặc định BẬT từ 1/12: chiêu có timeline `<id>__sh` dùng hình sinh bằng SDF + fbm trong TSL; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json luôn dùng sprite); render/vfx/shaderFx.ts, docs/handbook/vfx-forge.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
@@ -209,6 +212,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     idleMock: q.get('idle') === 'mock',
     tmActor: style === 'thuymac',
     fxsh: q.get('fxsh') !== '0',
+    vkqt: q.get('vkqt') === 'gemini' || q.get('vkqt') === 'ink' ? (q.get('vkqt') as 'gemini' | 'ink') : null,
     style,
     thuymac: style === 'thuymac',
     painted: ['dahoa', 'thuymac'].includes(style ?? ''),
