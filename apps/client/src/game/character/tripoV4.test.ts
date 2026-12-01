@@ -217,3 +217,30 @@ describe.skipIf(!haveLp || !MANIFEST.assets[V4_MODELS.f] || !fs.existsSync(path.
     players.dispose();
   });
 });
+
+describe.skipIf(!haveLp)('Lớp thân lao tới của đòn thường', () => {
+  it('đồng hồ theo from/delay của perform; không lao khi đòn không phát (đang trên không)', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(view).not.toBeNull();
+    const p = view as unknown as { update(dt: number, a: object): void; perform(id: string, o?: object): boolean; body: { u: number } | null };
+    const base = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    const bodyU = () => p.body?.u;
+    for (let i = 0; i < 5; i++) p.update(1 / 60, base);
+    expect(p.perform('phi_kiem_3', { from: 0.2 })).toBe(true);
+    expect(bodyU()).toBeCloseTo(0.2, 6); // phát dở từ 0,2 s: đồng hồ lớp thân cùng mốc với clip
+    p.body = null;
+    expect(p.perform('phi_kiem_2', { delay: 0.1 })).toBe(true);
+    expect(bodyU()).toBeCloseTo(-0.1, 6); // chờ delay rồi mới lao
+    p.body = null;
+    for (let i = 0; i < 5; i++) p.update(1 / 60, { ...base, airborne: true });
+    p.perform('phi_kiem', {}); // đang trên không: perform trả true nhưng không phát
+    expect(bodyU()).toBeUndefined();
+    players.dispose();
+  });
+});

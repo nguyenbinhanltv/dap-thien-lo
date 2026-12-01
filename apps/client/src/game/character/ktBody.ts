@@ -43,6 +43,17 @@ export function castBody(u: number, hit = 0.46): BodyOffset {
   return { spin: 0, fwd: -0.12 * k, lift: 0 };
 }
 
+/**
+ * Đòn thường: thân lao tới `L` mét từ lúc dồn lực tới khung trúng (`hit`, giây) rồi trôi về — cho cảm giác bước lướt vào đòn (hình trong `inner`, vị trí thật do server).
+ */
+export function lungeBody(u: number, hit: number, L: number): BodyOffset {
+  const kIn = smooth((u - (hit - 0.1)) / 0.1);
+  const kOut = smooth((u - hit - 0.08) / 0.4);
+  return { spin: 0, fwd: L * kIn * (1 - kOut), lift: 0 };
+}
+/** Đòn thường kiếm tu (id pose game) → độ lao tới (m): đòn 1 nhẹ, đòn 2 bước lướt, đòn 3 đâm lao. */
+export const KT_LUNGE: Readonly<Record<string, number>> = { phi_kiem: 0.12, phi_kiem_2: 0.28, phi_kiem_3: 0.42 };
+
 /** Khinh công: góc nghiêng thân tiến tới (rad) theo tỉ lệ tốc độ chạy [0, 1]; bước lướt nảy nhẹ (m). */
 export const RUN_LEAN = 0.3;
 export function runBody(speed01: number, phase: number): { lean: number; lift: number } {
