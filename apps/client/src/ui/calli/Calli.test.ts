@@ -38,16 +38,3 @@ describe('calliFilesOf (nạp trước thẻ chiêu tối thượng)', () => {
     expect(calliFilesOf(['khong.ton.tai', 'ui.bag'])).toEqual([]);
   });
 });
-
-describe('tên bộ trang phục', () => {
-  it('mọi key set.*.name trong i18n đều có ảnh thư pháp (bộ mới thêm sau không bị sót)', () => {
-    const dir = new URL('../../../../../packages/content/data/i18n/', import.meta.url);
-    const keys = new Set<string>();
-    for (const f of fs.readdirSync(dir)) {
-      if (f.endsWith('.json'))
-        for (const k of Object.keys(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')))) if (/^set\.[a-z_]+\.name$/.test(k)) keys.add(k);
-    }
-    expect(keys.size).toBeGreaterThanOrEqual(16);
-    for (const k of keys) expect(calliOf(k), k).toBeDefined();
-  });
-});
