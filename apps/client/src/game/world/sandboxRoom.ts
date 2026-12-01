@@ -260,8 +260,8 @@ export class SandboxRoom {
   readonly group = new THREE.Group();
   /** Phần phòng được dựng hình: đủ bộ phòng tập ở Sandbox, sân khấu trống ở game idle (xem `stageDress`). */
   private readonly dress = stageDress(FLAGS.sandbox);
-  /** Nền đang dùng: Thủy Mặc khi chạy `?style=thuymac` (mặc định của game), không thì nền chấm tối. Công cụ đo/cổng VFX đặt nền tường minh. */
-  floor: DienVoFloor | typeof THUYMAC.id = FLAGS.thuymac ? THUYMAC.id : 'dark';
+  /** Nền đang dùng: luôn Thủy Mặc ban ngày (mọi style, kể cả `?style=goc`); nền chấm chỉ do công cụ đo/cổng VFX và xưởng thử đặt tường minh. */
+  floor: DienVoFloor | typeof THUYMAC.id = THUYMAC.id;
   /** Id Tripo đang có khối tạm trong phòng (danh sách chờ Tripo). */
   readonly placeholders: string[] = [];
   private tmBackdrop: ThuyMacBackdrop | null = null;

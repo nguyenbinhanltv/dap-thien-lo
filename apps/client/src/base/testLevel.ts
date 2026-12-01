@@ -39,7 +39,7 @@ const TEST_TERRAIN: TerrainDef = {
 };
 
 export const TEST_ASSETS: LevelAssets = {
-  mood: 'night',
+  mood: 'day',
   glb: [],
   ground: { set: 'terrain', mask: 'neutral' },
   music: ['wild'],

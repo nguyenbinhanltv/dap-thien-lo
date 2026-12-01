@@ -21,23 +21,10 @@ export interface PaintedTheme {
   far?: PaintPair;
   /** 0..1: mức đổi tông vật thể tĩnh (cây, đá, tàn tích) sang cặp `rock` theo độ chói của màu gốc; 0 = giữ màu gốc (mặc định). */
   propMix?: number;
-  /** Tương phản đêm Họa Cảnh quanh mức tối (1 = như Vân Lam; >1 kéo sáng/tối xa nhau để nhân vật, vách, tàn tích còn khối). */
-  nightContrast?: number;
-  /**
-   * 0..1: ban đêm làm dải chuyển sáng↔tối của đất vẽ gắt lại (mảng sáng và mảng bóng tách bạch như nét cọ, không loang). Đêm đã mất màu (nhuộm trăng), chỉ còn độ chói:
-   * mảng chuyển mềm trên nền một tông đọc thành mây; hai tông có biên rõ đọc thành đất. 0 = không (mặc định).
-   */
-  nightSplit?: number;
   /** 0..1: giữ bóng đổ mặt trời trên đất ban ngày (phần màu đất đi qua đèn, như `albedoMix` nhưng không đổi nền); `albedoMix` > 0 đã gồm. 0 = không (mặc định). */
   shadowMix?: number;
   /** 0..1: thu mảng sáng/tối lớn (17 m) của đất về giữa và nhân vết nứt/tro/mảnh đá của albedo gốc, cả ngày lẫn đêm. 0 = không (mặc định). */
   groundFlat?: number;
-  /** 0..1: ban đêm thu mảng sáng/tối lớn (17 m) của đất về giữa và nhân vết nứt của albedo gốc, để đất không loang như mây. 0 = không (mặc định). */
-  nightFlat?: number;
-  /** Màu nhuộm trăng (nhân, tuyến tính) của đêm Họa Cảnh; mặc định [0,3, 0,46, 0,88] của Vân Lam. Bớt xanh dương để nhân vật và vòng chọn không chìm. */
-  nightTint?: [number, number, number];
-  /** Nhân đèn trời/trăng của đêm Họa Cảnh (mặc định 1): nhân vật và quái là phần duy nhất nhận đèn, tăng để đọc rõ. */
-  nightLift?: number;
   /** 0..1: mức ánh xạ đất vẽ vào cặp `ground` (mặc định 1). Thấp hơn giữ biến thiên màu gốc (mảng đất nhạt, đổi sắc theo vùng). */
   groundMix?: number;
   /** 0..1.5: bão hòa của đất sau khi đổi tông (mặc định 1). */
@@ -86,9 +73,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistK: 0.6,
     far: [0xdce6f6, 0x5c6896],
     propMix: 0.85,
-    nightContrast: 1.35,
-    nightTint: [0.3, 0.42, 0.72],
-    nightLift: 1.4,
   },
   // Thiên Lộ Giới / Cửu Kiều (TN-7): cao nguyên đá rêu trên biển mây, bình minh vàng hồng; đất rêu xanh lam, đá xám ấm, sương hồng nhạt ở rìa
   cuu_kieu: {
@@ -102,9 +86,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistK: 0.55,
     far: [0xe6d8d8, 0x6a6a96],
     propMix: 0.35,
-    nightContrast: 1.8,
-    nightTint: [0.44, 0.52, 0.76],
-    nightLift: 1.8,
     groundMix: 0.5,
     dryMix: 0.9,
     groundSat: 0.95,
@@ -121,10 +102,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistK: 0.5,
     // KHÔNG `far`: vòm núi xa nướng một lần thành dải tường xám chắn ngang trời khi ngự kiếm (đã chụp); cảnh xa của Vân Hải là biển mây + đảo giả (đã vẽ một lần)
     propMix: 0.25,
-    nightContrast: 1.7,
-    nightTint: [0.47, 0.58, 0.68],
-    nightLift: 1.7,
-    nightSplit: 0.85,
     groundMix: 0.75,
     groundSat: 1,
     vcMix: 0.6,
@@ -144,9 +121,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistK: 0.25,
     propMix: 0.25,
     // đêm: hai tông đất cách nhau rõ về độ chói (sáng 0,42 ↔ tối 0,13) + tương phản 1,8 để mặt đất còn mảng sáng/tối, không thành một tấm lam phẳng
-    nightContrast: 1.8,
-    nightTint: [0.44, 0.5, 0.8],
-    nightLift: 1.7,
     groundMix: 1,
     groundSat: 1,
     vcMix: 0.2,
@@ -160,9 +134,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistBand: [60, 76],
     mistK: 0.35,
     propMix: 0.15,
-    nightContrast: 1.6,
-    nightTint: [0.42, 0.5, 0.78],
-    nightLift: 1.6,
     albedoMix: 1,
     rockMix: 0.35,
     face: { x: 1024, w: 30, west: [0.4, 0.46, 0.86], east: [1.2, 1.0, 0.74] },
@@ -177,9 +148,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistBand: [0, 1],
     mistK: 0,
     propMix: 0.4,
-    nightContrast: 1.6,
-    nightTint: [0.62, 0.5, 0.62],
-    nightLift: 1.6,
     groundMix: 1,
     groundSat: 1,
     shadowMix: 1,
@@ -196,10 +164,6 @@ export const PAINTED_THEMES: Record<string, PaintedTheme> = {
     mistK: 0.25,
     propMix: 0.3,
     bladeMix: 0.9,
-    nightContrast: 1.5,
-    nightTint: [0.48, 0.5, 0.62],
-    nightFlat: 0.9,
-    nightLift: 1.7,
     groundMix: 1,
     groundSat: 1,
   },
@@ -222,14 +186,8 @@ export const themeU = {
   mistHi: uniform(DEFAULT_MIST.band[1]),
   mistK: uniform(DEFAULT_MIST.k),
   propMix: uniform(0),
-  nightContrast: uniform(1),
-  nightSplit: uniform(0),
   shadowMix: uniform(0),
   groundFlat: uniform(0),
-  nightFlat: uniform(0),
-  nightTint: uniform(new THREE.Vector3(0.3, 0.46, 0.88)),
-  /** Phòng thử (khu Phong cách): hệ số nhân độ sáng đêm Họa Cảnh; 1 = như level quy định. Không phải giá trị của level, không đổi khi đổi level. */
-  nightGain: uniform(1),
   /** Phòng thử: hệ số nhân sương thấp (`mistK`); 1 = như level quy định. */
   mistGain: uniform(1),
   groundMix: uniform(1),
@@ -251,12 +209,8 @@ export function setPaintedTheme(levelId: string): void {
   const t = PAINTED_THEMES[levelId];
   themeU.on.value = t ? 1 : 0;
   themeU.propMix.value = t?.propMix ?? 0;
-  themeU.nightContrast.value = t?.nightContrast ?? 1;
-  themeU.nightSplit.value = t?.nightSplit ?? 0;
   themeU.shadowMix.value = t?.shadowMix ?? 0;
   themeU.groundFlat.value = t?.groundFlat ?? 0;
-  themeU.nightFlat.value = t?.nightFlat ?? 0;
-  themeU.nightTint.value.set(...(t?.nightTint ?? [0.3, 0.46, 0.88]));
   themeU.groundMix.value = t?.groundMix ?? 1;
   themeU.groundSat.value = t?.groundSat ?? 1;
   themeU.dryMix.value = t?.dryMix ?? 0;

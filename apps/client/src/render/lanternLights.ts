@@ -41,7 +41,7 @@ export class LanternLights {
     for (const l of this.lights) l.visible = on;
   }
 
-  /** Hệ số theo thời điểm trong ngày (sáng sớm nhẹ, đêm đậm). */
+  /** Hệ số theo thời điểm trong ngày (sáng sớm nhẹ). */
   setIntensityScale(k: number): void {
     this.k = k;
   }

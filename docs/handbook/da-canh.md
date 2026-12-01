@@ -1,5 +1,7 @@
 # Hướng hình ảnh chính: Dạ Họa (`?style=dahoa`) & Lõi Diễn Võ Trường
 
+> **01/12 (người dùng chốt): đã BỎ HẲN cảnh ban đêm.** Map/sân khấu chỉ còn Thủy Mặc ban ngày (`lk_day`): gỡ preset `*_night`, `?mood=`, `?night=`, `?style=dahoa`, nền `dahoa` của phòng, nhạc/âm đêm, nhuộm trăng, vũng đèn đêm. Các đoạn dưới về "đêm"/Dạ Họa là lịch sử; phần tô 3 bậc, viền mực, lớp tối quanh trận vẫn là thành phần `FLAGS.da` của Thủy Mặc.
+
 > **SSOT về hướng hình ảnh (chốt 2026-11-27):**
 > - **Mặc định khi chạy không cờ (hiện tại):** bán tả thực điện ảnh sương sớm (`docs/art-bible.md` v3).
 > - **Hướng hình ảnh chính đang phát triển:** **Dạ Họa (`?style=dahoa`)** — gộp lớp nền vẽ tay của Họa Cảnh (`FLAGS.painted`, `docs/handbook/painted.md`) với chiến đấu đêm, tô 3 bậc và viền mực của Dạ Cảnh (`FLAGS.da`).
@@ -21,7 +23,7 @@ Mục tiêu: trận đánh đọc rõ và đã tay ở góc camera chéo 52° �
   - `toonBands` (`apps/client/src/render/materials/world.ts`, uniform `toonDepth`) lượng tử hóa sáng tối thành 3 bậc (`TOON_LEVELS`, bóng không dưới 0,34 màu gốc) cho nhân vật v3 (`mannequinTemplate`) và quái (`MonsterSkins.material`, trừ quái bán trong suốt).
   - `InkHulls` (`apps/client/src/game/character/inkHull.ts`, vật liệu `createInkHullMaterial`, lưới LOD1 `INK_LOD`) vẽ viền mực theo pháp tuyến với trần **`INK_HULL_MAX = 16` thể**, ưu tiên chia suất mỗi khung (`want()`/`sync()`): mình → mục tiêu đang khóa → quái/người gần nhất trong 32 m (`INK_KEEP_BIAS`). Màu đổi theo trạng thái (`inkStateOf`: lộ yếu điểm vàng, vỡ thế lam nhạt, boss pha sau đỏ thẫm); bề dày kẹp theo 7% bán kính thân (`inkWidthOf`).
 - **Ánh sáng, đạo cụ & phản hồi trận đánh:**
-  - Đèn đá chuyển thành "lửa lạnh" (`DA_FLAME`, `DA_LAMP_K`) và vũng sáng đất theo lửa lạnh (`apps/client/src/render/painted/lampPools.ts`).
+  - Đèn đá chuyển thành "lửa lạnh" (`DA_FLAME`, `DA_LAMP_K`). Vũng sáng đất ban đêm (`lampPools.ts`) đã gỡ 01/12 cùng cảnh đêm.
   - Đạo cụ qua `paintedProp` được nâng sáng (`DA_PROP_LIFT = 1,5`) + viền lam lạnh (`DA_PROP_RIM`) để không đen đặc trong nền đêm.
   - Lớp tối quanh trận (`postParams.focusDark/focus/focusAspect`, điều khiển ở `apps/client/src/game/engine/daFocus.ts`) giữ nguyên điểm ảnh sáng (chiêu, vạch báo, đèn).
   - Rung camera `CameraShake.trauma` (`apps/client/src/game/camera/shake.ts`): cộng dồn có trần `TRAUMA_MAX`, biên độ bình phương, lăn nhẹ `TRAUMA_ROLL`.

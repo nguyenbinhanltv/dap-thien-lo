@@ -20,7 +20,6 @@ export const LEAF_LIGHT: Record<string, number> = {
   dm_dawn: 0.9,
   dm_day: 1,
   dm_dusk: 0.85,
-  dm_night: 0.28,
 };
 
 /** Hộp cuộn vòng quanh camera (m): ngang và cao. */

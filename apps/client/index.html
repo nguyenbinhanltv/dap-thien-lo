@@ -27,7 +27,7 @@
       body {
         margin: 0;
         height: 100%;
-        background: #e2dccd;
+        background: #e8d8c3; /* giấy của tranh nền tiêu đề (trung bình mẫu) */
       }
       #boot {
         position: fixed;
@@ -42,7 +42,7 @@
         visibility: hidden;
         transition: opacity 0.9s ease, visibility 0s linear 0.9s;
       }
-      /* Trời thủy mặc: mực loang xám lục ở đỉnh, giấy ngà ở chân trời (cùng bảng với kit `tm`). */
+      /* Trời thủy mặc: mực loang xám lục ở đỉnh, giấy ngà ấm ở chân trời (khớp tông tranh title_cuon, cùng bảng với kit `tm`). */
       .ts-sky,
       .ts-hills,
       .ts-scene,
@@ -54,8 +54,8 @@
       }
       .ts-sky {
         background:
-          radial-gradient(ellipse 55% 45% at 78% 22%, rgba(240, 234, 223, 0.7), rgba(240, 234, 223, 0) 70%),
-          linear-gradient(180deg, #a5aaa1 0%, #c9ccc1 38%, #e2dccd 62%, #f0eadf 100%);
+          radial-gradient(ellipse 55% 45% at 78% 22%, rgba(241, 226, 207, 0.7), rgba(241, 226, 207, 0) 70%),
+          linear-gradient(180deg, #b9bbaf 0%, #d4cfbd 36%, #e8d8c3 60%, #f1e2cf 100%);
       }
       .ts-hills {
         top: auto;
@@ -161,8 +161,8 @@
       <svg class="ts-hills" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="ts-mist" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#e2dccd" stop-opacity="0" />
-            <stop offset="1" stop-color="#f0eadf" stop-opacity="0.95" />
+            <stop offset="0" stop-color="#e8d8c3" stop-opacity="0" />
+            <stop offset="1" stop-color="#f1e2cf" stop-opacity="0.95" />
           </linearGradient>
         </defs>
         <path fill="#c4c8bd" d="M0 260 C90 240 150 196 230 214 S360 150 430 160 S560 236 650 214 S780 176 860 196 S1000 140 1090 150 S1230 222 1330 206 S1500 178 1600 214 V600 H0Z" />

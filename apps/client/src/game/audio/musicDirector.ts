@@ -14,7 +14,6 @@ export type MusicTrack =
   | 'wild'
   | 'wild_ochre'
   | 'wild_cloud'
-  | 'wild_night'
   | 'wild_ash'
   | 'wild_rift'
   | 'forest'
@@ -97,7 +96,6 @@ const PRIORITY: Record<MusicTrack, number> = {
   wild: 0,
   wild_ochre: 0,
   wild_cloud: 0,
-  wild_night: 0,
   wild_ash: 0,
   wild_rift: 0,
   forest: 0,
@@ -116,7 +114,6 @@ export function regionTrack(dungeon: boolean, biome: Biome, level?: string, rift
   if (dungeon) return level === 'xich_tan_khich' ? 'dungeon_rift' : 'dungeon'; // Xích Tẫn Khích (DV-3K): bài riêng của hẻm núi
   if (level === 'doan_mach' && biome === 'wild') return 'wild_ochre';
   if (level === 'van_hai' && biome === 'wild') return 'wild_cloud';
-  if (level === 'thien_khuyet' && biome === 'wild') return 'wild_night';
   if (level === 'bac_hoang') return rift ? 'wild_rift' : 'wild_ash'; // Bắc Hoang (DV-3I): hai bài theo nửa bản đồ
   switch (biome) {
     case 'sect':
@@ -286,23 +283,17 @@ function fadeFor(from: MusicTrack | null, to: MusicTrack): number {
 // ---------- âm môi trường theo vùng (M4-12) ----------
 
 /** Id âm môi trường trong manifest.ambient (tools/audio/sounds.json). */
-type AmbientId = 'wind' | 'forest' | 'stream' | 'night' | 'cave';
+type AmbientId = 'wind' | 'forest' | 'stream' | 'cave';
 
 /**
- * Âm môi trường cho vùng: Kiếm Trủng/bí cảnh là gió hang; ven hồ luôn có nước vỗ (kể cả đêm);
- * còn lại ban đêm là dế, ban ngày rừng và tông môn có chim, đồng hoang và thung lũng là gió núi.
+ * Âm môi trường cho vùng: Kiếm Trủng/bí cảnh là gió hang; ven hồ luôn có nước vỗ;
+ * rừng và tông môn có chim, đồng hoang và thung lũng là gió núi.
  */
-export function ambientFor(dungeon: boolean, biome: Biome, night: boolean): AmbientId {
+export function ambientFor(dungeon: boolean, biome: Biome): AmbientId {
   if (dungeon || biome === 'dungeon') return 'cave';
   if (biome === 'lake') return 'stream';
-  if (night) return 'night';
   if (biome === 'forest' || biome === 'sect') return 'forest';
   return 'wind';
-}
-
-/** Đêm theo giờ máy người chơi (game chưa có chu kỳ ngày/đêm): 19h–5h. */
-export function isNightHour(hour: number): boolean {
-  return hour >= 19 || hour < 5;
 }
 
 /** Chống đổi qua lại ở ranh giới vùng: ứng viên mới phải giữ đủ REGION_DWELL giây mới đổi (lần đầu đổi ngay). */

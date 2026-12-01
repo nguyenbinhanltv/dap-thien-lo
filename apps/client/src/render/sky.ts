@@ -92,17 +92,13 @@ export function createSky(): THREE.Mesh {
 const TOP: Record<string, number> = {
   dawn: 0x7ea6b6,
   day: 0x4f93bf,
-  night: 0x0b1520,
   ochre_dawn: 0x8c8ea0,
   ochre: 0x6f8fa6,
-  ochre_night: 0x0c1420,
   cloud_dawn: 0x6fb2c6,
   cloud: 0x4f9fc9,
-  cloud_night: 0x0d1a2c,
   tk_dawn: 0x6a5aa8,
   tk: 0x5a62b8,
   tk_dusk: 0x3d2a7a,
-  tk_night: 0x0c0a24,
   kt: 0x35495f,
   pm: 0x2a2018,
   kn: 0x18233f,
@@ -113,42 +109,33 @@ const TOP: Record<string, number> = {
   lk_dawn: 0x6fb0d0,
   lk_day: 0x3f8fd0,
   lk_dusk: 0x5a76a8,
-  lk_night: 0x07101f,
   dm_dawn: 0x8a8cae,
   dm_day: 0x5f86b4,
   dm_dusk: 0x7a6aa8,
-  dm_night: 0x0a0e22,
   vh_dawn: 0x5f9fd6,
   vh_day: 0x3a82cc,
   vh_dusk: 0x4f66a8,
-  vh_night: 0x060e22,
   ck_dawn: 0x5fa6d0,
   ckr_dawn: 0x5fa6d0,
   ck_day: 0x3a86cc,
   ckr_day: 0x3a86cc,
   ck_dusk: 0x4f6aa8,
   ckr_dusk: 0x4f6aa8,
-  ck_night: 0x060e22,
-  ckr_night: 0x060e22,
   ash_dawn: 0x8a99a3,
   rift: 0x241634,
   rift_pit: 0x4a4668,
   bh_dawn: 0x4a5ca8,
   bh_day: 0x5a80c0,
   bh_dusk: 0x4a3c78,
-  bh_night: 0x0a0f2a,
   bhr_dawn: 0x2c2058,
   bhr_day: 0x3a2e70,
   bhr_dusk: 0x20103e,
-  bhr_night: 0x08041c,
   vda_dawn: 0x3c4a78,
   vda_day: 0x5a6a9a,
   vda_dusk: 0x2c2858,
-  vda_night: 0x0a0e24,
   vdd_dawn: 0x8a9ac0,
   vdd_day: 0x7fb0c0,
   vdd_dusk: 0x5a3c58,
-  vdd_night: 0x080a14,
 };
 
 /** Màu đỉnh trời của preset (để trộn mood theo vị trí). */
@@ -160,7 +147,7 @@ export function applySkyPreset(name: string, fogColor: number, glowColor: number
   skyParams.glow.value.setHex(glowColor);
   skyParams.sunColor.value.setHex(sunColor);
   // Đêm: bớt quầng và không mây ti sáng.
-  skyParams.cirrusAmt.value = name.endsWith('night') ? 0.25 : 1;
+  skyParams.cirrusAmt.value = 1;
 }
 
 export function setSunDirection(x: number, y: number, z: number): void {

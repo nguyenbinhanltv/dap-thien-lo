@@ -38,7 +38,6 @@ export const THUYMAC_STYLE: Readonly<Record<string, number>> = {
   grain: 0,
   ink: 1,
   cel: 0.6,
-  night: 1.6,
   fog: 0.25,
   monrim: 0.4,
   maskkeep: 1,

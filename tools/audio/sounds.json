@@ -249,14 +249,6 @@
         { "src": "loops:water_flowing.ogg", "loop": true, "rate": 0.69, "offset": 0.4, "gain": 0.6, "env": [0.0, 1.0, 9.1], "seed": 54, "lp": 2400 }
       ]
     },
-    "night": {
-      "desc": "Đêm: dế, gió nhẹ", "len": 40, "xfade": 4, "level": -26,
-      "layers": [
-        { "src": "crickets:crickets_1.mp3", "loop": true, "rate": 1.0, "env": [0.55, 1.0, 7.0], "seed": 31 },
-        { "src": "crickets:crickets_1.mp3", "loop": true, "rate": 0.93, "offset": 4.3, "pan": 0.5, "env": [0.1, 0.7, 10.0], "seed": 32 },
-        { "src": "wind:wind_20woosh_20loop.ogg", "loop": true, "rate": 0.85, "gain": 0.35, "env": [0.1, 1.0, 9.0], "seed": 33, "lp": 700 }
-      ]
-    },
     "cave": {
       "desc": "Kiếm Trủng: gió hút qua hang, kiếm cũ ngân xa", "len": 40, "xfade": 4, "level": -25,
       "layers": [
