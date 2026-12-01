@@ -4,11 +4,11 @@ import { FX_SPRITES } from '@dtl/shared';
 import { ASSET_BASE, ASSET_CROSS_ORIGIN } from '../../base/assetBase';
 
 /**
- * Atlas tranh pháp tướng vẽ tay (RFX-1 v3): ba tranh nền trong suốt của Thiên Giải (`public/hoa-truc/phap_tuong_*.webp`) xếp ngang, mỗi ô `CELL_W × CELL_H`.
+ * Atlas tranh pháp tướng vẽ tay (RFX-1 v3): một tranh nền trong suốt của Thiên Giải (`public/hoa-truc/phap_tuong_*.webp`) xếp ngang, mỗi ô `CELL_W × CELL_H`.
  * Tranh nạp bất đồng bộ; ô nào chưa nạp thì trong suốt. Dựng một lần, nạp lười ở lần đầu shader `art` biên dịch. Không có `document` (test) thì trả texture trống.
  */
-export const ART_COUNT = 3;
-const ART_FILES = ['phap_tuong_kiem_long', 'phap_tuong_huyen_vu', 'phap_tuong_chu_tuoc'] as const;
+export const ART_COUNT = 1;
+const ART_FILES = ['phap_tuong_kiem_long'] as const;
 /** Ô tranh: tỉ lệ 3:4 (tranh gốc ~570×760). */
 const CELL_W = 512;
 const CELL_H = 683;
