@@ -7,6 +7,7 @@ import { createInkHullMaterial, inkParams } from '../../render/materials/world';
 import { createInkHullMaterialTm } from '../../render/style/thuymac/actorInk';
 import { TM_INK_COLOR, tmInkScale } from '../../render/style/thuymac/actor';
 import { markVfxMask } from '../../render/post';
+import { releaseRenderObjects } from '../../render/renderObjectRelease';
 
 /** Số thể tối đa được viền cùng lúc (người chơi + quái). */
 export const INK_HULL_MAX = 16;
@@ -252,6 +253,8 @@ export class InkHulls {
     const h = this.hulls.get(root);
     if (!h) return;
     h.mesh.removeFromParent();
+    // Vỏ dùng chung vật liệu và hình học, lại bám skeleton của thân: không nhả render object thì three giữ vỏ + cả cây xương mãi (renderObjectRelease.ts).
+    releaseRenderObjects(h.mesh);
     this.hulls.delete(root);
   }
 

@@ -72,6 +72,7 @@ import { PostPipeline, postParams } from '../render/post';
 import { INK_TUNE } from './character/inkHull';
 import { patchDefaultTextureDestroy } from '../render/defaultTexFix';
 import { patchNodeCacheKey } from '../render/nodeCacheFix';
+import { patchRenderObjectTracking } from '../render/renderObjectRelease';
 import { daSepRim, toonDepth } from '../render/materials/world';
 import { themeU } from '../render/painted/theme';
 import { GRADING_DEFAULT, type GradingName } from '../render/grading';
@@ -709,6 +710,7 @@ export class Game {
     void describeGpu(this);
     // Đổi preset lúc chạy làm pass cảnh đổi giữa có/không MRT bloom: phải tách cache shader theo đích (nodeCacheFix.ts).
     patchNodeCacheKey(this.renderer);
+    patchRenderObjectTracking(this.renderer); // vá three r178: mô hình nhân bản bị hủy mà render object không được giải phóng (renderObjectRelease.ts)
     patchDefaultTextureDestroy(this.renderer); // vá three r178: dispose texture chưa nạp không được destroy GPU texture 1×1 dùng chung (issue #692)
     // KTX2Loader phải dò định dạng nén GPU TRƯỚC khi prop/kiến trúc đầu tiên được nạp: vào thẳng Sandbox thì level dựng ngay lúc khởi tạo,
     // không có `loadSectModel` (cũng gọi attach) chạy trước như khi đi qua bản đồ thế giới, và texture KTX2 của prop báo 'Couldn't load texture'.
