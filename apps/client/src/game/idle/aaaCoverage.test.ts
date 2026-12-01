@@ -1,5 +1,5 @@
-// Bản VFX "AAA" (`?fxq=aaa`, mặc định TẮT, chờ người dùng duyệt): mọi chiêu Pháp Lệnh của game idle phải có timeline `<id>__aaa` đã đăng ký,
-// để khi duyệt là bật được cho cả 10 hướng tu một lần. File sinh bằng `node tools/vfx-forge/aaa-pilot.mjs --all` (không sửa tay).
+// Bản VFX "AAA" (MẶC ĐỊNH BẬT từ 01/12, `?fxq=0` lùi): mọi chiêu Pháp Lệnh của game idle phải có timeline `<id>__aaa` đã đăng ký,
+// không thì chiêu đó lặng lẽ rơi về bản `__sh` và lệch nhịp với các chiêu khác. File sinh bằng `node tools/vfx-forge/aaa-pilot.mjs --all` (không sửa tay).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -39,7 +39,7 @@ function aheadStrike(base: Ev[]): boolean {
 
 const eventsOf = (id: string): Ev[] => (FX_TIMELINE.get(id) as { events: Ev[] } | undefined)?.events ?? [];
 
-describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
+describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
   const skills = idleSkills();
 
   it('mọi chiêu Pháp Lệnh có timeline __aaa đã đăng ký', () => {

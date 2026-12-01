@@ -174,7 +174,7 @@ export class SkillFx {
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
     // VFX shader-first (mặc định bật, `?fxsh=0` lùi): thay timeline bằng bản `<id>__sh`; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json không có bản này nên dùng sprite.
-    const tl = (FLAGS.fxq === 'aaa' ? FX_TIMELINE.get(def.id + '__aaa') : undefined) ?? (FLAGS.fxsh ? FX_TIMELINE.get(def.id + '__sh') : undefined) ?? FX_TIMELINE.get(def.id);
+    const tl = (FLAGS.fxAaa ? FX_TIMELINE.get(def.id + '__aaa') : undefined) ?? (FLAGS.fxsh ? FX_TIMELINE.get(def.id + '__sh') : undefined) ?? FX_TIMELINE.get(def.id);
     if (tl) {
       if (e.kind === 'windup') this.runner.start(sid, actor, def, tl, e, mine, dist, this.env.myMethod());
       else if (e.kind === 'end') this.runner.drop(sid);

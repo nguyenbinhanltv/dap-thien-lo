@@ -56,3 +56,19 @@ describe('cờ Sandbox v2 (luôn v2; ?room=v1 đã bỏ ở D5)', () => {
     expect(FLAG_DOCS.room).toBeUndefined();
   });
 });
+
+describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
+  it('mặc định bật; ?fxq=0 lùi về bản __sh/gốc; ?fxsh=0 (sprite cũ) cũng tắt; ?fxq=aaa cũ và ?fxq=high không tắt', () => {
+    expect(readFlags('', undefined).fxAaa).toBe(true);
+    expect(readFlags('?fxq=0', undefined).fxAaa).toBe(false);
+    expect(readFlags('?fxsh=0', undefined).fxAaa).toBe(false);
+    expect(readFlags('?fxq=aaa', undefined).fxAaa).toBe(true);
+    expect(readFlags('?fxq=high', undefined).fxAaa).toBe(true);
+  });
+  it('làm mềm chạm sàn đi theo bản AAA: mặc định 1, tắt AAA thì 0, ?fxsoft ghi đè', () => {
+    expect(readFlags('', undefined).fxsoft).toBe(1);
+    expect(readFlags('?fxq=0', undefined).fxsoft).toBe(0);
+    expect(readFlags('?fxq=0&fxsoft=2', undefined).fxsoft).toBe(2);
+    expect(readFlags('?fxsoft=0', undefined).fxsoft).toBe(0);
+  });
+});
