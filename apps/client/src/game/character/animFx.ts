@@ -28,7 +28,7 @@ export interface AnimFxFlags {
   pivot: boolean;
   /** T5: ragdoll nhẹ (khớp lò xo lỏng) khi trúng đòn/ngã/chết. */
   ragdoll: boolean;
-  /** Clip Patch (`anim_patch_move`, CC0): bắt đầu/dừng chạy, chạy nhanh, thở dốc sau chạy dài; nạp thư viện chỉ khi bật. */
+  /** Clip Patch (CC0; thư viện `anim_patch_move` đã gỡ ở D7): bắt đầu/dừng chạy, chạy nhanh, thở dốc sau chạy dài; nạp thư viện chỉ khi bật. */
   patch: boolean;
   /** Vòng chạy/chạy nhanh bằng clip Patch (`PM_Run`/`PM_Sprint`) thay UAL (`patchLoop.ts`); cần `patch` bật. */
   patchLoop: boolean;
