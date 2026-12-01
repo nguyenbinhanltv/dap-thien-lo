@@ -19,7 +19,7 @@ function settle(aspect: number, page = false) {
 
 describe('khung ngang của sân khấu idle', () => {
   it('khung ngang toàn cảnh: camera vào gần hơn đúng hệ số, tâm nhìn dời về phía xa (trận hiện thấp xuống)', () => {
-    const tall = settle(390 / 844);
+    const tall = settle(1); // vuông: không ngang, cũng không dọc (khung dọc có phép lùi riêng, xem test dưới)
     const wide = settle(16 / 9);
     expect(wide.dist / tall.dist).toBeCloseTo(WIDE.close, 2);
     // camera nhìn về −z: tâm nhìn dời về −z thì đối tượng tụt xuống trong khung
@@ -27,11 +27,14 @@ describe('khung ngang của sân khấu idle', () => {
     expect(wide.tx).toBeCloseTo(tall.tx, 3);
   });
 
-  it('khung dọc (điện thoại) giữ nguyên như trước', () => {
+  it('khung dọc (điện thoại, top-down): lùi camera để trận lọt bề ngang, không quá 1,6 × maxDist', () => {
     const tall = settle(390 / 844);
-    const d = new Director(DIRECTOR_DEFAULT, { x: 0, z: 0 });
-    expect(tall.dist).toBeGreaterThanOrEqual(DIRECTOR_DEFAULT.minDist - 1e-6);
-    expect(d.pose.pitch).toBe(DIRECTOR_DEFAULT.pitch);
+    const sq = settle(1);
+    expect(tall.dist).toBeGreaterThan(sq.dist);
+    expect(tall.dist).toBeLessThanOrEqual(DIRECTOR_DEFAULT.maxDist * 1.6 + 1e-6);
+    // nửa bề ngang thấy được tại tâm nhìn phủ được nửa bề rộng nhóm (6 m) trừ lề
+    expect(Math.tan((tall.fov * Math.PI) / 360) * tall.dist * (390 / 844)).toBeGreaterThan(3 + 1.8 - 0.1);
+    expect(DIRECTOR_DEFAULT.pitch).toBeGreaterThan(1.2); // top-down: nhìn gần thẳng xuống
   });
 
   it('có trang UI phủ (cột giữa): không áp khung ngang, để phép dãn khung hai bên quyết định', () => {

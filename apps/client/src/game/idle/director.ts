@@ -29,12 +29,15 @@ export interface DirectorOpts {
 }
 
 /**
- * Khung mặc định (01/12): nghiêng 0,40 rad (≈ 23°), FOV 40°. Tia mép trên khung còn chúc xuống ~3° nên đường chân trời KHÔNG vào khung, nhưng dải trên của khung
- * thấy được ngoài mép bắc sân: sương và ba lớp núi mực của phông `stage` (`STAGE_RIDGES` ở `render/style/thuymac/envPaper.ts`, số đo chọn theo khung này).
- * Khoảng cách co lại theo FOV (25 → 20 m) để nhân vật giữ nguyên cỡ trên màn so với khung cũ.
+ * Khung mặc định (02/12): TOP-DOWN. Nhìn xuống 1,30 rad (≈ 74°), FOV 36°, cách 21 m: gần như thẳng từ trên xuống nên cả sân + quái + Ải Chủ nằm trọn mặt sàn,
+ * không thấy chân trời (phông núi/sương `stage` gần như ẩn; xem `STAGE_RIDGES`). Không dùng đúng 90° vì hướng "lên" của camera bị suy biến và vạch/nhãn xoay lung tung.
+ * Camera vẫn đứng phía nam nhìn về bắc (yaw π) nên "lên màn hình" = bắc, trái/phải của phe ta/địch giữ nguyên so với khung cũ.
  */
-export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
-/** Khung cũ (`?idlecam=top`): nhìn chúc 0,6 rad, FOV 32°, cả khung là mặt sàn. Giữ để so ảnh. */
+export const DIRECTOR_TOPDOWN: DirectorOpts = { yaw: Math.PI, pitch: 1.3, fov: 36, baseDist: 21, minDist: 14.5, maxDist: 28.5 };
+export const DIRECTOR_DEFAULT: DirectorOpts = DIRECTOR_TOPDOWN;
+/** Khung nghiêng 0,40 rad, FOV 40°, cách 20 m (mặc định 01/12 → 02/12, `?cam=old`): thấy dải xa của phông núi mực. Giữ để so ảnh. */
+export const DIRECTOR_OLD: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
+/** Khung cũ nhất (`?idlecam=top`): nhìn chúc 0,6 rad, FOV 32°, cả khung là mặt sàn. Giữ để so ảnh. */
 export const DIRECTOR_TOP: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Cận cảnh: giữ bao lâu (giây) và nghỉ tối thiểu giữa hai lần. */
@@ -248,6 +251,20 @@ export class Director {
       gz = sz / sw;
       const span = Math.max(maxX - minX, (maxZ - minZ) * 1.4);
       gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.6 + span * 0.9));
+    }
+    // Khung dọc (điện thoại): bề ngang hẹp nên lùi camera cho phe ta + địch lọt khung ngang (chừa lề 1,8 m mỗi bên), trần 1,6 × maxDist.
+    if (sw > 0 && this.aspect < 1) {
+      const pr = -Math.cos(o.yaw);
+      const ps = Math.sin(o.yaw);
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const s of subjects) {
+        const l = s.x * pr + s.z * ps;
+        lo = Math.min(lo, l - (s.r ?? 0));
+        hi = Math.max(hi, l + (s.r ?? 0));
+      }
+      const need = ((hi - lo) / 2 + 1.8) / (Math.tan((o.fov * Math.PI) / 360) * this.aspect);
+      gd = Math.max(gd, Math.min(need, o.maxDist * 1.6));
     }
     // Khung có trang UI phủ: làm mượt (≈ 0,25 s, đồng hồ thực) rồi dãn/dịch khung toàn cảnh.
     const ease = 1 - Math.exp(-dt * 12);

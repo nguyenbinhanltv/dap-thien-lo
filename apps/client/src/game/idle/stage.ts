@@ -13,7 +13,7 @@ import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
 import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
-import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
+import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_OLD, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
@@ -169,7 +169,7 @@ export class IdleStage {
     private run: IdleRun,
   ) {
     const home = allyHome(run.kind, 0);
-    this.director = new Director(FLAGS.idleCamTop ? DIRECTOR_TOP : DIRECTOR_DEFAULT, home);
+    this.director = new Director(FLAGS.idleCamTop ? DIRECTOR_TOP : FLAGS.idleCamOld ? DIRECTOR_OLD : DIRECTOR_DEFAULT, home);
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.preloadFoes();
