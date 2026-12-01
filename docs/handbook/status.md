@@ -1,12 +1,12 @@
 # Hiện trạng và việc còn mở
 
-> Cập nhật 2026-12-01. Trang này tóm tắt hiện trạng của **game idle đang phát hành cho bạn bè** và Sandbox; chi tiết từng hệ nằm ở các trang sổ tay trong `docs/handbook/`. Bản hiện trạng thời MMORPG (tới 2026-11-28) đã chuyển sang `docs/archive/mmorpg/status-2026-11-28.md`.
+> Cập nhật 2026-12-02 (sau đợt dọn W1–W7: Sandbox server/HUD/Lab đã gỡ; idle là game duy nhất). Trang này tóm tắt hiện trạng của **game idle đang phát hành cho bạn bè** và Sandbox; chi tiết từng hệ nằm ở các trang sổ tay trong `docs/handbook/`. Bản hiện trạng thời MMORPG (tới 2026-11-28) đã chuyển sang `docs/archive/mmorpg/status-2026-11-28.md`.
 
 ## Ba mặc định hiện hành
 
 | Mặc định | Giá trị | Đường lùi còn sống |
 | --- | --- | --- |
-| Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | `?game=sandbox` vào Sandbox "Đài Thí Luyện" |
+| Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | (đã gỡ `?game=sandbox`; thử chiêu/boss bằng phòng thử `?idle=mock&lab=…`) |
 | Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng) |
 | Nhân vật | v4 Tripo nam/nữ đã gỡ `?chr=v3` (D6, 01/12) |
 
@@ -16,7 +16,7 @@ VFX shader-first là bản chính từ 01/12 (R-10 bỏ `?fxsh=0`, `<id>__sh` đ
 
 - **Game idle** (SSOT `idle-design.md`): mô phỏng trận xác định ở `packages/shared/src/idle`, dữ liệu ở `packages/content/data/idle` (23 Ải, 46 Ải Chủ, 72 Đồ Phổ, 9 loại Khoáng, 10 bộ Pháp Lệnh; 10 hướng tu trong `paths.json`), dịch vụ ở `apps/server/src/idle` (đã tách theo miền: cày, rèn, kinh tế, Tháp, Ải Chủ, GM), sân khấu ở `apps/client/src/game/idle`, UI ở `apps/client/src/ui/idle` (`idle-ui.md`, `idle-replay.md`).
 - **Server:** server quyết định mọi thứ; mọi thay đổi vật phẩm/tiền qua transaction + khóa idempotency + ledger; đăng nhập Google + danh sách mời; giới hạn tốc độ theo IP. Số đo tải và bảo mật ở `release.md` (soak 100 bot 30 phút ngày 01/12).
-- **Sandbox "Đài Thí Luyện"** (`sandbox-v2.md`, `dien-vo-truong.md`, `dien-vo-can-bang.md`): phòng thử build, chiêu, boss, VFX với bảng Lab v2; trong idle mở bằng nút "Đài Thí Luyện" (chỉ bản dev/GM).
+- **Phòng thử thuần client** (`dien-vo-truong.md`): `?idle=mock&lab=<chiêu>` / `lab=boss`, phát trận idle xác định trên sân khấu thật; Sandbox server/HUD/Lab đã gỡ (W3/W4, trang cũ ở `docs/archive/sandbox-2026-12/`).
 - **Phát hành** (`release.md`): hướng dẫn dựng, chạy production, mời bạn bè, sao lưu và khôi phục. Chưa có gì được deploy.
 
 ## Vòng lặp chất lượng 01/12 (phần giao diện, sức khỏe)

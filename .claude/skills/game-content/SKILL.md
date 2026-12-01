@@ -53,7 +53,7 @@ packages/content/data/
   - `pnpm idle:report --out=<file.md>` number tables
   - `pnpm idle:pvp` PvP matrix (Luận Đạo), `pnpm idle:sect`, `pnpm idle:comp` (Linh Bạn companions)
   - Run them after changing XP, rewards, prices, stats or the simulation. Number table approved as G2 (2026-11-30); changing the XP curve or reward scale is the user's decision.
-- Sandbox balance bench: `/gm dps`, `/gm boss`..., `pnpm --filter @dtl/server fight:check` (`docs/handbook/dien-vo-can-bang.md`).
+- Sandbox balance bench: `/gm dps`, `/gm boss`..., `pnpm --filter @dtl/server fight:check` (`docs/archive/sandbox-2026-12/dien-vo-can-bang.md`).
 - No selling stats for real money (the game is free, but keep the rule if it ever expands).
 - Every item/currency grant in idle goes through the server ledger (`colyseus-server`); do not add content that bypasses it.
 

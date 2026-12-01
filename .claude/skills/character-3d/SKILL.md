@@ -9,7 +9,7 @@ description: "Character pipeline for Đạp Thiên Lộ - v4 Tripo male/female (
 
 The v3 workflow ran end to end for the female `Tinh Khuyết Kiếm Bào` set (NV3-B, way 1 = rig + weights, way 2 = mesh split, 2026-11-20). **The achieved level is a baseline, not the goal**: the user rated it "better but not wow"; next steps in section 10. Applied in wave 1 (Kiếm tu, 5 models) and wave 2 (Hộ pháp, 6 models, section 11); further waves need the user to approve images per wave.
 
-Details per stage (commands, parameters, measurements): `.claude/skills/character-3d/references/input-tripo.md`, `rig-split.md`, `anim-verify.md`, `weights-proportions.md` (head-unit proportion table, weight/twist/extreme-pose checks, cloth hints). History and numbers of waves N-0…N-9: `docs/archive/chr-v3/README.md`. Works with `blender-pipeline` (headless Blender, LOD, KTX2), `tsl-shaders-vfx` (materials), `perf-budget`, `playtest`.
+Details per stage (commands, parameters, measurements): `.claude/skills/character-3d/references/input-tripo.md`, `rig-split.md`, `anim-verify.md`, `weights-proportions.md` (head-unit proportion table, weight/twist/extreme-pose checks, cloth hints). History and numbers of waves N-0…N-9: docs/archive/chr-v3/README.md (đã xóa khỏi main, xem tag archive/mmorpg-2026-11-30). Works with `blender-pipeline` (headless Blender, LOD, KTX2), `tsl-shaders-vfx` (materials), `perf-budget`, `playtest`.
 
 ## 1. Input (the user does the Tripo part: **no API, no credits**)
 1. Codex generates an **A-pose** concept + **4-angle multiview** `<set>_<male|female>_{front,left,right,back}.png` into `2d/hoa-truc/thien_giai/` in `dtl-asset-source` (outside the repo, `../dtl-asset-source` or `DTL_ASSET_SOURCE`).

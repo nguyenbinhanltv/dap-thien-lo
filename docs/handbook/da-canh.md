@@ -49,7 +49,7 @@ Mục tiêu: trận đánh đọc rõ và đã tay ở góc camera chéo 52° �
 
 ## 3. Lõi phòng tập Diễn Võ Trường (V0–V1)
 
-Mọi cải thiện cho Dạ Họa được thử và duyệt trong phòng tập trước khi đưa ra bản đồ. Công cụ chi tiết (12 nhóm con F3, V2c–V4, `labui`, `xuong`, `roomperf`, cửa sổ Lệnh GM) nằm ở `docs/handbook/dien-vo-truong.md` và `docs/handbook/dien-vo-can-bang.md`.
+Mọi cải thiện cho Dạ Họa được thử và duyệt trong phòng tập trước khi đưa ra bản đồ. Công cụ chi tiết (12 nhóm con F3, V2c–V4, `labui`, `xuong`, `roomperf`, cửa sổ Lệnh GM) nằm ở `docs/handbook/dien-vo-truong.md` và `docs/archive/sandbox-2026-12/dien-vo-can-bang.md`.
 
 - **Level & Hàng rào DB (`dien_vo`, apps/server/src/game/practice.ts (đã gỡ W3a)):** bí cảnh riêng từng người (hoặc chung tối đa 60 người qua `/gm dvt <khóa>`), mượn bãi phẳng Thiên Lộ Giới. Lúc vào chụp nguyên trạng nhân vật vào bảng `practice_snap`; lúc ra (hoặc lần vào kế tiếp nếu server ngắt giữa chừng) hoàn trả y nguyên trong 1 giao dịch kèm dòng sổ cái `practice:` bù để `pnpm ledger:check` luôn khớp.
 - **Sáu khu (`packages/shared/src/props.dienvo.ts`, `apps/client/src/game/world/dienVoRoom.ts`):** sàn đấu, hố boss, bục nhân vật, hành lang đạo cụ, buồng ánh sáng, tường hiệu ứng (sàn 1 draw call, đổi 4 bảng màu nền `dark|light|grass|snow` qua `DIEN_VO_FLOORS`).
