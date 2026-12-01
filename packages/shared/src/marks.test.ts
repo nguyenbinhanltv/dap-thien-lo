@@ -13,16 +13,19 @@ import {
   skillMarkErrors,
   unpackMarks,
   type MarkDef,
+  type MarkId,
   type MarkRt,
 } from './index';
 
+/** Ấn giả cho các cơ chế chung của bảng ấn (dữ liệu thật chỉ còn Kiếm ấn/Truy hồn/Mai ấn). */
+const T = (id: string): MarkId => id as MarkId;
 const KIEM_AN: MarkDef = { id: 'kiem_an', on: 'mon', max: 3, dur: 8, method: 'lac_kiem_quyet', color: '9fd8ff' };
 const TRUY_HON: MarkDef = { id: 'truy_hon', on: 'mon', max: 1, dur: 8, method: 'lac_kiem_quyet', amp: 0.2, color: 'c8b6ff' };
-const TRAN_AN: MarkDef = { id: 'tran_an', on: 'mon', max: 1, dur: 6, method: 'bat_dong_kim_than', color: 'ffc95a' };
-const MAT_THE: MarkDef = { id: 'mat_the', on: 'mon', max: 1, dur: 5, ampAll: 0.15, onApply: { stun: 1, posture: 0.2 }, color: 'ff8a5a' };
-const MOC_AN: MarkDef = { id: 'moc_an', on: 'ally', max: 1, dur: 10, method: 'thanh_moc_dan_kinh', color: '7dffa0' };
+const TRAN_AN: MarkDef = { id: T('tran_an'), on: 'mon', max: 1, dur: 6, method: 'bat_dong_kim_than', color: 'ffc95a' };
+const MAT_THE: MarkDef = { id: T('mat_the'), on: 'mon', max: 1, dur: 5, ampAll: 0.15, onApply: { stun: 1, posture: 0.2 }, color: 'ff8a5a' };
+const MOC_AN: MarkDef = { id: T('moc_an'), on: 'ally', max: 1, dur: 10, method: 'thanh_moc_dan_kinh', color: '7dffa0' };
 const HON_AN: MarkDef = {
-  id: 'hon_an',
+  id: T('hon_an'),
   on: 'mon',
   max: 3,
   dur: 8,
@@ -30,9 +33,9 @@ const HON_AN: MarkDef = {
   dot: { per: 0.12, leech: 0.2 },
   color: 'b9a8ff',
 };
-const DAO_NGAN: MarkDef = { id: 'dao_ngan', on: 'mon', max: 3, dur: 8, method: 'liet_nhan_dao_kinh', color: 'd9482f' };
+const DAO_NGAN: MarkDef = { id: T('dao_ngan'), on: 'mon', max: 3, dur: 8, method: 'liet_nhan_dao_kinh', color: 'd9482f' };
 const CO_DOC: MarkDef = {
-  id: 'co_doc',
+  id: T('co_doc'),
   on: 'mon',
   max: 3,
   dur: 10,
@@ -40,9 +43,11 @@ const CO_DOC: MarkDef = {
   dot: { per: 0.07, leech: 0.15 },
   color: '7fc24a',
 };
-const LOI_AN: MarkDef = { id: 'loi_an', on: 'mon', max: 3, dur: 7, method: 'cuu_tieu_loi_kinh', color: '9a7bff' };
-const CAM_AN: MarkDef = { id: 'cam_an', on: 'mon', max: 3, dur: 10, method: 'cam_che_kinh', color: '8f82ff' };
+const LOI_AN: MarkDef = { id: T('loi_an'), on: 'mon', max: 3, dur: 7, method: 'cuu_tieu_loi_kinh', color: '9a7bff' };
+const CAM_AN: MarkDef = { id: T('cam_an'), on: 'mon', max: 3, dur: 10, method: 'cam_che_kinh', color: '8f82ff' };
 const ALL = [KIEM_AN, TRUY_HON, TRAN_AN, MAT_THE, MOC_AN, HON_AN, DAO_NGAN, CO_DOC, LOI_AN, CAM_AN];
+/** Lỗi bảng ấn, bỏ qua cảnh báo id ngoài MARK_ORDER (các ấn giả ở đây chỉ để thử cơ chế chung). */
+const errs = (defs: readonly MarkDef[]) => markDefErrors(defs).filter((e) => !/id lạ/.test(e));
 const DEFS = new Map(ALL.map((d) => [d.id as string, d]));
 
 describe('ấn trên mục tiêu (VS-2c)', () => {
@@ -81,10 +86,10 @@ describe('ấn trên mục tiêu (VS-2c)', () => {
   it('ấn dùng chung: ai cũng thấy và tiêu được', () => {
     const list: MarkRt[] = [];
     markAdd(list, MAT_THE, 'tank', 1, 0);
-    expect(markAny(list, 'mat_the', 100)?.sid).toBe('tank');
-    expect(markAny(list, 'mat_the', 6000)).toBeUndefined();
-    expect(markTakeAny(list, 'mat_the', 100)?.sid).toBe('tank');
-    expect(markTakeAny(list, 'mat_the', 100)).toBeUndefined();
+    expect(markAny(list, T('mat_the'), 100)?.sid).toBe('tank');
+    expect(markAny(list, T('mat_the'), 6000)).toBeUndefined();
+    expect(markTakeAny(list, T('mat_the'), 100)?.sid).toBe('tank');
+    expect(markTakeAny(list, T('mat_the'), 100)).toBeUndefined();
   });
   it('thưởng sát thương: ấn của mình theo tầng (hoặc `mul`), ấn chung một lần cho mọi người', () => {
     const list: MarkRt[] = [];
@@ -103,11 +108,11 @@ describe('ấn trên mục tiêu (VS-2c)', () => {
     const list: MarkRt[] = [];
     markAdd(list, KIEM_AN, 'a', 2, 0);
     markAdd(list, KIEM_AN, 'b', 3, 0);
-    markAdd(list, MAT_THE, 't', 1, 0);
+    markAdd(list, TRUY_HON, 't', 1, 0);
     const mk = packMarks(list, 100);
     expect(unpackMarks(mk)).toEqual([
       { id: 'kiem_an', n: 3 },
-      { id: 'mat_the', n: 1 },
+      { id: 'truy_hon', n: 1 },
     ]);
     expect(mk).toBeLessThan(65536);
     expect(packMarks(list, 99_000)).toBe(0);
@@ -136,32 +141,32 @@ describe('ấn trên mục tiêu (VS-2c)', () => {
     expect(list[0]).toMatchObject({ n: 1, nextAt: 31_000 });
   });
   it('kiểm bảng ấn', () => {
-    expect(markDefErrors(ALL)).toEqual([]);
-    expect(markDefErrors(ALL.slice(1)).join()).toMatch(/thiếu định nghĩa/);
-    expect(markDefErrors([...ALL, KIEM_AN]).join()).toMatch(/trùng id/);
-    expect(markDefErrors([{ ...KIEM_AN, max: 9 }, ...ALL.slice(1)]).join()).toMatch(/max/);
-    expect(markDefErrors([{ ...KIEM_AN, color: 'xyz' }, ...ALL.slice(1)]).join()).toMatch(/hex/);
-    expect(markDefErrors([...ALL.slice(0, 4), { ...MOC_AN, amp: 0.1 }, HON_AN]).join()).toMatch(/đạo hữu/);
+    expect(errs(ALL)).toEqual([]);
+    expect(errs(ALL.slice(1)).join()).toMatch(/thiếu định nghĩa/);
+    expect(errs([...ALL, KIEM_AN]).join()).toMatch(/trùng id/);
+    expect(errs([{ ...KIEM_AN, max: 9 }, ...ALL.slice(1)]).join()).toMatch(/max/);
+    expect(errs([{ ...KIEM_AN, color: 'xyz' }, ...ALL.slice(1)]).join()).toMatch(/hex/);
+    expect(errs([...ALL.slice(0, 4), { ...MOC_AN, amp: 0.1 }, HON_AN]).join()).toMatch(/đạo hữu/);
     // TN-2: ấn có sát thương theo thời gian chỉ nằm trên quái, tổng mỗi giây không quá 100% công kích, rút máu không quá 50%.
-    const hon = (d: Partial<MarkDef>) => markDefErrors([...ALL.slice(0, 5), { ...HON_AN, ...d }]).join();
+    const hon = (d: Partial<MarkDef>) => errs([...ALL.slice(0, 5), { ...HON_AN, ...d }]).join();
     expect(hon({ dot: { per: 0.4 } })).toMatch(/dot\.per/);
     expect(hon({ dot: { per: 0.1, leech: 0.8 } })).toMatch(/leech/);
-    expect(markDefErrors([...ALL.slice(0, 4), { ...MOC_AN, dot: { per: 0.1 } }, HON_AN]).join()).toMatch(/dot chỉ cho ấn trên quái/);
+    expect(errs([...ALL.slice(0, 4), { ...MOC_AN, dot: { per: 0.1 } }, HON_AN]).join()).toMatch(/dot chỉ cho ấn trên quái/);
   });
   it('kiểm chiêu đặt/tiêu ấn', () => {
     const ok = (s: Parameters<typeof skillMarkErrors>[0]) => skillMarkErrors(s, DEFS);
     expect(ok({ id: 's', kind: 'damage', applyMark: { id: 'kiem_an' } })).toEqual([]);
     expect(ok({ id: 's', kind: 'damage', method: 'lac_kiem_quyet', consumeMark: { id: 'kiem_an', extraHit: 0.3 } })).toEqual([]);
-    expect(ok({ id: 's', kind: 'hot', applyMark: { id: 'moc_an' } })).toEqual([]);
-    expect(ok({ id: 's', kind: 'damage', applyMark: { id: 'moc_an' } }).join()).toMatch(/chỉ chiêu hồi/);
+    expect(ok({ id: 's', kind: 'hot', applyMark: { id: T('moc_an') } })).toEqual([]);
+    expect(ok({ id: 's', kind: 'damage', applyMark: { id: T('moc_an') } }).join()).toMatch(/chỉ chiêu hồi/);
     expect(ok({ id: 's', kind: 'hot', applyMark: { id: 'kiem_an' } }).join()).toMatch(/chiêu hồi không đặt/);
     expect(ok({ id: 's', kind: 'damage', method: 'bat_dong_kim_than', applyMark: { id: 'kiem_an' } }).join()).toMatch(/công pháp khác/);
     expect(ok({ id: 's', kind: 'aoe', applyMark: { id: 'kiem_an', last: true } }).join()).toMatch(/last/);
     expect(ok({ id: 's', kind: 'damage', consumeMark: { id: 'kiem_an' } }).join()).toMatch(/không có tác dụng/);
     expect(ok({ id: 's', kind: 'aoe', consumeMark: { id: 'kiem_an', extraHit: 0.3 } }).join()).toMatch(/extraHit chỉ dùng/);
     expect(ok({ id: 's', kind: 'heal', consumeMark: { id: 'kiem_an', heal: 0.5 } }).join()).toMatch(/không tiêu bằng heal/);
-    expect(ok({ id: 's', kind: 'damage', consumeMark: { id: 'moc_an', perMark: 0.2 } }).join()).toMatch(/chỉ tiêu bằng heal\/burst/);
-    expect(ok({ id: 's', kind: 'aoe', consumeMark: { id: 'tran_an', then: { mark: 'moc_an', resCost: 40 } } }).join()).toMatch(
+    expect(ok({ id: 's', kind: 'damage', consumeMark: { id: T('moc_an'), perMark: 0.2 } }).join()).toMatch(/chỉ tiêu bằng heal\/burst/);
+    expect(ok({ id: 's', kind: 'aoe', consumeMark: { id: T('tran_an'), then: { mark: T('moc_an'), resCost: 40 } } }).join()).toMatch(
       /ấn trên quái/,
     );
     // @ts-expect-error id lạ phải bị bắt lúc chạy (dữ liệu JSON không có kiểu)

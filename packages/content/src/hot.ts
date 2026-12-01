@@ -8,16 +8,13 @@
 // (có `hit`) mới thấy ngay — pose nền đã nối vào bảng clip lúc dựng nhân vật nên plugin Vite vẫn cho tải lại trang.
 import { setDienVoLayout, validatePose, type FxTimeline, type LabScene, type PoseDef } from '@dtl/shared';
 import {
-  CO_FX_TIMELINES,
   FX_TIMELINES,
   HK_FX_TIMELINES,
-  HON_FX_TIMELINES,
   KC_FX_TIMELINES,
   LAB_SCENES,
   MON_FX_TIMELINES,
   POSES,
   SUY_FX_TIMELINES,
-  TRAN_FX_TIMELINES,
   hotStrings,
 } from './index';
 
@@ -56,9 +53,6 @@ const FX_LISTS: readonly (readonly FxTimeline[])[] = [
   SUY_FX_TIMELINES,
   HK_FX_TIMELINES,
   KC_FX_TIMELINES,
-  HON_FX_TIMELINES,
-  CO_FX_TIMELINES,
-  TRAN_FX_TIMELINES,
 ];
 
 /** Thay nội dung `dst` bằng `src`, giữ danh tính `dst`. */

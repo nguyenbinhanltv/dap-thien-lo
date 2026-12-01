@@ -11,14 +11,13 @@ let SandboxSim: typeof import('./sim').SandboxSim;
 let WorldState: typeof import('../state').WorldState;
 let Character: typeof import('./character').Character;
 let MONSTER: typeof import('@dtl/content').MONSTER;
-let SKILL: typeof import('@dtl/content').SKILL;
 
 
 beforeAll(async () => {
   ({ SandboxSim } = await import('./sim'));
   ({ WorldState } = await import('../state'));
   ({ Character } = await import('./character'));
-  ({ MONSTER, SKILL } = await import('@dtl/content'));
+  ({ MONSTER } = await import('@dtl/content'));
 });
 
 const X = 2040;
@@ -100,28 +99,8 @@ describe('khắc chế ngũ hành', () => {
 });
 
 describe('bản sắc công pháp (số)', () => {
-  it('Hộ pháp: khí huyết tối đa cao hơn người không công pháp cùng cấp; Đan sư thấp hơn', () => {
-    const base = setup(10).p.char.mhp;
-    const tank = setup(10, 'bat_dong_kim_than').p.char.mhp;
-    const sup = setup(10, 'thanh_moc_dan_kinh').p.char.mhp;
-    expect(tank).toBeGreaterThan(base * 1.1);
-    expect(sup).toBeLessThan(base);
-  });
   it('Kiếm tu: bạo kích gốc cao hơn người không công pháp', () => {
     expect(setup(10, 'lac_kiem_quyet').p.char.stats.critRate).toBeCloseTo(setup(10).p.char.stats.critRate + 0.05, 5);
-  });
-  it('Hộ pháp: Thiết Bích Xung choáng quái thường, không choáng boss', () => {
-    const { sim, p, mon, fresh } = setup(10, 'bat_dong_kim_than');
-    const m = mon('mon_yeu_lang', 5);
-    const boss = mon('boss_kiem_khoi', 5);
-    fresh();
-    sim.onSkill(p, { id: 'skl_thiet_bich_xung', t: m.id });
-    expect(m.stunUntil).toBeGreaterThan(sim.now);
-    fresh();
-    p.flow.lastDashAt = 0;
-    p.move.x = X;
-    sim.onSkill(p, { id: 'skl_thiet_bich_xung', t: boss.id });
-    expect(boss.stunUntil).toBe(0);
   });
   it('Hộ pháp: Thiết Bích Xung không choáng bóng tâm ma của người khác hay quái đang miễn sát thương', () => {
     const { sim, p, mon, fresh } = setup(10, 'bat_dong_kim_than');
@@ -136,19 +115,6 @@ describe('bản sắc công pháp (số)', () => {
       sim.onSkill(p, { id: 'skl_thiet_bich_xung', t: m.id });
       expect(m.stunUntil).toBe(0);
     }
-  });
-  it('Đan sư: Hồi Xuân Quyết gieo mộc độc lên quái gần, độc gây sát thương theo thời gian', () => {
-    const { sim, p, mon, fresh, dmgOn } = setup(10, 'thanh_moc_dan_kinh');
-    const m = mon('mon_soi_xam', 4);
-    fresh();
-    sim.onSkill(p, { id: 'skl_hoi_xuan_quyet' });
-    expect(m.poison).toBeTruthy();
-    const hp0 = m.s.hp;
-    m.poison!.nextAt = 0; // tick dùng giờ thật: đẩy mốc nhịp độc về quá khứ
-    m.poison!.until = Date.now() + 5000;
-    sim.tick(250);
-    expect(m.s.hp).toBeLessThan(hp0);
-    expect(dmgOn(m.id).length).toBeGreaterThan(0);
   });
   it('cờ hiển thị chậm/độc/bỏng của quái suy ra từ trạng thái server, không đổi sát thương, giữ qua cờ choáng', () => {
     const { sim, mon } = setup(10, 'thanh_moc_dan_kinh');
@@ -203,19 +169,6 @@ describe('bản sắc công pháp (số)', () => {
     (sim as unknown as { combat: { hots: unknown[] } }).combat.hots.length = 0;
     sim.tick(250);
     expect(p.s.fl & PF_HOT).toBe(0);
-  });
-  it('Đan sư: tầm đánh xa hơn Kiếm tu 4 m', () => {
-    const far = SKILL.get('skl_phi_kiem')!.range + 2; // trong tầm đan sư nhưng ngoài tầm kiếm tu
-    const sup = setup(10, 'thanh_moc_dan_kinh');
-    const kt = setup(10, 'lac_kiem_quyet');
-    const a = sup.mon('mon_soi_xam', far + 2.5);
-    const b = kt.mon('mon_soi_xam', far + 2.5);
-    sup.fresh();
-    kt.fresh();
-    sup.sim.onSkill(sup.p, { id: 'skl_phi_kiem', t: a.id });
-    kt.sim.onSkill(kt.p, { id: 'skl_phi_kiem', t: b.id });
-    expect(sup.dmgOn(a.id).some((x) => x.n > 0)).toBe(true);
-    expect(kt.dmgOn(b.id).some((x) => x.n > 0)).toBe(false);
   });
 });
 

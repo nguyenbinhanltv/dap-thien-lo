@@ -6,7 +6,6 @@ import {
   auraStage,
   AURA_COMBAT_SEC,
   danBeat,
-  daoOf,
   haloVisibility,
   isCalm,
   phantomPhase,
@@ -33,13 +32,6 @@ import {
 describe('realmAuraRules', () => {
   it('stage theo mốc cảnh giới', () => {
     expect([15, 16, 19, 20, 23, 24, 27, 28, 31, 32].map(auraStage)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4]);
-  });
-  it('đạo theo công pháp', () => {
-    expect(daoOf('lac_kiem_quyet')).toBe('kiem');
-    expect(daoOf('bat_dong_kim_than')).toBe('ho');
-    expect(daoOf('thanh_moc_dan_kinh')).toBe('dan');
-    expect(daoOf('')).toBe('kiem');
-    expect(daoOf(undefined)).toBe('kiem');
   });
   it('đủ 9 phi kiếm từ Nguyên Anh', () => {
     expect(swordCount(23)).toBe(0);

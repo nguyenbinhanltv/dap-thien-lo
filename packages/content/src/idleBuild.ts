@@ -43,18 +43,9 @@ export interface RefGear {
   bpLevel?: number;
 }
 
-/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn và phản sát thương, Kiếm tu thuần công. */
-/** `early`: nhân ATK ở cấp ≤ 12, tăng tuyến tính về 1 ở cấp 24 (hướng có tư thế/triệu hồi mạnh sớm, chưa cần bù ở cấp cao). */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number; early?: number }> = {
+/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Kiếm tu là mốc, Lâm Thồn đánh đổi công lấy nội tại. */
+export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
-  the_tu: { atk: 1.7, hp: 1.4, def: 1.4, reflect: 0.25, early: 0.78 },
-  co_than: { atk: 1.5, hp: 1.4, def: 1.4, reflect: 0.25, early: 0.8 },
-  co_tu: { atk: 1.3, hp: 1.0, def: 1.0, reflect: 0, early: 0.8 },
-  cam_che_su: { atk: 1.7, hp: 1.05, def: 1.05, reflect: 0, early: 0.65 },
-  hon_tu: { atk: 1.4, hp: 1.05, def: 1.05, reflect: 0, early: 0.8 },
-  dao_tu: { atk: 1.32, hp: 1.1, def: 1.1, reflect: 0, early: 0.85 },
-  loi_tu: { atk: 1.22, hp: 1.0, def: 1.0, reflect: 0 },
-  dan_su: { atk: 1.45, hp: 1.1, def: 1.1, reflect: 0 },
   // Tuyệt Thức Kiếm Tu (Lâm Thồn): nội tại + Mai ấn đã cho thêm sát thương; mục tiêu DPS ≈ +5–8% so với Kiếm tu cùng cấp (cân 30/11).
   tuyet_thuc: { atk: 0.9, hp: 1.0, def: 1.0, reflect: 0 },
 };
@@ -82,10 +73,9 @@ export const SAT_Y_TU_LOI = { id: 'skl_sat_y_tu_loi', max: 10, power: 3, targets
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
-const pathStats = (s: IdleStatBlock, pathId: string, level: number): IdleStatBlock => {
+const pathStats = (s: IdleStatBlock, pathId: string): IdleStatBlock => {
   const m = PATH_STAT_MUL[pathId] ?? { atk: 1, hp: 1, def: 1, reflect: 0 };
-  const early = m.early === undefined ? 1 : m.early + (1 - m.early) * Math.min(1, Math.max(0, (level - 12) / 12));
-  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk * early), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
+  return { ...s, reflect: m.reflect, atk: Math.round(s.atk * m.atk), hp: Math.round(s.hp * m.hp), def: Math.round(s.def * m.def) };
 };
 
 /** Dựng build tham chiếu của một hướng tu ở `level`: chiêu mở khóa theo cấp, Pháp Lệnh từ mẫu `tactics.json`. */
@@ -149,7 +139,7 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   return {
     id: `${pathId}@${level}`,
     path: pathId,
-    stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId, level),
+    stats: pathStats('items' in gear ? statBlockFromItems(level, gear.items, km) : refStatBlock(level, gear, km), pathId),
     basic,
     skills: [...skills.values()],
     tactics: rules,

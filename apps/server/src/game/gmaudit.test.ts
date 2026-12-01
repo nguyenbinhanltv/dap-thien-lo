@@ -79,8 +79,6 @@ const OPEN: Row[] = [
   ['branch reset', 'ok', ['picks']],
   ['dao hoa', 'ok', ['dao']],
   ['dao zz', 'usage'],
-  ['stars 3', 'ok', ['stars']],
-  ['stars abc', 'usage'],
   ['dye zz', 'usage'],
   ['skills list', 'ok', ['method', 'skills']],
   ['skills max', 'ok', ['n', 'skillLevel']],
@@ -88,7 +86,7 @@ const OPEN: Row[] = [
   ['learn skl_phi_kiem 3', 'ok', ['id', 'skillLevel']],
   ['learn skl_phi_kiem abc', 'usage'],
   ['learn zz', 'fail'],
-  ['method thanh_moc_dan_kinh 2', 'ok', ['method', 'skillLevel']],
+  ['method lac_kiem_quyet 2', 'ok', ['method', 'skillLevel']],
   ['method zz', 'usage'],
   ['method', 'usage'],
   ['variant zz', 'usage'],
@@ -157,7 +155,7 @@ const OPEN: Row[] = [
   ['khong_co_lenh', 'unknown'],
   ['dvt zz!', 'fail'],
   ['preset zz 10', 'usage'],
-  ['preset dansu 16', 'ok', ['branch', 'level']],
+  ['preset kiem 16', 'ok', ['branch', 'level']],
   ['die', 'ok', ['dead']],
 ];
 

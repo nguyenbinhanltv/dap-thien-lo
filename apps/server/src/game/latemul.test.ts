@@ -62,8 +62,8 @@ describe('hệ số sát thương cấp cao theo công pháp', () => {
     expect(methodLateMul({ late: { level: 32, dmgMul: 0.85 } }, 32)).toBe(0.85);
   });
 
-  it('Kiếm tu và Đao tu: đòn lên quái giảm đúng hệ số từ mốc cấp, dưới mốc không đổi; hướng khác không đổi', () => {
-    for (const id of ['lac_kiem_quyet', 'liet_nhan_dao_kinh']) {
+  it('Kiếm tu: đòn lên quái giảm đúng hệ số từ mốc cấp, dưới mốc không đổi; Lâm Thồn không đổi', () => {
+    for (const id of ['lac_kiem_quyet']) {
       const late = METHOD.get(id)!.late!;
       expect(late.level).toBeGreaterThanOrEqual(5);
       const below = oneHit(id, late.level - 1);
@@ -71,7 +71,7 @@ describe('hệ số sát thương cấp cao theo công pháp', () => {
       expect(above / below).toBeCloseTo(late.dmgMul, 1);
       expect(above).toBeLessThan(below);
     }
-    expect(METHOD.get('thanh_moc_dan_kinh')!.late).toBeUndefined();
-    expect(oneHit('thanh_moc_dan_kinh', 32)).toBe(oneHit('thanh_moc_dan_kinh', 31));
+    expect(METHOD.get('tuyet_thuc_quyet')!.late).toBeUndefined();
+    expect(oneHit('tuyet_thuc_quyet', 32)).toBe(oneHit('tuyet_thuc_quyet', 31));
   });
 });

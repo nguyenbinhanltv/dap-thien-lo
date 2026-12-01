@@ -14,7 +14,6 @@ import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
-  IDLE_PATHS,
   IDLE_SPECIAL_PATH,
   specialPathReady,
   MILESTONE_TICKETS,
@@ -186,8 +185,6 @@ export interface IdleApi {
 }
 
 const GATES = levelGates(IDLE_DATA);
-/** Bản cục bộ (demo) bỏ qua vốn khởi đầu 600 Linh Thạch/Khoáng: "mới" = cấp 1, chưa cày, chưa qua Ải/Ải Chủ. Server dùng `isFreshIdleChar` chặt hơn. */
-const localFresh = (st: IdleCharState): boolean => st.level === 1 && !st.farm && Object.keys(st.best).length === 0 && st.bossDone.length === 0;
 const fail = (err: IdleErr): { ok: false; err: IdleErr } => ({ ok: false, err });
 
 export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleCharState): SyncIdleApi {
@@ -230,8 +227,6 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       bossDone: st.bossDone,
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
       tickets,
-      pathLocked: !localFresh(st),
-      pathChange: { options: [...IDLE_PATHS], free: localFresh(st), cost: 0 },
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
       lc: powerOf(b),
       now: now(),
@@ -306,16 +301,10 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       return { ok: true, rows };
     },
     setPath(path) {
-      // Giống server: chỉ khi nhân vật còn mới; sau đó hướng tu bị khóa.
-      const special = path === IDLE_SPECIAL_PATH;
-      if (!special && !(IDLE_PATHS as readonly string[]).includes(path)) return fail('bad_msg');
+      // Giống server: chỉ nhận Lâm Thồn (một chiều, từ cấp 30); 8 hướng đã gỡ và hướng lạ bị từ chối.
+      if (path !== IDLE_SPECIAL_PATH) return fail('bad_msg');
       if (path === st.path) return fail('same_path');
-      if (special) {
-        if (!specialPathReady(st)) return fail('level');
-        commit({ ...st, path, tactics: [], ult: undefined });
-        return { ok: true };
-      }
-      if (!localFresh(st)) return fail('path_locked');
+      if (!specialPathReady(st)) return fail('level');
       commit({ ...st, path, tactics: [], ult: undefined });
       return { ok: true };
     },

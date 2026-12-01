@@ -22,7 +22,6 @@ import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
 import { LinkBanner } from './LinkBanner';
 import { HomeSide } from './HomeHud';
-import { PathPicker, isFreshChar } from './PathPicker';
 import { SettingsScreen } from './SettingsScreen';
 import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
@@ -64,13 +63,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   }, [api, claim]);
   /** Ải cần mở sẵn khi sang trang Chọn Ải (nút "Đến Ải Chủ" ở Tu Luyện). */
   const [focusStage, setFocusStage] = useState<string | undefined>();
-  const [picked, setPicked] = useState(false);
   // Đài Thí Luyện (U7): lớp phủ Lab chỉ ở bản dev/GM; vào thì ẩn vỏ HUD idle.
   const [lab, setLab] = useState(false);
   const labOk = useUI((u) => labAvailable(u));
   const closeLab = useCallback(() => setLab(false), []);
-  // `?path=` trong URL = đã chọn sẵn (trang xem/công cụ chụp): không hiện màn chọn.
-  const choosing = !picked && !!api.setPath && !v.pathLocked && isFreshChar(v) && !new URLSearchParams(location.search).has('path');
 
   // ── Chấm Báo + toast ──
   const prefs = useSyncExternalStore(subscribeIdleSettings, getIdleSettings);
@@ -271,7 +267,6 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
           <LabOverlay onClose={closeLab} />
         </Suspense>
       )}
-      {choosing && <PathPicker api={api} current={v.path} onDone={() => setPicked(true)} />}
       <BattleHud api={api} variant="home" />
       {report && (
         <Harvest

@@ -4,7 +4,7 @@ import type { ArenaApi } from './arenaApi';
 
 export function mockOpponents(rating = 1000): PvpOpponent[] {
   const mk = (id: number, name: string, ghost: boolean, d: number, path = 'kiem_tu'): PvpOpponent => ({ id, name, level: 16 + (d > 0 ? 1 : 0), path, lc: 1200 + d, rating: rating + d, tier: pvpTier(rating + d), ghost });
-  return [mk(7, 'Lạc Thanh Vân', false, 30), mk(9, 'Mặc Tử Hàn', false, -40, 'the_tu'), mk(-1, '', true, -100), mk(-2, '', true, -50, 'the_tu'), mk(-3, '', true, 0)];
+  return [mk(7, 'Lạc Thanh Vân', false, 30), mk(9, 'Mặc Tử Hàn', false, -40), mk(-1, '', true, -100), mk(-2, '', true, -50), mk(-3, '', true, 0)];
 }
 
 export function createMockArena(now: () => number = Date.now, overrides: Partial<PvpView> = {}): ArenaApi {

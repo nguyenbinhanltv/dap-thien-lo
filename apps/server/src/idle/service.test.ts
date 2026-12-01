@@ -12,17 +12,17 @@ function mk(extra: Partial<ConstructorParameters<typeof IdleService>[0]> = {}) {
 }
 
 describe('IdleService', () => {
-  it('tạo trạng thái mới, hướng tu hợp lệ mới có tác dụng', () => {
+  it('tạo trạng thái mới: chỉ còn Kiếm tu, hướng lạ bị bỏ qua', () => {
     const { svc, store } = mk();
-    const j = svc.join(1, 'the_tu');
+    const j = svc.join(1, 'the_tu'); // hướng đã gỡ 01/12: về Kiếm tu
     expect(j.created).toBe(true);
-    expect(j.state.path).toBe('the_tu');
+    expect(j.state.path).toBe('kiem_tu');
     expect(svc.join(2, 'hack').state.path).toBe('kiem_tu');
     expect(store.states.get(1)?.seq).toBe(0);
     const again = svc.join(1, 'kiem_tu');
     expect(again.created).toBe(false);
     expect(again.replaced).toBe(true);
-    expect(again.state.path).toBe('the_tu');
+    expect(again.state.path).toBe('kiem_tu');
   });
 
   it('cày: chỉ vào Ải/Tầng hợp lệ; tick chạy trận, thưởng đúng và ghi sổ cái', () => {

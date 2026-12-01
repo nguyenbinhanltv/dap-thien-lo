@@ -103,11 +103,11 @@ export async function runGear(_ctx: Ctx): Promise<void> {
     const gold0 = gold;
     const has = (k: string) => msgs.some((m) => m.k === k);
     // Chưa chọn công pháp: chiêu của công pháp không ra.
-    g.room.send(C.SKILL, { id: 'skl_kim_cuong_bat_hoai' });
+    g.room.send(C.SKILL, { id: 'skl_mai_hoa_phong_an' });
     await W(300);
     check('chiêu công pháp khi chưa chọn công pháp bị từ chối', has('sys.no_method'));
     await W(800);
-    g.room.send(C.SKILL, { id: 'skl_tran_son_an' });
+    g.room.send(C.SKILL, { id: 'skl_ngung_than_an' });
     await W(300);
     check('khiêu khích giả (chưa có công pháp) bị từ chối', msgs.filter((m) => m.k === 'sys.no_method').length >= 2);
     // Nâng cấp thiếu Bí Tịch: không đổi cấp, không mất linh thạch.

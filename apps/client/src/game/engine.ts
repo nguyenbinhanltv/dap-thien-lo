@@ -123,7 +123,6 @@ import {
 } from './fx/fxSettings';
 import type { AuraCombat, AuraMode, AuraOthers } from './fx/realmAuraRules';
 import { RealmAuraFx, type RealmAuraEnv } from './fx/realmAura';
-import { PathAuraFx } from './fx/pathAura';
 import { type FxQuality } from '@dtl/shared';
 import { type SkillEvent } from './character/view';
 import { LAB_NAMES, labMomentExtra, type LabVitals, makeLabX } from './engine/lab';
@@ -318,7 +317,6 @@ export class Game {
   /** Hào quang cảnh giới trên nhân vật (RFX-1). */
   realmAura: RealmAuraFx | null = null;
   /** Hào quang riêng của Đao tu/Cổ tu/Cấm chế sư (thay hào quang cảnh giới của ba hướng này). */
-  pathAura: PathAuraFx | null = null;
   /** Hiệu ứng quái/tinh anh/boss (V5). */
   monFx: MonFx | null = null;
   /** Hình trúng đòn chung (HPL2): vết va theo hướng tu, chí mạng, chặn, quái đánh người, ngắt chú, nhịp hồi. */
@@ -530,7 +528,6 @@ export class Game {
     for (const fn of this.skillListeners) fn(sid, e);
     this.skillFx?.handle(sid, e);
     this.realmAura?.handle(sid, e);
-    this.pathAura?.handle(sid, e);
     if (import.meta.env.DEV) {
       this.skillLog.push({ sid, e, at: performance.now() });
       if (this.skillLog.length > 200) this.skillLog.shift();
@@ -820,7 +817,6 @@ export class Game {
       partySids: () => new Set<string>(),
     };
     this.realmAura = new RealmAuraFx(this.vfx, auraEnv);
-    this.pathAura = new PathAuraFx(this.vfx, auraEnv);
     this.monFx = new MonFx(this.skillFx.runner, { camera: () => this.camera, live: () => this.vfx.pool.live });
     this.hitFx = new HitFx(this.skillFx.runner, { camera: () => this.camera, live: () => this.vfx.pool.live });
     this.envFx = new EnvFx(this.skillFx.runner, {
@@ -1781,8 +1777,6 @@ export class Game {
     this.skillFx = null;
     this.realmAura?.dispose();
     this.realmAura = null;
-    this.pathAura?.dispose();
-    this.pathAura = null;
     this.monFx = null;
     this.hitFx = null;
     this.envFx = null;

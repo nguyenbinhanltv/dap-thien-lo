@@ -18,8 +18,8 @@ import {
   PATHS,
 } from '@dtl/content';
 
-/** Nhánh công pháp của `/gm kit`: kiếm tu (DPS), hộ pháp (tank), đan sư (hỗ trợ). Thứ tự khớp `METHODS`. */
-export const GM_BRANCHES = ['kiem', 'hophap', 'dansu'] as const;
+/** Nhánh công pháp của `/gm kit`: từ 01/12 chỉ còn kiếm tu (DPS). */
+export const GM_BRANCHES = ['kiem'] as const;
 export type GmBranch = (typeof GM_BRANCHES)[number];
 
 export function isGmBranch(v: unknown): v is GmBranch {
@@ -31,14 +31,14 @@ export const BRANCH_METHOD = Object.fromEntries(
   GM_BRANCHES.map((b) => [b, PATHS.find((p) => p.gm === b)?.methods[0] ?? ''] as const),
 ) as Record<GmBranch, string>;
 
-/** Bộ trang bị theo bậc (chỉ số 0 = bậc 1) × nhánh (kiem, hophap, dansu). Bậc chưa có vật phẩm thì dùng bậc cao nhất có. */
-const GM_TIER_SETS: readonly (readonly [string, string, string])[] = [
-  ['set_lac_kiem', 'set_huyen_giap', 'set_dan_tam'],
-  ['set_liet_mach', 'set_dia_giap', 'set_phuc_mach'],
-  ['set_kinh_quang', 'set_van_kinh', 'set_luu_ly'],
-  ['set_tinh_khuyet', 'set_co_thanh', 'set_than_tang'],
-  ['set_tran_khich', 'set_tan_thiet', 'set_tinh_dan_bao'],
-  ['set_vo_danh_kiem', 'set_dong_dinh', 'set_gioi_tri_dan'],
+/** Bộ trang bị theo bậc (chỉ số 0 = bậc 1) × nhánh (kiem). Bậc chưa có vật phẩm thì dùng bậc cao nhất có. */
+const GM_TIER_SETS: readonly (readonly [string])[] = [
+  ['set_lac_kiem'],
+  ['set_liet_mach'],
+  ['set_kinh_quang'],
+  ['set_tinh_khuyet'],
+  ['set_tran_khich'],
+  ['set_vo_danh_kiem'],
 ];
 
 export const GM_MAX_TIER = 6;

@@ -331,10 +331,6 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
     expect(p.s.sk).toBe('set_liet_mach');
     expect(char.level).toBeGreaterThanOrEqual(16);
     ledgerBalanced(char);
-    run('kit 1 hophap');
-    expect(char.meta.method).toBe('bat_dong_kim_than');
-    expect(char.equip.weapon?.plus).toBeUndefined();
-    ledgerBalanced(char);
   });
 
   it('kit: tham số sai không đổi gì; bậc 4 dùng bộ bậc 4 (Tinh Khuyết Kiếm chung)', () => {
@@ -343,20 +339,11 @@ describe('lệnh GM thử đồ: help, skills, learn, kit, outfit, weapon, find,
       expect(run(bad), bad).toContain('/gm kit');
       expect(char.equip.weapon, bad).toBeUndefined();
     }
-    expect(run('kit 4 dansu')).not.toContain('cao nhất');
-    expect(char.equip.weapon?.id).toBe('itm_tinh_khuyet_kiem');
-    expect(char.equip.robe?.id).toBe('itm_tt_dao_bao');
-    expect(char.equip.head?.id).toBe('itm_tt_trang_suc');
-    run('kit 4 kiem');
+    expect(run('kit 4 kiem')).not.toContain('cao nhất');
     expect(char.equip.weapon?.id).toBe('itm_tinh_khuyet_kiem');
     expect(char.equip.robe?.id).toBe('itm_tk_dao_bao');
-    run('kit 4 hophap');
-    expect(char.equip.weapon?.id).toBe('itm_tinh_khuyet_kiem');
-    expect(char.equip.robe?.id).toBe('itm_ct_dao_bao');
-    run('kit 5 dansu');
+    run('kit 5 kiem');
     expect(char.equip.weapon?.id).toBe('itm_gioi_quang_kiem');
-    expect(char.equip.robe?.id).toBe('itm_tqd_dao_bao');
-    expect(char.equip.head?.id).toBe('itm_tqd_trang_suc');
     ledgerBalanced(char);
   });
 

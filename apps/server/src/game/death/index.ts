@@ -18,7 +18,7 @@ import {
   xpNeed,
   type Terrain,
 } from '@dtl/shared';
-import { ITEM_SYS, ITEMS, itemName, STARS, t } from '@dtl/content';
+import { ITEM_SYS, ITEMS, itemName, t } from '@dtl/content';
 import type { PlayerEnt, MonEnt, SimOptions } from '../entities';
 import { isInvulnerable } from '../entities';
 
@@ -26,7 +26,7 @@ import { isInvulnerable } from '../entities';
 const EVADE_FX_GAP_MS = 400;
 import { MirrorSystem, wardMul } from '../mirror';
 
-import { at, COTHAN_METHOD, monsterHitTier, sanitizeStars, starBonus, tierRank, type HitTier } from '@dtl/shared';
+import { at, monsterHitTier, tierRank, type HitTier } from '@dtl/shared';
 /** Phần SandboxSim mà hệ chết/hồi sinh cần. */
 export interface DeathCtx {
   /** Chân Cảnh S1: khựng/đẩy lùi người chơi trúng đòn của quái ở (fromX, fromZ). */
@@ -127,11 +127,6 @@ export class DeathSystem {
     }
     if (src && this.c.bossDmgMul !== 1 && this.c.monById.get(src)?.def.boss) n = Math.max(1, Math.round(n * this.c.bossDmgMul));
     if (this.c.now < p.mth.guardUntil) n = reduceDamage(n, p.mth.guardReduce);
-    // Sao Cổ Thần (TN-5): giảm sát thương nhận khi đang giữ Cổ Thần Quyết.
-    if (c.meta.method === COTHAN_METHOD) {
-      const sr = starBonus(STARS, sanitizeStars(c.meta.stars)).reduce;
-      if (sr > 0) n = reduceDamage(n, sr);
-    }
     // Kim Chung Trấn (E2-G): phản một phần sát thương (sau khi giảm) về quái đánh mình.
     if (this.c.now < p.mth.reflectUntil && src) {
       const attacker = this.c.monById.get(src);

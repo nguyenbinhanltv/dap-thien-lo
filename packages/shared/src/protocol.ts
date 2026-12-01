@@ -102,7 +102,6 @@ export const C = {
   /** Nhánh công pháp (VS-2d): `{ a: 'pick', tier, id, r }` chọn nhánh (miễn phí), `{ a: 'reset', r }` reset cả cây (tốn linh thạch). */
   BRANCH: 'brn',
   /** Rèn sao Cổ Thần (TN-5): `{ r }` (khóa chống trùng); sao kế tiếp do server quyết, client không gửi số sao. */
-  STAR: 'star',
   /** Kích hoạt pháp bảo phụ đang đeo (P3-8): không tham số. */
   ARTIFACT: 'art',
   /** Đặt/xóa điểm đánh dấu (M-4): `MarkCmd`. */
@@ -204,8 +203,6 @@ export interface MethodMsg {
   br?: Record<number, string>;
   /** Hướng tu đã lĩnh ngộ (TN-2): id các hướng có `unlock`; vắng = chưa lĩnh ngộ hướng nào. Chỉ để giao diện hiện đúng nút. */
   paths?: string[];
-  /** Sao Cổ Thần đã rèn (TN-5); vắng = 0. */
-  sr?: number;
   /** Tư thế đang giữ (VS-2e): id chiêu tư thế và giờ server (ms) hết hạn; không có = không ở tư thế nào. */
   st?: StanceState;
   /** Vòng sạc chiêu tối thượng 0..100. */
@@ -373,7 +370,6 @@ export interface GmState {
   method: string | null;
   /** Nhánh đã chọn: mốc → id. */
   branches: Record<string, string>;
-  stars: number;
   god: boolean;
   free: boolean;
   freeze: boolean;

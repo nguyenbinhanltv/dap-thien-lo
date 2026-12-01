@@ -28,7 +28,7 @@ function idleSkills(): string[] {
 /** Chiêu thí điểm của -369 (công thức cũ, đang chờ người dùng duyệt nên giữ nguyên từng byte): luôn có khung va chạm dù hình đặt quanh mình. */
 const PILOT_STRIKE = new Set(['skl_thien_kiem_vu']);
 /** 5 chiêu thí điểm (công thức cũ của -369, giữ nguyên chờ duyệt): không áp các luật neo mới. */
-const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu', 'skl_loi_an_kich', 'skl_phich_lich']);
+const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu']);
 
 /** Cùng luật với `aheadOf` của trình sinh: từ mốc trúng trở đi có ≥ 3 sự kiện ở `ahead`, hoặc chúng chiếm ≥ 30% số sự kiện neo self/ahead. */
 function aheadStrike(base: Ev[]): boolean {
@@ -43,7 +43,7 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
   const skills = idleSkills();
 
   it('mọi chiêu Pháp Lệnh có timeline __aaa đã đăng ký', () => {
-    expect(skills.length).toBeGreaterThanOrEqual(49);
+    expect(skills.length).toBeGreaterThanOrEqual(9);
     for (const id of skills) expect(FX_TIMELINE.has(id + '__aaa'), id).toBe(true);
   });
 
@@ -89,19 +89,6 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
     }
   });
 
-  it('lớp thêm vào bay tới `ahead` phải đặt move.ahead = 1,2 (bằng khoảng mặc định của điểm xuất phát), không thì mảnh văng phóng ~7 m ra trước', () => {
-    let seen = 0;
-    for (const id of skills) {
-      const base = eventsOf(id);
-      const added = eventsOf(id + '__aaa').slice(base.length) as (Ev & { move?: { to?: string; ahead?: number } })[];
-      for (const e of added) {
-        if (e.move?.to !== 'ahead') continue;
-        seen++;
-        expect(e.move.ahead, `${id}: ${e.shape}`).toBe(1.2);
-      }
-    }
-    expect(seen).toBeGreaterThan(0);
-  });
 
   it('khựng không vượt trần 80 ms; chiêu theo vùng và chiêu quanh mình không được thêm khung va chạm', () => {
     for (const id of skills) {

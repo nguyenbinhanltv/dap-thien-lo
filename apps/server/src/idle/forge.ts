@@ -6,9 +6,6 @@ import {
   forgeOnce,
   kmUpgrade,
   makeRng,
-  newCharState,
-  IDLE_PATHS,
-  isFreshIdleChar,
   IDLE_SPECIAL_PATH,
   specialPathReady,
   type IdleClientMsg,
@@ -106,19 +103,12 @@ export function blueprintsSeen(svc: IdleService, s: Session, msg: Extract<IdleCl
 
 export function changePath(svc: IdleService, s: Session, msg: Extract<IdleClientMsg, { t: typeof IDLE_C.PATH }>): IdleOutput {
   const rid = msg.reqId;
-  const special = msg.path === IDLE_SPECIAL_PATH;
-  if (!special && !(IDLE_PATHS as readonly string[]).includes(msg.path)) return none(fail(rid, 'bad_msg'));
+  // Từ 01/12 chỉ còn một hướng chọn lúc tạo (Kiếm tu); đường duy nhất đổi hướng là nhận Lâm Thồn.
+  if (msg.path !== IDLE_SPECIAL_PATH) return none(fail(rid, 'bad_msg'));
   if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
-  if (special) {
-    // Hướng đặc biệt: giữ nguyên tiến trình (cấp, trang bị, Khoáng...), chỉ đổi hướng và về Pháp Lệnh/ult mẫu; một chiều (sau đó hướng tu khóa như thường).
-    if (!specialPathReady(s.st)) return none(fail(rid, 'level'));
-    const sp = { ...structuredClone(s.st), path: IDLE_SPECIAL_PATH, tactics: [], ult: undefined, seq: s.st.seq, lastReq: rid };
-    if (!svc.apply(s, 'path', sp, {})) return none(fail(rid, 'internal'));
-    return none(ok(rid), true);
-  }
-  if (!isFreshIdleChar(s.st)) return none(fail(rid, 'path_locked'));
-  // Như nhân vật mới tạo với hướng này: Pháp Lệnh/ult về mẫu, trang bị/Khoáng mặc định (fresh nên không mất gì).
-  const next = { ...structuredClone(s.st), ...newCharState(msg.path, s.st.lastSettleTs), seq: s.st.seq, lastReq: rid };
-  if (!svc.apply(s, 'path', next, {})) return none(fail(rid, 'internal'));
+  // Giữ nguyên tiến trình (cấp, trang bị, Khoáng...), chỉ đổi hướng và về Pháp Lệnh/ult mẫu; một chiều.
+  if (!specialPathReady(s.st)) return none(fail(rid, 'level'));
+  const sp = { ...structuredClone(s.st), path: IDLE_SPECIAL_PATH, tactics: [], ult: undefined, seq: s.st.seq, lastReq: rid };
+  if (!svc.apply(s, 'path', sp, {})) return none(fail(rid, 'internal'));
   return none(ok(rid), true);
 }

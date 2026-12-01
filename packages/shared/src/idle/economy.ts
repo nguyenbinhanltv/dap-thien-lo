@@ -300,39 +300,16 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 }
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
-/** Các hướng tu chơi được (SSOT cho server, client, bot). */
-export const IDLE_PATHS = ['kiem_tu', 'the_tu', 'dan_su', 'loi_tu', 'dao_tu', 'hon_tu', 'co_tu', 'co_than', 'cam_che_su'] as const;
+/** Hướng tu chọn được lúc tạo nhân vật (SSOT cho server, client, bot): từ 01/12 chỉ còn Kiếm tu; Lâm Thồn nhận thêm ở cấp 30 (`IDLE_SPECIAL_PATH`). */
+export const IDLE_PATHS = ['kiem_tu'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
-/** Hướng tu đặc biệt thứ 10 (Tuyệt Thức Kiếm Tu, nhân vật Lâm Thồn): không chọn lúc tạo nhân vật; mở khóa từ cấp này, nhận qua `idle.path` giữ nguyên tiến trình (một chiều). */
+/** Hướng tu đặc biệt (Tuyệt Thức Kiếm Tu, nhân vật Lâm Thồn): không chọn lúc tạo nhân vật; mở khóa từ cấp này, nhận qua `idle.path` giữ nguyên tiến trình (một chiều). */
 export const IDLE_SPECIAL_PATH = 'tuyet_thuc';
 export const IDLE_SPECIAL_UNLOCK_LEVEL = 30;
-/** Hướng tu vào Luận Đạo (PvP): 9 hướng chọn lúc tạo nhân vật + hướng đặc biệt (chỉ người đã nhận ở cấp 30 trở lên). */
+/** Hướng tu vào Luận Đạo (PvP): hướng chọn lúc tạo nhân vật + hướng đặc biệt (chỉ người đã nhận ở cấp 30 trở lên). */
 export const IDLE_PVP_PATHS = [...IDLE_PATHS, IDLE_SPECIAL_PATH] as const;
 /** Đủ điều kiện nhận hướng đặc biệt (chưa nhận và đủ cấp). */
 export const specialPathReady = (st: Pick<IdleCharState, 'level' | 'path'>): boolean => st.path !== IDLE_SPECIAL_PATH && st.level >= IDLE_SPECIAL_UNLOCK_LEVEL;
-
-/**
- * Nhân vật còn "mới": cấp 1, chưa đánh/rèn/nhận gì. Chỉ lúc này mới được chọn hướng tu (`idle.path`); sau đó hướng tu bị khóa.
- * Không có tiền, Khoáng, mảnh Đồ Phổ, kỷ lục Ải/Tháp, Ải Chủ, cày; trang bị còn mặc định; Kinh Mạch chưa nâng.
- */
-export function isFreshIdleChar(st: IdleCharState): boolean {
-  const base = newCharState(st.path, 0);
-  return (
-    st.level === 1 &&
-    st.tuVi === 0 &&
-    st.linhThach === 0 &&
-    Object.keys(st.ores).length === 0 &&
-    Object.keys(st.shards).length === 0 &&
-    Object.keys(st.best).length === 0 &&
-    st.bossDone.length === 0 &&
-    !st.farm &&
-    !st.tower &&
-    st.km.cong === 0 &&
-    st.km.thu === 0 &&
-    st.km.menh === 0 &&
-    JSON.stringify(st.items) === JSON.stringify(base.items)
-  );
-}
 
 export const kmCost = (k: number): number => Math.ceil(KM_COST0 * Math.pow(KM_GROWTH, k));
 

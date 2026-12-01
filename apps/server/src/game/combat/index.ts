@@ -78,7 +78,7 @@ import { JOINTS, MARK, SKILL, skillRangeFor, t } from '@dtl/content';
 import { branchModsOf, gateOf, type Hot, methodOf, passiveOf, resolveFor, resourceOf, type Trail } from '../method';
 import { chainOf, takeChain } from '../skillflow';
 import type { MirrorSystem } from '../mirror';
-import { equippedArtifact, passiveValue, pruneBuffs } from '../artifact';
+import { pruneBuffs } from '../artifact';
 import type { MonEnt, PlayerEnt, StrikeCtx, Stomp, Summon } from '../entities';
 import { resolveSkillImpl } from './resolveSkill';
 import { labMeter } from '../gm/meter';
@@ -91,11 +91,8 @@ import {
   DODGE_DIST,
   DODGE_IFRAME_MS,
   DODGE_MIN_GAP_MS,
-  HOA_HINH_SKILL,
   nearestTo,
   sanitizeAim,
-  sanitizeStars,
-  starEnough,
 } from '@dtl/shared';
 /** Phần SandboxSim mà hệ chiêu cần. */
 export interface CombatCtx {
@@ -161,7 +158,6 @@ export class CombatSystem {
     if (skill.method && c.meta.method !== skill.method) return this.c.warn(p, 'sys.no_method');
     if (skill.locked) return this.c.warn(p, 'sys.skill_locked');
     // VS-2d: chiêu gắn nhánh công pháp chỉ dùng được khi đã chọn đúng nhánh ở mốc của nó.
-    if (!starEnough(sanitizeStars(c.meta.stars), skill.star)) return this.c.warn(p, 'sys.star_low', { n: skill.star ?? 0 });
     const gate = gateOf(c, skill);
     if (gate !== 'ok') return this.c.warn(p, gate === 'need' ? 'sys.branch_needed' : 'sys.branch_other');
     // VS-2e: chiêu tư thế chỉ dùng được khi đang giữ đúng tư thế đó (client đổi ô theo tin server, server vẫn kiểm).
@@ -553,12 +549,7 @@ export class CombatSystem {
 
   /** Luật nhánh công pháp tác động lên tài nguyên của `p` (VS-2d): trần, giữ lại khi xả, nhân tích, không rụng. */
   resMods(p: PlayerEnt): ResourceMods | undefined {
-    const base0 = branchModsOf(p.char).res;
-    // TN-2: nội tại `soul` của pháp bảo đang đeo (hồn phiên) nhân lượng tích, CHỈ cho tài nguyên nó khai (`passive.res` = Hồn lực):
-    // phái khác đeo hồn phiên không được tích Kiếm ý/Huyết khí/Đan hỏa nhanh hơn.
-    const art = equippedArtifact(p.char.equip);
-    const soul = art?.passive.res && art.passive.res === resourceOf(p.char.meta)?.id ? passiveValue(p.char.equip, p.char.meta, 'soul') : 0;
-    const base = soul > 0 ? { ...(base0 ?? {}), gainMul: (base0?.gainMul ?? 1) * (1 + soul) } : base0;
+    const base = branchModsOf(p.char).res;
     // VS-2e: tư thế đang giữ có thể đổi luật tài nguyên (không rụng, tích nhanh hơn).
     const st = stanceActive(p.mth.stance, this.c.now) ? SKILL.get(p.mth.stance.id)?.stance?.res : undefined;
     return withStanceRes(base, st);
@@ -1172,9 +1163,6 @@ export class CombatSystem {
         m.stance = null;
         m.dirty = true;
       }
-      // Hóa hình Cổ Thần (TN-5): cờ hiển thị cho mọi người trong tầm nhìn, theo đúng tư thế đang giữ.
-      const hh = stanceActive(m.stance, now) && m.stance.id === HOA_HINH_SKILL ? 1 : 0;
-      if (p.s.hh !== hh) p.s.hh = hh;
       // Ấn trên người (VS-2c) hết hạn: dọn và cập nhật gói bit đồng bộ.
       if (p.marks.length && marksPrune(p.marks, now)) p.s.mk = packMarks(p.marks, now);
       // Tài nguyên đã rụng hết: dọn về 0 (client tự tính phần rụng từ `res`/`resAt`, không cần gửi lại từng nhịp).

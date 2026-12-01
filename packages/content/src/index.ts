@@ -19,7 +19,6 @@ import {
   type PathBasic,
   type LabScene,
   type PathDef,
-  type StarTable,
   type ResolvedSkill,
   type TerrainDef,
 } from '@dtl/shared';
@@ -63,7 +62,6 @@ import originsJson from '../data/origins.json';
 import sandboxTerrainJson from '../data/levels/sandbox.terrain.json';
 import dienVoV2Json from '../data/levels/dien_vo_v2.json';
 import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
-import starsJson from '../data/stars.json';
 import glossaryJson from '../data/glossary.json';
 import itemSourcesJson from '../data/itemsources.json';
 import viJson from '../data/i18n/vi.json';
@@ -78,10 +76,6 @@ import posePhiKiemTpJson from '../data/poses/phi_kiem_tp.json';
 import poseThienKiemVuTpJson from '../data/poses/thien_kiem_vu_tp.json';
 import posePhiKiem2TpJson from '../data/poses/phi_kiem_2_tp.json';
 import posePhiKiem3TpJson from '../data/poses/phi_kiem_3_tp.json';
-import poseKiemKhiTramTtTpJson from '../data/poses/kiem_khi_tram_tt_tp.json';
-import posePhiKiemTtTpJson from '../data/poses/phi_kiem_tt_tp.json';
-import posePhiKiem2TtTpJson from '../data/poses/phi_kiem_2_tt_tp.json';
-import posePhiKiem3TtTpJson from '../data/poses/phi_kiem_3_tt_tp.json';
 import poseTheIdleNenQuyenJson from '../data/poses/the_idle_nen_quyen.json';
 import poseTheIdleVanVaiJson from '../data/poses/the_idle_van_vai.json';
 import poseKiemIdleXoayJson from '../data/poses/kiem_idle_xoay.json';
@@ -98,107 +92,15 @@ import poseRutKiemJson from '../data/poses/rut_kiem.json';
 import poseTraKiemJson from '../data/poses/tra_kiem.json';
 import poseKiemAnhJson from '../data/poses/kiem_anh.json';
 import poseVanKiemJson from '../data/poses/van_kiem.json';
-import poseTranSonJson from '../data/poses/tran_son.json';
-import poseKimCuongJson from '../data/poses/kim_cuong.json';
 import poseXuanPhongJson from '../data/poses/xuan_phong.json';
-import poseHoiThienJson from '../data/poses/hoi_thien.json';
 import posePhiKiem2Json from '../data/poses/phi_kiem_2.json';
 import posePhiKiem3Json from '../data/poses/phi_kiem_3.json';
-import posePhiKiemHpJson from '../data/poses/phi_kiem_hp.json';
-import posePhiKiem2HpJson from '../data/poses/phi_kiem_2_hp.json';
-import posePhiKiem3HpJson from '../data/poses/phi_kiem_3_hp.json';
-import posePhiKiemDsJson from '../data/poses/phi_kiem_ds.json';
-import posePhiKiem2DsJson from '../data/poses/phi_kiem_2_ds.json';
-import posePhiKiem3DsJson from '../data/poses/phi_kiem_3_ds.json';
-import poseKiemKhiTramHpJson from '../data/poses/kiem_khi_tram_hp.json';
-import poseKiemKhiTramDsJson from '../data/poses/kiem_khi_tram_ds.json';
-import posePhiKiemDtJson from '../data/poses/phi_kiem_dt.json';
-import posePhiKiem2DtJson from '../data/poses/phi_kiem_2_dt.json';
-import posePhiKiem3DtJson from '../data/poses/phi_kiem_3_dt.json';
-import poseKiemKhiTramDtJson from '../data/poses/kiem_khi_tram_dt.json';
-import posePhiKiemLtJson from '../data/poses/phi_kiem_lt.json';
-import posePhiKiem2LtJson from '../data/poses/phi_kiem_2_lt.json';
-import posePhiKiem3LtJson from '../data/poses/phi_kiem_3_lt.json';
-import poseKiemKhiTramLtJson from '../data/poses/kiem_khi_tram_lt.json';
-import posePhiKiemHtJson from '../data/poses/phi_kiem_ht.json';
-import posePhiKiem2HtJson from '../data/poses/phi_kiem_2_ht.json';
-import posePhiKiem3HtJson from '../data/poses/phi_kiem_3_ht.json';
-import poseKiemKhiTramHtJson from '../data/poses/kiem_khi_tram_ht.json';
-import posePhiKiemCtJson from '../data/poses/phi_kiem_ct.json';
-import posePhiKiem2CtJson from '../data/poses/phi_kiem_2_ct.json';
-import posePhiKiem3CtJson from '../data/poses/phi_kiem_3_ct.json';
-import poseKiemKhiTramCtJson from '../data/poses/kiem_khi_tram_ct.json';
-import posePhiKiemTtJson from '../data/poses/phi_kiem_tt.json';
-import posePhiKiem2TtJson from '../data/poses/phi_kiem_2_tt.json';
-import posePhiKiem3TtJson from '../data/poses/phi_kiem_3_tt.json';
-import poseKiemKhiTramTtJson from '../data/poses/kiem_khi_tram_tt.json';
-import posePhiKiemCsJson from '../data/poses/phi_kiem_cs.json';
-import posePhiKiem2CsJson from '../data/poses/phi_kiem_2_cs.json';
-import posePhiKiem3CsJson from '../data/poses/phi_kiem_3_cs.json';
-import poseKiemKhiTramCsJson from '../data/poses/kiem_khi_tram_cs.json';
 import poseHoanhKiemJson from '../data/poses/hoanh_kiem.json';
 import poseThuanDiTramJson from '../data/poses/thuan_di_tram.json';
 import poseThienKiemHoaHinhJson from '../data/poses/thien_kiem_hoa_hinh.json';
-import poseThietQuyenJson from '../data/poses/thiet_quyen.json';
-import poseDanHoaJson from '../data/poses/dan_hoa.json';
 import poseKiemVuJson from '../data/poses/kiem_vu.json';
 import poseKiemDanJson from '../data/poses/kiem_dan.json';
-import posePheHonJson from '../data/poses/phe_hon.json';
-import poseTatDauThanhBinhJson from '../data/poses/tat_dau_thanh_binh.json';
-import poseSuuHonThuatJson from '../data/poses/suu_hon_thuat.json';
-import poseAmHonTrieuJson from '../data/poses/am_hon_trieu.json';
-import poseDinhThanThuatJson from '../data/poses/dinh_than_thuat.json';
-import poseHoangTuyenDanJson from '../data/poses/hoang_tuyen_dan.json';
-import poseBaoNhanJson from '../data/poses/bao_nhan.json';
-import poseTramSonDaoJson from '../data/poses/tram_son_dao.json';
-import poseHoanhDaoJson from '../data/poses/hoanh_dao.json';
-import poseTamDaoJson from '../data/poses/tam_dao.json';
-import poseDoanLuuJson from '../data/poses/doan_luu.json';
-import poseLietDiaTramJson from '../data/poses/liet_dia_tram.json';
-import poseThaCoJson from '../data/poses/tha_co.json';
-import poseCoTrieuJson from '../data/poses/co_trieu.json';
-import poseHutMauCoJson from '../data/poses/hut_mau_co.json';
-import poseCoBaoJson from '../data/poses/co_bao.json';
-import poseThuCoJson from '../data/poses/thu_co.json';
-import poseHoaCoVuongJson from '../data/poses/hoa_co_vuong.json';
-import posePhongCamJson from '../data/poses/phong_cam.json';
-import poseMauDonCamJson from '../data/poses/mau_don_cam.json';
-import posePhaDietCamJson from '../data/poses/pha_diet_cam.json';
-import poseTueNguyetCamJson from '../data/poses/tue_nguyet_cam.json';
-import poseSinhTuCamJson from '../data/poses/sinh_tu_cam.json';
-import posePhienThienAnJson from '../data/poses/phien_thien_an.json';
-import poseThuanDaoTramJson from '../data/poses/thuan_dao_tram.json';
-import poseHuyetChienTheJson from '../data/poses/huyet_chien_the.json';
-import poseDoanThienDaoJson from '../data/poses/doan_thien_dao.json';
-import posePhanCoThuatJson from '../data/poses/phan_co_thuat.json';
-import poseKimThienCoJson from '../data/poses/kim_thien_co.json';
-import poseVanCoPheTheJson from '../data/poses/van_co_phe_the.json';
-import poseDiaSatTranJson from '../data/poses/dia_sat_tran.json';
-import poseThaiHuHoTranJson from '../data/poses/thai_hu_ho_tran.json';
-import poseLacThuDaiTranJson from '../data/poses/lac_thu_dai_tran.json';
-import poseCoQuyenJson from '../data/poses/co_quyen.json';
-import poseHoaHinhJson from '../data/poses/hoa_hinh.json';
-import poseHuyetCuHoJson from '../data/poses/huyet_cu_ho.json';
-import poseTinhBaoJson from '../data/poses/tinh_bao.json';
-import poseNhatKichJson from '../data/poses/nhat_kich.json';
-import poseLoiAnKichJson from '../data/poses/loi_an_kich.json';
-import poseCuuTieuJson from '../data/poses/cuu_tieu.json';
-import posePhichLichJson from '../data/poses/phich_lich.json';
-import poseLoiVongJson from '../data/poses/loi_vong.json';
-import poseLoiPhatJson from '../data/poses/loi_phat.json';
-import poseLoiHaiJson from '../data/poses/loi_hai.json';
 import posePhanAnhKiemAnhJson from '../data/poses/phan_anh_kiem_anh.json';
-import poseKimChungJson from '../data/poses/kim_chung.json';
-import poseSonNhacJson from '../data/poses/son_nhac.json';
-import poseAnhThietThanJson from '../data/poses/anh_thiet_than.json';
-import poseThuanDiHoTheJson from '../data/poses/thuan_di_ho_the.json';
-import poseThienKimPhapTuongJson from '../data/poses/thien_kim_phap_tuong.json';
-import poseMocLinhJson from '../data/poses/moc_linh.json';
-import poseDuocVuJson from '../data/poses/duoc_vu.json';
-import poseNgungDanJson from '../data/poses/ngung_dan.json';
-import poseAnhDuocHoaThanJson from '../data/poses/anh_duoc_hoa_than.json';
-import poseThuanDiCuuVienJson from '../data/poses/thuan_di_cuu_vien.json';
-import poseThienDanPhapGioiJson from '../data/poses/thien_dan_phap_gioi.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -228,8 +130,6 @@ export const METHOD_SKILLS = methodsJson.skills as SkillDef[];
 export const MARKS = marksJson as MarkDef[];
 export const MARK: ReadonlyMap<string, MarkDef> = new Map(MARKS.map((m) => [m.id, m]));
 /** Hướng tu (VS-3, data/paths.json): gom hào quang, tranh đạo, bộ động tác, bảng màu, tiếng đòn của một lối tu. */
-/** Thang sao Cổ Thần (TN-5, stars.json). */
-export const STARS = starsJson as StarTable;
 export const PATHS = pathsJson as PathDef[];
 /** Cảnh mẫu của Diễn Võ Trường (phòng tập GM). */
 export const LAB_SCENES = labScenesJson as LabScene[];
@@ -282,10 +182,6 @@ export const POSES = [
   poseThienKiemVuTpJson,
   posePhiKiem2TpJson,
   posePhiKiem3TpJson,
-  poseKiemKhiTramTtTpJson,
-  posePhiKiemTtTpJson,
-  posePhiKiem2TtTpJson,
-  posePhiKiem3TtTpJson,
   poseTheIdleNenQuyenJson,
   poseTheIdleVanVaiJson,
   poseKiemIdleXoayJson,
@@ -306,107 +202,15 @@ export const POSES = [
   poseTraKiemJson,
   poseKiemAnhJson,
   poseVanKiemJson,
-  poseTranSonJson,
-  poseKimCuongJson,
   poseXuanPhongJson,
-  poseHoiThienJson,
   posePhiKiem2Json,
   posePhiKiem3Json,
-  posePhiKiemHpJson,
-  posePhiKiem2HpJson,
-  posePhiKiem3HpJson,
-  posePhiKiemDsJson,
-  posePhiKiem2DsJson,
-  posePhiKiem3DsJson,
-  poseKiemKhiTramHpJson,
-  poseKiemKhiTramDsJson,
-  posePhiKiemDtJson,
-  posePhiKiem2DtJson,
-  posePhiKiem3DtJson,
-  poseKiemKhiTramDtJson,
-  posePhiKiemLtJson,
-  posePhiKiem2LtJson,
-  posePhiKiem3LtJson,
-  poseKiemKhiTramLtJson,
-  posePhiKiemHtJson,
-  posePhiKiem2HtJson,
-  posePhiKiem3HtJson,
-  poseKiemKhiTramHtJson,
-  posePhiKiemCtJson,
-  posePhiKiem2CtJson,
-  posePhiKiem3CtJson,
-  poseKiemKhiTramCtJson,
-  posePhiKiemTtJson,
-  posePhiKiem2TtJson,
-  posePhiKiem3TtJson,
-  poseKiemKhiTramTtJson,
-  posePhiKiemCsJson,
-  posePhiKiem2CsJson,
-  posePhiKiem3CsJson,
-  poseKiemKhiTramCsJson,
   poseHoanhKiemJson,
   poseThuanDiTramJson,
   poseThienKiemHoaHinhJson,
-  poseThietQuyenJson,
-  poseDanHoaJson,
   poseKiemVuJson,
   poseKiemDanJson,
-  posePheHonJson,
-  poseTatDauThanhBinhJson,
-  poseSuuHonThuatJson,
-  poseAmHonTrieuJson,
-  poseDinhThanThuatJson,
-  poseHoangTuyenDanJson,
-  poseBaoNhanJson,
-  poseTramSonDaoJson,
-  poseHoanhDaoJson,
-  poseTamDaoJson,
-  poseDoanLuuJson,
-  poseLietDiaTramJson,
-  poseThaCoJson,
-  poseCoTrieuJson,
-  poseHutMauCoJson,
-  poseCoBaoJson,
-  poseThuCoJson,
-  poseHoaCoVuongJson,
-  posePhongCamJson,
-  poseMauDonCamJson,
-  posePhaDietCamJson,
-  poseTueNguyetCamJson,
-  poseSinhTuCamJson,
-  posePhienThienAnJson,
-  poseThuanDaoTramJson,
-  poseHuyetChienTheJson,
-  poseDoanThienDaoJson,
-  posePhanCoThuatJson,
-  poseKimThienCoJson,
-  poseVanCoPheTheJson,
-  poseDiaSatTranJson,
-  poseThaiHuHoTranJson,
-  poseLacThuDaiTranJson,
-  poseCoQuyenJson,
-  poseHoaHinhJson,
-  poseTinhBaoJson,
-  poseHuyetCuHoJson,
-  poseNhatKichJson,
-  poseLoiAnKichJson,
-  poseCuuTieuJson,
-  posePhichLichJson,
-  poseLoiVongJson,
-  poseLoiPhatJson,
-  poseLoiHaiJson,
   posePhanAnhKiemAnhJson,
-  poseKimChungJson,
-  poseSonNhacJson,
-  poseAnhThietThanJson,
-  poseThuanDiHoTheJson,
-  poseThienKimPhapTuongJson,
-  poseMocLinhJson,
-  poseDuocVuJson,
-  poseNgungDanJson,
-  poseAnhDuocHoaThanJson,
-  poseThuanDiCuuVienJson,
-  poseThienDanPhapGioiJson,
 ] as unknown as PoseDef[];
 
 function index<T extends { id: string }>(list: T[]): Map<string, T> {

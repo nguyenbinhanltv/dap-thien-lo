@@ -59,7 +59,7 @@ const S = (k: string, src: GmSource, opt = false): GmParam => ({ k, kind: 'src',
 const X = (k: string, opt = false): GmParam => ({ k, kind: 'text', opt });
 const Loose = (p: GmParam): GmParam => ({ ...p, loose: true });
 const OnOff = ['on', 'off'] as const;
-const Branch = ['kiem', 'hophap', 'dansu'] as const;
+const Branch = ['kiem'] as const;
 
 export const GM_CMDS: readonly GmCmd[] = [
   // ----- Nhân vật -----
@@ -71,7 +71,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'god', group: 'char', params: [P('onoff', OnOff, true)] },
   { name: 'heal', group: 'char', params: [] },
   { name: 'die', group: 'char', params: [] },
-  { name: 'stars', group: 'char', params: [I('stars', 0, 9, '3')] },
   { name: 'charge', group: 'char', params: [I('pct', 0, 100, '100', true)] },
   { name: 'res', group: 'char', params: [I('n', 0, 99, '', true)] },
   { name: 'cd', group: 'char', params: [] },

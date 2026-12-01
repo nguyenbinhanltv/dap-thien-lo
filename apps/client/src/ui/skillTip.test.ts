@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { resolveSkill } from '@dtl/shared';
 import { SKILL } from '@dtl/content';
-import { branchOfSkill, hitDamages, skillShape, skillStatLines } from './skillTip';
+import { branchOfSkill, hitDamages, skillStatLines } from './skillTip';
 
 const get = (id: string) => SKILL.get(id)!;
 
 describe('chú giải chiêu', () => {
-  it('hình vùng theo loại chiêu', () => {
-    expect(skillShape(get('skl_phi_kiem_truy_hon'))).toEqual({ k: 'single', range: 26 });
-    expect(skillShape(get('skl_van_kiem_quy_tong'))).toMatchObject({ k: 'circle', r: 10 });
-    expect(skillShape(get('skl_hoanh_kiem_pha_mach'))).toEqual({ k: 'line', len: 12, width: 3 });
-    expect(skillShape(get('skl_kiem_anh_bo'))).toMatchObject({ k: 'dash', dist: 8 });
-    expect(skillShape(get('skl_hoi_xuan_quyet'))).toBeNull();
-  });
   it('sát thương ước tính = công × hệ số', () => {
     const sk = get('skl_phi_kiem_truy_hon');
     const rs = resolveSkill(sk, 1, undefined, undefined);

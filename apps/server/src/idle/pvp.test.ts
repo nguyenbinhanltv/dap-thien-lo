@@ -234,6 +234,6 @@ describe('Phân Ảnh mang hướng đặc biệt (Lâm Thồn)', () => {
     expect(ghostSnapshot(lo, 4).path).not.toBe('tuyet_thuc');
     expect(ghostSnapshot(hi, 4).path).toBe('tuyet_thuc');
     expect(ghostSnapshot(hi, 4).build.passive).toBeTruthy();
-    for (const k of [0, 1, 2, 3]) expect(['kiem_tu', 'the_tu']).toContain(ghostSnapshot(hi, k).path);
+    for (const k of [0, 1, 2, 3]) expect(['kiem_tu']).toContain(ghostSnapshot(hi, k).path);
   });
 });

@@ -106,51 +106,6 @@ describe('Đạp Thiên Tháp (server)', () => {
   });
 });
 
-describe('chọn hướng tu (server)', () => {
-  it('chỉ nhân vật mới chọn được; đặt lại Pháp Lệnh mặc định; kiểm đầu vào; khóa sau khi chơi', () => {
-    rid = 1;
-    const { svc, store } = mk();
-    svc.join(1);
-    const send = (path: string) => svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path });
-    expect(svc.view(1)).toMatchObject({ pathLocked: false });
-    expect(send('kiem_tu').res).toMatchObject({ ok: false, err: 'same_path' });
-    expect(send('khong_co').res).toMatchObject({ ok: false, err: 'bad_msg' });
-    expect(svc.sessions.get(1)!.st.tactics).toEqual([]);
-    const live = svc.sessions.get(1)!;
-    live.st.tactics = [{ slot: 0, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }];
-    expect(send('dan_su').res?.ok).toBe(true);
-    const st = store.states.get(1) as IdleCharState;
-    expect(st.path).toBe('dan_su');
-    expect(st.tactics).toEqual([]);
-    expect(st.level).toBe(1);
-    expect(svc.view(1)).toMatchObject({ path: 'dan_su', pathLocked: false });
-    expect(send('loi_tu').res?.ok).toBe(true);
-    expect(store.ledger.filter((l) => l.kind === 'path')).toHaveLength(2);
-    // bắt đầu cày thì khóa
-    expect(svc.handle(1, { t: IDLE_C.FARM_START, reqId: rid++, stage: 'ai_nk_1', tier: 1 }).res?.ok).toBe(true);
-    expect(svc.view(1)).toMatchObject({ pathLocked: true });
-    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'path_locked' });
-    expect((store.states.get(1) as IdleCharState).path).toBe('loi_tu');
-  });
-
-  it('khóa cả khi chỉ có tiền, Khoáng, cấp hoặc Kinh Mạch', () => {
-    const cases: [string, (st: IdleCharState) => void][] = [
-      ['linhThach', (st) => void (st.linhThach = 5)],
-      ['ores', (st) => void (st.ores.kt_thanh_mach = 1)],
-      ['level', (st) => void (st.level = 2)],
-      ['km', (st) => void (st.km.cong = 1)],
-      ['bossDone', (st) => void st.bossDone.push('ac_nk_1')],
-    ];
-    for (const [name, mut] of cases) {
-      rid = 1;
-      const { svc } = mk();
-      svc.join(1);
-      mut(svc.sessions.get(1)!.st);
-      expect(svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path: 'the_tu' }).res, name).toMatchObject({ ok: false, err: 'path_locked' });
-    }
-  });
-});
-
 describe('thưởng mùa và bảng Tháp (server)', () => {
   it('sang mùa mới: vào hub chốt thưởng một lần (Linh Thạch + Khoáng), kỷ lục mùa về 0, toàn thời giữ', () => {
     rid = 1;
@@ -222,8 +177,8 @@ describe('hướng đặc biệt Tuyệt Thức Kiếm Tu (Lâm Thồn)', () => 
     expect(send('tuyet_thuc').res?.ok).toBe(true);
     expect(st()).toMatchObject({ path: 'tuyet_thuc', level: 30, linhThach: 777, tactics: [] });
     expect(send('tuyet_thuc').res).toMatchObject({ ok: false, err: 'same_path' });
-    // một chiều: hướng thường vẫn khóa vì nhân vật không còn mới
-    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'path_locked' });
+    // hướng đã gỡ (01/12) không còn nhận được
+    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'bad_msg' });
     // chạy được trận với hướng đặc biệt (build tham chiếu + nội tại + Pháp Lệnh mẫu)
     const farm = svc.handle(1, { t: IDLE_C.FARM_START, reqId: rid++, stage: 'ai_nk_1', tier: 1 });
     expect(farm.res?.ok).toBe(true);

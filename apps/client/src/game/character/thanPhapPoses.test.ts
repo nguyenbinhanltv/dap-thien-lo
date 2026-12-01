@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POSE, SKILLS } from '@dtl/content';
+import { POSE } from '@dtl/content';
 import { smearWindow, taperOf } from '../fx/bladeSmear';
 
 const IDS = [
@@ -8,10 +8,6 @@ const IDS = [
   'phi_kiem_2',
   'phi_kiem_3',
   'thien_kiem_vu',
-  'kiem_khi_tram_tt',
-  'phi_kiem_tt',
-  'phi_kiem_2_tt',
-  'phi_kiem_3_tt',
 ];
 
 describe('pose Thân Pháp `_tp` (T4)', () => {
@@ -52,9 +48,6 @@ describe('pose Thân Pháp `_tp` (T4)', () => {
       expect(wind(tp!)).toBeGreaterThan(wind(base));
     });
   }
-  it('mọi chiêu dùng pose gốc vẫn thấy pose gốc (bản _tp chỉ chọn qua cờ)', () => {
-    for (const id of IDS) expect(SKILLS.some((s) => s.pose === id) || POSE.has(id)).toBe(true);
-  });
 });
 
 describe('nét kéo lưỡi kiếm', () => {

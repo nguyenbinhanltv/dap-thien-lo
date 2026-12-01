@@ -264,7 +264,6 @@ export function runFrame(eng: Game): void {
   eng.statusFx?.update(dt);
   eng.skillFx?.update(dt, pscale);
   if (me) eng.realmAura?.update(dt);
-  if (me) eng.pathAura?.update(dt);
   eng.budget.mark('fx');
   if (me) updateGrass(eng, dt, rp);
   eng.budget.mark('world'); // bãi cỏ

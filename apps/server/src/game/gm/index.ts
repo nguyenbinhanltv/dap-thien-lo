@@ -31,7 +31,6 @@ import {
   MON_SKILLS,
   bossPhaseAt,
   type MonSkillName,
-  sanitizeStars,
   type GmErr,
   type GmState,
 } from '@dtl/shared';
@@ -305,7 +304,6 @@ export class GmSystem {
       practice: !!lv.dungeon?.practice,
       method: p.char.meta.method ?? null,
       branches: Object.fromEntries(Object.entries(picksOf(p.char) ?? {}).map(([tier, id]) => [tier, String(id)])),
-      stars: p.char.meta.stars ?? 0,
       god: p.god,
       free: !!p.gmFree,
       freeze: lab.gmFreeze,
@@ -643,16 +641,6 @@ export class GmSystem {
         p.mth.dirty = true;
         return done(rdef.id + ' = ' + p.mth.res, { id: rdef.id, value: p.mth.res, max: rdef.max });
       }
-      case 'stars': {
-        // /gm stars <0-9>: đặt sao Cổ Thần ngay (chỉ để thử/chụp ảnh): bỏ cấp, vật phẩm, linh thạch; không ghi ledger.
-        const sv = num(a[1]);
-        if (sv === null) return usage('stars <0-9>');
-        c.meta.stars = sanitizeStars(sv);
-        c.recalc();
-        c.save();
-        p.mth.dirty = true;
-        return done('sao Cổ Thần = ' + (c.meta.stars ?? 0), { stars: c.meta.stars ?? 0 });
-      }
       case 'charge': {
         // /gm charge [0-100]: đặt vòng sạc chiêu tối thượng (mặc định đầy).
         const cv = a[1] === undefined ? CHARGE_MAX : num(a[1]);
@@ -839,7 +827,7 @@ export class GmSystem {
         return done(t('gm.msg.learn', { id: sk.id, name: skillName(sk.id), lv, lock: sk.locked ? t('gm.msg.learn_locked') : '' }), { id: sk.id, skillLevel: lv, method: c.meta.method ?? null, level: c.level });
       }
       case 'kit': {
-        // /gm kit <bậc 1-4> <kiem|hophap|dansu> [+N] [m|f]: trọn bộ theo bậc/nhánh, phẩm cao nhất, kèm công pháp và pháp bảo của nhánh.
+        // /gm kit <bậc 1-4> <kiem> [+N] [m|f]: trọn bộ theo bậc/nhánh, phẩm cao nhất, kèm công pháp và pháp bảo của nhánh.
         const tier = Number(a[1]);
         const br = a[2];
         if (!Number.isInteger(tier) || tier < 1 || tier > GM_MAX_TIER || !isGmBranch(br)) return usage(helpLine('kit')!);
@@ -878,7 +866,7 @@ export class GmSystem {
         );
       }
       case 'preset': {
-        // /gm preset <kiem|hophap|dansu> <cấp> [phẩm 0-5] [chiêu 1-5]: dựng nhân vật thử ĐÚNG MỐC để chơi thử cân bằng: đặt cấp, công pháp, bộ đồ bậc cao nhất đã mặc được
+        // /gm preset <kiem> <cấp> [phẩm 0-5] [chiêu 1-5]: dựng nhân vật thử ĐÚNG MỐC để chơi thử cân bằng: đặt cấp, công pháp, bộ đồ bậc cao nhất đã mặc được
         // ở cấp đó (chỉ món có yêu cầu ≤ cấp, phẩm mặc định 2, +0), chiêu cấp mặc định 1 (như phép đo của fight:check), nhánh đầu tiên của mỗi mốc đã tới. Khác /gm build:
         // KHÔNG bật free (chiêu còn hồi chiêu và tốn linh lực như thật), không pháp bảo. Đổi nhánh bằng /gm branch. Chạy lại để dựng ở cấp khác (đồ cũ bị thu hồi qua sổ cái).
         const br = a[1];
@@ -1264,4 +1252,4 @@ export class GmSystem {
 export const PRACTICE_KEY_RE = /^[a-z0-9_-]{1,24}$/;
 const GM_SPAWN_MAX = 20;
 const GM_FIND_MAX = 30;
-const KIT_ARTIFACT: Record<GmBranch, string> = { kiem: 'itm_tu_kim_ho_lo', hophap: 'itm_tran_hon_linh', dansu: 'itm_thanh_lien_an' };
+const KIT_ARTIFACT: Record<GmBranch, string> = { kiem: 'itm_tu_kim_ho_lo' };

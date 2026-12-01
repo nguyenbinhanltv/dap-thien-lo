@@ -14,11 +14,6 @@ describe('PATH_TP: bảng Thân Pháp theo hướng tu', () => {
     expect(tpIdleFor('kiem_tu', true)).toBe('kiem_idle_xoay');
     expect(tpIdleFor('kiem_tu', false)).toBe('kiem_idle_chap_tay');
   });
-  it('Thể tu: pose _tp và idle riêng, không nét kéo/lướt thấp/cut-in', () => {
-    expect(PATH_TP.the_tu).toMatchObject({ poses: true, smear: false, glide: false, cutin: false });
-    expect(tpIdleFor('the_tu', true)).toBe('the_idle_nen_quyen');
-    expect(tpIdleFor('the_tu', false)).toBe('the_idle_van_vai');
-  });
   it('tpPathOf: công pháp của hướng có dòng thì ra khóa hướng, hướng chưa có / khóa trống / lạ thì undefined', () => {
     for (const p of PATHS) for (const m of p.methods) expect(tpPathOf(m)).toBe(PATH_TP[p.id] ? p.id : undefined);
     expect(tpPathOf(undefined)).toBeUndefined();

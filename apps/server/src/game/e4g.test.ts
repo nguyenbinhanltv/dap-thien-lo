@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { MS_DEAD, PF_DEAD } from '@dtl/shared';
+import { MS_DEAD } from '@dtl/shared';
 import { groundAt } from '../testArena';
 
 // E4-G: chiêu Nguyên Anh (24/26) và biến thức cấp 28. Dựng sim như e2g.test.ts.
@@ -110,19 +110,6 @@ const lost = (m: { s: { hp: number; mhp: number } }) => m.s.mhp - m.s.hp;
 const dist = (a: Ent, b: { move: { x: number; z: number } }) => Math.hypot(a.move.x - b.move.x, a.move.z - b.move.z);
 
 describe('E4-G: chiêu Nguyên Anh', () => {
-  it('sáu chiêu cấp 24/26 đã mở khóa', () => {
-    for (const id of [
-      'skl_phan_anh_kiem_anh',
-      'skl_thuan_di_tram',
-      'skl_anh_thiet_than',
-      'skl_thuan_di_ho_the',
-      'skl_anh_duoc_hoa_than',
-      'skl_thuan_di_cuu_vien',
-    ]) {
-      const sk = METHOD_SKILLS.find((x) => x.id === id)!;
-      expect(sk.locked, id).toBeFalsy();
-    }
-  });
 
   it('Phân Anh Kiếm Ảnh: kiếm ảnh lặp lại chiêu có hồi chiêu tiếp theo', () => {
     const run = (withEcho: boolean) => {
@@ -187,75 +174,13 @@ describe('E4-G: chiêu Nguyên Anh', () => {
     expect(left).toBeLessThan(full * 0.7);
   });
 
-  it('Thuấn Di Hộ Thế: cần đồng đội; thuấn di tới và khiên cả hai', () => {
-    const solo = setup('bat_dong_kim_than', 28);
-    solo.fresh(solo.p);
-    const mp0 = solo.p.char.mp;
-    solo.sim.onSkill(solo.p, { id: 'skl_thuan_di_ho_the' });
-    expect(solo.p.char.mp).toBe(mp0);
 
-    const { sim, p, join, fresh } = setup('bat_dong_kim_than', 28);
-    const mate = join('b');
-    mate.move.x = X + 20;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thuan_di_ho_the' });
-    expect(dist(p, mate)).toBeLessThan(3);
-    expect(p.shield?.amount ?? 0).toBeGreaterThan(0);
-    expect(mate.shield?.amount ?? 0).toBeGreaterThan(0);
-  });
 
-  it('Thuấn Di Hộ Thế A: quái quanh chỗ tới bị khiêu khích', () => {
-    const { sim, p, join, fresh, mon, setVar } = setup('bat_dong_kim_than', 28);
-    const mate = join('b');
-    mate.move.x = X + 20;
-    const m = mon(X + 24, Z);
-    setVar('skl_thuan_di_ho_the', 'a');
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thuan_di_ho_the' });
-    expect(m.taunt?.sid).toBe(p.sid);
-  });
 
-  it('Anh Dược Hóa Thân chỉ chữa mình và một đồng đội mất nhiều máu nhất (A: hai)', () => {
-    const run = (v?: 'a') => {
-      const { sim, p, join, fresh, wait, setVar } = setup('thanh_moc_dan_kinh', 28);
-      const mates = [join('b'), join('c'), join('d')];
-      mates.forEach((o, i) => (o.char.hp = Math.floor(o.char.mhp * (0.2 + i * 0.1))));
-      const before = mates.map((o) => o.char.hp);
-      if (v) setVar('skl_anh_duoc_hoa_than', v);
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_anh_duoc_hoa_than' });
-      wait(4200);
-      return mates.map((o, i) => o.char.hp - before[i] > o.char.mhp * 0.35);
-    };
-    expect(run()).toEqual([true, false, false]);
-    expect(run('a')).toEqual([true, true, false]);
-  });
-
-  it('Thuấn Di Cứu Viện: thuấn di tới người ngã và hồi sinh; B hồi sinh hai người', () => {
-    const run = (v?: 'b') => {
-      const { sim, p, join, fresh, setVar } = setup('thanh_moc_dan_kinh', 28);
-      const a = join('b');
-      const b = join('c');
-      a.move.x = X + 15;
-      b.move.x = X + 14;
-      for (const o of [a, b]) {
-        o.char.hp = 0;
-        o.s.fl |= PF_DEAD;
-      }
-      if (v) setVar('skl_thuan_di_cuu_vien', v);
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_thuan_di_cuu_vien' });
-      return { near: dist(p, b) < 3.5, alive: [a, b].map((o) => (o.s.fl & PF_DEAD) === 0) };
-    };
-    const one = run();
-    expect(one.near).toBe(true);
-    expect(one.alive.filter(Boolean).length).toBe(1);
-    expect(run('b').alive).toEqual([true, true]);
-  });
 });
 
 describe('E4-G: biến thức cấp 28 (chiêu do E4-K đưa vào ô 10)', () => {
-  const ids = ['skl_thien_kiem_hoa_hinh', 'skl_thien_dan_phap_gioi', 'skl_thien_kim_phap_tuong'];
+  const ids = ['skl_thien_kiem_hoa_hinh'];
   const was: (boolean | undefined)[] = [];
   beforeAll(() => {
     ids.forEach((id, i) => {
@@ -279,39 +204,6 @@ describe('E4-G: biến thức cấp 28 (chiêu do E4-K đưa vào ô 10)', () =>
     };
     expect(hitsOf('b')).toBe(4);
     expect(hitsOf('a')).toBe(1);
-  });
-
-  it('Thiên Đan Pháp Giới: A tăng công, B tăng phòng cho đạo hữu', () => {
-    for (const [v, kind] of [
-      ['a', 'atk'],
-      ['b', 'def'],
-    ] as const) {
-      const { sim, p, join, fresh, setVar } = setup('thanh_moc_dan_kinh', 28);
-      const mate = join('b');
-      setVar('skl_thien_dan_phap_gioi', v);
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_thien_dan_phap_gioi' });
-      expect(mate.char.skillBuff[kind]?.m, v).toBeGreaterThan(0.1);
-      expect(mate.char.meta.buffs?.[kind], 'không ghi vào buff đan').toBeUndefined();
-    }
-  });
-
-  it('Pháp Giới không kéo dài buff đan: đan công thấp 9 phút + Pháp Giới 12 s, hết 12 s về lại mức đan', () => {
-    const { sim, p, join, fresh, setVar, wait } = setup('thanh_moc_dan_kinh', 28);
-    const mate = join('b');
-    const until = Date.now() + 9 * 60_000;
-    mate.char.meta.buffs = { atk: { m: 0.08, until } };
-    mate.char.recalc();
-    const base = mate.char.atk;
-    setVar('skl_thien_dan_phap_gioi', 'a');
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thien_dan_phap_gioi' });
-    expect(mate.char.atk).toBeGreaterThan(base);
-    expect(mate.char.meta.buffs?.atk).toEqual({ m: 0.08, until });
-    wait(12_500);
-    expect(mate.char.skillBuff.atk).toBeUndefined();
-    expect(mate.char.atk).toBe(base);
-    expect(mate.char.meta.buffs?.atk).toEqual({ m: 0.08, until });
   });
 });
 
@@ -345,20 +237,6 @@ describe('E4-F: hiệu ứng 4 món bộ bậc 5 nối vào chiêu 26', () => {
     expect(shield(0.3)).toBe(Math.round(shield(0) * 1.3));
   });
 
-  it('Thuấn Di Cứu Viện: người được cứu sống lại với thêm cuuVienBoost khí huyết', () => {
-    const hp = (boost: number) => {
-      const { sim, p, join, fresh } = setup('thanh_moc_dan_kinh', 28);
-      const a = join('b');
-      a.move.x = X + 10;
-      a.char.hp = 0;
-      a.s.fl |= PF_DEAD;
-      p.char.stats.setFx.cuuVienBoost = boost;
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_thuan_di_cuu_vien' });
-      return a.char.hp / a.char.mhp;
-    };
-    expect(hp(0.15) - hp(0)).toBeCloseTo(0.15, 1);
-  });
 });
 
 describe('E4-G: soát netcode #211', () => {

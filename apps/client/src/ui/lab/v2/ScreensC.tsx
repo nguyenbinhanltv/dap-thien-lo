@@ -114,7 +114,7 @@ export function AutoBattle() {
   );
 }
 
-const BRANCHES = ['kiem', 'hophap', 'dansu'] as const;
+const BRANCHES = ['kiem'] as const;
 const LEVELS = [10, 16, 20, 24, 28, 30, 36, 44];
 const TRIAL_SEC = 30;
 

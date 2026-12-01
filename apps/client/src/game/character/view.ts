@@ -55,21 +55,8 @@ export interface CharacterView {
   perform?(pose: string, o?: PerformOpts): boolean;
   /** Bậc phát sáng của vũ khí theo cường hóa (0, 1 từ +7, 2 từ +10); model không hỗ trợ thì bỏ qua. */
   setWeaponGlow?(stage: number): void;
-  /** Lôi tu: tia điện nhẹ dọc kiếm, kể cả kiếm đeo lưng (model không hỗ trợ thì bỏ qua). */
-  setWeaponArc?(on: boolean): void;
-  /** Thể tu: tay không, găng + giáp nhẹ (model không hỗ trợ thì bỏ qua). */
-  setBrawlerGear?(on: boolean, ancient?: boolean): void;
-  /** Idle: hướng dùng pháp khí/chiêu thức, không cầm vũ khí → ẩn kiếm (model không hỗ trợ thì bỏ qua). */
-  setBladeless?(on: boolean): void;
-  /** Cổ Thần hóa hình: nhân vật to lên `k` lần (1 = bình thường); model không hỗ trợ thì bỏ qua. */
-  setGiant?(k: number): void;
-  /** Đao tu: thay kiếm bằng đao lớn thủ tục (model không hỗ trợ thì bỏ qua). */
-  setGreatBlade?(on: boolean): void;
-  /** Cổ tu: sáo cổ thay kiếm + hũ cổ treo hông (model không hỗ trợ thì bỏ qua). */
-  setCoGear?(on: boolean): void;
   /** Thân Pháp (TP-3): hướng tu của nhân vật (khóa `PATH_TP`, undefined = chưa bật riêng) để chạy lớp riêng của hướng đó (idle, lướt thấp, nét kéo); model không hỗ trợ thì bỏ qua. */
   setTpPath?(path: string | undefined): void;
-  setTranKy?(on: boolean): void;
   /** Màu ánh kiếm theo bộ trang bị (hex '#rrggbb'; '' = không); kiếm có ánh nhẹ dù chưa +7. */
   setWeaponTint?(hex: string): void;
   /** Bỏ động tác đang chờ (`delay`) và tắt nhanh động tác chưa tới lúc ra đòn (vd. niệm chú bị phá). */
