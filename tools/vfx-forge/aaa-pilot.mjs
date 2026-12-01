@@ -14,6 +14,12 @@ const LOI = new Set(['skl_loi_an_kich', 'skl_phich_lich']);
 const HIT = new Set(['fx_hit_cut']);
 export const PILOT = [...KIEM, ...LOI, ...HIT];
 
+/**
+ * Điểm tụ lực = tay/mũi kiếm. Neo `self` của FxRunner đã ở ngang ngực (y + 1,15 m) nên độ cao tay là lệch nhẹ quanh 0; đặt 1,1 là cao hơn đầu (~2,2 m).
+ * Dùng chung cho chiêu thí điểm (`layers`) và bản mở rộng (`layersFor`).
+ */
+const HAND = [0.45, 0.05, 0.55];
+
 let seed = 9000;
 const mesh = (shape, o) => ({ type: 'mesh', shape, sweep: 0, tone: 'body', alpha: 0.9, tier: 0, seed: seed++, ...o });
 
@@ -48,7 +54,7 @@ function layers(id) {
   const ev = [];
   // 1. Tụ lực NEO tay/mũi kiếm: khối lưỡi/tia co về điểm tay (lớn → nhỏ) rồi bung ở mốc trúng; hạt hút vào cùng điểm.
   if (!small) {
-    const hand = [0.45, 1.1, 0.55];
+    const hand = HAND;
     ev.push({ type: 'particles', kind: 'spark', t: -0.4, n: 26, at: 'self', offset: hand, speed: 3.2, spread: 1, life: 0.36, size: 0.08, tone: 'rim', inward: true, tier: 0 });
     if (loi) {
       ev.push(mesh('bolt_b', { t: -0.4, dur: 0.36, at: 'self', offset: hand, rot: [0, 0, 30], scale: 1.2, scaleTo: 0.25, tone: 'body', alpha: 0.9 }));
@@ -165,7 +171,7 @@ function layersFor(id, fam, at, aheadZ = 0) {
   if (fam === 'kiem' && onTarget) return layers(id);
   const ev = [];
   // Neo `self` của FxRunner đã ở ngang ngực (y + 1,15): tay = lệch nhẹ ra trước ngang ngực.
-  const hand = [0.45, 0.05, 0.55];
+  const hand = HAND;
   const chest = onTarget ? 1.3 : 1.0;
   // 1. Tụ lực neo tay: hạt hút + hai hình của họ co về tay.
   ev.push({ type: 'particles', kind: 'spark', t: -0.4, n: 22, at: 'self', offset: hand, speed: 3.2, spread: 1, life: 0.36, size: 0.08, tone: 'rim', inward: true, tier: 0 });

@@ -85,7 +85,7 @@
       "sprite": "tm_bloom",
       "billboard": false,
       "t": -0.2,
-      "dur": 4,
+      "dur": 3.4,
       "at": "target",
       "offset": [
         0,
@@ -310,7 +310,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "speed": 3.2,
@@ -334,7 +334,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
@@ -358,7 +358,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
