@@ -4,35 +4,7 @@ import { FLAGS } from '../../base/flags';
 import { spotAt, vistaView } from '../camera/vista';
 import { downgradeOf, getGpuHint, setGpuHint, suggestQuality } from '../../base/quality';
 import * as THREE from 'three/webgpu';
-import {
-  COMBO_BUFFER_MS,
-  C,
-  caveBoundOf,
-  cloneMoveState,
-  canFlyAt,
-  IN_DOWN,
-  IN_FLY,
-  IN_JUMP,
-  IN_UP,
-  type MoveCtx,
-  type MoveInput,
-  type MoveState,
-  MS_DEAD,
-  PF_CASTING,
-  PF_DEAD,
-  PF_FLYING,
-  PF_TRIBULATION,
-  STEP,
-  collisionOf,
-  stepMove,
-  type SkillDef,
-  CHARGE_MAX,
-  needsTarget,
-  PF_STAGGER,
-  skyFlightUnlocked,
-  domainRadius,
-  isPracticeRoom,
-} from '@dtl/shared';
+import { COMBO_BUFFER_MS, C, caveBoundOf, cloneMoveState, canFlyAt, IN_DOWN, IN_FLY, IN_JUMP, IN_UP, type MoveCtx, type MoveInput, type MoveState, MS_DEAD, PF_CASTING, PF_DEAD, PF_FLYING, PF_TRIBULATION, STEP, collisionOf, stepMove, type SkillDef, CHARGE_MAX, needsTarget, PF_STAGGER, skyFlightUnlocked, domainRadius } from '@dtl/shared';
 import { groundAt, levelId, levelTerrain } from '../../base/levelCtx';
 import { LEVELS, MONSTER, resolveBarSkill, SKILLS, skillRangeFor, t } from '@dtl/content';
 import { APPROACH_RETARGET, approachPoint, attackLeadMs } from '../combat/approach';
@@ -44,22 +16,7 @@ import { type PState } from '../entities/entities';
 import { monsterPushRadius, pickPushers } from '../world/grass';
 import { postParams } from '../../render/post';
 import { updateOcclusion } from '../world/occlusion';
-import {
-  ISO_FOV,
-  ISO_DIST,
-  isoDistFor,
-  clampLeadFrame,
-  isoClearScale,
-  isoTopEq,
-  isoFrameBoss,
-  isoLeadable,
-  clampLeadSafe,
-  isoCameraPos,
-  isoLead,
-  isoLeadTarget,
-  isoYawFor,
-  worldToIntent,
-} from '../camera/iso';
+import { ISO_FOV, ISO_DIST, isoDistFor, clampLeadFrame, isoClearScale, isoTopEq, isoFrameBoss, isoLeadable, clampLeadSafe, isoCameraPos, isoLead, isoLeadTarget, isoYawFor, worldToIntent } from '../camera/iso';
 import { assets } from '../core/assets';
 import { pickGround } from '../camera/pickGround';
 import { isHeld } from '../../input/bindings';
@@ -523,10 +480,7 @@ function updateCamera(eng: Game, dt: number): void {
     const spot = combat ? null : spotAt(levelId(), rp.x, rp.z);
     const vv = vistaView(eng.vista.update(dt, flying, spot, FLAGS.vista && !eng.cine.active, combat), flying ? 'fly' : 'spot');
     if (eng.vista.hint(spot) && FLAGS.vista) pushToast(t('ui.vista_hint'));
-    // Phòng thử: máy quay cận (`Game.labCamSet`) thay khoảng cách và góc nghiêng, CHỈ trong Diễn Võ Trường.
-    const labCam = isPracticeRoom(levelId()) ? eng.labCam : null;
-    if (labCam) vv.pitch = labCam.pitch;
-    const wantD = labCam ? labCam.dist : isoDistFor(levelId()) * (flying ? 1.35 : 1) * vv.distMul * (1 + pull);
+    const wantD = isoDistFor(levelId()) * (flying ? 1.35 : 1) * vv.distMul * (1 + pull);
     iso.distCur += (wantD - iso.distCur) * Math.min(1, dt * 6);
     tx = rp.x + iso.lead.x;
     ty = rp.y + 1.0 + vv.lift;

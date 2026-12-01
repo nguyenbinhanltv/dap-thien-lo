@@ -1,3 +1,4 @@
+import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
 import { ensureColliders } from '@dtl/content/colliders-lazy';
 import type { FarBackdrop } from '../render/painted/farBackdrop';
 import { AutoQuality, isQuality } from '../base/quality';
@@ -5,10 +6,10 @@ import * as THREE from 'three/webgpu';
 import { Client, type Room } from 'colyseus.js';
 import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState, PF_DEAD, PF_MEDITATING, S, type TransferMsg, type SkillDef, CHARGE_MAX, BONDED_ARTIFACT_ID, bondedLevel } from '@dtl/shared';
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
-import { FX_TIMELINE, MON_FX, ARTIFACT, ITEMS, METHOD, monsterName, realmName, skillBar, stanceSkill, thanThong10Skill, thanThongSkill, tierBar, SKILL, VARIANTS, MONSTERS, LEVELS, t } from '@dtl/content';
+import { FX_TIMELINE, ARTIFACT, METHOD, realmName, skillBar, stanceSkill, thanThong10Skill, thanThongSkill, tierBar, SKILL, VARIANTS, LEVELS, t } from '@dtl/content';
 import { barWithStance } from '../ui/stanceView';
 import { visibleView } from './net/aoiView';
-import { type BossInfo, get, pushLog, pushToast, set, type TargetInfo } from '../ui/store';
+import { get, pushLog, pushToast, set, type TargetInfo } from '../ui/store';
 import { BlankWatch, canFallback, RENDERER_KEY } from './core/gpuGuard';
 import { collectScene, type ScanItem, type ScanOpts, sceneTree } from './debug/collScan';
 import { ColliderViz } from './debug/debugColliders';
@@ -19,7 +20,6 @@ import { CamFrame, type ChapterKind } from './camera/chapter';
 import { DeathFx } from './fx/deathFx';
 import { Cutscene } from './camera/cutscene';
 import { LootFly } from './fx/lootFly';
-import { chapter as labChapter } from './engine/cine';
 import { EntityManager, type PState, type WorldView } from './entities/entities';
 import { Environment } from './world/env';
 import { FrameBudget, type SectionStat } from '../base/frameBudget';
@@ -28,7 +28,6 @@ import { Butterflies } from './world/butterflies';
 import { Breakables } from './world/breakables';
 import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
-import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
 import { type EclipseSun } from '../render/eclipse';
 import { Beacons } from '../render/beacons';
 import type { GodRays } from '../render/godRays';
@@ -60,10 +59,8 @@ import { KeyState } from '../input/keyboard';
 import { SkillQueue } from '../input/skillQueue';
 import { SkillPoses } from './combat/skillPose';
 import { SkillFx } from './fx/skillFx';
-import { SANDBOX_LEVEL, type Dv2LightId } from '@dtl/shared';
-import { applyDv2Light } from './world/dv2Light';
 import { MonFx } from './fx/monFx';
-import { HitFx, hitScaleOf } from './fx/hitFx';
+import { HitFx } from './fx/hitFx';
 import { EnvFx, type EnvGate } from './fx/envFx';
 import { StatusFx, monStatusOf, playerStatusOf, type StatusEnt } from './fx/statusFx';
 import { monScale } from './fx/monFx';
@@ -73,8 +70,6 @@ import type { AuraCombat, AuraMode, AuraOthers } from './fx/realmAuraRules';
 import { RealmAuraFx, type RealmAuraEnv } from './fx/realmAura';
 import { type FxQuality } from '@dtl/shared';
 import { type SkillEvent } from './character/view';
-import { LAB_NAMES, labMomentExtra, type LabVitals, makeLabX } from './engine/lab';
-import type { LabTrace } from './debug/labTrace';
 import { HitQueue, SwingGuard, type HitSoundLog } from './combat/hitjuice';
 import { debugAllowed, readTestParams } from './core/testParams';
 import { CharPreview } from './camera/charPreview';
@@ -821,123 +816,6 @@ export class Game {
   vdWonders: { group: THREE.Group; dispose(): void } | null = null;
   /** Điểm đến hiện tại do tự áp sát của đòn cận chiến đặt (để chỉ hủy điểm đến của chính nó khi đã vào tầm). */
   approaching = false;
-  /**
-   * Xưởng VFX (Diễn Võ Trường V2b): phát timeline `key` (`FX_TIMELINE`) lên mục tiêu đang chọn; không có mục tiêu thì tại điểm cách mình 4 m phía trước.
-   * Chỉ là lớp hình ở máy mình (không gửi gì lên server, không gây sát thương). Trả false nếu không có timeline hay chưa vào game.
-   */
-  /** Phòng thử: đổi nền thử của sàn Diễn Võ Trường (`dark` | `light` | `grass` | `snow`). Chỉ có tác dụng trong phòng. */
-  /**
-   * Phòng thử (khu Giao diện): máy bắn số sát thương. Bắn `count` số loại `kind` vào mục tiêu đang khóa (hồi máu và mất máu bắn vào mình), cách nhau
-   * `gapMs`. Chỉ là HÌNH ở client, dùng đúng lớp `DamageNumbers` và lớp CSS của trận đánh thật; không gửi gì lên server. Trả số đã xếp lịch.
-   */
-  labNumbers(kind: string, count: number, gapMs: number): number {
-    const self = kind === 'heal' || kind === 'hurt';
-    const pos = new THREE.Vector3();
-    const me = this.ents?.players.get(this.sid);
-    if (!me) return 0;
-    if (self || !this.targetId || !this.ents.chestOf(this.targetId, pos)) pos.set(me.x, me.y + 1.5, me.z);
-    const key = self ? this.sid : this.targetId || 'lab';
-    const n = Math.max(1, Math.min(60, Math.floor(count)));
-    const kinds = kind === 'mix' ? ['hit', 'hit', 'hv', 'crit', 'ke', 'hit', 'immune'] : [kind];
-    for (let i = 0; i < n; i++) {
-      const k = kinds[i % kinds.length]!;
-      const v = 80 + ((i * 7919) % 900) * (k === 'crit' ? 6 : k === 'hv' ? 3 : 1);
-      window.setTimeout(
-        () => {
-          if (this.disposed) return;
-          if (k === 'heal') this.dmg.spawn('+' + v, pos, 'heal', key);
-          else if (k === 'hurt') this.dmg.spawn('-' + v, pos, 'hurt', key);
-          else if (k === 'immune') this.dmg.spawn(t('ui.immune'), pos, 'hit', key);
-          else if (k === 'crit') this.dmg.spawn(v + '!', pos, 'crit', key);
-          else if (k === 'ke') this.dmg.spawn(v + ' ' + t('ui.dmg.ke'), pos, 'hit ke', key, v, ' ' + t('ui.dmg.ke'));
-          else if (k === 'hv') this.dmg.spawn(String(v), pos, 'hit hv', key);
-          else this.dmg.spawn(String(v), pos, 'hit', key, v);
-        },
-        Math.max(0, gapMs) * i,
-      );
-    }
-    return n;
-  }
-
-  /**
-   * Phòng thử (khu Giao diện): gọi một KHOẢNH KHẮC giao diện để soi nhịp và chỗ đứng của nó mà không phải chơi tới đó. Chỉ là hình ở client:
-   * dùng đúng store/hàm của trận thật, không gửi gì lên server, không đổi dữ liệu nhân vật. Trả false nếu không có loại đó.
-   */
-  labMoment(kind: string): boolean {
-    switch (kind) {
-      case 'toast':
-        // Ba kiểu thông báo nổi liên tiếp, chữ dài nhất thường gặp.
-        pushToast(t('sys.too_far'), 'bad');
-        window.setTimeout(() => pushToast(t('sys.welcome', { name: 'Diễn Võ Trường' }), 'good'), 350);
-        window.setTimeout(() => pushToast(t('sys.no_target'), 'info'), 700);
-        return true;
-      case 'log':
-        pushLog(t('sys.welcome', { name: 'Diễn Võ Trường' }), 'good');
-        pushLog(t('sys.too_far'), 'bad');
-        return true;
-      case 'chapter':
-        labChapter(this, 'dungeon', false);
-        return true;
-      case 'ascend':
-        labChapter(this, 'ascend', false);
-        return true;
-      case 'bossline': {
-        const m = this.targetId ? this.view.monsters.get(this.targetId) : undefined;
-        set({ bossLine: { id: ++this.bossLineId, name: m ? monsterName(m.t) : t('ui.gm.lab.tab.mon'), text: t('ui.gm.lab.moment.bossline_text'), until: Date.now() + 3200 } });
-        return true;
-      }
-      case 'loot': {
-        // Năm món rơi bay về túi, bậc 1 → 4, từ giữa màn hình.
-        const icons = ITEMS.filter((i) => i.icon).slice(0, 5);
-        icons.forEach((it, i) =>
-          window.setTimeout(() => {
-            if (!this.disposed) this.lootFly.spawn(it.icon!, it.iconFallback ?? '❔', window.innerWidth / 2 + (i - 2) * 60, window.innerHeight / 2, Math.min(4, i + 1));
-          }, i * 140),
-        );
-        return icons.length > 0;
-      }
-      default:
-        return labMomentExtra(this, kind);
-    }
-  }
-
-  /** Phòng thử: nhật ký điều khiển (phím → gửi → server trả lời → trúng); null = tắt. Lớp phủ `LabTraceView` gắn và gỡ. */
-  labTrace: LabTrace | null = null;
-  /** Phòng thử: máu/linh lực GIẢ trên HUD của mình (xem `labVitalsSet`); null = số thật. */
-  labVitals: LabVitals | null = null;
-  /** Phòng thử: cổng gọi các công cụ ở `engine/lab.ts` từ console / Playwright (`__game.labx.window('bag')`...). */
-  readonly labx = makeLabX(this);
-
-  /** Phòng thử: thanh boss giả đang ép lên HUD (xem `labHudLoad`); null = HUD theo trận thật. */
-  labHudBoss: BossInfo | null = null;
-  /**
-   * Phòng thử (khu Giao diện): dồn DỮ LIỆU NẶNG NHẤT lên HUD để soi tràn/chồng — thanh boss có thanh niệm chú + thanh phá thế + vạch pha, bốn thông báo nổi, nhật ký nhiều dòng dài.
-   * Chỉ ghi vào store giao diện ở client: không gửi gì lên server, không đổi dữ liệu nhân vật. `on = false` trả HUD về như cũ.
-   */
-  labHudLoad(on: boolean): boolean {
-    if (!on) {
-      this.labHudBoss = null;
-      return true;
-    }
-    const names = LAB_NAMES;
-    const bossDef = MONSTERS.find((m) => m.boss);
-    this.labHudBoss = bossDef
-      ? {
-          id: 'lab-boss',
-          def: bossDef.id,
-          level: 45,
-          hp: 612_345,
-          mhp: 1_250_000,
-          posture: 0.82,
-          marks: [0.75, 0.5, 0.25],
-          cast: { kind: 'chant', end: Date.now() + 60_000, total: 62_000, open: 0.4 },
-          mk: 0,
-        }
-      : null;
-    for (let i = 0; i < 4; i++) pushToast(t('sys.welcome', { name: names[i]! }) + ' ' + '·'.repeat(i + 1), i % 2 ? 'bad' : 'good');
-    for (let i = 0; i < 12; i++) pushLog(t('sys.welcome', { name: names[i % 4]! + ' ' + names[(i + 1) % 4]! }) + ' #' + (i + 1), i % 3 ? 'info' : 'good');
-    return true;
-  }
 
   /** Phòng thử: giá trị gốc của các tham số phong cách (chụp ở lần chỉnh đầu) để nút "về mặc định" trả lại đúng. */
   private labStyleBase: Record<string, number> | null = null;
@@ -1007,18 +885,6 @@ export class Game {
     return true;
   }
 
-  /**
-   * Phòng thử: MÁY QUAY CẬN. Camera chéo của game khóa góc và khoảng cách (không zoom); riêng trong Diễn Võ Trường, khi trường này khác null thì
-   * camera dùng khoảng cách (m) và góc nghiêng (rad) ở đây để soi nhân vật, viền mực, chất liệu. Không có tác dụng ở bản đồ khác.
-   */
-  labCam: { dist: number; pitch: number } | null = null;
-
-  /** Phòng thử: bật máy quay cận (`dist` mét, `pitchDeg` độ nghiêng so với mặt đất); `dist` <= 0 trả về camera thường. */
-  labCamSet(dist: number, pitchDeg = 28): boolean {
-    this.labCam = dist > 0 ? { dist: Math.min(30, Math.max(3, dist)), pitch: (Math.min(80, Math.max(8, pitchDeg)) * Math.PI) / 180 } : null;
-    return true;
-  }
-
   /** Phòng thử (khu Phong cách): trả mọi tham số về giá trị lúc chưa chỉnh. */
   labStyleReset(): boolean {
     const b = this.labStyleBase;
@@ -1027,12 +893,7 @@ export class Game {
     return true;
   }
 
-  /** Sandbox v2: chọn mốc sáng của buồng sáng (`som|trua|chieu`), `null` = mood gốc. Chỉ ở máy mình. */
-  labLight(id: Dv2LightId | null): boolean {
-    if (!this.env || this.shownLevel !== SANDBOX_LEVEL) return false;
-    return applyDv2Light(this.env, id);
-  }
-
+  /** Đặt nền sân khấu (Thủy Mặc kèm preset hậu kỳ); công cụ đo `shots idlestage --floor` gọi. */
   labFloor(id: string): boolean {
     const room = this.vdWonders as { setFloor?(id: string): boolean; floor?: string } | null;
     const was = room?.floor;
@@ -1054,21 +915,6 @@ export class Game {
   }
 
   /**
-   * Phòng thử: tua một timeline tới mốc `ms` — dừng lớp hình, phát lại từ đầu rồi bước đúng số khung 1/60 s tới mốc (như cổng duyệt VFX làm),
-   * để soi một khung bất kỳ của hiệu ứng. Hình đứng yên ở mốc đó cho tới khi đổi tốc độ ở nhóm Thời gian.
-   */
-  labSeek(key: string, ms: number): boolean {
-    this.timeScale = 0;
-    this.stepLeft = 0;
-    if (!this.labFx(key)) return false;
-    this.stepLeft = Math.max(1, Math.round((Math.max(0, ms) * 60) / 1000));
-    return true;
-  }
-
-  /** Phòng thử: ép MỌI hiệu ứng phát qua `labFx`/`labSeek` dùng bảng màu này (khóa của `FX_PALETTE`); rỗng = theo timeline/công pháp. */
-  labPalette = '';
-
-  /**
    * Hộp màn hình (px) của nhãn tên + cấp của mục tiêu đang khóa, để HUD (thông báo nổi, lời boss) né không đè lên.
    * null khi không khóa ai, nhãn đang ẩn hoặc nằm ngoài khung hình. Nhãn có cỡ theo mét nên hộp tính từ khoảng cách tới camera.
    */
@@ -1084,27 +930,6 @@ export class Game {
     const w = 2.4 * ppm;
     const h = 0.9 * ppm;
     return { x: (v.x * 0.5 + 0.5) * window.innerWidth - w / 2, y: (0.5 - v.y * 0.5) * window.innerHeight - h / 2, w, h };
-  }
-
-  labFx(key: string): boolean {
-    const hf = this.hitFx;
-    const me = this.ents?.players.get(this.sid);
-    if (!hf || !me) return false;
-    const mon = this.targetId ? this.ents.monsters.get(this.targetId) : undefined;
-    const pt = mon
-      ? {
-          id: mon.id,
-          x: mon.x,
-          y: mon.y,
-          z: mon.z,
-          chest: mon.model.height * 0.55,
-          // Chỉ vết va (`fx_hit_*`) mới co giãn theo thân nạn nhân như trong trận; timeline CHIÊU trong trận luôn phát ở cỡ gốc (mul 1), nên phòng thử
-          // cũng phải thế — trước đây chiêu bị thu nhỏ theo thân sói và cổng duyệt chấm hiệu ứng nhỏ hơn thật.
-          scale: key.startsWith('fx_hit') ? hitScaleOf(mon.model.height) : 1,
-        }
-      : { id: 'lab', x: me.x + Math.sin(me.yaw) * 4, y: me.y, z: me.z + Math.cos(me.yaw) * 4, chest: 1.15 };
-    // Timeline tự khai bảng màu (chiêu Lôi, Hỏa...) thì dùng bảng đó; chỉ timeline không khai mới lấy bảng của công pháp mình đang tu.
-    return hf.labPlay(key, pt, me, this.labPalette || ((FX_TIMELINE.get(key) ?? MON_FX.get(key))?.palette ?? this.methodOfPlayer(this.sid) ?? 'hit_chung'));
   }
 
   /** Phòng thử: tỉ lệ thời gian của lớp hình (1 = thường, 0 = dừng) và số khung còn phải bước khi đang dừng. Chỉ đổi qua bảng F3 / `__game`. */
@@ -1241,7 +1066,6 @@ export class Game {
     if (this.leaving) return;
     // socket đã đóng (đang chờ nối lại): không gửi để khỏi spam `WebSocket is already in CLOSING or CLOSED state`
     if (this.room.connection && !this.room.connection.isOpen) return;
-    this.labTrace?.send(type, msg, performance.now());
     // Phòng thử: ping giả trễ nửa chiều đi (nửa còn lại ở chiều về, xem `bindRoom`). Tin bị giữ mà phòng đã đổi/đang rời thì bỏ.
     const lag = this.debugOk ? this.fakePing / 2 : 0;
     if (lag <= 0) return void this.room.send(type, msg);
