@@ -389,6 +389,25 @@
         "fps": 30,
         "refSpeed": 0.131,
         "hitAt": 0.3
+      },
+      "kt_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.008
+      },
+      "kt_run": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.343,
+        "steps": 3
+      },
+      "kt_meditate": {
+        "duration": 1.767,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.012
       }
     },
     "lt": {

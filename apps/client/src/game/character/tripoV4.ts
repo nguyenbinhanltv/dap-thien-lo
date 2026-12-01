@@ -239,8 +239,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   const poses = extra.poses ?? null;
   const clipMap: ClipMap = { ...extra.clipMap };
   const clips: THREE.AnimationClip[] = [...base.values()];
-  // Animation Tu Tiên chỉ cho Kiếm tu nam (nữ/Lâm Thồn giữ clip Tripo cho tới khi có bộ riêng).
-  const kt = FLAGS.animx && g === 'm' && !!poses && KT_POSES_READY();
+  // Animation Tu Tiên chỉ cho Kiếm tu nam, bản thường và low-poly (nữ/Lâm Thồn giữ clip Tripo cho tới khi có bộ riêng).
+  const kt = FLAGS.animx && (g === 'm' || g === 'lp') && !!poses && KT_POSES_READY();
   if (poses) {
     clips.push(...libraryClips(poses));
     // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.
@@ -281,9 +281,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     }
   } else log.warn('model v4 thiếu xương người để dựng động tác chiêu');
   if (kt && poses) {
-    clipMap.idle = poseClipName(KT_BASE.idle);
-    clipMap.run = poseClipName(KT_BASE.run);
-    clipMap.meditate = poseClipName(KT_BASE.meditate);
+    // Nền: clip Tripo `kt_*` của thư viện (nhóm low-poly, pipeline `chr-v4.ts` KT_EXTRA_CLIPS) nếu có, không thì pose IK cùng tên.
+    for (const k of ['idle', 'run', 'meditate'] as const) clipMap[k] = base.has(KT_BASE[k]) ? KT_BASE[k] : poseClipName(KT_BASE[k]);
     for (const id of KT_SKILL_POSES) {
       const pc = id === 'kt_atk1' ? null : poses.get(id);
       if (pc) clips.push(pc.full);
@@ -480,7 +479,8 @@ export class TripoV4Players {
       scabbard?.scale.multiplyScalar(pre);
       blade = { mesh, info, old, scabbard };
     }
-    const meta = clipsOf(k).run!;
+    const runMeta = t.kt && clipsOf(k).kt_run && t.clipMap.run === 'kt_run' ? clipsOf(k).kt_run! : clipsOf(k).run!; // clip chạy đang dùng (kt_run của Tripo có refSpeed riêng)
+    const meta = runMeta;
     const player = new TripoV4Player(
       {
         scene,
@@ -496,7 +496,7 @@ export class TripoV4Players {
         sink: false,
         ground: 'biped',
       },
-      clipsOf(k).run?.steps ?? 8,
+      runMeta.steps ?? 8,
       t.sword,
       blade,
       t.kt,

@@ -22,6 +22,9 @@ export default {
     const tag = opt('--tag', 'f');
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', animlab: 1, god: 1 };
     const { page: pg } = await r.open({ name: 'KtLab', quality: 'high', viewport: [w, h], query: q, extra: `style=thuymac&${opt('--query', '')}`, seenIntro: true, look: { g: 'm' }, hide: 'hud' });
+    pg.on('console', (m) => m.type() !== 'log' && m.type() !== 'debug' && console.log('[console]', m.text().slice(0, 300)));
+    pg.on('response', (rs) => rs.status() >= 400 && console.log('[http]', rs.status(), rs.url().slice(0, 160)));
+    pg.on('requestfailed', (rq) => console.log('[reqfail]', rq.url().slice(0, 160), rq.failure()?.errorText));
     await waitInGame(pg);
     await skipCutscene(pg, 20);
     await gm(pg, 'dvt v2');
@@ -29,7 +32,15 @@ export default {
     await pg.evaluate((f) => window.__game!.labFloor(f), 'thuymac');
     await gm(pg, 'god on', 1500);
     await gm(pg, 'spawn clear', 1200);
-    await pg.waitForTimeout(2500);
+    // chờ model thật (asset nạp lười): quá 60 s thì báo để khỏi chụp nhầm model khối
+    await pg
+      .waitForFunction(() => {
+        const g = window.__game as unknown as Record<string, any>;
+        const m = g.ents.players.get(g.sid)?.model;
+        return !!m && m.constructor?.name !== 'Humanoid';
+      }, undefined, { timeout: 60_000 })
+      .catch(() => console.log('[ktlab] CẢNH BÁO: model vẫn là Humanoid (asset chưa nạp được)'));
+    await pg.waitForTimeout(1500);
     const lab = () => pg.evaluate(() => window.__animlab);
     if (!(await lab())) throw new Error('thiếu window.__animlab (cần bản dev + animlab=1)');
     const hold = opt('--hold', '');
@@ -37,6 +48,11 @@ export default {
     if (opt('--live', '0') !== '1') await pg.evaluate(() => window.__animlab!.pause(true));
     if (cam !== 'iso') await pg.evaluate((c) => window.__animlab!.cam(c as never), cam);
     await pg.waitForTimeout(700);
+    console.log('[model]', await pg.evaluate(() => {
+      const g = window.__game as unknown as Record<string, any>;
+      const m = g.ents.players.get(g.sid)?.model;
+      return JSON.stringify({ cls: m?.constructor?.name, clips: m?.clips ? [...m.clips.keys()].slice(0, 80) : null, poses: m?.poses ? [...m.poses.keys()].length : null });
+    }));
     const clip = opt('--clip', '');
     const perform = opt('--perform', '');
     const rate = num('--rate', 1);
