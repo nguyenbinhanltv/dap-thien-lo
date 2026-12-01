@@ -23,7 +23,9 @@ import { PREFETCH_PRIORITY } from '../core/preload';
 import { G } from '../core/geo';
 import { type Box } from '../core/screenFit';
 import { FLAGS } from '../../base/flags';
-import { vanKiem, vanKiemIfAny, type VkPlay } from '../../render/vfx/vanKiem';
+import { kiemFx, kiemFxIfAny } from '../../render/vfx/kiemFx';
+import { castKiem, type KiemKey } from './kiemSkills';
+import { mulberry32 } from '@dtl/shared';
 import { FX_LIB_SHAPES } from '@dtl/shared';
 import {
   BOLTS,
@@ -102,11 +104,11 @@ export class Vfx {
     this.group.add(this.batch.root);
     PARTICLES.attach(this.group);
     this.group.add(RAIN.group);
-    // Vạn Kiếm Quy Tông port Gemini (`?vkqt`): chỉ dựng lưới khi cờ bật (mặc định không tốn gì), ấm shader lúc tải.
-    if (FLAGS.vkqt) {
-      const vk = vanKiem(FLAGS.vkqt);
-      this.group.add(vk.group);
-      vk.prewarm();
+    // Bộ VFX Kiếm tu (render/vfx/kiemFx.ts, mặc định bật, `?kiemfx=0` tắt): dựng lưới một lần, ấm shader lúc tải.
+    if (FLAGS.kiemfx) {
+      const kf = kiemFx();
+      this.group.add(kf.group);
+      kf.prewarm();
     }
     this.trails = new Trails(this, PARTICLES);
     this.bolts = new BoltFx(this);
@@ -334,7 +336,7 @@ export class Vfx {
     this.updateInk(dt);
     this.bolts.update(dt);
     RAIN.update(dt);
-    vanKiemIfAny()?.update(dt);
+    kiemFxIfAny()?.update(dt);
     PARTICLES.update(dt);
     this.batch.flush();
   }
@@ -513,12 +515,14 @@ export class Vfx {
    * Mưa kiếm (M4-2): kiếm thật cắm xuống theo seed của server (mọi client cùng hình), vệt sao chổi,
    * vết nứt, vòng chấn động, tan theo nhiễu. `mine`: của mình thì đủ hạt, người khác một nửa.
    */
-  /** Bầy Vạn Kiếm Quy Tông port Gemini (`?vkqt`, sự kiện timeline `swarm`). */
-  swarm(o: VkPlay): void {
-    if (!FLAGS.vkqt) return;
-    const vk = vanKiem(FLAGS.vkqt);
-    if (!vk.group.parent) this.group.add(vk.group);
-    vk.play(o);
+  /** Bộ VFX Kiếm tu (sự kiện timeline `kiem`): phát kịch bản chiêu `skill`. */
+  kiem(skill: string, o: { actor: { x: number; y: number; z: number }; tx: number; ty: number; tz: number; cam: { x: number; y: number; z: number }; seed: number; mine: boolean; marks?: number }): void {
+    if (!FLAGS.kiemfx) return;
+    const kf = kiemFx();
+    if (!kf.group.parent) this.group.add(kf.group);
+    kf.setRand(mulberry32(o.seed));
+    kf.setCam(o.cam);
+    castKiem(kf, skill as KiemKey, o);
   }
 
   swordRain(cx: number, cy: number, cz: number, r: number, color: number, seed?: number, mine = true): void {
@@ -1315,9 +1319,9 @@ export class Vfx {
     this.trails.dispose();
     this.batch.dispose();
     RAIN.clear();
-    const vk = vanKiemIfAny();
-    vk?.clear();
-    vk?.group.removeFromParent();
+    const kf = kiemFxIfAny();
+    kf?.clear();
+    kf?.group.removeFromParent();
     PARTICLES.detach();
     RAIN.group.removeFromParent();
     this.clouds.clear();
