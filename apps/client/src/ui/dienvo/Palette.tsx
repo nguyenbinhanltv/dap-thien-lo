@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../game/dienvo/mount';
+import { FLAGS } from '../../base/flags';
 import { DV_ARENAS, loadCatalog, skillIds } from '../../game/dienvo/scene';
 import { DV_RATES } from '../../game/dienvo/transport';
 import { DV_CAM_MODES } from '../../game/dienvo/camera';
@@ -17,16 +18,18 @@ async function buildEntries(ctx: DienVoCtx): Promise<PalEntry[]> {
   const gClip = t('dienvo.pal.g_clip');
   const gCanh = t('dienvo.pal.g_scene');
   const gLenh = t('dienvo.pal.g_cmd');
+  // `?dienvo=gm`: sân khấu phát trận của server, không được đổi bằng kịch bản cục bộ (Scene.apply ghi đè stage.next)
+  const GM = FLAGS.dienvoGm;
   const cat = await loadCatalog();
   const { path, level } = ctx.scene.s;
   const out: PalEntry[] = [];
-  for (const id of await skillIds(path, level)) out.push({ key: `skill:${id}`, group: gChieu, label: t(`skill.${id}.name`), hay: id, run: () => void ctx.scene.set({ arena: 'dummy', skill: id }) });
-  for (const m of cat.monsters) out.push({ key: `mon:${m.id}`, group: gQuai, label: t(`mon.${m.id}`), hay: m.id, run: () => void ctx.scene.set({ arena: 'monster', monster: m.id }) });
-  for (const a of DV_ARENAS) out.push({ key: `arena:${a}`, group: gCanh, label: arenaLabel(a), run: () => void ctx.scene.set({ arena: a }) });
+  if (!GM) for (const id of await skillIds(path, level)) out.push({ key: `skill:${id}`, group: gChieu, label: t(`skill.${id}.name`), hay: id, run: () => void ctx.scene.set({ arena: 'dummy', skill: id }) });
+  if (!GM) for (const m of cat.monsters) out.push({ key: `mon:${m.id}`, group: gQuai, label: t(`mon.${m.id}`), hay: m.id, run: () => void ctx.scene.set({ arena: 'monster', monster: m.id }) });
+  if (!GM) for (const a of DV_ARENAS) out.push({ key: `arena:${a}`, group: gCanh, label: arenaLabel(a), run: () => void ctx.scene.set({ arena: a }) });
   for (const c of ctx.anim.clips()) out.push({ key: `clip:${c.name}`, group: gClip, label: c.name, run: () => void ctx.anim.hold(c.name, 0, true) });
   out.push({ key: 'cmd:pause', group: gLenh, label: t('dienvo.time.pause') + ' / ' + t('dienvo.time.play'), run: () => ctx.time.toggle() });
   out.push({ key: 'cmd:step', group: gLenh, label: t('dienvo.time.step1'), run: () => ctx.time.step(1) });
-  out.push({ key: 'cmd:restart', group: gLenh, label: t('dienvo.time.restart'), run: () => void ctx.time.restart() });
+  if (ctx.time.restartable) out.push({ key: 'cmd:restart', group: gLenh, label: t('dienvo.time.restart'), run: () => void ctx.time.restart() });
   for (const r of DV_RATES) out.push({ key: `cmd:rate${r}`, group: gLenh, label: `${t('dienvo.time.title')} ${Math.round(r * 100)}%`, run: () => ctx.time.setRate(r) });
   for (const m of DV_CAM_MODES) out.push({ key: `cmd:cam${m}`, group: gLenh, label: `${t('dienvo.cam.title')}: ${camLabel(m)}`, run: () => ctx.cam.set(m) });
   return out;

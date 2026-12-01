@@ -9,6 +9,8 @@ import { AnimGroup } from './AnimGroup';
 import { HudGroup } from './HudGroup';
 import { LayersGroup } from './LayersGroup';
 import { Palette } from './Palette';
+import { FLAGS } from '../../base/flags';
+import { GmGroup } from './GmGroup';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -97,9 +99,11 @@ function TimeGroup({ tr }: { tr: Transport }) {
         <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
           {t('dienvo.time.loop')}
         </BrushButton>
-        <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
-          {t('dienvo.time.restart')}
-        </BrushButton>
+        {tr.restartable && (
+          <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
+            {t('dienvo.time.restart')}
+          </BrushButton>
+        )}
       </div>
       <p className="dv-hint">{t('dienvo.time.keys')}</p>
     </section>
@@ -151,14 +155,14 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
       </header>
       {open && (
         <div className="dv-body">
-          <p className="dv-hint">{t('dienvo.hint')}</p>
+          <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
-          <SceneGroup scene={ctx.scene} />
+          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} />}
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />
           <HudGroup hud={ctx.hud} />
-          <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />
+          {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
         </div>
       )}
       <MeterStrip ctx={ctx} />
