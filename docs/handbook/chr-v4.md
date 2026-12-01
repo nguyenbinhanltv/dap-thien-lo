@@ -48,33 +48,13 @@ Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleC
 
 Môn phái khác ngoài `kiem_tu`/`the_tu` rơi về giọng kiếm tu. Trang xem clip + bảng khung ở artifact phiên -337 (`chr-v4-idle-clips.html`, `chr-v4-idle-sheet-*.png`).
 
-## Thêm bộ trang phục (đợt 2)
+## Một trang phục (từ 01/12)
 
-Bảng `V4_OWN_SETS` (`tripoV4.ts`, cùng id bộ với `V3_OWN_SETS`) ánh xạ id bộ trong `sets.json` → tên bộ v4. Asset của bộ = `chr_v4_<tên>_<nam|nu>`; riêng `de_tu` là model gốc `chr_v4_nam`/`chr_v4_nu` (không đổi tên). `PlayerSkinsV4` chọn asset bằng `v4ResolveAsset`: bộ không có trong bảng, hoặc asset chưa có trong `manifest.json`, thì dùng áo gốc (de_tu); không mặc bộ nào = de_tu. Mọi bộ dùng chung thư viện clip `anim_tripo_v4_<giới>` nên **bắt buộc cùng bộ 78 xương, cùng tên và thứ tự** với model gốc cùng giới (pipeline dừng nếu lệch) và cùng phom thân/chiều cao.
-
-Quy trình cho bộ mới:
-1. Thả `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` (một hoặc hai giới) và `assets/source/chr/chr_v4_<bộ>_<nam|nu>/meta.json` (chép từ `chr_v4_nam`, đổi `id`).
-2. `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --sets <bộ>` (bỏ `--sets` = mọi bộ tìm thấy): dựng `assets/build/raw/chr_v4_<bộ>_<giới>.glb` (chỉ model, bỏ clip). Lệnh này cũng chạy phần clip như trước; muốn riêng bộ thì không cần đụng `chr-v4-clips.json`.
-3. `pnpm assets:optimize --only chr_v4_<bộ>_<giới>`, `pnpm assets:push`, commit `manifest.json` + `assets/asset-lock.json`. Không cần sửa code: tên bộ nằm sẵn trong `V4_OWN_SETS` (bộ mới ngoài 12 bộ thì thêm một dòng).
-4. Tủ đồ: ghi chú `ui.wardrobe.v4_pending` ("bộ đang mặc chưa có hình trên nhân vật mới, đang dựng") chỉ hiện khi bộ đang mặc chưa có model v4 (`v4HasSetModel`), tự biến mất khi asset vào manifest.
-
-### Nhuộm một kênh (`v4Dye.ts`)
-
-Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoại trang (`look.tint.hex`) hoặc màu đạo bào lúc tạo nhân vật (`v4MainDye` ở `v4Dye.ts`). Texture Tripo không có mặt nạ vùng nên mặt nạ tính theo màu texel trong shader (`applyV4Dye`, công thức JS `v4DyeMask`, test `v4Dye.test.ts`): đủ sáng (tuyến tính 0,07→0,16) VÀ ít bão hòa (0,36→0,50): áo ngà/xám nhuộm, da hồng, tóc/đai/ủng tối và khóa vàng không. Màu nhuộm × (độ sáng texel / 0,62) giữ nếp gấp. Viền mực là vật liệu riêng nên không ăn nhuộm. Vật liệu nhuộm là bản sao theo (asset, màu), dùng chung giữa mọi người cùng màu. Bộ khác không nhuộm (quyết định 29/11: mọi bộ không nhuộm, riêng de_tu một kênh).
+Mỗi giới đúng một trang phục (`chr_v4_nam`, `chr_v4_nu`; Lâm Thồn `chr_lam_thon` chỉ nam). Không còn bộ trang phục theo trang bị, tủ ngoại trang, nhuộm hay màu đạo bào (đã gỡ cùng pipeline `--sets` và `chr-v4-mixamo`); trang bị chỉ đổi chỉ số. Lịch sử: `git log -- apps/client/src/game/character/v4Dye.ts`.
 
 ### Viền mực InkHulls trên v4
 
 Lưới Tripo gồm nhiều mảnh tách đỉnh (đường may UV, chỗ tách tay/áo/tóc), nên vỏ mực phồng theo pháp tuyến bị tách rời và vài mảng viền lọt vào thân. `templateOf` đặt `userData.inkWeld` cho mọi lưới skin v4; `hullGeometryOf` (`inkHull.ts`) dựng hình học vỏ dùng chung vị trí/xương/chỉ mục với lưới thân nhưng pháp tuyến hàn (đỉnh trùng vị trí chung một pháp tuyến, `weldedNormals`), lưu theo hình học nên LOD và mọi người chơi dùng chung. Trần 16 thể không đổi, không thêm draw call. Đối chứng: `?inkweld=0` tắt hàn.
-
-### Model trang phục rig Mixamo (30/11): `chr-v4-mixamo.ts`
-
-Người dùng xuất 6 model trang phục từ Tripo kèm rig Mixamo 65 xương (`mixamorig:*`, có ngón, không có mắt), cùng tư thế A-pose và kích thước với model gốc. `buildChrV4Sets` tự nhận diện (`isMixamoDoc`) và **chuyển trọng số sang bộ xương 78 xương Tripo của model gốc cùng giới** (`convertMixamoToTripo`), nên mọi thứ khác (thư viện clip theo giới, IK/pose chiêu, kiếm, nhuộm) không đổi, không retarget clip.
-
-- Vì sao không retarget clip sang Mixamo: engine bám tên xương Tripo (`IkRig`, `dtl_sword` ở `Spine02`, clip nền), và retarget cần bù bind pose từng xương mà vẫn mất pose IK. Chuyển trọng số giữ nguyên vị trí đỉnh; inverse bind tính lại từ tư thế nghỉ của bộ xương gốc nên ở tư thế nghỉ mesh không méo (W · W⁻¹ = I).
-- Ánh xạ xương (`mixamoToTripo`, có test đủ 65 xương): `Hips→Pelvis`, `Spine→Waist`, `Spine1→Spine01`, `Spine2→Spine02`, `Neck→NeckTwist01`, `Head/HeadTop_End→Head`, `Shoulder→Clavicle`, `Arm→Upperarm`, `ForeArm→Forearm`, `Hand`, `UpLeg→Thigh`, `Leg→Calf`, `Foot`, `ToeBase/Toe_End→ToeBase`, ngón `Index/Middle/Ring/Pinky/Thumb 1..4 → Index/Mid/Ring/Pinky/Thumb 1..3` (khớp 4 gộp vào 3). Xương xoắn/chia sẻ của Tripo (`*Twist*`, `*ShareBone`), mắt và `FacialBone` không nhận trọng số (mesh Mixamo không có; mặt theo `Head`). Gộp trọng số trùng đích, giữ 4 lớn nhất, chuẩn hóa; xương Mixamo có trọng số mà không ánh xạ được thì pipeline dừng.
-- Cách thả: `3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` (file Mixamo), `assets/source/chr/chr_v4_<bộ>_<nam|nu>/meta.json`, `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --sets <bộ,…>` (lệnh này nay cũng dựng các bộ; trước đó `--sets` chưa được nối vào dòng lệnh), rồi `assets:optimize --only chr_v4_<bộ>_<giới>` và `assets:push`.
-- Đã có 3 bộ × 2 giới (nguồn người dùng gửi, nhận diện theo concept 324): `huyen_giap` nam=o4 nữ=n3, `dan_tam` nam=n1 nữ=n2, `kinh_quang` nam=o6 nữ=o1 (≈24k tam giác, 1 vật liệu, 3 texture 2048²). Kiểm bằng ảnh các clip idle/attack_3/ult_kiem/ult_the/cast_aoe/run/hit_heavy/death/dodge: vạt áo, giáp vai/ngực và tay áo bám đúng xương, không xé; test `tripoV4.test.ts` dựng mẫu và áp mọi clip cho cả 6 model. Vạt áo vẫn cứng theo đùi như model gốc (không có xương lò xo).
-- Còn lại 8 bộ trong `V4_OWN_SETS` chờ model.
 
 ## Hai giới
 
