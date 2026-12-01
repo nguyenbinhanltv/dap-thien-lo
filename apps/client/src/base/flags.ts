@@ -71,6 +71,8 @@ interface Flags {
   butterflies: boolean;
   /** `?hero=0` tắt viền nhân vật (hero light, C1). */
   hero: boolean;
+  /** `?animx=0` tắt bộ animation Tu Tiên mới của Kiếm tu (clip kt_*, spring áo/tóc, ngự kiếm rời tay) để so A/B với clip Tripo cũ. */
+  animx: boolean;
   /** `?brk=0` tắt vật thể vỡ (vò, bia, cọc). */
   breakables: boolean;
   /** `?isoyaw=<độ>` ghi đè hướng nhìn cố định của camera chéo (chỉ để chọn hướng đẹp nhất cho từng bản đồ). */
@@ -162,6 +164,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   cine: { scope: 'diag', doc: '=0 tắt cảnh mở đầu/boss (công cụ đo dùng)' },
   bf: { scope: 'diag', doc: '=0 tắt bướm trang trí' },
   hero: { scope: 'diag', doc: '=0 tắt viền nhân vật (hero light)' },
+  animx: { scope: 'diag', doc: '=0 tắt animation Tu Tiên mới của Kiếm tu (kt_*, spring áo/tóc, ngự kiếm), về clip Tripo cũ để so A/B' },
   brk: { scope: 'diag', doc: '=0 tắt vật thể vỡ (vò, bia, cọc)' },
   god: { scope: 'test', doc: 'bất tử (server kiểm lại, xem testParams.ts)' },
   at: { scope: 'test', doc: 'vào ở điểm đặt tên hoặc x,z (testParams.ts)' },
@@ -244,6 +247,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     cinematics: !off(q.get('cine')),
     butterflies: !off(q.get('bf')),
     hero: !off(q.get('hero')),
+    animx: !off(q.get('animx')),
     breakables: !off(q.get('brk')),
   };
 }

@@ -9,7 +9,7 @@ import type { Game } from '../engine';
 import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, type AnimFxFlags } from '../character/animFx';
 import { set } from '../../ui/store';
 import { walkableGround } from '../character/walkableGround';
-import { closeCam, keyMoments, type LabCam } from './animLabMath';
+import { closeCam, idleCam, keyMoments, type LabCam } from './animLabMath';
 
 /** Trạng thái điều khiển thời gian, đọc bởi vòng khung (`animLabDt`). */
 const state = { scale: 1, paused: false, stepSec: 0 };
@@ -132,6 +132,10 @@ export function installAnimLab(g: Game): void {
       const p = m.root.position;
       if (!g.freeCam) bearing = Math.atan2(g.camera.position.x - p.x, g.camera.position.z - p.z);
       const face = m.root.rotation.y;
+      if (kind === 'idle') {
+        g.freeCam = idleCam(p.x, p.y, p.z, m.height);
+        return;
+      }
       const b = kind === 'close' ? bearing : kind === 'front' ? face : face + Math.PI / 2;
       g.freeCam = closeCam(p.x, p.y, p.z, m.height, b);
     },

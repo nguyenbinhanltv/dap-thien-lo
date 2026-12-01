@@ -41,10 +41,20 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
 ];
 
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
-export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'fly_idle', 'meditate', 'stunned_loop', 'fly_hover']);
+export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'fly_idle', 'meditate', 'stunned_loop', 'fly_hover', 'kt_idle', 'kt_run', 'kt_meditate']);
 export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the', 'ult_co_chi', 'tam_anh']);
 /** Lâm Thồn (`lt`): clip riêng sinh bằng Tripo text_to_motion + retarget lên đúng rig của nhân vật, ở `3d/nhan-vat/chr_lam_thon/tripo/clips/<file>`. Tên clip game → file. */
 export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb', fly_hover: 'hover.glb', tam_anh: 'tam_anh.glb' };
+/**
+ * Bộ animation Tu Tiên của Kiếm tu (nhóm `lp`): clip Tripo text_to_motion + retarget thẳng lên rig `rig_lp.glb` (cùng rig với model, khung chưa xoay hướng nên retarget sang rig đã `bakeFacing`),
+ * ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>`. `from`/`to`: cắt đoạn (giây); `noRoot`: bỏ chuyển dịch ngang của Hip (clip chạy của Tripo đi xa dần).
+ */
+export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
+  kt_idle: { file: 'kt_idle.glb' },
+  kt_run: { file: 'kt_run.glb', noRoot: true },
+  kt_meditate: { file: 'kt_meditate.glb', from: 2.2 },
+};
+export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 /** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). */
 export const TWO_HAND_HITS = new Set(['cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_the']);
 const FPS_DEFAULT = 30;
@@ -177,6 +187,20 @@ export function closeLoop(frames: Frame[], k: number): Frame[] {
   });
 }
 
+/** Giữ độ cao Hip nhưng bỏ chuyển dịch ngang (hệ thế giới của rig) so với khung đầu: clip chạy thành tại chỗ. */
+export function lockHipHorizontal(rig: Rig, f: Frame, f0: Frame, hipIdx: number): Frame {
+  const pt = rig.parent[hipIdx]!;
+  if (pt < 0) return f;
+  const rest = rig.t[hipIdx]!;
+  const Wp = forward(rig, f.q, rig.t.map((t, i) => (i === hipIdx ? f.hip : t))).Wq[pt]!;
+  const Wp0 = forward(rig, f0.q, rig.t.map((t, i) => (i === hipIdx ? f0.hip : t))).Wq[pt]!;
+  const d = qrot(Wp, vsub(f.hip, rest));
+  const d0 = qrot(Wp0, vsub(f0.hip, rest));
+  const w: V = [d0[0]!, d[1]!, d0[2]!];
+  const l = qrot(qinv(Wp), w);
+  return { q: f.q, hip: [rest[0]! + l[0]!, rest[1]! + l[1]!, rest[2]! + l[2]!] };
+}
+
 export function pickMap(clipsFile: ClipsFile, names: string[]): Array<[string, number]> {
   const out: Array<[string, number]> = [];
   for (const [game, e] of Object.entries(clipsFile.clips)) {
@@ -235,6 +259,17 @@ async function loadLtExtra(io: NodeIO, srcRoot: string, game: string, base: Sour
   return { source: { doc, joints, rig: base.rig }, anim };
 }
 
+async function loadKtExtra(io: NodeIO, srcRoot: string, game: string, base: Source): Promise<{ source: Source; anim: import('@gltf-transform/core').Animation }> {
+  const doc = await io.read(path.join(srcRoot, '3d/nhan-vat/chr_v4_nam/tripo/clips', KT_EXTRA_CLIPS[game]!.file));
+  const byName = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n]));
+  const joints = base.rig.names.map((n) => byName.get(n) as GNode);
+  const miss = base.rig.names.filter((_, i) => !joints[i]);
+  if (miss.length) throw new Error(`clip ${game}: thiếu xương ${miss.slice(0, 4).join(', ')}`);
+  const anim = doc.getRoot().listAnimations()[0];
+  if (!anim) throw new Error(`clip ${game}: không có animation`);
+  return { source: { doc, joints, rig: base.rig }, anim };
+}
+
 export interface BuildResult {
   report: string[];
 }
@@ -276,6 +311,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const cfile: ClipsFile = g !== 'nu' ? { ...clipsFile!, clips: Object.fromEntries(Object.entries(clipsFile!.clips).map(([k, v]) => [k, { ...v, retargetFrom: 'nam' as const }])) } : clipsFile!;
     const chosen = pickMap(cfile, names);
     if (lt) for (const k of Object.keys(LT_EXTRA_CLIPS)) chosen.push([k, -2]);
+    if (g === 'lp') for (const k of Object.keys(KT_EXTRA_CLIPS)) chosen.push([k, -3]);
     report.push(`== ${g}`);
   const hipIdx = src0.rig.names.indexOf('Hip');
   const rHand = src0.rig.names.indexOf('R_Hand');
@@ -301,21 +337,24 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   walk(armature);
 
   for (const [game, e] of chosen) {
-    const ex = e === -2 ? await loadLtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, LT_OLD_RIG)))) : undefined;
+    const ex = e === -2 ? await loadLtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, LT_OLD_RIG)))) : e === -3 ? await loadKtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, KT_RIG)))) : undefined;
+    const kt = e === -3 ? KT_EXTRA_CLIPS[game] : undefined;
     const rt = e === -1 ? cfile.clips[game]!.retargetFrom! : undefined;
     let other: Source | undefined = ex?.source; // clip riêng Lâm Thồn: khung của rig cũ → retarget sang rig mới
     if (rt) other = donor ?? loadSource(await io.read(donorFile));
     if (other && (other.rig.names.length !== src0.rig.names.length || other.rig.names.some((x, i) => x !== src0.rig.names[i]))) throw new Error(`retarget ${game}: bộ xương hai rig không khớp`);
     const src = ex ? ex.anim : rt ? other!.doc.getRoot().listAnimations().find((a) => a.getName() === cfile.clips[game]!.name) : anims[e];
     if (!src) throw new Error(`retarget ${game}: giới ${rt} cũng không có clip "${cfile.clips[game]?.name}"`);
-    const D = duration(src!);
+    const t0 = kt?.from ?? 0;
+    const D = (kt?.to ?? duration(src!)) - t0;
     const loop = LOOP_CLIPS.has(game);
     const fps = FPS_BY_CLIP[game] ?? FPS_DEFAULT;
     const n = Math.round(D * fps) + (loop ? 0 : 1);
     let frames: Frame[] = [];
     for (let i = 0; i < n; i++)
-      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
+      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, t0 + Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
     if (cfile.clips[game]?.reverse) frames.reverse();
+    if (kt?.noRoot) frames = frames.map((f, _i, all) => lockHipHorizontal(src0.rig, f, all[0]!, hipIdx));
     const seam = qangle(frames[0]!.q[hipIdx]!, frames[n - 1]!.q[hipIdx]!); // chỉ để in; số liệu đầy đủ ở V0
     if (loop) frames = closeLoop(frames, Math.max(6, Math.round(n * 0.25)));
 

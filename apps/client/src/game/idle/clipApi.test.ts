@@ -27,10 +27,10 @@ describe('StageClipApi', () => {
     t.play({ k: 'end', winner: 'B' });
     expect(t.calls).toEqual(['clip:victory:undefined']);
   });
-  it('tuyệt chiêu kiếm tu → ult_kiem, thể tu → ult_the; hướng pháp không', () => {
+  it('tuyệt chiêu kiếm tu → kt_ult (pose), thể tu → ult_the; hướng pháp không', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
-    expect(a.calls[0]).toMatch(/^clip:ult_kiem/);
+    expect(a.calls[0]).toMatch(/^clip:pose_kt_ult/);
     const b = setup('the_tu');
     b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(b.calls[0]).toMatch(/^clip:ult_the/);

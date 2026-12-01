@@ -1,6 +1,6 @@
 // Hàm thuần của phòng thử animation (không đụng store/DOM) để test trong Node.
 
-export type LabCam = 'iso' | 'close' | 'front' | 'side';
+export type LabCam = 'iso' | 'close' | 'front' | 'side' | 'idle';
 
 export interface CamPose {
   x: number;
@@ -37,4 +37,13 @@ export function keyMoments(hit: number, dur: number): { name: string; at: number
     { name: 'p30', at: h + 0.03 },
     { name: 'thu', at: Math.min(dur - 0.02, h + (dur - h) * 0.6) },
   ];
+}
+
+/**
+ * Camera của sân khấu idle (director mặc định: nghiêng 0,40 rad, FOV 40°, khoảng cách 20 m × 0,86 ở khung ngang), đặt nhìn về bắc (−z) từ phía nam,
+ * để chụp clip đúng khung người chơi thấy. Điểm nhìn ở ngực nhân vật.
+ */
+export function idleCam(px: number, py: number, pz: number, h: number, dist = 17.2, pitch = 0.4): CamPose {
+  const ty = py + h * 0.55;
+  return { x: px, y: ty + Math.sin(pitch) * dist, z: pz + Math.cos(pitch) * dist, tx: px, ty, tz: pz, fov: 40 };
 }

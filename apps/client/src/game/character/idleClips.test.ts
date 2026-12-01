@@ -6,8 +6,8 @@ import { IDLE_LT_ONLY_CLIPS, idleClipFor, idleClipNames, idleClipSeconds, idleCl
 describe('idleClips', () => {
   it('mọi clip ánh xạ đều có ở cả hai giới, kèm hitAt cho clip đánh', () => {
     // nam/nữ có mọi clip trừ clip riêng của Lâm Thồn; thư viện lt có đủ mọi clip (kể cả clip riêng)
-    for (const g of ['m', 'f'] as const) for (const c of idleClipNames().filter((x) => !IDLE_LT_ONLY_CLIPS.includes(x))) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
-    for (const c of idleClipNames()) expect(clipsOf('lt')[c], `lt:${c}`).toBeTruthy();
+    for (const g of ['m', 'f'] as const) for (const c of idleClipNames().filter((x) => !IDLE_LT_ONLY_CLIPS.includes(x) && !x.startsWith('pose_'))) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
+    for (const c of idleClipNames().filter((x) => !x.startsWith('pose_'))) expect(clipsOf('lt')[c], `lt:${c}`).toBeTruthy();
     for (const c of IDLE_LT_ONLY_CLIPS) expect(clipsOf('lt')[c]!.hitAt, `lt:${c}`).toBeGreaterThan(0);
     for (const g of ['m', 'f'] as const)
       for (const c of ['attack', 'attack_2', 'attack_3', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the']) expect(clipsOf(g)[c]!.hitAt, `${g}:${c}`).toBeGreaterThan(0);
@@ -20,7 +20,10 @@ describe('idleClips', () => {
   });
 
   it('tuyệt chiêu, choáng, thắng, vào sân', () => {
-    expect(idleClipFor({ t: 'skill', kind: 'damage', ult: true }, 'kiem_tu').clip).toBe('ult_kiem');
+    expect(idleClipFor({ t: 'skill', kind: 'damage', ult: true }, 'kiem_tu')).toMatchObject({ clip: 'pose_kt_ult', fallback: 'ult_kiem' });
+    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_phi_kiem_truy_hon').clip).toBe('pose_kt_cast_phi_kiem');
+    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la').clip).toBe('cast'); // chiêu chưa có clip riêng: ánh xạ cũ theo kind
+    expect(idleClipTiming('pose_kt_ult', 'm', 0.5).rate).toBe(2.2); // số đo lấy từ dữ liệu pose
     expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, 'the_tu').clip).toBe('ult_the');
     expect(idleClipFor({ t: 'stun' })).toEqual({ clip: 'stunned_loop', loop: true, then: null });
     expect(idleClipFor({ t: 'win' }).clip).toBe('victory');
