@@ -15,12 +15,13 @@ describe('màn tải theo vùng', () => {
     expect(regionOfArt('thien_khuyet_co_thanh')).toBe('thien_khuyet');
     for (const a of ['load_song', 'tong_mon', 'thung_lung', 'kiem_trung', 'ho_suong_mu']) expect(regionOfArt(a)).toBe('van_lam');
   });
-  it('mỗi vùng ngoài Vân Lam có đủ phụ đề và dòng tải riêng, không nhắc Vân Lam/Lạc Kiếm Tông', async () => {
+  it('mỗi vùng có chuỗi riêng hoặc rơi về khóa gốc (App.regional); chuỗi riêng không nhắc Vân Lam/Lạc Kiếm Tông', async () => {
     const { t } = await import('@dtl/content');
     for (const r of REGIONS)
       for (const k of KEYS) {
-        expect(hasString(`${k}.${r}`), `${k}.${r}`).toBe(true);
-        expect(t(`${k}.${r}`), `${k}.${r}`).not.toMatch(/Vân Lam Sơn Mạch|Lạc Kiếm Tông/);
+        // Màn tải vùng đã gỡ cùng các level cũ (#1259): chỉ còn vài chuỗi riêng; vùng thiếu thì dùng khóa gốc.
+        expect(hasString(`${k}.${r}`) || hasString(k), `${k}.${r}`).toBe(true);
+        if (hasString(`${k}.${r}`)) expect(t(`${k}.${r}`), `${k}.${r}`).not.toMatch(/Vân Lam Sơn Mạch|Lạc Kiếm Tông/);
       }
   }, 30000);
   it('Bắc Hoang nói về Giới Khích và nhật thực', async () => {

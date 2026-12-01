@@ -4,10 +4,9 @@ import { FLAGS } from '../../base/flags';
 import { spotAt, vistaView } from '../camera/vista';
 import { downgradeOf, getGpuHint, setGpuHint, suggestQuality } from '../../base/quality';
 import * as THREE from 'three/webgpu';
-import { COMBO_BUFFER_MS, C, caveBoundOf, cloneMoveState, canFlyAt, IN_DOWN, IN_FLY, IN_JUMP, IN_UP, type MoveCtx, type MoveInput, type MoveState, MS_DEAD, PF_CASTING, PF_DEAD, PF_FLYING, PF_TRIBULATION, STEP, collisionOf, stepMove, type SkillDef, CHARGE_MAX, needsTarget, PF_STAGGER, skyFlightUnlocked, domainRadius } from '@dtl/shared';
+import {  C, caveBoundOf, cloneMoveState, canFlyAt, IN_DOWN, IN_FLY, IN_JUMP, IN_UP, type MoveCtx, type MoveInput, type MoveState, MS_DEAD,  PF_DEAD, PF_FLYING, PF_TRIBULATION, STEP, collisionOf, stepMove,    PF_STAGGER, skyFlightUnlocked, domainRadius } from '@dtl/shared';
 import { groundAt, levelId, levelTerrain } from '../../base/levelCtx';
-import { LEVELS, MONSTER, resolveBarSkill, SKILLS, skillRangeFor, t } from '@dtl/content';
-import { APPROACH_RETARGET, approachPoint, attackLeadMs } from '../combat/approach';
+import { LEVELS, MONSTER,    t } from '@dtl/content';
 import { collidersReady } from '@dtl/content/colliders-lazy';
 import { get, pushLog, pushToast, set } from '../../ui/store';
 import { frameStats, RENDER_FAIL_LIMIT, RENDERER_KEY, rendererChoice } from '../core/gpuGuard';
@@ -41,72 +40,6 @@ const gpuLog = logger('gpu');
 const qualityLog = logger('quality');
 /** FOV camera quỹ đạo (cảnh điện ảnh/độ kiếp); camera chéo dùng `ISO_FOV`. */
 const ORBIT_FOV = 55;
-
-function* liveMonsters(eng: Game): Generator<{ id: string; x: number; z: number }> {
-  for (const [id, m] of eng.ents.monsters) if (m.s.st !== MS_DEAD) yield { id, x: m.x, z: m.z };
-}
-
-/** Gửi ý định dùng chiêu lên server (tự chọn mục tiêu nếu cần). Server vẫn kiểm mọi điều kiện. */
-export function fireSkill(eng: Game, i: number): void {
-  const skill = eng.bar()[i];
-  const me = eng.me();
-  if (!skill || !me || me.fl & PF_DEAD) return;
-  const needTarget = needsTarget(skill) || (skill.kind === 'dash' && skill.dash?.dir === 'target');
-  if (needTarget) {
-    // Camera chéo: chiêu đơn tự khóa quái gần con trỏ nhất (client chỉ chọn mục tiêu; server vẫn kiểm tầm). Không có thì rơi về tab-target.
-    if (eng.iso) {
-      const near = eng.iso.pickMonster(liveMonsters(eng));
-      if (near && near !== eng.targetId) eng.setTarget(near, 'mon');
-    }
-    const cur = eng.ents.monsters.get(eng.targetId);
-    if (!cur || cur.s.st === MS_DEAD) {
-      const id = eng.ents.nextTarget('', eng.cur.x, eng.cur.z);
-      if (!id) {
-        pushToast(t('sys.no_target'), 'bad');
-        return;
-      }
-      eng.setTarget(id, 'mon');
-    }
-    if (i === 0) {
-      eng.autoAttack = true;
-      set({ autoAttack: true });
-    }
-    eng.faceTargetUntil = performance.now() + 900;
-  }
-  eng.send(C.SKILL, { id: skill.id, t: needTarget ? eng.targetId : undefined, ...eng.iso?.aimMsg() });
-  predictSkill(eng, i, skill, needTarget);
-}
-
-/**
- * Vào thế ngay khi gửi chiêu (chỉ hình): chỉ khi client thấy server sẽ nhận (đứng đất, hết chờ, đủ linh lực, trong tầm).
- * Dùng cho cả bấm phím lẫn tự đánh, để chuỗi liên hoàn luôn có nhịp vào thế đủ (K-4).
- */
-function predictSkill(eng: Game, i: number, skill: SkillDef, needTarget: boolean): void {
-  const me = eng.me();
-  if (!me) return;
-  const mon = needTarget ? eng.view.monsters.get(eng.targetId) : undefined;
-  const inRange =
-    !needTarget ||
-    (!!mon &&
-      Math.hypot(mon.x - eng.cur.x, mon.z - eng.cur.z) <=
-        skillRangeFor(skill, eng.methodOfPlayer(eng.sid)) + 1.5 + (MONSTER.get(mon.t)?.scale ?? 1));
-  const ready =
-    Date.now() >= eng.skillReadyAt(i) - 60 &&
-    me.mp >= skill.mp &&
-    (me.fl & PF_CASTING) === 0 &&
-    (!skill.ult || (get().method?.charge ?? 0) >= CHARGE_MAX);
-  // Biến thức có thể bỏ niệm chú (Lôi Tốc): dự đoán theo thời gian niệm đã gộp biến thức.
-  if (inRange && ready && eng.cur.grounded && !eng.cur.flying) {
-    const gap = mon ? Math.hypot(mon.x - eng.cur.x, mon.z - eng.cur.z) - (MONSTER.get(mon.t)?.scale ?? 1) : undefined;
-    eng.skillPoses.predict(
-      eng.ents.players.get(eng.sid)?.model,
-      { ...skill, cast: resolveBarSkill(get().method, skill).cast },
-      performance.now(),
-      gap,
-      get().method?.method,
-    );
-  }
-}
 
 /** Tỉ lệ thời gian thật dùng cho vòng khung: kẹp [0, 1]; 0 (dừng) đổi thành một số rất nhỏ để các phép chia theo dt không ra vô cực. */
 export const LAB_PAUSE_SCALE = 0.0005;
@@ -260,8 +193,6 @@ export function runFrame(eng: Game): void {
     if (disc.userData.mirrorTex) (disc.userData.mirrorTex as THREE.Texture).rotation = now * 0.00006;
   }
   eng.budget.mark('world');
-  tickSkillQueue(eng, now);
-  tickCombat(eng, now, me);
   eng.budget.mark('logic');
   // Cập nhật ma trận cả cảnh MỘT lần mỗi khung (M3-9): để tự động thì mỗi pass (cảnh chính, bóng) duyệt lại
   // toàn bộ cây, kể cả ~60 xương của mỗi nhân vật có xương.
@@ -342,9 +273,9 @@ function startIdleStage(eng: Game): void {
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
       // Phòng thử thuần client (W2c, chỉ dev + `?idle=mock`): `?lab=<id chiêu>` hoặc `?lab=boss&stage=<Ải>&tier=<Tầng>` (xem docs/handbook/dien-vo-truong.md)
-      const labOn = import.meta.env.DEV && FLAGS.idleMock && p.get('lab') !== null;
+      const labOn = import.meta.env.DEV && FLAGS.idleMock && (p.get('lab') !== null || FLAGS.dienvo);
       const labOpts = (): import('../idle/mock').LabOpts => {
-        const l = p.get('lab') ?? '';
+        const l = p.get('lab') === 'dienvo' ? '' : (p.get('lab') ?? '');
         const boss = l === 'boss';
         return {
           path: p.get('path') ?? 'kiem_tu',
@@ -370,6 +301,7 @@ function startIdleStage(eng: Game): void {
         stage.myPath = () => idleApi().view()?.path;
         stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
+        if (import.meta.env.DEV && FLAGS.dienvo) void import('../dienvo/mount').then((m) => !eng.disposed && m.mountDienVo(eng, stage));
         if (labOn) {
           // lặp lại đúng thử nghiệm đó khi hết trận; `__idleLab.run({...})` đổi thử nghiệm tại chỗ (console/Playwright)
           let cur = labOpts();
@@ -417,7 +349,7 @@ function updateCamera(eng: Game, dt: number): void {
     fovKick = f.amt * Math.min(1, f.t / 0.15) * Math.max(0, Math.min(1, (f.dur - f.t) / 0.6));
     if (f.t >= f.dur) eng.fxFov = null;
   }
-  const wantFov = eng.idle ? eng.idle.pose.fov + ultPunch : (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
+  const wantFov = eng.idle ? eng.idle.pose.fov + (eng.idle.fixedCam ? 0 : ultPunch) : (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
   if (Math.abs(eng.camera.fov - wantFov) > 0.01) {
     eng.camera.fov = wantFov;
     eng.camera.updateProjectionMatrix();
@@ -535,9 +467,15 @@ function updateCamera(eng: Game, dt: number): void {
     }
     return;
   }
+  // Toàn cảnh (idle): camera đứng yên tuyệt đối, bỏ rung.
+  const still = !!eng.idle?.fixedCam;
+  if (still) {
+    _shakePos.set(0, 0, 0);
+    _shakeLook.set(0, 0, 0);
+  }
   eng.camera.position.set(cx + _shakePos.x, cy + _shakePos.y, cz + _shakePos.z);
   eng.camera.lookAt(tx + _shakeLook.x, ty + _shakeLook.y, tz + _shakeLook.z);
-  if (eng.shake.roll !== 0) eng.camera.rotateZ(eng.shake.roll);
+  if (eng.shake.roll !== 0 && !still) eng.camera.rotateZ(eng.shake.roll);
   const dfx = eng.deathFx.update(dt, ((eng.me()?.fl ?? 0) & PF_DEAD) !== 0);
   deathVisual(eng, dfx, tx, ty, tz);
   if (eng.cine.active) runCine(eng, dt);
@@ -649,68 +587,6 @@ function tribFx(eng: Game, dt: number): void {
   // Sắc tím để dành cho tia sét và vùng báo trước.
   postParams.pulseColor.value.setRGB(0.2, 0.25, 0.4);
   postParams.pulse.value = 0.62 * k;
-}
-
-/** Gửi (và gửi lại nếu server chưa nhận) chiêu đang chờ khi hết GCD/hồi chiêu. */
-function tickSkillQueue(eng: Game, now: number): void {
-  const q = eng.skillQueue;
-  if (q.slot < 0) return;
-  const st = get();
-  const cdAt = st.cds[eng.bar()[q.slot]?.id ?? ''] ?? 0;
-  const slot = q.poll(Date.now(), Math.max(st.gcdAt, cdAt), cdAt > st.gcdAt, eng.ping);
-  if (q.slot < 0) set({ queuedSkill: -1 });
-  if (slot < 0) return;
-  // Không để đánh thường gửi chồng ngay sau chiêu vừa xả.
-  eng.lastAttackSend = now;
-  fireSkill(eng, slot);
-}
-
-/** Tự đánh thường liên tục khi đã chọn mục tiêu và bật auto. */
-function tickCombat(eng: Game, now: number, me: PState | undefined): void {
-  if (!me || !eng.targetId || eng.skillQueue.slot >= 0) return;
-  if (eng.targetKind === 'mon') {
-    const m = eng.view.monsters.get(eng.targetId);
-    if (!m || m.st === MS_DEAD) {
-      eng.clearTarget();
-      return;
-    }
-    if (eng.autoAttack && now - eng.lastAttackSend > 220) {
-      const st = get();
-      const dead = (me.fl & (PF_DEAD | PF_FLYING | PF_CASTING)) !== 0;
-      const dist = Math.hypot(m.x - eng.cur.x, m.z - eng.cur.z);
-      const basic0 = eng.bar()[0] ?? SKILLS[0]!;
-      const reach = skillRangeFor(basic0, eng.methodOfPlayer(eng.sid));
-      // Hướng cận chiến (tầm đòn thường ngắn hơn tầm chiêu): đang tự đánh mà mục tiêu ngoài tầm thì TỰ ÁP SÁT bằng điểm đến của camera chéo
-      // (như bấm chuột phải; WASD hoặc bấm chỗ khác là hủy). Chỉ là ý định di chuyển: server vẫn kiểm tầm khi nhận lệnh đánh.
-      if (!dead && eng.iso && reach < basic0.range) {
-        const stand = reach + (MONSTER.get(m.t)?.scale ?? 1) - 0.5;
-        const to = approachPoint(eng.cur.x, eng.cur.z, m.x, m.z, stand);
-        const d0 = eng.iso.dest;
-        if (to && (!d0 || Math.hypot(d0.x - to.x, d0.z - to.z) > APPROACH_RETARGET)) {
-          eng.iso.setDest(to.x, to.z, groundAt(to.x, to.z));
-          eng.approaching = true;
-        } else if (!to && eng.approaching) {
-          eng.iso.dest = null;
-          eng.approaching = false;
-        }
-      }
-      // Tầm theo hướng tu: đòn thường của hướng cận chiến (Kiếm tu) chỉ tự đánh khi đã áp sát.
-      // Cộng bán kính thân mục tiêu như server (`inRange`: tầm + 1,5 + scale), giữ lề 0,5 m: quái to không còn bị coi là ngoài tầm khi đã đứng sát.
-      // Gửi sớm theo ping (server giữ lệnh tới sớm ≤ `COMBO_BUFFER_MS`): nhịp chuỗi đòn không tụt theo độ trễ đường truyền.
-      if (
-        !dead &&
-        Date.now() >= st.gcdAt - attackLeadMs(eng.ping + eng.fakePing, COMBO_BUFFER_MS) &&
-        dist < reach + 1 + (MONSTER.get(m.t)?.scale ?? 1)
-      ) {
-        // Đòn thường của ô 1 ĐANG HIỆN (ở tư thế là chiêu thay thế): gửi đúng chiêu đã dự đoán hình, không phải luôn `SKILLS[0]`.
-        const basic = eng.bar()[0] ?? SKILLS[0]!;
-        predictSkill(eng, 0, basic, true);
-        eng.lastAttackSend = now;
-        eng.faceTargetUntil = now + 600;
-        eng.send(C.SKILL, { id: basic.id, t: eng.targetId, ...eng.iso?.aimMsg() });
-      }
-    }
-  }
 }
 
 function reconcile(eng: Game, me: PState): void {

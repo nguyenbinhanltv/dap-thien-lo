@@ -3,9 +3,6 @@
 import {
   AFFIX_ILVL_CAP,
   ROOT_IDS,
-  droppableSlots,
-  templatesFor,
-  type EquipSlot,
   budget,
   ELEMENTS,
   EQUIP_SLOTS,
@@ -16,15 +13,12 @@ import {
   seededRng,
   parseInst,
   STAT_PER_POINT,
-  type LootDef,
   type MonsterAi,
   type MonsterDef,
   phaseRules,
 } from '@dtl/shared';
-import { SETS, GLOSSARY, hasString, ITEM, ITEM_SYS, ITEMS, MONSTER, MONSTERS, RECIPES, SKILLS, t } from '../index';
-import { LOOT } from '../loot';
+import { GLOSSARY, hasString, ITEM, ITEM_SYS, ITEMS, MONSTER, MONSTERS, RECIPES, SKILLS, t } from '../index';
 import { monSkillsOf } from '@dtl/shared';
-import { TRIB_DEFS } from '@dtl/shared';
 
 import { at } from '@dtl/shared';
 import { err, ALL_SKILLS } from './base';
@@ -333,59 +327,6 @@ function checkMonSkills(m: MonsterDef, ai: MonsterAi, id: string) {
   }
 }
 
-function checkLoot(id: string, l: LootDef) {
-  const [g0, g1] = l.gold ?? [];
-  if (!(Number.isInteger(g0) && Number.isInteger(g1) && g0 >= 0 && g1 >= g0))
-    err(`loot ${id}: gold phải là [min, max] nguyên, 0 <= min <= max`);
-  for (const d of l.drops ?? []) {
-    needItem(d.item, `loot ${id}`);
-    if (!(d.chance > 0 && d.chance <= 1)) err(`loot ${id}/${d.item}: chance phải trong (0, 1]`);
-    if (!(Number.isInteger(d.min) && Number.isInteger(d.max) && d.min >= 1 && d.max >= d.min))
-      err(`loot ${id}/${d.item}: min/max không hợp lệ`);
-  }
-}
-function checkEquipLoot(id: string, l: LootDef) {
-  const m = MONSTER.get(id);
-  const want = !m ? undefined : m.boss ? 'boss' : m.elite ? 'elite' : undefined;
-  if (want && l.src !== want) err(`loot ${id}: src phải là '${want}'`);
-  if (!want && l.src !== 'common' && l.src !== 'dungeon') err(`loot ${id}: quái thường có src 'common' hoặc 'dungeon'`);
-  if (!l.src) return;
-  const rolls = l.equip ?? [];
-  // Bóng không cho xp (xpMul 0, bóng gương/bóng mặc cả) được để trống để khỏi bị farm.
-  if (!rolls.length && MONSTER.get(id)?.xpMul !== 0) err(`loot ${id}: thiếu bảng rơi trang bị (equip)`);
-  const slots = droppableSlots(ITEM_SYS, ITEMS);
-  rolls.forEach((r, i) => {
-    const w = `loot ${id}/equip[${i}]`;
-    if (!(r.chance > 0 && r.chance <= 1)) err(`${w}: chance phải trong (0, 1]`);
-    if (!Array.isArray(r.q) || r.q.length < 5 || r.q.length > QUALITY_COUNT || r.q.some((x) => !(x >= 0)) || !r.q.some((x) => x > 0))
-      err(`${w}: q phải là 5–${QUALITY_COUNT} trọng số >= 0 (thiếu = 0), có ít nhất một số dương`);
-    if (r.set && !SETS.some((x) => x.id === r.set)) err(`${w}: bộ không tồn tại ${r.set}`);
-    for (const k of Object.keys(r.slots ?? {})) if (!slots.includes(k as EquipSlot)) err(`${w}: ô ${k} không rơi được`);
-    if (r.ilvlBonus !== undefined && !(Number.isInteger(r.ilvlBonus) && r.ilvlBonus >= 0 && r.ilvlBonus <= 3))
-      err(`${w}: ilvlBonus phải nguyên trong [0; 3]`);
-    const tot = r.q.reduce((a, b) => a + b, 0) || 1;
-    const lo = r.q.findIndex((x) => x > 0);
-    // Phẩm theo nguồn (thiết kế 3.2): quái thường chỉ Phàm/Linh; tinh anh từ Linh, tối đa Địa; Thiên chỉ boss.
-    const hi = r.q.reduce((a, x, k) => (x > 0 ? k : a), 0);
-    // Thần phẩm (thiết kế bậc 6): chỉ boss, chỉ ở bảng rơi chính (i = 0), xác suất mỗi lần rơi ≤ 1%.
-    const pThan = (r.q[5] ?? 0) / tot;
-    if (pThan > 0 && (l.src !== 'boss' || i !== 0 || pThan > 0.01)) err(`${w}: Thần phẩm chỉ ở boss, bảng đầu, ≤ 1% mỗi lần rơi`);
-    if (l.src === 'common' && hi > 1) err(`${w}: quái thường chỉ rơi Phàm/Linh phẩm`);
-    if (l.src === 'dungeon' && hi > 3) err(`${w}: bí cảnh thường chỉ rơi tới Địa phẩm`);
-    if (l.src === 'elite' && i === 0 && (hi > 3 || (r.q[2] ?? 0) / tot < 0.3)) err(`${w}: tinh anh chủ yếu Huyền phẩm, tối đa Địa phẩm`);
-    if (l.src === 'boss' && i === 0 && lo < 2) err(`${w}: boss chỉ rơi từ Huyền phẩm`);
-  });
-  // Quái kiếp (Nhật Thực Dực Chủ) không rơi đồ (`minionOf`), nên không cần bảng rơi trang bị.
-  const tribBoss = Object.values(TRIB_DEFS).some((d) => d.phases.some((p) => p.nhatThuc?.boss === id));
-  if (l.src === 'boss' && !tribBoss && !(rolls[0]?.chance === 1)) err(`loot ${id}: boss phải chắc chắn rơi một món (equip[0].chance = 1)`);
-}
-for (const id of LOOT.keys()) if (!MONSTER.has(id)) err(`loot: quái không tồn tại ${id}`);
-for (const [id, l] of LOOT) checkEquipLoot(id, l);
-// Mọi ô có chỉ số phải có mẫu để rơi ở mọi ilvl >= 1.
-for (const s of ITEM_SYS.slots) {
-  if (s.weight > 0 && s.drop !== false && templatesFor(ITEMS, s.id, 1).length === 0)
-    err(`ô ${s.id}: thiếu mẫu có reqLevel <= 1 để rơi ở ilvl 1`);
-}
 // Tinh anh: máu gấp ~4 quái thường cùng loài, có ít nhất một kỹ năng riêng, có tên và biệt hiệu.
 for (const m of MONSTERS) {
   if (!m.elite) continue;
@@ -399,11 +340,8 @@ for (const m of MONSTERS) {
 for (const m of MONSTERS) {
   needStr(`mon.${m.id}`);
   if (m.boss) needStr(`mon.${m.id}.title`);
-  // Tỉ lệ rơi chỉ nằm trong loot.json (server đọc); monsters.json vào bundle client nên cấm.
-  if ('drops' in m || 'gold' in m) err(`monster ${m.id}: drops/gold phải nằm trong data/loot.json, không ở monsters.json`);
-  const loot = LOOT.get(m.id);
-  if (!loot) err(`monster ${m.id}: thiếu bảng rơi trong data/loot.json`);
-  else checkLoot(m.id, loot);
+  // monsters.json vào bundle client nên không được chứa tỉ lệ rơi/vàng (idle không có bảng rơi thế giới).
+  if ('drops' in m || 'gold' in m) err(`monster ${m.id}: monsters.json không được chứa drops/gold`);
   checkAi(m, m.ai ?? {}, m.attackCd, '');
   if (m.phases) {
     if (!m.boss) err(`monster ${m.id}: chỉ boss mới có pha`);

@@ -3,6 +3,7 @@ import { t } from '@dtl/content';
 import { QUALITIES } from '../../base/quality';
 import { getVolume, setVolume, unlockAudio, type VolumeKey } from '../../game/audio/audio';
 import { Game } from '../../game/engine';
+import { IDLE_CAM_MODES } from '../../game/idle/director';
 import { set as setUI, useUI } from '../store';
 import { BrushButton } from '../u2/tm';
 import type { IdleApi } from './api';
@@ -109,6 +110,16 @@ export function SettingsScreen({ api }: { api: IdleApi }) {
           <BrushButton variant="text" size="s" selected={s.cutin} onClick={() => setIdleSettings({ cutin: !s.cutin })} data-testid="idle-cutin">
             {s.cutin ? I('set.on') : I('set.off')}
           </BrushButton>
+        </Row>
+      </Group>
+
+      <Group title={I('set.cam')}>
+        <Row label={I('set.cam')} hint={I('set.cam.hint')}>
+          {IDLE_CAM_MODES.map((m) => (
+            <BrushButton key={m} variant="text" size="s" selected={s.camMode === m} onClick={() => setIdleSettings({ camMode: m })} data-testid={'idle-cam-' + m}>
+              {I('set.cam.' + m)}
+            </BrushButton>
+          ))}
         </Row>
       </Group>
 

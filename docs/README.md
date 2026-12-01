@@ -30,7 +30,6 @@ Sổ tay gốc cho công việc hàng ngày là [`CLAUDE.md`](../CLAUDE.md) (ở
 | [`ASSET_CONCEPTS.md`](ASSET_CONCEPTS.md) | Danh mục 59 asset dựng trên Tripo kèm ảnh cỏ nguồn | Tham chiếu asset |
 | [`tripo-runbook.md`](tripo-runbook.md) | Quy trình Tripo Web/CLI → Blender → GLB (hạn mức 300 credit/đợt) | Sống |
 | [`gm-commands.md`](gm-commands.md) | Bảng đầy đủ lệnh `/gm` (cấp 1–47, bậc 1–6, phòng tập & cân bằng) | Sống |
-| [`inventory.md`](inventory.md) | Giao thức túi đồ 120 ô và khóa ô | Sống |
 | [`perf-report.md`](perf-report.md), [`compat.md`](compat.md) | Báo cáo hiệu năng đám đông / bản đồ và tương thích trình duyệt | Tham chiếu lịch sử đo đạc |
 
 ---

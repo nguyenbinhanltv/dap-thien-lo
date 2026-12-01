@@ -23,7 +23,6 @@
     "idle:progress": "pnpm --filter @dtl/content exec tsx src/idleProgress.ts",
     "idle:pvp": "pnpm --filter @dtl/content exec tsx src/idlePvpMatrix.ts",
     "i18n:orphans": "pnpm --filter @dtl/content i18n:orphans",
-    "map:report": "pnpm --filter @dtl/content map:report",
     "bots": "pnpm --filter @dtl/bot-client start",
     "ledger:check": "pnpm --filter @dtl/server ledger:check",
     "idle:reset": "pnpm --filter @dtl/server idle:reset --",

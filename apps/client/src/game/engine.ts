@@ -4,10 +4,9 @@ import type { FarBackdrop } from '../render/painted/farBackdrop';
 import { AutoQuality, isQuality } from '../base/quality';
 import * as THREE from 'three/webgpu';
 import { Client, type Room } from 'colyseus.js';
-import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState, PF_DEAD, PF_MEDITATING, S, type TransferMsg, type SkillDef, CHARGE_MAX, BONDED_ARTIFACT_ID, bondedLevel } from '@dtl/shared';
+import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState,  PF_MEDITATING, S, type TransferMsg } from '@dtl/shared';
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
-import { FX_TIMELINE, ARTIFACT, METHOD, realmName, skillBar, stanceSkill, thanThong10Skill, thanThongSkill, tierBar, SKILL, VARIANTS, LEVELS, t } from '@dtl/content';
-import { barWithStance } from '../ui/stanceView';
+import { FX_TIMELINE,   realmName,      SKILL, VARIANTS, LEVELS, t } from '@dtl/content';
 import { visibleView } from './net/aoiView';
 import { get, pushLog, pushToast, set, type TargetInfo } from '../ui/store';
 import { BlankWatch, canFallback, RENDERER_KEY } from './core/gpuGuard';
@@ -56,7 +55,6 @@ import { installSpriteKtx2 } from './fx/spriteKtx2';
 import { OffscreenIndicators } from './entities/offscreen';
 import { CameraShake } from './camera/shake';
 import { KeyState } from '../input/keyboard';
-import { SkillQueue } from '../input/skillQueue';
 import { SkillPoses } from './combat/skillPose';
 import { SkillFx } from './fx/skillFx';
 import { MonFx } from './fx/monFx';
@@ -80,7 +78,7 @@ import { VistaRig } from './camera/vista';
 import { BurrowFx } from './fx/burrowFx';
 import { entryRoom } from './engine/entry';
 import { LoginOptions, QUALITY, isWebGPU, levelOfInit, levelOfRoom, serverUrl } from './engine/common';
-import { describeGpu, fireSkill, pickRenderer, runFrame, watchGpuDevice } from './engine/frameLoop';
+import { describeGpu, pickRenderer, runFrame, watchGpuDevice } from './engine/frameLoop';
 import { handleFx, flyFx, monFlagFx, monsterInk, onSwingEvent, resetSound, volumeAt } from './engine/fxMsgs';
 import { fxTargetOf } from './engine/hudSync';
 import { bindInput, onResize } from './engine/input';
@@ -235,10 +233,7 @@ export class Game {
       build: () => this.ents.previewBuild(),
       lookKey: () => this.ents.previewKey(),
       flipRead: !isWebGPU(this.renderer),
-      weaponGlow: () => {
-        const plus = get().equip.weapon?.plus ?? 0;
-        return plus >= 10 ? 2 : plus >= 7 ? 1 : 0;
-      },
+      weaponGlow: () => 0,
     }));
   }
   vfx!: Vfx;
@@ -346,7 +341,6 @@ export class Game {
   idleLoading = false;
   freeCam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number } | null = null;
   keys = new KeyState();
-  skillQueue = new SkillQueue();
   ultCardId = 0;
   /** Giây từ lúc kích cận cảnh chiêu tối thượng (K-7); −1 = không đang chạy. */
   ultCamT = -1;
@@ -378,7 +372,6 @@ export class Game {
   targetId = '';
   targetKind: TargetInfo['kind'] = 'mon';
   autoAttack = false;
-  lastAttackSend = 0;
   bossLineId = 0;
   /** Thẻ chương (C2): khung camera nhẹ, thẻ chờ tới khi thế giới đã dựng, đã xét lần đầu vào tông môn chưa. */
   camFrame = new CamFrame();
@@ -815,7 +808,6 @@ export class Game {
   levelMood: GradingName = GRADING_DEFAULT;
   vdWonders: { group: THREE.Group; dispose(): void } | null = null;
   /** Điểm đến hiện tại do tự áp sát của đòn cận chiến đặt (để chỉ hủy điểm đến của chính nó khi đã vào tầm). */
-  approaching = false;
 
   /** Phòng thử: giá trị gốc của các tham số phong cách (chụp ở lần chỉnh đầu) để nút "về mặc định" trả lại đúng. */
   private labStyleBase: Record<string, number> | null = null;
@@ -1146,103 +1138,6 @@ export class Game {
     this.targetId = '';
     this.autoAttack = false;
     set({ target: null, autoAttack: false });
-  }
-
-  /** Người chơi bấm chiêu (phím số, nút trên thanh chiêu, bấm lại mục tiêu). */
-  /** Thanh chiêu hiện tại: 6 chiêu chung + 2 chiêu công pháp (ô 1–8), thần thông ô 9 (chỉ số `BAR_SIZE`), ô 10 (`BAR_SIZE + 1`, Hóa Thần), rồi hàng bậc cao (Shift+số). */
-  bar(): SkillDef[] {
-    const m = get().method?.method;
-    // VS-2d: ô 9 và hàng bậc cao theo nhánh công pháp đã chọn.
-    const br = get().method?.br;
-    const tt = thanThongSkill(m, br);
-    const tt10 = thanThong10Skill(m);
-    const bar = [...skillBar(m), ...(tt ? [tt] : []), ...(tt10 ? [tt10] : []), ...tierBar(m, br)];
-    // VS-2e: đang giữ tư thế thì vài ô đổi thành chiêu tư thế (theo tin server; server vẫn kiểm khi nhận lệnh).
-    return barWithStance(bar, get().method, Date.now() - get().methodOff);
-  }
-
-  useSkill(i: number): void {
-    const skill = this.bar()[i];
-    const me = this.me();
-    const ch = get().char;
-    if (!skill || !me || !ch) return;
-    if (me.fl & PF_DEAD) return;
-    if (ch.level < skill.unlock) {
-      pushToast(t('ui.skill_locked', { realm: realmName(skill.unlock) }), 'bad');
-      return;
-    }
-    if (skill.ult && (get().method?.charge ?? 0) < CHARGE_MAX) {
-      pushToast(t('sys.ult_not_ready'), 'bad');
-      return;
-    }
-    // M1-11: bấm trong 0,4 giây cuối thời gian chờ thì giữ lại, gửi khi hết chờ (xem `SkillQueue`).
-    // Còn chờ lâu hơn cửa sổ thì vẫn gửi ngay như cũ và chiêu đang chờ (nếu có) giữ nguyên,
-    // nên UI luôn lấy theo ô thật trong hàng đợi.
-    const res = this.skillQueue.press(i, Date.now(), this.skillReadyAt(i));
-    set({ queuedSkill: this.skillQueue.slot });
-    if (res === 'send') fireSkill(this, i);
-  }
-
-  /** Chiêu lướt của công pháp (phím Q, không nằm trên thanh chiêu): chỉ gửi ý định, server lập đường và kiểm (K-2). */
-  /** Vào tư thế của công pháp (VS-2e, phím Y): chỉ gửi ý định, server kiểm cảnh giới, hồi chiêu, linh lực. */
-  useStance(): void {
-    const me = this.me();
-    const skill = stanceSkill(get().method?.method);
-    if (!skill || !me || me.fl & PF_DEAD) return;
-    if ((get().char?.level ?? 0) < skill.unlock) return;
-    if ((get().cds[skill.id] ?? 0) > Date.now() + 80) return;
-    this.send(C.SKILL, { id: skill.id });
-  }
-
-  useDash(): void {
-    const me = this.me();
-    const m = METHOD.get(get().method?.method ?? '');
-    const skill = m ? SKILL.get(m.dash) : undefined;
-    if (!skill || !me || me.fl & PF_DEAD) return;
-    if ((get().char?.level ?? 0) < skill.unlock) return;
-    if ((get().cds[skill.id] ?? 0) > Date.now() + 80) return;
-    this.send(C.SKILL, { id: skill.id, t: this.targetId || undefined });
-  }
-
-  /** Bản mệnh pháp bảo Ngưng Đan Lô (phím T): có từ Kết Đan; chỉ gửi ý định, server quyết định hồi chiêu, linh lực, mục tiêu. */
-  useBonded(): void {
-    const me = this.me();
-    const st = get();
-    if (!me || me.fl & PF_DEAD) return;
-    const def = ARTIFACT.get(BONDED_ARTIFACT_ID);
-    if (!def || bondedLevel(st.char?.level ?? 0) < 1) {
-      pushToast(t('sys.bonded_locked'), 'info');
-      return;
-    }
-    if ((st.cds[def.skill] ?? 0) > Date.now() + 80) return;
-    this.send(C.BONDED, {});
-  }
-
-  /** Pháp bảo phụ (phím 9, ô riêng): chỉ gửi ý định, server quyết định hồi chiêu, linh lực, mục tiêu (P3-8). */
-  useArtifact(): void {
-    const me = this.me();
-    const st = get();
-    if (!me || me.fl & PF_DEAD) return;
-    const def = st.method?.art?.id ? ARTIFACT.get(st.method.art.id) : undefined;
-    if (!def) {
-      pushToast(t('sys.art_none'), 'info');
-      return;
-    }
-    if ((st.cds[def.skill] ?? 0) > Date.now() + 80) return;
-    this.send(C.ARTIFACT, {});
-  }
-
-  /** Thời điểm (đồng hồ client, ms) ô chiêu `i` dùng lại được: sau cả GCD lẫn hồi chiêu riêng. */
-  skillReadyAt(i: number): number {
-    const st = get();
-    return Math.max(st.gcdAt, st.cds[this.bar()[i]?.id ?? ''] ?? 0);
-  }
-
-  /** Hủy chiêu đang chờ; trả true nếu có chiêu bị hủy. */
-  cancelQueuedSkill(): boolean {
-    if (!this.skillQueue.cancel()) return false;
-    set({ queuedSkill: -1 });
-    return true;
   }
 
   toggleFly(): void {

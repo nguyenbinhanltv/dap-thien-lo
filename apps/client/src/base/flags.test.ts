@@ -70,3 +70,14 @@ describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
     expect(FLAG_DOCS.chr?.scope).toBe('diag');
   });
 });
+
+describe('cờ ?dienvo (phòng tập, chỉ dev)', () => {
+  it('?dienvo=1 và ?lab=dienvo bật phòng tập và ngầm bật idleMock; mặc định tắt', () => {
+    expect(readFlags('').dienvo).toBe(false);
+    expect(readFlags('').idleMock).toBe(false);
+    expect(readFlags('?dienvo=1').dienvo).toBe(true);
+    expect(readFlags('?dienvo=1').idleMock).toBe(true);
+    expect(readFlags('?lab=dienvo').dienvo).toBe(true);
+    expect(readFlags('?dienvo=0').dienvo).toBe(false);
+  });
+});

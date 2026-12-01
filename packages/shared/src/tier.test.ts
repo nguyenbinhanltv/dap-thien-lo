@@ -5,15 +5,10 @@ import {
   MAX_SOCKETS,
   mainLine,
   parseInst,
-  promoteGold,
-  promoteInst,
-  promoteOpen,
-  promotePlus,
   rollItemInstance,
   seededRng,
   socketsFor,
   TIER_MUL,
-  TIER_OPEN,
 } from './index';
 
 const DATA: ItemSysData = {
@@ -55,43 +50,6 @@ describe('bậc trang bị', () => {
       const inst = rollItemInstance(DATA, 'robe', 30, 4, seededRng(7 + tier), tier);
       expect(parseInst(DATA, 'robe', JSON.parse(JSON.stringify(inst)))).toEqual(inst);
     }
-  });
-});
-
-describe('Thăng Bậc (hàm thuần)', () => {
-  it('chỉ bậc đã mở mới thăng được; phí = 0,4 × thu nhập giờ chương đích; cường hóa trừ 3 tối thiểu +0', () => {
-    expect(TIER_OPEN).toBe(6);
-    expect(promoteOpen(1)).toBe(true);
-    expect(promoteOpen(2)).toBe(true);
-    expect(promoteOpen(3)).toBe(true);
-    expect(promoteOpen(4)).toBe(true);
-    expect(promoteOpen(5)).toBe(true);
-    expect(promoteOpen(6)).toBe(false);
-    expect(promoteGold(4)).toBe(3520);
-    expect(promoteGold(5)).toBe(4080);
-    expect(promoteGold(6)).toBe(4640);
-    expect(promoteGold(2)).toBe(2400);
-    expect(promoteGold(3)).toBe(2960);
-    expect(promotePlus(7)).toBe(4);
-    expect(promotePlus(2)).toBe(0);
-    expect(promotePlus(0)).toBe(0);
-  });
-
-  it('giữ phẩm, dòng phụ, ngọc, ràng buộc; chính tính lại; lỗ thêm; ilvl nâng lên đầu chương', () => {
-    const old = rollItemInstance(DATA, 'robe', 13, 3, seededRng(3));
-    old.gems = ['gem_kim_2', ''];
-    old.bound = true;
-    const up = promoteInst(DATA, 'robe', old, 2, seededRng(9));
-    expect(up.q).toBe(old.q);
-    expect(up.affixes).toEqual(old.affixes);
-    expect(up.bound).toBe(true);
-    expect(up.gems).toEqual(['gem_kim_2', '', '']);
-    expect(up.ilvl).toBeGreaterThanOrEqual(17);
-    expect(up.main.def!).toBeGreaterThan(old.main.def! * 1.5);
-    // xác định theo seed
-    expect(promoteInst(DATA, 'robe', old, 2, seededRng(9))).toEqual(up);
-    // không sửa bản gốc
-    expect(old.gems).toEqual(['gem_kim_2', '']);
   });
 });
 

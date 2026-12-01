@@ -1,4 +1,4 @@
-import { clampTier, pathOfKey, ROOT_IDS, registerMethodVoices, pickedBranch, skillGate, isEquipSlot, registerTerrain, registerCollision, terrainOf, SANDBOX_LEVEL, dienVoV2Shapes, resolveSkill, type BranchPicks, type JointDef, type MarkDef, type PathBasic, type LabScene, type PathDef, type ResolvedSkill, type TerrainDef } from '@dtl/shared';
+import { clampTier, pathOfKey, ROOT_IDS, registerMethodVoices, pickedBranch, skillGate, isEquipSlot, registerTerrain, registerCollision, terrainOf, SANDBOX_LEVEL, dienVoV2Shapes,  type BranchPicks, type JointDef, type MarkDef, type PathBasic, type LabScene, type PathDef,  type TerrainDef } from '@dtl/shared';
 import type { ArtifactDef, PillQualityCfg, AppearanceData, MethodDef, SkillVariant, ItemDef, ForgeRecipe, ItemSysData, SetDef, QualityDef, SlotDef, LevelAssets, LevelDef, MonsterDef, PoseDef, RealmDef, OriginDef, RootDef, RecipeDef, SkillDef } from '@dtl/shared';
 import './colliders'; // COL-1: đăng ký va chạm 3D theo level khi nạp content (client và server cùng dữ liệu)
 export { COLLIDER_LIB, INST_BY_LEVEL, propShapesOf } from './colliders';
@@ -78,6 +78,10 @@ import poseKtNguTranJson from '../data/poses/kt_ngu_tran.json';
 import poseKtNghichPhongJson from '../data/poses/kt_nghich_phong.json';
 import poseKtKiemAnhBoJson from '../data/poses/kt_kiem_anh_bo.json';
 import poseKtBreakthroughJson from '../data/poses/kt_breakthrough.json';
+import poseKtIdleRareJson from '../data/poses/kt_idle_rare.json';
+import poseKtIdleRare2Json from '../data/poses/kt_idle_rare2.json';
+import poseKtTruyHonJson from '../data/poses/kt_truy_hon.json';
+import poseKtPhanAnhJson from '../data/poses/kt_phan_anh.json';
 import poseKtIdleCombatJson from '../data/poses/kt_idle_combat.json';
 import poseKtEnterJson from '../data/poses/kt_enter.json';
 import poseKtStunJson from '../data/poses/kt_stun.json';
@@ -124,10 +128,6 @@ export function pathOf(key: string | undefined): PathDef | undefined {
 /** Đòn thường riêng của hướng tu đang dùng `method`, CHỈ cho chuỗi đòn thường (chiêu có `combo`); không có thì undefined. */
 export function pathBasicOf(skill: { combo?: unknown }, method: string | undefined): PathBasic | undefined {
   return skill.combo ? pathOf(method)?.basic : undefined;
-}
-/** Tầm (m) của `skill` với người tu `method`: chuỗi đòn thường của hướng cận chiến dùng tầm của hướng, còn lại là tầm của chiêu. */
-export function skillRangeFor(skill: { range: number; combo?: unknown }, method: string | undefined): number {
-  return pathBasicOf(skill, method)?.range ?? skill.range;
 }
 // Bộ động tác K-5 theo công pháp: shared giữ bảng, content nạp từ hướng tu.
 registerMethodVoices(Object.fromEntries(PATHS.flatMap((p) => p.methods.map((m) => [m, p.voice] as const))));
@@ -216,6 +216,10 @@ export const POSES = [
   poseKtNghichPhongJson,
   poseKtKiemAnhBoJson,
   poseKtBreakthroughJson,
+  poseKtIdleRareJson,
+  poseKtIdleRare2Json,
+  poseKtTruyHonJson,
+  poseKtPhanAnhJson,
   poseKtIdleCombatJson,
   poseKtEnterJson,
   poseKtStunJson,
@@ -393,10 +397,6 @@ export function skillBar(methodId: string | undefined): SkillDef[] {
   return bar;
 }
 
-/** Chiêu tư thế của công pháp (VS-2e, mỗi công pháp một chiêu `kind: 'stance'`); chưa có công pháp thì không có. */
-export function stanceSkill(methodId: string | undefined): SkillDef | undefined {
-  return methodId ? METHOD_SKILLS.find((s) => s.method === methodId && s.kind === 'stance') : undefined;
-}
 
 /** Phím tắt hàng chiêu bậc cao: Shift + số (E2-G). */
 const TIER_MIN_UNLOCK = 16;
@@ -406,11 +406,6 @@ const THAN_THONG_UNLOCK = 20;
 /** Cấp mở thần thông ô 10 (Hóa Thần sơ kỳ, E4-K). */
 const THAN_THONG_10_UNLOCK = 28;
 
-/** Thần thông ô 10 của công pháp (chiêu cấp 28): chỉ số `BAR_SIZE + 1` trong `Game.bar()`, phím `` ` `` (Backquote), ngay sau ô 9. */
-export function thanThong10Skill(methodId: string | undefined): SkillDef | undefined {
-  if (!methodId) return undefined;
-  return METHOD_SKILLS.find((s) => s.method === methodId && s.unlock === THAN_THONG_10_UNLOCK && !s.locked);
-}
 
 /**
  * Thần thông của công pháp (chiêu mở ở Kết Đan sơ kỳ, cấp 20): nằm ở **ô chiêu 9** (chỉ số `BAR_SIZE` trong `Game.bar()`, phím 0).
@@ -446,10 +441,3 @@ export function tierBar(methodId: string | undefined, picks?: BranchPicks): Skil
   ).sort((a, b) => a.unlock - b.unlock);
 }
 
-/** Chiêu `skill` đã gộp cấp chiêu và biến thức theo trạng thái công pháp server gửi (null = chưa có: cấp 1, không biến thức). */
-export function resolveBarSkill(
-  m: { lv: Record<string, number>; vr: Record<string, 'a' | 'b'> } | null | undefined,
-  skill: SkillDef,
-): ResolvedSkill {
-  return resolveSkill(skill, m?.lv[skill.id] ?? 1, VARIANTS[skill.id], m?.vr[skill.id]);
-}

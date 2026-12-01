@@ -4,7 +4,6 @@
 import './checkparts/base';
 import './checkparts/palette';
 import './checkparts/methods';
-import './checkparts/upgrade';
 import './checkparts/equip';
 import './checkparts/sets';
 import './checkparts/tier';

@@ -22,7 +22,7 @@ describe('swordFlight (S3)', () => {
       const last = swordPose(plan, plan.end - 1e-4, hand, sheath, 5, mk())!;
       expect(last.pos.distanceTo(sheath)).toBeLessThan(0.05);
     });
-    it.skipIf(plan.kind === 'win')(`${id}: đúng mốc trúng kiếm ở gần đích phía trước`, () => {
+    it.skipIf(plan.kind === 'win' || plan.kind === 'orbit')(`${id}: đúng mốc trúng kiếm ở gần đích phía trước`, () => {
       const p = swordPose(plan, plan.hit + 0.2, hand, sheath, 5, mk())!;
       expect(p.pos.z).toBeGreaterThan(2);
     });
