@@ -71,11 +71,12 @@ describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
 });
 
 
-describe('cờ ?chr (bản low-poly so sánh)', () => {
-  it('chỉ =lp bật chrLp; mặc định và giá trị lạ tắt', () => {
-    expect(readFlags('').chrLp).toBe(false);
-    expect(readFlags('?chr=lp').chrLp).toBe(true);
-    expect(readFlags('?chr=v4').chrLp).toBe(false);
+describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
+  it('chỉ =hi bật chrHi; mặc định, =lp và giá trị lạ giữ low-poly', () => {
+    expect(readFlags('').chrHi).toBe(false);
+    expect(readFlags('?chr=hi').chrHi).toBe(true);
+    expect(readFlags('?chr=lp').chrHi).toBe(false);
+    expect(readFlags('?chr=v4').chrHi).toBe(false);
     expect(FLAG_DOCS.chr?.scope).toBe('diag');
   });
 });

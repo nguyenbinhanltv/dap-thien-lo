@@ -27,9 +27,10 @@ const clip = (name: string, times: number[], vals: number[], track = 'Hip.positi
 
 describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
-    expect(playerPrefetchIds('m')).toEqual([V4_MODELS.m, V4_LIBS.m]);
+    // Mặc định low-poly cho Kiếm tu nam và Lâm Thồn (`?chr=hi` mới dùng bản thường, xem flags.test.ts); nữ một bản.
+    expect(playerPrefetchIds('m')).toEqual([V4_MODELS.lp, V4_LIBS.lp]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
-    expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.lt, V4_LIBS.lt]);
+    expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.ltlp, V4_LIBS.ltlp]);
   });
 });
 
@@ -104,13 +105,16 @@ describe('Lâm Thồn (khóa lt)', () => {
   });
 });
 
-describe('Kiếm tu nam low-poly (khóa lp, ?chr=lp)', () => {
+describe('Kiếm tu nam low-poly (khóa lp, mặc định) và Lâm Thồn low-poly (khóa ltlp)', () => {
   it('asset, thư viện clip riêng (rig lp khác rig thường) và số đo clip', () => {
     expect(V4_MODELS.lp).toBe('chr_v4_nam_lp');
     expect(V4_LIBS.lp).toBe('anim_tripo_v4_nam_lp');
     expect(V4_HEIGHT.lp).toBe(V4_HEIGHT.m);
     expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['idle', 'run', 'attack', 'attack_2', 'attack_3', 'cast', 'knockdown', 'meditate']));
     expect(clipsOf('lp').attack!.hitAt).toBeCloseTo(clipsOf('m').attack!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
+    expect(V4_MODELS.ltlp).toBe('chr_lam_thon_lp');
+    expect(V4_LIBS.ltlp).toBe('anim_tripo_lt_lp');
+    expect(Object.keys(clipsOf('ltlp'))).toEqual(expect.arrayContaining(['idle', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
   });
 });
 
@@ -136,6 +140,20 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
     expect(t.mat.length).toBeGreaterThan(0);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
     for (const name of ['idle', 'run', 'attack', 'attack_2', 'attack_3', 'cast']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    h.release();
+    lib.release();
+  });
+});
+
+const haveLtLp = !!MANIFEST.assets[V4_MODELS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.ltlp]!.file)) && !!MANIFEST.assets[V4_LIBS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.ltlp]!.file));
+describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thật', () => {
+  it('dựng template: đổ bóng phẳng, đủ clip game và 3 clip riêng', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.ltlp), cache.acquire(V4_LIBS.ltlp)]);
+    const t = templateOf(h, lib, 'ltlp');
+    expect(t.height).toBeGreaterThan(0.5);
+    expect(t.height).toBeLessThan(1.5);
+    for (const m of t.mat) expect(m.flatShading).toBe(true);
+    for (const name of ['idle', 'run', 'attack', 'cast', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
     h.release();
     lib.release();
   });

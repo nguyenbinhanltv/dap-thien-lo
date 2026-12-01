@@ -195,6 +195,67 @@
         "build": null
       }
     },
+    "anim_tripo_lt_lp": {
+      "id": "anim_tripo_lt_lp",
+      "class": "anim",
+      "source": "assets/build/raw/anim_tripo_lt_lp.glb",
+      "file": "anim_tripo_lt_lp.1fefffea1a.glb",
+      "bytes": 690732,
+      "rawBytes": 1070672,
+      "triangles": 0,
+      "rawTriangles": 0,
+      "lod0Cap": 0,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [
+        "idle",
+        "idle_combat",
+        "walk",
+        "run",
+        "attack",
+        "attack_2",
+        "attack_3",
+        "cast",
+        "dodge",
+        "hit_light",
+        "hit_heavy",
+        "death",
+        "jump",
+        "meditate",
+        "fly_idle",
+        "draw",
+        "sheathe",
+        "emote_bow",
+        "victory",
+        "enter_arena",
+        "cast_aoe",
+        "cast_buff",
+        "ult_kiem",
+        "stunned_loop",
+        "knockdown",
+        "get_up",
+        "fist_1",
+        "fist_2",
+        "fist_3",
+        "ult_the",
+        "ult_co_chi",
+        "fly_hover",
+        "tam_anh"
+      ],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 0
+        }
+      ],
+      "dims": {
+        "raw": null,
+        "build": null
+      }
+    },
     "anim_tripo_v4_nam": {
       "id": "anim_tripo_v4_nam",
       "class": "anim",
@@ -1906,6 +1967,81 @@
           "width": 0.5072,
           "height": 1,
           "depth": 0.2657,
+          "minY": 0
+        }
+      }
+    },
+    "chr_lam_thon_lp": {
+      "id": "chr_lam_thon_lp",
+      "class": "player_v4",
+      "source": "assets/build/raw/chr_lam_thon_lp.glb",
+      "file": "chr_lam_thon_lp.a7b2a4b064.glb",
+      "bytes": 2364624,
+      "rawBytes": 3190800,
+      "triangles": 4934,
+      "rawTriangles": 4934,
+      "lod0Cap": 25000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 78,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a231b3-a0b4-7320-ae64-f2affcd84460",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a231b3-a0b4-7320-ae64-f2affcd84460",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a231b3-a0b4-7320-ae64-f2affcd84460",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4934
+        },
+        {
+          "level": 1,
+          "triangles": 2466,
+          "target": 2467
+        },
+        {
+          "level": 2,
+          "triangles": 986,
+          "target": 987
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.5052,
+          "height": 1,
+          "depth": 0.2622,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.5052,
+          "height": 1,
+          "depth": 0.2622,
           "minY": 0
         }
       }

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "anim_tripo_lt_lp",
+  "type": "anim",
+  "budgetClass": "anim",
+  "itemId": null,
+  "status": "animated",
+  "license": {
+    "source": "Thư viện clip của Lâm Thồn low-poly (chr_lam_thon_lp): clip v4 nam cũ + 3 clip riêng Tripo retarget sang rig lp, dựng bằng chr-v4.ts",
+    "owner": "dự án",
+    "date": "2026-12-01"
+  }
+}

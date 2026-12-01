@@ -606,6 +606,221 @@
         "hitAt": 0.9
       }
     },
+    "ltlp": {
+      "idle": {
+        "duration": 3.933,
+        "loop": true,
+        "fps": 15,
+        "refSpeed": 0.033
+      },
+      "idle_combat": {
+        "duration": 2.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.017
+      },
+      "walk": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.664,
+        "steps": 5
+      },
+      "run": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.691,
+        "steps": 8
+      },
+      "attack": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.119,
+        "hitAt": 0.7
+      },
+      "attack_2": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.167,
+        "hitAt": 1
+      },
+      "attack_3": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.081,
+        "hitAt": 1.633
+      },
+      "cast": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.068,
+        "hitAt": 0.9
+      },
+      "dodge": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.688
+      },
+      "hit_light": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.103
+      },
+      "hit_heavy": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.359
+      },
+      "death": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.094
+      },
+      "jump": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.096
+      },
+      "meditate": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.005
+      },
+      "fly_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.06
+      },
+      "draw": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.084
+      },
+      "sheathe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.022
+      },
+      "emote_bow": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.04
+      },
+      "victory": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.043
+      },
+      "enter_arena": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.206
+      },
+      "cast_aoe": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.028,
+        "hitAt": 1.167
+      },
+      "cast_buff": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.041,
+        "hitAt": 0.533
+      },
+      "ult_kiem": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.172,
+        "hitAt": 1.333
+      },
+      "stunned_loop": {
+        "duration": 1.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.126
+      },
+      "knockdown": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.122
+      },
+      "get_up": {
+        "duration": 2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.323
+      },
+      "fist_1": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.215,
+        "hitAt": 0.5
+      },
+      "fist_2": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.125,
+        "hitAt": 0.4
+      },
+      "fist_3": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.135,
+        "hitAt": 0.3
+      },
+      "ult_the": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.13,
+        "hitAt": 0.3
+      },
+      "ult_co_chi": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.045,
+        "hitAt": 0.6
+      },
+      "fly_hover": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.163
+      },
+      "tam_anh": {
+        "duration": 4,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.034,
+        "hitAt": 1.1
+      }
+    },
     "nu": {
       "idle": {
         "duration": 3.933,

@@ -217,6 +217,7 @@ export const GROUPS = {
   nam: { file: 'chr_v4_nam/tripo/rig_v05.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam', retarget: true },
   lp: { file: 'chr_v4_nam/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam_lp', retarget: true },
   lt: { file: 'chr_lam_thon/tripo/rig_v02.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt', retarget: true },
+  ltlp: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt_lp', retarget: true },
   nu: { file: '', face: 0, lib: 'anim_tripo_v4_nu', retarget: false },
 } as const;
 
@@ -248,14 +249,14 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   // Nhóm mới (nam 01/12, lp, lt): rig Tripo dựng 01/12, bake xoay về +Z, mọi clip retarget từ rig v4 nam cũ (`NAM_DONOR`); nữ: clip của chính rig nữ.
   const have = (k: keyof typeof GROUPS): boolean => k === 'nu' || fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat', GROUPS[k].file));
   const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo', NAM_DONOR);
-  for (const g of (['nam', 'lp', 'lt', 'nu'] as const).filter(have)) {
-    const lt = g === 'lt';
+  for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nu'] as const).filter(have)) {
+    const lt = g === 'lt' || g === 'ltlp'; // Lâm Thồn (thường và low-poly) có thêm ba clip riêng
     const G = GROUPS[g];
     const src0 = g === 'nu' ? loadSource(await io.read(rigPath(opts.srcRoot, 'chr_v4_nu'))) : loadSource(await io.read(path.join(opts.srcRoot, '3d/nhan-vat', G.file)), G.face);
     const anims = g === 'nu' ? src0.doc.getRoot().listAnimations() : [];
     const names = anims.map((a) => a.getName());
     if (opts.list) {
-      if (g === 'lp' || g === 'lt') continue;
+      if (g !== 'nam' && g !== 'nu') continue;
       const lister = loadSource(await io.read(g === 'nu' ? rigPath(opts.srcRoot, 'chr_v4_nu') : donorFile));
       const la = lister.doc.getRoot().listAnimations();
       const groups = new Map<string, number[]>();

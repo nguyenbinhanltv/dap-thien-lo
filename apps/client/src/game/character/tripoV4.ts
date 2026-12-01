@@ -28,13 +28,16 @@ import CLIP_INFO from './tripoV4Clips.json';
 
 const log = logger('models');
 
-/** Khóa người chơi v4: nam, nữ, `lt` = Lâm Thồn (hướng Tuyệt Thức Kiếm Tu) và `lp` = Kiếm tu nam bản low-poly (`?chr=lp`); mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay), không có bộ trang phục. */
-export type V4Key = 'm' | 'f' | 'lt' | 'lp';
-export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp' } as const;
+/**
+ * Khóa người chơi v4: `lp` = Kiếm tu nam low-poly (MẶC ĐỊNH), `m` = bản thường (`?chr=hi`), `f` = nữ, `ltlp` = Lâm Thồn low-poly (MẶC ĐỊNH),
+ * `lt` = Lâm Thồn bản thường (`?chr=hi`; hướng Tuyệt Thức Kiếm Tu). Mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay), không có bộ trang phục.
+ */
+export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp';
+export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp', ltlp: 'chr_lam_thon_lp' } as const;
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
-export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp' } as const;
+export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp', ltlp: 'anim_tripo_lt_lp' } as const;
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
-export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78 } as const;
+export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
 export const V4_BLADE_LEN = 0.95;
 /** Nhân albedo vật liệu thân (Tripo sáng hơn áo v3). */
@@ -52,7 +55,7 @@ interface ClipMeta {
   steps?: number;
   hitAt?: number;
 }
-const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
+const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
 export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
@@ -185,8 +188,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     m.roughness = Math.max(m.roughness, 0.8);
     // Áo trắng ngà của Tripo (albedo ~0,85) bị nắng + rim + hero light thổi cháy; hạ về mức như áo v3.
     m.color.multiplyScalar(V4_ALBEDO);
-    // Bản low-poly (`?chr=lp`): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly (ít mặt nên rẻ).
-    if (g === 'lp') m.flatShading = true;
+    // Bản low-poly (mặc định): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly (ít mặt nên rẻ).
+    if (g === 'lp' || g === 'ltlp') m.flatShading = true;
     rimLight(m);
     if (FLAGS.da) {
       toonBands(m);
@@ -291,7 +294,7 @@ export class TripoV4Players {
   constructor(private cache: AssetCache = assets) {}
 
   private static gOf(g: string): V4Key {
-    return g === 'f' ? 'f' : g === 'lt' ? 'lt' : FLAGS.chrLp ? 'lp' : 'm';
+    return g === 'f' ? 'f' : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
   }
 
   private get(g: V4Key, id: string): Template | null {

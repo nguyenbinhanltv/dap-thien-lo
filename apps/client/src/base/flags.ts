@@ -51,8 +51,8 @@ interface Flags {
   renderer: string | null;
   /** `?keeptex=1` giữ bản sao texture phía CPU sau khi đã lên GPU (đối chứng heap JS, O4′). */
   keepTex: boolean;
-  /** `?chr=lp`: Kiếm tu nam dùng bản low-poly (`chr_v4_nam_lp`, flat shading) để so với bản thường (Lâm Thồn chưa có bản low-poly nên dùng bản thường). */
-  chrLp: boolean;
+  /** `?chr=hi`: Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết (`chr_v4_nam`, `chr_lam_thon`, ~24k tam giác) để so với bản low-poly MẶC ĐỊNH (`*_lp`, ~5k, flat shading). */
+  chrHi: boolean;
   /** `?inkweld=0` tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau, chỉ chẩn đoán). */
   inkWeld: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
@@ -151,7 +151,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
-  chr: { scope: 'diag', doc: '=lp Kiếm tu nam dùng bản low-poly (flat shading) để so với bản thường; giá trị khác = mặc định' },
+  chr: { scope: 'diag', doc: '=hi Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết để so với bản low-poly mặc định (flat shading); giá trị khác (kể cả =lp) = mặc định low-poly' },
   inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
@@ -234,7 +234,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),
     renderer: q.get('renderer'),
     keepTex: q.get('keeptex') === '1',
-    chrLp: q.get('chr') === 'lp',
+    chrHi: q.get('chr') === 'hi',
     inkWeld: q.get('inkweld') !== '0',
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
