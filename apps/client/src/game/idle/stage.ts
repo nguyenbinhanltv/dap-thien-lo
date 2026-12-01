@@ -9,7 +9,6 @@ import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
-import { paletteOf } from '../../render/vfx/palette';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
@@ -696,34 +695,11 @@ export class IdleStage {
   private maybeCutin(skill: string): void {
     if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return;
     const path = this.run.path ?? this.myPath?.();
-    // Mọi hướng tu: nét cọ quét khung phía trên đầu mình (cùng nút tắt cut-in ở Thiết Lập).
-    if (getIdleSettings().cutin) this.sweepUlt(path);
     const art = cutinArtUrl(path);
     if (!art) return;
     const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen });
     this.ultsSeen++;
     if (mode) this.ov.showCutin(mode, t('skill.' + skill + '.name'), cutinSeconds(mode), art);
-  }
-
-  /** Màu nét phụ của nét cọ quét: thân bảng màu VFX của hướng tu (đã qua bảng Thủy Mặc, không đỏ/cam). */
-  private sweepAccent(path: string | undefined): number {
-    return paletteOf(path ? methodOfPath(path) : undefined).body;
-  }
-
-  private sweepUlt(path: string | undefined): void {
-    const a = this.player.ent(this.meIdx);
-    const w = this.eng.stage.clientWidth;
-    const h = this.eng.stage.clientHeight;
-    let fx = 0.5;
-    let fy = 0.55;
-    if (a && w > 0 && h > 0) {
-      const p = projectPx(_top.set(a.x, groundAt(a.x, a.z) + 2.15, a.z), this.eng.camera, w, h);
-      if (p) {
-        fx = p.x / w;
-        fy = p.y / h;
-      }
-    }
-    this.ov.sweep.play(this.sweepAccent(path), fx, fy);
   }
 
   private pathOf(idx: number): string | undefined {
