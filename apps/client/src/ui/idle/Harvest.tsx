@@ -32,7 +32,10 @@ export function Harvest({ report, onClose }: { report: HarvestReport; onClose: (
         )}
         {report.levelsGained > 0 && <p className="idle-note idle-up">{I('harvest.levels', { n: report.levelsGained })}</p>}
         <div className="idle-actions">
-          <Button onClick={onClose}>{I('harvest.claim')}</Button>
+          {/* hộp thoại modal: tiêu điểm vào nút nhận ngay khi hiện (Enter/Space nhận được luôn) */}
+          <Button autoFocus onClick={onClose}>
+            {I('harvest.claim')}
+          </Button>
         </div>
       </div>
     </div>
