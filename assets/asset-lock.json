@@ -97,8 +97,6 @@
     "assets/calli/sign-sign_thien_kiem_dien.437ee16dbf7c.png": {"sha256":"437ee16dbf7cc4e29900c8fb7336f1fd632e50da50f3f016e554ec557ab1ae7c","bytes":40405},
     "assets/calli/title-title.fc5f2f07a4e8.png": {"sha256":"fc5f2f07a4e8681871e1ae7511297d170250eadfa292fa52d59e5815678f91f3","bytes":55771},
     "assets/calli/ult-skl_van_kiem_quy_tong.9dd15f132b5b.png": {"sha256":"9dd15f132b5b74a5a3ea3f4452d151c50a778ee12f673bd252c20fca64131321","bytes":62258},
-    "assets/chr_kiem_tu_nam.8f60b6a60c.glb": {"sha256":"8f60b6a60c94a8b0896ffc92b1122c556451c0956d02747360efdc22f58deda3","bytes":1451468},
-    "assets/chr_kiem_tu_nu.ecce59db6a.glb": {"sha256":"ecce59db6ab0925364c22e0ff7d3f0d6f98d16b388a0b1abf714c8ee3600cb7b","bytes":2268708},
     "assets/chr_lam_thon.3323bbfc7f.glb": {"sha256":"3323bbfc7fb598cff8fe167da41bc2155af19e7ae8853c83cba9cef2b67b616a","bytes":1341036},
     "assets/chr_npc_chuong_mon.5f8a3f42ad.glb": {"sha256":"5f8a3f42ad7ad992612555ccd9419e0271a8d3208548352ca4c0cc1fc1fd2ab5","bytes":746828},
     "assets/chr_npc_duoc_su.0288eb3be8.glb": {"sha256":"0288eb3be847963eb77a3f4e74f6ec15dfda6c60a3990261ad844d20171e7594","bytes":720276},
