@@ -1,3 +1,4 @@
+import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE } from '@dtl/content';
 import { FX_KIEM_DRAWS, fxDrawCount, validateFxTimeline } from '@dtl/shared';
@@ -76,5 +77,20 @@ describe('timeline __kiem', () => {
       expect(fxDrawCount(tl!.events)).toBe(FX_KIEM_DRAWS);
     }
     expect(FX_TIMELINE.get('fx_basic_kiem_tu__kiem')).toBeDefined();
+  });
+});
+
+describe('điểm cắm kiếm (review #1243)', () => {
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  type Internals = { sw: { p: Float32Array; groundY: number }[] };
+  it('chỉ nâng điểm cắm khi plant: true; kiếm bay vào người (p3 thấp hơn p2) giữ nguyên; groundY luôn là cao độ gốc', () => {
+    const fx = new KiemFx();
+    const sw = (fx as unknown as Internals).sw;
+    fx.sword(V(0, 5, 0), V(0, 4, 0), V(0, 2.6, 0), V(0, 1.2, 0), { scale: 1 }); // kiếm bay vào người (như Phi Kiếm Truy Hồn)
+    expect(sw[0]!.p[10]).toBeCloseTo(1.2, 5);
+    expect(sw[0]!.groundY).toBeCloseTo(1.2, 5);
+    fx.sword(V(0, 12, 0), V(0, 7, 0), V(0, 3, 0), V(0, 0.3, 0), { scale: 1, plant: true }); // mưa kiếm cắm đất
+    expect(sw[1]!.p[10]).toBeGreaterThan(0.3 + 1);
+    expect(sw[1]!.groundY).toBeCloseTo(0.3, 5);
   });
 });

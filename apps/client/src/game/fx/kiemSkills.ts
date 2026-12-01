@@ -243,6 +243,7 @@ const thien_kiem_vu: KiemScript = (fx, c, F) => {
       ribbon: i % 5 === 0 ? 0.2 : 0,
       ring: 1.3,
       ringP: 0.25,
+      plant: true,
     });
   }
   fx.after(0.55, () => {
@@ -279,6 +280,7 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
       ribbon: i % 6 === 0 ? 0.24 : 0,
       ring: 1.5,
       ringP: 0.2,
+      plant: true,
     });
   }
   const inner = 110;
@@ -299,6 +301,7 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
       secondary: i % 4 === 0,
       ring: 1.3,
       ringP: 0.1,
+      plant: true,
     });
   }
   fx.after(1.22, () => {

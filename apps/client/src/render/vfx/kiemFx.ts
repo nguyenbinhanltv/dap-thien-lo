@@ -345,6 +345,8 @@ export interface SwordOpts {
   sparks?: number;
   /** Kiếm bóng mờ đứng yên (Kiếm Ảnh Bộ): hướng cho trước thay vì theo quỹ đạo. */
   ghost?: { yaw: number; pitch: number; roll: number };
+  /** Kiếm CẮM đất (mưa kiếm): nâng điểm cắm để lưỡi còn nhô khỏi đất; vòng chấn/tia lửa vẫn nổ ở mặt đất (`groundY`). Không bật cho kiếm bay vào người/lơ lửng. */
+  plant?: boolean;
 }
 
 class Sword {
@@ -370,6 +372,8 @@ class Sword {
   ringP = 0;
   sparks = 0;
   ghost = false;
+  /** Cao độ mặt đất của điểm chạm (trước khi nâng điểm cắm). */
+  groundY = 0;
 }
 
 interface Spiral {
@@ -665,7 +669,8 @@ export class KiemFx {
       s.h[4] = o.dragon.rad;
     }
     // kiếm cắm xuống (rơi dốc ≥ 1 m): nâng điểm cắm để lưỡi còn nhô khỏi đất, không chỉ chuôi/hộ thủ (kiếm demo tâm ở gốc lưỡi, mũi chúc xuống bị chôn)
-    if (!o.ghost && p2.y - p3.y > 1) s.p[10] = s.p[10]! + 0.75 * s.scale;
+    s.groundY = p3.y;
+    if (o.plant) s.p[10] = s.p[10]! + 0.75 * s.scale;
     s.prev.copy(p0);
     if (o.ghost) {
       _q.setFromEuler(_e.set(o.ghost.pitch, o.ghost.yaw, o.ghost.roll, 'YXZ'));
@@ -1025,8 +1030,8 @@ export class KiemFx {
       } else {
         if (!s.impacted) {
           s.impacted = true;
-          if (s.ring > 0 && this.rnd() < s.ringP) this.ring(p[9]!, p[10]!, p[11]!, s.ring, 0.42);
-          if (s.sparks > 0) this.burst(p[9]!, p[10]!, p[11]!, s.sparks, 6.5, 1.0);
+          if (s.ring > 0 && this.rnd() < s.ringP) this.ring(p[9]!, s.groundY, p[11]!, s.ring, 0.42);
+          if (s.sparks > 0) this.burst(p[9]!, s.groundY, p[11]!, s.sparks, 6.5, 1.0);
         }
         const hold = tF - s.fly;
         const fade = hold > s.hold ? Math.max(0, 1 - (hold - s.hold) / 0.5) : 1;
