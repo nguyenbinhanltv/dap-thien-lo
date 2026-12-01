@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_HALF, dv2Zone } from '@dtl/shared';
 import { STAGE_RIDGES } from '../../render/style/thuymac/envPaper';
-import { DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorOpts } from './director';
+import { DIRECTOR_DEFAULT, type DirectorOpts } from './director';
+
+/** Khung cũ nhất (0,6 rad, FOV 32°, 25 m; cờ `?idlecam=top` đã gỡ): chỉ còn làm mốc so sánh cho phông `stage`. */
+const DIRECTOR_TOP: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Độ cao (m, trên mặt sân) của tia mép trên khung tại điểm cách mép bắc sân `out` mét, khi camera nhìn vào tâm sàn đấu từ khoảng cách `dist`. */
 function topRayHeight(o: DirectorOpts, dist: number, out: number): number {
