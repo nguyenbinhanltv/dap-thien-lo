@@ -19,8 +19,7 @@ import type { MonsterDef } from '@dtl/shared';
 import { MONSTER } from '@dtl/content';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { MonsterModel } from '../core/models';
-import { adoptGltfMaterials, DA_SEP_ELITE_K, toonBands } from '../../render/materials/world';
-import { tmRankOf, toonBandsInk } from '../../render/style/thuymac/actorInk';
+import { adoptGltfMaterials } from '../../render/materials/world';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
 import { type BossMove, SkinnedMonster } from './skinned';
@@ -945,12 +944,8 @@ export class MonsterSkins {
       const c = texture(m.map);
       m.emissiveNode = color(new THREE.Color(def.accent)).mul(smoothstep(0.08, 0.22, c.b.sub(c.r)).mul(c.b).mul(s.coreGlow));
     }
-    // Dạ Cảnh: quái cũng tô bóng chia bậc như nhân vật (quái bán trong suốt `ghost` giữ nguyên).
-    if (FLAGS.da && s.ghost === undefined) {
-      if (FLAGS.tmActor) toonBandsInk(m, { elem: def.elem, rank: tmRankOf(def) });
-      else toonBands(m, def.boss || def.elite ? DA_SEP_ELITE_K : true);
-      markVfxMask(m);
-    }
+    // Quái/boss giữ chất liệu gốc (không tô bậc, không thang mực; gỡ 01/12). `markVfxMask` chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ.
+    if (FLAGS.da && s.ghost === undefined) markVfxMask(m);
     this.mats.set(def.id, m);
     return m;
   }

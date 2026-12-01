@@ -21,6 +21,7 @@ Mục tiêu: trận đánh đọc rõ và đã tay ở góc camera chéo 52° �
 - **Mood đêm theo loại trận (`apps/client/src/game/engine/daMood.ts`, gọi từ `frameLoop.ts`):** `daPreset` lấy preset đêm của level, hạ nắng trăng (`DA_SUN`), ánh trời (`DA_SKY`) và bão hòa; tinh anh trong `DA_ELITE_R` m ngả đỏ sẫm nhẹ, boss trong `DA_BOSS_R` m đỏ sẫm rõ. Ở Dạ Họa (nền painted không dùng sương đỏ), hậu kỳ thêm lớp nhuộm viền `postParams.moodW/moodTint` (`daMoodTint`).
 - **Tô chia 3 bậc & Viền mực:**
   - `toonBands` (`apps/client/src/render/materials/world.ts`, uniform `toonDepth`) lượng tử hóa sáng tối thành 3 bậc (`TOON_LEVELS`, bóng không dưới 0,34 màu gốc) cho nhân vật v3 (`mannequinTemplate`) và quái (`MonsterSkins.material`, trừ quái bán trong suốt).
+  - **(Đã xóa 01/12)** `InkHulls`/tô bậc trên nhân vật, quái, boss: chỉ còn nền Sandbox dùng nét mực. Xem `chr-v4.md` mục "Không Thủy Mặc trên nhân vật, quái và boss". Dòng gốc bên dưới là lịch sử:
   - `InkHulls` (`apps/client/src/game/character/inkHull.ts`, vật liệu `createInkHullMaterial`, lưới LOD1 `INK_LOD`) vẽ viền mực theo pháp tuyến với trần **`INK_HULL_MAX = 16` thể**, ưu tiên chia suất mỗi khung (`want()`/`sync()`): mình → mục tiêu đang khóa → quái/người gần nhất trong 32 m (`INK_KEEP_BIAS`). Màu đổi theo trạng thái (`inkStateOf`: lộ yếu điểm vàng, vỡ thế lam nhạt, boss pha sau đỏ thẫm); bề dày kẹp theo 7% bán kính thân (`inkWidthOf`).
 - **Ánh sáng, đạo cụ & phản hồi trận đánh:**
   - Đèn đá chuyển thành "lửa lạnh" (`DA_FLAME`, `DA_LAMP_K`). Vũng sáng đất ban đêm (`lampPools.ts`) đã gỡ 01/12 cùng cảnh đêm.
