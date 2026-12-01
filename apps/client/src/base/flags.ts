@@ -22,10 +22,6 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
-  /** `?vfxlab=1` (chỉ dev) phòng thử VFX: gắn `window.__vfxlab` (tạm dừng, chậm, bước đơn, đồng hồ ngân sách) cho `pnpm shots vfxlab`. */
-  vfxLab: boolean;
-  /** `?animlab=1` (chỉ dev) phòng thử animation Thân Pháp: gắn `window.__animlab`. */
-  animLab: boolean;
   /** Lớp Thân Pháp (cường điệu góc chéo, nảy bước, pivot, clip Patch...) trên nhân vật v3; mặc định BẬT, `?thanphap=0` tắt. Lớp riêng Kiếm tu (idle, pose `_tp`, cut-in, lướt thấp) chỉ chạy với công pháp Kiếm tu. */
   thanPhap: boolean;
   /** `?vfxwarm=0` tắt biên dịch trước VFX (chẩn đoán). */
@@ -133,8 +129,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
   procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
-  vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
-  animlab: { scope: 'test', doc: '=1 (dev): phòng thử animation Thân Pháp, gắn window.__animlab; dùng với pnpm shots animlab' },
   thanphap: {
     scope: 'diag',
     doc: '=0: tắt lớp Thân Pháp (mặc định bật: cường điệu góc chéo, nảy bước, pivot, clip Patch cho mọi hệ; idle/chiêu/cut-in mới chỉ Kiếm tu)',
@@ -215,8 +209,6 @@ export function readFlags(search: string): Flags {
     legacyModels: q.get('models') === 'legacy',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
-    vfxLab: q.get('vfxlab') === '1',
-    animLab: q.get('animlab') === '1',
     thanPhap: q.get('thanphap') !== '0',
     vfxWarm: !off(q.get('vfxwarm')),
     aura: !off(q.get('aura')),

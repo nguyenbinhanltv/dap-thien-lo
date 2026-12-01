@@ -65,9 +65,7 @@ import { pickGround } from '../camera/pickGround';
 import { isHeld } from '../../input/bindings';
 import { ULT_FOV, ultFovAt } from '../combat/hitjuice';
 import { netLagOf } from '../combat/skillPose';
-import { animLabDt } from '../debug/animLab';
-import { labDt } from '../debug/vfxLab';
-import { ANIM_LAB, SLOWMO, VFX_LAB, _camFocus, _shakeLook, _shakePos, _v, _v2, isWebGPU } from './common';
+import { SLOWMO, _camFocus, _shakeLook, _shakePos, _v, _v2, isWebGPU } from './common';
 import { runCine } from './cine';
 import { heroParams } from '../../render/materials/world';
 import { heroRimOn } from '../fx/fxSettings';
@@ -169,7 +167,7 @@ export function runFrame(eng: Game): void {
   const stepping = eng.stepLeft > 0;
   if (stepping) eng.stepLeft--;
   const rawDt = (stepping ? 1 / 60 : Math.min(0.1, (now - eng.lastT) / 1000) * labTimeScale(eng.timeScale)) * SLOWMO;
-  const dt = VFX_LAB ? labDt(rawDt) : ANIM_LAB ? animLabDt(rawDt) : rawDt;
+  const dt = rawDt;
   eng.lastT = now;
   eng.frames++;
   // Sát thương chờ khung `hit` mà quá hạn (hoạt ảnh bị hủy, model khối cũ): phát luôn, theo đồng hồ game.
@@ -573,7 +571,7 @@ function updateCamera(eng: Game, dt: number): void {
   // Dạ Cảnh: rung kiểu trauma (cộng dồn, bình phương, có lăn). Đặt mỗi khung để bật/tắt theo cờ mà không đụng nơi tạo.
   eng.shake.trauma = FLAGS.da;
   eng.shake.update(dt, _shakePos, _shakeLook);
-  const fc = FLAGS.debug || ANIM_LAB ? eng.freeCam : null;
+  const fc = FLAGS.debug ? eng.freeCam : null;
   if (fc) {
     eng.camera.position.set(fc.x, fc.y, fc.z);
     eng.camera.lookAt(fc.tx, fc.ty, fc.tz);

@@ -205,7 +205,6 @@ export function reqId(): string {
 export const SLOWMO = import.meta.env.DEV ? FLAGS.slowmo : 1;
 
 /** Chỉ bản dev: phòng thử VFX (`?vfxlab=1`), xem `game/debug/vfxLab.ts`. */
-export const VFX_LAB = import.meta.env.DEV && FLAGS.vfxLab;
 
 /** Chỉ bản dev, để chụp ảnh VFX chiêu: `?quiet=1` bỏ nháy trúng đòn và cầu nổ cú cắn trên chính mình (quái vẫn đánh, không đổi luật). */
 export const QUIET = import.meta.env.DEV && FLAGS.quiet;
@@ -216,4 +215,3 @@ export const HIT_WAIT = 0.45;
 export const HIT_CTX_TTL = 0.6;
 
 /** Chỉ bản dev: phòng thử animation (`?animlab=1`), xem `game/debug/animLab.ts`. */
-export const ANIM_LAB = import.meta.env.DEV && FLAGS.animLab;

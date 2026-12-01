@@ -1,18 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
-import {
-  BrushTabBar,
-  CurrencyPill,
-  InkIconButton,
-  InkRing,
-  ThanhKhoang,
-  TmToasts,
-  dismissToast,
-  expireToasts,
-  pushToast,
-  type BrushTab,
-  type TmToast,
-} from '../u2/tm';
+import { BrushTabBar, CurrencyPill, InkIconButton, InkRing, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, type BrushTab, type TmToast } from '../u2/tm';
 import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
 import { Harvest } from './Harvest';
@@ -27,8 +15,6 @@ import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
 import { ChallengeScreen } from './ChallengeScreen';
-import { labAvailable } from './labGate';
-import { useUI } from '../store';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
 import './idle.css';
@@ -39,7 +25,6 @@ import './shell.css';
 export type IdleTab = LegacyTab;
 
 /** Đài Thí Luyện (bảng Lab của Sandbox) chỉ mở ở bản dev/GM: nạp động để người chơi thường không tải nó (T5). */
-const LabOverlay = lazy(() => import('./LabOverlay').then((m) => ({ default: m.LabOverlay })));
 
 type Page = 'home' | ShellTab | 'stage' | 'settings';
 /** Thời lượng chuyển cảnh đóng trang; khớp `idle-brush-out` ở shell.css. */
@@ -64,9 +49,6 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   /** Ải cần mở sẵn khi sang trang Chọn Ải (nút "Đến Ải Chủ" ở Tu Luyện). */
   const [focusStage, setFocusStage] = useState<string | undefined>();
   // Đài Thí Luyện (U7): lớp phủ Lab chỉ ở bản dev/GM; vào thì ẩn vỏ HUD idle.
-  const [lab, setLab] = useState(false);
-  const labOk = useUI((u) => labAvailable(u));
-  const closeLab = useCallback(() => setLab(false), []);
 
   // ── Chấm Báo + toast ──
   const prefs = useSyncExternalStore(subscribeIdleSettings, getIdleSettings);
@@ -185,7 +167,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
 
   return (
-    <div className={['idle-ui idle-app', open ? 'idle-app--open' : '', lab ? 'idle-app--lab' : ''].filter(Boolean).join(' ')} data-testid="idle-shell">
+    <div className={['idle-ui idle-app', open ? 'idle-app--open' : ''].filter(Boolean).join(' ')} data-testid="idle-shell">
       <LinkBanner api={api} />
       <header className="idle-top">
         <InkIconButton icon="gear" label={term('settings')} onClick={() => setPage('settings')} />
@@ -199,7 +181,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
           {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
         </span>
       </header>
-      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} onOpenLab={labOk ? () => setLab(true) : undefined} />}
+      {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}
       {(open || out) && <div className={out ? 'idle-scrim is-leaving' : 'idle-scrim'} onClick={close} aria-hidden="true" />}
       {(open || out) && (
         <section ref={pageRef} className={out ? 'idle-page is-leaving' : 'idle-page'} tabIndex={-1} aria-label={title[shown] ?? ''} data-testid={'idle-page-' + shown} inert={out || undefined}>
@@ -242,17 +224,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
             {shown === 'stage' && <StageScreen api={api} focusStage={focusStage} />}
             {shown === 'shop' && <ShopScreen api={api} />}
             {shown === 'settings' && (
-              <SettingsScreen
-                api={api}
-                onOpenLab={
-                  labOk
-                    ? () => {
-                        setPage('home');
-                        setLab(true);
-                      }
-                    : undefined
-                }
-              />
+              <SettingsScreen api={api} />
             )}
           </div>
         </section>
@@ -262,11 +234,6 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
-      {lab && (
-        <Suspense fallback={null}>
-          <LabOverlay onClose={closeLab} />
-        </Suspense>
-      )}
       <BattleHud api={api} variant="home" />
       {report && (
         <Harvest

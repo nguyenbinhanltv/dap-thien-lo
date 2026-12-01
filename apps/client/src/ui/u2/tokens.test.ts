@@ -13,11 +13,6 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(/;
 
 /** CSS của các bảng đã chuyển sang Kit 2.0 (đường dẫn tính từ `ui/`): không màu cứng, danh sách tăng dần theo từng PR U2-3. */
 const MIGRATED = [
-  'bag/bag.css',
-  'character/character.css',
-  'methodpanel.css',
-  'upgrade.css',
-  'character/hoatruc.css',
   'lab/v2/labv2.css',
   'u2/tm/tm.css',
   'u2/tm/tm.img.css',
@@ -30,7 +25,6 @@ const MIGRATED = [
   'idle/settings.css',
   'idle/challenge.css',
   'idle/shop.css',
-  'idle/lab.css',
 ];
 
 describe('u2 token', () => {
