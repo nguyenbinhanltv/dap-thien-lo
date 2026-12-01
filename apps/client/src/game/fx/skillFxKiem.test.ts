@@ -64,4 +64,27 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       expect(calls.every((c) => c.sid === 'me')).toBe(true);
       });
   }
+
+  // Review #1249: chiêu lướt (`kind: dash`) đi đường S.FX, `handle` loại windup của chúng → phải phát qua `startKiem`.
+  for (const id of ['skl_nghich_kiem_chuyen_phong', 'skl_kiem_anh_bo']) {
+    it(`startKiem(${id}) phát timeline __kiem đúng khóa, âm theo sid thật`, () => {
+      (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
+      calls.length = 0;
+      swarms.length = 0;
+      now = 0;
+      const fx = new SkillFx(vfx, env as never);
+      expect(fx.startKiem('me', id)).toBe(true);
+      run(fx, 2);
+      expect(swarms[0]).toBe(id.replace(/^skl_/, ''));
+      expect(calls.length).toBeGreaterThan(0);
+      expect(calls.every((c) => c.sid === 'me')).toBe(true);
+    });
+  }
+  it('startKiem tắt khi ?kiemfx=0 hoặc chiêu không có timeline __kiem', () => {
+    const fx = new SkillFx(vfx, env as never);
+    expect(fx.startKiem('me', 'skl_khong_co')).toBe(false);
+    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = false;
+    expect(fx.startKiem('me', 'skl_kiem_anh_bo')).toBe(false);
+    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
+  });
 });

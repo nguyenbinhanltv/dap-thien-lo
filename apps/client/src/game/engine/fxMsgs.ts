@@ -178,6 +178,8 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     // Lướt (K-2): hình trượt từ chỗ cũ tới chỗ server đặt, và cắt phần thu về của chiêu đang phát (K-4).
     const dashSkill = pSrc ? eng.skillPoses.dashOf(m.t) : undefined;
     if (pSrc && dashSkill) {
+      // Bộ VFX Kiếm tu: lướt đi đường S.FX nên phát timeline `<id>__kiem` ở đây (xem `SkillFx.startKiem`)
+      eng.skillFx?.startKiem(src, dashSkill.id);
       const from = e.posAgo(src, DASH_LOOKBACK);
       // Lướt có sát thương (Thiết Bích Xung, Nghịch Kiếm Chuyển Phong…) vung đao khi lao (C3e); lướt thuần vẫn lăn.
       if (from) pSrc.model.dashFrom?.(from.x, from.z, m.d ?? 0.3, (dashSkill.power ?? 0) > 0);
