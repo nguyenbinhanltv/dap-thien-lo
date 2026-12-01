@@ -5,7 +5,7 @@ description: "Run Đạp Thiên Lộ locally (Colyseus server + Vite client) on 
 
 # Playtest and load test
 
-Current state (2026-12): `pnpm dev` opens the **idle game** directly (`?game=sandbox` enters the Sandbox / old game; shots and bench scripts add `game=old` themselves). The Sandbox "Đài Thí Luyện" (`dien_vo_v2`) is the default Sandbox room (`?room=v1` falls back to the old Diễn Võ Trường); it admits only test/GM accounts, and `?dvt=<key>` lets several people or bots share a room. Default style is Thủy Mặc; `?style=goc` is the unstyled original, `?style=dahoa` the painted night look. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
+Current state (2026-12): `pnpm dev` opens the **idle game** directly (`?game=sandbox` enters the Sandbox; `game=old` is a legacy alias). The Sandbox "Đài Thí Luyện" (`dien_vo_v2`) is the only Sandbox room (`?room=v1` was removed on 01/12); it admits only test/GM accounts, and `?dvt=<key>` lets several people or bots share a room. Default style is Thủy Mặc; `?style=goc` is the unstyled original, `?style=dahoa` the painted night look. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
 
 ## Always mute
 
@@ -49,13 +49,15 @@ Many worktrees can run `pnpm dev` together, but each needs its own port pair. Ne
 - Open `http://localhost:5197/?mute=1&auto=<name>`; wait for loading, screenshot to confirm the scene.
 - Quick path: home → start/advance an Ải (stage) battle → watch the replay → collect → upgrade/gear/Luyện Bảo tabs → reload and check progress persisted → open Luận Đạo (arena).
 - **Dev GM** (QA only): server `IDLE_DEV_GM=1`, client `?gm=1`, then in the console `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`. When off the server answers `gm_off`; every change is written to the ledger with kind `gm`.
+- Keyboard in idle belongs to the UI (since 01/12): `Tab` moves focus, `Enter`/`Space` activate, `Esc` closes the open page; the engine only listens to keys in the Sandbox or while the Lab overlay is open.
+- Memory/leak checks: sample `performance.memory.usedJSHeapSize` after forcing GC through CDP (`HeapProfiler.collectGarbage`); an idle battle must stay flat. Never keep debug references to game objects on `window` while measuring (they keep the objects alive and fake a leak).
 - UI without a server: `?ui=idle` uses a fake API (no login); `pnpm shots idleui [--only home,forge,upgrade,stage,arena,shop,kit] [--fallback 1]` screenshots every idle page at 1280×720 and 390×844.
 - Two tabs with different accounts to test PvP/gift/sect; read the browser console and server log; any red error must be explained or fixed before reporting done.
 - Idle simulations without a browser: `pnpm idle:balance|progress|report` (skill `game-content`).
 
 ## Playing the Sandbox (Đài Thí Luyện)
 
-- `http://localhost:5197/?mute=1&game=old&auto=<name>` (test/GM accounts only; add `&dvt=<key>` to share a room; `&debug=1` for the Lab v2 panel). GM commands: `/gm level|realm|xp|gold|give|plus|tp|god|heal|die|killall|hurt|spawn|dps|dummy|boss|phase|hp|cast|preset…` (full list in `docs/handbook/dien-vo-can-bang.md` and `apps/server/src/game/gm/`).
+- `http://localhost:5197/?mute=1&game=sandbox&auto=<name>` (test/GM accounts only; add `&dvt=<key>` to share a room; `&debug=1` for the Lab v2 panel). GM commands: `/gm level|realm|xp|gold|give|plus|tp|god|heal|die|killall|hurt|spawn|dps|dummy|boss|phase|hp|cast|preset…` (full list in `docs/handbook/dien-vo-can-bang.md` and `apps/server/src/game/gm/`).
 - Test URL parameters (only for test accounts; server validates in `apps/server/src/testflags.ts`; a real Google account asking for them is ignored and told `sys.test_denied`; production has no dev login so no shortcut exists): `?god` (invulnerable but still hit-reacts; `/gm god [on|off]`), `?realm=<code>` (`nk1`…`nk15`, `tc`, `tc1`…`tc3`, or a level 1…47), `?at=<place>`/`?at=x,z` (place table `packages/content/data/places.json`, server-only; unknown id → no teleport and the chat lists valid ids), `?debug=1` (opens the F3 panel in a build; every button is a `/gm` command), `?show=<asset id>` (asset viewer, `?show=char` = player model). Full table: `docs/handbook/commands.md`.
 - `__game.info()` returns `{ backend, drawCalls, triangles, geometries, textures, frames, room, x, y, z, hp, players, monsters, lod, particles }`; draw calls and triangles are those of the last frame summed over all passes (`renderer.info.autoReset = false`, reset at the start of `frame()`); 0 while loading.
 
