@@ -28,7 +28,6 @@ export class StageOverlay {
   private readonly root: HTMLDivElement;
   private readonly banner: HTMLDivElement;
   private readonly cutin: HTMLDivElement;
-  /** Nét cọ quét khung khi phe ta ra tuyệt chiêu (nằm dưới tranh cut-in). */
   private cutinTimer = 0;
   private readonly bars = new Map<string, HTMLDivElement>();
   private readonly pool: HTMLDivElement[] = [];
