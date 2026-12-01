@@ -11,6 +11,12 @@ const ALL_SKILLS = [...SKILLS, ...METHOD_SKILLS];
 const SKILL_BY_FX = new Map<string, SkillDef>(ALL_SKILLS.filter((s) => s.kind !== 'stance' && !s.stanceOf).map((s) => [s.fx, s]));
 for (const s of ALL_SKILLS) if (s.kind === 'stance' && !s.stanceOf && !SKILL_BY_FX.has(s.fx)) SKILL_BY_FX.set(s.fx, s);
 /** FX mà model khối cũ phản ứng bằng `attack()` (giữ nguyên hành vi khi model không có động tác riêng). */
+const SKILL_BY_ID = new Map<string, SkillDef>(ALL_SKILLS.map((s) => [s.id, s]));
+/** Chiêu của FX: ưu tiên id chiêu thật (`FxMsg.s`) khi cùng `fx`, vì nhiều chiêu tư thế của hướng khác mượn chung một `fx` (vd. `phananh`) mà tra theo fx chỉ ra chiêu của Kiếm tu. */
+export function skillOfFx(fx: string, id?: string): SkillDef | undefined {
+  const exact = id ? SKILL_BY_ID.get(id) : undefined;
+  return exact && exact.fx === fx ? exact : SKILL_BY_FX.get(fx);
+}
 const ATTACK_FX = new Set(['sword', 'slash', 'thunder', 'rain', 'kanh', 'vankiem']);
 
 /** Động tác bắt đầu sớm hơn lúc ra đòn bao nhiêu khi chỉ biết qua FX (đủ cho nhịp vào thế). */
@@ -128,9 +134,9 @@ export class SkillPoses {
     model: CharacterView | undefined,
     mine: boolean,
     now: number,
-    extra: { n?: number; gap?: number; method?: string } = {},
+    extra: { n?: number; gap?: number; method?: string; skill?: string } = {},
   ): number {
-    const skill = SKILL_BY_FX.get(fx);
+    const skill = skillOfFx(fx, extra.skill);
     if (!skill || !model) return 0;
     const p = this.predicted;
     // Đòn thứ mấy của chuỗi: server là nguồn thật; khớp lại đồng hồ chuỗi của mình để đòn kế không lệch.

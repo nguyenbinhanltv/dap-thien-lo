@@ -287,6 +287,7 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       n: m.n,
       gap,
       method: eng.methodOfPlayer(src),
+      skill: m.s,
     });
     if (hold > 0) {
       setTimeout(() => eng.onFx(m, true), hold * 1000);
