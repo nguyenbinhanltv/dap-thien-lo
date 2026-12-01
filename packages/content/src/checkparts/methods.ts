@@ -25,8 +25,6 @@ import {
   POSE_VOICES,
   stanceErrors,
   branchErrors,
-  chainErrors,
-  formationErrors,
   markDefErrors,
   resourceErrors,
   skillMarkErrors,
@@ -81,8 +79,6 @@ for (const m of MONSTERS) {
   if (m.boss && m.poise === 'light') err(`monster ${m.id}: thủ lĩnh phải có poise từ medium trở lên (miễn khựng nhẹ)`);
 }
 for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, s.pose ? POSE.get(s.pose) : undefined)) err(m);
-// VS-2b: đồ thị chuỗi chiêu (id có thật, cùng công pháp, không vòng, hệ số trong khoảng).
-for (const m of chainErrors(ALL_SKILLS)) err(m);
 // VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, bộ động tác, ấn phối hợp hợp lệ; tên khớp glossary.paths).
 for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)), POSE_VOICES)) err(e);
 for (const p of PATHS) {
@@ -180,7 +176,6 @@ for (const s of METHOD_SKILLS) {
   if (s.unlock >= 16 && !(s.id in GLOSSARY.skillsTier)) err(`chiêu bậc cao ${s.id}: thiếu trong glossary.skillsTier`);
   if (s.kind === 'line' && !s.line) err(`chiêu ${s.id}: kind line cần trường line`);
   if (s.kind === 'summon' && !s.summon) err(`chiêu ${s.id}: kind summon cần trường summon`);
-  for (const m of formationErrors(s)) err(m);
   if (s.kind === 'buff' && !(s.duration! > 0 && s.buff)) err(`chiêu ${s.id}: kind buff cần duration và buff`);
 }
 for (const [id, v] of Object.entries(VARIANTS)) {

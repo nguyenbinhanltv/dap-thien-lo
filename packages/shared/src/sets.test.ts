@@ -1,9 +1,7 @@
 import { at } from './arr';
 import { describe, expect, it } from 'vitest';
-import { computePlayerStats, seededRng, type EquippedEntry } from './items';
+import { computePlayerStats, type EquippedEntry } from './items';
 import { NO_SET_FX, setFxOf, setStatuses, type SetDef } from './sets';
-import { rollEquipDrops } from './equipLoot';
-import type { ItemDef } from './types';
 
 const SET: SetDef = {
   id: 's1',
@@ -47,32 +45,5 @@ describe('bộ trang bị', () => {
       ],
     };
     expect(setFxOf(setStatuses([other], ['x', 'y', 'z'])).critSlowSec).toBe(1);
-  });
-});
-
-describe('rơi theo bộ', () => {
-  const items: ItemDef[] = [
-    { id: 'plain', kind: 'robe', stack: 1, price: 0, sell: 1, rarity: 0, icon: 'p', reqLevel: 1 },
-    { id: 'a', kind: 'robe', stack: 1, price: 0, sell: 1, rarity: 2, icon: 'a', reqLevel: 13, set: 's1' },
-    { id: 'b', kind: 'belt', stack: 1, price: 0, sell: 1, rarity: 2, icon: 'b', reqLevel: 13, set: 's1' },
-  ];
-  const data = {
-    slots: [
-      { id: 'robe', weight: 1, main: { def: 1 } },
-      { id: 'belt', weight: 1, main: { hp: 1 } },
-    ],
-    qualities: [],
-    affixes: [],
-    params: { skill: [], element: [] },
-  } as never;
-  it('chỉ ra món của bộ khi bảng có set, và bảng chung không bao giờ ra món bộ', () => {
-    const rng = seededRng(7);
-    for (let i = 0; i < 50; i++) {
-      const d = rollEquipDrops([{ chance: 1, q: [0, 0, 1, 1, 0], set: 's1' }], data, items, 15, rng);
-      expect(d).toHaveLength(1);
-      expect(['a', 'b']).toContain(at(d, 0).id);
-      const g = rollEquipDrops([{ chance: 1, q: [1, 0, 0, 0, 0], slots: { robe: 1 } }], data, items, 15, rng);
-      expect(at(g, 0).id).toBe('plain');
-    }
   });
 });

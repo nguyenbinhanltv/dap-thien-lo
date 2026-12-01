@@ -2,15 +2,12 @@
 
 import { isEquipSlot, QUALITY_COUNT } from '@dtl/shared';
 import { FORGE, SETS, GLOSSARY, ITEM, ITEM_SYS, ITEMS, t } from '../index';
-import { LOOT } from '../loot';
 
 import { at } from '@dtl/shared';
 import { uniqueIds, err } from './base';
 import { needStr, needItem } from './palette';
 // ---- bộ trang bị (P3-4) ----
 {
-  const LOOT_SETS = new Set<string>();
-  for (const l of LOOT.values()) for (const r of l.equip ?? []) if (r.set) LOOT_SETS.add(r.set);
   const FX = [
     'phi_kiem_extra',
     'shield_boost',
@@ -66,7 +63,6 @@ import { needStr, needItem } from './palette';
     });
     for (const c of [st.look.hex, st.look.trim, st.look.blade]) if (!hex.test(c)) err(`${w}: màu sai ${c}`);
     if (st.src === 'forge' && !FORGE.some((f) => ITEM.get(f.output)?.set === st.id)) err(`${w}: src forge nhưng không có công thức`);
-    if (st.src === 'drop' && !LOOT_SETS.has(st.id)) err(`${w}: src drop nhưng không có nguồn rơi trong loot.json`);
   }
   for (const it of ITEMS) if (it.set && !SETS.some((s) => s.id === it.set)) err(`vật phẩm ${it.id}: bộ không tồn tại ${it.set}`);
   uniqueIds('forge', FORGE);

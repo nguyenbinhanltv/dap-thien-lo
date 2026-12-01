@@ -91,7 +91,7 @@ tools                 blender, asset-pipeline, perf/shots, audio, vfx, vfx-forge
 docs                  sổ tay kỹ thuật (handbook/), thiết kế, nhật ký đo (logs/), lưu trữ PR (archive/)
 ```
 
-**Nguyên tắc bất biến:** Server quyết định mọi thứ (vị trí, sát thương, rơi đồ, kinh tế). Bảng rơi đồ (`packages/content/data/loot.json`) chỉ nằm phía server. Mọi thay đổi vật phẩm/linh thạch chạy trong 1 transaction SQLite có khóa chống trùng (`idem`) và ghi `ledger`. Trạng thái phòng lọc theo vùng nhìn (AOI `StateView`, kênh tối đa 50 người); `/matchmake` và WebSocket được giới hạn tần suất theo IP (`apps/server/src/ratelimit.ts`).
+**Nguyên tắc bất biến:** Server quyết định mọi thứ (vị trí, sát thương, rơi đồ, kinh tế). Phần thưởng do server tính (idle không có bảng rơi thế giới). Mọi thay đổi vật phẩm/linh thạch chạy trong 1 transaction SQLite có khóa chống trùng (`idem`) và ghi `ledger`. Trạng thái phòng lọc theo vùng nhìn (AOI `StateView`, kênh tối đa 50 người); `/matchmake` và WebSocket được giới hạn tần suất theo IP (`apps/server/src/ratelimit.ts`).
 
 ## Triển khai cho bạn bè qua Internet
 
