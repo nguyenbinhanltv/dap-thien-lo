@@ -3,43 +3,9 @@ import type { FarBackdrop } from '../render/painted/farBackdrop';
 import { AutoQuality, isQuality } from '../base/quality';
 import * as THREE from 'three/webgpu';
 import { Client, type Room } from 'colyseus.js';
-import {
-  C,
-  type DmgMsg,
-  FLY_UNLOCK_LEVEL,
-  type FxMsg,
-  type InitMsg,
-  type MoveInput,
-  type MoveState,
-  PF_DEAD,
-  PF_MEDITATING,
-  S,
-  type TransferMsg,
-  type SkillDef,
-  CHARGE_MAX,
-  BONDED_ARTIFACT_ID,
-  bondedLevel,
-} from '@dtl/shared';
+import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState, PF_DEAD, PF_MEDITATING, S, type TransferMsg, type SkillDef, CHARGE_MAX, BONDED_ARTIFACT_ID, bondedLevel } from '@dtl/shared';
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
-import {
-  FX_TIMELINE,
-  MON_FX,
-  ARTIFACT,
-  ITEMS,
-  METHOD,
-  monsterName,
-  realmName,
-  skillBar,
-  stanceSkill,
-  thanThong10Skill,
-  thanThongSkill,
-  tierBar,
-  SKILL,
-  VARIANTS,
-  MONSTERS,
-  LEVELS,
-  t,
-} from '@dtl/content';
+import { FX_TIMELINE, MON_FX, ARTIFACT, ITEMS, METHOD, monsterName, realmName, skillBar, stanceSkill, thanThong10Skill, thanThongSkill, tierBar, SKILL, VARIANTS, MONSTERS, LEVELS, t } from '@dtl/content';
 import { barWithStance } from '../ui/stanceView';
 import { visibleView } from './net/aoiView';
 import { type BossInfo, get, pushLog, pushToast, set, type TargetInfo } from '../ui/store';
@@ -102,25 +68,7 @@ import { EnvFx, type EnvGate } from './fx/envFx';
 import { StatusFx, monStatusOf, playerStatusOf, type StatusEnt } from './fx/statusFx';
 import { monScale } from './fx/monFx';
 import { FX_LAYER_OFF, variantFor } from './fx/fxTimeline';
-import {
-  auraCombatOf,
-  auraModeOf,
-  auraOthersOf,
-  fxQuality,
-  hitStopOn,
-  hitStopPctOf,
-  impactFrameOn,
-  staticFxOn,
-  setImpactFrameOn,
-  setStaticFxOn,
-  setHeroRimOn,
-  realmAuraOn,
-  setAuraCombat,
-  setAuraMode,
-  setAuraOthers,
-  setFxQuality,
-  setHitStopPct,
-} from './fx/fxSettings';
+import { auraCombatOf, auraModeOf, auraOthersOf, fxQuality, hitStopOn, hitStopPctOf, impactFrameOn, staticFxOn, setImpactFrameOn, setStaticFxOn, setHeroRimOn, realmAuraOn, setAuraCombat, setAuraMode, setAuraOthers, setFxQuality, setHitStopPct } from './fx/fxSettings';
 import type { AuraCombat, AuraMode, AuraOthers } from './fx/realmAuraRules';
 import { RealmAuraFx, type RealmAuraEnv } from './fx/realmAura';
 import { type FxQuality } from '@dtl/shared';
@@ -135,25 +83,14 @@ import { currentSearch, FLAGS } from '../base/flags';
 import { idleFrameGate } from './idle/frameCap';
 import { VistaRig } from './camera/vista';
 import { BurrowFx } from './fx/burrowFx';
-import { installVfxLab } from './debug/vfxLab';
-import { ANIM_LAB, VFX_LAB } from './engine/common';
 import { entryRoom } from './engine/entry';
-import { installAnimLab } from './debug/animLab';
 import { LoginOptions, QUALITY, isWebGPU, levelOfInit, levelOfRoom, serverUrl } from './engine/common';
 import { describeGpu, fireSkill, pickRenderer, runFrame, watchGpuDevice } from './engine/frameLoop';
 import { handleFx, flyFx, monFlagFx, monsterInk, onSwingEvent, resetSound, volumeAt } from './engine/fxMsgs';
 import { fxTargetOf } from './engine/hudSync';
 import { bindInput, onResize } from './engine/input';
-import {
-  applyGround,
-  buildLevelA,
-  buildLevelB,
-  disposeLevelWonders,
-  loadGround,
-  precompile,
-  unloadLevel,
-} from './engine/levelLoad';
-import { applyInit, bindRoom, onHazard, rebind } from './engine/room';
+import { applyGround, buildLevelA, buildLevelB, disposeLevelWonders, loadGround, precompile, unloadLevel } from './engine/levelLoad';
+import { applyInit, bindRoom, rebind } from './engine/room';
 import { logger } from '../base/log';
 import { ASSET_BASE } from '../base/assetBase';
 
@@ -246,8 +183,6 @@ export class Game {
           // Để tiện gỡ lỗi từ console của trình duyệt.
           (window as unknown as { __game?: Game }).__game = g;
           (window as unknown as { __fxLayerOff?: Set<number> }).__fxLayerOff = FX_LAYER_OFF;
-          if (VFX_LAB) installVfxLab(g, onHazard);
-          if (ANIM_LAB) installAnimLab(g);
           g.start().catch((err) => {
             engineLog.error(err);
             set({ phase: 'error', error: t('ui.err.webgl') + ' ' + String(err?.message ?? err) });
@@ -586,7 +521,7 @@ export class Game {
     pushLog(t('ui.reconnecting'), 'bad');
     const token = room.reconnectionToken;
     // Idle (người treo máy qua đêm, server khởi động lại ~vài chục giây): kiên nhẫn ~2 phút thay vì rơi ra màn tiêu đề (QA V4).
-    const patient = !FLAGS.sandbox;
+    const patient = true;
     const resumeTries = patient ? 8 : 4;
     const freshTries = patient ? 12 : 1;
     const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -864,7 +799,7 @@ export class Game {
     if (this.disposed) return;
     // game idle: trần FPS + Tiết kiệm pin (Thiết Lập); bỏ khung khi chưa tới nhịp. Game cũ không đổi.
     this.renderer.setAnimationLoop((now: number) => {
-      if (!FLAGS.sandbox && !idleFrameGate(now)) return;
+      if (!idleFrameGate(now)) return;
       this.frame();
     });
   }

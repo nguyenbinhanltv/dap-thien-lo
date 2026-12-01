@@ -16,6 +16,7 @@ import { err } from './errors';
 /** Khóa dựng nhiều mảnh (không có chuỗi literal tiền tố trong mã). Thêm dòng kèm lý do khi cần. */
 const DYNAMIC_ALLOW: { prefix: string; why: string }[] = [
   { prefix: 'lab2.', why: 'labui v2 (ui/lab/v2) gọi qua L("<khóa>") thêm tiền tố lab2. trong Common.tsx' },
+  { prefix: 'ui.pill.', why: 'checkparts/fabao.ts kiểm t(`ui.pill.q${i}`) theo glossary.pillQualities (W3a: mã server dựng động đã gỡ)' },
   { prefix: 'idle.', why: 'UI idle (ui/idle) gọi qua I("<khóa>") thêm tiền tố idle. trong common.tsx' },
 ];
 

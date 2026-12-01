@@ -230,16 +230,17 @@ describe.skipIf(!haveLp)('Lớp thân lao tới của đòn thường', () => {
     expect(view).not.toBeNull();
     const p = view as unknown as { update(dt: number, a: object): void; perform(id: string, o?: object): boolean; body: { u: number } | null };
     const base = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    const bodyU = () => p.body?.u;
     for (let i = 0; i < 5; i++) p.update(1 / 60, base);
     expect(p.perform('phi_kiem_3', { from: 0.2 })).toBe(true);
-    expect(p.body?.u).toBeCloseTo(0.2, 6); // phát dở từ 0,2 s: đồng hồ lớp thân cùng mốc với clip
+    expect(bodyU()).toBeCloseTo(0.2, 6); // phát dở từ 0,2 s: đồng hồ lớp thân cùng mốc với clip
     p.body = null;
     expect(p.perform('phi_kiem_2', { delay: 0.1 })).toBe(true);
-    expect(p.body?.u).toBeCloseTo(-0.1, 6); // chờ delay rồi mới lao
+    expect(bodyU()).toBeCloseTo(-0.1, 6); // chờ delay rồi mới lao
     p.body = null;
     for (let i = 0; i < 5; i++) p.update(1 / 60, { ...base, airborne: true });
     p.perform('phi_kiem', {}); // đang trên không: perform trả true nhưng không phát
-    expect(p.body).toBeNull();
+    expect(bodyU()).toBeUndefined();
     players.dispose();
   });
 });

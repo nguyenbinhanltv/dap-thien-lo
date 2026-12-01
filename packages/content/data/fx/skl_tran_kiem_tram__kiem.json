@@ -1,0 +1,51 @@
+{
+  "skill": "skl_tran_kiem_tram__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "tran_kiem_tram",
+      "dur": 1.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.3,
+      "rate": 1.5,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.22,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.5,
+      "rate": 0.8,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.22,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.7,
+      "rate": 0.8,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.22,
+      "from": "start",
+      "type": "shake",
+      "level": 0.2
+    },
+    {
+      "t": 0.22,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 45
+    }
+  ]
+}

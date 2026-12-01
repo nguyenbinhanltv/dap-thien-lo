@@ -1,11 +1,11 @@
-// Hub idle (P4): một room cho cả nhóm; chỉ chuyển tin giữa client và IdleService. Xác thực ở `onAuth` (như GameRoom).
+// Hub idle (P4): một room cho cả nhóm; chỉ chuyển tin giữa client và IdleService. Xác thực ở `onAuth` (`joinAuth`).
 // Mọi tin đi qua `parseIdleMsg` + token bucket mỗi client; tin hỏng nhiều lần thì ngắt. Không có state schema: server đẩy `S.STATE`/`S.BATTLE`.
 import { Room, type Client } from 'colyseus';
 import { IDLE_C, IDLE_S, isPvpType, isGiftType, isSectType, GIFT_S, parseGiftMsg, parseIdleMsg, parsePvpMsg, parseSectMsg, PVP_S, ROOM_IDLE, SECT_S, type IdleErr } from '@dtl/shared';
 import { config } from '../config';
 import { giftService, idleService, pvpService, sectService } from '../idle';
 import { log } from '../log';
-import { GameRoom, type JoinAuth } from './base';
+import { joinAuth, type StageAuth } from './joinAuth';
 
 /** Mỗi client: dồn tối đa 20 tin, nạp lại 8 tin/giây. */
 export const IDLE_BUCKET = { burst: 20, perSec: 8 };
@@ -87,9 +87,9 @@ export class IdleRoom extends Room {
   override maxClients = Math.max(1, config.maxClients);
 
   /** Xác thực ở mức class: không có thông tin đăng nhập hợp lệ thì không dựng được room. */
-  static override async onAuth(token: string, options: unknown): Promise<JoinAuth> {
+  static override async onAuth(_token: string, options: unknown): Promise<StageAuth> {
     if (!config.idle) throw new Error('idle_disabled');
-    return GameRoom.onAuth(token, options);
+    return joinAuth(options);
   }
 
   override onCreate(): void {
@@ -97,7 +97,7 @@ export class IdleRoom extends Room {
     this.onMessage('*', (client, type, payload) => this.onClientMsg(client, String(type), payload));
   }
 
-  override onJoin(client: Client, options: unknown, auth: JoinAuth): void {
+  override onJoin(client: Client, options: unknown, auth: StageAuth): void {
     const charId = auth.charId;
     const old = byChar.get(charId);
     if (old && old !== client) {

@@ -8,11 +8,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 process.env.DB_FILE = ':memory:';
 
 let openDb: typeof import('../db').openDb;
+let DATA_VERSION: number;
 let auditLedger: typeof import('./audit').auditLedger;
 let mod: typeof import('./kiemtuOnly');
 
 beforeAll(async () => {
-  ({ openDb } = await import('../db'));
+  ({ openDb, DATA_VERSION } = await import('../db'));
   ({ auditLedger } = await import('./audit'));
   mod = await import('./kiemtuOnly');
 });
@@ -87,6 +88,8 @@ describe('ép hướng tu về Kiếm tu (01/12)', () => {
   it('dọn nhánh công pháp đã gỡ nhưng giữ nhánh Lạc Kiếm Quyết', () => {
     const { sqlite, mk } = setup();
     const a = mk('a', 'the_tu', 'bat_dong_kim_than');
+    // bảng `branches` đã bỏ ở v12 (dropMmorpg): dựng lại như DB cũ để thử bước dọn nhánh của migration v10
+    sqlite.exec('CREATE TABLE IF NOT EXISTS branches (char_id INTEGER NOT NULL, method TEXT NOT NULL, tier INTEGER NOT NULL, branch TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (char_id, method, tier))');
     const ins = sqlite.prepare('INSERT INTO branches (char_id, method, tier, branch, at) VALUES (?, ?, ?, ?, 0)');
     ins.run(a, 'bat_dong_kim_than', 16, 'chan_dia');
     ins.run(a, 'lac_kiem_quyet', 16, 'pha_mach');
@@ -105,8 +108,8 @@ describe('ép hướng tu về Kiếm tu (01/12)', () => {
     }
     const { sqlite } = openDb(file);
     expect(row(sqlite, 1)).toMatchObject({ path: 'kiem_tu', method: 'lac_kiem_quyet', level: 20, gold: 99 });
-    expect(sqlite.pragma('user_version', { simple: true })).toBe(11);
-    const baks = fs.readdirSync(path.join(dir, 'backup'));
+    expect(sqlite.pragma('user_version', { simple: true })).toBe(DATA_VERSION);
+    const baks = fs.readdirSync(path.join(dir, 'backup')).filter((f) => f.includes('pre-kiemtu'));
     expect(baks).toHaveLength(1);
     const bak = new Database(path.join(dir, 'backup', baks[0]!), { readonly: true });
     expect((bak.prepare('SELECT path FROM characters WHERE id = 1').get() as { path: string }).path).toBe('loi_tu');

@@ -1,12 +1,6 @@
-// Room vào đầu tiên của phiên: sân khấu idle (`?game=idle`), hoặc Sandbox vào thẳng (Đài Thí Luyện `?room=v2`, Diễn Võ Trường mặc định;
-// tài khoản thử/GM). Server không còn bản đồ thế giới (X3).
-import { SANDBOX_LEVEL, dungeonRoomName, ROOM_IDLE_STAGE } from '@dtl/shared';
-import { currentSearch, FLAGS } from '../../base/flags';
-
-/** Khóa phòng riêng cho lần vào Sandbox trực tiếp (mỗi tab một phòng; `?dvt=<khóa>` cho nhiều người/bot vào chung; `filterBy(['dgKey'])` của server). */
-const sandboxKey = new URLSearchParams(currentSearch()).get('dvt') || Math.random().toString(36).slice(2, 12);
+// Room vào đầu tiên của phiên: sân khấu idle (`idle_stage`, room mỏng ở server). Sandbox/phòng tập đã gỡ (W3a/W4).
+import { ROOM_IDLE_STAGE } from '@dtl/shared';
 
 export function entryRoom(): { name: string; extra: Record<string, string> } {
-  if (!FLAGS.sandbox) return { name: ROOM_IDLE_STAGE, extra: {} };
-  return { name: dungeonRoomName(SANDBOX_LEVEL), extra: { dgKey: 'dvt:' + sandboxKey } };
+  return { name: ROOM_IDLE_STAGE, extra: {} };
 }

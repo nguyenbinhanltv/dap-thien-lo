@@ -79,6 +79,9 @@ export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
   skl_nghich_kiem_chuyen_phong: 0.1,
   skl_thuan_di_tram: 0.3,
   skl_thien_kiem_hoa_hinh: 0.28,
+  skl_tran_kiem: 0.24,
+  skl_tran_kiem_tram: 0.22,
+  skl_tran_kiem_vu: 0.3,
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -161,7 +164,7 @@ const kiem_khi_tram: KiemScript = (fx, c, F) => {
     const rL = fx.ribbonNew(start, 0.24, false);
     const rR = fx.ribbonNew(start, 0.24, true);
     const pos = new THREE.Vector3();
-    fx.ticker('kkt_rib', 0.32, (_dt, _age, p) => {
+    fx.ticker('kkt_rib:' + actorKey(c.actor), 0.32, (_dt, _age, p) => {
       const e = 1 - Math.pow(1 - p, 3);
       pos.lerpVectors(start, end, e);
       fx.ribbonPush(rL, V(pos.x + lx * 1.55, pos.y, pos.z + lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
@@ -272,12 +275,47 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
   const R = () => fx.rand();
   const { o, t } = F;
   const org = o(1.2);
-  fx.array(F.ox, F.oy + 2.4, F.oz, 2.6, 1.45); // vương miện trên đầu
+  // vương miện (`spawnHeavenlyCrown` của v4): 12 thanh kiếm xoay quanh trục X trên đầu, mở rồi khép trong 1,45 s
+  {
+    const slots = Array.from({ length: 12 }, () => fx.decoAcquire());
+    const pos = V();
+    const base = new THREE.Quaternion();
+    const rx = new THREE.Quaternion();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const AX = V(1, 0, 0);
+    fx.ticker(
+      'vkqt_crown:' + actorKey(c.actor),
+      1.45,
+      (_dt, age, p) => {
+        const open = p < 0.2 ? 1 - Math.pow(1 - p / 0.2, 3) : p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
+        rx.setFromAxisAngle(AX, age * 1.1);
+        for (let i = 0; i < 12; i++) {
+          if (slots[i]! < 0) continue;
+          const a = (i / 12) * Math.PI * 2;
+          pos.set(-0.6, Math.sin(a) * 2.2, Math.cos(a) * 2.2).applyQuaternion(rx);
+          base.setFromEuler(e.set(a, 0, Math.PI / 2));
+          q.copy(rx).multiply(base);
+          const k = Math.max(0.1, open);
+          fx.decoSword(slots[i]!, c.actor.x + pos.x * k, c.actor.y + 2.2 + pos.y * k, c.actor.z + pos.z * k, q.x, q.y, q.z, q.w, 1.55 * k, true, 1);
+        }
+        return true;
+      },
+      () => {
+        for (const sl of slots) if (sl >= 0) fx.decoSlotClear(sl);
+      },
+    );
+  }
   fx.array(F.ox, F.oy, F.oz, 4.2, 1.6);
   fx.array(c.tx, c.ty, c.tz, 10.2, 2.8, true);
   const streams = Math.max(3, Math.min(5, c.kiemY ?? 0));
   for (let k = 0; k < streams; k++) fx.spiral(o(1.5), t(15.5), 1.2, 4.2, 0.85 * 1.5, 0.28, k % 2 === 1, (k / 5) * Math.PI * 2);
-  const outer = 36;
+  // nền giấy sáng: trời xoáy + tối nền cục bộ quanh vùng chiêu + cột sáng + đá bay để glow cộng sáng nổi
+  fx.darken(c.tx, c.tz, 15, 4.2, 0.5);
+  fx.sky(c.tx, c.ty + 24, c.tz, 15, 3.9, false);
+  for (let k = 0; k < 4; k++) fx.after(0.9 + k * 0.15, () => fx.pillar(c.tx + Math.cos(k * 1.57 + 0.4) * 9.6, c.ty, c.tz + Math.sin(k * 1.57 + 0.4) * 9.6, 1.6, 20, 1.2, k % 2 === 1));
+  fx.after(1.22, () => fx.rocks(c.tx, c.ty, c.tz, 10, 9));
+  const outer = 48;
   for (let i = 0; i < outer; i++) {
     const ang = (i / outer) * Math.PI * 2;
     const rx = c.tx + Math.cos(ang) * 9.6;
@@ -297,7 +335,7 @@ const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
       plant: true,
     });
   }
-  const inner = 60;
+  const inner = 110;
   for (let i = 0; i < inner; i++) {
     const a = R() * Math.PI * 2;
     const r = Math.sqrt(R()) * 7.8;
@@ -527,6 +565,94 @@ const thien_kiem_hoa_hinh: KiemScript = (fx, c, F) => {
   });
 };
 
+/** Ngự Kiếm Trận (tư thế 10 s): ấn sen dưới chân, vòng xung kích 4,2 m, mười hai sợi chỉ dựng đứng quanh người (`case 'ngu_kiem_tran'` của v4). */
+const ngu_kiem_tran: KiemScript = (fx, c) => {
+  const a = c.actor;
+  fx.array(a.x, a.y, a.z, 3.4, 0.9);
+  fx.ring(a.x, a.y + 1.65, a.z, 4.2, 0.45);
+  for (let k = 0; k < 12; k++) {
+    const ang = (k / 12) * Math.PI * 2;
+    const x = a.x + Math.cos(ang) * 1.9;
+    const z = a.z + Math.sin(ang) * 1.9;
+    fx.line(x, a.y + 0.1, z, x, a.y + 3.2, z, 0.2, 0.38, k % 2 === 1);
+  }
+};
+
+/** Trận Kiếm (tách kiếm): một thanh trong 12 kiếm tư thế lao tới kèm hai kiếm sườn, hai vành gió, chớp trúng (`case 'tran_kiem'`). */
+const tran_kiem: KiemScript = (fx, c, F) => {
+  const a = c.actor;
+  const idx = Math.floor(fx.rand() * 12);
+  const ang = (idx / 12) * Math.PI * 2;
+  const start = V(a.x + Math.cos(ang) * 1.9, a.y + 1.85, a.z + Math.sin(ang) * 1.9);
+  const end = V(c.tx, c.ty + 1.25, c.tz);
+  const dir = end.clone().sub(start).normalize();
+  for (let i = 0; i < 2; i++) {
+    fx.after(i * 0.055, () => {
+      const s0 = start.clone().addScaledVector(dir, 0.8 + i * 0.6);
+      fx.plane(1, s0.x + dir.x * 2.7, s0.y + dir.y * 2.7, s0.z + dir.z * 2.7, 2.6, 2.6, 0.3, { dir, secondary: i === 1 });
+    });
+  }
+  fx.sword(start, start.clone().lerp(end, 0.5).add(V(0, 1.1, 0)), end, end, {
+    flightDur: 0.24,
+    holdDur: 0.15,
+    scale: 1.22,
+    ribbon: 0.24,
+    ring: 1.9,
+    ringP: 0.3,
+  });
+  const side = V(-F.fz, 0, F.fx);
+  for (const flank of [-1, 1]) {
+    const fs = start.clone().addScaledVector(side, flank * 0.75);
+    const fm = fs.clone().lerp(end, 0.5).addScaledVector(side, flank * 1.1).add(V(0, 0.85, 0));
+    fx.sword(fs, fm, end, end, { delay: 0.04, flightDur: 0.24, holdDur: 0.08, scale: 0.78, secondary: true, ribbon: 0.14 });
+  }
+  fx.after(0.24, () => fx.hitFlare(end.x, end.y, end.z, 1.55));
+};
+
+/** Trận Kiếm Trảm (hợp thể): mười hai sợi chỉ thu về ngực, rồi chém cung lớn 7,2 m + hố đất (`case 'tran_kiem_tram'`). */
+const tran_kiem_tram: KiemScript = (fx, c, F) => {
+  const a = c.actor;
+  for (let k = 0; k < 12; k++) {
+    const ang = (k / 12) * Math.PI * 2;
+    fx.line(a.x + Math.cos(ang) * 1.9, a.y + 1.8, a.z + Math.sin(ang) * 1.9, a.x, a.y + 1.6, a.z, 0.2, 0.24, true);
+  }
+  fx.after(0.22, () => {
+    const p = V(a.x + F.fx * 2.2, a.y + 1.25, a.z + F.fz * 2.2);
+    fx.slash(p.x, p.y, p.z, F.yaw, 7.2, 2.4, { dur: 0.36, secondary: true });
+    fx.crater(c.tx, c.ty, c.tz, 4.8, 1.8);
+  });
+};
+
+/** Trận Kiếm Vũ (mandala): mười hai kiếm vút lên trời, cổng trời mở trên mục tiêu, hai mươi bốn kiếm giáng xuống (`case 'tran_kiem_vu'`). */
+const tran_kiem_vu: KiemScript = (fx, c) => {
+  const a = c.actor;
+  for (let k = 0; k < 12; k++) {
+    const ang = (k / 12) * Math.PI * 2;
+    const p0 = V(a.x + Math.cos(ang) * 1.9, a.y + 1.8, a.z + Math.sin(ang) * 1.9);
+    fx.sword(p0, p0.clone().setY(a.y + 8), V(c.tx, c.ty + 12, c.tz), V(c.tx, c.ty + 12.5, c.tz), { flightDur: 0.28, holdDur: 0.02, scale: 0.9 });
+  }
+  fx.after(0.28, () => {
+    fx.array(c.tx, c.ty + 12.2, c.tz, 6.2, 1.4, true);
+    const R = () => fx.rand();
+    for (let i = 0; i < 24; i++) {
+      const ang = R() * Math.PI * 2;
+      const r = Math.sqrt(R()) * 5.8;
+      const tx = c.tx + Math.cos(ang) * r;
+      const tz = c.tz + Math.sin(ang) * r;
+      fx.sword(V(tx, c.ty + 12.2, tz), V(tx, c.ty + 8, tz), V(tx, c.ty + 4, tz), V(tx, c.ty + 0.3, tz), {
+        delay: (i / 24) * 0.55,
+        flightDur: 0.24,
+        holdDur: 0.4,
+        scale: 1.05,
+        secondary: i % 2 === 0,
+        ring: i % 4 === 0 ? 1.5 : 0,
+        ringP: 0.3,
+        plant: true,
+      });
+    }
+  });
+};
+
 /** Bảng kịch bản theo khóa chiêu (chiêu chưa có = không làm gì). Đổi bản chiêu: thay hàm tương ứng ở đây. */
 export const KIEM_SCRIPTS: Partial<Record<KiemKey, KiemScript>> = {
   basic,
@@ -542,6 +668,10 @@ export const KIEM_SCRIPTS: Partial<Record<KiemKey, KiemScript>> = {
   phan_anh_kiem_anh,
   thuan_di_tram,
   thien_kiem_hoa_hinh,
+  ngu_kiem_tran,
+  tran_kiem,
+  tran_kiem_tram,
+  tran_kiem_vu,
 };
 
 /** Phát chiêu `key`. */

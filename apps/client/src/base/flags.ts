@@ -22,10 +22,6 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
-  /** `?vfxlab=1` (chỉ dev) phòng thử VFX: gắn `window.__vfxlab` (tạm dừng, chậm, bước đơn, đồng hồ ngân sách) cho `pnpm shots vfxlab`. */
-  vfxLab: boolean;
-  /** `?animlab=1` (chỉ dev) phòng thử animation Thân Pháp: gắn `window.__animlab`. */
-  animLab: boolean;
   /** Lớp Thân Pháp (cường điệu góc chéo, nảy bước, pivot, clip Patch...) trên nhân vật v3; mặc định BẬT, `?thanphap=0` tắt. Lớp riêng Kiếm tu (idle, pose `_tp`, cut-in, lướt thấp) chỉ chạy với công pháp Kiếm tu. */
   thanPhap: boolean;
   /** `?vfxwarm=0` tắt biên dịch trước VFX (chẩn đoán). */
@@ -53,10 +49,6 @@ interface Flags {
   keepTex: boolean;
   /** `?chr=hi`: Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết (`chr_v4_nam`, `chr_lam_thon`, ~24k tam giác) để so với bản low-poly MẶC ĐỊNH (`*_lp`, ~5k, flat shading). */
   chrHi: boolean;
-  /** `?chrink=1`: đường lùi rẻ — bật lại xử lý Thủy Mặc trên NHÂN VẬT người chơi (tô bậc `toonBands` + viền mực `InkHulls`). Mặc định TẮT: nhân vật hiển thị chất liệu Tripo gốc. Quái/boss giữ mực bất kể cờ này. */
-  chrInk: boolean;
-  /** `?inkweld=0` tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau, chỉ chẩn đoán). */
-  inkWeld: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
   gpuTime: boolean;
   /** `?slowmo=<0.05..1>` chậm thời gian hiển thị (chỉ dev). */
@@ -106,12 +98,8 @@ interface Flags {
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
-  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` ; mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
-  sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
-  /** Quái "thú khói mực" của Thủy Mặc (render/style/thuymac/actorInk.ts): bật khi style = thuymac (các style khác giữ tô 2 bậc). */
-  tmActor: boolean;
   /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
   kiemfx: boolean;
 }
@@ -131,9 +119,9 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme Tiên Đạo); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
+  kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme mặc định Thủy Mặc của source v4); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox : ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME=sandbox khi build giữ Sandbox' },
+  game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -141,8 +129,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
   procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
-  vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
-  animlab: { scope: 'test', doc: '=1 (dev): phòng thử animation Thân Pháp, gắn window.__animlab; dùng với pnpm shots animlab' },
   thanphap: {
     scope: 'diag',
     doc: '=0: tắt lớp Thân Pháp (mặc định bật: cường điệu góc chéo, nảy bước, pivot, clip Patch cho mọi hệ; idle/chiêu/cut-in mới chỉ Kiếm tu)',
@@ -156,8 +142,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
   chr: { scope: 'diag', doc: '=hi Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết để so với bản low-poly mặc định (flat shading); giá trị khác (kể cả =lp) = mặc định low-poly' },
-  chrink: { scope: 'diag', doc: '=1 bật lại tô bậc + viền mực Thủy Mặc trên nhân vật người chơi (mặc định tắt, nhân vật hiện chất liệu Tripo gốc); quái/boss luôn giữ mực' },
-  inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
   slowmo: { scope: 'diag', doc: 'chậm hiển thị (dev)' },
@@ -201,15 +185,13 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt `sandbox` khi build) ghi đè; `?game=sandbox` ép về Sandbox. */
-export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
+/** Đọc cờ URL (game duy nhất là idle; `?game=` đã bỏ ở W4). */
+export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    sandbox: (q.get('game') ?? defaultGame ?? 'idle') === 'sandbox',
     idleMock: q.get('idle') === 'mock',
-    tmActor: style === 'thuymac',
     kiemfx: q.get('kiemfx') !== '0',
     style,
     thuymac: style === 'thuymac',
@@ -227,8 +209,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     legacyModels: q.get('models') === 'legacy',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
-    vfxLab: q.get('vfxlab') === '1',
-    animLab: q.get('animlab') === '1',
     thanPhap: q.get('thanphap') !== '0',
     vfxWarm: !off(q.get('vfxwarm')),
     aura: !off(q.get('aura')),
@@ -241,8 +221,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     renderer: q.get('renderer'),
     keepTex: q.get('keeptex') === '1',
     chrHi: q.get('chr') === 'hi',
-    chrInk: q.get('chrink') === '1',
-    inkWeld: q.get('inkweld') !== '0',
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
     quiet: q.get('quiet') === '1',

@@ -2,14 +2,13 @@
 // tổng hợp đúng các thông điệp mà server vẫn gửi (`FxMsg`, `DmgMsg`) và một `WorldView` giả cho `EntityManager`:
 // nhờ vậy clip chiêu, VFX timeline, SFX, số sát thương, hit-stop, rung camera, cái chết quái… dùng nguyên đường ống cũ.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không đổi dữ liệu nhân vật, kết quả trận không do đây quyết.
-import { cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
+import { CUTIN_3D, CUTIN_3D_OFFSET, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
 import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
-import { paletteOf } from '../../render/vfx/palette';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
@@ -381,8 +380,8 @@ export class IdleStage {
 
   /** Vị trí camera cho `updateCamera`. */
   camera(): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
-    // Độ cao điểm nhìn lấy theo mặt đất ở đó (phòng không nằm ở y = 0).
-    const p = { ...this.pose, ty: groundAt(this.pose.tx, this.pose.tz) + 1.2 };
+    // Độ cao điểm nhìn = mặt đất ở đó + `pose.ty` (1,2 m khi khung bình thường; cut-in 3D đặt độ cao tương đối so với mặt đất, phòng không nằm ở y = 0).
+    const p = { ...this.pose, ty: groundAt(this.pose.tx, this.pose.tz) + this.pose.ty };
     const c = cameraPosition(p);
     return { ...c, tx: p.tx, ty: p.ty, tz: p.tz };
   }
@@ -664,6 +663,7 @@ export class IdleStage {
       case 'death': {
         const e = ent(c.idx);
         if (e?.boss) this.director.closeup('bossDeath', e);
+        if (this.isPlayer(c.idx)) kiemFxIfAny()?.tickerStopAll(); // Kiếm tu ngã: Kiếm Đan/Phân Anh tắt theo
         break;
       }
       case 'mech':
@@ -694,10 +694,13 @@ export class IdleStage {
 
   /** Cut-in tuyệt chiêu của hướng có tranh riêng (Lâm Thồn): đầy đủ lần đầu mỗi trận và ở Ải Chủ, gọn sau đó; tắt ở Thiết Lập thì thôi. */
   private maybeCutin(skill: string): void {
-    if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return;
     const path = this.run.path ?? this.myPath?.();
-    // Mọi hướng tu: nét cọ quét khung phía trên đầu mình (cùng nút tắt cut-in ở Thiết Lập).
-    if (getIdleSettings().cutin) this.sweepUlt(path);
+    // Kiếm tu: cut-in 3D theo demo v4 (camera bay sau lưng rồi trả lại khung trận), thay tranh 2D; chỉ phía mình, cùng nút tắt cut-in.
+    if (path === 'kiem_tu' && CUTIN_3D[skill] !== undefined) {
+      if (getIdleSettings().cutin) this.cutin3d(CUTIN_3D[skill]!);
+      return;
+    }
+    if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return; // đường 2D (Lâm Thồn): chỉ tuyệt chiêu
     const art = cutinArtUrl(path);
     if (!art) return;
     const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen });
@@ -705,25 +708,21 @@ export class IdleStage {
     if (mode) this.ov.showCutin(mode, t('skill.' + skill + '.name'), cutinSeconds(mode), art);
   }
 
-  /** Màu nét phụ của nét cọ quét: thân bảng màu VFX của hướng tu (đã qua bảng Thủy Mặc, không đỏ/cam). */
-  private sweepAccent(path: string | undefined): number {
-    return paletteOf(path ? methodOfPath(path) : undefined).body;
-  }
-
-  private sweepUlt(path: string | undefined): void {
-    const a = this.player.ent(this.meIdx);
-    const w = this.eng.stage.clientWidth;
-    const h = this.eng.stage.clientHeight;
-    let fx = 0.5;
-    let fy = 0.55;
-    if (a && w > 0 && h > 0) {
-      const p = projectPx(_top.set(a.x, groundAt(a.x, a.z) + 2.15, a.z), this.eng.camera, w, h);
-      if (p) {
-        fx = p.x / w;
-        fy = p.y / h;
-      }
-    }
-    this.ov.sweep.play(this.sweepAccent(path), fx, fy);
+  /** Cut-in camera 3D quanh người ra chiêu của mình (xem `CUTIN_3D`): đích nhìn = tâm cụm địch còn sống, không có địch thì bỏ. */
+  private cutin3d(dur: number): void {
+    const me = this.player.ent(this.meIdx);
+    const foes = this.foesOfMe();
+    if (!me || !foes.length) return;
+    const tx = foes.reduce((a, e) => a + e.x, 0) / foes.length;
+    const tz = foes.reduce((a, e) => a + e.z, 0) / foes.length;
+    const f = Math.hypot(tx - me.x, tz - me.z) || 1;
+    const fx = (tx - me.x) / f;
+    const fz = (tz - me.z) / f;
+    const yaw = this.pose.yaw;
+    const O = CUTIN_3D_OFFSET;
+    // độ cao TƯƠNG ĐỐI mặt đất (xem `camera()`): sàn phẳng nên một mức dùng chung cho điểm giữa và điểm nhìn
+    const mid = { x: me.x - fx * O.back - Math.sin(yaw) * O.toCam, y: O.up, z: me.z - fz * O.back - Math.cos(yaw) * O.toCam };
+    this.director.cutin3d(mid, { x: tx, y: O.lookY, z: tz }, dur);
   }
 
   private pathOf(idx: number): string | undefined {

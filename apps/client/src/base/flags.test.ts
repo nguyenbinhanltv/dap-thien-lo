@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
-describe('cờ ?game và VITE_DEFAULT_GAME', () => {
-  it('mặc định (không đặt biến, cả dev) là idle; ?game=sandbox ép về Sandbox (?game=old đã bỏ)', () => {
-    expect(readFlags('', undefined).sandbox).toBe(false);
-    expect(readFlags('?game=idle', undefined).sandbox).toBe(false);
-    expect(readFlags('?game=sandbox', undefined).sandbox).toBe(true);
-    expect(readFlags('?game=old', undefined).sandbox).toBe(false);
-  });
-  it('VITE_DEFAULT_GAME=idle như mặc định; đặt rỗng cũng là idle; chỉ sandbox mới vào Sandbox', () => {
-    expect(readFlags('', 'idle').sandbox).toBe(false);
-    expect(readFlags('?game=sandbox', 'idle').sandbox).toBe(true);
-    expect(readFlags('?game=', 'idle').sandbox).toBe(false);
-    expect(readFlags('', 'sandbox').sandbox).toBe(true);
-    expect(readFlags('?game=idle', '').sandbox).toBe(false);
-  });
-});
-
 describe('cờ ?style (mặc định Thủy Mặc)', () => {
   it('mặc định thuymac; goc = không style; giá trị lạ (kể cả dahoa đã bỏ) = mặc định', () => {
     expect(readFlags('').style).toBe('thuymac');
@@ -57,16 +41,16 @@ describe('cờ Sandbox v2 (luôn v2; ?room=v1 đã bỏ ở D5)', () => {
 
 describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
   it('mặc định bật; ?fxq=0 lùi về bản chính; ?fxq=aaa cũ và ?fxq=high không tắt', () => {
-    expect(readFlags('', undefined).fxAaa).toBe(true);
-    expect(readFlags('?fxq=0', undefined).fxAaa).toBe(false);
-    expect(readFlags('?fxq=aaa', undefined).fxAaa).toBe(true);
-    expect(readFlags('?fxq=high', undefined).fxAaa).toBe(true);
+    expect(readFlags('').fxAaa).toBe(true);
+    expect(readFlags('?fxq=0').fxAaa).toBe(false);
+    expect(readFlags('?fxq=aaa').fxAaa).toBe(true);
+    expect(readFlags('?fxq=high').fxAaa).toBe(true);
   });
   it('làm mềm chạm sàn đi theo bản AAA: mặc định 1, tắt AAA thì 0, ?fxsoft ghi đè', () => {
-    expect(readFlags('', undefined).fxsoft).toBe(1);
-    expect(readFlags('?fxq=0', undefined).fxsoft).toBe(0);
-    expect(readFlags('?fxq=0&fxsoft=2', undefined).fxsoft).toBe(2);
-    expect(readFlags('?fxsoft=0', undefined).fxsoft).toBe(0);
+    expect(readFlags('').fxsoft).toBe(1);
+    expect(readFlags('?fxq=0').fxsoft).toBe(0);
+    expect(readFlags('?fxq=0&fxsoft=2').fxsoft).toBe(2);
+    expect(readFlags('?fxsoft=0').fxsoft).toBe(0);
   });
 });
 
@@ -78,15 +62,5 @@ describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
     expect(readFlags('?chr=lp').chrHi).toBe(false);
     expect(readFlags('?chr=v4').chrHi).toBe(false);
     expect(FLAG_DOCS.chr?.scope).toBe('diag');
-  });
-});
-
-describe('cờ ?chrink (đường lùi mực trên nhân vật)', () => {
-  it('mặc định TẮT (nhân vật hiện chất liệu Tripo gốc); chỉ =1 bật lại', () => {
-    expect(readFlags('').chrInk).toBe(false);
-    expect(readFlags('?chrink=1').chrInk).toBe(true);
-    expect(readFlags('?chrink=0').chrInk).toBe(false);
-    expect(readFlags('?chrink=1').style).toBe('thuymac'); // không đổi style của nền
-    expect(FLAG_DOCS.chrink?.scope).toBe('diag');
   });
 });

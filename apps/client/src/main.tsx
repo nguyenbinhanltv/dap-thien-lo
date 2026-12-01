@@ -37,4 +37,3 @@ if (q.get('viewer') === 'asset' || q.has('show')) {
 }
 
 // Diễn Võ Trường V3 (chỉ bản dev): nạp lại dữ liệu tức thì + chế độ chỉnh phòng (F4). Bản build bỏ hẳn nhánh này.
-if (import.meta.env.DEV) void import('./game/editor/boot').then((m) => m.bootLabEditor());

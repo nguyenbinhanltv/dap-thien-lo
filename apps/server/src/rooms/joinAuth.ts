@@ -3,7 +3,7 @@ import { ServerError } from 'colyseus';
 import { isRootId, parseAppearance, validName } from '@dtl/shared';
 import { APPEARANCE } from '@dtl/content';
 import { authenticate, type AuthResult, ERR_NAME_TAKEN, ERR_NEED_NAME, issueSession, sessionAuth } from '../auth';
-import { Character } from '../game/character';
+import { charNameTaken, createChar, findCharByAccount } from '../charStore';
 import { log } from '../log';
 
 export interface StageAuth extends AuthResult {
@@ -18,14 +18,14 @@ export interface StageAuth extends AuthResult {
 export async function joinAuth(options: unknown): Promise<StageAuth> {
   const auth = await authenticate(options);
   const o = (options ?? {}) as { name?: unknown; dev?: unknown; session?: unknown; ap?: unknown; rt?: unknown };
-  let charId = Character.findByAccount(auth.accountId);
+  let charId = findCharByAccount(auth.accountId);
   if (charId === null) {
     const wanted = auth.dev && !validName(o.name) ? o.dev : o.name;
     if (!validName(wanted)) throw new ServerError(ERR_NEED_NAME, 'need_name');
     const name = wanted.trim();
-    if (Character.nameTaken(name)) throw new ServerError(ERR_NAME_TAKEN, 'name_taken');
+    if (charNameTaken(name)) throw new ServerError(ERR_NAME_TAKEN, 'name_taken');
     // Ngoại hình chỉ nhận lúc tạo nhân vật; id lạ / giới tính chưa mở thì dùng mặc định (không báo lỗi).
-    charId = Character.create(auth.accountId, name, parseAppearance(APPEARANCE, o.ap), isRootId(o.rt) ? o.rt : null).id;
+    charId = createChar(auth.accountId, name, parseAppearance(APPEARANCE, o.ap), isRootId(o.rt) ? o.rt : null);
     log.info(`[auth] tạo nhân vật mới: ${name}`);
   }
   const session = sessionAuth(o.session) ? (o.session as string) : issueSession(auth);
