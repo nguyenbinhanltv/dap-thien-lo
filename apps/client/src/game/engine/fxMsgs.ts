@@ -42,6 +42,7 @@ import { skipOthersFx } from '../fx/fxBudget';
 import { HEAL_BIG_FRAC, hitScaleOf, LIGHT_HIT_SCALE, type HitPoint } from '../fx/hitFx';
 import { SHAKE } from '../camera/shake';
 import { fxTriggered, replacedFx } from '../fx/skillFx';
+import { dashSkillIdOf } from '../combat/skillPose';
 import { type SkillEvent } from '../character/view';
 import { hitStopScale } from '../fx/fxSettings';
 import { hitPitch, hitStopOf, layersOf, materialOf, shakeOf, tierFromTr, WHOOSH_GAIN, whooshDelay, type HitCtx } from '../combat/hitjuice';
@@ -179,7 +180,7 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     const dashSkill = pSrc ? eng.skillPoses.dashOf(m.t) : undefined;
     if (pSrc && dashSkill) {
       // Bộ VFX Kiếm tu: lướt đi đường S.FX nên phát timeline `<id>__kiem` ở đây (xem `SkillFx.startKiem`)
-      eng.skillFx?.startKiem(src, dashSkill.id);
+      eng.skillFx?.startKiem(src, dashSkillIdOf(m.t, m.s, eng.methodOfPlayer(src)) ?? dashSkill.id);
       const from = e.posAgo(src, DASH_LOOKBACK);
       // Lướt có sát thương (Thiết Bích Xung, Nghịch Kiếm Chuyển Phong…) vung đao khi lao (C3e); lướt thuần vẫn lăn.
       if (from) pSrc.model.dashFrom?.(from.x, from.z, m.d ?? 0.3, (dashSkill.power ?? 0) > 0);
