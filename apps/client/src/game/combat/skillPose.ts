@@ -15,7 +15,7 @@ const SKILL_BY_ID = new Map<string, SkillDef>(ALL_SKILLS.map((s) => [s.id, s]));
 /** Chiêu của FX: ưu tiên id chiêu thật (`FxMsg.s`) khi cùng `fx`, vì nhiều chiêu tư thế của hướng khác mượn chung một `fx` (vd. `phananh`) mà tra theo fx chỉ ra chiêu của Kiếm tu. Chiêu `stanceOf` KHÔNG có timeline riêng (mượn hình chiêu nền, vd. `skl_doan_nhan`) giữ tra theo fx để còn timeline mượn. */
 export function skillOfFx(fx: string, id?: string): SkillDef | undefined {
   const exact = id ? SKILL_BY_ID.get(id) : undefined;
-  return exact && exact.fx === fx && (!exact.stanceOf || FX_TIMELINE.has(exact.id)) ? exact : SKILL_BY_FX.get(fx);
+  return exact && exact.fx === fx && (!exact.stanceOf || FX_TIMELINE.has(exact.id) || FX_TIMELINE.has(exact.id + '__kiem')) ? exact : SKILL_BY_FX.get(fx);
 }
 /**
  * Id chiêu LƯỚT của một S.FX lướt: nhiều chiêu cùng `fx` (`dash`: Kiếm Ảnh Bộ của Kiếm tu và Phong Ảnh Bộ của Tuyệt Thức), bảng `SKILL_BY_FX` chỉ giữ chiêu đứng sau, nên ưu tiên

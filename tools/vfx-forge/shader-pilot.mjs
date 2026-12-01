@@ -55,15 +55,6 @@ const array = (o) => sh('sh_array', { billboard: false, rot: [0, 0, 0], offset: 
 const shield = (o) => sh('sh_shield', { billboard: true, at: 'self', offset: [0, 1.2, 0], ...o });
 
 const SPEC = {
-  // Kiếm Khí Trảm: một nhát cung quét theo đường bay tới mục tiêu: lớp mực nền + lớp màu, nhát dọn đường mờ, loang chạm.
-  skl_kiem_khi_tram: () => ({
-    events: [
-      arc({ t: -0.15, dur: 0.22, at: 'ahead', offset: [0, 0.35, 0.5], rot: [0, 0, -28], scale: 3.6, alpha: 0.35, tier: 1, move: { to: 'target', ahead: 9, ease: 'out' } }),
-      arc({ t: 0, dur: 0.42, at: 'ahead', offset: [0, 0.35, 0.5], rot: [0, 0, -28], scale: 4.5, scaleTo: 5.8, tone: 'shadow', alpha: 0.95, move: { to: 'target', ahead: 9, ease: 'out' } }),
-      arc({ t: 0, dur: 0.42, at: 'ahead', offset: [0, 0.36, 0.5], rot: [0, 0, -28], scale: 4.6, scaleTo: 6.1, alpha: 1, move: { to: 'target', ahead: 9, ease: 'out' } }),
-      ring({ t: 0.14, dur: 0.8, offset: [0, 0.05, 0], scale: 2.2, scaleTo: 2.7, alpha: 0.55 }),
-    ],
-  }),
   // Thiết Quyền Chấn Địa: sóng xung kích hai lớp + nổ mực quanh mục tiêu; thế quyền = hai nhát cung quanh người ra chiêu.
   skl_thiet_quyen_chan_dia: () => ({
     events: [
@@ -88,8 +79,8 @@ const SPEC = {
   }),
 };
 
-// Họ cận chiến (-369): Đao tu + Kiếm tu dùng bộ chuyển 'melee' (cung + nét thẳng + kiếm hiện thân bằng shader).
-for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu', 'fx_basic_kiem_tu', 'skl_hoanh_kiem_pha_mach', 'skl_thien_kiem_vu', 'skl_phi_kiem_truy_hon']) SPEC[id] = () => auto('melee');
+// Họ cận chiến (-369): Đao tu dùng bộ chuyển 'melee' (cung + nét thẳng + kiếm hiện thân bằng shader).
+for (const id of ['fx_basic_dao_tu', 'skl_tram_son_dao', 'skl_liet_dia_tram', 'skl_hoanh_dao', 'skl_doan_luu']) SPEC[id] = () => auto('melee');
 for (const id of ['fx_basic_loi_tu', 'skl_loi_hai', 'skl_loi_phat', 'skl_phich_lich', 'skl_cuu_tieu_thien_loi']) SPEC[id] = () => auto('bolt');
 // Nhóm 3: vòng/khiên/trận đồ (thêm hình shader mới cạnh cung/nét đã chuyển).
 // Mây mực loang xanh xám dưới trận đồ (sprite loang Codex `tm_bloom`: giữ sprite cho loang lớn).

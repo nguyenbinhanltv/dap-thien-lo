@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE, SKILL, VARIANTS } from '@dtl/content';
-import { fxCamFade, fxDrawCount, fxEventsFor, fxParticleCount, skillTiming, validateFxTimeline } from '@dtl/shared';
+import { fxCamFade, fxEventsFor, skillTiming, validateFxTimeline } from '@dtl/shared';
 import { cancelDropsCast, scheduleEvents, variantFor } from './fxTimeline';
 
 describe('FxRunner.scheduleEvents', () => {
-  const evs = fxEventsFor(FX_TIMELINE.get('skl_kiem_khi_tram')!, -1);
+  const evs = fxEventsFor(FX_TIMELINE.get('skl_phi_kiem')!, -1);
 
   it('neo vào hitAt: sự kiện t=0 rơi đúng mốc trúng, t âm đứng trước', () => {
-    const tm = skillTiming(SKILL.get('skl_kiem_khi_tram')!, undefined);
+    const tm = skillTiming(SKILL.get('skl_phi_kiem')!, undefined);
     const s = scheduleEvents(evs, tm.hitAt, 2);
     const burst = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'burst')!;
     expect(burst.at).toBeCloseTo(tm.hitAt[0]! + burst.ev.t, 6);
-    // Lưỡi liềm bắt đầu trước hitAt.
-    const cres = s.find((x) => x.ev.type === 'mesh' && (x.ev.shape === 'brush_arc' || x.ev.shape === 'sh_arc'))!;
-    expect(cres.at).toBeLessThan(tm.hitAt[0]!);
+    // Hình báo trước (t âm) bắt đầu trước hitAt.
+    const pre = s.find((x) => x.ev.type === 'mesh' && x.ev.t < 0)!;
+    expect(pre.at).toBeLessThan(tm.hitAt[0]!);
     // Đã sắp theo thời gian.
     for (let i = 1; i < s.length; i++) expect(s[i]!.at).toBeGreaterThanOrEqual(s[i - 1]!.at);
   });
@@ -24,7 +24,7 @@ describe('FxRunner.scheduleEvents', () => {
     const high = scheduleEvents(evs, hit, 2);
     expect(low.length).toBeLessThan(high.length);
     expect(low.some((x) => x.ev.type === 'decal')).toBe(false);
-    expect(low.some((x) => x.ev.type === 'mesh' && (x.ev.shape === 'brush_arc' || x.ev.shape === 'sh_arc'))).toBe(true);
+    expect(low.some((x) => x.ev.type === 'mesh' && x.ev.shape === 'burst')).toBe(true);
     expect(low.some((x) => x.ev.type === 'hitstop')).toBe(true);
   });
 
@@ -37,31 +37,25 @@ describe('FxRunner.scheduleEvents', () => {
 
 describe('V2: biến thức, mốc trúng, kích hoạt theo S.FX', () => {
   it('biến thức thêm sự kiện riêng', () => {
-    const tl = FX_TIMELINE.get('skl_hoanh_kiem_pha_mach')!;
+    const tl = FX_TIMELINE.get('skl_hoi_nguyen_thuat')!;
     const base = fxEventsFor(tl, -1).length;
-    expect(fxEventsFor(tl, -1, 'long').length).toBeGreaterThan(base);
+    expect(fxEventsFor(tl, -1, 'hot').length).toBeGreaterThan(base);
     expect(fxEventsFor(tl, -1, 'khong_co').length).toBe(base);
   });
 
-  it('Kiếm Vũ Tam Điệp: sự kiện gắn `hit` chỉ phát ở mốc trúng của nó', () => {
-    const tl = FX_TIMELINE.get('skl_kiem_vu_tam_diep')!;
-    const hits = [0.2, 0.5, 0.8];
-    const s = scheduleEvents(fxEventsFor(tl, -1), hits, 2);
-    // Họa Pháp Lô 2: mỗi nhát là một sprite chém `kiem_*` gắn `hit` (nhát cuối là ba cung to + ấn + chớp).
-    const slashes = s.filter(
-      (x) =>
-        x.ev.type === 'mesh' &&
-        x.ev.shape === 'sprite' &&
-        ['kiem_slash', 'kiem_arcs3'].includes(String(x.ev.sprite)) &&
-        x.ev.hit !== undefined,
+  it('sự kiện gắn `hit` chỉ phát ở mốc trúng của nó', () => {
+    const mk = (hit: number, t = 0) => ({ type: 'mesh', shape: 'burst', t, hit }) as never;
+    const hitstop = (hit: number, ms: number) => ({ type: 'hitstop', t: 0, ms, hit }) as never;
+    const evs = [mk(0), mk(1), mk(2), hitstop(0, 40), hitstop(1, 40), hitstop(2, 70), { type: 'mesh', shape: 'burst', t: 0.1 } as never];
+    const s = scheduleEvents(evs, [0.2, 0.5, 0.8], 2);
+    const bursts = s.filter((x) => x.ev.type === 'mesh' && x.hit !== undefined);
+    expect(bursts.map((x) => [x.hit, x.at])).toEqual(
+      expect.arrayContaining([
+        [0, 0.2],
+        [1, 0.5],
+        [2, 0.8],
+      ]),
     );
-    expect(slashes).toHaveLength(3);
-    expect(slashes.map((x) => x.hit).sort()).toEqual([0, 1, 2]);
-    // Ấn và chớp nhấn chỉ ở nhát cuối.
-    expect(
-      s.filter((x) => x.ev.type === 'mesh' && ['kiem_seal', 'kiem_flash'].includes(String(x.ev.sprite))).every((x) => x.hit === 2),
-    ).toBe(true);
-    // Khựng nhẹ ở nhát 1–2, nặng ở nhát cuối.
     const stops = s.filter((x) => x.ev.type === 'hitstop').map((x) => [x.hit, (x.ev as { ms: number }).ms]);
     expect(stops).toEqual(
       expect.arrayContaining([
@@ -73,7 +67,7 @@ describe('V2: biến thức, mốc trúng, kích hoạt theo S.FX', () => {
   });
 
   it('chiêu lướt kích hoạt theo S.FX, neo tại 0', () => {
-    for (const id of ['skl_kiem_anh_bo', 'skl_nghich_kiem_chuyen_phong']) {
+    for (const id of ['skl_loi_dinh_nhat_kiem']) {
       const tl = FX_TIMELINE.get(id)!;
       expect(tl.trigger).toBe('fx');
       expect(tl.fxKind).toBeTruthy();
@@ -83,24 +77,12 @@ describe('V2: biến thức, mốc trúng, kích hoạt theo S.FX', () => {
     }
   });
 
-  it('mỗi chiêu Kiếm tu có timeline và không trùng hình mẫu (khác nhau rõ)', () => {
+  it('mỗi chiêu cũ còn lại có timeline và không trùng hình mẫu (khác nhau rõ)', () => {
     const ids = [
       'skl_phi_kiem',
-      'skl_kiem_khi_tram',
       'skl_linh_khi_ho_the',
-      'skl_thien_kiem_vu',
       'skl_hoi_nguyen_thuat',
       'skl_loi_dinh_nhat_kiem',
-      'skl_kiem_anh_bo',
-      'skl_phi_kiem_truy_hon',
-      'skl_van_kiem_quy_tong',
-      'skl_hoanh_kiem_pha_mach',
-      'skl_kiem_vu_tam_diep',
-      'skl_kiem_dan_ban_menh',
-      'skl_nghich_kiem_chuyen_phong',
-      'skl_phan_anh_kiem_anh',
-      'skl_thuan_di_tram',
-      'skl_thien_kiem_hoa_hinh',
     ];
     const sig = ids.map((id) => {
       expect(FX_TIMELINE.has(id), id).toBe(true);
@@ -165,37 +147,9 @@ describe('dữ liệu timeline chiêu mẫu', () => {
 
 });
 
-describe('Kiếm Khí Trảm VS-1 (chiêu mẫu phong cách mới)', () => {
-  const tl = FX_TIMELINE.get('skl_kiem_khi_tram')!;
-  it('hợp lệ và trong ngân sách: ≤ 12 draw mỗi mốc, ≤ 25 cả chiêu, hạt ≤ 1.500', () => {
-    expect(validateFxTimeline(tl, (id) => SKILL.has(id))).toEqual([]);
-    expect(fxDrawCount(fxEventsFor(tl, -1))).toBeLessThanOrEqual(12);
-    expect(fxParticleCount(tl.events)).toBeLessThanOrEqual(1500);
-  });
-  it('dùng hình thư viện, flipbook, âm đặt mốc và khựng/rung/fov (không còn gai spike phẳng)', () => {
-    const ev = fxEventsFor(tl, -1);
-    const shapes = new Set(ev.flatMap((e) => (e.type === 'mesh' ? [e.shape] : [])));
-    // Thủy Mặc (30/11): nhát cung bằng nét cọ `brush_arc` + loang mực `smoke` thay vết chém toon + flipbook.
-    expect(shapes.has('brush_arc') || shapes.has('sh_arc')).toBe(true);
-    expect(shapes.has('sprite') || [...shapes].some((x) => String(x).startsWith('sh_'))).toBe(true);
-    expect(shapes.has('spike')).toBe(false);
-    const types = new Set(ev.map((e) => e.type));
-    for (const t of ['soundAt', 'hitstop', 'shake', 'camera']) expect(types.has(t as 'soundAt'), t).toBe(true);
-    // Nhịp: có âm trước đòn (báo trước), trúng, và âm đúng mốc trúng.
-    const snd = ev.filter((e) => e.type === 'soundAt').map((e) => e.t);
-    expect(Math.min(...snd)).toBeLessThan(0);
-    expect(snd.some((t) => t === 0)).toBe(true);
-  });
-});
-
 describe('VS-1: chiêu làm lại giữ biến thức (tín hiệu thị giác của lựa chọn)', () => {
   // Thêm id vào đây khi một chiêu được làm lại theo ngôn ngữ VS-1; chiêu cũ chưa làm lại chưa bị ép.
   const REDONE = [
-    'skl_phi_kiem_truy_hon',
-    'skl_hoanh_kiem_pha_mach',
-    'skl_thien_kiem_vu',
-    'skl_van_kiem_quy_tong',
-    'skl_thien_kiem_hoa_hinh',
     'skl_thiet_quyen_chan_dia',
     'skl_tran_son_an',
     'skl_kim_cuong_bat_hoai',
