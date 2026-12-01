@@ -120,8 +120,11 @@ export const KT_SKILL_POSES: readonly string[] = [
 export const KT_BASIC: Readonly<Record<string, string>> = { phi_kiem: 'kt_atk1', phi_kiem_2: 'kt_atk2', phi_kiem_3: 'kt_atk3' };
 /** Trạng thái nền bị đòn/chết: pose kt_* thay clip Tripo `hit_light`/`death` (một lần, không cần số đo Tripo). */
 export const KT_STATE_POSES = { hit: 'kt_hit_l', death: 'kt_death', combatIdle: 'kt_idle_combat' } as const;
-/** Clip Tripo của thư viện bị thay bằng pose kt_* CÙNG TÊN cho bộ kt (sân khấu idle gọi theo tên: vào sân, choáng, hất ngã/đứng dậy). */
-export const KT_ALIASES: Readonly<Record<string, string>> = { enter_arena: 'kt_enter', stunned_loop: 'kt_stun', knockdown: 'kt_knock', get_up: 'kt_getup' };
+/**
+ * Clip Tripo của thư viện bị thay bằng pose kt_* CÙNG TÊN cho bộ kt (sân khấu idle gọi theo tên: vào sân, choáng, hất ngã/đứng dậy).
+ * `getup` (không gạch) là tên mà `SkinnedCharacter.knockdown()` tìm để nối đứng dậy sau khi nằm; thư viện Tripo chỉ có `get_up` nên trước đây khâu đứng dậy không bao giờ phát.
+ */
+export const KT_ALIASES: Readonly<Record<string, string>> = { enter_arena: 'kt_enter', stunned_loop: 'kt_stun', knockdown: 'kt_knock', get_up: 'kt_getup', getup: 'kt_getup' };
 /** Mốc trúng của đòn thường (giây) mà clip `kt_atk1` phải căn vào: trùng `skills.json` (windup 0,26). */
 const KT_ATK_HIT = 0.26;
 
