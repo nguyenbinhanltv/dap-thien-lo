@@ -161,59 +161,24 @@
     },
     {
       "type": "decal",
-      "tex": "strike",
-      "ink": true,
+      "tex": "rune",
       "t": 0,
+      "r": 3.6,
+      "dur": 2.4,
       "at": "self",
       "offset": [
         0,
         -1.12,
         0
       ],
-      "r": 3.2,
       "grow": 0.2,
-      "dur": 2.4,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 1,
       "tier": 0
     },
     {
       "type": "mesh",
-      "shape": "sprite",
-      "sprite": "tm_brush_5",
-      "billboard": false,
-      "sweep": 0,
-      "erodeFrom": 0.55,
-      "ragged": 0.55,
-      "tier": 0,
-      "seed": 5201,
-      "t": 0,
-      "dur": 1.5,
-      "at": "self",
-      "offset": [
-        0,
-        -1.02,
-        0
-      ],
-      "rot": [
-        -90,
-        0,
-        15
-      ],
-      "scale": 4,
-      "tone": "body",
-      "alpha": 0.4
-    },
-    {
-      "type": "mesh",
-      "shape": "sprite",
-      "sprite": "tm_tear",
-      "billboard": false,
-      "sweep": 0,
-      "erodeFrom": 0.55,
-      "ragged": 0.55,
-      "tier": 0,
-      "seed": 5202,
+      "shape": "rune_ring2",
       "t": 0,
       "dur": 1.4,
       "at": "self",
@@ -222,14 +187,15 @@
         -1.02,
         0
       ],
-      "rot": [
-        -90,
-        0,
-        60
-      ],
-      "scale": 3.2,
+      "scale": 0.5,
+      "scaleTo": 0.75,
+      "sweep": 0.3,
+      "erodeFrom": 0.8,
+      "alpha": 0.95,
+      "shadow": false,
       "tone": "rim",
-      "alpha": 0.45
+      "tier": 0,
+      "seed": 3
     },
     {
       "type": "mesh",
@@ -545,13 +511,8 @@
     {
       "type": "mesh",
       "shape": "sprite",
-      "sprite": "tm_brush_6",
+      "sprite": "tm_poly",
       "billboard": true,
-      "sweep": 0,
-      "erodeFrom": 0.55,
-      "ragged": 0.55,
-      "tier": 0,
-      "seed": 1006,
       "t": 0.1,
       "dur": 1.4,
       "at": "self",
@@ -560,9 +521,15 @@
         1.4,
         0.4
       ],
-      "scale": 2.4,
-      "tone": "body",
-      "alpha": 0.5
+      "scale": 2.1,
+      "scaleTo": 2.1,
+      "sweep": 0,
+      "erodeFrom": 0.5,
+      "ragged": 0.5,
+      "tone": "accent",
+      "alpha": 0.7,
+      "tier": 0,
+      "seed": 1006
     },
     {
       "type": "mesh",
