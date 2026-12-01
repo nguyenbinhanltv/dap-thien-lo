@@ -23,7 +23,7 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 | `apps/client/src/ui/dienvo/` | bảng React theo kit `tm`; chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
 
-Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
+Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong thư mục build của client (apps/client/dist, không phải đường dẫn của repo) phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
 ## Quái/Boss (DV-4)
 
