@@ -25,6 +25,7 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
 import { makeStageClips } from './clipApi';
+import { v4KeyOf } from '../character/tripoV4';
 
 import * as THREE from 'three/webgpu';
 import { float, uniform } from 'three/tsl';
@@ -115,7 +116,8 @@ export class IdleStage {
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = makeStageClips({
     pathOf: (i) => (this.isPlayer(i) ? this.pathOf(i) : undefined),
-    genderOf: (i) => this.pathOf(i) === 'tuyet_thuc' ? 'lt' : (i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.run.pvp?.oppGender === 'f' ? 'f' : 'm'),
+    // Khóa số đo clip theo model đang nạp (low-poly mặc định / ?chr=hi): `v4KeyOf` cùng ánh xạ với lúc dựng model
+    genderOf: (i) => v4KeyOf(this.pathOf(i) === 'tuyet_thuc' ? 'lt' : i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.run.pvp?.oppGender === 'f' ? 'f' : 'm'),
     isPlayer: (i) => this.isPlayer(i),
     won: (w) => (this.run.pvp ? (this.run.pvp.last ? this.run.pvp.won : w === (this.run.pvp.swapped ? 'B' : 'A')) : w === 'A'),
     meIdx: () => this.meIdx,

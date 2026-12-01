@@ -15,6 +15,7 @@
     "unused": "tsx src/cli.ts unused",
     "impostor": "tsx src/impostor.ts",
     "chr-v4": "tsx src/chr-v4.ts",
+    "chr-tripo-model": "tsx src/chr-tripo-model.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "colliders": "tsx src/collider.ts",

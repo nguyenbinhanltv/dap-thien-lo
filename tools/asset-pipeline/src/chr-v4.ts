@@ -16,6 +16,7 @@ import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { ROOT } from './config.js';
+import { TRIPO_FACE_DEG, bakeFacing } from './chr-tripo-facing.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
@@ -70,7 +71,8 @@ interface Source {
   rig: Rig;
 }
 
-function loadSource(doc: Document): Source {
+function loadSource(doc: Document, faceDeg = 0): Source {
+  bakeFacing(doc, faceDeg);
   const joints = doc.getRoot().listSkins()[0]!.listJoints();
   const idx = new Map(joints.map((j, i) => [j, i]));
   const rig: Rig = {
@@ -206,8 +208,22 @@ export function rigPath(srcRoot: string, dir: string): string {
   return path.join(d, hit ?? 'rig_v02.glb');
 }
 
+/** Rig v4 nam cũ (51 clip Tripo do người dùng sinh): nguồn clip cho mọi rig Tripo mới (nam 01/12, lp, Lâm Thồn), retarget theo quay thế giới. */
+export const NAM_DONOR = 'rig_v04.glb';
+/** Rig Lâm Thồn cũ (v01): các clip riêng `LT_EXTRA_CLIPS` được Tripo retarget lên đúng rig này. */
+export const LT_OLD_RIG = '3d/nhan-vat/chr_lam_thon/tripo/rig_v01.glb';
+/** Nhóm model người chơi dựng thư viện clip: khóa → file rig (tương đối `3d/nhan-vat`), góc xoay Y về +Z, thư viện clip và khóa số đo trong tripoV4Clips.json. */
+export const GROUPS = {
+  nam: { file: 'chr_v4_nam/tripo/rig_v05.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam', retarget: true },
+  lp: { file: 'chr_v4_nam/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam_lp', retarget: true },
+  lt: { file: 'chr_lam_thon/tripo/rig_v02.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt', retarget: true },
+  ltlp: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt_lp', retarget: true },
+  nu: { file: '', face: 0, lib: 'anim_tripo_v4_nu', retarget: false },
+} as const;
+
 /** Clip riêng của Lâm Thồn (GLB retarget của Tripo: cây xương cùng tên, không skin): dựng `Source` giả để `samplePose` đọc thẳng theo tên xương, không cần retargetFrame. */
 async function loadLtExtra(io: NodeIO, srcRoot: string, game: string, base: Source): Promise<{ source: Source; anim: import('@gltf-transform/core').Animation }> {
+  // `base` = rig Lâm Thồn cũ (khung của các clip riêng); retarget sang rig mới ở nơi gọi
   const file = path.join(srcRoot, '3d/nhan-vat/chr_lam_thon/tripo/clips', LT_EXTRA_CLIPS[game]!);
   const doc = await io.read(file);
   const byName = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n]));
@@ -230,28 +246,34 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   const infoAll: Record<string, Record<string, Record<string, number | boolean>>> = {};
   const clipsFile = opts.list ? null : (JSON.parse(fs.readFileSync(opts.clipsPath, 'utf8')) as ClipsFile);
   fs.mkdirSync(opts.outDir, { recursive: true });
-  // `lt` (Lâm Thồn, hướng Tuyệt Thức Kiếm Tu): rig riêng (nguồn chr_lam_thon), mọi clip retarget từ nam + 3 clip riêng; chỉ dựng khi có nguồn.
-  const hasLt = fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat/chr_lam_thon/tripo/rig_v01.glb'));
-  for (const g of (hasLt ? ['nam', 'nu', 'lt'] : ['nam', 'nu']) as Array<'nam' | 'nu' | 'lt'>) {
-    const lt = g === 'lt';
-    const src0 = loadSource(await io.read(rigPath(opts.srcRoot, lt ? 'chr_lam_thon' : `chr_v4_${g}`)));
-    const anims = src0.doc.getRoot().listAnimations();
+  // Nhóm mới (nam 01/12, lp, lt): rig Tripo dựng 01/12, bake xoay về +Z, mọi clip retarget từ rig v4 nam cũ (`NAM_DONOR`); nữ: clip của chính rig nữ.
+  const have = (k: keyof typeof GROUPS): boolean => k === 'nu' || fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat', GROUPS[k].file));
+  const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo', NAM_DONOR);
+  for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nu'] as const).filter(have)) {
+    const lt = g === 'lt' || g === 'ltlp'; // Lâm Thồn (thường và low-poly) có thêm ba clip riêng
+    const G = GROUPS[g];
+    const src0 = g === 'nu' ? loadSource(await io.read(rigPath(opts.srcRoot, 'chr_v4_nu'))) : loadSource(await io.read(path.join(opts.srcRoot, '3d/nhan-vat', G.file)), G.face);
+    const anims = g === 'nu' ? src0.doc.getRoot().listAnimations() : [];
     const names = anims.map((a) => a.getName());
     if (opts.list) {
+      if (g !== 'nam' && g !== 'nu') continue;
+      const lister = loadSource(await io.read(g === 'nu' ? rigPath(opts.srcRoot, 'chr_v4_nu') : donorFile));
+      const la = lister.doc.getRoot().listAnimations();
       const groups = new Map<string, number[]>();
-      anims.forEach((a, i) => {
+      la.forEach((a, i) => {
         const h = clipHash(a);
         groups.set(h, [...(groups.get(h) ?? []), i]);
       });
-      report.push(`== ${g}: ${anims.length} clip, ${groups.size} khác nhau`);
+      report.push(`== ${g === 'nu' ? 'nu' : 'nam (nguồn clip)'}: ${la.length} clip, ${groups.size} khác nhau`);
       for (const grp of groups.values()) {
-        const nm = names[grp[0]!];
-        const sug = PROMPT_PREFIX.find(([p]) => nm!.startsWith(p.slice(0, 63)))?.[1] ?? '?';
-        report.push(`#${grp[0]}${grp.length > 1 ? ' (trùng bit với ' + grp.slice(1).map((x) => '#' + x).join(',') + ')' : ''} ${duration(anims[grp[0]!]!).toFixed(2)}s → ${sug}: ${nm}`);
+        const nm = la[grp[0]!]!.getName();
+        const sug = PROMPT_PREFIX.find(([p]) => nm.startsWith(p.slice(0, 63)))?.[1] ?? '?';
+        report.push(`#${grp[0]}${grp.length > 1 ? ' (trùng bit với ' + grp.slice(1).map((x) => '#' + x).join(',') + ')' : ''} ${duration(la[grp[0]!]!).toFixed(2)}s → ${sug}: ${nm}`);
       }
       continue;
     }
-    const cfile: ClipsFile = lt ? { ...clipsFile!, clips: Object.fromEntries(Object.entries(clipsFile!.clips).map(([k, v]) => [k, { ...v, retargetFrom: 'nam' as const }])) } : clipsFile!;
+    const donor = g === 'nu' ? undefined : loadSource(await io.read(donorFile));
+    const cfile: ClipsFile = g !== 'nu' ? { ...clipsFile!, clips: Object.fromEntries(Object.entries(clipsFile!.clips).map(([k, v]) => [k, { ...v, retargetFrom: 'nam' as const }])) } : clipsFile!;
     const chosen = pickMap(cfile, names);
     if (lt) for (const k of Object.keys(LT_EXTRA_CLIPS)) chosen.push([k, -2]);
     report.push(`== ${g}`);
@@ -279,13 +301,11 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   walk(armature);
 
   for (const [game, e] of chosen) {
-    const ex = e === -2 ? await loadLtExtra(io, opts.srcRoot, game, src0) : undefined;
+    const ex = e === -2 ? await loadLtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, LT_OLD_RIG)))) : undefined;
     const rt = e === -1 ? cfile.clips[game]!.retargetFrom! : undefined;
-    let other: Source | undefined;
-    if (rt) {
-      other = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${rt}`)));
-      if (other.rig.names.length !== src0.rig.names.length || other.rig.names.some((x, i) => x !== src0.rig.names[i])) throw new Error(`retarget ${game}: bộ xương hai giới không khớp`);
-    }
+    let other: Source | undefined = ex?.source; // clip riêng Lâm Thồn: khung của rig cũ → retarget sang rig mới
+    if (rt) other = donor ?? loadSource(await io.read(donorFile));
+    if (other && (other.rig.names.length !== src0.rig.names.length || other.rig.names.some((x, i) => x !== src0.rig.names[i]))) throw new Error(`retarget ${game}: bộ xương hai rig không khớp`);
     const src = ex ? ex.anim : rt ? other!.doc.getRoot().listAnimations().find((a) => a.getName() === cfile.clips[game]!.name) : anims[e];
     if (!src) throw new Error(`retarget ${game}: giới ${rt} cũng không có clip "${cfile.clips[game]?.name}"`);
     const D = duration(src!);
@@ -294,7 +314,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const n = Math.round(D * fps) + (loop ? 0 : 1);
     let frames: Frame[] = [];
     for (let i = 0; i < n; i++)
-      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(ex ? ex.source : src0, src!, Math.min(D, i / fps), hipIdx));
+      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
     if (cfile.clips[game]?.reverse) frames.reverse();
     const seam = qangle(frames[0]!.q[hipIdx]!, frames[n - 1]!.q[hipIdx]!); // chỉ để in; số liệu đầy đủ ở V0
     if (loop) frames = closeLoop(frames, Math.max(6, Math.round(n * 0.25)));
@@ -370,13 +390,13 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     report.push(`${game}: ${rt ? `retarget từ ${rt}` : '#' + e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
   }
   fs.mkdirSync(opts.outDir, { recursive: true });
-  await io.write(path.join(opts.outDir, lt ? 'anim_tripo_lt.glb' : `anim_tripo_v4_${g}.glb`), lib);
+  await io.write(path.join(opts.outDir, `${G.lib}.glb`), lib);
     infoAll[g] = clipInfo;
 
 
     for (const a of anims) a.dispose();
     for (const n of src0.doc.getRoot().listNodes()) if (n.getMesh()) n.setName('body');
-    if (!lt) await io.write(path.join(opts.outDir, `chr_v4_${g}.glb`), src0.doc); // model `chr_lam_thon` do chr-lam-thon.ts dựng (giảm lưới)
+    if (g === 'nu') await io.write(path.join(opts.outDir, 'chr_v4_nu.glb'), src0.doc); // model nam/lp/Lâm Thồn do chr-tripo-model.ts dựng (xoay +Z, giảm lưới)
   }
   if (opts.infoPath && !opts.list)
     fs.writeFileSync(opts.infoPath, JSON.stringify({ _doc: 'Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).', clips: infoAll }, null, 2) + '\n');
