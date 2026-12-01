@@ -94,3 +94,37 @@ describe('điểm cắm kiếm (review #1243)', () => {
     expect(sw[1]!.groundY).toBeCloseTo(0.3, 5);
   });
 });
+
+describe('review #1249: tài nguyên dùng chung giữa nhiều người ra chiêu', () => {
+  it('dải lụa đang sống không bị cấp lại cho dải khác (con trỏ vòng bỏ qua khe đang dùng)', () => {
+    const fx = new KiemFx();
+    const p = new THREE.Vector3();
+    const held = fx.ribbonNew(p, 0.2);
+    for (let n = 0; n < KF.ribbons * 2; n++) {
+      const r = fx.ribbonNew(p, 0.2);
+      expect(r).not.toBe(held);
+      fx.ribbonFree(r);
+    }
+  });
+  it('hai Kiếm tu cùng ra Kiếm Đan + Phân Anh: mỗi người một ticker và một khe trang trí, không đè nhau', () => {
+    const fx = new KiemFx();
+    const a = { x: 0, y: 0, z: 0 };
+    const b = { x: 5, y: 0, z: 0 };
+    for (const key of ['kiem_dan_ban_menh', 'phan_anh_kiem_anh'] as const) {
+      castKiem(fx, key, { actor: a, tx: 0, ty: 0, tz: 9 });
+      castKiem(fx, key, { actor: b, tx: 5, ty: 0, tz: 9 });
+    }
+    fx.update(1 / 60);
+    // bốn khe trang trí (2 Kiếm Đan + 2 gương Phân Anh) đều đang vẽ
+    expect(fx.stats().swords).toBeGreaterThanOrEqual(KF.swords + 4);
+    for (let t = 0; t < 11; t += 1 / 30) fx.update(1 / 30);
+    expect(fx.stats()).toMatchObject({ swords: 0, ribbons: 0, draws: 0 });
+  });
+  it('timeline Thiên Kiếm Hóa Hình: mốc nổ khớp lúc cự kiếm chạm (0,45 + 2,4 × 0,18 ≈ 0,88 s)', () => {
+    const tl = FX_TIMELINE.get('skl_thien_kiem_hoa_hinh__kiem')!;
+    const impact = tl.events.find((e) => e.type === 'soundAt' && e.id === 'impact')!;
+    expect(impact.t).toBeCloseTo(0.88, 2);
+    expect(tl.events.find((e) => e.type === 'hitstop')!.t).toBeCloseTo(0.88, 2);
+  });
+});
+

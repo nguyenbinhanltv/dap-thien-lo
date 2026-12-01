@@ -597,7 +597,15 @@ export class KiemFx {
   }
 
   private acquireRibbon(p: THREE.Vector3, width: number, swap: boolean): number {
-    const i = this.ribCursor;
+    // dò từ con trỏ tới khe còn trống để dải đang sống (Kiếm Đan 10 s) không bị cấp lại cho chiêu khác; hết khe mới ghi đè khe ở con trỏ
+    let i = this.ribCursor;
+    for (let k = 0; k < KF.ribbons; k++) {
+      const j = (this.ribCursor + k) % KF.ribbons;
+      if (!this.ribActive[j]) {
+        i = j;
+        break;
+      }
+    }
     this.ribCursor = (i + 1) % KF.ribbons;
     this.ribActive[i] = 1;
     this.ribWidth[i] = width;
@@ -1341,13 +1349,21 @@ export class KiemFx {
 
   // ======== vật trang trí bền (khe deco của kiếm) ========
   /** Đặt một thanh kiếm trang trí (Kiếm Ý, Ngự Kiếm Trận, Kiếm Đan...) ở khe `slot` (0..deco-1): vị trí, hướng nhìn, cỡ, màu phụ, độ sáng. */
-  decoSword(slot: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, scale: number, secondary: boolean, glow: number): void {
+  decoSword(slot: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, scale: number, secondary: boolean, glow: number, reveal = 2): void {
     const i = KF.swords + slot;
     _m.compose(_p.set(x, y, z), _q.set(qx, qy, qz, qw), _s.setScalar(scale));
     this.swordInst.mesh.setMatrixAt(i, _m);
-    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 2);
+    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, reveal);
     this.decoUsed[slot] = 1;
     if (slot + 1 > this.decoHi) this.decoHi = slot + 1;
+  }
+  /** Cấp một khe kiếm trang trí còn trống (đánh dấu đã dùng); -1 nếu hết. Mỗi người ra chiêu giữ khe riêng (Luận Đạo: hai Kiếm tu cùng lúc). */
+  decoAcquire(): number {
+    const i = this.decoUsed.indexOf(0);
+    if (i < 0) return -1;
+    this.decoUsed[i] = 1;
+    if (i + 1 > this.decoHi) this.decoHi = i + 1;
+    return i;
   }
   /** Xóa một khe kiếm trang trí. */
   decoSlotClear(slot: number): void {

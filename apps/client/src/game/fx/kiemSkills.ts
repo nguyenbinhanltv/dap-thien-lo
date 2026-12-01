@@ -83,6 +83,15 @@ export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+/** Số định danh theo người ra chiêu (`KiemFx` là singleton; khóa ticker/khe trang trí riêng từng người để hai Kiếm tu cùng ra Kiếm Đan/Phân Anh không đè nhau). */
+const actorIds = new WeakMap<object, number>();
+let actorSeq = 0;
+function actorKey(a: object): string {
+  let id = actorIds.get(a);
+  if (id === undefined) actorIds.set(a, (id = ++actorSeq));
+  return String(id);
+}
+
 /** Dựng bộ đổi tọa độ theo hướng nhắm. */
 function frame(c: KiemCtx) {
   const ox = c.actor.x;
@@ -401,15 +410,16 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
   place(0);
   const rib = fx.ribbonNew(orb, 0.22, true);
   let fireAcc = 0.25;
+  const slot = fx.decoAcquire();
   fx.ticker(
-    'kiem_dan',
+    'kiem_dan:' + actorKey(a),
     10,
     (dt, age, p) => {
       place(age);
       fx.ribbonPush(rib, orb, p > 0.92 ? (1 - p) / 0.08 : 1);
       e.set(0, age * 6, 0);
       q.setFromEuler(e);
-      fx.decoSword(0, orb.x, orb.y, orb.z, q.x, q.y, q.z, q.w, 0.55, false, 1);
+      if (slot >= 0) fx.decoSword(slot, orb.x, orb.y, orb.z, q.x, q.y, q.z, q.w, 0.55, false, 1);
       fireAcc -= dt;
       if (fireAcc <= 0) {
         fireAcc = 1;
@@ -421,7 +431,7 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
     },
     () => {
       fx.ribbonFree(rib);
-      fx.decoSlotClear(0);
+      if (slot >= 0) fx.decoSlotClear(slot);
     },
   );
 };
@@ -443,15 +453,19 @@ const phan_anh_kiem_anh: KiemScript = (fx, c) => {
   fx.array(a.x, a.y, a.z, 3.6, 0.9);
   fx.ring(a.x, a.y, a.z, 4.6, 0.45);
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const slot = fx.decoAcquire();
   fx.ticker(
-    'phan_anh',
+    'phan_anh:' + actorKey(a),
     10,
     (_dt, age, p) => {
       const fade = p > 0.9 ? (1 - p) / 0.1 : p < 0.05 ? p / 0.05 : 1;
-      fx.decoSword(1, a.x - 1.0, a.y + 2.3 + Math.sin(age * 2.2) * 0.18, a.z - 1.2, q.x, q.y, q.z, q.w, 2.7, false, Math.max(0.05, fade));
+      // cự kiếm gương: materialize/tan dần (kênh reveal) thay vì hiện đặc bật/tắt; phần hiện thật chỉ tới ~70% thân để khỏi che người
+      if (slot >= 0) fx.decoSword(slot, a.x - 1.0, a.y + 2.3 + Math.sin(age * 2.2) * 0.18, a.z - 1.2, q.x, q.y, q.z, q.w, 2.7, false, 1, 1.2 * fade * 0.7);
       return true;
     },
-    () => fx.decoSlotClear(1),
+    () => {
+      if (slot >= 0) fx.decoSlotClear(slot);
+    },
   );
 };
 
