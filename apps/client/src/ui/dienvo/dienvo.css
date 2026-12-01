@@ -1,0 +1,29 @@
+/* Diễn Võ Trường (dev): giấy Thủy Mặc, chỉ token --u-*; không border-radius. */
+.dienvo {
+  position: fixed;
+  z-index: 900;
+  right: 8px;
+  top: 8px;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  color: var(--u-tm-ink);
+  background: var(--u-tm-paper);
+  border: 1px solid var(--u-tm-gold);
+  font-size: 13px;
+  pointer-events: auto;
+}
+.dv-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; }
+.dv-title { letter-spacing: 0.05em; }
+.dv-body { padding: 4px 10px 8px; display: grid; gap: 6px; }
+.dv-hint { margin: 0; opacity: 0.75; }
+.dv-run { margin: 0; font-weight: 600; }
+.dv-meters { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--u-tm-gold); }
+.dv-m { display: grid; text-align: center; padding: 3px 0; }
+.dv-m b { font-variant-numeric: tabular-nums; }
+.dv-m span { font-size: 10px; opacity: 0.7; }
+.dv-m[data-tone='near'] b { color: var(--u-tm-gold-deep); }
+.dv-m[data-tone='over'] b { color: var(--u-tm-bad); }
+/* điện thoại: ngăn kéo đáy, thu gọn mặc định chỉ còn số đo */
+@media (max-width: 700px) {
+  .dienvo { top: auto; bottom: 72px; right: 0; left: 0; width: auto; max-width: none; border-width: 1px 0; }
+}
