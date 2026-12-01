@@ -212,8 +212,10 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     // Bản low-poly (mặc định): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly (ít mặt nên rẻ).
     if (g === 'lp' || g === 'ltlp') m.flatShading = true;
     rimLight(m);
+    // Nhân vật người chơi hiển thị chất liệu Tripo gốc dưới ánh sáng sân khấu thường: KHÔNG tô bậc kiểu mực (`toonBands`) và không viền mực (xem `EntityManager.updateHero`).
+    // `?chrink=1` là đường lùi. `markVfxMask` giữ nguyên: nó chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ để thân không bị nhòe cọ.
     if (FLAGS.da) {
-      toonBands(m);
+      if (FLAGS.chrInk) toonBands(m);
       markVfxMask(m);
     }
   }
@@ -221,7 +223,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   handle.scene.traverse((o) => {
     const m = o as THREE.SkinnedMesh;
     // Lưới Tripo gồm nhiều mảnh tách đỉnh: vỏ viền mực dùng pháp tuyến hàn (inkHull.ts) để không lọt viền vào thân.
-    if (m.isSkinnedMesh) m.userData.inkWeld = true;
+    if (m.isSkinnedMesh && FLAGS.chrInk) m.userData.inkWeld = true;
     if (!m.isMesh || (o.userData.lod ?? 0) > 0) return;
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     box.union(m.geometry.boundingBox!);

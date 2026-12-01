@@ -53,6 +53,8 @@ interface Flags {
   keepTex: boolean;
   /** `?chr=hi`: Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết (`chr_v4_nam`, `chr_lam_thon`, ~24k tam giác) để so với bản low-poly MẶC ĐỊNH (`*_lp`, ~5k, flat shading). */
   chrHi: boolean;
+  /** `?chrink=1`: đường lùi rẻ — bật lại xử lý Thủy Mặc trên NHÂN VẬT người chơi (tô bậc `toonBands` + viền mực `InkHulls`). Mặc định TẮT: nhân vật hiển thị chất liệu Tripo gốc. Quái/boss giữ mực bất kể cờ này. */
+  chrInk: boolean;
   /** `?inkweld=0` tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau, chỉ chẩn đoán). */
   inkWeld: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
@@ -154,6 +156,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
   chr: { scope: 'diag', doc: '=hi Kiếm tu nam và Lâm Thồn dùng bản thường chi tiết để so với bản low-poly mặc định (flat shading); giá trị khác (kể cả =lp) = mặc định low-poly' },
+  chrink: { scope: 'diag', doc: '=1 bật lại tô bậc + viền mực Thủy Mặc trên nhân vật người chơi (mặc định tắt, nhân vật hiện chất liệu Tripo gốc); quái/boss luôn giữ mực' },
   inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
@@ -238,6 +241,7 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     renderer: q.get('renderer'),
     keepTex: q.get('keeptex') === '1',
     chrHi: q.get('chr') === 'hi',
+    chrInk: q.get('chrink') === '1',
     inkWeld: q.get('inkweld') !== '0',
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
