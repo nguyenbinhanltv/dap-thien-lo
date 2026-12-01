@@ -835,6 +835,22 @@
   outline: 1px solid var(--u-tm-gold);
   outline-offset: 2px;
 }
+/* Bản đầy đủ: thanh Nhật ký / ×1 ×2 ×4 / Bỏ qua của HUD trận (lớp xếp chồng khác sân khấu) ẩn trong lúc tranh hiện, khỏi đè lên mặt nhân vật. */
+body:has(.idle-ov-cutin.on[data-m='full']) :is(.idle-hud-ctl, .hh-ctl) {
+  visibility: hidden;
+}
+/* Màn hẹp (điện thoại): tên chiêu nhỏ lại và nằm dưới góc phải tranh, không đè lên mặt/tay nhân vật. */
+@media (max-width: 600px) {
+  .idle-ov-cutin img {
+    width: 96%;
+  }
+  .idle-ov-cutin[data-m='full'] b {
+    margin-top: -1.9em;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    padding-right: 5%;
+  }
+}
 @keyframes idle-cutin-in {
   0% {
     opacity: 0;

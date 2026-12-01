@@ -1,16 +1,13 @@
 // Tư thế chiêu K-5 cho nhân vật v3 (N-7): pose IK thủ tục nướng trên một bộ xương Mixamo mẫu rồi retarget sang xương UE5 Mannequin.
 //
 // Pose K-5 (`packages/content/data/poses/`) là IK trên xương Mixamo (`ikpose.ts`). Thay vì viết lại IK cho Mannequin, ta nướng pose trên một
-// asset Mixamo có sẵn (`chr_v2_nam`), rồi `retargetClips` (cùng thuật toán retarget K-3/UAL: trong không gian thế giới, giữ độ lệch nghỉ riêng
+// asset Mixamo (nay đã gỡ khỏi sổ khóa), rồi `retargetClips` (cùng thuật toán retarget K-3/UAL: trong không gian thế giới, giữ độ lệch nghỉ riêng
 // của đích) với bảng đổi tên Mannequin → Mixamo. Clip che nửa thân (`upper`/`lower`) chỉ xuất kênh cho xương nguồn có kênh, nên chồng được lên
 // clip chạy như ở `SkinnedCharacter`. Nướng và retarget LƯỜI theo pose, bộ nhớ đệm theo template.
 import * as THREE from 'three/webgpu';
 import { POSES } from '@dtl/content';
 import { retargetClips } from './animLib';
 import { bakePoseLibrary, poseClipName, type PoseClips, type PoseLibrary } from './poseLib';
-
-/** Asset Mixamo dùng làm nguồn nướng pose (nhỏ nhất trong các nhân vật Mixamo của game). */
-export const POSE_SOURCE_ASSET = 'chr_v2_nam';
 
 const LIMB: Record<string, string> = {
   shoulder: 'clavicle',
