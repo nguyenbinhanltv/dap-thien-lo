@@ -44,11 +44,12 @@ let oppRingMesh: THREE.Mesh | null = null;
 function oppRing(): THREE.Mesh {
   if (!oppRingMesh) {
     const m = new THREE.Mesh(
-      new THREE.RingGeometry(0.78, 0.9, 48),
-      new THREE.MeshBasicMaterial({ color: 0x6f7c86, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.RingGeometry(0.8, 1.02, 48),
+      new THREE.MeshBasicMaterial({ color: 0x56636d, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
     );
     m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.04;
+    m.position.y = 0.09;
+    m.renderOrder = 2;
     m.userData.inkHull = true;
     oppRingMesh = m;
   }
