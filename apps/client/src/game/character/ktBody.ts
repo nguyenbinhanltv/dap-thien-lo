@@ -1,0 +1,57 @@
+// Lớp thân bằng code cho animation Tu Tiên của Kiếm tu (kế hoạch anim-tutien, N4/N5/N8): phần pose IK/clip Tripo không với tới được — xoay cả người, bật lùi, nổi,
+// nghiêng khinh công. Thuần toán học (giây của clip, đơn vị mét, hệ nhân vật: +Z trước mặt); `TripoV4Player` cộng vào `inner` sau mixer.
+
+export interface BodyOffset {
+  /** Xoay cả người quanh trục đứng (rad), cộng lên hướng pose. */
+  spin: number;
+  /** Dời dọc hướng nhìn (m, âm = bật lùi). */
+  fwd: number;
+  /** Nâng thân (m). */
+  lift: number;
+}
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const smooth = (x: number) => {
+  const t = clamp01(x);
+  return t * t * (3 - 2 * t);
+};
+
+/** Mốc theo giây của clip `kt_ult` (khớp `packages/content/data/poses/kt_ult.json`). */
+export const ULT_BODY = { spinFrom: 0.62, spinTo: 1.24, hit: 1.45, recoilOut: 2.25, end: 3.0 } as const;
+
+/**
+ * Vạn Kiếm Quy Tông: pha 2 xoay trọn một vòng khi đang nổi (tay dang rộng), kết thúc đúng lúc dừng ở khung khựng; pha 4 bật lùi nhanh tại nhát giáng rồi trôi về;
+ * thân nâng thêm một nhịp nảy ở nhát giáng. Không đổi vị trí thật (server không biết): chỉ lệch hình trong `inner`.
+ */
+export function ultBody(u: number, o = ULT_BODY): BodyOffset {
+  const spin = smooth((u - o.spinFrom) / (o.spinTo - o.spinFrom)) * Math.PI * 2;
+  let fwd = 0;
+  let lift = 0;
+  if (u >= o.hit) {
+    const kIn = smooth((u - o.hit) / 0.1); // vọt lùi trong 0,1 s
+    const kOut = smooth((u - o.hit - 0.1) / (o.recoilOut - o.hit - 0.1)); // rồi trôi về
+    const k = kIn * (1 - kOut);
+    fwd = -0.55 * k;
+    lift = 0.12 * k;
+  }
+  return { spin, fwd, lift };
+}
+
+/** Phi kiếm: thân ngả nhẹ về sau lúc kiếm rời tay (phản lực), hồi lại sau mốc trúng. */
+export function castBody(u: number, hit = 0.46): BodyOffset {
+  const k = smooth((u - (hit - 0.08)) / 0.08) * (1 - smooth((u - hit - 0.05) / 0.45));
+  return { spin: 0, fwd: -0.12 * k, lift: 0 };
+}
+
+/** Khinh công: góc nghiêng thân tiến tới (rad) theo tỉ lệ tốc độ chạy [0, 1]; bước lướt nảy nhẹ (m). */
+export const RUN_LEAN = 0.3;
+export function runBody(speed01: number, phase: number): { lean: number; lift: number } {
+  const s = clamp01(speed01);
+  return { lean: RUN_LEAN * s, lift: s * (0.05 + 0.03 * Math.sin(phase * Math.PI * 4)) };
+}
+
+/** Clip có lớp thân: tên clip trong thư viện → hàm theo giây clip. */
+export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset; end: number }>> = {
+  pose_kt_ult: { fn: (u) => ultBody(u), end: ULT_BODY.end },
+  pose_kt_cast_phi_kiem: { fn: (u) => castBody(u), end: 1.0 },
+};

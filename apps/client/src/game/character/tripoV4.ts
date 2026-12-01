@@ -17,6 +17,7 @@ import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { OverlapSecondary } from './overlap';
+import { BODY_CLIPS, type BodyOffset, runBody } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
@@ -313,6 +314,10 @@ class TripoV4Player extends SkinnedPlayer {
   private flight: { plan: FlightPlan; u: number; rate: number; hand: THREE.Vector3 | null; sheath: THREE.Vector3; offset: THREE.Matrix4 | null } | null = null;
   private flightPose: SwordPose = { pos: new THREE.Vector3(), tip: new THREE.Vector3(), edge: new THREE.Vector3() };
   private flightM = new THREE.Matrix4();
+  /** Lớp thân bằng code (xoay/bật lùi/nâng, `ktBody.ts`) của clip đang phát và độ nghiêng khinh công đã làm mượt. */
+  private body: { fn: (u: number) => BodyOffset; u: number; rate: number; end: number } | null = null;
+  private leanNow = 0;
+  private runPhase = 0;
   /** Tầm đích phía trước (m) của kiếm bay. */
   flightReach = 5;
   private readonly scaleK: number;
@@ -332,6 +337,8 @@ class TripoV4Player extends SkinnedPlayer {
   override playClip(name: string, rate = 1): boolean {
     const ok = super.playClip(name, rate);
     const plan = ok && this.overlap ? FLIGHTS[name.replace(/^pose_/, '')] : undefined;
+    const bc = ok && this.overlap ? BODY_CLIPS[name] : undefined;
+    this.body = bc ? { fn: bc.fn, u: 0, rate, end: bc.end } : null;
     if (plan) {
       this.engage(true);
       this.flight = { plan, u: 0, rate, hand: null, sheath: new THREE.Vector3(), offset: null };
@@ -382,9 +389,34 @@ class TripoV4Player extends SkinnedPlayer {
     if (o.apply(dt, this.root.position)) this.rigChanged();
   }
 
+  /**
+   * Lớp thân (`ktBody.ts`): xoay cả người, bật lùi, nâng thân theo clip chiêu; khinh công nghiêng tiến + nảy nhẹ khi chạy. Chỉ lệch hình trong `inner`
+   * (x/z/rotation.y của `inner` được `SkinnedCharacter.update` dựng lại mỗi khung nên cộng thẳng là đủ; rotation.x/position.y của người hai chân thì tự quản).
+   */
+  private applyBody(dt: number, a: AnimState): void {
+    if (!this.overlap || a.dead || this.lodLevel !== 0) return;
+    const k = 1 / this.scaleK;
+    let o: BodyOffset = { spin: 0, fwd: 0, lift: 0 };
+    const b = this.body;
+    if (b) {
+      b.u += dt * b.rate;
+      if (b.u >= b.end) this.body = null;
+      else o = b.fn(b.u);
+    }
+    const running = this.state === 'run' && !b ? Math.min(1, a.speed / 5) : 0;
+    this.runPhase += dt * a.speed * 0.35;
+    const r = runBody(running, this.runPhase);
+    this.leanNow += (r.lean - this.leanNow) * Math.min(1, dt * 8);
+    this.inner.rotation.x = this.leanNow;
+    this.inner.rotation.y += o.spin;
+    this.inner.position.z += o.fwd * k;
+    this.inner.position.y = (o.lift + (running > 0 ? r.lift : 0)) * k;
+  }
+
   override update(dt: number, a: AnimState): void {
     this.stepFlight(dt);
     super.update(dt, a);
+    this.applyBody(dt, a);
     const want = this.swordDrawn;
     if (want === this.curled) return;
     this.curled = want;
