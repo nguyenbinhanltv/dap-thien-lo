@@ -2,10 +2,13 @@ import * as THREE from 'three/webgpu';
 import { type KiemFx } from '../../render/vfx/kiemFx';
 
 /**
- * Kịch bản VFX từng chiêu Kiếm tu, port 1–1 từ `castSkill` của demo Gemini (`lac-kiem-quyet-gemini.html`). Chỉ là hình: sát thương, hồi chiêu, tài nguyên
- * (Kiếm Ý/Kiếm Ấn) do server/mô phỏng quyết định; `setTimeout` của demo → `fx.after`; `damageEnemy/addKiemY` bỏ.
+ * Kịch bản VFX từng chiêu Kiếm tu, port từ `castSkill` của demo "Donghua Cinematic VFX" (`lac-kiem-quyet-v3-thuymac.html`, theme THỦY MẶC `isInk`:
+ * mực `#262A29`, bạc xám `#647470`, lõi kim tuyến `#B6A15A`). Chỉ là hình: sát thương, hồi chiêu, tài nguyên (Kiếm Ý/Kiếm Ấn) do server/mô phỏng quyết định;
+ * `scheduleSkill` của demo → `fx.after`; `damageEnemy/addKiemY/audioFX` bỏ (game có SFX riêng qua timeline). Không port: sân khấu, trời xoáy, cột sáng khối, đá bay,
+ * nhân vật/kẻ địch của demo.
  *
- * Hệ tọa độ demo: người ra chiêu bên -x, mục tiêu bên +x (tiến = +x, ngang = z). Ở game quy về hướng nhắm: `off(base, dx, dy, dz)` = tiến dx, cao dy, ngang dz.
+ * MỖI CHIÊU MỘT HÀM (`KiemScript`), đăng ký ở `KIEM_SCRIPTS`: thay/thêm chiêu = sửa hoặc đăng ký một hàm, không đụng engine.
+ * Hệ tọa độ demo (tiến +x, ngang z) quy về hướng nhắm: `off(base, dx, dy, dz)` = tiến dx, cao dy, ngang dz.
  */
 export type KiemKey =
   | 'basic'
@@ -55,17 +58,22 @@ export interface KiemCtx {
   tz: number;
   /** Số tầng Kiếm Ấn đang có trên mục tiêu (từ trạng thái, 0 nếu không biết): Phi Kiếm Truy Hồn bắn thêm kiếm theo số tầng. */
   marks?: number;
+  /** Số Kiếm Ý đang có (từ trạng thái, 0 nếu không biết): Vạn Kiếm Quy Tông bắn thêm dòng hội tụ. */
+  kiemY?: number;
+  /** Nhịp đánh thường (0,1,2) nếu biết; không thì engine tự đếm. */
+  combo?: number;
 }
 
 /**
  * Trễ HIỂN THỊ số sát thương (giây replay) sau mốc `hitAt` của mô phỏng, để số và cái chết khớp lúc kiếm chạm thật (quyết định 01/12: chỉ trễ ở replay client,
- * KHÔNG đổi `hitAt`/mô phỏng). Giá trị = thời điểm va chạm của kịch bản trừ `hitAt` của chiêu (`methods.json`): Vạn Kiếm cự kiếm 2,15 s − 0,5 s...
+ * KHÔNG đổi `hitAt`/mô phỏng). Giá trị = thời điểm va chạm của kịch bản trừ `hitAt` của chiêu (`methods.json`).
  */
 export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
-  skl_van_kiem_quy_tong: 1.65,
-  skl_thien_kiem_vu: 0.4,
-  skl_kiem_khi_tram: 0.28,
-  skl_phi_kiem_truy_hon: 0.4,
+  skl_van_kiem_quy_tong: 1.2,
+  skl_thien_kiem_vu: 0.2,
+  skl_kiem_khi_tram: 0.1,
+  skl_phi_kiem_truy_hon: 0.32,
+  skl_kiem_anh_bo: 0.3,
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -87,161 +95,263 @@ function frame(c: KiemCtx) {
   /** Điểm = gốc + tiến dx + cao dy + ngang dz (hệ demo). */
   const off = (b: THREE.Vector3, dx: number, dy: number, dz: number) => b.clone().add(V(fx * dx + lx * dz, dy, fz * dx + lz * dz));
   const yaw = Math.atan2(fx, fz);
-  return { ox, oy, oz, fx, fz, lx, lz, len, o, t, off, yaw };
+  return { ox, oy, oz, fx, fz, lx, lz, len, o, t, off, yaw, ang: Math.atan2(fz, fx) };
 }
 
-/** Phát chiêu `key` (chỉ các chiêu đã port; chiêu khác không làm gì). */
-export function castKiem(fx: KiemFx, key: KiemKey, c: KiemCtx): void {
-  const F = frame(c);
+/** Bộ đổi tọa độ theo hướng nhắm (xem `frame`). */
+export type KiemFrame = ReturnType<typeof frame>;
+/** Một kịch bản chiêu: mỗi chiêu MỘT hàm; thay/thêm chiêu = sửa/đăng ký trong `KIEM_SCRIPTS`, không đụng engine. */
+export type KiemScript = (fx: KiemFx, c: KiemCtx, F: KiemFrame) => void;
+
+/** Đánh thường, combo 3 nhịp: hai nhát chém chéo ngược chiều + vệt cắt không khí; nhịp ba: gió xoáy + một thanh kiếm lao tới. Nhát chém rõ, lõi kim tuyến. */
+const basic: KiemScript = (fx, c, F) => {
   const { o, t, off, yaw } = F;
-  const R = () => fx.rand();
-  fx.floorY = c.ty;
-  const toT = (k: number) => o().lerp(t(), k);
-  switch (key) {
-    case 'basic': {
-      // Song Cung Kiếm: hai nhát trăng khuyết nối nhau.
-      fx.slash(F.ox, F.oy + 1.15, F.oz, yaw, 5.4, 2.0, { tiltX: 0.22, dur: 0.3 });
-      fx.after(0.07, () => fx.slash(F.ox, F.oy + 1.15, F.oz, yaw + 0.2, 4.8, 1.8, { tiltX: -0.25, secondary: true, dur: 0.28 }));
-      break;
-    }
-    case 'kiem_khi_tram': {
-      fx.array(F.ox, F.oy, F.oz, 2.2, 0.85);
-      fx.after(0.16, () => {
-        const end = off(o(1.2), 10.6, 0, 0);
-        fx.spiral(o(1.2), end, 1.1, 2.0, 0.55, 0.24, false, 0);
-        fx.spiral(o(1.2), end, 1.1, 2.0, 0.55, 0.2, true, Math.PI);
-        // sóng trăng khuyết lao tới (demo: một lưới trượt; ở đây chuỗi nhát instanced dọc đường)
-        for (let i = 0; i < 6; i++) {
-          const k = i / 5;
-          const p = o(1.2).lerp(end, 1 - Math.pow(1 - k, 2));
-          fx.after(k * 0.4, () => fx.slash(p.x, p.y, p.z, yaw, 2.6, 2.1, { inner: 0.42, dur: 0.22, sweep: 0 }));
-        }
-        fx.after(0.24, () => fx.ring(c.tx, c.ty, c.tz, 3.4, 0.55));
-      });
-      break;
-    }
-    case 'phi_kiem_truy_hon': {
-      const p0 = o(1.7);
-      const p1 = off(toT(0.32), 0, 4.2, -4.2);
-      const p2 = off(toT(0.72), 0, 2.6, 3.8);
-      const p3 = t(0.35);
-      fx.sword(p0, p1, p2, p3, { delay: 0.12, flightDur: 0.58, holdDur: 0.8, scale: 1.5, secondary: true, ribbon: 0.36, ring: 3.0, sparks: 24 });
-      const n = Math.min(3, c.marks ?? 0);
-      for (let i = 0; i < n; i++) {
-        const side = i % 2 === 0 ? 1 : -1;
-        const c1 = off(toT(0.35), 0, 3 + i * 0.9, side * (3.6 + i));
-        const c2 = off(toT(0.75), 0, 1.8, -side * 2.8);
-        fx.sword(p0, c1, c2, t(0.4), { delay: 0.22 + i * 0.12, flightDur: 0.52, holdDur: 0.5, scale: 1.1, ribbon: 0.24, ring: 1.6 });
-      }
-      break;
-    }
-    case 'kiem_anh_bo': {
-      const stop = off(t(), -1.5, 0, 0);
-      // dải lụa bám người đang lướt + 5 kiếm bóng dọc đường S
-      fx.follow(c.actor, 1.2, 0.55, 0.42, false, 0.55);
-      for (let i = 0; i < 5; i++) {
-        const k = i / 4;
-        const pos = V(F.ox + (stop.x - F.ox) * k, F.oy + 1.15, F.oz + (stop.z - F.oz) * k);
-        const side = Math.sin(k * Math.PI * 2) * 1.4;
-        pos.x += F.lx * side;
-        pos.z += F.lz * side;
-        fx.sword(pos, pos, pos, pos, { flightDur: 0.001, holdDur: 0.6 + k * 0.15, scale: 1.35, ghost: { yaw, pitch: 0.32, roll: 0.22 } });
-      }
-      fx.after(0.2, () => {
-        for (const tilt of [0.62, -0.62]) fx.plane(0, c.tx, c.ty + 1.3, c.tz, 5.0, 0.48, 0.34, { rotZ: tilt, billboard: true, mode: 1 });
-        fx.ring(c.tx, c.ty, c.tz, 2.8, 0.45);
-      });
-      break;
-    }
-    case 'thien_kiem_vu': {
-      // lốc xoáy kiếm: trận đồ trên đất, phễu xoắn từ trời, 64 phi kiếm rơi xoáy
-      fx.array(c.tx, c.ty, c.tz, 6.0, 2.0);
-      const sky = t(12.5);
-      fx.spiral(sky, t(0.2), 4.2, 2.5, 1.35, 0.34, false, 0);
-      fx.spiral(sky, t(0.2), 4.2, 2.5, 1.35, 0.3, true, Math.PI);
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * Math.PI * 6 + R() * 0.5;
-        const r = 0.8 + Math.sqrt(R()) * 5.2;
-        const tx = c.tx + Math.cos(a) * r;
-        const tz = c.tz + Math.sin(a) * r;
-        const p0 = V(c.tx + Math.cos(a - 1.4) * (r + 1.8), c.ty + 11.5 + R() * 3.5, c.tz + Math.sin(a - 1.4) * (r + 1.8));
-        const p1 = V(c.tx + Math.cos(a - 0.7) * (r + 0.8), c.ty + 7.2, c.tz + Math.sin(a - 0.7) * (r + 0.8));
-        fx.sword(p0, p1, V(tx, c.ty + 3.2, tz), V(tx, c.ty + 0.1, tz), { delay: 0.08 + (i / 64) * 0.65, flightDur: 0.38, holdDur: 0.4, scale: 0.72, ribbon: i % 8 === 0 ? 0.2 : 0, ring: 1.2, ringP: 0.35 });
-      }
-      break;
-    }
-    case 'van_kiem_quy_tong': {
-      // Khai Trận → Kiếm Hà Du Long → Vạn Kiếm Triều Bái → Cự Kiếm Giáng Lâm
-      fx.array(F.ox, F.oy, F.oz, 3.8, 4.6);
-      fx.array(c.tx, c.ty, c.tz, 6.4, 5.2, true);
-      fx.spiral(o(0.2), o(11.5), 2.4, 2.5, 1.35, 0.35, false, 0);
-      fx.spiral(o(0.2), o(11.5), 2.4, 2.5, 1.35, 0.35, true, Math.PI);
-      fx.after(0.36, () => {
-        const org = o(1.2);
-        // 48 kiếm vòng lễ (bán kính 5,4–6,8)
-        for (let i = 0; i < 48; i++) {
-          const a = (i / 48) * Math.PI * 2;
-          const r = 5.4 + (i % 2) * 1.4;
-          const tx = c.tx + Math.cos(a) * r;
-          const tz = c.tz + Math.sin(a) * r;
-          const halo = V(c.tx + Math.cos(a) * 3.8, c.ty + 12.8 + (i % 3) * 1.1, c.tz + Math.sin(a) * 3.8);
-          const c1 = halo.clone().add(V(Math.cos(a + 0.6) * 2.5, -2.5, Math.sin(a + 0.6) * 2.5));
-          const c2 = V(tx + Math.cos(a) * 1.2, c.ty + 4.0, tz + Math.sin(a) * 1.2);
-          fx.sword(halo, c1, c2, V(tx, c.ty + 0.32, tz), {
-            dragon: { ox: org.x, oy: org.y, oz: org.z, angle: a, rad: 2.2 },
-            appearTime: 0.04 + (i / 48) * 0.35,
-            delay: 0.95 + (i / 48) * 0.45,
-            flightDur: 0.38,
-            holdDur: 2.2,
-            scale: 1.15,
-            secondary: i % 2 === 0,
-            ribbon: i % 4 === 0 ? 0.24 : 0,
-          });
-        }
-        // 230 kiếm mưa hình nón
-        for (let i = 0; i < 230; i++) {
-          const a = R() * Math.PI * 2;
-          const r = Math.sqrt(R()) * 4.8;
-          const tx = c.tx + Math.cos(a) * r;
-          const tz = c.tz + Math.sin(a) * r;
-          const hr = 1.2 + R() * 5.2;
-          const halo = V(c.tx + Math.cos(a) * hr, c.ty + 10.2 + R() * 6.2, c.tz + Math.sin(a) * hr);
-          const c1 = halo.clone().lerp(V(tx, c.ty + 5.5, tz), 0.45).add(V(Math.sin(a) * 1.8, 0.8, Math.cos(a) * 1.8));
-          fx.sword(halo, c1, V(tx, c.ty + 3.0, tz), V(tx, c.ty + 0.14, tz), {
-            dragon: { ox: org.x, oy: org.y - 0.2, oz: org.z, angle: a, rad: 1.6 + R() * 1.5 },
-            appearTime: 0.06 + R() * 0.45,
-            delay: 0.95 + (i / 230) * 0.85,
-            flightDur: 0.34 + R() * 0.1,
-            holdDur: 1.25,
-            scale: 0.78 + R() * 0.35,
-            ribbon: i % 24 === 0 ? 0.2 : 0,
-            ring: 1.15,
-            ringP: 0.18,
-          });
-        }
-        // Cự Kiếm giáng lâm, hai dải xoắn quấn thân
-        fx.after(1.35, () => {
-          fx.spiral(t(22), t(0.2), 2.4, 3.0, 1.25, 0.46, false, 0);
-          fx.spiral(t(22), t(0.2), 2.4, 3.0, 1.25, 0.46, true, Math.PI);
-          fx.giant(c.tx, c.ty, c.tz, {
-            scale: 6.5,
-            fromY: c.ty + 22,
-            toY: c.ty + 3,
-            dur: 2.2,
-            fallFrac: 0.2,
-            beam: true,
-            secondary: true,
-            onHit: () => {
-              fx.ring(c.tx, c.ty, c.tz, 8.2, 1.0);
-              fx.ring(c.tx, c.ty, c.tz, 5.0, 0.72);
-              fx.burst(c.tx, c.ty, c.tz, 64, 11.5, 1.55);
-            },
-          });
-        });
-      });
-      break;
-    }
-    default:
-      break;
+  const step = (c.combo ?? fx.comboStep++) % 3;
+  const start = off(o(1.15), 1.4, 0, 0);
+  if (step < 2) {
+    const sign = step === 0 ? 1 : -1;
+    fx.slash(start.x, start.y, start.z, yaw, 5.6, 2.1, { tiltZ: 0.35 * sign, dur: 0.28, secondary: step === 1 });
+    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.55 * sign, 4.2, 0.3, step === 1);
+  } else {
+    // gió xoáy hai dải + kiếm lao
+    const end = off(o(1.0), 6.5, 0, 0);
+    fx.spiral(o(1.0), end, 0.6, 2, 0.32, 0.22, true, 0);
+    fx.spiral(o(1.0), end, 0.6, 2, 0.32, 0.22, false, Math.PI);
+    const a = o(1.25);
+    const b = t(1.25);
+    fx.sword(a, a.clone().lerp(b, 0.5).setY(c.ty + 1.3), b, b, { flightDur: 0.18, holdDur: 0.08, scale: 1.4, ribbon: 0.28 });
   }
+  fx.after(0.12, () => fx.hitFlare(c.tx, c.ty + 1.3, c.tz, step === 2 ? 2.0 : 1.6));
+};
+
+/** Kiếm Khí Trảm: dồn lực (trận đồ nhỏ co lại) → sóng kiếm khí lao tới kèm hai dải mực hai bên, rạn đất dọc đường, chớp va chạm. */
+const kiem_khi_tram: KiemScript = (fx, c, F) => {
+  const { o, off, yaw, lx, lz, ang } = F;
+  fx.array(F.ox, F.oy, F.oz, 2.4, 0.5);
+  fx.after(0.24, () => {
+    const start = o(1.25);
+    const end = off(V(c.tx, c.ty + 1.25, c.tz), 1.8, 0, 0);
+    end.y = c.ty + 1.25;
+    fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.04, scale: 1.35, secondary: true });
+    // sóng trăng khuyết chạy theo đường (nhiều nhát nối nhau)
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const p = start.clone().lerp(end, 1 - Math.pow(1 - k, 2));
+      fx.after(k * 0.3, () => fx.slash(p.x, p.y, p.z, yaw, 2.6, 2.1, { inner: 0.42, dur: 0.22, sweep: 0 }));
+    }
+    for (let g = 1; g <= 3; g++) {
+      const gp = start.clone().lerp(end, g / 3.4);
+      fx.after(g * 0.065, () => fx.crack(gp.x, c.ty, gp.z, 3.2, ang, 1.4));
+    }
+    // hai dải mực song song bám sóng
+    const rL = fx.ribbonNew(start, 0.24, false);
+    const rR = fx.ribbonNew(start, 0.24, true);
+    const pos = new THREE.Vector3();
+    fx.ticker('kkt_rib', 0.32, (_dt, _age, p) => {
+      const e = 1 - Math.pow(1 - p, 3);
+      pos.lerpVectors(start, end, e);
+      fx.ribbonPush(rL, V(pos.x + lx * 1.55, pos.y, pos.z + lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
+      fx.ribbonPush(rR, V(pos.x - lx * 1.55, pos.y, pos.z - lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
+      return true;
+    }, () => {
+      fx.ribbonFree(rL);
+      fx.ribbonFree(rR);
+    });
+    fx.after(0.14, () => {
+      fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.2);
+      fx.ring(c.tx, c.ty, c.tz, 3.2, 0.5);
+    });
+  });
+};
+
+/** Phi Kiếm Truy Hồn: khóa mục tiêu, kiếm bay đường chữ S qua hai cổng vòng, chạm → lotus ấn + kiếm bay về (boomerang); mỗi Kiếm Ấn thêm một thanh. */
+const phi_kiem_truy_hon: KiemScript = (fx, c, F) => {
+  const { o, t, off } = F;
+  fx.ring(c.tx, c.ty, c.tz, 2.4, 0.52);
+  const p0 = o(1.5);
+  const p1 = off(o().lerp(t(), 0.35), 0, 3.4, 4.2);
+  const p2 = off(o().lerp(t(), 0.72), 0, 2.6, -3.6);
+  const p3 = t(1.2);
+  [p1, p2].forEach((gp, idx) => fx.after(0.18 + idx * 0.14, () => fx.ring(gp.x, c.ty, gp.z, 1.8, 0.35)));
+  fx.after(0.24, () => {
+    fx.sword(p0, p1, p2, p3, { flightDur: 0.38, holdDur: 0.12, scale: 1.55, ribbon: 0.34 });
+    fx.after(0.38, () => {
+      fx.hitFlare(p3.x, p3.y, p3.z, 2.1);
+      fx.array(c.tx, c.ty, c.tz, 3.2, 0.75, true);
+      fx.sword(p3, off(p2, 0, 0, -6.2), p1, p0, { flightDur: 0.36, holdDur: 0.02, scale: 1.15, secondary: true, ribbon: 0.2 });
+    });
+    const seals = Math.min(3, c.marks ?? 0);
+    for (let k = 0; k < seals; k++) {
+      const sign = k % 2 === 0 ? 1 : -1;
+      fx.sword(p0, off(p1, 0, 0, sign * (2.2 + k)), off(p2, 0, 0, -sign * 2.5), p3, { delay: 0.08 * (k + 1), flightDur: 0.34, holdDur: 0.15, scale: 1.05, secondary: true, ribbon: 0.18 });
+    }
+  });
+};
+
+/** Kiếm Ảnh Bộ: lướt S-curve, dải mực lớn bám người, năm kiếm bóng dọc đường nối tia chớp, rồi chém chữ X và chớp va chạm. */
+const kiem_anh_bo: KiemScript = (fx, c, F) => {
+  const { o, t, off, yaw, lx, lz } = F;
+  const stop = off(t(), -2.1, 0, 0);
+  fx.follow(c.actor, 1.2, 0.7, 0.55, false, 0.6);
+  const nodes: THREE.Vector3[] = [];
+  for (let i = 0; i < 5; i++) {
+    const frac = i / 4;
+    const n = V(F.ox + (stop.x - F.ox) * frac, F.oy + 1.5, F.oz + (stop.z - F.oz) * frac);
+    const side = Math.sin(frac * Math.PI) * 1.6;
+    n.x += lx * side;
+    n.z += lz * side;
+    nodes.push(n);
+    fx.after(frac * 0.16, () => {
+      fx.sword(n, n, n, n, { flightDur: 0.01, holdDur: 0.28, scale: 1.15, ghost: { yaw, pitch: 0.3, roll: 0.2 } });
+      const prev = nodes[i - 1];
+      if (prev) fx.line(prev.x, prev.y, prev.z, n.x, n.y, n.z, 0.14, 0.34, true);
+    });
+  }
+  fx.after(0.24, () => {
+    for (let i = 1; i < nodes.length; i++) fx.line(nodes[i - 1]!.x, nodes[i - 1]!.y + 0.1, nodes[i - 1]!.z, nodes[i]!.x, nodes[i]!.y + 0.1, nodes[i]!.z, 0.16, 0.24, false);
+    fx.slash(stop.x, F.oy + 1.15, stop.z, yaw, 4.4, 2.3, { tiltX: 0.55, tiltZ: 0.35, dur: 0.3 });
+    for (let k = 0; k < 4; k++) fx.airCut(c.tx, c.ty + 1.35, c.tz, (k / 4) * Math.PI + 0.3, 4.6, 0.42, k % 2 === 1);
+    fx.after(0.28, () => {
+      fx.hitFlare(c.tx, c.ty + 1.35, c.tz, 2.4);
+      fx.ring(c.tx, c.ty, c.tz, 2.8, 0.45);
+    });
+  });
+  void o;
+};
+
+/** Thiên Kiếm Vũ: cổng trời + ấn sen mở trên đất, 46 phi kiếm rơi dốc, ấn sen/vòng trúng đất, hố mực loang. */
+const thien_kiem_vu: KiemScript = (fx, c, F) => {
+  const R = () => fx.rand();
+  const { t } = F;
+  const rad = 6.4;
+  fx.array(c.tx, c.ty + 12.5, c.tz, rad * 0.95, 1.85);
+  fx.array(c.tx, c.ty, c.tz, rad, 1.7, true);
+  const count = 46;
+  for (let i = 0; i < count; i++) {
+    const a = R() * Math.PI * 2;
+    const r = Math.sqrt(R()) * rad;
+    const tx = c.tx + Math.cos(a) * r;
+    const tz = c.tz + Math.sin(a) * r;
+    const sPos = V(tx + (R() - 0.5) * 2.5, c.ty + 12.5, tz + (R() - 0.5) * 2.5);
+    const ePos = V(tx, c.ty + 0.3, tz);
+    fx.sword(sPos, sPos.clone().lerp(ePos, 0.4), sPos.clone().lerp(ePos, 0.7), ePos, {
+      delay: 0.16 + (i / count) * 0.9,
+      flightDur: 0.28,
+      holdDur: 0.55,
+      scale: 0.95,
+      secondary: i % 3 === 0,
+      ribbon: i % 5 === 0 ? 0.2 : 0,
+      ring: 1.3,
+      ringP: 0.25,
+    });
+  }
+  fx.after(0.55, () => {
+    fx.ring(c.tx, c.ty, c.tz, 4.2, 0.8);
+    fx.crater(c.tx, c.ty, c.tz, 2.8, 1.8);
+  });
+  void t;
+};
+
+/** Vạn Kiếm Quy Tông: vương miện + ấn sen hai đầu, dòng Kiếm Ý hội tụ lên trời, 48 kiếm vòng lễ + 110 kiếm bay xoắn, vòng chỉ vàng, sấm, cự kiếm giáng + vòng xung kích, hố mực, rạn tỏa. */
+const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
+  const R = () => fx.rand();
+  const { o, t } = F;
+  const org = o(1.2);
+  fx.array(F.ox, F.oy + 2.4, F.oz, 2.6, 1.45); // vương miện trên đầu
+  fx.array(F.ox, F.oy, F.oz, 4.2, 1.6);
+  fx.array(c.tx, c.ty, c.tz, 10.2, 2.8, true);
+  const streams = Math.max(3, Math.min(5, c.kiemY ?? 0));
+  for (let k = 0; k < streams; k++) fx.spiral(o(1.5), t(15.5), 1.2, 4.2, 0.85 * 1.5, 0.28, k % 2 === 1, (k / 5) * Math.PI * 2);
+  const outer = 48;
+  for (let i = 0; i < outer; i++) {
+    const ang = (i / outer) * Math.PI * 2;
+    const rx = c.tx + Math.cos(ang) * 9.6;
+    const rz = c.tz + Math.sin(ang) * 9.6;
+    const pStart = V(F.ox - 1 + Math.cos(ang) * 3.5, F.oy + 4 + (i % 4) * 1.4, F.oz + Math.sin(ang) * 3.5);
+    const pMid = V(rx * 0.6 + F.ox * 0.4, c.ty + 12.5, rz * 0.6 + F.oz * 0.4);
+    const pEnd = V(rx, c.ty + 0.35, rz);
+    fx.sword(pStart, pMid, pEnd.clone().setY(c.ty + 5.5), pEnd, {
+      delay: 0.35 + (i / outer) * 0.72,
+      flightDur: 0.42,
+      holdDur: 1.5,
+      scale: 1.18,
+      secondary: i % 3 === 0,
+      ribbon: i % 6 === 0 ? 0.24 : 0,
+      ring: 1.5,
+      ringP: 0.2,
+    });
+  }
+  const inner = 110;
+  for (let i = 0; i < inner; i++) {
+    const a = R() * Math.PI * 2;
+    const r = Math.sqrt(R()) * 7.8;
+    const tx = c.tx + Math.cos(a) * r;
+    const tz = c.tz + Math.sin(a) * r;
+    const pStart = V(F.ox - 1.5 + (R() - 0.5) * 5, F.oy + 3 + R() * 6, F.oz + (R() - 0.5) * 6);
+    const pEnd = V(tx, c.ty + 0.35, tz);
+    fx.sword(pStart, pStart.clone().lerp(pEnd, 0.45).setY(c.ty + 13 + R() * 4), pEnd.clone().setY(c.ty + 6.5), pEnd, {
+      dragon: { ox: org.x, oy: org.y, oz: org.z, angle: a, rad: 1.6 + R() * 1.5 },
+      appearTime: 0.06 + R() * 0.3,
+      delay: 0.48 + (i / inner) * 0.85,
+      flightDur: 0.38,
+      holdDur: 1.25,
+      scale: 0.92 + R() * 0.35,
+      secondary: i % 4 === 0,
+      ring: 1.3,
+      ringP: 0.1,
+    });
+  }
+  fx.after(1.22, () => {
+    for (let k = 0; k < 12; k++) {
+      const ca = (k / 12) * Math.PI * 2;
+      fx.line(c.tx + Math.cos(ca) * 9.6, c.ty + 0.85, c.tz + Math.sin(ca) * 9.6, c.tx, c.ty + 1.2, c.tz, 0.2, 0.38, k % 2 === 0);
+    }
+    for (let k = 0; k < 4; k++) {
+      const ta = (k / 4) * Math.PI * 2 + 0.4;
+      fx.after(k * 0.08, () => {
+        const x = c.tx + Math.cos(ta) * 4.2;
+        const z = c.tz + Math.sin(ta) * 4.2;
+        fx.line(x, c.ty + 22, z, x, c.ty, z, 0.5, 0.42, k % 2 === 1);
+      });
+    }
+    fx.spiral(t(22), t(0.5), 3.6, 3.0, 0.72, 0.46, false, 0);
+    fx.spiral(t(22), t(0.5), 3.6, 3.0, 0.72, 0.46, true, Math.PI);
+    fx.giant(c.tx, c.ty, c.tz, {
+      scale: 6.5,
+      fromY: c.ty + 22,
+      toY: c.ty + 3.2,
+      dur: 2.25,
+      fallFrac: 0.2,
+      beam: true,
+      secondary: true,
+      onHit: () => {
+        fx.ring(c.tx, c.ty, c.tz, 12.5, 0.85);
+        fx.ring(c.tx, c.ty, c.tz, 13.5, 0.55);
+        fx.crater(c.tx, c.ty, c.tz, 10.5, 3.5);
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          fx.crack(c.tx + Math.cos(a) * 5.4, c.ty, c.tz + Math.sin(a) * 5.4, 6.0, a, 2.2);
+        }
+        fx.burst(c.tx, c.ty, c.tz, 56, 7.5, 1.4);
+      },
+    });
+  });
+};
+
+/** Bảng kịch bản theo khóa chiêu (chiêu chưa có = không làm gì). Đổi bản chiêu: thay hàm tương ứng ở đây. */
+export const KIEM_SCRIPTS: Partial<Record<KiemKey, KiemScript>> = {
+  basic,
+  kiem_khi_tram,
+  phi_kiem_truy_hon,
+  kiem_anh_bo,
+  thien_kiem_vu,
+  van_kiem_quy_tong,
+};
+
+/** Phát chiêu `key`. */
+export function castKiem(fx: KiemFx, key: KiemKey, c: KiemCtx): void {
+  const script = KIEM_SCRIPTS[key];
+  if (!script) return;
+  fx.floorY = c.ty;
+  script(fx, c, frame(c));
 }

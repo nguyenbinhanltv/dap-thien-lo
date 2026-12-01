@@ -28,7 +28,7 @@ import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { vnoise, type N } from './common';
-import { jianGeometry } from './jian';
+import { jianGeometry, jianMaterial } from './jian';
 
 /**
  * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
@@ -41,12 +41,15 @@ import { jianGeometry } from './jian';
  * dùng lại. Dải lụa gộp CẢ 44 dải vào một lưới động. Kịch bản từng chiêu ở `game/fx/kiemSkills.ts`.
  */
 
-// ---------- màu Tiên Đạo ----------
-export const KIEM_PRIMARY = 0x00f0ff;
-export const KIEM_SECONDARY = 0xffd166;
-export const KIEM_INK = 0x0a3f5e;
+// ---------- màu Thủy Mặc (theme `isInk` của demo v3) ----------
+/** Mực đậm (thân kiếm, nét cọ), bạc xám (sống/viền), kim tuyến nhạt (lõi), mực đen viền. */
+export const KIEM_PRIMARY = 0x262a29;
+export const KIEM_SECONDARY = 0x647470;
+export const KIEM_CORE = 0xb6a15a;
+export const KIEM_INK = 0x101413;
 const uP = uniform(new THREE.Color(KIEM_PRIMARY));
 const uS = uniform(new THREE.Color(KIEM_SECONDARY));
+const uCore = uniform(new THREE.Color(KIEM_CORE));
 const uInkC = uniform(new THREE.Color(KIEM_INK));
 const HDR = float(Math.min(FX_MAX_HDR, 2));
 
@@ -66,10 +69,12 @@ export const KF = {
 } as const;
 const SW_TOTAL = KF.swords + KF.deco;
 /** Hệ số cỡ phi kiếm/dải lụa so với demo: camera game xa hơn nên phóng ~1,35 để đọc được hình jian ở thumbnail. */
-const KIEM_SIZE = 1.35;
+const KIEM_SIZE = 1.9;
+/** Lưỡi dày hơn demo (mực đậm trên nền giấy sáng, camera xa: kiếm mảnh thành vạch): nhân bề ngang/dày. */
+const KIEM_WIDTH = 1.8;
 
 const instAttr = (cap: number, n = 4) => new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n);
-const SW_A = instAttr(SW_TOTAL); // x = màu phụ, y = độ sáng/độ trong, z = ghost (kiếm bóng mờ), w seed
+const SW_A = instAttr(SW_TOTAL); // w = ngưỡng materialize (0 ẩn … ≥1,2 hiện đủ); x/y/z dành riêng
 const TR_A = instAttr(KF.swords); // x = độ trong
 const RG_A = instAttr(KF.rings); // x = tiến độ, y = seed
 const AR_A = instAttr(KF.arrays); // x = độ trong, y = seed, z = màu phụ
@@ -134,17 +139,8 @@ function basic(blend: THREE.Blending = THREE.NormalBlending, side: THREE.Side = 
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 
 function swordMaterial(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: true });
-  const f = instancedBufferAttribute(SW_A) as N;
-  const rim = pow(float(1).sub(abs(normalView.z)), 2);
-  const base = flagCol(f.x).mul(rim.mul(0.55).add(0.95)).add(vec3(1, 1, 1).mul(pow(rim, 3)).mul(0.35)).mul(f.y);
-  // viền mực: sống/mép lưỡi (nhìn nghiêng) ngả lam sẫm mảnh
-  const outline = smoothstep(0.78, 0.97, rim);
-  m.colorNode = min(mix(base, vec3(uInkC), outline.mul(0.8)), HDR);
-  m.opacityNode = f.z.mul(0.55).add(float(1).sub(f.z)).mul(min(f.y, 1));
-  m.name = 'fx-kiem-sword';
-  markBloom(m, 0.5 * VFX_BLOOM_K);
-  return m;
+  const f = instancedBufferAttribute(SW_A) as N; // w = ngưỡng materialize (hiện dần từ chuôi tới mũi; ≥ 1,2 là đủ)
+  return jianMaterial({ reveal: f.w, bloom: 0.2 });
 }
 
 function trailGeometry(): THREE.BufferGeometry {
@@ -158,7 +154,7 @@ function trailMaterial(): THREE.MeshBasicNodeMaterial {
   const f = instancedBufferAttribute(TR_A) as N;
   const along = max(min(positionLocal.z.negate().sub(0.2).div(2.6), 1), 0);
   const head = pow(float(1).sub(along), 1.5);
-  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), head.mul(0.5)).mul(1.1), HDR);
+  m.colorNode = min(mix(vec3(uP), vec3(uCore), head.mul(0.5)).mul(1.1), HDR);
   m.opacityNode = f.x.mul(head).mul(0.85);
   m.name = 'fx-kiem-trail';
   markBloom(m, 0.3 * VFX_BLOOM_K);
@@ -189,7 +185,7 @@ function ringMaterial(): THREE.MeshBasicNodeMaterial {
 
 function sparkMaterial(): THREE.MeshBasicNodeMaterial {
   const m = basic(THREE.NormalBlending, THREE.FrontSide);
-  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), 0.35).mul(1.2), HDR);
+  m.colorNode = min(mix(vec3(uP), vec3(uCore), 0.35).mul(1.2), HDR);
   m.opacityNode = float(0.95);
   m.name = 'fx-kiem-spark';
   markBloom(m, 0.45 * VFX_BLOOM_K);
@@ -249,7 +245,7 @@ function slashMaterial(): THREE.MeshBasicNodeMaterial {
   const inRange = step(0, arcU).mul(step(arcU, 1)).mul(step(0, radial)).mul(step(radial, 1));
   const cA = mix(vec3(uP), vec3(uS), f.w);
   const cB = mix(vec3(uS), vec3(uP), f.w);
-  const col = mix(cB, cA, radial).add(vec3(1, 1, 1).mul(core).mul(0.6));
+  const col = mix(cB, cA, radial).add(vec3(uCore).mul(core).mul(0.6));
   const ink = smoothstep(0.82, 1, radial); // viền mực ở mép ngoài
   m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.7)), HDR);
   m.opacityNode = edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(inRange);
@@ -269,8 +265,13 @@ function planeMaterial(): THREE.MeshBasicNodeMaterial {
   const ringM = smoothstep(0.7, 0.82, r).mul(float(1).sub(smoothstep(0.9, 1, r)));
   const orb = exp(r.mul(r).mul(-5));
   const kind = f.y;
-  const shape = mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind));
-  const col = mix(vec3(1, 1, 1), flagCol(f.z), step(0.5, kind).mul(0.8));
+  const k4 = step(3.5, kind);
+  const k5 = step(4.5, kind);
+  const blot = float(1).sub(smoothstep(0.35, 0.95, r.add(vnoise(p.mul(3.2)).sub(0.5).mul(0.7))));
+  const base0 = mix(mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
+  const shape = mix(base0, mix(slab, blot, k5), k4);
+  const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
+  const col = mix(mix(vec3(uCore), flagCol(f.z), colored.mul(0.9)), vec3(uInkC), k4);
   m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.7, 1, abs(p.y)).mul(step(kind, 0.5)).mul(0.5)), HDR);
   m.opacityNode = shape.mul(f.x);
   m.name = 'fx-kiem-plane';
@@ -295,7 +296,7 @@ function beamMaterial(): THREE.MeshBasicNodeMaterial {
   const f = instancedBufferAttribute(GI_A) as N;
   const ang = atan(positionLocal.z, positionLocal.x);
   const streak = smoothstep(0.2, 0.7, vnoise(vec2(ang.mul(5), positionLocal.y.mul(0.3).sub(time.mul(2))))).mul(0.5).add(0.5);
-  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), 0.3).mul(1.05), HDR);
+  m.colorNode = min(mix(vec3(uP), vec3(uCore), 0.3).mul(1.05), HDR);
   m.opacityNode = f.x.mul(streak).mul(0.8);
   m.name = 'fx-kiem-beam';
   markBloom(m, 0.25 * VFX_BLOOM_K);
@@ -319,7 +320,7 @@ function ribbonMaterial(): THREE.MeshBasicNodeMaterial {
   const cA = mix(vec3(uP), vec3(uS), swap);
   const cB = mix(vec3(uS), vec3(uP), swap);
   let col: N = mix(cA, cB, smoothstep(0.15, 0.85, st.x.add(silk.mul(0.2))));
-  col = mix(col, vec3(1, 1, 1), core.mul(0.8));
+  col = mix(col, vec3(uCore), core.mul(0.8));
   col = mix(col, vec3(uInkC), smoothstep(0.72, 1, dC).mul(0.75)); // viền mực
   m.colorNode = min(col.mul(1.15), HDR);
   m.opacityNode = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.65));
@@ -466,7 +467,7 @@ export class KiemFx {
   private spHi = 0;
   // việc tạm
   private spirals: Spiral[] = Array.from({ length: 24 }, () => ({ active: false, age: 0, dur: 1, rib: -1, s: new THREE.Vector3(), dir: new THREE.Vector3(), u: new THREE.Vector3(), v: new THREE.Vector3(), len: 1, radius: 1, turns: 1, off: 0 }));
-  private jobs: Job[] = Array.from({ length: 96 }, () => ({ active: false, kind: 0, age: 0, dur: 1, slot: 0, a: new Array<number>(14).fill(0) }));
+  private jobs: Job[] = Array.from({ length: 96 }, () => ({ active: false, kind: 0, age: 0, dur: 1, slot: 0, a: new Array<number>(18).fill(0) }));
   private later: Later[] = Array.from({ length: 128 }, () => ({ t: 0, fn: null }));
   private slotUsed = { array: new Uint8Array(KF.arrays), slash: new Uint8Array(KF.slashes), plane: new Uint8Array(KF.planes), giant: new Uint8Array(KF.giants) };
   private rnd = Math.random;
@@ -554,6 +555,34 @@ export class KiemFx {
       return;
     }
   }
+
+  /**
+   * Hiệu ứng kéo dài `dur` giây (Kiếm Đan 10 s, Phân Anh, Ngự Kiếm Trận...): `fn(dt, age, p)` gọi mỗi khung tới hết giờ hoặc tới khi trả `false`.
+   * Tối đa 16 cái cùng lúc; `key` trùng thì thay cái cũ (bật lại chiêu = làm mới, không chồng).
+   */
+  ticker(key: string, dur: number, fn: (dt: number, age: number, p: number) => boolean | void, onEnd?: () => void): void {
+    let t = this.tickers.find((x) => x.key === key);
+    if (t) t.onEnd?.();
+    else t = this.tickers.find((x) => !x.fn);
+    if (!t) return;
+    t.key = key;
+    t.dur = dur;
+    t.age = 0;
+    t.fn = fn;
+    t.onEnd = onEnd ?? null;
+  }
+  /** Dừng một ticker theo khóa (tắt thế trận). */
+  tickerStop(key: string): void {
+    const t = this.tickers.find((x) => x.key === key);
+    if (!t || !t.fn) return;
+    t.fn = null;
+    t.onEnd?.();
+    t.onEnd = null;
+  }
+  tickerActive(key: string): boolean {
+    return this.tickers.some((x) => x.key === key && x.fn);
+  }
+  private tickers: { key: string; dur: number; age: number; fn: ((dt: number, age: number, p: number) => boolean | void) | null; onEnd: (() => void) | null }[] = Array.from({ length: 16 }, () => ({ key: '', dur: 0, age: 0, fn: null, onEnd: null }));
 
   rand(): number {
     return this.rnd();
@@ -781,7 +810,7 @@ export class KiemFx {
   /**
    * Tấm phẳng tạm: kind 0 vệt cắt, 1 vành, 2 quả cầu. `mode`: 0 giữ cỡ rồi mờ, 1 cắt chéo co lại (Kiếm Ảnh Bộ), 2 khe nứt đất mờ dần, 3 vết rạn dọc nở/thu (thuấn di).
    */
-  plane(kind: number, x: number, y: number, z: number, w: number, h: number, dur: number, o: { yaw?: number; rotZ?: number; flat?: boolean; secondary?: boolean; mode?: number; billboard?: boolean } = {}): void {
+  plane(kind: number, x: number, y: number, z: number, w: number, h: number, dur: number, o: { yaw?: number; rotZ?: number; flat?: boolean; secondary?: boolean; mode?: number; billboard?: boolean; dir?: THREE.Vector3 } = {}): void {
     const slot = this.slot(this.slotUsed.plane);
     const j = slot >= 0 ? this.job(2, dur) : null;
     if (!j) {
@@ -802,6 +831,43 @@ export class KiemFx {
     a[9] = kind;
     a[10] = o.mode ?? 0;
     a[11] = o.billboard ? 1 : 0;
+    // hướng tùy ý (đường thẳng giữa hai điểm): a[12] cờ, a[13..15] vector đơn vị
+    a[12] = o.dir ? 1 : 0;
+    if (o.dir) {
+      a[13] = o.dir.x;
+      a[14] = o.dir.y;
+      a[15] = o.dir.z;
+    }
+  }
+
+  /** Đường thẳng mảnh từ A tới B (sợi kim tuyến, tia sét, lằn kiếm): tấm dài `|AB|`, rộng `w`, mờ dần trong `dur`. */
+  line(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, dur: number, secondary = false): void {
+    _d.set(bx - ax, by - ay, bz - az);
+    const len = _d.length();
+    if (len < 1e-4) return;
+    _d.multiplyScalar(1 / len);
+    this.plane(0, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, len, w, dur, { dir: _d, secondary, mode: 2 });
+  }
+
+  /** Vệt cắt không khí (lõi kim tuyến) quanh điểm, nghiêng `rotZ`, hướng về camera. */
+  airCut(x: number, y: number, z: number, rotZ: number, len: number, dur: number, secondary = false): void {
+    this.plane(0, x, y, z, len, 0.3, dur, { rotZ, billboard: true, mode: 1, secondary });
+  }
+
+  /** Chớp va chạm: quả cầu phát sáng nhỏ + vành, hướng về camera. */
+  hitFlare(x: number, y: number, z: number, scale = 1.6, dur = 0.35): void {
+    this.plane(2, x, y, z, scale * 1.6, scale * 1.6, dur, { billboard: true, mode: 2 });
+    this.plane(1, x, y, z, scale * 2.2, scale * 2.2, dur * 0.8, { billboard: true, mode: 2, secondary: true });
+  }
+
+  /** Vết rạn đất (vệt mực đen dài `len` theo góc `angle` quanh trục Y), mờ chậm trong `dur`. */
+  crack(x: number, y: number, z: number, len: number, angle: number, dur = 1.6): void {
+    this.plane(4, x, y + 0.04, z, len, 0.28, dur, { yaw: -angle, flat: true, mode: 2 });
+  }
+
+  /** Miệng hố / đốm mực loang dưới chân (radius m), mờ chậm trong `dur`. */
+  crater(x: number, y: number, z: number, radius: number, dur = 3.2): void {
+    this.plane(5, x, y + 0.03, z, radius * 2, radius * 2, dur, { flat: true, mode: 2 });
   }
 
   /** Cự kiếm rơi từ trên cao xuống (có trụ sáng). `style`: 0 rơi rồi mờ (Vạn Kiếm), 1 rơi nhanh (Hóa Hình). Trả sau `impactAt` giây gọi `onHit` một lần. */
@@ -859,6 +925,16 @@ export class KiemFx {
         fn();
       }
     }
+    for (const t of this.tickers) {
+      if (!t.fn) continue;
+      t.age += dt;
+      const keep = t.fn(dt, t.age, Math.min(1, t.age / t.dur));
+      if (keep === false || t.age >= t.dur) {
+        t.fn = null;
+        t.onEnd?.();
+        t.onEnd = null;
+      }
+    }
     this.stepSwords(dt);
     this.stepJobs(dt);
     this.stepSpirals(dt);
@@ -913,7 +989,8 @@ export class KiemFx {
           _d.set(p[9]! - _p.x, p[10]! - _p.y, p[11]! - _p.z).normalize();
         }
         if (!s.ghost && _d.lengthSq() > 1e-5) s.q.setFromUnitVectors(FWD, _d);
-        _m.compose(_p, s.q, _s.setScalar(s.scale * Math.min(1, u * 3.2)));
+        _m.compose(_p, s.q, _s.set(s.scale * KIEM_WIDTH, s.scale * KIEM_WIDTH, s.scale));
+        SW_A.array[i * 4 + 3] = Math.min(2, u * 1.6);
         this.swordInst.mesh.setMatrixAt(i, _m);
         this.trailInst.mesh.setMatrixAt(i, ZERO);
         SW_A.array[i * 4 + 1] = 1;
@@ -931,9 +1008,10 @@ export class KiemFx {
           _d.normalize();
           if (!s.ghost) s.q.setFromUnitVectors(FWD, _d);
         }
-        _m.compose(_p, s.q, _s.set(s.scale, s.scale, s.scale * 1.15));
+        _m.compose(_p, s.q, _s.set(s.scale * KIEM_WIDTH, s.scale * KIEM_WIDTH, s.scale * 1.15));
         this.swordInst.mesh.setMatrixAt(i, _m);
         SW_A.array[i * 4 + 1] = 1.1;
+        SW_A.array[i * 4 + 3] = 2;
         if (s.ribbon < 0) {
           _m.compose(_p, s.q, _s.set(s.scale, s.scale, s.scale * (0.85 + uE * 0.95)));
           this.trailInst.mesh.setMatrixAt(i, _m);
@@ -952,7 +1030,8 @@ export class KiemFx {
         }
         const hold = tF - s.fly;
         const fade = hold > s.hold ? Math.max(0, 1 - (hold - s.hold) / 0.5) : 1;
-        _m.compose(_p.set(p[9]!, p[10]!, p[11]!), s.q, _s.setScalar(Math.max(0.001, s.scale * fade)));
+        _m.compose(_p.set(p[9]!, p[10]!, p[11]!), s.q, _s.set(s.scale * KIEM_WIDTH, s.scale * KIEM_WIDTH, s.scale));
+        SW_A.array[i * 4 + 3] = fade >= 1 ? 2 : 1.15 * fade;
         this.swordInst.mesh.setMatrixAt(i, _m);
         this.trailInst.mesh.setMatrixAt(i, ZERO);
         SW_A.array[i * 4 + 1] = 1;
@@ -970,6 +1049,7 @@ export class KiemFx {
 
   /** Số khe deco đang dùng (kể từ KF.swords). */
   private decoHi = 0;
+  private decoUsed = new Uint8Array(KF.deco);
 
   private stepJobs(dt: number): void {
     let aHi = 0;
@@ -1040,7 +1120,8 @@ export class KiemFx {
         if (a[11]) {
           _d.set(this.cam.x - a[0]!, 0, this.cam.z - a[2]!);
           _q.setFromEuler(_e.set(0, Math.atan2(_d.x, _d.z), a[6]!, 'YXZ'));
-        } else if (a[7]) _q.setFromEuler(_e.set(-Math.PI / 2, a[5]!, 0, 'YXZ'));
+        } else if (a[12]) _q.setFromUnitVectors(_c.set(1, 0, 0), _d.set(a[13]!, a[14]!, a[15]!));
+        else if (a[7]) _q.setFromEuler(_e.set(-Math.PI / 2, a[5]!, 0, 'YXZ'));
         else _q.setFromEuler(_e.set(0, a[5]!, a[6]!, 'YXZ'));
         _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q, _s.set(w, h, 1));
         this.planeInst.mesh.setMatrixAt(j.slot, _m);
@@ -1250,6 +1331,8 @@ export class KiemFx {
 
   /** Mặt đất cho tia lửa nảy (đặt theo vùng chiêu). */
   floorY = 0;
+  /** Nhịp đánh thường (đếm phía hiển thị khi không biết nhịp thật): 0,1,2 lặp. */
+  comboStep = 0;
 
   // ======== vật trang trí bền (khe deco của kiếm) ========
   /** Đặt một thanh kiếm trang trí (Kiếm Ý, Ngự Kiếm Trận, Kiếm Đan...) ở khe `slot` (0..deco-1): vị trí, hướng nhìn, cỡ, màu phụ, độ sáng. */
@@ -1257,12 +1340,22 @@ export class KiemFx {
     const i = KF.swords + slot;
     _m.compose(_p.set(x, y, z), _q.set(qx, qy, qz, qw), _s.setScalar(scale));
     this.swordInst.mesh.setMatrixAt(i, _m);
-    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 0);
+    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 2);
+    this.decoUsed[slot] = 1;
     if (slot + 1 > this.decoHi) this.decoHi = slot + 1;
+  }
+  /** Xóa một khe kiếm trang trí. */
+  decoSlotClear(slot: number): void {
+    this.swordInst.mesh.setMatrixAt(KF.swords + slot, ZERO);
+    this.decoUsed[slot] = 0;
+    let hi = 0;
+    for (let i = 0; i < KF.deco; i++) if (this.decoUsed[i]) hi = i + 1;
+    this.decoHi = hi;
   }
   decoClear(): void {
     for (let s = 0; s < this.decoHi; s++) this.swordInst.mesh.setMatrixAt(KF.swords + s, ZERO);
     this.decoHi = 0;
+    this.decoUsed.fill(0);
   }
 
   /** Bỏ mọi hiệu ứng đang chạy (đổi room). */
@@ -1278,6 +1371,10 @@ export class KiemFx {
     for (const j of this.jobs) j.active = false;
     this.followActor.fill(null);
     for (const l of this.later) l.fn = null;
+    for (const t of this.tickers) {
+      t.fn = null;
+      t.onEnd = null;
+    }
     this.slotUsed.array.fill(0);
     this.slotUsed.slash.fill(0);
     this.slotUsed.plane.fill(0);
