@@ -26,7 +26,7 @@ async function buildEntries(ctx: DienVoCtx): Promise<PalEntry[]> {
   for (const c of ctx.anim.clips()) out.push({ key: `clip:${c.name}`, group: gClip, label: c.name, run: () => void ctx.anim.hold(c.name, 0, true) });
   out.push({ key: 'cmd:pause', group: gLenh, label: t('dienvo.time.pause') + ' / ' + t('dienvo.time.play'), run: () => ctx.time.toggle() });
   out.push({ key: 'cmd:step', group: gLenh, label: t('dienvo.time.step1'), run: () => ctx.time.step(1) });
-  out.push({ key: 'cmd:restart', group: gLenh, label: t('dienvo.time.restart'), run: () => void ctx.time.restart() });
+  if (ctx.time.restartable) out.push({ key: 'cmd:restart', group: gLenh, label: t('dienvo.time.restart'), run: () => void ctx.time.restart() });
   for (const r of DV_RATES) out.push({ key: `cmd:rate${r}`, group: gLenh, label: `${t('dienvo.time.title')} ${Math.round(r * 100)}%`, run: () => ctx.time.setRate(r) });
   for (const m of DV_CAM_MODES) out.push({ key: `cmd:cam${m}`, group: gLenh, label: `${t('dienvo.cam.title')}: ${camLabel(m)}`, run: () => ctx.cam.set(m) });
   return out;
