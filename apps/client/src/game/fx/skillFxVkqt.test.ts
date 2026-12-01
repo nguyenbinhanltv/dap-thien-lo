@@ -45,7 +45,7 @@ describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
 
   for (const variant of ['gemini', 'ink'] as const) {
     it(`${variant}: sự kiện 2,55 s vẫn phát dù có end ở 1 s và windup mới`, () => {
-      FLAGS.vkqt = variant;
+      (FLAGS as { vkqt: string | null }).vkqt = variant;
       expect(FX_TIMELINE.get(`skl_van_kiem_quy_tong__vkqt_${variant}`)).toBeDefined();
       calls.length = 0;
       swarms.length = 0;
@@ -58,7 +58,7 @@ describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
       run(fx, 3);
       expect(swarms.length).toBeGreaterThanOrEqual(1);
       expect(calls.some((c) => c.id === 'impact' && c.at > 2.4)).toBe(true);
-      FLAGS.vkqt = null;
+      (FLAGS as { vkqt: string | null }).vkqt = null;
     });
   }
 });
