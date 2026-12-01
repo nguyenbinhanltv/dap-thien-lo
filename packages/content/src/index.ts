@@ -69,6 +69,15 @@ import poseKtHitLJson from '../data/poses/kt_hit_l.json';
 import poseKtHitHJson from '../data/poses/kt_hit_h.json';
 import poseKtDeathJson from '../data/poses/kt_death.json';
 import poseKtWinJson from '../data/poses/kt_win.json';
+import poseKtCastKiemKhiJson from '../data/poses/kt_cast_kiem_khi.json';
+import poseKtCastAoeJson from '../data/poses/kt_cast_aoe.json';
+import poseKtBuffHoTheJson from '../data/poses/kt_buff_ho_the.json';
+import poseKtHealJson from '../data/poses/kt_heal.json';
+import poseKtCastLoiJson from '../data/poses/kt_cast_loi.json';
+import poseKtNguTranJson from '../data/poses/kt_ngu_tran.json';
+import poseKtNghichPhongJson from '../data/poses/kt_nghich_phong.json';
+import poseKtKiemAnhBoJson from '../data/poses/kt_kiem_anh_bo.json';
+import poseKtBreakthroughJson from '../data/poses/kt_breakthrough.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -191,6 +200,15 @@ export const POSES = [
   poseKtHitHJson,
   poseKtDeathJson,
   poseKtWinJson,
+  poseKtCastKiemKhiJson,
+  poseKtCastAoeJson,
+  poseKtBuffHoTheJson,
+  poseKtHealJson,
+  poseKtCastLoiJson,
+  poseKtNguTranJson,
+  poseKtNghichPhongJson,
+  poseKtKiemAnhBoJson,
+  poseKtBreakthroughJson,
 ] as unknown as PoseDef[];
 
 function index<T extends { id: string }>(list: T[]): Map<string, T> {

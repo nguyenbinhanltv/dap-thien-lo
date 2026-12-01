@@ -35,6 +35,27 @@ describe('idleClips', () => {
     expect(idleClipFor({ t: 'basic', index: 0 }, 'moi_phai').clip).toBe('attack');
   });
 
+  it('chiêu lõi/nhánh của Kiếm tu có clip kt_* riêng, mốc trúng lấy từ pose', () => {
+    const want: Record<string, string> = {
+      skl_kiem_khi_tram: 'pose_kt_cast_kiem_khi',
+      skl_thien_kiem_vu: 'pose_kt_cast_aoe',
+      skl_linh_khi_ho_the: 'pose_kt_buff_ho_the',
+      skl_hoi_nguyen_thuat: 'pose_kt_heal',
+      skl_loi_dinh_nhat_kiem: 'pose_kt_cast_loi',
+      skl_ngu_kiem_tran: 'pose_kt_ngu_tran',
+      skl_nghich_kiem_chuyen_phong: 'pose_kt_nghich_phong',
+      skl_kiem_anh_bo: 'pose_kt_kiem_anh_bo',
+    };
+    for (const [skill, clip] of Object.entries(want)) {
+      expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', skill).clip, skill).toBe(clip);
+      expect(idleClipTiming(clip, 'm', 0.4).lead, clip).toBeGreaterThan(0);
+      expect(idleClipSeconds(clip, 'm'), clip).toBeGreaterThan(0.5);
+    }
+    // dash không có clip riêng vẫn là né; thể tu giữ ánh xạ cũ
+    expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu', 'skl_la').clip).toBe('pose_kt_dodge');
+    expect(idleClipFor({ t: 'skill', kind: 'aoe' }, 'the_tu', 'skl_thien_kiem_vu').clip).toBe('cast_aoe');
+  });
+
   it('căn khung trúng: rate = hitAt / hitSec, kẹp [0,8; 2,2]', () => {
     const hit = clipsOf('m').fist_1!.hitAt!;
     const tm = idleClipTiming('fist_1', 'm', 0.26);

@@ -54,6 +54,17 @@ export function lungeBody(u: number, hit: number, L: number): BodyOffset {
 /** Đòn thường kiếm tu (id pose game) → độ lao tới (m): đòn 1 nhẹ, đòn 2 bước lướt, đòn 3 đâm lao. */
 export const KT_LUNGE: Readonly<Record<string, number>> = { phi_kiem: 0.12, phi_kiem_2: 0.28, phi_kiem_3: 0.42 };
 
+/** Xoay trọn `turns` vòng quanh trục đứng từ `from` tới `to` (giây), êm hai đầu: Ngự Kiếm Trận, Nghịch Kiếm Chuyển Phong. */
+export function spinBody(u: number, from: number, to: number, turns = 1): BodyOffset {
+  return { spin: smooth((u - from) / (to - from)) * Math.PI * 2 * turns, fwd: 0, lift: 0 };
+}
+
+/** Sét đánh: thân nảy lên một nhịp ở khung trúng (`hit`) rồi hạ, như mặt đất rung dội lại. */
+export function thumpBody(u: number, hit: number): BodyOffset {
+  const k = smooth((u - hit) / 0.05) * (1 - smooth((u - hit - 0.05) / 0.3));
+  return { spin: 0, fwd: 0, lift: 0.1 * k };
+}
+
 /** Khinh công: góc nghiêng thân tiến tới (rad) theo tỉ lệ tốc độ chạy [0, 1]; bước lướt nảy nhẹ (m). */
 export const RUN_LEAN = 0.3;
 export function runBody(speed01: number, phase: number): { lean: number; lift: number } {
@@ -65,4 +76,7 @@ export function runBody(speed01: number, phase: number): { lean: number; lift: n
 export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset; end: number }>> = {
   pose_kt_ult: { fn: (u) => ultBody(u), end: ULT_BODY.end },
   pose_kt_cast_phi_kiem: { fn: (u) => castBody(u), end: 1.0 },
+  pose_kt_cast_loi: { fn: (u) => thumpBody(u, 1.3), end: 1.8 },
+  pose_kt_ngu_tran: { fn: (u) => spinBody(u, 0.3, 1.3, 1), end: 1.5 },
+  pose_kt_nghich_phong: { fn: (u) => spinBody(u, 0.12, 0.62, 1), end: 0.9 },
 };

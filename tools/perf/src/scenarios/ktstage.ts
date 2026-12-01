@@ -1,0 +1,104 @@
+// Animation Tu Tiên của Kiếm tu trên sân khấu idle THẬT (camera idle thật, đường ống phát trận thật): phòng thử thuần client `?idle=mock&lab=<id chiêu>` (chỉ dev),
+// chụp liên tiếp ~8 khung/s ở 1280×720 hoặc 390×844 rồi ghép GIF bằng tools/perf/ktgif.py. Luôn tắt tiếng.
+//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cpu 1]
+//   --lab basic = đòn thường (chiêu mặc định của build tham chiếu)
+import { opt, num } from '../lib/env';
+import type { Scenario } from '../lib/scenario';
+
+export default {
+  name: 'ktstage',
+  desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cpu 1]',
+  async run(r) {
+    const view = opt('--view', '720p');
+    const [w, h] = view === '390' ? [390, 844] : [1280, 720];
+    const lab = opt('--lab', 'basic');
+    const secs = num('--secs', 6);
+    const tag = opt('--tag', 'u');
+    const { page: pg } = await r.open({
+      name: 'KtStage',
+      quality: 'high',
+      viewport: [w, h],
+      dpr: num('--dpr', 1),
+      query: { idle: 'mock', quiet: 1, lab: lab === 'basic' ? '' : lab, path: opt('--path', 'kiem_tu'), level: opt('--level', '60'), dummies: opt('--dummies', '2'), style: 'thuymac' },
+      seenIntro: true,
+      look: { g: 'm' },
+    });
+    await pg.waitForFunction(() => !!(window as unknown as { __idle?: unknown }).__idle, undefined, { timeout: 90_000 });
+    // chờ model người chơi thật (asset nạp lười)
+    await pg
+      .waitForFunction(
+        () => {
+          const g = window.__game as unknown as Record<string, any> | undefined;
+          const m = g?.ents?.players?.get(g.sid)?.model;
+          return !!m && m.constructor?.name !== 'Humanoid';
+        },
+        undefined,
+        { timeout: 60_000 },
+      )
+      .catch(() => console.log('[ktstage] CẢNH BÁO: model người chơi chưa nạp (Humanoid)'));
+    await pg.waitForTimeout(1500);
+    const model = await pg.evaluate(() => {
+      const g = window.__game as unknown as Record<string, any>;
+      return g?.ents?.players?.get(g.sid)?.model?.constructor?.name ?? null;
+    });
+    console.log('[ktstage] model:', model, 'lab:', lab);
+    // ghi lại clip/pose mà sân khấu thật sự gọi (`playClip` của clipApi, `perform` của đường FX cũ) để kiểm kt_* có được dùng, không rơi về fallback
+    await pg.evaluate(() => {
+      const g = window.__game as unknown as Record<string, any>;
+      const m = g?.ents?.players?.get(g.sid)?.model;
+      const w = window as unknown as { __ktCalls: string[] };
+      w.__ktCalls = [];
+      if (!m) return;
+      const pc = m.playClip?.bind(m);
+      if (pc) m.playClip = (n: string, r?: number) => {
+        const ok = pc(n, r);
+        w.__ktCalls.push(`playClip:${n}${ok ? '' : ':FALSE'}`);
+        return ok;
+      };
+      const pf = m.perform?.bind(m);
+      if (pf) m.perform = (id: string, o?: unknown) => {
+        w.__ktCalls.push(`perform:${id}`);
+        return pf(id, o);
+      };
+    });
+    const t0 = Date.now();
+    let i = 0;
+    const crop = num('--crop', 0);
+    while (Date.now() - t0 < secs * 1000) {
+      let clip: { x: number; y: number; width: number; height: number } | undefined;
+      if (crop > 0) {
+        // cắt quanh nhân vật: chiếu vị trí gốc model lên màn hình (camera idle thật)
+        const pt = await pg.evaluate(() => {
+          const g = window.__game as unknown as Record<string, any>;
+          const m = g?.ents?.players?.get(g.sid)?.model;
+          if (!m) return null;
+          const v = m.root.position.clone();
+          v.y += 0.9;
+          v.project(g.camera);
+          return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight };
+        });
+        if (pt) {
+          const cw = Math.min(crop, w);
+          const ch = Math.min(Math.round(crop * 0.8), h);
+          clip = { x: Math.max(0, Math.min(w - cw, Math.round(pt.x - cw / 2))), y: Math.max(0, Math.min(h - ch, Math.round(pt.y - ch / 2))), width: cw, height: ch };
+        }
+      }
+      await pg.screenshot({ path: `${r.out}/${tag}-${String(i).padStart(3, '0')}.png`, ...(clip ? { clip } : {}) });
+      i++;
+    }
+    console.log(`[ktstage] ${i} khung / ${secs}s`);
+    const calls = await pg.evaluate(() => (window as unknown as { __ktCalls?: string[] }).__ktCalls ?? []);
+    const count = new Map<string, number>();
+    for (const c of calls) count.set(c, (count.get(c) ?? 0) + 1);
+    console.log('[ktstage] gọi clip:', JSON.stringify([...count.entries()]));
+    if (opt('--cpu', '0') === '1') {
+      const st = await pg.evaluate(() => {
+        const g = window.__game as unknown as { perf?: () => unknown; info?: () => unknown };
+        return JSON.stringify(g.info?.() ?? null).slice(0, 400);
+      });
+      console.log('[info]', st);
+    }
+    await pg.close();
+  },
+} satisfies Scenario;

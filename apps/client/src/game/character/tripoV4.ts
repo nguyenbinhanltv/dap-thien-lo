@@ -97,7 +97,23 @@ export const V4_CAST_POSES: Readonly<Record<string, readonly [clip: string, hit:
  * khung quay xương của asset). Nền (đứng/chạy/đả tọa) thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
  */
 export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate' } as const;
-export const KT_SKILL_POSES: readonly string[] = ['kt_atk1', 'kt_atk2', 'kt_atk3', 'kt_cast_phi_kiem', 'kt_ult', 'kt_dodge', 'kt_win'];
+export const KT_SKILL_POSES: readonly string[] = [
+  'kt_atk1',
+  'kt_atk2',
+  'kt_atk3',
+  'kt_cast_phi_kiem',
+  'kt_cast_kiem_khi',
+  'kt_cast_aoe',
+  'kt_cast_loi',
+  'kt_buff_ho_the',
+  'kt_heal',
+  'kt_ngu_tran',
+  'kt_nghich_phong',
+  'kt_kiem_anh_bo',
+  'kt_ult',
+  'kt_dodge',
+  'kt_win',
+];
 /** Đòn thường kiếm tu: id pose game (giọng gốc) → pose kt_* thay thế; khung trúng căn về `KT_ATK_HIT`. */
 export const KT_BASIC: Readonly<Record<string, string>> = { phi_kiem: 'kt_atk1', phi_kiem_2: 'kt_atk2', phi_kiem_3: 'kt_atk3' };
 /** Trạng thái nền bị đòn/chết: pose kt_* thay clip Tripo `hit_light`/`death` (một lần, không cần số đo Tripo). */
