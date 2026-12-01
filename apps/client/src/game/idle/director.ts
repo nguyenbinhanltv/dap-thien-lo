@@ -71,6 +71,8 @@ export const SAFE = {
   tall: { x: 0.78, lo: -0.5, hi: 0.72 },
 } as const;
 /** Thân nhân vật dùng để dựng khung: bán kính (m) và độ cao đầu + nhãn (m). */
+/** Khoảng cách tối đa của khung ngang (m): xa hơn thì nhân vật nhỏ quá, bỏ bớt quái xa khỏi khung thay vì lùi tiếp. */
+const WIDE_CAP = 23;
 const BODY_R = 0.9;
 const BODY_H = 3.3;
 const BOSS_H = 4.5;
@@ -260,13 +262,17 @@ export class Director {
 
   /**
    * Khung toàn cảnh (không có trang UI phủ): chọn khoảng cách GẦN NHẤT (≥ `minDist`) và tâm nhìn sao cho mọi chiến binh (chân → đầu + nhãn) nằm trong
-   * vùng an toàn `SAFE` (trừ dải HUD trên/dưới). Chật quá (khổ dọc) thì bỏ dần chiến binh xa trọng tâm nhất (trừ `keep`) cho tới khi vừa ở khoảng cách tối đa.
+   * vùng an toàn `SAFE` (trừ dải HUD trên/dưới). Chật quá (khổ dọc) thì bỏ dần chiến binh xa nhân vật của mình nhất (trừ `keep`) cho tới khi vừa ở khoảng cách tối đa.
    */
   private fitSafe(subjects: readonly Subject[], cx: number, cz: number): { tx: number; tz: number; dist: number } {
     const o = this.opts;
     const band = this.aspect < 1 ? SAFE.tall : SAFE.wide;
-    const cap = o.maxDist * (this.aspect < 1 ? 1.3 : 1);
-    const order = subjects.map((s, i) => ({ s, i, d: Math.hypot(s.x - cx, s.z - cz) })).sort((p, q) => Number(!!q.s.keep) - Number(!!p.s.keep) || p.d - q.d);
+    const cap = this.aspect < 1 ? o.maxDist * 1.3 : WIDE_CAP;
+    // ưu tiên: mình + Ải Chủ, rồi quái GẦN NHÂN VẬT CỦA MÌNH nhất (mục tiêu hiện tại); quái xa nhất bị bỏ trước
+    const hero = subjects.find((s) => s.keep && !s.r) ?? subjects.find((s) => s.keep);
+    const ax = hero?.x ?? cx;
+    const az = hero?.z ?? cz;
+    const order = subjects.map((s, i) => ({ s, i, d: Math.hypot(s.x - ax, s.z - az) })).sort((p, q) => Number(!!q.s.keep) - Number(!!p.s.keep) || p.d - q.d);
     const tanH = Math.tan((o.fov * Math.PI) / 360);
     const sinP = Math.sin(o.pitch);
     const fhx = Math.sin(o.yaw);
@@ -328,6 +334,42 @@ export class Director {
       return { tx: t.tx, tz: t.tz, dist: hi };
     }
     return { tx: cx, tz: cz, dist: o.baseDist };
+  }
+
+  /**
+   * Bảo đảm cuối: sau làm mượt, thân các `keep` (mình, Ải Chủ) vẫn nằm trong vùng an toàn; lệch ra ngoài (quái mới vào khung làm tâm nhảy, nhân vật lao tới)
+   * thì dời tâm nhìn ngay đúng lượng thiếu, không chờ làm mượt. Chỉ dịch tâm, không đổi khoảng cách.
+   */
+  private clampKeep(p: DirectorPose, subjects: readonly Subject[]): void {
+    const o = this.opts;
+    const band = this.aspect < 1 ? SAFE.tall : SAFE.wide;
+    const tanH = Math.tan((p.fov * Math.PI) / 360);
+    const sinP = Math.sin(p.pitch);
+    for (let pass = 0; pass < 2; pass++) {
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      let y0 = Infinity;
+      let y1 = -Infinity;
+      for (const s of subjects) {
+        if (!s.keep || s.r) continue; // Ải Chủ to chiếm khung riêng, chỉ ép nhân vật của mình
+        for (const y of [0, BODY_H]) {
+          const q = projectNdc(p, this.aspect, s.x, y, s.z);
+          x0 = Math.min(x0, q.x);
+          x1 = Math.max(x1, q.x);
+          y0 = Math.min(y0, q.y);
+          y1 = Math.max(y1, q.y);
+        }
+      }
+      if (!Number.isFinite(x0)) return;
+      // dy > 0: thân thấp hơn mép dưới → nội dung phải lên → tâm lùi về phía camera (−hướng nhìn)
+      const dy = y0 < band.lo ? band.lo - y0 : y1 > band.hi ? band.hi - y1 : 0;
+      const dx = x0 < -band.x ? -band.x - x0 : x1 > band.x ? band.x - x1 : 0;
+      if (!dy && !dx) return;
+      const my = (dy * tanH * p.dist) / sinP;
+      const mx = dx * tanH * this.aspect * p.dist;
+      p.tx += -Math.sin(o.yaw) * my - -Math.cos(o.yaw) * mx;
+      p.tz += -Math.cos(o.yaw) * my - Math.sin(o.yaw) * mx;
+    }
   }
 
   /** Tiến `dt` giây thật (không theo tốc độ phát lại: camera luôn mượt như nhau). */
@@ -446,6 +488,7 @@ export class Director {
     p.fov = approach(p.fov, fov, RATE.fov * dt, 3 * dt);
     p.yaw = o.yaw;
     p.pitch = o.pitch;
+    if (full && sw > 0) this.clampKeep(p, subjects);
     // nhịp nảy/lùi cộng thẳng vào tư thế hiển thị (không qua làm mượt: phải gắt mới thấy)
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;

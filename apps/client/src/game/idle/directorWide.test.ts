@@ -26,11 +26,11 @@ function box(p: DirectorPose, aspect: number, s: Subject) {
 
 describe('khung top-down của sân khấu idle', () => {
   for (const [name, aspect] of [['1280×720', 16 / 9], ['390×844', 390 / 844], ['vuông', 1]] as const) {
-    it(`${name}: mọi chiến binh nằm trong vùng an toàn (trừ dải HUD trên/dưới)`, () => {
+    it(`${name}: nhân vật của mình nằm trong vùng an toàn (trừ dải HUD trên/dưới)`, () => {
       const p = settle(aspect);
       const band = aspect < 1 ? SAFE.tall : SAFE.wide;
-      // khổ dọc chật: chỉ chắc chắn giữ nhân vật của mình (quái xa trọng tâm có thể bị bỏ khỏi khung)
-      for (const s of aspect < 1 ? group.filter((g) => g.keep) : group) {
+      // chỉ chắc chắn giữ nhân vật của mình (quái xa trọng tâm được phép ra ngoài khung thay vì đẩy mình xuống HUD)
+      for (const s of group.filter((g) => g.keep)) {
         const b = box(p, aspect, s);
         expect(Math.abs(b.x), `x ${s.x},${s.z}`).toBeLessThanOrEqual(band.x + 0.02);
         expect(b.y0, 'chân').toBeGreaterThanOrEqual(band.lo - 0.02);
@@ -48,6 +48,34 @@ describe('khung top-down của sân khấu idle', () => {
       const hero = box(p, aspect, far[0]!);
       expect(Math.abs(hero.x)).toBeLessThanOrEqual((aspect < 1 ? SAFE.tall.x : SAFE.wide.x) + 0.02);
       expect(hero.y0).toBeGreaterThanOrEqual((aspect < 1 ? SAFE.tall.lo : SAFE.wide.lo) - 0.02);
+    }
+  });
+
+  it('quái gần nhân vật (đang giao chiến) được giữ trong khung cùng nhân vật, quái xa được phép ra ngoài', () => {
+    const fight: Subject[] = [{ x: 0, z: 4, w: 1.2, keep: true }, { x: 2, z: 1, w: 1 }, { x: 15, z: -20, w: 1 }];
+    const p = settle(16 / 9, fight);
+    for (const s of fight.slice(0, 2)) {
+      const b = box(p, 16 / 9, s);
+      expect(b.y0).toBeGreaterThanOrEqual(SAFE.wide.lo - 0.02);
+      expect(b.y1).toBeLessThanOrEqual(SAFE.wide.hi + 0.02);
+    }
+    expect(p.dist).toBeLessThanOrEqual(23 + 1e-6);
+  });
+
+  it('quái mới vào xa đột ngột: ngay khung kế tiếp nhân vật của mình vẫn trong vùng an toàn (không chờ làm mượt)', () => {
+    for (const aspect of [16 / 9, 390 / 844]) {
+      const d = new Director(DIRECTOR_DEFAULT, { x: 0, z: 0 });
+      d.setFrame({ half: 0, cx: 0, up: 0 }, aspect);
+      for (let i = 0; i < 300; i++) d.update(1 / 60, [{ x: 0, z: 5, w: 1.2, keep: true }]);
+      const burst: Subject[] = [{ x: 0, z: 5, w: 1.2, keep: true }, { x: 6, z: -14, w: 1 }, { x: -9, z: -12, w: 1 }, { x: 12, z: -9, w: 1 }];
+      const band = aspect < 1 ? SAFE.tall : SAFE.wide;
+      for (let i = 0; i < 6; i++) {
+        const p = { ...d.update(1 / 60, burst) };
+        const b = box(p, aspect, burst[0]!);
+        expect(b.y0, `khung ${i} chân`).toBeGreaterThanOrEqual(band.lo - 0.03);
+        expect(b.y1, `khung ${i} đầu`).toBeLessThanOrEqual(band.hi + 0.03);
+        expect(Math.abs(b.x)).toBeLessThanOrEqual(band.x + 0.03);
+      }
     }
   });
 
