@@ -61,6 +61,22 @@ export interface Subject extends Pt {
 
 export type CloseupKind = 'boss' | 'ult' | 'bossDeath';
 
+export interface V3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Cut-in camera 3D của demo v4 (`triggerCutIn`): bay tới `mid` (nhìn `midTgt`) trong 45% đầu, rồi về khung bình thường trong 55% sau. */
+export interface Cutin3d {
+  mid: V3;
+  midTgt: V3;
+  dur: number;
+  age: number;
+}
+
+const easeOut = (x: number): number => 1 - (1 - x) ** 3;
+
 export class Director {
   /** Tư thế hiển thị (đã gồm nảy/lùi); `base` là tư thế đã làm mượt. */
   pose: DirectorPose;
@@ -82,6 +98,8 @@ export class Director {
   private halfCur = 0;
   private upCur = 0;
   private wideK = 0;
+  /** Cut-in 3D đang chạy (chiếm camera tạm thời, trả lại mượt về khung đạo diễn). */
+  private cut: Cutin3d | null = null;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -101,12 +119,31 @@ export class Director {
 
   /** Đang cận cảnh? */
   get closing(): boolean {
-    return this.closeT >= 0;
+    return this.closeT >= 0 || this.cut !== null;
+  }
+
+  /** Đang cut-in 3D? */
+  get cutting(): boolean {
+    return this.cut !== null;
+  }
+
+  /**
+   * Cut-in camera 3D (demo v4): chiếm camera trong `dur` giây rồi trả lại mượt. Từ chối (false) khi đang cut-in; cận cảnh `ult` đang chạy bị thay thế.
+   * Chỉ đổi ĐIỂM nhìn/góc/khoảng cách của tư thế hiển thị; khung toàn cảnh (`base`) vẫn chạy ngầm nên khi trả lại không giật.
+   */
+  cutin3d(mid: V3, midTgt: V3, dur: number): boolean {
+    if (this.cut) return false;
+    this.cut = { mid: { ...mid }, midTgt: { ...midTgt }, dur, age: 0 };
+    this.closeT = -1;
+    this.closeFor = null;
+    this.closeKind = null;
+    return true;
   }
 
   /** Xin cận cảnh vào `at`. Trả false nếu bị từ chối (đang cận cảnh hoặc vừa xong; Ải Chủ xuất hiện luôn được ưu tiên). */
   closeup(kind: CloseupKind, at: Pt): boolean {
     const urgent = kind === 'boss' || kind === 'bossDeath';
+    if (this.cut && !urgent) return false;
     if (this.closeT >= 0 && !urgent) return false;
     if (!urgent && this.clock - this.lastClose < CLOSEUP_GAP) return false;
     this.closeT = 0;
@@ -157,6 +194,18 @@ export class Director {
     const k = t < ease ? t / ease : t < ease + hold ? 1 : 1 - (t - ease - hold) / ease;
     const c = Math.max(0, Math.min(1, k));
     return c * c * (3 - 2 * c);
+  }
+
+  private applyCut(dt: number): void {
+    const c = this.cut!;
+    c.age += dt;
+    const p = Math.min(1, c.age / c.dur);
+    const nowCam = cameraPosition(this.pose);
+    const nowTgt = { x: this.pose.tx, y: this.pose.ty, z: this.pose.tz };
+    const u = p < 0.45 ? easeOut(p / 0.45) : 1 - easeOut((p - 0.45) / 0.55);
+    const lerp = (a: V3, b: V3): V3 => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u });
+    Object.assign(this.pose, poseFromCamera(lerp(nowCam, c.mid), lerp(nowTgt, c.midTgt), this.pose));
+    if (p >= 1) this.cut = null;
   }
 
   /** Tiến `dt` giây thật (không theo tốc độ phát lại: camera luôn mượt như nhau). */
@@ -272,8 +321,18 @@ export class Director {
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;
     this.pose.fov = p.fov - punch * 0.5;
+    if (this.cut) this.applyCut(dt);
     return this.pose;
   }
+}
+
+/** Camera + điểm nhìn → trường tư thế (nghịch đảo của `cameraPosition`). */
+export function poseFromCamera(cam: V3, tgt: V3, base: DirectorPose): DirectorPose {
+  const dx = tgt.x - cam.x;
+  const dy = tgt.y - cam.y;
+  const dz = tgt.z - cam.z;
+  const dist = Math.max(0.5, Math.hypot(dx, dy, dz));
+  return { ...base, tx: tgt.x, ty: tgt.y, tz: tgt.z, dist, yaw: Math.atan2(dx, dz), pitch: Math.asin(Math.max(-1, Math.min(1, -dy / dist))) };
 }
 
 /** Tiến về `to` theo hàm mũ (hệ số `soft` mỗi khung) nhưng không quá `maxStep`. */
