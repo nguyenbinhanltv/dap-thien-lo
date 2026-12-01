@@ -16,7 +16,7 @@ import { applyDmgMsg } from './bridge';
 import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
-import { ReplayPlayer, displayState, foesOf, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { LEGACY_FX_SKIP } from '../fx/skillFx';
@@ -277,14 +277,15 @@ export class IdleStage {
     this.tickHeld(dt);
     this.tickDeferred(dt);
     this.tickHoldDead(dt);
+    const busy = this.deferred.length > 0 || this.holdDead.size > 0;
     if (this.player.ended && this.queue.length) {
-      this.gap += dt;
+      this.gap = gapElapsed(this.gap, dt, busy);
       if (this.gap >= ROUND_GAP_SEC) {
         const [nx, ...rest] = this.queue;
         this.start(nx!, rest);
       }
     } else if (this.player.ended && this.loop && !this.pending) {
-      this.gap += dt;
+      this.gap = gapElapsed(this.gap, dt, busy);
       if (this.gap >= GAP_SEC) this.requestNext();
     }
     // Luận Đạo lượt đổi bên: mình là phe B nên replay ẩn xác sau CORPSE_SEC; người chơi (mình và Phân Ảnh) gục vẫn ở lại tới hết banner kết quả.
@@ -439,10 +440,13 @@ export class IdleStage {
         m = { t: e.id, x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw, hp: e.hp, mhp: e.mhp, lv: 1, st: MS_IDLE } as MState;
         this.view.monsters.set(id, m);
       }
-      m.x = e.x;
-      m.z = e.z;
-      m.y = groundAt(e.x, e.z);
-      m.yaw = e.yaw;
+      // Chỉ còn hiện nhờ cue trễ/giữ xác (`!e.visible`: replay đã đặt lại `e.x/z = home`): giữ nguyên chỗ đang đứng, chỉ cập nhật máu/trạng thái.
+      if (e.visible) {
+        m.x = e.x;
+        m.z = e.z;
+        m.y = groundAt(e.x, e.z);
+        m.yaw = e.yaw;
+      }
       m.hp = Math.max(0, Math.round(ds.hp));
       m.mhp = Math.round(e.mhp);
       m.st = !ds.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;

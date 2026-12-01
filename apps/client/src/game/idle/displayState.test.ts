@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayState, type Cue } from './replay';
+import { displayState, gapElapsed, type Cue } from './replay';
 
 const ent = (over: Partial<{ hp: number; alive: boolean; visible: boolean }> = {}) => ({ idx: 3, hp: 0, mhp: 500, alive: false, visible: false, ...over });
 const hit = (dst: number, v: number): { cue: Cue } => ({ cue: { k: 'hit', src: 0, dst, v, crit: false, tier: 2, skill: 'skl_van_kiem_quy_tong' } as Cue });
@@ -22,5 +22,16 @@ describe('displayState (review #1234: hit/death trễ phải trễ cả máu và
   });
   it('máu hiển thị không vượt máu tối đa', () => {
     expect(displayState(ent({ hp: 400, alive: true, visible: true }), [hit(3, 900)]).hp).toBe(500);
+  });
+});
+
+describe('gapElapsed (review #1234: không bắt đầu trận kế khi còn hiển thị trễ)', () => {
+  it('còn cue trễ/xác đang giữ thì khoảng nghỉ đứng ở 0; hết thì đếm tiếp', () => {
+    let gap = 0;
+    // mô phỏng đã ended ở hitAt nhưng cue Vạn Kiếm trễ 1,65 s + giữ xác 1 s: 2,7 s ở x1 không được vượt ROUND_GAP_SEC (1,4) / GAP_SEC (1,6)
+    for (let t = 0; t < 2.7; t += 1 / 60) gap = gapElapsed(gap, 1 / 60, true);
+    expect(gap).toBe(0);
+    for (let t = 0; t < 1.0; t += 1 / 60) gap = gapElapsed(gap, 1 / 60, false);
+    expect(gap).toBeGreaterThan(0.95);
   });
 });

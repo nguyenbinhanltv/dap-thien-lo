@@ -89,6 +89,14 @@ export function displayState(
   return { hp: Math.min(e.mhp, hp), alive: e.alive || (death && !holdDead), visible: e.visible || death };
 }
 
+/**
+ * Khoảng nghỉ trước trận/lượt kế: không đếm khi còn việc hiển thị trễ (cue hit/death hoãn của chiêu Kiếm tu hoặc xác đang giữ), để đòn kết liễu bằng Vạn Kiếm
+ * kịp hiện số và cú ngã trước khi `start()` thay trận (mô phỏng đã `ended` ở `hitAt`, sớm hơn va chạm 1,65 s).
+ */
+export function gapElapsed(gap: number, dt: number, busy: boolean): number {
+  return busy ? 0 : gap + dt;
+}
+
 export const CORPSE_SEC = 1.3;
 /** Tốc độ quái chạy vào sân (m / giây phát lại): đều, khớp clip chạy (không còn nội suy ease). */
 export const ENTER_SPEED = 7.5;
