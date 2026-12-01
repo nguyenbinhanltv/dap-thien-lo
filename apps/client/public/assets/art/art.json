@@ -182,11 +182,11 @@
     },
     "layers": {
       "canh_tung": {
-        "file": "layers/canh_tung.c13aea91a7.webp",
+        "file": "layers/canh_tung.250b2058ac.webp",
         "w": 1600,
         "h": 900,
-        "bytes": 24932,
-        "sourceSha256": "ec36ce7e61403b69991f45715c01130f4a6041c45217178ba750a23976ebe1cc"
+        "bytes": 9428,
+        "sourceSha256": "c1043f99c6d2b95cc9ea67a3e811e8931c84907cc78fd29af7fd023d2c5fc8ee"
       },
       "suong": {
         "file": "layers/suong.a0c141495d.webp",
@@ -281,19 +281,12 @@
         "bytes": 76132,
         "sourceSha256": "7ab22a4253b576a92c6fee36235297a5905ef4b29b5a92963908b9912aa58be0"
       },
-      "title": {
-        "file": "loading/title.a3204594c9.webp",
-        "w": 1600,
-        "h": 900,
-        "bytes": 62432,
-        "sourceSha256": "317555a912178019157b3f2379ed3edd572fdc36ff7d2e265f4028ddc9005c79"
-      },
       "title_cuon": {
-        "file": "loading/title_cuon.0d214567f6.webp",
+        "file": "loading/title_cuon.2fef16a0d4.webp",
         "w": 1600,
         "h": 900,
-        "bytes": 81286,
-        "sourceSha256": "afae572c43cd5bf82018ecb64f54da161aa2c5d8e4f073423827be6c66f86246"
+        "bytes": 112260,
+        "sourceSha256": "0b35e9b17c828fdb19f81df041bad8e6feaecaeee58d73c8f1930b4b4026a26d"
       },
       "tong_mon": {
         "file": "loading/tong_mon.d6d38c286d.webp",
