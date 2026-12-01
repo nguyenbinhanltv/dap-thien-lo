@@ -14,7 +14,6 @@ import { runGm } from './security/gm';
 import { runDashaoi } from './security/dashaoi';
 import { runMisc } from './security/misc';
 import { runBag } from './security/bag';
-import { runWardrobe } from './security/wardrobe';
 import { runRatelimit } from './security/ratelimit';
 import { runIdle } from './security/idle';
 import { runPvp } from './security/pvp';
@@ -25,12 +24,6 @@ async function main() {
   // SECURITY_ONLY=testparams: chỉ chạy bài ?god/?at (bài 13) để thử lại nhanh.
   if (process.env.SECURITY_ONLY === 'testparams') {
     await testParamsChecks();
-    console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
-    process.exit(stats.failed ? 1 : 0);
-  }
-  // SECURITY_ONLY=wardrobe: chỉ chạy bài Tủ ngoại trang (P4-4).
-  if (process.env.SECURITY_ONLY === 'wardrobe') {
-    await runWardrobe();
     console.log(stats.failed ? `${stats.failed} mục HỎNG` : 'Tất cả đều ĐẠT');
     process.exit(stats.failed ? 1 : 0);
   }
@@ -88,7 +81,6 @@ async function main() {
   await runDashaoi(ctx);
   await runMisc(ctx);
   await runBag(ctx);
-  await runWardrobe(ctx);
   await runIdle();
   await runPvp();
   await runRatelimit(ctx);

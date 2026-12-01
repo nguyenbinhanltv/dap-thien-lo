@@ -23,7 +23,7 @@ function mkPlayer(name: string): PlayerS {
   p.x = 100.5;
   p.z = 200.25;
   p.wp = 'weapon_' + name;
-  p.dye = 'attire_' + name;
+  p.art = 'art_' + name;
   p.mt = 'method_' + name;
   return p;
 }

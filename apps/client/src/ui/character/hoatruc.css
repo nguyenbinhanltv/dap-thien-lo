@@ -260,25 +260,6 @@
     linear-gradient(var(--u-ink-0) 0 0);
   animation: u2-spin var(--u-dur-shimmer) linear infinite;
 }
-/* mặc đủ cả bộ: vầng kim dưới chân + lấp lánh quét ngang */
-.hoatruc-full {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: 1%;
-  height: 7%;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--u-gold) 70%, transparent), transparent 70%);
-  pointer-events: none;
-}
-.hoatruc[data-full='1'] .hoatruc-clip::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--u-gold-hi) 40%, transparent) 50%, transparent 60%);
-  background-size: 280% 100%;
-  animation: u2-glint var(--u-dur-shimmer) ease-in-out infinite;
-  pointer-events: none;
-}
 
 /* nhãn ô trang bị trên tranh: nền giấy mờ để đọc được */
 .equip-board-grid .equip-label {

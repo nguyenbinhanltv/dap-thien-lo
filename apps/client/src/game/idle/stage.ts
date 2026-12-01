@@ -38,8 +38,24 @@ const GHOST_TINT = 0.55;
 /** Độ đục dùng chung của mọi vật liệu Phân Ảnh (uniform: nhấp nhẹ mỗi khung không phải chạm từng vật liệu). */
 const ghostOpacity = uniform(GHOST_ALPHA);
 
+let oppRingMesh: THREE.Mesh | null = null;
+/** Vòng đánh dấu đối thủ (mẫu dùng chung, `userData.inkHull` để Phân Ảnh không nhân bản vật liệu). */
+function oppRing(): THREE.Mesh {
+  if (!oppRingMesh) {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.78, 0.9, 48),
+      new THREE.MeshBasicMaterial({ color: 0x6f7c86, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.04;
+    m.userData.inkHull = true;
+    oppRingMesh = m;
+  }
+  return oppRingMesh.clone();
+}
+
 const PSTATE_KEYS = [
-  'name', 'x', 'y', 'z', 'yaw', 'vy', 'gr', 'fl', 'lv', 'hp', 'mhp', 'mp', 'mmp', 'seq', 'wp', 'wg', 'g', 'dye', 'hr', 'sn', 'sk', 'sa', 'dye3', 'art', 'mt', 'mk', 'hh',
+  'name', 'x', 'y', 'z', 'yaw', 'vy', 'gr', 'fl', 'lv', 'hp', 'mhp', 'mp', 'mmp', 'seq', 'wp', 'wg', 'g', 'art', 'mt', 'mk', 'hh',
 ] as const;
 
 /** Nghỉ giữa hai trận khi chạy liên tục (giây thật). */
@@ -400,16 +416,11 @@ export class IdleStage {
       const src = me as unknown as Record<string, unknown>;
       const dst = ps as unknown as Record<string, unknown>;
       for (const k of PSTATE_KEYS) dst[k] = src[k];
-      // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot (không mặc đồ của mình), bộ màu khác mình
+      // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot; phân biệt với mình bằng vòng mực nhạt dưới chân (`oppRing`)
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
       ps.lv = pv.oppLevel ?? ps.lv;
       ps.g = pv.oppPath === 'tuyet_thuc' ? 'lt' : pv.oppGender;
       ps.mt = methodOfPath(pv.oppPath) ?? '';
-      ps.sk = '';
-      ps.sa = '';
-      ps.sn = '';
-      ps.dye3 = '';
-      ps.dye = me.dye === 'attire_ivory' ? 'attire_sect' : 'attire_ivory';
       ps.x = o.x;
       ps.z = o.z;
       ps.y = groundAt(o.x, o.z);
@@ -417,6 +428,7 @@ export class IdleStage {
       ps.hp = Math.max(0, Math.round(o.hp));
       ps.mhp = Math.round(o.mhp);
       ps.fl = o.alive ? 0 : PF_DEAD;
+      this.markOpponent();
       if (pv.ghost) this.ghostify(dt);
     }
     const seen = new Set<string>();
@@ -438,6 +450,14 @@ export class IdleStage {
       m.st = !e.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;
     }
     for (const id of [...this.view.monsters.keys()]) if (!seen.has(id)) this.view.monsters.delete(id);
+  }
+
+  /** Vòng mực nhạt dưới chân đối thủ (cùng model với mình nên cần dấu phân biệt; không dùng đỏ). Model dựng lại thì gắn lại. */
+  private markOpponent(): void {
+    const root = this.eng.ents.players.get(OPP_ID)?.model.root;
+    if (!root || root.userData.oppRing) return;
+    root.userData.oppRing = true;
+    root.add(oppRing());
   }
 
   /**

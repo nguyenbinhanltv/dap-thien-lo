@@ -1,7 +1,7 @@
 import { at } from './arr';
 import { describe, expect, it } from 'vitest';
 import { computePlayerStats, seededRng, type EquippedEntry } from './items';
-import { accessoryCode, lookSet, NO_SET_FX, parseAccessoryCode, setFxOf, setStatuses, type SetDef } from './sets';
+import { NO_SET_FX, setFxOf, setStatuses, type SetDef } from './sets';
 import { rollEquipDrops } from './equipLoot';
 import type { ItemDef } from './types';
 
@@ -46,9 +46,6 @@ describe('bộ trang bị', () => {
         { n: 3, fx: 'crit_slow', v: 1 },
       ],
     };
-    expect(lookSet(setStatuses([SET, other], ['a']))).toBeNull();
-    expect(lookSet(setStatuses([SET, other], ['a', 'b', 'x']))?.id).toBe('s1');
-    expect(lookSet(setStatuses([SET, other], ['a', 'b', 'x', 'y', 'z']))?.id).toBe('s2');
     expect(setFxOf(setStatuses([other], ['x', 'y', 'z'])).critSlowSec).toBe(1);
   });
 });
@@ -77,26 +74,5 @@ describe('rơi theo bộ', () => {
       const g = rollEquipDrops([{ chance: 1, q: [1, 0, 0, 0, 0], slots: { robe: 1 } }], data, items, 15, rng);
       expect(at(g, 0).id).toBe('plain');
     }
-  });
-});
-
-describe('mã phụ kiện hiển thị', () => {
-  const S2: SetDef = { ...SET, id: 's2', pieces: ['x', 'y'] };
-  it('một ký tự mỗi ô; món lẻ cũng có; không đồ bộ thì rỗng', () => {
-    expect(accessoryCode([SET, S2], {})).toBe('');
-    expect(accessoryCode([SET, S2], { robe: { id: 'zzz' } })).toBe('');
-    expect(accessoryCode([SET, S2], { robe: { id: 'a' }, belt: { id: 'x' } })).toBe('010020000');
-    expect(accessoryCode([SET, S2], { robe: { id: 'a' } })).toBe('010000000');
-  });
-  it('quá 9 bộ vẫn mã hóa và giải mã đúng (E3-F có 10 bộ)', () => {
-    const many: SetDef[] = Array.from({ length: 12 }, (_, i) => ({ ...SET, id: 'm' + i, pieces: ['p' + i] }));
-    const code = accessoryCode(many, { robe: { id: 'p9' }, belt: { id: 'p11' }, boots: { id: 'p0' } });
-    expect(parseAccessoryCode(many, code)).toEqual({ robe: 'm9', belt: 'm11', boots: 'm0' });
-  });
-  it('giải mã khớp mã hóa, bỏ ký tự lạ', () => {
-    const code = accessoryCode([SET, S2], { robe: { id: 'a' }, belt: { id: 'x' } });
-    expect(parseAccessoryCode([SET, S2], code)).toEqual({ robe: 's1', belt: 's2' });
-    expect(parseAccessoryCode([SET, S2], '0?9xz')).toEqual({});
-    expect(parseAccessoryCode([SET, S2], '')).toEqual({});
   });
 });

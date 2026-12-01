@@ -24,7 +24,6 @@ import { GmSystem } from './gm';
 import { CombatSystem, type CombatCtx } from './combat';
 import { MonsterSystem, type MonsterCtx } from './monsters';
 import { EconomySystem, type EconomyCtx } from './economy';
-import { type WardrobeCtx } from './wardrobe';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
 import { MirrorSystem } from './mirror';
@@ -183,17 +182,6 @@ export function wireEcoSys(s: SandboxSim, priv: SimPrivates): EconomyCtx {
     },
     sendCd: (p) => priv.sendCd(p),
     sys: (p, k, params, type, drop) => s.sys(p, k, params, type, drop),
-    warn: (p, k, params) => priv.warn(p, k, params),
-  };
-}
-
-export function wireWardrobe(s: SandboxSim, priv: SimPrivates): WardrobeCtx {
-  return {
-    idem: (p, r) => priv.ecoSys.idem(p, r),
-    isDead: (p) => priv.isDead(p),
-    get now() {
-      return s.now;
-    },
     warn: (p, k, params) => priv.warn(p, k, params),
   };
 }

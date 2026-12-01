@@ -21,8 +21,8 @@ export interface OpenOpts {
   /** Giả lập thiết bị cảm ứng (U2-6): bật `hasTouch` + `isMobile` (pointer: coarse, hover: none). */
   touch?: boolean;
   quality?: string;
-  /** Giới tính + màu áo lúc tạo nhân vật (`dtl.look`); kèm điều khiển `strafe` để phím A/D chạy ngang. */
-  look?: { g: string; dye?: string };
+  /** Giới tính lúc tạo nhân vật (`dtl.look`); kèm điều khiển `strafe` để phím A/D chạy ngang. */
+  look?: { g: string };
   /** Bỏ đoạn mở đầu lần đầu vào tông môn (đánh dấu đã xem), khỏi phải bấm phím bỏ qua. */
   seenIntro?: boolean;
   /** Khóa localStorage ghi thêm trước khi vào game (vd `dtl.uiScale` để chụp cỡ giao diện nhỏ/lớn). */
@@ -58,7 +58,7 @@ export async function openGame(browser: Browser, o: OpenOpts): Promise<GamePage>
     store['dtl.qualityLock'] = '1'; // chụp/đo đúng preset đã chọn, không để tự hạ làm lệch
   }
   if (o.look)
-    Object.assign(store, { 'dtl.controls': 'strafe', 'dtl.look': JSON.stringify({ g: o.look.g, dye: o.look.dye ?? 'attire_sect' }) });
+    Object.assign(store, { 'dtl.controls': 'strafe', 'dtl.look': JSON.stringify({ g: o.look.g }) });
   if (o.seenIntro) store['dtl.seen.sect.' + name] = '1';
   Object.assign(store, o.store);
   await ctx.addInitScript((kv) => Object.entries(kv).forEach(([k, v]) => localStorage.setItem(k, v)), store);

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { APPEARANCE, DYE, SET, SWORD_GLOW_TINT, SWORD_MODEL_DEFAULT } from '@dtl/content';
-import { type Gender, type MonsterDef, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
+import { SWORD_GLOW_TINT, SWORD_MODEL_DEFAULT } from '@dtl/content';
+import { type MonsterDef, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { buildFlySword, Humanoid } from '../core/models';
 import { adoptGltfMaterials, rimLight } from '../../render/materials/world';
@@ -9,7 +9,6 @@ import { boneKey } from './ikpose';
 import { proportionBones } from './hero';
 import { FLAGS } from '../../base/flags';
 import { acquireWithHumanLib, mergeClips, retargetClips } from './animLib';
-import { applyDye } from './dye';
 import { applyPalette } from './monsterSkins';
 import { poseClipName } from './ikpose';
 import { libraryClips, type PoseLibrary, withPoses } from './poseLib';
@@ -37,22 +36,13 @@ import { logger } from '../../base/log';
 
 const modelsLog = logger('models');
 
-/** Ngoại hình hiển thị của một người chơi (từ schema server: `g`, `dye`). */
+/** Ngoại hình hiển thị của một người chơi (từ schema server: `g`; mỗi giới đúng một trang phục). */
 export interface PlayerLook {
   g: string;
-  dye: string;
-  /** Bộ trang bị đang quyết định màu áo/ánh kiếm (id trong sets.json; undefined = màu đã chọn). */
-  set?: string;
-  /** Nhân vật của người đang chơi máy này (entities gán; không đến từ server): model v3 nạp texture đầy đủ, người khác bị chặn cỡ (N-7). */
+  /** Nhân vật của người đang chơi máy này (entities gán; không đến từ server): model của mình nạp texture đầy đủ, người khác bị chặn cỡ. */
   self?: boolean;
   /** Asset model kiếm đang cầm (prop_kiem_*, `swordModelOf`); thiếu = kiếm mặc định. */
   w?: string;
-  /** Mã phụ kiện hình dáng của đồ bộ (`accessoryCode`): hiện theo từng món đã mặc, không cần đủ 2 món. */
-  acc?: string;
-  /** Nhuộm tủ ngoại trang (P4): vải chính + viền (+ kênh 3 tua/kim loại `accent`); thắng cả màu bộ. Nhân vật v1 dùng hai kênh đầu, v3 dùng cả ba (`v3Dye.ts`). */
-  tint?: { hex: string; trim: string; accent?: string };
-  /** Skin đang mặc ở ô ngoại hình (`ItemDef.skin`, vd. `set_skin_varkessa`): lưới phủ toàn thân, đè mọi trang phục. */
-  skin?: string;
 }
 
 /** Cấu hình model người chơi có xương theo asset. */
@@ -69,8 +59,6 @@ interface PlayerSkin {
   runSteps: number;
   maxLocoScale: number;
   rates: Partial<Record<CharState, number>>;
-  /** Màu vải trong texture sau bước recolor của pipeline (meta.json `import.recolor[0].to`). */
-  clothRef: string;
 }
 
 /**
@@ -92,7 +80,6 @@ export const PLAYER_SKINS: Record<string, PlayerSkin> = {
     runSteps: 4,
     maxLocoScale: 1.8,
     rates: { idle: 1.3, attack: 1.25 },
-    clothRef: '#3B6584',
   },
   /** Lam Chi (chr_kiem_tu_nu): cùng bộ xương Mixamo 65 khớp và thư viện clip chung; cao 1,68 m nên bước ngắn hơn một chút. */
   chr_kiem_tu_nu: {
@@ -102,7 +89,6 @@ export const PLAYER_SKINS: Record<string, PlayerSkin> = {
     runSteps: 4,
     maxLocoScale: 1.8,
     rates: { idle: 1.3, attack: 1.25 },
-    clothRef: '#3B6584',
   },
 };
 
@@ -133,19 +119,11 @@ export function playerPrefetchIds(g: string): string[] {
   return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
 }
 
-/** Model asset của giới tính; giới tính lạ hoặc chưa có model thì dùng model của giới tính mặc định. */
-function modelOf(g: string): string | null {
-  const own = APPEARANCE.genders.find((x) => x.id === (g as Gender))?.model;
-  return own ?? APPEARANCE.genders.find((x) => x.id === APPEARANCE.defaultGender)?.model ?? null;
-}
-
-function dyeOf(id: string, set?: string, tint?: { hex: string; trim: string; accent?: string }) {
-  if (tint) return { id: `tint:${tint.hex}:${tint.trim}`, hex: tint.hex, trim: tint.trim, accent: tint.trim };
-  const look = set ? SET.get(set)?.look : undefined;
-  // Bộ trang bị nhuộm áo bằng chính cơ chế `applyDye` (tham số material), id riêng để không đụng cache màu thường.
-  if (look) return { id: `set:${set}`, hex: look.hex, trim: look.trim, accent: look.trim };
-  return DYE.get(id) ?? DYE.get(APPEARANCE.defaultDye)!;
-}
+/** Model Mixamo cũ theo giới (đường lùi khi model v4 lỗi). */
+const LEGACY_MODEL: Record<string, string> = { m: 'chr_kiem_tu_nam', f: 'chr_kiem_tu_nu' };
+const modelOf = (g: string): string => LEGACY_MODEL[g] ?? 'chr_kiem_tu_nam';
+/** Màu áo của model khối dự phòng (lam tông môn). */
+const FALLBACK_ROBE = { robe: 0x3b6584, trim: 0x22364e, sword: true } as const;
 
 /**
  * Dựng model người chơi: model có xương theo giới tính nếu asset đã nạp, nếu không (đang nạp, lỗi, `?models=legacy`)
@@ -170,28 +148,26 @@ export class PlayerSkins {
   preload(): void {
     if (this.legacy) return;
     // Giới tính mặc định nạp sớm; giới tính khác nạp khi có người chơi đó xuất hiện (`create`), khỏi tải thừa ~2,5 MB.
-    const id = modelOf(APPEARANCE.defaultGender);
-    if (id && PLAYER_SKINS[id]) this.load(id);
+    this.load(modelOf('m'));
   }
 
   /** Người chơi này sẽ có model nhưng asset đang nạp (tạm model khối, nạp xong thì đổi). */
   pending(look: PlayerLook): boolean {
     const id = modelOf(look.g);
-    if (this.legacy || !id) return false;
+    if (this.legacy) return false;
     // Kiếm riêng còn nạp: tạm cầm kiếm mặc định, nạp xong thì entities dựng lại (cùng cơ chế với asset nhân vật).
     return this.templates.get(id) === 'loading' || this.swords.get(look.w ?? SWORD_MODEL_DEFAULT) === 'loading';
   }
 
   create(look: PlayerLook): CharacterView {
-    const dye = dyeOf(look.dye, look.set, look.tint);
     const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (id && skin && !this.legacy) this.load(id);
-    const t = id && skin && !this.legacy ? this.templates.get(id) : undefined;
-    if (!id || !skin || !t || typeof t === 'string') return new Humanoid({ robe: dye.hex, trim: dye.trim, sword: true });
+    const skin = PLAYER_SKINS[id]!;
+    if (!this.legacy) this.load(id);
+    const t = this.legacy ? undefined : this.templates.get(id);
+    if (!t || typeof t === 'string') return new Humanoid({ ...FALLBACK_ROBE });
     if (t.oldSword && look.w) this.loadSword(look.w);
-    // Đường dự phòng (khi asset v4 lỗi): model Mixamo gốc nhuộm màu áo.
-    return this.build(skin, t, this.material(id, skin, t, dye.id, dye.hex, 'accent' in dye ? dye.accent : undefined), look.w);
+    // Đường dự phòng (khi asset v4 lỗi): model Mixamo gốc.
+    return this.build(skin, t, this.material(id, t), look.w);
   }
 
   /** Asset người của `look` chưa nạp xong (bóng tâm ma tạm dùng model khối của quái). */
@@ -205,8 +181,8 @@ export class PlayerSkins {
    */
   createShadow(look: PlayerLook, def: MonsterDef): MonsterView | null {
     const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (!id || !skin || this.legacy) return null;
+    const skin = PLAYER_SKINS[id]!;
+    if (this.legacy) return null;
     this.load(id);
     const t = this.templates.get(id);
     if (!t || typeof t === 'string') return null;
@@ -221,8 +197,8 @@ export class PlayerSkins {
    */
   createSoul(look: PlayerLook, kind: SoulKind): CharacterView | null {
     const id = modelOf(look.g);
-    const skin = id ? PLAYER_SKINS[id] : undefined;
-    if (!id || !skin || this.legacy) return null;
+    const skin = PLAYER_SKINS[id]!;
+    if (this.legacy) return null;
     this.load(id);
     const t = this.templates.get(id);
     if (!t || typeof t === 'string') return null;
@@ -397,8 +373,8 @@ export class PlayerSkins {
     return m;
   }
 
-  private material(id: string, skin: PlayerSkin, t: Template, dyeId: string, hex: string, accent?: string): THREE.MeshStandardNodeMaterial {
-    const key = `${id}/${dyeId}`;
+  private material(id: string, t: Template): THREE.MeshStandardNodeMaterial {
+    const key = `${id}/base`;
     let m = this.mats.get(key);
     if (m) return m;
     let src: THREE.Material | null = null;
@@ -406,7 +382,7 @@ export class PlayerSkins {
       const mesh = o as THREE.Mesh;
       if (!src && mesh.isMesh) src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
     });
-    m = rimLight(adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined), (x) => applyDye(x, skin.clothRef, hex, accent))[0]!);
+    m = rimLight(adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined))[0]!);
     this.mats.set(key, m);
     return m;
   }
@@ -480,8 +456,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private bladeHolder = new THREE.Group();
   private bladeLocal = new THREE.Matrix4();
   private glowDims: { start: number; len: number } | undefined;
-  private tintHex = '';
-  /** Màu hào quang riêng của kiếm đang cầm (thắng màu theo bộ); '' = dùng màu bộ/mặc định. */
+  /** Màu hào quang riêng của kiếm đang cầm; '' = mặc định. */
   private swordTint = '';
   /** Động tác rút/tra đang phát: đổi chỗ kiếm khi tới `at` (giây trong clip) hoặc khi động tác bị thay/hủy. */
   private swap: { id: string; at: number; drawn: boolean } | null = null;
@@ -520,16 +495,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.applyGlow();
   }
 
-  /** Ánh kiếm theo bộ trang bị: bậc tối thiểu 1 với màu của bộ ('' = bỏ). */
-  setWeaponTint(hex: string): void {
-    if (hex === this.tintHex) return;
-    this.tintHex = hex;
-    this.applyGlow();
-  }
-
-  /** Bậc phát sáng đang áp (cường hóa, bộ trang bị, sét). */
+  /** Bậc phát sáng đang áp (cường hóa). */
   private glowTarget(): number {
-    return Math.max(this.glowStage, this.tintHex ? 1 : 0);
+    return this.glowStage;
   }
 
   private applyGlow(): void {
@@ -540,7 +508,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
       // Cùng hệ với cây xương (rig nằm ngoài cảnh nhưng trùng hệ của `inner`).
       this.inner.add(this.glow.group);
     }
-    const tint = this.swordTint || this.tintHex;
+    const tint = this.swordTint;
     this.glow?.setTint(tint ? new THREE.Color(tint).getHex() : null);
     this.glow?.setStage(this.lod >= 2 ? 0 : stage);
   }

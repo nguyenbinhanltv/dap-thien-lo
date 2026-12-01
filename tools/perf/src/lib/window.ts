@@ -120,7 +120,7 @@ export interface AnimLabDebug {
   orderMon(kind: 'attack'): void;
   census(): { players: string[]; monsters: number; pending: boolean; otherSpeed: number | null };
   respawn(): void;
-  cutin(skill: string, setKey?: string, g?: string): boolean;
+  cutin(skill: string, g?: string): boolean;
   probe(): {
     root: [number, number, number];
     yaw: number;

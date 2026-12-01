@@ -1,6 +1,5 @@
 import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { APPEARANCE } from '@dtl/content';
 import { PF_FLYING } from '@dtl/shared';
 import type { EntityManager as EM, PState, WorldView } from './entities';
 
@@ -30,7 +29,6 @@ const player = (fl: number): PState => ({
   seq: 0,
   wp: '',
   g: 'm',
-  dye: APPEARANCE.defaultDye,
 });
 
 let EntityManager: typeof EM;

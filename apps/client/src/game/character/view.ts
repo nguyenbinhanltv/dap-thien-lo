@@ -57,8 +57,6 @@ export interface CharacterView {
   setWeaponGlow?(stage: number): void;
   /** Thân Pháp (TP-3): hướng tu của nhân vật (khóa `PATH_TP`, undefined = chưa bật riêng) để chạy lớp riêng của hướng đó (idle, lướt thấp, nét kéo); model không hỗ trợ thì bỏ qua. */
   setTpPath?(path: string | undefined): void;
-  /** Màu ánh kiếm theo bộ trang bị (hex '#rrggbb'; '' = không); kiếm có ánh nhẹ dù chưa +7. */
-  setWeaponTint?(hex: string): void;
   /** Bỏ động tác đang chờ (`delay`) và tắt nhanh động tác chưa tới lúc ra đòn (vd. niệm chú bị phá). */
   cancelPerform?(): void;
   /** Di chuyển/lướt hủy phần thu về của động tác chiêu đang phát, nếu đã qua mốc hủy trong dữ liệu chiêu (K-4). */

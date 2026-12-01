@@ -1,4 +1,4 @@
-import { ARTIFACTS, ITEMS, LAB_SCENES, itemName, METHODS, methodName, MONSTERS, monsterName, OUTFITS, SETS, SKILLS, skillName, t } from '@dtl/content';
+import { ARTIFACTS, ITEMS, LAB_SCENES, itemName, METHODS, methodName, MONSTERS, monsterName, SETS, SKILLS, skillName, t } from '@dtl/content';
 import { EQUIP_SLOTS, MAX_ENHANCE, MAX_LEVEL } from '@dtl/shared';
 
 /**
@@ -15,7 +15,7 @@ const ALL_GROUPS: readonly GmGroup[] = ['char', 'items', 'mon', 'fight', 'move',
 const GM_PLACE_IDS: string[] = ["tong_mon", "cong", "kiem_trung", "thung_lung", "heo_rung", "suoi", "yeu_lang", "rung", "hoa_ho", "thach_vien", "vach", "u_minh", "ho", "boss"];
 
 /** Nguồn id cho ô chọn có tìm. */
-export type GmSource = 'items' | 'weapons' | 'skins' | 'monsters' | 'skills' | 'methods' | 'sets' | 'outfits' | 'arts' | 'places' | 'scenes';
+export type GmSource = 'items' | 'weapons' | 'monsters' | 'skills' | 'methods' | 'sets' | 'arts' | 'places' | 'scenes';
 
 export interface GmParam {
   /** Khóa nhãn `ui.gm.param.<k>`. */
@@ -82,7 +82,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'method', group: 'char', params: [S('method', 'methods'), I('skill_lv', 1, 5, '5', true)] },
   { name: 'variant', group: 'char', params: [S('skill', 'skills'), P('variant', ['a', 'b'])] },
   { name: 'branch', group: 'char', params: [I('tier', 1, MAX_LEVEL, '16'), X('branch_id')], extra: [{ k: 'reset', cmd: 'branch reset' }] },
-  { name: 'dye', group: 'char', params: [X('dye')] },
 
   // ----- Đồ -----
   { name: 'find', group: 'items', params: [{ ...X('keyword'), spaces: true }] },
@@ -97,8 +96,6 @@ export const GM_CMDS: readonly GmCmd[] = [
   { name: 'art', group: 'items', params: [S('art', 'arts'), I('art_lv', 1, 5, '5', true)], extra: [{ k: 'off', cmd: 'art off' }] },
   { name: 'give', group: 'items', params: [S('item', 'items'), I('n', 1, 9999, '1', true)] },
   { name: 'bag', group: 'items', params: [P('bag', ['clear', 'sort'])] },
-  { name: 'outfit', group: 'items', params: [S('outfit', 'outfits'), P('gender', ['m', 'f'], true)], extra: [{ k: 'list', cmd: 'outfit list' }, { k: 'off', cmd: 'outfit off' }] },
-  { name: 'skin', group: 'items', params: [S('skin', 'skins')], extra: [{ k: 'list', cmd: 'skin list' }, { k: 'off', cmd: 'skin off' }] },
   { name: 'weapon', group: 'items', params: [S('weapon', 'weapons'), { ...I('plus', 0, MAX_ENHANCE, '', true), plus: true }], extra: [{ k: 'list', cmd: 'weapon list' }] },
 
   // ----- Quái / Boss (dummy, boss, phase, hp, cast ở nhóm Cân bằng) -----
@@ -135,12 +132,10 @@ const cache = new Map<GmSource, { id: string; label: string }[]>();
 const FROM: Record<GmSource, () => string[]> = {
   items: () => ITEMS.map((i) => i.id),
   weapons: () => ITEMS.filter((i) => i.kind === 'weapon').map((i) => i.id),
-  skins: () => ITEMS.filter((i) => i.id.startsWith('itm_skin_')).map((i) => i.id),
   monsters: () => MONSTERS.map((m) => m.id),
   skills: () => SKILLS.map((s) => s.id),
   methods: () => METHODS.map((m) => m.id),
   sets: () => SETS.map((s) => s.id),
-  outfits: () => Object.keys(OUTFITS),
   arts: () => ARTIFACTS.map((a) => a.id),
   places: () => GM_PLACE_IDS,
   scenes: () => LAB_SCENES.map((x) => x.id),
@@ -148,7 +143,6 @@ const FROM: Record<GmSource, () => string[]> = {
 const NAME: Partial<Record<GmSource, (id: string) => string>> = {
   items: itemName,
   weapons: itemName,
-  skins: itemName,
   arts: itemName,
   monsters: monsterName,
   skills: skillName,

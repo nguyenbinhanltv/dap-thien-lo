@@ -15,7 +15,6 @@ import { err } from './errors';
 
 /** Khóa dựng nhiều mảnh (không có chuỗi literal tiền tố trong mã). Thêm dòng kèm lý do khi cần. */
 const DYNAMIC_ALLOW: { prefix: string; why: string }[] = [
-  { prefix: 'appearance.hair.', why: 'appearance.hair.<giới>.<id tóc> ghép theo data/equipment/appearance.json' },
   { prefix: 'lab2.', why: 'labui v2 (ui/lab/v2) gọi qua L("<khóa>") thêm tiền tố lab2. trong Common.tsx' },
   { prefix: 'idle.', why: 'UI idle (ui/idle) gọi qua I("<khóa>") thêm tiền tố idle. trong common.tsx' },
 ];

@@ -1,6 +1,6 @@
 // Túi đồ (TD-A): phân loại, lực chiến, thuật toán sắp xếp. Dùng chung client và server.
 import { INV_SIZE, type InvItem, type InvSlot, type ItemDef } from './types';
-import { isWearSlot, legacyQuality, type PlayerStats } from './items';
+import { isEquipSlot, legacyQuality, type PlayerStats } from './items';
 
 export type ItemCategory = 'gear' | 'pill' | 'material' | 'quest' | 'other';
 
@@ -12,7 +12,7 @@ export function itemCategory(def: ItemDef | undefined | null): ItemCategory {
   if (!def) return 'other';
   if (def.quest) return 'quest';
   // Skin (ô ngoại hình) xếp chung tab trang bị.
-  if (isWearSlot(def.kind)) return 'gear';
+  if (isEquipSlot(def.kind)) return 'gear';
   if (def.kind === 'consumable') return 'pill';
   if (def.kind === 'material') return 'material';
   return 'other';

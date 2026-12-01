@@ -26,19 +26,8 @@ export class PlayerS extends Schema {
   @view() @type('string') wp = '';
   /** Bậc phát sáng của vũ khí theo cường hóa: 0, 1 (+7), 2 (+10). Chỉ để hiển thị. */
   @view() @type('uint8') wg = 0;
-  /** Ngoại hình (để hiển thị): giới tính 'm' | 'f' và id màu áo trong appearance.json. */
+  /** Giới tính hiển thị: 'm' | 'f' (mỗi giới một trang phục). */
   @view() @type('string') g = 'm';
-  @view() @type('string') dye = '';
-  /** Nhuộm 3 kênh của tủ ngoại trang (`encodeDye3`: "a,b,c"), '' = không. Chỉ để hiển thị. */
-  @view() @type('string') dye3 = '';
-  /** Kiểu tóc nhân vật nền v2 ('a' | 'b'), '' = mặc định. Chỉ để hiển thị. */
-  @view() @type('string') hr = '';
-  /** Bộ trang bị quyết định màu áo/ánh kiếm (từ 2 món): id bộ trong sets.json, '' = không. Chỉ để hiển thị. */
-  @view() @type('string') sk = '';
-  /** Mã phụ kiện hình dáng của đồ bộ (mỗi ô một ký tự, xem `accessoryCode`), '' = không. Chỉ để hiển thị. */
-  @view() @type('string') sa = '';
-  /** id vật phẩm skin đang mặc ở ô ngoại hình (ô thứ 10), '' = không. Chỉ để hiển thị: skin không có chỉ số. */
-  @view() @type('string') sn = '';
   /** id pháp bảo phụ đang đeo (P3-8), '' = không. Chỉ để hiển thị. */
   @view() @type('string') art = '';
   /** id công pháp đang tu (chọn giọng động tác của chiêu, K-5), '' = chưa chọn. Chỉ để hiển thị. */

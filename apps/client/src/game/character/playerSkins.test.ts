@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { APPEARANCE, SKILLS } from '@dtl/content';
+import { SKILLS } from '@dtl/content';
 import { performOpts } from '../combat/skillPose';
 import { AssetCache, type Manifest } from '../core/assets';
 import { Humanoid } from '../core/models';
@@ -22,7 +22,7 @@ const anim = (o: Partial<AnimState> = {}): AnimState => ({
   airborne: false,
   ...o,
 });
-const MALE = { g: 'm', dye: APPEARANCE.defaultDye };
+const MALE = { g: 'm' };
 
 async function skins(fail = false, legacy = false) {
   const cache = new AssetCache({
@@ -80,7 +80,7 @@ describe('model người chơi (Thanh Phong)', () => {
 
   it('nữ tu Lam Chi: model có xương riêng, cao 1,6–1,75 m, có kiếm và clip chung; giới tính lạ lùi về nam', async () => {
     const s = await skins();
-    const FEMALE = { g: 'f', dye: APPEARANCE.defaultDye };
+    const FEMALE = { g: 'f' };
     const first = s.create(FEMALE); // lần đầu: nạp lười, tạm model khối
     expect(first).toBeInstanceOf(Humanoid);
     first.dispose();
@@ -92,13 +92,13 @@ describe('model người chơi (Thanh Phong)', () => {
     expect(f.actionOf('idle')?.isRunning()).toBe(true);
     expect(f.hasSword).toBe(true);
     f.dispose();
-    const odd = s.create({ g: 'zzz', dye: '#ff0000' });
+    const odd = s.create({ g: 'zzz' });
     expect(odd).toBeInstanceOf(SkinnedPlayer);
     odd.dispose();
     s.dispose();
   });
 
-  it('material dùng chung theo màu áo; màu khác tông vải gốc thì có colorNode nhuộm', async () => {
+  it('material dùng chung giữa mọi người chơi cùng model, không nhuộm', async () => {
     const s = await skins();
     const mat = (m: SkinnedPlayer) => {
       let x: THREE.Material | null = null;
@@ -107,15 +107,11 @@ describe('model người chơi (Thanh Phong)', () => {
       });
       return x as unknown as THREE.MeshStandardNodeMaterial;
     };
-    const a = s.create({ g: 'm', dye: 'wood_cinnabar' }) as SkinnedPlayer;
-    const b = s.create({ g: 'm', dye: 'wood_cinnabar' }) as SkinnedPlayer;
-    const c = s.create(MALE) as SkinnedPlayer;
+    const a = s.create({ g: 'm' }) as SkinnedPlayer;
+    const b = s.create({ g: 'm' }) as SkinnedPlayer;
     expect(mat(a)).toBe(mat(b));
-    expect(mat(a)).not.toBe(mat(c));
-    expect(mat(a).colorNode).toBeTruthy();
-    // Màu mặc định trùng tông vải sau recolor của pipeline: giữ nguyên texture.
-    expect(mat(c).colorNode).toBeFalsy();
-    for (const m of [a, b, c]) m.dispose();
+    expect(mat(a).colorNode).toBeFalsy();
+    for (const m of [a, b]) m.dispose();
     s.dispose();
   });
 

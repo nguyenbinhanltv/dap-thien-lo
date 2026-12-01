@@ -49,7 +49,6 @@ import { GM_LIST_KINDS, GM_MAX_ARG_LEN, GM_MAX_ARGS, GM_MIN_GAP_MS, type GmListK
 import { CombatSystem } from './combat';
 import { MonsterSystem } from './monsters';
 import { EconomySystem } from './economy';
-import { WardrobeSystem } from './wardrobe';
 import { branchModsOf, picksOf } from './method';
 import { MonSkills } from './monskill';
 import { MonZones } from './monzone';
@@ -69,7 +68,6 @@ import {
   wireMonSkills,
   wireZones,
   wireEcoSys,
-  wireWardrobe,
   wireMonSys,
   wireCombat,
   wireArtSys,
@@ -184,9 +182,6 @@ export class SandboxSim {
   /** Tỉ thí 1v1 ở võ đài (P3-9). */
   /** Kinh tế và nhiệm vụ (R-7): xem `game/economy/`. */
   private readonly ecoSys = new EconomySystem(wireEcoSys(this, this.px));
-
-  /** Tủ ngoại trang (P4): xem `game/wardrobe/`. */
-  readonly wardrobe = new WardrobeSystem(wireWardrobe(this, this.px));
 
   /** Quái (R-7): xem `game/monsters/`. */
   private readonly monSys = new MonsterSystem(wireMonSys(this, this.px));
@@ -393,7 +388,6 @@ export class SandboxSim {
         c.invDirty = false;
         p.client.send(S.INV, this.invMsg(p));
       }
-      this.wardrobe.flush(p);
       if (p.mth.dirty && this.now - p.mth.sentAt >= METHOD_SEND_MS) {
         p.mth.dirty = false;
         p.mth.sentAt = this.now;

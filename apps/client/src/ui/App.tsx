@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { type Appearance, genderEnabled, type Gender, isRootId, parseAppearance, type RootId, validName } from '@dtl/shared';
+import { type Appearance, defaultAppearance, genderEnabled, type Gender, isRootId, parseAppearance, type RootId, validName } from '@dtl/shared';
 import { APPEARANCE, hasString, t } from '@dtl/content';
 import { firstTipIndex, placeKey, tipKey } from './loadTips';
 import { assets } from '../game/core/assets';
@@ -63,12 +63,9 @@ const IDLE_WAIT_MS = 5000;
 
 const LOOK_KEY = 'dtl.look';
 
-/** Lựa chọn ngoại hình nhớ lần trước (hoặc `?dye=<id>` khi thử); không hợp lệ thì mặc định. */
+/** Lựa chọn ngoại hình nhớ lần trước; không hợp lệ thì mặc định. */
 function initialLook(): Appearance {
-  const def: Appearance = { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye };
-  const qs = urlParams();
-  const q = qs.get('dye');
-  if (q) return parseAppearance(APPEARANCE, { g: def.g, dye: q }) ?? def;
+  const def = defaultAppearance(APPEARANCE);
   try {
     return parseAppearance(APPEARANCE, JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null')) ?? def;
   } catch {
@@ -77,7 +74,7 @@ function initialLook(): Appearance {
 }
 
 /**
- * Chọn giới tính + màu áo khi tạo nhân vật (quyết định 6.4b). Chỉ gửi lựa chọn; server kiểm và chỉ áp dụng
+ * Chọn giới tính khi tạo nhân vật (mỗi giới một trang phục). Chỉ gửi lựa chọn; server kiểm và chỉ áp dụng
  * khi tạo nhân vật mới. Giới tính chưa bật (enabled=false) hiện nhưng khóa.
  */
 function LookPicker({ look, onChange }: { look: Appearance; onChange: (a: Appearance) => void }) {
@@ -102,21 +99,6 @@ function LookPicker({ look, onChange }: { look: Appearance; onChange: (a: Appear
             </button>
           );
         })}
-      </div>
-      <div className="look-row">
-        <span className="look-key">{t('ui.login.robe')}</span>
-        {APPEARANCE.dyes.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            className={'look-dye' + (look.dye === d.id ? ' sel' : '')}
-            style={{ background: d.hex }}
-            title={t(`appearance.dye.${d.id}`)}
-            aria-label={t(`appearance.dye.${d.id}`)}
-            onClick={() => onChange({ ...look, dye: d.id })}
-          />
-        ))}
-        <span className="look-name">{t(`appearance.dye.${look.dye}`)}</span>
       </div>
     </div>
   );
