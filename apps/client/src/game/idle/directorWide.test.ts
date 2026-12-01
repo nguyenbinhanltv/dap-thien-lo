@@ -1,47 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { Director, DIRECTOR_DEFAULT, WIDE, type Subject } from './director';
+import { Director, DIRECTOR_DEFAULT, SAFE, projectNdc, type DirectorPose, type Subject } from './director';
 import { frameFor } from './stageFrame';
 
-const subjects: Subject[] = [
-  { x: 0, z: 0, w: 2 },
-  { x: 3, z: -4, w: 1 },
-  { x: -3, z: -4, w: 1 },
+/** Cụm điển hình: mình ở dưới trái, bốn quái rải cung phía bắc/đông. */
+const group: Subject[] = [
+  { x: -4, z: 5, w: 1.2, keep: true },
+  { x: 2, z: -3, w: 1 },
+  { x: 7, z: -1, w: 1 },
+  { x: -2, z: -7, w: 1 },
+  { x: 5, z: -6, w: 1 },
 ];
 
-/** Chạy đạo diễn tới khi ổn định với tỉ lệ khung `aspect` (và khung trang nếu có). */
-function settle(aspect: number, page = false) {
+function settle(aspect: number, subs: readonly Subject[] = group, page = false) {
   const d = new Director(DIRECTOR_DEFAULT, { x: 0, z: 0 });
   d.setFrame(page ? frameFor(1280, 720) : { half: 0, cx: 0, up: 0 }, aspect);
   let p = d.pose;
-  for (let i = 0; i < 400; i++) p = d.update(1 / 60, subjects);
+  for (let i = 0; i < 600; i++) p = d.update(1 / 60, subs);
   return { ...p };
 }
 
-describe('khung ngang của sân khấu idle', () => {
-  it('khung ngang toàn cảnh: camera vào gần hơn đúng hệ số, tâm nhìn dời về phía xa (trận hiện thấp xuống)', () => {
-    const tall = settle(1); // vuông: không ngang, cũng không dọc (khung dọc có phép lùi riêng, xem test dưới)
-    const wide = settle(16 / 9);
-    expect(wide.dist / tall.dist).toBeCloseTo(WIDE.close, 2);
-    // camera nhìn về −z: tâm nhìn dời về −z thì đối tượng tụt xuống trong khung
-    expect(wide.tz).toBeLessThan(tall.tz - 0.3);
-    expect(wide.tx).toBeCloseTo(tall.tx, 3);
+function box(p: DirectorPose, aspect: number, s: Subject) {
+  const pts = [0, 2.4].map((y) => projectNdc(p, aspect, s.x, y, s.z));
+  return { x: pts[0]!.x, y0: pts[0]!.y, y1: pts[1]!.y };
+}
+
+describe('khung top-down của sân khấu idle', () => {
+  for (const [name, aspect] of [['1280×720', 16 / 9], ['390×844', 390 / 844], ['vuông', 1]] as const) {
+    it(`${name}: mọi chiến binh nằm trong vùng an toàn (trừ dải HUD trên/dưới)`, () => {
+      const p = settle(aspect);
+      const band = aspect < 1 ? SAFE.tall : SAFE.wide;
+      // khổ dọc chật: chỉ chắc chắn giữ nhân vật của mình (quái xa trọng tâm có thể bị bỏ khỏi khung)
+      for (const s of aspect < 1 ? group.filter((g) => g.keep) : group) {
+        const b = box(p, aspect, s);
+        expect(Math.abs(b.x), `x ${s.x},${s.z}`).toBeLessThanOrEqual(band.x + 0.02);
+        expect(b.y0, 'chân').toBeGreaterThanOrEqual(band.lo - 0.02);
+        expect(b.y1, 'đầu').toBeLessThanOrEqual(band.hi + 0.02);
+      }
+    });
+  }
+
+  it('khoảng cách nằm trong [minDist, maxDist] (khổ dọc tới 1,3 ×) và nhân vật của mình luôn ở lại khung', () => {
+    const far: Subject[] = [...group, { x: 40, z: -40, w: 1 }, { x: -40, z: -35, w: 1 }];
+    for (const aspect of [16 / 9, 390 / 844]) {
+      const p = settle(aspect, far);
+      expect(p.dist).toBeGreaterThanOrEqual(DIRECTOR_DEFAULT.minDist - 1e-6);
+      expect(p.dist).toBeLessThanOrEqual(DIRECTOR_DEFAULT.maxDist * (aspect < 1 ? 1.3 : 1) + 1e-6);
+      const hero = box(p, aspect, far[0]!);
+      expect(Math.abs(hero.x)).toBeLessThanOrEqual((aspect < 1 ? SAFE.tall.x : SAFE.wide.x) + 0.02);
+      expect(hero.y0).toBeGreaterThanOrEqual((aspect < 1 ? SAFE.tall.lo : SAFE.wide.lo) - 0.02);
+    }
   });
 
-  it('khung dọc (điện thoại, top-down): lùi camera để trận lọt bề ngang, không quá 1,6 × maxDist', () => {
-    const tall = settle(390 / 844);
-    const sq = settle(1);
-    expect(tall.dist).toBeGreaterThan(sq.dist);
-    expect(tall.dist).toBeLessThanOrEqual(DIRECTOR_DEFAULT.maxDist * 1.6 + 1e-6);
-    // nửa bề ngang thấy được tại tâm nhìn phủ được nửa bề rộng nhóm (6 m) trừ lề
-    expect(Math.tan((tall.fov * Math.PI) / 360) * tall.dist * (390 / 844)).toBeGreaterThan(3 + 1.8 - 0.1);
-    expect(DIRECTOR_DEFAULT.pitch).toBeGreaterThan(1.2); // top-down: nhìn gần thẳng xuống
-  });
-
-  it('có trang UI phủ (cột giữa): không áp khung ngang, để phép dãn khung hai bên quyết định', () => {
-    const page = settle(16 / 9, true);
-    const tall = settle(390 / 844);
-    // không có độ hạ thấp của khung ngang: tâm nhìn theo trục sâu giữ như khung dọc
-    expect(page.tz).toBeCloseTo(tall.tz, 2);
+  it('nhân vật đủ to: hình thân nhìn từ trên (cao 1,8 m foreshorten + bề ngang 0,7 m) ≥ 7% chiều cao màn hình khi địch đứng gần', () => {
+    const near: Subject[] = [{ x: 0, z: 2, w: 1.2, keep: true }, { x: 3, z: -2, w: 1 }, { x: -3, z: -3, w: 1 }];
+    const p = settle(16 / 9, near);
+    const visual = 1.8 * Math.cos(p.pitch) + 0.7 * Math.sin(p.pitch);
+    expect(visual / (2 * Math.tan((p.fov * Math.PI) / 360) * p.dist)).toBeGreaterThanOrEqual(0.07);
   });
 
   it('góc nhìn không đổi theo tỉ lệ khung', () => {
@@ -50,5 +64,11 @@ describe('khung ngang của sân khấu idle', () => {
       expect(p.yaw).toBe(DIRECTOR_DEFAULT.yaw);
       expect(p.pitch).toBe(DIRECTOR_DEFAULT.pitch);
     }
+    expect(DIRECTOR_DEFAULT.pitch).toBeGreaterThan(1.2);
+  });
+
+  it('có trang UI phủ (cột giữa): vẫn dùng phép dãn khung hai bên, không bị hỏng', () => {
+    const p = settle(16 / 9, group, true);
+    expect(Number.isFinite(p.dist) && Number.isFinite(p.tx) && Number.isFinite(p.tz)).toBe(true);
   });
 });

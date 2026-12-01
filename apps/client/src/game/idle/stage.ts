@@ -319,7 +319,7 @@ export class IdleStage {
     for (const e of this.player.ents) {
       // người chơi gục (mình/Phân Ảnh) vẫn nằm trong khung cho tới hết banner kết quả; chỉ quái chết mới rời khung
       if (!e.visible || (!e.alive && e.deadFor > 0.4 && !this.isPlayer(e.idx))) continue;
-      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}) });
+      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}), ...(e.boss || e.idx === this.meIdx ? { keep: true } : {}) });
     }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;

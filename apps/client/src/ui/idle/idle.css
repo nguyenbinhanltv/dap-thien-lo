@@ -653,8 +653,8 @@
 .idle-ov-banner {
   position: absolute;
   left: 50%;
-  /* dưới HUD trận (HUD kết thúc ở 270 px desktop, 300 px mobile): chữ "Đợt"/"Thắng" không bị nút và thanh máu đè */
-  top: max(38%, 316px);
+  /* dải trên (dưới HUD trên cùng, 02/12 camera top-down): chữ "Đợt"/"Thắng" nằm ở dải trống phía trên, không đè nhân vật ở giữa khung */
+  top: max(14%, 84px);
   z-index: 1; /* trên thanh máu nổi của từng đơn vị */
   transform: translateX(-50%);
   text-align: center;

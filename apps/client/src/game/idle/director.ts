@@ -29,11 +29,12 @@ export interface DirectorOpts {
 }
 
 /**
- * Khung mặc định (02/12): TOP-DOWN. Nhìn xuống 1,30 rad (≈ 74°), FOV 36°, cách 21 m: gần như thẳng từ trên xuống nên cả sân + quái + Ải Chủ nằm trọn mặt sàn,
+ * Khung mặc định (02/12): TOP-DOWN. Nhìn xuống 1,30 rad (≈ 74°), FOV 36°: gần như thẳng từ trên xuống nên cả sân + quái + Ải Chủ nằm trọn mặt sàn,
+ * khoảng cách do `fitSafe` chọn (gần nhất `minDist` 11 m cho nhân vật to, xa nhất `maxDist`; khổ dọc tới 1,3 ×) sao cho mọi chiến binh nằm trong VÙNG AN TOÀN (`SAFE`),
  * không thấy chân trời (phông núi/sương `stage` gần như ẩn; xem `STAGE_RIDGES`). Không dùng đúng 90° vì hướng "lên" của camera bị suy biến và vạch/nhãn xoay lung tung.
  * Camera vẫn đứng phía nam nhìn về bắc (yaw π) nên "lên màn hình" = bắc, trái/phải của phe ta/địch giữ nguyên so với khung cũ.
  */
-export const DIRECTOR_TOPDOWN: DirectorOpts = { yaw: Math.PI, pitch: 1.3, fov: 36, baseDist: 21, minDist: 14.5, maxDist: 28.5 };
+export const DIRECTOR_TOPDOWN: DirectorOpts = { yaw: Math.PI, pitch: 1.3, fov: 36, baseDist: 14.5, minDist: 11, maxDist: 34 };
 export const DIRECTOR_DEFAULT: DirectorOpts = DIRECTOR_TOPDOWN;
 /** Khung nghiêng 0,40 rad, FOV 40°, cách 20 m (mặc định 01/12 → 02/12, `?cam=old`): thấy dải xa của phông núi mực. Giữ để so ảnh. */
 export const DIRECTOR_OLD: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
@@ -60,6 +61,52 @@ export interface Subject extends Pt {
   w: number;
   /** Bán kính thân (m): Ải Chủ to nên khung phải chừa chỗ, không thì thân che cả màn hình. */
   r?: number;
+  /** Không bao giờ bị bỏ khỏi khung khi chật (nhân vật của mình, Ải Chủ). */
+  keep?: boolean;
+}
+
+/** Vùng an toàn (NDC): lề ngang và dải dọc tránh HUD trên/dưới. Khổ dọc có dải HUD dưới cao hơn (nút + thanh + tab). */
+export const SAFE = {
+  wide: { x: 0.88, lo: -0.6, hi: 0.76 },
+  tall: { x: 0.78, lo: -0.5, hi: 0.72 },
+} as const;
+/** Thân nhân vật dùng để dựng khung: bán kính (m) và độ cao đầu + nhãn (m). */
+const BODY_R = 0.9;
+const BODY_H = 3.3;
+const BOSS_H = 4.5;
+
+export interface NdcPoint {
+  x: number;
+  y: number;
+}
+
+/** Chiếu điểm thế giới (x,y,z) lên NDC cho camera của `pose` (hàm thuần, cùng quy ước `cameraPosition`). */
+export function projectNdc(pose: DirectorPose, aspect: number, x: number, y: number, z: number): NdcPoint {
+  const c = cameraPosition(pose);
+  let fx = pose.tx - c.x;
+  let fy = pose.ty - c.y;
+  let fz = pose.tz - c.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  // right = F × Y
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl;
+  rz /= rl;
+  // up = R × F
+  const ux = -rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  const vx = x - c.x;
+  const vy = y - c.y;
+  const vz = z - c.z;
+  const zc = vx * fx + vy * fy + vz * fz;
+  const tanH = Math.tan((pose.fov * Math.PI) / 360);
+  const k = 1 / Math.max(zc, 0.05);
+  return { x: (vx * rx + vz * rz) * k / (tanH * aspect), y: (vx * ux + vy * uy + vz * uz) * k / tanH };
 }
 
 export type CloseupKind = 'boss' | 'ult' | 'bossDeath';
@@ -211,6 +258,78 @@ export class Director {
     if (p >= 1) this.cut = null;
   }
 
+  /**
+   * Khung toàn cảnh (không có trang UI phủ): chọn khoảng cách GẦN NHẤT (≥ `minDist`) và tâm nhìn sao cho mọi chiến binh (chân → đầu + nhãn) nằm trong
+   * vùng an toàn `SAFE` (trừ dải HUD trên/dưới). Chật quá (khổ dọc) thì bỏ dần chiến binh xa trọng tâm nhất (trừ `keep`) cho tới khi vừa ở khoảng cách tối đa.
+   */
+  private fitSafe(subjects: readonly Subject[], cx: number, cz: number): { tx: number; tz: number; dist: number } {
+    const o = this.opts;
+    const band = this.aspect < 1 ? SAFE.tall : SAFE.wide;
+    const cap = o.maxDist * (this.aspect < 1 ? 1.3 : 1);
+    const order = subjects.map((s, i) => ({ s, i, d: Math.hypot(s.x - cx, s.z - cz) })).sort((p, q) => Number(!!q.s.keep) - Number(!!p.s.keep) || p.d - q.d);
+    const tanH = Math.tan((o.fov * Math.PI) / 360);
+    const sinP = Math.sin(o.pitch);
+    const fhx = Math.sin(o.yaw);
+    const fhz = Math.cos(o.yaw);
+    const rhx = -Math.cos(o.yaw);
+    const rhz = Math.sin(o.yaw);
+    const cy = (band.lo + band.hi) / 2;
+    const trial = (list: readonly Subject[], d: number): { ok: boolean; tx: number; tz: number } => {
+      let tx = cx;
+      let tz = cz;
+      let ok = false;
+      for (let pass = 0; pass < 4; pass++) {
+        const pose: DirectorPose = { tx, ty: 1.2, tz, dist: d, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+        let x0 = Infinity;
+        let x1 = -Infinity;
+        let y0 = Infinity;
+        let y1 = -Infinity;
+        for (const s of list) {
+          const r = s.r ?? BODY_R;
+          const h = s.r ? BOSS_H : BODY_H;
+          for (const dx of [-r, r]) {
+            for (const dz of [-r, r]) {
+              for (const y of [0, h]) {
+                const p = projectNdc(pose, this.aspect, s.x + dx, y, s.z + dz);
+                x0 = Math.min(x0, p.x);
+                x1 = Math.max(x1, p.x);
+                y0 = Math.min(y0, p.y);
+                y1 = Math.max(y1, p.y);
+              }
+            }
+          }
+        }
+        ok = x0 >= -band.x - 1e-3 && x1 <= band.x + 1e-3 && y0 >= band.lo - 1e-3 && y1 <= band.hi + 1e-3;
+        // đưa tâm hộp bao về giữa dải an toàn: nội dung cần lên (dy > 0) thì tâm nhìn lùi về phía camera, và ngược lại
+        const dy = cy - (y0 + y1) / 2;
+        const dxn = (x0 + x1) / 2;
+        const my = (dy * tanH * d) / sinP;
+        const mx = dxn * tanH * this.aspect * d;
+        if (pass === 3) break;
+        tx += -fhx * my + rhx * mx;
+        tz += -fhz * my + rhz * mx;
+      }
+      return { ok, tx, tz };
+    };
+    for (let n = order.length; n >= 1; n--) {
+      const list = order.slice(0, n).map((e) => e.s);
+      if (!trial(list, cap).ok && n > 1) continue;
+      let lo = o.minDist;
+      let hi = cap;
+      if (trial(list, lo).ok) hi = lo;
+      else {
+        for (let k = 0; k < 10; k++) {
+          const mid = (lo + hi) / 2;
+          if (trial(list, mid).ok) hi = mid;
+          else lo = mid;
+        }
+      }
+      const t = trial(list, hi);
+      return { tx: t.tx, tz: t.tz, dist: hi };
+    }
+    return { tx: cx, tz: cz, dist: o.baseDist };
+  }
+
   /** Tiến `dt` giây thật (không theo tốc độ phát lại: camera luôn mượt như nhau). */
   update(dt: number, subjects: readonly Subject[]): DirectorPose {
     dt = Math.max(0, Math.min(dt, 0.1));
@@ -243,6 +362,7 @@ export class Director {
       maxZ = Math.max(maxZ, s.z + r);
     }
     const o = this.opts;
+    const full = this.frame.half <= 0 && this.frame.up === 0;
     let gx = this.base.tx;
     let gz = this.base.tz;
     let gd = o.baseDist;
@@ -251,20 +371,12 @@ export class Director {
       gz = sz / sw;
       const span = Math.max(maxX - minX, (maxZ - minZ) * 1.4);
       gd = Math.max(o.minDist, Math.min(o.maxDist, o.baseDist * 0.6 + span * 0.9));
-    }
-    // Khung dọc (điện thoại): bề ngang hẹp nên lùi camera cho phe ta + địch lọt khung ngang (chừa lề 1,8 m mỗi bên), trần 1,6 × maxDist.
-    if (sw > 0 && this.aspect < 1) {
-      const pr = -Math.cos(o.yaw);
-      const ps = Math.sin(o.yaw);
-      let lo = Infinity;
-      let hi = -Infinity;
-      for (const s of subjects) {
-        const l = s.x * pr + s.z * ps;
-        lo = Math.min(lo, l - (s.r ?? 0));
-        hi = Math.max(hi, l + (s.r ?? 0));
+      if (full) {
+        const f = this.fitSafe(subjects, gx, gz);
+        gx = f.tx;
+        gz = f.tz;
+        gd = f.dist;
       }
-      const need = ((hi - lo) / 2 + 1.8) / (Math.tan((o.fov * Math.PI) / 360) * this.aspect);
-      gd = Math.max(gd, Math.min(need, o.maxDist * 1.6));
     }
     // Khung có trang UI phủ: làm mượt (≈ 0,25 s, đồng hồ thực) rồi dãn/dịch khung toàn cảnh.
     const ease = 1 - Math.exp(-dt * 12);
@@ -272,7 +384,7 @@ export class Director {
     // Khung ngang toàn cảnh: vào gần và đặt trận thấp xuống (trượt mượt cùng nhịp với khung trang).
     const wide = !on && this.frame.up === 0 && this.aspect >= WIDE.aspect ? 1 : 0;
     this.wideK += (wide - this.wideK) * ease;
-    gd *= 1 + (WIDE.close - 1) * this.wideK;
+    if (!full) gd *= 1 + (WIDE.close - 1) * this.wideK;
     this.sideK += ((on ? 1 : 0) - this.sideK) * ease;
     if (on) {
       this.cxCur += (this.frame.cx - this.cxCur) * ease;
@@ -298,7 +410,7 @@ export class Director {
       gx += shift * rx;
       gz += shift * rz;
     }
-    const up = this.upCur - WIDE.down * this.wideK;
+    const up = this.upCur - (full ? 0 : WIDE.down * this.wideK);
     if (Math.abs(up) > 0.001) {
       // Trận nằm ở phần trên (up > 0): tâm nhìn lùi về phía gần camera (đối tượng hiện lên trên giữa màn); up < 0 thì ngược lại.
       const shift = (up * tanH * gd) / Math.sin(o.pitch);
