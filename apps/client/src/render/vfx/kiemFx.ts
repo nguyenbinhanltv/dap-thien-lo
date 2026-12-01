@@ -1,0 +1,1325 @@
+import * as THREE from 'three/webgpu';
+import {
+  abs,
+  atan,
+  exp,
+  float,
+  floor,
+  fract,
+  instancedBufferAttribute,
+  length,
+  max,
+  min,
+  mix,
+  normalView,
+  positionLocal,
+  pow,
+  sin,
+  smoothstep,
+  step,
+  time,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  attribute,
+} from 'three/tsl';
+import { groundAt } from '../../base/levelCtx';
+import { markBloom } from '../post';
+import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
+import { vnoise, type N } from './common';
+import { jianGeometry } from './jian';
+
+/**
+ * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
+ * rồng, trăng khuyết chém, vòng xung kích, tia lửa, trận đồ ba tầng, cự kiếm. Chỉ theme TIÊN ĐẠO (cyan #00F0FF, vàng #FFD166, lõi trắng); không có Ma Đạo/Thái Cổ.
+ *
+ * Nền game là Thủy Mặc ban ngày (giấy sáng) nên KHÔNG dùng cộng sáng (additive biến mất trên giấy): mọi lớp pha trộn thường, có VIỀN MỰC lam sẫm mảnh
+ * (mép dải lụa, sống kiếm, vành vòng) để đọc được; lõi sáng đẩy qua bloom chọn lọc của game.
+ *
+ * 10 draw call cố định, mọi lưới/material dựng MỘT lần (lười, khi chiêu đầu tiên được phát) và sống suốt phiên; phát chiêu chỉ ghi vào mảng phẳng/ma trận
+ * dùng lại. Dải lụa gộp CẢ 44 dải vào một lưới động. Kịch bản từng chiêu ở `game/fx/kiemSkills.ts`.
+ */
+
+// ---------- màu Tiên Đạo ----------
+export const KIEM_PRIMARY = 0x00f0ff;
+export const KIEM_SECONDARY = 0xffd166;
+export const KIEM_INK = 0x0a3f5e;
+const uP = uniform(new THREE.Color(KIEM_PRIMARY));
+const uS = uniform(new THREE.Color(KIEM_SECONDARY));
+const uInkC = uniform(new THREE.Color(KIEM_INK));
+const HDR = float(Math.min(FX_MAX_HDR, 2));
+
+// ---------- sức chứa ----------
+export const KF = {
+  swords: 340,
+  /** Chỗ dành riêng cho vật trang trí bền (Kiếm Ý, Ngự Kiếm Trận, Kiếm Đan...). */
+  deco: 24,
+  ribbons: 44,
+  segs: 28,
+  rings: 160,
+  sparks: 650,
+  arrays: 24,
+  slashes: 16,
+  planes: 32,
+  giants: 4,
+} as const;
+const SW_TOTAL = KF.swords + KF.deco;
+/** Hệ số cỡ phi kiếm/dải lụa so với demo: camera game xa hơn nên phóng ~1,35 để đọc được hình jian ở thumbnail. */
+const KIEM_SIZE = 1.35;
+
+const instAttr = (cap: number, n = 4) => new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n);
+const SW_A = instAttr(SW_TOTAL); // x = màu phụ, y = độ sáng/độ trong, z = ghost (kiếm bóng mờ), w seed
+const TR_A = instAttr(KF.swords); // x = độ trong
+const RG_A = instAttr(KF.rings); // x = tiến độ, y = seed
+const AR_A = instAttr(KF.arrays); // x = độ trong, y = seed, z = màu phụ
+const SL_A = instAttr(KF.slashes); // x = độ trong, y = cung (rad), z = tỉ lệ trong, w = màu phụ
+const PL_A = instAttr(KF.planes); // x = độ trong, y = kiểu (0 tấm, 1 vành, 2 quả cầu), z = màu phụ
+const GI_A = instAttr(KF.giants); // x = độ trong, y = màu phụ
+
+// ---------- hình học ----------
+/** Phi kiếm 3D dùng chung với kiếm cầm tay: xem `jian.ts` (port `createJianGeometry` của demo). */
+export const kiemJianGeometry = jianGeometry;
+
+function instGeo(src: THREE.BufferGeometry): THREE.InstancedBufferGeometry {
+  const g = new THREE.InstancedBufferGeometry();
+  if (src.index) g.setIndex(src.index);
+  for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.getAttribute(k));
+  g.instanceCount = 0;
+  return g;
+}
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+class Inst {
+  readonly mesh: THREE.InstancedMesh;
+  n = 0;
+  constructor(
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    readonly cap: number,
+    readonly attr: THREE.InstancedBufferAttribute | null,
+    order = 0,
+  ) {
+    this.mesh = new THREE.InstancedMesh(instGeo(geo), mat, cap);
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.renderOrder = order;
+    for (let i = 0; i < cap; i++) this.mesh.setMatrixAt(i, ZERO);
+  }
+  /** Sàn số instance vẽ khi đang ấm shader (1 instance ma trận ZERO: không thấy gì nhưng lưới vẫn `visible` để biên dịch pipeline trước lần dùng đầu). */
+  warmMin = 0;
+  sync(n: number): void {
+    this.n = n;
+    const m = Math.max(n, this.warmMin);
+    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = m;
+    this.mesh.visible = m > 0;
+    if (m <= 0) return;
+    this.mesh.instanceMatrix.clearUpdateRanges();
+    this.mesh.instanceMatrix.addUpdateRange(0, n * 16);
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.attr) {
+      this.attr.clearUpdateRanges();
+      this.attr.addUpdateRange(0, n * this.attr.itemSize);
+      this.attr.needsUpdate = true;
+    }
+  }
+}
+
+// ---------- material (pha trộn thường + viền mực) ----------
+function basic(blend: THREE.Blending = THREE.NormalBlending, side: THREE.Side = THREE.DoubleSide, transparent = true): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent, depthWrite: false, blending: blend, side, fog: false });
+  m.forceSinglePass = true;
+  return m;
+}
+const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
+
+function swordMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: true });
+  const f = instancedBufferAttribute(SW_A) as N;
+  const rim = pow(float(1).sub(abs(normalView.z)), 2);
+  const base = flagCol(f.x).mul(rim.mul(0.55).add(0.95)).add(vec3(1, 1, 1).mul(pow(rim, 3)).mul(0.35)).mul(f.y);
+  // viền mực: sống/mép lưỡi (nhìn nghiêng) ngả lam sẫm mảnh
+  const outline = smoothstep(0.78, 0.97, rim);
+  m.colorNode = min(mix(base, vec3(uInkC), outline.mul(0.8)), HDR);
+  m.opacityNode = f.z.mul(0.55).add(float(1).sub(f.z)).mul(min(f.y, 1));
+  m.name = 'fx-kiem-sword';
+  markBloom(m, 0.5 * VFX_BLOOM_K);
+  return m;
+}
+
+function trailGeometry(): THREE.BufferGeometry {
+  const g = new THREE.ConeGeometry(0.055, 2.6, 6, 1, true);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, -1.5);
+  return g;
+}
+function trailMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(TR_A) as N;
+  const along = max(min(positionLocal.z.negate().sub(0.2).div(2.6), 1), 0);
+  const head = pow(float(1).sub(along), 1.5);
+  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), head.mul(0.5)).mul(1.1), HDR);
+  m.opacityNode = f.x.mul(head).mul(0.85);
+  m.name = 'fx-kiem-trail';
+  markBloom(m, 0.3 * VFX_BLOOM_K);
+  return m;
+}
+
+function flatGeometry(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(2, 2);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+function ringMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(RG_A) as N;
+  const p = uv().sub(0.5).mul(2);
+  const r = length(p);
+  const a = atan(p.y, p.x);
+  const rr = r.add(vnoise(vec2(a.mul(3).add(f.y), f.x.mul(2))).sub(0.5).mul(0.06));
+  const band = smoothstep(0.7, 0.8, rr).mul(float(1).sub(smoothstep(0.95, 1, rr)));
+  const inkEdge = smoothstep(0.9, 0.97, rr);
+  m.colorNode = min(mix(vec3(uS).mul(1.25), vec3(uInkC), inkEdge.mul(0.7)), HDR);
+  m.opacityNode = band.mul(pow(float(1).sub(f.x), 0.7)).mul(0.92);
+  m.name = 'fx-kiem-ring';
+  markBloom(m, 0.3 * VFX_BLOOM_K);
+  return m;
+}
+
+function sparkMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic(THREE.NormalBlending, THREE.FrontSide);
+  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), 0.35).mul(1.2), HDR);
+  m.opacityNode = float(0.95);
+  m.name = 'fx-kiem-spark';
+  markBloom(m, 0.45 * VFX_BLOOM_K);
+  return m;
+}
+
+/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch): như `vanKiem.ts` bản trước, lấy từ `createBaguaTex` của demo. */
+function arrayMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(AR_A) as N;
+  const p = uv().sub(0.5).mul(2);
+  const r = length(p);
+  const a = atan(p.y, p.x);
+  const TAU = Math.PI * 2;
+  const line = (d: N, w: number) => float(1).sub(smoothstep(w, w * 2.2, abs(d)));
+  let g: N = line(r.sub(0.898), 0.012).add(line(r.sub(0.863), 0.005));
+  g = g.add(line(r.sub(0.703), 0.005)).add(line(r.sub(0.469), 0.008)).add(line(r.sub(0.234), 0.004));
+  const sq1 = line(max(abs(p.x), abs(p.y)).sub(0.494), 0.006).mul(step(r, 0.71));
+  const u = p.x.add(p.y).mul(0.7071);
+  const v = p.x.sub(p.y).mul(0.7071);
+  const sq2 = line(max(abs(u), abs(v)).sub(0.494), 0.006).mul(step(r, 0.71));
+  g = g.add(sq1).add(sq2);
+  const sec = floor(a.div(TAU / 8).add(0.5));
+  const idx = floor(fract(sec.div(8)).mul(8).add(0.5));
+  const tang = r.mul(sin(a.sub(idx.mul(TAU / 8))));
+  let tri: N = float(0);
+  for (let row = 0; row < 3; row++) {
+    const rowR = 0.742 + row * 0.035;
+    const bit = float(1).sub(fract(floor(idx.div(2 ** row)).div(2)).mul(2));
+    const inBar = step(abs(r.sub(rowR)), 0.009).mul(step(abs(tang), 0.07));
+    const gap = float(1).sub(step(abs(tang), 0.012)).max(bit);
+    tri = tri.add(inBar.mul(gap));
+  }
+  const ticks = step(fract(a.mul(32 / TAU)), 0.07).mul(step(abs(r.sub(0.51)), 0.025));
+  g = min(g.add(tri).add(ticks.mul(0.7)), 1);
+  const col = mix(vec3(uP), vec3(uS), f.z).mul(0.95);
+  m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.55, 1, r).mul(0.35)), HDR);
+  m.opacityNode = g.mul(f.x).mul(step(r, 1));
+  m.name = 'fx-kiem-array';
+  markBloom(m, 0.25 * VFX_BLOOM_K);
+  return m;
+}
+
+/** Trăng khuyết chém (`SLASH_FRAG_SHADER`): tọa độ cực trên tấm vuông, cung quanh +Z. */
+function slashMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(SL_A) as N; // x độ trong, y cung, z tỉ lệ trong, w màu phụ
+  const p = uv().sub(0.5).mul(2);
+  const r = length(p);
+  const ang = atan(p.x, p.y); // lệch so với +Z (uv.y ~ z)
+  const arcU = ang.div(f.y).add(0.5);
+  const radial = r.sub(f.z).div(float(1).sub(f.z));
+  const wave = sin(arcU.mul(18).sub(time.mul(12))).mul(0.5).add(0.5);
+  const edge = smoothstep(0, 0.25, radial).mul(smoothstep(1, 0.55, radial));
+  const tipFade = smoothstep(0, 0.15, arcU).mul(smoothstep(1, 0.8, arcU));
+  const core = smoothstep(0.35, 0.75, radial).mul(smoothstep(0.95, 0.65, radial));
+  const inRange = step(0, arcU).mul(step(arcU, 1)).mul(step(0, radial)).mul(step(radial, 1));
+  const cA = mix(vec3(uP), vec3(uS), f.w);
+  const cB = mix(vec3(uS), vec3(uP), f.w);
+  const col = mix(cB, cA, radial).add(vec3(1, 1, 1).mul(core).mul(0.6));
+  const ink = smoothstep(0.82, 1, radial); // viền mực ở mép ngoài
+  m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.7)), HDR);
+  m.opacityNode = edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(inRange);
+  m.name = 'fx-kiem-slash';
+  markBloom(m, 0.35 * VFX_BLOOM_K);
+  return m;
+}
+
+/** Tấm phẳng đa dụng: 0 = vệt cắt lõi trắng (mép mềm), 1 = vành mảnh, 2 = quả cầu phát sáng. */
+function planeMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(PL_A) as N; // x độ trong, y kiểu, z màu phụ
+  const p = uv().sub(0.5).mul(2);
+  const r = length(p);
+  const soft = float(1).sub(smoothstep(0.55, 1, max(abs(p.x), abs(p.y))));
+  const slab = soft.mul(float(1).sub(smoothstep(0.2, 1, abs(p.y))));
+  const ringM = smoothstep(0.7, 0.82, r).mul(float(1).sub(smoothstep(0.9, 1, r)));
+  const orb = exp(r.mul(r).mul(-5));
+  const kind = f.y;
+  const shape = mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind));
+  const col = mix(vec3(1, 1, 1), flagCol(f.z), step(0.5, kind).mul(0.8));
+  m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.7, 1, abs(p.y)).mul(step(kind, 0.5)).mul(0.5)), HDR);
+  m.opacityNode = shape.mul(f.x);
+  m.name = 'fx-kiem-plane';
+  markBloom(m, 0.35 * VFX_BLOOM_K);
+  return m;
+}
+
+function giantMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(GI_A) as N;
+  const rim = pow(float(1).sub(abs(normalView.z)), 2);
+  const c = mix(flagCol(f.y).mul(1.05), vec3(uInkC), smoothstep(0.78, 0.97, rim).mul(0.7));
+  m.colorNode = min(c, HDR);
+  m.opacityNode = f.x;
+  m.name = 'fx-kiem-giant';
+  markBloom(m, 0.4 * VFX_BLOOM_K);
+  return m;
+}
+
+function beamMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const f = instancedBufferAttribute(GI_A) as N;
+  const ang = atan(positionLocal.z, positionLocal.x);
+  const streak = smoothstep(0.2, 0.7, vnoise(vec2(ang.mul(5), positionLocal.y.mul(0.3).sub(time.mul(2))))).mul(0.5).add(0.5);
+  m.colorNode = min(mix(vec3(uP), vec3(1, 1, 1), 0.3).mul(1.05), HDR);
+  m.opacityNode = f.x.mul(streak).mul(0.8);
+  m.name = 'fx-kiem-beam';
+  markBloom(m, 0.25 * VFX_BLOOM_K);
+  return m;
+}
+
+/** Dải lụa khí: một lưới động chứa mọi dải (44 × 28 đoạn). Mỗi đỉnh mang `aRib` (x = độ trong, y = đổi màu A/B); uv.x 0 đầu → 1 đuôi. */
+function ribbonMaterial(): THREE.MeshBasicNodeMaterial {
+  const m = basic();
+  const rib = attribute('aRib', 'vec4') as N;
+  const st = uv();
+  const dC = abs(st.y.sub(0.5)).mul(2);
+  const n1 = vnoise(vec2(st.x.mul(5).sub(time.mul(4.5)), st.y.mul(3).add(sin(st.x.mul(8)).mul(0.4))));
+  const n2 = vnoise(vec2(st.x.mul(11).sub(time.mul(7.5)), st.y.mul(5).sub(time.mul(1.5))));
+  const silk = mix(n1, n2, 0.45);
+  const headFade = smoothstep(0, 0.08, st.x);
+  const tailFade = pow(float(1).sub(st.x), 1.45);
+  const edgeMask = smoothstep(1, silk.mul(0.45).add(0.12), dC);
+  const core = smoothstep(0.42, 0, dC).mul(silk.mul(0.25).add(0.75));
+  const swap = rib.y;
+  const cA = mix(vec3(uP), vec3(uS), swap);
+  const cB = mix(vec3(uS), vec3(uP), swap);
+  let col: N = mix(cA, cB, smoothstep(0.15, 0.85, st.x.add(silk.mul(0.2))));
+  col = mix(col, vec3(1, 1, 1), core.mul(0.8));
+  col = mix(col, vec3(uInkC), smoothstep(0.72, 1, dC).mul(0.75)); // viền mực
+  m.colorNode = min(col.mul(1.15), HDR);
+  m.opacityNode = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.65));
+  m.name = 'fx-kiem-ribbon';
+  markBloom(m, 0.35 * VFX_BLOOM_K);
+  return m;
+}
+
+// ---------- kiểu dữ liệu & tiện ích ----------
+export interface SwordOpts {
+  appearTime?: number;
+  delay?: number;
+  flightDur?: number;
+  holdDur?: number;
+  scale?: number;
+  secondary?: boolean;
+  dragon?: { ox: number; oy: number; oz: number; angle: number; rad: number };
+  ribbon?: number;
+  /** Khi chạm: vòng xung kích (tỉ lệ) với xác suất `ringP`; tia lửa `sparks` hạt. */
+  ring?: number;
+  ringP?: number;
+  sparks?: number;
+  /** Kiếm bóng mờ đứng yên (Kiếm Ảnh Bộ): hướng cho trước thay vì theo quỹ đạo. */
+  ghost?: { yaw: number; pitch: number; roll: number };
+}
+
+class Sword {
+  active = false;
+  age = 0;
+  maxAge = 1;
+  p = new Float32Array(12); // p0..p3
+  appear = 0;
+  delay = 0;
+  fly = 0.4;
+  hold = 0.8;
+  scale = 0.9;
+  impacted = false;
+  q = new THREE.Quaternion();
+  phase = 0;
+  sec = false;
+  dragon = false;
+  h = new Float32Array(5); // ox oy oz angle rad
+  ribbon = -1;
+  ribW = 0.24;
+  prev = new THREE.Vector3();
+  ring = 0;
+  ringP = 0;
+  sparks = 0;
+  ghost = false;
+}
+
+interface Spiral {
+  active: boolean;
+  age: number;
+  dur: number;
+  rib: number;
+  s: THREE.Vector3;
+  dir: THREE.Vector3;
+  u: THREE.Vector3;
+  v: THREE.Vector3;
+  len: number;
+  radius: number;
+  turns: number;
+  off: number;
+}
+
+interface Job {
+  active: boolean;
+  kind: number; // 0 slash, 1 array layer, 2 plane, 3 giant, 4 later
+  age: number;
+  dur: number;
+  slot: number;
+  a: number[];
+}
+
+const _m = new THREE.Matrix4();
+const _p = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3();
+const _e = new THREE.Euler();
+const _d = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _toCam = new THREE.Vector3();
+const _pt = new THREE.Vector3();
+const FWD = new THREE.Vector3(0, 0, 1);
+const UPV = new THREE.Vector3(0, 1, 0);
+const easeOut3 = (x: number) => 1 - Math.pow(1 - x, 3);
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** Bézier bậc ba (công thức của demo). */
+export function cubic(out: THREE.Vector3, p: ArrayLike<number>, t: number): THREE.Vector3 {
+  const i = 1 - t;
+  const a = i * i * i;
+  const b = 3 * i * i * t;
+  const c = 3 * i * t * t;
+  const d = t * t * t;
+  return out.set(
+    a * p[0]! + b * p[3]! + c * p[6]! + d * p[9]!,
+    a * p[1]! + b * p[4]! + c * p[7]! + d * p[10]!,
+    a * p[2]! + b * p[5]! + c * p[8]! + d * p[11]!,
+  );
+}
+
+type Later = { t: number; fn: (() => void) | null };
+
+export class KiemFx {
+  readonly group = new THREE.Group();
+  private swordInst: Inst;
+  private trailInst: Inst;
+  private ribbonMesh: THREE.Mesh;
+  private ringInst: Inst;
+  private sparkInst: Inst;
+  private arrayInst: Inst;
+  private slashInst: Inst;
+  private planeInst: Inst;
+  private giantInst: Inst;
+  private beamInst: Inst;
+
+  // kiếm
+  private sw: Sword[] = Array.from({ length: KF.swords }, () => new Sword());
+  private swCursor = 0;
+  // dải lụa
+  private ribPts = new Float32Array(KF.ribbons * KF.segs * 3);
+  private ribActive = new Uint8Array(KF.ribbons);
+  private ribWidth = new Float32Array(KF.ribbons);
+  private ribOpacity = new Float32Array(KF.ribbons);
+  private ribSwap = new Float32Array(KF.ribbons);
+  private ribPos!: THREE.BufferAttribute;
+  private ribAttr!: THREE.BufferAttribute;
+  private ribCursor = 0;
+  // vòng, tia
+  private rgAge = new Float32Array(KF.rings);
+  private rgMax = new Float32Array(KF.rings);
+  private rgLive = new Uint8Array(KF.rings);
+  private rgPos = new Float32Array(KF.rings * 3);
+  private rgScale = new Float32Array(KF.rings);
+  private rgSeed = new Float32Array(KF.rings);
+  private rgCursor = 0;
+  private rgHi = 0;
+  private sp = new Float32Array(KF.sparks * 10); // pos3 vel3 age max grav scale
+  private spLive = new Uint8Array(KF.sparks);
+  private spCursor = 0;
+  private spHi = 0;
+  // việc tạm
+  private spirals: Spiral[] = Array.from({ length: 24 }, () => ({ active: false, age: 0, dur: 1, rib: -1, s: new THREE.Vector3(), dir: new THREE.Vector3(), u: new THREE.Vector3(), v: new THREE.Vector3(), len: 1, radius: 1, turns: 1, off: 0 }));
+  private jobs: Job[] = Array.from({ length: 96 }, () => ({ active: false, kind: 0, age: 0, dur: 1, slot: 0, a: new Array<number>(14).fill(0) }));
+  private later: Later[] = Array.from({ length: 128 }, () => ({ t: 0, fn: null }));
+  private slotUsed = { array: new Uint8Array(KF.arrays), slash: new Uint8Array(KF.slashes), plane: new Uint8Array(KF.planes), giant: new Uint8Array(KF.giants) };
+  private rnd = Math.random;
+  private clock = 0;
+  private warm = 0;
+  /** Camera để lật mặt dải lụa; đặt mỗi khung bởi `update`. */
+  private cam = new THREE.Vector3(0, 10, 10);
+
+  constructor() {
+    const jian = kiemJianGeometry();
+    this.swordInst = new Inst(jian, swordMaterial(), SW_TOTAL, SW_A, 0);
+    this.trailInst = new Inst(trailGeometry(), trailMaterial(), KF.swords, TR_A, 1);
+    this.ringInst = new Inst(flatGeometry(), ringMaterial(), KF.rings, RG_A, 2);
+    this.sparkInst = new Inst(new THREE.OctahedronGeometry(0.072, 0), sparkMaterial(), KF.sparks, null, 3);
+    this.arrayInst = new Inst(flatGeometry(), arrayMaterial(), KF.arrays, AR_A, -2);
+    this.slashInst = new Inst(flatGeometry(), slashMaterial(), KF.slashes, SL_A, 2);
+    this.planeInst = new Inst(new THREE.PlaneGeometry(1, 1), planeMaterial(), KF.planes, PL_A, 2);
+    this.giantInst = new Inst(jian, giantMaterial(), KF.giants, GI_A, 1);
+    const beam = new THREE.CylinderGeometry(0.28, 1.25, 22, 16, 1, true);
+    beam.translate(0, 11, 0);
+    this.beamInst = new Inst(beam, beamMaterial(), KF.giants, GI_A, 1);
+
+    // dải lụa gộp
+    const verts = KF.ribbons * KF.segs * 2;
+    const geo = new THREE.BufferGeometry();
+    this.ribPos = new THREE.BufferAttribute(new Float32Array(verts * 3), 3);
+    this.ribPos.setUsage(THREE.DynamicDrawUsage);
+    this.ribAttr = new THREE.BufferAttribute(new Float32Array(verts * 4), 4);
+    this.ribAttr.setUsage(THREE.DynamicDrawUsage);
+    const uvs = new Float32Array(verts * 2);
+    const idx: number[] = [];
+    for (let r = 0; r < KF.ribbons; r++) {
+      for (let i = 0; i < KF.segs; i++) {
+        const v = (r * KF.segs + i) * 2;
+        const u = i / (KF.segs - 1);
+        uvs[v * 2] = u;
+        uvs[v * 2 + 1] = 0;
+        uvs[v * 2 + 2] = u;
+        uvs[v * 2 + 3] = 1;
+        if (i < KF.segs - 1) idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+      }
+    }
+    geo.setAttribute('position', this.ribPos);
+    geo.setAttribute('aRib', this.ribAttr);
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    this.ribbonMesh = new THREE.Mesh(geo, ribbonMaterial());
+    this.ribbonMesh.frustumCulled = false;
+    this.ribbonMesh.visible = false;
+    this.ribbonMesh.renderOrder = 2;
+
+    this.group.add(
+      this.arrayInst.mesh,
+      this.beamInst.mesh,
+      this.giantInst.mesh,
+      this.swordInst.mesh,
+      this.trailInst.mesh,
+      this.ribbonMesh,
+      this.slashInst.mesh,
+      this.planeInst.mesh,
+      this.ringInst.mesh,
+      this.sparkInst.mesh,
+    );
+    this.group.name = 'kiemfx';
+  }
+
+  /** Vẽ ấm mọi lưới vài khung (không thấy gì) để biên dịch shader trước lần dùng đầu. */
+  prewarm(): void {
+    for (const s of this.insts()) {
+      s.warmMin = 1;
+      (s.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = 1;
+      s.mesh.visible = true;
+    }
+    this.ribbonMesh.visible = true;
+    this.warm = 3;
+  }
+
+  // ======== API cho kịch bản chiêu ========
+  /** Hẹn giờ (giây trình diễn). Hàng 128 chỗ, quá thì bỏ. */
+  after(sec: number, fn: () => void): void {
+    for (const l of this.later) {
+      if (l.fn) continue;
+      l.t = this.clock + sec;
+      l.fn = fn;
+      return;
+    }
+  }
+
+  rand(): number {
+    return this.rnd();
+  }
+  setRand(r: () => number): void {
+    this.rnd = r;
+  }
+  setCam(p: { x: number; y: number; z: number }): void {
+    this.cam.set(p.x, p.y, p.z);
+  }
+
+  private acquireRibbon(p: THREE.Vector3, width: number, swap: boolean): number {
+    const i = this.ribCursor;
+    this.ribCursor = (i + 1) % KF.ribbons;
+    this.ribActive[i] = 1;
+    this.ribWidth[i] = width;
+    this.ribOpacity[i] = 1;
+    this.ribSwap[i] = swap ? 1 : 0;
+    const o = i * KF.segs * 3;
+    for (let k = 0; k < KF.segs; k++) {
+      this.ribPts[o + k * 3] = p.x;
+      this.ribPts[o + k * 3 + 1] = p.y;
+      this.ribPts[o + k * 3 + 2] = p.z;
+    }
+    return i;
+  }
+  private pushRibbon(i: number, p: THREE.Vector3): void {
+    if (i < 0) return;
+    const o = i * KF.segs * 3;
+    this.ribPts.copyWithin(o + 3, o, o + (KF.segs - 1) * 3);
+    this.ribPts[o] = p.x;
+    this.ribPts[o + 1] = p.y;
+    this.ribPts[o + 2] = p.z;
+  }
+  private releaseRibbon(i: number): void {
+    if (i >= 0) this.ribActive[i] = 0;
+  }
+  /** Dải lụa tự do (vd. Kiếm Ảnh Bộ, Kiếm Đan): trả chỉ số; đẩy điểm bằng `ribbonPush`, thả bằng `ribbonFree`. */
+  ribbonNew(p: THREE.Vector3, width: number, swap = false): number {
+    return this.acquireRibbon(p, width, swap);
+  }
+  ribbonPush(i: number, p: THREE.Vector3, opacity = 1): void {
+    this.pushRibbon(i, p);
+    if (i >= 0) this.ribOpacity[i] = opacity;
+  }
+  ribbonFree(i: number): void {
+    this.releaseRibbon(i);
+  }
+
+  /** Phi kiếm theo Bézier bậc ba p0→p3 (hoặc xoắn rồng lên rồi bổ xuống). Trả khe để chỉnh thêm nếu cần. */
+  sword(p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3, p3: THREE.Vector3, o: SwordOpts = {}): void {
+    const i = this.swCursor;
+    this.swCursor = (i + 1) % KF.swords;
+    const s = this.sw[i]!;
+    if (s.ribbon >= 0) this.releaseRibbon(s.ribbon);
+    s.ribbon = -1;
+    s.active = true;
+    s.age = 0;
+    p0.toArray(s.p, 0);
+    p1.toArray(s.p, 3);
+    p2.toArray(s.p, 6);
+    p3.toArray(s.p, 9);
+    s.appear = o.appearTime ?? 0;
+    s.delay = o.delay ?? 0;
+    s.fly = o.flightDur ?? 0.42;
+    s.hold = o.holdDur ?? 0.75;
+    s.maxAge = s.delay + s.fly + s.hold + 0.5;
+    s.scale = (o.scale ?? 0.9) * KIEM_SIZE;
+    s.impacted = false;
+    s.sec = o.secondary ?? this.rnd() < 0.28;
+    s.phase = this.rnd() * Math.PI * 2;
+    s.ring = o.ring ?? 0;
+    s.ringP = o.ringP ?? 1;
+    s.sparks = o.sparks ?? 0;
+    s.ghost = !!o.ghost;
+    s.dragon = !!o.dragon;
+    if (o.dragon) {
+      s.h[0] = o.dragon.ox;
+      s.h[1] = o.dragon.oy;
+      s.h[2] = o.dragon.oz;
+      s.h[3] = o.dragon.angle;
+      s.h[4] = o.dragon.rad;
+    }
+    s.prev.copy(p0);
+    if (o.ghost) {
+      _q.setFromEuler(_e.set(o.ghost.pitch, o.ghost.yaw, o.ghost.roll, 'YXZ'));
+      s.q.copy(_q);
+    }
+    if (o.ribbon) {
+      s.ribW = o.ribbon * KIEM_SIZE;
+      s.ribbon = this.acquireRibbon(p0, s.ribW, !s.sec);
+    }
+    SW_A.setXYZW(i, s.sec ? 1 : 0, 1, s.ghost ? 1 : 0, 0);
+  }
+
+  ring(x: number, y: number, z: number, scale: number, life: number): void {
+    const i = this.rgCursor;
+    this.rgCursor = (i + 1) % KF.rings;
+    this.rgLive[i] = 1;
+    this.rgAge[i] = 0;
+    this.rgMax[i] = life;
+    this.rgScale[i] = scale;
+    this.rgPos[i * 3] = x;
+    this.rgPos[i * 3 + 1] = y + 0.06;
+    this.rgPos[i * 3 + 2] = z;
+    this.rgSeed[i] = this.rnd() * 50;
+    if (i + 1 > this.rgHi) this.rgHi = i + 1;
+  }
+
+  spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, life = 0.65, grav = -15, scale = 1): void {
+    const i = this.spCursor;
+    this.spCursor = (i + 1) % KF.sparks;
+    const o = i * 10;
+    const S = this.sp;
+    S[o] = x;
+    S[o + 1] = y;
+    S[o + 2] = z;
+    S[o + 3] = vx;
+    S[o + 4] = vy;
+    S[o + 5] = vz;
+    S[o + 6] = 0;
+    S[o + 7] = life;
+    S[o + 8] = grav;
+    S[o + 9] = scale;
+    this.spLive[i] = 1;
+    if (i + 1 > this.spHi) this.spHi = i + 1;
+  }
+
+  burst(x: number, y: number, z: number, count = 18, speed = 6, scale = 1): void {
+    for (let i = 0; i < count; i++) {
+      const a = this.rnd() * Math.PI * 2;
+      const spd = (0.35 + this.rnd() * 0.65) * speed;
+      this.spark(x, Math.max(y, 0.15), z, Math.cos(a) * spd, 2.5 + this.rnd() * speed * 0.9, Math.sin(a) * spd, 0.5 + this.rnd() * 0.35, -15, scale);
+    }
+  }
+
+  private job(kind: number, dur: number): Job | null {
+    for (const j of this.jobs) {
+      if (j.active) continue;
+      j.active = true;
+      j.kind = kind;
+      j.age = 0;
+      j.dur = dur;
+      return j;
+    }
+    return null;
+  }
+  private slot(arr: Uint8Array): number {
+    const i = arr.indexOf(0);
+    if (i >= 0) arr[i] = 1;
+    return i;
+  }
+
+  /** Trận đồ ba tầng quay ngược chiều nhau (`spawnCelestialArray`). */
+  array(x: number, y: number, z: number, radius: number, dur = 2.6, secondary = false): void {
+    const layers = [
+      { r: radius, y: 0, spd: 0.75, op: 0.92, sw: secondary },
+      { r: radius * 0.72, y: 0.45, spd: -1.15, op: 0.78, sw: !secondary },
+      { r: radius * 0.44, y: 0.95, spd: 1.6, op: 0.65, sw: secondary },
+    ];
+    for (const l of layers) {
+      const slot = this.slot(this.slotUsed.array);
+      const j = slot >= 0 ? this.job(1, dur) : null;
+      if (!j) {
+        if (slot >= 0) this.slotUsed.array[slot] = 0;
+        continue;
+      }
+      j.slot = slot;
+      const a = j.a;
+      a[0] = x;
+      a[1] = y + 0.05 + l.y;
+      a[2] = z;
+      a[3] = l.r;
+      a[4] = l.spd;
+      a[5] = l.op;
+      a[6] = l.sw ? 1 : 0;
+      a[7] = this.rnd() * Math.PI * 2; // góc đầu
+      a[8] = this.rnd() * 50;
+    }
+  }
+
+  /** Dải lụa xoắn dọc trục start→end (`spawnSpiralRibbon`). */
+  spiral(start: THREE.Vector3, end: THREE.Vector3, radius: number, turns: number, dur: number, width = 0.26, swap = false, angleOffset = 0): void {
+    const sp = this.spirals.find((s) => !s.active);
+    if (!sp) return;
+    sp.active = true;
+    sp.age = 0;
+    sp.dur = dur;
+    sp.s.copy(start);
+    sp.dir.copy(end).sub(start);
+    sp.len = sp.dir.length();
+    sp.dir.normalize();
+    const ref = Math.abs(sp.dir.y) > 0.9 ? _c.set(1, 0, 0) : _c.set(0, 1, 0);
+    sp.u.crossVectors(sp.dir, ref).normalize();
+    sp.v.crossVectors(sp.dir, sp.u).normalize();
+    sp.radius = radius;
+    sp.turns = turns;
+    sp.off = angleOffset;
+    sp.rib = this.acquireRibbon(start, width, swap);
+  }
+
+  /** Trăng khuyết chém quét quanh +Z hướng `yaw` (`spawnFluidSlash`). */
+  slash(x: number, y: number, z: number, yaw: number, radius: number, arc: number, o: { tiltX?: number; tiltZ?: number; inner?: number; dur?: number; secondary?: boolean; sweep?: number } = {}): void {
+    const slot = this.slot(this.slotUsed.slash);
+    const j = slot >= 0 ? this.job(0, o.dur ?? 0.36) : null;
+    if (!j) {
+      if (slot >= 0) this.slotUsed.slash[slot] = 0;
+      return;
+    }
+    j.slot = slot;
+    const a = j.a;
+    a[0] = x;
+    a[1] = y;
+    a[2] = z;
+    a[3] = yaw;
+    a[4] = radius;
+    a[5] = arc;
+    a[6] = o.tiltX ?? 0;
+    a[7] = o.tiltZ ?? 0;
+    a[8] = o.inner ?? 0.48;
+    a[9] = o.secondary ? 1 : 0;
+    a[10] = o.sweep ?? 1.15;
+  }
+
+  /**
+   * Tấm phẳng tạm: kind 0 vệt cắt, 1 vành, 2 quả cầu. `mode`: 0 giữ cỡ rồi mờ, 1 cắt chéo co lại (Kiếm Ảnh Bộ), 2 khe nứt đất mờ dần, 3 vết rạn dọc nở/thu (thuấn di).
+   */
+  plane(kind: number, x: number, y: number, z: number, w: number, h: number, dur: number, o: { yaw?: number; rotZ?: number; flat?: boolean; secondary?: boolean; mode?: number; billboard?: boolean } = {}): void {
+    const slot = this.slot(this.slotUsed.plane);
+    const j = slot >= 0 ? this.job(2, dur) : null;
+    if (!j) {
+      if (slot >= 0) this.slotUsed.plane[slot] = 0;
+      return;
+    }
+    j.slot = slot;
+    const a = j.a;
+    a[0] = x;
+    a[1] = y;
+    a[2] = z;
+    a[3] = w;
+    a[4] = h;
+    a[5] = o.yaw ?? 0;
+    a[6] = o.rotZ ?? 0;
+    a[7] = o.flat ? 1 : 0;
+    a[8] = o.secondary ? 1 : 0;
+    a[9] = kind;
+    a[10] = o.mode ?? 0;
+    a[11] = o.billboard ? 1 : 0;
+  }
+
+  /** Cự kiếm rơi từ trên cao xuống (có trụ sáng). `style`: 0 rơi rồi mờ (Vạn Kiếm), 1 rơi nhanh (Hóa Hình). Trả sau `impactAt` giây gọi `onHit` một lần. */
+  giant(x: number, y: number, z: number, o: { scale: number; fromY: number; toY: number; dur: number; fallFrac: number; beam?: boolean; secondary?: boolean; onHit?: () => void }): void {
+    const slot = this.slot(this.slotUsed.giant);
+    const j = slot >= 0 ? this.job(3, o.dur) : null;
+    if (!j) {
+      if (slot >= 0) this.slotUsed.giant[slot] = 0;
+      return;
+    }
+    j.slot = slot;
+    const a = j.a;
+    a[0] = x;
+    a[1] = y;
+    a[2] = z;
+    a[3] = o.scale;
+    a[4] = o.fromY;
+    a[5] = o.toY;
+    a[6] = o.fallFrac;
+    a[7] = o.beam ? 1 : 0;
+    a[8] = o.secondary ? 1 : 0;
+    a[9] = 0; // đã chạm
+    this.giantHit[slot] = o.onHit ?? null;
+  }
+  private giantHit: (null | (() => void))[] = [null, null, null, null];
+  private followActor: ({ x: number; y: number; z: number } | null)[] = Array.from({ length: 96 }, () => null);
+
+  /** Dải lụa bám theo `actor` (cao `yOff`) trong `dur` giây, mờ dần sau `fadeFrom` (0..1) của thời lượng. */
+  follow(actor: { x: number; y: number; z: number }, yOff: number, dur: number, width: number, swap = false, fadeFrom = 0.55): void {
+    const j = this.job(5, dur);
+    if (!j) return;
+    j.slot = this.jobs.indexOf(j);
+    this.followActor[j.slot] = actor;
+    j.a[0] = yOff;
+    j.a[1] = this.acquireRibbon(_pt.set(actor.x, actor.y + yOff, actor.z), width, swap);
+    j.a[2] = fadeFrom;
+  }
+
+  // ======== cập nhật ========
+  update(dt: number, camPos?: THREE.Vector3): void {
+    if (camPos) this.cam.copy(camPos);
+    if (this.warm > 0) {
+      this.warm--;
+      if (this.warm === 0) {
+        for (const s of this.insts()) s.warmMin = 0;
+        this.syncAll(0);
+      }
+    }
+    this.clock += dt;
+    // việc hẹn giờ
+    for (const l of this.later) {
+      if (l.fn && l.t <= this.clock) {
+        const fn = l.fn;
+        l.fn = null;
+        fn();
+      }
+    }
+    this.stepSwords(dt);
+    this.stepJobs(dt);
+    this.stepSpirals(dt);
+    this.stepRibbons();
+    this.stepRings(dt);
+    this.stepSparks(dt);
+  }
+
+  private insts(): Inst[] {
+    return [this.swordInst, this.trailInst, this.ringInst, this.sparkInst, this.arrayInst, this.slashInst, this.planeInst, this.giantInst, this.beamInst];
+  }
+
+  private syncAll(n: number): void {
+    for (const s of [this.swordInst, this.trailInst, this.ringInst, this.sparkInst, this.arrayInst, this.slashInst, this.planeInst, this.giantInst, this.beamInst]) s.sync(n);
+    this.ribbonMesh.visible = n > 0;
+  }
+
+  private stepSwords(dt: number): void {
+    let hi = 0;
+    let thi = 0;
+    for (let i = 0; i < KF.swords; i++) {
+      const s = this.sw[i]!;
+      if (!s.active) continue;
+      s.age += dt;
+      if (s.age >= s.maxAge) {
+        s.active = false;
+        if (s.ribbon >= 0) this.releaseRibbon(s.ribbon);
+        s.ribbon = -1;
+        this.swordInst.mesh.setMatrixAt(i, ZERO);
+        this.trailInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      hi = i + 1;
+      if (s.age < s.appear) {
+        this.swordInst.mesh.setMatrixAt(i, ZERO);
+        this.trailInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      const p = s.p;
+      if (s.age < s.delay) {
+        const prep = Math.max(0.1, s.delay - s.appear);
+        const u = Math.min(1, (s.age - s.appear) / prep);
+        if (s.dragon) {
+          const uE = easeOut3(u);
+          const twist = s.h[3]! + (1 - uE) * Math.PI * 3;
+          const rad = s.h[4]! * (1 - uE);
+          _p.set(s.h[0]! + (p[0]! - s.h[0]!) * uE + Math.cos(twist) * rad, s.h[1]! + (p[1]! - s.h[1]!) * uE, s.h[2]! + (p[2]! - s.h[2]!) * uE + Math.sin(twist) * rad);
+          if (u < 0.8) _d.subVectors(_p, s.prev).normalize();
+          else _d.set(p[9]! - _p.x, p[10]! - _p.y, p[11]! - _p.z).normalize();
+        } else {
+          _p.set(p[0]!, p[1]! + Math.sin(this.clock * 9 + s.phase) * 0.12, p[2]!);
+          _d.set(p[9]! - _p.x, p[10]! - _p.y, p[11]! - _p.z).normalize();
+        }
+        if (!s.ghost && _d.lengthSq() > 1e-5) s.q.setFromUnitVectors(FWD, _d);
+        _m.compose(_p, s.q, _s.setScalar(s.scale * Math.min(1, u * 3.2)));
+        this.swordInst.mesh.setMatrixAt(i, _m);
+        this.trailInst.mesh.setMatrixAt(i, ZERO);
+        SW_A.array[i * 4 + 1] = 1;
+        if (s.ribbon >= 0) this.pushRibbon(s.ribbon, _p);
+        s.prev.copy(_p);
+        continue;
+      }
+      const tF = s.age - s.delay;
+      if (tF < s.fly) {
+        const u = tF / s.fly;
+        const uE = u * u * (1.15 - 0.15 * u);
+        cubic(_p, p, uE);
+        _d.subVectors(_p, s.prev);
+        if (_d.lengthSq() > 1e-6) {
+          _d.normalize();
+          if (!s.ghost) s.q.setFromUnitVectors(FWD, _d);
+        }
+        _m.compose(_p, s.q, _s.set(s.scale, s.scale, s.scale * 1.15));
+        this.swordInst.mesh.setMatrixAt(i, _m);
+        SW_A.array[i * 4 + 1] = 1.1;
+        if (s.ribbon < 0) {
+          _m.compose(_p, s.q, _s.set(s.scale, s.scale, s.scale * (0.85 + uE * 0.95)));
+          this.trailInst.mesh.setMatrixAt(i, _m);
+          TR_A.array[i * 4] = 1;
+          thi = i + 1;
+        } else {
+          this.trailInst.mesh.setMatrixAt(i, ZERO);
+          this.pushRibbon(s.ribbon, _p);
+        }
+        s.prev.copy(_p);
+      } else {
+        if (!s.impacted) {
+          s.impacted = true;
+          if (s.ring > 0 && this.rnd() < s.ringP) this.ring(p[9]!, p[10]!, p[11]!, s.ring, 0.42);
+          if (s.sparks > 0) this.burst(p[9]!, p[10]!, p[11]!, s.sparks, 6.5, 1.0);
+        }
+        const hold = tF - s.fly;
+        const fade = hold > s.hold ? Math.max(0, 1 - (hold - s.hold) / 0.5) : 1;
+        _m.compose(_p.set(p[9]!, p[10]!, p[11]!), s.q, _s.setScalar(Math.max(0.001, s.scale * fade)));
+        this.swordInst.mesh.setMatrixAt(i, _m);
+        this.trailInst.mesh.setMatrixAt(i, ZERO);
+        SW_A.array[i * 4 + 1] = 1;
+        if (s.ribbon >= 0) {
+          this.pushRibbon(s.ribbon, _p);
+          this.ribOpacity[s.ribbon] = Math.max(0, 1 - hold * 2.5);
+        }
+      }
+    }
+    // vật trang trí bền (chỗ từ KF.swords) giữ ma trận do `deco*` đặt; số vẽ = hết khe deco đang dùng
+    const decoHi = this.decoHi;
+    this.swordInst.sync(Math.max(hi, decoHi > 0 ? KF.swords + decoHi : 0));
+    this.trailInst.sync(thi);
+  }
+
+  /** Số khe deco đang dùng (kể từ KF.swords). */
+  private decoHi = 0;
+
+  private stepJobs(dt: number): void {
+    let aHi = 0;
+    let sHi = 0;
+    let pHi = 0;
+    let gHi = 0;
+    for (const j of this.jobs) {
+      if (!j.active) continue;
+      j.age += dt;
+      const p = clamp01(j.age / j.dur);
+      const a = j.a;
+      const done = j.age >= j.dur;
+      if (j.kind === 0) {
+        // trăng khuyết
+        if (done) {
+          this.slashInst.mesh.setMatrixAt(j.slot, ZERO);
+          this.slotUsed.slash[j.slot] = 0;
+          j.active = false;
+          continue;
+        }
+        const startYaw = a[3]! - 0.55 * (a[10]! / 1.15);
+        const yaw = startYaw + p * a[10]!;
+        _q.setFromEuler(_e.set(a[6]!, yaw, a[7]!, 'YXZ'));
+        const rad = a[4]! * (0.82 + p * 0.32);
+        _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q, _s.set(rad, 1, rad));
+        this.slashInst.mesh.setMatrixAt(j.slot, _m);
+        SL_A.setXYZW(j.slot, 1 - p * 0.92, a[5]!, a[8]!, a[9]!);
+        sHi = Math.max(sHi, j.slot + 1);
+      } else if (j.kind === 1) {
+        // lớp trận đồ
+        if (done) {
+          this.arrayInst.mesh.setMatrixAt(j.slot, ZERO);
+          this.slotUsed.array[j.slot] = 0;
+          j.active = false;
+          continue;
+        }
+        const easeIn = Math.min(1, p * 4.2);
+        const fadeOut = p > 0.74 ? Math.max(0, 1 - (p - 0.74) / 0.26) : 1;
+        const sc = (0.12 + 0.88 * (1 - Math.pow(1 - easeIn, 3))) * a[3]!;
+        a[7]! += 0; // góc đầu cố định
+        const rot = a[7]! + j.age * a[4]!;
+        _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q.setFromAxisAngle(UPV, rot), _s.set(sc, 1, sc));
+        this.arrayInst.mesh.setMatrixAt(j.slot, _m);
+        AR_A.setXYZW(j.slot, easeIn * fadeOut * a[5]!, a[8]!, a[6]!, 0);
+        aHi = Math.max(aHi, j.slot + 1);
+      } else if (j.kind === 2) {
+        // tấm phẳng
+        if (done) {
+          this.planeInst.mesh.setMatrixAt(j.slot, ZERO);
+          this.slotUsed.plane[j.slot] = 0;
+          j.active = false;
+          continue;
+        }
+        let w = a[3]!;
+        let h = a[4]!;
+        let alpha = 1 - p;
+        const mode = a[10]!;
+        if (mode === 1) {
+          w *= 1 + p * 0.48;
+          h *= 1 - p * 0.75;
+        } else if (mode === 2) alpha = 0.95 * (1 - p);
+        else if (mode === 3) {
+          const k = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+          w *= Math.max(0.01, k);
+          h *= 1 + p * 0.2;
+          alpha = 1;
+        }
+        if (a[11]) {
+          _d.set(this.cam.x - a[0]!, 0, this.cam.z - a[2]!);
+          _q.setFromEuler(_e.set(0, Math.atan2(_d.x, _d.z), a[6]!, 'YXZ'));
+        } else if (a[7]) _q.setFromEuler(_e.set(-Math.PI / 2, a[5]!, 0, 'YXZ'));
+        else _q.setFromEuler(_e.set(0, a[5]!, a[6]!, 'YXZ'));
+        _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q, _s.set(w, h, 1));
+        this.planeInst.mesh.setMatrixAt(j.slot, _m);
+        PL_A.setXYZW(j.slot, alpha, a[9]!, a[8]!, 0);
+        pHi = Math.max(pHi, j.slot + 1);
+      } else if (j.kind === 5) {
+        // dải lụa bám người ra chiêu (Kiếm Ảnh Bộ, Nghịch Kiếm)
+        const ac = this.followActor[j.slot];
+        if (ac) {
+          _pt.set(ac.x, ac.y + a[0]!, ac.z);
+          this.pushRibbon(a[1]!, _pt);
+          this.ribOpacity[a[1]!] = p > a[2]! ? (1 - p) / (1 - a[2]!) : 1;
+        }
+        if (done) {
+          this.releaseRibbon(a[1]!);
+          this.followActor[j.slot] = null;
+          j.active = false;
+        }
+        continue;
+      } else if (j.kind === 3) {
+        // cự kiếm
+        if (done) {
+          this.giantInst.mesh.setMatrixAt(j.slot, ZERO);
+          this.beamInst.mesh.setMatrixAt(j.slot, ZERO);
+          this.slotUsed.giant[j.slot] = 0;
+          this.giantHit[j.slot] = null;
+          j.active = false;
+          continue;
+        }
+        const fall = a[6]!;
+        let y: number;
+        let alpha: number;
+        if (p < fall) {
+          const u = p / fall;
+          y = a[4]! + (a[5]! - a[4]!) * u * u;
+          alpha = 0.95;
+        } else {
+          y = a[5]!;
+          if (!a[9]) {
+            a[9] = 1;
+            const cb = this.giantHit[j.slot];
+            if (cb) cb();
+          }
+          alpha = 0.95 * (1 - (p - fall) / (1 - fall));
+        }
+        _q.setFromEuler(_e.set(Math.PI / 2, 0, 0));
+        _m.compose(_p.set(a[0]!, y, a[2]!), _q, _s.setScalar(a[3]!));
+        this.giantInst.mesh.setMatrixAt(j.slot, _m);
+        this.beamInst.mesh.setMatrixAt(j.slot, a[7] ? _m.compose(_p.set(a[0]!, y, a[2]!), _q.identity(), _s.set(1, 1, 1)) : ZERO);
+        GI_A.setXYZW(j.slot, Math.max(0, alpha), a[8]!, 0, 0);
+        gHi = Math.max(gHi, j.slot + 1);
+      }
+    }
+    this.arrayInst.sync(aHi);
+    this.slashInst.sync(sHi);
+    this.planeInst.sync(pHi);
+    this.giantInst.sync(gHi);
+    this.beamInst.sync(gHi);
+  }
+
+  private stepSpirals(dt: number): void {
+    for (const sp of this.spirals) {
+      if (!sp.active) continue;
+      sp.age += dt;
+      const p = clamp01(sp.age / sp.dur);
+      const ang = sp.off + p * Math.PI * 2 * sp.turns;
+      const rad = sp.radius * Math.sin(p * Math.PI * 0.9 + 0.1);
+      _pt.copy(sp.s).addScaledVector(sp.dir, p * sp.len).addScaledVector(sp.u, Math.cos(ang) * rad).addScaledVector(sp.v, Math.sin(ang) * rad);
+      this.pushRibbon(sp.rib, _pt);
+      if (sp.rib >= 0) this.ribOpacity[sp.rib] = p > 0.75 ? (1 - p) / 0.25 : 1;
+      if (sp.age >= sp.dur) {
+        this.releaseRibbon(sp.rib);
+        sp.active = false;
+      }
+    }
+  }
+
+  private stepRibbons(): void {
+    let any = false;
+    const W = KF.segs;
+    const P = this.ribPos.array as Float32Array;
+    const A = this.ribAttr.array as Float32Array;
+    for (let r = 0; r < KF.ribbons; r++) {
+      const v0 = r * W * 2;
+      if (!this.ribActive[r]) {
+        // thu về suy biến (một lần: kiểm bằng cờ opacity đã 0)
+        if (this.ribOpacity[r] !== -1) {
+          for (let k = 0; k < W * 2; k++) {
+            P[(v0 + k) * 3] = 0;
+            P[(v0 + k) * 3 + 1] = -1000;
+            P[(v0 + k) * 3 + 2] = 0;
+            A[(v0 + k) * 4] = 0;
+          }
+          this.ribOpacity[r] = -1;
+          this.ribPos.needsUpdate = true;
+          this.ribAttr.needsUpdate = true;
+        }
+        continue;
+      }
+      any = true;
+      const o = r * W * 3;
+      const pts = this.ribPts;
+      for (let i = 0; i < W; i++) {
+        const ax = pts[o + i * 3]!;
+        const ay = pts[o + i * 3 + 1]!;
+        const az = pts[o + i * 3 + 2]!;
+        if (i === 0) _d.set(ax - pts[o + 3]!, ay - pts[o + 4]!, az - pts[o + 5]!);
+        else if (i === W - 1) _d.set(pts[o + (i - 1) * 3]! - ax, pts[o + (i - 1) * 3 + 1]! - ay, pts[o + (i - 1) * 3 + 2]! - az);
+        else _d.set(pts[o + (i - 1) * 3]! - pts[o + (i + 1) * 3]!, pts[o + (i - 1) * 3 + 1]! - pts[o + (i + 1) * 3 + 1]!, pts[o + (i - 1) * 3 + 2]! - pts[o + (i + 1) * 3 + 2]!);
+        if (_d.lengthSq() < 1e-6) _d.set(0, 1, 0);
+        else _d.normalize();
+        _toCam.set(this.cam.x - ax, this.cam.y - ay, this.cam.z - az).normalize();
+        _side.crossVectors(_d, _toCam);
+        if (_side.lengthSq() < 1e-6) _side.set(1, 0, 0);
+        else _side.normalize();
+        const t = i / (W - 1);
+        const w = this.ribWidth[r]! * Math.sin(Math.pow(1 - t, 0.7) * Math.PI * 0.85 + 0.15) * (1 - t * 0.65);
+        const v = (v0 + i * 2) * 3;
+        P[v] = ax + _side.x * w;
+        P[v + 1] = ay + _side.y * w;
+        P[v + 2] = az + _side.z * w;
+        P[v + 3] = ax - _side.x * w;
+        P[v + 4] = ay - _side.y * w;
+        P[v + 5] = az - _side.z * w;
+        const a = (v0 + i * 2) * 4;
+        const op = this.ribOpacity[r]!;
+        A[a] = op;
+        A[a + 1] = this.ribSwap[r]!;
+        A[a + 4] = op;
+        A[a + 5] = this.ribSwap[r]!;
+      }
+    }
+    if (any) {
+      this.ribPos.needsUpdate = true;
+      this.ribAttr.needsUpdate = true;
+    }
+    this.ribbonMesh.visible = any || this.warm > 0;
+  }
+
+  private stepRings(dt: number): void {
+    if (this.rgHi === 0) {
+      if (this.ringInst.n) this.ringInst.sync(0);
+      return;
+    }
+    let hi = 0;
+    for (let i = 0; i < this.rgHi; i++) {
+      if (!this.rgLive[i]) {
+        this.ringInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      const age = this.rgAge[i]! + dt;
+      this.rgAge[i] = age;
+      if (age >= this.rgMax[i]!) {
+        this.rgLive[i] = 0;
+        this.ringInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      const p = age / this.rgMax[i]!;
+      const sc = easeOut3(p) * this.rgScale[i]!;
+      _m.compose(_p.set(this.rgPos[i * 3]!, this.rgPos[i * 3 + 1]!, this.rgPos[i * 3 + 2]!), _q.identity(), _s.set(sc, 1, sc));
+      this.ringInst.mesh.setMatrixAt(i, _m);
+      RG_A.setXYZW(i, p, this.rgSeed[i]!, 0, 0);
+      hi = i + 1;
+    }
+    this.rgHi = hi;
+    this.ringInst.sync(hi);
+  }
+
+  private stepSparks(dt: number): void {
+    if (this.spHi === 0) {
+      if (this.sparkInst.n) this.sparkInst.sync(0);
+      return;
+    }
+    const S = this.sp;
+    let hi = 0;
+    for (let i = 0; i < this.spHi; i++) {
+      if (!this.spLive[i]) {
+        this.sparkInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      const o = i * 10;
+      const age = S[o + 6]! + dt;
+      S[o + 6] = age;
+      const life = S[o + 7]!;
+      if (age >= life) {
+        this.spLive[i] = 0;
+        this.sparkInst.mesh.setMatrixAt(i, ZERO);
+        continue;
+      }
+      const vy = S[o + 4]! + S[o + 8]! * dt;
+      const x = S[o]! + S[o + 3]! * dt;
+      let y = S[o + 1]! + vy * dt;
+      const z = S[o + 2]! + S[o + 5]! * dt;
+      const gy = this.floorY;
+      S[o + 4] = y < gy ? vy * -0.35 : vy;
+      if (y < gy) y = gy;
+      S[o] = x;
+      S[o + 1] = y;
+      S[o + 2] = z;
+      _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(age * 5, age * 3, 0)), _s.setScalar(Math.max(0.001, S[o + 9]! * (1 - age / life))));
+      this.sparkInst.mesh.setMatrixAt(i, _m);
+      hi = i + 1;
+    }
+    this.spHi = hi;
+    this.sparkInst.sync(hi);
+  }
+
+  /** Mặt đất cho tia lửa nảy (đặt theo vùng chiêu). */
+  floorY = 0;
+
+  // ======== vật trang trí bền (khe deco của kiếm) ========
+  /** Đặt một thanh kiếm trang trí (Kiếm Ý, Ngự Kiếm Trận, Kiếm Đan...) ở khe `slot` (0..deco-1): vị trí, hướng nhìn, cỡ, màu phụ, độ sáng. */
+  decoSword(slot: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, scale: number, secondary: boolean, glow: number): void {
+    const i = KF.swords + slot;
+    _m.compose(_p.set(x, y, z), _q.set(qx, qy, qz, qw), _s.setScalar(scale));
+    this.swordInst.mesh.setMatrixAt(i, _m);
+    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 0);
+    if (slot + 1 > this.decoHi) this.decoHi = slot + 1;
+  }
+  decoClear(): void {
+    for (let s = 0; s < this.decoHi; s++) this.swordInst.mesh.setMatrixAt(KF.swords + s, ZERO);
+    this.decoHi = 0;
+  }
+
+  /** Bỏ mọi hiệu ứng đang chạy (đổi room). */
+  clear(): void {
+    for (const s of this.sw) {
+      s.active = false;
+      s.ribbon = -1;
+    }
+    this.ribActive.fill(0);
+    this.rgLive.fill(0);
+    this.spLive.fill(0);
+    for (const sp of this.spirals) sp.active = false;
+    for (const j of this.jobs) j.active = false;
+    this.followActor.fill(null);
+    for (const l of this.later) l.fn = null;
+    this.slotUsed.array.fill(0);
+    this.slotUsed.slash.fill(0);
+    this.slotUsed.plane.fill(0);
+    this.slotUsed.giant.fill(0);
+    this.giantHit.fill(null);
+    for (let i = 0; i < KF.swords; i++) {
+      this.swordInst.mesh.setMatrixAt(i, ZERO);
+      this.trailInst.mesh.setMatrixAt(i, ZERO);
+    }
+    this.decoClear();
+    this.rgHi = 0;
+    this.spHi = 0;
+    this.stepRibbons();
+    this.syncAll(0);
+    this.ribbonMesh.visible = false;
+  }
+
+  /** Số instance đang vẽ (đo đạc/kiểm thử). */
+  stats(): { swords: number; trails: number; ribbons: number; rings: number; sparks: number; arrays: number; slashes: number; planes: number; giants: number; draws: number } {
+    const ins = [this.swordInst, this.trailInst, this.ringInst, this.sparkInst, this.arrayInst, this.slashInst, this.planeInst, this.giantInst, this.beamInst];
+    const ribbons = this.ribActive.reduce((a, b) => a + b, 0);
+    return {
+      swords: this.swordInst.n,
+      trails: this.trailInst.n,
+      ribbons,
+      rings: this.ringInst.n,
+      sparks: this.sparkInst.n,
+      arrays: this.arrayInst.n,
+      slashes: this.slashInst.n,
+      planes: this.planeInst.n,
+      giants: this.giantInst.n,
+      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0),
+    };
+  }
+}
+
+let inst: KiemFx | null = null;
+/** Singleton lười: chỉ dựng khi bản VFX Kiếm tu bật và chiêu được gọi/ấm lần đầu. */
+export function kiemFx(): KiemFx {
+  return (inst ??= new KiemFx());
+}
+export function kiemFxIfAny(): KiemFx | null {
+  return inst;
+}
+export { groundAt };

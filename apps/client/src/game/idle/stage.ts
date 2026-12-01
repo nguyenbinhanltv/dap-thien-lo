@@ -16,10 +16,11 @@ import { applyDmgMsg } from './bridge';
 import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
-import { ReplayPlayer, foesOf, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { LEGACY_FX_SKIP } from '../fx/skillFx';
+import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
@@ -75,6 +76,10 @@ const ROUND_GAP_SEC = 1.4;
 /** Khóa người chơi đối thủ trong `view.players` của trận Luận Đạo. */
 const OPP_ID = 'pvp_opp';
 
+/** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
+/** Giữ xác sau khi cue chết trễ được xả (giây), để thấy cú ngã sau khi kiếm chạm. */
+const HOLD_DEAD_SEC = 1.0;
+const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
 
@@ -286,14 +291,17 @@ export class IdleStage {
     this.trackSpeed(dt);
     this.tickStances(dt);
     this.tickHeld(dt);
+    this.tickDeferred(dt);
+    this.tickHoldDead(dt);
+    const busy = this.deferred.length > 0 || this.holdDead.size > 0;
     if (this.player.ended && this.queue.length) {
-      this.gap += dt;
+      this.gap = gapElapsed(this.gap, dt, busy);
       if (this.gap >= ROUND_GAP_SEC) {
         const [nx, ...rest] = this.queue;
         this.start(nx!, rest);
       }
     } else if (this.player.ended && this.loop && !this.pending) {
-      this.gap += dt;
+      this.gap = gapElapsed(this.gap, dt, busy);
       if (this.gap >= GAP_SEC) this.requestNext();
     }
     // Luận Đạo lượt đổi bên: mình là phe B nên replay ẩn xác sau CORPSE_SEC; người chơi (mình và Phân Ảnh) gục vẫn ở lại tới hết banner kết quả.
@@ -425,15 +433,18 @@ export class IdleStage {
       ps.z = o.z;
       ps.y = groundAt(o.x, o.z);
       ps.yaw = o.yaw;
-      ps.hp = Math.max(0, Math.round(o.hp));
+      const od = displayState(o, this.deferred, this.holdDead.has(o.idx));
+      ps.hp = Math.max(0, Math.round(od.hp));
       ps.mhp = Math.round(o.mhp);
-      ps.fl = o.alive ? 0 : PF_DEAD;
+      ps.fl = od.alive ? 0 : PF_DEAD;
       this.markOpponent();
       if (pv.ghost) this.ghostify(dt);
     }
     const seen = new Set<string>();
     for (const e of this.player.ents) {
-      if (e.side !== 'B' || !e.visible || !MONSTER.get(e.id)) continue;
+      if (e.side !== 'B' || !MONSTER.get(e.id)) continue;
+      const ds = displayState(e, this.deferred, this.holdDead.has(e.idx));
+      if (!ds.visible) continue;
       const id = this.monId(e.idx);
       seen.add(id);
       let m = this.view.monsters.get(id);
@@ -441,13 +452,16 @@ export class IdleStage {
         m = { t: e.id, x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw, hp: e.hp, mhp: e.mhp, lv: 1, st: MS_IDLE } as MState;
         this.view.monsters.set(id, m);
       }
-      m.x = e.x;
-      m.z = e.z;
-      m.y = groundAt(e.x, e.z);
-      m.yaw = e.yaw;
-      m.hp = Math.max(0, Math.round(e.hp));
+      // Chỉ còn hiện nhờ cue trễ/giữ xác (`!e.visible`: replay đã đặt lại `e.x/z = home`): giữ nguyên chỗ đang đứng, chỉ cập nhật máu/trạng thái.
+      if (e.visible) {
+        m.x = e.x;
+        m.z = e.z;
+        m.y = groundAt(e.x, e.z);
+        m.yaw = e.yaw;
+      }
+      m.hp = Math.max(0, Math.round(ds.hp));
       m.mhp = Math.round(e.mhp);
-      m.st = !e.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;
+      m.st = !ds.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;
     }
     for (const id of [...this.view.monsters.keys()]) if (!seen.has(id)) this.view.monsters.delete(id);
   }
@@ -492,7 +506,59 @@ export class IdleStage {
     });
   }
 
+  /** Cue trễ hiển thị (sát thương/chết của chiêu Kiếm tu để khớp va chạm VFX): còn `left` giây replay. */
+  private deferred: { left: number; cue: Cue }[] = [];
+  /** Mục tiêu vừa chết (cue trễ vừa xả): giữ xác `left` giây để thấy cú ngã sau khi kiếm chạm. */
+  private holdDead = new Map<number, number>();
+  private flushing = false;
+
+  /** Hit của chiêu Kiếm tu (người chơi gây) hoãn tới lúc kiếm chạm; cái chết của đúng mục tiêu ấy hoãn theo để không biến mất trước khi trúng. */
+  private deferCue(c: Cue): boolean {
+    if (this.flushing || !FLAGS.kiemfx) return false;
+    if (c.k === 'hit' && c.skill && this.isPlayer(c.src) && c.dst !== c.src) {
+      const d = KIEM_HIT_DELAY[c.skill] ?? 0;
+      if (d <= 0) return false;
+      this.deferred.push({ left: d, cue: c });
+      return true;
+    }
+    if (c.k === 'death') {
+      let left = 0;
+      for (const e of this.deferred) if (e.cue.k === 'hit' && e.cue.dst === c.idx) left = Math.max(left, e.left);
+      if (left > 0) {
+        this.deferred.push({ left: left + 0.02, cue: c });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private tickDeferred(dt: number): void {
+    if (!this.deferred.length) return;
+    const step = dt * this.speed;
+    const due: Cue[] = [];
+    this.deferred = this.deferred.filter((e) => {
+      e.left -= step;
+      if (e.left > 0) return true;
+      due.push(e.cue);
+      return false;
+    });
+    this.flushing = true;
+    for (const c of due) {
+      if (c.k === 'death') this.holdDead.set(c.idx, HOLD_DEAD_SEC);
+      this.dispatch(c);
+    }
+    this.flushing = false;
+  }
+
+  private tickHoldDead(dt: number): void {
+    for (const [i, left] of this.holdDead) {
+      if (left - dt <= 0) this.holdDead.delete(i);
+      else this.holdDead.set(i, left - dt);
+    }
+  }
+
   private dispatch(c: Cue): void {
+    if (this.deferCue(c)) return;
     this.dispatchBase(c);
     // clip chiến đấu chạy SAU đường cũ để ghi đè động tác IK mà FxMsg vừa gọi
     this.clips?.onCue(c, { eng: this.eng, ent: (i) => this.player.ent(i), monId: (i) => this.monId(i), combo: this.combo, ultIds: this.run.cfg.ultIds });
@@ -535,8 +601,8 @@ export class IdleStage {
         if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
           if (fx) {
-            // `?vkqt`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
-            const foes = FLAGS.vkqt && c.skill === 'skl_van_kiem_quy_tong' && c.idx === this.meIdx ? this.foesOfMe() : [];
+            // `?kiemfx`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
+            const foes = FLAGS.kiemfx && AOE_KIEM.has(c.skill) && c.idx === this.meIdx ? this.foesOfMe() : [];
             const area = foes.length ? { x: foes.reduce((a, e) => a + e.x, 0) / foes.length, z: foes.reduce((a, e) => a + e.z, 0) / foes.length, r: 10 } : null;
             this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
           }
@@ -722,6 +788,8 @@ export class IdleStage {
   }
 
   private dropHeld(): void {
+    this.deferred = [];
+    this.holdDead.clear();
     const runner = this.eng.skillFx?.runner;
     for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
     this.held = [];

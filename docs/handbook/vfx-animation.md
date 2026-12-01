@@ -76,12 +76,13 @@ Từ bước này `?thanphap` mặc định **bật**, `?thanphap=0` tắt (so A
 
 Chênh lệch nằm trong nhiễu đo (bật không chậm hơn tắt); p95 > 8 ms ở cả hai là mức có sẵn của máy đo, không do Thân Pháp. Số riêng IK chân: 6,6 nhân vật ≈ 0,45 ms/khung (trần `FEET.maxPerFrame` = 4 nhân vật/khung giữ nguyên).
 
-## Vạn Kiếm Quy Tông port Gemini (`?vkqt=gemini|ink`, thử nghiệm 01/12)
+## Bộ VFX Kiếm tu port Gemini (`?kiemfx`, mặc định BẬT từ 01/12; `?kiemfx=0` lùi bản AAA)
 
-Người dùng tự làm bản demo Gemini rồi yêu cầu áp dụng thử. Mã: `render/vfx/vanKiem.ts` (`VanKiemFx`), sự kiện timeline `swarm` (`packages/shared/src/fxtimeline.ts`), hai timeline `skl_van_kiem_quy_tong__vkqt_gemini|ink` (chỉ chọn khi cờ bật; mặc định vẫn bản `__aaa`).
+Người dùng tự làm bộ skill Kiếm tu trên Gemini (demo `lac-kiem-quyet-gemini.html`, 17 chiêu) và duyệt đưa vào game, mặc định cho Kiếm tu. Port theo nhóm PR:
 
-- 4 pha ~5,5 s: tụ lực (hạt bay về chuôi kiếm) → vòm 200 phi kiếm → bay Bezier theo đợt có vệt → cự kiếm giáng + sóng xung kích + tia lửa. Bảy draw call cố định (kiếm, vệt, vòng, tia/hạt, trận đồ, cự kiếm, trụ sáng), pooled, dựng lười một lần.
-- NGOẠI LỆ: `swarm.dur` tới 6 s (trần mesh 4 s không áp), tối đa một `swarm` mỗi timeline. Một trận một lúc: chiêu mới thay trận cũ.
-- `gemini` cộng sáng cyan/vàng; `ink` pha trộn thường (loang mực, nét cọ khô), bảng màu kiem_tu, HDR ≤ 1,6.
-- Vòm kiếm xoay 60° sang trái màn hình (camera chéo nhìn từ sau lưng, vòm sau lưng sẽ che người ra chiêu).
-- Đồng bộ cut-in: pha 3 bắt đầu ~1,6 s, cut-in ~1,8 s; sát thương server tính ở hitAt 0,5 s nên số bay lên trước khi kiếm chạm: nếu giữ bản này nên đẩy `hitAt` của chiêu (hoặc trễ số trong replay) tới ~2,5 s.
+- **Engine** `render/vfx/kiemFx.ts` (`KiemFx`): dải lụa khí gộp **một lưới động** (44 dải × 28 đoạn), phi kiếm instanced (340 + 24 khe trang trí) bay Bézier hoặc xoắn rồng, vệt, trăng khuyết chém, vòng xung kích, tia lửa, trận đồ bát quái ba tầng, tấm phẳng (vệt cắt/quả cầu), cự kiếm + trụ sáng. **10 draw call cố định**, dựng lười một lần, không cấp phát lưới/material khi phát.
+- **Kịch bản** `game/fx/kiemSkills.ts` (`castKiem`): port 1–1 `castSkill` của demo (`setTimeout` → `fx.after`; sát thương, hồi chiêu, Kiếm Ý/Kiếm Ấn do server/mô phỏng quyết định, không tính ở client). Tọa độ demo (tiến +x, ngang z) quy về hướng nhắm.
+- **Timeline** `skl_<chiêu>__kiem` (sự kiện `kiem` + âm/rung/khựng/chớp) phát bằng `runner.startAt` khóa riêng nên không bị `end` của pose hay đòn kế tiếp xóa; đánh thường `fx_basic_kiem_tu__kiem` theo mốc trúng. NGOẠI LỆ: `kiem.dur` tới 6 s (trần mesh 4 s không áp), tối đa một `kiem` mỗi timeline.
+- **Màu** chỉ theme Tiên Đạo (cyan `#00F0FF`, vàng `#FFD166`, lõi trắng); không Ma Đạo/Thái Cổ. Nền game là Thủy Mặc giấy sáng nên mọi lớp pha trộn thường (cộng sáng biến mất trên giấy) kèm VIỀN MỰC lam sẫm `#0A3F5E` ở mép dải lụa, sống kiếm, vành vòng, rìa trăng khuyết.
+- Vùng rơi chiêu diện rộng = tâm cụm quái còn sống (stage.ts truyền qua S.FX), theo phe đối diện (Luận Đạo lượt đổi bên).
+- Còn thiếu (ghi ở PR): HUD Kiếm Ý (vòng số 8) / Kiếm Ấn trên đầu địch cần nguồn trạng thái: mô phỏng idle chưa phát sự kiện tài nguyên (chỉ có `applyMark/consumeMark` nội bộ), nên chưa nối.

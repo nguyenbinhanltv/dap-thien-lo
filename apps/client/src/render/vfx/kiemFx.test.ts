@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { FX_TIMELINE } from '@dtl/content';
+import { FX_KIEM_DRAWS, fxDrawCount, validateFxTimeline } from '@dtl/shared';
+import { SKILL } from '@dtl/content';
+import { castKiem, KIEM_HIT_DELAY, KIEM_KEYS, type KiemKey } from '../../game/fx/kiemSkills';
+import { KF, KiemFx } from './kiemFx';
+
+const actor = { x: 0, y: 0, z: 0 };
+const ctx = { actor, tx: 0, ty: 0, tz: 9 };
+/** Chiêu đã port ở PR này (các khóa còn lại chưa có kịch bản). */
+const PORTED: KiemKey[] = ['basic', 'kiem_khi_tram', 'phi_kiem_truy_hon', 'kiem_anh_bo', 'thien_kiem_vu', 'van_kiem_quy_tong'];
+
+describe('KiemFx: vòng đời pool', () => {
+  for (const key of PORTED) {
+    it(`${key}: phát xong thì trả sạch mọi pool, không vượt sức chứa, tối đa ${FX_KIEM_DRAWS} draw`, () => {
+      const fx = new KiemFx();
+      for (let round = 0; round < 2; round++) {
+        castKiem(fx, key, { ...ctx, marks: 3 });
+        for (let t = 0; t < 7; t += 1 / 60) {
+          fx.update(1 / 60);
+          const st = fx.stats();
+          expect(st.swords).toBeLessThanOrEqual(KF.swords + KF.deco);
+          expect(st.ribbons).toBeLessThanOrEqual(KF.ribbons);
+          expect(st.draws).toBeLessThanOrEqual(FX_KIEM_DRAWS);
+        }
+        expect(fx.stats()).toMatchObject({ swords: 0, trails: 0, ribbons: 0, rings: 0, sparks: 0, arrays: 0, slashes: 0, planes: 0, giants: 0, draws: 0 });
+      }
+    });
+  }
+  it('clear() dọn ngay giữa chừng; chiêu khác không làm gì', () => {
+    const fx = new KiemFx();
+    castKiem(fx, 'van_kiem_quy_tong', ctx);
+    for (let i = 0; i < 120; i++) fx.update(1 / 60);
+    expect(fx.stats().swords).toBeGreaterThan(100);
+    fx.clear();
+    expect(fx.stats()).toMatchObject({ swords: 0, ribbons: 0, rings: 0, sparks: 0, arrays: 0, giants: 0, draws: 0 });
+    castKiem(fx, 'ngu_kiem_tran', ctx);
+    fx.update(1 / 60);
+    expect(fx.stats().draws).toBe(0);
+  });
+  it('khóa chiêu: 17 khóa như demo', () => {
+    expect(KIEM_KEYS).toHaveLength(17);
+  });
+});
+
+describe('prewarm (review #1234)', () => {
+  it('sau prewarm() + update(0) cả 10 lưới vẫn visible (không bị sync(0) tắt) tới khi hết khung ấm', () => {
+    const fx = new KiemFx();
+    fx.prewarm();
+    fx.update(0);
+    expect(fx.stats().draws).toBe(FX_KIEM_DRAWS);
+    fx.update(0);
+    fx.update(0);
+    fx.update(0);
+    expect(fx.stats().draws).toBe(0);
+  });
+});
+
+describe('KIEM_HIT_DELAY (trễ hiển thị số ở replay)', () => {
+  it('chỉ chiêu có thật, độ trễ dương và ≤ 2 s; không đổi hitAt của mô phỏng', () => {
+    for (const [id, d] of Object.entries(KIEM_HIT_DELAY)) {
+      expect(SKILL.has(id), id).toBe(true);
+      expect(d).toBeGreaterThan(0);
+      expect(d).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe('timeline __kiem', () => {
+  it('mỗi chiêu đã port có timeline hợp lệ với đúng một sự kiện kiem, dur ≤ 6', () => {
+    for (const key of PORTED.filter((k) => k !== 'basic')) {
+      const tl = FX_TIMELINE.get(`skl_${key}__kiem`);
+      expect(tl, key).toBeDefined();
+      expect(validateFxTimeline(tl!, () => true)).toEqual([]);
+      expect(tl!.events.filter((e) => e.type === 'kiem')).toHaveLength(1);
+      expect(fxDrawCount(tl!.events)).toBe(FX_KIEM_DRAWS);
+    }
+    expect(FX_TIMELINE.get('fx_basic_kiem_tu__kiem')).toBeDefined();
+  });
+});
