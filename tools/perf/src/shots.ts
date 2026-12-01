@@ -9,7 +9,6 @@ import { args, flag } from './lib/env';
 import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
 import daotuhit from './scenarios/daotuhit';
-import herocheck from './scenarios/herocheck';
 import dienvo from './scenarios/dienvo';
 import labui2 from './scenarios/labui2';
 import zonecheck from './scenarios/zonecheck';
@@ -20,14 +19,10 @@ import bossfaces from './scenarios/bossfaces';
 import mons from './scenarios/mons';
 import flytrail from './scenarios/flytrail';
 import kiepsan from './scenarios/kiepsan';
-import chrv3 from './scenarios/chrv3';
-import chrv3anim from './scenarios/chrv3anim';
 import sbxv2 from './scenarios/sbxv2';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
 import sbxdirect from './scenarios/sbxdirect';
-import v3sets from './scenarios/v3sets';
-import v3views from './scenarios/v3views';
 import thetu from './scenarios/thetu';
 import loitu from './scenarios/loitu';
 import loivfx from './scenarios/loivfx';
@@ -41,9 +36,6 @@ import envreal from './scenarios/envreal';
 import vfxlab from './scenarios/vfxlab';
 import vfxmon from './scenarios/vfxmon';
 import camche from './scenarios/camche';
-import rigstretch from './scenarios/rigstretch';
-import neck from './scenarios/neck';
-import skinv3 from './scenarios/skinv3';
 import hoatruc from './scenarios/hoatruc';
 import thiengiai from './scenarios/thiengiai';
 import hudplay from './scenarios/hudplay';
@@ -56,7 +48,6 @@ import realmaura from './scenarios/realmaura';
 import fxlib from './scenarios/fxlib';
 import xichkhe from './scenarios/xichkhe';
 import dye23 from './scenarios/dye23';
-import silk from './scenarios/silk';
 
 const SCENARIOS: Scenario[] = [
   flytrail,
@@ -72,16 +63,11 @@ const SCENARIOS: Scenario[] = [
   hoatruc,
   thiengiai,
   kiepsan,
-  chrv3,
-  chrv3anim,
   sbxv2,
   idlestage,
   idleui,
   sbxdirect,
-  v3sets,
   dye23,
-  silk,
-  v3views,
   thetu,
   loitu,
   loivfx,
@@ -95,11 +81,7 @@ const SCENARIOS: Scenario[] = [
   camche,
   cothan,
   cothanvfx,
-  rigstretch,
-  neck,
-  skinv3,
   daotuhit,
-  herocheck,
   dienvo,
   labui2,
   zonecheck,

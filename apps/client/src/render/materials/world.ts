@@ -254,7 +254,7 @@ export function createInkHullMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 export function createHeroGhostMaterial(): THREE.MeshStandardNodeMaterial {
-  // Lưu ý: KHÔNG dùng `MeshBasicNodeMaterial` ở đây. Trên cảnh có pass MRT + vật vẽ trong lượt trong suốt (phòng thử VFX, chr=v3) vật liệu Basic
+  // Lưu ý: KHÔNG dùng `MeshBasicNodeMaterial` ở đây. Trên cảnh có pass MRT + vật vẽ trong lượt trong suốt vật liệu Basic
   // tự dựng làm three báo `TypeError: Cannot read properties of undefined (reading 'r')` ở `NodeUniformsGroup.updateColor` mỗi khung (lỗi hồi quy
   // của C1, khoanh bằng cách đổi từng phần của vật liệu). Dùng `MeshStandardNodeMaterial` tắt đèn (`lights = false`) cho cùng kết quả không lỗi.
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, fog: false });

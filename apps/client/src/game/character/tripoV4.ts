@@ -17,8 +17,7 @@ import { logger } from '../../base/log';
 import { IkRig, maskClip } from './ikpose';
 import { libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { type PlayerLook, PlayerSkins, SkinnedPlayer } from './playerSkins';
-import { applyV4Dye } from './v4Dye';
-import { v3DyeColors } from './v3Dye';
+import { applyV4Dye, v4MainDye } from './v4Dye';
 import type { SkinnedOpts } from './skinned';
 import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
@@ -301,7 +300,7 @@ class TripoV4Player extends SkinnedPlayer {
   private curled = false;
 
   constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null) {
-    super(o, steps, sword, null, blade);
+    super(o, steps, sword, blade);
     for (const f of ['Index', 'Mid', 'Ring', 'Pinky', 'Thumb'])
       for (let i = 1; i <= 3; i++) {
         const bone = this.rig.getObjectByName(`R_${f}${i}`);
@@ -492,8 +491,8 @@ export class TripoV4Players {
 }
 
 /**
- * `PlayerSkins` cho `?chr=v4`: người chơi (kể cả mình) dựng bằng model Tripo; NPC, bóng tâm ma, Nguyên Anh giữ đường cũ. Trong lúc nạp asset hiện model khối
- * (như đường v3) và `pending` báo để EntityManager dựng lại khi xong. Asset v4 lỗi thì rơi về đường v3.
+ * `PlayerSkins` cho người chơi (kể cả mình) dựng bằng model Tripo; NPC, bóng tâm ma, Nguyên Anh giữ đường cũ. Trong lúc nạp asset hiện model khối
+ * (như đường v3) và `pending` báo để EntityManager dựng lại khi xong. Asset v4 lỗi thì rơi về model Mixamo cũ (`PlayerSkins`).
  */
 export class PlayerSkinsV4 extends PlayerSkins {
   private v4 = new TripoV4Players();
@@ -504,8 +503,8 @@ export class PlayerSkinsV4 extends PlayerSkins {
 
   override create(look: PlayerLook): CharacterView {
     if (this.v4.failed(look.g)) return super.create(look);
-    // Nhuộm một kênh áo (de_tu): tủ ngoại trang `tint.hex` hoặc màu đạo bào lúc tạo nhân vật, cùng quy tắc với v3 nhưng chỉ lấy kênh chính.
-    const dye = v3DyeColors(look, DYE, APPEARANCE.defaultDye)?.main ?? null;
+    // Nhuộm một kênh áo (de_tu): tủ ngoại trang `tint.hex` hoặc màu đạo bào lúc tạo nhân vật.
+    const dye = v4MainDye(look, DYE, APPEARANCE.defaultDye);
     return this.v4.create(look.g, look.w, look.set, dye) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
   }
 

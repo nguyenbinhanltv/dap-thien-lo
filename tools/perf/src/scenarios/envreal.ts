@@ -31,7 +31,7 @@ export default {
       seenIntro: true,
       look: { g: 'm' },
       extra: style ? `&style=${style}` : '',
-      query: { realm: 'nk12', god: 1, chr: 'v3', quiet: 1, mood: opt('--mood', '') || undefined },
+      query: { realm: 'nk12', god: 1, quiet: 1, mood: opt('--mood', '') || undefined },
       hide: 'hud',
     });
     page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 400)));

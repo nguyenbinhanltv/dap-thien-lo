@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | `?game=sandbox` vào Sandbox "Đài Thí Luyện" (bí danh cũ `?game=old`) |
 | Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng), `?style=dahoa` (Dạ Họa, đối chiếu) |
-| Nhân vật | v4 Tripo nam/nữ | `?chr=v3` (chờ người dùng quyết định gỡ, cleanup-plan D6) |
+| Nhân vật | v4 Tripo nam/nữ đã gỡ `?chr=v3` (D6, 01/12) |
 
 VFX shader-first là mặc định từ 01/12 (`?fxsh=0` lùi về sprite; chiêu giữ sprite ghi ở `tools/vfx-forge/fxsh-keep-sprite.json`).
 

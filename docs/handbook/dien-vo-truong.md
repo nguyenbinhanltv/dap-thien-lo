@@ -71,7 +71,7 @@ Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/ma
 
 - **Đã khóa / Đã sửa:**
   - Bộ chặn đỉnh mềm `softLimiter` + `HEADROOM` 3 dB (`apps/client/src/game/audio/limiter.ts`): đỉnh SFX giảm từ +1,2 xuống −1,8 dBFS, hết vỡ tiếng.
-  - Bù trễ mạng `windupWarp` (`mannequin.ts`, `skillPose.ts`) và bước chân bám xương `PlantDetector`: lệch âm ở ping 150 ms còn +12 ms trung vị; bước chân 9/9 hướng tu trong ±40 ms.
+  - Bù trễ mạng `windupWarp` (`mannequin.ts` đã gỡ ở D6, 01/12; `skillPose.ts`) và bước chân bám xương `PlantDetector`: lệch âm ở ping 150 ms còn +12 ms trung vị; bước chân 9/9 hướng tu trong ±40 ms.
   - Mờ vào đòn lớn boss `SKIN_TUNE.moveFade = 0,14` (`skinned.ts`) giảm giật khớp từ 5.951 → 2.514°/s.
   - Sửa khung xem trước 3D Tủ ngoại trang trong Dạ Họa/Họa Cảnh (`charPreview.ts` cấp đủ MRT `output` + `aux`), sửa tương phản nhãn/thanh máu, sửa chồng lời mời/chip nhánh, sửa mất lệnh F3 khi bấm liền.
   - **Vân Lam xuống dưới 80% trần tam giác** (không đổi asset): tắt bóng thân trúc (`lacKiemGarden.ts`), chia lưới `arch_sect` theo ô 32 m (`meshCells.ts`, đã gỡ ở X5b), chuyển đèn đá sang `dense` → sân 1.453k (73%), cổng 1.558k (78%, trước vượt trần 2.139k).

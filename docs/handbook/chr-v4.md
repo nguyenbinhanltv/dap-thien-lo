@@ -1,6 +1,6 @@
-# Nhân vật v4 (Tripo, mặc định; đường lùi `?chr=v3`)
+# Nhân vật v4 (Tripo; đường duy nhất từ D6 01/12)
 
-Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi mặc định** (PR3); `?chr=v3` quay về Mannequin v3, và asset v4 nạp lỗi cũng rơi về v3. **Trang phục theo bộ** (đợt 2, 29/11): model v4 chọn theo `look.set` (bảng `V4_OWN_SETS`); hiện chỉ có `de_tu` (model gốc), bộ khác dùng áo gốc cho tới khi người dùng thả model bộ đó (xem mục Thêm bộ trang phục). Nhuộm chỉ một kênh áo và chỉ cho `de_tu`. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
+Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi duy nhất** (PR3). Nhân vật v3 (Mannequin, `?chr=v3`) **đã gỡ ở D6 (01/12)**: mất 9 bộ ngoại trang chưa có model v4, 7 skin toàn thân, nhuộm 3 kênh, phụ kiện thủ tục theo bộ và trang bị hướng tu dựng trên người (găng Thể tu, hũ/sáo Cổ tu, cờ Cấm chế sư; đại đao Đao tu vẫn là kiếm phóng to). Asset v4 nạp lỗi thì rơi về model Mixamo cũ (`PlayerSkins`), không còn v3. Tranh cut-in theo bộ: khóa `cutinSetKeyOf` (`animFx.ts`). **Trang phục theo bộ** (đợt 2, 29/11): model v4 chọn theo `look.set` (bảng `V4_OWN_SETS`); hiện chỉ có `de_tu` (model gốc), bộ khác dùng áo gốc cho tới khi người dùng thả model bộ đó (xem mục Thêm bộ trang phục). Nhuộm chỉ một kênh áo và chỉ cho `de_tu`. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
 
 | | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Quy trình cho bộ mới:
 
 ### Nhuộm một kênh (`v4Dye.ts`)
 
-Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoại trang (`look.tint.hex`) hoặc màu đạo bào lúc tạo nhân vật (cùng quy tắc `v3DyeColors`, chỉ lấy `main`). Texture Tripo không có mặt nạ vùng nên mặt nạ tính theo màu texel trong shader (`applyV4Dye`, công thức JS `v4DyeMask`, test `v4Dye.test.ts`): đủ sáng (tuyến tính 0,07→0,16) VÀ ít bão hòa (0,36→0,50): áo ngà/xám nhuộm, da hồng, tóc/đai/ủng tối và khóa vàng không. Màu nhuộm × (độ sáng texel / 0,62) giữ nếp gấp. Viền mực là vật liệu riêng nên không ăn nhuộm. Vật liệu nhuộm là bản sao theo (asset, màu), dùng chung giữa mọi người cùng màu. Bộ khác không nhuộm (quyết định 29/11: mọi bộ không nhuộm, riêng de_tu một kênh).
+Chỉ model `de_tu` nhuộm được, **một kênh áo**: màu từ Tủ ngoại trang (`look.tint.hex`) hoặc màu đạo bào lúc tạo nhân vật (`v4MainDye` ở `v4Dye.ts`). Texture Tripo không có mặt nạ vùng nên mặt nạ tính theo màu texel trong shader (`applyV4Dye`, công thức JS `v4DyeMask`, test `v4Dye.test.ts`): đủ sáng (tuyến tính 0,07→0,16) VÀ ít bão hòa (0,36→0,50): áo ngà/xám nhuộm, da hồng, tóc/đai/ủng tối và khóa vàng không. Màu nhuộm × (độ sáng texel / 0,62) giữ nếp gấp. Viền mực là vật liệu riêng nên không ăn nhuộm. Vật liệu nhuộm là bản sao theo (asset, màu), dùng chung giữa mọi người cùng màu. Bộ khác không nhuộm (quyết định 29/11: mọi bộ không nhuộm, riêng de_tu một kênh).
 
 ### Viền mực InkHulls trên v4
 

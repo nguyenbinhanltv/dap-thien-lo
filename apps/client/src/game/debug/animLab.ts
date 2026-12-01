@@ -1,15 +1,14 @@
 // Phòng thử animation "Thân Pháp" (TP-0, `?animlab=1`, chỉ bản dev), song song `?vfxlab`: điều khiển thời gian, camera chéo/cận, phát động tác
-// chiêu (pose) của chính nhân vật, đồng hồ CPU xương. Dùng game thật (cùng camera chéo, cùng nhân vật v3) nên ảnh chụp đúng cái người chơi thấy.
+// chiêu (pose) của chính nhân vật, đồng hồ CPU xương. Dùng game thật (cùng camera chéo, cùng nhân vật) nên ảnh chụp đúng cái người chơi thấy.
 // Không đổi luật chơi: chỉ nhân dt trình diễn, đặt `freeCam` và gọi `perform` ở phía hiển thị.
 
 import * as THREE from 'three/webgpu';
 import { POSE, SKILLS } from '@dtl/content';
 import { C } from '@dtl/shared';
 import type { Game } from '../engine';
-import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, type AnimFxFlags } from '../character/animFx';
+import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, cutinSetKeyOf, type AnimFxFlags } from '../character/animFx';
 import { set } from '../../ui/store';
-import { v3SetKeyOf } from '../character/mannequin';
-import { walkableGround } from '../character/mannequinFeet';
+import { walkableGround } from '../character/walkableGround';
 import { closeCam, keyMoments, type LabCam } from './animLabMath';
 
 /** Trạng thái điều khiển thời gian, đọc bởi vòng khung (`animLabDt`). */
@@ -144,7 +143,7 @@ export function installAnimLab(g: Game): void {
       const m = self();
       const c = m?.performClock?.();
       if (c) return c;
-      // Chiêu phát từ phòng thử không có `timing`: đọc thẳng đồng hồ pose của model v3.
+      // Chiêu phát từ phòng thử không có `timing`: đọc thẳng đồng hồ pose của model.
       const p = (m as unknown as { perf?: { t: number; id: string } | null } | undefined)?.perf;
       return p ? { t: p.t, skill: p.id } : null;
     },
@@ -331,7 +330,7 @@ export function installAnimLab(g: Game): void {
     },
     cutin(skill, setKey, gender) {
       const me = g.ents.players.get(g.sid);
-      const art = cutinArt(setKey ?? v3SetKeyOf(me?.look.g ?? 'm', me?.look.skin, me?.look.set), gender ?? me?.look.g ?? 'm');
+      const art = cutinArt(setKey ?? cutinSetKeyOf(me?.look.set), gender ?? me?.look.g ?? 'm');
       if (!art) return false;
       g.fxSlow = { scale: 0.04, until: performance.now() + CUTIN_FREEZE_MS };
       set({ ultCard: { id: ++g.ultCardId, skill, color: '9fd8ff', until: Date.now() + 900, cutin: art } });

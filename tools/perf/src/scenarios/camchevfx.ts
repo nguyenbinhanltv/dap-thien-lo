@@ -63,7 +63,7 @@ async function run(r: Run, g: string, tags: string[]): Promise<Record<string, un
     viewport: [1920, 1080],
     seenIntro: true,
     look: { g },
-    query: { realm: 'nk12', god: 1, chr: 'v3' },
+    query: { realm: 'nk12', god: 1 },
   });
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') console.log('[console]', m.text().slice(0, 300));

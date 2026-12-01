@@ -45,3 +45,20 @@ export function applyV4Dye(m: THREE.MeshStandardNodeMaterial, hex: string): THRE
   m.needsUpdate = true;
   return m;
 }
+
+/**
+ * Màu áo chính nhân vật v4 (hex) hoặc null = giữ màu gốc của model.
+ * - Tủ ngoại trang (`tint`): thắng mọi thứ, chỉ lấy kênh chính.
+ * - Màu đạo bào lúc tạo nhân vật: chỉ khi không mặc bộ nào và khác màu mặc định.
+ * - Mặc bộ: model giữ màu riêng. Đang mặc skin toàn thân: không nhuộm.
+ */
+export function v4MainDye(
+  look: { dye: string; set?: string; skin?: string; tint?: { hex: string } },
+  dyes: { get(id: string): { hex: string } | undefined },
+  defaultDye: string,
+): string | null {
+  if (look.skin) return null;
+  if (look.tint) return look.tint.hex;
+  if (look.set || look.dye === defaultDye) return null;
+  return dyes.get(look.dye)?.hex ?? null;
+}

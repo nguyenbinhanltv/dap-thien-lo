@@ -3,7 +3,7 @@ import type { AcquireOptions, AssetCache } from './assets';
 import { MONSTER_SKINS } from '../character/monsterSkins';
 import { PREFETCH_PRIORITY, prefetchWorldAssets } from './preload';
 
-// Không có `location` (test node): mọi cờ về mặc định, tức nhân vật v4 (Tripo; v3 là đường lùi ?chr=v3).
+// Không có `location` (test node): mọi cờ về mặc định, tức nhân vật v4.
 
 function fakeCache() {
   const calls: [string, AcquireOptions][] = [];
@@ -24,7 +24,7 @@ describe('prefetchWorldAssets (M6-1)', () => {
     prefetchWorldAssets(cache, false);
     expect(viewer).toEqual([[2048, 2088]]);
     const ids = calls.map(([id]) => id);
-    expect(ids).toContain('chr_v4_nam'); // model v4 theo giới (v3 chỉ khi ?chr=v3)
+    expect(ids).toContain('chr_v4_nam'); // model v4 theo giới
     expect(ids).toContain('anim_tripo_v4_nam'); // thư viện clip riêng của nhân vật v4
     expect(ids).toContain('anim_human_base'); // thư viện clip cũ: chỉ còn NPC cần
     expect(ids).toContain('prop_kiem_thanh_phong'); // kiếm mặc định

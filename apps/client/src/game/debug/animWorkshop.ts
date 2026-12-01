@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import type { Game } from '../engine';
 import type { CharacterView, LabAnimPort } from '../character/view';
-import { walkableGround } from '../character/mannequinFeet';
+import { walkableGround } from '../character/walkableGround';
 import { BlendLog, type BlendRow } from './blendLog';
 import { FootSlide, StrideSlip, type FootSample, type FootState, type SlideRow, type StrideRow } from './footSlide';
 

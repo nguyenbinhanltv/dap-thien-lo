@@ -18,8 +18,6 @@ interface Flags {
   debug: boolean;
   /** `?models=legacy`: luôn dùng model khối (dự phòng khi nạp GLB lỗi). */
   legacyModels: boolean;
-  /** Nhân vật người chơi: `v4` (mặc định) = Tripo 78 xương (docs/handbook/chr-v4.md); `?chr=v3` = đường lùi Mannequin v3. */
-  chr: 'v3' | 'v4';
   /** `?batch=0` tắt gộp draw call VFX (chẩn đoán hiệu năng). */
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
@@ -47,30 +45,10 @@ interface Flags {
   fxsoft: number;
   /** `?idlecam=top`: sân khấu idle dùng khung camera cũ (nghiêng 0,6 rad, FOV 32°, chỉ thấy mặt sàn) để so với khung mới có dải núi xa. */
   idleCamTop: boolean;
-  /** `?jog=<số>` ép tốc độ clip chạy v3 (chụp). */
-  jog: number;
   /** `?proplod0=<hệ số>` nhân ngưỡng LOD0 của prop không phải cây (mặc định 0,7; 1 = như trước). */
   propLod0: number;
   /** `?shadowhz=<số>` tần suất vẽ lại bản đồ bóng mặt trời tối đa (Hz); 0 = mỗi khung; mặc định 50 (v3cpu). */
   shadowHz: number;
-  /** `?v3feet=0` tắt IK chân bám đất + bước chân xoay tại chỗ của v3 (so video trước/sau). */
-  v3Feet: boolean;
-  /** `?armfit=<độ>` ghi đè góc bù dang tay của v3 (null = mặc định theo model). */
-  armFit: number | null;
-  /** `?v3pal=0` tắt bảng màu nhuộm v3. */
-  v3Palette: boolean;
-  /** `?ual=0` tắt clip UAL. */
-  ual: boolean;
-  /** `?v3side=front|double` ép mặt vẽ của vật liệu model giữ gốc Tripo (so sánh; mặc định theo cấu hình asset). */
-  v3Side: string | null;
-  /** `?v3veil=0` tắt xử lý voan alpha/sáng của model giữ gốc (đo chi phí A/B). */
-  v3Veil: boolean;
-  /** `?v3silk=0` tắt độ bóng lụa của voan Đan sư (đo A/B). */
-  v3Silk: boolean;
-  /** `?v3off=proc,feet,twist,cloth,park` tắt từng hệ phụ của v3 (chẩn đoán; `park` = đỗ rig ở LOD2). */
-  v3Off: string[];
-  /** `?headlift=<rad>` góc ngửa đầu bù clip Idle cho model giữ gốc (mặc định 0,23). */
-  headLift: number;
   /** `?renderer=webgl2|webgpu|auto` (xem `rendererChoice`). */
   renderer: string | null;
   /** `?keeptex=1` giữ bản sao texture phía CPU sau khi đã lên GPU (đối chứng heap JS, O4′). */
@@ -159,7 +137,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
   debug: { scope: 'diag', doc: 'bảng F3 + dòng số đo ở bản build' },
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
-  chr: { scope: 'test', doc: '=v3: nhân vật Mannequin v3 (đường lùi); mặc định v4 Tripo 78 xương' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
   procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
   vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
@@ -174,18 +151,8 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
   idlecam: { scope: 'diag', doc: '=top: sân khấu idle về khung camera cũ (nghiêng 0,6 rad, FOV 32°, không thấy dải núi xa); để so ảnh trước/sau' },
   fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline __sh/gốc; docs/handbook/vfx-forge.md' },
-  jog: { scope: 'test', doc: 'tốc độ clip chạy v3' },
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
-  v3feet: { scope: 'test', doc: '=0 tắt IK chân bám đất + bước chân xoay tại chỗ của v3' },
-  armfit: { scope: 'test', doc: 'góc bù dang tay v3 (độ)' },
-  v3pal: { scope: 'test', doc: '=0 tắt nhuộm v3' },
-  ual: { scope: 'test', doc: '=0 tắt clip UAL' },
-  v3veil: { scope: 'test', doc: '0: tắt xử lý voan alpha/sáng của model giữ gốc (đo A/B chi phí)' },
-  v3silk: { scope: 'test', doc: '0: tắt độ bóng lụa (sheen + dị hướng) của voan Đan sư (đo A/B)' },
-  v3side: { scope: 'test', doc: 'front|double: ép mặt vẽ vật liệu model giữ gốc Tripo (so sánh voan một lớp)' },
-  v3off: { scope: 'test', doc: 'proc,feet,twist,cloth,park: tắt từng hệ phụ của v3 (chẩn đoán; park = đỗ rig ở LOD2)' },
-  headlift: { scope: 'test', doc: 'góc ngửa đầu bù clip Idle cho model giữ gốc (rad, mặc định 0,23)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
   inkweld: { scope: 'diag', doc: '=0 tắt pháp tuyến hàn của vỏ viền mực lưới v4 (đối chứng trước/sau)' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
@@ -256,7 +223,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     dev: q.has('dev'),
     debug: q.has('debug'),
     legacyModels: q.get('models') === 'legacy',
-    chr: q.get('chr') === 'v3' ? 'v3' : 'v4',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
     vfxLab: q.get('vfxlab') === '1',
@@ -269,18 +235,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     fxAaa: q.get('fxq') !== '0' && q.get('fxsh') !== '0',
     fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' && q.get('fxsh') !== '0' ? 1 : 0,
     idleCamTop: q.get('idlecam') === 'top',
-    jog: Number(q.get('jog')) || 0,
     propLod0: q.get('proplod0') === null ? 0.7 : Math.max(0.1, Number(q.get('proplod0')) || 1),
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),
-    v3Feet: !off(q.get('v3feet')),
-    armFit: q.get('armfit') === null || Number.isNaN(Number(q.get('armfit'))) ? null : Number(q.get('armfit')),
-    v3Palette: !off(q.get('v3pal')),
-    ual: !off(q.get('ual')),
-    v3Side: q.get('v3side'),
-    v3Veil: !off(q.get('v3veil')),
-    v3Silk: !off(q.get('v3silk')),
-    v3Off: (q.get('v3off') ?? '').split(',').filter(Boolean),
-    headLift: Number.isFinite(Number(q.get('headlift') ?? NaN)) && q.get('headlift') !== null ? Number(q.get('headlift')) : 0.23,
     renderer: q.get('renderer'),
     keepTex: q.get('keeptex') === '1',
     inkWeld: q.get('inkweld') !== '0',

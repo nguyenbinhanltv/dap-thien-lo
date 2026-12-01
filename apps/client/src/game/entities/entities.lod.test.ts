@@ -42,7 +42,7 @@ function testCache(): AssetCache {
 
 async function skins(): Promise<PlayerSkins> {
   const cache = testCache();
-  const s = new PlayerSkins(cache, false, false);
+  const s = new PlayerSkins(cache, false);
   s.preload();
   const look = { g: 'm', dye: APPEARANCE.defaultDye };
   for (let i = 0; i < 100 && s.pending(look); i++) await new Promise((r) => setTimeout(r, 10));

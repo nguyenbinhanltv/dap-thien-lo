@@ -42,7 +42,7 @@ async function run(r: Run, poses: string[], cams: string[], sizes: string[]): Pr
     seenIntro: true,
     look: { g: opt('--gender', 'm') },
     extra: opt('--query', ''),
-    query: { realm: 'nk12', god: 1, chr: 'v3', animlab: 1, quiet: 1, thanphap: opt('--thanphap', '1') === '1' ? 1 : 0 },
+    query: { realm: 'nk12', god: 1, animlab: 1, quiet: 1, thanphap: opt('--thanphap', '1') === '1' ? 1 : 0 },
     ...(clip ? { video: path.join(r.out, 'clip') } : {}),
     hide: opt('--cutin', '') ? undefined : 'hud',
   });
