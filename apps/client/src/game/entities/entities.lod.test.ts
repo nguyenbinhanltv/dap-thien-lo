@@ -5,7 +5,8 @@ import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MONSTER } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
-import { PlayerSkins, type SkinnedPlayer } from '../character/playerSkins';
+import type { SkinnedPlayer } from '../character/playerSkins';
+import { PlayerSkinsV4 } from '../character/tripoV4';
 import { MonsterSkins } from '../character/monsterSkins';
 import type { SkinnedCharacter } from '../character/skinned';
 import { MS_IDLE } from '@dtl/shared';
@@ -40,10 +41,9 @@ function testCache(): AssetCache {
   });
 }
 
-async function skins(): Promise<PlayerSkins> {
+async function skins(): Promise<PlayerSkinsV4> {
   const cache = testCache();
-  const s = new PlayerSkins(cache, false);
-  s.preload();
+  const s = new PlayerSkinsV4(cache);
   const look = { g: 'm' };
   for (let i = 0; i < 100 && s.pending(look); i++) await new Promise((r) => setTimeout(r, 10));
   return s;
@@ -77,7 +77,7 @@ beforeAll(async () => {
 describe('EntityManager: LOD theo camera (M3-9)', () => {
   it('người chơi ngoài khung nhìn không chạy mixer qua EntityManager.update; người trong khung vẫn chạy', async () => {
     const em = new EntityManager(new THREE.Scene(), 'me', 'kiem_trung');
-    (em as unknown as { playerSkins: PlayerSkins }).playerSkins = await skins();
+    (em as unknown as { playerSkins: PlayerSkinsV4 }).playerSkins = await skins();
     const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 9000);
     cam.position.set(0, 2, 8);
     cam.lookAt(0, 1, 0);
@@ -97,7 +97,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     const local = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, airborne: false };
     for (let i = 0; i < 3; i++) em.update(1 / 60, view, local, '', 1);
     const model = (sid: string) => em.players.get(sid)!.model as SkinnedPlayer;
-    expect(model('behind').constructor.name).toBe('SkinnedPlayer');
+    expect(model('behind').constructor.name).toBe('TripoV4Player');
     const behind = model('behind').actionOf('idle')!;
     const front = model('front').actionOf('idle')!;
     const tb = behind.time;
@@ -116,10 +116,10 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     em.dispose();
   });
 
-  it('suất LOD1 của nhân vật v3: hết 12 suất thì LOD2; từ 24 thể trong khung nhìn suất LOD0 giảm còn 6 (N-7)', async () => {
+  it('suất LOD1 của nhân vật v4: hết 12 suất thì LOD2; từ 24 thể trong khung nhìn suất LOD0 giảm còn 6 (N-7)', async () => {
     const run = async (others: number, v3 = true) => {
       const em = new EntityManager(new THREE.Scene(), 'me', 'kiem_trung');
-      (em as unknown as { playerSkins: PlayerSkins }).playerSkins = await skins();
+      (em as unknown as { playerSkins: PlayerSkinsV4 }).playerSkins = await skins();
       const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 9000);
       cam.position.set(0, 2, 8);
       cam.lookAt(0, 1, -10);

@@ -113,12 +113,12 @@ function onSoulFx(eng: Game, m: FxMsg, src: string): boolean {
 }
 
 function ensureSoulVis(eng: Game): SoulVis {
-  eng.soulVis ??= new SoulVis(eng.scene, (sid, kind) => eng.ents?.makeSoul(sid, kind) ?? null);
+  eng.soulVis ??= new SoulVis(eng.scene, () => null);
   return eng.soulVis;
 }
 
 export function ensureCloneVis(eng: Game): CloneVis {
-  eng.cloneVis ??= new CloneVis(eng.scene, eng.vfx!, eng.sid, (sid) => eng.ents?.makeSoul(sid, 'soul') ?? null);
+  eng.cloneVis ??= new CloneVis(eng.scene, eng.vfx!, eng.sid, () => null);
   return eng.cloneVis;
 }
 
