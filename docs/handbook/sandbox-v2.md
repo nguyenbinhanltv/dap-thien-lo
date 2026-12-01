@@ -57,7 +57,7 @@ Cờ + đường lùi cho mọi thay đổi hành vi; số đo trước/sau (`ro
 
 ## 7. labui v2 (M3 phần UI, `?labui=v2`)
 
-Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS `ui/lab/v2/labv2.css`, `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx`, thay `DebugPanel`). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Luôn bật từ 30/11 (không còn `?labui=v2`).
+Bảng công cụ mới thay F3, ghép từ kit `ui/u2` và token `--u-*`/`--u-tm-*` (CSS ui/lab/v2/labv2.css (đã gỡ W4), `tokens.test.ts` chặn màu cứng), mã ở `apps/client/src/ui/lab/v2/` (`LabV2.tsx` gắn ở `Hud.tsx`, thay `DebugPanel`). Chuỗi `lab2.*` trong `vi.ui.json` (qua `L()`, thuộc `DYNAMIC_ALLOW` của kiểm khóa mồ côi). Luôn bật từ 30/11 (không còn `?labui=v2`).
 
 | Màn | Tab / vị trí | Nối dữ liệu thật |
 | --- | --- | --- |

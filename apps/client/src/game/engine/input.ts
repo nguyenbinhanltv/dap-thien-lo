@@ -6,7 +6,6 @@ import { spotAt } from '../camera/vista';
 import { closeTopPanel, get, pushToast, set, setHudPref, togglePanel } from '../../ui/store';
 import { unlockAudio } from '../audio/audio';
 import { budgetPixelRatio } from '../../render/post';
-import { FLAGS } from '../../base/flags';
 import { engineKeysActive, isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from '../../input/bindings';
 import { QUALITY, WEBGL2_MAX_PIXELS, isWebGPU } from './common';
 import { skipCine } from './cine';
@@ -47,7 +46,7 @@ export function bindInput(eng: Game): void {
   eng.on(window, 'pointerdown', () => skipCine(eng), { capture: true });
   eng.on(window, 'keydown', (e: KeyboardEvent) => {
     // Idle: không ghi phím, không chặn mặc định, không gửi di chuyển/né lên server (xem `engineKeysActive`).
-    if (!engineKeysActive(FLAGS.sandbox, get().debugOpen)) return;
+    if (!engineKeysActive(false, get().debugOpen)) return;
     if (!e.repeat) skipCine(eng);
     eng.keys.onDown(e.code, e.altKey, e.repeat);
     onKeyDown(eng, e);

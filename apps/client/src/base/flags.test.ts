@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLAG_DOCS, readFlags } from './flags';
 
-describe('cờ ?game (Sandbox đã gỡ ở W3a)', () => {
-  it('sandbox luôn tắt: ?game=sandbox/old và VITE_DEFAULT_GAME=sandbox đều vào idle', () => {
-    for (const [q, d] of [['', undefined], ['?game=idle', undefined], ['?game=sandbox', undefined], ['?game=old', undefined], ['', 'sandbox'], ['?game=', 'idle']] as const) {
-      expect(readFlags(q, d).sandbox).toBe(false);
-    }
-  });
-});
-
 describe('cờ ?style (mặc định Thủy Mặc)', () => {
   it('mặc định thuymac; goc = không style; giá trị lạ (kể cả dahoa đã bỏ) = mặc định', () => {
     expect(readFlags('').style).toBe('thuymac');
@@ -49,16 +41,16 @@ describe('cờ Sandbox v2 (luôn v2; ?room=v1 đã bỏ ở D5)', () => {
 
 describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
   it('mặc định bật; ?fxq=0 lùi về bản chính; ?fxq=aaa cũ và ?fxq=high không tắt', () => {
-    expect(readFlags('', undefined).fxAaa).toBe(true);
-    expect(readFlags('?fxq=0', undefined).fxAaa).toBe(false);
-    expect(readFlags('?fxq=aaa', undefined).fxAaa).toBe(true);
-    expect(readFlags('?fxq=high', undefined).fxAaa).toBe(true);
+    expect(readFlags('').fxAaa).toBe(true);
+    expect(readFlags('?fxq=0').fxAaa).toBe(false);
+    expect(readFlags('?fxq=aaa').fxAaa).toBe(true);
+    expect(readFlags('?fxq=high').fxAaa).toBe(true);
   });
   it('làm mềm chạm sàn đi theo bản AAA: mặc định 1, tắt AAA thì 0, ?fxsoft ghi đè', () => {
-    expect(readFlags('', undefined).fxsoft).toBe(1);
-    expect(readFlags('?fxq=0', undefined).fxsoft).toBe(0);
-    expect(readFlags('?fxq=0&fxsoft=2', undefined).fxsoft).toBe(2);
-    expect(readFlags('?fxsoft=0', undefined).fxsoft).toBe(0);
+    expect(readFlags('').fxsoft).toBe(1);
+    expect(readFlags('?fxq=0').fxsoft).toBe(0);
+    expect(readFlags('?fxq=0&fxsoft=2').fxsoft).toBe(2);
+    expect(readFlags('?fxsoft=0').fxsoft).toBe(0);
   });
 });
 

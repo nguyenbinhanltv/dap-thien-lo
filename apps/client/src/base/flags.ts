@@ -22,10 +22,6 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
-  /** `?vfxlab=1` (chỉ dev) phòng thử VFX: gắn `window.__vfxlab` (tạm dừng, chậm, bước đơn, đồng hồ ngân sách) cho `pnpm shots vfxlab`. */
-  vfxLab: boolean;
-  /** `?animlab=1` (chỉ dev) phòng thử animation Thân Pháp: gắn `window.__animlab`. */
-  animLab: boolean;
   /** Lớp Thân Pháp (cường điệu góc chéo, nảy bước, pivot, clip Patch...) trên nhân vật v3; mặc định BẬT, `?thanphap=0` tắt. Lớp riêng Kiếm tu (idle, pose `_tp`, cut-in, lướt thấp) chỉ chạy với công pháp Kiếm tu. */
   thanPhap: boolean;
   /** `?vfxwarm=0` tắt biên dịch trước VFX (chẩn đoán). */
@@ -102,8 +98,6 @@ interface Flags {
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
-  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` ; mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
-  sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
   /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
@@ -127,7 +121,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme mặc định Thủy Mặc của source v4); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox : ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME=sandbox khi build giữ Sandbox' },
+  game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -135,8 +129,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   models: { scope: 'diag', doc: '=legacy: model khối (dự phòng)' },
   batch: { scope: 'diag', doc: '=0: tắt gộp draw call VFX' },
   procfx: { scope: 'diag', doc: '=0: dùng lại sprite vẽ tay cho các ô đã thay bằng shader thủ tục (PROC_TILES trong render/vfx/procSprites; mặc định bật; so A/B)' },
-  vfxlab: { scope: 'test', doc: '=1 (dev): phòng thử VFX, gắn window.__vfxlab; dùng với pnpm shots vfxlab' },
-  animlab: { scope: 'test', doc: '=1 (dev): phòng thử animation Thân Pháp, gắn window.__animlab; dùng với pnpm shots animlab' },
   thanphap: {
     scope: 'diag',
     doc: '=0: tắt lớp Thân Pháp (mặc định bật: cường điệu góc chéo, nảy bước, pivot, clip Patch cho mọi hệ; idle/chiêu/cut-in mới chỉ Kiếm tu)',
@@ -193,14 +185,12 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt `sandbox` khi build) ghi đè; `?game=sandbox` ép về Sandbox. */
-export function readFlags(search: string, _defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
+/** Đọc cờ URL (game duy nhất là idle; `?game=` đã bỏ ở W4). */
+export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    // W3a (01/12): server SandboxSim đã gỡ, `?game=sandbox` không còn vào được Sandbox (dùng phòng thử `?idle=mock&lab=…`); cờ còn tới khi W4 cắt nhánh client
-    sandbox: false,
     idleMock: q.get('idle') === 'mock',
     kiemfx: q.get('kiemfx') !== '0',
     style,
@@ -219,8 +209,6 @@ export function readFlags(search: string, _defaultGame: string | undefined = imp
     legacyModels: q.get('models') === 'legacy',
     batching: !off(q.get('batch')),
     procFx: !off(q.get('procfx')),
-    vfxLab: q.get('vfxlab') === '1',
-    animLab: q.get('animlab') === '1',
     thanPhap: q.get('thanphap') !== '0',
     vfxWarm: !off(q.get('vfxwarm')),
     aura: !off(q.get('aura')),

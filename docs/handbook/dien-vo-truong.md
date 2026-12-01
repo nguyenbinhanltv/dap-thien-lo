@@ -12,7 +12,7 @@
 
 ## 1. Bảng F3 & 12 nhóm con của tab Diễn Võ
 
-- Điểm gắn duy nhất: `apps/client/src/ui/lab/v2/LabV2.tsx` (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2, 01/12; mô tả bên dưới là lịch sử) (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở `apps/client/src/game/engine/lab.ts` (`__game.labx`).
+- Điểm gắn duy nhất: apps/client/src/ui/lab/v2/LabV2.tsx (đã gỡ W4) (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2, 01/12; mô tả bên dưới là lịch sử) (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở `apps/client/src/game/engine/lab.ts` (`__game.labx`).
 - Mọi nút lệnh GM trong bảng F3 và cửa sổ Lệnh GM gửi qua kênh có cấu trúc `C.GM`/`S.GM` (`apps/client/src/game/debug/gmRpc.ts`, giãn 45 ms, không bị giới hạn chat 800 ms).
 - **12 nhóm con (cộng nhóm Lệnh GM):**
   1. **Cảnh và nhân vật:** dựng cảnh mẫu (`scenes.json`), máy quay cận (`labCamSet`), vào/ra phòng.
@@ -34,7 +34,7 @@
 
 Mở qua `F3` → **Diễn Võ** → **Lệnh GM** → **Mở bảng lệnh GM**. Cửa sổ nổi bên phải, cuộn bên trong, gồm đủ **6 nhóm lệnh** (Nhân vật, Đồ, Quái/Boss, Chiến đấu/Đo, Di chuyển, Thế giới; 6 lệnh đo ở nhóm Cân bằng không lặp lại).
 
-- Bảng khai báo: `apps/client/src/ui/lab/gmCommands.ts`, giao diện `apps/client/src/ui/lab/GmLab.tsx`, kênh RPC `apps/client/src/game/debug/gmRpc.ts`.
+- Bảng khai báo: `apps/client/src/ui/lab/gmCommands.ts`, giao diện apps/client/src/ui/lab/GmLab.tsx (đã gỡ W4), kênh RPC `apps/client/src/game/debug/gmRpc.ts`.
 - Test `gmCommands.test.ts` đối chiếu 1-1 với các `case` trong apps/server/src/game/gm/index.ts (đã gỡ W3a) và kiểm đủ khóa i18n.
 - Thanh trạng thái đọc `GmState`; dải kết quả báo OK/LỖI kèm mã lỗi; ô chọn id tìm không dấu qua truy vấn `list` của `C.GM`.
 
@@ -44,9 +44,9 @@ Mở qua `F3` → **Diễn Võ** → **Lệnh GM** → **Mở bảng lệnh GM**
 
 Chỉ tồn tại trong bản dev (`import.meta.env.DEV` ở `apps/client/src/main.tsx` và `config.devBypass` ở server); không vào bundle bản build.
 
-- **Nạp lại tức thì (không tải lại trang, không khởi động lại server):** plugin Vite `apps/client/dtlHotData.ts` → HMR `dtl:data` → `apps/client/src/game/editor/hotData.ts` → `applyHotData` (`packages/content/src/hot.ts`); server dùng `apps/server/src/devReload.ts` (`fs.watch`, loại file nóng khỏi `tsx watch --exclude`).
+- **Nạp lại tức thì (không tải lại trang, không khởi động lại server):** plugin Vite `apps/client/dtlHotData.ts` → HMR `dtl:data` → apps/client/src/game/editor/hotData.ts (đã gỡ W4) → `applyHotData` (`packages/content/src/hot.ts`); server dùng `apps/server/src/devReload.ts` (`fs.watch`, loại file nóng khỏi `tsx watch --exclude`).
 - **5 nhóm file nóng:** `packages/content/data/fx/*.json` (id đã khai báo), `packages/content/data/poses/*.json` có `hit` (pose chiêu), `packages/content/data/lab/scenes.json`, `packages/content/data/i18n/vi.json` & `vi.ui.json`, `packages/shared/src/props.dienvo.layout.json`. Dữ liệu luật chơi/phần thưởng (`skills.json`, `monsters.json`, `loot.json`…) cố ý không nóng.
-- **Chỉnh phòng (`F4`, `apps/client/src/game/editor/`):** kéo dời đạo cụ/đèn đá/điểm gọi quái (bám lưới 0,25 m, `Alt` bỏ bám), lăn chuột xoay 15°, `Shift+lăn` phóng 5%, `Delete` xóa, `Ctrl+Z` hoàn tác 50 bước. Lưu qua `POST /__lab/layout` (chỉ loopback + header `x-dtl-lab` + kiểm `checkDienVoLayout` ở `packages/shared/src/props.dienvo.ts`, tối đa 64 KB) ghi vào `props.dienvo.layout.json`.
+- **Chỉnh phòng (`F4`, apps/client/src/game/editor (đã gỡ W4)):** kéo dời đạo cụ/đèn đá/điểm gọi quái (bám lưới 0,25 m, `Alt` bỏ bám), lăn chuột xoay 15°, `Shift+lăn` phóng 5%, `Delete` xóa, `Ctrl+Z` hoàn tác 50 bước. Lưu qua `POST /__lab/layout` (chỉ loopback + header `x-dtl-lab` + kiểm `checkDienVoLayout` ở `packages/shared/src/props.dienvo.ts`, tối đa 64 KB) ghi vào `props.dienvo.layout.json`.
 
 ---
 
@@ -113,7 +113,7 @@ Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (t
 - **Còn mở (đã xử lý ở C6, xem dưới):** vạch báo đỏ trên giấy, hai hiệu ứng quái chìm, đo roomperf/fxperf đủ bộ, lỗi GPU "Destroyed texture".
 
 
-**C5 (UI Sandbox kiểu giấy; -321, 29/11):** `ui/lab/thuymac.css` (nạp từ `DebugPanel.tsx`, bật bằng `html[data-tm]` khi `FLAGS.thuymac`). Bảng F3 và các khung công cụ (`.debug-panel`, `.gm-win`, `.lab-pal`, `.lab-fb`, `.lab-ws`) đổi biến màu của kit về giấy đục #F0EADF, chữ mực #262A29, viền/nhãn kim tuyến #B6A15A; chữ nhãn dùng bản kim tuyến đậm `--u-tm-gold-deep` (#6B5A1D) để đủ tương phản trên giấy. Token mới `--u-tm-*` ở `ui/u2/tokens.css` (stylelint chỉ cho hex ở đó). Không cờ hoặc ngoài Sandbox: không đổi. `pnpm shots labui --query style=thuymac`: 85/86 mục đạt; mục hỏng (Esc/mũi tên của palette) chạy lại riêng nhóm `--only palette` đạt 10/10 (dao động phím, không do màu); 0 lỗi console.
+**C5 (UI Sandbox kiểu giấy; -321, 29/11):** ui/lab/thuymac.css (đã gỡ W4) (nạp từ `DebugPanel.tsx`, bật bằng `html[data-tm]` khi `FLAGS.thuymac`). Bảng F3 và các khung công cụ (`.debug-panel`, `.gm-win`, `.lab-pal`, `.lab-fb`, `.lab-ws`) đổi biến màu của kit về giấy đục #F0EADF, chữ mực #262A29, viền/nhãn kim tuyến #B6A15A; chữ nhãn dùng bản kim tuyến đậm `--u-tm-gold-deep` (#6B5A1D) để đủ tương phản trên giấy. Token mới `--u-tm-*` ở `ui/u2/tokens.css` (stylelint chỉ cho hex ở đó). Không cờ hoặc ngoài Sandbox: không đổi. `pnpm shots labui --query style=thuymac`: 85/86 mục đạt; mục hỏng (Esc/mũi tên của palette) chạy lại riêng nhóm `--only palette` đạt 10/10 (dao động phím, không do màu); 0 lỗi console.
 
 **C6 (nghiệm thu; -321, 29/11):**
 - **Vạch báo đỏ trên giấy (`mon_warn*`):** cổng nền `thuymac` từ 46/105 lên **105/105**, không hạ ngưỡng, không sửa fx JSON. `tmOpacity` (`render/materials/vfx.ts`) với decal đỏ: cắt alpha thấp (loang nền nứt); vùng TRÒN (`fxB.w = 0`) có ruột rỗng (chỉ vẽ vành ngoài, bán kính uv 0,45–0,7); dải/quạt (`fxB.w ≠ 0`) dùng bộ ngưỡng riêng (cắt alpha 0,18–0,3, ruột rỗng 0,35–0,6) vì nằm trọn trên thân mục tiêu. Hằng số ở `TM_RED_CUT`. Decal không đỏ nâng độ đục ×2,0 (`TM_DECAL_K`, trước ×2,4) để bớt "phủ màn hình".
