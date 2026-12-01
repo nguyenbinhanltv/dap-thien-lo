@@ -693,7 +693,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "speed": 3.2,
@@ -717,7 +717,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
@@ -741,7 +741,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
@@ -762,7 +762,7 @@
       "seed": 9002,
       "t": 0,
       "dur": 0.34,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.05,
@@ -781,7 +781,7 @@
       "seed": 9003,
       "t": 0.02,
       "dur": 0.7,
-      "at": "target",
+      "at": "ground",
       "offset": [
         1.072936299382582,
         0,
@@ -813,7 +813,7 @@
       "seed": 9004,
       "t": 0.05,
       "dur": 0.7,
-      "at": "target",
+      "at": "ground",
       "offset": [
         -1.1721612935118044,
         0,
@@ -845,7 +845,7 @@
       "seed": 9005,
       "t": 0.08,
       "dur": 0.7,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0.0992249941292216,
         0,
@@ -877,7 +877,7 @@
       "seed": 9006,
       "t": 0.02,
       "dur": 0.5,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.5,
@@ -891,7 +891,7 @@
       "scale": 0.45,
       "scaleTo": 0.675,
       "move": {
-        "to": "target",
+        "to": "ground",
         "ease": "out",
         "offset": [
           2,
@@ -910,7 +910,7 @@
       "seed": 9007,
       "t": 0.02,
       "dur": 0.5,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.5,
@@ -924,7 +924,7 @@
       "scale": 0.45,
       "scaleTo": 0.675,
       "move": {
-        "to": "target",
+        "to": "ground",
         "ease": "out",
         "offset": [
           -1.0096922091997151,
@@ -943,7 +943,7 @@
       "seed": 9008,
       "t": 0.02,
       "dur": 0.5,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.5,
@@ -957,7 +957,7 @@
       "scale": 0.45,
       "scaleTo": 0.675,
       "move": {
-        "to": "target",
+        "to": "ground",
         "ease": "out",
         "offset": [
           -0.9805216426813989,
@@ -976,7 +976,7 @@
       "seed": 9009,
       "t": 0.02,
       "dur": 0.9,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.05,
@@ -1000,7 +1000,7 @@
       "seed": 9010,
       "t": -0.01,
       "dur": 0.16,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.3,
@@ -1019,7 +1019,7 @@
       "seed": 9011,
       "t": 0,
       "dur": 0.3,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1051,7 +1051,7 @@
       "seed": 9012,
       "t": 0,
       "dur": 0.35,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1083,7 +1083,7 @@
       "seed": 9013,
       "t": 0,
       "dur": 0.4,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1115,7 +1115,7 @@
       "seed": 9014,
       "t": 0,
       "dur": 0.3,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1147,7 +1147,7 @@
       "seed": 9015,
       "t": 0,
       "dur": 0.35,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1179,7 +1179,7 @@
       "seed": 9016,
       "t": 0,
       "dur": 0.4,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -1206,7 +1206,7 @@
       "tex": "strike",
       "ink": true,
       "t": 0.03,
-      "at": "target",
+      "at": "ground",
       "r": 1.8,
       "grow": 0.08,
       "dur": 1.9,
@@ -1219,7 +1219,7 @@
       "kind": "dust",
       "t": 0.1,
       "n": 14,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.3,
@@ -1238,7 +1238,7 @@
       "kind": "spark",
       "t": 0.14,
       "n": 10,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.5,

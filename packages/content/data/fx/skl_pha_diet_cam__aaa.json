@@ -329,7 +329,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "speed": 3.2,
@@ -353,7 +353,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
@@ -377,7 +377,7 @@
       "at": "self",
       "offset": [
         0.45,
-        1.1,
+        0.05,
         0.55
       ],
       "rot": [
@@ -398,7 +398,7 @@
       "seed": 9002,
       "t": 0,
       "dur": 0.9,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.06,
@@ -417,7 +417,7 @@
       "seed": 9003,
       "t": 0.03,
       "dur": 0.8,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.05,
@@ -444,7 +444,7 @@
       "seed": 9004,
       "t": 0.06,
       "dur": 0.8,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.05,
@@ -471,7 +471,7 @@
       "seed": 9005,
       "t": 0.09,
       "dur": 0.8,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.05,
@@ -498,7 +498,7 @@
       "seed": 9006,
       "t": 0.05,
       "dur": 0.6,
-      "at": "target",
+      "at": "ground",
       "offset": [
         1.3205369838554855,
         0,
@@ -530,7 +530,7 @@
       "seed": 9007,
       "t": 0.08,
       "dur": 0.6,
-      "at": "target",
+      "at": "ground",
       "offset": [
         -1.44266005355299,
         0,
@@ -562,7 +562,7 @@
       "seed": 9008,
       "t": 0.11,
       "dur": 0.6,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0.12212306969750351,
         0,
@@ -594,7 +594,7 @@
       "seed": 9009,
       "t": -0.01,
       "dur": 0.16,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.3,
@@ -613,7 +613,7 @@
       "seed": 9010,
       "t": 0,
       "dur": 0.3,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -645,7 +645,7 @@
       "seed": 9011,
       "t": 0,
       "dur": 0.35,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -677,7 +677,7 @@
       "seed": 9012,
       "t": 0,
       "dur": 0.4,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -709,7 +709,7 @@
       "seed": 9013,
       "t": 0,
       "dur": 0.3,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -741,7 +741,7 @@
       "seed": 9014,
       "t": 0,
       "dur": 0.35,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -773,7 +773,7 @@
       "seed": 9015,
       "t": 0,
       "dur": 0.4,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.2,
@@ -800,7 +800,7 @@
       "tex": "strike",
       "ink": true,
       "t": 0.03,
-      "at": "target",
+      "at": "ground",
       "r": 1.8,
       "grow": 0.08,
       "dur": 1.9,
@@ -813,7 +813,7 @@
       "kind": "dust",
       "t": 0.1,
       "n": 14,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         0.3,
@@ -832,7 +832,7 @@
       "kind": "spark",
       "t": 0.14,
       "n": 10,
-      "at": "target",
+      "at": "ground",
       "offset": [
         0,
         1.5,

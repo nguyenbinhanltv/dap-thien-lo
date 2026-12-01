@@ -27,6 +27,8 @@ function idleSkills(): string[] {
 
 /** Chiêu thí điểm của -369 (công thức cũ, đang chờ người dùng duyệt nên giữ nguyên từng byte): luôn có khung va chạm dù hình đặt quanh mình. */
 const PILOT_STRIKE = new Set(['skl_thien_kiem_vu']);
+/** 5 chiêu thí điểm (công thức cũ của -369, giữ nguyên chờ duyệt): không áp các luật neo mới. */
+const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu', 'skl_loi_an_kich', 'skl_phich_lich']);
 
 const eventsOf = (id: string): Ev[] => (FX_TIMELINE.get(id) as { events: Ev[] } | undefined)?.events ?? [];
 
@@ -54,10 +56,29 @@ describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
       if (PILOT_STRIKE.has(id)) continue;
       const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
       const added = eventsOf(id + '__aaa').slice(base.length + (base.some((e) => e.at === 'target') && !base.some((e) => e.type === 'impact') ? 1 : 0));
-      const want = base.some((e) => e.at === 'target') ? 'target' : base.some((e) => e.at === 'area') ? 'area' : 'self';
+      const want = base.some((e) => e.at === 'target') ? 'ground' : base.some((e) => e.at === 'area') ? 'area' : 'self';
       // dư âm (vết mực) phải ở điểm neo; không lớp nào sau mốc trúng (t ≥ 0) được đặt ở người ra chiêu khi chiêu rơi nơi khác
-      for (const e of added.filter((x) => x.type === 'decal')) expect(e.at, id + ': dư âm').toBe(want);
+      // vết mực luôn bị `decal()` ép sát đất nên neo `target` (công thức kiếm dùng chung với bản thí điểm) cũng là chân mục tiêu
+      for (const e of added.filter((x) => x.type === 'decal')) expect(want === 'ground' ? ['ground', 'target'] : [want], id + ': dư âm').toContain(e.at);
       if (want !== 'self') expect(added.filter((e) => (e.t ?? 0) >= 0 && e.at === 'self').length, id + ': lớp va chạm ở người ra chiêu').toBe(0);
+    }
+  });
+
+  it('hình nằm đất/mọc từ đất của lớp thêm vào nằm SÁT ĐẤT (neo ground/area, hoặc self trừ chiều cao ngực), không lơ lửng ngang ngực', () => {
+    const GROUND = new Set(['crack_radial', 'rune_ring2', 'lotus_bloom', 'shock_cone', 'rock_spire', 'seal_block', 'rift_line', 'blade_stuck']);
+    for (const id of skills) {
+      if (PILOT.has(id)) continue;
+      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const added = eventsOf(id + '__aaa').slice(base.length) as (Ev & { offset?: number[] })[];
+      for (const e of added) {
+        if (e.type !== 'mesh' || !GROUND.has(e.shape ?? '') || (e.t ?? 0) < -0.05) continue;
+        const y = e.offset?.[1] ?? 0;
+        if (e.at === 'self') expect(y, `${id}: ${e.shape} ở self`).toBeLessThan(-0.9);
+        else {
+          expect(['ground', 'area'], `${id}: ${e.shape} neo ${e.at}`).toContain(e.at);
+          expect(Math.abs(y), `${id}: ${e.shape}`).toBeLessThan(0.3);
+        }
+      }
     }
   });
 

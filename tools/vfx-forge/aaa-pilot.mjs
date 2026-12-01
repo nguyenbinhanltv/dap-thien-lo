@@ -150,7 +150,8 @@ function layersFor(id, fam, at) {
   const onTarget = at === 'target';
   if (fam === 'kiem' && onTarget) return layers(id);
   const ev = [];
-  const hand = [0.45, 1.1, 0.55];
+  // Neo `self` của FxRunner đã ở ngang ngực (y + 1,15): tay = lệch nhẹ ra trước ngang ngực.
+  const hand = [0.45, 0.05, 0.55];
   const chest = onTarget ? 1.3 : 1.0;
   // 1. Tụ lực neo tay: hạt hút + hai hình của họ co về tay.
   ev.push({ type: 'particles', kind: 'spark', t: -0.4, n: 22, at: 'self', offset: hand, speed: 3.2, spread: 1, life: 0.36, size: 0.08, tone: 'rim', inward: true, tier: 0 });
@@ -198,7 +199,23 @@ function layersFor(id, fam, at) {
   ev.push({ ...decalInk('strike', onTarget ? 1.8 : 2.2, 1.9, onTarget ? 0.85 : 0.6), at });
   ev.push({ type: 'particles', kind: 'dust', t: 0.1, n: 14, at, offset: [0, 0.3, 0], speed: 1.6, spread: 1, life: 1.1, size: 0.18, tone: 'shadow', grav: -0.3, tier: 0 });
   ev.push({ type: 'particles', kind: 'spark', t: 0.14, n: 10, at, offset: [0, 1.5, 0], speed: 1.6, spread: 1, life: 0.9, size: 0.05, tone: 'accent', grav: 2.4, tier: 1 });
-  return ev;
+  return ev.map((e) => grounded(e, at));
+}
+
+/**
+ * Mọi lớp va chạm/dư âm ở trên được viết với độ cao TÍNH TỪ MẶT ĐẤT. FxRunner thì đặt `self`/`target` ở ngang ngực (y + 1,15) và `ground`/`area` sát đất,
+ * nên: chiêu neo mục tiêu đổi sang `ground` (chân mục tiêu), chiêu theo vùng giữ `area`, chiêu quanh mình giữ `self` nhưng trừ 1,15 m. Lớp tụ lực (t < 0, ở tay) giữ nguyên.
+ */
+function grounded(e, at) {
+  if ((e.t ?? 0) < -0.05 && e.at === 'self') return e;
+  if (e.at !== at) return e;
+  const g = at === 'target' ? 'ground' : at;
+  const y = (h) => +(at === 'self' ? h - 1.15 : h).toFixed(2);
+  const out = { ...e, at: g };
+  if (e.offset) out.offset = [e.offset[0], y(e.offset[1]), e.offset[2]];
+  else if (at === 'self' && e.type !== 'decal') out.offset = [0, -1.15, 0];
+  if (e.move) out.move = { ...e.move, to: e.move.to === at ? g : e.move.to, ...(e.move.offset ? { offset: [e.move.offset[0], y(e.move.offset[1]), e.move.offset[2]] } : {}) };
+  return out;
 }
 
 const SKILL_PATH = idleSkills();
