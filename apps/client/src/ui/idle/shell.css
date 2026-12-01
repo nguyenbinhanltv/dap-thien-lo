@@ -16,7 +16,7 @@
   --idle-z-dialog: 10;
   --idle-z-banner: 30;
   /* Chỗ dành cho dock ở đáy: thanh tab cao 70 px + 12 px thở. Có thanh Khoáng thì cộng thêm (luật `:has` ngay dưới). Toast nhắc việc
-     KHÔNG được giữ chỗ: nó hiện vài giây đè lên mép dưới của trang, đổi lại trang và cụm nút trang chủ không bị hụt 86 px vĩnh viễn. */
+     không giữ chỗ ở đây: khi một trang đang mở nó hiện trong thanh tiêu đề trang (IdleApp), chỉ ở trang chủ mới nằm trên dock. */
   --idle-dock-h: 82px;
   position: fixed;
   inset: 0;
@@ -24,7 +24,7 @@
   z-index: var(--u-z-panel);
 }
 .idle-app > * { pointer-events: auto; }
-.idle-app:has(.idle-dock .tm-ore) { --idle-dock-h: 118px; } /* + thanh Khoáng 30 px + khe 6 px */
+.idle-app:has(.idle-dock .tm-ore) { --idle-dock-h: 128px; } /* + thanh Khoáng 40 px (kit ảnh, `tm.img.css`) + khe 6 px */
 @media (max-width: 700px), (pointer: coarse) {
   .idle-app:has(.idle-dock .tm-ore) { --idle-dock-h: 132px; } /* thanh Khoáng cao 44 px trên màn chạm */
 }
@@ -109,6 +109,8 @@
   border-bottom: 1px solid var(--u-tm-gold);
   font-size: 15px;
 }
+/* toast trong thanh tiêu đề: chiếm khoảng giữa, không đẩy nút đóng */
+.idle-page-h > .tm-toasts { flex: 1; min-width: 0; margin: -4px 8px; }
 .idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 /*
  * CHUYỂN CẢNH MỰC (rubric dòng 16): mở trang = một nét cọ mềm quét từ dock lên làm trang hiện ra (mask chỉ dùng kênh alpha của màu mực và chỉ tồn
