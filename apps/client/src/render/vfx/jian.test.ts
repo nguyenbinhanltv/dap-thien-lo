@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { float } from 'three/tsl';
+import fs from 'node:fs';
 import { INK_JIAN, JIAN, JIAN_Y, createJianMesh, jianGeometry, jianGeometryY, jianMaterial, sharedJianGeometry } from './jian';
 
 describe('jian (thanh kiếm Thủy Mặc dùng chung)', () => {
@@ -47,5 +48,11 @@ describe('jian (thanh kiếm Thủy Mặc dùng chung)', () => {
     expect((JIAN_Y.gripMin + JIAN_Y.gripMax) / 2).toBeCloseTo(0, 5);
     expect(JIAN_Y.gripMax - JIAN_Y.gripMin).toBeCloseTo(JIAN_Y.grip, 5);
     expect(JIAN_Y.tip - JIAN_Y.pommel).toBeCloseTo(JIAN_Y.len, 5);
+  });
+  it('review #1243: shader kiếm/instanced không dùng positionLocal (bị instanceMatrix gán đè → tọa độ thế giới)', () => {
+    for (const f of ['jian.ts', 'kiemFx.ts']) {
+      const src = fs.readFileSync(new URL(`./${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(src, f).not.toMatch(/positionLocal/);
+    }
   });
 });
