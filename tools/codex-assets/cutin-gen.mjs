@@ -130,7 +130,7 @@ function run(id) {
 }
 
 /** Cut-in chiêu cuối theo hướng tu (`CUTIN_ART` ở apps/client/src/game/idle/cutin.ts): PNG 2400×1350 nền giấy đục → cắt ngang 2400×900 (8:3, tại `y0`, chọn để giữ mặt + tay/chiêu) → 1600×600 WebP. Tên có hash10. */
-const ULT = { kiem_tu: 190, the_tu: 40, dan_su: 0, hon_tu: 150, dao_tu: 130, co_than: 190, co_tu: 210, loi_tu: 60, cam_che_su: 120 };
+const ULT = { kiem_tu: 190 };
 if (packUlt) {
   const { createRequire } = await import('node:module');
   const { createHash } = await import('node:crypto');

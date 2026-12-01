@@ -21,7 +21,7 @@ export type OutfitArt =
   | 'than_tang';
 type RealmArt = 'nk' | 'tc' | 'kd' | 'na' | 'ht' | 'ab';
 /** Đạo (theo vai trò công pháp): kiếm tu / hộ pháp / đan sư. */
-export type DaoArt = 'kiem' | 'ho_phap' | 'dan_su';
+export type DaoArt = 'kiem';
 type SwordArt = 'thanh_phong' | 'han_quang';
 
 /** Bộ có tranh riêng: id bộ → tên tranh (apps/client/public/hoa-truc/<tên>_<nam|nu>.webp). Bộ khác rơi về đồ đệ tử; CHỈ thêm bộ khi `.webp` của nó đã vào repo . */

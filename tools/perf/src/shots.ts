@@ -8,7 +8,6 @@
 import { args, flag } from './lib/env';
 import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
-import daotuhit from './scenarios/daotuhit';
 import dienvo from './scenarios/dienvo';
 import labui2 from './scenarios/labui2';
 import zonecheck from './scenarios/zonecheck';
@@ -26,8 +25,6 @@ import sbxdirect from './scenarios/sbxdirect';
 import thetu from './scenarios/thetu';
 import loitu from './scenarios/loitu';
 import loivfx from './scenarios/loivfx';
-import cothan from './scenarios/cothan';
-import cothanvfx from './scenarios/cothanvfx';
 import daotu from './scenarios/daotu';
 import cotu from './scenarios/cotu';
 import camchevfx from './scenarios/camchevfx';
@@ -42,8 +39,6 @@ import hudplay from './scenarios/hudplay';
 import touch from './scenarios/touch';
 import ui from './scenarios/ui';
 import vfx from './scenarios/vfx';
-import vs2 from './scenarios/vs2';
-import hontu from './scenarios/hontu';
 import realmaura from './scenarios/realmaura';
 import fxlib from './scenarios/fxlib';
 import xichkhe from './scenarios/xichkhe';
@@ -55,8 +50,6 @@ const SCENARIOS: Scenario[] = [
   bossfaces,
   asset,
   vfx,
-  vs2,
-  hontu,
   ui,
   hudplay,
   touch,
@@ -79,9 +72,6 @@ const SCENARIOS: Scenario[] = [
   vfxlab,
   vfxmon,
   camche,
-  cothan,
-  cothanvfx,
-  daotuhit,
   dienvo,
   labui2,
   zonecheck,

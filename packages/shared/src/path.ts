@@ -7,9 +7,9 @@ import type { MethodRole } from './methods';
 import type { PoseVoice } from './posestyle';
 
 /** Khóa hào quang cảnh giới và hình phân thân (client có bộ hình cho từng khóa). */
-export type PathDao = 'kiem' | 'ho' | 'dan' | 'hon';
+export type PathDao = 'kiem';
 /** Khóa tranh đạo (chân dung, pháp tướng). */
-export type PathArt = 'kiem' | 'ho_phap' | 'dan_su';
+export type PathArt = 'kiem';
 
 /** Bảng màu VFX năm tầng (số hex 0xRRGGBB viết dạng chuỗi 6 ký tự trong JSON). */
 export interface PathPalette {
@@ -137,7 +137,7 @@ export function pathErrors(
       owner.set(m, p.id);
     }
     if (!['kiem', 'ho', 'dan', 'hon'].includes(p.dao)) errs.push(`${at}: dao lạ`);
-    if (!['kiem', 'ho_phap', 'dan_su'].includes(p.art)) errs.push(`${at}: art lạ`);
+    if (p.art !== 'kiem') errs.push(`${at}: art lạ`);
     if (!voices.includes(p.voice)) errs.push(`${at}: voice "${p.voice}" không phải bộ động tác`);
     for (const k of ['core', 'body', 'rim', 'accent', 'shadow'] as const)
       if (!HEX6.test(p.palette?.[k] ?? '')) errs.push(`${at}: palette.${k} phải là hex 6 ký tự`);

@@ -617,35 +617,28 @@ export class FxRunner {
     const yaw = this.aim(c, tgt);
     const geo = shapeGeometry(ev.shape);
     const kind0 = ev.shape === 'flip' && ev.flip && (FORGE_FLIPS as readonly string[]).includes(ev.flip) ? 'mapFlip' : shapeKind(ev.shape);
-    // Sprite vẽ tay: mỗi nhóm atlas hướng tu một kind riêng (`sprite`, `sprite_loi`...); nạp atlas của nhóm khi lần đầu có chiêu của hướng đó hiện ra.
-    const cell = kind0 === 'sprite' ? spriteCell(ev.sprite ?? 'hon_hand_claw') : null;
+    // Sprite vẽ tay: mỗi nhóm atlas hướng tu một kind riêng (`sprite_kiem`, `sprite_chung`...); nạp atlas của nhóm khi lần đầu có chiêu của hướng đó hiện ra.
+    const cell = ev.shape === 'sprite' ? spriteCell(ev.sprite ?? 'kiem_afterimages') : null;
     // Ô đã thay bằng shader thủ tục (render/vfx/procSprites; `?procfx=0` về sprite): kind riêng của ô, vẫn dùng chung quad sprite.
     const procName = cell ? procTileOf(ev.sprite) : null;
     const kind = procName
       ? procKind(procName)
       : cell
-      ? cell.group === 'hon'
-        ? 'sprite'
-        : (`sprite_${cell.group}` as
-            | 'sprite_loi'
-            | 'sprite_kiem'
-            | 'sprite_hp'
-            | 'sprite_dao'
-            | 'sprite_cth'
-            | 'sprite_hai'
-            | 'sprite_tinh'
-            | 'sprite_lam'
-            | 'sprite_dan'
-            | 'sprite_guong'
-            | 'sprite_tm'
-            | 'sprite_dong'
-            | 'sprite_kieu'
-            | 'sprite_dp'
-            | 'sprite_hq'
-            | 'sprite_chung'
-            | 'sprite_ngu'
-            | 'sprite_canh'
-            | 'sprite_kiep')
+      ? (`sprite_${cell.group}` as
+          | 'sprite_kiem'
+          | 'sprite_hai'
+          | 'sprite_tinh'
+          | 'sprite_lam'
+          | 'sprite_guong'
+          | 'sprite_tm'
+          | 'sprite_dong'
+          | 'sprite_kieu'
+          | 'sprite_dp'
+          | 'sprite_hq'
+          | 'sprite_chung'
+          | 'sprite_ngu'
+          | 'sprite_canh'
+          | 'sprite_kiep')
       : kind0;
     const isSprite = cell !== null;
     if (cell) useSpriteGroup(cell.group);
@@ -847,7 +840,7 @@ export class FxRunner {
   /** Ghi màu viền, độ rách và bảng màu vào tham số của lưới. */
   private style(m: FxMesh, pal: FxPalette, ev: FxMeshEvent, kind: string): void {
     const isSprite = kind.startsWith('sprite') || kind.startsWith('proc_');
-    const cell = isSprite ? spriteCell(ev.sprite ?? 'hon_hand_claw') : null;
+    const cell = isSprite ? spriteCell(ev.sprite ?? 'kiem_afterimages') : null;
     _col.setHex(pal.rim);
     m.fxB.set(_col.r, _col.g, _col.b, ev.ragged ?? 0.5);
     m.fxA.w =

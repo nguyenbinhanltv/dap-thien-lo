@@ -45,7 +45,7 @@ describe('sprite vẽ tay (Họa Pháp Lô 2) — atlas tách theo hướng tu',
   });
 
   it('hình sprite là tấm quay mặt về camera, kiểu vật liệu riêng không gộp instance', () => {
-    expect(shapeKind('sprite')).toBe('sprite');
+    expect(shapeKind('sprite')).toBe('sprite_kiem');
     expect(shapeGeometry('sprite').getAttribute('position').count).toBeGreaterThanOrEqual(4);
   });
 
@@ -70,7 +70,7 @@ describe('sprite vẽ tay (Họa Pháp Lô 2) — atlas tách theo hướng tu',
     // Môi trường test không có `document`: nhóm không nạp ảnh nên không có nhóm "đang giữ"; kiểm logic dọn bằng trạng thái nạp giả.
     expect(SPRITE_MAX_RESIDENT).toBeGreaterThanOrEqual(2);
     expect(residentSpriteGroups()).toEqual([]);
-    useSpriteGroup('hon', 0);
+    useSpriteGroup('kiem', 0);
     sweepSpriteGroups(SPRITE_IDLE_MS * 10);
     expect(residentSpriteGroups().length).toBeLessThanOrEqual(SPRITE_MAX_RESIDENT);
   });

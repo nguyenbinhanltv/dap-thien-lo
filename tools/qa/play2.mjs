@@ -41,7 +41,7 @@ async function newChar(path, view = 'd', extra) {
 async function closePanel(pg) { await pg.getByRole('button', { name: /Về trận|Đóng/ }).first().click({ timeout: 2000 }).catch(() => {}); await pg.waitForTimeout(300); }
 
 
-const PATHS = ['kiem_tu','the_tu','dan_su','hon_tu','dao_tu','co_than','co_tu','loi_tu','cam_che_su'];
+const PATHS = ['kiem_tu'];
 // ───── 2. Chín hướng tu + chiến đấu + chiêu
 for (const p of PATHS) {
   const pg = await newChar(p);

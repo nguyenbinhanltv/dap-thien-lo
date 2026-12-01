@@ -125,15 +125,10 @@ export const RIM_DAHOA_K = 0.2;
 const WUXING = [0xf4ecd0, 0x4fd16a, 0x3a8cf0, 0xf0502a, 0xe3b43a];
 
 /** Màu theo đạo (phi kiếm, hạt linh khí, viền tranh pháp tướng). */
-// `artTint` nhân vào màu tranh, `artUnder` là lớp bóng sẫm sau tranh: Hộ pháp nhuộm đồng/vàng kim + bóng nâu (tranh Huyền Vũ gốc xanh-trắng
-// đọc không ra pháp tướng Hộ pháp cạnh chiêu tông đồng); hai đạo còn lại giữ màu tranh gốc.
+// `artTint` nhân vào màu tranh, `artUnder` là lớp bóng sẫm sau tranh. Từ 01/12 chỉ còn đạo kiếm (Kiếm tu + Lâm Thồn).
 type DaoLook = { body: number; rim: number; mote: number; art: number; artRim: number; artTint: number; artUnder: number };
 const DAO_LOOK: Record<AuraDao, DaoLook> = {
   kiem: { body: 0x2cc7dc, rim: 0xf2fdff, mote: 0x9fe2f0, art: 0, artRim: 0xa6e8ff, artTint: 0xffffff, artUnder: 0x16243d },
-  ho: { body: 0xe39a2c, rim: 0xfff0c2, mote: 0xffc95a, art: 1, artRim: 0xffd27a, artTint: 0xffb24a, artUnder: 0x2a1708 },
-  dan: { body: 0xf2d86b, rim: 0xfff3c0, mote: 0x8ff0b0, art: 2, artRim: 0xffe9a0, artTint: 0xffffff, artUnder: 0x16243d },
-  // TN-2 Hồn tu: tím hồn + bạc lạnh, hạt màu xương. `art: -1` = chưa có tranh pháp tướng nên không dựng thẻ tranh (không mượn tranh đạo khác).
-  hon: { body: 0x8f7be8, rim: 0xc9d4e0, mote: 0xe6dfc8, art: -1, artRim: 0xc9d4e0, artTint: 0xffffff, artUnder: 0x14101c },
 };
 
 // ---- Rim light lên chính nhân vật: emissive fresnel cộng vào vật liệu node của model, cường độ/màu theo `mesh.userData.rimCol` (đọc mỗi lần vẽ
@@ -319,17 +314,16 @@ export class RealmAuraFx {
     const dao = daoOf(a.mt);
     const mode = this.env.mode();
     const nSwords = dao === 'kiem' && stage >= 2 ? Math.max(1, Math.round(swordCount(a.lv) * caps.orbitScale)) : 0;
-    const nPetals = dao === 'dan' && stage >= 2 ? Math.max(3, Math.round(6 * caps.orbitScale)) : 0;
     // Người khác ở mức "chỉ lớp chính" thì không dựng lớp nào khác (không tốn draw call).
     const bmode: AuraMode = level === 'main' ? 'min' : mode;
-    const key = `${stage}|${dao}|${nSwords}|${nPetals}|${caps.detail ? 1 : 0}|${caps.particles ? 1 : 0}|${bmode}`;
+    const key = `${stage}|${dao}|${nSwords}|${caps.detail ? 1 : 0}|${caps.particles ? 1 : 0}|${bmode}`;
     let au = this.auras.get(a.sid);
     if (au && au.key !== key) {
       this.release(au);
       au = undefined;
     }
     if (!au) {
-      au = this.build(a.sid, key, stage, dao, nSwords, nPetals, caps.detail, caps.particles, bmode);
+      au = this.build(a.sid, key, stage, dao, nSwords, caps.detail, caps.particles, bmode);
       this.auras.set(a.sid, au);
     }
     // Atlas `hq` phải luôn được đánh dấu đang dùng khi hào quang sprite còn hiện (xem `refreshAuraSprites`).
@@ -469,25 +463,6 @@ export class RealmAuraFx {
         0.6,
       );
     }
-    if (dao === 'dan' && stage >= 2 && Math.random() < dt * 6 * sc * c.gate) {
-      const ang = Math.random() * Math.PI * 2;
-      pp.emit(
-        'glow',
-        p.x + Math.cos(ang) * 0.6,
-        p.y + 0.95,
-        p.z + Math.sin(ang) * 0.6,
-        0,
-        0.55 + Math.random() * 0.4,
-        0,
-        1.3,
-        0.07,
-        0.0,
-        DAO_LOOK.dan.mote,
-        0.9,
-        0,
-        0.8,
-      );
-    }
     if (stage >= 4) {
       if (Math.random() < dt * 11 * sc) {
         const ang = Math.random() * Math.PI * 2;
@@ -537,7 +512,6 @@ export class RealmAuraFx {
     stage: AuraStage,
     dao: AuraDao,
     nSwords: number,
-    nPetals: number,
     detail: boolean,
     soft: boolean,
     bmode: AuraMode,
@@ -599,7 +573,7 @@ export class RealmAuraFx {
     // C5: ấn trận dưới chân là lớp CHÍNH; các lớp quanh người (kim đan + tia xoáy, vòng kiếm/đan, phù văn lưng) lùi một bậc để camera chéo bớt rối.
     // V-P10 đợt 4: sprite vẽ tay thay ấn rune dưới chân, vòng ngũ hành và phù văn lưng (bản cũ đã gỡ ở V4).
     const orbitRole: LayerRole = stage === 2 ? 'sub' : 'extra';
-    const infantRole: LayerRole = stage === 2 || dao === 'ho' ? 'sub' : 'extra';
+    const infantRole: LayerRole = stage === 2 ? 'sub' : 'extra';
 
     // ---------- Kết Đan: kim đan (chính ở Kết Đan, từ Nguyên Anh co về nền) + tia linh khí xoáy ốc (phụ, chỉ ở Kết Đan) ----------
     {
@@ -806,34 +780,7 @@ export class RealmAuraFx {
             }
           }
         });
-      } else if (dao === 'dan' && ok(orbitRole)) {
-        const petals: FxMesh[] = [];
-        for (let i = 0; i < nPetals; i++) petals.push(mk(shapeGeometry('kite'), 0xf2d86b, 'crystal', look.rim));
-        const orbs = [0, 1, 2].map(() => mk(G.ico1, look.mote, 'solid'));
-        ups.push((c) => {
-          const n = petals.length;
-          for (let i = 0; i < n; i++) {
-            const ang = c.t * 0.25 + (i / n) * Math.PI * 2;
-            const open = 0.8 + Math.sin(c.t * 1.4) * 0.12;
-            const m = petals[i]!;
-            m.position.set(c.p.x + Math.cos(ang) * 0.34, c.p.y + 0.92, c.p.z + Math.sin(ang) * 0.34);
-            face(m, _v.set(Math.cos(ang) * 0.75 * open, 0.66, Math.sin(ang) * 0.75 * open).normalize());
-            m.scale.setScalar(0.5);
-            show(c, m, c.gate, orbitRole);
-          }
-          for (let i = 0; i < orbs.length; i++) {
-            const ang = -c.t * 1.3 + (i / orbs.length) * Math.PI * 2;
-            orbs[i]!.position.set(
-              c.p.x + Math.cos(ang) * 0.9,
-              c.p.y + 1.25 + Math.sin(c.t * 2 + i * 2.1) * 0.12,
-              c.p.z + Math.sin(ang) * 0.9,
-            );
-            orbs[i]!.scale.setScalar(0.09 + Math.sin(c.t * 6 + i) * 0.015);
-            show(c, orbs[i]!, c.gate, orbitRole);
-          }
-        });
       }
-      // Hộ pháp: trận đồ dưới chân (lớp chính ở Nguyên Anh) dựng ở trên.
     }
 
     // Pháp tướng (event): tranh vẽ tay billboard, CHỈ bùng ≤ PHANTOM_DUR giây khi ra chiêu tối thượng, đặt LỆCH khỏi trục camera

@@ -105,7 +105,7 @@ export default {
       }
     }
     if (opt('--mockpath', '')) {
-      // Trận thử theo hướng tu (vd. hon_tu, co_tu, co_than, cam_che_su): thấy hiện thân/trận/tư thế (`--lv` cấp mẫu)
+      // Trận thử theo hướng tu (vd. tuyet_thuc): thấy hiện thân/trận/tư thế (`--lv` cấp mẫu)
       await pg.evaluate(
         async ([path, lv]) => {
           const mp = '/src/game/idle/mock.ts';

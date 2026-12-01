@@ -502,9 +502,9 @@ export function shapeGeometry(s: ShapeKey): THREE.BufferGeometry {
 }
 
 /** Kiểu material của một hình (theo lớp). */
-export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'shArray' | 'shShield' | 'shMai' | 'shStreak' | 'shBlade' | 'shCore' | 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite' | 'wind' | 'flip' {
+export function shapeKind(s: ShapeKey): 'shArc' | 'shRing' | 'shBolt' | 'shArray' | 'shShield' | 'shMai' | 'shStreak' | 'shBlade' | 'shCore' | 'brush' | 'toon' | 'crystal' | 'burst' | 'decal' | 'card' | 'sprite_kiem' | 'wind' | 'flip' {
   if (s === 'card') return 'card';
-  if (s === 'sprite') return 'sprite';
+  if (s === 'sprite') return 'sprite_kiem'; // vật liệu thật chọn theo nhóm atlas của ô (`spriteCell`), đây chỉ là mặc định
   if (s === 'flip') return 'flip';
   if (s === 'brush' || s === 'brush_arc') return 'brush';
   if (s === 'sh_arc') return 'shArc';

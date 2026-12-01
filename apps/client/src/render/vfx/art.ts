@@ -23,19 +23,12 @@ let atlas: THREE.Texture | null = null;
  * Nạp bất đồng bộ; chưa nạp thì trong suốt. Không có `document` (test) thì texture rỗng.
  */
 export const SPRITE_GROUPS = {
-  hon: { file: 'hoa-truc/vfx_sprites_hon.ec4ebc360d.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_hon.d822f3577b.ktx2' },
-  loi: { file: 'hoa-truc/vfx_sprites_loi.147ce2e73d.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_loi.69ac2daaeb.ktx2' },
   kiem: { file: 'hoa-truc/vfx_sprites_kiem.817313d1ea.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_kiem.1d463998c6.ktx2' },
-  hp: { file: 'hoa-truc/vfx_sprites_hp.dc9596e2f9.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_hp.93ae46dcbe.ktx2' },
-  dao: { file: 'hoa-truc/vfx_sprites_dao.ae813bcb35.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dao.65d960c9b9.ktx2' },
-  cth: { file: 'hoa-truc/vfx_sprites_cth.e58e4bded1.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_cth.476e066c94.ktx2' },
   // Vân Hải (A2): nước `thuy_*` + trăng `nguyet_*`; tinh anh chương 2–3 (A3): xương `cot_*`, đá `tho_*`, đất-độc `doc_*`, sét tím `tim_*`. Gom theo kiểu quái, không theo hướng tu.
   hai: { file: 'hoa-truc/vfx_sprites_hai.c8709e04fc.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_hai.3cae86944b.ktx2' },
   tinh: { file: 'hoa-truc/vfx_sprites_tinh.2c4a99f7e9.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_tinh.da3d9b2e33.ktx2' },
   // Tinh anh Vân Lam (A4): lửa ma ám tím `lua_*` + đá khe hổ phách `ham_*`.
   lam: { file: 'hoa-truc/vfx_sprites_lam.0c7b3f53ef.webp', cols: 4, rows: 3, ktx2: 'hoa-truc/vfx_sprites_lam.4e637985b1.ktx2' },
-  // Đan sư (24 sprite `dan_*`: lò đan, khói, lửa thuốc lục, sen, lá, hạc, đan khổng lồ). Tên file sẽ đổi theo hash khi đóng atlas.
-  dan: { file: 'hoa-truc/vfx_sprites_dan.04e3c91a7f.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dan.4a77db9c0b.ktx2' },
   guong: { file: 'hoa-truc/vfx_sprites_guong.ab4d31a334.webp', cols: 4, rows: 4, ktx2: 'hoa-truc/vfx_sprites_guong.e511c40a94.ktx2' },
   dong: { file: 'hoa-truc/vfx_sprites_dong.508bc97f8f.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_dong.8ce73c3bb5.ktx2' },
   kieu: { file: 'hoa-truc/vfx_sprites_kieu.27c9c1ffe4.webp', cols: 4, rows: 6, ktx2: 'hoa-truc/vfx_sprites_kieu.f7019ee1e6.ktx2' },
@@ -57,13 +50,8 @@ export const SPRITE_GROUPS = {
 export type SpriteGroup = keyof typeof SPRITE_GROUPS;
 /** Hướng tu (`PATHS[].id`) → nhóm atlas của nó. Thêm một dòng khi thêm hướng mới. */
 export const PATH_SPRITE_GROUP: Record<string, SpriteGroup> = {
-  hon_tu: 'hon',
-  loi_tu: 'loi',
   kiem_tu: 'kiem',
-  the_tu: 'hp',
-  dao_tu: 'dao',
-  co_than: 'cth',
-  dan_su: 'dan',
+  tuyet_thuc: 'kiem',
 };
 /** Số nhóm tối đa giữ trong GPU cùng lúc (không tính nhóm của người chơi) và thời gian rỗi (ms) trước khi một nhóm bị giải phóng. */
 export const SPRITE_MAX_RESIDENT = 3;
@@ -106,7 +94,7 @@ const CELL = new Map<string, { group: SpriteGroup; idx: number }>();
   }
 }
 /** Nhóm atlas và chỉ số ô TRONG nhóm của một sprite. */
-export const spriteCell = (name: string): { group: SpriteGroup; idx: number } => CELL.get(name) ?? { group: 'hon', idx: 0 };
+export const spriteCell = (name: string): { group: SpriteGroup; idx: number } => CELL.get(name) ?? { group: 'kiem', idx: 0 };
 
 /**
  * G2 (VRAM): atlas KTX2 ETC1S (`ktx2` của nhóm; WebGPU → BC3 1 byte/điểm ảnh, WebGL2 → BC7) thay cho webp (giải ra RGBA8, 4 byte/điểm ảnh, ~4× VRAM).
