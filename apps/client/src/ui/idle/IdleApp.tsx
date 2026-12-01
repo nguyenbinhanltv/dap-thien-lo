@@ -209,6 +209,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         <section ref={pageRef} className={out ? 'idle-page is-leaving' : 'idle-page'} tabIndex={-1} aria-label={title[shown] ?? ''} data-testid={'idle-page-' + shown} inert={out || undefined}>
           <div className="idle-page-h">
             <b>{title[shown]}</b>
+            {/* Trang đang mở: toast nhắc việc hiện ở khoảng trống giữa thanh tiêu đề, KHÔNG nằm trên dock (ở đó nó đè lên nút hành động dính đáy của trang và nuốt cú bấm). */}
+            {open && <TmToasts items={toasts} onPick={pickToast} />}
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
           </div>
           {/* key theo trang: đổi tab thì ruột trang dựng lại để chuyển cảnh `idle-rise-in` chạy lại (khung giữ nguyên) */}
@@ -260,7 +262,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         </section>
       )}
       <footer className="idle-dock">
-        <TmToasts items={toasts} onPick={pickToast} />
+        {!open && <TmToasts items={toasts} onPick={pickToast} />}
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>

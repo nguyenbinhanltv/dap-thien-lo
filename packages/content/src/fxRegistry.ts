@@ -420,6 +420,50 @@ import fx_skl_loi_an_kich__aaa from '../data/fx/skl_loi_an_kich__aaa.json';
 import fx_skl_kiem_khi_tram__aaa from '../data/fx/skl_kiem_khi_tram__aaa.json';
 import fx_fx_hit_cut__aaa from '../data/fx/fx_hit_cut__aaa.json';
 import fx_fx_basic_kiem_tu__aaa from '../data/fx/fx_basic_kiem_tu__aaa.json';
+import fx_skl_van_kiem_quy_tong__aaa from '../data/fx/skl_van_kiem_quy_tong__aaa.json';
+import fx_skl_tran_son_an__aaa from '../data/fx/skl_tran_son_an__aaa.json';
+import fx_skl_tram_son_dao__aaa from '../data/fx/skl_tram_son_dao__aaa.json';
+import fx_skl_thiet_quyen_chan_dia__aaa from '../data/fx/skl_thiet_quyen_chan_dia__aaa.json';
+import fx_skl_thiet_bich_xung__aaa from '../data/fx/skl_thiet_bich_xung__aaa.json';
+import fx_skl_thai_co_quyen__aaa from '../data/fx/skl_thai_co_quyen__aaa.json';
+import fx_skl_tha_co__aaa from '../data/fx/skl_tha_co__aaa.json';
+import fx_skl_te_phien__aaa from '../data/fx/skl_te_phien__aaa.json';
+import fx_skl_tat_dau_thanh_binh__aaa from '../data/fx/skl_tat_dau_thanh_binh__aaa.json';
+import fx_skl_phien_thien_an__aaa from '../data/fx/skl_phien_thien_an__aaa.json';
+import fx_skl_phe_hon__aaa from '../data/fx/skl_phe_hon__aaa.json';
+import fx_skl_pha_diet_cam__aaa from '../data/fx/skl_pha_diet_cam__aaa.json';
+import fx_skl_nuoi_co__aaa from '../data/fx/skl_nuoi_co__aaa.json';
+import fx_skl_ngung_than_an__aaa from '../data/fx/skl_ngung_than_an__aaa.json';
+import fx_skl_ngung_dan_ho_the__aaa from '../data/fx/skl_ngung_dan_ho_the__aaa.json';
+import fx_skl_mau_don_cam__aaa from '../data/fx/skl_mau_don_cam__aaa.json';
+import fx_skl_mai_hoa_phong_an__aaa from '../data/fx/skl_mai_hoa_phong_an__aaa.json';
+import fx_skl_loi_phat__aaa from '../data/fx/skl_loi_phat__aaa.json';
+import fx_skl_loi_hai__aaa from '../data/fx/skl_loi_hai__aaa.json';
+import fx_skl_liet_dia_tram__aaa from '../data/fx/skl_liet_dia_tram__aaa.json';
+import fx_skl_kim_cuong_bat_hoai__aaa from '../data/fx/skl_kim_cuong_bat_hoai__aaa.json';
+import fx_skl_kim_chung_tran__aaa from '../data/fx/skl_kim_chung_tran__aaa.json';
+import fx_skl_khon_tran__aaa from '../data/fx/skl_khon_tran__aaa.json';
+import fx_skl_huyet_cu_ho__aaa from '../data/fx/skl_huyet_cu_ho__aaa.json';
+import fx_skl_hoi_xuan_quyet__aaa from '../data/fx/skl_hoi_xuan_quyet__aaa.json';
+import fx_skl_hoi_thien_dan_lo__aaa from '../data/fx/skl_hoi_thien_dan_lo__aaa.json';
+import fx_skl_hoanh_kiem_pha_mach__aaa from '../data/fx/skl_hoanh_kiem_pha_mach__aaa.json';
+import fx_skl_hoanh_dao__aaa from '../data/fx/skl_hoanh_dao__aaa.json';
+import fx_skl_hoang_tuyen_dan__aaa from '../data/fx/skl_hoang_tuyen_dan__aaa.json';
+import fx_skl_hoa_hinh__aaa from '../data/fx/skl_hoa_hinh__aaa.json';
+import fx_skl_hoa_co_vuong__aaa from '../data/fx/skl_hoa_co_vuong__aaa.json';
+import fx_skl_ho_phong_hoan_vu__aaa from '../data/fx/skl_ho_phong_hoan_vu__aaa.json';
+import fx_skl_hinh_chan__aaa from '../data/fx/skl_hinh_chan__aaa.json';
+import fx_skl_doan_luu__aaa from '../data/fx/skl_doan_luu__aaa.json';
+import fx_skl_dan_hoa_vu__aaa from '../data/fx/skl_dan_hoa_vu__aaa.json';
+import fx_skl_dan_hoa_phong_tran__aaa from '../data/fx/skl_dan_hoa_phong_tran__aaa.json';
+import fx_skl_cuu_tieu_thien_loi__aaa from '../data/fx/skl_cuu_tieu_thien_loi__aaa.json';
+import fx_skl_co_trieu__aaa from '../data/fx/skl_co_trieu__aaa.json';
+import fx_skl_co_than_nhat_kich__aaa from '../data/fx/skl_co_than_nhat_kich__aaa.json';
+import fx_skl_co_chi_tran_the__aaa from '../data/fx/skl_co_chi_tran_the__aaa.json';
+import fx_skl_co_bao__aaa from '../data/fx/skl_co_bao__aaa.json';
+import fx_skl_bo_tran__aaa from '../data/fx/skl_bo_tran__aaa.json';
+import fx_skl_bao_nhan__aaa from '../data/fx/skl_bao_nhan__aaa.json';
+import fx_skl_am_phong__aaa from '../data/fx/skl_am_phong__aaa.json';
 import fx_skl_hinh_chan from '../data/fx/skl_hinh_chan.json';
 import fx_skl_loi_an_kich from '../data/fx/skl_loi_an_kich.json';
 import fx_skl_cuu_tieu_thien_loi from '../data/fx/skl_cuu_tieu_thien_loi.json';
@@ -733,6 +777,50 @@ export const FX_TIMELINES = [
   fx_skl_kiem_khi_tram__aaa,
   fx_fx_hit_cut__aaa,
   fx_fx_basic_kiem_tu__aaa,
+  fx_skl_van_kiem_quy_tong__aaa,
+  fx_skl_tran_son_an__aaa,
+  fx_skl_tram_son_dao__aaa,
+  fx_skl_thiet_quyen_chan_dia__aaa,
+  fx_skl_thiet_bich_xung__aaa,
+  fx_skl_thai_co_quyen__aaa,
+  fx_skl_tha_co__aaa,
+  fx_skl_te_phien__aaa,
+  fx_skl_tat_dau_thanh_binh__aaa,
+  fx_skl_phien_thien_an__aaa,
+  fx_skl_phe_hon__aaa,
+  fx_skl_pha_diet_cam__aaa,
+  fx_skl_nuoi_co__aaa,
+  fx_skl_ngung_than_an__aaa,
+  fx_skl_ngung_dan_ho_the__aaa,
+  fx_skl_mau_don_cam__aaa,
+  fx_skl_mai_hoa_phong_an__aaa,
+  fx_skl_loi_phat__aaa,
+  fx_skl_loi_hai__aaa,
+  fx_skl_liet_dia_tram__aaa,
+  fx_skl_kim_cuong_bat_hoai__aaa,
+  fx_skl_kim_chung_tran__aaa,
+  fx_skl_khon_tran__aaa,
+  fx_skl_huyet_cu_ho__aaa,
+  fx_skl_hoi_xuan_quyet__aaa,
+  fx_skl_hoi_thien_dan_lo__aaa,
+  fx_skl_hoanh_kiem_pha_mach__aaa,
+  fx_skl_hoanh_dao__aaa,
+  fx_skl_hoang_tuyen_dan__aaa,
+  fx_skl_hoa_hinh__aaa,
+  fx_skl_hoa_co_vuong__aaa,
+  fx_skl_ho_phong_hoan_vu__aaa,
+  fx_skl_hinh_chan__aaa,
+  fx_skl_doan_luu__aaa,
+  fx_skl_dan_hoa_vu__aaa,
+  fx_skl_dan_hoa_phong_tran__aaa,
+  fx_skl_cuu_tieu_thien_loi__aaa,
+  fx_skl_co_trieu__aaa,
+  fx_skl_co_than_nhat_kich__aaa,
+  fx_skl_co_chi_tran_the__aaa,
+  fx_skl_co_bao__aaa,
+  fx_skl_bo_tran__aaa,
+  fx_skl_bao_nhan__aaa,
+  fx_skl_am_phong__aaa,
   fx_skl_loi_an_kich,
   fx_skl_cuu_tieu_thien_loi,
   fx_skl_phich_lich,

@@ -34,9 +34,14 @@ interface Flags {
   aura: boolean;
   /** `?mood=dawn|day|dusk|night` đổi thời điểm trong ngày (không lưu). */
   mood: 'dawn' | 'day' | 'dusk' | 'night' | null;
-  /** `?fxq=low|medium|high` ép chất lượng hiệu ứng; `?fxq=aaa` = pilot VFX chất lượng AAA (timeline `<id>__aaa`, làm mềm theo độ sâu; mặc định tắt). Chuỗi thô, nơi dùng kiểm lại. */
+  /** `?fxq=low|medium|high` ép chất lượng hiệu ứng (chuỗi thô, `fxSettings` chỉ nhận ba giá trị đó); `?fxq=0` tắt bản VFX AAA (xem `fxAaa`). */
   fxq: string | null;
-  /** `?fxsoft=<hệ số>` (chỉ khi `?fxq=aaa`): nhân khoảng làm mềm chạm sàn của VFX; 0 = tắt (để so ảnh bật/tắt); mặc định 1 khi `?fxq=aaa`, 0 khi không. */
+  /**
+   * Bản VFX "AAA" (timeline `<id>__aaa`: tụ lực neo tay, khựng + khung va chạm, hình khối theo hướng tu, dư âm mực; làm mềm chạm sàn). MẶC ĐỊNH BẬT từ 01/12
+   * (người dùng duyệt); `?fxq=0` lùi về bản `__sh`/gốc (giữ một vòng), `?fxsh=0` (về sprite cũ) cũng tắt. `?fxq=aaa` cũ vẫn nhận (không đổi gì).
+   */
+  fxAaa: boolean;
+  /** `?fxsoft=<hệ số>`: nhân khoảng làm mềm chạm sàn của VFX; 0 = tắt (để so ảnh bật/tắt); mặc định 1 khi bản AAA bật (`fxAaa`), 0 khi không. */
   fxsoft: number;
   /** `?idlecam=top`: sân khấu idle dùng khung camera cũ (nghiêng 0,6 rad, FOV 32°, chỉ thấy mặt sàn) để so với khung mới có dải núi xa. */
   idleCamTop: boolean;
@@ -143,9 +148,9 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vfxwarm: { scope: 'diag', doc: '=0: tắt biên dịch trước VFX' },
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
   mood: { scope: 'diag', doc: 'dawn|day|dusk|night' },
-  fxsoft: { scope: 'diag', doc: 'hệ số làm mềm theo độ sâu của VFX khi ?fxq=aaa (0 tắt, mặc định 1)' },
+  fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
   idlecam: { scope: 'diag', doc: '=top: sân khấu idle về khung camera cũ (nghiêng 0,6 rad, FOV 32°, không thấy dải núi xa); để so ảnh trước/sau' },
-  fxq: { scope: 'diag', doc: 'low|medium|high; =aaa pilot VFX chất lượng AAA (Kiếm tu, Lôi tu): timeline <id>__aaa + làm mềm theo độ sâu; docs/handbook/vfx-forge.md' },
+  fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline __sh/gốc; docs/handbook/vfx-forge.md' },
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
@@ -227,7 +232,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     aura: !off(q.get('aura')),
     mood: mood === 'dawn' || mood === 'day' || mood === 'dusk' || mood === 'night' ? mood : null,
     fxq: q.get('fxq'),
-    fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') === 'aaa' ? 1 : 0,
+    fxAaa: q.get('fxq') !== '0' && q.get('fxsh') !== '0',
+    fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' && q.get('fxsh') !== '0' ? 1 : 0,
     idleCamTop: q.get('idlecam') === 'top',
     propLod0: q.get('proplod0') === null ? 0.7 : Math.max(0.1, Number(q.get('proplod0')) || 1),
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),
