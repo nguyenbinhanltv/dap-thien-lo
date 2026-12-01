@@ -55,7 +55,7 @@ Mọi cải thiện cho Dạ Họa được thử và duyệt trong phòng tập
 - **Lệnh kiểm tự động chính (`tools/perf/src/scenarios/dienvo.ts`):**
   - `pnpm shots dienvo --out <thư mục> --query style=dahoa [--view 720p|1080p] [--base <bộ gốc>] [--ssim 0.9] [--only ...]`: bộ ảnh chuẩn SSIM/ΔE (sàn nhiễu 0,966–0,986).
   - `pnpm shots dienvo --out <thư mục> --styles 1`: ghép bảng 4 phong cách (mặc định, `da`, `painted`, `dahoa`) trên cùng 3 khung.
-  - `pnpm shots dienvo --out <thư mục> --query style=dahoa --fx "skl_*" --gate 1 [--repeat 3] [--far 8] [--floor light|grass|snow] [--layersoff i,j]`: cổng duyệt VFX tự chấm (mục tiêu đứng ngang `/gm face 90`, phát cỡ thật `mul: 1`, chờ `vfx.pool.live` về 0, dừng hình theo khung ở 5 mốc 33/100/200/300/450 ms). Ngưỡng `FX_GATE`: che thân trung vị ≤ 45%, nổi ≥ 13%, lóa ≤ 2%, phủ ≤ 35%, lưới ≤ 120, dài ≤ 4 s.
+  - `pnpm shots dienvo --out <thư mục> --query style=dahoa --fx "skl_*" --gate 1 [--repeat 3] [--far 8] [--floor light|grass|snow] [--layersoff i,j]`: cổng duyệt VFX tự chấm (người chơi được dời tới đứng phía nam mục tiêu 3 m, hoặc `--far N` mét, vì ở Sandbox v2 cảnh mẫu đặt hai bên cách nhau ~16 m; mục tiêu đứng ngang `/gm face 90`, phát cỡ thật `mul: 1`, chờ `vfx.pool.live` về 0, dừng hình theo khung ở 5 mốc 33/100/200/300/450 ms). Ngưỡng `FX_GATE`: che thân trung vị ≤ 45%, nổi ≥ 13%, lóa ≤ 2%, phủ ≤ 35%, lưới ≤ 120, dài ≤ 4 s.
 
 ---
 
