@@ -1,10 +1,11 @@
 // Bài kiểm tra bảo mật: Request HTTP xấu, matchmake không đăng nhập, ngoại hình lúc tạo nhân vật (R-7, tách từ security-check.ts).
 import { Client, type Room } from 'colyseus.js';
 import { ROOM_IDLE_STAGE } from '@dtl/shared';
-import { HTTP, WS, W, check, health, tag } from './lib';
+import { HTTP, WS, W, check, healthProbe, tag } from './lib';
 
 export async function runHttp(): Promise<void> {
-  // 1. Request HTTP xấu không được làm sập server.
+  // 1. Request HTTP xấu không được làm sập server (và không được làm nó khởi động lại: uptime không tụt).
+  const h0 = await healthProbe();
   for (const path of ['//', '/%', '/..%2f..%2fpackage.json', '/%E0%A4%A']) {
     try {
       await fetch(HTTP + path);
@@ -13,7 +14,9 @@ export async function runHttp(): Promise<void> {
     }
   }
   await W(300);
-  check('request HTTP xấu không làm sập server', await health());
+  const h1 = await healthProbe();
+  const restarted = h0.uptimeS !== undefined && h1.uptimeS !== undefined && h1.uptimeS < h0.uptimeS;
+  check('request HTTP xấu không làm sập server', h1.ok && !restarted, `/health: ${h1.why}${restarted ? `; server khởi động lại (uptime ${h0.uptimeS}s → ${h1.uptimeS}s)` : ''}`);
 
   // Q5: /health qua reverse proxy (có X-Forwarded-For) chỉ trả {ok:true}, không lộ số người/tick/RSS.
   const pub = (await (await fetch(HTTP + '/health', { headers: { 'x-forwarded-for': '203.0.113.9' } })).json()) as Record<string, unknown>;

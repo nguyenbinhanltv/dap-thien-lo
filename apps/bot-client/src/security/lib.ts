@@ -61,6 +61,26 @@ export async function health(): Promise<boolean> {
   }
 }
 
+export interface HealthProbe {
+  ok: boolean;
+  /** Mã HTTP, hoặc lý do lỗi kết nối (ECONNREFUSED…). */
+  why: string;
+  /** Giây tiến trình server đã chạy (chỉ khi /health trả chi tiết, tức gọi từ loopback không qua proxy). */
+  uptimeS?: number;
+}
+
+/** Như `health()` nhưng nói rõ vì sao hỏng và cho biết server có bị khởi động lại không (uptime tụt). */
+export async function healthProbe(): Promise<HealthProbe> {
+  try {
+    const r = await fetch(HTTP + '/health');
+    const j = (await r.json().catch(() => ({}))) as { proc?: { uptimeS?: number } };
+    return { ok: r.ok, why: String(r.status), ...(typeof j.proc?.uptimeS === 'number' ? { uptimeS: j.proc.uptimeS } : {}) };
+  } catch (e) {
+    const c = e as { message?: string; cause?: { code?: string } };
+    return { ok: false, why: c.cause?.code ?? c.message ?? 'lỗi kết nối' };
+  }
+}
+
 export interface P {
   x: number;
   y: number;
