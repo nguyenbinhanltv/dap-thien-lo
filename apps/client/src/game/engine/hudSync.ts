@@ -130,8 +130,7 @@ export function syncHud(eng: Game, me: PState | undefined): void {
       else eng.targetId = '';
     } else eng.targetId = '';
   }
-  // Phòng thử có thể ép một thanh boss giả lên HUD (`Game.labHudLoad`) để soi bố cục khi nhiều dữ liệu nhất.
-  const boss = eng.labHudBoss ?? bossFor(eng, target, rp.x, rp.z);
+  const boss = bossFor(eng, target, rp.x, rp.z);
   // Boss đã có thanh máu lớn trên HUD thì ẩn bảng tên 3D của nó (không để tên lộ ra sau thanh máu).
   eng.ents.hudBossId = boss?.id ?? '';
   checkBossIntro(eng, me);
@@ -165,10 +164,9 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     perf = `${eng.cpuAvg.toFixed(1)} ms · ${eng.lastRender.drawCalls} draw · ${Math.round(eng.lastRender.triangles / 1000)}k tri`;
   set({
     debug: st.debugOpen ? debugInfo(eng, me, Math.round(st.fps ? st.fps * 0.6 + fps * 0.4 : fps)) : null,
-    // Phòng thử: máu/linh lực giả chỉ đổi số HUD đọc (`labVitalsSet`), state của server giữ nguyên.
-    hp: typeof eng.labVitals?.hp === 'number' ? Math.round(me.mhp * eng.labVitals.hp) : me.hp,
+    hp: me.hp,
     mhp: me.mhp,
-    mp: typeof eng.labVitals?.mp === 'number' ? Math.round(me.mmp * eng.labVitals.mp) : me.mp,
+    mp: me.mp,
     mmp: me.mmp,
     flags: me.fl,
     target,
