@@ -132,9 +132,11 @@ export function sharedJianGeometry(): THREE.BufferGeometry {
 }
 
 /** Tọa độ dọc thân 0 (đốc) … 1 (mũi), dùng cho `reveal`. */
-const along = () => positionLocal.z.sub(JIAN.pommelZ).div(JIAN.length);
+const along = (p: N) => p.z.sub(JIAN.pommelZ).div(JIAN.length);
 
 export interface JianMaterialOpts {
+  /** Nút vị trí trong hệ GỐC của jian (mũi +Z, đơn vị demo) khi hình học đã bị biến đổi (xoay/thu nhỏ); mặc định `positionLocal`. */
+  local?: N;
   /** Nút ngưỡng hiện dần theo thân (instanced: `instancedBufferAttribute`), mặc định hiện đủ. Điểm có `along > reveal` bị cắt; mép hiện sáng kim tuyến. */
   reveal?: N;
   /** Nút độ sáng nhân màu (mặc định 1). */
@@ -149,16 +151,17 @@ export interface JianMaterialOpts {
  */
 export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
-  const a = along();
+  const P: N = o.local ?? positionLocal;
+  const a = along(P);
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
   // chiều ngang lưỡi quy về 0 (sống) … 1 (rìa), rộng giảm dần về mũi
-  const wz = float(0.075).mul(float(1).sub(max(min(positionLocal.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
-  const edge = min(abs(positionLocal.x).div(wz.add(0.004)), 1);
+  const wz = float(0.075).mul(float(1).sub(max(min(P.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
+  const edge = min(abs(P.x).div(wz.add(0.004)), 1);
   const ridge = float(1).sub(smoothstep(0.0, 0.4, edge)); // sống lưỡi sáng bạc
   const silver = max(ridge.mul(0.7), fres.mul(0.8));
   let col: N = mix(color(INK_JIAN.body), color(INK_JIAN.silver), min(silver, 1));
   // hộ thủ, chuôi, đốc: kim tuyến nhạt
-  const hilt = step(positionLocal.z, float(JIAN.bladeStartZ + 0.03));
+  const hilt = step(P.z, float(JIAN.bladeStartZ + 0.03));
   col = mix(col, color(INK_JIAN.gold), hilt);
   // viền mực mảnh ở rìa nhìn nghiêng (sống lưỡi vẫn bạc)
   col = mix(col, color(INK_JIAN.outline), smoothstep(0.82, 0.97, fres).mul(float(1).sub(hilt)).mul(0.75));

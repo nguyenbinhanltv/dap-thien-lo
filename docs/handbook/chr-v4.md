@@ -87,3 +87,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa nối vào máy trạng thái (chưa có chỗ gọi `hit_heavy`/`emote_bow`; rút/tra kiếm dùng pose IK).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.
+
+## Kiếm thủ tục (01/12)
+
+Kiếm cầm tay/lưng không còn GLB: `proceduralSwordTemplate()` (`game/character/swordModel.ts`) dựng jian Thủy Mặc dùng chung với bộ VFX (`render/vfx/jian.ts`), một mesh một draw call, gắn xương `dtl_sword` như cũ. Id `prop_kiem_*` trong dữ liệu vật phẩm chỉ còn là khóa kiểu kiếm/màu hào quang.
