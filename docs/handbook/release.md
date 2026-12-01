@@ -125,3 +125,20 @@ Reset tiến trình (chỉ khi cố ý): `pnpm idle:reset --db <file> [--apply]`
 | Sổ cái | `pnpm ledger:check`: 100 nhân vật, 13.064 dòng, "Sổ cái khớp" |
 
 Ghi chú: 42.889 "phản hồi lỗi" là từ chối hợp lệ (cổng cấp/khóa) do bot không dùng GM, đúng thiết kế. RSS tăng dần rồi phẳng ở ~265 MB; cần soak dài hơn (2 giờ) nếu muốn khẳng định không rò bộ nhớ. Ngưỡng 25 ms của skill `perf-budget` là tick server (`pnpm perf:server`), không phải nhịp bơm idle; nhịp bơm p95 39 ms ở cửa sổ cuối khi 100 bot cùng bơm trên máy dev dùng chung, cần theo dõi nếu tăng.
+
+## Treo máy client 110 phút và rò bộ nhớ (vòng lặp chất lượng, 01/12/2026)
+
+Một tab Chrome (WebGPU, 1280×720) mở bản `pnpm build` trên server riêng, một trận idle cấp 40 chạy liên tục, lấy mẫu 5 phút/lần (`performance.memory`, `__game.info()`).
+
+| | Heap JS đầu → cuối | Xu hướng | Texture / geometry | FPS | Lỗi console |
+| --- | --- | --- | --- | --- | --- |
+| `main` trước #1217, 110 phút | 164 → 597 MB | +3,94 MB/phút, đều | 75 / 172, không đổi | 103–105 | 0 |
+| Sau #1217, 90 phút | 147 → 155 MB | dao động 144–170 MB, không tăng | 76 / 173, không đổi | 104–120 | 0 |
+
+Nguyên nhân rò: three r178 `WebGPURenderer` chỉ giải phóng `RenderObject` của một mesh khi material hoặc geometry của nó bắn `dispose`; quái và vỏ viền mực là bản sao dùng chung cả hai nên không bao giờ được giải phóng, kéo theo mesh, skeleton và cây xương của mọi con quái đã chết. Vá ở `apps/client/src/render/renderObjectRelease.ts` (gọi từ `SkinnedCharacter.dispose()` và `InkHulls.release()`; shader và pipeline dùng chung được ghim để đợt quái sau không phải dựng lại). Bản vá dựa vào trường nội bộ của three r178: **nâng three thì phải chạy lại phép đo này**. Chưa đo: treo máy 8 giờ, điện thoại, WebGL2.
+
+Cách đo nhanh (vài phút): ép GC qua CDP (`HeapProfiler.collectGarbage`) rồi đọc heap mỗi phút; trận idle phải phẳng. Không giữ tham chiếu gỡ lỗi tới vật thể của game trên `window` trong lúc đo (chúng giữ vật thể sống và tạo rò giả).
+
+## Nhịp bơm idle đo lại trên server sạch (01/12/2026)
+
+`pnpm bots --idle --count 100 --duration 110` vào một server không watch, DB mới, không có tiến trình đo nào khác dùng server đó: bơm p95 **11,2 ms**, max **13,1 ms**; mỗi trận khoảng 1,4 ms (mô phỏng 0,6 + ghi DB 0,4 + gửi tin 0,35). Nhịp bị chặn bởi ngân sách 8 ms mỗi nhịp của `IdleService.tick` cộng một trận. Số p95 39 ms / max 630 ms ở mục soak 30 phút bên trên đo lúc máy đang tải (và lần chạy trên server dev có watch của tôi cho p95 22 ms, max 139 ms với đúng số bot đó), nên chưa coi là số của server; cần một lượt soak 30 phút trên máy rảnh để chốt.
