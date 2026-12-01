@@ -313,7 +313,7 @@ export class PlayerSkins {
 
   /** Kiếm thủ tục (jian Thủy Mặc), dựng ngay; mọi kiểu kiếm dùng chung một mẫu (model GLB đã bỏ). */
   private loadSword(id: string): Promise<SwordTemplate | null> {
-    const tpl = proceduralSwordTemplate();
+    const tpl = proceduralSwordTemplate(id);
     this.swords.set(id, tpl);
     return Promise.resolve(tpl);
   }
@@ -417,6 +417,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
   /** Kiếm riêng (prop_kiem_*): mesh, chỗ gắn so với xương kiếm, số đo lưỡi cho vỏ sáng. */
   private blade: THREE.Mesh | null = null;
   private bladeHolder = new THREE.Group();
+  /** Vỏ kiếm thủ tục: luôn ở lưng (theo xương lưng), kể cả khi kiếm đang trong tay. */
+  private scabbardHolder = new THREE.Group();
+  private hasScabbard = false;
   private bladeLocal = new THREE.Matrix4();
   private glowDims: { start: number; len: number } | undefined;
   /** Màu hào quang riêng của kiếm đang cầm; '' = mặc định. */
@@ -448,7 +451,21 @@ export class SkinnedPlayer extends SkinnedCharacter {
       this.bladeHolder.add(blade.mesh);
       this.inner.add(this.bladeHolder);
       this.bladeHolder.matrix.copy(this.sword.boneWorld).multiply(this.bladeLocal);
+      if (blade.scabbard) {
+        this.hasScabbard = true;
+        this.scabbardHolder.matrixAutoUpdate = false;
+        this.scabbardHolder.add(blade.scabbard);
+        this.inner.add(this.scabbardHolder);
+        this.syncScabbard();
+      }
     }
+  }
+
+  /** Vỏ bám xương lưng ở chỗ kiếm nằm khi tra (cùng khung với kiếm). */
+  private syncScabbard(): void {
+    if (!this.sword) return;
+    this.scabbardHolder.matrix.copy(this.sword.backWorld).multiply(this.sword.backLocal).multiply(this.bladeLocal);
+    this.scabbardHolder.matrixWorldNeedsUpdate = true;
   }
 
   /** Bậc phát sáng của kiếm (0/1/2). Cần model có xương kiếm tách riêng; LOD xa tắt. */
@@ -519,6 +536,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     // Kiếm riêng chỉ ở LOD0 (LOD1/2 còn kiếm cũ trong lưới): chặn số draw call thêm ở mức `LOD0_MAX` người.
     // (onLod chạy trong constructor cha, trước khi trường của lớp này được khởi tạo.)
     if (this.bladeHolder) this.bladeHolder.visible = level < 1;
+    if (this.scabbardHolder) this.scabbardHolder.visible = level < 1;
   }
 
   /** Đòn không có động tác riêng (clip `attack` của asset); động tác chiêu tự đếm trong `perform`. */
@@ -583,6 +601,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     if (this.blade && this.sword) {
       this.bladeHolder.matrix.copy(this.sword.boneWorld).multiply(this.bladeLocal);
       this.bladeHolder.matrixWorldNeedsUpdate = true;
+      if (this.hasScabbard) this.syncScabbard();
     }
     if (this.glow?.active && this.sword) this.glow.update(dt, this.sword.boneWorld);
     this.grounded = !a.flying && !a.airborne;
