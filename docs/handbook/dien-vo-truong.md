@@ -2,7 +2,7 @@
 
 Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hiệu năng cho game idle. Dựng lại từ phòng thử #1255 (02/12); bản cũ dựa Sandbox (F3/Lab v2/GM/F4, `dien_vo`) đã gỡ ở W3a/W4/W4c và lưu ở [`docs/archive/sandbox-2026-12/dien-vo-truong-sandbox.md`](../archive/sandbox-2026-12/dien-vo-truong-sandbox.md) (đọc mã cũ: `git show 39e79d18^:<đường dẫn>`).
 
-**Nguyên tắc:** chỉ bản dev (`import.meta.env.DEV`; bản build luôn tắt cờ nên mã bị loại khỏi bundle); không gửi gì lên server, không ghi nhân vật thật; trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại, không đổi `packages/shared`. Khóa máu/ép pha làm ở bước dựng trận, không "ép chiêu tùy ý" lúc đang phát.
+**Nguyên tắc:** chỉ bản dev (`import.meta.env.DEV`; bản build luôn tắt cờ nên mã bị loại khỏi bundle); không gửi gì lên server và không ghi nhân vật thật (ngoại lệ có chủ đích: `?dienvo=gm`, lệnh GM đi qua server, xem mục GM); trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại, không đổi `packages/shared`. Khóa máu/ép pha làm ở bước dựng trận, không "ép chiêu tùy ý" lúc đang phát.
 
 Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md`.
 
@@ -17,7 +17,7 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 | Đường dẫn | Việc |
 | --- | --- |
-| `apps/client/src/base/flags.ts` | cờ `dienvo` (chỉ DEV) |
+| `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
 | `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào), `meters.ts` (số đo) |
 | `apps/client/src/ui/dienvo/` | bảng React theo kit `tm`; chuỗi `dienvo.*` ở `vi.ui.json` |
@@ -48,3 +48,8 @@ Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác
 ## Sắp tới
 
 DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+
+### Lệnh GM idle (server thật)
+
+`/?mute=1&dienvo=gm&auto=<đạo hiệu thử>` nối **server thật** (không `idleMock`, chỉ dev) và hiện nhóm GM thay nhóm Cảnh. Server cần `IDLE_DEV_GM=1` (tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`; khi tắt trả `gm_off`). UI (`game/dienvo/gm.ts`, `ui/dienvo/GmGroup.tsx`) chỉ gửi ý định `idle.gm` qua `window.__idleGm` (`ui/idle/remote.ts` gắn khi `?gm=1` hoặc `?dienvo=gm`); server (`apps/server/src/idle/gm.ts`) kiểm tham số và ghi sổ cái kind `gm` trong một transaction, không có đường nào khác ghi vào nhân vật. Lệnh: đặt cấp 1–47 (= cảnh giới), cộng Linh Thạch/Khoáng/Dược Liệu/mảnh Linh Bạn/Tín Vật, nhảy Tầng của Ải, hạ Ải Chủ, đặt tầng Tháp, đặt Đạo Vị, tạo đạo hữu thử. Test `gm.test.ts` giữ danh sách lệnh khớp giao thức. Vì sân khấu phát trận của server nên ở chế độ này nhóm Cảnh/Lớp VFX, nút Phát lại và các mục chiêu/quái/đấu trường/Phát lại của palette bị ẩn (không ghi đè trận của server). Không đổi server (các lệnh đã có sẵn).
+
