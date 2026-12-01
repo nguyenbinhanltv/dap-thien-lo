@@ -16,7 +16,7 @@ import { applyDmgMsg } from './bridge';
 import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
 import type { IdleRun } from './mock';
-import { ReplayPlayer, foesOf, type Cue, type ReplaySpeed, type StageEnt } from './replay';
+import { ReplayPlayer, displayState, foesOf, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { LEGACY_FX_SKIP } from '../fx/skillFx';
@@ -61,6 +61,8 @@ const ROUND_GAP_SEC = 1.4;
 const OPP_ID = 'pvp_opp';
 
 /** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
+/** Giữ xác sau khi cue chết trễ được xả (giây), để thấy cú ngã sau khi kiếm chạm. */
+const HOLD_DEAD_SEC = 1.0;
 const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
@@ -274,6 +276,7 @@ export class IdleStage {
     this.tickStances(dt);
     this.tickHeld(dt);
     this.tickDeferred(dt);
+    this.tickHoldDead(dt);
     if (this.player.ended && this.queue.length) {
       this.gap += dt;
       if (this.gap >= ROUND_GAP_SEC) {
@@ -418,14 +421,17 @@ export class IdleStage {
       ps.z = o.z;
       ps.y = groundAt(o.x, o.z);
       ps.yaw = o.yaw;
-      ps.hp = Math.max(0, Math.round(o.hp));
+      const od = displayState(o, this.deferred, this.holdDead.has(o.idx));
+      ps.hp = Math.max(0, Math.round(od.hp));
       ps.mhp = Math.round(o.mhp);
-      ps.fl = o.alive ? 0 : PF_DEAD;
+      ps.fl = od.alive ? 0 : PF_DEAD;
       if (pv.ghost) this.ghostify(dt);
     }
     const seen = new Set<string>();
     for (const e of this.player.ents) {
-      if (e.side !== 'B' || !e.visible || !MONSTER.get(e.id)) continue;
+      if (e.side !== 'B' || !MONSTER.get(e.id)) continue;
+      const ds = displayState(e, this.deferred, this.holdDead.has(e.idx));
+      if (!ds.visible) continue;
       const id = this.monId(e.idx);
       seen.add(id);
       let m = this.view.monsters.get(id);
@@ -437,9 +443,9 @@ export class IdleStage {
       m.z = e.z;
       m.y = groundAt(e.x, e.z);
       m.yaw = e.yaw;
-      m.hp = Math.max(0, Math.round(e.hp));
+      m.hp = Math.max(0, Math.round(ds.hp));
       m.mhp = Math.round(e.mhp);
-      m.st = !e.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;
+      m.st = !ds.alive ? MS_DEAD : e.moving > 0 ? MS_CHASE : MS_IDLE;
     }
     for (const id of [...this.view.monsters.keys()]) if (!seen.has(id)) this.view.monsters.delete(id);
   }
@@ -478,6 +484,8 @@ export class IdleStage {
 
   /** Cue trễ hiển thị (sát thương/chết của chiêu Kiếm tu để khớp va chạm VFX): còn `left` giây replay. */
   private deferred: { left: number; cue: Cue }[] = [];
+  /** Mục tiêu vừa chết (cue trễ vừa xả): giữ xác `left` giây để thấy cú ngã sau khi kiếm chạm. */
+  private holdDead = new Map<number, number>();
   private flushing = false;
 
   /** Hit của chiêu Kiếm tu (người chơi gây) hoãn tới lúc kiếm chạm; cái chết của đúng mục tiêu ấy hoãn theo để không biến mất trước khi trúng. */
@@ -511,8 +519,18 @@ export class IdleStage {
       return false;
     });
     this.flushing = true;
-    for (const c of due) this.dispatch(c);
+    for (const c of due) {
+      if (c.k === 'death') this.holdDead.set(c.idx, HOLD_DEAD_SEC);
+      this.dispatch(c);
+    }
     this.flushing = false;
+  }
+
+  private tickHoldDead(dt: number): void {
+    for (const [i, left] of this.holdDead) {
+      if (left - dt <= 0) this.holdDead.delete(i);
+      else this.holdDead.set(i, left - dt);
+    }
   }
 
   private dispatch(c: Cue): void {
@@ -747,6 +765,7 @@ export class IdleStage {
 
   private dropHeld(): void {
     this.deferred = [];
+    this.holdDead.clear();
     const runner = this.eng.skillFx?.runner;
     for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
     this.held = [];
