@@ -3,16 +3,8 @@
 
 export const PILL_TIERS = 3;
 /** `ward` (E3-M): Định Thần Phù, giảm sát thương "gương" của Kính Nguyệt Cung (không phải chỉ số). */
-export type PillBuffKind = 'atk' | 'def' | 'crit' | 'ward';
+type PillBuffKind = 'atk' | 'def' | 'crit' | 'ward';
 export const PILL_BUFF_KINDS: PillBuffKind[] = ['atk', 'def', 'crit', 'ward'];
-
-export interface PillBuff {
-  kind: PillBuffKind;
-  /** Mức cộng: atk/def là tỉ lệ nhân thêm, crit là cộng thẳng vào tỉ lệ bạo kích. */
-  pct: number;
-  /** Thời lượng (giây). */
-  sec: number;
-}
 
 export interface PillQualityCfg {
   /** Xác suất ra Hạ/Trung/Thượng khi luyện thường. */
@@ -44,7 +36,7 @@ export function pillPotency(cfg: PillQualityCfg, q: unknown): number {
 }
 
 /** Buff đang chạy của một người (lưu trong `characters.meta.buffs`): loại → mức và giờ hết hạn (ms, đồng hồ server). */
-export type BuffMap = Partial<Record<PillBuffKind, { m: number; until: number }>>;
+type BuffMap = Partial<Record<PillBuffKind, { m: number; until: number }>>;
 
 /** Mức cộng của một loại buff còn hiệu lực lúc `now` (0 nếu hết hạn hoặc không có). */
 export function buffMag(buffs: BuffMap | undefined, kind: PillBuffKind, now: number): number {

@@ -1,6 +1,6 @@
 # Thiết kế bộ chiêu (khung; cờ `?skills=v2`)
 
-> Khung SSOT cho bộ chiêu mở rộng của Sandbox v2 (kế hoạch gốc mục 2.2, artifact phiên -326). **Chưa có chiêu nào đổi**: trang này chốt khung, số lượng mục tiêu và quy trình; từng hướng tu được viết chi tiết ở phần "Bảng thiết kế" khi duyệt. Hệ chiêu hiện hành ở `docs/handbook/gameplay-systems.md`; VFX ở `docs/handbook/vfx-forge.md`; chuẩn ảnh vẽ tay ở `docs/handbook/hand-painted-standard.md`.
+> Khung SSOT cho bộ chiêu mở rộng của Sandbox v2 (kế hoạch gốc mục 2.2, artifact phiên -326). **Chưa có chiêu nào đổi**: trang này chốt khung, số lượng mục tiêu và quy trình; từng hướng tu được viết chi tiết ở phần "Bảng thiết kế" khi duyệt. Hệ chiêu hiện hành ở `docs/archive/sandbox-2026-12/gameplay-systems.md`; VFX ở `docs/handbook/vfx-forge.md`; chuẩn ảnh vẽ tay ở `docs/handbook/hand-painted-standard.md`.
 
 ## 1. Hiện trạng (29/11)
 

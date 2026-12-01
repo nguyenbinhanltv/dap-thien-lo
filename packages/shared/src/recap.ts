@@ -2,7 +2,7 @@
 // bí cảnh kết thúc. Client chỉ hiển thị; không bao giờ gửi số liệu lên.
 
 /** Bộ đếm của một người trong một trận (server giữ, chỉ cộng dồn). */
-export interface MatchStat {
+interface MatchStat {
   /** Sát thương thật gây lên quái (đã trừ phần vượt máu còn lại của quái). */
   dealt: number;
   /** Máu thật đã hồi (không tính phần tràn) cho bản thân và đồng đội do mình tạo ra. */

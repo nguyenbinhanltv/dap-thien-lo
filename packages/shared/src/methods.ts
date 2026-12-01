@@ -7,28 +7,22 @@ import type { SkillDef } from './types';
 
 /** Cảnh giới (tầng) mở chọn công pháp chủ tu. */
 export const METHOD_UNLOCK_LEVEL = 5;
-export const MAX_SKILL_LEVEL = 5;
+const MAX_SKILL_LEVEL = 5;
 /** Biến thức A/B mở từ cấp chiêu này; cấp EMPOWER_LEVEL thì biến thức đã chọn mạnh thêm. */
-export const VARIANT_MIN_LEVEL = 3;
-export const EMPOWER_LEVEL = 5;
+const VARIANT_MIN_LEVEL = 3;
+const EMPOWER_LEVEL = 5;
 /** Hệ số nhân phần thưởng của biến thức khi chiêu đạt cấp 5. */
-export const EMPOWER_MUL = 1.25;
+const EMPOWER_MUL = 1.25;
 /** Thanh chiêu: 6 chiêu chung + chiêu đặc trưng + chiêu tối thượng. */
 export const BAR_SIZE = 8;
-export const BAR_CORE = 6;
 /** Vòng sạc chiêu tối thượng. */
 export const CHARGE_MAX = 100;
-/** Đổi công pháp ở Lạc Vân chân nhân: tốn linh thạch theo cảnh giới, chờ tối thiểu chừng này giây giữa hai lần. */
-export const METHOD_SWITCH_COOLDOWN_SEC = 60;
-export function methodSwitchCost(level: number): number {
-  return 40 + level * 12;
-}
 
 export type MethodRole = 'dps' | 'tank' | 'support';
-export type VariantId = 'a' | 'b';
+type VariantId = 'a' | 'b';
 
 /** Nội tại của công pháp: tham số theo `kind` (xem methods.json). */
-export interface MethodPassive {
+interface MethodPassive {
   kind: 'kiem_y' | 'the' | 'dan_kinh' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc' | 'sat_y';
   /** Phòng ngự cộng thêm (Kim Thân). */
   defMul?: number;
@@ -162,7 +156,7 @@ export interface SkillVariant {
   fx: string;
 }
 
-export interface SkillLevelMods {
+interface SkillLevelMods {
   powerMul: number;
   cdMul: number;
 }
@@ -191,14 +185,14 @@ export function skillUpgradeCost(toLevel: number): { scrolls: number; gold: numb
   return scrolls === undefined || gold === undefined ? null : { scrolls, gold };
 }
 
-export function variantUnlocked(level: number): boolean {
+function variantUnlocked(level: number): boolean {
   return clampSkillLevel(level) >= VARIANT_MIN_LEVEL;
 }
 
 /** Đổi biến thức miễn phí nhưng không dồn dập: giữa hai lần đổi (mọi chiêu) cách nhau chừng này giây. */
 export const VARIANT_SWITCH_COOLDOWN_SEC = 5;
 
-export type VariantBlock = 'low' | 'combat' | 'casting' | 'cooldown';
+type VariantBlock = 'low' | 'combat' | 'casting' | 'cooldown';
 
 /**
  * Quy tắc đổi biến thức (server quyết, client chỉ dùng để làm mờ nút): chiêu phải từ cấp 3; không đổi khi đang giao
@@ -337,16 +331,3 @@ export function reduceDamage(n: number, reduce: number): number {
 export const SKILL_ID_ALIASES: Readonly<Record<string, string>> = {
   skl_kiem_anh_phan_quang: 'skl_phi_kiem_truy_hon',
 };
-
-/** Đổi khóa id cũ sang mới trong một bảng id → giá trị (không ghi đè khóa mới nếu đã có). Trả về true nếu có đổi. */
-export function migrateSkillKeys<T>(table: Record<string, T> | undefined | null): boolean {
-  if (!table || typeof table !== 'object') return false;
-  let changed = false;
-  for (const [from, to] of Object.entries(SKILL_ID_ALIASES)) {
-    if (!(from in table)) continue;
-    if (!(to in table)) table[to] = table[from] as T; // `from in table` đã kiểm ở trên
-    delete table[from];
-    changed = true;
-  }
-  return changed;
-}

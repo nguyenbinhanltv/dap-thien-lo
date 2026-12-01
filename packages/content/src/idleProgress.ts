@@ -212,7 +212,7 @@ function runOnce(st: State, rng: () => number): number {
   return secs;
 }
 
-export interface ProfileResult {
+interface ProfileResult {
   profile: string;
   milestones: Milestone[];
   finalLevel: number;

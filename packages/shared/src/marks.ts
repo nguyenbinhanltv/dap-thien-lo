@@ -14,11 +14,11 @@ export const MARK_ORDER: readonly MarkId[] = [
 ];
 /** Ấn chỉ dùng ở game idle (không gói vào trường đồng bộ `mk` của Sandbox): bỏ qua luật MARK_ORDER và trần tầng Sandbox. */
 export const IDLE_ONLY_MARKS: readonly MarkId[] = ['mai_an'];
-export const IDLE_MARK_STACK_MAX = 18;
-export const MARK_BITS = 3;
-export const MARK_STACK_MAX = (1 << MARK_BITS) - 1;
+const IDLE_MARK_STACK_MAX = 18;
+const MARK_BITS = 3;
+const MARK_STACK_MAX = (1 << MARK_BITS) - 1;
 /** Nhịp sát thương của ấn có `dot` (ms). */
-export const MARK_DOT_MS = 1000;
+const MARK_DOT_MS = 1000;
 
 export interface MarkDef {
   id: MarkId;

@@ -1,10 +1,10 @@
 # Diễn Võ Trường: công cụ phòng tập (F3, V2c–V4, Lệnh GM)
 
-> Sổ tay tham chiếu hiện hành cho hệ thống công cụ trong phòng tập `dien_vo`. Nền phòng tập (V0–V1) và hướng hình ảnh Dạ Họa ở `docs/handbook/da-canh.md`; bàn cân bằng & sân boss (V2e) ở `docs/handbook/dien-vo-can-bang.md`.
+> Sổ tay tham chiếu hiện hành cho hệ thống công cụ trong phòng tập `dien_vo`. Nền phòng tập (V0–V1) và hướng hình ảnh Dạ Họa ở `docs/handbook/da-canh.md`; bàn cân bằng & sân boss (V2e) ở `docs/archive/sandbox-2026-12/dien-vo-can-bang.md`.
 >
 > Nhật ký đo đạc chi tiết ngày 27–29/11 (các lượt quét `labui`, `xuong`, `roomperf`, khảo sát VRAM texture, phân rã tam giác Vân Lam, thử `procSprites` và danh sách 224 fx quái/boss) đã tách sang [`docs/logs/2026-11-28-dien-vo-truong-log.md`](../logs/2026-11-28-dien-vo-truong-log.md).
 
-> **Sandbox v2 (kế hoạch đã duyệt 29/11):** lộ trình nâng cấp phòng, animation, bộ chiêu và UI ở [`docs/handbook/sandbox-v2.md`](sandbox-v2.md); chuẩn asset vẽ tay ở [`docs/handbook/hand-painted-standard.md`](hand-painted-standard.md).
+> **Sandbox v2 (kế hoạch đã duyệt 29/11):** lộ trình nâng cấp phòng, animation, bộ chiêu và UI ở [`docs/archive/sandbox-2026-12/sandbox-v2.md`](sandbox-v2.md); chuẩn asset vẽ tay ở [`docs/handbook/hand-painted-standard.md`](hand-painted-standard.md).
 
 **Nguyên tắc:** Mọi công cụ ở đây chỉ là lớp hình/đo phía client hoặc lệnh GM trong phòng riêng `dien_vo` (có chụp/khôi phục DB qua `practice_snap`); **không đổi mặc định của game** và không ghi vào nhân vật thật.
 
@@ -100,7 +100,7 @@ Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (t
 - **Nét bút (C2):** `dryStroke` dựng nét cọ khô thủ tục (bó sợi lông song song, sợi đứt khúc, đầu và cuối thon). Nướng thẳng vào texture sàn (vòng/khung ranh khu, mép sân, hai bên lối vào) và texture gờ (nét mực dọc mép trên); không decal lẻ.
 - **Kim tuyến:** 90 lá vàng chanh (#B6A15A) rải ở mép sân trong một `InstancedMesh`, cộng vài lá điểm trên tùng của hai lớp núi gần. Không dùng cam/đỏ (HPL2).
 - **Ngân sách (roomperf `soi_vo_the` + `boss`, 29/11, perf.lock, high, WebGPU):** so nền tối cùng lượt: +10 draw call (41 → 51, 50 → 60), +6–7k tam giác (260k → 266k), texture +0,7 MB, CPU/khung 2,37 → 2,29 và 2,30 → 2,28 ms (nằm trong nhiễu; ngưỡng +0,5 ms đạt), GPU 1,35 → 1,74 ms. Trong ngưỡng ≤ 10 draw call, ≤ 40k tam giác.
-- **Ảnh:** `pnpm --filter @dtl/perf exec tsx src/thuymac.ts --out <thư mục> --query style=thuymac [--floor thuymac|dahoa|dark]` (kịch bản `tools/perf/src/scenarios/thuymac.ts`: mặc định, toàn cảnh, cận).
+- **Ảnh:** `pnpm --filter @dtl/perf exec tsx src/thuymac.ts --out <thư mục> --query style=thuymac [--floor thuymac|dahoa|dark]` (kịch bản tools/perf scenario thuymac (đã gỡ W4e): mặc định, toàn cảnh, cận).
 - **Còn mở (không thuộc -317):** nền Dạ Họa tô quanh boss/tinh anh bằng `moodW` đỏ sẫm trong hậu kỳ (`daMood.ts`); trên giấy sáng cần xem lại ở C6.
 
 **C3 + C4 (nhân vật, quái, VFX; -318, 29/11):** mọi thứ rẽ nhánh theo `FLAGS.thuymac`, file riêng ở `render/style/thuymac/actor.ts` và `vfxPalette.ts`.

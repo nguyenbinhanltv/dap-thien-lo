@@ -11,9 +11,6 @@ export const HP_PALETTE = {
   gold: '#B6A15A',
 } as const;
 
-/** Vạch báo quái (HPL2): màu duy nhất được phép đỏ. */
-export const HP_TELEGRAPH_RED = '#FF1F3D';
-
 /** Loại asset vẽ tay. */
 export type HpKind =
   | 'ground_tile' // tấm sàn lặp
@@ -30,10 +27,10 @@ export type HpKind =
 export const HP_KINDS: readonly HpKind[] = ['ground_tile', 'brush_atlas', 'backdrop', 'card_atlas', 'strip', 'albedo', 'vfx_atlas', 'vfx_slash', 'vfx_flipbook', 'vfx_decal'];
 
 /** Nguồn gốc ảnh. `codex` bắt buộc có `promptHash`. */
-export type HpSource = 'human' | 'codex' | 'claude' | 'proc' | 'tripo';
-export const HP_SOURCES: readonly HpSource[] = ['human', 'codex', 'claude', 'proc', 'tripo'];
+type HpSource = 'human' | 'codex' | 'claude' | 'proc' | 'tripo';
+const HP_SOURCES: readonly HpSource[] = ['human', 'codex', 'claude', 'proc', 'tripo'];
 
-export interface HpSpec {
+interface HpSpec {
   /** Cạnh phải là lũy thừa 2 (mipmap, KTX2). */
   pow2: boolean;
   /** Danh sách (rộng, cao) hợp lệ; rỗng = theo ràng buộc dưới. */
@@ -166,7 +163,7 @@ export function isRedOrangeRgb(r: number, g: number, b: number): boolean {
 }
 
 /** Độ bão hòa HSV (0–1). */
-export function saturationHsv(r: number, g: number, b: number): number {
+function saturationHsv(r: number, g: number, b: number): number {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
   return mx === 0 ? 0 : (mx - mn) / mx;
 }
@@ -174,7 +171,7 @@ export function saturationHsv(r: number, g: number, b: number): number {
 // ---------- tên + meta ----------
 
 /** `sbx_<loại>_<tên>_v<nn>` (môi trường Sandbox) hoặc `vfx_<nhóm>_<tên>_v<nn>` (sprite/atlas VFX). */
-export const HP_ID_RE = /^(sbx|vfx)(_[a-z0-9]+)+_v\d{2}$/;
+const HP_ID_RE = /^(sbx|vfx)(_[a-z0-9]+)+_v\d{2}$/;
 
 export interface HpMeta {
   id: string;
@@ -213,7 +210,7 @@ export function validateHpMeta(m: unknown): string[] {
 }
 
 /** Kind có neutral mặc định thì `color = hero` mới được màu thật. */
-export function effectiveNeutral(kind: HpKind, color: HpMeta['color']): boolean {
+function effectiveNeutral(kind: HpKind, color: HpMeta['color']): boolean {
   return HP_SPECS[kind].neutral && color !== 'hero';
 }
 
@@ -235,7 +232,7 @@ export function checkDims(kind: HpKind, w: number, h: number): string[] {
   return errs;
 }
 
-export interface HpScan {
+interface HpScan {
   w: number;
   h: number;
   opaque: number;

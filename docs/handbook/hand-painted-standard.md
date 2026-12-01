@@ -1,6 +1,6 @@
 # Quy chuẩn asset vẽ tay (môi trường Sandbox + sprite VFX)
 
-> SSOT cho mọi ảnh "vẽ tay" của kế hoạch Sandbox v2 (`docs/handbook/sandbox-v2.md`) và bộ chiêu mở rộng (`docs/handbook/skill-design.md`). Dùng chung cho **môi trường và VFX**. Công cụ: `pnpm sbx:check`. Logic thuần: `packages/shared/src/handpaint.ts` (test `handpaint.test.ts`). Quy trình sprite VFX hiện có vẫn ở `docs/handbook/vfx-forge.md`; trang này chỉ thêm chuẩn đo được và nguồn gốc ảnh.
+> SSOT cho mọi ảnh "vẽ tay" của kế hoạch Sandbox v2 (`docs/archive/sandbox-2026-12/sandbox-v2.md`) và bộ chiêu mở rộng (`docs/handbook/skill-design.md`). Dùng chung cho **môi trường và VFX**. Công cụ: `pnpm sbx:check`. Logic thuần: `packages/shared/src/handpaint.ts` (test `handpaint.test.ts`). Quy trình sprite VFX hiện có vẫn ở `docs/handbook/vfx-forge.md`; trang này chỉ thêm chuẩn đo được và nguồn gốc ảnh.
 
 ## 1. "Vẽ tay" nghĩa là gì (người dùng chốt 29/11, Q1/Q4)
 

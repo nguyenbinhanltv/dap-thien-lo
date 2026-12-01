@@ -17,14 +17,12 @@ export { ELEMENTS, type Element };
 import { NO_SET_FX, setFxOf, setStatuses, type SetDef, type SetFx, type SetStatus } from './sets';
 
 export const QUALITY_COUNT = 6;
-/** Phẩm Thần (bậc 6): chỉ rơi cực hiếm từ boss, không chế tạo được (xem `docs/handbook/gameplay-systems.md`). */
-export const QUALITY_THAN: Quality = 5;
 /** Hệ số ngân sách theo phẩm (thiết kế 3.3; Thần = Thiên × 1,2). */
 export const QUALITY_MUL: readonly number[] = [1, 1.15, 1.3, 1.5, 1.75, 2.1];
 /** Từ phẩm này trở lên đồ bị ràng buộc khi mặc (Địa, Thiên, Thần). */
 export const BIND_QUALITY: Quality = 3;
 /** Số lỗ khảm ngọc theo phẩm (khảm ở `upgrade.ts`). */
-export const SOCKETS_BY_QUALITY: readonly number[] = [0, 0, 1, 2, 2, 3];
+const SOCKETS_BY_QUALITY: readonly number[] = [0, 0, 1, 2, 2, 3];
 
 // ---------- bậc trang bị (E2-F) ----------
 
@@ -49,16 +47,16 @@ export function socketsFor(q: Quality, tier = 1): number {
   return Math.min(MAX_SOCKETS, base + clampTier(tier) - 1);
 }
 /** Độ lệch ngẫu nhiên của dòng chính quanh ngân sách: ±5%. */
-export const MAIN_ROLL_SPREAD = 0.05;
+const MAIN_ROLL_SPREAD = 0.05;
 /** Giá trị dòng phụ tăng theo ilvl tới mức này, trên đó giữ nguyên. */
 export const AFFIX_ILVL_CAP = 15;
 export const MAX_ILVL = 99;
 /** Trần tuyệt đối của một dòng phụ khi nạp từ DB (phân số; không phải trần cân bằng). */
-export const AFFIX_ABS_MAX = 1;
+const AFFIX_ABS_MAX = 1;
 
-export const MAIN_STATS: MainStat[] = ['atk', 'def', 'hp', 'mp'];
+const MAIN_STATS: MainStat[] = ['atk', 'def', 'hp', 'mp'];
 
-export type AffixParam = 'skill' | 'element';
+type AffixParam = 'skill' | 'element';
 
 export interface AffixDef {
   id: AffixStat;
@@ -144,7 +142,7 @@ export function legacyQuality(rarity: number): Quality {
   return clamp(Math.floor(rarity), 0, QUALITY_COUNT - 1) as Quality;
 }
 
-export function slotDef(data: ItemSysData, slot: EquipSlot): SlotDef {
+function slotDef(data: ItemSysData, slot: EquipSlot): SlotDef {
   const d = data.slots.find((s) => s.id === slot);
   if (!d) throw new Error('slot không có trong dữ liệu: ' + slot);
   return d;
@@ -210,7 +208,7 @@ export function rollAffixes(
   return out;
 }
 
-export function affixKey(a: AffixRoll): string {
+function affixKey(a: AffixRoll): string {
   return a.p !== undefined ? `${a.id}|${a.p}` : a.id;
 }
 

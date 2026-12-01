@@ -5,17 +5,17 @@
 import type { CircleCollider } from './level';
 
 /** Id bản đồ tạm dùng trong thư viện; E2-A đổi tên level thì sửa ở đây. */
-export type PropMapId = 'doan_mach' | 'van_hai' | 'co_thanh';
-export type PropLibKind = 'gate' | 'bridge' | 'tree' | 'rock' | 'poi' | 'arch' | 'light' | 'artifact';
+type PropMapId = 'doan_mach' | 'van_hai' | 'co_thanh';
+type PropLibKind = 'gate' | 'bridge' | 'tree' | 'rock' | 'poi' | 'arch' | 'light' | 'artifact';
 
 /** Vòng va chạm theo tọa độ cục bộ của prop (mét, trước khi nhân `s` và xoay `yaw`). */
-export interface LocalCircle {
+interface LocalCircle {
   x: number;
   z: number;
   r: number;
 }
 
-export interface PropLibEntry {
+interface PropLibEntry {
   id: string;
   map: PropMapId;
   kind: PropLibKind;

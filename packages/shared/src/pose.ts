@@ -7,7 +7,7 @@ export type PoseVec = [number, number, number];
 
 /** Cách đi từ key trước tới key này. `quartOut`: vung nhanh rồi chậm dần (đòn chém). `step`: giữ rồi nhảy. */
 export type PoseEase = 'linear' | 'in' | 'out' | 'inOut' | 'quartOut' | 'step';
-export const POSE_EASES: readonly PoseEase[] = ['linear', 'in', 'out', 'inOut', 'quartOut', 'step'];
+const POSE_EASES: readonly PoseEase[] = ['linear', 'in', 'out', 'inOut', 'quartOut', 'step'];
 
 /**
  * Một key pose. Trường bỏ trống thì giữ giá trị của key gần nhất có trường đó (trước, hoặc sau nếu là đầu clip).
@@ -177,7 +177,7 @@ export const POSE_SWORD_SHEATHE = 'tra_kiem';
 export const POSE_SWORD_SWAP: Readonly<Record<string, number>> = { [POSE_SWORD_DRAW]: 0.16, [POSE_SWORD_SHEATHE]: 0.38 };
 
 /** Lúc ra đòn sớm nhất (giây): ít hơn thì không đủ nhịp chuẩn bị/dồn lực. */
-export const POSE_MIN_WINDUP = 0.15;
+const POSE_MIN_WINDUP = 0.15;
 
 /**
  * Kiểm pose gắn với một skill: có, một lần, dài không quá `maxDuration` (GCD), có `hit` và nhịp chuẩn bị đủ dài,

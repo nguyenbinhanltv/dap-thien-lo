@@ -9,8 +9,8 @@ export const TICK_MS = 50;
 
 export const RUN_SPEED = 7;
 export const FLY_SPEED = 22;
-export const FLY_VSPEED = 12;
-export const JUMP_V = 8.5;
+const FLY_VSPEED = 12;
+const JUMP_V = 8.5;
 export const GRAVITY = 24;
 export const FLY_MIN_CLEAR = 1.6;
 export const FLY_MAX_ALT = 520;

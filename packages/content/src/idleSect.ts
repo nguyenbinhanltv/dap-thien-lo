@@ -13,7 +13,7 @@ function realmBoss(realm: number): { stage: string; tier: number } | null {
 }
 
 /** Boss dựng theo cấp người đánh; `hp` = máu thật dùng để tính % (SECT_BOSS_HP của cảnh giới, hoặc `hpOverride` khi đo). */
-export function sectBattle(level: number, hpOverride?: number): { sideB: IdleSideB; hp: number } | null {
+function sectBattle(level: number, hpOverride?: number): { sideB: IdleSideB; hp: number } | null {
   const realm = realmOfLevel(level);
   const rb = realmBoss(realm);
   const bb = rb && bossBattle(rb.stage, rb.tier);

@@ -24,7 +24,7 @@ export function methodOfVoice(v: PoseVoice): string | undefined {
 }
 
 /** Hậu tố id pose theo giọng (kiếm tu là bản gốc, không hậu tố). */
-export const VOICE_SUFFIX: Readonly<Record<PoseVoice, string>> = {
+const VOICE_SUFFIX: Readonly<Record<PoseVoice, string>> = {
   kt: '',
 };
 

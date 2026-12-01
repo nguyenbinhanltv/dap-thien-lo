@@ -6,11 +6,11 @@ import type { ResourceMods } from './resource';
 import type { SkillDef } from './types';
 
 /** Mốc cảnh giới mở nhánh: Trúc Cơ, Kết Đan, Nguyên Anh, Hóa Thần. */
-export const BRANCH_TIERS = [16, 20, 24, 28] as const;
-export type BranchTier = (typeof BRANCH_TIERS)[number];
+const BRANCH_TIERS = [16, 20, 24, 28] as const;
+type BranchTier = (typeof BRANCH_TIERS)[number];
 
 /** Luật riêng của nhánh: bộ từ vựng nhỏ, đọc ở vài điểm móc (tài nguyên riêng, thời gian ấn). */
-export interface BranchMods {
+interface BranchMods {
   res?: ResourceMods;
   /** Nhân thời gian tồn tại của ấn do mình đặt. */
   markDurMul?: number;
@@ -29,12 +29,12 @@ export interface BranchDef {
 export type BranchPicks = Partial<Record<number, string>>;
 
 /** Phần của công pháp mà luật nhánh cần. */
-export interface BranchHost {
+interface BranchHost {
   id: string;
   branches?: BranchDef[];
 }
 
-export function isBranchTier(n: unknown): n is BranchTier {
+function isBranchTier(n: unknown): n is BranchTier {
   return typeof n === 'number' && (BRANCH_TIERS as readonly number[]).includes(n);
 }
 
@@ -53,7 +53,7 @@ export function skillTier(m: BranchHost, skillId: string): number {
   return (m.branches ?? []).find((b) => b.grants.includes(skillId))?.tier ?? 0;
 }
 
-export type SkillGate = 'ok' | 'need' | 'other';
+type SkillGate = 'ok' | 'need' | 'other';
 
 /**
  * Chiêu công pháp có dùng được theo nhánh không: `ok`; `need` = mốc của chiêu chưa chọn nhánh; `other` = đã chọn nhánh khác.
@@ -97,7 +97,7 @@ export function branchMods(m: BranchHost | undefined, picks: BranchPicks | undef
   return out;
 }
 
-export type PickBlock = 'method' | 'tier' | 'level' | 'branch' | 'taken';
+type PickBlock = 'method' | 'tier' | 'level' | 'branch' | 'taken';
 
 /** Có chọn được nhánh `id` ở mốc `tier` không; trả lý do bị chặn hoặc null. Đã chọn rồi thì phải reset mới đổi được. */
 export function pickBlock(
@@ -119,8 +119,6 @@ export function pickBlock(
 export function branchResetCost(level: number): number {
   return 200 + Math.max(0, Math.floor(level)) * 30;
 }
-/** Giãn cách tối thiểu giữa hai lần reset (giây). */
-export const BRANCH_RESET_COOLDOWN_SEC = 60;
 
 /** Làm sạch lựa chọn đọc từ DB: bỏ mốc lạ, nhánh không còn trong dữ liệu. */
 export function sanitizePicks(m: BranchHost | undefined, raw: unknown): BranchPicks {

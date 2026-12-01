@@ -2,17 +2,17 @@
 // TRƯỚC khi vẽ concept/texture và dựng timeline. Chỉ là dữ liệu thiết kế + ngân sách; không đụng luật chơi.
 // Hàm thuần ở đây để `content:check` và `vfxlab` dùng chung. Chuỗi hiển thị (tên chiêu) vẫn qua i18n; `idea` là ghi chú nội bộ cho họa sĩ/Codex.
 
-export const VFX_ELEMENTS = ['kim', 'moc', 'thuy', 'hoa', 'tho', 'loi', 'am', 'quang', 'vo'] as const;
+const VFX_ELEMENTS = ['kim', 'moc', 'thuy', 'hoa', 'tho', 'loi', 'am', 'quang', 'vo'] as const;
 export type VfxElement = (typeof VFX_ELEMENTS)[number];
 
 /** Ngôn ngữ hình khối chủ đạo (cung, xoắn, gai, vòng...). */
-export const VFX_SHAPE_LANGS = ['arc', 'spiral', 'spike', 'ring', 'beam', 'cloud', 'burst', 'line'] as const;
+const VFX_SHAPE_LANGS = ['arc', 'spiral', 'spike', 'ring', 'beam', 'cloud', 'burst', 'line'] as const;
 export type VfxShapeLang = (typeof VFX_SHAPE_LANGS)[number];
 
 /** Vai trò màu: `own` dùng bảng hướng tu; `warn` (đỏ/cam) CHỈ cho cảnh báo của địch (luật thị giác). */
-export type VfxColorRole = 'own' | 'warn';
+type VfxColorRole = 'own' | 'warn';
 
-export interface VfxCardTiming {
+interface VfxCardTiming {
   /** Dồn lực (ms), trước va chạm. */
   anticipationMs: number;
   /** Va chạm (ms): chớp sáng/khung va chạm. */
@@ -21,7 +21,7 @@ export interface VfxCardTiming {
   lingerMs: number;
 }
 
-export interface VfxCardBudget {
+interface VfxCardBudget {
   /** Draw call tối đa của chiêu. */
   drawCalls: number;
   /** Hạt tối đa đồng thời. */
@@ -32,14 +32,14 @@ export interface VfxCardBudget {
   overdraw: number;
 }
 
-export interface VfxCardTextures {
+interface VfxCardTextures {
   /** Id texture đã qua `tools/vfx-forge` (file `apps/client/public/assets/vfx/<id>.ktx2`), hoặc `proc:<atlas>` cho atlas thủ tục sẵn có. */
   id: string;
   /** Vai trò: flipbook, vệt chém, decal, noise, ramp. */
   kind: 'flipbook' | 'slash' | 'decal' | 'noise' | 'ramp';
 }
 
-export interface VfxCardScene {
+interface VfxCardScene {
   /** Hex 6 ký tự không `#`. */
   palette: { core: string; body: string; rim: string; accent: string; shadow?: string };
   /** Mốc nhấn (giây sau lúc kích): timeline cảnh không có `hitAt`, ba nhịp của chuẩn 2 tính quanh mốc này. */
@@ -80,8 +80,8 @@ export interface VfxCard {
   materials?: VfxMaterial[];
 }
 
-export const VFX_MATERIALS = ['flipbook', 'sprite', 'smoke', 'particles', 'crack', 'distort'] as const;
-export type VfxMaterial = (typeof VFX_MATERIALS)[number];
+const VFX_MATERIALS = ['flipbook', 'sprite', 'smoke', 'particles', 'crack', 'distort'] as const;
+type VfxMaterial = (typeof VFX_MATERIALS)[number];
 
 /** Trần ngân sách theo kiểu chiêu: không thẻ nào được xin quá. */
 export const VFX_CARD_CAPS: VfxCardBudget = { drawCalls: 12, particles: 1500, screenCover: 0.35, overdraw: 6 };
@@ -141,7 +141,7 @@ export function validateVfxCard(
 // ---- Thẻ chiêu của QUÁI/BOSS (V-P9): một file mỗi chiêu có vạch báo, `data/vfx/cards/mon/<monId>__<move>.json` ----
 
 /** Hình vùng server (khớp `HazardMsg`): tròn (r), nón (r + nửa góc w độ), chữ nhật (dài r × rộng w). */
-export interface MonVfxCardZone {
+interface MonVfxCardZone {
   shape: 'circle' | 'cone' | 'rect';
   /** Bán kính (tròn/nón) hoặc chiều dài (chữ nhật), mét — PHẢI bằng `ai` của quái (vùng vẽ không được nói dối hitbox). */
   r: number;
@@ -227,7 +227,7 @@ const GENERIC_SHAPES: ReadonlySet<string> = new Set([
 ]);
 
 /** Tông màu (khóa `FxTone`) mà bảng màu hướng tu đang là đỏ/cam: truyền từ nơi gọi (cần `paths.json`). */
-export interface Standard2Ctx {
+interface Standard2Ctx {
   /** Tông của hướng tu có sắc đỏ/cam (HSL: đỏ-cam 0–45° hoặc 345–360°, bão hòa > 0,45). Chiêu người chơi không được dùng. */
   redTones: ReadonlySet<string>;
   /** `hitAt[0]` của chiêu (giây từ lúc bấm): đổi `t` của sự kiện `from: "start"` về mốc trúng. Không truyền = 0. */

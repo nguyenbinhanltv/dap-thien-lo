@@ -4,15 +4,15 @@
 
 import type { HazardGeom } from './combat';
 import { ELEM_BEATS } from './elements';
-import type { MonsterAi, MonsterArmor, MonsterBurrow, MonsterFaces, MonsterReflect, MonsterResist, MonsterReveal } from './types';
+import type { MonsterAi, MonsterArmor, MonsterFaces, MonsterReflect, MonsterResist, MonsterReveal } from './types';
 
 /** Thời gian bay của nhảy đập (giây, cuối khoảng báo trước): quái rời chỗ cũ và đáp đúng lúc vạch nổ. */
 export const LEAP_AIR = 0.35;
 /** Đệ tử gọi tối đa cùng lúc trên một room cho mọi quái (chặn tràn). */
 export const SUMMON_ROOM_MAX = 24;
 /** Tên các kiểu mở rộng, theo thứ tự ưu tiên khi nhiều chiêu cùng sẵn sàng. */
-export const MON_SKILLS = ['burrow', 'leap', 'charge', 'line', 'summon', 'reflect', 'reveal'] as const;
-export type MonSkillName = (typeof MON_SKILLS)[number];
+const MON_SKILLS = ['burrow', 'leap', 'charge', 'line', 'summon', 'reflect', 'reveal'] as const;
+type MonSkillName = (typeof MON_SKILLS)[number];
 
 /** Danh sách kiểu mở rộng mà bộ chiêu `ai` đang có. */
 export function monSkillsOf(ai: MonsterAi): MonSkillName[] {
@@ -94,7 +94,7 @@ export function burrowSpots(
 }
 
 /** Cửa sổ phản đòn của một lần dùng: bắt đầu `start`, tụ thế `warn` giây, phản `dur` giây. */
-export interface ReflectWin {
+interface ReflectWin {
   start: number;
   until: number;
 }
@@ -136,40 +136,8 @@ export function summonSpots(cx: number, cz: number, n: number, r: number, a0: nu
   return out;
 }
 
-/** Ngày giờ nổ của vạch quạt trồi lên sau chui đất: hết `hide` giây, mất `cone.delay` giây báo. */
-export function burrowTimeline(cfg: MonsterBurrow): { emergeAt: number; coneAt: number } {
-  return { emergeAt: cfg.hide, coneAt: cfg.hide + cfg.cone.delay };
-}
-
-/**
- * Một bước kéo (Nuốt, E3-G): người cách tâm boss `dist` m ban đầu `d0`, cần tới cách `stop` m sau `dur` giây; trả quãng kéo
- * trong `dt` giây, không vượt chỗ còn lại (`dist - stop`).
- */
-export function pullStep(d0: number, dist: number, stop: number, dur: number, dt: number): number {
-  const left = dist - stop;
-  if (left <= 0 || !(dur > 0)) return 0;
-  return Math.min(left, (Math.max(0, d0 - stop) * dt) / dur);
-}
-
-/** Người ở (px, pz) có nằm trong vũng độc tâm (x, z) bán kính r không. */
-export function inPool(x: number, z: number, r: number, px: number, pz: number): boolean {
-  return (px - x) ** 2 + (pz - z) ** 2 <= r * r;
-}
-
-/** Tâm các vũng của một vệt dọc vạch từ (x, z) theo `yaw` dài `len`: cách nhau 1,5 r (phủ kín, chồng nhẹ), tối đa 8 vũng. */
-export function trailSpots(x: number, z: number, yaw: number, len: number, r: number): { x: number; z: number }[] {
-  const step = Math.max(0.5, r * 1.5);
-  const n = Math.min(8, Math.max(1, Math.ceil(len / step)));
-  const out: { x: number; z: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const d = n === 1 ? len / 2 : (len * (i + 0.5)) / n;
-    out.push({ x: x + Math.sin(yaw) * d, z: z + Math.cos(yaw) * d });
-  }
-  return out;
-}
-
 /** Mặt của boss hai mặt lúc `nowMs` (đồng hồ server), tính từ `startMs` (lúc vào trận). */
-export interface FacePhase {
+interface FacePhase {
   face: 'duong' | 'am';
   /** Giây tới lần lật kế tiếp. */
   left: number;

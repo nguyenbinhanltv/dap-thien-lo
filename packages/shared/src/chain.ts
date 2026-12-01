@@ -5,7 +5,7 @@
 import type { ChainDef, SkillDef } from './types';
 
 /** Thưởng của một lần dùng chiêu trong chuỗi (mọi hệ số 1 = không có chuỗi). */
-export interface ChainBonus {
+interface ChainBonus {
   powerMul: number;
   mpMul: number;
   cdMul: number;
@@ -14,9 +14,9 @@ export interface ChainBonus {
 export const NO_CHAIN: ChainBonus = Object.freeze({ powerMul: 1, mpMul: 1, cdMul: 1 });
 
 /** Giới hạn dữ liệu. */
-export const CHAIN_WINDOW_MAX = 10;
-export const CHAIN_AFTER_MAX = 4;
-export const CHAIN_DEPTH_MAX = 4;
+const CHAIN_WINDOW_MAX = 10;
+const CHAIN_AFTER_MAX = 4;
+const CHAIN_DEPTH_MAX = 4;
 
 /**
  * Hạn cửa sổ chuỗi (ms, cùng gốc với `nowMs`), 0 nếu đang đóng. `openedAt(id)`: lúc chiêu `id` áp xong gần nhất

@@ -5,7 +5,7 @@ import { castTypeOf } from './skillrules';
 import type { SkillDef } from './types';
 
 /** Pha của một lần ra chiêu theo thời gian kể từ lúc bấm. */
-export type SkillPhase = 'windup' | 'strike' | 'recovery' | 'done';
+type SkillPhase = 'windup' | 'strike' | 'recovery' | 'done';
 
 /** Dữ liệu thời gian đã chuẩn hóa của một lần ra chiêu (đòn thứ `comboIdx` nếu là chuỗi đánh thường). */
 export interface SkillTiming {
@@ -23,7 +23,7 @@ export interface SkillTiming {
 }
 
 /** Thời gian thu về mặc định khi dữ liệu không ghi (giây). */
-export const DEFAULT_RECOVERY = 0.4;
+const DEFAULT_RECOVERY = 0.4;
 
 /** Chuẩn hóa thời gian của chiêu `s`; `comboIdx` chọn mốc `hitAt` của đòn trong chuỗi. */
 export function skillTiming(s: SkillDef, comboIdx?: number): SkillTiming {

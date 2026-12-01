@@ -14,7 +14,7 @@ export const STEP_UP = 0.5;
 const CELL = 16;
 const OFF = 512;
 
-export interface ShapeBase {
+interface ShapeBase {
   x: number;
   z: number;
   /** Đáy và đỉnh, độ cao tuyệt đối (m). Đảo bay: `y0` là đáy đảo. */
@@ -26,7 +26,7 @@ export interface ShapeBase {
   tag?: string;
 }
 
-export interface BoxShape extends ShapeBase {
+interface BoxShape extends ShapeBase {
   k: 'box';
   /** Nửa kích thước theo trục cục bộ x, z (m). */
   hx: number;
@@ -39,7 +39,7 @@ export interface BoxShape extends ShapeBase {
   y1b?: number;
 }
 
-export interface CylShape extends ShapeBase {
+interface CylShape extends ShapeBase {
   k: 'cyl';
   r: number;
 }
@@ -65,7 +65,7 @@ function shapeExtent(s: Shape): number {
 
 const cellKey = (cx: number, cz: number): number => (cx + OFF) * 1024 + (cz + OFF);
 
-export interface BodyState {
+interface BodyState {
   x: number;
   y: number;
   z: number;
@@ -315,11 +315,6 @@ export function footprintDist(s: Shape, x: number, z: number): number {
   return Math.hypot(ex, ez);
 }
 
-/** Điểm (x, z, y) có nằm trong khối của hình không (dùng báo cáo phủ va chạm). */
-export function shapeCovers(s: Shape, x: number, z: number, margin = 0): boolean {
-  return footprintDist(s, x, z) <= margin;
-}
-
 // ---- Registry theo level (C-2): mỗi `levelId` một bộ hình, KHÔNG theo địa hình (Kiếm Trủng, Phục Mạch… dùng chung địa hình Vân Lam nhưng bố cục khác).
 const REG = new Map<string, CollisionSet>();
 
@@ -355,7 +350,7 @@ export type LocalShape =
   | { k: 'cyl'; x: number; z: number; r: number; y0: number; y1: number; fly?: 'block' | 'pass' };
 
 /** Vị trí đặt một instance: (x, z) và cao độ chân `y`, quay `yaw` quanh Y (rad, Three.js), tỉ lệ đều `s`, tỉ lệ cao thêm `sy` (cây). */
-export interface Placement {
+interface Placement {
   x: number;
   y: number;
   z: number;

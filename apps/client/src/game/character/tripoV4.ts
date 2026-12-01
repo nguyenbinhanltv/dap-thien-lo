@@ -17,11 +17,11 @@ import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { OverlapSecondary } from './overlap';
-import { BODY_CLIPS, type BodyOffset, runBody } from './ktBody';
+import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
-import type { AnimState } from './view';
+import type { AnimState, PerformOpts } from './view';
 import { Humanoid } from '../core/models';
 import { type SwordSocketDef } from './sword';
 import { type BladeMount, type OldSwordSpan, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
@@ -334,6 +334,15 @@ class TripoV4Player extends SkinnedPlayer {
         const bone = this.rig.getObjectByName(`R_${f}${i}`);
         if (bone) this.fingers.push({ bone, rest: bone.quaternion.clone(), angle: f === 'Thumb' ? CURL_THUMB : CURL_FINGER });
       }
+  }
+
+  /** Đòn thường kiếm tu: thân lao tới vào đòn (lớp thân `lungeBody`), tính từ lúc bắt đầu động tác (kể cả `delay` chờ phát). */
+  override perform(id: string, o?: PerformOpts): boolean {
+    const ok = super.perform(id, o);
+    // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
+    const L = ok && this.overlap && this.performing(id) ? KT_LUNGE[id] : undefined;
+    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9 };
+    return ok;
   }
 
   /** Clip chiêu của bộ kt: phát bằng `playClip`; clip có kế hoạch ngự kiếm thì kiếm rời tay bay theo `FLIGHTS` (client chỉ diễn). */

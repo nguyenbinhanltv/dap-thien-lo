@@ -17,18 +17,10 @@ export interface Feature {
 }
 
 export const WATER_Y = 30;
-/** Người và quái lội nước sâu tối đa chừng này. */
-export const WADE_DEPTH = 1.3;
 export interface CircleCollider {
   x: number;
   z: number;
   r: number;
-}
-
-export function dist2(ax: number, az: number, bx: number, bz: number): number {
-  const dx = ax - bx;
-  const dz = az - bz;
-  return dx * dx + dz * dz;
 }
 
 // ---- Địa hình dữ liệu hóa (E1-A): mỗi level một TerrainDef; `terrainOf(levelId)` ở terrain.ts dựng hàm từ đây ----
@@ -54,7 +46,7 @@ export interface TerrainFeature extends Feature {
   lake?: { islandR: number; islandTop: number; shelfR: number; shelfOut: number; shelfY: number; waterR: number };
 }
 
-export interface NaturalDef {
+interface NaturalDef {
   /** Tần số nhiễu nền (1/m). */
   freq: number;
   baseOct: number;
@@ -74,7 +66,7 @@ export interface NaturalDef {
   edge?: { amp: number; r0: number; r1: number };
 }
 
-export interface IslandDef {
+interface IslandDef {
   x: number;
   z: number;
   /** Mặt đảo phẳng trong bán kính này. */
@@ -85,7 +77,7 @@ export interface IslandDef {
 }
 
 /** Cầu xích nối hai điểm trên đảo (E3-N): dải đi được, độ cao nội suy giữa hai đầu, võng nhẹ ở giữa. */
-export interface BridgeDef {
+interface BridgeDef {
   id: string;
   ax: number;
   az: number;

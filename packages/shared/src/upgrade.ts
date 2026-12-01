@@ -14,10 +14,10 @@ import type { InvItem } from './types';
 /** Vật phẩm "Hộ Phù" (rơi từ boss): thất bại từ +7 trở lên không bị rớt cấp. */
 export const WARD_ITEM = 'itm_ho_phu';
 /** Từ cấp này trở lên, cường hóa thất bại sẽ rớt một cấp nếu không dùng Hộ Phù. Đồ không bao giờ vỡ. */
-export const ENHANCE_RISK_FROM = 7;
+const ENHANCE_RISK_FROM = 7;
 /** Cấp phát sáng: kiếm lóe nhẹ từ +7, rực và có vệt kiếm khí ở +10. */
-export const GLOW_STAGE_1 = 7;
-export const GLOW_STAGE_2 = 10;
+const GLOW_STAGE_1 = 7;
+const GLOW_STAGE_2 = 10;
 
 /** Cường hóa thất bại ở cấp `plus`: cấp mới, và có tiêu hao Hộ Phù hay không. */
 export function enhanceFail(plus: number, ward: boolean): { plus: number; wardUsed: boolean } {
@@ -64,10 +64,6 @@ export function refineCost(ilvl: number, q: Quality): { gold: number; stones: nu
   return { gold: Math.round((20 + 3 * ilvl) * (1 + 0.25 * q)), stones: 1, dust: q >= 3 ? 2 : 1 };
 }
 
-// ---------- phân giải ----------
-
-export const SALVAGE_MAX_BATCH = 30;
-
 /** Nguyên liệu nhận khi phân giải: Thiết Tinh theo phẩm và cường hóa, Linh Trần từ phẩm Linh trở lên. Xác định, không roll. `shopPrice`: giá mua của mẫu ở NPC (0 nếu không bán), `orePrice`: giá mua Thiết Tinh. */
 export function salvageYield(q: Quality, plus: number, shopPrice = 0, orePrice = 0): { ore: number; dust: number } {
   let ore = 1 + q + Math.floor(plus / 2);
@@ -85,7 +81,7 @@ export function salvageYield(q: Quality, plus: number, shopPrice = 0, orePrice =
 // ---------- ràng buộc ----------
 
 /** Phẩm này ràng buộc khi mặc (Địa, Thiên). */
-export function bindsOnEquip(q: Quality): boolean {
+function bindsOnEquip(q: Quality): boolean {
   return q >= BIND_QUALITY;
 }
 
@@ -115,12 +111,11 @@ export const PROMOTE_MAT: readonly (string | null)[] = [
   'itm_tan_giac',
   'itm_hu_anh_phien',
 ];
-export const PROMOTE_MAT_COUNT = 20;
 /** Thu nhập ước một giờ ở chương đích (linh thạch, `docs/EXPANSION_DESIGN.md` 7.5); phí Thăng Bậc = 0,4 × số này. */
-export const TIER_INCOME_HOUR: readonly number[] = [0, 0, 6000, 7400, 8800, 10200, 11600];
-export const PROMOTE_GOLD_FRAC = 0.4;
+const TIER_INCOME_HOUR: readonly number[] = [0, 0, 6000, 7400, 8800, 10200, 11600];
+const PROMOTE_GOLD_FRAC = 0.4;
 /** Thăng Bậc trừ chừng này cấp cường hóa (tối thiểu +0). */
-export const PROMOTE_ENHANCE_LOSS = 3;
+const PROMOTE_ENHANCE_LOSS = 3;
 /** Cấp vật phẩm tối thiểu của món sau Thăng Bậc (đầu chương đích). */
 export const TIER_MIN_ILVL: readonly number[] = [1, 1, 17, 21, 25, 29, 33];
 

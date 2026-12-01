@@ -117,7 +117,7 @@ docs                  sổ tay kỹ thuật (handbook/), thiết kế, nhật k�
 ## Lệnh GM (chỉ tài khoản thử)
 
 - **Idle:** server `IDLE_DEV_GM=1`, client `?gm=1`, rồi gọi `window.__idleGm('level', 30)` trong console (danh sách lệnh ở skill `playtest`). Tự tắt ở production.
-- **Sandbox:** gõ `/gm …` trong khung chat hoặc dùng bảng Lab v2 (`docs/handbook/dien-vo-can-bang.md`).
+- **Sandbox:** gõ `/gm …` trong khung chat hoặc dùng bảng Lab v2 (`docs/archive/sandbox-2026-12/dien-vo-can-bang.md`).
 
 ## Giới hạn đã biết
 

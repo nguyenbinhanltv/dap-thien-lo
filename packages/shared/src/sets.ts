@@ -5,7 +5,7 @@
 import type { AffixStat } from './itemtypes';
 
 /** Hiệu ứng combat của bậc cao: server đọc cờ này trong `executeSkill`/`hitMonster`/`damagePlayer`. */
-export type SetFxId =
+type SetFxId =
   | 'phi_kiem_extra'
   | 'shield_boost'
   | 'heal_share'
@@ -23,14 +23,14 @@ export type SetFxId =
   | 'thuan_ho'
   | 'cuu_vien';
 
-export interface SetLine {
+interface SetLine {
   id: AffixStat;
   /** Tham số (ngũ hành) cho dòng `elem_res`. */
   p?: string;
   v: number;
 }
 
-export interface SetTier {
+interface SetTier {
   /** Số món cần mặc. */
   n: number;
   /** Cộng chỉ số (cùng dạng dòng phụ, tính chung với trần trong `computePlayerStats`). */
@@ -43,7 +43,7 @@ export interface SetTier {
   w?: number;
 }
 
-export interface SetLook {
+interface SetLook {
   hex: string;
   trim: string;
   /** Màu huy hiệu chính của bộ. */

@@ -8,7 +8,7 @@ import type { MarkDef, MarkId } from './marks';
  * - `spend`: đồng đội đánh mục tiêu mang ấn (ấn trên quái) bằng chiêu vừa xả tài nguyên riêng.
  * - `kill_or_ult`: đồng đội đang mang ấn (ấn trên đạo hữu) hạ gục quái hoặc tung chiêu tối thượng.
  */
-export type JointFinisher = 'spend' | 'kill_or_ult';
+type JointFinisher = 'spend' | 'kill_or_ult';
 
 export interface JointDef {
   id: string;
@@ -28,7 +28,7 @@ export interface JointDef {
   cd: number;
 }
 
-export const JOINT_CD_MIN = 3;
+const JOINT_CD_MIN = 3;
 
 /** Khóa hồi nội bộ của một cặp cho một hợp kích. */
 export function jointKey(jointId: string, openerId: number, finisherId: number): string {

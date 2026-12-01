@@ -8,16 +8,11 @@ import type { HandProp } from './props.types';
 const PROP_LEVELS: Record<string, readonly HandProp[]> = {};
 
 /** Prop điểm nhấn đặt tay của level. */
-export function basePropsOf(levelId: string): readonly HandProp[] {
+function basePropsOf(levelId: string): readonly HandProp[] {
   return PROP_LEVELS[levelId] ?? [];
 }
 
 /** Prop điểm nhấn của level (E1-A); level chưa có bố cục thì rỗng. */
 export function propsOf(levelId: string): readonly HandProp[] {
   return basePropsOf(levelId);
-}
-
-/** Va chạm của prop điểm nhấn theo level. */
-export function propCollidersOf(_levelId: string): { x: number; z: number; r: number }[] {
-  return [];
 }
