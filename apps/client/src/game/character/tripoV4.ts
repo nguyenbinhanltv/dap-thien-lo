@@ -7,7 +7,6 @@
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { SWORD_MODEL_DEFAULT } from '@dtl/content';
 import type { PoseDef } from '@dtl/shared';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { adoptGltfMaterials, rimLight, toonBands } from '../../render/materials/world';
@@ -20,8 +19,8 @@ import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
 import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
-import { type SwordSocketDef, partExtras } from './sword';
-import { SWORD_METALNESS, SWORD_ROUGHNESS, SWORD_TINT, type BladeMount, type OldSwordSpan, type SwordTemplate, swordTemplateOf } from './swordModel';
+import { type SwordSocketDef } from './sword';
+import { type BladeMount, type OldSwordSpan, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
 import type { CharState, ClipMap } from './states';
 import type { CharacterView } from './view';
 import CLIP_INFO from './tripoV4Clips.json';
@@ -284,7 +283,6 @@ class TripoV4Player extends SkinnedPlayer {
  */
 export class TripoV4Players {
   private tpl = new Map<string, Template | 'loading' | 'failed'>();
-  private swords = new Map<string, SwordTemplate | 'loading' | 'failed'>();
   private disposed = false;
 
   constructor(private cache: AssetCache = assets) {}
@@ -321,29 +319,9 @@ export class TripoV4Players {
     return null;
   }
 
-  private sword(id: string): SwordTemplate | null {
-    const cur = this.swords.get(id);
-    if (cur) return typeof cur === 'string' ? null : cur;
-    this.swords.set(id, 'loading');
-    this.cache.acquire(id, { priority: 20 }).then(
-      (h) => {
-        const tpl = this.disposed ? null : swordTemplateOf(h.scene, partExtras(h.scene), () => h.release());
-        if (!tpl) {
-          h.release();
-          this.swords.set(id, 'failed');
-          return;
-        }
-        for (const m of adoptGltfMaterials(h.scene)) {
-          m.metalness = SWORD_METALNESS;
-          m.roughness = SWORD_ROUGHNESS;
-          const tint = SWORD_TINT[id];
-          if (tint) m.color.setRGB(tint[0], tint[1], tint[2]);
-        }
-        this.swords.set(id, tpl);
-      },
-      () => this.swords.set(id, 'failed'),
-    );
-    return null;
+  /** Kiếm thủ tục (jian), dựng ngay, một mẫu cho mọi kiểu kiếm (model GLB đã bỏ). */
+  private sword(_id?: string): SwordTemplate {
+    return proceduralSwordTemplate();
   }
 
   /** Model gốc của giới này nạp lỗi (cả đường lùi cũng hỏng) -> bên ngoài rơi về v3. */
@@ -351,11 +329,10 @@ export class TripoV4Players {
     return this.tpl.get(V4_MODELS[TripoV4Players.gOf(g)]) === 'failed';
   }
 
-  pending(g: string, w?: string): boolean {
+  pending(g: string, _w?: string): boolean {
     const k = TripoV4Players.gOf(g);
     this.get(k, V4_MODELS[k]);
-    this.sword(w ?? SWORD_MODEL_DEFAULT);
-    return this.tpl.get(V4_MODELS[k]) === 'loading' || this.swords.get(w ?? SWORD_MODEL_DEFAULT) === 'loading';
+    return this.tpl.get(V4_MODELS[k]) === 'loading';
   }
 
   create(g: string, w?: string): CharacterView | null {
@@ -366,8 +343,7 @@ export class TripoV4Players {
     const scene = cloneSkinned(t.handle.scene);
     const worldH = V4_HEIGHT[k];
     const scale = worldH / t.height;
-    const swordId = this.swords.get(w ?? SWORD_MODEL_DEFAULT) && typeof this.swords.get(w ?? SWORD_MODEL_DEFAULT) === 'object' ? (w ?? SWORD_MODEL_DEFAULT) : SWORD_MODEL_DEFAULT;
-    const st = this.sword(swordId);
+    const st = this.sword(w);
     let blade: BladeMount | null = null;
     if (st && t.sword) {
       // Kiếm có độ dài mét thật; thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu về V4_BLADE_LEN / scale. `bladeScale` kẹp k ≥ 0,75: thu sẵn
@@ -412,8 +388,6 @@ export class TripoV4Players {
       t.lib.release();
     }
     this.tpl.clear();
-    for (const s of this.swords.values()) if (typeof s === 'object') s.release();
-    this.swords.clear();
   }
 }
 
