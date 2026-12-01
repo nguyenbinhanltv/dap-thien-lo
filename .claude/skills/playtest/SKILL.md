@@ -5,7 +5,7 @@ description: "Run Đạp Thiên Lộ locally (Colyseus server + Vite client) on 
 
 # Playtest and load test
 
-Current state (2026-12): `pnpm dev` opens the **idle game** directly (`?game=sandbox` enters the Sandbox; `game=old` is a legacy alias). The Sandbox "Đài Thí Luyện" (`dien_vo_v2`) is the only Sandbox room (`?room=v1` was removed on 01/12); it admits only test/GM accounts, and `?dvt=<key>` lets several people or bots share a room. Default style is Thủy Mặc; `?style=goc` is the unstyled original, `?style=dahoa` the painted night look. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
+Current state (2026-12): `pnpm dev` opens the **idle game** directly; it is the only game (the Sandbox server, `?game=sandbox`/`old`, `?vfxlab`, `?animlab`, the Lab overlay and the F3 GM panel were removed in W3/W4). For testing skills and bosses use the client-only lab below. Default style is Thủy Mặc; `?style=goc` is the unstyled original. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
 
 ## Always mute
 
@@ -22,7 +22,7 @@ The user works next to the test machine; game audio is noise. Every time you ope
 - First time: `pnpm install`, `pnpm content:check`.
 - Whole stack: `pnpm dev` (server 2567, client 5173 by default; **use a private port pair**, see below). `.claude/launch.json` starts the two for the Orchestrator browser at the fixed main-worktree ports 2567/5173.
 - Dev login: `AUTH_DEV_BYPASS=1` in `apps/server/.env.local` (or in the environment) gives fake accounts, no Google needed. Never enable it on the VPS; it turns itself off when `NODE_ENV=production` or `GOOGLE_CLIENT_ID` is set.
-- Auto-login: `http://localhost:5173/?mute=1&auto=<name>` (add `&debug=1` for the F3 panel with FPS/draw calls). `window.__game` exists in the console (`__game.info()`); the idle UI is React, so most checks are visual.
+- Auto-login: `http://localhost:5173/?mute=1&auto=<name>` (`&debug=1` only shows the in-page FPS/draw-call readout; the F3 GM panel was removed). `window.__game` exists in the console (`__game.info()`); the idle UI is React, so most checks are visual.
 - When the embedded browser is hidden, `requestAnimationFrame` does not run: pump frames with `setInterval(() => { __game.renderer._nodes.nodeFrame.update(); __game.frame(); }, 16)` before screenshots (without `nodeFrame.update()` the scene pass does not redraw and the screenshot is a stale frame).
 
 ## Private ports (several worktrees / agents at once)
@@ -49,21 +49,25 @@ Many worktrees can run `pnpm dev` together, but each needs its own port pair. Ne
 - Open `http://localhost:5197/?mute=1&auto=<name>`; wait for loading, screenshot to confirm the scene.
 - Quick path: home → start/advance an Ải (stage) battle → watch the replay → collect → upgrade/gear/Luyện Bảo tabs → reload and check progress persisted → open Luận Đạo (arena).
 - **Dev GM** (QA only): server `IDLE_DEV_GM=1`, client `?gm=1`, then in the console `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`. When off the server answers `gm_off`; every change is written to the ledger with kind `gm`.
-- Keyboard in idle belongs to the UI (since 01/12): `Tab` moves focus, `Enter`/`Space` activate, `Esc` closes the open page; the engine only listens to keys in the Sandbox or while the Lab overlay is open.
+- Keyboard in idle belongs to the UI (since 01/12): `Tab` moves focus, `Enter`/`Space` activate, `Esc` closes the open page.
 - Memory/leak checks: sample `performance.memory.usedJSHeapSize` after forcing GC through CDP (`HeapProfiler.collectGarbage`); an idle battle must stay flat. Never keep debug references to game objects on `window` while measuring (they keep the objects alive and fake a leak).
 - UI without a server: `?ui=idle` uses a fake API (no login); `pnpm shots idleui [--only home,forge,upgrade,stage,arena,shop,kit] [--fallback 1]` screenshots every idle page at 1280×720 and 390×844.
 - Two tabs with different accounts to test PvP/gift/sect; read the browser console and server log; any red error must be explained or fixed before reporting done.
 - Idle simulations without a browser: `pnpm idle:balance|progress|report` (skill `game-content`).
 
-## Playing the Sandbox (Đài Thí Luyện)
+## Testing skills and bosses (client-only lab)
 
-- `http://localhost:5197/?mute=1&idle=mock&lab=<skillId>&dummies=3` (client-only test room since W2c/W3a, dev build; see docs/handbook/dien-vo-truong.md; the old `?game=sandbox` was removed with SandboxSim). GM commands: `/gm level|realm|xp|gold|give|plus|tp|god|heal|die|killall|hurt|spawn|dps|dummy|boss|phase|hp|cast|preset…` (full list in `docs/handbook/dien-vo-can-bang.md` and `apps/server/src/game/gm `).
-- Test URL parameters (only for test accounts; server validates in `apps/server/src/testflags.ts`; a real Google account asking for them is ignored and told `sys.test_denied`; production has no dev login so no shortcut exists): `?god` (invulnerable but still hit-reacts; `/gm god [on|off]`), `?realm=<code>` (`nk1`…`nk15`, `tc`, `tc1`…`tc3`, or a level 1…47), `?at=<place>`/`?at=x,z` (place table `packages/content/data/places.json`, server-only; unknown id → no teleport and the chat lists valid ids), `?debug=1` (opens the F3 panel in a build; every button is a `/gm` command), `?show=<asset id>` (asset viewer, `?show=char` = player model). Full table: `docs/handbook/commands.md`.
-- `__game.info()` returns `{ backend, drawCalls, triangles, geometries, textures, frames, room, x, y, z, hp, players, monsters, lod, particles }`; draw calls and triangles are those of the last frame summed over all passes (`renderer.info.autoReset = false`, reset at the start of `frame()`); 0 while loading.
+Dev build only, no Sandbox server needed (it replays a deterministic idle battle on the real idle stage, so VFX/clips/telegraphs/damage numbers use the game's own pipeline; nothing is sent to the server). Details: `docs/handbook/dien-vo-truong.md`.
+
+- Cast a skill on dummies: `http://localhost:5197/?mute=1&idle=mock&lab=<skillId>&path=kiem_tu|tuyet_thuc&level=60&dummies=3`.
+- Look at a boss (model, skills, telegraphs): `...&idle=mock&lab=boss&stage=<stageId>&tier=<tier>` (for example `lab=boss&stage=ai_nk_1&tier=10`).
+- Console: `__idleLab.skills('kiem_tu')` lists skills; `__idleLab.run({ skill, path, level, dummies, boss, stage, tier, seed, secs })` switches the experiment in place.
+- Screenshots: `pnpm shots idlestage --out <dir> --query "idle=mock&lab=..."` (add `--renderer webgl2` to check the fallback renderer; the console must stay clean and the frame must not go black).
+- `__game.info()` returns `{ backend, drawCalls, triangles, geometries, textures, frames, ... }`; draw calls and triangles are those of the last frame summed over all passes (`renderer.info.autoReset = false`, reset at the start of `frame()`); 0 while loading.
 
 ## Load test
 
-- `pnpm bots --count 100 --duration 300` runs headless bots (`apps/bot-client`). Flags: `--crowd x,z[,r]`, `--fight x,z[,r]`, `--level N`, `--tp`, `--set a,b --genders m,f`. Type `quit` on stdin for a clean exit. Client performance in a crowd: `pnpm bench:crowd` (skill `perf-budget`).
+- `pnpm bots --count 100 --duration 300` runs headless idle bots (`apps/bot-client`; flags: `--prefix`, `--url`, `--verbose`, `--gm-idle` with `IDLE_DEV_GM=1`). Check the server log for 0 `refId` lines, then `pnpm ledger:check`. Use a private port pair and `RATE_LIMIT_EXEMPT=loopback` (100 bots share one IP).
 - Bots share one IP and hit the `/matchmake` limit (40 burst, 20/min per IP): start the load server with `RATE_LIMIT_EXEMPT=loopback`. The `security` test is the opposite: run it against a server WITHOUT the exemption.
 - While running, read `tick_ms` p95, memory and messages/second from the server log (threshold: tick p95 under 25 ms) and `/health` (`idle.pump` for the idle hub). Server tick gate: `pnpm perf:server`.
 - Afterwards run `pnpm ledger:check`: no item/currency may appear without a ledger row. `pnpm bots --count 100` must print 0 `refId` lines.

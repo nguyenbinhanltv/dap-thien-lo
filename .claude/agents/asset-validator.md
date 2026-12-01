@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You validate assets for Đạp Thiên Lộ (an idle auto-battler with a Sandbox practice room "Đài Thí Luyện"). Read `.claude/skills/blender-pipeline/SKILL.md` and `.claude/skills/procedural-assets/SKILL.md` for conventions and thresholds. Binary assets live on Cloudflare R2; git tracks only `assets/asset-lock.json` and manifests.
+You validate assets for Đạp Thiên Lộ (an idle auto-battler; the stage scene is "Đài Thí Luyện"). Read `.claude/skills/blender-pipeline/SKILL.md` and `.claude/skills/procedural-assets/SKILL.md` for conventions and thresholds. Binary assets live on Cloudflare R2; git tracks only `assets/asset-lock.json` and manifests.
 
 For the assigned assets:
 

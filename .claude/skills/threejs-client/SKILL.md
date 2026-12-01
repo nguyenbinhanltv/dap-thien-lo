@@ -1,11 +1,11 @@
 ---
 name: threejs-client
-description: "Client conventions for Đạp Thiên Lộ (Three.js, WebGPU/WebGL2, React UI): layering of apps/client/src, idle stage + HUD, Sandbox rendering, asset loading, memory, camera, input, UI kit, URL flags. Use when writing or editing code in apps/client that touches rendering, the 3D scene, characters, camera, the game loop or the UI."
+description: "Client conventions for Đạp Thiên Lộ (Three.js, WebGPU/WebGL2, React UI): layering of apps/client/src, idle stage + HUD, client-only test lab, asset loading, memory, camera, input, UI kit, URL flags. Use when writing or editing code in apps/client that touches rendering, the 3D scene, characters, camera, the game loop or the UI."
 ---
 
 # Three.js client
 
-Current state (2026-12): the client has two faces. **Idle game** (default, `?game=idle`/`pnpm dev`): React screens in `ui/idle/` (home, Ải stage, upgrade, forge/Luyện Bảo, Thí Luyện, arena Luận Đạo, shop, settings) plus a battle "stage" scene (`game/idle/`: `stage.ts`, `replay.ts`, `director.ts`, `cutin.ts`, `mechFx.ts`; docs `docs/handbook/idle-ui.md`, `idle-replay.md`) that only **replays the battle log the server produced**. **Sandbox** "Đài Thí Luyện" (`?game=old`, default `?room=v2`): a small practice room driven by `game/engine.ts`. The open-world map, tile streaming of big terrains, NPCs, chapter cutscenes and the map/minimap UI were removed (X1–X5).
+Current state (2026-12): the client is the idle game (`pnpm dev`, `?game=` was removed): React screens in `ui/idle/` (home, Ải stage, upgrade, forge/Luyện Bảo, Thí Luyện, arena Luận Đạo, shop, settings) plus a battle "stage" scene (`game/idle/`: `stage.ts`, `replay.ts`, `director.ts`, `cutin.ts`, `mechFx.ts`; docs `docs/handbook/idle-ui.md`, `idle-replay.md`) that only **replays the battle log the server produced**. The stage is driven by `game/engine.ts` (`Game`) on a thin server room; the Sandbox practice room, its hand-control HUD (WASD/Tab-target, bag, character panel, F3 Lab) and `?vfxlab` were removed in W3/W4 (01/12). Test skills/bosses with the client-only lab (`?idle=mock&lab=…`). The open-world map, tile streaming of big terrains, NPCs, chapter cutscenes and the map/minimap UI were removed (X1–X5).
 
 ## Layering (`apps/client/src/`)
 
@@ -43,8 +43,8 @@ Current state (2026-12): the client has two faces. **Idle game** (default, `?gam
 
 ## Camera and input
 
-- Locked diagonal ("Thiên Nhãn") camera is the default for the Sandbox: `game/camera/iso.ts` + `isoRig.ts`, fixed direction (`ISO_YAW`), fixed distance, no rotation, no zoom, right-click moves to a point; occluders fade via `withSightFade`/`archWrap` (`game/world/occlusion.ts`): new props/walls must enable `sight`. The old orbit/FPS-style camera is gone; cutscenes (`cine`, `game/camera/cutscene.ts`) set their own camera and are skippable. The idle stage has its own director camera (`game/idle/director.ts`, `stageLayout.ts`).
-- Keys: WASD, Space dodge toward the cursor, Tab target, number keys for the skill bar, F sword-flight, panel keys (see `KEY_ACTIONS`). Bindings live in `apps/client/src/input/bindings.ts` (remappable later). Mouse: right = move to point, left = select/attack (React UI still receives clicks); no pointer lock.
+- Locked diagonal ("Thiên Nhãn") camera is the stage camera: `game/camera/iso.ts` + `isoRig.ts`, fixed direction (`ISO_YAW`), fixed distance, no rotation, no zoom, occluders fade via `withSightFade`/`archWrap` (`game/world/occlusion.ts`): new props/walls must enable `sight`. The old orbit/FPS-style camera is gone; cutscenes (`cine`, `game/camera/cutscene.ts`) set their own camera and are skippable. The idle stage has its own director camera (`game/idle/director.ts`, `stageLayout.ts`).
+- Keys: in idle the UI owns the keyboard (`Tab`/`Enter`/`Space`/`Esc`); the hand-control key bindings (WASD, Tab-target, skill bar) were removed in W4.
 
 ## UI
 
@@ -63,6 +63,6 @@ Current state (2026-12): the client has two faces. **Idle game** (default, `?gam
 
 ## Before you finish
 
-- Run skill `perf-budget` if the change affects rendering (`pnpm shots roomperf` is the reference measurement).
+- Run skill `perf-budget` if the change affects rendering (`pnpm shots idlestage --perf 1` is the reference measurement).
 - Open the game with skill `playtest` and look at it yourself (always `?mute=1`); do not rely on typecheck alone.
 - Painted pipeline notes (`?style=painted` is a component of Thủy Mặc/Dạ Họa): `docs/handbook/painted.md`; near-ring-only detailed grass, far scenery painted once, comparisons via `?paintedlab=1` and `tools/painted-compare` (SSIM, ΔE).
