@@ -10,8 +10,6 @@
     "test": "vitest run",
     "ledger:check": "tsx src/tools/ledgerCheck.ts",
     "idle:reset": "tsx src/tools/idleReset.ts",
-    "fight:check": "tsx src/tools/fightCheck.ts",
-    "leash:check": "tsx src/tools/leashCheck.ts",
     "invite": "tsx src/tools/invite.ts",
     "db:backup": "tsx src/tools/dbBackup.ts"
   },

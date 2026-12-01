@@ -4,9 +4,9 @@
 >
 > Toàn bộ bảng đo chi tiết ngày 28/11 (`fight:check --elites`, `--dps`, `--bossphases`, các phương án what-if, kết quả chỉnh #880 và 5 boss) đã tách sang [`docs/logs/2026-11-28-dien-vo-can-bang-log.md`](../logs/2026-11-28-dien-vo-can-bang-log.md).
 
-Mọi lệnh ở đây chỉ dành cho tài khoản thử (`AUTH_DEV_BYPASS`) hoặc chạy mô phỏng ngoài game; **không đổi luật game**, hàng rào phòng tập (`apps/server/src/game/practice.ts`) hoàn trả nhân vật khi rời phòng.
+Mọi lệnh ở đây chỉ dành cho tài khoản thử (`AUTH_DEV_BYPASS`) hoặc chạy mô phỏng ngoài game; **không đổi luật game**, hàng rào phòng tập (apps/server/src/game/practice.ts (đã gỡ W3a)) hoàn trả nhân vật khi rời phòng.
 
-Mã nguồn chính: `apps/server/src/game/gm/meter.ts`, `apps/server/src/game/gm/index.ts`, `apps/server/src/game/gm/list.ts`, `apps/server/src/tools/fightCheck.ts`, `apps/server/src/tools/leashCheck.ts`, `packages/content/src/simparts/common.ts`; test: `apps/server/src/game/gmlab.test.ts`, `gmrpc.test.ts`, `gmaudit.test.ts`, `leash.test.ts`.
+Mã nguồn chính: apps/server/src/game/gm/meter.ts (đã gỡ W3a), apps/server/src/game/gm/index.ts (đã gỡ W3a), apps/server/src/game/gm/list.ts (đã gỡ W3a), apps/server/src/tools/fightCheck.ts (đã gỡ W3a), apps/server/src/tools/leashCheck.ts (đã gỡ W3a), `packages/content/src/simparts/common.ts`; test: apps/server/src/game/gmlab.test.ts (đã gỡ W3a), `gmrpc.test.ts`, `gmaudit.test.ts`, `leash.test.ts`.
 
 ---
 
@@ -30,25 +30,25 @@ Giao diện cho nhóm lệnh này đã gắn tại F3 → Diễn Võ → nhóm c
 
 Chạy song song với `/gm …` qua chat, không bị giới hạn chat 800 ms, trả JSON có cấu trúc cho bảng F3 và cửa sổ Lệnh GM (`apps/client/src/game/debug/gmRpc.ts`). Chỉ tài khoản thử (`p.dev`); tài khoản thường bị bỏ qua im lặng.
 
-- Kiểu dùng chung: `packages/shared/src/protocol.ts` (`GmRequest`, `GmReply`, `GmState`, `GmListResult`). Server: `apps/server/src/game/sim.ts` (`onGm`), `apps/server/src/game/gm/index.ts` (`exec`, `state`), `apps/server/src/game/gm/list.ts` (`gmList`), đăng ký ở `apps/server/src/rooms/base.ts`.
+- Kiểu dùng chung: `packages/shared/src/protocol.ts` (`GmRequest`, `GmReply`, `GmState`, `GmListResult`). Server: apps/server/src/game/sim.ts (đã gỡ W3a) (`onGm`), apps/server/src/game/gm/index.ts (đã gỡ W3a) (`exec`, `state`), apps/server/src/game/gm/list.ts (đã gỡ W3a) (`gmList`), đăng ký ở apps/server/src/rooms/base.ts (đã gỡ W3a).
 - **Yêu cầu (`C.GM`):**
   - `{ r, a: ['level', '20'] }` — chạy lệnh GM (không có `/gm`, tối đa 8 từ × 64 ký tự).
   - `{ r, q: 'state' }` — lấy `GmState` (cấp, level, `practice`, công pháp, nhánh, sao, các công tắc, quái đã gọi).
   - `{ r, q: 'list', k, f?, n? }` — lấy danh sách id có lọc không dấu (`k`: `mon, boss, item, weapon, skin, skill, method, set, art, place, quest, scene, branch, level`; `n ≤ 200`). Lưu ý: danh sách `place` chỉ server biết.
-- **Trả lời (`S.GM`):** `{ r, ok, e?, m, d?, st? }` (`e`: `unknown | usage | bad | fail | rate`, giới hạn giãn 40 ms). Mọi lệnh thành công đều trả dữ liệu có cấu trúc trong `d` (kiểm bằng `apps/server/src/game/gmaudit.test.ts`).
-- Kiểm bảo mật: `SECURITY_ONLY=gm pnpm --filter @dtl/bot-client security` (`apps/bot-client/src/security/gm.ts`).
+- **Trả lời (`S.GM`):** `{ r, ok, e?, m, d?, st? }` (`e`: `unknown | usage | bad | fail | rate`, giới hạn giãn 40 ms). Mọi lệnh thành công đều trả dữ liệu có cấu trúc trong `d` (kiểm bằng apps/server/src/game/gmaudit.test.ts (đã gỡ W3a)).
+- Kiểm bảo mật: `SECURITY_ONLY=gm pnpm --filter @dtl/bot-client security` (apps/bot-client/src/security/gm.ts (đã gỡ W3a)).
 
 ---
 
 ## 3. Công cụ đo ngoài game (`fight:check` & `leash:check`)
 
-- **Đo tinh anh / DPS / pha boss (`apps/server/src/tools/fightCheck.ts`):**
+- **Đo tinh anh / DPS / pha boss (apps/server/src/tools/fightCheck.ts (đã gỡ W3a)):**
   - `pnpm --filter @dtl/server fight:check --elites [--runs 3] [--strict]` — đánh đơn mọi tinh anh × 9 hướng tu (mục tiêu 18–40 s).
   - `pnpm --filter @dtl/server fight:check --dps [giây]` — đo DPS 9 hướng tu trên hình nộm theo cấp so với trung vị.
   - `pnpm --filter @dtl/server fight:check --bossphases [--only-boss <ids>]` — đo thời gian từng pha của toàn bộ 27 boss.
-- **Phép thử quái bỏ đuổi & kẹt vật cản (`apps/server/src/tools/leashCheck.ts`):**
+- **Phép thử quái bỏ đuổi & kẹt vật cản (apps/server/src/tools/leashCheck.ts (đã gỡ W3a)):**
   - `pnpm --filter @dtl/server leash:check [--levels ...] [--per 3] [--practice] [--strict]` — thử kéo chạy, dắt đi, và 8 hướng.
-  - Kết quả 28/11 (sau khi thêm `returnStalled` trong `apps/server/src/game/monsters/tickMonster.ts`): **69 loại quái trên 7 bản đồ chính và 92 loại gọi trong `dien_vo` đều 0 lỗi kẹt**.
+  - Kết quả 28/11 (sau khi thêm `returnStalled` trong apps/server/src/game/monsters/tickMonster.ts (đã gỡ W3a)): **69 loại quái trên 7 bản đồ chính và 92 loại gọi trong `dien_vo` đều 0 lỗi kẹt**.
 
 ---
 
