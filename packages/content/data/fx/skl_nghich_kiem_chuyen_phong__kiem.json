@@ -1,0 +1,42 @@
+{
+  "skill": "skl_nghich_kiem_chuyen_phong__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "nghich_kiem_chuyen_phong",
+      "dur": 1.2
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.6,
+      "rate": 0.8,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.15,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.7,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.15,
+      "from": "start",
+      "type": "shake",
+      "level": 0.24
+    },
+    {
+      "t": 0.15,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 60
+    }
+  ]
+}

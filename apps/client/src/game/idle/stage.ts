@@ -63,6 +63,8 @@ const OPP_ID = 'pvp_opp';
 /** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
 /** Giữ xác sau khi cue chết trễ được xả (giây), để thấy cú ngã sau khi kiếm chạm. */
 const HOLD_DEAD_SEC = 1.0;
+/** Chiêu kéo dài do bộ VFX Kiếm tu vẽ trọn (thay hiện thân/tư thế kiểu cũ). */
+const KIEM_OWNED = new Set(['skl_kiem_dan_ban_menh', 'skl_phan_anh_kiem_anh']);
 const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
@@ -486,6 +488,11 @@ export class IdleStage {
     });
   }
 
+  /** Hiệu ứng kéo dài kiểu cũ (khói mực hiện thân/tư thế); bỏ với chiêu mà bộ VFX Kiếm tu (`?kiemfx`) đã vẽ trọn (Kiếm Đan, Phân Anh...). */
+  private legacyLinger(skill: string | undefined): ReturnType<typeof lingerOf> {
+    return FLAGS.kiemfx && skill && KIEM_OWNED.has(skill) ? undefined : lingerOf(skill);
+  }
+
   /** Cue trễ hiển thị (sát thương/chết của chiêu Kiếm tu để khớp va chạm VFX): còn `left` giây replay. */
   private deferred: { left: number; cue: Cue }[] = [];
   /** Mục tiêu vừa chết (cue trễ vừa xả): giữ xác `left` giây để thấy cú ngã sau khi kiếm chạm. */
@@ -592,7 +599,7 @@ export class IdleStage {
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
           if (c.idx === this.meIdx) this.maybeCutin(c.skill);
-          const lg = lingerOf(c.skill);
+          const lg = this.legacyLinger(c.skill);
           if (lg) this.startLinger(c, lg.kind, lg.sec);
           const p = { x: s.x, z: s.z };
           this.director.onCue(c, () => p, this.run.cfg.ultIds);
@@ -713,7 +720,7 @@ export class IdleStage {
 
   /** Nhịp sát thương của hiện thân/trận (hit mang `skill` của chiêu kéo dài, do người chơi gây): một chớp nhỏ tại mục tiêu. */
   private lingerTick(c: Extract<Cue, { k: 'hit' }>): void {
-    const lg = lingerOf(c.skill);
+    const lg = this.legacyLinger(c.skill);
     const runner = this.eng.skillFx?.runner;
     if (!runner || !lg || lg.kind === 'stance' || !this.isPlayer(c.src) || c.dst === c.src) return;
     const dst = this.player.ent(c.dst);

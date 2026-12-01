@@ -1,0 +1,59 @@
+{
+  "skill": "skl_thuan_di_tram__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "thuan_di_tram",
+      "dur": 1.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.6,
+      "rate": 1.2,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.135,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.9,
+      "rate": 0.8,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.14,
+      "from": "start",
+      "type": "soundAt",
+      "id": "crit",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.135,
+      "from": "start",
+      "type": "impact",
+      "frames": 2,
+      "tint": "cool",
+      "tier": 1
+    },
+    {
+      "t": 0.135,
+      "from": "start",
+      "type": "shake",
+      "level": 0.3
+    },
+    {
+      "t": 0.135,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 80
+    }
+  ]
+}

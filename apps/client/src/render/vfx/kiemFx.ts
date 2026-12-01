@@ -336,8 +336,9 @@ function planeMaterial(): THREE.MeshBasicNodeMaterial {
   const ringM = smoothstep(0.7, 0.82, r).mul(float(1).sub(smoothstep(0.9, 1, r)));
   const orb = exp(r.mul(r).mul(-5));
   const kind = f.y;
-  const shape = mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind));
-  const col = mix(vec3(1, 1, 1), flagCol(f.z), step(0.5, kind).mul(0.8));
+  const shape = mix(mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
+  const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
+  const col = mix(vec3(1, 1, 1), flagCol(f.z), colored.mul(0.9));
   m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.7, 1, abs(p.y)).mul(step(kind, 0.5)).mul(0.5)), HDR);
   m.opacityNode = shape.mul(f.x);
   m.name = 'fx-kiem-plane';
@@ -621,6 +622,34 @@ export class KiemFx {
       return;
     }
   }
+
+  /**
+   * Hiệu ứng kéo dài `dur` giây (Kiếm Đan 10 s, Phân Anh, Ngự Kiếm Trận...): `fn(dt, age, p)` gọi mỗi khung tới hết giờ hoặc tới khi trả `false`.
+   * Tối đa 16 cái cùng lúc; `key` trùng thì thay cái cũ (bật lại chiêu = làm mới, không chồng).
+   */
+  ticker(key: string, dur: number, fn: (dt: number, age: number, p: number) => boolean | void, onEnd?: () => void): void {
+    let t = this.tickers.find((x) => x.key === key);
+    if (t) t.onEnd?.();
+    else t = this.tickers.find((x) => !x.fn);
+    if (!t) return;
+    t.key = key;
+    t.dur = dur;
+    t.age = 0;
+    t.fn = fn;
+    t.onEnd = onEnd ?? null;
+  }
+  /** Dừng một ticker theo khóa (tắt thế trận). */
+  tickerStop(key: string): void {
+    const t = this.tickers.find((x) => x.key === key);
+    if (!t || !t.fn) return;
+    t.fn = null;
+    t.onEnd?.();
+    t.onEnd = null;
+  }
+  tickerActive(key: string): boolean {
+    return this.tickers.some((x) => x.key === key && x.fn);
+  }
+  private tickers: { key: string; dur: number; age: number; fn: ((dt: number, age: number, p: number) => boolean | void) | null; onEnd: (() => void) | null }[] = Array.from({ length: 16 }, () => ({ key: '', dur: 0, age: 0, fn: null, onEnd: null }));
 
   rand(): number {
     return this.rnd();
@@ -926,6 +955,16 @@ export class KiemFx {
         fn();
       }
     }
+    for (const t of this.tickers) {
+      if (!t.fn) continue;
+      t.age += dt;
+      const keep = t.fn(dt, t.age, Math.min(1, t.age / t.dur));
+      if (keep === false || t.age >= t.dur) {
+        t.fn = null;
+        t.onEnd?.();
+        t.onEnd = null;
+      }
+    }
     this.stepSwords(dt);
     this.stepJobs(dt);
     this.stepSpirals(dt);
@@ -1037,6 +1076,7 @@ export class KiemFx {
 
   /** Số khe deco đang dùng (kể từ KF.swords). */
   private decoHi = 0;
+  private decoUsed = new Uint8Array(KF.deco);
 
   private stepJobs(dt: number): void {
     let aHi = 0;
@@ -1325,11 +1365,21 @@ export class KiemFx {
     _m.compose(_p.set(x, y, z), _q.set(qx, qy, qz, qw), _s.setScalar(scale));
     this.swordInst.mesh.setMatrixAt(i, _m);
     SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 0);
+    this.decoUsed[slot] = 1;
     if (slot + 1 > this.decoHi) this.decoHi = slot + 1;
+  }
+  /** Xóa một khe kiếm trang trí. */
+  decoSlotClear(slot: number): void {
+    this.swordInst.mesh.setMatrixAt(KF.swords + slot, ZERO);
+    this.decoUsed[slot] = 0;
+    let hi = 0;
+    for (let i = 0; i < KF.deco; i++) if (this.decoUsed[i]) hi = i + 1;
+    this.decoHi = hi;
   }
   decoClear(): void {
     for (let s = 0; s < this.decoHi; s++) this.swordInst.mesh.setMatrixAt(KF.swords + s, ZERO);
     this.decoHi = 0;
+    this.decoUsed.fill(0);
   }
 
   /** Bỏ mọi hiệu ứng đang chạy (đổi room). */
@@ -1345,6 +1395,10 @@ export class KiemFx {
     for (const j of this.jobs) j.active = false;
     this.followActor.fill(null);
     for (const l of this.later) l.fn = null;
+    for (const t of this.tickers) {
+      t.fn = null;
+      t.onEnd = null;
+    }
     this.slotUsed.array.fill(0);
     this.slotUsed.slash.fill(0);
     this.slotUsed.plane.fill(0);

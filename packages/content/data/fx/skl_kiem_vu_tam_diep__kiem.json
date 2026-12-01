@@ -1,0 +1,72 @@
+{
+  "skill": "skl_kiem_vu_tam_diep__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "kiem_vu_tam_diep",
+      "dur": 1.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.5,
+      "rate": 1.0,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.14,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.5,
+      "rate": 1.1,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.29,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.7,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.32,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.7,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "shake",
+      "level": 0.1
+    },
+    {
+      "t": 0.14,
+      "from": "start",
+      "type": "shake",
+      "level": 0.1
+    },
+    {
+      "t": 0.29,
+      "from": "start",
+      "type": "shake",
+      "level": 0.25
+    },
+    {
+      "t": 0.29,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 60
+    }
+  ]
+}
