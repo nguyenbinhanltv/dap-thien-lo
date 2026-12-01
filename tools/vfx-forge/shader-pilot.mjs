@@ -2,6 +2,9 @@
 // Pilot VFX shader-first (`?fxsh=1`, render/vfx/shaderFx.ts): sinh timeline `<chiêu>__sh` từ timeline Thủy Mặc hiện có.
 // Giữ MỌI sự kiện không phải nét cọ/sprite vẽ tay (âm, hitstop, rung, hạt, lõi ngà `burst`...), bỏ mesh `brush`/`brush_arc`/`sprite tm_*`
 // rồi thêm hình do shader sinh (`sh_arc`, `sh_ring`, `sh_bolt`). Chạy lại an toàn. Dùng: node tools/vfx-forge/shader-pilot.mjs [id...]
+// ĐÃ HOÀN THÀNH (R-10, 01/12): `<id>__sh` đã đổi thành bản chính; script này chuyển sprite → shader từ bản sprite cũ (không còn) nên KHÔNG chạy lại được. Giữ để tra cứu công thức.
+console.error('script đã hoàn thành ở R-10; bản chính đã là bản shader-first. Xem lịch sử git để chạy lại.');
+process.exit(1);
 import fs from 'node:fs';
 
 const isHand = (e) => e.type === 'mesh' && (e.shape === 'brush' || e.shape === 'brush_arc' || (e.shape === 'sprite' && /^tm_/.test(e.sprite ?? '')));

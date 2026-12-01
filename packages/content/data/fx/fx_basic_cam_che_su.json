@@ -80,6 +80,32 @@
       "tone": "accent",
       "grav": 1.5,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_arc",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 1,
+      "tier": 0,
+      "seed": 4000,
+      "t": 0,
+      "dur": 0.4,
+      "at": "target",
+      "offset": [
+        0,
+        1.4,
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        -20
+      ],
+      "scale": 1.8,
+      "billboard": true
     }
   ]
 }

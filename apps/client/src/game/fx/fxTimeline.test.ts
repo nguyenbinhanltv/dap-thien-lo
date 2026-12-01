@@ -13,7 +13,7 @@ describe('FxRunner.scheduleEvents', () => {
     const burst = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'burst')!;
     expect(burst.at).toBeCloseTo(tm.hitAt[0]! + burst.ev.t, 6);
     // Lưỡi liềm bắt đầu trước hitAt.
-    const cres = s.find((x) => x.ev.type === 'mesh' && x.ev.shape === 'brush_arc')!;
+    const cres = s.find((x) => x.ev.type === 'mesh' && (x.ev.shape === 'brush_arc' || x.ev.shape === 'sh_arc'))!;
     expect(cres.at).toBeLessThan(tm.hitAt[0]!);
     // Đã sắp theo thời gian.
     for (let i = 1; i < s.length; i++) expect(s[i]!.at).toBeGreaterThanOrEqual(s[i - 1]!.at);
@@ -25,7 +25,7 @@ describe('FxRunner.scheduleEvents', () => {
     const high = scheduleEvents(evs, hit, 2);
     expect(low.length).toBeLessThan(high.length);
     expect(low.some((x) => x.ev.type === 'decal')).toBe(false);
-    expect(low.some((x) => x.ev.type === 'mesh' && x.ev.shape === 'brush_arc')).toBe(true);
+    expect(low.some((x) => x.ev.type === 'mesh' && (x.ev.shape === 'brush_arc' || x.ev.shape === 'sh_arc'))).toBe(true);
     expect(low.some((x) => x.ev.type === 'hitstop')).toBe(true);
   });
 
@@ -274,8 +274,8 @@ describe('Kiếm Khí Trảm VS-1 (chiêu mẫu phong cách mới)', () => {
     const ev = fxEventsFor(tl, -1);
     const shapes = new Set(ev.flatMap((e) => (e.type === 'mesh' ? [e.shape] : [])));
     // Thủy Mặc (30/11): nhát cung bằng nét cọ `brush_arc` + loang mực `smoke` thay vết chém toon + flipbook.
-    expect(shapes.has('brush_arc')).toBe(true);
-    expect(shapes.has('sprite')).toBe(true);
+    expect(shapes.has('brush_arc') || shapes.has('sh_arc')).toBe(true);
+    expect(shapes.has('sprite') || [...shapes].some((x) => String(x).startsWith('sh_'))).toBe(true);
     expect(shapes.has('spike')).toBe(false);
     const types = new Set(ev.map((e) => e.type));
     for (const t of ['soundAt', 'hitstop', 'shake', 'camera']) expect(types.has(t as 'soundAt'), t).toBe(true);

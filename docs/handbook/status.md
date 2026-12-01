@@ -10,7 +10,7 @@
 | Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng) |
 | Nhân vật | v4 Tripo nam/nữ đã gỡ `?chr=v3` (D6, 01/12) |
 
-VFX shader-first là mặc định từ 01/12 (`?fxsh=0` lùi về sprite; chiêu giữ sprite ghi ở `tools/vfx-forge/fxsh-keep-sprite.json`).
+VFX shader-first là bản chính từ 01/12 (R-10 bỏ `?fxsh=0`, `<id>__sh` đã đổi thành `<id>`; chiêu giữ sprite ghi ở `tools/vfx-forge/fxsh-keep-sprite.json`).
 
 ## Đã có
 

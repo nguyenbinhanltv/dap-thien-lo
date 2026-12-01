@@ -1,8 +1,5 @@
 {
   "skill": "skl_dan_hoa_phong_tran",
-  "replaces": [
-    "danhoa"
-  ],
   "events": [
     {
       "type": "soundAt",
@@ -268,6 +265,58 @@
       "tone": "accent",
       "grav": 1.5,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.75,
+      "tier": 0,
+      "seed": 4000,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        0
+      ],
+      "at": "area",
+      "t": 0.02,
+      "dur": 1.6,
+      "scale": 2.6
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.7,
+      "tier": 0,
+      "seed": 4001,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        0
+      ],
+      "at": "target",
+      "t": 0.04,
+      "dur": 0.9,
+      "scale": 2.5
     }
   ],
   "variants": {
@@ -682,5 +731,8 @@
       }
     ]
   },
-  "palette": "thanh_moc_dan_kinh"
+  "palette": "thanh_moc_dan_kinh",
+  "replaces": [
+    "danhoa"
+  ]
 }

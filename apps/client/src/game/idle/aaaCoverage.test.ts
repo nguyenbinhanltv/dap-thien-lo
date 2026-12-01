@@ -1,5 +1,5 @@
 // Bản VFX "AAA" (MẶC ĐỊNH BẬT từ 01/12, `?fxq=0` lùi): mọi chiêu Pháp Lệnh của game idle phải có timeline `<id>__aaa` đã đăng ký,
-// không thì chiêu đó lặng lẽ rơi về bản `__sh` và lệch nhịp với các chiêu khác. File sinh bằng `node tools/vfx-forge/aaa-pilot.mjs --all` (không sửa tay).
+// không thì chiêu đó lặng lẽ rơi về bản chính và lệch nhịp với các chiêu khác. File sinh bằng `node tools/vfx-forge/aaa-pilot.mjs --all` (không sửa tay).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -47,9 +47,9 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
     for (const id of skills) expect(FX_TIMELINE.has(id + '__aaa'), id).toBe(true);
   });
 
-  it('bản __aaa chỉ THÊM lớp lên bản đang dùng (__sh nếu có, không thì bản gốc): không bỏ sự kiện nào', () => {
+  it('bản __aaa chỉ THÊM lớp lên bản đang dùng (bản chính): không bỏ sự kiện nào', () => {
     for (const id of skills) {
-      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const base = eventsOf(id);
       const aaa = eventsOf(id + '__aaa');
       expect(aaa.length, id).toBeGreaterThan(base.length);
       // có pha tụ lực neo tay (sự kiện trước mốc trúng đặt ở người ra chiêu) và dư âm trên đất
@@ -61,7 +61,7 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
   it('lớp va chạm/dư âm thêm vào nằm đúng nơi chiêu rơi: mục tiêu → vùng → quanh mình (theo bản gốc), tụ lực luôn ở người ra chiêu', () => {
     for (const id of skills) {
       if (PILOT_STRIKE.has(id)) continue;
-      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const base = eventsOf(id);
       const added = eventsOf(id + '__aaa').slice(base.length + (base.some((e) => e.at === 'target') && !base.some((e) => e.type === 'impact') ? 1 : 0));
       const want = base.some((e) => e.at === 'target') ? 'ground' : base.some((e) => e.at === 'area') ? 'area' : aheadStrike(base) ? 'ahead' : 'self';
       // dư âm (vết mực) phải ở điểm neo; không lớp nào sau mốc trúng (t ≥ 0) được đặt ở người ra chiêu khi chiêu rơi nơi khác
@@ -75,7 +75,7 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
     const GROUND = new Set(['crack_radial', 'rune_ring2', 'lotus_bloom', 'shock_cone', 'rock_spire', 'seal_block', 'rift_line', 'blade_stuck']);
     for (const id of skills) {
       if (PILOT.has(id)) continue;
-      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const base = eventsOf(id);
       const added = eventsOf(id + '__aaa').slice(base.length) as (Ev & { offset?: number[] })[];
       for (const e of added) {
         if (e.type !== 'mesh' || !GROUND.has(e.shape ?? '') || (e.t ?? 0) < -0.05) continue;
@@ -92,7 +92,7 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
   it('lớp thêm vào bay tới `ahead` phải đặt move.ahead = 1,2 (bằng khoảng mặc định của điểm xuất phát), không thì mảnh văng phóng ~7 m ra trước', () => {
     let seen = 0;
     for (const id of skills) {
-      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const base = eventsOf(id);
       const added = eventsOf(id + '__aaa').slice(base.length) as (Ev & { move?: { to?: string; ahead?: number } })[];
       for (const e of added) {
         if (e.move?.to !== 'ahead') continue;
@@ -105,7 +105,7 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
 
   it('khựng không vượt trần 80 ms; chiêu theo vùng và chiêu quanh mình không được thêm khung va chạm', () => {
     for (const id of skills) {
-      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const base = eventsOf(id);
       const aaa = eventsOf(id + '__aaa');
       const onTarget = base.some((e) => e.at === 'target');
       if (onTarget) for (const e of aaa) if (e.type === 'hitstop') expect(e.ms, id).toBeLessThanOrEqual(80);

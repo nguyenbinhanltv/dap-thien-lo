@@ -1,4 +1,4 @@
-// Kịch bản chơi thử vòng QA: node tools/qa/play.mjs --out <dir> [--query fxsh=0] [--only a,b]
+// Kịch bản chơi thử vòng QA: node tools/qa/play.mjs --out <dir> [--query fxq=0] [--only a,b]
 import fs from 'node:fs';
 import { chromium, open, shot, gm, buttons, log } from './idleqa.mjs';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };

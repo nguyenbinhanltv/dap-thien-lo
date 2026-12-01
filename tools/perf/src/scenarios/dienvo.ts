@@ -737,7 +737,7 @@ export default {
       const frames2 = () => pg.evaluate(() => new Promise<void>((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))));
       // `--fxperf 1`: ĐO HIỆU NĂNG từng chiêu ở giờ thật (không dừng lớp hình): mỗi chiêu phát N lượt, trong 1,4 s ghi mọi khung — draw call đỉnh và
       // trung bình, thời gian khung trung bình / p95 / lớn nhất (ms, đo CPU+nộp lệnh GPU, KHÔNG có thời gian GPU thuần) — rồi lấy TRUNG VỊ các lượt;
-      // kèm khung nền không hiệu ứng để trừ. Dùng so hai bản (`--fx a,a__sh`).
+      // kèm khung nền không hiệu ứng để trừ. Dùng so hai bản (`--fx a,a__aaa`).
       if (opt('--fxperf', '')) {
         const reps = Math.max(1, num('--repeat', 3));
         const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]!;

@@ -1,5 +1,5 @@
 // QA tự động game idle: chơi thử theo bước, chụp 1280×720 + 390×844, ghi lỗi console/pageerror/requestfailed.
-//   node tools/qa/idleqa.mjs --out <dir> [--base http://localhost:5277] [--query fxsh=0] [--steps a,b]
+//   node tools/qa/idleqa.mjs --out <dir> [--base http://localhost:5277] [--query fxq=0] [--steps a,b]
 // Luôn ?mute=1 + --mute-audio. Cần server IDLE_DEV_GM=1 + AUTH_DEV_BYPASS=1.
 import fs from 'node:fs';
 import path from 'node:path';
