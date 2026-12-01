@@ -6,6 +6,7 @@
 // Quy ước model kiếm (tools/blender/orient_sword.py): mũi hướng +Y, cạnh lưỡi dọc X, pháp tuyến mặt lưỡi dọc Z, cầu chuôi
 // ở Y = 0; extras `dtl.blade` = { len, grip, guard, bladeStart } (mét, theo Y).
 import * as THREE from 'three/webgpu';
+import { positionLocal, vec3 } from 'three/tsl';
 import { JIAN, jianGeometry, jianMaterial } from '../../render/vfx/jian';
 import type { SwordExtras } from './sword';
 
@@ -181,11 +182,13 @@ const K = 0.95 / JIAN.length;
 let proc: SwordTemplate | null = null;
 export function proceduralSwordTemplate(): SwordTemplate {
   if (proc) return proc;
+  // Shader jian đọc vị trí ở hệ gốc (mũi +Z): đưa ngược phép biến đổi hình học (dời đốc, xoay -90° quanh X, thu K) về hệ đó.
+  const local = vec3(positionLocal.x.div(K), positionLocal.z.negate().div(K), positionLocal.y.div(K).add(JIAN.pommelZ));
   const g = jianGeometry();
   g.translate(0, 0, -JIAN.pommelZ);
   g.rotateX(-Math.PI / 2);
   g.scale(K, K, K);
-  const mesh = new THREE.Mesh(g, jianMaterial());
+  const mesh = new THREE.Mesh(g, jianMaterial({ local }));
   mesh.name = 'jian-hand';
   mesh.frustumCulled = false;
   const info: BladeInfo = {
