@@ -31,6 +31,17 @@ export class DvCamera {
     }
   }
 
+  /** Chuyển sang camera tự do, nhìn cận vào điểm `p` (mét thế giới; độ cao điểm nhìn tính ngang ngực). */
+  focus(p: { x: number; z: number }, dist = 5): void {
+    this.set('free');
+    const f = this.free!;
+    f.pose.tx = p.x;
+    f.pose.tz = p.z;
+    f.pose.ty = 1;
+    f.pose.dist = dist;
+    f.pose.pitch = 0.3;
+  }
+
   /** Về tư thế hiện tại của Director (chế độ tự do) hoặc về mặc định của Cài đặt. */
   reset(): void {
     if (this.mode === 'free') this.free = new FreeCam(this.stage.director.pose);

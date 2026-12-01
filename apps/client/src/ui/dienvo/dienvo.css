@@ -24,6 +24,7 @@
 .dv-field select, .dv-field input[type='number'] { background: var(--u-tm-paper-lo); color: var(--u-tm-ink); border: 1px solid var(--u-tm-paper-line); padding: 2px 4px; font: inherit; min-width: 0; }
 .dv-err { margin: 4px 0 0; color: var(--u-tm-bad); font-size: 12px; }
 .dv-body { max-height: calc(100vh - 90px); overflow-y: auto; }
+.dv-wide { width: 100%; box-sizing: border-box; margin: 3px 0; background: var(--u-tm-paper-lo); color: var(--u-tm-ink); border: 1px solid var(--u-tm-paper-line); font: inherit; }
 .dv-meters { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--u-tm-gold); }
 .dv-m { display: grid; text-align: center; padding: 3px 0; }
 .dv-m b { font-variant-numeric: tabular-nums; }

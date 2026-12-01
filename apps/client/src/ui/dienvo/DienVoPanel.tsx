@@ -5,6 +5,7 @@ import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
+import { AnimGroup } from './AnimGroup';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -105,6 +106,10 @@ function TimeGroup({ tr }: { tr: Transport }) {
 /** Nhóm Camera: Toàn cảnh / Đạo diễn (Director của game) / Tự do (chuột: kéo trái xoay, kéo phải dịch, lăn zoom). */
 function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
   const [mode, setMode] = useState<DvCamMode | null>(ctx.cam.mode);
+  useEffect(() => {
+    const id = window.setInterval(() => setMode(ctx.cam.mode), 300);
+    return () => window.clearInterval(id);
+  }, [ctx]);
   const pick = (m: DvCamMode): void => {
     ctx.cam.set(m);
     setMode(m);
@@ -148,6 +153,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           <SceneGroup scene={ctx.scene} />
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
+          <AnimGroup bench={ctx.anim} cam={ctx.cam} />
         </div>
       )}
       <MeterStrip ctx={ctx} />

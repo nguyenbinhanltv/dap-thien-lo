@@ -1253,5 +1253,18 @@
   "dienvo.mech.heal": "Hồi máu",
   "dienvo.mech.summon": "Triệu tập",
   "dienvo.mech.buff_purge": "Xóa buff",
-  "dienvo.mech.enrage_dmg": "Cuồng nộ"
+  "dienvo.mech.enrage_dmg": "Cuồng nộ",
+  "dienvo.anim.title": "Animation",
+  "dienvo.anim.me": "Nhân vật",
+  "dienvo.anim.foe": "Quái/Boss",
+  "dienvo.anim.refresh": "Làm mới",
+  "dienvo.anim.filter": "Lọc clip (kt_, idle, attack…)",
+  "dienvo.anim.empty": "Chưa có model có xương để soi (đợi nạp, hoặc chưa có quái trên sân).",
+  "dienvo.anim.play": "Diễn",
+  "dienvo.anim.loop": "Giữ + lặp",
+  "dienvo.anim.release": "Thả",
+  "dienvo.anim.none": "Model không có clip này.",
+  "dienvo.anim.animx_on": "Bộ clip mới (kt_*)",
+  "dienvo.anim.animx_off": "Clip cũ (?animx=0)",
+  "dienvo.anim.focus": "Cận cảnh"
 }
