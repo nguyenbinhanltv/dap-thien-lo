@@ -3,7 +3,6 @@
 // Server quyết định kích hoạt (tính từ trang bị thật); client chỉ dùng cùng hàm này để hiển thị x/4 và dòng sáng.
 
 import type { AffixStat } from './itemtypes';
-import { EQUIP_SLOTS, type EquipSlot } from './types';
 
 /** Hiệu ứng combat của bậc cao: server đọc cờ này trong `executeSkill`/`hitMonster`/`damagePlayer`. */
 export type SetFxId =
@@ -47,7 +46,7 @@ export interface SetTier {
 export interface SetLook {
   hex: string;
   trim: string;
-  /** Màu ánh kiếm khi mặc món vũ khí của bộ hoặc đủ bộ. */
+  /** Màu huy hiệu chính của bộ. */
   blade: string;
 }
 
@@ -56,14 +55,11 @@ export interface SetDef {
   /** id các món của bộ (mỗi món một ô). */
   pieces: string[];
   tiers: SetTier[];
-  /** Phối màu đạo bào/vũ khí khi mặc từ `LOOK_MIN` món. */
+  /** Màu nhận diện bộ (huy hiệu bộ ở túi/tooltip); không đổi hình nhân vật. */
   look: SetLook;
   /** Nguồn: chế tạo ở Thiết lão hay rơi từ ai (chỉ để hiển thị tooltip, server đọc từ loot.json/forge.json). */
   src: 'forge' | 'drop';
 }
-
-/** Từ số món này trở lên nhân vật đổi màu áo theo bộ (nhìn là biết bộ nào). */
-export const SET_LOOK_MIN = 2;
 
 export interface SetStatus {
   set: SetDef;
@@ -139,13 +135,6 @@ export function setStatuses(sets: readonly SetDef[], wornIds: readonly string[])
     if (n > 0) out.push({ set, n, active: set.tiers.filter((t) => t.n <= n) });
   }
   return out;
-}
-
-/** Bộ đang quyết định màu áo: bộ có nhiều món nhất (từ `SET_LOOK_MIN`), hòa thì bộ khai báo trước. */
-export function lookSet(statuses: readonly SetStatus[]): SetDef | null {
-  let best: SetStatus | null = null;
-  for (const s of statuses) if (s.n >= SET_LOOK_MIN && (!best || s.n > best.n)) best = s;
-  return best ? best.set : null;
 }
 
 export function setFxOf(statuses: readonly SetStatus[]): SetFx {
@@ -229,39 +218,3 @@ export interface ForgeRecipe {
   alsoAt?: string[];
 }
 
-// ---------- phụ kiện hình dáng (hiển thị) ----------
-
-/** Thứ tự ô trong mã phụ kiện (mỗi ô một ký tự), khớp `EQUIP_SLOTS`. */
-const ACC_SLOTS: readonly EquipSlot[] = EQUIP_SLOTS;
-
-/**
- * Mã phụ kiện của người chơi cho client dựng hình: mỗi ô trang bị một ký tự, '0' = không phải đồ bộ, '1'.. = thứ tự
- * (từ 1) của bộ trong bảng `sets`. Trả '' nếu không mặc món bộ nào (đa số người chơi), để schema không tốn byte.
- * Không phụ thuộc số món, nên một món lẻ cũng hiện phụ kiện của nó.
- */
-/** Số bộ tối đa mã hóa được trong `accessoryCode` (mỗi ký tự = mã ASCII 48 + thứ tự bộ; E3-F vượt mốc 9 chữ số cũ). */
-export const ACC_MAX_SETS = 40;
-
-export function accessoryCode(sets: readonly SetDef[], equip: Partial<Record<EquipSlot, { id: string } | undefined>>): string {
-  let any = false;
-  let out = '';
-  for (const slot of ACC_SLOTS) {
-    const id = equip[slot]?.id;
-    const i = id ? sets.findIndex((s) => s.pieces.includes(id)) : -1;
-    if (i >= 0 && i < ACC_MAX_SETS) any = true;
-    out += i >= 0 && i < ACC_MAX_SETS ? String.fromCharCode(48 + i + 1) : '0';
-  }
-  return any ? out : '';
-}
-
-/** Giải mã `accessoryCode`: id bộ theo ô (ô không có phụ kiện thì vắng mặt). Mã lạ bị bỏ qua từng ký tự. */
-export function parseAccessoryCode(sets: readonly SetDef[], code: string): Partial<Record<EquipSlot, string>> {
-  const out: Partial<Record<EquipSlot, string>> = {};
-  for (let i = 0; i < ACC_SLOTS.length && i < code.length; i++) {
-    const n = code.charCodeAt(i) - 48;
-    const slot = ACC_SLOTS[i];
-    const set = sets[n - 1];
-    if (slot && set && n >= 1 && n <= sets.length) out[slot] = set.id;
-  }
-  return out;
-}

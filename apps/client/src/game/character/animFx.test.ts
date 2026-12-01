@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   accelLean,
   bobOf,
-  CUTIN_SETS,
   cutinArt,
   EXAG_GAIN,
   exagBlend,
@@ -163,17 +162,17 @@ describe('Thân Pháp T2: xung bắt đầu/dừng/pivot', () => {
   });
 });
 
-describe('cut-in theo bộ (TP-3)', () => {
-  it('chỉ bộ có tranh mới có tên tranh, giới m/f', () => {
-    expect(cutinArt('tinh_khuyet', 'f')).toBe('tinh_khuyet_f');
-    expect(cutinArt('tinh_khuyet', 'm')).toBe('tinh_khuyet_m');
-    expect(cutinArt('bo_chua_ve', 'f')).toBeNull();
+describe('cut-in (TP-3)', () => {
+  it('một tranh mỗi giới', () => {
+    expect(cutinArt('f')).toBe('de_tu_f');
+    expect(cutinArt('m')).toBe('de_tu_m');
+    expect(cutinArt('lt')).toBe('de_tu_m');
   });
-  it('mọi bộ trong CUTIN_SETS có đủ tranh nam + nữ trong sổ khóa asset', () => {
+  it('tranh nam + nữ có trong sổ khóa asset', () => {
     const lock = JSON.parse(
       readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../assets/asset-lock.json'), 'utf8'),
     ) as { files?: Record<string, unknown> } | Record<string, unknown>;
     const files = ((lock as { files?: Record<string, unknown> }).files ?? lock) as Record<string, unknown>;
-    for (const k of CUTIN_SETS) for (const g of ['m', 'f']) expect(Object.keys(files)).toContain(`assets/cutin/${k}_${g}.webp`);
+    for (const g of ['m', 'f']) expect(Object.keys(files)).toContain(`assets/cutin/de_tu_${g}.webp`);
   });
 });

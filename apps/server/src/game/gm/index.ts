@@ -7,7 +7,6 @@ import {
   CHARGE_MAX,
   parseAppearance,
   EQUIP_SLOTS,
-  wearableBy,
   MAX_ENHANCE,
   MAX_SKILL_LEVEL,
   METHOD_UNLOCK_LEVEL,
@@ -60,13 +59,10 @@ import {
   findIds,
   GM_GROUPS,
   GM_MAX_TIER,
-  hasOutfitAsset,
   helpLine,
   isGmBranch,
-  outfitRows,
   parsePlus,
   planKit,
-  skinIds,
   weaponIds,
   type GmBranch,
 } from './tools';
@@ -427,11 +423,10 @@ export class GmSystem {
   }
 
   gender(p: PlayerEnt, g: 'm' | 'f'): void {
-    const ap = parseAppearance(APPEARANCE, { g, dye: p.char.appearance.dye, hair: p.char.appearance.hair });
+    const ap = parseAppearance(APPEARANCE, { g });
     if (!ap) return;
     p.char.setAppearance(ap);
     p.s.g = ap.g;
-    p.s.dye = ap.dye;
   }
 
   /** Lệnh GM, chỉ dành cho tài khoản dev khi AUTH_DEV_BYPASS bật. */
@@ -680,15 +675,6 @@ export class GmSystem {
         return done('method = ' + a[1] + ' cấp chiêu ' + lv, { method: a[1], skillLevel: lv });
       }
 
-      case 'dye': {
-        // Thử đổi màu áo lúc đang chơi (người khác thấy qua schema); vẫn kiểm như lúc tạo nhân vật.
-        const ap = parseAppearance(APPEARANCE, { g: c.appearance.g, dye: a[1], hair: c.appearance.hair });
-        if (!ap) return usage('dye ' + APPEARANCE.dyes.map((d) => d.id).join(' | '));
-        c.setAppearance(ap);
-        p.s.g = ap.g;
-        p.s.dye = ap.dye;
-        return done('dye = ' + ap.dye, { dye: ap.dye });
-      }
       case 'die': {
         const god = p.god;
         p.god = false;
@@ -927,23 +913,6 @@ export class GmSystem {
           `preset ${br} cấp ${lv}: ${methodName(c.meta.method!)}, ${tier > 0 ? 'đồ bậc ' + tier : 'đồ nhiệm vụ'} (${pieces.length} món, phẩm ${q}), chiêu cấp ${sl}, nhánh ${JSON.stringify(picksOf(c) ?? {})}`,
         );
       }
-      case 'outfit': {
-        // /gm outfit <id bộ|list|off> [m|f]: mặc bộ để xem trang phục (hình áo theo bộ đang mặc).
-        if (!a[1] || a[1] === 'list') {
-          say(t('gm.msg.outfit_head'));
-          const rows = outfitRows();
-          for (const r of rows) say(`${r.id} — ${t('set.' + r.id + '.name')} · ${r.wearable ? t('gm.msg.outfit_ok') : t('gm.msg.outfit_asset')}`);
-          return this.data({ outfits: rows.map((r) => ({ id: r.id, name: t('set.' + r.id + '.name'), wearable: !!r.wearable })) });
-        }
-        if (a[1] === 'off') return this.run(p, ['set', 'off']);
-        const st = SET.get(a[1]);
-        if (!st || !st.pieces.length)
-          return fail(t(st || hasOutfitAsset(a[1]) ? 'gm.msg.outfit_asset_only' : 'gm.msg.outfit_none', { id: a[1] }));
-        if (a[2] === 'm' || a[2] === 'f') this.gender(p, a[2]);
-        return this.wearSet(p, st, st.pieces.length)
-          ? done(t('gm.msg.outfit', { id: st.id, name: t('set.' + st.id + '.name'), n: st.pieces.length }), { id: st.id, pieces: st.pieces.length })
-          : fail(t('gm.msg.bag_full'));
-      }
       case 'weapon': {
         // /gm weapon <id|list> [+N]: lấy và cầm kiếm (phẩm cao nhất), +10 = dạng cuối, vỏ lưng.
         const ids = weaponIds();
@@ -961,39 +930,6 @@ export class GmSystem {
         return this.equipPieces(p, [{ slot: 'weapon', id: a[1] }], plus)
           ? done(t('gm.msg.weapon', { name: itemName(a[1]), plus }), { id: a[1], plus })
           : fail(t('gm.msg.bag_full'));
-      }
-      case 'skin': {
-        // /gm skin <id|list|off>: lấy (nếu chưa có) và mặc skin vào ô ngoại hình; off = tháo về túi. Skin không có chỉ số.
-        const ids = skinIds();
-        if (!a[1] || a[1] === 'list') {
-          say(t('gm.msg.skin_head'));
-          for (const id of ids) say(`${id} — ${itemName(id)}`);
-          return this.data({ skins: ids.map((id) => ({ id, name: itemName(id) })), worn: c.equip.skin?.id ?? null });
-        }
-        if (a[1] === 'off') {
-          const ok = c.tx('gm:skin', null, (d) => {
-            const i = d.inv.findIndex((x) => !x);
-            if (!d.equip.skin || i < 0) return false;
-            d.inv[i] = { ...d.equip.skin };
-            delete d.equip.skin;
-            return true;
-          });
-          return ok ? done(t('gm.msg.skin_off'), { skin: null }) : fail(t('gm.msg.skin_none'));
-        }
-        const id = a[1];
-        if (!ids.includes(id)) return fail(t('gm.msg.no_skin', { id }));
-        if (!wearableBy(ITEM.get(id), c.appearance.g)) return fail(t('sys.equip_gender'));
-        if (c.equip.skin?.id === id) return done(t('gm.msg.skin', { name: itemName(id) }), { skin: id });
-        const ok = c.tx('gm:skin', null, (d) => {
-          // Chưa có trong túi thì thêm một cái (ghi sổ cái), rồi đổi chỗ với skin đang mặc.
-          if (!d.inv.some((x) => x?.id === id) && !d.add(id, 1)) return false;
-          const i = d.inv.findIndex((x) => x?.id === id);
-          const prev = d.equip.skin;
-          d.equip.skin = { id, n: 1 };
-          d.inv[i] = prev ? { ...prev } : null;
-          return true;
-        });
-        return ok ? done(t('gm.msg.skin', { name: itemName(id) }), { skin: id }) : fail(t('gm.msg.bag_full'));
       }
       case 'find': {
         // /gm find <từ khóa>: tìm id vật phẩm/chiêu/bộ/quái/công pháp theo tên hoặc id (bỏ dấu cũng được).

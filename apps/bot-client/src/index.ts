@@ -12,8 +12,7 @@
 // Không có --url thì dùng SERVER_URL hoặc PORT (xem target.ts).
 
 import { Client, type Room } from 'colyseus.js';
-import { at, C, hashName, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, ROOM_SANDBOX, S, STEP, type TransferMsg } from '@dtl/shared';
-import { APPEARANCE } from '@dtl/content';
+import { C, IN_FLY, type InitMsg, MS_DEAD, PF_DEAD, ROOM_SANDBOX, S, STEP, type TransferMsg } from '@dtl/shared';
 import { defaultServerWs } from './target';
 import { runIdleBots } from './idle';
 
@@ -40,9 +39,6 @@ const SETS = arg('set', process.env.BOT_SET ?? '')
   .filter(Boolean);
 // --genders m,f: giới tính lúc tạo nhân vật, chia đều theo thứ tự bot (mặc định toàn nam như trước).
 const GENDERS = arg('genders', 'm').split(',').filter(Boolean);
-// --wardrobe: bot nhận một đạo bào rồi đổi dáng/nhuộm trong Tủ ngoại trang định kỳ (đo đường StateView với `dye3`, 0 dòng refId).
-const WARDROBE = process.argv.includes('--wardrobe');
-const WARDROBE_DYES = ['attire_sect', 'attire_ivory', 'wood_roof', 'wood_cinnabar', 'attire_rogue', 'attire_ink'];
 const COUNT = Number(arg('count', '10'));
 const DURATION = Number(arg('duration', '60'));
 const URL = arg('url', defaultServerWs());
@@ -122,9 +118,7 @@ class Bot {
 
   private async join(roomName: string, options?: Record<string, string>): Promise<void> {
     const client = new Client(URL);
-    // Màu áo khác nhau theo tên (chỉ có tác dụng lúc tạo nhân vật) để cảnh test tải giống người thật.
-    const dye = at(APPEARANCE.dyes, hashName(this.name) % APPEARANCE.dyes.length, 'dyes').id;
-    const room = await client.joinOrCreate(roomName, { ...options, dev: this.name, ap: { g: GENDERS[this.index % GENDERS.length] ?? 'm', dye } });
+    const room = await client.joinOrCreate(roomName, { ...options, dev: this.name, ap: { g: GENDERS[this.index % GENDERS.length] ?? 'm' } });
     this.room = room;
     this.sid = '';
     room.onMessage(S.INIT, (m: InitMsg) => {
@@ -197,21 +191,6 @@ class Bot {
     if (set) {
       setTimeout(() => this.chat(`/gm set ${set}`), at);
       at += 1000;
-    }
-    if (WARDROBE) {
-      setTimeout(() => this.chat('/gm give itm_bo_y 1'), at);
-      at += 1000;
-      let n = 0;
-      setInterval(() => {
-        if (!this.sid) return;
-        n++;
-        const r = `bw${this.name}${n}${Date.now() % 100000}`;
-        if (n % 3 === 0) this.room.send(C.LOOK_SET, { slot: 'robe', id: n % 2 ? 'itm_bo_y' : null, r });
-        else {
-          const d = (i: number) => WARDROBE_DYES[(n + i) % WARDROBE_DYES.length]!;
-          this.room.send(C.LOOK_DYE, { dye: [d(0), d(1), d(2)], r });
-        }
-      }, 1500).unref();
     }
     if (BOSS && roomName === ROOM_SANDBOX && this.name === PREFIX + '1' && !this.bossTimer) {
       this.bossTimer = setInterval(() => {

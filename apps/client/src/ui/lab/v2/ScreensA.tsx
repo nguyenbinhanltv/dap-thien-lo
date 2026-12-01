@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ITEMS, MONSTERS, SETS, OUTFITS, SKILL, itemName, itemTier, monsterName, skillName, t } from '@dtl/content';
-import { Game } from '../../../game/engine';
+import { ITEMS, MONSTERS, SETS, SKILL, itemName, itemTier, monsterName, skillName, t } from '@dtl/content';
 import { gmStateNow, gmStateSub } from '../../../game/debug/gmRpc';
 import { Badge } from '../../u2';
 import { Segmented } from '../../u2/win';
-import { CharPreview3D } from '../../CharPreview3D';
 import { GmBtn } from '../GmBtn';
 import { labPalette } from '../LabPalette';
 import { palEntries, palSearch, type PalEntry } from '../palette';
@@ -68,33 +66,32 @@ export function Hub() {
   );
 }
 
-type SetMode = 'skill' | 'outfit' | 'weapon';
+type SetMode = 'skill' | 'gear' | 'weapon';
 const WEAPONS = ITEMS.filter((i) => i.kind === 'weapon')
   .sort((a, b) => itemTier(a.id) - itemTier(b.id) || (a.reqLevel ?? 1) - (b.reqLevel ?? 1))
   .map((i) => ({ id: i.id, label: itemName(i.id), tier: itemTier(i.id) }));
 const SKILLS = [...SKILL.values()].map((s) => ({ id: s.id, label: skillName(s.id), kind: s.kind as string, unlock: s.unlock }));
-const OUTFIT_IDS = [...new Set([...SETS.map((s) => s.id), ...Object.keys(OUTFITS)])].map((id) => ({ id, label: t('set.' + id + '.name') }));
+const GEAR_SETS = SETS.map((s) => ({ id: s.id, label: t('set.' + s.id + '.name') }));
 const SHOWN = 36;
 
-/** S2 · Bộ chuyển Asset/Skill: lưới thẻ có tìm không dấu, lọc theo loại, xem trước 3D khi chọn trang phục. */
+/** S2 · Bộ chuyển Asset/Skill: lưới thẻ có tìm không dấu, lọc theo loại. */
 export function SetPicker() {
   const [mode, setMode] = useState<SetMode>('skill');
   const [q, setQ] = useState('');
   const [kind, setKind] = useState('');
   const [sel, setSel] = useState('');
-  const [gender, setGender] = useState<'m' | 'f'>('m');
   const kinds = useMemo(() => [...new Set(SKILLS.map((s) => s.kind))].sort(), []);
   const all: { id: string; label: string; tag?: string; sub?: string }[] =
     mode === 'skill'
       ? SKILLS.filter((s) => !kind || s.kind === kind).map((s) => ({ id: s.id, label: s.label, tag: s.kind, sub: 'NK ' + s.unlock }))
-      : mode === 'outfit'
-        ? OUTFIT_IDS
+      : mode === 'gear'
+        ? GEAR_SETS
         : WEAPONS.map((w) => ({ id: w.id, label: w.label, sub: 'T' + w.tier }));
   const list = matchAll(all, q, (x) => `${x.id} ${x.label}`);
   const cur = list.some((x) => x.id === sel) ? sel : (list[0]?.id ?? '');
   const apply = () => {
     if (!cur) return;
-    void labGm(mode === 'skill' ? `learn ${cur} 5` : mode === 'outfit' ? `outfit ${cur} ${gender}` : `weapon ${cur}`);
+    void labGm(mode === 'skill' ? `learn ${cur} 5` : mode === 'gear' ? `set ${cur}` : `weapon ${cur}`);
   };
   return (
     <>
@@ -108,7 +105,7 @@ export function SetPicker() {
         }}
         options={[
           { value: 'skill', label: L('set.skill') },
-          { value: 'outfit', label: L('set.outfit') },
+          { value: 'gear', label: L('set.gear') },
           { value: 'weapon', label: L('set.weapon') },
         ]}
       />
@@ -140,33 +137,12 @@ export function SetPicker() {
           ))}
           {list.length > SHOWN && <li className="lab2-more">{L('more', { n: list.length - SHOWN })}</li>}
         </ul>
-        {mode === 'outfit' && Game.current && (
-          <div className="lab2-preview" data-testid="lab2-set-preview">
-            <CharPreview3D
-              testId="lab2-char-preview"
-              look={() => ({ ...Game.current!.ents.localLookNow(), set: cur || undefined, g: gender })}
-              deps={[cur, gender]}
-            />
-            <p>{L('set.rotate')}</p>
-          </div>
-        )}
       </div>
       <div className="lab2-row-btns">
-        {mode === 'outfit' && (
-          <Segmented
-            label={t('ui.gm.gender')}
-            value={gender}
-            onChange={setGender}
-            options={[
-              { value: 'm', label: t('ui.gm.gender.m') },
-              { value: 'f', label: t('ui.gm.gender.f') },
-            ]}
-          />
-        )}
         <Act primary disabled={!cur} onClick={apply}>
           {L('set.apply')}
         </Act>
-        {mode === 'outfit' && <GmBtn cmd="outfit off">{t('ui.gm.outfit_off')}</GmBtn>}
+        {mode === 'gear' && <GmBtn cmd="set off">{t('ui.gm.set_off')}</GmBtn>}
       </div>
     </>
   );

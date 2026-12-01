@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import type { FxCaster } from '../fx/fxTimeline';
-import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, cutinSetKeyOf } from '../character/animFx';
+import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt } from '../character/animFx';
 import { flyTimeline } from '../fx/flyTimeline';
 import { PATH_TP, tpPathOf } from '../character/pathTp';
 import * as THREE from 'three/webgpu';
@@ -228,11 +228,11 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     if (!(replacedFx(m.t) && typeof pSrc?.model.performClock === 'function')) playMethodFx(mctx);
     // Chiêu tối thượng của mình: thẻ ngắn 0,6 giây (viền sáng, tên chiêu), không khóa input.
     const ult = src === eng.sid ? METHOD_SKILLS.find((s) => s.fx === m.t && s.ult) : undefined;
-    // Thân Pháp T7/TP-3 (cờ ?thanphap): chiêu cuối của người mặc bộ có tranh cut-in (theo bộ đang mặc) thì khựng trình diễn 0,5 s (chỉ hình, không đụng server/input) và hiện cut-in.
+    // Thân Pháp T7/TP-3 (cờ ?thanphap): chiêu cuối có tranh cut-in thì khựng trình diễn 0,5 s (chỉ hình, không đụng server/input) và hiện cut-in.
     const mine = eng.ents.players.get(eng.sid);
     const cutin =
       ult && ANIM_FX.cutin && PATH_TP[tpPathOf(mine?.mt) ?? '']?.cutin
-        ? cutinArt(cutinSetKeyOf(mine?.look.set), mine?.look.g ?? 'm')
+        ? cutinArt(mine?.look.g ?? 'm')
         : null;
     if (cutin && eng.shake.enabled) eng.fxSlow = { scale: 0.04, until: performance.now() + CUTIN_FREEZE_MS };
     if (ult)

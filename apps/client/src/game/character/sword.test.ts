@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it, vi } from 'vitest';
-import { APPEARANCE, SKILLS } from '@dtl/content';
+import { SKILLS } from '@dtl/content';
 import { POSE_SWORD_SWAP } from '@dtl/shared';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, SHEATHE_AFTER, SkinnedPlayer } from './playerSkins';
@@ -26,7 +26,7 @@ const anim = (o: Partial<AnimState> = {}): AnimState => ({
   airborne: false,
   ...o,
 });
-const MALE = { g: 'm', dye: APPEARANCE.defaultDye };
+const MALE = { g: 'm' };
 const DT = 1 / 60;
 
 function cache() {

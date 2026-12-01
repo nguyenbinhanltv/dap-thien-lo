@@ -1,19 +1,16 @@
 // Q1: reset tiến trình sang idle auto-battler. CHỈ chạy khi người dùng đồng ý, bằng `pnpm idle:reset` (tools/idleReset.ts), KHÔNG chạy trong migration.
-// Giữ: accounts, invites, tên, ngoại hình (`appearance`, `look`, `root`), Tủ ngoại trang (`wardrobe`), `practice_snap`, toàn bộ lịch sử ledger.
+// Giữ: accounts, invites, tên, ngoại hình (`appearance`, `root`), `practice_snap`, toàn bộ lịch sử ledger.
 // Xóa: cấp/Tu Vi/tiền/túi/trang bị/nhiệm vụ/vị trí/meta/nhánh công pháp, và mọi bảng idle (làm lại từ đầu).
 // Sổ cái vẫn khớp: mỗi nhân vật được ghi dòng bù trừ (gold, item) trước khi xóa, rồi dòng cấp gói "Đạo Hữu Cũ" (có khóa idempotency).
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { WEAR_SLOTS } from '@dtl/shared';
-import { ITEM } from '@dtl/content';
+import { EQUIP_SLOTS } from '@dtl/shared';
 import { IDLE_ORES } from '@dtl/content/idle';
 import { applyIdleDelta, idleKey, type IdleDelta } from './store';
 import { IDLE_REALM_START } from './offline';
 
 export const RESET_META_KEY = 'idle_reset_v1';
-/** Ngoại trang riêng của gói "Đạo Hữu Cũ" (mẫu nội dung do bên content thêm; chưa có thì bỏ qua và báo trong kết quả). */
-export const OLD_FRIEND_OUTFIT_ID = 'itm_dao_huu_cu';
 
 /** Quy đổi gói "Đạo Hữu Cũ" từ cấp cũ — số khởi điểm, trần thấp (chờ người dùng duyệt). */
 export interface OldFriendRates {
@@ -69,8 +66,6 @@ export interface ResetOptions {
   force?: boolean;
   /** Chạy thử: thực hiện đủ rồi hoàn tác, chỉ trả thống kê. */
   dryRun?: boolean;
-  /** Id mẫu ngoại trang "Đạo Hữu Cũ". */
-  outfitId?: string;
 }
 
 export interface ResetSummary {
@@ -80,8 +75,6 @@ export interface ResetSummary {
   itemsRemoved: number;
   goldGranted: number;
   oresGranted: number;
-  outfitGranted: boolean;
-  outfitMissing: boolean;
 }
 
 class Rollback extends Error {}
@@ -90,9 +83,7 @@ class Rollback extends Error {}
 export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions = {}): ResetSummary {
   const now = opts.now ?? Date.now();
   const rates = opts.rates ?? DEFAULT_RATES;
-  const outfitId = opts.outfitId ?? OLD_FRIEND_OUTFIT_ID;
-  const outfitOk = ITEM.get(outfitId) !== undefined;
-  const sum: ResetSummary = { dryRun: !!opts.dryRun, characters: 0, goldRemoved: 0, itemsRemoved: 0, goldGranted: 0, oresGranted: 0, outfitGranted: false, outfitMissing: !outfitOk };
+  const sum: ResetSummary = { dryRun: !!opts.dryRun, characters: 0, goldRemoved: 0, itemsRemoved: 0, goldGranted: 0, oresGranted: 0 };
 
   const run = sqlite.transaction((): void => {
     if (!opts.force && sqlite.prepare('SELECT 1 FROM idle_meta WHERE key = ?').get(RESET_META_KEY)) throw new Error('đã reset trước đó (idle_meta), dùng force nếu thật sự muốn chạy lại');
@@ -117,7 +108,7 @@ export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions 
       } catch {
         // ledger:check cũng coi equip hỏng là lỗi; ở đây chỉ bỏ qua phần trang bị.
       }
-      for (const slot of WEAR_SLOTS) {
+      for (const slot of EQUIP_SLOTS) {
         const id = eq?.[slot]?.id;
         if (typeof id === 'string') have.set(id, (have.get(id) ?? 0) + 1);
       }
@@ -152,10 +143,6 @@ export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions 
       if (!res.ok) throw new Error(`cấp gói Đạo Hữu Cũ thất bại cho nhân vật ${c.id}: ${res.reason} ${res.detail ?? ''}`);
       sum.goldGranted += pack.gold;
       for (const n of Object.values(pack.mats)) sum.oresGranted += n;
-      if (outfitOk) {
-        sqlite.prepare('INSERT OR IGNORE INTO wardrobe (char_id, item_id, at) VALUES (?, ?, ?)').run(c.id, outfitId, now);
-        sum.outfitGranted = true;
-      }
     }
     sqlite.prepare('INSERT OR REPLACE INTO idle_meta (key, value) VALUES (?, ?)').run(RESET_META_KEY, JSON.stringify({ ts: now, characters: sum.characters }));
     if (opts.dryRun) throw new Rollback();

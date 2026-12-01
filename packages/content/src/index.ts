@@ -107,7 +107,6 @@ import equipQualitiesJson from '../data/equipment/qualities.json';
 import equipTemplatesJson from '../data/equipment/templates.json';
 import equipAffixesJson from '../data/equipment/affixes.json';
 import equipSetsJson from '../data/equipment/sets.json';
-import outfitsJson from '../data/equipment/outfits.json';
 import equipSetItemsJson from '../data/equipment/setItems.json';
 import forgeJson from '../data/equipment/forge.json';
 
@@ -248,9 +247,8 @@ export const ROOT = index(ORIGINS);
 export const ORIGIN = ROOT;
 export const ARTIFACT = index(ARTIFACTS);
 
-/** Ngoại hình người chơi: giới tính, màu áo (quyết định 6.4b). */
+/** Ngoại hình người chơi: chỉ giới tính. */
 export const APPEARANCE = appearanceJson as AppearanceData;
-export const DYE = index(APPEARANCE.dyes);
 
 /** Bảng trang bị 8 ô: ô, phẩm, dòng phụ (truyền vào các hàm roll/tính chỉ số của `@dtl/shared`). */
 export const ITEM_SYS: ItemSysData = {
@@ -265,8 +263,6 @@ export const SETS = equipSetsJson as unknown as SetDef[];
 export const SET = index(SETS);
 
 /** Hành trình theo chương (U2-4): màn "Bản đồ chương". */
-/** Bộ trang bị có trang phục riêng: id bộ → tên trang phục. Từ N-7 hình là model v3 nguyên khối (`V3_OWN_SETS` ở client); áo mô-đun `<mảnh>_nam|nu` đã gỡ. */
-export const OUTFITS = Object.fromEntries(Object.entries(outfitsJson).filter(([k]) => k !== '$comment')) as Record<string, string[]>;
 export const FORGE = forgeJson as ForgeRecipe[];
 
 /** Vật phẩm dùng để cường hóa trang bị. */

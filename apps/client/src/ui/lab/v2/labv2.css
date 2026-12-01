@@ -217,17 +217,6 @@
   overflow-y: auto;
   align-content: start;
 }
-.lab2-preview {
-  flex: 0 0 130px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--u-tm-ink-dim);
-}
-.lab2-preview p {
-  margin: 0;
-  font-size: 11px;
-}
 .lab2-swatches {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

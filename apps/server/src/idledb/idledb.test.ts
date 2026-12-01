@@ -276,12 +276,11 @@ describe('reset Q1', () => {
   function seed() {
     const { sqlite, mk } = fresh();
     const id = mk('Lão Hữu', 20);
-    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', look = 'L', root = 'kim', equip = ?, meta = '{\"x\":1}', room = 'test_arena', x = 5 WHERE id = ?").run(JSON.stringify({ weapon: { id: 'itm_kiem', n: 1 } }), id);
+    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', root = 'kim', equip = ?, meta = '{\"x\":1}', room = 'test_arena', x = 5 WHERE id = ?").run(JSON.stringify({ weapon: { id: 'itm_kiem', n: 1 } }), id);
     // Dữ liệu "cũ" có ledger khớp: tiền, túi, trang bị.
     sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, ts) VALUES (?, 'gold', '', 500, 'old', 1), (?, 'item', 'itm_a', 4, 'old', 1), (?, 'item', 'itm_kiem', 1, 'old', 1)").run(id, id, id);
     sqlite.prepare('UPDATE characters SET gold = 500 WHERE id = ?').run(id);
     sqlite.prepare("INSERT INTO items (char_id, slot, item_id, qty) VALUES (?, 3, 'itm_a', 4)").run(id);
-    sqlite.prepare("INSERT INTO wardrobe (char_id, item_id, at) VALUES (?, 'outfit_x', 1)").run(id);
     sqlite.prepare("INSERT INTO branches (char_id, method, tier, branch) VALUES (?, 'm', 1, 'b')").run(id);
     applyIdleDelta(sqlite, id, { mats: { kt_thanh_mach: 9 } }, 'pre', null, { now: 1 });
     return { sqlite, id };
@@ -303,18 +302,15 @@ describe('reset Q1', () => {
     expect((sqlite.prepare('SELECT level FROM characters WHERE id = ?').get(id) as { level: number }).level).toBe(20);
     expect(sqlite.prepare('SELECT 1 FROM idle_meta').get()).toBeUndefined();
   });
-  it('giữ danh tính + tủ ngoại trang, xóa tiến trình, cấp gói, ledger vẫn khớp, không reset hai lần', () => {
+  it('giữ danh tính, xóa tiến trình, cấp gói, ledger vẫn khớp, không reset hai lần', () => {
     const { sqlite, id } = seed();
     const sum = resetIdleProgress(sqlite, { now: T0 });
     const pack = oldFriendPack(20);
     expect(sum.goldGranted).toBe(pack.gold);
-    expect(sum).toMatchObject({ outfitGranted: true, outfitMissing: false });
-    expect(sqlite.prepare("SELECT 1 FROM wardrobe WHERE char_id = ? AND item_id = 'itm_dao_huu_cu'").get(id)).toBeDefined();
-    const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, look, root, equip, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;
-    expect(c).toMatchObject({ name: 'Lão Hữu', level: 1, xp: 0, gold: pack.gold, appearance: '{"g":"m"}', look: 'L', root: 'kim', equip: '{}', meta: '{}', room: '', x: 0, last_settle_ts: T0 });
+    const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, root, equip, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;
+    expect(c).toMatchObject({ name: 'Lão Hữu', level: 1, xp: 0, gold: pack.gold, appearance: '{"g":"m"}', root: 'kim', equip: '{}', meta: '{}', room: '', x: 0, last_settle_ts: T0 });
     expect((sqlite.prepare('SELECT COUNT(*) n FROM items WHERE char_id = ?').get(id) as { n: number }).n).toBe(0);
     expect((sqlite.prepare('SELECT COUNT(*) n FROM branches').get() as { n: number }).n).toBe(0);
-    expect(sqlite.prepare("SELECT item_id FROM wardrobe WHERE char_id = ? AND item_id = 'outfit_x'").get(id)).toBeDefined();
     const oreId = Object.keys(pack.mats)[0] as string;
     expect(mat(sqlite, id, oreId)).toBe(pack.mats[oreId]);
     expect(mat(sqlite, id, 'kt_thanh_mach')).toBe(oreId === 'kt_thanh_mach' ? pack.mats[oreId] : 0);

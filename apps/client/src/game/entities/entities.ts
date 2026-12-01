@@ -21,7 +21,7 @@ import {
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
-import { APPEARANCE, SET, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
+import { APPEARANCE, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
 import { tpPathOf } from '../character/pathTp';
 import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
@@ -178,7 +178,7 @@ export class EntityManager {
   }
 
   /** Ngoại hình của mình: bóng tâm ma dựng theo đây (chỉ người độ mới thấy gần, và là bóng của chính mình). */
-  private localLook: PlayerLook = { g: APPEARANCE.defaultGender, dye: APPEARANCE.defaultDye, self: true };
+  private localLook: PlayerLook = { g: APPEARANCE.defaultGender, self: true };
   private gates: Gate[];
   /** Camera để chọn LOD theo khoảng cách nhìn và cắt mixer ngoài khung nhìn (engine gán). */
   camera: THREE.Camera | null = null;
@@ -305,14 +305,7 @@ export class EntityManager {
       if (isLocal) this.localLook = look;
       const lookChanged =
         look.g !== v.look.g ||
-        look.dye !== v.look.dye ||
-        look.set !== v.look.set ||
-        look.acc !== v.look.acc ||
-        look.w !== v.look.w ||
-        look.skin !== v.look.skin ||
-        look.tint?.hex !== v.look.tint?.hex ||
-        look.tint?.trim !== v.look.tint?.trim ||
-        look.tint?.accent !== v.look.tint?.accent;
+        look.w !== v.look.w;
       if (lookChanged || (v.skinPending && !this.playerSkins.pending(look))) {
         // `create` trước: nó khởi động việc nạp lười (asset nhân vật, kiếm riêng), rồi mới hỏi còn nạp không để biết có phải dựng lại.
         const next = this.playerSkins.create(look);
@@ -362,7 +355,6 @@ export class EntityManager {
       v.lo?.setItem(s.lv >= BONDED_UNLOCK_LEVEL ? BONDED_ARTIFACT_ID : '');
       v.model.setTpPath?.(tpPathOf(s.mt));
       v.model.setWeaponGlow?.(s.wg ?? 0);
-      v.model.setWeaponTint?.(look.set ? (SET.get(look.set)?.look.blade ?? '') : '');
       // Giật lùi là độ lệch hiển thị cộng vào root, không ghi vào v.x/z hay trạng thái server.
       v.model.root.position.set(v.x + v.model.hit.kx, v.y, v.z + v.model.hit.kz);
       v.model.root.rotation.y = v.yaw;

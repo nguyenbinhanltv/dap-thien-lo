@@ -72,11 +72,6 @@
       { "id": "rift_bone", "hex": "#CFC6B4", "label": "Xương", "role": "sừng, cốt giáp, băng vải" }
     ]
   },
-  "playerDyes": {
-    "$comment": "Màu áo người chơi chọn khi tạo nhân vật (quyết định 6.4b). Đổi màu vùng áo chính bằng mặt nạ; giữ nguyên chi tiết vân vải của texture.",
-    "default": "attire_sect",
-    "options": ["attire_sect", "attire_ivory", "wood_roof", "wood_cinnabar", "attire_rogue", "attire_ink"]
-  },
   "grading": {
     "$comment": "Điểm khởi đầu cho pass chỉnh màu TSL (M1-6, apps/client/src/render/post.ts). Màu viết bằng sRGB hex; shader đổi sang tuyến tính. M1-6 chỉnh trong game rồi cập nhật lại đây và docs/art-bible.md mục 5 trong cùng commit.",
     "toneMapping": "ACESFilmic",

@@ -72,6 +72,5 @@ try {
 if (!sum) process.exit(1);
 
 console.log(JSON.stringify(sum, null, 2));
-if (sum.outfitMissing) console.warn('Cảnh báo: chưa có mẫu ngoại trang "Đạo Hữu Cũ" trong content nên chưa cấp (chỉ cấp Linh Thạch/Khoáng).');
 if (apply) console.log(`Xong. Kiểm tra: DB_FILE="${dbFile}" pnpm ledger:check`);
 else console.log('Đây là chạy thử (không đổi gì). Thêm --apply để thực hiện.');

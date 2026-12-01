@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { POSE, SKILLS } from '@dtl/content';
 import { C } from '@dtl/shared';
 import type { Game } from '../engine';
-import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, cutinSetKeyOf, type AnimFxFlags } from '../character/animFx';
+import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt, type AnimFxFlags } from '../character/animFx';
 import { set } from '../../ui/store';
 import { walkableGround } from '../character/walkableGround';
 import { closeCam, keyMoments, type LabCam } from './animLabMath';
@@ -80,7 +80,7 @@ export interface AnimLabApi {
   /** TP-2: gửi `C.RESPAWN` như bấm nút hồi sinh (sau `/gm die`). */
   respawn(): void;
   /** T7: phát cut-in chiêu cuối `skill` như khi mình tung chiêu (khựng + thẻ); trả false nếu chiêu chưa có tranh. */
-  cutin(skill: string, setKey?: string, g?: string): boolean;
+  cutin(skill: string, g?: string): boolean;
   /**
    * Số đo dáng người khung hiện tại (đo pivot và IK chân): gốc, hướng thân đang hiển thị (gốc + độ lệch của nhịp đảo chiều), độ dời thân của lớp phụ (`innerY`), hông/đầu (thế giới),
    * mỗi cổ chân kèm độ cao mặt đứng ngay dưới nó (`g`). null khi model chưa có xương Mannequin.
@@ -328,10 +328,9 @@ export function installAnimLab(g: Game): void {
         ground: ground(rp.x, rp.z),
       };
     },
-    cutin(skill, setKey, gender) {
+    cutin(skill, gender) {
       const me = g.ents.players.get(g.sid);
-      const art = cutinArt(setKey ?? cutinSetKeyOf(me?.look.set), gender ?? me?.look.g ?? 'm');
-      if (!art) return false;
+      const art = cutinArt(gender ?? me?.look.g ?? 'm');
       g.fxSlow = { scale: 0.04, until: performance.now() + CUTIN_FREEZE_MS };
       set({ ultCard: { id: ++g.ultCardId, skill, color: '9fd8ff', until: Date.now() + 900, cutin: art } });
       return true;

@@ -1,31 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { SETS } from '@dtl/content';
 import { motionAt } from './hoaMotion';
 import { pickPortrait, realmArt, realmTier, swordArt } from './portraitPick';
 
-const LK = SETS.find((s) => s.id === 'set_lac_kiem')!;
-const base = { sets: SETS, gender: 'm', level: 5, hasWeapon: false };
+const base = { gender: 'm', level: 5, hasWeapon: false };
 
 describe('Hoa Trúc: chọn tranh', () => {
-  it('không mặc bộ nào → đồ đệ tử, theo giới tính', () => {
-    expect(pickPortrait({ ...base, worn: [] }).char).toBe('de_tu_nam');
-    expect(pickPortrait({ ...base, worn: [], gender: 'f' }).char).toBe('de_tu_nu');
-  });
-  it('mặc đủ ngưỡng bộ Lạc Kiếm → tranh Lạc Kiếm; đủ cả bộ → full', () => {
-    const two = pickPortrait({ ...base, worn: LK.pieces.slice(0, 2) });
-    expect(two.char).toBe('lac_kiem_nam');
-    expect(two.full).toBe(false);
-    expect(two.setId).toBe('set_lac_kiem');
-    expect(pickPortrait({ ...base, worn: LK.pieces, gender: 'f' })).toMatchObject({ char: 'lac_kiem_nu', full: true });
+  it('một trang phục duy nhất (đồ đệ tử), theo giới tính', () => {
+    expect(pickPortrait({ ...base }).char).toBe('de_tu_nam');
+    expect(pickPortrait({ ...base, gender: 'f' }).char).toBe('de_tu_nu');
   });
   it('nền theo cảnh giới, kiếm theo mẫu', () => {
     expect(realmArt(15)).toBe('nk');
     expect(realmArt(16)).toBe('tc');
-    expect(pickPortrait({ ...base, worn: [], level: 18 }).realm).toBe('canh_tc');
+    expect(pickPortrait({ ...base, level: 18 }).realm).toBe('canh_tc');
     expect(swordArt('prop_kiem_han_quang')).toBe('han_quang');
     expect(swordArt('prop_kiem_thanh_phong')).toBe('thanh_phong');
-    expect(pickPortrait({ ...base, worn: [] }).sword).toBeNull();
-    expect(pickPortrait({ ...base, worn: [], hasWeapon: true, swordModel: 'prop_kiem_han_giao' }).sword).toBe('kiem_han_quang');
+    expect(pickPortrait({ ...base }).sword).toBeNull();
+    expect(pickPortrait({ ...base, hasWeapon: true, swordModel: 'prop_kiem_han_giao' }).sword).toBe('kiem_han_quang');
   });
 });
 
@@ -33,44 +24,6 @@ describe('Thiên Giai: tầng cảnh giới', () => {
   it('nền và tầng theo cấp: Kết Đan 20, Nguyên Anh 24, Hóa Thần 28', () => {
     expect([15, 16, 20, 24, 28, 32].map(realmArt)).toEqual(['nk', 'tc', 'kd', 'na', 'ht', 'ab']);
     expect([19, 20, 23, 24, 27, 28, 31, 32].map(realmTier)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
-  });
-});
-
-describe('Thiên Giai: bộ Kết Đan, Nguyên Anh, Hóa Thần', () => {
-  it('Địa Giáp / Phục Mạch có tranh riêng theo giới tính', () => {
-    for (const [id, art] of [
-      ['set_dia_giap', 'dia_giap'],
-      ['set_phuc_mach', 'phuc_mach'],
-    ] as const) {
-      const set = SETS.find((s) => s.id === id)!;
-      expect(pickPortrait({ ...base, level: 20, worn: set.pieces }).char).toBe(art + '_nam');
-      expect(pickPortrait({ ...base, level: 20, worn: set.pieces, gender: 'f' }).char).toBe(art + '_nu');
-    }
-  });
-  it('Kính Quang / Vân Kinh / Lưu Ly (Nguyên Anh) có tranh riêng theo giới tính', () => {
-    for (const [id, art] of [
-      ['set_kinh_quang', 'kinh_quang'],
-      ['set_van_kinh', 'van_kinh'],
-      ['set_luu_ly', 'luu_ly'],
-    ] as const) {
-      const set = SETS.find((s) => s.id === id)!;
-      expect(pickPortrait({ ...base, level: 24, worn: set.pieces }).char).toBe(art + '_nam');
-      expect(pickPortrait({ ...base, level: 24, worn: set.pieces, gender: 'f' }).char).toBe(art + '_nu');
-    }
-  });
-  it('Tinh Khuyết / Cổ Thành / Thần Tàng (Hóa Thần) có tranh riêng theo giới tính', () => {
-    for (const [id, art] of [
-      ['set_tinh_khuyet', 'tinh_khuyet'],
-      ['set_co_thanh', 'co_thanh'],
-      ['set_than_tang', 'than_tang'],
-    ] as const) {
-      const set = SETS.find((s) => s.id === id)!;
-      expect(pickPortrait({ ...base, level: 28, worn: set.pieces }).char).toBe(art + '_nam');
-      expect(pickPortrait({ ...base, level: 28, worn: set.pieces, gender: 'f' }).char).toBe(art + '_nu');
-    }
-  });
-  it('bộ không có tranh riêng (bộ khác ngoài danh sách) rơi về đồ đệ tử', () => {
-    expect(pickPortrait({ ...base, level: 28, worn: [] }).char).toBe('de_tu_nam');
   });
 });
 

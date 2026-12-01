@@ -180,14 +180,14 @@
 .equip-view-tabs button[aria-selected='true'] {
   background: var(--u-gold-lo);
 }
-.equip-center > .wd-pv {
+.equip-center > .char-pv {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
   padding: 34px 62px var(--u-sp-2);
 }
 /* Khung co theo chỗ còn lại (flex) để không bị bảng cắt chân; dòng gợi ý nằm dưới khung, không đè. */
-.equip-center > .wd-pv .wd-pv-stage {
+.equip-center > .char-pv .char-pv-stage {
   flex: 1 1 0;
   min-height: 0;
   height: auto;
@@ -195,7 +195,7 @@
   width: auto;
   background: var(--u-thanh-1);
 }
-.equip-center > .wd-pv .wd-pv-hint {
+.equip-center > .char-pv .char-pv-hint {
   flex: none;
   line-height: 1.2;
 }

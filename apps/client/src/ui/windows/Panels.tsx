@@ -4,7 +4,6 @@ import { Bag } from '../bag/Bag';
 import { Character } from '../character/Character';
 import { MethodPanel } from '../MethodPanel';
 import { focusPanel, movePanel, panelScale, useUI } from '../store';
-import { Wardrobe } from '../wardrobe/Wardrobe';
 import { Help } from './Help';
 import type { WinId } from './layout';
 import { Settings } from './Settings';
@@ -21,8 +20,6 @@ function Body({ id }: { id: WinId }): ReactNode {
       return <Settings />;
     case 'method':
       return <MethodPanel />;
-    case 'wardrobe':
-      return <Wardrobe />;
   }
 }
 

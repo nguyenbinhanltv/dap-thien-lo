@@ -183,7 +183,6 @@ export function HoaTruc({ q, pick }: { q: number; pick: PortraitPick }) {
       ref={box}
       className="hoatruc"
       data-q={q}
-      data-full={pick.full ? '1' : undefined}
       data-tier={pick.tier || undefined}
       data-reduce={reduce ? '1' : undefined}
       onPointerMove={onMove}
@@ -242,12 +241,11 @@ export function HoaTruc({ q, pick }: { q: number; pick: PortraitPick }) {
             <InkStroke variant={swap % 3} />
           </div>
         )}
-        {pick.full && <div className="hoatruc-full" />}
       </div>
       <div className="hoatruc-rim" />
       {seal && (
         <div className="hoatruc-seal" key={'s' + swap}>
-          <Calli k={pick.setId ? `set.${pick.setId}.name` : 'ui.hoatruc.de_tu'} em={2.8} />
+          <Calli k="ui.hoatruc.de_tu" em={2.8} />
         </div>
       )}
     </div>

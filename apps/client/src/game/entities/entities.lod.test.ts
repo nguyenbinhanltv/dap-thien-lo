@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { APPEARANCE, MONSTER } from '@dtl/content';
+import { MONSTER } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { PlayerSkins, type SkinnedPlayer } from '../character/playerSkins';
 import { MonsterSkins } from '../character/monsterSkins';
@@ -44,7 +44,7 @@ async function skins(): Promise<PlayerSkins> {
   const cache = testCache();
   const s = new PlayerSkins(cache, false);
   s.preload();
-  const look = { g: 'm', dye: APPEARANCE.defaultDye };
+  const look = { g: 'm' };
   for (let i = 0; i < 100 && s.pending(look); i++) await new Promise((r) => setTimeout(r, 10));
   return s;
 }
@@ -66,7 +66,6 @@ const player = (name: string, x: number, z: number): PState => ({
   seq: 0,
   wp: '',
   g: 'm',
-  dye: APPEARANCE.defaultDye,
 });
 
 let EntityManager: typeof EM;

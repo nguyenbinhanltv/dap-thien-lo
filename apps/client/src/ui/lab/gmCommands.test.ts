@@ -43,7 +43,6 @@ describe('bảng lệnh GM của tab Lệnh GM', () => {
     expect(gmBuild(by('level'), { level: '99' })).toBeNull();
     expect(gmBuild(by('level'), { level: '' })).toBeNull();
     expect(gmBuild(by('god'), { onoff: '' })).toBe('god');
-    expect(gmBuild(by('dye'), { dye: 'a b' })).toBeNull();
     expect(gmBuild(by('kit'), { tier: '2', branch: 'kiem', plus: '10', gender: 'm' })).toBe('kit 2 kiem +10 m');
     expect(gmBuild(by('kit'), { tier: '2', branch: 'kiem', plus: '', gender: 'f' })).toBe('kit 2 kiem f');
     expect(gmBuild(by('find'), { keyword: 'liet mach' })).toBe('find liet mach');
