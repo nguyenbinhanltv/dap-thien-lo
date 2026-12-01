@@ -8,7 +8,7 @@ import './lab.css';
 /**
  * Đài Thí Luyện trong game idle (U7): lớp phủ toàn màn trên sân khấu, dùng lại bảng `LabV2` (Sandbox, kit `tm`) mà KHÔNG kéo `Hud` cũ vào idle.
  * Vào = mở `debugOpen` của kho UI (LabV2 đọc cờ này); thoát bằng nút "Trở Về", Esc hoặc nút × của bảng. Viền kim tuyến báo đang thử.
- * Lệnh GM đi qua phòng sân khấu `idle_stage` (không ghi tiến trình idle). Chỉ client nối; không đổi server.
+ * ĐANG ẨN (W2a): `labAvailable` luôn false vì `idle_stage` không còn xử lý lệnh GM.
  */
 export function LabOverlay({ onClose }: { onClose: () => void }) {
   const open = useUI((s) => s.debugOpen);

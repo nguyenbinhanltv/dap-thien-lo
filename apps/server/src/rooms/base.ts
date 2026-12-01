@@ -1,5 +1,5 @@
 // Nền chung của mọi room game (R-7): xác thực vé, giữ chỗ, vòng đời, cầu nối SandboxSim ↔ client; helper dùng chung.
-import { type Client, Room, ServerError } from 'colyseus';
+import { type Client, Room } from 'colyseus';
 import { installViewPatchFix } from '../viewSerializer';
 import { StateView } from '@colyseus/schema';
 import {
@@ -7,15 +7,12 @@ import {
   S,
   type TransferMsg,
   dungeonRoomName,
-  isRootId,
-  parseAppearance,
   terrainOf,
-  validName,
   AOI_PERIOD_MS,
 } from '@dtl/shared';
-import { APPEARANCE, LEVELS } from '@dtl/content';
+import { LEVELS } from '@dtl/content';
 import { Aoi } from '../aoi';
-import { authenticate, type AuthResult, ERR_NAME_TAKEN, ERR_NEED_NAME, issueSession, sessionAuth } from '../auth';
+import { joinAuth, type StageAuth } from './joinAuth';
 import { config } from '../config';
 import { Character } from '../game/character';
 import { MarkerSystem } from '../game/marker';
@@ -27,9 +24,7 @@ import { readTestFlags, testAccess } from '../testflags';
 import { tickets, type Ticket } from '../transfer';
 import { log } from '../log';
 
-export interface JoinAuth extends AuthResult {
-  charId: number;
-  session: string;
+export interface JoinAuth extends StageAuth {
   /** Điểm xuất hiện do vé chỉ định (E1-B); null = vị trí đã lưu / điểm mặc định của room. */
   spawn?: { x: number; z: number } | null;
   /** Vào bằng vé tới đúng level của room (đã tiêu thụ ở onAuth): nhân vật còn ghi level nguồn, không được dẫn ngược về đó. */
@@ -181,20 +176,7 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
    * nên request matchmake không có thông tin đăng nhập hợp lệ không dựng được room nào.
    */
   static override async onAuth(_token: string, options: unknown): Promise<JoinAuth> {
-    const auth = await authenticate(options);
-    const o = (options ?? {}) as { name?: unknown; dev?: unknown; session?: unknown; ap?: unknown; rt?: unknown };
-    let charId = Character.findByAccount(auth.accountId);
-    if (charId === null) {
-      const wanted = auth.dev && !validName(o.name) ? o.dev : o.name;
-      if (!validName(wanted)) throw new ServerError(ERR_NEED_NAME, 'need_name');
-      const name = wanted.trim();
-      if (Character.nameTaken(name)) throw new ServerError(ERR_NAME_TAKEN, 'name_taken');
-      // Ngoại hình chỉ nhận lúc tạo nhân vật; id lạ / giới tính chưa mở thì dùng mặc định (không báo lỗi).
-      charId = Character.create(auth.accountId, name, parseAppearance(APPEARANCE, o.ap), isRootId(o.rt) ? o.rt : null).id;
-      log.info(`[auth] tạo nhân vật mới: ${name}`);
-    }
-    const session = sessionAuth(o.session) ? (o.session as string) : issueSession(auth);
-    return { ...auth, charId, session };
+    return joinAuth(options);
   }
 
   /** Bí cảnh ghi đè để quyết định có rơi đồ không. */

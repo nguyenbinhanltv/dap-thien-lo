@@ -14,7 +14,7 @@ import { activeRooms, defineDungeon, onlineCount } from './rooms';
 import { maybeCpuProfile } from './game/tickprof';
 import { IdleRoom, idlePumpStats } from './rooms/idle';
 import { cacheControl, loadEncoded, pickEncoding } from './staticServe';
-import { IdleStageRoom } from './rooms/idleStage';
+import { IdleStageRoom, stageCount } from './rooms/idleStage';
 import { idleService } from './idle';
 import { healthDetailAllowed } from './health';
 import { log } from './log';
@@ -82,7 +82,7 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       ...(r.sim.prof.enabled ? { prof: r.sim.prof.report() } : {}),
     }));
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, online: onlineCount(), rooms, ...(config.idle ? { idle: { ...idleService.stats(), pump: idlePumpStats() } } : {}), proc: procStats() }));
+    res.end(JSON.stringify({ ok: true, online: onlineCount() + stageCount(), rooms, ...(config.idle ? { idle: { ...idleService.stats(), pump: idlePumpStats() } } : {}), proc: procStats() }));
     return;
   }
   const dist = config.clientDist;
