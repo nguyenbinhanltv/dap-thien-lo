@@ -73,7 +73,7 @@ function noiseTexture(): THREE.DataTexture {
   return t;
 }
 /**
- * Làm mềm chỗ chạm sàn (`?fxq=aaa`): mờ dần khi điểm ảnh sát mặt đất (độ cao thế giới < `softM` mét) thay vì cắt cứng trên sàn.
+ * Làm mềm chỗ chạm sàn (bản VFX AAA, mặc định; `?fxq=0` hoặc `?fxsoft=0` tắt): mờ dần khi điểm ảnh sát mặt đất (độ cao thế giới < `softM` mét) thay vì cắt cứng trên sàn.
  * GHI CHÚ (1/12): bản đầu dùng `viewportLinearDepth` (đọc depth cảnh để mềm cả chỗ cắt thân địch) KHÔNG hoạt động trong đường ống
  * Thủy Mặc/Dạ Họa: `viewportDepthTexture` trả độ sâu của chính mảnh đang vẽ (gap ≡ 0, đo bằng màu debug), nên bỏ; sàn Sandbox/idle phẳng ở y = 0
  * nên dùng độ cao thế giới. Mềm theo thân địch cần pass depth riêng (chưa làm). `?fxsoft=0` tắt, hệ số nhân `softM`.
@@ -419,7 +419,7 @@ export function shMaiNodes(U: FxUniforms): { color: N; opacity: N } {
 }
 
 /**
- * Lõi năng lượng nhỏ (`?fxq=aaa`): đĩa ngà nóng ở tâm (HDR tối đa 1,6) trong một vòng mực đậm để vẫn đọc được trên giấy sáng; chớp nhanh rồi tan.
+ * Lõi năng lượng nhỏ (bản VFX AAA, mặc định): đĩa ngà nóng ở tâm (HDR tối đa 1,6) trong một vòng mực đậm để vẫn đọc được trên giấy sáng; chớp nhanh rồi tan.
  * Dùng cho khung va chạm: cỡ nhỏ (phủ ≤ 5% màn). Tấm đứng quay mặt camera; `fxA.x` = tiến độ k.
  */
 export function shCoreNodes(U: FxUniforms): { color: N; opacity: N } {

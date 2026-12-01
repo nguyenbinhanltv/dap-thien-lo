@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pilot VFX chất lượng AAA (`?fxq=aaa`, worker -369): sinh `<id>__aaa` từ timeline hiện hành (ưu tiên bản `__sh`) bằng cách THÊM các lớp theo nhịp 5 pha
+// VFX chất lượng AAA (MẶC ĐỊNH từ 01/12, `?fxq=0` lùi; pilot của worker -369): sinh `<id>__aaa` từ timeline hiện hành (ưu tiên bản `__sh`) bằng cách THÊM các lớp theo nhịp 5 pha
 // của skill threejs-aaa-vfx-builder, trong khung Thủy Mặc (mực/giấy, KHÔNG neon, đỏ/cam chỉ cho vạch báo quái):
 //   1. Tụ lực (anticipation): hạt hút vào tay + hình khối nhỏ (kiếm mờ / tia sét non) lớn dần ở tay, trước mốc trúng.
 //   2. Khựng + khung va chạm (hold/impact): hitstop 80 ms (trần của schema), khung `impact` 2 khung.
@@ -83,7 +83,7 @@ function layers(id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// MỞ RỘNG (01/12, worker -378): mọi chiêu Pháp Lệnh của game idle, vẫn sau `?fxq=aaa`. Mỗi hướng tu một HỌ hình (ngôn ngữ hình riêng);
+// MỞ RỘNG (01/12, worker -378): mọi chiêu Pháp Lệnh của game idle. Mỗi hướng tu một HỌ hình (ngôn ngữ hình riêng);
 // điểm neo lớp va chạm/dư âm lấy từ bản gốc (`impactAnchor`): `target` = đánh vào mục tiêu (va chạm ở ngực mục tiêu, thêm khựng + khung va chạm);
 // `area` = chiêu theo vùng (hình nở tại vùng chiêu rơi); `ahead` = chiêu rơi phía trước (đường thẳng, trận đặt trước mặt); `self` = chiêu quanh mình (hỗ trợ, tư thế).
 // Ba loại sau KHÔNG thêm khựng/khung va chạm. 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
