@@ -10,7 +10,7 @@ Current state (2026-12): the client is the idle game (`pnpm dev`, `?game=` was r
 ## Layering (`apps/client/src/`)
 
 - `base/`: lowest layer: `flags.ts` (every typed URL flag), `levelCtx.ts` (current level), `quality.ts`, `groundTextures.ts`, `testLevel.ts`. `render/` (TSL, materials, VFX, `render/style/thuymac/`) **never imports `game/` or `ui/`** (ESLint enforces). `base/` neither.
-- `game/{core,world,entities,combat,fx,audio,camera,net,debug,idle,character}/` by domain; `game/engine.ts` (class `Game`: state and API) + `game/engine/*.ts` (each function takes `eng: Game`: `fxMsgs`, `frameLoop`, `levelLoad`, `input`, `hudSync`, `cine`, `room`, `lab`, `thuyMacMood`...). Add new code in the right domain, not to `engine.ts`; no file over 1200 lines; madge 0 cycles. `Game.frame()`/`Game.onFx()` stay thin methods because measuring tools (`bench`, `compat`, `shots vfx`) wrap `__game.frame`/`__game.onFx`.
+- `game/{core,world,entities,combat,fx,audio,camera,net,debug,idle,character}/` by domain; `game/engine.ts` (class `Game`: state and API) + `game/engine/*.ts` (each function takes `eng: Game`: `fxMsgs`, `frameLoop`, `levelLoad`, `input`, `hudSync`, `cine`, `room`, `lab`, `thuyMacMood`...). Add new code in the right domain, not to `engine.ts`; no file over 1200 lines; madge 0 cycles. `Game.frame()`/`Game.onFx()` stay thin methods because measuring tools (`shots idlestage`, `bench:load`, `compat`) wrap `__game.frame`/`__game.onFx`.
 - `ui/` React (idle screens in `ui/idle/`, UI kit in `ui/u2/`), `input/` (bindings, keyboard, touch), `viewer/` (asset viewer).
 - WebGPU: never replace `geometry.index` with a new buffer after it was drawn: overwrite the old buffer's contents and use `setDrawRange`.
 
@@ -33,7 +33,7 @@ Current state (2026-12): the client is the idle game (`pnpm dev`, `?game=` was r
 - Load GLBs through `assets` (`AssetCache` in `game/core/assets.ts`: GLTFLoader + MeshoptDecoder + KTX2Loader with a local transcoder, driven by `public/assets/manifest.json`, distance-prioritised queue, reference counting). Files are hashed, so the browser/CDN caches them forever; binaries live on R2 (`VITE_ASSET_BASE`). Parsing runs on the main thread (only the KTX2 transcoder is in a worker).
 - Loading order "first frame first" (`game/core/preload.ts`): HTML with title + background; JS builds procedural scenery without waiting for files; `prefetchWorldAssets()` (called in `Game.connect`) prefetches GLB bytes by priority. A GLB needed at entry goes into `prefetchWorldAssets` on the same priority scale. Music/ambience load only after the first user gesture (AudioContext). Never block entry on a GLB: use a box model until it arrives.
 - Precompile: `Game.start` calls `vfx.update(0)` then `PostPipeline.compileScene()` (`renderer.compileAsync` with the real render target + MRT of the scene pass, frustum culling temporarily off) before the first draw. Always compile the whole scene (compiling a sub-tree that is not in the scene yields different shaders: the cache key includes the scene). While compiling (`Game.compiling > 0`) `frame()` skips: three r178 draws with a half-built WebGPU pipeline is an error. Measure with `pnpm bench:load` (skill `perf-budget`).
-- Crowds of monsters/NPCs use budgeted `SkinnedMesh`: `applyLodBudget` in `entities.ts` gives at most `LOD0_MAX` nearest bodies in view LOD0 (and shadows), the rest LOD1+, out of view skips the mixer. Vertex Animation Textures are an option only if `pnpm shots roomperf --bots N` reports an overrun.
+- Crowds of monsters/NPCs use budgeted `SkinnedMesh`: `applyLodBudget` in `entities.ts` gives at most `LOD0_MAX` nearest bodies in view LOD0 (and shadows), the rest LOD1+, out of view skips the mixer. Vertex Animation Textures are an option only if `pnpm shots idlestage --perf 1` reports an overrun.
 - Hand-painted/Thủy Mặc environment assets obey `docs/handbook/hand-painted-standard.md` (`pnpm sbx:check`).
 
 ## Freeing memory
@@ -53,7 +53,7 @@ Current state (2026-12): the client is the idle game (`pnpm dev`, `?game=` was r
 - Idle UI uses the Thủy Mặc kit "tm" and the 5-tab navigation (`docs/handbook/idle-ui.md`); screens must work at 1280×720 and 390×844 without horizontal overflow (`pnpm shots idleui`).
 - New panel: use `PanelWindow`/`Panel` (U2 shell), size by design zone (`ui/u2/hud/layout.ts`, divided by `--ui-scale` because `zoom` multiplies vw/vh), do not overlap the skill cluster/hub area. Full-screen views have their own store and block game keys while open (`game/engine/input.ts`).
 - Title/loading screens use layered ink-wash art (`ui/u2/boot/`), lazy-loaded through `art.json`; always honour Reduce motion (`data-reduce-motion`).
-- UI check: `pnpm shots ui [--part hud|panels|extra] --sizes 720p,1080p,1440p --out <dir>`; compare two runs with `node tools/ui/compare.mjs <before> <after> <out> [--min 0.2]`. Mute: `?mute=1` + `--mute-audio` (the `shots` harness does it).
+- UI check: `pnpm shots idleui [--only home,forge,upgrade,stage,arena,shop,kit] --out <dir>` (1280×720 and 390×844 per idle page); compare two runs with `node tools/ui/compare.mjs <before> <after> <out> [--min 0.2]`. (The old `shots ui` HUD/panel scenario was removed in W4e.)
 - Names and health bars over characters are drawn in WebGL (sprite/SDF text), not DOM.
 
 ## URL flags and lint
