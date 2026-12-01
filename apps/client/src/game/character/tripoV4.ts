@@ -344,8 +344,9 @@ class TripoV4Player extends SkinnedPlayer {
   /** Đòn thường kiếm tu: thân lao tới vào đòn (lớp thân `lungeBody`), tính từ lúc bắt đầu động tác (kể cả `delay` chờ phát). */
   override perform(id: string, o?: PerformOpts): boolean {
     const ok = super.perform(id, o);
-    const L = ok && this.overlap ? KT_LUNGE[id] : undefined;
-    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: -(o?.delay ?? 0), rate: 1, end: 0.9 };
+    // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
+    const L = ok && this.overlap && this.performing(id) ? KT_LUNGE[id] : undefined;
+    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9 };
     return ok;
   }
 
