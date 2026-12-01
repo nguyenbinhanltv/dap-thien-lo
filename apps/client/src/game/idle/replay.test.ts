@@ -258,3 +258,31 @@ describe('Director', () => {
     expect(p.y).toBeGreaterThan(1);
   });
 });
+
+describe('ReplayPlayer Kiếm Ý / Kiếm Ấn (HUD)', () => {
+  it('đọc sự kiện res/mark: Kiếm Ý theo thực thể, ấn có hạn theo giây phát lại và bị xóa khi v=0', () => {
+    const { r, cfg } = run();
+    const ev = [
+      ...r.events.filter((e) => e.e === 'spawn' || e.e === 'wave'),
+      { t: 30, e: 'res' as const, a: 0, s: 'kiem_y', v: 2 },
+      { t: 60, e: 'mark' as const, b: 1, s: 'kiem_an', v: 2, n: 90 },
+      { t: 120, e: 'res' as const, a: 0, s: 'kiem_y', v: 0 },
+      { t: 150, e: 'mark' as const, b: 1, s: 'kiem_an', v: 0, n: 0 },
+      { t: 160, e: 'end' as const, s: 'A' },
+    ];
+    const p = new ReplayPlayer(ev, cfg);
+    expect(p.hasResource(0)).toBe(false);
+    let sawY = 0;
+    let sawMark = 0;
+    for (let i = 0; i < 600 && !p.ended; i++) {
+      p.advance(1 / 30);
+      sawY = Math.max(sawY, p.resource(0));
+      sawMark = Math.max(sawMark, p.markStacks(1, 'kiem_an'));
+    }
+    expect(p.hasResource(0)).toBe(true);
+    expect(sawY).toBe(2);
+    expect(sawMark).toBe(2);
+    expect(p.resource(0)).toBe(0);
+    expect(p.markStacks(1, 'kiem_an')).toBe(0);
+  });
+});

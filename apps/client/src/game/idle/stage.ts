@@ -31,6 +31,8 @@ import * as THREE from 'three/webgpu';
 import { float, uniform } from 'three/tsl';
 
 const _top = new THREE.Vector3();
+/** Số ô Kiếm Ý (methods.json `resource.max` của Lạc Kiếm Quyết). */
+const KIEM_Y_MAX = METHODS.find((m) => m.resource?.id === 'kiem_y')?.resource?.max ?? 5;
 /** Độ đục của Phân Ảnh. */
 /** Phân Ảnh: mờ như mực loãng (đục trung bình 0,38, nhấp nhẹ ±0,06) và nhuộm xám loang Thủy Mặc để nhìn là bóng, không lẫn người thật. */
 const GHOST_ALPHA = 0.38;
@@ -350,9 +352,20 @@ export class IdleStage {
       else if (!eng.ents.topOf(id, _top)) continue;
       const p = projectPx(_top, eng.camera, w, h);
       if (!p) continue;
-      items.push({ key: id, x: p.x, y: p.y - 4, frac: e.mhp > 0 ? e.hp / e.mhp : 0, side: this.run.pvp ? (e.idx === this.meIdx ? 'A' : 'B') : e.side, boss: e.boss });
+      const pips = this.pipsOf(e.idx);
+      items.push({ key: id, x: p.x, y: p.y - 4, frac: e.mhp > 0 ? e.hp / e.mhp : 0, side: this.run.pvp ? (e.idx === this.meIdx ? 'A' : 'B') : e.side, boss: e.boss, ...(pips ? { pips } : {}) });
     }
     this.ov.setBars(items);
+  }
+
+  /** Kiếm Ý của mình (5 ô) và Kiếm Ấn trên địch (3 ô tối thiểu): đọc từ sự kiện `res`/`mark` của mô phỏng, client chỉ vẽ. */
+  private pipsOf(idx: number): BarItem['pips'] {
+    if (idx === this.meIdx) {
+      // chỉ hiện sau khi mô phỏng đã ghi tài nguyên cho mình (Kiếm tu); Lâm Thồn không có
+      return this.player.hasResource(idx) ? { kind: 'y', n: this.player.resource(idx), max: KIEM_Y_MAX } : undefined;
+    }
+    const n = this.player.markStacks(idx, 'kiem_an');
+    return n > 0 ? { kind: 'an', n, max: Math.max(3, n) } : undefined;
   }
 
   private requestNext(): void {

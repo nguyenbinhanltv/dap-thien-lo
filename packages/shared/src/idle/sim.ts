@@ -67,6 +67,9 @@ interface Ent {
   stunUntil: number;
   dr: IdleDrState;
   marks: Map<string, { n: number; until: number }>;
+  /** Tài nguyên HUD (Kiếm Ý): giá trị và tick rụng hết. */
+  resV: number;
+  resExpire: number;
   critAcc: number;
   specialReadyAt: number;
   hotPerSec: number;
@@ -150,6 +153,8 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       stunUntil: 0,
       dr: { n: 0, last: -1_000_000 },
       marks: new Map(),
+      resV: 0,
+      resExpire: 0,
       critAcc: rng(),
       specialReadyAt: 0,
       hotPerSec: 0,
@@ -353,6 +358,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (!rule || !dst.alive) return;
     const n = Math.min(rule.max, markCount(dst, id) + add);
     dst.marks.set(id, { n, until: t + sec2t(rule.dur) });
+    ev({ t, e: 'mark', b: dst.idx, s: id, v: n, n: sec2t(rule.dur) });
     if (rule.stun) stun(dst, rule.stun);
   };
 
@@ -412,6 +418,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
           mul += (sk.consumeMark.perMark ?? 0) * n;
           extra = (sk.consumeMark.extraHit ?? 0) * n;
           dst.marks.delete(sk.consumeMark.id);
+          ev({ t, e: 'mark', b: dst.idx, s: sk.consumeMark.id, v: 0, n: 0 });
         }
       }
       damage(src, dst, sk.power, sk.elem, mul, sk);
@@ -575,11 +582,25 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     for (const dst of targetsFor(src, ps.targets)) damage(src, dst, ps.power, src.elem, 1, psv);
   };
 
+  /** Đổi giá trị tài nguyên HUD của `src` (kẹp 0..max), ghi sự kiện `res` khi đổi; mỗi lần tích thêm làm mới hạn rụng. */
+  const resSet = (src: Ent, v: number, refresh: boolean): void => {
+    const r = src.build?.resource;
+    if (!r || src.team !== 0) return;
+    const nv = Math.max(0, Math.min(r.max, v));
+    if (refresh && nv > 0) src.resExpire = t + sec2t(r.decaySec);
+    if (nv === src.resV) return;
+    src.resV = nv;
+    ev({ t, e: 'res', a: src.idx, s: r.id, v: nv });
+  };
+
   const runEffect = (f: Effect): void => {
     const src = f.src;
     if (!src.alive) return;
     if (f.skill) {
       resolveSkill(src, f.skill);
+      const rs = f.skill.res;
+      if (rs?.spendAll) resSet(src, 0, false);
+      else if (rs?.gain) resSet(src, src.resV + rs.gain, true);
       return satTick(src, f.skill.kind);
     }
     if (f.special) {
@@ -588,7 +609,11 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
     const dst = targetsFor(src, 1)[0];
     if (dst) damage(src, dst, f.basicPower ?? 1, undefined, 1);
-    if (f.basicPower !== undefined && src.team === 0) satTick(src, 'damage');
+    if (f.basicPower !== undefined && src.team === 0) {
+      satTick(src, 'damage');
+      const r = src.build?.resource;
+      if (r && dst) resSet(src, src.resV + r.gainBasic, true);
+    }
   };
 
   const spawnWave = (wi: number): void => {
@@ -651,6 +676,8 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
   // ---- vòng lặp tick ----
   for (t = 0; t < maxTicks; t++) {
+    // Kiếm Ý rụng hết khi quá hạn không tích thêm
+    if (player.resV > 0 && t >= player.resExpire) resSet(player, 0, false);
     // đợt quái
     if (waves.length > 0) {
       if (curWave === -1 && t === 0) spawnWave(0);

@@ -30,7 +30,7 @@ import {
   statBlockFromItems as statBlockFromItemsShared,
   activeCompanionSim,
 } from '@dtl/shared';
-import { ITEM_SYS, MARKS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
+import { ITEM_SYS, MARKS, METHODS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
 import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
 
 /** Mô hình trang bị điển hình cho mô phỏng cân bằng. */
@@ -133,6 +133,8 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   const wantUlt = useOverride ? (override as TacticOverride).ult : preset.ult;
   if (wantUlt && take(wantUlt.skill)) ult = wantUlt;
   const special = pathId === 'tuyet_thuc';
+  // Kiếm Ý (HUD): tài nguyên của công pháp Lạc Kiếm Quyết (methods.json `resource`), chỉ để vẽ, không đổi sát thương
+  const kiemY = pathId === 'kiem_tu' ? METHODS.find((m) => m.resource?.id === 'kiem_y')?.resource : undefined;
   const basic = special ? TAM_ANH_KIEM : idleBasicFrom(SKILL.get('skl_phi_kiem'));
   return {
     id: `${pathId}@${level}`,
@@ -143,6 +145,7 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
     tactics: rules,
     ...(ult ? { ult } : {}),
     ...(special ? { passive: { ...SAT_Y_TU_LOI } } : {}),
+    ...(kiemY ? { resource: { id: kiemY.id, max: kiemY.max, gainBasic: kiemY.gain.basic ?? 0, decaySec: kiemY.decay.after } } : {}),
   };
 }
 

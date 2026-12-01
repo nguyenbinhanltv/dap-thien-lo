@@ -615,6 +615,41 @@
 .idle-ov-bar[data-boss='1'] > i {
   background: var(--u-tm-gold);
 }
+/* Kiếm Ý (mình, ô tròn) và Kiếm Ấn (trên địch, ô thoi): hàng ô nhỏ ngay dưới thanh máu; mô phỏng quyết định, client chỉ vẽ */
+.idle-ov-bar > em {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  display: flex;
+  gap: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.idle-ov-bar > em:empty {
+  display: none;
+}
+.idle-ov-bar > em > span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--u-tm-ink) 80%, transparent);
+  background: color-mix(in srgb, var(--u-tm-paper-line) 55%, transparent);
+}
+.idle-ov-bar > em[data-k='y'] > span {
+  border-radius: 50%;
+}
+.idle-ov-bar > em[data-k='an'] > span {
+  transform: rotate(45deg) scale(0.9);
+}
+.idle-ov-bar > em > span.on {
+  background: var(--u-tm-gold);
+  border-color: var(--u-tm-ink);
+}
+.idle-ov-bar[data-boss='1'] > em > span {
+  width: 9px;
+  height: 9px;
+}
 .idle-ov-banner {
   position: absolute;
   left: 50%;
