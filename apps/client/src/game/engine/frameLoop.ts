@@ -382,11 +382,27 @@ function startIdleStage(eng: Game): void {
   eng.idleLoading = true;
   void (async () => {
     try {
-      const [{ mockRun, mockPvp }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
+      const [{ mockRun, mockPvp, mockLab }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
       const p = new URLSearchParams(location.search);
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
-      const run = first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1, ...(p.get('stage') ? { stage: p.get('stage')! } : {}) });
+      // Phòng thử thuần client (W2c, chỉ dev + `?idle=mock`): `?lab=<id chiêu>` hoặc `?lab=boss&stage=<Ải>&tier=<Tầng>` (xem docs/handbook/dien-vo-truong.md)
+      const labOn = import.meta.env.DEV && FLAGS.idleMock && p.get('lab') !== null;
+      const labOpts = (): import('../idle/mock').LabOpts => {
+        const l = p.get('lab') ?? '';
+        const boss = l === 'boss';
+        return {
+          path: p.get('path') ?? 'kiem_tu',
+          ...(p.get('level') ? { level: Number(p.get('level')) || 60 } : {}),
+          ...(!boss && l ? { skill: l } : {}),
+          ...(p.get('dummies') ? { dummies: Number(p.get('dummies')) || 1 } : {}),
+          boss,
+          ...(p.get('stage') ? { stage: p.get('stage')! } : {}),
+          ...(p.get('tier') ? { tier: Number(p.get('tier')) || 10 } : {}),
+          seed: Number(p.get('seed') ?? 1) || 1,
+        };
+      };
+      const run = labOn ? await mockLab(labOpts()) : first ? feed.runFromBattle(first) : await mockRun({ boss: p.get('boss') === '1', path: p.get('path') === 'the_tu' ? 'the_tu' : 'kiem_tu', seed: Number(p.get('seed') ?? 1) || 1, ...(p.get('stage') ? { stage: p.get('stage')! } : {}) });
       if (!eng.disposed) {
         const stage = new IdleStage(eng, run);
         // Server thật (mặc định): trận kế do server đẩy; `?idle=mock` giữ trận thử cục bộ.
@@ -399,6 +415,18 @@ function startIdleStage(eng: Game): void {
         stage.myPath = () => idleApi().view()?.path;
         stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
+        if (labOn) {
+          // lặp lại đúng thử nghiệm đó khi hết trận; `__idleLab.run({...})` đổi thử nghiệm tại chỗ (console/Playwright)
+          let cur = labOpts();
+          stage.next = () => mockLab(cur);
+          (window as unknown as { __idleLab?: unknown }).__idleLab = {
+            run: async (o: import('../idle/mock').LabOpts) => {
+              cur = o;
+              stage.start(await mockLab(o));
+            },
+            skills: async (path = 'kiem_tu', level = 60) => [...(await import('@dtl/content/idle-build')).idleSkillPool(path, level).keys()],
+          };
+        }
         // `?pvp=1`: trận Luận Đạo thử cục bộ (xem sân khấu hai lượt khi chưa có server)
         if (p.get('pvp') === '1') stage.startPvp(feed.runsFromPvp(await mockPvp({ seed: Number(p.get('seed') ?? 1) || 1 })));
       }

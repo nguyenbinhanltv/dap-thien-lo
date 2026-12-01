@@ -36,9 +36,13 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           if (!MELEE_SCHOOLS.has(school)) break;
           const d = DEF.get(c.skill);
           const ult = ctx.ultIds?.has(c.skill) ?? false;
-          if (!ult && d?.kind !== 'dash') break;
-          const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school);
-          model(c.idx)?.playClip?.(plan.clip, idleClipTiming(plan.clip, env.genderOf(c.idx), d?.hitAt ?? 0.5).rate);
+          const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, c.skill);
+          // chiêu thường chỉ có clip khi bảng `KT_BY_SKILL` riêng cho nó (fallback undefined → giữ động tác IK cũ); ult/dash luôn có clip
+          if (!ult && d?.kind !== 'dash' && !plan.clip.startsWith('pose_')) break;
+          const g = env.genderOf(c.idx);
+          const m = model(c.idx);
+          const rate = idleClipTiming(plan.clip, g, d?.hitAt ?? 0.5).rate;
+          if (!m?.playClip?.(plan.clip, rate) && plan.fallback) m?.playClip?.(plan.fallback, idleClipTiming(plan.fallback, g, d?.hitAt ?? 0.5).rate);
           break;
         }
         case 'hit': {

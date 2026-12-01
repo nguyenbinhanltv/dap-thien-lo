@@ -211,8 +211,9 @@ export class EntityManager {
   private updateHero(v: PlayerVis, s: PState, isLocal: boolean, d2Local: number): void {
     const on = this.heroSids !== null && (isLocal || this.heroSids.has(v.sid));
     const root = v.model.root;
-    // Viền mực Dạ Cảnh: mình luôn có; người khác trong 32 m xin suất theo khoảng cách (chia suất ở `InkHulls.sync`, chung với quái).
-    if (this.inkHulls && (isLocal || d2Local < 32 * 32)) this.inkHulls.want(root, isLocal ? -2 : d2Local, root.userData.ghost ? 'ghost' : 'normal');
+    // Viền mực của NHÂN VẬT người chơi đã gỡ (nhân vật hiển thị chất liệu Tripo gốc); `?chrink=1` bật lại: mình luôn có, người khác trong 32 m xin suất theo
+    // khoảng cách (chia suất ở `InkHulls.sync`, chung với quái). Quái vẫn viền mực ở `updateMonsters`.
+    if (FLAGS.chrInk && this.inkHulls && (isLocal || d2Local < 32 * 32)) this.inkHulls.want(root, isLocal ? -2 : d2Local, root.userData.ghost ? 'ghost' : 'normal');
     if (v.heroRoot !== root) {
       if (v.heroRoot) this.heroGhosts.release(v.heroRoot);
       if (v.heroRoot) this.inkHulls?.release(v.heroRoot);

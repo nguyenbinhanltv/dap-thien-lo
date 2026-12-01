@@ -4,6 +4,7 @@
 // Quy ước: mọi tên clip có ở CẢ HAI giới (thư viện `anim_tripo_v4_nam|nu`); số đo (duration, hitAt) lấy theo giới qua `clipsOf(g)`.
 // Nam không có clip `knockdown` gốc nên pipeline retarget clip nữ (`chr-v4-clips.json: retargetFrom`), vẫn dùng tên `knockdown`.
 import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
+import { POSE } from '@dtl/content';
 import { clipsOf, type V4Key } from './tripoV4';
 
 /** Môn phái quyết định giọng đòn (id trong `paths.json`). Môn khác rơi về giọng kiếm tu. */
@@ -15,7 +16,7 @@ export type IdleCue =
   | { t: 'idle' }
   | { t: 'ready' }
   | { t: 'basic'; index: number }
-  | { t: 'skill'; kind: IdleSkillKind; ult?: boolean }
+  | { t: 'skill'; kind: IdleSkillKind; ult?: boolean; skillId?: string }
   | { t: 'hurt'; heavy?: boolean }
   | { t: 'stun' }
   | { t: 'knockdown' }
@@ -30,7 +31,23 @@ export interface IdleClipPlan {
   loop: boolean;
   /** Clip nền sau khi clip một lần chạy xong (thường `idle_combat`); `null` = giữ khung cuối (chết, ngã) hoặc đã lặp. */
   then: string | null;
+  /** Clip thay khi nhân vật không có `clip` (vd. nữ chưa có bộ kt_*): `playClip` trả false thì thử clip này. */
+  fallback?: string;
 }
+
+/** Tên clip trong thư viện của pose kt_* (clip nướng từ `packages/content/data/poses/kt_*.json`, xem `poseClipName`). */
+const kt = (id: string) => `pose_${id}`;
+
+/**
+ * Bảng clip riêng theo `skillId` của Kiếm tu (kế hoạch animation Tu Tiên, 2.4), ưu tiên hơn ánh xạ chung theo `kind`. Tương thích ngược: chiêu không có trong bảng dùng
+ * ánh xạ cũ. Clip kt_* chỉ có ở Kiếm tu nam (chưa có ở nữ/Lâm Thồn) nên mỗi mục kèm `fallback` clip Tripo cũ hoặc undefined (giữ động tác IK cũ).
+ */
+const KT_BY_SKILL: Readonly<Record<string, { clip: string; fallback?: string }>> = {
+  skl_phi_kiem_truy_hon: { clip: kt('kt_cast_phi_kiem') },
+  skl_kiem_khi_tram: { clip: kt('kt_cast_phi_kiem') },
+};
+/** Clip tuyệt chiêu của Kiếm tu (kt_ult, fallback `ult_kiem`). */
+const KT_ULT = { clip: kt('kt_ult'), fallback: 'ult_kiem' } as const;
 
 /** Ba đòn thường theo môn phái; vòng lặp theo chỉ số đòn. */
 const BASIC: Record<string, readonly [string, string, string]> = {
@@ -47,8 +64,8 @@ const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', the_tu: 'ult_the', tu
 const SKILL_FALLBACK = 'cast';
 
 /** Cue → clip. Mọi cue đều ra một clip có thật (kiểm bằng test với `tripoV4Clips.json`). */
-export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu'): IdleClipPlan {
-  const once = (clip: string, then: string | null = 'idle_combat'): IdleClipPlan => ({ clip, loop: false, then });
+export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillId?: string): IdleClipPlan {
+  const once = (clip: string, then: string | null = 'idle_combat', fallback?: string): IdleClipPlan => ({ clip, loop: false, then, ...(fallback ? { fallback } : {}) });
   switch (cue.t) {
     case 'enter':
       return once('enter_arena');
@@ -61,6 +78,12 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu'): IdleC
       return once(set[((cue.index % 3) + 3) % 3]!);
     }
     case 'skill':
+      if (school === 'kiem_tu') {
+        if (cue.ult) return once(KT_ULT.clip, 'idle_combat', KT_ULT.fallback);
+        const sid = skillId ?? cue.skillId;
+        const own = sid ? KT_BY_SKILL[sid] : undefined;
+        if (own) return once(own.clip, 'idle_combat', own.fallback);
+      }
       if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
       return once((SKILL_BY_KIND[school] ?? SKILL_BY_KIND.kiem_tu!)[cue.kind] ?? SKILL_FALLBACK);
     case 'hurt':
@@ -87,6 +110,8 @@ export function idleClipNames(): string[] {
   for (const v of Object.values(BASIC)) v.forEach((c) => out.add(c));
   for (const v of Object.values(SKILL_BY_KIND)) Object.values(v).forEach((c) => out.add(c!));
   Object.values(ULT).forEach((c) => out.add(c));
+  out.add(KT_ULT.clip);
+  for (const v of Object.values(KT_BY_SKILL)) out.add(v.clip);
   return [...out];
 }
 
@@ -106,14 +131,23 @@ const RATE_MAX = 2.2;
  * thì phát nhịp gốc, `lead = 0`.
  */
 export function idleClipTiming(clip: string, g: V4Key, hitSec: number): ClipTiming {
-  const hit = clipsOf(g)[clip]?.hitAt;
+  const hit = clipMeta(clip, g)?.hitAt;
   if (hit === undefined || hitSec <= 0) return { rate: 1, lead: 0 };
   const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, hit / hitSec));
   return { rate, lead: hit / rate };
 }
 
 /** Thời lượng clip (giây đồng hồ trận) ở nhịp `rate`. */
-export const idleClipSeconds = (clip: string, g: V4Key, rate = 1): number => (clipsOf(g)[clip]?.duration ?? 0) / rate;
+export const idleClipSeconds = (clip: string, g: V4Key, rate = 1): number => (clipMeta(clip, g)?.duration ?? 0) / rate;
+
+/** Số đo clip: thư viện Tripo theo giới (`tripoV4Clips.json`), hoặc pose kt_* (`pose_<id>`: thời lượng + `hit[0]` của dữ liệu pose). */
+function clipMeta(clip: string, g: V4Key): { duration: number; hitAt?: number } | undefined {
+  if (clip.startsWith('pose_')) {
+    const d = POSE.get(clip.slice(5));
+    return d ? { duration: d.duration, ...(d.hit ? { hitAt: d.hit[0] } : {}) } : undefined;
+  }
+  return clipsOf(g)[clip];
+}
 
 export interface IdleCueCtx {
   /** Chiêu → loại và cờ tuyệt chiêu (từ `IdleBuild.skills`); id lạ → coi là `damage`. */
@@ -155,7 +189,7 @@ export function idleCuesOfEvent(ev: IdleEvent, ctx: IdleCueCtx, aliveA: readonly
       if (ev.k === 'basic') push(ev.a, { t: 'basic', index: ev.n ?? 0 });
       else {
         const d = ev.s ? ctx.skill(ev.s) : undefined;
-        push(ev.a, { t: 'skill', kind: d?.kind ?? 'damage', ...(ev.k === 'ult' || d?.ult ? { ult: true } : {}) });
+        push(ev.a, { t: 'skill', kind: d?.kind ?? 'damage', ...(ev.k === 'ult' || d?.ult ? { ult: true } : {}), ...(ev.s ? { skillId: ev.s } : {}) });
       }
       break;
     }

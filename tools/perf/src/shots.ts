@@ -19,6 +19,7 @@ import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
 import sbxdirect from './scenarios/sbxdirect';
 import animlab from './scenarios/animlab';
+import ktlab from './scenarios/ktlab';
 import vfxlab from './scenarios/vfxlab';
 import vfxmon from './scenarios/vfxmon';
 import hoatruc from './scenarios/hoatruc';
@@ -42,6 +43,7 @@ const SCENARIOS: Scenario[] = [
   idleui,
   sbxdirect,
   animlab,
+  ktlab,
   vfxlab,
   vfxmon,
   dienvo,

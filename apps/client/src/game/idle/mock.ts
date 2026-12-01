@@ -104,3 +104,83 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
   const cfg: ReplayConfig = { kind: o.boss ? 'boss' : 'arena', hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
   return { kind: cfg.kind, build, result, cfg, stage: stageId, path, ...(o.boss ? { hold: true } : {}), label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
 }
+
+export interface LabOpts {
+  /** Hướng tu của phe ta: `kiem_tu` | `tuyet_thuc` (Lâm Thồn). */
+  path?: string;
+  /** Cấp nhân vật mẫu (mặc định mở hết chiêu). */
+  level?: number;
+  /** Chiêu cần thử (id trong `skills.json`/công pháp); ra liên tục theo hồi chiêu lên hình nộm. Bỏ trống + `boss`: xem Ải Chủ. */
+  skill?: string;
+  /** Số hình nộm đứng yên (1..5). */
+  dummies?: number;
+  /** Xem Ải Chủ của Ải `stage` ở Tầng `tier` (model, chiêu, vạch báo của boss); phe ta bị làm "trâu" để trận kéo dài. */
+  boss?: boolean;
+  stage?: string;
+  tier?: number;
+  seed?: number;
+  /** Thời lượng trận (giây). */
+  secs?: number;
+}
+
+/**
+ * Phòng thử THUẦN CLIENT (W2c, thay `?vfxlab` cũ dựa SandboxSim): dựng một trận idle xác định rồi phát bằng sân khấu idle thật, nên VFX, clip, vạch báo,
+ * số sát thương đi nguyên đường ống của game. Chỉ hiển thị: không gửi gì lên server, không ghi tiến trình.
+ * - Chiêu: build tham chiếu của hướng tu với Pháp Lệnh ép chỉ còn chiêu `skill` (+ tuyệt chiêu nếu chiêu đó là ult), hình nộm đứng yên không đánh.
+ * - Boss: Ải Chủ thật của Ải/Tầng, phe ta nhiều máu để trận đủ dài thấy hết cơ chế.
+ */
+export async function mockLab(o: LabOpts = {}): Promise<IdleRun> {
+  const ib = await import('@dtl/content/idle-build');
+  const path = o.path === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu';
+  const level = o.level ?? 60;
+  const stageId = o.stage ?? 'ai_nk_1';
+  const tier = o.tier ?? 10;
+  const stage = ib.stageById(stageId);
+  let build = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
+  let sideB: IdleBattleInput['sideB'];
+  const secs = o.secs ?? (o.boss ? 90 : 30);
+  if (o.boss) {
+    const bb = ib.bossBattle(stageId, tier);
+    if (!bb) throw new Error(`Ải ${stageId} Tầng ${tier} không có Ải Chủ`);
+    sideB = bb;
+    build = { ...build, stats: { ...build.stats, hp: build.stats.hp * 60, def: build.stats.def * 4, atk: Math.max(1, Math.round(build.stats.atk * 0.004)) } };
+  } else {
+    const pool = ib.idleSkillPool(path, level);
+    const sk = o.skill ? pool.get(o.skill) : undefined;
+    if (o.skill && !sk) throw new Error(`chiêu ${o.skill} không có trong hướng ${path} ở cấp ${level}`);
+    if (sk) {
+      build = {
+        ...build,
+        // thử nghiệm: hồi chiêu ngắn, không tốn linh lực để chiêu lặp lại liên tục lên hình nộm
+        skills: [{ ...sk, cd: Math.min(sk.cd, 4), mp: 0 }],
+        tactics: sk.ult ? [] : [{ slot: 0, skill: sk.id, when: { kind: 'ready' } }],
+        ult: sk.ult ? { skill: sk.id, when: { kind: 'ready' } } : undefined,
+      };
+    }
+    const base = ib.stageWaves(stage, 1)[0]?.groups[0]?.enemy;
+    if (!base) throw new Error(`Ải ${stageId} không có quái`);
+    const n = Math.max(1, Math.min(5, o.dummies ?? 1));
+    // hình nộm: máu rất lớn, không đánh (`atk ≤ 0`), hàng trước
+    const dummy = { ...base, hp: 1e9, atk: 0, def: 0, attackCd: 99 };
+    sideB = { waves: [{ groups: [{ enemy: dummy, count: n, row: 'front', arriveSec: 0.5 }] }] };
+  }
+  const result = simulateBattle({ seed: o.seed ?? 1, sideA: build, sideB, marks: ib.IDLE_MARK_RULES, maxSec: secs });
+  const hpById: Record<string, number> = {};
+  const bossIds = new Set<string>();
+  for (const w of sideB.waves ?? []) {
+    for (const g of w.groups) {
+      hpById[g.enemy.id] = g.enemy.hp;
+      if (g.enemy.boss) bossIds.add(g.enemy.id);
+    }
+  }
+  if (o.boss && (sideB as { boss?: { summon?: { id: string; hp: number } } }).boss?.summon) {
+    const sm = (sideB as { boss: { summon: { id: string; hp: number } } }).boss.summon;
+    hpById[sm.id] = sm.hp;
+  }
+  const ultIds = new Set<string>();
+  if (build.ult) ultIds.add(build.ult.skill);
+  for (const s of build.skills) if (s.ult) ultIds.add(s.id);
+  const kind = o.boss ? 'boss' : 'arena';
+  const cfg: ReplayConfig = { kind, hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
+  return { kind, build, result, cfg, stage: stageId, path, label: o.boss ? `Lab · ${stageId} · Ải Chủ T${tier}` : `Lab · ${o.skill ?? 'mặc định'}` };
+}

@@ -80,3 +80,13 @@ describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
     expect(FLAG_DOCS.chr?.scope).toBe('diag');
   });
 });
+
+describe('cờ ?chrink (đường lùi mực trên nhân vật)', () => {
+  it('mặc định TẮT (nhân vật hiện chất liệu Tripo gốc); chỉ =1 bật lại', () => {
+    expect(readFlags('').chrInk).toBe(false);
+    expect(readFlags('?chrink=1').chrInk).toBe(true);
+    expect(readFlags('?chrink=0').chrInk).toBe(false);
+    expect(readFlags('?chrink=1').style).toBe('thuymac'); // không đổi style của nền
+    expect(FLAG_DOCS.chrink?.scope).toBe('diag');
+  });
+});
