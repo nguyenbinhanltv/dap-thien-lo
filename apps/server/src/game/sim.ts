@@ -701,9 +701,6 @@ export class SandboxSim {
     return this.ecoSys.onBranch(p, msg);
   }
 
-  onStar(p: PlayerEnt, msg: unknown): void {
-    return this.ecoSys.onStar(p, msg);
-  }
   onUnequip(p: PlayerEnt, msg: unknown): void {
     return this.ecoSys.onUnequip(p, msg);
   }

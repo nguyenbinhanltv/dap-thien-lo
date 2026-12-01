@@ -2,7 +2,7 @@
 // Hàm thuần dùng chung server (đặt/tiêu/tính thưởng) và client (đọc gói bit để vẽ trên đầu mục tiêu).
 // Dữ liệu ở packages/content/data/marks.json; chiêu khai `applyMark` / `consumeMark` (types.ts).
 
-export type MarkId = 'kiem_an' | 'truy_hon' | 'tran_an' | 'mat_the' | 'moc_an' | 'hon_an' | 'dao_ngan' | 'co_doc' | 'loi_an' | 'cam_an' | 'mai_an';
+export type MarkId = 'kiem_an' | 'truy_hon' | 'mai_an';
 
 /**
  * Thứ tự cố định để gói bit vào trường đồng bộ `mk` (mỗi ấn `MARK_BITS` bit). KHÔNG đổi thứ tự, chỉ thêm vào cuối:
@@ -11,16 +11,8 @@ export type MarkId = 'kiem_an' | 'truy_hon' | 'tran_an' | 'mat_the' | 'moc_an' |
 export const MARK_ORDER: readonly MarkId[] = [
   'kiem_an',
   'truy_hon',
-  'tran_an',
-  'mat_the',
-  'moc_an',
-  'hon_an',
-  'dao_ngan',
-  'co_doc',
-  'loi_an',
-  'cam_an',
 ];
-/** Ấn chỉ dùng ở game idle (không gói vào trường đồng bộ `mk` của Sandbox, vì 11 ấn × 3 bit vượt uint32): bỏ qua luật MARK_ORDER và trần tầng Sandbox. */
+/** Ấn chỉ dùng ở game idle (không gói vào trường đồng bộ `mk` của Sandbox): bỏ qua luật MARK_ORDER và trần tầng Sandbox. */
 export const IDLE_ONLY_MARKS: readonly MarkId[] = ['mai_an'];
 export const IDLE_MARK_STACK_MAX = 18;
 export const MARK_BITS = 3;

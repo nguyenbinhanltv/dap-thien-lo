@@ -155,7 +155,6 @@ export abstract class GameRoom extends Room<WorldState> implements SimHost {
     on(C.SKILL_UP, (p, m) => this.sim.onSkillUp(p, m));
     on(C.SKILL_VAR, (p, m) => this.sim.onSkillVar(p, m));
     on(C.BRANCH, (p, m) => this.sim.onBranch(p, m));
-    on(C.STAR, (p, m) => this.sim.onStar(p, m));
     on(C.CHAT, (p, m) => this.sim.onChat(p, m));
     on(C.GM, (p, m) => this.sim.onGm(p, m));
     on(C.RESPAWN, (p) => this.onRespawn(p));

@@ -193,64 +193,8 @@ describe('Kiếm tu: Kiếm Khí Trảm → Phi Kiếm Truy Hồn → Hoành Ki�
   });
 });
 
-describe('Hộ pháp: Trấn Sơn Ấn → Thiết Bích Xung → Thiết Quyền Chấn Địa', () => {
-  it('Thiết Quyền mạnh hơn sau cú húc; húc hụt không mở chuỗi cho Thiết Quyền', () => {
-    const { p, mon, fresh, use, avg } = setup('bat_dong_kim_than');
-    const m = mon(X + 3, Z);
-    const plain = avg('skl_thiet_quyen_chan_dia', m, () => undefined);
-    const chained = avg('skl_thiet_quyen_chan_dia', m, () => {
-      fresh();
-      use(p, 'skl_thiet_bich_xung', m.id);
-    });
-    expect(chained / plain).toBeGreaterThan(1.18);
-    expect(chained / plain).toBeLessThan(1.42);
-  });
-});
 
 describe('Đan sư: Lưu Hương Bộ → Hồi Xuân Quyết → Hồi Nguyên Thuật / Mộc Linh Trận → Đan Hỏa Phong Tràn', () => {
-  it('Hồi Nguyên Thuật sau Hồi Xuân Quyết tốn nửa linh lực', () => {
-    const { p, fresh, use } = setup('thanh_moc_dan_kinh');
-    const heal = SKILL.get('skl_hoi_nguyen_thuat')!;
-    fresh();
-    const mp0 = p.char.mp;
-    use(p, 'skl_hoi_nguyen_thuat');
-    expect(mp0 - p.char.mp).toBe(heal.mp);
-    fresh();
-    use(p, 'skl_hoi_xuan_quyet');
-    fresh();
-    const mp1 = p.char.mp;
-    use(p, 'skl_hoi_nguyen_thuat');
-    expect(mp1 - p.char.mp).toBe(Math.ceil(heal.mp * 0.5));
-  });
-  it('Mộc Linh Trận sau Hồi Xuân Quyết hồi nhiều hơn 20%', () => {
-    const { sim, p, fresh, use } = setup('thanh_moc_dan_kinh');
-    const hots = () => (sim as unknown as { combat: { hots: { sid: string; per: number }[] } }).combat.hots;
-    fresh();
-    use(p, 'skl_moc_linh_tran');
-    const plain = hots().find((h) => h.sid === p.sid)!.per;
-    hots().length = 0;
-    fresh();
-    use(p, 'skl_hoi_xuan_quyet');
-    hots().length = 0;
-    fresh();
-    use(p, 'skl_moc_linh_tran');
-    const chained = hots().find((h) => h.sid === p.sid)!.per;
-    expect(chained / plain).toBeCloseTo(1.2, 2);
-  });
-  it('Hồi Xuân Quyết sau Lưu Hương Bộ: hồi chiêu ngắn đi 20%', () => {
-    const { sim, p, fresh, use } = setup('thanh_moc_dan_kinh');
-    fresh();
-    use(p, 'skl_hoi_xuan_quyet');
-    const plainCd = p.cds.get('skl_hoi_xuan_quyet')! - sim.now;
-    fresh();
-    p.flow.opened.clear();
-    use(p, 'skl_luu_huong_bo');
-    expect(p.flow.opened.has('skl_luu_huong_bo')).toBe(true);
-    p.gcdAt = 0;
-    p.cds.delete('skl_hoi_xuan_quyet');
-    use(p, 'skl_hoi_xuan_quyet');
-    expect((p.cds.get('skl_hoi_xuan_quyet')! - sim.now) / plainCd).toBeCloseTo(0.8, 2);
-  });
   it('Kiếm tu dùng Hồi Nguyên Thuật (chiêu chung) không được thưởng chuỗi của Đan sư', () => {
     const { p, fresh, use } = setup('lac_kiem_quyet');
     fresh();

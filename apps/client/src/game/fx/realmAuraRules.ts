@@ -3,8 +3,6 @@
 import { pathOf } from '@dtl/content';
 import {
   ANH_BIEN_LEVEL,
-  COTHAN_METHOD,
-  LOI_METHOD,
   HOA_THAN_LEVEL,
   KET_DAN_LEVEL,
   NGUYEN_ANH_LEVEL,
@@ -31,19 +29,6 @@ export function auraStage(lv: number): AuraStage {
 export function daoOf(mt: string | undefined): AuraDao {
   // VS-3: tra hướng tu của công pháp (`paths.json` → `dao`), không còn regex trên id.
   return pathOf(mt)?.dao ?? 'kiem';
-}
-
-/**
- * Cổ Thần (TN-5): hào quang cảnh giới quá rối trên thân đã nặng giáp (nhiều dải màu, cầu sáng, phân thân), và tím phủ thân lúc hóa hình làm
- * nhân vật nhạt như bóng ma. Quy ước: người tu Cổ Thần chỉ giữ MỘT lớp nhẹ (mode tối đa `min`), và ẩn hẳn hào quang khi đang hóa hình
- * (cảnh biến hình do timeline `fx_co_hoa_hinh` lo, nhân vật giữ nguyên màu gốc đậm).
- */
-export function cothanAura(mt: string | undefined, giant: number | undefined, mode: AuraMode): { mode: AuraMode; hidden: boolean } {
-  // TN-9: lớp `main` luôn được vẽ ở mọi chế độ nên 'min' vẫn quấn dải tím/vàng quanh thân (rối, như lỗi Cổ Thần trước). Lôi tu bỏ hẳn hào quang
-  // cảnh giới: hồ quang điện ở kiếm (`loiBlade.ts`) là dấu hiệu duy nhất, đọc rõ hơn và không phủ lên thân.
-  if (mt === LOI_METHOD) return { mode: 'off', hidden: true };
-  if (mt !== COTHAN_METHOD) return { mode, hidden: false };
-  return { mode: mode === 'off' ? 'off' : 'min', hidden: (giant ?? 0) > 0.02 };
 }
 
 /** Hào quang sprite của người khác mờ còn một nửa (V-P10): mình rõ nhất, đám đông không rối. Số người được vẽ do `OTHERS_MAX` ở `realmAura.ts` (≤ 8). */

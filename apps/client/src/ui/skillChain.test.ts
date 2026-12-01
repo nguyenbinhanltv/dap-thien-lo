@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METHOD_SKILLS, SKILL, SKILLS } from '@dtl/content';
+import { SKILL } from '@dtl/content';
 import { chainBonusText, chainLines, skillMpNow } from './skillChain';
 
 describe('tooltip chuỗi chiêu (VS-2b)', () => {
@@ -23,18 +23,5 @@ describe('tooltip chuỗi chiêu (VS-2b)', () => {
     expect(lines[0]!.tone).toBe('good');
     expect(lines[1]!.text).toContain('Hoành Kiếm Phá Mạch hoặc Kiếm Vũ Tam Điệp');
     expect(lines[1]!.text).toContain('hồi chiêu −25%');
-  });
-  it('linh lực hiển thị theo thưởng chuỗi khi cửa sổ mở', () => {
-    const heal = SKILL.get('skl_hoi_nguyen_thuat')!;
-    expect(skillMpNow(heal, false)).toBe(heal.mp);
-    expect(skillMpNow(heal, true)).toBe(Math.ceil(heal.mp * 0.5));
-  });
-  it('mọi chiêu có chuỗi đều ra được dòng tooltip không rỗng', () => {
-    const chained = [...SKILLS, ...METHOD_SKILLS].filter((s) => s.chain);
-    expect(chained.length).toBeGreaterThanOrEqual(10);
-    for (const s of chained) {
-      expect(chainBonusText(s), s.id).not.toBe('');
-      expect(chainLines(s, false)[0]!.text, s.id).not.toMatch(/\{|skill\./);
-    }
   });
 });

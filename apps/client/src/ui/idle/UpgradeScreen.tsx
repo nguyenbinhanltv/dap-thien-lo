@@ -5,7 +5,7 @@ import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { I, Row, Sec, bossName, fmt, pct } from './common';
 import { GATES, IDLE_DATA, buildOfState } from './model';
-import { PathLine } from './PathPicker';
+import { PathLine } from './PathLine';
 
 const KM_LINES: (keyof IdleMeridian)[] = ['cong', 'thu', 'menh'];
 

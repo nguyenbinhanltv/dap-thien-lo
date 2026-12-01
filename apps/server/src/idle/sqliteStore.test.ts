@@ -49,14 +49,14 @@ describe('IdleService + SQLite', () => {
   it('vào hub lần đầu tạo trạng thái idle; vào lại nạp đúng', () => {
     const { svc, mk, sqlite } = setup();
     const id = mk('a');
-    const j = svc.join(id, 'the_tu');
+    const j = svc.join(id, 'kiem_tu');
     expect(j.created).toBe(true);
     const r = row(sqlite, id);
     expect(r.idle_state).not.toBe('');
     expect(r.last_settle_ts).toBe(T0);
     const j2 = svc.join(id);
     expect(j2.created).toBe(false);
-    expect(j2.state.path).toBe('the_tu');
+    expect(j2.state.path).toBe('kiem_tu');
   });
 
   it('cày: thưởng vào DB qua applyIdleDelta, sổ cái khớp số dư, khóa idempotency không trùng', () => {
@@ -210,19 +210,24 @@ describe('IdleService + SQLite', () => {
     }
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
-  it('chọn hướng tu: cột path lưu DB, nạp lại đúng, khóa sau khi chơi, sổ cái đối soát được', () => {
+  it('hướng tu: người mới luôn là Kiếm tu; đổi sang hướng đã gỡ bị từ chối; nhận Lâm Thồn ở cấp 30 lưu DB và nạp lại đúng', () => {
     const { svc, mk, sqlite, advance } = setup();
     const id = mk('huongtu');
     svc.join(id, 'kiem_tu');
-    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 1, path: 'dan_su' }).res?.ok).toBe(true);
-    expect((sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path).toBe('dan_su');
+    const pathOf = () => (sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path;
+    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 1, path: 'dan_su' }).res).toMatchObject({ ok: false, err: 'bad_msg' });
+    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 2, path: 'tuyet_thuc' }).res).toMatchObject({ ok: false, err: 'level' });
+    expect(pathOf()).toBe('kiem_tu');
+    sqlite.prepare('UPDATE characters SET level = 30 WHERE id = ?').run(id);
     svc.leave(id);
     advance(1000);
     svc.join(id);
-    expect(svc.view(id)).toMatchObject({ path: 'dan_su', pathLocked: false });
-    expect(svc.handle(id, { t: IDLE_C.FARM_START, reqId: 2, stage: 'ai_nk_1', tier: 1 }).res?.ok).toBe(true);
-    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 3, path: 'the_tu' }).res).toMatchObject({ ok: false, err: 'path_locked' });
-    expect((sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path).toBe('dan_su');
+    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 3, path: 'tuyet_thuc' }).res?.ok).toBe(true);
+    expect(pathOf()).toBe('tuyet_thuc');
+    svc.leave(id);
+    advance(1000);
+    svc.join(id);
+    expect(svc.view(id)).toMatchObject({ path: 'tuyet_thuc' });
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
   it('Tháp: bảng mùa từ idle_tower ghép tên; chốt mùa ghi sổ cái và đối soát được', async () => {

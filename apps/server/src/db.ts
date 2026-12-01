@@ -20,6 +20,7 @@ import {
 import { ITEM } from '@dtl/content';
 import { config } from './config';
 import { log } from './log';
+import { backupBeforeKiemTuOnly, migrateKiemTuOnly } from './idledb/kiemtuOnly';
 
 export const accounts = sqliteTable('accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -481,7 +482,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (điền `wardrobe` từ túi + trang bị hiện có); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 9;
+export const DATA_VERSION = 10;
+// 10 = 01/12 chỉ giữ Kiếm tu + Lâm Thồn: nhân vật ở 8 hướng đã gỡ ép về kiem_tu (`idledb/kiemtuOnly.ts`, có sao lưu trước, ledger `noop` idempotent).
 // 9 = P7-5: sect_week/sect_hit/sect_try/day_boss (Tông Môn Ải Chủ, Nhật Ải Chủ); chỉ thêm bảng, không đổi dữ liệu cũ.
 // 8 = idle (P4-DB): bảng materials/blueprints/stage_progress/boss_clears/idle_tower/forge_jobs/idle_report/pvp_*/idle_meta và cột idle của
 // `characters`. KHÔNG đổi dữ liệu cũ: reset tiến trình là script riêng `pnpm idle:reset` (có sao lưu), không chạy trong migration.
@@ -640,6 +642,7 @@ function migrate(sqlite: Database.Database): void {
     if (v < 4) migrateTrucCoXp(sqlite);
     if (v < 6) migrateHoaThanXp(sqlite);
     if (v < 7) migrateWardrobe(sqlite);
+    if (v < 10) migrateKiemTuOnly(sqlite);
     if (v < DATA_VERSION) sqlite.pragma(`user_version = ${DATA_VERSION}`);
   })();
 }
@@ -652,6 +655,10 @@ export function openDb(file: string = config.dbFile) {
   // Checkpoint WAL ít lần hơn (mặc định 1000 trang ~ 4 MB): mỗi lần checkpoint fsync đồng bộ ngay trong commit của nhịp bơm idle (Q1.3).
   sqlite.pragma('wal_autocheckpoint = 8000');
   sqlite.exec(DDL);
+  if ((sqlite.pragma('user_version', { simple: true }) as number) < 10) {
+    const bak = backupBeforeKiemTuOnly(sqlite, file);
+    if (bak) log.info(`[migrate] đã sao lưu DB trước khi ép hướng tu về Kiếm tu: ${bak}`);
+  }
   migrate(sqlite);
   return { sqlite, db: drizzle(sqlite) };
 }

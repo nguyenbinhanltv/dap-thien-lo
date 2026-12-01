@@ -183,42 +183,6 @@ describe('server áp sát thương tại hitAt', () => {
 
 describe('chiêu hồi sinh chờ hitAt', () => {
   const ult = 'skl_hoi_thien_dan_lo';
-  it('đồng đội ngã vẫn còn lúc hitAt: hồi sinh được, vòng sạc tiêu', () => {
-    const { sim, p, join, fresh, resolve } = setup(10, 'thanh_moc_dan_kinh');
-    const o = join();
-    o.s.fl = PF_DEAD;
-    o.char.hp = 0;
-    fresh();
-    p.mth.charge = 100;
-    sim.onSkill(p, { id: ult });
-    expect(p.flow.pending).not.toBeNull();
-    resolve();
-    expect(o.char.hp).toBeGreaterThan(0);
-    expect(p.mth.charge).toBe(0);
-  });
-  it('đồng đội được hồi trước hitAt: hủy, hoàn vòng sạc, không mất gì', () => {
-    const { sim, p, join, fresh, resolve, fxs } = setup(10, 'thanh_moc_dan_kinh');
-    const o = join();
-    o.s.fl = PF_DEAD;
-    o.char.hp = 0;
-    fresh();
-    p.mth.charge = 100;
-    const mp0 = p.char.mp;
-    sim.onSkill(p, { id: ult });
-    expect(p.mth.charge).toBe(0);
-    // người khác hồi sinh đồng đội trong lúc chờ
-    o.s.fl = 0;
-    o.char.hp = o.char.mhp;
-    const hp = p.char.hp;
-    resolve();
-    expect(p.flow.pending).toBeNull();
-    expect(p.mth.charge).toBe(100);
-    expect(p.mth.lockCharge).toBe(false);
-    expect(p.char.mp).toBe(mp0);
-    expect(p.cds.has(ult)).toBe(false);
-    expect(p.char.hp).toBe(hp);
-    expect(fxs().some((f) => f.t === 'castend')).toBe(true);
-  });
   it('đồng đội ngã ra khỏi tầm trước hitAt: hủy và hoàn', () => {
     const { sim, p, join, fresh, resolve } = setup(10, 'thanh_moc_dan_kinh');
     const o = join();
@@ -663,27 +627,6 @@ describe('lướt', () => {
       expect(m.s.hp).toBe(m.s.mhp);
     }
   });
-  it('Thiết Bích Xung húc mục tiêu sát, mạnh gấp rưỡi sau Trấn Sơn Ấn', () => {
-    const { sim, p, mon, fresh, resolve } = setup(10, 'bat_dong_kim_than');
-    const m = mon(X + 3, Z);
-    fresh();
-    p.s.yaw = Math.PI / 2;
-    const hp0 = m.s.hp;
-    sim.onSkill(p, { id: 'skl_thiet_bich_xung', t: m.id });
-    const plain = hp0 - m.s.hp;
-    expect(plain).toBeGreaterThan(0);
-    expect(p.flow.opened.has('skl_thiet_bich_xung')).toBe(true);
-    // mở cửa sổ bằng Trấn Sơn Ấn rồi húc: cờ cường hóa bị tiêu, hồi chiêu húc đã đặt
-    fresh();
-    sim.onSkill(p, { id: 'skl_tran_son_an' });
-    resolve();
-    expect(p.flow.opened.has('skl_tran_son_an')).toBe(true);
-    p.cds.clear();
-    p.flow.lastDashAt = -1e9;
-    sim.onSkill(p, { id: 'skl_thiet_bich_xung', t: m.id });
-    expect(p.flow.opened.has('skl_tran_son_an')).toBe(false);
-    expect(p.cds.has('skl_thiet_bich_xung')).toBe(true);
-  });
 });
 
 describe('chiêu nhiều mốc hitAt', () => {
@@ -713,16 +656,17 @@ describe('chiêu nhiều mốc hitAt', () => {
   });
 });
 
+
 describe('đổi id chiêu: giữ cấp và biến thức', () => {
-  it('khóa cũ chuyển sang khóa mới, không ghi đè khóa mới, chạy lại không đổi', () => {
+  it('khóa cũ chuyển sang khóa mới, không ghi đè khóa mới, chạy lại không đổi; chiêu của hướng đã gỡ bị dọn', () => {
     const meta: any = {
       method: 'lac_kiem_quyet',
-      skillLv: { skl_kiem_anh_phan_quang: 4, skl_xuan_phong_hoa_vu: 3, skl_phi_kiem: 2 },
-      skillVar: { skl_kiem_anh_phan_quang: 'b', skl_xuan_phong_hoa_vu: 'a' },
+      skillLv: { skl_kiem_anh_phan_quang: 4, skl_phi_kiem: 2, skl_hoi_xuan_quyet: 3 },
+      skillVar: { skl_kiem_anh_phan_quang: 'b', skl_hoi_xuan_quyet: 'a' },
     };
     sanitizeMethodMeta(meta);
-    expect(meta.skillLv).toEqual({ skl_phi_kiem_truy_hon: 4, skl_hoi_xuan_quyet: 3, skl_phi_kiem: 2 });
-    expect(meta.skillVar).toEqual({ skl_phi_kiem_truy_hon: 'b', skl_hoi_xuan_quyet: 'a' });
+    expect(meta.skillLv).toEqual({ skl_phi_kiem_truy_hon: 4, skl_phi_kiem: 2 });
+    expect(meta.skillVar).toEqual({ skl_phi_kiem_truy_hon: 'b' });
     const snap = JSON.stringify(meta);
     sanitizeMethodMeta(meta);
     expect(JSON.stringify(meta)).toBe(snap);

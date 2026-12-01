@@ -35,17 +35,7 @@ interface Row {
 const ROWS: Row[] = [];
 const basic = SK.get('skl_phi_kiem') as SkillDef;
 for (const voice of POSE_VOICES) {
-  const method = {
-    kt: 'lac_kiem_quyet',
-    hp: 'co_than_quyet',
-    ds: 'thanh_moc_dan_kinh',
-    dt: 'liet_nhan_dao_kinh',
-    lt: 'cuu_tieu_loi_kinh',
-    ht: 'dan_hon_kinh',
-    ct: 'duong_co_kinh',
-    tt: 'bat_dong_kim_than',
-    cs: 'cam_che_kinh',
-  }[voice];
+  const method = { kt: 'lac_kiem_quyet' }[voice];
   basic.combo!.hits.forEach((h, i) =>
     ROWS.push({ id: poseIdFor('phi_kiem', { combo: i, method }), skill: basic.id, voice, nine: true, hitAt: h.hitAt, swing: true }),
   );
@@ -68,10 +58,6 @@ for (const [id, skill, voice] of [
   ['loi_dinh', 'skl_loi_dinh_nhat_kiem', 'kt'],
   ['ho_the', 'skl_linh_khi_ho_the', 'kt'],
   ['hoi_nguyen', 'skl_hoi_nguyen_thuat', 'kt'],
-  ['tran_son', 'skl_tran_son_an', 'hp'],
-  ['kim_cuong', 'skl_kim_cuong_bat_hoai', 'hp'],
-  ['xuan_phong', 'skl_hoi_xuan_quyet', 'ds'],
-  ['hoi_thien', 'skl_hoi_thien_dan_lo', 'ds'],
 ] as const)
   ROWS.push({ id, skill, voice, nine: false, hitAt: SK.get(skill)!.hitAt![0]!, swing: false });
 
@@ -82,20 +68,11 @@ const RANGE: Record<
   { drop: [number, number]; twist: [number, number]; reachZ: [number, number]; hold: number; over: [number, number] }
 > = {
   kt: { drop: [0.06, 0.1], twist: [35, 45 * ISO_AMP], reachZ: [0.75, 2], hold: 0.05, over: [0.14, 0.16] },
-  hp: { drop: [0.16, 0.22], twist: [20, 25 * ISO_AMP], reachZ: [0.45, 0.6], hold: 0.08, over: [0.04, 0.06] },
-  ds: { drop: [0.02, 0.05], twist: [20, 30 * ISO_AMP], reachZ: [0.5, 0.65], hold: 0.06, over: [0.09, 0.11] },
   // C3c: đao tu (đại đao hai tay): hạ hông giữa kiếm tu và hộ pháp, xoay rộng, tụ lực lâu.
-  dt: { drop: [0.12, 0.16], twist: [30, 34 * ISO_AMP], reachZ: [0.6, 0.8], hold: 0.07, over: [0.1, 0.14] },
   // C3e: hồn tu (trôi nhẹ, vẫy cờ theo cung rộng, bước lùi dài): hông gần như không hạ.
-  ht: { drop: [0.02, 0.05], twist: [22, 24 * ISO_AMP], reachZ: [0.55, 0.65], hold: 0.06, over: [0.12, 0.14] },
   // C3e: cổ tu (khom thấp, vồ như rắn): hạ hông sâu, tầm tay thấp, quá đà ngắn.
-  ct: { drop: [0.1, 0.14], twist: [24, 26 * ISO_AMP], reachZ: [0.5, 0.62], hold: 0.07, over: [0.07, 0.09] },
   // C3f: thể tu (quyền, đấm thẳng liên hoàn): hạ hông vừa, xoay mạnh, tụ lực ngắn, dừng gắt.
-  tt: { drop: [0.11, 0.15], twist: [33, 35 * ISO_AMP], reachZ: [0.62, 0.78], hold: 0.05, over: [0.05, 0.07] },
   // C3f: cấm chế sư (vung trận kỳ cung tròn rộng, đứng thẳng): gần như không hạ hông, tay vươn cao.
-  cs: { drop: [0.01, 0.04], twist: [25, 27 * ISO_AMP], reachZ: [0.55, 0.68], hold: 0.06, over: [0.09, 0.11] },
-  // C3d: lôi tu (tay trái triệu lôi, kiếm bổ từ trên xuống, theo đà dài).
-  lt: { drop: [0.04, 0.08], twist: [26, 32 * ISO_AMP], reachZ: [0.65, 1.0], hold: 0.05, over: [0.15, 0.19] },
 };
 
 /** Mô tả số đo một pose (cũng dùng để in bảng trong docs/k5-poses). */
@@ -139,8 +116,7 @@ export function measure(row: Row) {
 }
 
 describe('K-5: cấu trúc khung khóa', () => {
-  // Voice `tt` (quyền, TP-3a) có bộ đo riêng ở k5poseFist.test.ts.
-  for (const row of ROWS.filter((r) => r.voice !== 'tt')) {
+  for (const row of ROWS) {
     it(`${row.id}: ${row.nine ? 9 : 7} khung, mốc theo dữ liệu chiêu`, () => {
       const m = measure(row);
       const skill = SK.get(row.skill)!;
@@ -181,12 +157,12 @@ describe('K-5: cấu trúc khung khóa', () => {
   }
 });
 
-describe('K-5: ba giọng đo được', () => {
-  for (const row of ROWS.filter((r) => r.voice !== 'tt')) {
+describe('K-5: giọng kiếm tu đo được', () => {
+  for (const row of ROWS) {
     it(`${row.id} (${row.voice}): hạ hông, xoay hông, giữ`, () => {
       const m = measure(row);
       const R = RANGE[row.voice];
-      if (row.swing || row.voice !== 'kt') {
+      if (row.swing) {
         expect(m.drop).toBeGreaterThanOrEqual(R.drop[0] - 1e-3);
         expect(m.drop).toBeLessThanOrEqual(R.drop[1] + 1e-3);
       }
@@ -198,66 +174,30 @@ describe('K-5: ba giọng đo được', () => {
       }
     });
   }
-  for (const row of ROWS.filter((r) => r.swing && r.voice !== 'tt')) {
+  for (const row of ROWS.filter((r) => r.swing)) {
     it(`${row.id} (${row.voice}): tầm tay, mũi kiếm, quá đà, chân, tay trái`, () => {
       const m = measure(row);
       const R = RANGE[row.voice];
       expect(m.reachZ).toBeGreaterThanOrEqual(R.reachZ[0] - 1e-3);
       expect(m.reachZ).toBeLessThanOrEqual(R.reachZ[1] + 1e-3);
-      if (row.voice === 'hp') expect(m.reachY).toBeLessThanOrEqual(0.15);
-      if (row.voice === 'hp') expect(m.reachY).toBeGreaterThanOrEqual(-0.12);
       // Mũi kiếm đi ≥ 1,2 m trong ≤ 0,08 s, từ khung 4 sang khung 5.
       expect(m.travel).toBeLessThanOrEqual(0.08 + 1e-6);
       expect(m.tipTravel).toBeGreaterThanOrEqual(1.2);
       // Quá đà.
       expect(m.over).toBeGreaterThanOrEqual(R.over[0]);
       expect(m.over).toBeLessThanOrEqual(R.over[1]);
-      if (row.voice === 'kt') {
-        expect(m.step).toBeGreaterThanOrEqual(0.3 - 1e-3);
-        expect(m.step).toBeLessThanOrEqual(0.45 + 1e-3);
-        // Kiếm chỉ đối trọng sau lưng.
-        expect(m.f5.handL![2]).toBeLessThan(0);
-      }
-      if (row.voice === 'hp') {
-        // Hai chân bám đất, rộng hơn vai 0,15 m (vai rộng 0,36 m); nắm quyền che ngực.
-        expect(m.f5.footR![1]).toBe(0);
-        expect(m.f5.footL![1]).toBe(0);
-        expect(m.stance - 0.36).toBeGreaterThanOrEqual(0.15 - 0.03);
-        expect(m.stance - 0.36).toBeLessThanOrEqual(0.15 + 0.03);
-        expect(m.f5.handL![2]).toBeGreaterThan(0.2);
-        expect(m.f5.handL![1]).toBeGreaterThan(0.25);
-      }
-      if (row.voice === 'ds') {
-        // Cao ngang vai (vai ở 0,45 + độ dời hông), chân sau lùi 0,2 m, ấn quyết trước ngực.
-        const shoulderY = 0.45 + m.f5.hipsPos[1];
-        expect(Math.abs(m.reachY - shoulderY)).toBeLessThanOrEqual(0.1);
-        expect(m.back).toBeLessThanOrEqual(-0.2 + 0.03);
-        expect(m.back).toBeGreaterThanOrEqual(-0.2 - 0.03);
-        expect(m.f5.handL![2]).toBeGreaterThan(0.2);
-      }
+      expect(m.step).toBeGreaterThanOrEqual(0.3 - 1e-3);
+      expect(m.step).toBeLessThanOrEqual(0.45 + 1e-3);
+      // Kiếm chỉ đối trọng sau lưng.
+      expect(m.f5.handL![2]).toBeLessThan(0);
     });
   }
-  it('ba giọng khác nhau rõ rệt ở cùng một đòn', () => {
-    const of = (v: 'kt' | 'hp' | 'ds' | 'dt' | 'lt' | 'ht' | 'ct' | 'tt' | 'cs') =>
-      measure(ROWS.find((r) => r.skill === 'skl_kiem_khi_tram' && r.voice === v)!);
-    const kt = of('kt');
-    const hp = of('hp');
-    const ds = of('ds');
-    expect(hp.drop).toBeGreaterThan(kt.drop * 1.8);
-    expect(kt.drop).toBeGreaterThan(ds.drop * 1.8);
-    expect(kt.twist).toBeGreaterThan(ds.twist);
-    expect(ds.twist).toBeGreaterThan(hp.twist);
-    expect(kt.reachZ).toBeGreaterThan(ds.reachZ);
-    expect(ds.reachZ).toBeGreaterThan(hp.reachZ);
-    expect(hp.hold).toBeGreaterThan(ds.hold);
-    expect(ds.hold).toBeGreaterThan(kt.hold);
-  });
 });
 
 describe('K-5: kiếm không xuyên thân', () => {
   // Thân là một ống từ hông tới ngực, nghiêng theo độ cúi của hông + cột sống; kiếm từ 0,15 m sau cổ tay tới mũi.
   const RADIUS = 0.1;
-  for (const id of new Set(ROWS.filter((r) => r.voice !== 'tt').map((r) => r.id))) {
+  for (const id of new Set(ROWS.map((r) => r.id))) {
     it(`${id}: đoạn kiếm cách trục thân ≥ ${RADIUS} m ở mọi khung`, () => {
       const def = P(id);
       const ks = resolveKeys(def);

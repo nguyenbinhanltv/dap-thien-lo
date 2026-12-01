@@ -79,19 +79,19 @@ describe('kênh GM có cấu trúc: chạy lệnh', () => {
   it('lệnh lỗi không đổi trạng thái (tham số sai)', () => {
     const { p, run } = setup();
     const lv = p.char.level;
-    for (const a of [['level', 'abc'], ['preset', 'dansu', '3'], ['preset', 'khong_co', '10'], ['kit', '0', 'kiem']]) run(...a);
+    for (const a of [['level', 'abc'], ['preset', 'kiem', '3'], ['preset', 'khong_co', '10'], ['kit', '0', 'kiem']]) run(...a);
     // `level abc` bị chuẩn về 1 theo luật cũ của lệnh; các lệnh còn lại không đổi cấp.
     run('level', String(lv));
     expect(p.char.level).toBe(lv);
-    expect(p.char.meta.method).not.toBe('thanh_moc_dan_kinh');
+    expect(p.char.meta.method).not.toBe('tuyet_thuc_quyet');
   });
 
   it('dữ liệu có cấu trúc: preset trả bậc đồ/nhánh; dps trả báo cáo; boss trả id và máu (phòng tập)', () => {
     const a = setup();
-    const pre = a.run('preset', 'dansu', '16')!;
+    const pre = a.run('preset', 'kiem', '16')!;
     expect(pre.ok).toBe(true);
-    expect(pre.d).toMatchObject({ branch: 'dansu', level: 16, tier: 2, quality: 2, skillLevel: 1 });
-    expect(pre.st!.method).toBe('thanh_moc_dan_kinh');
+    expect(pre.d).toMatchObject({ branch: 'kiem', level: 16, tier: 2, quality: 2, skillLevel: 1 });
+    expect(pre.st!.method).toBe('lac_kiem_quyet');
     expect(Object.keys(pre.st!.branches)).toEqual(['16']);
 
     const b = setup(true, 'dien_vo_v2');
@@ -160,8 +160,8 @@ describe('kênh GM có cấu trúc: danh sách có lọc', () => {
 
   it('lọc không dấu theo id hoặc tên; boss chỉ gồm boss/tinh anh; branch theo công pháp đang tu', () => {
     const { ask, run } = setup();
-    const sk = list(ask, 'skill', 'hoi xuan').d as GmListResult;
-    expect(sk.items.map((x) => x.id)).toContain('skl_hoi_xuan_quyet');
+    const sk = list(ask, 'skill', 'phi kiem').d as GmListResult;
+    expect(sk.items.map((x) => x.id)).toContain('skl_phi_kiem');
     expect(sk.items.every((x) => x.id.includes('hoi_xuan') || x.name.toLowerCase().includes('xuân') || x.name.length > 0)).toBe(true);
     const bosses = list(ask, 'boss', 'han giao').d as GmListResult;
     expect(bosses.items.map((x) => x.id)).toEqual(['boss_han_giao']);
@@ -170,8 +170,8 @@ describe('kênh GM có cấu trúc: danh sách có lọc', () => {
     expect(allBoss.items.some((x) => x.id.startsWith('elite_'))).toBe(true);
     expect((list(ask, 'mon', 'zzzz_khong_co').d as GmListResult)).toMatchObject({ total: 0, items: [] });
     expect((list(ask, 'branch').d as GmListResult).items).toEqual([]);
-    run('preset', 'dansu', '31');
-    expect((list(ask, 'branch').d as GmListResult).items.map((x) => x.id)).toContain('moc_linh');
+    run('preset', 'kiem', '31');
+    expect((list(ask, 'branch').d as GmListResult).items.map((x) => x.id)).toContain('pha_mach');
   });
 });
 

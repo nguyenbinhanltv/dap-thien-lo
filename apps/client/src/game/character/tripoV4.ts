@@ -310,7 +310,7 @@ class TripoV4Player extends SkinnedPlayer {
 
   override update(dt: number, a: AnimState): void {
     super.update(dt, a);
-    const want = this.swordDrawn && !this.brawler;
+    const want = this.swordDrawn;
     if (want === this.curled) return;
     this.curled = want;
     const q = new THREE.Quaternion();

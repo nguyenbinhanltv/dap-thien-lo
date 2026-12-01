@@ -145,19 +145,6 @@ describe('chọn nhánh', () => {
     sim.onBranch(q, { a: 'pick', tier: 16, id: 'pha_mach', r: 'cb-00002' });
     expect(Object.keys(q.char.branches)).toHaveLength(0);
   });
-  it('nhánh còn nguyên sau khi nạp lại nhân vật từ DB; dòng lạ trong DB bị bỏ khi đọc', () => {
-    const { sim, join } = setup();
-    const p = join('bat_dong_kim_than', 20);
-    sim.onBranch(p, { a: 'pick', tier: 16, id: 'kim_chung', r: 'ld-00001' });
-    sim.onBranch(p, { a: 'pick', tier: 20, id: 'dich_son', r: 'ld-00002' });
-    p.char.save();
-    sqlite
-      .prepare("INSERT INTO branches (char_id, method, tier, branch, at) VALUES (?, 'bat_dong_kim_than', 24, 'khong_co', 0)")
-      .run(p.char.id);
-    sqlite.prepare("INSERT INTO branches (char_id, method, tier, branch, at) VALUES (?, 'cong_phap_la', 16, 'x', 0)").run(p.char.id);
-    const again = Character.load(p.char.id)!;
-    expect(again.branches).toEqual({ bat_dong_kim_than: { 16: 'kim_chung', 20: 'dich_son' } });
-  });
 });
 
 describe('reset nhánh', () => {
@@ -190,18 +177,6 @@ describe('reset nhánh', () => {
     sim.onBranch(p, { a: 'reset', r: 'rs-00006' });
     expect(p.char.gold).toBe(10_000);
     expect(warns()).toContain('sys.branch_cd');
-  });
-  it('chưa chọn nhánh nào thì reset không tốn gì; đổi công pháp không làm mất nhánh của công pháp cũ', () => {
-    const { sim, join, warns } = setup();
-    const p = join('lac_kiem_quyet', 16);
-    p.char.gold = 5000;
-    sim.onBranch(p, { a: 'reset', r: 'no-00001' });
-    expect(p.char.gold).toBe(5000);
-    expect(warns()).toContain('sys.branch_none');
-    sim.onBranch(p, { a: 'pick', tier: 16, id: 'pha_mach', r: 'no-00002' });
-    p.char.meta.method = 'bat_dong_kim_than';
-    sim.onBranch(p, { a: 'pick', tier: 16, id: 'chan_dia', r: 'no-00003' });
-    expect(p.char.branches).toEqual({ lac_kiem_quyet: { 16: 'pha_mach' }, bat_dong_kim_than: { 16: 'chan_dia' } });
   });
 });
 
@@ -268,23 +243,6 @@ describe('luật riêng của nhánh mốc 28', () => {
     b.use(q, 'skl_loi_dinh_nhat_kiem', m2.id);
     (b.sim as unknown as { finishCast(p: Ent): void }).finishCast(q);
     expect(b.live(q)).toBe(2);
-  });
-  it('Bất Động: Huyết khí không rụng; Kim Cương: tích nhanh hơn 30%', () => {
-    const a = setup();
-    const p = a.join('bat_dong_kim_than', 28);
-    a.sim.onBranch(p, { a: 'pick', tier: 28, id: 'bat_dong', r: 'md-00003' });
-    p.char.hp = p.char.mhp = 10_000;
-    a.sim.damagePlayer(p, 1000, 'mon_x');
-    expect(a.live(p)).toBeCloseTo(25);
-    a.sim.now += 60_000;
-    expect(a.live(p)).toBeCloseTo(25);
-
-    const b = setup();
-    const q = b.join('bat_dong_kim_than', 28);
-    b.sim.onBranch(q, { a: 'pick', tier: 28, id: 'kim_cuong', r: 'md-00004' });
-    q.char.hp = q.char.mhp = 10_000;
-    b.sim.damagePlayer(q, 1000, 'mon_x');
-    expect(b.live(q)).toBeCloseTo(32.5);
   });
   it('reset không làm mới hồi chiêu của chiêu thuộc nhánh (không mua được lượt dùng lại bằng linh thạch)', () => {
     const { sim, join } = setup();

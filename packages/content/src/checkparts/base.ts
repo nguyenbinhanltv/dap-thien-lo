@@ -17,7 +17,6 @@ import {
   type VfxCard,
   type MonVfxCard,
   fxDrawCount,
-  fxParticleCount,
   FX_SKILL_DRAW_MAX,
   validateSkillPose,
 } from '@dtl/shared';
@@ -31,9 +30,6 @@ import {
   KC_FX,
   KC_FX_STAGE,
   KC_FX_TIMELINES,
-  HON_FX_TIMELINES,
-  CO_FX_TIMELINES,
-  TRAN_FX_TIMELINES,
   RECIPES,
   SKILLS,
   METHODS,
@@ -178,41 +174,6 @@ for (const f of FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => SKIL
   }
 }
 for (const f of MON_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('mon_'))) err(m);
-// TN-2: hiệu ứng tại điểm của Hồn tu. Nhịp hồn binh phát tới 3 lần mỗi giây và tia hồn phát mỗi lần quái chết nên phải rất nhẹ:
-// mỗi timeline ≤ 3 draw, ≤ 30 hạt, không khựng hình/rung/chớp.
-for (const f of HON_FX_TIMELINES) {
-  for (const m of validateFxTimeline(f, (id) => id.startsWith('hon_'))) err(m);
-  const n = fxDrawCount(f.events);
-  if (n > 3) err(`fx hồn tu: ${f.skill} dùng ${n} draw > 3`);
-  if (fxParticleCount(f.events) > 30) err(`fx hồn tu: ${f.skill} quá 30 hạt`);
-  if (f.events.some((e) => e.type === 'hitstop' || e.type === 'shake' || e.type === 'flash'))
-    err(`fx hồn tu: ${f.skill} không được khựng/rung/chớp`);
-  if (f.palette !== 'dan_hon_kinh') err(`fx hồn tu: ${f.skill} phải dùng bảng màu dan_hon_kinh`);
-}
-// Cổ tu: hiệu ứng tại điểm. Nhịp cắn phát tới 4 lần mỗi giây nên rất nhẹ (≤ 3 draw, ≤ 30 hạt, không khựng/rung/chớp); đoạn bầy cổ đứng
-// quanh người gọi phát nối tiếp (≤ 6 draw, ≤ 30 hạt).
-for (const f of CO_FX_TIMELINES) {
-  for (const m of validateFxTimeline(f, (id) => id.startsWith('co_'))) err(m);
-  const n = fxDrawCount(f.events);
-  const cap = f.skill.endsWith('_stand') ? 6 : 3;
-  if (n > cap) err(`fx cổ tu: ${f.skill} dùng ${n} draw > ${cap}`);
-  if (fxParticleCount(f.events) > 30) err(`fx cổ tu: ${f.skill} quá 30 hạt`);
-  if (f.events.some((e) => e.type === 'hitstop' || e.type === 'shake' || e.type === 'flash'))
-    err(`fx cổ tu: ${f.skill} không được khựng/rung/chớp`);
-  if (f.palette !== 'duong_co_kinh') err(`fx cổ tu: ${f.skill} phải dùng bảng màu duong_co_kinh`);
-}
-// TN-8: hình trận của Cấm chế sư. Đoạn đứng phát nối tiếp (≤ 6 draw), nhịp trận phát mỗi nhịp (≤ 3 draw, ≤ 30 hạt), không khựng/rung/chớp.
-for (const f of TRAN_FX_TIMELINES) {
-  for (const m of validateFxTimeline(f, (id) => id.startsWith('tran_'))) err(m);
-  const cap = f.skill.endsWith('_stand') ? 6 : 3;
-  const n = fxDrawCount(f.events);
-  if (n > cap) err(`fx trận: ${f.skill} dùng ${n} draw > ${cap}`);
-  if (fxParticleCount(f.events) > 30) err(`fx trận: ${f.skill} quá 30 hạt`);
-  if (f.events.some((e) => e.type === 'hitstop' || e.type === 'shake' || e.type === 'flash'))
-    err(`fx trận: ${f.skill} không được khựng/rung/chớp`);
-  const pal = f.skill.replace(/_(stand|tick)$/, '');
-  if (f.palette !== pal) err(`fx trận: ${f.skill} phải dùng bảng màu ${pal}`);
-}
 // TN-3: hiệu ứng ba cơ chế kiếp chương 6, cùng luật: mỗi timeline ≤ 12 draw, cả một cơ chế ≤ 25 draw; hình có khối cao phải camFade.
 for (const f of KC_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => id.startsWith('kc_'))) err(m);
 {

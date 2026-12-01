@@ -83,8 +83,3 @@ export function statBlockFromItems(sys: GearSys, level: number, items: readonly 
   };
 }
 
-/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Thể tu trâu hơn, Kiếm tu thuần công. */
-export const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
-  kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
-  the_tu: { atk: 1.2, hp: 1.4, def: 1.4, reflect: 0.25 },
-};
