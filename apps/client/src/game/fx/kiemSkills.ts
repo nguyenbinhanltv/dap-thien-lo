@@ -57,6 +57,17 @@ export interface KiemCtx {
   marks?: number;
 }
 
+/**
+ * Trễ HIỂN THỊ số sát thương (giây replay) sau mốc `hitAt` của mô phỏng, để số và cái chết khớp lúc kiếm chạm thật (quyết định 01/12: chỉ trễ ở replay client,
+ * KHÔNG đổi `hitAt`/mô phỏng). Giá trị = thời điểm va chạm của kịch bản trừ `hitAt` của chiêu (`methods.json`): Vạn Kiếm cự kiếm 2,15 s − 0,5 s...
+ */
+export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
+  skl_van_kiem_quy_tong: 1.65,
+  skl_thien_kiem_vu: 0.4,
+  skl_kiem_khi_tram: 0.28,
+  skl_phi_kiem_truy_hon: 0.4,
+};
+
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /** Dựng bộ đổi tọa độ theo hướng nhắm. */

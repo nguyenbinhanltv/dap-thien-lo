@@ -173,11 +173,14 @@ class Inst {
     this.mesh.renderOrder = order;
     for (let i = 0; i < cap; i++) this.mesh.setMatrixAt(i, ZERO);
   }
+  /** Sàn số instance vẽ khi đang ấm shader (1 instance ma trận ZERO: không thấy gì nhưng lưới vẫn `visible` để biên dịch pipeline trước lần dùng đầu). */
+  warmMin = 0;
   sync(n: number): void {
     this.n = n;
-    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
-    this.mesh.visible = n > 0;
-    if (n <= 0) return;
+    const m = Math.max(n, this.warmMin);
+    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = m;
+    this.mesh.visible = m > 0;
+    if (m <= 0) return;
     this.mesh.instanceMatrix.clearUpdateRanges();
     this.mesh.instanceMatrix.addUpdateRange(0, n * 16);
     this.mesh.instanceMatrix.needsUpdate = true;
@@ -599,7 +602,8 @@ export class KiemFx {
 
   /** Vẽ ấm mọi lưới vài khung (không thấy gì) để biên dịch shader trước lần dùng đầu. */
   prewarm(): void {
-    for (const s of [this.swordInst, this.trailInst, this.ringInst, this.sparkInst, this.arrayInst, this.slashInst, this.planeInst, this.giantInst, this.beamInst]) {
+    for (const s of this.insts()) {
+      s.warmMin = 1;
       (s.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = 1;
       s.mesh.visible = true;
     }
@@ -908,7 +912,10 @@ export class KiemFx {
     if (camPos) this.cam.copy(camPos);
     if (this.warm > 0) {
       this.warm--;
-      if (this.warm === 0) this.syncAll(0);
+      if (this.warm === 0) {
+        for (const s of this.insts()) s.warmMin = 0;
+        this.syncAll(0);
+      }
     }
     this.clock += dt;
     // việc hẹn giờ
@@ -925,6 +932,10 @@ export class KiemFx {
     this.stepRibbons();
     this.stepRings(dt);
     this.stepSparks(dt);
+  }
+
+  private insts(): Inst[] {
+    return [this.swordInst, this.trailInst, this.ringInst, this.sparkInst, this.arrayInst, this.slashInst, this.planeInst, this.giantInst, this.beamInst];
   }
 
   private syncAll(n: number): void {

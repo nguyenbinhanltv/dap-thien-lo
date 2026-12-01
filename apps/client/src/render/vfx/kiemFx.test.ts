@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE } from '@dtl/content';
 import { FX_KIEM_DRAWS, fxDrawCount, validateFxTimeline } from '@dtl/shared';
-import { castKiem, KIEM_KEYS, type KiemKey } from '../../game/fx/kiemSkills';
+import { SKILL } from '@dtl/content';
+import { castKiem, KIEM_HIT_DELAY, KIEM_KEYS, type KiemKey } from '../../game/fx/kiemSkills';
 import { KF, KiemFx } from './kiemFx';
 
 const actor = { x: 0, y: 0, z: 0 };
@@ -39,6 +40,29 @@ describe('KiemFx: vòng đời pool', () => {
   });
   it('khóa chiêu: 17 khóa như demo', () => {
     expect(KIEM_KEYS).toHaveLength(17);
+  });
+});
+
+describe('prewarm (review #1234)', () => {
+  it('sau prewarm() + update(0) cả 10 lưới vẫn visible (không bị sync(0) tắt) tới khi hết khung ấm', () => {
+    const fx = new KiemFx();
+    fx.prewarm();
+    fx.update(0);
+    expect(fx.stats().draws).toBe(FX_KIEM_DRAWS);
+    fx.update(0);
+    fx.update(0);
+    fx.update(0);
+    expect(fx.stats().draws).toBe(0);
+  });
+});
+
+describe('KIEM_HIT_DELAY (trễ hiển thị số ở replay)', () => {
+  it('chỉ chiêu có thật, độ trễ dương và ≤ 2 s; không đổi hitAt của mô phỏng', () => {
+    for (const [id, d] of Object.entries(KIEM_HIT_DELAY)) {
+      expect(SKILL.has(id), id).toBe(true);
+      expect(d).toBeGreaterThan(0);
+      expect(d).toBeLessThanOrEqual(2);
+    }
   });
 });
 

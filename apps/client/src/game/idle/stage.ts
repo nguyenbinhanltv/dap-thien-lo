@@ -20,6 +20,7 @@ import { ReplayPlayer, foesOf, type Cue, type ReplaySpeed, type StageEnt } from 
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { LEGACY_FX_SKIP } from '../fx/skillFx';
+import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
@@ -272,6 +273,7 @@ export class IdleStage {
     this.trackSpeed(dt);
     this.tickStances(dt);
     this.tickHeld(dt);
+    this.tickDeferred(dt);
     if (this.player.ended && this.queue.length) {
       this.gap += dt;
       if (this.gap >= ROUND_GAP_SEC) {
@@ -474,7 +476,47 @@ export class IdleStage {
     });
   }
 
+  /** Cue trễ hiển thị (sát thương/chết của chiêu Kiếm tu để khớp va chạm VFX): còn `left` giây replay. */
+  private deferred: { left: number; cue: Cue }[] = [];
+  private flushing = false;
+
+  /** Hit của chiêu Kiếm tu (người chơi gây) hoãn tới lúc kiếm chạm; cái chết của đúng mục tiêu ấy hoãn theo để không biến mất trước khi trúng. */
+  private deferCue(c: Cue): boolean {
+    if (this.flushing || !FLAGS.kiemfx) return false;
+    if (c.k === 'hit' && c.skill && this.isPlayer(c.src) && c.dst !== c.src) {
+      const d = KIEM_HIT_DELAY[c.skill] ?? 0;
+      if (d <= 0) return false;
+      this.deferred.push({ left: d, cue: c });
+      return true;
+    }
+    if (c.k === 'death') {
+      let left = 0;
+      for (const e of this.deferred) if (e.cue.k === 'hit' && e.cue.dst === c.idx) left = Math.max(left, e.left);
+      if (left > 0) {
+        this.deferred.push({ left: left + 0.02, cue: c });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private tickDeferred(dt: number): void {
+    if (!this.deferred.length) return;
+    const step = dt * this.speed;
+    const due: Cue[] = [];
+    this.deferred = this.deferred.filter((e) => {
+      e.left -= step;
+      if (e.left > 0) return true;
+      due.push(e.cue);
+      return false;
+    });
+    this.flushing = true;
+    for (const c of due) this.dispatch(c);
+    this.flushing = false;
+  }
+
   private dispatch(c: Cue): void {
+    if (this.deferCue(c)) return;
     this.dispatchBase(c);
     // clip chiến đấu chạy SAU đường cũ để ghi đè động tác IK mà FxMsg vừa gọi
     this.clips?.onCue(c, { eng: this.eng, ent: (i) => this.player.ent(i), monId: (i) => this.monId(i), combo: this.combo, ultIds: this.run.cfg.ultIds });
@@ -704,6 +746,7 @@ export class IdleStage {
   }
 
   private dropHeld(): void {
+    this.deferred = [];
     const runner = this.eng.skillFx?.runner;
     for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
     this.held = [];
