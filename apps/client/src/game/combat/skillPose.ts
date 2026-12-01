@@ -17,6 +17,16 @@ export function skillOfFx(fx: string, id?: string): SkillDef | undefined {
   const exact = id ? SKILL_BY_ID.get(id) : undefined;
   return exact && exact.fx === fx && (!exact.stanceOf || FX_TIMELINE.has(exact.id)) ? exact : SKILL_BY_FX.get(fx);
 }
+/**
+ * Id chiêu LƯỚT của một S.FX lướt: nhiều chiêu cùng `fx` (`dash`: Kiếm Ảnh Bộ của Kiếm tu và Phong Ảnh Bộ của Tuyệt Thức), bảng `SKILL_BY_FX` chỉ giữ chiêu đứng sau, nên ưu tiên
+ * id thật của tin nhắn (`FxMsg.s`), rồi chiêu có `method` của người ra chiêu, rồi mới tới tra theo fx.
+ */
+export function dashSkillIdOf(fx: string, id?: string, method?: string): string | undefined {
+  const exact = id ? SKILL_BY_ID.get(id) : undefined;
+  if (exact && exact.fx === fx) return exact.id;
+  const mine = method ? ALL_SKILLS.find((s) => s.fx === fx && s.method === method && s.kind !== 'stance' && !s.stanceOf) : undefined;
+  return (mine ?? SKILL_BY_FX.get(fx))?.id;
+}
 const ATTACK_FX = new Set(['sword', 'slash', 'thunder', 'rain', 'kanh', 'vankiem']);
 
 /** Động tác bắt đầu sớm hơn lúc ra đòn bao nhiêu khi chỉ biết qua FX (đủ cho nhịp vào thế). */

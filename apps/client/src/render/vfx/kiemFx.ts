@@ -246,9 +246,9 @@ function slashMaterial(): THREE.MeshBasicNodeMaterial {
   const cA = mix(vec3(uP), vec3(uS), f.w);
   const cB = mix(vec3(uS), vec3(uP), f.w);
   const col = mix(cB, cA, radial).add(vec3(uCore).mul(core).mul(0.6));
-  const ink = smoothstep(0.82, 1, radial); // viền mực ở mép ngoài
-  m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.7)), HDR);
-  m.opacityNode = edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(inRange);
+  const ink = smoothstep(0.7, 1, radial); // viền mực ở mép ngoài, đậm hơn để đọc được ở thumbnail
+  m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.9)), HDR);
+  m.opacityNode = min(edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(1.35), 1).mul(inRange);
   m.name = 'fx-kiem-slash';
   markBloom(m, 0.35 * VFX_BLOOM_K);
   return m;
@@ -271,7 +271,7 @@ function planeMaterial(): THREE.MeshBasicNodeMaterial {
   const base0 = mix(mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
   const shape = mix(base0, mix(slab, blot, k5), k4);
   const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
-  const col = mix(mix(vec3(uCore), flagCol(f.z), colored.mul(0.9)), vec3(uInkC), k4);
+  const col = mix(mix(mix(vec3(uP), vec3(uCore), 0.4), flagCol(f.z), colored.mul(0.9)), vec3(uInkC), k4);
   m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.7, 1, abs(p.y)).mul(step(kind, 0.5)).mul(0.5)), HDR);
   m.opacityNode = shape.mul(f.x);
   m.name = 'fx-kiem-plane';
@@ -573,6 +573,15 @@ export class KiemFx {
     t.fn = fn;
     t.onEnd = onEnd ?? null;
   }
+  /** Dừng MỌI ticker đang chạy (hết trận / sang lượt mới): gọi `onEnd` nên thả dải lụa + khe trang trí của Kiếm Đan, Phân Anh... */
+  tickerStopAll(): void {
+    for (const t of this.tickers) {
+      if (!t.fn) continue;
+      t.fn = null;
+      t.onEnd?.();
+      t.onEnd = null;
+    }
+  }
   /** Dừng một ticker theo khóa (tắt thế trận). */
   tickerStop(key: string): void {
     const t = this.tickers.find((x) => x.key === key);
@@ -597,7 +606,16 @@ export class KiemFx {
   }
 
   private acquireRibbon(p: THREE.Vector3, width: number, swap: boolean): number {
-    const i = this.ribCursor;
+    // dò từ con trỏ tới khe còn trống; HẾT KHE thì không cấp (-1: người gọi bỏ dải, kiếm lùi về vệt nón) thay vì đè dải đang sống (Kiếm Đan 10 s khi PvP)
+    let i = -1;
+    for (let k = 0; k < KF.ribbons; k++) {
+      const j = (this.ribCursor + k) % KF.ribbons;
+      if (!this.ribActive[j]) {
+        i = j;
+        break;
+      }
+    }
+    if (i < 0) return -1;
     this.ribCursor = (i + 1) % KF.ribbons;
     this.ribActive[i] = 1;
     this.ribWidth[i] = width;
@@ -856,7 +874,7 @@ export class KiemFx {
 
   /** Vệt cắt không khí (lõi kim tuyến) quanh điểm, nghiêng `rotZ`, hướng về camera. */
   airCut(x: number, y: number, z: number, rotZ: number, len: number, dur: number, secondary = false): void {
-    this.plane(0, x, y, z, len, 0.3, dur, { rotZ, billboard: true, mode: 1, secondary });
+    this.plane(0, x, y, z, len, 0.42, dur, { rotZ, billboard: true, mode: 1, secondary });
   }
 
   /** Chớp va chạm: quả cầu phát sáng nhỏ + vành, hướng về camera. */
@@ -902,12 +920,17 @@ export class KiemFx {
 
   /** Dải lụa bám theo `actor` (cao `yOff`) trong `dur` giây, mờ dần sau `fadeFrom` (0..1) của thời lượng. */
   follow(actor: { x: number; y: number; z: number }, yOff: number, dur: number, width: number, swap = false, fadeFrom = 0.55): void {
+    const rib = this.acquireRibbon(_pt.set(actor.x, actor.y + yOff, actor.z), width, swap);
+    if (rib < 0) return;
     const j = this.job(5, dur);
-    if (!j) return;
+    if (!j) {
+      this.releaseRibbon(rib);
+      return;
+    }
     j.slot = this.jobs.indexOf(j);
     this.followActor[j.slot] = actor;
     j.a[0] = yOff;
-    j.a[1] = this.acquireRibbon(_pt.set(actor.x, actor.y + yOff, actor.z), width, swap);
+    j.a[1] = rib;
     j.a[2] = fadeFrom;
   }
 
@@ -1341,13 +1364,21 @@ export class KiemFx {
 
   // ======== vật trang trí bền (khe deco của kiếm) ========
   /** Đặt một thanh kiếm trang trí (Kiếm Ý, Ngự Kiếm Trận, Kiếm Đan...) ở khe `slot` (0..deco-1): vị trí, hướng nhìn, cỡ, màu phụ, độ sáng. */
-  decoSword(slot: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, scale: number, secondary: boolean, glow: number): void {
+  decoSword(slot: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, scale: number, secondary: boolean, glow: number, reveal = 2): void {
     const i = KF.swords + slot;
     _m.compose(_p.set(x, y, z), _q.set(qx, qy, qz, qw), _s.setScalar(scale));
     this.swordInst.mesh.setMatrixAt(i, _m);
-    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, 2);
+    SW_A.setXYZW(i, secondary ? 1 : 0, glow, 0, reveal);
     this.decoUsed[slot] = 1;
     if (slot + 1 > this.decoHi) this.decoHi = slot + 1;
+  }
+  /** Cấp một khe kiếm trang trí còn trống (đánh dấu đã dùng); -1 nếu hết. Mỗi người ra chiêu giữ khe riêng (Luận Đạo: hai Kiếm tu cùng lúc). */
+  decoAcquire(): number {
+    const i = this.decoUsed.indexOf(0);
+    if (i < 0) return -1;
+    this.decoUsed[i] = 1;
+    if (i + 1 > this.decoHi) this.decoHi = i + 1;
+    return i;
   }
   /** Xóa một khe kiếm trang trí. */
   decoSlotClear(slot: number): void {

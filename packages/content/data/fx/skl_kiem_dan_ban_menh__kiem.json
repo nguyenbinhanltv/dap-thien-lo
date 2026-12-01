@@ -1,0 +1,21 @@
+{
+  "skill": "skl_kiem_dan_ban_menh__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "kiem_dan_ban_menh",
+      "dur": 6.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "sword",
+      "gain": 0.5,
+      "rate": 1.2,
+      "jitter": 0.05
+    }
+  ]
+}

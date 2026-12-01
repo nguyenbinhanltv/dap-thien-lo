@@ -323,6 +323,13 @@ import fx_skl_kiem_anh_bo__kiem from '../data/fx/skl_kiem_anh_bo__kiem.json';
 import fx_skl_thien_kiem_vu__kiem from '../data/fx/skl_thien_kiem_vu__kiem.json';
 import fx_skl_van_kiem_quy_tong__kiem from '../data/fx/skl_van_kiem_quy_tong__kiem.json';
 import fx_fx_basic_kiem_tu__kiem from '../data/fx/fx_basic_kiem_tu__kiem.json';
+import fx_skl_hoanh_kiem_pha_mach__kiem from '../data/fx/skl_hoanh_kiem_pha_mach__kiem.json';
+import fx_skl_kiem_vu_tam_diep__kiem from '../data/fx/skl_kiem_vu_tam_diep__kiem.json';
+import fx_skl_kiem_dan_ban_menh__kiem from '../data/fx/skl_kiem_dan_ban_menh__kiem.json';
+import fx_skl_nghich_kiem_chuyen_phong__kiem from '../data/fx/skl_nghich_kiem_chuyen_phong__kiem.json';
+import fx_skl_phan_anh_kiem_anh__kiem from '../data/fx/skl_phan_anh_kiem_anh__kiem.json';
+import fx_skl_thuan_di_tram__kiem from '../data/fx/skl_thuan_di_tram__kiem.json';
+import fx_skl_thien_kiem_hoa_hinh__kiem from '../data/fx/skl_thien_kiem_hoa_hinh__kiem.json';
 import fx_skl_ngung_than_an__aaa from '../data/fx/skl_ngung_than_an__aaa.json';
 import fx_skl_mai_hoa_phong_an__aaa from '../data/fx/skl_mai_hoa_phong_an__aaa.json';
 import fx_skl_hoanh_kiem_pha_mach__aaa from '../data/fx/skl_hoanh_kiem_pha_mach__aaa.json';
@@ -517,6 +524,13 @@ export const FX_TIMELINES = [
   fx_skl_thien_kiem_vu__kiem,
   fx_skl_van_kiem_quy_tong__kiem,
   fx_fx_basic_kiem_tu__kiem,
+  fx_skl_hoanh_kiem_pha_mach__kiem,
+  fx_skl_kiem_vu_tam_diep__kiem,
+  fx_skl_kiem_dan_ban_menh__kiem,
+  fx_skl_nghich_kiem_chuyen_phong__kiem,
+  fx_skl_phan_anh_kiem_anh__kiem,
+  fx_skl_thuan_di_tram__kiem,
+  fx_skl_thien_kiem_hoa_hinh__kiem,
 ] as unknown as FxTimeline[];
 export const FX_TIMELINE = new Map(FX_TIMELINES.map((f) => [f.skill, f]));
 /** Dòng thời gian hiệu ứng của quái/tinh anh/boss (VFX-V5): `data/fx/mon_*.json`, khóa theo loại sự kiện (mon_hit, mon_strike, mon_boom_circle...). Màu theo ngũ hành lúc chạy. */
