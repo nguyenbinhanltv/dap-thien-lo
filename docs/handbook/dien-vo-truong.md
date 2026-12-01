@@ -25,6 +25,10 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
+## HUD và khoảnh khắc (DV-7)
+
+Nhóm HUD (`game/dienvo/hud.ts` + `dmgShot.ts`): **bắn số sát thương** qua đường ống thật `applyDmgMsg` (lên quái hoặc lên mình; thường/chí mạng/hồi máu/khắc hệ; cấp đòn 0–3 quyết định cỡ số, rung, hit-stop; "Bắn 10 số" để thử chồng số), **banner** sân khấu (Đợt/Ải Chủ/Thắng/Bại), **cut-in** thử (đầy đủ/gọn), **Tới hết trận** (`stage.skip()`: cue còn lại bắn một loạt, hiện kết quả). Số đo draw call/tam giác/CPU luôn ở chân bảng (DV-1). Đột phá, rơi đồ và tổng kết Thu Hoạch là màn của UI idle cần dữ liệu tài khoản (API cục bộ không dựng được): xem bằng trang xem UI `?ui=idle&offline=<giờ>` hoặc `pnpm shots idleui`; chưa có công tắc riêng trong phòng tập.
+
 ## Animation (DV-6)
 
 Nhóm Animation (`game/dienvo/anim.ts`, qua cổng `labAnim()` của model): chọn Nhân vật hoặc Quái/Boss (con đầu trên sân), lọc clip theo tên (`pose_kt_*`, `idle`, `attack`…; nhân vật có ~83 clip, pose `kt_*` nằm dưới tên `pose_kt_*`), **Diễn** (đường thật của game: `playClip`, có chuyển clip), **Giữ + lặp** (ép model đứng/lặp một clip, tắt tạm mọi action khác), tua ◀ ▶ từng khung 1/30 s, thanh tua và mốc 0/25/50/75/100 %, **Thả** trả lại cho game, **Cận cảnh** (camera tự do nhìn sát model). A/B bộ clip mới và cũ bằng `?animx=0` (tải lại trang). Để soi tĩnh: bấm Dừng ở nhóm Thời gian rồi Giữ + lặp. Chưa có: đo trượt chân và nhật ký blend (bản cũ `animWorkshop.ts`, `git show 39e79d18^:apps/client/src/game/debug/animWorkshop.ts`).
@@ -51,4 +55,4 @@ Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác
 
 ## Sắp tới
 
-DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
