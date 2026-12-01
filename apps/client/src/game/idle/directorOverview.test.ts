@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLEND_SEC, Director, DIRECTOR_DEFAULT, OVERVIEW, SAFE_X, boundsPoints, cameraPosition, fitOverview, projectNdc, type DirectorPose, type Subject } from './director';
-import { overviewBounds, safeAreaFor } from './stageLayout';
+import { STAGE_FLOOR, overviewBounds, safeAreaFor } from './stageLayout';
 
 const VIEWS: [string, number, number][] = [
   ['16:9 1280×720', 1280, 720],
@@ -156,4 +156,43 @@ describe('camera toàn cảnh đứng yên', () => {
     expect(backAt / 60).toBeGreaterThan(1.15);
     expect(backAt / 60).toBeLessThan(1.3);
   });
+});
+
+describe('vùng chiến đấu thường gồm cả lối quái tiến vào', () => {
+  it('cung quái và lối vào (6 m) nằm trong bounds và trong vùng an toàn ở 390×844 và 1280×720', async () => {
+    const { STAGE_WAVE_ARC } = await import('@dtl/shared');
+    const { enemyEntry } = await import('./stageLayout');
+    const b = overviewBounds('arena');
+    for (const [w, h] of [[1280, 720], [390, 844]] as const) {
+      const safe = safeAreaFor(w, h);
+      const pose = fitOverview(b, w / h, safe);
+      for (const a of STAGE_WAVE_ARC) {
+        for (const p of [a, enemyEntry(a, 'arena', 6)]) {
+          const q = projectNdc(pose, w / h, p.x, 0, p.z);
+          expect(Math.abs(q.x)).toBeLessThanOrEqual(SAFE_X);
+          expect(q.y).toBeGreaterThanOrEqual(-1 + 2 * safe.bottom);
+          expect(q.y).toBeLessThanOrEqual(1 - 2 * safe.top);
+        }
+      }
+    }
+  });
+});
+
+describe('dịch tâm theo mặt sàn', () => {
+  for (const [name, w, h] of VIEWS) {
+    for (const kind of KINDS) {
+      it(`${name} · ${kind}: vẫn giữ trọn vùng chiến đấu trong vùng an toàn`, () => {
+        const safe = safeAreaFor(w, h);
+        const b = overviewBounds(kind);
+        const pose = fitOverview(b, w / h, safe, STAGE_FLOOR);
+        for (const p of boundsPoints(b, 0)) {
+          const q = projectNdc(pose, w / h, p.x, p.y, p.z);
+          expect(Math.abs(q.x)).toBeLessThanOrEqual(SAFE_X + 1e-3);
+          expect(q.y).toBeGreaterThanOrEqual(-1 + 2 * safe.bottom - 1e-3);
+          expect(q.y).toBeLessThanOrEqual(1 - 2 * safe.top + 1e-3);
+        }
+        expect(pose.dist).toBeCloseTo(fitOverview(b, w / h, safe).dist, 6);
+      });
+    }
+  }
 });

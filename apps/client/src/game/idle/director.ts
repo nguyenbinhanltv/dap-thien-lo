@@ -82,17 +82,26 @@ export const OVERVIEW = { yaw: Math.PI, pitch: 1.3, fov: 36, margin: 0.06, minDi
 /** Thời gian chuyển mượt giữa hai tư thế (đổi chế độ, đổi đấu trường, xoay màn hình). */
 export const BLEND_SEC = 0.4;
 
-/** Vùng chiến đấu của một đấu trường: hình tròn (tâm, bán kính, m) và chiều cao thân cần lọt khung (m, Ải Chủ cao hơn). */
+/**
+ * Vùng chiến đấu của một đấu trường: tập điểm mặt sàn (chỗ phe ta đứng, cung quái, lối quái tiến vào), độ cao thân + nhãn `h` (m, Ải Chủ cao hơn)
+ * và bán kính thân `pad` (m) để nhân vật đứng sát mép vẫn lọt khung.
+ */
 export interface ArenaBounds {
-  x: number;
-  z: number;
-  r: number;
+  pts: readonly { x: number; z: number }[];
   h: number;
+  pad: number;
 }
 /** Phần màn hình bị HUD che (0..1 chiều cao): dải trên và dải dưới. */
 export interface SafeArea {
   top: number;
   bottom: number;
+}
+/** Hình chữ nhật mặt sàn (m): camera toàn cảnh dịch tâm để cửa sổ nhìn không vượt ra ngoài sàn (không lộ mép giấy) khi vẫn giữ trọn vùng chiến đấu. */
+export interface FloorRect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
 }
 /** Lề ngang của vùng an toàn (NDC). */
 export const SAFE_X = 0.97;
@@ -123,13 +132,29 @@ export function projectNdc(pose: DirectorPose, aspect: number, x: number, y: num
   return { x: ((vx * rx + vz * rz) * k) / (tanH * aspect), y: ((vx * ux + vy * uy + vz * uz) * k) / tanH };
 }
 
-/** Các điểm (x, y, z) bao hình trụ của đấu trường, đã nở thêm `margin`: vành chân và vành đầu. */
+/** Tâm hộp bao mặt sàn của vùng chiến đấu. */
+export function boundsCenter(b: ArenaBounds): { x: number; z: number } {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const p of b.pts) {
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+}
+
+/** Các điểm (x, y, z) cần lọt khung: mỗi điểm vùng chiến đấu nở `margin` quanh tâm hộp bao, cộng bán kính thân (4 góc) ở chân và ở đầu. */
 export function boundsPoints(b: ArenaBounds, margin: number = OVERVIEW.margin): { x: number; y: number; z: number }[] {
+  const c = boundsCenter(b);
   const out: { x: number; y: number; z: number }[] = [];
-  const r = b.r * (1 + margin);
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    for (const y of [0, b.h]) out.push({ x: b.x + Math.cos(a) * r, y, z: b.z + Math.sin(a) * r });
+  for (const p of b.pts) {
+    const x = c.x + (p.x - c.x) * (1 + margin);
+    const z = c.z + (p.z - c.z) * (1 + margin);
+    for (const dx of [-b.pad, b.pad]) for (const dz of [-b.pad, b.pad]) for (const y of [0, b.h]) out.push({ x: x + dx, y, z: z + dz });
   }
   return out;
 }
@@ -139,11 +164,12 @@ export function boundsPoints(b: ArenaBounds, margin: number = OVERVIEW.margin): 
  * và lề ngang `SAFE_X`. Tâm nhìn là tâm vùng chiến đấu dời sao cho hộp bao nằm giữa vùng an toàn; khoảng cách là nhỏ nhất thỏa (khổ dọc tự fit theo bề ngang).
  * Hàm thuần: cùng đầu vào cho cùng tư thế (không phụ thuộc vị trí quái từng khung).
  */
-export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea): DirectorPose {
+export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea, floor?: FloorRect): DirectorPose {
   const o = OVERVIEW;
   const lo = -1 + 2 * Math.max(0, safe.bottom);
   const hi = 1 - 2 * Math.max(0, safe.top);
   const pts = boundsPoints(b);
+  const ctr = boundsCenter(b);
   const tanH = Math.tan((o.fov * Math.PI) / 360);
   const sinP = Math.sin(o.pitch);
   const fhx = Math.sin(o.yaw);
@@ -151,8 +177,8 @@ export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea): Dir
   const rhx = -Math.cos(o.yaw);
   const rhz = Math.sin(o.yaw);
   const trial = (d: number): { ok: boolean; tx: number; tz: number } => {
-    let tx = b.x;
-    let tz = b.z;
+    let tx = ctr.x;
+    let tz = ctr.z;
     let ok = false;
     for (let pass = 0; pass < 5; pass++) {
       const pose: DirectorPose = { tx, ty: o.ty, tz, dist: d, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
@@ -188,7 +214,33 @@ export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea): Dir
     }
   }
   const t = trial(dhi);
-  return { tx: t.tx, ty: o.ty, tz: t.tz, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+  let { tx, tz } = t;
+  if (floor) {
+    // dịch tâm để cửa sổ nhìn (ước lượng trên mặt sàn) nằm trong sàn; chỉ nhận nếu vùng chiến đấu vẫn lọt vùng an toàn
+    const halfW = tanH * aspect * dhi;
+    const halfZ = (tanH * dhi) / sinP;
+    const lim = (v: number, lo: number, hi: number, half: number): number => (hi - lo > 2 * half ? Math.min(hi - half, Math.max(lo + half, v)) : (lo + hi) / 2);
+    const nx = lim(tx, floor.x0, floor.x1, halfW);
+    const nz = lim(tz, floor.z0, floor.z1, halfZ);
+    const fits = (x: number, z: number): boolean => {
+      const pose: DirectorPose = { tx: x, ty: o.ty, tz: z, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+      return pts.every((p) => {
+        const q = projectNdc(pose, aspect, p.x, p.y, p.z);
+        return Math.abs(q.x) <= SAFE_X + 1e-4 && q.y >= lo - 1e-4 && q.y <= hi + 1e-4;
+      });
+    };
+    // thử dịch cả hai trục, rồi từng trục, rồi bước nhỏ dần về tâm cũ
+    for (const k of [1, 0.75, 0.5, 0.25]) {
+      const cx = tx + (nx - tx) * k;
+      const cz = tz + (nz - tz) * k;
+      if (fits(cx, cz)) {
+        tx = cx;
+        tz = cz;
+        break;
+      }
+    }
+  }
+  return { tx, ty: o.ty, tz, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
 }
 
 const mixPose = (a: DirectorPose, b: DirectorPose, u: number): DirectorPose => {

@@ -23,7 +23,7 @@ import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
-import { allyHome, overviewBounds, safeAreaFor } from './stageLayout';
+import { allyHome, overviewBounds, safeAreaFor, STAGE_FLOOR } from './stageLayout';
 import { makeStageClips } from './clipApi';
 import { v4KeyOf } from '../character/tripoV4';
 
@@ -418,7 +418,7 @@ export class IdleStage {
     const key = `${this.run.kind}|${vw}x${vh}|${this.safe.top.toFixed(3)}|${this.safe.bottom.toFixed(3)}`;
     if (key === this.camKey) return;
     this.camKey = key;
-    this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), this.safe));
+    this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), this.safe, STAGE_FLOOR));
   }
 
   /** Vòng đánh dấu mảnh dưới chân nhân vật của mình, chỉ ở Toàn cảnh (nhân vật nhỏ trên màn). Ngọc lam/vàng, không đỏ. */
