@@ -1,10 +1,10 @@
 # Diễn Võ Trường: công cụ phòng tập (F3, V2c–V4, Lệnh GM)
 
-> Sổ tay tham chiếu hiện hành cho hệ thống công cụ trong phòng tập `dien_vo`. Nền phòng tập (V0–V1) và hướng hình ảnh Dạ Họa ở `docs/handbook/da-canh.md`; bàn cân bằng & sân boss (V2e) ở `docs/handbook/dien-vo-can-bang.md`.
+> Sổ tay tham chiếu hiện hành cho hệ thống công cụ trong phòng tập `dien_vo`. Nền phòng tập (V0–V1) và hướng hình ảnh Dạ Họa ở `docs/handbook/da-canh.md`; bàn cân bằng & sân boss (V2e) ở `docs/archive/sandbox-2026-12/dien-vo-can-bang.md`.
 >
 > Nhật ký đo đạc chi tiết ngày 27–29/11 (các lượt quét `labui`, `xuong`, `roomperf`, khảo sát VRAM texture, phân rã tam giác Vân Lam, thử `procSprites` và danh sách 224 fx quái/boss) đã tách sang [`docs/logs/2026-11-28-dien-vo-truong-log.md`](../logs/2026-11-28-dien-vo-truong-log.md).
 
-> **Sandbox v2 (kế hoạch đã duyệt 29/11):** lộ trình nâng cấp phòng, animation, bộ chiêu và UI ở [`docs/handbook/sandbox-v2.md`](sandbox-v2.md); chuẩn asset vẽ tay ở [`docs/handbook/hand-painted-standard.md`](hand-painted-standard.md).
+> **Sandbox v2 (kế hoạch đã duyệt 29/11):** lộ trình nâng cấp phòng, animation, bộ chiêu và UI ở [`docs/archive/sandbox-2026-12/sandbox-v2.md`](sandbox-v2.md); chuẩn asset vẽ tay ở [`docs/handbook/hand-painted-standard.md`](hand-painted-standard.md).
 
 **Nguyên tắc:** Mọi công cụ ở đây chỉ là lớp hình/đo phía client hoặc lệnh GM trong phòng riêng `dien_vo` (có chụp/khôi phục DB qua `practice_snap`); **không đổi mặc định của game** và không ghi vào nhân vật thật.
 
