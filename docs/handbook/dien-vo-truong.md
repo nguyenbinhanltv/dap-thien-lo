@@ -65,7 +65,7 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
 
-Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
+Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong thư mục build của client (tên dist, sinh ra khi build) phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
 ## Chưa có / ngoài phạm vi
 
