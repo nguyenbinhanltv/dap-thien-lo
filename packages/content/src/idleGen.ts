@@ -20,6 +20,10 @@ interface StageSeed {
   bossTuVi?: number;
   /** Hệ số máu Ải Chủ để bù hpMul của mẫu quái (mặc định 1). */
   bossHp?: number;
+  /** Ải Chủ phụ (Tầng 20) dùng mẫu khác thay vì lặp lại Ải Chủ cổng: máu/ATK tự bù để giữ độ khó như Ải Chủ phụ cũ. */
+  bossB?: { enemy: string; mech: Record<string, unknown>[]; enrageSec?: number };
+  /** Tay sai đi cùng đợt tinh anh (hàng sau): [mẫu quái, số lượng]. */
+  eliteAdds?: [string, number];
 }
 
 const SEEDS: StageSeed[] = [
@@ -30,19 +34,19 @@ const SEEDS: StageSeed[] = [
   { id: 'ai_nk_5', realm: 0, level: 9, names: ['mon_khai_mach_khoi_loi', 'mon_ngo_cong_au'], elite: 'elite_liet_cot_bao', boss: 'boss_dia_mach_long', bossId: 'ac_nk_5', ore: 'kt_thanh_mach' },
   { id: 'ai_nk_6', realm: 0, level: 11, names: ['mon_mach_thuong_ho_ve', 'mon_thach_giap_te'], elite: 'elite_ho_mach_khoi_tuong', boss: 'boss_thach_tam_khoi_vuong', bossId: 'ac_nk_6', ore: 'kt_thanh_mach' },
   { id: 'ai_nk_7', realm: 0, level: 13, names: ['mon_kinh_linh', 'mon_phu_dao_thach_quy'], elite: 'elite_xich_sa_ngo_cong', boss: 'boss_thon_mach_ngo_cong_vuong', bossId: 'ac_nk_7', breakthrough: true, ore: 'kt_thanh_mach' },
-  { id: 'ai_tc_1', realm: 1, level: 16, names: ['mon_van_hac', 'mon_bich_ngoc_kim_thien'], elite: 'elite_van_hac_vuong', boss: 'boss_kinh_nguyet_chan_quan', bossId: 'ac_tc_1', ore: 'kt_huyen_thiet' },
-  { id: 'ai_tc_2', realm: 1, level: 18, names: ['mon_tt_cot_ve', 'mon_tt_thach_tuong'], elite: 'elite_tt_cot_kiem', boss: 'boss_van_hai_kinh_vuong', bossId: 'ac_tc_2', breakthrough: true, ore: 'kt_huyen_thiet' },
-  { id: 'ai_kd_1', realm: 2, level: 20, names: ['mon_thach_tuong_vo_si', 'mon_da_minh_loc'], elite: 'elite_thach_tuong_dai_tuong', boss: 'boss_vo_dien_than_quan', bossId: 'ac_kd_1', ore: 'kt_huyen_thiet' },
+  { id: 'ai_tc_1', realm: 1, level: 16, names: ['mon_van_hac', 'mon_bich_ngoc_kim_thien'], elite: 'elite_van_hac_vuong', boss: 'boss_kinh_nguyet_chan_quan', bossId: 'ac_tc_1', ore: 'kt_huyen_thiet', eliteAdds: ['mon_kinh_anh_gia', 2] },
+  { id: 'ai_tc_2', realm: 1, level: 18, names: ['mon_tt_cot_ve', 'mon_tt_thach_tuong'], elite: 'elite_tt_cot_kiem', boss: 'boss_van_hai_kinh_vuong', bossId: 'ac_tc_2', breakthrough: true, ore: 'kt_huyen_thiet', bossB: { enemy: 'boss_thach_tuong', enrageSec: 100, mech: [{ kind: 'shield', atHpFrac: 0.7, value: 0.25 }, { kind: 'buff_purge', atHpFrac: 0.45, value: 1 }, { kind: 'heal', atHpFrac: 0.3, value: 0.1 }] } },
+  { id: 'ai_kd_1', realm: 2, level: 20, names: ['mon_thach_tuong_vo_si', 'mon_da_minh_loc'], elite: 'elite_thach_tuong_dai_tuong', boss: 'boss_vo_dien_than_quan', bossId: 'ac_kd_1', ore: 'kt_huyen_thiet', eliteAdds: ['mon_tt_phan_than', 1] },
   { id: 'ai_kd_2', realm: 2, level: 22, names: ['mon_cot_ve_kiem_thu', 'mon_co_thanh_chien_ma'], elite: 'elite_cot_kiem_thong_linh', boss: 'boss_thien_khuyet_thu_linh', bossId: 'ac_kd_2', bossTuVi: 0.25, breakthrough: true, ore: 'kt_xich_luyen', mech: [{ kind: 'buff_purge', atHpFrac: 0.6, value: 1 }, { kind: 'shield', atHpFrac: 0.4, value: 0.15 }, { kind: 'enrage_dmg', atSec: 60, value: 0.3 }] },
   { id: 'ai_na_1', realm: 3, level: 24, names: ['mon_liet_hoa_ma_nguu', 'mon_u_anh_cot_loc'], elite: 'elite_da_minh_loc_vuong', boss: 'boss_tam_thu_nguc_khuyen', bossId: 'ac_na_1', bossTuVi: 0.12, ore: 'kt_nguyen_quang', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'heal', atHpFrac: 0.3, value: 0.08 }] },
-  { id: 'ai_na_2', realm: 3, level: 26, names: ['mon_tan_chung', 'mon_giac_kiem_trong_binh'], elite: 'elite_hoi_giac_cu_thu', boss: 'boss_tan_hoa_kiem_co', bossId: 'ac_na_2', bossTuVi: 0.12, breakthrough: true, ore: 'kt_nguyen_quang', mech: [{ kind: 'summon', atHpFrac: 0.5, value: 2 }, { kind: 'buff_purge', atSec: 45, value: 1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
-  { id: 'ai_hth_1', realm: 4, level: 28, names: ['mon_tam_ma', 'mon_anh_hac'], elite: 'elite_anh_hac_vuong', boss: 'boss_hu_anh_chu', bossId: 'ac_hth_1', bossTuVi: 0.1, bossHp: 0.55, ore: 'kt_hu_linh', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'shield', atHpFrac: 0.45, value: 0.15 }] },
+  { id: 'ai_na_2', realm: 3, level: 26, names: ['mon_tan_chung', 'mon_giac_kiem_trong_binh'], elite: 'elite_hoi_giac_cu_thu', boss: 'boss_tan_hoa_kiem_co', bossId: 'ac_na_2', bossTuVi: 0.12, breakthrough: true, ore: 'kt_nguyen_quang', mech: [{ kind: 'summon', atHpFrac: 0.5, value: 2 }, { kind: 'buff_purge', atSec: 45, value: 1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }], bossB: { enemy: 'boss_thu_khich_duc_chu', enrageSec: 100, mech: [{ kind: 'shield', atHpFrac: 0.65, value: 0.2 }, { kind: 'summon', atHpFrac: 0.5, value: 3 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] } },
+  { id: 'ai_hth_1', realm: 4, level: 28, names: ['mon_tam_ma', 'mon_anh_hac'], elite: 'elite_anh_hac_vuong', boss: 'boss_hu_anh_chu', bossId: 'ac_hth_1', bossTuVi: 0.1, bossHp: 0.55, ore: 'kt_hu_linh', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'shield', atHpFrac: 0.45, value: 0.15 }], bossB: { enemy: 'boss_dao_linh', enrageSec: 100, mech: [{ kind: 'buff_purge', atHpFrac: 0.66, value: 1 }, { kind: 'shield', atHpFrac: 0.5, value: 0.2 }, { kind: 'buff_purge', atHpFrac: 0.33, value: 1 }, { kind: 'heal', atHpFrac: 0.2, value: 0.08 }] } },
   { id: 'ai_hth_2', realm: 4, level: 30, names: ['mon_hu_anh_ve', 'mon_bong_re'], elite: 'elite_hu_anh_nhan', boss: 'boss_dinh_linh', bossId: 'ac_hth_2', bossTuVi: 0.1, bossHp: 0.5, breakthrough: true, ore: 'kt_hu_linh', mech: [{ kind: 'buff_purge', atHpFrac: 0.65, value: 1 }, { kind: 'summon', atHpFrac: 0.5, value: 3 }, { kind: 'enrage_dmg', atSec: 70, value: 0.3 }] },
   { id: 'ai_ab_1', realm: 5, level: 32, names: ['mon_sa_no', 'mon_dong_giap_khoi'], elite: 'elite_sa_tuong', boss: 'boss_phu_chu', bossId: 'ac_ab_1', bossTuVi: 0.08, bossHp: 0.8, ore: 'kt_anh_huyen', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
   { id: 'ai_ab_2', realm: 5, level: 34, names: ['mon_kim_da_bong', 'mon_kd_bong_mac_ca'], elite: 'elite_kd_huyet_giac_ma_tuong', boss: 'boss_kim_da_ma_hau', bossId: 'ac_ab_2', bossTuVi: 0.08, bossHp: 0.7, breakthrough: true, ore: 'kt_anh_huyen', mech: [{ kind: 'summon', atHpFrac: 0.75, value: 2 }, { kind: 'buff_purge', atSec: 40, value: 1 }, { kind: 'shield', atHpFrac: 0.4, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] },
   { id: 'ai_vd_1', realm: 6, level: 36, names: ['mon_quy_ho', 'mon_kim_van_thu'], elite: 'elite_kinh_dien_ma_quan', boss: 'boss_xich_tan_cu_khoi', bossId: 'ac_vd_1', bossTuVi: 0.08, bossHp: 1.6, ore: 'kt_dinh_cot', mech: [{ kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.25 }] },
   { id: 'ai_vd_2', realm: 6, level: 38, names: ['mon_hoa_dieu', 'mon_tt_chien_ma'], elite: 'elite_loi_van_su_vuong', boss: 'boss_tu_nhan_ma_tuong', bossId: 'ac_vd_2', bossTuVi: 0.08, bossHp: 1.6, breakthrough: true, ore: 'kt_dinh_cot', mech: [{ kind: 'summon', atHpFrac: 0.75, value: 2 }, { kind: 'buff_purge', atHpFrac: 0.5, value: 1 }, { kind: 'enrage_dmg', atSec: 70, value: 0.3 }] },
-  { id: 'ai_ah_1', realm: 7, level: 40, names: ['mon_lo_thach_ve', 'mon_lo_xa'], elite: 'elite_lo_thach_tuong', boss: 'boss_tu_quang_duc_chu', bossId: 'ac_ah_1', bossTuVi: 0.07, bossHp: 1.3, ore: 'kt_huyen_minh', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'summon', atHpFrac: 0.6, value: 2 }] },
+  { id: 'ai_ah_1', realm: 7, level: 40, names: ['mon_lo_thach_ve', 'mon_lo_xa'], elite: 'elite_lo_thach_tuong', boss: 'boss_tu_quang_duc_chu', bossId: 'ac_ah_1', bossTuVi: 0.07, bossHp: 1.3, ore: 'kt_huyen_minh', mech: [{ kind: 'heal', atHpFrac: 0.5, value: 0.1 }, { kind: 'summon', atHpFrac: 0.6, value: 2 }], bossB: { enemy: 'boss_kieu_thu', enrageSec: 100, mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.3, value: 0.3 }] } },
   { id: 'ai_ah_2', realm: 7, level: 42, names: ['mon_may_lang', 'mon_may_ho'], elite: 'elite_may_lang_vuong', boss: 'boss_nhat_thuc_duc_chu', bossId: 'ac_ah_2', bossTuVi: 0.07, bossHp: 1.0, breakthrough: true, ore: 'kt_huyen_minh', mech: [{ kind: 'buff_purge', atSec: 35, value: 1 }, { kind: 'shield', atHpFrac: 0.5, value: 0.2 }, { kind: 'summon', atHpFrac: 0.4, value: 3 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.3 }] },
   { id: 'ai_ds_1', realm: 8, level: 44, names: ['mon_bia_linh', 'mon_thien_lo_su'], elite: 'elite_hu_anh_nhan', boss: 'boss_ve_kieu', bossId: 'ac_ds_1', bossTuVi: 0.06, bossHp: 2, ore: 'kt_duong_hoang', mech: [{ kind: 'summon', atHpFrac: 0.7, value: 2 }, { kind: 'heal', atHpFrac: 0.4, value: 0.1 }, { kind: 'enrage_dmg', atSec: 75, value: 0.3 }] },
   { id: 'ai_ds_2', realm: 8, level: 46, names: ['mon_lo_anh', 'mon_kd_trien_bo_cham_ba'], elite: 'elite_sa_tuong', boss: 'boss_lo_linh', bossId: 'ac_ds_2', bossTuVi: 0.06, bossHp: 1.6, ore: 'kt_duong_hoang', mech: [{ kind: 'buff_purge', atHpFrac: 0.7, value: 1 }, { kind: 'summon', atHpFrac: 0.55, value: 3 }, { kind: 'shield', atHpFrac: 0.4, value: 0.2 }, { kind: 'enrage_dmg', atHpFrac: 0.25, value: 0.35 }] },
@@ -85,7 +89,7 @@ const stages = SEEDS.map((s, i) => {
       { groups: [group(b, 3, 'front', 2), group(a, 2, 'back', 4)] },
       { groups: [group(a, 3, 'front', 2), group(b, 3, 'back', 3)] },
       { groups: [group(b, 5, 'front', 2)] },
-      { groups: [group(s.elite, 1, 'front', 3)], elite: true },
+      { groups: [group(s.elite, 1, 'front', 3), ...(s.eliteAdds ? [group(s.eliteAdds[0], s.eliteAdds[1], 'back', 4)] : [])], elite: true },
     ],
     reward: {
       tuVi: Math.round((idleXpNeed(lv) / tuViDiv(s.realm, lv)) * 100) / 100,
@@ -115,17 +119,23 @@ const bossOf = (s: StageSeed, i: number) => ({
   repeat: { tuVi: Math.round(idleXpNeed(s.level + 2) / 20 / tuViDiv(s.realm, s.level) * 500), linhThach: 15 + 3 * s.level },
 });
 /** Mỗi Ải hai Ải Chủ: Tầng 10 chặn cổng (Đột Phá nếu có), Tầng cuối là Ải Chủ phụ khó hơn, thưởng gấp đôi, không chặn tiến độ. */
+const MON = new Map((JSON.parse(fs.readFileSync(fileURLToPath(new URL('../data/monsters.json', import.meta.url)), 'utf8')) as { id: string; hpMul: number; atkMul: number }[]).map((m) => [m.id, m]));
+const r2 = (x: number): number => Math.round(x * 100) / 100;
 const bosses = SEEDS.flatMap((s, i) => {
   const a = bossOf(s, i);
+  const gate = MON.get(s.boss);
+  const alt = s.bossB ? MON.get(s.bossB.enemy) : undefined;
+  if (s.bossB && (!gate || !alt)) throw new Error(`idle:gen: thiếu mẫu quái cho bossB của ${s.id}`);
   return [
     a,
     {
       ...a,
       id: `${s.bossId}_b`,
+      ...(s.bossB && gate && alt ? { enemy: s.bossB.enemy, hpMul: r2((a.hpMul * gate.hpMul) / alt.hpMul), atkMul: r2(gate.atkMul / alt.atkMul) } : {}),
       tier: TIERS,
       breakthrough: false,
-      enrageSec: 100,
-      mechanics: [{ kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'heal', atHpFrac: 0.3, value: 0.1 }],
+      enrageSec: s.bossB?.enrageSec ?? 100,
+      mechanics: s.bossB?.mech ?? [{ kind: 'shield', atHpFrac: 0.6, value: 0.2 }, { kind: 'heal', atHpFrac: 0.3, value: 0.1 }],
       firstClear: { ...a.firstClear, tuVi: a.firstClear.tuVi * 2, linhThach: a.firstClear.linhThach * 2, ores: { [ORES[s.realm] as string]: [8, 12] as [number, number] } },
       repeat: { ...a.repeat, tuVi: a.repeat.tuVi * 2, linhThach: a.repeat.linhThach * 2 },
     },

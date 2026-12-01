@@ -754,18 +754,23 @@
   },
   {
     "id": "ac_tc_2_b",
-    "enemy": "boss_van_hai_kinh_vuong",
+    "enemy": "boss_thach_tuong",
     "stage": "ai_tc_2",
     "tier": 20,
-    "hpMul": 1,
-    "atkMul": 1,
+    "hpMul": 2.58,
+    "atkMul": 0.82,
     "enrageSec": 100,
     "enrageRamp": 0.05,
     "mechanics": [
       {
         "kind": "shield",
-        "atHpFrac": 0.6,
-        "value": 0.2
+        "atHpFrac": 0.7,
+        "value": 0.25
+      },
+      {
+        "kind": "buff_purge",
+        "atHpFrac": 0.45,
+        "value": 1
       },
       {
         "kind": "heal",
@@ -1143,23 +1148,28 @@
   },
   {
     "id": "ac_na_2_b",
-    "enemy": "boss_tan_hoa_kiem_co",
+    "enemy": "boss_thu_khich_duc_chu",
     "stage": "ai_na_2",
     "tier": 20,
-    "hpMul": 1,
+    "hpMul": 0.5,
     "atkMul": 1,
     "enrageSec": 100,
     "enrageRamp": 0.05,
     "mechanics": [
       {
         "kind": "shield",
-        "atHpFrac": 0.6,
+        "atHpFrac": 0.65,
         "value": 0.2
       },
       {
-        "kind": "heal",
-        "atHpFrac": 0.3,
-        "value": 0.1
+        "kind": "summon",
+        "atHpFrac": 0.5,
+        "value": 3
+      },
+      {
+        "kind": "enrage_dmg",
+        "atHpFrac": 0.25,
+        "value": 0.3
       }
     ],
     "breakthrough": false,
@@ -1239,23 +1249,33 @@
   },
   {
     "id": "ac_hth_1_b",
-    "enemy": "boss_hu_anh_chu",
+    "enemy": "boss_dao_linh",
     "stage": "ai_hth_1",
     "tier": 20,
-    "hpMul": 0.55,
-    "atkMul": 1,
+    "hpMul": 0.58,
+    "atkMul": 0.88,
     "enrageSec": 100,
     "enrageRamp": 0.05,
     "mechanics": [
       {
+        "kind": "buff_purge",
+        "atHpFrac": 0.66,
+        "value": 1
+      },
+      {
         "kind": "shield",
-        "atHpFrac": 0.6,
+        "atHpFrac": 0.5,
         "value": 0.2
       },
       {
+        "kind": "buff_purge",
+        "atHpFrac": 0.33,
+        "value": 1
+      },
+      {
         "kind": "heal",
-        "atHpFrac": 0.3,
-        "value": 0.1
+        "atHpFrac": 0.2,
+        "value": 0.08
       }
     ],
     "breakthrough": false,
@@ -1835,23 +1855,28 @@
   },
   {
     "id": "ac_ah_1_b",
-    "enemy": "boss_tu_quang_duc_chu",
+    "enemy": "boss_kieu_thu",
     "stage": "ai_ah_1",
     "tier": 20,
-    "hpMul": 1.3,
-    "atkMul": 1,
+    "hpMul": 0.41,
+    "atkMul": 0.91,
     "enrageSec": 100,
     "enrageRamp": 0.05,
     "mechanics": [
+      {
+        "kind": "summon",
+        "atHpFrac": 0.7,
+        "value": 2
+      },
       {
         "kind": "shield",
         "atHpFrac": 0.6,
         "value": 0.2
       },
       {
-        "kind": "heal",
+        "kind": "enrage_dmg",
         "atHpFrac": 0.3,
-        "value": 0.1
+        "value": 0.3
       }
     ],
     "breakthrough": false,

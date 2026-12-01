@@ -843,6 +843,12 @@
             "count": 1,
             "row": "front",
             "arriveSec": 3
+          },
+          {
+            "enemy": "mon_kinh_anh_gia",
+            "count": 2,
+            "row": "back",
+            "arriveSec": 4
           }
         ],
         "elite": true
@@ -1065,6 +1071,12 @@
             "count": 1,
             "row": "front",
             "arriveSec": 3
+          },
+          {
+            "enemy": "mon_tt_phan_than",
+            "count": 1,
+            "row": "back",
+            "arriveSec": 4
           }
         ],
         "elite": true
