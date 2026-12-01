@@ -573,6 +573,15 @@ export class KiemFx {
     t.fn = fn;
     t.onEnd = onEnd ?? null;
   }
+  /** Dừng MỌI ticker đang chạy (hết trận / sang lượt mới): gọi `onEnd` nên thả dải lụa + khe trang trí của Kiếm Đan, Phân Anh... */
+  tickerStopAll(): void {
+    for (const t of this.tickers) {
+      if (!t.fn) continue;
+      t.fn = null;
+      t.onEnd?.();
+      t.onEnd = null;
+    }
+  }
   /** Dừng một ticker theo khóa (tắt thế trận). */
   tickerStop(key: string): void {
     const t = this.tickers.find((x) => x.key === key);
@@ -597,8 +606,8 @@ export class KiemFx {
   }
 
   private acquireRibbon(p: THREE.Vector3, width: number, swap: boolean): number {
-    // dò từ con trỏ tới khe còn trống để dải đang sống (Kiếm Đan 10 s) không bị cấp lại cho chiêu khác; hết khe mới ghi đè khe ở con trỏ
-    let i = this.ribCursor;
+    // dò từ con trỏ tới khe còn trống; HẾT KHE thì không cấp (-1: người gọi bỏ dải, kiếm lùi về vệt nón) thay vì đè dải đang sống (Kiếm Đan 10 s khi PvP)
+    let i = -1;
     for (let k = 0; k < KF.ribbons; k++) {
       const j = (this.ribCursor + k) % KF.ribbons;
       if (!this.ribActive[j]) {
@@ -606,6 +615,7 @@ export class KiemFx {
         break;
       }
     }
+    if (i < 0) return -1;
     this.ribCursor = (i + 1) % KF.ribbons;
     this.ribActive[i] = 1;
     this.ribWidth[i] = width;
@@ -910,12 +920,17 @@ export class KiemFx {
 
   /** Dải lụa bám theo `actor` (cao `yOff`) trong `dur` giây, mờ dần sau `fadeFrom` (0..1) của thời lượng. */
   follow(actor: { x: number; y: number; z: number }, yOff: number, dur: number, width: number, swap = false, fadeFrom = 0.55): void {
+    const rib = this.acquireRibbon(_pt.set(actor.x, actor.y + yOff, actor.z), width, swap);
+    if (rib < 0) return;
     const j = this.job(5, dur);
-    if (!j) return;
+    if (!j) {
+      this.releaseRibbon(rib);
+      return;
+    }
     j.slot = this.jobs.indexOf(j);
     this.followActor[j.slot] = actor;
     j.a[0] = yOff;
-    j.a[1] = this.acquireRibbon(_pt.set(actor.x, actor.y + yOff, actor.z), width, swap);
+    j.a[1] = rib;
     j.a[2] = fadeFrom;
   }
 

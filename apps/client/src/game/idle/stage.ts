@@ -21,6 +21,7 @@ import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } fr
 import { idleMusic } from '../audio/idleMusic';
 import { LEGACY_FX_SKIP } from '../fx/skillFx';
 import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
+import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome } from './stageLayout';
@@ -589,6 +590,7 @@ export class IdleStage {
         break;
       case 'end':
       {
+        kiemFxIfAny()?.tickerStopAll(); // buff kéo dài của bộ VFX Kiếm tu (Kiếm Đan, Phân Anh) hết cùng trận
         // Luận Đạo: thắng/bại tính theo phía MÌNH (lượt 2 mình là phe B); lượt cuối hiện kết quả chung cuộc của cả trận.
         const pv = this.run.pvp;
         const won = pv ? (pv.last ? pv.won : c.winner === (pv.swapped ? 'B' : 'A')) : c.winner === 'A';
@@ -791,6 +793,7 @@ export class IdleStage {
   private dropHeld(): void {
     this.deferred = [];
     this.holdDead.clear();
+    kiemFxIfAny()?.tickerStopAll();
     const runner = this.eng.skillFx?.runner;
     for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
     this.held = [];

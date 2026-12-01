@@ -78,7 +78,7 @@ export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
   skl_kiem_vu_tam_diep: 0.05,
   skl_nghich_kiem_chuyen_phong: 0.1,
   skl_thuan_di_tram: 0.3,
-  skl_thien_kiem_hoa_hinh: 0.2,
+  skl_thien_kiem_hoa_hinh: 0.28,
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

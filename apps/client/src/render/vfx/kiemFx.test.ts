@@ -128,3 +128,51 @@ describe('review #1249: tài nguyên dùng chung giữa nhiều người ra chi�
   });
 });
 
+describe('audit #1249: hết khe, thả khe, dừng buff', () => {
+  const P = new THREE.Vector3();
+  it('hết khe dải lụa thì KHÔNG cấp (-1) và không đè dải đang sống; thả một khe thì cấp lại đúng khe đó', () => {
+    const fx = new KiemFx();
+    const held: number[] = [];
+    for (let i = 0; i < KF.ribbons; i++) held.push(fx.ribbonNew(P, 0.2));
+    expect(new Set(held).size).toBe(KF.ribbons);
+    expect(held.every((r) => r >= 0)).toBe(true);
+    expect(fx.ribbonNew(P, 0.2)).toBe(-1);
+    expect(() => fx.ribbonPush(-1, P)).not.toThrow();
+    fx.ribbonFree(held[7]!);
+    expect(fx.ribbonNew(P, 0.2)).toBe(held[7]);
+    expect(fx.stats().ribbons).toBe(KF.ribbons);
+  });
+  it('kiếm xin dải khi hết khe thì lùi về vệt nón (không ném, không đè)', () => {
+    const fx = new KiemFx();
+    for (let i = 0; i < KF.ribbons; i++) fx.ribbonNew(P, 0.2);
+    expect(() => fx.sword(P.clone(), P.clone(), P.clone(), P.clone(), { ribbon: 0.3, flightDur: 0.2 })).not.toThrow();
+    fx.update(1 / 60);
+    expect(fx.stats().ribbons).toBe(KF.ribbons);
+  });
+  it('khe trang trí: hết khe trả -1, thả thì cấp lại; Kiếm Đan khi hết khe không ném', () => {
+    const fx = new KiemFx();
+    const slots = Array.from({ length: KF.deco }, () => fx.decoAcquire());
+    expect(new Set(slots).size).toBe(KF.deco);
+    expect(fx.decoAcquire()).toBe(-1);
+    expect(() => castKiem(fx, 'kiem_dan_ban_menh', { actor: { x: 0, y: 0, z: 0 }, tx: 0, ty: 0, tz: 9 })).not.toThrow();
+    fx.decoSlotClear(3);
+    expect(fx.decoAcquire()).toBe(3);
+  });
+  it('tickerStopAll (hết trận/sang lượt) thả dải + khe của Kiếm Đan và Phân Anh; ra chiêu lại không cạn khe', () => {
+    const fx = new KiemFx();
+    const a = { x: 0, y: 0, z: 0 };
+    for (let r = 0; r < 6; r++) {
+      castKiem(fx, 'kiem_dan_ban_menh', { actor: a, tx: 0, ty: 0, tz: 9 });
+      castKiem(fx, 'phan_anh_kiem_anh', { actor: a, tx: 0, ty: 0, tz: 9 });
+      fx.update(1 / 60);
+    }
+    // ra chiêu lại 6 lần liền (cùng người): vẫn chỉ một dải Kiếm Đan + hai khe trang trí còn sống
+    expect(fx.stats().ribbons).toBeLessThanOrEqual(2);
+    fx.tickerStopAll();
+    fx.update(1 / 60);
+    for (let t = 0; t < 3; t += 1 / 30) fx.update(1 / 30);
+    expect(fx.stats()).toMatchObject({ swords: 0, ribbons: 0, draws: 0 });
+    expect(fx.decoAcquire()).toBe(0); // mọi khe đã thả
+  });
+});
+
