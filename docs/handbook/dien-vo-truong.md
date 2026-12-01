@@ -100,7 +100,7 @@ Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (t
 - **Nét bút (C2):** `dryStroke` dựng nét cọ khô thủ tục (bó sợi lông song song, sợi đứt khúc, đầu và cuối thon). Nướng thẳng vào texture sàn (vòng/khung ranh khu, mép sân, hai bên lối vào) và texture gờ (nét mực dọc mép trên); không decal lẻ.
 - **Kim tuyến:** 90 lá vàng chanh (#B6A15A) rải ở mép sân trong một `InstancedMesh`, cộng vài lá điểm trên tùng của hai lớp núi gần. Không dùng cam/đỏ (HPL2).
 - **Ngân sách (roomperf `soi_vo_the` + `boss`, 29/11, perf.lock, high, WebGPU):** so nền tối cùng lượt: +10 draw call (41 → 51, 50 → 60), +6–7k tam giác (260k → 266k), texture +0,7 MB, CPU/khung 2,37 → 2,29 và 2,30 → 2,28 ms (nằm trong nhiễu; ngưỡng +0,5 ms đạt), GPU 1,35 → 1,74 ms. Trong ngưỡng ≤ 10 draw call, ≤ 40k tam giác.
-- **Ảnh:** `pnpm --filter @dtl/perf exec tsx src/thuymac.ts --out <thư mục> --query style=thuymac [--floor thuymac|dahoa|dark]` (kịch bản `tools/perf/src/scenarios/thuymac.ts`: mặc định, toàn cảnh, cận).
+- **Ảnh:** `pnpm --filter @dtl/perf exec tsx src/thuymac.ts --out <thư mục> --query style=thuymac [--floor thuymac|dahoa|dark]` (kịch bản tools/perf scenario thuymac (đã gỡ W4e): mặc định, toàn cảnh, cận).
 - **Còn mở (không thuộc -317):** nền Dạ Họa tô quanh boss/tinh anh bằng `moodW` đỏ sẫm trong hậu kỳ (`daMood.ts`); trên giấy sáng cần xem lại ở C6.
 
 **C3 + C4 (nhân vật, quái, VFX; -318, 29/11):** mọi thứ rẽ nhánh theo `FLAGS.thuymac`, file riêng ở `render/style/thuymac/actor.ts` và `vfxPalette.ts`.
