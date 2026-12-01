@@ -273,9 +273,9 @@ function startIdleStage(eng: Game): void {
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
       // Phòng thử thuần client (W2c, chỉ dev + `?idle=mock`): `?lab=<id chiêu>` hoặc `?lab=boss&stage=<Ải>&tier=<Tầng>` (xem docs/handbook/dien-vo-truong.md)
-      const labOn = import.meta.env.DEV && FLAGS.idleMock && p.get('lab') !== null;
+      const labOn = import.meta.env.DEV && FLAGS.idleMock && (p.get('lab') !== null || FLAGS.dienvo);
       const labOpts = (): import('../idle/mock').LabOpts => {
-        const l = p.get('lab') ?? '';
+        const l = p.get('lab') === 'dienvo' ? '' : (p.get('lab') ?? '');
         const boss = l === 'boss';
         return {
           path: p.get('path') ?? 'kiem_tu',
@@ -301,6 +301,7 @@ function startIdleStage(eng: Game): void {
         stage.myPath = () => idleApi().view()?.path;
         stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
+        if (import.meta.env.DEV && FLAGS.dienvo) void import('../dienvo/mount').then((m) => !eng.disposed && m.mountDienVo(eng, stage));
         if (labOn) {
           // lặp lại đúng thử nghiệm đó khi hết trận; `__idleLab.run({...})` đổi thử nghiệm tại chỗ (console/Playwright)
           let cur = labOpts();

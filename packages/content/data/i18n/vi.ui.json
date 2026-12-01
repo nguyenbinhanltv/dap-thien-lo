@@ -1191,5 +1191,15 @@
   "idle.set.more": "Khác",
   "ui.pill.q0": "Hạ phẩm",
   "ui.pill.q1": "Trung phẩm",
-  "ui.pill.q2": "Thượng phẩm"
+  "ui.pill.q2": "Thượng phẩm",
+  "dienvo.title": "Diễn Võ Trường",
+  "dienvo.hide": "Thu gọn",
+  "dienvo.show": "Mở",
+  "dienvo.hint": "Phòng tập (bản dev). F3 thu gọn. Chỉ xem, không ghi gì lên nhân vật thật.",
+  "dienvo.m.fps": "fps",
+  "dienvo.m.cpu": "ms",
+  "dienvo.m.draw": "draw",
+  "dienvo.m.tri": "tam giác",
+  "dienvo.m.tex": "texture",
+  "dienvo.m.backend": "nền"
 }
