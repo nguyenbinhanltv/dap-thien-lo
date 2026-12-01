@@ -1,6 +1,3 @@
-import { paintedNight } from './painted/frame';
-import { PAINTED_THEMES } from './painted/theme';
-import { levelId } from '../base/levelCtx';
 import { FLAGS } from '../base/flags';
 import * as THREE from 'three/webgpu';
 import {
@@ -112,7 +109,6 @@ export function applyAtmosphere(scene: THREE.Scene, env: EnvLike, p: GradingPres
  * (Bắc Hoang, DV-3I). `skyTop` ghi đè màu đỉnh trời (đã trộn giữa hai mood).
  */
 export function tuneAtmosphere(scene: THREE.Scene, env: EnvLike, p: GradingPreset, name: string, skyTop?: number): void {
-  paintedNight.value = /night/.test(name) ? 1 : 0;
   fogParams.color.value.setHex(p.fogColor);
   fogParams.density.value = p.fogDensity;
   fogParams.glow.value.setHex(p.highlightTint);
@@ -121,7 +117,7 @@ export function tuneAtmosphere(scene: THREE.Scene, env: EnvLike, p: GradingPrese
   fogParams.haze.value = p.fogHaze ?? 0;
   fogParams.hazeStart.value = p.fogHazeStart ?? 70;
   rimParams.strength.value = p.rim ?? 0;
-  // Viền sáng lấy sắc nắng (đêm: sắc trăng), không dùng trắng.
+  // Viền sáng lấy sắc nắng không dùng trắng.
   rimParams.color.value.setHex(p.sunColor);
   heightFogBoost = p.heightFogBoost;
   (scene.background as THREE.Color | null)?.setHex?.(p.fogColor);
@@ -134,13 +130,6 @@ export function tuneAtmosphere(scene: THREE.Scene, env: EnvLike, p: GradingPrese
   }
   env.hemi.color.setHex(p.skyColor);
   env.hemi.intensity = 1.25 * p.skyIntensity;
-  if (FLAGS.painted && /night/.test(name)) {
-    // Họa Cảnh đêm: đất/cỏ/cây không dùng đèn (tô phẳng + nhuộm trăng ở pass cuối) nên chỉ nhân vật/quái nhận đèn của mood: nâng đèn trời và đèn trăng
-    // để họ còn đọc được (hình khối + sáng tối) thay vì thành bóng đen
-    const lift = PAINTED_THEMES[levelId()]?.nightLift ?? 1;
-    env.hemi.intensity *= 3.2 * lift;
-    env.sun.intensity *= 2.2 * lift;
-  }
   haloParams.intensity.value = HALO_INTENSITY[name] ?? HALO_INTENSITY.day!;
   beaconParams.intensity.value = BEACON_INTENSITY[name] ?? BEACON_INTENSITY.day!;
   godRayParams.intensity.value = GOD_RAY_INTENSITY[name] ?? 0;
@@ -161,17 +150,13 @@ export function setHeightFog(on: boolean): void {
 const HALO_INTENSITY: Record<string, number> = {
   dawn: 0.5,
   day: 0.3,
-  night: 0.9,
   ochre_dawn: 0.5,
   ochre: 0.3,
-  ochre_night: 0.9,
   cloud_dawn: 0.5,
   cloud: 0.3,
-  cloud_night: 0.9,
   tk_dawn: 0.6,
   tk: 0.35,
   tk_dusk: 0.9,
-  tk_night: 1.1,
   kt: 0.9,
   pm: 0.8,
   kn: 0.9,
@@ -182,59 +167,46 @@ const HALO_INTENSITY: Record<string, number> = {
   lk_dawn: 0.5,
   lk_day: 0.3,
   lk_dusk: 0.8,
-  lk_night: 0.9,
   dm_dawn: 0.5,
   dm_day: 0.3,
   dm_dusk: 0.8,
-  dm_night: 0.9,
   vh_dawn: 0.5,
   vh_day: 0.3,
   vh_dusk: 0.8,
-  vh_night: 0.9,
   ck_dawn: 0.5,
   ckr_dawn: 0.5,
   ck_day: 0.3,
   ckr_day: 0.3,
   ck_dusk: 0.8,
   ckr_dusk: 0.8,
-  ck_night: 0.9,
-  ckr_night: 0.9,
   ash_dawn: 0.5,
   rift: 0.8,
   rift_pit: 0.9,
   bh_dawn: 0.5,
   bh_day: 0.3,
   bh_dusk: 0.8,
-  bh_night: 0.9,
   bhr_dawn: 0.7,
   bhr_day: 0.5,
   bhr_dusk: 0.9,
-  bhr_night: 1.0,
   vda_dawn: 0.7,
   vda_day: 0.5,
   vda_dusk: 0.9,
-  vda_night: 1.0,
   vdd_dawn: 0.5,
   vdd_day: 0.3,
   vdd_dusk: 0.8,
-  vdd_night: 0.9,
 };
 
 /** Cột linh quang (M-5, render/beacons.ts): yếu ban ngày, rõ ban đêm. */
 const BEACON_INTENSITY: Record<string, number> = {
   dawn: 0.5,
   day: 0.3,
-  night: 1,
   ochre_dawn: 0.5,
   ochre: 0.3,
-  ochre_night: 1,
   cloud_dawn: 0.5,
   cloud: 0.3,
-  cloud_night: 1,
   tk_dawn: 0.6,
   tk: 0.35,
   tk_dusk: 0.9,
-  tk_night: 1.1,
   kt: 0.9,
   pm: 0.8,
   kn: 0.9,
@@ -245,42 +217,33 @@ const BEACON_INTENSITY: Record<string, number> = {
   lk_dawn: 0.5,
   lk_day: 0.3,
   lk_dusk: 0.8,
-  lk_night: 1,
   dm_dawn: 0.5,
   dm_day: 0.3,
   dm_dusk: 0.8,
-  dm_night: 1,
   vh_dawn: 0.5,
   vh_day: 0.3,
   vh_dusk: 0.8,
-  vh_night: 1,
   ck_dawn: 0.5,
   ckr_dawn: 0.5,
   ck_day: 0.3,
   ckr_day: 0.3,
   ck_dusk: 0.8,
   ckr_dusk: 0.8,
-  ck_night: 1,
-  ckr_night: 1,
   ash_dawn: 0.5,
   rift: 0.55,
   rift_pit: 0.55,
   bh_dawn: 0.5,
   bh_day: 0.3,
   bh_dusk: 0.8,
-  bh_night: 1,
   bhr_dawn: 0.55,
   bhr_day: 0.45,
   bhr_dusk: 0.8,
-  bhr_night: 1,
   vda_dawn: 0.18,
   vda_day: 0.12,
   vda_dusk: 0.22,
-  vda_night: 0.4,
   vdd_dawn: 0.18,
   vdd_day: 0.12,
   vdd_dusk: 0.22,
-  vdd_night: 0.4,
 };
 export const beaconParams = { intensity: uniform(0.3) };
 

@@ -229,18 +229,18 @@ export function Timeline() {
   );
 }
 
-const FLOORS = ['dark', 'light', 'grass', 'snow', 'dahoa', 'thuymac'] as const;
+const FLOORS = ['dark', 'light', 'grass', 'snow', 'thuymac'] as const;
 const CAMS: { id: string; dist: number; pitch?: number }[] = [
   { id: 'iso', dist: 0 },
   { id: 'near', dist: 6, pitch: 24 },
   { id: 'far', dist: 7 },
 ];
-const SLIDERS = ['exposure', 'fog', 'night'] as const;
+const SLIDERS = ['exposure', 'fog'] as const;
 const slot = (s: string) => 'dtl.labStyle.' + s;
 
-/** S6 · Phòng và ánh sáng: sáu nền giấy, camera mẫu, thanh trượt phơi sáng/sương, hai ô nhớ A/B. */
+/** S6 · Phòng và ánh sáng: năm nền, camera mẫu, thanh trượt phơi sáng/sương, hai ô nhớ A/B. */
 export function RoomLight() {
-  const [floor, setFloor] = useState<string>(() => (Game.current?.vdWonders as { floor?: string } | null)?.floor ?? 'dahoa');
+  const [floor, setFloor] = useState<string>(() => (Game.current?.vdWonders as { floor?: string } | null)?.floor ?? 'thuymac');
   const [vals, setVals] = useState<Record<string, number>>(() => ({ ...(Game.current?.labStyleGet() ?? {}) }));
   const refresh = () => setVals({ ...(Game.current?.labStyleGet() ?? {}) });
   return (

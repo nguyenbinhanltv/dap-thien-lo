@@ -32,8 +32,6 @@ interface Flags {
   vfxWarm: boolean;
   /** `?aura=0` tắt hào quang cảnh giới (so số đo trước/sau, RFX-1). */
   aura: boolean;
-  /** `?mood=dawn|day|dusk|night` đổi thời điểm trong ngày (không lưu). */
-  mood: 'dawn' | 'day' | 'dusk' | 'night' | null;
   /** `?fxq=low|medium|high` ép chất lượng hiệu ứng (chuỗi thô, `fxSettings` chỉ nhận ba giá trị đó); `?fxq=0` tắt bản VFX AAA (xem `fxAaa`). */
   fxq: string | null;
   /**
@@ -61,8 +59,6 @@ interface Flags {
   slowmo: number;
   /** `?quiet=1` bỏ nháy trúng đòn khi quay VFX (chỉ dev). */
   quiet: boolean;
-  /** `?night=0|1` ép đêm/ngày cho nhạc. */
-  night: string | null;
   /** `?music=<id>` nghe thử bài (chỉ dev). */
   music: string | null;
   /** `?ambient=<id>` nghe thử âm môi trường (chỉ dev). */
@@ -80,19 +76,19 @@ interface Flags {
   /** `?vista=0` tắt "khoảnh khắc mở tầm nhìn" (camera hạ thấp khi ngự kiếm / đứng ở điểm ngắm cảnh). */
   vista: boolean;
   /**
-   * `?style=painted` (Họa Cảnh thuần) đã bỏ ở D5 (01/12, giá trị lạ = mặc định); `?style=dahoa` "Dạ Họa" (painted + lớp Dạ Cảnh: hướng hình ảnh chính từ 27/11/2026);
-   * `?style=thuymac` (xem dưới). Dạ Cảnh đứng riêng (`?style=da`) đã bỏ 29/11; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac. MẶC ĐỊNH (không có `?style=`) = `thuymac` từ 29/11; `?style=goc` = hình gốc không style; giá trị lạ = mặc định.
+   * `?style=thuymac` (xem dưới), MẶC ĐỊNH (không có `?style=`) từ 29/11; `?style=goc` = hình gốc không style (công cụ đo). Giá trị lạ = mặc định.
+   * `?style=painted` đã bỏ ở D5 (01/12), `?style=da` bỏ 29/11, `?style=dahoa` (Dạ Họa, nền đêm) bỏ 01/12 cùng cảnh ban đêm: đều là giá trị lạ = mặc định.
    */
-  style: 'dahoa' | 'thuymac' | null;
+  style: 'thuymac' | null;
   /**
    * `?style=thuymac` (C "Thủy Mặc Kim Tuyến", 29/11) là style MẶC ĐỊNH của cả game: nền phòng Sandbox `thuymac` + preset StyleLab; nhân vật/VFX/UI giấy rẽ nhánh theo cờ này. Phần ngoài Sandbox mới sửa dần.
-   * Đường ống hình (painted + da) dựng như `dahoa` để dùng lại hậu kỳ, mặt nạ, tô bậc, viền mực.
+   * Đường ống hình: hai cờ thành phần `painted` + `da` (hậu kỳ, mặt nạ, tô bậc, viền mực) cùng bật theo style này.
    */
   thuymac: boolean;
   /**
    * Hai thành phần của phong cách, suy từ `style`: `painted` = nền vẽ tay của Họa Cảnh (đất, cỏ, cây, đá hai tông, bút Kuwahara);
-   * `da` = lớp Dạ Cảnh (mood đêm theo loại trận, nhân vật/quái tô chia bậc + viền mực, lớp tối quanh trận, rung trauma, đèn lửa lạnh).
-   * `?style=dahoa` ("Dạ Họa") bật CẢ HAI: nền vẽ tay ban đêm + nhân vật và trận đánh kiểu Dạ Cảnh. Mã rẽ nhánh theo hai cờ này, không so `style`.
+   * `da` = lớp Dạ Cảnh (nay không còn đêm: mood theo loại trận, nhân vật/quái tô chia bậc + viền mực, lớp tối quanh trận, rung trauma).
+   * `?style=thuymac` bật CẢ HAI. Mã rẽ nhánh theo hai cờ này, không so `style`.
    */
   painted: boolean;
   da: boolean;
@@ -118,7 +114,7 @@ interface Flags {
 export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test' | 'viewer'; doc: string }>> = {
   style: {
     scope: 'diag',
-    doc: '=dahoa: Dạ Họa = nền vẽ tay ban đêm + lớp Dạ Cảnh (nhân vật/trận đánh), xem docs/handbook/da-canh.md; =thuymac: Thủy Mặc Kim Tuyến (đường ống như dahoa), MẶC ĐỊNH khi không có ?style=; =goc: hình gốc không style (bán tả thực, art-bible v3); công cụ đo luôn đặt style tường minh',
+    doc: '=thuymac: Thủy Mặc Kim Tuyến ban ngày, MẶC ĐỊNH khi không có ?style= (không còn cảnh đêm); =goc: hình gốc không style (bán tả thực, art-bible v3); công cụ đo luôn đặt style tường minh',
   },
   far: {
     scope: 'diag',
@@ -147,7 +143,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   },
   vfxwarm: { scope: 'diag', doc: '=0: tắt biên dịch trước VFX' },
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
-  mood: { scope: 'diag', doc: 'dawn|day|dusk|night' },
   fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
   idlecam: { scope: 'diag', doc: '=top: sân khấu idle về khung camera cũ (nghiêng 0,6 rad, FOV 32°, không thấy dải núi xa); để so ảnh trước/sau' },
   fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline __sh/gốc; docs/handbook/vfx-forge.md' },
@@ -159,7 +154,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
   slowmo: { scope: 'diag', doc: 'chậm hiển thị (dev)' },
   quiet: { scope: 'diag', doc: '=1 bỏ nháy trúng đòn (dev)' },
-  night: { scope: 'diag', doc: '0|1 ép đêm/ngày cho nhạc' },
   music: { scope: 'diag', doc: 'id bài nhạc thử (dev)' },
   ambient: { scope: 'diag', doc: 'id âm môi trường thử (dev)' },
   cine: { scope: 'diag', doc: '=0 tắt cảnh mở đầu/boss (công cụ đo dùng)' },
@@ -195,13 +189,12 @@ const DEFAULT_STYLE: Flags['style'] = 'thuymac';
 /** Giá trị hợp lệ của `?style=`; vắng hoặc lạ = `DEFAULT_STYLE`; `goc` = null (không style). */
 function styleOf(v: string | null): Flags['style'] {
   if (v === 'goc') return null; // hình gốc không style (bán tả thực sương sớm, art-bible v3)
-  return v === 'dahoa' || v === 'thuymac' ? v : DEFAULT_STYLE;
+  return v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
 /** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=sandbox` (bí danh `old`) ép về Sandbox. */
 export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
-  const mood = q.get('mood');
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
@@ -211,8 +204,8 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     fxsh: q.get('fxsh') !== '0',
     style,
     thuymac: style === 'thuymac',
-    painted: ['dahoa', 'thuymac'].includes(style ?? ''),
-    da: ['dahoa', 'thuymac'].includes(style ?? ''),
+    painted: style === 'thuymac',
+    da: style === 'thuymac',
     far: q.get('far') === '1' ? true : q.get('far') === '0' ? false : null,
     paintDbg: q.get('paintdbg') === 'dry' ? 'dry' : q.get('paintdbg') === 'vc' ? 'vc' : null,
     paint: /^[0-3]$/.test(q.get('paint') ?? '') ? Number(q.get('paint')) : null,
@@ -230,7 +223,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     thanPhap: q.get('thanphap') !== '0',
     vfxWarm: !off(q.get('vfxwarm')),
     aura: !off(q.get('aura')),
-    mood: mood === 'dawn' || mood === 'day' || mood === 'dusk' || mood === 'night' ? mood : null,
     fxq: q.get('fxq'),
     fxAaa: q.get('fxq') !== '0' && q.get('fxsh') !== '0',
     fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' && q.get('fxsh') !== '0' ? 1 : 0,
@@ -243,7 +235,6 @@ export function readFlags(search: string, defaultGame: string | undefined = impo
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
     quiet: q.get('quiet') === '1',
-    night: q.get('night'),
     music: q.get('music'),
     ambient: q.get('ambient'),
     cinematics: !off(q.get('cine')),

@@ -9,12 +9,10 @@ import {
   sin,
   texture,
   time,
-  uniform,
   uniformArray,
   uv,
   vec3,
 } from 'three/tsl';
-import { beaconParams } from '../../render/atmosphere';
 import { heightAt, inLakeWater, levelTerrain } from '../../base/levelCtx';
 
 /**
@@ -27,8 +25,7 @@ import { heightAt, inLakeWater, levelTerrain } from '../../base/levelCtx';
  *   alpha (không blend). Không dùng asset ngoài, không cần ghi công.
  * - **Rải xác định theo ô 8 m** quanh người chơi (`spotsNear`): cùng chỗ thì ai cũng thấy đàn ở cùng điểm; ô nào có bướm
  *   phụ thuộc hạt giống, không ngẫu nhiên theo phiên. Không mọc trên nước, dốc đứng, sàn mây, đỉnh tuyết.
- * - Vật liệu không nhận đèn (màu nhân hệ số sáng theo thời điểm, vẫn chịu sương). Ban đêm thưa đi, trừ level `glow`: bướm
- *   phát sáng nhẹ, cộng tối đa 0,6 nên xa trần HDR.
+ * - Vật liệu không nhận đèn (màu nhân hệ số sáng theo thời điểm, vẫn chịu sương)..
  *
  * `?bf=0` tắt để so ảnh/số đo. Mật độ và bảng màu theo level ở `BUTTERFLY_LEVELS`.
  */
@@ -40,20 +37,14 @@ interface ButterflyLevel {
   flock: [number, number];
   /** Màu cánh (sRGB), tối đa 4; mỗi con chọn một màu theo hạt giống. */
   palette: [string, string, string, string];
-  /** Bướm phát sáng nhẹ ban đêm và không thưa đi (bản đồ đêm). */
-  glow?: boolean;
 }
 
 /** Level không có trong bảng thì không có bướm (phó bản trong hang/điện, sân độ kiếp). */
 export const BUTTERFLY_LEVELS: Record<string, ButterflyLevel> = {
-  // Nghĩa địa kiếm (DUN-1): vài con ngài linh phát sáng lam nhạt, không phải bướm hoa.
-  kiem_trung: { density: 0.1, flock: [1, 3], palette: ['#cfe6ff', '#a8c8ee', '#e4eef8', '#b9e7f2'], glow: true },
   // Hẻm đá khô: thưa, màu đất son và rơm.
   doan_mach: { density: 0.12, flock: [1, 3], palette: ['#d9a25a', '#e6ddcb', '#c97b4a', '#f2c47e'] },
   // Đảo mây: trắng, lam nhạt.
   van_hai: { density: 0.22, flock: [2, 4], palette: ['#f1f5f4', '#bfe3ee', '#cfe0f7', '#e9b4c0'] },
-  // Thành đêm: ít, phát sáng nhạt.
-  thien_khuyet: { density: 0.12, flock: [1, 3], palette: ['#cff3ff', '#b9c8ff', '#7fe3d0', '#f2e6b8'], glow: true },
 };
 
 export const BUTTERFLY_MAX = 48;
@@ -234,8 +225,6 @@ export class Butterflies {
   private readonly a1 = new THREE.InstancedBufferAttribute(new Float32Array(BUTTERFLY_MAX * 4), 4);
   private readonly colors: THREE.Vector3[] = [];
   /** Độ sáng theo thời điểm (vật liệu không nhận đèn: cả đàn sáng đều, không nhấp nháy theo mặt cánh). */
-  private readonly light = uniform(1);
-  private readonly glow = uniform(0);
   private readonly flies: Fly[] = [];
   private readonly okCache = new Map<number, boolean>();
   private cap = BUTTERFLY_QUALITY.medium!;
@@ -289,7 +278,7 @@ export class Butterflies {
     const t = texture(this.tex, uv());
     const tint = pal.element(P1.z.toInt());
     const base = mix(tint.mul(t.r), vec3(0.05, 0.045, 0.05), t.g);
-    m.colorNode = base.mul(this.light).add(tint.mul(t.r).mul(float(1).sub(t.g)).mul(this.glow));
+    m.colorNode = base;
     m.opacityNode = t.a;
     m.alphaTest = 0.5;
     this.material = m;
@@ -315,13 +304,10 @@ export class Butterflies {
     const step = Math.min(dt, 0.1);
     this.clock += step;
     this.frame++;
-    const night = Math.min(1, Math.max(0, (beaconParams.intensity.value - 0.5) / 0.5));
-    this.glow.value = this.cfg.glow ? 0.6 * night : 0;
-    this.light.value = 1 - 0.55 * night;
     this.scanIn -= step;
     if (this.scanIn <= 0) {
       this.scanIn = 0.75;
-      this.rescan(focus, this.cfg.glow ? this.cap : Math.round(this.cap * (1 - 0.65 * night)));
+      this.rescan(focus, this.cap);
     }
     const a0 = this.a0.array as Float32Array;
     const a1 = this.a1.array as Float32Array;

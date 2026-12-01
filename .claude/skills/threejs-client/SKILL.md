@@ -20,7 +20,7 @@ Current state (2026-12): the client has two faces. **Idle game** (default, `?gam
 - `await renderer.init()` before the first frame. During the loading screen call `renderer.compileAsync(scene, camera)` to precompile shaders (see "Loading order").
 - `renderer.setPixelRatio(Math.min(devicePixelRatio, preset.maxPixelRatio))`: Low = 1, Medium = 1.5, High = 2.
 - Pin the `three` version in package.json; upgrade deliberately (WebGPU/TSL APIs still change between releases; the project is on r178).
-- Default look is Thủy Mặc (`?style=thuymac`); `?style=goc`/`?style=dahoa` for comparison. New render code branches on `FLAGS.thuymac`/`FLAGS.painted`/`FLAGS.da`, never by comparing `style` strings. Shaders and VFX: skill `tsl-shaders-vfx`.
+- Default look is Thủy Mặc (`?style=thuymac`); `?style=goc` for comparison (no night scene, no `?mood=`/`?night=`, removed 01/12). New render code branches on `FLAGS.thuymac`/`FLAGS.painted`/`FLAGS.da`, never by comparing `style` strings. Shaders and VFX: skill `tsl-shaders-vfx`.
 
 ## Game loop
 

@@ -34,11 +34,9 @@ import { WORLD_SIZE } from '@dtl/shared';
 import { GROUND_LAYER as L, type GroundTextures } from '../../base/groundTextures';
 import { FLAGS } from '../../base/flags';
 import { isoTerrainDetail } from './isoDetail';
-import { lampPoolAt } from '../painted/lampPools';
 import { lowMistAt } from '../painted/lowMist';
 import { DRY_HI, DRY_LO, themeU } from '../painted/theme';
 import { paintedColor } from '../painted/palette';
-import { paintedNight } from '../painted/frame';
 import { getPaintedRefField } from '../painted/fieldShared';
 import { flatTextures, groundColor } from '../painted/lab/ground';
 
@@ -670,15 +668,12 @@ export function applyGroundShader(mat: THREE.MeshStandardNodeMaterial, tex: Grou
     const ink: Node = dot(painted, vec3(0.299, 0.587, 0.114));
     // mảng sáng/tối vài chục mét (như mảng lớn của painted-valley) nhân vào độ chói để tuyết/đất không thành một màu phẳng
     const patch: Node = smoothstep(0.3, 0.7, F.noise(positionWorld.xz.div(17), false).a);
-    // đêm (theme.nightFlat) và cả ngày lẫn đêm (theme.groundFlat; phó bản ép mood): mảng lớn 17 m đọc thành mây khi nền một tông; thu mảng về giữa, giữ nét nhỏ của
-    // đất vẽ và nhân độ chói albedo gốc (vết nứt, lá kim, tro, mảnh đá) vào tông đất. Cả hai 0 = như cũ (mọi level khác)
-    const flat: Node = paintedNight.mul(themeU.nightFlat);
-    const patchN: Node = mix(patch, float(0.5), max(flat, themeU.groundFlat));
+    // theme.groundFlat: mảng lớn 17 m đọc thành mây khi nền một tông; thu mảng về giữa, giữ nét nhỏ của đất vẽ và nhân độ chói albedo gốc
+    // (vết nứt, lá kim, tro, mảnh đá) vào tông đất. 0 = như cũ (mọi level khác)
+    const patchN: Node = mix(patch, float(0.5), themeU.groundFlat);
     const stroke: Node = smoothstep(0.09, 0.26, ink).mul(patchN.mul(0.6).add(0.4));
     const lum: Node = dot(col.rgb, vec3(0.299, 0.587, 0.114));
-    const crack: Node = mix(float(1), clamp(lum.div(0.3), 0.55, 1.15), flat).mul(
-      mix(float(1), clamp(lum.div(0.2), 0.3, 1.5), themeU.groundFlat),
-    );
+    const crack: Node = mix(float(1), clamp(lum.div(0.2), 0.3, 1.5), themeU.groundFlat);
     const gTone: Node = mix(vec3(themeU.gShade), vec3(themeU.gLit), stroke).mul(crack);
     const mixed: Node = mix(painted, gTone, themeU.on.mul(themeU.groundMix));
     const mixedL: Node = dot(mixed, vec3(0.299, 0.587, 0.114));
@@ -702,12 +697,7 @@ export function applyGroundShader(mat: THREE.MeshStandardNodeMaterial, tex: Grou
     const detail: Node = mix(float(1), clamp(ink.div(0.17), 0.55, 1.35), 0.7);
     // xa (ngự kiếm, điểm ngắm cảnh): mảng sáng/tối dịu lại về một tông sáng, đảo xa không loang lổ
     const strokeV: Node = mix(stroke, float(0.72), smoothstep(60, 220, dist).mul(0.65));
-    // đêm (theme.nightSplit): đêm đã mất màu nên chỉ còn độ chói. Mảng 17 m (`patch`) bỏ đi (thành vệt mực lớn như mây), chỉ còn nét cọ nhỏ của đất vẽ; biên sáng/tối
-    // gắt hơn một chút và mảng sáng hạ xuống để đọc là đất (đá cháy sấm), không phải tuyết hay mây
-    const nSplit: Node = paintedNight.mul(themeU.nightSplit);
-    const brush: Node = smoothstep(0.09, 0.26, ink).mul(0.62).add(patch.mul(0.38));
-    const strokeN: Node = mix(strokeV, smoothstep(0.38, 0.62, brush), nSplit);
-    const vcTone: Node = mix(vcShade, vcLit.mul(mix(float(1), float(0.8), nSplit)), strokeN).mul(detail);
+    const vcTone: Node = mix(vcShade, vcLit, strokeV).mul(detail);
     const grassyV: Node = mix(mix(grassy0, vcTone, themeU.vcMix), painted, smoothstep(0.42, 0.6, ink).mul(themeU.vcMix));
     // sân lát đá vẽ tay (theme.slab = [x, z, r]; Vân Hải: Phù Đảo Các): trong đĩa, chỗ màu đỉnh sáng (lối lát đá của level) thành phiến đá xếp so le ~1,7 m,
     // mỗi phiến một sắc độ trong cặp `paving`, mạch tối mảnh (mờ hết từ 30–70 m để không lấm tấm). Thủ tục, không texture
@@ -753,12 +743,12 @@ export function applyGroundShader(mat: THREE.MeshStandardNodeMaterial, tex: Grou
     const rTone: Node = mix(vec3(themeU.rShade), vec3(themeU.rLit), smoothstep(0.1, 0.6, rockInk));
     // + sương thấp sát đáy thung lũng (render/painted/lowMist.ts), chỉ trên phần đất tô phẳng
     const groundBase = paintedT.mul(grassW).add(pavTone.mul(pavW));
-    // bóng mặt trời trên đất (theme.albedoMix; Vấn Đỉnh): đất vẽ phát sáng nên không nhận bóng, vật thể như lơ lửng. Cho một phần màu đất đi qua đèn (albedo, chỉ ban ngày; đêm giữ như cũ, nhận bóng
+    // bóng mặt trời trên đất (theme.albedoMix; Vấn Đỉnh): đất vẽ phát sáng nên không nhận bóng, vật thể như lơ lửng. Cho một phần màu đất đi qua đèn (albedo, nhận bóng
     // đổ của cột, đá, cổng, viền mềm theo bản đồ bóng), phần còn lại vẫn phát sáng; tổng giữ độ sáng của bản vẽ khi không có bóng. 0 = như cũ (mọi level khác)
-    const lit: Node = max(themeU.albedoMix, themeU.shadowMix).mul(0.85).mul(float(1).sub(paintedNight));
+    const lit: Node = max(themeU.albedoMix, themeU.shadowMix).mul(0.85);
     // sương thấp tính một lần: phần qua đèn nhân (1 − sương), phần phát sáng trộn về màu sương, nên khi không bóng tổng vẫn là mix(đất, sương, m) như cũ
     const mist: Node = lowMistAt(F, positionWorld.xz, positionWorld.y).mul(grassW.add(pavW).min(1));
-    mat.colorNode = mix(col, rTone.mul(float(1).add(paintedNight.mul(themeU.nightSplit).mul(0.7))), themeU.on.mul(themeU.rockMix))
+    mat.colorNode = mix(col, rTone, themeU.on.mul(themeU.rockMix))
       .mul(keep)
       .add(groundBase.mul(lit).mul(float(1).sub(mist)));
     mat.emissiveNode = mix(groundBase.mul(float(1).sub(lit)), vec3(themeU.mist), mist);
@@ -772,9 +762,8 @@ export function applyGroundShader(mat: THREE.MeshStandardNodeMaterial, tex: Grou
       mat.colorNode = vec3(0);
       mat.emissiveNode = vec3(clamp(col.r.sub(col.g).mul(10).add(0.5), 0, 1), dryW, themeU.dryMix);
     }
-    // vũng sáng đèn đêm: ghi vào rgb của đích MRT `aux`, pass cuối cộng SAU bước nhuộm trăng (giữ tông hổ phách). Kênh a của `aux` là mặt nạ VFX
-    // (render/post.ts): đất ghi 0 (không phải VFX) và vì đất đục nên cũng xóa mặt nạ của VFX nằm sau nó.
-    (mat as unknown as { mrtNode: unknown }).mrtNode = mrt({ aux: vec4(lampPoolAt(positionWorld.xz), 0) });
+    // Kênh a của đích MRT `aux` là mặt nạ VFX (render/post.ts): đất ghi 0 (không phải VFX) và vì đất đục nên cũng xóa mặt nạ của VFX nằm sau nó.
+    (mat as unknown as { mrtNode: unknown }).mrtNode = mrt({ aux: vec4(0, 0, 0, 0) });
   }
 
   // ----- pháp tuyến + độ nhám -----

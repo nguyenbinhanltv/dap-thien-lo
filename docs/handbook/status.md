@@ -7,7 +7,7 @@
 | Mặc định | Giá trị | Đường lùi còn sống |
 | --- | --- | --- |
 | Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | `?game=sandbox` vào Sandbox "Đài Thí Luyện" (bí danh cũ `?game=old`) |
-| Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng), `?style=dahoa` (Dạ Họa, đối chiếu) |
+| Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng) |
 | Nhân vật | v4 Tripo nam/nữ đã gỡ `?chr=v3` (D6, 01/12) |
 
 VFX shader-first là mặc định từ 01/12 (`?fxsh=0` lùi về sprite; chiêu giữ sprite ghi ở `tools/vfx-forge/fxsh-keep-sprite.json`).
@@ -38,7 +38,7 @@ VFX shader-first là mặc định từ 01/12 (`?fxsh=0` lùi về sprite; chiê
 - **Server:** vòng bơm trận idle có ngân sách 8 ms mỗi nhịp; đo lại trên server sạch với 100 bot: p95 11,2 ms, max 13,1 ms. Số 39 ms / 630 ms của soak 30 phút đo lúc máy tải: cần một lượt soak trên máy rảnh để chốt (`release.md`).
 - **Hiệu năng chưa đo:** GPU tích hợp, WebGL2 thật, điện thoại 390 px, VRAM, trận Ải Chủ trong cổng đo (`--boss 1` của kịch bản chưa vào được trận Ải Chủ ở chế độ đo), treo máy 8 giờ (đã đo 90 phút sau khi vá rò bộ nhớ: heap không tăng, xem `release.md`).
 - **Tương thích:** chưa thử Safari macOS/iOS thật và Firefox WebGPU thật; chưa có Client ID Google thật để kiểm đăng nhập qua HTTPS.
-- **Dọn dẹp chờ quyết định** (cleanup-plan): gỡ nhân vật v3 (D6), xóa asset mồ côi trên R2 (D7), số phận `?style=dahoa`.
+- **Dọn dẹp chờ quyết định** (cleanup-plan): gỡ nhân vật v3 (D6), xóa asset mồ côi trên R2 (D7).
 - **Quy trình:** không có cổng CI tự chạy (workflow GitHub chạy tay); mỗi PR chạy typecheck, lint và test của vùng sửa ở máy rồi qua reviewer.
 - Chưa có `apps/admin`, bang hội, giao dịch tự do giữa người chơi (chỉ có quà tặng nhỏ, xem `idle-design.md`).
 

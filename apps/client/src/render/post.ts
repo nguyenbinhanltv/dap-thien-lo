@@ -303,8 +303,8 @@ export class PostPipeline {
       // Họa Cảnh: pass cuối của painted-valley (Kuwahara, vignette, đường cong họa sĩ, sRGB); không ACES, chỉnh màu, hạt phim, bloom, AO, FXAA
       // P5: VFX/linh quang đánh dấu bằng markBloom (không có bloom thật) ghi mặt nạ để Kuwahara không nhòe chúng
       setBloomActive(true);
-      // MỘT đích phụ `aux` 8 bit (B6; trước là hai đích `bloom` + `lamp`): a = mặt nạ VFX, rgb = vũng sáng đèn do shader đất ghi
-      // (render/painted/lampPools.ts), cộng sau bước nhuộm trăng ở pass cuối. Vật đục không đánh dấu ghi (0,0,0,0): che cả đèn lẫn mặt nạ phía sau;
+      // MỘT đích phụ `aux` 8 bit (B6; trước là hai đích `bloom` + `lamp`): a = mặt nạ VFX, rgb chưa dùng
+      // Vật đục không đánh dấu ghi (0,0,0,0): che mặt nạ phía sau;
       // vật trong suốt không đánh dấu có alpha nguồn 0 nên để nguyên đích.
       scenePass.setMRT(mrt({ output, aux: vec4(0, 0, 0, 0) }));
       scenePass.getTexture('aux').type = THREE.UnsignedByteType;
@@ -326,7 +326,6 @@ export class PostPipeline {
         exposure: 1,
         vignette: 0.14,
         tint: [0.92, 0.975, 0.97],
-        lampGlow: (uv) => auxTex.sample(uv).rgb,
         // phản hồi chiến đấu giữ nguyên (hit/flash/impact/punch/pulse/mực chết); quang sai màu khi trúng đòn lấy mẫu lệch R/B của ảnh gốc
         mask: maskAt,
         ...(wide ? { wide: (uv: Node) => wide.sample(uv) } : {}),

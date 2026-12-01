@@ -1,6 +1,5 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import type { FxCaster } from '../fx/fxTimeline';
-import { updateLampPools } from '../../render/painted/lampPools';
 import { FLAGS } from '../../base/flags';
 import { spotAt, vistaView } from '../camera/vista';
 import { downgradeOf, getGpuHint, setGpuHint, suggestQuality } from '../../base/quality';
@@ -281,9 +280,7 @@ export function runFrame(eng: Game): void {
   eng.env.update(dt, eng.camera, isoLook ?? rp);
   // Dạ Cảnh: mood theo loại trận (tinh anh/boss gần thì ngả đỏ sẫm). Level đã có mood động riêng (khe Bắc Hoang, Vấn Đỉnh, Giới Trì) giữ cơ chế của nó.
   if (FLAGS.da && !eng.riftMood) updateDaMood(eng, dt, rp.x, rp.z);
-  eng.aurora?.update(eng.camera.position);
   eng.lanterns?.update(_v.set(rp.x, rp.y, rp.z));
-  if (FLAGS.painted) updateLampPools(eng.lanterns?.lights ?? []); // level không có đèn: xóa vũng của level trước
   if (me) eng.ambient.update(dt, eng.camera.position, rp);
   if (me) eng.butterflies?.update(dt, rp);
   eng.breakables?.update(dt);

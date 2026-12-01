@@ -101,15 +101,6 @@
         "shadowAmount": 0.6, "highlightAmount": 0.28, "fogScatter": 0.85,
         "blackLift": "#0F2427", "contrast": 1.16, "saturation": 1.06, "exposure": 1.0
       },
-      "night": {
-        "label": "Đêm",
-        "sunColor": "#9DB4CF", "sunIntensity": 1.25, "sunElevationDeg": 35,
-        "skyColor": "#3B5873", "skyIntensity": 1.0,
-        "fogColor": "#22323F", "fogDensity": 0.0013, "heightFogTop": 40, "heightFogBoost": 2.0,
-        "fogHaze": 0.0016, "fogHazeStart": 60, "rim": 0.9,
-        "shadowTint": "#0F1F2A", "highlightTint": "#FFB869", "splitBalance": -0.2,
-        "blackLift": "#0E1C27", "contrast": 1.08, "saturation": 0.82, "exposure": 1.2
-      },
       "cloud_dawn": {
         "label": "Vân Hải — bình minh trên mây",
         "sunColor": "#FFD08A", "sunIntensity": 2.3, "sunElevationDeg": 17,
@@ -129,15 +120,6 @@
         "shadowTint": "#2A5E64", "highlightTint": "#FFD08C", "splitBalance": 0.05,
         "shadowAmount": 0.6, "highlightAmount": 0.28, "fogScatter": 0.85,
         "blackLift": "#0F2427", "contrast": 1.12, "saturation": 1.02, "exposure": 1.0
-      },
-      "cloud_night": {
-        "label": "Vân Hải — trăng bạc",
-        "sunColor": "#B9C9E0", "sunIntensity": 1.5, "sunElevationDeg": 38,
-        "skyColor": "#3E5A78", "skyIntensity": 1.0,
-        "fogColor": "#263A4A", "fogDensity": 0.0012, "heightFogTop": 70, "heightFogBoost": 2.0,
-        "fogHaze": 0.0015, "fogHazeStart": 60, "rim": 0.9,
-        "shadowTint": "#0F2030", "highlightTint": "#D8E4F8", "splitBalance": -0.15,
-        "blackLift": "#0E1C27", "contrast": 1.08, "saturation": 0.85, "exposure": 1.2
       },
       "ochre_dawn": {
         "label": "Đoạn Mạch — sáng sớm",
@@ -188,15 +170,6 @@
         "shadowAmount": 0.55, "highlightAmount": 0.26, "fogScatter": 0.7,
         "blackLift": "#151320", "contrast": 1.2, "saturation": 0.62, "exposure": 1.12
       },
-      "ochre_night": {
-        "label": "Đoạn Mạch — đêm",
-        "sunColor": "#8FA3BF", "sunIntensity": 1.1, "sunElevationDeg": 33,
-        "skyColor": "#3A4658", "skyIntensity": 1.0,
-        "fogColor": "#2A2F3A", "fogDensity": 0.0014, "heightFogTop": 35, "heightFogBoost": 1.8,
-        "fogHaze": 0.0016, "fogHazeStart": 55, "rim": 0.9,
-        "shadowTint": "#101A26", "highlightTint": "#E8A868", "splitBalance": -0.2,
-        "blackLift": "#12161F", "contrast": 1.08, "saturation": 0.8, "exposure": 1.2
-      },
       "tk_dawn": {
         "label": "Thiên Khuyết — rạng đông tím vàng",
         "sunColor": "#FFBE78", "sunIntensity": 3.0, "sunElevationDeg": 12,
@@ -226,16 +199,6 @@
         "shadowTint": "#463A50", "highlightTint": "#FFBE48", "splitBalance": 0.08,
         "shadowAmount": 0.22, "highlightAmount": 0.6,
         "blackLift": "#241A32", "contrast": 1.28, "saturation": 1, "exposure": 1.0
-      },
-      "tk_night": {
-        "label": "Thiên Khuyết — đêm tím, trận pháp vàng kim",
-        "sunColor": "#B8B0E0", "sunIntensity": 1.9, "sunElevationDeg": 38,
-        "skyColor": "#4E4468", "skyIntensity": 0.6,
-        "fogColor": "#241C3C", "fogDensity": 0.0007, "heightFogTop": 70, "heightFogBoost": 2.0,
-        "fogHaze": 0.001, "fogHazeStart": 80, "fogScatter": 0.4, "rim": 1.0,
-        "shadowTint": "#2A1F4A", "highlightTint": "#F6C65E", "splitBalance": -0.2,
-        "shadowAmount": 0.3, "highlightAmount": 0.25,
-        "blackLift": "#1A1626", "contrast": 1.12, "saturation": 0.82, "exposure": 1.12
       },
       "kt": {
         "label": "Kiếm Trủng — nghĩa địa kiếm, thép lam lạnh, sương thấp",
@@ -337,15 +300,6 @@
         "shadowAmount": 0.3, "highlightAmount": 0.45,
         "blackLift": "#242A44", "contrast": 1.36, "saturation": 1.3, "exposure": 1.0
       },
-      "vh_night": {
-        "label": "Vân Hải — đêm trăng bạc",
-        "sunColor": "#C8D8F4", "sunIntensity": 1.7, "sunElevationDeg": 40,
-        "skyColor": "#2E4C84", "skyIntensity": 1.0,
-        "fogColor": "#1A2C4E", "fogDensity": 0.0005, "heightFogTop": 90, "heightFogBoost": 1.5,
-        "fogHaze": 0.0009, "fogHazeStart": 80, "fogScatter": 0.35, "rim": 1.0,
-        "shadowTint": "#0A1A38", "highlightTint": "#E4ECFF", "splitBalance": -0.2,
-        "blackLift": "#0A1A30", "contrast": 1.2, "saturation": 1.0, "exposure": 1.22
-      },
       "ck_dawn": {
         "label": "Thiên Lộ — bình minh vàng ngọc, trời trong",
         "sunColor": "#FFD7A0", "sunIntensity": 3.5, "sunElevationDeg": 14,
@@ -406,24 +360,6 @@
         "shadowAmount": 0.52, "highlightAmount": 0.32,
         "blackLift": "#1C2230", "contrast": 1.34, "saturation": 1.32, "exposure": 1.2
       },
-      "ck_night": {
-        "label": "Thiên Lộ — đêm trăng bạc trên biển mây",
-        "sunColor": "#C8D8F4", "sunIntensity": 1.8, "sunElevationDeg": 40,
-        "skyColor": "#3A5A94", "skyIntensity": 1.3,
-        "fogColor": "#1E3250", "fogDensity": 0.0002, "heightFogTop": 40, "heightFogBoost": 1.3,
-        "fogHaze": 0.0005, "fogHazeStart": 140, "fogScatter": 0.35, "rim": 1.0,
-        "shadowTint": "#0A1A38", "highlightTint": "#E4ECFF", "splitBalance": -0.2,
-        "blackLift": "#0A1A30", "contrast": 1.2, "saturation": 1.0, "exposure": 1.25
-      },
-      "ckr_night": {
-        "label": "Thiên Lộ (phòng cầu, sáng hơn) — đêm trăng bạc trên biển mây",
-        "sunColor": "#C8D8F4", "sunIntensity": 1.8, "sunElevationDeg": 40,
-        "skyColor": "#3A5A94", "skyIntensity": 1.3,
-        "fogColor": "#1E3250", "fogDensity": 0.0002, "heightFogTop": 40, "heightFogBoost": 1.3,
-        "fogHaze": 0.0005, "fogHazeStart": 140, "fogScatter": 0.35, "rim": 1.0,
-        "shadowTint": "#0A1A38", "highlightTint": "#E4ECFF", "splitBalance": -0.2,
-        "blackLift": "#0A1A30", "contrast": 1.2, "saturation": 1.0, "exposure": 1.4
-      },
       "lk_dawn": {
         "label": "Lạc Kiếm — bình minh vàng ngọc",
         "sunColor": "#FFC79B", "sunIntensity": 2.8, "sunElevationDeg": 13,
@@ -454,15 +390,6 @@
         "shadowAmount": 0.3, "highlightAmount": 0.5,
         "blackLift": "#242C4A", "contrast": 1.26, "saturation": 1.28, "exposure": 1.0
       },
-      "lk_night": {
-        "label": "Lạc Kiếm — đêm lam",
-        "sunColor": "#A8C4EC", "sunIntensity": 1.5, "sunElevationDeg": 38,
-        "skyColor": "#34527F", "skyIntensity": 1.0,
-        "fogColor": "#1B2B48", "fogDensity": 0.0011, "heightFogTop": 60, "heightFogBoost": 2.0,
-        "fogHaze": 0.0016, "fogHazeStart": 80, "fogScatter": 0.3, "rim": 0.9,
-        "shadowTint": "#0B1A34", "highlightTint": "#FFB869", "splitBalance": -0.2,
-        "blackLift": "#0C1A2E", "contrast": 1.1, "saturation": 0.9, "exposure": 1.2
-      },
       "bh_dawn": {
         "label": "Bắc Hoang — bình minh tuyết (bên này khe)",
         "sunColor": "#FFDCE8", "sunIntensity": 2.4, "sunElevationDeg": 6,
@@ -489,15 +416,6 @@
         "fogHaze": 0.00156, "fogHazeStart": 70, "fogScatter": 0.9, "rim": 0.8,
         "shadowTint": "#3A3068", "highlightTint": "#FFB8D8", "splitBalance": 0.15,
         "blackLift": "#120E2A", "contrast": 1.25, "saturation": 0.8, "exposure": 1.02
-      },
-      "bh_night": {
-        "label": "Bắc Hoang — đêm cực quang",
-        "sunColor": "#C0CCEC", "sunIntensity": 1.6, "sunElevationDeg": 30,
-        "skyColor": "#2A3260", "skyIntensity": 1.0,
-        "fogColor": "#161C3E", "fogDensity": 0.00066, "heightFogTop": 65, "heightFogBoost": 2.0,
-        "fogHaze": 0.00108, "fogHazeStart": 80, "fogScatter": 0.35, "rim": 1.0,
-        "shadowTint": "#141A40", "highlightTint": "#A8C8FF", "splitBalance": -0.2,
-        "blackLift": "#0A0E24", "contrast": 1.12, "saturation": 0.7, "exposure": 1.1
       },
       "bhr_dawn": {
         "label": "Bắc Hoang — bên kia khe, bình minh tím",
@@ -526,15 +444,6 @@
         "shadowTint": "#0E0820", "highlightTint": "#E090FF", "splitBalance": -0.15,
         "blackLift": "#120A26", "contrast": 1.22, "saturation": 0.88, "exposure": 1.12
       },
-      "bhr_night": {
-        "label": "Bắc Hoang — bên kia khe, đêm tím độc",
-        "sunColor": "#B8B0D0", "sunIntensity": 1.7, "sunElevationDeg": 26,
-        "skyColor": "#2A2640", "skyIntensity": 1.0,
-        "fogColor": "#24193E", "fogDensity": 0.001, "heightFogTop": 58, "heightFogBoost": 2.0,
-        "fogHaze": 0.0011, "fogHazeStart": 70, "fogScatter": 0.3, "rim": 1.1,
-        "shadowTint": "#08041A", "highlightTint": "#B080FF", "splitBalance": -0.25,
-        "blackLift": "#0C0A18", "contrast": 1.25, "saturation": 0.55, "exposure": 1.22
-      },
       "vda_dawn": {
         "label": "Vấn Đỉnh, mặt Âm Hư, bình minh lam tím",
         "sunColor": "#C8D2F0", "sunIntensity": 1.6, "sunElevationDeg": 8, "skyColor": "#6E7FA0",
@@ -558,14 +467,6 @@
         "heightFogBoost": 3.0, "fogHaze": 0.00025, "fogHazeStart": 320, "fogScatter": 0.9,
         "rim": 1, "shadowTint": "#241E4A", "highlightTint": "#D8C8FF", "splitBalance": -0.15,
         "blackLift": "#120A26", "contrast": 1.22, "saturation": 0.72, "exposure": 1.12
-      },
-      "vda_night": {
-        "label": "Vấn Đỉnh, mặt Âm Hư, đêm trăng không nguồn",
-        "sunColor": "#7E90D0", "sunIntensity": 0.9, "sunElevationDeg": 20, "skyColor": "#1C2040",
-        "skyIntensity": 1, "fogColor": "#242A52", "fogDensity": 0.001, "heightFogTop": 84,
-        "heightFogBoost": 3.0, "fogHaze": 0.00025, "fogHazeStart": 320, "fogScatter": 0.3,
-        "rim": 1.1, "shadowTint": "#141A3A", "highlightTint": "#9FB0F0", "splitBalance": -0.25,
-        "blackLift": "#0C0A18", "contrast": 1.25, "saturation": 0.6, "exposure": 1.1
       },
       "vdd_dawn": {
         "label": "Vấn Đỉnh, mặt Dương Thực, bình minh đồng",
@@ -594,15 +495,6 @@
         "highlightAmount": 0.55, "fogScatter": 1.2, "blackLift": "#2C1A2E", "contrast": 1.32,
         "saturation": 1.2, "exposure": 1
       },
-      "vdd_night": {
-        "label": "Vấn Đỉnh, mặt Dương Thực, đêm đồng nguội",
-        "sunColor": "#8AA0C8", "sunIntensity": 1, "sunElevationDeg": 18, "skyColor": "#20222E",
-        "skyIntensity": 1, "fogColor": "#2E2A30", "fogDensity": 0.0005, "heightFogTop": 60,
-        "heightFogBoost": 1.0, "fogHaze": 0.00025, "fogHazeStart": 320, "rim": 0.9,
-        "shadowTint": "#161A2C", "highlightTint": "#A0B4D8", "splitBalance": -0.2, "shadowAmount": 0.5,
-        "highlightAmount": 0.3, "fogScatter": 0.6, "blackLift": "#161224", "contrast": 1.14,
-        "saturation": 0.9, "exposure": 1.1
-      },
       "dm_dawn": {
         "label": "Đoạn Mạch — bình minh phong đỏ",
         "sunColor": "#FFB070", "sunIntensity": 2.9, "sunElevationDeg": 12, "skyColor": "#D9B49A",
@@ -629,15 +521,6 @@
         "shadowTint": "#4A3260", "highlightTint": "#FF9A4E", "splitBalance": 0.05, "shadowAmount": 0.3,
         "highlightAmount": 0.55, "fogScatter": 1.2, "blackLift": "#2C1A2E", "contrast": 1.32,
         "saturation": 1.1, "exposure": 1.0
-      },
-      "dm_night": {
-        "label": "Đoạn Mạch — đêm cổ trận sáng",
-        "sunColor": "#8FA0C8", "sunIntensity": 1.2, "sunElevationDeg": 33, "skyColor": "#3A3F5E",
-        "skyIntensity": 1.0, "fogColor": "#2C2A3E", "fogDensity": 0.0006, "heightFogTop": 60,
-        "heightFogBoost": 2.0, "fogHaze": 0.0016, "fogHazeStart": 90, "rim": 0.9,
-        "shadowTint": "#141428", "highlightTint": "#F0A060", "splitBalance": -0.2, "shadowAmount": 0.5,
-        "highlightAmount": 0.3, "fogScatter": 0.6, "blackLift": "#161224", "contrast": 1.14,
-        "saturation": 0.95, "exposure": 1.2
       }
     },
     "bloom": { "threshold": 1.0, "strength": 0.35, "radius": 0.5, "maxHdr": 2.5 },

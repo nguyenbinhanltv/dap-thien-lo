@@ -149,9 +149,9 @@ export async function enterLevel(page: Page, level: string, place?: string): Pro
 export const shownLevel = (page: Page) => page.evaluate(() => window.__game?.shownLevel ?? '');
 
 /**
- * Nền chấm của phòng Diễn Võ Trường cho mọi lượt đo/chụp. Từ 29/11 MẶC ĐỊNH CỦA PHÒNG là `dahoa` (chế độ xem hình), nên công cụ không được dựa vào mặc định:
+ * Nền chấm của phòng Diễn Võ Trường cho mọi lượt đo/chụp. MẶC ĐỊNH CỦA PHÒNG là Thủy Mặc ban ngày (nền `dahoa` ban đêm đã gỡ 01/12), nhưng công cụ không được dựa vào mặc định:
  * `waitLevel` đặt nền này tường minh ngay khi vào phòng (cổng VFX, fxperf, roomperf, labui, bộ ảnh gốc cùng đo trên MỘT nền, như trước khi đổi mặc định).
- * Đổi bằng biến môi trường `DV_FLOOR=dark|light|grass|snow|dahoa`; `DV_FLOOR=room` giữ nguyên mặc định của phòng (chỉ để kiểm chính mặc định).
+ * Đổi bằng biến môi trường `DV_FLOOR=dark|light|grass|snow|thuymac`; `DV_FLOOR=room` giữ nguyên mặc định của phòng (chỉ để kiểm chính mặc định).
  */
 export const DV_FLOOR = process.env.DV_FLOOR || 'dark';
 

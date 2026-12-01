@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { themeU } from './theme';
 import {
   abs,
   clamp,
@@ -23,9 +22,6 @@ import {
 } from 'three/tsl';
 import type { N } from './lab/field';
 
-/** 0 ban ngày, 1 ban đêm: tông trăng lam lạnh ở pass cuối (đặt từ mood trong render/atmosphere.ts). */
-export const paintedNight = uniform(0);
-
 /**
  * Khung hình: dựa trên painted-valley/src/lib/frame.js (finalMaterial; MIT, © 2026 Patch; xem assets/LICENSES.md), dịch từng dòng sang
  * TSL. Thứ tự pass như nguồn: cảnh HDR (MSAA 4, nửa-float) → [lửa/khói: không có trong cảnh thử] → [bloom: bỏ qua trong lần dịch đầu
@@ -36,8 +32,6 @@ export const paintedNight = uniform(0);
 export const vfxMaskOn = uniform(1);
 
 export interface PaintedOutputOpts {
-  /** Ánh sáng cộng thêm tại điểm xz của thế giới (vũng đèn đêm), cộng SAU bước nhuộm trăng (đọc từ đích MRT `lamp` mà shader đất ghi). */
-  lampGlow?: (uv: N) => N;
   /** Cân bằng màu nhân vào ảnh (chỉ game; cảnh thử đo khớp để trống). Kéo màu cỏ trong game về painted-valley (đo ΔE). */
   tint?: readonly [number, number, number];
   /** `?paint=` của nguồn: 0 tắt, 3 là mặc định của bản demo (bán kính hiệu dụng 2, còn 1 ở rất gần/rất xa). */
@@ -222,8 +216,6 @@ export function paintedOutput(scenePass: N, o: PaintedOutputOpts): N {
   const uv: N = screenUV;
   const c0: N = hdr(uv).toVar();
   let c: N;
-  // điểm ảnh của VFX (mặt nạ/HDR): giữ màu và độ chói gốc, kể cả khỏi nhuộm trăng ban đêm (vòng chọn, rune không chìm)
-  let vfxKeep: N = float(0);
   if (o.paint > 0.5) {
     // a finer brush for what is near: grass at your feet keeps its blades, the far country goes to flat paint
     const away: N = float(0.12).div(max1(float(1).sub(tDepth.sample(uv).r)));
@@ -250,7 +242,6 @@ export function paintedOutput(scenePass: N, o: PaintedOutputOpts): N {
       const m: N = max(max(max(mk(0, 0), mk(2, 0)), max(mk(-2, 0), mk(0, 2))), mk(0, -2));
       keep = max(keep, clamp(m.mul(6), 0, 1).mul(vfxMaskOn));
     }
-    vfxKeep = keep;
     c = mix(painted, c0.rgb, keep);
   } else {
     c = c0.rgb;
@@ -265,19 +256,6 @@ export function paintedOutput(scenePass: N, o: PaintedOutputOpts): N {
   }
   c = c.mul(o.exposure);
   if (o.tint) c = c.mul(vec3(...o.tint));
-  // đêm Họa Cảnh: giữ ít tông (sáng/tối của bản vẽ), nhuộm lam ánh trăng, tối rõ nhưng còn đọc được hình
-  const ln: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  const moonBase: N = mix(vec3(ln, ln, ln), c, 0.4)
-    .mul(themeU.nightTint)
-    .mul(themeU.nightGain)
-    .mul(0.62);
-  // tương phản đêm theo level (theme.ts; 1 = giữ nguyên Vân Lam): kéo sáng/tối xa nhau quanh 0,1 để vách, nhân vật còn khối
-  const moon: N = moonBase.sub(0.1).mul(themeU.nightContrast).add(0.1).max(0);
-  // vùng tối (nhân vật, quái, bóng) được nâng sàn lam để còn đọc được hình; điểm sáng HDR (đèn, VFX) không bị nhuộm trăng: giữ màu và độ chói của chúng
-  const floorLift: N = vec3(0.02, 0.03, 0.055).mul(float(1).sub(smoothstep(0.0, 0.2, ln)));
-  const hot: N = smoothstep(0.7, 1.5, ln);
-  c = mix(c, moon.add(floorLift), paintedNight.mul(float(1).sub(hot)).mul(float(1).sub(vfxKeep)));
-  if (o.lampGlow) c = c.add(o.lampGlow(uv).mul(paintedNight));
   // a painter's curve: what is below white stays as it was mixed, and only the brightest lights are eased in
   const hi: N = c.sub(0.62).max(0);
   c = c.min(0.62).add(float(0.38).mul(float(1).sub(exp(hi.negate().div(0.38)))));

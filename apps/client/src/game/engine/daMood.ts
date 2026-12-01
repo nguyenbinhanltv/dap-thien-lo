@@ -1,4 +1,4 @@
-// Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): mood theo LOẠI TRẬN. Nền đêm của level lùi lại (ít tương phản, bớt bão hòa) để nhân vật và chiêu nổi lên;
+// Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): mood theo LOẠI TRẬN. Nền ban ngày của level lùi lại (ít tương phản, bớt bão hòa) để nhân vật và chiêu nổi lên;
 // có tinh anh gần thì cảnh ngả đỏ sẫm nhẹ, có boss thì đỏ sẫm rõ và sương dày hơn. Chỉ là lớp hình (loại quái lấy từ state server),
 // chỉ chỉnh uniform (không biên dịch lại shader), theo mẫu `updateFaceMood`.
 import * as THREE from 'three/webgpu';
