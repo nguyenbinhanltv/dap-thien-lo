@@ -139,7 +139,7 @@ function othersAllowed(dist: number, live: number): boolean {
 
 export class SkillFx {
   private jobs: BladeJob[] = [];
-  /** Khóa timeline vkqt đang chạy theo người ra chiêu (`startAt`, tách khỏi vòng đời đòn). */
+  /** Khóa timeline kiem đang chạy theo người ra chiêu (`startAt`, tách khỏi vòng đời đòn). */
   private vkKeys = new Map<string, string>();
   private pending: PendingBurst[] = [];
   /** Mốc đã nổ theo hẹn giờ (`sid:index`), để sự kiện hit đến sau không nổ lần hai. */
