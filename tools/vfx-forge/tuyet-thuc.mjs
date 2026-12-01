@@ -87,7 +87,7 @@ const SPEC = {
   // Hô Phong Hoán Vũ (K3, trận 4 s): rồng gió mực cuộn từ đất lên + mưa linh lực (vòng gợn) + lôi nhỏ; chỉ tối vùng chiêu.
   skl_ho_phong_hoan_vu: () => [
     ...[0, 1, 2].map((i) => brushStroke({ arc: true, sprite: i % 2 ? 'tm_brush_5' : 'tm_brush_4', t: -0.4 + i * 0.1, dur: 1.2, at: 'target', offset: [0, 0.6 + i * 0.9, 0], rot: [0, i * 120, 0], scale: r2(2.2 + i * 0.5), scaleTo: r2(3 + i * 0.6), alpha: 0.8, sweep: 0.5, erodeFrom: 0.6, tone: i % 2 ? 'shadow' : 'body', tier: 0 })),
-    groundSprite('tm_bloom', { t: -0.2, dur: 4, size: 7, alpha: 0.35, tone: 'shadow', erodeFrom: 0.8 }),
+    groundSprite('tm_bloom', { t: -0.2, dur: 3.4, size: 7, alpha: 0.35, tone: 'shadow', erodeFrom: 0.8 }),
     petals({ t: 0, n: 40, speed: 2, life: 1.6, size: 0.06, tone: 'body' }),
     ...[0, 1, 2].map((i) => inkBloom({ t: 0.5 + i * 0.7, r: 0.8, alpha: 0.25, dur: 0.6, yaw: i * 70 })),
     brushStroke({ sprite: 'tm_brush_6', t: 0.9, dur: 0.22, at: 'target', offset: [0.8, 3.6, 0], rot: [0, 0, 105], scale: 3.2, alpha: 0.85, sweep: 0.25, tier: 1 }),

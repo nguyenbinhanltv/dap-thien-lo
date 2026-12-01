@@ -154,7 +154,7 @@
     },
     {
       "type": "decal",
-      "tex": "rune",
+      "tex": "strike",
       "ink": true,
       "t": -0.1,
       "at": "area",
@@ -163,12 +163,66 @@
         0,
         0
       ],
-      "r": 4.2,
+      "r": 3.6,
       "grow": 0.25,
       "dur": 1.8,
-      "tone": "accent",
-      "alpha": 0.5,
+      "tone": "body",
+      "alpha": 0.45,
       "tier": 0
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_brush_5",
+      "billboard": false,
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tier": 0,
+      "seed": 5101,
+      "t": -0.1,
+      "dur": 1.35,
+      "at": "area",
+      "offset": [
+        0,
+        0.1,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        25
+      ],
+      "scale": 4.2,
+      "tone": "body",
+      "alpha": 0.4
+    },
+    {
+      "type": "mesh",
+      "shape": "sprite",
+      "sprite": "tm_brush_4",
+      "billboard": false,
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tier": 0,
+      "seed": 5102,
+      "t": -0.020000000000000004,
+      "dur": 1.26,
+      "at": "area",
+      "offset": [
+        0,
+        0.12,
+        0
+      ],
+      "rot": [
+        -90,
+        0,
+        -70
+      ],
+      "scale": 3.6,
+      "tone": "rim",
+      "alpha": 0.35
     },
     {
       "type": "mesh",
@@ -268,55 +322,57 @@
     },
     {
       "type": "mesh",
-      "shape": "sh_array",
+      "shape": "sprite",
+      "sprite": "tm_bloom",
+      "billboard": false,
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.55,
-      "tone": "shadow",
-      "alpha": 0.75,
       "tier": 0,
       "seed": 4000,
-      "billboard": false,
-      "rot": [
-        0,
-        0,
-        0
-      ],
+      "t": 0.02,
+      "dur": 1.6,
+      "at": "area",
       "offset": [
         0,
         0.12,
         0
       ],
-      "at": "area",
-      "t": 0.02,
-      "dur": 1.6,
-      "scale": 2.6
+      "rot": [
+        -90,
+        0,
+        0
+      ],
+      "scale": 5,
+      "tone": "body",
+      "alpha": 0.3
     },
     {
       "type": "mesh",
-      "shape": "sh_array",
+      "shape": "sprite",
+      "sprite": "tm_tear",
+      "billboard": false,
       "sweep": 0,
       "erodeFrom": 0.55,
       "ragged": 0.55,
-      "tone": "shadow",
-      "alpha": 0.7,
       "tier": 0,
       "seed": 4001,
-      "billboard": false,
-      "rot": [
-        0,
-        0,
-        0
-      ],
+      "t": 0.04,
+      "dur": 0.9,
+      "at": "target",
       "offset": [
         0,
         0.12,
         0
       ],
-      "at": "target",
-      "t": 0.04,
-      "dur": 0.9,
-      "scale": 2.5
+      "rot": [
+        -90,
+        0,
+        40
+      ],
+      "scale": 2.4,
+      "tone": "body",
+      "alpha": 0.4
     },
     {
       "type": "impact",
