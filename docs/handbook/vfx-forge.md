@@ -195,7 +195,7 @@ Người dùng chốt 30/11: shader-first là mặc định; R-10 (01/12) đổi
 
 ## Pilot VFX shader-first (lịch sử, 30/11, worker -368)
 
-Hướng lai: tấm vuông + fragment TSL sinh hình bằng SDF + fbm/domain-warp + tan theo ngưỡng giấy (không sprite vẽ tay, không texture). Mã `render/vfx/shaderFx.ts` (kind `shArc|shRing|shBolt`, hình `sh_arc|sh_ring|sh_bolt`), timeline `<chiêu>__sh` sinh bởi `tools/vfx-forge/shader-pilot.mjs` từ timeline Thủy Mặc (giữ âm/hạt/lõi ngà, thay nét cọ + sprite). Chỉ 3 chiêu: Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích. Bật bằng `?fxsh=1` (`skillFx` ưu tiên `__sh`); mặc định tắt. Phòng thử tấm đơn: `/fxsh-lab.html?bg=paper|night&gl=1` (dev server). So sánh: `pnpm shots dienvo --fx a,a__sh --gate 1`.
+Hướng lai: tấm vuông + fragment TSL sinh hình bằng SDF + fbm/domain-warp + tan theo ngưỡng giấy (không sprite vẽ tay, không texture). Mã `render/vfx/shaderFx.ts` (kind `shArc|shRing|shBolt`, hình `sh_arc|sh_ring|sh_bolt`), timeline `<chiêu>__sh` sinh bởi `tools/vfx-forge/shader-pilot.mjs` từ timeline Thủy Mặc (giữ âm/hạt/lõi ngà, thay nét cọ + sprite). Chỉ 3 chiêu: Kiếm Khí Trảm, Thiết Quyền Chấn Địa, Lôi Ấn Kích. Bật bằng `?fxsh=1` (`skillFx` ưu tiên `__sh`); mặc định tắt. Phòng thử tấm đơn `/fxsh-lab.html` đã gỡ 01/12. So sánh: `pnpm shots dienvo --fx a,a__sh --gate 1`.
 
 ### fxsh họ tầm xa (1/12, worker -370)
 
