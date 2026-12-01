@@ -63,6 +63,12 @@ export interface StageEnt {
 }
 
 /** Thời gian xác còn hiện trước khi gỡ (giây phát lại). */
+/** Địch của thực thể `meIdx`: còn sống, đang hiện, phe đối diện (Luận Đạo lượt đổi bên: mình là phe B, `foesAlive()` chỉ tính phe B nên sẽ trả chính mình). */
+export function foesOf<T extends { idx: number; side: 'A' | 'B'; alive: boolean; visible: boolean }>(ents: readonly T[], meIdx: number): T[] {
+  const side = ents.find((e) => e.idx === meIdx)?.side;
+  return ents.filter((e) => e.alive && e.visible && e.idx !== meIdx && e.side !== side);
+}
+
 export const CORPSE_SEC = 1.3;
 /** Tốc độ quái chạy vào sân (m / giây phát lại): đều, khớp clip chạy (không còn nội suy ease). */
 export const ENTER_SPEED = 7.5;
