@@ -20,7 +20,7 @@ Wherever they conflict with the original text, these win:
 - **HPL2:** red/orange is ONLY for enemy attack telegraphs; monster FX bodies and player skills use element/branch colours (`render/vfx/palette.ts`); Thủy Mặc ink seals use no red.
 - Strings through i18n; the server (battle simulation) decides everything, VFX is display only; playtest always `?mute=1`.
 - No external generator/API/credential tools (`threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh`). `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` → use `playtest`, `perf-budget`, `threejs-client`.
-- VFX gate: `pnpm shots idlestage --out <dir> --query style=thuymac --fx <id|prefix*> --gate 1 [--floor light] [--repeat 3]` (readability, body occlusion, pop) and `--fxperf 1 --repeat 3` (frame/draw calls per skill); see `docs/handbook/dien-vo-truong.md`.
+- VFX check (manual; the automatic per-skill gate of the removed `dienvo` scenario — readability, body occlusion, pop, `--fx/--gate/--repeat/--fxperf` — does NOT exist any more): open the client-only lab `/?mute=1&idle=mock&lab=<skillId>&dummies=3` (see `docs/handbook/dien-vo-truong.md`), look at it at 720p and 1080p, and capture with `pnpm shots idlestage --out <dir> --query "idle=mock&lab=<skillId>&dummies=3" --perf 1` (flags that exist: `--query`, `--perf`, `--secs`, `--view`, `--gender`, `--floor`). Judge readability/occlusion by eye until an automatic gate is rebuilt for idle.
 
 ## Principles
 
@@ -146,7 +146,7 @@ Checklist before reporting done:
 Commands:
 
 - `pnpm shots vfx --out <dir> --skills <id,...>`: 0.25× slow-mo webm + real-speed + frame strip, male/female, muted. Add `--perf` (draw calls/triangles/ms), `--crowd 50`, `--skills mon:<type>[:<monster id>]`, `--skills scene_<name>`. Put `--out` outside the repo or in artifacts; the repo keeps at most 5 key WebP images (`pnpm docs:check`). Effect lab: `?vfxlab`.
-- Budget numbers: `pnpm shots idlestage --perf 1` (or the lab URL above) (skill `perf-budget`).
+- Budget numbers: `pnpm shots idlestage --perf 1` (add `--query "idle=mock&lab=<skillId>"` for one skill; skill `perf-budget`).
 - `pnpm test` (includes `phases.test.ts`, `fxShapes.test.ts`, `fxTimeline.test.ts`, `fxBudget.test.ts`, `fxBatch.test.ts`, `shaderFx.test.ts`), `pnpm content:check`.
 - After editing VFX, call the `vfx-reviewer` subagent.
 
