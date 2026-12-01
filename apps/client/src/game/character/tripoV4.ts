@@ -36,6 +36,13 @@ export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp';
 export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp', ltlp: 'chr_lam_thon_lp' } as const;
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
 export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp', ltlp: 'anim_tripo_lt_lp' } as const;
+/**
+ * Khóa v4 của model THỰC SỰ được nạp cho giới `g` (`'m'` | `'f'` | `'lt'`): low-poly mặc định, `?chr=hi` bản thường.
+ * Mọi chỗ đọc số đo clip (`clipsOf`, `idleClipTiming`) phải đi qua hàm này để hitAt khớp rig đang hiển thị.
+ */
+export function v4KeyOf(g: string): V4Key {
+  return g === 'f' ? 'f' : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
+}
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
 export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
@@ -294,7 +301,7 @@ export class TripoV4Players {
   constructor(private cache: AssetCache = assets) {}
 
   private static gOf(g: string): V4Key {
-    return g === 'f' ? 'f' : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
+    return v4KeyOf(g);
   }
 
   private get(g: V4Key, id: string): Template | null {

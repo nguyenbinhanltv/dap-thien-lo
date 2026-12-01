@@ -8,7 +8,7 @@ import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
-import { V4_BASIC_POSES, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, warpClip } from './tripoV4';
+import { V4_BASIC_POSES, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -156,5 +156,16 @@ describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thậ
     for (const name of ['idle', 'run', 'attack', 'cast', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
     h.release();
     lib.release();
+  });
+});
+
+describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
+  it('mặc định low-poly: m → lp, lt → ltlp, f → f; số đo clip lấy theo khóa đó (hitAt rig lp ≠ rig thường)', () => {
+    expect(v4KeyOf('m')).toBe('lp');
+    expect(v4KeyOf('lt')).toBe('ltlp');
+    expect(v4KeyOf('f')).toBe('f');
+    // Số đo đúng rig: attack_3 của Lâm Thồn hi và lp lệch nhau; sân khấu idle phải đọc bản đang hiển thị (lp)
+    expect(clipsOf(v4KeyOf('lt')).attack_3!.hitAt).toBe(clipsOf('ltlp').attack_3!.hitAt);
+    expect(clipsOf('lt').attack_3!.hitAt).not.toBe(clipsOf('ltlp').attack_3!.hitAt);
   });
 });
