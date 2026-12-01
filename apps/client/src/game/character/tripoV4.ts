@@ -111,13 +111,20 @@ export const KT_SKILL_POSES: readonly string[] = [
   'kt_nghich_phong',
   'kt_kiem_anh_bo',
   'kt_ult',
+  'kt_ult2',
+  'kt_ban_menh',
   'kt_dodge',
   'kt_win',
 ];
 /** Đòn thường kiếm tu: id pose game (giọng gốc) → pose kt_* thay thế; khung trúng căn về `KT_ATK_HIT`. */
 export const KT_BASIC: Readonly<Record<string, string>> = { phi_kiem: 'kt_atk1', phi_kiem_2: 'kt_atk2', phi_kiem_3: 'kt_atk3' };
 /** Trạng thái nền bị đòn/chết: pose kt_* thay clip Tripo `hit_light`/`death` (một lần, không cần số đo Tripo). */
-export const KT_STATE_POSES = { hit: 'kt_hit_l', death: 'kt_death' } as const;
+export const KT_STATE_POSES = { hit: 'kt_hit_l', death: 'kt_death', combatIdle: 'kt_idle_combat' } as const;
+/**
+ * Clip Tripo của thư viện bị thay bằng pose kt_* CÙNG TÊN cho bộ kt (sân khấu idle gọi theo tên: vào sân, choáng, hất ngã/đứng dậy).
+ * `getup` (không gạch) là tên mà `SkinnedCharacter.knockdown()` tìm để nối đứng dậy sau khi nằm; thư viện Tripo chỉ có `get_up` nên trước đây khâu đứng dậy không bao giờ phát.
+ */
+export const KT_ALIASES: Readonly<Record<string, string>> = { enter_arena: 'kt_enter', stunned_loop: 'kt_stun', knockdown: 'kt_knock', get_up: 'kt_getup', getup: 'kt_getup' };
 /** Mốc trúng của đòn thường (giây) mà clip `kt_atk1` phải căn vào: trùng `skills.json` (windup 0,26). */
 const KT_ATK_HIT = 0.26;
 
@@ -307,6 +314,15 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
       const pc = id.startsWith('kt_atk') ? null : poses.get(id);
       if (pc) clips.push(pc.full);
     }
+    for (const [name, id] of Object.entries(KT_ALIASES)) {
+      const pc = poses.get(id);
+      if (!pc) continue;
+      const alias = pc.full.clone();
+      alias.name = name;
+      const i = clips.findIndex((c) => c.name === name);
+      if (i >= 0) clips[i] = alias;
+      else clips.push(alias);
+    }
   }
   const sword = addSwordBone(handle.scene);
   if (!sword) log.warn('model v4 không gắn được xương kiếm, kiếm giữ trên lưng');
@@ -314,7 +330,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
 }
 
 /** Dữ liệu pose kt_* đã đăng ký đủ trong content (false: bản content cũ, giữ clip Tripo). */
-const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES, ...Object.values(KT_STATE_POSES)].every((id) => POSE.has(id));
+const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES, ...Object.values(KT_STATE_POSES), ...Object.values(KT_ALIASES)].every((id) => POSE.has(id));
 
 const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 const CURL_FINGER = 0.9;

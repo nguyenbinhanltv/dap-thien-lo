@@ -78,6 +78,13 @@ import poseKtNguTranJson from '../data/poses/kt_ngu_tran.json';
 import poseKtNghichPhongJson from '../data/poses/kt_nghich_phong.json';
 import poseKtKiemAnhBoJson from '../data/poses/kt_kiem_anh_bo.json';
 import poseKtBreakthroughJson from '../data/poses/kt_breakthrough.json';
+import poseKtIdleCombatJson from '../data/poses/kt_idle_combat.json';
+import poseKtEnterJson from '../data/poses/kt_enter.json';
+import poseKtStunJson from '../data/poses/kt_stun.json';
+import poseKtKnockJson from '../data/poses/kt_knock.json';
+import poseKtGetupJson from '../data/poses/kt_getup.json';
+import poseKtUlt2Json from '../data/poses/kt_ult2.json';
+import poseKtBanMenhJson from '../data/poses/kt_ban_menh.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -209,6 +216,13 @@ export const POSES = [
   poseKtNghichPhongJson,
   poseKtKiemAnhBoJson,
   poseKtBreakthroughJson,
+  poseKtIdleCombatJson,
+  poseKtEnterJson,
+  poseKtStunJson,
+  poseKtKnockJson,
+  poseKtGetupJson,
+  poseKtUlt2Json,
+  poseKtBanMenhJson,
 ] as unknown as PoseDef[];
 
 function index<T extends { id: string }>(list: T[]): Map<string, T> {

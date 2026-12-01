@@ -78,5 +78,6 @@ export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset
   pose_kt_cast_phi_kiem: { fn: (u) => castBody(u), end: 1.0 },
   pose_kt_cast_loi: { fn: (u) => thumpBody(u, 1.3), end: 1.8 },
   pose_kt_ngu_tran: { fn: (u) => spinBody(u, 0.3, 1.3, 1), end: 1.5 },
+  pose_kt_ult2: { fn: (u) => thumpBody(u, 1.5), end: 2.6 },
   pose_kt_nghich_phong: { fn: (u) => spinBody(u, 0.12, 0.62, 1), end: 0.9 },
 };
