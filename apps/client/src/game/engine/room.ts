@@ -174,8 +174,6 @@ export function applyInit(eng: Game, init: InitMsg): void {
   });
   eng.targetId = '';
   eng.autoAttack = false;
-  eng.skillQueue.cancel();
-  set({ queuedSkill: -1 });
   eng.pending.length = 0;
   eng.inputSentAt.length = 0;
   eng.seq = 0;
