@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 
 /** Kiểu bay. */
-export type FlightKind = 'phi_kiem' | 'ult';
+export type FlightKind = 'phi_kiem' | 'ult' | 'win';
 
 export interface FlightPlan {
   kind: FlightKind;
@@ -21,6 +21,8 @@ export interface FlightPlan {
 export const FLIGHTS: Readonly<Record<string, FlightPlan>> = {
   kt_cast_phi_kiem: { kind: 'phi_kiem', detach: 0.4, hit: 0.46, back: 0.62, end: 1.15 },
   kt_ult: { kind: 'ult', detach: 0.2, hit: 1.45, back: 1.95, end: 2.75 },
+  /** Thu Kiếm: kiếm tung lên trên đầu xoay một vòng rồi tự bay về vỏ khi hai tay đã chắp sau lưng. */
+  kt_win: { kind: 'win', detach: 1.4, hit: 1.75, back: 1.75, end: 2.7 },
 };
 
 export interface SwordPose {
@@ -77,6 +79,22 @@ export function swordPose(plan: FlightPlan, u: number, hand: THREE.Vector3, shea
     // xoay quanh trục mũi khi bay
     const spin = (u - plan.detach) * 18;
     edge.applyAxisAngle(tip, spin);
+    return out;
+  }
+  if (plan.kind === 'win') {
+    const head = new THREE.Vector3(0.1, 2.0, 0.1);
+    if (u < plan.hit) {
+      const k = easeOut(clamp01((u - plan.detach) / (plan.hit - plan.detach)));
+      pos.lerpVectors(hand, head, k);
+      pos.x += Math.sin(k * Math.PI * 2) * 0.25;
+      tip.set(Math.sin(k * 6), 1, Math.cos(k * 6) * 0.3).normalize();
+    } else {
+      const k = easeInOut(clamp01((u - plan.back) / (plan.end - plan.back)));
+      pos.lerpVectors(head, sheath, k);
+      pos.x += Math.sin(k * Math.PI) * 0.4;
+      tip.lerpVectors(_t.set(0, 1, 0.3).normalize(), _ref.set(0.4, -0.9, 0.05).normalize(), k).normalize();
+    }
+    edgeFor(tip, _ref.set(1, 0, 0), edge);
     return out;
   }
   // ult: bay lên đầu → quay vòng quanh thân → giáng xuống đích → về vỏ

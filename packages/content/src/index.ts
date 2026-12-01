@@ -62,6 +62,13 @@ import poseKtAtk1Json from '../data/poses/kt_atk1.json';
 import poseKtCastPhiKiemJson from '../data/poses/kt_cast_phi_kiem.json';
 import poseKtUltJson from '../data/poses/kt_ult.json';
 import poseKtMeditateJson from '../data/poses/kt_meditate.json';
+import poseKtAtk2Json from '../data/poses/kt_atk2.json';
+import poseKtAtk3Json from '../data/poses/kt_atk3.json';
+import poseKtDodgeJson from '../data/poses/kt_dodge.json';
+import poseKtHitLJson from '../data/poses/kt_hit_l.json';
+import poseKtHitHJson from '../data/poses/kt_hit_h.json';
+import poseKtDeathJson from '../data/poses/kt_death.json';
+import poseKtWinJson from '../data/poses/kt_win.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -177,6 +184,13 @@ export const POSES = [
   poseKtCastPhiKiemJson,
   poseKtUltJson,
   poseKtMeditateJson,
+  poseKtAtk2Json,
+  poseKtAtk3Json,
+  poseKtDodgeJson,
+  poseKtHitLJson,
+  poseKtHitHJson,
+  poseKtDeathJson,
+  poseKtWinJson,
 ] as unknown as PoseDef[];
 
 function index<T extends { id: string }>(list: T[]): Map<string, T> {
