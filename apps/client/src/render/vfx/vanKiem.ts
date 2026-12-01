@@ -46,9 +46,14 @@ export const VK_SWORDS = 200;
 const MAX_RINGS = 140;
 const MAX_SPARKS = 700;
 /** Hệ số cỡ so với demo (người ra chiêu cao ~1,7 m, camera chéo ~20 m). */
-const KS = 1;
+const KS = 1.45;
+/** Cỡ kiếm lúc lơ lửng (vòm gần camera): nhỏ hơn lúc bay/cắm để vòm không che màn hình. */
+const KHOVER = 0.6;
 /** Hệ số cỡ vòm kiếm (vị trí hover, độ nâng Bezier): camera chéo ở gần nên thu nhỏ so với demo để vòm không che màn hình. */
 const KP = 0.75;
+/** Độ dốc đường bay: tỉ lệ ngang của điểm điều khiển so với hover (0 = thẳng đứng trên đích) và độ cao cộng thêm (m). */
+const VK_DIVE = 0.22;
+const VK_DIVE_H = 9;
 const TIERS = 5;
 
 // Mốc giờ (giây từ lúc bấm chiêu), đúng demo Gemini.
@@ -209,7 +214,7 @@ function swordMaterial(isInk = false): THREE.MeshBasicNodeMaterial {
   const wz = float(0.075).mul(float(1).sub(max(min(positionLocal.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
   const edge = min(abs(positionLocal.x).div(wz.add(0.004)), 1);
   const lit = normalView.y.mul(0.5).add(0.5);
-  const body = mix(vec3(uCore), vec3(uBody).mul(0.9), smoothstep(0.3, 1, edge).mul(0.55).add(lit.mul(0.15)));
+  const body = mix(vec3(uCore), vec3(uBody).mul(0.9), smoothstep(0.35, 1, edge).mul(0.4).add(lit.mul(0.05)));
   const guard = step(positionLocal.z, float(-0.2)).mul(f.x);
   const ink = mix(body, vec3(uGold).mul(1.1), guard)
     .add(vec3(uRim).mul(smoothstep(0.88, 1, edge)).mul(0.55))
@@ -742,7 +747,7 @@ export class VanKiemFx {
       }
       if (t < s.launch) {
         const appear = Math.min(1, (t - s.spawn) / 0.28);
-        const sc = easeOut3(appear) * s.scale * KS;
+        const sc = easeOut3(appear) * s.scale * KS * KHOVER;
         const bob = Math.sin(t * 8.5 + s.phase) * 0.12;
         _p.set(this.hover[hi]!, this.hover[hi + 1]! + bob, this.hover[hi + 2]!);
         _d.set(tx - _p.x, ty - _p.y, tz - _p.z).normalize();
@@ -758,9 +763,10 @@ export class VanKiemFx {
         const px = this.hover[hi]!;
         const py = this.hover[hi + 1]!;
         const pz = this.hover[hi + 2]!;
-        const cxp = px + (tx - px) * 0.48;
-        const cyp = py + (ty - py) * 0.48 + s.lift * KP;
-        const czp = pz + (tz - pz) * 0.48;
+        // Rơi dốc từ trên cao (camera chéo ~35°: đường Bezier phẳng đọc như vệt ngang): điểm điều khiển nằm gần phía trên đích.
+        const cxp = tx + (px - tx) * VK_DIVE;
+        const cyp = Math.max(py, ty) + VK_DIVE_H + s.lift * KP;
+        const czp = tz + (pz - tz) * VK_DIVE;
         _p.set(
           inv * inv * px + 2 * inv * ue * cxp + ue * ue * tx,
           inv * inv * py + 2 * inv * ue * cyp + ue * ue * ty,

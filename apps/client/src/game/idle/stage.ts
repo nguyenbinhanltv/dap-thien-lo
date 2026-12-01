@@ -509,7 +509,12 @@ export class IdleStage {
         if (!s) break;
         if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
-          if (fx) this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0 });
+          if (fx) {
+            // `?vkqt`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
+            const foes = FLAGS.vkqt && c.skill === 'skl_van_kiem_quy_tong' && c.idx === this.meIdx ? this.player.foesAlive().filter((e) => e.visible) : [];
+            const area = foes.length ? { x: foes.reduce((a, e) => a + e.x, 0) / foes.length, z: foes.reduce((a, e) => a + e.z, 0) / foes.length, r: 10 } : null;
+            this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
+          }
           // hướng pháp: niệm bằng clip cast của v4 (đè tư thế IK cầm kiếm mà FxMsg vừa gọi)
           const castPose = CASTER_PATHS.has(this.pathOf(c.idx) ?? '') ? castPoseOf(c.skill, this.run.cfg.ultIds?.has(c.skill) ?? false) : undefined;
           if (castPose) eng.ents.players.get(this.monId(c.idx))?.model.perform?.(castPose, { skill: c.skill });
