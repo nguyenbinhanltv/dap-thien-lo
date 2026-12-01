@@ -100,6 +100,8 @@ interface Flags {
   touch: boolean | null;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
+  /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
+  dienvo: boolean;
   /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
   kiemfx: boolean;
 }
@@ -189,9 +191,11 @@ function styleOf(v: string | null): Flags['style'] {
 export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
+  const dienvo = import.meta.env?.DEV === true && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo');
   return {
     mute: q.get('mute') === '1',
-    idleMock: q.get('idle') === 'mock',
+    idleMock: q.get('idle') === 'mock' || dienvo,
+    dienvo,
     kiemfx: q.get('kiemfx') !== '0',
     style,
     thuymac: style === 'thuymac',
