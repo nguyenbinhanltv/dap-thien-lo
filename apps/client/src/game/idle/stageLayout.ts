@@ -1,5 +1,6 @@
 // Bố trí sân khấu trận idle trên Đài Thí Luyện (?room=v2). Hàm thuần: chỉ toạ độ, không dựng hình.
 // Nguồn toạ độ: `props.sandbox.ts` (STAGE_ALLY_SLOTS, STAGE_WAVE_ARC, STAGE_PVP_SLOTS, khu boss/arena).
+import type { ArenaBounds } from './director';
 import { STAGE_ALLY_SLOTS, STAGE_PVP_SLOTS, sandboxSpawnAt, dv2Zone } from '@dtl/shared';
 
 export interface Pt {
@@ -40,4 +41,27 @@ export function enemyEntry(home: Pt, kind: StageKind, back = 9): Pt {
 /** Hướng (yaw, quy ước Three: 0 = +z, tăng ngược chiều kim đồng hồ nhìn từ trên) nhìn từ `a` tới `b`. */
 export function yawTo(a: Pt, b: Pt): number {
   return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+/**
+ * Vùng chiến đấu CỐ ĐỊNH của từng loại đấu trường cho camera toàn cảnh (`fitOverview`): lấy từ dữ liệu khu (sàn đấu/khu Ải Chủ/bục Luận Đạo),
+ * không phụ thuộc vị trí quái từng khung. `h` = độ cao thân + nhãn cần lọt khung (Ải Chủ cao hơn).
+ */
+export function overviewBounds(kind: StageKind): ArenaBounds {
+  if (kind === 'pvp') {
+    const z = dv2Zone('stage');
+    return { x: z.x, z: z.z, r: (z.r ?? 4) + 1, h: 3 };
+  }
+  if (kind === 'boss') {
+    const z = dv2Zone('boss');
+    return { x: z.x, z: z.z, r: (z.r ?? 7) + 0.5, h: 5 };
+  }
+  const z = dv2Zone('arena');
+  return { x: z.x, z: z.z, r: z.r ?? 10, h: 3 };
+}
+
+/** Vùng an toàn của màn hình: dải HUD trên (đo từ `.hh` nếu có, tối thiểu 10%, tối đa 30%) và dải dưới (Thanh Mạch Thạch + tab: 17%, khổ dọc 22%). */
+export function safeAreaFor(w: number, h: number, hudBottomPx?: number): { top: number; bottom: number } {
+  const measured = hudBottomPx && h > 0 ? hudBottomPx / h : 0;
+  return { top: Math.min(0.3, Math.max(0.1, measured)), bottom: w < h ? 0.22 : 0.17 };
 }
