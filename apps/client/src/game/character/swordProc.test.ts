@@ -40,4 +40,14 @@ describe('kiếm thủ tục', () => {
     expect(a.length).toBe(b.length);
     expect(a).not.toEqual(b);
   });
+
+  it('vật liệu là Standard tắt đèn, không phải Basic (Basic ném "reading r" ở updateColor trên pass MRT, WebGL2 đen khung)', () => {
+    const t = proceduralSword('prop_kiem_thiet');
+    for (const m of [t.mesh.material, t.scabbard.material]) {
+      expect(m).toBeInstanceOf(THREE.MeshStandardNodeMaterial);
+      expect(m).not.toBeInstanceOf(THREE.MeshBasicNodeMaterial);
+      expect((m as THREE.MeshStandardNodeMaterial).lights).toBe(false);
+      expect((m as THREE.MeshStandardNodeMaterial).vertexColors).toBe(true);
+    }
+  });
 });
