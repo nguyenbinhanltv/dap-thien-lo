@@ -3,9 +3,9 @@
 // đứng ở điểm vào và gửi `S.INIT`; không tick. Mọi thứ của idle chạy ở HubRoom `idle` (IdleService).
 import { type Client, Room } from 'colyseus';
 import { StateView } from '@colyseus/schema';
-import { PROTOCOL_VERSION, S, SANDBOX_LEVEL, at, dungeonRoomName, glowStage, type InitMsg } from '@dtl/shared';
+import { INV_SIZE, PROTOCOL_VERSION, S, SANDBOX_LEVEL, at, dungeonRoomName, type InitMsg } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
-import { Character } from '../game/character';
+import { loadStageChar } from '../charStore';
 import { log } from '../log';
 import { PlayerS, WorldState } from '../state';
 import { testAccess } from '../testflags';
@@ -40,21 +40,18 @@ export class IdleStageRoom extends Room<WorldState> {
 
   override onJoin(client: Client, _options: unknown, auth: StageAuth): void {
     const d = at(LEVELS, SANDBOX_LEVEL).dungeon!;
-    const char = Character.load(auth.charId);
+    const char = loadStageChar(auth.charId);
     const s = new PlayerS();
     s.name = char.name;
     s.g = char.appearance.g;
     s.x = d.spawn.x;
     s.z = d.spawn.z;
-    s.hp = Math.max(1, Math.ceil(char.hp));
-    s.mhp = char.mhp;
-    s.mp = Math.max(0, Math.floor(char.mp));
-    s.mmp = char.mmp;
+    const v = char.view();
+    s.hp = v.hp;
+    s.mhp = v.mhp;
+    s.mp = v.mp;
+    s.mmp = v.mmp;
     s.lv = char.level;
-    s.wp = char.equip.weapon?.id ?? '';
-    s.wg = glowStage(char.equip.weapon?.plus ?? 0);
-    s.art = char.equip.artifact?.id ?? '';
-    s.mt = char.meta.method ?? '';
     this.state.players.set(client.sessionId, s);
     // @view(): client chỉ nhận trường của thực thể nằm trong StateView của mình; sân khấu chỉ có chính người này.
     client.view = new StateView();
@@ -64,9 +61,9 @@ export class IdleStageRoom extends Room<WorldState> {
       sid: client.sessionId,
       protocol: PROTOCOL_VERSION,
       room: dungeonRoomName(SANDBOX_LEVEL),
-      char: char.view(),
-      inv: char.inv,
-      equip: char.equip,
+      char: v,
+      inv: new Array(INV_SIZE).fill(null),
+      equip: {},
       serverTime: Date.now(),
       dev: testAccess(auth.dev, config.devBypass),
       session: auth.session,

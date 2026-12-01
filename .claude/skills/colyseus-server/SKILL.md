@@ -13,11 +13,11 @@ Current state (2026-12): the game is an idle auto-battler with asynchronous PvP 
 | --- | --- |
 | `rooms/idle.ts` (`IdleRoom`, `ROOM_IDLE`) | **Idle hub**: one room for the whole group; no state schema, only relays messages between the client and `IdleService` (server pushes `S.STATE`/`S.BATTLE`). Every message goes through `parseIdleMsg` + a per-client token bucket (`IDLE_BUCKET` 20 burst, 8/s); too many bad messages (`IDLE_MAX_BAD`) → disconnect; one character = one session (`CLOSE_REPLACED`). Enabled by `config.idle` (see `index.ts`) |
 | `rooms/idleStage.ts` (`IdleStageRoom`) | Stage room for battle presentation |
-| `rooms/dungeon.ts` + `game/sim.ts` | **Sandbox** "Đài Thí Luyện" practice room (`SandboxSim`: ticks the combat/monster/loot systems; test/GM accounts only; `?dvt=<key>` shares a room) |
-| `rooms/base.ts` (`GameRoom`) | Shared base (auth, client bookkeeping) |
+| rooms/dungeon.ts (đã gỡ W3a) + game/sim.ts (đã gỡ W3a) | **Sandbox** "Đài Thí Luyện" practice room (`SandboxSim`: ticks the combat/monster/loot systems; test/GM accounts only; `?dvt=<key>` shares a room) |
+| rooms/base.ts (đã gỡ W3a) (`GameRoom`) | Shared base (auth, client bookkeeping) |
 | `idle/` | `IdleService` (`service.ts`: runs the OFFICIAL simulation and decides everything; knows nothing of Colyseus), `store.ts`/`sqliteStore.ts` (`IdleStore`), `pvp.ts`/`pvpdb.ts` (Luận Đạo), `sect.ts`, `gift.ts`, `towerdb.ts`, shop/tower logic |
 | `idledb/` | persistence: `store.ts`, `offline.ts` (offline progress), `audit.ts`, `reset.ts` (`pnpm idle:reset --db <file>`, backs up first) |
-| `game/{gm,combat,monsters,economy,players,artifacts,death,wardrobe}/` | Sandbox systems, one `*System` each with a narrow `*Ctx` interface (never import `SandboxSim` back); shared types in `game/entities.ts` |
+| `game/{gm,combat,monsters,economy,players,artifacts,death,wardrobe}/` | Sandbox systems, one `*System` each with a narrow `*Ctx` interface (never import `SandboxSim` back); shared types in game/entities.ts (đã gỡ W3a) |
 | `db.ts`, `character.ts`, `auth.ts`, `aoi.ts`, `ratelimit.ts`, `viewSerializer.ts`, `testflags.ts`, `config.ts` | infrastructure |
 | `log.ts` | the only place that calls `console` (`log.info|warn|error`, `LOG_LEVEL`); ESLint bans `console` elsewhere except `src/tools/` and tests |
 

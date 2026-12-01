@@ -149,31 +149,6 @@ describe('IdleService + SQLite', () => {
     expect(row(sqlite, id).gold).toBe(g);
   });
 
-  it('Character.save của game cũ không ghi đè cấp/Tu Vi/Linh Thạch của nhân vật idle', async () => {
-    const { sqlite, db } = await import('../db');
-    const { Character } = await import('../game/character');
-    void db;
-    const c = Character.create(9001, 'idleguard', undefined, null);
-    const id = c.id;
-    const store = new SqliteIdleStore(sqlite);
-    const svc = new IdleService({ store, data: IDLE_DATA, now: () => T0, secret: 't' });
-    svc.join(id);
-    sqlite.prepare('UPDATE characters SET level = 7, xp = 123, gold = 456 WHERE id = ?').run(id);
-    c.level = 1;
-    c.xp = 0;
-    c.save();
-    const r = sqlite.prepare('SELECT level, xp, gold FROM characters WHERE id = ?').get(id) as { level: number; xp: number; gold: number };
-    expect(r).toEqual({ level: 7, xp: 123, gold: 456 });
-    // giao dịch đổi Linh Thạch của hệ cũ bị từ chối với nhân vật idle (số dư trong bộ nhớ đã cũ)
-    expect(c.tx('test', null, (d) => (d.gold += 10, true))).toBe(false);
-    expect((sqlite.prepare('SELECT gold FROM characters WHERE id = ?').get(id) as { gold: number }).gold).toBe(456);
-    // nhân vật chưa có trạng thái idle vẫn lưu như cũ
-    const c2 = Character.create(9002, 'oldguard', undefined, null);
-    c2.level = 3;
-    c2.save();
-    expect((sqlite.prepare('SELECT level FROM characters WHERE id = ?').get(c2.id) as { level: number }).level).toBe(3);
-  });
-
   it('hồ sơ cày tự lùi Tầng khi xác suất thắng thấp', () => {
     const { svc, mk } = setup();
     const id = mk('a');

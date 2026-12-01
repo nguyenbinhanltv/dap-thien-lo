@@ -1,7 +1,6 @@
 // Lớp phủ DOM của sân khấu trận idle: thanh máu trên đầu (phe ta + địch) và banner "Đợt n/m" / "Ải Chủ" / "Thắng" / "Bại".
 // Chỉ hiển thị: đọc trạng thái từ `ReplayPlayer`, không gửi gì. Nằm trong `#stage` (dưới HUD/bảng), không nhận chuột.
 import * as THREE from 'three/webgpu';
-import { InkSweep } from './inkSweep';
 
 export type BannerKind = 'wave' | 'boss' | 'win' | 'lose';
 
@@ -29,8 +28,6 @@ export class StageOverlay {
   private readonly root: HTMLDivElement;
   private readonly banner: HTMLDivElement;
   private readonly cutin: HTMLDivElement;
-  /** Nét cọ quét khung khi phe ta ra tuyệt chiêu (nằm dưới tranh cut-in). */
-  readonly sweep: InkSweep;
   private cutinTimer = 0;
   private readonly bars = new Map<string, HTMLDivElement>();
   private readonly pool: HTMLDivElement[] = [];
@@ -42,7 +39,6 @@ export class StageOverlay {
     this.banner = document.createElement('div');
     this.banner.className = 'idle-ov-banner';
     this.root.appendChild(this.banner);
-    this.sweep = new InkSweep(this.root);
     this.cutin = document.createElement('div');
     this.cutin.className = 'idle-ov-cutin';
     this.root.appendChild(this.cutin);
@@ -126,7 +122,6 @@ export class StageOverlay {
 
   dispose(): void {
     window.clearTimeout(this.cutinTimer);
-    this.sweep.dispose();
     this.root.remove();
     this.bars.clear();
     this.pool.length = 0;

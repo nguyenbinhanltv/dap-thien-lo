@@ -9,7 +9,6 @@ import {
   PF_SOUL,
   MF_CHANT,
   MF_STUN,
-  MF_BROKEN,
   MF_WEAK,
   MS_ATTACK,
   MS_CHASE,
@@ -36,9 +35,6 @@ import { type PlayerLook } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
-import { InkHulls, inkStateOf } from '../character/inkHull';
-import { InkPools } from '../character/inkPools';
-import { TM_DISSOLVE_MAX, tmDissolveOf, type TmInkState } from '../../render/style/thuymac/actorInk';
 import { FLAGS } from '../../base/flags';
 import type { StopPair } from '../combat/hitjuice';
 import { ArtifactVis } from '../fx/artifactVis';
@@ -142,10 +138,6 @@ export class EntityManager {
   /** Hero light (C1): sid đồng đội cần viền (mình luôn có); null = tắt toàn bộ. */
   heroSids: ReadonlySet<string> | null = null;
   private heroGhosts = new HeroGhosts();
-  /** Viền mực Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): null khi tắt. Có trần số thể (`INK_HULL_MAX`). */
-  private inkHulls = FLAGS.da ? new InkHulls() : null;
-  /** Đốm loang dưới chân quái (Thủy Mặc, quái mực): 1 draw call cho cả bầy. */
-  private inkPools = FLAGS.tmActor ? new InkPools() : null;
   private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
@@ -208,15 +200,11 @@ export class EntityManager {
   }
 
   /** Hero light (C1): mình và đồng đội có viền theo hướng tu + bản sao viền tối khi bị che; còn lại tắt. */
-  private updateHero(v: PlayerVis, s: PState, isLocal: boolean, d2Local: number): void {
+  private updateHero(v: PlayerVis, s: PState, isLocal: boolean): void {
     const on = this.heroSids !== null && (isLocal || this.heroSids.has(v.sid));
     const root = v.model.root;
-    // Viền mực của NHÂN VẬT người chơi đã gỡ (nhân vật hiển thị chất liệu Tripo gốc); `?chrink=1` bật lại: mình luôn có, người khác trong 32 m xin suất theo
-    // khoảng cách (chia suất ở `InkHulls.sync`, chung với quái). Quái vẫn viền mực ở `updateMonsters`.
-    if (FLAGS.chrInk && this.inkHulls && (isLocal || d2Local < 32 * 32)) this.inkHulls.want(root, isLocal ? -2 : d2Local, root.userData.ghost ? 'ghost' : 'normal');
     if (v.heroRoot !== root) {
       if (v.heroRoot) this.heroGhosts.release(v.heroRoot);
-      if (v.heroRoot) this.inkHulls?.release(v.heroRoot);
       forgetHero(root);
       v.heroRoot = root;
       v.heroTint = -1;
@@ -240,7 +228,6 @@ export class EntityManager {
   /** Đồng bộ bản sao viền tối với mesh gốc (LOD). Gọi mỗi khung sau cập nhật người chơi. */
   syncHero(): void {
     this.heroGhosts.sync();
-    this.inkHulls?.sync();
     const ring = this.heroRing;
     if (!ring.mesh.parent) this.group.add(ring.mesh);
     ring.begin();
@@ -290,7 +277,7 @@ export class EntityManager {
         this.group.add(v.model.root);
       }
       v.s = s;
-      this.updateHero(v, s, isLocal, isLocal ? 0 : (s.x - local.x) ** 2 + (s.z - local.z) ** 2);
+      this.updateHero(v, s, isLocal);
       const look = lookOf(s, isLocal);
       if (isLocal) this.localLook = look;
       const lookChanged =
@@ -404,13 +391,11 @@ export class EntityManager {
         this.group.remove(v.model.root);
         v.dispose();
         this.heroGhosts.release(v.model.root);
-        this.inkHulls?.release(v.model.root);
         this.players.delete(sid);
       }
     }
 
     // ----- quái -----
-    this.inkPools?.begin();
     view.monsters.forEach((s, id) => {
       let v = this.monsters.get(id);
       const d2 = (s.x - local.x) ** 2 + (s.z - local.z) ** 2;
@@ -486,37 +471,8 @@ export class EntityManager {
         v.model.root.position.y -= bd * v.model.height * 1.2;
         hidden = bd >= 0.98;
       }
-      // Thủy Mặc: model khối tạm (lúc skin còn nạp) là một cục low-poly màu, lạc hẳn khỏi tranh mực → ẩn tới khi skin về (lúc đó mực tụ từ chân lên như một lần vào sân).
-      // Skin nạp hỏng thì `pending` trả false nên model khối vẫn hiện làm đường lùi.
-      v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden && !(FLAGS.tmActor && v.skinPending);
-      // Quái Thủy Mặc: tham số tan/vào của shader mực (vật liệu đọc `userData.tmInk` từ root).
-      if (FLAGS.tmActor) {
-        const ink = (v.model.root.userData.tmInk ??= { d: TM_DISSOLVE_MAX, y: 0, h: 1.5, age: 0 }) as TmInkState;
-        ink.age += dt;
-        ink.y = v.model.root.position.y;
-        ink.h = Math.max(0.5, v.model.height);
-        ink.smoke = v.model.def.boss ? 1 : 0;
-        if (this.inkPools && ink.d < 0.9 * TM_DISSOLVE_MAX) {
-          if (!this.inkPools.mesh.parent) this.group.add(this.inkPools.mesh);
-          this.inkPools.add(v.x, v.y, v.z, (v.model.def.scale ?? 1) * (v.model.def.boss ? 1.5 : 1.0) * 0.8, hashStr(id) % 6);
-        }
-        // Bóng đổ xám dưới chân bỏ: chân đã tan thành loang (shader), bóng chỉ làm bẩn nền giấy. Quét lại mỗi 0,5 s vì lưới nạp bất đồng bộ.
-        if (ink.age - ((ink as TmInkState & { shAt?: number }).shAt ?? -1) > 0.5) {
-          (ink as TmInkState & { shAt?: number }).shAt = ink.age;
-          v.model.root.traverse((o) => {
-            if ((o as THREE.Mesh).isMesh) o.castShadow = false;
-          });
-        }
-        ink.d = tmDissolveOf(ink.age, dead, (v as MonVis & { deadFor?: number }).deadFor);
-      }
-      // Viền mực Dạ Cảnh: quái còn sống trong 32 m quanh mình được viền (khi còn chỗ), màu theo trạng thái server báo; chết/ẩn/đi xa thì nhả chỗ.
-      if (this.inkHulls) {
-        const ir = v.model.root;
-        const d2 = (v.x - local.x) ** 2 + (v.z - local.z) ** 2;
-        // Mục tiêu đang khóa đứng ngay sau mình trong thứ tự ưu tiên; quái hơi được ưu tiên hơn người chơi khác cùng khoảng cách (cần đọc trạng thái).
-        const fading = FLAGS.tmActor && dead && ((v as MonVis & { deadFor?: number }).deadFor ?? 99) < 1.4;
-        if ((!dead || fading) && !hidden && d2 < 32 * 32) this.inkHulls.want(ir, id === targetId ? -1 : d2 * 0.6, inkStateOf((mf & MF_WEAK) !== 0, (mf & MF_BROKEN) !== 0, s.ph ?? 0));
-      }
+      // Quái/boss hiển thị texture Tripo/GLB gốc (không mực: thang mực, viền mực, tan/loang chân đã gỡ 01/12).
+      v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden;
       const vv = v as MonVis & { deadFor?: number };
       // deadFor === 0: khung trước còn sống (mô hình mới dựng của quái đã chết sẵn thì là undefined).
       if (dead && vv.deadFor === 0) this.onMonsterDeath?.(v);
@@ -541,7 +497,6 @@ export class EntityManager {
       if (v.label) v.label.visible = !dead && !hidden && named && d2 < 70 * 70 && id !== this.hudBossId;
       v.wasAttack = s.st === MS_ATTACK;
     });
-    this.inkPools?.end();
     for (const [id, v] of this.monsters) {
       if (!view.monsters.has(id)) {
         this.group.remove(v.model.root);
@@ -963,8 +918,6 @@ export class EntityManager {
 
   dispose(): void {
     this.heroGhosts.dispose();
-    this.inkHulls?.dispose();
-    this.inkPools?.dispose();
     this.heroRing.dispose();
     for (const v of this.players.values()) v.dispose();
     for (const v of this.monsters.values()) v.dispose();

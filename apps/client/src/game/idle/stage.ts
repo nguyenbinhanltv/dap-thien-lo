@@ -9,7 +9,6 @@ import { IDLE_STAGES } from '@dtl/content/idle';
 import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
-import { paletteOf } from '../../render/vfx/palette';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
@@ -701,9 +700,6 @@ export class IdleStage {
       if (getIdleSettings().cutin) this.cutin3d(CUTIN_3D[skill]!);
       return;
     }
-    if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return;
-    // Mọi hướng tu: nét cọ quét khung phía trên đầu mình (cùng nút tắt cut-in ở Thiết Lập).
-    if (getIdleSettings().cutin) this.sweepUlt(path);
     const art = cutinArtUrl(path);
     if (!art) return;
     const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen });
@@ -726,27 +722,6 @@ export class IdleStage {
     const gy = groundAt(me.x, me.z);
     const mid = { x: me.x - fx * O.back - Math.sin(yaw) * O.toCam, y: gy + O.up, z: me.z - fz * O.back - Math.cos(yaw) * O.toCam };
     this.director.cutin3d(mid, { x: tx, y: groundAt(tx, tz) + O.lookY, z: tz }, dur);
-  }
-
-  /** Màu nét phụ của nét cọ quét: thân bảng màu VFX của hướng tu (đã qua bảng Thủy Mặc, không đỏ/cam). */
-  private sweepAccent(path: string | undefined): number {
-    return paletteOf(path ? methodOfPath(path) : undefined).body;
-  }
-
-  private sweepUlt(path: string | undefined): void {
-    const a = this.player.ent(this.meIdx);
-    const w = this.eng.stage.clientWidth;
-    const h = this.eng.stage.clientHeight;
-    let fx = 0.5;
-    let fy = 0.55;
-    if (a && w > 0 && h > 0) {
-      const p = projectPx(_top.set(a.x, groundAt(a.x, a.z) + 2.15, a.z), this.eng.camera, w, h);
-      if (p) {
-        fx = p.x / w;
-        fy = p.y / h;
-      }
-    }
-    this.ov.sweep.play(this.sweepAccent(path), fx, fy);
   }
 
   private pathOf(idx: number): string | undefined {

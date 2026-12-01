@@ -7,7 +7,7 @@ description: "Project conventions for shaders and VFX in TSL (Three Shading Lang
 
 Read in order: principles → style → VFX architecture → adding an effect → spec template → budget → traps → checks.
 
-Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the Sandbox "Đài Thí Luyện" (`?room=v2`, effect lab `?vfxlab`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); monsters render as ink-smoke beasts (`render/style/thuymac/actorInk.ts`, `?tmActor=1` restores the old banded look); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
+Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the Sandbox "Đài Thí Luyện" (`?room=v2`, effect lab `?vfxlab`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); characters, monsters and bosses render their original materials with no ink treatment (no ink hulls, banding or dissolve; removed 2026-12-01, see `docs/handbook/chr-v4.md`); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
 
 Companion skills (third-party, English, MIT, copied 2026-11-28): `threejs-aaa-vfx-builder` (5-beat timing, SDF rings/flashes/sigils, fbm smoke + erosion, ribbons, optical post; `.claude/skills/threejs-aaa-vfx-builder/assets/vfx-kit/*.ts` is GLSL, reference only), `threejs-aaa-graphics-builder` (materials, 10-category scorecard), `threejs-debug-profiler` (NaN/black bloom, measuring). This file owns the project conventions; those skills only add technique.
 

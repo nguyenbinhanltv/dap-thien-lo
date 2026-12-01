@@ -64,13 +64,9 @@ Môn phái khác ngoài `kiem_tu`/`the_tu` rơi về giọng kiếm tu. Trang xe
 
 Mỗi giới đúng một trang phục (`chr_v4_nam`, `chr_v4_nu`; Lâm Thồn `chr_lam_thon` chỉ nam). Không còn bộ trang phục theo trang bị, tủ ngoại trang, nhuộm hay màu đạo bào (đã gỡ cùng pipeline `--sets` và `chr-v4-mixamo`); trang bị chỉ đổi chỉ số. Lịch sử: `git log -- apps/client/src/game/character/v4Dye.ts`.
 
-### Không Thủy Mặc trên nhân vật người chơi (từ 01/12)
+### Không Thủy Mặc trên nhân vật, quái và boss (từ 01/12)
 
-Nhân vật người chơi (Kiếm tu nam lp/hi, nữ, Lâm Thồn lp/hi, cả đối thủ Luận Đạo dùng cùng model) hiển thị **chất liệu Tripo gốc** dưới ánh sáng sân khấu thường: không tô bậc kiểu mực (`toonBands` ở `templateOf`) và không viền mực (`InkHulls.want` ở `EntityManager.updateHero`; một draw call và ~2,4k tam giác mỗi người, nay bỏ). Giữ nguyên: nền/sân khấu/UI/VFX Thủy Mặc, quái/boss (vẫn viền mực, tô thang mực, tan mực), `markVfxMask` (chỉ loại vật liệu khỏi bút Kuwahara để thân không bị nhòe cọ), `rimLight` + hero light (ánh sáng, không phải mực), kiếm thủ tục (jian Thủy Mặc là đạo cụ). `?chrink=1` (cờ `chrInk`) bật lại tô bậc + viền mực trên nhân vật để so sánh. Lưu ý đo: kịch bản `chrv4` tự đặt `style=goc` (không mực): so sánh mực phải thêm `--query style=thuymac`; số draw call dao động ±12 theo khung có vẽ bản đồ bóng hay không, đo ổn định bằng `shadowhz=1`.
-
-### Viền mực InkHulls trên v4 (chỉ còn cho `?chrink=1`)
-
-Lưới Tripo gồm nhiều mảnh tách đỉnh (đường may UV, chỗ tách tay/áo/tóc), nên vỏ mực phồng theo pháp tuyến bị tách rời và vài mảng viền lọt vào thân. `templateOf` đặt `userData.inkWeld` cho mọi lưới skin v4; `hullGeometryOf` (`inkHull.ts`) dựng hình học vỏ dùng chung vị trí/xương/chỉ mục với lưới thân nhưng pháp tuyến hàn (đỉnh trùng vị trí chung một pháp tuyến, `weldedNormals`), lưu theo hình học nên LOD và mọi người chơi dùng chung. Trần 16 thể không đổi, không thêm draw call. Đối chứng: `?inkweld=0` tắt hàn.
+Nhân vật người chơi (Kiếm tu nam lp/hi, nữ, Lâm Thồn lp/hi, cả đối thủ Luận Đạo dùng cùng model) **và quái/boss** hiển thị **chất liệu gốc** (Tripo/GLB) dưới ánh sáng sân khấu thường: không tô bậc kiểu mực (`toonBands`, `toonBandsInk`), không viền mực (`InkHulls`, đã xóa), quái không còn thang mực/tan mực khi vào-chết/loang chân (`actorInk`, `inkPools`, cờ `tmActor` đã xóa; quái chết ẩn sau 3 s như trước Thủy Mặc). Giữ nguyên: nền/sân khấu/UI/VFX Thủy Mặc, vạch cảnh báo đòn địch và VFX chiêu của quái, `markVfxMask` (chỉ loại vật liệu khỏi bút Kuwahara để thân không bị nhòe cọ), `rimLight` + hero light, kiếm thủ tục (jian Thủy Mặc là đạo cụ). `inkHull.ts` chỉ còn hằng số nét mực dùng cho vật trong phòng Sandbox. Không có cờ lùi. Hệ quả: màu viền theo **trạng thái quái** (yếu/vỡ giáp/chuyển pha, `inkStateOf`) không còn. Lưu ý đo: kịch bản `chrv4` tự đặt `style=goc` (không mực): so sánh style phải thêm `--query style=thuymac`; số draw call dao động ±12 theo khung có vẽ bản đồ bóng hay không, đo ổn định bằng `shadowhz=1`.
 
 ## Hai giới
 
