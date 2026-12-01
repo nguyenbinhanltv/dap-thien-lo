@@ -78,6 +78,10 @@ import poseKtNguTranJson from '../data/poses/kt_ngu_tran.json';
 import poseKtNghichPhongJson from '../data/poses/kt_nghich_phong.json';
 import poseKtKiemAnhBoJson from '../data/poses/kt_kiem_anh_bo.json';
 import poseKtBreakthroughJson from '../data/poses/kt_breakthrough.json';
+import poseKtIdleRareJson from '../data/poses/kt_idle_rare.json';
+import poseKtIdleRare2Json from '../data/poses/kt_idle_rare2.json';
+import poseKtTruyHonJson from '../data/poses/kt_truy_hon.json';
+import poseKtPhanAnhJson from '../data/poses/kt_phan_anh.json';
 import poseKtIdleCombatJson from '../data/poses/kt_idle_combat.json';
 import poseKtEnterJson from '../data/poses/kt_enter.json';
 import poseKtStunJson from '../data/poses/kt_stun.json';
@@ -216,6 +220,10 @@ export const POSES = [
   poseKtNghichPhongJson,
   poseKtKiemAnhBoJson,
   poseKtBreakthroughJson,
+  poseKtIdleRareJson,
+  poseKtIdleRare2Json,
+  poseKtTruyHonJson,
+  poseKtPhanAnhJson,
   poseKtIdleCombatJson,
   poseKtEnterJson,
   poseKtStunJson,

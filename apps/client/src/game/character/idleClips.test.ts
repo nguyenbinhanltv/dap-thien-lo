@@ -21,7 +21,7 @@ describe('idleClips', () => {
 
   it('tuyệt chiêu, choáng, thắng, vào sân', () => {
     expect(idleClipFor({ t: 'skill', kind: 'damage', ult: true }, 'kiem_tu')).toMatchObject({ clip: 'pose_kt_ult', fallback: 'ult_kiem' });
-    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_phi_kiem_truy_hon').clip).toBe('pose_kt_cast_phi_kiem');
+    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_tran_kiem').clip).toBe('pose_kt_cast_phi_kiem');
     expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la').clip).toBe('cast'); // chiêu chưa có clip riêng: ánh xạ cũ theo kind
     expect(idleClipTiming('pose_kt_ult', 'm', 0.5).rate).toBe(2.2); // số đo lấy từ dữ liệu pose
     expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, 'the_tu').clip).toBe('ult_the');
@@ -46,6 +46,8 @@ describe('idleClips', () => {
       skl_nghich_kiem_chuyen_phong: 'pose_kt_nghich_phong',
       skl_kiem_anh_bo: 'pose_kt_kiem_anh_bo',
       skl_thien_kiem_hoa_hinh: 'pose_kt_ult2',
+      skl_phi_kiem_truy_hon: 'pose_kt_truy_hon',
+      skl_phan_anh_kiem_anh: 'pose_kt_phan_anh',
       skl_kiem_dan_ban_menh: 'pose_kt_ban_menh',
     };
     for (const [skill, clip] of Object.entries(want)) {
