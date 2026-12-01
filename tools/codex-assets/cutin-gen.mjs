@@ -26,6 +26,7 @@ const flag = (name, def) => {
 const timeoutMin = Number(flag('--timeout', '8'));
 const force = args.includes('--force');
 const pack = args.includes('--pack');
+const packUlt = args.includes('--pack-ult');
 const ids = args.filter((a) => !a.startsWith('--'));
 
 // Mỗi bộ trang phục v3 (khóa của `v3SetKeyOf`) có hai tranh `<bộ>_<m|f>`. Tham chiếu: ảnh multiview Thiên Giải (`2d/hoa-truc/thien_giai/<tiền tố>_<nam|nu>_front.png`)
@@ -132,6 +133,28 @@ function run(id) {
     p.on('close', (c) => finish(c === 0 ? undefined : `codex thoát mã ${c}`));
     p.on('error', (e) => finish(`không chạy được codex: ${e.message}`));
   });
+}
+
+/** Cut-in chiêu cuối theo hướng tu (`CUTIN_ART` ở apps/client/src/game/idle/cutin.ts): PNG 2400×1350 nền giấy đục → cắt ngang 2400×900 (8:3, tại `y0`, chọn để giữ mặt + tay/chiêu) → 1600×600 WebP. Tên có hash10. */
+const ULT = { kiem_tu: 190, the_tu: 40, dan_su: 0, hon_tu: 150, dao_tu: 130, co_than: 190, co_tu: 210, loi_tu: 60, cam_che_su: 120 };
+if (packUlt) {
+  const { createRequire } = await import('node:module');
+  const { createHash } = await import('node:crypto');
+  const sharp = createRequire(path.join(root, 'tools/perf/package.json'))('sharp');
+  const dst = path.join(root, 'apps/client/public/assets/cutin');
+  fs.mkdirSync(dst, { recursive: true });
+  for (const [id, y0] of Object.entries(ULT)) {
+    const src = path.join(outDir, `${id}_ult.png`);
+    if (!fs.existsSync(src)) {
+      console.log(`bỏ qua ${id}: chưa có ${src}`);
+      continue;
+    }
+    const buf = await sharp(src).extract({ left: 0, top: y0, width: 2400, height: 900 }).resize(1600, 600).webp({ quality: 70, smartSubsample: true }).toBuffer();
+    const h = createHash('sha256').update(buf).digest('hex').slice(0, 10);
+    fs.writeFileSync(path.join(dst, `${id}_ult.${h}.webp`), buf);
+    console.log(`${id}: ${id}_ult.${h}.webp (${(buf.length / 1024).toFixed(0)} KB)`);
+  }
+  process.exit(0);
 }
 
 if (pack) {

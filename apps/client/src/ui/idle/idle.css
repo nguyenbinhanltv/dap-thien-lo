@@ -835,6 +835,18 @@
   outline: 1px solid var(--u-tm-gold);
   outline-offset: 2px;
 }
+/* Màn hẹp (điện thoại): tên chiêu nhỏ lại và nằm dưới góc phải tranh, không đè lên mặt/tay nhân vật. */
+@media (max-width: 600px) {
+  .idle-ov-cutin img {
+    width: 96%;
+  }
+  .idle-ov-cutin[data-m='full'] b {
+    margin-top: -1.9em;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    padding-right: 5%;
+  }
+}
 @keyframes idle-cutin-in {
   0% {
     opacity: 0;
