@@ -9,6 +9,7 @@ import { log } from './log';
 import { backupBeforeKiemTuOnly, migrateKiemTuOnly } from './idledb/kiemtuOnly';
 import { backupBeforeOneOutfit, migrateOneOutfit } from './idledb/oneOutfit';
 import { backupBeforeDropMmorpg, migrateDropMmorpg } from './idledb/dropMmorpg';
+import { backupBeforeDropBag, migrateDropBag } from './idledb/dropBag';
 
 export const accounts = sqliteTable('accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -35,7 +36,6 @@ export const characters = sqliteTable('characters', {
   y: real('y').notNull().default(0),
   z: real('z').notNull().default(0),
   room: text('room').notNull().default(''),
-  equip: text('equip').notNull().default('{}'),
   meta: text('meta').notNull().default('{}'),
   /** Ngoại hình JSON `{"g":"m"}`; '' = mặc định. */
   appearance: text('appearance').notNull().default(''),
@@ -62,22 +62,6 @@ export const characters = sqliteTable('characters', {
   /** Bảo hiểm cường hóa (%) tích lũy sau thất bại (mục 7). */
   enhancePity: integer('enhance_pity').notNull().default(0),
 });
-
-export const items = sqliteTable(
-  'items',
-  {
-    charId: integer('char_id').notNull(),
-    slot: integer('slot').notNull(),
-    itemId: text('item_id').notNull(),
-    qty: integer('qty').notNull(),
-    plus: integer('plus').notNull().default(0),
-    /** Phần đã roll của trang bị (JSON `ItemInst`: phẩm, ilvl, dòng chính/phụ, ngọc, ràng buộc); NULL = đồ cũ/vật phẩm thường. */
-    inst: text('inst'),
-    /** Ô khóa (TD-A): 1 = không bán/phân giải/làm nguyên liệu/gộp khi sắp xếp. */
-    locked: integer('locked').notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.charId, t.slot] })],
-);
 
 /** Tủ ngoại trang (P4): món đã mở khóa theo nhân vật, vĩnh viễn (bán/phân giải món vẫn còn). Chỉ ghi trong `Character.tx`. */
 /**
@@ -240,21 +224,10 @@ CREATE TABLE IF NOT EXISTS characters (
   y REAL NOT NULL DEFAULT 0,
   z REAL NOT NULL DEFAULT 0,
   room TEXT NOT NULL DEFAULT '',
-  equip TEXT NOT NULL DEFAULT '{}',
   meta TEXT NOT NULL DEFAULT '{}',
   appearance TEXT NOT NULL DEFAULT '',
   root TEXT NOT NULL DEFAULT '',
   updated_at INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS items (
-  char_id INTEGER NOT NULL,
-  slot INTEGER NOT NULL,
-  item_id TEXT NOT NULL,
-  qty INTEGER NOT NULL,
-  plus INTEGER NOT NULL DEFAULT 0,
-  inst TEXT,
-  locked INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (char_id, slot)
 );
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -395,8 +368,6 @@ CREATE TABLE IF NOT EXISTS day_boss (
  */
 const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
   ['characters', 'appearance', "TEXT NOT NULL DEFAULT ''"],
-  ['items', 'inst', 'TEXT'],
-  ['items', 'locked', 'INTEGER NOT NULL DEFAULT 0'],
   ['characters', 'root', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'path', "TEXT NOT NULL DEFAULT ''"],
   ['characters', 'method', "TEXT NOT NULL DEFAULT ''"],
@@ -415,7 +386,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (đã gỡ ở 11); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 12;
+export const DATA_VERSION = 13;
+// 13 = 02/12 B2: bỏ bảng `items` + cột `characters.equip` (túi đồ MMORPG), ledger `item` bù trừ về 0 (`idledb/dropBag.ts`, có sao lưu trước, idempotent).
 // 12 = 01/12 W3c: bỏ bảng branches/practice_snap và cột characters.quests/tele/bk (`idledb/dropMmorpg.ts`, có sao lưu trước, ledger và kho idle items/materials/blueprints giữ nguyên).
 // 11 = 01/12 chỉ 1 trang phục: bỏ bảng `wardrobe`, cột `characters.look`, dye/hair trong `appearance`, vật phẩm Skin (`idledb/oneOutfit.ts`, có sao lưu trước, ledger âm idempotent).
 // 10 = 01/12 chỉ giữ Kiếm tu + Lâm Thồn: nhân vật ở 8 hướng đã gỡ ép về kiem_tu (`idledb/kiemtuOnly.ts`, có sao lưu trước, ledger `noop` idempotent).
@@ -443,6 +415,7 @@ function migrate(sqlite: Database.Database): void {
     if (v < 10) migrateKiemTuOnly(sqlite);
     if (v < 11) migrateOneOutfit(sqlite);
     if (v < 12) migrateDropMmorpg(sqlite);
+    if (v < 13) migrateDropBag(sqlite);
     if (v < DATA_VERSION) sqlite.pragma(`user_version = ${DATA_VERSION}`);
   })();
 }
@@ -466,6 +439,10 @@ export function openDb(file: string = config.dbFile) {
   if ((sqlite.pragma('user_version', { simple: true }) as number) < 12) {
     const bak = backupBeforeDropMmorpg(sqlite, file);
     if (bak) log.info(`[migrate] đã sao lưu DB trước khi bỏ bảng/cột MMORPG: ${bak}`);
+  }
+  if ((sqlite.pragma('user_version', { simple: true }) as number) < 13) {
+    const bak = backupBeforeDropBag(sqlite, file);
+    if (bak) log.info(`[migrate] đã sao lưu DB trước khi bỏ túi đồ MMORPG: ${bak}`);
   }
   migrate(sqlite);
   return { sqlite, db: drizzle(sqlite) };
