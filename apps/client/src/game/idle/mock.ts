@@ -15,6 +15,8 @@ export interface MockOpts {
   tier?: number;
   /** Đánh Ải Chủ của Ải đó ở Tầng `tier`. */
   boss?: boolean;
+  /** Một tầng Đạp Thiên Tháp (thang Ải theo `towerLadder`; tầng 5 tinh anh, tầng 10 Ải Chủ): thay `stage`/`tier`/`boss`. Dùng cho công cụ đo (`?tower=<tầng>`). */
+  tower?: number;
   seed?: number;
 }
 
@@ -81,13 +83,16 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
   const path = o.path ?? 'kiem_tu';
   const level = o.level ?? 8;
-  const stageId = o.stage ?? 'ai_nk_1';
-  const tier = o.tier ?? (o.boss ? 10 : 1);
+  const tb = o.tower !== undefined ? ib.towerBattle(o.tower) : null;
+  if (o.tower !== undefined && !tb) throw new Error(`Tầng tháp ${o.tower} không có trận`);
+  const stageId = tb?.stage.id ?? o.stage ?? 'ai_nk_1';
+  const boss = o.boss || !!tb?.sideB.boss;
+  const tier = o.tier ?? (boss ? 10 : 1);
   const build = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
   const stage = ib.stageById(stageId);
-  const bb = o.boss ? ib.bossBattle(stageId, tier) : null;
-  const sideB: IdleBattleInput['sideB'] = bb ?? { waves: ib.stageWaves(stage, tier) };
-  const input: IdleBattleInput = { seed: o.seed ?? 1, sideA: build, sideB, marks: ib.IDLE_MARK_RULES, maxSec: o.boss ? 120 : 90 };
+  const bb = tb ? null : o.boss ? ib.bossBattle(stageId, tier) : null;
+  const sideB: IdleBattleInput['sideB'] = tb ? tb.sideB : (bb ?? { waves: ib.stageWaves(stage, tier) });
+  const input: IdleBattleInput = { seed: o.seed ?? 1, sideA: build, sideB, marks: ib.IDLE_MARK_RULES, maxSec: boss ? 120 : 90 };
   const result = simulateBattle(input);
   const hpById: Record<string, number> = {};
   const bossIds = new Set<string>();
@@ -98,11 +103,13 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
     }
   }
   if (bb?.boss.summon) hpById[bb.boss.summon.id] = bb.boss.summon.hp;
+  const tSummon = (tb?.sideB.boss as { summon?: { id: string; hp: number } } | undefined)?.summon;
+  if (tSummon) hpById[tSummon.id] = tSummon.hp;
   const ultIds = new Set<string>();
   if (build.ult) ultIds.add(build.ult.skill);
   for (const s of build.skills) if (s.ult) ultIds.add(s.id);
-  const cfg: ReplayConfig = { kind: o.boss ? 'boss' : 'arena', hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
-  return { kind: cfg.kind, build, result, cfg, stage: stageId, path, ...(o.boss ? { hold: true } : {}), label: `${stageId} · ${o.boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
+  const cfg: ReplayConfig = { kind: boss ? 'boss' : 'arena', hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
+  return { kind: cfg.kind, build, result, cfg, stage: stageId, path, ...(boss ? { hold: true } : {}), label: tb ? `Tháp · tầng ${o.tower}` : `${stageId} · ${boss ? 'Ải Chủ' : 'Tầng'} ${tier}` };
 }
 
 export interface LabOpts {

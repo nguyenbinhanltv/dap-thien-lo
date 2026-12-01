@@ -1132,14 +1132,6 @@ export interface InvItem {
   /** Ô đang khóa (TD-A): không bán, không phân giải, không làm nguyên liệu, không bị gộp khi sắp xếp. Chỉ có ở túi. */
   lk?: true;
 }
-export type InvSlot = InvItem | null;
-/** Số ô mỗi trang túi (client chia trang). */
-const INV_PAGE = 30;
-/** Số trang túi; mở sẵn hết, không có lệnh mở trang. */
-const INV_PAGES = 4;
-export const INV_SIZE = INV_PAGE * INV_PAGES;
-
-export type Equipment = Partial<Record<EquipSlot, InvItem>>;
 
 export interface CharView {
   name: string;

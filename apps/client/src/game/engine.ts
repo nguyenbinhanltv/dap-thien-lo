@@ -233,10 +233,7 @@ export class Game {
       build: () => this.ents.previewBuild(),
       lookKey: () => this.ents.previewKey(),
       flipRead: !isWebGPU(this.renderer),
-      weaponGlow: () => {
-        const plus = get().equip.weapon?.plus ?? 0;
-        return plus >= 10 ? 2 : plus >= 7 ? 1 : 0;
-      },
+      weaponGlow: () => 0,
     }));
   }
   vfx!: Vfx;

@@ -1,47 +1,99 @@
-// Kiểm cảnh 3D không đen (lỗi "màn hình đen, HUD vẫn chạy"): mở game đang chạy, chụp, đo độ sáng trung bình vùng giữa màn hình.
-//   tsx src/check-black.ts <webgpu|webgl2> <tên> <cổng client> <ảnh.png> [query thêm, vd at=2048,2088]   (thoát 1 nếu quá tối)
-// Cần server dev đang chạy (PORT/CLIENT_PORT riêng của worktree). Tắt tiếng bằng ?mute=1 và --mute-audio.
-import { gameUrl, launchChrome } from './lib/browser';
-const [, , renderer = 'webgpu', name = 'Repro1', port = '5134', out = 'out.png', extra = ''] = process.argv;
-const b = await launchChrome();
-const page = await (await b.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
-page.on('pageerror', (e) => console.log('PAGEERR', e.message.slice(0, 500)));
-page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.type().toUpperCase(), m.text().slice(0, 500)));
-await page.goto(gameUrl(Number(port), { debug: 1, auto: name }, { renderer, extra }));
-await new Promise((r) => setTimeout(r, 20000));
-console.log(
-  JSON.stringify(
-    await page.evaluate(() => {
-      return window.__game?.info?.();
-    }),
-  ),
-);
-console.log(
-  JSON.stringify(
-    await page.evaluate(async () => {
-      const a = await (navigator as any).gpu?.requestAdapter?.();
-      return a ? { info: a.info && { v: a.info.vendor, a: a.info.architecture, d: a.info.description } } : 'no adapter';
-    }),
-  ),
-);
-const buf = await page.screenshot({ path: out });
-const lum = await page.evaluate(async (b64) => {
-  const img = new Image();
-  img.src = 'data:image/png;base64,' + b64;
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = img.width;
-  c.height = img.height;
-  const x = c.getContext('2d')!;
-  x.drawImage(img, 0, 0);
-  const d = x.getImageData(img.width * 0.2, img.height * 0.2, img.width * 0.6, img.height * 0.6).data;
-  let sum = 0;
-  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * (d[i] ?? 0) + 0.7152 * (d[i + 1] ?? 0) + 0.0722 * (d[i + 2] ?? 0);
-  return sum / (d.length / 4);
-}, buf.toString('base64'));
-console.log('luminance', lum.toFixed(1));
-if (lum < 25) {
-  console.error('CẢNH ĐEN');
-  process.exitCode = 1;
+// pnpm check:black — kiểm sân khấu idle KHÔNG đen/phẳng ("màn hình đen, HUD vẫn chạy") trên WebGPU và WebGL2, cho từng cảnh idle thật.
+//   pnpm check:black [--scenes thiluyen,aichu,thap,pvp|all] [--renderers webgpu,webgl2] [--view 1280x720] [--wait 4] [--style thuymac] [--out <thư mục>]
+// Mỗi cặp (cảnh × renderer): mở game (tắt tiếng), chờ sân khấu idle dựng + trận chạy, chờ thêm `--wait` giây, chụp, đo độ sáng/độ lệch chuẩn vùng giữa
+// (lib/blackcheck.ts), kiểm backend THẬT đúng như yêu cầu (lùi WebGL2 im lặng là lỗi khi đòi WebGPU) và console sạch. Mã thoát 1 nếu có cặp hỏng.
+// Cảnh `?idle=mock` không cần server idle; cảnh `server` dùng server thật (đăng nhập thử). Tự chạy `pnpm dev` ở 2685/5185 (PORT/CLIENT_PORT đổi được) và tắt khi xong.
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Browser } from 'playwright';
+import { launchChrome } from './lib/browser';
+import { blackVerdict, frameStats, type FrameStats } from './lib/blackcheck';
+import { createDevServer } from './lib/devserver';
+import { list, num, opt, outDir, ports, size } from './lib/env';
+import { openGame } from './lib/game';
+import { pickScenes, waitIdleStage } from './lib/idleScenes';
+
+interface Row {
+  scene: string;
+  renderer: string;
+  backend: string;
+  stats?: FrameStats;
+  draw?: number;
+  tris?: number;
+  errors: number;
+  fail: string | null;
+  shot: string;
 }
-await b.close();
+
+async function one(browser: Browser, out: string, clientPort: number, scene: ReturnType<typeof pickScenes>[number], renderer: string, view: [number, number], style: string, waitS: number): Promise<Row> {
+  const errors: string[] = [];
+  const row: Row = { scene: scene.id, renderer, backend: '', errors: 0, fail: null, shot: `${scene.id}-${renderer}.png` };
+  let g: Awaited<ReturnType<typeof openGame>> | undefined;
+  try {
+    g = await openGame(browser, { clientPort, name: 'Black', renderer, viewport: view, quality: 'high', seenIntro: true, query: { style }, extra: scene.query, errors });
+    await waitIdleStage(g.page);
+    await g.page.waitForTimeout(waitS * 1000);
+    const buf = await g.page.screenshot({ path: path.join(out, row.shot) });
+    const info = await g.page.evaluate(() => {
+      const i = window.__game!.info();
+      return { backend: String(i.backend).toLowerCase(), draw: i.drawCalls as number, tris: i.triangles as number };
+    });
+    row.backend = info.backend;
+    row.draw = info.draw;
+    row.tris = info.tris;
+    row.stats = await frameStats(buf);
+    const bad = blackVerdict(row.stats);
+    if (bad) row.fail = bad;
+    else if (renderer === 'webgpu' && !/webgpu/.test(info.backend)) row.fail = `đòi WebGPU nhưng trang dùng ${info.backend} (lùi im lặng)`;
+    else if (renderer === 'webgl2' && !/webgl/.test(info.backend)) row.fail = `đòi WebGL2 nhưng trang dùng ${info.backend}`;
+  } catch (e) {
+    row.fail = (e as Error).message.split('\n')[0] ?? 'lỗi';
+    try {
+      if (g) await g.page.screenshot({ path: path.join(out, row.shot.replace('.png', '-FAIL.png')) });
+    } catch {
+      /* trang đã đóng */
+    }
+  } finally {
+    await g?.ctx.close().catch(() => undefined);
+  }
+  row.errors = new Set(errors).size;
+  if (!row.fail && row.errors) row.fail = `${row.errors} lỗi console: ${[...new Set(errors)][0]?.slice(0, 160)}`;
+  return row;
+}
+
+async function main(): Promise<void> {
+  const scenes = pickScenes(opt('--scenes', 'thiluyen,aichu,thap,pvp'));
+  const renderers = list('--renderers', 'webgpu,webgl2');
+  const view = size('1280x720');
+  const style = opt('--style', 'thuymac');
+  const waitS = num('--wait', 4);
+  const out = outDir('bench/results/black');
+  fs.mkdirSync(out, { recursive: true });
+  const { port, clientPort } = ports(2685, 5185);
+  const dev = createDevServer({ port, clientPort, tag: 'check-black', command: 'pnpm check:black' });
+  let browser: Browser | undefined;
+  const rows: Row[] = [];
+  try {
+    await dev.start();
+    browser = await launchChrome({ tag: 'check-black' });
+    for (const scene of scenes) {
+      for (const renderer of renderers) {
+        const r = await one(browser, out, clientPort, scene, renderer, view, style, waitS);
+        rows.push(r);
+        console.log(`[check:black] ${scene.id.padEnd(9)} ${renderer.padEnd(6)} -> ${r.backend || '?'}: ${r.stats ? `sáng ${r.stats.lum}, lệch chuẩn ${r.stats.std}, ${r.draw} draw, ${r.tris} tam giác` : ''} ${r.fail ? `HỎNG: ${r.fail}` : 'đạt'}`);
+      }
+    }
+  } finally {
+    await browser?.close().catch(() => undefined);
+    dev.stop();
+  }
+  fs.writeFileSync(path.join(out, 'black.json'), JSON.stringify({ view, style, rows }, null, 1) + '\n');
+  const bad = rows.filter((r) => r.fail);
+  console.log(`[check:black] ${rows.length - bad.length}/${rows.length} cặp đạt; ảnh ở ${out}`);
+  if (bad.length) process.exitCode = 1;
+}
+
+main().catch((e) => {
+  console.error('[check:black] lỗi:', e instanceof Error ? (e.stack ?? e.message) : e);
+  process.exitCode = 1;
+});

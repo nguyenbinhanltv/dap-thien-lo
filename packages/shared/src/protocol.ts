@@ -3,7 +3,7 @@
 import type { ArtifactMsg } from './artifacts';
 import type { ResourceMods } from './resource';
 import type { StanceState } from './stance';
-import { INV_SIZE, type CharView, type Equipment, type InvSlot } from './types';
+import type { CharView } from './types';
 
 export const PROTOCOL_VERSION = 1;
 const ROOM_DUNGEON = 'dungeon';
@@ -107,7 +107,6 @@ export const C = {
 export const S = {
   INIT: 'init',
   CHAR: 'char',
-  INV: 'inv',
   CD: 'cd',
   SYS: 'sys',
   FX: 'fx',
@@ -135,31 +134,10 @@ export interface InitMsg {
   protocol: number;
   room: string;
   char: CharView;
-  inv: InvSlot[];
-  equip: Equipment;
   serverTime: number;
   dev: boolean;
   /** Mã phiên do server cấp, dùng để vào room khác hoặc vào lại mà không cần đăng nhập lại. */
   session: string;
-}
-
-/**
- * Cập nhật túi. `inv` = ảnh đầy đủ (INV_SIZE ô); thiếu thì có `d` = danh sách thay đổi `[ô, món|null]` áp lên ảnh cũ.
- * Dùng `applyInvMsg`. `equip` luôn đầy đủ.
- */
-export interface InvMsg {
-  inv?: InvSlot[];
-  d?: [number, InvSlot][];
-  equip: Equipment;
-}
-
-/** Áp `InvMsg` lên túi hiện có, trả về mảng mới (không sửa mảng cũ). */
-export function applyInvMsg(prev: readonly InvSlot[], m: InvMsg): InvSlot[] {
-  if (m.inv) return m.inv;
-  const out = prev.slice();
-  while (out.length < INV_SIZE) out.push(null);
-  for (const [i, it] of m.d ?? []) if (Number.isInteger(i) && i >= 0 && i < INV_SIZE) out[i] = it;
-  return out;
 }
 
 /** Trạng thái công pháp của riêng người chơi (server gửi khi đổi, tối đa vài lần mỗi giây). Chỉ để hiển thị. */
