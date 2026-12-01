@@ -7,6 +7,7 @@
 //
 // Biến thể theo bậc (`swordStyleOf`): bậc 0–4 chỉnh nhẹ bề rộng lưỡi, độ dài, cỡ hộ thủ, thêm hạt đốc; dạng cuối (+10, hậu tố `_cuoi`) sáng viền kim tuyến mảnh dọc lưỡi.
 import * as THREE from 'three/webgpu';
+import { vec3 } from 'three/tsl';
 import { markBloom } from '../../render/post';
 import { VFX_BLOOM_K } from '../../render/materials/vfx';
 import type { BladeInfo, SwordTemplate } from './swordModel';
@@ -279,10 +280,17 @@ function buildScabbard(style: SwordStyle): THREE.BufferGeometry {
   return m.geometry();
 }
 
-let material: THREE.MeshBasicNodeMaterial | null = null;
-function sharedMaterial(): THREE.MeshBasicNodeMaterial {
+let material: THREE.MeshStandardNodeMaterial | null = null;
+/**
+ * Vật liệu dùng chung của kiếm/vỏ. KHÔNG dùng `MeshBasicNodeMaterial`: trong cảnh có pass MRT (bloom) vật liệu Basic ném `TypeError ... reading 'r'` ở
+ * `NodeUniformsGroup.updateColor` mỗi khung trên WebGL2 và cả khung đen (cùng lỗi đã ghi ở `createHeroGhostMaterial`). Dùng Standard tắt đèn: màu phẳng theo
+ * màu đỉnh, không đèn, không phát sáng.
+ */
+function sharedMaterial(): THREE.MeshStandardNodeMaterial {
   if (!material) {
-    material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, vertexColors: true });
+    material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, fog: false, vertexColors: true });
+    material.lights = false;
+    material.emissiveNode = vec3(0, 0, 0);
     material.name = 'sword-ink';
     markBloom(material, 0.2 * VFX_BLOOM_K);
   }
