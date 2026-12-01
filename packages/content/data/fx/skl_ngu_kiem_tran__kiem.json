@@ -1,0 +1,21 @@
+{
+  "skill": "skl_ngu_kiem_tran__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "ngu_kiem_tran",
+      "dur": 1.2
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.4,
+      "rate": 0.7,
+      "jitter": 0.05
+    }
+  ]
+}
