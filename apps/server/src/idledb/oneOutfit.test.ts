@@ -69,17 +69,17 @@ describe('migrateOneOutfit', () => {
     const file = path.join(dir, 'game.db');
     {
       const { sqlite } = openDb(file);
-      sqlite.exec("CREATE TABLE wardrobe (char_id INTEGER NOT NULL, item_id TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (char_id, item_id)); ALTER TABLE characters ADD COLUMN look TEXT NOT NULL DEFAULT ''");
+      sqlite.exec("CREATE TABLE wardrobe (char_id INTEGER NOT NULL, item_id TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (char_id, item_id)); ALTER TABLE characters ADD COLUMN look TEXT NOT NULL DEFAULT ''; ALTER TABLE characters ADD COLUMN equip TEXT NOT NULL DEFAULT '{}'; CREATE TABLE items (char_id INTEGER NOT NULL, slot INTEGER NOT NULL, item_id TEXT NOT NULL, qty INTEGER NOT NULL, plus INTEGER NOT NULL DEFAULT 0, inst TEXT, locked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (char_id, slot))");
       sqlite.prepare("INSERT INTO characters (account_id, name, level, gold, equip, appearance) VALUES (1, 'cu', 5, 7, ?, '{\"g\":\"m\",\"dye\":\"attire_ink\",\"hair\":\"a\"}')").run(JSON.stringify({ skin: { id: 'itm_skin_korvaden', n: 1 } }));
       sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, ts) VALUES (1, 'item', 'itm_skin_korvaden', 1, 'old', 1)").run();
       sqlite.pragma('user_version = 10');
       sqlite.close();
     }
     const { sqlite } = openDb(file);
-    const c = sqlite.prepare('SELECT equip, appearance, gold, level FROM characters WHERE id = 1').get() as { equip: string; appearance: string; gold: number; level: number };
-    expect(c).toMatchObject({ equip: '{}', appearance: '{"g":"m"}', gold: 7, level: 5 });
+    const c = sqlite.prepare('SELECT appearance, gold, level FROM characters WHERE id = 1').get() as { appearance: string; gold: number; level: number };
+    expect(c).toMatchObject({ appearance: '{"g":"m"}', gold: 7, level: 5 });
     expect(sqlite.pragma('user_version', { simple: true })).toBe(DATA_VERSION);
-    const baks = fs.readdirSync(path.join(dir, 'backup')).filter((f) => !f.includes('pre-drop-mmorpg'));
+    const baks = fs.readdirSync(path.join(dir, 'backup')).filter((f) => !f.includes('pre-drop-'));
     expect(baks).toHaveLength(1);
     const bak = new Database(path.join(dir, 'backup', baks[0]!), { readonly: true });
     expect((bak.prepare('SELECT equip FROM characters WHERE id = 1').get() as { equip: string }).equip).toContain('itm_skin_korvaden');

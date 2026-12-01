@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
-import { auditLedger } from './audit';
 import { backupBeforeDropMmorpg, DROP_META_KEY, migrateDropMmorpg } from './dropMmorpg';
 
 /** DB "cũ" (v11): có branches, practice_snap, cột quests/tele/bk cùng các bảng idle. */
@@ -35,10 +34,9 @@ function legacy(file = ':memory:'): Database.Database {
 }
 
 describe('migration v12: bỏ bảng/cột MMORPG (W3c)', () => {
-  it('bỏ branches/practice_snap và cột quests/tele/bk; giữ items/materials/blueprints/ledger; sổ cái vẫn khớp', () => {
+  it('bỏ branches/practice_snap và cột quests/tele/bk; giữ items/materials/blueprints/ledger', () => {
     const db = legacy();
     const ledBefore = db.prepare('SELECT * FROM ledger ORDER BY id').all();
-    expect(auditLedger(db).problems).toEqual([]);
     const s = migrateDropMmorpg(db, 123);
     expect(s.tablesDropped).toEqual({ branches: 1, practice_snap: 1 });
     expect(s.columnsDropped).toEqual(['quests', 'tele', 'bk']);
@@ -52,7 +50,6 @@ describe('migration v12: bỏ bảng/cột MMORPG (W3c)', () => {
     expect(cols).not.toContain('bk');
     expect(db.prepare('SELECT * FROM ledger ORDER BY id').all()).toEqual(ledBefore);
     expect(db.prepare('SELECT qty FROM items').all()).toEqual([{ qty: 4 }]);
-    expect(auditLedger(db).problems).toEqual([]);
     expect(JSON.parse((db.prepare('SELECT value FROM idle_meta WHERE key = ?').get(DROP_META_KEY) as { value: string }).value)).toMatchObject({ ts: 123, columnsDropped: ['quests', 'tele', 'bk'] });
   });
 

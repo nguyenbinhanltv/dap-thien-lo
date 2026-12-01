@@ -4,8 +4,6 @@ import { create } from 'zustand';
 import type {
   BossTimerMsg,
   CharView,
-  Equipment,
-  InvSlot,
   MarkInfo,
   MethodMsg,
   RecapMsg,
@@ -215,8 +213,6 @@ interface UIState {
   level: string;
   dev: boolean;
   char: CharView | null;
-  inv: InvSlot[];
-  equip: Equipment;
   /** Tủ ngoại trang của mình (`S.WARDROBE`): món đã mở khóa và lựa chọn đang áp dụng. */
   hp: number;
   mhp: number;
@@ -332,8 +328,6 @@ export const useUI = create<UIState>(() => ({
   level: 'dien_vo_v2',
   dev: false,
   char: null,
-  inv: [],
-  equip: {},
   hp: 1,
   mhp: 1,
   mp: 0,

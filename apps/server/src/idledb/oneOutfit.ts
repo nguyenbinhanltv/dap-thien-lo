@@ -20,6 +20,7 @@ const hasColumn = (sqlite: Database.Database, table: string, col: string): boole
 /** Có gì để migrate không (để biết cần sao lưu không). */
 export function needsOneOutfit(sqlite: Database.Database): boolean {
   if (hasTable(sqlite, 'wardrobe') || hasColumn(sqlite, 'characters', 'look')) return true;
+  if (!hasTable(sqlite, 'items')) return false; // DB mới/đã bỏ túi đồ (v13): không còn gì để gỡ
   const r = sqlite.prepare("SELECT COUNT(*) AS n FROM items WHERE item_id GLOB 'itm_skin_*' OR item_id = 'itm_dao_huu_cu'").get() as { n: number };
   return r.n > 0;
 }
@@ -50,6 +51,11 @@ export function migrateOneOutfit(sqlite: Database.Database, now = Date.now()): O
   };
 
   // Túi: xóa hàng của món chỉ-hình.
+  if (!hasTable(sqlite, 'items') || !hasColumn(sqlite, 'characters', 'equip')) {
+    sqlite.exec('DROP TABLE IF EXISTS wardrobe');
+    if (hasColumn(sqlite, 'characters', 'look')) sqlite.exec('ALTER TABLE characters DROP COLUMN look');
+    return sum;
+  }
   for (const r of sqlite.prepare('SELECT char_id, slot, item_id, qty FROM items').all() as { char_id: number; slot: number; item_id: string; qty: number }[]) {
     if (!isRemovedItem(r.item_id)) continue;
     sqlite.prepare('DELETE FROM items WHERE char_id = ? AND slot = ?').run(r.char_id, r.slot);
