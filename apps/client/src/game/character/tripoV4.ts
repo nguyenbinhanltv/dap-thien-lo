@@ -113,6 +113,10 @@ export const KT_SKILL_POSES: readonly string[] = [
   'kt_ult',
   'kt_ult2',
   'kt_ban_menh',
+  'kt_truy_hon',
+  'kt_phan_anh',
+  'kt_idle_rare',
+  'kt_idle_rare2',
   'kt_dodge',
   'kt_win',
 ];
@@ -352,6 +356,10 @@ class TripoV4Player extends SkinnedPlayer {
   /** Lớp thân bằng code (xoay/bật lùi/nâng, `ktBody.ts`) của clip đang phát và độ nghiêng khinh công đã làm mượt. */
   private body: { fn: (u: number) => BodyOffset; u: number; rate: number; end: number } | null = null;
   private leanNow = 0;
+  /** Idle hiếm: giây đã đứng nghỉ liên tục, ngưỡng lần tới và biến thể kế (xen kẽ phất tay áo / kiếm xoay quanh người). */
+  private restFor = 0;
+  private restNext = 9;
+  private restPick = 0;
   private runPhase = 0;
   /** Tầm đích phía trước (m) của kiếm bay. */
   flightReach = 5;
@@ -444,6 +452,23 @@ class TripoV4Player extends SkinnedPlayer {
   }
 
   /**
+   * Idle hiếm (N7): đứng nghỉ liên tục 9–15 s thì phát một động tác phụ (phất tay áo, hoặc kiếm tự bay xoay quanh người rồi về vỏ), xen kẽ hai biến thể.
+   * Chỉ khi đúng nền `idle` (không giao chiến, không đang diễn clip khác).
+   */
+  private rareIdle(dt: number, a: AnimState): void {
+    if (!this.overlap) return;
+    if (this.state !== 'idle' || a.dead || a.speed > 0.1 || a.casting || this.body || this.flight) {
+      this.restFor = 0;
+      return;
+    }
+    this.restFor += dt;
+    if (this.restFor < this.restNext) return;
+    this.restFor = 0;
+    this.restNext = 9 + Math.random() * 6;
+    this.playClip(this.restPick++ % 2 === 0 ? 'pose_kt_idle_rare' : 'pose_kt_idle_rare2');
+  }
+
+  /**
    * Lớp thân (`ktBody.ts`): xoay cả người, bật lùi, nâng thân theo clip chiêu; khinh công nghiêng tiến + nảy nhẹ khi chạy. Chỉ lệch hình trong `inner`
    * (x/z/rotation.y của `inner` được `SkinnedCharacter.update` dựng lại mỗi khung nên cộng thẳng là đủ; rotation.x/position.y của người hai chân thì tự quản).
    */
@@ -476,6 +501,7 @@ class TripoV4Player extends SkinnedPlayer {
     this.stepFlight(dt);
     super.update(dt, a);
     this.applyBody(dt, a);
+    this.rareIdle(dt, a);
     const want = this.swordDrawn;
     if (want === this.curled) return;
     this.curled = want;

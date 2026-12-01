@@ -272,3 +272,31 @@ describe.skipIf(!haveLp)('Hất ngã bộ kt: knockdown() nối kt_knock → n�
     players.dispose();
   });
 });
+
+describe.skipIf(!haveLp)('Idle hiếm (kt_idle_rare)', () => {
+  it('đứng nghỉ liên tục lâu thì phát động tác phụ xen kẽ hai biến thể; đang chạy/giao chiến thì không', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(view).not.toBeNull();
+    const p = view as unknown as { update(dt: number, a: object): void; playClip: (n: string, r?: number) => boolean };
+    const calls: string[] = [];
+    const real = p.playClip.bind(p);
+    p.playClip = (n, r) => (calls.push(n), real(n, r));
+    const still = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    // chạy: không đếm giờ nghỉ
+    for (let i = 0; i < 60 * 20; i++) p.update(1 / 60, { ...still, speed: 5 });
+    expect(calls).toEqual([]);
+    // đứng nghỉ ~16 s: ít nhất một lần, rồi lần sau đổi biến thể
+    for (let i = 0; i < 60 * 40; i++) p.update(1 / 60, still);
+    const rare = calls.filter((c) => c.startsWith('pose_kt_idle_rare'));
+    expect(rare.length).toBeGreaterThanOrEqual(2);
+    expect(rare[0]).toBe('pose_kt_idle_rare');
+    expect(rare[1]).toBe('pose_kt_idle_rare2');
+    players.dispose();
+  });
+});
