@@ -25,10 +25,9 @@ function idleSkills(): string[] {
   return [...out].sort();
 }
 
-/** Chiêu thí điểm của -369 (công thức cũ, đang chờ người dùng duyệt nên giữ nguyên từng byte): luôn có khung va chạm dù hình đặt quanh mình. */
-const PILOT_STRIKE = new Set(['skl_thien_kiem_vu']);
-/** 5 chiêu thí điểm (công thức cũ của -369, giữ nguyên chờ duyệt): không áp các luật neo mới. */
-const PILOT = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu']);
+/** Chiêu thí điểm cũ của -369 (Kiếm tu) đã chuyển hết sang bộ VFX Kiếm tu `__kiem` (PR-A1), nên không còn chiêu nào được miễn các luật neo mới. */
+const PILOT_STRIKE = new Set<string>();
+const PILOT = new Set<string>();
 
 /** Cùng luật với `aheadOf` của trình sinh: từ mốc trúng trở đi có ≥ 3 sự kiện ở `ahead`, hoặc chúng chiếm ≥ 30% số sự kiện neo self/ahead. */
 function aheadStrike(base: Ev[]): boolean {
@@ -40,10 +39,11 @@ function aheadStrike(base: Ev[]): boolean {
 const eventsOf = (id: string): Ev[] => (FX_TIMELINE.get(id) as { events: Ev[] } | undefined)?.events ?? [];
 
 describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
-  const skills = idleSkills();
+  // Chiêu Kiếm tu có bản `<id>__kiem` (bộ VFX Kiếm tu) thay hẳn bản chính/__aaa, nên không thuộc phạm vi phủ này.
+  const skills = idleSkills().filter((id) => !FX_TIMELINE.has(id + '__kiem'));
 
   it('mọi chiêu Pháp Lệnh có timeline __aaa đã đăng ký', () => {
-    expect(skills.length).toBeGreaterThanOrEqual(9);
+    expect(skills.length).toBeGreaterThanOrEqual(4);
     for (const id of skills) expect(FX_TIMELINE.has(id + '__aaa'), id).toBe(true);
   });
 

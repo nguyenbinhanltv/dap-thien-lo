@@ -1,5 +1,8 @@
 {
   "skill": "skl_tran_kiem_vu__kiem",
+  "replaces": [
+    "rain"
+  ],
   "events": [
     {
       "t": 0,

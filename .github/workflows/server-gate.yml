@@ -1,5 +1,5 @@
-# Cổng server (B12): 100 bot chung một kênh trên server game thật (DB tạm), CHẶN khi tick p95 > 8 ms, có dòng `refId`
-# (gói state bị cắt, xem apps/server/src/viewSerializer.ts) hoặc sổ cái lệch (`ledgerCheck.ts`). Chỉ cần CPU, không cần asset R2 hay trình duyệt.
+# Cổng server (idle): 100 bot idle chung một hub trên server game thật (DB tạm), CHẶN khi p95 nhịp bơm idle > 25 ms, CPU/RSS/độ trễ phản hồi vượt ngưỡng,
+# có dòng `refId` (gói state bị cắt, xem apps/server/src/viewSerializer.ts) hoặc sổ cái lệch (`ledgerCheck.ts`). Chỉ cần CPU, không cần asset R2 hay trình duyệt.
 # Chỉ chạy khi PR đụng code server/giao thức/nội dung/bot hoặc chính công cụ; chạy tay (workflow_dispatch) để đo lại.
 name: server-gate
 
@@ -21,13 +21,13 @@ on:
   workflow_dispatch:
     inputs:
       count:
-        description: 'Số bot (chung một kênh)'
+        description: 'Số bot idle (chung một hub)'
         required: false
         default: '100'
       tick_ms:
-        description: 'Trần tick p95 (ms)'
+        description: 'Trần p95 nhịp bơm idle (ms)'
         required: false
-        default: '8'
+        default: '25'
 
 concurrency:
   group: server-gate-${{ github.ref }}
@@ -55,10 +55,10 @@ jobs:
       - name: Cài dependency
         run: pnpm install --frozen-lockfile
 
-      - name: perf:server (bot, tick p95, refId, sổ cái)
+      - name: perf:server (bot idle, nhịp bơm p95, CPU/RSS, độ trễ, refId, sổ cái)
         env:
           COUNT: ${{ inputs.count || '100' }}
-          TICK_MS: ${{ inputs.tick_ms || '8' }}
+          TICK_MS: ${{ inputs.tick_ms || '25' }}
         run: pnpm perf:server --count "$COUNT" --tick-ms "$TICK_MS" --out bench/results --md bench/results/server-gate.md
 
       - name: Đăng kết quả

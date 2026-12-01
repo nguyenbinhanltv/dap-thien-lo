@@ -87,15 +87,14 @@ describe('lược đồ', () => {
 });
 
 describe('applyIdleDelta (transaction + idem + ledger)', () => {
-  it('ghi tiền, nguyên liệu, mảnh, vật phẩm và ledger khớp', () => {
+  it('ghi tiền, nguyên liệu, mảnh và ledger khớp', () => {
     const { sqlite, mk } = fresh();
     const id = mk('a');
-    const r = applyIdleDelta(sqlite, id, { gold: 100, mats: { kt_thanh_mach: 5 }, shards: { dp_weapon_r0: 3 }, addItems: [{ id: 'itm_x', qty: 2 }, { id: 'itm_y', qty: 1, inst: { q: 2 } }] }, 't', 'k1', { now: T0 });
+    const r = applyIdleDelta(sqlite, id, { gold: 100, mats: { kt_thanh_mach: 5 }, shards: { dp_weapon_r0: 3 } }, 't', 'k1', { now: T0 });
     expect(r).toEqual({ ok: true });
     expect(gold(sqlite, id)).toBe(100);
     expect(mat(sqlite, id, 'kt_thanh_mach')).toBe(5);
     expect(auditLedger(sqlite).problems).toEqual([]);
-    expect((sqlite.prepare('SELECT COUNT(*) n FROM items WHERE char_id = ?').get(id) as { n: number }).n).toBe(2);
   });
   it('cùng khóa idem lần hai bị từ chối, không đổi gì', () => {
     const { sqlite, mk } = fresh();
@@ -114,17 +113,6 @@ describe('applyIdleDelta (transaction + idem + ledger)', () => {
     expect(sqlite.prepare("SELECT 1 FROM ledger WHERE idem = 'k2'").get()).toBeUndefined();
     expect(applyIdleDelta(sqlite, id, { gold: -51 }, 't', null)).toMatchObject({ reason: 'neg_gold' });
     expect(applyIdleDelta(sqlite, id, { shards: { a: -1 } }, 't', null)).toMatchObject({ reason: 'neg_shard' });
-  });
-  it('lấy vật phẩm: ô khóa/thiếu số lượng bị từ chối; lấy đủ thì ledger âm', () => {
-    const { sqlite, mk } = fresh();
-    const id = mk('a');
-    applyIdleDelta(sqlite, id, { addItems: [{ id: 'itm_x', qty: 3 }] }, 't', null, { now: T0 });
-    expect(applyIdleDelta(sqlite, id, { takeItems: [{ slot: 0, qty: 4 }] }, 't', null)).toMatchObject({ reason: 'no_item' });
-    sqlite.prepare('UPDATE items SET locked = 1 WHERE char_id = ?').run(id);
-    expect(applyIdleDelta(sqlite, id, { takeItems: [{ slot: 0, qty: 1 }] }, 't', null)).toMatchObject({ reason: 'no_item' });
-    sqlite.prepare('UPDATE items SET locked = 0 WHERE char_id = ?').run(id);
-    expect(applyIdleDelta(sqlite, id, { takeItems: [{ slot: 0, qty: 3 }] }, 't', null, { now: T0 })).toEqual({ ok: true });
-    expect(auditLedger(sqlite).problems).toEqual([]);
   });
   it('chỉ nhận cột trong danh sách trắng', () => {
     const { sqlite, mk } = fresh();
@@ -276,11 +264,10 @@ describe('reset Q1', () => {
   function seed() {
     const { sqlite, mk } = fresh();
     const id = mk('Lão Hữu', 20);
-    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', root = 'kim', equip = ?, meta = '{\"x\":1}', room = 'test_arena', x = 5 WHERE id = ?").run(JSON.stringify({ weapon: { id: 'itm_kiem', n: 1 } }), id);
-    // Dữ liệu "cũ" có ledger khớp: tiền, túi, trang bị.
-    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, ts) VALUES (?, 'gold', '', 500, 'old', 1), (?, 'item', 'itm_a', 4, 'old', 1), (?, 'item', 'itm_kiem', 1, 'old', 1)").run(id, id, id);
+    sqlite.prepare("UPDATE characters SET appearance = '{\"g\":\"m\"}', root = 'kim', meta = '{\"x\":1}', room = 'test_arena', x = 5 WHERE id = ?").run(id);
+    // Dữ liệu "cũ" có ledger khớp: tiền.
+    sqlite.prepare("INSERT INTO ledger (char_id, kind, ref, delta, reason, ts) VALUES (?, 'gold', '', 500, 'old', 1)").run(id);
     sqlite.prepare('UPDATE characters SET gold = 500 WHERE id = ?').run(id);
-    sqlite.prepare("INSERT INTO items (char_id, slot, item_id, qty) VALUES (?, 3, 'itm_a', 4)").run(id);
     applyIdleDelta(sqlite, id, { mats: { kt_thanh_mach: 9 } }, 'pre', null, { now: 1 });
     return { sqlite, id };
   }
@@ -296,7 +283,7 @@ describe('reset Q1', () => {
   it('chạy thử hoàn tác hoàn toàn', () => {
     const { sqlite, id } = seed();
     const sum = resetIdleProgress(sqlite, { dryRun: true, now: T0 });
-    expect(sum).toMatchObject({ dryRun: true, characters: 1, goldRemoved: 500, itemsRemoved: 5 });
+    expect(sum).toMatchObject({ dryRun: true, characters: 1, goldRemoved: 500 });
     expect(gold(sqlite, id)).toBe(500);
     expect((sqlite.prepare('SELECT level FROM characters WHERE id = ?').get(id) as { level: number }).level).toBe(20);
     expect(sqlite.prepare('SELECT 1 FROM idle_meta').get()).toBeUndefined();
@@ -306,9 +293,8 @@ describe('reset Q1', () => {
     const sum = resetIdleProgress(sqlite, { now: T0 });
     const pack = oldFriendPack(20);
     expect(sum.goldGranted).toBe(pack.gold);
-    const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, root, equip, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;
-    expect(c).toMatchObject({ name: 'Lão Hữu', level: 1, xp: 0, gold: pack.gold, appearance: '{"g":"m"}', root: 'kim', equip: '{}', meta: '{}', room: '', x: 0, last_settle_ts: T0 });
-    expect((sqlite.prepare('SELECT COUNT(*) n FROM items WHERE char_id = ?').get(id) as { n: number }).n).toBe(0);
+    const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, root, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;
+    expect(c).toMatchObject({ name: 'Lão Hữu', level: 1, xp: 0, gold: pack.gold, appearance: '{"g":"m"}', root: 'kim', meta: '{}', room: '', x: 0, last_settle_ts: T0 });
     const oreId = Object.keys(pack.mats)[0] as string;
     expect(mat(sqlite, id, oreId)).toBe(pack.mats[oreId]);
     expect(mat(sqlite, id, 'kt_thanh_mach')).toBe(oreId === 'kt_thanh_mach' ? pack.mats[oreId] : 0);

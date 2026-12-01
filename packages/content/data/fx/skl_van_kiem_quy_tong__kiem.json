@@ -1,5 +1,8 @@
 {
   "skill": "skl_van_kiem_quy_tong__kiem",
+  "replaces": [
+    "vankiem"
+  ],
   "events": [
     {
       "t": 0,

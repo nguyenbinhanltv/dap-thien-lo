@@ -204,7 +204,7 @@ GIỮ NGUYÊN SPRITE (không có `__sh`): `skl_am_phong` (vùng nổ shader che 
 
 ## Bản VFX "AAA" (MẶC ĐỊNH từ 01/12/2026, người dùng duyệt; `?fxq=0` lùi một vòng)
 
-- `skillFx`/`hitFx` chọn timeline theo thứ tự: `<id>__aaa` (mặc định; tắt bằng `?fxq=0`; cờ ở `FLAGS.fxAaa`) → `<id>` (bản chính, shader-first).
+- `skillFx`/`hitFx` chọn timeline theo thứ tự: `<id>__aaa` (mặc định; tắt bằng `?fxq=0`; cờ ở `FLAGS.fxAaa`) → `<id>` (bản chính, shader-first). Chiêu Kiếm tu đi đường riêng `<id>__kiem` (xem `vfx-animation.md`), không có bản chính/`__aaa`; `aaa-pilot.mjs` bỏ qua chúng.
 - Sinh bằng `node tools/vfx-forge/aaa-pilot.mjs` (không sửa tay file `__aaa.json`): không tham số = 7 timeline thí điểm của 01/12; `--all` = mọi chiêu Pháp Lệnh của game idle (đọc `idle/tactics.json`); `--path kiem_tu,loi_tu` = theo hướng tu; hoặc liệt kê id. Sau khi sinh timeline mới phải thêm import + mục vào `packages/content/src/fxRegistry.ts`.
 - Công thức: thêm lớp lên bản đang dùng theo nhịp tụ lực neo tay → khựng 80 ms + khung va chạm → hình khối của họ → dư âm mực trên đất. Mỗi hướng tu một HỌ hình (`FAMILY`): kiếm (lưỡi, mảnh kiếm), lôi (cột sét), đao (hai nhát chém dày, đá văng, khe nứt), thể/cổ thần (sóng xung, trụ đá), hồn (cánh lưỡi tối, bụi mực), cổ (cánh nhỏ, tia), đan (sen nở, viên đan), cấm chế (vòng trận, khe nứt, ấn).
 - Chiêu có sự kiện `at: 'target'` ở bản gốc là chiêu đánh vào mục tiêu; không có thì là chiêu quanh mình (hình nở trên đất quanh người ra chiêu, không thêm khựng/khung va chạm).

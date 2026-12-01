@@ -3,23 +3,15 @@
 //   kind='gold'  ref=''         Linh Thạch (cột `characters.gold`)
 //   kind='mat'   ref=<mat_id>   Khoáng Thạch / Linh Trần / Đạo Bài (bảng `materials`)
 //   kind='shard' ref=<bp_id>    mảnh Đồ Phổ (bảng `blueprints.shards`)
-//   kind='item'  ref=<item_id>  vật phẩm/trang bị trong túi (bảng `items`, dùng chung với hệ cũ)
+//   kind='item'  (đã bỏ ở v13: túi đồ MMORPG; ledger chỉ còn lịch sử, ròng = 0) — trang bị idle nằm trong `characters.idle_state`, không qua ledger.
 //   kind='xp'    ref=''         Tu Vi (chỉ để truy vết, không đối soát)
-// `pnpm ledger:check` đối soát gold, mat, shard, item với số dư hiện có.
+// `pnpm ledger:check` đối soát gold, mat, shard với số dư hiện có (và ledger `item` cũ ròng = 0).
 import type Database from 'better-sqlite3';
-import { INV_SIZE, MAX_LEVEL } from '@dtl/shared';
+import { MAX_LEVEL } from '@dtl/shared';
 
 /** Cột `characters` mà `IdleDelta.set` được phép đặt (danh sách trắng, tên cột = tên SQL). */
 const SETTABLE = ['level', 'xp', 'farm_stage', 'last_settle_ts', 'offline_cap_h', 'forge_slots', 'enhance_pity', 'path', 'method', 'kinh_mach', 'tactics', 'idle_state'] as const;
 export type SettableCol = (typeof SETTABLE)[number];
-
-export interface IdleItemAdd {
-  id: string;
-  qty: number;
-  /** JSON `ItemInst` (trang bị đã roll). Có `inst` thì không gộp chồng. */
-  inst?: unknown;
-  plus?: number;
-}
 
 export interface IdleDelta {
   /** Δ Linh Thạch (âm = tiêu). Số dư không được âm. */
@@ -28,10 +20,6 @@ export interface IdleDelta {
   mats?: Record<string, number>;
   /** Δ mảnh Đồ Phổ theo bp id. */
   shards?: Record<string, number>;
-  /** Vật phẩm nhận vào túi. */
-  addItems?: IdleItemAdd[];
-  /** Vật phẩm lấy khỏi túi theo ô (phân giải, dùng làm nguyên liệu). */
-  takeItems?: { slot: number; qty: number }[];
   /** Δ Tu Vi chỉ để ghi ledger `xp` (giá trị thật đặt qua `set.xp`/`set.level`). */
   xpLog?: number;
   /** Đặt tuyệt đối vài cột của nhân vật (xem `SETTABLE`). */
@@ -57,7 +45,7 @@ export interface ApplyOpts {
   nested?: boolean;
 }
 
-export type IdleFail = 'dup' | 'no_char' | 'neg_gold' | 'neg_mat' | 'neg_shard' | 'no_item' | 'bag_full' | 'stale' | 'bad_set' | 'db';
+export type IdleFail = 'dup' | 'no_char' | 'neg_gold' | 'neg_mat' | 'neg_shard' | 'stale' | 'bad_set' | 'db';
 export type IdleResult = { ok: true } | { ok: false; reason: IdleFail; detail?: string };
 
 class Abort extends Error {
@@ -155,34 +143,6 @@ export function applyIdleDelta(sqlite: Database.Database, charId: number, d: Idl
         .prepare('INSERT INTO blueprints (char_id, bp_id, shards, level) VALUES (?, ?, 0, ?) ON CONFLICT (char_id, bp_id) DO UPDATE SET level = excluded.level')
         .run(charId, id, lv);
     }
-
-    // Vật phẩm lấy ra (theo ô) trước, nhận vào sau: phân giải xong có chỗ trống cho đồ mới trong cùng giao dịch.
-    const itemDelta = new Map<string, number>();
-    for (const t of d.takeItems ?? []) {
-      checkInt(t.qty, 'take qty');
-      if (t.qty <= 0) throw new Abort('no_item', `ô ${t.slot}`);
-      const row = sqlite.prepare('SELECT item_id, qty, locked FROM items WHERE char_id = ? AND slot = ?').get(charId, t.slot) as { item_id: string; qty: number; locked: number } | undefined;
-      if (!row || row.qty < t.qty || row.locked) throw new Abort('no_item', `ô ${t.slot}`);
-      if (row.qty === t.qty) sqlite.prepare('DELETE FROM items WHERE char_id = ? AND slot = ?').run(charId, t.slot);
-      else sqlite.prepare('UPDATE items SET qty = qty - ? WHERE char_id = ? AND slot = ?').run(t.qty, charId, t.slot);
-      itemDelta.set(row.item_id, (itemDelta.get(row.item_id) ?? 0) - t.qty);
-    }
-    for (const a of d.addItems ?? []) {
-      checkInt(a.qty, 'add qty');
-      if (a.qty <= 0) throw new Abort('no_item', a.id);
-      const inst = a.inst === undefined ? null : JSON.stringify(a.inst);
-      const stack = inst === null && !a.plus ? (sqlite.prepare('SELECT slot FROM items WHERE char_id = ? AND item_id = ? AND inst IS NULL AND plus = 0 AND locked = 0 ORDER BY slot LIMIT 1').get(charId, a.id) as { slot: number } | undefined) : undefined;
-      if (stack) sqlite.prepare('UPDATE items SET qty = qty + ? WHERE char_id = ? AND slot = ?').run(a.qty, charId, stack.slot);
-      else {
-        const used = new Set((sqlite.prepare('SELECT slot FROM items WHERE char_id = ?').all(charId) as { slot: number }[]).map((r) => r.slot));
-        let slot = 0;
-        while (slot < INV_SIZE && used.has(slot)) slot++;
-        if (slot >= INV_SIZE) throw new Abort('bag_full', a.id);
-        sqlite.prepare('INSERT INTO items (char_id, slot, item_id, qty, plus, inst, locked) VALUES (?, ?, ?, ?, ?, ?, 0)').run(charId, slot, a.id, a.qty, a.plus ?? 0, inst);
-      }
-      itemDelta.set(a.id, (itemDelta.get(a.id) ?? 0) + a.qty);
-    }
-    for (const [id, delta] of itemDelta) if (delta) rows.push({ kind: 'item', ref: id, delta });
 
     if (d.xpLog) rows.push({ kind: 'xp', ref: '', delta: Math.round(d.xpLog) });
 

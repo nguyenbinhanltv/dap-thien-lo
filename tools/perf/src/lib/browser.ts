@@ -31,8 +31,6 @@ export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: s
   // Từ 29/11 game mặc định style thuymac; công cụ đo không được dựa vào mặc định: không đặt `style` thì dùng `goc` (hình gốc, như baseline cũ).
   const extraRaw = (o.extra ?? '').replace(/^[&?]+/, '');
   if (!('style' in query) && !/(^|&)style=/.test(extraRaw)) q.set('style', 'goc');
-  // Từ 30/11 cả dev mặc định vào game idle; công cụ đo Sandbox/game cũ không được dựa vào mặc định: không đặt `game` thì dùng `old`.
-  if (!('game' in query) && !/(^|&)game=/.test(extraRaw)) q.set('game', 'sandbox');
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== false) q.set(k, v === true ? '1' : String(v));
   if (o.renderer === 'webgl2') q.set('renderer', 'webgl2');
   const extra = extraRaw;

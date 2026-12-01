@@ -79,5 +79,5 @@ Dev build only, no Sandbox server needed (it replays a deterministic idle battle
 
 ## URL flags and logs
 
-- Every client URL parameter is declared in `apps/client/src/base/flags.ts` (`FLAG_DOCS` lists flag, scope, meaning); test-only parameters: `docs/handbook/commands.md`. Removed flags (`?trees ?outfit ?p2e ?e4 ?swords ?ground ?beacons ?props ?preview=2d ?k6 ?fxtl ?monfx ?ngj`) do nothing; `?cine=0` stays for measuring tools.
+- Every client URL parameter is declared in `apps/client/src/base/flags.ts` (`FLAG_DOCS` lists flag, scope, meaning); test-only parameters: `docs/handbook/commands.md`. Removed flags (`?trees ?outfit ?p2e ?e4 ?swords ?ground ?beacons ?props ?preview=2d ?k6 ?fxtl ?monfx ?ngj ?kiemfx`) do nothing; `?cine=0` stays for measuring tools.
 - Server logs go through `apps/server/src/log.ts`: set `LOG_LEVEL=debug|info|warn|error|silent` (also in `apps/server/.env.local`) to filter.
