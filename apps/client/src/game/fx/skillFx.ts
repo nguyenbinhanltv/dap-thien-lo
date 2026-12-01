@@ -225,6 +225,11 @@ export class SkillFx {
     );
   }
 
+  /** Chiêu `skillId` có timeline `__kiem` đang được dùng (cờ `?kiemfx` bật): đường lướt dùng để bỏ timeline lướt cũ. */
+  hasKiem(skillId: string): boolean {
+    return FLAGS.kiemfx && FX_TIMELINE.has(`${skillId}__kiem`);
+  }
+
   /**
    * Chiêu LƯỚT của bộ VFX Kiếm tu (`kind: dash`: Kiếm Ảnh Bộ, Nghịch Kiếm Chuyển Phong): chúng đi đường `S.FX`, không qua `handle` (windup bị `wantsPhaseFx` loại), nên
    * `fxMsgs` gọi hàm này khi nhận S.FX lướt. Trả true nếu đã phát timeline `<id>__kiem`.

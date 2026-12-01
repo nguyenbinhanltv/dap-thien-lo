@@ -172,7 +172,11 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   }
   // Timeline theo S.FX cho cảnh lớn (đột phá, độ kiếp, thuấn di, nguyên anh): chạy trước cả đường nguyên anh/thuấn di cũ (không thay, chỉ thêm lớp hình).
   const tlPre = pSrc && !held ? fxTriggered(m.t, eng.methodOfPlayer(src), m.v ?? m.tb) : undefined;
-  if (tlPre && typeof pSrc?.model.performClock === 'function') eng.skillFx?.startFromFx(src, tlPre);
+  // Chiêu lướt có timeline `__kiem` (bộ VFX Kiếm tu): bản đó THAY timeline lướt cũ (không phát chồng hai bộ hình/âm/rung/khựng)
+  const kiemDash = pSrc && !held ? eng.skillPoses.dashOf(m.t) : undefined;
+  const kiemDashId = kiemDash ? (dashSkillIdOf(m.t, m.s, eng.methodOfPlayer(src)) ?? kiemDash.id) : undefined;
+  const kiemOwns = !!kiemDashId && !!eng.skillFx?.hasKiem(kiemDashId);
+  if (tlPre && !kiemOwns && typeof pSrc?.model.performClock === 'function') eng.skillFx?.startFromFx(src, tlPre);
   if (onSoulFx(eng, m, src)) return;
   if (!held) {
     // Động tác chiêu; đòn của mình đang vào thế thì giữ hiệu ứng + tiếng tới đúng lúc ra đòn.
@@ -180,7 +184,7 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     const dashSkill = pSrc ? eng.skillPoses.dashOf(m.t) : undefined;
     if (pSrc && dashSkill) {
       // Bộ VFX Kiếm tu: lướt đi đường S.FX nên phát timeline `<id>__kiem` ở đây (xem `SkillFx.startKiem`)
-      eng.skillFx?.startKiem(src, dashSkillIdOf(m.t, m.s, eng.methodOfPlayer(src)) ?? dashSkill.id);
+      if (kiemDashId) eng.skillFx?.startKiem(src, kiemDashId);
       const from = e.posAgo(src, DASH_LOOKBACK);
       // Lướt có sát thương (Thiết Bích Xung, Nghịch Kiếm Chuyển Phong…) vung đao khi lao (C3e); lướt thuần vẫn lăn.
       if (from) pSrc.model.dashFrom?.(from.x, from.z, m.d ?? 0.3, (dashSkill.power ?? 0) > 0);

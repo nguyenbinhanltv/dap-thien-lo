@@ -80,6 +80,16 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       expect(calls.every((c) => c.sid === 'me')).toBe(true);
     });
   }
+  it('hasKiem: true cho hai chiêu lướt khi bật cờ (đường S.FX bỏ timeline lướt cũ), false khi tắt/không có', () => {
+    const fx = new SkillFx(vfx, env as never);
+    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
+    expect(fx.hasKiem('skl_kiem_anh_bo')).toBe(true);
+    expect(fx.hasKiem('skl_nghich_kiem_chuyen_phong')).toBe(true);
+    expect(fx.hasKiem('skl_khong_co')).toBe(false);
+    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = false;
+    expect(fx.hasKiem('skl_kiem_anh_bo')).toBe(false);
+    (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
+  });
   it('startKiem tắt khi ?kiemfx=0 hoặc chiêu không có timeline __kiem', () => {
     const fx = new SkillFx(vfx, env as never);
     expect(fx.startKiem('me', 'skl_khong_co')).toBe(false);
