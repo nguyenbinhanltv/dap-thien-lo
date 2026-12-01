@@ -1,4 +1,4 @@
-// pnpm bench:load (M6-1): đo thứ tự tải "khung hình đầu trước" ở mạng 20 Mbps, bằng Playwright + Chrome headless.
+// pnpm bench:load: đo tải lần đầu và nhịp khung của game idle ở mạng 20 Mbps, bằng Playwright + Chrome headless (viết lại cho idle 02/12).
 //
 // Đo trên bản build thật (không phải Vite dev với hàng trăm module lẻ):
 //   1. `vite build` client vào thư mục tạm, với VITE_SERVER_URL trỏ tới server game ở PORT.
@@ -6,17 +6,17 @@
 //   3. Tự phục vụ bản build ở CLIENT_PORT có gzip (giống CDN; server game không nén).
 //   4. Mỗi lượt một context mới (cache lạnh), CDP `Network.emulateNetworkConditions` 20 Mbps xuống, 5 Mbps lên,
 //      độ trễ 20 ms. Luôn tắt tiếng: `?mute=1` + `--mute-audio`.
-// Hai kịch bản:
-//   - `login`: mở trang như người mới (chưa đăng nhập): FCP (tiêu đề trong HTML), JS tới, form đăng nhập, cảnh nền 3D.
-//   - `game`: `?auto=<tên>`: JS tới → khung game đầu → vào game (màn tiêu đề mờ hết) → GLB về theo thứ tự nào;
-//     rồi "lần đầu chiến đấu": gọi 3 sói, ra lần lượt 6 chiêu; ghi mọi khung dài > 50 ms (khựng biên dịch
-//     shader/pipeline, parse GLB, tải texture) và thời điểm khựng cuối cùng.
-// Mốc thời gian tính từ lúc điều hướng (performance.timeOrigin). Mục tiêu M6-1: khung game đầu < 2 s sau khi JS tới.
+// Hai kịch bản (`--scenarios`):
+//   - `login`: mở trang như người mới (chưa đăng nhập): FCP, JS tới, form đăng nhập.
+//   - `game`: `?auto=<tên>&<cảnh idle>` (cảnh của `--scene`, mặc định thiluyen; xem lib/idleScenes.ts; bản build không có `__idle` nên "sân khấu sẵn sàng" = khung đầu + trận chạy
+//     nhận qua HUD) → ghi: JS tới, khung game đầu, sân khấu idle sẵn sàng, MB tải tới lúc đó (tách GLB/KTX2/JS/khác) và tổng sau `--play` giây,
+//     rồi `--play` giây chơi: ghi khung dài > 50 ms (khựng biên dịch shader/parse GLB), CPU `Game.frame()` p95, draw call và tam giác lớn nhất.
+// Mốc thời gian tính từ lúc điều hướng (performance.timeOrigin). Ngưỡng CHẶN (mã thoát 1): khung đầu − JS tới ≥ 2 s (M6-1), MB tải tới sân khấu > `--max-mb` (30,
+// CLAUDE.md "tải lần đầu"), CPU p95 > 8 ms, draw call > 300, tam giác > 2 triệu, có lỗi console.
 // Kết quả: bảng ra stdout, JSON ở bench/results/load-<ngày>.json, so với lần đo trước.
 //
-// Cờ: --runs N (mặc định 2, báo trung vị)   --mbps 20   --latency 20   --scenarios login,game
-//     --ts3d (login: bật cảnh nền 3D `?ts=3d` và đo `backdropLit`; mặc định là nền sơn thủy, chờ form đăng nhập)
-//     --no-build (dùng lại bản build tạm lần trước)   --renderer webgpu|webgl2   --headed   --channel chrome|msedge|chromium
+// Cờ: --runs N (mặc định 2, báo trung vị)   --mbps 20   --latency 20   --scenarios login,game   --scene thiluyen|aichu|thap|pvp|server   --play 12   --settle 8
+//     --max-mb 30   --no-build (dùng lại bản build tạm lần trước)   --renderer webgpu|webgl2   --headed   --channel chrome|msedge|chromium
 // Biến môi trường: PORT, CLIENT_PORT (mặc định 2655/5155), BENCH_CHANNEL.
 
 import fs from 'node:fs';
@@ -25,8 +25,9 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import { createDevServer, listeningPids, ROOT, sleep } from './lib/devserver';
 import { buildClient, serveDist } from './lib/dist';
-import { args, env, flag, opt, ports } from './lib/env';
-import { launchChrome, styleGoc } from './lib/browser';
+import { args, env, opt, ports } from './lib/env';
+import { launchChrome } from './lib/browser';
+import { sceneById } from './lib/idleScenes';
 import { at } from '@dtl/shared';
 
 const OUT_DIR = path.join(ROOT, 'bench/results');
@@ -36,7 +37,10 @@ const MBPS = Number(opt('--mbps', '20'));
 const LATENCY = Number(opt('--latency', '20'));
 const SCENARIOS = opt('--scenarios', 'login,game').split(',').filter(Boolean);
 const RENDERER = opt('--renderer', 'webgpu');
-const TS3D = flag('--ts3d');
+const SCENE = sceneById(opt('--scene', 'thiluyen'));
+const PLAY_S = Math.max(2, Number(opt('--play', '12')));
+const MAX_MB = Number(opt('--max-mb', '30'));
+const SETTLE_S = Math.max(0, Number(opt('--settle', '8')));
 const CHANNEL = opt('--channel', env('BENCH_CHANNEL', 'chrome'));
 const HEADED = args.includes('--headed');
 const NO_BUILD = args.includes('--no-build');
@@ -46,6 +50,8 @@ const DIST = path.join(os.tmpdir(), `dtl-load-dist-${PORT}`);
 const LONG_MS = 50;
 /** Mục tiêu M6-1. */
 const TARGET_FIRST_FRAME_MS = 2000;
+/** Ngân sách desktop (CLAUDE.md): CPU `Game.frame()` p95, draw call, tam giác. */
+const BUDGET = { cpuP95Ms: 8, draw: 300, tris: 2_000_000 } as const;
 
 // ---------- đo trong trang ----------
 
@@ -57,6 +63,11 @@ declare global {
       long: [number, number][];
       /** [thời điểm, ms] các lần `Game.frame()` chạy > LONG_MS (khựng nằm trong code game). */
       longFrameFn: [number, number, Record<string, number>][];
+      /** Đang ghi nhịp khung (CPU `Game.frame()`, draw call, tam giác) cho giai đoạn chơi. */
+      rec: boolean;
+      cpu: number[];
+      draw: number;
+      tris: number;
     };
   }
 }
@@ -64,7 +75,7 @@ declare global {
 /** Chạy trước mọi script của trang: theo dõi mốc bằng vòng requestAnimationFrame riêng. */
 function initScript(longMs: number): void {
   const w = window;
-  const L: Window['__load'] = { marks: {}, long: [], longFrameFn: [] };
+  const L: Window['__load'] = { marks: {}, long: [], longFrameFn: [], rec: false, cpu: [], draw: 0, tris: 0 };
   w.__load = L;
   const mark = (k: string) => {
     if (L.marks[k] === undefined) L.marks[k] = Math.round(performance.now());
@@ -94,14 +105,13 @@ function initScript(longMs: number): void {
     prev = now;
     if (document.getElementById('stage')) mark('jsRun');
     if (document.querySelector('.login-form')) mark('loginForm');
-    const boot = document.getElementById('boot');
-    if (boot?.classList.contains('lit')) mark('backdropLit');
-    if (boot?.classList.contains('gone')) mark('titleGone');
     const g = w.__game;
     if (g) {
       mark('gameCreated');
       if (g.frames > 0) mark('gameFirstFrame');
       if (g.started) mark('worldReady');
+      // Sân khấu idle sẵn sàng: đã có khung và trận đang phát (bản build không có `__idle`: dùng bộ đếm khung + HUD idle dựng xong).
+      if (g.frames > 30 && document.querySelector('[data-testid]')) mark('stageReady');
       if (wrapped !== g && typeof g.frame === 'function') {
         wrapped = g;
         const orig = g.frame.bind(g);
@@ -115,6 +125,14 @@ function initScript(longMs: number): void {
           const t0 = performance.now();
           orig();
           const d = performance.now() - t0;
+          if (L.rec) {
+            L.cpu.push(d);
+            const ri = g.renderer?.info?.render;
+            if (ri) {
+              L.draw = Math.max(L.draw, ri.drawCalls ?? ri.calls ?? 0);
+              L.tris = Math.max(L.tris, ri.triangles ?? 0);
+            }
+          }
           if (d > longMs) {
             const p: Record<string, number> = {};
             for (const [k, v] of Object.entries(parts)) if (v >= 1) p[k] = Math.round(v);
@@ -142,7 +160,6 @@ interface LoginRun {
   js: number;
   jsRun: number;
   loginForm: number;
-  backdropLit: number;
   longFrames: number;
 }
 
@@ -154,10 +171,19 @@ interface GameRun {
   /** khung game đầu − JS tới (mục tiêu < 2000). */
   firstFrameAfterJs: number;
   worldReady: number;
-  titleGone: number;
+  /** Sân khấu idle sẵn sàng (khung > 30 và HUD đã dựng), ms từ lúc điều hướng. */
+  stageReady: number;
+  /** MB (nén) đã tải tới lúc sân khấu sẵn sàng và tổng sau giai đoạn chơi; `byType` là KB theo loại ở tổng. */
+  mbToStage: number;
+  mbTotal: number;
+  byType: Record<string, number>;
+  /** CPU `Game.frame()` p95 (ms) và draw call/tam giác lớn nhất trong giai đoạn chơi. */
+  cpuP95: number;
+  drawMax: number;
+  trisMax: number;
   glbDone: number;
   glb: Resource[];
-  /** Khựng trong lúc tải (trước khi màn tiêu đề mờ hết): bị màn tải che. */
+  /** Khựng trong lúc tải (trước khi sân khấu sẵn sàng): bị màn tải che. */
   loadingStalls: { count: number; maxMs: number; list: [number, number][] };
   /** `Game.loadStats` (ms từ lúc `Game.start`), cộng mốc `gameStart` tính từ lúc điều hướng. */
   loadStats: Record<string, number>;
@@ -227,14 +253,8 @@ const rendererQ = RENDERER === 'webgl2' ? '&renderer=webgl2' : '';
 async function runLogin(browser: Browser): Promise<LoginRun> {
   const { ctx, page } = await newPage(browser);
   try {
-    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=sandbox${rendererQ}${TS3D ? '&ts=3d' : ''}&style=goc`, { waitUntil: 'load', timeout: 120_000 });
-    // Cảnh nền 3D màn tiêu đề (`TitleBackdrop`, mốc `backdropLit`) chỉ dựng khi `?ts=3d`; mặc định là nền sơn thủy tĩnh, nên chờ form đăng nhập
-    // (trước đây chờ `backdropLit` vô điều kiện: bản đo hỏng, timeout 60 s). `--ts3d` đo cả cảnh nền 3D.
-    await page.waitForFunction(
-      (want3d) => window.__load.marks.loginForm !== undefined && (!want3d || window.__load.marks.backdropLit !== undefined),
-      TS3D,
-      { timeout: 60_000, polling: 100 },
-    );
+    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1${rendererQ}&style=thuymac`, { waitUntil: 'load', timeout: 120_000 });
+    await page.waitForFunction(() => window.__load.marks.loginForm !== undefined, undefined, { timeout: 60_000, polling: 100 });
     await sleep(500);
     const t = await readTiming(page);
     return {
@@ -243,7 +263,6 @@ async function runLogin(browser: Browser): Promise<LoginRun> {
       js: t.js,
       jsRun: t.L.marks.jsRun ?? Number.NaN,
       loginForm: t.L.marks.loginForm ?? Number.NaN,
-      backdropLit: t.L.marks.backdropLit ?? Number.NaN,
       longFrames: t.L.long.length,
     };
   } finally {
@@ -254,51 +273,39 @@ async function runLogin(browser: Browser): Promise<LoginRun> {
 async function runGame(browser: Browser, i: number): Promise<GameRun> {
   const { ctx, page, errors } = await newPage(browser);
   const name = `Load_${Date.now().toString(36).slice(-5)}${i}`;
-  const gm = (cmd: string) => page.evaluate((m) => window.__game!.send('chat', { m }), '/gm ' + cmd);
   try {
-    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&game=sandbox&cine=0&auto=${name}${rendererQ}${env('LOAD_QUERY')}${styleGoc(env('LOAD_QUERY'))}`, {
+    await page.goto(`http://localhost:${CLIENT_PORT}/?mute=1&cine=0&auto=${name}&style=thuymac${SCENE.query ? '&' + SCENE.query : ''}${rendererQ}${env('LOAD_QUERY')}`, {
       waitUntil: 'load',
       timeout: 120_000,
     });
-    await page.waitForFunction(() => window.__load.marks.titleGone !== undefined, undefined, { timeout: 120_000, polling: 100 });
+    await page.waitForFunction(() => window.__load.marks.stageReady !== undefined, undefined, { timeout: 120_000, polling: 100 });
     const backend = await page.evaluate(() => (window.__game!.renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2'));
-    // Chờ mọi GLB đang nạp xong (tối đa 30 s) để biết thời điểm và thứ tự về.
-    const glbDeadline = Date.now() + 30_000;
-    let last = -1;
-    while (Date.now() < glbDeadline) {
-      const n = await page.evaluate(
-        () =>
-          (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(
-            (r) => r.name.endsWith('.glb') && r.responseEnd > 0,
-          ).length,
-      );
-      if (n === last && n > 0) break;
-      last = n;
-      await sleep(1500);
-    }
-    // Lần đầu chiến đấu: 3 sói (2 loài có xương) quanh mình, rồi 6 chiêu lần lượt.
+    const bytesNow = () =>
+      page.evaluate(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).reduce((a, r) => a + (r.encodedBodySize || r.transferSize || 0), 0));
+    const toStageBytes = await bytesNow();
     const loadStats = await page.evaluate(() => ({ ...window.__game!.loadStats }));
-    await gm('level 15');
-    await gm('heal');
-    await gm('spawn mon_soi_xam 2');
-    await gm('spawn mon_yeu_lang 1');
-    await sleep(1500);
-    for (let s = 0; s < 6; s++) {
-      await page.evaluate((slot) => {
-        const g = window.__game!;
-        const id = g.ents.nextTarget('', g.renderPos.x, g.renderPos.z);
-        if (id) g.setTarget(id, 'mon');
-        g.useSkill(slot);
-      }, s);
-      await sleep(1300);
-    }
-    await gm('heal');
-    await sleep(2000);
+    // Chờ ổn định (GLB/texture về muộn, biên dịch shader lượt đầu) rồi mới ghi nhịp khung: số đo là trạng thái chơi ổn định; khựng lúc đó vẫn nằm ở `playStalls`.
+    await sleep(SETTLE_S * 1000);
+    // Giai đoạn chơi: ghi nhịp khung của sân khấu idle thật (trận chạy, HUD, VFX); GLB/texture về muộn cũng tính vào tổng MB.
+    await page.evaluate(() => {
+      const L = window.__load;
+      L.rec = true;
+    });
+    await sleep(PLAY_S * 1000);
+    await page.evaluate(() => {
+      window.__load.rec = false;
+    });
     const t = await readTiming(page);
     const m = t.L.marks;
     const glb = t.res.filter((r) => r.name.endsWith('.glb')).sort((a, b) => a.end - b.end);
-    const before = t.L.long.filter(([s]) => s < (m.titleGone ?? Number.NaN));
-    const after = t.L.long.filter(([s]) => s >= (m.titleGone ?? Number.NaN));
+    const before = t.L.long.filter(([s]) => s < (m.stageReady ?? Number.NaN));
+    const after = t.L.long.filter(([s]) => s >= (m.stageReady ?? Number.NaN));
+    const cpu = [...t.L.cpu].sort((a, b) => a - b);
+    const byType: Record<string, number> = {};
+    for (const r of t.res) {
+      const ext = /\.(glb|ktx2|js|css|json|woff2?|webm|m4a|png|jpg|webp)(\?|$)/.exec(r.name)?.[1] ?? r.type;
+      byType[ext] = (byType[ext] ?? 0) + r.kb;
+    }
     const lastLong = t.L.long[t.L.long.length - 1];
     return {
       fcp: t.fcp,
@@ -307,7 +314,13 @@ async function runGame(browser: Browser, i: number): Promise<GameRun> {
       gameFirstFrame: m.gameFirstFrame ?? Number.NaN,
       firstFrameAfterJs: (m.gameFirstFrame ?? Number.NaN) - t.js,
       worldReady: m.worldReady ?? Number.NaN,
-      titleGone: m.titleGone ?? Number.NaN,
+      stageReady: m.stageReady ?? Number.NaN,
+      mbToStage: Number((toStageBytes / 1048576).toFixed(2)),
+      mbTotal: Number((t.res.reduce((a, r) => a + r.kb, 0) / 1024).toFixed(2)),
+      byType,
+      cpuP95: Number((cpu[Math.min(cpu.length - 1, Math.floor(cpu.length * 0.95))] ?? 0).toFixed(2)),
+      drawMax: t.L.draw,
+      trisMax: t.L.tris,
       glbDone: glb.length ? at(glb, glb.length - 1, 'glb').end : -1,
       glb,
       loadingStalls: { count: before.length, maxMs: Math.max(0, ...before.map((l) => l[1])), list: before },
@@ -319,7 +332,7 @@ async function runGame(browser: Browser, i: number): Promise<GameRun> {
         list: after,
       },
       stallFreeAt: lastLong ? lastLong[0] + lastLong[1] : 0,
-      playFrameFn: t.L.longFrameFn.filter(([s]) => s >= (m.titleGone ?? Number.NaN)),
+      playFrameFn: t.L.longFrameFn.filter(([s]) => s >= (m.stageReady ?? Number.NaN)),
       frameFn: t.L.longFrameFn,
       backend,
       errors,
@@ -346,7 +359,7 @@ function previous(): { login?: LoginRun[]; game?: GameRun[]; file: string } | nu
   for (let i = files.length - 1; i >= 0; i--) {
     try {
       const j = JSON.parse(fs.readFileSync(path.join(OUT_DIR, at(files, i, 'files')), 'utf8'));
-      if (j.mbps === MBPS && j.renderer === RENDERER) return { ...j, file: files[i] };
+      if (j.mbps === MBPS && j.renderer === RENDERER && (j.scene ?? 'thiluyen') === SCENE.id) return { ...j, file: files[i] };
     } catch {
       /* file kết quả cũ hỏng: bỏ qua, xét file kế */
     }
@@ -371,7 +384,7 @@ async function main(): Promise<void> {
         const r = await runLogin(browser);
         login.push(r);
         console.log(
-          `[load] login #${i + 1}: FCP ${sec(r.fcp)}, JS ${sec(r.js)}, form ${sec(r.loginForm)}${TS3D ? `, cảnh nền 3D ${sec(r.backdropLit)}` : ''}`,
+          `[load] login #${i + 1}: FCP ${sec(r.fcp)}, JS ${sec(r.js)}, form ${sec(r.loginForm)}`,
         );
       }
       if (SCENARIOS.includes('game')) {
@@ -379,7 +392,8 @@ async function main(): Promise<void> {
         game.push(r);
         console.log(
           `[load] game #${i + 1} (${r.backend}): JS ${sec(r.js)}, khung đầu ${sec(r.gameFirstFrame)} (+${sec(r.firstFrameAfterJs)} sau JS), ` +
-            `vào game ${sec(r.titleGone)}, GLB xong ${sec(r.glbDone)}, khựng sau khi vào ${r.playStalls.count} (max ${r.playStalls.maxMs} ms), hết khựng ${sec(r.stallFreeAt)}`,
+            `sân khấu sẵn sàng ${sec(r.stageReady)}, tải ${r.mbToStage} MB tới đó (${r.mbTotal} MB tổng), GLB xong ${sec(r.glbDone)}, khựng sau khi vào ${r.playStalls.count} (max ${r.playStalls.maxMs} ms), ` +
+            `CPU p95 ${r.cpuP95} ms, ${r.drawMax} draw, ${r.trisMax} tam giác`,
         );
         if (r.errors.length) console.log('  lỗi console:', r.errors.slice(0, 5).join(' | '));
       }
@@ -398,7 +412,6 @@ async function main(): Promise<void> {
     rows.push(['login: FCP (tiêu đề HTML)', median(login.map((r) => r.fcp)), pm('fcp')]);
     rows.push(['login: JS ban đầu tới', median(login.map((r) => r.js)), pm('js')]);
     rows.push(['login: form đăng nhập', median(login.map((r) => r.loginForm)), pm('loginForm')]);
-    if (TS3D) rows.push(['login: cảnh nền 3D hiện', median(login.map((r) => r.backdropLit)), pm('backdropLit')]);
   }
   if (game.length) {
     const p = prev?.game;
@@ -407,22 +420,29 @@ async function main(): Promise<void> {
     add('game: JS ban đầu tới', (r) => r.js);
     add('game: khung game đầu', (r) => r.gameFirstFrame);
     add('game: khung đầu − JS tới', (r) => r.firstFrameAfterJs, TARGET_FIRST_FRAME_MS);
-    add('game: vào game (tiêu đề mờ hết)', (r) => r.titleGone);
+    add('game: sân khấu idle sẵn sàng', (r) => r.stageReady);
     add('game: GLB về hết', (r) => r.glbDone);
+    add('game: MB tải tới sân khấu', (r) => r.mbToStage, undefined);
+    add('game: MB tải tổng', (r) => r.mbTotal);
+    add('game: CPU Game.frame() p95 (ms)', (r) => r.cpuP95);
+    add('game: draw call lớn nhất', (r) => r.drawMax);
+    add('game: tam giác lớn nhất', (r) => r.trisMax);
     add('game: hết khựng (khung > 50 ms cuối)', (r) => r.stallFreeAt);
     add('game: số khựng sau khi vào', (r) => r.playStalls.count);
     add('game: khựng dài nhất sau khi vào (ms)', (r) => r.playStalls.maxMs);
     add('game: tổng ms khựng sau khi vào', (r) => r.playStalls.totalMs);
   }
-  console.log(`\nM6-1 tải ở ${MBPS} Mbps (${RUNS} lượt, trung vị${prev ? `; so với ${prev.file}` : ''}):`);
+  console.log(`\nTải + nhịp khung idle, cảnh ${SCENE.id}, ${MBPS} Mbps (${RUNS} lượt, trung vị${prev ? `; so với ${prev.file}` : ''}):`);
   for (const [label, v, pv, target] of rows) {
-    const isCount = /số|ms\)|tổng ms/.test(label);
+    const isCount = /số|ms\)|tổng ms|MB|draw|tam giác/.test(label);
     const fmt = (x: number) => (isCount ? String(x) : sec(x));
     const cmp = pv !== undefined && Number.isFinite(pv) ? `  (trước ${fmt(pv)})` : '';
     const ok = target !== undefined ? (v < target ? '  ĐẠT' : '  CHƯA ĐẠT') + ` (< ${sec(target)})` : '';
     console.log(`  ${label.padEnd(40)} ${fmt(v).padStart(9)}${cmp}${ok}`);
   }
   if (game.length) {
+    const lastRun = at(game, game.length - 1, 'game');
+    console.log(`  MB tải theo loại (KB, lượt cuối): ${Object.entries(lastRun.byType).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
     console.log('  thứ tự GLB về (lượt cuối):');
     for (const g of at(game, game.length - 1, 'game').glb)
       console.log(`    ${g.name.padEnd(44)} ${String(g.kb).padStart(6)} KB  ${sec(g.start)} → ${sec(g.end)}`);
@@ -439,11 +459,20 @@ async function main(): Promise<void> {
   if (fs.existsSync(file)) file = path.join(OUT_DIR, `load-${day}_${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.json`);
   fs.writeFileSync(
     file,
-    JSON.stringify({ date: new Date().toISOString(), mbps: MBPS, latency: LATENCY, renderer: RENDERER, runs: RUNS, login, game }, null, 2),
+    JSON.stringify({ date: new Date().toISOString(), mbps: MBPS, latency: LATENCY, renderer: RENDERER, scene: SCENE.id, runs: RUNS, login, game }, null, 2),
   );
   console.log(`\n[load] lưu ${path.relative(ROOT, file)}`);
-  const fail = game.some((r) => !(r.firstFrameAfterJs < TARGET_FIRST_FRAME_MS));
-  process.exitCode = fail ? 1 : 0;
+  const why: string[] = [];
+  for (const [k, r] of game.entries()) {
+    if (!(r.firstFrameAfterJs < TARGET_FIRST_FRAME_MS)) why.push(`lượt ${k + 1}: khung đầu − JS tới ${sec(r.firstFrameAfterJs)} ≥ ${sec(TARGET_FIRST_FRAME_MS)}`);
+    if (r.mbToStage > MAX_MB) why.push(`lượt ${k + 1}: tải ${r.mbToStage} MB tới sân khấu > ${MAX_MB} MB`);
+    if (r.cpuP95 > BUDGET.cpuP95Ms) why.push(`lượt ${k + 1}: CPU p95 ${r.cpuP95} ms > ${BUDGET.cpuP95Ms} ms`);
+    if (r.drawMax > BUDGET.draw) why.push(`lượt ${k + 1}: ${r.drawMax} draw call > ${BUDGET.draw}`);
+    if (r.trisMax > BUDGET.tris) why.push(`lượt ${k + 1}: ${r.trisMax} tam giác > ${BUDGET.tris}`);
+    if (r.errors.length) why.push(`lượt ${k + 1}: ${r.errors.length} lỗi console`);
+  }
+  if (why.length) console.log('\nCHẶN:\n  ' + why.join('\n  '));
+  process.exitCode = why.length ? 1 : 0;
 }
 
 main().catch((e) => {

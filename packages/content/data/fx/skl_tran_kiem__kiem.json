@@ -1,5 +1,8 @@
 {
   "skill": "skl_tran_kiem__kiem",
+  "replaces": [
+    "sword"
+  ],
   "events": [
     {
       "t": 0,

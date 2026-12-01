@@ -1,5 +1,8 @@
 {
   "skill": "skl_hoanh_kiem_pha_mach__kiem",
+  "replaces": [
+    "hoanhkiem"
+  ],
   "events": [
     {
       "t": 0,

@@ -39,6 +39,12 @@ describe('cờ Sandbox v2 (luôn v2; ?room=v1 đã bỏ ở D5)', () => {
   });
 });
 
+describe('cờ đã bỏ', () => {
+  it('?kiemfx=0 không còn tác dụng (bộ VFX Kiếm tu là bộ duy nhất, PR-A1)', () => {
+    expect('kiemfx' in readFlags('?kiemfx=0')).toBe(false);
+  });
+});
+
 describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
   it('mặc định bật; ?fxq=0 lùi về bản chính; ?fxq=aaa cũ và ?fxq=high không tắt', () => {
     expect(readFlags('').fxAaa).toBe(true);

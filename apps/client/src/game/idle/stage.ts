@@ -590,7 +590,7 @@ export class IdleStage {
 
   /** Hit của chiêu Kiếm tu (người chơi gây) hoãn tới lúc kiếm chạm; cái chết của đúng mục tiêu ấy hoãn theo để không biến mất trước khi trúng. */
   private deferCue(c: Cue): boolean {
-    if (this.flushing || !FLAGS.kiemfx) return false;
+    if (this.flushing) return false;
     if (c.k === 'hit' && c.skill && this.isPlayer(c.src) && c.dst !== c.src) {
       const d = KIEM_HIT_DELAY[c.skill] ?? 0;
       if (d <= 0) return false;
@@ -678,8 +678,8 @@ export class IdleStage {
         if (this.isPlayer(c.idx)) {
           const fx = SKILL_FX.get(c.skill);
           if (fx) {
-            // `?kiemfx`: vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
-            const foes = FLAGS.kiemfx && AOE_KIEM.has(c.skill) && c.idx === this.meIdx ? this.foesOfMe() : [];
+            // vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
+            const foes = AOE_KIEM.has(c.skill) && c.idx === this.meIdx ? this.foesOfMe() : [];
             const area = foes.length ? { x: foes.reduce((a, e) => a + e.x, 0) / foes.length, z: foes.reduce((a, e) => a + e.z, 0) / foes.length, r: 10 } : null;
             this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
           }

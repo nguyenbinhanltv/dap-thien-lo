@@ -175,8 +175,8 @@ export class SkillFx {
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
-    // Bộ VFX Kiếm tu (`?kiemfx=0` lùi): timeline `<id>__kiem` thay timeline AAA.
-    const vk = (FLAGS.kiemfx ? FX_TIMELINE.get(`${def.id}__kiem`) : undefined);
+    // Bộ VFX Kiếm tu: timeline `<id>__kiem` thay timeline AAA.
+    const vk = FX_TIMELINE.get(`${def.id}__kiem`);
     if (vk) {
       // Timeline kiem kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
       // (`startAt`) không gắn vòng đời đòn nên cự kiếm chạm đất (tiếng, khựng, rung, chớp...) vẫn phát. `end`/`cancel` bỏ qua.
@@ -225,9 +225,9 @@ export class SkillFx {
     );
   }
 
-  /** Chiêu `skillId` có timeline `__kiem` đang được dùng (cờ `?kiemfx` bật): đường lướt dùng để bỏ timeline lướt cũ. */
+  /** Chiêu `skillId` có timeline `__kiem` đang được dùng (có sẵn): đường lướt dùng để bỏ timeline lướt cũ. */
   hasKiem(skillId: string): boolean {
-    return FLAGS.kiemfx && FX_TIMELINE.has(`${skillId}__kiem`);
+    return FX_TIMELINE.has(`${skillId}__kiem`);
   }
 
   /**
@@ -235,7 +235,6 @@ export class SkillFx {
    * `fxMsgs` gọi hàm này khi nhận S.FX lướt. Trả true nếu đã phát timeline `<id>__kiem`.
    */
   startKiem(sid: string, skillId: string): boolean {
-    if (!FLAGS.kiemfx) return false;
     const tl = FX_TIMELINE.get(`${skillId}__kiem`);
     const actor = this.env.player(sid);
     if (!tl || !actor) return false;

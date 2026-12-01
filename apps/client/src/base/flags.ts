@@ -104,8 +104,6 @@ interface Flags {
   dienvo: boolean;
   /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
   dienvoGm: boolean;
-  /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
-  kiemfx: boolean;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -123,7 +121,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme mặc định Thủy Mặc của source v4); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
@@ -201,7 +198,6 @@ export function readFlags(search: string): Flags {
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
     dienvo,
     dienvoGm,
-    kiemfx: q.get('kiemfx') !== '0',
     style,
     thuymac: style === 'thuymac',
     painted: style === 'thuymac',
