@@ -1,5 +1,5 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): ảnh nam/nữ trong Sandbox (Diễn Võ Trường): đứng, chạy, đòn thường 1-2-3, chiêu, né, ngự kiếm, thiền.
-//   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p]
+//   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn,panel] [--view 720p|1080p]
 // Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
 import { opt } from '../lib/env';
 import { gm, perfSample, skipCutscene, waitInGame, waitLevel } from '../lib/game';
@@ -10,7 +10,7 @@ import { sleep } from '../lib/devserver';
 export default {
   name: 'chrv4',
   desc: 'Nhân vật v4 Tripo: ảnh nam/nữ trong Sandbox (đứng, chạy, đòn thường, chiêu, né, ngự kiếm, thiền)',
-  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p]',
+  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn,panel] [--view 720p|1080p]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const only = opt('--only', 'idle,run,atk,cast,dodge,fly,med').split(',');
@@ -134,6 +134,29 @@ export default {
       if (only.includes('med')) {
         await press('KeyZ', 150);
         await snap(pg, r.out, `${tag}-meditate.png`, { wait: 3200 });
+      }
+      if (only.includes('meshes')) {
+        // Liệt kê mesh đang vẽ (hiển thị + có hình học), gộp theo tên cha gần nhất có tên: để biết draw call/tam giác đến từ đâu
+        const list = await pg.evaluate(`(() => {
+          const g = window.__game; const out = {};
+          const vis = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+          g.scene.traverse((o) => {
+            if (!o.isMesh || !o.geometry || !vis(o)) return;
+            const ge = o.geometry; const tris = ge.index ? ge.index.count / 3 : (ge.attributes.position ? ge.attributes.position.count / 3 : 0);
+            let key = o.name || o.type; for (let p = o.parent, d = 0; p && d < 6; p = p.parent, d++) if (p.name) { key = p.name + '/' + key; break; }
+            const e = out[key] || (out[key] = { n: 0, tris: 0 }); e.n++; e.tris += Math.round(tris * (o.count || 1));
+          });
+          return Object.entries(out).sort((a, b) => b[1].tris - a[1].tris).slice(0, 40);
+        })()`);
+        console.log('[chrv4] meshes ' + JSON.stringify(list));
+        console.log('[chrv4] hulls ' + (await pg.evaluate(`(() => { const g = window.__game; const h = g.ents.inkHulls; let n = 0; g.scene.traverse((o) => { if (o.userData && o.userData.inkHullMesh) n++; }); return JSON.stringify({ search: location.search, hulls: !!h, keys: h ? Object.keys(h) : null, size: h && h.live ? h.live.size : null, marked: n }); })()`)));
+      }
+      if (only.includes('panel')) {
+        // Bảng Nhân vật (CharPreview3D): nút thứ hai ở góc phải trên của HUD (hình người)
+        await pg.mouse.click(w - 121, 38);
+        await snap(pg, r.out, `${tag}-panel-tranh.png`, { wait: 1200 });
+        await pg.mouse.click(Math.round(w * 0.518), Math.round(h * 0.33)); // tab "3D" của CharPreview3D
+        await snap(pg, r.out, `${tag}-panel-3d.png`, { wait: 2500 });
       }
       await pg.context().close();
     }
