@@ -68,7 +68,7 @@ export interface AnimLabDebug {
   pause(on: boolean): void;
   scale(x: number): void;
   step(ms: number): void;
-  cam(kind: 'iso' | 'close' | 'front' | 'side'): void;
+  cam(kind: 'iso' | 'close' | 'front' | 'side' | 'idle'): void;
   perform(pose: string): boolean;
   clock(): { t: number; skill: string } | null;
   poseInfo(pose: string): { duration: number; hit: number[] } | null;
