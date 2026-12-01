@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
 import { DvCamera } from './camera';
+import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
 import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
 
@@ -14,6 +15,7 @@ export interface DienVoCtx {
   /** Số đo mới nhất (cập nhật mỗi 250 ms). */
   meters(): Meters;
   cam: DvCamera;
+  time: Transport;
 }
 
 let host: HTMLDivElement | null = null;
@@ -41,7 +43,8 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   };
   raf = requestAnimationFrame(loop);
   const cam = new DvCamera(eng, stage);
-  const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam };
+  const time = new Transport(eng, stage);
+  const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time };
   root.render(createElement(DienVoPanel, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -49,6 +52,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     cam.dispose();
+    time.dispose();
     root?.unmount();
     host?.remove();
     host = null;
