@@ -13,7 +13,6 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(/;
 
 /** CSS của các bảng đã chuyển sang Kit 2.0 (đường dẫn tính từ `ui/`): không màu cứng, danh sách tăng dần theo từng PR U2-3. */
 const MIGRATED = [
-  'lab/v2/labv2.css',
   'u2/tm/tm.css',
   'u2/tm/tm.img.css',
   'idle/kit.css',
