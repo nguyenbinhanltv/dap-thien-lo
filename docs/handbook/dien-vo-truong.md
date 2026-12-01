@@ -128,3 +128,14 @@ Dự án chung -317 (môi trường) + -318 (nhân vật, VFX): đưa Sandbox (t
 - **fxperf (6 mẫu, perf.lock):** nền không hiệu ứng 55 draw call (Thủy Mặc) so với 52 (Dạ Họa), chiêu tăng cùng mức (+1…+10); CPU/khung 8,33 ms ở cả hai bị giới hạn vsync nên chưa kết luận ms.
 - **Nhân vật v4 trên giấy:** viền mực đúng #262A29 (đọc pixel), hai bậc tô; vài mảng viền lọt vào thân vì vỏ mực của lưới v4 gồm nhiều mảnh (chưa xử lý).
 - **Ảnh và so sánh:** (kịch bản thuymacui đã gỡ ở D5, bảng F3 cũ không còn) (nhân vật v4 cận + bảng F3 hai tab). Trang so sánh Dạ Họa vs Thủy Mặc là artifact phiên -321.
+
+
+## Phòng thử thuần client (W2c, 01/12): thay `?vfxlab` dựa SandboxSim
+
+Dựng một trận idle xác định rồi phát bằng sân khấu idle thật (cùng đường ống VFX/clip/vạch báo/số sát thương), KHÔNG cần SandboxSim; chỉ bản dev, kèm `?idle=mock`, chỉ hiển thị (không gửi/ghi gì). Mã: `mockLab` ở `apps/client/src/game/idle/mock.ts`, nối ở `startIdleStage` (`game/engine/frameLoop.ts`).
+
+- Thử chiêu lên hình nộm: `/?idle=mock&mute=1&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&level=60&dummies=1..5` (ví dụ `lab=skl_thien_kiem_vu`). Phe ta chỉ còn chiêu đó (hồi chiêu ≤ 4 s, không tốn linh lực; tuyệt chiêu thì vào khe ult), hình nộm máu rất lớn, đứng yên, không đánh. Hết trận tự lặp lại.
+- Xem boss: `lab=boss&stage=<id Ải>&tier=<Tầng>&path=...` (ví dụ `lab=boss&stage=ai_nk_1&tier=10`): Ải Chủ thật của Ải/Tầng, phe ta nhiều máu và ATK rất thấp để trận kéo dài ~1 phút thấy model, chiêu, vạch báo.
+- Trong console: `__idleLab.skills('kiem_tu')` liệt kê chiêu thử được; `__idleLab.run({ skill, path, level, dummies, boss, stage, tier, seed, secs })` đổi thử nghiệm tại chỗ.
+- Chụp ảnh: `pnpm shots idlestage --out <thư mục> --query "idle=mock&lab=..."`.
+- Giới hạn: đi qua mô phỏng idle nên chiêu phải mô phỏng được (`idleSkillPool`); không còn Tab-target/WASD, lệnh GM `/gm`, quái thế giới của Sandbox cũ (`?game=sandbox` đến khi W3 gỡ SandboxSim).
