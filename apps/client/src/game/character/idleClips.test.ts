@@ -45,6 +45,8 @@ describe('idleClips', () => {
       skl_ngu_kiem_tran: 'pose_kt_ngu_tran',
       skl_nghich_kiem_chuyen_phong: 'pose_kt_nghich_phong',
       skl_kiem_anh_bo: 'pose_kt_kiem_anh_bo',
+      skl_thien_kiem_hoa_hinh: 'pose_kt_ult2',
+      skl_kiem_dan_ban_menh: 'pose_kt_ban_menh',
     };
     for (const [skill, clip] of Object.entries(want)) {
       expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', skill).clip, skill).toBe(clip);
