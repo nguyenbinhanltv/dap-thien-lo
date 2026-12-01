@@ -72,7 +72,7 @@ export function TierBack({ pick }: { pick: PortraitPick }) {
       {t === 3 && dao && (
         <div className="hoatruc-phaptuong" data-dao={dao}>
           <img
-            src={url('phap_tuong_' + (dao === 'kiem' ? 'kiem_long' : dao === 'ho_phap' ? 'huyen_vu' : 'chu_tuoc'))}
+            src={url('phap_tuong_kiem_long')}
             alt=""
             draggable={false}
           />
@@ -91,19 +91,6 @@ export function TierBack({ pick }: { pick: PortraitPick }) {
               {Array.from({ length: 9 }, (_, i) => (
                 <i key={i} className="hoatruc-pk" style={{ '--a': i * 40 + 'deg' } as CSSProperties} />
               ))}
-            </div>
-          )}
-          {dao === 'ho_phap' && (
-            <div className="hoatruc-tran">
-              {Array.from({ length: 6 }, (_, i) => (
-                <i key={i} className="hoatruc-da" style={{ '--a': i * 60 + 'deg' } as CSSProperties} />
-              ))}
-              <i className="hoatruc-giap" />
-            </div>
-          )}
-          {dao === 'dan_su' && (
-            <div className="hoatruc-senlua">
-              <img src={url('sen_lua')} alt="" draggable={false} />
             </div>
           )}
         </>

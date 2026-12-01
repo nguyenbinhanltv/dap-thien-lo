@@ -708,7 +708,6 @@ export function artNodes(U: FxUniforms): { color: N; opacity: N } {
 export function spriteNodesFor(group: SpriteGroup, tile?: (q: N) => N) {
   return (U: FxUniforms): { color: N; opacity: N } => spriteNodesImpl(U, group, tile);
 }
-export const spriteNodes = spriteNodesFor('hon');
 function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N): { color: N; opacity: N } {
   const SPRITE_COLS = SPRITE_GROUPS[group].cols;
   const SPRITE_ROWS = SPRITE_GROUPS[group].rows;

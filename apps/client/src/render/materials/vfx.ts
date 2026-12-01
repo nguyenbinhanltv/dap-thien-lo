@@ -93,17 +93,11 @@ export type FxKind =
   | 'decalTop'
   | 'card'
   | 'art'
-  /** Sprite vẽ tay, MỘT kind cho mỗi nhóm atlas hướng tu (`render/vfx/art.ts` `SPRITE_GROUPS`): `sprite` = hồn, `sprite_loi`, `sprite_kiem`, `sprite_hp`. */
-  | 'sprite'
-  | 'sprite_loi'
+  /** Sprite vẽ tay, MỘT kind cho mỗi nhóm atlas (`render/vfx/art.ts` `SPRITE_GROUPS`): `sprite_<nhóm>`. */
   | 'sprite_kiem'
-  | 'sprite_hp'
-  | 'sprite_dao'
-  | 'sprite_cth'
   | 'sprite_hai'
   | 'sprite_tinh'
   | 'sprite_lam'
-  | 'sprite_dan'
   | 'sprite_kieu'
   | 'sprite_dp'
   | 'sprite_hq'
@@ -166,16 +160,10 @@ const SPEC: Record<FxKind, { blending: THREE.Blending; boost: number; bloom: num
   decalTop: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: true },
   card: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.25, fog: false },
   art: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.3, fog: false },
-  sprite: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
-  sprite_loi: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_kiem: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
-  sprite_hp: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
-  sprite_dao: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
-  sprite_cth: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_hai: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_tinh: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_lam: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
-  sprite_dan: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_kieu: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_dp: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
   sprite_hq: { blending: THREE.NormalBlending, boost: 1.0, bloom: 0.2, fog: false },
@@ -226,16 +214,10 @@ const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opac
   decalTop: decalNodes,
   card: cardNodes,
   art: artNodes,
-  sprite: spriteNodesFor('hon'),
-  sprite_loi: spriteNodesFor('loi'),
   sprite_kiem: spriteNodesFor('kiem'),
-  sprite_hp: spriteNodesFor('hp'),
-  sprite_dao: spriteNodesFor('dao'),
-  sprite_cth: spriteNodesFor('cth'),
   sprite_hai: spriteNodesFor('hai'),
   sprite_tinh: spriteNodesFor('tinh'),
   sprite_lam: spriteNodesFor('lam'),
-  sprite_dan: spriteNodesFor('dan'),
   sprite_kieu: spriteNodesFor('kieu'),
   sprite_dp: spriteNodesFor('dp'),
   sprite_hq: spriteNodesFor('hq'),

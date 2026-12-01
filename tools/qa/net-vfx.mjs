@@ -47,7 +47,7 @@ async function start(br, path, name, extra) {
   await br.close();
 }
 for (const [tag, q] of [['mac_dinh', ''], ['fxq0', 'fxq=0']]) {
-  for (const p of ['kiem_tu', 'loi_tu', 'hon_tu']) {
+  for (const p of ['kiem_tu']) {
     const br = await launch();
     try {
       const { pg } = await start(br, p, uniq(), q);
