@@ -11,40 +11,24 @@ import asset from './scenarios/asset';
 import dienvo from './scenarios/dienvo';
 import labui2 from './scenarios/labui2';
 import zonecheck from './scenarios/zonecheck';
-import daread from './scenarios/daread';
-import danum from './scenarios/danum';
 import roomperf from './scenarios/roomperf';
 import bossfaces from './scenarios/bossfaces';
 import mons from './scenarios/mons';
-import flytrail from './scenarios/flytrail';
-import kiepsan from './scenarios/kiepsan';
 import sbxv2 from './scenarios/sbxv2';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
 import sbxdirect from './scenarios/sbxdirect';
-import thetu from './scenarios/thetu';
-import loitu from './scenarios/loitu';
-import loivfx from './scenarios/loivfx';
-import daotu from './scenarios/daotu';
-import cotu from './scenarios/cotu';
-import camchevfx from './scenarios/camchevfx';
 import animlab from './scenarios/animlab';
-import envreal from './scenarios/envreal';
 import vfxlab from './scenarios/vfxlab';
 import vfxmon from './scenarios/vfxmon';
-import camche from './scenarios/camche';
 import hoatruc from './scenarios/hoatruc';
-import thiengiai from './scenarios/thiengiai';
 import hudplay from './scenarios/hudplay';
 import touch from './scenarios/touch';
 import ui from './scenarios/ui';
 import vfx from './scenarios/vfx';
-import realmaura from './scenarios/realmaura';
 import fxlib from './scenarios/fxlib';
-import xichkhe from './scenarios/xichkhe';
 
 const SCENARIOS: Scenario[] = [
-  flytrail,
   mons,
   bossfaces,
   asset,
@@ -53,31 +37,17 @@ const SCENARIOS: Scenario[] = [
   hudplay,
   touch,
   hoatruc,
-  thiengiai,
-  kiepsan,
   sbxv2,
   idlestage,
   idleui,
   sbxdirect,
-  thetu,
-  loitu,
-  loivfx,
-  daotu,
-  cotu,
-  camchevfx,
   animlab,
-  envreal,
   vfxlab,
   vfxmon,
-  camche,
   dienvo,
   labui2,
   zonecheck,
-  daread,
-  danum,
   roomperf,
-  xichkhe,
-  realmaura,
   fxlib,
 ];
 
