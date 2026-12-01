@@ -10,7 +10,8 @@ import { Game } from '../game/engine';
 import { prefetchManifest } from '../game/core/preload';
 import { IdleRoot } from './idle/IdleRoot';
 import { RootPicker } from './Realm';
-import { Corners } from './u2/shell';
+import { BrushButton } from './u2/tm';
+import './u2/tm/tm.css';
 import { Portrait } from './Art';
 import { Calli } from './calli/Calli';
 import { get, set, useUI } from './store';
@@ -178,15 +179,14 @@ function Login() {
   const actions = showActions ? (
     <div className="login-actions">
       {(err || nameError) && <div className="login-error">{nameError || err}</div>}
-      <button className="btn primary" onClick={needName && token ? submitName : submitDev}>
+      <BrushButton variant="gold" size="l" onClick={needName && token ? submitName : submitDev}>
         {t('ui.login.enter')}
-      </button>
+      </BrushButton>
     </div>
   ) : null;
 
   return (
-    <div className={'ts-card login-card ngj-card u2-card'}>
-      <Corners material="paper" />
+    <div className={'ts-card login-card ts-tm'}>
       <div className="login-scroll">
         <p className="login-tag">{t('ui.tagline')}</p>
 
@@ -262,7 +262,7 @@ const ASSET_SHARE = 0.2;
 /** Dòng chữ theo bối cảnh + thanh tiến độ thật; gọi `onDone` khi đã vào game và đọc hết các dòng. */
 function LoadingPanel({ onDone }: { onDone: () => void }) {
   const [line, setLine] = useState('');
-  const bar = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const pct = useRef<HTMLSpanElement>(null);
   // Mẹo chơi xoay vòng mỗi 6 giây; chỉ số đầu ngẫu nhiên để mỗi lần vào một mẹo khác.
   const [tip, setTip] = useState(() => firstTipIndex(Date.now() / 1000));
@@ -314,7 +314,10 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
       }
       if (ready) push('ui.load.ready');
       shown += (target - shown) * 0.3;
-      if (bar.current) bar.current.style.transform = `scaleX(${shown.toFixed(4)})`;
+      if (bar.current) {
+        bar.current.style.width = `${(shown * 100).toFixed(1)}%`;
+        bar.current.parentElement?.setAttribute('aria-valuenow', String(Math.round(shown * 100)));
+      }
       if (pct.current) pct.current.textContent = Math.round(shown * 100) + '%';
       if (queue.length && now - shownAt >= LINE_MS) {
         setLine(t(queue.shift()!));
@@ -327,8 +330,7 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <div className={'ts-card ts-loading' + ' ngj-card u2-card'} role="status" aria-live="polite">
-      <Corners material="paper" />
+    <div className={'ts-card ts-loading ts-tm'} role="status" aria-live="polite">
       {place && (
         <p className="ts-place" data-testid="load-place">
           {place}
@@ -337,8 +339,8 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
       <p className="ts-line" key={line}>
         {line}
       </p>
-      <div className="ts-bar">
-        <div ref={bar} className="ts-bar-fill" />
+      <div className="tm tm-bar" role="progressbar" aria-label={t('ui.load.bar')} aria-valuemin={0} aria-valuemax={100}>
+        <i ref={bar} />
       </div>
       <p className="ts-pct" aria-hidden="true">
         <span ref={pct}>0%</span>
@@ -352,18 +354,17 @@ function LoadingPanel({ onDone }: { onDone: () => void }) {
 
 function ErrorPanel({ text }: { text: string }) {
   return (
-    <div className={'ts-card' + ' ngj-card'}>
-      <Corners material="paper" />
+    <div className="ts-card ts-tm">
       <p className="login-error">{text}</p>
-      <button
-        className="btn primary"
+      <BrushButton
+        variant="gold"
         onClick={() => {
           Game.current?.dispose();
           set({ phase: 'login', error: '', needName: false });
         }}
       >
         {t('ui.login.retry')}
-      </button>
+      </BrushButton>
     </div>
   );
 }

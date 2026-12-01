@@ -241,69 +241,151 @@
   }
 }
 
-/* Thẻ đăng nhập / chọn nhân vật / tải: giấy Ngọc Thanh, viền ngọc + vạch kim (ghi đè lớp ngj cũ) */
-#root .ts-card.u2-card {
-  background: var(--u-thanh-0);
-  border: var(--u-line-3) solid var(--u-thanh-5);
-  box-shadow:
-    inset 0 0 0 2px var(--u-gold),
-    inset 0 0 0 5px var(--u-thanh-0),
-    inset 0 0 0 6px var(--u-gold-line),
-    0 20px 50px var(--u-thanh-6);
-  backdrop-filter: blur(6px);
-  color: var(--u-muc);
-}
-#root .ts-card.u2-card .login-tag {
-  color: var(--u-muc-dim);
-  font-family: var(--u-font-body);
-}
-#root .ts-card.u2-card .login-form label {
-  color: var(--u-thanh-5);
-  font-family: var(--u-font-head);
-}
-/* Thanh "đang dẫn khí": một cuộn thư, trục hai đầu, vệt ngọc chạy dọc */
-#root .ts-card.u2-card.ts-loading {
-  width: min(92vw, 620px);
-  background: var(--u-thanh-0);
-}
-#root .ts-card.u2-card .ts-line {
-  font-family: var(--u-font-body);
-  font-style: italic;
-  color: var(--u-muc);
-}
-#root .ts-card.u2-card .ts-bar {
-  position: relative;
-  height: 22px;
-  margin: 0 18px;
-  background: var(--u-thanh-1);
-  border: var(--u-line-2) solid var(--u-thanh-5);
-  box-shadow: 0 0 0 3px var(--u-gold-line);
-  overflow: visible;
-}
-#root .ts-card.u2-card .ts-bar-fill {
-  background: linear-gradient(180deg, var(--u-ngoc-hi), var(--u-ngoc) 55%, var(--u-ngoc-lo));
+/* Thẻ đăng nhập / chọn nhân vật / tải / lỗi: cùng khung với trang tab idle (`.idle-page`): giấy + viền kim 1 px + loang góc.
+   Không viền ngọc, không góc trang trí. Chuyển cảnh dùng lại keyframes của idle (`idle-brush-wipe`), tắt khi giảm chuyển động. */
+#root .ts-card.ts-tm {
+  background: var(--u-tm-paper);
+  background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%);
+  border: 1px solid var(--u-tm-gold);
   border-radius: 0;
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
+  backdrop-filter: none;
+  color: var(--u-tm-ink);
+  animation: idle-brush-wipe 300ms cubic-bezier(0.45, 0.1, 0.55, 0.95) backwards;
 }
-#root .ts-card.u2-card .ts-bar::before,
-#root .ts-card.u2-card .ts-bar::after {
+@media (prefers-reduced-motion: reduce) {
+  #root .ts-card.ts-tm {
+    animation: none;
+  }
+}
+#root .ts-card.ts-tm.ts-loading {
+  width: min(92vw, 620px);
+}
+#root .ts-card.ts-tm .login-tag {
+  color: var(--u-tm-ink-dim);
+  font-family: var(--u-font-body);
+}
+#root .ts-card.ts-tm .login-form label {
+  font: 700 15px var(--u-font-head);
+  letter-spacing: 0.04em;
+  color: var(--u-tm-gold-deep);
+  border-bottom: 1px solid var(--u-tm-gold);
+}
+#root .ts-card.ts-tm .login-form input {
+  background: var(--u-tm-paper);
+  border: 1px solid var(--u-tm-gold);
+  border-radius: 0;
+  color: var(--u-tm-ink);
+}
+#root .ts-card.ts-tm .login-form input:focus {
+  border-color: var(--u-tm-ink);
+  box-shadow: 0 0 0 1px var(--u-tm-ink);
+}
+#root .ts-card.ts-tm .login-hint,
+#root .ts-card.ts-tm .look-name,
+#root .ts-card.ts-tm .look-key {
+  color: var(--u-tm-ink-dim);
+}
+#root .ts-card.ts-tm .login-error {
+  color: var(--u-tm-ink);
+  font-weight: 700;
+  border-left: 3px solid var(--u-tm-gold-deep);
+  padding-left: 8px;
+  text-align: left;
+}
+/* Thanh tiến độ tải: `.tm-bar` của kit (vệt mực lấp dần). */
+#root .ts-card.ts-tm .tm-bar {
+  height: 10px;
+  margin: 6px 18px 0;
+}
+#root .ts-card.ts-tm .tm-bar > i {
+  width: 0;
+  transition: none; /* cập nhật mỗi 40 ms: transition của kit sẽ chạy lại liên tục và bar tụt sau số % */
+}
+/* Chọn giới tính: hai thẻ có chân dung; chọn = viền mực đậm. Màu áo: hạt tròn viền kim. */
+#root .ts-card.ts-tm .look-row:first-of-type .look-key {
+  display: none;
+}
+#root .ts-card.ts-tm .look-gender {
+  position: relative;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 0 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--u-tm-gold);
+  border-radius: 0;
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  font-family: var(--u-font-body);
+  font-weight: 700;
+}
+#root .ts-card.ts-tm .look-gender .look-face {
+  position: static;
+  width: 100%;
+  height: 104px;
+  object-fit: cover;
+  object-position: 50% 22%;
+  opacity: 0.85;
+  filter: grayscale(0.4);
+}
+#root .ts-card.ts-tm .look-gender.sel {
+  border: 2px solid var(--u-tm-ink);
+  background: var(--u-tm-paper);
+  box-shadow: none;
+}
+#root .ts-card.ts-tm .look-gender.sel .look-face {
+  opacity: 1;
+  filter: none;
+}
+#root .ts-card.ts-tm .look-dye {
+  border: 2px solid var(--u-tm-paper);
+  box-shadow: 0 0 0 1px var(--u-tm-gold);
+}
+#root .ts-card.ts-tm .look-dye.sel {
+  box-shadow: 0 0 0 2px var(--u-tm-ink);
+  transform: scale(1.12);
+}
+/* Linh căn: chip mực + một chấm sắc nhạt (data-root); không nền đa sắc, không đỏ/cam; chọn = viền mực. Chỉ trong thẻ đăng nhập (Sandbox giữ kiểu cũ). */
+#root .ts-card.ts-tm .root-opt {
+  position: relative;
+  padding: 0 10px 0 22px;
+  border: 1px solid var(--u-tm-gold);
+  border-radius: 0;
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  font-family: var(--u-font-body);
+}
+#root .ts-card.ts-tm .root-opt::before {
   content: '';
   position: absolute;
-  top: -7px;
-  width: 16px;
-  height: 34px;
-  margin: 0;
-  border-radius: 0;
-  transform: none;
-  box-shadow: none;
-  background: linear-gradient(90deg, var(--u-thanh-6), var(--u-thanh-1) 50%, var(--u-thanh-5));
-  border-top: 5px solid var(--u-gold);
-  border-bottom: 5px solid var(--u-gold);
+  left: 8px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--u-tm-wash);
 }
-#root .ts-card.u2-card .ts-bar::before {
-  left: -16px;
+#root .ts-card.ts-tm .root-opt[data-root='kim']::before { background: var(--u-tm-root-kim); }
+#root .ts-card.ts-tm .root-opt[data-root='moc']::before { background: var(--u-tm-root-moc); }
+#root .ts-card.ts-tm .root-opt[data-root='thuy']::before { background: var(--u-tm-root-thuy); }
+#root .ts-card.ts-tm .root-opt[data-root='hoa']::before { background: var(--u-tm-root-hoa); }
+#root .ts-card.ts-tm .root-opt[data-root='tho']::before { background: var(--u-tm-root-tho); }
+#root .ts-card.ts-tm .root-opt[data-root='loi']::before { background: var(--u-tm-root-loi); }
+#root .ts-card.ts-tm .root-opt.rnd {
+  padding-left: 10px;
 }
-#root .ts-card.u2-card .ts-bar::after {
-  right: -16px;
+#root .ts-card.ts-tm .root-opt.rnd::before {
+  display: none;
+}
+#root .ts-card.ts-tm .root-opt.sel,
+#root .ts-card.ts-tm .root-opt.rnd.sel {
+  outline: none;
+  border: 2px solid var(--u-tm-ink);
+  background: var(--u-tm-paper);
+  font-weight: 700;
 }
 
 /* Chương 5 (tro, nhật thực): không hạc, không cánh hoa */
@@ -313,7 +395,7 @@
 }
 
 /* Màn tải (Chân Cảnh U12): tên nơi đến, phần trăm, mẹo chơi xoay vòng */
-#root .ts-card.u2-card .ts-place {
+#root .ts-card.ts-tm .ts-place {
   margin: 0 0 var(--u-sp-1);
   font-family: var(--u-font-head);
   font-weight: 700;
@@ -321,14 +403,14 @@
   letter-spacing: 0.04em;
   color: var(--u-muc);
 }
-#root .ts-card.u2-card .ts-pct {
+#root .ts-card.ts-tm .ts-pct {
   margin: var(--u-sp-1) 18px 0;
   text-align: right;
   font-size: var(--u-fs-1);
   font-variant-numeric: tabular-nums;
   color: var(--u-muc);
 }
-#root .ts-card.u2-card .ts-tip {
+#root .ts-card.ts-tm .ts-tip {
   margin: var(--u-sp-3) 18px 0;
   min-height: 3em;
   font-size: var(--u-fs-2);
@@ -336,12 +418,12 @@
   color: var(--u-muc);
   animation: ts-line-in 0.4s ease-out both;
 }
-#root .ts-card.u2-card .ts-tip b {
-  color: var(--u-son);
+#root .ts-card.ts-tm .ts-tip b {
+  color: var(--u-tm-gold-deep);
 }
 
 /* Dòng bối cảnh: mực đậm, đổi dòng tức thì (không hiệu ứng mờ dần: dòng đổi mỗi ~0,17 s nên luôn bị bắt giữa chừng thành chữ mờ) */
-#root .ts-card.u2-card .ts-line {
+#root .ts-card.ts-tm .ts-line {
   color: var(--u-muc);
   font-style: normal;
   animation: none;
@@ -369,8 +451,8 @@
   flex: none;
   margin: 0 -22px 6px;
   padding: 10px 22px 8px;
-  background: var(--u-thanh-0);
-  border-top: 1px solid var(--u-gold-line);
+  background: var(--u-tm-paper);
+  border-top: 1px solid var(--u-tm-gold);
 }
 #root .ts-card.login-card .login-actions::before {
   content: '';
@@ -379,7 +461,7 @@
   right: 0;
   top: -15px;
   height: 14px;
-  background: linear-gradient(180deg, transparent, var(--u-thanh-0));
+  background: linear-gradient(180deg, transparent, var(--u-tm-paper));
   pointer-events: none;
 }
 #root .ts-card.login-card .login-actions .login-error {
@@ -392,20 +474,20 @@
     max-height: calc(100% - min(3vh, 24px));
     padding: 12px 28px 0;
   }
-  #root .ts-card.u2-card .login-form {
+  #root .ts-card.ts-tm .login-form {
     margin-top: 8px;
     gap: 6px;
   }
-  :root:root .ngj-card.login-card .look-gender .look-face {
+  :root:root .ts-tm.login-card .look-gender .look-face {
     height: 78px;
   }
 }
 @media (max-height: 950px) {
-  :root:root .ngj-card.login-card .look-gender .look-face {
+  :root:root .ts-tm.login-card .look-gender .look-face {
     height: 56px;
   }
-  #root .ts-card.u2-card .login-hint,
-  #root .ts-card.u2-card .login-tag {
+  #root .ts-card.ts-tm .login-hint,
+  #root .ts-card.ts-tm .login-tag {
     display: none;
   }
   .root-picker {
@@ -427,7 +509,7 @@
   }
 }
 @media (max-height: 640px) {
-  :root:root .ngj-card.login-card .look-gender .look-face {
+  :root:root .ts-tm.login-card .look-gender .look-face {
     display: none;
   }
   #root .ts-card.login-card .login-form {

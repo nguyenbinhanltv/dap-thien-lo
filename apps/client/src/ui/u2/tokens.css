@@ -207,6 +207,13 @@
   --u-tm-dot: #a8402f; /* CHỈ Chấm Báo ≤ 10 px và triện trang trí (HPL2: đỏ chỉ báo nguy + chấm báo) */
   --u-tm-bleed-a: rgba(100, 116, 112, 0.35); /* loang xám lục ở mép trang */
   --u-tm-bleed-b: rgba(127, 138, 140, 0.3); /* loang lam xám */
+  /* Chấm sắc nhạt của chip ngũ hành ở màn đăng nhập (mực + một chấm; HPL2: không đỏ/cam) */
+  --u-tm-root-kim: #b6a15a;
+  --u-tm-root-moc: #6f8f68;
+  --u-tm-root-thuy: #5f84a0;
+  --u-tm-root-hoa: #85706a;
+  --u-tm-root-tho: #8d7d58;
+  --u-tm-root-loi: #7f74a6;
 
   /* ── Giá trị chuyển từ bộ khung cửa sổ cũ: tên đổi, giá trị GIỮ NGUYÊN (U2-8) ── */
   --u-p-night: #1a2938;
