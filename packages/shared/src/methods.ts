@@ -336,7 +336,6 @@ export function reduceDamage(n: number, reduce: number): number {
  */
 export const SKILL_ID_ALIASES: Readonly<Record<string, string>> = {
   skl_kiem_anh_phan_quang: 'skl_phi_kiem_truy_hon',
-  skl_xuan_phong_hoa_vu: 'skl_hoi_xuan_quyet',
 };
 
 /** Đổi khóa id cũ sang mới trong một bảng id → giá trị (không ghi đè khóa mới nếu đã có). Trả về true nếu có đổi. */

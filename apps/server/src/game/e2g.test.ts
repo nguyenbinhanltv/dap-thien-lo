@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { allowSkillForTest } from './testkit';
 import { DASH_IFRAME_MS, MS_DEAD, S } from '@dtl/shared';
 import { groundAt } from '../testArena';
@@ -109,18 +109,6 @@ function setup(method: string, level = 22) {
 const lost = (m: { s: { hp: number; mhp: number } }) => m.s.mhp - m.s.hp;
 
 describe('E2-G: dữ liệu chiêu', () => {
-  it('21 chiêu bậc 2–3, mỗi công pháp 7 chiêu; chiêu từ Nguyên Anh (24+) khóa, Trúc Cơ/Kết Đan chơi được', () => {
-    // Ba công pháp của E2-G; Dẫn Hồn Kinh (TN-2) mới có mốc 16 và 20, kiểm riêng ở hontu.test.ts.
-    const E2G = ['lac_kiem_quyet', 'bat_dong_kim_than', 'thanh_moc_dan_kinh'];
-    const tier = METHOD_SKILLS.filter((s) => s.unlock >= 16 && E2G.includes(s.method ?? ''));
-    expect(tier.length).toBe(21);
-    expect(METHOD_SKILLS.filter((s) => s.unlock >= 16 && s.method === 'dan_hon_kinh').map((s) => s.unlock)).toEqual([16, 16, 20, 20]);
-    for (const m of E2G) {
-      const mine = tier.filter((s) => s.method === m);
-      expect(mine.length, m).toBe(7);
-      for (const s of mine) expect(!!s.locked, s.id).toBe(false);
-    }
-  });
   it('chiêu khóa bị server từ chối', () => {
     const { sim, p, mon, fresh } = setup('lac_kiem_quyet', 28);
     const m = mon();
@@ -232,137 +220,8 @@ describe('E2-G: Lạc Kiếm Quyết', () => {
   });
 });
 
-describe('E2-G: Bất Động Kim Thân', () => {
-  it('Thiết Quyền Chấn Địa đánh quanh mình không cần mục tiêu, choáng quái thường', () => {
-    const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 16);
-    const a = mon(X + 3, Z);
-    const out = mon(X + 9, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thiet_quyen_chan_dia' });
-    expect(lost(a)).toBeGreaterThan(0);
-    expect(a.stunUntil).toBeGreaterThan(sim.now);
-    expect(lost(out)).toBe(0);
-  });
-  it('Thiết Quyền B làm chậm; A bán kính 8 không choáng', () => {
-    const { sim, p, mon, fresh, setVar } = setup('bat_dong_kim_than', 16);
-    setVar('skl_thiet_quyen_chan_dia', 'b');
-    const a = mon(X + 3, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thiet_quyen_chan_dia' });
-    expect(!!a.slow && a.slow.until > sim.now).toBe(true);
-    const s2 = setup('bat_dong_kim_than', 16);
-    s2.setVar('skl_thiet_quyen_chan_dia', 'a');
-    const c = s2.mon(X + 7.5, Z);
-    s2.fresh(s2.p);
-    s2.sim.onSkill(s2.p, { id: 'skl_thiet_quyen_chan_dia' });
-    expect(lost(c)).toBeGreaterThan(0);
-    expect(c.stunUntil).toBeLessThanOrEqual(s2.sim.now);
-  });
-  it('Kim Chung Trấn giảm sát thương và phản 20% về quái đánh mình', () => {
-    const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 18);
-    const m = mon(X + 2, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kim_chung_tran' });
-    const before = m.s.hp;
-    sim.damagePlayer(p, 100, m.id);
-    // Sau giảm 30%: 70 sát thương; phản 20% = 14.
-    expect(before - m.s.hp).toBe(14);
-    expect(p.char.mhp - p.char.hp).toBe(70);
-  });
-  it('Kim Chung B che đồng đội trong 8 m', () => {
-    const { sim, p, join, fresh, setVar } = setup('bat_dong_kim_than', 18);
-    setVar('skl_kim_chung_tran', 'b');
-    const ally = join('b');
-    ally.move.x = X + 4;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kim_chung_tran' });
-    expect(ally.mth.guardReduce).toBeCloseTo(0.1);
-  });
-  it('Sơn Nhạc Hóa Thân giảm sát thương; biến thức B giậm gây sát thương quanh mình', () => {
-    const { sim, p, mon, fresh, wait, setVar } = setup('bat_dong_kim_than', 20);
-    setVar('skl_son_nhac_hoa_than', 'b');
-    const m = mon(X + 4, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_son_nhac_hoa_than' });
-    expect(p.mth.guardReduce).toBeCloseTo(0.2);
-    wait(4500);
-    expect(lost(m)).toBeGreaterThan(0);
-  });
-  it('Dịch Sơn Xung đẩy mục tiêu ra xa; B kéo sát lại', () => {
-    const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 22);
-    p.s.yaw = Math.PI / 2;
-    const a = mon(X + 6, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_dich_son_xung', t: a.id });
-    expect(Math.hypot(a.s.x - p.move.x, a.s.z - p.move.z)).toBeGreaterThan(5);
-    expect(lost(a)).toBeGreaterThan(0);
-    const s2 = setup('bat_dong_kim_than', 22);
-    s2.setVar('skl_dich_son_xung', 'b');
-    // B: không lướt; kéo mục tiêu ở xa (và quái cạnh nó) về sát người.
-    const c = s2.mon(X + 14, Z);
-    const side = s2.mon(X + 14, Z + 2.5);
-    const far = s2.mon(X + 14, Z + 12);
-    s2.fresh(s2.p);
-    const px = s2.p.move.x;
-    s2.sim.onSkill(s2.p, { id: 'skl_dich_son_xung', t: c.id });
-    expect(s2.p.move.x).toBe(px);
-    expect(Math.hypot(c.s.x - px, c.s.z - Z)).toBeLessThan(9);
-    expect(side.s.x).toBeLessThan(X + 14);
-    expect(far.s.x).toBe(X + 14);
-    expect(lost(c)).toBeGreaterThan(0);
-  });
-});
 
 describe('E2-G: Thanh Mộc Đan Kinh', () => {
-  it('Mộc Linh Trận hồi cho người trong 8 m và độc quái trong trận', () => {
-    const { sim, p, mon, fresh, wait } = setup('thanh_moc_dan_kinh', 16);
-    const m = mon(X + 4, Z);
-    p.char.hp = Math.floor(p.char.mhp * 0.3);
-    fresh(p);
-    const hp0 = p.char.hp;
-    sim.onSkill(p, { id: 'skl_moc_linh_tran' });
-    wait(3100);
-    expect(p.char.hp).toBeGreaterThan(hp0);
-    expect(lost(m)).toBeGreaterThan(0);
-  });
-  it('Dược Vũ hồi theo thời gian; A thêm khiên', () => {
-    const { sim, p, fresh, wait, setVar } = setup('thanh_moc_dan_kinh', 18);
-    setVar('skl_duoc_vu', 'a');
-    p.char.hp = Math.floor(p.char.mhp * 0.3);
-    fresh(p);
-    const hp0 = p.char.hp;
-    sim.onSkill(p, { id: 'skl_duoc_vu' });
-    expect(p.shield?.amount ?? 0).toBeGreaterThan(0);
-    wait(4200);
-    expect(p.char.hp).toBeGreaterThan(hp0);
-  });
-  it('Ngưng Đan Hộ Thế khiên cả đội trong 12 m, không với người xa', () => {
-    const { sim, p, join, fresh } = setup('thanh_moc_dan_kinh', 20);
-    const near = join('b');
-    near.move.x = X + 5;
-    const far = join('c');
-    far.move.x = X + 30;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_ngung_dan_ho_the' });
-    expect(p.shield?.amount ?? 0).toBeGreaterThan(0);
-    expect(near.shield?.amount ?? 0).toBeGreaterThan(0);
-    expect(far.shield).toBeFalsy();
-    expect(near.shield!.amount).toBe(Math.round(near.char.mhp * 0.15));
-  });
-  it('Đan Hỏa Phong Tràn nổ 6 m quanh mục tiêu và thiêu đốt', () => {
-    const { sim, p, mon, fresh, wait } = setup('thanh_moc_dan_kinh', 22);
-    const a = mon(X + 10, Z);
-    const b = mon(X + 14, Z);
-    const out = mon(X + 20, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_dan_hoa_phong_tran', t: a.id });
-    expect(lost(a)).toBeGreaterThan(0);
-    expect(lost(b)).toBeGreaterThan(0);
-    expect(lost(out)).toBe(0);
-    const l0 = lost(a);
-    wait(2100);
-    expect(lost(a)).toBeGreaterThan(l0);
-  });
   it('quái chết bởi vệt chém thì chuyển sang trạng thái chết', () => {
     const { sim, p, mon, fresh } = setup('lac_kiem_quyet', 16);
     const a = mon(X + 5, Z, 1);
@@ -378,18 +237,6 @@ describe('E2-G: Tâm Ma (quái có chủ) — chiêu vùng chỉ chạm bóng c�
     m.owner = owner;
     m.s.hp = m.s.mhp = 1_000_000;
   };
-  it('aoe quanh mình (Thiết Quyền) đánh bóng của mình, bỏ qua bóng của người khác', () => {
-    const { sim, p, join, mon, fresh } = setup('bat_dong_kim_than', 16);
-    const other = join('b');
-    const mine = mon(X + 3, Z);
-    const theirs = mon(X - 3, Z);
-    shadow(mine, p.sid);
-    shadow(theirs, other.sid);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_thiet_quyen_chan_dia' });
-    expect(lost(mine)).toBeGreaterThan(0);
-    expect(lost(theirs)).toBe(0);
-  });
   it('vệt chém (Hoành Kiếm) trúng bóng của mình khi nhắm vào nó, bỏ qua bóng của người khác trong vệt', () => {
     const { sim, p, join, mon, fresh } = setup('lac_kiem_quyet', 16);
     const other = join('b');
@@ -435,17 +282,6 @@ describe('E2-G: hiệu ứng 4 món của bộ bậc 2 (E2-F) nối vào chiêu'
     expect(lost(a2)).toBeGreaterThan(0);
     expect(lost(a)).toBeGreaterThan(0);
   });
-  it('Kim Chung Trấn phản thêm kimChungReflect', () => {
-    const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 18);
-    p.char.stats.setFx.kimChungReflect = 0.1;
-    const m = mon(X + 2, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kim_chung_tran' });
-    const before = m.s.hp;
-    sim.damagePlayer(p, 100, m.id);
-    // 70 sát thương sau giảm; phản (20% + 10%) = 21.
-    expect(before - m.s.hp).toBe(21);
-  });
   it('bộ 4 món chỉ làm Kim Chung Trấn phản thêm: Kim Cương Bất Hoại không phản', () => {
     const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 20);
     p.char.stats.setFx.kimChungReflect = 0.1;
@@ -457,23 +293,6 @@ describe('E2-G: hiệu ứng 4 món của bộ bậc 2 (E2-F) nối vào chiêu'
     const before = m.s.hp;
     sim.damagePlayer(p, 100, m.id);
     expect(m.s.hp).toBe(before);
-  });
-  it('Mộc Linh Trận kéo dài thêm mocLinhDur: còn hồi ở giây 9 (gốc 8 giây)', () => {
-    const run = (dur: number) => {
-      const { sim, p, fresh, wait } = setup('thanh_moc_dan_kinh', 16);
-      p.char.stats.setFx.mocLinhDur = dur;
-      p.char.hp = Math.floor(p.char.mhp * 0.2);
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_moc_linh_tran' });
-      wait(8200);
-      // Hạ máu lại trước khi đo: lượt nào hồi mạnh thì tới giây 8 đã đầy máu, 2 giây kéo dài không còn chỗ để hồi.
-      p.char.hp = Math.floor(p.char.mhp * 0.2);
-      const h8 = p.char.hp;
-      wait(2000);
-      return p.char.hp - h8;
-    };
-    // Hết 8 giây thì dừng hồi; kéo dài thêm 50% thì còn hồi tiếp (mỗi giây hàng trăm máu).
-    expect(run(0.5)).toBeGreaterThan(run(0) + 100);
   });
 });
 
@@ -492,77 +311,5 @@ describe('E3-F: hiệu ứng 4 món của bộ bậc 3 nối vào chiêu', () =>
     expect(full).toBeGreaterThan(1000);
     expect(remain(0.4, 1)).toBeCloseTo(full * 0.6, -1);
     expect(remain(0.4, 1_000_000)).toBeCloseTo(full, -1);
-  });
-  it('Dịch Sơn Xung choáng thêm dichSonStun giây (gốc không choáng)', () => {
-    const stunned = (extra: number) => {
-      const { sim, p, mon, fresh } = setup('bat_dong_kim_than', 22);
-      p.s.yaw = Math.PI / 2;
-      p.char.stats.setFx.dichSonStun = extra;
-      const a = mon(X + 6, Z);
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_dich_son_xung', t: a.id });
-      return a.stunUntil - sim.now;
-    };
-    expect(stunned(0)).toBeLessThanOrEqual(0);
-    expect(stunned(0.5)).toBeGreaterThan(0);
-  });
-  it('Ngưng Đan Hộ Thế khiên mạnh thêm ngungDanBoost', () => {
-    const shield = (boost: number) => {
-      const { sim, p, fresh } = setup('thanh_moc_dan_kinh', 20);
-      p.char.stats.setFx.ngungDanBoost = boost;
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_ngung_dan_ho_the' });
-      return p.shield?.amount ?? 0;
-    };
-    const base = shield(0);
-    expect(base).toBeGreaterThan(0);
-    expect(shield(0.05)).toBe(Math.round(base * 1.05));
-  });
-});
-
-describe('SETS-4: hiệu ứng 4 món của bộ bậc 4 nối vào chiêu', () => {
-  // Hai chiêu Nguyên Anh còn `locked` (chờ E2-G/E3-K bật): mở tạm trong test để kiểm hook, trả lại sau.
-  const unlocked: { locked?: boolean }[] = [];
-  beforeAll(() => {
-    for (const id of ['skl_anh_duoc_hoa_than', 'skl_anh_thiet_than']) {
-      const sk = METHOD_SKILLS.find((x) => x.id === id) as { locked?: boolean };
-      unlocked.push({ locked: sk.locked });
-      sk.locked = false;
-    }
-  });
-  afterAll(() => {
-    ['skl_anh_duoc_hoa_than', 'skl_anh_thiet_than'].forEach(
-      (id, i) => ((METHOD_SKILLS.find((x) => x.id === id) as { locked?: boolean }).locked = unlocked[i].locked),
-    );
-  });
-  it('Anh Dược Hóa Thân hồi thêm anhDuocBoost', () => {
-    const healed = (boost: number) => {
-      const { sim, p, fresh, wait } = setup('thanh_moc_dan_kinh', 28);
-      p.char.stats.setFx.anhDuocBoost = boost;
-      p.char.hp = Math.floor(p.char.mhp * 0.1);
-      const h0 = p.char.hp;
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_anh_duoc_hoa_than' });
-      // Chỉ đo nửa đầu của hồi dần (4 s): chạy hết thì cả hai bản đều chạm trần đầy máu và không còn so được.
-      wait(2100);
-      return p.char.hp - h0;
-    };
-    const base = healed(0);
-    expect(base).toBeGreaterThan(0);
-    expect(healed(0.15)).toBeGreaterThan(base * 1.1);
-  });
-  it('Anh Thiết Thân: đồng đội trong 10 m cũng giảm anhThietShare sát thương nhận, ngoài tầm thì không', () => {
-    const run = (share: number, far: boolean) => {
-      const { sim, p, fresh, join } = setup('bat_dong_kim_than', 28);
-      const mate = join('b');
-      if (far) mate.move.x = X + 40;
-      p.char.stats.setFx.anhThietShare = share;
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_anh_thiet_than' });
-      return mate.mth.guardUntil > sim.now;
-    };
-    expect(run(0, false)).toBe(false);
-    expect(run(0.2, false)).toBe(true);
-    expect(run(0.2, true)).toBe(false);
   });
 });

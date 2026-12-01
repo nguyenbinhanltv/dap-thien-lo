@@ -19,10 +19,6 @@ export const ALCH_BATCH_MAX = 3;
 export const PILL_STOCK_MAX = 20;
 /** Một lượt đánh dùng tối đa bấy nhiêu loại đan khác nhau. */
 export const PILLS_PER_BATTLE = 2;
-/** Đan sư: −20% thời gian mẻ, 15% cơ hội +1 viên. */
-export const ALCH_DANSU_TIME = 0.8;
-export const ALCH_DANSU_BONUS = 0.15;
-export const ALCH_DANSU_PATH = 'dan_su';
 
 export type PillStat = 'atk' | 'def' | 'crit';
 export interface PillDef {
@@ -82,17 +78,15 @@ export function alchCost(data: Pick<IdleData, 'stages'>, level: number, r: AlchR
   return { herb: herbOfTier(r.tier), herbN: r.herbPerPill * count, gold: questGold(data, level, r.goldMinutes * count) };
 }
 
-/** Bắt đầu mẻ: trừ Dược Liệu + Linh Thạch ngay, đặt giờ xong. `rng` chỉ dùng cho +1 viên của Đan sư. */
-export function alchStart(st: IdleCharState, data: Pick<IdleData, 'stages'>, now: number, slot: number, recipeId: string, count: number, rng: () => number): 'ok' | AlchErr {
+/** Bắt đầu mẻ: trừ Dược Liệu + Linh Thạch ngay, đặt giờ xong. */
+export function alchStart(st: IdleCharState, data: Pick<IdleData, 'stages'>, now: number, slot: number, recipeId: string, count: number): 'ok' | AlchErr {
   if (!alchUnlocked(st)) return 'alch_locked';
   const r = alchRecipe(recipeId);
   if (!r || !Number.isInteger(slot) || slot < 0 || slot >= ALCH_SLOTS || !Number.isInteger(count) || count < 1 || count > ALCH_BATCH_MAX || r.tier > alchMaxTier(st.level)) return 'alch_bad';
   const a = (st.alch ??= newAlchState());
   while (a.slots.length < ALCH_SLOTS) a.slots.push(null);
   if (a.slots[slot]) return 'alch_busy';
-  const dan = st.path === ALCH_DANSU_PATH;
-  const bonus = dan && rng() < ALCH_DANSU_BONUS ? 1 : 0;
-  const total = count + bonus;
+  const total = count;
   // Tồn + mẻ đang chờ + mẻ này không vượt trần (khỏi mất đan khi thu).
   const pending = a.slots.reduce((n, j) => n + (j && j.recipe === recipeId ? j.count : 0), 0);
   if (pillStock(st, r.pill) + pending + total > PILL_STOCK_MAX) return 'alch_cap';
@@ -103,7 +97,7 @@ export function alchStart(st: IdleCharState, data: Pick<IdleData, 'stages'>, now
   bag[c.herb] = (bag[c.herb] ?? 0) - c.herbN;
   if (bag[c.herb] === 0) delete bag[c.herb];
   st.linhThach -= c.gold;
-  a.slots[slot] = { recipe: recipeId, count: total, readyAt: now + Math.round(r.sec * (dan ? ALCH_DANSU_TIME : 1) * 1000) };
+  a.slots[slot] = { recipe: recipeId, count: total, readyAt: now + Math.round(r.sec * 1000) };
   return 'ok';
 }
 
@@ -187,10 +181,9 @@ export function alchView(st: Pick<IdleCharState, 'alch' | 'bag' | 'level' | 'bos
     const j = st.alch?.slots[i];
     return j ? { recipe: j.recipe, count: j.count, readyAt: j.readyAt, ready: now >= j.readyAt } : null;
   });
-  const dan = st.path === ALCH_DANSU_PATH;
   const recipes = ALCH_RECIPES.filter((r) => r.tier <= alchMaxTier(st.level)).map((r): AlchRecipeView => {
     const c = alchCost(data, st.level, r, 1);
-    return { id: r.id, pill: r.pill, tier: r.tier, herb: c.herb, herbN: c.herbN, gold: c.gold, sec: Math.round(r.sec * (dan ? ALCH_DANSU_TIME : 1)), stock: pillStock(st, r.pill) };
+    return { id: r.id, pill: r.pill, tier: r.tier, herb: c.herb, herbN: c.herbN, gold: c.gold, sec: r.sec, stock: pillStock(st, r.pill) };
   });
   return { unlocked: alchUnlocked(st), slots, recipes, cap: PILL_STOCK_MAX, batchMax: ALCH_BATCH_MAX };
 }

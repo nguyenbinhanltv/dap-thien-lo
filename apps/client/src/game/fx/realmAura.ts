@@ -23,7 +23,6 @@ import { G } from '../core/geo';
 import { groundAt } from '../../base/levelCtx';
 import type { CharacterView, SkillEvent } from '../character/view';
 import { OTHERS_FX_DIST } from './fxBudget';
-import { realmSuppressed } from './pathAuraRules';
 import { SPRITE_STYLE } from './fxTimeline';
 import type { Vfx } from './vfx';
 import {
@@ -36,7 +35,6 @@ import {
   danBeat,
   danGlowVisibility,
   effectiveOpacity,
-  cothanAura,
   daoOf,
   haloVisibility,
   isCalm,
@@ -71,8 +69,6 @@ export interface AuraActor {
   model: { root: THREE.Object3D };
   /** Công pháp đang tu. */
   mt: string;
-  /** Mức hóa hình Cổ Thần hiển thị 0..1 (`PlayerVis.giant`); vắng = 0. */
-  giant?: number;
 }
 
 export interface RealmAuraEnv {
@@ -268,9 +264,6 @@ export class RealmAuraFx {
         const stage = auraStage(a.lv);
         const level = this.allowed.get(a.sid);
         if (stage === 0 || !level || level === 'none') continue;
-        if (cothanAura(a.mt, a.giant, this.env.mode()).hidden) continue;
-        // Đao tu / Cổ tu / Cấm chế sư có lớp hào quang riêng (pathAura.ts) thay cho hào quang cảnh giới: không vẽ chồng hai hệ.
-        if (realmSuppressed(a.mt)) continue;
         const caps = auraCaps(tier, a.sid === this.env.mySid());
         if (!caps.main) continue;
         seen.add(a.sid);
@@ -324,7 +317,7 @@ export class RealmAuraFx {
 
   private tick(a: AuraActor, stage: AuraStage, caps: AuraCaps, level: AuraLevel, dt: number): void {
     const dao = daoOf(a.mt);
-    const mode = cothanAura(a.mt, a.giant, this.env.mode()).mode;
+    const mode = this.env.mode();
     const nSwords = dao === 'kiem' && stage >= 2 ? Math.max(1, Math.round(swordCount(a.lv) * caps.orbitScale)) : 0;
     const nPetals = dao === 'dan' && stage >= 2 ? Math.max(3, Math.round(6 * caps.orbitScale)) : 0;
     // Người khác ở mức "chỉ lớp chính" thì không dựng lớp nào khác (không tốn draw call).

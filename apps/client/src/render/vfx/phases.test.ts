@@ -69,8 +69,6 @@ describe('K-6 nhịp ba pha', () => {
   });
   it('màu theo công pháp, không có tím', () => {
     expect(tintOfMethod('lac_kiem_quyet')).toBe(0xcff3ff);
-    expect(tintOfMethod('bat_dong_kim_than')).toBe(0xffde96);
-    expect(tintOfMethod('thanh_moc_dan_kinh')).toBe(0x7fe3d0);
     expect(tintOfMethod(undefined)).toBe(DEFAULT_TINT);
     for (const hex of Object.values(METHOD_TINT)) {
       // tím = xanh dương và đỏ cùng cao hơn xanh lá

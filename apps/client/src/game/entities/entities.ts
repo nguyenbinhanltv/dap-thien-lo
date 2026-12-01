@@ -23,12 +23,9 @@ import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
 import { APPEARANCE, SET, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
 import { tpPathOf } from '../character/pathTp';
-import { BRAWLER_WEAPON, COHU_WEAPON, GREATBLADE_WEAPON, TRAN_KY_WEAPON } from '../character/pathGear';
-import { giantScale, stepGiant } from './giant';
-import { BLADELESS_PATHS, bladeLook, loiArc } from './loiBlade';
 import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
-import { bodyClassOf, COTHAN_METHOD, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
+import { bodyClassOf, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
 import { type Body, solveSeparation } from './separation';
 import { hashName as hashStr } from '@dtl/shared';
 import { LABELS, type Label } from './labelBatch';
@@ -363,19 +360,9 @@ export class EntityManager {
         this.group.add(v.lo.root);
       }
       v.lo?.setItem(s.lv >= BONDED_UNLOCK_LEVEL ? BONDED_ARTIFACT_ID : '');
-      v.giant = stepGiant(v.giant, (s.hh ?? 0) === 1, dt);
-      v.model.setGiant?.(giantScale(v.giant));
-      v.model.setBrawlerGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(BRAWLER_WEAPON) ?? false) : false, s.mt === COTHAN_METHOD);
-      // Idle: hướng không cầm vũ khí (pháp khí/chiêu thức) ẩn kiếm trên avatar v4.
-      v.model.setBladeless?.(!FLAGS.sandbox && !!s.mt && BLADELESS_PATHS.has(PATH_OF_METHOD(s.mt)?.id ?? ''));
-      v.model.setGreatBlade?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(GREATBLADE_WEAPON) ?? false) : false);
       v.model.setTpPath?.(tpPathOf(s.mt));
-      v.model.setCoGear?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(COHU_WEAPON) ?? false) : false);
-      v.model.setTranKy?.(s.mt ? (PATH_OF_METHOD(s.mt)?.weapons.includes(TRAN_KY_WEAPON) ?? false) : false);
-      const bl = bladeLook(s.mt, look.set ? (SET.get(look.set)?.look.blade ?? '') : '', s.wg ?? 0, this.time);
-      v.model.setWeaponGlow?.(bl.glow);
-      v.model.setWeaponTint?.(bl.tint);
-      v.model.setWeaponArc?.(loiArc(s.mt));
+      v.model.setWeaponGlow?.(s.wg ?? 0);
+      v.model.setWeaponTint?.(look.set ? (SET.get(look.set)?.look.blade ?? '') : '');
       // Giật lùi là độ lệch hiển thị cộng vào root, không ghi vào v.x/z hay trạng thái server.
       v.model.root.position.set(v.x + v.model.hit.kx, v.y, v.z + v.model.hit.kz);
       v.model.root.rotation.y = v.yaw;

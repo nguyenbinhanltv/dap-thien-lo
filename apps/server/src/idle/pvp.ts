@@ -5,6 +5,7 @@ import { createHmac } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   MAX_LEVEL,
+  IDLE_PATHS,
   IDLE_SPECIAL_PATH,
   IDLE_SPECIAL_UNLOCK_LEVEL,
   PVP_ATTACK_GAP_MS,
@@ -79,8 +80,6 @@ export interface PvpOut {
   board?: PvpBoardRow[];
 }
 
-/** Hướng tu của Phân Ảnh, xoay theo chỉ số. */
-const GHOST_PATHS = ['kiem_tu', 'the_tu'] as const;
 const GHOST_LEVEL_OFFSET = [-2, -1, 0, 1, 2] as const;
 const GHOST_SPECIAL_K = 4;
 const REQ_KEEP = 64;
@@ -366,7 +365,7 @@ function claimView(p: PendingClaim): PvpSeasonClaim {
 export function ghostSnapshot(st: IdleCharState, k: number): PvpSnapshot {
   const level = Math.max(1, Math.min(MAX_LEVEL, st.level + (GHOST_LEVEL_OFFSET[k] ?? 0)));
   // Phân Ảnh cuối (k = 4, +2 cấp) mang hướng đặc biệt khi đủ cấp mở khóa, để người chơi gặp Lâm Thồn trong Luận Đạo.
-  const path = k === GHOST_SPECIAL_K && level >= IDLE_SPECIAL_UNLOCK_LEVEL ? IDLE_SPECIAL_PATH : (GHOST_PATHS[(k + (st.path === GHOST_PATHS[1] ? 1 : 0)) % 2] as string);
+  const path = k === GHOST_SPECIAL_K && level >= IDLE_SPECIAL_UNLOCK_LEVEL ? IDLE_SPECIAL_PATH : IDLE_PATHS[0];
   const build = refBuild(path, level, { q: 2, plus: 0 });
   return { v: PVP_SNAP_VERSION, charId: ghostId(k), name: '', path, level, lc: 0, ts: 0, build: { ...build, id: `ghost_${k}` } };
 }

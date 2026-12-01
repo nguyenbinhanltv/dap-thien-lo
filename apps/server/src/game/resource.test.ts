@@ -161,31 +161,6 @@ describe('Kiếm ý (Lạc Kiếm Quyết)', () => {
 });
 
 describe('Huyết khí (Bất Động Kim Thân)', () => {
-  it('nhận đòn tích theo phần khí huyết mất; Trấn Sơn Ấn tích thêm mà không xả', () => {
-    const { sim, join, fresh } = setup();
-    const p = join('a', 'bat_dong_kim_than');
-    p.char.hp = p.char.mhp = 10_000;
-    sim.damagePlayer(p, 1000, 'mon_x');
-    expect(p.mth.res).toBeCloseTo(25);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_tran_son_an' });
-    expect(p.mth.res).toBeCloseTo(45);
-  });
-  it('không vượt 100; chiêu gây sát thương có hồi chiêu xả hết, đòn thường thì không', () => {
-    const { sim, join, mon, fresh } = setup();
-    const p = join('a', 'bat_dong_kim_than');
-    const m = mon();
-    p.char.hp = p.char.mhp = 10_000;
-    p.god = true;
-    for (let i = 0; i < 8; i++) sim.damagePlayer(p, 2000, 'mon_x');
-    expect(p.mth.res).toBe(100);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_phi_kiem', t: m.id });
-    expect(p.mth.res).toBe(100);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kiem_khi_tram', t: m.id });
-    expect(p.mth.res).toBe(0);
-  });
   it('đòn bị khiên đỡ hết không cho Huyết khí', () => {
     const { sim, join } = setup();
     const p = join('a', 'bat_dong_kim_than');
@@ -195,92 +170,6 @@ describe('Huyết khí (Bất Động Kim Thân)', () => {
   });
 });
 
-describe('Đan hỏa (Thanh Mộc Đan Kinh)', () => {
-  it('chỉ phần hồi thật mới tích: đầy khí huyết thì không được gì', () => {
-    const { sim, join, fresh } = setup();
-    const p = join('a', 'thanh_moc_dan_kinh');
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_nguyen_thuat' });
-    expect(p.mth.res).toBe(0);
-    p.char.hp = Math.round(p.char.mhp * 0.5);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_nguyen_thuat' });
-    // Hồi 35% × 1,2 (nội tại) = 42% khí huyết → +42 Đan hỏa.
-    expect(p.mth.res).toBeGreaterThan(38);
-    expect(p.mth.res).toBeLessThan(46);
-  });
-  it('đủ 40 Đan hỏa thì Hồi Nguyên Thuật xả ra và hồi thêm 10%; thiếu thì hồi thường, không trừ', () => {
-    const { sim, join, fresh } = setup();
-    const p = join('a', 'thanh_moc_dan_kinh');
-    const heal = (res: number) => {
-      p.mth.res = res;
-      p.mth.resAt = sim.now;
-      p.char.hp = 1;
-      fresh(p);
-      sim.onSkill(p, { id: 'skl_hoi_nguyen_thuat' });
-      return p.char.hp - 1;
-    };
-    const plain = heal(39);
-    // Không trừ 39 điểm; còn được cộng phần tích từ lượng hồi.
-    expect(p.mth.res).toBeGreaterThan(39);
-    const big = heal(40);
-    expect(big / plain).toBeCloseTo(1.1, 1);
-  });
-  it('xả khi Đan hỏa đang rụng dần: còn lại đúng bằng trước trừ 40, không rụng hai lần', () => {
-    const { sim, join, fresh, live } = setup();
-    const p = join('a', 'thanh_moc_dan_kinh');
-    p.mth.res = 100;
-    p.mth.resAt = sim.now;
-    // Quá `after` (12 giây) 4 giây, rụng 5 mỗi giây: còn 80.
-    sim.now += 16_000;
-    expect(live(p)).toBeCloseTo(80);
-    // Đầy khí huyết nên lượng hồi không tích thêm Đan hỏa: chỉ còn phần xả.
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_nguyen_thuat' });
-    expect(live(p)).toBeCloseTo(40);
-    // Xả không làm mới thời gian giữ: 2 giây sau rụng tiếp 10.
-    sim.now += 2000;
-    expect(live(p)).toBeCloseTo(30);
-  });
-  it('xả hết Huyết khí lúc đang rụng rồi tích lại: không bị trừ phần rụng cũ', () => {
-    const { sim, join, mon, fresh, live } = setup();
-    const p = join('b', 'bat_dong_kim_than');
-    const m = mon();
-    p.mth.res = 100;
-    p.mth.resAt = sim.now;
-    sim.now += 10_000;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kiem_khi_tram', t: m.id });
-    expect(live(p)).toBe(0);
-    p.char.hp = p.char.mhp = 10_000;
-    sim.damagePlayer(p, 1000, 'mon_x');
-    expect(live(p)).toBeCloseTo(25);
-  });
-  it('mộc độc phát tác tích Đan hỏa cho người gieo', () => {
-    const { sim, join, mon, fresh } = setup();
-    const p = join('a', 'thanh_moc_dan_kinh');
-    const m = mon(X + 3, Z);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_xuan_quyet' });
-    expect(m.poison?.sid).toBe(p.sid);
-    const before = p.mth.res;
-    m.poison!.nextAt = sim.now;
-    sim.tick(50);
-    expect(p.mth.res).toBeGreaterThanOrEqual(before + 2);
-  });
-  it('hồi cho đạo hữu cũng tích cho người hồi, không tích cho người được hồi', () => {
-    const { sim, join, fresh, tickMethods } = setup();
-    const p = join('a', 'thanh_moc_dan_kinh');
-    const ally = join('b', 'lac_kiem_quyet');
-    ally.char.hp = Math.round(ally.char.mhp * 0.3);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_xuan_quyet' });
-    sim.now += 1100;
-    tickMethods();
-    expect(p.mth.res).toBeGreaterThan(0);
-    expect(ally.mth.res).toBe(0);
-  });
-});
 
 describe('đồng bộ', () => {
   it('tin `mth` mang `res` và `resAt`; đổi công pháp thì tài nguyên về 0', () => {

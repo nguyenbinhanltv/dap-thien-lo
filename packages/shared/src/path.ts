@@ -75,7 +75,7 @@ export interface PathDef {
   synergy: { gives: MarkId[]; wants: MarkId[] };
   /**
    * TN-2: hướng phải lĩnh ngộ mới tu được (không có = chọn tự do từ Ngưng Khí 5 như ba hướng đầu). Lĩnh ngộ một lần ở chỗ
-   * người truyền công pháp: đủ cảnh giới `level`, trả `gold` linh thạch, nhận vật `grant` (pháp bảo gắn mệnh của hướng).
+   * người truyền công pháp: đủ cảnh giới `level`, trả `gold` linh thạch.
    */
   unlock?: PathUnlock;
 }
@@ -83,9 +83,6 @@ export interface PathDef {
 export interface PathUnlock {
   level: number;
   gold: number;
-  grant?: string;
-  /** TN-5: phải đang tu công pháp này lúc lĩnh ngộ (Cổ Thần đòi đang là Thể tu). */
-  from?: string;
 }
 
 /** Hướng `p` đã mở với nhân vật có danh sách hướng đã lĩnh ngộ `learned` chưa (hướng không có `unlock` luôn mở). */
@@ -152,7 +149,6 @@ export function pathErrors(
       const u = p.unlock;
       if (!(Number.isInteger(u.level) && u.level >= 5 && u.level <= 60)) errs.push(`${at}: unlock.level phải là cảnh giới 5–60`);
       if (!(Number.isInteger(u.gold) && u.gold >= 0 && u.gold <= 100000)) errs.push(`${at}: unlock.gold phải là số nguyên 0–100000`);
-      if (u.grant !== undefined && !/^itm_[a-z0-9_]+$/.test(u.grant)) errs.push(`${at}: unlock.grant phải là id vật phẩm`);
     }
     for (const k of [...(p.synergy?.gives ?? []), ...(p.synergy?.wants ?? [])])
       if (!markIds.has(k)) errs.push(`${at}: synergy trỏ tới ấn "${k}" không tồn tại`);

@@ -7,7 +7,7 @@ import { ItemCard } from './BuildScreen';
 import { I, bossName, fmt, signed, slotName, term } from './common';
 import { type KmMode, KM_STAT, buyKm, groupStats, kmGreedy, kmPreview, kmRows } from './cultivate';
 import { GATES, IDLE_DATA } from './model';
-import { PathLine } from './PathPicker';
+import { PathLine } from './PathLine';
 import { TacticsPanel } from './TacticsPanel';
 import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
@@ -211,7 +211,6 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       {tab === 'path' && (
         <section className="cu-path">
           <PathLine path={v.path} />
-          <p className="idle-note">{v.pathLocked ? I('cult.path.locked') : I('cult.path.free')}</p>
           {v.path !== IDLE_SPECIAL_PATH && <SpecialPathCard api={api} level={v.level} path={v.path} />}
         </section>
       )}

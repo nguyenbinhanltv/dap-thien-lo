@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE, SKILL, VARIANTS } from '@dtl/content';
 import { fxCamFade, fxDrawCount, fxEventsFor, fxParticleCount, skillTiming, validateFxTimeline } from '@dtl/shared';
-import { paletteOf } from '../../render/vfx/palette';
 import { cancelDropsCast, scheduleEvents, variantFor } from './fxTimeline';
 
 describe('FxRunner.scheduleEvents', () => {
@@ -126,94 +125,7 @@ describe('biến thức theo chiêu', () => {
   });
 });
 
-describe('V3: Hộ pháp + Đan sư', () => {
-  const HP = [
-    'skl_tran_son_an',
-    'skl_kim_cuong_bat_hoai',
-    'skl_thiet_quyen_chan_dia',
-    'skl_kim_chung_tran',
-    'skl_son_nhac_hoa_than',
-    'skl_anh_thiet_than',
-    'skl_thuan_di_ho_the',
-    'skl_thien_kim_phap_tuong',
-    'skl_thiet_bich_xung',
-    'skl_dich_son_xung',
-  ];
-  const DS = [
-    'skl_hoi_xuan_quyet',
-    'skl_hoi_thien_dan_lo',
-    'skl_moc_linh_tran',
-    'skl_duoc_vu',
-    'skl_ngung_dan_ho_the',
-    'skl_dan_hoa_phong_tran',
-    'skl_anh_duoc_hoa_than',
-    'skl_thuan_di_cuu_vien',
-    'skl_thien_dan_phap_gioi',
-    'skl_luu_huong_bo',
-  ];
-  it('đủ 20 chiêu có timeline, chiêu khác nhau rõ', () => {
-    const sig = [...HP, ...DS].map((id) => {
-      expect(FX_TIMELINE.has(id), id).toBe(true);
-      return JSON.stringify(fxEventsFor(FX_TIMELINE.get(id)!, -1).map((e) => [e.type, (e as { shape?: string }).shape, e.t]));
-    });
-    expect(new Set(sig).size).toBe(sig.length);
-  });
-  it('bảng màu theo nhánh: hổ phách (Hộ pháp), ngọc lục (Đan sư)', () => {
-    expect(paletteOf(SKILL.get('skl_tran_son_an')!.method)).toEqual(paletteOf('bat_dong_kim_than'));
-    expect(paletteOf(SKILL.get('skl_hoi_xuan_quyet')!.method)).toEqual(paletteOf('thanh_moc_dan_kinh'));
-    expect(paletteOf('bat_dong_kim_than').body).not.toBe(paletteOf('thanh_moc_dan_kinh').body);
-  });
-  it('chiêu lướt: hai công pháp cùng `dash` nhưng không giẫm nhau', () => {
-    const keys = ['skl_kiem_anh_bo', 'skl_thiet_bich_xung', 'skl_luu_huong_bo']
-      .map((id) => FX_TIMELINE.get(id)!)
-      .map((tl) => `${tl.fxKind}:${tl.method}`);
-    expect(new Set(keys).size).toBe(3);
-  });
-  it('chớp va chạm (burst) < 120 ms và hitstop 40–80 ms ở mọi chiêu', () => {
-    for (const id of [...HP, ...DS]) {
-      const tl = FX_TIMELINE.get(id)!;
-      for (const e of [...tl.events, ...Object.values(tl.variants ?? {}).flat()]) {
-        if (e.type === 'mesh' && e.shape === 'burst') expect(e.dur, id).toBeLessThanOrEqual(0.12);
-        if (e.type === 'hitstop') expect(e.ms, id).toBeLessThanOrEqual(80);
-      }
-    }
-  });
-});
 
-describe('V4: pháp tướng', () => {
-  it('3 chiêu tối thượng có pháp tướng + kéo camera (≤ 0,4), đúng hình theo nhánh', () => {
-    const want: Record<string, string> = {
-      skl_van_kiem_quy_tong: 'brush_arc',
-      skl_kim_cuong_bat_hoai: 'sprite',
-      skl_hoi_thien_dan_lo: 'sprite',
-    };
-    for (const [id, shape] of Object.entries(want)) {
-      const ev = fxEventsFor(FX_TIMELINE.get(id)!, -1);
-      expect(
-        ev.some((e) => e.type === 'mesh' && e.shape === shape),
-        id,
-      ).toBe(true);
-      const cam = ev.find((e) => e.type === 'camera');
-      expect(cam, id).toBeTruthy();
-      expect((cam as { pull: number }).pull).toBeLessThanOrEqual(0.4);
-    }
-  });
-  it('pháp tướng mọc (sweep) rồi tan (erodeFrom < 1): có dissolve', () => {
-    for (const id of ['skl_van_kiem_quy_tong', 'skl_kim_cuong_bat_hoai', 'skl_hoi_thien_dan_lo']) {
-      const big = fxEventsFor(FX_TIMELINE.get(id)!, -1).filter(
-        (e) =>
-          e.type === 'mesh' &&
-          (e.shape === 'dragon' ||
-            e.shape === 'dragon_sword' ||
-            e.shape === 'card' ||
-            ((id === 'skl_van_kiem_quy_tong' || id === 'skl_hoi_thien_dan_lo' || id === 'skl_kim_cuong_bat_hoai') && (e.shape === 'brush' || e.shape === 'brush_arc')) ||
-            (e.shape === 'sprite' && /^(kiem_(rain|circle)|hp_crystal|tm_poly|dan_(cauldron_big|lotus_big|herb_ring))$/.test(String(e.sprite)))),
-      );
-      expect(big.length).toBeGreaterThan(0);
-      for (const e of big) if (e.type === 'mesh') expect(e.erodeFrom ?? 0.5).toBeLessThan(0.9);
-    }
-  });
-});
 
 describe('V4 phần 2: cảnh lớn theo S.FX', () => {
   it('đột phá/độ kiếp có bốn timeline theo cảnh giới (`when`), mặc định là Trúc Cơ', () => {
@@ -231,9 +143,6 @@ describe('V4 phần 2: cảnh lớn theo S.FX', () => {
         if (e.type === 'flash') expect(e.amount, tl.skill).toBeLessThanOrEqual(0.3);
       }
     }
-  });
-  it('xuất khiếu, thuấn di, ngự kiếm có timeline', () => {
-    for (const id of ['fx_soul_out', 'fx_soul_in', 'fx_blink', 'fx_fly_on']) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
 });
 
@@ -254,13 +163,6 @@ describe('dữ liệu timeline chiêu mẫu', () => {
     });
   }
 
-  it('mỗi nhánh một bảng màu riêng; công pháp lạ rơi về kiếm tu', () => {
-    const k = paletteOf('lac_kiem_quyet');
-    expect(paletteOf('bat_dong_kim_than')).not.toEqual(k);
-    expect(paletteOf('thanh_moc_dan_kinh')).not.toEqual(k);
-    expect(paletteOf(undefined)).toEqual(k);
-    expect(paletteOf('khong_co')).toEqual(k);
-  });
 });
 
 describe('Kiếm Khí Trảm VS-1 (chiêu mẫu phong cách mới)', () => {
@@ -326,116 +228,6 @@ describe('VS-1: chiêu làm lại giữ biến thức (tín hiệu thị giác c
   });
 });
 
-/** Chiêu dựng lại bằng mô-típ concept (tools/vfx-forge/motifs.mjs, seed >= 1000) hoặc pilot V-P1: được dùng ripple/spike và tông accent. */
-const isRebuilt = (id: string): boolean =>
-  id === 'skl_thiet_quyen_chan_dia' || FX_TIMELINE.get(id)!.events.some((e) => e.type === 'mesh' && (e.seed ?? 0) >= 1000);
-
-describe('VS-1 Hộ pháp: 10 chiêu làm lại (đồng/nâu/đá, mỗi chiêu một hình khối)', () => {
-  /** Hình khối chủ đạo của từng chiêu (nhận diện riêng). */
-  const HERO: Record<string, string[]> = {
-    skl_thiet_quyen_chan_dia: ['rubble_a'],
-    skl_tran_son_an: ['seal_block'],
-    skl_kim_chung_tran: ['bell_cage'],
-    skl_son_nhac_hoa_than: ['rock_spire', 'rubble_b'],
-    skl_kim_cuong_bat_hoai: ['shield_plate', 'diamond_cage'],
-    skl_thien_kim_phap_tuong: ['rock_spire', 'rune_ring2'],
-    skl_thiet_bich_xung: ['shield_plate'],
-    skl_dich_son_xung: ['rock_spire', 'rift_line'],
-    skl_anh_thiet_than: ['card', 'rune_ring2'],
-    skl_thuan_di_ho_the: ['shield_plate', 'rune_ring2'],
-  };
-  const all = (id: string) => {
-    const tl = FX_TIMELINE.get(id)!;
-    return [...tl.events, ...Object.values(tl.variants ?? {}).flat()];
-  };
-  it('trong ngân sách: ≤ 12 draw mỗi biến thức, ≤ 25 cả chiêu, hạt ≤ 1.500', () => {
-    for (const id of Object.keys(HERO)) {
-      const tl = FX_TIMELINE.get(id)!;
-      expect(
-        validateFxTimeline(tl, (s) => SKILL.has(s)),
-        id,
-      ).toEqual([]);
-      for (const v of [undefined, ...Object.keys(tl.variants ?? {})])
-        expect(fxDrawCount(fxEventsFor(tl, -1, v)), `${id}:${v}`).toBeLessThanOrEqual(12);
-      expect(fxDrawCount(all(id)), id).toBeLessThanOrEqual(25);
-      expect(fxParticleCount(all(id)), id).toBeLessThanOrEqual(1500);
-    }
-  });
-  it('có hình khối chủ đạo riêng, không còn gai/vòng phẳng kiểu cũ (spike, ripple, helix)', () => {
-    for (const [id, hero] of Object.entries(HERO)) {
-      const shapes = new Set(all(id).flatMap((e) => (e.type === 'mesh' ? [e.shape] : [])));
-      if (isRebuilt(id)) continue; // V-P1/V-P3: dựng lại theo concept (vòng sóng + gai); hình khối cũ không còn bắt buộc
-      for (const h of hero) expect(shapes.has(h as 'burst'), `${id}:${h}`).toBe(true);
-      // V-P1: Thiết Quyền Chấn Địa dựng lại theo concept đã duyệt (vòng sóng xung kích + gai hổ phách, kiểu mực), nên được dùng ripple/spike.
-      for (const old of ['spike', 'ripple', 'helix', 'kite'] as const) expect(shapes.has(old), `${id}:${old}`).toBe(false);
-    }
-    // Ấn, chuông, kim cương chỉ thuộc về một chiêu.
-    for (const only of ['seal_block', 'bell_cage', 'diamond_cage'] as const) {
-      const users = Object.keys(HERO).filter((id) => all(id).some((e) => e.type === 'mesh' && e.shape === only));
-      expect(users.length, only).toBeLessThanOrEqual(1);
-    }
-  });
-  it('chỉ tông đồng/nâu/đá (body, core, shadow): không accent vàng chanh, không rim kem', () => {
-    for (const id of Object.keys(HERO).filter((x) => !isRebuilt(x)))
-      // V-P1: vòng sóng vàng sáng dùng tông accent theo concept
-      for (const e of all(id)) {
-        const tone = (e as { tone?: string }).tone;
-        if (tone !== undefined && e.type !== 'vignette') expect(['body', 'core', 'shadow'], `${id}:${e.type}`).toContain(tone);
-      }
-  });
-  it('nhịp và cảm giác theo luật chiêu thường: chớp ≤ 0,15, vignette tối ≤ 0,35 (tối thượng ≤ 0,45), slowmo chỉ ở tối thượng', () => {
-    for (const id of Object.keys(HERO)) {
-      const ult = SKILL.get(id)!.ult === true;
-      const ev = all(id);
-      // Chiêu lướt kích theo S.FX: t = 0 là lúc nhận tin (không có báo trước), cú húc ở mốc `hit` riêng sau khi trượt tới nơi.
-      const dash = FX_TIMELINE.get(id)!.trigger === 'fx';
-      const stops = ev.filter((e) => e.type === 'hitstop').map((e) => e.t);
-      const hit = dash ? Math.min(...stops) : 0;
-      const snd = ev.filter((e) => e.type === 'soundAt').map((e) => e.t);
-      if (dash) {
-        expect(Math.min(...ev.map((e) => e.t)), id).toBeGreaterThanOrEqual(0);
-        expect(hit, id).toBeGreaterThan(0.15);
-        expect(hit, id).toBeLessThanOrEqual(0.35);
-      }
-      expect(Math.min(...snd), id).toBeLessThan(dash ? hit : 0);
-      expect(
-        snd.some((t) => t === hit),
-        id,
-      ).toBe(true);
-      for (const e of ev) {
-        if (e.type === 'flash') expect(e.amount, id).toBeLessThanOrEqual(0.15);
-        if (e.type === 'vignette') {
-          expect(e.tone ?? 'dark', id).toBe('dark');
-          expect(e.amount, id).toBeLessThanOrEqual(ult ? 0.45 : 0.35);
-        }
-        if (e.type === 'slowmo') expect(ult, id).toBe(true);
-      }
-      // Đòn kết đúng mốc trúng: khựng + rung tại mốc trúng (t = 0; chiêu lướt: mốc húc).
-      expect(
-        ev.some((e) => e.type === 'hitstop' && e.t === hit),
-        id,
-      ).toBe(true);
-      expect(
-        ev.some((e) => e.type === 'shake' && e.t === hit),
-        id,
-      ).toBe(true);
-    }
-  });
-  it('khiên/hộ thể/vùng: có hình Ở LẠI ≥ 1 s (sprite Họa Pháp Lô 2 `hp_*` sống lâu quanh thân hoặc vùng)', () => {
-    const stay = (id: string, sprites: string[]) =>
-      fxEventsFor(FX_TIMELINE.get(id)!, -1).some(
-        (e) => e.type === 'mesh' && e.shape === 'sprite' && sprites.includes(String((e as { sprite?: string }).sprite)) && e.dur >= 1,
-      );
-    expect(stay('skl_tran_son_an', ['hp_fieldcracks', 'tm_poly', 'tm_tear'])).toBe(true);
-    expect(stay('skl_kim_chung_tran', ['hp_bell', 'tm_poly', 'tm_bloom'])).toBe(true);
-    expect(stay('skl_son_nhac_hoa_than', ['hp_peaks'])).toBe(true);
-    expect(stay('skl_kim_cuong_bat_hoai', ['hp_crystal', 'tm_poly', 'tm_bloom'])).toBe(true);
-    expect(stay('skl_thien_kim_phap_tuong', ['hp_guardian'])).toBe(true);
-    expect(stay('skl_anh_thiet_than', ['hp_armor'])).toBe(true);
-    expect(stay('skl_thuan_di_ho_the', ['hp_shield'])).toBe(true);
-  });
-});
-
 describe('camFade: khối cao quanh người tự ẩn khi nằm giữa camera và người ra chiêu', () => {
   it('phía camera ẩn hẳn, hai bên và phía sau hiện đủ, sát người không mờ', () => {
     // Camera ở +Z so với người ra chiêu.
@@ -448,42 +240,7 @@ describe('camFade: khối cao quanh người tự ẩn khi nằm giữa camera v
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
   });
-  it('trụ đá, thuẫn dựng quanh thân của Hộ pháp đều bật camFade', () => {
-    for (const id of ['skl_son_nhac_hoa_than', 'skl_thien_kim_phap_tuong', 'skl_kim_cuong_bat_hoai']) {
-      const tl = FX_TIMELINE.get(id)!;
-      const tall = [...tl.events, ...Object.values(tl.variants ?? {}).flat()].filter(
-        (e) => e.type === 'mesh' && (e.shape === 'rock_spire' || e.shape === 'shield_plate'),
-      );
-      for (const e of tall) expect((e as { camFade?: boolean }).camFade, id).toBe(true);
-    }
-  });
 });
 
-describe('unless: biến thức thay một phần hình chung', () => {
-  it('Dịch Sơn Xung: đẩy (mặc định, stun) có vách đá trượt về trước; kéo (pull) bỏ vách trượt, có đá kéo về', () => {
-    const tl = FX_TIMELINE.get('skl_dich_son_xung')!;
-    const pushed = (v?: string) =>
-      fxEventsFor(tl, -1, v).filter((e) => e.type === 'mesh' && e.shape === 'sprite' && (e as { unless?: string }).unless === 'pull')
-        .length;
-    expect(pushed()).toBeGreaterThan(0);
-    expect(pushed('stun')).toBe(pushed());
-    expect(pushed('pull')).toBe(0);
-    expect(
-      fxEventsFor(tl, -1, 'pull').some(
-        (e) => e.type === 'mesh' && e.shape === 'sprite' && (e as { sprite?: string }).sprite === 'hp_rubble',
-      ),
-    ).toBe(true);
-    // Timeline không dùng `unless` thì trả đúng mảng gốc (không sao chép).
-    const plain = FX_TIMELINE.get('skl_kim_chung_tran')!;
-    expect(fxEventsFor(plain, -1)).toBe(plain.events);
-  });
-  it('chiêu lướt Hộ pháp vẫn kích theo S.FX đúng loại, đúng công pháp', () => {
-    const a = FX_TIMELINE.get('skl_thiet_bich_xung')!;
-    expect([a.trigger, a.fxKind, a.method]).toEqual(['fx', 'dash', 'bat_dong_kim_than']);
-    const b = FX_TIMELINE.get('skl_dich_son_xung')!;
-    expect([b.trigger, b.fxKind]).toEqual(['fx', 'dichson']);
-    expect(b.replaces).toContain('dichson');
-  });
-});
 
 // Đan sư (Họa Pháp Lô 2): các bài kiểm hình cũ (viên đan + sen lửa, đỏ son) đã thay bằng `danFx.test.ts` (sprite vẽ tay `dan_*`).

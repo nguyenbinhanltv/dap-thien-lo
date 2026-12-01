@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { allowSkillForTest } from './testkit';
-import { CHARGE_MAX, MS_CHASE, MS_DEAD, PF_DEAD, S, skillUpgradeCost, type MethodMsg } from '@dtl/shared';
+import { CHARGE_MAX, MS_DEAD, S, skillUpgradeCost, type MethodMsg } from '@dtl/shared';
 import { groundAt } from '../testArena';
 
 // Công pháp (Phase 3-5): server quyết định cấp chiêu, biến thức, sạc, khiêu khích, giữ.
@@ -116,25 +116,6 @@ describe('chọn và đổi công pháp', () => {
     for (const m of [null, 5, {}, { method: 7 }, { method: 'khong_co' }, { method: '__proto__' }]) sim.onMethod(p, m);
     expect(p.char.meta.method).toBeUndefined();
   });
-  it('đổi công pháp phải ở chỗ Lạc Vân, tốn linh thạch có ledger, có chờ', () => {
-    const { sim, p } = setup();
-    sim.onMethod(p, { method: 'lac_kiem_quyet' });
-    p.lastCombatAt = 0;
-    p.char.gold = 5000;
-    // còn trong thời gian chờ
-    sim.onMethod(p, { method: 'bat_dong_kim_than', r: 'sw-000001' });
-    expect(p.char.meta.method).toBe('lac_kiem_quyet');
-    p.char.meta.methodAt = 0;
-    const gold = p.char.gold;
-    sim.onMethod(p, { method: 'bat_dong_kim_than', r: 'sw-000001' });
-    expect(p.char.meta.method).toBe('bat_dong_kim_than');
-    expect(p.char.gold).toBeLessThan(gold);
-    const rows = sqlite.prepare("SELECT kind, delta FROM ledger WHERE char_id = ? AND reason = 'method:switch'").all(p.char.id) as {
-      kind: string;
-      delta: number;
-    }[];
-    expect(rows).toEqual([{ kind: 'gold', delta: p.char.gold - gold }]);
-  });
   it('không đổi khi đang giao chiến, thiếu tiền thì không đổi', () => {
     const { sim, p } = setup();
     sim.onMethod(p, { method: 'lac_kiem_quyet' });
@@ -147,12 +128,6 @@ describe('chọn và đổi công pháp', () => {
     p.lastCombatAt = sim.now;
     sim.onMethod(p, { method: 'bat_dong_kim_than', r: 'sw-000003' });
     expect(p.char.meta.method).toBe('lac_kiem_quyet');
-  });
-  it('Kim Thân cộng 15% phòng ngự', () => {
-    const { sim, p } = setup();
-    const before = p.char.def;
-    sim.onMethod(p, { method: 'bat_dong_kim_than' });
-    expect(p.char.def).toBe(Math.round(before * 1.15));
   });
 });
 
@@ -225,86 +200,6 @@ describe('chiêu công pháp: server kiểm điều kiện', () => {
   });
 });
 
-describe('khiêu khích, giữ, hồi sinh', () => {
-  it('Trấn Sơn Ấn buộc quái nhắm mình, người khác bị đánh dồn thù vẫn bị đổi hướng', () => {
-    const { sim, p, join, mon, fresh } = setup(10);
-    const other = join('b', 10);
-    sim.onMethod(p, { method: 'bat_dong_kim_than' });
-    const m = mon();
-    m.state = MS_CHASE;
-    m.s.st = MS_CHASE;
-    m.target = other.sid;
-    m.threat.set(other.sid, 99999);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_tran_son_an' });
-    expect(m.taunt?.sid).toBe(p.sid);
-    sim.now += 100;
-    (sim as unknown as { tickMonster(m: unknown, dt: number): void }).tickMonster(m, 0.05);
-    expect(m.target).toBe(p.sid);
-    // hết hạn thì buông
-    sim.now += 60_000;
-    (sim as unknown as { tickMonster(m: unknown, dt: number): void }).tickMonster(m, 0.05);
-    expect(m.taunt).toBeUndefined();
-  });
-  it('Kim Cương Bất Hoại giảm 60% sát thương nhận rồi hết hạn; nhận đòn tích thế và sạc', () => {
-    const { sim, p, fresh } = setup(10);
-    sim.onMethod(p, { method: 'bat_dong_kim_than' });
-    p.mth.charge = CHARGE_MAX;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_kim_cuong_bat_hoai' });
-    expect(p.mth.charge).toBe(0);
-    p.char.hp = p.char.mhp = 10_000;
-    sim.damagePlayer(p, 1000, 'mon_x');
-    expect(p.char.hp).toBe(10_000 - 400);
-    // VS-2a: mất 4% khí huyết = +10 Huyết khí.
-    expect(p.mth.res).toBeCloseTo(10);
-    expect(p.mth.charge).toBeGreaterThan(0);
-    sim.now += 7000;
-    (sim as unknown as { tickMethods(): void }).tickMethods();
-    const hp = p.char.hp;
-    sim.damagePlayer(p, 1000, 'mon_x');
-    expect(p.char.hp).toBe(hp - 1000);
-  });
-  it('Huyết khí rụng dần sau khi quá thời gian', () => {
-    const { sim, p } = setup(10);
-    sim.onMethod(p, { method: 'bat_dong_kim_than' });
-    sim.damagePlayer(p, 1, 'mon_x');
-    // Đòn nhẹ vẫn cho tối thiểu 4 điểm.
-    expect(p.mth.res).toBe(4);
-    sim.now += 9000;
-    (sim as unknown as { tickMethods(): void }).tickMethods();
-    expect(p.mth.res).toBe(0);
-  });
-  it('Hồi Thiên Đan Lộ hồi sinh đạo hữu ngã gần, không có ai ngã thì không ra chiêu và không mất sạc', () => {
-    const { sim, p, join, fresh } = setup(10);
-    const ally = join('b', 10);
-    sim.onMethod(p, { method: 'thanh_moc_dan_kinh' });
-    p.mth.charge = CHARGE_MAX;
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_thien_dan_lo' });
-    expect(p.mth.charge).toBe(CHARGE_MAX);
-    sim.damagePlayer(ally, 999999, '');
-    expect(ally.s.fl & PF_DEAD).toBe(PF_DEAD);
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_thien_dan_lo' });
-    expect(ally.s.fl & PF_DEAD).toBe(0);
-    expect(ally.char.hp).toBeGreaterThan(ally.char.mhp * 0.4);
-    expect(p.mth.charge).toBe(0);
-  });
-  it('Xuân Phong Hóa Vũ hồi theo thời gian cho cả đạo hữu gần', () => {
-    const { sim, p, join, fresh } = setup(10);
-    const ally = join('b', 10);
-    ally.char.hp = 1;
-    ally.char.mhp = 1000;
-    sim.onMethod(p, { method: 'thanh_moc_dan_kinh' });
-    fresh(p);
-    sim.onSkill(p, { id: 'skl_hoi_xuan_quyet' });
-    sim.now += 3200;
-    (sim as unknown as { tickMethods(): void }).tickMethods();
-    expect(ally.char.hp).toBeGreaterThan(100);
-    expect(ally.char.hp).toBeLessThan(1000);
-  });
-});
 
 describe('nâng cấp chiêu và biến thức', () => {
   const give = (p: Ent, scrolls: number, gold: number) => {

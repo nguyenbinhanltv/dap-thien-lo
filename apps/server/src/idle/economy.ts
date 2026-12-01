@@ -76,7 +76,7 @@ export function alchStartMsg(svc: IdleService, s: Session, msg: Extract<IdleClie
   const rid = msg.reqId;
   const next = structuredClone(s.st);
   const now = svc.now();
-  const r = alchStart(next, svc.deps.data, now, msg.slot, msg.recipe, msg.count, makeRng(svc.seedOf('alch', s.charId, s.st.seq, msg.slot)));
+  const r = alchStart(next, svc.deps.data, now, msg.slot, msg.recipe, msg.count);
   if (r !== 'ok') return none(fail(rid, r));
   next.lastReq = rid;
   if (!svc.apply(s, 'alch', next, matsDelta(s.st, next))) return none(fail(rid, 'internal'));

@@ -49,12 +49,13 @@ describe('hướng tu (VS-3)', () => {
   it('bộ động tác theo công pháp do bảng đăng ký quyết định; chưa đăng ký hay id lạ thì giọng kiếm tu', () => {
     registerMethodVoices({});
     expect(voiceOf('b_m')).toBe('kt');
-    registerMethodVoices({ a_m: 'kt', b_m: 'hp', c_m: 'ds' });
-    expect(voiceOf('b_m')).toBe('hp');
+    registerMethodVoices({ a_m: 'kt', b_m: 'zz' as never });
+    expect(voiceOf('a_m')).toBe('kt');
+    expect(voiceOf('b_m')).toBe('kt'); // giọng không có trong POSE_VOICES bị bỏ qua
     expect(voiceOf('la')).toBe('kt');
     expect(voiceOf(undefined)).toBe('kt');
-    expect(methodOfVoice('ds')).toBe('c_m');
-    expect(poseIdFor('phi_kiem', { combo: 1, method: 'b_m' })).toBe('phi_kiem_2_hp');
-    expect(poseIdFor('van_kiem', { method: 'b_m' })).toBe('van_kiem');
+    expect(methodOfVoice('kt')).toBe('a_m');
+    expect(poseIdFor('phi_kiem', { combo: 1, method: 'a_m' })).toBe('phi_kiem_2');
+    expect(poseIdFor('van_kiem', { method: 'a_m' })).toBe('van_kiem');
   });
 });

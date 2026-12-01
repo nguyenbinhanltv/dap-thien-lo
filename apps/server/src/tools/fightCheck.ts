@@ -38,9 +38,6 @@ import {
   levelSpawns,
   skillGate,
   stanceActive,
-  starEnough,
-  sanitizeStars,
-  COTHAN_METHOD,
   type MonsterDef,
 } from '@dtl/shared';
 
@@ -76,7 +73,7 @@ const { WorldState } = await import('../state');
 const { Character } = await import('../game/character');
 const { grantPathOf } = await import('../game/method');
 const { labMeter } = await import('../game/gm/meter');
-const { ITEM, ITEMS, ITEM_SYS, LEVELS: LV, METHOD, MONSTER, SKILL, SKILLS, METHOD_SKILLS, METHODS, STARS } = await import('@dtl/content');
+const { ITEM, ITEMS, ITEM_SYS, LEVELS: LV, METHOD, MONSTER, SKILL, SKILLS, METHOD_SKILLS, METHODS } = await import('@dtl/content');
 const { MAX_LEVEL } = await import('@dtl/shared');
 for (const lv of LEVELS) if (!(lv >= 1 && lv <= MAX_LEVEL)) throw new Error(`--levels: cấp ${lv} ngoài 1–${MAX_LEVEL}`);
 if (FORCE_MON && (!MONSTER.get(FORCE_MON) || MONSTER.get(FORCE_MON)!.boss || MONSTER.get(FORCE_MON)!.elite))
@@ -194,8 +191,6 @@ function fightOnce(level: number, method: string | undefined): Result {
       for (const b of mdef.branches) if (level >= b.tier && !picks[b.tier]) picks[b.tier] = b.id;
       char.branches[mdef.id] = picks;
     }
-    // Sao Cổ Thần: người chơi tới cấp nào coi như đã rèn mọi sao mở ở cấp đó (thang ở stars.json).
-    if (method === COTHAN_METHOD) char.meta.stars = STARS.stars.filter((st) => st.level <= level).length;
     char.recalc();
     char.hp = char.mhp;
     char.mp = char.mmp;
@@ -213,10 +208,7 @@ function fightOnce(level: number, method: string | undefined): Result {
     (s) =>
       s.unlock <= level &&
       (!s.method || s.method === method) &&
-      skillGate(mdef, mdef ? party[0]!.char.branches[mdef.id] : undefined, s.id) === 'ok' &&
-      // Chiêu cần sao Cổ Thần mà chưa đủ sao: server từ chối và không đặt hồi chiêu, bot sẽ bấm mãi chiêu đó thay cho đòn thường
-      // (trước bản sửa 28/11: Cổ Thần cấp 21+ chạm trần 600 s với mọi tinh anh vì Tinh Bạo cần 3 sao).
-      starEnough(sanitizeStars(party[0]!.char.meta.stars), s.star),
+      skillGate(mdef, mdef ? party[0]!.char.branches[mdef.id] : undefined, s.id) === 'ok',
   );
   // VS-2e: chiêu tư thế và các chiêu thay ô chỉ dùng trong tư thế (xem vòng lặp).
   const stance = NOSTANCE ? undefined : usable.find((s) => s.kind === 'stance' && s.stance);
@@ -346,7 +338,7 @@ if (BOSSPH) {
     if (!ph || !(Number(v) > 0 && Number(v) < 1)) throw new Error(`--phase: ${kv}`);
     (ph as { hp: number }).hp = Number(v);
   }
-  const methods = arg('methods', 'lac_kiem_quyet,co_than_quyet,thanh_moc_dan_kinh').split(',');
+  const methods = arg('methods', 'lac_kiem_quyet').split(',');
   const forced = process.argv.includes('--party');
   const SHORT = 15;
   const LONG = 300;

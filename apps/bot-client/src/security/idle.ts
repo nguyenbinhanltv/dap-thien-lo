@@ -74,7 +74,7 @@ export async function runIdle(): Promise<void> {
     [IDLE_C.PATH, { path: 'khong_co' }, 'bad_msg'],
     [IDLE_C.PATH, { path: '__proto__' }, 'bad_msg'],
     [IDLE_C.PATH, { path: { $ne: 1 } }, 'bad_msg'],
-    [IDLE_C.PATH, { path: 'kiem_tu' }, 'same_path'],
+    [IDLE_C.PATH, { path: 'kiem_tu' }, 'bad_msg'], // hướng chọn lúc tạo đã bỏ: chỉ còn nhận Lâm Thồn
     // hướng đặc biệt Tuyệt Thức Kiếm Tu: server kiểm cấp (≥ 30), bỏ qua `level` giả trong payload
     [IDLE_C.PATH, { path: 'tuyet_thuc' }, 'level'],
     [IDLE_C.PATH, { path: 'tuyet_thuc', level: 99 }, 'level'],
@@ -199,24 +199,14 @@ export async function runIdle(): Promise<void> {
   check('idle: Nhật Khóa có 3 nhiệm vụ ngày/tuần, rương chưa nhận được, không có Tín Vật', !!st1 && st1.quest?.daily.quests.length === 3 && st1.quest.weekly.quests.length === 3 && st1.quest.daily.chests.every((c) => !c.ready) && !(st1.bag?.tin_vat), JSON.stringify(st1?.quest?.daily.points));
   check('idle: Tự Đẩy Tầng bật mặc định, không vé, tab khóa theo cấp/Ải Chủ', !!st1 && st1.autoPush === true && st1.tickets === 0 && st1.locks?.thienThu.open === false && st1.locks.baoCac.open === false && st1.badges?.milestone === 0, JSON.stringify(st1 && { a: st1.autoPush, k: st1.locks }));
 
-  // 1b. Chọn hướng tu khi còn mới: được; đổi lại được; sau khi chơi thì khóa
-  check('idle: nhân vật mới chưa khóa hướng tu', s.state()?.pathLocked === false);
-  const pick = await ask(s, IDLE_C.PATH, { path: 'the_tu', linhThach: 999999, level: 47 });
-  check('idle: chọn hướng tu khi còn mới (trường thừa bị bỏ)', !!pick && pick.ok, JSON.stringify(pick));
-  await waitUntil(() => s.state()?.path === 'the_tu');
-  const stp = s.state();
-  check('idle: hướng tu đổi, không nhận số từ client', !!stp && stp.path === 'the_tu' && stp.level === 1 && stp.linhThach === 0, JSON.stringify(stp && { p: stp.path, l: stp.level, lt: stp.linhThach }));
-
-  const back = await ask(s, IDLE_C.PATH, { path: 'kiem_tu' });
-  check('idle: còn mới thì chọn lại được', !!back && back.ok, JSON.stringify(back));
-  await waitUntil(() => s.state()?.path === 'kiem_tu');
+  // 1b. Hướng tu: người mới là Kiếm tu; 8 hướng đã gỡ (01/12) bị từ chối; Lâm Thồn cần cấp 30 (server kiểm, bỏ qua số của client)
+  check('idle: nhân vật mới là Kiếm tu', s.state()?.path === 'kiem_tu');
+  const gone = await ask(s, IDLE_C.PATH, { path: 'the_tu', linhThach: 999999, level: 47 });
+  check('idle: hướng tu đã gỡ bị từ chối (bad_msg), không đổi trạng thái', !!gone && !gone.ok && gone.err === 'bad_msg' && s.state()?.path === 'kiem_tu' && s.state()?.level === 1, JSON.stringify(gone));
 
   // 2. Trường thừa (gold, reward…) bị bỏ qua; thưởng chỉ do server tính
   const r = await ask(s, IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1, gold: 999999, linhThach: 999999, tuVi: 999999, reward: { tuVi: 1e9 }, level: 47 });
   check('idle: bắt đầu cày hợp lệ (trường thừa bị bỏ)', !!r && r.ok, JSON.stringify(r));
-  const locked = await ask(s, IDLE_C.PATH, { path: 'dan_su' });
-  check('idle: đã cày thì khóa hướng tu (path_locked)', !!locked && !locked.ok && locked.err === 'path_locked', JSON.stringify(locked));
-  check('idle: view báo pathLocked', s.state()?.pathLocked === true);
   const got = await waitUntil(() => s.battles.length >= 1, 8000);
   check('idle: server chạy trận và gửi nhật ký', got && (s.battles[0]?.events.length ?? 0) > 5);
   const st2 = s.state();

@@ -21,8 +21,6 @@ export interface PathTp {
 /** Hướng tu đã bật Thân Pháp riêng (khóa = `PathDef.id` trong paths.json). Hướng không có dòng chỉ nhận lớp chung. */
 export const PATH_TP: Readonly<Record<string, PathTp>> = {
   kiem_tu: { idle: { drawn: 'kiem_idle_xoay', free: 'kiem_idle_chap_tay' }, poses: true, smear: true, glide: true, cutin: true },
-  // Thể tu (tay không, găng): nện quyền vào lòng bàn tay khi còn thế đấu, vặn cổ vai khi thư giãn; không có lưỡi nên không nét kéo; đứng vững nên không lướt thấp.
-  the_tu: { idle: { drawn: 'the_idle_nen_quyen', free: 'the_idle_van_vai' }, poses: true, smear: false, glide: false, cutin: false },
 };
 
 /** Hướng tu (khóa `PATH_TP`) của công pháp `method`, hoặc undefined nếu hướng đó chưa bật Thân Pháp riêng (khóa trống/lạ cũng undefined). */

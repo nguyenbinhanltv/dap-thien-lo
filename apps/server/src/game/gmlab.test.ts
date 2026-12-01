@@ -311,8 +311,8 @@ describe('bàn cân bằng và sân boss (V2e)', () => {
   });
 });
 
-describe('/gm preset: dựng nhân vật thử đúng mốc (cân bằng Đan sư/Thể tu)', () => {
-  const METHODS = { dansu: 'thanh_moc_dan_kinh', hophap: 'bat_dong_kim_than' } as const;
+describe('/gm preset: dựng nhân vật thử đúng mốc (Kiếm tu)', () => {
+  const METHODS = { kiem: 'lac_kiem_quyet' } as const;
   // [cấp, số nhánh đã chọn (mốc 16/20/24/28 đã tới), bậc bộ đồ kỳ vọng (0 = đồ nhiệm vụ: kiếm + bào)]
   const CASES: [number, number, number][] = [
     [10, 0, 0],
@@ -354,20 +354,20 @@ describe('/gm preset: dựng nhân vật thử đúng mốc (cân bằng Đan s�
     const { skillLevelOf } = await import('./method');
     const { MAX_SKILL_LEVEL } = await import('@dtl/shared');
     const { p, gm } = setup();
-    gm('preset dansu 31');
+    gm('preset kiem 31');
     const ids31 = Object.values(p.char.equip).filter(Boolean).map((it) => it!.id);
     expect(ids31.length).toBeGreaterThan(0);
-    gm('preset dansu 10 3 3');
+    gm('preset kiem 10 3 3');
     const c = p.char;
     for (const it of Object.values(c.equip)) if (it) expect(ITEM.get(it.id)!.reqLevel ?? 1).toBeLessThanOrEqual(10);
     for (const id of ids31) expect(Object.values(c.equip).some((it) => it?.id === id)).toBe(false);
     expect(Object.values(c.equip).some((it) => it && (it.inst?.q ?? -1) === 3)).toBe(true);
-    const sk = [...(await import('@dtl/content')).SKILL.values()].find((s) => s.method === 'thanh_moc_dan_kinh')!;
+    const sk = [...(await import('@dtl/content')).SKILL.values()].find((s) => s.method === 'lac_kiem_quyet')!;
     expect(skillLevelOf(c.meta, sk.id)).toBe(3);
     expect(skillLevelOf(c.meta, sk.id)).toBeLessThanOrEqual(MAX_SKILL_LEVEL);
     // Tham số sai: không đổi gì.
     const lv = c.level;
-    for (const bad of ['preset', 'preset khong_co 10', 'preset dansu 3', 'preset dansu 999', 'preset dansu 10 9', 'preset dansu 10 2 9']) {
+    for (const bad of ['preset', 'preset khong_co 10', 'preset kiem 3', 'preset kiem 999', 'preset kiem 10 9', 'preset kiem 10 2 9']) {
       gm(bad);
       expect(c.level, bad).toBe(lv);
     }
@@ -376,8 +376,8 @@ describe('/gm preset: dựng nhân vật thử đúng mốc (cân bằng Đan s�
   it('tài khoản thường gõ lệnh không có tác dụng', () => {
     const { p, gm } = setup(false);
     const lv = p.char.level;
-    gm('preset dansu 31');
+    gm('preset kiem 31');
     expect(p.char.level).toBe(lv);
-    expect(p.char.meta.method).not.toBe('thanh_moc_dan_kinh');
+    expect(p.char.meta.method).not.toBe('lac_kiem_quyet');
   });
 });

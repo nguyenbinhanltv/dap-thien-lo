@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MF_STUN, S, type MethodMsg, type SysMsg } from '@dtl/shared';
+import { S, type SysMsg } from '@dtl/shared';
 import { groundAt } from '../testArena';
 
 // VS-2e: tư thế. Server giữ id + hạn, chỉ cho dùng chiêu tư thế khi đang giữ đúng tư thế; client chỉ đổi ô theo tin `mth`.
@@ -89,17 +89,6 @@ describe('vào và hết tư thế', () => {
     use('skl_tran_kiem_tram', m.id);
     expect(m.s.hp).toBe(hp);
   });
-  it('tin mth mang tư thế đang giữ; hết hạn thì không còn', () => {
-    const { sim, priv, p, use } = setup('bat_dong_kim_than');
-    use('skl_kim_than');
-    const msg = p.mth.toMsg(p.char.meta, sim.now) satisfies MethodMsg;
-    expect(msg.st).toEqual({ id: 'skl_kim_than', until: sim.now + 10_000 });
-    sim.now += 11_000;
-    p.mth.dirty = false;
-    priv.tickMethods();
-    expect(p.mth.dirty).toBe(true);
-    expect(p.mth.toMsg(p.char.meta, sim.now).st).toBeUndefined();
-  });
   it('chưa đủ Ngưng Khí 12, chưa có công pháp, hoặc tư thế của phái khác: không vào được', () => {
     const a = setup('lac_kiem_quyet', 11);
     a.use('skl_ngu_kiem_tran');
@@ -142,45 +131,5 @@ describe('hiệu quả trong tư thế', () => {
     expect(priv.combat.liveRes(p)).toBe(3);
     p.mth.stance = null;
     expect(priv.combat.liveRes(p)).toBe(0);
-  });
-  it('Kim Thân: giảm 20% sát thương nhận; Kim Thân Quyền tích 8 Huyết khí; Chấn Sơn Quyền làm choáng', () => {
-    const { sim, priv, p, mon, use } = setup('bat_dong_kim_than');
-    const m = mon();
-    use('skl_kim_than');
-    p.char.hp = p.char.mhp = 10_000;
-    sim.damagePlayer(p, 1000, 'mon_x');
-    expect(p.char.hp).toBe(10_000 - 800);
-    p.mth.res = 0;
-    use('skl_kim_than_quyen', m.id);
-    expect(priv.combat.liveRes(p)).toBeCloseTo(8);
-    use('skl_chan_son_quyen', m.id);
-    expect(m.s.mf & MF_STUN).toBe(MF_STUN);
-  });
-  it('Đan Lô: hồi tích Đan hỏa nhanh gấp rưỡi; Lô Hỏa Hồi Nguyên hồi theo thời gian', () => {
-    // Đo trên CÙNG một nhân vật (linh căn ngẫu nhiên làm chỉ số mỗi nhân vật lệch nhau): một nhịp hồi ngoài và trong tư thế.
-    const one = setup('thanh_moc_dan_kinh');
-    const hots = () => (one.priv.combat as unknown as { hots: unknown[] }).hots;
-    const tickGain = (stance: boolean) => {
-      hots().length = 0;
-      one.p.mth.stance = stance ? { id: 'skl_dan_lo', until: one.sim.now + 60_000 } : null;
-      one.p.mth.res = 0;
-      one.p.char.hp = Math.round(one.p.char.mhp * 0.3);
-      one.p.cds.clear();
-      one.use('skl_hoi_xuan_quyet');
-      one.sim.now += 1100;
-      one.priv.tickMethods();
-      return one.priv.combat.liveRes(one.p);
-    };
-    const plain = tickGain(false);
-    const boosted = tickGain(true);
-    expect(plain).toBeGreaterThan(0);
-    expect(boosted / plain).toBeCloseTo(1.5, 5);
-    const { sim, priv, p, use } = setup('thanh_moc_dan_kinh');
-    use('skl_dan_lo');
-    p.char.hp = 1;
-    use('skl_lo_hoa_hoi_nguyen');
-    sim.now += 1100;
-    priv.tickMethods();
-    expect(p.char.hp).toBeGreaterThan(1);
   });
 });

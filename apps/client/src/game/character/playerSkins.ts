@@ -460,7 +460,6 @@ const COMBAT_HOLD = 4;
  * (`steps`, `attacks`, `grounded`, `hasSword`) như model khối.
  */
 /** Tỉ lệ lưỡi của Đao tu so với kiếm thường (x, y = bề ngang và bề dày, z = chiều dài). */
-export const GREAT_BLADE_SCALE = { x: 2.3, y: 2.3, z: 1.3 } as const;
 
 export class SkinnedPlayer extends SkinnedCharacter {
   readonly hasSword = true;
@@ -528,17 +527,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.applyGlow();
   }
 
-  /** Lôi tu (`setWeaponArc`): kiếm sáng mạnh màu sét trắng-lam, thay cho tia điện thủ tục của model v3. */
-  private arc = false;
-  setWeaponArc(on: boolean): void {
-    if (on === this.arc) return;
-    this.arc = on;
-    this.applyGlow();
-  }
-
   /** Bậc phát sáng đang áp (cường hóa, bộ trang bị, sét). */
   private glowTarget(): number {
-    return Math.max(this.glowStage, this.tintHex ? 1 : 0, this.arc ? 2 : 0);
+    return Math.max(this.glowStage, this.tintHex ? 1 : 0);
   }
 
   private applyGlow(): void {
@@ -549,7 +540,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
       // Cùng hệ với cây xương (rig nằm ngoài cảnh nhưng trùng hệ của `inner`).
       this.inner.add(this.glow.group);
     }
-    const tint = this.arc ? '#a8d8ff' : this.swordTint || this.tintHex;
+    const tint = this.swordTint || this.tintHex;
     this.glow?.setTint(tint ? new THREE.Color(tint).getHex() : null);
     this.glow?.setStage(this.lod >= 2 ? 0 : stage);
   }
@@ -596,33 +587,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.glow?.setStage(level >= 2 ? 0 : this.glowTarget());
     // Kiếm riêng chỉ ở LOD0 (LOD1/2 còn kiếm cũ trong lưới): chặn số draw call thêm ở mức `LOD0_MAX` người.
     // (onLod chạy trong constructor cha, trước khi trường của lớp này được khởi tạo.)
-    if (this.bladeHolder) this.bladeHolder.visible = level < 1 && !this.brawler;
-  }
-
-  /** Thể tu đánh tay không: ẩn kiếm riêng (lưỡi + ánh kiếm), không nắm tay quanh chuôi. Bỏ thì trả lại. */
-  protected brawler = false;
-  setBrawlerGear(on: boolean): void {
-    this.brawler = on;
-    if (this.bladeHolder) this.bladeHolder.visible = !on;
-    this.glow?.setStage(on ? 0 : this.glowTarget());
-  }
-
-  /**
-   * Đao tu (idle): chưa có model đao riêng cho nhân vật v4, nên cây kiếm đang cầm được bản to (lưỡi dày và rộng hơn, dài thêm một phần)
-   * để đọc là đao lớn; tắt thì trả đúng tỉ lệ ban đầu. Chỉ đổi tỉ lệ mesh lưỡi, không đổi xương/tư thế.
-   */
-  private bladeBase: THREE.Vector3 | null = null;
-  setGreatBlade(on: boolean): void {
-    const b = this.blade;
-    if (!b) return;
-    this.bladeBase ??= b.scale.clone();
-    const k = on ? GREAT_BLADE_SCALE : { x: 1, y: 1, z: 1 };
-    b.scale.set(this.bladeBase.x * k.x, this.bladeBase.y * k.y, this.bladeBase.z * k.z);
-  }
-
-  /** Hướng không cầm vũ khí ở idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu: pháp khí/chiêu thức thay kiếm): ẩn kiếm riêng. */
-  setBladeless(on: boolean): void {
-    this.setBrawlerGear(on);
+    if (this.bladeHolder) this.bladeHolder.visible = level < 1;
   }
 
   /** Đòn không có động tác riêng (clip `attack` của asset); động tác chiêu tự đếm trong `perform`. */
