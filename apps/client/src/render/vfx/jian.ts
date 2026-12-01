@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, color, float, max, min, mix, normalView, positionLocal, pow, smoothstep, step, uniform } from 'three/tsl';
+import { abs, color, float, max, min, mix, normalView, positionGeometry, pow, smoothstep, step, uniform } from 'three/tsl';
 import { markBloom } from '../post';
 import { VFX_BLOOM_K } from '../materials/vfx';
 import type { N } from './common';
@@ -131,8 +131,12 @@ export function sharedJianGeometry(): THREE.BufferGeometry {
   return (shared ??= jianGeometry());
 }
 
+/**
+ * Mọi tọa độ theo thân kiếm dùng `positionGeometry` (thuộc tính gốc), KHÔNG dùng `positionLocal`: với `InstancedMesh` three gán đè `positionLocal = instanceMatrix * positionLocal`
+ * nên fragment nhận tọa độ THẾ GIỚI (xem `sigil.ts`). `positionGeometry` đúng cho cả mesh đơn lẫn instanced.
+ */
 /** Tọa độ dọc thân 0 (đốc) … 1 (mũi), dùng cho `reveal`. */
-const along = () => positionLocal.z.sub(JIAN.pommelZ).div(JIAN.length);
+const along = () => positionGeometry.z.sub(JIAN.pommelZ).div(JIAN.length);
 
 export interface JianMaterialOpts {
   /** Nút ngưỡng hiện dần theo thân (instanced: `instancedBufferAttribute`), mặc định hiện đủ. Điểm có `along > reveal` bị cắt; mép hiện sáng kim tuyến. */
@@ -152,13 +156,13 @@ export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMater
   const a = along();
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
   // chiều ngang lưỡi quy về 0 (sống) … 1 (rìa), rộng giảm dần về mũi
-  const wz = float(0.075).mul(float(1).sub(max(min(positionLocal.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
-  const edge = min(abs(positionLocal.x).div(wz.add(0.004)), 1);
+  const wz = float(0.075).mul(float(1).sub(max(min(positionGeometry.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
+  const edge = min(abs(positionGeometry.x).div(wz.add(0.004)), 1);
   const ridge = float(1).sub(smoothstep(0.0, 0.4, edge)); // sống lưỡi sáng bạc
   const silver = max(ridge.mul(0.7), fres.mul(0.8));
   let col: N = mix(color(INK_JIAN.body), color(INK_JIAN.silver), min(silver, 1));
   // hộ thủ, chuôi, đốc: kim tuyến nhạt
-  const hilt = step(positionLocal.z, float(JIAN.bladeStartZ + 0.03));
+  const hilt = step(positionGeometry.z, float(JIAN.bladeStartZ + 0.03));
   col = mix(col, color(INK_JIAN.gold), hilt);
   // viền mực mảnh ở rìa nhìn nghiêng (sống lưỡi vẫn bạc)
   col = mix(col, color(INK_JIAN.outline), smoothstep(0.82, 0.97, fres).mul(float(1).sub(hilt)).mul(0.75));

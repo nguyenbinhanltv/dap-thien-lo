@@ -12,7 +12,7 @@ import {
   min,
   mix,
   normalView,
-  positionLocal,
+  positionGeometry,
   pow,
   sin,
   smoothstep,
@@ -71,7 +71,7 @@ const SW_TOTAL = KF.swords + KF.deco;
 /** Hệ số cỡ phi kiếm/dải lụa so với demo: camera game xa hơn nên phóng ~1,35 để đọc được hình jian ở thumbnail. */
 const KIEM_SIZE = 1.9;
 /** Lưỡi dày hơn demo (mực đậm trên nền giấy sáng, camera xa: kiếm mảnh thành vạch): nhân bề ngang/dày. */
-const KIEM_WIDTH = 1.8;
+const KIEM_WIDTH = 1.35;
 
 const instAttr = (cap: number, n = 4) => new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n);
 const SW_A = instAttr(SW_TOTAL); // w = ngưỡng materialize (0 ẩn … ≥1,2 hiện đủ); x/y/z dành riêng
@@ -152,7 +152,7 @@ function trailGeometry(): THREE.BufferGeometry {
 function trailMaterial(): THREE.MeshBasicNodeMaterial {
   const m = basic();
   const f = instancedBufferAttribute(TR_A) as N;
-  const along = max(min(positionLocal.z.negate().sub(0.2).div(2.6), 1), 0);
+  const along = max(min(positionGeometry.z.negate().sub(0.2).div(2.6), 1), 0);
   const head = pow(float(1).sub(along), 1.5);
   m.colorNode = min(mix(vec3(uP), vec3(uCore), head.mul(0.5)).mul(1.1), HDR);
   m.opacityNode = f.x.mul(head).mul(0.85);
@@ -294,8 +294,8 @@ function giantMaterial(): THREE.MeshBasicNodeMaterial {
 function beamMaterial(): THREE.MeshBasicNodeMaterial {
   const m = basic();
   const f = instancedBufferAttribute(GI_A) as N;
-  const ang = atan(positionLocal.z, positionLocal.x);
-  const streak = smoothstep(0.2, 0.7, vnoise(vec2(ang.mul(5), positionLocal.y.mul(0.3).sub(time.mul(2))))).mul(0.5).add(0.5);
+  const ang = atan(positionGeometry.z, positionGeometry.x);
+  const streak = smoothstep(0.2, 0.7, vnoise(vec2(ang.mul(5), positionGeometry.y.mul(0.3).sub(time.mul(2))))).mul(0.5).add(0.5);
   m.colorNode = min(mix(vec3(uP), vec3(uCore), 0.3).mul(1.05), HDR);
   m.opacityNode = f.x.mul(streak).mul(0.8);
   m.name = 'fx-kiem-beam';
@@ -666,6 +666,8 @@ export class KiemFx {
       s.h[3] = o.dragon.angle;
       s.h[4] = o.dragon.rad;
     }
+    // kiếm cắm xuống (rơi dốc ≥ 1 m): nâng điểm cắm để lưỡi còn nhô khỏi đất, không chỉ chuôi/hộ thủ (kiếm demo tâm ở gốc lưỡi, mũi chúc xuống bị chôn)
+    if (!o.ghost && p2.y - p3.y > 1) s.p[10] = s.p[10]! + 0.75 * s.scale;
     s.prev.copy(p0);
     if (o.ghost) {
       _q.setFromEuler(_e.set(o.ghost.pitch, o.ghost.yaw, o.ghost.roll, 'YXZ'));
