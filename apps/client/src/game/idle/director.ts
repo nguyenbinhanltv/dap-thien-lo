@@ -29,12 +29,11 @@ export interface DirectorOpts {
 }
 
 /**
- * Khung mặc định (01/12): nghiêng 0,40 rad (≈ 23°), FOV 40°. Tia mép trên khung còn chúc xuống ~3° nên đường chân trời KHÔNG vào khung, nhưng dải trên của khung
+ * Khung của chế độ `director` (mặc định 01/12): nghiêng 0,40 rad (≈ 23°), FOV 40°. Tia mép trên khung còn chúc xuống ~3° nên đường chân trời KHÔNG vào khung, nhưng dải trên của khung
  * thấy được ngoài mép bắc sân: sương và ba lớp núi mực của phông `stage` (`STAGE_RIDGES` ở `render/style/thuymac/envPaper.ts`, số đo chọn theo khung này).
  * Khoảng cách co lại theo FOV (25 → 20 m) để nhân vật giữ nguyên cỡ trên màn so với khung cũ.
  */
 export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
-/** Khung cũ (`?idlecam=top`): nhìn chúc 0,6 rad, FOV 32°, cả khung là mặt sàn. Giữ để so ảnh. */
 export const DIRECTOR_TOP: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Cận cảnh: giữ bao lâu (giây) và nghỉ tối thiểu giữa hai lần. */
@@ -75,6 +74,187 @@ export interface Cutin3d {
   age: number;
 }
 
+/** Chế độ camera sân khấu idle: `overview` = cố định, bao quát đấu trường (mặc định); `director` = camera đạo diễn (follow, zoom đòn, cận cảnh). */
+export type IdleCamMode = 'overview' | 'director';
+export const IDLE_CAM_MODES: readonly IdleCamMode[] = ['overview', 'director'];
+/** Góc của chế độ toàn cảnh: nhìn về bắc, chúc 1,30 rad (không đặt 90° vì hướng "lên" của camera suy biến), FOV 36°. */
+export const OVERVIEW = { yaw: Math.PI, pitch: 1.3, fov: 36, margin: 0.06, minDist: 8, maxDist: 160, ty: 1.2 } as const;
+/** Thời gian chuyển mượt giữa hai tư thế (đổi chế độ, đổi đấu trường, xoay màn hình). */
+export const BLEND_SEC = 0.4;
+
+/**
+ * Vùng chiến đấu của một đấu trường: tập điểm mặt sàn (chỗ phe ta đứng, cung quái, lối quái tiến vào), độ cao thân + nhãn `h` (m, Ải Chủ cao hơn)
+ * và bán kính thân `pad` (m) để nhân vật đứng sát mép vẫn lọt khung.
+ */
+export interface ArenaBounds {
+  pts: readonly { x: number; z: number }[];
+  h: number;
+  pad: number;
+}
+/** Phần màn hình bị HUD che (0..1 chiều cao): dải trên và dải dưới. */
+export interface SafeArea {
+  top: number;
+  bottom: number;
+  /** Dải ngang còn thấy (NDC) khi trang UI che giữa màn (desktop): mặc định ±`SAFE_X`. */
+  xLo?: number;
+  xHi?: number;
+}
+/** Hình chữ nhật mặt sàn (m): camera toàn cảnh dịch tâm để cửa sổ nhìn không vượt ra ngoài sàn (không lộ mép giấy) khi vẫn giữ trọn vùng chiến đấu. */
+export interface FloorRect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+/** Lề ngang của vùng an toàn (NDC). */
+export const SAFE_X = 0.97;
+
+/** Chiếu điểm thế giới lên NDC cho camera của `pose` (hàm thuần, cùng quy ước `cameraPosition`). */
+export function projectNdc(pose: DirectorPose, aspect: number, x: number, y: number, z: number): { x: number; y: number } {
+  const c = cameraPosition(pose);
+  let fx = pose.tx - c.x;
+  let fy = pose.ty - c.y;
+  let fz = pose.tz - c.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  let rx = -fz; // right = F × Y
+  let rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl;
+  rz /= rl;
+  const ux = -rz * fy; // up = R × F
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  const vx = x - c.x;
+  const vy = y - c.y;
+  const vz = z - c.z;
+  const k = 1 / Math.max(vx * fx + vy * fy + vz * fz, 0.05);
+  const tanH = Math.tan((pose.fov * Math.PI) / 360);
+  return { x: ((vx * rx + vz * rz) * k) / (tanH * aspect), y: ((vx * ux + vy * uy + vz * uz) * k) / tanH };
+}
+
+/** Tâm hộp bao mặt sàn của vùng chiến đấu. */
+export function boundsCenter(b: ArenaBounds): { x: number; z: number } {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (const p of b.pts) {
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+}
+
+/** Các điểm (x, y, z) cần lọt khung: mỗi điểm vùng chiến đấu nở `margin` quanh tâm hộp bao, cộng bán kính thân (4 góc) ở chân và ở đầu. */
+export function boundsPoints(b: ArenaBounds, margin: number = OVERVIEW.margin): { x: number; y: number; z: number }[] {
+  const c = boundsCenter(b);
+  const out: { x: number; y: number; z: number }[] = [];
+  for (const p of b.pts) {
+    const x = c.x + (p.x - c.x) * (1 + margin);
+    const z = c.z + (p.z - c.z) * (1 + margin);
+    for (const dx of [-b.pad, b.pad]) for (const dz of [-b.pad, b.pad]) for (const y of [0, b.h]) out.push({ x: x + dx, y, z: z + dz });
+  }
+  return out;
+}
+
+/**
+ * Tư thế camera CỐ ĐỊNH sao cho toàn bộ hình chiếu của đấu trường `b` (+ lề 6%) nằm trong VÙNG AN TOÀN: màn hình trừ dải HUD trên/dưới (`safe`, 0..1 chiều cao)
+ * và lề ngang `SAFE_X`. Tâm nhìn là tâm vùng chiến đấu dời sao cho hộp bao nằm giữa vùng an toàn; khoảng cách là nhỏ nhất thỏa (khổ dọc tự fit theo bề ngang).
+ * Hàm thuần: cùng đầu vào cho cùng tư thế (không phụ thuộc vị trí quái từng khung).
+ */
+export function fitOverview(b: ArenaBounds, aspect: number, safe: SafeArea, floor?: FloorRect): DirectorPose {
+  const o = OVERVIEW;
+  const lo = -1 + 2 * Math.max(0, safe.bottom);
+  const hi = 1 - 2 * Math.max(0, safe.top);
+  const xLo = safe.xLo ?? -SAFE_X;
+  const xHi = safe.xHi ?? SAFE_X;
+  const pts = boundsPoints(b);
+  const ctr = boundsCenter(b);
+  const tanH = Math.tan((o.fov * Math.PI) / 360);
+  const sinP = Math.sin(o.pitch);
+  const fhx = Math.sin(o.yaw);
+  const fhz = Math.cos(o.yaw);
+  const rhx = -Math.cos(o.yaw);
+  const rhz = Math.sin(o.yaw);
+  const trial = (d: number): { ok: boolean; tx: number; tz: number } => {
+    let tx = ctr.x;
+    let tz = ctr.z;
+    let ok = false;
+    for (let pass = 0; pass < 5; pass++) {
+      const pose: DirectorPose = { tx, ty: o.ty, tz, dist: d, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      let y0 = Infinity;
+      let y1 = -Infinity;
+      for (const p of pts) {
+        const q = projectNdc(pose, aspect, p.x, p.y, p.z);
+        x0 = Math.min(x0, q.x);
+        x1 = Math.max(x1, q.x);
+        y0 = Math.min(y0, q.y);
+        y1 = Math.max(y1, q.y);
+      }
+      ok = x0 >= xLo - 1e-4 && x1 <= xHi + 1e-4 && y0 >= lo - 1e-4 && y1 <= hi + 1e-4;
+      if (pass === 4) break;
+      // đưa tâm hộp bao về giữa vùng an toàn: nội dung cần lên (dy > 0) thì tâm nhìn lùi về phía camera
+      const my = (((lo + hi) / 2 - (y0 + y1) / 2) * tanH * d) / sinP;
+      const mx = ((x0 + x1) / 2 - (xLo + xHi) / 2) * tanH * aspect * d;
+      tx += -fhx * my + rhx * mx;
+      tz += -fhz * my + rhz * mx;
+    }
+    return { ok, tx, tz };
+  };
+  let dlo: number = o.minDist;
+  let dhi: number = o.maxDist;
+  if (trial(dlo).ok) dhi = dlo;
+  else {
+    for (let i = 0; i < 28; i++) {
+      const mid = (dlo + dhi) / 2;
+      if (trial(mid).ok) dhi = mid;
+      else dlo = mid;
+    }
+  }
+  const t = trial(dhi);
+  let { tx, tz } = t;
+  if (floor) {
+    // dịch tâm để cửa sổ nhìn (ước lượng trên mặt sàn) nằm trong sàn; chỉ nhận nếu vùng chiến đấu vẫn lọt vùng an toàn
+    const halfW = tanH * aspect * dhi;
+    const halfZ = (tanH * dhi) / sinP;
+    const lim = (v: number, lo: number, hi: number, half: number): number => (hi - lo > 2 * half ? Math.min(hi - half, Math.max(lo + half, v)) : (lo + hi) / 2);
+    const nx = lim(tx, floor.x0, floor.x1, halfW);
+    const nz = lim(tz, floor.z0, floor.z1, halfZ);
+    const fits = (x: number, z: number): boolean => {
+      const pose: DirectorPose = { tx: x, ty: o.ty, tz: z, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+      return pts.every((p) => {
+        const q = projectNdc(pose, aspect, p.x, p.y, p.z);
+        return q.x >= xLo - 1e-4 && q.x <= xHi + 1e-4 && q.y >= lo - 1e-4 && q.y <= hi + 1e-4;
+      });
+    };
+    // thử dịch cả hai trục, rồi từng trục, rồi bước nhỏ dần về tâm cũ
+    for (const k of [1, 0.75, 0.5, 0.25]) {
+      const cx = tx + (nx - tx) * k;
+      const cz = tz + (nz - tz) * k;
+      if (fits(cx, cz)) {
+        tx = cx;
+        tz = cz;
+        break;
+      }
+    }
+  }
+  return { tx, ty: o.ty, tz, dist: dhi, yaw: o.yaw, pitch: o.pitch, fov: o.fov };
+}
+
+const mixPose = (a: DirectorPose, b: DirectorPose, u: number): DirectorPose => {
+  const m = (x: number, y: number) => x + (y - x) * u;
+  return { tx: m(a.tx, b.tx), ty: m(a.ty, b.ty), tz: m(a.tz, b.tz), dist: m(a.dist, b.dist), yaw: m(a.yaw, b.yaw), pitch: m(a.pitch, b.pitch), fov: m(a.fov, b.fov) };
+};
+const samePose = (a: DirectorPose, b: DirectorPose): boolean =>
+  Math.abs(a.tx - b.tx) + Math.abs(a.tz - b.tz) + Math.abs(a.dist - b.dist) + Math.abs(a.fov - b.fov) + Math.abs(a.pitch - b.pitch) < 1e-4;
+
 const easeOut = (x: number): number => 1 - (1 - x) ** 3;
 
 export class Director {
@@ -100,6 +280,11 @@ export class Director {
   private wideK = 0;
   /** Cut-in 3D đang chạy (chiếm camera tạm thời, trả lại mượt về khung đạo diễn). */
   private cut: Cutin3d | null = null;
+  /** Chế độ camera và tư thế cố định của chế độ `overview` (tính ở ngoài bằng `fitOverview`). */
+  private mode: IdleCamMode = 'director';
+  private ov: DirectorPose | null = null;
+  /** Chuyển mượt (`BLEND_SEC`) từ tư thế cũ sang tư thế mới khi đổi chế độ/đấu trường/kích thước. */
+  private blend: { from: DirectorPose; t: number } | null = null;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -115,6 +300,46 @@ export class Director {
   setFrame(frame: StageFrame, aspect: number): void {
     this.frame = frame;
     if (aspect > 0.2 && aspect < 10) this.aspect = aspect;
+  }
+
+  get camMode(): IdleCamMode {
+    return this.mode;
+  }
+
+  /** Đổi chế độ camera; chuyển mượt 0,4 s từ tư thế đang hiển thị. Vào `overview` thì bỏ cận cảnh/nảy/lùi đang chạy (cut-in 3D vẫn chạy nốt). */
+  setMode(m: IdleCamMode): void {
+    if (m === this.mode) return;
+    this.blend = { from: { ...this.pose }, t: 0 };
+    this.mode = m;
+    if (m === 'overview') {
+      this.closeT = -1;
+      this.closeFor = null;
+      this.closeKind = null;
+      this.punchK = 0;
+      this.pullT = 0;
+    }
+  }
+
+  /** Đặt tư thế cố định của `overview` (lần đầu: đặt thẳng; sau đó đổi đáng kể thì chuyển mượt 0,4 s). */
+  setOverview(p: DirectorPose): void {
+    if (!this.ov) {
+      this.ov = { ...p };
+      if (this.mode === 'overview') Object.assign(this.pose, p);
+      return;
+    }
+    if (samePose(this.ov, p)) return;
+    if (this.mode === 'overview') this.blend = { from: { ...this.pose }, t: 0 };
+    this.ov = { ...p };
+  }
+
+  /** Đang ở tư thế cố định (overview) và không cut-in/chuyển: camera đứng yên tuyệt đối. */
+  get still(): boolean {
+    return this.mode === 'overview' && !this.cut && !this.blend;
+  }
+
+  /** Đang ở chế độ toàn cảnh? (không rung, không zoom theo đòn.) */
+  get fixed(): boolean {
+    return this.mode === 'overview';
   }
 
   /** Đang cận cảnh? */
@@ -142,6 +367,7 @@ export class Director {
 
   /** Xin cận cảnh vào `at`. Trả false nếu bị từ chối (đang cận cảnh hoặc vừa xong; Ải Chủ xuất hiện luôn được ưu tiên). */
   closeup(kind: CloseupKind, at: Pt): boolean {
+    if (this.mode === 'overview') return false;
     const urgent = kind === 'boss' || kind === 'bossDeath';
     if (this.cut && !urgent) return false;
     if (this.closeT >= 0 && !urgent) return false;
@@ -174,6 +400,7 @@ export class Director {
    * Đòn bậc nặng gọi lớn hơn; nhiều đòn liên tiếp lấy mức lớn nhất, không cộng dồn.
    */
   punch(amp: number): void {
+    if (this.mode === 'overview') return;
     if (amp >= this.punchAmp * this.punchK) {
       this.punchAmp = amp;
       this.punchK = 1;
@@ -182,6 +409,7 @@ export class Director {
 
   /** Sang đợt mới: lùi camera ra rồi về (chuyển cảnh giữa đợt), ~0,9 s. */
   wavePull(): void {
+    if (this.mode === 'overview') return;
     this.pullT = PULL_SEC;
   }
 
@@ -202,7 +430,9 @@ export class Director {
     const p = Math.min(1, c.age / c.dur);
     const nowCam = cameraPosition(this.pose);
     const nowTgt = { x: this.pose.tx, y: this.pose.ty, z: this.pose.tz };
-    const u = p < 0.45 ? easeOut(p / 0.45) : 1 - easeOut((p - 0.45) / 0.55);
+    // overview: bay vào lâu hơn, trả về tư thế cố định trong ≤ 0,4 s; director: 45% / 55% như cũ
+    const split = this.mode === 'overview' ? Math.max(0.45, 1 - BLEND_SEC / Math.max(c.dur, 0.01)) : 0.45;
+    const u = p < split ? easeOut(p / split) : 1 - easeOut((p - split) / (1 - split));
     const lerp = (a: V3, b: V3): V3 => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u });
     Object.assign(this.pose, poseFromCamera(lerp(nowCam, c.mid), lerp(nowTgt, c.midTgt), this.pose));
     if (p >= 1) this.cut = null;
@@ -212,6 +442,13 @@ export class Director {
   update(dt: number, subjects: readonly Subject[]): DirectorPose {
     dt = Math.max(0, Math.min(dt, 0.1));
     this.clock += dt;
+    if (this.mode === 'overview' && this.ov) {
+      // cố định: không phụ thuộc quái/nhân vật; chỉ có chuyển mượt và cut-in 3D
+      Object.assign(this.pose, this.ov);
+      this.applyBlend(dt);
+      if (this.cut) this.applyCut(dt);
+      return this.pose;
+    }
     if (this.closeT >= 0) {
       this.closeT += dt;
       const hold = this.closeKind === 'boss' ? CLOSEUP_HOLD * 1.4 : CLOSEUP_HOLD;
@@ -321,8 +558,18 @@ export class Director {
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;
     this.pose.fov = p.fov - punch * 0.5;
+    this.applyBlend(dt);
     if (this.cut) this.applyCut(dt);
     return this.pose;
+  }
+
+  private applyBlend(dt: number): void {
+    const b = this.blend;
+    if (!b) return;
+    b.t += dt;
+    const x = Math.min(1, b.t / BLEND_SEC);
+    Object.assign(this.pose, mixPose(b.from, { ...this.pose }, x * x * (3 - 2 * x)));
+    if (b.t >= BLEND_SEC) this.blend = null;
   }
 }
 

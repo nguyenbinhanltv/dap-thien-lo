@@ -12,8 +12,8 @@ import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
-import { frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
-import { cameraPosition, Director, DIRECTOR_DEFAULT, DIRECTOR_TOP, type DirectorPose, type Subject } from './director';
+import { coveredSafe, frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
+import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type SafeArea, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
@@ -23,7 +23,7 @@ import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
-import { allyHome } from './stageLayout';
+import { allyHome, overviewBounds, safeAreaFor, STAGE_FLOOR } from './stageLayout';
 import { makeStageClips } from './clipApi';
 import { v4KeyOf } from '../character/tripoV4';
 
@@ -171,7 +171,7 @@ export class IdleStage {
     private run: IdleRun,
   ) {
     const home = allyHome(run.kind, 0);
-    this.director = new Director(FLAGS.idleCamTop ? DIRECTOR_TOP : DIRECTOR_DEFAULT, home);
+    this.director = new Director(DIRECTOR_DEFAULT, home);
     this.pose = this.director.pose;
     this.player = new ReplayPlayer(run.result.events, run.cfg);
     this.preloadFoes();
@@ -194,6 +194,7 @@ export class IdleStage {
   }
 
   dispose(): void {
+    this.heroRing?.removeFromParent();
     LEGACY_FX_SKIP.delete('skl_phi_kiem');
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
@@ -323,8 +324,10 @@ export class IdleStage {
     }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
+    this.applyCamMode(vw, vh);
     this.director.setFrame(this.inset ? frameForInset(vw, vh, this.inset) : frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
     this.pose = this.director.update(dt, subs);
+    this.syncHeroRing();
     this.updateBars();
   }
 
@@ -389,6 +392,58 @@ export class IdleStage {
     this.eng.renderPos.set(a.x, y, a.z);
     this.eng.facing = a.yaw;
     this.eng.speed = this.meSpeed < 0.05 ? 0 : this.meSpeed;
+  }
+
+  /** Toàn cảnh: camera đứng yên, không rung/zoom theo đòn (frameLoop đọc để bỏ rung và nảy FOV). */
+  get fixedCam(): boolean {
+    return this.director.fixed;
+  }
+
+  private camKey = '';
+  private safeAt = -1e9;
+  private safe: SafeArea = { top: 0.1, bottom: 0.17 };
+  private heroRing: THREE.Mesh | null = null;
+
+  /** Chọn chế độ camera (cờ `?cam=` ghi đè Cài đặt) và tính lại tư thế cố định khi đổi đấu trường/kích thước/vùng HUD (không tính theo từng khung). */
+  private applyCamMode(vw: number, vh: number): void {
+    const mode = FLAGS.idleCam ?? getIdleSettings().camMode;
+    this.director.setMode(mode);
+    if (mode !== 'overview') return;
+    const now = performance.now();
+    if (now - this.safeAt > 500) {
+      this.safeAt = now;
+      const hh = document.querySelector('.hh')?.getBoundingClientRect();
+      this.safe = safeAreaFor(vw, vh, hh && hh.height > 0 ? hh.bottom : undefined);
+    }
+    // Trang UI phủ lên: tính lại tư thế cố định cho phần màn hình còn thấy (dải bên ở desktop, nửa trên ở khổ hẹp), chuyển mượt 0,4 s như khi đổi kích thước.
+    const cov = coveredSafe(vw, vh, this.pageColumnPx, this.inset);
+    const safe: SafeArea = { top: this.safe.top, bottom: Math.max(this.safe.bottom, cov?.bottom ?? 0), ...(cov?.xLo !== undefined ? { xLo: cov.xLo, xHi: cov.xHi! } : {}) };
+    const key = `${this.run.kind}|${vw}x${vh}|${safe.top.toFixed(3)}|${safe.bottom.toFixed(3)}|${safe.xLo?.toFixed(3) ?? ''}|${safe.xHi?.toFixed(3) ?? ''}`;
+    if (key === this.camKey) return;
+    this.camKey = key;
+    this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), safe, STAGE_FLOOR));
+  }
+
+  /** Vòng đánh dấu mảnh dưới chân nhân vật của mình, chỉ ở Toàn cảnh (nhân vật nhỏ trên màn). Ngọc lam/vàng, không đỏ. */
+  private syncHeroRing(): void {
+    const root = this.eng.ents.players.get(this.eng.sid)?.model.root;
+    const want = this.director.fixed && !!root;
+    if (!want || !root) {
+      this.heroRing?.removeFromParent();
+      return;
+    }
+    if (!this.heroRing) {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.06, 64),
+        new THREE.MeshBasicMaterial({ color: 0x4fb8a8, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.07;
+      m.renderOrder = 2;
+      m.userData.inkHull = true;
+      this.heroRing = m;
+    }
+    if (this.heroRing.parent !== root) root.add(this.heroRing);
   }
 
   /** Vị trí camera cho `updateCamera`. */

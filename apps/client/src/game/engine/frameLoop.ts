@@ -348,7 +348,7 @@ function updateCamera(eng: Game, dt: number): void {
     fovKick = f.amt * Math.min(1, f.t / 0.15) * Math.max(0, Math.min(1, (f.dur - f.t) / 0.6));
     if (f.t >= f.dur) eng.fxFov = null;
   }
-  const wantFov = eng.idle ? eng.idle.pose.fov + ultPunch : (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
+  const wantFov = eng.idle ? eng.idle.pose.fov + (eng.idle.fixedCam ? 0 : ultPunch) : (eng.iso && !eng.cine.active ? ISO_FOV + vistaView(eng.vista.amount).fov - ISO_FOV : ORBIT_FOV) + ultPunch + fovKick;
   if (Math.abs(eng.camera.fov - wantFov) > 0.01) {
     eng.camera.fov = wantFov;
     eng.camera.updateProjectionMatrix();
@@ -466,9 +466,15 @@ function updateCamera(eng: Game, dt: number): void {
     }
     return;
   }
+  // Toàn cảnh (idle): camera đứng yên tuyệt đối, bỏ rung.
+  const still = !!eng.idle?.fixedCam;
+  if (still) {
+    _shakePos.set(0, 0, 0);
+    _shakeLook.set(0, 0, 0);
+  }
   eng.camera.position.set(cx + _shakePos.x, cy + _shakePos.y, cz + _shakePos.z);
   eng.camera.lookAt(tx + _shakeLook.x, ty + _shakeLook.y, tz + _shakeLook.z);
-  if (eng.shake.roll !== 0) eng.camera.rotateZ(eng.shake.roll);
+  if (eng.shake.roll !== 0 && !still) eng.camera.rotateZ(eng.shake.roll);
   const dfx = eng.deathFx.update(dt, ((eng.me()?.fl ?? 0) & PF_DEAD) !== 0);
   deathVisual(eng, dfx, tx, ty, tz);
   if (eng.cine.active) runCine(eng, dt);

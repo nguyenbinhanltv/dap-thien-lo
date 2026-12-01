@@ -15,10 +15,25 @@ describe('cài đặt idle', () => {
       powerSaver: 'on',
       dots: { km: false, forge: true, boss: true },
       cutin: true,
+      camMode: 'overview',
     });
     // cut-in: sai kiểu rơi về bật; tắt thì giữ tắt
     expect(parseSettings(JSON.stringify({ cutin: 'x' })).cutin).toBe(true);
     expect(parseSettings(JSON.stringify({ cutin: false })).cutin).toBe(false);
+  });
+  it('Góc camera: mặc định Toàn cảnh, giá trị lạ rơi về mặc định, lưu/đọc lại và báo người nghe', () => {
+    expect(DEFAULT_SETTINGS.camMode).toBe('overview');
+    expect(parseSettings(JSON.stringify({ camMode: 'xoay' })).camMode).toBe('overview');
+    expect(parseSettings(JSON.stringify({ camMode: 'director' })).camMode).toBe('director');
+    const st = mem();
+    const a = createSettingsStore(st);
+    const fn = vi.fn();
+    a.subscribe(fn);
+    a.set({ camMode: 'director' });
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(createSettingsStore(st).get().camMode).toBe('director');
+    a.set({ cutin: false });
+    expect(createSettingsStore(st).get().camMode).toBe('director');
   });
   it('lưu và đọc lại; thay đổi một phần giữ phần còn lại; thông báo cho người nghe', () => {
     const st = mem();
@@ -26,7 +41,7 @@ describe('cài đặt idle', () => {
     const fn = vi.fn();
     a.subscribe(fn);
     a.set({ fpsCap: 30, dots: { forge: false } });
-    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true });
+    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview' });
     a.set({ cutin: false });
     expect(createSettingsStore(st).get().cutin).toBe(false);
     expect(fn).toHaveBeenCalledTimes(2);
