@@ -19,12 +19,13 @@ describe('cut-in tuyệt chiêu', () => {
     expect(CUTIN_FULL_SEC).toBeLessThanOrEqual(2);
     expect(CUTIN_COMPACT_SEC).toBeGreaterThanOrEqual(0.5);
     expect(cutinArtUrl('tuyet_thuc')).toMatch(/assets\/cutin\/lam_thon_ult\.[0-9a-f]{10}\.webp$/);
-    expect(cutinArtUrl('kiem_tu')).toMatch(/assets\/cutin\/kiem_tu_ult\.[0-9a-f]{10}\.webp$/);
+    expect(cutinArtUrl('kiem_tu')).toBeUndefined(); // Kiếm tu dùng cut-in 3D (CUTIN_3D), không còn tranh 2D
     expect(cutinArtUrl('khong_co')).toBeUndefined();
     expect(cutinArtUrl(undefined)).toBeUndefined();
   });
-  it('đủ 10 hướng (9 hướng tu + Lâm Thồn) đều có tranh cut-in, tên có hash', () => {
-    expect(Object.keys(CUTIN_ART)).toHaveLength(10);
+  it('mọi tranh cut-in còn lại có tên có hash; Kiếm tu không có tranh 2D', () => {
+    expect(Object.keys(CUTIN_ART)).toHaveLength(9);
+    expect(CUTIN_ART.kiem_tu).toBeUndefined();
     for (const f of Object.values(CUTIN_ART)) expect(f).toMatch(/_ult\.[0-9a-f]{10}\.webp$/);
   });
 });
