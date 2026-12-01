@@ -23,6 +23,7 @@ import { PREFETCH_PRIORITY } from '../core/preload';
 import { G } from '../core/geo';
 import { type Box } from '../core/screenFit';
 import { FLAGS } from '../../base/flags';
+import { vanKiem, vanKiemIfAny, type VkPlay } from '../../render/vfx/vanKiem';
 import { FX_LIB_SHAPES } from '@dtl/shared';
 import {
   BOLTS,
@@ -101,6 +102,12 @@ export class Vfx {
     this.group.add(this.batch.root);
     PARTICLES.attach(this.group);
     this.group.add(RAIN.group);
+    // Vạn Kiếm Quy Tông port Gemini (`?vkqt`): chỉ dựng lưới khi cờ bật (mặc định không tốn gì), ấm shader lúc tải.
+    if (FLAGS.vkqt) {
+      const vk = vanKiem(FLAGS.vkqt);
+      this.group.add(vk.group);
+      vk.prewarm();
+    }
     this.trails = new Trails(this, PARTICLES);
     this.bolts = new BoltFx(this);
     // Vẽ ấm các material mới (mưa kiếm, tia sét, mây kiếp, vệt kiếm) vài khung lúc đang tải: biên dịch
@@ -333,6 +340,7 @@ export class Vfx {
     this.updateInk(dt);
     this.bolts.update(dt);
     RAIN.update(dt);
+    vanKiemIfAny()?.update(dt);
     PARTICLES.update(dt);
     this.batch.flush();
   }
@@ -511,6 +519,14 @@ export class Vfx {
    * Mưa kiếm (M4-2): kiếm thật cắm xuống theo seed của server (mọi client cùng hình), vệt sao chổi,
    * vết nứt, vòng chấn động, tan theo nhiễu. `mine`: của mình thì đủ hạt, người khác một nửa.
    */
+  /** Bầy Vạn Kiếm Quy Tông port Gemini (`?vkqt`, sự kiện timeline `swarm`). */
+  swarm(o: VkPlay): void {
+    if (!FLAGS.vkqt) return;
+    const vk = vanKiem(FLAGS.vkqt);
+    if (!vk.group.parent) this.group.add(vk.group);
+    vk.play(o);
+  }
+
   swordRain(cx: number, cy: number, cz: number, r: number, color: number, seed?: number, mine = true): void {
     RAIN.play(cx, cy, cz, r, color, seedOr(seed), mine);
   }
@@ -1305,6 +1321,9 @@ export class Vfx {
     this.trails.dispose();
     this.batch.dispose();
     RAIN.clear();
+    const vk = vanKiemIfAny();
+    vk?.clear();
+    vk?.group.removeFromParent();
     PARTICLES.detach();
     RAIN.group.removeFromParent();
     this.clouds.clear();

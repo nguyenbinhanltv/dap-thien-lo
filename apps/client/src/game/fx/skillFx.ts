@@ -139,6 +139,8 @@ function othersAllowed(dist: number, live: number): boolean {
 
 export class SkillFx {
   private jobs: BladeJob[] = [];
+  /** Khóa timeline vkqt đang chạy theo người ra chiêu (`startAt`, tách khỏi vòng đời đòn). */
+  private vkKeys = new Map<string, string>();
   private pending: PendingBurst[] = [];
   /** Mốc đã nổ theo hẹn giờ (`sid:index`), để sự kiện hit đến sau không nổ lần hai. */
   private fired = new Set<string>();
@@ -173,6 +175,28 @@ export class SkillFx {
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
+    // `?vkqt=gemini|ink` (thử nghiệm): Vạn Kiếm Quy Tông dùng bầy phi kiếm port từ demo Gemini thay timeline AAA.
+    const vk = FLAGS.vkqt && def.id === 'skl_van_kiem_quy_tong' ? FX_TIMELINE.get(`${def.id}__vkqt_${FLAGS.vkqt}`) : undefined;
+    if (vk) {
+      // Timeline vkqt kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
+      // (`startAt`) không gắn vòng đời đòn nên cự kiếm chạm đất (tiếng, khựng, rung, chớp...) vẫn phát. `end`/`cancel` bỏ qua.
+      if (e.kind === 'windup') {
+        const old = this.vkKeys.get(sid);
+        if (old) this.runner.drop(old);
+        const fx = this.env.fx;
+        this.vkKeys.set(
+          sid,
+          this.runner.startAt(vk, {
+            actor,
+            palette: def.method ?? this.env.myMethod() ?? '',
+            tgt: fx.targetOf(sid),
+            area: fx.areaOf(sid) ?? undefined,
+            mine,
+          }),
+        );
+      }
+      return;
+    }
     // Bản AAA (`<id>__aaa`) nếu bật, không thì bản chính (đã là shader-first từ R-10; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json giữ sprite).
     const tl = (FLAGS.fxAaa ? FX_TIMELINE.get(def.id + '__aaa') : undefined) ?? FX_TIMELINE.get(def.id);
     if (tl) {
