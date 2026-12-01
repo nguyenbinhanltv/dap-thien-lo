@@ -97,9 +97,11 @@ function TimeGroup({ tr }: { tr: Transport }) {
         <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
           {t('dienvo.time.loop')}
         </BrushButton>
-        <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
-          {t('dienvo.time.restart')}
-        </BrushButton>
+        {tr.restartable && (
+          <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
+            {t('dienvo.time.restart')}
+          </BrushButton>
+        )}
       </div>
       <p className="dv-hint">{t('dienvo.time.keys')}</p>
     </section>
