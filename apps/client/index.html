@@ -27,7 +27,7 @@
       body {
         margin: 0;
         height: 100%;
-        background: #dce6df;
+        background: #e2dccd;
       }
       #boot {
         position: fixed;
@@ -42,7 +42,7 @@
         visibility: hidden;
         transition: opacity 0.9s ease, visibility 0s linear 0.9s;
       }
-      /* Trời sương sớm: ngọc lam ở đỉnh, sương ngà ở chân trời, nắng vàng ấm góc phải. */
+      /* Trời thủy mặc: mực loang xám lục ở đỉnh, giấy ngà ở chân trời (cùng bảng với kit `tm`). */
       .ts-sky,
       .ts-hills,
       .ts-scene,
@@ -54,8 +54,8 @@
       }
       .ts-sky {
         background:
-          radial-gradient(ellipse 55% 45% at 78% 22%, rgba(242, 196, 126, 0.55), rgba(242, 196, 126, 0) 70%),
-          linear-gradient(180deg, #9cc4c3 0%, #c3d9d4 38%, #dce6df 62%, #e6ddcb 100%);
+          radial-gradient(ellipse 55% 45% at 78% 22%, rgba(240, 234, 223, 0.7), rgba(240, 234, 223, 0) 70%),
+          linear-gradient(180deg, #a5aaa1 0%, #c9ccc1 38%, #e2dccd 62%, #f0eadf 100%);
       }
       .ts-hills {
         top: auto;
@@ -72,8 +72,8 @@
       /* Lớp sương giữ chữ dễ đọc khi cảnh 3D hiện ra phía sau. */
       .ts-veil {
         background:
-          radial-gradient(ellipse 46% 26% at 50% 27%, rgba(220, 230, 223, 0.72), rgba(220, 230, 223, 0) 100%),
-          linear-gradient(180deg, rgba(220, 230, 223, 0.35) 0%, rgba(220, 230, 223, 0) 34%, rgba(220, 230, 223, 0) 58%, rgba(230, 221, 203, 0.55) 100%);
+          radial-gradient(ellipse 46% 26% at 50% 27%, rgba(226, 220, 205, 0.72), rgba(226, 220, 205, 0) 100%),
+          linear-gradient(180deg, rgba(226, 220, 205, 0.35) 0%, rgba(226, 220, 205, 0) 34%, rgba(226, 220, 205, 0) 58%, rgba(240, 234, 223, 0.55) 100%);
       }
       .ts-title {
         position: absolute;
@@ -85,7 +85,7 @@
         font: 700 var(--ts-fs) / 1.1 'DTL Title', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
         color: #29292c;
         letter-spacing: 0.01em;
-        text-shadow: 0 0 28px rgba(230, 221, 203, 0.9);
+        text-shadow: 0 0 28px rgba(240, 234, 223, 0.9);
         animation: ts-in 0.5s ease-out both;
       }
       /* Chữ thư pháp (tools/calli): ảnh thay chữ; chữ thật vẫn ở aria-label + .ts-txt (lùi về chữ khi ảnh lỗi). */
@@ -100,7 +100,7 @@
         margin-top: -0.16em;
         width: auto;
         flex: none;
-        filter: drop-shadow(0 0.04em 0.12em rgba(230, 221, 203, 0.85));
+        filter: drop-shadow(0 0.04em 0.12em rgba(240, 234, 223, 0.85));
       }
       .ts-title:not(.nocalli) .ts-txt,
       .ts-title:not(.nocalli) .ts-seal {
@@ -132,15 +132,15 @@
       /* Ấn son trơn (không khắc chữ), dọc và hơi nghiêng, đóng sát cuối tiêu đề. */
       .ts-seal {
         display: inline-block;
-        width: 0.2em;
-        height: 0.32em;
-        margin-left: 0.1em;
+        width: 0.26em;
+        height: 0.26em;
+        margin-left: 0.12em;
         vertical-align: 0.02em;
-        background: #9d392e;
-        border-radius: 0.02em 0.035em 0.02em 0.04em;
-        transform: rotate(5deg);
-        opacity: 0.88;
-        mix-blend-mode: multiply;
+        background: #262a29;
+        /* mép cọ: góc lệch, không vuông tuyệt đối */
+        clip-path: polygon(3% 8%, 38% 0, 70% 6%, 100% 2%, 96% 40%, 100% 74%, 92% 100%, 58% 94%, 26% 100%, 0 90%, 6% 55%, 0 28%);
+        transform: rotate(-4deg);
+        opacity: 0.85;
       }
       @keyframes ts-in {
         from {
@@ -161,13 +161,13 @@
       <svg class="ts-hills" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="ts-mist" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#dce6df" stop-opacity="0" />
-            <stop offset="1" stop-color="#e6ddcb" stop-opacity="0.95" />
+            <stop offset="0" stop-color="#e2dccd" stop-opacity="0" />
+            <stop offset="1" stop-color="#f0eadf" stop-opacity="0.95" />
           </linearGradient>
         </defs>
-        <path fill="#b3cdc8" d="M0 260 C90 240 150 196 230 214 S360 150 430 160 S560 236 650 214 S780 176 860 196 S1000 140 1090 150 S1230 222 1330 206 S1500 178 1600 214 V600 H0Z" />
-        <path fill="#94b5b2" d="M0 360 C100 330 170 292 260 312 S400 262 480 286 S600 350 700 330 S860 270 960 296 S1100 352 1190 330 S1350 268 1450 300 S1560 340 1600 330 V600 H0Z" />
-        <path fill="#6f9692" d="M0 470 C120 430 200 404 300 426 S470 470 560 448 S700 400 820 430 S980 484 1080 462 S1260 404 1360 430 S1520 470 1600 452 V600 H0Z" />
+        <path fill="#c4c8bd" d="M0 260 C90 240 150 196 230 214 S360 150 430 160 S560 236 650 214 S780 176 860 196 S1000 140 1090 150 S1230 222 1330 206 S1500 178 1600 214 V600 H0Z" />
+        <path fill="#a5aaa1" d="M0 360 C100 330 170 292 260 312 S400 262 480 286 S600 350 700 330 S860 270 960 296 S1100 352 1190 330 S1350 268 1450 300 S1560 340 1600 330 V600 H0Z" />
+        <path fill="#8a9490" d="M0 470 C120 430 200 404 300 426 S470 470 560 448 S700 400 820 430 S980 484 1080 462 S1260 404 1360 430 S1520 470 1600 452 V600 H0Z" />
         <rect y="400" width="1600" height="200" fill="url(#ts-mist)" />
       </svg>
       <div class="ts-scene"></div>
