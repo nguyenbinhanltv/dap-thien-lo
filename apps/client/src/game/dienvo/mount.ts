@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
+import { FLAGS } from '../../base/flags';
 import { DvCamera } from './camera';
 import { Scene } from './scene';
 import { Transport } from './transport';
@@ -47,7 +48,9 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   const cam = new DvCamera(eng, stage);
   const time = new Transport(eng, stage);
   const scene = new Scene(stage);
-  time.onRestart = () => scene.apply();
+  // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
+  if (FLAGS.dienvoGm) time.restartable = false;
+  else time.onRestart = () => scene.apply();
   const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time, scene };
   root.render(createElement(DienVoPanel, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;

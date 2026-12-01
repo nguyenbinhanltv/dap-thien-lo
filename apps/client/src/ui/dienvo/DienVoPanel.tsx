@@ -5,6 +5,8 @@ import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
+import { FLAGS } from '../../base/flags';
+import { GmGroup } from './GmGroup';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -93,9 +95,11 @@ function TimeGroup({ tr }: { tr: Transport }) {
         <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
           {t('dienvo.time.loop')}
         </BrushButton>
-        <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
-          {t('dienvo.time.restart')}
-        </BrushButton>
+        {tr.restartable && (
+          <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
+            {t('dienvo.time.restart')}
+          </BrushButton>
+        )}
       </div>
       <p className="dv-hint">{t('dienvo.time.keys')}</p>
     </section>
@@ -143,9 +147,9 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
       </header>
       {open && (
         <div className="dv-body">
-          <p className="dv-hint">{t('dienvo.hint')}</p>
+          <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
-          <SceneGroup scene={ctx.scene} />
+          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} />}
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
         </div>

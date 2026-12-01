@@ -41,6 +41,17 @@ describe('Transport', () => {
     t.dispose();
     expect(eng.timeScale).toBe(1);
   });
+  it('restartable=false (chế độ GM server): restart không gọi gì và không ném lỗi', async () => {
+    const { stage, t } = mk();
+    let called = 0;
+    (stage as unknown as { next: () => Promise<never> }).next = () => {
+      called++;
+      throw new TypeError('prev undefined');
+    };
+    t.restartable = false;
+    await expect(t.restart()).resolves.toBeUndefined();
+    expect(called).toBe(0);
+  });
   it('báo thay đổi cho người nghe', () => {
     const { t } = mk();
     let n = 0;
