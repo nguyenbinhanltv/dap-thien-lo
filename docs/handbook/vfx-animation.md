@@ -75,3 +75,13 @@ Từ bước này `?thanphap` mặc định **bật**, `?thanphap=0` tắt (so A
 | boss | 6,3 / 8,8 · 130 DC · 1195k | 5,9 / 8,1 · 132 DC · 1187k |
 
 Chênh lệch nằm trong nhiễu đo (bật không chậm hơn tắt); p95 > 8 ms ở cả hai là mức có sẵn của máy đo, không do Thân Pháp. Số riêng IK chân: 6,6 nhân vật ≈ 0,45 ms/khung (trần `FEET.maxPerFrame` = 4 nhân vật/khung giữ nguyên).
+
+## Vạn Kiếm Quy Tông port Gemini (`?vkqt=gemini|ink`, thử nghiệm 01/12)
+
+Người dùng tự làm bản demo Gemini rồi yêu cầu áp dụng thử. Mã: `render/vfx/vanKiem.ts` (`VanKiemFx`), sự kiện timeline `swarm` (`packages/shared/src/fxtimeline.ts`), hai timeline `skl_van_kiem_quy_tong__vkqt_gemini|ink` (chỉ chọn khi cờ bật; mặc định vẫn bản `__aaa`).
+
+- 4 pha ~5,5 s: tụ lực (hạt bay về chuôi kiếm) → vòm 200 phi kiếm → bay Bezier theo đợt có vệt → cự kiếm giáng + sóng xung kích + tia lửa. Bảy draw call cố định (kiếm, vệt, vòng, tia/hạt, trận đồ, cự kiếm, trụ sáng), pooled, dựng lười một lần.
+- NGOẠI LỆ: `swarm.dur` tới 6 s (trần mesh 4 s không áp), tối đa một `swarm` mỗi timeline. Một trận một lúc: chiêu mới thay trận cũ.
+- `gemini` cộng sáng cyan/vàng; `ink` pha trộn thường (loang mực, nét cọ khô), bảng màu kiem_tu, HDR ≤ 1,6.
+- Vòm kiếm xoay 60° sang trái màn hình (camera chéo nhìn từ sau lưng, vòm sau lưng sẽ che người ra chiêu).
+- Đồng bộ cut-in: pha 3 bắt đầu ~1,6 s, cut-in ~1,8 s; sát thương server tính ở hitAt 0,5 s nên số bay lên trước khi kiếm chạm: nếu giữ bản này nên đẩy `hitAt` của chiêu (hoặc trễ số trong replay) tới ~2,5 s.
