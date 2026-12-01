@@ -28,6 +28,7 @@ import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { vnoise, type N } from './common';
+import { jianGeometry } from './jian';
 
 /**
  * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
@@ -77,76 +78,8 @@ const PL_A = instAttr(KF.planes); // x = độ trong, y = kiểu (0 tấm, 1 và
 const GI_A = instAttr(KF.giants); // x = độ trong, y = màu phụ
 
 // ---------- hình học ----------
-/** Phi kiếm 3D: mũi +Z (port `createJianGeometry` của demo, dài ~2,2). */
-export function kiemJianGeometry(): THREE.BufferGeometry {
-  const pos: number[] = [];
-  type V = [number, number, number];
-  const tri = (a: V, b: V, c: V) => pos.push(...a, ...b, ...c);
-  const quad = (a: V, b: V, c: V, d: V) => {
-    tri(a, b, c);
-    tri(a, c, d);
-  };
-  const zB = -0.25,
-    zM = 0.95,
-    zT = 1.42,
-    wB = 0.075,
-    wM = 0.055,
-    tB = 0.022,
-    tM = 0.014;
-  const bL: V = [-wB, 0, zB],
-    bR: V = [wB, 0, zB],
-    bT: V = [0, tB, zB],
-    bBt: V = [0, -tB, zB];
-  const mL: V = [-wM, 0, zM],
-    mR: V = [wM, 0, zM],
-    mT: V = [0, tM, zM],
-    mBt: V = [0, -tM, zM];
-  const tip: V = [0, 0, zT];
-  quad(bL, bT, mT, mL);
-  quad(bT, bR, mR, mT);
-  quad(bR, bBt, mBt, mR);
-  quad(bBt, bL, mL, mBt);
-  tri(mL, mT, tip);
-  tri(mT, mR, tip);
-  tri(mR, mBt, tip);
-  tri(mBt, mL, tip);
-  const gFL: V = [-0.19, 0, -0.22],
-    gFR: V = [0.19, 0, -0.22],
-    gBT: V = [0, 0.045, -0.33],
-    gBB: V = [0, -0.045, -0.33],
-    gFT: V = [0, 0.045, -0.22],
-    gFB: V = [0, -0.045, -0.22];
-  tri(gFL, gFT, gBT);
-  tri(gFR, gBT, gFT);
-  tri(gFL, gBB, gFB);
-  tri(gFR, gFB, gBB);
-  tri(gFL, gBT, gBB);
-  tri(gFR, gBB, gBT);
-  const h1 = -0.32,
-    h2 = -0.72,
-    hr = 0.028;
-  const a1: V = [-hr, 0, h1],
-    b1: V = [hr, 0, h1],
-    c1: V = [0, hr, h1],
-    d1: V = [0, -hr, h1];
-  const a2: V = [-hr, 0, h2],
-    b2: V = [hr, 0, h2],
-    c2: V = [0, hr, h2],
-    d2: V = [0, -hr, h2];
-  const pom: V = [0, 0, -0.82];
-  quad(a2, c2, c1, a1);
-  quad(c2, b2, b1, c1);
-  quad(b2, d2, d1, b1);
-  quad(d2, a2, a1, d1);
-  tri(a2, pom, c2);
-  tri(c2, pom, b2);
-  tri(b2, pom, d2);
-  tri(d2, pom, a2);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
-}
+/** Phi kiếm 3D dùng chung với kiếm cầm tay: xem `jian.ts` (port `createJianGeometry` của demo). */
+export const kiemJianGeometry = jianGeometry;
 
 function instGeo(src: THREE.BufferGeometry): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry();
