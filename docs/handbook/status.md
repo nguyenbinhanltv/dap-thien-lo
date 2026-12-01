@@ -28,13 +28,15 @@ VFX shader-first là mặc định từ 01/12 (`?fxsh=0` lùi về sprite; chiê
 - HUD trận gọn hơn và không còn đè biểu ngữ "Đợt"/"Thắng"; chữ "Ải Chủ" trên biểu ngữ dùng mực + kim (không đỏ, theo HPL2).
 - Trang tab có chuyển cảnh nét cọ khi mở và đổi tab; màn tải vào thẳng vỏ idle, không lóe ô chờ.
 - HUD trận chỉ vẽ lại React khi có sự kiện mới; HUD Sandbox và bảng Lab nạp động (CSS tải đầu 58,4 → 37,3 KB trên dây, JS chính 1,12 → 1,06 MB).
+- Hết rò bộ nhớ khi treo máy (#1217): trước đó heap tăng 164 → 597 MB trong 110 phút vì three không giải phóng render object của quái và vỏ viền mực nhân bản; sau vá heap dao động 144–170 MB trong 90 phút.
+- Popup Thu Hoạch nằm trên màn mực mờ, đóng trang và biểu ngữ kết nối có chuyển cảnh, tab con Tu Luyện một hàng.
 - Cổng hiệu năng sân khấu idle: `pnpm shots idlestage --perf 1 --baseline tools/perf/baselines/idle/stage-webgpu-720p.json` (`commands.md`). Baseline Thủy Mặc, WebGPU 1280×720: 68 draw call, 310 nghìn tam giác, 74 texture, CPU `Game.frame()` p95 2,0 ms.
 
 ## Việc còn mở
 
 - **Giao diện:** màn tiêu đề và khung màn tải còn dùng khung kiểu cũ (khác kit `tm`), đổi diện mạo cần người dùng duyệt; cụm nút trang chủ ở 390 px còn nằm giữa màn; popup Thu Hoạch dùng nền giấy phẳng che cả sân khấu; bẫy tiêu điểm trong hộp thoại chưa có.
-- **Server:** vòng bơm trận idle đã có ngân sách 8 ms mỗi nhịp (`IdleService.tick`), nhưng soak 100 bot vẫn đo p95 39 ms và một đỉnh 630 ms (`release.md`): chưa rõ nguyên nhân, cần đo lại theo từng trận.
-- **Hiệu năng chưa đo:** GPU tích hợp, WebGL2 thật, điện thoại 390 px, VRAM, trận Ải Chủ trong cổng đo (`--boss 1` của kịch bản chưa vào được trận Ải Chủ ở chế độ đo), treo máy nhiều giờ.
+- **Server:** vòng bơm trận idle có ngân sách 8 ms mỗi nhịp; đo lại trên server sạch với 100 bot: p95 11,2 ms, max 13,1 ms. Số 39 ms / 630 ms của soak 30 phút đo lúc máy tải: cần một lượt soak trên máy rảnh để chốt (`release.md`).
+- **Hiệu năng chưa đo:** GPU tích hợp, WebGL2 thật, điện thoại 390 px, VRAM, trận Ải Chủ trong cổng đo (`--boss 1` của kịch bản chưa vào được trận Ải Chủ ở chế độ đo), treo máy 8 giờ (đã đo 90 phút sau khi vá rò bộ nhớ: heap không tăng, xem `release.md`).
 - **Tương thích:** chưa thử Safari macOS/iOS thật và Firefox WebGPU thật; chưa có Client ID Google thật để kiểm đăng nhập qua HTTPS.
 - **Dọn dẹp chờ quyết định** (cleanup-plan): gỡ nhân vật v3 (D6), xóa asset mồ côi trên R2 (D7), số phận `?style=dahoa`.
 - **Quy trình:** không có cổng CI tự chạy (workflow GitHub chạy tay); mỗi PR chạy typecheck, lint và test của vùng sửa ở máy rồi qua reviewer.
