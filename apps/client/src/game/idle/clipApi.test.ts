@@ -20,12 +20,12 @@ describe('StageClipApi', () => {
     const t = setup();
     expect(t.play({ k: 'end', winner: 'A' })).toBe(false);
   });
-  it('thắng → victory cho mình; hòa giờ (timeout) không', () => {
+  it('thắng → kt_win (kiếm tu) cho mình; hòa giờ (timeout) không', () => {
     const t = setup();
     t.play({ k: 'end', winner: 'A' });
     t.play({ k: 'end', winner: 'timeout' });
     t.play({ k: 'end', winner: 'B' });
-    expect(t.calls).toEqual(['clip:victory:undefined']);
+    expect(t.calls).toEqual(['clip:pose_kt_win:undefined']); // Kiếm tu: pose kt_win (fallback victory)
   });
   it('tuyệt chiêu kiếm tu → kt_ult (pose), thể tu → ult_the; hướng pháp không', () => {
     const a = setup('kiem_tu');

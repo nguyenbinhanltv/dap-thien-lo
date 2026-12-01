@@ -48,6 +48,9 @@ const KT_BY_SKILL: Readonly<Record<string, { clip: string; fallback?: string }>>
 };
 /** Clip tuyệt chiêu của Kiếm tu (kt_ult, fallback `ult_kiem`). */
 const KT_ULT = { clip: kt('kt_ult'), fallback: 'ult_kiem' } as const;
+/** Né (chiêu lướt) và thắng của Kiếm tu: pose kt_*, fallback clip Tripo cũ. */
+const KT_DODGE = { clip: kt('kt_dodge'), fallback: 'dodge' } as const;
+const KT_WIN = { clip: kt('kt_win'), fallback: 'victory' } as const;
 
 /** Ba đòn thường theo môn phái; vòng lặp theo chỉ số đòn. */
 const BASIC: Record<string, readonly [string, string, string]> = {
@@ -82,6 +85,7 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
         if (cue.ult) return once(KT_ULT.clip, 'idle_combat', KT_ULT.fallback);
         const sid = skillId ?? cue.skillId;
         const own = sid ? KT_BY_SKILL[sid] : undefined;
+        if (!own && cue.kind === 'dash') return once(KT_DODGE.clip, 'idle_combat', KT_DODGE.fallback);
         if (own) return once(own.clip, 'idle_combat', own.fallback);
       }
       if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
@@ -97,7 +101,7 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
     case 'death':
       return once('death', null);
     case 'win':
-      return once('victory', 'idle_combat');
+      return school === 'kiem_tu' ? once(KT_WIN.clip, 'idle_combat', KT_WIN.fallback) : once('victory', 'idle_combat');
   }
 }
 
@@ -111,6 +115,8 @@ export function idleClipNames(): string[] {
   for (const v of Object.values(SKILL_BY_KIND)) Object.values(v).forEach((c) => out.add(c!));
   Object.values(ULT).forEach((c) => out.add(c));
   out.add(KT_ULT.clip);
+  out.add(KT_DODGE.clip);
+  out.add(KT_WIN.clip);
   for (const v of Object.values(KT_BY_SKILL)) out.add(v.clip);
   return [...out];
 }

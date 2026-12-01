@@ -57,7 +57,10 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           for (const idx of [env.meIdx(), env.oppIdx()]) {
             if (idx < 0 || !ctx.ent(idx)?.alive) continue;
             const wins = idx === env.meIdx() ? mineWon : !mineWon;
-            if (wins) model(idx)?.playClip?.(idleClipFor({ t: 'win' }).clip);
+            if (wins) {
+              const plan = idleClipFor({ t: 'win' }, env.pathOf(idx) ?? 'kiem_tu');
+              if (!model(idx)?.playClip?.(plan.clip) && plan.fallback) model(idx)?.playClip?.(plan.fallback);
+            }
           }
           break;
         }

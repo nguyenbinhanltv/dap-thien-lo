@@ -199,3 +199,21 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
     players.dispose();
   });
 });
+
+describe.skipIf(!haveLp || !MANIFEST.assets[V4_MODELS.f] || !fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.f]!.file)))('Pose kt_* chỉ cho bộ kt', () => {
+  it('Kiếm tu nữ: playClip pose_kt_* trả false (dùng fallback Tripo), clip Tripo vẫn phát được', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('f');
+      view = players.create('f');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(view).not.toBeNull();
+    const p = view as unknown as { playClip(n: string, r?: number): boolean };
+    expect(p.playClip('pose_kt_win')).toBe(false);
+    expect(p.playClip('pose_kt_dodge')).toBe(false);
+    expect(p.playClip('victory')).toBe(true);
+    players.dispose();
+  });
+});
