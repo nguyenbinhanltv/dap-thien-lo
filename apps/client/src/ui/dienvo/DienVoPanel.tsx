@@ -7,6 +7,8 @@ import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { AnimGroup } from './AnimGroup';
 import { HudGroup } from './HudGroup';
+import { FLAGS } from '../../base/flags';
+import { GmGroup } from './GmGroup';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -149,9 +151,9 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
       </header>
       {open && (
         <div className="dv-body">
-          <p className="dv-hint">{t('dienvo.hint')}</p>
+          <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
-          <SceneGroup scene={ctx.scene} />
+          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} />}
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />

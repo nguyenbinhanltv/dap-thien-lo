@@ -5,6 +5,7 @@
  */
 import type { Room } from 'colyseus.js';
 import { IDLE_C, IDLE_S, type IdleBattleMsg, type IdleErr, type IdleRes, type IdleTowerBoardRow, type IdleViewState } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import type { ApiResult, ForgeMade, IdleApi } from './api';
 import { createRemoteArena } from './arena/arenaApi';
 import { createRemoteSect } from './sect/sectApi';
@@ -238,7 +239,7 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
       },
     };
     // `?gm=1` (dev/QA, cần server `IDLE_DEV_GM=1`): `window.__idleGm('level', 30)`, `('gold', 5000)`, `('ore', 100, 'kt_thanh_mach')`, `('tower', 20)`, `('pvp', 1200)`, `('stage', 10, 'ai_nk_1')` (nhảy Tầng), `('boss', 0, 'ac_nk_1')` (hạ Ải Chủ, id Ải Chủ), `('herb', 20)` (Dược Liệu hợp cấp; thêm id để chọn loại), `('friend', 0, 'ban_thu')` (tạo đạo hữu thử cho Tặng Lễ), `('shard', 5, 'lb_da_dang_linh')` (mảnh Linh Bạn), `('tinvat', 5)` (Tín Vật để Tặng Lễ).
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('gm')) {
+    if ((typeof location !== 'undefined' && new URLSearchParams(location.search).has('gm')) || (import.meta.env.DEV && FLAGS.dienvoGm)) {
       Object.assign(window, { __idleGm: (cmd: string, n = 0, id?: string) => send(IDLE_C.GM, { cmd, n, ...(id ? { id } : {}) }) });
     }
     // Xin trạng thái một lần nữa phòng khi tin đầu tới trước lúc đăng ký (server trả lại ngay).

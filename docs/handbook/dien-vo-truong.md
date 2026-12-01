@@ -25,6 +25,10 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
+## Lệnh GM idle (DV-8)
+
+`/?mute=1&dienvo=gm&auto=<đạo hiệu thử>` nối **server thật** (không `idleMock`, chỉ dev) và hiện nhóm GM thay nhóm Cảnh. Server cần `IDLE_DEV_GM=1` (tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`; khi tắt trả `gm_off`). UI (`game/dienvo/gm.ts`, `ui/dienvo/GmGroup.tsx`) chỉ gửi ý định `idle.gm` qua `window.__idleGm` (`ui/idle/remote.ts` gắn khi `?gm=1` hoặc `?dienvo=gm`); server (`apps/server/src/idle/gm.ts`) kiểm tham số và ghi sổ cái kind `gm` trong một transaction, không có đường nào khác ghi vào nhân vật. Lệnh: đặt cấp 1–47 (= cảnh giới), cộng Linh Thạch/Khoáng/Dược Liệu/mảnh Linh Bạn/Tín Vật, nhảy Tầng của Ải, hạ Ải Chủ, đặt tầng Tháp, đặt Đạo Vị, tạo đạo hữu thử. Test `gm.test.ts` giữ danh sách lệnh khớp giao thức. Không đổi server ở PR này (các lệnh đã có sẵn).
+
 ## HUD và khoảnh khắc (DV-7)
 
 Nhóm HUD (`game/dienvo/hud.ts` + `dmgShot.ts`): **bắn số sát thương** qua đường ống thật `applyDmgMsg` (lên quái hoặc lên mình; thường/chí mạng/hồi máu/khắc hệ; cấp đòn 0–3 quyết định cỡ số, rung, hit-stop; "Bắn 10 số" để thử chồng số), **banner** sân khấu (Đợt/Ải Chủ/Thắng/Bại), **cut-in** thử (đầy đủ/gọn), **Tới hết trận** (`stage.skip()`: cue còn lại bắn một loạt, hiện kết quả). Số đo draw call/tam giác/CPU luôn ở chân bảng (DV-1). Đột phá, rơi đồ và tổng kết Thu Hoạch là màn của UI idle cần dữ liệu tài khoản (API cục bộ không dựng được): xem bằng trang xem UI `?ui=idle&offline=<giờ>` hoặc `pnpm shots idleui`; chưa có công tắc riêng trong phòng tập.
@@ -55,4 +59,4 @@ Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác
 
 ## Sắp tới
 
-DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+DV-9 palette Ctrl+K + hoàn thiện docs.

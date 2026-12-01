@@ -102,6 +102,8 @@ interface Flags {
   idleMock: boolean;
   /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
   dienvo: boolean;
+  /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
+  dienvoGm: boolean;
   /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
   kiemfx: boolean;
 }
@@ -191,11 +193,14 @@ function styleOf(v: string | null): Flags['style'] {
 export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
-  const dienvo = import.meta.env?.DEV === true && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo');
+  const dev = import.meta.env?.DEV === true;
+  const dienvoGm = dev && q.get('dienvo') === 'gm';
+  const dienvo = dienvoGm || (dev && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo'));
   return {
     mute: q.get('mute') === '1',
-    idleMock: q.get('idle') === 'mock' || dienvo,
+    idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
     dienvo,
+    dienvoGm,
     kiemfx: q.get('kiemfx') !== '0',
     style,
     thuymac: style === 'thuymac',

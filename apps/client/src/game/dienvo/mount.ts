@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
 import { AnimBench } from './anim';
+import { FLAGS } from '../../base/flags';
 import { DvCamera } from './camera';
 import { DvHud } from './hud';
 import { Scene } from './scene';
@@ -53,7 +54,8 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   const scene = new Scene(stage);
   const anim = new AnimBench(eng);
   const hud = new DvHud(eng, stage);
-  time.onRestart = () => scene.apply();
+  // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
+  if (!FLAGS.dienvoGm) time.onRestart = () => scene.apply();
   const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time, scene, anim, hud };
   root.render(createElement(DienVoPanel, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
