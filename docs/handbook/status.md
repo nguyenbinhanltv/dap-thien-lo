@@ -6,7 +6,7 @@
 
 | Mặc định | Giá trị | Đường lùi còn sống |
 | --- | --- | --- |
-| Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | `?game=sandbox` vào Sandbox "Đài Thí Luyện" (bí danh cũ `?game=old`) |
+| Game | Idle auto-battler + PvP bất đồng bộ (Luận Đạo); `pnpm dev` và `pnpm build` đều vào thẳng idle | `?game=sandbox` vào Sandbox "Đài Thí Luyện" |
 | Hình ảnh | Thủy Mặc Kim Tuyến (không cần `?style=`) | `?style=goc` (hình gốc, công cụ đo và test node dùng) |
 | Nhân vật | v4 Tripo nam/nữ đã gỡ `?chr=v3` (D6, 01/12) |
 

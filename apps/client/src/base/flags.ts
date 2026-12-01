@@ -102,7 +102,7 @@ interface Flags {
   paintDbg: 'dry' | 'vc' | null;
   /** `?touch=1|0` ép bật/tắt chế độ cảm ứng (U2-6; kiểm thử, ghi đè cài đặt). */
   touch: boolean | null;
-  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` (bí danh `?game=old`); mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
+  /** Sandbox/game cũ (docs/handbook/sandbox-v2.md): `?game=sandbox` ; mặc định TẮT: vào game idle (docs/handbook/idle-design.md). */
   sandbox: boolean;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
@@ -129,7 +129,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme Tiên Đạo); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox (bí danh =old): ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME rỗng khi build giữ game cũ' },
+  game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox : ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME=sandbox khi build giữ Sandbox' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
   dev: { scope: 'test', doc: 'hiện đăng nhập thử ngoài localhost' },
@@ -195,13 +195,13 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt rỗng khi build, ví dụ `VITE_DEFAULT_GAME= pnpm build`) ghi đè; `?game=sandbox` (bí danh `old`) ép về Sandbox. */
+/** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt `sandbox` khi build) ghi đè; `?game=sandbox` ép về Sandbox. */
 export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    sandbox: (q.get('game') ?? defaultGame ?? 'idle') !== 'idle',
+    sandbox: (q.get('game') ?? defaultGame ?? 'idle') === 'sandbox',
     idleMock: q.get('idle') === 'mock',
     tmActor: style === 'thuymac',
     kiemfx: q.get('kiemfx') !== '0',
