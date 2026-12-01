@@ -17,6 +17,8 @@
 .dv-body { padding: 4px 10px 8px; display: grid; gap: 6px; }
 .dv-hint { margin: 0; opacity: 0.75; }
 .dv-run { margin: 0; font-weight: 600; }
+.dv-group h4 { margin: 0 0 4px; font-size: 12px; opacity: 0.8; }
+.dv-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .dv-meters { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--u-tm-gold); }
 .dv-m { display: grid; text-align: center; padding: 3px 0; }
 .dv-m b { font-variant-numeric: tabular-nums; }

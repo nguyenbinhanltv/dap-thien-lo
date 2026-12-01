@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
+import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import './dienvo.css';
@@ -50,9 +51,34 @@ function MeterStrip({ ctx }: { ctx: DienVoCtx }) {
   );
 }
 
+/** Nhóm Camera: Toàn cảnh / Đạo diễn (Director của game) / Tự do (chuột: kéo trái xoay, kéo phải dịch, lăn zoom). */
+function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
+  const [mode, setMode] = useState<DvCamMode | null>(ctx.cam.mode);
+  const pick = (m: DvCamMode): void => {
+    ctx.cam.set(m);
+    setMode(m);
+  };
+  return (
+    <section className="dv-group" data-testid="dienvo-cam">
+      <h4>{t('dienvo.cam.title')}</h4>
+      <div className="dv-row">
+        {DV_CAM_MODES.map((m) => (
+          <BrushButton key={m} size="s" variant="ink" selected={mode === m} onClick={() => pick(m)} data-testid={`dienvo-cam-${m}`}>
+            {t(`dienvo.cam.${m}`)}
+          </BrushButton>
+        ))}
+        <BrushButton size="s" variant="text" onClick={() => { ctx.cam.reset(); setMode(ctx.cam.mode); }} data-testid="dienvo-cam-reset">
+          {t('dienvo.cam.reset')}
+        </BrushButton>
+      </div>
+      {mode === 'free' && <p className="dv-hint">{t('dienvo.cam.free_hint')}</p>}
+    </section>
+  );
+}
+
 /**
  * Bảng Diễn Võ Trường (DV-1: khung + số đo). Nổi ở cạnh phải (≥ 700 px) hoặc ngăn kéo đáy (điện thoại), thu gọn bằng F3 hoặc nút.
- * Các nhóm điều khiển (cảnh, nhân vật, quái, chiêu, animation, HUD, GM) thêm ở DV-2..DV-8.
+ * Nhóm Camera (DV-5); các nhóm khác thêm ở DV-2..DV-8.
  */
 export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
   const [open, setOpen] = useToggleKey();
@@ -68,6 +94,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
         <div className="dv-body">
           <p className="dv-hint">{t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
+          <CameraGroup ctx={ctx} />
         </div>
       )}
       <MeterStrip ctx={ctx} />

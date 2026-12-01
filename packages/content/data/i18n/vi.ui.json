@@ -1201,5 +1201,11 @@
   "dienvo.m.draw": "draw",
   "dienvo.m.tri": "tam giác",
   "dienvo.m.tex": "texture",
-  "dienvo.m.backend": "nền"
+  "dienvo.m.backend": "nền",
+  "dienvo.cam.title": "Camera",
+  "dienvo.cam.overview": "Toàn cảnh",
+  "dienvo.cam.director": "Đạo diễn",
+  "dienvo.cam.free": "Tự do",
+  "dienvo.cam.reset": "Về gốc",
+  "dienvo.cam.free_hint": "Kéo trái: xoay · kéo phải/giữa: dịch · lăn: zoom."
 }
