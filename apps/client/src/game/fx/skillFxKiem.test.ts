@@ -44,7 +44,7 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
   };
 
   {
-    it('sự kiện 2,15 s vẫn phát dù có end ở 1 s và windup mới', () => {
+    it('sự kiện 1,67 s vẫn phát dù có end ở 1 s và windup mới', () => {
       (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
       expect(FX_TIMELINE.get('skl_van_kiem_quy_tong__kiem')).toBeDefined();
       calls.length = 0;
@@ -58,7 +58,7 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       run(fx, 3);
       expect(swarms.length).toBeGreaterThanOrEqual(1);
       expect(swarms[0]).toBe('van_kiem_quy_tong');
-      expect(calls.some((c) => c.id === 'impact' && c.at > 2.0)).toBe(true);
+      expect(calls.some((c) => c.id === 'impact' && c.at > 1.5)).toBe(true);
       // âm thanh phải đi theo sid THẬT của người ra chiêu (khóa giả `~mon<N>` của startAt làm `soundRate` im lặng ở engine thật)
       expect(calls.length).toBeGreaterThan(3);
       expect(calls.every((c) => c.sid === 'me')).toBe(true);

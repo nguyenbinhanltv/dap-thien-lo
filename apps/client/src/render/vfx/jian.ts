@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, color, float, max, min, mix, normalView, positionLocal, pow, smoothstep, step, uniform } from 'three/tsl';
+import { abs, color, float, max, min, mix, normalView, positionGeometry, pow, smoothstep, step, uniform } from 'three/tsl';
 import { markBloom } from '../post';
 import { VFX_BLOOM_K } from '../materials/vfx';
 import type { N } from './common';
@@ -131,11 +131,15 @@ export function sharedJianGeometry(): THREE.BufferGeometry {
   return (shared ??= jianGeometry());
 }
 
+/**
+ * Mọi tọa độ theo thân kiếm dùng `positionGeometry` (thuộc tính gốc), KHÔNG dùng `positionLocal`: với `InstancedMesh` three gán đè `positionLocal = instanceMatrix * positionLocal`
+ * nên fragment nhận tọa độ THẾ GIỚI (xem `sigil.ts`). `positionGeometry` đúng cho cả mesh đơn lẫn instanced.
+ */
 /** Tọa độ dọc thân 0 (đốc) … 1 (mũi), dùng cho `reveal`. */
 const along = (p: N) => p.z.sub(JIAN.pommelZ).div(JIAN.length);
 
 export interface JianMaterialOpts {
-  /** Nút vị trí trong hệ GỐC của jian (mũi +Z, đơn vị demo) khi hình học đã bị biến đổi (xoay/thu nhỏ); mặc định `positionLocal`. */
+  /** Nút vị trí trong hệ GỐC của jian (mũi +Z, đơn vị demo) khi hình học đã bị biến đổi (xoay/thu nhỏ); mặc định `positionGeometry` (không dùng `positionLocal`: bị instanceMatrix gán đè). */
   local?: N;
   /** Nút ngưỡng hiện dần theo thân (instanced: `instancedBufferAttribute`), mặc định hiện đủ. Điểm có `along > reveal` bị cắt; mép hiện sáng kim tuyến. */
   reveal?: N;
@@ -151,7 +155,7 @@ export interface JianMaterialOpts {
  */
 export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
-  const P: N = o.local ?? positionLocal;
+  const P: N = o.local ?? positionGeometry;
   const a = along(P);
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
   // chiều ngang lưỡi quy về 0 (sống) … 1 (rìa), rộng giảm dần về mũi
