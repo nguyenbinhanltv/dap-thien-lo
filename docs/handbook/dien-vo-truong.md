@@ -25,10 +25,14 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
+## Camera (DV-5)
+
+Nhóm Camera ở bảng: Toàn cảnh / Đạo diễn (ép `IdleStage.camForce`, dùng Director của #1274, không đổi Cài đặt đã lưu) và Tự do (`game/dienvo/freeCam.ts` qua `IdleStage.camOverride`: kéo trái xoay, kéo phải/giữa dịch, lăn zoom; chỉ nhận chuột bắt đầu trực tiếp trên canvas). "Về gốc" đặt lại từ tư thế Director.
+
 ## Đã có (DV-1)
 
 Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác, texture, renderer; màu theo ngân sách: 300 draw, 2 triệu tam giác, 8 ms).
 
 ## Sắp tới
 
-DV-2 thời gian (100/50/25/10 %, dừng, bước khung, lặp) · DV-3 cảnh/nhân vật/chiêu · DV-4 quái/boss · DV-5 camera tự do (sau #1274) · DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+DV-2 thời gian (100/50/25/10 %, dừng, bước khung, lặp) · DV-3 cảnh/nhân vật/chiêu · DV-4 quái/boss · DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.

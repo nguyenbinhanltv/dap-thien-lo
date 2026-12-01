@@ -13,7 +13,7 @@ import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
 import { coveredSafe, frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
-import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type SafeArea, type Subject } from './director';
+import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type IdleCamMode, type SafeArea, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
@@ -327,6 +327,8 @@ export class IdleStage {
     this.applyCamMode(vw, vh);
     this.director.setFrame(this.inset ? frameForInset(vw, vh, this.inset) : frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
     this.pose = this.director.update(dt, subs);
+    // phòng tập (Diễn Võ Trường): camera tự do thay tư thế của Director (không sửa Director)
+    if (this.camOverride) this.pose = this.camOverride(this.pose);
     this.syncHeroRing();
     this.updateBars();
   }
@@ -399,6 +401,9 @@ export class IdleStage {
     return this.director.fixed;
   }
 
+  /** Chỉ phòng tập dev: ép chế độ camera (thay Cài đặt/`?cam=`) và/hoặc thay tư thế cuối; null = như game thường. */
+  camForce: IdleCamMode | null = null;
+  camOverride: ((p: DirectorPose) => DirectorPose) | null = null;
   private camKey = '';
   private safeAt = -1e9;
   private safe: SafeArea = { top: 0.1, bottom: 0.17 };
@@ -406,7 +411,7 @@ export class IdleStage {
 
   /** Chọn chế độ camera (cờ `?cam=` ghi đè Cài đặt) và tính lại tư thế cố định khi đổi đấu trường/kích thước/vùng HUD (không tính theo từng khung). */
   private applyCamMode(vw: number, vh: number): void {
-    const mode = FLAGS.idleCam ?? getIdleSettings().camMode;
+    const mode = this.camForce ?? FLAGS.idleCam ?? getIdleSettings().camMode;
     this.director.setMode(mode);
     if (mode !== 'overview') return;
     const now = performance.now();
