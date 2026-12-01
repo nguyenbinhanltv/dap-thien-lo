@@ -68,9 +68,9 @@ export interface Subject extends Pt {
 /** Vùng an toàn (NDC): lề ngang và dải dọc tránh HUD trên/dưới. Khổ dọc có dải HUD dưới cao hơn (nút + thanh + tab). */
 export const SAFE = {
   // `hiC`: mép trên trong cột giữa |x| < `cx`, nơi HUD trận `.hh` (ribbon + thanh đợt + hai thanh máu + hàng nút, 64 → ~270 px) chiếm; ngoài cột đó dùng `hi`.
-  wide: { x: 0.88, lo: -0.6, hi: 0.76, hiC: 0.22, cx: 0.45 },
+  wide: { x: 0.88, lo: -0.5, hi: 0.76, hiC: 0.22, cx: 0.45 },
   // Khổ dọc: HUD rộng hết màn nên một mép trên cho mọi x.
-  tall: { x: 0.78, lo: -0.5, hi: 0.25, hiC: 0.25, cx: 2 },
+  tall: { x: 0.78, lo: -0.45, hi: 0.25, hiC: 0.25, cx: 2 },
 } as const;
 /** Mép trên cho phép tại hoành độ NDC `x`. */
 export function safeTop(band: (typeof SAFE)['wide'] | (typeof SAFE)['tall'], x: number): number {
@@ -503,6 +503,8 @@ export class Director {
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;
     this.pose.fov = p.fov - punch * 0.5;
+    // Ép cứng cả sau nhịp nảy/lùi: zoom đòn hay lùi đợt làm nhân vật dạt ra mép nếu chỉ ép ở tư thế đã làm mượt.
+    if (full && sw > 0) this.clampKeep(this.pose, subjects);
     if (this.cut) this.applyCut(dt);
     return this.pose;
   }

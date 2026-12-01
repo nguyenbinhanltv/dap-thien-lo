@@ -79,6 +79,30 @@ describe('khung top-down của sân khấu idle', () => {
     }
   });
 
+  it('cụm quái rộng, quái ra/vào, nảy đòn, lùi đợt, cận cảnh: MỌI khung (kể cả đang lerp) nhân vật của mình ∈ vùng an toàn', () => {
+    for (const aspect of [16 / 9, 390 / 844, 1]) {
+      const band = aspect < 1 ? SAFE.tall : SAFE.wide;
+      const d = new Director(DIRECTOR_DEFAULT, { x: 0, z: 0 });
+      d.setFrame({ half: 0, cx: 0, up: 0 }, aspect);
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      let hero = { x: 0, z: 6 };
+      let foes: Subject[] = [];
+      for (let f = 0; f < 900; f++) {
+        if (f % 90 === 0) foes = Array.from({ length: 3 + Math.floor(rnd() * 8) }, () => ({ x: (rnd() - 0.5) * 36, z: -22 + rnd() * 24, w: 1 }));
+        if (f % 37 === 0) d.punch(1 + rnd() * 2);
+        if (f % 150 === 20) d.wavePull();
+        if (f % 211 === 50) d.closeup('ult', { x: foes[0]!.x, z: foes[0]!.z });
+        hero = { x: hero.x + (rnd() - 0.5) * 0.6, z: Math.min(10, Math.max(-4, hero.z + (rnd() - 0.5) * 0.8)) };
+        const p = { ...d.update(1 / 60, [{ ...hero, w: 1.2, keep: true }, ...foes]) };
+        const b = box(p, aspect, { ...hero, w: 1 });
+        expect(b.y0, `f${f} chân`).toBeGreaterThanOrEqual(band.lo - 0.04);
+        expect(b.y1, `f${f} đầu`).toBeLessThanOrEqual(safeTop(band, b.x) + 0.04);
+        expect(Math.abs(b.x), `f${f} x`).toBeLessThanOrEqual(band.x + 0.04);
+      }
+    }
+  });
+
   it('nhân vật đủ to: hình thân nhìn từ trên (cao 1,8 m foreshorten + bề ngang 0,7 m) ≥ 5% chiều cao màn hình khi địch đứng gần (HUD trận chiếm dải trên nên khung không thể gần hơn)', () => {
     const near: Subject[] = [{ x: 0, z: 2, w: 1.2, keep: true }, { x: 3, z: -2, w: 1 }, { x: -3, z: -3, w: 1 }];
     const p = settle(16 / 9, near);
