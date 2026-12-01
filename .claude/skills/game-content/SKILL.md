@@ -17,14 +17,14 @@ packages/content/data/
   realms.json        realm ladder, cultivation needed, base stats, unlocked skills
   paths.json         cultivation paths (hướng tu)    origins.json  Bản Nguyên + five-element roots
   methods.json       công pháp                        skills.json   skills
-  monsters.json      monsters (NO drops/gold: client bundle)   loot.json   drop tables + gold (server only, via @dtl/content/loot)
-  items.json  itemsources.json  artifacts.json  alchemy.json  recipes.json  equipment/ (templates, sets, setItems, forge, qualities, affixes, slots, outfits)
+  monsters.json      monsters (NO drops/gold: client bundle)
+  items.json  artifacts.json  alchemy.json  recipes.json  equipment/ (templates, sets, setItems, forge, qualities, affixes, slots, outfits)
   idle/              blueprints.json  bosses.json  ores.json  stages.json  tactics.json   (idle game: Ải stages, Ải Chủ, ore, Đồ Phổ, Pháp Lệnh)
   levels/*.json      stage level (dien_vo_v2) + terrain/colliders still used by the idle stage; fx/ VFX timelines; poses/ IK poses
   i18n/vi.json, vi.ui.json   display strings
 ```
 
-- Code in `packages/content/src/`: `check.ts` (+ `checkparts/`, validates by code, no zod schema), `idle*.ts` (generators, balance, progression, PvP, sect, companion), `lore.ts` (`BANNED_NAMES`), `loot.ts`. `pnpm content:check` also runs `icons:check` and `i18n:orphans`. Run it after every change.
+- Code in `packages/content/src/`: `check.ts` (+ `checkparts/`, validates by code, no zod schema), `idle*.ts` (generators, balance, progression, PvP, sect, companion), `lore.ts` (`BANNED_NAMES`). `pnpm content:check` also runs `icons:check` and `i18n:orphans`. Run it after every change.
 - Ids: `snake_case`, no diacritics, with a prefix (`mon_soi_xam`, `skl_kiem_khi_tram`, `itm_truc_co_dan`). Never rename a released id; change the display name through i18n.
 - Idle generated data (`stages.json`, `bosses.json`, `tactics.json`...) comes from `pnpm idle:gen`; edit the generator/table in `idle*.ts` and regenerate rather than hand-editing.
 

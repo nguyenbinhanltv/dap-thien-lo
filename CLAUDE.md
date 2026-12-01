@@ -61,7 +61,7 @@ Trang Sandbox đã gỡ nằm ở `docs/archive/sandbox-2026-12/`. `pnpm docs:pa
 - Request listener HTTP phải bọc try/catch; `AUTH_DEV_BYPASS` tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`.
 - `StateView` (AOI): `apps/server/src/viewSerializer.ts` vá `SchemaSerializer.applyPatches` để mỗi client mã hóa từ cùng offset (đừng thay serializer của room bằng lớp con). Kiểm: `pnpm bots --count 100` phải 0 dòng `refId`.
 - POST `/matchmake` và bắt tay WebSocket giới hạn theo IP bằng token bucket (`apps/server/src/ratelimit.ts`, 429 + `Retry-After`). Env: `RATE_LIMIT_BURST` (40), `RATE_LIMIT_PER_MIN` (20), `TRUST_PROXY=1` mới đọc `X-Forwarded-For`, `RATE_LIMIT_EXEMPT=loopback` cho bot ở máy dev (bị bỏ qua khi production).
-- `monsters.json` vào bundle client nên không được chứa `drops`/`gold` (`content:check` và `apps/client/src/no-server-data.test.ts` chặn); bảng rơi ở `loot.json`, chỉ import qua `@dtl/content/loot`.
+- `monsters.json` vào bundle client nên không được chứa `drops`/`gold` (`content:check` và `apps/client/src/no-server-data.test.ts` chặn); idle không còn bảng rơi thế giới (đã bỏ `loot.json`).
 
 ## Quy tắc bất biến
 
