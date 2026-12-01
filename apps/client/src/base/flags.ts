@@ -131,7 +131,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
-  kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme Tiên Đạo); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
+  kiemfx: { scope: 'user', doc: '=0 lùi VFX Kiếm tu về bản AAA (mặc định BẬT: bộ phi kiếm/dải lụa/trăng khuyết port từ demo Gemini, theme mặc định Thủy Mặc của source v4); render/vfx/kiemFx.ts, docs/handbook/vfx-animation.md' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: '=idle: game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); =sandbox : ép về Sandbox/game cũ (QA). MẶC ĐỊNH idle (cả pnpm dev lẫn build, từ 30/11); VITE_DEFAULT_GAME=sandbox khi build giữ Sandbox' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },

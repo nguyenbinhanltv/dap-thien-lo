@@ -1,0 +1,36 @@
+{
+  "skill": "skl_tran_kiem_vu__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "tran_kiem_vu",
+      "dur": 1.8
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.4,
+      "rate": 1.2,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.28,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.28,
+      "from": "start",
+      "type": "shake",
+      "level": 0.12
+    }
+  ]
+}

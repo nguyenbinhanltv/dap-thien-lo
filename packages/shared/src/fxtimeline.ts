@@ -716,7 +716,7 @@ export interface FxKiemEvent extends FxBase {
 }
 
 /** Số draw call cố định của bộ VFX Kiếm tu (kiếm, vệt, dải lụa gộp, vòng, tia, trận đồ, trăng khuyết, tấm phẳng, cự kiếm, trụ sáng). */
-export const FX_KIEM_DRAWS = 10;
+export const FX_KIEM_DRAWS = 11;
 
 export type FxEvent =
   | FxKiemEvent
