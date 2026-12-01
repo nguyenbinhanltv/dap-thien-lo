@@ -140,7 +140,7 @@ Checklist before reporting done:
 - Low preset: the readable part (telegraph, hit) remains.
 - Both WebGPU and WebGL2 (`?renderer=webgl2`); state the backend (`__game.info().backend`).
 - Others' skills: lighter, not covering.
-- Default style (Thủy Mặc) and `?style=dahoa`; `?fxsh=0` vs default when touching shader FX.
+- Default style (Thủy Mặc, daytime only: night scene removed 01/12); `?fxsh=0` vs default when touching shader FX.
 - Playtest always `?mute=1`.
 
 Commands:

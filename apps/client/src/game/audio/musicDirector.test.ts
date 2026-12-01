@@ -6,7 +6,6 @@ import {
   COMBAT_ENTER,
   COMBAT_EXIT,
   ENGAGE_HOLD,
-  isNightHour,
   isStemZone,
   MIN_HOLD,
   MusicDirector,
@@ -162,21 +161,14 @@ describe('MusicDirector', () => {
 });
 
 describe('ambientFor', () => {
-  it('chọn âm môi trường theo vùng và đêm', () => {
-    expect(ambientFor(false, 'wild', false)).toBe('wind');
-    expect(ambientFor(false, 'valley', false)).toBe('wind');
-    expect(ambientFor(false, 'forest', false)).toBe('forest');
-    expect(ambientFor(false, 'sect', false)).toBe('forest');
-    expect(ambientFor(false, 'lake', false)).toBe('stream');
-    expect(ambientFor(false, 'lake', true)).toBe('stream');
-    expect(ambientFor(false, 'forest', true)).toBe('night');
-    expect(ambientFor(false, 'wild', true)).toBe('night');
-    expect(ambientFor(false, 'dungeon', false)).toBe('cave');
-    expect(ambientFor(true, 'sect', true)).toBe('cave');
-  });
-
-  it('đêm từ 19h tới trước 5h', () => {
-    expect([18, 19, 23, 0, 4, 5, 12].map(isNightHour)).toEqual([false, true, true, true, true, false, false]);
+  it('chọn âm môi trường theo vùng', () => {
+    expect(ambientFor(false, 'wild')).toBe('wind');
+    expect(ambientFor(false, 'valley')).toBe('wind');
+    expect(ambientFor(false, 'forest')).toBe('forest');
+    expect(ambientFor(false, 'sect')).toBe('forest');
+    expect(ambientFor(false, 'lake')).toBe('stream');
+    expect(ambientFor(false, 'dungeon')).toBe('cave');
+    expect(ambientFor(true, 'sect')).toBe('cave');
   });
 });
 

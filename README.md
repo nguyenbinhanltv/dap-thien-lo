@@ -20,7 +20,7 @@ Mở `http://localhost:5173/?mute=1` (hoặc bỏ `?mute=1` nếu muốn nghe nh
 - Đăng nhập bằng đạo hiệu chỉ hoạt động khi `apps/server/.env.local` có `AUTH_DEV_BYPASS=1` (chỉ dùng cho máy local, không commit; tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`).
 - Thử nhiều người: mở thêm tab với đạo hiệu khác, hoặc `http://localhost:5173/?mute=1&auto=TenKhac`.
 - Vào Sandbox "Đài Thí Luyện" (thử build, chiêu, boss, VFX; chỉ tài khoản thử/GM): thêm `?game=sandbox`.
-- Hình ảnh mặc định là **Thủy Mặc**; `?style=goc` xem hình gốc không style, `?style=dahoa` xem Dạ Họa (đối chiếu).
+- Hình ảnh mặc định là **Thủy Mặc**; `?style=goc` xem hình gốc không style, không còn cảnh ban đêm (01/12).
 
 ## Điều khiển
 
@@ -51,7 +51,7 @@ Nội dung MMORPG cũ (7 bản đồ, nhiệm vụ, NPC, bí cảnh, Cửu Kiề
 ## Hướng hình ảnh
 
 - **Mặc định (không cờ URL): Thủy Mặc Kim Tuyến**, áp cho toàn game từ 2026-11-29.
-- `?style=goc`: hình gốc không style (công cụ đo và test dùng). `?style=dahoa`: Dạ Họa, giữ làm đối chiếu.
+- `?style=goc`: hình gốc không style (công cụ đo và test dùng).
 - Chi tiết đường ống và lịch sử các hướng hình ảnh: [`docs/handbook/da-canh.md`](docs/handbook/da-canh.md), [`docs/handbook/hand-painted-standard.md`](docs/handbook/hand-painted-standard.md), tóm tắt ở [`CLAUDE.md`](CLAUDE.md).
 
 ## Lệnh thường dùng

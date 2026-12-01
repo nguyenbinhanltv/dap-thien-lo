@@ -247,9 +247,6 @@
 .lab2-swatch[data-floor='thuymac'] {
   background: var(--u-tm-paper-lo);
 }
-.lab2-swatch[data-floor='dahoa'] {
-  background: var(--u-tm-paper-line);
-}
 .lab2-ab {
   display: inline-flex;
   gap: 4px;

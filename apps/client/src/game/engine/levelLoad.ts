@@ -1,6 +1,6 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
 import * as THREE from 'three/webgpu';
-import { SANDBOX_LEVEL, isPracticeRoom, terrainOf, propsOf } from '@dtl/shared';
+import { SANDBOX_LEVEL, terrainOf, propsOf } from '@dtl/shared';
 import { heightAt, levelAssets, levelId } from '../../base/levelCtx';
 import { LEVELS, t } from '@dtl/content';
 import { get } from '../../ui/store';
@@ -15,7 +15,7 @@ import { applyAtmosphere, createLanternHalos, setHeightFog } from '../../render/
 import { Beacons } from '../../render/beacons';
 import { GodRays } from '../../render/godRays';
 import { applyGrading, markBloom, markVfxMask } from '../../render/post';
-import { GRADING, GRADING_DEFAULT, moodVariant, URL_MOOD, type GradingName } from '../../render/grading';
+import { GRADING, GRADING_DEFAULT, type GradingName } from '../../render/grading';
 import { LanternLights } from '../../render/lanternLights';
 import { ISO_GATE_OPACITY, ISO_GATE_SCALE, gateFlat, gatesToDraw } from '../world/gates';
 import { buildPortalDisc } from '../world/portalDisc';
@@ -82,17 +82,10 @@ export function disposeLevelWonders(eng: Game): void {
   }
 }
 
-/** Mood của level; `?mood=` trên URL thắng (chụp ảnh so sánh). */
+/** Mood của level: luôn ban ngày (không có cảnh đêm, 01/12). */
 function moodOf(_eng: Game, id: string): GradingName {
   const m = levelAssets(id).mood;
-  if (m === 'default' || !(m in GRADING)) return GRADING_DEFAULT;
-  // `?mood=dawn|day|night` thắng; level có bộ mood riêng (ochre) lấy biến thể cùng thời điểm.
-  if (URL_MOOD) return moodVariant(m as GradingName, URL_MOOD);
-  // Dạ Cảnh (`FLAGS.da` (dahoa/thuymac)): mọi level lấy biến thể ĐÊM của bộ mood riêng (level mood cố định như bí cảnh giữ nguyên).
-  // Sandbox ?style=thuymac: phòng tập ban ngày (giấy trắng), không nhuộm lam ánh trăng.
-  if (FLAGS.thuymac && isPracticeRoom(id)) return moodVariant(m as GradingName, 'day');
-  if (FLAGS.da) return moodVariant(m as GradingName, 'night');
-  return m as GradingName;
+  return m === 'default' || !(m in GRADING) ? GRADING_DEFAULT : (m as GradingName);
 }
 
 /** Dựng phần level cần có trước hậu kỳ: địa hình, kiến trúc tông môn, cổng, đèn lồng, môi trường, bầu không khí. */

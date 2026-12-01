@@ -6,9 +6,8 @@
 // dây gảy kiểu đàn tranh (Karplus-Strong) theo thang ngũ cung, nền drone, trống/chuông tùy bài.
 // Nhạc sinh thủ tục không có điểm nối nên lặp liền vô hạn; về sau vẫn giữ làm dự phòng khi mạng chậm.
 //
-// Âm môi trường (M4-12): cùng vòng tick chọn id theo vùng + đêm (ambientFor, chống đổi ở ranh giới bằng
+// Âm môi trường (M4-12): cùng vòng tick chọn id theo vùng (ambientFor, chống đổi ở ranh giới bằng
 // AmbientPicker) rồi gọi playAmbient; AudioManager stream file, chưa có file thì phát gió tổng hợp.
-// Game chưa có chu kỳ ngày/đêm nên "đêm" theo giờ máy (19h–5h); `?night=1|0` để ép khi thử.
 //
 // Nhạc chiến đấu phân lớp (M4-13, stemMusic.ts): ở vùng có bộ lớp (tông môn, đồng hoang, Kiếm Trủng) vào/ra giao tranh
 // không đổi bài mà tăng/giảm âm lượng lớp nhịp và lớp giai điệu căng theo mức giao chiến (musicDirector.level).
@@ -24,7 +23,6 @@ import {
   AmbientPicker,
   ambientFor,
   type CombatLevel,
-  isNightHour,
   isStemZone,
   type MusicChange,
   MusicDirector,
@@ -44,14 +42,6 @@ export { type MusicTrack } from './musicDirector';
 
 const DEV = (import.meta as unknown as { env: { DEV: boolean } }).env.DEV;
 const DEBUG = DEV || FLAGS.debug;
-const NIGHT_PARAM = FLAGS.night;
-
-function isNight(): boolean {
-  if (NIGHT_PARAM === '1') return true;
-  if (NIGHT_PARAM === '0') return false;
-  return isNightHour(new Date().getHours());
-}
-
 /** Quái thường đang đuổi/đánh trong bán kính này thì tính là đang giao tranh. */
 const THREAT_R = 16;
 /** Boss to, tầm đánh xa: bán kính rộng hơn. */
@@ -90,7 +80,6 @@ const STYLES: Record<MusicTrack, Style> = {
   wild_ochre: { root: 293.66, scale: GONG, bpm: 68, density: 0.3, span: 9, gain: 0.46, drone: 0.1, sustain: 0.997 },
   wild_ash: { root: 293.66, scale: YU, bpm: 52, density: 0.22, span: 8, gain: 0.46, drone: 0.12, bell: 0.15, sustain: 0.998 },
   wild_rift: { root: 164.81, scale: YU, bpm: 60, density: 0.2, span: 7, gain: 0.46, drone: 0.16, bell: 0.2, sustain: 0.998 },
-  wild_night: { root: 220.0, scale: GONG, bpm: 60, density: 0.26, span: 9, gain: 0.46, drone: 0.12, bell: 0.2, sustain: 0.997 },
   wild_cloud: { root: 392.0, scale: GONG, bpm: 72, density: 0.34, span: 10, gain: 0.46, drone: 0.08, bell: 0.2, sustain: 0.997 },
   forest: { root: 392.0, scale: GONG, bpm: 92, density: 0.4, span: 10, gain: 0.45, drone: 0.06, sustain: 0.995 },
   lake: { root: 261.63, scale: YU, bpm: 60, density: 0.24, span: 8, gain: 0.5, drone: 0.14, sustain: 0.998 },
@@ -540,7 +529,7 @@ export class MusicController {
       dead: (s.flags & PF_DEAD) !== 0,
     };
     this.lastInput = inp;
-    const amb = this.amb.update(now / 1000, ambientFor(inp.dungeon, inp.biome, isNight()));
+    const amb = this.amb.update(now / 1000, ambientFor(inp.dungeon, inp.biome));
     if (amb) {
       playAmbient(amb, 3);
       if (DEBUG) musicLog.debug(`âm môi trường → ${amb}`);

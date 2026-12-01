@@ -30,7 +30,6 @@ export const RUNE_INTENSITY: Record<string, number> = {
   dm_dawn: 0.7,
   dm_day: 0.4,
   dm_dusk: 1.1,
-  dm_night: 1.7,
 };
 
 const band = (x: ReturnType<typeof float>, c: number, w: number) => float(1).sub(smoothstep(0, w, abs(x.sub(c))));

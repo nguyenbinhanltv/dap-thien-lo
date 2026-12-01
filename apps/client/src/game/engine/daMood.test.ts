@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { GRADING } from '../../render/grading';
 import { daMoodTint, daPreset, DA_TINT_BOSS, DA_TINT_ELITE } from './daMood';
 
-const base = GRADING.lk_night;
+const base = GRADING.lk_day;
 const ch = (c: number) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as const;
 
 describe('daPreset (mood Dạ Cảnh theo loại trận)', () => {
-  it('nền thường: hạ tương phản và bão hòa so với đêm gốc, không đổi preset gốc', () => {
+  it('nền thường: hạ tương phản và bão hòa so với mood gốc, không đổi preset gốc', () => {
     const snap = JSON.stringify(base);
     const p = daPreset(base, 0, 0);
     expect(p.contrast).toBeLessThan(base.contrast);
@@ -38,9 +38,10 @@ describe('daPreset (mood Dạ Cảnh theo loại trận)', () => {
     expect(red(e.fogColor)).toBeGreaterThan(red(n.fogColor));
     expect(b.fogDensity).toBeGreaterThan(e.fogDensity);
     expect(e.fogDensity).toBeGreaterThan(n.fogDensity);
-    // Nền vẫn tối: sương boss không sáng (tổng kênh thấp), không phải đỏ vạch báo.
+    // Sương boss tối hơn sương nền (không phải đỏ vạch báo).
     const f = ch(b.fogColor);
-    expect(f[0] + f[1] + f[2]).toBeLessThan(160);
+    const g = ch(n.fogColor);
+    expect(f[0] + f[1] + f[2]).toBeLessThan(g[0] + g[1] + g[2]);
   });
 
   it('boss lấn tinh anh; trọng số ngoài [0, 1] bị kẹp', () => {

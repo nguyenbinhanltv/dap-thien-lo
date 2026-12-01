@@ -63,8 +63,6 @@ import { Breakables } from './world/breakables';
 import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
 import { THUYMAC, THUYMAC_STYLE } from '../render/style/thuymac/env';
-import { setThuyMacMood } from './engine/thuyMacMood';
-import type { Aurora } from '../render/aurora';
 import { type EclipseSun } from '../render/eclipse';
 import { Beacons } from '../render/beacons';
 import type { GodRays } from '../render/godRays';
@@ -181,7 +179,6 @@ export const LAB_STYLE = [
   ['grain', 0, 0.2, 0.01],
   ['ink', 0, 3, 0.25],
   ['cel', 0, 1, 0.1],
-  ['night', 0.4, 1.6, 0.1],
   ['fog', 0, 3, 0.25],
   ['monrim', 0, 2, 0.1],
   ['maskkeep', 0, 1, 0.25],
@@ -1026,7 +1023,6 @@ export class Game {
       grain: postParams.grain.value,
       ink: INK_TUNE.width,
       cel: toonDepth.value,
-      night: themeU.nightGain.value,
       fog: themeU.mistGain.value,
       monrim: daSepRim.value,
       maskkeep: postParams.maskKeep.value,
@@ -1066,9 +1062,6 @@ export class Game {
         break;
       case 'cel':
         toonDepth.value = v;
-        break;
-      case 'night':
-        themeU.nightGain.value = v;
         break;
       case 'fog':
         themeU.mistGain.value = v;
@@ -1113,12 +1106,10 @@ export class Game {
     const room = this.vdWonders as { setFloor?(id: string): boolean; floor?: string } | null;
     const was = room?.floor;
     const ok = room?.setFloor?.(id) ?? false;
-    // Nền Thủy Mặc đi kèm preset hậu kỳ của nó; rời nền đó thì trả hậu kỳ về giá trị gốc (chỉ khi chính nền này đã đặt preset).
+    // Nền Thủy Mặc đi kèm preset hậu kỳ của nó; rời nền đó thì trả hậu kỳ về giá trị gốc (chỉ khi chính nền này đã đặt preset). Mood luôn ban ngày, không đổi theo nền.
     if (ok && id === THUYMAC.id) {
-      setThuyMacMood(this, true);
       this.labStylePreset(THUYMAC_STYLE);
     } else if (ok && was === THUYMAC.id) {
-      setThuyMacMood(this, false);
       this.labStyleReset();
     }
     return ok;
@@ -1193,7 +1184,6 @@ export class Game {
    * state đồng bộ vị trí/máu của Colyseus KHÔNG bị trễ. Chỉ có tác dụng khi được phép gỡ lỗi (`debugOk`).
    */
   fakePing = 0;
-  aurora: Aurora | null = null;
   riftMood = false;
   riftMoodT = -1;
   riftMoodAcc = 0;
