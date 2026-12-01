@@ -25,9 +25,13 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
+## Quái/Boss (DV-4)
+
+Đấu trường **Quái**: tìm theo tên/id trong `monsters.json` (★ boss, ☆ tinh anh), số lượng 1–8, hàng trước/sau, **Khóa máu** (máu vô hạn) và **Đánh trả** (tắt = quái đóng băng: không đánh, không vạch báo; bật = phe ta trâu, quái dùng chiêu/vạch báo thật). Đấu trường **Ải Chủ** có ô **Cơ chế**: chọn một cơ chế (Khiên/Hồi máu/Triệu tập/…) để nó kích hoạt ngay từ đầu trận, khi "Đủ như thật" thì như game. Làm ở bước dựng trận (`mockMonster`/`mockBoss` trong `scene.ts`), KHÔNG đổi `simulateBattle`; không ép chiêu boss ở thời điểm tùy ý (mô hình phát lại).
+
 ## Cảnh và nhân vật (DV-3)
 
-Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Ải Chủ (chỉ Tầng có boss) / Tháp (tầng 1–300) / Luận Đạo (hai lượt, Phân Ảnh); hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử (theo `idleSkillPool` của hướng + cấp) và 1–5 hình nộm. Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` dùng `mockRun`/`mockLab`/`mockPvp` và `towerBattle`); Tầng không có Ải Chủ thì giữ trận cũ và hiện lỗi. Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
+Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Quái / Ải Chủ (chỉ Tầng có boss) / Tháp (tầng 1–300) / Luận Đạo (hai lượt, Phân Ảnh); hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử (theo `idleSkillPool` của hướng + cấp) và 1–5 hình nộm. Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` dùng `mockRun`/`mockLab`/`mockPvp` và `towerBattle`); Tầng không có Ải Chủ thì giữ trận cũ và hiện lỗi. Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
 
 ## Thời gian (DV-2)
 
@@ -43,4 +47,4 @@ Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác
 
 ## Sắp tới
 
-DV-4 quái/boss · DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
