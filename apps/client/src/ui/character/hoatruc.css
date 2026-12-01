@@ -483,7 +483,6 @@
 .hoatruc-na img,
 .hoatruc-nguhanh img,
 .hoatruc-daisen img,
-.hoatruc-senlua img,
 .hoatruc-linhvuc img,
 .hoatruc-thienmon img,
 .hoatruc-set img,
@@ -541,49 +540,6 @@
   height: 14%;
   background: var(--u-gold);
 }
-/* hộ pháp = trận đồ đá núi (6 phiến xoay) + giáp quang */
-.hoatruc-tran {
-  position: absolute;
-  left: 50%;
-  top: 48cqh;
-  width: 0;
-  height: 0;
-  filter: drop-shadow(0 0 8px var(--u-gold));
-  animation: hoatruc-spin 40s linear infinite;
-  pointer-events: none;
-}
-.hoatruc-da {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 11cqh;
-  height: 15cqh;
-  background: linear-gradient(160deg, var(--u-gold-lo), var(--u-ink-3) 55%, var(--u-gold-lo));
-  clip-path: polygon(50% 0, 100% 22%, 88% 100%, 12% 100%, 0 22%);
-  box-shadow: inset 0 0 0 2px var(--u-gold);
-  transform: rotate(var(--a)) translateY(-31cqh) translate(-50%, -50%);
-}
-.hoatruc-giap {
-  position: absolute;
-  left: -30cqh;
-  top: -30cqh;
-  width: 60cqh;
-  height: 60cqh;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--u-gold) 70%, transparent);
-  background: radial-gradient(circle, transparent 58%, color-mix(in srgb, var(--u-gold) 35%, transparent) 78%, transparent 80%);
-}
-/* đan sư = sen lửa + lò đan */
-.hoatruc-senlua {
-  position: absolute;
-  left: 50%;
-  bottom: -6cqh;
-  width: 74cqh;
-  translate: -50% 0;
-  filter: saturate(1.5) drop-shadow(0 0 14px var(--u-son-hi));
-  pointer-events: none;
-  animation: hoatruc-bob 3.6s ease-in-out infinite alternate;
-}
 /* tầng 3 Hóa Thần: nền tinh không, pháp tượng khổng lồ sau lưng cao hơn nhân vật, linh vực, rim light bạc lên nhân vật */
 .hoatruc[data-tier='3'] .hoatruc-aura {
   opacity: 0.55;
@@ -605,9 +561,6 @@
   filter: saturate(1.5) brightness(1.1) drop-shadow(0 0 16px var(--u-ngoc-hi)) drop-shadow(0 0 4px var(--u-thanh-0));
   pointer-events: none;
   animation: hoatruc-bob 9s ease-in-out infinite alternate;
-}
-.hoatruc-phaptuong[data-dao='dan_su'] {
-  filter: saturate(1.5) brightness(1.1) drop-shadow(0 0 16px var(--u-son-hi)) drop-shadow(0 0 4px var(--u-gold-hi));
 }
 .hoatruc-linhvuc {
   position: absolute;
@@ -741,8 +694,6 @@
     .hoatruc-na,
     .hoatruc-phaptuong,
     .hoatruc-nguhanh,
-    .hoatruc-tran,
-    .hoatruc-senlua,
     .hoatruc-linhvuc,
     .hoatruc-phanthan,
     .hoatruc-set

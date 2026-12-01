@@ -11,7 +11,7 @@ Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nh�
 | Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình, Tủ ngoại trang; gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
 | Q2 | Cảnh giới (cấp 1–47) là trục chính; đột phá qua Ải Chủ "Đột Phá" |
 | Q3 | Trận mô phỏng **hai dải** trừu tượng (không vị trí 2D/3D); 3D chỉ để trình bày |
-| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; **9 hướng tu đã có ở P5** (mục 6.2) |
+| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; P5 mở 9 hướng; **từ 01/12 chỉ còn Kiếm tu + Lâm Thồn** (mục 6.2) |
 | Q5 | Nhịp theo mục 12 (≈ 60 ngày chơi nhẹ tới cấp 47; thời gian chủ động ≈ 3–4 giờ tới Ngưng Khí 15) |
 | Q6 | Đạp Thiên Tháp **reset theo mùa 14 ngày** (cùng mùa PvP), giữ kỷ lục toàn thời |
 | Q7 | Offline: trần **8 giờ** (nâng tới 12 giờ bằng Tụ Linh Trận), hiệu suất 100% |
@@ -186,19 +186,12 @@ Tổng **23 Ải × 20 Tầng**, **46 Ải Chủ** (mỗi Ải một Ải Chủ 
 
 **Cơ chế Ải Chủ** (`IdleBossMechanicDef`, trong `bosses.json`): `shield` (khiên % HP ở mốc HP), `heal` (hồi % HP), `summon` (gọi quái thường của Ải), `buff_purge` (xóa khiên/guard người chơi), `enrage_dmg` (tăng ATK); kích theo mốc HP hoặc giây; cộng thêm enrage chung (`enrageSec`, `enrageRamp`). Đột Phá có 3–4 cơ chế.
 
-**9 hướng tu** (`IDLE_PATHS` trong `@dtl/shared`, Pháp Lệnh mẫu `tactics.json`, hệ số chỉ số `PATH_STAT_MUL` ở `idleBuild.ts`; chọn một lần khi nhân vật còn mới qua `idle.path`):
+**Hướng tu (từ 01/12: chỉ còn Kiếm tu + Lâm Thồn).** `IDLE_PATHS = ['kiem_tu']` trong `@dtl/shared` là hướng duy nhất chọn lúc tạo nhân vật; Lâm Thồn (`tuyet_thuc`, `IDLE_SPECIAL_PATH`) nhận một chiều ở cấp 30 qua `idle.path` (thẻ ở Tu Luyện). Pháp Lệnh mẫu ở `tactics.json`, hệ số chỉ số `PATH_STAT_MUL` ở `idleBuild.ts`. 8 hướng `the_tu, dan_su, hon_tu, dao_tu, co_than, co_tu, loi_tu, cam_che_su` đã gỡ (người dùng chốt 01/12; bản đầy đủ ở nhánh `archive/mmorpg-2026-11-30` và lịch sử git trước PR #1233). Nhân vật cũ được ép về `kiem_tu` bằng migration DB `apps/server/src/idledb/kiemtuOnly.ts` (user_version 10; giữ cấp/tiền/đồ, Pháp Lệnh về mẫu, có sao lưu).
 
-| Hướng | Vai | Nguyên tố | Ult | Điểm nhấn Pháp Lệnh mẫu |
-| --- | --- | --- | --- | --- |
-| Kiếm tu `kiem_tu` | dps | — | `skl_van_kiem_quy_tong` | AoE đa mục tiêu + đòn truy hồn |
-| Thể tu `the_tu` | tank | — | `skl_kim_cuong_bat_hoai` (guard) | phản sát thương 25% |
-| Đan sư `dan_su` | hỗ trợ | mộc/hỏa | `skl_hoi_thien_dan_lo` (hồi sinh) | khiên, hồi dần, AoE lửa |
-| Lôi tu `loi_tu` | dps | kim (sét) | `skl_cuu_tieu_thien_loi` | tia sét + AoE |
-| Đao tu `dao_tu` | dps | kim | `skl_tram_son_dao` | chém đường thẳng + AoE |
-| Hồn tu `hon_tu` | dps | thủy | `skl_tat_dau_thanh_binh` (triệu hồi) | tư thế Tế Phiên + AoE hồn |
-| Cổ tu `co_tu` | dps | mộc | `skl_co_trieu` (triệu hồi) | tư thế Nuôi Cổ + hóa cổ vương |
-| Cổ Thần `co_than` | tank | thổ | `skl_co_than_nhat_kich` | tư thế Hóa Hình, phản sát thương 25% |
-| Cầm chế sư `cam_che_su` | dps | thủy | `skl_mau_don_cam` (trận) | tư thế Bố Trận + trận khốn |
+| Hướng | Vai | Ult | Điểm nhấn Pháp Lệnh mẫu |
+| --- | --- | --- | --- |
+| Kiếm tu `kiem_tu` | dps | `skl_van_kiem_quy_tong` | AoE đa mục tiêu + đòn truy hồn |
+| Lâm Thồn `tuyet_thuc` | dps | `skl_co_chi_tran_the` | Mai ấn + Hộ Phong Hoàn Vũ (nhận ở cấp 30) |
 
 Cơ chế chiêu mô phỏng được (mục 5): `damage`, `aoe`, `line`, `dash`, `taunt`, `guard`, `shield`, `heal`, `hot`, `revive` (bị động), `summon`, `formation`, `stance` (+ `stanceOf`). Hệ số `early` theo cấp (về 1 ở cấp 24) giữ nhịp đầu game của các hướng mạnh sớm (Hồn tu, Cổ tu, Cổ Thần, Cầm chế sư, Thể tu, Đao tu).
 

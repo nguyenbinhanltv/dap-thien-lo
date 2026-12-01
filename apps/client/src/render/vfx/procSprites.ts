@@ -19,7 +19,7 @@ const mix01 = (a: N, b: N, t: N): N => a.add(b.sub(a).mul(t));
 const step01 = (x: N): N => smoothstep(0, 0.02, x);
 
 /**
- * Sao chớp (`kiem_flash`, `dao_flash`): lõi sáng + gai thon theo hướng. `axis`/`diag` = độ dài gai 4 hướng trục / 4 hướng chéo (0..1 tính từ tâm,
+ * Sao chớp (`kiem_flash`): lõi sáng + gai thon theo hướng. `axis`/`diag` = độ dài gai 4 hướng trục / 4 hướng chéo (0..1 tính từ tâm,
  * 0 = không có), `thick` = bề rộng gốc gai, `halo` = độ sáng quầng mềm quanh lõi.
  */
 const starTile =
@@ -46,7 +46,6 @@ const starTile =
 /** Tên ô ở art.ts → ô thủ tục (chỉ ô đã đạt; `?procfx=0` bỏ qua bảng này). */
 export const PROC_TILES = {
   kiem_flash: starTile(0.95, 0.3, 0.07, 0.12),
-  dao_flash: starTile(0.95, 0.62, 0.035, 0.07),
 } as const;
 export type ProcTileName = keyof typeof PROC_TILES;
 export type ProcKind = `proc_${ProcTileName}`;

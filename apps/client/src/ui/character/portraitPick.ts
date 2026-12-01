@@ -7,7 +7,7 @@ import { METHOD, pathOf } from '@dtl/content';
 
 type RealmArt = 'nk' | 'tc' | 'kd' | 'na' | 'ht' | 'ab';
 /** Đạo (theo vai trò công pháp): kiếm tu / hộ pháp / đan sư. */
-export type DaoArt = 'kiem' | 'ho_phap' | 'dan_su';
+export type DaoArt = 'kiem';
 type SwordArt = 'thanh_phong' | 'han_quang';
 
 export interface PortraitPick {

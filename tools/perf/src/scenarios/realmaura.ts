@@ -13,8 +13,6 @@ import { at } from '@dtl/shared';
 
 const DAO: Record<string, { method: string; ult: string; cap: string; label: string }> = {
   kiem: { method: 'lac_kiem_quyet', ult: 'skl_van_kiem_quy_tong', cap: 'skl_thien_kiem_hoa_hinh', label: 'kiemtu' },
-  ho: { method: 'bat_dong_kim_than', ult: 'skl_kim_cuong_bat_hoai', cap: 'skl_thien_kim_phap_tuong', label: 'hophap' },
-  dan: { method: 'thanh_moc_dan_kinh', ult: 'skl_hoi_thien_dan_lo', cap: 'skl_thien_dan_phap_gioi', label: 'dansu' },
 };
 const REALMS: Record<string, { lv: number; label: string }> = {
   nk: { lv: 15, label: 'ngungkhi' },
