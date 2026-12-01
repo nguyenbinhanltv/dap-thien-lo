@@ -15,7 +15,7 @@
 // CLAUDE.md "tải lần đầu"), CPU p95 > 8 ms, draw call > 300, tam giác > 2 triệu, có lỗi console.
 // Kết quả: bảng ra stdout, JSON ở bench/results/load-<ngày>.json, so với lần đo trước.
 //
-// Cờ: --runs N (mặc định 2, báo trung vị)   --mbps 20   --latency 20   --scenarios login,game   --scene thiluyen|aichu|thap|pvp|server   --play 12
+// Cờ: --runs N (mặc định 2, báo trung vị)   --mbps 20   --latency 20   --scenarios login,game   --scene thiluyen|aichu|thap|pvp|server   --play 12   --settle 8
 //     --max-mb 30   --no-build (dùng lại bản build tạm lần trước)   --renderer webgpu|webgl2   --headed   --channel chrome|msedge|chromium
 // Biến môi trường: PORT, CLIENT_PORT (mặc định 2655/5155), BENCH_CHANNEL.
 
@@ -40,6 +40,7 @@ const RENDERER = opt('--renderer', 'webgpu');
 const SCENE = sceneById(opt('--scene', 'thiluyen'));
 const PLAY_S = Math.max(2, Number(opt('--play', '12')));
 const MAX_MB = Number(opt('--max-mb', '30'));
+const SETTLE_S = Math.max(0, Number(opt('--settle', '8')));
 const CHANNEL = opt('--channel', env('BENCH_CHANNEL', 'chrome'));
 const HEADED = args.includes('--headed');
 const NO_BUILD = args.includes('--no-build');
@@ -283,6 +284,8 @@ async function runGame(browser: Browser, i: number): Promise<GameRun> {
       page.evaluate(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).reduce((a, r) => a + (r.encodedBodySize || r.transferSize || 0), 0));
     const toStageBytes = await bytesNow();
     const loadStats = await page.evaluate(() => ({ ...window.__game!.loadStats }));
+    // Chờ ổn định (GLB/texture về muộn, biên dịch shader lượt đầu) rồi mới ghi nhịp khung: số đo là trạng thái chơi ổn định; khựng lúc đó vẫn nằm ở `playStalls`.
+    await sleep(SETTLE_S * 1000);
     // Giai đoạn chơi: ghi nhịp khung của sân khấu idle thật (trận chạy, HUD, VFX); GLB/texture về muộn cũng tính vào tổng MB.
     await page.evaluate(() => {
       const L = window.__load;
