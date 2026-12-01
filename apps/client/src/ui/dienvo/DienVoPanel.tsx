@@ -5,6 +5,10 @@ import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
+import { AnimGroup } from './AnimGroup';
+import { HudGroup } from './HudGroup';
+import { LayersGroup } from './LayersGroup';
+import { Palette } from './Palette';
 import { FLAGS } from '../../base/flags';
 import { GmGroup } from './GmGroup';
 import { SceneGroup } from './SceneGroup';
@@ -109,6 +113,10 @@ function TimeGroup({ tr }: { tr: Transport }) {
 /** Nhóm Camera: Toàn cảnh / Đạo diễn (Director của game) / Tự do (chuột: kéo trái xoay, kéo phải dịch, lăn zoom). */
 function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
   const [mode, setMode] = useState<DvCamMode | null>(ctx.cam.mode);
+  useEffect(() => {
+    const id = window.setInterval(() => setMode(ctx.cam.mode), 300);
+    return () => window.clearInterval(id);
+  }, [ctx]);
   const pick = (m: DvCamMode): void => {
     ctx.cam.set(m);
     setMode(m);
@@ -152,9 +160,13 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} />}
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
+          <AnimGroup bench={ctx.anim} cam={ctx.cam} />
+          <HudGroup hud={ctx.hud} />
+          {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
         </div>
       )}
       <MeterStrip ctx={ctx} />
+      <Palette ctx={ctx} />
     </aside>
   );
 }

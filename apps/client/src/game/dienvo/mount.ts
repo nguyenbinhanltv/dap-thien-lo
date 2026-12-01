@@ -4,8 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
+import { AnimBench } from './anim';
 import { FLAGS } from '../../base/flags';
 import { DvCamera } from './camera';
+import { DvHud } from './hud';
 import { Scene } from './scene';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
@@ -19,6 +21,8 @@ export interface DienVoCtx {
   cam: DvCamera;
   time: Transport;
   scene: Scene;
+  anim: AnimBench;
+  hud: DvHud;
 }
 
 let host: HTMLDivElement | null = null;
@@ -48,10 +52,12 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   const cam = new DvCamera(eng, stage);
   const time = new Transport(eng, stage);
   const scene = new Scene(stage);
+  const anim = new AnimBench(eng);
+  const hud = new DvHud(eng, stage);
   // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
   if (FLAGS.dienvoGm) time.restartable = false;
   else time.onRestart = () => scene.apply();
-  const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time, scene };
+  const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time, scene, anim, hud };
   root.render(createElement(DienVoPanel, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -60,6 +66,8 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     cancelAnimationFrame(raf);
     cam.dispose();
     time.dispose();
+    anim.dispose();
+    hud.dispose();
     root?.unmount();
     host?.remove();
     host = null;
