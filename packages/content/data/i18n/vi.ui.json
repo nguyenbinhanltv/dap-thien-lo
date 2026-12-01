@@ -1611,7 +1611,7 @@
   "ui.wardrobe.open": "Tủ ngoại trang",
   "ui.wardrobe.slots": "Ô trang phục",
   "ui.wardrobe.none": "Chưa mở khóa dáng nào cho ô này. Nhặt hoặc mặc món đồ lần đầu để thêm vào tủ.",
-  "ui.wardrobe.v4_pending": "Bộ đang mặc chưa có hình trên nhân vật mới, đang dựng (nhân vật mặc áo gốc). Đồ vẫn được lưu; thêm ?chr=v3 vào địa chỉ để xem bằng nhân vật cũ.",
+  "ui.wardrobe.v4_pending": "Bộ đang mặc chưa có hình trên nhân vật mới, đang dựng (nhân vật mặc áo gốc). Đồ vẫn được lưu.",
   "ui.wardrobe.skin_over": "Ngoại hình {name} đang che các dáng khác; tháo ra để thấy lựa chọn của tủ.",
   "ui.wardrobe.dye": "Nhuộm màu",
   "ui.wardrobe.ch.0": "Vải chính",
