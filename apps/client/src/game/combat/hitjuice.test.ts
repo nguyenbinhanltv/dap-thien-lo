@@ -90,17 +90,6 @@ describe('hit-stop trong HitReact', () => {
   });
 });
 
-describe('lệnh bấm trong lúc khựng', () => {
-  it('khựng tối đa 90 ms luôn nhỏ hơn cửa sổ hàng đợi chiêu, và hàng đợi nhận phím bất kể hit-stop', async () => {
-    const { SkillQueue, QUEUE_WINDOW_MS } = await import('../../input/skillQueue');
-    expect(HIT_STOP_CAP * 1000).toBeLessThan(QUEUE_WINDOW_MS);
-    const q = new SkillQueue();
-    // Đang khựng: animation dt = 0 nhưng đồng hồ thật và đầu vào vẫn chạy; bấm khi còn 60 ms tới hết GCD thì vào hàng.
-    expect(q.press(2, 1000, 1060)).toBe('queued');
-    expect(q.slot).toBe(2);
-  });
-});
-
 describe('rung camera theo mức (7.3)', () => {
   it('đòn thường của mình trúng không rung; đòn 3 0,12; bạo kích 0,3; tối thượng 0,6; mình trúng nặng 0,5', () => {
     expect(shakeOf(c({}))).toBe(0);

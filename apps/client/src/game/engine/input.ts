@@ -1,12 +1,11 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
-import { C, BAR_SIZE } from '@dtl/shared';
-import { t } from '@dtl/content';
+import { C } from '@dtl/shared';
 import { levelId } from '../../base/levelCtx';
 import { spotAt } from '../camera/vista';
-import { closeTopPanel, get, pushToast, set, setHudPref, togglePanel } from '../../ui/store';
+import { closeTopPanel, get,  set, setHudPref, togglePanel } from '../../ui/store';
 import { unlockAudio } from '../audio/audio';
 import { budgetPixelRatio } from '../../render/post';
-import { engineKeysActive, isKeyFor, KEY_ACTIONS, preventsDefault, skillSlot } from '../../input/bindings';
+import { engineKeysActive, isKeyFor, KEY_ACTIONS, preventsDefault } from '../../input/bindings';
 import { QUALITY, WEBGL2_MAX_PIXELS, isWebGPU } from './common';
 import { skipCine } from './cine';
 import { bindTouch } from './touch';
@@ -22,7 +21,6 @@ function setHidden(eng: Game, hidden: boolean): void {
   if (eng.disposed || !eng.renderer) return;
   if (hidden) {
     eng.renderer.setAnimationLoop(null);
-    eng.cancelQueuedSkill();
     return;
   }
   eng.lastT = performance.now();
@@ -71,7 +69,6 @@ export function bindInput(eng: Game): void {
         const g = eng.iso.ground;
         if (g && !eng.typing()) {
           eng.iso.setDest(g.x, g.z, g.y);
-          eng.cancelQueuedSkill();
         }
       } else if (e.button === 0) onClick(eng, e.clientX, e.clientY);
       return;
@@ -126,35 +123,8 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
     return;
   }
   eng.keys.press(code);
-  // Bắt đầu di chuyển thì hủy chiêu đang chờ (M1-11).
-  if (isMoveKey(code, action)) eng.cancelQueuedSkill();
-  // Ô chiêu 9, thần thông Kết Đan (E2-E): phím 0 (phím 9 vẫn là pháp bảo phụ).
-  if (code === 'Digit0' && !e.shiftKey) {
-    if (eng.bar().length > BAR_SIZE) eng.useSkill(BAR_SIZE);
-    else pushToast(t('ui.method.empty_slot'), 'info');
-    return;
-  }
-  // Ô chiêu 10, thần thông Hóa Thần (E4-K): phím ` (Backquote; `-` là zoom camera; phím 0 vẫn là ô 9).
-  if (code === 'Backquote' && !e.shiftKey) {
-    if (eng.bar().length > BAR_SIZE + 1) eng.useSkill(BAR_SIZE + 1);
-    else pushToast(t('ui.method.empty_slot'), 'info');
-    return;
-  }
   if (code === 'KeyU') {
     eng.vista.dismiss(spotAt(levelId(), eng.renderPos.x, eng.renderPos.z));
-    return;
-  }
-  const slot = skillSlot(code);
-  if (slot >= 0) {
-    if (e.shiftKey) {
-      // Hàng chiêu bậc cao (E2-G): Shift + số, sau ô 9.
-      const tier = BAR_SIZE + 2 + slot;
-      if (tier < eng.bar().length) eng.useSkill(tier);
-      return;
-    }
-    if (slot < Math.min(eng.bar().length, BAR_SIZE)) eng.useSkill(slot);
-    else if (slot < BAR_SIZE) pushToast(t('ui.method.empty_slot'), 'info');
-    else if (slot === BAR_SIZE) eng.useArtifact();
     return;
   }
   if (isKeyFor(code, 'forward') || isKeyFor(code, 'back')) eng.autorun = false;
@@ -170,15 +140,6 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
       break;
     case 'autorun':
       eng.autorun = !eng.autorun;
-      break;
-    case 'dash':
-      eng.useDash();
-      break;
-    case 'stance':
-      eng.useStance();
-      break;
-    case 'bonded':
-      eng.useBonded();
       break;
     case 'bag':
       togglePanel('bag');
@@ -201,8 +162,7 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
       set({ chatOpen: true });
       break;
     case 'cancel':
-      // Esc lần lượt: hủy chiêu đang chờ → đóng bảng → bỏ chọn mục tiêu.
-      if (eng.cancelQueuedSkill()) break;
+      // Esc lần lượt: đóng bảng → bỏ chọn mục tiêu.
       if (closeTopPanel()) break;
       eng.clearTarget();
       break;
@@ -212,11 +172,4 @@ function onKeyDown(eng: Game, e: KeyboardEvent): void {
       eng.hudAt = 0;
       break;
   }
-}
-
-/** Phím làm nhân vật bắt đầu di chuyển. */
-function isMoveKey(code: string, action: string | undefined): boolean {
-  if (action === 'autorun') return true;
-  if (isKeyFor(code, 'forward') || isKeyFor(code, 'back') || isKeyFor(code, 'up')) return true;
-  return isKeyFor(code, 'left') || isKeyFor(code, 'right');
 }
