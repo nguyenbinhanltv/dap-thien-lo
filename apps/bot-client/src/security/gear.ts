@@ -107,7 +107,7 @@ export async function runGear(_ctx: Ctx): Promise<void> {
     await W(300);
     check('chiêu công pháp khi chưa chọn công pháp bị từ chối', has('sys.no_method'));
     await W(800);
-    g.room.send(C.SKILL, { id: 'skl_ngung_than_an' });
+    g.room.send(C.SKILL, { id: 'skl_co_chi_tran_the' });
     await W(300);
     check('khiêu khích giả (chưa có công pháp) bị từ chối', msgs.filter((m) => m.k === 'sys.no_method').length >= 2);
     // Nâng cấp thiếu Bí Tịch: không đổi cấp, không mất linh thạch.
