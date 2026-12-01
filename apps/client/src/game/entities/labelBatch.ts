@@ -281,6 +281,10 @@ class LabelBatch {
     let drew = false;
     const before = this.redraws;
     const canDraw = this.ensureCanvas();
+    // Camera nhìn gần thẳng xuống (top-down): khoảng 0,6 m theo trục Y giữa thanh máu và tên chỉ còn ~cos(nghiêng) trên màn hình nên tên đè lên thanh.
+    // Nâng tên thêm theo Y để khoảng cách trên màn hình bằng khung nghiêng 0,40 rad (cos 0,92); không đổi gì khi camera nghiêng ≤ 0,4 rad.
+    const upY = camera ? _up.setFromMatrixColumn(camera.matrixWorld, 1).y : 1;
+    const lift = upY < 0.9 ? 0.85 * (0.92 / Math.max(upY, 0.2) - 1) : 0;
     if (canDraw) {
       for (const l of this.labels) {
         if (n >= CAPACITY) break;
@@ -296,7 +300,7 @@ class LabelBatch {
         l.matrixWorld.decompose(_v, _q, _s);
         const i = n++ * 4;
         this.a[i] = _v.x;
-        this.a[i + 1] = _v.y;
+        this.a[i + 1] = _v.y + lift;
         this.a[i + 2] = _v.z;
         this.a[i + 3] = _s.x;
         this.b[i] = (idx % COLS) / COLS;
