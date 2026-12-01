@@ -126,7 +126,7 @@ export function SceneGroup({ scene }: { scene: Scene }) {
         ))}
         {(['low', 'medium', 'high'] as const).map((q) => (
           <BrushButton key={q} size="s" variant="ink" selected={FLAGS.fxq === q} onClick={() => reloadWith({ fxq: q })} data-testid={`dienvo-fxq-${q}`}>
-            {t(`dienvo.disp.q_${q}`)}
+            {q === 'low' ? t('dienvo.disp.q_low') : q === 'medium' ? t('dienvo.disp.q_medium') : t('dienvo.disp.q_high')}
           </BrushButton>
         ))}
       </div>
