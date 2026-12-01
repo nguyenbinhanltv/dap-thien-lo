@@ -18,13 +18,13 @@ let seed = 9000;
 const mesh = (shape, o) => ({ type: 'mesh', shape, sweep: 0, tone: 'body', alpha: 0.9, tier: 0, seed: seed++, ...o });
 
 /** Chùm tia khối 3D xiên lên quanh điểm trúng: dài, dày, xen màu tối/thân để đọc được trên giấy sáng. */
-function sparkBurst(n, t, { y = 1.2, len = 2.2 } = {}) {
+function sparkBurst(n, t, { y = 1.2, len = 2.2, at = 'target' } = {}) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const yaw = Math.round((i * 360) / n + (i % 2 ? 13 : -9));
     const pitch = -(32 + ((i * 11) % 30));
     const l = i % 2 ? len : len * 0.7;
-    out.push(mesh('spark_streak', { t, dur: 0.3 + (i % 3) * 0.05, at: 'target', offset: [0, y, 0], rot: [pitch, yaw, 0], scale: [0.5, 0.5, l * 0.5], scaleTo: [0.22, 0.22, l * 1.7], tone: i % 2 ? 'shadow' : 'body', alpha: 1, tier: 0 }));
+    out.push(mesh('spark_streak', { t, dur: 0.3 + (i % 3) * 0.05, at, offset: [0, y, 0], rot: [pitch, yaw, 0], scale: [0.5, 0.5, l * 0.5], scaleTo: [0.22, 0.22, l * 1.7], tone: i % 2 ? 'shadow' : 'body', alpha: 1, tier: 0 }));
   }
   return out;
 }
@@ -82,14 +82,132 @@ function layers(id) {
   return ev;
 }
 
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : PILOT;
+// ---------------------------------------------------------------------------------------------------------------
+// MỞ RỘNG (01/12, worker -378): mọi chiêu Pháp Lệnh của game idle, vẫn sau `?fxq=aaa`. Mỗi hướng tu một HỌ hình (ngôn ngữ hình riêng);
+// chiêu có sự kiện `at: 'target'` ở bản gốc = đánh vào mục tiêu (va chạm ở ngực mục tiêu, có khung va chạm); không có = chiêu quanh mình (hỗ trợ, trận,
+// tư thế: hình nở trên đất quanh người ra chiêu, KHÔNG thêm khựng/khung va chạm). 7 chiêu thí điểm ở trên giữ nguyên công thức cũ.
+// ---------------------------------------------------------------------------------------------------------------
+/** Hướng tu → họ hình. */
+export const FAMILY = { kiem_tu: 'kiem', tuyet_thuc: 'kiem', loi_tu: 'loi', dao_tu: 'dao', the_tu: 'the', co_than: 'the', hon_tu: 'hon', co_tu: 'co', dan_su: 'dan', cam_che_su: 'cam' };
+
+/** Chiêu Pháp Lệnh của game idle → hướng tu (đọc `idle/tactics.json`). */
+export function idleSkills() {
+  const out = new Map();
+  const walk = (o, path) => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) return void o.forEach((x) => walk(x, path));
+    const p = o.path ?? path;
+    for (const v of Object.values(o)) {
+      if (typeof v === 'string' && v.startsWith('skl_')) out.set(v, p);
+      else walk(v, p);
+    }
+  };
+  walk(JSON.parse(fs.readFileSync('packages/content/data/idle/tactics.json', 'utf8')), '');
+  return out;
+}
+
+/** Vài mảnh hình `shape` bắn tỏa từ điểm va chạm. */
+function fling(shape, n, t, at, { y = 1.1, sc = 0.7, r = 1.6, tones = ['shadow', 'rim'] } = {}) {
+  const out = [];
+  for (let i = 0; i < n; i++)
+    out.push(mesh(shape, { t, dur: 0.5, at, offset: [0, y, 0], rot: [-24 - i * 8, Math.round((i * 360) / n + 20), 0], scale: sc, scaleTo: sc * 1.5, tone: tones[i % tones.length], alpha: 0.95, tier: 0, move: { to: at, ease: 'out', offset: [Math.cos(i * 2.1) * r, 0.4, Math.sin(i * 2.1) * r] } }));
+  return out;
+}
+
+/** Hình đứng (+Y, đáy y = 0) mọc quanh điểm đặt: `n` cái trên vòng bán kính `r`, lớn dần từ thấp lên cao. */
+function sprout(shape, n, t, at, { r = 1.2, sc = 0.9, dur = 0.7, tone = 'shadow' } = {}) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.6;
+    const k = sc * (1 - (i % 3) * 0.18);
+    out.push(mesh(shape, { t: t + i * 0.03, dur, at, offset: [Math.cos(a) * r, 0, Math.sin(a) * r], rot: [0, Math.round((a * 180) / Math.PI), 0], scale: [k, k * 0.25, k], scaleTo: [k, k * 1.25, k], tone, alpha: 0.95, tier: 0 }));
+  }
+  return out;
+}
+
+const ANTIC = {
+  kiem: [['blade_ghost', 1.7, 0.5, 'shadow'], ['slash_thin', 1.3, 0.3, 'rim']],
+  loi: [['bolt_b', 1.2, 0.25, 'body'], ['bolt_c', 1.0, 0.2, 'shadow']],
+  dao: [['blade_ghost', 2.1, 0.6, 'shadow'], ['slash_thick', 1.2, 0.3, 'rim']],
+  the: [['shock_cone', 1.1, 0.25, 'shadow'], ['rubble_c', 0.9, 0.3, 'rim']],
+  hon: [['rift_line', 1.0, 0.25, 'shadow'], ['petal_blade', 0.6, 0.2, 'body']],
+  co: [['petal_blade', 0.7, 0.2, 'body'], ['spark_streak', 1.2, 0.3, 'shadow']],
+  dan: [['pill_orb', 0.55, 0.16, 'body'], ['petal_blade', 0.55, 0.18, 'rim']],
+  cam: [['rune_ring2', 0.9, 0.22, 'body'], ['rift_line', 1.2, 0.3, 'shadow']],
+};
+
+function layersFor(id, fam, onTarget) {
+  if (fam === 'kiem' && onTarget) return layers(id);
+  const ev = [];
+  const hand = [0.45, 1.1, 0.55];
+  const at = onTarget ? 'target' : 'self';
+  const chest = onTarget ? 1.3 : 1.0;
+  // 1. Tụ lực neo tay: hạt hút + hai hình của họ co về tay.
+  ev.push({ type: 'particles', kind: 'spark', t: -0.4, n: 22, at: 'self', offset: hand, speed: 3.2, spread: 1, life: 0.36, size: 0.08, tone: 'rim', inward: true, tier: 0 });
+  ANTIC[fam].forEach(([shape, a, b, tone], i) => ev.push(mesh(shape, { t: -0.4 + i * 0.04, dur: 0.36 - i * 0.05, at: 'self', offset: hand, rot: [0, i * 90, i ? 35 : 0], scale: a, scaleTo: b, tone, alpha: i ? 0.85 : 0.7 })));
+  // 3. Va chạm: silhouette khối của họ.
+  const ground = { t: 0.02, dur: 0.9, at, offset: [0, 0.05, 0], rot: [0, 40, 0], scale: 2.2, scaleTo: 2.7, tone: 'shadow', alpha: 0.85 };
+  if (fam === 'kiem') {
+    // chiêu quanh mình của kiếm tu: vòng kiếm cắm quanh người + quạt kiếm
+    ev.push(...sprout('blade_stuck', 6, 0, at, { r: 1.5, sc: 0.9, tone: 'body' }));
+    ev.push(mesh('slash_fan', { t: 0, dur: 0.3, at, offset: [0, 1.0, 0], scale: 2.4, scaleTo: 3.0, tone: 'rim', alpha: 0.9 }));
+  } else if (fam === 'loi') {
+    for (const [k, shp] of [[0, 'bolt'], [0.05, 'bolt_b'], [0.1, 'bolt_c']]) ev.push(mesh(shp, { t: k, dur: 0.13, at, offset: [0, 0, 0], rot: [-90, k * 200, 0], scale: [1.3, 1.3, 5.2], tone: k === 0.05 ? 'core' : 'body', alpha: 0.95, tier: 0 }));
+    ev.push(mesh('crack_radial', ground));
+  } else if (fam === 'dao') {
+    for (const [k, rz] of [[0, -28], [0.05, 34]]) ev.push(mesh('slash_thick', { t: k, dur: 0.26, at, offset: [0, chest, onTarget ? 0 : 1.5], rot: [0, 25 + k * 400, rz], scale: onTarget ? 3.4 : 2.4, scaleTo: onTarget ? 4.3 : 3.1, tone: k ? 'shadow' : 'body', alpha: 0.95, tier: 0 }));
+    ev.push(...fling('rubble_a', 3, 0.02, at, { y: 0.4, sc: 0.5, r: 1.9 }));
+    ev.push(mesh('rift_line', { t: 0.02, dur: 1.0, at, offset: [0, 0.05, -1.6], rot: [0, 0, 0], scale: [1.4, 1, 3.4], tone: 'shadow', alpha: 0.9 }));
+  } else if (fam === 'the') {
+    ev.push(mesh('shock_cone', { t: 0, dur: 0.34, at, offset: [0, 0.05, 0], scale: 1.0, scaleTo: 2.6, tone: 'body', alpha: 0.9, tier: 0 }));
+    ev.push(...sprout('rock_spire', 3, 0.02, at, { r: 1.3, sc: 1.0, tone: 'shadow' }));
+    ev.push(...fling('rubble_b', 3, 0.02, at, { y: 0.5, sc: 0.45, r: 2.0 }));
+    ev.push(mesh('crack_radial', ground));
+  } else if (fam === 'hon') {
+    ev.push(...fling('petal_blade', 5, 0, at, { y: chest, sc: 0.45, r: 2.0, tones: ['shadow', 'body'] }));
+    ev.push(mesh('slash_cross', { t: 0, dur: 0.26, at, offset: [0, chest, 0], rot: [0, 20, 15], scale: 1.3, scaleTo: 1.9, tone: 'shadow', alpha: 0.8, tier: 0 }));
+    ev.push({ type: 'particles', kind: 'dust', t: 0.04, n: 18, at, offset: [0, 0.9, 0], speed: 1.2, spread: 1, life: 1.3, size: 0.22, tone: 'shadow', grav: -0.5, tier: 0 });
+  } else if (fam === 'co') {
+    ev.push(...fling('petal_blade', 6, 0, at, { y: chest - 0.3, sc: 0.4, r: 1.7, tones: ['body', 'shadow'] }));
+    ev.push(...sparkBurst(4, 0.04, { y: 0.6, len: 1.4, at }));
+    ev.push(mesh('crack_radial', { ...ground, scale: 1.6, scaleTo: 2.0 }));
+  } else if (fam === 'dan') {
+    ev.push(mesh('lotus_bloom', { t: 0, dur: 0.9, at, offset: [0, 0.05, 0], scale: 1.1, scaleTo: 1.7, sweep: 0.35, tone: 'body', alpha: 0.9, tier: 0 }));
+    ev.push(...fling('petal_blade', 4, 0.05, at, { y: 0.8, sc: 0.35, r: 1.8, tones: ['rim', 'body'] }));
+    ev.push(mesh('pill_orb', { t: -0.02, dur: 0.3, at, offset: [0, chest, 0], scale: 0.35, scaleTo: 0.6, tone: 'rim', alpha: 0.95, tier: 0 }));
+  } else if (fam === 'cam') {
+    ev.push(mesh('rune_ring2', { t: 0, dur: 0.9, at, offset: [0, 0.06, 0], scale: 1.5, scaleTo: 2.3, tone: 'body', alpha: 0.9, tier: 0 }));
+    for (let i = 0; i < 3; i++) ev.push(mesh('rift_line', { t: 0.03 + i * 0.03, dur: 0.8, at, offset: [0, 0.05, 0], rot: [0, i * 120 + 15, 0], scale: [0.9, 1, 2.4], tone: 'shadow', alpha: 0.85 }));
+    ev.push(...sprout('seal_block', 3, 0.05, at, { r: 1.6, sc: 0.45, dur: 0.6, tone: 'rim' }));
+  }
+  if (onTarget) {
+    ev.push(mesh('sh_core', { t: -0.01, dur: 0.16, at, offset: [0, chest, 0], billboard: true, scale: 0.7, tone: 'core', alpha: 1, tier: 0 }));
+    ev.push(...sparkBurst(6, 0, { len: 2.2, at }));
+  }
+  // 4. Dư âm: vết mực trên đất + bụi mực + tàn rơi.
+  ev.push({ ...decalInk('strike', onTarget ? 1.8 : 2.2, 1.9, onTarget ? 0.85 : 0.6), at });
+  ev.push({ type: 'particles', kind: 'dust', t: 0.1, n: 14, at, offset: [0, 0.3, 0], speed: 1.6, spread: 1, life: 1.1, size: 0.18, tone: 'shadow', grav: -0.3, tier: 0 });
+  ev.push({ type: 'particles', kind: 'spark', t: 0.14, n: 10, at, offset: [0, 1.5, 0], speed: 1.6, spread: 1, life: 0.9, size: 0.05, tone: 'accent', grav: 2.4, tier: 1 });
+  return ev;
+}
+
+const SKILL_PATH = idleSkills();
+const args = process.argv.slice(2);
+/** `--path a,b`: sinh mọi chiêu idle của các hướng tu đó; `--all`: mọi hướng; không cờ: 7 chiêu thí điểm; còn lại là danh sách id. */
+const pathArg = args.includes('--path') ? args[args.indexOf('--path') + 1].split(',') : args.includes('--all') ? Object.keys(FAMILY) : null;
+const ids = pathArg ? [...SKILL_PATH].filter(([, p]) => pathArg.includes(p)).map(([k]) => k) : args.length ? args : PILOT;
 for (const id of ids) {
   seed = 9000;
   const shp = `${DIR}${id}__sh.json`;
   const base = JSON.parse(fs.readFileSync(fs.existsSync(shp) ? shp : `${DIR}${id}.json`, 'utf8'));
-  const events = base.events.map((e) => (e.type === 'hitstop' ? { ...e, ms: Math.min(80, Math.max(e.ms, 80)) } : e));
-  if (!HIT.has(id) && !id.startsWith('fx_basic_') && !events.some((e) => e.type === 'impact')) events.push({ type: 'impact', t: 0, frames: 2, tint: 'cool', tier: 1 });
-  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...layers(id)] };
+  const pilot = PILOT.includes(id);
+  const fam = FAMILY[SKILL_PATH.get(id)];
+  if (!pilot && !fam) throw new Error(`${id}: không thuộc Pháp Lệnh idle nào, không biết họ hình`);
+  const onTarget = base.events.some((e) => e.at === 'target');
+  const strike = pilot || onTarget;
+  const events = base.events.map((e) => (e.type === 'hitstop' && strike ? { ...e, ms: Math.min(80, Math.max(e.ms, 80)) } : e));
+  if (strike && !HIT.has(id) && !id.startsWith('fx_basic_') && !events.some((e) => e.type === 'impact')) events.push({ type: 'impact', t: 0, frames: 2, tint: 'cool', tier: 1 });
+  const out = { ...base, skill: `${id}__aaa`, events: [...events, ...(pilot ? layers(id) : layersFor(id, fam, onTarget))] };
   delete out.replaces;
   fs.writeFileSync(`${DIR}${id}__aaa.json`, JSON.stringify(out, null, 2) + '\n');
   console.log(`${id}__aaa: ${out.events.length} sự kiện`);
