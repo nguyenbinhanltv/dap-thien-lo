@@ -10,11 +10,13 @@ import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
+import ktstage from './scenarios/ktstage';
 
 const SCENARIOS: Scenario[] = [
   asset,
   idlestage,
   idleui,
+  ktstage,
 ];
 
 const name = args[0] && !args[0].startsWith('--') ? args[0] : 'dienvo';

@@ -43,8 +43,26 @@ const kt = (id: string) => `pose_${id}`;
  * ánh xạ cũ. Clip kt_* chỉ có ở Kiếm tu nam (chưa có ở nữ/Lâm Thồn) nên mỗi mục kèm `fallback` clip Tripo cũ hoặc undefined (giữ động tác IK cũ).
  */
 const KT_BY_SKILL: Readonly<Record<string, { clip: string; fallback?: string }>> = {
+  // phi kiếm: kiếm rời tay bay đi
   skl_phi_kiem_truy_hon: { clip: kt('kt_cast_phi_kiem') },
-  skl_kiem_khi_tram: { clip: kt('kt_cast_phi_kiem') },
+  skl_tran_kiem: { clip: kt('kt_cast_phi_kiem') },
+  skl_tran_kiem_tram: { clip: kt('kt_cast_phi_kiem') },
+  // chém dọc / quét ngang bằng hai tay
+  skl_kiem_khi_tram: { clip: kt('kt_cast_kiem_khi') },
+  skl_hoanh_kiem_pha_mach: { clip: kt('kt_cast_kiem_khi') },
+  skl_kiem_vu_tam_diep: { clip: kt('kt_cast_kiem_khi') },
+  skl_thuan_di_tram: { clip: kt('kt_kiem_anh_bo') },
+  // diện rộng: ngửa tay lên trời, hạ tay kiếm mưa
+  skl_thien_kiem_vu: { clip: kt('kt_cast_aoe') },
+  skl_tran_kiem_vu: { clip: kt('kt_cast_aoe') },
+  skl_thien_kiem_hoa_hinh: { clip: kt('kt_cast_aoe') },
+  // sét, hộ thể, hồi, trận, bộ pháp
+  skl_loi_dinh_nhat_kiem: { clip: kt('kt_cast_loi') },
+  skl_linh_khi_ho_the: { clip: kt('kt_buff_ho_the') },
+  skl_hoi_nguyen_thuat: { clip: kt('kt_heal') },
+  skl_ngu_kiem_tran: { clip: kt('kt_ngu_tran') },
+  skl_nghich_kiem_chuyen_phong: { clip: kt('kt_nghich_phong') },
+  skl_kiem_anh_bo: { clip: kt('kt_kiem_anh_bo') },
 };
 /** Clip tuyệt chiêu của Kiếm tu (kt_ult, fallback `ult_kiem`). */
 const KT_ULT = { clip: kt('kt_ult'), fallback: 'ult_kiem' } as const;
@@ -86,7 +104,8 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
         const sid = skillId ?? cue.skillId;
         const own = sid ? KT_BY_SKILL[sid] : undefined;
         if (!own && cue.kind === 'dash') return once(KT_DODGE.clip, 'idle_combat', KT_DODGE.fallback);
-        if (own) return once(own.clip, 'idle_combat', own.fallback);
+        // chiêu lướt có clip riêng vẫn lùi về clip `dodge` của Tripo khi model không có bộ kt (nữ, Lâm Thồn, `?animx=0`): trước PR này chúng đi nhánh dash → kt_dodge/dodge
+        if (own) return once(own.clip, 'idle_combat', own.fallback ?? (cue.kind === 'dash' ? KT_DODGE.fallback : undefined));
       }
       if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
       return once((SKILL_BY_KIND[school] ?? SKILL_BY_KIND.kiem_tu!)[cue.kind] ?? SKILL_FALLBACK);
