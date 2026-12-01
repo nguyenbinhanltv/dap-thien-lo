@@ -517,3 +517,55 @@
     gap: 4px;
   }
 }
+
+/* Phụ đề thư pháp: một hàng, căn giữa; ảnh co theo bề ngang màn (hai gạch trang trí co trước, không rơi xuống dòng). */
+.title-screen .ts-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100vw;
+  padding: 0 8px;
+}
+.title-screen .ts-sub::before,
+.title-screen .ts-sub::after {
+  flex: 0 1 46px;
+  min-width: 0;
+  width: auto;
+  margin: 0 8px;
+}
+.title-screen .ts-sub .calli-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: block;
+}
+.title-screen .ts-sub .calli {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  max-height: 3.7em;
+  object-fit: contain;
+}
+/* Bản Nguyên chưa mở: cho xuống dòng (không cuộn ngang, không cụt chip) và có chỗ thở trước thanh nút; cả khối cuộn trong thẻ. */
+#root .ts-card.ts-tm .root-locked {
+  margin-top: 6px;
+  padding-bottom: 6px;
+}
+#root .ts-card.ts-tm .root-locked-row {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+#root .ts-card.ts-tm .root-lock {
+  border-color: var(--u-tm-wash);
+  color: var(--u-tm-ink-dim);
+}
+#root .ts-card.ts-tm .root-locked-label,
+#root .ts-card.ts-tm .root-locked-ch {
+  color: var(--u-tm-ink-dim);
+}
+/* Icon nguyên tố là tranh có màu riêng (hỏa đỏ cam): chip chỉ giữ mực, màu nằm ở chấm sắc nhạt. */
+#root .ts-card.ts-tm .root-opt .content-icon {
+  filter: grayscale(1) contrast(1.1);
+}
