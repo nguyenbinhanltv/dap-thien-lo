@@ -15,13 +15,19 @@
   --idle-z-float: 6;
   --idle-z-dialog: 10;
   --idle-z-banner: 30;
-  --idle-dock-h: 156px;
+  /* Chỗ dành cho dock ở đáy: thanh tab cao 70 px + 12 px thở. Có thanh Khoáng thì cộng thêm (luật `:has` ngay dưới). Toast nhắc việc
+     KHÔNG được giữ chỗ: nó hiện vài giây đè lên mép dưới của trang, đổi lại trang và cụm nút trang chủ không bị hụt 86 px vĩnh viễn. */
+  --idle-dock-h: 82px;
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: var(--u-z-panel);
 }
 .idle-app > * { pointer-events: auto; }
+.idle-app:has(.idle-dock .tm-ore) { --idle-dock-h: 118px; } /* + thanh Khoáng 30 px + khe 6 px */
+@media (max-width: 700px), (pointer: coarse) {
+  .idle-app:has(.idle-dock .tm-ore) { --idle-dock-h: 132px; } /* thanh Khoáng cao 44 px trên màn chạm */
+}
 /*
  * Panel nổi "cuộn giấy" dùng chung (Nhật Khóa, và mọi panel nổi sau này): luôn nằm trên HUD, không bao giờ cao hơn khung nhìn
  * (max-height + cuộn trong), mobile thì cố định giữa thanh trên và dock. Chỉ đặt vị trí riêng (top/right/width) ở CSS của panel.
