@@ -159,7 +159,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .idle-scrim,
+  .idle-scrim.is-leaving,
   .idle-page,
+  .idle-page.is-leaving,
   .idle-page > .idle-body,
   .idle-app .idle-modal,
   .idle-app .idle-modal-card,

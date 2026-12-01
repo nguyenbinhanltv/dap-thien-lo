@@ -24,7 +24,7 @@ Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nh�
 | Q14 | Gắn tag/nhánh lưu trữ **sau G1**; xóa hàng loạt **sau G3** theo X1–X5 |
 | Q15 | Định vị lại thành "idle xây dựng nhân vật + PvP bất đồng bộ" trong `CLAUDE.md`/README ở đợt X5 |
 
-Cờ chạy: toàn bộ game mới sau `?game=idle` (mặc định tắt) tới G3; game cũ vẫn chạy.
+Cờ chạy: từ 30/11 idle là **mặc định** của cả `pnpm dev` lẫn `pnpm build`; `?game=sandbox` vào Sandbox "Đài Thí Luyện". (Trước G3 game mới nằm sau `?game=idle`, mặc định tắt.)
 
 ## 2. Từ vựng (nguồn: `glossary.json` mục `idle`)
 

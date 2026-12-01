@@ -4,7 +4,7 @@ Game chơi riêng với bạn bè, không thương mại. Toàn bộ code, shade
 
 Spec đầy đủ (Claude Doc): https://claude.ai/artifact/S6ZYqLfR37PYy8NyccDjJt
 
-## Định vị hiện tại (2026-11-30)
+## Định vị hiện tại (2026-12-01)
 
 - **Game = idle auto-battler + PvP bất đồng bộ (Luận Đạo)**, chốt 2026-11-29 (kế hoạch Q1–Q15, GDD `docs/handbook/idle-design.md`). Mô phỏng trận xác định ở `packages/shared/src/idle` (`simulateBattle`), dữ liệu `packages/content/data` + `idle*.ts`, dịch vụ/room ở `apps/server` (`IdleService`, `rooms/idle.ts`, `idledb/`), sân khấu/HUD ở `apps/client/src/game` + `ui/idle`. Bản `pnpm build` vào thẳng idle (`VITE_DEFAULT_GAME=idle` ở `apps/client/.env.production`, `?game=sandbox` ép về game cũ); `pnpm dev` cũng mặc định vào idle từ 30/11 (`?game=sandbox` vào Sandbox/game cũ).
 - **Sandbox = "Đài Thí Luyện"** (luôn v2: `?room=v1` đã bỏ ở D5 01/12; level `dien_vo_v2`, phòng tập GM, F3): nơi thử build, chiêu, boss, VFX; tiếp tục phát triển (xem `sandbox-v2.md`).
@@ -62,16 +62,16 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | Trang | Nội dung |
 | --- | --- |
 | `commands.md` | cổng dev, `shots`, bench, compat, security, size, assets/audio build, tham số URL kiểm thử |
-| `client-ui.md` | UI Ngọc Giản, cửa sổ, kit, minimap, client nhiều level, lùi WebGL2, hiệu năng client |
+| `client-ui.md` | client Sandbox: camera Thiên Nhãn, UI phóng theo màn hình, thư pháp, lùi WebGL2, hiệu năng client (các mục minimap, nhiều level là lịch sử MMORPG; UI idle ở `idle-ui.md`) |
 | `idle-design.md` | **SSOT game idle**: vòng lặp, chỉ số/DPS/EHP/lực chiến, Ải, Pháp Lệnh, PvP Luận Đạo (G1) |
-| `idle-ui.md` | UI game idle: Nâng cấp/Trang bị/Luyện Bảo/Thí Luyện, HUD trận, Thu Hoạch |
+| `idle-ui.md` | UI game idle: vỏ 5 tab, Nâng cấp/Trang bị/Luyện Bảo/Thí Luyện, HUD trận, Thu Hoạch, chuyển cảnh, bàn phím |
 | `idle-replay.md` | trình phát trận (nhật ký → sân khấu), camera, nhịp |
 | `monsters.md` | quái, tinh anh, boss, kiểu chiêu quái |
 | `vfx-forge.md` | quy trình Họa Pháp Lô (thẻ chiêu, vfx-forge, Codex, phòng thử `?vfxlab`) |
 | `vfx-animation.md` | VFX timeline, animation K-*, nhân vật v2/v3, kiếm, pose |
 | `assets.md` | pipeline asset, KTX2, cây, bướm, Dị Vực |
 | `audio.md` | SFX, nhạc tự soạn, cân âm lượng |
-| `gameplay-systems.md` | công pháp, trang bị, độ kiếp, thần thức, nguyên anh, GM |
+| `gameplay-systems.md` | phần lớn là lịch sử hệ MMORPG đã gỡ (độ kiếp, thần thức, nguyên anh, Cửu Kiều); còn dùng: cân bằng ngắm tay và cấp đòn của Sandbox |
 | `lore-boundary.md` | ranh giới Tiên Nghịch: được/không được dùng gì, thuật ngữ đã chốt, danh sách tên cấm (`content:check`) |
 | `da-canh.md` | **SSOT hướng hình ảnh chính Dạ Họa (`?style=dahoa`)** = gộp Họa Cảnh + Dạ Cảnh (nền đêm vẽ tay, tô 3 bậc, viền mực, chuỗi đòn hành động): đã có gì, lộ trình D0–D5, ngoại lệ luật mỹ thuật |
 | `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui2`, cửa sổ Lệnh GM) |
@@ -81,7 +81,8 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | `sandbox-v2.md` | **Sandbox v2 (Thủy Mặc Thí Luyện Đài)**: kế hoạch đã duyệt 29/11, `?room=v2` nay là mặc định (`?room=v1` lùi), bảng Lab v2 luôn bật, cờ `loco`/`skills` đã gỡ, quyết định Q1–Q14, layout, lộ trình M0–M7; **trọng tâm dự án: xây và cải thiện Sandbox liên tục** |
 | `hand-painted-standard.md` | quy chuẩn asset vẽ tay dùng chung môi trường + sprite VFX: nguồn gốc ảnh AI (chỉ qua lò rèn, có meta), kích thước, palette Thủy Mặc ΔE, cấm đỏ/cam, xám đơn sắc, lề atlas, `pnpm sbx:check` |
 | `skill-design.md` | khung thiết kế bộ chiêu mở rộng (chín khe, ≈ 222 chiêu, pilot Kiếm tu rồi 4 sóng, quy trình cơ chế/VFX/SFX) |
-| `status.md` | hiện trạng tổng hợp và việc còn mở (cập nhật đồng bộ với `handbook/`) |
+| `release.md` | phát hành cho nhóm bạn: dựng bản build, chạy production, mời bạn bè, sao lưu/khôi phục, số đo tải và soak |
+| `status.md` | hiện trạng tổng hợp và việc còn mở của game idle + Sandbox (bản thời MMORPG ở `docs/archive/mmorpg/status-2026-11-28.md`) |
 
 Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc trong workflow `ci.yml`) kiểm mọi đường dẫn file nêu trong CLAUDE.md, README.md, handbook và skill đều tồn tại.
 
@@ -92,13 +93,12 @@ Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc t
 - Playtest **luôn tắt tiếng**: URL game/viewer có `?mute=1` (ghép tham số khác bằng `&`, ví dụ `?mute=1&auto=<tên>`), kể cả trong `ao browser`; Chromium/Playwright thêm cờ `--mute-audio`. Tab của mình đang phát tiếng thì đóng hoặc tải lại với `?mute=1` (xem skill `playtest`).
 - `pnpm lint` (R-9, ESLint + typescript-eslint, `eslint.config.mjs`): chỉ luật ranh giới/an toàn — cấm import tương đối xuyên gói (dùng `@dtl/*`), `render/` và `base/` không import `game/`/`ui/`, client không import `@dtl/content/loot`. Thêm luật theo nhóm, mỗi nhóm một PR sạch lỗi.
 - `pnpm typecheck`, `pnpm test`, `pnpm content:check`; game idle: `pnpm idle:gen|balance|progress|report` (bộ mô phỏng headless), `pnpm idle:reset --db <file>` (reset tiến trình, có sao lưu), `pnpm ledger:check`. (`pnpm sim:progress` đã gỡ cùng sim cân bằng MMORPG.)
-- **Quy trình từ 2026-11-27 (người dùng chốt):** làm thẳng trên `main`, commit nhỏ và thường xuyên; KHÔNG có cổng CI tự chạy trên GitHub (các workflow trong `.github/workflows/` đã chuyển sang chạy tay `workflow_dispatch`, không chạy cả bộ CI ở máy). Chỉ chạy typecheck và test của phần vừa sửa. Đưa lên GitHub: đẩy các commit của `main` lên một nhánh `ao/…` rồi merge PR bằng `gh` (không squash).
+- **Quy trình (cập nhật 2026-12-01):** KHÔNG có cổng CI tự chạy trên GitHub (các workflow trong `.github/workflows/` chạy tay `workflow_dispatch`, không chạy cả bộ CI ở máy). Mỗi thay đổi là một PR nhỏ từ nhánh `ao/<phiên>/<chủ đề>` vào `main`: chạy typecheck, lint và test của phần vừa sửa ở máy, kèm ảnh trước/sau nếu đổi hình, chờ reviewer duyệt rồi merge bằng `gh pr merge --merge` (không squash, không force-push; cập nhật nhánh bằng `git merge origin/main`). Commit kèm đường dẫn tường minh.
 
 
 Điều đã rút ra từ lần soát netcode (đừng làm hỏng lại):
 
 - Xác thực nằm ở `static onAuth` của room để chạy trước khi Colyseus giữ chỗ/tạo room; client không được gọi `create` (xem `matchMaker.controller.exposedMethods` trong `index.ts`).
-- Vào bí cảnh cần vé một lần do `WorldRoom.onPortal` cấp; đừng kiểm điều kiện vào room mới ở room cũ mà không có vé.
 - Không cho ra chiêu khi `airborne()`; quái bỏ đuổi mục tiêu không với tới thì hồi đầy và miễn sát thương (`evadeUntil`).
 - Request listener HTTP phải bọc try/catch; `AUTH_DEV_BYPASS` tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`.
 - Bảng rơi đồ và linh thạch rơi nằm ở `packages/content/data/loot.json`, chỉ import qua `@dtl/content/loot` (server, check, sim). `monsters.json` vào bundle client nên không được chứa `drops`/`gold` (`content:check` và `apps/client/src/no-server-data.test.ts` chặn). Client chỉ biết món đã rơi qua tin nhắn `sys.loot`.
@@ -120,7 +120,7 @@ Script `node tools/docs/check-paths.mjs` (`pnpm docs:paths`, chạy tay hoặc t
 ## Hướng hình ảnh (SSOT: `docs/handbook/da-canh.md`)
 
 - **Mặc định khi chạy không `?style=` (từ 2026-11-29, người dùng chốt): Thủy Mặc Kim Tuyến (`?style=thuymac`, đường ống như Dạ Họa)** cho TOÀN game; phần ngoài Sandbox còn lỗi hình, sửa dần. `?style=goc` về hình gốc không style (bán tả thực sương sớm, `docs/art-bible.md` v3); `?style=dahoa` ép Dạ Họa. Công cụ đo/cổng (`tools/perf`) luôn đặt style tường minh (`gameUrl` thêm `style=goc` nếu không đặt), test node chạy với `?style=goc`. Thay đổi hình ảnh/VFX mới cần kiểm trên mặc định (Thủy Mặc) và `?style=dahoa`.
-- **Hướng hình ảnh chính đang phát triển (chốt 2026-11-27):** **Dạ Họa (`?style=dahoa`)** = gộp hai cờ thành phần `FLAGS.painted` (nền hoạt hình vẽ tay của Họa Cảnh, `docs/handbook/painted.md`) và `FLAGS.da` (mood đêm theo loại trận, nhân vật/quái tô 3 bậc `toonBands` + viền mực `InkHulls` trần 16 thể, lớp tối quanh trận, rung trauma, đèn lửa lạnh). Khi hoàn tất lộ trình D0–D5, **Dạ Họa** sẽ thành mặc định và nguồn cũ bị gỡ.
+- **Dạ Họa (`?style=dahoa`)** = gộp hai cờ thành phần `FLAGS.painted` (nền hoạt hình vẽ tay của Họa Cảnh, `docs/handbook/painted.md`) và `FLAGS.da` (mood đêm theo loại trận, nhân vật/quái tô 3 bậc `toonBands` + viền mực `InkHulls` trần 16 thể, lớp tối quanh trận, rung trauma, đèn lửa lạnh). Từng là hướng chính (chốt 2026-11-27); **từ 2026-11-29 Thủy Mặc là mặc định** và Dạ Họa chỉ còn là cờ đối chiếu. Hai cờ thành phần vẫn là đường ống của Thủy Mặc, không gỡ. Bỏ hẳn giá trị URL `dahoa` hay không: chờ người dùng quyết định.
 - **Họa Cảnh (`?style=painted` (đã gỡ ở D5, 01/12))**: giữ lại làm cờ thành phần / đối chiếu (Dạ Cảnh đứng riêng `?style=da` đã bỏ 2026-11-29; cờ nội bộ `FLAGS.da` còn cho dahoa/thuymac); kế hoạch đưa Họa Cảnh thuần thành mặc định (P10–P11) **đã dừng** từ 2026-11-27. Nguyên tắc nền vẽ tay (ít tông, không nhiễu ảnh chụp, cảnh xa vẽ một lần, cỏ vòng gần, Kuwahara, đo khớp SSIM/ΔE bằng `tools/painted-compare`, ghi công MIT © 2026 Patch ở `assets/LICENSES.md`, không dùng âm thanh Sonniss hay ảnh tham khảo) nằm ở `docs/handbook/painted.md`.
 
 ## Skill và subagent
