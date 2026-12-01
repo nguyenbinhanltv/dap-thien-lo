@@ -104,6 +104,17 @@ export default {
         await pg.waitForTimeout(5000);
       }
     }
+    if (opt('--mockstage', '')) {
+      // Trận thử của một Ải cụ thể (xem quái thường hoặc Ải Chủ): --mockstage ai_nk_1 [--mockboss 1] [--mocktier 10] [--lv 30]
+      await pg.evaluate(
+        async ([stage, boss, tier, lv]) => {
+          const mp = '/src/game/idle/mock.ts';
+          const mock = (await import(/* @vite-ignore */ mp)) as { mockRun(o: unknown): Promise<unknown> };
+          (window as unknown as { __idle: { start(r: unknown): void } }).__idle.start(await mock.mockRun({ stage, boss: boss === '1', tier: tier ? Number(tier) : undefined, level: Number(lv), seed: 3 }));
+        },
+        [opt('--mockstage', ''), opt('--mockboss', '0'), opt('--mocktier', ''), opt('--lv', '30')],
+      );
+    }
     if (opt('--mockpath', '')) {
       // Trận thử theo hướng tu (vd. tuyet_thuc): thấy hiện thân/trận/tư thế (`--lv` cấp mẫu)
       await pg.evaluate(
