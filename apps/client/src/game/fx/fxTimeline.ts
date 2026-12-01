@@ -531,7 +531,7 @@ export class FxRunner {
     const tgt = this.tgtOf(c);
     switch (ev.type) {
       case 'kiem': {
-        // Bộ VFX Kiếm tu (?kiemfx, mặc định): vùng chiêu theo S.FX / mục tiêu; tâm cụm quái do sân khấu idle truyền qua S.FX.
+        // Bộ VFX Kiếm tu : vùng chiêu theo S.FX / mục tiêu; tâm cụm quái do sân khấu idle truyền qua S.FX.
         const ar = this.areaOf(c);
         const yaw = this.aim(c, tgt);
         this.v.kiem(ev.skill, {
