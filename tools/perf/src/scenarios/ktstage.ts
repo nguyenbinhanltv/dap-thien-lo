@@ -1,6 +1,6 @@
 // Animation Tu Tiên của Kiếm tu trên sân khấu idle THẬT (camera idle thật, đường ống phát trận thật): phòng thử thuần client `?idle=mock&lab=<id chiêu>` (chỉ dev),
 // chụp liên tiếp ~8 khung/s ở 1280×720 hoặc 390×844 rồi ghép GIF bằng tools/perf/ktgif.py. Luôn tắt tiếng.
-//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cpu 1]
+//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1]
 //   --lab basic = đòn thường (chiêu mặc định của build tham chiếu)
 import { opt, num } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
@@ -8,7 +8,7 @@ import type { Scenario } from '../lib/scenario';
 export default {
   name: 'ktstage',
   desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
-  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cpu 1]',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '390' ? [390, 844] : [1280, 720];
@@ -62,6 +62,43 @@ export default {
         return pf(id, o);
       };
     });
+    // camera cận (chỉ dev): ghi đè pose của Director để thấy rõ pose khi camera toàn cảnh quá xa. side = từ phía nam nhìn ngang người, front = nhìn thẳng mặt (hero quay +x), top = trên xuống (như camera top-down)
+    const cam = opt('--cam', '');
+    if (cam) {
+      const preset = { side: { yaw: Math.PI, pitch: 0.22, dist: 5.5 }, front: { yaw: Math.PI / 2, pitch: 0.22, dist: 5.5 }, top: { yaw: Math.PI, pitch: 1.3, dist: 9 } }[cam as 'side' | 'front' | 'top'];
+      if (!preset) throw new Error(`--cam ${cam}: chỉ side|front|top`);
+      const o = { yaw: num('--yaw', preset.yaw), pitch: num('--pitch', preset.pitch), dist: num('--dist', preset.dist) };
+      await pg.evaluate((c) => {
+        const d = (window as unknown as { __idle: { director: Record<string, any> } }).__idle.director;
+        const orig = d.update.bind(d);
+        d.update = (dt: number, subs: Array<{ x: number; z: number; w: number }>) => {
+          const base = orig(dt, subs);
+          const me = subs.find((x) => x.w === 2) ?? subs[0];
+          return me ? { ...base, tx: me.x, ty: 1.0, tz: me.z, dist: c.dist, yaw: c.yaw, pitch: c.pitch, fov: 30 } : base;
+        };
+      }, o);
+      await pg.waitForTimeout(800);
+    }
+    // gọi thẳng một clip của model (khi lab không có sự kiện đó): --play stunned_loop[:rate] | --knock 1 (hất ngã rồi đứng dậy)
+    const play = opt('--play', '');
+    const knock = opt('--knock', '0') === '1';
+    if (play || knock) {
+      const res = await pg.evaluate(
+        ([pl, kn]) => {
+          const g = window.__game as unknown as Record<string, any>;
+          const m = g?.ents?.players?.get(g.sid)?.model;
+          if (!m) return 'không có model';
+          if (kn) {
+            m.knockdown?.();
+            return 'knockdown';
+          }
+          const [name, rate] = pl.split(':');
+          return `playClip ${name}: ${m.playClip?.(name, rate ? Number(rate) : 1)}`;
+        },
+        [play, knock] as const,
+      );
+      console.log('[ktstage] gọi tay:', res);
+    }
     const t0 = Date.now();
     let i = 0;
     const crop = num('--crop', 0);
