@@ -26,7 +26,10 @@ describe('idleClips', () => {
     expect(idleClipTiming('pose_kt_ult', 'm', 0.5).rate).toBe(2.2); // số đo lấy từ dữ liệu pose
     expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, 'the_tu').clip).toBe('ult_the');
     expect(idleClipFor({ t: 'stun' })).toEqual({ clip: 'stunned_loop', loop: true, then: null });
-    expect(idleClipFor({ t: 'win' }).clip).toBe('victory');
+    expect(idleClipFor({ t: 'win' })).toMatchObject({ clip: 'pose_kt_win', fallback: 'victory' });
+    expect(idleClipFor({ t: 'win' }, 'the_tu').clip).toBe('victory');
+    expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu')).toMatchObject({ clip: 'pose_kt_dodge', fallback: 'dodge' });
+    expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'the_tu').clip).toBe('dodge');
     expect(idleClipFor({ t: 'enter' }).clip).toBe('enter_arena');
     expect(idleClipFor({ t: 'skill', kind: 'shield' }).clip).toBe('cast_buff');
     expect(idleClipFor({ t: 'basic', index: 0 }, 'moi_phai').clip).toBe('attack');

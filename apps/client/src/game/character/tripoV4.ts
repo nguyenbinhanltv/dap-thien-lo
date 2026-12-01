@@ -97,7 +97,11 @@ export const V4_CAST_POSES: Readonly<Record<string, readonly [clip: string, hit:
  * khung quay xương của asset). Nền (đứng/chạy/đả tọa) thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
  */
 export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate' } as const;
-export const KT_SKILL_POSES: readonly string[] = ['kt_atk1', 'kt_cast_phi_kiem', 'kt_ult'];
+export const KT_SKILL_POSES: readonly string[] = ['kt_atk1', 'kt_atk2', 'kt_atk3', 'kt_cast_phi_kiem', 'kt_ult', 'kt_dodge', 'kt_win'];
+/** Đòn thường kiếm tu: id pose game (giọng gốc) → pose kt_* thay thế; khung trúng căn về `KT_ATK_HIT`. */
+export const KT_BASIC: Readonly<Record<string, string>> = { phi_kiem: 'kt_atk1', phi_kiem_2: 'kt_atk2', phi_kiem_3: 'kt_atk3' };
+/** Trạng thái nền bị đòn/chết: pose kt_* thay clip Tripo `hit_light`/`death` (một lần, không cần số đo Tripo). */
+export const KT_STATE_POSES = { hit: 'kt_hit_l', death: 'kt_death' } as const;
 /** Mốc trúng của đòn thường (giây) mà clip `kt_atk1` phải căn vào: trùng `skills.json` (windup 0,26). */
 const KT_ATK_HIT = 0.26;
 
@@ -267,13 +271,14 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
         (poses as Map<string, PoseClips>).set(pid, pc);
       }
       if (kt) {
-        // S1: đòn thường kiếm tu = kt_atk1 (dồn → khựng → bùng), nén phần dồn lực để khung trúng đúng `KT_ATK_HIT`.
-        const src = POSE.get('kt_atk1');
-        if (src) {
+        // S1: ba đòn thường kiếm tu = kt_atk1/2/3 (dồn → khựng → bùng), nén phần dồn lực để khung trúng đúng `KT_ATK_HIT`.
+        for (const [pid, kid] of Object.entries(KT_BASIC)) {
+          const src = POSE.get(kid);
+          if (!src) continue;
           const def = fitPoseToHit(src, KT_ATK_HIT);
-          const full = bakePose(def, rig, { name: poseClipName('phi_kiem') });
-          (poses as Map<string, PoseClips>).set('phi_kiem', {
-            def: { ...def, id: 'phi_kiem' },
+          const full = bakePose(def, rig, { name: poseClipName(pid) });
+          (poses as Map<string, PoseClips>).set(pid, {
+            def: { ...def, id: pid },
             full,
             upper: maskClip(full, rig, 'upper'),
             lower: maskClip(full, rig, 'lower'),
@@ -285,9 +290,10 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   } else log.warn('model v4 thiếu xương người để dựng động tác chiêu');
   if (kt && poses) {
     // Nền: clip Tripo `kt_*` của thư viện (nhóm low-poly, pipeline `chr-v4.ts` KT_EXTRA_CLIPS) nếu có, không thì pose IK cùng tên.
+    for (const [st, id] of Object.entries(KT_STATE_POSES)) if (poses.has(id)) clipMap[st as keyof ClipMap] = poseClipName(id);
     for (const k of ['idle', 'run', 'meditate'] as const) clipMap[k] = base.has(KT_BASE[k]) ? KT_BASE[k] : poseClipName(KT_BASE[k]);
     for (const id of KT_SKILL_POSES) {
-      const pc = id === 'kt_atk1' ? null : poses.get(id);
+      const pc = id.startsWith('kt_atk') ? null : poses.get(id);
       if (pc) clips.push(pc.full);
     }
   }
@@ -297,7 +303,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
 }
 
 /** Dữ liệu pose kt_* đã đăng ký đủ trong content (false: bản content cũ, giữ clip Tripo). */
-const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES].every((id) => POSE.has(id));
+const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES, ...Object.values(KT_STATE_POSES)].every((id) => POSE.has(id));
 
 const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 const CURL_FINGER = 0.9;
