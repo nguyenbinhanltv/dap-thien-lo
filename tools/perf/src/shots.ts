@@ -29,6 +29,7 @@ import daotu from './scenarios/daotu';
 import cotu from './scenarios/cotu';
 import camchevfx from './scenarios/camchevfx';
 import animlab from './scenarios/animlab';
+import ktlab from './scenarios/ktlab';
 import envreal from './scenarios/envreal';
 import vfxlab from './scenarios/vfxlab';
 import vfxmon from './scenarios/vfxmon';
@@ -66,6 +67,7 @@ const SCENARIOS: Scenario[] = [
   cotu,
   camchevfx,
   animlab,
+  ktlab,
   envreal,
   vfxlab,
   vfxmon,

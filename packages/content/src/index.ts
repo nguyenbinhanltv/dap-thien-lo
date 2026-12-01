@@ -101,6 +101,12 @@ import poseThienKiemHoaHinhJson from '../data/poses/thien_kiem_hoa_hinh.json';
 import poseKiemVuJson from '../data/poses/kiem_vu.json';
 import poseKiemDanJson from '../data/poses/kiem_dan.json';
 import posePhanAnhKiemAnhJson from '../data/poses/phan_anh_kiem_anh.json';
+import poseKtIdleJson from '../data/poses/kt_idle.json';
+import poseKtRunJson from '../data/poses/kt_run.json';
+import poseKtAtk1Json from '../data/poses/kt_atk1.json';
+import poseKtCastPhiKiemJson from '../data/poses/kt_cast_phi_kiem.json';
+import poseKtUltJson from '../data/poses/kt_ult.json';
+import poseKtMeditateJson from '../data/poses/kt_meditate.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -210,6 +216,12 @@ export const POSES = [
   poseKiemVuJson,
   poseKiemDanJson,
   posePhanAnhKiemAnhJson,
+  poseKtIdleJson,
+  poseKtRunJson,
+  poseKtAtk1Json,
+  poseKtCastPhiKiemJson,
+  poseKtUltJson,
+  poseKtMeditateJson,
 ] as unknown as PoseDef[];
 
 function index<T extends { id: string }>(list: T[]): Map<string, T> {

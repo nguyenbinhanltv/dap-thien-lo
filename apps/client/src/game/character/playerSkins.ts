@@ -55,10 +55,12 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private glowStage = 0;
   /** Kiếm riêng (prop_kiem_*): mesh, chỗ gắn so với xương kiếm, số đo lưỡi cho vỏ sáng. */
   private blade: THREE.Mesh | null = null;
-  private bladeHolder = new THREE.Group();
+  protected bladeHolder = new THREE.Group();
+  /** Ngự kiếm (S3): ma trận (hệ `inner`) đè lên chỗ kiếm theo xương; null = kiếm theo xương như thường. */
+  protected swordOverride: THREE.Matrix4 | null = null;
   /** Vỏ kiếm thủ tục: luôn ở lưng (theo xương lưng), kể cả khi kiếm đang trong tay. */
-  private scabbardHolder = new THREE.Group();
-  private hasScabbard = false;
+  protected scabbardHolder = new THREE.Group();
+  protected hasScabbard = false;
   private bladeLocal = new THREE.Matrix4();
   private glowDims: { start: number; len: number } | undefined;
   /** Màu hào quang riêng của kiếm đang cầm; '' = mặc định. */
@@ -98,6 +100,26 @@ export class SkinnedPlayer extends SkinnedCharacter {
         this.syncScabbard();
       }
     }
+  }
+
+  /**
+   * Ngự kiếm (S3): chỗ chuôi kiếm hiện theo xương (tay hoặc lưng) và chỗ tra vỏ, hệ `inner` (đơn vị model), cùng `offset` = bladeLocal bỏ phần khung chuôi:
+   * ma trận đè = (khung chuôi mong muốn) × offset. Null nếu model không có kiếm riêng.
+   */
+  protected swordFrames(): { grip: THREE.Vector3; sheath: THREE.Vector3; offset: THREE.Matrix4 } | null {
+    if (!this.sword || !this.blade) return null;
+    const g = this.sword.glowLocal;
+    const grip = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(this.sword.boneWorld).multiply(g));
+    const sheath = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(this.sword.backWorld).multiply(this.sword.backLocal).multiply(g));
+    const offset = new THREE.Matrix4().copy(g).invert().multiply(this.bladeLocal);
+    return { grip, sheath, offset };
+  }
+
+  /** Đặt kiếm vào tay / tra vỏ ngay, không động tác (ngự kiếm xong: kiếm đã bay về vỏ). */
+  protected setSwordDrawn(on: boolean): void {
+    this.swap = null;
+    this.sword?.set(on);
+    this.calm = on ? 0 : Infinity;
   }
 
   /** Vỏ bám xương lưng ở chỗ kiếm nằm khi tra (cùng khung với kiếm). */
@@ -189,7 +211,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
    * Vào giao chiến: ra chiêu thì kiếm vào tay ngay (động tác chiêu bắt đầu ngay khi bấm phím, M3-4, nên không chen
    * động tác rút); trúng đòn thì rút bằng động tác ngắn của tay phải (`rut_kiem`), không phát được thì cầm ngay.
    */
-  private engage(skill: boolean): void {
+  protected engage(skill: boolean): void {
     this.calm = 0;
     const s = this.sword;
     if (!s) return;
@@ -239,8 +261,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.updateSword(dt, a);
     if (this.blade && this.sword) {
       this.bladeHolder.matrix.copy(this.sword.boneWorld).multiply(this.bladeLocal);
-      this.bladeHolder.matrixWorldNeedsUpdate = true;
       if (this.hasScabbard) this.syncScabbard();
+      if (this.swordOverride) this.bladeHolder.matrix.copy(this.swordOverride);
+      this.bladeHolder.matrixWorldNeedsUpdate = true;
     }
     if (this.glow?.active && this.sword) this.glow.update(dt, this.sword.boneWorld);
     this.grounded = !a.flying && !a.airborne;

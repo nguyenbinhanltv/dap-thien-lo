@@ -127,3 +127,21 @@ export function withPoses(
   if (!lib) return { clipMap };
   return { poses: lib, clipMap: { ...POSE_BASE_CLIPS, ...clipMap } };
 }
+
+/**
+ * S1 (animation Tu Tiên): căn mốc trúng của pose vào thời gian dữ liệu chiêu. Chỉ nén/giãn phần TRƯỚC khung trúng (`def.hit[0]` → `hit0`): nhịp dồn lực + khựng
+ * co lại nhưng khung khựng ở đỉnh đòn vẫn còn đủ khung; phần sau (bùng, thu về) giữ nguyên độ dài thật nên không bị nhanh theo. Trả bản sao mới.
+ */
+export function fitPoseToHit(def: PoseDef, hit0: number): PoseDef {
+  const h = def.hit?.[0];
+  if (!h || h <= 0 || hit0 <= 0 || Math.abs(h - hit0) < 1e-6) return def;
+  const k = hit0 / h;
+  const shift = hit0 - h;
+  const map = (t: number) => (t <= h ? t * k : t + shift);
+  return {
+    ...def,
+    duration: map(def.duration),
+    hit: [hit0, map(def.hit![1])],
+    keys: def.keys.map((key) => ({ ...key, t: map(key.t) })),
+  };
+}
