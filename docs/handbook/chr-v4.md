@@ -2,17 +2,29 @@
 
 Hai model do người dùng dựng trên Tripo (29/11/2026) là **nhân vật người chơi duy nhất** (PR3). Nhân vật v3 (Mannequin, `?chr=v3`) **đã gỡ ở D6 (01/12)**: mất 9 bộ ngoại trang chưa có model v4, 7 skin toàn thân, nhuộm 3 kênh, phụ kiện thủ tục theo bộ và trang bị hướng tu dựng trên người (găng Thể tu, hũ/sáo Cổ tu, cờ Cấm chế sư; đại đao Đao tu vẫn là kiếm phóng to). Asset v4 nạp lỗi thì rơi về model Mixamo cũ (`PlayerSkins`), không còn v3. Tranh cut-in theo bộ: khóa `cutinSetKeyOf` (`animFx.ts`). **Trang phục theo bộ** (đợt 2, 29/11): model v4 chọn theo `look.set` (bảng `V4_OWN_SETS`); hiện chỉ có `de_tu` (model gốc), bộ khác dùng áo gốc cho tới khi người dùng thả model bộ đó (xem mục Thêm bộ trang phục). Nhuộm chỉ một kênh áo và chỉ cho `de_tu`. Trang xem V0 (2 model × mọi clip, nút chọn, lý do chọn) ở artifact phiên -320: `chr-v4-viewer.html`.
 
-| | Nam `chr_v4_nam` | Nữ `chr_v4_nu` |
+| | Nam (Kiếm tu) `chr_v4_nam` | Nữ `chr_v4_nu` |
 | --- | --- | --- |
-| Nguồn | `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v03.glb` (30/11: `rig_v04.glb` 51 clip, có knockdown; pipeline ưu tiên `rig_v04` > `rig_v03` > `rig_v02`) | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ) |
-| Tam giác LOD0/1/2 | 23 816 / 11 908 / 4 762 | 24 483 / 11 991 / 4 799 |
+| Nguồn | **Tripo Studio MCP 01/12** (multiview HD v3.1, texture 2K, từ turnaround Codex đã duyệt): `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v05.glb`; rig Tripo biped 78 xương | `…/chr_v4_nu/tripo/rig_v03.glb` (32 clip riêng của nữ; người dùng dựng 29/11) |
+| Tam giác LOD0/1/2 | 24 000 / 11 998 / 4 794 (nguồn 29 080, giảm lưới ở `chr-tripo-model.ts`) | 24 483 / 11 991 / 4 799 |
 | Texture | 3 × KTX2 2048² (màu, normal, ORM) | như nam |
-| Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`), cao ~0,98 m | cùng tên xương, khác vài cm và khác quay cục bộ |
+| Bộ xương | 78 xương kiểu Tripo (`BoneRoot, Hip, Pelvis, L_Thigh, L_Calf, L_Foot, Spine01/02, Waist, NeckTwist01, Head, L_Upperarm, L_Hand, L_Index1…`) | cùng tên xương, khác quay cục bộ |
 | Hiển thị | cao 1,78 m | cao 1,68 m |
+
+Ba model Tripo dựng 01/12 (người dùng duyệt hình): **Kiếm tu nam** `chr_v4_nam`, **bản low-poly** `chr_v4_nam_lp` (~4,9k tam giác, dựng từ turnaround low-poly, chỉ cho `?chr=lp`, đổ bóng phẳng) và **Lâm Thồn** `chr_lam_thon` (~24k). Nữ giữ nguyên. Mỗi lần Tripo tự rig cho khung quay xương khác nhau (46/80 xương lệch hơn 3° so với v4 cũ) và model mới nhìn theo **+X** (v4 cũ nhìn +Z), nên **không dùng chéo clip**: mỗi model có thư viện clip riêng (`anim_tripo_v4_nam`, `anim_tripo_v4_nam_lp`, `anim_tripo_lt`) retarget theo quay thế giới từ rig v4 nam cũ `rig_v04.glb` (nguồn clip, giữ trong thư mục nguồn, không đổi).
+
+## Dựng model/clip Tripo mới (01/12)
+
+1. Thả file đã rig vào thư mục nguồn `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_v05.glb` (thường), `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb` (low-poly), `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_lam_thon/tripo/rig_v02.glb`. Mỗi file một mesh skin, có thể nén meshopt (pipeline tự giải nén). Không có mesh Icosphere thừa trong GLB (đó chỉ là hình xương Blender tự tạo khi nhập).
+2. `pnpm --filter @dtl/asset-pipeline run chr-tripo-model` dựng `assets/build/raw/{chr_v4_nam,chr_v4_nam_lp,chr_lam_thon}.glb`: bỏ clip, hàn đỉnh, giảm lưới ≤ 24k, **xoay xương gốc −90° quanh Y** (`bakeFacing` ở `chr-tripo-facing.ts`: nhìn +X → +Z, lưới skin giữ nguyên) để cả model lẫn khung thế giới của rig khớp quy ước game và retarget dùng nguyên.
+3. `pnpm --filter @dtl/asset-pipeline run chr-v4` dựng thư viện clip cho `nam`, `lp`, `lt` (retarget thế giới từ rig v4 nam cũ; Lâm Thồn thêm ba clip riêng `ult_co_chi`, `fly_hover`, `tam_anh` retarget từ rig Lâm Thồn cũ `rig_v01.glb`) và `nu`; ghi `tripoV4Clips.json` (khóa `nam`, `lp`, `lt`, `nu`).
+4. `pnpm assets:optimize --only <id>` cho 3 model + 3 thư viện clip, `pnpm assets:push` (đẩy file; **sổ khóa `assets/asset-lock.json` do push ghi lại chỉ gồm file có trên máy: trước khi commit đối chiếu với git, chỉ giữ thay đổi của mình**), commit manifest + sổ khóa. Các bản cũ ghi vào danh sách gc (`d7-deleted-0112.txt`).
+5. `?chr=lp` (cờ `chrLp`): Kiếm tu nam dùng `chr_v4_nam_lp` với `flatShading`; Lâm Thồn chưa có bản low-poly nên vẫn dùng bản thường.
 
 Thư viện clip **riêng từng giới** `anim_tripo_v4_nam`, `anim_tripo_v4_nu` (30 clip từ 30/11, ~0,6 MB mỗi cái; khung quay xương hai giới khác nhau nên không dùng chéo): `idle, idle_combat, walk, run, attack, attack_2, attack_3, cast, dodge, hit_light, hit_heavy, death, jump, meditate, fly_idle, draw, sheathe, emote_bow`. Đã bỏ: clip `idle` 15 s mặc định của Tripo, thế thủ cũ che mặt, `small leap` (attack_3 cũ) và mọi bản trùng bit.
 
 ## Quy trình người dùng sinh clip mới → vào game
+
+> Quy trình dưới đây còn đúng cho **nữ**; clip của nam/low-poly/Lâm Thồn lấy từ `rig_v04.glb` cũ (nguồn clip) theo mục trên.
 
 1. Trên Tripo sinh/tải lại GLB nam (rig + clip) và nữ (chỉ rig nếu không đổi). Thả vào `rig_v03.glb` (hoặc đè `rig_v02.glb`) của hai thư mục nguồn ở trên (file có rig + clip riêng của từng giới).
 2. `pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list`: liệt kê clip **khác nhau** (gộp các bản có hậu tố số (`.001`, `.002`, `.003`) trùng bit; Tripo thường trả bản sao y hệt chứ không phải biến thể) kèm gợi ý tên clip game theo tiền tố prompt.
