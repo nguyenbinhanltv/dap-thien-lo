@@ -1,19 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { APPEARANCE, DYE, SET, SETS, SWORD_GLOW_TINT, SWORD_MODEL_DEFAULT } from '@dtl/content';
-import { type Gender, type MonsterDef, parseAccessoryCode, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
+import { APPEARANCE, DYE, SET, SWORD_GLOW_TINT, SWORD_MODEL_DEFAULT } from '@dtl/content';
+import { type Gender, type MonsterDef, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { buildFlySword, Humanoid } from '../core/models';
-import { adoptGltfMaterials, createWorldMaterial, rimLight } from '../../render/materials/world';
-import { type BodyFit, FIT_BONES, type FitBone, fitBody } from './bodyFit';
-import {
-  type AttachedRibbons,
-  attachAccessories,
-  type AccessoryMaterials,
-  type BuiltAccessories,
-  buildAccessories,
-  disposeAccessories,
-} from './setAccessories';
+import { adoptGltfMaterials, rimLight } from '../../render/materials/world';
 import { boneKey } from './ikpose';
 import { proportionBones } from './hero';
 import { FLAGS } from '../../base/flags';
@@ -40,9 +31,7 @@ import {
   swordTemplateOf,
 } from './swordModel';
 import type { CharState, ClipMap } from './states';
-import { MannequinPlayers, V3_LIB, v3AssetOf } from './mannequin';
 import { applySoulLook, type SoulKind } from './soulLook';
-import { v3DyeColors } from './v3Dye';
 import { type AnimState, type CharacterView, legacyModelsRequested, type MonsterView, type PerformOpts } from './view';
 import { logger } from '../../base/log';
 
@@ -133,8 +122,6 @@ interface Template {
   springs: SpringDef[];
   /** Đoạn kiếm cũ đã cắt khỏi lưới (kiếm riêng theo trang bị thay vào); null = kiếm cũ còn nguyên, không thay. */
   oldSword: OldSwordSpan | null;
-  /** Số đo thân để đặt phụ kiện đồ bộ: đo lười lần đầu có người mặc đồ bộ; null = rig không đo được. */
-  fit?: BodyFit | null;
 }
 
 /**
@@ -142,9 +129,8 @@ interface Template {
  * trước khi server gửi nhân vật; model của bộ nạp khi dựng).
  */
 export function playerPrefetchIds(g: string): string[] {
-  // Mặc định v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp); `?chr=v3` là đường lùi.
-  if (FLAGS.chr !== 'v3') return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
-  return [v3AssetOf(g), V3_LIB];
+  // Model v4 (Tripo, `tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp).
+  return g === 'f' ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : g === 'lt' ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_v4_nam', 'anim_tripo_v4_nam'];
 }
 
 /** Model asset của giới tính; giới tính lạ hoặc chưa có model thì dùng model của giới tính mặc định. */
@@ -175,43 +161,21 @@ export class PlayerSkins {
   private mats = new Map<string, THREE.MeshStandardNodeMaterial>();
   private disposed = false;
   /** Hình học phụ kiện đã dựng theo asset + mã phụ kiện (dùng chung giữa người chơi cùng đồ). */
-  private accBuilt = new Map<string, BuiltAccessories | null>();
-  private accMats: AccessoryMaterials | null = null;
 
   constructor(
     private cache: AssetCache = assets,
     readonly legacy = legacyModelsRequested(),
-    /** Dựng người chơi bằng model v3 (mặc định, N-7). `false` = đường model cũ, chỉ các test của đường đó truyền. */
-    v3 = true,
-  ) {
-    this.v3 = v3 ? new MannequinPlayers(cache) : null;
-  }
-
-  /** Nhân vật Mannequin nguyên khối (v3, mặc định từ N-7); null khi bên gọi tắt v3 (test đường cũ). */
-  private v3: MannequinPlayers | null;
-
-  /** Người chơi này đi đường cũ: v3 tắt, hoặc asset v3 của họ nạp lỗi (dự phòng trong bản còn giữ v1). */
-  private old(look: PlayerLook): boolean {
-    return !this.v3 || this.v3.failed(look.g, look.skin, look.set, look.self);
-  }
+  ) {}
 
   preload(): void {
     if (this.legacy) return;
-    // v3: model nạp theo từng người chơi (giới + bộ đang mặc) khi dựng; model cũ chỉ nạp khi NPC dùng tới hoặc v3 lỗi.
-    if (this.v3) return;
     // Giới tính mặc định nạp sớm; giới tính khác nạp khi có người chơi đó xuất hiện (`create`), khỏi tải thừa ~2,5 MB.
     const id = modelOf(APPEARANCE.defaultGender);
     if (id && PLAYER_SKINS[id]) this.load(id);
   }
 
-  /** Người chơi này sẽ có model mới nhưng asset đang nạp (tạm model khối, nạp xong thì đổi). */
+  /** Người chơi này sẽ có model nhưng asset đang nạp (tạm model khối, nạp xong thì đổi). */
   pending(look: PlayerLook): boolean {
-    if (this.v3 && !this.legacy && !this.old(look)) return this.v3.pending(look.g, look.skin, look.w, look.set, look.self);
-    return this.oldPending(look);
-  }
-
-  /** `pending` của đường cũ (model Tripo v1): người chơi khi `?chr=v1`, và NPC dựng từ model người chơi. */
-  private oldPending(look: PlayerLook): boolean {
     const id = modelOf(look.g);
     if (this.legacy || !id) return false;
     // Kiếm riêng còn nạp: tạm cầm kiếm mặc định, nạp xong thì entities dựng lại (cùng cơ chế với asset nhân vật).
@@ -220,21 +184,14 @@ export class PlayerSkins {
 
   create(look: PlayerLook): CharacterView {
     const dye = dyeOf(look.dye, look.set, look.tint);
-    if (this.v3 && !this.legacy && !this.old(look)) {
-      // Đang nạp: model khối cùng màu áo, `pending` báo để entities dựng lại. Không nạp model cũ làm tạm (tải thừa ~2,5 MB).
-      return (
-        this.v3.create(look.g, look.skin, look.w, look.set, look.self, v3DyeColors(look, DYE, APPEARANCE.defaultDye)) ??
-        new Humanoid({ robe: dye.hex, trim: dye.trim, sword: true })
-      );
-    }
     const id = modelOf(look.g);
     const skin = id ? PLAYER_SKINS[id] : undefined;
     if (id && skin && !this.legacy) this.load(id);
     const t = id && skin && !this.legacy ? this.templates.get(id) : undefined;
     if (!id || !skin || !t || typeof t === 'string') return new Humanoid({ robe: dye.hex, trim: dye.trim, sword: true });
     if (t.oldSword && look.w) this.loadSword(look.w);
-    // Đường dự phòng v1 (N-7): model gốc nhuộm màu áo + phụ kiện thủ tục của bộ; áo mô-đun `set_*` đã gỡ.
-    return this.build(id, skin, t, this.material(id, skin, t, dye.id, dye.hex, 'accent' in dye ? dye.accent : undefined), look.acc, look.w);
+    // Đường dự phòng (khi asset v4 lỗi): model Mixamo gốc nhuộm màu áo.
+    return this.build(skin, t, this.material(id, skin, t, dye.id, dye.hex, 'accent' in dye ? dye.accent : undefined), look.w);
   }
 
   /** Asset người của `look` chưa nạp xong (bóng tâm ma tạm dùng model khối của quái). */
@@ -247,14 +204,13 @@ export class PlayerSkins {
    * Trả null nếu asset chưa nạp hoặc đang `?models=legacy` (bên gọi dùng model quái dự phòng).
    */
   createShadow(look: PlayerLook, def: MonsterDef): MonsterView | null {
-    if (this.v3 && !this.legacy && !this.old(look)) return this.v3.createShadow(look.g, def, look.skin, look.set, look.self);
     const id = modelOf(look.g);
     const skin = id ? PLAYER_SKINS[id] : undefined;
     if (!id || !skin || this.legacy) return null;
     this.load(id);
     const t = this.templates.get(id);
     if (!t || typeof t === 'string') return null;
-    const view = this.build(id, skin, t, this.shadowMaterial(id, t), undefined, undefined, true);
+    const view = this.build(skin, t, this.shadowMaterial(id, t), undefined, true);
     return Object.assign(view, { def }) as unknown as MonsterView;
   }
 
@@ -264,14 +220,13 @@ export class PlayerSkins {
    * Trả null nếu asset chưa nạp hoặc `?models=legacy` (bên gọi dùng hình dự phòng).
    */
   createSoul(look: PlayerLook, kind: SoulKind): CharacterView | null {
-    if (this.v3 && !this.legacy && !this.old(look)) return this.v3.createSoul(look.g, kind, look.skin, look.set, look.self);
     const id = modelOf(look.g);
     const skin = id ? PLAYER_SKINS[id] : undefined;
     if (!id || !skin || this.legacy) return null;
     this.load(id);
     const t = this.templates.get(id);
     if (!t || typeof t === 'string') return null;
-    return this.build(id, skin, t, this.soulMaterial(id, t, kind), undefined, undefined, true);
+    return this.build(skin, t, this.soulMaterial(id, t, kind), undefined, true);
   }
 
   private soulMaterial(id: string, t: Template, kind: SoulKind): THREE.MeshStandardNodeMaterial {
@@ -305,42 +260,10 @@ export class PlayerSkins {
     return { mesh, info: tpl.info, old: t.oldSword, tint: SWORD_GLOW_TINT[id] };
   }
 
-  /** Phụ kiện đồ bộ hiển thị theo `acc` (lỗi dựng thì bỏ qua, nhân vật vẫn đẹp bằng áo nhuộm). */
-  private accessories(id: string, t: Template, scene: THREE.Object3D, acc: string | undefined): AttachedRibbons | null {
-    if (!acc) return null;
-    try {
-      if (t.fit === undefined)
-        t.fit = fitBody(
-          t.handle.scene,
-          t.clips.find((c) => c.name === 'idle'),
-          t.height,
-        );
-      const fit = t.fit;
-      if (!fit) return null;
-      const key = `${id}|${acc}`;
-      let built = this.accBuilt.get(key);
-      if (built === undefined) {
-        built = buildAccessories(fit, parseAccessoryCode(SETS, acc));
-        this.accBuilt.set(key, built);
-      }
-      if (!built || (!built.parts.length && !built.ribbons.length)) return null;
-      this.accMats ??= {
-        cloth: createWorldMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }),
-        hard: createWorldMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.6, side: THREE.DoubleSide }),
-      };
-      return attachAccessories(scene, fit, built, this.accMats).ribbons;
-    } catch (err) {
-      modelsLog.warn('không dựng được phụ kiện đồ bộ', err);
-      return null;
-    }
-  }
-
   private build(
-    id: string,
     skin: PlayerSkin,
     t: Template,
     mat: THREE.MeshStandardNodeMaterial,
-    acc?: string,
     want?: string,
     shadow = false,
   ): SkinnedPlayer {
@@ -350,8 +273,6 @@ export class PlayerSkins {
       if (m.isMesh) m.material = mat;
     });
     const blade = this.bladeFor(t, want, shadow ? mat : undefined);
-    // Phụ kiện thêm sau khi đã gán material thân (mesh phụ kiện có material riêng).
-    const ribbons = this.accessories(id, t, scene, acc);
     return new SkinnedPlayer(
       {
         scene,
@@ -369,14 +290,12 @@ export class PlayerSkins {
       },
       skin.runSteps,
       t.sword,
-      ribbons,
       blade,
     );
   }
 
   dispose(): void {
     this.disposed = true;
-    this.v3?.dispose();
     for (const t of this.templates.values()) {
       if (typeof t === 'string') continue;
       t.handle.release();
@@ -388,11 +307,6 @@ export class PlayerSkins {
     this.swordLoads.clear();
     for (const m of this.mats.values()) m.dispose();
     this.mats.clear();
-    for (const b of this.accBuilt.values()) disposeAccessories(b);
-    this.accBuilt.clear();
-    this.accMats?.cloth.dispose();
-    this.accMats?.hard.dispose();
-    this.accMats = null;
   }
 
   private load(id: string): void {
@@ -570,8 +484,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private tintHex = '';
   /** Màu hào quang riêng của kiếm đang cầm (thắng màu theo bộ); '' = dùng màu bộ/mặc định. */
   private swordTint = '';
-  /** Xương để đặt dải lụa phụ kiện (theo tên chuẩn hóa). */
-  private fitBones = new Map<FitBone, THREE.Object3D>();
   /** Động tác rút/tra đang phát: đổi chỗ kiếm khi tới `at` (giây trong clip) hoặc khi động tác bị thay/hủy. */
   private swap: { id: string; at: number; drawn: boolean } | null = null;
 
@@ -579,19 +491,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     o: SkinnedOpts,
     private runSteps: number,
     sword: SwordSocketDef | null = null,
-    private ribbons: AttachedRibbons | null = null,
     blade: BladeMount | null = null,
   ) {
     super(o);
-    if (ribbons) {
-      for (const m of ribbons.objects) this.inner.add(m);
-      const rig = this.rig;
-      rig.traverse((b) => {
-        const k = boneKey(b.name) as FitBone;
-        if ((b as THREE.Bone).isBone && (FIT_BONES as readonly string[]).includes(k)) this.fitBones.set(k, b);
-      });
-      ribbons.setNear(this.lod === 0);
-    }
     // Tỉ lệ đọc từ trên (C2): chỉ thân người chơi; `?hero=0` tắt để so ảnh.
     if (FLAGS.hero) this.proportions = proportionBones(this.rig, boneKey);
     const fly = buildFlySword();
@@ -689,7 +591,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
 
   /** LOD xa: bỏ hào quang phi kiếm (một draw call trong suốt), giữ thân kiếm. */
   protected override onLod(level: number): void {
-    this.ribbons?.setNear(level === 0);
     const aura = this.flySword?.children[1];
     if (aura) aura.visible = level < 2;
     this.glow?.setStage(level >= 2 ? 0 : this.glowTarget());
@@ -788,8 +689,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
       this.bladeHolder.matrixWorldNeedsUpdate = true;
     }
     if (this.glow?.active && this.sword) this.glow.update(dt, this.sword.boneWorld);
-    if (this.ribbons && this.lod === 0 && this.inner.visible)
-      this.ribbons.update(dt, a.speed, (b) => this.fitBones.get(b)?.matrixWorld ?? null);
     this.grounded = !a.flying && !a.airborne;
     this.flySword.visible = a.flying && !a.sky && !a.dead;
     // Bước chân theo pha clip chạy: mỗi `1 / runSteps` vòng là một lần chân chạm đất.

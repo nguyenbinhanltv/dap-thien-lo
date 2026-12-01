@@ -6,7 +6,7 @@ import type { BossMove } from './skinned';
 import type { ClipMap } from './states';
 import type { BossMoveKind } from './view';
 
-/** Thư viện clip dùng chung với nhân vật v3 (mannequin.ts `V3_LIB`). */
+/** Thư viện clip dùng chung với quái hình người (`anim_ual_native`). */
 export const MQ_LIB = 'anim_ual_native';
 
 /** Bảng clip nền của quái hình người: UAL 'Idle_Loop', 'Jog_Fwd_Loop'... Quái đổi từng trạng thái ở bảng dưới. */

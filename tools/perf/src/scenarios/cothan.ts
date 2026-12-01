@@ -23,7 +23,7 @@ export default {
         viewport: [1280, 720],
         quality: 'high',
         look: { g },
-        query: { chr: 'v3' },
+        query: {},
         warnings: /models|chr_v3|clip/,
       });
       await gm(page, 'level 32', 1500);

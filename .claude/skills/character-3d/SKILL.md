@@ -5,7 +5,7 @@ description: "Character pipeline for Đạp Thiên Lộ - v4 Tripo male/female (
 
 # 3D characters: from image to game
 
-**Which pipeline?** Since 2026-11-29 the default player is **v4 Tripo** (male/female, 78 bones, `?chr=v4`; `?chr=v3` falls back to the old sets). For v4 (generating a new clip, per-gender clip libraries, sword on back/hand, `chr-v4`/`chr-v4-stretch` scripts, the `chrv4` shots scenario) read `docs/handbook/chr-v4.md` first. This skill documents the **v3 outfit-set workflow** (still the way to build a dressed set on the Mannequin rig) and the animation standard (sections 12) that applies to both. Idle-stage heroes, companions (Linh Bạn) and monsters use the same Tripo → Blender → game chain; the Thủy Mặc ink look is a render layer on top (`render/style/thuymac/actor*.ts`), not a model change.
+**Which pipeline?** The only player model is **v4 Tripo** (male/female, 78 bones). The v3 client path (`?chr=v3`, `mannequin.ts`, `setAccessories.ts`) was **removed in D6 (2026-12-01)**; the v3 sections below are historical (`tools/blender/chr_v3.py` is still used to build monsters). For v4 (generating a new clip, per-gender clip libraries, sword on back/hand, `chr-v4`/`chr-v4-stretch` scripts, the `chrv4` shots scenario) read `docs/handbook/chr-v4.md` first. This skill documents the **v3 outfit-set workflow** (still the way to build a dressed set on the Mannequin rig) and the animation standard (sections 12) that applies to both. Idle-stage heroes, companions (Linh Bạn) and monsters use the same Tripo → Blender → game chain; the Thủy Mặc ink look is a render layer on top (`render/style/thuymac/actor*.ts`), not a model change.
 
 The v3 workflow ran end to end for the female `Tinh Khuyết Kiếm Bào` set (NV3-B, way 1 = rig + weights, way 2 = mesh split, 2026-11-20). **The achieved level is a baseline, not the goal**: the user rated it "better but not wow"; next steps in section 10. Applied in wave 1 (Kiếm tu, 5 models) and wave 2 (Hộ pháp, 6 models, section 11); further waves need the user to approve images per wave.
 
@@ -42,7 +42,7 @@ Details per stage (commands, parameters, measurements): `.claude/skills/characte
 - Budget: 115 bones (C4) + 12 = **127**; 4 strips × 3 segments = 139 exceeds the 128 cap (validate errors).
 
 ## 6. Robe clips: script `anim_robe.py` → asset `anim_robe`
-- Keep UAL **clip and bone names**; the client uses it only for assets that keep the original mesh (`KEEP_ORIGINAL_ASSETS` in `apps/client/src/game/character/mannequin.ts`; `?norobeanim` to compare).
+- Keep UAL **clip and bone names**; the client uses it only for assets that keep the original mesh (`KEEP_ORIGINAL_ASSETS` in `mannequin (đã gỡ ở D6)`; `?norobeanim` to compare).
 - **Keep the clip's mean pose, shrink only the amplitude around it**: `q' = slerp(1, q̄, base) · slerp(1, q̄⁻¹·q, amp)`, arms `base` = 1.0. **Never** slerp toward the identity quaternion (= T-pose): the original UAL Idle lowers arms ~23°, bind A is 26°; pulling toward T spreads arms 36° (Jog 75°) and the veil flares like wings.
 - Factors: arms `amp` 0.5–0.65, legs 0.55–0.8, torso 0.5–0.85 (Roll smallest). 15 clips: Idle, Spell_Simple_Idle, Sitting_Idle, Sword_Idle, Walk, Jog_Fwd, Sprint, Jump_Loop, Sword_Attack, Sword_Regular_A/B/C, Roll, Hit_Chest, Hit_Knockback. Backward/strafe jog (K-3) live in another library and have no robe version yet.
 

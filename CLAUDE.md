@@ -77,7 +77,7 @@ CLAUDE.md giữ phần lõi. Chi tiết từng hệ thống và lệnh nằm ở
 | `dien-vo-truong.md` | công cụ phòng tập Diễn Võ Trường (bảng F3 12 nhóm con, nhật ký điều khiển, V3 nạp lại tức thì/chỉnh phòng, xưởng âm thanh/animation, `pnpm shots labui2`, cửa sổ Lệnh GM) |
 | `dien-vo-can-bang.md` | bàn cân bằng và sân boss của Diễn Võ Trường (V2e): `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase`, `/gm hp`, `/gm cast`, `/gm preset`, kênh `C.GM`/`S.GM`, `fight:check`, `leash:check`, việc cân bằng còn mở |
 | `painted.md` | tầng nền vẽ tay Họa Cảnh (`?style=painted`, nay là thành phần nền `FLAGS.painted` của Dạ Họa; kế hoạch đưa Họa Cảnh thuần thành mặc định đã dừng ngày 2026-11-27): ranh giới giấy phép, nguyên tắc, P1–P9 |
-| `chr-v4.md` | nhân vật v4 Tripo (nam/nữ 78 xương, `?chr=v4`): quy trình sinh clip mới → vào game (`chr-v4`, `chr-v4-stretch`, kịch bản `chrv4`), thư viện clip riêng từng giới, đòn thường kiếm tu bằng clip Tripo, kiếm lưng/tay, phần chưa làm |
+| `chr-v4.md` | nhân vật v4 Tripo (nam/nữ 78 xương, đường duy nhất từ D6 01/12): quy trình sinh clip mới → vào game (`chr-v4`, `chr-v4-stretch`, kịch bản `chrv4`), thư viện clip riêng từng giới, đòn thường kiếm tu bằng clip Tripo, kiếm lưng/tay, phần chưa làm |
 | `sandbox-v2.md` | **Sandbox v2 (Thủy Mặc Thí Luyện Đài)**: kế hoạch đã duyệt 29/11, `?room=v2` nay là mặc định (`?room=v1` lùi), bảng Lab v2 luôn bật, cờ `loco`/`skills` đã gỡ, quyết định Q1–Q14, layout, lộ trình M0–M7; **trọng tâm dự án: xây và cải thiện Sandbox liên tục** |
 | `hand-painted-standard.md` | quy chuẩn asset vẽ tay dùng chung môi trường + sprite VFX: nguồn gốc ảnh AI (chỉ qua lò rèn, có meta), kích thước, palette Thủy Mặc ΔE, cấm đỏ/cam, xám đơn sắc, lề atlas, `pnpm sbx:check` |
 | `skill-design.md` | khung thiết kế bộ chiêu mở rộng (chín khe, ≈ 222 chiêu, pilot Kiếm tu rồi 4 sóng, quy trình cơ chế/VFX/SFX) |
@@ -131,7 +131,7 @@ Skill trong `.claude/skills/`, subagent trong `.claude/agents/`. Dùng skill tư
 - `tsl-shaders-vfx`: shader TSL, VFX chiêu theo timeline JSON (phong cách, ngân sách, cách thêm hiệu ứng, checklist kiểm), vết mực, mây, độ kiếp, grading
 - `procedural-assets`: sinh địa hình, cây, đá, kiến trúc bằng code hoặc bpy
 - `blender-pipeline`: script Blender headless, xuất GLB, tối ưu, kiểm tra asset
-- `character-3d`: làm một bộ nhân vật v3 từ ảnh A-pose/multiview + Tripo đến game (giữ lưới gốc, rig bind A-pose, tách lưới voan/vạt/chân, clip áo bào, đo rigstretch, bảng lỗi, hướng tới mức wow)
+- `character-3d`: nhân vật v4 Tripo; quy trình bộ v3 (mã client v3 đã gỡ ở D6; `chr_v3.py` còn dựng quái) (giữ lưới gốc, rig bind A-pose, tách lưới voan/vạt/chân, clip áo bào, đo rigstretch, bảng lỗi, hướng tới mức wow)
 - `colyseus-server`: rooms, schema, xác thực input, AOI, lưu DB
 - `game-content`: thêm quái, skill, vật phẩm, nhiệm vụ, cảnh giới, cân bằng
 - `perf-budget`: đo và giữ ngân sách hiệu năng

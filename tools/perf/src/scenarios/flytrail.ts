@@ -17,7 +17,7 @@ export default {
       viewport: [1920, 1080],
       seenIntro: true,
       look: { g: 'm' },
-      query: { realm: 'nk12', god: 1, chr: 'v3', quiet: 1, ...(mood ? { mood } : {}) },
+      query: { realm: 'nk12', god: 1, quiet: 1, ...(mood ? { mood } : {}) },
       hide: 'hud',
     });
     await page.waitForFunction(() => !!window.__game, undefined, { timeout: 120_000 });

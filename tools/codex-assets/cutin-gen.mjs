@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Thân Pháp T7: tranh cut-in chiêu cuối theo từng bộ nhân vật, do Codex vẽ (codex exec + công cụ ảnh tích hợp, không Tripo, không API key).
+// Thân Pháp T7: tranh cut-in chiêu cuối theo từng bộ/hướng tu, do Codex vẽ (codex exec + công cụ ảnh tích hợp, không Tripo, không API key).
 // Dùng: node tools/codex-assets/cutin-gen.mjs [<bộ>_<m|f> …] [--force] [--timeout <phút, mặc định 8>] (chạy TỪNG tranh một: mỗi lúc một việc Codex)
 // Ra: <DTL_ASSET_SOURCE>/2d/cutin/<id>.png (+ .prompt.txt, .log). Ảnh nguồn nằm NGOÀI repo; bản đưa vào game là WebP nhỏ ở apps/client/public/assets/cutin/
 // (xem `--pack`: node tools/codex-assets/cutin-gen.mjs --pack). Quá giờ thì giết cả cây tiến trình con (taskkill /T trên Windows), không để codex treo.
@@ -14,7 +14,6 @@ const root = path.resolve(here, '../..');
 const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' });
 const source = process.env.DTL_ASSET_SOURCE ?? path.resolve(path.dirname(git.stdout.trim()), '../dtl-asset-source');
 const outDir = path.join(source, '2d/cutin');
-const refDir = path.join(source, '2d/hoa-truc/thien_giai');
 const args = process.argv.slice(2);
 const flag = (name, def) => {
   const i = args.indexOf(name);
@@ -29,20 +28,17 @@ const pack = args.includes('--pack');
 const packUlt = args.includes('--pack-ult');
 const ids = args.filter((a) => !a.startsWith('--'));
 
-// Mỗi bộ trang phục v3 (khóa của `v3SetKeyOf`) có hai tranh `<bộ>_<m|f>`. Tham chiếu: ảnh multiview Thiên Giải (`2d/hoa-truc/thien_giai/<tiền tố>_<nam|nu>_front.png`)
-// hoặc, nếu bộ chưa có, ảnh nhân vật thật chụp trong game (`2d/cutin/ref/<bộ>_<m|f>.png`, `pnpm shots animlab --stills ref`).
-const THIEN_GIAI = {
-  tinh_khuyet: 'tinh_khuyet',
-  co_thanh: 'co_thanh',
-  dia_long: 'dia_giap',
-  van_kinh: 'van_kinh',
-  luu_ly: 'luu_ly',
-  phuc_mach: 'phuc_mach',
-  than_tang: 'than_tang',
-  kinh_quang: 'kinh_quang',
-  liet_mach: 'liet_mach',
-};
+// Tranh cut-in theo khóa `<khóa>_<m|f>` (khóa bộ trang bị của `cutinSetKeyOf` ở animFx.ts, hoặc id hướng tu cho tranh mới). Ảnh tham chiếu là ảnh nhân vật
+// chụp trong game (`<DTL_ASSET_SOURCE>/2d/cutin/ref/<khóa>_<m|f>.png`, `pnpm shots animlab --stills ref`). Khóa mặc định `GAME_REF`; muốn vẽ tranh mới
+// (vd. 9 hướng tu) chỉ cần thả ảnh tham chiếu `<khóa>_<m|f>.png` vào thư mục `ref/`: script tự nhận.
 const GAME_REF = ['de_tu', 'lac_kiem', 'huyen_giap', 'dan_tam'];
+const refKeys = new Set(GAME_REF);
+const refPath = path.join(outDir, 'ref');
+if (fs.existsSync(refPath))
+  for (const f of fs.readdirSync(refPath)) {
+    const m = /^(.+)_[mf]\.png$/.exec(f);
+    if (m) refKeys.add(m[1]);
+  }
 const SETS = {};
 for (const g of ['m', 'f']) {
   // Giới tính phải đọc ra ngay (tranh nữ từng ra trung tính/nam): nêu rõ đặc điểm.
@@ -50,9 +46,7 @@ for (const g of ['m', 'f']) {
     g === 'm'
       ? 'young MALE cultivator (unmistakably masculine: strong jawline, broad shoulders, masculine face and hands)'
       : 'young FEMALE cultivator (unmistakably feminine and must read as a woman at a glance: soft oval face, delicate jaw, long lashes, soft lips, slender neck and shoulders, graceful slim hands, elegant hair with hair ornaments)';
-  for (const [k, pre] of Object.entries(THIEN_GIAI))
-    SETS[`${k}_${g}`] = { ref: path.join(refDir, `${pre}_${g === 'm' ? 'nam' : 'nu'}_front.png`), who, game: false };
-  for (const k of GAME_REF) SETS[`${k}_${g}`] = { ref: path.join(outDir, 'ref', `${k}_${g}.png`), who, game: true };
+  for (const k of refKeys) SETS[`${k}_${g}`] = { ref: path.join(refPath, `${k}_${g}.png`), who, game: true };
 }
 
 const prompt = (who, game) =>

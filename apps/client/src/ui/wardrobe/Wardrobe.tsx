@@ -7,7 +7,6 @@ import { APPEARANCE, ITEM, itemName, t } from '@dtl/content';
 import { Game, reqId } from '../../game/engine';
 import { v4HasSetModel } from '../../game/character/tripoV4';
 import { assets } from '../../game/core/assets';
-import { FLAGS } from '../../base/flags';
 import { ContentIcon } from '../ContentIcon';
 import { useUI } from '../store';
 import { Button, Divider, PanelWindow, Slot, Tabs, Tooltip } from '../u2/win';
@@ -73,7 +72,7 @@ export function Wardrobe() {
       <div className="wd" data-testid="wardrobe">
         <Preview draft={draft} />
         <div className="wd-main">
-          {FLAGS.chr !== 'v3' && !v4HasSetModel(Game.current?.ents.localLookNow().set, (id) => assets.has(id)) && (
+          {!v4HasSetModel(Game.current?.ents.localLookNow().set, (id) => assets.has(id)) && (
             <div className="wd-note" role="status" data-testid="wardrobe-v4-note">
               {t('ui.wardrobe.v4_pending')}
             </div>

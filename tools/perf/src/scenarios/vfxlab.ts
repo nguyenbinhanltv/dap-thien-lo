@@ -95,7 +95,7 @@ async function run(r: Run, skills: string[], sizes: string[], at: number[]): Pro
     seenIntro: true,
     look: { g: 'm' },
     extra: opt('--query', ''),
-    query: { realm: 'nk12', god: 1, chr: 'v3', vfxlab: 1, quiet: 1, mood: opt('--mood', '') || undefined },
+    query: { realm: 'nk12', god: 1, vfxlab: 1, quiet: 1, mood: opt('--mood', '') || undefined },
     // `--clean`: đo phủ CHỈ của hình chiêu: tắt chớp/vignette/khung impact (`dtl.fxStatic`), rung/zoom/chậm camera (`dtl.camShakePct`=0) và khựng hình để pixelCover không dính hiệu ứng màn hình.
     ...(process.argv.includes('--clean') ? { store: { 'dtl.fxStatic': '1', 'dtl.camShakePct': '0', 'dtl.hitStop': '0' } } : {}),
     ...(opt('--clip', '') ? { video: path.join(r.out, 'clip') } : {}),
