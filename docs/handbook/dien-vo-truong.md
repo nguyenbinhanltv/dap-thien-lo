@@ -12,7 +12,7 @@
 
 ## 1. Bảng F3 & 12 nhóm con của tab Diễn Võ
 
-- Điểm gắn duy nhất: apps/client/src/ui/lab/v2/LabV2.tsx (đã gỡ W4) (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2, 01/12; mô tả bên dưới là lịch sử) (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở `apps/client/src/game/engine/lab.ts` (`__game.labx`).
+- Điểm gắn duy nhất: apps/client/src/ui/lab/v2/LabV2.tsx (đã gỡ W4) (bảng F3 cũ `DebugPanel.tsx` đã gỡ ở D2, 01/12; mô tả bên dưới là lịch sử) (rộng 460 px, mặc định gọn để mọi nhóm nằm trọn khung 720p; `localStorage` `dtl.debugCompact`). Hàm ngoài lớp `Game` đặt ở engine/lab.ts (đã gỡ W4c) (`__game.labx`).
 - Mọi nút lệnh GM trong bảng F3 và cửa sổ Lệnh GM gửi qua kênh có cấu trúc `C.GM`/`S.GM` (`apps/client/src/game/debug/gmRpc.ts`, giãn 45 ms, không bị giới hạn chat 800 ms).
 - **12 nhóm con (cộng nhóm Lệnh GM):**
   1. **Cảnh và nhân vật:** dựng cảnh mẫu (`scenes.json`), máy quay cận (`labCamSet`), vào/ra phòng.
@@ -21,7 +21,7 @@
   4. **Nền và màu:** 4 nền sàn (`dark|light|grass|snow`), ghi đè bảng màu `FX_PALETTE` (`labPalette`), nút thử máy yếu (preset Cao/Vừa/Thấp, đổi `webgpu`/`webgl2`).
   5. **Phong cách (`StyleLab`):** 11 tham số nhìn (`LAB_STYLE`: phơi sáng, tương phản, bão hòa, bloom, vignette, AO, grain, viền mực `INK_TUNE.width`, `toonDepth`, `nightGain`, `mistGain`) + 2 ô nhớ A/B.
   6. **Giao diện:** máy bắn số sát thương (`labNumbers`), gọi khoảnh khắc (`labMoment`: thông báo, nhật ký, thẻ chương/đột phá/chiêu cuối, lời boss, đồ rơi, tổng kết, lời mời), dồn HUD nặng nhất (`labHudLoad`).
-  7. **Nhịp và HUD (`FeelLab`):** giả lập máu/linh lực HUD (`labVitalsSet`), Nhật ký điều khiển (`LabTrace` ở `apps/client/src/game/debug/labTrace.ts`), tốc độ CSS (`labUiRate`), 4 token thời lượng `--u-dur-*`.
+  7. **Nhịp và HUD (`FeelLab`):** giả lập máu/linh lực HUD (`labVitalsSet`), Nhật ký điều khiển (`LabTrace` ở debug/labTrace.ts (đã gỡ W4c)), tốc độ CSS (`labUiRate`), 4 token thời lượng `--u-dur-*`.
   8. **Âm thanh (`SoundLab` + `CastControls`):** phát SFX, đầu dò `sfxProbe`/`sfxStats`, đồng hồ từng bus `busMeter`/`labBusMix`, ép trạng thái nhạc `MusicController.labForce`, đo lệch tiếng so với khung trúng theo chiêu (`sfxCast.ts`).
   9. **Động tác (`PoseLab` + `ClipControls`):** diễn 130 pose + dừng ở 4 mốc, ép/scrub 68 clip của v3/quái/boss (`animWorkshop.ts`), đo trượt chân (`footSlide.ts`) và bước nhảy chuyển clip (`blendLog.ts`).
   10. **Cân bằng (`BalanceLab`):** giao diện cho `/gm dps`, `/gm dummy`, `/gm boss`, `/gm phase` (theo số pha thật), `/gm hp`, `/gm cast` (theo loại chiêu thật).
