@@ -69,6 +69,34 @@ export function foesOf<T extends { idx: number; side: 'A' | 'B'; alive: boolean;
   return ents.filter((e) => e.alive && e.visible && e.idx !== meIdx && e.side !== side);
 }
 
+/**
+ * Trạng thái HIỂN THỊ của một thực thể khi còn cue trễ (hit/death của chiêu Kiếm tu hoãn tới lúc kiếm chạm): `ReplayPlayer.apply` đã trừ máu/giết ở giờ mô phỏng,
+ * nên dựng hình cộng lại máu của các hit chưa xả, coi còn sống khi còn `death` chưa xả (hoặc đang giữ xác `holdDead`), và giữ `visible` để xác không bị gỡ trước khi
+ * số sát thương hiện. Không đụng StageEnt (mô phỏng vẫn đúng).
+ */
+export function displayState(
+  e: Pick<StageEnt, 'idx' | 'hp' | 'mhp' | 'alive' | 'visible'>,
+  pending: readonly { cue: Cue }[],
+  holdDead = false,
+): { hp: number; alive: boolean; visible: boolean } {
+  let hp = e.hp;
+  let death = holdDead;
+  for (const p of pending) {
+    const c = p.cue;
+    if (c.k === 'hit' && c.dst === e.idx) hp += c.v;
+    else if (c.k === 'death' && c.idx === e.idx) death = true;
+  }
+  return { hp: Math.min(e.mhp, hp), alive: e.alive || (death && !holdDead), visible: e.visible || death };
+}
+
+/**
+ * Khoảng nghỉ trước trận/lượt kế: không đếm khi còn việc hiển thị trễ (cue hit/death hoãn của chiêu Kiếm tu hoặc xác đang giữ), để đòn kết liễu bằng Vạn Kiếm
+ * kịp hiện số và cú ngã trước khi `start()` thay trận (mô phỏng đã `ended` ở `hitAt`, sớm hơn va chạm 1,65 s).
+ */
+export function gapElapsed(gap: number, dt: number, busy: boolean): number {
+  return busy ? 0 : gap + dt;
+}
+
 export const CORPSE_SEC = 1.3;
 /** Tốc độ quái chạy vào sân (m / giây phát lại): đều, khớp clip chạy (không còn nội suy ease). */
 export const ENTER_SPEED = 7.5;

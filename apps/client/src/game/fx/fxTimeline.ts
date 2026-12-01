@@ -187,6 +187,8 @@ interface Cast {
   amul: number;
   delay?: number;
   variant?: string;
+  /** Sid dùng cho âm thanh (xem `FxAtOpts.soundSid`). */
+  soundSid?: string;
 }
 
 /** Tùy chọn phát một timeline tại điểm bất kỳ (FX của quái, V5). */
@@ -202,6 +204,8 @@ interface FxAtOpts {
   variant?: string;
   /** Mốc trúng (giây từ lúc phát), mặc định 0. */
   hitAt?: number;
+  /** Người ra chiêu thật cho âm thanh: `startAt` đăng ký cast dưới khóa giả `~mon<N>` nên `soundRate/sound` phải dùng sid thật, không thì im lặng. */
+  soundSid?: string;
   /** Hiệu ứng của chính người xem (ải Ngũ Suy của mình, TN-4): không hạ bậc chất lượng, có rung/chớp theo cài đặt. Mặc định false (FX quái). */
   mine?: boolean;
 }
@@ -420,6 +424,7 @@ export class FxRunner {
       amul: 1,
       delay: o.delay,
       variant: o.variant,
+      soundSid: o.soundSid,
       emitted: 0,
     };
     this.casts.set(sid, cast);
@@ -525,19 +530,18 @@ export class FxRunner {
     }
     const tgt = this.tgtOf(c);
     switch (ev.type) {
-      case 'swarm': {
-        // Bầy Vạn Kiếm (?vkqt): vùng chiêu theo S.FX/`radius` của chiêu (mặc định 10 m); chiêu của người khác hoặc bậc Thấp dùng nửa số kiếm.
+      case 'kiem': {
+        // Bộ VFX Kiếm tu (?kiemfx, mặc định): vùng chiêu theo S.FX / mục tiêu; tâm cụm quái do sân khấu idle truyền qua S.FX.
         const ar = this.areaOf(c);
         const yaw = this.aim(c, tgt);
-        this.v.swarm({
-          variant: ev.variant,
+        this.v.kiem(ev.skill, {
           actor: c.actor,
-          cx: ar?.x ?? tgt?.x ?? c.actor.x + Math.sin(yaw) * 8,
-          cz: ar?.z ?? tgt?.z ?? c.actor.z + Math.cos(yaw) * 8,
-          r: ar?.r ?? c.def.radius ?? 10,
-          seed: Math.floor(c.seed * 1000) + 7,
+          tx: ar?.x ?? tgt?.x ?? c.actor.x + Math.sin(yaw) * 8,
+          ty: tgt?.y ?? c.actor.y,
+          tz: ar?.z ?? tgt?.z ?? c.actor.z + Math.cos(yaw) * 8,
           cam: this.env.camera().position,
-          n: c.mine && c.tier > 0 ? (ev.n ?? 200) : Math.min(100, ev.n ?? 200),
+          seed: Math.floor(c.seed * 1000) + 11,
+          mine: c.mine,
         });
         break;
       }
@@ -591,7 +595,7 @@ export class FxRunner {
         if (c.mine && !this.env.staticOn()) this.env.vignette(ev.amount, ev.tone ?? 'dark', ev.ms);
         break;
       case 'soundAt':
-        this.env.soundRate(ev.id, ev.gain ?? 1, c.sid, (ev.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (ev.jitter ?? 0)));
+        this.env.soundRate(ev.id, ev.gain ?? 1, c.soundSid ?? c.sid, (ev.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (ev.jitter ?? 0)));
         break;
       case 'flash':
         if (c.mine && !this.env.staticOn()) this.env.flash(Math.min(0.3, ev.amount));
@@ -600,7 +604,7 @@ export class FxRunner {
         if (c.mine && this.env.impactOn() && !this.env.staticOn()) this.env.impact(ev.frames, ev.tint ?? 'ink');
         break;
       case 'sound':
-        this.env.sound(ev.id, ev.gain ?? 1, c.sid);
+        this.env.sound(ev.id, ev.gain ?? 1, c.soundSid ?? c.sid);
         break;
     }
   }

@@ -1,0 +1,11 @@
+{
+  "skill": "fx_basic_kiem_tu__kiem",
+  "events": [
+    {
+      "type": "kiem",
+      "skill": "basic",
+      "dur": 0.5,
+      "t": -0.11
+    }
+  ]
+}

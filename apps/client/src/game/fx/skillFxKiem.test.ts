@@ -5,12 +5,12 @@ import { SkillFx } from './skillFx';
 import type { FxRunnerEnv } from './fxTimeline';
 import type { Vfx } from './vfx';
 
-/** Review #1231: timeline `__vkqt_*` dài tới ~2,6 s phải sống sót sau `end` của pose (1 s) và sau windup kế tiếp của cùng người. */
-describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
-  const calls: { id: string; at: number }[] = [];
+/** Review #1231: timeline `__kiem` (chiêu cuối) dài tới ~2,6 s phải sống sót sau `end` của pose (1 s) và sau windup kế tiếp của cùng người. */
+describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
+  const calls: { id: string; at: number; sid: string }[] = [];
   let now = 0;
   const swarms: unknown[] = [];
-  const vfx = { swarm: (o: unknown) => swarms.push(o) } as unknown as Vfx;
+  const vfx = { kiem: (skill: string) => swarms.push(skill) } as unknown as Vfx;
   const actor = { x: 0, y: 0, z: 0, yaw: 0, fl: 0, lv: 30, speed: 0, model: {} };
   const env = {
     player: () => actor,
@@ -31,8 +31,8 @@ describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
       camFov: () => {},
       slowmo: () => {},
       vignette: () => {},
-      soundRate: (id: string) => calls.push({ id, at: now }),
-      sound: (id: string) => calls.push({ id, at: now }),
+      soundRate: (id: string, _g: number, sid: string) => calls.push({ id, at: now, sid }),
+      sound: (id: string, _g: number, sid: string) => calls.push({ id, at: now, sid }),
       areaOf: () => null,
       originOf: () => null,
       variantOf: () => undefined,
@@ -43,10 +43,10 @@ describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
     for (; now < until; now += 1 / 60) fx.runner.update(1 / 60);
   };
 
-  for (const variant of ['gemini', 'ink'] as const) {
-    it(`${variant}: sự kiện 2,55 s vẫn phát dù có end ở 1 s và windup mới`, () => {
-      (FLAGS as { vkqt: string | null }).vkqt = variant;
-      expect(FX_TIMELINE.get(`skl_van_kiem_quy_tong__vkqt_${variant}`)).toBeDefined();
+  {
+    it('sự kiện 2,15 s vẫn phát dù có end ở 1 s và windup mới', () => {
+      (FLAGS as unknown as { kiemfx: boolean }).kiemfx = true;
+      expect(FX_TIMELINE.get('skl_van_kiem_quy_tong__kiem')).toBeDefined();
       calls.length = 0;
       swarms.length = 0;
       now = 0;
@@ -57,8 +57,11 @@ describe('SkillFx: timeline vkqt tách khỏi vòng đời đòn', () => {
       fx.runner.drop('me'); // đòn thường kế tiếp của cùng người: `FxRunner.start` gọi `drop(sid)` trước khi nhận đòn mới
       run(fx, 3);
       expect(swarms.length).toBeGreaterThanOrEqual(1);
-      expect(calls.some((c) => c.id === 'impact' && c.at > 2.4)).toBe(true);
-      (FLAGS as { vkqt: string | null }).vkqt = null;
-    });
+      expect(swarms[0]).toBe('van_kiem_quy_tong');
+      expect(calls.some((c) => c.id === 'impact' && c.at > 2.0)).toBe(true);
+      // âm thanh phải đi theo sid THẬT của người ra chiêu (khóa giả `~mon<N>` của startAt làm `soundRate` im lặng ở engine thật)
+      expect(calls.length).toBeGreaterThan(3);
+      expect(calls.every((c) => c.sid === 'me')).toBe(true);
+      });
   }
 });
