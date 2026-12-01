@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { castBody, KT_LUNGE, lungeBody, runBody, ultBody, ULT_BODY } from './ktBody';
+import { BODY_CLIPS, castBody, KT_LUNGE, lungeBody, runBody, spinBody, thumpBody, ultBody, ULT_BODY } from './ktBody';
 
 describe('ktBody', () => {
   it('ult: đứng yên trước pha xoay, trọn một vòng khi vào khung khựng, bật lùi tại nhát giáng rồi về', () => {
@@ -19,6 +19,21 @@ describe('ktBody', () => {
     expect(castBody(0).fwd).toBeCloseTo(0, 9);
     expect(castBody(0.46).fwd).toBeLessThan(-0.08);
     expect(Math.abs(castBody(1).fwd)).toBeLessThan(0.01);
+  });
+  it('xoay trọn vòng êm hai đầu; sét: nảy một nhịp rồi hạ', () => {
+    expect(spinBody(0, 0.3, 1.3).spin).toBe(0);
+    expect(spinBody(1.3, 0.3, 1.3).spin).toBeCloseTo(Math.PI * 2, 6);
+    expect(spinBody(5, 0.3, 1.3, 2).spin).toBeCloseTo(Math.PI * 4, 6);
+    expect(thumpBody(1.0, 1.3).lift).toBe(0);
+    expect(thumpBody(1.36, 1.3).lift).toBeGreaterThan(0.05);
+    expect(thumpBody(2.0, 1.3).lift).toBeCloseTo(0, 6);
+  });
+  it('mọi clip có lớp thân đều hữu hạn trong [0, end]', () => {
+    for (const [name, c] of Object.entries(BODY_CLIPS))
+      for (let u = 0; u <= c.end; u += 0.05) {
+        const o = c.fn(u);
+        expect(Number.isFinite(o.spin + o.fwd + o.lift), `${name}@${u}`).toBe(true);
+      }
   });
   it('chạy: nghiêng tỉ lệ tốc độ, đứng yên không nghiêng', () => {
     expect(runBody(0, 0)).toEqual({ lean: 0, lift: 0 });
