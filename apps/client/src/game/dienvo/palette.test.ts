@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { norm, order, search, type PalEntry } from './palette';
 import { layersOf, setLayerOff, isLayerOff, setScreenOff, isScreenOff, clearLayers, timelineIdsOf } from './layers';
-import { FX_LAYER_OFF } from '../fx/fxTimeline';
+import { FX_LAYER_OFF, scheduleEvents } from '../fx/fxTimeline';
+import { FX_TIMELINE } from '@dtl/content';
+import { scopeLayers } from './layers';
 
 const mk = (key: string, label: string, hay = '', group = 'Chiêu'): PalEntry => ({ key, label, hay, group, run: () => {} });
 const E = [mk('a', 'Kiếm Khí Trảm', 'skl_kiem_khi_tram'), mk('b', 'Phi Kiếm Thuật', 'skl_phi_kiem'), mk('c', 'Sói Xám', 'mon_soi_xam', 'Quái'), mk('d', 'Đạp Thiên Tháp', '', 'Cảnh')];
@@ -41,5 +43,22 @@ describe('lớp VFX', () => {
     expect(isScreenOff()).toBe(true);
     clearLayers();
     expect(FX_LAYER_OFF.size).toBe(0);
+  });
+  it('phạm vi: chỉ timeline đang soi bị lọc lớp, timeline khác phát đủ (góp ý review #1293)', () => {
+    const [a, b] = [...FX_TIMELINE.values()].filter((t) => t.events.length >= 3);
+    const count = (tl: typeof a) => scheduleEvents(tl!.events, [0.3], 2, tl).length;
+    const nb = count(b);
+    const na = count(a);
+    scopeLayers([...FX_TIMELINE.entries()].find(([, v]) => v === a)![0]);
+    setLayerOff(0, true);
+    setLayerOff(1, true);
+    expect(count(a)).toBeLessThan(na);
+    expect(count(b)).toBe(nb);
+    clearLayers();
+    expect(count(a)).toBe(na);
+    // không có phạm vi (hành vi cũ): lọc mọi timeline
+    setLayerOff(0, true);
+    expect(count(b)).toBeLessThanOrEqual(nb);
+    clearLayers();
   });
 });

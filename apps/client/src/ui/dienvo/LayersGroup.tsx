@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
 import type { Scene } from '../../game/dienvo/scene';
-import { clearLayers, isLayerOff, isScreenOff, layersOf, setLayerOff, setScreenOff, timelineIdsOf } from '../../game/dienvo/layers';
+import { clearLayers, isLayerOff, isScreenOff, layersOf, scopeLayers, setLayerOff, setScreenOff, timelineIdsOf } from '../../game/dienvo/layers';
 
 /** Nhóm Lớp VFX: chọn timeline của chiêu đang thử, tắt từng lớp (sự kiện) hoặc mọi hiệu ứng lên màn hình; áp từ lần phát kế (bấm Phát lại). */
 export function LayersGroup({ scene, restart }: { scene: Scene; restart: () => void }) {
@@ -11,10 +11,13 @@ export function LayersGroup({ scene, restart }: { scene: Scene; restart: () => v
   const ids = skill ? timelineIdsOf(skill) : [];
   const [tl, setTl] = useState('');
   useEffect(() => scene.onChange(() => bump((n) => n + 1)), [scene]);
+  // rời nhóm (thu gọn bảng, đóng phòng tập) thì bật lại mọi lớp: lớp đã tắt không được kéo sang việc khác
+  useEffect(() => () => clearLayers(), []);
   useEffect(() => {
     setTl(ids[0] ?? '');
     clearLayers();
-  }, [skill]);
+    scopeLayers(ids[0] ?? null);
+  }, [skill, scene.s.arena]);
   const rows = tl ? layersOf(tl) : [];
   const toggle = (idx: number): void => {
     setLayerOff(idx, !isLayerOff(idx));
@@ -27,7 +30,7 @@ export function LayersGroup({ scene, restart }: { scene: Scene; restart: () => v
       {skill && ids.length === 0 && <p className="dv-hint">{t('dienvo.layers.none')}</p>}
       {ids.length > 0 && (
         <>
-          <select className="dv-wide" value={tl} onChange={(e) => { clearLayers(); setTl(e.target.value); }} data-testid="dienvo-layers-tl">
+          <select className="dv-wide" value={tl} onChange={(e) => { clearLayers(); scopeLayers(e.target.value); setTl(e.target.value); }} data-testid="dienvo-layers-tl">
             {ids.map((id) => (
               <option key={id} value={id}>
                 {id}

@@ -1,7 +1,7 @@
 // Bật/tắt từng lớp VFX của một timeline (DV-9): dùng sẵn `FX_LAYER_OFF` (chỉ số sự kiện trong `events`) và `FX_SCREEN_OFF` (mọi sự kiện lên màn hình/camera/thời gian)
 // của `fxTimeline.ts` mà `scheduleEvents` đã đọc. Tắt/bật có hiệu lực từ lần phát kế tiếp (bấm Phát lại ở nhóm Thời gian).
 import { FX_TIMELINE } from '@dtl/content';
-import { FX_LAYER_OFF, FX_SCREEN_OFF } from '../fx/fxTimeline';
+import { FX_LAYER_OFF, FX_SCREEN_OFF, setFxLayerScope } from '../fx/fxTimeline';
 
 export interface LayerRow {
   idx: number;
@@ -31,7 +31,13 @@ export function setLayerOff(idx: number, off: boolean): void {
 
 export const setScreenOff = (off: boolean): void => setLayerOff(FX_SCREEN_OFF, off);
 
-/** Bật lại mọi lớp. */
+/** Chỉ timeline `timelineId` bị lọc lớp (null = bỏ phạm vi). Gọi trước khi tắt lớp để đòn khác/quái/boss không mất lớp theo. */
+export function scopeLayers(timelineId: string | null): void {
+  setFxLayerScope(timelineId ? (FX_TIMELINE.get(timelineId) ?? null) : null);
+}
+
+/** Bật lại mọi lớp và bỏ phạm vi. */
 export function clearLayers(): void {
   FX_LAYER_OFF.clear();
+  setFxLayerScope(null);
 }

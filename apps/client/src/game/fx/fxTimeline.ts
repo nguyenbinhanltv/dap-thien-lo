@@ -255,6 +255,14 @@ export const FX_LAYER_OFF = new Set<number>();
  * hitstop, slowmo). Cổng duyệt VFX dùng để ảnh có VFX và ảnh ẩn VFX của cùng một khung không lệch nhau vì camera/chớp vẫn chạy theo giờ thật.
  */
 export const FX_SCREEN_OFF = -1;
+/**
+ * Phạm vi của `FX_LAYER_OFF`: khác null thì chỉ timeline này bị lọc lớp (chỉ số sự kiện chỉ có nghĩa trong MỘT timeline); null = lọc mọi timeline (hành vi cũ,
+ * cổng duyệt `--layersoff`). Phòng tập Diễn Võ Trường đặt phạm vi là timeline đang soi để đòn thường và quái/boss không mất lớp theo.
+ */
+export let FX_LAYER_SCOPE: FxTimeline | null = null;
+export function setFxLayerScope(tl: FxTimeline | null): void {
+  FX_LAYER_SCOPE = tl;
+}
 const SCREEN_EVENTS: ReadonlySet<string> = new Set(['camera', 'shake', 'flash', 'vignette', 'impact', 'hitstop', 'slowmo']);
 
 /** Mốc (giây từ bấm) của từng sự kiện trong một đòn: mỗi mốc trúng một bản cho sự kiện neo `hit`. */
@@ -262,12 +270,14 @@ export function scheduleEvents(
   events: readonly FxEvent[],
   hitAt: readonly number[],
   tier: 0 | 1 | 2,
+  owner?: FxTimeline,
 ): { at: number; ev: FxEvent; hit: number }[] {
   const out: { at: number; ev: FxEvent; hit: number }[] = [];
+  const filter = FX_LAYER_OFF.size > 0 && (FX_LAYER_SCOPE === null || owner === FX_LAYER_SCOPE);
   for (let idx = 0; idx < events.length; idx++) {
     const ev = events[idx]!;
     if ((ev.tier ?? 0) > tier) continue;
-    if (FX_LAYER_OFF.size && (FX_LAYER_OFF.has(idx) || (FX_LAYER_OFF.has(FX_SCREEN_OFF) && SCREEN_EVENTS.has(ev.type)))) continue;
+    if (filter && (FX_LAYER_OFF.has(idx) || (FX_LAYER_OFF.has(FX_SCREEN_OFF) && SCREEN_EVENTS.has(ev.type)))) continue;
     if (ev.from === 'start') out.push({ at: ev.t, ev, hit: 0 });
     else {
       const only = ev.hit === undefined ? null : Array.isArray(ev.hit) ? ev.hit : [ev.hit];
@@ -337,7 +347,7 @@ export class FxRunner {
     const tier = fxTierFor(this.env.quality(), mine);
     const pal = paletteOf(tl.palette ?? def.method ?? (mine ? method : undefined));
     const events = fxEventsFor(tl, e.combo, this.env.variantOf(sid, def.id));
-    const q = scheduleEvents(events, tm.hitAt, tier).map((s, idx) => ({ ...s, idx, done: false }));
+    const q = scheduleEvents(events, tm.hitAt, tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
     this.casts.set(sid, {
       sid,
       actor,
@@ -373,7 +383,7 @@ export class FxRunner {
     const events = fxEventsFor(tl, -1, this.env.variantOf(sid, def?.id ?? tl.skill));
     // Cảnh kích theo S.FX (đột phá...): nạp atlas sprite ngay lúc nhận tin, để nhịp tụ đầu timeline đủ thời gian cho ảnh về trước mốc vỡ.
     for (const e of events) if (e.type === 'mesh' && (e.shape === 'sprite' || e.shape === 'brush' || e.shape === 'brush_arc') && e.sprite) useSpriteGroup(spriteCell(e.sprite).group);
-    const q = scheduleEvents(events, [0], tier).map((s, idx) => ({ ...s, idx, done: false }));
+    const q = scheduleEvents(events, [0], tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
     const cast: Cast = {
       sid,
       actor,
@@ -405,7 +415,7 @@ export class FxRunner {
     // Timeline RIÊNG của một quái/chiêu (`mon_*__<quái>…`) được chọn bảng màu riêng (vd. lôi tím cho Thú Mộ Tướng); timeline chung theo hệ của quái.
     const pal = paletteOf(tl.palette && tl.skill.includes('__') ? tl.palette : o.palette);
     const events = fxEventsFor(tl, -1, o.variant);
-    const q = scheduleEvents(events, [o.hitAt ?? 0], tier).map((s, idx) => ({ ...s, idx, done: false }));
+    const q = scheduleEvents(events, [o.hitAt ?? 0], tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
     const cast: Cast = {
       sid,
       actor: o.actor,

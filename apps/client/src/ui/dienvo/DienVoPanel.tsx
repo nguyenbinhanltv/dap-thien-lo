@@ -7,6 +7,8 @@ import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { AnimGroup } from './AnimGroup';
 import { HudGroup } from './HudGroup';
+import { LayersGroup } from './LayersGroup';
+import { Palette } from './Palette';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -156,9 +158,11 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           <CameraGroup ctx={ctx} />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />
           <HudGroup hud={ctx.hud} />
+          <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />
         </div>
       )}
       <MeterStrip ctx={ctx} />
+      <Palette ctx={ctx} />
     </aside>
   );
 }

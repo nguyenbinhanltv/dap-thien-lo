@@ -1287,5 +1287,20 @@
   "dienvo.hud.cutin_compact": "Cut-in gọn",
   "dienvo.hud.cutin_title": "Chiêu thử",
   "dienvo.hud.finish": "Tới hết trận",
-  "dienvo.hud.hint": "Đột phá, rơi đồ, tổng kết Thu Hoạch là màn của UI idle (cần dữ liệu tài khoản): mở trang xem UI idle (?ui=idle&offline=<giờ>) hoặc chạy pnpm shots idleui."
+  "dienvo.hud.hint": "Đột phá, rơi đồ, tổng kết Thu Hoạch là màn của UI idle (cần dữ liệu tài khoản): mở trang xem UI idle (?ui=idle&offline=<giờ>) hoặc chạy pnpm shots idleui.",
+  "dienvo.pal.title": "Tìm nhanh",
+  "dienvo.pal.placeholder": "Tìm chiêu, quái, clip, lệnh… (Ctrl+K)",
+  "dienvo.pal.none": "Không có mục nào khớp.",
+  "dienvo.pal.fav": "Yêu thích",
+  "dienvo.pal.g_skill": "Chiêu",
+  "dienvo.pal.g_monster": "Quái",
+  "dienvo.pal.g_clip": "Clip",
+  "dienvo.pal.g_scene": "Cảnh",
+  "dienvo.pal.g_cmd": "Lệnh",
+  "dienvo.layers.title": "Lớp VFX",
+  "dienvo.layers.pick": "Chọn một chiêu ở nhóm Cảnh (đấu trường Hình nộm) để xem các lớp.",
+  "dienvo.layers.none": "Chiêu này chưa có timeline VFX riêng.",
+  "dienvo.layers.screen": "Tắt hiệu ứng màn hình",
+  "dienvo.layers.clear": "Bật hết",
+  "dienvo.layers.apply": "Áp dụng (phát lại)"
 }
