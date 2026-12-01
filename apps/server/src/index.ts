@@ -53,14 +53,14 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse): void 
 let lastCpu = process.cpuUsage();
 let lastCpuAt = Date.now();
 /** RSS (MB) và CPU % (trung bình từ lần gọi trước) của tiến trình, cho /health. */
-function procStats(): { rssMB: number; heapMB: number; cpuPct: number } {
+function procStats(): { rssMB: number; heapMB: number; cpuPct: number; uptimeS: number } {
   const now = Date.now();
   const u = process.cpuUsage(lastCpu);
   const pct = ((u.user + u.system) / 1000 / Math.max(1, now - lastCpuAt)) * 100;
   lastCpu = process.cpuUsage();
   lastCpuAt = now;
   const m = process.memoryUsage();
-  return { rssMB: Math.round(m.rss / 1048576), heapMB: Math.round(m.heapUsed / 1048576), cpuPct: Number(pct.toFixed(1)) };
+  return { rssMB: Math.round(m.rss / 1048576), heapMB: Math.round(m.heapUsed / 1048576), cpuPct: Number(pct.toFixed(1)), uptimeS: Math.round(process.uptime()) };
 }
 
 function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
