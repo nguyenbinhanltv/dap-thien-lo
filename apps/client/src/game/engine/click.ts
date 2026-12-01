@@ -8,7 +8,6 @@ export function onClick(eng: Game, x: number, y: number, aim?: number): void {
   if (hit.kind === 'node') {
     eng.send(C.GATHER, { id: hit.id });
   } else {
-    if (hit.kind === 'mon' && hit.id === eng.targetId) eng.useSkill(0);
-    else eng.setTarget(hit.id, hit.kind);
+    eng.setTarget(hit.id, hit.kind);
   }
 }

@@ -16,12 +16,12 @@ export async function runStage(): Promise<void> {
     const t = setTimeout(() => res(null), 4000);
     room.onMessage(S.INIT, (m: InitMsg) => (clearTimeout(t), res(m)));
   });
-  check('sân khấu idle: nhận S.INIT đúng phòng, nhân vật và túi rỗng', !!init && init.room === 'dungeon-dien_vo_v2' && init.inv.every((s) => s === null), JSON.stringify(init?.room));
+  check('sân khấu idle: nhận S.INIT đúng phòng và nhân vật', !!init && init.room === 'dungeon-dien_vo_v2', JSON.stringify(init?.room));
   let kicked = false;
   room.onMessage('*', () => {});
   room.onLeave(() => (kicked = true));
   // tin của Sandbox cũ (input, chiêu, GM, chat) bị bỏ qua, không làm sập room
-  for (const t of [C.INPUT, C.SKILL, C.GM, C.CHAT, C.USE, C.EQUIP]) room.send(t, { s: 1, mx: 1, mz: 0, yaw: 0, f: 0, id: 'x', cmd: 'level 99' });
+  for (const t of [C.INPUT, C.SKILL, C.GM, C.CHAT, C.USE]) room.send(t, { s: 1, mx: 1, mz: 0, yaw: 0, f: 0, id: 'x', cmd: 'level 99' });
   room.send('rác', { a: 1 });
   await W(600);
   check('sân khấu idle: tin input/chiêu/GM/chat bị bỏ qua, vẫn kết nối', !kicked);

@@ -7,7 +7,6 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./loot": "./src/loot.ts",
     "./idle": "./src/idle.ts",
     "./idle-build": "./src/idleBuild.ts",
     "./idle-measure": "./src/idleMeasure.ts",
@@ -21,13 +20,10 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "check": "tsx src/check.ts && tsx src/gen-sources.ts --check",
+    "check": "tsx src/check.ts",
     "i18n:orphans": "tsx src/i18nOrphans.ts",
-    "map:report": "tsx src/mapreport.ts",
     "test": "vitest run",
-    "test:slow": "vitest run --config vitest.slow.config.ts",
-    "sources:build": "tsx src/gen-sources.ts",
-    "sources:check": "tsx src/gen-sources.ts --check"
+    "test:slow": "vitest run --config vitest.slow.config.ts"
   },
   "dependencies": {
     "@dtl/shared": "workspace:*"

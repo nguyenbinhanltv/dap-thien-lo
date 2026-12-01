@@ -37,8 +37,8 @@ interface Flags {
   fxAaa: boolean;
   /** `?fxsoft=<hệ số>`: nhân khoảng làm mềm chạm sàn của VFX; 0 = tắt (để so ảnh bật/tắt); mặc định 1 khi bản AAA bật (`fxAaa`), 0 khi không. */
   fxsoft: number;
-  /** `?idlecam=top`: sân khấu idle dùng khung camera cũ (nghiêng 0,6 rad, FOV 32°, chỉ thấy mặt sàn) để so với khung mới có dải núi xa. */
-  idleCamTop: boolean;
+  /** `?cam=overview|director`: ghi đè "Góc camera" ở Cài đặt (để test/so ảnh); null = theo Cài đặt (mặc định Toàn cảnh). */
+  idleCam: 'overview' | 'director' | null;
   /** `?proplod0=<hệ số>` nhân ngưỡng LOD0 của prop không phải cây (mặc định 0,7; 1 = như trước). */
   propLod0: number;
   /** `?shadowhz=<số>` tần suất vẽ lại bản đồ bóng mặt trời tối đa (Hz); 0 = mỗi khung; mặc định 50 (v3cpu). */
@@ -100,6 +100,8 @@ interface Flags {
   touch: boolean | null;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
+  /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
+  dienvo: boolean;
   /** Bộ VFX Kiếm tu port từ demo Gemini (render/vfx/kiemFx.ts, game/fx/kiemSkills.ts); MẶC ĐỊNH BẬT cho Kiếm tu từ 01/12 (người dùng duyệt), `?kiemfx=0` lùi về bản AAA. */
   kiemfx: boolean;
 }
@@ -136,7 +138,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vfxwarm: { scope: 'diag', doc: '=0: tắt biên dịch trước VFX' },
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
   fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
-  idlecam: { scope: 'diag', doc: '=top: sân khấu idle về khung camera cũ (nghiêng 0,6 rad, FOV 32°, không thấy dải núi xa); để so ảnh trước/sau' },
+  cam: { scope: 'diag', doc: '=overview|director: ghi đè "Góc camera" của sân khấu idle (Toàn cảnh cố định / Đạo diễn follow); không đặt thì theo Cài đặt' },
   fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline chính (shader-first); docs/handbook/vfx-forge.md' },
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
@@ -189,9 +191,11 @@ function styleOf(v: string | null): Flags['style'] {
 export function readFlags(search: string): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
+  const dienvo = import.meta.env?.DEV === true && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo');
   return {
     mute: q.get('mute') === '1',
-    idleMock: q.get('idle') === 'mock',
+    idleMock: q.get('idle') === 'mock' || dienvo,
+    dienvo,
     kiemfx: q.get('kiemfx') !== '0',
     style,
     thuymac: style === 'thuymac',
@@ -215,7 +219,7 @@ export function readFlags(search: string): Flags {
     fxq: q.get('fxq'),
     fxAaa: q.get('fxq') !== '0',
     fxsoft: q.has('fxsoft') ? Number(q.get('fxsoft')) : q.get('fxq') !== '0' ? 1 : 0,
-    idleCamTop: q.get('idlecam') === 'top',
+    idleCam: ((c) => (c === 'overview' || c === 'director' ? c : null))(q.get('cam')),
     propLod0: q.get('proplod0') === null ? 0.7 : Math.max(0.1, Number(q.get('proplod0')) || 1),
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),
     renderer: q.get('renderer'),

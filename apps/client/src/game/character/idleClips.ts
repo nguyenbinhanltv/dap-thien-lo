@@ -44,7 +44,8 @@ const kt = (id: string) => `pose_${id}`;
  */
 const KT_BY_SKILL: Readonly<Record<string, { clip: string; fallback?: string }>> = {
   // phi kiếm: kiếm rời tay bay đi
-  skl_phi_kiem_truy_hon: { clip: kt('kt_cast_phi_kiem') },
+  skl_phi_kiem_truy_hon: { clip: kt('kt_truy_hon') },
+  skl_phan_anh_kiem_anh: { clip: kt('kt_phan_anh') },
   skl_tran_kiem: { clip: kt('kt_cast_phi_kiem') },
   skl_tran_kiem_tram: { clip: kt('kt_cast_phi_kiem') },
   // chém dọc / quét ngang bằng hai tay
