@@ -1236,5 +1236,22 @@
   "dienvo.disp.hires": "Model thường",
   "dienvo.disp.q_low": "VFX thấp",
   "dienvo.disp.q_medium": "VFX vừa",
-  "dienvo.disp.q_high": "VFX cao"
+  "dienvo.disp.q_high": "VFX cao",
+  "dienvo.arena.monster": "Quái",
+  "dienvo.mon.search": "Tìm quái",
+  "dienvo.mon.search_ph": "tên hoặc id",
+  "dienvo.mon.pick": "Quái",
+  "dienvo.mon.count": "Số lượng",
+  "dienvo.mon.front": "Hàng trước",
+  "dienvo.mon.back": "Hàng sau",
+  "dienvo.mon.hplock": "Khóa máu",
+  "dienvo.mon.hostile": "Đánh trả",
+  "dienvo.mon.hint": "Tắt Đánh trả = quái đóng băng (không đánh, không vạch báo). Bật Đánh trả để xem vạch báo và chiêu của quái.",
+  "dienvo.mech.title": "Cơ chế",
+  "dienvo.mech.all": "Đủ như thật",
+  "dienvo.mech.shield": "Khiên",
+  "dienvo.mech.heal": "Hồi máu",
+  "dienvo.mech.summon": "Triệu tập",
+  "dienvo.mech.buff_purge": "Xóa buff",
+  "dienvo.mech.enrage_dmg": "Cuồng nộ"
 }

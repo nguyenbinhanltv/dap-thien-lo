@@ -1,12 +1,13 @@
 // Kịch bản (cảnh + nhân vật + chiêu) của phòng tập: dựng một trận xác định ở client rồi cho `IdleStage` phát lại. Không gửi gì lên server.
 // Dùng lại `mockRun`/`mockLab`/`mockPvp` của game/idle/mock.ts; chỉ Tháp cần dựng riêng (ghép `towerBattle` với build tham chiếu).
-import { simulateBattle, type IdleBattleInput } from '@dtl/shared';
+import { simulateBattle, idleEnemyFrom, type IdleBattleInput, type IdleBuild, type IdleEnemy, type IdleBossRules, type IdleWave } from '@dtl/shared';
+import { MONSTER, MONSTERS } from '@dtl/content';
 import type { IdleStage } from '../idle/stage';
 import type { IdleRun } from '../idle/mock';
 import type { ReplayConfig } from '../idle/replay';
 
-export type DvArena = 'dummy' | 'stage' | 'boss' | 'tower' | 'pvp';
-export const DV_ARENAS: readonly DvArena[] = ['dummy', 'stage', 'boss', 'tower', 'pvp'];
+export type DvArena = 'dummy' | 'stage' | 'monster' | 'boss' | 'tower' | 'pvp';
+export const DV_ARENAS: readonly DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
 export type DvPath = 'kiem_tu' | 'tuyet_thuc';
 export const DV_PATHS: readonly DvPath[] = ['kiem_tu', 'tuyet_thuc'];
 
@@ -21,9 +22,17 @@ export interface Scenario {
   tier: number;
   floor: number;
   seed: number;
+  /** Đấu trường `monster`: id quái (monsters.json), số lượng, hàng, quái đánh trả (hiện vạch báo), khóa máu (không chết). */
+  monster: string;
+  count: number;
+  row: 'front' | 'back';
+  hostile: boolean;
+  hpLock: boolean;
+  /** Đấu trường `boss`: chỉ phát cơ chế thứ n của Ải Chủ (kích hoạt ngay từ đầu trận); -1 = đủ như thật. */
+  mech: number;
 }
 
-export const DEFAULT_SCENARIO: Scenario = { arena: 'dummy', path: 'kiem_tu', level: 60, skill: '', dummies: 1, stage: 'ai_nk_1', tier: 10, floor: 5, seed: 1 };
+export const DEFAULT_SCENARIO: Scenario = { arena: 'dummy', path: 'kiem_tu', level: 60, skill: '', dummies: 1, stage: 'ai_nk_1', tier: 10, floor: 5, seed: 1, monster: 'mon_soi_xam', count: 3, row: 'front', hostile: false, hpLock: true, mech: -1 };
 
 /** Cấp tối đa cho thanh chọn (cấp nhân vật mẫu). */
 export const DV_LEVEL_MAX = 100;
@@ -32,13 +41,25 @@ export interface DvCatalog {
   stages: { id: string; tiers: number }[];
   /** Tầng có Ải Chủ theo từng Ải. */
   bossTiers: Record<string, number[]>;
+  /** Cơ chế của Ải Chủ theo `Ải:Tầng` (để ép phát riêng từng cơ chế). */
+  bossMechs: Record<string, { kind: string; atHpFrac?: number; atSec?: number }[]>;
+  monsters: { id: string; boss: boolean; elite: boolean }[];
 }
 
 export async function loadCatalog(): Promise<DvCatalog> {
   const idle = await import('@dtl/content/idle');
   const bossTiers: Record<string, number[]> = {};
-  for (const b of idle.IDLE_BOSSES) (bossTiers[b.stage] ??= []).push(b.tier);
-  return { stages: idle.IDLE_STAGES.map((s) => ({ id: s.id, tiers: s.tiers })), bossTiers };
+  const bossMechs: DvCatalog['bossMechs'] = {};
+  for (const b of idle.IDLE_BOSSES) {
+    (bossTiers[b.stage] ??= []).push(b.tier);
+    bossMechs[`${b.stage}:${b.tier}`] = b.mechanics.map((m) => ({ kind: m.kind, ...(m.atHpFrac !== undefined ? { atHpFrac: m.atHpFrac } : {}), ...(m.atSec !== undefined ? { atSec: m.atSec } : {}) }));
+  }
+  return {
+    stages: idle.IDLE_STAGES.map((s) => ({ id: s.id, tiers: s.tiers })),
+    bossTiers,
+    bossMechs,
+    monsters: MONSTERS.map((m) => ({ id: m.id, boss: !!m.boss, elite: !!m.elite })),
+  };
 }
 
 /** Id chiêu thử được của hướng tu ở cấp đã chọn. */
@@ -47,29 +68,80 @@ export async function skillIds(path: DvPath, level: number): Promise<string[]> {
   return [...ib.idleSkillPool(path, level).keys()];
 }
 
-/** Trận một tầng Đạp Thiên Tháp với build tham chiếu (không có trong mock.ts). */
-async function mockTower(s: Scenario): Promise<IdleRun> {
-  const ib = await import('@dtl/content/idle-build');
-  const tb = ib.towerBattle(s.floor);
-  if (!tb) throw new Error(`Tháp tầng ${s.floor} không dựng được`);
-  const build = ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 });
-  const boss = !!tb.sideB.boss;
-  const input: IdleBattleInput = { seed: s.seed, sideA: build, sideB: tb.sideB, marks: ib.IDLE_MARK_RULES, maxSec: boss ? 120 : 90 };
+type SideB = { waves: IdleWave[]; boss?: IdleBossRules };
+
+/** Mô phỏng một trận với build + phe địch cho sẵn rồi gói thành `IdleRun` (hpById, bossIds, ultIds như `mock.ts`). */
+function runFrom(build: IdleBuild, sideB: SideB, ib: typeof import('@dtl/content/idle-build'), o: { seed: number; maxSec: number; stage: string; path: DvPath; label: string; boss: boolean }): IdleRun {
+  const input: IdleBattleInput = { seed: o.seed, sideA: build, sideB, marks: ib.IDLE_MARK_RULES, maxSec: o.maxSec };
   const result = simulateBattle(input);
   const hpById: Record<string, number> = {};
   const bossIds = new Set<string>();
-  for (const w of tb.sideB.waves) {
+  for (const w of sideB.waves) {
     for (const g of w.groups) {
       hpById[g.enemy.id] = g.enemy.hp;
       if (g.enemy.boss) bossIds.add(g.enemy.id);
     }
   }
+  if (sideB.boss?.summon) hpById[sideB.boss.summon.id] = sideB.boss.summon.hp;
   const ultIds = new Set<string>();
   if (build.ult) ultIds.add(build.ult.skill);
   for (const k of build.skills) if (k.ult) ultIds.add(k.id);
-  const kind = boss ? 'boss' : 'arena';
+  const kind = o.boss ? 'boss' : 'arena';
   const cfg: ReplayConfig = { kind, hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
-  return { kind, build, result, cfg, stage: tb.stage.id, path: s.path, ...(boss ? { hold: true } : {}), label: `Tháp · tầng ${s.floor}` };
+  return { kind, build, result, cfg, stage: o.stage, path: o.path, ...(o.boss ? { hold: true } : {}), label: o.label };
+}
+
+/** Phe ta "trâu" (nhiều máu, giáp, đánh yếu) để trận kéo dài đủ thấy hết cơ chế của địch. */
+const tanky = (b: IdleBuild): IdleBuild => ({ ...b, stats: { ...b.stats, hp: b.stats.hp * 60, def: b.stats.def * 4, atk: Math.max(1, Math.round(b.stats.atk * 0.004)) } });
+
+/** Ép phe ta chỉ còn chiêu `skillId` (hồi chiêu ngắn, không tốn linh lực), như `mockLab`. */
+function forceSkill(ib: typeof import('@dtl/content/idle-build'), build: IdleBuild, path: DvPath, level: number, skillId: string): IdleBuild {
+  if (!skillId) return build;
+  const sk = ib.idleSkillPool(path, level).get(skillId);
+  if (!sk) throw new Error(`chiêu ${skillId} không có trong hướng ${path} ở cấp ${level}`);
+  return { ...build, skills: [{ ...sk, cd: Math.min(sk.cd, 4), mp: 0 }], tactics: sk.ult ? [] : [{ slot: 0, skill: sk.id, when: { kind: 'ready' } }], ult: sk.ult ? { skill: sk.id, when: { kind: 'ready' } } : undefined };
+}
+
+/** Đấu trường Quái: gọi quái bất kỳ từ dữ liệu. Khóa máu = máu vô hạn; không đánh trả = đóng băng (không vạch báo, không tấn công). */
+async function mockMonster(s: Scenario): Promise<IdleRun> {
+  const ib = await import('@dtl/content/idle-build');
+  const m = MONSTER.get(s.monster);
+  if (!m) throw new Error(`quái ${s.monster} không có trong dữ liệu`);
+  const en: IdleEnemy = idleEnemyFrom(m, Math.max(1, s.level), 0, 1, 1);
+  if (s.hpLock) en.hp = 1e9;
+  if (!s.hostile) {
+    en.atk = 0;
+    en.attackCd = 99;
+    delete en.special;
+  }
+  const base = forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill);
+  const build = s.hostile ? tanky(base) : base;
+  const sideB: SideB = { waves: [{ groups: [{ enemy: en, count: s.count, row: s.row, arriveSec: 0.5 }] }] };
+  return runFrom(build, sideB, ib, { seed: s.seed, maxSec: s.hostile ? 60 : 30, stage: s.stage, path: s.path, label: `Quái · ${s.monster}`, boss: !!en.boss });
+}
+
+/** Ải Chủ thật; `mech` ≥ 0 thì chỉ giữ cơ chế đó và kích hoạt ngay (HP 99,9 % / giây 1) để xem riêng. */
+async function mockBoss(s: Scenario): Promise<IdleRun> {
+  const ib = await import('@dtl/content/idle-build');
+  const bb = ib.bossBattle(s.stage, s.tier);
+  if (!bb) throw new Error(`Ải ${s.stage} Tầng ${s.tier} không có Ải Chủ`);
+  let boss = bb.boss;
+  if (s.mech >= 0) {
+    const mm = boss.mechanics[s.mech];
+    if (!mm) throw new Error(`Ải Chủ không có cơ chế thứ ${s.mech + 1}`);
+    boss = { ...boss, mechanics: [{ ...mm, ...(mm.atHpFrac !== undefined ? { atHpFrac: 0.999 } : {}), ...(mm.atSec !== undefined ? { atSec: 1 } : {}) }] };
+  }
+  const build = tanky(forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill));
+  return runFrom(build, { waves: bb.waves, boss }, ib, { seed: s.seed, maxSec: 90, stage: s.stage, path: s.path, label: `Ải Chủ · ${s.stage} T${s.tier}`, boss: true });
+}
+
+/** Trận một tầng Đạp Thiên Tháp với build tham chiếu. */
+async function mockTower(s: Scenario): Promise<IdleRun> {
+  const ib = await import('@dtl/content/idle-build');
+  const tb = ib.towerBattle(s.floor);
+  if (!tb) throw new Error(`Tháp tầng ${s.floor} không dựng được`);
+  const build = ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 });
+  return runFrom(build, tb.sideB, ib, { seed: s.seed, maxSec: tb.sideB.boss ? 120 : 90, stage: tb.stage.id, path: s.path, label: `Tháp · tầng ${s.floor}`, boss: !!tb.sideB.boss });
 }
 
 /** Dựng các lượt phát của kịch bản (Luận Đạo có hai lượt). */
@@ -80,8 +152,10 @@ export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
       return [await mock.mockLab({ path: s.path, level: s.level, ...(s.skill ? { skill: s.skill } : {}), dummies: s.dummies, stage: s.stage, seed: s.seed })];
     case 'stage':
       return [await mock.mockRun({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, seed: s.seed })];
+    case 'monster':
+      return [await mockMonster(s)];
     case 'boss':
-      return [await mock.mockLab({ path: s.path, level: s.level, boss: true, stage: s.stage, tier: s.tier, seed: s.seed })];
+      return [await mockBoss(s)];
     case 'tower':
       return [await mockTower(s)];
     case 'pvp': {

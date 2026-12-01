@@ -35,7 +35,12 @@ export function SceneGroup({ scene }: { scene: Scene }) {
   const set = (p: Partial<typeof s>): void => void scene.set(p);
   const tiers = cat?.stages.find((x) => x.id === s.stage)?.tiers ?? 20;
   const bossTiers = cat?.bossTiers[s.stage] ?? [];
-  const usesStage = s.arena !== 'tower' && s.arena !== 'pvp';
+  const usesStage = s.arena !== 'tower' && s.arena !== 'pvp' && s.arena !== 'monster';
+  const [q, setQ] = useState('');
+  const mons = (cat?.monsters ?? []).filter((m) => !q || m.id.includes(q.toLowerCase()) || t(`mon.${m.id}`).toLowerCase().includes(q.toLowerCase())).slice(0, 80);
+  const mechs = cat?.bossMechs[`${s.stage}:${s.tier}`] ?? [];
+  const mechLabel = (k: string): string =>
+    k === 'shield' ? t('dienvo.mech.shield') : k === 'heal' ? t('dienvo.mech.heal') : k === 'summon' ? t('dienvo.mech.summon') : k === 'buff_purge' ? t('dienvo.mech.buff_purge') : t('dienvo.mech.enrage_dmg');
   return (
     <section className="dv-group" data-testid="dienvo-scene">
       <h4>{t('dienvo.scene.title')}</h4>
@@ -52,6 +57,53 @@ export function SceneGroup({ scene }: { scene: Scene }) {
             {(cat?.stages ?? []).map((x) => (
               <option key={x.id} value={x.id}>
                 {stageName(x.id)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {s.arena === 'monster' && (
+        <>
+          <Field label={t('dienvo.mon.search')}>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('dienvo.mon.search_ph')} data-testid="dienvo-mon-search" />
+          </Field>
+          <Field label={t('dienvo.mon.pick')}>
+            <select value={s.monster} onChange={(e) => set({ monster: e.target.value })} data-testid="dienvo-mon">
+              {!mons.some((m) => m.id === s.monster) && <option value={s.monster}>{t(`mon.${s.monster}`)}</option>}
+              {mons.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {`${m.boss ? '★ ' : m.elite ? '☆ ' : ''}${t(`mon.${m.id}`)}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={`${t('dienvo.mon.count')} ${s.count}`}>
+            <input type="range" min={1} max={8} value={s.count} onChange={(e) => set({ count: Number(e.target.value) })} data-testid="dienvo-mon-count" />
+          </Field>
+          <div className="dv-row">
+            <BrushButton size="s" variant="ink" selected={s.row === 'front'} onClick={() => set({ row: 'front' })} data-testid="dienvo-row-front">
+              {t('dienvo.mon.front')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" selected={s.row === 'back'} onClick={() => set({ row: 'back' })} data-testid="dienvo-row-back">
+              {t('dienvo.mon.back')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" selected={s.hpLock} onClick={() => set({ hpLock: !s.hpLock })} data-testid="dienvo-hplock">
+              {t('dienvo.mon.hplock')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" selected={s.hostile} onClick={() => set({ hostile: !s.hostile })} data-testid="dienvo-hostile">
+              {t('dienvo.mon.hostile')}
+            </BrushButton>
+          </div>
+          <p className="dv-hint">{t('dienvo.mon.hint')}</p>
+        </>
+      )}
+      {s.arena === 'boss' && mechs.length > 0 && (
+        <Field label={t('dienvo.mech.title')}>
+          <select value={s.mech} onChange={(e) => set({ mech: Number(e.target.value) })} data-testid="dienvo-mech">
+            <option value={-1}>{t('dienvo.mech.all')}</option>
+            {mechs.map((m, i) => (
+              <option key={i} value={i}>
+                {`${mechLabel(m.kind)} ${m.atHpFrac !== undefined ? `@${Math.round(m.atHpFrac * 100)}%` : `@${m.atSec ?? 0}s`}`}
               </option>
             ))}
           </select>
