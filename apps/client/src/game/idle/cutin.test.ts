@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUTIN_COMPACT_SEC, CUTIN_FULL_SEC, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
+import { CUTIN_ART, CUTIN_COMPACT_SEC, CUTIN_FULL_SEC, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
 
 describe('cut-in tuyệt chiêu', () => {
   it('tắt ở Thiết Lập thì không hiện', () => {
@@ -19,7 +19,12 @@ describe('cut-in tuyệt chiêu', () => {
     expect(CUTIN_FULL_SEC).toBeLessThanOrEqual(2);
     expect(CUTIN_COMPACT_SEC).toBeGreaterThanOrEqual(0.5);
     expect(cutinArtUrl('tuyet_thuc')).toMatch(/assets\/cutin\/lam_thon_ult\.[0-9a-f]{10}\.webp$/);
-    expect(cutinArtUrl('kiem_tu')).toBeUndefined();
+    expect(cutinArtUrl('kiem_tu')).toMatch(/assets\/cutin\/kiem_tu_ult\.[0-9a-f]{10}\.webp$/);
+    expect(cutinArtUrl('khong_co')).toBeUndefined();
     expect(cutinArtUrl(undefined)).toBeUndefined();
+  });
+  it('đủ 10 hướng (9 hướng tu + Lâm Thồn) đều có tranh cut-in, tên có hash', () => {
+    expect(Object.keys(CUTIN_ART)).toHaveLength(10);
+    for (const f of Object.values(CUTIN_ART)) expect(f).toMatch(/_ult\.[0-9a-f]{10}\.webp$/);
   });
 });
