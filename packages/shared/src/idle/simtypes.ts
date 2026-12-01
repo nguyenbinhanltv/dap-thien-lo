@@ -52,6 +52,8 @@ export interface IdleSkill {
   breakStance?: { dur: number; amp: number };
   /** Tiêu ấn: sát thương nhân thêm `1 + perMark × tầng`; `extraHit` = thêm một đòn phụ `extraHit × tầng` hệ số. */
   consumeMark?: { id: string; perMark?: number; extraHit?: number };
+  /** Tài nguyên riêng (Kiếm Ý): chiêu gây sát thương cộng `gain` điểm khi ra; `spendAll` xả hết. CHỈ ghi trạng thái để vẽ HUD (sự kiện `res`), không đổi sát thương. */
+  res?: { gain?: number; spendAll?: boolean };
 }
 
 /** Khối chỉ số cuối cùng (đã cộng trang bị, Kinh Mạch, công pháp) của một bên. */
@@ -111,6 +113,8 @@ export interface IdleBuild {
   passive?: IdlePassiveSat;
   /** Khe tuyệt chiêu riêng (kiểm trước các khe khác). */
   ult?: { skill: string; when: IdleTacticCond };
+  /** Tài nguyên riêng hiển thị trên HUD (Kiếm Ý của Kiếm tu): đòn thường trúng +`gainBasic`, rụng hết sau `decaySec` giây không tích thêm. Không đổi sát thương. */
+  resource?: { id: string; max: number; gainBasic: number; decaySec: number };
   /** Linh Bạn (P7-3): hiện thân thường trực, không HP; chỉ phe A. */
   companion?: IdleCompanionSim;
 }
@@ -177,7 +181,7 @@ export interface IdleBattleInput {
   startMp?: number;
 }
 
-export type IdleEventKind = 'spawn' | 'wave' | 'cast' | 'hit' | 'heal' | 'stun' | 'death' | 'enrage' | 'mech' | 'end';
+export type IdleEventKind = 'spawn' | 'wave' | 'cast' | 'hit' | 'heal' | 'stun' | 'death' | 'enrage' | 'mech' | 'end' | 'mark' | 'res';
 
 /** Sự kiện nén. `t` là tick; `a`/`b` là chỉ số thực thể (A: 0..; thực thể phe B nối tiếp theo thứ tự sinh). */
 export interface IdleEvent {
@@ -193,7 +197,7 @@ export interface IdleEvent {
   c?: 1;
   /** `cast`: loại ra đòn để ánh xạ clip: `basic` (đòn thường, `n` = thứ tự trong chuỗi), `skill`, `ult` (tuyệt chiêu). */
   k?: 'basic' | 'skill' | 'ult' | 'comp';
-  /** `cast` đòn thường: chỉ số trong chuỗi đòn (0,1,2…). */
+  /** `cast` đòn thường: chỉ số trong chuỗi đòn (0,1,2…). `mark`: số tick còn lại tới khi ấn hết hạn (0 khi xóa). */
   n?: number;
 }
 

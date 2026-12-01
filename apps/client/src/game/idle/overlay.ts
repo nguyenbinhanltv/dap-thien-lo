@@ -13,6 +13,8 @@ export interface BarItem {
   frac: number;
   side: 'A' | 'B';
   boss: boolean;
+  /** Hàng ô nhỏ dưới thanh máu: Kiếm Ý của mình (tròn) hoặc Kiếm Ấn trên địch (thoi). `n` ô sáng trên `max` ô. */
+  pips?: { kind: 'y' | 'an'; n: number; max: number };
 }
 
 const _v = new THREE.Vector3();
@@ -103,7 +105,7 @@ export class StageOverlay {
       if (!el) {
         el = this.pool.pop() ?? document.createElement('div');
         el.className = 'idle-ov-bar';
-        el.innerHTML = '<i></i>';
+        el.innerHTML = '<i></i><em></em>';
         this.root.appendChild(el);
         this.bars.set(it.key, el);
       }
@@ -111,12 +113,28 @@ export class StageOverlay {
       el.dataset.boss = it.boss ? '1' : '0';
       el.style.transform = `translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px) translate(-50%, -100%)`;
       (el.firstElementChild as HTMLElement).style.width = `${(Math.max(0, Math.min(1, it.frac)) * 100).toFixed(1)}%`;
+      this.setPips(el.lastElementChild as HTMLElement, it.pips);
     }
     for (const [k, el] of this.bars) {
       if (seen.has(k)) continue;
       el.remove();
       this.pool.push(el);
       this.bars.delete(k);
+    }
+  }
+
+  /** Vẽ hàng ô Kiếm Ý/Kiếm Ấn; chỉ dựng lại khi số ô đổi (không tạo DOM mỗi khung). */
+  private setPips(el: HTMLElement, p: BarItem['pips']): void {
+    const sig = p ? `${p.kind}${p.max}:${p.n}` : '';
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    el.dataset.k = p?.kind ?? '';
+    el.innerHTML = '';
+    if (!p) return;
+    for (let i = 0; i < p.max; i++) {
+      const s = document.createElement('span');
+      if (i < p.n) s.className = 'on';
+      el.appendChild(s);
     }
   }
 

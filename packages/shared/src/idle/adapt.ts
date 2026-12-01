@@ -38,6 +38,8 @@ export function idleSkillFrom(def: SkillDef): IdleSkill | null {
   if (def.stanceOf) s.stanceOf = def.stanceOf;
   if (typeof def.stun === 'number') s.stun = def.stun;
   if (def.applyMark) s.applyMark = { id: def.applyMark.id, ...(def.applyMark.n && def.applyMark.n > 1 ? { n: def.applyMark.n } : {}) };
+  const dr = (def as { res?: { id: string; gain?: number; spendAll?: boolean } }).res;
+  if (dr && dr.id === 'kiem_y') s.res = { ...(dr.gain ? { gain: dr.gain } : {}), ...(dr.spendAll ? { spendAll: true } : {}) };
   if (def.breakStance) s.breakStance = { dur: def.breakStance.dur, amp: def.breakStance.amp };
   if (def.consumeMark) {
     const c = def.consumeMark as { id: string; perMark?: number; extraHit?: number };
