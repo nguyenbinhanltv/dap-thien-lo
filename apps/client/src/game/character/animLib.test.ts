@@ -10,7 +10,7 @@ import { nodeGltfLoader } from '../core/gltfTestLoader';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
-const CHARACTERS = ['chr_kiem_tu_nam', 'chr_npc_chuong_mon', 'chr_npc_duoc_su', 'chr_npc_thiet_lao'];
+const CHARACTERS = ['chr_npc_chuong_mon', 'chr_npc_duoc_su', 'chr_npc_thiet_lao'];
 const CLIPS = clipNamesOf('base');
 
 const cache = new AssetCache({
@@ -216,7 +216,7 @@ describe('acquireWithHumanLib', () => {
         return { release: () => released++ };
       },
     } as unknown as AssetCache;
-    await expect(acquireWithHumanLib(fake, 'chr_kiem_tu_nam')).rejects.toThrow('thư viện lỗi');
+    await expect(acquireWithHumanLib(fake, 'chr_npc_chuong_mon')).rejects.toThrow('thư viện lỗi');
     expect(released).toBe(1);
   });
 });

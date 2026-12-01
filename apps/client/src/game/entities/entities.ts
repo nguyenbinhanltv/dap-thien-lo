@@ -32,7 +32,7 @@ import { LABELS, type Label } from './labelBatch';
 import { buildNode } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
 import { MonsterSkins } from '../character/monsterSkins';
-import { type PlayerLook, PlayerSkins } from '../character/playerSkins';
+import { type PlayerLook } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
@@ -169,15 +169,9 @@ export class EntityManager {
   burrow: { depth(id: string): number | undefined; override(id: string): { x: number; z: number } | null } | null = null;
   /** Dựng model quái (model có xương hoặc khối); giữ asset mẫu suốt đời EntityManager. */
   private skins = new MonsterSkins();
-  /** Dựng model người chơi (Thanh Phong có xương hoặc khối dự phòng), màu áo theo lựa chọn. */
-  private playerSkins: PlayerSkins = new PlayerSkinsV4();
-  /** Nguyên anh (E3-K): bản thu nhỏ của người chơi `sid` (null nếu chưa có hoặc asset chưa nạp). */
-  makeSoul(sid: string, kind: 'soul' | 'husk' | 'shadow'): CharacterView | null {
-    const v = this.players.get(sid);
-    return v ? this.playerSkins.createSoul(v.look, kind) : null;
-  }
-
-  /** Ngoại hình của mình: bóng tâm ma dựng theo đây (chỉ người độ mới thấy gần, và là bóng của chính mình). */
+  /** Dựng model người chơi (Tripo có xương hoặc khối dự phòng). */
+  private playerSkins = new PlayerSkinsV4();
+  /** Ngoại hình của mình (khung xem trước nhân vật dựng theo đây). */
   private localLook: PlayerLook = { g: APPEARANCE.defaultGender, self: true };
   private gates: Gate[];
   /** Camera để chọn LOD theo khoảng cách nhìn và cắt mixer ngoài khung nhìn (engine gán). */
@@ -191,11 +185,6 @@ export class EntityManager {
   ) {
     scene.add(this.group);
     this.skins.preload();
-    this.playerSkins.preload();
-    this.skins.shadow = {
-      create: (def) => this.playerSkins.createShadow(this.localLook, def),
-      pending: () => this.playerSkins.shadowPending(this.localLook),
-    };
     // Boss model xương của màn này (bí cảnh, Hàn Giao ở thế giới): nạp ngay khi vào room; boss màn khác không nạp.
     this.skins.preloadLazy(levelId);
     this.gates = gatesOf(levelId);

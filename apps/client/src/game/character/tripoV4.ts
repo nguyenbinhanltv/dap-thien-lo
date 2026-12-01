@@ -15,7 +15,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { IkRig, maskClip } from './ikpose';
 import { libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
-import { type PlayerLook, PlayerSkins, SkinnedPlayer } from './playerSkins';
+import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
 import type { AnimState } from './view';
 import { Humanoid } from '../core/models';
@@ -395,23 +395,25 @@ export class TripoV4Players {
 }
 
 /**
- * `PlayerSkins` cho người chơi (kể cả mình) dựng bằng model Tripo; NPC, bóng tâm ma, Nguyên Anh giữ đường cũ. Trong lúc nạp asset hiện model khối
- * (như đường v3) và `pending` báo để EntityManager dựng lại khi xong. Asset v4 lỗi thì rơi về model Mixamo cũ (`PlayerSkins`).
+ * Dựng người chơi (kể cả mình) bằng model Tripo, nạp lười. Trong lúc nạp asset hiện model khối và `pending` báo để EntityManager dựng lại khi xong;
+ * asset v4 lỗi thì giữ model khối (không còn đường lùi sang model Mixamo cũ, 01/12).
  */
-export class PlayerSkinsV4 extends PlayerSkins {
-  private v4 = new TripoV4Players();
+export class PlayerSkinsV4 {
+  private v4: TripoV4Players;
 
-  override pending(look: PlayerLook): boolean {
-    return this.v4.failed(look.g) ? super.pending(look) : this.v4.pending(look.g, look.w);
+  constructor(cache: AssetCache = assets) {
+    this.v4 = new TripoV4Players(cache);
   }
 
-  override create(look: PlayerLook): CharacterView {
-    if (this.v4.failed(look.g)) return super.create(look);
+  pending(look: PlayerLook): boolean {
+    return this.v4.pending(look.g, look.w);
+  }
+
+  create(look: PlayerLook): CharacterView {
     return this.v4.create(look.g, look.w) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
   }
 
-  override dispose(): void {
+  dispose(): void {
     this.v4.dispose();
-    super.dispose();
   }
 }

@@ -133,7 +133,7 @@ describe('clip chung K-3 (anim_human_base)', () => {
       lib.scene.traverse((o) => o.name === 'mixamorig_hips' && (y = o.position.y));
       return y;
     })();
-    for (const id of ['chr_kiem_tu_nam', 'chr_kiem_tu_nu']) {
+    for (const id of ['chr_npc_chuong_mon', 'chr_npc_duoc_su']) {
       const h = await cache.acquire(id);
       let hipsY = 0;
       h.scene.traverse((o) => o.name === 'mixamorig_hips' && (hipsY = o.position.y));
@@ -180,7 +180,7 @@ describe('clip chung K-3 (anim_human_base)', () => {
       });
       return b.sub(new THREE.Vector3(hips.x, 0, hips.z));
     };
-    for (const id of ['chr_kiem_tu_nam', 'chr_kiem_tu_nu']) {
+    for (const id of ['chr_npc_chuong_mon', 'chr_npc_duoc_su']) {
       const h = await cache.acquire(id);
       const out = retargetClips(k3.scene, k3.animations, h.scene);
       const l = out.find((c) => c.name === 'hit_l')!;

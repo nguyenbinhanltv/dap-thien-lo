@@ -14,9 +14,9 @@ import { SkinnedCharacter } from './skinned';
 import type { AnimState } from './view';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 
-// Động tác chiêu trên model thật Thanh Phong (chr_kiem_tu_nam, rig Mixamo, #36). Chỉ dựng SkinnedCharacter bằng
+// Động tác chiêu trên model thật Thanh Phong (chr_npc_chuong_mon, rig Mixamo, #36). Chỉ dựng SkinnedCharacter bằng
 // điểm nối `withPoses`; phần nạp model người chơi trong game là của M3-5.
-const ASSET = 'chr_kiem_tu_nam';
+const ASSET = 'chr_npc_chuong_mon';
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
 const HAS_ASSET = JSON.stringify(MANIFEST).includes(`"${ASSET}"`);

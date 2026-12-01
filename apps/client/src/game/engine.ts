@@ -807,7 +807,7 @@ export class Game {
       mySid: () => this.sid,
       camera: () => this.camera,
       parent: () => this.scene,
-      makeShadow: (sid) => this.ents?.makeSoul(sid, 'shadow') ?? null,
+      makeShadow: () => null,
       gfxQuality: () => get().quality,
       fxQuality,
       enabled: realmAuraOn,
