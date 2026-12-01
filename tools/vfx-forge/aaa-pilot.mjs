@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// VFX chất lượng AAA (MẶC ĐỊNH từ 01/12, `?fxq=0` lùi; pilot của worker -369): sinh `<id>__aaa` từ timeline hiện hành (ưu tiên bản `__sh`) bằng cách THÊM các lớp theo nhịp 5 pha
+// VFX chất lượng AAA (MẶC ĐỊNH từ 01/12, `?fxq=0` lùi; pilot của worker -369): sinh `<id>__aaa` từ timeline hiện hành (bản chính; bản `__sh` đã đổi thành bản chính ở R-10) bằng cách THÊM các lớp theo nhịp 5 pha
 // của skill threejs-aaa-vfx-builder, trong khung Thủy Mặc (mực/giấy, KHÔNG neon, đỏ/cam chỉ cho vạch báo quái):
 //   1. Tụ lực (anticipation): hạt hút vào tay + hình khối nhỏ (kiếm mờ / tia sét non) lớn dần ở tay, trước mốc trúng.
 //   2. Khựng + khung va chạm (hold/impact): hitstop 80 ms (trần của schema), khung `impact` 2 khung.
@@ -250,8 +250,7 @@ const pathArg = args.includes('--path') ? args[args.indexOf('--path') + 1].split
 const ids = pathArg ? [...SKILL_PATH].filter(([, p]) => pathArg.includes(p)).map(([k]) => k) : args.length ? args : PILOT;
 for (const id of ids) {
   seed = 9000;
-  const shp = `${DIR}${id}__sh.json`;
-  const base = JSON.parse(fs.readFileSync(fs.existsSync(shp) ? shp : `${DIR}${id}.json`, 'utf8'));
+  const base = JSON.parse(fs.readFileSync(`${DIR}${id}.json`, 'utf8'));
   const pilot = PILOT.includes(id);
   const fam = FAMILY[SKILL_PATH.get(id)];
   if (!pilot && !fam) throw new Error(`${id}: không thuộc Pháp Lệnh idle nào, không biết họ hình`);

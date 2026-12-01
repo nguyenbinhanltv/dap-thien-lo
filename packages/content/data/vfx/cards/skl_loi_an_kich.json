@@ -38,7 +38,6 @@
   "silhouette": "một tia sét dày chẻ nhánh giáng thẳng từ trên xuống, điểm trúng có chùm ba vạch sét chụm thành dấu ấn",
   "standard": 2,
   "materials": [
-    "sprite",
     "particles"
   ]
 }

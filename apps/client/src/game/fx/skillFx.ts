@@ -175,7 +175,6 @@ export class SkillFx {
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;
     const color = tintFor(def, mine, this.env.myMethod());
     const ult = !!def.ult;
-    // VFX shader-first (mặc định bật, `?fxsh=0` lùi): thay timeline bằng bản `<id>__sh`; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json không có bản này nên dùng sprite.
     // `?vkqt=gemini|ink` (thử nghiệm): Vạn Kiếm Quy Tông dùng bầy phi kiếm port từ demo Gemini thay timeline AAA.
     const vk = FLAGS.vkqt && def.id === 'skl_van_kiem_quy_tong' ? FX_TIMELINE.get(`${def.id}__vkqt_${FLAGS.vkqt}`) : undefined;
     if (vk) {
@@ -198,7 +197,8 @@ export class SkillFx {
       }
       return;
     }
-    const tl = vk ?? (FLAGS.fxAaa ? FX_TIMELINE.get(def.id + '__aaa') : undefined) ?? (FLAGS.fxsh ? FX_TIMELINE.get(def.id + '__sh') : undefined) ?? FX_TIMELINE.get(def.id);
+    // Bản AAA (`<id>__aaa`) nếu bật, không thì bản chính (đã là shader-first từ R-10; chiêu trong tools/vfx-forge/fxsh-keep-sprite.json giữ sprite).
+    const tl = (FLAGS.fxAaa ? FX_TIMELINE.get(def.id + '__aaa') : undefined) ?? FX_TIMELINE.get(def.id);
     if (tl) {
       if (e.kind === 'windup') this.runner.start(sid, actor, def, tl, e, mine, dist, this.env.myMethod());
       else if (e.kind === 'end') this.runner.drop(sid);

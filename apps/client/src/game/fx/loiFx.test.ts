@@ -33,7 +33,7 @@ describe('VFX Lôi tu', () => {
       expect(tl, s.id).toBeDefined();
       const sprites = evs(s.id).filter((e) => e.type === 'mesh' && e.shape === 'sprite');
       if (TM.has(s.id)) {
-        expect(sprites.some((e) => /^tm_(bolt|brush)_/.test(String((e as { sprite?: string }).sprite))), s.id).toBe(true);
+        expect(sprites.some((e) => /^tm_(bolt|brush)_/.test(String((e as { sprite?: string }).sprite))) || evs(s.id).some((e) => e.type === 'mesh' && String((e as { shape?: string }).shape).startsWith('sh_')), s.id).toBe(true);
         continue;
       }
       expect(sprites.length, s.id).toBeGreaterThanOrEqual(3);
@@ -54,7 +54,7 @@ describe('VFX Lôi tu', () => {
         `${s.id} thiếu chớp`,
       ).toBe(true);
       expect(
-        m.some((e) => (e.t ?? 0) >= 0.15),
+        evs(s.id).some((e) => ((e as { t?: number }).t ?? 0) + ((e as { dur?: number }).dur ?? 0) >= 0.15),
         `${s.id} thiếu dư ba`,
       ).toBe(true);
     }

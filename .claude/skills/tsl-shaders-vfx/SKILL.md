@@ -63,14 +63,14 @@ Two layers, do not mix.
 - Three K-6 phases (gather → burst at `hitAt` → fade): `render/vfx/phases.ts` (`phaseAt`, `HDR_*`, `CAPS_*`, `hazardStyle`). Bone-bound blade trails: `render/vfx/bladeTrail.ts`. Monster bolts: `render/vfx/projectile.ts` (`BoltFx`). Avatar cards: `render/vfx/cards.ts`.
 - Most JSON files are **generated**: `python tools/vfx/gen-fx-kiem.py` (recipes `tools/vfx/recipes_b|c|d|e.py`), monsters `python tools/vfx/gen-fx-mon.py`. Edit the recipe and regenerate; hand edits are for tiny tweaks (the next generation overwrites them).
 
-**Shader-first FX (`fxsh`, default on since 2026-12-01)**: a skill that has a timeline `<id>__sh` uses shapes generated in TSL (SDF + fbm) instead of sprite flipbooks (`render/vfx/shaderFx.ts`, lab `shaderFxLab.ts`). Skills listed in `tools/vfx-forge/fxsh-keep-sprite.json` always use sprites. `?fxsh=0` is the fallback for A/B comparison. Procedural sprites (`render/vfx/procSprites.ts`) must pass the same quality gate as Codex-forged sprites (`docs/handbook/vfx-forge.md`).
+**Shader-first FX (`fxsh`, default on since 2026-12-01)**: since R-10 the main timeline `<id>` of a converted skill uses shapes generated in TSL (the old `<id>__sh` was renamed; `fxsh` flag removed) (SDF + fbm) instead of sprite flipbooks (`render/vfx/shaderFx.ts`, lab `shaderFxLab.ts`). Skills listed in `tools/vfx-forge/fxsh-keep-sprite.json` always use sprites. Procedural sprites (`render/vfx/procSprites.ts`) must pass the same quality gate as Codex-forged sprites (`docs/handbook/vfx-forge.md`).
 
 **Standalone systems**
 - GPU particles `render/vfx/particles.ts` (`PARTICLES`): two layers `glow`/`dust` = 2 draw calls. Trajectories are computed in the vertex shader; `PARTICLE_BUDGET` 5,000/12,000/20,000 (Low/Medium/High).
 - Sword rain `swordRain.ts`, lightning `lightning.ts` (shape from the server seed `sd`, every client sees the same bolt; full-screen flash through `vfx.onFlash` → `PostPipeline.flash`), character trail `trail.ts`, loot `loot.ts`, ink `ink.ts`, formations/telegraphs `sigil.ts` + `game/fx/telegraph.ts`, sword-qi slash `slash.ts`.
 - Warm-up for merged groups: `warmKinds`/`warmBatches` in `game/fx/vfx.ts` precompile so nothing hitches mid-fight. `?vfxwarm=0` disables (measurement comparison only).
 - Crowd shedding: `game/fx/fxBudget.ts` (`skipOthersFx`: when live meshes ≥ `OTHERS_FX_LIVE_MAX` or beyond `OTHERS_FX_DIST`, others' decoration is skipped; your own, attacks aimed at you, monster/boss skills and telegraphs are always kept).
-- URL flags for before/after: `?batch=0` (no batching), `?fxq=low|medium|high`, `?vfxwarm=0`, `?fxsh=0`.
+- URL flags for before/after: `?batch=0` (no batching), `?fxq=low|medium|high`, `?vfxwarm=0`, `?fxq=0` (drop AAA layer).
 
 ## Adding an effect for a new skill
 
@@ -140,7 +140,7 @@ Checklist before reporting done:
 - Low preset: the readable part (telegraph, hit) remains.
 - Both WebGPU and WebGL2 (`?renderer=webgl2`); state the backend (`__game.info().backend`).
 - Others' skills: lighter, not covering.
-- Default style (Thủy Mặc, daytime only: night scene removed 01/12); `?fxsh=0` vs default when touching shader FX.
+- Default style (Thủy Mặc, daytime only: night scene removed 01/12); `?fxq=0` vs default when touching shader FX.
 - Playtest always `?mute=1`.
 
 Commands:

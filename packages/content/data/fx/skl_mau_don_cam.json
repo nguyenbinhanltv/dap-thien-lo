@@ -1,9 +1,6 @@
 {
   "skill": "skl_mau_don_cam",
   "palette": "tran_sat",
-  "replaces": [
-    "maudon"
-  ],
   "events": [
     {
       "type": "soundAt",
@@ -256,18 +253,17 @@
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0,
-      "dur": 0.9,
-      "at": "self",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 0,
-      "seed": 2003,
-      "sprite": "tm_brush_2",
+      "seed": 3000,
+      "t": 0,
+      "dur": 0.9,
+      "at": "self",
       "offset": [
         0,
         0.5,
@@ -278,23 +274,22 @@
         0,
         0
       ],
-      "scale": 4.4,
-      "scaleTo": 5.2
+      "scale": 3.17,
+      "scaleTo": 3.74
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.04,
-      "dur": 0.9,
-      "at": "self",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 0,
-      "seed": 2004,
-      "sprite": "tm_brush_4",
+      "seed": 3002,
+      "t": 0.04,
+      "dur": 0.9,
+      "at": "self",
       "offset": [
         0,
         0.5,
@@ -305,23 +300,22 @@
         72,
         0
       ],
-      "scale": 4.4,
-      "scaleTo": 5.2
+      "scale": 3.17,
+      "scaleTo": 3.74
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.08,
-      "dur": 0.9,
-      "at": "self",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 0,
-      "seed": 2005,
-      "sprite": "tm_brush_5",
+      "seed": 3004,
+      "t": 0.08,
+      "dur": 0.9,
+      "at": "self",
       "offset": [
         0,
         0.5,
@@ -332,23 +326,22 @@
         144,
         0
       ],
-      "scale": 4.4,
-      "scaleTo": 5.2
+      "scale": 3.17,
+      "scaleTo": 3.74
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.12,
-      "dur": 0.9,
-      "at": "self",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "shadow",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 1,
-      "seed": 2006,
-      "sprite": "tm_brush_2",
+      "seed": 3006,
+      "t": 0.12,
+      "dur": 0.9,
+      "at": "self",
       "offset": [
         0,
         0.5,
@@ -359,23 +352,22 @@
         216,
         0
       ],
-      "scale": 4.4,
-      "scaleTo": 5.2
+      "scale": 3.17,
+      "scaleTo": 3.74
     },
     {
       "type": "mesh",
-      "shape": "brush_arc",
-      "t": 0.16,
-      "dur": 0.9,
-      "at": "self",
+      "shape": "sh_arc",
       "sweep": 0.5,
       "erodeFrom": 0.5,
       "ragged": 0.5,
       "tone": "body",
-      "alpha": 0.6,
+      "alpha": 0.72,
       "tier": 1,
-      "seed": 2007,
-      "sprite": "tm_brush_4",
+      "seed": 3008,
+      "t": 0.16,
+      "dur": 0.9,
+      "at": "self",
       "offset": [
         0,
         0.5,
@@ -386,8 +378,8 @@
         288,
         0
       ],
-      "scale": 4.4,
-      "scaleTo": 5.2
+      "scale": 3.17,
+      "scaleTo": 3.74
     },
     {
       "type": "mesh",
@@ -446,6 +438,56 @@
       "tone": "shadow",
       "grav": 9,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_shield",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 3010,
+      "billboard": true,
+      "at": "self",
+      "offset": [
+        0,
+        1.2,
+        0
+      ],
+      "t": 0.02,
+      "dur": 1.1,
+      "scale": 1.9
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.8,
+      "tier": 0,
+      "seed": 3011,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        0
+      ],
+      "at": "self",
+      "t": 0,
+      "dur": 1.4,
+      "scale": 2.4
     }
+  ],
+  "replaces": [
+    "maudon"
   ]
 }

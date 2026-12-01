@@ -142,6 +142,32 @@
       "tone": "accent",
       "grav": 1.5,
       "tier": 1
+    },
+    {
+      "type": "mesh",
+      "shape": "sh_array",
+      "sweep": 0,
+      "erodeFrom": 0.55,
+      "ragged": 0.55,
+      "tone": "shadow",
+      "alpha": 0.85,
+      "tier": 0,
+      "seed": 3000,
+      "billboard": false,
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.12,
+        2.4
+      ],
+      "at": "ahead",
+      "t": 0.05,
+      "dur": 1.6,
+      "scale": 2.8
     }
   ],
   "palette": "cam_che_kinh"
