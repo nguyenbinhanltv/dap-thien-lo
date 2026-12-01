@@ -700,6 +700,7 @@ export class IdleStage {
       if (getIdleSettings().cutin) this.cutin3d(CUTIN_3D[skill]!);
       return;
     }
+    if (!(this.run.cfg.ultIds?.has(skill) ?? false)) return; // đường 2D (Lâm Thồn): chỉ tuyệt chiêu
     const art = cutinArtUrl(path);
     if (!art) return;
     const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen });
