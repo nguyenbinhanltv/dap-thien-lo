@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You validate assets for Đạp Thiên Lộ (an idle auto-battler with a Sandbox practice room "Đài Thí Luyện"). Read `.claude/skills/blender-pipeline/SKILL.md` and `.claude/skills/procedural-assets/SKILL.md` for conventions and thresholds. Binary assets live on Cloudflare R2; git tracks only `assets/asset-lock.json` and manifests.
+You validate assets for Đạp Thiên Lộ (an idle auto-battler; the stage scene is "Đài Thí Luyện"). Read `.claude/skills/blender-pipeline/SKILL.md` and `.claude/skills/procedural-assets/SKILL.md` for conventions and thresholds. Binary assets live on Cloudflare R2; git tracks only `assets/asset-lock.json` and manifests.
 
 For the assigned assets:
 
@@ -18,6 +18,6 @@ For the assigned assets:
    - client code loads assets via `assets.acquire` (`apps/client/src/game/core/assets.ts`) with a matching `release()`, never its own `new GLTFLoader()`
    - procedurally generated assets ship their script + seed in the repo
    - third-party assets have a row in `assets/LICENSES.md` with source and licence; hand-painted/AI-sourced images follow `docs/handbook/hand-painted-standard.md` (`pnpm sbx:check`)
-3. Automatic previews (`assets/build/previews/`) do not exist yet. If the caller supplies screenshots (e.g. from `?viewer=asset&file=...`), open them and flag visible defects (flipped faces, missing textures, wrong scale against a 1.7 m character) and whether the asset fits the art direction: default Thủy Mặc (ink-wash) look per `docs/handbook/da-canh.md` / `docs/handbook/sandbox-v2.md`, palette from `assets/palette.json`, no red/orange outside enemy telegraphs, no harsh baked shadows in base colour.
+3. Automatic previews (`assets/build/previews/`) do not exist yet. If the caller supplies screenshots (e.g. from `?viewer=asset&file=...`), open them and flag visible defects (flipped faces, missing textures, wrong scale against a 1.7 m character) and whether the asset fits the art direction: default Thủy Mặc (ink-wash) look per `docs/handbook/da-canh.md` / `docs/archive/sandbox-2026-12/sandbox-v2.md`, palette from `assets/palette.json`, no red/orange outside enemy telegraphs, no harsh baked shadows in base colour.
 
 Do not edit assets. Report per asset: pass or fail, with the concrete list of problems and how to fix each.

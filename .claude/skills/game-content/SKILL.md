@@ -5,7 +5,7 @@ description: "Add and balance game content for Đạp Thiên Lộ as data in pac
 
 # Content and balance
 
-Current state (2026-12): the game is an idle auto-battler (SSOT `docs/handbook/idle-design.md`) plus the Sandbox "Đài Thí Luyện". Quests, NPCs, chapters, dungeons (bí cảnh), maps and the party system were removed (archive branch `archive/mmorpg-2026-11-30`, old design docs in `docs/archive/mmorpg/`); do not add them back.
+Current state (2026-12): the game is an idle auto-battler (SSOT `docs/handbook/idle-design.md`) plus the client-only test lab (`?idle=mock&lab=…`). Quests, NPCs, chapters, dungeons (bí cảnh), maps and the party system were removed (archive branch `archive/mmorpg-2026-11-30`, old design docs in `docs/archive/mmorpg/`); do not add them back.
 
 **Language rule:** these instructions are English, but every string shown to players is Vietnamese with full diacritics, classical-leaning but readable tone, living in `packages/content/data/i18n/vi.json` / `vi.ui.json` (never hard-coded in components).
 
@@ -20,7 +20,7 @@ packages/content/data/
   monsters.json      monsters (NO drops/gold: client bundle)   loot.json   drop tables + gold (server only, via @dtl/content/loot)
   items.json  itemsources.json  artifacts.json  alchemy.json  recipes.json  equipment/ (templates, sets, setItems, forge, qualities, affixes, slots, outfits)
   idle/              blueprints.json  bosses.json  ores.json  stages.json  tactics.json   (idle game: Ải stages, Ải Chủ, ore, Đồ Phổ, Pháp Lệnh)
-  levels/*.json      Sandbox levels (dien_vo, dien_vo_v2); lab/ Lab v2 data; fx/ VFX timelines; poses/ IK poses
+  levels/*.json      stage level (dien_vo_v2) + terrain/colliders still used by the idle stage; fx/ VFX timelines; poses/ IK poses
   i18n/vi.json, vi.ui.json   display strings
 ```
 
@@ -53,7 +53,7 @@ packages/content/data/
   - `pnpm idle:report --out=<file.md>` number tables
   - `pnpm idle:pvp` PvP matrix (Luận Đạo), `pnpm idle:sect`, `pnpm idle:comp` (Linh Bạn companions)
   - Run them after changing XP, rewards, prices, stats or the simulation. Number table approved as G2 (2026-11-30); changing the XP curve or reward scale is the user's decision.
-- Sandbox balance bench: `/gm dps`, `/gm boss`..., `pnpm --filter @dtl/server fight:check` (`docs/handbook/dien-vo-can-bang.md`).
+- Skill/boss feel check without a server: the client-only lab (`?idle=mock&lab=<skillId>` / `lab=boss&stage=…&tier=…`, `docs/handbook/dien-vo-truong.md`); numbers come from `pnpm idle:balance|progress|report` (the Sandbox `/gm` bench and `fight:check` were removed in W3).
 - No selling stats for real money (the game is free, but keep the rule if it ever expands).
 - Every item/currency grant in idle goes through the server ledger (`colyseus-server`); do not add content that bypasses it.
 

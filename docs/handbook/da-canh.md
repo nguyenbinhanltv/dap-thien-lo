@@ -49,13 +49,13 @@ Mục tiêu: trận đánh đọc rõ và đã tay ở góc camera chéo 52° �
 
 ## 3. Lõi phòng tập Diễn Võ Trường (V0–V1)
 
-Mọi cải thiện cho Dạ Họa được thử và duyệt trong phòng tập trước khi đưa ra bản đồ. Công cụ chi tiết (12 nhóm con F3, V2c–V4, `labui`, `xuong`, `roomperf`, cửa sổ Lệnh GM) nằm ở `docs/handbook/dien-vo-truong.md` và `docs/handbook/dien-vo-can-bang.md`.
+Mọi cải thiện cho Dạ Họa được thử và duyệt trong phòng tập trước khi đưa ra bản đồ. Công cụ chi tiết (12 nhóm con F3, V2c–V4, `labui`, `xuong`, `roomperf`, cửa sổ Lệnh GM) nằm ở `docs/handbook/dien-vo-truong.md` và `docs/archive/sandbox-2026-12/dien-vo-can-bang.md`.
 
 - **Level & Hàng rào DB (`dien_vo`, apps/server/src/game/practice.ts (đã gỡ W3a)):** bí cảnh riêng từng người (hoặc chung tối đa 60 người qua `/gm dvt <khóa>`), mượn bãi phẳng Thiên Lộ Giới. Lúc vào chụp nguyên trạng nhân vật vào bảng `practice_snap`; lúc ra (hoặc lần vào kế tiếp nếu server ngắt giữa chừng) hoàn trả y nguyên trong 1 giao dịch kèm dòng sổ cái `practice:` bù để `pnpm ledger:check` luôn khớp.
 - **Sáu khu (`packages/shared/src/props.dienvo.ts`, `apps/client/src/game/world/dienVoRoom.ts`):** sàn đấu, hố boss, bục nhân vật, hành lang đạo cụ, buồng ánh sáng, tường hiệu ứng (sàn 1 draw call, đổi 4 bảng màu nền `dark|light|grass|snow` qua `DIEN_VO_FLOORS`).
 - **Cảnh mẫu (`packages/content/data/lab/scenes.json`):** 23+ cảnh `LabScene` (sàn đấu, boss, cận cảnh 9 đạo `can_*`, cảnh đang đánh `act`), gọi qua `/gm scene <id>` hoặc in JSON bằng `/gm scene save [id]`.
 - **Máy quay cận & Khu Phong cách:** `Game.labCamSet(dist, pitchDeg)` cho phép soi cận trong `dien_vo`; `StyleLab` (`LAB_STYLE` trong `apps/client/src/game/engine.ts`) chỉnh trực tiếp 11 tham số (`postParams`, `INK_TUNE.width`, `toonDepth`, `nightGain`, `mistGain`) kèm 2 ô nhớ A/B `localStorage`.
-- **Lệnh kiểm tự động chính (`tools/perf/src/scenarios/dienvo.ts`):**
+- **Lệnh kiểm tự động chính (tools/perf scenario dienvo (đã gỡ W4e)):**
   - `pnpm shots dienvo --out <thư mục> --query style=dahoa [--view 720p|1080p] [--base <bộ gốc>] [--ssim 0.9] [--only ...]`: bộ ảnh chuẩn SSIM/ΔE (sàn nhiễu 0,966–0,986).
   - `pnpm shots dienvo --out <thư mục> --styles 1`: ghép bảng 4 phong cách (mặc định, `da`, `painted`, `dahoa`) trên cùng 3 khung.
   - `pnpm shots dienvo --out <thư mục> --query style=dahoa --fx "skl_*" --gate 1 [--repeat 3] [--far 8] [--floor light|grass|snow] [--layersoff i,j]`: cổng duyệt VFX tự chấm (người chơi được dời tới đứng phía nam mục tiêu 3 m, hoặc `--far N` mét, vì ở Sandbox v2 cảnh mẫu đặt hai bên cách nhau ~16 m; mục tiêu đứng ngang `/gm face 90`, phát cỡ thật `mul: 1`, chờ `vfx.pool.live` về 0, dừng hình theo khung ở 5 mốc 33/100/200/300/450 ms). Ngưỡng `FX_GATE`: che thân trung vị ≤ 45%, nổi ≥ 13%, lóa ≤ 2%, phủ ≤ 35%, lưới ≤ 120, dài ≤ 4 s.
