@@ -1,6 +1,5 @@
 // Nhân vật v4 (Tripo, bộ xương 78 xương kiểu Tripo): dựng GLB thô cho pipeline từ hai file người dùng sinh trên Tripo.
 //   pnpm --filter @dtl/asset-pipeline run chr-v4            → assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4_nam,anim_tripo_v4_nu}.glb
-//   pnpm --filter @dtl/asset-pipeline run chr-v4 [-- --sets huyen_giap,dan_tam]  → thêm assets/build/raw/chr_v4_<bộ>_<nam|nu>.glb cho mọi bộ trang phục tìm thấy (hoặc chỉ bộ nêu)
 //   pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list  → liệt kê clip khác nhau (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
 // Sau đó: pnpm assets:optimize --only chr_v4_nam (nu, anim_tripo_v4_nam, anim_tripo_v4_nu), pnpm assets:push.
 // Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_{nam,nu}/tripo/rig_v02.glb (mỗi giới một file có rig + clip riêng); ánh xạ clip theo TÊN
@@ -17,7 +16,6 @@ import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { ROOT } from './config.js';
-import { convertMixamoToTripo, isMixamoDoc } from './chr-v4-mixamo.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
@@ -385,53 +383,6 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   return { report };
 }
 
-/** Bộ trang phục v4 ngoài bộ khởi đầu (`de_tu` = `chr_v4_<nam|nu>`): thư mục nguồn `3d/nhan-vat/chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb` -> asset `chr_v4_<bộ>_<nam|nu>`. */
-export const SET_DIR = /^chr_v4_([a-z0-9]+(?:_[a-z0-9]+)*)_(nam|nu)$/;
-
-/** Liệt kê bộ có sẵn trong thư mục nguồn: { bộ -> các giới có file }. Bỏ `nam`/`nu` trần (bộ khởi đầu). */
-export function listV4Sets(srcRoot: string): Record<string, Array<'nam' | 'nu'>> {
-  const root = path.join(srcRoot, '3d/nhan-vat');
-  const out: Record<string, Array<'nam' | 'nu'>> = {};
-  if (!fs.existsSync(root)) return out;
-  for (const d of fs.readdirSync(root)) {
-    const m = SET_DIR.exec(d);
-    if (!m || !fs.existsSync(path.join(root, d, 'tripo/rig_v02.glb'))) continue;
-    (out[m[1]!] ??= []).push(m[2] as 'nam' | 'nu');
-  }
-  return out;
-}
-
-/**
- * Dựng GLB thô cho các bộ trang phục v4 (chỉ model, không clip: dùng thư viện clip chung `anim_tripo_v4_<giới>`). Điều kiện cứng: CÙNG bộ xương
- * (tên và thứ tự 78 xương) với model gốc cùng giới, nếu không clip không áp được và script dừng. `only` = chỉ các bộ này (mặc định: mọi bộ tìm thấy).
- */
-export async function buildChrV4Sets(opts: { srcRoot: string; outDir: string; only?: string[] }): Promise<string[]> {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-  const report: string[] = [];
-  const found = listV4Sets(opts.srcRoot);
-  const names = Object.keys(found).filter((n) => !opts.only?.length || opts.only.includes(n));
-  for (const n of opts.only ?? []) if (!found[n]) report.push(`bộ "${n}": không thấy thư mục nguồn chr_v4_${n}_<nam|nu>/tripo/rig_v02.glb`);
-  fs.mkdirSync(opts.outDir, { recursive: true });
-  for (const set of names) {
-    for (const g of found[set]!) {
-      const base = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${g}`)));
-      const src = loadSource(await io.read(rigPath(opts.srcRoot, `chr_v4_${set}_${g}`)));
-      if (isMixamoDoc(src.doc)) {
-        const rep = convertMixamoToTripo(src.doc, base.rig);
-        if (rep.unmapped.length) throw new Error(`bộ ${set}/${g}: xương Mixamo có trọng số nhưng không ánh xạ được: ${rep.unmapped.join(', ')}`);
-        report.push(`bộ ${set}/${g}: rig Mixamo → ${base.rig.names.length} xương Tripo (${rep.verts} đỉnh, chuyển trọng số theo tên xương)`);
-      } else if (src.rig.names.length !== base.rig.names.length || src.rig.names.some((x, i) => x !== base.rig.names[i]))
-        throw new Error(`bộ ${set}/${g}: bộ xương (${src.rig.names.length} xương) không khớp model gốc (${base.rig.names.length} xương), không dùng chung clip được`);
-      for (const a of src.doc.getRoot().listAnimations()) a.dispose();
-      for (const nd of src.doc.getRoot().listNodes()) if (nd.getMesh()) nd.setName('body');
-      await io.write(path.join(opts.outDir, `chr_v4_${set}_${g}.glb`), src.doc);
-      report.push(`bộ ${set}/${g}: -> chr_v4_${set}_${g}.glb`);
-    }
-  }
-  if (!names.length && !opts.only?.length) report.push('không có bộ v4 nào ngoài bộ khởi đầu (thả chr_v4_<bộ>_<nam|nu>/tripo/rig_v02.glb vào nguồn)');
-  return report;
-}
-
 export function findSourceRoot(): string {
   const c = [process.env.DTL_ASSET_SOURCE, path.resolve(ROOT, '../dtl-asset-source')].filter(Boolean) as string[];
   const hit = c.find((p) => fs.existsSync(path.join(p, '3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb')));
@@ -450,10 +401,4 @@ if (isMain) {
     list,
   });
   console.log(r.report.map((l) => '[chr-v4] ' + l).join('\n'));
-  if (!list) {
-    const si = process.argv.indexOf('--sets');
-    const only = si >= 0 ? (process.argv[si + 1] ?? '').split(',').filter(Boolean) : undefined;
-    const rs = await buildChrV4Sets({ srcRoot: findSourceRoot(), outDir: path.join(ROOT, 'assets/build/raw'), only });
-    console.log(rs.map((l) => '[chr-v4] ' + l).join('\n'));
-  }
 }
