@@ -232,7 +232,8 @@ function grounded(e, at, aheadZ = 0) {
   if (e.offset) out.offset = [e.offset[0], y(e.offset[1]), z(e.offset[2])];
   else if (chestAnchor && e.type !== 'decal') out.offset = [0, -1.15, z(0)];
   else if (at === 'ahead') out.offset = [0, 0, z(0)];
-  if (e.move) out.move = { ...e.move, to: e.move.to === at ? g : e.move.to, ...(e.move.offset ? { offset: [e.move.offset[0], y(e.move.offset[1]), z(e.move.offset[2])] } : {}) };
+  if (e.move) out.move = { ...e.move, to: e.move.to === at ? g : e.move.to, ...(at === 'ahead' && e.move.to === at ? { ahead: 1.2 } : {}), ...(e.move.offset ? { offset: [e.move.offset[0], y(e.move.offset[1]), z(e.move.offset[2])] } : {}) };
+  // `move.to: 'ahead'` mặc định lấy 8 m (điểm xuất phát lấy 1,2 m): không đặt `ahead: 1.2` thì mảnh văng phóng thẳng ~7 m ra trước thay vì tỏa quanh điểm chiêu rơi.
   return out;
 }
 

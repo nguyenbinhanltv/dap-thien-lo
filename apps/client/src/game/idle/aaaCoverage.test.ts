@@ -89,6 +89,20 @@ describe('phủ VFX AAA (sau cờ ?fxq=aaa) cho game idle', () => {
     }
   });
 
+  it('lớp thêm vào bay tới `ahead` phải đặt move.ahead = 1,2 (bằng khoảng mặc định của điểm xuất phát), không thì mảnh văng phóng ~7 m ra trước', () => {
+    let seen = 0;
+    for (const id of skills) {
+      const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
+      const added = eventsOf(id + '__aaa').slice(base.length) as (Ev & { move?: { to?: string; ahead?: number } })[];
+      for (const e of added) {
+        if (e.move?.to !== 'ahead') continue;
+        seen++;
+        expect(e.move.ahead, `${id}: ${e.shape}`).toBe(1.2);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it('khựng không vượt trần 80 ms; chiêu theo vùng và chiêu quanh mình không được thêm khung va chạm', () => {
     for (const id of skills) {
       const base = eventsOf(FX_TIMELINE.has(id + '__sh') ? id + '__sh' : id);
