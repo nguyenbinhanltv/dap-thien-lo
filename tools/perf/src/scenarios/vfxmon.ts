@@ -63,7 +63,7 @@ async function run(r: Run, mon: string, moves: string[], sizes: string[], at: nu
     seenIntro: true,
     look: { g: 'm' },
     extra: opt('--query', ''),
-    query: { realm: 'nk12', god: 1, chr: 'v3', vfxlab: 1, quiet: 1, mood: mood || undefined },
+    query: { realm: 'nk12', god: 1, vfxlab: 1, quiet: 1, mood: mood || undefined },
     // `--clean`: đo phủ CHỈ của hình chiêu (tắt chớp/vignette/khung impact, rung/zoom camera, khựng hình) như `vfxlab --clean`.
     ...(process.argv.includes('--clean') ? { store: { 'dtl.fxStatic': '1', 'dtl.camShakePct': '0', 'dtl.hitStop': '0' } } : {}),
     ...(opt('--clip', '') ? { video: path.join(r.out, 'clip') } : {}),

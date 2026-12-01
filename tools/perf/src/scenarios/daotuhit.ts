@@ -26,7 +26,7 @@ export default {
       viewport: [1280, 720],
       quality: 'high',
       look: { g },
-      query: { chr: 'v3', cam: 'iso' },
+      query: { cam: 'iso' },
       hide: 'hud',
       warnings: /models|chr_v3|clip/,
       ...(video ? { video: videoDir } : {}),

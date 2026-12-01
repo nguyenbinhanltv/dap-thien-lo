@@ -6,10 +6,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
+import { cutinSetKeyOf } from './animFx';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { V4_BASIC_POSES, V4_LIBS, V4_MODELS, V4_OWN_SETS, basicAttackClip, clipsOf, templateOf, v4AssetOf, v4HasSetModel, v4ResolveAsset, warpClip } from './tripoV4';
-import { V3_OWN_SETS } from './mannequin';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -36,8 +36,11 @@ describe('tripoV4 mặc định', () => {
 
 describe('tripoV4 model theo bộ', () => {
   const only = (...ids: string[]) => (id: string) => ids.includes(id);
-  it('bảng bộ v4 trùng bảng bộ v3 (cùng id bộ)', () => {
-    expect(Object.keys(V4_OWN_SETS).sort()).toEqual(Object.keys(V3_OWN_SETS).sort());
+  it('khóa cut-in theo bộ khớp bảng bộ v4 (cùng id bộ riêng)', () => {
+    for (const [set, key] of Object.entries(V4_OWN_SETS)) expect(cutinSetKeyOf(set), set).toBe(key);
+    expect(cutinSetKeyOf()).toBe('de_tu');
+    expect(cutinSetKeyOf('set_han_giao')).toBe('lac_kiem');
+    expect(cutinSetKeyOf('set_la_hoac_chua_co')).toBe('lac_kiem');
   });
   it('không bộ / de_tu = model gốc; bộ khác = chr_v4_<bộ>_<nam|nu>', () => {
     expect(v4AssetOf('m')).toBe(V4_MODELS.m);

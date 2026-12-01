@@ -112,7 +112,7 @@ export function idleDue(still: number, after = 7): boolean {
 }
 
 /**
- * T7/TP-3: các bộ trang phục (khóa v3, xem `v3SetKeyOf` ở mannequin.ts) đã có tranh cut-in `assets/cutin/<bộ>_<m|f>.webp` (Codex vẽ theo từng bộ, đưa lên R2 bằng `pnpm assets:push`).
+ * T7/TP-3: các bộ trang phục (khóa theo `cutinSetKeyOf` bên dưới) đã có tranh cut-in `assets/cutin/<bộ>_<m|f>.webp` (Codex vẽ theo từng bộ, đưa lên R2 bằng `pnpm assets:push`).
  * Chiêu cuối của người mặc bộ có trong danh sách này hiện cut-in; bộ chưa có thì giữ thẻ ngắn cũ. Thêm bộ: vẽ tranh nam + nữ (`tools/codex-assets/cutin-gen.mjs`), nén, push, thêm khóa vào đây.
  */
 export const CUTIN_SETS: ReadonlySet<string> = new Set([
@@ -128,6 +128,39 @@ export const CUTIN_SETS: ReadonlySet<string> = new Set([
   'than_tang',
   'van_kinh',
 ]);
+
+/** Khóa cut-in theo bộ trang bị riêng (id trong sets.json). */
+const CUTIN_OWN_SETS: Readonly<Record<string, string>> = {
+  set_de_tu: 'de_tu',
+  set_huyen_giap: 'huyen_giap',
+  set_dan_tam: 'dan_tam',
+  set_kinh_quang: 'kinh_quang',
+  set_liet_mach: 'liet_mach',
+  set_tinh_khuyet: 'tinh_khuyet',
+  set_co_thanh: 'co_thanh',
+  set_dia_giap: 'dia_long',
+  set_van_kinh: 'van_kinh',
+  set_luu_ly: 'luu_ly',
+  set_phuc_mach: 'phuc_mach',
+  set_than_tang: 'than_tang',
+};
+/** Bộ nhánh dùng khóa (và tranh) của bộ cha. */
+const CUTIN_BRANCH_SETS: Readonly<Record<string, string>> = {
+  set_lac_kiem: 'lac_kiem',
+  set_han_giao: 'lac_kiem',
+  set_tran_khich: 'lac_kiem',
+  set_vo_danh_kiem: 'lac_kiem',
+  set_tan_thiet: 'huyen_giap',
+  set_dong_dinh: 'huyen_giap',
+  set_tinh_dan_bao: 'dan_tam',
+  set_gioi_tri_dan: 'dan_tam',
+};
+
+/** Khóa tranh cut-in của bộ trang bị `set`: không mặc bộ → `de_tu`; bộ riêng → khóa của nó; bộ nhánh hoặc bộ lạ → `lac_kiem`. */
+export function cutinSetKeyOf(set?: string): string {
+  if (!set) return 'de_tu';
+  return CUTIN_OWN_SETS[set] ?? CUTIN_BRANCH_SETS[set] ?? 'lac_kiem';
+}
 
 /** Thời gian khựng của cut-in (ms): trong khoảng 0,4–0,6 s của kế hoạch. */
 export const CUTIN_FREEZE_MS = 500;

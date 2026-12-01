@@ -23,12 +23,9 @@ import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
 import { APPEARANCE, SET, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
 import { tpPathOf } from '../character/pathTp';
-import { BRAWLER_WEAPON } from '../character/brawlerGear';
+import { BRAWLER_WEAPON, COHU_WEAPON, GREATBLADE_WEAPON, TRAN_KY_WEAPON } from '../character/pathGear';
 import { giantScale, stepGiant } from './giant';
 import { BLADELESS_PATHS, bladeLook, loiArc } from './loiBlade';
-import { GREATBLADE_WEAPON } from '../character/greatblade';
-import { COHU_WEAPON } from '../character/coGear';
-import { TRAN_KY_WEAPON } from '../character/tranGear';
 import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
 import { bodyClassOf, COTHAN_METHOD, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
@@ -37,7 +34,6 @@ import { hashName as hashStr } from '@dtl/shared';
 import { LABELS, type Label } from './labelBatch';
 import { buildNode } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
-import { beginFeetFrame } from '../character/mannequinFeet';
 import { MonsterSkins } from '../character/monsterSkins';
 import { type PlayerLook, PlayerSkins } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
@@ -177,7 +173,7 @@ export class EntityManager {
   /** Dựng model quái (model có xương hoặc khối); giữ asset mẫu suốt đời EntityManager. */
   private skins = new MonsterSkins();
   /** Dựng model người chơi (Thanh Phong có xương hoặc khối dự phòng), màu áo theo lựa chọn. */
-  private playerSkins: PlayerSkins = FLAGS.chr === 'v3' ? new PlayerSkins() : new PlayerSkinsV4();
+  private playerSkins: PlayerSkins = new PlayerSkinsV4();
   /** Nguyên anh (E3-K): bản thu nhỏ của người chơi `sid` (null nếu chưa có hoặc asset chưa nạp). */
   makeSoul(sid: string, kind: 'soul' | 'husk' | 'shadow'): CharacterView | null {
     const v = this.players.get(sid);
@@ -291,7 +287,6 @@ export class EntityManager {
       bars.setView(cam.position.x, cam.position.y, cam.position.z, cam.fov ?? 55, typeof window === 'undefined' ? 0 : window.innerHeight);
 
     // ----- người chơi -----
-    beginFeetFrame(); // chốt xếp hạng suất IK chân của khung trước (mannequinFeet.feetSlot)
     view.players.forEach((s, sid) => {
       const isLocal = sid === this.mySid;
       let v = this.players.get(sid);

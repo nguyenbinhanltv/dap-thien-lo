@@ -1,6 +1,6 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): ảnh nam/nữ trong Sandbox (Diễn Võ Trường): đứng, chạy, đòn thường 1-2-3, chiêu, né, ngự kiếm, thiền.
-//   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1]
-// `--v3 1` thêm `chr=v3` (đường lùi) để chụp cùng khung bằng v3 (so sánh); không có thì chụp bản mặc định (v4). Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
+//   pnpm shots chrv4 --out <thư mục> [--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p]
+// Luôn tắt tiếng. Không cần perf.lock (chỉ chụp ảnh).
 import { opt } from '../lib/env';
 import { gm, perfSample, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
@@ -10,17 +10,16 @@ import { sleep } from '../lib/devserver';
 export default {
   name: 'chrv4',
   desc: 'Nhân vật v4 Tripo: ảnh nam/nữ trong Sandbox (đứng, chạy, đòn thường, chiêu, né, ngự kiếm, thiền)',
-  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--v3 1] [--dye <id màu áo>]',
+  usage: '[--query style=thuymac] [--g m,f] [--only idle,perf,run,atk,cast,dodge,fly,med,turn] [--view 720p|1080p] [--dye <id màu áo>]',
   async run(r) {
     const [w, h] = opt('--view', '720p') === '1080p' ? [1920, 1080] : [1280, 720];
     const only = opt('--only', 'idle,run,atk,cast,dodge,fly,med').split(',');
-    const v3 = !!opt('--v3', '');
     for (const g of opt('--g', 'm,f').split(',')) {
       const { page: pg } = await r.open({
         name: 'V4' + g,
         quality: 'high',
         viewport: [w, h],
-        query: { cam: 'iso', quiet: 1, ...(v3 ? { chr: 'v3' } : {}) },
+        query: { cam: 'iso', quiet: 1 },
         extra: opt('--query', ''),
         look: { g, ...(opt('--dye', '') ? { dye: opt('--dye', '') } : {}) },
         seenIntro: true,
@@ -32,7 +31,7 @@ export default {
       await waitLevel(pg, 'dien_vo_v2');
       await pg.evaluate(() => window.__game!.labCamSet(9, 40));
       await sleep(2500);
-      const tag = `${v3 ? 'v3' : 'v4'}-${g}`;
+      const tag = `v4-${g}`;
       const press = async (code: string, ms = 120) => {
         await pg.keyboard.down(code);
         await sleep(ms);
@@ -41,7 +40,7 @@ export default {
       if (only.includes('idle')) await snap(pg, r.out, `${tag}-idle.png`, { wait: 1500 });
       if (only.includes('perf')) {
         // Một mình trong phòng tập: draw call/tam giác của khung vừa vẽ + CPU khung trung bình (`cpuAvg` của HUD, đọc mỗi 0,6 s, lấy trung vị) và đồng hồ `anim`.
-        // Dưới Chromium phần mềm số GPU không có nghĩa; CPU ms chỉ để so v3/v4 cùng máy, cùng lượt. Cần perf.lock (ghi file D:/claude-tmp/locks/perf.lock).
+        // Dưới Chromium phần mềm số GPU không có nghĩa; CPU ms chỉ để so cùng máy, cùng lượt. Cần perf.lock (ghi file D:/claude-tmp/locks/perf.lock).
         const sample = async (): Promise<unknown> => {
           const c = await pg.evaluate(`(async () => {
             const g = window.__game; const v = [];
