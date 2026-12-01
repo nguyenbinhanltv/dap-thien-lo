@@ -9,10 +9,9 @@
 import fs from 'node:fs';
 
 const DIR = 'packages/content/data/fx/';
-const KIEM = new Set(['skl_kiem_khi_tram', 'skl_phi_kiem_truy_hon', 'skl_thien_kiem_vu', 'fx_basic_kiem_tu']);
 const LOI = new Set(['skl_loi_an_kich', 'skl_phich_lich']);
 const HIT = new Set(['fx_hit_cut']);
-export const PILOT = [...KIEM, ...LOI, ...HIT];
+export const PILOT = [...LOI, ...HIT];
 
 /**
  * Điểm tụ lực = tay/mũi kiếm. Neo `self` của FxRunner đã ở ngang ngực (y + 1,15 m) nên độ cao tay là lệch nhẹ quanh 0; đặt 1,1 là cao hơn đầu (~2,2 m).
@@ -249,6 +248,8 @@ const args = process.argv.slice(2);
 const pathArg = args.includes('--path') ? args[args.indexOf('--path') + 1].split(',') : args.includes('--all') ? Object.keys(FAMILY) : null;
 const ids = pathArg ? [...SKILL_PATH].filter(([, p]) => pathArg.includes(p)).map(([k]) => k) : args.length ? args : PILOT;
 for (const id of ids) {
+  // Chiêu Kiếm tu dùng bản `<id>__kiem` (bộ VFX Kiếm tu), không còn timeline gốc/__aaa để sinh từ đó.
+  if (!fs.existsSync(`${DIR}${id}.json`) && fs.existsSync(`${DIR}${id}__kiem.json`)) continue;
   seed = 9000;
   const base = JSON.parse(fs.readFileSync(`${DIR}${id}.json`, 'utf8'));
   const pilot = PILOT.includes(id);

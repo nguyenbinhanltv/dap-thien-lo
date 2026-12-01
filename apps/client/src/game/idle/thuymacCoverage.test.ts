@@ -23,7 +23,8 @@ function idleSkills(): string[] {
     if (t.ult) out.add(t.ult.skill);
     for (const r of t.rules) out.add(r.skill);
   }
-  return [...out].sort();
+  // Chiêu Kiếm tu có bản `<id>__kiem` (bộ VFX Kiếm tu, hình riêng, không qua nét cọ/shader chung) không thuộc phạm vi phủ này.
+  return [...out].filter((id) => !FX_TIMELINE.has(`${id}__kiem`)).sort();
 }
 
 describe('phủ VFX Thủy Mặc cho game idle', () => {
@@ -39,6 +40,7 @@ describe('phủ VFX Thủy Mặc cho game idle', () => {
 
   it('mỗi hướng tu có fx_basic_<hướng> kèm nét cọ và sự kiện tier 0 (chất lượng thấp vẫn thấy)', () => {
     for (const p of IDLE_PATHS) {
+      if (FX_TIMELINE.has(`fx_basic_${p}__kiem`)) continue; // Kiếm tu: bộ VFX Kiếm tu
       const tl = FX_TIMELINE.get(`fx_basic_${p}`);
       expect(tl, `fx_basic_${p}`).toBeTruthy();
       const tm = tl!.events.filter(isTm);

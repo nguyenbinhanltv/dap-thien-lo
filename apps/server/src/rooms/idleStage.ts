@@ -3,7 +3,7 @@
 // đứng ở điểm vào và gửi `S.INIT`; không tick. Mọi thứ của idle chạy ở HubRoom `idle` (IdleService).
 import { type Client, Room } from 'colyseus';
 import { StateView } from '@colyseus/schema';
-import { INV_SIZE, PROTOCOL_VERSION, S, SANDBOX_LEVEL, at, dungeonRoomName, type InitMsg } from '@dtl/shared';
+import { PROTOCOL_VERSION, S, SANDBOX_LEVEL, at, dungeonRoomName, type InitMsg } from '@dtl/shared';
 import { LEVELS } from '@dtl/content';
 import { loadStageChar } from '../charStore';
 import { log } from '../log';
@@ -62,8 +62,6 @@ export class IdleStageRoom extends Room<WorldState> {
       protocol: PROTOCOL_VERSION,
       room: dungeonRoomName(SANDBOX_LEVEL),
       char: v,
-      inv: new Array(INV_SIZE).fill(null),
-      equip: {},
       serverTime: Date.now(),
       dev: testAccess(auth.dev, config.devBypass),
       session: auth.session,

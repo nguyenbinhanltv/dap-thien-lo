@@ -1,5 +1,8 @@
 {
   "skill": "skl_phi_kiem_truy_hon__kiem",
+  "replaces": [
+    "kanh"
+  ],
   "events": [
     {
       "t": 0,
@@ -14,7 +17,7 @@
       "type": "soundAt",
       "id": "sword",
       "gain": 0.5,
-      "rate": 1.0,
+      "rate": 1,
       "jitter": 0.05
     },
     {

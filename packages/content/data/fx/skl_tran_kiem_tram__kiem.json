@@ -1,12 +1,15 @@
 {
   "skill": "skl_tran_kiem_tram__kiem",
+  "replaces": [
+    "slash"
+  ],
   "events": [
     {
       "t": 0,
       "from": "start",
       "type": "kiem",
       "skill": "tran_kiem_tram",
-      "dur": 1.0
+      "dur": 1
     },
     {
       "t": 0,

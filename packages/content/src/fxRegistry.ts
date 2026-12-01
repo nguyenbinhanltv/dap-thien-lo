@@ -2,7 +2,6 @@
 // Tách từ index.ts (Đợt E); index.ts `export *` lại nên đường import `@dtl/content` không đổi.
 import type { FxTimeline } from '@dtl/shared';
 
-import fxKiemKhiTramJson from '../data/fx/skl_kiem_khi_tram.json';
 import fxPhiKiemJson from '../data/fx/skl_phi_kiem.json';
 import fx_mon_idle_summon_tick from '../data/fx/mon_idle_summon_tick.json';
 import fx_mon_idle_formation_tick from '../data/fx/mon_idle_formation_tick.json';
@@ -178,7 +177,6 @@ import fx_fx_fly_off from '../data/fx/fx_fly_off.json';
 import fx_fx_fly_on from '../data/fx/fx_fly_on.json';
 import fx_fx_levelup from '../data/fx/fx_levelup.json';
 import fx_fx_hit_cut from '../data/fx/fx_hit_cut.json';
-import fx_fx_basic_kiem_tu from '../data/fx/fx_basic_kiem_tu.json';
 import fx_fx_stance_kiem_tu from '../data/fx/fx_stance_kiem_tu.json';
 import fx_fx_summon_kiem_dan_ban_menh from '../data/fx/fx_summon_kiem_dan_ban_menh.json';
 import fx_fx_basic_tuyet_thuc from '../data/fx/fx_basic_tuyet_thuc.json';
@@ -302,21 +300,8 @@ import fx_hk_van_bad from '../data/fx/hk_van_bad.json';
 import fx_hk_van_ok from '../data/fx/hk_van_ok.json';
 import fx_hk_van_spin from '../data/fx/hk_van_spin.json';
 import fx_hk_van_true from '../data/fx/hk_van_true.json';
-import fx_skl_hoanh_kiem_pha_mach from '../data/fx/skl_hoanh_kiem_pha_mach.json';
 import fx_skl_hoi_nguyen_thuat from '../data/fx/skl_hoi_nguyen_thuat.json';
-import fx_skl_ngu_kiem_tran from '../data/fx/skl_ngu_kiem_tran.json';
-import fx_skl_tran_kiem from '../data/fx/skl_tran_kiem.json';
-import fx_skl_tran_kiem_tram from '../data/fx/skl_tran_kiem_tram.json';
-import fx_skl_tran_kiem_vu from '../data/fx/skl_tran_kiem_vu.json';
-import fx_skl_kiem_anh_bo from '../data/fx/skl_kiem_anh_bo.json';
-import fx_skl_kiem_dan_ban_menh from '../data/fx/skl_kiem_dan_ban_menh.json';
-import fx_skl_kiem_vu_tam_diep from '../data/fx/skl_kiem_vu_tam_diep.json';
-import fx_skl_thien_kiem_vu__aaa from '../data/fx/skl_thien_kiem_vu__aaa.json';
-import fx_skl_phi_kiem_truy_hon__aaa from '../data/fx/skl_phi_kiem_truy_hon__aaa.json';
-import fx_skl_kiem_khi_tram__aaa from '../data/fx/skl_kiem_khi_tram__aaa.json';
 import fx_fx_hit_cut__aaa from '../data/fx/fx_hit_cut__aaa.json';
-import fx_fx_basic_kiem_tu__aaa from '../data/fx/fx_basic_kiem_tu__aaa.json';
-import fx_skl_van_kiem_quy_tong__aaa from '../data/fx/skl_van_kiem_quy_tong__aaa.json';
 import fx_skl_kiem_khi_tram__kiem from '../data/fx/skl_kiem_khi_tram__kiem.json';
 import fx_skl_phi_kiem_truy_hon__kiem from '../data/fx/skl_phi_kiem_truy_hon__kiem.json';
 import fx_skl_kiem_anh_bo__kiem from '../data/fx/skl_kiem_anh_bo__kiem.json';
@@ -336,18 +321,10 @@ import fx_skl_tran_kiem_tram__kiem from '../data/fx/skl_tran_kiem_tram__kiem.jso
 import fx_skl_tran_kiem_vu__kiem from '../data/fx/skl_tran_kiem_vu__kiem.json';
 import fx_skl_ngung_than_an__aaa from '../data/fx/skl_ngung_than_an__aaa.json';
 import fx_skl_mai_hoa_phong_an__aaa from '../data/fx/skl_mai_hoa_phong_an__aaa.json';
-import fx_skl_hoanh_kiem_pha_mach__aaa from '../data/fx/skl_hoanh_kiem_pha_mach__aaa.json';
 import fx_skl_ho_phong_hoan_vu__aaa from '../data/fx/skl_ho_phong_hoan_vu__aaa.json';
 import fx_skl_co_chi_tran_the__aaa from '../data/fx/skl_co_chi_tran_the__aaa.json';
 import fx_skl_linh_khi_ho_the from '../data/fx/skl_linh_khi_ho_the.json';
 import fx_skl_loi_dinh_nhat_kiem from '../data/fx/skl_loi_dinh_nhat_kiem.json';
-import fx_skl_nghich_kiem_chuyen_phong from '../data/fx/skl_nghich_kiem_chuyen_phong.json';
-import fx_skl_phan_anh_kiem_anh from '../data/fx/skl_phan_anh_kiem_anh.json';
-import fx_skl_phi_kiem_truy_hon from '../data/fx/skl_phi_kiem_truy_hon.json';
-import fx_skl_thien_kiem_hoa_hinh from '../data/fx/skl_thien_kiem_hoa_hinh.json';
-import fx_skl_thien_kiem_vu from '../data/fx/skl_thien_kiem_vu.json';
-import fx_skl_thuan_di_tram from '../data/fx/skl_thuan_di_tram.json';
-import fx_skl_van_kiem_quy_tong from '../data/fx/skl_van_kiem_quy_tong.json';
 import fx_mon_boom_circle__boss_dao_linh__slam from '../data/fx/mon_boom_circle__boss_dao_linh__slam.json';
 import fx_mon_boom_circle__boss_dinh_linh__slam from '../data/fx/mon_boom_circle__boss_dinh_linh__slam.json';
 import fx_mon_boom_circle__boss_hu_anh_chu__slam from '../data/fx/mon_boom_circle__boss_hu_anh_chu__slam.json';
@@ -424,7 +401,6 @@ import fx_fx_summon_tat_dau_thanh_binh from '../data/fx/fx_summon_tat_dau_thanh_
 
 /** Dòng thời gian hiệu ứng theo chiêu (VFX-V0): `data/fx/<id chiêu>.json`. Chiêu không có thì dùng đường hiệu ứng cũ. */
 export const FX_TIMELINES = [
-  fxKiemKhiTramJson,
   // Hiệu ứng kéo dài của họ cận chiến (tư thế, hiện thân); `stage.ts` lặp theo `loopPeriod` tới hết chiêu.
   fx_fx_stance_kiem_tu,
   fx_fx_summon_kiem_dan_ban_menh,
@@ -446,7 +422,6 @@ export const FX_TIMELINES = [
   fx_fx_levelup,
   fx_fx_hit_cut,
   // Đòn thường theo hướng tu (VFX Thủy Mặc, tools/vfx-forge/*-thuymac.mjs).
-  fx_fx_basic_kiem_tu,
   // Cơ chế Ải Chủ kiểu Thủy Mặc (tools/vfx-forge/mech-thuymac.mjs); `mechFx.ts` ưu tiên chúng hơn mon_idle_*.
   fx_fx_mech_summon,
   fx_fx_mech_buff_purge,
@@ -493,35 +468,14 @@ export const FX_TIMELINES = [
   fx_fx_kiep_na,
   fx_fx_kiep_strike,
   fx_fx_kiep_tc,
-  fx_skl_hoanh_kiem_pha_mach,
   fx_skl_hoi_nguyen_thuat,
-  fx_skl_kiem_anh_bo,
-  fx_skl_ngu_kiem_tran,
-  fx_skl_tran_kiem,
-  fx_skl_tran_kiem_tram,
-  fx_skl_tran_kiem_vu,
-  fx_skl_kiem_dan_ban_menh,
-  fx_skl_kiem_vu_tam_diep,
-  fx_skl_thien_kiem_vu__aaa,
-  fx_skl_phi_kiem_truy_hon__aaa,
-  fx_skl_kiem_khi_tram__aaa,
   fx_fx_hit_cut__aaa,
-  fx_fx_basic_kiem_tu__aaa,
-  fx_skl_van_kiem_quy_tong__aaa,
   fx_skl_ngung_than_an__aaa,
   fx_skl_mai_hoa_phong_an__aaa,
-  fx_skl_hoanh_kiem_pha_mach__aaa,
   fx_skl_ho_phong_hoan_vu__aaa,
   fx_skl_co_chi_tran_the__aaa,
   fx_skl_linh_khi_ho_the,
   fx_skl_loi_dinh_nhat_kiem,
-  fx_skl_nghich_kiem_chuyen_phong,
-  fx_skl_phan_anh_kiem_anh,
-  fx_skl_phi_kiem_truy_hon,
-  fx_skl_thien_kiem_hoa_hinh,
-  fx_skl_thien_kiem_vu,
-  fx_skl_thuan_di_tram,
-  fx_skl_van_kiem_quy_tong,
   fx_skl_kiem_khi_tram__kiem,
   fx_skl_phi_kiem_truy_hon__kiem,
   fx_skl_kiem_anh_bo__kiem,

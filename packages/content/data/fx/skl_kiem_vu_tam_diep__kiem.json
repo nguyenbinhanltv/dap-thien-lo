@@ -1,5 +1,8 @@
 {
   "skill": "skl_kiem_vu_tam_diep__kiem",
+  "replaces": [
+    "kiemvu"
+  ],
   "events": [
     {
       "t": 0,
@@ -14,7 +17,7 @@
       "type": "soundAt",
       "id": "slash",
       "gain": 0.5,
-      "rate": 1.0,
+      "rate": 1,
       "jitter": 0.05
     },
     {
