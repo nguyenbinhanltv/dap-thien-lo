@@ -9,6 +9,8 @@ export type DvRate = (typeof DV_RATES)[number];
 export class Transport {
   rate: DvRate = 1;
   paused = false;
+  /** Phòng tập gán: dựng lại kịch bản hiện tại (mặc định: `stage.next`). */
+  onRestart: (() => Promise<void>) | null = null;
   private readonly subs = new Set<() => void>();
 
   constructor(
@@ -61,6 +63,7 @@ export class Transport {
 
   /** Phát lại từ đầu: dựng lại thử nghiệm hiện tại (cùng hạt giống thì cùng trận). Cần `stage.next` (phòng tập gán). */
   async restart(): Promise<void> {
+    if (this.onRestart) return this.onRestart();
     const next = this.stage.next;
     if (!next) return;
     this.stage.start(await next(undefined as never));

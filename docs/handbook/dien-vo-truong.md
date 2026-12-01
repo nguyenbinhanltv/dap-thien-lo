@@ -25,6 +25,10 @@ Kế hoạch 9 PR (DV-1…DV-9) ở artifact phiên -409 `dien-vo-truong-plan.md
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong `dist/` phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
+## Cảnh và nhân vật (DV-3)
+
+Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Ải Chủ (chỉ Tầng có boss) / Tháp (tầng 1–300) / Luận Đạo (hai lượt, Phân Ảnh); hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử (theo `idleSkillPool` của hướng + cấp) và 1–5 hình nộm. Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` dùng `mockRun`/`mockLab`/`mockPvp` và `towerBattle`); Tầng không có Ải Chủ thì giữ trận cũ và hiện lỗi. Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
+
 ## Thời gian (DV-2)
 
 Nhóm Thời gian: tốc độ hình 100/50/25/10 %, Dừng (Space), Bước 1 (`.`) / Bước 5 (`,`) khung 1/60 s, Lặp (`stage.loop`), Phát lại (dựng lại thử nghiệm cùng hạt giống). Dùng sẵn `eng.timeScale`/`eng.stepLeft` của `runFrame` (frameLoop) nên sân khấu, VFX, hạt và animation chậm cùng nhau; logic ở `game/dienvo/transport.ts`.
@@ -39,4 +43,4 @@ Khung và cổng, bảng nổi, số đo góc (fps, CPU ms, draw call, tam giác
 
 ## Sắp tới
 
-DV-3 cảnh/nhân vật/chiêu · DV-4 quái/boss · DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.
+DV-4 quái/boss · DV-6 animation · DV-7 HUD/khoảnh khắc · DV-8 GM idle (server) · DV-9 palette Ctrl+K + hoàn thiện docs.

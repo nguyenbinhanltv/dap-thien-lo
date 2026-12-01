@@ -5,6 +5,7 @@ import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
 import type { DienVoCtx } from '../../game/dienvo/mount';
+import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
 /** Phím mở/đóng bảng: F3 (bỏ qua khi đang gõ trong ô nhập). */
@@ -144,6 +145,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
         <div className="dv-body">
           <p className="dv-hint">{t('dienvo.hint')}</p>
           <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
+          <SceneGroup scene={ctx.scene} />
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
         </div>
