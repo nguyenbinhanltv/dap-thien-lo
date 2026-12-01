@@ -202,12 +202,13 @@ function styleOf(v: string | null): Flags['style'] {
 }
 
 /** Game mặc định (từ 30/11 cả dev lẫn build): idle. `VITE_DEFAULT_GAME` (đặt `sandbox` khi build) ghi đè; `?game=sandbox` ép về Sandbox. */
-export function readFlags(search: string, defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
+export function readFlags(search: string, _defaultGame: string | undefined = import.meta.env.VITE_DEFAULT_GAME): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
   return {
     mute: q.get('mute') === '1',
-    sandbox: (q.get('game') ?? defaultGame ?? 'idle') === 'sandbox',
+    // W3a (01/12): server SandboxSim đã gỡ, `?game=sandbox` không còn vào được Sandbox (dùng phòng thử `?idle=mock&lab=…`); cờ còn tới khi W4 cắt nhánh client
+    sandbox: false,
     idleMock: q.get('idle') === 'mock',
     tmActor: style === 'thuymac',
     kiemfx: q.get('kiemfx') !== '0',

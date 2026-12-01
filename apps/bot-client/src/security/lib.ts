@@ -1,6 +1,6 @@
 // Phần chung của bộ kiểm tra bảo mật: đích HTTP/WS, check(), join(), kiểu, server tạm (R-7, tách từ security-check.ts).
 import { Client, type Room } from 'colyseus.js';
-import { C, type InitMsg, ROOM_SANDBOX, S } from '@dtl/shared';
+import { C, type InitMsg, ROOM_IDLE_STAGE, S } from '@dtl/shared';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -93,7 +93,7 @@ export interface M {
 
 export async function join(name: string): Promise<{ client: Client; room: Room; init: InitMsg }> {
   const client = new Client(WS);
-  const room = await client.joinOrCreate(ROOM_SANDBOX, { dev: name });
+  const room = await client.joinOrCreate(ROOM_IDLE_STAGE, { dev: name });
   const init = await new Promise<InitMsg>((res) => room.onMessage(S.INIT, res));
   room.onMessage('*', () => {});
   return { client, room, init };

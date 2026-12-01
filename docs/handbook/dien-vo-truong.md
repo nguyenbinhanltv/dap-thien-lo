@@ -35,7 +35,7 @@
 Mở qua `F3` → **Diễn Võ** → **Lệnh GM** → **Mở bảng lệnh GM**. Cửa sổ nổi bên phải, cuộn bên trong, gồm đủ **6 nhóm lệnh** (Nhân vật, Đồ, Quái/Boss, Chiến đấu/Đo, Di chuyển, Thế giới; 6 lệnh đo ở nhóm Cân bằng không lặp lại).
 
 - Bảng khai báo: `apps/client/src/ui/lab/gmCommands.ts`, giao diện `apps/client/src/ui/lab/GmLab.tsx`, kênh RPC `apps/client/src/game/debug/gmRpc.ts`.
-- Test `gmCommands.test.ts` đối chiếu 1-1 với các `case` trong `apps/server/src/game/gm/index.ts` và kiểm đủ khóa i18n.
+- Test `gmCommands.test.ts` đối chiếu 1-1 với các `case` trong apps/server/src/game/gm/index.ts (đã gỡ W3a) và kiểm đủ khóa i18n.
 - Thanh trạng thái đọc `GmState`; dải kết quả báo OK/LỖI kèm mã lỗi; ô chọn id tìm không dấu qua truy vấn `list` của `C.GM`.
 
 ---
