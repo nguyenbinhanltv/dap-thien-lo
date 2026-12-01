@@ -1312,5 +1312,20 @@
   "dienvo.gm.e_off": "Server chưa bật IDLE_DEV_GM.",
   "dienvo.gm.e_channel": "Chưa nối server thật.",
   "dienvo.gm.e_other": "Lỗi",
-  "dienvo.hint_gm": "Phòng tập nối server thật: lệnh GM ghi vào tài khoản thử qua server (sổ cái kind gm). F3 thu gọn."
+  "dienvo.hint_gm": "Phòng tập nối server thật: lệnh GM ghi vào tài khoản thử qua server (sổ cái kind gm). F3 thu gọn.",
+  "dienvo.pal.title": "Tìm nhanh",
+  "dienvo.pal.placeholder": "Tìm chiêu, quái, clip, lệnh… (Ctrl+K)",
+  "dienvo.pal.none": "Không có mục nào khớp.",
+  "dienvo.pal.fav": "Yêu thích",
+  "dienvo.pal.g_skill": "Chiêu",
+  "dienvo.pal.g_monster": "Quái",
+  "dienvo.pal.g_clip": "Clip",
+  "dienvo.pal.g_scene": "Cảnh",
+  "dienvo.pal.g_cmd": "Lệnh",
+  "dienvo.layers.title": "Lớp VFX",
+  "dienvo.layers.pick": "Chọn một chiêu ở nhóm Cảnh (đấu trường Hình nộm) để xem các lớp.",
+  "dienvo.layers.none": "Chiêu này chưa có timeline VFX riêng.",
+  "dienvo.layers.screen": "Tắt hiệu ứng màn hình",
+  "dienvo.layers.clear": "Bật hết",
+  "dienvo.layers.apply": "Áp dụng (phát lại)"
 }

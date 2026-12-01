@@ -9,6 +9,8 @@ import { AnimGroup } from './AnimGroup';
 import { HudGroup } from './HudGroup';
 import { FLAGS } from '../../base/flags';
 import { GmGroup } from './GmGroup';
+import { LayersGroup } from './LayersGroup';
+import { Palette } from './Palette';
 import { SceneGroup } from './SceneGroup';
 import './dienvo.css';
 
@@ -158,9 +160,11 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           <CameraGroup ctx={ctx} />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />
           <HudGroup hud={ctx.hud} />
+          {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
         </div>
       )}
       <MeterStrip ctx={ctx} />
+      <Palette ctx={ctx} />
     </aside>
   );
 }

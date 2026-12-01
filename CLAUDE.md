@@ -37,7 +37,7 @@ CLAUDE.md giữ phần lõi; chi tiết nằm ở `docs/handbook/<chủ đề>.m
 | --- | --- |
 | `idle-design.md` | **SSOT game idle**: vòng lặp, chỉ số/DPS/EHP, Ải, Pháp Lệnh, PvP Luận Đạo |
 | `idle-ui.md`, `idle-replay.md` | UI idle (vỏ 5 tab, HUD trận), trình phát trận (nhật ký → sân khấu) |
-| `dien-vo-truong.md` | phòng thử thuần client `?idle=mock&lab=…` (và lịch sử Diễn Võ Trường) |
+| `dien-vo-truong.md` | **Diễn Võ Trường**: phòng tập client-only `?dienvo=1` (cảnh, quái/boss, chiêu/VFX, animation, camera, HUD, GM `?dienvo=gm`) + phòng thử `?idle=mock&lab=…` |
 | `commands.md`, `release.md`, `status.md` | lệnh/cổng/tham số URL, phát hành + sao lưu/khôi phục, hiện trạng |
 | `client-ui.md` | camera, UI phóng theo màn hình, lùi WebGL2, hiệu năng client (nhiều mục là lịch sử) |
 | `vfx-forge.md`, `vfx-animation.md`, `monsters.md`, `chr-v4.md`, `skill-design.md` | VFX/animation/quái/nhân vật v4/thiết kế chiêu |
