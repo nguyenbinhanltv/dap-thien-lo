@@ -20,6 +20,17 @@ describe('StageClipApi', () => {
     const t = setup();
     expect(t.play({ k: 'end', winner: 'A' })).toBe(false);
   });
+  it('vào sân (spawn) của mình → enter_arena; choáng của mình → stunned_loop co theo thời gian choáng; của quái thì không', () => {
+    const t = setup();
+    t.play({ k: 'spawn', idx: 0 });
+    t.play({ k: 'spawn', idx: 1 });
+    t.play({ k: 'stun', idx: 0, sec: 0.8 });
+    t.play({ k: 'stun', idx: 1, sec: 2 });
+    expect(t.calls).toEqual(['clip:enter_arena:undefined', 'clip:stunned_loop:2.0']);
+    const f = setup('the_tu');
+    f.play({ k: 'spawn', idx: 0 });
+    expect(f.calls).toEqual([]); // chỉ kiếm tu có clip vào sân riêng
+  });
   it('thắng → kt_win (kiếm tu) cho mình; hòa giờ (timeout) không', () => {
     const t = setup();
     t.play({ k: 'end', winner: 'A' });

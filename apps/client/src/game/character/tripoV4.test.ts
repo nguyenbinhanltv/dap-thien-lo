@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { describe, expect, it } from 'vitest';
+import { POSE } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
@@ -140,6 +141,13 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
     expect(t.mat.length).toBeGreaterThan(0);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
     for (const name of ['idle', 'run', 'attack', 'attack_2', 'attack_3', 'cast']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    // bộ kt: các clip sân khấu gọi theo tên là pose kt (cùng thời lượng); `getup` để `knockdown()` nối được khâu đứng dậy
+    for (const [name, id] of [['enter_arena', 'kt_enter'], ['stunned_loop', 'kt_stun'], ['knockdown', 'kt_knock'], ['get_up', 'kt_getup'], ['getup', 'kt_getup']] as const) {
+      const c = t.clips.find((x) => x.name === name);
+      expect(c, name).toBeTruthy();
+      expect(c!.duration, name).toBeCloseTo(POSE.get(id)!.duration, 2);
+    }
+    expect(t.clips.filter((c) => c.name === 'knockdown')).toHaveLength(1); // thay chứ không thêm trùng tên
     h.release();
     lib.release();
   });
@@ -241,6 +249,26 @@ describe.skipIf(!haveLp)('Lớp thân lao tới của đòn thường', () => {
     for (let i = 0; i < 5; i++) p.update(1 / 60, { ...base, airborne: true });
     p.perform('phi_kiem', {}); // đang trên không: perform trả true nhưng không phát
     expect(bodyU()).toBeUndefined();
+    players.dispose();
+  });
+});
+
+describe.skipIf(!haveLp)('Hất ngã bộ kt: knockdown() nối kt_knock → nằm → kt_getup', () => {
+  it('shot hất ngã mang clip đứng dậy `getup` (thiếu alias thì up = undefined và khâu đứng dậy không bao giờ phát)', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(view).not.toBeNull();
+    const p = view as unknown as { update(dt: number, a: object): void; knockdown(): void; shot: { next?: string; knock?: boolean } | null };
+    const base = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    for (let i = 0; i < 5; i++) p.update(1 / 60, base);
+    p.knockdown();
+    expect(p.shot?.knock).toBe(true);
+    expect(p.shot?.next).toBe('getup');
     players.dispose();
   });
 });

@@ -45,6 +45,18 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           if (!m?.playClip?.(plan.clip, rate) && plan.fallback) m?.playClip?.(plan.fallback, idleClipTiming(plan.fallback, g, d?.hitAt ?? 0.5).rate);
           break;
         }
+        case 'spawn': {
+          // vào sân: clip `enter_arena` (bộ kt: pose kt_enter thay clip Tripo cùng tên)
+          if (!env.isPlayer(c.idx) || (env.pathOf(c.idx) ?? 'kiem_tu') !== 'kiem_tu') break;
+          model(c.idx)?.playClip?.(idleClipFor({ t: 'enter' }, 'kiem_tu').clip);
+          break;
+        }
+        case 'stun': {
+          // người chơi bị choáng: clip `stunned_loop` phát một lần co theo thời gian choáng (bộ kt: pose kt_stun, 1,6 s)
+          if (!env.isPlayer(c.idx)) break;
+          model(c.idx)?.playClip?.(idleClipFor({ t: 'stun' }).clip, Math.min(2, Math.max(0.5, 1.6 / Math.max(0.3, c.sec))));
+          break;
+        }
         case 'hit': {
           // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip knockdown/get_up của v4
           const src = ctx.ent(c.src);

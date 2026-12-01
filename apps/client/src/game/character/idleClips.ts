@@ -55,7 +55,8 @@ const KT_BY_SKILL: Readonly<Record<string, { clip: string; fallback?: string }>>
   // diện rộng: ngửa tay lên trời, hạ tay kiếm mưa
   skl_thien_kiem_vu: { clip: kt('kt_cast_aoe') },
   skl_tran_kiem_vu: { clip: kt('kt_cast_aoe') },
-  skl_thien_kiem_hoa_hinh: { clip: kt('kt_cast_aoe') },
+  skl_thien_kiem_hoa_hinh: { clip: kt('kt_ult2') },
+  skl_kiem_dan_ban_menh: { clip: kt('kt_ban_menh') },
   // sét, hộ thể, hồi, trận, bộ pháp
   skl_loi_dinh_nhat_kiem: { clip: kt('kt_cast_loi') },
   skl_linh_khi_ho_the: { clip: kt('kt_buff_ho_the') },
