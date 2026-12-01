@@ -1,0 +1,21 @@
+{
+  "skill": "skl_phan_anh_kiem_anh__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "phan_anh_kiem_anh",
+      "dur": 6.0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "sword",
+      "gain": 0.5,
+      "rate": 0.85,
+      "jitter": 0.05
+    }
+  ]
+}

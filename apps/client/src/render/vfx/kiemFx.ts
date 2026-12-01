@@ -246,9 +246,9 @@ function slashMaterial(): THREE.MeshBasicNodeMaterial {
   const cA = mix(vec3(uP), vec3(uS), f.w);
   const cB = mix(vec3(uS), vec3(uP), f.w);
   const col = mix(cB, cA, radial).add(vec3(uCore).mul(core).mul(0.6));
-  const ink = smoothstep(0.82, 1, radial); // viền mực ở mép ngoài
-  m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.7)), HDR);
-  m.opacityNode = edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(inRange);
+  const ink = smoothstep(0.7, 1, radial); // viền mực ở mép ngoài, đậm hơn để đọc được ở thumbnail
+  m.colorNode = min(mix(col, vec3(uInkC), ink.mul(0.9)), HDR);
+  m.opacityNode = min(edge.mul(tipFade).mul(f.x).mul(wave.mul(0.3).add(0.7)).mul(1.35), 1).mul(inRange);
   m.name = 'fx-kiem-slash';
   markBloom(m, 0.35 * VFX_BLOOM_K);
   return m;
@@ -271,7 +271,7 @@ function planeMaterial(): THREE.MeshBasicNodeMaterial {
   const base0 = mix(mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
   const shape = mix(base0, mix(slab, blot, k5), k4);
   const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
-  const col = mix(mix(vec3(uCore), flagCol(f.z), colored.mul(0.9)), vec3(uInkC), k4);
+  const col = mix(mix(mix(vec3(uP), vec3(uCore), 0.4), flagCol(f.z), colored.mul(0.9)), vec3(uInkC), k4);
   m.colorNode = min(mix(col, vec3(uInkC), smoothstep(0.7, 1, abs(p.y)).mul(step(kind, 0.5)).mul(0.5)), HDR);
   m.opacityNode = shape.mul(f.x);
   m.name = 'fx-kiem-plane';
@@ -856,7 +856,7 @@ export class KiemFx {
 
   /** Vệt cắt không khí (lõi kim tuyến) quanh điểm, nghiêng `rotZ`, hướng về camera. */
   airCut(x: number, y: number, z: number, rotZ: number, len: number, dur: number, secondary = false): void {
-    this.plane(0, x, y, z, len, 0.3, dur, { rotZ, billboard: true, mode: 1, secondary });
+    this.plane(0, x, y, z, len, 0.42, dur, { rotZ, billboard: true, mode: 1, secondary });
   }
 
   /** Chớp va chạm: quả cầu phát sáng nhỏ + vành, hướng về camera. */

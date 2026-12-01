@@ -1,0 +1,51 @@
+{
+  "skill": "skl_hoanh_kiem_pha_mach__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "hoanh_kiem_pha_mach",
+      "dur": 2.4
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "sword",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.1,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.7,
+      "rate": 0.8,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.2,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.7,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.18,
+      "from": "start",
+      "type": "shake",
+      "level": 0.3
+    },
+    {
+      "t": 0.18,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 50
+    }
+  ]
+}

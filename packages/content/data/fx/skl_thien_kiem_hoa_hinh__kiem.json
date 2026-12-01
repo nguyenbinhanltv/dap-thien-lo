@@ -1,0 +1,76 @@
+{
+  "skill": "skl_thien_kiem_hoa_hinh__kiem",
+  "events": [
+    {
+      "t": 0,
+      "from": "start",
+      "type": "kiem",
+      "skill": "thien_kiem_hoa_hinh",
+      "dur": 3.2
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "soundAt",
+      "id": "sword",
+      "gain": 0.6,
+      "rate": 0.75,
+      "jitter": 0.05
+    },
+    {
+      "t": 0.45,
+      "from": "start",
+      "type": "soundAt",
+      "id": "slash",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 1.31,
+      "from": "start",
+      "type": "soundAt",
+      "id": "impact",
+      "gain": 0.9,
+      "rate": 0.75,
+      "jitter": 0.05
+    },
+    {
+      "t": 1.33,
+      "from": "start",
+      "type": "soundAt",
+      "id": "crit",
+      "gain": 0.5,
+      "rate": 0.9,
+      "jitter": 0.05
+    },
+    {
+      "t": 1.31,
+      "from": "start",
+      "type": "flash",
+      "amount": 0.1,
+      "tier": 0
+    },
+    {
+      "t": 0,
+      "from": "start",
+      "type": "camera",
+      "pull": 0.2,
+      "dur": 1.0,
+      "fov": 4.8,
+      "tier": 1
+    },
+    {
+      "t": 1.31,
+      "from": "start",
+      "type": "shake",
+      "level": 0.55
+    },
+    {
+      "t": 1.31,
+      "from": "start",
+      "type": "hitstop",
+      "ms": 75
+    }
+  ]
+}

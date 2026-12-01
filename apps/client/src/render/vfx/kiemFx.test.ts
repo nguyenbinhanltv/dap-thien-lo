@@ -9,7 +9,7 @@ import { KF, KiemFx } from './kiemFx';
 const actor = { x: 0, y: 0, z: 0 };
 const ctx = { actor, tx: 0, ty: 0, tz: 9 };
 /** Chiêu đã port ở PR này (các khóa còn lại chưa có kịch bản). */
-const PORTED: KiemKey[] = ['basic', 'kiem_khi_tram', 'phi_kiem_truy_hon', 'kiem_anh_bo', 'thien_kiem_vu', 'van_kiem_quy_tong'];
+const PORTED: KiemKey[] = ['basic', 'kiem_khi_tram', 'phi_kiem_truy_hon', 'kiem_anh_bo', 'thien_kiem_vu', 'van_kiem_quy_tong', 'hoanh_kiem_pha_mach', 'kiem_vu_tam_diep', 'kiem_dan_ban_menh', 'nghich_kiem_chuyen_phong', 'phan_anh_kiem_anh', 'thuan_di_tram', 'thien_kiem_hoa_hinh'];
 
 describe('KiemFx: vòng đời pool', () => {
   for (const key of PORTED) {
@@ -17,7 +17,7 @@ describe('KiemFx: vòng đời pool', () => {
       const fx = new KiemFx();
       for (let round = 0; round < 2; round++) {
         castKiem(fx, key, { ...ctx, marks: 3 });
-        for (let t = 0; t < 7; t += 1 / 60) {
+        for (let t = 0; t < 12; t += 1 / 60) {
           fx.update(1 / 60);
           const st = fx.stats();
           expect(st.swords).toBeLessThanOrEqual(KF.swords + KF.deco);
@@ -32,7 +32,7 @@ describe('KiemFx: vòng đời pool', () => {
     const fx = new KiemFx();
     castKiem(fx, 'van_kiem_quy_tong', ctx);
     for (let i = 0; i < 120; i++) fx.update(1 / 60);
-    expect(fx.stats().swords).toBeGreaterThan(100);
+    expect(fx.stats().swords).toBeGreaterThan(60);
     fx.clear();
     expect(fx.stats()).toMatchObject({ swords: 0, ribbons: 0, rings: 0, sparks: 0, arrays: 0, giants: 0, draws: 0 });
     castKiem(fx, 'ngu_kiem_tran', ctx);
