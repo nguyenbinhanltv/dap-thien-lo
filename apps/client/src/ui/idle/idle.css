@@ -205,13 +205,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--u-tm-paper-lo);
-  z-index: 2;
+  /* màn mực mờ như trang tab (`.idle-scrim`): bức tranh sân khấu vẫn thấy sau thẻ thưởng, không phải một tấm giấy phẳng che kín */
+  background: color-mix(in srgb, var(--u-tm-ink) 58%, transparent);
+  /* hộp thoại modal: trên cả thanh trên và dock (trong vỏ idle); ngoài vỏ (trang xem cũ) giữ lớp 2 */
+  z-index: var(--idle-z-dialog, 2);
 }
 .idle-modal-card {
   width: min(92%, 420px);
   padding: 14px 16px;
   background: var(--u-tm-paper);
+  background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%);
   border: 1px solid var(--u-tm-gold);
   box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
 }
