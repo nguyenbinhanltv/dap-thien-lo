@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '@dtl/content';
 import manifest from '../../base/calliManifest.json';
