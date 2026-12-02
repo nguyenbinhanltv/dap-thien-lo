@@ -17,7 +17,7 @@
 //
 // Kết quả: bảng ra stdout, JSON + ảnh ở bench/results/compat-<ngày>/ (gitignore). Mã thoát 1 nếu có lượt hỏng (khung đen, lỗi console, backend lùi im lặng).
 // Cờ: --browsers chrome,msedge,firefox,webkit (thêm chromium = Chromium của Playwright)
-//     --presets low,medium,high   --scenes thiluyen[,aichu,thap,pvp|all]   --seconds 4 (đo FPS mỗi lượt)   --size 1280x720   --headed
+//     --presets low,medium,high   --scenes thiluyen[,hanhdao,aichu,thap,pvp|all]   --seconds 4 (đo FPS mỗi lượt)   --size 1280x720   --headed
 //     --no-webgl2 (bỏ lượt ép WebGL2 trên Chromium)
 //     --no-audio-live (bỏ lượt âm thanh thật: game không ?mute=1 nhưng âm lượng 0 + tắt tiếng mức trình duyệt)
 

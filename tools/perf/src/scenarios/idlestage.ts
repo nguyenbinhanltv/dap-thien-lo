@@ -1,6 +1,7 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
 //   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
-//   Chế độ chơi tay: --query "idle=mock&play=action[&touch=1]" [--every 4] (tự lái, ảnh định kỳ + perf-action.json)
+//   Chế độ chơi tay (mặc định của game): --mode action [--boss 1] [--query touch=1] [--every 4] (tự lái `__action.autopilot`, ảnh định kỳ + perf-action.json;
+//   trận thử cục bộ Kiếm tu cấp 8 Ải 1 Tầng 1, Ải Chủ: cấp 12 Tầng 10). Mặc định --mode replay = phát lại (`play=idle`).
 //   Cổng hiệu năng (Q4): --perf 1 [--baseline tools/perf/baselines/idle/stage-webgpu-720p.json] [--make-baseline <file> --note "main <sha>"]
 // Chụp theo mốc: đầu mỗi đợt, khi camera cận cảnh (Ải Chủ/chiêu cuối), và định kỳ. Luôn tắt tiếng. Số ms đo bằng `roomperf` (cần perf.lock).
 import { env, opt, num } from '../lib/env';
@@ -20,7 +21,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
+  usage: '[--mode replay|action] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
@@ -28,8 +29,14 @@ export default {
     const secs = num('--secs', 40);
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', game: 'idle' };
     if (boss) q.boss = 1;
-    // chơi tay là mặc định của game: ảnh phát lại ghi `play=idle` tường minh (trừ khi --query đã chọn chế độ)
-    if (!/(?:^|&)play=/.test(opt('--query', ''))) q.play = 'idle';
+    const userQ = opt('--query', '');
+    // `--mode action` (hoặc `play=action` trong --query): chơi tay tự lái; còn lại phát lại với `play=idle` tường minh (chơi tay là mặc định của game)
+    const actionMode = opt('--mode', 'replay') === 'action' || /(?:^|&)play=action(?:&|$)/.test(userQ);
+    if (actionMode) {
+      // trận thử cục bộ xác định (`?idle=mock` + tham số thử: không cần server, không thưởng)
+      Object.assign(q, { idle: 'mock', play: 'action' });
+      for (const [k, v] of Object.entries({ path: 'kiem_tu', level: boss ? 12 : 8, stage: 'ai_nk_1', tier: boss ? 10 : 1, seed: 1 })) if (!new RegExp(`(?:^|&)${k}=`).test(userQ)) q[k] = v;
+    } else if (!/(?:^|&)play=/.test(userQ)) q.play = 'idle';
     // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
     const perfStyle = /(?:^|&)style=([^&]+)/.exec(opt('--query', ''))?.[1] ?? 'thuymac';
     if (opt('--perf', '0') === '1' && !/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;
@@ -41,7 +48,7 @@ export default {
     const floor = opt('--floor', 'thuymac');
     if (!(await pg.evaluate((f) => window.__game!.labFloor(f), floor))) throw new Error(`không đặt được nền ${floor}`);
     await gm(pg, 'god on', 1500);
-    if (/(?:^|&)play=action(?:&|$)/.test(opt('--query', ''))) {
+    if (actionMode) {
       // Chế độ chơi tay (`?play=action`, PR6): tự lái `__action.autopilot(true)`, chụp định kỳ, ghi draw call/tam giác/CPU `Game.frame()` (số ms thô, không giữ perf.lock)
       await pg.waitForFunction(() => !!(window as unknown as { __action?: unknown }).__action, undefined, { timeout: 60_000 }).catch(async (e) => {
         const d = await pg.evaluate(() => {

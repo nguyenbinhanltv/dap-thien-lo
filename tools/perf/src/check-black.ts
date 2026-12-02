@@ -1,5 +1,5 @@
 // pnpm check:black — kiểm sân khấu idle KHÔNG đen/phẳng ("màn hình đen, HUD vẫn chạy") trên WebGPU và WebGL2, cho từng cảnh idle thật.
-//   pnpm check:black [--scenes thiluyen,aichu,thap,pvp|all] [--renderers webgpu,webgl2] [--view 1280x720] [--wait 4] [--style thuymac] [--out <thư mục>]
+//   pnpm check:black [--scenes hanhdao,thiluyen,aichu,thap,pvp|all] [--renderers webgpu,webgl2] [--view 1280x720] [--wait 4] [--style thuymac] [--out <thư mục>]
 // Mỗi cặp (cảnh × renderer): mở game (tắt tiếng), chờ sân khấu idle dựng + trận chạy, chờ thêm `--wait` giây, chụp, đo độ sáng/độ lệch chuẩn vùng giữa
 // (lib/blackcheck.ts), kiểm backend THẬT đúng như yêu cầu (lùi WebGL2 im lặng là lỗi khi đòi WebGPU) và console sạch. Mã thoát 1 nếu có cặp hỏng.
 // Cảnh `?idle=mock` không cần server idle; cảnh `server` dùng server thật (đăng nhập thử). Tự chạy `pnpm dev` ở 2685/5185 (PORT/CLIENT_PORT đổi được) và tắt khi xong.
@@ -62,7 +62,7 @@ async function one(browser: Browser, out: string, clientPort: number, scene: Ret
 }
 
 async function main(): Promise<void> {
-  const scenes = pickScenes(opt('--scenes', 'thiluyen,aichu,thap,pvp'));
+  const scenes = pickScenes(opt('--scenes', 'hanhdao,thiluyen,aichu,thap,pvp'));
   const renderers = list('--renderers', 'webgpu,webgl2');
   const view = size('1280x720');
   const style = opt('--style', 'thuymac');

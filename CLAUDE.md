@@ -4,9 +4,10 @@ Game chơi riêng với bạn bè, không thương mại. Toàn bộ code, shade
 
 Spec đầy đủ (Claude Doc): https://claude.ai/artifact/S6ZYqLfR37PYy8NyccDjJt
 
-## Định vị hiện tại (2026-12-02)
+## Định vị hiện tại (2026-12-03)
 
 - **Game duy nhất = idle auto-battler + PvP bất đồng bộ (Luận Đạo)** (kế hoạch Q1–Q15, SSOT `docs/handbook/idle-design.md`). Chỉ còn hai nhân vật: Kiếm tu (`kiem_tu`) và Lâm Thồn (`tuyet_thuc`, nhận ở cấp 30). `pnpm dev` và `pnpm build` đều vào thẳng idle (không còn cờ `?game=`).
+- **Lõi chơi = CHẾ ĐỘ CHƠI TAY (mặc định từ 03/12)**: người chơi điều khiển nhân vật đánh Ải/Ải Chủ (`ActionSim` 30 Hz ở `packages/shared/src/action`, sân khấu `apps/client/src/game/action`, HUD `ui/idle/action`); client báo kết quả trận, server kiểm (token một lần, thời lượng tối thiểu, số giết) và tự tính thưởng có trần, ghi sổ cái. `?play=idle` về phát lại; Tháp, Luận Đạo, offline vẫn do server mô phỏng. SSOT `docs/handbook/action-mode.md`.
 - **Mô phỏng trận xác định** ở `packages/shared/src/idle` (`simulateBattle`); dữ liệu `packages/content/data` + `idle*.ts`; server `apps/server` (`IdleService`, `rooms/idle.ts` = hub, `rooms/idleStage.ts` = sân khấu mỏng không tick, `idledb/`); sân khấu/HUD client `apps/client/src/game` + `ui/idle`.
 - **Đã gỡ (xem tag/nhánh `archive/mmorpg-2026-11-30`: `git show archive/mmorpg-2026-11-30:<đường dẫn>`):** MMORPG thế giới mở (X1–X5), Sandbox "Đài Thí Luyện" phía server (`SandboxSim`, `GameRoom`, phòng tập, thư mục `game/` của server, lệnh `/gm` của Sandbox), HUD điều khiển tay/túi/nhân vật, Lab/F3, `?vfxlab`/`?animlab`, bí cảnh/vé, 8 hướng tu khác, hệ nhiều trang phục, nhân vật v3, cảnh đêm/Dạ Họa (W1–W4, 01/12). Bảng DB `branches`/`practice_snap` và cột `quests/tele/bk` đã bỏ ở migration v12; Bảng `items` + cột `characters.equip` (túi đồ MMORPG) đã bỏ ở migration v13 (02/12); **`materials`, `blueprints` là bảng SỐNG của idle, đừng xóa**; trang bị idle nằm trong `characters.idle_state`.
 - **Phòng thử chiêu/boss thuần client** (dev, không cần server Sandbox): `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`; console `__idleLab`. Chi tiết `docs/handbook/dien-vo-truong.md`.
@@ -67,7 +68,8 @@ Trang Sandbox đã gỡ nằm ở `docs/archive/sandbox-2026-12/`. `pnpm docs:pa
 
 ## Quy tắc bất biến
 
-- **Server quyết định mọi thứ.** Client chỉ gửi ý định; không bao giờ nhận kết quả trận, phần thưởng, thời gian từ client. Sân khấu client chỉ phát lại nhật ký trận do server tạo.
+- **Server quyết định mọi thứ.** Client chỉ gửi ý định; không bao giờ nhận phần thưởng hay thời gian từ client. Sân khấu phát lại chỉ phát nhật ký trận do server tạo.
+  - **Ngoại lệ duy nhất: KẾT QUẢ TRẬN chơi tay** (thắng/thua, số giết) do client báo qua `idle.action.finish`. Server vẫn cấp token một lần, kiểm thời lượng bằng đồng hồ của mình, kẹp số giết theo kế hoạch, TỰ tính thưởng có trần (`actionFarmReward`, `ACTION_RUNS_PER_HOUR`) và ghi trong một transaction có khóa idempotency + sổ cái (`docs/handbook/action-mode.md`). Không mở rộng ngoại lệ sang phần thưởng, tiền, vật phẩm hay chế độ khác.
 - **Mọi thay đổi vật phẩm/tiền** chạy trong một transaction, có idempotency key và ghi vào `ledger` (`pnpm ledger:check` phải khớp).
 - **Logic chung** (công thức, hằng số, schema) chỉ nằm trong `packages/shared`.
 - **Ngân sách hiệu năng** (desktop): dưới 300 draw call, 1–2 triệu tam giác, 512MB texture, tải lần đầu dưới 30MB, CPU dưới 8ms/khung. Thay đổi render phải kiểm tra lại (cả WebGL2).
