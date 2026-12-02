@@ -1,7 +1,7 @@
 # Chế độ chơi tay (action mode)
 
 Kế hoạch duyệt 03/12: người chơi tự chạy (WASD/cần ảo), chiêu bấm tay hoặc "Tự động", đòn thường tự đánh quái gần nhất, quái theo bầy/đợt.
-Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **giao thức server** (PR1–PR3). Sân khấu và điều khiển client (PR5–PR6) ở phần cuối; HUD (PR7) và nối server ở client (PR8) bổ sung sau.
+Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **giao thức server** (PR1–PR3). Sân khấu, điều khiển và HUD client (PR5–PR7) ở phần cuối; nối server ở client (PR8) bổ sung sau.
 
 ## Ngoại lệ có chủ đích: kết quả trận do client quyết
 
@@ -67,8 +67,8 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 | PR3 | giao thức server `action.start/finish` (phần trên) | đã merge (#1326) |
 | PR4 | kiếm Âm Dương Long Uyên (TSL) | đã merge (#1325) |
 | PR5 | `StagePresenter` + `CueSource` tách khỏi `apps/client/src/game/idle/stage.ts` | đã merge (#1324) |
-| PR6 | sân khấu chơi tay `apps/client/src/game/action/`, cờ `?play=action` | phần dưới |
-| PR7 | HUD chơi tay (thư mục `ui/idle/action` của client) | sau PR6 |
+| PR6 | sân khấu chơi tay `apps/client/src/game/action/`, cờ `?play=action` | đã merge (#1328) |
+| PR7 | HUD chơi tay `apps/client/src/ui/idle/action/` | phần dưới |
 | PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay | chưa |
 
 ## Chơi thử
@@ -82,12 +82,12 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 
 ## Điều khiển
 
-- **Chạy:** WASD hoặc mũi tên; cần ảo trên màn cảm ứng (PR7). Camera hướng cố định về bắc, nên W luôn là lên màn hình. Đường chéo không nhanh hơn đường thẳng.
+- **Chạy:** WASD hoặc mũi tên; cần ảo bên trái trên màn cảm ứng. Camera hướng cố định về bắc, nên W luôn là lên màn hình. Đường chéo không nhanh hơn đường thẳng.
 - **Chiêu:**
   - phím 1–4: 4 khe Pháp Lệnh (theo `slot`);
   - phím 5 hoặc R: tuyệt chiêu;
   - bấm ô chiêu thì lệnh được giữ 9 bước (0,3 s) tới khi chiêu hồi xong.
-- **Tự động** (mặc định bật): chiêu tự tung khi hồi xong và qua điều kiện Pháp Lệnh. Tuyệt chiêu được xét trước.
+- **Tự động** (mặc định bật, công tắc ở HUD, nhớ trong `idleSettings.actionAuto`): chiêu tự tung khi hồi xong và qua điều kiện Pháp Lệnh. Tuyệt chiêu được xét trước.
 - **Đòn thường:** luôn tự đánh quái gần nhất trong tầm.
 - **Zoom:** lăn chuột, phím − / =, chụm hai ngón (`apps/client/src/game/idle/stageZoom.ts`). Kẹp ở 0,6–1,3 để bầy quái không ra khỏi khung.
 - Bàn phím của idle vẫn thuộc về UI (`engineKeysActive` không đổi). Chế độ chơi tay có trình nghe riêng `ActionKeys`, chỉ sống khi sân khấu chơi tay chạy và bỏ qua khi đang gõ chữ.
@@ -117,12 +117,24 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - **Vạch cảnh báo:** `eng.vfx.hazard(x, z, r, sec, 'spirit', …, danger)` là vùng báo tròn có sẵn, màu cảnh báo HPL2. Đỏ/cam chỉ dành cho vạch báo của quái.
 - **Nạp lười:** `apps/client/src/game/engine/frameLoop.ts` `startActionStage` nạp `ActionStage` và bộ dữ liệu idle khi vào level sân khấu với `FLAGS.play === 'action'` (`apps/client/src/base/flags.ts`).
 
+## HUD (`apps/client/src/ui/idle/action/`)
+
+- `ActionHud.tsx` thay `BattleHud` trong `apps/client/src/ui/idle/IdleApp.tsx` khi `FLAGS.play === 'action'`: không có tốc độ ×1/×2/×4 hay Bỏ qua.
+  - Dải trên: tên Ải (hoặc Ải Chủ) + Tầng, máu của mình (`BrushBar`), số quái đã hạ `kills/total`, đợt, kết quả khi hết trận, dòng "Chơi thử, chưa nhận thưởng" (tắt bằng `preview={false}` ở PR8).
+  - Dải dưới: công tắc "Tự động" (`JadeSwitch`) + `SkillBar`. Desktop đặt giữa, trên dock; cảm ứng dồn sang phải (2 × 2 + tuyệt chiêu), nút ≥ 44 px.
+- `SkillBar.tsx`: 4 ô Pháp Lệnh + ô tuyệt chiêu (vòng kim tuyến `tm-ring-gold`), nhãn phím 1–5 chỉ khi có bàn phím. Vòng hồi chiêu là `conic-gradient` theo biến `--cd`; `actionStore.onFrame` ghi `--cd`, `data-state` (`empty`/`cd`/`mp`/`ready`) và số giây thẳng vào DOM mỗi khung, không render lại React. Bấm ô → `actionStore.pressSlot`.
+- `Joystick.tsx`: cần ảo 132 px (chỉ màn chạm, `useTouchMode`), giữ con trỏ bằng pointer capture, `joystick()` của `apps/client/src/input/touchMode.ts` → `actionStore.setStick`.
+- `cooldown.ts`: toán thuần `cdFrac`, `cdText`, `slotState`, `slotKey`. `action.css`: chỉ token `--u-*`/`--u-tm-*`, hình tròn dùng vòng mực của kit.
+- Chuỗi hiển thị: khóa `idle.action.*` trong `packages/content/data/i18n/vi.ui.json`.
+- Kiểm: `pnpm --filter @dtl/client exec vitest run src/ui/idle/action src/game/action`.
+
 ## PR8 cần nối
 
 - `apps/client/src/ui/idle/api.ts` và `remote.ts`: thêm `actionStart({mode, stage, tier, pills?, low})` → `{token, plan, minDurMs}` và `actionFinish({token, won, kills, elites, bossKilled, durMs})` → `{reward}` (tin `IDLE_C.ACTION_START/FINISH`, phản hồi `IDLE_S.ACTION`), kèm bản mock cục bộ.
 - `startActionStage` (`apps/client/src/game/engine/frameLoop.ts`): kế hoạch đầu lấy từ `actionStart` (`low` = `lowProfile()` ở `apps/client/src/game/action/actionStage.ts`).
 - `ActionStage.next(prev)`: gửi `actionFinish` từ `prev.summary` (`won`, `kills`, `elites`, `bossKilled`, `durMs`), rồi `actionStart` trận kế. Lỗi thì thử lại một lần; `run_fast` thì đợi rồi gửi lại cùng token. `onEnd(prev)` hiện thưởng do server tính.
 - Nút Ải Chủ ở HUD: `actionStart({mode: 'boss', …})` rồi `stage.start(plan)`.
+- `ActionHud preview={false}` khi trận có token server; hiện thưởng của `actionFinish` ở dải kết quả.
 - `?play=idle` để quay về phát lại; đổi mặc định của `FLAGS.play`.
 
 ## Hiệu năng (03/12, Vite dev, `idle=mock`, Kiếm tu cấp 8, Ải `ai_nk_1` Tầng 1, tự lái)
@@ -134,3 +146,12 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 | WebGPU | 390×844 (cảm ứng) | 58 / 66 | 0,39 M | 2,0 / 2,7 ms |
 
 Số quái sống cùng lúc bị kẹp ở `aliveMax`: 40 trên desktop, 24 ở chất lượng thấp/cảm ứng. Ở Tầng 1 bầy chết nhanh nên hiếm khi quá 10 con.
+
+### HUD (PR7, cùng điều kiện, có HUD React)
+
+| Renderer | Khung | draw p95 / max | tam giác max | CPU `frame()` TB / p95 |
+| --- | --- | --- | --- | --- |
+| WebGPU | 1280×720 | 65 / 73 | 0,41 M | 2,25 / 3,1 ms |
+| WebGL2 | 1280×720 | 67 / 77 | 0,42 M | 2,3 / 3,3 ms |
+| WebGPU | 390×844 (cảm ứng) | 61 / 69 | 0,40 M | 2,0 / 2,7 ms |
+| WebGL2 | 390×844 (cảm ứng) | 63 / 69 | 0,40 M | 2,3 / 3,2 ms |
