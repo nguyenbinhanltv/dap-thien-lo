@@ -9,7 +9,7 @@ import { KF, KiemFx } from './kiemFx';
 const actor = { x: 0, y: 0, z: 0 };
 const ctx = { actor, tx: 0, ty: 0, tz: 9 };
 /** Chiêu đã port ở PR này (các khóa còn lại chưa có kịch bản). */
-const PORTED: KiemKey[] = ['basic', 'kiem_khi_tram', 'phi_kiem_truy_hon', 'kiem_anh_bo', 'thien_kiem_vu', 'van_kiem_quy_tong', 'hoanh_kiem_pha_mach', 'kiem_vu_tam_diep', 'kiem_dan_ban_menh', 'nghich_kiem_chuyen_phong', 'phan_anh_kiem_anh', 'thuan_di_tram', 'thien_kiem_hoa_hinh', 'ngu_kiem_tran', 'tran_kiem', 'tran_kiem_tram', 'tran_kiem_vu'];
+const PORTED: KiemKey[] = ['basic', 'kiem_khi_tram', 'phi_kiem_truy_hon', 'kiem_anh_bo', 'thien_kiem_vu', 'van_kiem_quy_tong', 'hoanh_kiem_pha_mach', 'kiem_vu_tam_diep', 'kiem_dan_ban_menh', 'nghich_kiem_chuyen_phong', 'phan_anh_kiem_anh', 'thuan_di_tram', 'thien_kiem_hoa_hinh', 'ngu_kiem_tran', 'tran_kiem', 'tran_kiem_tram', 'tran_kiem_vu', 'loi_dinh_nhat_kiem', 'linh_khi_ho_the', 'hoi_nguyen_thuat'];
 
 describe('KiemFx: vòng đời pool', () => {
   for (const key of PORTED) {
@@ -40,7 +40,7 @@ describe('KiemFx: vòng đời pool', () => {
     expect(fx.stats().draws).toBe(0);
   });
   it('khóa chiêu: 17 khóa như demo', () => {
-    expect(KIEM_KEYS).toHaveLength(17);
+    expect(KIEM_KEYS).toHaveLength(20);
   });
 });
 

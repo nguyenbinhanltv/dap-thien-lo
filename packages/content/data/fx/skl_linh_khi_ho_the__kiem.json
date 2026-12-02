@@ -1,0 +1,27 @@
+{
+ "skill": "skl_linh_khi_ho_the__kiem",
+ "events": [
+  {
+   "t": 0,
+   "from": "start",
+   "type": "kiem",
+   "skill": "linh_khi_ho_the",
+   "dur": 1.4
+  },
+  {
+   "t": 0,
+   "from": "start",
+   "type": "soundAt",
+   "id": "cast",
+   "gain": 0.35,
+   "rate": 1,
+   "jitter": 0.05
+  },
+  {
+   "t": 0.38,
+   "from": "start",
+   "type": "shake",
+   "level": 0.08
+  }
+ ]
+}

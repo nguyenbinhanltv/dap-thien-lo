@@ -1,0 +1,45 @@
+{
+ "skill": "skl_loi_dinh_nhat_kiem__kiem",
+ "replaces": [
+  "thunder"
+ ],
+ "events": [
+  {
+   "t": 0,
+   "from": "start",
+   "type": "kiem",
+   "skill": "loi_dinh_nhat_kiem",
+   "dur": 1.4
+  },
+  {
+   "t": 0,
+   "from": "start",
+   "type": "soundAt",
+   "id": "sword",
+   "gain": 0.45,
+   "rate": 0.85,
+   "jitter": 0.05
+  },
+  {
+   "t": 0.16,
+   "from": "start",
+   "type": "soundAt",
+   "id": "loi_cast",
+   "gain": 0.8,
+   "rate": 1,
+   "jitter": 0.05
+  },
+  {
+   "t": 0.3,
+   "from": "start",
+   "type": "shake",
+   "level": 0.3
+  },
+  {
+   "t": 0.3,
+   "from": "start",
+   "type": "hitstop",
+   "ms": 65
+  }
+ ]
+}
