@@ -6,13 +6,11 @@ import * as THREE from 'three/webgpu';
 import {
   type DmgMsg,
   type FxMsg,
-  type HazardMsg,
   MF_BURROW,
   MF_CHANT,
   MF_FACE,
   PF_DEAD,
   PF_FLYING,
-  type SysMsg,
   PF_SOUL,
   inSkyBand,
   HIT_TIER_ORDER,
@@ -21,20 +19,17 @@ import {
 } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { FLAGS } from '../../base/flags';
-import { ITEM, METHOD_SKILLS, MONSTER, pathBasicOf, t } from '@dtl/content';
+import { METHOD_SKILLS, MONSTER, pathBasicOf, t } from '@dtl/content';
 import { MON_BURROW_DIRT, type MonFlagEdge } from '../entities/monFlags';
 import { fxColor, METHOD_FX, playMethodFx, playVariantExtras } from '../fx/methodFx';
-import { pushLog, pushToast, set } from '../../ui/store';
-import { sysChannel } from '../../ui/u2/hud/chatChannel';
-import { duck, lootChime, playSting, type Sfx, sfx } from '../audio/audio';
+import { set } from '../../ui/store';
+import { duck, playSting, type Sfx, sfx } from '../audio/audio';
 import { FootstepDriver } from '../audio/footsteps';
-import { gearLootTier, LOOT_ARC, LOOT_BOUNCE, LOOT_TIERS, lootColor, lootTier } from '../../render/vfx/loot';
 import { type MonVis, type PlayerVis } from '../entities/entities';
 import { SoulVis, type SoulScout } from '../fx/soulVis';
 import { CloneVis } from '../fx/cloneVis';
 import { skipOthersFx } from '../fx/fxBudget';
 import { HEAL_BIG_FRAC, hitScaleOf, LIGHT_HIT_SCALE, type HitPoint } from '../fx/hitFx';
-import { SHAKE } from '../camera/shake';
 import { fxTriggered, replacedFx } from '../fx/skillFx';
 import { dashSkillIdOf } from '../combat/skillPose';
 import { type SkillEvent } from '../character/view';
@@ -42,7 +37,6 @@ import { hitStopScale } from '../fx/fxSettings';
 import { hitPitch, hitStopOf, layersOf, materialOf, shakeOf, tierFromTr, WHOOSH_GAIN, whooshDelay, type HitCtx } from '../combat/hitjuice';
 import { DASH_LOOKBACK, HIT_CTX_TTL, HIT_WAIT, KNOCKDOWN_FRAC, QUIET, SKILL_INFO, STINGS, _v, _v2 } from './common';
 import { skipCine } from './cine';
-import { pruneRareLoot } from './hudSync';
 import type { Game } from '../engine';
 import { castMark } from '../debug/sfxCast';
 import { labDmg } from '../../ui/lab/v2/labBus';
@@ -265,34 +259,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     case 'shield':
       // Hình khiên do `StatusFx` vẽ theo cờ `PF_SHIELD` (mai rùa, vỡ khi hết); tin này chỉ còn để âm/hiệu ứng khác.
       break;
-  }
-}
-
-/** Vùng báo do boss thả (màu ma khí) hay quái thường (son đỏ). */
-export function isBossSrc(eng: Game, src: string | undefined): boolean {
-  const t = src ? eng.view.monsters.get(src)?.t : undefined;
-  return !!t && !!MONSTER.get(t)?.boss;
-}
-
-/**
- * Độ chớp toàn cảnh khi một tia sét đánh xuống: sấm độ kiếp của mình chớp rõ, tia gần mình chớp nhẹ
- * theo khoảng cách, xa hơn 45 m thì không. Chỉ là lớp hình.
- */
-export function lightningFlash(eng: Game, m: HazardMsg): number {
-  if (m.kind !== 'lightning') return 0;
-  if (m.src === eng.sid) return 0.32;
-  const d = Math.hypot(m.x - eng.renderPos.x, m.z - eng.renderPos.z);
-  return d < 45 ? 0.18 * (1 - d / 45) : 0;
-}
-
-/** Rung khi vùng nổ: chỉ sấm độ kiếp của mình hoặc boss đập đất gần mình. */
-export function shakeForHazard(eng: Game, m: HazardMsg): void {
-  if (eng.disposed || !m.src) return;
-  const d = Math.hypot(m.x - eng.renderPos.x, m.z - eng.renderPos.z);
-  if (m.src === eng.sid) {
-    if (d < m.r + 12) eng.shake.kick(SHAKE.thunder * (d < m.r + 1 ? 1 : 0.6));
-  } else if (eng.ents?.monsters.get(m.src)?.model.def.boss && d < Math.max(m.r, m.w ?? 0) + 8) {
-    eng.shake.kick(SHAKE.slam);
   }
 }
 
@@ -595,60 +561,6 @@ export function monsterInk(eng: Game, m: MonVis): void {
   v.inkSplat(m.x, m.z, Math.min(4.5, Math.max(1.1, h * 0.8)));
 }
 
-/**
- * Vẽ một món đồ rơi (M4-6) nảy ra từ quái/điểm hái `src`. `item` không có = vàng. Chỉ là lớp hình:
- * món đồ đã vào túi ở server. Trả false nếu không có vị trí để vẽ (nguồn đã mất khỏi trạng thái room).
- */
-function showLoot(eng: Game, src: string, item: string | undefined, q?: number): boolean {
-  const v = eng.vfx;
-  const e = eng.ents;
-  if (!v || !e) return false;
-  const from = new THREE.Vector3();
-  if (!e.chestOf(src, from)) {
-    const n = eng.view.nodes.get(src) ?? eng.view.monsters.get(src);
-    if (!n) return false;
-    from.set(n.x, n.y + 0.8, n.z);
-  }
-  if (from.distanceTo(eng.renderPos) > 80) return false;
-  if (!item) {
-    v.goldDrop(from);
-    return true;
-  }
-  const def = ITEM.get(item);
-  if (!def) return false;
-  const now = performance.now();
-  const prev = eng.lootSlots.get(src);
-  const slot = prev && now - prev.at < 600 ? prev.n + 1 : 0;
-  eng.lootSlots.set(src, { at: now, n: slot });
-  if (eng.lootSlots.size > 32) for (const [k, s] of eng.lootSlots) if (now - s.at > 600) eng.lootSlots.delete(k);
-  // Trang bị đã roll: bậc theo phẩm server gửi (Phàm..Thiên); còn lại theo `rarity` của mẫu.
-  const tier = q !== undefined ? gearLootTier(q) : lootTier(def.rarity);
-  const color = q !== undefined ? lootColor(tier, q) : undefined;
-  const fallback = def.iconFallback ?? '❔';
-  const land = v.lootDrop(
-    from,
-    tier,
-    slot,
-    () => lootChime(tier, 0.9),
-    (at) => {
-      _v.copy(at).project(eng.camera);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      // Sau lưng camera hoặc ngoài màn hình: bắt đầu từ mép gần nhất.
-      const sx = _v.z > 1 ? w / 2 : Math.min(w - 20, Math.max(20, (_v.x * 0.5 + 0.5) * w));
-      const sy = _v.z > 1 ? h - 40 : Math.min(h - 20, Math.max(20, (-_v.y * 0.5 + 0.5) * h));
-      eng.lootFly.spawn(def.icon, fallback, sx, sy, tier);
-    },
-    color,
-  );
-  if (tier >= 2) {
-    pruneRareLoot(eng);
-    const hold = LOOT_ARC + LOOT_BOUNCE + LOOT_TIERS[tier]!.hold + Math.min(slot, 5) * 0.12;
-    eng.rareLoot.push({ key: src + ':' + item + ':' + now, item, pos: land, until: now + hold * 1000 });
-  }
-  return true;
-}
-
 /** Âm lượng giảm theo khoảng cách tới người chơi. */
 export function volumeAt(eng: Game, x: number, z: number): number {
   const d = Math.hypot(x - eng.renderPos.x, z - eng.renderPos.z);
@@ -666,21 +578,6 @@ export function resetSound(eng: Game, world: boolean): void {
       hits: () => eng.hitSoundLog,
       steps: () => eng.steps?.stats,
     };
-}
-
-export function onSys(eng: Game, m: SysMsg): void {
-  const text = t(m.k, m.p);
-  const type = m.t ?? 'info';
-  pushLog(text, type, undefined, { ch: sysChannel(m.k), item: m.i && type === 'loot' ? { id: m.i, q: m.q } : undefined });
-  if (type === 'good' || type === 'bad' || type === 'info') pushToast(text, type);
-  // Đồ rơi từ quái/điểm hái (M4-6): vật có hình thì chuông ngân lúc chạm đất thay cho tiếng xu.
-  const shown = type === 'loot' && !!m.src && showLoot(eng, m.src, m.i, m.q);
-  if (type === 'loot' && (!shown || !m.i)) sfx('loot', 0.7);
-  else if (type === 'bad') sfx('ui_error', 0.8);
-  if (m.k === 'sys.fly_no_mp') {
-    eng.wantFly = false;
-    set({ wantFly: false });
-  }
 }
 
 /** Cất/hạ cánh ngự kiếm (V-P10): cảnh `fx_fly_on`/`fx_fly_off` tại người đổi cờ bay. Cất cánh của mình đã phát ở `toggleFly` (dự đoán) nên bỏ qua. */
