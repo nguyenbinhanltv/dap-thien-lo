@@ -17,6 +17,7 @@ const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
   { name: 'upgrade', query: 'tab=upgrade' },
+  { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'arena', query: 'tab=arena' },
   { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },

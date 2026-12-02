@@ -11,12 +11,15 @@ import { PathLine } from './PathLine';
 import { TacticsPanel } from './TacticsPanel';
 import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
+import { realmPath } from './realmPath';
 import './cultivate.css';
 
 export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path' | 'comp';
 const TABS: CultivateTab[] = ['stat', 'km', 'gear', 'tactic', 'path', 'comp'];
 const KM_ICON: Record<keyof IdleMeridian, TmIconName> = { cong: 'sword', thu: 'seal', menh: 'user' };
 const MODES: KmMode[] = [1, 10, 'max'];
+/** Icon mực đầu dòng ở sổ chỉ số (concept ns02); khóa không có thì chỉ chữ. */
+const STAT_ICON: Partial<Record<string, TmIconName>> = { hp: 'user', mp: 'elixir', atk: 'sword', def: 'seal', crit: 'thi', critmul: 'up', cdr: 'scroll', lifesteal: 'elixir', dps: 'sword', ehp: 'seal' };
 
 /**
  * Trang Tu Luyện (U4, theo đề xuất UI/UX 30/11 §4.1): thẻ Cảnh giới (Tu Vi, Đột Phá) + năm tab con — Chỉ Số (3 nhóm gấp được), Kinh Mạch
@@ -69,23 +72,28 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
   return (
     <div className="idle-screen cu" data-testid="idle-upgrade">
       <section className="cu-realm">
-        <div className="cu-realm-h">
-          <b data-testid="idle-realm">{realmName(v.level)}</b>
-          <span className="idle-dim">{I('up.level', { n: v.level })}</span>
+        <div className="cu-realm-main">
+          <div className="cu-realm-h">
+            <b className="cu-swash" data-testid="idle-realm">
+              {realmName(v.level)}
+            </b>
+            <span className="idle-dim">{I('up.level', { n: v.level })}</span>
+          </div>
+          {v.tuViNeed > 0 ? (
+            <BrushBar value={v.tuVi} max={v.tuViNeed} label={I('res.tuvi')} tone="gold" text={`${I('res.tuvi')} ${fmt(v.tuVi)} / ${fmt(v.tuViNeed)}`} />
+          ) : (
+            <p className="idle-note">{I('up.maxed')}</p>
+          )}
+          {gated && gate && (
+            <p className="idle-note cu-gate" data-testid="idle-gated">
+              <span>{I('up.gated', { boss: bossName(gate) })}</span>
+              <BrushButton variant="gold" size="s" icon="sword" onClick={() => goStage(IDLE_DATA.bosses.find((b) => b.id === gate)?.stage)}>
+                {I('up.gotoboss')}
+              </BrushButton>
+            </p>
+          )}
         </div>
-        {v.tuViNeed > 0 ? (
-          <BrushBar value={v.tuVi} max={v.tuViNeed} label={I('res.tuvi')} tone="gold" text={`${I('res.tuvi')} ${fmt(v.tuVi)} / ${fmt(v.tuViNeed)}`} />
-        ) : (
-          <p className="idle-note">{I('up.maxed')}</p>
-        )}
-        {gated && gate && (
-          <p className="idle-note cu-gate" data-testid="idle-gated">
-            <span>{I('up.gated', { boss: bossName(gate) })}</span>
-            <BrushButton variant="gold" size="s" icon="sword" onClick={() => goStage(IDLE_DATA.bosses.find((b) => b.id === gate)?.stage)}>
-              {I('up.gotoboss')}
-            </BrushButton>
-          </p>
-        )}
+        <RealmTrail level={v.level} />
       </section>
 
       <div className="cu-tabs" role="tablist" aria-label={term('cultivate')}>
@@ -114,8 +122,11 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
               <summary>{I('cult.grp.' + g.id)}</summary>
               <div className="cu-grid">
                 {g.rows.map(([k, val]) => (
-                  <div className="idle-row" key={k}>
-                    <span>{I('stat.' + k)}</span>
+                  <div className="idle-row cu-note" key={k}>
+                    <span>
+                      {STAT_ICON[k] && <TmIcon name={STAT_ICON[k]} size={16} />}
+                      {I('stat.' + k)}
+                    </span>
                     <b>{val}</b>
                   </div>
                 ))}
@@ -221,6 +232,31 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * "Đạo lộ" (concept ns02): đường mòn mực uốn khúc leo núi, mỗi đại cảnh giới một mốc (đã qua = chấm mực, hiện tại = chấm kim có quầng,
+ * chưa tới = vòng rỗng), lầu nhỏ trên đỉnh. Trang trí thuần, rê chuột lên mốc thấy tên cảnh giới.
+ */
+function RealmTrail({ level }: { level: number }) {
+  const { nodes, d } = useMemo(() => realmPath(level, 240, 120), [level]);
+  const top = nodes[nodes.length - 1];
+  return (
+    <svg className="cu-trail" viewBox="0 0 240 120" aria-hidden="true" data-testid="idle-realm-trail">
+      <path className="cu-trail-far" d="M0 120V76Q26 58 48 68T96 46T142 40T188 12T216 6T240 22V120Z" />
+      <path className="cu-trail-near" d="M0 120V104Q36 82 78 94T146 78T204 66T240 74V120Z" />
+      <path className="cu-trail-way" d={d} />
+      <path className="cu-trail-line" d={d} />
+      {top && <path className="cu-trail-pav" d={`M${top.x - 11} ${top.y - 9}Q${top.x} ${top.y - 15} ${top.x + 11} ${top.y - 9}ZM${top.x - 5} ${top.y - 9}h10v4h-10zM${top.x - 7} ${top.y - 15}Q${top.x} ${top.y - 20} ${top.x + 7} ${top.y - 15}Z`} />}
+      {nodes.map((n) => (
+        <g key={n.major} className={'cu-trail-n ' + n.state}>
+          <title>{realmName(n.level)}</title>
+          {n.state === 'now' && <circle className="cu-trail-halo" cx={n.x} cy={n.y} r={11} />}
+          <circle cx={n.x} cy={n.y} r={n.state === 'now' ? 6 : 4} />
+        </g>
+      ))}
+    </svg>
   );
 }
 
