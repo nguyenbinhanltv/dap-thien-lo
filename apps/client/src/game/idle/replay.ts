@@ -3,6 +3,7 @@
 // Không đọc đồng hồ, không dùng THREE: mọi thứ suy ra từ `advance(dtSec)`; kết quả trận do server/sim quyết, ở đây CHỈ hiển thị.
 import { TICKS_PER_SEC, type IdleEvent } from '@dtl/shared';
 import { allyHome, enemyEntry, enemyHome, yawTo, type Pt, type StageKind } from './stageLayout';
+import type { CueSource } from './cueSource';
 
 export type ReplaySpeed = 1 | 2 | 4;
 
@@ -128,7 +129,7 @@ export function hitTier(v: number, mhp: number, crit: boolean, ult: boolean, kil
   return 0;
 }
 
-export class ReplayPlayer {
+export class ReplayPlayer implements CueSource {
   readonly ents: StageEnt[] = [];
   /** Giây phát lại (đã tính tốc độ và hit-stop). */
   time = 0;
