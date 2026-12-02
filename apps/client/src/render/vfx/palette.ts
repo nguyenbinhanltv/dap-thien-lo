@@ -1,7 +1,7 @@
 import type { FxTone, PathDef } from '@dtl/shared';
 import { pathOf, PATHS } from '@dtl/content';
 import { FLAGS } from '../../base/flags';
-import { thuymacPalette } from '../style/thuymac/vfxPalette';
+import { TM, TM_ELEMENT, thuymacPalette } from '../style/thuymac/vfxPalette';
 
 /**
  * Bảng màu hiệu ứng theo nhánh công pháp (VFX-V0): ba tầng màu (lõi đậm, thân chủ đạo, viền sáng) + điểm nhấn + bóng sẫm.
@@ -136,6 +136,12 @@ FX_PALETTE.tuyet_thuc_quyet = { core: 0x1a1426, body: 0x7a6a9a, rim: 0xe9e4f2, a
 if (FLAGS.thuymac) {
   for (const [k, p] of Object.entries(FX_PALETTE)) Object.assign(p, thuymacPalette({ ...p }, k));
 }
+// Quái gục ở Thủy Mặc (`mon_death_tm`): tan thành MỰC + kim tuyến, không theo hệ của quái và không đỏ (cái chết là nhịp thưởng của người chơi, không phải vạch báo).
+// Khai SAU vòng đổi ở trên để giữ nguyên: thân mực thép (loang/khói, trộn thường), lõi/bóng mực đặc (giọt mực, vết loang), viền + điểm nhấn kim tuyến (vành vàng, hạt cộng sáng).
+FX_PALETTE.tan_muc = { core: TM.ink, body: TM_ELEMENT.kim, rim: TM.gold, accent: TM.gold, shadow: TM.ink };
+
+/** Timeline quái gục theo style: Thủy Mặc tan thành mực + kim tuyến (`mon_death_tm`), style gốc giữ `mon_death` tô theo hệ của quái. */
+export const MON_DEATH_FX = FLAGS.thuymac ? 'mon_death_tm' : 'mon_death';
 
 /** Mặc định: bảng của hướng tu đầu tiên (Kiếm tu). */
 const FX_PALETTE_DEFAULT = FX_PALETTE[PATHS[0]!.methods[0]!]!;

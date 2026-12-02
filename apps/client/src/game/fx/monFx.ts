@@ -6,7 +6,7 @@
 import { MON_FX, MONSTER } from '@dtl/content';
 import type { FxTimeline, HazardMsg } from '@dtl/shared';
 import { forgeTexLoaded } from '../../render/vfx/forgeTex';
-import { monPaletteKey } from '../../render/vfx/palette';
+import { MON_DEATH_FX, monPaletteKey } from '../../render/vfx/palette';
 import { groundAt } from '../../base/levelCtx';
 import type { FxCaster, FxRunner, FxTarget } from './fxTimeline';
 import { OTHERS_FX_LIVE_MAX } from './fxBudget';
@@ -16,6 +16,13 @@ import { moveOfHazard } from './monMove';
 const MON_FX_DIST = 60;
 /** Hệ ngũ hành theo loại vùng khi không biết quái thả vùng. */
 const ELEM_OF_KIND: Record<string, string> = { fire: 'hoa', frost: 'thuy', lightning: 'kim', spirit: 'moc' };
+
+/** Neo `self` của FxRunner nằm trên gốc người ra chiêu chừng này (m, `fxTimeline.ts` `anchor`). */
+const SELF_Y = 1.15;
+/** Độ lệch y (trước khi nhân `mul`) của lớp phẳng trên đất trong `mon_death_tm.json` (đóa mực `tm_bloom`): đổi một bên phải đổi cả bên kia. */
+export const DEATH_TM_FOOT = 0.92;
+/** Lớp đất của quái gục nổi khỏi mặt đất chừng này (m) để khỏi chìm vào nền dốc. */
+const DEATH_TM_GROUND = 0.05;
 
 /** Hệ số cỡ theo chiều cao quái (m): thằn lằn nhỏ ≈ 0,8, người ≈ 1, boss 2–3. */
 export function monScale(height: number): number {
@@ -153,20 +160,27 @@ export class MonFx {
     this.note(key, m.id);
   }
 
-  /** Quái gục: tan thành hạt. */
+  /**
+   * Quái gục: tan thành hạt. Thủy Mặc: tan thành mực + kim tuyến (`mon_death_tm`, bảng `tan_muc` cố định); style gốc tô theo hệ của quái (`mon_death`).
+   * `mon_death_tm` có lớp phẳng trên đất (đóa mực, vành kim tuyến) ở offset y `-DEATH_TM_FOOT`: gốc được đặt để lớp đó nằm đúng chân quái với mọi cỡ
+   * (offset nhân theo `mul`, neo `self` cộng `SELF_Y`), lớp thân (giọt mực, khói, hạt) vẫn quanh giữa thân.
+   */
   death(m: MonLike): void {
-    const tl = this.tl('mon_death');
+    const own = this.tl(MON_DEATH_FX);
+    const tl = own ?? this.tl('mon_death');
     if (!tl || !this.near(m.x, m.z)) return;
     const h = m.model.height;
-    const a = this.actorOf({ ...m, y: m.y + h * 0.5 });
+    const mul = Math.min(this.bossOf(m) ? 2.2 : 1.5, monScale(h));
+    const ink = !!own && MON_DEATH_FX !== 'mon_death';
+    const y = ink ? m.y + DEATH_TM_GROUND - SELF_Y + DEATH_TM_FOOT * mul : m.y + h * 0.5;
     this.runner.startAt(tl, {
-      actor: { ...a, y: m.y + h * 0.5 },
-      palette: this.elemOf(m),
+      actor: this.actorOf({ ...m, y }),
+      palette: ink ? 'tan_muc' : this.elemOf(m),
       tgt: null,
-      mul: Math.min(this.bossOf(m) ? 2.2 : 1.5, monScale(h)),
+      mul,
       variant: this.variantOf(m),
     });
-    this.note('mon_death', m.id);
+    this.note(tl.skill, m.id);
   }
 
   /** Hệ của vùng: theo quái thả vùng, không có thì theo loại vùng. */
