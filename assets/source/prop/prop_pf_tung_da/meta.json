@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "prop_pf_tung_da",
+  "type": "prop",
+  "budgetClass": "prop",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 2000,
+    "texture": 512
+  },
+  "import": {
+    "kind": "external",
+    "source": "3d/prop/prop_pf_tung_da/polyfork/twisted-pine-on-a-525dc7.glb",
+    "size": {
+      "longest": 5.02
+    },
+    "orient": "none",
+    "post": "tools/blender/ext_polyfork.py"
+  },
+  "license": {
+    "source": "Polyfork: \"Twisted Pine on a Rock\" (bộ Three Kingdoms Settlements), low-poly màu theo đỉnh. Đã sửa: bỏ clip đung đưa, gộp một lưới một vật liệu. Bản thử sân khấu ?pf=1",
+    "owner": "Polyfork",
+    "date": "2026-12-02",
+    "url": "https://polyfork.dev/asset/twisted-pine-on-a-525dc7",
+    "spdx": "CC-BY-4.0"
+  }
+}

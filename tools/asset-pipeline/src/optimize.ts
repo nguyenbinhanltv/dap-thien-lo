@@ -356,12 +356,42 @@ async function addLod(doc: Document, level: number, target: number, protect: rea
   return got;
 }
 
+/**
+ * Màu đỉnh VEC3 (Blender 4.x xuất COLOR_0 không alpha) → VEC4 alpha 1 trước khi quantize: quantize hạ màu về unorm8, mà WebGPU không có định dạng
+ * đỉnh `unorm8x3` (pipeline hỏng, khung đen). VEC4 thành `unorm8x4` hợp lệ trên cả WebGPU và WebGL2.
+ */
+export function padVertexColors(doc: Document): number {
+  let n = 0;
+  const done = new Set<unknown>();
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives())
+      for (const sem of prim.listSemantics()) {
+        if (!sem.startsWith('COLOR_')) continue;
+        const acc = prim.getAttribute(sem)!;
+        if (acc.getType() !== 'VEC3' || done.has(acc)) continue;
+        const count = acc.getCount();
+        const out = new Float32Array(count * 4);
+        const el = [0, 0, 0];
+        for (let i = 0; i < count; i++) {
+          acc.getElement(i, el);
+          out.set([el[0]!, el[1]!, el[2]!, 1], i * 4);
+        }
+        acc.setType('VEC4').setNormalized(false).setArray(out);
+        done.add(acc);
+        n++;
+      }
+  return n;
+}
+
 /** Nén cuối: reorder + (quantize nếu không có xương) + EXT_meshopt_compression. */
 async function finalize(doc: Document, skinned: boolean): Promise<void> {
   const { MeshoptEncoder } = await meshopt();
   await doc.transform(prune({ keepLeaves: true, keepExtras: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }));
   // Mesh có xương KHÔNG quantize: giải lượng tử bị dời lên node/IBM, clip có track scale sẽ làm nhân vật co lại.
-  if (!skinned) await doc.transform(quantize());
+  if (!skinned) {
+    padVertexColors(doc);
+    await doc.transform(quantize());
+  }
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 }
 

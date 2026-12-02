@@ -1160,3 +1160,14 @@ Bổ sung (POLISH-4, biển cổng Lạc Kiếm Tông): font [Alegreya SC Bold](
 Bổ sung (PROP-1 Thiên Công Khai Vật): `green_metal_rust` ([Poly Haven](https://polyhaven.com/a/green_metal_rust), Rob Tuytel, CC0-1.0) cho đồng cổ rỉ xanh của đỉnh lư, lò đan, chuông, lư hương (nướng luma + normal + roughness 512 vào từng prop); `rock_boulder_cracked` và `dark_rock` (đã ghi ở mục texture địa hình) cho đá nứt và đá đen. Tải bằng `pnpm assets:sect-textures green_metal_rust`.
 
 Bổ sung (TN-7, mỹ thuật Thiên Lộ Giới vòng 3): bộ `terrain-ck` (8 lớp đất/vách) và ba texture `masonry`/`leaf`/`water` ở `apps/client/public/terrain-ck/` do **Codex sinh cho dự án** (công cụ tạo ảnh tích hợp, không Tripo, không ảnh tham khảo của bên khác), chủ sở hữu dự án, 2026-11-22. Ảnh nguồn và lời nhắc ở `../dtl-asset-source/texture/ck/` (ngoài repo, KHÔNG commit); đóng gói bằng `pnpm --filter @dtl/asset-pipeline exec tsx src/terrain-textures.ts --set ck` (làm liền mạch bằng trộn lệch, pháp tuyến dựng từ độ sáng, thẻ lá khử nền magenta).
+
+Bổ sung (thử vật cảnh Polyfork, 02/12, chỉ bật bằng `?pf=1`): sáu model low-poly miễn phí của [Polyfork](https://polyfork.dev) (bộ Three Kingdoms Settlements và đỉnh đồng ba chân), giấy phép CC BY 4.0, đã bỏ clip đung đưa và gộp một lưới (`tools/blender/ext_polyfork.py`). Ghi công:
+
+| Asset | Nguồn | Giấy phép |
+| --- | --- | --- |
+| `prop_pf_nui_karst` | Karst Limestone Peak by Polyfork (https://polyfork.dev/asset/karst-limestone-peak-ee1b76) | CC BY 4.0 |
+| `prop_pf_tung_da` | Twisted Pine on a Rock by Polyfork (https://polyfork.dev/asset/twisted-pine-on-a-525dc7) | CC BY 4.0 |
+| `prop_pf_truc` | Bamboo Grove Clump by Polyfork (https://polyfork.dev/asset/bamboo-grove-clump-7c747d) | CC BY 4.0 |
+| `prop_pf_cau_da` | Arched Stone Bridge by Polyfork (https://polyfork.dev/asset/arched-stone-bridge-9474cf) | CC BY 4.0 |
+| `prop_pf_thach_thu` | Stone Guardian Beast by Polyfork (https://polyfork.dev/asset/stone-guardian-beast-663ee9) | CC BY 4.0 |
+| `prop_pf_dinh_dong` | Bronze Tripod Cauldron by Polyfork (https://polyfork.dev/asset/bronze-tripod-cauldron-7ee4ba) | CC BY 4.0 |

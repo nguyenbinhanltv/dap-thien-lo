@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "prop_pf_truc",
+  "type": "prop",
+  "budgetClass": "prop",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 2000,
+    "texture": 512
+  },
+  "import": {
+    "kind": "external",
+    "source": "3d/prop/prop_pf_truc/polyfork/bamboo-grove-clump-7c747d.glb",
+    "size": {
+      "longest": 6.41
+    },
+    "orient": "none",
+    "post": "tools/blender/ext_polyfork.py"
+  },
+  "license": {
+    "source": "Polyfork: \"Bamboo Grove Clump\" (bộ Three Kingdoms Settlements), low-poly màu theo đỉnh. Đã sửa: bỏ clip đung đưa, gộp một lưới một vật liệu. Bản thử sân khấu ?pf=1",
+    "owner": "Polyfork",
+    "date": "2026-12-02",
+    "url": "https://polyfork.dev/asset/bamboo-grove-clump-7c747d",
+    "spdx": "CC-BY-4.0"
+  }
+}

@@ -7605,6 +7605,268 @@
         }
       }
     },
+    "prop_pf_cau_da": {
+      "id": "prop_pf_cau_da",
+      "class": "arch",
+      "source": "assets/build/raw/prop_pf_cau_da.glb",
+      "file": "prop_pf_cau_da.1de95f2ced.glb",
+      "bytes": 16380,
+      "rawBytes": 99108,
+      "triangles": 860,
+      "rawTriangles": 860,
+      "lod0Cap": 2000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 860
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 12,
+          "height": 4.98,
+          "depth": 4,
+          "minY": 0
+        },
+        "build": {
+          "width": 12,
+          "height": 4.9795,
+          "depth": 3.9995,
+          "minY": 0.0002
+        }
+      }
+    },
+    "prop_pf_dinh_dong": {
+      "id": "prop_pf_dinh_dong",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_dinh_dong.glb",
+      "file": "prop_pf_dinh_dong.fbf3e9b0b4.glb",
+      "bytes": 31328,
+      "rawBytes": 111728,
+      "triangles": 970,
+      "rawTriangles": 970,
+      "lod0Cap": 1500,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 970
+        },
+        {
+          "level": 1,
+          "triangles": 383,
+          "target": 388
+        },
+        {
+          "level": 2,
+          "triangles": 145,
+          "target": 146
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.12,
+          "height": 1.62,
+          "depth": 0.9914,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.12,
+          "height": 1.62,
+          "depth": 0.9915,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_nui_karst": {
+      "id": "prop_pf_nui_karst",
+      "class": "arch",
+      "source": "assets/build/raw/prop_pf_nui_karst.glb",
+      "file": "prop_pf_nui_karst.27c56c7710.glb",
+      "bytes": 20572,
+      "rawBytes": 83112,
+      "triangles": 719,
+      "rawTriangles": 719,
+      "lod0Cap": 2000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 719
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 8.1672,
+          "height": 13.02,
+          "depth": 7.6513,
+          "minY": 0
+        },
+        "build": {
+          "width": 8.1672,
+          "height": 13.02,
+          "depth": 7.6522,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_thach_thu": {
+      "id": "prop_pf_thach_thu",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_thach_thu.glb",
+      "file": "prop_pf_thach_thu.a25ad71bb7.glb",
+      "bytes": 63232,
+      "rawBytes": 192328,
+      "triangles": 1677,
+      "rawTriangles": 1677,
+      "lod0Cap": 2000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1677
+        },
+        {
+          "level": 1,
+          "triangles": 671,
+          "target": 671
+        },
+        {
+          "level": 2,
+          "triangles": 252,
+          "target": 252
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.0004,
+          "height": 2.06,
+          "depth": 2.0007,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.0004,
+          "height": 2.06,
+          "depth": 2.0007,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_truc": {
+      "id": "prop_pf_truc",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_truc.glb",
+      "file": "prop_pf_truc.104185b4e0.glb",
+      "bytes": 37284,
+      "rawBytes": 96096,
+      "triangles": 833,
+      "rawTriangles": 833,
+      "lod0Cap": 2000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 833
+        },
+        {
+          "level": 1,
+          "triangles": 332,
+          "target": 333
+        },
+        {
+          "level": 2,
+          "triangles": 125,
+          "target": 125
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 6.41,
+          "height": 5.9715,
+          "depth": 5.5372,
+          "minY": 0
+        },
+        "build": {
+          "width": 6.41,
+          "height": 5.9718,
+          "depth": 5.5375,
+          "minY": -0.0001
+        }
+      }
+    },
+    "prop_pf_tung_da": {
+      "id": "prop_pf_tung_da",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_tung_da.glb",
+      "file": "prop_pf_tung_da.cfee336369.glb",
+      "bytes": 35756,
+      "rawBytes": 77292,
+      "triangles": 668,
+      "rawTriangles": 668,
+      "lod0Cap": 2000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 668
+        },
+        {
+          "level": 1,
+          "triangles": 266,
+          "target": 267
+        },
+        {
+          "level": 2,
+          "triangles": 99,
+          "target": 100
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 4.0118,
+          "height": 5.02,
+          "depth": 2.7002,
+          "minY": 0
+        },
+        "build": {
+          "width": 4.0119,
+          "height": 5.02,
+          "depth": 2.7004,
+          "minY": 0
+        }
+      }
+    },
     "prop_phi_kiem": {
       "id": "prop_phi_kiem",
       "class": "weapon",
