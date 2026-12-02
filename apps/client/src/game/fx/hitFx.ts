@@ -73,9 +73,14 @@ export class HitFx {
   /** Sân khấu idle đặt trước mỗi DmgMsg: đòn là chiêu có bộ VFX Kiếm tu v4 (timeline tự vẽ va chạm), nên không phát vết va/chí mạng/mảnh vụn cũ. */
   kiemSkill = false;
 
-  /** Đòn thường của hướng tu có vết va v4 (`fx_basic_<path>__kiem`): chỉ vết đó, không thêm chí mạng/mảnh vụn cũ. */
+  /**
+   * Đòn thường của hướng tu có vết va riêng (`fx_basic_<path>`, kể cả bản v4 `__kiem`): chỉ vết đó, không thêm chí mạng/mảnh vụn cũ
+   * (lớp chí mạng chung tô theo bảng công pháp, vd. Lâm Thồn ra mảng tím sau mục tiêu; vết riêng đã tự có điểm bung).
+   */
   private kiemBasic(): boolean {
-    return !!this.basicPath && FLAGS.thuymac && FX_TIMELINE.has('fx_basic_' + this.basicPath + '__kiem');
+    if (!this.basicPath || !FLAGS.thuymac) return false;
+    const k = 'fx_basic_' + this.basicPath;
+    return FX_TIMELINE.has(k + '__kiem') || FX_TIMELINE.has(k);
   }
   /** Nhật ký dev: `__game.hitFx.log`. */
   readonly log: { key: string; id: string; at: number }[] = [];
