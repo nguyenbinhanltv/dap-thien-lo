@@ -497,7 +497,8 @@ export class SkinnedCharacter implements CharacterView {
     this.stopPerform();
     this.pendingPerform = null;
     // Ngã chỉ là hình: ngã + nằm + đứng dậy gói trong KNOCK_TOTAL_S (cả hai clip phát cùng tốc độ), hủy khi server báo di chuyển/ra chiêu.
-    const up = this.clips.has('getup') ? 'getup' : down === 'Hit_Knockback' && this.clips.has('LayToIdle') ? 'LayToIdle' : undefined;
+    // Thư viện Tripo (nữ, Lâm Thồn, không có bộ kt_*) chỉ có `get_up` (có gạch).
+    const up = this.clips.has('getup') ? 'getup' : this.clips.has('get_up') ? 'get_up' : down === 'Hit_Knockback' && this.clips.has('LayToIdle') ? 'LayToIdle' : undefined;
     const rate = knockRate(this.clips.get(down)?.duration ?? 0, up ? (this.clips.get(up)?.duration ?? 0) : 0, up ? KNOCK_LIE : 0);
     this.playShot('hit', down, rate, undefined, up, true);
     if (this.shot) {

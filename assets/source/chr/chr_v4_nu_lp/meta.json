@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "chr_v4_nu_lp",
+  "type": "chr",
+  "budgetClass": "player_v4",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 25000,
+    "texture": 2048
+  },
+  "license": {
+    "source": "Tripo Studio MCP (Smart Mesh Nexus-v2.0 giới hạn 5000 mặt, từ concept Codex C chính diện/nghiêng/lưng của Kiếm tu nữ low-poly), rig Tripo biped 78 xương; dựng bằng chr-tripo-model.ts (nguồn 3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb)",
+    "owner": "dự án",
+    "date": "2026-12-02"
+  }
+}

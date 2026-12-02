@@ -28,9 +28,9 @@ const clip = (name: string, times: number[], vals: number[], track = 'Hip.positi
 
 describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
-    // Mặc định low-poly cho Kiếm tu nam và Lâm Thồn (`?chr=hi` mới dùng bản thường, xem flags.test.ts); nữ một bản.
+    // Mặc định low-poly cho Kiếm tu nam, nữ và Lâm Thồn (`?chr=hi` mới dùng bản thường, xem flags.test.ts).
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.lp, V4_LIBS.lp]);
-    expect(playerPrefetchIds('f')).toEqual([V4_MODELS.f, V4_LIBS.f]);
+    expect(playerPrefetchIds('f')).toEqual([V4_MODELS.flp, V4_LIBS.flp]);
     expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.ltlp, V4_LIBS.ltlp]);
   });
 });
@@ -168,10 +168,10 @@ describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thậ
 });
 
 describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
-  it('mặc định low-poly: m → lp, lt → ltlp, f → f; số đo clip lấy theo khóa đó (hitAt rig lp ≠ rig thường)', () => {
+  it('mặc định low-poly: m → lp, lt → ltlp, f → flp; số đo clip lấy theo khóa đó (hitAt rig lp ≠ rig thường)', () => {
     expect(v4KeyOf('m')).toBe('lp');
     expect(v4KeyOf('lt')).toBe('ltlp');
-    expect(v4KeyOf('f')).toBe('f');
+    expect(v4KeyOf('f')).toBe('flp');
     // Số đo đúng rig: attack_3 của Lâm Thồn hi và lp lệch nhau; sân khấu idle phải đọc bản đang hiển thị (lp)
     expect(clipsOf(v4KeyOf('lt')).attack_3!.hitAt).toBe(clipsOf('ltlp').attack_3!.hitAt);
     expect(clipsOf('lt').attack_3!.hitAt).not.toBe(clipsOf('ltlp').attack_3!.hitAt);
@@ -209,16 +209,26 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
 });
 
 describe.skipIf(!haveLp || !MANIFEST.assets[V4_MODELS.f] || !fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.f]!.file)))('Pose kt_* chỉ cho bộ kt', () => {
-  it('Kiếm tu nữ: playClip pose_kt_* trả false (dùng fallback Tripo), clip Tripo vẫn phát được', async () => {
-    const players = new TripoV4Players(cache);
+  const viewOf = async (players: TripoV4Players, g: string) => {
     let view: ReturnType<TripoV4Players['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
-      players.pending('f');
-      view = players.create('f');
+      players.pending(g);
+      view = players.create(g);
       if (!view) await new Promise((r) => setTimeout(r, 25));
     }
     expect(view).not.toBeNull();
-    const p = view as unknown as { playClip(n: string, r?: number): boolean };
+    return view as unknown as { playClip(n: string, r?: number): boolean };
+  };
+  it('Kiếm tu nữ low-poly (mặc định) có bộ kt_* như nam lp', async () => {
+    const players = new TripoV4Players(cache);
+    const p = await viewOf(players, 'f');
+    expect(p.playClip('pose_kt_win')).toBe(true);
+    expect(p.playClip('victory')).toBe(true);
+    players.dispose();
+  });
+  it('Lâm Thồn: playClip pose_kt_* trả false (dùng fallback Tripo), clip Tripo vẫn phát được', async () => {
+    const players = new TripoV4Players(cache);
+    const p = await viewOf(players, 'lt');
     expect(p.playClip('pose_kt_win')).toBe(false);
     expect(p.playClip('pose_kt_dodge')).toBe(false);
     expect(p.playClip('victory')).toBe(true);
@@ -298,5 +308,24 @@ describe.skipIf(!haveLp)('Idle hiếm (kt_idle_rare)', () => {
     expect(rare[0]).toBe('pose_kt_idle_rare');
     expect(rare[1]).toBe('pose_kt_idle_rare2');
     players.dispose();
+  });
+});
+
+const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
+describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip Tripo nữ riêng thay pose IK cùng tên', () => {
+  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle/run dùng kt_idle/kt_run nữ', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
+    const t = templateOf(h, lib, 'flp');
+    expect(t.kt).toBe(true);
+    for (const m of t.mat) expect(m.flatShading).toBe(true);
+    const libDur = (n: string) => lib.animations.find((c) => c.name === n)!.duration;
+    for (const id of ['kt_win', 'kt_death', 'kt_idle_combat', 'kt_hit_l']) {
+      const c = t.clips.filter((x) => x.name === `pose_${id}`);
+      expect(c, id).toHaveLength(1);
+      expect(c[0]!.duration, id).toBeCloseTo(libDur(id), 3);
+    }
+    expect(t.clips.find((x) => x.name === 'enter_arena')!.duration).toBeCloseTo(libDur('kt_enter'), 3);
+    expect(t.clipMap.idle).toBe('kt_idle');
+    expect(t.clipMap.run).toBe('kt_run');
   });
 });
