@@ -12,6 +12,9 @@
 /* đang chọn = vệt kim tuyến chữ mực (vệt ngà xiên chỉ dùng cho tab: nút ngắn thì chữ tràn ra phần mực) */
 /* shorthand đầy đủ: rule dự phòng ở tm.css dùng 'background:' nên reset size/repeat → ảnh bị lát ô lệch góc nếu chỉ đổi background-image */
 .tm-kit .tm-brush.is-sel:not(.tm-brush-text) { background: var(--tm-img-btn_gold) center / 100% 100% no-repeat; color: var(--u-tm-ink); }
+/* rê/bấm lên nút đang chọn: giữ vệt kim (rule hover/active ở trên có độ ưu tiên cao hơn nên phải viết lại, không thì nút vừa bấm trông như bị khóa) */
+.tm-kit .tm-brush.is-sel:not(.tm-brush-text):hover:not(:disabled):not(.is-lock),
+.tm-kit .tm-brush.is-sel:not(.tm-brush-text):active:not(:disabled):not(.is-lock) { background-image: var(--tm-img-btn_gold); filter: brightness(1.06); }
 .tm-kit .tm-brush-t { white-space: nowrap; }
 .tm-kit .tm-bw-s .tm-brush { padding: 0 18px; }
 .tm-kit .tm-brush-gold { background-image: var(--tm-img-btn_gold); padding: 0 30px; }
