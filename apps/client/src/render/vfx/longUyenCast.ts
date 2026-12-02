@@ -247,7 +247,9 @@ function groundMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedBuf
   // tổng độ phủ ≤ ARRAY_OPACITY (chuẩn hóa màu nhân sẵn theo cùng hệ số): vạch cảnh báo của địch dưới chân vẫn đọc được
   const rawA = mix(lA, dA, isAdd).toVar();
   const norm = min(float(1), float(ARRAY_OPACITY).div(max(rawA, ARRAY_OPACITY)));
-  m.colorNode = min(mix(lC, dC, isAdd).mul(norm), vec3(FX_MAX_HDR));
+  // Thủy Mặc: đỉnh sóng xung kích có một sợi kim tuyến cộng sáng (alpha 0) nằm trên vành mực: lúc phát đọc rõ trên đất giấy mà không chói.
+  const crest = shock.mul(shock).mul(shock).mul(float(1).sub(isAdd));
+  m.colorNode = min(mix(lC, dC, isAdd).mul(norm).add(min(rune.mul(crest.mul(1.1)), vec3(ADD_CAP))), vec3(FX_MAX_HDR));
   m.opacityNode = clamp(rawA.mul(norm), 0, 1);
   markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
@@ -285,18 +287,25 @@ function crescentMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedB
     .add(0.1)
     .toVar();
   const keep = smoothstep(dis, dis.add(0.07), nz);
-  const dEdge = keep.mul(float(1).sub(smoothstep(dis.add(0.07), dis.add(0.18), nz))).mul(step(0.001, dis));
+  const dEdge = keep.mul(float(1).sub(smoothstep(dis.add(0.07), dis.add(0.18), nz))).mul(step(0.001, dis)).toVar();
   const shape = body.mul(keep).toVar();
   const lead = float(1).sub(smoothstep(0, 0.28, across)).toVar(); // mép trước
-  const trail = smoothstep(0.45, 1, across);
-  const dry = mix(0.55, 1, smoothstep(0.25, 0.75, streak));
+  const core = float(1).sub(smoothstep(0.03, 0.17, across)).toVar(); // sợi lõi sáng sát mép trước
+  const trail = smoothstep(0.45, 1, across).toVar();
+  // nhá sáng lúc lưỡi đang mọc (pha trúng), lắng lại khi đã vung hết
+  const hot = float(1).add(float(1).sub(smoothstep(0.55, 1, sweep)).mul(0.4));
 
   const slash = vec3(b.x, b.y, b.z);
   const rim = vec3(c.x, c.y, c.z);
   const ink = vec3(0.03, 0.035, 0.04);
-  // Thủy Mặc: thân mực cọ khô (màu kiếm khí), mép trước kim tuyến mảnh, mép tan kim tuyến.
-  const lA = shape.mul(dry).mul(mix(0.92, 0.55, trail)).add(dEdge.mul(body).mul(0.8));
-  const lC = mix(slash, rim, lead.mul(0.85)).mul(shape.mul(dry).mul(mix(0.92, 0.55, trail))).add(rim.mul(dEdge.mul(body).mul(0.8)));
+  // Thủy Mặc, hai lớp: (1) mực trộn thường: thân đặc từ mép trước tới giữa lưỡi, đuôi gãy thành vệt cọ khô; (2) kim tuyến cộng sáng (alpha 0)
+  // ở sợi lõi mép trước + mép tan: vàng sáng trên nền mực đậm nên đọc rõ trên đất giấy, không có chỗ vàng nào nằm trơ trên nền sáng.
+  const tailBreak = smoothstep(0.3, 0.68, streak).mul(0.85);
+  const inkA = shape.mul(mix(float(0.96), tailBreak, trail)).toVar();
+  const lA = clamp(inkA.add(dEdge.mul(body).mul(0.85)), 0, 1);
+  const goldHot = mix(rim, vec3(1, 0.94, 0.78), core.mul(0.2));
+  const lAdd = goldHot.mul(core.mul(1.2).add(lead.mul(0.25)).mul(shape).mul(hot)).add(rim.mul(dEdge.mul(body).mul(0.9)));
+  const lC = slash.mul(inkA).add(ink.mul(dEdge.mul(body).mul(0.85))).add(min(lAdd, vec3(ADD_CAP)));
   // Phong cách tối: thân cộng sáng (lõi trắng ở mép trước), mép sau một lớp mực mỏng để đọc trên nền sáng.
   const glow = mix(slash, mix(slash, vec3(1), 0.55), lead).mul(shape.mul(mix(1.15, 0.55, trail))).add(rim.mul(dEdge.mul(body).mul(1.4)));
   const dA = shape.mul(trail).mul(0.3);
@@ -306,6 +315,13 @@ function crescentMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedB
   m.opacityNode = clamp(mix(lA, dA, isAdd), 0, 1);
   markBloom(m, 0.55 * VFX_BLOOM_K);
   return m;
+}
+
+/** Đánh dấu `n` instance đầu cần tải lên (không cấp phát mảng mỗi khung). */
+function mark(at: THREE.InstancedBufferAttribute, n: number): void {
+  at.clearUpdateRanges();
+  at.addUpdateRange(0, n * at.itemSize);
+  at.needsUpdate = true;
 }
 
 class InstSet {
@@ -331,11 +347,10 @@ class InstSet {
     this.mesh.visible = n > 0;
     if (n <= 0) return;
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
-    for (const at of [this.mesh.instanceMatrix, this.A, this.B, this.C]) {
-      at.clearUpdateRanges();
-      at.addUpdateRange(0, n * at.itemSize);
-      at.needsUpdate = true;
-    }
+    mark(this.mesh.instanceMatrix, n);
+    mark(this.A, n);
+    mark(this.B, n);
+    mark(this.C, n);
   }
   setStyle(i: number, st: StyleCol, slash: boolean): void {
     const c = slash ? st.slash : st.ripple;
@@ -366,8 +381,8 @@ export class LongUyenCastFx {
   readonly group = new THREE.Group();
   private ground: InstSet;
   private cres: InstSet;
-  private arrays: ArrayInst[] = [];
-  private crescents: CrescentInst[] = [];
+  private readonly arrays: ArrayInst[] = [];
+  private readonly crescents: CrescentInst[] = [];
 
   constructor() {
     this.group.name = 'long-uyen-cast';
@@ -401,14 +416,22 @@ export class LongUyenCastFx {
 
   update(dt: number): void {
     const d = Math.min(Math.max(dt, 0), 0.1);
-    this.arrays = this.arrays.filter((a) => (a.t += d * a.rate) < a.charge + Math.max(ARRAY_DISSOLVE + 0.15, SHOCK_SEC));
-    this.crescents = this.crescents.filter((c) => (c.t += d * c.rate) < c.delay + c.travel + c.linger);
-    this.arrays.forEach((a, i) => {
+    // dọn tại chỗ (không `filter`/closure mỗi khung: vòng render không cấp phát)
+    const arrays = this.arrays;
+    let na = 0;
+    for (const a of arrays) if ((a.t += d * a.rate) < a.charge + Math.max(ARRAY_DISSOLVE + 0.15, SHOCK_SEC)) arrays[na++] = a;
+    arrays.length = na;
+    const cres = this.crescents;
+    let nc = 0;
+    for (const c of cres) if ((c.t += d * c.rate) < c.delay + c.travel + c.linger) cres[nc++] = c;
+    cres.length = nc;
+    for (let i = 0; i < na; i++) {
+      const a = arrays[i]!;
       _m.compose(_p.set(a.x, a.y + 0.05, a.z), _q.identity(), _s.set(a.radius, 1, a.radius));
       this.ground.mesh.setMatrixAt(i, _m);
       this.ground.A.setXYZW(i, a.t, a.charge, a.seed, 0);
       this.ground.setStyle(i, STYLE_COL[a.style], false);
-    });
+    }
     let n = 0;
     for (const c of this.crescents) {
       const lt = c.t - c.delay;
@@ -441,8 +464,8 @@ export class LongUyenCastFx {
 
   /** Xóa mọi hiệu ứng đang chạy (đổi trận, gỡ sân khấu). */
   clear(): void {
-    this.arrays = [];
-    this.crescents = [];
+    this.arrays.length = 0;
+    this.crescents.length = 0;
     this.ground.sync(0);
     this.cres.sync(0);
   }
