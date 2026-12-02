@@ -20,7 +20,6 @@ import {
   BONDED_ARTIFACT_ID,
   PF_SOUL,
   inSkyBand,
-  tribDef,
   HIT_TIER_ORDER,
   hitTierOfPower,
   strikeTier,
@@ -47,7 +46,7 @@ import { type SkillEvent } from '../character/view';
 import { hitStopScale } from '../fx/fxSettings';
 import { hitPitch, hitStopOf, layersOf, materialOf, shakeOf, tierFromTr, WHOOSH_GAIN, whooshDelay, type HitCtx } from '../combat/hitjuice';
 import { DASH_LOOKBACK, HIT_CTX_TTL, HIT_WAIT, KNOCKDOWN_FRAC, QUIET, SKILL_INFO, STINGS, _v, _v2 } from './common';
-import { chapter, danCine, phaseCine, skipCine } from './cine';
+import { danCine, phaseCine, skipCine } from './cine';
 import { bossSay, pruneRareLoot } from './hudSync';
 import type { Game } from '../engine';
 import { castMark } from '../debug/sfxCast';
@@ -257,29 +256,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   // Chiêu đã có dòng thời gian hiệu ứng (data/fx/<id>.json): hình do `SkillFx.runner` phát theo sự kiện chiêu, bỏ hình cũ.
   // Chỉ khi người ra chiêu có model phát sự kiện chiêu (SkinnedCharacter): model khối (`?models=legacy`, nạp lỗi) không có, giữ hình cũ.
   if (replacedFx(m.t) && typeof pSrc?.model.performClock === 'function') {
-    // Đột phá của mình: hình do timeline lo, nhưng trạng thái HUD, chớp sáng và thẻ chương vẫn phải chạy (trước đây bị bỏ qua cùng nhánh hình cũ).
-    if (m.t === 'ascend' && src === eng.sid) {
-      set({ tamCanh: -1, soulUntil: 0, nguHanh: null, cloneUntil: 0, steles: -1 });
-      // Chớp sáng do timeline đột phá phát đúng mốc vỡ (V-P10: nhịp tụ → vỡ → tan), không chớp ngay lúc nhận tin.
-      window.setTimeout(
-        () =>
-          !eng.disposed &&
-          chapter(
-            eng,
-            m.tb === 'anh_bien'
-              ? 'ascend_ab'
-              : m.tb === 'hoa_than'
-                ? 'ascend_hn'
-                : m.tb === 'nguyen_anh'
-                  ? 'ascend_na'
-                  : m.tb === 'ket_dan'
-                    ? 'ascend_kd'
-                    : 'ascend',
-            false,
-          ),
-        1100,
-      );
-    }
     return;
   }
   // Boss hai mặt (TN-3): `v` là mặt mới, không phải biến thức chiêu nên xử lý riêng, trước `playVariantExtras`.
@@ -357,44 +333,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       break;
     case 'levelup':
       v.pillar(posSrc, 0xffe08a, 1.8, 1.4, 12);
-      break;
-    case 'ascend':
-      // Người khác thấy trụ sáng như cũ; của mình thì quầng + tia nắng mảnh để không phủ trắng khung hình.
-      if (src === eng.sid) v.ascendGlow(posSrc, 2.6, m.tb === 'ket_dan', m.tb === 'nguyen_anh', m.tb === 'hoa_than');
-      else
-        v.pillar(
-          posSrc,
-          m.tb === 'hoa_than' ? 0xffeeb8 : m.tb === 'nguyen_anh' ? 0xd2c4ff : m.tb === 'ket_dan' ? 0xffd79a : 0xfff2b8,
-          3.2,
-          2.4,
-          40,
-        );
-      if (src === eng.sid) {
-        set({ tamCanh: -1, soulUntil: 0, nguHanh: null, cloneUntil: 0, steles: -1 });
-        eng.post?.flash(0.3);
-        // Thẻ chương đột phá sau khi mây kiếp tan và trụ sáng bốc lên; sting đột phá đã phát nên không thêm chiêng.
-        // Kiếp chuỗi chưa gắn vào thang cấp (Ngũ Suy, TN-4) không đổi cảnh giới nên không có thẻ chương.
-        window.setTimeout(
-          () =>
-            !eng.disposed &&
-            !(tribDef(m.tb).chain && tribDef(m.tb).to <= tribDef(m.tb).from) &&
-            chapter(
-              eng,
-              m.tb === 'anh_bien'
-                ? 'ascend_ab'
-                : m.tb === 'hoa_than'
-                  ? 'ascend_hn'
-                  : m.tb === 'nguyen_anh'
-                    ? 'ascend_na'
-                    : m.tb === 'ket_dan'
-                      ? 'ascend_kd'
-                      : 'ascend',
-              false,
-            ),
-          1100,
-        );
-      }
-      if (e.chestOf(src, _v)) v.burst(_v, 0xfff2b8, 6, 1.2);
       break;
     case 'respawn':
       // Của mình: linh quang đầy đủ do deathVisual nổ khi cờ PF_DEAD tắt (khớp lúc mực rút). Người khác: cột sáng.
@@ -713,41 +651,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       if (src === eng.sid) eng.shake.kick(0.5);
       break;
     }
-    case 'tribstart':
-      // Vòng Đan Trận còn sót của kiếp trước (chết giữa kiếp không có tin khép vòng).
-      eng.danVfx.get(src)?.stop();
-      eng.danVfx.delete(src);
-      eng.soulVfx.get(src)?.stop();
-      eng.soulVfx.delete(src);
-      if (src === eng.sid) {
-        eng.stelesVfx?.stop();
-        eng.stelesVfx = null;
-        eng.stelesMask = 0;
-      }
-      eng.cloneVfx.get(src)?.stop();
-      eng.cloneVfx.delete(src);
-      if (src === eng.sid)
-        set({
-          danPg: -1,
-          tamCanh: -1,
-          soulUntil: 0,
-          nguHanh: null,
-          cloneUntil: 0,
-          steles: -1,
-        });
-      v.tribulationCloud(
-        (out) => e.chestOf(src, out),
-        m.d ?? 40,
-        () => ((eng.view.players.get(src)?.fl ?? 0) & PF_TRIBULATION) !== 0,
-        m.sd,
-      );
-      if (src === eng.sid) {
-        eng.tribUntil = Date.now() + (m.d ?? 40) * 1000;
-        eng.tribId = m.tb ?? 'truc_co';
-        set({ tribEnd: eng.tribUntil, tribId: eng.tribId });
-        chapter(eng, 'trib');
-      }
-      break;
   }
 }
 
