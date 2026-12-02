@@ -29,6 +29,10 @@ import {
   itemPoints as itemPointsShared,
   statBlockFromItems as statBlockFromItemsShared,
   activeCompanionSim,
+  makeActionPlan,
+  STAGE_CENTER,
+  STAGE_HALF,
+  type ActionPlan,
 } from '@dtl/shared';
 import { ITEM_SYS, MARKS, METHODS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
 import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
@@ -231,4 +235,23 @@ export function buildOfState(st: IdleCharState): IdleBuild {
   const b = refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km, st.tactics.length > 0 || st.ult ? { tactics: st.tactics, ult: st.ult } : undefined);
   const c = activeCompanionSim(st);
   return c ? { ...b, companion: c } : b;
+}
+
+/** Nửa cạnh sân chơi tay: lùi vào trong rìa Đài Thí Luyện (`STAGE_HALF`) để quái không sinh sát tường. */
+export const ACTION_ARENA_HALF = STAGE_HALF - 6;
+
+/**
+ * Kế hoạch trận chơi tay (action mode, docs/handbook/action-mode.md) cho `build` ở (Ải, Tầng): `farm` = các đợt của Tầng (bầy quái),
+ * `boss` = trận Ải Chủ của Tầng. null nếu Ải/Ải Chủ không tồn tại. Server dựng và gửi kèm token; client chạy `ActionSim` theo nó.
+ */
+export function actionPlan(build: IdleBuild, o: { mode: 'farm' | 'boss'; stage: string; tier: number; seed: number; low?: boolean }): ActionPlan | null {
+  const stage = IDLE_STAGES.find((x) => x.id === o.stage);
+  if (!stage) return null;
+  const arena = { cx: STAGE_CENTER.x, cz: STAGE_CENTER.z, half: ACTION_ARENA_HALF };
+  const base = { seed: o.seed, mode: o.mode, stage: stage.id, tier: o.tier, build, marks: IDLE_MARK_RULES, arena, ...(o.low ? { low: true } : {}) };
+  if (o.mode === 'boss') {
+    const sb = bossBattle(stage.id, o.tier);
+    return sb ? makeActionPlan({ ...base, waves: sb.waves, boss: sb.boss }) : null;
+  }
+  return makeActionPlan({ ...base, waves: stageWaves(stage, o.tier) });
 }
