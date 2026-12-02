@@ -29,7 +29,7 @@ import { adoptGltfMaterials, createInkHullMaterial } from '../../render/material
 import { TM_INK_COLOR, toonBandsThuymac } from '../../render/style/thuymac/actor';
 import { inkScreenK, INK_WIDTH } from '../character/inkHull';
 import { bakeGeometry } from './props';
-import { pfByAsset } from './stagePolyfork';
+import { inkTint, PF_INK, pfByAsset } from './stagePolyfork';
 import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
 import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
 import { paintStageFocus, paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
@@ -550,6 +550,15 @@ export class SandboxRoom {
       const geo = body.length === 1 ? body[0]! : mergeGeometries(body, false);
       if (body.length > 1) for (const g of body) g.dispose();
       if (!geo) continue;
+      const ink = PF_INK[asset] ?? 0;
+      const col = geo.getAttribute('color');
+      if (ink > 0 && col) {
+        // Màu đỉnh có thể đã lượng tử (unorm8): đọc qua getX…, ghi ra Float32 rồi nhuộm.
+        const f = new Float32Array(col.count * col.itemSize);
+        for (let i = 0; i < col.count; i++) for (let c = 0; c < col.itemSize; c++) f[i * col.itemSize + c] = col.getComponent(i, c);
+        inkTint(f, col.itemSize, ink);
+        geo.setAttribute('color', new THREE.BufferAttribute(f, col.itemSize));
+      }
       const mesh = new THREE.Mesh(geo, material);
       mesh.name = 'dien-vo-v2-pf-' + asset;
       mesh.castShadow = true;

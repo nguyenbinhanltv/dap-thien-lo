@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "prop_pf_dinh_luc_giac",
+  "type": "prop",
+  "budgetClass": "prop",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 3000,
+    "texture": 512
+  },
+  "import": {
+    "kind": "external",
+    "source": "3d/prop/prop_pf_dinh_luc_giac/polyfork/chinese-hexagonal-pavilion-09d04e.glb",
+    "size": {
+      "longest": 5.09
+    },
+    "orient": "none",
+    "post": "tools/blender/ext_polyfork.py"
+  },
+  "license": {
+    "source": "Polyfork: \"Chinese Hexagonal Pavilion\", low-poly màu theo đỉnh. Đã sửa: bỏ clip, gộp một lưới một vật liệu. Bản thử sân khấu ?pf=1",
+    "owner": "Polyfork",
+    "date": "2026-12-02",
+    "url": "https://polyfork.dev/asset/chinese-hexagonal-pavilion-09d04e",
+    "spdx": "CC-BY-4.0"
+  }
+}

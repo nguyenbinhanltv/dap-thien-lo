@@ -7605,6 +7605,43 @@
         }
       }
     },
+    "prop_pf_bai_lau": {
+      "id": "prop_pf_bai_lau",
+      "class": "arch",
+      "source": "assets/build/raw/prop_pf_bai_lau.glb",
+      "file": "prop_pf_bai_lau.b5c365834c.glb",
+      "bytes": 62712,
+      "rawBytes": 346084,
+      "triangles": 3026,
+      "rawTriangles": 3026,
+      "lod0Cap": 4000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3026
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 8.25,
+          "height": 7.015,
+          "depth": 2.8917,
+          "minY": 0
+        },
+        "build": {
+          "width": 8.25,
+          "height": 7.0153,
+          "depth": 2.8917,
+          "minY": -0.0001
+        }
+      }
+    },
     "prop_pf_cau_da": {
       "id": "prop_pf_cau_da",
       "class": "arch",
@@ -7639,6 +7676,100 @@
           "height": 4.9795,
           "depth": 3.9995,
           "minY": 0.0002
+        }
+      }
+    },
+    "prop_pf_da_thai_ho": {
+      "id": "prop_pf_da_thai_ho",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_da_thai_ho.glb",
+      "file": "prop_pf_da_thai_ho.236241422d.glb",
+      "bytes": 36828,
+      "rawBytes": 92580,
+      "triangles": 802,
+      "rawTriangles": 802,
+      "lod0Cap": 1500,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 802
+        },
+        {
+          "level": 1,
+          "triangles": 320,
+          "target": 321
+        },
+        {
+          "level": 2,
+          "triangles": 120,
+          "target": 120
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.2162,
+          "height": 2.84,
+          "depth": 1.0498,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.2163,
+          "height": 2.84,
+          "depth": 1.0499,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_den_dong": {
+      "id": "prop_pf_den_dong",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_den_dong.glb",
+      "file": "prop_pf_den_dong.cdb5d6b1d4.glb",
+      "bytes": 24800,
+      "rawBytes": 80944,
+      "triangles": 700,
+      "rawTriangles": 700,
+      "lod0Cap": 1200,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 700
+        },
+        {
+          "level": 1,
+          "triangles": 279,
+          "target": 280
+        },
+        {
+          "level": 2,
+          "triangles": 104,
+          "target": 105
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.6285,
+          "height": 2.02,
+          "depth": 0.6009,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.6284,
+          "height": 2.02,
+          "depth": 0.6008,
+          "minY": 0
         }
       }
     },
@@ -7685,6 +7816,100 @@
           "width": 1.12,
           "height": 1.62,
           "depth": 0.9915,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_dinh_luc_giac": {
+      "id": "prop_pf_dinh_luc_giac",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_dinh_luc_giac.glb",
+      "file": "prop_pf_dinh_luc_giac.e0cb71bd5b.glb",
+      "bytes": 102344,
+      "rawBytes": 319680,
+      "triangles": 2794,
+      "rawTriangles": 2794,
+      "lod0Cap": 3000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2794
+        },
+        {
+          "level": 1,
+          "triangles": 1117,
+          "target": 1118
+        },
+        {
+          "level": 2,
+          "triangles": 419,
+          "target": 419
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 5.09,
+          "height": 5.0474,
+          "depth": 4.6533,
+          "minY": 0
+        },
+        "build": {
+          "width": 5.09,
+          "height": 5.0471,
+          "depth": 4.6532,
+          "minY": 0.0001
+        }
+      }
+    },
+    "prop_pf_lieu": {
+      "id": "prop_pf_lieu",
+      "class": "prop",
+      "source": "assets/build/raw/prop_pf_lieu.glb",
+      "file": "prop_pf_lieu.f2521011f5.glb",
+      "bytes": 89808,
+      "rawBytes": 220812,
+      "triangles": 1927,
+      "rawTriangles": 1927,
+      "lod0Cap": 2500,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1927
+        },
+        {
+          "level": 1,
+          "triangles": 771,
+          "target": 771
+        },
+        {
+          "level": 2,
+          "triangles": 279,
+          "target": 289
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 7.1859,
+          "height": 8.23,
+          "depth": 5.6687,
+          "minY": 0
+        },
+        "build": {
+          "width": 7.1861,
+          "height": 8.23,
+          "depth": 5.6688,
           "minY": 0
         }
       }
@@ -7769,6 +7994,43 @@
           "width": 1.0004,
           "height": 2.06,
           "depth": 2.0007,
+          "minY": 0
+        }
+      }
+    },
+    "prop_pf_thap_bat_giac": {
+      "id": "prop_pf_thap_bat_giac",
+      "class": "arch",
+      "source": "assets/build/raw/prop_pf_thap_bat_giac.glb",
+      "file": "prop_pf_thap_bat_giac.9b08a503e7.glb",
+      "bytes": 66468,
+      "rawBytes": 367560,
+      "triangles": 3214,
+      "rawTriangles": 3214,
+      "lod0Cap": 4000,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 3214
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 9.3182,
+          "height": 20.65,
+          "depth": 9.3182,
+          "minY": 0
+        },
+        "build": {
+          "width": 9.3176,
+          "height": 20.65,
+          "depth": 9.3176,
           "minY": 0
         }
       }
