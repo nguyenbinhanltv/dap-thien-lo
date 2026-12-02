@@ -1,7 +1,39 @@
 /* Trang Tu Luyện (U4). Chỉ token --u-* và --u-tm-*. */
 .cu { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
-.cu-realm { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); }
-.cu-realm-h { display: flex; align-items: baseline; justify-content: space-between; font-size: 16px; }
+/* Thẻ cảnh giới (concept ns02): tên cảnh giới chữ giấy trên vệt mực cọ, thanh Tu Vi kim tuyến, "đạo lộ" núi bên phải (dưới, trên màn hẹp). */
+.cu-realm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 12px 6px;
+  background: var(--u-tm-paper-lo);
+  background-image: radial-gradient(ellipse at 92% 100%, var(--u-tm-bleed-b), transparent 60%);
+  border: 1px solid var(--u-tm-paper-line);
+}
+.cu-realm-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cu-realm-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
+.cu-swash {
+  padding: 6px 30px 7px 16px;
+  font: 700 21px/1.1 var(--u-font-thuphap);
+  color: var(--u-tm-paper);
+  background:
+    repeating-linear-gradient(176deg, transparent 0 6px, color-mix(in srgb, var(--u-tm-ink-dim) 30%, transparent) 6px 7px),
+    linear-gradient(90deg, var(--u-tm-ink) 70%, var(--u-tm-ink-dim));
+  clip-path: polygon(1% 22%, 18% 6%, 62% 2%, 97% 0, 100% 30%, 93% 52%, 99% 78%, 70% 96%, 30% 100%, 0 92%, 3% 58%);
+}
+.cu-trail { width: 100%; height: auto; overflow: visible; }
+.cu-trail-far { fill: color-mix(in srgb, var(--u-tm-ink-dim) 16%, transparent); }
+.cu-trail-near { fill: color-mix(in srgb, var(--u-tm-ink-dim) 26%, transparent); }
+.cu-trail-way { fill: none; stroke: color-mix(in srgb, var(--u-tm-ink-dim) 55%, transparent); stroke-width: 6; stroke-linecap: round; }
+.cu-trail-line { fill: none; stroke: var(--u-tm-paper); stroke-width: 3; stroke-linecap: round; }
+.cu-trail-pav { fill: var(--u-tm-ink); }
+.cu-trail-n circle { stroke-width: 1.5; }
+.cu-trail-n.done circle { fill: var(--u-tm-ink); stroke: var(--u-tm-paper); }
+.cu-trail-n.next circle { fill: var(--u-tm-paper); stroke: var(--u-tm-ink-dim); }
+.cu-trail-n.now circle { fill: var(--u-tm-gold); stroke: var(--u-tm-gold-deep); }
+.cu-trail-n.now .cu-trail-halo { fill: color-mix(in srgb, var(--u-tm-gold) 28%, transparent); stroke: none; transform-box: fill-box; transform-origin: center; animation: cu-halo 2.4s ease-in-out infinite; }
+@keyframes cu-halo { 50% { transform: scale(1.35); opacity: 0.4; } }
 .cu-gate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 /* Tab con trên một hàng, số tab tùy tài khoản (5 khi chưa có Linh Bạn, 6 khi có): xếp theo cột tự động, khe chia đều tới sát hai mép.
    (flex-wrap làm tab cuối rớt dòng vì thiếu đúng 2 px.) ≤ 700 px chia hàng 3 ô. */
@@ -12,6 +44,11 @@
 .cu-grp { border-top: 1px dashed var(--u-tm-paper-line); padding-top: 4px; }
 .cu-grp summary { cursor: pointer; font-weight: 700; padding: 4px 0; color: var(--u-tm-gold-deep); }
 .cu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+/* sổ chỉ số kiểu sổ tay tu sĩ: kẻ dòng mực nhạt, icon mực đầu dòng, số thư pháp */
+.cu-note { padding: 5px 2px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.cu-note > span { display: inline-flex; align-items: center; gap: 8px; color: var(--u-tm-ink-dim); }
+.cu-note > span svg { color: var(--u-tm-ink); }
+.cu-note > b { font: 700 18px/1.1 var(--u-font-thuphap); color: var(--u-tm-ink); font-feature-settings: var(--u-num); }
 .cu-km { display: flex; flex-direction: column; gap: 8px; }
 .cu-km-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cu-mode { display: inline-flex; gap: 2px; }
@@ -35,6 +72,12 @@
 @media (max-width: 700px), (pointer: coarse) {
   .cu-grp summary { min-height: 44px; display: flex; align-items: center; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .cu-trail-n.now .cu-trail-halo { animation: none; }
+}
 @media (max-width: 700px) {
+  .cu-realm { grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 8px; padding: 8px 8px 4px; }
+  .cu-realm-h { flex-wrap: wrap; gap: 2px 8px; }
+  .cu-swash { font-size: 16px; padding: 5px 18px 6px 10px; white-space: nowrap; }
   .cu-tabs { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 }
