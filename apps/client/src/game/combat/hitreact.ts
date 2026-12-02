@@ -1,11 +1,14 @@
 import * as THREE from 'three/webgpu';
 import { HIT_FEEL_HUMAN, type HitFeel } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
+import { hasTmHurt, TM_HURT_CRIT_KEY, TM_HURT_DUR, TM_HURT_KEY, tmHurtLevel } from '../../render/style/thuymac/hurt';
 import { HIT_STOP_CAP, hitStopOf } from './hitjuice';
 
 /**
  * Phản ứng trúng đòn phía client (chỉ trình bày, không đổi kết quả hay vị trí logic):
  * - hit-stop riêng từng thực thể: animation khựng lại, các thực thể khác vẫn chạy;
- * - chớp sáng: tạm thay material của các mesh bằng material dùng chung;
+ * - chớp sáng: tạm thay material của các mesh bằng material dùng chung; ở Thủy Mặc thay bằng mực thấm từ viền thân (`render/style/thuymac/hurt.ts`),
+ *   không đổi material nên giữ nguyên chất liệu và dáng nhân vật;
  * - giật lùi: độ lệch hiển thị theo hướng nguồn → đích, tắt dần về 0;
  * - rung thân: dao động nhỏ trong khung cục bộ của model.
  */
@@ -73,9 +76,23 @@ export class HitReact {
   private pendStopDur = 0;
   private flashing = false;
   private orig: THREE.Material[] = [];
+  /** Thủy Mặc: thời gian mực trúng đòn còn lại (giây) và mức đã ghi lên mesh lần trước (để khỏi ghi lại khi đứng yên ở 0). */
+  private inkT = 0;
+  private inkLast = 0;
+  private inkCritLast = 0;
+  /** Chớp bằng mực ở viền (Thủy Mặc + mọi mesh mang material đã gắn `tmHurtInk`) thay cho đổi material màu phẳng. */
+  private readonly ink: boolean;
 
-  /** `meshes`: các mesh sẽ chớp sáng. */
-  constructor(private meshes: THREE.Mesh[] = []) {}
+  /**
+   * `meshes`: các mesh sẽ chớp sáng. `ink`: ép chế độ chớp (kiểm thử); mặc định = Thủy Mặc và mọi material đã gắn `tmHurtInk`
+   * (model khối dự phòng chưa gắn thì vẫn đổi material như style gốc).
+   */
+  constructor(
+    private meshes: THREE.Mesh[] = [],
+    ink?: boolean,
+  ) {
+    this.ink = ink ?? (FLAGS.thuymac && meshes.length > 0 && meshes.every((m) => hasTmHurt(m.material)));
+  }
 
   get stopped(): boolean {
     return this.stopT > 0;
@@ -121,10 +138,15 @@ export class HitReact {
 
   private start(o: HitOpts, stop: number): void {
     // Đang chớp đòn thường mà dính chí mạng thì đổi sang màu chí mạng ngay.
-    if (o.crit && !this.crit && this.flashing) for (const m of this.meshes) m.material = FLASH_MAT_CRIT;
-    this.crit = !!o.crit || (this.crit && this.flashing);
+    if (this.ink) {
+      this.crit = !!o.crit || (this.crit && this.inkT > 0);
+      if (!o.noFlash) this.inkT = TM_HURT_DUR;
+    } else {
+      if (o.crit && !this.crit && this.flashing) for (const m of this.meshes) m.material = FLASH_MAT_CRIT;
+      this.crit = !!o.crit || (this.crit && this.flashing);
+      if (!o.noFlash) this.flashT = Math.max(this.flashT, FLASH_MAX);
+    }
     if (!o.noStop) this.stopT = Math.min(HIT_STOP_MAX, Math.max(this.stopT, stop));
-    if (!o.noFlash) this.flashT = Math.max(this.flashT, FLASH_MAX);
     this.shakeT = stop + 0.1;
     const f = this.feel;
     this.shakeAmp = ((o.crit ? 0.09 : 0.05) + (o.heavy ? f.heavyShake : 0)) * f.shake;
@@ -160,8 +182,11 @@ export class HitReact {
       animDt = dt - used;
     }
 
-    if (this.flashT > 0) this.flashT -= dt;
-    this.setFlash(this.flashT > 0);
+    if (this.ink) this.updateInk(dt);
+    else {
+      if (this.flashT > 0) this.flashT -= dt;
+      this.setFlash(this.flashT > 0);
+    }
 
     if (this.knockT < KNOCK_LIFE) {
       this.knockT += dt;
@@ -195,9 +220,25 @@ export class HitReact {
     }
   }
 
+  private updateInk(dt: number): void {
+    if (this.inkT > 0) this.inkT = Math.max(0, this.inkT - dt);
+    const h = tmHurtLevel(this.inkT);
+    const c = h > 0 && this.crit ? 1 : 0;
+    if (h === this.inkLast && c === this.inkCritLast) return;
+    this.inkLast = h;
+    this.inkCritLast = c;
+    for (let i = 0; i < this.meshes.length; i++) {
+      const u = this.meshes[i]!.userData;
+      u[TM_HURT_KEY] = h;
+      u[TM_HURT_CRIT_KEY] = c;
+    }
+  }
+
   /** Trả material gốc (gọi trước khi bỏ model). */
   reset(): void {
     this.setFlash(false);
+    this.inkT = 0;
+    this.updateInk(0);
     this.stopT = this.flashT = this.shakeT = 0;
     this.pendHitT = this.pendStopT = -1;
     this.knockT = KNOCK_LIFE;

@@ -20,6 +20,7 @@ import { MONSTER } from '@dtl/content';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { MonsterModel } from '../core/models';
 import { adoptGltfMaterials } from '../../render/materials/world';
+import { tmHurtInk } from '../../render/style/thuymac/hurt';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
 import { type BossMove, SkinnedMonster } from './skinned';
@@ -49,6 +50,8 @@ export interface MonsterSkin {
   roughness?: number;
   /** Viền sáng yêu khí (fresnel) lấy màu `accent` của quái; số là cường độ. Bỏ trống = không có. */
   rim?: number;
+  /** Thủy Mặc: màu viền yêu khí thay cho `accent` (sRGB) khi `accent` quá bão hòa trên giấy; bỏ trống = giữ `accent`. */
+  tmRim?: string;
   /**
    * Đổi hẳn bảng màu (thay cho `tint`): độ sáng texture màu ánh xạ sang dải `dark` → `light` (sRGB), giữ vân lông.
    * `glow`: màu phát sáng nhỏ ở mép nhìn nghiêng và vùng sáng nhất (ngực, chóp đuôi). Dùng cho biến thể cùng model
@@ -113,7 +116,8 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
   // Sói núi xám: giữ nguyên màu asset.
   mon_soi_xam: { asset: 'mon_soi_xam', clips: WOLF_CLIPS, refSpeed: 2.5, legs: 'quad', tint: '#ffffff' },
   // Yêu Lang: lông ngả tím than, viền yêu khí tím.
-  mon_yeu_lang: { asset: 'mon_soi_xam', clips: WOLF_CLIPS, refSpeed: 2.5, legs: 'quad', tint: '#b3a6dc', rim: 0.55 },
+  // Thủy Mặc: viền tím điện `accent` #a05cff chói trên giấy xuyến → tím mực (giữ sắc tím nhận diện, dịu bão hòa/độ sáng).
+  mon_yeu_lang: { asset: 'mon_soi_xam', clips: WOLF_CLIPS, refSpeed: 2.5, legs: 'quad', tint: '#b3a6dc', rim: 0.55, tmRim: '#6e5a96' },
   // U Minh Lang: lông xanh u tối, viền lam lạnh.
   mon_u_minh_lang: { asset: 'mon_soi_xam', clips: WOLF_CLIPS, refSpeed: 2.5, legs: 'quad', tint: '#8a9fd0', roughness: -0.08, rim: 0.8 },
   // Đo lại 28/11 bằng xưởng animation (`pnpm shots xuong --only mons`: chân trụ trôi bao nhiêu % tốc độ thân lúc chạy, 0 = đứng yên): Hỏa Vân Hồ
@@ -937,7 +941,8 @@ export class MonsterSkins {
     } else if (s.rim || s.lift) {
       // Viền sáng ở mép nhìn nghiêng: tách bóng sói tối khỏi nền cỏ/rừng, không cần texture.
       const facing = saturate(dot(normalView, positionViewDirection));
-      const rim = color(new THREE.Color(def.accent)).mul(pow(float(1).sub(facing), 3).mul(s.rim ?? 0));
+      const rimHex = FLAGS.thuymac && s.tmRim ? s.tmRim : def.accent;
+      const rim = color(new THREE.Color(rimHex)).mul(pow(float(1).sub(facing), 3).mul(s.rim ?? 0));
       m.emissiveNode = s.lift ? rim.add(materialColor.rgb.mul(s.lift)) : rim;
     } else if (s.coreGlow && m.map) {
       // Lõi linh thể: chỗ texture ngả lam (xanh dương trội hơn đỏ) tự sáng màu accent; giáp xám/đồng không đổi.
@@ -946,6 +951,8 @@ export class MonsterSkins {
     }
     // Quái/boss giữ chất liệu gốc (không tô bậc, không thang mực; gỡ 01/12). `markVfxMask` chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ.
     if (FLAGS.da && s.ghost === undefined) markVfxMask(m);
+    // Thủy Mặc: trúng đòn thấm mực từ viền thân (thay chớp be phẳng); hạt nhiễu theo chiều cao model (đơn vị mỗi asset khác nhau).
+    if (FLAGS.thuymac) tmHurtInk(m, t.height);
     this.mats.set(def.id, m);
     return m;
   }
