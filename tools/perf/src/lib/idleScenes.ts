@@ -1,10 +1,11 @@
 // Cảnh đo của game idle dùng chung cho `check:black`, `compat`, `bench:load` và `shots`: mọi cảnh phát bằng chính sân khấu idle thật (`Game` + `IdleStage` + HUD),
 // chỉ khác cách nạp trận. Cảnh `?idle=mock` là trận THỬ CỤC BỘ (không cần server idle, xác định theo seed); `server` đi qua server thật (đăng nhập thử, trận do server tạo).
-//   thiluyen  Đài Thí Luyện (cày Ải 1)         ?idle=mock
-//   aichu     Ải Chủ (boss, cận cảnh, vạch báo)  ?idle=mock&boss=1&stage=ai_nk_1
+//   thiluyen  Đài Thí Luyện (cày Ải 1)         ?idle=mock&play=idle
+//   aichu     Ải Chủ (boss, cận cảnh, vạch báo)  ?idle=mock&play=idle&boss=1&stage=ai_nk_1
 //   thap      Đạp Thiên Tháp, tầng Ải Chủ (10)    ?idle=mock&tower=10
 //   pvp       Luận Đạo (hai lượt đổi bên)        ?idle=mock&pvp=1
-//   server    Thí Luyện do server thật tạo trận   (không `idle=mock`; cần server, AUTH_DEV_BYPASS)
+//   server    Thí Luyện do server thật tạo trận   ?play=idle (không `idle=mock`; cần server, AUTH_DEV_BYPASS)
+// Chế độ chơi tay là mặc định của game nên các cảnh phát lại ghi `play=idle` tường minh.
 import type { Page } from 'playwright';
 
 export interface IdleScene {
@@ -15,11 +16,11 @@ export interface IdleScene {
 }
 
 export const IDLE_SCENES: IdleScene[] = [
-  { id: 'thiluyen', desc: 'Đài Thí Luyện (trận cày thử)', query: 'idle=mock' },
-  { id: 'aichu', desc: 'Ải Chủ (boss thử, cận cảnh)', query: 'idle=mock&boss=1&stage=ai_nk_1' },
+  { id: 'thiluyen', desc: 'Đài Thí Luyện (trận cày thử)', query: 'idle=mock&play=idle' },
+  { id: 'aichu', desc: 'Ải Chủ (boss thử, cận cảnh)', query: 'idle=mock&play=idle&boss=1&stage=ai_nk_1' },
   { id: 'thap', desc: 'Đạp Thiên Tháp, tầng 10 (Ải Chủ của tháp)', query: 'idle=mock&tower=10' },
   { id: 'pvp', desc: 'Luận Đạo (hai lượt đổi bên)', query: 'idle=mock&pvp=1' },
-  { id: 'server', desc: 'Thí Luyện do server thật tạo trận', query: '' },
+  { id: 'server', desc: 'Thí Luyện do server thật tạo trận', query: 'play=idle' },
 ];
 
 export const sceneById = (id: string): IdleScene => {

@@ -40,7 +40,8 @@ export function SkillBar({ slots, keys }: { slots: readonly ActionSlotInfo[]; ke
     <div className="act-skills" role="group" aria-label={I('action.skills')} data-testid="act-skills">
       {slots.map((s, i) => {
         const name = skillName(s.id);
-        const label = s.id ? I('action.slot', { name, key: slotKey(i) }) : I('action.empty');
+        // ô trống: chưa có chiêu (chưa mở theo cấp / chưa xếp ở Pháp Lệnh) hoặc tuyệt chiêu chưa mở
+        const label = s.id ? I('action.slot', { name, key: slotKey(i) }) : I(s.ult ? 'action.empty.ult' : 'action.empty.tip');
         return (
           <span key={i} className={s.ult ? 'act-cell act-cell-ult' : 'act-cell'}>
             <button

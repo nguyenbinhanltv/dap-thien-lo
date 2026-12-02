@@ -1,10 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { BrushBar, JadeSwitch } from '../../u2/tm';
 import { useTouchMode } from '../../../input/touchMode';
-import { actionStore } from '../../../game/action/actionStore';
+import { actionStore, type ActionNote } from '../../../game/action/actionStore';
 import { getIdleSettings, setIdleSettings, subscribeIdleSettings } from '../idleSettings';
-import { I, bossName, stageName } from '../common';
+import { I, bossName, fmt, oreName, stageName } from '../common';
 import { IDLE_BOSSES } from '../model';
+import { BattleHud } from '../BattleHud';
+import type { IdleApi } from '../api';
 import { Joystick } from './Joystick';
 import { SkillBar } from './SkillBar';
 import './action.css';
@@ -14,8 +16,21 @@ import './action.css';
  * dải tên Ải + Tầng, máu của mình, số quái đã hạ, đợt; thanh kỹ năng + công tắc "Tự động" (`idleSettings.actionAuto`); màn chạm thêm cần ảo bên trái.
  * Đọc ảnh chụp HUD từ `actionStore` (chỉ báo khi đổi); vòng hồi chiêu do `SkillBar` tự vẽ mỗi khung. Chỉ hiển thị + ý định, không quyết định kết quả.
  */
-export function ActionHud({ preview = true }: { preview?: boolean }) {
+/** Dòng thưởng do server tính cho trận vừa xong (rỗng nếu chưa có). */
+export function rewardText(n: ActionNote): string {
+  if (n.reward === undefined) return '';
+  const r = n.reward;
+  if (!r) return I('action.got.none');
+  const parts = [r.tuVi > 0 ? `+${fmt(r.tuVi)} ${I('res.tuvi')}` : '', r.linhThach > 0 ? `+${fmt(r.linhThach)} ${I('hdr.stone')}` : '', ...Object.entries(r.ores).map(([k, c]) => `+${fmt(c)} ${oreName(k)}`)].filter(Boolean);
+  const text = parts.length ? I('action.got', { list: parts.join(' · ') }) : I('action.got.none');
+  return r.leveled ? `${text} · ${I('action.leveled')}` : text;
+}
+
+export function ActionHud({ preview }: { preview?: boolean }) {
   const snap = useSyncExternalStore(actionStore.subscribe, actionStore.snap, actionStore.snap);
+  const note = useSyncExternalStore(actionStore.subscribe, actionStore.note, actionStore.note);
+  // trận có token server = thưởng thật; không thì là trận thử cục bộ (công cụ, `?idle=mock` + tham số thử)
+  const isPreview = preview ?? !note.server;
   const settings = useSyncExternalStore(subscribeIdleSettings, getIdleSettings, getIdleSettings);
   const touch = useTouchMode();
   useEffect(() => actionStore.setAuto(settings.actionAuto), [settings.actionAuto]);
@@ -45,7 +60,19 @@ export function ActionHud({ preview = true }: { preview?: boolean }) {
             {result}
           </b>
         )}
-        {preview && <small className="act-preview">{I('action.preview')}</small>}
+        {snap.ended && note.settling && <small className="act-note" data-testid="act-settle">{I('action.settle')}</small>}
+        {snap.ended && !note.settling && note.reward !== undefined && (
+          <small className="act-note act-reward" data-testid="act-reward">
+            {rewardText(note)}
+          </small>
+        )}
+        {note.bossQueued && <small className="act-note">{I('action.boss.queued')}</small>}
+        {note.err && (
+          <small className="act-note act-err" role="alert" data-testid="act-err">
+            {I('err.' + note.err)}
+          </small>
+        )}
+        {isPreview && <small className="act-preview">{I('action.preview')}</small>}
       </div>
       {touch && <Joystick />}
       <div className="act-bottom">
@@ -63,5 +90,26 @@ export function ActionHud({ preview = true }: { preview?: boolean }) {
         <SkillBar slots={snap.slots} keys={!touch} />
       </div>
     </div>
+  );
+}
+
+/**
+ * HUD trận khi chế độ chơi tay là mặc định: sân khấu chơi tay đang chạy → `ActionHud`; đang phát lại (Tháp, Luận Đạo, hoặc cày idle dự phòng
+ * khi server không mở được trận chơi tay, vd. quá số trận mỗi giờ) → HUD phát lại `BattleHud` kèm dòng lý do.
+ */
+export function PlayHud({ api }: { api: IdleApi }) {
+  const snap = useSyncExternalStore(actionStore.subscribe, actionStore.snap, actionStore.snap);
+  const note = useSyncExternalStore(actionStore.subscribe, actionStore.note, actionStore.note);
+  if (snap.live) return <ActionHud />;
+  return (
+    <>
+      {/* không tự chạy trận cày cục bộ: chế độ chơi tay tự mở trận qua `action.start` */}
+      <BattleHud api={api} variant="home" autoFarm={false} />
+      {note.err && (
+        <p className="idle-ui act-fallback" role="status" data-testid="act-fallback">
+          {I('err.' + note.err)} {I('action.fallback')}
+        </p>
+      )}
+    </>
   );
 }

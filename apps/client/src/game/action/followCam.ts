@@ -1,4 +1,4 @@
-// Camera bám theo của chế độ chơi tay: hướng CỐ ĐỊNH về bắc (yaw π, W = lên màn hình), nghiêng 0,95 rad, cách 15 m × zoom,
+// Camera bám theo của chế độ chơi tay: hướng CỐ ĐỊNH về bắc (yaw π, W = lên màn hình), nghiêng 0,95 rad, cách 12 m × zoom (màn dọc xa hơn, `portraitMul`),
 // nhìn trước 1,5 m theo hướng chạy; tâm và khoảng cách theo lò xo giảm chấn tới hạn (không vọt, không giật khi đổi hướng).
 // Thỏa `StageCam` của `StagePresenter` (nảy đòn, lùi đợt) và `ZoomTarget` của `bindStageZoom` (lăn chuột, − / =, chụm ngón).
 // Không có cận cảnh/cut-in 3D: người chơi đang tự điều khiển nên camera không được giành quyền nhìn.
@@ -11,7 +11,10 @@ export const FOLLOW = {
   /** Camera đứng phía nam nhìn về bắc (−z), như khung sân khấu idle. */
   yaw: Math.PI,
   pitch: 0.95,
-  dist: 15,
+  /** 12 m: người chơi cao ~15% chiều cao khung 1280×720 (PR8; 15 m cũ làm nhân vật và quái quá nhỏ). */
+  dist: 12,
+  /** Màn dọc: lùi thêm tối đa chừng này lần để bầy quái hai bên vẫn trong khung (FOV dọc cố định nên khung hẹp ngang); 390×844 = 15 m. */
+  portraitMax: 1.25,
   fov: 40,
   /** Độ cao điểm nhìn so với mặt đất (m). */
   ty: 1.2,
@@ -47,14 +50,20 @@ export interface FollowTarget {
   moving: boolean;
 }
 
+/** Hệ số lùi camera theo tỉ lệ khung (rộng/cao): ngang = 1; dọc lùi theo căn bậc hai, kẹp ở `portraitMax` (390×844: kẹp 1,25). */
+export function portraitMul(aspect: number): number {
+  if (!(aspect > 0) || aspect >= 1) return 1;
+  return Math.min(FOLLOW.portraitMax, Math.sqrt(1 / aspect));
+}
+
 /** Tư thế đích (chưa làm mượt) cho mục tiêu và zoom: tâm nhìn trước `lead` m khi đang chạy. */
-export function followPose(t: FollowTarget, zoom = 1): DirectorPose {
+export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9): DirectorPose {
   const lead = t.moving ? FOLLOW.lead : 0;
   return {
     tx: t.x + Math.sin(t.yaw) * lead,
     ty: FOLLOW.ty,
     tz: t.z + Math.cos(t.yaw) * lead,
-    dist: FOLLOW.dist * Math.max(FOLLOW.zoomMin, clampZoom(zoom)),
+    dist: FOLLOW.dist * portraitMul(aspect) * Math.max(FOLLOW.zoomMin, clampZoom(zoom)),
     yaw: FOLLOW.yaw,
     pitch: FOLLOW.pitch,
     fov: FOLLOW.fov,
@@ -70,6 +79,8 @@ export class FollowCam implements StageCam, ZoomTarget {
   private punchAmp = 0;
   private pullT = 0;
   private started = false;
+  /** Tỉ lệ khung hiện tại (rộng/cao), sân khấu cập nhật mỗi khung. */
+  aspect = 16 / 9;
 
   constructor(start: { x: number; z: number } = { x: 0, z: 0 }) {
     this.pose = followPose({ ...start, yaw: 0, moving: false });
@@ -80,19 +91,19 @@ export class FollowCam implements StageCam, ZoomTarget {
   }
   setZoom(z: number, instant = false): void {
     this.zoomTo = Math.max(FOLLOW.zoomMin, clampZoom(z));
-    if (instant) this.pose.dist = FOLLOW.dist * this.zoomTo;
+    if (instant) this.pose.dist = FOLLOW.dist * portraitMul(this.aspect) * this.zoomTo;
   }
 
   /** Nhảy thẳng tới mục tiêu (đầu trận, đổi trận): không trượt từ chỗ cũ. */
   snap(t: FollowTarget): void {
-    this.pose = followPose(t, this.zoomTo);
+    this.pose = followPose(t, this.zoomTo, this.aspect);
     this.vx = this.vz = this.vd = 0;
     this.started = true;
   }
 
   update(dt: number, t: FollowTarget): DirectorPose {
     if (!this.started) this.snap(t);
-    const goal = followPose(t, this.zoomTo);
+    const goal = followPose(t, this.zoomTo, this.aspect);
     const p = this.pose;
     [p.tx, this.vx] = critSpring(p.tx, this.vx, goal.tx, FOLLOW.omega, dt);
     [p.tz, this.vz] = critSpring(p.tz, this.vz, goal.tz, FOLLOW.omega, dt);

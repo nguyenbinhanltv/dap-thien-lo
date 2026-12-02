@@ -332,6 +332,8 @@ export class Game {
   /** Camera tự do cho ảnh duyệt (chỉ có tác dụng khi URL có `?debug`): đặt từ Playwright/console, null = camera theo nhân vật. */
   /** Sân khấu trận đang chạy: `IdleStage` (phát lại) hoặc `ActionStage` (`?play=action`, chơi tay); tạo lười ở `frameLoop` khi vào level sân khấu. */
   idle: import('./idle/stageDriver').StageDriver | null = null;
+  /** Vòng chơi tay với server (chế độ mặc định): mở/chốt trận, đổi sân khấu khi phát lại Tháp/Luận Đạo. */
+  actionLoop: import('./action/actionLoop').ActionLoop | null = null;
   idleLoading = false;
   freeCam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number } | null = null;
   keys = new KeyState();
@@ -1360,6 +1362,8 @@ export class Game {
     duckHold('cine', 0);
     this.idle?.dispose();
     this.idle = null;
+    this.actionLoop?.dispose();
+    this.actionLoop = null;
     this.charPreview?.dispose();
     this.iso?.dispose();
     this.ents?.dispose();

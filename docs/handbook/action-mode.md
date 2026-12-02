@@ -1,7 +1,7 @@
 # Chế độ chơi tay (action mode)
 
 Kế hoạch duyệt 03/12: người chơi tự chạy (WASD/cần ảo), chiêu bấm tay hoặc "Tự động", đòn thường tự đánh quái gần nhất, quái theo bầy/đợt.
-Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **giao thức server** (PR1–PR3). Sân khấu, điều khiển và HUD client (PR5–PR7) ở phần cuối; nối server ở client (PR8) bổ sung sau.
+Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **giao thức server** (PR1–PR3). Sân khấu, điều khiển và HUD client (PR5–PR7) và vòng server ở client (PR8) ở phần cuối.
 
 ## Ngoại lệ có chủ đích: kết quả trận do client quyết
 
@@ -68,15 +68,15 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 | PR4 | kiếm Âm Dương Long Uyên (TSL) | đã merge (#1325) |
 | PR5 | `StagePresenter` + `CueSource` tách khỏi `apps/client/src/game/idle/stage.ts` | đã merge (#1324) |
 | PR6 | sân khấu chơi tay `apps/client/src/game/action/`, cờ `?play=action` | đã merge (#1328) |
-| PR7 | HUD chơi tay `apps/client/src/ui/idle/action/` | phần dưới |
-| PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay | chưa |
+| PR7 | HUD chơi tay `apps/client/src/ui/idle/action/` | đã merge (#1329) |
+| PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay | phần "Vòng server ở client" |
 
 ## Chơi thử
 
-- Không cần server trận: `http://localhost:<cổng>/?mute=1&auto=<tên>&idle=mock&play=action`.
+- Mặc định (`http://localhost:<cổng>/?mute=1&auto=<tên>`) là chơi tay với server; `?play=idle` về phát lại. Không cần server: `?idle=mock`.
 - Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
-- Không có `idle=mock`: build lấy từ trạng thái nhân vật ở hub idle (`buildOfState`). Trận vẫn dựng ở client và chưa có thưởng tới PR8.
-- Mặc định (không có `play=action`) vẫn là phát lại trận server. Diễn Võ Trường (`?dienvo=1`, `?lab=`) luôn phát lại.
+- `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
+- Diễn Võ Trường (`?dienvo=1`, `?lab=`), trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
 - Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`.
 - Ảnh và số đo: `pnpm shots idlestage --query "idle=mock&play=action&style=thuymac" [--renderer webgl2] [--view 390] [--every 4]`. Lệnh tự lái, chụp định kỳ và ghi `perf-action.json` (draw call, tam giác, CPU `Game.frame()`). Thêm `&touch=1` để ép chế độ cảm ứng.
 
@@ -96,8 +96,8 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 
 - `actionStage.ts`: `ActionStage` thay `IdleStage` ở `eng.idle`, cùng mặt `StageDriver` (`apps/client/src/game/idle/stageDriver.ts`).
   - Mỗi khung: `consume(src.advance(dt))` → vạch cảnh báo → `tick` → `buildView` → camera bám theo → `updateBars` → ảnh chụp HUD + hồi chiêu vào `actionStore`.
-  - `next(prev)`: xin trận kế. Mặc định dựng cục bộ cùng Ải/Tầng, đổi seed; PR8 thay bằng server.
-  - `onEnd(prev)`: báo hết trận một lần. PR8 gửi `action.finish` từ đây.
+  - `next(prev)`: xin trận kế (vòng server `ActionLoop`; phòng thử cục bộ: cùng Ải/Tầng, đổi seed).
+  - `onEnd(prev)`: báo hết trận một lần (`ActionLoop` gửi `action.finish` từ đây). `abort()` chốt sớm trận đang đánh (vào Ải Chủ, chuyển sang phát lại).
   - `localPlan()`: dựng kế hoạch bằng `actionPlan()`.
 - `liveSource.ts`: `LiveSource` là `CueSource` của trận sống.
   - Bước cố định `ACTION_DT` (1/30 s) bằng bộ tích lũy; tối đa 8 bước mỗi khung.
@@ -120,7 +120,7 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 ## HUD (`apps/client/src/ui/idle/action/`)
 
 - `ActionHud.tsx` thay `BattleHud` trong `apps/client/src/ui/idle/IdleApp.tsx` khi `FLAGS.play === 'action'`: không có tốc độ ×1/×2/×4 hay Bỏ qua.
-  - Dải trên: tên Ải (hoặc Ải Chủ) + Tầng, máu của mình (`BrushBar`), số quái đã hạ `kills/total`, đợt, kết quả khi hết trận, dòng "Chơi thử, chưa nhận thưởng" (tắt bằng `preview={false}` ở PR8).
+  - Dải trên: tên Ải (hoặc Ải Chủ) + Tầng, máu của mình (`BrushBar`), số quái đã hạ `kills/total`, đợt, kết quả khi hết trận, dòng "Chơi thử, chưa nhận thưởng" khi trận không có token server, dòng thưởng server tính.
   - Dải dưới: công tắc "Tự động" (`JadeSwitch`) + `SkillBar`. Desktop đặt giữa, trên dock; cảm ứng dồn sang phải (2 × 2 + tuyệt chiêu), nút ≥ 44 px.
 - `SkillBar.tsx`: 4 ô Pháp Lệnh + ô tuyệt chiêu (vòng kim tuyến `tm-ring-gold`), nhãn phím 1–5 chỉ khi có bàn phím. Vòng hồi chiêu là `conic-gradient` theo biến `--cd`; `actionStore.onFrame` ghi `--cd`, `data-state` (`empty`/`cd`/`mp`/`ready`) và số giây thẳng vào DOM mỗi khung, không render lại React. Bấm ô → `actionStore.pressSlot`.
 - `Joystick.tsx`: cần ảo 132 px (chỉ màn chạm, `useTouchMode`), giữ con trỏ bằng pointer capture, `joystick()` của `apps/client/src/input/touchMode.ts` → `actionStore.setStick`.
@@ -128,14 +128,20 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - Chuỗi hiển thị: khóa `idle.action.*` trong `packages/content/data/i18n/vi.ui.json`.
 - Kiểm: `pnpm --filter @dtl/client exec vitest run src/ui/idle/action src/game/action`.
 
-## PR8 cần nối
+## Vòng server ở client (PR8)
 
-- `apps/client/src/ui/idle/api.ts` và `remote.ts`: thêm `actionStart({mode, stage, tier, pills?, low})` → `{token, plan, minDurMs}` và `actionFinish({token, won, kills, elites, bossKilled, durMs})` → `{reward}` (tin `IDLE_C.ACTION_START/FINISH`, phản hồi `IDLE_S.ACTION`), kèm bản mock cục bộ.
-- `startActionStage` (`apps/client/src/game/engine/frameLoop.ts`): kế hoạch đầu lấy từ `actionStart` (`low` = `lowProfile()` ở `apps/client/src/game/action/actionStage.ts`).
-- `ActionStage.next(prev)`: gửi `actionFinish` từ `prev.summary` (`won`, `kills`, `elites`, `bossKilled`, `durMs`), rồi `actionStart` trận kế. Lỗi thì thử lại một lần; `run_fast` thì đợi rồi gửi lại cùng token. `onEnd(prev)` hiện thưởng do server tính.
-- Nút Ải Chủ ở HUD: `actionStart({mode: 'boss', …})` rồi `stage.start(plan)`.
-- `ActionHud preview={false}` khi trận có token server; hiện thưởng của `actionFinish` ở dải kết quả.
-- `?play=idle` để quay về phát lại; đổi mặc định của `FLAGS.play`.
+- `apps/client/src/game/action/actionLoop.ts` `ActionLoop` (dựng ở `startActionStage`, `apps/client/src/game/engine/frameLoop.ts`):
+  - mở trận `IdleApi.actionStart({mode, stage, tier, pills?, low: lowProfile()})` (Ải/Tầng = mục tiêu cày của nhân vật, mặc định Ải 1 Tầng 1);
+  - hết trận (`ActionStage.onEnd`): chờ tới `minDurMs` + 250 ms kể từ lúc mở (banner kết quả đứng yên, không khai gian thời lượng), rồi `actionFinish` với `durMs` = thời gian thật kể từ lúc mở (hoặc thời lượng mô phỏng nếu lớn hơn, kẹp trần trận) (`apps/client/src/game/action/actionClaim.ts`);
+  - lỗi tạm thời (`internal`/`rate`) và `run_fast` thử lại; lỗi khác hiện ở HUD (`idle.err.*`);
+  - trận kế: `ActionStage.next` → `actionStart` (Ải Chủ đang chờ trước).
+- Ải Chủ: nút ở trang chủ / Thử Thách / Chọn Ải gọi `apps/client/src/ui/idle/bossGo.ts` → `actionBoss.handler` (vòng đăng ký) chốt sớm trận cày (`ActionStage.abort`, vẫn báo kết quả khi đủ giờ) rồi mở trận `boss`.
+- Tháp và Luận Đạo vẫn PHÁT LẠI: trận mới tới thì sân khấu đổi sang `IdleStage`, phát xong quay về chơi tay. HUD theo sân khấu (`PlayHud` trong `apps/client/src/ui/idle/action/ActionHud.tsx`).
+- `run_cap` / `run_live` / không mở được trận: phát lại cày idle do server đẩy (dòng lý do trên HUD), thử chơi tay lại sau 5 phút (`run_cap`) hoặc 20 s.
+- HUD: dòng "Thu được: …" là thưởng server tính (`actionStore.note()`); dòng "Chơi thử, chưa nhận thưởng" chỉ còn với trận không có token (phòng thử `?idle=mock` + tham số).
+- `?idle=mock` không tham số thử: cùng vòng với API cục bộ (`createLocalIdleApi().actionStart/actionFinish`, thưởng bằng `actionFarmReward` của shared, không kiểm đồng hồ).
+- Ô chiêu 1–4 = luật Pháp Lệnh DỒN theo thứ tự khe (`actionSlotRules`, `packages/shared/src/action/plan.ts`), dùng chung cho `ActionSim` và HUD: chiêu ở khe đầu chưa mở theo cấp không để lỗ ở phím 1, luật lấp khe ≥ 4 vẫn bấm được. Ô trống có chú thích (`idle.action.empty.tip` / `.ult`).
+- Camera bám theo 12 m (người chơi ~15% chiều cao khung 1280×720), màn dọc lùi thêm tối đa 1,25 lần (`portraitMul`). Quái thường không mang bảng tên ở chế độ này (`EntityManager.labelsEliteOnly`).
 
 ## Hiệu năng (03/12, Vite dev, `idle=mock`, Kiếm tu cấp 8, Ải `ai_nk_1` Tầng 1, tự lái)
 

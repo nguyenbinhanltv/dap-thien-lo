@@ -28,6 +28,8 @@ export default {
     const secs = num('--secs', 40);
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', game: 'idle' };
     if (boss) q.boss = 1;
+    // chơi tay là mặc định của game: ảnh phát lại ghi `play=idle` tường minh (trừ khi --query đã chọn chế độ)
+    if (!/(?:^|&)play=/.test(opt('--query', ''))) q.play = 'idle';
     // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
     const perfStyle = /(?:^|&)style=([^&]+)/.exec(opt('--query', ''))?.[1] ?? 'thuymac';
     if (opt('--perf', '0') === '1' && !/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;

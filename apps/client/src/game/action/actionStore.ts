@@ -3,7 +3,7 @@
 //  - Chiều sân khấu → UI: ảnh chụp HUD ít đổi (`publish`, báo `subscribe` CHỈ khi khác: máu làm tròn, quái đã hạ, đợt, kết quả) và
 //    hồi chiêu đọc mỗi khung qua `onFrame` (thanh kỹ năng ghi biến CSS `--cd` trực tiếp, không render lại React).
 // Chỉ hiển thị/ý định ở máy mình; kết quả trận do `ActionSim` (và PR8: server cấp thưởng) quyết.
-import type { ActionCooldown } from '@dtl/shared';
+import type { ActionCooldown, IdleBattleMsg, IdleErr } from '@dtl/shared';
 import type { ScreenIntent } from './actionInput';
 
 export interface ActionSlotInfo {
@@ -33,6 +33,21 @@ export interface ActionHudSnap {
   tier: number;
   slots: readonly ActionSlotInfo[];
 }
+
+/** Trạng thái phía server của trận chơi tay (vòng `action.start/finish`, game/action/actionLoop.ts) cho HUD. */
+export interface ActionNote {
+  /** Trận có token server: thưởng thật (tắt dòng "Chơi thử"). */
+  server: boolean;
+  /** Đã hết trận, đang chờ đủ thời lượng tối thiểu / server ghi nhận. */
+  settling: boolean;
+  /** Thưởng server tính cho trận vừa xong (undefined = chưa có; null = không có thưởng). */
+  reward?: IdleBattleMsg['reward'];
+  /** Mã lỗi gần nhất (`IdleErr`, hiển thị qua `idle.err.*`); rỗng = không lỗi. */
+  err: string;
+  /** Đang chờ vào Ải Chủ sau khi chốt trận cày hiện tại. */
+  bossQueued: boolean;
+}
+export const EMPTY_NOTE: ActionNote = { server: false, settling: false, err: '', bossQueued: false };
 
 export const EMPTY_SNAP: ActionHudSnap = { live: false, hp: 0, hpMax: 1, mp: 0, mpMax: 0, kills: 0, total: 0, wave: 0, waveCount: 0, aliveFoes: 0, ended: false, winner: '', mode: 'farm', stage: '', tier: 1, slots: [] };
 
@@ -77,6 +92,10 @@ export interface ActionStore {
   frame(cds: readonly ActionCooldown[]): void;
   onFrame(fn: (cds: readonly ActionCooldown[]) => void): () => void;
   cooldowns(): readonly ActionCooldown[];
+  // ---- vòng server → UI ----
+  /** Gộp vào ghi chú server (báo `subscribe`); `reset` = bắt đầu từ ghi chú rỗng. */
+  setNote(patch: Partial<ActionNote>, reset?: boolean): void;
+  note(): ActionNote;
 }
 
 export function createActionStore(): ActionStore {
@@ -85,6 +104,7 @@ export function createActionStore(): ActionStore {
   let auto = true;
   let cur = EMPTY_SNAP;
   let cds: readonly ActionCooldown[] = [];
+  let note: ActionNote = EMPTY_NOTE;
   const subs = new Set<() => void>();
   const frames = new Set<(c: readonly ActionCooldown[]) => void>();
   const notify = (): void => subs.forEach((f) => f());
@@ -124,8 +144,21 @@ export function createActionStore(): ActionStore {
       return () => frames.delete(fn);
     },
     cooldowns: () => cds,
+    setNote(patch, reset = false) {
+      note = { ...(reset ? EMPTY_NOTE : note), ...patch };
+      notify();
+    },
+    note: () => note,
   };
 }
 
 /** Kho dùng chung của trang (một sân khấu chơi tay tại một thời điểm). */
 export const actionStore: ActionStore = createActionStore();
+
+/** Kết quả lệnh vào Ải Chủ ở chế độ chơi tay (mã lỗi là `IdleErr`, hiển thị qua `idle.err.*`). */
+export type ActionBossResult = { ok: true } | { ok: false; err: IdleErr };
+/**
+ * Nút "Khiêu chiến Ải Chủ" của UI ở chế độ chơi tay: vòng server (`ActionLoop`) đăng ký hàm này khi sân khấu chơi tay chạy;
+ * vắng thì UI gọi `IdleApi.boss` (phát lại) như cũ.
+ */
+export const actionBoss: { handler: ((stage: string, tier: number, pills?: string[]) => Promise<ActionBossResult>) | null } = { handler: null };

@@ -7,6 +7,7 @@ import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { IDLE_DATA, nextTier, stageOf } from './model';
 import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, realmChips, stageNodes } from './stagepage';
 import './stage.css';
+import { bossGo } from './bossGo';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 
@@ -150,7 +151,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
             <b>{bossName(hb.boss.id)}</b>
             <small className="idle-dim">{hb.boss.breakthrough ? term('breakthrough') + ' · ' : ''}{hb.done ? I('stage.boss.done') : hb.ready ? I('stage.boss.ready', { n: hb.boss.tier }) : I('stage.boss.need', { n: hb.boss.tier })}</small>
           </span>
-          <BrushButton variant="gold" size="s" icon="sword" disabled={hb.done} locked={!hb.ready && !hb.done} onClick={() => run(api.boss(stage.id, hb.boss.tier))}>
+          <BrushButton variant="gold" size="s" icon="sword" disabled={hb.done} locked={!hb.ready && !hb.done} onClick={() => run(bossGo(api, stage.id, hb.boss.tier))}>
             {I('stage.boss.go')}
           </BrushButton>
         </section>

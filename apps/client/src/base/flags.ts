@@ -106,7 +106,7 @@ interface Flags {
   touch: boolean | null;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
-  /** `?play=action`: chế độ chơi tay (tự di chuyển, tung chiêu, bầy quái; `docs/handbook/action-mode.md`); mặc định `idle` = phát lại trận server. PR8 sẽ đổi mặc định. */
+  /** Mặc định `action`: chế độ chơi tay (tự di chuyển, tung chiêu, bầy quái; `docs/handbook/action-mode.md`). `?play=idle` = phát lại trận server (Diễn Võ, phòng thử, trang xem UI luôn phát lại). */
   play: 'action' | 'idle';
   /** `?dotpha=<cấp>`: xem thử màn Đột Phá cảnh giới (ui/idle/DotPha.tsx) vào cảnh giới của cấp đó ngay khi mở, phát lại sau mỗi lần tắt; chỉ trình diễn. */
   dotpha: number | null;
@@ -139,7 +139,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
   swordStyle: { scope: 'diag', doc: '=thuymac|donghua|khackim|uminh: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè Cài đặt; chụp so 4 phong cách); khóa lạ = theo Cài đặt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  play: { scope: 'user', doc: '=action: chế độ chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md; mặc định phát lại trận server' },
+  play: { scope: 'user', doc: '=idle: phát lại trận server (chế độ cũ); mặc định chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
@@ -215,8 +215,8 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
-    // phòng tập/phòng thử luôn phát lại (Diễn Võ dùng IdleStage)
-    play: q.get('play') === 'action' && !dienvo ? 'action' : 'idle',
+    // mặc định chơi tay; phòng tập/phòng thử (`?lab=`), trận thử phát lại (`?pvp=1`, `?tower=`) và trang xem UI (`?ui=`) luôn phát lại
+    play: q.get('play') === 'idle' || dienvo || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
     dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,

@@ -77,3 +77,16 @@ export function makeActionPlan(i: ActionPlanInput): ActionPlan {
     aliveMax: i.low ? ACTION_ALIVE_MAX.low : ACTION_ALIVE_MAX.desktop,
   };
 }
+
+/**
+ * Luật Pháp Lệnh của 4 ô chiêu chơi tay (phím 1–4), theo thứ tự khe tăng dần và DỒN về đầu: ô i = luật thứ i (khe ≥ 0).
+ * Dồn để không có ô trống giữa thanh khi chiêu ở khe đầu chưa mở theo cấp, và để luật lấp ở khe ≥ 4 (build tham chiếu cấp thấp) vẫn bấm được.
+ * Dùng chung bởi `ActionSim` (ô → chiêu) và HUD (ô hiển thị), nên phím luôn khớp chiêu.
+ */
+export function actionSlotRules<R extends { slot: number }>(tactics: readonly R[], slots = 4): R[] {
+  return tactics
+    .filter((r) => r.slot >= 0)
+    .slice()
+    .sort((a, b) => a.slot - b.slot)
+    .slice(0, slots);
+}

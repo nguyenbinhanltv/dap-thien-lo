@@ -31,6 +31,10 @@ import {
   rewardScale,
   stageUnlocked,
   idleXpNeed,
+  actionFarmReward,
+  actionMinDurMs,
+  actionTotals,
+  type ActionPlan,
   type GearItem,
   type IdleBattleMsg,
   type IdleTowerBoardRow,
@@ -41,6 +45,7 @@ import {
   type IdleTacticRule,
   type IdleViewState,
 } from '@dtl/shared';
+import { actionPlan } from '@dtl/content/idle-build';
 import {
   IDLE_DATA,
   IDLE_STAGES,
@@ -101,6 +106,32 @@ export interface ForgeMade {
 
 type Maybe<T> = T | Promise<T>;
 
+/** Mở trận chơi tay (`idle.action.start`, docs/handbook/action-mode.md). `low` = máy yếu/cảm ứng (ít quái sống cùng lúc). */
+export interface ActionStartReq {
+  mode: 'farm' | 'boss';
+  stage: string;
+  tier: number;
+  pills?: string[];
+  low?: boolean;
+}
+/** Kế hoạch + token một lần do server cấp; báo kết quả không sớm hơn `minDurMs` kể từ lúc mở. */
+export interface ActionOpened {
+  token: string;
+  plan: ActionPlan;
+  minDurMs: number;
+}
+/** Kết quả trận chơi tay client báo (`idle.action.finish`): server chỉ kiểm giới hạn rồi tự tính thưởng. */
+export interface ActionClaimReq {
+  token: string;
+  won: boolean;
+  kills: number;
+  elites: number;
+  bossKilled: boolean;
+  durMs: number;
+}
+/** Thưởng do server tính (null = không có thưởng: thua Ải Chủ, chưa hạ quái nào). */
+export type ActionReward = IdleBattleMsg['reward'];
+
 /** Bản đồng bộ (API cục bộ/mock): kết quả trả ngay. */
 export interface SyncIdleApi {
   view(): IdleViewState;
@@ -125,6 +156,8 @@ export interface SyncIdleApi {
   autoPush: AutoPushApi;
   shop: ShopApi;
   scan(boss: string): ApiResult<{ reward: MilestoneReward }>;
+  actionStart(o: ActionStartReq): ApiResult<ActionOpened>;
+  actionFinish(o: ActionClaimReq): ApiResult<{ reward: ActionReward }>;
 }
 
 /**
@@ -182,6 +215,10 @@ export interface IdleApi {
   compClaim?(id: string): Maybe<ApiResult>;
   compSet?(id: string): Maybe<ApiResult>;
   compUp?(id: string): Maybe<ApiResult>;
+  /** Chế độ chơi tay: mở trận (kế hoạch + token). Vắng = chỉ phát lại. */
+  actionStart?(o: ActionStartReq): Maybe<ApiResult<ActionOpened>>;
+  /** Chế độ chơi tay: báo kết quả, nhận thưởng do server tính (lỗi `run_*`: docs/handbook/action-mode.md). */
+  actionFinish?(o: ActionClaimReq): Maybe<ApiResult<{ reward: ActionReward }>>;
 }
 
 const GATES = levelGates(IDLE_DATA);
@@ -207,6 +244,8 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
   const boughtShop = new Set<string>();
   let exchanged = 0;
   let bannerClaimed = false;
+  // Chế độ chơi tay (mock): trận sống + token một lần; thưởng tính bằng cùng hàm shared như server (không kiểm đồng hồ/trần giờ).
+  let actionRun: { token: string; mode: 'farm' | 'boss'; stage: string; tier: number; total: number; elites: number } | null = null;
 
   function view(): IdleViewState {
     if (viewCache && viewCache.s === st) return viewCache.v;
@@ -389,6 +428,55 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       last = battle;
       commit(n);
       return battle;
+    },
+    actionStart(o) {
+      const s = IDLE_STAGES.find((x) => x.id === o.stage);
+      if (!s) return fail('locked');
+      if (o.mode === 'boss') {
+        const bd = bossAt(IDLE_DATA, o.stage, o.tier);
+        if (!bd) return fail('locked');
+        if (!stageUnlocked(st, IDLE_DATA, s) || (st.best[o.stage] ?? 0) < bd.tier) return fail('tier');
+        if (st.bossDone.includes(bd.id)) return fail('boss_done');
+      } else if (!canEnter(st, IDLE_DATA, s, o.tier)) return fail(stageUnlocked(st, IDLE_DATA, s) ? 'tier' : 'locked');
+      const plan = actionPlan(buildOfState(st), { mode: o.mode, stage: o.stage, tier: o.tier, seed: hashSeed('action', o.stage, o.tier, counter++), ...(o.low ? { low: true } : {}) });
+      if (!plan) return fail('internal');
+      if (o.mode === 'farm' && !(st.farm && st.farm.stage === o.stage && st.farm.tier === o.tier)) commit({ ...st, farm: { stage: o.stage, tier: o.tier, batch: 0 } });
+      const tot = actionTotals(plan);
+      const token = (counter++).toString(16).padStart(32, '0');
+      actionRun = { token, mode: o.mode, stage: o.stage, tier: o.tier, total: tot.total, elites: tot.elites };
+      return { ok: true, token, plan, minDurMs: actionMinDurMs(tot.total) };
+    },
+    actionFinish(o) {
+      const run = actionRun;
+      if (!run || run.token !== o.token) return fail('run_token');
+      actionRun = null;
+      if (o.kills > run.total || o.elites > run.elites || (o.won && (run.mode === 'boss' ? !o.bossKilled : o.kills !== run.total))) return fail('bad_msg');
+      const s = stageOf(run.stage);
+      const n = clone();
+      const before = { tuVi: n.tuVi, linhThach: n.linhThach, ores: { ...n.ores }, shards: { ...n.shards }, level: n.level };
+      if (run.mode === 'farm') {
+        const r = actionFarmReward(o.kills, run.total);
+        if (r.times > 0) applyReward(n, ITEM_SYS, s.reward, r.times, rewardScale(s, run.tier) * r.scaleMul, rngOf('action'), ORE_BY_REALM);
+        if (o.won) n.best[run.stage] = Math.max(n.best[run.stage] ?? 0, run.tier);
+      } else if (o.won) {
+        const bd = bossAt(IDLE_DATA, run.stage, run.tier);
+        if (bd && !n.bossDone.includes(bd.id)) {
+          n.bossDone.push(bd.id);
+          applyReward(n, ITEM_SYS, bd.firstClear, 1, 1, rngOf('boss'), ORE_BY_REALM);
+        }
+      }
+      levelUp(n, GATES);
+      const diff = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
+        const d: Record<string, number> = {};
+        for (const k of Object.keys(b)) if ((b[k] ?? 0) - (a[k] ?? 0) >= 1) d[k] = Math.floor((b[k] ?? 0) - (a[k] ?? 0));
+        return d;
+      };
+      const got = run.mode === 'farm' ? o.kills > 0 : o.won;
+      const reward: ActionReward = got
+        ? { tuVi: Math.round(n.tuVi - before.tuVi), linhThach: Math.round(n.linhThach - before.linhThach), ores: diff(before.ores, n.ores), shards: diff(before.shards, n.shards), leveled: n.level > before.level }
+        : null;
+      commit(n);
+      return { ok: true, reward };
     },
     milestones: {
       claimed: (stage) => [...(claimedMs[stage] ?? [])],
