@@ -11,6 +11,7 @@ import { IDLE_STAGES, type HarvestReport } from './model';
 import { CultivateScreen } from './CultivateScreen';
 import { ForgeScreen } from './ForgeScreen';
 import { BattleHud } from './BattleHud';
+import { ActionHud } from './action/ActionHud';
 import { LinkBanner } from './LinkBanner';
 import { HomeSide } from './HomeHud';
 import { SettingsScreen } from './SettingsScreen';
@@ -249,7 +250,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
-      <BattleHud api={api} variant="home" />
+      {/* chế độ chơi tay (`?play=action`): HUD riêng (thanh kỹ năng, Tự động, cần ảo), không có tốc độ/bỏ qua của trình phát lại */}
+      {FLAGS.play === 'action' ? <ActionHud /> : <BattleHud api={api} variant="home" />}
       {dotpha !== null && <DotPha level={dotpha} onDone={endDotpha} />}
       {report && (
         <Harvest

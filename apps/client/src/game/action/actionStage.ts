@@ -1,0 +1,279 @@
+// Sân khấu chế độ chơi tay (`?play=action`, docs/handbook/action-mode.md): người chơi tự chạy (WASD / cần ảo), tung chiêu (phím 1–5, nút chạm,
+// hoặc Tự động), đòn thường tự đánh quái gần nhất; bầy quái + vạch cảnh báo của `ActionSim` (packages/shared/src/action).
+// Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
+// banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
+// kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
+import { ACTION_SLOTS, ACTION_ULT_SLOT, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSummary } from '@dtl/shared';
+import { groundAt } from '../../base/levelCtx';
+import { get } from '../../ui/store';
+import { getIdleSettings } from '../../ui/idle/idleSettings';
+import { isTouchMode } from '../../input/touchMode';
+import { idleMusic } from '../audio/idleMusic';
+import type { Game } from '../engine';
+import type { WorldView } from '../entities/entities';
+import { cameraPosition, type DirectorPose } from '../idle/director';
+import { StagePresenter, type StageMatch } from '../idle/stagePresenter';
+import type { StageDriver } from '../idle/stageDriver';
+import { bindStageZoom } from '../idle/stageZoom';
+import { realmOfStage } from '../idle/stage';
+import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
+import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
+import { FollowCam } from './followCam';
+import { LiveSource, type TeleCue } from './liveSource';
+
+/** Level của sân khấu (nền + collider). */
+export const ACTION_LEVEL = 'dien_vo_v2';
+/** Nghỉ giữa hai trận (giây thật), như vòng phát lại. */
+const GAP_SEC = 1.6;
+
+export interface ActionMatchInfo {
+  /** Hướng tu của mình (VFX/clip/cut-in). */
+  path: string;
+}
+
+/** Ngữ cảnh khi xin trận kế: kế hoạch vừa đánh + tổng kết (PR8 gửi `action.finish` từ đây). */
+export interface ActionPrev {
+  plan: ActionPlan;
+  summary: ActionSummary;
+}
+
+function matchOf(plan: ActionPlan, info: ActionMatchInfo): StageMatch {
+  const ultIds = new Set<string>();
+  if (plan.build.ult) ultIds.add(plan.build.ult.skill);
+  for (const s of plan.build.skills) if (s.ult) ultIds.add(s.id);
+  return { kind: plan.mode === 'boss' ? 'boss' : 'arena', path: info.path, ultIds };
+}
+
+/** Ô chiêu của kế hoạch (0..3 theo khe Pháp Lệnh, 4 = tuyệt chiêu) cho HUD. */
+export function slotsOf(plan: ActionPlan): ActionSlotInfo[] {
+  const out: ActionSlotInfo[] = Array.from({ length: ACTION_SLOTS }, (_, i) => ({ id: '', ult: i === ACTION_ULT_SLOT }));
+  for (const r of plan.build.tactics) if (r.slot >= 0 && r.slot < ACTION_ULT_SLOT && !out[r.slot]!.id) out[r.slot]!.id = r.skill;
+  if (plan.build.ult) out[ACTION_ULT_SLOT]!.id = plan.build.ult.skill;
+  return out;
+}
+
+/** Ít quái sống cùng lúc hơn ở chất lượng thấp / máy cảm ứng (ngân sách draw call di động). */
+export function lowProfile(): boolean {
+  try {
+    return get().quality === 'low' || isTouchMode();
+  } catch {
+    return false;
+  }
+}
+
+export class ActionStage implements StageDriver {
+  readonly mode = 'action' as const;
+  readonly pres: StagePresenter;
+  readonly cam: FollowCam;
+  src: LiveSource;
+  pose: DirectorPose;
+  /** Xin trận kế (null = dừng sau trận này). PR8 thay bằng vòng `action.start/finish` với server. */
+  next: ((prev: ActionPrev) => Promise<ActionPlan | null>) | null = null;
+  /** Báo hết trận (một lần mỗi trận). */
+  onEnd: ((prev: ActionPrev) => void) | null = null;
+  /** Tự lái (dev/công cụ đo): AI chạy né vạch + áp sát; chiêu theo Tự động. */
+  autopilotOn = false;
+  private readonly keys: ActionKeys;
+  private readonly offZoom: () => void;
+  private gap = 0;
+  private slots: ActionSlotInfo[];
+  private endedSent = false;
+  private pending = false;
+  private readonly collide = (p: { x: number; z: number }, r: number): void => {
+    slideOut(collisionOf(ACTION_LEVEL), p, groundAt(p.x, p.z), r);
+  };
+
+  constructor(
+    private readonly eng: Game,
+    plan: ActionPlan,
+    private info: ActionMatchInfo,
+  ) {
+    this.src = this.makeSource(plan);
+    this.slots = slotsOf(plan);
+    const me = this.src.ent(0);
+    this.cam = new FollowCam(me ? { x: me.x, z: me.z } : { x: plan.arena.cx, z: plan.arena.cz });
+    this.pose = this.cam.pose;
+    this.pres = new StagePresenter(eng, this.src, matchOf(plan, info), { cam: this.cam, camYaw: () => this.pose.yaw });
+    this.pres.speed = 1;
+    // Tự động theo Thiết Lập (công tắc ở HUD đổi cả cài đặt lẫn kho)
+    actionStore.setAuto(getIdleSettings().actionAuto);
+    this.keys = new ActionKeys((slot) => actionStore.pressSlot(slot));
+    this.offZoom = bindStageZoom(eng.canvas, this.cam, () => false);
+    idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
+    this.publish();
+    if (import.meta.env.DEV) {
+      (window as unknown as { __action?: unknown }).__action = {
+        stage: this,
+        autopilot: (on = true) => (this.autopilotOn = on),
+        state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
+        cast: (slot: number) => actionStore.pressSlot(slot),
+        setAuto: (on: boolean) => actionStore.setAuto(on),
+      };
+    }
+  }
+
+  get view(): WorldView {
+    return this.pres.view;
+  }
+  get fixedCam(): boolean {
+    return false;
+  }
+  get plan(): ActionPlan {
+    return this.src.plan;
+  }
+
+  private makeSource(plan: ActionPlan): LiveSource {
+    return new LiveSource(plan, () => this.input(), { collide: this.collide });
+  }
+
+  /** Ý định của bước mô phỏng: tự lái (dev) hoặc bàn phím + cần ảo theo hướng camera; ô chiêu bấm tay lấy một lần. */
+  private input(): ActionInput {
+    const cast = actionStore.takeCast();
+    const auto = actionStore.auto();
+    if (this.autopilotOn) {
+      const a = autopilot(this.src.sim);
+      return { ...a, cast: cast >= 0 ? (cast as ActionInput['cast']) : -1, auto: true };
+    }
+    const w = intentToWorld(mergeIntent(this.keys.intent(), actionStore.stick()), this.pose.yaw);
+    return { mx: w.mx, mz: w.mz, cast: cast >= 0 ? (cast as ActionInput['cast']) : -1, auto };
+  }
+
+  /** Đổi sang trận mới (kế hoạch từ server PR8 hoặc cục bộ). */
+  start(plan: ActionPlan, info: ActionMatchInfo = this.info): void {
+    this.info = info;
+    this.src = this.makeSource(plan);
+    this.slots = slotsOf(plan);
+    this.pres.reset(this.src, matchOf(plan, info));
+    this.pres.speed = 1;
+    const me = this.src.ent(0);
+    if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false });
+    idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
+    this.gap = 0;
+    this.endedSent = false;
+    actionStore.takeCast();
+    this.publish();
+  }
+
+  update(dt: number): void {
+    const pr = this.pres;
+    const src = this.src;
+    pr.consume(src.advance(dt));
+    for (const t of src.takeTeles()) this.tele(t);
+    pr.tick(dt);
+    if (src.ended) {
+      if (!this.endedSent) {
+        this.endedSent = true;
+        this.onEnd?.({ plan: src.plan, summary: src.sim.summary });
+      }
+      this.gap += pr.busy ? 0 : dt;
+      if (this.gap >= GAP_SEC && !this.pending && this.next) this.requestNext();
+    }
+    // mình gục vẫn nằm trên sân tới hết banner kết quả
+    const me = src.ent(0);
+    if (me) me.visible = true;
+    pr.buildView(dt);
+    const sm = src.sim.ent(0);
+    if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
+    pr.updateBars();
+    this.publish();
+    actionStore.frame(src.sim.cooldowns());
+  }
+
+  private requestNext(): void {
+    const fn = this.next;
+    if (!fn) return;
+    this.pending = true;
+    fn({ plan: this.src.plan, summary: this.src.sim.summary })
+      .then((p) => {
+        if (p) this.start(p);
+        else this.next = null;
+      })
+      .catch(() => {
+        this.next = null;
+      })
+      .finally(() => {
+        this.pending = false;
+      });
+  }
+
+  /** Vạch cảnh báo của quái (màu cảnh báo đỏ/cam HPL2, chỉ dành cho vạch báo): vùng báo tròn có sẵn của engine. */
+  private tele(t: TeleCue): void {
+    const boss = !!this.src.ent(t.src)?.boss;
+    this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1);
+  }
+
+  private publish(): void {
+    const sim = this.src.sim;
+    const s = sim.summary;
+    const me = sim.ent(0);
+    const mana = sim.mana();
+    const snap: ActionHudSnap = {
+      live: true,
+      hp: me?.hp ?? 0,
+      hpMax: me?.hpMax ?? 1,
+      mp: mana.mp,
+      mpMax: mana.max,
+      kills: s.kills,
+      total: s.total,
+      wave: Math.max(1, s.wave),
+      waveCount: s.waveCount,
+      aliveFoes: sim.aliveFoes(),
+      ended: s.ended,
+      winner: s.winner,
+      mode: this.src.plan.mode,
+      stage: this.src.plan.stage,
+      tier: this.src.plan.tier,
+      slots: this.slots,
+    };
+    actionStore.publish(snap);
+  }
+
+  syncLocal(): void {
+    this.pres.syncLocal();
+  }
+
+  camera(): { x: number; y: number; z: number; tx: number; ty: number; tz: number } {
+    const p = { ...this.pose, ty: groundAt(this.pose.tx, this.pose.tz) + this.pose.ty };
+    const c = cameraPosition(p);
+    return { ...c, tx: p.tx, ty: p.ty, tz: p.tz };
+  }
+
+  pathOfSid(sid: string): string | undefined {
+    return this.pres.pathOfSid(sid);
+  }
+
+  dispose(): void {
+    this.keys.dispose();
+    this.offZoom();
+    this.pres.dispose();
+    idleMusic.leave();
+    actionStore.setStick(null);
+    actionStore.takeCast();
+    actionStore.publish(EMPTY_SNAP);
+    if (import.meta.env.DEV) delete (window as unknown as { __action?: unknown }).__action;
+  }
+}
+
+/** Tùy chọn dựng kế hoạch cục bộ (mock / chơi thử trước PR8). */
+export interface LocalPlanOpts {
+  path: string;
+  level: number;
+  stage: string;
+  tier: number;
+  boss: boolean;
+  seed: number;
+  /** Build thật của nhân vật (server view); không có thì build tham chiếu `refBuild(path, level)`. */
+  build?: import('@dtl/shared').IdleBuild;
+}
+
+/** Dựng kế hoạch trận chơi tay ở client bằng `actionPlan()` (nạp lười bộ dữ liệu idle). CHỈ chơi thử: không có thưởng tới khi PR8 nối server. */
+export async function localPlan(o: LocalPlanOpts): Promise<ActionPlan> {
+  const ib = await import('@dtl/content/idle-build');
+  const build = o.build ?? ib.refBuild(o.path, o.level, { q: 2, plus: 0, bpLevel: 1 });
+  const plan = ib.actionPlan(build, { mode: o.boss ? 'boss' : 'farm', stage: o.stage, tier: o.tier, seed: o.seed, low: lowProfile() });
+  if (plan) return plan;
+  // Ải/Tầng không hợp lệ (vd. chưa có Ải Chủ ở Tầng đó): lùi về Tầng 1 của Ải đầu
+  const fb = ib.actionPlan(build, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: o.seed, low: lowProfile() });
+  if (!fb) throw new Error('không dựng được kế hoạch trận chơi tay');
+  return fb;
+}

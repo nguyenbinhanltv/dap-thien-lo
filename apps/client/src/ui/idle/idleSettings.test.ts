@@ -19,7 +19,11 @@ describe('cài đặt idle', () => {
       camMode: 'overview',
       camZoom: 1,
       swordStyle: 'thuymac',
+      actionAuto: true,
     });
+    // chế độ chơi tay: Tự động mặc định bật, sai kiểu rơi về bật, tắt thì giữ tắt
+    expect(parseSettings(JSON.stringify({ actionAuto: 'x' })).actionAuto).toBe(true);
+    expect(parseSettings(JSON.stringify({ actionAuto: false })).actionAuto).toBe(false);
     // phong cách kiếm Long Uyên: khóa lạ rơi về Thủy Mặc, khóa đúng giữ nguyên
     expect(parseSettings(JSON.stringify({ swordStyle: 'neon' })).swordStyle).toBe('thuymac');
     expect(parseSettings(JSON.stringify({ swordStyle: 'uminh' })).swordStyle).toBe('uminh');
@@ -56,7 +60,7 @@ describe('cài đặt idle', () => {
     const fn = vi.fn();
     a.subscribe(fn);
     a.set({ fpsCap: 30, dots: { forge: false } });
-    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: 'thuymac' });
+    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: 'thuymac', actionAuto: true });
     a.set({ cutin: false });
     expect(createSettingsStore(st).get().cutin).toBe(false);
     expect(fn).toHaveBeenCalledTimes(2);

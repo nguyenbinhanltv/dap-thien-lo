@@ -20,6 +20,7 @@ import { CASTER_PATHS } from './mechFx';
 import { StagePresenter, type StageClipApi, type StageMatch } from './stagePresenter';
 import { allyHome, overviewBounds, safeAreaFor, STAGE_FLOOR } from './stageLayout';
 import { bindStageZoom } from './stageZoom';
+import type { StageDriver } from './stageDriver';
 
 export type { StageClipApi } from './stagePresenter';
 
@@ -50,7 +51,8 @@ export interface IdleStatus {
   closing: boolean;
 }
 
-export class IdleStage {
+export class IdleStage implements StageDriver {
+  readonly mode = 'replay' as const;
   /** Lớp trình bày: cue + thực thể → hình (view giả, FxMsg/DmgMsg, thanh máu, cut-in, VFX kéo dài). */
   readonly pres: StagePresenter;
   pose: DirectorPose;

@@ -330,8 +330,8 @@ export class Game {
   camDist = 13;
   camDistCur = 13;
   /** Camera tự do cho ảnh duyệt (chỉ có tác dụng khi URL có `?debug`): đặt từ Playwright/console, null = camera theo nhân vật. */
-  /** Sân khấu trận idle (`?game=idle&room=v2`): tạo lười ở `frameLoop` khi vào game; null khi cờ tắt. */
-  idle: import('./idle/stage').IdleStage | null = null;
+  /** Sân khấu trận đang chạy: `IdleStage` (phát lại) hoặc `ActionStage` (`?play=action`, chơi tay); tạo lười ở `frameLoop` khi vào level sân khấu. */
+  idle: import('./idle/stageDriver').StageDriver | null = null;
   idleLoading = false;
   freeCam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number } | null = null;
   keys = new KeyState();

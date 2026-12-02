@@ -1,0 +1,131 @@
+// Kho nhỏ nối sân khấu chơi tay (game/action) với HUD React (ui/idle/action): KHÔNG phụ thuộc React.
+//  - Chiều UI → sân khấu: cần ảo (`setStick`), nút chiêu (`pressSlot`), công tắc Tự động (`setAuto`).
+//  - Chiều sân khấu → UI: ảnh chụp HUD ít đổi (`publish`, báo `subscribe` CHỈ khi khác: máu làm tròn, quái đã hạ, đợt, kết quả) và
+//    hồi chiêu đọc mỗi khung qua `onFrame` (thanh kỹ năng ghi biến CSS `--cd` trực tiếp, không render lại React).
+// Chỉ hiển thị/ý định ở máy mình; kết quả trận do `ActionSim` (và PR8: server cấp thưởng) quyết.
+import type { ActionCooldown } from '@dtl/shared';
+import type { ScreenIntent } from './actionInput';
+
+export interface ActionSlotInfo {
+  /** id chiêu ở ô (rỗng = ô trống). */
+  id: string;
+  /** Ô tuyệt chiêu (ô thứ 5). */
+  ult: boolean;
+}
+
+export interface ActionHudSnap {
+  /** Sân khấu chơi tay đang chạy. */
+  live: boolean;
+  hp: number;
+  hpMax: number;
+  mp: number;
+  mpMax: number;
+  kills: number;
+  total: number;
+  wave: number;
+  waveCount: number;
+  aliveFoes: number;
+  ended: boolean;
+  /** 'A' thắng | 'B' thua | 'timeout' | '' chưa xong. */
+  winner: string;
+  mode: 'farm' | 'boss';
+  stage: string;
+  tier: number;
+  slots: readonly ActionSlotInfo[];
+}
+
+export const EMPTY_SNAP: ActionHudSnap = { live: false, hp: 0, hpMax: 1, mp: 0, mpMax: 0, kills: 0, total: 0, wave: 0, waveCount: 0, aliveFoes: 0, ended: false, winner: '', mode: 'farm', stage: '', tier: 1, slots: [] };
+
+/** So hai ảnh chụp theo những gì HUD vẽ (máu/linh lực làm tròn theo phần trăm để không báo mỗi khung). */
+export function sameSnap(a: ActionHudSnap, b: ActionHudSnap): boolean {
+  const pct = (v: number, m: number): number => Math.round((v / Math.max(1, m)) * 200);
+  return (
+    a.live === b.live &&
+    pct(a.hp, a.hpMax) === pct(b.hp, b.hpMax) &&
+    a.hpMax === b.hpMax &&
+    pct(a.mp, a.mpMax) === pct(b.mp, b.mpMax) &&
+    a.kills === b.kills &&
+    a.total === b.total &&
+    a.wave === b.wave &&
+    a.waveCount === b.waveCount &&
+    a.aliveFoes === b.aliveFoes &&
+    a.ended === b.ended &&
+    a.winner === b.winner &&
+    a.mode === b.mode &&
+    a.stage === b.stage &&
+    a.tier === b.tier &&
+    a.slots.length === b.slots.length &&
+    a.slots.every((s, i) => s.id === b.slots[i]!.id && s.ult === b.slots[i]!.ult)
+  );
+}
+
+export interface ActionStore {
+  // ---- UI → sân khấu ----
+  setStick(i: ScreenIntent | null): void;
+  stick(): ScreenIntent | null;
+  /** Bấm ô chiêu (0..3 Pháp Lệnh, 4 tuyệt chiêu): giữ tới bước mô phỏng kế tiếp. */
+  pressSlot(slot: number): void;
+  /** Lấy và xóa ô chiêu đang chờ (−1 = không có). */
+  takeCast(): number;
+  setAuto(on: boolean): void;
+  auto(): boolean;
+  // ---- sân khấu → UI ----
+  publish(s: ActionHudSnap): void;
+  snap(): ActionHudSnap;
+  subscribe(fn: () => void): () => void;
+  /** Mỗi khung: hồi chiêu 5 ô (mảng dùng lại, đừng giữ tham chiếu). */
+  frame(cds: readonly ActionCooldown[]): void;
+  onFrame(fn: (cds: readonly ActionCooldown[]) => void): () => void;
+  cooldowns(): readonly ActionCooldown[];
+}
+
+export function createActionStore(): ActionStore {
+  let stick: ScreenIntent | null = null;
+  let cast = -1;
+  let auto = true;
+  let cur = EMPTY_SNAP;
+  let cds: readonly ActionCooldown[] = [];
+  const subs = new Set<() => void>();
+  const frames = new Set<(c: readonly ActionCooldown[]) => void>();
+  const notify = (): void => subs.forEach((f) => f());
+  return {
+    setStick: (i) => (stick = i),
+    stick: () => stick,
+    pressSlot(slot) {
+      if (Number.isInteger(slot) && slot >= 0 && slot <= 4) cast = slot;
+    },
+    takeCast() {
+      const c = cast;
+      cast = -1;
+      return c;
+    },
+    setAuto(on) {
+      if (auto === on) return;
+      auto = on;
+      notify();
+    },
+    auto: () => auto,
+    publish(s) {
+      if (sameSnap(cur, s)) return;
+      cur = s;
+      notify();
+    },
+    snap: () => cur,
+    subscribe(fn) {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+    frame(c) {
+      cds = c;
+      frames.forEach((f) => f(c));
+    },
+    onFrame(fn) {
+      frames.add(fn);
+      return () => frames.delete(fn);
+    },
+    cooldowns: () => cds,
+  };
+}
+
+/** Kho dùng chung của trang (một sân khấu chơi tay tại một thời điểm). */
+export const actionStore: ActionStore = createActionStore();
