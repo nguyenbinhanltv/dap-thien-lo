@@ -276,127 +276,13 @@ const thien_kiem_vu: KiemScript = (fx, c, F) => {
   void t;
 };
 
-/** Vạn Kiếm Quy Tông: vương miện + ấn sen hai đầu, dòng Kiếm Ý hội tụ lên trời, 48 kiếm vòng lễ + 110 kiếm bay xoắn, vòng chỉ vàng, sấm, cự kiếm giáng + vòng xung kích, hố mực, rạn tỏa. */
-const van_kiem_quy_tong: KiemScript = (fx, c, F) => {
-  const R = () => fx.rand();
-  const { o, t } = F;
-  const org = o(1.2);
-  // vương miện (`spawnHeavenlyCrown` của v4): 12 thanh kiếm xoay quanh trục X trên đầu, mở rồi khép trong 1,45 s
-  {
-    const slots = Array.from({ length: 12 }, () => fx.decoAcquire());
-    const pos = V();
-    const base = new THREE.Quaternion();
-    const rx = new THREE.Quaternion();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const AX = V(1, 0, 0);
-    fx.ticker(
-      'vkqt_crown:' + actorKey(c.actor),
-      1.45,
-      (_dt, age, p) => {
-        const open = p < 0.2 ? 1 - Math.pow(1 - p / 0.2, 3) : p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
-        rx.setFromAxisAngle(AX, age * 1.1);
-        for (let i = 0; i < 12; i++) {
-          if (slots[i]! < 0) continue;
-          const a = (i / 12) * Math.PI * 2;
-          pos.set(-0.6, Math.sin(a) * 2.2, Math.cos(a) * 2.2).applyQuaternion(rx);
-          base.setFromEuler(e.set(a, 0, Math.PI / 2));
-          q.copy(rx).multiply(base);
-          const k = Math.max(0.1, open);
-          fx.decoSword(slots[i]!, c.actor.x + pos.x * k, c.actor.y + 2.2 + pos.y * k, c.actor.z + pos.z * k, q.x, q.y, q.z, q.w, 1.55 * k, true, 1);
-        }
-        return true;
-      },
-      () => {
-        for (const sl of slots) if (sl >= 0) fx.decoSlotClear(sl);
-      },
-    );
-  }
-  fx.array(F.ox, F.oy, F.oz, 4.2, 1.6);
-  fx.array(c.tx, c.ty, c.tz, 10.2, 2.8, true);
-  const streams = Math.max(3, Math.min(5, c.kiemY ?? 0));
-  for (let k = 0; k < streams; k++) fx.spiral(o(1.5), t(15.5), 1.2, 4.2, 0.85 * 1.5, 0.28, k % 2 === 1, (k / 5) * Math.PI * 2);
-  // nền giấy sáng: trời xoáy + tối nền cục bộ quanh vùng chiêu + cột sáng + đá bay để glow cộng sáng nổi
-  fx.darken(c.tx, c.tz, 15, 4.2, 0.5);
-  fx.sky(c.tx, c.ty + 24, c.tz, 15, 3.9, false);
-  for (let k = 0; k < 4; k++) fx.after(0.9 + k * 0.15, () => fx.pillar(c.tx + Math.cos(k * 1.57 + 0.4) * 9.6, c.ty, c.tz + Math.sin(k * 1.57 + 0.4) * 9.6, 1.6, 20, 1.2, k % 2 === 1));
-  fx.after(1.22, () => fx.rocks(c.tx, c.ty, c.tz, 10, 9));
-  const outer = 48;
-  for (let i = 0; i < outer; i++) {
-    const ang = (i / outer) * Math.PI * 2;
-    const rx = c.tx + Math.cos(ang) * 9.6;
-    const rz = c.tz + Math.sin(ang) * 9.6;
-    const pStart = V(F.ox - 1 + Math.cos(ang) * 3.5, F.oy + 4 + (i % 4) * 1.4, F.oz + Math.sin(ang) * 3.5);
-    const pMid = V(rx * 0.6 + F.ox * 0.4, c.ty + 9.5, rz * 0.6 + F.oz * 0.4);
-    const pEnd = V(rx, c.ty + 0.35, rz);
-    fx.sword(pStart, pMid, pEnd.clone().setY(c.ty + 5.5), pEnd, {
-      delay: 0.35 + (i / outer) * 0.72,
-      flightDur: 0.42,
-      holdDur: 1.5,
-      scale: 1.18,
-      secondary: i % 3 === 0,
-      ribbon: i % 6 === 0 ? 0.24 : 0,
-      ring: 1.5,
-      ringP: 0.2,
-      plant: true,
-    });
-  }
-  const inner = 110;
-  for (let i = 0; i < inner; i++) {
-    const a = R() * Math.PI * 2;
-    const r = Math.sqrt(R()) * 7.8;
-    const tx = c.tx + Math.cos(a) * r;
-    const tz = c.tz + Math.sin(a) * r;
-    const pStart = V(F.ox - 1.5 + (R() - 0.5) * 5, F.oy + 3 + R() * 6, F.oz + (R() - 0.5) * 6);
-    const pEnd = V(tx, c.ty + 0.35, tz);
-    fx.sword(pStart, pStart.clone().lerp(pEnd, 0.45).setY(c.ty + 10 + R() * 3), pEnd.clone().setY(c.ty + 6.5), pEnd, {
-      dragon: { ox: org.x, oy: org.y, oz: org.z, angle: a, rad: 1.6 + R() * 1.5 },
-      appearTime: 0.06 + R() * 0.3,
-      delay: 0.48 + (i / inner) * 0.85,
-      flightDur: 0.38,
-      holdDur: 1.25,
-      scale: 0.92 + R() * 0.35,
-      secondary: i % 4 === 0,
-      ring: 1.3,
-      ringP: 0.1,
-      plant: true,
-    });
-  }
-  fx.after(1.22, () => {
-    for (let k = 0; k < 12; k++) {
-      const ca = (k / 12) * Math.PI * 2;
-      fx.line(c.tx + Math.cos(ca) * 9.6, c.ty + 0.85, c.tz + Math.sin(ca) * 9.6, c.tx, c.ty + 1.2, c.tz, 0.2, 0.38, k % 2 === 0);
-    }
-    for (let k = 0; k < 4; k++) {
-      const ta = (k / 4) * Math.PI * 2 + 0.4;
-      fx.after(k * 0.08, () => {
-        const x = c.tx + Math.cos(ta) * 4.2;
-        const z = c.tz + Math.sin(ta) * 4.2;
-        fx.line(x, c.ty + 22, z, x, c.ty, z, 0.5, 0.42, k % 2 === 1);
-      });
-    }
-    fx.spiral(t(22), t(0.5), 3.6, 3.0, 0.72, 0.46, false, 0);
-    fx.spiral(t(22), t(0.5), 3.6, 3.0, 0.72, 0.46, true, Math.PI);
-    fx.giant(c.tx, c.ty, c.tz, {
-      scale: 6.5,
-      fromY: c.ty + 22,
-      toY: c.ty + 3.2,
-      dur: 2.25,
-      fallFrac: 0.2,
-      beam: true,
-      secondary: true,
-      onHit: () => {
-        fx.ring(c.tx, c.ty, c.tz, 12.5, 0.85);
-        fx.ring(c.tx, c.ty, c.tz, 13.5, 0.55);
-        fx.crater(c.tx, c.ty, c.tz, 10.5, 3.5);
-        for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * Math.PI * 2;
-          fx.crack(c.tx + Math.cos(a) * 5.4, c.ty, c.tz + Math.sin(a) * 5.4, 6.0, a, 2.2);
-        }
-        fx.burst(c.tx, c.ty, c.tz, 56, 7.5, 1.4);
-      },
-    });
-  });
+/**
+ * Vạn Kiếm Quy Tông: port demo "Vạn Kiếm Quy Tông — Thủy Mặc Tiên Kiếm" (02/12, `render/vfx/vanKiemFx.ts`): kiếm mọc thành trận sen trên không, quay mũi về
+ * vùng chiêu, mưa kiếm cắm xuống, ấn trời + cự kiếm giáng (chạm đất ở `VK_T.impact` = 1,67 s, cùng mốc impact/rung/hitstop của timeline), vòm xung kích, rạn đất, kiếm tan thành mực.
+ * Lúc chạm thêm bụi mực văng (`burst`, thay mảnh rơm/gỗ của demo).
+ */
+const van_kiem_quy_tong: KiemScript = (fx, c) => {
+  fx.vanKiem().play(c.tx, c.ty, c.tz, () => fx.burst(c.tx, c.ty + 1.2, c.tz, 56, 8.5, 1.4));
 };
 
 

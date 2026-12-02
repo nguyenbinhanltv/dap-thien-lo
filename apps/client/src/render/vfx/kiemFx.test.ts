@@ -30,9 +30,11 @@ describe('KiemFx: vòng đời pool', () => {
   }
   it('clear() dọn ngay giữa chừng; chiêu khác không làm gì', () => {
     const fx = new KiemFx();
+    castKiem(fx, 'thien_kiem_vu', ctx);
     castKiem(fx, 'van_kiem_quy_tong', ctx);
-    for (let i = 0; i < 120; i++) fx.update(1 / 60);
-    expect(fx.stats().swords).toBeGreaterThan(60);
+    for (let i = 0; i < 40; i++) fx.update(1 / 60);
+    expect(fx.stats().swords).toBeGreaterThan(10);
+    expect(fx.vanKiem().active).toBe(true);
     fx.clear();
     expect(fx.stats()).toMatchObject({ swords: 0, ribbons: 0, rings: 0, sparks: 0, arrays: 0, giants: 0, draws: 0 });
     castKiem(fx, 'khong_co_chieu' as KiemKey, ctx);

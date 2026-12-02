@@ -9,7 +9,7 @@
       "from": "start",
       "type": "kiem",
       "skill": "van_kiem_quy_tong",
-      "dur": 5.4
+      "dur": 3.2
     },
     {
       "t": 0,
@@ -21,7 +21,7 @@
       "jitter": 0.05
     },
     {
-      "t": 1.22,
+      "t": 0.75,
       "from": "start",
       "type": "soundAt",
       "id": "slash",
