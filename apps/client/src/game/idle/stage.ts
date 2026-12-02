@@ -774,11 +774,31 @@ export class IdleStage {
     if (mode) this.ov.showCutin(mode, t('skill.' + skill + '.name'), cutinSeconds(mode), art);
   }
 
-  /** Cut-in camera 3D quanh người ra chiêu của mình (xem `CUTIN_3D`): đích nhìn = tâm cụm địch còn sống, không có địch thì bỏ. */
-  private cutin3d(dur: number): void {
+  /**
+   * CHỈ phòng tập Diễn Võ Trường (dev): phát cut-in thật của hướng tu đang phát như lúc ra tuyệt kỹ, không cần đợi mô phỏng tới chiêu đó.
+   * Kiếm tu → cut-in camera 3D (`CUTIN_3D`), hướng có tranh (Lâm Thồn) → tranh 2D (đầy/gọn theo luật `cutinMode`, không tính vào số tuyệt chiêu của trận).
+   * Tôn trọng nút Cut-in ở Thiết Lập. Trả: 'off' = cut-in đang tắt, 'none' = không phát được (hướng không có cut-in / chưa có địch), còn lại = kiểu đã phát.
+   */
+  devCutin(): 'off' | 'none' | '3d' | 'full' | 'compact' {
+    if (!getIdleSettings().cutin) return 'off';
+    const path = this.run.path ?? this.myPath?.();
+    if (path === 'kiem_tu') {
+      const sk = Object.keys(CUTIN_3D)[0];
+      return sk !== undefined && this.cutin3d(CUTIN_3D[sk]!) ? '3d' : 'none';
+    }
+    const art = cutinArtUrl(path);
+    if (!art) return 'none';
+    const skill = [...(this.run.cfg.ultIds ?? [])][0] ?? this.run.build.ult?.skill ?? this.run.build.skills[0]?.id;
+    const mode = cutinMode({ enabled: true, boss: this.run.kind === 'boss', ultsSeen: this.ultsSeen }) ?? 'compact';
+    this.ov.showCutin(mode, skill ? t('skill.' + skill + '.name') : '', cutinSeconds(mode), art);
+    return mode;
+  }
+
+  /** Cut-in camera 3D quanh người ra chiêu của mình (xem `CUTIN_3D`): đích nhìn = tâm cụm địch còn sống, không có địch thì bỏ (false). */
+  private cutin3d(dur: number): boolean {
     const me = this.player.ent(this.meIdx);
     const foes = this.foesOfMe();
-    if (!me || !foes.length) return;
+    if (!me || !foes.length) return false;
     const tx = foes.reduce((a, e) => a + e.x, 0) / foes.length;
     const tz = foes.reduce((a, e) => a + e.z, 0) / foes.length;
     const f = Math.hypot(tx - me.x, tz - me.z) || 1;
@@ -788,7 +808,7 @@ export class IdleStage {
     const O = CUTIN_3D_OFFSET;
     // độ cao TƯƠNG ĐỐI mặt đất (xem `camera()`): sàn phẳng nên một mức dùng chung cho điểm giữa và điểm nhìn
     const mid = { x: me.x - fx * O.back - Math.sin(yaw) * O.toCam, y: O.up, z: me.z - fz * O.back - Math.cos(yaw) * O.toCam };
-    this.director.cutin3d(mid, { x: tx, y: O.lookY, z: tz }, dur);
+    return this.director.cutin3d(mid, { x: tx, y: O.lookY, z: tz }, dur);
   }
 
   /** Hướng tu của người chơi theo sid hiển thị (mình / Phân Ảnh đối thủ); undefined với quái. */

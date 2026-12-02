@@ -14,6 +14,8 @@ export class DvHud {
   constructor(
     private readonly eng: Game,
     private readonly stage: IdleStage,
+    /** Hướng tu đang chọn ở phòng tập (nhóm Cảnh; `?dienvo=gm` = hướng của nhân vật thật). */
+    private readonly path: () => string = () => 'kiem_tu',
   ) {}
 
   /** Id thực thể địch đầu tiên trên sân (khóa `view.monsters` của sân khấu). */
@@ -44,9 +46,14 @@ export class DvHud {
     this.overlay().show(text, kind, t('dienvo.hud.banner_sub'));
   }
 
-  /** Cut-in thử (bản đầy đủ hoặc gọn) của hướng tu đang chọn. */
-  cutin(mode: 'full' | 'compact', path = 'kiem_tu'): void {
+  /** Cut-in thử (tranh 2D, bản đầy đủ hoặc gọn) của hướng tu đang chọn; hướng không có tranh (Kiếm tu) thì chỉ có dải mực + tên. */
+  cutin(mode: 'full' | 'compact', path = this.path()): void {
     this.overlay().showCutin(mode, t('dienvo.hud.cutin_title'), mode === 'full' ? 2 : 0.6, cutinArtUrl(path));
+  }
+
+  /** Cut-in thật của sân khấu như lúc ra tuyệt kỹ (Kiếm tu: camera 3D; Lâm Thồn: tranh 2D); theo nút Cut-in ở Thiết Lập. */
+  realCutin(): ReturnType<IdleStage['devCutin']> {
+    return this.stage.devCutin();
   }
 
   /** Bỏ qua tới hết trận (cue còn lại bắn một loạt, hiện kết quả). */

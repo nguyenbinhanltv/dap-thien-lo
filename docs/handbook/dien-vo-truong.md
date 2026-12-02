@@ -10,13 +10,19 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 - F3 thu gọn/mở bảng. Điện thoại (≤ 700 px): ngăn kéo ở đáy, mặc định thu gọn.
 - Console: `__dienvo` (ngữ cảnh phòng tập), `__idle` (`IdleStage`), `__idleLab.run({...})` (đổi thử nghiệm).
 - Phòng thử cũ vẫn dùng được: `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`.
+- Cùng các tham số đó với `?dienvo=1` (`path`, `level`, `lab=<chiêu>|boss`, `dummies`, `stage`, `tier`, `seed`) đặt trận đầu VÀ trạng thái ban đầu của bảng (`scenarioFromQuery` trong `apps/client/src/game/dienvo/scene.ts`, khớp `labOpts` của `apps/client/src/game/engine/frameLoop.ts`); chiêu URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - Ctrl/⌘+K: palette tìm nhanh (xem mục Palette).
 
 ## Bảng điều khiển (theo thứ tự trên màn hình)
 
 ### Cảnh và nhân vật
 
-Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Quái / Ải Chủ (chỉ Tầng có boss) / Tháp (tầng 1–300) / Luận Đạo (hai lượt, Phân Ảnh); hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử (theo `idleSkillPool` của hướng + cấp) và 1–5 hình nộm. Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` dùng `mockRun`/`mockLab`/`mockPvp` và `towerBattle`); Tầng không có Ải Chủ thì giữ trận cũ và hiện lỗi. Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
+Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Quái / Ải Chủ (chỉ Tầng có boss) / Tháp (tầng 1–300) / Luận Đạo (hai lượt, Phân Ảnh); hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử (theo `idleSkillPool` của hướng + cấp) và 1–5 hình nộm. Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` dùng `mockRun`/`mockLab`/`mockPvp` và `towerBattle`).
+
+- **Chiêu thử** chỉ hiện và chỉ được áp ở đấu trường Hình nộm, Quái, Ải Chủ (`DV_SKILL_ARENAS`: ép phe ta chỉ còn chiêu đó); Thí Luyện/Tháp/Luận Đạo dùng build tham chiếu, không có chiêu ẩn bị ép. Đổi hướng tu hoặc hạ cấp làm chiêu đang chọn không còn thuộc hướng/cấp thì về Mặc định, dựng lại trận và hiện thông báo (tên chiêu/hướng tu đọc được, không phải id).
+- **Lỗi** (Tầng không có Ải Chủ, quái không có…): giữ trận cũ, bảng quay về kịch bản đang phát (`Scene.running`), thông báo qua i18n `dienvo.err.*`. Đổi nhanh (kéo thanh cấp) chỉ lượt dựng mới nhất được đẩy lên sân khấu.
+- **Dòng trận đang phát** (`dienvo-run`) đổi mỗi lần dựng trận thành công: đấu trường · hướng tu · cấp · chi tiết (`runLabel`); ở `?dienvo=gm` là nhãn trận server đẩy.
+- Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Nút đang sáng = lựa chọn ĐANG chạy (`activeDisplay` trong `apps/client/src/game/dienvo/meters.ts`: renderer thật, kể cả khi WebGPU đã tự lùi WebGL2; chất lượng VFX từ cờ hoặc Thiết Lập); bấm nút đang sáng không tải lại. Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
 
 ### Quái và Ải Chủ
 
@@ -32,11 +38,11 @@ Nhóm Camera ở bảng: Toàn cảnh / Đạo diễn (ép `IdleStage.camForce`,
 
 ### Animation
 
-Nhóm Animation (`game/dienvo/anim.ts`, qua cổng `labAnim()` của model): chọn Nhân vật hoặc Quái/Boss (con đầu trên sân), lọc clip theo tên (`pose_kt_*`, `idle`, `attack`…; nhân vật có ~83 clip, pose `kt_*` nằm dưới tên `pose_kt_*`), **Diễn** (đường thật của game: `playClip`, có chuyển clip), **Giữ + lặp** (ép model đứng/lặp một clip, tắt tạm mọi action khác), tua ◀ ▶ từng khung 1/30 s, thanh tua và mốc 0/25/50/75/100 %, **Thả** trả lại cho game, **Cận cảnh** (camera tự do nhìn sát model). A/B bộ clip mới và cũ bằng `?animx=0` (tải lại trang). Để soi tĩnh: bấm Dừng ở nhóm Thời gian rồi Giữ + lặp. Chưa có: đo trượt chân và nhật ký blend (bản cũ `animWorkshop.ts`, `git show 39e79d18^:apps/client/src/game/debug/animWorkshop.ts`).
+Nhóm Animation (`game/dienvo/anim.ts`, qua cổng `labAnim()` của model): chọn Nhân vật hoặc Quái/Boss (con đầu trên sân), lọc clip theo tên (`pose_kt_*`, `idle`, `attack`…; nhân vật có ~83 clip, pose `kt_*` nằm dưới tên `pose_kt_*`), **Diễn** (đường thật của game: `playClip`, có chuyển clip), **Giữ + lặp** (ép model đứng/lặp một clip, tắt tạm mọi action khác), tua ◀ ▶ từng khung 1/30 s, thanh tua và mốc 0/25/50/75/100 %, **Thả** trả lại cho game, **Cận cảnh** (camera tự do nhìn sát model). Danh sách clip tự làm mới khi model đổi bộ clip (đổi hướng tu, quái mới). A/B bộ clip mới và cũ bằng `?animx=0` (tải lại trang). Để soi tĩnh: bấm Dừng ở nhóm Thời gian rồi Giữ + lặp. Chưa có: đo trượt chân và nhật ký blend (bản cũ `animWorkshop.ts`, `git show 39e79d18^:apps/client/src/game/debug/animWorkshop.ts`).
 
 ### HUD và khoảnh khắc
 
-Nhóm HUD (`game/dienvo/hud.ts` + `dmgShot.ts`): **bắn số sát thương** qua đường ống thật `applyDmgMsg` (lên quái hoặc lên mình; thường/chí mạng/hồi máu/khắc hệ; cấp đòn 0–3 quyết định cỡ số, rung, hit-stop; "Bắn 10 số" để thử chồng số), **banner** sân khấu (Đợt/Ải Chủ/Thắng/Bại), **cut-in** thử (đầy đủ/gọn), **Tới hết trận** (`stage.skip()`: cue còn lại bắn một loạt, hiện kết quả). Số đo draw call/tam giác/CPU luôn ở chân bảng (DV-1). Đột phá, rơi đồ và tổng kết Thu Hoạch là màn của UI idle cần dữ liệu tài khoản (API cục bộ không dựng được): xem bằng trang xem UI `?ui=idle&offline=<giờ>` hoặc `pnpm shots idleui`; chưa có công tắc riêng trong phòng tập.
+Nhóm HUD (`game/dienvo/hud.ts` + `dmgShot.ts`): **bắn số sát thương** qua đường ống thật `applyDmgMsg` (lên quái hoặc lên mình; thường/chí mạng/hồi máu/khắc hệ; cấp đòn 0–3 quyết định cỡ số, rung, hit-stop; "Bắn 10 số" để thử chồng số), **banner** sân khấu (Đợt/Ải Chủ/Thắng/Bại), **cut-in** thử (đầy đủ/gọn, tranh của hướng tu đang chọn; Kiếm tu không có tranh nên chỉ có dải mực + tên), **Tung tuyệt kỹ thật** (`IdleStage.devCutin`, chỉ phòng tập: đúng đường cut-in của sân khấu như lúc ra tuyệt kỹ, Kiếm tu = camera 3D `CUTIN_3D`, Lâm Thồn = tranh 2D; theo nút Cut-in ở Thiết Lập, tắt thì báo), **Tới hết trận** (`stage.skip()`: cue còn lại bắn một loạt, hiện kết quả). Số đo draw call/tam giác/CPU luôn ở chân bảng (DV-1). Đột phá, rơi đồ và tổng kết Thu Hoạch là màn của UI idle cần dữ liệu tài khoản (API cục bộ không dựng được): xem bằng trang xem UI `?ui=idle&offline=<giờ>` hoặc `pnpm shots idleui`; chưa có công tắc riêng trong phòng tập.
 
 ### Lớp VFX
 
@@ -62,7 +68,7 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
 | `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts` |
 | `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `Palette`); chuỗi `dienvo.*` ở `vi.ui.json` |
-| `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường) |
+| `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong thư mục build của client (tên dist, sinh ra khi build) phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).

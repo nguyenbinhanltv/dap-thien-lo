@@ -8,7 +8,7 @@ import { AnimBench } from './anim';
 import { FLAGS } from '../../base/flags';
 import { DvCamera } from './camera';
 import { DvHud } from './hud';
-import { Scene } from './scene';
+import { Scene, scenarioFromQuery } from './scene';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
 import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
@@ -51,9 +51,11 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   raf = requestAnimationFrame(loop);
   const cam = new DvCamera(eng, stage);
   const time = new Transport(eng, stage);
-  const scene = new Scene(stage);
+  // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
+  const scene = new Scene(stage, scenarioFromQuery(location.search));
+  if (!FLAGS.dienvoGm) void scene.init();
   const anim = new AnimBench(eng);
-  const hud = new DvHud(eng, stage);
+  const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
   // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
   if (FLAGS.dienvoGm) time.restartable = false;
   else time.onRestart = () => scene.apply();

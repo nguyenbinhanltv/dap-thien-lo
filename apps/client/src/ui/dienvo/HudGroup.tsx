@@ -10,6 +10,10 @@ export function HudGroup({ hud }: { hud: DvHud }) {
   const [err, setErr] = useState('');
   const up = (p: Partial<DmgShot>): void => setShot((s) => ({ ...s, ...p }));
   const fire = (): void => setErr(hud.fire(shot) ? '' : t('dienvo.hud.no_target'));
+  const real = (): void => {
+    const r = hud.realCutin();
+    setErr(r === 'off' ? t('dienvo.hud.cutin_off') : r === 'none' ? t('dienvo.hud.cutin_none') : '');
+  };
   return (
     <section className="dv-group" data-testid="dienvo-hud">
       <h4>{t('dienvo.hud.title')}</h4>
@@ -71,6 +75,9 @@ export function HudGroup({ hud }: { hud: DvHud }) {
         </BrushButton>
         <BrushButton size="s" variant="ink" onClick={() => hud.cutin('compact')} data-testid="dienvo-cutin-compact">
           {t('dienvo.hud.cutin_compact')}
+        </BrushButton>
+        <BrushButton size="s" variant="gold" onClick={real} data-testid="dienvo-cutin-real">
+          {t('dienvo.hud.cutin_real')}
         </BrushButton>
         <BrushButton size="s" variant="ink" onClick={() => hud.finish()} data-testid="dienvo-finish">
           {t('dienvo.hud.finish')}

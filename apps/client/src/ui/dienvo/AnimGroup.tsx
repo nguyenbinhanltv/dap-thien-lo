@@ -18,8 +18,11 @@ export function AnimGroup({ bench, cam }: { bench: AnimBench; cam: DvCamera }) {
   useEffect(() => {
     refresh();
     const id = window.setInterval(() => setHold(bench.state()), 150);
-    // model nạp muộn / quái mới vào sân: tự lấy lại danh sách mỗi giây khi còn trống
-    const id2 = window.setInterval(() => setClips((c) => (c.length ? c : bench.clips())), 1000);
+    // model nạp muộn / quái mới vào sân / đổi hướng tu (model khác bộ clip): tự lấy lại danh sách mỗi giây khi bộ clip đổi
+    const id2 = window.setInterval(() => setClips((c) => {
+      const n = bench.clips();
+      return n.length === c.length && n.every((x, i) => x.name === c[i]!.name) ? c : n;
+    }), 1000);
     return () => {
       window.clearInterval(id);
       window.clearInterval(id2);
@@ -98,10 +101,10 @@ export function AnimGroup({ bench, cam }: { bench: AnimBench; cam: DvCamera }) {
       {cur && !hold && <p className="dv-hint">{`${cur.name} · ${cur.dur.toFixed(2)} s`}</p>}
       {msg && <p className="dv-err" role="alert">{msg}</p>}
       <div className="dv-row">
-        <BrushButton size="s" variant="ink" selected={FLAGS.animx} onClick={() => reloadWith({ animx: null })} data-testid="dienvo-animx-on">
+        <BrushButton size="s" variant="ink" selected={FLAGS.animx} onClick={() => !FLAGS.animx && reloadWith({ animx: null })} data-testid="dienvo-animx-on">
           {t('dienvo.anim.animx_on')}
         </BrushButton>
-        <BrushButton size="s" variant="ink" selected={!FLAGS.animx} onClick={() => reloadWith({ animx: '0' })} data-testid="dienvo-animx-off">
+        <BrushButton size="s" variant="ink" selected={!FLAGS.animx} onClick={() => FLAGS.animx && reloadWith({ animx: '0' })} data-testid="dienvo-animx-off">
           {t('dienvo.anim.animx_off')}
         </BrushButton>
       </div>
