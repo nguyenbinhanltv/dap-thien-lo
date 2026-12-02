@@ -52,3 +52,65 @@ export function cutinMode(c: CutinCtx): CutinMode | null {
 }
 
 export const cutinSeconds = (m: CutinMode): number => (m === 'full' ? CUTIN_FULL_SEC : CUTIN_COMPACT_SEC);
+
+/** Bộ sinh số giả ngẫu nhiên xác định (LCG) cho hình dải mực và vảy kim: cùng seed thì cùng hình (ảnh chụp ổn định). */
+function lcg(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+
+/**
+ * Mặt nạ dải mực "nét cọ khô" của cut-in (concept ns06): ảnh SVG (data URI) dùng làm `mask-image`, khung 1000×300 kéo giãn theo dải.
+ * Hình nét cọ đầu thót nhọn (trái) - thân dày - đuôi xơ (phải); mép làm lởm chởm bằng `feTurbulence` + `feDisplacementMap`, tần số ngang thấp/dọc cao
+ * cho các sợi xơ chạy dọc chiều nét như cọ khô. `pad` thu hình vào trong (lớp tranh nằm trong lớp mực). Xác định theo `seed`.
+ */
+export function brushMaskUrl(seed: number, pad = 0, rough = 46): string {
+  const t = 26 + pad;
+  const b = 274 - pad;
+  const l = 10 + pad * 2.2;
+  const r = 990 - pad * 1.6;
+  const d =
+    `M${l} ${150}C${l + 24} ${t + 36} ${l + 70} ${t + 8} ${220} ${t + 6}` +
+    `S${r - 140} ${t - 6} ${r} ${t + 4}L${r - 30} ${150}L${r} ${b - 10}` +
+    `C${r - 260} ${b} ${560} ${b + 4} ${300} ${b - 2}S${l + 40} ${b - 20} ${l} ${150}Z`;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'>` +
+    `<filter id='f' x='-5%' y='-20%' width='110%' height='140%'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.09' numOctaves='3' seed='${seed}'/>` +
+    `<feDisplacementMap in='SourceGraphic' scale='${rough}' xChannelSelector='R' yChannelSelector='G'/></filter>` +
+    `<path d='${d}' fill='black' filter='url(#f)'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+export interface CutinFlake {
+  /** Vị trí xuất phát (% khung) dọc mép dải mực. */
+  x: number;
+  y: number;
+  /** Cỡ (px), trễ (s, tỉ lệ thời lượng cut-in), hướng bay (px). */
+  size: number;
+  delay: number;
+  dx: number;
+  dy: number;
+  /** true = giọt mực, false = vảy kim. */
+  ink: boolean;
+}
+
+/** Vảy kim + giọt mực bắn ra từ hai mép dải (xác định theo `seed`). */
+export function cutinFlakes(n: number, seed = 7): CutinFlake[] {
+  const r = lcg(seed);
+  const out: CutinFlake[] = [];
+  for (let i = 0; i < n; i++) {
+    const up = i % 2 === 0;
+    const x = 8 + r() * 84;
+    const ink = i % 3 === 0;
+    out.push({
+      x,
+      y: up ? 22 + r() * 8 : 70 + r() * 8,
+      size: ink ? 3 + r() * 6 : 5 + r() * 9,
+      delay: 0.06 + r() * 0.22,
+      dx: (r() - 0.3) * 90,
+      dy: (up ? -1 : 1) * (30 + r() * 70),
+      ink,
+    });
+  }
+  return out;
+}

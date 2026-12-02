@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUTIN_ART, CUTIN_COMPACT_SEC, CUTIN_FULL_SEC, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
+import { CUTIN_ART, CUTIN_COMPACT_SEC, CUTIN_FULL_SEC, brushMaskUrl, cutinArtUrl, cutinFlakes, cutinMode, cutinSeconds } from './cutin';
 
 describe('cut-in tuyệt chiêu', () => {
   it('tắt ở Thiết Lập thì không hiện', () => {
@@ -27,5 +27,17 @@ describe('cut-in tuyệt chiêu', () => {
     expect(Object.keys(CUTIN_ART)).toHaveLength(9);
     expect(CUTIN_ART.kiem_tu).toBeUndefined();
     for (const f of Object.values(CUTIN_ART)) expect(f).toMatch(/_ult\.[0-9a-f]{10}\.webp$/);
+  });
+  it('dải mực + vảy kim (ns06): xác định theo seed, mặt nạ là SVG data URI có nhiễu xơ', () => {
+    expect(brushMaskUrl(11)).toBe(brushMaskUrl(11));
+    expect(brushMaskUrl(11)).not.toBe(brushMaskUrl(12));
+    const svg = decodeURIComponent(brushMaskUrl(3).slice('url("data:image/svg+xml,'.length, -2));
+    expect(svg).toContain('feTurbulence');
+    expect(svg).toContain("seed='3'");
+    const f = cutinFlakes(18);
+    expect(f).toEqual(cutinFlakes(18));
+    expect(f).toHaveLength(18);
+    expect(f.some((x) => x.ink) && f.some((x) => !x.ink)).toBe(true);
+    for (const x of f) expect(x.delay).toBeLessThan(0.4);
   });
 });

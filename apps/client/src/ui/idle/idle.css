@@ -770,101 +770,211 @@
   }
 }
 
-/* Cut-in tuyệt chiêu (game/idle/cutin.ts): bản đầy đủ = tranh ngang trượt vào từ trái; bản gọn = ấn triện mực viền kim tuyến. Không nhận chuột, không che thanh máu. */
+/* Cut-in tuyệt chiêu (game/idle/cutin.ts, overlay.ts; concept ns06 "Thủy Mặc sống"). Bản đầy đủ: giấy phủ mờ khung trận, dải mực chéo như nét cọ khô
+   (mặt nạ SVG `brushMaskUrl`, mép xơ bằng nhiễu) ôm tranh nhân vật, gạch kim mảnh dọc mép dưới, vảy kim + giọt mực bắn khỏi mép, tên chiêu thư pháp lớn ở góc giấy trống.
+   Bản gọn: một nét mực ngắn quét ngang, tên chiêu chữ giấy viền kim. Không nhận chuột; không đỏ. */
 .idle-ov-cutin {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 30%;
+  inset: 0;
   z-index: 2; /* trên biểu ngữ đợt (z-index 1): tranh cut-in không bị chữ "Đợt" còn sót đè lên */
   pointer-events: none;
+  overflow: hidden;
   opacity: 0;
   --cutin-sec: 1.8s;
 }
 .idle-ov-cutin.on {
-  animation: idle-cutin-in var(--cutin-sec) ease-out both;
+  animation: ci-life var(--cutin-sec) linear both;
 }
-.idle-ov-cutin img {
-  display: block;
-  width: min(86%, 1100px);
-  margin: 0 auto;
-  border-top: 2px solid var(--u-tm-gold);
-  border-bottom: 2px solid var(--u-tm-gold);
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--u-tm-ink) 40%, transparent);
+.ci-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--u-tm-paper) 40%, transparent), color-mix(in srgb, var(--u-tm-paper) 72%, transparent));
 }
-.idle-ov-cutin b {
-  display: block;
-  text-align: center;
-  font-family: var(--u-p-font-serif, serif);
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  color: var(--u-tm-ink);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--u-tm-paper) 95%, transparent), 0 2px 2px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
+.ci-band {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  top: 50%;
+  height: min(56vh, 42vw);
+  translate: 0 -54%;
+  rotate: -7deg;
+  clip-path: inset(0 100% 0 0);
 }
-.idle-ov-cutin[data-m='full'] b {
-  margin-top: -2.4em;
-  font-size: 38px;
+.ci-ink {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(178deg, transparent 0 7px, color-mix(in srgb, var(--u-tm-ink-dim) 22%, transparent) 7px 9px),
+    linear-gradient(180deg, var(--u-tm-ink-dim), var(--u-tm-ink) 18% 82%, var(--u-tm-ink-dim));
+}
+.ci-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 40% 4%;
+  filter: contrast(1.06) saturate(0.85);
+}
+.ci-gild {
+  position: absolute;
+  left: 14%;
+  right: 4%;
+  bottom: 11%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--u-tm-gold) 18% 70%, var(--u-tm-gold-deep) 88%, transparent);
+  transform-origin: 0 50%;
+}
+.ci-flakes {
+  position: absolute;
+  inset: 0;
+  rotate: -7deg;
+}
+.ci-flakes > i {
+  position: absolute;
+  background: var(--u-tm-gold);
+  clip-path: polygon(0 30%, 40% 0, 100% 20%, 80% 100%, 20% 85%);
+  opacity: 0;
+}
+.ci-flakes > i.ink {
+  background: var(--u-tm-ink);
+  clip-path: polygon(50% 0, 90% 20%, 100% 60%, 70% 100%, 25% 92%, 0 55%, 12% 15%);
+}
+.ci-name {
+  position: absolute;
+  right: 6%;
+  top: 64%;
+  max-width: 46%;
   text-align: right;
-  padding-right: 9%;
+  font: 700 clamp(30px, 4.6vw, 64px) / 1.05 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+  text-shadow:
+    0 0 14px var(--u-tm-paper),
+    0 0 4px var(--u-tm-paper);
+  opacity: 0;
 }
-.idle-ov-cutin[data-m='compact'] {
-  top: 24%;
+/* gạch kim dưới tên chiêu, quét từ phải sang */
+.ci-name::after {
+  content: '';
+  display: block;
+  height: 3px;
+  margin: 6px 0 0 auto;
+  width: 72%;
+  background: linear-gradient(90deg, transparent, var(--u-tm-gold) 30%, var(--u-tm-gold-deep));
+  clip-path: polygon(0 40%, 100% 0, 98% 100%, 4% 80%);
+  transform-origin: 100% 50%;
 }
-.idle-ov-cutin[data-m='compact'] b {
-  width: max-content;
-  margin: 0 auto;
-  padding: 6px 22px;
-  font-size: 26px;
-  background: color-mix(in srgb, var(--u-tm-paper) 88%, transparent);
-  border: 2px solid var(--u-tm-ink);
-  outline: 1px solid var(--u-tm-gold);
-  outline-offset: 2px;
+.idle-ov-cutin.on[data-m='full'] .ci-veil { animation: ci-fade calc(var(--cutin-sec) * 0.14) ease-out both; }
+.idle-ov-cutin.on .ci-band { animation: ci-wipe calc(var(--cutin-sec) * 0.2) cubic-bezier(0.5, 0, 0.2, 1) both, ci-drift var(--cutin-sec) linear both; }
+.idle-ov-cutin.on .ci-art { animation: ci-art calc(var(--cutin-sec) * 0.26) ease-out calc(var(--cutin-sec) * 0.06) both; }
+.idle-ov-cutin.on .ci-gild { animation: ci-scale calc(var(--cutin-sec) * 0.2) ease-out calc(var(--cutin-sec) * 0.16) both; }
+.idle-ov-cutin.on .ci-flakes > i { animation: ci-flake calc(var(--cutin-sec) * 0.6) cubic-bezier(0.2, 0.7, 0.4, 1) calc(var(--d) * var(--cutin-sec)) both; }
+.idle-ov-cutin.on .ci-name { animation: ci-name calc(var(--cutin-sec) * 0.2) ease-out calc(var(--cutin-sec) * 0.18) both; }
+.idle-ov-cutin.on .ci-name::after { animation: ci-scale calc(var(--cutin-sec) * 0.2) ease-out calc(var(--cutin-sec) * 0.3) both; }
+/* Bản gọn: nét mực ngắn quét ngang, tên chiêu chữ giấy nằm trên nét */
+.idle-ov-cutin[data-m='compact'] .ci-short {
+  inset: auto;
+  left: 50%;
+  top: 22%;
+  width: min(460px, 84%);
+  height: 70px;
+  translate: -50% 0;
+  background: linear-gradient(180deg, var(--u-tm-ink-dim), var(--u-tm-ink) 30% 70%, var(--u-tm-ink-dim));
 }
+.idle-ov-cutin[data-m='compact'] .ci-name {
+  left: 50%;
+  right: auto;
+  top: 22%;
+  bottom: auto;
+  max-width: 80%;
+  height: 70px;
+  display: grid;
+  place-items: center;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 30px;
+  color: var(--u-tm-paper);
+  text-shadow: 0 1px 0 var(--u-tm-gold-deep);
+}
+.idle-ov-cutin[data-m='compact'] .ci-name::after {
+  display: none;
+}
+.idle-ov-cutin.on[data-m='compact'] .ci-short { animation: ci-wipe calc(var(--cutin-sec) * 0.3) cubic-bezier(0.5, 0, 0.2, 1) both; }
+.idle-ov-cutin.on[data-m='compact'] .ci-name { animation: ci-fade calc(var(--cutin-sec) * 0.3) ease-out calc(var(--cutin-sec) * 0.12) both; }
 /* Bản đầy đủ: thanh Nhật ký / ×1 ×2 ×4 / Bỏ qua của HUD trận (lớp xếp chồng khác sân khấu) ẩn trong lúc tranh hiện, khỏi đè lên mặt nhân vật. */
 body:has(.idle-ov-cutin.on[data-m='full']) :is(.idle-hud-ctl, .hh-ctl) {
   visibility: hidden;
 }
-/* Màn hẹp (điện thoại): tên chiêu nhỏ lại và nằm dưới góc phải tranh, không đè lên mặt/tay nhân vật. */
+/* số sát thương (lớp riêng, nằm trên sân khấu) lùi mờ sau giấy phủ, khỏi chồng lên tranh */
+body:has(.idle-ov-cutin.on[data-m='full']) .dmg-layer {
+  opacity: 0.25;
+  transition: opacity 0.15s;
+}
+/* Màn dọc/hẹp: dải mực dày hơn theo bề ngang, tên chiêu nhỏ lại, nằm dưới dải. */
 @media (max-width: 600px) {
-  .idle-ov-cutin img {
-    width: 96%;
+  .ci-band {
+    height: min(40vh, 74vw);
+    rotate: -9deg;
   }
-  .idle-ov-cutin[data-m='full'] b {
-    margin-top: -1.9em;
-    font-size: 16px;
-    letter-spacing: 0.08em;
-    padding-right: 5%;
+  .ci-art {
+    object-position: 16% 4%;
+  }
+  .ci-name {
+    right: 5%;
+    top: 62%;
+    max-width: 80%;
+    font-size: 28px;
+  }
+  .idle-ov-cutin[data-m='compact'] .ci-name {
+    font-size: 22px;
   }
 }
-@keyframes idle-cutin-in {
-  0% {
-    opacity: 0;
-    transform: translateX(-6%);
-  }
-  14% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(2%);
-  }
+@keyframes ci-life {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ci-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ci-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes ci-drift {
+  from { transform: translateX(-1.5%); }
+  to { transform: translateX(1.5%); }
+}
+@keyframes ci-art {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ci-scale {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@keyframes ci-name {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ci-flake {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .idle-ov-cutin.on {
-    animation: idle-cutin-fade var(--cutin-sec) linear both;
+  .idle-ov-cutin.on * {
+    animation: none !important;
+    clip-path: none;
+    opacity: 1;
   }
-  @keyframes idle-cutin-fade {
-    0%,
-    100% {
-      opacity: 0;
-    }
-    20%,
-    80% {
-      opacity: 1;
-    }
+  .idle-ov-cutin.on .ci-flakes {
+    display: none;
+  }
+  .idle-ov-cutin.on .ci-band,
+  .idle-ov-cutin.on .ci-short {
+    clip-path: inset(0);
   }
 }
