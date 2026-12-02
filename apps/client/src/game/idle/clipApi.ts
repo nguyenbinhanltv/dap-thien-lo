@@ -3,7 +3,7 @@
 // Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner vẫn chạy như trước; chạy SAU đường cũ để clip ghi đè động tác IK.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';
-import type { StageClipApi } from './stage';
+import type { StageClipApi } from './stagePresenter';
 import { idleClipFor, idleClipTiming, type IdleSchool } from '../character/idleClips';
 import type { V4Key } from '../character/tripoV4';
 import type { IdleSkillKind } from '@dtl/shared';
