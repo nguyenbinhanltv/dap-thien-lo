@@ -5,6 +5,7 @@ export * from './rng';
 export * from './cc';
 export * from './formulas';
 export * from './sim';
+export * from './combatCore';
 export * from './adapt';
 export * from './gear';
 export * from './economy';
