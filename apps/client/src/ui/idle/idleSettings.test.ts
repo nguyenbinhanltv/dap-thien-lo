@@ -18,7 +18,11 @@ describe('cài đặt idle', () => {
       cutin: true,
       camMode: 'overview',
       camZoom: 1,
+      swordStyle: 'thuymac',
     });
+    // phong cách kiếm Long Uyên: khóa lạ rơi về Thủy Mặc, khóa đúng giữ nguyên
+    expect(parseSettings(JSON.stringify({ swordStyle: 'neon' })).swordStyle).toBe('thuymac');
+    expect(parseSettings(JSON.stringify({ swordStyle: 'uminh' })).swordStyle).toBe('uminh');
     // cut-in: sai kiểu rơi về bật; tắt thì giữ tắt
     expect(parseSettings(JSON.stringify({ cutin: 'x' })).cutin).toBe(true);
     expect(parseSettings(JSON.stringify({ cutin: false })).cutin).toBe(false);
@@ -52,7 +56,7 @@ describe('cài đặt idle', () => {
     const fn = vi.fn();
     a.subscribe(fn);
     a.set({ fpsCap: 30, dots: { forge: false } });
-    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview', camZoom: 1 });
+    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: 'thuymac' });
     a.set({ cutin: false });
     expect(createSettingsStore(st).get().cutin).toBe(false);
     expect(fn).toHaveBeenCalledTimes(2);

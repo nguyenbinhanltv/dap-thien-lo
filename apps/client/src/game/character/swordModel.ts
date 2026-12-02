@@ -6,6 +6,7 @@
 // Quy ước model kiếm (tools/blender/orient_sword.py): mũi hướng +Y, cạnh lưỡi dọc X, pháp tuyến mặt lưỡi dọc Z, cầu chuôi
 // ở Y = 0; extras `dtl.blade` = { len, grip, guard, bladeStart } (mét, theo Y).
 import * as THREE from 'three/webgpu';
+import type { LongUyenSword } from '../../render/weapons/longUyen/sword';
 import type { SwordExtras } from './sword';
 
 /** Số đo kiếm mới (extras `dtl.blade`, mét theo trục mũi). */
@@ -34,13 +35,16 @@ export interface SwordTemplate {
 
 /** Kiếm gắn cho một bản sao nhân vật. */
 export interface BladeMount {
-  mesh: THREE.Mesh;
+  /** Gốc kiếm: `THREE.Mesh` (jian thủ tục của Lâm Thồn) hoặc `THREE.Group` nhiều lưới (Long Uyên của Kiếm tu). */
+  mesh: THREE.Object3D;
   info: BladeInfo;
   old: OldSwordSpan;
   /** Vỏ kiếm thủ tục (gắn lưng, cùng hệ toạ độ và tỉ lệ với `mesh`). */
   scabbard?: THREE.Mesh;
   /** Màu hào quang cường hóa riêng của kiếm (hex), ưu tiên hơn màu theo bộ trang bị (`SWORD_GLOW_TINT`). */
   tint?: string;
+  /** Kiếm Long Uyên (Kiếm tu): nhân vật gọi `setDrawn`/`update` mỗi khung; PR9 điều khiển `setCharge`. */
+  longUyen?: LongUyenSword;
 }
 
 /**
