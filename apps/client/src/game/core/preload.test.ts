@@ -67,7 +67,8 @@ describe('prefetchWorldAssets theo giới tính', () => {
     const f = fakeCache();
     prefetchWorldAssets(f.cache, false, 'f');
     const ids = f.calls.map(([id]) => id);
-    expect(ids).toContain('chr_v4_nu');
+    expect(ids).toContain('chr_v4_nu_lp');
+    expect(ids).toContain('anim_tripo_v4_nu_lp');
     expect(ids).not.toContain('chr_v4_nam_lp');
   });
 });

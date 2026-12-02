@@ -8,7 +8,7 @@ import type { Scenario } from '../lib/scenario';
 export default {
   name: 'ktstage',
   desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
-  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1]',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1] [--gender m|f]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '390' ? [390, 844] : [1280, 720];
@@ -22,7 +22,7 @@ export default {
       dpr: num('--dpr', 1),
       query: { idle: 'mock', quiet: 1, lab: lab === 'basic' ? '' : lab, path: opt('--path', 'kiem_tu'), level: opt('--level', '60'), dummies: opt('--dummies', '2'), style: 'thuymac' },
       seenIntro: true,
-      look: { g: 'm' },
+      look: { g: opt('--gender', 'm') },
     });
     await pg.waitForFunction(() => !!(window as unknown as { __idle?: unknown }).__idle, undefined, { timeout: 90_000 });
     // chờ model người chơi thật (asset nạp lười)

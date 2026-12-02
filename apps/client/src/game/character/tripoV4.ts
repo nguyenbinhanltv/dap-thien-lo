@@ -33,22 +33,22 @@ import CLIP_INFO from './tripoV4Clips.json';
 const log = logger('models');
 
 /**
- * Khóa người chơi v4: `lp` = Kiếm tu nam low-poly (MẶC ĐỊNH), `m` = bản thường (`?chr=hi`), `f` = nữ, `ltlp` = Lâm Thồn low-poly (MẶC ĐỊNH),
+ * Khóa người chơi v4: `lp` = Kiếm tu nam low-poly (MẶC ĐỊNH), `m` = bản thường (`?chr=hi`), `flp` = Kiếm tu nữ low-poly (MẶC ĐỊNH cho nữ), `f` = nữ bản thường (`?chr=hi`), `ltlp` = Lâm Thồn low-poly (MẶC ĐỊNH),
  * `lt` = Lâm Thồn bản thường (`?chr=hi`; hướng Tuyệt Thức Kiếm Tu). Mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay), không có bộ trang phục.
  */
-export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp';
-export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp', ltlp: 'chr_lam_thon_lp' } as const;
+export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp' | 'flp';
+export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp', ltlp: 'chr_lam_thon_lp', flp: 'chr_v4_nu_lp' } as const;
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
-export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp', ltlp: 'anim_tripo_lt_lp' } as const;
+export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp', ltlp: 'anim_tripo_lt_lp', flp: 'anim_tripo_v4_nu_lp' } as const;
 /**
  * Khóa v4 của model THỰC SỰ được nạp cho giới `g` (`'m'` | `'f'` | `'lt'`): low-poly mặc định, `?chr=hi` bản thường.
  * Mọi chỗ đọc số đo clip (`clipsOf`, `idleClipTiming`) phải đi qua hàm này để hitAt khớp rig đang hiển thị.
  */
 export function v4KeyOf(g: string): V4Key {
-  return g === 'f' ? 'f' : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
+  return g === 'f' ? (FLAGS.chrHi ? 'f' : 'flp') : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
 }
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
-export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78 } as const;
+export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78, flp: 1.68 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
 export const V4_BLADE_LEN = 0.95;
 /** Nhân albedo vật liệu thân (Tripo sáng hơn áo v3). */
@@ -66,7 +66,7 @@ interface ClipMeta {
   steps?: number;
   hitAt?: number;
 }
-const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
+const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
 export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
@@ -242,7 +242,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     // Áo trắng ngà của Tripo (albedo ~0,85) bị nắng + rim + hero light thổi cháy; hạ về mức như áo v3.
     m.color.multiplyScalar(V4_ALBEDO);
     // Bản low-poly (mặc định): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly (ít mặt nên rẻ).
-    if (g === 'lp' || g === 'ltlp') m.flatShading = true;
+    if (g === 'lp' || g === 'ltlp' || g === 'flp') m.flatShading = true;
     rimLight(m);
     // Nhân vật người chơi hiển thị chất liệu Tripo gốc dưới ánh sáng sân khấu thường: KHÔNG tô bậc kiểu mực (`toonBands`), không viền mực.
     // `markVfxMask` giữ nguyên: nó chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ để thân không bị nhòe cọ.
@@ -268,8 +268,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   const poses = extra.poses ?? null;
   const clipMap: ClipMap = { ...extra.clipMap };
   const clips: THREE.AnimationClip[] = [...base.values()];
-  // Animation Tu Tiên chỉ cho Kiếm tu nam, bản thường và low-poly (nữ/Lâm Thồn giữ clip Tripo cho tới khi có bộ riêng).
-  const kt = FLAGS.animx && (g === 'm' || g === 'lp') && !!poses && KT_POSES_READY();
+  // Animation Tu Tiên cho Kiếm tu nam (bản thường + low-poly) và nữ low-poly (clip kt_* retarget từ nam lp); nữ bản thường/Lâm Thồn giữ clip Tripo.
+  const kt = FLAGS.animx && (g === 'm' || g === 'lp' || g === 'flp') && !!poses && KT_POSES_READY();
   if (poses) {
     clips.push(...libraryClips(poses));
     // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.

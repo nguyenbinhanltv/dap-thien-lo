@@ -242,6 +242,8 @@ export const GROUPS = {
   lp: { file: 'chr_v4_nam/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam_lp', retarget: true },
   lt: { file: 'chr_lam_thon/tripo/rig_v02.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt', retarget: true },
   ltlp: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt_lp', retarget: true },
+  // Kiếm tu nữ low-poly (02/12): rig Tripo 78 xương cùng tên với nam lp; clip retarget từ rig nam như `lp`, gồm cả bộ Tu Tiên `kt_*`.
+  nulp: { file: 'chr_v4_nu/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nu_lp', retarget: true },
   nu: { file: '', face: 0, lib: 'anim_tripo_v4_nu', retarget: false },
 } as const;
 
@@ -284,7 +286,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   // Nhóm mới (nam 01/12, lp, lt): rig Tripo dựng 01/12, bake xoay về +Z, mọi clip retarget từ rig v4 nam cũ (`NAM_DONOR`); nữ: clip của chính rig nữ.
   const have = (k: keyof typeof GROUPS): boolean => k === 'nu' || fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat', GROUPS[k].file));
   const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo', NAM_DONOR);
-  for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nu'] as const).filter(have)) {
+  for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nulp', 'nu'] as const).filter(have)) {
     const lt = g === 'lt' || g === 'ltlp'; // Lâm Thồn (thường và low-poly) có thêm ba clip riêng
     const G = GROUPS[g];
     const src0 = g === 'nu' ? loadSource(await io.read(rigPath(opts.srcRoot, 'chr_v4_nu'))) : loadSource(await io.read(path.join(opts.srcRoot, '3d/nhan-vat', G.file)), G.face);
@@ -311,7 +313,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const cfile: ClipsFile = g !== 'nu' ? { ...clipsFile!, clips: Object.fromEntries(Object.entries(clipsFile!.clips).map(([k, v]) => [k, { ...v, retargetFrom: 'nam' as const }])) } : clipsFile!;
     const chosen = pickMap(cfile, names);
     if (lt) for (const k of Object.keys(LT_EXTRA_CLIPS)) chosen.push([k, -2]);
-    if (g === 'lp') for (const k of Object.keys(KT_EXTRA_CLIPS)) chosen.push([k, -3]);
+    if (g === 'lp' || g === 'nulp') for (const k of Object.keys(KT_EXTRA_CLIPS)) chosen.push([k, -3]);
     report.push(`== ${g}`);
   const hipIdx = src0.rig.names.indexOf('Hip');
   const rHand = src0.rig.names.indexOf('R_Hand');

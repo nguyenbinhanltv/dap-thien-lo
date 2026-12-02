@@ -24,7 +24,7 @@ export interface PlayerLook {
  * Asset cần tải trước cho nhân vật mình lúc vào game: model v4 của giới tính + thư viện clip riêng (`tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp).
  */
 export function playerPrefetchIds(g: string): string[] {
-  if (g === 'f') return ['chr_v4_nu', 'anim_tripo_v4_nu'];
+  if (g === 'f') return FLAGS.chrHi ? ['chr_v4_nu', 'anim_tripo_v4_nu'] : ['chr_v4_nu_lp', 'anim_tripo_v4_nu_lp'];
   if (g === 'lt') return FLAGS.chrHi ? ['chr_lam_thon', 'anim_tripo_lt'] : ['chr_lam_thon_lp', 'anim_tripo_lt_lp'];
   return FLAGS.chrHi ? ['chr_v4_nam', 'anim_tripo_v4_nam'] : ['chr_v4_nam_lp', 'anim_tripo_v4_nam_lp'];
 }

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "anim_tripo_v4_nu_lp",
+  "type": "anim",
+  "budgetClass": "anim",
+  "itemId": null,
+  "status": "animated",
+  "license": {
+    "source": "Thư viện clip của Kiếm tu nữ low-poly (chr_v4_nu_lp): clip v4 nam cũ + bộ Tu Tiên kt_* của nam lp retarget sang rig nữ lp, dựng bằng chr-v4.ts",
+    "owner": "dự án",
+    "date": "2026-12-02"
+  }
+}
