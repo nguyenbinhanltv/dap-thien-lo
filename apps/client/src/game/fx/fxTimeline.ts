@@ -149,6 +149,8 @@ export interface FxRunnerEnv {
   sound(id: string, gain: number, sid: string): void;
   /** Vùng của chiêu diện rộng gần nhất của `sid` (S.FX x, z, r). */
   areaOf(sid: string): { x: number; z: number; r: number } | null;
+  /** Kiếm Ấn trên mục tiêu và Kiếm Ý của `sid` lúc ra chiêu gần nhất (sân khấu idle ghi theo mô phỏng); null = không biết. */
+  kiemOf?(sid: string): { marks: number; kiemY: number } | null;
   /** Điểm xuất phát của thuấn di (S.FX ox, oz) gần nhất của `sid`. */
   originOf(sid: string): { x: number; z: number } | null;
   /** Biến thức (`fx` của SkillVariant) của chiêu gần nhất của `sid`. */
@@ -544,7 +546,9 @@ export class FxRunner {
         // Bộ VFX Kiếm tu : vùng chiêu theo S.FX / mục tiêu; tâm cụm quái do sân khấu idle truyền qua S.FX.
         const ar = this.areaOf(c);
         const yaw = this.aim(c, tgt);
+        const ks = this.env.kiemOf?.(c.sid);
         this.v.kiem(ev.skill, {
+          ...(ks ? { marks: ks.marks, kiemY: ks.kiemY } : {}),
           actor: c.actor,
           tx: ar?.x ?? tgt?.x ?? c.actor.x + Math.sin(yaw) * 8,
           ty: tgt?.y ?? c.actor.y,

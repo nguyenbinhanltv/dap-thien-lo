@@ -18,7 +18,7 @@ import type { IdleRun } from './mock';
 import { ReplayPlayer, displayState, foesOf, gapElapsed, type Cue, type ReplaySpeed, type StageEnt } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
-import { LEGACY_FX_SKIP } from '../fx/skillFx';
+import { hasKiemFx, LEGACY_FX_SKIP } from '../fx/skillFx';
 import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
@@ -663,6 +663,8 @@ export class IdleStage {
             // vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
             const foes = AOE_KIEM.has(c.skill) && c.idx === this.meIdx ? this.foesOfMe() : [];
             const area = foes.length ? { x: foes.reduce((a, e) => a + e.x, 0) / foes.length, z: foes.reduce((a, e) => a + e.z, 0) / foes.length, r: 10 } : null;
+            // Kiếm Ấn trên mục tiêu + Kiếm Ý lúc cast (mô phỏng chỉ tiêu ở mốc trúng, nên đây là số TRƯỚC khi tiêu) cho VFX v4 (Truy Hồn thêm kiếm, Vạn Kiếm thêm dòng)
+            eng.fxKiem.set(this.monId(c.idx), { marks: this.player.markStacks(c.target, 'kiem_an'), kiemY: this.player.resource(c.idx) });
             this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
           }
           // hướng pháp: niệm bằng clip cast của v4 (đè tư thế IK cầm kiếm mà FxMsg vừa gọi)
@@ -671,7 +673,8 @@ export class IdleStage {
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
           if (c.idx === this.meIdx) this.maybeCutin(c.skill);
-          const lg = lingerOf(c.skill);
+          // chiêu kéo dài có bộ VFX v4 (Kiếm Đan Bản Mệnh, Ngự Kiếm Trận) tự vẽ suốt thời gian: không bật aura/hiện thân kiểu cũ
+          const lg = hasKiemFx(c.skill) ? undefined : lingerOf(c.skill);
           if (lg) this.startLinger(c, lg.kind, lg.sec);
           const p = { x: s.x, z: s.z };
           this.director.onCue(c, () => p, this.run.cfg.ultIds);
@@ -704,9 +707,17 @@ export class IdleStage {
         };
         // Thủy Mặc: vết va của đòn thường theo hướng tu (fx_basic_<path>); HitFx lùi về vết chung khi chưa có timeline
         const bp = !c.skill && this.isPlayer(c.src) ? this.pathOf(c.src) : undefined;
-        if (eng.hitFx) eng.hitFx.basicPath = bp ?? null;
+        // chiêu có bộ VFX v4: timeline đã vẽ va chạm, bỏ vết va/chí mạng/mảnh vụn kiểu cũ
+        const ks = !!c.skill && this.isPlayer(c.src) && hasKiemFx(c.skill);
+        if (eng.hitFx) {
+          eng.hitFx.basicPath = bp ?? null;
+          eng.hitFx.kiemSkill = ks;
+        }
         applyDmgMsg(eng, m);
-        if (eng.hitFx) eng.hitFx.basicPath = null;
+        if (eng.hitFx) {
+          eng.hitFx.basicPath = null;
+          eng.hitFx.kiemSkill = false;
+        }
         this.lingerTick(c);
         // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
         if (c.src === this.meIdx && c.tier > 0) this.director.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
@@ -780,6 +791,11 @@ export class IdleStage {
     this.director.cutin3d(mid, { x: tx, y: O.lookY, z: tz }, dur);
   }
 
+  /** Hướng tu của người chơi theo sid hiển thị (mình / Phân Ảnh đối thủ); undefined với quái. */
+  pathOfSid(sid: string): string | undefined {
+    return sid === this.eng.sid ? this.pathOf(this.meIdx) : sid === OPP_ID && this.oppIdx >= 0 ? this.pathOf(this.oppIdx) : undefined;
+  }
+
   private pathOf(idx: number): string | undefined {
     return idx === this.meIdx ? (this.run.path ?? this.myPath?.()) : this.run.pvp?.oppPath;
   }
@@ -792,7 +808,7 @@ export class IdleStage {
 
   /** Nhịp sát thương của hiện thân/trận (hit mang `skill` của chiêu kéo dài, do người chơi gây): một chớp nhỏ tại mục tiêu. */
   private lingerTick(c: Extract<Cue, { k: 'hit' }>): void {
-    const lg = lingerOf(c.skill);
+    const lg = hasKiemFx(c.skill) ? undefined : lingerOf(c.skill);
     const runner = this.eng.skillFx?.runner;
     if (!runner || !lg || lg.kind === 'stance' || !this.isPlayer(c.src) || c.dst === c.src) return;
     const dst = this.player.ent(c.dst);

@@ -70,6 +70,11 @@ interface SkillFxEnv {
   fx: Omit<FxRunnerEnv, 'camera'>;
 }
 
+/** `key` (id chiêu hoặc `fx_basic_<path>`) có timeline bộ VFX Kiếm tu v4 (`<key>__kiem`): khi có, các lớp hình cũ (vết va AAA, quạt sàn, aura kéo dài) không phát. */
+export function hasKiemFx(key: string | undefined): boolean {
+  return !!key && FX_TIMELINE.has(key + '__kiem');
+}
+
 /** Loại `S.FX` kiểu cũ bị timeline thay thế cho chiêu có timeline (engine bỏ hình cũ). */
 export function replacedFx(kind: string): boolean {
   for (const tl of FX_TIMELINE.values()) if (tl.replaces?.includes(kind)) return true;

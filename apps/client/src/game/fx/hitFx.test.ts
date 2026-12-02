@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE } from '@dtl/content';
 import { FX_PALETTE } from '../../render/vfx/palette';
 import { HitFx, type HitPoint } from './hitFx';
+import { FLAGS } from '../../base/flags';
 import type { FxRunner } from './fxTimeline';
 
 const pt: HitPoint = { id: 'p1', x: 0, y: 0, z: 0, chest: 1.15 };
@@ -106,5 +107,32 @@ describe('hitScaleOf (cỡ hiệu ứng trúng đòn theo thân nạn nhân)', (
     expect(hitScaleOf(0.2)).toBe(HIT_SCALE_MIN);
     expect(hitScaleOf(9)).toBe(HIT_SCALE_MAX);
     expect(hitScaleOf(NaN)).toBe(1);
+  });
+});
+
+describe('HitFx: chiêu/đòn thường có bộ VFX Kiếm tu v4 không phát lớp va chạm cũ', () => {
+  it('kiemSkill: không vết va, không chí mạng, không mảnh vụn', () => {
+    const t = setup();
+    t.fx.kiemSkill = true;
+    t.fx.hit(pt, { x: 1, z: 1 }, 'lac_kiem_quyet', true, true);
+    t.fx.debris(pt, { x: 1, z: 1 }, 'flesh', true);
+    expect(t.calls).toEqual([]);
+    t.fx.kiemSkill = false;
+    t.fx.hit({ ...pt, id: 'p2' }, { x: 1, z: 1 }, 'lac_kiem_quyet', false, true);
+    expect(t.calls.length).toBe(1);
+  });
+  it('đòn thường Kiếm tu (fx_basic_kiem_tu__kiem): chỉ vết v4, bỏ chí mạng + mảnh vụn cũ', () => {
+    expect(FX_TIMELINE.has('fx_basic_kiem_tu__kiem')).toBe(true);
+    const was = FLAGS.thuymac;
+    (FLAGS as { thuymac: boolean }).thuymac = true; // đường Thủy Mặc (mặc định game); môi trường test không có URL
+    try {
+      const t = setup();
+      t.fx.basicPath = 'kiem_tu';
+      t.fx.hit(pt, { x: 1, z: 1 }, 'lac_kiem_quyet', true, true);
+      t.fx.debris(pt, { x: 1, z: 1 }, 'flesh', true);
+      expect(t.calls.map((c) => c.skill)).toEqual(['fx_basic_kiem_tu__kiem']);
+    } finally {
+      (FLAGS as { thuymac: boolean }).thuymac = was;
+    }
   });
 });

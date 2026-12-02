@@ -70,6 +70,13 @@ export class HitFx {
   lab = false;
   /** Hướng tu của người đang đánh đòn thường (sân khấu idle đặt ngay trước tin sát thương rồi xóa); null = đòn khác. */
   basicPath: string | null = null;
+  /** Sân khấu idle đặt trước mỗi DmgMsg: đòn là chiêu có bộ VFX Kiếm tu v4 (timeline tự vẽ va chạm), nên không phát vết va/chí mạng/mảnh vụn cũ. */
+  kiemSkill = false;
+
+  /** Đòn thường của hướng tu có vết va v4 (`fx_basic_<path>__kiem`): chỉ vết đó, không thêm chí mạng/mảnh vụn cũ. */
+  private kiemBasic(): boolean {
+    return !!this.basicPath && FLAGS.thuymac && FX_TIMELINE.has('fx_basic_' + this.basicPath + '__kiem');
+  }
   /** Nhật ký dev: `__game.hitFx.log`. */
   readonly log: { key: string; id: string; at: number }[] = [];
 
@@ -129,12 +136,13 @@ export class HitFx {
 
   /** Đòn của NGƯỜI CHƠI trúng `v`: vết va theo hướng tu (`method`) của người đánh; `crit` thêm khe nứt chí mạng. `mine` = đòn của mình hoặc mình là nạn nhân. */
   hit(v: HitPoint, from: { x: number; z: number } | null, method: string | undefined, crit: boolean, mine: boolean, force = false): void {
+    if (this.kiemSkill) return;
     const pal = method ?? 'hit_chung';
     // Sân khấu idle, Thủy Mặc: đòn thường theo hướng tu có vết riêng `fx_basic_<path>` thay vết chung (không có timeline thì dùng vết cũ).
     const bk = this.basicPath && FLAGS.thuymac ? 'fx_basic_' + this.basicPath : '';
     const tl = bk && (FX_TIMELINE.has(bk) || FX_TIMELINE.has(bk + '__kiem')) ? this.ok(bk, v, HIT_GAP.hit, mine, force) : this.ok('fx_hit_' + hitKindOf(method), v, HIT_GAP.hit, mine, force);
     if (tl) this.play(tl, v, from, pal, mine);
-    if (!crit) return;
+    if (!crit || this.kiemBasic()) return;
     const ct = this.ok('fx_hit_crit', v, HIT_GAP.crit, mine, force);
     if (ct) this.play(ct, v, from, pal, mine);
   }
@@ -145,6 +153,7 @@ export class HitFx {
    */
   debris(v: HitPoint, from: { x: number; z: number } | null, material: 'flesh' | 'stone' | 'metal', mine: boolean, force = false): void {
     if (!mine && !force) return;
+    if (!force && (this.kiemSkill || this.kiemBasic())) return;
     // Lớp trang trí: chiêu vùng của mình trúng nhiều quái thì bỏ trước, để không đẩy số lưới sống qua ngưỡng tắt hình quái (`OTHERS_FX_LIVE_MAX`).
     if (!force && this.env.live() >= DEBRIS_LIVE_MAX) return;
     const tl = this.ok('fx_debris_' + material, v, HIT_GAP.debris, mine, force);
