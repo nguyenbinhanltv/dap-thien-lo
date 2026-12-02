@@ -1,6 +1,17 @@
 // Lớp phủ DOM của sân khấu trận idle: thanh máu trên đầu (phe ta + địch) và banner "Đợt n/m" / "Ải Chủ" / "Thắng" / "Bại".
 // Chỉ hiển thị: đọc trạng thái từ `ReplayPlayer`, không gửi gì. Nằm trong `#stage` (dưới HUD/bảng), không nhận chuột.
 import * as THREE from 'three/webgpu';
+import { brushMaskUrl, cutinFlakes } from './cutin';
+
+const BAND_INK = brushMaskUrl(11);
+const BAND_ART = brushMaskUrl(23, 22, 30);
+const BAND_SHORT = brushMaskUrl(5, 0, 36);
+const FLAKES = cutinFlakes(18);
+const mask = (e: HTMLElement, url: string): void => {
+  e.style.maskImage = url;
+  e.style.maskSize = '100% 100%';
+  e.style.maskRepeat = 'no-repeat';
+};
 
 export type BannerKind = 'wave' | 'boss' | 'win' | 'lose';
 
@@ -75,16 +86,32 @@ export class StageOverlay {
     c.dataset.m = m;
     c.style.setProperty('--cutin-sec', `${sec}s`);
     c.innerHTML = '';
+    const el = (tag: string, cls: string, parent: HTMLElement = c): HTMLElement => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      parent.appendChild(e);
+      return e;
+    };
     if (m === 'full' && art) {
-      const im = document.createElement('img');
+      // concept ns06: giấy phủ mờ khung trận, dải mực chéo như nét cọ khô ôm tranh nhân vật, viền kim mảnh, vảy kim + giọt mực bắn khỏi mép dải
+      el('i', 'ci-veil');
+      const band = el('div', 'ci-band');
+      mask(el('i', 'ci-ink', band), BAND_INK);
+      const im = el('img', 'ci-art', band) as HTMLImageElement;
       im.src = art;
       im.alt = '';
       im.draggable = false;
-      c.appendChild(im);
+      mask(im, BAND_ART);
+      el('i', 'ci-gild', band);
+      const fl = el('span', 'ci-flakes');
+      for (const f of FLAKES) {
+        const i = el('i', f.ink ? 'ink' : '', fl);
+        i.style.cssText = `left:${f.x}%;top:${f.y}%;width:${f.size}px;height:${(f.size * (f.ink ? 1 : 0.6)).toFixed(1)}px;--d:${f.delay};--dx:${f.dx.toFixed(0)}px;--dy:${f.dy.toFixed(0)}px`;
+      }
+    } else {
+      mask(el('i', 'ci-ink ci-short'), BAND_SHORT);
     }
-    const h = document.createElement('b');
-    h.textContent = title;
-    c.appendChild(h);
+    el('b', 'ci-name').textContent = title;
     c.classList.remove('on');
     void c.offsetWidth; // chạy lại hoạt họa
     c.classList.add('on');
