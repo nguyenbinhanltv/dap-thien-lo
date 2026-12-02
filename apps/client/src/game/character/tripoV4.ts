@@ -11,6 +11,7 @@ import type { PoseDef } from '@dtl/shared';
 import { POSE } from '@dtl/content';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { adoptGltfMaterials, rimLight } from '../../render/materials/world';
+import { tmHurtInk } from '../../render/style/thuymac/hurt';
 import { markVfxMask } from '../../render/post';
 import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
@@ -260,6 +261,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.4, 0, -0.3), new THREE.Vector3(0.4, 0.98, 0.3));
   const height = box.max.y;
   handle.scene.userData.v4Height = height;
+  // Thủy Mặc: trúng đòn thấm mực từ viền thân (thay chớp be phẳng che hết chất liệu); hạt nhiễu theo chiều cao model.
+  if (FLAGS.thuymac) for (const m of mats) tmHurtInk(m, height);
   const bounds = new THREE.Sphere(new THREE.Vector3(0, height * 0.5, 0), height * 1.2);
 
   const base = new Map<string, THREE.AnimationClip>();
