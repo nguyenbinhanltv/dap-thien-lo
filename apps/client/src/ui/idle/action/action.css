@@ -1,4 +1,5 @@
-/* HUD chế độ chơi tay (PR7, docs/handbook/action-mode.md). Chỉ token --u-* và --u-tm-*; hình tròn dùng vòng mực của kit (`.tm-ring`). */
+/* HUD chế độ chơi tay (PR7, docs/handbook/action-mode.md). Chỉ token --u-* và --u-tm-*; hình tròn dùng vòng mực của kit (`.tm-ring`).
+   Chuyển động chỉ transform/opacity của lớp trang trí; hồi chiêu đọc biến `--cd` do SkillBar ghi (không render lại React). */
 .act-hud {
   position: absolute;
   inset: 0;
@@ -87,6 +88,7 @@
   gap: 14px;
   pointer-events: auto;
 }
+/* công tắc Tự động: thẻ giấy viền kim mảnh, hạt ngọc trượt có quán tính (transform, không đổi `left`) */
 .act-auto {
   display: flex;
   flex-direction: column;
@@ -94,13 +96,34 @@
   gap: 4px;
   padding: 6px 8px 5px;
   font: 700 11px/1.2 var(--u-font-body);
-  color: var(--u-tm-ink);
+  color: var(--u-tm-ink-dim);
   background: color-mix(in srgb, var(--u-tm-paper) 86%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
   cursor: pointer;
   clip-path: polygon(3% 0, 100% 4%, 97% 100%, 0 96%);
+  transition: color var(--u-dur) var(--u-ease);
 }
+.act-auto:has(.tm-switch:checked) {
+  color: var(--u-tm-ink);
+  background:
+    radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--u-tm-jade) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--u-tm-paper) 86%, transparent);
+}
+.act-auto .tm-switch::before {
+  left: 1px;
+  transition:
+    transform 0.32s cubic-bezier(0.3, 1.45, 0.45, 1),
+    background var(--u-dur) var(--u-ease),
+    box-shadow var(--u-dur) var(--u-ease);
+}
+.act-auto .tm-switch:checked::before { left: 1px; transform: translateX(34px); }
+.act-auto:active .tm-switch::before { transform: scale(0.9); }
+.act-auto:active .tm-switch:checked::before { transform: translateX(34px) scale(0.9); }
+
+/* ── thanh kỹ năng "Cổ Tịch Sống": đĩa ngọc trên giấy, vành mực (ảnh `badge_ink` của kit) + chỉ kim cổ ── */
 .act-skills { display: flex; align-items: flex-end; gap: 10px; }
 .act-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; }
+.act-cell-ult { position: relative; --ult: 60px; }
 .act-slot {
   position: relative;
   width: 52px;
@@ -110,15 +133,128 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: transform var(--u-dur-fast) var(--u-ease), opacity var(--u-dur) var(--u-ease);
 }
-.act-ult { width: 60px; height: 60px; }
-.act-slot .tm-ico { position: relative; transition: opacity 0.12s; }
-/* vòng hồi chiêu: phần mực tối quét theo `--cd` (0..1) do SkillBar ghi mỗi khung */
+.act-ult { width: var(--ult); height: var(--ult); }
+/* lòng đĩa: giấy ngả ngọc loang về góc dưới, chỉ kim cổ quanh mép lòng */
+.act-slot::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent 0 80%, color-mix(in srgb, var(--u-tm-gold) 85%, transparent) 81.5% 84.5%, transparent 86%),
+    radial-gradient(circle at 34% 28%, var(--u-tm-paper) 0 26%, color-mix(in srgb, var(--u-tm-jade) 42%, var(--u-tm-paper)) 60%, color-mix(in srgb, var(--u-tm-jade) 72%, var(--u-tm-paper)) 100%);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--u-tm-ink) 22%, transparent);
+  pointer-events: none;
+}
+.act-ult::before {
+  background:
+    radial-gradient(circle closest-side, transparent 0 80%, var(--u-tm-gold-deep) 81.5% 84.5%, transparent 86%),
+    radial-gradient(circle at 34% 28%, var(--u-tm-paper) 0 30%, color-mix(in srgb, var(--u-tm-gold) 26%, var(--u-tm-paper)) 70%, color-mix(in srgb, var(--u-tm-gold) 44%, var(--u-tm-paper)) 100%);
+}
+/* vành sáng kim: rê chuột sáng hẳn, ô sẵn sàng sáng nhẹ thường trực (không đổi bố cục, chỉ opacity/transform) */
+.act-slot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, transparent 74%, color-mix(in srgb, var(--u-tm-gold) 70%, transparent) 84%, color-mix(in srgb, var(--u-tm-gold) 30%, transparent) 92%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--u-dur) var(--u-ease), transform var(--u-dur) var(--u-ease);
+}
+.act-slot[data-state='ready']::after { opacity: 0.5; }
+/* chỉ thiết bị có chuột: màn chạm giữ :hover sau khi chạm nên vành sẽ sáng mãi */
+@media (hover: hover) {
+  .act-slot:hover:not(:disabled)::after { opacity: 1; transform: scale(1.04); }
+  .act-slot[data-state='mp']:hover::after { opacity: 0.35; }
+  .act-auto:hover .tm-switch::before { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent); }
+}
+/* tuyệt chiêu sẵn sàng: quầng kim thở chậm */
+.act-ult[data-state='ready']::after { animation: act-breathe var(--u-dur-breathe) ease-in-out infinite; }
+@keyframes act-breathe {
+  0%,
+  100% { opacity: 0.4; transform: scale(0.98); }
+  50% { opacity: 0.95; transform: scale(1.07); }
+}
+/* vòng ấn kim của tuyệt chiêu: vạch triện quanh đĩa (vàng cổ, không đỏ) */
+.act-cell-ult::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: calc(var(--ult) + 10px);
+  height: calc(var(--ult) + 10px);
+  margin-left: calc(var(--ult) / -2 - 5px);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 6deg, var(--u-tm-gold-deep) 0 6deg, transparent 6deg 30deg),
+    radial-gradient(circle closest-side, transparent 92%, color-mix(in srgb, var(--u-tm-gold) 85%, transparent) 93% 95%, transparent 96%);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 86%, var(--u-tm-ink) 87% 99%, transparent 100%);
+  mask: radial-gradient(circle closest-side, transparent 0 86%, var(--u-tm-ink) 87% 99%, transparent 100%);
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity var(--u-dur) var(--u-ease);
+}
+.act-cell-ult:has(.act-ult[data-state='ready'])::before { opacity: 1; }
+.act-cell-ult:has(.act-ult:disabled)::before { opacity: 0.25; }
+
+.act-slot .tm-ico,
+.act-slot .tm-iw { position: relative; transition: opacity var(--u-dur-fast), color var(--u-dur-fast); }
+/* hồi chiêu: mực loang quét theo `--cd` (0..1, SkillBar ghi mỗi khung): mép trước nhòe như mực thấm, mực đọng đậm ở rìa, mép ngoài xơ theo đĩa mực của kit */
 .act-cd {
   position: absolute;
-  inset: 4px;
-  border-radius: inherit;
-  background: conic-gradient(color-mix(in srgb, var(--u-tm-ink) 68%, transparent) calc(var(--cd, 0) * 360deg), transparent 0);
+  inset: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--u-tm-ink) 62%, transparent), color-mix(in srgb, var(--u-tm-ink) 80%, transparent) 62%, color-mix(in srgb, var(--u-tm-ink) 94%, transparent) 100%);
+  --cd-a: calc(var(--cd, 0) * 360deg);
+  -webkit-mask: conic-gradient(var(--u-tm-ink) 0 calc(var(--cd-a) - 22deg), color-mix(in srgb, var(--u-tm-ink) 45%, transparent) var(--cd-a), transparent calc(var(--cd-a) + 0.5deg));
+  mask: conic-gradient(var(--u-tm-ink) 0 calc(var(--cd-a) - 22deg), color-mix(in srgb, var(--u-tm-ink) 45%, transparent) var(--cd-a), transparent calc(var(--cd-a) + 0.5deg));
+  pointer-events: none;
+}
+.tm-kit .act-cd {
+  inset: 12%;
+  -webkit-mask:
+    conic-gradient(var(--u-tm-ink) 0 calc(var(--cd-a) - 22deg), color-mix(in srgb, var(--u-tm-ink) 45%, transparent) var(--cd-a), transparent calc(var(--cd-a) + 0.5deg)),
+    var(--tm-img-disc) center / 100% 100% no-repeat;
+  -webkit-mask-composite: source-in;
+  mask:
+    conic-gradient(var(--u-tm-ink) 0 calc(var(--cd-a) - 22deg), color-mix(in srgb, var(--u-tm-ink) 45%, transparent) var(--cd-a), transparent calc(var(--cd-a) + 0.5deg)),
+    var(--tm-img-disc) center / 100% 100% no-repeat;
+  mask-composite: intersect;
+}
+/* nhấn: mực bắn thành vòng loang + giọt (SkillBar chạy Web Animations khi bấm ô sẵn sàng) */
+.act-splash {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 14% 30%, color-mix(in srgb, var(--u-tm-ink) 70%, transparent) 0 3%, transparent 4%),
+    radial-gradient(circle at 86% 22%, color-mix(in srgb, var(--u-tm-ink) 70%, transparent) 0 2.5%, transparent 3.5%),
+    radial-gradient(circle at 80% 84%, color-mix(in srgb, var(--u-tm-ink) 60%, transparent) 0 3.5%, transparent 4.5%),
+    radial-gradient(circle at 22% 80%, color-mix(in srgb, var(--u-tm-ink) 55%, transparent) 0 2%, transparent 3%),
+    radial-gradient(circle closest-side, transparent 66%, color-mix(in srgb, var(--u-tm-ink) 50%, transparent) 74%, color-mix(in srgb, var(--u-tm-ink) 18%, transparent) 86%, transparent 96%);
+  opacity: 0;
+  pointer-events: none;
+}
+/* vừa hồi xong: đóa mực nở ra ngoài vành + vệt kim tuyến lướt một vòng viền */
+.act-bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, transparent 70%, color-mix(in srgb, var(--u-tm-ink) 40%, transparent) 84%, color-mix(in srgb, var(--u-tm-jade) 22%, transparent) 94%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.act-glint {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(transparent 0 290deg, color-mix(in srgb, var(--u-tm-gold) 70%, transparent) 330deg, color-mix(in srgb, var(--u-tm-gold) 30%, var(--u-tm-paper)) 352deg, transparent 360deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 74%, var(--u-tm-ink) 80% 92%, transparent 100%);
+  mask: radial-gradient(circle closest-side, transparent 0 74%, var(--u-tm-ink) 80% 92%, transparent 100%);
+  opacity: 0;
   pointer-events: none;
 }
 .act-cd-n {
@@ -128,25 +264,46 @@
   align-items: center;
   justify-content: center;
   font: 800 15px/1 var(--u-font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--u-tm-paper);
-  text-shadow: 0 0 3px var(--u-tm-ink), 0 0 2px var(--u-tm-ink);
+  text-shadow: 0 0 3px var(--u-tm-ink), 0 0 2px var(--u-tm-ink), 0 1px 0 var(--u-tm-ink);
   pointer-events: none;
 }
-.act-slot[data-state='cd'] .tm-ico { opacity: 0.2; }
-.act-slot[data-state='mp'] { filter: grayscale(1) opacity(0.6); }
-.act-slot[data-state='ready'] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--u-tm-gold) 80%, transparent)); }
-.act-slot:disabled { opacity: 0.4; cursor: default; }
+.act-slot[data-state='cd'] .tm-ico,
+.act-slot[data-state='cd'] .tm-iw { opacity: 0.3; color: var(--u-tm-wash); }
+/* thiếu linh lực / sai tư thế: lòng đĩa khô nét chổi (gạch xiên nhạt), biểu tượng mờ, không có vành kim */
+.act-slot[data-state='mp']::before {
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--u-tm-wash) 55%, transparent) 0 2px, transparent 2px 5px),
+    color-mix(in srgb, var(--u-tm-paper-lo) 92%, transparent);
+  box-shadow: none;
+}
+.act-slot[data-state='mp'] .tm-ico,
+.act-slot[data-state='mp'] .tm-iw { opacity: 0.4; color: var(--u-tm-ink-dim); }
+.act-slot:disabled { opacity: 0.4; cursor: default; filter: grayscale(0.8); }
 .act-slot:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 2px; }
-.act-slot:active:not(:disabled) { transform: scale(0.94); }
+/* bấm: ô lún ~2 px, lòng đĩa trũng bóng mực */
+.act-slot:active:not(:disabled) { transform: translateY(2px) scale(0.96); }
+.act-slot:active:not(:disabled)::before { box-shadow: inset 0 2px 6px color-mix(in srgb, var(--u-tm-ink) 45%, transparent); }
+/* nhãn phím: thẻ mực nhỏ, chỉ kim, số thẳng hàng */
 .act-key {
   position: absolute;
-  right: -4px;
-  bottom: -2px;
-  padding: 1px 4px;
-  font: 700 10px/1.2 var(--u-font-body);
+  right: -3px;
+  bottom: -1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font: 700 10px/1 var(--u-font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--u-tm-paper);
   background: var(--u-tm-ink);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--u-tm-gold) 80%, transparent), 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 45%, transparent);
 }
+.act-ult .act-key { color: var(--u-tm-ink); background: var(--u-tm-gold); box-shadow: 0 0 0 1px var(--u-tm-gold-deep), 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 45%, transparent); }
 .act-name {
   max-width: 64px;
   font: 600 10px/1.15 var(--u-font-body);
@@ -190,7 +347,8 @@
 .act-hud[data-touch='1'] .act-cell { width: auto; }
 .act-hud[data-touch='1'] .act-cell-ult { grid-column: 3; grid-row: 1 / span 2; }
 .act-hud[data-touch='1'] .act-slot { width: 54px; height: 54px; }
-.act-hud[data-touch='1'] .act-ult { width: 68px; height: 68px; }
+.act-hud[data-touch='1'] .act-cell-ult { --ult: 68px; }
+.act-hud[data-touch='1'] .act-ult { width: var(--ult); height: var(--ult); }
 .act-hud[data-touch='1'] .act-name { display: none; }
 
 @media (max-width: 700px) {
@@ -201,7 +359,16 @@
   /* cửa sổ hẹp không cảm ứng: đứng trên hàng nút Chọn Ải / Tự Đẩy Tầng của trang chủ */
   .act-hud[data-touch='0'] .act-bottom { bottom: calc(var(--idle-dock-h) + 96px); }
 }
+/* giảm chuyển động (hệ điều hành hoặc cờ của app): không thở, không trượt có quán tính, nhấn chỉ đổi bóng lòng đĩa */
 @media (prefers-reduced-motion: reduce) {
-  .act-slot .tm-ico { transition: none; }
+  .act-slot,
+  .act-slot::after,
+  .act-slot .tm-ico,
+  .act-slot .tm-iw,
+  .act-cell-ult::before,
+  .act-auto .tm-switch::before { transition: none; }
+  .act-ult[data-state='ready']::after { animation: none; opacity: 0.7; }
   .act-slot:active:not(:disabled) { transform: none; }
 }
+:root[data-reduce-motion='1'] .act-ult[data-state='ready']::after,
+:root[data-reduce-motion='true'] .act-ult[data-state='ready']::after { animation: none; opacity: 0.7; }
