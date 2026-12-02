@@ -10,8 +10,8 @@
     "texture": 2048
   },
   "license": {
-    "source": "Tripo web app (người dùng dựng từ concept Codex), rig + clip Tripo, bộ xương 78 xương; dựng GLB thô bằng tools/asset-pipeline/src/chr-v4.ts (nữ, rig_v02.glb, clip riêng)",
+    "source": "Tripo Studio MCP (multiview HD v3.1 24 000 mặt, 4 góc front/left/right/back từ concept Codex C của Kiếm tu nữ; left = lật ngang góc phải), rig Tripo biped 78 xương; bản `?chr=hi`, thay model nữ cũ 29/11; dựng bằng chr-tripo-model.ts (nguồn 3d/nhan-vat/chr_v4_nu/tripo/rig_hd.glb)",
     "owner": "dự án",
-    "date": "2026-11-29"
+    "date": "2026-12-02"
   }
 }

@@ -310,3 +310,22 @@ describe.skipIf(!haveLp)('Idle hiếm (kt_idle_rare)', () => {
     players.dispose();
   });
 });
+
+const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
+describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip Tripo nữ riêng thay pose IK cùng tên', () => {
+  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle/run dùng kt_idle/kt_run nữ', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
+    const t = templateOf(h, lib, 'flp');
+    expect(t.kt).toBe(true);
+    for (const m of t.mat) expect(m.flatShading).toBe(true);
+    const libDur = (n: string) => lib.animations.find((c) => c.name === n)!.duration;
+    for (const id of ['kt_win', 'kt_death', 'kt_idle_combat', 'kt_hit_l']) {
+      const c = t.clips.filter((x) => x.name === `pose_${id}`);
+      expect(c, id).toHaveLength(1);
+      expect(c[0]!.duration, id).toBeCloseTo(libDur(id), 3);
+    }
+    expect(t.clips.find((x) => x.name === 'enter_arena')!.duration).toBeCloseTo(libDur('kt_enter'), 3);
+    expect(t.clipMap.idle).toBe('kt_idle');
+    expect(t.clipMap.run).toBe('kt_run');
+  });
+});

@@ -379,9 +379,9 @@
       "id": "anim_tripo_v4_nu",
       "class": "anim",
       "source": "assets/build/raw/anim_tripo_v4_nu.glb",
-      "file": "anim_tripo_v4_nu.18c853d641.glb",
-      "bytes": 633368,
-      "rawBytes": 963584,
+      "file": "anim_tripo_v4_nu.0fea5bfd6e.glb",
+      "bytes": 773520,
+      "rawBytes": 1297020,
       "triangles": 0,
       "rawTriangles": 0,
       "lod0Cap": 0,
@@ -391,65 +391,6 @@
       "animations": [
         "idle",
         "idle_combat",
-        "walk",
-        "run",
-        "attack",
-        "attack_2",
-        "attack_3",
-        "cast",
-        "dodge",
-        "hit_light",
-        "hit_heavy",
-        "death",
-        "jump",
-        "meditate",
-        "fly_idle",
-        "draw",
-        "sheathe",
-        "emote_bow",
-        "victory",
-        "enter_arena",
-        "cast_aoe",
-        "cast_buff",
-        "ult_kiem",
-        "stunned_loop",
-        "knockdown",
-        "get_up",
-        "fist_1",
-        "fist_2",
-        "fist_3",
-        "ult_the"
-      ],
-      "ktx2": false,
-      "textures": [],
-      "lods": [
-        {
-          "level": 0,
-          "triangles": 0
-        }
-      ],
-      "dims": {
-        "raw": null,
-        "build": null
-      }
-    },
-    "anim_tripo_v4_nu_lp": {
-      "id": "anim_tripo_v4_nu_lp",
-      "class": "anim",
-      "source": "assets/build/raw/anim_tripo_v4_nu_lp.glb",
-      "file": "anim_tripo_v4_nu_lp.29ab9eb19e.glb",
-      "bytes": 698348,
-      "rawBytes": 1152976,
-      "triangles": 0,
-      "rawTriangles": 0,
-      "lod0Cap": 0,
-      "skinned": false,
-      "quantized": true,
-      "bones": 0,
-      "animations": [
-        "idle",
-        "idle_combat",
-        "walk",
         "run",
         "attack",
         "attack_2",
@@ -477,9 +418,81 @@
         "fist_2",
         "fist_3",
         "ult_the",
+        "kt_meditate",
         "kt_idle",
         "kt_run",
-        "kt_meditate"
+        "walk",
+        "kt_idle_combat",
+        "kt_enter",
+        "kt_win",
+        "kt_hit_l",
+        "kt_death"
+      ],
+      "ktx2": false,
+      "textures": [],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 0
+        }
+      ],
+      "dims": {
+        "raw": null,
+        "build": null
+      }
+    },
+    "anim_tripo_v4_nu_lp": {
+      "id": "anim_tripo_v4_nu_lp",
+      "class": "anim",
+      "source": "assets/build/raw/anim_tripo_v4_nu_lp.glb",
+      "file": "anim_tripo_v4_nu_lp.a579a130bb.glb",
+      "bytes": 789476,
+      "rawBytes": 1395444,
+      "triangles": 0,
+      "rawTriangles": 0,
+      "lod0Cap": 0,
+      "skinned": false,
+      "quantized": true,
+      "bones": 0,
+      "animations": [
+        "idle",
+        "idle_combat",
+        "run",
+        "attack",
+        "attack_2",
+        "attack_3",
+        "cast",
+        "dodge",
+        "hit_light",
+        "hit_heavy",
+        "death",
+        "jump",
+        "meditate",
+        "fly_idle",
+        "draw",
+        "sheathe",
+        "emote_bow",
+        "victory",
+        "enter_arena",
+        "cast_aoe",
+        "cast_buff",
+        "ult_kiem",
+        "stunned_loop",
+        "knockdown",
+        "get_up",
+        "fist_1",
+        "fist_2",
+        "fist_3",
+        "ult_the",
+        "kt_meditate",
+        "kt_idle",
+        "kt_run",
+        "walk",
+        "kt_idle_combat",
+        "kt_enter",
+        "kt_win",
+        "kt_hit_l",
+        "kt_death"
       ],
       "ktx2": false,
       "textures": [],
@@ -2474,11 +2487,11 @@
       "id": "chr_v4_nu",
       "class": "player_v4",
       "source": "assets/build/raw/chr_v4_nu.glb",
-      "file": "chr_v4_nu.ec5b7b89e8.glb",
-      "bytes": 2744276,
-      "rawBytes": 3686912,
-      "triangles": 24483,
-      "rawTriangles": 24483,
+      "file": "chr_v4_nu.8655cf0d98.glb",
+      "bytes": 3029768,
+      "rawBytes": 4048240,
+      "triangles": 22890,
+      "rawTriangles": 22890,
       "lod0Cap": 25000,
       "skinned": true,
       "quantized": false,
@@ -2487,7 +2500,7 @@
       "ktx2": true,
       "textures": [
         {
-          "name": "NormalGL_0bc93157-49f9-4422-a7e6-6b783b260da5",
+          "name": "NormalGL_01a236c1-c67e-7ba0-9e8d-0d448dea2c73",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -2496,7 +2509,7 @@
           ]
         },
         {
-          "name": "tripo_image_95b8aba0-278d-4da8-9630-065983894091_0",
+          "name": "Color_01a236c1-c67e-7ba0-9e8d-0d448dea2c73",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -2505,7 +2518,7 @@
           ]
         },
         {
-          "name": "tripo_image_95b8aba0-278d-4da8-9630-065983894091_1",
+          "name": "ORM_01a236c1-c67e-7ba0-9e8d-0d448dea2c73",
           "mimeType": "image/ktx2",
           "width": 2048,
           "height": 2048,
@@ -2517,30 +2530,30 @@
       "lods": [
         {
           "level": 0,
-          "triangles": 24483
+          "triangles": 22890
         },
         {
           "level": 1,
-          "triangles": 11991,
-          "target": 12000
+          "triangles": 11444,
+          "target": 11445
         },
         {
           "level": 2,
-          "triangles": 4799,
-          "target": 4800
+          "triangles": 4574,
+          "target": 4578
         }
       ],
       "dims": {
         "raw": {
-          "width": 0.6269,
-          "height": 0.9797,
-          "depth": 0.1523,
+          "width": 0.4655,
+          "height": 1,
+          "depth": 0.1828,
           "minY": 0
         },
         "build": {
-          "width": 0.6269,
-          "height": 0.9797,
-          "depth": 0.1523,
+          "width": 0.4655,
+          "height": 1,
+          "depth": 0.1828,
           "minY": 0
         }
       }

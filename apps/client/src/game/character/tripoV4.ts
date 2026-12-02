@@ -268,8 +268,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   const poses = extra.poses ?? null;
   const clipMap: ClipMap = { ...extra.clipMap };
   const clips: THREE.AnimationClip[] = [...base.values()];
-  // Animation Tu Tiên cho Kiếm tu nam (bản thường + low-poly) và nữ low-poly (clip kt_* retarget từ nam lp); nữ bản thường/Lâm Thồn giữ clip Tripo.
-  const kt = FLAGS.animx && (g === 'm' || g === 'lp' || g === 'flp') && !!poses && KT_POSES_READY();
+  // Animation Tu Tiên cho Kiếm tu nam và nữ (bản thường + low-poly; nữ có clip Tripo riêng thay một phần pose kt_*); Lâm Thồn giữ clip Tripo.
+  const kt = FLAGS.animx && (g === 'm' || g === 'lp' || g === 'f' || g === 'flp') && !!poses && KT_POSES_READY();
   if (poses) {
     clips.push(...libraryClips(poses));
     // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.
@@ -318,10 +318,19 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
       const pc = id.startsWith('kt_atk') ? null : poses.get(id);
       if (pc) clips.push(pc.full);
     }
+    // Clip Tripo riêng trùng tên pose kt_* (Kiếm tu nữ: `NU_EXTRA_CLIPS` của chr-v4.ts) thay pose IK, giữ tên `pose_<id>` để mọi chỗ gọi không đổi.
+    for (const [name, c] of base) {
+      if (!name.startsWith('kt_') || !poses.has(name)) continue;
+      const own = c.clone();
+      own.name = poseClipName(name);
+      // pose kt có thể đã vào `clips` hai lần (thư viện pose + KT_SKILL_POSES): bỏ hết bản cùng tên rồi thêm một clip Tripo
+      for (let i = clips.length - 1; i >= 0; i--) if (clips[i]!.name === own.name) clips.splice(i, 1);
+      clips.push(own);
+    }
     for (const [name, id] of Object.entries(KT_ALIASES)) {
       const pc = poses.get(id);
       if (!pc) continue;
-      const alias = pc.full.clone();
+      const alias = (base.get(id) ?? pc.full).clone();
       alias.name = name;
       const i = clips.findIndex((c) => c.name === name);
       if (i >= 0) clips[i] = alias;
