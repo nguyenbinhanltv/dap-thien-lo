@@ -51,13 +51,17 @@ export function checkActionClaim(run: ActionRunRef, c: ActionClaim, now: number)
   return null;
 }
 
+/** Trần số chu kỳ cày idle một trận chơi tay được tính (trận bầy quái thường dài 1,3–1,6 chu kỳ). */
+export const ACTION_MAX_CYCLES = 2;
+
 /**
- * Hệ số thưởng cày chơi tay: `times` = tỉ lệ giết (rơi đồ/Khoáng theo tỉ lệ này), `scaleMul` nhân thêm vào `rewardScale` của Tầng.
- * Trần theo thời gian thực: `times` ≤ `elapsedMs / cycleMs` (`cycleMs` = chu kỳ một trận cày idle cùng Ải/Tầng, gồm nghỉ giữa trận),
- * để chơi tay không cho nhiều hơn cày idle mỗi giờ ngoài `ACTION_BONUS`.
+ * Hệ số thưởng cày chơi tay: `times` = tỉ lệ giết × số chu kỳ cày idle đã trôi theo đồng hồ server (`elapsedMs / cycleMs`, trần
+ * `ACTION_MAX_CYCLES`; `cycleMs` = một trận cày idle cùng Ải/Tầng, gồm nghỉ giữa trận), `scaleMul` nhân thêm vào `rewardScale` của Tầng.
+ * Thưởng tăng đúng theo thời gian thật nên mỗi giờ không vượt cày idle ngoài `ACTION_BONUS`, kéo dài trận không lợi hơn; trận dài hơn
+ * một chu kỳ (bầy quái) được trả đủ thay vì bị chặn ở 1 (trước đây chơi tay chỉ được ~0,7 lần idle mỗi giờ).
  */
 export function actionFarmReward(kills: number, total: number, elapsedMs = Infinity, cycleMs = 0): { times: number; scaleMul: number } {
   const byKills = total > 0 ? Math.min(1, Math.max(0, kills / total)) : 0;
-  const byTime = cycleMs > 0 ? Math.max(0, elapsedMs / cycleMs) : 1;
-  return { times: Math.min(byKills, byTime), scaleMul: ACTION_BONUS };
+  const byTime = cycleMs > 0 ? Math.min(ACTION_MAX_CYCLES, Math.max(0, elapsedMs / cycleMs)) : 1;
+  return { times: byKills * byTime, scaleMul: ACTION_BONUS };
 }
