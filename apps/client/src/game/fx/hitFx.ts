@@ -29,11 +29,21 @@ export function hitKindOf(method: string | undefined): HitKind {
   return method ? 'stab' : 'cut';
 }
 
-/** Bảng màu thân hiệu ứng của quái theo hệ, KHÔNG đỏ/cam (hệ hỏa dùng bảng lửa ma tím; đỏ chỉ dành cho vạch báo). */
+/**
+ * Bảng màu vết cào/cắn của quái trúng người. Thủy Mặc: mực + kim tuyến (`muc_dich`), không theo hệ (bảng `mon_<hệ>` mang chớp đỏ accent, đỏ chỉ dành
+ * cho vạch báo). Style gốc: theo hệ của quái (hệ hỏa dùng bảng lửa ma tím).
+ */
 export function monHitPalette(elem: string | undefined): string {
+  if (FLAGS.thuymac) return 'muc_dich';
   if (elem === 'hoa') return 'mon_hoa_am';
   return elem && FX_PALETTE['mon_' + elem] ? 'mon_' + elem : 'hit_dich';
 }
+
+/**
+ * Thủy Mặc: hệ số cỡ vết cào/cắn của QUÁI THƯỜNG trúng người. Bản gốc (móng cỡ 1,25–1,34 thân) phủ kín nhân vật mỗi lần sói cắn; vết mực nhỏ lại để
+ * người chơi vẫn thấy nhân vật của mình (sân khấu chơi tay: bầy sói cắn liên tục). Boss/tinh anh giữ cỡ gốc: đòn nặng phải đọc ra nặng.
+ */
+export const MON_STRIKE_TM_SCALE = 0.6;
 
 /** Cỡ hiệu ứng trúng đòn so với cỡ gốc (vẽ cho thân người cao ~1,7 m): quái nhỏ co lại tới `HIT_SCALE_MIN`, boss to tới `HIT_SCALE_MAX`. */
 export const HIT_SCALE_MIN = 0.35;
@@ -109,7 +119,7 @@ export class HitFx {
     return tl;
   }
 
-  private play(tl: FxTimeline, v: HitPoint, from: { x: number; z: number } | null, palette: string, mine: boolean): void {
+  private play(tl: FxTimeline, v: HitPoint, from: { x: number; z: number } | null, palette: string, mine: boolean, k = 1): void {
     const tgt: FxTarget = { x: v.x, y: v.y, z: v.z, chest: v.chest };
     // Hướng đòn = người đánh → nạn nhân (sprite `align: aim` nằm dọc hướng này); không rõ người đánh thì theo hướng camera nhìn tới.
     const c = this.env.camera().position;
@@ -119,7 +129,7 @@ export class HitFx {
       actor: { x: from?.x ?? v.x - Math.sin(yaw), y: v.y, z: from?.z ?? v.z - Math.cos(yaw), yaw, model: {} },
       palette,
       tgt,
-      mul: Math.min(HIT_SCALE_MAX, Math.max(HIT_SCALE_MIN, v.scale ?? 1)),
+      mul: Math.min(HIT_SCALE_MAX, Math.max(HIT_SCALE_MIN, v.scale ?? 1)) * k,
       mine,
     });
     if (import.meta.env.DEV) {
@@ -171,7 +181,7 @@ export class HitFx {
     if (tl) this.play(tl, v, from, 'hit_guard', mine);
   }
 
-  /** QUÁI đánh trúng người: vệt cào (hoặc dấu cắn) tô theo hệ của quái. */
+  /** QUÁI đánh trúng người: vệt cào (hoặc dấu cắn) tô theo hệ của quái (Thủy Mặc: mực + kim tuyến). `big` = boss/tinh anh (giữ cỡ gốc ở Thủy Mặc). */
   monStrike(
     v: HitPoint,
     from: { x: number; z: number } | null,
@@ -179,9 +189,10 @@ export class HitFx {
     bite: boolean,
     mine: boolean,
     force = false,
+    big = false,
   ): void {
     const tl = this.ok(bite ? 'fx_hit_bite' : 'fx_hit_mon', v, HIT_GAP.mon, mine, force);
-    if (tl) this.play(tl, v, from, monHitPalette(elem), mine);
+    if (tl) this.play(tl, v, from, monHitPalette(elem), mine, FLAGS.thuymac && !big ? MON_STRIKE_TM_SCALE : 1);
   }
 
   /** Nạn nhân vừa NÉ trúng (server báo đòn bị khung bất tử bỏ qua): tàn ảnh mực mờ. */

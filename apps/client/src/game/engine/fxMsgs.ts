@@ -489,7 +489,7 @@ function hitPointOf(eng: Game, id: string): HitPoint | null {
 
 /**
  * Hình trúng đòn chung (HPL2, `HitFx`), chỉ là lớp hình theo `DmgMsg`: người đánh trúng → vết va tô theo hướng tu của người đánh (+ khe nứt khi chí mạng);
- * quái đánh trúng người → vệt cào/dấu cắn tô theo hệ của quái (không đỏ: đỏ dành cho vạch báo); sát thương 0 → tấm khiên nứt; nhận hồi máu → sen.
+ * quái đánh trúng người → vệt cào/dấu cắn tô theo hệ của quái (Thủy Mặc: mực + kim tuyến `muc_dich`, nhỏ lại trừ boss/tinh anh; không đỏ: đỏ dành cho vạch báo); sát thương 0 → tấm khiên nứt; nhận hồi máu → sen.
  * Sát thương lên quái không có cấp đòn `tr` (độc/bỏng mỗi giây, trận, pháp bảo: đã có hình riêng hoặc không phải một cú đánh) thì không vẽ vết va.
  */
 function hitVisual(eng: Game, m: DmgMsg, mine: boolean, byMe: boolean): void {
@@ -518,7 +518,7 @@ function hitVisual(eng: Game, m: DmgMsg, mine: boolean, byMe: boolean): void {
     if (vm && m.tr !== undefined && !(FLAGS.da && m.tr === 0)) hf.debris(v, sp, materialOf(vm.model.def), involves);
   } else if (sm && victimIsPlayer) {
     const def = MONSTER.get(sm.s.t);
-    hf.monStrike(v, sm, def?.elem, BITERS.has(def?.model ?? ''), involves);
+    hf.monStrike(v, sm, def?.elem, BITERS.has(def?.model ?? ''), involves, false, !!(def?.boss || def?.elite));
   }
 }
 

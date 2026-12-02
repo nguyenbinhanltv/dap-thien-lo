@@ -22,3 +22,11 @@
 - Ảnh WebGPU + WebGL2 (đấu trường Chơi tay Diễn Võ, giết bầy sói + 3 vết thử r 1,2/2,4/3,6 m, khung 1,5–10 s): 0 lỗi console, không khung đen, draw 35–46, CPU ~1,5–1,9 ms; `?style=goc` không đổi.
 **Gợi ý cho vòng sau:**
 - Lúc chém trúng/giết sói, quanh nhân vật đôi khi bung một mảng hình lá màu xanh lam đậm/xanh lá (ảnh khung giết của vòng này, WebGL2), lệch tông Thủy Mặc: soát nguồn (FX trúng đòn/quái hệ Mộc còn sót ngoài `mon_death_tm`) đưa về mực + kim tuyến.
+
+## [Vòng #4] - [VFX] - Vết cào/cắn của quái trúng nhân vật về mực + kim tuyến
+**Đã làm:**
+- Truy nguồn: "mảng hình lá xanh lam/xanh lá" quanh nhân vật không phải FX chiêu hay quái gục mà là vết cắn `fx_hit_bite` (và vệt cào `fx_hit_mon`) do `HitFx.monStrike` phát mỗi lần sói cắn trúng người, tô theo bảng `mon_<hệ>` (Sói Xám hệ Mộc → lục sẫm, Yêu Lang hệ Thủy → lam sẫm) còn giữ chớp ĐỎ accent; sprite móng cỡ 1,25–1,34 thân nên phủ kín nhân vật. Đỏ ở đây phạm luật (đòn đã trúng không phải vạch báo).
+- `apps/client/src/render/vfx/palette.ts` (bảng `muc_dich`), `apps/client/src/game/fx/hitFx.ts` (`monHitPalette`, `MON_STRIKE_TM_SCALE`), `apps/client/src/game/engine/fxMsgs.ts`: ở Thủy Mặc vết cắn/cào thành nét móng MỰC đặc trên quầng mực loãng nhá 70 ms, tia viền kim tuyến nhỏ cộng sáng; quái thường nhỏ lại ×0,6 để vẫn thấy nhân vật, boss/tinh anh giữ cỡ gốc (đòn nặng đọc ra nặng). Không đổi timeline/lưới/hạt, không thêm draw call; `?style=goc` giữ bảng theo hệ; Lâm Thồn không đổi (chỉ đổi FX của quái).
+- `apps/client/src/game/fx/hitFx.test.ts`: mọi hệ ra `muc_dich` + cỡ ×0,6, boss/tinh anh cỡ gốc, bảng không tông đỏ/cam, style gốc giữ `mon_<hệ>`. Ảnh WebGPU + WebGL2 (đấu trường Chơi tay Diễn Võ, bất tử + hồi chiêu tức thì, chụp đúng lúc `fx_hit_bite` phát): 0 lỗi console, không khung đen, draw 45–49, CPU ~1,5–2,1 ms. Sói tím đậm ở ảnh vòng #3 là Yêu Lang (`mon_yeu_lang`, màu/nhấn tím do thiết kế quái), không cùng gốc, để nguyên.
+**Gợi ý cho vòng sau:**
+- Lúc bị cắn, thân nhân vật đôi khi hiện thành một bóng phẳng màu be (như lớp hiện bóng khi bị che hoặc chớp trúng đòn) lấn hẳn hình nhân vật; cùng lúc Yêu Lang có viền tím bão hòa lệch tông giấy: soát nguồn bóng be và cân nhắc dịu viền tím ở Thủy Mặc.
