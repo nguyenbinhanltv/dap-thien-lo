@@ -1,0 +1,152 @@
+/* Thu Hoạch offline (Harvest.tsx, concept ns04): cuộn giấy trục gỗ mở từ giữa, nơ kim tuyến, hàng ô thưởng, vảy kim rơi. Chỉ token --u-tm-*;
+   không border-radius; không đỏ. Nhịp: 0–0,5 s cuộn mở · 0,55 s ô thưởng nhô lần lượt · vảy kim rơi suốt. */
+.hv-modal {
+  overflow: hidden;
+}
+.hv {
+  --hv-w: min(92vw, 560px);
+  position: relative;
+  width: var(--hv-w);
+  max-height: calc(100% - 24px);
+  display: flex;
+}
+.hv-paper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  margin: 0 14px;
+  padding: 30px 26px 18px;
+  background: var(--u-tm-paper);
+  background-image:
+    radial-gradient(ellipse at 8% 10%, var(--u-tm-bleed-a), transparent 42%),
+    radial-gradient(ellipse at 94% 92%, var(--u-tm-bleed-b), transparent 45%),
+    linear-gradient(180deg, transparent 0 calc(100% - 6px), color-mix(in srgb, var(--u-tm-gold) 55%, transparent) calc(100% - 6px) calc(100% - 4px), transparent calc(100% - 4px));
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line), inset 0 6px 0 -4px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
+  clip-path: inset(0 50% 0 50%);
+  animation: hv-unroll 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.05s forwards;
+}
+/* trục gỗ hai bên: đứng giữa rồi trượt ra hai mép theo giấy */
+.hv-roll {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 18px;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--u-tm-ink), var(--u-tm-ink-dim) 45%, var(--u-tm-ink));
+  box-shadow: inset 0 10px 0 -4px var(--u-tm-gold), inset 0 -10px 0 -4px var(--u-tm-gold);
+}
+.hv-roll-l { left: 0; transform: translateX(calc(var(--hv-w) / 2 - 18px)); animation: hv-roll 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.05s forwards; }
+.hv-roll-r { right: 0; transform: translateX(calc(var(--hv-w) / -2 + 18px)); animation: hv-roll 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.05s forwards; }
+/* nơ kim tuyến trên đầu cuộn */
+.hv-bow {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 120px;
+  height: 22px;
+  translate: -50% 0;
+  background:
+    linear-gradient(var(--u-tm-gold-deep), var(--u-tm-gold-deep)) 50% 50% / 14px 14px no-repeat,
+    var(--u-tm-gold);
+  clip-path: polygon(0 0, 44% 40%, 44% 30%, 56% 30%, 56% 40%, 100% 0, 92% 50%, 100% 100%, 56% 70%, 60% 100%, 50% 80%, 40% 100%, 44% 70%, 0 100%, 8% 50%);
+}
+.hv-paper h3 {
+  margin: 0;
+  text-align: center;
+  font: 700 30px/1.1 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+}
+.hv-sub {
+  margin: 4px 0 12px;
+  text-align: center;
+  font: 500 13px/1.35 var(--u-font-body);
+  color: var(--u-tm-ink-dim);
+}
+.hv-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.hv-tiles > li {
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  background: color-mix(in srgb, var(--u-tm-paper-lo) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--u-tm-paper-line);
+  opacity: 0;
+  animation: hv-tile 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.hv-ico {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--u-tm-ink);
+  background: var(--u-tm-paper);
+  box-shadow: inset 0 0 0 2px var(--u-tm-gold), inset 0 0 0 3px var(--u-tm-paper), inset 0 0 0 4px var(--u-tm-ink);
+  clip-path: polygon(8% 0, 92% 2%, 100% 10%, 98% 92%, 90% 100%, 6% 98%, 0 88%, 2% 8%);
+}
+.hv-tiles b {
+  font: 700 24px/1.1 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+  font-feature-settings: var(--u-num);
+}
+.hv-tiles small {
+  font: 600 11px/1.2 var(--u-font-body);
+  color: var(--u-tm-gold-deep);
+  text-align: center;
+}
+.hv-shards {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 18px;
+  border-top: 1px solid var(--u-tm-paper-line);
+  font: 500 12px/1.35 var(--u-font-body);
+  color: var(--u-tm-ink-dim);
+}
+.hv-shards > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; text-align: left; }
+.hv-shards span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hv-shards b { color: var(--u-tm-ink); font-feature-settings: var(--u-num); }
+.hv-act { display: flex; justify-content: center; margin-top: 14px; }
+.hv-flakes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hv-flakes > i {
+  position: absolute;
+  top: -2%;
+  background: var(--u-tm-gold);
+  clip-path: polygon(0 30%, 40% 0, 100% 20%, 80% 100%, 20% 85%);
+  opacity: 0;
+  animation: hv-flake 3.4s ease-in infinite;
+}
+
+@keyframes hv-unroll { to { clip-path: inset(0 0 0 0); } }
+@keyframes hv-roll { to { transform: translateX(0); } }
+@keyframes hv-tile {
+  from { opacity: 0; transform: translateY(10px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hv-flake {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), 96vh) rotate(480deg); }
+}
+@media (max-width: 700px) {
+  .hv-paper { padding: 28px 14px 14px; margin: 0 10px; }
+  .hv-tiles > li { width: 92px; }
+  .hv-shards { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hv-paper, .hv-roll, .hv-tiles > li { animation: none; clip-path: none; transform: none; opacity: 1; }
+  .hv-flakes { display: none; }
+}
