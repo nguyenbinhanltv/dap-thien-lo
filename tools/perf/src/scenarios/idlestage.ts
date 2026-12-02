@@ -1,5 +1,6 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
 //   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
+//   Chế độ chơi tay: --query "idle=mock&play=action[&touch=1]" [--every 4] (tự lái, ảnh định kỳ + perf-action.json)
 //   Cổng hiệu năng (Q4): --perf 1 [--baseline tools/perf/baselines/idle/stage-webgpu-720p.json] [--make-baseline <file> --note "main <sha>"]
 // Chụp theo mốc: đầu mỗi đợt, khi camera cận cảnh (Ải Chủ/chiêu cuối), và định kỳ. Luôn tắt tiếng. Số ms đo bằng `roomperf` (cần perf.lock).
 import { env, opt, num } from '../lib/env';
@@ -38,6 +39,59 @@ export default {
     const floor = opt('--floor', 'thuymac');
     if (!(await pg.evaluate((f) => window.__game!.labFloor(f), floor))) throw new Error(`không đặt được nền ${floor}`);
     await gm(pg, 'god on', 1500);
+    if (/(?:^|&)play=action(?:&|$)/.test(opt('--query', ''))) {
+      // Chế độ chơi tay (`?play=action`, PR6): tự lái `__action.autopilot(true)`, chụp định kỳ, ghi draw call/tam giác/CPU `Game.frame()` (số ms thô, không giữ perf.lock)
+      await pg.waitForFunction(() => !!(window as unknown as { __action?: unknown }).__action, undefined, { timeout: 60_000 }).catch(async (e) => {
+        const d = await pg.evaluate(() => {
+          const g = window.__game as unknown as { idle: { mode?: string } | null; idleLoading: boolean; shownLevel: string };
+          return { url: location.search, idle: g.idle?.mode ?? null, loading: g.idleLoading, level: g.shownLevel };
+        });
+        console.log('[action] chưa có __action:', JSON.stringify(d), r.errors.slice(0, 10));
+        throw e;
+      });
+      await pg.evaluate(() => {
+        (window as unknown as { __action: { autopilot(on: boolean): void } }).__action.autopilot(true);
+        const g = window.__game as unknown as Record<string, any>;
+        const P = { f: [] as number[][] };
+        (window as unknown as { __ap: typeof P }).__ap = P;
+        const frame = g.frame;
+        g.frame = function (this: unknown) {
+          const t0 = performance.now();
+          frame.call(g);
+          P.f.push([performance.now() - t0, g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls, g.renderer.info.render.triangles]);
+        };
+      });
+      const ast = () => pg.evaluate(() => {
+        const s = (window as unknown as { __action: { state(): Record<string, unknown> } }).__action.state();
+        return { wave: s.wave, kills: s.kills, total: s.total, alive: s.alive, ended: s.ended, winner: s.winner, hp: Math.round((s.me as { hp: number }).hp) };
+      });
+      let n = 0;
+      const t0 = Date.now();
+      while (Date.now() - t0 < secs * 1000) {
+        await pg.waitForTimeout(num('--every', 4) * 1000);
+        await snap(pg, r.out, `action-${String(++n).padStart(2, '0')}.png`);
+        console.log('[action]', n, JSON.stringify(await ast()));
+      }
+      const f = await pg.evaluate(() => (window as unknown as { __ap: { f: number[][] } }).__ap.f);
+      const cpu = f.map((x) => x[0]!).sort((a, b) => a - b);
+      const draws = f.map((x) => x[1]!).sort((a, b) => a - b);
+      const i = await info(pg);
+      const row = {
+        renderer: String(i.backend).toLowerCase(),
+        viewport: `${w}x${h}`,
+        frames: cpu.length,
+        cpuAvgMs: +(cpu.reduce((a, b) => a + b, 0) / Math.max(1, cpu.length)).toFixed(2),
+        cpuP95Ms: +(cpu[Math.floor(cpu.length * 0.95)] ?? 0).toFixed(2),
+        drawP95: draws[Math.floor(draws.length * 0.95)] ?? 0,
+        drawMax: draws[draws.length - 1] ?? 0,
+        trisMax: Math.max(0, ...f.map((x) => x[2]!)),
+        textures: i.textures,
+        state: await ast(),
+      };
+      writeJson(r.out, 'perf-action.json', row);
+      console.log('[idlestage action]', JSON.stringify(row));
+      return;
+    }
     await pg.waitForFunction(() => !!(window as unknown as { __idle?: unknown }).__idle, undefined, { timeout: 60_000 });
     if (opt('--alias', '0') === '1') {
       // Kiểm điểm gọi VFX mới khi timeline của -350 chưa có: gán tạm tên mới → timeline cũ để thấy lúc bật/tắt (không đổi dữ liệu thật)

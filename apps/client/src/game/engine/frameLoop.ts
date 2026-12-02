@@ -266,6 +266,7 @@ const IDLE_LEVEL = 'dien_vo_v2';
 const idleLog = logger('idle');
 function startIdleStage(eng: Game): void {
   eng.idleLoading = true;
+  if (FLAGS.play === 'action') return startActionStage(eng);
   void (async () => {
     try {
       const [{ mockRun, mockPvp, mockLab }, { IdleStage }, feed, { idleApi }] = await Promise.all([import('../idle/mock'), import('../idle/stage'), import('../idle/feed'), import('../../ui/idle/api')]);
@@ -319,6 +320,39 @@ function startIdleStage(eng: Game): void {
       }
     } catch (e) {
       idleLog.warn('sân khấu idle không khởi động được:', e);
+    }
+  })();
+}
+
+/**
+ * Chế độ chơi tay (`?play=action`, docs/handbook/action-mode.md): sân khấu `ActionStage` thay `IdleStage`. Kế hoạch trận dựng ở client
+ * (`?idle=mock`: build tham chiếu; server thật: build của nhân vật theo hub idle) tới khi PR8 nối `action.start/finish` với server.
+ * Tham số thử: `&path=kiem_tu|tuyet_thuc&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`.
+ */
+function startActionStage(eng: Game): void {
+  void (async () => {
+    try {
+      const [{ ActionStage, localPlan }, { idleApi }] = await Promise.all([import('../action/actionStage'), import('../../ui/idle/api')]);
+      const p = new URLSearchParams(location.search);
+      const view = FLAGS.idleMock ? null : idleApi().view();
+      const boss = p.get('boss') === '1';
+      const path = p.get('path') ?? view?.path ?? 'kiem_tu';
+      const level = Number(p.get('level')) || view?.level || (boss ? 12 : 8);
+      const stage = p.get('stage') ?? view?.farm?.stage ?? 'ai_nk_1';
+      const tier = Number(p.get('tier')) || (boss ? 10 : (view?.farm?.tier ?? 1));
+      let build: import('@dtl/shared').IdleBuild | undefined;
+      if (view && !p.get('path') && !p.get('level')) build = (await import('../../ui/idle/model')).buildOfState(view);
+      let seed = Number(p.get('seed') ?? 1) || 1;
+      const opts = { path, level, stage, tier, boss, seed, ...(build ? { build } : {}) };
+      const plan = await localPlan(opts);
+      if (eng.disposed) return;
+      const stg = new ActionStage(eng, plan, { path });
+      if (!FLAGS.idleMock) stg.pres.myLevel = () => idleApi().view()?.level;
+      // trận kế: cùng Ải/Tầng, đổi seed (PR8 thay bằng vòng action.start/finish với server)
+      stg.next = async () => localPlan({ ...opts, seed: ++seed });
+      eng.idle = stg;
+    } catch (e) {
+      idleLog.warn('sân khấu chơi tay không khởi động được:', e);
     }
   })();
 }

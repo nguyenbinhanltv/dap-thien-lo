@@ -42,6 +42,7 @@ Tái cấu trúc không đổi hình: `apps/client/src/game/idle/stage.ts` chia 
 - **Mỗi khung** (đúng thứ tự trong `IdleStage.update`): `consume(src.advance(dt))` → `tick(dt)` → `buildView(dt)` → camera của chủ → `updateBars()`; sau khi engine tính `renderPos`: `syncLocal()`. Engine đọc `view` cho `ents.update`.
 - **Đổi trận:** `reset(src, match)`; bỏ qua/gỡ: `dropHeld()`, `dispose()`. `speed` = hệ số thời gian của nguồn (phát lại x1/x2/x4; trận sống 1). `busy` = còn cue hoãn/xác đang giữ (chủ đợi rồi mới chuyển trận).
 - Phần riêng của phát lại ở lại `IdleStage`: `ReplayPlayer.setStay` (hướng pháp đứng yên), `skipToEnd`, ép người chơi gục luôn hiện (Luận Đạo đổi bên), khung `Subject` cho `Director`.
+- **Chủ thứ hai (PR6):** `ActionStage` (`apps/client/src/game/action/actionStage.ts`) dùng presenter với nguồn trận sống `LiveSource` và camera `FollowCam`. `eng.idle` có kiểu `StageDriver` (`apps/client/src/game/idle/stageDriver.ts`), `mode` là `'replay'` hoặc `'action'`. Mỗi lúc chỉ một presenter sống, vì `dispose` đụng `LEGACY_FX_SKIP` toàn cục. Chi tiết ở `docs/handbook/action-mode.md`.
 
 ## Móc cho API clip v4 (-337)
 `StagePresenter.clips: StageClipApi | null` (`apps/client/src/game/idle/stagePresenter.ts`; `IdleStage.clips` chuyển tiếp): `onCue(cue, ctx)` trả true thì sân khấu bỏ ánh xạ clip cũ cho cue đó (với `hit` vẫn gửi `DmgMsg` cho số/hit-stop). Tạm thời null = dùng clip cũ qua FxMsg.
