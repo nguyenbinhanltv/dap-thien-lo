@@ -20,7 +20,12 @@ const READY_BLOOM: Keyframe[] = [
   { opacity: 0, transform: 'scale(1.3)' },
 ];
 
-const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Giảm chuyển động: theo hệ điều hành hoặc cờ của app (`data-reduce-motion` trên <html>, ui/u2/shell/motion.ts). */
+const calm = (): boolean => {
+  const f = typeof document !== 'undefined' ? document.documentElement.dataset.reduceMotion : undefined;
+  if (f === '1' || f === 'true') return true;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
 /** Web Animations nếu trình duyệt có (jsdom không có): một lần, không giữ trạng thái. */
 function play(el: Element | null | undefined, kf: Keyframe[], ms: number, easing = 'ease-out'): void {
   if (el && typeof el.animate === 'function') el.animate(kf, { duration: ms, easing });

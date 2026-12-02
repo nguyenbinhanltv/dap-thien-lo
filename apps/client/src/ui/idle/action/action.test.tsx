@@ -55,6 +55,20 @@ describe('actionStore', () => {
     expect(s.takeCast()).toBe(-1);
   });
 
+  it('onPress báo mỗi lần bấm ô hợp lệ (để UI lún/bắn mực), bỏ ô ngoài 0..4, gỡ được', () => {
+    const s = createActionStore();
+    const got: number[] = [];
+    const off = s.onPress((i) => got.push(i));
+    s.pressSlot(0);
+    s.pressSlot(4);
+    s.pressSlot(5);
+    s.pressSlot(1.5);
+    off();
+    s.pressSlot(2);
+    expect(got).toEqual([0, 4]);
+    expect(s.takeCast()).toBe(2);
+  });
+
   it('publish chỉ báo khi HUD thật sự đổi (máu làm tròn 0,5%)', () => {
     const s = createActionStore();
     let n = 0;
@@ -106,5 +120,7 @@ describe('HUD chơi tay', () => {
     expect((desk.match(/class="act-key"/g) ?? []).length).toBe(5);
     const touch = renderToStaticMarkup(<SkillBar slots={SLOTS} keys={false} />);
     expect(touch).not.toContain('act-key');
+    // lớp trang trí phản hồi (mực bắn, đóa mực, kim tuyến) có sẵn trong mỗi ô, ẩn với trình đọc màn hình
+    for (const c of ['act-splash', 'act-bloom', 'act-glint']) expect((desk.match(new RegExp(`class="${c}" aria-hidden="true"`, 'g')) ?? []).length).toBe(5);
   });
 });
