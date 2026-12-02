@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { TICKS_PER_SEC, type PvpBattleMsg, type PvpErr, type PvpOpponent } from '@dtl/shared';
 import { Button } from '../../u2/win';
-import { I, Row, Sec, fmt, term } from '../common';
+import { BrushButton, InkRing } from '../../u2/tm';
+import './arena.css';
+import { I, Sec, fmt, term } from '../common';
 import { type ArenaApi, useArenaView } from './arenaApi';
 import { daysLeft, minutesLeft, rewardParts, roundHp, roundTicks } from './model';
 
@@ -99,7 +101,13 @@ export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose
   );
 }
 
-/** Màn Luận Đạo Đài: Đạo Vị, lượt, phòng thủ, 5 đối thủ gợi ý (Phân Ảnh gắn nhãn), bảng xếp hạng mùa, thưởng mùa. */
+/** Chữ đầu tên làm "ấn" chân dung tròn (chưa có tranh người chơi); Phân Ảnh dùng chữ đầu của thuật ngữ. */
+const seal = (name: string): string => Array.from(name.trim())[0]?.toUpperCase() ?? '?';
+
+/**
+ * Màn Luận Đạo Đài (concept ns03 "Thủy Mặc sống"): thẻ Đạo Vị số thư pháp lớn trong vòng mực kim, phòng thủ, 5 đối thủ gợi ý (ấn chữ đầu tên,
+ * Phân Ảnh gắn nhãn), "bảng vàng" xếp hạng mùa (khung gỗ mực viền kim, ba hạng đầu số trên vệt kim + vệt kim dưới dòng), thưởng mùa.
+ */
 export function ArenaScreen({ api }: { api: ArenaApi }) {
   const v = useArenaView(api);
   const [err, setErr] = useState<PvpErr | null>(null);
@@ -153,81 +161,100 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
   const lockMin = v.defense ? minutesLeft(v.defense.lockedUntil, clock) : 0;
   const refreshMin = minutesLeft(v.canRefreshAt, clock);
   return (
-    <div className="idle-screen" data-testid="idle-arena">
+    <div className="idle-screen ld" data-testid="idle-arena">
       {v.claim && (
-        <Sec title={I('arena.claim', { n: v.claim.season + 1, tier: tierName(v.claim.tier), rank: v.claim.rank })}>
-          <p className="idle-dim">{rewardParts(v.claim.reward).map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ')}</p>
-          <Button disabled={busy} onClick={() => void run(api.claim())} data-testid="arena-claim">
+        <section className="ld-claim">
+          <b>{I('arena.claim', { n: v.claim.season + 1, tier: tierName(v.claim.tier), rank: v.claim.rank })}</b>
+          <small className="idle-dim">{rewardParts(v.claim.reward).map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ')}</small>
+          <BrushButton variant="gold" icon="seal" disabled={busy} onClick={() => void run(api.claim())} data-testid="arena-claim">
             {I('arena.claim.btn')}
-          </Button>
-        </Sec>
+          </BrushButton>
+        </section>
       )}
-      <Sec title={term('arena')} aside={<small>{I('arena.season', { n: v.season + 1, d: daysLeft(v.seasonEndsAt, clock) })}</small>}>
-        <Row label={term('arenaRank')}>
-          <span data-testid="arena-rating">
-            {v.rating} · {tierName(v.tier)}
+      <section className="ld-head">
+        <InkRing size={84} tone="gold">
+          <span className="ld-rating" data-testid="arena-rating">
+            {v.rating}
+            <small>{tierName(v.tier)}</small>
           </span>
-        </Row>
-        <Row label={I('arena.record', { w: v.wins, l: v.losses })}>
-          <span data-testid="arena-attempts">{I('arena.attempts', { n: v.attemptsLeft, max: 5 })}</span>
-        </Row>
-      </Sec>
-      <Sec title={I('arena.defense')}>
-        {v.defense ? <p className="idle-dim">{I('arena.defense.lc', { lc: fmt(v.defense.lc) })}</p> : <p className="idle-note">{I('arena.defense.none')}</p>}
-        <p className="idle-dim">{I('arena.defense.note')}</p>
-        <Button size="s" disabled={busy || lockMin > 0} onClick={() => void run(api.setDefense())} data-testid="arena-defense">
+        </InkRing>
+        <div className="ld-head-b">
+          <b className="ld-swash">{term('arena')}</b>
+          <small className="idle-dim">
+            {term('arenaRank')} · {I('arena.season', { n: v.season + 1, d: daysLeft(v.seasonEndsAt, clock) })}
+          </small>
+          <span className="ld-rec">
+            <span>{I('arena.record', { w: v.wins, l: v.losses })}</span>
+            <b data-testid="arena-attempts">{I('arena.attempts', { n: v.attemptsLeft, max: 5 })}</b>
+          </span>
+        </div>
+      </section>
+      <section className="ld-def">
+        <span>
+          <b>{I('arena.defense')}</b>
+          <small className="idle-dim">{v.defense ? I('arena.defense.lc', { lc: fmt(v.defense.lc) }) : I('arena.defense.none')}</small>
+          <small className="idle-dim">{I('arena.defense.note')}</small>
+        </span>
+        <BrushButton size="s" disabled={busy || lockMin > 0} onClick={() => void run(api.setDefense())} data-testid="arena-defense">
           {lockMin > 0 ? I('arena.defense.locked', { m: lockMin }) : I('arena.defense.update')}
-        </Button>
-      </Sec>
-      <Sec
-        title={I('arena.opponents')}
-        aside={
-          <Button size="s" disabled={busy || refreshMin > 0} onClick={() => void run(api.list(true))} data-testid="arena-refresh">
+        </BrushButton>
+      </section>
+      <section className="ld-opps">
+        <h4 className="ld-h">
+          <span>{I('arena.opponents')}</span>
+          <BrushButton size="s" variant="text" disabled={busy || refreshMin > 0} onClick={() => void run(api.list(true))} data-testid="arena-refresh">
             {refreshMin > 0 ? I('arena.refresh.in', { m: refreshMin }) : I('arena.refresh')}
-          </Button>
-        }
-      >
-        <ul className="idle-list" data-testid="arena-opponents">
+          </BrushButton>
+        </h4>
+        <ul className="ld-list" data-testid="arena-opponents">
           {v.opponents.map((o) => (
-            <li key={o.id} className="idle-row" data-ghost={o.ghost ? '1' : undefined} data-testid={'arena-opp-' + o.id}>
-              <span>
+            <li key={o.id} className="ld-opp" data-ghost={o.ghost ? '1' : undefined} data-testid={'arena-opp-' + o.id}>
+              <i className="ld-seal" aria-hidden="true">
+                {seal(oppName(o))}
+              </i>
+              <span className="ld-opp-b">
                 <b>{oppName(o)}</b>
-                <small>
-                  {' '}
+                <small className="idle-dim">
                   {I('arena.foe', { level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
                   {o.ghost ? ' · ' + I('arena.ghost.note') : ''}
                 </small>
               </span>
-              <Button size="s" disabled={busy || v.attemptsLeft <= 0} onClick={() => void attack(o)}>
+              <BrushButton size="s" variant="gold" icon="sword" disabled={busy || v.attemptsLeft <= 0} onClick={() => void attack(o)}>
                 {I('arena.challenge')}
-              </Button>
+              </BrushButton>
             </li>
           ))}
         </ul>
-      </Sec>
+      </section>
       {err && (
         <p className="idle-note" role="alert" data-testid="arena-err">
           {errText(err)}
         </p>
       )}
-      <Sec title={I('arena.board')}>
+      <section className="ld-board">
+        <h4 className="ld-board-h">{I('arena.board')}</h4>
         {board.length === 0 ? (
           <p className="idle-dim">{I('arena.board.empty')}</p>
         ) : (
-          <ol className="idle-list" data-testid="arena-board">
+          <ol className="ld-rank" data-testid="arena-board">
             {board.map((b) => (
-              <li key={b.rank} className="idle-row" data-mine={b.mine ? '1' : undefined}>
-                <span>
-                  {b.rank}. {b.name}
+              <li key={b.rank} data-top={b.rank <= 3 ? '1' : undefined} data-mine={b.mine ? '1' : undefined}>
+                <i className="ld-no">{b.rank}</i>
+                <i className="ld-seal" aria-hidden="true">
+                  {seal(b.name)}
+                </i>
+                <span className="ld-rank-b">
+                  <b>{b.name}</b>
+                  <small className="idle-dim">
+                    {tierName(b.tier)} · {I('arena.record', { w: b.wins, l: b.losses })}
+                  </small>
                 </span>
-                <b>
-                  {b.rating} · {tierName(b.tier)} · {I('arena.record', { w: b.wins, l: b.losses })}
-                </b>
+                <b className="ld-pts">{b.rating}</b>
               </li>
             ))}
           </ol>
         )}
-      </Sec>
+      </section>
       {battle && <ArenaBattle battle={battle} onClose={() => setBattle(null)} />}
     </div>
   );
