@@ -1161,7 +1161,7 @@ Bổ sung (PROP-1 Thiên Công Khai Vật): `green_metal_rust` ([Poly Haven](htt
 
 Bổ sung (TN-7, mỹ thuật Thiên Lộ Giới vòng 3): bộ `terrain-ck` (8 lớp đất/vách) và ba texture `masonry`/`leaf`/`water` ở `apps/client/public/terrain-ck/` do **Codex sinh cho dự án** (công cụ tạo ảnh tích hợp, không Tripo, không ảnh tham khảo của bên khác), chủ sở hữu dự án, 2026-11-22. Ảnh nguồn và lời nhắc ở `../dtl-asset-source/texture/ck/` (ngoài repo, KHÔNG commit); đóng gói bằng `pnpm --filter @dtl/asset-pipeline exec tsx src/terrain-textures.ts --set ck` (làm liền mạch bằng trộn lệch, pháp tuyến dựng từ độ sáng, thẻ lá khử nền magenta).
 
-Bổ sung (thử vật cảnh Polyfork, 02/12, chỉ bật bằng `?pf=1`): model low-poly miễn phí của [Polyfork](https://polyfork.dev) (bộ Three Kingdoms Settlements và đỉnh đồng ba chân), giấy phép CC BY 4.0, đã bỏ clip đung đưa và gộp một lưới (`tools/blender/ext_polyfork.py`). Ghi công:
+Bổ sung (vật cảnh Polyfork sân khấu idle, 02/12, mặc định bật, `?pf=0` tắt): model low-poly miễn phí của [Polyfork](https://polyfork.dev) (bộ Three Kingdoms Settlements và đỉnh đồng ba chân), giấy phép CC BY 4.0, đã bỏ clip đung đưa và gộp một lưới (`tools/blender/ext_polyfork.py`). Ghi công:
 
 | Asset | Nguồn | Giấy phép |
 | --- | --- | --- |

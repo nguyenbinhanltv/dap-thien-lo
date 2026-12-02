@@ -69,7 +69,7 @@ interface Flags {
   animx: boolean;
   /** `?brk=0` tắt vật thể vỡ (vò, bia, cọc). */
   breakables: boolean;
-  /** `?pf=1` thử vật cảnh Polyfork (low-poly CC BY: núi karst, tùng, trúc, cầu đá, thạch thú, đỉnh đồng) quanh mép sân khấu idle; mặc định tắt. */
+  /** Vật cảnh Polyfork (low-poly CC BY, nhuộm mực) quanh sân khấu idle: MẶC ĐỊNH BẬT từ 02/12; `?pf=0` tắt (so A/B, đo). */
   pf: boolean;
   /** `?isoyaw=<độ>` ghi đè hướng nhìn cố định của camera chéo (chỉ để chọn hướng đẹp nhất cho từng bản đồ). */
   isoYaw: number | null;
@@ -138,7 +138,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   },
   vfxwarm: { scope: 'diag', doc: '=0: tắt biên dịch trước VFX' },
   aura: { scope: 'diag', doc: '=0: tắt hào quang cảnh giới trên nhân vật' },
-  pf: { scope: 'diag', doc: '=1: thử vật cảnh Polyfork (CC BY) quanh mép sân khấu idle (game/world/stagePolyfork.ts); mặc định tắt' },
+  pf: { scope: 'diag', doc: '=0: tắt vật cảnh Polyfork (CC BY) quanh sân khấu idle (game/world/stagePolyfork.ts); mặc định bật' },
   fxsoft: { scope: 'diag', doc: 'hệ số làm mềm chạm sàn của VFX (0 tắt; mặc định 1 khi bản AAA bật)' },
   cam: { scope: 'diag', doc: '=overview|director: ghi đè "Góc camera" của sân khấu idle (Toàn cảnh cố định / Đạo diễn follow); không đặt thì theo Cài đặt' },
   fxq: { scope: 'diag', doc: 'low|medium|high: ép chất lượng hiệu ứng; =0: tắt bản VFX AAA (mặc định BẬT từ 01/12), về timeline chính (shader-first); docs/handbook/vfx-forge.md' },
@@ -239,7 +239,7 @@ export function readFlags(search: string): Flags {
     hero: !off(q.get('hero')),
     animx: !off(q.get('animx')),
     breakables: !off(q.get('brk')),
-    pf: q.get('pf') === '1',
+    pf: !off(q.get('pf')),
   };
 }
 

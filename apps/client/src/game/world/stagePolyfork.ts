@@ -1,5 +1,5 @@
 /**
- * Thử vật cảnh Polyfork (`?pf=1`, mặc định tắt): model low-poly CC BY (ghi công ở `assets/LICENSES.md`) đặt quanh sân khấu idle (sàn 56 × 56 m,
+ * Vật cảnh Polyfork (MẶC ĐỊNH bật từ 02/12, `?pf=0` tắt): model low-poly CC BY (ghi công ở `assets/LICENSES.md`) đặt quanh sân khấu idle (sàn 56 × 56 m,
  * mép x 1272–1328, z 951–1007). Chỉ là hình, không va chạm, server không biết, nên mọi chỗ đặt TRONG sàn phải tránh vùng diễn: cách tâm sàn đấu
  * (1300, 979) ≥ 13 m, tâm bục Ải Chủ (1286, 965) ≥ 9 m, tâm bục Luận Đạo (1282, 1005) ≥ 4,8 m (`pfClear` kiểm). Vật cao (núi, tháp, bài lâu)
  * đứng ngay ngoài mép bắc để camera trận chéo từ nam thấy chúng trên rìa khung mà không che sân. Kích thước thật của nguồn (không co giãn).

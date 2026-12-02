@@ -513,7 +513,7 @@ export class SandboxRoom {
     if (FLAGS.pf && !this.gone) await this.loadPolyfork(load);
   }
 
-  /** `?pf=1`: vật cảnh Polyfork thử (`stagePolyfork.ts`). Màu theo đỉnh, mỗi asset một lưới gộp mọi chỗ đặt, viền mực gộp một lưới. */
+  /** Vật cảnh Polyfork (mặc định bật, `?pf=0` tắt) (`stagePolyfork.ts`). Màu theo đỉnh, mỗi asset một lưới gộp mọi chỗ đặt, viền mực gộp một lưới. */
   private async loadPolyfork(load: (id: string) => Promise<AssetHandle>): Promise<void> {
     const hulls: THREE.BufferGeometry[] = [];
     for (const [asset, places] of pfByAsset()) {
