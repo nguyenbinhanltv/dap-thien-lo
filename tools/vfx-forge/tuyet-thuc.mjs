@@ -34,11 +34,20 @@ const mirror = ({ t = 0, size = 4 } = {}) => [
 ];
 
 const SPEC = {
+  // Đòn thường (concept ns08, 02/12): ba lưỡi liềm mực viền kim tuyến (sprite `tm_arc_v` quay mặt camera, `align: aim`) lao từ phía người đánh vào mục tiêu,
+  // vẩy giọt mực dọc đường, chớp lõi ngà + vẩy + kim tuyến khi trúng, loang mực trên đất. Mảng sự kiện viết sẵn (khớp JSON đã chỉnh tay), không qua shader-pilot.
   fx_basic_tuyet_thuc: () => [
-    brushStroke({ arc: true, sprite: 'tm_brush_2', t: 0, dur: 0.24, at: 'target', offset: [0, 1.2, 0], rot: [0, 0, -12], scale: 3.2, alpha: 0.9, sweep: 0.3, erodeFrom: 0.45 }),
-    coreFlash({ t: 0.03, offset: [0, 1.1, 0], scale: 0.9 }),
-    splatter({ n: 8, speed: 4, life: 0.3, size: 0.08 }),
-    goldFleck({ n: 5 }),
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0, "dur": 0.18, "at": "target", "offset": [0, 1.2, -3.0], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "accent", "alpha": 0.7, "scale": 0.59, "seed": 4100},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0, "dur": 0.18, "at": "target", "offset": [0, 1.2, -3.0], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "shadow", "alpha": 1, "scale": 0.55, "spriteStyle": 14, "seed": 4101},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0.05, "dur": 0.18, "at": "target", "offset": [0, 1.2, -2.4], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "accent", "alpha": 0.7, "scale": 0.73, "seed": 4102},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0.05, "dur": 0.18, "at": "target", "offset": [0, 1.2, -2.4], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "shadow", "alpha": 1, "scale": 0.68, "spriteStyle": 14, "seed": 4103},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0.1, "dur": 0.18, "at": "target", "offset": [0, 1.2, -1.8], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "accent", "alpha": 0.7, "scale": 0.89, "seed": 4104},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_arc_v", "billboard": true, "align": "aim", "t": 0.1, "dur": 0.18, "at": "target", "offset": [0, 1.2, -1.8], "move": {"to": "target", "ease": "out", "offset": [0, 1.2, 0.3]}, "sweep": 0, "erodeFrom": 0.6, "ragged": 0.5, "tier": 0, "tone": "shadow", "alpha": 1, "scale": 0.82, "spriteStyle": 14, "seed": 4105},
+    {"type": "particles", "kind": "dust", "t": 0.04, "n": 10, "speed": 2.5, "spread": 0.6, "life": 0.4, "size": 0.07, "at": "target", "offset": [0, 1.2, -1.6], "tone": "shadow", "grav": 6, "tier": 1},
+    {"type": "mesh", "shape": "burst", "t": 0.12, "dur": 0.1, "at": "target", "offset": [0, 1.1, 0], "scale": 0.8, "billboard": true, "sweep": 0, "tone": "core", "alpha": 0.85, "tier": 0, "camFade": true, "seed": 4106},
+    {"type": "particles", "kind": "dust", "t": 0.12, "n": 10, "speed": 4, "spread": 1, "life": 0.35, "size": 0.08, "at": "target", "offset": [0, 1, 0], "tone": "shadow", "grav": 9, "tier": 1},
+    {"type": "particles", "kind": "spark", "t": 0.12, "n": 6, "speed": 3, "spread": 1, "life": 0.6, "size": 0.045, "at": "target", "offset": [0, 1.2, 0], "tone": "accent", "grav": 1.5, "tier": 1},
+    {"type": "mesh", "shape": "sprite", "sprite": "tm_bloom", "billboard": false, "t": 0.14, "dur": 0.9, "at": "target", "offset": [0, 0.3, 0], "rot": [-90, 0, 40], "scale": 1.6, "scaleTo": 2.1, "sweep": 0, "erodeFrom": 0.45, "ragged": 0.6, "tone": "shadow", "alpha": 0.45, "tier": 0, "seed": 4107},
   ],
   // Tam Ảnh Kiếm: ba nhát cọ chồng 0 / 0,1 / 0,24 s; nhát 3 nặng (viền kim tuyến, lõi ngà, hit-stop 0,05 s do replay).
   fx_tam_anh_kiem: () => [
