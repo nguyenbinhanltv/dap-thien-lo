@@ -311,14 +311,15 @@ export function longUyenMaterials(): LongUyenMaterials {
     const edgeY = smoothstep(0, 0.14, v.y).mul(float(1).sub(smoothstep(0.62, 1, v.y)));
     const opacity = mix(mix(0.85, 0.5, light), mix(0.88, 0.75, light), yinA);
     const a = smoothstep(0.18, 0.72, n).mul(edgeX).mul(edgeY).mul(opacity).mul(uFade).toVar();
-    const c = mix(vec3(U.auraYang).mul(charge.mul(0.85).add(1)), vec3(U.auraYin), yinA);
+    // Mỗi lớp dương ≤ nửa trần HDR: hai tấm chéo nhau + hạt cộng dồn vẫn ≤ 2,4 khi tụ lực đầy.
+    const c = mix(min(vec3(U.auraYang).mul(charge.mul(0.85).add(1)), vec3(FX_MAX_HDR * 0.5)), vec3(U.auraYin), yinA);
     const addK = float(U.add).mul(float(1).sub(yinA));
     aura.colorNode = hdr(c).mul(a);
     aura.opacityNode = a.mul(float(1).sub(addK));
     markBloom(aura, 0.5 * VFX_BLOOM_K);
   }
 
-  // Hạt linh khí: quad billboard bay xoắn dọc lưỡi (quỹ đạo theo `aSeed` + thời gian), mờ ở hai đầu hành trình.
+  // Hạt linh khí (trộn thường, không cần nhánh cộng sáng): quad billboard bay xoắn dọc lưỡi (quỹ đạo theo `aSeed` + thời gian), mờ ở hai đầu hành trình.
   const motes = flat('long-uyen-motes', true);
   {
     const seed = attribute('aSeed', 'vec4');
@@ -335,10 +336,10 @@ export function longUyenMaterials(): LongUyenMaterials {
     const life = smoothstep(0, 0.15, h).mul(float(1).sub(smoothstep(0.72, 1, h)));
     const d = corner.length();
     const a = pow(float(1).sub(smoothstep(0, 1, d)), 1.5).mul(life).mul(0.85).mul(uFade).toVar();
-    const c = mix(vec3(U.partYang).mul(mix(1.4, 1, light)), vec3(U.partYin), yinA);
-    const addK = float(U.add).mul(float(1).sub(yinA));
-    motes.colorNode = hdr(c).mul(a);
-    motes.opacityNode = a.mul(float(1).sub(addK));
+    // Hạt luôn trộn thường (alpha = độ phủ): vẫn vào mặt nạ Họa Cảnh nên bút Kuwahara không nhòe hạt; ở phong cách tối hạt dương sáng hơn bù cho việc không cộng sáng.
+    const c = mix(min(vec3(U.partYang).mul(mix(1.4, 1, light)), vec3(FX_MAX_HDR * 0.5)), vec3(U.partYin), yinA);
+    motes.colorNode = c.mul(a);
+    motes.opacityNode = a;
     markBloom(motes, 0.8 * VFX_BLOOM_K);
   }
 
