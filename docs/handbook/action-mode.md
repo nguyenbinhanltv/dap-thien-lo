@@ -25,7 +25,7 @@ Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **gi
   - Quái đuổi, tách nhau bằng lưới; đánh gần có vung tay 0,3 s (chạy ra khỏi tầm là trượt); đòn đặc biệt thành vạch cảnh báo 0,8 s.
   - Số quái sống không vượt `aliveMax`; quái triệu tập của Ải Chủ không tính vào tổng.
 - `ai.ts`: `autopilot(sim)` (né vạch, áp sát, lùi khi bị vây), dùng cho test, bot và công cụ đo.
-- `reward.ts`: `checkActionClaim`, `actionFarmReward`, `actionRunLive`; hằng `ACTION_BONUS` (1,1), `ACTION_RUNS_PER_HOUR` (120), `ACTION_CLOCK_SLACK` (0,9), `ACTION_GRACE_MS` (30 s), `ACTION_PUMP_PAUSE_MS` (15 s).
+- `reward.ts`: `checkActionClaim`, `actionFarmReward`, `actionRunLive`; hằng `ACTION_BONUS` (1,1), `ACTION_MAX_CYCLES` (2), `ACTION_RUNS_PER_HOUR` (120), `ACTION_CLOCK_SLACK` (0,9), `ACTION_GRACE_MS` (30 s), `ACTION_PUMP_PAUSE_MS` (15 s).
 - `packages/content/src/idleBuild.ts` `actionPlan(build, {mode, stage, tier, seed, low?})`: dựng kế hoạch từ dữ liệu thật (sân = tâm Đài Thí Luyện).
 
 ## Giao thức (`packages/shared/src/idle/protocol.ts`)
@@ -182,4 +182,4 @@ Số quái sống cùng lúc bị kẹp ở `aliveMax`: 40 trên desktop, 24 ở
 
 ### Cân bằng (`idle:balance --action`, Kiếm tu Ải `ai_nk_1`, Tầng 1/5/10, n=4)
 
-Tự lái thắng 100%, trận ~65 s (~53 trận/giờ) trong khi chu kỳ cày idle 43–46 s. Thưởng/giờ chơi tay ≈ 0,70–0,75 lần cày idle: trận tay dài hơn chu kỳ idle nên trần `times` = 1 trận/lần báo và `ACTION_BONUS` 1,1 không bù được. Người chơi thật dọn bầy nhanh hơn tự lái thì gần bằng; nếu muốn chơi tay luôn lời hơn, cân nhắc trần theo số quái giết thay vì 1 chu kỳ idle (chưa đổi, cần quyết định thiết kế).
+Tự lái thắng 100%, trận ~65–95 s trong khi chu kỳ cày idle 37–50 s. Từ 03/12 `times` = tỉ lệ giết × số chu kỳ idle đã trôi theo đồng hồ server (trần `ACTION_MAX_CYCLES` = 2): thưởng/giờ chơi tay = 1,10 lần cày idle ở mọi Ải/Tầng đo được (đúng `ACTION_BONUS`); kéo dài trận không lợi hơn vì thưởng tăng đúng theo thời gian thật. Trước đó trần 1 chu kỳ/trận làm chơi tay chỉ được ~0,70–0,75 lần idle.

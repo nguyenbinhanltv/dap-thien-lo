@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDLE_C, parseIdleMsg } from '../idle/protocol';
-import { ACTION_BONUS, ACTION_GRACE_MS, actionFarmReward, checkActionClaim, type ActionRunRef } from './reward';
+import { ACTION_BONUS, ACTION_GRACE_MS, ACTION_MAX_CYCLES, actionFarmReward, checkActionClaim, type ActionRunRef } from './reward';
 
 const run: ActionRunRef = { mode: 'farm', total: 30, elites: 2, minDurMs: 12_500, maxSec: 180, startedAt: 1_000_000 };
 const claim = { won: true, kills: 30, elites: 2, bossKilled: false, durMs: 20_000 };
@@ -60,6 +60,9 @@ describe('action: kiểm kết quả client báo', () => {
     expect(actionFarmReward(0, 0).times).toBe(0);
     // Trần thời gian thực: trận xong sau nửa chu kỳ cày idle chỉ nhận nửa thưởng.
     expect(actionFarmReward(30, 30, 10_000, 20_000).times).toBe(0.5);
-    expect(actionFarmReward(15, 30, 60_000, 20_000).times).toBe(0.5);
+    // Trận dài hơn một chu kỳ (bầy quái) được trả theo thời gian, trần ACTION_MAX_CYCLES; giết một nửa thì nửa phần đó.
+    expect(actionFarmReward(30, 30, 30_000, 20_000).times).toBe(1.5);
+    expect(actionFarmReward(30, 30, 100_000, 20_000).times).toBe(ACTION_MAX_CYCLES);
+    expect(actionFarmReward(15, 30, 60_000, 20_000).times).toBe(ACTION_MAX_CYCLES / 2);
   });
 });
