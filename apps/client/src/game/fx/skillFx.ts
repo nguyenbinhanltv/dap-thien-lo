@@ -26,6 +26,7 @@ import {
   tintOfMethod,
 } from '../../render/vfx/phases';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from './fxBudget';
+import { longUyenReplaces } from './longUyenFx';
 import { FLAGS } from '../../base/flags';
 import { G } from '../core/geo';
 import type { SkillEvent } from '../character/view';
@@ -183,6 +184,8 @@ export class SkillFx {
     // Bộ VFX Kiếm tu: timeline `<id>__kiem` thay timeline AAA.
     const vk = FX_TIMELINE.get(`${def.id}__kiem`);
     if (vk) {
+      // Chiêu do VFX Long Uyên vẽ (người ra chiêu cầm Long Uyên, `LONG_UYEN_FX`): sân khấu đã phát từ cue, không chơi chồng timeline `__kiem`.
+      if (longUyenReplaces(def.id, actor.model)) return;
       // Timeline kiem kéo dài tới ~2,6 s sau windup, lâu hơn pose (`van_kiem` 1 s → `end`) và đòn kế tiếp (windup mới `drop(sid)`): phát bằng khóa riêng
       // (`startAt`) không gắn vòng đời đòn nên cự kiếm chạm đất (tiếng, khựng, rung, chớp...) vẫn phát. `end`/`cancel` bỏ qua.
       if (e.kind === 'windup') this.runKiem(sid, actor, def, vk, mine);
