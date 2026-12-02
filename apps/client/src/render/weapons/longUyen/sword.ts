@@ -5,13 +5,15 @@
 // API cho PR9 (thái cực trận + tung chiêu 3 pha):
 //   const lu = longUyenOf(obj)            // thanh kiếm gắn trên nhân vật (hoặc `SkinnedPlayer.longUyen`)
 //   lu.setCharge(0..1)                    // tụ lực: phù văn/viền sáng, thái cực hộ thủ quay nhanh, hào quang + hạt đậm
-//   LONG_UYEN_STYLES[getLongUyenStyle()]  // bảng màu phong cách đang dùng (ripple/runeRing/slash cho trận đồ + kiếm khí)
+//   lu.style                              // phong cách THỰC của thanh này (kiếm của mình theo Cài đặt, kiếm người khác luôn `thuymac`)
+//   lu.setOwn(true)                       // đánh dấu kiếm của nhân vật mình (EntityManager gọi cho người chơi cục bộ + bản xem trước)
 import * as THREE from 'three/webgpu';
 import { LONG_UYEN_INFO, auraGeometry, bladeGeometry, bodyGeometry, emblemGeometry, motesGeometry } from './geometry';
-import { longUyenMaterials } from './materials';
+import { longUyenMaterials, longUyenStyleFor } from './materials';
+import type { LongUyenStyleKey } from './styles';
 
 export { LONG_UYEN_INFO, LONG_UYEN_LEN } from './geometry';
-export { getLongUyenStyle, setLongUyenStyle } from './materials';
+export { getLongUyenStyle, longUyenStyleFor, setLongUyenStyle } from './materials';
 export { DEFAULT_LONG_UYEN_STYLE, LONG_UYEN_STYLES, LONG_UYEN_STYLE_KEYS, isLongUyenStyle, type LongUyenStyle, type LongUyenStyleKey } from './styles';
 
 interface Geos {
@@ -45,6 +47,7 @@ export class LongUyenSword {
   private spin = 0;
   private fade = 1;
   private drawn = true;
+  private own = false;
 
   constructor(lenK = 1) {
     const g = sharedGeos();
@@ -83,6 +86,22 @@ export class LongUyenSword {
     this.write();
   }
 
+  /** Kiếm của nhân vật mình: dùng phong cách ở Cài đặt; mặc định false = phong cách `thuymac` (đối thủ, người khác). */
+  setOwn(on: boolean): void {
+    if (this.own === on) return;
+    this.own = on;
+    this.write();
+  }
+
+  get isOwn(): boolean {
+    return this.own;
+  }
+
+  /** Phong cách thực đang vẽ thanh này (cho VFX chiêu cùng màu kiếm). */
+  get style(): LongUyenStyleKey {
+    return longUyenStyleFor(this.own);
+  }
+
   /** Kiếm trong tay (hào quang + hạt hiện) hay tra trên lưng (tắt dần, ẩn hẳn để không tốn draw call). */
   setDrawn(on: boolean): void {
     this.drawn = on;
@@ -103,6 +122,7 @@ export class LongUyenSword {
       mesh.userData.luCharge = this.chargeV;
       mesh.userData.luSpin = this.spin;
       mesh.userData.luFade = this.fade;
+      mesh.userData.luOwn = this.own ? 1 : 0;
     }
   }
 

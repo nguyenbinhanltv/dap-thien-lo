@@ -1,8 +1,9 @@
-// Vật liệu TSL của "Âm Dương Long Uyên Kiếm" (PR4). Năm vật liệu DÙNG CHUNG cho mọi thanh (một bộ cho cả game); màu theo phong cách là uniform toàn cục
-// (`setLongUyenStyle` đổi tức thì, không biên dịch lại). Tham số riêng từng thanh đọc từ `mesh.userData` bằng `onObjectUpdate` (giống `render/materials/vfx.ts`):
+// Vật liệu TSL của "Âm Dương Long Uyên Kiếm" (PR4). Năm vật liệu DÙNG CHUNG cho mọi thanh (một bộ cho cả game); màu theo phong cách là uniform cập nhật
+// theo từng lưới (`luOwn`: kiếm của mình theo Cài đặt, kiếm người khác luôn `thuymac`; đổi tức thì, không biên dịch lại). Tham số riêng từng thanh đọc từ `mesh.userData` bằng `onObjectUpdate` (giống `render/materials/vfx.ts`):
 //   luCharge 0..1  tụ lực (PR9 điều khiển: phù văn sáng, thái cực hộ thủ quay nhanh, hào quang/hạt đậm, viền lưỡi sáng)
 //   luSpin   rad   pha xoay thêm của thái cực hộ thủ (tích phân trên CPU theo charge, để tăng tốc không giật)
 //   luFade   0..1  độ hiện của hào quang + hạt (0 khi kiếm tra trên lưng)
+//   luOwn    0|1   1 = kiếm của nhân vật mình (dùng phong cách Cài đặt)
 //
 // KHÔNG dùng `MeshBasicNodeMaterial`: trong cảnh có pass MRT (bloom/mặt nạ Họa Cảnh) Basic ném `TypeError ... reading 'r'` mỗi khung trên WebGL2 (ghi ở
 // `game/character/swordProc.ts`). Dùng `MeshStandardNodeMaterial` tắt đèn; độ khối giả bằng một hướng sáng cố định trong view space + fresnel.
@@ -41,55 +42,91 @@ import { markBloom } from '../../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../../materials/vfx';
 import { type N, vnoise } from '../../vfx/common';
 import { K, LONG_UYEN_INFO } from './geometry';
-import { DEFAULT_LONG_UYEN_STYLE, LONG_UYEN_STYLES, type LongUyenStyleKey } from './styles';
+import { DEFAULT_LONG_UYEN_STYLE, LONG_UYEN_STYLE_KEYS, LONG_UYEN_STYLES, type LongUyenStyleKey } from './styles';
 
-// ---------- uniform phong cách (toàn cục) ----------
+// ---------- uniform phong cách (theo từng thanh) ----------
+//
+// Phong cách chọn ở Cài đặt (`setLongUyenStyle`) CHỈ áp cho kiếm của nhân vật mình (`userData.luOwn = 1`, do `LongUyenSword.setOwn` ghi); kiếm của đối thủ
+// Luận Đạo / người khác luôn ở phong cách mặc định `thuymac` (đỏ của khackim/uminh không bao giờ hiện trên địch: đỏ dành cho vạch cảnh báo của địch, HPL2).
+// Màu là uniform cập nhật theo từng lưới (`onObjectUpdate`, cùng cách `luCharge`), trả về bảng màu dựng sẵn: đổi phong cách không biên dịch lại.
 
-const col = () => uniform(new THREE.Color());
-const U = {
-  metal: col(),
-  metalEm: col(),
-  accent: col(),
-  hilt: col(),
-  tassel: col(),
-  yang: col(),
-  yin: col(),
-  rune: col(),
-  edge: col(),
-  auraYang: col(),
-  auraYin: col(),
-  partYang: col(),
-  partYin: col(),
-  /** 1 = phong cách sáng (Thủy Mặc). */
-  light: uniform(1),
-  /** 1 = hào quang/hạt dương cộng sáng. */
-  add: uniform(0),
-};
+interface StyleCols {
+  metal: THREE.Color;
+  metalEm: THREE.Color;
+  accent: THREE.Color;
+  hilt: THREE.Color;
+  tassel: THREE.Color;
+  yang: THREE.Color;
+  yin: THREE.Color;
+  rune: THREE.Color;
+  edge: THREE.Color;
+  auraYang: THREE.Color;
+  auraYin: THREE.Color;
+  partYang: THREE.Color;
+  partYin: THREE.Color;
+  light: number;
+  add: number;
+}
+const C = (hex: string) => new THREE.Color(hex);
+const PAL = Object.fromEntries(
+  LONG_UYEN_STYLE_KEYS.map((k) => {
+    const s = LONG_UYEN_STYLES[k];
+    const cols: StyleCols = {
+      metal: C(s.metal),
+      metalEm: C(s.metalEmissive),
+      accent: C(s.accent),
+      hilt: C(s.hilt),
+      tassel: C(s.tassel),
+      yang: C(s.bladeYang),
+      yin: C(s.bladeYin),
+      rune: C(s.bladeRune),
+      edge: C(s.bladeEdge),
+      auraYang: C(s.auraYang),
+      auraYin: C(s.auraYin),
+      partYang: C(s.particleYang),
+      partYin: C(s.particleYin),
+      light: s.light ? 1 : 0,
+      add: s.additive ? 1 : 0,
+    };
+    return [k, cols];
+  }),
+) as Record<LongUyenStyleKey, StyleCols>;
 
+/** Phong cách người chơi chọn (chỉ cho kiếm của mình). */
 let current: LongUyenStyleKey = DEFAULT_LONG_UYEN_STYLE;
 
-/** Đổi phong cách cho MỌI thanh Long Uyên (uniform toàn cục). */
+/** Phong cách thực của một thanh theo cờ `luOwn` trên lưới (kiếm của mình theo Cài đặt, còn lại mặc định). */
+export function longUyenStyleFor(own: boolean): LongUyenStyleKey {
+  return own ? current : DEFAULT_LONG_UYEN_STYLE;
+}
+const palOf = (o: THREE.Object3D | null | undefined): StyleCols => PAL[longUyenStyleFor(o?.userData.luOwn === 1)];
+const col = (k: Exclude<keyof StyleCols, 'light' | 'add'>) => uniform(new THREE.Color()).onObjectUpdate(({ object }) => palOf(object)[k]);
+const U = {
+  metal: col('metal'),
+  metalEm: col('metalEm'),
+  accent: col('accent'),
+  hilt: col('hilt'),
+  tassel: col('tassel'),
+  yang: col('yang'),
+  yin: col('yin'),
+  rune: col('rune'),
+  edge: col('edge'),
+  auraYang: col('auraYang'),
+  auraYin: col('auraYin'),
+  partYang: col('partYang'),
+  partYin: col('partYin'),
+  /** 1 = phong cách sáng (Thủy Mặc). */
+  light: uniform(1).onObjectUpdate(({ object }) => palOf(object).light),
+  /** 1 = hào quang/hạt dương cộng sáng. */
+  add: uniform(0).onObjectUpdate(({ object }) => palOf(object).add),
+};
+
+/** Đổi phong cách kiếm của NHÂN VẬT MÌNH (Cài đặt / `?swordStyle=`); kiếm người khác không đổi. */
 export function setLongUyenStyle(key: LongUyenStyleKey): void {
   current = key;
-  const s = LONG_UYEN_STYLES[key];
-  U.metal.value.set(s.metal);
-  U.metalEm.value.set(s.metalEmissive);
-  U.accent.value.set(s.accent);
-  U.hilt.value.set(s.hilt);
-  U.tassel.value.set(s.tassel);
-  U.yang.value.set(s.bladeYang);
-  U.yin.value.set(s.bladeYin);
-  U.rune.value.set(s.bladeRune);
-  U.edge.value.set(s.bladeEdge);
-  U.auraYang.value.set(s.auraYang);
-  U.auraYin.value.set(s.auraYin);
-  U.partYang.value.set(s.particleYang);
-  U.partYin.value.set(s.particleYin);
-  U.light.value = s.light ? 1 : 0;
-  U.add.value = s.additive ? 1 : 0;
 }
-setLongUyenStyle(DEFAULT_LONG_UYEN_STYLE);
 
+/** Phong cách người chơi đang chọn (kiếm của mình). */
 export function getLongUyenStyle(): LongUyenStyleKey {
   return current;
 }

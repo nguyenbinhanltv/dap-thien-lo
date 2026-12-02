@@ -1,6 +1,6 @@
 // Animation Tu Tiên của Kiếm tu trên sân khấu idle THẬT (camera idle thật, đường ống phát trận thật): phòng thử thuần client `?idle=mock&lab=<id chiêu>` (chỉ dev),
 // chụp liên tiếp ~8 khung/s ở 1280×720 hoặc 390×844 rồi ghép GIF bằng tools/perf/ktgif.py. Luôn tắt tiếng.
-//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1]
+//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25]
 //   cận kiếm: --show sword [--dist 1.3] (bản sao kiếm nằm ngang trước camera); phong cách kiếm Long Uyên: --query swordStyle=donghua|khackim|uminh (mặc định thuymac)
 //   --lab basic = đòn thường (chiêu mặc định của build tham chiếu)
 import { opt, num } from '../lib/env';
@@ -9,7 +9,7 @@ import type { Scenario } from '../lib/scenario';
 export default {
   name: 'ktstage',
   desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
-  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--gender m|f] [--chr hi] [--query pf=0]',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25] [--gender m|f] [--chr hi] [--query pf=0]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '390' ? [390, 844] : [1280, 720];
@@ -144,6 +144,9 @@ export default {
       );
       console.log('[ktstage] gọi tay:', res);
     }
+    // làm chậm lớp hình (`eng.timeScale` của Diễn Võ: sân khấu, VFX, hạt, animation cùng chậm) để chụp đủ pha của VFX ngắn: --slow 0.25
+    const slow = num('--slow', 1);
+    if (slow !== 1) await pg.evaluate((s) => void ((window.__game as unknown as { timeScale: number }).timeScale = s), slow);
     const t0 = Date.now();
     let i = 0;
     const crop = num('--crop', 0);

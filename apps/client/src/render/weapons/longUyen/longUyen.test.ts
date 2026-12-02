@@ -88,6 +88,20 @@ describe('Âm Dương Long Uyên Kiếm (PR4)', () => {
     setLongUyenStyle('thuymac');
   });
 
+  it('phong cách chỉ áp cho kiếm của mình: kiếm người khác (đối thủ Luận Đạo) luôn thuymac', () => {
+    const mine = createLongUyen(1);
+    const other = createLongUyen(1);
+    mine.setOwn(true);
+    setLongUyenStyle('uminh');
+    expect(mine.style).toBe('uminh');
+    expect(other.style).toBe('thuymac');
+    expect(mine.root.children.every((c) => c.userData.luOwn === 1)).toBe(true);
+    expect(other.root.children.every((c) => c.userData.luOwn === 0)).toBe(true);
+    setLongUyenStyle('thuymac');
+    mine.dispose();
+    other.dispose();
+  });
+
   it('atlas thủ tục: phù văn (R), thái cực âm (G) chiếm ~nửa đĩa, viền kim (B)', () => {
     const d = longUyenTexture().image.data as Uint8Array;
     let r = 0;

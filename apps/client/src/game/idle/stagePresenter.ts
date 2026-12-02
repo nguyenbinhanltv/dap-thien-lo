@@ -14,11 +14,12 @@ import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
 import type { Director } from './director';
 import type { PvpRunInfo } from './mock';
-import { displayState, foesOf, type Cue, type StageEnt } from './replay';
+import { displayState, foesOf, SWING_LEAD, type Cue, type StageEnt } from './replay';
 import type { CueSource } from './cueSource';
 import { idleMusic } from '../audio/idleMusic';
 import { hasKiemFx, LEGACY_FX_SKIP } from '../fx/skillFx';
 import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
+import { LONG_UYEN_FX, longUyenFx, longUyenFxIfAny, longUyenReplaces, luHitTime, swordOfModel, type LuSword } from '../fx/longUyenFx';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
@@ -500,6 +501,8 @@ export class StagePresenter {
         const s = ent(c.idx);
         if (!s) break;
         if (this.isPlayer(c.idx)) {
+          // VFX Long Uyên (chiêu trong `LONG_UYEN_FX`, người ra chiêu cầm Long Uyên): phát TRƯỚC FxMsg để SkillFx biết bỏ timeline `__kiem`
+          this.longUyen(c.idx, c.target, c.skill, luHitTime(c.skill), 0);
           const fx = SKILL_FX.get(c.skill);
           if (fx) {
             // vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.
@@ -532,6 +535,7 @@ export class StagePresenter {
           const model = path === 'the_tu' ? eng.ents.players.get(this.monId(c.src))?.model : undefined;
           // Thể tu: clip quyền Tripo (fist_1..3 theo n); hướng khác: chuỗi kiếm qua FxMsg như cũ
           if (!model?.perform?.(n === 0 ? 'the_quyen' : `the_quyen_${n + 1}`, { skill: 'the_quyen', combo: n })) {
+            this.longUyen(c.src, c.dst, 'skl_phi_kiem', SWING_LEAD * this.speed, n); // swing đến trước hit SWING_LEAD giây THẬT = × tốc độ giây trận
             const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
             this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n, s: 'skl_phi_kiem' });
           }
@@ -550,7 +554,10 @@ export class StagePresenter {
         // Thủy Mặc: vết va của đòn thường theo hướng tu (fx_basic_<path>); HitFx lùi về vết chung khi chưa có timeline
         const bp = !c.skill && this.isPlayer(c.src) ? this.pathOf(c.src) : undefined;
         // chiêu có bộ VFX v4: timeline đã vẽ va chạm, bỏ vết va/chí mạng/mảnh vụn kiểu cũ
-        const ks = !!c.skill && this.isPlayer(c.src) && hasKiemFx(c.skill);
+        // đòn thường của người cầm Long Uyên: lưỡi trăng (phát từ cue swing) đã là vết va, bỏ vết `fx_basic_<hướng>` để không vẽ chồng
+        const ks =
+          this.isPlayer(c.src) &&
+          (c.skill ? hasKiemFx(c.skill) : c.dst !== c.src && longUyenReplaces('skl_phi_kiem', this.eng.ents.players.get(this.monId(c.src))?.model));
         if (eng.hitFx) {
           eng.hitFx.basicPath = bp ?? null;
           eng.hitFx.kiemSkill = ks;
@@ -723,6 +730,7 @@ export class StagePresenter {
     this.deferred = [];
     this.holdDead.clear();
     kiemFxIfAny()?.tickerStopAll();
+    longUyenFxIfAny()?.clear();
     const runner = this.eng.skillFx?.runner;
     for (const h of this.held) for (const f of h.fx) runner?.drop(f.sid);
     this.held = [];
@@ -777,6 +785,40 @@ export class StagePresenter {
       st.next = STANCE_PERIOD;
       playLinger(runner, 'stance', { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw }, st.pal);
     }
+  }
+
+  /** Thanh Long Uyên của người chơi `idx` (Kiếm tu; Lâm Thồn/model tạm: null). */
+  private swordOf(idx: number): LuSword | null {
+    return swordOfModel(this.eng.ents.players.get(this.monId(idx))?.model);
+  }
+
+  /** Phát VFX Long Uyên cho chiêu/đòn thường `skill` nếu có trong `LONG_UYEN_FX` và người ra chiêu cầm Long Uyên; `hitIn` = giây trận tới lúc kiếm chạm. */
+  private longUyen(src: number, dst: number, skill: string, hitIn: number, combo: number): void {
+    const kind = LONG_UYEN_FX[skill];
+    const sword = kind ? this.swordOf(src) : null;
+    const a = this.src.ent(src);
+    if (!kind || !sword || !a || !this.eng.vfx) return;
+    // vị trí ĐANG VẼ (model đã nội suy) nếu có, để trận đồ nằm đúng dưới chân và lưỡi bay tới đúng chỗ thân quái đang hiện
+    const av = this.eng.ents.players.get(this.monId(src));
+    const f = av ? { x: av.x, z: av.z } : { x: a.x, z: a.z };
+    // không có mục tiêu (hoặc tự nhắm): chém về phía trước theo hướng đang nhìn
+    const b = dst !== src ? this.src.ent(dst) : undefined;
+    const bv = b ? (this.eng.ents.monsters.get(this.monId(dst)) ?? this.eng.ents.players.get(this.monId(dst))) : undefined;
+    const to = bv ? { x: bv.x, z: bv.z } : b ? { x: b.x, z: b.z } : { x: f.x + Math.sin(a.yaw) * 4, z: f.z + Math.cos(a.yaw) * 4 };
+    longUyenFx(this.eng.vfx.group).play(kind, {
+      sword,
+      from: { x: f.x, y: groundAt(f.x, f.z), z: f.z },
+      to: { x: to.x, y: groundAt(to.x, to.z), z: to.z },
+      hitIn,
+      rate: this.speed,
+      mine: src === this.meIdx,
+      combo,
+      shake: (l, d) => this.eng.shake.kick(l, d),
+      at: () => {
+        const v = this.eng.ents.players.get(this.monId(src));
+        return v ? { x: v.x, y: groundAt(v.x, v.z), z: v.z } : null;
+      },
+    });
   }
 
   private fx(m: FxMsg): void {

@@ -23,6 +23,12 @@ import { forgetHero, HeroGhosts, heroTintOf, setHero } from '../character/hero';
 import type { StopPair } from '../combat/hitjuice';
 import { ArtifactVis } from '../fx/artifactVis';
 import { PState, MState, PlayerVis, MonVis, lookOf } from './entityVis';
+
+/** Đánh dấu kiếm Long Uyên của model là của mình (phong cách theo Cài đặt) hay không (thuymac). */
+function ownSword(model: CharacterView, own: boolean): void {
+  (model as CharacterView & { longUyen?: { setOwn(on: boolean): void } | null }).longUyen?.setOwn(own);
+}
+
 export { MonVis, PlayerVis } from './entityVis';
 export type { MState, PState } from './entityVis';
 
@@ -249,6 +255,8 @@ export class EntityManager {
         this.group.add(v.model.root);
       }
       v.s = s;
+      // Phong cách kiếm Long Uyên (Cài đặt) chỉ cho kiếm của mình; đối thủ/người khác giữ thuymac (model có thể dựng lại nên gán mỗi khung, rẻ).
+      ownSword(v.model, isLocal);
       this.updateHero(v, s, isLocal);
       const look = lookOf(s, isLocal);
       if (isLocal) this.localLook = look;
@@ -885,6 +893,7 @@ export class EntityManager {
   previewBuild(): { model: CharacterView; key: string; pending: boolean } {
     const look = this.previewLook ?? this.localLook;
     const model = this.playerSkins.create(look);
+    ownSword(model, true);
     return { model, key: JSON.stringify(look), pending: this.playerSkins.pending(look) };
   }
 
