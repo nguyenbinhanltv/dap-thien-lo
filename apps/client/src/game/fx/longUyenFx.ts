@@ -144,7 +144,7 @@ const _b = new THREE.Vector3();
 let seedSeq = 1;
 
 export class LongUyenFx {
-  private casts: CastState[] = [];
+  private readonly casts: CastState[] = [];
 
   /** Gắn nhóm hình vào cảnh VFX (gọi lại vô hại; Vfx mới sau khi đổi phòng thì gắn lại). */
   attach(parent: THREE.Object3D): void {
@@ -224,42 +224,49 @@ export class LongUyenFx {
 
   update(dt: number): void {
     const d = Math.min(Math.max(dt, 0), 0.1);
-    this.casts = this.casts.filter((s) => {
-      s.t += d * s.rate;
-      const end = Math.max(s.hitAt, s.kind === 'basic' ? s.burst + CHARGE_FALL : s.burst + Math.max(CHARGE_FALL, ARRAY_DISSOLVE));
-      if (!s.hitDone && s.t >= s.hitAt) {
-        s.hitDone = true;
-        this.impact(s);
-      }
-      if (s.t < s.burst) {
-        // tụ khí: trận đồ + tâm linh khí bám chân người ra chiêu (nhân vật có thể bước tới trong động tác)
-        const p = s.at?.();
-        if (p) {
-          s.x = p.x;
-          s.y = p.y;
-          s.z = p.z;
-          if (s.arr) {
-            s.arr.x = p.x;
-            s.arr.y = p.y;
-            s.arr.z = p.z;
-          }
-        }
-        s.sword?.setCharge(s.peak * (s.t / Math.max(s.burst, 1e-3)));
-        if (s.kind !== 'basic') this.orbit(s, d);
-      } else {
-        if (!s.burstDone) {
-          s.burstDone = true;
-          if (s.kind !== 'basic') this.burstFx(s);
-        }
-        s.sword?.setCharge(s.peak * Math.max(0, 1 - (s.t - s.burst) / CHARGE_FALL));
-      }
-      if (s.t >= end) {
-        s.sword?.setCharge(0);
-        return false;
-      }
-      return true;
-    });
+    // dọn tại chỗ (không `filter`/closure mỗi khung)
+    const casts = this.casts;
+    let n = 0;
+    for (const s of casts) if (this.step(s, d)) casts[n++] = s;
+    casts.length = n;
     longUyenCastIfAny()?.update(dt);
+  }
+
+  /** Một bước của một tung chiêu; false = đã xong (bỏ khỏi danh sách). */
+  private step(s: CastState, d: number): boolean {
+    s.t += d * s.rate;
+    const end = Math.max(s.hitAt, s.kind === 'basic' ? s.burst + CHARGE_FALL : s.burst + Math.max(CHARGE_FALL, ARRAY_DISSOLVE));
+    if (!s.hitDone && s.t >= s.hitAt) {
+      s.hitDone = true;
+      this.impact(s);
+    }
+    if (s.t < s.burst) {
+      // tụ khí: trận đồ + tâm linh khí bám chân người ra chiêu (nhân vật có thể bước tới trong động tác)
+      const p = s.at?.();
+      if (p) {
+        s.x = p.x;
+        s.y = p.y;
+        s.z = p.z;
+        if (s.arr) {
+          s.arr.x = p.x;
+          s.arr.y = p.y;
+          s.arr.z = p.z;
+        }
+      }
+      s.sword?.setCharge(s.peak * (s.t / Math.max(s.burst, 1e-3)));
+      if (s.kind !== 'basic') this.orbit(s, d);
+    } else {
+      if (!s.burstDone) {
+        s.burstDone = true;
+        if (s.kind !== 'basic') this.burstFx(s);
+      }
+      s.sword?.setCharge(s.peak * Math.max(0, 1 - (s.t - s.burst) / CHARGE_FALL));
+    }
+    if (s.t >= end) {
+      s.sword?.setCharge(0);
+      return false;
+    }
+    return true;
   }
 
   /** Linh khí âm/dương xoay quanh người ra chiêu khi tụ khí (hạt bay tiếp tuyến + hút vào, đời ngắn: trông như quỹ đạo). */
@@ -321,7 +328,7 @@ export class LongUyenFx {
   /** Dừng mọi tung chiêu (đổi trận, bỏ qua, gỡ sân khấu): kiếm về nghỉ, hình biến mất. */
   clear(): void {
     for (const s of this.casts) s.sword?.setCharge(0);
-    this.casts = [];
+    this.casts.length = 0;
     longUyenCastIfAny()?.clear();
   }
 }
