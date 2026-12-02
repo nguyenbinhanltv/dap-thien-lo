@@ -49,3 +49,4 @@ export * from './vfxcard';
 export * from './arr';
 export * from './handpaint';
 export * from './idle';
+export * from './action';
