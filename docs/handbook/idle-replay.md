@@ -13,7 +13,9 @@ Trạng thái: đang chạy ở bản mặc định (idle là mặc định từ
 | `stageLayout.ts` | chỗ đứng từ `STAGE_ALLY_SLOTS`, `STAGE_WAVE_ARC` (qua `sandboxSpawnAt`), `STAGE_PVP_SLOTS`, hố boss; hàng trước tiến gần phe ta 38%, hàng sau giữ ở cung; điểm bước vào sân |
 | `replay.ts` | `ReplayPlayer`: tiến theo giây thật × tốc độ (x1/x2/x4), hit-stop theo bậc, trả `Cue[]` và `StageEnt[]` (vị trí vẽ, HP, còn sống, đang bước, lao tới khi đánh). Thuần, có test |
 | `director.ts` | `Director`: camera đạo diễn, thuần, có test |
-| `stage.ts` | `IdleStage`: nối `ReplayPlayer`/`Director` vào engine (FxMsg/DmgMsg, view giả, camera, vị trí mình); `window.__idle` ở dev (`status()`, `setSpeed()`, `skip()`) |
+| `stage.ts` | `IdleStage`: CHỦ trận phát lại: giữ `ReplayPlayer`, hàng trận/lượt Luận Đạo, tốc độ, bỏ qua, `Director`, móc Diễn Võ (`camForce`/`camOverride`/`devCutin`); `window.__idle` ở dev (`status()`, `setSpeed()`, `skip()`, `pres`) |
+| `cueSource.ts` | `CueSource`: mặt giao tiếp hẹp của nguồn cue (`ents`, `ent()`, `time`, `ended`, `winner`, `wave`, `waveCount`, `resource()`, `hasResource()`, `markStacks()`, `advance(dt)`); `ReplayPlayer` thỏa (`implements`) |
+| `stagePresenter.ts` | `StagePresenter`: cue + thực thể → hình (FxMsg/DmgMsg, `WorldView` giả, thanh máu/banner, cue hoãn tới lúc kiếm chạm, VFX kéo dài, dấu cơ chế Ải Chủ, cut-in 2D/3D, `clips.onCue`, Phân Ảnh); không biết nguồn là phát lại hay trận sống |
 | `mock.ts` | trận thử chạy cục bộ (`refBuild` + `stageBattle`/`bossBattle` của `@dtl/content/idle-build`), nạp lười, **chỉ để hiển thị** |
 | `bridge.ts` | điểm duy nhất gọi `onDmg` của engine |
 
@@ -32,8 +34,17 @@ Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts
 
 Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45, bậc 2 = 110; x2 chia đôi; x4 chỉ giữ bậc 2. Chồng lên hit-stop hình của engine (khựng thân nạn nhân) mà không nhân đôi vì đó là hai lớp khác nhau.
 
+## Nguồn cue và lớp trình bày (03/12, PR5 chế độ chơi tay)
+
+Tái cấu trúc không đổi hình: `apps/client/src/game/idle/stage.ts` chia thành chủ trận (`IdleStage`) và lớp trình bày (`StagePresenter`, `apps/client/src/game/idle/stagePresenter.ts`), nối qua `CueSource` (`apps/client/src/game/idle/cueSource.ts`).
+
+- **Dựng presenter cho nguồn khác** (trận sống): `new StagePresenter(eng, src, match, { cam, camYaw })`; `src: CueSource`; `match: StageMatch` (`kind`, `path?`, `ultIds?`, `pvp?`); `cam: StageCam` (= `Pick<Director, 'closeup' | 'wavePull' | 'punch' | 'onCue' | 'cutin3d'>`); `camYaw()` = yaw camera đang dùng (hướng bay cut-in 3D).
+- **Mỗi khung** (đúng thứ tự trong `IdleStage.update`): `consume(src.advance(dt))` → `tick(dt)` → `buildView(dt)` → camera của chủ → `updateBars()`; sau khi engine tính `renderPos`: `syncLocal()`. Engine đọc `view` cho `ents.update`.
+- **Đổi trận:** `reset(src, match)`; bỏ qua/gỡ: `dropHeld()`, `dispose()`. `speed` = hệ số thời gian của nguồn (phát lại x1/x2/x4; trận sống 1). `busy` = còn cue hoãn/xác đang giữ (chủ đợi rồi mới chuyển trận).
+- Phần riêng của phát lại ở lại `IdleStage`: `ReplayPlayer.setStay` (hướng pháp đứng yên), `skipToEnd`, ép người chơi gục luôn hiện (Luận Đạo đổi bên), khung `Subject` cho `Director`.
+
 ## Móc cho API clip v4 (-337)
-`IdleStage.clips: StageClipApi | null` (`stage.ts`): `onCue(cue, ctx)` trả true thì sân khấu bỏ ánh xạ clip cũ cho cue đó (với `hit` vẫn gửi `DmgMsg` cho số/hit-stop). Tạm thời null = dùng clip cũ qua FxMsg.
+`StagePresenter.clips: StageClipApi | null` (`apps/client/src/game/idle/stagePresenter.ts`; `IdleStage.clips` chuyển tiếp): `onCue(cue, ctx)` trả true thì sân khấu bỏ ánh xạ clip cũ cho cue đó (với `hit` vẫn gửi `DmgMsg` cho số/hit-stop). Tạm thời null = dùng clip cũ qua FxMsg.
 
 ## Camera đạo diễn
 **Hai chế độ camera** (`IdleCamMode`, Thiết Lập → "Góc camera", lưu `dtl.idle.settings.camMode`; cờ `?cam=overview|director` ghi đè để test/so ảnh):
