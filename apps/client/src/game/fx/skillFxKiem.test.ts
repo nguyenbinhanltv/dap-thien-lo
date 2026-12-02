@@ -9,7 +9,9 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
   const calls: { id: string; at: number; sid: string }[] = [];
   let now = 0;
   const swarms: unknown[] = [];
-  const vfx = { kiem: (skill: string) => swarms.push(skill) } as unknown as Vfx;
+  const ctxs: { marks?: number; kiemY?: number }[] = [];
+  const vfx = { kiem: (skill: string, c: { marks?: number; kiemY?: number }) => (swarms.push(skill), ctxs.push(c)) } as unknown as Vfx;
+  let kiemState: { marks: number; kiemY: number } | null = null;
   const actor = { x: 0, y: 0, z: 0, yaw: 0, fl: 0, lv: 30, speed: 0, model: {} };
   const env = {
     player: () => actor,
@@ -34,6 +36,7 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
       sound: (id: string, _g: number, sid: string) => calls.push({ id, at: now, sid }),
       areaOf: () => null,
       originOf: () => null,
+      kiemOf: () => kiemState,
       variantOf: () => undefined,
     } satisfies Omit<FxRunnerEnv, 'camera'>,
   };
@@ -82,6 +85,22 @@ describe('SkillFx: timeline kiem tách khỏi vòng đời đòn', () => {
     expect(fx.hasKiem('skl_kiem_anh_bo')).toBe(true);
     expect(fx.hasKiem('skl_nghich_kiem_chuyen_phong')).toBe(true);
     expect(fx.hasKiem('skl_khong_co')).toBe(false);
+  });
+  it('KiemCtx nhận Kiếm Ấn/Kiếm Ý của người ra chiêu (Truy Hồn thêm kiếm, Vạn Kiếm thêm dòng); không biết thì bỏ trống', () => {
+    for (const [state, want] of [
+      [{ marks: 3, kiemY: 5 }, { marks: 3, kiemY: 5 }],
+      [null, { marks: undefined, kiemY: undefined }],
+    ] as const) {
+      kiemState = state;
+      ctxs.length = 0;
+      now = 0;
+      const fx = new SkillFx(vfx, env as never);
+      fx.handle('me', ev('windup', 0, 'skl_phi_kiem_truy_hon'));
+      run(fx, 2);
+      expect(ctxs.length).toBeGreaterThan(0);
+      expect({ marks: ctxs[0]!.marks, kiemY: ctxs[0]!.kiemY }).toEqual(want);
+    }
+    kiemState = null;
   });
   it('startKiem trả false khi chiêu không có timeline __kiem', () => {
     const fx = new SkillFx(vfx, env as never);

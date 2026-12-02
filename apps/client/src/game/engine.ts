@@ -643,6 +643,7 @@ export class Game {
         },
         areaOf: (sid) => this.fxArea.get(sid) ?? null,
         originOf: (sid) => this.fxOrigin.get(sid) ?? null,
+        kiemOf: (sid) => this.fxKiem.get(sid) ?? null,
         variantOf: (sid, skillId) => {
           const def = SKILL.get(skillId);
           const kind = def?.fx ?? FX_TIMELINE.get(skillId)?.fxKind;
@@ -1208,6 +1209,8 @@ export class Game {
   fxDst = new Map<string, string>();
   /** Vùng (S.FX x, z, r) và biến thức của chiêu gần nhất của mỗi người ra chiêu, cho timeline hiệu ứng. */
   fxArea = new Map<string, { x: number; z: number; r: number }>();
+  /** Kiếm Ấn trên mục tiêu + Kiếm Ý của người ra chiêu lúc cast (sân khấu idle ghi từ mô phỏng) cho VFX Kiếm tu (`KiemCtx`). */
+  fxKiem = new Map<string, { marks: number; kiemY: number }>();
   fxVar = new Map<string, string | undefined>();
   fxOrigin = new Map<string, { x: number; z: number }>();
 

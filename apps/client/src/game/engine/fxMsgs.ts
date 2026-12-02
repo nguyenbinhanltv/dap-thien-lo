@@ -30,7 +30,7 @@ import { SoulVis, type SoulScout } from '../fx/soulVis';
 import { CloneVis } from '../fx/cloneVis';
 import { skipOthersFx } from '../fx/fxBudget';
 import { HEAL_BIG_FRAC, hitScaleOf, LIGHT_HIT_SCALE, type HitPoint } from '../fx/hitFx';
-import { fxTriggered, replacedFx } from '../fx/skillFx';
+import { fxTriggered, hasKiemFx, replacedFx } from '../fx/skillFx';
 import { dashSkillIdOf } from '../combat/skillPose';
 import { type SkillEvent } from '../character/view';
 import { hitStopScale } from '../fx/fxSettings';
@@ -191,7 +191,8 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   const mctx = { v, m, src: posSrc, dst: posDst, mine: src === eng.sid, flash: (a: number) => eng.post?.flash(a) };
   // Đòn thường chém quét của hướng cận chiến (Kiếm tu): vệt quạt trên sàn đúng hình vùng quét server dùng (`PathBasic.arc`: bán kính, góc mở,
   // hướng người đánh → mục tiêu). Chỉ là hình: ai trúng do server quyết.
-  if (m.t === 'sword') {
+  // Sân khấu idle: hướng tu có đòn thường v4 (`fx_basic_<path>__kiem`, Kiếm tu) không vẽ quạt sàn cũ.
+  if (m.t === 'sword' && !hasKiemFx('fx_basic_' + (eng.idle?.pathOfSid(src) ?? ''))) {
     const arc = pathBasicOf({ combo: true }, eng.methodOfPlayer(src))?.arc;
     if (arc && e.chestOf(src, _v) && e.chestOf(dst, _v2))
       v.arcSlash(_v.x, _v.z, Math.atan2(_v2.x - _v.x, _v2.z - _v.z), arc.r, (arc.deg * Math.PI) / 360, tint(0xe6f6ff));
@@ -203,8 +204,9 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     const ult = src === eng.sid ? METHOD_SKILLS.find((s) => s.fx === m.t && s.ult) : undefined;
     // Thân Pháp T7/TP-3 (cờ ?thanphap): chiêu cuối có tranh cut-in thì khựng trình diễn 0,5 s (chỉ hình, không đụng server/input) và hiện cut-in.
     const mine = eng.ents.players.get(eng.sid);
+    // Chiêu cuối có bộ VFX v4 (Vạn Kiếm Quy Tông) dùng cut-in camera 3D của sân khấu: bỏ khựng 0,04× + tranh cut-in Thân Pháp cũ.
     const cutin =
-      ult && ANIM_FX.cutin && PATH_TP[tpPathOf(mine?.mt) ?? '']?.cutin
+      ult && !hasKiemFx(ult.id) && ANIM_FX.cutin && PATH_TP[tpPathOf(mine?.mt) ?? '']?.cutin
         ? cutinArt(mine?.look.g ?? 'm')
         : null;
     if (cutin && eng.shake.enabled) eng.fxSlow = { scale: 0.04, until: performance.now() + CUTIN_FREEZE_MS };

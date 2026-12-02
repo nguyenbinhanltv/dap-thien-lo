@@ -1,5 +1,8 @@
 {
   "skill": "skl_kiem_dan_ban_menh__kiem",
+  "replaces": [
+    "kiemdan"
+  ],
   "events": [
     {
       "t": 0,
