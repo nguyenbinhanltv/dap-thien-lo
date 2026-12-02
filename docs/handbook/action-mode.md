@@ -70,7 +70,7 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 | PR6 | sân khấu chơi tay `apps/client/src/game/action/`, cờ `?play=action` | đã merge (#1328) |
 | PR7 | HUD chơi tay `apps/client/src/ui/idle/action/` | đã merge (#1329) |
 | PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay (phần "Vòng server ở client") | đã merge (#1330) |
-| PR9 | VFX Long Uyên trên sân khấu chơi tay | nhánh riêng |
+| PR9 | VFX chiến đấu Long Uyên cho Kiếm tu | đã merge (#1331) |
 | PR10 | công cụ đo (cảnh `hanhdao`, `shots idlestage --mode action`, `idle:balance --action`) + tài liệu | phần "Công cụ đo" |
 
 ## Chơi thử
