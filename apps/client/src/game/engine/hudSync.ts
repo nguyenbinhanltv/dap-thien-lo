@@ -20,10 +20,9 @@ import {
   phaseRules,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
-import { hasString, ITEM, itemName, MONSTER, monsterName, t } from '@dtl/content';
+import { MONSTER, monsterName, t } from '@dtl/content';
 import { type BossInfo, type DebugInfo, get, set, type TargetCast, type TargetInfo } from '../../ui/store';
 import { type DebugPerf } from '../../ui/store';
-import { duckHold } from '../audio/audio';
 import { rememberZone } from '../world/bootArt';
 import { type MState, type PState } from '../entities/entities';
 import { type OffCandidate } from '../entities/offscreen';
@@ -33,11 +32,6 @@ import { checkBossIntro } from './cine';
 import type { Game } from '../engine';
 
 const hudLog = logger('perf');
-
-export function pruneRareLoot(eng: Game): void {
-  const now = performance.now();
-  for (let i = eng.rareLoot.length - 1; i >= 0; i--) if (eng.rareLoot[i]!.until < now) eng.rareLoot.splice(i, 1);
-}
 
 /** Niệm chú/choáng của quái (theo đồng hồ client), nếu quái có chiêu niệm chú. */
 function castOf(eng: Game, m: MState): TargetCast | undefined {
@@ -50,17 +44,6 @@ function castOf(eng: Game, m: MState): TargetCast | undefined {
   if (m.mf & MF_CHANT) return { kind: 'chant', end, total: ch.cast * 1000, open: ch.open };
   if (m.mf & MF_STUN) return { kind: 'stun', end, total: ch.stun * 1000, open: 0 };
   return undefined;
-}
-
-/** Boss vào pha mới hoặc gục: hiện một câu thoại ngắn nếu mình đứng gần (không khóa điều khiển, không gửi gì lên server). */
-export function bossSay(eng: Game, src: string, key: string): void {
-  const m = eng.view.monsters.get(src);
-  // Đang cắt cảnh boss/chuyển pha: phụ đề của cảnh là câu thoại duy nhất, không chồng thêm dòng thoại thường.
-  if (!m || !hasString(key) || (eng.cine.active && eng.cineKind !== 'sect')) return;
-  if (Math.hypot(m.x - eng.renderPos.x, m.z - eng.renderPos.z) > 60) return;
-  set({ bossLine: { id: ++eng.bossLineId, name: monsterName(m.t), text: t(key), until: Date.now() + 3200 } });
-  // Lời boss (thoại): hạ nhạc để đọc được và nghe được tiếng chân/đòn.
-  duckHold('boss', 0.4, 3.3);
 }
 
 /** Boss cho thanh giữa phía trên: boss đang chọn, không thì boss còn sống gần nhất đang giao chiến trong 80 m. */
@@ -176,7 +159,6 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     fps: Math.round(st.fps ? st.fps * 0.6 + fps * 0.4 : fps),
     perf,
     autoAttack: eng.autoAttack,
-    castEnd: me.fl & PF_CASTING ? st.castEnd : 0,
   });
 }
 
@@ -222,12 +204,6 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
       pos: (o) => (o.set(m.x, y, m.z), true),
       span: 0.4,
     });
-  }
-  // Đồ rơi quý (M4-6) đang nằm trên đất ngoài khung nhìn: chỉ trong lúc cột sáng còn đứng.
-  pruneRareLoot(eng);
-  for (const l of eng.rareLoot) {
-    const p = l.pos;
-    out.push({ key: l.key, kind: 'loot', label: itemName(l.item), icon: ITEM.get(l.item)?.icon, pos: (o) => (o.copy(p), true), span: 0.4 });
   }
   return out;
 }

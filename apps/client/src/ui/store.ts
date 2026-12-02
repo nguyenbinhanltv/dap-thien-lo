@@ -2,11 +2,9 @@ import { initialSkillLayout } from './skillLayoutDefault';
 import { isQuality } from '../base/quality';
 import { create } from 'zustand';
 import type {
-  BossTimerMsg,
   CharView,
   MarkInfo,
   MethodMsg,
-  RecapMsg,
   SpiritHit,
 } from '@dtl/shared';
 import { sfx } from '../game/audio/audio';
@@ -223,15 +221,6 @@ interface UIState {
   boss: BossInfo | null;
   log: LogLine[];
   toasts: Toast[];
-  /** id skill → thời điểm (đồng hồ client, ms) dùng lại được. */
-  cds: Record<string, number>;
-  /** Giờ hồi sinh tinh anh/boss toàn bản đồ (M-2): `at` là giờ server, `off` = Date.now() − now để quy đổi sang đồng hồ máy. Minimap đọc. */
-  bossTimers: (BossTimerMsg & { off: number }) | null;
-  /** Chiêu đang được cường hóa → lúc hết hạn (đồng hồ client, ms): ô chiêu sáng viền (K-2). */
-  empowered: Record<string, number>;
-  gcdAt: number;
-  castEnd: number;
-  castTotal: number;
   bossLine: BossLine | null;
   chapter: ChapterCard | null;
   cine: CineState | null;
@@ -283,15 +272,11 @@ interface UIState {
   offscreen: boolean;
   /** Ô chiêu đang chờ hết GCD để gửi (M1-11), -1 nếu không có. */
   queuedSkill: number;
-  /** Công pháp: cấp chiêu, biến thức, kiếm ý/thế, vòng sạc (server gửi). null = chưa nhận. */
+  /** Công pháp của mình. Không còn ai ghi (server idle không gửi `S.METHOD`) nên luôn null; `Game.methodOfPlayer` còn đọc. */
   method: MethodMsg | null;
-  /** Lệch đồng hồ client − server (ms) lúc nhận `method`, để đổi `guardUntil` sang giờ client. */
-  methodOff: number;
   /** Thẻ ngắn 0,6 giây khi mình tung chiêu tối thượng (tên chiêu, màu); `until` theo đồng hồ client. */
   /** `cutin`: tên tranh cut-in (Thân Pháp T7, `assets/cutin/<tên>.webp`); thiếu thì chỉ có thẻ ngắn cũ. */
   ultCard: { id: number; skill: string; color: string; until: number; cutin?: string } | null;
-  /** Bảng tổng kết trận (U5) do server gửi sau khi hoàn thành bí cảnh; null = không hiện. */
-  recap: RecapMsg | null;
   /** Điểm đánh dấu mình và đồng đội đang thấy (S.MARK). */
   marks: MarkInfo[];
   /** Bảng gỡ lỗi F3 đang mở. */
@@ -323,12 +308,6 @@ export const useUI = create<UIState>(() => ({
   boss: null,
   log: [],
   toasts: [],
-  cds: {},
-  bossTimers: null,
-  empowered: {},
-  gcdAt: 0,
-  castEnd: 0,
-  castTotal: 0,
   bossLine: null,
   chapter: null,
   cine: null,
@@ -365,9 +344,7 @@ export const useUI = create<UIState>(() => ({
   chatSize: readChatSize(),
   queuedSkill: -1,
   method: null,
-  methodOff: 0,
   ultCard: null,
-  recap: null,
   marks: [],
   debugOpen: false,
   debug: null,

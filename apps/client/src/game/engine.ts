@@ -4,7 +4,7 @@ import type { FarBackdrop } from '../render/painted/farBackdrop';
 import { AutoQuality, isQuality } from '../base/quality';
 import * as THREE from 'three/webgpu';
 import { Client, type Room } from 'colyseus.js';
-import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState,  PF_MEDITATING, S, type TransferMsg } from '@dtl/shared';
+import { C, type DmgMsg, FLY_UNLOCK_LEVEL, type FxMsg, type InitMsg, type MoveInput, type MoveState,  PF_MEDITATING, S } from '@dtl/shared';
 import { knownLevel, levelAssets, levelId, sameLayout, setActiveLevel } from '../base/levelCtx';
 import { FX_TIMELINE,   realmName,      SKILL, VARIANTS, LEVELS, t } from '@dtl/content';
 import { visibleView } from './net/aoiView';
@@ -267,7 +267,6 @@ export class Game {
       if (kind) yield { id, x: p.x, y: p.y, z: p.z, scale: 1, kind, mine: id === this.sid, actor: p as never };
     }
   }
-  boltKinds = new Map<number, string>();
   /** Nhật ký vùng báo của quái (chỉ bản dev, cho Playwright: `__game.hazardLog`). */
   hazardLog?: {
     k: string;
@@ -290,10 +289,6 @@ export class Game {
   dmg!: DamageNumbers;
   lootFly!: LootFly;
   lootLayer: HTMLDivElement | null = null;
-  /** Lần rơi gần nhất theo nguồn (để các món cùng một con quái tỏa ra lệch nhau). */
-  lootSlots = new Map<string, { at: number; n: number }>();
-  /** Đồ rơi bậc cao nhất đang nằm trên đất (cho chỉ báo ngoài màn hình). */
-  rareLoot: { key: string; item: string; pos: THREE.Vector3; until: number }[] = [];
   /** Lần cuối vẽ vệt mực đòn nặng theo nạn nhân (giới hạn tần suất). */
   inkHitAt = new Map<string, number>();
   offscreen!: OffscreenIndicators;
@@ -514,31 +509,6 @@ export class Game {
       }
     }
     set({ phase: 'error', error: t('ui.err.disconnected') + ` (${code})` });
-  }
-
-  async transfer(m: TransferMsg): Promise<void> {
-    if (!Game.client) return;
-    this.leaving = true;
-    sfx('portal');
-    set({ phase: 'loading' });
-    try {
-      await this.room.leave(true);
-    } catch {
-      /* đã rời */
-    }
-    try {
-      const room = await Game.join(m.room, m.options);
-      await Game.enter(room);
-    } catch (e) {
-      engineLog.error(e);
-      try {
-        const entry = entryRoom();
-        const room = await Game.join(entry.name, entry.extra);
-        await Game.enter(room);
-      } catch {
-        set({ phase: 'error', error: t('ui.err.disconnected') });
-      }
-    }
   }
 
   // ---------- khởi động ----------
