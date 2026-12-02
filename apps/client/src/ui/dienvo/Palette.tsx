@@ -5,6 +5,8 @@ import { FLAGS } from '../../base/flags';
 import { DV_ARENAS, loadCatalog, skillIds } from '../../game/dienvo/scene';
 import { DV_RATES } from '../../game/dienvo/transport';
 import { DV_CAM_MODES } from '../../game/dienvo/camera';
+import { DV_TABS, tabLabel } from '../../game/dienvo/tabs';
+import { copyShare } from './share';
 import { favLoad, favToggle, histLoad, histPush, order, search, type PalEntry } from '../../game/dienvo/palette';
 
 const arenaLabel = (a: string): string =>
@@ -23,6 +25,9 @@ async function buildEntries(ctx: DienVoCtx): Promise<PalEntry[]> {
   const cat = await loadCatalog();
   const { path, level } = ctx.scene.s;
   const out: PalEntry[] = [];
+  // Đ2: chuyển thẻ của bảng + chia sẻ kịch bản
+  for (const k of DV_TABS) out.push({ key: `tab:${k}`, group: t('dienvo.pal.g_tab'), label: tabLabel(k), hay: k, run: () => ctx.tabs.set(k) });
+  if (!GM) out.push({ key: 'cmd:share', group: gLenh, label: t('dienvo.share.btn'), run: () => void copyShare(ctx) });
   if (!GM) for (const id of await skillIds(path, level)) out.push({ key: `skill:${id}`, group: gChieu, label: t(`skill.${id}.name`), hay: id, run: () => void ctx.scene.set({ arena: 'dummy', skill: id }) });
   if (!GM) for (const m of cat.monsters) out.push({ key: `mon:${m.id}`, group: gQuai, label: t(`mon.${m.id}`), hay: m.id, run: () => void ctx.scene.set({ arena: 'monster', monster: m.id }) });
   if (!GM) for (const a of DV_ARENAS) out.push({ key: `arena:${a}`, group: gCanh, label: arenaLabel(a), run: () => void ctx.scene.set({ arena: a }) });

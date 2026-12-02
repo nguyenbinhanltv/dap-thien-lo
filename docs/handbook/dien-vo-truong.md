@@ -12,8 +12,16 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 - Phòng thử cũ vẫn dùng được: `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`.
 - Cùng các tham số đó với `?dienvo=1` (`path`, `level`, `lab=<chiêu>|boss`, `dummies`, `stage`, `tier`, `seed`) đặt trận đầu VÀ trạng thái ban đầu của bảng (`scenarioFromQuery` trong `apps/client/src/game/dienvo/scene.ts`, khớp `labOpts` của `apps/client/src/game/engine/frameLoop.ts`); chiêu URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - Ctrl/⌘+K: palette tìm nhanh (xem mục Palette).
+- **URL chia sẻ** (nút Chia sẻ kịch bản, Đ2) thêm `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech` (chỉ ghi trường khác mặc định; `scenarioToQuery`/`shareUrl` trong `scene.ts`). Mở URL đó là ra đúng bảng và đúng trận đầu: đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`).
 
-## Bảng điều khiển (theo thứ tự trên màn hình)
+## Bố cục bảng (Đ2)
+
+- **Thanh trạng thái** luôn hiện dưới tiêu đề (kể cả khi thu gọn bảng): đấu trường · hướng tu · cấp · chiêu · hạt giống · kết quả (Đang đánh/Thắng/Bại/Hòa) · thời lượng trận (m:ss, từ `IdleStage.status()`), dòng dưới là nhãn trận đang phát (`dienvo-run`). Logic thuần ở `game/dienvo/status.ts`. `?dienvo=gm`: nhãn trận server + kết quả + thời lượng.
+- **Thẻ**: Trận (Cảnh và nhân vật, hoặc GM) · Chiêu/VFX (Lớp VFX + Animation) · Thời gian/Camera · HUD. Nhớ thẻ cuối ở `localStorage` `dtl.dienvo.tab` (bọc try/catch, lỗi thì về thẻ Trận; `game/dienvo/tabs.ts`). ←/→ đổi thẻ khi đang ở thanh thẻ. Phím thời gian (Space/./,) gắn ở cấp bảng nên chạy ở mọi thẻ.
+- **Chia sẻ kịch bản**: chép URL của kịch bản đang chọn (giữ `renderer`, `chr`, `fxq`, `auto`…; luôn có `dienvo=1&mute=1`); trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
+- Palette Ctrl/⌘+K có thêm nhóm **Thẻ** (mở từng thẻ) và lệnh **Chia sẻ kịch bản**.
+
+## Các nhóm điều khiển
 
 ### Cảnh và nhân vật
 
@@ -66,8 +74,8 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts` |
-| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `Palette`); chuỗi `dienvo.*` ở `vi.ui.json` |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts` |
+| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
 
