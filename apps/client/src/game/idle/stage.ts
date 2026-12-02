@@ -25,6 +25,7 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import { allyHome, overviewBounds, safeAreaFor, STAGE_FLOOR } from './stageLayout';
 import { makeStageClips } from './clipApi';
+import { bindStageZoom } from './stageZoom';
 import { v4KeyOf } from '../character/tripoV4';
 
 import * as THREE from 'three/webgpu';
@@ -179,6 +180,7 @@ export class IdleStage {
     if (!run.pvp) idleMusic.enter(realmOfStage(run.stage), run.kind === 'boss');
     LEGACY_FX_SKIP.add('skl_phi_kiem');
     window.addEventListener('keydown', this.onKey);
+    this.offZoom = bindStageZoom(eng.canvas, this.director, () => this.camOverride !== null);
     this.ov = new StageOverlay(eng.stage);
     setStageProbe({
       battleId: () => this.run.battleId,
@@ -194,7 +196,7 @@ export class IdleStage {
   }
 
   dispose(): void {
-    this.heroRing?.removeFromParent();
+    this.offZoom();
     LEGACY_FX_SKIP.delete('skl_phi_kiem');
     window.removeEventListener('keydown', this.onKey);
     setStageProbe(null);
@@ -325,11 +327,12 @@ export class IdleStage {
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
     this.applyCamMode(vw, vh);
+    const me = this.meIdx >= 0 ? this.player.ent(this.meIdx) : undefined;
+    this.director.setFocus(me?.visible ? me : null);
     this.director.setFrame(this.inset ? frameForInset(vw, vh, this.inset) : frameFor(vw, vh, this.pageColumnPx), vw / Math.max(1, vh));
     this.pose = this.director.update(dt, subs);
     // phòng tập (Diễn Võ Trường): camera tự do thay tư thế của Director (không sửa Director)
     if (this.camOverride) this.pose = this.camOverride(this.pose);
-    this.syncHeroRing();
     this.updateBars();
   }
 
@@ -407,7 +410,8 @@ export class IdleStage {
   private camKey = '';
   private safeAt = -1e9;
   private safe: SafeArea = { top: 0.1, bottom: 0.17 };
-  private heroRing: THREE.Mesh | null = null;
+  /** Gỡ điều khiển zoom camera (`bindStageZoom`). */
+  private readonly offZoom: () => void;
 
   /** Chọn chế độ camera (cờ `?cam=` ghi đè Cài đặt) và tính lại tư thế cố định khi đổi đấu trường/kích thước/vùng HUD (không tính theo từng khung). */
   private applyCamMode(vw: number, vh: number): void {
@@ -427,28 +431,6 @@ export class IdleStage {
     if (key === this.camKey) return;
     this.camKey = key;
     this.director.setOverview(fitOverview(overviewBounds(this.run.kind), vw / Math.max(1, vh), safe, STAGE_FLOOR));
-  }
-
-  /** Vòng đánh dấu mảnh dưới chân nhân vật của mình, chỉ ở Toàn cảnh (nhân vật nhỏ trên màn). Ngọc lam/vàng, không đỏ. */
-  private syncHeroRing(): void {
-    const root = this.eng.ents.players.get(this.eng.sid)?.model.root;
-    const want = this.director.fixed && !!root;
-    if (!want || !root) {
-      this.heroRing?.removeFromParent();
-      return;
-    }
-    if (!this.heroRing) {
-      const m = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.06, 64),
-        new THREE.MeshBasicMaterial({ color: 0x4fb8a8, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
-      );
-      m.rotation.x = -Math.PI / 2;
-      m.position.y = 0.07;
-      m.renderOrder = 2;
-      m.userData.inkHull = true;
-      this.heroRing = m;
-    }
-    if (this.heroRing.parent !== root) root.add(this.heroRing);
   }
 
   /** Vị trí camera cho `updateCamera`. */

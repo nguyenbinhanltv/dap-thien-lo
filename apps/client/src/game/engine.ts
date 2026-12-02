@@ -608,7 +608,7 @@ export class Game {
     void loadForgeTextures(this.renderer);
     void loadSbxBackdrops(this.renderer);
     installSpriteKtx2(this.renderer);
-    if (this.iso) this.scene.add(this.iso.ring, this.iso.destMark);
+    if (this.iso) this.scene.add(this.iso.destMark);
     this.vfx.camera = this.camera;
     this.vfx.viewerAt = () => this.renderPos;
     this.skillFx = new SkillFx(this.vfx, {

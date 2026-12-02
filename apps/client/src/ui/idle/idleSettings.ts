@@ -3,7 +3,7 @@
  * Lưu localStorage (`dtl.idle.*`); âm lượng và chất lượng đồ họa dùng kho sẵn có của game (`game/audio`, `useUI.quality`), không nhân đôi.
  * Phần tiêu thụ `fpsCap`/`powerSaver` ở sân khấu (game/idle) là việc của worker camera/sân khấu: đọc `getIdleSettings()` + `powerSaverActive()`.
  */
-import { IDLE_CAM_MODES, type IdleCamMode } from '../../game/idle/director';
+import { IDLE_CAM_MODES, clampZoom, type IdleCamMode } from '../../game/idle/director';
 export type FpsCap = 0 | 60 | 30;
 export type PowerSaver = 'off' | 'on' | 'auto';
 export interface DotPrefs {
@@ -20,9 +20,11 @@ export interface IdleSettings {
   cutin: boolean;
   /** Góc camera sân khấu: `overview` (Toàn cảnh, cố định, mặc định) hoặc `director` (Đạo diễn: follow, zoom đòn, cận cảnh). */
   camMode: IdleCamMode;
+  /** Zoom camera sân khấu (hệ số khoảng cách, 1 = khung mặc định; kẹp theo `ZOOM` của director): lăn chuột, phím − / =, chụm hai ngón; phím 0 về 1. */
+  camZoom: number;
 }
 
-export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview' };
+export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview', camZoom: 1 };
 export const FPS_CAPS: readonly FpsCap[] = [0, 60, 30];
 export const POWER_SAVERS: readonly PowerSaver[] = ['off', 'auto', 'on'];
 const KEY = 'dtl.idle.settings';
@@ -46,6 +48,7 @@ export function parseSettings(raw: string | null): IdleSettings {
     dots: { km: b(d.km, true), forge: b(d.forge, true), boss: b(d.boss, true) },
     cutin: b(o.cutin, true),
     camMode: (IDLE_CAM_MODES as readonly unknown[]).includes(o.camMode) ? (o.camMode as IdleCamMode) : DEFAULT_SETTINGS.camMode,
+    camZoom: typeof o.camZoom === 'number' ? clampZoom(o.camZoom) : DEFAULT_SETTINGS.camZoom,
   };
 }
 

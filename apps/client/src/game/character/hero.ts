@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { float, length, positionGeometry, smoothstep, vec3 } from 'three/tsl';
 import { createHeroGhostMaterial, heroParams } from '../../render/materials/world';
 
 /**
@@ -163,65 +162,4 @@ export function proportionBones(
 /** Gán scale xương (gọi mỗi khung sau mixer). `k` 0..1 nội suy giữa 1 và tỉ lệ đầy đủ. */
 export function applyProportions(list: readonly BoneScale[], k = 1): void {
   for (const e of list) e.bone.scale.setScalar(1 + (e.s - 1) * k);
-}
-
-/** Vòng chân tương phản (C2): một InstancedMesh cho cả mình và đồng đội (1 draw call), tối ở ngoài + vành sáng mảnh ở trong. */
-export const HERO_RING_MAX = 6;
-const RING_IN = 0.42;
-const RING_OUT = 0.86;
-
-export class HeroRing {
-  readonly mesh: THREE.InstancedMesh;
-  private geo = new THREE.RingGeometry(RING_IN, RING_OUT, 40);
-  private mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  private n = 0;
-  private static m = new THREE.Matrix4();
-  private static q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-  private static p = new THREE.Vector3();
-  private static s = new THREE.Vector3(1, 1, 1);
-
-  constructor() {
-    // r theo bán kính cục bộ: vành sáng mảnh ở sát trong, rồi tối dần ra ngoài.
-    const r = length(positionGeometry.xy);
-    const rim = smoothstep(float(RING_IN), float(RING_IN + 0.04), r).mul(
-      float(1).sub(smoothstep(float(RING_IN + 0.04), float(RING_IN + 0.1), r)),
-    );
-    const dark = float(1)
-      .sub(smoothstep(float(RING_IN + 0.06), float(RING_OUT), r))
-      .mul(0.5);
-    this.mat.colorNode = vec3(0.95, 0.9, 0.78)
-      .mul(rim)
-      .add(vec3(0.02, 0.03, 0.05).mul(dark));
-    this.mat.opacityNode = rim.mul(0.55).add(dark.mul(0.55)).mul(heroParams.enabled);
-    this.mesh = new THREE.InstancedMesh(this.geo, this.mat, HERO_RING_MAX);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 1;
-    this.mesh.count = 0;
-    this.mesh.visible = false;
-    this.mesh.name = 'hero-ring';
-  }
-
-  begin(): void {
-    this.n = 0;
-  }
-
-  /** Thêm một vòng dưới chân tại (x, y, z) thế giới (y = mặt đất); tối đa HERO_RING_MAX. */
-  add(x: number, y: number, z: number): void {
-    if (this.n >= HERO_RING_MAX) return;
-    HeroRing.p.set(x, y + 0.04, z);
-    HeroRing.m.compose(HeroRing.p, HeroRing.q, HeroRing.s);
-    this.mesh.setMatrixAt(this.n++, HeroRing.m);
-  }
-
-  end(): void {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.visible = this.n > 0 && heroParams.enabled.value > 0;
-  }
-
-  dispose(): void {
-    this.geo.dispose();
-    this.mat.dispose();
-    this.mesh.dispose();
-  }
 }

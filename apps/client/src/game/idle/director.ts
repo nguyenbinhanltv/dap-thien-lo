@@ -81,6 +81,15 @@ export const IDLE_CAM_MODES: readonly IdleCamMode[] = ['overview', 'director'];
 export const OVERVIEW = { yaw: Math.PI, pitch: 1.3, fov: 36, margin: 0.06, minDist: 8, maxDist: 160, ty: 1.2 } as const;
 /** Thời gian chuyển mượt giữa hai tư thế (đổi chế độ, đổi đấu trường, xoay màn hình). */
 export const BLEND_SEC = 0.4;
+/**
+ * Zoom của người chơi: hệ số nhân khoảng cách camera (1 = khung mặc định, nhỏ hơn = gần). Mỗi nấc (lăn chuột/phím) nhân/chia `step`.
+ * Toàn cảnh khi zoom gần: tâm nhìn trượt từ khung cố định về phía nhân vật của mình (hết `ZOOM.min` thì tâm = nhân vật) để không mất nhân vật khỏi khung.
+ */
+export const ZOOM = { min: 0.3, max: 1.3, step: 1.12, rate: 10 } as const;
+/** Kẹp hệ số zoom vào [`ZOOM.min`, `ZOOM.max`]; giá trị hỏng về 1. */
+export function clampZoom(z: number): number {
+  return Number.isFinite(z) ? Math.max(ZOOM.min, Math.min(ZOOM.max, z)) : 1;
+}
 
 /**
  * Vùng chiến đấu của một đấu trường: tập điểm mặt sàn (chỗ phe ta đứng, cung quái, lối quái tiến vào), độ cao thân + nhãn `h` (m, Ải Chủ cao hơn)
@@ -285,6 +294,13 @@ export class Director {
   private ov: DirectorPose | null = null;
   /** Chuyển mượt (`BLEND_SEC`) từ tư thế cũ sang tư thế mới khi đổi chế độ/đấu trường/kích thước. */
   private blend: { from: DirectorPose; t: number } | null = null;
+  /** Zoom người chơi: đích và mức đang hiển thị (trượt mượt tới đích). */
+  private zoomTo = 1;
+  private zoomCur = 1;
+  /** Điểm zoom gần hướng tới ở Toàn cảnh (nhân vật của mình); null = giữ tâm khung cố định. */
+  private focus: Pt | null = null;
+  /** `focus` đã làm mượt (nhân vật đổi chỗ đầu trận không làm camera giật). */
+  private focusCur: Pt | null = null;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
 
@@ -332,9 +348,27 @@ export class Director {
     this.ov = { ...p };
   }
 
-  /** Đang ở tư thế cố định (overview) và không cut-in/chuyển: camera đứng yên tuyệt đối. */
+  /** Đặt zoom (kẹp vào `ZOOM`); `instant` = nhảy thẳng, không trượt (nạp cài đặt lúc mở sân khấu). */
+  setZoom(z: number, instant = false): void {
+    this.zoomTo = clampZoom(z);
+    if (instant) this.zoomCur = this.zoomTo;
+  }
+
+  /** Zoom đích hiện tại. */
+  get zoom(): number {
+    return this.zoomTo;
+  }
+
+  /** Điểm zoom gần hướng tới ở Toàn cảnh (gọi mỗi khung với vị trí nhân vật của mình; null khi không có). */
+  setFocus(p: Pt | null): void {
+    this.focus = p ? { x: p.x, z: p.z } : null;
+    if (!this.focus) this.focusCur = null;
+    else if (!this.focusCur) this.focusCur = { ...this.focus };
+  }
+
+  /** Đang ở tư thế cố định (overview, zoom 1, đã dừng trượt) và không cut-in/chuyển: camera đứng yên tuyệt đối. */
   get still(): boolean {
-    return this.mode === 'overview' && !this.cut && !this.blend;
+    return this.mode === 'overview' && !this.cut && !this.blend && this.zoomCur === 1 && this.zoomTo === 1;
   }
 
   /** Đang ở chế độ toàn cảnh? (không rung, không zoom theo đòn.) */
@@ -442,9 +476,17 @@ export class Director {
   update(dt: number, subjects: readonly Subject[]): DirectorPose {
     dt = Math.max(0, Math.min(dt, 0.1));
     this.clock += dt;
+    const zd = this.zoomTo - this.zoomCur;
+    this.zoomCur = Math.abs(zd) < 1e-3 ? this.zoomTo : this.zoomCur + zd * (1 - Math.exp(-dt * ZOOM.rate));
+    if (this.focus && this.focusCur) {
+      const f = 1 - Math.exp(-dt * 6);
+      this.focusCur.x += (this.focus.x - this.focusCur.x) * f;
+      this.focusCur.z += (this.focus.z - this.focusCur.z) * f;
+    }
     if (this.mode === 'overview' && this.ov) {
-      // cố định: không phụ thuộc quái/nhân vật; chỉ có chuyển mượt và cut-in 3D
+      // cố định: không phụ thuộc quái/nhân vật; chỉ có zoom người chơi, chuyển mượt và cut-in 3D
       Object.assign(this.pose, this.ov);
+      this.applyZoom(this.pose);
       this.applyBlend(dt);
       if (this.cut) this.applyCut(dt);
       return this.pose;
@@ -558,9 +600,22 @@ export class Director {
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;
     this.pose.fov = p.fov - punch * 0.5;
+    this.pose.dist *= this.zoomCur;
     this.applyBlend(dt);
     if (this.cut) this.applyCut(dt);
     return this.pose;
+  }
+
+  /** Zoom Toàn cảnh: nhân khoảng cách, zoom gần thì kéo tâm nhìn về phía `focus` (tỉ lệ theo mức gần, tới `ZOOM.min` thì tâm = `focus`). */
+  private applyZoom(p: DirectorPose): void {
+    const z = this.zoomCur;
+    p.dist *= z;
+    const f = this.focusCur;
+    if (z < 1 && f) {
+      const k = Math.min(1, (1 - z) / (1 - ZOOM.min));
+      p.tx += (f.x - p.tx) * k;
+      p.tz += (f.z - p.tz) * k;
+    }
   }
 
   private applyBlend(dt: number): void {
