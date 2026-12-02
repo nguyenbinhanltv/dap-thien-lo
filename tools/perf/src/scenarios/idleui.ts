@@ -21,6 +21,7 @@ const SHOTS: Shot[] = [
   { name: 'arena', query: 'tab=arena' },
   { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
   { name: 'kit', query: 'kit=1' },
+  { name: 'harvest', query: 'offline=6' },
 ];
 const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 
