@@ -76,14 +76,18 @@ export function HudGroup({ hud }: { hud: DvHud }) {
         <BrushButton size="s" variant="ink" onClick={() => hud.cutin('compact')} data-testid="dienvo-cutin-compact">
           {t('dienvo.hud.cutin_compact')}
         </BrushButton>
-        <BrushButton size="s" variant="gold" onClick={real} data-testid="dienvo-cutin-real">
-          {t('dienvo.hud.cutin_real')}
-        </BrushButton>
-        <BrushButton size="s" variant="ink" onClick={() => hud.finish()} data-testid="dienvo-finish">
-          {t('dienvo.hud.finish')}
-        </BrushButton>
+        {hud.replay && (
+          <>
+            <BrushButton size="s" variant="gold" onClick={real} data-testid="dienvo-cutin-real">
+              {t('dienvo.hud.cutin_real')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" onClick={() => hud.finish()} data-testid="dienvo-finish">
+              {t('dienvo.hud.finish')}
+            </BrushButton>
+          </>
+        )}
       </div>
-      <p className="dv-hint">{t('dienvo.hud.hint')}</p>
+      <p className="dv-hint">{hud.replay ? t('dienvo.hud.hint') : t('dienvo.hud.hint_action')}</p>
     </section>
   );
 }

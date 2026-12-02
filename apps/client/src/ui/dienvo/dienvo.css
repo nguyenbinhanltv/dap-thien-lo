@@ -54,3 +54,6 @@
 .dv-status .dv-run { font-size: 12px; margin-top: 2px; }
 .dv-tabs { border-bottom: 1px solid var(--u-tm-gold); padding-bottom: 4px; }
 .dv-tools { align-items: center; }
+/* Đ3: lối tắt Màn UI */
+.dv-links { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }
+.dv-links li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

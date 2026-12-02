@@ -1,12 +1,14 @@
 import { t } from '@dtl/content';
 
-// Thẻ của bảng Diễn Võ Trường (Đ2): Trận · Chiêu/VFX · Thời gian/Camera · HUD. Nhớ thẻ cuối trong localStorage (lỗi bộ nhớ thì về thẻ đầu).
+// Thẻ của bảng Diễn Võ Trường (Đ2): Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI (Đ3 thêm Chơi tay, Màn UI).
+// Nhớ thẻ cuối trong localStorage (lỗi bộ nhớ thì về thẻ đầu).
 
-export const DV_TABS = ['scene', 'fx', 'time', 'hud'] as const;
+export const DV_TABS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'] as const;
 export type DvTab = (typeof DV_TABS)[number];
 
 /** Tên thẻ (khóa literal để quét khóa i18n tĩnh). */
-export const tabLabel = (k: DvTab): string => (k === 'scene' ? t('dienvo.tab.scene') : k === 'fx' ? t('dienvo.tab.fx') : k === 'time' ? t('dienvo.tab.time') : t('dienvo.tab.hud'));
+export const tabLabel = (k: DvTab): string =>
+  k === 'scene' ? t('dienvo.tab.scene') : k === 'play' ? t('dienvo.tab.play') : k === 'fx' ? t('dienvo.tab.fx') : k === 'time' ? t('dienvo.tab.time') : k === 'hud' ? t('dienvo.tab.hud') : t('dienvo.tab.ui');
 
 export const TAB_KEY = 'dtl.dienvo.tab';
 

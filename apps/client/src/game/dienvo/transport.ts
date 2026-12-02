@@ -15,10 +15,16 @@ export class Transport {
   onRestart: (() => Promise<void>) | null = null;
   private readonly subs = new Set<() => void>();
 
+  /** `stage` null = sân khấu chơi tay (Đ3): không có Lặp; Phát lại đi qua `onRestart`. */
   constructor(
     private readonly eng: Game,
-    private readonly stage: IdleStage,
+    private readonly stage: Pick<IdleStage, 'loop' | 'next' | 'start'> | null,
   ) {}
+
+  /** Có nút Lặp (chỉ sân khấu phát lại). */
+  get hasLoop(): boolean {
+    return this.stage !== null;
+  }
 
   onChange(f: () => void): () => void {
     this.subs.add(f);
@@ -55,10 +61,11 @@ export class Transport {
   }
 
   get loop(): boolean {
-    return this.stage.loop;
+    return this.stage?.loop ?? false;
   }
 
   setLoop(on: boolean): void {
+    if (!this.stage) return;
     this.stage.loop = on;
     this.emit();
   }
@@ -67,9 +74,9 @@ export class Transport {
   async restart(): Promise<void> {
     if (!this.restartable) return;
     if (this.onRestart) return this.onRestart();
-    const next = this.stage.next;
+    const next = this.stage?.next;
     if (!next) return;
-    this.stage.start(await next(undefined as never));
+    this.stage!.start(await next(undefined as never));
   }
 
   dispose(): void {

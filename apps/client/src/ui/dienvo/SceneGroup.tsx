@@ -112,9 +112,19 @@ export function SceneGroup({ scene, display }: { scene: Scene; display: DvDispla
           </select>
         </Field>
       )}
-      {(s.arena === 'stage' || s.arena === 'boss') && (
+      {s.arena === 'action' && (
+        <div className="dv-row">
+          <BrushButton size="s" variant="ink" selected={!s.actBoss} onClick={() => set({ actBoss: false })} data-testid="dienvo-act-farm">
+            {t('dienvo.act.farm')}
+          </BrushButton>
+          <BrushButton size="s" variant="ink" selected={s.actBoss} onClick={() => set({ actBoss: true, tier: bossTiers.includes(s.tier) ? s.tier : (bossTiers[0] ?? s.tier) })} data-testid="dienvo-act-boss">
+            {t('dienvo.act.boss')}
+          </BrushButton>
+        </div>
+      )}
+      {(s.arena === 'stage' || s.arena === 'boss' || s.arena === 'action') && (
         <Field label={t('dienvo.scene.tier')}>
-          {s.arena === 'boss' && bossTiers.length > 0 ? (
+          {(s.arena === 'boss' || (s.arena === 'action' && s.actBoss)) && bossTiers.length > 0 ? (
             <select value={s.tier} onChange={(e) => set({ tier: Number(e.target.value) })} data-testid="dienvo-tier">
               {bossTiers.map((x) => (
                 <option key={x} value={x}>
@@ -160,6 +170,33 @@ export function SceneGroup({ scene, display }: { scene: Scene; display: DvDispla
           <input type="range" min={1} max={5} value={s.dummies} onChange={(e) => set({ dummies: Number(e.target.value) })} data-testid="dienvo-dummies" />
         </Field>
       )}
+      {s.arena === 'pvp' && (
+        <>
+          <Field label={t('dienvo.pvp.opp')}>
+            <span className="dv-row">
+              {DV_PATHS.map((p: DvPath) => (
+                <BrushButton key={p} size="s" variant="ink" selected={s.oppPath === p} onClick={() => set({ oppPath: p })} data-testid={`dienvo-pvp-opp-${p}`}>
+                  {t(`dienvo.path.${p}`)}
+                </BrushButton>
+              ))}
+            </span>
+          </Field>
+          <div className="dv-row">
+            <BrushButton size="s" variant="ink" selected={s.ghost} onClick={() => set({ ghost: !s.ghost })} data-testid="dienvo-pvp-ghost">
+              {t('dienvo.pvp.ghost')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" selected={s.round === 1} onClick={() => set({ round: 1 })} data-testid="dienvo-pvp-round1">
+              {t('dienvo.pvp.round1')}
+            </BrushButton>
+            <BrushButton size="s" variant="ink" selected={s.round === 2} onClick={() => set({ round: 2 })} data-testid="dienvo-pvp-round2">
+              {t('dienvo.pvp.round2')}
+            </BrushButton>
+          </div>
+        </>
+      )}
+      <Field label={t('dienvo.scene.seed')}>
+        <input type="number" min={1} max={2147483647} value={s.seed} onChange={(e) => set({ seed: Math.max(1, Math.min(2147483647, Math.round(Number(e.target.value)) || 1)) })} data-testid="dienvo-seed" />
+      </Field>
       {scene.notice && (
         <p className="dv-hint" role="status" data-testid="dienvo-notice">
           {scene.notice}

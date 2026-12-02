@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
-import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
+import type { DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
 import { DV_BUDGET, activeDisplay, budgetTone, type Meters } from '../../game/dienvo/meters';
 import { fxQuality } from '../../game/fx/fxSettings';
@@ -16,6 +16,9 @@ import { SceneGroup } from './SceneGroup';
 import { DV_TABS, tabLabel, type DvTab } from '../../game/dienvo/tabs';
 import { fmtSec, resultOf, statusChips, type DvLive, type DvResult } from '../../game/dienvo/status';
 import { copyShare } from './share';
+import { ActionGroup } from './ActionGroup';
+import { SwordGroup } from './SwordGroup';
+import { UiGroup } from './UiGroup';
 import './dienvo.css';
 
 /** Phím mở/đóng bảng: F3 (bỏ qua khi đang gõ trong ô nhập). */
@@ -63,10 +66,7 @@ function MeterStrip({ ctx }: { ctx: DienVoCtx }) {
   );
 }
 
-const live = (ctx: DienVoCtx): DvLive => {
-  const st = ctx.stage.status();
-  return { ended: st.ended, winner: st.winner, time: st.time };
-};
+const live = (ctx: DienVoCtx): DvLive => ctx.live();
 
 const resultText = (r: DvResult): string => (r === 'live' ? t('dienvo.status.live') : r === 'win' ? t('dienvo.status.win') : r === 'lose' ? t('dienvo.status.lose') : t('dienvo.status.draw'));
 
@@ -99,7 +99,7 @@ function StatusBar({ ctx }: { ctx: DienVoCtx }) {
         ))}
       </div>
       <p className="dv-run" data-testid="dienvo-run">
-        {FLAGS.dienvoGm ? ctx.stage.status().label : ctx.scene.label()}
+        {FLAGS.dienvoGm ? (ctx.stage?.status().label ?? '') : ctx.scene.label()}
       </p>
     </div>
   );
@@ -190,9 +190,11 @@ function TimeGroup({ tr }: { tr: Transport }) {
         <BrushButton size="s" variant="ink" onClick={() => tr.step(5)} data-testid="dienvo-step5">
           {t('dienvo.time.step5')}
         </BrushButton>
-        <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
-          {t('dienvo.time.loop')}
-        </BrushButton>
+        {tr.hasLoop && (
+          <BrushButton size="s" variant="ink" selected={tr.loop} onClick={() => tr.setLoop(!tr.loop)} data-testid="dienvo-loop">
+            {t('dienvo.time.loop')}
+          </BrushButton>
+        )}
         {tr.restartable && (
           <BrushButton size="s" variant="text" onClick={() => void tr.restart()} data-testid="dienvo-restart">
             {t('dienvo.time.restart')}
@@ -219,7 +221,7 @@ function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
     <section className="dv-group" data-testid="dienvo-cam">
       <h4>{t('dienvo.cam.title')}</h4>
       <div className="dv-row">
-        {DV_CAM_MODES.map((m) => (
+        {ctx.cam.modes.map((m) => (
           <BrushButton key={m} size="s" variant="ink" selected={mode === m} onClick={() => pick(m)} data-testid={`dienvo-cam-${m}`}>
             {t(`dienvo.cam.${m}`)}
           </BrushButton>
@@ -261,9 +263,11 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           <TabBar ctx={ctx} cur={tab} />
           <div role="tabpanel" className="dv-panel" data-testid={`dienvo-panel-${tab}`}>
             {tab === 'scene' && (FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />)}
+            {tab === 'play' && (FLAGS.dienvoGm ? <p className="dv-hint">{t('dienvo.act.gm_off')}</p> : <ActionGroup act={ctx.act} scene={ctx.scene} />)}
             {tab === 'fx' && (
               <>
-                {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
+                {!FLAGS.dienvoGm && ctx.stage && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
+                <SwordGroup />
                 <AnimGroup bench={ctx.anim} cam={ctx.cam} />
               </>
             )}
@@ -274,6 +278,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
               </>
             )}
             {tab === 'hud' && <HudGroup hud={ctx.hud} />}
+            {tab === 'ui' && <UiGroup scene={ctx.scene} />}
           </div>
           <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
         </div>

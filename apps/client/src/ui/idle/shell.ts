@@ -10,9 +10,13 @@ export type ShellTab = 'cultivate' | 'challenge' | 'forge' | 'trial' | 'shop';
 export const SHELL_TABS: ShellTab[] = ['cultivate', 'challenge', 'forge', 'trial', 'shop'];
 
 /** Tên tab cũ của `?tab=` (trang xem, công cụ chụp) → tab mới + trang con. */
-export type LegacyTab = 'upgrade' | 'build' | 'forge' | 'stage' | 'arena' | 'home';
-export function fromLegacyTab(t: LegacyTab): { tab: ShellTab; sub?: 'up' | 'build'; page?: 'stage' | 'home' } {
+export type LegacyTab = 'upgrade' | 'build' | 'forge' | 'stage' | 'arena' | 'home' | 'shop' | 'settings';
+export function fromLegacyTab(t: LegacyTab): { tab: ShellTab; sub?: 'up' | 'build'; page?: 'stage' | 'home' | 'settings' } {
   switch (t) {
+    case 'shop':
+      return { tab: 'shop' };
+    case 'settings':
+      return { tab: 'trial', page: 'settings' };
     case 'home':
       return { tab: 'trial', page: 'home' };
     case 'upgrade':

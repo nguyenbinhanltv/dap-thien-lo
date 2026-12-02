@@ -6,8 +6,9 @@ import type { IdleStage } from '../idle/stage';
 import type { IdleRun } from '../idle/mock';
 import type { ReplayConfig } from '../idle/replay';
 
-export type DvArena = 'dummy' | 'stage' | 'monster' | 'boss' | 'tower' | 'pvp';
-export const DV_ARENAS: readonly DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
+/** `action` = Chơi tay (Đ3): sân khấu `ActionStage` thật với kế hoạch cục bộ; đổi giữa nó và các đấu trường phát lại thì tải lại trang (`?play=action`). */
+export type DvArena = 'dummy' | 'stage' | 'monster' | 'boss' | 'tower' | 'pvp' | 'action';
+export const DV_ARENAS: readonly DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp', 'action'];
 export type DvPath = 'kiem_tu' | 'tuyet_thuc';
 export const DV_PATHS: readonly DvPath[] = ['kiem_tu', 'tuyet_thuc'];
 
@@ -30,9 +31,35 @@ export interface Scenario {
   hpLock: boolean;
   /** Đấu trường `boss`: chỉ phát cơ chế thứ n của Ải Chủ (kích hoạt ngay từ đầu trận); -1 = đủ như thật. */
   mech: number;
+  /** Đấu trường `action` (Chơi tay): trận Ải Chủ thay vì cày Tầng (URL `boss=1`). */
+  actBoss: boolean;
+  /** Đấu trường `pvp` (Luận Đạo): hướng tu đối thủ, đối thủ là Phân Ảnh (tô mờ), bắt đầu từ lượt 1 hay nhảy thẳng lượt 2. */
+  oppPath: DvPath;
+  ghost: boolean;
+  round: 1 | 2;
 }
 
-export const DEFAULT_SCENARIO: Scenario = { arena: 'dummy', path: 'kiem_tu', level: 60, skill: '', dummies: 1, stage: 'ai_nk_1', tier: 10, floor: 5, seed: 1, monster: 'mon_soi_xam', count: 3, row: 'front', hostile: false, hpLock: true, mech: -1 };
+export const DEFAULT_SCENARIO: Scenario = {
+  arena: 'dummy',
+  path: 'kiem_tu',
+  level: 60,
+  skill: '',
+  dummies: 1,
+  stage: 'ai_nk_1',
+  tier: 10,
+  floor: 5,
+  seed: 1,
+  monster: 'mon_soi_xam',
+  count: 3,
+  row: 'front',
+  hostile: false,
+  hpLock: true,
+  mech: -1,
+  actBoss: false,
+  oppPath: 'kiem_tu',
+  ghost: true,
+  round: 1,
+};
 
 /** Cấp tối đa cho thanh chọn (cấp nhân vật mẫu). */
 export const DV_LEVEL_MAX = 100;
@@ -57,7 +84,7 @@ export function scenarioFromQuery(search: string): Scenario {
   const q = new URLSearchParams(search);
   const lab = q.get('lab') ?? '';
   const arenaQ = q.get('arena') as DvArena | null;
-  const arena: DvArena = arenaQ && DV_ARENAS.includes(arenaQ) ? arenaQ : lab === 'boss' ? 'boss' : 'dummy';
+  const arena: DvArena = arenaQ && DV_ARENAS.includes(arenaQ) ? arenaQ : q.get('play') === 'action' ? 'action' : lab === 'boss' ? 'boss' : 'dummy';
   const d = DEFAULT_SCENARIO;
   return {
     ...d,
@@ -76,11 +103,15 @@ export function scenarioFromQuery(search: string): Scenario {
     hostile: bool01(q.get('hostile'), d.hostile),
     hpLock: bool01(q.get('hplock'), d.hpLock),
     mech: clampInt(q.get('mech'), -1, 20, d.mech),
+    actBoss: bool01(q.get('boss'), d.actBoss),
+    oppPath: q.get('opp') === 'tuyet_thuc' ? 'tuyet_thuc' : q.get('opp') === 'kiem_tu' ? 'kiem_tu' : d.oppPath,
+    ghost: bool01(q.get('ghost'), d.ghost),
+    round: q.get('round') === '2' ? 2 : 1,
   };
 }
 
 /** Khóa URL thuộc kịch bản (`shareUrl` thay hết các khóa này, giữ nguyên tham số khác như `renderer`, `chr`, `fxq`, `auto`). */
-export const SCENARIO_KEYS = ['arena', 'lab', 'path', 'level', 'skill', 'dummies', 'stage', 'tier', 'floor', 'seed', 'monster', 'count', 'row', 'hostile', 'hplock', 'mech'] as const;
+export const SCENARIO_KEYS = ['arena', 'lab', 'play', 'path', 'level', 'skill', 'dummies', 'stage', 'tier', 'floor', 'seed', 'monster', 'count', 'row', 'hostile', 'hplock', 'mech', 'boss', 'opp', 'ghost', 'round'] as const;
 
 /**
  * Kịch bản → tham số URL (chỉ ghi trường khác mặc định, nên URL gọn và `scenarioFromQuery(scenarioToQuery(s))` trả đúng `s`).
@@ -92,6 +123,7 @@ export function scenarioToQuery(s: Scenario): URLSearchParams {
   q.set('arena', s.arena);
   if (s.arena === 'boss') q.set('lab', 'boss');
   else if (s.arena === 'dummy' && s.skill) q.set('lab', s.skill);
+  else if (s.arena === 'action') q.set('play', 'action');
   const put = (k: string, v: string | number | boolean, dv: string | number | boolean): void => {
     if (v !== dv) q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
   };
@@ -109,6 +141,10 @@ export function scenarioToQuery(s: Scenario): URLSearchParams {
   put('hostile', s.hostile, d.hostile);
   put('hplock', s.hpLock, d.hpLock);
   put('mech', s.mech, d.mech);
+  put('boss', s.actBoss, d.actBoss);
+  put('opp', s.oppPath, d.oppPath);
+  put('ghost', s.ghost, d.ghost);
+  put('round', s.round, d.round);
   return q;
 }
 
@@ -144,7 +180,11 @@ export function runLabel(s: Scenario): string {
           ? t('dienvo.run.stage', { stage: stageLabel(s.stage), tier: s.tier })
           : s.arena === 'tower'
             ? t('dienvo.run.tower', { n: s.floor })
-            : '';
+            : s.arena === 'action'
+              ? s.actBoss
+                ? t('dienvo.run.action_boss', { stage: stageLabel(s.stage), tier: s.tier })
+                : t('dienvo.run.stage', { stage: stageLabel(s.stage), tier: s.tier })
+              : t('dienvo.run.pvp', { opp: pathName(s.oppPath), round: s.round });
   const skill = s.skill && s.arena !== 'dummy' && usesSkill(s.arena) ? skillName(s.skill) : '';
   return [t(`dienvo.arena.${s.arena}`), pathName(s.path), t('dienvo.run.level', { n: s.level }), detail, skill].filter(Boolean).join(' · ');
 }
@@ -284,8 +324,13 @@ export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
       return [await mockTower(s)];
     case 'pvp': {
       const feed = await import('../idle/feed');
-      return feed.runsFromPvp(await mock.mockPvp({ seed: s.seed, level: s.level }));
+      const runs = feed.runsFromPvp(await mock.mockPvp({ seed: s.seed, level: s.level, path: s.path, oppPath: s.oppPath, ghost: s.ghost }));
+      // nhảy thẳng lượt 2 (đổi bên): bỏ lượt 1
+      return s.round === 2 ? runs.slice(1) : runs;
     }
+    case 'action':
+      // Chơi tay không phát lại nhật ký: phòng tập dựng kế hoạch `ActionPlan` (game/dienvo/action.ts)
+      throw new Error(t('dienvo.err.action'));
   }
 }
 
@@ -303,12 +348,22 @@ export class Scene {
   /** Lượt dựng mới nhất: kết quả của lượt cũ về muộn (kéo thanh cấp nhanh) bị bỏ. */
   private seq = 0;
 
+  /** Đang ở sân khấu chơi tay (Đ3): chọn đấu trường phát lại thì tải lại trang, và ngược lại. */
+  readonly actionMode: boolean;
+  private readonly runner: ((s: Scenario) => Promise<void>) | null;
+  private readonly navigate: (url: string) => void;
+
   constructor(
-    private readonly stage: Pick<IdleStage, 'start' | 'next'>,
+    private readonly stage: Pick<IdleStage, 'start' | 'next'> | null,
     init: Scenario = DEFAULT_SCENARIO,
+    /** `runner`: dựng trận thay `buildRuns` (chơi tay: kế hoạch `ActionPlan`); `navigate`: tải trang khác (mặc định `location.assign`). */
+    o: { action?: boolean; runner?: (s: Scenario) => Promise<void>; navigate?: (url: string) => void } = {},
   ) {
     this.s = { ...init };
     this.running = { ...init };
+    this.actionMode = !!o.action;
+    this.runner = o.runner ?? null;
+    this.navigate = o.navigate ?? ((u) => location.assign(u));
   }
 
   onChange(f: () => void): () => void {
@@ -340,6 +395,12 @@ export class Scene {
     const want = { ...this.s, ...p };
     // hiện ngay giá trị mới trên bảng (thanh trượt không nhảy ngược trong lúc dựng)
     this.s = want;
+    if ((want.arena === 'action') !== this.actionMode) {
+      // đổi loại sân khấu (phát lại ↔ chơi tay) cần khởi tạo lại: tải trang với URL của kịch bản mới
+      this.emit();
+      this.navigate(shareUrl(location.href, want));
+      return;
+    }
     const v = await dropStaleSkill(want);
     if (this.s !== want) return; // đã có lần đổi mới hơn
     this.s = v.s;
@@ -351,12 +412,17 @@ export class Scene {
     const my = ++this.seq;
     const snap = { ...this.s };
     try {
-      const runs = await buildRuns(snap);
-      if (my !== this.seq) return;
-      const [first, ...rest] = runs;
-      if (!first) return;
-      this.stage.next = async () => (await buildRuns(snap))[0]!;
-      this.stage.start(first, rest);
+      if (this.runner) {
+        await this.runner(snap);
+        if (my !== this.seq) return;
+      } else {
+        const runs = await buildRuns(snap);
+        if (my !== this.seq) return;
+        const [first, ...rest] = runs;
+        if (!first || !this.stage) return;
+        this.stage.next = async () => (await buildRuns(snap))[0]!;
+        this.stage.start(first, rest);
+      }
       this.running = snap;
       this.error = '';
     } catch (e) {

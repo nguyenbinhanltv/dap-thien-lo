@@ -3,7 +3,7 @@
 // Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
-import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSummary } from '@dtl/shared';
+import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
@@ -73,6 +73,10 @@ export class ActionStage implements StageDriver {
   onEnd: ((prev: ActionPrev) => void) | null = null;
   /** Tự lái (dev/công cụ đo): AI chạy né vạch + áp sát; chiêu theo Tự động. */
   autopilotOn = false;
+  /** Phòng tập Diễn Võ (chỉ dev): camera tự do thay `FollowCam` (null = game thường). */
+  camOverride: ((p: DirectorPose) => DirectorPose) | null = null;
+  /** Phòng tập Diễn Võ (chỉ dev): gọi trước MỖI bước mô phỏng (bất tử, hồi chiêu tức thì, hạ hết quái…); null = game thường. */
+  devPre: ((sim: ActionSim) => void) | null = null;
   private readonly keys: ActionKeys;
   private readonly offZoom: () => void;
   private gap = 0;
@@ -102,7 +106,7 @@ export class ActionStage implements StageDriver {
     // Tự động theo Thiết Lập (công tắc ở HUD đổi cả cài đặt lẫn kho)
     actionStore.setAuto(getIdleSettings().actionAuto);
     this.keys = new ActionKeys((slot) => actionStore.pressSlot(slot));
-    this.offZoom = bindStageZoom(eng.canvas, this.cam, () => false);
+    this.offZoom = bindStageZoom(eng.canvas, this.cam, () => this.camOverride !== null);
     // bầy quái đông: chỉ tinh anh/Ải Chủ mang bảng tên (quái thường đều đang đuổi nên luật "đang giao chiến" gắn tên khắp nơi)
     if (eng.ents) eng.ents.labelsEliteOnly = true;
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
@@ -134,6 +138,7 @@ export class ActionStage implements StageDriver {
 
   /** Ý định của bước mô phỏng: tự lái (dev) hoặc bàn phím + cần ảo theo hướng camera; ô chiêu bấm tay lấy một lần. */
   private input(): ActionInput {
+    this.devPre?.(this.src.sim);
     const cast = actionStore.takeCast();
     const auto = actionStore.auto();
     if (this.autopilotOn) {
@@ -185,6 +190,7 @@ export class ActionStage implements StageDriver {
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
     if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
+    if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();
     this.publish();
     actionStore.frame(src.sim.cooldowns());

@@ -215,8 +215,9 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
-    // mặc định chơi tay; phòng tập/phòng thử (`?lab=`), trận thử phát lại (`?pvp=1`, `?tower=`) và trang xem UI (`?ui=`) luôn phát lại
-    play: q.get('play') === 'idle' || dienvo || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
+    // mặc định chơi tay; phòng thử (`?lab=`), trận thử phát lại (`?pvp=1`, `?tower=`) và trang xem UI (`?ui=`) luôn phát lại;
+    // phòng tập Diễn Võ phát lại, trừ đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3; không áp cho `?dienvo=gm`)
+    play: dienvo ? (!dienvoGm && q.get('play') === 'action' ? 'action' : 'idle') : q.get('play') === 'idle' || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
     dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,

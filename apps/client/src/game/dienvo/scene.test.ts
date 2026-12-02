@@ -4,7 +4,7 @@ import { DEFAULT_SCENARIO, Scene, buildRuns, dropStaleSkill, loadCatalog, needsA
 import type { IdleRun } from '../idle/mock';
 
 describe('kịch bản phòng tập dựng được trận cho mọi đấu trường', () => {
-  const arenas: DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
+  const arenas: DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp']; // 'action' không phát lại (xem dưới)
   for (const arena of arenas) {
     it(arena, async () => {
       const runs = await buildRuns({ ...DEFAULT_SCENARIO, arena });
@@ -17,6 +17,35 @@ describe('kịch bản phòng tập dựng được trận cho mọi đấu trư
     expect(ids.length).toBeGreaterThan(0);
     const [r] = await buildRuns({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', skill: ids[0]!, dummies: 3 });
     expect(r!.path).toBe('tuyet_thuc');
+  });
+  it('Luận Đạo: hướng tu đối thủ, Phân Ảnh, nhảy thẳng lượt 2', async () => {
+    const runs = await buildRuns({ ...DEFAULT_SCENARIO, arena: 'pvp', oppPath: 'tuyet_thuc', ghost: false });
+    expect(runs.length).toBe(2);
+    expect(runs[0]!.pvp).toMatchObject({ round: 0, oppPath: 'tuyet_thuc', ghost: false });
+    const r2 = await buildRuns({ ...DEFAULT_SCENARIO, arena: 'pvp', round: 2 });
+    expect(r2.length).toBe(1);
+    expect(r2[0]!.pvp).toMatchObject({ round: 1, last: true });
+  });
+  it('Chơi tay không có trận phát lại; Scene ở sân khấu khác loại thì tải trang với URL kịch bản mới', async () => {
+    await expect(buildRuns({ ...DEFAULT_SCENARIO, arena: 'action' })).rejects.toThrow();
+    const went: string[] = [];
+    const g = globalThis as { location?: unknown };
+    const had = 'location' in g;
+    g.location ??= { href: 'http://h/?dienvo=1' };
+    try {
+      const sc = new Scene(null, DEFAULT_SCENARIO, { navigate: (u) => void went.push(u) });
+      await sc.set({ arena: 'action', level: 20 });
+      expect(new URL(went[0]!).searchParams.get('play')).toBe('action');
+      const ran: number[] = [];
+      const sa = new Scene(null, { ...DEFAULT_SCENARIO, arena: 'action' }, { action: true, runner: async (s) => void ran.push(s.level), navigate: (u) => void went.push(u) });
+      await sa.set({ level: 33 });
+      expect(ran).toEqual([33]);
+      expect(sa.running.level).toBe(33);
+      await sa.set({ arena: 'tower' });
+      expect(new URL(went[1]!).searchParams.get('arena')).toBe('tower');
+    } finally {
+      if (!had) delete g.location;
+    }
   });
   it('Ải Chủ ở Tầng không có boss báo lỗi (để UI hiện thông báo)', async () => {
     await expect(buildRuns({ ...DEFAULT_SCENARIO, arena: 'boss', tier: 3 })).rejects.toThrow();
@@ -158,6 +187,8 @@ describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () =>
     { arena: 'boss', stage: 'ai_nk_3', tier: 20, mech: 1, skill: 'skl_z' },
     { arena: 'tower', floor: 123, level: 1 },
     { arena: 'pvp', seed: 2 ** 31 - 1 },
+    { arena: 'pvp', oppPath: 'tuyet_thuc', ghost: false, round: 2 },
+    { arena: 'action', path: 'tuyet_thuc', level: 30, stage: 'ai_nk_2', tier: 3, actBoss: true, seed: 4 },
   ];
   for (const c of cases) {
     it(JSON.stringify(c), () => {
@@ -181,6 +212,11 @@ describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () =>
     expect(u.searchParams.has('lab')).toBe(false);
     expect(u.searchParams.has('tier')).toBe(false);
     expect(u.hash).toBe('');
+  });
+  it('Chơi tay ghi play=action (cờ chọn sân khấu ActionStage); play=action không kèm arena cũng là Chơi tay', () => {
+    expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'action' }).get('play')).toBe('action');
+    expect(scenarioFromQuery('?dienvo=1&play=action').arena).toBe('action');
+    expect(new URL(shareUrl('http://h/?play=action&arena=action', { ...DEFAULT_SCENARIO, arena: 'tower' })).searchParams.has('play')).toBe(false);
   });
   it('dựng lại khi gắn chỉ với URL chia sẻ ở đấu trường khác Hình nộm', () => {
     expect(needsApplyOnMount('?dienvo=1', { ...DEFAULT_SCENARIO, arena: 'boss' })).toBe(false);
