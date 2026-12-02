@@ -17,8 +17,6 @@ import {
   PF_FLYING,
   PF_MEDITATING,
   PF_TRIBULATION,
-  tribDef,
-  tribForLevel,
   phaseRules,
 } from '@dtl/shared';
 import { areaKey, biomeAt, groundAt, levelId } from '../../base/levelCtx';
@@ -27,12 +25,11 @@ import { type BossInfo, type DebugInfo, get, set, type TargetCast, type TargetIn
 import { type DebugPerf } from '../../ui/store';
 import { duckHold } from '../audio/audio';
 import { rememberZone } from '../world/bootArt';
-import { firstTime } from '../camera/chapter';
 import { type MState, type PState } from '../entities/entities';
 import { type OffCandidate } from '../entities/offscreen';
 import { BOSS_BAR_RANGE, keepMonsterTarget } from '../combat/targetRange';
 import { isWebGPU } from './common';
-import { chapter, checkBossIntro } from './cine';
+import { checkBossIntro } from './cine';
 import type { Game } from '../engine';
 
 const hudLog = logger('perf');
@@ -148,7 +145,6 @@ export function syncHud(eng: Game, me: PState | undefined): void {
   }
   const st = get();
   rememberZone(rp.x, rp.z);
-  recoverTribulation(eng, me);
   const fps = eng.fpsAcc > 0 ? Math.round(eng.fpsFrames / eng.fpsAcc) : 0;
   eng.cpuAvg = eng.fpsFrames > 0 ? eng.cpuAcc / eng.fpsFrames : 0;
   eng.cpuPeak = eng.cpuMax;
@@ -180,10 +176,8 @@ export function syncHud(eng: Game, me: PState | undefined): void {
     fps: Math.round(st.fps ? st.fps * 0.6 + fps * 0.4 : fps),
     perf,
     autoAttack: eng.autoAttack,
-    tribEnd: me.fl & PF_TRIBULATION ? Math.max(st.tribEnd, eng.tribUntil) : 0,
     castEnd: me.fl & PF_CASTING ? st.castEnd : 0,
   });
-  checkChapters(eng);
 }
 
 /**
@@ -236,73 +230,6 @@ function offscreenCandidates(eng: Game, target: TargetInfo | null, boss: BossInf
     out.push({ key: l.key, kind: 'loot', label: itemName(l.item), icon: ITEM.get(l.item)?.icon, pos: (o) => (o.copy(p), true), span: 0.4 });
   }
   return out;
-}
-
-/** Thẻ chương đang chờ; gọi mỗi lần đồng bộ HUD. */
-function checkChapters(eng: Game): void {
-  if (!eng.started || eng.snapToServer) return;
-  // Chương 2 · Đoạn Mạch: thẻ lần đầu nhân vật này tới (E2-D). Vào bằng room mới nên kiểm ở đây, không ở `enterLevel`.
-  if (!eng.ch2Checked && levelId() === 'doan_mach' && get().phase === 'game') {
-    const who = get().char?.name;
-    if (who) {
-      eng.ch2Checked = true;
-      if (firstTime(localStorage, 'ch2', who)) window.setTimeout(() => !eng.disposed && chapter(eng, 'ch2'), 1200);
-    }
-  }
-  // Chương 3 · Vân Hải (E3-H): cùng cách với chương 2.
-  if (!eng.ch3Checked && levelId() === 'van_hai' && get().phase === 'game') {
-    const who = get().char?.name;
-    if (who) {
-      eng.ch3Checked = true;
-      if (firstTime(localStorage, 'ch3', who)) window.setTimeout(() => !eng.disposed && chapter(eng, 'ch3'), 1200);
-    }
-  }
-  // Chương 4 · Thiên Khuyết (E4-H): cùng cách.
-  if (!eng.ch4Checked && levelId() === 'thien_khuyet' && get().phase === 'game') {
-    const who = get().char?.name;
-    if (who) {
-      eng.ch4Checked = true;
-      if (firstTime(localStorage, 'ch4', who)) window.setTimeout(() => !eng.disposed && chapter(eng, 'ch4'), 1200);
-    }
-  }
-  // Chương 5 · Bắc Hoang (DV3-H): cùng cách.
-  if (!eng.ch5Checked && levelId() === 'bac_hoang' && get().phase === 'game') {
-    const who = get().char?.name;
-    if (who) {
-      eng.ch5Checked = true;
-      if (firstTime(localStorage, 'ch5', who)) window.setTimeout(() => !eng.disposed && chapter(eng, 'ch5'), 1200);
-    }
-  }
-  if (eng.pendingChapter) {
-    chapter(eng, eng.pendingChapter);
-    eng.pendingChapter = null;
-  }
-}
-
-/**
- * Lỡ tin `tribstart` (vào room hoặc kết nối lại khi mình đang độ kiếp, ví dụ `?tribulation=1`): cờ PF_TRIBULATION đã bật
- * hơn 0,6 giây mà chưa có giờ kết thúc thì dựng lại HUD và mây kiếp. Không biết lúc bắt đầu thật nên đếm từ đủ thời lượng
- * (cận trên); HUD vẫn tắt đúng lúc vì nó theo cờ của server.
- */
-function recoverTribulation(eng: Game, me: PState): void {
-  const now = Date.now();
-  if (!(me.fl & PF_TRIBULATION)) {
-    eng.tribFlagAt = 0;
-    return;
-  }
-  if (!eng.tribFlagAt) eng.tribFlagAt = now;
-  if (eng.tribUntil > now || now - eng.tribFlagAt < 600 || !eng.started) return;
-  // Lỡ tin: kiếp đang độ là kiếp mở ra từ cấp hiện tại (cấp chỉ đổi khi thành công).
-  const def = tribForLevel(me.lv) ?? tribDef('truc_co');
-  eng.tribId = def.id;
-  eng.tribUntil = now + def.duration * 1000;
-  const sid = eng.sid;
-  eng.vfx.tribulationCloud(
-    (out) => eng.ents.chestOf(sid, out),
-    def.duration,
-    () => ((eng.view.players.get(sid)?.fl ?? 0) & PF_TRIBULATION) !== 0,
-  );
-  set({ tribEnd: eng.tribUntil, tribId: eng.tribId });
 }
 
 /** Số liệu cho bảng gỡ lỗi F3 (M1-2). */

@@ -165,7 +165,6 @@ export function applyInit(eng: Game, init: InitMsg): void {
     marks: [],
     target: null,
     boss: null,
-    tribEnd: 0,
     castEnd: 0,
   });
   eng.targetId = '';
@@ -193,8 +192,6 @@ export function rebind(eng: Game, room: Room, init: InitMsg): void {
   if (eng.beacons) eng.beacons.mesh.visible = false;
   eng.ents.camera = eng.camera;
   eng.ents.onSkillEvent = (sid, e) => eng.emitSkillEvent(sid, e);
-  // Vào bí cảnh: thẻ chương hiện khi nhân vật đã có trong room mới (khung đầu tiên sau khi bắt kịp server).
-  eng.pendingChapter = null;
   eng.camFrame.cancel();
   eng.ents.onMonsterDeath = (m) => monsterInk(eng, m);
   eng.ents.onMonFlags = (m, e) => monFlagFx(eng, m, e);

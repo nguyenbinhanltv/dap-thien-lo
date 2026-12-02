@@ -15,7 +15,7 @@ import { ColliderViz } from './debug/debugColliders';
 import { duckHold, type Sfx, sfx } from './audio/audio';
 import { rememberLevel } from './world/bootArt';
 import { FootstepDriver } from './audio/footsteps';
-import { CamFrame, type ChapterKind } from './camera/chapter';
+import { CamFrame } from './camera/chapter';
 import { DeathFx } from './fx/deathFx';
 import { Cutscene } from './camera/cutscene';
 import { LootFly } from './fx/lootFly';
@@ -384,10 +384,6 @@ export class Game {
   /** Loại cảnh đang chạy (xem CineState.kind) và cờ rung lần hai của cảnh chuyển pha. */
   cineKind: 'sect' | 'boss' | 'phase' | 'dan' = 'sect';
   /** Đan Trận đang hiện (E2-D): theo sid chủ kiếp. */
-  ch2Checked = false;
-  ch3Checked = false;
-  ch4Checked = false;
-  ch5Checked = false;
   danVfx = new Map<string, { set(pg: number): void; stop(): void }>();
   /** Hiệu ứng năm ải Thiên Nhân Ngũ Suy (TN-4) theo timeline `suy_*.json`. */
   /** Dấu tạm trên sân của Huyền Kiếp (TN-6, cột sáng), khóa `<sid>:<loại>:<ô>`; VFX riêng làm ở PR sau. */
@@ -412,17 +408,10 @@ export class Game {
   tribScene = false;
   /** Chết và hồi sinh (P2-B5): mực loang, khử màu, camera trôi; linh quang khi sống lại. Chỉ trình diễn theo cờ PF_DEAD. */
   deathFx = new DeathFx();
-  /** Giờ kết thúc kiếp theo tin `tribstart`, giữ riêng để đồng bộ HUD không xoá nếu tin đến trước cờ trạng thái. */
-  tribUntil = 0;
-  /** Kiếp đang độ (id trong `tribulations.json`): từ tin `tribstart`, hoặc suy từ cấp khi lỡ tin. */
-  tribId = 'truc_co';
-  /** Lúc thấy cờ độ kiếp của mình bật (ms, đồng hồ client); 0 = cờ đang tắt. Dùng để dựng lại HUD khi lỡ tin `tribstart`. */
-  tribFlagAt = 0;
   /** Boss mà cảnh xuất hiện đang nhìn theo (vị trí hiện tại, vì boss đang chạy), và độ cao ngực so với chân. */
   cineFocus: { id: string; rise: number; scale: number } | null = null;
   /** Boss đã được xét cảnh xuất hiện trong lần giao chiến này (xóa khi boss hồi/gục). */
   bossIntroSeen = new Set<string>();
-  pendingChapter: ChapterKind | null = null;
   sectChecked = false;
   timeOffset = 0;
 
