@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@dtl/content';
-import { DEFAULT_SCENARIO, Scene, buildRuns, dropStaleSkill, loadCatalog, runLabel, scenarioFromQuery, skillIds, usesSkill, type DvArena } from './scene';
+import { DEFAULT_SCENARIO, Scene, buildRuns, dropStaleSkill, loadCatalog, needsApplyOnMount, runLabel, scenarioFromQuery, scenarioToQuery, shareUrl, skillIds, usesSkill, type DvArena, type Scenario } from './scene';
 import type { IdleRun } from '../idle/mock';
 
 describe('kịch bản phòng tập dựng được trận cho mọi đấu trường', () => {
@@ -146,5 +146,45 @@ describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', ()
     expect(sc.s.skill).toBe('');
     expect(sc.running.skill).toBe('');
     expect(f.started.length).toBe(0);
+  });
+});
+
+describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () => {
+  const cases: Partial<Scenario>[] = [
+    {},
+    { arena: 'dummy', path: 'tuyet_thuc', level: 33, skill: 'skl_x', dummies: 4, seed: 99 },
+    { arena: 'stage', stage: 'ai_nk_2', tier: 7 },
+    { arena: 'monster', monster: 'mon_khac', count: 6, row: 'back', hostile: true, hpLock: false, skill: 'skl_y' },
+    { arena: 'boss', stage: 'ai_nk_3', tier: 20, mech: 1, skill: 'skl_z' },
+    { arena: 'tower', floor: 123, level: 1 },
+    { arena: 'pvp', seed: 2 ** 31 - 1 },
+  ];
+  for (const c of cases) {
+    it(JSON.stringify(c), () => {
+      const s: Scenario = { ...DEFAULT_SCENARIO, ...c };
+      expect(scenarioFromQuery('?' + scenarioToQuery(s).toString())).toEqual(s);
+      expect(scenarioFromQuery(new URL(shareUrl('http://localhost:5191/?mute=1&dienvo=1', s)).search)).toEqual(s);
+    });
+  }
+  it('trận đầu frameLoop khớp: Hình nộm có chiêu ghi lab=<chiêu>, Ải Chủ ghi lab=boss', () => {
+    expect(scenarioToQuery({ ...DEFAULT_SCENARIO, skill: 'skl_x' }).get('lab')).toBe('skl_x');
+    expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'boss' }).get('lab')).toBe('boss');
+    expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'stage' }).has('lab')).toBe(false);
+  });
+  it('shareUrl giữ tham số hiển thị, bỏ tham số kịch bản cũ, luôn có dienvo=1 và mute=1', () => {
+    const u = new URL(shareUrl('http://localhost:5191/?renderer=webgl2&chr=hi&lab=boss&tier=20&arena=boss#x', { ...DEFAULT_SCENARIO, arena: 'tower' }));
+    expect(u.searchParams.get('renderer')).toBe('webgl2');
+    expect(u.searchParams.get('chr')).toBe('hi');
+    expect(u.searchParams.get('dienvo')).toBe('1');
+    expect(u.searchParams.get('mute')).toBe('1');
+    expect(u.searchParams.get('arena')).toBe('tower');
+    expect(u.searchParams.has('lab')).toBe(false);
+    expect(u.searchParams.has('tier')).toBe(false);
+    expect(u.hash).toBe('');
+  });
+  it('dựng lại khi gắn chỉ với URL chia sẻ ở đấu trường khác Hình nộm', () => {
+    expect(needsApplyOnMount('?dienvo=1', { ...DEFAULT_SCENARIO, arena: 'boss' })).toBe(false);
+    expect(needsApplyOnMount('?arena=dummy', DEFAULT_SCENARIO)).toBe(false);
+    expect(needsApplyOnMount('?arena=tower', { ...DEFAULT_SCENARIO, arena: 'tower' })).toBe(true);
   });
 });

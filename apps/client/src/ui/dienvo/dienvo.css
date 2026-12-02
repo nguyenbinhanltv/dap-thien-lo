@@ -45,3 +45,12 @@
 @media (max-width: 700px) {
   .dienvo { top: auto; bottom: 72px; right: 0; left: 0; width: auto; max-width: none; border-width: 1px 0; }
 }
+/* Đ2: thanh trạng thái + thẻ */
+.dv-status { padding: 2px 8px 4px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.dv-chip { font-size: 11px; padding: 0 5px; border: 1px solid var(--u-tm-paper-line); background: var(--u-tm-paper-lo); font-variant-numeric: tabular-nums; }
+.dv-chip[data-r='win'] { color: var(--u-tm-jade); border-color: currentColor; }
+.dv-chip[data-r='lose'] { color: var(--u-tm-bad); border-color: currentColor; }
+.dv-status .dv-run { font-size: 12px; margin-top: 2px; }
+.dv-tabs { border-bottom: 1px solid var(--u-tm-gold); padding-bottom: 4px; }
+.dv-tools { align-items: center; }

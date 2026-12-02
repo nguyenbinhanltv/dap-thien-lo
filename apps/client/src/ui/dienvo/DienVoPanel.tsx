@@ -13,6 +13,9 @@ import { Palette } from './Palette';
 import { FLAGS } from '../../base/flags';
 import { GmGroup } from './GmGroup';
 import { SceneGroup } from './SceneGroup';
+import { DV_TABS, tabLabel, type DvTab } from '../../game/dienvo/tabs';
+import { fmtSec, resultOf, statusChips, type DvLive, type DvResult } from '../../game/dienvo/status';
+import { copyShare } from './share';
 import './dienvo.css';
 
 /** Phím mở/đóng bảng: F3 (bỏ qua khi đang gõ trong ô nhập). */
@@ -60,26 +63,94 @@ function MeterStrip({ ctx }: { ctx: DienVoCtx }) {
   );
 }
 
-/** Dòng trận đang phát: theo kịch bản của phòng tập (đổi mỗi lần dựng trận); `?dienvo=gm` thì theo nhãn trận server đẩy. */
-function RunLabel({ ctx }: { ctx: DienVoCtx }) {
-  const read = (): string => (FLAGS.dienvoGm ? ctx.stage.status().label : ctx.scene.label());
-  const [label, setLabel] = useState(read);
+const live = (ctx: DienVoCtx): DvLive => {
+  const st = ctx.stage.status();
+  return { ended: st.ended, winner: st.winner, time: st.time };
+};
+
+const resultText = (r: DvResult): string => (r === 'live' ? t('dienvo.status.live') : r === 'win' ? t('dienvo.status.win') : r === 'lose' ? t('dienvo.status.lose') : t('dienvo.status.draw'));
+
+/**
+ * Thanh trạng thái gọn (Đ2): đấu trường · hướng tu · cấp · chiêu · hạt giống · kết quả · thời lượng; dòng dưới là nhãn trận đang phát (`dienvo-run`).
+ * `?dienvo=gm`: nhãn trận server đẩy + kết quả + thời lượng (không có kịch bản cục bộ).
+ */
+function StatusBar({ ctx }: { ctx: DienVoCtx }) {
+  const [l, setL] = useState<DvLive>(() => live(ctx));
+  const [, bump] = useState(0);
+  useEffect(() => ctx.scene.onChange(() => bump((n) => n + 1)), [ctx]);
   useEffect(() => {
-    if (!FLAGS.dienvoGm) return ctx.scene.onChange(() => setLabel(ctx.scene.label()));
-    const id = window.setInterval(() => setLabel(ctx.stage.status().label), 500);
+    const id = window.setInterval(() => setL(live(ctx)), 250);
     return () => window.clearInterval(id);
   }, [ctx]);
+  const r = resultOf(l);
+  const chips = FLAGS.dienvoGm
+    ? [
+        { key: 'result', text: resultText(r) },
+        { key: 'time', text: fmtSec(l.time) },
+      ]
+    : statusChips(ctx.scene.running, l);
   return (
-    <p className="dv-run" data-testid="dienvo-run">
-      {label}
-    </p>
+    <div className="dv-status" data-testid="dienvo-status">
+      <div className="dv-chips">
+        {chips.map((c) => (
+          <span key={c.key} className="dv-chip" data-k={c.key} data-r={c.key === 'result' ? r : undefined} data-testid={`dienvo-st-${c.key}`}>
+            {c.text}
+          </span>
+        ))}
+      </div>
+      <p className="dv-run" data-testid="dienvo-run">
+        {FLAGS.dienvoGm ? ctx.stage.status().label : ctx.scene.label()}
+      </p>
+    </div>
   );
 }
 
-/** Nhóm Thời gian: tốc độ hình, dừng (Space), bước 1/5 khung (. và ,), lặp, phát lại. */
-function TimeGroup({ tr }: { tr: Transport }) {
-  const [, bump] = useState(0);
-  useEffect(() => tr.onChange(() => bump((n) => n + 1)), [tr]);
+/** Nút Chia sẻ kịch bản: chép URL mở lại đúng bảng + trận đầu; trình duyệt chặn chép thì hiện URL để tự chép. */
+function ShareButton({ ctx }: { ctx: DienVoCtx }) {
+  const [msg, setMsg] = useState('');
+  const [manual, setManual] = useState('');
+  const go = (): void => {
+    void copyShare(ctx).then((r) => {
+      setMsg(r.ok ? t('dienvo.share.copied') : t('dienvo.share.manual'));
+      setManual(r.ok ? '' : r.url);
+      window.setTimeout(() => setMsg(''), 2500);
+    });
+  };
+  return (
+    <>
+      <BrushButton size="s" variant="text" onClick={go} data-testid="dienvo-share">
+        {t('dienvo.share.btn')}
+      </BrushButton>
+      {msg && (
+        <span className="dv-hint" role="status" data-testid="dienvo-share-msg">
+          {msg}
+        </span>
+      )}
+      {manual && <input className="dv-wide" readOnly value={manual} onFocus={(e) => e.currentTarget.select()} data-testid="dienvo-share-url" />}
+    </>
+  );
+}
+
+/** Thanh thẻ: ←/→ đổi thẻ khi đang ở thanh (vai trò tablist). */
+function TabBar({ ctx, cur }: { ctx: DienVoCtx; cur: DvTab }) {
+  const onKey = (e: React.KeyboardEvent): void => {
+    const i = DV_TABS.indexOf(cur);
+    if (e.key === 'ArrowRight') ctx.tabs.set(DV_TABS[(i + 1) % DV_TABS.length]!);
+    else if (e.key === 'ArrowLeft') ctx.tabs.set(DV_TABS[(i + DV_TABS.length - 1) % DV_TABS.length]!);
+  };
+  return (
+    <div className="dv-tabs dv-row" role="tablist" aria-label={t('dienvo.tab.label')} onKeyDown={onKey}>
+      {DV_TABS.map((k) => (
+        <BrushButton key={k} size="s" variant="ink" selected={cur === k} role="tab" aria-selected={cur === k} onClick={() => ctx.tabs.set(k)} data-testid={`dienvo-tab-${k}`}>
+          {tabLabel(k)}
+        </BrushButton>
+      ))}
+    </div>
+  );
+}
+
+/** Phím thời gian (Space dừng/chạy, `.` bước 1, `,` bước 5): gắn ở cấp bảng để vẫn chạy khi đang mở thẻ khác. */
+function useTimeKeys(tr: Transport): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const el = e.target;
@@ -93,6 +164,12 @@ function TimeGroup({ tr }: { tr: Transport }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [tr]);
+}
+
+/** Nhóm Thời gian: tốc độ hình, dừng (Space), bước 1/5 khung (. và ,), lặp, phát lại. */
+function TimeGroup({ tr }: { tr: Transport }) {
+  const [, bump] = useState(0);
+  useEffect(() => tr.onChange(() => bump((n) => n + 1)), [tr]);
   return (
     <section className="dv-group" data-testid="dienvo-time">
       <h4>{t('dienvo.time.title')}</h4>
@@ -157,29 +234,48 @@ function CameraGroup({ ctx }: { ctx: DienVoCtx }) {
 }
 
 /**
- * Bảng Diễn Võ Trường (DV-1: khung + số đo). Nổi ở cạnh phải (≥ 700 px) hoặc ngăn kéo đáy (điện thoại), thu gọn bằng F3 hoặc nút.
- * Nhóm Camera (DV-5); các nhóm khác thêm ở DV-2..DV-8.
+ * Bảng Diễn Võ Trường. Nổi ở cạnh phải (≥ 700 px) hoặc ngăn kéo đáy (điện thoại), thu gọn bằng F3 hoặc nút.
+ * Đ2: thanh trạng thái luôn hiện ở đầu, các nhóm chia thẻ Trận · Chiêu/VFX · Thời gian/Camera · HUD (nhớ thẻ cuối), nút Chia sẻ kịch bản.
  */
 export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
   const [open, setOpen] = useToggleKey();
+  const [tab, setTab] = useState<DvTab>(ctx.tabs.cur);
+  useEffect(() => ctx.tabs.onChange(() => setTab(ctx.tabs.cur)), [ctx]);
+  useTimeKeys(ctx.time);
   return (
-    <aside className="dienvo" data-open={open} data-testid="dienvo" aria-label={t('dienvo.title')}>
+    <aside className="dienvo" data-open={open} data-tab={tab} data-testid="dienvo" aria-label={t('dienvo.title')}>
       <header className="dv-head">
         <b className="dv-title">{t('dienvo.title')}</b>
         <BrushButton size="s" variant="text" onClick={() => setOpen(!open)} data-testid="dienvo-toggle" aria-expanded={open}>
           {open ? t('dienvo.hide') : t('dienvo.show')}
         </BrushButton>
       </header>
+      <StatusBar ctx={ctx} />
       {open && (
         <div className="dv-body">
+          {!FLAGS.dienvoGm && (
+            <div className="dv-row dv-tools">
+              <ShareButton ctx={ctx} />
+            </div>
+          )}
+          <TabBar ctx={ctx} cur={tab} />
+          <div role="tabpanel" className="dv-panel" data-testid={`dienvo-panel-${tab}`}>
+            {tab === 'scene' && (FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />)}
+            {tab === 'fx' && (
+              <>
+                {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
+                <AnimGroup bench={ctx.anim} cam={ctx.cam} />
+              </>
+            )}
+            {tab === 'time' && (
+              <>
+                <TimeGroup tr={ctx.time} />
+                <CameraGroup ctx={ctx} />
+              </>
+            )}
+            {tab === 'hud' && <HudGroup hud={ctx.hud} />}
+          </div>
           <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
-          <RunLabel ctx={ctx} />
-          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />}
-          <TimeGroup tr={ctx.time} />
-          <CameraGroup ctx={ctx} />
-          <AnimGroup bench={ctx.anim} cam={ctx.cam} />
-          <HudGroup hud={ctx.hud} />
-          {!FLAGS.dienvoGm && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
         </div>
       )}
       <MeterStrip ctx={ctx} />

@@ -1375,5 +1375,19 @@
   "dienvo.gm.e_off": "Server chưa bật IDLE_DEV_GM.",
   "dienvo.gm.e_channel": "Chưa nối server thật.",
   "dienvo.gm.e_other": "Lỗi",
-  "dienvo.hint_gm": "Phòng tập nối server thật: lệnh GM ghi vào tài khoản thử qua server (sổ cái kind gm). F3 thu gọn."
+  "dienvo.hint_gm": "Phòng tập nối server thật: lệnh GM ghi vào tài khoản thử qua server (sổ cái kind gm). F3 thu gọn.",
+  "dienvo.tab.label": "Thẻ của bảng",
+  "dienvo.tab.scene": "Trận",
+  "dienvo.tab.fx": "Chiêu/VFX",
+  "dienvo.tab.time": "Thời gian/Camera",
+  "dienvo.tab.hud": "HUD",
+  "dienvo.status.seed": "hạt {n}",
+  "dienvo.status.live": "Đang đánh",
+  "dienvo.status.win": "Thắng",
+  "dienvo.status.lose": "Bại",
+  "dienvo.status.draw": "Hòa",
+  "dienvo.share.btn": "Chia sẻ kịch bản",
+  "dienvo.share.copied": "Đã chép liên kết kịch bản.",
+  "dienvo.share.manual": "Không chép được: tự chép liên kết bên dưới.",
+  "dienvo.pal.g_tab": "Thẻ"
 }

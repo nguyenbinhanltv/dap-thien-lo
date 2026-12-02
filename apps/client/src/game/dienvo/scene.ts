@@ -46,27 +46,88 @@ const clampInt = (v: string | null, lo: number, hi: number, d: number): number =
   return v === null || v === '' || !Number.isFinite(n) ? d : Math.max(lo, Math.min(hi, n));
 };
 
+const bool01 = (v: string | null, d: boolean): boolean => (v === '1' ? true : v === '0' ? false : d);
+
 /**
  * Kịch bản ban đầu theo URL, khớp với trận đầu mà `frameLoop.ts` (`labOpts` → `mockLab`) đã dựng: `?path=`, `?level=`, `?lab=<chiêu>|boss|dienvo`,
  * `?dummies=`, `?stage=`, `?tier=`, `?seed=`. `lab=boss` = đấu trường Ải Chủ; còn lại là Hình nộm.
+ * Đ2 (Chia sẻ kịch bản): thêm `?arena=`, `?skill=`, `?floor=`, `?monster=`, `?count=`, `?row=`, `?hostile=0|1`, `?hplock=0|1`, `?mech=` (xem `scenarioToQuery`).
  */
 export function scenarioFromQuery(search: string): Scenario {
   const q = new URLSearchParams(search);
   const lab = q.get('lab') ?? '';
-  const boss = lab === 'boss';
+  const arenaQ = q.get('arena') as DvArena | null;
+  const arena: DvArena = arenaQ && DV_ARENAS.includes(arenaQ) ? arenaQ : lab === 'boss' ? 'boss' : 'dummy';
   const d = DEFAULT_SCENARIO;
   return {
     ...d,
-    arena: boss ? 'boss' : 'dummy',
+    arena,
     path: q.get('path') === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu',
     level: clampInt(q.get('level'), 1, DV_LEVEL_MAX, d.level),
-    skill: !boss && lab !== 'dienvo' ? lab : '',
+    skill: q.get('skill') ?? (lab !== 'boss' && lab !== 'dienvo' ? lab : ''),
     dummies: clampInt(q.get('dummies'), 1, 5, d.dummies),
     stage: q.get('stage') || d.stage,
     tier: clampInt(q.get('tier'), 1, 999, d.tier),
+    floor: clampInt(q.get('floor'), 1, 300, d.floor),
     seed: clampInt(q.get('seed'), 1, 2 ** 31 - 1, d.seed),
+    monster: q.get('monster') || d.monster,
+    count: clampInt(q.get('count'), 1, 8, d.count),
+    row: q.get('row') === 'back' ? 'back' : q.get('row') === 'front' ? 'front' : d.row,
+    hostile: bool01(q.get('hostile'), d.hostile),
+    hpLock: bool01(q.get('hplock'), d.hpLock),
+    mech: clampInt(q.get('mech'), -1, 20, d.mech),
   };
 }
+
+/** Khóa URL thuộc kịch bản (`shareUrl` thay hết các khóa này, giữ nguyên tham số khác như `renderer`, `chr`, `fxq`, `auto`). */
+export const SCENARIO_KEYS = ['arena', 'lab', 'path', 'level', 'skill', 'dummies', 'stage', 'tier', 'floor', 'seed', 'monster', 'count', 'row', 'hostile', 'hplock', 'mech'] as const;
+
+/**
+ * Kịch bản → tham số URL (chỉ ghi trường khác mặc định, nên URL gọn và `scenarioFromQuery(scenarioToQuery(s))` trả đúng `s`).
+ * Hình nộm/Ải Chủ ghi thêm `lab=` để trận đầu do `frameLoop.ts` dựng (`labOpts`) cũng đúng kịch bản.
+ */
+export function scenarioToQuery(s: Scenario): URLSearchParams {
+  const q = new URLSearchParams();
+  const d = DEFAULT_SCENARIO;
+  q.set('arena', s.arena);
+  if (s.arena === 'boss') q.set('lab', 'boss');
+  else if (s.arena === 'dummy' && s.skill) q.set('lab', s.skill);
+  const put = (k: string, v: string | number | boolean, dv: string | number | boolean): void => {
+    if (v !== dv) q.set(k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+  };
+  put('path', s.path, d.path);
+  put('level', s.level, d.level);
+  put('skill', s.skill, d.skill);
+  put('dummies', s.dummies, d.dummies);
+  put('stage', s.stage, d.stage);
+  put('tier', s.tier, d.tier);
+  put('floor', s.floor, d.floor);
+  put('seed', s.seed, d.seed);
+  put('monster', s.monster, d.monster);
+  put('count', s.count, d.count);
+  put('row', s.row, d.row);
+  put('hostile', s.hostile, d.hostile);
+  put('hplock', s.hpLock, d.hpLock);
+  put('mech', s.mech, d.mech);
+  return q;
+}
+
+/** URL chia sẻ kịch bản: giữ tham số không thuộc kịch bản của `href` (renderer, model, đăng nhập thử…), luôn có `dienvo=1` và `mute=1`. */
+export function shareUrl(href: string, s: Scenario): string {
+  const u = new URL(href);
+  for (const k of SCENARIO_KEYS) u.searchParams.delete(k);
+  if (!u.searchParams.has('dienvo')) u.searchParams.set('dienvo', '1');
+  u.searchParams.set('mute', '1');
+  for (const [k, v] of scenarioToQuery(s)) u.searchParams.set(k, v);
+  u.hash = '';
+  return u.toString();
+}
+
+/**
+ * Trận đầu do `frameLoop.ts` dựng chỉ khớp kịch bản ở đấu trường Hình nộm (`mockLab` cùng tham số); đấu trường khác (URL chia sẻ có `?arena=`)
+ * thì phòng tập dựng lại ngay khi gắn để trận đầu đúng kịch bản.
+ */
+export const needsApplyOnMount = (search: string, s: Scenario): boolean => new URLSearchParams(search).has('arena') && s.arena !== 'dummy';
 
 const skillName = (id: string): string => t(`skill.${id}.name`);
 const pathName = (p: DvPath): string => t(`dienvo.path.${p}`);
