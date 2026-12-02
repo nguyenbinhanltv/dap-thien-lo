@@ -29,6 +29,7 @@ import { adoptGltfMaterials, createInkHullMaterial } from '../../render/material
 import { TM_INK_COLOR, toonBandsThuymac } from '../../render/style/thuymac/actor';
 import { inkScreenK, INK_WIDTH } from '../character/inkHull';
 import { bakeGeometry } from './props';
+import { pfByAsset } from './stagePolyfork';
 import { THUYMAC, THUYMAC_FLOOR } from '../../render/style/thuymac/env';
 import { paintThuyMacBrush } from '../../render/style/thuymac/envBrush';
 import { paintStageFocus, paintThuyMacWash, paperTexture, thuyMacFloorMaterial, ThuyMacBackdrop } from '../../render/style/thuymac/envPaper';
@@ -509,6 +510,57 @@ export class SandboxRoom {
     }
     if (hulls.length) this.buildHull(hulls);
     if (changed && !this.gone) this.buildProps();
+    if (FLAGS.pf && !this.gone) await this.loadPolyfork(load);
+  }
+
+  /** `?pf=1`: vật cảnh Polyfork thử (`stagePolyfork.ts`). Màu theo đỉnh, mỗi asset một lưới gộp mọi chỗ đặt, viền mực gộp một lưới. */
+  private async loadPolyfork(load: (id: string) => Promise<AssetHandle>): Promise<void> {
+    const hulls: THREE.BufferGeometry[] = [];
+    for (const [asset, places] of pfByAsset()) {
+      let h: AssetHandle;
+      try {
+        h = await load(asset);
+      } catch {
+        continue;
+      }
+      if (this.gone) {
+        h.release();
+        return;
+      }
+      this.glbHandles.push(h);
+      const root = h.scene;
+      const mats = adoptGltfMaterials(root, (m) => {
+        m.color.setScalar(MODEL_ALBEDO);
+        return FLAGS.thuymac ? toonBandsThuymac(m) : m;
+      });
+      this.glbOwned.push(...mats);
+      root.updateMatrixWorld(true);
+      const body: THREE.BufferGeometry[] = [];
+      let material: THREE.Material | null = null;
+      for (const p of places) {
+        const m4 = new THREE.Matrix4().makeTranslation(p.x, this.inp.heightAt(p.x, p.z), p.z).multiply(new THREE.Matrix4().makeRotationY(p.yaw));
+        root.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (!mesh.isMesh || Array.isArray(mesh.material) || (typeof o.userData.lod === 'number' && o.userData.lod !== 0)) return;
+          material ??= mesh.material;
+          body.push(bakeGeometry(mesh.geometry, new THREE.Matrix4().multiplyMatrices(m4, mesh.matrixWorld)));
+        });
+      }
+      if (!body.length || !material) continue;
+      const geo = body.length === 1 ? body[0]! : mergeGeometries(body, false);
+      if (body.length > 1) for (const g of body) g.dispose();
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.name = 'dien-vo-v2-pf-' + asset;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.glbOwned.push(geo);
+      const hull = geo.clone();
+      for (const name of Object.keys(hull.attributes)) if (name !== 'position' && name !== 'normal') hull.deleteAttribute(name);
+      hulls.push(hull);
+    }
+    if (hulls.length) this.buildHull(hulls);
   }
 
   /** Viền mực của MỌI model: một lưới vỏ lộn ngược gộp (một draw call), dựng từ bậc LOD thấp nhất của từng asset. */
