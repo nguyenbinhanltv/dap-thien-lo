@@ -1161,7 +1161,7 @@ Bổ sung (PROP-1 Thiên Công Khai Vật): `green_metal_rust` ([Poly Haven](htt
 
 Bổ sung (TN-7, mỹ thuật Thiên Lộ Giới vòng 3): bộ `terrain-ck` (8 lớp đất/vách) và ba texture `masonry`/`leaf`/`water` ở `apps/client/public/terrain-ck/` do **Codex sinh cho dự án** (công cụ tạo ảnh tích hợp, không Tripo, không ảnh tham khảo của bên khác), chủ sở hữu dự án, 2026-11-22. Ảnh nguồn và lời nhắc ở `../dtl-asset-source/texture/ck/` (ngoài repo, KHÔNG commit); đóng gói bằng `pnpm --filter @dtl/asset-pipeline exec tsx src/terrain-textures.ts --set ck` (làm liền mạch bằng trộn lệch, pháp tuyến dựng từ độ sáng, thẻ lá khử nền magenta).
 
-Bổ sung (thử vật cảnh Polyfork, 02/12, chỉ bật bằng `?pf=1`): sáu model low-poly miễn phí của [Polyfork](https://polyfork.dev) (bộ Three Kingdoms Settlements và đỉnh đồng ba chân), giấy phép CC BY 4.0, đã bỏ clip đung đưa và gộp một lưới (`tools/blender/ext_polyfork.py`). Ghi công:
+Bổ sung (thử vật cảnh Polyfork, 02/12, chỉ bật bằng `?pf=1`): model low-poly miễn phí của [Polyfork](https://polyfork.dev) (bộ Three Kingdoms Settlements và đỉnh đồng ba chân), giấy phép CC BY 4.0, đã bỏ clip đung đưa và gộp một lưới (`tools/blender/ext_polyfork.py`). Ghi công:
 
 | Asset | Nguồn | Giấy phép |
 | --- | --- | --- |
@@ -1171,3 +1171,9 @@ Bổ sung (thử vật cảnh Polyfork, 02/12, chỉ bật bằng `?pf=1`): sáu
 | `prop_pf_cau_da` | Arched Stone Bridge by Polyfork (https://polyfork.dev/asset/arched-stone-bridge-9474cf) | CC BY 4.0 |
 | `prop_pf_thach_thu` | Stone Guardian Beast by Polyfork (https://polyfork.dev/asset/stone-guardian-beast-663ee9) | CC BY 4.0 |
 | `prop_pf_dinh_dong` | Bronze Tripod Cauldron by Polyfork (https://polyfork.dev/asset/bronze-tripod-cauldron-7ee4ba) | CC BY 4.0 |
+| `prop_pf_da_thai_ho` | Taihu Scholar Rock by Polyfork (https://polyfork.dev/asset/taihu-scholar-rock-ccc7d3) | CC BY 4.0 |
+| `prop_pf_thap_bat_giac` | Chinese Octagonal Pagoda by Polyfork (https://polyfork.dev/asset/chinese-octagonal-pagoda-e8d7aa) | CC BY 4.0 |
+| `prop_pf_bai_lau` | Chinese Paifang Archway by Polyfork (https://polyfork.dev/asset/chinese-paifang-archway-8a9e41) | CC BY 4.0 |
+| `prop_pf_dinh_luc_giac` | Chinese Hexagonal Pavilion by Polyfork (https://polyfork.dev/asset/chinese-hexagonal-pavilion-09d04e) | CC BY 4.0 |
+| `prop_pf_lieu` | Weeping Willow by Polyfork (https://polyfork.dev/asset/weeping-willow-55e38c) | CC BY 4.0 |
+| `prop_pf_den_dong` | Bronze Lamp Stand by Polyfork (https://polyfork.dev/asset/bronze-lamp-stand-59b9d2) | CC BY 4.0 |
