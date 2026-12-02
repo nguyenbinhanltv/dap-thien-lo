@@ -5,7 +5,7 @@ import { getVolume, setVolume, unlockAudio, type VolumeKey } from '../../game/au
 import { Game } from '../../game/engine';
 import { IDLE_CAM_MODES } from '../../game/idle/director';
 import { set as setUI, useUI } from '../store';
-import { BrushButton } from '../u2/tm';
+import { BrushButton, InkRange } from '../u2/tm';
 import type { IdleApi } from './api';
 import { I, term } from './common';
 import { FPS_CAPS, POWER_SAVERS, type DotPrefs, getIdleSettings, setIdleSettings, subscribeIdleSettings } from './idleSettings';
@@ -38,8 +38,7 @@ function Volume({ k }: { k: VolumeKey }) {
   const [v, setV] = useState(() => Math.round(getVolume(k) * 100));
   return (
     <Row label={t('ui.settings.vol.' + k)}>
-      <input
-        type="range"
+      <InkRange
         min={0}
         max={100}
         step={5}
