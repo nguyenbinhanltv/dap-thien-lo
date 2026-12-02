@@ -80,4 +80,11 @@ describe('cờ ?dienvo (phòng tập, chỉ dev)', () => {
     expect(readFlags('?lab=dienvo').dienvo).toBe(true);
     expect(readFlags('?dienvo=0').dienvo).toBe(false);
   });
+  it('phòng tập phát lại, trừ đấu trường Chơi tay (?dienvo=1&play=action); ?dienvo=gm luôn phát lại', () => {
+    expect(readFlags('?dienvo=1').play).toBe('idle');
+    expect(readFlags('?dienvo=1&play=action').play).toBe('action');
+    expect(readFlags('?dienvo=1&play=action').idleMock).toBe(true);
+    expect(readFlags('?dienvo=gm&play=action').play).toBe('idle');
+    expect(readFlags('?dienvo=1&lab=x&play=action').play).toBe('action');
+  });
 });

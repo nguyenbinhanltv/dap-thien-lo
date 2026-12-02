@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { ActionSim, type ActionInput, type ActionPlan } from '@dtl/shared';
+import { DvAction, densify, healMe, jumpWave, killAll, resetCd, skipWave } from './action';
+import { DEFAULT_SCENARIO } from './scene';
+import type { ActionStage } from '../action/actionStage';
+
+const plan = async (boss = false): Promise<ActionPlan> => {
+  const ib = await import('@dtl/content/idle-build');
+  const p = ib.actionPlan(ib.refBuild('kiem_tu', boss ? 12 : 8, { q: 2, plus: 0, bpLevel: 1 }), { mode: boss ? 'boss' : 'farm', stage: 'ai_nk_1', tier: boss ? 10 : 1, seed: 1, low: false });
+  if (!p) throw new Error('không dựng được kế hoạch');
+  return p;
+};
+const IDLE: ActionInput = { mx: 0, mz: 0, cast: -1, auto: true };
+/** Chạy tới khi có quái sống trên sân (đợt đầu sinh dần). */
+const untilFoes = (sim: ActionSim): void => {
+  for (let i = 0; i < 900 && sim.aliveFoes() === 0 && !sim.ended; i++) sim.step(1 / 30, IDLE);
+};
+const run = (sim: ActionSim, steps: number, pre?: (s: ActionSim) => void): void => {
+  for (let i = 0; i < steps && !sim.ended; i++) {
+    pre?.(sim);
+    sim.step(1 / 30, IDLE);
+  }
+};
+
+describe('núm dev của đấu trường Chơi tay (chỉ client, không đổi luật)', () => {
+  it('densify nhân số con và trần quái sống; ×1 giữ nguyên', async () => {
+    const p = await plan();
+    expect(densify(p, 1)).toBe(p);
+    const d = densify(p, 2);
+    expect(d.aliveMax).toBe(p.aliveMax * 2);
+    expect(d.waves[0]!.groups[0]!.count).toBe(Math.round(p.waves[0]!.groups[0]!.count * 2));
+    expect(p.waves[0]!.groups[0]!.count).toBeLessThan(d.waves[0]!.groups[0]!.count); // không sửa kế hoạch gốc
+    expect(densify(p, 0.01).waves.every((w) => w.groups.every((g) => g.count >= 1))).toBe(true);
+  });
+  it('jumpWave bỏ các đợt trước; kẹp trong số đợt', async () => {
+    const p = await plan();
+    expect(jumpWave(p, 1)).toBe(p);
+    expect(jumpWave(p, 2).waves.length).toBe(p.waves.length - 1);
+    expect(jumpWave(p, 99).waves.length).toBe(1);
+  });
+  it('bất tử giữ máu đầy, trận không thua', async () => {
+    const p = await plan(true);
+    const sim = new ActionSim({ ...p, maxSec: 40 });
+    run(sim, 40 * 30, healMe);
+    expect(sim.winner).not.toBe('B');
+    expect(sim.ent(0)!.hp).toBe(sim.ent(0)!.hpMax);
+  });
+  it('hồi chiêu tức thì: mọi ô hết hồi', async () => {
+    const sim = new ActionSim(await plan());
+    run(sim, 120);
+    resetCd(sim);
+    for (const c of sim.cooldowns()) expect(c.left).toBe(0);
+    expect(sim.mana().mp).toBe(sim.mana().max);
+  });
+  it('hạ hết quái đếm số giết; qua đợt mở đợt kế', async () => {
+    const p = await plan();
+    const sim = new ActionSim(p);
+    untilFoes(sim);
+    const before = sim.summary.kills;
+    const n = killAll(sim);
+    expect(n).toBeGreaterThan(0);
+    expect(sim.aliveFoes()).toBe(0);
+    expect(sim.summary.kills).toBe(before + n);
+    const w = sim.wave;
+    skipWave(sim);
+    run(sim, 30 * 4);
+    expect(sim.wave > w || sim.ended).toBe(true);
+  });
+});
+
+describe('DvAction', () => {
+  const fake = () => {
+    const started: ActionPlan[] = [];
+    const st = {
+      devPre: null as ((s: ActionSim) => void) | null,
+      autopilotOn: false,
+      next: null as unknown,
+      start: (p: ActionPlan) => void started.push(p),
+    };
+    return { st, started, stage: st as unknown as ActionStage };
+  };
+  it('load dựng kế hoạch theo núm, trận kế lặp lại kịch bản; đổi mật độ thì dựng lại', async () => {
+    const f = fake();
+    const p = await plan();
+    const a = new DvAction(f.stage, async () => p);
+    expect(f.st.devPre).toBeTypeOf('function');
+    await a.load(DEFAULT_SCENARIO);
+    expect(f.started.length).toBe(1);
+    expect(typeof f.st.next).toBe('function');
+    a.set({ density: 2 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(f.started.length).toBe(2);
+    expect(f.started[1]!.aliveMax).toBe(p.aliveMax * 2);
+    a.set({ autopilot: true });
+    expect(f.st.autopilotOn).toBe(true);
+    a.dispose();
+    expect(f.st.devPre).toBeNull();
+  });
+  it('lệnh hạ hết quái chạy ở bước mô phỏng kế (qua devPre)', async () => {
+    const f = fake();
+    const a = new DvAction(f.stage, () => plan());
+    const sim = new ActionSim(await plan());
+    untilFoes(sim);
+    a.killAll();
+    expect(sim.aliveFoes()).toBeGreaterThan(0);
+    f.st.devPre!(sim);
+    expect(sim.aliveFoes()).toBe(0);
+  });
+});

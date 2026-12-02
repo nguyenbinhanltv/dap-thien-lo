@@ -1,22 +1,31 @@
 // Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
 // nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
+// Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một bảng.
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
+import type { ActionStage } from '../action/actionStage';
 import { AnimBench } from './anim';
 import { FLAGS } from '../../base/flags';
-import { DvCamera } from './camera';
+import { DvCamera, actionCamHost, idleCamHost } from './camera';
 import { DvHud } from './hud';
 import { Scene, needsApplyOnMount, scenarioFromQuery } from './scene';
 import { DvTabs } from './tabs';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
+import { DvAction } from './action';
+import type { DvLive } from './status';
 import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
 
 export interface DienVoCtx {
   eng: Game;
-  stage: IdleStage;
+  /** Sân khấu phát lại (null ở đấu trường Chơi tay). */
+  stage: IdleStage | null;
+  /** Đấu trường Chơi tay (null ở sân khấu phát lại). */
+  act: DvAction | null;
+  /** Trạng thái trận đang chạy (thanh trạng thái). */
+  live(): DvLive;
   /** Số đo mới nhất (cập nhật mỗi 250 ms). */
   meters(): Meters;
   cam: DvCamera;
@@ -31,7 +40,8 @@ export interface DienVoCtx {
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
-export function mountDienVo(eng: Game, stage: IdleStage): void {
+/** Khung chung: host DOM, đo fps, bảng React, `__dienvo`, dọn khi engine đóng. */
+function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispose(): void }): void {
   if (host) return;
   host = document.createElement('div');
   host.dataset.testid = 'dienvo-host';
@@ -52,31 +62,74 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  const cam = new DvCamera(eng, stage);
-  const time = new Transport(eng, stage);
-  // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
-  const scene = new Scene(stage, scenarioFromQuery(location.search));
-  // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
-  if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
-  const anim = new AnimBench(eng);
-  const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
-  // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
-  if (FLAGS.dienvoGm) time.restartable = false;
-  else time.onRestart = () => scene.apply();
-  const ctx: DienVoCtx = { eng, stage, meters: () => sampleMeters(eng, fps), cam, time, scene, anim, hud, tabs: new DvTabs() };
+  const ctx = make(() => fps);
   root.render(createElement(DienVoPanel, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
     if (!eng.disposed) return;
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
-    cam.dispose();
-    time.dispose();
-    anim.dispose();
-    hud.dispose();
+    ctx.dispose();
     root?.unmount();
     host?.remove();
     host = null;
     root = null;
   }, 1000);
+}
+
+/** Sân khấu phát lại (`IdleStage`): mọi đấu trường trừ Chơi tay. */
+export function mountDienVo(eng: Game, stage: IdleStage): void {
+  mountPanel(eng, (fps) => {
+    const cam = new DvCamera(eng, idleCamHost(stage));
+    const time = new Transport(eng, stage);
+    // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
+    const scene = new Scene(stage, scenarioFromQuery(location.search));
+    // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
+    if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
+    const anim = new AnimBench(eng);
+    const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
+    // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
+    if (FLAGS.dienvoGm) time.restartable = false;
+    else time.onRestart = () => scene.apply();
+    const live = (): DvLive => {
+      const st = stage.status();
+      return { ended: st.ended, winner: st.winner, time: st.time };
+    };
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs() };
+    return {
+      ...ctx,
+      dispose: () => {
+        cam.dispose();
+        time.dispose();
+        anim.dispose();
+        hud.dispose();
+      },
+    };
+  });
+}
+
+/** Đấu trường Chơi tay (Đ3, `?dienvo=1&play=action`): `ActionStage` thật + núm dev (`DvAction`); kế hoạch cục bộ, không server, không thưởng. */
+export function mountDienVoAction(eng: Game, stage: ActionStage): void {
+  mountPanel(eng, (fps) => {
+    const act = new DvAction(stage);
+    const cam = new DvCamera(eng, actionCamHost(stage));
+    const time = new Transport(eng, null);
+    const scene = new Scene(null, { ...scenarioFromQuery(location.search), arena: 'action' }, { action: true, runner: (s) => act.load(s) });
+    // frameLoop dựng trận đầu theo mặc định riêng của `?play=action` (cấp 8…): dựng lại ngay theo kịch bản của bảng
+    void scene.apply();
+    time.onRestart = () => act.restart();
+    const anim = new AnimBench(eng);
+    const hud = new DvHud(eng, stage, () => scene.s.path);
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs() };
+    return {
+      ...ctx,
+      dispose: () => {
+        act.dispose();
+        cam.dispose();
+        time.dispose();
+        anim.dispose();
+        hud.dispose();
+      },
+    };
+  });
 }

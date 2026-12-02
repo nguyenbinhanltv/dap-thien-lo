@@ -69,6 +69,8 @@ describe('tab cũ → tab mới', () => {
     expect(fromLegacyTab('stage')).toEqual({ tab: 'trial', page: 'stage' });
     expect(fromLegacyTab('arena')).toEqual({ tab: 'challenge' });
     expect(fromLegacyTab('home')).toEqual({ tab: 'trial', page: 'home' });
+    expect(fromLegacyTab('shop')).toEqual({ tab: 'shop' });
+    expect(fromLegacyTab('settings')).toEqual({ tab: 'trial', page: 'settings' });
   });
 });
 

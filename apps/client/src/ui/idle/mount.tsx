@@ -6,10 +6,10 @@ import { createLocalIdleApi, setIdleApi } from './api';
 import { demoState } from './demo';
 import { createMockArena } from './arena/arenaMock';
 
-const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena'];
+const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'settings'];
 
 /**
- * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage`,
+ * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
  * `demo=new|mid` (mặc định mid), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch).
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {

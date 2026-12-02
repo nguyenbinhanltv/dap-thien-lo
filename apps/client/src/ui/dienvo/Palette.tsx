@@ -10,7 +10,7 @@ import { copyShare } from './share';
 import { favLoad, favToggle, histLoad, histPush, order, search, type PalEntry } from '../../game/dienvo/palette';
 
 const arenaLabel = (a: string): string =>
-  a === 'dummy' ? t('dienvo.arena.dummy') : a === 'stage' ? t('dienvo.arena.stage') : a === 'monster' ? t('dienvo.arena.monster') : a === 'boss' ? t('dienvo.arena.boss') : a === 'tower' ? t('dienvo.arena.tower') : t('dienvo.arena.pvp');
+  a === 'dummy' ? t('dienvo.arena.dummy') : a === 'stage' ? t('dienvo.arena.stage') : a === 'monster' ? t('dienvo.arena.monster') : a === 'boss' ? t('dienvo.arena.boss') : a === 'tower' ? t('dienvo.arena.tower') : a === 'action' ? t('dienvo.arena.action') : t('dienvo.arena.pvp');
 const camLabel = (m: string): string => (m === 'overview' ? t('dienvo.cam.overview') : m === 'director' ? t('dienvo.cam.director') : t('dienvo.cam.free'));
 
 /** Dựng toàn bộ mục của palette từ dữ liệu (chiêu, quái) và trạng thái phòng tập (clip, đấu trường, thời gian, camera). */

@@ -337,7 +337,8 @@ function startActionStage(eng: Game): void {
   void (async () => {
     try {
       const p = new URLSearchParams(location.search);
-      if (FLAGS.idleMock && ACTION_LAB_KEYS.some((k) => p.has(k))) return await startActionLab(eng, p);
+      // phòng tập Diễn Võ, đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3): luôn trận thử cục bộ
+      if (FLAGS.idleMock && (FLAGS.dienvo || ACTION_LAB_KEYS.some((k) => p.has(k)))) return await startActionLab(eng, p);
       const [{ ActionLoop }, { idleApi }] = await Promise.all([import('../action/actionLoop'), import('../../ui/idle/api')]);
       // server thật: đợi API hub idle (IdleRoot nối room rồi mới đặt); quá lâu thì thôi (UI tự báo lỗi kết nối)
       const t0 = performance.now();
@@ -370,6 +371,8 @@ async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
   const stg = new ActionStage(eng, plan, { path });
   stg.next = async () => localPlan({ ...opts, seed: ++seed });
   eng.idle = stg;
+  // Diễn Võ Trường (Đ3): bảng phòng tập gắn trên sân khấu chơi tay (núm dev chỉ ở client; `next` do phòng tập thay)
+  if (import.meta.env.DEV && FLAGS.dienvo) void import('../dienvo/mount').then((m) => !eng.disposed && m.mountDienVoAction(eng, stg));
 }
 
 function updateCamera(eng: Game, dt: number): void {

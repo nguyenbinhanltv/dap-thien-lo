@@ -1,8 +1,8 @@
 # Diễn Võ Trường: phòng tập của game idle (client-only, chỉ bản dev)
 
-Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hiệu năng cho game idle. Dựng lại từ phòng thử #1255 (02/12); bản cũ dựa Sandbox (F3/Lab v2/GM/F4, `dien_vo`) đã gỡ ở W3a/W4/W4c và lưu ở [`docs/archive/sandbox-2026-12/dien-vo-truong-sandbox.md`](../archive/sandbox-2026-12/dien-vo-truong-sandbox.md) (đọc mã cũ: `git show 39e79d18^:<đường dẫn>`).
+Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hiệu năng cho game idle, kể cả chế độ chơi tay (đấu trường Chơi tay, Đ3). Dựng lại từ phòng thử #1255 (02/12); bản cũ dựa Sandbox (F3/Lab v2/GM/F4, `dien_vo`) đã gỡ ở W3a/W4/W4c và lưu ở [`docs/archive/sandbox-2026-12/dien-vo-truong-sandbox.md`](../archive/sandbox-2026-12/dien-vo-truong-sandbox.md) (đọc mã cũ: `git show 39e79d18^:<đường dẫn>`).
 
-**Nguyên tắc:** chỉ bản dev (`import.meta.env.DEV`; bản build luôn tắt cờ nên mã bị loại khỏi bundle); không gửi gì lên server và không ghi nhân vật thật (ngoại lệ có chủ đích: `?dienvo=gm`, lệnh GM đi qua server, xem mục GM); trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại, không đổi `packages/shared`. Khóa máu/ép pha làm ở bước dựng trận, không "ép chiêu tùy ý" lúc đang phát.
+**Nguyên tắc:** chỉ bản dev (`import.meta.env.DEV`; bản build luôn tắt cờ nên mã bị loại khỏi bundle); không gửi gì lên server và không ghi nhân vật thật (ngoại lệ có chủ đích: `?dienvo=gm`, lệnh GM đi qua server, xem mục GM); trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại, không đổi `packages/shared`. Khóa máu/ép pha làm ở bước dựng trận, không "ép chiêu tùy ý" lúc đang phát. Đấu trường Chơi tay chạy `ActionStage` thật với kế hoạch cục bộ; núm dev chỉ chạm mô phỏng ở client qua móc `ActionStage.devPre` (không đổi luật `ActionSim`, không đụng thưởng server).
 
 ## Cách mở
 
@@ -12,14 +12,35 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 - Phòng thử cũ vẫn dùng được: `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`.
 - Cùng các tham số đó với `?dienvo=1` (`path`, `level`, `lab=<chiêu>|boss`, `dummies`, `stage`, `tier`, `seed`) đặt trận đầu VÀ trạng thái ban đầu của bảng (`scenarioFromQuery` trong `apps/client/src/game/dienvo/scene.ts`, khớp `labOpts` của `apps/client/src/game/engine/frameLoop.ts`); chiêu URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - Ctrl/⌘+K: palette tìm nhanh (xem mục Palette).
-- **URL chia sẻ** (nút Chia sẻ kịch bản, Đ2) thêm `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech` (chỉ ghi trường khác mặc định; `scenarioToQuery`/`shareUrl` trong `scene.ts`). Mở URL đó là ra đúng bảng và đúng trận đầu: đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`).
+- **Chơi tay**: `/?mute=1&dienvo=1&play=action` (URL chia sẻ ghi thêm `arena=action`; `boss=1` = trận Ải Chủ). `?dienvo=1` vẫn phát lại; chỉ `play=action` mới đổi sân khấu sang `ActionStage` (`apps/client/src/base/flags.ts`; `?dienvo=gm` luôn phát lại). Console: `__action` (`state()`, `autopilot()`, `cast()`), `__dienvo.act` (núm dev).
+- **URL chia sẻ** (nút Chia sẻ kịch bản, Đ2) thêm `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech`, và từ Đ3 `play=action`, `boss=0|1` (Chơi tay), `opp=kiem_tu|tuyet_thuc`, `ghost=0|1`, `round=1|2` (Luận Đạo) (chỉ ghi trường khác mặc định; `scenarioToQuery`/`shareUrl` trong `scene.ts`). Mở URL đó là ra đúng bảng và đúng trận đầu: đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`).
 
 ## Bố cục bảng (Đ2)
 
 - **Thanh trạng thái** luôn hiện dưới tiêu đề (kể cả khi thu gọn bảng): đấu trường · hướng tu · cấp · chiêu · hạt giống · kết quả (Đang đánh/Thắng/Bại/Hòa) · thời lượng trận (m:ss, từ `IdleStage.status()`), dòng dưới là nhãn trận đang phát (`dienvo-run`). Logic thuần ở `game/dienvo/status.ts`. `?dienvo=gm`: nhãn trận server + kết quả + thời lượng.
-- **Thẻ**: Trận (Cảnh và nhân vật, hoặc GM) · Chiêu/VFX (Lớp VFX + Animation) · Thời gian/Camera · HUD. Nhớ thẻ cuối ở `localStorage` `dtl.dienvo.tab` (bọc try/catch, lỗi thì về thẻ Trận; `game/dienvo/tabs.ts`). ←/→ đổi thẻ khi đang ở thanh thẻ. Phím thời gian (Space/./,) gắn ở cấp bảng nên chạy ở mọi thẻ.
+- **Thẻ**: Trận (Cảnh và nhân vật, hoặc GM) · Chơi tay (Đ3) · Chiêu/VFX (Lớp VFX + Phong cách kiếm + Animation) · Thời gian/Camera · HUD · Màn UI (Đ3). Nhớ thẻ cuối ở `localStorage` `dtl.dienvo.tab` (bọc try/catch, lỗi thì về thẻ Trận; `game/dienvo/tabs.ts`). ←/→ đổi thẻ khi đang ở thanh thẻ. Phím thời gian (Space/./,) gắn ở cấp bảng nên chạy ở mọi thẻ.
 - **Chia sẻ kịch bản**: chép URL của kịch bản đang chọn (giữ `renderer`, `chr`, `fxq`, `auto`…; luôn có `dienvo=1&mute=1`); trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
 - Palette Ctrl/⌘+K có thêm nhóm **Thẻ** (mở từng thẻ) và lệnh **Chia sẻ kịch bản**.
+
+## Chơi tay (Đ3)
+
+Đấu trường **Chơi tay** (nút ở nhóm Cảnh, hoặc "Vào Chơi tay" ở thẻ Chơi tay): tải lại trang với `?play=action` vì đổi loại sân khấu (`IdleStage` ↔ `ActionStage`) cần khởi tạo lại; chọn đấu trường phát lại từ Chơi tay cũng tải lại trang (`Scene.set` → `shareUrl`). `frameLoop.ts` (`startActionLab`) dựng `ActionStage` với kế hoạch cục bộ (`localPlan`, build tham chiếu, không server, không thưởng) rồi gắn bảng qua `mountDienVoAction`; bảng dựng lại ngay trận theo kịch bản (hướng tu, cấp, Ải, Tầng, Cày Tầng/Ải Chủ, hạt giống). Trận kế lặp lại đúng kịch bản.
+
+Núm ở thẻ Chơi tay (`apps/client/src/game/dienvo/action.ts`, UI `ActionGroup.tsx`), chỉ ở client:
+
+- **Bất tử** (giữ máu mình đầy mỗi bước), **Hồi chiêu tức thì** (mỗi bước xóa hồi chiêu + đầy linh lực), **Hồi chiêu ngay** (một lần).
+- **Hạ hết quái** (qua `kill` của mô phỏng: đếm số giết, cue chết; Ải Chủ chết là thắng), **Qua đợt** (bỏ quái chờ sinh của đợt hiện tại rồi hạ hết; mô phỏng tự mở đợt kế).
+- **Tự động** (công tắc của HUD, chỉ kho trạng thái, không ghi Thiết Lập), **Tự lái** (`ActionStage.autopilotOn`: AI chạy né vạch, áp sát).
+- **Mật độ quái** ×0,5/×1/×2/×3 (nhân số con mỗi nhóm và trần quái sống) và **Từ đợt** n: dựng lại kế hoạch (`densify`, `jumpWave`).
+- Dòng phụ: đợt hiện tại/tổng, quái sống, số giết.
+
+Cách làm: `ActionStage.devPre` (null ở game thật) được gọi trước mỗi bước 30 Hz; lệnh một lần (hạ hết, qua đợt, hồi chiêu ngay) xếp hàng và chạy ở bước kế (đang Dừng thì chờ tới khi bước). Trường nội bộ của `ActionSim` đọc qua `SimGuts` (chỉ phòng tập dùng); `packages/shared` không đổi.
+
+Thời gian (tốc độ/Dừng/Bước) dùng chung `eng.timeScale`/`eng.stepLeft` nên mô phỏng 30 Hz, VFX và animation chậm/dừng cùng nhau; không có Lặp (trận kế luôn chạy), Phát lại = dựng lại kịch bản. Camera: chỉ **Tự do** (`ActionStage.camOverride`; lăn chuột zoom camera tự do thay `FollowCam`), Về gốc = camera bám theo của game; hướng chạy WASD theo góc camera đang dùng. Thẻ HUD: bắn số, banner, cut-in thử vẫn dùng được; cut-in thật và Tới hết trận chỉ có ở sân khấu phát lại.
+
+## Màn UI (Đ3)
+
+Thẻ Màn UI mở tab mới ở trang xem UI idle (`?ui=idle&mute=1`, API cục bộ + save mẫu, `apps/client/src/ui/idle/mount.tsx`; giữ `renderer`/`style`): Đột Phá (`dotpha=<cấp phòng tập>`), Thu Hoạch offline (`offline=8`), Tu Luyện, Linh Bạn (mở mục Linh Bạn ở Tu Luyện), Luyện Bảo, Bảo Các (`tab=shop`), Nhiệm vụ (bấm Nhiệm vụ ở màn chính), Thiết Lập (`tab=settings`), Chọn Ải, Thiên Thử/Luận Đạo, HUD trận Ải Chủ (`battle=boss`). Trang xem nhận thêm `tab=shop|settings|home` từ Đ3 (`fromLegacyTab` ở `ui/idle/shell.ts`). URL dựng ở `game/dienvo/uiScreens.ts`.
 
 ## Các nhóm điều khiển
 
@@ -31,6 +52,14 @@ Nhóm Cảnh: đấu trường Hình nộm / Thí Luyện (Ải + Tầng) / Quá
 - **Lỗi** (Tầng không có Ải Chủ, quái không có…): giữ trận cũ, bảng quay về kịch bản đang phát (`Scene.running`), thông báo qua i18n `dienvo.err.*`. Đổi nhanh (kéo thanh cấp) chỉ lượt dựng mới nhất được đẩy lên sân khấu.
 - **Dòng trận đang phát** (`dienvo-run`) đổi mỗi lần dựng trận thành công: đấu trường · hướng tu · cấp · chi tiết (`runLabel`); ở `?dienvo=gm` là nhãn trận server đẩy.
 - Nhóm Hiển thị (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`). Nút đang sáng = lựa chọn ĐANG chạy (`activeDisplay` trong `apps/client/src/game/dienvo/meters.ts`: renderer thật, kể cả khi WebGPU đã tự lùi WebGL2; chất lượng VFX từ cờ hoặc Thiết Lập); bấm nút đang sáng không tải lại. Kiếm Ý/Kiếm Ấn hiện theo chiêu đang chạy (do mô phỏng ghi sự kiện), chưa có công tắc riêng.
+
+### Luận Đạo (Đ3)
+
+Đấu trường Luận Đạo có thêm: **Đối thủ** Kiếm tu/Lâm Thồn (build tham chiếu cùng cấp), **Phân Ảnh** (đối thủ tô mờ như bóng; tắt = như người thật), **Từ lượt 1 / Nhảy lượt 2** (bỏ lượt 1, vào thẳng lượt đổi bên). Phe ta theo hướng tu đã chọn (`mockPvp` nhận `path`, `oppPath`, `ghost`). Ô **Hạt giống** (mọi đấu trường) đổi trận mà vẫn tái lập được.
+
+### Phong cách kiếm (Đ3)
+
+Thẻ Chiêu/VFX: Thủy Mặc / Ngân Long / Khắc Kim / U Minh (`setLongUyenStyle`, chỉ kiếm của mình), đổi ngay trên sân, không ghi Thiết Lập (tải lại trang thì về Cài đặt hoặc `?swordStyle=`).
 
 ### Quái và Ải Chủ
 
@@ -74,8 +103,9 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts` |
-| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI) |
+| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
+| `apps/client/src/game/action/actionStage.ts` | điểm cắm của đấu trường Chơi tay: `devPre`, `camOverride` (null = game thường) |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
 
@@ -83,5 +113,5 @@ Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-me
 
 ## Chưa có / ngoài phạm vi
 
-- Đột phá, rơi đồ, tổng kết Thu Hoạch trong phòng tập (màn của UI idle cần dữ liệu tài khoản); công tắc riêng Kiếm Ý/Kiếm Ấn (hiện theo chiêu đang chạy); bật/tắt cut-in lưu trong Cài đặt (phòng tập chỉ có nút xem thử cut-in); đo trượt chân và nhật ký blend của `animWorkshop.ts` cũ; ép chiêu boss ở thời điểm tùy ý (mô hình phát lại: dùng chọn Tầng/cơ chế + tua).
+- Đột phá, rơi đồ, tổng kết Thu Hoạch NGAY trên sân khấu phòng tập (màn của UI idle cần dữ liệu tài khoản; thẻ Màn UI mở chúng ở trang xem, tab mới); Nhiệm vụ và Linh Bạn chưa mở thẳng được (trang xem chưa có tham số, phải bấm thêm); Chơi tay: chưa có Lặp/Tới hết trận/cut-in thật, Toàn cảnh/Đạo diễn (chỉ camera Tự do), Lớp VFX (cần đấu trường Hình nộm); công tắc riêng Kiếm Ý/Kiếm Ấn (hiện theo chiêu đang chạy); bật/tắt cut-in lưu trong Cài đặt (phòng tập chỉ có nút xem thử cut-in); đo trượt chân và nhật ký blend của `animWorkshop.ts` cũ; ép chiêu boss ở thời điểm tùy ý (mô hình phát lại: dùng chọn Tầng/cơ chế + tua).
 - Chưa chụp WebGPU thật (đã kiểm WebGL2 trong trình duyệt tự động).

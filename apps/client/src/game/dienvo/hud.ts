@@ -7,13 +7,15 @@ import { applyDmgMsg } from '../idle/bridge';
 import { cutinArtUrl } from '../idle/cutin';
 import { StageOverlay, type BannerKind } from '../idle/overlay';
 import type { IdleStage } from '../idle/stage';
+import type { StageDriver } from '../idle/stageDriver';
 
 export class DvHud {
   private ov: StageOverlay | null = null;
 
   constructor(
     private readonly eng: Game,
-    private readonly stage: IdleStage,
+    /** Sân khấu đang chạy: phát lại (`IdleStage`) hoặc chơi tay (`ActionStage`, Đ3: không có cut-in thật/Tới hết trận). */
+    private readonly stage: StageDriver,
     /** Hướng tu đang chọn ở phòng tập (nhóm Cảnh; `?dienvo=gm` = hướng của nhân vật thật). */
     private readonly path: () => string = () => 'kiem_tu',
   ) {}
@@ -53,12 +55,17 @@ export class DvHud {
 
   /** Cut-in thật của sân khấu như lúc ra tuyệt kỹ (Kiếm tu: camera 3D; Lâm Thồn: tranh 2D); theo nút Cut-in ở Thiết Lập. */
   realCutin(): ReturnType<IdleStage['devCutin']> {
-    return this.stage.devCutin();
+    return this.replay?.devCutin() ?? 'none';
+  }
+
+  /** Sân khấu phát lại (null ở chơi tay). */
+  get replay(): IdleStage | null {
+    return this.stage.mode === 'replay' ? (this.stage as IdleStage) : null;
   }
 
   /** Bỏ qua tới hết trận (cue còn lại bắn một loạt, hiện kết quả). */
   finish(): void {
-    this.stage.skip();
+    this.replay?.skip();
   }
 
   dispose(): void {

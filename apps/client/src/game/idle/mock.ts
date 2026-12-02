@@ -57,11 +57,12 @@ export interface PvpRunInfo {
 }
 
 /** Trận Luận Đạo THỬ (hai lượt đổi bên, Kiếm tu mình đấu Thể tu Phân Ảnh) để xem sân khấu khi chưa có server: `?pvp=1`. Chỉ hiển thị. */
-export async function mockPvp(o: { seed?: number; level?: number } = {}): Promise<PvpBattleMsg> {
+export async function mockPvp(o: { seed?: number; level?: number; path?: string; oppPath?: string; ghost?: boolean } = {}): Promise<PvpBattleMsg> {
   const ib = await import('@dtl/content/idle-build');
   const lv = o.level ?? 16;
-  const me = ib.refBuild('kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
-  const foe = ib.refBuild('kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
+  const oppPath = o.oppPath ?? 'kiem_tu';
+  const me = ib.refBuild(o.path ?? 'kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
+  const foe = ib.refBuild(oppPath, lv, { q: 2, plus: 0, bpLevel: 1 });
   const seed = o.seed ?? 1;
   const r1 = simulateBattle({ seed, sideA: me, sideB: { build: foe }, marks: ib.IDLE_MARK_RULES });
   const r2 = simulateBattle({ seed: seed + 1, sideA: foe, sideB: { build: me }, marks: ib.IDLE_MARK_RULES });
@@ -73,7 +74,7 @@ export async function mockPvp(o: { seed?: number; level?: number } = {}): Promis
     ratingDelta: 0,
     rating: 1000,
     reward: {},
-    opp: { id: -2, name: '', level: lv, path: 'kiem_tu', ghost: true, tier: 'so' },
+    opp: { id: -2, name: '', level: lv, path: oppPath, ghost: o.ghost ?? true, tier: 'so' },
     attemptsLeft: 0,
   } as unknown as PvpBattleMsg;
 }
