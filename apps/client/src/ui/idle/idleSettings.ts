@@ -4,6 +4,7 @@
  * Phần tiêu thụ `fpsCap`/`powerSaver` ở sân khấu (game/idle) là việc của worker camera/sân khấu: đọc `getIdleSettings()` + `powerSaverActive()`.
  */
 import { IDLE_CAM_MODES, clampZoom, type IdleCamMode } from '../../game/idle/director';
+import { DEFAULT_LONG_UYEN_STYLE, isLongUyenStyle, type LongUyenStyleKey } from '../../render/weapons/longUyen/styles';
 export type FpsCap = 0 | 60 | 30;
 export type PowerSaver = 'off' | 'on' | 'auto';
 export interface DotPrefs {
@@ -22,9 +23,11 @@ export interface IdleSettings {
   camMode: IdleCamMode;
   /** Zoom camera sân khấu (hệ số khoảng cách, 1 = khung mặc định; kẹp theo `ZOOM` của director): lăn chuột, phím − / =, chụm hai ngón; phím 0 về 1. */
   camZoom: number;
+  /** Phong cách kiếm Long Uyên của Kiếm tu (mỹ phẩm, chỉ máy này): `thuymac` mặc định; `khackim`/`uminh` có đỏ (ngoại lệ được duyệt, tự chọn). */
+  swordStyle: LongUyenStyleKey;
 }
 
-export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview', camZoom: 1 };
+export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: DEFAULT_LONG_UYEN_STYLE };
 export const FPS_CAPS: readonly FpsCap[] = [0, 60, 30];
 export const POWER_SAVERS: readonly PowerSaver[] = ['off', 'auto', 'on'];
 const KEY = 'dtl.idle.settings';
@@ -49,6 +52,7 @@ export function parseSettings(raw: string | null): IdleSettings {
     cutin: b(o.cutin, true),
     camMode: (IDLE_CAM_MODES as readonly unknown[]).includes(o.camMode) ? (o.camMode as IdleCamMode) : DEFAULT_SETTINGS.camMode,
     camZoom: typeof o.camZoom === 'number' ? clampZoom(o.camZoom) : DEFAULT_SETTINGS.camZoom,
+    swordStyle: isLongUyenStyle(o.swordStyle) ? o.swordStyle : DEFAULT_SETTINGS.swordStyle,
   };
 }
 

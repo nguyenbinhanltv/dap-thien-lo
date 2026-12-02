@@ -1,6 +1,7 @@
 // Animation Tu Tiên của Kiếm tu trên sân khấu idle THẬT (camera idle thật, đường ống phát trận thật): phòng thử thuần client `?idle=mock&lab=<id chiêu>` (chỉ dev),
 // chụp liên tiếp ~8 khung/s ở 1280×720 hoặc 390×844 rồi ghép GIF bằng tools/perf/ktgif.py. Luôn tắt tiếng.
-//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1]
+//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1]
+//   cận kiếm: --show sword [--dist 1.3] (bản sao kiếm nằm ngang trước camera); phong cách kiếm Long Uyên: --query swordStyle=donghua|khackim|uminh (mặc định thuymac)
 //   --lab basic = đòn thường (chiêu mặc định của build tham chiếu)
 import { opt, num } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
@@ -8,7 +9,7 @@ import type { Scenario } from '../lib/scenario';
 export default {
   name: 'ktstage',
   desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
-  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--cpu 1] [--gender m|f] [--chr hi] [--query pf=0]',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--gender m|f] [--chr hi] [--query pf=0]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '390' ? [390, 844] : [1280, 720];
@@ -68,17 +69,60 @@ export default {
     if (cam) {
       const preset = { side: { yaw: Math.PI, pitch: 0.22, dist: 5.5 }, front: { yaw: Math.PI / 2, pitch: 0.22, dist: 5.5 }, top: { yaw: Math.PI, pitch: 1.3, dist: 9 } }[cam as 'side' | 'front' | 'top'];
       if (!preset) throw new Error(`--cam ${cam}: chỉ side|front|top`);
-      const o = { yaw: num('--yaw', preset.yaw), pitch: num('--pitch', preset.pitch), dist: num('--dist', preset.dist) };
+      const o = { yaw: num('--yaw', preset.yaw), pitch: num('--pitch', preset.pitch), dist: num('--dist', preset.dist), ty: num('--ty', 1.0) };
       await pg.evaluate((c) => {
         const d = (window as unknown as { __idle: { director: Record<string, any> } }).__idle.director;
         const orig = d.update.bind(d);
         d.update = (dt: number, subs: Array<{ x: number; z: number; w: number }>) => {
           const base = orig(dt, subs);
           const me = subs.find((x) => x.w === 2) ?? subs[0];
-          return me ? { ...base, tx: me.x, ty: 1.0, tz: me.z, dist: c.dist, yaw: c.yaw, pitch: c.pitch, fov: 30 } : base;
+          return me ? { ...base, tx: me.x, ty: c.ty, tz: me.z, dist: c.dist, yaw: c.yaw, pitch: c.pitch, fov: 30 } : base;
         };
       }, o);
       await pg.waitForTimeout(800);
+    }
+    // cận cảnh kiếm (chỉ dev): --show sword dựng một bản sao kiếm đang cầm (Long Uyên hoặc jian) nằm ngang trước camera, cách nhân vật 3 m, camera nhìn thẳng mặt lưỡi
+    if (opt('--show', '') === 'sword') {
+      const ok = await pg.evaluate((dist) => {
+        const g = window.__game as unknown as Record<string, any>;
+        const m = g?.ents?.players?.get(g.sid)?.model;
+        const lu = m?.longUyen;
+        const src = lu?.root ?? null;
+        if (!src) return 'không có kiếm Long Uyên';
+        const c = src.clone();
+        c.scale.setScalar(1);
+        // bản sao không được nhân vật cập nhật: hiện đủ hào quang + hạt
+        c.traverse((o: any) => {
+          o.visible = true;
+          if (o.isMesh) o.userData.luFade = 1;
+        });
+        const p = m.root.position;
+        c.position.set(p.x + 3, 1.2, p.z);
+        g.scene.add(c);
+        const d = (window as unknown as { __idle: { director: Record<string, any> } }).__idle.director;
+        const orig = d.update.bind(d);
+        const tx = c.position.x;
+        const tz = c.position.z;
+        d.update = (dt: number, subs: unknown) => ({ ...orig(dt, subs), tx, ty: 1.2, tz, dist, yaw: Math.PI, pitch: 0.05, fov: 30 });
+        (window as unknown as { __showSword: unknown }).__showSword = c;
+        return 'ok';
+      }, num('--dist', 1.3));
+      await pg.waitForTimeout(2500);
+      // camera đã yên: xoay bản sao cho mặt lưỡi (+Z) nhìn camera, mũi sang phải; đặt hai cờ để tiện chụp thái cực và hào quang
+      await pg.evaluate((dist) => {
+        const g = window.__game as unknown as Record<string, any>;
+        const c = (window as unknown as { __showSword: any }).__showSword;
+        if (!c) return;
+        // đặt trước camera theo hướng nhìn (toạ độ đạo diễn là hệ sân khấu, không chắc trùng thế giới)
+        const cam = g.camera;
+        const fwd = cam.getWorldDirection(c.position.clone());
+        c.position.copy(cam.position).addScaledVector(fwd, dist);
+        c.lookAt(cam.position);
+        c.rotateZ(-Math.PI / 2);
+        c.translateY(-0.45);
+        c.updateMatrixWorld(true);
+      }, num('--dist', 1.3) + 0.3);
+      console.log('[ktstage] cận kiếm:', ok);
     }
     // gọi thẳng một clip của model (khi lab không có sự kiện đó): --play stunned_loop[:rate] | --knock 1 (hất ngã rồi đứng dậy)
     const play = opt('--play', '');
