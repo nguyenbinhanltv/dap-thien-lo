@@ -139,6 +139,11 @@ if (FLAGS.thuymac) {
 // Quái gục ở Thủy Mặc (`mon_death_tm`): tan thành MỰC + kim tuyến, không theo hệ của quái và không đỏ (cái chết là nhịp thưởng của người chơi, không phải vạch báo).
 // Khai SAU vòng đổi ở trên để giữ nguyên: thân mực thép (loang/khói, trộn thường), lõi/bóng mực đặc (giọt mực, vết loang), viền + điểm nhấn kim tuyến (vành vàng, hạt cộng sáng).
 FX_PALETTE.tan_muc = { core: TM.ink, body: TM_ELEMENT.kim, rim: TM.gold, accent: TM.gold, shadow: TM.ink };
+// Quái cào/cắn trúng người ở Thủy Mặc (`fx_hit_mon`/`fx_hit_bite`): vết móng MỰC đặc (sprite chỉ dùng một bậc `body`; thử thân `oxide` thì vết xám rêu
+// chìm vào vết loang trên giấy), quầng mực loãng (accent, nhá 70 ms), tia viền kim tuyến nhỏ cộng sáng (chỉ vệt cào).
+// Trước đây theo bảng `mon_<hệ>` (thân lục/lam sẫm + chớp ĐỎ accent) nên mỗi lần sói cắn lại bung một mảng hình lá xanh + đỏ quanh nhân vật: đỏ chỉ dành
+// cho vạch báo, đòn đã trúng không phải báo. Quầng là mực loãng (không vàng): kim tuyến đặc cỡ thân đọc như nhịp thưởng và lấn nhân vật.
+FX_PALETTE.muc_dich = { core: TM.ink, body: TM.ink, rim: TM.gold, accent: TM.wash, shadow: TM.ink };
 
 /** Timeline quái gục theo style: Thủy Mặc tan thành mực + kim tuyến (`mon_death_tm`), style gốc giữ `mon_death` tô theo hệ của quái. */
 export const MON_DEATH_FX = FLAGS.thuymac ? 'mon_death_tm' : 'mon_death';

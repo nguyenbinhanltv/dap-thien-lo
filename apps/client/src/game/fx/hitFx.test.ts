@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE } from '@dtl/content';
 import { FX_PALETTE } from '../../render/vfx/palette';
-import { HitFx, type HitPoint } from './hitFx';
+import { isRedOrange } from '@dtl/shared';
+import { HitFx, MON_STRIKE_TM_SCALE, type HitPoint } from './hitFx';
 import { FLAGS } from '../../base/flags';
 import type { FxRunner } from './fxTimeline';
 
@@ -147,5 +148,56 @@ describe('HitFx: chiêu/đòn thường có bộ VFX Kiếm tu v4 không phát l
     } finally {
       (FLAGS as { thuymac: boolean }).thuymac = was;
     }
+  });
+});
+
+describe('HitFx: quái cào/cắn trúng người', () => {
+  function strike(thuymac: boolean, elem: string) {
+    const was = FLAGS.thuymac;
+    (FLAGS as { thuymac: boolean }).thuymac = thuymac;
+    try {
+      const calls: { skill: string; palette: string; mul: number }[] = [];
+      const runner = {
+        startAt: (tl: { skill: string }, o: { palette: string; mul: number }) => calls.push({ skill: tl.skill, palette: o.palette, mul: o.mul }),
+      };
+      const fx = new HitFx(runner as unknown as FxRunner, { camera: () => ({ position: { x: 0, z: 5 } }), live: () => 0 });
+      fx.monStrike(pt, { x: 1, z: 1 }, elem, true, true);
+      fx.monStrike({ ...pt, id: 'p2' }, { x: 1, z: 1 }, elem, false, true);
+      return calls;
+    } finally {
+      (FLAGS as { thuymac: boolean }).thuymac = was;
+    }
+  }
+  it('Thủy Mặc: mực + kim tuyến (`muc_dich`) mọi hệ, nhỏ lại để không phủ kín nhân vật; không tông đỏ/cam', () => {
+    for (const elem of ['moc', 'thuy', 'hoa', 'kim', 'tho']) {
+      const calls = strike(true, elem);
+      expect(calls.map((c) => c.skill)).toEqual(['fx_hit_bite', 'fx_hit_mon']);
+      for (const c of calls) {
+        expect(c.palette).toBe('muc_dich');
+        expect(c.mul).toBeCloseTo(MON_STRIKE_TM_SCALE);
+      }
+    }
+    // boss/tinh anh giữ cỡ gốc (đòn nặng phải đọc ra nặng), vẫn mực + kim tuyến
+    const was = FLAGS.thuymac;
+    (FLAGS as { thuymac: boolean }).thuymac = true;
+    try {
+      const big: { palette: string; mul: number }[] = [];
+      const fx = new HitFx({ startAt: (_: unknown, o: { palette: string; mul: number }) => big.push(o) } as unknown as FxRunner, {
+        camera: () => ({ position: { x: 0, z: 5 } }),
+        live: () => 0,
+      });
+      fx.monStrike(pt, { x: 1, z: 1 }, 'hoa', false, true, false, true);
+      expect(big.map((c) => [c.palette, c.mul])).toEqual([['muc_dich', 1]]);
+    } finally {
+      (FLAGS as { thuymac: boolean }).thuymac = was;
+    }
+    const p = FX_PALETTE.muc_dich!;
+    for (const t of ['core', 'body', 'rim', 'accent', 'shadow'] as const) expect(isRedOrange(p[t].toString(16).padStart(6, '0')), t).toBe(false);
+  });
+  it('style gốc: giữ bảng theo hệ của quái và cỡ gốc', () => {
+    const calls = strike(false, 'moc');
+    expect(calls.map((c) => c.palette)).toEqual(['mon_moc', 'mon_moc']);
+    for (const c of calls) expect(c.mul).toBe(1);
+    expect(strike(false, 'hoa')[0]!.palette).toBe('mon_hoa_am');
   });
 });
