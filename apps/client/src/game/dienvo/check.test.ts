@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { CHECK_KEY, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
+import { DV_ARENAS, type DvArena } from './scene';
+import { DV_TABS } from './tabs';
+
+const OK: CheckSample = { errors: [], drawCalls: 40, triangles: 9000, sceneError: '', arenaOk: true, panelOk: true };
+
+const mem = () => {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m };
+};
+
+describe('Kiểm toàn bộ: trình tự', () => {
+  it('mọi đấu trường phát lại, mọi thẻ, rồi Chơi tay và thẻ của nó', () => {
+    const names = checkSteps().map(stepName);
+    for (const a of DV_ARENAS) expect(names).toContain(`arena:${a}`);
+    for (const t of DV_TABS) expect(names).toContain(`tab:${t}`);
+    // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
+    const iAct = names.indexOf('arena:action');
+    expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
+    expect(names.slice(iAct + 1).every((n) => n.startsWith('tab:'))).toBe(true);
+    expect(names.slice(iAct + 1)).toContain('tab:play');
+  });
+});
+
+describe('Kiểm toàn bộ: phán', () => {
+  it('bước sạch thì qua', () => {
+    expect(verdict({ kind: 'arena', arena: 'dummy' }, OK)).toMatchObject({ step: 'arena:dummy', ok: true, why: [] });
+  });
+  it('lỗi console, khung trống, lỗi dựng trận, sai đấu trường, thẻ không hiện', () => {
+    const r = verdict({ kind: 'arena', arena: 'boss' }, { errors: ['x'], drawCalls: 0, triangles: 10, sceneError: 'dienvo.err.boss', arenaOk: false, panelOk: false });
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['errors', 'blank', 'scene', 'arena', 'panel']);
+    expect(verdict({ kind: 'tab', tab: 'hud' }, { ...OK, triangles: 0 }).why).toEqual(['blank']);
+  });
+  it('tóm tắt đếm bước qua/hỏng và tổng lỗi', () => {
+    const rs = [verdict({ kind: 'tab', tab: 'fx' }, OK), verdict({ kind: 'tab', tab: 'ui' }, { ...OK, errors: ['a', 'b'] })];
+    const s = summarize(rs);
+    expect(s).toMatchObject({ total: 2, passed: 1, errors: 2 });
+    expect(s.failed.map((f) => f.step)).toEqual(['tab:ui']);
+  });
+});
+
+describe('Kiểm toàn bộ: tiến độ qua lần tải lại', () => {
+  it('lưu/đọc/xóa; dữ liệu hỏng = null; kho ném lỗi không vỡ', () => {
+    const s = mem();
+    expect(loadRun(s)).toBeNull();
+    saveRun({ next: 3, results: [] }, s);
+    expect(loadRun(s)).toEqual({ next: 3, results: [] });
+    s.setItem(CHECK_KEY, '{bad');
+    expect(loadRun(s)).toBeNull();
+    saveRun(null, s);
+    expect(s.m.has(CHECK_KEY)).toBe(false);
+    const boom = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); }, removeItem: () => { throw new Error('x'); } };
+    expect(loadRun(boom)).toBeNull();
+    expect(() => saveRun({ next: 0, results: [] }, boom)).not.toThrow();
+    expect(loadRun(null)).toBeNull();
+  });
+});
+
+describe('Kiểm toàn bộ: bộ chạy', () => {
+  const deps = (action: boolean, log: string[], errs: string[][] = []): CheckDeps => {
+    let arena: DvArena = action ? 'action' : 'dummy';
+    return {
+      actionMode: action,
+      setArena: async (a) => {
+        log.push(`set:${a}`);
+        arena = a;
+      },
+      setTab: (t) => void log.push(`tab:${t}`),
+      running: () => ({ arena, error: '' }),
+      panelShown: () => true,
+      meters: () => ({ drawCalls: 10, triangles: 100 }),
+      takeErrors: () => errs.shift() ?? [],
+      warmAction: () => void log.push('warm'),
+      wait: async () => {},
+    };
+  };
+  const iAct = checkSteps().findIndex((s) => s.kind === 'arena' && s.arena === 'action');
+
+  it('ở sân khấu phát lại: chạy tới Chơi tay, lưu tiến độ rồi dừng để tải lại', async () => {
+    const s = mem();
+    const log: string[] = [];
+    const out = await runCheck(deps(false, log), { next: 0, results: [] }, undefined, s);
+    expect(out).toBeNull();
+    expect(log.at(-1)).toBe('set:action');
+    const saved = loadRun(s)!;
+    expect(saved.next).toBe(iAct);
+    expect(saved.results.length).toBe(iAct);
+    expect(saved.results.every((r) => r.ok)).toBe(true);
+    // đấu trường đầu đang chạy sẵn: không đặt lại
+    expect(log[0]).not.toBe('set:dummy');
+  });
+
+  it('sau khi tải lại vào Chơi tay: chạy tiếp tới hết, xóa tiến độ, trả đủ kết quả', async () => {
+    const s = mem();
+    const log: string[] = [];
+    const steps: number[] = [];
+    const out = await runCheck(deps(true, log), { next: iAct, results: [] }, (r) => steps.push(r.next), s);
+    expect(out!.length).toBe(checkSteps().length - iAct);
+    expect(out![0]!.step).toBe('arena:action');
+    expect(log).toContain('warm');
+    expect(steps.at(-1)).toBe(checkSteps().length);
+    expect(s.m.has(CHECK_KEY)).toBe(false);
+  });
+
+  it('lỗi console gom ở bước nào thì ghi vào bước đó', async () => {
+    const s = mem();
+    // lần gọi đầu (xóa lỗi cũ trước khi chạy) + bước 1 sạch + bước 2 có lỗi
+    const out = await runCheck(deps(true, [], [['cũ'], [], ['boom']]), { next: iAct, results: [] }, undefined, s);
+    expect(out![0]!.ok).toBe(true);
+    expect(out![1]!.why).toEqual(['errors']);
+  });
+});

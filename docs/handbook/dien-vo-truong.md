@@ -22,6 +22,14 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 - **Chia sẻ kịch bản**: chép URL của kịch bản đang chọn (giữ `renderer`, `chr`, `fxq`, `auto`…; luôn có `dienvo=1&mute=1`); trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
 - Palette Ctrl/⌘+K có thêm nhóm **Thẻ** (mở từng thẻ) và lệnh **Chia sẻ kịch bản**.
 
+## Kiểm toàn bộ (Đ4)
+
+Hai cách chạy cùng một trình tự: các đấu trường phát lại (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo) → mọi thẻ → Chơi tay (tải lại trang) → thẻ Chơi tay, Thời gian/Camera, HUD ở Chơi tay.
+
+- **Nút Kiểm toàn bộ** (hàng công cụ cạnh Chia sẻ kịch bản): chạy ngay trong trình duyệt, mỗi bước ghi lỗi console/trang mới (`game/dienvo/errlog.ts` bọc `console.error` + sự kiện `error`/`unhandledrejection`, chỉ phòng tập), draw call/tam giác (> 0, thay cho đo khung đen), lỗi dựng trận, đúng đấu trường, thẻ đã hiện; xong thì hiện tóm tắt "n/N bước qua · k lỗi console" và từng bước hỏng. Đổi sang/ra Chơi tay phải tải lại trang: tiến độ giữ ở `sessionStorage` `dtl.dienvo.check` (bọc try/catch) và tự chạy tiếp khi bảng gắn lại. Kết quả cũng ở `window.__dienvoCheck`. Logic thuần + test: `game/dienvo/check.ts`.
+- **`pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1]`** (`tools/perf/src/scenarios/dienvo.ts`): tự chạy `pnpm dev` với DB tạm (cổng `PORT`/`CLIENT_PORT`, mặc định 2675/5175), mở `?dienvo=1&mute=1` (Chrome `--mute-audio`), mỗi bước một ảnh `<renderer>-<bước>.png`, đo khung đen bằng ảnh thật (`tools/perf/src/lib/blackcheck.ts`), gom lỗi console theo bước, rồi bấm nút Kiểm toàn bộ (bỏ bằng `--nocheck 1`) và chụp `<renderer>-check.png`. Ghi `report.json` + `report.md`; thoát khác 0 khi có lỗi console, khung đen hoặc bước Kiểm toàn bộ hỏng. Không ghi tên kịch bản (`pnpm shots --out …`) cũng chạy kịch bản này.
+====
+
 ## Chơi tay (Đ3)
 
 Đấu trường **Chơi tay** (nút ở nhóm Cảnh, hoặc "Vào Chơi tay" ở thẻ Chơi tay): tải lại trang với `?play=action` vì đổi loại sân khấu (`IdleStage` ↔ `ActionStage`) cần khởi tạo lại; chọn đấu trường phát lại từ Chơi tay cũng tải lại trang (`Scene.set` → `shareUrl`). `frameLoop.ts` (`startActionLab`) dựng `ActionStage` với kế hoạch cục bộ (`localPlan`, build tham chiếu, không server, không thưởng) rồi gắn bảng qua `mountDienVoAction`; bảng dựng lại ngay trận theo kịch bản (hướng tu, cấp, Ải, Tầng, Cày Tầng/Ải Chủ, hạt giống). Trận kế lặp lại đúng kịch bản.
@@ -103,15 +111,16 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI) |
-| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ) |
+| `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/game/action/actionStage.ts` | điểm cắm của đấu trường Chơi tay: `devPre`, `camOverride` (null = game thường) |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
+| `tools/perf/src/scenarios/dienvo.ts` | `pnpm shots dienvo`: ảnh mọi đấu trường + thẻ, khung đen, lỗi console, report.json/md |
 
 Kiểm bundle: `cd apps/client && npx vite build`, rồi tìm `__dienvo`, `dv-meters`, `dienvo-host` trong thư mục build của client (tên dist, sinh ra khi build) phải không có (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
 
 ## Chưa có / ngoài phạm vi
 
 - Đột phá, rơi đồ, tổng kết Thu Hoạch NGAY trên sân khấu phòng tập (màn của UI idle cần dữ liệu tài khoản; thẻ Màn UI mở chúng ở trang xem, tab mới); Nhiệm vụ và Linh Bạn chưa mở thẳng được (trang xem chưa có tham số, phải bấm thêm); Chơi tay: chưa có Lặp/Tới hết trận/cut-in thật, Toàn cảnh/Đạo diễn (chỉ camera Tự do), Lớp VFX (cần đấu trường Hình nộm); công tắc riêng Kiếm Ý/Kiếm Ấn (hiện theo chiêu đang chạy); bật/tắt cut-in lưu trong Cài đặt (phòng tập chỉ có nút xem thử cut-in); đo trượt chân và nhật ký blend của `animWorkshop.ts` cũ; ép chiêu boss ở thời điểm tùy ý (mô hình phát lại: dùng chọn Tầng/cơ chế + tua).
-- Chưa chụp WebGPU thật (đã kiểm WebGL2 trong trình duyệt tự động).
+- Kiểm toàn bộ trong trình duyệt không đo độ sáng ảnh (đọc pixel WebGPU từ trang không ổn định): dùng `pnpm shots dienvo` cho khung đen thật; bảng thu gọn (màn hẹp) lúc tải lại thì không tự chạy tiếp tới khi mở bảng.

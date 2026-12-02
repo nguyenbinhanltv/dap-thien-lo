@@ -1,19 +1,21 @@
 // pnpm shots <kịch bản> --out <thư mục> [tham số riêng]: một lệnh cho mọi kịch bản chụp ảnh/quay video kiểm thử.
 //   pnpm shots --list                 liệt kê kịch bản
 //   pnpm shots <kịch bản> --help      tham số của kịch bản
-//   pnpm shots --out <thư mục> …      không ghi tên = kịch bản `dienvo` (bộ ảnh chuẩn phòng tập; `points` và các kịch bản bản đồ thế giới đã chuyển vào archive ở X3)
+//   pnpm shots --out <thư mục> …      không ghi tên = kịch bản `dienvo` (Diễn Võ Trường: mọi đấu trường + thẻ, khung đen, lỗi console; `points` và các kịch bản bản đồ thế giới đã chuyển vào archive ở X3)
 // Chung cho mọi kịch bản: --out (tương đối thì tính từ nơi gõ lệnh), --renderer webgpu|webgl2; cổng PORT/CLIENT_PORT
 // (mặc định 2675/5175). Khung tự chạy `pnpm dev` với DB tạm, mở Chrome tắt tiếng (?mute=1, --mute-audio), tự tắt server.
 // Thêm kịch bản: tạo `scenarios/<tên>.ts` export default một `Scenario` rồi thêm vào bảng dưới (xem `lib/scenario.ts`).
 import { args, flag } from './lib/env';
 import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
+import dienvo from './scenarios/dienvo';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
 import ktstage from './scenarios/ktstage';
 
 const SCENARIOS: Scenario[] = [
   asset,
+  dienvo,
   idlestage,
   idleui,
   ktstage,

@@ -19,6 +19,7 @@ import { copyShare } from './share';
 import { ActionGroup } from './ActionGroup';
 import { SwordGroup } from './SwordGroup';
 import { UiGroup } from './UiGroup';
+import { CheckButton } from './CheckButton';
 import './dienvo.css';
 
 /** Phím mở/đóng bảng: F3 (bỏ qua khi đang gõ trong ô nhập). */
@@ -258,6 +259,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           {!FLAGS.dienvoGm && (
             <div className="dv-row dv-tools">
               <ShareButton ctx={ctx} />
+              <CheckButton ctx={ctx} />
             </div>
           )}
           <TabBar ctx={ctx} cur={tab} />
