@@ -102,6 +102,8 @@ interface Flags {
   touch: boolean | null;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
+  /** `?dotpha=<cấp>`: xem thử màn Đột Phá cảnh giới (ui/idle/DotPha.tsx) vào cảnh giới của cấp đó ngay khi mở, phát lại sau mỗi lần tắt; chỉ trình diễn. */
+  dotpha: number | null;
   /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
   dienvo: boolean;
   /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
@@ -123,6 +125,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   vista: { scope: 'diag', doc: '0: tắt camera mở tầm nhìn (hạ thấp khi ngự kiếm và ở điểm ngắm cảnh)' },
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
+  dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
@@ -199,6 +202,7 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
+    dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,
     style,

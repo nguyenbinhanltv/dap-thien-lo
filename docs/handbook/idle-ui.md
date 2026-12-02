@@ -52,3 +52,13 @@ Mã: `apps/client/src/ui/idle/IdleApp.tsx`, `shell.css`, `idle.css`; phím của
 - **Màn chọn hướng tu:** cuộn được, nút xác nhận dính đáy, ≤ 700 px thẻ rộng hết cột.
 - **Nạp động:** `Hud` của Sandbox (`App.tsx`) và `LabOverlay` (`IdleApp.tsx`) là `lazy()`; idle không tải chúng trong chunk chính.
 - Cách chụp bằng chứng chuyển động: screencast CDP thời gian thật (`Page.startScreencast`) cho chuyển cảnh ngắn; làm chậm bằng `Animation.setPlaybackRate` chỉ dùng được khi không có hẹn giờ JS đi kèm.
+
+## Lát cắt "Thủy Mặc sống" (02/12)
+
+Hướng đích UI/UX/VFX đã chốt: **A "Thủy Mặc sống" + chút C** (kim tuyến/điện ảnh chỉ ở khoảnh khắc lớn). 8 ảnh concept ở `../dtl-asset-source/2d/concept/northstar/` (`ns01`–`ns08`, bản phụ trong `alt/`). Lát cắt đầu:
+
+- **Số sát thương** (`idle.css`, lớp `.dmg-layer.idle`): chữ thư pháp `--u-font-thuphap` màu mực trên quầng giấy; chí mạng thếp kim tuyến viền mực + nét quét vàng dưới chân; số mình nhận là mực nhạt nghiêng.
+- **Thanh máu** HUD trận: gạch kim tuyến mảnh bám theo hình nét cọ (`drop-shadow` theo `clip-path`, `battleHud.css`).
+- **Bút tuyệt kỹ** (`HomeHud.tsx` `UltBrush` + `ultGauge.ts`): bút lông dựng ngoài mép phải HUD, thân thấm kim tuyến giữa hai lần mình tung tuyệt kỹ (đọc sự kiện `cast` `k = 'ult'` của nhật ký đã phát), dừng ở 94 % tới khi thấy lần tung kế (không báo sẵn sàng sai), bừng vàng lúc tung. Build chưa có tuyệt kỹ thì không vẽ.
+- **Màn Đột Phá** (`DotPha.tsx`, `dotphaLogic.ts`, `dotpha.css`): khi cấp server gửi vượt sang đại cảnh giới mới (`majorRealmOf`), giấy phủ mờ, dải mực thót đầu xoáy bốc lên hóa kim tuyến, vảy vàng rơi, chữ "Đột Phá" + cảnh giới mới; 3,8 s, chạm/Enter/Esc bỏ qua, tôn trọng giảm chuyển động. Xem thử: `?dotpha=<cấp>` (lặp lại), chụp `pnpm shots ktstage --lab skl_kiem_khi_tram --query dotpha=16`.
+

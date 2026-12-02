@@ -5,9 +5,10 @@ import { BrushBar, BrushButton, InkIconButton, InkRing, TmIcon, WaveBar } from '
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, stageName } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
-import { IDLE_BOSSES, stageOf } from './model';
+import { IDLE_BOSSES, buildOfState, stageOf } from './model';
 import { type ReplayState, hpFractions } from './replay';
 import { QuestPanel } from './QuestPanel';
+import { ultGauge } from './ultGauge';
 import './battleHud.css';
 
 const SPEEDS = [1, 2, 4] as const;
@@ -29,6 +30,13 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
   const wave = Math.min(waves, Math.max(1, state.wave));
   const filled = state.ended && msg.winner === 'A' ? waves : Math.max(0, wave - 1);
   const hb = useMemo(() => homeBoss(v, v.farm?.stage ?? msg.stage), [v, msg.stage]);
+  // Hồi chiêu danh nghĩa của tuyệt kỹ trong build hiện tại (chỉ để bút đầy dần; null = chưa có tuyệt kỹ → không vẽ bút).
+  const ultCd = useMemo(() => {
+    const b = buildOfState(v);
+    if (!b.ult) return null;
+    const sk = b.skills.find((x) => x.id === b.ult!.skill);
+    return sk && sk.cd > 0 ? sk.cd : undefined;
+  }, [v]);
   const done = state.ended;
   const lines = state.log.slice(-5);
   const title = msg.kind === 'tower' ? I('hud.tower') : fighting ? bossName(fighting.id) : stageName(msg.stage);
@@ -63,6 +71,7 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
           </BrushButton>
         </div>
       )}
+      {ultCd !== null && <UltBrush msg={msg} state={state} cdSec={ultCd} />}
       <div className="hh-bars">
         <BrushBar value={Math.round(f.you * 100)} max={100} label={I('hud.you')} tone="jade" text={`${I('hud.you')} ${Math.round(f.you * 100)}%`} />
         <BrushBar value={Math.round(f.foe * 100)} max={100} label={I('hud.foe')} tone="ink" text={`${I('hud.foe')} ${Math.round(f.foe * 100)}%`} />
@@ -102,6 +111,26 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Bút tuyệt kỹ (concept ns01): cây bút lông dựng đứng cạnh phải HUD, thân thấm kim tuyến dần giữa hai lần mình tung tuyệt kỹ, bừng sáng lúc tung.
+ * Chỉ đọc nhật ký đã phát (`ultGauge`), không quyết định gì.
+ */
+function UltBrush({ msg, state, cdSec }: { msg: IdleBattleMsg; state: ReplayState; cdSec?: number }) {
+  const g = ultGauge(msg, state.cursor, state.tick, cdSec);
+  if (!g) return null;
+  const pct = Math.round(g.frac * 100);
+  return (
+    <div className="hh-ult" data-flash={g.flash ? '1' : undefined} role="progressbar" aria-label={I('hud2.ult')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={I('hud2.ult.tip')} data-testid="idle-hud-ult">
+      <i className="hh-ult-cap" />
+      <span className="hh-ult-shaft">
+        <i style={{ height: `${pct}%` }} />
+      </span>
+      <i className="hh-ult-tip" />
+      <small>{I('hud2.ult')}</small>
     </div>
   );
 }
