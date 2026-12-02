@@ -27,7 +27,10 @@ export type KiemKey =
   | 'ngu_kiem_tran'
   | 'tran_kiem'
   | 'tran_kiem_tram'
-  | 'tran_kiem_vu';
+  | 'tran_kiem_vu'
+  | 'loi_dinh_nhat_kiem'
+  | 'linh_khi_ho_the'
+  | 'hoi_nguyen_thuat';
 
 export const KIEM_KEYS: readonly KiemKey[] = [
   'basic',
@@ -47,6 +50,9 @@ export const KIEM_KEYS: readonly KiemKey[] = [
   'tran_kiem',
   'tran_kiem_tram',
   'tran_kiem_vu',
+  'loi_dinh_nhat_kiem',
+  'linh_khi_ho_the',
+  'hoi_nguyen_thuat',
 ];
 
 export interface KiemCtx {
@@ -654,6 +660,118 @@ const tran_kiem_vu: KiemScript = (fx, c) => {
 };
 
 /** Bảng kịch bản theo khóa chiêu (chiêu chưa có = không làm gì). Đổi bản chiêu: thay hàm tương ứng ở đây. */
+/** Tia sét gãy khúc A→B bằng `segs` đoạn `line` lệch ngang ngẫu nhiên tối đa `jit` m (đầu/cuối cố định). */
+function bolt(fx: KiemFx, a: THREE.Vector3, b: THREE.Vector3, segs: number, jit: number, w: number, dur: number, secondary: boolean): void {
+  let prev = a;
+  for (let i = 1; i <= segs; i++) {
+    const p = a.clone().lerp(b, i / segs);
+    if (i < segs) p.add(V((fx.rand() - 0.5) * 2 * jit, (fx.rand() - 0.5) * jit * 0.4, (fx.rand() - 0.5) * 2 * jit));
+    fx.line(prev.x, prev.y, prev.z, p.x, p.y, p.z, w, dur, secondary);
+    prev = p;
+  }
+}
+
+/**
+ * Lôi Đình Nhất Kiếm (chiêu chung, tiêu hết Kiếm Ý): giơ kiếm dồn lôi (trận đồ dưới chân + dải xoắn lên trời), cột sáng mảnh trên mục tiêu,
+ * rồi MỘT thanh kiếm sét bổ thẳng xuống đúng mốc trúng (0,3 s) kèm tia sét gãy khúc; mỗi Kiếm Ý thêm một tia sét phụ quanh mục tiêu.
+ */
+const loi_dinh_nhat_kiem: KiemScript = (fx, c, F) => {
+  const { o, t } = F;
+  fx.array(F.ox, F.oy, F.oz, 2.2, 0.6, true);
+  fx.spiral(o(0.4), o(7), 0.55, 2.2, 0.3, 0.2, false, 0);
+  fx.after(0.1, () => fx.pillar(c.tx, c.ty, c.tz, 0.8, 18, 0.4, true));
+  // thanh kiếm sét: từ trên cao bổ xuống, chạm đất đúng mốc trúng của mô phỏng
+  const top = t(15);
+  const end = t(0.3);
+  fx.sword(top, top.clone().lerp(end, 0.35), top.clone().lerp(end, 0.7), end, { delay: 0.14, flightDur: 0.16, holdDur: 0.45, scale: 1.7, ribbon: 0.3, plant: true });
+  fx.after(0.16, () => bolt(fx, t(16), t(0.1), 7, 0.9, 0.5, 0.32, true));
+  fx.after(0.3, () => {
+    bolt(fx, t(14), t(0.1), 6, 1.2, 0.32, 0.28, true);
+    fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.8);
+    fx.ring(c.tx, c.ty, c.tz, 3.8, 0.55);
+    fx.crater(c.tx, c.ty, c.tz, 1.0, 0.9);
+    for (let k = 0; k < 5; k++) fx.crack(c.tx, c.ty, c.tz, 3.2, (k / 5) * Math.PI * 2 + 0.3, 1.2);
+    fx.burst(c.tx, c.ty, c.tz, 28, 6.5, 1.1);
+    // Kiếm Ý đã tiêu: mỗi điểm một tia sét phụ rơi quanh mục tiêu
+    const extra = Math.min(5, Math.max(0, c.kiemY ?? 0));
+    for (let k = 0; k < extra; k++) {
+      const a = (k / Math.max(1, extra)) * Math.PI * 2 + fx.rand() * 0.6;
+      const r = 2.2 + fx.rand() * 1.6;
+      const x = c.tx + Math.cos(a) * r;
+      const z = c.tz + Math.sin(a) * r;
+      fx.after(0.05 + k * 0.06, () => {
+        bolt(fx, V(x + (fx.rand() - 0.5) * 2, c.ty + 12, z + (fx.rand() - 0.5) * 2), V(x, c.ty + 0.1, z), 5, 0.7, 0.16, 0.24, k % 2 === 0);
+        fx.ring(x, c.ty, z, 1.4, 0.35);
+      });
+    }
+  });
+};
+
+/**
+ * Linh Khí Hộ Thể (chiêu chung, khiên): trận đồ bảo hộ dưới chân + linh khí xoắn quanh thân, rồi sáu thanh kiếm hộ thân trồi lên quanh người
+ * (đủ cao đúng mốc khiên 0,38 s), quay chậm và bám theo người ~1,6 s; vành sáng bao thân lúc khiên lên.
+ */
+const linh_khi_ho_the: KiemScript = (fx, c, F) => {
+  const { o } = F;
+  const a = c.actor;
+  fx.array(a.x, a.y, a.z, 2.4, 1.0, true);
+  fx.spiral(o(0.1), o(3.2), 1.2, 2.0, 0.42, 0.18, false, 0);
+  fx.spiral(o(0.1), o(3.2), 1.2, 2.0, 0.42, 0.18, true, Math.PI);
+  // sáu kiếm hộ thân mũi chĩa lên, quay chậm quanh người và BÁM THEO người (người chơi idle chạy đi ngay sau khi ra chiêu)
+  const n = 6;
+  const R = 1.35;
+  const up = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const slots = Array.from({ length: n }, () => fx.decoAcquire());
+  fx.ticker(
+    'ho_the:' + actorKey(a),
+    1.6,
+    (_dt, age, p) => {
+      const rise = Math.min(1, Math.max(0, (age - 0.2) / 0.18)); // trồi lên từ 0,2 s, đủ cao đúng mốc khiên 0,38 s
+      const fade = p > 0.75 ? (1 - p) / 0.25 : 1;
+      for (let k = 0; k < n; k++) {
+        const sl = slots[k]!;
+        if (sl < 0) continue;
+        const ang = (k / n) * Math.PI * 2 + age * 1.4;
+        fx.decoSword(sl, a.x + Math.cos(ang) * R, a.y - 0.6 + rise * 1.4, a.z + Math.sin(ang) * R, up.x, up.y, up.z, up.w, 0.75, k % 2 === 0, 1, 2 * rise * fade);
+      }
+      return true;
+    },
+    () => {
+      for (const sl of slots) if (sl >= 0) fx.decoSlotClear(sl);
+    },
+  );
+  fx.after(0.38, () => {
+    fx.plane(1, a.x, a.y + 1.2, a.z, 3.4, 3.4, 0.6, { billboard: true, secondary: true });
+    fx.ring(a.x, a.y, a.z, 2.6, 0.5);
+    fx.hitFlare(a.x, a.y + 1.2, a.z, 1.4, 0.3);
+  });
+};
+
+/**
+ * Hồi Nguyên Thuật (chiêu chung, hồi máu): linh khí từ đất bốc lên quanh người (hạt bay ngược lên chậm), dải xoắn mảnh ôm thân,
+ * đúng mốc hồi (0,4 s) hai tia kim tuyến mảnh dựng đứng + vòng tỏa ở chân, kết bằng chớp nhẹ ở ngực.
+ */
+const hoi_nguyen_thuat: KiemScript = (fx, c, F) => {
+  const { o } = F;
+  const a = c.actor;
+  fx.array(a.x, a.y, a.z, 2.0, 1.2, true);
+  fx.spiral(o(0), o(3.4), 0.9, 2.5, 0.8, 0.14, false, 0);
+  fx.spiral(o(0), o(3.4), 0.9, 2.5, 0.8, 0.14, true, Math.PI);
+  for (let i = 0; i < 24; i++) {
+    fx.after((i / 24) * 0.6, () => {
+      const ang = fx.rand() * Math.PI * 2;
+      const r = 0.6 + fx.rand() * 1.2;
+      fx.spark(a.x + Math.cos(ang) * r, a.y + 0.1, a.z + Math.sin(ang) * r, -Math.cos(ang) * 0.4, 1.6 + fx.rand() * 1.2, -Math.sin(ang) * 0.4, 0.9 + fx.rand() * 0.4, 1.5, 0.8);
+    });
+  }
+  fx.after(0.4, () => {
+    fx.line(a.x, a.y, a.z, a.x, a.y + 4.5, a.z, 0.12, 0.6, true);
+    fx.line(a.x + 0.25, a.y + 0.2, a.z, a.x + 0.25, a.y + 3.4, a.z, 0.07, 0.5, true);
+    fx.ring(a.x, a.y, a.z, 2.4, 0.6);
+    fx.hitFlare(a.x, a.y + 1.3, a.z, 1.5, 0.35);
+  });
+};
+
 export const KIEM_SCRIPTS: Partial<Record<KiemKey, KiemScript>> = {
   basic,
   kiem_khi_tram,
@@ -672,6 +790,9 @@ export const KIEM_SCRIPTS: Partial<Record<KiemKey, KiemScript>> = {
   tran_kiem,
   tran_kiem_tram,
   tran_kiem_vu,
+  loi_dinh_nhat_kiem,
+  linh_khi_ho_the,
+  hoi_nguyen_thuat,
 };
 
 /** Phát chiêu `key`. */

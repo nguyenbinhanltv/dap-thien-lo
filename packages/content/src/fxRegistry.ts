@@ -319,6 +319,9 @@ import fx_skl_ngu_kiem_tran__kiem from '../data/fx/skl_ngu_kiem_tran__kiem.json'
 import fx_skl_tran_kiem__kiem from '../data/fx/skl_tran_kiem__kiem.json';
 import fx_skl_tran_kiem_tram__kiem from '../data/fx/skl_tran_kiem_tram__kiem.json';
 import fx_skl_tran_kiem_vu__kiem from '../data/fx/skl_tran_kiem_vu__kiem.json';
+import fx_skl_loi_dinh_nhat_kiem__kiem from '../data/fx/skl_loi_dinh_nhat_kiem__kiem.json';
+import fx_skl_linh_khi_ho_the__kiem from '../data/fx/skl_linh_khi_ho_the__kiem.json';
+import fx_skl_hoi_nguyen_thuat__kiem from '../data/fx/skl_hoi_nguyen_thuat__kiem.json';
 import fx_skl_ngung_than_an__aaa from '../data/fx/skl_ngung_than_an__aaa.json';
 import fx_skl_mai_hoa_phong_an__aaa from '../data/fx/skl_mai_hoa_phong_an__aaa.json';
 import fx_skl_ho_phong_hoan_vu__aaa from '../data/fx/skl_ho_phong_hoan_vu__aaa.json';
@@ -493,6 +496,9 @@ export const FX_TIMELINES = [
   fx_skl_tran_kiem__kiem,
   fx_skl_tran_kiem_tram__kiem,
   fx_skl_tran_kiem_vu__kiem,
+  fx_skl_loi_dinh_nhat_kiem__kiem,
+  fx_skl_linh_khi_ho_the__kiem,
+  fx_skl_hoi_nguyen_thuat__kiem,
 ] as unknown as FxTimeline[];
 export const FX_TIMELINE = new Map(FX_TIMELINES.map((f) => [f.skill, f]));
 /** Dòng thời gian hiệu ứng của quái/tinh anh/boss (VFX-V5): `data/fx/mon_*.json`, khóa theo loại sự kiện (mon_hit, mon_strike, mon_boom_circle...). Màu theo ngũ hành lúc chạy. */

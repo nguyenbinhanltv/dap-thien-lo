@@ -143,7 +143,12 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   const kiemDash = pSrc && !held ? eng.skillPoses.dashOf(m.t) : undefined;
   const kiemDashId = kiemDash ? (dashSkillIdOf(m.t, m.s, eng.methodOfPlayer(src)) ?? kiemDash.id) : undefined;
   const kiemOwns = !!kiemDashId && !!eng.skillFx?.hasKiem(kiemDashId);
-  if (tlPre && !kiemOwns && typeof pSrc?.model.performClock === 'function') eng.skillFx?.startFromFx(src, tlPre);
+  // Timeline kích theo S.FX của một chiêu có bản `__kiem` (Lôi Đình Nhất Kiếm: `trigger: fx`, `fxKind: thunder`): phát bản v4 thay bản cũ.
+  const kiemFxSkill = tlPre && !kiemOwns && tlPre.skill && eng.skillFx?.hasKiem(tlPre.skill) ? tlPre.skill : undefined;
+  if (tlPre && !kiemOwns && typeof pSrc?.model.performClock === 'function') {
+    if (kiemFxSkill) eng.skillFx?.startKiem(src, kiemFxSkill);
+    else eng.skillFx?.startFromFx(src, tlPre);
+  }
   if (!held) {
     // Động tác chiêu; đòn của mình đang vào thế thì giữ hiệu ứng + tiếng tới đúng lúc ra đòn.
     // Lướt (K-2): hình trượt từ chỗ cũ tới chỗ server đặt, và cắt phần thu về của chiêu đang phát (K-4).

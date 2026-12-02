@@ -1,0 +1,24 @@
+{
+ "skill": "skl_hoi_nguyen_thuat__kiem",
+ "replaces": [
+  "heal"
+ ],
+ "events": [
+  {
+   "t": 0,
+   "from": "start",
+   "type": "kiem",
+   "skill": "hoi_nguyen_thuat",
+   "dur": 1.2
+  },
+  {
+   "t": 0,
+   "from": "start",
+   "type": "soundAt",
+   "id": "cast",
+   "gain": 0.35,
+   "rate": 1.2,
+   "jitter": 0.05
+  }
+ ]
+}
