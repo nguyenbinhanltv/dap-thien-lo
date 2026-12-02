@@ -231,7 +231,7 @@
       "scale": 0.8,
       "billboard": true,
       "sweep": 0,
-      "tone": "core",
+      "tone": "shadow",
       "alpha": 0.85,
       "tier": 0,
       "camFade": true,
