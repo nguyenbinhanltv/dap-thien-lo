@@ -56,6 +56,8 @@ Ranh giới lore: `docs/handbook/lore-boundary.md`. Tên mới không có trong 
 
 ## 3. Vòng lặp và nhịp
 
+> **Từ 03/12 (PR8 kế hoạch chơi tay): cày Ải và Ải Chủ mặc định là CHƠI TAY** (`docs/handbook/action-mode.md`): người chơi điều khiển nhân vật trong `ActionSim` 30 Hz ở client, client báo kết quả trận (ngoại lệ có chủ đích với "server quyết định mọi thứ", chỉ cho KẾT QUẢ TRẬN); server kiểm token/thời lượng/số giết, tự tính thưởng có trần (`actionFarmReward`, ≤ `ACTION_RUNS_PER_HOUR`) và ghi trong một transaction có khóa idempotency + sổ cái. Tháp, Luận Đạo, offline và cày idle (`?play=idle`, hoặc khi chạm trần/lỗi) vẫn do server mô phỏng bằng `simulateBattle` như dưới đây.
+
 ```
 NÂNG CẤP (Cảnh giới, Kinh Mạch, công pháp, Bản Nguyên, Bế Quan)
    → TRANG BỊ (Luyện Bảo từ Đồ Phổ + Khoáng Thạch, ráp build, Pháp Lệnh)
@@ -379,6 +381,7 @@ Số Tu Vi mỗi trận chia theo cảnh giới (`TU_VI_DIV_BY_REALM` ở `packa
 ## 13. Trình bày
 
 - Camera Thiên Nhãn giữ (FOV 32°, nghiêng 52°, khoảng cách ~20 m, khóa góc) cộng "đạo diễn": lia theo mục tiêu bị đánh, nhích gần khi tuyệt chiêu (cut-in 0,6 s), kéo xa khi cả đợt vào. Không xoay/zoom.
+- Mặc định chơi tay (camera bám theo `FollowCam`, HUD `ActionHud`, `docs/handbook/action-mode.md`); camera Thiên Nhãn đạo diễn ở trên dùng cho trận PHÁT LẠI (Tháp, Luận Đạo, `?play=idle`, lùi khi chạm trần).
 - Nhân vật v4, quái GLB, VFX/SFX hiện có; giảm tải VFX theo số đơn vị; tốc độ ×1/×2/×4 (chỉ phát lại), nút Bỏ qua, Chế độ tiết kiệm (ẩn 3D).
 - Màn: Build, Nâng Cấp, Ải, Lò Luyện Bảo, Túi đồ, Luận Đạo Đài; HUD trận Thủy Mặc. Mọi màn mở trên cùng một cảnh 3D (Đài Thí Luyện) với React UI chồng lên.
 - Ngân sách cảnh sân khấu: ≤ 80 draw call, ≤ 330k tam giác (ngân sách chung `docs/handbook/commands.md`).

@@ -69,7 +69,9 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 | PR5 | `StagePresenter` + `CueSource` tách khỏi `apps/client/src/game/idle/stage.ts` | đã merge (#1324) |
 | PR6 | sân khấu chơi tay `apps/client/src/game/action/`, cờ `?play=action` | đã merge (#1328) |
 | PR7 | HUD chơi tay `apps/client/src/ui/idle/action/` | đã merge (#1329) |
-| PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay | phần "Vòng server ở client" |
+| PR8 | nối server `action.start/finish`, đổi mặc định sang chơi tay (phần "Vòng server ở client") | đã merge (#1330) |
+| PR9 | VFX chiến đấu Long Uyên cho Kiếm tu | đã merge (#1331) |
+| PR10 | công cụ đo (cảnh `hanhdao`, `shots idlestage --mode action`, `idle:balance --action`) + tài liệu | phần "Công cụ đo" |
 
 ## Chơi thử
 
@@ -161,3 +163,23 @@ Số quái sống cùng lúc bị kẹp ở `aliveMax`: 40 trên desktop, 24 ở
 | WebGL2 | 1280×720 | 67 / 77 | 0,42 M | 2,3 / 3,3 ms |
 | WebGPU | 390×844 (cảm ứng) | 61 / 69 | 0,40 M | 2,0 / 2,7 ms |
 | WebGL2 | 390×844 (cảm ứng) | 63 / 69 | 0,40 M | 2,3 / 3,2 ms |
+
+## Công cụ đo (PR10)
+
+- `pnpm shots idlestage --mode action [--boss 1] [--view 390 --query touch=1] [--renderer webgl2] --out <thư mục>`: trận thử cục bộ (`idle=mock&play=action`, Kiếm tu cấp 8 Ải `ai_nk_1` Tầng 1; `--boss 1` cấp 12 Tầng 10), tự lái, ghi `perf-action.json`. Không có `--mode action` thì đo chế độ phát lại.
+- Cảnh `hanhdao` (`tools/perf/src/lib/idleScenes.ts`) cho `pnpm bench:load`, `pnpm compat`, `pnpm check:black` (mặc định của `check:black`): chờ `__action.state().steps > 15` rồi bật tự lái. Các cảnh phát lại (`thiluyen`, `aichu`, `thap`, `pvp`) ghi `play=idle` tường minh.
+- `pnpm idle:balance --action [--paths=kiem_tu] [--stage=<Ải>] [--tiers=1,5,10] [--n=8]` (`packages/content/src/idleActionBalance.ts`): tự lái `ActionSim` so với cày idle cùng Ải/Tầng, thưởng/giờ quy ra "trận cày idle thắng" theo đúng luật server (`actionFarmReward`, trần `ACTION_RUNS_PER_HOUR`).
+
+### Số đo 03/12 (Vite dev, Thủy Mặc)
+
+| Công cụ | Cảnh | Kết quả |
+| --- | --- | --- |
+| `check:black` | `hanhdao` WebGPU / WebGL2 | đạt cả hai; 52 / 75 draw, 0,22 M / 0,33 M tam giác |
+| `bench:load` (20 Mbps, trung vị 2 lần, WebGPU) | `hanhdao` | 13,1 MB tới sân khấu, 16,7 MB tổng; CPU p95 3,1 ms; draw max 82; 0,45 M tam giác |
+| `bench:load` (cùng điều kiện) | `thiluyen` (so sánh) | 11,7 MB / 17,7 MB; CPU p95 2,6 ms |
+| `shots idlestage --mode action` | WebGPU 1280×720 | CPU TB 2,2 / p95 2,9 ms; draw p95 68 / max 77; 0,39 M tam giác; 0 lỗi console |
+| `shots idlestage --mode action` | WebGL2 390×844 cảm ứng | CPU p95 2,9 ms; draw p95 66 / max 70; 0,23 M tam giác; 0 lỗi console |
+
+### Cân bằng (`idle:balance --action`, Kiếm tu Ải `ai_nk_1`, Tầng 1/5/10, n=4)
+
+Tự lái thắng 100%, trận ~65 s (~53 trận/giờ) trong khi chu kỳ cày idle 43–46 s. Thưởng/giờ chơi tay ≈ 0,70–0,75 lần cày idle: trận tay dài hơn chu kỳ idle nên trần `times` = 1 trận/lần báo và `ACTION_BONUS` 1,1 không bù được. Người chơi thật dọn bầy nhanh hơn tự lái thì gần bằng; nếu muốn chơi tay luôn lời hơn, cân nhắc trần theo số quái giết thay vì 1 chu kỳ idle (chưa đổi, cần quyết định thiết kế).

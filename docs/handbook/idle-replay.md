@@ -2,6 +2,8 @@
 
 Trạng thái: đang chạy ở bản mặc định (idle là mặc định từ 30/11; mã đọc `!FLAGS.sandbox`, trước là `FLAGS.gameIdle`). Dòng dưới đây viết từ thời PR1 khi sân khấu còn sau cờ `?game=idle&room=v2`. Thiết kế tổng: `idle-design.md` (Q3: trận mô phỏng hai dải, 3D chỉ để trình bày). Phân vùng: worker sân khấu giữ `apps/client/src/game/idle/` + `tools/perf/src/scenarios/idlestage.ts`; bảng/HUD idle là việc của P3-UI.
 
+> **Từ 03/12 (PR8):** cày Ải và Ải Chủ mặc định là chơi tay (`docs/handbook/action-mode.md`). Trình phát nhật ký này còn dùng cho Đạp Thiên Tháp, Luận Đạo, `?play=idle`, Diễn Võ/`?lab=`, và khi chơi tay lùi về cày idle (`run_cap`/`run_live`/lỗi mở trận).
+
 ## Nguyên tắc
 - **Chỉ hiển thị.** Kết quả trận do `simulateBattle` (server P4 sẽ chạy bản chính thức); client phát lại `IdleEvent[]`. Không gửi gì lên server, không đổi dữ liệu nhân vật.
 - **Dùng nguyên đường ống cũ.** Trình phát tổng hợp đúng các thông điệp server vẫn gửi (`FxMsg` cho chiêu/đòn quái, `DmgMsg` cho số sát thương/hồi máu) và một `WorldView` giả cho `EntityManager`; nhờ vậy clip chiêu Kiếm tu/Thể tu, VFX timeline, SFX, hit-stop theo `DmgMsg.tr`, rung màn hình, cái chết quái, số sát thương dùng lại không viết lại.
