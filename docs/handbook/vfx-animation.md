@@ -76,6 +76,19 @@ Từ bước này `?thanphap` mặc định **bật**, `?thanphap=0` tắt (so A
 
 Chênh lệch nằm trong nhiễu đo (bật không chậm hơn tắt); p95 > 8 ms ở cả hai là mức có sẵn của máy đo, không do Thân Pháp. Số riêng IK chân: 6,6 nhân vật ≈ 0,45 ms/khung (trần `FEET.maxPerFrame` = 4 nhân vật/khung giữ nguyên).
 
+## VFX chiến đấu Long Uyên (03/12, PR9 chế độ hành động)
+
+Port phần hình của bản nguồn người dùng gửi (kiếm Long Uyên 4 phong cách): thái cực trận dưới đất (thái cực xoay ở tâm + vòng bát quái 8 quẻ xoay ngược + dải phù văn hash + gợn sóng đồng tâm), tung chiêu 3 pha **tụ khí → sóng xung kích + 3 lưỡi trăng kiếm khí → tan 1,0 s** (nhiễu, mép tan kim tuyến), linh khí âm/dương xoay quanh khi tụ khí, rung camera lúc phát.
+
+- **Mã:** hình `apps/client/src/render/vfx/longUyenCast.ts` (`LongUyenCastFx`, singleton lười `longUyenCast()`): **2 draw call cố định** khi có hiệu ứng sống — một `InstancedMesh` trận đồ + sóng xung kích (≤ `GROUND_CAP` 4), một `InstancedMesh` lưỡi trăng (≤ `CRESCENT_CAP` 12); 0 khi rảnh. Điều phối `apps/client/src/game/fx/longUyenFx.ts` (bảng `LONG_UYEN_FX`, canh giờ, `setCharge` của kiếm, hạt qua `PARTICLES` — không thêm draw call — rung `eng.shake.kick`, bỏ rung khi giảm chuyển động / `prefers-reduced-motion`). `apps/client/src/game/fx/vfx.ts` gọi `longUyenFxIfAny()?.update(dt)` mỗi khung và dọn khi `dispose`.
+- **Định tuyến:** `apps/client/src/game/idle/stagePresenter.ts` (dùng chung cho phát lại và trận sống): cue `cast` của chiêu trong bảng → `longUyen(...)` TRƯỚC FxMsg; cue `swing` đòn thường → một lưỡi tới đúng mốc trúng (`SWING_LEAD`). Chỉ khi người ra chiêu đang cầm Long Uyên (Kiếm tu; Lâm Thồn không). Khi đó `SkillFx.handle` bỏ timeline `<id>__kiem` (`longUyenReplaces`) và hit đòn thường bỏ vết `fx_basic_kiem_tu__kiem` (`HitFx.kiemSkill`), không vẽ chồng.
+- **Bảng `LONG_UYEN_FX`:** `basic` = `skl_phi_kiem`, `skl_tran_kiem`; `cast` = `skl_kiem_khi_tram`, `skl_tran_kiem_tram`, `skl_hoanh_kiem_pha_mach`; `ult` = `skl_thien_kiem_hoa_hinh` (trận đồ 7 m, lưỡi lớn, rung 0,5). Vạn Kiếm Quy Tông, Phi Kiếm Truy Hồn, Thiên Kiếm Vũ, lướt/tư thế/hiện thân giữ bộ `__kiem`.
+- **Canh giờ:** mốc trúng = `hitAt[0]` + `KIEM_HIT_DELAY` (cùng số cue hoãn dùng, `luHitTime`); lưỡi rời tay sớm hơn đúng thời gian bay (`dist/28`, 0,12–0,32 s) nên chạm đúng lúc số sát thương hiện; tụ khí = phần còn lại (kiếm `setCharge` 0 → 1, tắt dần 0,35 s sau khi phát). Trận đồ bám chân nhân vật khi tụ khí rồi đứng yên. Theo tốc độ phát lại (`rate`).
+- **Phong cách:** màu là thuộc tính từng instance lấy từ phong cách THỰC của thanh kiếm (`lu.style`: của mình theo Cài đặt, đối thủ luôn `thuymac`). Thủy Mặc trộn thường (mực + giấy + kim tuyến); phong cách tối cộng sáng qua trộn alpha nhân sẵn (alpha 0), mỗi lớp cộng ≤ 1,2 HDR, tổng ≤ `FX_MAX_HDR` 2,4. `MeshStandardNodeMaterial` tắt đèn (không Basic dưới MRT).
+- **Đất không phẳng:** trận đồ kéo z của clip về phía camera (`DEPTH_PULL`, giữ vị trí màn hình) để không nửa chìm dưới gò đất sân khấu.
+- **Không biên dịch trước** (warm-up ở PR4 làm hỏng pipeline WebGPU): lần tung chiêu đầu biên dịch 2 vật liệu tại chỗ.
+- **Chụp:** `pnpm shots ktstage --lab skl_kiem_khi_tram --path kiem_tu --cam side --dist 9 --slow 0.25 --query swordStyle=<khóa>` (`--slow` = `eng.timeScale`, thêm ở `tools/perf/src/scenarios/ktstage.ts` để thấy đủ 3 pha). Test: `apps/client/src/game/fx/longUyenFx.test.ts`.
+
 ## Bộ VFX Kiếm tu port Gemini (bộ DUY NHẤT của Kiếm tu từ 02/12)
 
 Người dùng tự làm bộ skill Kiếm tu trên Gemini (demo `lac-kiem-quyet-gemini.html`, 17 chiêu) và duyệt đưa vào game. Từ 02/12 (PR-A1) cờ `?kiemfx` đã bỏ hẳn: không còn bản AAA/gốc của Kiếm tu để lùi về (timeline gốc + `__aaa` của 17 chiêu, thẻ vfxcard tương ứng và script `kiem-tu.mjs`/`kiem-thuymac.mjs` đã gỡ; xem git để khôi phục). Timeline `__kiem` giữ `replaces` của bản cũ để các hiệu ứng dựng sẵn cùng tên vẫn bị thay. Port theo nhóm PR:

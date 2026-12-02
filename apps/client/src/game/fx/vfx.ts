@@ -25,6 +25,8 @@ import { type Box } from '../core/screenFit';
 import { FLAGS } from '../../base/flags';
 import { kiemFx, kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { castKiem, type KiemKey } from './kiemSkills';
+import { longUyenFxIfAny } from './longUyenFx';
+import { longUyenCastIfAny } from '../../render/vfx/longUyenCast';
 import { mulberry32 } from '@dtl/shared';
 import { FX_LIB_SHAPES } from '@dtl/shared';
 import {
@@ -334,6 +336,7 @@ export class Vfx {
     this.bolts.update(dt);
     RAIN.update(dt);
     kiemFxIfAny()?.update(dt);
+    longUyenFxIfAny()?.update(dt);
     PARTICLES.update(dt);
     this.batch.flush();
   }
@@ -1180,6 +1183,9 @@ export class Vfx {
     const kf = kiemFxIfAny();
     kf?.clear();
     kf?.group.removeFromParent();
+    // VFX Long Uyên (singleton lười, `longUyenFx(group)` gắn lại khi phát ở cảnh mới)
+    longUyenFxIfAny()?.clear();
+    longUyenCastIfAny()?.group.removeFromParent();
     PARTICLES.detach();
     RAIN.group.removeFromParent();
     this.clouds.clear();
