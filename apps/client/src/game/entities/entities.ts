@@ -19,7 +19,7 @@ import { MonsterSkins } from '../character/monsterSkins';
 import { type PlayerLook } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
-import { forgetHero, HeroGhosts, HeroRing, heroTintOf, setHero } from '../character/hero';
+import { forgetHero, HeroGhosts, heroTintOf, setHero } from '../character/hero';
 import type { StopPair } from '../combat/hitjuice';
 import { ArtifactVis } from '../fx/artifactVis';
 import { PState, MState, PlayerVis, MonVis, lookOf } from './entityVis';
@@ -122,7 +122,6 @@ export class EntityManager {
   /** Hero light (C1): sid đồng đội cần viền (mình luôn có); null = tắt toàn bộ. */
   heroSids: ReadonlySet<string> | null = null;
   private heroGhosts = new HeroGhosts();
-  private heroRing = new HeroRing();
   monsters = new Map<string, MonVis>();
   nodes = new Map<string, THREE.Group>();
   ring: THREE.Mesh;
@@ -212,19 +211,6 @@ export class EntityManager {
   /** Đồng bộ bản sao viền tối với mesh gốc (LOD). Gọi mỗi khung sau cập nhật người chơi. */
   syncHero(): void {
     this.heroGhosts.sync();
-    const ring = this.heroRing;
-    if (!ring.mesh.parent) this.group.add(ring.mesh);
-    ring.begin();
-    const f = { x: 0, z: 0 };
-    for (const v of this.players.values()) {
-      if (v.heroTint === -1 || v.heroTint === -2 || (v.fl & PF_FLYING) !== 0) continue;
-      // Vòng theo thân đang vẽ (có độ lệch lướt), không theo vị trí thật: lướt hiển thị trượt thân từ điểm cũ về, vòng phải đi cùng.
-      f.x = v.x;
-      f.z = v.z;
-      v.model?.footXZ?.(f);
-      ring.add(f.x, v.y, f.z);
-    }
-    ring.end();
   }
 
   update(
@@ -902,7 +888,6 @@ export class EntityManager {
 
   dispose(): void {
     this.heroGhosts.dispose();
-    this.heroRing.dispose();
     for (const v of this.players.values()) v.dispose();
     for (const v of this.monsters.values()) v.dispose();
     this.skins.dispose();

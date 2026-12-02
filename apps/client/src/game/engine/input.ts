@@ -85,7 +85,7 @@ export function bindInput(eng: Game): void {
     'wheel',
     (e: WheelEvent) => {
       e.preventDefault();
-      eng.camFrame.cancel(); // camera chéo khóa cả khoảng cách: lăn chuột không đổi camera
+      eng.camFrame.cancel(); // zoom sân khấu idle xử lý riêng ở `game/idle/stageZoom.ts`
     },
     { passive: false },
   );

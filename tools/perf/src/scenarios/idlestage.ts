@@ -19,7 +19,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--gender m|f] [--alias 1] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
+  usage: '[--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
@@ -161,6 +161,22 @@ export default {
       for (let i = 0; i < 6; i++) {
         await pg.waitForTimeout(250);
         await snap(pg, r.out, `clip-${i}.jpg`);
+      }
+      return;
+    }
+    if (opt('--zoom', '')) {
+      // Zoom người chơi (stageZoom.ts): đặt từng mức, chờ trượt xong rồi chụp; in khoảng cách/tâm camera để so.
+      await pg.waitForTimeout(num('--after', 4) * 1000);
+      for (const z of opt('--zoom', '').split(',').map(Number)) {
+        const d = await pg.evaluate((zz) => {
+          const id = (window as unknown as { __idle: { director: { setZoom(z: number, i?: boolean): void; zoom: number }; pose: { dist: number; tx: number; tz: number } } }).__idle;
+          id.director.setZoom(zz, true);
+          return id.director.zoom;
+        }, z);
+        await pg.waitForTimeout(400);
+        const p = await pg.evaluate(() => (window as unknown as { __idle: { pose: { dist: number; tx: number; tz: number } } }).__idle.pose);
+        console.log('[zoom]', d, JSON.stringify({ dist: +p.dist.toFixed(2), tx: +p.tx.toFixed(2), tz: +p.tz.toFixed(2) }));
+        await snap(pg, r.out, `zoom-${d}.png`);
       }
       return;
     }

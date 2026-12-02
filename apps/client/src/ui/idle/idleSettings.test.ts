@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, createSettingsStore, effectiveFpsCap, filterDots, parseSettings, powerSaverActive } from './idleSettings';
+import { ZOOM } from '../../game/idle/director';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -16,6 +17,7 @@ describe('cài đặt idle', () => {
       dots: { km: false, forge: true, boss: true },
       cutin: true,
       camMode: 'overview',
+      camZoom: 1,
     });
     // cut-in: sai kiểu rơi về bật; tắt thì giữ tắt
     expect(parseSettings(JSON.stringify({ cutin: 'x' })).cutin).toBe(true);
@@ -35,13 +37,22 @@ describe('cài đặt idle', () => {
     a.set({ cutin: false });
     expect(createSettingsStore(st).get().camMode).toBe('director');
   });
+  it('Zoom camera: mặc định 1, kẹp vào khoảng cho phép, sai kiểu về 1, lưu/đọc lại', () => {
+    expect(DEFAULT_SETTINGS.camZoom).toBe(1);
+    expect(parseSettings(JSON.stringify({ camZoom: 0.01 })).camZoom).toBe(ZOOM.min);
+    expect(parseSettings(JSON.stringify({ camZoom: 50 })).camZoom).toBe(ZOOM.max);
+    expect(parseSettings(JSON.stringify({ camZoom: 'x' })).camZoom).toBe(1);
+    const st = mem();
+    createSettingsStore(st).set({ camZoom: 0.75 });
+    expect(createSettingsStore(st).get().camZoom).toBe(0.75);
+  });
   it('lưu và đọc lại; thay đổi một phần giữ phần còn lại; thông báo cho người nghe', () => {
     const st = mem();
     const a = createSettingsStore(st);
     const fn = vi.fn();
     a.subscribe(fn);
     a.set({ fpsCap: 30, dots: { forge: false } });
-    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview' });
+    expect(a.get()).toEqual({ fpsCap: 30, powerSaver: 'auto', dots: { km: true, forge: false, boss: true }, cutin: true, camMode: 'overview', camZoom: 1 });
     a.set({ cutin: false });
     expect(createSettingsStore(st).get().cutin).toBe(false);
     expect(fn).toHaveBeenCalledTimes(2);

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { ISO_ARRIVE, ISO_DIST, nearestTo, rayGround } from './iso';
 
 /**
- * Trạng thái runtime của camera chéo (mặc định): con trỏ, đích đi chuột phải, vòng ngắm trên đất.
+ * Trạng thái runtime của camera chéo (mặc định): con trỏ, đích đi chuột phải (điểm con trỏ chiếu xuống đất chỉ để ngắm, không vẽ vòng).
  * Chỉ ý định; vị trí cuối do server quyết định (đích chỉ đổi thành mx/mz như WASD).
  */
 export class IsoRig {
@@ -28,7 +28,6 @@ export class IsoRig {
   applied = false;
   /** Biển mây có hiện trước khi iso ẩn không (theo cờ của level). */
   cloudWas = true;
-  readonly ring: THREE.Mesh;
   readonly destMark: THREE.Mesh;
   private readonly o = { x: 0, y: 0, z: 0 };
   private readonly d = { x: 0, y: 0, z: 0 };
@@ -45,7 +44,6 @@ export class IsoRig {
       m.frustumCulled = false;
       return m;
     };
-    this.ring = mk(0.7, 0.85, 0xfff2b8, 0.85);
     this.destMark = mk(0.25, 0.4, 0x8fe3ff, 0.8);
   }
 
@@ -77,11 +75,9 @@ export class IsoRig {
     return this.ground ? nearestTo(this.ground.x, this.ground.z, cands) : '';
   }
 
-  /** Cập nhật hiển thị vòng ngắm + dấu đích. */
+  /** Cập nhật hiển thị dấu đích. */
   updateVisuals(destFlash: number): void {
     const g = this.ground;
-    this.ring.visible = !!g;
-    if (g) this.ring.position.set(g.x, g.y + 0.08, g.z);
     this.destMark.visible = !!this.dest;
     if (this.dest && g) {
       const s = 1 + 0.15 * Math.sin(destFlash * 8);
@@ -105,7 +101,7 @@ export class IsoRig {
   }
 
   dispose(): void {
-    for (const m of [this.ring, this.destMark]) {
+    for (const m of [this.destMark]) {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     }
