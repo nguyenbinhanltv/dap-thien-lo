@@ -102,6 +102,8 @@ interface Flags {
   touch: boolean | null;
   /** `?idle=mock`: game idle dùng API cục bộ + trận thử (không server thật). */
   idleMock: boolean;
+  /** `?play=action`: chế độ chơi tay (tự di chuyển, tung chiêu, bầy quái; `docs/handbook/action-mode.md`); mặc định `idle` = phát lại trận server. PR8 sẽ đổi mặc định. */
+  play: 'action' | 'idle';
   /** `?dotpha=<cấp>`: xem thử màn Đột Phá cảnh giới (ui/idle/DotPha.tsx) vào cảnh giới của cấp đó ngay khi mở, phát lại sau mỗi lần tắt; chỉ trình diễn. */
   dotpha: number | null;
   /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
@@ -127,6 +129,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
+  play: { scope: 'user', doc: '=action: chế độ chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md; mặc định phát lại trận server' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
@@ -202,6 +205,8 @@ export function readFlags(search: string): Flags {
   return {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
+    // phòng tập/phòng thử luôn phát lại (Diễn Võ dùng IdleStage)
+    play: q.get('play') === 'action' && !dienvo ? 'action' : 'idle',
     dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,
