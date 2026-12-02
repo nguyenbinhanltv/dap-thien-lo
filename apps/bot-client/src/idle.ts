@@ -1,9 +1,11 @@
 // Bot tải cho game idle (P8): `pnpm bots --idle --count 100 --duration 300`.
 // Mỗi bot đăng nhập thử vào room `idle` (hướng tu chia vòng theo chỉ số bot), rồi lặp: cày → rèn → Thiên Tháp → Ải Chủ → Luận Đạo → Thu Hoạch.
+// Cứ 4 bot có 1 bot chơi tay (action mode): mở trận, chạy `ActionSim` + `autopilot` headless, chờ đủ thời lượng rồi báo kết quả; các bot còn lại
+// không gửi `action.start` nên vẫn được vòng bơm cày idle phục vụ như cũ.
 // Đo độ trễ phản hồi (gửi → `idle.s.res` / `idle.s.pvp.res` cùng reqId) theo từng loại tin. Cần server có IDLE_DEV_GM=1 + AUTH_DEV_BYPASS=1
 // nếu muốn `--gm-idle` (đặt cấp để qua cổng Tháp/Luận Đạo). Không GM thì tin bị từ chối `locked`/`gate` vẫn tính vào độ trễ.
 import { Client, type Room } from 'colyseus.js';
-import { IDLE_C, IDLE_PATHS, IDLE_S, PVP_C, PVP_S, ROOM_IDLE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { ACTION_DT, ActionSim, IDLE_C, IDLE_PATHS, IDLE_S, PVP_C, PVP_S, ROOM_IDLE, autopilot, type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 
 export interface IdleBotOpts {
   url: string;
@@ -43,13 +45,21 @@ export class IdleBot {
   private timer: ReturnType<typeof setInterval> | null = null;
   private step = 0;
   private gmDone = false;
+  /** Bot chơi tay: đang có trận sống (chờ báo kết quả) hay chưa. */
+  private readonly action: boolean;
+  private actionLive = false;
+  /** Mốc (performance.now) sớm nhất được mở trận chơi tay kế. */
+  private actionNextAt = 0;
+  actionRuns = 0;
 
   constructor(
     readonly name: string,
     private readonly index: number,
     private readonly opts: IdleBotOpts,
     private readonly lat: LatencyBook,
-  ) {}
+  ) {
+    this.action = index % 4 === 0;
+  }
 
   async connect(): Promise<void> {
     const client = new Client(this.opts.url);
@@ -72,13 +82,34 @@ export class IdleBot {
       this.pending.delete(r.reqId);
       this.lat.add(p.type, performance.now() - p.at);
       if (!r.ok) this.errors++;
+      if (!r.ok && p.type === IDLE_C.ACTION_START) this.actionLive = false;
       if (this.opts.verbose && !r.ok) console.log(`[${this.name}] ${p.type} → ${String(r.err)}`);
     };
     this.room.onMessage(IDLE_S.RES, onRes);
+    this.room.onMessage(IDLE_S.ACTION, (m: IdleActionMsg) => this.onAction(m));
     this.room.onMessage(PVP_S.RES, onRes);
     this.room.onMessage('*', () => undefined);
     // Bot lệch pha để các tin không dồn cùng một giây.
     this.timer = setInterval(() => this.tick(), 1500 + (this.index % 7) * 100);
+  }
+
+  /** Trận chơi tay: chạy mô phỏng headless tới hết, chờ đủ thời lượng thật rồi báo; xong thì nghỉ 1,6 s mở trận kế (ở `tick`). */
+  private onAction(m: IdleActionMsg): void {
+    if (m.phase === 'finish') {
+      this.actionRuns++;
+      return;
+    }
+    const sim = new ActionSim(m.plan);
+    while (!sim.ended) sim.step(ACTION_DT, autopilot(sim));
+    const s = sim.summary;
+    const wait = Math.max(s.durMs, m.minDurMs) + 300;
+    setTimeout(() => {
+      if (!this.timer) return;
+      this.send(IDLE_C.ACTION_FINISH, { token: m.token, won: s.won, kills: s.kills, elites: s.elites, bossKilled: s.bossKilled, durMs: Math.max(s.durMs, m.minDurMs) });
+      // Nghỉ 1,6 s rồi mới mở trận kế (một cờ duy nhất, không hẹn giờ chồng lên trận mới).
+      this.actionNextAt = performance.now() + 1600;
+      this.actionLive = false;
+    }, wait);
   }
 
   private send(type: string, extra: Record<string, unknown> = {}): void {
@@ -100,6 +131,10 @@ export class IdleBot {
     }
     const stage = Object.keys(v.best)[0] ?? 'ai_nk_1';
     const k = this.step++ % 12;
+    if (this.action && !this.actionLive && k % 2 === 0 && performance.now() >= this.actionNextAt) {
+      this.actionLive = true;
+      return this.send(IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1 });
+    }
     if (!v.farm) return this.send(IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1 });
     switch (k) {
       case 1:
@@ -186,7 +221,7 @@ export async function runIdleBots(count: number, duration: number, prefix: strin
   } catch {
     /* server đã tắt */
   }
-  console.log(`bot: ${bots.reduce((n, b) => n + b.battles, 0)} trận nhận, ${bots.reduce((n, b) => n + b.errors, 0)} phản hồi lỗi (từ chối hợp lệ cũng tính)`);
+  console.log(`bot: ${bots.reduce((n, b) => n + b.battles, 0)} trận nhận, ${bots.reduce((n, b) => n + b.actionRuns, 0)} trận chơi tay, ${bots.reduce((n, b) => n + b.errors, 0)} phản hồi lỗi (từ chối hợp lệ cũng tính)`);
   console.log('Độ trễ phản hồi:\n' + lat.report().join('\n'));
   await Promise.all(bots.map((b) => b.leave()));
   process.exit(0);

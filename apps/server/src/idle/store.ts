@@ -1,7 +1,7 @@
 // Giao diện lưu trạng thái idle. Bản dev/test: `MemoryIdleStore`. Worker DB thay bằng SQLite (một transaction: trạng thái + sổ cái + khóa idempotency).
 import type { IdleCharState, IdleHarvestReport } from '@dtl/shared';
 
-export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'tower' | 'path' | 'gm' | 'forge' | 'km' | 'tactics' | 'offline' | 'milestone' | 'scan' | 'auto' | 'seen' | 'quest' | 'alch' | 'comp' | 'shop';
+export type IdleCommitKind = 'create' | 'join' | 'leave' | 'farm_ctl' | 'farm' | 'boss' | 'tower' | 'path' | 'gm' | 'forge' | 'km' | 'tactics' | 'offline' | 'milestone' | 'scan' | 'auto' | 'seen' | 'quest' | 'alch' | 'comp' | 'shop' | 'action';
 
 export interface IdleCommit {
   charId: number;
@@ -14,7 +14,7 @@ export interface IdleCommit {
   prev: IdleCharState | null;
   /** Thay đổi tiền/vật phẩm để ghi sổ cái (kiểu `tuVi`, `linhThach`, `ore:kt_x`, `shard:dp_x`, `forge`, …). Rỗng với kind không đổi kinh tế. */
   delta: Record<string, number>;
-  /** Khóa idempotency: `<kind>:<charId>:<seq mới>`. */
+  /** Khóa idempotency: `<kind>:<charId>:<seq mới>` (trận chơi tay: `action:<charId>:<token>`). */
   key: string;
 }
 
