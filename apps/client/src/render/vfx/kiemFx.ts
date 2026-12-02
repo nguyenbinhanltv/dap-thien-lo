@@ -29,6 +29,7 @@ import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { vnoise, type N } from './common';
 import { jianGeometry } from './jian';
+import { VanKiemFx } from './vanKiemFx';
 
 /**
  * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
@@ -554,6 +555,8 @@ export class KiemFx {
   private rnd = Math.random;
   private clock = 0;
   private warm = 0;
+  /** Vạn Kiếm Quy Tông (bộ lưới riêng, dựng lười ở lần gọi đầu). */
+  private vk: VanKiemFx | null = null;
   /** Camera để lật mặt dải lụa; đặt mỗi khung bởi `update`. */
   private cam = new THREE.Vector3(0, 10, 10);
 
@@ -625,6 +628,15 @@ export class KiemFx {
     }
     this.ribbonMesh.visible = true;
     this.warm = 3;
+  }
+
+  /** Bộ Vạn Kiếm Quy Tông (`vanKiemFx.ts`): dựng lười và gắn vào nhóm ở lần gọi đầu. */
+  vanKiem(): VanKiemFx {
+    if (!this.vk) {
+      this.vk = new VanKiemFx();
+      this.group.add(this.vk.group);
+    }
+    return this.vk;
   }
 
   // ======== API cho kịch bản chiêu ========
@@ -1060,6 +1072,7 @@ export class KiemFx {
       }
     }
     this.clock += dt;
+    this.vk?.update(dt);
     // việc hẹn giờ
     for (const l of this.later) {
       if (l.fn && l.t <= this.clock) {
@@ -1557,6 +1570,7 @@ export class KiemFx {
     this.stepRibbons();
     this.syncAll(0);
     this.ribbonMesh.visible = false;
+    this.vk?.stop();
   }
 
   /** Số instance đang vẽ (đo đạc/kiểm thử). */
@@ -1573,7 +1587,7 @@ export class KiemFx {
       slashes: this.slashInst.n,
       planes: this.planeInst.n,
       giants: this.giantInst.n,
-      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0),
+      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0),
     };
   }
 }
