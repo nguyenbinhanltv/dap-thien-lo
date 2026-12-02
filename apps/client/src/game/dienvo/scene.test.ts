@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SCENARIO, buildRuns, loadCatalog, skillIds, type DvArena } from './scene';
+import { t } from '@dtl/content';
+import { DEFAULT_SCENARIO, Scene, buildRuns, dropStaleSkill, loadCatalog, runLabel, scenarioFromQuery, skillIds, usesSkill, type DvArena } from './scene';
+import type { IdleRun } from '../idle/mock';
 
 describe('kịch bản phòng tập dựng được trận cho mọi đấu trường', () => {
   const arenas: DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
@@ -47,5 +49,102 @@ describe('kịch bản phòng tập dựng được trận cho mọi đấu trư
     const c = await loadCatalog();
     expect(c.stages.length).toBeGreaterThan(0);
     expect(Object.keys(c.bossTiers).length).toBeGreaterThan(0);
+  });
+});
+
+/** Chiêu chỉ Lâm Thồn có (không có ở Kiếm tu cấp 60). */
+async function lamThonOnly(): Promise<string> {
+  const kt = new Set(await skillIds('kiem_tu', 60));
+  return (await skillIds('tuyet_thuc', 60)).find((id) => !kt.has(id))!;
+}
+
+/** Sân khấu giả: ghi lại các trận được đẩy lên. */
+function fakeStage() {
+  const started: IdleRun[] = [];
+  return { started, stage: { next: null as unknown, start: (r: IdleRun) => void started.push(r) } };
+}
+
+describe('kịch bản theo URL (bảng khớp trận đầu của frameLoop)', () => {
+  it('mặc định = Hình nộm, Kiếm tu, cấp 60', () => {
+    expect(scenarioFromQuery('?mute=1&dienvo=1')).toEqual(DEFAULT_SCENARIO);
+  });
+  it('path/level/lab=<chiêu>/dummies/seed', () => {
+    const s = scenarioFromQuery('?dienvo=1&path=tuyet_thuc&level=30&lab=skl_x&dummies=3&seed=7');
+    expect(s).toMatchObject({ arena: 'dummy', path: 'tuyet_thuc', level: 30, skill: 'skl_x', dummies: 3, seed: 7 });
+  });
+  it('lab=boss → Ải Chủ với Ải/Tầng; lab=dienvo không phải chiêu; số ngoài khoảng bị kẹp', () => {
+    expect(scenarioFromQuery('?lab=boss&stage=ai_nk_2&tier=20')).toMatchObject({ arena: 'boss', stage: 'ai_nk_2', tier: 20, skill: '' });
+    expect(scenarioFromQuery('?lab=dienvo').skill).toBe('');
+    expect(scenarioFromQuery('?level=999&dummies=0&path=xx')).toMatchObject({ level: 100, dummies: 1, path: 'kiem_tu' });
+  });
+});
+
+describe('nhãn trận đang phát', () => {
+  it('đổi theo đấu trường/hướng tu/cấp/chiêu, không lộ id', async () => {
+    const lt = await lamThonOnly();
+    const a = runLabel(DEFAULT_SCENARIO);
+    const b = runLabel({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', level: 40, skill: lt });
+    expect(a).toContain(t('dienvo.path.kiem_tu'));
+    expect(b).toContain(t('dienvo.path.tuyet_thuc'));
+    expect(b).toContain(t(`skill.${lt}.name`));
+    expect(b).not.toContain(lt);
+    expect(runLabel({ ...DEFAULT_SCENARIO, arena: 'tower', floor: 12 })).toContain('12');
+    expect(runLabel({ ...DEFAULT_SCENARIO, arena: 'monster' })).toContain(t('mon.mon_soi_xam'));
+  });
+});
+
+describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', () => {
+  it('ô Chiêu chỉ ở đấu trường áp chiêu (Hình nộm/Quái/Ải Chủ)', () => {
+    expect(['dummy', 'monster', 'boss'].every((a) => usesSkill(a as DvArena))).toBe(true);
+    expect(['stage', 'tower', 'pvp'].some((a) => usesSkill(a as DvArena))).toBe(false);
+  });
+  it('dropStaleSkill bỏ chiêu không thuộc hướng tu', async () => {
+    const lt = await lamThonOnly();
+    expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', skill: lt })).dropped).toBe('');
+    const v = await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'kiem_tu', skill: lt });
+    expect(v).toMatchObject({ dropped: lt, s: { skill: '' } });
+  });
+  it('dropStaleSkill bỏ chiêu khi hạ cấp dưới mốc mở', async () => {
+    const lo = new Set(await skillIds('kiem_tu', 1));
+    const hi = (await skillIds('kiem_tu', 100)).find((id) => !lo.has(id));
+    expect(hi).toBeDefined();
+    expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, level: 1, skill: hi! })).dropped).toBe(hi);
+  });
+  it('Scene: chọn chiêu Lâm Thồn rồi đổi sang Kiếm tu → về mặc định, dựng lại trận, có thông báo đọc được', async () => {
+    const lt = await lamThonOnly();
+    const f = fakeStage();
+    const sc = new Scene(f.stage as never);
+    let changes = 0;
+    sc.onChange(() => changes++);
+    await sc.set({ path: 'tuyet_thuc', skill: lt });
+    expect(sc.error).toBe('');
+    expect(sc.label()).toContain(t(`skill.${lt}.name`));
+    await sc.set({ path: 'kiem_tu' });
+    expect(sc.s.skill).toBe('');
+    expect(sc.running.path).toBe('kiem_tu');
+    expect(sc.error).toBe('');
+    expect(sc.notice).toContain(t(`skill.${lt}.name`));
+    expect(sc.notice).not.toContain(lt);
+    expect(f.started.length).toBe(2);
+    expect(f.started[1]!.path).toBe('kiem_tu');
+    expect(changes).toBe(2);
+  });
+  it('Scene: lỗi dựng trận giữ trận cũ và đưa bảng về kịch bản đang phát; lỗi đọc được', async () => {
+    const f = fakeStage();
+    const sc = new Scene(f.stage as never);
+    await sc.set({ arena: 'boss', tier: 3 });
+    expect(sc.error).not.toBe('');
+    expect(sc.error).not.toContain('ai_nk_1');
+    expect(sc.s.arena).toBe('dummy');
+    expect(f.started.length).toBe(0);
+  });
+  it('Scene.init bỏ chiêu URL không hợp lệ mà không dựng lại trận', async () => {
+    const lt = await lamThonOnly();
+    const f = fakeStage();
+    const sc = new Scene(f.stage as never, { ...DEFAULT_SCENARIO, skill: lt });
+    await sc.init();
+    expect(sc.s.skill).toBe('');
+    expect(sc.running.skill).toBe('');
+    expect(f.started.length).toBe(0);
   });
 });

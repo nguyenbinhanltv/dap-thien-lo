@@ -1,7 +1,7 @@
 // Kịch bản (cảnh + nhân vật + chiêu) của phòng tập: dựng một trận xác định ở client rồi cho `IdleStage` phát lại. Không gửi gì lên server.
 // Dùng lại `mockRun`/`mockLab`/`mockPvp` của game/idle/mock.ts; chỉ Tháp cần dựng riêng (ghép `towerBattle` với build tham chiếu).
 import { simulateBattle, idleEnemyFrom, type IdleBattleInput, type IdleBuild, type IdleEnemy, type IdleBossRules, type IdleWave } from '@dtl/shared';
-import { MONSTER, MONSTERS } from '@dtl/content';
+import { GLOSSARY, MONSTER, MONSTERS, t } from '@dtl/content';
 import type { IdleStage } from '../idle/stage';
 import type { IdleRun } from '../idle/mock';
 import type { ReplayConfig } from '../idle/replay';
@@ -15,7 +15,7 @@ export interface Scenario {
   arena: DvArena;
   path: DvPath;
   level: number;
-  /** Chiêu thử (chỉ đấu trường `dummy`); '' = mặc định. */
+  /** Chiêu thử (đấu trường trong `DV_SKILL_ARENAS`: ép phe ta chỉ còn chiêu này); '' = mặc định. */
   skill: string;
   dummies: number;
   stage: string;
@@ -36,6 +36,66 @@ export const DEFAULT_SCENARIO: Scenario = { arena: 'dummy', path: 'kiem_tu', lev
 
 /** Cấp tối đa cho thanh chọn (cấp nhân vật mẫu). */
 export const DV_LEVEL_MAX = 100;
+
+/** Đấu trường áp chiêu thử (UI hiện ô Chiêu ở đúng các đấu trường này); Thí Luyện/Tháp/Luận Đạo dùng build tham chiếu nên không ép chiêu ẩn. */
+export const DV_SKILL_ARENAS: readonly DvArena[] = ['dummy', 'monster', 'boss'];
+export const usesSkill = (a: DvArena): boolean => DV_SKILL_ARENAS.includes(a);
+
+const clampInt = (v: string | null, lo: number, hi: number, d: number): number => {
+  const n = Math.round(Number(v));
+  return v === null || v === '' || !Number.isFinite(n) ? d : Math.max(lo, Math.min(hi, n));
+};
+
+/**
+ * Kịch bản ban đầu theo URL, khớp với trận đầu mà `frameLoop.ts` (`labOpts` → `mockLab`) đã dựng: `?path=`, `?level=`, `?lab=<chiêu>|boss|dienvo`,
+ * `?dummies=`, `?stage=`, `?tier=`, `?seed=`. `lab=boss` = đấu trường Ải Chủ; còn lại là Hình nộm.
+ */
+export function scenarioFromQuery(search: string): Scenario {
+  const q = new URLSearchParams(search);
+  const lab = q.get('lab') ?? '';
+  const boss = lab === 'boss';
+  const d = DEFAULT_SCENARIO;
+  return {
+    ...d,
+    arena: boss ? 'boss' : 'dummy',
+    path: q.get('path') === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu',
+    level: clampInt(q.get('level'), 1, DV_LEVEL_MAX, d.level),
+    skill: !boss && lab !== 'dienvo' ? lab : '',
+    dummies: clampInt(q.get('dummies'), 1, 5, d.dummies),
+    stage: q.get('stage') || d.stage,
+    tier: clampInt(q.get('tier'), 1, 999, d.tier),
+    seed: clampInt(q.get('seed'), 1, 2 ** 31 - 1, d.seed),
+  };
+}
+
+const skillName = (id: string): string => t(`skill.${id}.name`);
+const pathName = (p: DvPath): string => t(`dienvo.path.${p}`);
+const stageLabel = (id: string): string => (GLOSSARY.idle as unknown as { stages: Record<string, string> }).stages[id] ?? id;
+
+/** Nhãn trận đang phát (dòng `dienvo-run` của bảng): đấu trường · hướng tu · cấp · chi tiết (· chiêu thử ở Quái/Ải Chủ). */
+export function runLabel(s: Scenario): string {
+  const detail =
+    s.arena === 'dummy'
+      ? t('dienvo.run.dummy', { skill: s.skill ? skillName(s.skill) : t('dienvo.scene.skill_default'), n: s.dummies })
+      : s.arena === 'monster'
+        ? t('dienvo.run.monster', { mon: t(`mon.${s.monster}`), n: s.count })
+        : s.arena === 'stage' || s.arena === 'boss'
+          ? t('dienvo.run.stage', { stage: stageLabel(s.stage), tier: s.tier })
+          : s.arena === 'tower'
+            ? t('dienvo.run.tower', { n: s.floor })
+            : '';
+  const skill = s.skill && s.arena !== 'dummy' && usesSkill(s.arena) ? skillName(s.skill) : '';
+  return [t(`dienvo.arena.${s.arena}`), pathName(s.path), t('dienvo.run.level', { n: s.level }), detail, skill].filter(Boolean).join(' · ');
+}
+
+/** Bỏ chiêu thử không thuộc hướng tu/cấp hiện tại (đổi hướng tu hoặc hạ cấp): về chiêu mặc định. `dropped` = id chiêu bị bỏ ('' nếu không). */
+export async function dropStaleSkill(s: Scenario): Promise<{ s: Scenario; dropped: string }> {
+  if (!s.skill || (await skillIds(s.path, s.level)).includes(s.skill)) return { s, dropped: '' };
+  return { s: { ...s, skill: '' }, dropped: s.skill };
+}
+
+/** Thông báo đọc được khi chiêu thử bị bỏ (tên chiêu, tên hướng tu thay vì id). */
+export const droppedNotice = (skill: string, s: Scenario): string => t('dienvo.err.skill_dropped', { skill: skillName(skill), path: pathName(s.path), level: s.level });
 
 export interface DvCatalog {
   stages: { id: string; tiers: number }[];
@@ -98,7 +158,7 @@ const tanky = (b: IdleBuild): IdleBuild => ({ ...b, stats: { ...b.stats, hp: b.s
 function forceSkill(ib: typeof import('@dtl/content/idle-build'), build: IdleBuild, path: DvPath, level: number, skillId: string): IdleBuild {
   if (!skillId) return build;
   const sk = ib.idleSkillPool(path, level).get(skillId);
-  if (!sk) throw new Error(`chiêu ${skillId} không có trong hướng ${path} ở cấp ${level}`);
+  if (!sk) throw new Error(t('dienvo.err.skill', { skill: skillName(skillId), path: pathName(path), level }));
   return { ...build, skills: [{ ...sk, cd: Math.min(sk.cd, 4), mp: 0 }], tactics: sk.ult ? [] : [{ slot: 0, skill: sk.id, when: { kind: 'ready' } }], ult: sk.ult ? { skill: sk.id, when: { kind: 'ready' } } : undefined };
 }
 
@@ -106,7 +166,7 @@ function forceSkill(ib: typeof import('@dtl/content/idle-build'), build: IdleBui
 async function mockMonster(s: Scenario): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
   const m = MONSTER.get(s.monster);
-  if (!m) throw new Error(`quái ${s.monster} không có trong dữ liệu`);
+  if (!m) throw new Error(t('dienvo.err.monster', { id: s.monster }));
   const en: IdleEnemy = idleEnemyFrom(m, Math.max(1, s.level), 0, 1, 1);
   if (s.hpLock) en.hp = 1e9;
   if (!s.hostile) {
@@ -117,41 +177,44 @@ async function mockMonster(s: Scenario): Promise<IdleRun> {
   const base = forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill);
   const build = s.hostile ? tanky(base) : base;
   const sideB: SideB = { waves: [{ groups: [{ enemy: en, count: s.count, row: s.row, arriveSec: 0.5 }] }] };
-  return runFrom(build, sideB, ib, { seed: s.seed, maxSec: s.hostile ? 60 : 30, stage: s.stage, path: s.path, label: `Quái · ${s.monster}`, boss: !!en.boss });
+  return runFrom(build, sideB, ib, { seed: s.seed, maxSec: s.hostile ? 60 : 30, stage: s.stage, path: s.path, label: runLabel(s), boss: !!en.boss });
 }
 
 /** Ải Chủ thật; `mech` ≥ 0 thì chỉ giữ cơ chế đó và kích hoạt ngay (HP 99,9 % / giây 1) để xem riêng. */
 async function mockBoss(s: Scenario): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
   const bb = ib.bossBattle(s.stage, s.tier);
-  if (!bb) throw new Error(`Ải ${s.stage} Tầng ${s.tier} không có Ải Chủ`);
+  if (!bb) throw new Error(t('dienvo.err.no_boss', { stage: stageLabel(s.stage), tier: s.tier }));
   let boss = bb.boss;
   if (s.mech >= 0) {
     const mm = boss.mechanics[s.mech];
-    if (!mm) throw new Error(`Ải Chủ không có cơ chế thứ ${s.mech + 1}`);
+    if (!mm) throw new Error(t('dienvo.err.mech', { n: s.mech + 1 }));
     boss = { ...boss, mechanics: [{ ...mm, ...(mm.atHpFrac !== undefined ? { atHpFrac: 0.999 } : {}), ...(mm.atSec !== undefined ? { atSec: 1 } : {}) }] };
   }
   const build = tanky(forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill));
-  return runFrom(build, { waves: bb.waves, boss }, ib, { seed: s.seed, maxSec: 90, stage: s.stage, path: s.path, label: `Ải Chủ · ${s.stage} T${s.tier}`, boss: true });
+  return runFrom(build, { waves: bb.waves, boss }, ib, { seed: s.seed, maxSec: 90, stage: s.stage, path: s.path, label: runLabel(s), boss: true });
 }
 
 /** Trận một tầng Đạp Thiên Tháp với build tham chiếu. */
 async function mockTower(s: Scenario): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
   const tb = ib.towerBattle(s.floor);
-  if (!tb) throw new Error(`Tháp tầng ${s.floor} không dựng được`);
+  if (!tb) throw new Error(t('dienvo.err.tower', { n: s.floor }));
   const build = ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 });
-  return runFrom(build, tb.sideB, ib, { seed: s.seed, maxSec: tb.sideB.boss ? 120 : 90, stage: tb.stage.id, path: s.path, label: `Tháp · tầng ${s.floor}`, boss: !!tb.sideB.boss });
+  return runFrom(build, tb.sideB, ib, { seed: s.seed, maxSec: tb.sideB.boss ? 120 : 90, stage: tb.stage.id, path: s.path, label: runLabel(s), boss: !!tb.sideB.boss });
 }
 
 /** Dựng các lượt phát của kịch bản (Luận Đạo có hai lượt). */
 export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
   const mock = await import('../idle/mock');
   switch (s.arena) {
-    case 'dummy':
-      return [await mock.mockLab({ path: s.path, level: s.level, ...(s.skill ? { skill: s.skill } : {}), dummies: s.dummies, stage: s.stage, seed: s.seed })];
+    case 'dummy': {
+      if (s.skill && !(await skillIds(s.path, s.level)).includes(s.skill)) throw new Error(t('dienvo.err.skill', { skill: skillName(s.skill), path: pathName(s.path), level: s.level }));
+      const r = await mock.mockLab({ path: s.path, level: s.level, ...(s.skill ? { skill: s.skill } : {}), dummies: s.dummies, stage: s.stage, seed: s.seed });
+      return [{ ...r, label: runLabel(s) }];
+    }
     case 'stage':
-      return [await mock.mockRun({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, seed: s.seed })];
+      return [{ ...(await mock.mockRun({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, seed: s.seed })), label: runLabel(s) }];
     case 'monster':
       return [await mockMonster(s)];
     case 'boss':
@@ -165,37 +228,81 @@ export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
   }
 }
 
-/** Giữ kịch bản hiện tại và đẩy nó lên sân khấu; `stage.next` lặp lại đúng kịch bản (lượt đầu với Luận Đạo). */
+/**
+ * Giữ kịch bản hiện tại và đẩy nó lên sân khấu; `stage.next` lặp lại đúng kịch bản (lượt đầu với Luận Đạo).
+ * `s` = kịch bản bảng đang hiện, `running` = kịch bản của trận đang phát (lỗi thì `s` quay về `running`, nên bảng luôn khớp sân khấu).
+ */
 export class Scene {
-  s: Scenario = { ...DEFAULT_SCENARIO };
+  s: Scenario;
+  running: Scenario;
   error = '';
+  /** Thông báo không phải lỗi (chiêu thử bị bỏ vì đổi hướng tu/hạ cấp). */
+  notice = '';
   private readonly subs = new Set<() => void>();
+  /** Lượt dựng mới nhất: kết quả của lượt cũ về muộn (kéo thanh cấp nhanh) bị bỏ. */
+  private seq = 0;
 
-  constructor(private readonly stage: IdleStage) {}
+  constructor(
+    private readonly stage: Pick<IdleStage, 'start' | 'next'>,
+    init: Scenario = DEFAULT_SCENARIO,
+  ) {
+    this.s = { ...init };
+    this.running = { ...init };
+  }
 
   onChange(f: () => void): () => void {
     this.subs.add(f);
     return () => void this.subs.delete(f);
   }
 
-  /** Đổi tham số rồi dựng lại trận. Lỗi (ví dụ Tầng không có Ải Chủ) giữ trận cũ và hiện thông báo. */
+  private emit(): void {
+    for (const f of this.subs) f();
+  }
+
+  /** Nhãn trận đang phát (đổi mỗi khi dựng trận thành công). */
+  label(): string {
+    return runLabel(this.running);
+  }
+
+  /** Kiểm kịch bản ban đầu (từ URL) mà không dựng lại trận: bỏ chiêu không thuộc hướng tu/cấp. */
+  async init(): Promise<void> {
+    const v = await dropStaleSkill(this.s);
+    if (!v.dropped) return;
+    this.s = v.s;
+    this.running = { ...this.running, skill: '' };
+    this.notice = droppedNotice(v.dropped, this.s);
+    this.emit();
+  }
+
+  /** Đổi tham số rồi dựng lại trận. Chiêu thử không thuộc hướng tu/cấp mới thì về mặc định (có thông báo). Lỗi giữ trận cũ, kịch bản cũ và hiện thông báo. */
   async set(p: Partial<Scenario>): Promise<void> {
-    this.s = { ...this.s, ...p };
+    const want = { ...this.s, ...p };
+    // hiện ngay giá trị mới trên bảng (thanh trượt không nhảy ngược trong lúc dựng)
+    this.s = want;
+    const v = await dropStaleSkill(want);
+    if (this.s !== want) return; // đã có lần đổi mới hơn
+    this.s = v.s;
+    this.notice = v.dropped ? droppedNotice(v.dropped, this.s) : '';
     await this.apply();
   }
 
   async apply(): Promise<void> {
+    const my = ++this.seq;
+    const snap = { ...this.s };
     try {
-      const runs = await buildRuns(this.s);
+      const runs = await buildRuns(snap);
+      if (my !== this.seq) return;
       const [first, ...rest] = runs;
       if (!first) return;
-      const snap = { ...this.s };
       this.stage.next = async () => (await buildRuns(snap))[0]!;
       this.stage.start(first, rest);
+      this.running = snap;
       this.error = '';
     } catch (e) {
+      if (my !== this.seq) return;
       this.error = e instanceof Error ? e.message : String(e);
+      this.s = { ...this.running };
     }
-    for (const f of this.subs) f();
+    this.emit();
   }
 }

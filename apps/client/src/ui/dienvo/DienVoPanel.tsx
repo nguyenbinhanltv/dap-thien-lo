@@ -3,7 +3,8 @@ import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
 import { DV_CAM_MODES, type DvCamMode } from '../../game/dienvo/camera';
 import { DV_RATES, type Transport } from '../../game/dienvo/transport';
-import { DV_BUDGET, budgetTone, type Meters } from '../../game/dienvo/meters';
+import { DV_BUDGET, activeDisplay, budgetTone, type Meters } from '../../game/dienvo/meters';
+import { fxQuality } from '../../game/fx/fxSettings';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { AnimGroup } from './AnimGroup';
 import { HudGroup } from './HudGroup';
@@ -56,6 +57,22 @@ function MeterStrip({ ctx }: { ctx: DienVoCtx }) {
       <MeterCell label={t('dienvo.m.tex')} value={String(m.textures)} />
       <MeterCell label={t('dienvo.m.backend')} value={m.backend} />
     </div>
+  );
+}
+
+/** Dòng trận đang phát: theo kịch bản của phòng tập (đổi mỗi lần dựng trận); `?dienvo=gm` thì theo nhãn trận server đẩy. */
+function RunLabel({ ctx }: { ctx: DienVoCtx }) {
+  const read = (): string => (FLAGS.dienvoGm ? ctx.stage.status().label : ctx.scene.label());
+  const [label, setLabel] = useState(read);
+  useEffect(() => {
+    if (!FLAGS.dienvoGm) return ctx.scene.onChange(() => setLabel(ctx.scene.label()));
+    const id = window.setInterval(() => setLabel(ctx.stage.status().label), 500);
+    return () => window.clearInterval(id);
+  }, [ctx]);
+  return (
+    <p className="dv-run" data-testid="dienvo-run">
+      {label}
+    </p>
   );
 }
 
@@ -156,8 +173,8 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
       {open && (
         <div className="dv-body">
           <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
-          <p className="dv-run" data-testid="dienvo-run">{ctx.stage.status().label}</p>
-          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} />}
+          <RunLabel ctx={ctx} />
+          {FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />}
           <TimeGroup tr={ctx.time} />
           <CameraGroup ctx={ctx} />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />

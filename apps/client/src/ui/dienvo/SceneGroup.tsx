@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
-import { FLAGS } from '../../base/flags';
-import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, loadCatalog, skillIds, type DvArena, type DvCatalog, type DvPath, type Scene } from '../../game/dienvo/scene';
+import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, loadCatalog, skillIds, usesSkill, type DvArena, type DvCatalog, type DvPath, type Scene } from '../../game/dienvo/scene';
+import type { DvDisplay } from '../../game/dienvo/meters';
 import { reloadWith } from '../../game/dienvo/reload';
 import { stageName } from '../idle/common';
 
@@ -15,8 +15,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/** Nhóm Cảnh: đấu trường, Ải/Tầng, nhân vật (hướng tu, cấp), chiêu thử, số hình nộm. Đổi là dựng lại trận ngay. */
-export function SceneGroup({ scene }: { scene: Scene }) {
+/**
+ * Nhóm Cảnh: đấu trường, Ải/Tầng, nhân vật (hướng tu, cấp), chiêu thử (Hình nộm/Quái/Ải Chủ: `DV_SKILL_ARENAS`), số hình nộm. Đổi là dựng lại trận ngay.
+ * Nhóm Hiển thị đánh dấu lựa chọn ĐANG chạy (`display`); bấm lựa chọn khác thì tải lại trang.
+ */
+export function SceneGroup({ scene, display }: { scene: Scene; display: DvDisplay }) {
   const [, bump] = useState(0);
   const [cat, setCat] = useState<DvCatalog | null>(null);
   const [skills, setSkills] = useState<string[]>([]);
@@ -139,22 +142,28 @@ export function SceneGroup({ scene }: { scene: Scene }) {
       <Field label={`${t('dienvo.scene.level')} ${s.level}`}>
         <input type="range" min={1} max={DV_LEVEL_MAX} value={s.level} onChange={(e) => set({ level: Number(e.target.value) })} data-testid="dienvo-level" />
       </Field>
+      {usesSkill(s.arena) && (
+        <Field label={t('dienvo.scene.skill')}>
+          <select value={s.skill} onChange={(e) => set({ skill: e.target.value })} data-testid="dienvo-skill">
+            <option value="">{t('dienvo.scene.skill_default')}</option>
+            {s.skill && !skills.includes(s.skill) && <option value={s.skill}>{t(`skill.${s.skill}.name`)}</option>}
+            {skills.map((id) => (
+              <option key={id} value={id}>
+                {t(`skill.${id}.name`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       {s.arena === 'dummy' && (
-        <>
-          <Field label={t('dienvo.scene.skill')}>
-            <select value={s.skill} onChange={(e) => set({ skill: e.target.value })} data-testid="dienvo-skill">
-              <option value="">{t('dienvo.scene.skill_default')}</option>
-              {skills.map((id) => (
-                <option key={id} value={id}>
-                  {t(`skill.${id}.name`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={`${t('dienvo.scene.dummies')} ${s.dummies}`}>
-            <input type="range" min={1} max={5} value={s.dummies} onChange={(e) => set({ dummies: Number(e.target.value) })} data-testid="dienvo-dummies" />
-          </Field>
-        </>
+        <Field label={`${t('dienvo.scene.dummies')} ${s.dummies}`}>
+          <input type="range" min={1} max={5} value={s.dummies} onChange={(e) => set({ dummies: Number(e.target.value) })} data-testid="dienvo-dummies" />
+        </Field>
+      )}
+      {scene.notice && (
+        <p className="dv-hint" role="status" data-testid="dienvo-notice">
+          {scene.notice}
+        </p>
       )}
       {scene.error && (
         <p className="dv-err" role="alert" data-testid="dienvo-err">
@@ -163,21 +172,21 @@ export function SceneGroup({ scene }: { scene: Scene }) {
       )}
       <h4>{t('dienvo.disp.title')}</h4>
       <div className="dv-row">
-        <BrushButton size="s" variant="ink" selected={!FLAGS.chrHi} onClick={() => reloadWith({ chr: null })} data-testid="dienvo-chr-lp">
+        <BrushButton size="s" variant="ink" selected={display.chr === 'lowpoly'} onClick={() => display.chr !== 'lowpoly' && reloadWith({ chr: null })} data-testid="dienvo-chr-lp">
           {t('dienvo.disp.lowpoly')}
         </BrushButton>
-        <BrushButton size="s" variant="ink" selected={FLAGS.chrHi} onClick={() => reloadWith({ chr: 'hi' })} data-testid="dienvo-chr-hi">
+        <BrushButton size="s" variant="ink" selected={display.chr === 'hi'} onClick={() => display.chr !== 'hi' && reloadWith({ chr: 'hi' })} data-testid="dienvo-chr-hi">
           {t('dienvo.disp.hires')}
         </BrushButton>
       </div>
       <div className="dv-row">
         {(['webgpu', 'webgl2'] as const).map((r) => (
-          <BrushButton key={r} size="s" variant="ink" selected={FLAGS.renderer === r} onClick={() => reloadWith({ renderer: r })} data-testid={`dienvo-rend-${r}`}>
+          <BrushButton key={r} size="s" variant="ink" selected={display.renderer === r} onClick={() => display.renderer !== r && reloadWith({ renderer: r })} data-testid={`dienvo-rend-${r}`}>
             {r === 'webgpu' ? 'WebGPU' : 'WebGL2'}
           </BrushButton>
         ))}
         {(['low', 'medium', 'high'] as const).map((q) => (
-          <BrushButton key={q} size="s" variant="ink" selected={FLAGS.fxq === q} onClick={() => reloadWith({ fxq: q })} data-testid={`dienvo-fxq-${q}`}>
+          <BrushButton key={q} size="s" variant="ink" selected={display.fxq === q} onClick={() => display.fxq !== q && reloadWith({ fxq: q })} data-testid={`dienvo-fxq-${q}`}>
             {q === 'low' ? t('dienvo.disp.q_low') : q === 'medium' ? t('dienvo.disp.q_medium') : t('dienvo.disp.q_high')}
           </BrushButton>
         ))}
