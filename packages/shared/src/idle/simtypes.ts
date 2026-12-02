@@ -54,6 +54,14 @@ export interface IdleSkill {
   consumeMark?: { id: string; perMark?: number; extraHit?: number };
   /** Tài nguyên riêng (Kiếm Ý): chiêu gây sát thương cộng `gain` điểm khi ra; `spendAll` xả hết. CHỈ ghi trạng thái để vẽ HUD (sự kiện `res`), không đổi sát thương. */
   res?: { gain?: number; spendAll?: boolean };
+  /** Tầm của chiêu cho chế độ chơi tay (`packages/shared/src/action`): `range` mét, `radius` vùng tròn, `arc` góc nón (rad). Mô phỏng idle bỏ qua. */
+  reach?: IdleSkillReach;
+}
+
+export interface IdleSkillReach {
+  range: number;
+  radius?: number;
+  arc?: number;
 }
 
 /** Khối chỉ số cuối cùng (đã cộng trang bị, Kinh Mạch, công pháp) của một bên. */

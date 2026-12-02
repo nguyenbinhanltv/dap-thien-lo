@@ -1,14 +1,13 @@
 // Bộ mô phỏng trận idle xác định theo tick 0,1 s, mô hình "hai dải" (hàng trước/hàng sau, không vị trí).
 // Hàm thuần `simulateBattle(input) → result`. Không đọc đồng hồ, chỉ dùng PRNG có hạt (khởi tạo bộ tích lũy chí mạng).
 // SSOT: docs/handbook/idle-design.md mục 5. Server là nơi tính kết quả chính thức; client chỉ phát lại `events`.
-import { counterMul, elemCounter } from '../elements';
 import { ccStunTicks, type IdleDrState } from './cc';
-import { armorFactor, capStats } from './formulas';
+import { baseCdSec, bossMechDue, cdTicks as cdTicksOf, condOk as condOkCore, idleMarkCount as markCountCore, rollHit, skillMaxTargets, skillReady as skillReadyCore } from './combatCore';
+import { capStats } from './formulas';
 import { makeRng } from './rng';
 import {
   MAX_SEC,
   TICKS_PER_SEC,
-  ULT_DEFAULT_CD_SEC,
   WAVE_GAP_TICKS,
   type IdleBattleInput,
   type IdleBattleResult,
@@ -194,7 +193,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     });
     for (const sk of b.skills) {
       e.skills.set(sk.id, sk);
-      const cd = sk.ult && sk.cd <= 0 ? ULT_DEFAULT_CD_SEC : sk.cd;
+      const cd = baseCdSec(sk);
       e.readyAt.set(sk.id, sk.ult && sk.kind !== 'revive' ? sec2t(cd * 0.5) : 0);
     }
     return e;
@@ -261,15 +260,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
   const opponents = (e: Ent): Ent[] => ents.filter((o) => o.team !== e.team && o.alive && o.present);
   const enrageMul = (e: Ent): number => (e.team === 1 && bossRules && t >= enrageTick ? 1 + bossRules.enrageRamp * ((t - enrageTick) / TICKS_PER_SEC) : 1);
 
-  const markCount = (e: Ent, id: string): number => {
-    const m = e.marks.get(id);
-    if (!m) return 0;
-    if (m.until <= t) {
-      e.marks.delete(id);
-      return 0;
-    }
-    return m.n;
-  };
+  const markCount = (e: Ent, id: string): number => markCountCore(e, id, t);
 
   /** Chiêu hồi sinh (`revive`) là phản ứng bị động: sắp chết mà chiêu sẵn sàng thì hồi `power × HP tối đa` thay vì chết, rồi vào hồi chiêu. */
   const tryRevive = (dst: Ent): boolean => {
@@ -293,18 +284,9 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
 
   const damage = (src: Ent, dst: Ent, power: number, elem: string | undefined, extraMul: number, skill?: IdleSkill): number => {
     if (!dst.alive || power <= 0) return 0;
-    src.critAcc += src.critChance;
-    const crit = src.critAcc >= 1;
-    if (crit) src.critAcc -= 1;
-    const el = elem ?? src.elem;
-    let m = extraMul * (1 + src.dmgPct) * counterMul(elemCounter(el, dst.elem)) * enrageMul(src) * src.atkMul;
-    // ấn trên mục tiêu: người đặt (phe người chơi) gây thêm theo `amp` mỗi tầng
-    if (src.team === 0) for (const [id, rule] of marks) if (rule.amp) m *= 1 + rule.amp * markCount(dst, id);
-    if (el && dst.resElem[el]) m *= 1 - (dst.resElem[el] ?? 0);
-    if (dst.guardUntil > t) m *= 1 - dst.guardReduce;
-    if (dst.exposedUntil > t) m *= 1 + dst.exposedAmp;
-    const raw = src.atk * power * m * (crit ? src.critMul : 1) * armorFactor(dst.def, src.level);
-    let dmg = Math.max(1, Math.floor(raw));
+    const roll = rollHit(src, dst, power, elem, extraMul, { t, marks, enrageMul: enrageMul(src) });
+    const crit = roll.crit;
+    let dmg = roll.dmg;
     stats.hits++;
     if (crit) stats.crits++;
     if (dmg > stats.maxHit) stats.maxHit = dmg;
@@ -362,8 +344,6 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (rule.stun) stun(dst, rule.stun);
   };
 
-  const stanceOn = (e: Ent, id: string | undefined): boolean => !!id && e.stanceId === id && e.stanceUntil > t;
-
   const resolveSkill = (src: Ent, sk: IdleSkill): void => {
     switch (sk.kind) {
       case 'summon': {
@@ -408,7 +388,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       default:
         break;
     }
-    const max = sk.maxTargets ?? (sk.kind === 'aoe' ? 5 : sk.kind === 'line' ? 3 : 1);
+    const max = skillMaxTargets(sk);
     for (const dst of targetsFor(src, max)) {
       let mul = 1;
       let extra = 0;
@@ -436,33 +416,12 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
   };
 
-  const cdTicks = (e: Ent, sk: IdleSkill): number => {
-    const base = sk.ult && sk.cd <= 0 ? ULT_DEFAULT_CD_SEC : sk.cd;
-    return Math.ceil(base * TICKS_PER_SEC * (1 - e.cdr));
-  };
+  const cdTicks = (e: Ent, sk: IdleSkill): number => cdTicksOf(sk, e.cdr);
 
-  const condOk = (e: Ent, c: IdleTacticCond, foes: Ent[]): boolean => {
-    switch (c.kind) {
-      case 'ready':
-        return foes.length > 0;
-      case 'targets_gte':
-        return foes.length >= (c.n ?? 2);
-      case 'target_elite':
-        return foes.some((f) => f.elite || f.boss);
-      case 'hp_below':
-        return e.hp / e.hpMax < (c.n ?? 0);
-      case 'mp_gte':
-        return e.mpMax > 0 && e.mp / e.mpMax >= (c.n ?? 0);
-      case 'mark_has': {
-        const prim = foes.slice().sort(frontFirst)[0];
-        return !!prim && !!c.mark && markCount(prim, c.mark) > 0;
-      }
-      default:
-        return false;
-    }
-  };
+  const condOk = (e: Ent, c: IdleTacticCond, foes: Ent[]): boolean =>
+    condOkCore(e, c, foes, () => foes.slice().sort(frontFirst)[0], (f, id) => markCount(f, id));
 
-  const skillReady = (e: Ent, sk: IdleSkill): boolean => (e.readyAt.get(sk.id) ?? 0) <= t && e.mp >= sk.mp && (!sk.stanceOf || stanceOn(e, sk.stanceOf));
+  const skillReady = (e: Ent, sk: IdleSkill): boolean => skillReadyCore(e, sk, t);
 
   const cast = (e: Ent, sk: IdleSkill): void => {
     e.mp -= sk.mp;
@@ -636,8 +595,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     if (!boss || !bossRules || !boss.alive || !boss.present) return;
     bossRules.mechanics.forEach((m, i) => {
       if (boss.fired.has(i)) return;
-      const due = m.atHpFrac !== undefined ? boss.hp / boss.hpMax <= m.atHpFrac : t >= sec2t(m.atSec ?? Number.POSITIVE_INFINITY);
-      if (!due) return;
+      if (!bossMechDue(m, boss.hp / boss.hpMax, t)) return;
       boss.fired.add(i);
       ev({ t, e: 'mech', a: boss.idx, s: m.kind, v: m.value });
       switch (m.kind) {
