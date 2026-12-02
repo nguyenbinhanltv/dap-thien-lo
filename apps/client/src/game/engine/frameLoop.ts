@@ -103,6 +103,8 @@ export function runFrame(eng: Game): void {
     if (eng.idle && levelId() !== IDLE_LEVEL) {
       eng.idle.dispose();
       eng.idle = null;
+      eng.actionLoop?.dispose();
+      eng.actionLoop = null;
       eng.idleLoading = false;
     }
     if (eng.idle) {
@@ -325,36 +327,49 @@ function startIdleStage(eng: Game): void {
 }
 
 /**
- * Chế độ chơi tay (`?play=action`, docs/handbook/action-mode.md): sân khấu `ActionStage` thay `IdleStage`. Kế hoạch trận dựng ở client
- * (`?idle=mock`: build tham chiếu; server thật: build của nhân vật theo hub idle) tới khi PR8 nối `action.start/finish` với server.
- * Tham số thử: `&path=kiem_tu|tuyet_thuc&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`.
+ * Chế độ chơi tay (mặc định; `?play=idle` về phát lại; docs/handbook/action-mode.md): sân khấu `ActionStage` thay `IdleStage`.
+ * Server thật (và `?idle=mock` không tham số thử): vòng `ActionLoop` mở trận `action.start`, báo `action.finish`, hiện thưởng server tính;
+ * Tháp/Luận Đạo vẫn phát lại. Tham số thử với `?idle=mock` (`&path=kiem_tu|tuyet_thuc&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`):
+ * kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh dùng đường này).
  */
+const ACTION_LAB_KEYS = ['path', 'level', 'stage', 'tier', 'boss', 'seed'];
 function startActionStage(eng: Game): void {
   void (async () => {
     try {
-      const [{ ActionStage, localPlan }, { idleApi }] = await Promise.all([import('../action/actionStage'), import('../../ui/idle/api')]);
       const p = new URLSearchParams(location.search);
-      const view = FLAGS.idleMock ? null : idleApi().view();
-      const boss = p.get('boss') === '1';
-      const path = p.get('path') ?? view?.path ?? 'kiem_tu';
-      const level = Number(p.get('level')) || view?.level || (boss ? 12 : 8);
-      const stage = p.get('stage') ?? view?.farm?.stage ?? 'ai_nk_1';
-      const tier = Number(p.get('tier')) || (boss ? 10 : (view?.farm?.tier ?? 1));
-      let build: import('@dtl/shared').IdleBuild | undefined;
-      if (view && !p.get('path') && !p.get('level')) build = (await import('../../ui/idle/model')).buildOfState(view);
-      let seed = Number(p.get('seed') ?? 1) || 1;
-      const opts = { path, level, stage, tier, boss, seed, ...(build ? { build } : {}) };
-      const plan = await localPlan(opts);
+      if (FLAGS.idleMock && ACTION_LAB_KEYS.some((k) => p.has(k))) return await startActionLab(eng, p);
+      const [{ ActionLoop }, { idleApi }] = await Promise.all([import('../action/actionLoop'), import('../../ui/idle/api')]);
+      // server thật: đợi API hub idle (IdleRoot nối room rồi mới đặt); quá lâu thì thôi (UI tự báo lỗi kết nối)
+      const t0 = performance.now();
+      while (!FLAGS.idleMock && !idleApi().remote) {
+        if (eng.disposed || performance.now() - t0 > 30_000) return;
+        await new Promise((r) => setTimeout(r, 100));
+      }
       if (eng.disposed) return;
-      const stg = new ActionStage(eng, plan, { path });
-      if (!FLAGS.idleMock) stg.pres.myLevel = () => idleApi().view()?.level;
-      // trận kế: cùng Ải/Tầng, đổi seed (PR8 thay bằng vòng action.start/finish với server)
-      stg.next = async () => localPlan({ ...opts, seed: ++seed });
-      eng.idle = stg;
+      const loop = new ActionLoop(eng, idleApi, () => idleApi().view()?.path ?? 'kiem_tu');
+      eng.actionLoop = loop;
+      await loop.begin();
     } catch (e) {
       idleLog.warn('sân khấu chơi tay không khởi động được:', e);
     }
   })();
+}
+
+/** `?idle=mock` + tham số thử: kế hoạch cục bộ (build tham chiếu), không server, không thưởng; trận kế cùng Ải/Tầng, đổi seed. */
+async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
+  const { ActionStage, localPlan } = await import('../action/actionStage');
+  const boss = p.get('boss') === '1';
+  const path = p.get('path') ?? 'kiem_tu';
+  const level = Number(p.get('level')) || (boss ? 12 : 8);
+  const stage = p.get('stage') ?? 'ai_nk_1';
+  const tier = Number(p.get('tier')) || (boss ? 10 : 1);
+  let seed = Number(p.get('seed') ?? 1) || 1;
+  const opts = { path, level, stage, tier, boss, seed };
+  const plan = await localPlan(opts);
+  if (eng.disposed) return;
+  const stg = new ActionStage(eng, plan, { path });
+  stg.next = async () => localPlan({ ...opts, seed: ++seed });
+  eng.idle = stg;
 }
 
 function updateCamera(eng: Game, dt: number): void {

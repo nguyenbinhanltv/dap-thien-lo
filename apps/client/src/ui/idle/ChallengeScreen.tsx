@@ -10,6 +10,7 @@ import { SectPanel } from './sect/SectPanel';
 import { PillPicker } from './PillPicker';
 import { pillPick } from './pillpick';
 import './challenge.css';
+import { bossGo } from './bossGo';
 
 export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
 const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
@@ -66,7 +67,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                     title={c.ready ? undefined : I('hud2.boss.need', { n: c.boss.tier })}
                     onClick={() => {
                       const pills = pillPick.prune(v.bag);
-                      void Promise.resolve(api.boss(c.stage.id, c.boss.tier, pills)).then((r) => {
+                      void bossGo(api, c.stage.id, c.boss.tier, pills).then((r) => {
                         setErr(r.ok ? null : r.err);
                         if (r.ok && pills.length) pillPick.clear();
                       });

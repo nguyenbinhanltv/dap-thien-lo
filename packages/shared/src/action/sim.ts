@@ -31,7 +31,7 @@ import {
   type ActionSummary,
   type ActionWinner,
 } from './types';
-import { actionTotals } from './plan';
+import { actionSlotRules, actionTotals } from './plan';
 
 const s2f = (s: number): number => Math.round(s * ACTION_HZ);
 /** Số bước mô phỏng ứng với một tick idle (0,1 s): dùng cho giảm dần hiệu lực choáng (`ccStunTicks` tính theo tick idle). */
@@ -168,12 +168,10 @@ export class ActionSim {
     this.enrageF = plan.boss ? s2f(plan.boss.enrageSec) : Number.POSITIVE_INFINITY;
     this.totals = actionTotals(plan);
     this.player = this.addPlayer(plan.build);
-    const sorted = plan.build.tactics.slice().sort((a, b) => a.slot - b.slot);
-    for (const r of sorted) {
-      if (r.slot < 0 || r.slot >= TACTIC_SLOTS) continue;
-      this.slots[r.slot] = this.player.skills.get(r.skill);
-      this.slotWhen[r.slot] = r.when;
-    }
+    actionSlotRules(plan.build.tactics, TACTIC_SLOTS).forEach((r, i) => {
+      this.slots[i] = this.player.skills.get(r.skill);
+      this.slotWhen[i] = r.when;
+    });
     if (plan.build.ult) {
       this.slots[ACTION_ULT_SLOT] = this.player.skills.get(plan.build.ult.skill);
       this.slotWhen[ACTION_ULT_SLOT] = plan.build.ult.when;

@@ -10,6 +10,7 @@ import { type ReplayState, hpFractions } from './replay';
 import { QuestPanel } from './QuestPanel';
 import { ultGauge } from './ultGauge';
 import './battleHud.css';
+import { bossGo } from './bossGo';
 
 const SPEEDS = [1, 2, 4] as const;
 type Speed = (typeof SPEEDS)[number];
@@ -42,7 +43,7 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
   const title = msg.kind === 'tower' ? I('hud.tower') : fighting ? bossName(fighting.id) : stageName(msg.stage);
   const go = () => {
     if (!hb || !hb.ready) return;
-    void Promise.resolve(api.boss(hb.boss.stage, hb.boss.tier)).then((r) => setErr(r.ok ? null : r.err));
+    void bossGo(api, hb.boss.stage, hb.boss.tier).then((r) => setErr(r.ok ? null : r.err));
   };
   return (
     <div className="idle-ui hh" data-testid="idle-hud" data-enraged={state.enraged ? '1' : undefined}>

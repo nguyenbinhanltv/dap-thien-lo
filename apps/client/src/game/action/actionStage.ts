@@ -3,7 +3,7 @@
 // Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
-import { ACTION_SLOTS, ACTION_ULT_SLOT, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSummary } from '@dtl/shared';
+import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSummary } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
@@ -44,10 +44,10 @@ function matchOf(plan: ActionPlan, info: ActionMatchInfo): StageMatch {
   return { kind: plan.mode === 'boss' ? 'boss' : 'arena', path: info.path, ultIds };
 }
 
-/** Ô chiêu của kế hoạch (0..3 theo khe Pháp Lệnh, 4 = tuyệt chiêu) cho HUD. */
+/** Ô chiêu của kế hoạch (0..3 = luật Pháp Lệnh dồn theo khe như `ActionSim`, 4 = tuyệt chiêu) cho HUD. */
 export function slotsOf(plan: ActionPlan): ActionSlotInfo[] {
   const out: ActionSlotInfo[] = Array.from({ length: ACTION_SLOTS }, (_, i) => ({ id: '', ult: i === ACTION_ULT_SLOT }));
-  for (const r of plan.build.tactics) if (r.slot >= 0 && r.slot < ACTION_ULT_SLOT && !out[r.slot]!.id) out[r.slot]!.id = r.skill;
+  actionSlotRules(plan.build.tactics, ACTION_ULT_SLOT).forEach((r, i) => (out[i]!.id = r.skill));
   if (plan.build.ult) out[ACTION_ULT_SLOT]!.id = plan.build.ult.skill;
   return out;
 }
@@ -79,6 +79,10 @@ export class ActionStage implements StageDriver {
   private slots: ActionSlotInfo[];
   private endedSent = false;
   private pending = false;
+  /** Chốt sớm (vào Ải Chủ / chuyển sang phát lại): coi như hết trận để vòng `next` chạy; trận vẫn diễn tiếp tới khi đổi. */
+  private aborted = false;
+  /** Mốc `performance.now()` lúc bắt đầu trận hiện tại (vòng server tính thời lượng thật). */
+  startedAt = performance.now();
   private readonly collide = (p: { x: number; z: number }, r: number): void => {
     slideOut(collisionOf(ACTION_LEVEL), p, groundAt(p.x, p.z), r);
   };
@@ -99,6 +103,8 @@ export class ActionStage implements StageDriver {
     actionStore.setAuto(getIdleSettings().actionAuto);
     this.keys = new ActionKeys((slot) => actionStore.pressSlot(slot));
     this.offZoom = bindStageZoom(eng.canvas, this.cam, () => false);
+    // bầy quái đông: chỉ tinh anh/Ải Chủ mang bảng tên (quái thường đều đang đuổi nên luật "đang giao chiến" gắn tên khắp nơi)
+    if (eng.ents) eng.ents.labelsEliteOnly = true;
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.publish();
     if (import.meta.env.DEV) {
@@ -150,6 +156,8 @@ export class ActionStage implements StageDriver {
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.gap = 0;
     this.endedSent = false;
+    this.aborted = false;
+    this.startedAt = performance.now();
     actionStore.takeCast();
     this.publish();
   }
@@ -160,7 +168,7 @@ export class ActionStage implements StageDriver {
     pr.consume(src.advance(dt));
     for (const t of src.takeTeles()) this.tele(t);
     pr.tick(dt);
-    if (src.ended) {
+    if (src.ended || this.aborted) {
       if (!this.endedSent) {
         this.endedSent = true;
         this.onEnd?.({ plan: src.plan, summary: src.sim.summary });
@@ -172,11 +180,24 @@ export class ActionStage implements StageDriver {
     const me = src.ent(0);
     if (me) me.visible = true;
     pr.buildView(dt);
+    const vw = this.eng.stage.clientWidth;
+    const vh = this.eng.stage.clientHeight;
+    if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
     if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
     pr.updateBars();
     this.publish();
     actionStore.frame(src.sim.cooldowns());
+  }
+
+  /** Chốt trận hiện tại sớm (trận chưa xong): báo `onEnd` rồi xin trận kế như khi hết trận. */
+  abort(): void {
+    if (!this.src.ended) this.aborted = true;
+  }
+
+  /** Trận hiện tại đã xong hoặc đã chốt sớm. */
+  get settled(): boolean {
+    return this.src.ended || this.aborted;
   }
 
   private requestNext(): void {
@@ -245,6 +266,7 @@ export class ActionStage implements StageDriver {
   dispose(): void {
     this.keys.dispose();
     this.offZoom();
+    if (this.eng.ents) this.eng.ents.labelsEliteOnly = false;
     this.pres.dispose();
     idleMusic.leave();
     actionStore.setStick(null);

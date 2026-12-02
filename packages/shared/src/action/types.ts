@@ -25,7 +25,7 @@ export const ACTION_AGGRO = 11;
 export const ACTION_REACH_CLAMP: readonly [number, number] = [3, 12];
 /** Khoảng nghỉ giữa hai đợt (giây). */
 export const ACTION_WAVE_GAP_SEC = 0.6;
-/** Ô chiêu: 0..3 = 4 khe Pháp Lệnh (theo `slot`), 4 = tuyệt chiêu. */
+/** Ô chiêu: 0..3 = 4 luật Pháp Lệnh dồn theo thứ tự khe (`actionSlotRules`), 4 = tuyệt chiêu. */
 export const ACTION_SLOTS = 5;
 export const ACTION_ULT_SLOT = 4;
 

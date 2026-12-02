@@ -131,6 +131,8 @@ export class EntityManager {
   tagsHidden = false;
   /** Boss đang có thanh máu lớn trên HUD (engine đặt mỗi lần đồng bộ HUD): bảng tên 3D của nó ẩn đi. */
   hudBossId = '';
+  /** Chế độ chơi tay (bầy đông): quái thường không mang bảng tên, chỉ tinh anh/boss. */
+  labelsEliteOnly = false;
   private time = 0;
   /** Nghe sự kiện chiêu của mọi người chơi trong tầm (K-4): `sid`, sự kiện (windup/hit/recovery/cancel/end). */
   onSkillEvent: ((sid: string, e: SkillEvent) => void) | null = null;
@@ -463,7 +465,7 @@ export class EntityManager {
         );
       }
       // Bảng tên (U7): quái thường chỉ hiện khi ở gần, đang giao chiến hoặc là mục tiêu (camera chéo thấy cả bầy từ xa nên không gắn tên khắp nơi); tinh anh/boss luôn hiện.
-      const named = engaged || d2 < PLATE_NEAR * PLATE_NEAR || !!v.model.def.elite || !!v.model.def.boss;
+      const named = (!this.labelsEliteOnly && (engaged || d2 < PLATE_NEAR * PLATE_NEAR)) || !!v.model.def.elite || !!v.model.def.boss;
       if (v.label) v.label.visible = !dead && !hidden && named && d2 < 70 * 70 && id !== this.hudBossId;
       v.wasAttack = s.st === MS_ATTACK;
     });
