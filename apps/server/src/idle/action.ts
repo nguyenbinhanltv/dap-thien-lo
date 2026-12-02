@@ -135,7 +135,10 @@ export function actionFinish(svc: IdleService, s: Session, msg: Extract<IdleClie
   if (run.mode === 'farm') {
     const r = actionFarmReward(msg.kills, run.total, now - run.startedAt, run.cycleMs);
     if (r.times > 0) applyReward(next, ITEM_SYS, stage.reward, r.times, rewardScale(stage, run.tier) * r.scaleMul, rng, ORE_BY_REALM);
-    if (msg.won) {
+    // Phần phụ của trận thắng (lên Tầng, nhiệm vụ, Dược Liệu, Tự Đẩy Tầng) chỉ tính khi thời gian thật ở server ≥ một trận farm idle
+    // cùng Ải/Tầng (r.times ≥ 1): client báo thắng nhanh hơn thì vẫn nhận thưởng chính theo thời gian nhưng không đẩy tiến độ nhanh hơn idle.
+    const winOk = msg.won && r.times >= 1;
+    if (winOk) {
       if (run.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = run.tier;
       questEvent(next, s.charId, now, 'farm_win', 1);
       if (rng() < HERB_DROP_RATE) {
@@ -146,7 +149,7 @@ export function actionFinish(svc: IdleService, s: Session, msg: Extract<IdleClie
     }
     if (farmHere) {
       (next.farm as NonNullable<typeof next.farm>).batch++;
-      autoPushStep(next, data, stage, msg.won);
+      autoPushStep(next, data, stage, winOk);
     }
     levelUp(next, svc.gates);
   } else {

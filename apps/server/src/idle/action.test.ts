@@ -53,6 +53,8 @@ describe('IdleService: chế độ chơi tay', () => {
     expect(h.finish(a.token, { won: true, kills: total, elites, durMs: a.minDurMs - 1 }).res).toMatchObject({ ok: false, err: 'run_fast' });
     // đồng hồ server chưa trôi đủ 0,9 × durMs
     expect(h.finish(a.token, { won: true, kills: total, elites, durMs: a.minDurMs * 2 }).res).toMatchObject({ ok: false, err: 'run_fast' });
+    // đủ một chu kỳ cày idle thì trận thắng mới đẩy Tầng tốt nhất
+    h.advance(200_000 - a.minDurMs);
     const o = h.finish(a.token, { won: true, kills: total, elites, durMs: a.minDurMs });
     expect(o.res).toMatchObject({ ok: true });
     const f = o.action as Extract<IdleActionMsg, { phase: 'finish' }>;
@@ -189,6 +191,9 @@ describe('IdleService: chế độ chơi tay', () => {
     const gotFast = st(fast.store).linhThach - lt1;
     expect(gotFull).toBeGreaterThan(0);
     expect(gotFast).toBeLessThanOrEqual(gotFull);
+    // thắng nhanh hơn một chu kỳ idle: không đẩy tiến độ (Tầng tốt nhất/Tự Đẩy Tầng/nhiệm vụ/Dược Liệu)
+    expect(JSON.stringify(st(fast.store).best)).not.toBe(JSON.stringify(st(full.store).best));
+    expect(st(fast.store).quest).not.toEqual(st(full.store).quest);
   });
 });
 
