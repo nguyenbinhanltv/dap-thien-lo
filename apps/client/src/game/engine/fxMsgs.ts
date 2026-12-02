@@ -563,7 +563,8 @@ export function monsterInk(eng: Game, m: MonVis): void {
   eng.monFx?.death(m);
   const size = Math.min(2.4, Math.max(0.8, h / 1.6));
   _v2.set(m.x, m.y + h * 0.5, m.z);
-  v.burst(_v2, 0xdce6df, 0.9 * size, 0.3);
+  // Thủy Mặc: bỏ chớp sáng nhạt (trên giấy thành bọt kính trắng đục); nhịp va đã có giọt mực + kim tuyến của `mon_death_tm`.
+  if (!FLAGS.thuymac) v.burst(_v2, 0xdce6df, 0.9 * size, 0.3);
   v.inkBurst(_v2, size);
   v.inkSplat(m.x, m.z, Math.min(4.5, Math.max(1.1, h * 0.8)));
 }
