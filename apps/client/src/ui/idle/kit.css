@@ -5,7 +5,10 @@
   padding: 20px 24px 60px;
   background: var(--u-tm-paper);
   color: var(--u-tm-ink);
-  min-height: 100vh;
+  /* thân trang game khóa cuộn: trang kit tự cuộn */
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto;
   background-image: radial-gradient(ellipse at 8% 10%, var(--u-tm-bleed-a), transparent 50%), radial-gradient(ellipse at 96% 92%, var(--u-tm-bleed-b), transparent 50%);
 }
 .idle-kit h2 { margin: 0 0 12px; }

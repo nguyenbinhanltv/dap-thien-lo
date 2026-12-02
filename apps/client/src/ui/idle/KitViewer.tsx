@@ -10,6 +10,8 @@ import {
   ThanhKhoang,
   TmToasts,
   WaveBar,
+  InkRange,
+  JadeSwitch,
   type BrushTab,
 } from '../u2/tm';
 import { I, oreName, term } from './common';
@@ -77,6 +79,15 @@ export function KitViewer() {
           <BrushBar value={40} max={100} label="40%" />
           <BrushBar value={100} max={100} label="100%" tone="gold" />
           <WaveBar total={5} filled={2} label="2/5" lastElite />
+        </div>
+      </section>
+      <section>
+        <h3>{I('kit.ctl')}</h3>
+        <div className="idle-kit-row">
+          <InkRange value={70} aria-label={I('kit.ctl')} onChange={() => undefined} />
+          <InkRange value={20} aria-label={I('kit.ctl')} onChange={() => undefined} />
+          <JadeSwitch checked aria-label={I('kit.ctl')} onChange={() => undefined} />
+          <JadeSwitch checked={false} aria-label={I('kit.ctl')} onChange={() => undefined} />
         </div>
       </section>
       <section>

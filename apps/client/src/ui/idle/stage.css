@@ -14,17 +14,15 @@
 .ss2-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 15px; }
 .ss2-card header small { color: var(--u-tm-ink-dim); font-size: 12px; }
 .ss2-tier { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.ss2-tier input[type='range'] { flex: 1; min-width: 100px; accent-color: var(--u-tm-gold); }
+.ss2-tier input[type='range'] { flex: 1; min-width: 100px; }
 .ss2-tier b { font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
 .ss2-ms { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .ss2-ms-h { position: relative; font-weight: 700; margin-right: 4px; }
 .ss2-ms-h .tm-dot { position: static; display: inline-block; margin-left: 4px; }
 .ss2-auto { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.ss2-auto input { accent-color: var(--u-tm-gold); width: 18px; height: 18px; }
 .ss2-boss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); }
 .ss2-boss > span { display: flex; flex-direction: column; }
 .ss2-act { position: sticky; bottom: 0; margin-top: auto; display: flex; justify-content: center; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
 
 @media (max-width: 700px), (pointer: coarse) {
-  .ss2-tier input[type='range'] { min-height: 44px; }
 }

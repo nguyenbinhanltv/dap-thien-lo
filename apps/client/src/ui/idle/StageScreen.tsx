@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { canEnter, rewardScale, type IdleErr } from '@dtl/shared';
 import { GLOSSARY, realmName } from '@dtl/content';
-import { BrushButton, PaperCard, TmIcon } from '../u2/tm';
+import { BrushButton, InkRange, JadeSwitch, PaperCard, TmIcon } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { IDLE_DATA, nextTier, stageOf } from './model';
@@ -94,7 +94,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
               <BrushButton variant="text" size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
                 ‹
               </BrushButton>
-              <input type="range" min={1} max={Math.max(1, top)} value={tier} aria-label={term('tier')} onChange={(e) => setPick({ stage: stage.id, tier: Number(e.target.value) })} />
+              <InkRange min={1} max={Math.max(1, top)} value={tier} aria-label={term('tier')} onChange={(e) => setPick({ stage: stage.id, tier: Number(e.target.value) })} />
               <BrushButton variant="text" size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
                 ›
               </BrushButton>
@@ -130,7 +130,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
             )}
             {api.autoPush && (
               <label className="ss2-auto">
-                <input type="checkbox" checked={api.autoPush.on()} onChange={(e) => void api.autoPush!.set(e.target.checked)} />
+                <JadeSwitch checked={api.autoPush.on()} onChange={(e) => void api.autoPush!.set(e.target.checked)} />
                 <span>{I('hud2.auto')}</span>
                 <small className="idle-dim">{I('stage2.auto.cap', { n: cap })}</small>
               </label>

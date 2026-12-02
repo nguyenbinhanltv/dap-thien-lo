@@ -19,11 +19,13 @@ const SHOTS: Shot[] = [
   { name: 'upgrade', query: 'tab=upgrade' },
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
+  { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   { name: 'arena', query: 'tab=arena' },
   { name: 'luandao', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); } },
   { name: 'luandao-board', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-board').scrollIntoViewIfNeeded(); } },
   { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
   { name: 'kit', query: 'kit=1' },
+  { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
 ];
 const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
@@ -45,7 +47,7 @@ export default {
         pg.on('console', (m) => m.type() === 'error' && r.errors.push(`${s.name} console: ${m.text()}`));
         if (fallback) await pg.route('**/assets/ui/tm/*.webp', (x) => x.abort());
         await pg.goto(`http://localhost:${r.clientPort}/?mute=1&ui=idle&${extra}&${s.query}`);
-        await pg.waitForSelector(s.name === 'kit' ? '[data-testid=idle-kit]' : '[data-testid=idle-shell]', { timeout: 60_000 });
+        await pg.waitForSelector(s.name.startsWith('kit') ? '[data-testid=idle-kit]' : '[data-testid=idle-shell]', { timeout: 60_000 });
         await pg.waitForTimeout(1500);
         if (s.steps) await s.steps(pg);
         await pg.waitForTimeout(600);

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { TmIcon, type TmIconName } from './icons';
 import { installTmKit } from './kit';
 import { useCountUp } from './countup';
@@ -223,4 +223,15 @@ function CountValue({ amount, format }: { amount: number; format: (n: number) =>
       <span aria-hidden="true">{format(shown)}</span>
     </b>
   );
+}
+
+/** Thanh trượt nét mực, núm là hạt ngọc (concept ns07). Bọc `<input type="range">`; phần đã kéo tô mực theo biến `--tm-v`. */
+export function InkRange({ value, min = 0, max = 100, className, style, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'min' | 'max'> & { value: number; min?: number; max?: number }) {
+  const f = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+  return <input type="range" min={min} max={max} value={value} {...rest} className={cx('tm-range', className)} style={{ ...style, ['--tm-v' as string]: `${(f * 100).toFixed(1)}%` }} />;
+}
+
+/** Công tắc hạt ngọc trên vệt mực (concept ns07): `<input type="checkbox" role="switch">`, bật thì hạt ngọc trượt sang phải trên nét mực đậm. */
+export function JadeSwitch({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  return <input type="checkbox" role="switch" {...rest} className={cx('tm-switch', className)} />;
 }
