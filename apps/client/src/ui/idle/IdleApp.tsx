@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
 import { BrushTabBar, CurrencyPill, InkIconButton, InkRing, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, type BrushTab, type TmToast } from '../u2/tm';
 import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
+import { FLAGS } from '../../base/flags';
 import { Harvest } from './Harvest';
+import { DotPha } from './DotPha';
+import { dotPhaTriggered } from './dotphaLogic';
 import { IDLE_STAGES, type HarvestReport } from './model';
 import { CultivateScreen } from './CultivateScreen';
 import { ForgeScreen } from './ForgeScreen';
@@ -46,6 +49,18 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   useEffect(() => {
     if (claim) void Promise.resolve(api.claimHarvest()).then(setReport);
   }, [api, claim]);
+  // Đột Phá cảnh giới (concept ns05): cấp server gửi vượt sang đại cảnh giới mới so với lần thấy trước; `?dotpha=<cấp>` xem thử ngay khi mở.
+  const [dotpha, setDotpha] = useState<number | null>(FLAGS.dotpha);
+  const seenLevel = useRef<number | null>(null);
+  useEffect(() => {
+    if (dotPhaTriggered(seenLevel.current, v.level)) setDotpha(v.level);
+    seenLevel.current = v.level;
+  }, [v.level]);
+  const endDotpha = useCallback(() => {
+    setDotpha(null);
+    // Xem thử: phát lại sau 2,2 s để chụp/duyệt nhịp mà không phải tải lại trang.
+    if (FLAGS.dotpha !== null) window.setTimeout(() => setDotpha(FLAGS.dotpha), 2200);
+  }, []);
   /** Ải cần mở sẵn khi sang trang Chọn Ải (nút "Đến Ải Chủ" ở Tu Luyện). */
   const [focusStage, setFocusStage] = useState<string | undefined>();
   // Đài Thí Luyện (U7): lớp phủ Lab chỉ ở bản dev/GM; vào thì ẩn vỏ HUD idle.
@@ -235,6 +250,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       <BattleHud api={api} variant="home" />
+      {dotpha !== null && <DotPha level={dotpha} onDone={endDotpha} />}
       {report && (
         <Harvest
           report={report}

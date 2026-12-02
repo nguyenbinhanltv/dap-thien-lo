@@ -37,6 +37,50 @@
 /* hai thanh máu cùng một hàng (ta trái, địch phải): HUD thấp hơn, nhường giữa màn cho trận */
 .hh-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hh-bars .tm-bar { height: 16px; }
+/* Thủy Mặc sống (concept ns01): thanh máu là một nét mực có gạch kim tuyến mảnh bám theo đúng hình nét (drop-shadow đi theo clip-path). */
+.hh-bars .tm-bar { filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold) 85%, transparent)); }
+/* Bút tuyệt kỹ: bút lông dựng đứng ngoài mép phải HUD; thân thấm kim tuyến từ dưới lên, bừng sáng lúc tung tuyệt kỹ. */
+.hh-ult {
+  position: absolute;
+  top: 54px;
+  right: -64px;
+  width: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+}
+.hh-ult-cap { width: 14px; height: 10px; background: var(--u-tm-ink); clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+.hh-ult-shaft {
+  position: relative;
+  width: 14px;
+  height: 120px;
+  background: var(--u-tm-ink);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--u-tm-gold) 70%, var(--u-tm-ink));
+  overflow: hidden;
+}
+.hh-ult-shaft > i {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  max-height: calc(100% - 4px);
+  background: linear-gradient(0deg, var(--u-tm-gold-deep), var(--u-tm-gold) 70%, color-mix(in srgb, var(--u-tm-gold) 55%, var(--u-tm-paper)));
+  transition: height 0.35s ease-out;
+}
+/* ngòi bút: túm lông mực, nhọn xuống */
+.hh-ult-tip { width: 22px; height: 30px; background: var(--u-tm-ink-dim); clip-path: polygon(0 0, 100% 0, 78% 45%, 56% 82%, 50% 100%, 44% 82%, 22% 45%); }
+.hh-ult small { margin-top: 2px; font: 700 10px/1.2 var(--u-font-body); color: var(--u-tm-ink); white-space: nowrap; text-shadow: 0 0 3px var(--u-tm-paper), 0 0 4px var(--u-tm-paper); }
+.hh-ult[data-flash='1'] .hh-ult-tip { background: var(--u-tm-gold); }
+.hh-ult[data-flash='1'] .hh-ult-shaft { animation: hh-ult-flash 0.6s ease-out 2; }
+@keyframes hh-ult-flash {
+  0% { filter: brightness(1.6) drop-shadow(0 0 6px var(--u-tm-gold)); }
+  100% { filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hh-ult[data-flash='1'] .hh-ult-shaft { animation: none; }
+  .hh-ult-shaft > i { transition: none; }
+}
 .hh-log { margin: 0; padding: 4px 10px; list-style: none; font-size: 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
 .hh-log li[data-k='crit'], .hh-log li[data-k='wave'], .hh-log li[data-k='enrage'] { font-weight: 700; }
 /* hàng điều khiển gom về giữa trên một vệt giấy loang để chữ không chìm vào nét vẽ của sân */
@@ -57,6 +101,9 @@
 .hh-ms { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
 @media (max-width: 700px) {
   .hh { top: 60px; }
+  /* màn hẹp: bút nằm trong mép phải HUD, ngắn lại */
+  .hh-ult { right: 2px; top: 92px; }
+  .hh-ult-shaft { height: 72px; }
   /* 5 nút không vừa bề ngang nếu gom giữa: trải hết hàng như cũ */
   .hh-ctl { align-self: stretch; justify-content: space-between; gap: 0; padding: 2px 0; }
   /* hàng nút cột phải phải xuống dòng: 5 nút rộng ~500 px tràn khỏi mép trái 390 px (nút Nhật Khóa nằm ngoài màn, QA V1) */

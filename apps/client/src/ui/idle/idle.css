@@ -556,21 +556,56 @@
 }
 
 /* ---------- sân khấu trận (game/idle/overlay.ts): số sát thương to, thanh máu trên đầu, banner đợt/thắng/bại ---------- */
+/* Thủy Mặc sống (concept ns01): số sát thương là nét bút lông MỰC trên giấy (chữ thư pháp, quầng giấy thay bóng đen); chí mạng thếp kim tuyến
+   viền mực + một nét quét vàng dưới chân; số mình nhận (hurt) là mực nhạt nghiêng. Không đỏ (HPL2). */
+.dmg-layer.idle .dmg {
+  font-family: var(--u-font-thuphap);
+  font-weight: 700;
+  color: var(--u-tm-ink);
+  text-shadow:
+    0 0 2px var(--u-tm-paper),
+    0 0 6px color-mix(in srgb, var(--u-tm-paper) 85%, transparent),
+    0 0 12px color-mix(in srgb, var(--u-tm-paper) 55%, transparent);
+}
 .dmg-layer.idle .dmg.hit {
-  font-size: calc(26px * var(--s, 1));
+  font-size: calc(28px * var(--s, 1));
 }
 .dmg-layer.idle .dmg.hit.hv {
-  font-size: calc(36px * var(--s, 1));
+  font-size: calc(38px * var(--s, 1));
 }
 .dmg-layer.idle .dmg.crit {
-  font-size: calc(46px * var(--s, 1));
-  color: var(--u-x-hffd45a);
-  -webkit-text-stroke: calc(2px * var(--s, 1)) var(--u-x-rgba-8-12-20-0-9);
+  font-size: calc(50px * var(--s, 1));
+  color: var(--u-tm-gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--u-tm-gold) 55%, var(--u-tm-paper)) 0%, var(--u-tm-gold) 45%, var(--u-tm-gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: calc(1.5px * var(--s, 1)) var(--u-tm-ink);
+  text-shadow: none;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--u-tm-paper) 90%, transparent));
   animation: idle-crit-pop 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
+.dmg-layer.idle .dmg.crit::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 4%;
+  bottom: 4%;
+  height: calc(5px * var(--s, 1));
+  background: var(--u-tm-gold);
+  clip-path: polygon(0 40%, 8% 0, 60% 20%, 100% 50%, 92% 100%, 40% 80%, 2% 100%);
+  animation: idle-crit-sweep 0.32s ease-out both;
+}
 .dmg-layer.idle .dmg.hurt {
-  font-size: calc(20px * var(--s, 1));
+  font-size: calc(22px * var(--s, 1));
+  font-style: italic;
+  color: var(--u-tm-ink-dim);
   opacity: 0.9;
+}
+@keyframes idle-crit-sweep {
+  0% {
+    clip-path: polygon(0 40%, 0 0, 0 20%, 0 50%, 0 100%, 0 80%, 0 100%);
+  }
 }
 @keyframes idle-crit-pop {
   0% {
@@ -579,7 +614,7 @@
   }
   100% {
     letter-spacing: 0.02em;
-    filter: none;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--u-tm-paper) 90%, transparent));
   }
 }
 .idle-ov {
@@ -728,6 +763,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dmg-layer.idle .dmg.crit,
+  .dmg-layer.idle .dmg.crit::after,
   .idle-ov-banner.on {
     animation: none;
     opacity: 1;
