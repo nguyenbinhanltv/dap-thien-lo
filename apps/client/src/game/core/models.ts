@@ -3,6 +3,8 @@ import { bodyClassOf, HIT_FEEL, type MonsterDef } from '@dtl/shared';
 import { col, flat, G, GeoBuilder, mat } from './geo';
 import { createWorldMaterial } from '../../render/materials/world';
 import { markBloom } from '../../render/post';
+import { tmBodyHex, tmGlowHex } from '../../render/style/thuymac/monsterInk';
+import { FLAGS } from '../../base/flags';
 import { createLabel, releaseLabel, type Label } from '../entities/labelBatch';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import type { AnimState, BossMoveKind, CharacterView, MonsterView } from '../character/view';
@@ -376,8 +378,9 @@ function buildLook(
 function monGeo(def: MonsterDef): MonGeo {
   let g = MON_GEO.get(def.id);
   if (g) return g;
-  const main = col(def.color);
-  const accent = col(def.accent);
+  // Thủy Mặc: màu thân/nhấn của model khối về bảng mực như quái có model (`monsterInk.ts`); `?style=goc` giữ màu thiết kế.
+  const main = col(FLAGS.thuymac ? tmBodyHex(def.color) : def.color);
+  const accent = col(FLAGS.thuymac ? tmGlowHex(def.accent) : def.accent);
   const dark = main.clone().multiplyScalar(0.6);
   const b = new GeoBuilder();
   g = { body: G.box, leg: null, arm: null, seg: null, head: null, legLen: 0.6 };
@@ -453,10 +456,10 @@ function monGeo(def: MonsterDef): MonGeo {
     const hb = new GeoBuilder();
     hb.add(G.ico1, mat(0, 0, 0, 0, 0, 0, 0.95, 0.8, 1.2), main, 0.1);
     hb.add(G.box, mat(0, -0.15, 1.15, 0, 0, 0, 0.9, 0.5, 1.3), main);
-    hb.add(G.box, mat(0, -0.52, 1.0, 0.18, 0, 0, 0.75, 0.2, 1.1), col(def.color).multiplyScalar(0.7));
+    hb.add(G.box, mat(0, -0.52, 1.0, 0.18, 0, 0, 0.75, 0.2, 1.1), main.clone().multiplyScalar(0.7));
     for (const sx of [-1, 1]) {
       hb.add(G.cone6, mat(sx * 0.5, 0.95, -0.3, -0.7, 0, sx * -0.3, 0.16, 1.5, 0.16), accent);
-      hb.add(G.ico0, mat(sx * 0.48, 0.25, 0.9, 0, 0, 0, 0.14), col(0x66f0ff));
+      hb.add(G.ico0, mat(sx * 0.48, 0.25, 0.9, 0, 0, 0, 0.14), col(FLAGS.thuymac ? tmGlowHex('#66f0ff') : 0x66f0ff));
       hb.add(G.cone5, mat(sx * 0.3, -0.5, 1.6, Math.PI, 0, 0, 0.07, 0.34, 0.07), col(0xffffff));
     }
     g.head = hb.build();
@@ -641,7 +644,7 @@ export class MonsterModel implements MonsterView {
     this.hit.feel = HIT_FEEL[bodyClassOf(def)];
     if (def.look === 'golem') {
       // Vết nứt sáng của Thạch Tượng: lưới cộng sáng riêng (ngoài `inner` để HitReact không đụng), thở chậm ~4 s, tắt khi chết.
-      this.crack = new THREE.Mesh(golemCrack(), GLOW_MAT(col(def.accent).getHex(), 0.5));
+      this.crack = new THREE.Mesh(golemCrack(), GLOW_MAT(col(FLAGS.thuymac ? tmGlowHex(def.accent) : def.accent).getHex(), 0.5));
       this.root.add(this.crack);
     }
   }

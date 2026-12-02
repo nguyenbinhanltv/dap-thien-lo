@@ -21,6 +21,7 @@ import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { MonsterModel } from '../core/models';
 import { adoptGltfMaterials } from '../../render/materials/world';
 import { tmHurtInk } from '../../render/style/thuymac/hurt';
+import { tmBodyHex, tmGlowHex, tmMonsterColor, tmPaletteOf } from '../../render/style/thuymac/monsterInk';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
 import { type BossMove, SkinnedMonster } from './skinned';
@@ -50,8 +51,15 @@ export interface MonsterSkin {
   roughness?: number;
   /** Viền sáng yêu khí (fresnel) lấy màu `accent` của quái; số là cường độ. Bỏ trống = không có. */
   rim?: number;
-  /** Thủy Mặc: màu viền yêu khí thay cho `accent` (sRGB) khi `accent` quá bão hòa trên giấy; bỏ trống = giữ `accent`. */
+  /**
+   * Thủy Mặc: màu viền yêu khí ép tay (sRGB). Bỏ trống = `tmGlowHex(accent)` (quy tắc chung: giữ hue, hạ bão hòa/độ sáng, đỏ/cam → son đất;
+   * `render/style/thuymac/monsterInk.ts`).
+   */
   tmRim?: string;
+  /** Thủy Mặc: tint ép tay (sRGB) thay cho `tmBodyHex(tint)` của quy tắc chung. */
+  tmTint?: string;
+  /** Thủy Mặc: bảng màu riêng (thay `palette`/`tint`), cho quái mà texture gốc mang hue đỏ/cam (đỏ/cam dành cho vạch báo). */
+  tmPalette?: { dark: string; light: string; glow?: string };
   /**
    * Đổi hẳn bảng màu (thay cho `tint`): độ sáng texture màu ánh xạ sang dải `dark` → `light` (sRGB), giữ vân lông.
    * `glow`: màu phát sáng nhỏ ở mép nhìn nghiêng và vùng sáng nhất (ngực, chóp đuôi). Dùng cho biến thể cùng model
@@ -930,10 +938,24 @@ export class MonsterSkins {
       if (!src && mesh.isMesh) src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
     });
     m = adoptGltfMaterials(new THREE.Mesh(undefined, src ?? undefined))[0]!;
-    m.color.multiply(new THREE.Color(s.tint));
+    // Thủy Mặc: thân/viền/lõi sáng của quái về bảng mực (giữ hue nhận diện, bão hòa thấp, đỏ/cam → son đất); `?style=goc` giữ màu thiết kế.
+    const tm = FLAGS.thuymac;
+    const palette = tm ? (s.tmPalette ?? (s.palette && tmPaletteOf(s.palette))) : s.palette;
+    const accent = tm ? tmGlowHex(def.accent) : def.accent;
+    m.color.multiply(new THREE.Color(tm ? (s.tmTint ?? tmBodyHex(s.tint)) : s.tint));
     if (s.metalness !== undefined) m.metalness = s.metalness;
     if (s.roughness) m.roughness = Math.min(1, Math.max(0, m.roughness + s.roughness));
-    if (s.palette) applyPalette(m, s.palette);
+    // Thủy Mặc: màu thân dùng chung cho `colorNode` và phần `lift` (nâng sáng) bên dưới, để ánh nâng sáng cũng đã hòa mực (style gốc giữ
+    // `lift` theo texture như trước).
+    let body = materialColor.rgb;
+    if (palette) {
+      const ramp = applyPalette(m, palette);
+      if (tm) body = ramp as typeof body;
+    } else if (tm) {
+      // Texture màu hòa mực (giữ vân lông/vảy), đỏ/cam trong texture ngả son đất; vài phép tính mỗi điểm ảnh, không thêm texture.
+      body = tmMonsterColor(materialColor.rgb) as typeof body;
+      m.colorNode = vec4(body, materialColor.a);
+    }
     if (s.ghost !== undefined) {
       m.transparent = true;
       m.opacity = s.ghost;
@@ -941,13 +963,13 @@ export class MonsterSkins {
     } else if (s.rim || s.lift) {
       // Viền sáng ở mép nhìn nghiêng: tách bóng sói tối khỏi nền cỏ/rừng, không cần texture.
       const facing = saturate(dot(normalView, positionViewDirection));
-      const rimHex = FLAGS.thuymac && s.tmRim ? s.tmRim : def.accent;
+      const rimHex = tm && s.tmRim ? s.tmRim : accent;
       const rim = color(new THREE.Color(rimHex)).mul(pow(float(1).sub(facing), 3).mul(s.rim ?? 0));
-      m.emissiveNode = s.lift ? rim.add(materialColor.rgb.mul(s.lift)) : rim;
+      m.emissiveNode = s.lift ? rim.add(body.mul(s.lift)) : rim;
     } else if (s.coreGlow && m.map) {
       // Lõi linh thể: chỗ texture ngả lam (xanh dương trội hơn đỏ) tự sáng màu accent; giáp xám/đồng không đổi.
       const c = texture(m.map);
-      m.emissiveNode = color(new THREE.Color(def.accent)).mul(smoothstep(0.08, 0.22, c.b.sub(c.r)).mul(c.b).mul(s.coreGlow));
+      m.emissiveNode = color(new THREE.Color(accent)).mul(smoothstep(0.08, 0.22, c.b.sub(c.r)).mul(c.b).mul(s.coreGlow));
     }
     // Quái/boss giữ chất liệu gốc (không tô bậc, không thang mực; gỡ 01/12). `markVfxMask` chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ.
     if (FLAGS.da && s.ghost === undefined) markVfxMask(m);
@@ -969,12 +991,13 @@ function linear(hex: string): THREE.Vector3 {
  * lông cáo (tuyến tính) nằm khoảng 0,02–0,6 nên kéo giãn dải đó. Phát sáng: fresnel ở mép + vùng sáng nhất, nhỏ để
  * không lấn bloom của chiêu.
  */
-export function applyPalette(m: THREE.MeshStandardNodeMaterial, p: NonNullable<MonsterSkin['palette']>): void {
+export function applyPalette(m: THREE.MeshStandardNodeMaterial, p: NonNullable<MonsterSkin['palette']>): ReturnType<typeof mix> {
   const lum = dot(materialColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   const t = smoothstep(0.02, 0.6, lum);
   const d = linear(p.dark);
   const l = linear(p.light);
-  m.colorNode = vec4(mix(vec3(d.x, d.y, d.z), vec3(l.x, l.y, l.z), t), materialColor.a);
+  const ramp = mix(vec3(d.x, d.y, d.z), vec3(l.x, l.y, l.z), t);
+  m.colorNode = vec4(ramp, materialColor.a);
   if (p.glow) {
     const g = linear(p.glow);
     const facing = saturate(dot(normalView, positionViewDirection));
@@ -982,6 +1005,7 @@ export function applyPalette(m: THREE.MeshStandardNodeMaterial, p: NonNullable<M
     m.emissiveNode = vec3(g.x, g.y, g.z).mul(amount);
   }
   m.needsUpdate = true;
+  return ramp;
 }
 
 /** Chiều cao và khung cầu từ hình học LOD0 ở tư thế gốc (asset đặt chân ở y = 0, node không biến đổi). */
