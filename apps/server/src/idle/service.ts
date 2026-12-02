@@ -3,6 +3,7 @@
 // Nguyên tắc: mọi thay đổi trạng thái đều clone → áp → `store.commit` (kiểm `seq`, khóa idempotency, sổ cái); commit thất bại thì bỏ phiên.
 import {
   IDLE_C,
+  actionRunLive,
   autoOf,
   badgesOf,
   claimedTiers,
@@ -41,6 +42,7 @@ import { questClaimMsg, shop, companion, alchStartMsg, alchClaimMsg, harvest, ha
 import { handleGm } from './gm';
 import { towerBoard, towerRun, settleTowerSeason, towerView } from './tower';
 import { bossRun } from './boss';
+import { actionStart, actionFinish } from './action';
 
 export { FARM_GAP_SEC, PUSH_WIN_PROB, farmProfile, type FarmProfileOut } from './farm';
 export { BOSS_COOLDOWN_MS } from './boss';
@@ -105,6 +107,8 @@ export class IdleService {
   clock: () => number = () => performance.now();
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
   readonly bossAt = new Map<number, number>();
+  /** Mốc mở các trận chơi tay trong giờ qua theo nhân vật (trần `ACTION_RUNS_PER_HOUR`, sống qua lần vào/ra hub). */
+  readonly actionRuns = new Map<number, number[]>();
   /** Số trận chính thức đã chạy và tổng thời gian (ms) để đo tải (`stats()`). */
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
   battlesRun = 0;
@@ -166,6 +170,7 @@ export class IdleService {
       towerAt: 0,
       harvestPending: this.deps.store.peekReport?.(charId) != null,
       reqSeen: new Map(),
+      action: null,
       lcSig: '',
       lc: { dps: 0, ehp: 0, lc: 0 },
     });
@@ -277,9 +282,17 @@ export class IdleService {
     if (now - this.lastPrune >= 60_000) {
       this.lastPrune = now;
       for (const [id, at] of this.nextAt) if (at <= now) this.nextAt.delete(id); // đã quá hạn: `join` dùng max(now, ·) nên giữ cũng vô nghĩa
+      for (const [id, runs] of this.actionRuns) if (runs.every((t) => now - t >= 3_600_000)) this.actionRuns.delete(id);
     }
     const due: Session[] = [];
-    for (const s of this.sessions.values()) if (s.st.farm && now >= s.nextBattleAt) due.push(s);
+    for (const s of this.sessions.values()) {
+      // Phiên đang có trận chơi tay sống: không chạy trận cày idle song song (client không gửi `action.start` thì bơm như cũ).
+      if (s.action) {
+        if (actionRunLive(s.action, now)) continue;
+        s.action = null;
+      }
+      if (s.st.farm && now >= s.nextBattleAt) due.push(s);
+    }
     due.sort((x, y) => x.nextBattleAt - y.nextBattleAt || x.charId - y.charId);
     const t0 = this.clock();
     for (const s of due) {
@@ -350,6 +363,10 @@ export class IdleService {
         return towerRun(this, s, msg);
       case IDLE_C.BOSS:
         return bossRun(this, s, msg);
+      case IDLE_C.ACTION_START:
+        return actionStart(this, s, msg);
+      case IDLE_C.ACTION_FINISH:
+        return actionFinish(this, s, msg);
     }
   }
 
@@ -364,22 +381,23 @@ export class IdleService {
 
   /** Commit trạng thái mới của phiên; thành công thì phiên giữ bản mới. */
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
-  apply(s: Session, kind: IdleCommitKind, next: IdleCharState, delta: Record<string, number>): boolean {
-    const c = this.commitNext(s.charId, kind, s.st, next, delta);
+  apply(s: Session, kind: IdleCommitKind, next: IdleCharState, delta: Record<string, number>, key?: string): boolean {
+    const c = this.commitNext(s.charId, kind, s.st, next, delta, key);
     if (!c) return false;
     s.st = c;
     return true;
   }
 
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
-  commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>): IdleCharState | null {
+  commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>, key?: string): IdleCharState | null {
     next.seq = old.seq + 1;
     // Mốc chốt sổ tăng chặt theo mỗi commit: đồng thời là phép so sánh-và-đặt (`expectSettleTs`) của DB và mốc tính thu hoạch offline.
     next.lastSettleTs = Math.max(this.now(), old.lastSettleTs + 1);
-    return this.commit(charId, kind, old.seq, old, next, delta) ? next : null;
+    return this.commit(charId, kind, old.seq, old, next, delta, key) ? next : null;
   }
 
-  private commit(charId: number, kind: IdleCommitKind, expectSeq: number, prev: IdleCharState | null, state: IdleCharState, delta: Record<string, number>): boolean {
-    return this.deps.store.commit({ charId, kind, expectSeq, prev, state, delta, key: `${kind}:${charId}:${state.seq}` });
+  /** `key` mặc định `<kind>:<charId>:<seq mới>`; trận chơi tay truyền `action:<charId>:<token>` (token một lần). */
+  private commit(charId: number, kind: IdleCommitKind, expectSeq: number, prev: IdleCharState | null, state: IdleCharState, delta: Record<string, number>, key?: string): boolean {
+    return this.deps.store.commit({ charId, kind, expectSeq, prev, state, delta, key: key ?? `${kind}:${charId}:${state.seq}` });
   }
 }

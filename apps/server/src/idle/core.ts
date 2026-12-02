@@ -3,6 +3,7 @@
 import {
   companionView,
   type IdleTowerBoardRow,
+  type IdleActionMsg,
   type IdleBattleMsg,
   type IdleBattleResult,
   type IdleCharState,
@@ -24,6 +25,23 @@ export interface IdleOutput {
   towerBoard?: IdleTowerBoardRow[];
   /** Trạng thái đổi: nên gửi `S.STATE`. */
   stateChanged: boolean;
+  /** Chế độ chơi tay: kế hoạch + token (mở trận) hoặc phần thưởng (kết thúc), gửi qua `IDLE_S.ACTION`. */
+  action?: IdleActionMsg;
+}
+
+/** Trận chơi tay đang sống của phiên (chỉ trong bộ nhớ; vào lại hub thì mất, token cũ vô hiệu). */
+export interface ActionRun {
+  token: string;
+  mode: 'farm' | 'boss';
+  stage: string;
+  tier: number;
+  total: number;
+  elites: number;
+  minDurMs: number;
+  /** Cày: chu kỳ một trận cày idle cùng Ải/Tầng (ms, gồm nghỉ) làm trần thưởng theo thời gian thực; Ải Chủ: 0. */
+  cycleMs: number;
+  maxSec: number;
+  startedAt: number;
 }
 
 export interface Session {
@@ -41,6 +59,8 @@ export interface Session {
   /** Có báo cáo Thu Hoạch chưa nhận (đọc một lần lúc vào hub, tắt khi `harvest.ack`). */
   harvestPending: boolean;
   reqSeen: Map<number, IdleRes>;
+  /** Trận chơi tay đang sống (null = không có): vòng bơm cày bỏ qua phiên này khi còn sống. */
+  action: ActionRun | null;
   lcSig: string;
   lc: IdleViewState['lc'];
 }
