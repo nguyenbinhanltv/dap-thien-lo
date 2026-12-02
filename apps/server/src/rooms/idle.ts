@@ -248,6 +248,7 @@ export class IdleRoom extends Room {
       const out = idleService.handle(d.charId, msg);
       if (out.res) client.send(IDLE_S.RES, out.res);
       if (out.towerBoard) client.send(IDLE_S.TOWER_BOARD, out.towerBoard);
+      if (out.action) client.send(IDLE_S.ACTION, out.action);
       for (const b of out.battles) client.send(IDLE_S.BATTLE, b);
       if (out.stateChanged || msg.t === IDLE_C.STATE) sendState(client, d.charId);
     } catch (e) {

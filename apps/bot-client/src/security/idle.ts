@@ -2,7 +2,7 @@
 import { Client, type Room } from 'colyseus.js';
 import { S } from '@dtl/shared';
 import { GIFT_C, GIFT_S, SECT_C, SECT_S } from '@dtl/shared';
-import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, actionTotals, type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 import { WS, W, check, tag, waitUntil } from './lib';
 
 interface Sess {
@@ -282,6 +282,7 @@ export async function runIdle(): Promise<void> {
   for (let i = 0; i < 60; i++) s3.room.send(IDLE_C.FARM_START, 'rác');
   const kicked3 = await waitUntil(() => s3.closed() !== null, 4000);
   check('idle: tin rác lặp lại bị ngắt (4001)', kicked3 && s3.closed() === 4001, String(s3.closed()));
+  await runIdleAction(name);
   const h = await fetch(WS.replace(/^ws/, 'http') + '/health');
   check('idle: server vẫn khỏe sau các đòn thử', h.ok);
   for (const x of [s2, s3]) {
@@ -290,5 +291,81 @@ export async function runIdle(): Promise<void> {
     } catch {
       /* đã đóng */
     }
+  }
+}
+
+/**
+ * Chế độ chơi tay (docs/handbook/action-mode.md): kết quả trận do client báo nhưng server giữ giới hạn — token một lần, số quái ≤ kế hoạch,
+ * thời lượng tối thiểu + đồng hồ server, thưởng chỉ do server tính. Phiên riêng để đếm tin hỏng không cộng dồn với các bài khác.
+ */
+async function runIdleAction(name: string): Promise<void> {
+  const s = await joinIdle(`${name}act`);
+  const acts: IdleActionMsg[] = [];
+  s.room.onMessage(IDLE_S.ACTION, (m: IdleActionMsg) => acts.push(m));
+  // reqId riêng của phiên này: server chỉ nhận reqId trong cửa sổ `lastReq + 1000` (bộ đếm chung đã vượt 1000 ở các bài trên).
+  let rq = 1;
+  const ask = async (sess: Sess, type: string, payload: Record<string, unknown>): Promise<IdleRes | undefined> => {
+    const reqId = rq++;
+    sess.room.send(type, { reqId, ...payload });
+    await waitUntil(() => sess.res.has(reqId), 3000);
+    return sess.res.get(reqId);
+  };
+  const fin = (token: string, extra: Record<string, unknown>) => ask(s, IDLE_C.ACTION_FINISH, { token, won: false, kills: 0, elites: 0, bossKilled: false, durMs: 20_000, ...extra });
+  const bad: [string, Record<string, unknown>, string][] = [
+    [IDLE_C.ACTION_FINISH, { token: 'ab'.repeat(16), won: true, kills: 5, elites: 0, bossKilled: false, durMs: 20_000 }, 'run_token'],
+    [IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_2', tier: 1 }, 'locked'],
+    [IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 5 }, 'tier'],
+    [IDLE_C.ACTION_START, { mode: 'boss', stage: 'ai_nk_1', tier: 10 }, 'tier'],
+    [IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1, pills: ['dan_manh_luc_1'] }, 'bad_msg'],
+    [IDLE_C.ACTION_START, { mode: 'pvp', stage: 'ai_nk_1', tier: 1 }, 'bad_msg'],
+    [IDLE_C.ACTION_FINISH, { token: 'x', won: true, kills: 5, elites: 0, bossKilled: false, durMs: 1 }, 'bad_msg'],
+    [IDLE_C.ACTION_FINISH, { token: 'ab'.repeat(16), won: true, kills: -1, elites: 0, bossKilled: false, durMs: 1 }, 'bad_msg'],
+  ];
+  for (const [type, payload, err] of bad) {
+    await W(150);
+    const r = await ask(s, type, payload);
+    check(`idle(tay): ${type} ${JSON.stringify(payload).slice(0, 48)} → ${err}`, !!r && !r.ok && r.err === err, JSON.stringify(r));
+  }
+  const startRun = async (): Promise<Extract<IdleActionMsg, { phase: 'start' }> | null> => {
+    const n = acts.length;
+    const r = await ask(s, IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1, linhThach: 1e9, reward: { tuVi: 1e9 } });
+    await waitUntil(() => acts.length > n, 3000);
+    const m = acts[acts.length - 1];
+    return r?.ok && m?.phase === 'start' ? m : null;
+  };
+  const a = await startRun();
+  check('idle(tay): mở trận nhận token + kế hoạch từ server', !!a && /^[0-9a-f]{32}$/.test(a.token) && a.plan.waves.length > 0 && a.minDurMs >= 8000);
+  if (!a) return;
+  const total = actionTotals(a.plan).total;
+  const elites = actionTotals(a.plan).elites;
+  const again = await ask(s, IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1 });
+  check('idle(tay): mở trận thứ hai khi trận đang sống → run_live', !!again && !again.ok && again.err === 'run_live', JSON.stringify(again));
+  const fast = await fin(a.token, { won: true, kills: total, elites, durMs: a.minDurMs });
+  check('idle(tay): báo thắng ngay (đồng hồ server chưa trôi) → run_fast', !!fast && !fast.ok && fast.err === 'run_fast', JSON.stringify(fast));
+  const tooShort = await fin(a.token, { won: true, kills: total, elites, durMs: 1000 });
+  check('idle(tay): thời lượng dưới mức tối thiểu → run_fast', !!tooShort && !tooShort.ok && tooShort.err === 'run_fast', JSON.stringify(tooShort));
+  const lie = await fin(a.token, { won: true, kills: total + 50, elites, durMs: a.minDurMs });
+  check('idle(tay): giết nhiều hơn kế hoạch → bad_msg', !!lie && !lie.ok && lie.err === 'bad_msg', JSON.stringify(lie));
+  const reuse = await fin(a.token, { won: false, kills: 1, durMs: a.minDurMs });
+  check('idle(tay): token đã bị tiêu sau báo gian → run_token', !!reuse && !reuse.ok && reuse.err === 'run_token', JSON.stringify(reuse));
+  const lt0 = s.state()?.linhThach ?? 0;
+  const b = await startRun();
+  check('idle(tay): mở lại trận sau khi token cũ bị tiêu', !!b);
+  if (!b) return;
+  await W(b.minDurMs + 300);
+  const n = acts.length;
+  const good = await fin(b.token, { won: true, kills: actionTotals(b.plan).total, elites: actionTotals(b.plan).elites, durMs: b.minDurMs, reward: { linhThach: 1e9 }, gold: 1e9 });
+  await waitUntil(() => acts.length > n, 3000);
+  const fm = acts[acts.length - 1];
+  check('idle(tay): kết thúc hợp lệ nhận thưởng do server tính', !!good?.ok && fm?.phase === 'finish' && !!fm.reward && fm.reward.linhThach < 1000, JSON.stringify({ good, fm }));
+  await waitUntil(() => (s.state()?.linhThach ?? 0) > lt0, 3000);
+  const lt1 = s.state()?.linhThach ?? 0;
+  check('idle(tay): số dư tăng vừa phải (trường thừa của client bị bỏ)', lt1 > lt0 && lt1 < 1000, `${lt0} → ${lt1}`);
+  const dup = await fin(b.token, { won: true, kills: actionTotals(b.plan).total, elites: actionTotals(b.plan).elites, durMs: b.minDurMs });
+  check('idle(tay): báo lại cùng token không nhận thưởng lần hai → run_token', !!dup && !dup.ok && dup.err === 'run_token' && (s.state()?.linhThach ?? 0) === lt1, JSON.stringify(dup));
+  try {
+    await Promise.race([s.room.leave(), W(500)]);
+  } catch {
+    /* đã đóng */
   }
 }

@@ -8,6 +8,7 @@ import { set as setUI, useUI } from '../store';
 import { BrushButton, InkRange } from '../u2/tm';
 import type { IdleApi } from './api';
 import { I, term } from './common';
+import { LONG_UYEN_STYLE_KEYS } from '../../render/weapons/longUyen/styles';
 import { FPS_CAPS, POWER_SAVERS, type DotPrefs, getIdleSettings, setIdleSettings, subscribeIdleSettings } from './idleSettings';
 import './settings.css';
 
@@ -117,6 +118,16 @@ export function SettingsScreen({ api }: { api: IdleApi }) {
           {IDLE_CAM_MODES.map((m) => (
             <BrushButton key={m} variant="text" size="s" selected={s.camMode === m} onClick={() => setIdleSettings({ camMode: m })} data-testid={'idle-cam-' + m}>
               {I('set.cam.' + m)}
+            </BrushButton>
+          ))}
+        </Row>
+      </Group>
+
+      <Group title={I('set.sword')}>
+        <Row label={I('set.sword')} hint={I('set.sword.hint')}>
+          {LONG_UYEN_STYLE_KEYS.map((k) => (
+            <BrushButton key={k} variant="text" size="s" selected={s.swordStyle === k} onClick={() => setIdleSettings({ swordStyle: k })} data-testid={'idle-sword-' + k}>
+              {I('set.sword.' + k)}
             </BrushButton>
           ))}
         </Row>

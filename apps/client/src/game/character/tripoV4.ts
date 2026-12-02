@@ -24,8 +24,10 @@ import type { SkinnedOpts } from './skinned';
 import type { AnimState, PerformOpts } from './view';
 import { Humanoid } from '../core/models';
 import { type SwordSocketDef } from './sword';
-import { type BladeMount, type OldSwordSpan, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
-import { SWORD_BASE_LEN } from './swordProc';
+import { type BladeInfo, type BladeMount, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
+import { SWORD_BASE_LEN, swordStyleOf } from './swordProc';
+import { createLongUyen } from '../../render/weapons/longUyen/sword';
+import { bindLongUyenStyle } from './longUyenStyle';
 import type { CharState, ClipMap } from './states';
 import type { CharacterView } from './view';
 import CLIP_INFO from './tripoV4Clips.json';
@@ -589,21 +591,31 @@ export class TripoV4Players {
     const scene = cloneSkinned(t.handle.scene);
     const worldH = V4_HEIGHT[k];
     const scale = worldH / t.height;
-    const st = this.sword(w);
     let blade: BladeMount | null = null;
-    if (st && t.sword) {
+    if (t.sword) {
       // Kiếm có độ dài mét thật (chuẩn SWORD_BASE_LEN, bậc cao dài hơn chút); thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu theo V4_BLADE_LEN / scale.
       // `bladeScale` kẹp k ≥ 0,75: thu sẵn vào lưới và số đo, để `old` đúng bằng độ dài lưỡi thu ⇒ k = 1.
       const pre = V4_BLADE_LEN / scale / SWORD_BASE_LEN;
-      const mesh = st.mesh.clone();
-      // Thu về gốc xương kiếm: cả tỉ lệ lẫn độ lệch của node lưới trong asset kiếm (số đo `info` tính trong hệ đã gồm các phép này).
-      mesh.scale.multiplyScalar(pre);
-      mesh.position.multiplyScalar(pre);
-      const info = { len: st.info.len * pre, grip: st.info.grip * pre, guard: st.info.guard * pre, bladeStart: st.info.bladeStart * pre };
-      const old: OldSwordSpan = { minS: -info.grip, maxS: info.len - info.grip };
-      const scabbard = st.scabbard?.clone();
-      scabbard?.scale.multiplyScalar(pre);
-      blade = { mesh, info, old, scabbard };
+      const scaled = (i: BladeInfo): BladeInfo => ({ len: i.len * pre, grip: i.grip * pre, guard: i.guard * pre, bladeStart: i.bladeStart * pre });
+      if (k === 'lt' || k === 'ltlp') {
+        // Lâm Thồn giữ kiếm jian thủ tục của mình (+ vỏ).
+        const st = this.sword(w);
+        const mesh = st.mesh.clone();
+        // Thu về gốc xương kiếm: cả tỉ lệ lẫn độ lệch của node lưới trong asset kiếm (số đo `info` tính trong hệ đã gồm các phép này).
+        mesh.scale.multiplyScalar(pre);
+        mesh.position.multiplyScalar(pre);
+        const info = scaled(st.info);
+        const scabbard = st.scabbard?.clone();
+        scabbard?.scale.multiplyScalar(pre);
+        blade = { mesh, info, old: { minS: -info.grip, maxS: info.len - info.grip }, scabbard };
+      } else {
+        // Kiếm tu: Âm Dương Long Uyên Kiếm (PR4), độ dài theo bậc kiếm như jian cũ; không vỏ (kiếm trần trên lưng, hào quang tắt khi tra).
+        bindLongUyenStyle();
+        const lu = createLongUyen(0.96 + 0.02 * swordStyleOf(w).rank);
+        lu.root.scale.multiplyScalar(pre);
+        const info = scaled(lu.info);
+        blade = { mesh: lu.root, info, old: { minS: -info.grip, maxS: info.len - info.grip }, longUyen: lu };
+      }
     }
     const runMeta = t.kt && clipsOf(k).kt_run && t.clipMap.run === 'kt_run' ? clipsOf(k).kt_run! : clipsOf(k).run!; // clip chạy đang dùng (kt_run của Tripo có refSpeed riêng)
     const meta = runMeta;

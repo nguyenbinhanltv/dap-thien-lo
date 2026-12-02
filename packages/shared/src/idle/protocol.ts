@@ -9,6 +9,7 @@ import type { IdleQuestView, QuestKind } from './quest';
 import type { IdleAlchView } from './alchemy';
 import type { IdleCompanionView } from './companion';
 import type { ShopView } from './shop';
+import type { ActionPlan } from '../action/types';
 
 /** Tên room Colyseus của hub idle. */
 export const ROOM_IDLE = 'idle';
@@ -60,6 +61,13 @@ export const IDLE_C = {
   SHOP_BUY: 'idle.shop.buy',
   SHOP_EXCHANGE: 'idle.shop.exchange',
   SHOP_BANNER: 'idle.shop.banner',
+  /**
+   * Chế độ chơi tay (docs/handbook/action-mode.md): xin mở một trận (`mode` farm|boss ở Ải/Tầng, `pills` chỉ với boss, `low` = ít quái sống cùng lúc).
+   * Server kiểm điều kiện vào như cày/Ải Chủ, trả `IDLE_S.ACTION {phase:'start', token, plan}`.
+   */
+  ACTION_START: 'idle.action.start',
+  /** Báo kết quả trận chơi tay (client quyết, server kiểm giới hạn rồi cấp thưởng); trả `IDLE_S.ACTION {phase:'finish', reward}`. */
+  ACTION_FINISH: 'idle.action.finish',
 } as const;
 
 /** Tin server → client. */
@@ -69,6 +77,8 @@ export const IDLE_S = {
   /** Nhật ký một trận để phát lại. */
   BATTLE: 'idle.s.battle',
   TOWER_BOARD: 'idle.s.tower.board',
+  /** Chế độ chơi tay: kế hoạch + token khi mở trận, phần thưởng khi kết thúc (`IdleActionMsg`). */
+  ACTION: 'idle.s.action',
 } as const;
 
 export type IdleErr =
@@ -118,6 +128,14 @@ export type IdleErr =
   | 'shop_cap'
   | 'shop_gone'
   | 'shop_have'
+  /** Chơi tay: token sai/đã dùng/hết hạn. */
+  | 'run_token'
+  /** Chơi tay: trận ngắn hơn mức tối thiểu hoặc đồng hồ server chưa trôi đủ (giữ token, thử lại được). */
+  | 'run_fast'
+  /** Chơi tay: vượt số trận mỗi giờ. */
+  | 'run_cap'
+  /** Chơi tay: đang có trận sống chưa kết thúc. */
+  | 'run_live'
   | 'internal';
 
 export interface IdleViewState {
@@ -225,6 +243,11 @@ export interface IdleBattleMsg {
   tower?: { floor: number; over: boolean; newBest: boolean; hpFrac: number };
 }
 
+/** Tin `IDLE_S.ACTION` của chế độ chơi tay. */
+export type IdleActionMsg =
+  | { phase: 'start'; reqId: number; token: string; plan: ActionPlan; minDurMs: number }
+  | { phase: 'finish'; reqId: number; token: string; won: boolean; kills: number; reward: IdleBattleMsg['reward'] };
+
 export type IdleClientMsg =
   | { t: typeof IDLE_C.STATE }
   | { t: typeof IDLE_C.FARM_START; reqId: number; stage: string; tier: number }
@@ -248,7 +271,9 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.ALCH_CLAIM; reqId: number; slot: number }
   | { t: typeof IDLE_C.COMP_CLAIM | typeof IDLE_C.COMP_SET | typeof IDLE_C.COMP_UP; reqId: number; id: string }
   | { t: typeof IDLE_C.SHOP_BUY; reqId: number; id: string }
-  | { t: typeof IDLE_C.SHOP_EXCHANGE | typeof IDLE_C.SHOP_BANNER; reqId: number };
+  | { t: typeof IDLE_C.SHOP_EXCHANGE | typeof IDLE_C.SHOP_BANNER; reqId: number }
+  | { t: typeof IDLE_C.ACTION_START; reqId: number; mode: 'farm' | 'boss'; stage: string; tier: number; pills?: string[]; low?: boolean }
+  | { t: typeof IDLE_C.ACTION_FINISH; reqId: number; token: string; won: boolean; kills: number; elites: number; bossKilled: boolean; durMs: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const isId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
@@ -270,6 +295,11 @@ export const IDLE_FORGE_BATCH_MAX = 3;
 /** `idle.km` nâng tối đa bấy nhiêu cấp một lệnh (trần Kinh Mạch ≤ 90/tuyến; dừng sớm khi hết Linh Thạch hoặc chạm trần). */
 export const IDLE_KM_BATCH_MAX = 100;
 export const IDLE_TIER_MAX = 200;
+/** Token trận chơi tay: 16 byte ngẫu nhiên dạng hex. */
+const ACTION_TOKEN_RE = /^[0-9a-f]{32}$/;
+/** Trần thô của số quái/thời lượng client báo (kiểm chặt theo kế hoạch ở server). */
+export const IDLE_ACTION_KILLS_MAX = 10_000;
+export const IDLE_ACTION_DUR_MAX_MS = 60 * 60 * 1000;
 
 export function parseCond(v: unknown): IdleTacticCond | null {
   if (!isObj(v) || typeof v.kind !== 'string' || !(TACTIC_COND_KINDS as readonly string[]).includes(v.kind)) return null;
@@ -324,6 +354,19 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       const pills = parsePills(payload.pills);
       if (pills === null) return null;
       return { t: type, reqId, stage: payload.stage, tier: payload.tier, ...(pills.length ? { pills } : {}) };
+    }
+    case IDLE_C.ACTION_START: {
+      if ((payload.mode !== 'farm' && payload.mode !== 'boss') || !isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
+      if (payload.low !== undefined && typeof payload.low !== 'boolean') return null;
+      const pills = parsePills(payload.pills);
+      if (pills === null || (pills.length > 0 && payload.mode !== 'boss')) return null;
+      return { t: type, reqId, mode: payload.mode, stage: payload.stage, tier: payload.tier, ...(pills.length ? { pills } : {}), ...(payload.low ? { low: true } : {}) };
+    }
+    case IDLE_C.ACTION_FINISH: {
+      const p = payload;
+      if (typeof p.token !== 'string' || !ACTION_TOKEN_RE.test(p.token) || typeof p.won !== 'boolean' || typeof p.bossKilled !== 'boolean') return null;
+      if (!isInt(p.kills, 0, IDLE_ACTION_KILLS_MAX) || !isInt(p.elites, 0, IDLE_ACTION_KILLS_MAX) || !isInt(p.durMs, 0, IDLE_ACTION_DUR_MAX_MS)) return null;
+      return { t: type, reqId, token: p.token, won: p.won, kills: p.kills, elites: p.elites, bossKilled: p.bossKilled, durMs: p.durMs };
     }
     case IDLE_C.ALCH_START:
       if (!isInt(payload.slot, 0, 2) || !isId(payload.recipe) || !isInt(payload.count, 1, 3)) return null;

@@ -7,6 +7,10 @@
  * Không có `location` (test node): mọi cờ về mặc định.
  */
 
+/** Khóa phong cách kiếm Long Uyên nhận qua `?swordStyle=` (cùng danh sách với `LONG_UYEN_STYLE_KEYS`). */
+export const SWORD_STYLE_FLAGS = ['thuymac', 'donghua', 'khackim', 'uminh'] as const;
+export type SwordStyleFlag = (typeof SWORD_STYLE_FLAGS)[number];
+
 interface Flags {
   /** `?mute=1` tắt tiếng (playtest luôn dùng). */
   mute: boolean;
@@ -108,6 +112,11 @@ interface Flags {
   dotpha: number | null;
   /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
   dienvo: boolean;
+  /**
+   * `?swordStyle=thuymac|donghua|khackim|uminh`: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè "Phong cách kiếm" ở Cài đặt, để chụp ảnh/so 4 phong cách);
+   * null = theo Cài đặt (mặc định Thủy Mặc). Danh sách khóa trùng `LONG_UYEN_STYLE_KEYS` (render/weapons/longUyen/styles.ts, test kiểm).
+   */
+  swordStyle: SwordStyleFlag | null;
   /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
   dienvoGm: boolean;
 }
@@ -128,6 +137,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   isoyaw: { scope: 'diag', doc: 'độ: ghi đè hướng nhìn cố định của camera chéo (chọn hướng đẹp nhất cho từng bản đồ)' },
   touch: { scope: 'user', doc: '=1 ép chế độ cảm ứng, =0 ép tắt (mặc định theo thiết bị + Cài đặt)' },
   dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
+  swordStyle: { scope: 'diag', doc: '=thuymac|donghua|khackim|uminh: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè Cài đặt; chụp so 4 phong cách); khóa lạ = theo Cài đặt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
   play: { scope: 'user', doc: '=action: chế độ chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md; mặc định phát lại trận server' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
@@ -249,6 +259,7 @@ export function readFlags(search: string): Flags {
     animx: !off(q.get('animx')),
     breakables: !off(q.get('brk')),
     pf: !off(q.get('pf')),
+    swordStyle: ((v) => ((SWORD_STYLE_FLAGS as readonly string[]).includes(v ?? '') ? (v as SwordStyleFlag) : null))(q.get('swordStyle')),
   };
 }
 

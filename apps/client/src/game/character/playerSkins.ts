@@ -10,6 +10,7 @@ import { SwordGlow } from '../fx/swordGlow';
 import { SwordSocket, type SwordSocketDef } from './sword';
 import { type BladeMount, bladeLocal, glowDims } from './swordModel';
 import type { AnimState, PerformOpts } from './view';
+import type { LongUyenSword } from '../../render/weapons/longUyen/sword';
 
 /** Ngoại hình hiển thị của một người chơi (từ schema server: `g`; mỗi giới đúng một trang phục). */
 export interface PlayerLook {
@@ -56,7 +57,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private glow: SwordGlow | null = null;
   private glowStage = 0;
   /** Kiếm riêng (prop_kiem_*): mesh, chỗ gắn so với xương kiếm, số đo lưỡi cho vỏ sáng. */
-  private blade: THREE.Mesh | null = null;
+  private blade: THREE.Object3D | null = null;
+  /** Kiếm Long Uyên của Kiếm tu (null với Lâm Thồn / kiếm jian): hào quang theo rút/tra, `setCharge` cho PR9. */
+  private lu: LongUyenSword | null = null;
   protected bladeHolder = new THREE.Group();
   /** Ngự kiếm (S3): ma trận (hệ `inner`) đè lên chỗ kiếm theo xương; null = kiếm theo xương như thường. */
   protected swordOverride: THREE.Matrix4 | null = null;
@@ -87,6 +90,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     if (this.sword && blade) {
       // Kiếm riêng theo trang bị: mesh không xương bám xương kiếm như vỏ sáng (cùng hệ `inner`).
       this.blade = blade.mesh;
+      this.lu = blade.longUyen ?? null;
       this.swordTint = blade.tint ?? '';
       this.bladeLocal = bladeLocal(this.sword.glowLocal, blade.info, blade.old);
       this.glowDims = glowDims(blade.info, blade.old);
@@ -266,6 +270,10 @@ export class SkinnedPlayer extends SkinnedCharacter {
       if (this.hasScabbard) this.syncScabbard();
       if (this.swordOverride) this.bladeHolder.matrix.copy(this.swordOverride);
       this.bladeHolder.matrixWorldNeedsUpdate = true;
+      if (this.lu) {
+        this.lu.setDrawn(this.sword.drawn || !!this.swordOverride);
+        this.lu.update(dt);
+      }
     }
     if (this.glow?.active && this.sword) this.glow.update(dt, this.sword.boneWorld);
     this.grounded = !a.flying && !a.airborne;
@@ -281,8 +289,14 @@ export class SkinnedPlayer extends SkinnedCharacter {
     }
   }
 
+  /** Kiếm Long Uyên đang gắn (Kiếm tu), null nếu nhân vật dùng kiếm khác. PR9: `longUyen?.setCharge(v)`. */
+  get longUyen(): LongUyenSword | null {
+    return this.lu;
+  }
+
   override dispose(): void {
     super.dispose();
+    this.lu?.dispose();
     this.flyAura.dispose();
     this.glow?.dispose();
   }
