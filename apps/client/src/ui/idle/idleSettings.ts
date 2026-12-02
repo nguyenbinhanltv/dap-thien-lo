@@ -25,9 +25,11 @@ export interface IdleSettings {
   camZoom: number;
   /** Phong cách kiếm Long Uyên của Kiếm tu (mỹ phẩm, chỉ máy này): `thuymac` mặc định; `khackim`/`uminh` có đỏ (ngoại lệ được duyệt, tự chọn). */
   swordStyle: LongUyenStyleKey;
+  /** Chế độ chơi tay (`?play=action`): nút "Tự động" ở thanh kỹ năng, bật = chiêu tự tung khi hồi xong (mặc định bật). */
+  actionAuto: boolean;
 }
 
-export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: DEFAULT_LONG_UYEN_STYLE };
+export const DEFAULT_SETTINGS: IdleSettings = { fpsCap: 0, powerSaver: 'auto', dots: { km: true, forge: true, boss: true }, cutin: true, camMode: 'overview', camZoom: 1, swordStyle: DEFAULT_LONG_UYEN_STYLE, actionAuto: true };
 export const FPS_CAPS: readonly FpsCap[] = [0, 60, 30];
 export const POWER_SAVERS: readonly PowerSaver[] = ['off', 'auto', 'on'];
 const KEY = 'dtl.idle.settings';
@@ -53,6 +55,7 @@ export function parseSettings(raw: string | null): IdleSettings {
     camMode: (IDLE_CAM_MODES as readonly unknown[]).includes(o.camMode) ? (o.camMode as IdleCamMode) : DEFAULT_SETTINGS.camMode,
     camZoom: typeof o.camZoom === 'number' ? clampZoom(o.camZoom) : DEFAULT_SETTINGS.camZoom,
     swordStyle: isLongUyenStyle(o.swordStyle) ? o.swordStyle : DEFAULT_SETTINGS.swordStyle,
+    actionAuto: b(o.actionAuto, true),
   };
 }
 

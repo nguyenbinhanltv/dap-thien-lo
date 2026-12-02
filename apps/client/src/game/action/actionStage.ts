@@ -6,6 +6,7 @@
 import { ACTION_SLOTS, ACTION_ULT_SLOT, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSummary } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
+import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { isTouchMode } from '../../input/touchMode';
 import { idleMusic } from '../audio/idleMusic';
 import type { Game } from '../engine';
@@ -94,6 +95,8 @@ export class ActionStage implements StageDriver {
     this.pose = this.cam.pose;
     this.pres = new StagePresenter(eng, this.src, matchOf(plan, info), { cam: this.cam, camYaw: () => this.pose.yaw });
     this.pres.speed = 1;
+    // Tự động theo Thiết Lập (công tắc ở HUD đổi cả cài đặt lẫn kho)
+    actionStore.setAuto(getIdleSettings().actionAuto);
     this.keys = new ActionKeys((slot) => actionStore.pressSlot(slot));
     this.offZoom = bindStageZoom(eng.canvas, this.cam, () => false);
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
