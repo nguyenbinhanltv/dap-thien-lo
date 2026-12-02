@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { TICKS_PER_SEC, type PvpBattleMsg, type PvpErr, type PvpOpponent } from '@dtl/shared';
-import { Button } from '../../u2/win';
 import { BrushButton, InkRing } from '../../u2/tm';
 import './arena.css';
 import { I, Sec, fmt, term } from '../common';
@@ -87,14 +86,14 @@ export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose
               {I('arena.delta', { d: (battle.ratingDelta > 0 ? '+' : '') + battle.ratingDelta, r: battle.rating })}
             </span>
             <span className="idle-dim">{parts.length ? parts.map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ') : I('arena.reward.none')}</span>
-            <Button size="s" onClick={onClose}>
+            <BrushButton size="s" variant="gold" onClick={onClose} data-testid="arena-close">
               {I('arena.close')}
-            </Button>
+            </BrushButton>
           </>
         ) : (
-          <Button size="s" onClick={skip}>
+          <BrushButton size="s" onClick={skip} data-testid="arena-skip">
             {I('arena.skip')}
-          </Button>
+          </BrushButton>
         )}
       </div>
     </div>
