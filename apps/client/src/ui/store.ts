@@ -232,17 +232,6 @@ interface UIState {
   gcdAt: number;
   castEnd: number;
   castTotal: number;
-  /** Tiến độ ngưng đan 0..100 của Đan Trận (E2-D); -1 = không có vòng. */
-  danPg: number;
-  /** Tâm cảnh 0..100 trong pha tâm ma của Tam Trọng Kiếp (E3-L); -1 = không có. */
-  tamCanh: number;
-  /** Mốc (ms) nguyên anh quay về thân khi đang xuất khiếu; 0 = không. */
-  soulUntil: number;
-  /** Thiên Nhân Kiếp (E4-D): tia ngũ hành đang báo (chỉ số hành, mốc nổ) và mốc thế thân thần niệm tan; chỉ là lớp hình. */
-  nguHanh: { e: number; at: number } | null;
-  /** Trấn Giới Bia sáng của Nhật Thực Kiếp (mặt nạ bit 0..4); -1 = không trong kiếp này. */
-  steles: number;
-  cloneUntil: number;
   bossLine: BossLine | null;
   chapter: ChapterCard | null;
   cine: CineState | null;
@@ -340,12 +329,6 @@ export const useUI = create<UIState>(() => ({
   gcdAt: 0,
   castEnd: 0,
   castTotal: 0,
-  danPg: -1,
-  tamCanh: -1,
-  soulUntil: 0,
-  nguHanh: null,
-  steles: -1,
-  cloneUntil: 0,
   bossLine: null,
   chapter: null,
   cine: null,

@@ -1,5 +1,4 @@
 // R-8: tách từ game/engine.ts (hàm nhận `g: Game`, trước là phương thức private của lớp Game).
-import type { FxCaster } from '../fx/fxTimeline';
 import { ANIM_FX, CUTIN_FREEZE_MS, cutinArt } from '../character/animFx';
 import { flyTimeline } from '../fx/flyTimeline';
 import { PATH_TP, tpPathOf } from '../character/pathTp';
@@ -11,13 +10,9 @@ import {
   MF_BURROW,
   MF_CHANT,
   MF_FACE,
-  MS_ATTACK,
-  PF_CASTING,
   PF_DEAD,
   PF_FLYING,
-  PF_TRIBULATION,
   type SysMsg,
-  BONDED_ARTIFACT_ID,
   PF_SOUL,
   inSkyBand,
   HIT_TIER_ORDER,
@@ -29,7 +24,7 @@ import { FLAGS } from '../../base/flags';
 import { ITEM, METHOD_SKILLS, MONSTER, pathBasicOf, t } from '@dtl/content';
 import { MON_BURROW_DIRT, type MonFlagEdge } from '../entities/monFlags';
 import { fxColor, METHOD_FX, playMethodFx, playVariantExtras } from '../fx/methodFx';
-import { get, pushLog, pushToast, set } from '../../ui/store';
+import { pushLog, pushToast, set } from '../../ui/store';
 import { sysChannel } from '../../ui/u2/hud/chatChannel';
 import { duck, lootChime, playSting, type Sfx, sfx } from '../audio/audio';
 import { FootstepDriver } from '../audio/footsteps';
@@ -46,8 +41,8 @@ import { type SkillEvent } from '../character/view';
 import { hitStopScale } from '../fx/fxSettings';
 import { hitPitch, hitStopOf, layersOf, materialOf, shakeOf, tierFromTr, WHOOSH_GAIN, whooshDelay, type HitCtx } from '../combat/hitjuice';
 import { DASH_LOOKBACK, HIT_CTX_TTL, HIT_WAIT, KNOCKDOWN_FRAC, QUIET, SKILL_INFO, STINGS, _v, _v2 } from './common';
-import { danCine, phaseCine, skipCine } from './cine';
-import { bossSay, pruneRareLoot } from './hudSync';
+import { skipCine } from './cine';
+import { pruneRareLoot } from './hudSync';
 import type { Game } from '../engine';
 import { castMark } from '../debug/sfxCast';
 import { labDmg } from '../../ui/lab/v2/labBus';
@@ -89,27 +84,6 @@ export function onSwingEvent(eng: Game, sid: string, e: SkillEvent): void {
     eng.swinging.delete(sid);
     for (const m of eng.hitQ.release(sid)) applyDmg(eng, m, undefined);
   }
-}
-
-/** FX của nguyên anh và thuấn di (E3-K): chỉ hình. Trả true nếu đã xử lý. */
-function onSoulFx(eng: Game, m: FxMsg, src: string): boolean {
-  if (m.t !== 'soul_out' && m.t !== 'soul_in' && m.t !== 'soul_flee' && m.t !== 'blink') return false;
-  eng.soulLog.push({ t: m.t, src, x: m.x, z: m.z, d: m.d });
-  if (eng.soulLog.length > 40) eng.soulLog.shift();
-  const vis = ensureSoulVis(eng);
-  const now = performance.now();
-  const x = m.x ?? 0;
-  const z = m.z ?? 0;
-  if (m.t === 'blink') {
-    vis.blink(m.ox ?? x, m.oz ?? z, x, z, now);
-  } else if (m.t === 'soul_flee') {
-    const p = eng.ents?.players.get(src);
-    const from = p ? new THREE.Vector3(p.x, p.y, p.z) : new THREE.Vector3(x, m.y ?? 0, z);
-    vis.flee(from, new THREE.Vector3(x, m.y ?? groundAt(x, z), z), m.d ?? 10, now, src);
-  } else {
-    vis.pulse(x, (m.y ?? groundAt(x, z)) + 0.9, z, now, { r0: 0.5, r1: m.t === 'soul_out' ? 3 : 2, dur: m.d ?? 0.5 });
-  }
-  return true;
 }
 
 function ensureSoulVis(eng: Game): SoulVis {
@@ -176,7 +150,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   const kiemDashId = kiemDash ? (dashSkillIdOf(m.t, m.s, eng.methodOfPlayer(src)) ?? kiemDash.id) : undefined;
   const kiemOwns = !!kiemDashId && !!eng.skillFx?.hasKiem(kiemDashId);
   if (tlPre && !kiemOwns && typeof pSrc?.model.performClock === 'function') eng.skillFx?.startFromFx(src, tlPre);
-  if (onSoulFx(eng, m, src)) return;
   if (!held) {
     // Động tác chiêu; đòn của mình đang vào thế thì giữ hiệu ứng + tiếng tới đúng lúc ra đòn.
     // Lướt (K-2): hình trượt từ chỗ cũ tới chỗ server đặt, và cắt phần thu về của chiêu đang phát (K-4).
@@ -258,15 +231,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
   if (replacedFx(m.t) && typeof pSrc?.model.performClock === 'function') {
     return;
   }
-  // Boss hai mặt (TN-3): `v` là mặt mới, không phải biến thức chiêu nên xử lý riêng, trước `playVariantExtras`.
-  if (m.t === 'face' || m.t === 'face_warn') {
-    const mon = e.monsters.get(src);
-    if (mon && !held) {
-      eng.monFx?.face(mon, m.v === 'am' ? 'am' : 'duong', m.t === 'face_warn');
-      if (m.t === 'face' && Math.hypot(mon.x - eng.renderPos.x, mon.z - eng.renderPos.z) < 40) eng.shake.kick(0.5);
-    }
-    return;
-  }
   if (m.v) playVariantExtras(mctx, tint(0xbfeaff));
   switch (m.t) {
     case 'sword':
@@ -298,359 +262,9 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     case 'heal':
       // Hình hồi máu do `hitVisual` (DmgMsg heal → `HitFx.heal`) phát; không vẽ thêm trụ sáng.
       break;
-    case 'potion': {
-      const pp = hitPointOf(eng, src);
-      if (pp && m.v === 'mp') eng.hitFx?.mana(pp, src === eng.sid);
-      else if (pp) eng.hitFx?.potion(pp, src === eng.sid);
-      break;
-    }
-    case 'art': {
-      // Pháp bảo phụ (P3-8): pháp bảo bay lên theo animation thủ tục; thêm một vòng sáng nhỏ dưới chân, không trụ sáng, không chớp toàn cảnh.
-      if (m.s === BONDED_ARTIFACT_ID) e.players.get(src)?.lo?.trigger(m.d ?? 1.4);
-      else e.players.get(src)?.art?.trigger(m.d ?? 1.2);
-      const col = tint(m.s === BONDED_ARTIFACT_ID ? 0xffb35a : 0xc9a2ff);
-      if (e.chestOf(src, _v)) v.burst(_v.set(_v.x, _v.y - 1.05, _v.z).clone(), col, Math.min(1.5, (m.r ?? 8) * 0.12), 0.4);
-      // Khiên trùm tổ đội (Thanh Liên Ấn): hình do `StatusFx` vẽ theo cờ `PF_SHIELD` của từng người.
-      break;
-    }
-    case 'artheal':
-      // Ngưng Đan Lô: cột đan hỏa mảnh và mờ (không che người), số hồi do DmgMsg heal hiện.
-      v.pillar(posSrc, tint(0xffb35a), 0.8, 0.3, 2.2, 0.1);
-      break;
-    case 'artreap':
-      // Hồn phiên nhiếp hồn: một tia hồn nhỏ từ quái bay về người dùng (cùng dạng tia của hồ lô, màu theo pháp bảo).
-      if (e.chestOf(src, _v)) v.swordShot(_v, posDst, tint(0xb9a8ff), 0.4, 0.5);
-      break;
-    case 'artdrain':
-      // Hồ Lô hút linh lực: một tia nhỏ từ quái bay về người dùng.
-      if (e.chestOf(src, _v)) v.swordShot(_v, posDst, tint(0xc9a2ff), 0.45, 0.5);
-      break;
-    case 'artseal':
-      if (e.chestOf(dst, _v)) v.burst(_v.clone(), tint(0xe8c46a), 0.9, 0.35);
-      break;
     case 'shield':
       // Hình khiên do `StatusFx` vẽ theo cờ `PF_SHIELD` (mai rùa, vỡ khi hết); tin này chỉ còn để âm/hiệu ứng khác.
       break;
-    case 'levelup':
-      v.pillar(posSrc, 0xffe08a, 1.8, 1.4, 12);
-      break;
-    case 'respawn':
-      // Của mình: linh quang đầy đủ do deathVisual nổ khi cờ PF_DEAD tắt (khớp lúc mực rút). Người khác: cột sáng.
-      if (src === eng.sid) break;
-      // Cánh hạc + lông vũ + gợn nước (không cột sáng); được Hồi Thiên Đan Lộ hồi sinh cũng dùng chung hình.
-      {
-        const rp = hitPointOf(eng, src);
-        if (rp) eng.envFx?.revive(rp, false, e.players.get(src) as unknown as FxCaster);
-      }
-      break;
-    case 'quest':
-    case 'craft':
-    case 'enhance':
-      v.pillar(posSrc, m.t === 'quest' ? 0xffd84a : 0xffa860, 0.9, 0.8, 3.5);
-      break;
-    case 'gather':
-      // Lá bung + mầm non tại gốc cây (không còn vòng nổ cầu).
-      eng.envFx?.gather({ id: 'gather', x: m.x ?? 0, y: m.y ?? 0, z: m.z ?? 0, chest: 0.6 }, src === eng.sid);
-      break;
-    case 'death':
-      if (src === eng.sid) set({ tamCanh: -1, soulUntil: 0, nguHanh: null, cloneUntil: 0, steles: -1 });
-      eng.cloneVfx.get(src)?.stop();
-      eng.cloneVfx.delete(src);
-      if (e.chestOf(src, _v)) v.burst(_v, 0x8a8f98, 1.6, 0.5);
-      break;
-    case 'cast':
-      v.charge(posSrc, m.d ?? 1, 0xfff0a8, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_CASTING) !== 0);
-      // Pháp trận dưới chân: vạch tiến độ chạy theo thời gian niệm chú, tắt dần nếu bị ngắt.
-      v.castSigil(posSrc, m.d ?? 1, 0xfff0a8, 1.4, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_CASTING) !== 0);
-      if (src === eng.sid) set({ castEnd: Date.now() + (m.d ?? 1) * 1000, castTotal: (m.d ?? 1) * 1000 });
-      eng.skillPoses.onCast(pSrc?.model, m.s, m.d ?? 1, eng.methodOfPlayer(src));
-      break;
-    case 'mcast':
-      // Quái đánh xa đọc chú: chỉ hiện quả cầu tụ lực; vùng báo trước tới sau qua S.HAZARD.
-      v.charge(posSrc, m.d ?? 1, 0xff9a6a, () => {
-        const st = eng.view.monsters.get(src)?.st;
-        return st === MS_ATTACK;
-      });
-      break;
-    case 'chant':
-      // Boss niệm chú: quả cầu tụ lực lớn; thanh niệm chú hiện ở khung mục tiêu (đọc từ state `mf`/`ce`).
-      v.charge(posSrc, m.d ?? 2, 0x9fe6ff, () => ((eng.view.monsters.get(src)?.mf ?? 0) & MF_CHANT) !== 0);
-      // Pháp trận lớn dưới chân boss: đọc được thời gian còn lại để kịp ngắt chú (M5-3).
-      v.castSigil(posSrc, m.d ?? 2, 0x9fe6ff, 3.2, () => ((eng.view.monsters.get(src)?.mf ?? 0) & MF_CHANT) !== 0);
-      break;
-    case 'interrupt':
-    case 'break': {
-      // Ngắt chú (dst = boss, src = người phá) / boss mất thế (src = boss): sợi xích chú đứt trước ngực boss, tô theo hướng tu người phá.
-      const bp = hitPointOf(eng, m.t === 'interrupt' ? dst : src);
-      if (bp) eng.hitFx?.brk(bp, m.t === 'interrupt' ? eng.methodOfPlayer(src) : undefined, m.t === 'break' || src === eng.sid);
-      break;
-    }
-    case 'evade': {
-      // Chỉ là lớp hình: server báo đòn trúng khung né của `dst`.
-      const ep = hitPointOf(eng, dst);
-      if (ep) eng.hitFx?.evade(ep, dst === eng.sid);
-      break;
-    }
-    case 'phase': {
-      const mt = eng.view.monsters.get(src)?.t;
-      const cined = !!mt && phaseCine(eng, src, `mon.${mt}.say.${m.d ?? 1}`);
-      if (mt && !cined) bossSay(eng, src, `mon.${mt}.say.${m.d ?? 1}`);
-      // Trong cảnh camera sát boss: chớp nhỏ và mờ để vẫn thấy hình.
-      if (e.chestOf(src, _v)) v.burst(_v, 0xe8f4ff, cined ? 0.9 : 2.2, cined ? 0.3 : 0.5);
-      break;
-    }
-    case 'bfall': {
-      const mt = eng.view.monsters.get(src)?.t;
-      if (mt) bossSay(eng, src, `mon.${mt}.say.dead`);
-      break;
-    }
-    case 'castend':
-      if (src === eng.sid) set({ castEnd: 0 });
-      eng.skillPoses.onCastEnd(pSrc?.model);
-      break;
-    case 'dantran': {
-      // Đan Trận (E2-D): `pg` < 0 khép vòng, ngược lại cập nhật tiến độ; lần đầu của một vòng thì dựng vòng.
-      const h = eng.danVfx.get(src);
-      if (m.pg !== undefined && m.pg < 0) {
-        h?.stop();
-        eng.danVfx.delete(src);
-        if (src === eng.sid) set({ danPg: -1 });
-        break;
-      }
-      if (!h && m.r) {
-        eng.danVfx.set(
-          src,
-          v.danTran(m.x ?? 0, m.z ?? 0, m.r, (m.d ?? 28) + 1, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_TRIBULATION) !== 0),
-        );
-        if (src === eng.sid) danCine(eng, m.x ?? 0, m.z ?? 0);
-      }
-      eng.danVfx.get(src)?.set(m.pg ?? 0);
-      if (src === eng.sid) set({ danPg: m.pg ?? 0 });
-      break;
-    }
-    case 'tamcanh': {
-      // Tâm cảnh (E3-L): của chủ kiếp; lần đầu (pg 100) cắt cảnh ngắn nhìn xuống chỗ Tâm Ma Ảnh sắp hiện.
-      if (src !== eng.sid) break;
-      const first = (m.pg ?? -1) === 100 && get().tamCanh < 0;
-      set({ tamCanh: m.pg ?? -1 });
-      if (first) {
-        const me = eng.me();
-        if (me) danCine(eng, eng.renderPos.x, eng.renderPos.z, '#8a78c8');
-        // Quầng nhận diện bản sao tối màu của Tâm Ma Ảnh (theo dõi quái `mon_tam_ma` đang sống trong tầm nhìn).
-        v.tamMaAura(
-          (out) => {
-            let found = false;
-            eng.view.monsters.forEach((mm) => {
-              if (!found && mm.t === 'mon_tam_ma' && mm.hp > 0) {
-                out.set(mm.x, groundAt(mm.x, mm.z), mm.z);
-                found = true;
-              }
-            });
-            return found;
-          },
-          () => get().tamCanh >= 0,
-        );
-      }
-      break;
-    }
-    case 'xuatkhieu': {
-      // Nguyên anh rời thân: bóng xanh nhạt lơ lửng trên thân trong `d` giây.
-      eng.soulVfx.get(src)?.stop();
-      const until = Date.now() + (m.d ?? 6) * 1000;
-      eng.soulVfx.set(
-        src,
-        v.soulOut(posSrc, m.d ?? 6, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_TRIBULATION) !== 0),
-      );
-      if (src === eng.sid) set({ soulUntil: until });
-      break;
-    }
-    case 'xuatkhieu_end':
-      eng.soulVfx.get(src)?.stop();
-      eng.soulVfx.delete(src);
-      if (src === eng.sid) set({ soulUntil: 0 });
-      break;
-    case 'clone_out': {
-      // Phân thân thần niệm (E4-K): bản sao của chủ ở (x, z), bước theo `clone_mv`, vung tay theo `clone_act`.
-      ensureCloneVis(eng).spawn(src, m.x ?? 0, m.z ?? 0, m.d ?? 20, m.s ?? 'dps', pSrc?.yaw ?? 0);
-      break;
-    }
-    case 'clone_mv':
-      eng.cloneVis?.move(src, m.x ?? 0, m.z ?? 0);
-      break;
-    case 'clone_act': {
-      const tm = dst ? eng.ents?.monsters.get(dst) : undefined;
-      eng.cloneVis?.act(src, tm ? tm.x : null, tm ? tm.z : null, m.r ?? 0);
-      break;
-    }
-    case 'clone_hit':
-      eng.cloneVis?.hit(src);
-      break;
-    case 'clone_end':
-      eng.cloneVis?.end(src, m.pg === 1);
-      break;
-    case 'steles': {
-      // Năm Trấn Giới Bia của Nhật Thực Kiếp: mỗi tin mang mặt nạ bia sáng; HUD đếm, hình do vfx.steleRing.
-      if (src !== eng.sid) break;
-      if (!eng.stelesVfx)
-        eng.stelesVfx = v.steleRing(m.x ?? 0, m.z ?? 0, m.r ?? 16, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_TRIBULATION) !== 0);
-      eng.stelesVfx.set(m.n ?? 0);
-      // Bia vừa sáng: sét trắng vàng đánh xuống bia, một chớp nở ra (đúng vị trí ngũ giác của server).
-      for (let i = 0; i < 5; i++) {
-        if ((m.n ?? 0) & (1 << i) && !(eng.stelesMask & (1 << i))) {
-          const a = (i * Math.PI * 2) / 5;
-          const bx = (m.x ?? 0) + Math.sin(a) * (m.r ?? 16);
-          const bz = (m.z ?? 0) + Math.cos(a) * (m.r ?? 16);
-          const by = groundAt(bx, bz);
-          v.lightning(bx, by, bz, 0xfff0b0, 1.6, (i + 1) * 7919);
-          _v.set(bx, by + 2, bz);
-          v.burst(_v, 0xffd27a, 3, 0.5);
-          eng.shake.kick(0.4);
-        }
-      }
-      eng.stelesMask = m.n ?? 0;
-      set({ steles: m.n ?? 0 });
-      break;
-    }
-    case 'nt_stun': {
-      // Thiên lôi đánh trúng Nhật Thực Dực Chủ (hắn mất thế): sét to trắng vàng giáng đúng chỗ hắn đứng, chớp nở và rung nhẹ.
-      const bx = m.x ?? 0;
-      const bz = m.z ?? 0;
-      const by = groundAt(bx, bz);
-      v.lightning(bx, by, bz, 0xfff0b0, 2.2, m.sd);
-      _v.set(bx, by + 2.2, bz);
-      v.burst(_v, 0xffe3a8, 4.5, 0.55);
-      eng.post?.flash(0.3);
-      eng.shake.kick(0.5);
-      break;
-    }
-    case 'rift':
-      // Tia cuối của Nhật Thực Kiếp đánh vào khe Giới Khích (đủ bia): khe khép lại.
-      v.riftVein(m.x ?? 0, m.z ?? 0, m.r ?? 11, m.d ?? 4, m.pg === 1);
-      if (src === eng.sid) eng.shake.kick(0.5);
-      break;
-    case 'nguhanh': {
-      // Tia kiếp ngũ hành (E4-D): HUD hiện hành đang giáng và trận môn cần đứng; vạch báo do vùng nguy hiểm vẽ.
-      if (src === eng.sid) set({ nguHanh: { e: m.n ?? 0, at: Date.now() + (m.d ?? 2) * 1000 } });
-      break;
-    }
-    case 'phanthan': {
-      // Thế thân thần niệm: bóng vàng sao nhạt đứng yên ở chỗ đã tách ra.
-      eng.cloneVfx.get(src)?.stop();
-      const cx = m.x ?? 0;
-      const cz = m.z ?? 0;
-      eng.cloneVfx.set(
-        src,
-        v.thanNiem(cx, cz, groundAt(cx, cz), m.d ?? 20, () => ((eng.view.players.get(src)?.fl ?? 0) & PF_TRIBULATION) !== 0),
-      );
-      if (src === eng.sid) set({ cloneUntil: Date.now() + (m.d ?? 20) * 1000 });
-      break;
-    }
-    case 'phanthan_end':
-      // `pg` = 1: thế thân gánh đòn rồi tan (nổ một chớp); ngược lại hết giờ thì mờ dần.
-      eng.cloneVfx.get(src)?.stop(m.pg === 1);
-      eng.cloneVfx.delete(src);
-      if (src === eng.sid) set({ cloneUntil: 0 });
-      break;
-    case 'thienphat':
-      // Mạch nối thiên phạt đánh trúng thân chính (không ai đứng trận môn thứ hai).
-      _v.set(m.x ?? 0, groundAt(m.x ?? 0, m.z ?? 0) + 1, m.z ?? 0);
-      v.burst(_v, 0xfff0b8, 3, 0.4);
-      if (src === eng.sid) eng.shake.kick(0.6);
-      break;
-    case 'mirror_disc': {
-      // Đĩa gương (E3-M): tia xoay theo đúng công thức server (góc đầu = sd/1000, báo pg/100 giây); d = 0 là tắt.
-      const ver = ++eng.mirrorDiscVer;
-      if ((m.d ?? 0) <= 0) break;
-      v.mirrorDisc(
-        m.x ?? 0,
-        m.z ?? 0,
-        m.r ?? 24,
-        3,
-        m.n ?? 3,
-        (m.sd ?? 0) / 1000,
-        25,
-        (m.pg ?? 150) / 100,
-        m.d ?? 8,
-        () => eng.mirrorDiscVer === ver,
-      );
-      break;
-    }
-    case 'mirror_pillar': {
-      // Cột gương của đợt đố: màu theo thứ tự cột (lam, đỏ, vàng); d = 0 tắt; pg = 1 là cột đã chạm đúng.
-      const n = m.n ?? 0;
-      const ver = (eng.mirrorPillarVer[n] = (eng.mirrorPillarVer[n] ?? 0) + 1);
-      if ((m.d ?? 0) <= 0) break;
-      v.mirrorPillar(
-        m.x ?? 0,
-        m.z ?? 0,
-        [0x5aa8ff, 0xe0584a, 0xe8c15a, 0xb078e8][n] ?? 0xffffff,
-        m.d ?? 20,
-        m.pg === 1,
-        () => eng.mirrorPillarVer[n] === ver,
-      );
-      break;
-    }
-    case 'kd_stele': {
-      // Bia của pha Kim dạ (DV-3E): cột sáng + vòng quanh bia; pg 1 sáng (kim dát), 0 tắt (tím thẫm); d = 0 gỡ. Mỗi lần nhận tin thay hình cũ.
-      const n = m.n ?? 0;
-      const ver = (eng.kdSteleVer[n] = (eng.kdSteleVer[n] ?? 0) + 1);
-      if ((m.d ?? 0) <= 0) break;
-      v.kdStele(m.x ?? 0, m.z ?? 0, m.r ?? 8, m.d ?? 3, m.pg === 1, () => eng.kdSteleVer[n] === ver);
-      break;
-    }
-    case 'mirror_veil': {
-      // Nguyệt phản: vòng gương bạc phủ vùng r quanh boss suốt d giây; d = 0 là tắt.
-      const ver = ++eng.mirrorVeilVer;
-      if ((m.d ?? 0) <= 0) break;
-      const cx = m.x ?? 0;
-      const cz = m.z ?? 0;
-      v.castSigil(
-        (out) => (out.set(cx, groundAt(cx, cz), cz), true),
-        m.d ?? 18,
-        0xc8d8ff,
-        m.r ?? 14,
-        () => eng.mirrorVeilVer === ver,
-      );
-      _v.set(cx, groundAt(cx, cz) + 1.5, cz);
-      v.burst(_v, 0xdde8ff, 4, 0.6);
-      if (eng.sid && src) eng.shake.kick(0.35);
-      break;
-    }
-    case 'mirror_echo': {
-      // Lặp lại: bóng thật phản đúng chiêu; một chớp bạc ở chỗ người bị phản (vạch báo do vùng nguy hiểm vẽ).
-      _v.set(m.x ?? 0, groundAt(m.x ?? 0, m.z ?? 0) + 1, m.z ?? 0);
-      v.burst(_v, 0xbfd8ff, 1.6, 0.35);
-      break;
-    }
-    case 'mirror_shatter': {
-      // Bóng giả vỡ: mảnh gương bạc bắn ra, vòng nổ báo trước do vùng nguy hiểm vẽ.
-      _v.set(m.x ?? 0, (m.y ?? 0) + 1.4, m.z ?? 0);
-      v.burst(_v, 0xe6f2ff, 3.4, 0.5);
-      break;
-    }
-    case 'mirror_split': {
-      // Bốn thân hiện ra: chớp bạc lớn tại boss.
-      _v.set(m.x ?? 0, groundAt(m.x ?? 0, m.z ?? 0) + 1.6, m.z ?? 0);
-      v.burst(_v, 0xdde8ff, 5, 0.7);
-      break;
-    }
-    case 'tamma_cast': {
-      // Tâm Ma Ảnh tụ lực dùng chiêu của người độ kiếp: một nhịp tụ khí tím sẫm ở bóng (vạch báo do vùng nguy hiểm vẽ).
-      const sm = eng.view.monsters.get(src);
-      if (sm) {
-        _v.set(sm.x, groundAt(sm.x, sm.z) + 1.2, sm.z);
-        v.burst(_v, 0x8a6fd0, 2.2, 0.4);
-      }
-      break;
-    }
-    case 'dantran_ok': {
-      // Đan thành: một cột đan hỏa lam ngả vàng bốc lên từ giữa vòng, mảnh và trầm (không che nhân vật).
-      _v.set(m.x ?? 0, groundAt(m.x ?? 0, m.z ?? 0) + 0.6, m.z ?? 0);
-      v.burst(_v, 0xffcf8a, 3.2, 0.5);
-      v.pillar(posSrc, 0xffd79a, 1.4, 0.9, 10, 0.1);
-      if (src === eng.sid) eng.shake.kick(0.5);
-      break;
-    }
   }
 }
 

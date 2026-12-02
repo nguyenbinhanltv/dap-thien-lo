@@ -27,7 +27,6 @@ import { Butterflies } from './world/butterflies';
 import { Breakables } from './world/breakables';
 import { type GrassLayer, GRASS_PUSH_SLOTS, type Pusher } from './world/grass';
 import { setHeightFog } from '../render/atmosphere';
-import { type EclipseSun } from '../render/eclipse';
 import { Beacons } from '../render/beacons';
 import type { GodRays } from '../render/godRays';
 import { PostPipeline, postParams } from '../render/post';
@@ -383,25 +382,6 @@ export class Game {
   cine = new Cutscene();
   /** Loại cảnh đang chạy (xem CineState.kind) và cờ rung lần hai của cảnh chuyển pha. */
   cineKind: 'sect' | 'boss' | 'phase' | 'dan' = 'sect';
-  /** Đan Trận đang hiện (E2-D): theo sid chủ kiếp. */
-  danVfx = new Map<string, { set(pg: number): void; stop(): void }>();
-  /** Hiệu ứng năm ải Thiên Nhân Ngũ Suy (TN-4) theo timeline `suy_*.json`. */
-  /** Dấu tạm trên sân của Huyền Kiếp (TN-6, cột sáng), khóa `<sid>:<loại>:<ô>`; VFX riêng làm ở PR sau. */
-  /** Năm Trấn Giới Bia của Nhật Thực Kiếp (của mình). */
-  stelesVfx: { set(mask: number): void; stop(): void } | null = null;
-  stelesMask = 0;
-  /** Nhật thực của Nhật Thực Kiếp (xem `updateEclipse`). */
-  eclipse = 0;
-  eclipseSun: EclipseSun | null = null;
-  /** Phiên bản hiệu ứng cung gương (E3-M): tin mới/tin tắt tăng số, hiệu ứng cũ thấy số lệch thì tự tắt. */
-  mirrorDiscVer = 0;
-  mirrorVeilVer = 0;
-  mirrorPillarVer: number[] = [];
-  kdSteleVer: number[] = [];
-  /** Nguyên anh xuất khiếu đang hiện (E3-L): theo sid chủ kiếp. */
-  soulVfx = new Map<string, { stop(): void }>();
-  /** Thế thân thần niệm của Thiên Nhân Kiếp (E4-D), theo sid chủ kiếp. */
-  cloneVfx = new Map<string, { stop(boom?: boolean): void }>();
   cineShakeAt = 0;
   /** Cảnh độ kiếp của mình (P2-B4): 0..1 độ đậm của màu tối/tím toàn cảnh, và cờ đang trong cảnh (ẩn nhãn 3D). */
   tribMix = 0;
@@ -1185,9 +1165,6 @@ export class Game {
   flushing = false;
   /** Nhật ký hit → âm (chỉ bản dev, `__sound.hits()`). */
   hitSoundLog: HitSoundLog[] = [];
-
-  /** Nhật ký FX nguyên anh/thuấn di nhận được (dev, để ảnh chụp/kiểm tay). */
-  soulLog: { t: string; src: string; x?: number; z?: number; d?: number }[] = [];
 
   soulBodyYaw = 0;
   soulBody = false;
