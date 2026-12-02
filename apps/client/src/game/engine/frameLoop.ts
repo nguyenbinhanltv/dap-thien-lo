@@ -479,9 +479,8 @@ function updateCamera(eng: Game, dt: number): void {
   const dfx = eng.deathFx.update(dt, ((eng.me()?.fl ?? 0) & PF_DEAD) !== 0);
   deathVisual(eng, dfx, tx, ty, tz);
   if (eng.cine.active) runCine(eng, dt);
-  tribFx(eng, dt);
   // Thẻ chương đang hiện cũng ẩn bảng tên (tiêu đề không đè lên tên nhân vật).
-  eng.ents.tagsHidden = eng.cine.active || eng.tribScene || (get().chapter?.until ?? 0) > Date.now();
+  eng.ents.tagsHidden = eng.cine.active || (get().chapter?.until ?? 0) > Date.now();
   // Camera chéo: mục tiêu đang khóa (quái còn sống) cũng được giữ không bị vật che.
   const hasTgt = !!iso && !!eng.targetId && eng.targetKind === 'mon' && eng.ents.chestOf(eng.targetId, _v2);
   updateOcclusion(dt, eng.camera.position, _camFocus.set(rp.x, rp.y + 1.2, rp.z), rp.y, iso ? (flying ? 2 : 1) : 0, hasTgt ? _v2 : null);
@@ -569,24 +568,6 @@ function deathVisual(eng: Game, d: { ink: number; desat: number; drift: number }
     eng.camera.position.y += 1.6 * k;
     eng.camera.lookAt(tx, ty - 0.6 * k, tz);
   }
-}
-
-/**
- * Cảnh độ kiếp (P2-B4): trong lúc cờ PF_TRIBULATION của mình bật, màu toàn cảnh chìm dần sang tối/tím (qua `pulse` của
- * hậu kỳ) rồi trả về khi hết kiếp. Chỉ là lớp hình theo cờ server; cảnh boss đang chiếu thì nhường `pulse` cho cảnh đó.
- */
-function tribFx(eng: Game, dt: number): void {
-  const on = ((eng.me()?.fl ?? 0) & PF_TRIBULATION) !== 0;
-  eng.tribScene = on;
-  const was = eng.tribMix;
-  eng.tribMix = on ? Math.min(1, was + dt / 2.5) : Math.max(0, was - dt / 1.6);
-  if (eng.tribMix === 0 && was === 0) return;
-  if (eng.cine.active && eng.cineKind !== 'sect') return;
-  const k = eng.tribMix * eng.tribMix * (3 - 2 * eng.tribMix);
-  // Trời kiếp: lam đêm ngả chàm, không nhuộm tím cả khung (art bible mục 1: tím dưới 5% khung hình, chỉ là điểm nhấn).
-  // Sắc tím để dành cho tia sét và vùng báo trước.
-  postParams.pulseColor.value.setRGB(0.2, 0.25, 0.4);
-  postParams.pulse.value = 0.62 * k;
 }
 
 function reconcile(eng: Game, me: PState): void {

@@ -49,7 +49,6 @@ import {
 } from './vfxParts/common';
 import { hazard, trailPool, venomPool } from './vfxParts/hazard';
 import { goldDrop, lootDrop } from './vfxParts/loot';
-import { ascendGlow, danTran, kdStele, mirrorDisc, mirrorPillar, soulOut, tamMaAura, thanNiem, tribulationCloud } from './vfxParts/scenes';
 import { logger } from '../../base/log';
 import { PROC_KINDS } from '../../render/vfx/procSprites';
 
@@ -821,13 +820,6 @@ export class Vfx {
     );
   }
 
-  /**
-   * Đột phá thành công (P2-B4): quầng vàng ấm tỏa từ người, một ống sáng mảnh và chùm tia nắng xòe lên như mây kiếp
-   * vừa tách. Mảnh và cộng sáng để giữ màu cảnh (khác `pillar` bọc kín trước camera). 1 + 1 + 5 lưới trong ~2,6 giây.
-   */
-  ascendGlow(pos: PosFn, dur = 2.6, danQuang = false, nguyenAnh = false, hoaThan = false): void {
-    return ascendGlow(this, pos, dur, danQuang, nguyenAnh, hoaThan);
-  }
 
   /**
    * Hồi sinh (P2-B5): linh quang xanh ngọc nhạt dâng quanh người: ống sáng mảnh, hai vành sóng nối nhau và một vòng
@@ -940,76 +932,7 @@ export class Vfx {
     );
   }
 
-  /**
-   * Đan Trận (E2-D, Đan Hỏa Kiếp): vòng pháp trận lam đậm nằm dưới chân người độ kiếp, vành tiến độ chạy theo thanh ngưng đan,
-   * một viên đan nhỏ lơ lửng giữa vòng lớn dần và ngả sang vàng ấm khi đầy. Tông trầm, mảnh, cộng sáng thấp để không che người.
-   * Trả tay cầm: `set(pg)` cập nhật tiến độ 0..100, `stop()` khép vòng. Tự khép khi `stillOn()` sai (hết kiếp, chết).
-   */
-  danTran(x: number, z: number, r: number, dur: number, stillOn: () => boolean): { set(pg: number): void; stop(): void } {
-    return danTran(this, x, z, r, dur, stillOn);
-  }
 
-  /**
-   * Năm Trấn Giới Bia của Nhật Thực Kiếp (Anh Biến): cột sáng mảnh ở ngũ giác bán kính `ring` quanh (cx, cz), cùng thứ tự `tribSealPos` ở server.
-   * Bia chưa sáng là cột tím sẫm mờ; bia sáng ngả vàng nhật thực, cao hơn, có vành dưới chân. Tông trầm, cộng sáng thấp (đỉnh dưới `FX_MAX_HDR`).
-   * `set(mask)` cập nhật bia sáng (bit i = bia i); `stop()` hoặc `stillOn()` sai thì tắt dần.
-   */
-  steleRing(cx: number, cz: number, ring: number, stillOn: () => boolean): { set(mask: number): void; stop(): void } {
-    const cols: FxMesh[] = [];
-    const rings: FxMesh[] = [];
-    const pos: { x: number; z: number; y: number }[] = [];
-    for (let i = 0; i < 5; i++) {
-      const a = (i * Math.PI * 2) / 5;
-      const x = cx + Math.sin(a) * ring;
-      const z = cz + Math.cos(a) * ring;
-      pos.push({ x, z, y: groundAt(x, z) });
-      cols.push(this.fx(G.ico1, 0x6a4a9a, 0.3));
-      const r = this.fx(RING_GEO, 0xffd27a, 0.3);
-      r.rotation.x = -Math.PI / 2;
-      rings.push(r);
-    }
-    let mask = 0;
-    let t = 0;
-    let fade = 0;
-    let stopping = false;
-    const lit = [0, 0, 0, 0, 0];
-    const it = {
-      t: 0,
-      dur: 400,
-      update: (_k: number, dt: number) => {
-        t += dt;
-        const on = !stopping && stillOn();
-        fade = on ? Math.min(1, fade + dt * 2) : Math.max(0, fade - dt * 2);
-        if (!on && fade <= 0) it.t = it.dur;
-        for (let i = 0; i < 5; i++) {
-          const target = mask & (1 << i) ? 1 : 0;
-          lit[i]! += (target - lit[i]!) * Math.min(1, dt * 5);
-          const k = lit[i]!;
-          const h = 3.5 + 7 * k;
-          const pulse = 1 + Math.sin(t * 2.2 + i) * 0.05 * k;
-          cols[i]!.position.set(pos[i]!.x, pos[i]!.y + h * 0.5, pos[i]!.z);
-          cols[i]!.scale.set(0.3 + 0.4 * k, h * pulse, 0.3 + 0.4 * k);
-          cols[i]!.fxColor.setHex(k > 0.5 ? 0xffd27a : 0x6a4a9a);
-          cols[i]!.fxOpacity = (0.18 + 0.55 * k) * fade;
-          rings[i]!.position.set(pos[i]!.x, pos[i]!.y + 0.12, pos[i]!.z);
-          rings[i]!.scale.setScalar(1.6 + 0.4 * Math.sin(t * 2 + i));
-          rings[i]!.fxOpacity = 0.55 * k * fade;
-        }
-      },
-      end: () => {
-        for (const m of [...cols, ...rings]) this.drop(m);
-      },
-    };
-    this.items.push(it);
-    return {
-      set: (m) => {
-        mask = m;
-      },
-      stop: () => {
-        stopping = true;
-      },
-    };
-  }
 
   /**
    * Cột linh quang của Thiên Nhân Ngũ Suy (TN-4): cột sáng mảnh cộng sáng (có bloom) + vành dưới chân tại `pos()` (bám theo nếu `pos` đổi),
@@ -1204,66 +1127,11 @@ export class Vfx {
     this.items.push(it);
   }
 
-  /**
-   * Đĩa gương (E3-M, Kính Nguyệt Chân Quân): `n` tia dài `len` rộng `w` xoay quanh (x, z) từ góc `theta0` (rad) với tốc độ `spin`
-   * độ/giây, theo CÙNG công thức server (`discAngle`: góc 0 hướng +z). `warn` giây đầu tia mờ và chưa gây sát thương (vạch tụ dần), sau
-   * đó sáng lên; một vành đĩa mờ nằm dưới chân. Cộng sáng thấp, sắc lam bạc để không che nhân vật. Tự tắt khi hết giờ hoặc `stillOn()` sai.
-   */
-  mirrorDisc(
-    x: number,
-    z: number,
-    len: number,
-    w: number,
-    n: number,
-    theta0: number,
-    spin: number,
-    warn: number,
-    dur: number,
-    stillOn: () => boolean,
-  ): void {
-    return mirrorDisc(this, x, z, len, w, n, theta0, spin, warn, dur, stillOn);
-  }
 
-  /**
-   * Cột gương của đợt đố (E3-M): ống sáng mảnh ở (x, z) tới khi hết `dur` giây hoặc `stillOn()` sai; `lit` thì sáng hơn
-   * (đã chạm đúng). Màu theo thứ tự cột (lam, đỏ, vàng).
-   */
-  mirrorPillar(x: number, z: number, color: number, dur: number, lit: boolean, stillOn: () => boolean): void {
-    return mirrorPillar(this, x, z, color, dur, lit, stillOn);
-  }
 
-  /**
-   * Bia Kim dạ (DV-3E): vòng kim dát quanh bia (bán kính `r` = ranh vòng sáng trên server) và cột sáng mảnh; `lit` thì vàng sáng, tắt thì tím thẫm
-   * mờ. Tự khép khi hết `dur` giây hoặc `stillOn()` sai (server gửi lại mỗi 2 s nên đổi sáng/tắt thay hình ngay). Cường độ thấp để không che người.
-   */
-  kdStele(x: number, z: number, r: number, dur: number, lit: boolean, stillOn: () => boolean): void {
-    return kdStele(this, x, z, r, dur, lit, stillOn);
-  }
 
-  /**
-   * Nguyên anh xuất khiếu (E3-L): một bóng người nhỏ xanh nhạt trong suốt lơ lửng phía trên thân, nối với thân bằng một sợi sáng mảnh.
-   * Tông trầm, mờ, cộng sáng thấp để không che nhân vật. Tự khép khi `on()` sai hoặc hết `dur`; `stop()` khép sớm.
-   */
-  soulOut(pos: PosFn, dur: number, on: () => boolean): { stop(): void } {
-    return soulOut(this, pos, dur, on);
-  }
 
-  /**
-   * Thế thân thần niệm (E4-D): bóng người vàng sao nhạt trong suốt đứng yên ở (x, z) trong `dur` giây, vòng sao nhạt dưới chân, vài hạt sao bay lên.
-   * `end(boom)` thu lại (boom = nổ ra một chớp khi gánh đòn). Cộng sáng, mờ, dưới trần HDR.
-   */
-  thanNiem(x: number, z: number, groundY: number, dur: number, on: () => boolean): { stop(boom?: boolean): void } {
-    return thanNiem(this, x, z, groundY, dur, on);
-  }
 
-  /**
-   * Quầng nhận diện Tâm Ma Ảnh (E3-L): vành tím dưới chân bóng + vành đỏ sẫm nở nhịp + một sợi khói tím mảnh bốc lên theo dáng bóng,
-   * để thấy rõ bản sao tối màu của người chơi ngay cả khi nhìn từ xa/trên cao. Tông trầm, mảnh, mờ dần ở mép; không lóa.
-   * `at(out)` trả vị trí chân bóng (false = chưa có); tự khép khi `on()` sai.
-   */
-  tamMaAura(at: (out: THREE.Vector3) => boolean, on: () => boolean): void {
-    return tamMaAura(this, at, on);
-  }
 
   /**
    * Vũng độc khi quái chết (E3-G): vạch báo tròn `delay` giây (như vùng nguy hiểm), rồi vũng ngọc lục nhấp nháy `dur` giây.
@@ -1299,13 +1167,6 @@ export class Vfx {
     return hazard(this, x, z, r, delay, kind, seed, flash, boss, hot, quiet, danger, noRing);
   }
 
-  /**
-   * Mây kiếp xoáy (M4-4) trên đầu người độ kiếp: một đĩa xoắn ốc vẽ trong fragment, mắt bão tím ở
-   * giữa, bừng sáng trong mây khi có tia sét đánh gần. `seed` (từ server) cho cùng vân mây.
-   */
-  tribulationCloud(pos: PosFn, dur: number, stillOn: () => boolean, seed?: number): void {
-    return tribulationCloud(this, pos, dur, stillOn, seed);
-  }
 
   dispose(): void {
     // end() có thể đẻ hiệu ứng nối tiếp (phi kiếm → nổ); rút tới khi rỗng để mọi lưới về pool.
