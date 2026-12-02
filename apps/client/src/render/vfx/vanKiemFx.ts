@@ -174,25 +174,39 @@ export function vanKiemSwordGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Vật liệu kiếm mực (shader "Ngũ Sắc Chi Mặc" của demo): lưỡi sống mực đậm → viền xám → nét giấy theo fresnel, chữ chạy dọc sống; ấn/tua kim tuyến. */
-function inkSwordMaterial(opacity: N): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide });
+/**
+ * Thanh cổ kiếm của Vạn Kiếm DÙNG CHUNG cho mọi phi kiếm/cự kiếm của bộ Kiếm tu (`kiemFx.ts`), đặt theo hệ của `jian.ts`: mũi +Z (z = `JIAN.tipZ` 1,42),
+ * đốc ở -0,82 (`JIAN.pommelZ`), tua lụa thõng tới ~-1,16. Co đều `VK_JIAN_K` (dài đốc→mũi 4,10 → 2,24) nên kịch bản cũ giữ nguyên cỡ/ngưỡng materialize.
+ */
+export const VK_JIAN_K = 2.24 / 4.1;
+const VK_JIAN_DZ = -0.82 + 0.92 * VK_JIAN_K;
+export function vanKiemJianGeometry(): THREE.BufferGeometry {
+  const g = vanKiemSwordGeometry();
+  g.scale(VK_JIAN_K, VK_JIAN_K, VK_JIAN_K);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, VK_JIAN_DZ);
+  g.computeBoundingSphere();
+  return g;
+}
+/** Tọa độ dọc/ngang thân theo đơn vị demo (+Y) từ hình hệ +Z của `vanKiemJianGeometry`. */
+export const vkJianAxes = (lp: N): { along: N; across: N } => ({ along: lp.z.sub(VK_JIAN_DZ).div(VK_JIAN_K), across: lp.x.div(VK_JIAN_K) });
+
+/**
+ * Màu kiếm mực (shader "Ngũ Sắc Chi Mặc" của demo): lưỡi sống mực đậm → viền xám → nét giấy theo fresnel, chữ chạy dọc sống; ấn/tua kim tuyến.
+ * `along`/`across`: tọa độ dọc/ngang thân theo đơn vị demo (mũi ở along 3,18).
+ */
+export function inkSwordColor(along: N, across: N): N {
   const part = attribute('aPart', 'float') as N;
-  const lp = positionGeometry as N;
   const u = uv() as N;
-  // tua lụa lắc (aPart = 4)
-  const sway = smoothstep(0, 1, u.y).mul(step(3.5, part));
-  const ph = time.mul(7.5).add(lp.y.mul(4));
-  m.positionNode = lp.add(vec3(sin(ph).mul(0.095), 0, cos(ph.mul(0.85)).mul(0.075)).mul(sway));
   const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection))), 2.2) as N;
   const ridge = float(1).sub(smoothstep(0, 0.45, abs(u.x.sub(0.5)).mul(2)));
-  const flow = vnoise(vec2(lp.y.mul(2.4).sub(time.mul(0.95)), lp.x.mul(10))) as N;
-  const runes = smoothstep(0.66, 0.82, sin(lp.y.mul(18).sub(time.mul(2.2))).mul(flow)).mul(ridge);
+  const flow = vnoise(vec2(along.mul(2.4).sub(time.mul(0.95)), across.mul(10))) as N;
+  const runes = smoothstep(0.66, 0.82, sin(along.mul(18).sub(time.mul(2.2))).mul(flow)).mul(ridge);
   let blade = mix(SMOKY, DEEP, ridge.mul(0.85).add(0.15)) as N;
   blade = mix(blade, MIST, smoothstep(0.35, 0.85, flow).mul(float(1).sub(ridge)).mul(0.72));
   blade = mix(blade, PAPER, fres.mul(0.78)).add(vec3(0.82, 0.8, 0.74).mul(runes).mul(0.35));
   const guard = mix(mix(DEEP, SMOKY, fres.mul(0.6)), PAPER, pow(fres, 1.8).mul(0.55));
-  const bands = sin(lp.y.mul(42)).mul(0.5).add(0.5);
+  const bands = sin(along.mul(42)).mul(0.5).add(0.5);
   const hilt = mix(DEEP, SMOKY, bands.mul(0.4).add(fres.mul(0.45)));
   const seal = GOLD.mul(fres.mul(0.35).add(1));
   const tassel = mix(HEAVY, GOLD, smoothstep(0.25, 0.95, u.y));
@@ -201,7 +215,27 @@ function inkSwordMaterial(opacity: N): THREE.MeshBasicNodeMaterial {
   col = mix(col, hilt, step(1.5, part));
   col = mix(col, seal, step(2.5, part));
   col = mix(col, tassel, step(3.5, part));
-  m.colorNode = col;
+  return col;
+}
+
+/** Lắc tua lụa (aPart = 4) quanh vị trí gốc `lp`; `along` theo đơn vị demo, `k` cỡ hình so với demo; `zUp` = hình hệ +Z (lắc theo x, y) thay vì hệ +Y (x, z). */
+export function tasselSway(lp: N, along: N, k: number, zUp: boolean): N {
+  const part = attribute('aPart', 'float') as N;
+  const sway = smoothstep(0, 1, (uv() as N).y).mul(step(3.5, part));
+  const ph = time.mul(7.5).add(along.mul(4));
+  const a = sin(ph).mul(0.095 * k);
+  const b = cos(ph.mul(0.85)).mul(0.075 * k);
+  return lp.add((zUp ? vec3(a, b, 0) : vec3(a, 0, b)).mul(sway));
+}
+
+/** Vật liệu kiếm mực của đàn kiếm Vạn Kiếm (hệ +Y của demo). */
+function inkSwordMaterial(opacity: N): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide });
+  const part = attribute('aPart', 'float') as N;
+  const lp = positionGeometry as N;
+  const u = uv() as N;
+  m.positionNode = tasselSway(lp, lp.y, 1, false);
+  m.colorNode = inkSwordColor(lp.y, lp.x);
   m.opacityNode = (opacity as N).mul(float(1).sub(smoothstep(0.7, 1, u.y).mul(0.65).mul(step(3.5, part))));
   return m;
 }

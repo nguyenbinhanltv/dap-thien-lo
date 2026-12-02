@@ -28,8 +28,7 @@ import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { vnoise, type N } from './common';
-import { jianGeometry } from './jian';
-import { VanKiemFx } from './vanKiemFx';
+import { VanKiemFx, VK_JIAN_K, inkSwordColor, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 
 /**
  * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
@@ -120,8 +119,11 @@ const GI_A = instAttr(KF.giants); // x = độ trong, y = màu phụ
 const DK_A = instAttr(KF.dark); // x = độ đậm
 
 // ---------- hình học ----------
-/** Phi kiếm 3D dùng chung với kiếm cầm tay: xem `jian.ts` (port `createJianGeometry` của demo). */
-export const kiemJianGeometry = jianGeometry;
+/**
+ * Phi kiếm/cự kiếm 3D: thanh cổ kiếm của Vạn Kiếm Quy Tông (`vanKiemJianGeometry`, hộ thủ cánh phượng, chuôi đốt, tua lụa) đặt theo hệ +Z của `jian.ts`
+ * (mũi z 1,42, đốc -0,82) nên cỡ/ngưỡng materialize của mọi kịch bản giữ nguyên. `jian.ts` vẫn là kiếm cầm tay.
+ */
+export const kiemJianGeometry = vanKiemJianGeometry;
 
 function instGeo(src: THREE.BufferGeometry): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry();
@@ -179,13 +181,20 @@ function basic(blend: THREE.Blending = vfxBlend(), side: THREE.Side = THREE.Doub
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 
 function swordMaterial(): THREE.MeshStandardNodeMaterial {
-  // port nguyên `swordShaderMat` của v4: ink → base = mix(primary, secondary, Fresnel), mép lõi ×1,15; sáng → mix(màu instance, lõi, Fresnel×0,65), mép ×2,1; cắt `vZ > vMat`
+  // Thủy Mặc: màu kiếm mực của Vạn Kiếm (`inkSwordColor`), mép materialize ánh kim tuyến; theme cộng sáng giữ nhánh `swordShaderMat` của v4
+  // (mix(màu instance, lõi, Fresnel×0,65), mép ×2,1). Cắt `vZ > vMat`.
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
   m.lights = false;
   const f = instancedBufferAttribute(SW_A) as N; // x màu phụ, w ngưỡng materialize
-  const vz = positionGeometry.z.add(0.85).div(2.3);
+  const lp = positionGeometry as N;
+  const ax = vkJianAxes(lp);
+  m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
+  // tua lụa thõng dưới đốc (z < -0,82): coi như đốc để không hiện trước lưỡi
+  const vz = max(lp.z.add(0.85).div(2.3), 0.013);
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
-  const base = mix(mix(flagCol(f.x), vec3(uCore), fres.mul(0.65)), mix(vec3(uP), vec3(uS), fres), uInk);
+  const bright = mix(flagCol(f.x), vec3(uCore), fres.mul(0.65));
+  const ink = mix(inkSwordColor(ax.along, ax.across), vec3(0.553, 0.58, 0.6), f.x.mul(0.18));
+  const base = mix(bright, ink, uInk);
   const edge = smoothstep(0.14, 0, f.w.sub(vz));
   m.colorNode = min(mix(base, vec3(uCore).mul(mix(float(2.1), float(1.15), uInk)), edge), HDR);
   m.opacityNode = step(vz, f.w);
@@ -360,9 +369,14 @@ function darkMaterial(): THREE.MeshStandardNodeMaterial {
 function giantMaterial(): THREE.MeshStandardNodeMaterial {
   const m = basic();
   const f = instancedBufferAttribute(GI_A) as N;
+  const lp = positionGeometry as N;
+  const ax = vkJianAxes(lp);
+  m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
   const rim = pow(float(1).sub(abs(normalView.z)), 2);
-  const c = mix(flagCol(f.y).mul(B(1.1)), vec3(uCore), rim.mul(0.5));
-  m.colorNode = min(c, HDR);
+  const bright = mix(flagCol(f.y).mul(B(1.1)), vec3(uCore), rim.mul(0.5));
+  // Thủy Mặc: cự kiếm cùng hình/màu với phi kiếm Vạn Kiếm, viền ánh kim tuyến nhẹ
+  const ink = mix(inkSwordColor(ax.along, ax.across), vec3(uCore), rim.mul(0.25));
+  m.colorNode = min(mix(bright, ink, uInk), HDR);
   m.opacityNode = f.x;
   m.name = 'fx-kiem-giant';
   markBloom(m, 0.4 * VFX_BLOOM_K);

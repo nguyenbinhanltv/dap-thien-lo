@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { castKiem } from '../../game/fx/kiemSkills';
 import { KiemFx } from './kiemFx';
-import { VanKiemFx, VK_SWORDS, VK_T, vanKiemSwordGeometry } from './vanKiemFx';
+import { JIAN } from './jian';
+import { VanKiemFx, VK_SWORDS, VK_T, vanKiemJianGeometry, vanKiemSwordGeometry } from './vanKiemFx';
 
 describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
   it('cổ kiếm: đủ 5 phần, mũi +Y', () => {
@@ -10,6 +11,16 @@ describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
     expect(new Set(Array.from(part.array as Float32Array))).toEqual(new Set([0, 1, 2, 3, 4]));
     g.computeBoundingBox();
     expect(g.boundingBox!.max.y).toBeCloseTo(3.18, 2);
+  });
+
+  it('phi kiếm dùng chung: cùng hình, đặt theo hệ +Z của jian (mũi 1,42; tua lụa dưới đốc)', () => {
+    const g = vanKiemJianGeometry();
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    expect(b.max.z).toBeCloseTo(JIAN.tipZ, 3);
+    expect(b.min.z).toBeLessThan(JIAN.pommelZ);
+    expect(Math.abs(b.max.y)).toBeLessThan(0.3);
+    expect(g.getAttribute('aPart').count).toBe(vanKiemSwordGeometry().getAttribute('aPart').count);
   });
 
   it('cự kiếm chạm đúng VK_T.impact (khớp mốc impact của timeline), hết lượt thì ẩn, 0 draw', () => {
