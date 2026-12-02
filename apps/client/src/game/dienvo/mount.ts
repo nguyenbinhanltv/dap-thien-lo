@@ -15,6 +15,7 @@ import { DvTabs } from './tabs';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
 import { DvAction } from './action';
+import { installErrLog } from './errlog';
 import type { DvLive } from './status';
 import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
 
@@ -43,6 +44,8 @@ let root: Root | null = null;
 /** Khung chung: host DOM, đo fps, bảng React, `__dienvo`, dọn khi engine đóng. */
 function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispose(): void }): void {
   if (host) return;
+  // lỗi console/trang cho "Kiểm toàn bộ" (Đ4)
+  const dropErrLog = installErrLog();
   host = document.createElement('div');
   host.dataset.testid = 'dienvo-host';
   document.body.appendChild(host);
@@ -70,6 +73,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.dispose();
+    dropErrLog();
     root?.unmount();
     host?.remove();
     host = null;

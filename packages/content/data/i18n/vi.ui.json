@@ -1434,5 +1434,15 @@
   "dienvo.ui.arena": "Thiên Thử / Luận Đạo",
   "dienvo.ui.battle": "HUD trận Ải Chủ",
   "dienvo.ui.quest_hint": "bấm Nhiệm vụ ở màn chính",
-  "dienvo.ui.comp_hint": "mở mục Linh Bạn ở Tu Luyện"
+  "dienvo.ui.comp_hint": "mở mục Linh Bạn ở Tu Luyện",
+  "dienvo.check.btn": "Kiểm toàn bộ",
+  "dienvo.check.busy": "Đang kiểm {n}/{total}…",
+  "dienvo.check.sum": "Kiểm toàn bộ: {passed}/{total} bước qua · {errors} lỗi console",
+  "dienvo.check.step_arena": "Đấu trường {name}",
+  "dienvo.check.step_tab": "Thẻ {name}",
+  "dienvo.check.why_errors": "có lỗi console",
+  "dienvo.check.why_blank": "khung không vẽ gì",
+  "dienvo.check.why_scene": "lỗi dựng trận",
+  "dienvo.check.why_arena": "sai đấu trường",
+  "dienvo.check.why_panel": "thẻ không hiện"
 }

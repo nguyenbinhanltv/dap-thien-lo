@@ -241,9 +241,24 @@ export interface ViewerDebug {
   controls: { target: Vec3; autoRotate: boolean; update(): void };
 }
 
+/** `window.__dienvo`: phòng tập Diễn Võ Trường (`?dienvo=1`, apps/client/src/game/dienvo/mount.ts). */
+export interface DienVoDebug {
+  scene: { running: { arena: string }; error: string; actionMode: boolean };
+  act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
+  meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+}
+
+/** `window.__dienvoCheck`: kết quả nút "Kiểm toàn bộ" của phòng tập (game/dienvo/check.ts). */
+export interface DienVoCheckDebug {
+  results: { step: string; ok: boolean; why: string[]; sample: { errors: string[]; drawCalls: number; triangles: number } }[];
+  summary: { total: number; passed: number; errors: number; failed: { step: string; why: string[] }[] };
+}
+
 declare global {
   interface Window {
     __game?: GameDebug;
+    __dienvo?: DienVoDebug;
+    __dienvoCheck?: DienVoCheckDebug;
     /** Phòng thử VFX (`?vfxlab=1`, apps/client/src/game/debug/vfxLab.ts). */
     __vfxlab?: VfxLabDebug;
     __animlab?: AnimLabDebug;
