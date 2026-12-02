@@ -80,6 +80,8 @@ export interface ActionStore {
   stick(): ScreenIntent | null;
   /** Bấm ô chiêu (0..3 Pháp Lệnh, 4 tuyệt chiêu): giữ tới bước mô phỏng kế tiếp. */
   pressSlot(slot: number): void;
+  /** Nghe mỗi lần bấm ô hợp lệ (chuột, chạm, phím 1–5): chỉ để UI phản hồi hình (ô lún, mực bắn), không ảnh hưởng mô phỏng. */
+  onPress(fn: (slot: number) => void): () => void;
   /** Lấy và xóa ô chiêu đang chờ (−1 = không có). */
   takeCast(): number;
   setAuto(on: boolean): void;
@@ -107,12 +109,19 @@ export function createActionStore(): ActionStore {
   let note: ActionNote = EMPTY_NOTE;
   const subs = new Set<() => void>();
   const frames = new Set<(c: readonly ActionCooldown[]) => void>();
+  const presses = new Set<(slot: number) => void>();
   const notify = (): void => subs.forEach((f) => f());
   return {
     setStick: (i) => (stick = i),
     stick: () => stick,
     pressSlot(slot) {
-      if (Number.isInteger(slot) && slot >= 0 && slot <= 4) cast = slot;
+      if (!(Number.isInteger(slot) && slot >= 0 && slot <= 4)) return;
+      cast = slot;
+      presses.forEach((f) => f(slot));
+    },
+    onPress(fn) {
+      presses.add(fn);
+      return () => presses.delete(fn);
     },
     takeCast() {
       const c = cast;
