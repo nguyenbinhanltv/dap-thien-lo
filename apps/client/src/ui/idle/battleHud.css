@@ -114,5 +114,96 @@
   /* nút chữ của kit rộng tối thiểu 72 px: 5 nút = 370 px, tràn mép phải ở 360/390 px ("Bỏ qua" bị cắt). Ở hàng này chỉ cần vùng chạm 44 px. */
   .hh-ctl .tm-brush { min-width: 44px; padding-inline: 10px; }
   /* hàng nút cột phải phải xuống dòng: 5 nút rộng ~500 px tràn khỏi mép trái 390 px (nút Nhật Khóa nằm ngoài màn, QA V1) */
-  .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; max-width: calc(100vw - 24px); flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; align-items: center; }
+  /*
+   * Vòng #C8: cụm nút trang chủ thành KHỐI ẤN 2 × 2 (trước là một hàng nút cọ rộng cả màn, chen giữa hàng chiêu và toast dock). Mỗi nút là một
+   * con ấn mực tròn 44 px + nhãn nhỏ bên dưới (Chọn Ải giữ biểu tượng, Tự Đẩy Tầng vẽ hai vạch đẩy lên, bật = ấn kim); vùng bấm gồm cả nhãn.
+   * Chỗ đứng: phát lại = sát trên dock, góc phải; chơi tay = trên hàng chiêu, góc phải; chơi tay màn chạm = bên trái, trên cần ảo.
+   */
+  .hh-side {
+    top: auto;
+    bottom: calc(var(--idle-dock-h) + 4px);
+    right: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, 60px);
+    gap: 4px 2px;
+    justify-items: center;
+    align-items: start;
+  }
+  .idle-app:has(.act-hud[data-touch='0']) .hh-side { bottom: calc(var(--idle-dock-h) + 74px); }
+  .idle-app:has(.act-hud[data-touch='1']) .hh-side { left: 10px; right: auto; bottom: calc(var(--idle-dock-h) + 196px); }
+  /* lớp lặp `.tm-brush` ×5: thắng mọi trạng thái nút cọ của kit (rê/nhấn/chọn ở `tm.img.css` tới 0,7,0) mà không cần `!important` */
+  .idle-app .hh-side > .tm-bw > .tm-brush.tm-brush.tm-brush.tm-brush.tm-brush {
+    width: 60px;
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding: 0;
+    flex-direction: column;
+    gap: 2px;
+    background: none;
+    clip-path: none;
+    color: var(--u-tm-ink);
+    filter: none;
+    transform: none;
+  }
+  .hh-side > .tm-bw > .tm-brush .tm-brush-t,
+  .hh-ms small {
+    max-width: 60px;
+    font: 700 10px/1.15 var(--u-font-body);
+    letter-spacing: -0.1px;
+    color: var(--u-tm-ink);
+    white-space: nowrap;
+    text-shadow: 0 0 3px var(--u-tm-paper), 0 0 4px var(--u-tm-paper), 0 0 2px var(--u-tm-paper);
+  }
+  .hh-ms { gap: 2px; }
+  /* đĩa ấn: Chọn Ải dùng đĩa biểu tượng sẵn có, phóng lên 44 px */
+  .hh-side > .tm-bw > .tm-brush .tm-brush-ico,
+  .tm-kit .hh-side > .tm-bw > .tm-brush .tm-brush-ico {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    transition: transform var(--u-dur-fast) var(--u-ease), box-shadow var(--u-dur) var(--u-ease);
+  }
+  .hh-side > .tm-bw > .tm-brush .tm-brush-ico .tm-ico { width: 22px; height: 22px; }
+  /* Tự Đẩy Tầng: nút cọ không biểu tượng → đĩa mực vẽ hai vạch đẩy lên (lớp `::before`), bật = đĩa kim vạch mực + quầng kim */
+  .hh-side > .tm-tog > .tm-brush::before {
+    content: '';
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    background:
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 13px 21px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 22px 21px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 13px 14px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 22px 14px / 9px 9px no-repeat,
+      radial-gradient(circle at 35% 30%, var(--u-tm-ink-dim), var(--u-tm-ink) 70%);
+    box-shadow: 0 0 0 2px var(--u-tm-paper), 0 0 0 3px var(--u-tm-ink);
+    transition: transform var(--u-dur-fast) var(--u-ease), box-shadow var(--u-dur) var(--u-ease);
+  }
+  .hh-side > .tm-tog > .tm-brush.is-sel::before {
+    background:
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 13px 21px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 22px 21px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 13px 14px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 22px 14px / 9px 9px no-repeat,
+      radial-gradient(circle at 35% 30%, var(--u-tm-paper), var(--u-tm-gold) 62%, var(--u-tm-gold-deep));
+    box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 10px 2px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
+  }
+  .hh-side > .tm-tog .tm-tog-wash,
+  .hh-side > .tm-tog .tm-ore-bloom { display: none; }
+  .hh-side > .tm-tog > .tm-brush.is-sel .tm-brush-t { color: var(--u-tm-ink); }
+  /* nhấn: đĩa ấn lún; rê chuột: vành kim (chỉ thiết bị có chuột) */
+  .hh-side > .tm-bw > .tm-brush:active:not(:disabled) .tm-brush-ico,
+  .hh-side > .tm-tog > .tm-brush:active::before { transform: translateY(1px) scale(0.94); }
+}
+@media (max-width: 700px) and (hover: hover) {
+  .hh-side > .tm-bw > .tm-brush:hover:not(:disabled) .tm-brush-ico,
+  .hh-side > .tm-tog > .tm-brush:hover::before { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent); }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+  .hh-side > .tm-bw > .tm-brush .tm-brush-ico,
+  .hh-side > .tm-tog > .tm-brush::before { transition: none; }
+  .hh-side > .tm-bw > .tm-brush:active:not(:disabled) .tm-brush-ico,
+  .hh-side > .tm-tog > .tm-brush:active::before { transform: none; }
 }
