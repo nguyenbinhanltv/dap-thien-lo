@@ -198,3 +198,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`, `longUyen.test.ts`, `longUyenFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_thien_kiem_vu` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp thêm shader `slashMaterial` (vết chém xói mòn của các chiêu Kiếm tu) và `beamMaterial` (cột kiếm khí) trong `kiemFx.ts` với lớp bóng mực nền ở 3 phong cách cộng sáng để nét chém và cột kiếm khí đọc rõ nét hơn nữa trên nền giấy ban ngày.
+
+## [Vòng #26] - [VFX] - Hiệu ứng 2 lớp nhân alpha sẵn cho vết chém, vòng xung kích, cột kiếm khí & vệt phi kiếm (`kiemFx.ts`) trên đủ 4 phong cách
+**Đã làm:**
+- Thêm bộ vật liệu `premul()` (`CustomBlending` `One / OneMinusSrcAlpha`, `MeshStandardNodeMaterial` tắt đèn, 0 draw call thêm) trong `apps/client/src/render/vfx/kiemFx.ts` cho 4 lớp VFX chính: `slashMaterial`, `ringMaterial`, `beamMaterial` và `trailMaterial`. Đổi phong cách không cần đổi chế độ blending hay biên dịch lại pipeline.
+- Nâng độ sâu đa lớp cho từng hiệu ứng trên cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`): vết chém `slashMaterial` dùng nhiễu `domain-warped` cọ khô + sợi lõi kim tuyến cộng sáng trên Thủy Mặc và lớp bóng mực nền dưới lõi năng lượng HDR ở 3 phong cách tối; vòng xung kích `ringMaterial` tách 2 tầng (vành chính + vệt gợn bên trong) và tan bằng xói mòn nhiễu; cột kiếm khí `beamMaterial` thêm xoáy 2 tầng + lõi cột phát sáng; vệt phi kiếm `trailMaterial` thêm viền nền mực + lõi đầu sáng để đọc sắc nét trên sân giấy ban ngày.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_kiem_vu_tam_diep` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp hiệu ứng va chạm đòn đánh (`game/fx/hitFx.ts`) và hạt bung lúc trúng chiêu của Kiếm tu để đồng bộ bảng màu theo 4 phong cách Long Uyên (`Thủy Mặc` mực + kim tuyến, `Ngân Long` lam băng, `Khắc Kim` vàng-chu sa, `U Minh` huyết sát) với cảm giác đánh trúng sắc nét hơn.
