@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
-import { DV_DENSITY, type DvAction } from '../../game/dienvo/action';
+import { DV_DENSITY, DV_HORDE_PRESETS, type DvAction } from '../../game/dienvo/action';
 import type { Scene } from '../../game/dienvo/scene';
 
 /**
@@ -20,18 +20,23 @@ export function ActionGroup({ act, scene }: { act: DvAction | null; scene: Scene
       </section>
     );
   }
-  return <ActionKnobs act={act} />;
+  return <ActionKnobs act={act} scene={scene} />;
 }
 
-function ActionKnobs({ act }: { act: DvAction }) {
+function ActionKnobs({ act, scene }: { act: DvAction; scene: Scene }) {
   const [, bump] = useState(0);
   useEffect(() => act.onChange(() => bump((n) => n + 1)), [act]);
   // dòng đợt/quái/giết đổi liên tục
   const [info, setInfo] = useState(() => act.info());
+  const [sea, setSea] = useState(() => act.hordeInfo());
   useEffect(() => {
-    const id = window.setInterval(() => setInfo(act.info()), 300);
+    const id = window.setInterval(() => {
+      setInfo(act.info());
+      setSea(act.hordeInfo());
+    }, 300);
     return () => window.clearInterval(id);
   }, [act]);
+  const cur = scene.s;
   const k = act.knobs;
   return (
     <section className="dv-group" data-testid="dienvo-act">
@@ -39,6 +44,11 @@ function ActionKnobs({ act }: { act: DvAction }) {
       <p className="dv-run" data-testid="dienvo-act-info">
         {t('dienvo.act.info', { wave: info.wave, waves: info.waves, alive: info.alive, kills: info.kills, total: info.total })}
       </p>
+      {sea && (
+        <p className="dv-run" data-testid="dienvo-act-horde-info">
+          {t('dienvo.act.horde_info', { sec: sea.sec, minions: sea.minions, peak: sea.peak, hp: sea.hp })}
+        </p>
+      )}
       <div className="dv-row">
         <BrushButton size="s" variant="ink" selected={k.immortal} onClick={() => act.set({ immortal: !k.immortal })} data-testid="dienvo-act-immortal">
           {t('dienvo.act.immortal')}
@@ -71,6 +81,25 @@ function ActionKnobs({ act }: { act: DvAction }) {
           {t('dienvo.act.horde')}
         </BrushButton>
       </div>
+      {k.horde && (
+        <label className="dv-field">
+          <span>{t('dienvo.act.horde_preset')}</span>
+          <span className="dv-row">
+            {DV_HORDE_PRESETS.map((p) => (
+              <BrushButton
+                key={p.id}
+                size="s"
+                variant="ink"
+                selected={cur.stage === p.stage && cur.tier === p.tier && cur.level === p.level}
+                onClick={() => void scene.set({ stage: p.stage, tier: p.tier, level: p.level, actBoss: false })}
+                data-testid={`dienvo-act-horde-${p.id}`}
+              >
+                {t(`dienvo.act.horde_preset.${p.id}`)}
+              </BrushButton>
+            ))}
+          </span>
+        </label>
+      )}
       <label className="dv-field">
         <span>{t('dienvo.act.density')}</span>
         <span className="dv-row">

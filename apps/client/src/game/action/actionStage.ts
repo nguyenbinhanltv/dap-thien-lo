@@ -24,6 +24,7 @@ import type { HordeLayer } from './hordeLayer';
 import type { HordeFeelFx } from './hordeFeelFx';
 import type { HordeView } from './hordeView';
 import { fillHorde, LiveSource, type TeleCue } from './liveSource';
+import { runReport, RunTrack, type RunReport } from './runReport';
 
 /** Level của sân khấu (nền + collider). */
 export const ACTION_LEVEL = 'dien_vo_v2';
@@ -105,6 +106,8 @@ export class ActionStage implements StageDriver {
   private aborted = false;
   /** Mốc `performance.now()` lúc bắt đầu trận hiện tại (vòng server tính thời lượng thật). */
   startedAt = performance.now();
+  /** Đỉnh quái lính + máu thấp nhất của trận hiện tại (Biển Quái; `__action.report()`). */
+  private track = new RunTrack();
   private readonly collide = (p: { x: number; z: number }, r: number): void => {
     slideOut(collisionOf(ACTION_LEVEL), p, groundAt(p.x, p.z), r);
   };
@@ -140,11 +143,18 @@ export class ActionStage implements StageDriver {
         horde: () => this.horde?.stats() ?? null,
         hordeLayer: () => this.hordeLayer?.stats() ?? null,
         feel: () => this.feel?.stats() ?? null,
+        // tóm tắt trận cho người thử / công cụ đo (G2): có token server không, giây, hạ/tổng, đỉnh quái lính, máu thấp nhất, thưởng
+        report: () => this.report(),
         state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), minions: this.src.horde?.minions() ?? 0, steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
         cast: (slot: number) => actionStore.pressSlot(slot),
         setAuto: (on: boolean) => actionStore.setAuto(on),
       };
     }
+  }
+
+  /** Tóm tắt trận hiện tại (chỉ đọc): `__action.report()`, dòng phụ Biển Quái của Diễn Võ, `pnpm shots idlestage --server 1`. */
+  report(): RunReport {
+    return runReport(this.src.plan, this.src.sim.summary, this.src.horde?.minions() ?? 0, this.track, actionStore.note());
   }
 
   get view(): WorldView {
@@ -160,10 +170,13 @@ export class ActionStage implements StageDriver {
   private makeSource(plan: ActionPlan): LiveSource {
     // Biển Quái đánh trên bãi trống (`HordeArena` ẩn bục/vật cảnh của sân khấu thường): không dùng vật cản của level, chỉ kẹp trong `arena`
     const src = new LiveSource(plan, () => this.input(), isHordePlan(plan) ? {} : { collide: this.collide });
+    this.track = new RunTrack();
     if (src.horde)
       src.onHordeStep = (sim) => {
         this.horde?.onStep(sim);
         this.feel?.onStep(sim);
+        const me = src.ent(0);
+        if (me) this.track.note(sim.minions(), me.hp, me.mhp);
       };
     return src;
   }

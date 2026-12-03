@@ -2,6 +2,8 @@
 //   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
 //   Chế độ chơi tay (mặc định của game): --mode action [--boss 1] [--query touch=1] [--every 4] (tự lái `__action.autopilot`, ảnh định kỳ + perf-action.json;
 //   trận thử cục bộ Kiếm tu cấp 8 Ải 1 Tầng 1, Ải Chủ: cấp 12 Tầng 10). Mặc định --mode replay = phát lại (`play=idle`).
+//   --server 1 (cùng --mode action hoặc --query play=horde): trận THẬT qua server dev (DB tạm, nhân vật mới cấp 1, `idle.action.start/finish`), ghi
+//   `__action.report()` mỗi mốc (có token không, dòng "Chơi thử" còn hiện không, thưởng) vào perf-action.json `reports` (H7: kiểm HUD tắt "Chơi thử").
 //   Cổng hiệu năng (Q4): --perf 1 [--baseline tools/perf/baselines/idle/stage-webgpu-720p.json] [--make-baseline <file> --note "main <sha>"]
 // Chụp theo mốc: đầu mỗi đợt, khi camera cận cảnh (Ải Chủ/chiêu cuối), và định kỳ. Luôn tắt tiếng. Số ms đo bằng `roomperf` (cần perf.lock).
 import { env, opt, num } from '../lib/env';
@@ -21,7 +23,7 @@ interface IdleDbg {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--mode replay|action] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
+  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
@@ -34,7 +36,10 @@ export default {
     // `--query play=horde`: Biển Quái trong vỏ game thật (HUD H6), cùng đường tự lái của chế độ chơi tay
     const hordeMode = /(?:^|&)play=horde(?:&|$)/.test(userQ);
     const actionMode = hordeMode || opt('--mode', 'replay') === 'action' || /(?:^|&)play=action(?:&|$)/.test(userQ);
-    if (actionMode) {
+    // `--server 1`: trận thật qua server dev (token, thưởng); không thì trận thử cục bộ
+    const serverRun = actionMode && opt('--server', '0') === '1';
+    if (serverRun) q.play = hordeMode ? 'horde' : 'action';
+    else if (actionMode) {
       // trận thử cục bộ xác định (`?idle=mock` + tham số thử: không cần server, không thưởng)
       Object.assign(q, { idle: 'mock', play: hordeMode ? 'horde' : 'action' });
       for (const [k, v] of Object.entries({ path: 'kiem_tu', level: boss ? 12 : 8, stage: 'ai_nk_1', tier: boss ? 10 : 1, seed: 1 })) if (!new RegExp(`(?:^|&)${k}=`).test(userQ)) q[k] = v;
@@ -76,12 +81,39 @@ export default {
         const s = (window as unknown as { __action: { state(): Record<string, unknown> } }).__action.state();
         return { wave: s.wave, kills: s.kills, total: s.total, alive: s.alive, ended: s.ended, winner: s.winner, hp: Math.round((s.me as { hp: number }).hp) };
       });
+      // tóm tắt trận (`__action.report()`) + dòng "Chơi thử, chưa nhận thưởng" còn trên HUD không
+      const rep = () =>
+        pg.evaluate(() => {
+          const a = (window as unknown as { __action: { report?(): Record<string, unknown> } }).__action;
+          return { ...(a.report?.() ?? {}), previewLabel: !!document.querySelector('.act-preview') };
+        });
+      const reports: Record<string, unknown>[] = [];
+      if (serverRun)
+        // bắt mọi trận vừa xong (mỗi 250 ms): kết quả + thưởng server + nhãn "Chơi thử" lúc đó (vòng server mở trận kế ngay sau thưởng)
+        await pg.evaluate(() => {
+          const w = window as unknown as { __action: { report?(): Record<string, unknown> }; __runEnds: Record<string, unknown>[] };
+          w.__runEnds = [];
+          let last = '';
+          window.setInterval(() => {
+            const x = w.__action.report?.();
+            if (!x || !x.ended) return;
+            const key = `${String(x.sec)}|${x.reward === undefined ? '' : 'r'}|${String(x.settling)}`;
+            if (key === last) return;
+            last = key;
+            w.__runEnds.push({ ...x, previewLabel: !!document.querySelector('.act-preview') });
+          }, 250);
+        });
       let n = 0;
       const t0 = Date.now();
       while (Date.now() - t0 < secs * 1000) {
         await pg.waitForTimeout(num('--every', 4) * 1000);
         await snap(pg, r.out, `action-${String(++n).padStart(2, '0')}.png`);
         console.log('[action]', n, JSON.stringify(await ast()));
+        if (serverRun) {
+          const x = await rep();
+          reports.push({ t: Math.round((Date.now() - t0) / 1000), ...x });
+          console.log('[report]', JSON.stringify(x));
+        }
       }
       const f = await pg.evaluate(() => (window as unknown as { __ap: { f: number[][] } }).__ap.f);
       const cpu = f.map((x) => x[0]!).sort((a, b) => a - b);
@@ -98,6 +130,7 @@ export default {
         trisMax: Math.max(0, ...f.map((x) => x[2]!)),
         textures: i.textures,
         state: await ast(),
+        ...(serverRun ? { reports, runEnds: await pg.evaluate(() => (window as unknown as { __runEnds: unknown[] }).__runEnds) } : {}),
         // Biển Quái: số đo lớp nhịp (loạt, khựng, tiếng), lớp vẽ bầy và số lần HUD vẽ lại bằng React
         ...(hordeMode
           ? await pg.evaluate(() => {
