@@ -12,7 +12,9 @@ import { knockdownWanted } from '../character/hitDir';
 import { bodyClassOf, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
 import { type Body, solveSeparation } from './separation';
 import { hashName as hashStr } from '@dtl/shared';
-import { LABELS, type Label } from './labelBatch';
+import { labelLift, LABELS, type Label } from './labelBatch';
+import { TM_LABEL_BOX } from './labelInk';
+import { FLAGS } from '../../base/flags';
 import { buildNode } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
 import { MonsterSkins } from '../character/monsterSkins';
@@ -56,6 +58,7 @@ function angleLerp(a: number, b: number, k: number): number {
 type PickResult = { kind: 'mon' | 'node' | 'player'; id: string } | null;
 
 const _v = new THREE.Vector3();
+const _up = new THREE.Vector3();
 const _frustum = new THREE.Frustum();
 const _pv = new THREE.Matrix4();
 const _sphere = new THREE.Sphere();
@@ -701,17 +704,25 @@ export class EntityManager {
     const ui = uiScale();
     const f = fitFactor(ud.w0 * ps, dist, cam.fov, vh, LABEL_PX.min * ui, LABEL_PX.max * ui);
     sp.scale.set(ud.w0 * f, ud.h0! * f, 1);
-    const alpha = labelOpacity(dist, e.local || e.target);
+    // Nhãn boss/tinh anh luôn rõ (chúng luôn hiện tên): camera màn dọc đứng xa hơn 45 m làm tên Ải Chủ mờ còn ~40% trên giấy.
+    const mark = sp.spec.mark;
+    const alpha = labelOpacity(dist, e.local || e.target || mark === 'boss' || mark === 'elite');
     sp.material.opacity = alpha;
     if (alpha <= 0.02) {
       sp.visible = false;
       return;
     }
-    // Hộp chữ trên màn hình: chữ chiếm khoảng 62% bề rộng, 55% bề cao của tấm.
-    _v.set(p.x, p.y + ly, p.z).project(cam);
+    // Hộp chữ trên màn hình: chữ chiếm khoảng 62% bề rộng, 68% bề cao của tấm (dòng cấp + tên). Tính cả độ nâng top-down của lô nhãn
+    // (`labelLift`), không thì hộp nằm thấp hơn chữ thật và số sát thương vẫn đè lên tên.
+    _v.set(p.x, p.y + ly + labelLift(_up.setFromMatrixColumn(cam.matrixWorld, 1).y), p.z).project(cam);
     if (_v.z > 1) return;
     const wpx = screenWidthPx(ud.w0 * ps * f, dist, cam.fov, vh);
-    const box: Box = { x: (_v.x * 0.5 + 0.5) * vw, y: (-_v.y * 0.5 + 0.5) * vh, hw: wpx * 0.31, hh: (wpx / 4) * 0.28 };
+    const box: Box = { x: (_v.x * 0.5 + 0.5) * vw, y: (-_v.y * 0.5 + 0.5) * vh, hw: wpx * 0.31, hh: (wpx / 4) * 0.34 };
+    if (FLAGS.thuymac) {
+      // nhãn mực Thủy Mặc đặt chữ lệch lên nửa trên ô (`labelInk.ts`)
+      box.y -= (wpx / 4) * TM_LABEL_BOX.up;
+      box.hh = (wpx / 4) * TM_LABEL_BOX.half;
+    }
     if (!e.local && !e.target) {
       for (const b of boxes) {
         if (boxesOverlap(box, b, 2)) {

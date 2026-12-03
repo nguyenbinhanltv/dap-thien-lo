@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { DamageNumbers, DMG_LIFE, DMG_RISE, dmgHeight, MERGE_WINDOW, pickDmgSlot, sigilGroundY, STACK_AGE, STACK_PX } from './vfx';
+import { DamageNumbers, DMG_LANE_ROWS, DMG_LIFE, DMG_MIN_RISE, DMG_RISE, dmgAvoid, dmgHeight, MERGE_WINDOW, pickDmgSlot, sigilGroundY, STACK_AGE, STACK_PX } from './vfx';
 
 // Không có DOM trong test: giả đủ phần `DamageNumbers.spawn` dùng.
 (globalThis as { document?: unknown }).document = {
@@ -100,5 +100,38 @@ describe('sigilGroundY (pháp trận không chìm dưới nền dốc)', () => {
     const y = sigilGroundY(0, 0, 8, slope);
     expect(y).toBeCloseTo(10 + 8 * 0.05 + 0.12, 6);
     expect(y).toBeGreaterThan(slope(0) + 0.12);
+  });
+});
+
+describe('số sát thương né nhãn tên (vòng #10)', () => {
+  // nhãn tên: tâm (400, 200), nửa rộng 60, nửa cao 14 → chữ chiếm y 186..214
+  const box = { x: 400, y: 200, hw: 60, hh: 14 };
+  const half = dmgHeight('hit') / 2;
+  it('sinh ngay dưới nhãn (đỉnh đầu quái): nhấc lên trên nhãn, bay đủ quãng', () => {
+    const r = dmgAvoid(400, 230, half, [box]);
+    expect(230 - r.lift).toBeLessThanOrEqual(box.y - box.hh - half);
+    expect(r.rise).toBe(DMG_RISE);
+  });
+  it('sinh trong nhãn: vẫn nhấc lên trên như trước', () => {
+    const r = dmgAvoid(410, 205, half, [box]);
+    expect(205 - r.lift).toBeLessThanOrEqual(box.y - box.hh - half);
+  });
+  it('sinh xa dưới nhãn (thân boss lớn): ở lại trên thân, bay ngắn lại và dừng dưới nhãn kể cả hàng xếp cao nhất', () => {
+    const y0 = 330;
+    const r = dmgAvoid(400, y0, half, [box]);
+    expect(r.lift).toBe(0);
+    expect(r.rise).toBeGreaterThanOrEqual(DMG_MIN_RISE);
+    expect(r.rise).toBeLessThan(DMG_RISE);
+    const top = y0 - r.rise - (DMG_LANE_ROWS - 1) * STACK_PX - half;
+    expect(top).toBeGreaterThanOrEqual(box.y + box.hh);
+  });
+  it('quãng bay không chạm nhãn, hoặc lệch ngang khỏi nhãn: giữ nguyên', () => {
+    expect(dmgAvoid(400, 500, half, [box])).toEqual({ lift: 0, rise: DMG_RISE });
+    expect(dmgAvoid(400, 150, half, [box])).toEqual({ lift: 0, rise: DMG_RISE });
+    expect(dmgAvoid(560, 230, half, [box])).toEqual({ lift: 0, rise: DMG_RISE });
+    expect(dmgAvoid(400, 230, half, [])).toEqual({ lift: 0, rise: DMG_RISE });
+  });
+  it('số chí mạng (chữ to) được nhấc cao hơn số thường', () => {
+    expect(dmgAvoid(400, 230, dmgHeight('crit') / 2, [box]).lift).toBeGreaterThan(dmgAvoid(400, 230, half, [box]).lift);
   });
 });

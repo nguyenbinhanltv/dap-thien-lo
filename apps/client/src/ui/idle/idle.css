@@ -623,32 +623,96 @@
   pointer-events: none;
   overflow: hidden;
 }
+/* Thanh máu trên đầu = MỘT NÉT CỌ MỰC mảnh trên quầng giấy (vòng tinh chỉnh #10; trước là hộp chữ nhật viền mực, boss tô vàng đặc):
+   ::before quầng giấy mềm (đọc được trên thân quái tối lẫn sàn mực), ::after vệt mực loãng làm nền nét (đầu dày đuôi nhọn),
+   <b> vệt mực loang TRỄ (giữ ~0,3 s rồi rút chậm, mép phải nhòe dần), <i> nét mực đặc có một sợi chổi khô, mép máu cắt xiên.
+   Địch = mực, phe ta = xám lục; boss = nét dày hơn + sợi kim tuyến chạy dưới + đầu nét điểm kim. Không đỏ/cam (HPL2). */
 .idle-ov-bar {
   position: absolute;
   left: 0;
   top: 0;
   width: 54px;
-  height: 6px;
-  background: color-mix(in srgb, var(--u-tm-ink) 62%, transparent);
-  border: 1px solid color-mix(in srgb, var(--u-tm-ink) 85%, transparent);
-  border-radius: 1px;
+  height: 5px;
   will-change: transform;
 }
+.idle-ov-bar::before,
+.idle-ov-bar::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.idle-ov-bar::before {
+  inset: -4px -7px;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-paper) 88%, transparent) 50%, transparent 100%);
+}
+.idle-ov-bar::after {
+  inset: 0;
+  background: color-mix(in srgb, var(--u-tm-ink) 24%, transparent);
+  clip-path: polygon(0 42%, 3% 6%, 28% 0, 96% 14%, 100% 52%, 95% 94%, 42% 100%, 3% 88%);
+}
+.idle-ov-bar > b {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  z-index: 1;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--u-tm-ink) 46%, transparent) 0,
+    color-mix(in srgb, var(--u-tm-ink) 34%, transparent) calc(100% - 9px),
+    transparent 100%
+  );
+  transition: width 0.6s cubic-bezier(0.55, 0, 0.85, 0.45) 0.3s;
+}
 .idle-ov-bar > i {
-  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
   height: 100%;
-  background: var(--u-tm-jade);
+  /* thớ chổi khô: một sợi nhạt chạy dọc nét (không kẻ vạch đứng, kẻo đọc thành thanh chia ô) */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--u-tm-ink) 76%, var(--u-tm-paper)) 0,
+    var(--u-tm-ink) 30%,
+    color-mix(in srgb, var(--u-tm-ink) 84%, var(--u-tm-paper)) 30% 44%,
+    var(--u-tm-ink) 44%
+  );
+  clip-path: polygon(0 40%, 3px 0, 100% 0, calc(100% - 2px) 100%, 2px 100%, 0 82%);
   transition: width 0.15s linear;
 }
-.idle-ov-bar[data-side='B'] > i {
-  background: var(--u-tm-paper-line);
+.idle-ov-bar[data-side='A'] > i {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--u-tm-jade) 76%, var(--u-tm-paper)) 0,
+    var(--u-tm-jade) 30%,
+    color-mix(in srgb, var(--u-tm-jade) 84%, var(--u-tm-paper)) 30% 44%,
+    var(--u-tm-jade) 44%
+  );
 }
 .idle-ov-bar[data-boss='1'] {
-  width: 120px;
-  height: 9px;
+  width: 124px;
+  height: 7px;
+  /* sợi kim tuyến mảnh chạy dưới nét mực */
+  box-shadow: 0 3px 0 -2px var(--u-tm-gold);
 }
-.idle-ov-bar[data-boss='1'] > i {
+.idle-ov-bar[data-boss='1'] > i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
   background: var(--u-tm-gold);
+}
+.idle-ov-bar[data-boss='1'] > em {
+  top: calc(100% + 5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-ov-bar > b {
+    transition: none;
+  }
 }
 /* Kiếm Ý (mình, ô tròn) và Kiếm Ấn (trên địch, ô thoi): hàng ô nhỏ ngay dưới thanh máu; mô phỏng quyết định, client chỉ vẽ */
 .idle-ov-bar > em {

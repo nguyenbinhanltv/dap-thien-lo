@@ -165,9 +165,13 @@ export class StagePresenter {
     this.ov = new StageOverlay(eng.stage);
     // số sát thương to hơn trên sân khấu trận (CSS `.dmg-layer.idle` ở ui/idle/idle.css)
     eng.stage.querySelector('.dmg-layer')?.classList.add('idle');
+    // Sân khấu trận đã có thanh máu nét mực của lớp phủ (`StageOverlay.setBars`); thanh 3D của `EntityManager` vẽ thêm một thanh xám thứ hai
+    // ngay dưới mỗi khi quái mất máu (hai thanh chồng nhau trên đầu). Ẩn thanh 3D khi sân khấu đang trình bày (bớt 1 draw call).
+    if (eng.ents) eng.ents.bars.hidden = true;
   }
 
   dispose(): void {
+    if (this.eng.ents) this.eng.ents.bars.hidden = false;
     LEGACY_FX_SKIP.delete('skl_phi_kiem');
     this.ov.dispose();
     this.dropHeld();

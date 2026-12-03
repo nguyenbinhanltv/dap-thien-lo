@@ -30,6 +30,11 @@ export interface BarItem {
 
 const _v = new THREE.Vector3();
 
+/** Bề rộng CSS của nét máu theo tỉ lệ 0..1 (kẹp, 1 chữ số thập phân để ít đổi style). */
+export function barWidth(frac: number): string {
+  return `${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%`;
+}
+
 /** Chiếu điểm thế giới ra px của khung `w×h`; null nếu ở sau camera. */
 export function projectPx(p: THREE.Vector3, cam: THREE.Camera, w: number, h: number): { x: number; y: number } | null {
   _v.copy(p).project(cam);
@@ -128,18 +133,27 @@ export class StageOverlay {
     const seen = new Set<string>();
     for (const it of items) {
       seen.add(it.key);
+      const w = barWidth(it.frac);
       let el = this.bars.get(it.key);
       if (!el) {
         el = this.pool.pop() ?? document.createElement('div');
         el.className = 'idle-ov-bar';
-        el.innerHTML = '<i></i><em></em>';
+        // <i> nét mực (máu), <b> vệt mực loang trễ (rút chậm sau khi mất máu, CSS transition có delay), <em> hàng ô Kiếm Ý/Kiếm Ấn
+        el.innerHTML = '<i></i><b></b><em></em>';
+        // đặt sẵn bề rộng khi còn ngoài DOM: thanh mới (hoặc lấy lại từ pool của đơn vị khác) không chạy vệt trễ từ giá trị cũ
+        (el.children[0] as HTMLElement).style.width = w;
+        (el.children[1] as HTMLElement).style.width = w;
         this.root.appendChild(el);
         this.bars.set(it.key, el);
       }
       el.dataset.side = it.side;
       el.dataset.boss = it.boss ? '1' : '0';
       el.style.transform = `translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px) translate(-50%, -100%)`;
-      (el.firstElementChild as HTMLElement).style.width = `${(Math.max(0, Math.min(1, it.frac)) * 100).toFixed(1)}%`;
+      const fill = el.children[0] as HTMLElement;
+      if (fill.style.width !== w) {
+        fill.style.width = w;
+        (el.children[1] as HTMLElement).style.width = w;
+      }
       this.setPips(el.lastElementChild as HTMLElement, it.pips);
     }
     for (const [k, el] of this.bars) {
