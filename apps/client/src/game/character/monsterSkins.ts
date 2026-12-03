@@ -772,6 +772,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: { slam: { clip: 'Zombie_Scratch', impact: 0.47 }, sweep: { clip: 'Sword_Regular_A', impact: 0.2 } },
     mannequin: true,
   },
+  // Kiều Thủ (Ải Chủ Anh Biến): tượng đá giữ cầu vác hai đoạn lan can trên vai, Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Lan can cứng theo spine_03, chuôi kiếm gãy theo hand_r; giữ thế một tay như concept (quyết định 2). Hông 0,98 m: refSpeed theo tỉ lệ hông.
+  boss_kieu_thu: {
+    asset: 'boss_kieu_thu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.6,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Hư Ảnh Chủ (boss Hóa Thần): hồn áo choàng nón lơ lửng (`hover` trong data), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
   // Áo nón dưới eo cứng theo pelvis nên không có bước chân; tay buông vẫn nằm ngoài áo (nón hẹp ở vai) nên dùng MQ_CLIPS thường, đòn
   // phản đòn (reflect) phát clip cast. refSpeed theo tỉ lệ hông 0,95 m của Sa Nô (chỉ định nhịp vung tay).
