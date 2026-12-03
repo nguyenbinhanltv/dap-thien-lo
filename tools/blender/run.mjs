@@ -427,6 +427,26 @@ const procedural = [
       'repo:tools/blender/skins/ve_kieu_bind.json',
     ],
   },
+  // Ải Chủ Lộ Linh (Anh Biến): người đá đường lộ đội phiến mặt + hai đèn đá, Tripo multiview → tripo_prep_mon.py (skins/lo_linh.json:
+  // xoay -90°) → Mannequin. Khối thân + phiến mặt + đèn cứng theo spine_02, chỉ tay chân có xương. Lớp boss_mq.
+  {
+    id: 'boss_lo_linh',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/boss/boss_lo_linh/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'boss_lo_linh',
+      '--height',
+      '1.8',
+      '--tris',
+      '30000',
+      '--landmarks',
+      'repo:tools/blender/skins/lo_linh_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/lo_linh_bind.json',
+    ],
+  },
   // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng bốn chân. Chân thẳng đứng dưới thân không hợp crawler_rig → xương thú bốn chân
   // tối giản + clip thủ tục nước kiệu (tools/blender/beast_rig.py, cấu hình skins/kim_van_thu_beast.json). Lớp monster_horde.
   {
