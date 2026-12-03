@@ -42,6 +42,26 @@ export function projectPx(p: THREE.Vector3, cam: THREE.Camera, w: number, h: num
   return { x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h };
 }
 
+/**
+ * Đặt hàng chấm mực Kiếm Ý/Kiếm Ấn vào `el` (vòng tinh chỉnh #11): giữ lại các `<span>` sẵn có, chỉ thêm/bớt cho đủ `max` và đổi lớp:
+ * `on` = giọt mực đặc, không `on` = vành mực loãng; chấm VỪA được điểm thêm lớp `pop` (giọt mực rơi xuống giấy, CSS, một lần). `data-full='1'` khi đủ chấm
+ * (CSS điểm kim cổ vào lòng giọt mực). `fresh` (hàng mới dựng / đổi loại / thanh lấy lại từ pool) thì không chạy `pop`.
+ */
+export function applyPips(el: HTMLElement, p: BarItem['pips'], fresh = false): void {
+  el.dataset.k = p?.kind ?? '';
+  el.dataset.full = p && p.max > 0 && p.n >= p.max ? '1' : '0';
+  const max = p?.max ?? 0;
+  while (el.children.length > max) el.lastElementChild!.remove();
+  while (el.children.length < max) el.appendChild(document.createElement('span'));
+  for (let i = 0; i < max; i++) {
+    const s = el.children[i] as HTMLElement;
+    const on = i < p!.n;
+    const was = s.classList.contains('on');
+    if (on === was && !s.classList.contains('pop')) continue;
+    s.className = on ? (was || fresh ? 'on' : 'on pop') : '';
+  }
+}
+
 export class StageOverlay {
   private readonly root: HTMLDivElement;
   private readonly banner: HTMLDivElement;
@@ -140,6 +160,7 @@ export class StageOverlay {
         el.className = 'idle-ov-bar';
         // <i> nét mực (máu), <b> vệt mực loang trễ (rút chậm sau khi mất máu, CSS transition có delay), <em> hàng ô Kiếm Ý/Kiếm Ấn
         el.innerHTML = '<i></i><b></b><em></em>';
+        // (innerHTML mới nên <em> chưa có chữ ký: hàng chấm của đơn vị mới hiện ngay, không chạy hoạt họa "vừa điểm")
         // đặt sẵn bề rộng khi còn ngoài DOM: thanh mới (hoặc lấy lại từ pool của đơn vị khác) không chạy vệt trễ từ giá trị cũ
         (el.children[0] as HTMLElement).style.width = w;
         (el.children[1] as HTMLElement).style.width = w;
@@ -164,19 +185,14 @@ export class StageOverlay {
     }
   }
 
-  /** Vẽ hàng ô Kiếm Ý/Kiếm Ấn; chỉ dựng lại khi số ô đổi (không tạo DOM mỗi khung). */
+  /** Vẽ hàng chấm Kiếm Ý/Kiếm Ấn; chỉ chạm DOM khi số chấm đổi (không tạo DOM mỗi khung). */
   private setPips(el: HTMLElement, p: BarItem['pips']): void {
     const sig = p ? `${p.kind}${p.max}:${p.n}` : '';
     if (el.dataset.sig === sig) return;
+    // hàng mới dựng (chưa có chữ ký) hoặc đổi loại chấm: hiện ngay; còn lại chấm vừa điểm mới chạy hoạt họa
+    const fresh = el.dataset.sig === undefined || (!!el.dataset.k && el.dataset.k !== (p?.kind ?? ''));
     el.dataset.sig = sig;
-    el.dataset.k = p?.kind ?? '';
-    el.innerHTML = '';
-    if (!p) return;
-    for (let i = 0; i < p.max; i++) {
-      const s = document.createElement('span');
-      if (i < p.n) s.className = 'on';
-      el.appendChild(s);
-    }
+    applyPips(el, p, fresh);
   }
 
   dispose(): void {

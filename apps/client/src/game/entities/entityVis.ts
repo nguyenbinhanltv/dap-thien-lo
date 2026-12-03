@@ -253,7 +253,8 @@ export class MonVis {
     const d = this.s.lv - myLevel;
     const color = def.boss ? '#ffb347' : def.elite ? '#7fd4ff' : d >= 3 ? '#ff6b5e' : d >= 1 ? '#ffd166' : d <= -5 ? '#9aa3ad' : '#f2f2f2';
     this.label = makeLabel(
-      def.elite ? `${monsterName(def.id)} · ${t('ui.monster.elite')}` : monsterName(def.id),
+      // Thủy Mặc: dấu ô thoi viền kim trước tên đã nói "tinh anh" nên không nối hậu tố "· Tinh anh" (nhãn ngắn lại, hai tinh anh đứng sát ít chờm nhau)
+      def.elite && !FLAGS.thuymac ? `${monsterName(def.id)} · ${t('ui.monster.elite')}` : monsterName(def.id),
       color,
       t('ui.level_short', { n: this.s.lv }),
       '#c9d4de',
@@ -264,7 +265,9 @@ export class MonVis {
     this.label.position.y = this.model.height / def.scale + (FLAGS.thuymac ? 1.2 : 0.95);
     this.label.scale.multiplyScalar(1 / def.scale);
     if (def.boss) this.label.scale.multiplyScalar(1.8);
-    else if (def.elite) this.label.scale.multiplyScalar(1.25);
+    // Thủy Mặc: tên tinh anh không còn hậu tố nên chữ không bị thu cho vừa ô nữa (nét to hơn ~1/3); tấm chỉ nhỉnh hơn quái thường một chút để chữ bằng cỡ cũ
+    // và nhãn hẹp lại, đỡ chờm nhãn con bên cạnh
+    else if (def.elite) this.label.scale.multiplyScalar(FLAGS.thuymac ? 1.05 : 1.25);
     this.model.root.add(this.label);
     this.lv = this.s.lv;
     this.refreshMarks();

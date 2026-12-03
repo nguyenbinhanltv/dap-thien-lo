@@ -28,3 +28,32 @@ export interface Box {
 export function boxesOverlap(a: Box, b: Box, pad = 0): boolean {
   return Math.abs(a.x - b.x) < a.hw + b.hw + pad && Math.abs(a.y - b.y) < a.hh + b.hh + pad;
 }
+
+/**
+ * Gỡ chồng theo chiều NGANG: lượng dịch (px, có dấu) để `box` hết đè lên các hộp đã đặt, trượt ra xa hộp bị đè đầu tiên.
+ * 0 nếu vốn không chồng; `NaN` nếu phải trượt quá `maxShift` hoặc trượt xong lại đè hộp khác (nơi gọi ẩn/mờ nhãn). Không cấp phát, không đổi `box`.
+ */
+export function slideClear(box: Box, placed: readonly Box[], maxShift: number, pad = 0): number {
+  let hit: Box | null = null;
+  for (const b of placed) {
+    if (boxesOverlap(box, b, pad)) {
+      hit = b;
+      break;
+    }
+  }
+  if (!hit) return 0;
+  const dir = box.x >= hit.x ? 1 : -1;
+  const need = box.hw + hit.hw + pad - Math.abs(box.x - hit.x) + 0.5;
+  if (!(need <= maxShift)) return NaN;
+  const x0 = box.x;
+  box.x = x0 + dir * need;
+  let clear = true;
+  for (const b of placed) {
+    if (boxesOverlap(box, b, pad)) {
+      clear = false;
+      break;
+    }
+  }
+  box.x = x0;
+  return clear ? dir * need : NaN;
+}

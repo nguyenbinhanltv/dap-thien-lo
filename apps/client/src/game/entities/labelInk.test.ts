@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawTmLabel, TM_LABEL, TM_LABEL_BOX, type LabelCtx, type LabelMark } from './labelInk';
+import { drawTmLabel, TM_LABEL, TM_LABEL_BOX, tmLabelFill, type LabelCtx, type LabelMark } from './labelInk';
 
 /** Canvas giả: ghi lại màu của mọi lần tô/viền và chữ đã vẽ; bề rộng chữ = 0,5 × cỡ font × số ký tự. */
 function fakeCtx() {
@@ -100,6 +100,14 @@ describe('nhãn tên mực Thủy Mặc', () => {
     const r = draw(long, 'elite');
     expect(r.w).toBeLessThanOrEqual(W - 56 + 0.5);
     expect(r.texts.find((x) => x.t === long)!.px).toBeLessThan(56);
+  });
+
+  it('bề rộng chiếm chỗ bám theo chữ thật: tên tinh anh bỏ hậu tố "· Tinh anh" hẹp hơn hẳn, luôn trong ô', () => {
+    const short = tmLabelFill(draw('Sa Nô', 'elite').w, W);
+    const long = tmLabelFill(draw('Sa Nô · Tinh anh', 'elite').w, W);
+    expect(short).toBeLessThan(long * 0.8);
+    expect(tmLabelFill(draw('Sói', '').w, W)).toBeGreaterThanOrEqual(0.2);
+    expect(long).toBeLessThanOrEqual(0.96);
   });
 
   it('dòng cấp nằm trên tên; cả hai nằm trong hộp né của số sát thương', () => {
