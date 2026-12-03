@@ -1,0 +1,9 @@
+{
+ "$comment": "Hư Ảnh Nhân (elite_hu_anh_nhan): chuẩn bị GLB Tripo (multiview 01a23d48-99f8-7414-ade8-e524725a3dd8) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) mặt nhìn -X nên xoay +90°: mũi giày, tai và khung gương (sau vai, y +0,17..0,22) xác định hướng; mặt nạ sứ có ở CẢ hai phía đầu (lỗi Janus) nên không dùng để định hướng. Vá: mặt nạ giả sau gáy (z 1,70–1,90, |x| ≤ 0,10 để chừa khung gương) làm mượt và tô màu tóc tối.",
+ "id": "elite_hu_anh_nhan",
+ "yaw": 90,
+ "height": 2.0,
+ "patches": [
+  { "note": "mặt nạ giả sau gáy (lỗi Janus multiview)", "zMin": 1.7, "zFull": 1.74, "zMax": 1.9, "yMin": 0.02, "yFull": 0.06, "xAbsMax": 0.1, "tone": "dark", "normal": true, "smooth": 25 }
+ ]
+}

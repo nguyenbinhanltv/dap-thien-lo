@@ -13,3 +13,27 @@
 ## Chương 7 (TN-7, Thiên Lộ Giới)
 
 Sáu quái thường (cấp 44–47): Lộ Thạch Vệ (nhảy đập), Mây Lang (lao + lộ sơ hở), Bia Linh (phản đòn tạm), Mây Hồ (lao + đường lửa), Lộ Xà (đường băng), Thiên Lộ Sứ (nhảy + đường tinh thần, chỉ ở Bậc Cuối); hai tinh anh Mây Lang Vương, Lộ Thạch Tướng; boss thế giới Kiều Thủ (ape cao 3,2; đường tinh thần, triệu Lộ Thạch Vệ, đập vùng ở 60% và quét hình quạt ở 30%). Dùng lại kiểu chiêu có sẵn, model tạm wolf/ape/fox/serpent (`assets/source/mon/<id>/meta.json` trạng thái `planned`). Rơi đồ ở `loot.json` dùng nguyên liệu Dương Thực sẵn có (`itm_dong_van_phien`, `itm_yeu_dan`, `itm_thiet_tinh`) và ngọc; chưa có nguyên liệu riêng chương 7. `xpMul` 2,4 là số khởi điểm chưa hiệu chỉnh: `sim:progress` mới kiểm đường cong tu vi thiết kế 44→47 (5,1 giờ cày), chưa mô phỏng quái `cuu_kieu`.
+
+## Gói R: biến thể đổi bảng màu (04/12)
+
+Tầng R của `ENEMY_PIPELINE_PLAN.md`: 11 loại trước vẽ bằng model khối (chơi tay) và sói xám (Biển Quái) nay mượn GLB sẵn có + `palette` ở `MONSTER_SKINS` (`apps/client/src/game/character/monsterSkins.ts`, mục "Gói R"). 0 credit, không asset mới, không đổi chỉ số; `monsters.json` chỉ đổi `color`/`accent` của chính các loại này (bỏ đỏ/cam và tím chói).
+
+| Loại | GLB mượn | Hình đọc |
+| --- | --- | --- |
+| `mon_anh_hac` | `mon_van_hac` | hạc mực, cổ/mép cánh giấy (dải đảo) |
+| `elite_anh_hac_vuong` | `elite_van_hac_vuong` | hạc chúa mực, cổ/mép cánh vàng cổ (dải đảo) |
+| `mon_hoa_dieu` | `mon_van_hac` | chim mực nâu ấm, mép cánh vàng cổ (hệ Hỏa không đỏ/cam) |
+| `mon_quy_ho` | `mon_hoa_van_ho` | cáo mực tím than |
+| `mon_may_ho` | `mon_hoa_van_ho` | cáo mây xám đá sáng, ánh vàng cổ |
+| `mon_may_lang` | `mon_soi_xam` | sói lông mây trắng ngà |
+| `elite_may_lang_vuong` | `elite_huyet_nha_lang` | sói chúa lông mây (bỏ hẳn đỏ máu của gốc) |
+| `mon_lo_thach_ve` | `mon_thach_tuong_vo_si` | võ sĩ đá ngọc mực (xanh ngọc xám), tách khỏi đá xám gốc |
+| `elite_lo_thach_tuong` | `elite_thach_tuong_dai_tuong` | như trên, ánh vàng cổ |
+| `mon_lo_anh` | `mon_kinh_linh` | ảo ảnh đá nhạt + ánh ngà (đứng thay `mon_hu_anh_ve` chưa có model) |
+| `mon_tam_ma` | `mon_cot_ve_kiem_thu` | bóng kiếm khách mực đen, ánh tím than |
+
+- `palette` ánh xạ độ sáng texture sang dải `dark` → `light` (Thủy Mặc qua `tmPaletteOf`). Model gốc sáng (hạc trắng cổ đen) thì **đảo dải** (`dark` sáng, `light` tối) để ra thân mực + mép sáng; model gốc tối (sói, võ sĩ đá) thì nâng cả hai đầu dải. `glow` phủ cả mép nhìn nghiêng lẫn vùng sáng nhất, nên bỏ trống khi thân tối hoặc dải đảo (không thì cả con ngả màu ánh).
+- Biển Quái dùng cùng bảng (`CrowdMeshOpts.palette`, `crowdKit.ts`), nên Kiếm Linh, Kính Linh, Phù Đảo Thạch Quy, Giác Kiếm Trọng Binh ở bầy cũng đổi đúng màu như model thật (trước đó vẽ màu texture gốc).
+- `mon_tam_ma`: móc `MonsterSkins.shadow` (bản sao model người chơi, P3-7) không còn nơi nối từ khi gỡ MMORPG, nên trước gói R quái này là sói khối. Nối lại bản sao người chơi là việc riêng (cần clip thư viện Tripo v4 cho VAT).
+- Còn 7 loại lính lùi về sói xám ở Biển Quái (chờ model tầng T): `mon_bong_re`, `mon_hu_anh_ve`, `mon_dong_giap_khoi`, `mon_kim_van_thu`, `mon_lo_xa`, `mon_bia_linh`, `mon_thien_lo_su`.
+- Test: `apps/client/src/game/character/recolorPack.test.ts` (skin, GLB có xương, lính vẽ được bầy), `monsterSkinsTm.test.ts` (dải màu ngoài đỏ/cam).

@@ -1,0 +1,293 @@
+{
+ "$comment": "Hư Ảnh Chủ: áo choàng nón dưới z 1,0 (|x| ≤ 0,36 ở z 0,7–1,0, rộng dần tới 0,61 ở đất) cứng theo pelvis: hồn lơ lửng trượt đi, không có bước chân. Tay ra khỏi áo dưới z 1,0 (khe ở |x| 0,26–0,31) chỉ có xương tay; z 1,0–1,25 chia dải tay–thân. Tọa độ prep/bake.glb (cao 1,8 m, mặt trước -Y).",
+ "binds": [
+  {
+   "note": "tay phải ngoài áo",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     0.6
+    ],
+    "max": [
+     -0.3,
+     0.6,
+     1.0
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái ngoài áo",
+   "box": {
+    "min": [
+     0.3,
+     -0.6,
+     0.6
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.0
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "thân dải 1",
+   "box": {
+    "min": [
+     -0.29,
+     -0.6,
+     1.0
+    ],
+    "max": [
+     0.29,
+     0.6,
+     1.12
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 2",
+   "box": {
+    "min": [
+     -0.23,
+     -0.6,
+     1.12
+    ],
+    "max": [
+     0.23,
+     0.6,
+     1.25
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay phải dải 1",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.0
+    ],
+    "max": [
+     -0.29,
+     0.6,
+     1.12
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải dải 2",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.12
+    ],
+    "max": [
+     -0.23,
+     0.6,
+     1.25
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 1",
+   "box": {
+    "min": [
+     0.29,
+     -0.6,
+     1.0
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.12
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 2",
+   "box": {
+    "min": [
+     0.23,
+     -0.6,
+     1.12
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.25
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "áo choàng nón dưới tay",
+   "box": {
+    "min": [
+     -0.7,
+     -0.6,
+     0.0
+    ],
+    "max": [
+     0.7,
+     0.6,
+     0.7
+    ]
+   },
+   "bone": "pelvis",
+   "feather": 0.05
+  },
+  {
+   "note": "áo choàng nón ngang tay (chừa tay)",
+   "box": {
+    "min": [
+     -0.36,
+     -0.6,
+     0.7
+    ],
+    "max": [
+     0.36,
+     0.6,
+     1.0
+    ]
+   },
+   "bone": "pelvis",
+   "feather": 0.05
+  }
+ ]
+}

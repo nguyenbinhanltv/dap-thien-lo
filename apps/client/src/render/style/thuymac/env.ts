@@ -19,6 +19,8 @@ export const THUYMAC = {
   gold: '#B6A15A',
   /** Vàng cổ sáng của lõi cộng VFX (chỉ dùng ở lớp cộng: đầu dải, tia lửa; vẫn vàng, không cam). */
   goldHot: '#DCC47E',
+  /** Ngọc sáng của lõi cộng VFX bộ chiêu Lâm Thồn (nét triện, bụi ngọc; lục ngọc nhạt, không đỏ / cam). */
+  jadeHot: '#9CCFB4',
   /** Tự sáng của sàn (sàn sáng cần cao để ánh đêm của đường ống Dạ Họa không kéo giấy về xám). */
   glow: 0.85,
 } as const;
