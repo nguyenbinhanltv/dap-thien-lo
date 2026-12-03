@@ -907,6 +907,7 @@
   "idle.arena.opponents": "Đối thủ gợi ý",
   "idle.arena.ghost": "Phân Ảnh",
   "idle.arena.ghost.note": "Bóng dựng từ hồ sơ cày, không cho Đạo Bài.",
+  "idle.arena.ghost.short": "Không cho {coin}",
   "idle.arena.foe": "cấp {level} · {path}",
   "idle.arena.challenge": "Khiêu chiến",
   "idle.arena.refresh": "Làm mới",

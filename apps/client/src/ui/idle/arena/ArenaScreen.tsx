@@ -134,6 +134,40 @@ export function ArenaBattle({ battle, onClose, leaving }: { battle: PvpBattleMsg
 const seal = (name: string): string => Array.from(name.trim())[0]?.toUpperCase() ?? '?';
 
 /**
+ * Một dòng đối thủ gợi ý, "mực trên giấy" (vòng #C15): chân dung tròn = ấn chữ đầu tên (luôn có, như bảng vàng) nằm dưới tranh hướng tu;
+ * tranh chỉ hiện (nhòe dần lên trên ấn) khi ô atlas đã tải (`arena.css`, `:has(.tm-art__img)`), nên không bao giờ thấy vòng rỗng.
+ * Dòng phụ một dòng (cấp · hướng tu · Đạo Vị, cắt "…"); Phân Ảnh thêm dòng ghi chú ngắn, câu đầy đủ ở `title`.
+ */
+export function OppRow({ o, disabled, onChallenge }: { o: PvpOpponent; disabled: boolean; onChallenge: () => void }) {
+  const name = oppName(o);
+  return (
+    <li className="ld-opp" data-ghost={o.ghost ? '1' : undefined} data-testid={'arena-opp-' + o.id}>
+      <span className="ld-por">
+        <i className="ld-seal" aria-hidden="true">
+          {seal(name)}
+        </i>
+        {/* chân dung theo hướng tu (Kiếm tu / Lâm Thồn); bóng ảnh mờ xám (arena.css) */}
+        <PortraitArt id={playerPortraitId(o.path)} size={40} fallback="user" />
+      </span>
+      <span className="ld-opp-b">
+        <b>{name}</b>
+        <small className="idle-dim ld-opp-meta">
+          {I('arena.foe', { level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
+        </small>
+        {o.ghost && (
+          <small className="ld-opp-note" title={I('arena.ghost.note')}>
+            {I('arena.ghost.short', { coin: term('arenaCoin') })}
+          </small>
+        )}
+      </span>
+      <BrushButton size="s" variant="gold" icon="sword" className="ld-go" disabled={disabled} onClick={onChallenge}>
+        {I('arena.challenge')}
+      </BrushButton>
+    </li>
+  );
+}
+
+/**
  * Màn Luận Đạo Đài (concept ns03 "Thủy Mặc sống"): thẻ Đạo Vị số thư pháp lớn trong vòng mực kim, phòng thủ, 5 đối thủ gợi ý (ấn chữ đầu tên,
  * Phân Ảnh gắn nhãn), "bảng vàng" xếp hạng mùa (khung gỗ mực viền kim, ba hạng đầu số trên vệt kim + vệt kim dưới dòng), thưởng mùa.
  */
@@ -242,22 +276,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
         </h4>
         <ul className="ld-list" data-testid="arena-opponents">
           {v.opponents.map((o) => (
-            <li key={o.id} className="ld-opp" data-ghost={o.ghost ? '1' : undefined} data-testid={'arena-opp-' + o.id}>
-              {/* chân dung theo hướng tu (Kiếm tu / Lâm Thồn); bóng ảnh mờ xám (arena.css) */}
-              <span className="ld-por">
-                <PortraitArt id={playerPortraitId(o.path)} size={40} fallback="user" />
-              </span>
-              <span className="ld-opp-b">
-                <b>{oppName(o)}</b>
-                <small className="idle-dim">
-                  {I('arena.foe', { level: o.level, path: pathName(o.path) })} · {o.rating} {tierName(o.tier)}
-                  {o.ghost ? ' · ' + I('arena.ghost.note') : ''}
-                </small>
-              </span>
-              <BrushButton size="s" variant="gold" icon="sword" disabled={busy || v.attemptsLeft <= 0} onClick={() => void attack(o)}>
-                {I('arena.challenge')}
-              </BrushButton>
-            </li>
+            <OppRow key={o.id} o={o} disabled={busy || v.attemptsLeft <= 0} onChallenge={() => void attack(o)} />
           ))}
         </ul>
       </section>

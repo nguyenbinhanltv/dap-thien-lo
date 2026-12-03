@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
 import {
+  PLUM,
+  SKIN_PLUM,
+  plumIn,
+  type PetalSink,
   FAN_FX,
   FAN_SPARKS,
   FINGER,
@@ -900,6 +904,155 @@ describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)'
       expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
     }
     expect(STORM_SPARKS.rain.low).toBeLessThan(STORM_SPARKS.rain.desktop);
+  });
+});
+
+describe('HordeFx: Mai Hoa Phong Ấn "hoa mai năm cánh" đủ 5 nhịp (#C14)', () => {
+  const PLUM_ORBIT: HordeShape = { kind: 'orbit', radius: 3.5, width: 0.9, swords: 6, spin: 5.4, dur: 5, every: 0.2, entEvery: 5, mul: 0.35, knock: 3, cap: 12 };
+  const WAIT = 0.2;
+  function petals(pCap = 15, sCap = FX_SPARKS + 8) {
+    const p: { x: number; y: number; z: number; len: number; ay: number; ny: number; erode: number; core: number; hot: number; jade: number }[] = [];
+    const sp: { vx: number; vy: number; vz: number; round: number; jade: number }[] = [];
+    const petalSink: PetalSink = {
+      capacity: pCap,
+      count: 0,
+      set(i, x, y, z, len, _ax, ay, _az, _cup, _nx, ny, _nz, _curl, _ink, erode, _seed, core, hot, jade) {
+        p[i] = { x, y, z, len, ay, ny, erode, core, hot, jade };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, _x, _y, _z, _size, vx, vy, vz, _tr, _alpha, _heat, round, jade = 0) {
+        sp[i] = { vx, vy, vz, round, jade };
+      },
+      commit() {},
+    };
+    return { petals: petalSink, sparks, p: () => p.slice(0, petalSink.count), sp: () => sp.slice(0, sparks.count) };
+  }
+  const ticks = (fx: HordeFx, from: number, to: number, ki = 2) => {
+    for (let v = from; v < to; v++) {
+      fx.event(HFX_HIT, 0, ki, v, 0, 0, 0, 1, PLUM_ORBIT);
+      run(fx, PLUM_ORBIT.every);
+    }
+  };
+
+  it('chỉ Mai Hoa Phong Ấn có bóng hoa mai; Phi Kiếm Truy Hồn giữ vòng kiếm xoay', () => {
+    expect(fxSkin('skl_mai_hoa_phong_an')).toBe(SKIN_PLUM);
+    expect(fxSkin('skl_phi_kiem_truy_hon')).not.toBe(SKIN_PLUM);
+    const s = sinks();
+    const c = petals();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => 0 }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, PLUM_ORBIT);
+    run(fx, 0.1);
+    expect(c.petals.count).toBe(0);
+    expect(s.b().length).toBe(PLUM_ORBIT.swords);
+  });
+
+  it('nụ hiện ở ngực → hé → khựng đứng → bung phủ dải trúng, vòng nghiêng xoay + gợn mực + phấn → cánh rơi nằm đất, rã; ấn hoa mai in rồi rã hết', () => {
+    const s = sinks();
+    const c = petals();
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_PLUM : 0) }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, PLUM_ORBIT);
+    // Chuẩn bị: năm cánh nụ khép (trục gần đứng), sát người, đang hiện (rã ngược); đốm tụ ngọc + vàng; không có kiếm xoay
+    fx.update(F, 0, 0, 0);
+    let pp = c.p();
+    expect(pp.length).toBe(PLUM.petals);
+    expect(pp.every((p) => p.ay > 0.85 && Math.hypot(p.x, p.z) < 0.5 && p.y > 1)).toBe(true);
+    expect(pp[0]!.erode).toBeGreaterThan(0.5);
+    expect(s.b().length).toBe(0);
+    run(fx, 0.06);
+    expect(c.sp().some((p) => p.round === 0 && p.jade > 0.5)).toBe(true);
+    expect(c.sp().some((p) => p.jade === 0)).toBe(true);
+    // Báo hiệu: vành dải trúng; nụ hé (trục ngả ra), đã hiện đủ
+    run(fx, WAIT - 0.06 - 2 * F);
+    pp = c.p();
+    expect(s.d().find((d) => d.kind === AOE_RING)!.R).toBeGreaterThan(PLUM_ORBIT.radius);
+    expect(pp[0]!.erode).toBe(0);
+    expect(pp[0]!.ay).toBeLessThan(0.85);
+    // Giữ: nhịp đầu trong khung khựng (dt 0): đầu cánh chớp giấy trắng, hoa đứng yên
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, PLUM_ORBIT);
+    fx.update(0, 0, 0, 0);
+    const hit = c.p();
+    expect(hit[0]!.hot).toBe(1);
+    fx.update(0, 0, 0, 0);
+    expect(c.p()[1]!.x).toBeCloseTo(hit[1]!.x, 9);
+    // Tấn công: cánh bung phủ đúng dải trúng (gốc ở r − width, dài 2·width), vòng nghiêng (cánh không cùng độ cao), gợn mực, phấn bắn ra
+    run(fx, 0.12);
+    expect(s.d().some((d) => d.kind === AOE_RING && d.R < PLUM_ORBIT.radius)).toBe(true);
+    expect(c.sp().filter((p) => p.round === 0 && Math.hypot(p.vx, p.vz) > 5).length).toBeGreaterThan(5);
+    ticks(fx, 1, 5);
+    pp = c.p();
+    for (const p of pp) {
+      expect(Math.hypot(p.x, p.z)).toBeCloseTo(plumIn(PLUM_ORBIT), 0);
+      // đầu cánh chạm đúng mép ngoài dải trúng
+      expect(plumIn(PLUM_ORBIT) + p.len).toBeCloseTo(PLUM_ORBIT.radius + PLUM_ORBIT.width, 1);
+      expect(p.hot).toBe(0);
+    }
+    const ys = pp.map((p) => p.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.3);
+    expect(Math.min(...ys)).toBeGreaterThan(0.1);
+    // hoa xoay theo giây hình
+    const a0 = Math.atan2(pp[0]!.x, pp[0]!.z);
+    run(fx, 0.1);
+    expect(Math.atan2(c.p()[0]!.x, c.p()[0]!.z)).not.toBeCloseTo(a0, 2);
+    // Hậu quả: cánh rơi nằm phẳng sát đất, trôi ra ngoài, rã dần (không cắt cứng); ấn hoa mai in đúng tâm
+    fx.event(HFX_END, 0, 2, 25, 0, 0, 0, 1, PLUM_ORBIT);
+    run(fx, PLUM.fall + PLUM.stagger * 5);
+    pp = c.p();
+    expect(pp.every((p) => p.y < 0.2 && p.ny > 0.95)).toBe(true);
+    expect(Math.hypot(pp[0]!.x, pp[0]!.z)).toBeGreaterThan(plumIn(PLUM_ORBIT) + 0.3);
+    expect(pp[0]!.erode).toBeGreaterThan(0);
+    expect(pp[0]!.erode).toBeLessThan(1);
+    const print = s.d().find((d) => d.kind === AOE_PLUM)!;
+    expect(print.R).toBeCloseTo(PLUM_ORBIT.radius + PLUM_ORBIT.width + PLUM.drift, 6);
+    expect(print.e).toBe(0);
+    expect(s.d().some((d) => d.kind === AOE_RING)).toBe(false);
+    run(fx, 0.6);
+    expect(s.d().find((d) => d.kind === AOE_PLUM)!.e).toBeGreaterThan(0.2);
+    run(fx, PLUM.out);
+    expect(fx.live).toBe(0);
+    expect(c.petals.count).toBe(0);
+    expect(s.decals.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước: nụ rã trong PLUM.abort giây; thiếu bồn cánh thì về vòng kiếm', () => {
+    const s = sinks();
+    const c = petals();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_PLUM }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, PLUM_ORBIT);
+    run(fx, 0.15);
+    fx.finish();
+    fx.update(F, 0, 0, 0);
+    const p0 = c.p()[0]!;
+    expect(p0.erode).toBeGreaterThan(0);
+    expect(p0.erode).toBeLessThan(1);
+    run(fx, PLUM.abort + 0.05);
+    expect(c.petals.count).toBe(0);
+    expect(fx.live).toBe(0);
+    const s2 = sinks();
+    const fx2 = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_PLUM }, false, { seals: sealsOnly() });
+    fx2.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, PLUM_ORBIT);
+    run(fx2, 0.1);
+    expect(s2.b().length).toBe(PLUM_ORBIT.swords);
+  });
+
+  it('ra liên tục (máy yếu): cánh, tia và vết không vượt sức chứa; máy yếu không có gợn mực', () => {
+    const s = sinks();
+    const c = petals(15, 24);
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_PLUM }, true, c);
+    for (let i = 0; i < 6; i++) {
+      fx.event(HFX_CAST, -1, i % 3, WAIT, i, 0, 0, 1, PLUM_ORBIT);
+      run(fx, WAIT);
+      fx.event(HFX_HIT, i % 3, i % 3, 0, i, 0, 0, 1, PLUM_ORBIT);
+      run(fx, 0.1);
+      expect(s.d().filter((d) => d.kind === AOE_RING && d.R < PLUM_ORBIT.radius).length).toBe(0);
+      ticks(fx, 1, 3, i % 3);
+      expect(c.petals.count).toBeLessThanOrEqual(15);
+      expect(c.sparks.count).toBeLessThanOrEqual(24);
+      expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
+    }
   });
 });
 
