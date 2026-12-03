@@ -206,3 +206,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_kiem_vu_tam_diep` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp hiệu ứng va chạm đòn đánh (`game/fx/hitFx.ts`) và hạt bung lúc trúng chiêu của Kiếm tu để đồng bộ bảng màu theo 4 phong cách Long Uyên (`Thủy Mặc` mực + kim tuyến, `Ngân Long` lam băng, `Khắc Kim` vàng-chu sa, `U Minh` huyết sát) với cảm giác đánh trúng sắc nét hơn.
+
+## [Vòng #27] - [VFX] - Nâng cấp cảm giác tụ khí, phát chiêu & trúng đòn 3 tầng (`longUyenFx.ts`) theo đủ 4 phong cách
+**Đã làm:**
+- Mở rộng bảng hạt `PCOL` trong `apps/client/src/game/fx/longUyenFx.ts` thêm 2 tầng màu lõi sáng (`bladeEdge`) và điểm nhấn (`accent`) từ `LONG_UYEN_STYLES` cho cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`), giữ nguyên 0 draw call thêm (dùng chung GPU buffer `PARTICLES`).
+- Nâng cấp trọn 3 pha: pha tụ khí (`orbit`) tăng lực hút xoáy ngược chiều và bật tia kim tuyến/lõi sáng (`glow`) ở 35% cuối nhịp tụ; pha phát chiêu (`burstFx`) bổ sung chùm tia kiếm khí bốc dọc quanh kiếm đúng khoảnh khắc nổ; pha trúng đòn (`impact`) tách thành 3 tầng rõ rệt gồm chớp lõi ngắn `0,14 s` xác nhận trúng đòn, tia mực đặc + tia sáng văng theo mặt phẳng chém và vòng bụi mực sát đất cho chiêu nặng (`cast`/`ult`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`longUyenFx.test.ts`, `longUyen.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `basic` và `skl_kiem_khi_tram` trên WebGPU và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp bộ hiệu ứng tối thượng Vạn Kiếm Quy Tông (`vanKiemFx.ts`: trận đồ mặt đất, ấn trời 32 tia, vòng hào quang cự kiếm và hai vòm xung kích) sang trộn 2 lớp nhân alpha sẵn (`premul`) kèm ấn Thái Cực quay ở tâm trận đồ mặt đất để cả 4 phong cách đều có chiều sâu mực nền + lõi sáng HDR rực rỡ.
