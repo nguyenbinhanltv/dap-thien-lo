@@ -1,4 +1,4 @@
-// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa.
+// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa, dock, hàng trên cùng, thanh Khoáng + toast.
 // Ảnh chụp thường lệch hàng chục ms nên không bắt được chuyển cảnh 180–320 ms; ở đây mọi animation bị DỪNG rồi tua đúng mốc
 // (`document.getAnimations()` → `pause()` + `currentTime`; animation đã xong với fill `forwards` thì để yên), hẹn giờ ngắn của trang (gỡ trang đang đóng, gỡ bóng trang cũ) bị hoãn 4 s,
 // nên mỗi khung là xác định. `--game 1`: cùng chuỗi mở/đổi/đóng trên GAME THẬT (sân khấu 3D `?idle=mock`, theo `--renderer`) + kiểm khung đen.
@@ -36,6 +36,9 @@ const DOCK = '.idle-dock .tm-tabbar';
 const TOP = '.idle-top';
 const GEAR = '.idle-top .tm-bw:first-child button';
 const PLUS = '.idle-top .tm-cur-p';
+const FOOT = '.idle-dock';
+const ORE = '.idle-dock .tm-ore';
+const HARVEST = '[data-testid=idle-harvest]';
 /** Khung cắt quanh phần tử `sel` (nới lên trên cho phần tab chọn nhô khỏi dải mực). */
 async function clipOf(pg: Page, sel: string): Promise<{ x: number; y: number; width: number; height: number } | undefined> {
   const b = await pg.locator(sel).first().boundingBox();
@@ -65,6 +68,16 @@ const MOTIONS: Motion[] = [
   { name: 'top-hover-plus', query: 'tab=home', hover: PLUS, clip: TOP },
   { name: 'top-press-gear', query: 'tab=home', press: GEAR, clip: TOP },
   { name: 'top-press-plus', query: 'tab=home', press: PLUS, clip: TOP },
+  // Thanh Khoáng + toast (vòng #15): Khoáng về lúc Thu Hoạch (nét cọ dâng, vừa ĐỦ thì lóe kim + toast Luyện Bảo nổi lên, toast cũ dồn chỗ),
+  // tiêu Khoáng khi luyện, toast hết hạn chìm vào sương (dừng khi toast vừa mang lớp rời), bấm toast (toast dock chìm, toast trong tiêu đề trang nổi),
+  // rê / nhấn thanh Khoáng; cận cảnh cả chân trang (toast + thanh Khoáng + dock).
+  { name: 'ore-gain', query: 'tab=home&ore=6&offline=6', appear: HARVEST, hide: HARVEST, clip: FOOT, t: [40, 140, 260, 420, 620] },
+  { name: 'ore-ready', query: 'tab=home&ore=6&offline=6', appear: HARVEST, hide: HARVEST, t: [260] },
+  { name: 'ore-spend', query: 'tab=forge', click: '[data-testid=idle-forge-go]', clip: FOOT, t: [40, 140, 260, 420] },
+  { name: 'toast-expire', query: 'tab=home', appear: '.tm-toast.is-leaving', clip: FOOT, t: [0, 60, 120, 170] },
+  { name: 'toast-pick', query: 'tab=home', click: '.idle-dock .tm-toast', t: [0, 90, 180, 300] },
+  { name: 'ore-hover', query: 'tab=home', hover: ORE, clip: FOOT },
+  { name: 'ore-press', query: 'tab=home', press: ORE, clip: FOOT },
   { name: 'quest-open', query: 'tab=home', click: '[data-testid=idle-quest-open]', needs: '[data-testid=idle-quest-open]' },
   {
     name: 'quest-close',
@@ -158,6 +171,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
   ];
   const steps = all.filter(([n]) => !only.length || only.includes(n));
   const top = !only.length || only.includes('top');
+  const ore = !only.length || only.includes('ore');
   for (const [tag, width, height] of VIEWS) {
     const { page: pg, ctx } = await r.open({
       name: 'InkUi',
@@ -192,6 +206,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
       }
     }
     if (top) await gameTop(r, pg, tag, bad);
+    if (ore) await gameOre(r, pg, tag, bad);
     await ctx.close();
   }
 }
@@ -227,6 +242,45 @@ async function gameTop(r: Run, pg: Page, tag: string, bad: string[]): Promise<vo
     if (await pg.getByTestId('idle-km-max').isDisabled()) break;
     const err = (await pg.evaluate(call(FREEZE, ['[data-testid=idle-km-max]', t]))) as string;
     if (err) bad.push(`game top spend@${tag}: ${err}`);
+    await shot('spend-' + stamp(t));
+    await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
+    await pg.waitForTimeout(900);
+  }
+}
+
+/** Chân trang trên game thật (vòng #15): thanh Khoáng yên / rê / nhấn (cận cảnh `go-…`, kiểm khung đen trên ảnh đầy đủ), rồi luyện một món ở Luyện Bảo (Khoáng rút, con số chìm). */
+async function gameOre(r: Run, pg: Page, tag: string, bad: string[]): Promise<void> {
+  const shot = async (name: string): Promise<void> => {
+    const file = `${r.out}/go-${r.renderer}-${name}-${tag}.png`;
+    await pg.screenshot({ path: file });
+    const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+    if (v) bad.push(`game ore ${name}@${tag}: ${v}`);
+    await pg.screenshot({ path: file, clip: await clipOf(pg, FOOT) });
+  };
+  if ((await pg.locator('.idle-page:not(.is-leaving)').count()) > 0) {
+    await pg.locator(TAB(4)).click();
+    await pg.waitForTimeout(900);
+  }
+  if ((await pg.locator(ORE).count()) === 0) return;
+  await pg.mouse.move(2, 400);
+  await pg.waitForTimeout(300);
+  await shot('rest');
+  for (const [name, press] of [['hover', false], ['press', true]] as const) {
+    const err = await pointAt(pg, ORE, press);
+    if (err) bad.push(`game ore ${name}@${tag}: ${err}`);
+    await shot(name);
+    if (press) {
+      await pg.mouse.move(2, 400); // thả ngoài thanh: không mở trang
+      await pg.mouse.up();
+    }
+  }
+  await pg.locator(TAB(3)).click();
+  await pg.waitForTimeout(900);
+  const go = pg.getByTestId('idle-forge-go');
+  for (const t of [140, 260, 420]) {
+    if ((await go.count()) === 0 || (await go.isDisabled())) break;
+    const err = (await pg.evaluate(call(FREEZE, ['[data-testid=idle-forge-go]', t]))) as string;
+    if (err) bad.push(`game ore spend@${tag}: ${err}`);
     await shot('spend-' + stamp(t));
     await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
     await pg.waitForTimeout(900);

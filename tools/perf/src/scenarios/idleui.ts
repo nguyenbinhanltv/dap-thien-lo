@@ -2,7 +2,8 @@
 // kiểm tràn ngang và lỗi console; `--fallback 1` chặn ảnh UI Kit để kiểm đường lùi CSS (lớp `tm-kit` phải tắt).
 //   pnpm shots idleui [--only home,forge] [--fallback 1] [--query style=goc]
 //   pnpm shots idleui --motion 1 [--game 1] [--only open,switch,...]: chuỗi khung GIỮA chuyển cảnh ở 0/90/180/300 ms (lib/uiMotion.ts);
-//   `--game 1` chụp trên game thật (sân khấu 3D, theo --renderer) + kiểm khung đen; `--only top` (game) / `--only top-gain,top-spend,top-hover-gear,…` = cận cảnh hàng trên cùng.
+//   `--game 1` chụp trên game thật (sân khấu 3D, theo --renderer) + kiểm khung đen; `--only top` (game) / `--only top-gain,top-spend,top-hover-gear,…` = cận cảnh hàng trên cùng;
+//   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast.
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
