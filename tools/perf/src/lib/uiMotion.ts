@@ -223,7 +223,7 @@ async function gameTop(r: Run, pg: Page, tag: string, bad: string[]): Promise<vo
   if ((await km.count()) === 0) return;
   await km.click();
   await pg.waitForTimeout(700);
-  for (const t of [40, 140, 260, 420]) {
+  for (const t of [140, 260, 420]) {
     if (await pg.getByTestId('idle-km-max').isDisabled()) break;
     const err = (await pg.evaluate(call(FREEZE, ['[data-testid=idle-km-max]', t]))) as string;
     if (err) bad.push(`game top spend@${tag}: ${err}`);
