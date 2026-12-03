@@ -1,8 +1,8 @@
-// Bảng màu bốn phong cách của "Âm Dương Long Uyên Kiếm" (kiếm Kiếm tu, PR4 kế hoạch chế độ hành động). Chỉ lấy phần màu của VŨ KHÍ + VFX từ bản nguồn
-// WebGL của người dùng; nền, sương, đất, đèn, bloom của bản nguồn bị bỏ (sân khấu game có hậu kỳ riêng).
+// Bảng màu bốn phong cách của "Âm Dương Long Uyên Kiếm" (kiếm Kiếm tu, PR4 + nâng cấp vòng #22). Chỉ lấy phần màu của VŨ KHÍ + VFX;
+// nền, sương, đất, đèn, bloom do sân khấu game quản lý.
 //
 // Đỏ trong `khackim` (chu sa) và `uminh` (huyết sát) là NGOẠI LỆ người dùng duyệt (mỹ phẩm tự chọn, HPL2 không áp cho tùy chọn này); mặc định là `thuymac`.
-// PR9 (thái cực trận + tung chiêu 3 pha) đọc `ripple`, `runeRing`, `slash`, `slashAdditive` từ đây.
+// PR9 (thái cực trận + tung chiêu 3 pha) và bộ VFX Kiếm tu đọc bảng màu từ đây.
 
 export const LONG_UYEN_STYLE_KEYS = ['thuymac', 'donghua', 'khackim', 'uminh'] as const;
 export type LongUyenStyleKey = (typeof LONG_UYEN_STYLE_KEYS)[number];
@@ -11,7 +11,7 @@ export const DEFAULT_LONG_UYEN_STYLE: LongUyenStyleKey = 'thuymac';
 export interface LongUyenStyle {
   /** Phong cách sáng (giấy tuyên): hào quang/hạt dương trộn thường thay vì cộng sáng, rune/viền dịu hơn. */
   light: boolean;
-  /** Kim loại rồng (hộ thủ, móng, thân rồng cuộn, đốc) và sắc tự phát của nó. */
+  /** Kim loại rồng (hộ thủ, mây lửa, thân rồng cuộn, đốc) và sắc tự phát của nó. */
   metal: string;
   metalEmissive: string;
   /** Viền kim/điểm nhấn (vành trong hộ thủ, vây lưng rồng, dây tua, hạt). */
@@ -30,7 +30,7 @@ export interface LongUyenStyle {
   additive: boolean;
   particleYang: string;
   particleYin: string;
-  /** Cho PR9: sóng gợn + vòng phù văn của thái cực trận dưới đất, màu lưỡi trăng kiếm khí. */
+  /** Sóng gợn + vòng phù văn của thái cực trận dưới đất, màu lưỡi trăng kiếm khí. */
   ripple: string;
   runeRing: string;
   slash: string;
@@ -40,86 +40,87 @@ export interface LongUyenStyle {
 export const LONG_UYEN_STYLES: Readonly<Record<LongUyenStyleKey, Readonly<LongUyenStyle>>> = {
   thuymac: {
     light: true,
-    metal: '#2d3130',
-    metalEmissive: '#000000',
-    accent: '#b6a15a',
-    hilt: '#1a1d1c',
-    tassel: '#1e2221',
-    bladeYang: '#ece7dc',
-    bladeYin: '#181c1b',
-    bladeRune: '#b6a15a',
+    // Bạc cổ chạm mực: đủ sáng để thấy từng vảy rồng, mây lửa, khớp chuôi trên nền sáng mà vẫn giữ hồn Thủy Mặc
+    metal: '#7c8280',
+    metalEmissive: '#0c0e0d',
+    accent: '#ccb368',
+    hilt: '#1b1f1e',
+    tassel: '#202423',
+    bladeYang: '#f4f0e4',
+    bladeYin: '#141817',
+    bladeRune: '#d6be72',
     bladeEdge: '#ffffff',
-    auraYang: '#b6a15a',
-    auraYin: '#1b1f1e',
+    auraYang: '#f2ead4',
+    auraYin: '#161a19',
     additive: false,
-    particleYang: '#b6a15a',
-    particleYin: '#1b1f1e',
+    particleYang: '#d6be72',
+    particleYin: '#181c1b',
     ripple: '#1e2221',
-    runeRing: '#b6a15a',
+    runeRing: '#c4ab60',
     slash: '#1e2221',
     slashAdditive: false,
   },
   donghua: {
     light: false,
-    metal: '#dce6f2',
-    metalEmissive: '#112233',
-    accent: '#80f5ff',
-    hilt: '#0e131b',
-    tassel: '#161e29',
-    bladeYang: '#b8f3ff',
-    bladeYin: '#090d14',
-    bladeRune: '#80f5ff',
-    bladeEdge: '#e0fcff',
-    auraYang: '#80f5ff',
-    auraYin: '#06080d',
+    metal: '#dce7f4',
+    metalEmissive: '#12263a',
+    accent: '#6ef2ff',
+    hilt: '#0d131d',
+    tassel: '#182436',
+    bladeYang: '#d4f6ff',
+    bladeYin: '#080e19',
+    bladeRune: '#7cf4ff',
+    bladeEdge: '#eefcff',
+    auraYang: '#7cf4ff',
+    auraYin: '#070b14',
     additive: true,
-    particleYang: '#80f5ff',
-    particleYin: '#080c12',
-    ripple: '#80f5ff',
-    runeRing: '#b8f3ff',
-    slash: '#80f5ff',
+    particleYang: '#82f5ff',
+    particleYin: '#0b1220',
+    ripple: '#7cf4ff',
+    runeRing: '#c4f6ff',
+    slash: '#7cf4ff',
     slashAdditive: true,
   },
   khackim: {
     light: false,
-    metal: '#d4af37',
-    metalEmissive: '#2e2005',
-    accent: '#c0392b',
-    hilt: '#17110d',
-    tassel: '#7a1c14',
-    bladeYang: '#e5c76b',
-    bladeYin: '#100d0a',
-    bladeRune: '#ffcf5c',
-    bladeEdge: '#ffe699',
-    auraYang: '#d4af37',
-    auraYin: '#120d08',
+    metal: '#e2bc52',
+    metalEmissive: '#382406',
+    accent: '#d93829',
+    hilt: '#1a120c',
+    tassel: '#8a1e15',
+    bladeYang: '#f7df8a',
+    bladeYin: '#120d08',
+    bladeRune: '#ffd86b',
+    bladeEdge: '#fff1bd',
+    auraYang: '#e8c156',
+    auraYin: '#160f09',
     additive: true,
-    particleYang: '#ffd166',
-    particleYin: '#1c120b',
-    ripple: '#d4af37',
-    runeRing: '#c0392b',
-    slash: '#d4af37',
+    particleYang: '#ffda73',
+    particleYin: '#22150b',
+    ripple: '#e2bc52',
+    runeRing: '#d93829',
+    slash: '#e2bc52',
     slashAdditive: true,
   },
   uminh: {
     light: false,
-    metal: '#3a2228',
-    metalEmissive: '#3b0612',
-    accent: '#ff2a4b',
-    hilt: '#16070b',
-    tassel: '#660c1b',
-    bladeYang: '#f2e9ed',
-    bladeYin: '#170408',
-    bladeRune: '#ff2a4b',
-    bladeEdge: '#ff6b81',
-    auraYang: '#ff2a4b',
-    auraYin: '#0d0306',
+    metal: '#643c48',
+    metalEmissive: '#4d0818',
+    accent: '#ff284b',
+    hilt: '#17060b',
+    tassel: '#780e20',
+    bladeYang: '#f6edf0',
+    bladeYin: '#140307',
+    bladeRune: '#ff3355',
+    bladeEdge: '#ff7a90',
+    auraYang: '#ff2e52',
+    auraYin: '#120307',
     additive: true,
-    particleYang: '#ff2a4b',
-    particleYin: '#f2e9ed',
-    ripple: '#ff2a4b',
-    runeRing: '#f2e9ed',
-    slash: '#ff2a4b',
+    particleYang: '#ff3355',
+    particleYin: '#f6edf0',
+    ripple: '#ff284b',
+    runeRing: '#f6edf0',
+    slash: '#ff284b',
     slashAdditive: true,
   },
 };

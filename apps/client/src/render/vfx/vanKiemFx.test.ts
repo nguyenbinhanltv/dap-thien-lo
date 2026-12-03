@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { castKiem } from '../../game/fx/kiemSkills';
-import { KiemFx } from './kiemFx';
+import { KiemFx, kiemTheme, setKiemSwordStyle } from './kiemFx';
 import { JIAN } from './jian';
-import { VanKiemFx, VK_SWORDS, VK_T, vanKiemJianGeometry, vanKiemSwordGeometry } from './vanKiemFx';
+import { LONG_UYEN_STYLE_KEYS } from '../weapons/longUyen/styles';
+import { VanKiemFx, VK_SWORDS, VK_T, getVanKiemStyle, vanKiemJianGeometry, vanKiemSwordGeometry } from './vanKiemFx';
 
 describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
   it('cổ kiếm: đủ 5 phần, mũi +Y', () => {
@@ -50,5 +51,14 @@ describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
     fx.clear();
     expect(fx.vanKiem().active).toBe(false);
     expect(fx.stats().draws).toBe(0);
+  });
+
+  it('đồng bộ đủ 4 phong cách Long Uyên (thuymac, donghua, khackim, uminh) cho cả KiemFx và VanKiemFx', () => {
+    for (const k of LONG_UYEN_STYLE_KEYS) {
+      setKiemSwordStyle(k);
+      expect(getVanKiemStyle()).toBe(k);
+      expect(kiemTheme().isInk).toBe(k === 'thuymac');
+    }
+    setKiemSwordStyle('thuymac');
   });
 });

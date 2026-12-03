@@ -28,7 +28,8 @@ import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { vnoise, type N } from './common';
-import { VanKiemFx, VK_JIAN_K, inkSwordColor, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
+import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
+import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
 
 /**
  * Bộ VFX Kiếm tu (Lạc Kiếm Quyết) port từ demo Gemini "Dark Xianxia" (`lac-kiem-quyet-gemini.html`): dải lụa khí (ribbon), phi kiếm instanced bay Bezier / xoắn
@@ -55,10 +56,14 @@ export const KIEM_THEMES = {
   tiendao: { name: 'Tiên Đạo', isInk: false, primary: 0x00e5ff, secondary: 0xffd166, core: 0xffffff, bloomStrength: 1.05, bloomThreshold: 0.24 },
   thaico: { name: 'Thái Cổ', isInk: false, primary: 0xf59e0b, secondary: 0xfef08a, core: 0xffffff, bloomStrength: 1.1, bloomThreshold: 0.24 },
   madao: { name: 'Ma Đạo', isInk: false, primary: 0xff1e42, secondary: 0xa855f7, core: 0xffd6e0, bloomStrength: 1.15, bloomThreshold: 0.24 },
-  thuymac: { name: 'Thủy Mặc', isInk: true, primary: 0x262a29, secondary: 0x647470, core: 0xb6a15a, bloomStrength: 0.28, bloomThreshold: 0.92 },
+  // 4 phong cách đồng bộ Âm Dương Long Uyên Kiếm (vòng #23): Thủy Mặc, Ngân Long (donghua), Khắc Kim, U Minh
+  thuymac: { name: 'Thủy Mặc', isInk: true, primary: 0x262a29, secondary: 0xccb368, core: 0xf4f0e4, bloomStrength: 0.28, bloomThreshold: 0.92 },
+  donghua: { name: 'Ngân Long', isInk: false, primary: 0x6ef2ff, secondary: 0xdce7f4, core: 0xeefcff, bloomStrength: 0.95, bloomThreshold: 0.32 },
+  khackim: { name: 'Khắc Kim', isInk: false, primary: 0xe2bc52, secondary: 0xd93829, core: 0xfff1bd, bloomStrength: 1.0, bloomThreshold: 0.3 },
+  uminh: { name: 'U Minh', isInk: false, primary: 0xff284b, secondary: 0xf6edf0, core: 0xffccd5, bloomStrength: 1.05, bloomThreshold: 0.28 },
 } as const satisfies Record<string, KiemTheme>;
 export type KiemThemeId = keyof typeof KIEM_THEMES;
-/** Theme mặc định (người dùng chốt 02/12): Thủy Mặc của source. Đổi bằng `setKiemTheme` (một biến). */
+/** Theme mặc định (người dùng chốt 02/12): Thủy Mặc của source. Đổi bằng `setKiemTheme` / `setKiemSwordStyle`. */
 export const KIEM_DEFAULT_THEME: KiemThemeId = 'thuymac';
 let activeTheme: KiemTheme = KIEM_THEMES[KIEM_DEFAULT_THEME];
 export const KIEM_PRIMARY = activeTheme.primary;
@@ -83,6 +88,11 @@ export function setKiemTheme(id: KiemThemeId): void {
     m.blending = vfxBlend();
     m.needsUpdate = true;
   }
+}
+/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
+export function setKiemSwordStyle(key: LongUyenStyleKey): void {
+  setVanKiemStyle(key);
+  setKiemTheme(key);
 }
 export const kiemTheme = (): KiemTheme => activeTheme;
 const HDR = float(Math.min(FX_MAX_HDR, 2));
@@ -181,8 +191,8 @@ function basic(blend: THREE.Blending = vfxBlend(), side: THREE.Side = THREE.Doub
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 
 function swordMaterial(): THREE.MeshStandardNodeMaterial {
-  // Thủy Mặc: màu kiếm mực của Vạn Kiếm (`inkSwordColor`), mép materialize ánh kim tuyến; theme cộng sáng giữ nhánh `swordShaderMat` của v4
-  // (mix(màu instance, lõi, Fresnel×0,65), mép ×2,1). Cắt `vZ > vMat`.
+  // Toàn bộ phi kiếm / cự kiếm của Kiếm tu dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, đã đồng bộ 4 phong cách);
+  // cộng thêm viền fresnel sáng nhẹ ở 3 phong cách tối (Ngân Long / Khắc Kim / U Minh) và mép materialize lóe sáng. Cắt `vZ > vMat`.
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
   m.lights = false;
   const f = instancedBufferAttribute(SW_A) as N; // x màu phụ, w ngưỡng materialize
@@ -192,11 +202,11 @@ function swordMaterial(): THREE.MeshStandardNodeMaterial {
   // tua lụa thõng dưới đốc (z < -0,82): coi như đốc để không hiện trước lưỡi
   const vz = max(lp.z.add(0.85).div(2.3), 0.013);
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
-  const bright = mix(flagCol(f.x), vec3(uCore), fres.mul(0.65));
-  const ink = mix(inkSwordColor(ax.along, ax.across), vec3(0.553, 0.58, 0.6), f.x.mul(0.18));
-  const base = mix(bright, ink, uInk);
+  const lu = inkSwordColor(ax.along, ax.across);
+  const tint = mix(lu, mix(lu, flagCol(f.x), 0.25).add(vec3(uCore).mul(fres.mul(0.32))), float(1).sub(uInk));
+  const base = mix(tint, vec3(uS), f.x.mul(0.14));
   const edge = smoothstep(0.14, 0, f.w.sub(vz));
-  m.colorNode = min(mix(base, vec3(uCore).mul(mix(float(2.1), float(1.15), uInk)), edge), HDR);
+  m.colorNode = min(mix(base, vec3(uCore).mul(mix(float(2.0), float(1.15), uInk)), edge), HDR);
   m.opacityNode = step(vz, f.w);
   m.alphaTest = 0.5;
   m.name = 'fx-kiem-sword';
