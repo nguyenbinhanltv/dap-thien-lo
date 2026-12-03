@@ -593,6 +593,88 @@
         "build": null
       }
     },
+    "boss_dao_linh": {
+      "id": "boss_dao_linh",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_dao_linh.glb",
+      "file": "boss_dao_linh.0c267f752e.glb",
+      "bytes": 3145756,
+      "rawBytes": 4608684,
+      "triangles": 37928,
+      "rawTriangles": 37928,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 4,
+      "animations": [
+        "attack",
+        "cast",
+        "death",
+        "hit_light",
+        "idle",
+        "run"
+      ],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d81-1b13-7369-b795-389bb234465c",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d81-1b13-7369-b795-389bb234465c",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d81-1b13-7369-b795-389bb234465c",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 37928
+        },
+        {
+          "level": 1,
+          "triangles": 15000,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 6000,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.5936,
+          "height": 1.6008,
+          "depth": 1.5908,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.5936,
+          "height": 1.6008,
+          "depth": 1.5908,
+          "minY": 0
+        }
+      }
+    },
     "boss_dia_mach_long": {
       "id": "boss_dia_mach_long",
       "class": "boss",

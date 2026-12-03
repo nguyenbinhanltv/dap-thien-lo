@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "boss_dao_linh",
+  "type": "mon",
+  "budgetClass": "boss_mq",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 30000,
+    "texture": 2048
+  },
+  "procedural": {
+    "script": "tools/blender/shrine_rig.py",
+    "seed": null
+  },
+  "concept": [
+    {
+      "file": "concept/boss_dao_linh_front.png",
+      "view": "front",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d0a-0572-7161-a371-23ddcc31f98f)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/key.txt (dtl-asset-source)",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_dao_linh_left.png",
+      "view": "left",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d10-7b1d-7153-80e9-3254d67ba99e), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_left.txt; mặt nhìn mép TRÁI ảnh nên gửi Tripo làm view right",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_dao_linh_back.png",
+      "view": "back",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d10-75af-7120-aac7-2183d0a5f2a6), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_back.txt",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_dao_linh_tq.png",
+      "view": "34",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d10-84b2-74a2-8d1a-d33a06521d38), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_tq.txt; chỉ để duyệt, không gửi Tripo",
+      "chosen": false
+    }
+  ],
+  "tripo": [
+    {
+      "step": "multiview_to_model",
+      "channel": "cli",
+      "version": 1,
+      "taskId": "01a23d81-1b13-7369-b795-389bb234465c",
+      "model": "hd v3.1-20260211",
+      "params": {
+        "views": ["front", "right", "back"],
+        "face_limit": 40000,
+        "texture_quality": "standard (2K)",
+        "pbr": true,
+        "idempotency_key": "dtl-boss_dao_linh-multiview-v1",
+        "model_id": "01a23d82-bb07-755a-9157-aa868e41836a"
+      },
+      "quote": 30,
+      "credits": null,
+      "date": "2026-12-04",
+      "output": "tripo/raw_v01_meshopt.glb",
+      "result": "ok",
+      "note": "Qua Tripo Studio MCP. quote = giá tham khảo (multiview HD 15 + texture 2K 10 + PBR 5); MCP không trả số credit thực trừ. 37.928 tam giác, vòng hồn nghi ba vòng + người ngồi thiền trong một lưới; người chỉ ~1.100 đỉnh. Lưới gốc có người nhìn -X nên xoay +90° (tools/blender/skins/dao_linh.json). tripo/raw_v01.glb = bản giải nén meshopt."
+    }
+  ],
+  "license": {
+    "source": "Concept Codex (dự án) → Tripo Studio multiview-to-model (gói Max, không Auto Rig); chuẩn bị bằng tools/blender/tripo_prep_mon.py, xương tối giản + clip thủ tục bằng tools/blender/shrine_rig.py (vòng hồn nghi là khối cứng, chỉ người có xương)",
+    "owner": "dự án Đạp Thiên Lộ (nội bộ)",
+    "date": "2026-12-04"
+  }
+}

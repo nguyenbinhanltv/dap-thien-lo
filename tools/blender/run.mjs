@@ -283,6 +283,14 @@ const procedural = [
       'repo:tools/blender/skins/hu_anh_chu_bind.json',
     ],
   },
+  // Đạo Linh (boss Hóa Thần): người ngồi thiền trong vòng hồn nghi. Dáng xếp bằng không hợp Mannequin → tools/blender/shrine_rig.py:
+  // vòng + sàn + trụ là khối cứng (xương prop), chỉ người có xương thân + đầu; clip thủ tục (cấu hình skins/dao_linh_shrine.json).
+  {
+    id: 'boss_dao_linh',
+    script: 'tools/blender/shrine_rig.py',
+    source: '3d/boss/boss_dao_linh/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/dao_linh_shrine.json'],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
