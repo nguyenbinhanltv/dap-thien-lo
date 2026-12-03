@@ -367,15 +367,32 @@ export function tasselSway(lp: N, along: N, k: number, zUp: boolean): N {
   return lp.add((zUp ? vec3(a, b, 0) : vec3(a, 0, b)).mul(sway));
 }
 
-/** Vật liệu kiếm Long Uyên của đàn kiếm Vạn Kiếm (hệ +Y của demo). */
+/** Vật liệu kiếm Long Uyên của đàn kiếm & cự kiếm Vạn Kiếm (vòng #36): ngưng tụ / tan biến bằng nhiễu mực 2 tầng + viền cháy theo 4 phong cách. */
 function inkSwordMaterial(opacity: N): THREE.MeshStandardNodeMaterial {
   const m = vkMat(true, true);
   const part = attribute('aPart', 'float') as N;
   const lp = positionGeometry as N;
   const u = uv() as N;
+  const op = (opacity as N).clamp(0, 1).toVar();
   m.positionNode = tasselSway(lp, lp.y, 1, false);
-  m.colorNode = inkSwordColor(lp.y, lp.x);
-  m.opacityNode = (opacity as N).mul(float(1).sub(smoothstep(0.7, 1, u.y).mul(0.65).mul(step(3.5, part))));
+  // Trường nhiễu mực 2 tầng chảy dọc thân kiếm: khi op 0→1→0, kiếm ngưng tụ từ sương mực và tan từ mũi/mép trước thành khói mực kèm viền cháy 4 style
+  const along01 = lp.y.add(1.55).div(4.73).clamp(0, 1);
+  const n1 = vnoise(vec2(lp.y.mul(2.1).sub(time.mul(1.8)), lp.x.add(lp.z).mul(5.5)));
+  const n2 = vnoise(vec2(lp.y.mul(6.2).sub(time.mul(3.4)), lp.x.sub(lp.z).mul(11.0)));
+  const field = n1.mul(0.55).add(n2.mul(0.25)).add(float(1).sub(along01).mul(0.2)).toVar();
+  const th = float(1).sub(op).mul(1.12).toVar();
+  const active = smoothstep(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
+  const alive = smoothstep(th.sub(0.08), th.add(0.08), field).toVar();
+  const burn = smoothstep(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
+  const isLight = float(uVk.light);
+  const burnCol = mix(vec3(uVk.rune).mul(1.9), vec3(uVk.edge).mul(1.25), isLight);
+  const inkEdge = mix(vec3(uVk.yin), burnCol, smoothstep(0.06, 0.2, field.sub(th).add(0.12)));
+  const baseCol = inkSwordColor(lp.y, lp.x);
+  m.colorNode = min(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))), VK_HDR);
+  const tasselFade = float(1).sub(smoothstep(0.7, 1, u.y).mul(0.65).mul(step(3.5, part)));
+  const alpha = mix(alive, float(1), smoothstep(0.94, 1.0, op)).mul(smoothstep(0, 0.06, op)).mul(tasselFade);
+  m.opacityNode = alpha.clamp(0, 1);
+  markBloom(m, 0.55 * VFX_BLOOM_K);
   return m;
 }
 
@@ -662,9 +679,10 @@ export class VanKiemFx {
       U.dome0.value = (1 - dk) * 0.55;
       U.dome1.value = (1 - dk) * 0.5;
     }
-    // đàn kiếm
-    const dissolve = sstep(2.4, 3.15, t);
-    U.sword.value = 1 - dissolve * 0.92;
+    // đàn kiếm: ngưng tụ từ sương mực ở đầu pha 1, tan sạch bằng noise dissolve ở cuối pha 5
+    const condense = sstep(0, 0.28, t);
+    const dissolve = sstep(2.38, 3.16, t);
+    U.sword.value = condense * (1 - dissolve);
     const spin = 2.5;
     for (let i = 0; i < VK_SWORDS; i++) {
       const o = i * 6;
