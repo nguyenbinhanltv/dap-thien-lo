@@ -35,6 +35,7 @@ import { longUyenTexture } from '../weapons/longUyen/materials';
 import { vnoise, type N } from './common';
 import { MacNhanFx, setMacNhanStyle } from './macNhanFx';
 import { ThienTramFx, setThienTramStyle } from './thienTramFx';
+import { KiemQuatFx, setKiemQuatStyle } from './kiemQuatFx';
 import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
 
@@ -94,11 +95,12 @@ export function setKiemTheme(id: KiemThemeId): void {
     m.needsUpdate = true;
   }
 }
-/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx` + `macNhanFx` + `thienTramFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
+/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx` + `macNhanFx` + `thienTramFx` + `kiemQuatFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
 export function setKiemSwordStyle(key: LongUyenStyleKey): void {
   setVanKiemStyle(key);
   setMacNhanStyle(key);
   setThienTramStyle(key);
+  setKiemQuatStyle(key);
   setKiemTheme(key);
 }
 export const kiemTheme = (): KiemTheme => activeTheme;
@@ -754,6 +756,8 @@ export class KiemFx {
   private mn: MacNhanFx | null = null;
   /** Nhất Thuấn Thiên Trảm (bộ lưới riêng cho Kiếm Vũ Tam Điệp, dựng lười ở lần gọi đầu). */
   private tt: ThienTramFx | null = null;
+  /** Kiếm Khí Quạt (bộ lưới riêng cho Thiên Kiếm Hóa Hình, dựng lười ở lần gọi đầu). */
+  private kq: KiemQuatFx | null = null;
   /** Camera để lật mặt dải lụa; đặt mỗi khung bởi `update`. */
   private cam = new THREE.Vector3(0, 10, 10);
 
@@ -852,6 +856,15 @@ export class KiemFx {
       this.group.add(this.tt.group);
     }
     return this.tt;
+  }
+
+  /** Bộ Kiếm Khí Quạt (`kiemQuatFx.ts`, 5 đạo quạt 60° thay VFX Thiên Kiếm Hóa Hình): dựng lười và gắn vào nhóm ở lần gọi đầu. */
+  kiemQuat(): KiemQuatFx {
+    if (!this.kq) {
+      this.kq = new KiemQuatFx();
+      this.group.add(this.kq.group);
+    }
+    return this.kq;
   }
 
   // ======== API cho kịch bản chiêu ========
@@ -1296,6 +1309,7 @@ export class KiemFx {
     this.vk?.update(dt);
     this.mn?.update(dt, this.cam);
     this.tt?.update(dt, this.cam);
+    this.kq?.update(dt, this.cam);
     // việc hẹn giờ
     for (const l of this.later) {
       if (l.fn && l.t <= this.clock) {
@@ -1796,6 +1810,7 @@ export class KiemFx {
     this.vk?.stop();
     this.mn?.stop();
     this.tt?.stop();
+    this.kq?.clear();
   }
 
   /** Số instance đang vẽ (đo đạc/kiểm thử). */
@@ -1812,7 +1827,7 @@ export class KiemFx {
       slashes: this.slashInst.n,
       planes: this.planeInst.n,
       giants: this.giantInst.n,
-      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0) + (this.mn?.draws() ?? 0) + (this.tt?.draws() ?? 0),
+      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0) + (this.mn?.draws() ?? 0) + (this.tt?.draws() ?? 0) + (this.kq?.draws() ?? 0),
     };
   }
 }

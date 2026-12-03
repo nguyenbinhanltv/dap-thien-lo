@@ -456,46 +456,13 @@ const thuan_di_tram: KiemScript = (fx, c, F) => {
   });
 };
 
-/** Thiên Kiếm Hóa Hình: dải xoắn vút lên trời, ba tia sấm, hai dải xoắn quấn cự kiếm giáng xuống; chạm → vòng chấn, hố mực, rạn tỏa, mười hai mũi kiếm trồi vòng ngoài, ba đợt dư chấn. */
+/**
+ * Thiên Kiếm Hóa Hình (vòng #42 — port nguyên bản `energy-sword-wave.js` / `扇形劍氣`, `render/vfx/kiemQuatFx.ts`, 1,55 s không nén):
+ * 5 đạo kiếm khí trăng khuyết quạt 60° lao 17,5 m × 4 lớp (`blade` + `aura` + `inkVeil` + `ribbon`), rãnh cày xé đất + đường sáng + sóng cày mũi +
+ * vây bắn 2 sườn + chớp tiếp xúc + chớp phóng gốc + 18 khói + 290 đá nảy 3 nhịp + 360 tia lửa + 230 tia kim + 110 vệt tốc độ mực + 190 sao 4 cánh.
+ */
 const thien_kiem_hoa_hinh: KiemScript = (fx, c, F) => {
-  const { o, t } = F;
-  fx.spiral(o(1.2), t(22), 1.2, 2.8, 0.5 * 2.5, 0.38, false, 0);
-  fx.after(0.45, () => {
-    for (let k = 0; k < 3; k++) {
-      fx.after(k * 0.09, () => {
-        const a = (k / 3) * Math.PI * 2;
-        const x = c.tx + Math.cos(a) * 3.8;
-        const z = c.tz + Math.sin(a) * 3.8;
-        fx.line(x, c.ty + 24, z, x, c.ty, z, 0.5, 0.45, k % 2 === 1);
-      });
-    }
-    fx.spiral(t(24), t(0.5), 4.0, 3.0, 0.72, 0.5, false, 0);
-    fx.spiral(t(24), t(0.5), 4.0, 3.0, 0.72, 0.5, true, Math.PI);
-    fx.giant(c.tx, c.ty, c.tz, {
-      scale: 8.1,
-      fromY: c.ty + 24,
-      toY: c.ty + 3.6,
-      dur: 2.4,
-      fallFrac: 0.18,
-      beam: true,
-      secondary: false,
-      onHit: () => {
-        fx.ring(c.tx, c.ty, c.tz, 13, 0.9);
-        fx.ring(c.tx, c.ty, c.tz, 14.5, 0.62);
-        fx.crater(c.tx, c.ty, c.tz, 11.5, 3.6);
-        for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * Math.PI * 2;
-          fx.crack(c.tx + Math.cos(a) * 5.8, c.ty, c.tz + Math.sin(a) * 5.8, 6.0, a, 2.4);
-          const sx = c.tx + Math.cos(a) * 6.2;
-          const sz = c.tz + Math.sin(a) * 6.2;
-          const b = V(sx, c.ty - 1.5, sz);
-          const top = V(sx, c.ty + 3.4, sz);
-          fx.sword(b, b, top, top, { flightDur: 0.2, holdDur: 1.0, scale: 1.3, secondary: k % 2 === 0 });
-        }
-        for (let aw = 1; aw <= 3; aw++) fx.after(aw * 0.32, () => fx.ring(c.tx, c.ty, c.tz, 6 + aw * 2.5, 0.55));
-      },
-    });
-  });
+  fx.kiemQuat().play(F.ox, F.oy, F.oz, c.tx, c.ty, c.tz);
 };
 
 /** Ngự Kiếm Trận (tư thế 10 s): ấn sen dưới chân, vòng xung kích 4,2 m, mười hai sợi chỉ dựng đứng quanh người (`case 'ngu_kiem_tran'` của v4). */
