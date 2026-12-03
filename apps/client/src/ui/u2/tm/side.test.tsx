@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BrushToggle, SEAT_MS, TOG_BLOOM_DELAY_MS, TOG_MS, seatDelta, seatSlide, togInk, togSettle, togSink, togWash } from './side';
-import { INK_IN_MS } from './veil';
+import { BrushToggle, CLAIM_MS, ClaimGlint, JADE_GO, JADE_SOFT, JadeToggle, SEAT_MS, TOG_BLOOM_DELAY_MS, TOG_MS, claimGhost, claimSink, jadeSlide, jadeTint, pickRim, seatDelta, seatSlide, togFlood, togInk, togSettle, togSink, togWash } from './side';
+import { TOP_GLINT_MS } from './topbar';
+import { INK_IN_MS, INK_OUT_MS } from './veil';
 
 const css = fs.readFileSync(new URL('./side.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const src = fs.readFileSync(new URL('./side.tsx', import.meta.url), 'utf8');
@@ -73,9 +74,70 @@ describe('cụm nút đáp lại: nút cọ bật/tắt', () => {
 
   it('dùng lại cơ chế có sẵn: quầng kim của thanh Khoáng, cú chìm của hàng trên, play/busy; không keyframes riêng, không màu Chấm Báo', () => {
     expect(src).toContain("import { ORE_BLOOM_MS, masked, oreBloom } from './foot'");
-    expect(src).toContain("import { INK_EASE, MIST_EASE, TOP_ROLL_MS, busy, play, topBump } from './topbar'");
+    expect(src).toContain("import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, busy, play, topBump, topGlint } from './topbar'");
     expect(css).not.toContain('@keyframes');
     expect(css).not.toContain('--u-tm-dot');
+  });
+});
+
+describe('trang Chọn Ải cùng ngôn ngữ (vòng #17)', () => {
+  it('công tắc hạt ngọc: hạt trượt đúng quãng, quá tay rồi yên; sắc ngọc đổi giữa đường; kim loang / rút cùng nhịp BrushToggle', () => {
+    expect(css).toContain(`--tm-jsw-go: ${JADE_GO}px`);
+    expect(css).toContain(`--tm-jsw-soft: ${JADE_SOFT}px`);
+    const on = jadeSlide(true);
+    const off = jadeSlide(false);
+    expect(keys(on)).toEqual(['transform']);
+    expect(on[0]?.transform).toBe('translateX(0.0px) scale(1, 1)');
+    expect(on[2]?.transform).toBe('translateX(35.5px) scale(1, 1)');
+    expect(on.at(-1)?.transform).toBe('translateX(34.0px) scale(1, 1)');
+    expect(off[0]?.transform).toBe(on.at(-1)?.transform);
+    expect(off[2]?.transform).toBe('translateX(-1.5px) scale(1, 1)');
+    expect(off.at(-1)?.transform).toBe(on[0]?.transform);
+    expect(jadeTint(true).map((k) => k.opacity)).toEqual([0, 0, 1, 1]);
+    expect(jadeTint(false).map((k) => k.opacity)).toEqual([1, 1, 0, 0]);
+    const f = togFlood(JADE_SOFT);
+    expect(keys(f)).toEqual(['maskSize', 'opacity']);
+    expect(f[0]?.maskSize).toBe('calc(0% + 0px) 100%');
+    expect(f.at(-1)).toEqual({ opacity: 1, maskSize: 'calc(100% + 8px) 100%' }); // = mask-size tĩnh của `.tm-jsw-wash`
+    expect(css).toContain('mask-size: calc(100% + var(--tm-jsw-soft)) 100%');
+    expect(togWash(JADE_SOFT)[0]?.maskSize).toBe(f.at(-1)?.maskSize);
+    expect(src).toContain('play(bead.current, jadeSlide(checked), TOG_MS, INK_EASE)');
+    expect(src).toContain('masked(checked ? togFlood(JADE_SOFT) : togWash(JADE_SOFT)), TOG_MS');
+    expect(src.match(/togBody\(/g)?.length).toBe(2); // BrushToggle và JadeToggle dùng chung một cú nhún / chìm + quầng kim
+  });
+
+  it('SSR công tắc: vẫn là checkbox role=switch, data-on theo checked, lớp trang trí aria-hidden', () => {
+    const on = renderToStaticMarkup(<JadeToggle checked onChange={() => {}} aria-label="x" />);
+    expect(on).toContain('<span class="tm-jsw" data-on="true"><i class="tm-ore-bloom" aria-hidden="true"></i><input type="checkbox" role="switch" aria-label="x" class="tm-switch" checked=""/>');
+    expect(on).toContain('<i class="tm-jsw-wash" aria-hidden="true"></i><i class="tm-jsw-bead" aria-hidden="true"><b></b></i>');
+    expect(renderToStaticMarkup(<JadeToggle checked={false} onChange={() => {}} />)).toContain('<span class="tm-jsw">');
+  });
+
+  it('thẻ vừa chọn: vành kim lóe rồi lắng về đúng vành tĩnh của CSS', () => {
+    const r = pickRim();
+    expect(keys(r)).toEqual(['filter']);
+    expect(css).toContain(`.tm-weighty .tm-bw-card:has(> .tm-card.is-sel:not(.is-lock)) { filter: ${String(r.at(-1)?.filter)}; }`);
+    expect(String(r[1]?.filter)).toContain('9px');
+    expect(src).toContain("card.classList.contains('is-lock') ? null : play(shell, pickRim()");
+    expect(css).toContain('.tm-weighty .tm-bw-card:has(> button.tm-card:active) { transform: translateY(1.5px) scale(0.975); }');
+  });
+
+  it('nhận thưởng: vệt lá vàng quét gần trọn rồi mới chìm vào sương; bóng tan hẳn, nút thật về chỗ và về độ mờ của CSS', () => {
+    expect(CLAIM_MS).toBe(TOP_GLINT_MS + INK_OUT_MS * 2);
+    const g = claimGhost();
+    const b = claimSink();
+    expect(keys(g)).toEqual(['filter', 'opacity', 'transform']);
+    expect(g[0]?.opacity).toBe(1);
+    expect(g.at(-1)).toEqual({ opacity: 0, transform: 'translateY(8px) scale(0.99)', filter: 'blur(4px)' }); // = tm-mist-sink
+    expect(Number(g[1]?.offset) * CLAIM_MS).toBeGreaterThan(TOP_GLINT_MS * 0.7);
+    expect(Number(g[1]?.offset) * CLAIM_MS).toBeLessThan(TOP_GLINT_MS);
+    expect(b[1]?.offset).toBe(g[1]?.offset);
+    expect(b.at(-1)).toEqual({ transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' });
+    expect(src).toContain('play(glint.current, topGlint(), TOP_GLINT_MS, INK_EASE)');
+    expect(src).toContain('if (!claimed || inkMotionOff()) return;');
+    const html = renderToStaticMarkup(<ClaimGlint claimed={false}><b>T5</b></ClaimGlint>);
+    expect(html).toBe('<span class="tm-claim"><i class="tm-claim-ghost" aria-hidden="true"><i class="tm-cur-glint"><i></i></i></i><b>T5</b></span>');
+    expect(css).toMatch(/\.tm-claim-ghost \{[^}]*opacity: 0;[^}]*pointer-events: none/);
   });
 });
 
