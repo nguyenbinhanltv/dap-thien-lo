@@ -49,12 +49,9 @@ const SHOTS: Shot[] = [
   { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },
   { name: 'tower-run', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-start').click(); await pg.getByTestId('idle-tower-next').click(); await pg.getByTestId('idle-tower-next').click(); await pg.waitForTimeout(900); } },
   { name: 'tower-board', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-board-toggle').click(); await pg.waitForTimeout(600); await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded(); } },
-  // Tranh Thủy Mặc ngoài trang bị (atlas `icons-tm`/`icons-por`, `TmArt`): Pháp Lệnh (icon chiêu), Hướng Tu, Linh Bạn, Luyện Đan Phòng, Tông Môn
+  // Tranh Thủy Mặc ngoài trang bị (atlas `icons-tm`/`icons-por`, `TmArt`): Pháp Lệnh (icon chiêu), Hướng Tu. Linh Bạn / Luyện Đan / Tông Môn chỉ có ở API server (test `TmArt.render.test.tsx`)
   { name: 'tactic', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.waitForTimeout(600); } },
   { name: 'path', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); } },
-  { name: 'comp', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-comp').click(); await pg.waitForTimeout(600); } },
-  { name: 'alch', query: 'tab=forge&demo=far', steps: async (pg) => { await pg.getByTestId('idle-alch-open').click(); await pg.waitForTimeout(600); } },
-  { name: 'sect', query: 'tab=arena&demo=far', steps: async (pg) => { await pg.getByTestId('idle-ch-sect').click(); await pg.waitForTimeout(600); } },
 ];
 const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 
