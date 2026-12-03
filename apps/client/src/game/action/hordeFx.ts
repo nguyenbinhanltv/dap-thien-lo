@@ -70,7 +70,7 @@ const CRESCENT = { y: 0.9, fade: 0.12, max: 8 } as const;
  * rã từ `erodeAt` trong `erode`; lõi cộng tắt trong `coreOut` sau khi quét xong; mặt cắt nghiêng từ (rIn·R, yIn) tới (rOut·R, yOut): mép ngoài cao ngang
  * ngực, mặt dải ngửa về camera.
  */
-export const FAN_FX = { sweep: 0.2, head0: 0.14, tail: 0.6, erodeAt: 0.2, erode: 0.5, coreOut: 0.16, sink: 0.55, rIn: 0.5, rOut: 1.0, yIn: 0.35, yOut: 1.45, ripple: 0.42, life: 0.72 } as const;
+export const FAN_FX = { sweep: 0.2, head0: 0.14, tail: 0.6, erodeAt: 0.2, erode: 0.5, coreOut: 0.16, sink: 0.55, rIn: 0.66, rOut: 1.0, yIn: 0.5, yOut: 1.6, ripple: 0.42, life: 0.72 } as const;
 /** Dải cuộn sau lưng lúc Chuẩn bị của `fan` (phần của tầm; m): mảnh, ngang hông → ngực. */
 const WIND = { r: 0.4, rIn: 0.5, rOut: 0.78, yIn: 0.8, yOut: 1.35, tail: 0.75 } as const;
 /** Lõi cộng của `fan`: số đốm tụ khí / tia lửa (desktop / máy yếu). */
@@ -308,7 +308,8 @@ export class HordeFx {
       this.spT[s] = -reach * FAN_FX.sweep * 0.6;
       this.spLife[s] = 0.28 + this.rng() * 0.22;
       this.spSize[s] = 0.05 + this.rng() * 0.04;
-      this.spHeat[s] = 0.55 + this.rng() * 0.45;
+      // nguội hơn đầu vách (tia bật đúng lúc đầu nóng đi qua, cộng chồng không vượt trần HDR)
+      this.spHeat[s] = 0.35 + this.rng() * 0.35;
       this.spMode[s] = SPARK_BALLISTIC;
     }
   }
@@ -677,11 +678,12 @@ export class HordeFx {
       const cz = oz + a.dz * CHEST.fwd;
       if (cast) {
         // lõi khí lớn và nóng dần tới lúc trúng
-        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.16 + 0.42 * k * k, 0, 0, 0, 0, 0.35 + 0.65 * k, 0.25 + 0.6 * k, 1);
+        // nhỏ (≤ 0,3 m) để không phủ thân nhân vật suốt pha báo hiệu; đốm tụ mới là phần chính
+        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.12 + 0.18 * k * k, 0, 0, 0, 0, 0.3 + 0.5 * k, 0.25 + 0.6 * k, 1);
       } else if (a.age < 0.14) {
         // chớp lúc trúng: đốm giấy trắng lớn, tắt nhanh
         const q = a.age / 0.14;
-        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.7 + 0.5 * q, 0, 0, 0, 0, (1 - q) * (1 - q), 1, 1);
+        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.3 + 0.15 * q, 0, 0, 0, 0, 0.6 * (1 - q) * (1 - q), 1, 1);
       }
     }
     const rb = this.ribbons;
@@ -707,7 +709,7 @@ export class HordeFx {
     const tail = FAN_FX.tail * (1 - 0.5 * Math.min(1, Math.max(0, t - FAN_FX.sweep) / 0.3));
     const core = t < FAN_FX.sweep ? 1 : Math.max(0, 1 - (t - FAN_FX.sweep) / FAN_FX.coreOut);
     const y = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
-    rb.set(this.nr++, a.x, y, a.z, a.shape.range, th0, half, a.seed, 1, head, tail, e, 1, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
+    rb.set(this.nr++, a.x, y, a.z, a.shape.range, th0, half, a.seed, 1, head, tail, e, 1 - 0.4 * e, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
   }
 
   /** Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). */
@@ -742,7 +744,7 @@ export class HordeFx {
         const cx = px + this.spDx[s]! * CHEST.fwd;
         const cz = pz + this.spDz[s]! * CHEST.fwd;
         // vệt hướng vào ngực (vận tốc ước = −lệch); hiện dần rồi nóng dần khi tới gần
-        sp.set(this.ns++, cx + lx, gy + CHEST.y + ly, cz + lz, this.spSize[s]!, -lx * 3, -ly * 3, -lz * 3, 0.05, Math.min(1, q * 4) * (0.5 + 0.5 * q), this.spHeat[s]! + 0.4 * q, 0);
+        sp.set(this.ns++, cx + lx, gy + CHEST.y + ly, cz + lz, this.spSize[s]!, -lx * 3, -ly * 3, -lz * 3, 0.05, Math.min(1, q * 4) * (0.5 + 0.3 * q), Math.min(1, this.spHeat[s]! + 0.3 * q), 0);
         continue;
       }
       // tia đạn đạo (khung vừa hết chờ thì chỉ hiện, chưa bay)

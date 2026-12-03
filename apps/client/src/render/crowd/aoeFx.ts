@@ -423,8 +423,10 @@ export class AoeRibbons extends InstQuad {
     const iA = attribute('iRAnim', 'vec4');
     const iS = attribute('iRShape', 'vec4');
     const iL = attribute('iRLook', 'vec4');
+    // lưới chỉ phủ cửa sổ đang sống [đầu − thân, đầu] của cung (không tô cả cung 140° rồi bỏ phần ngoài: đỡ fill ở máy yếu)
+    const winU = () => clamp(iA.x.sub(iA.y).add(uv().x.mul(iA.y.add(0.03))), 0, 1);
     const place = Fn(() => {
-      const u = uv().x;
+      const u = winU();
       const v = uv().y;
       const th = iD.x.add(u.mul(2).sub(1).mul(iD.y).mul(iD.w));
       const r = mix(iS.x, iS.y, v).mul(iP.w);
@@ -434,7 +436,7 @@ export class AoeRibbons extends InstQuad {
     });
     // trường chung của hai lớp: s (0 ở đầu → 1 cuối đuôi), thân (mặt nạ mực), nhiễu
     const field = () => {
-      const u = uv().x.toVar();
+      const u = winU().toVar();
       const v = uv().y.toVar();
       const R = iP.w;
       const seed = iD.z;
@@ -474,13 +476,13 @@ export class AoeRibbons extends InstQuad {
       const f = field();
       // nét bút khô: sợi dọc cung làm thân mực có vân (không phải mảng phẳng)
       const streak = vnoise(vec2(f.u.mul(70), f.v.mul(9)).add(vec2(iD.z.mul(17), 0))).toVar();
-      const dense = mix(float(1), float(0.55), clamp(f.s, 0, 1)).mul(streak.mul(0.2).add(0.8));
+      const dense = mix(float(1), float(0.7), smoothstep(0.5, 1, f.s)).mul(streak.mul(0.2).add(0.8));
       const a = f.live.mul(f.keep).mul(dense).mul(iA.w).toVar();
       // mép ngoài vàng cổ TRỘN THƯỜNG (lớp cộng không đọc được trên giấy sáng): chỉ vàng liền ở 3/4 thân trước, tắt dần về đuôi
       const dr = f.v.sub(0.5).sub(f.halfW.mul(0.8)).div(max(f.halfW.mul(0.1), 0.008));
       const rim = exp(dr.mul(dr).negate()).mul(smoothstep(0.85, 0.15, f.s)).mul(f.keep).mul(iA.w).toVar();
       // thân đậm ở đầu, nhạt về đuôi thành loang xám; mép rã ngả vàng nhạt
-      const inkCol = mix(mix(ink, ink.mul(1.8), smoothstep(0.4, 1, f.s)), gold, f.front.mul(0.5));
+      const inkCol = mix(mix(ink, ink.mul(1.6), smoothstep(0.7, 1, f.s)), gold, f.front.mul(0.5));
       return vec4(mix(inkCol, gold, clamp(rim.mul(0.9), 0, 1)), max(a, rim.mul(f.live.add(0.35).clamp(0, 1)).mul(0.9)));
     })();
     this.finish(m, o.vfxMask);
@@ -500,7 +502,8 @@ export class AoeRibbons extends InstQuad {
       // đầu nóng: lưỡi sáng mảnh ở 0..6% đầu dải, lõi giấy trắng, đậm về mép ngoài
       const hs = f.s.div(0.06);
       const hot = exp(hs.mul(hs).negate()).mul(smoothstep(f.halfW.add(0.02), f.halfW.mul(0.3), f.vv)).mul(smoothstep(-0.25, 0.2, f.v.sub(0.5))).toVar();
-      const g = clamp(thread.add(hot), 0, 1).mul(f.live).mul(f.keep).add(f.front.mul(f.live).mul(0.45)).toVar();
+      // độ đậm kẹp ≤ 1: màu đã kẹp `CORE_HDR` nên đỉnh cộng ≤ 2,1 (< FX_MAX_HDR 2,4) kể cả lúc mép rã trùng đầu nóng
+      const g = clamp(clamp(thread.add(hot), 0, 1).mul(f.live).mul(f.keep).add(f.front.mul(f.live).mul(0.45)), 0, 1).toVar();
       const col = mix(cg, paper, hot).mul(min(float(CORE_HDR), float(1).add(hot.mul(1.2)).add(thread.mul(0.25))));
       return vec4(col, g.mul(iL.x));
     })();
@@ -586,7 +589,7 @@ export class AoeSparks extends InstQuad {
       const r = length(vec2(x, y.sub(0.5).mul(2)));
       const blob = exp(r.mul(r).mul(-4)).mul(smoothstep(1, 0.7, r));
       const shape = mix(streak, blob, iL.z);
-      const heat = iL.y;
+      const heat = clamp(iL.y, 0, 1);
       const col = mix(g, paper, heat).mul(min(float(CORE_HDR), float(0.95).add(heat.mul(1.15))));
       return vec4(col, shape.mul(iL.x));
     })();
