@@ -19,7 +19,8 @@
 .tm-ore-i,
 .tm-ore-n,
 .tm-ore-v { position: relative; z-index: 2; }
-.tm-ore[data-full] .tm-ore-v { color: var(--u-tm-gold); }
+/* ngà pha kim: vẫn đọc rõ trên nét mực (kim cổ thuần thì chữ số tối đi) */
+.tm-ore[data-full] .tm-ore-v { color: color-mix(in srgb, var(--u-tm-gold) 50%, var(--u-tm-paper)); }
 
 .tm-ore-bar > i {
   width: 100%;
