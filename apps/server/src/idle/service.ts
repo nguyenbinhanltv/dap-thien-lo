@@ -2,6 +2,7 @@
 // Không biết Colyseus: nhận tin đã qua `parseIdleMsg`, trả phản hồi + nhật ký trận; HubRoom chỉ chuyển tiếp. Lưu qua `IdleStore`.
 // Nguyên tắc: mọi thay đổi trạng thái đều clone → áp → `store.commit` (kiểm `seq`, khóa idempotency, sổ cái); commit thất bại thì bỏ phiên.
 import {
+  nextSettleTs,
   IDLE_C,
   actionRunLive,
   autoOf,
@@ -102,11 +103,6 @@ export class IdleService {
   /** Mốc trận cày kế và lần thử Ải Chủ gần nhất theo nhân vật: sống qua lần vào/ra hub để vào lại không bỏ qua giãn cách. */
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
   readonly nextAt = new Map<number, number>();
-  /**
-   * Mốc (ms) tới đó vòng bơm cày idle đã trả thưởng trước theo nhân vật (trận cày thắng trả cho cả chu kỳ phía sau). Trận chơi tay mở trong khoảng này
-   * chỉ tính thời gian sau mốc (`actionPaidFrom`). Sống qua lần vào/ra hub như `nextAt`.
-   */
-  readonly farmPaidUntil = new Map<number, number>();
   private lastPrune = 0;
   /** Đồng hồ đo ngân sách nhịp bơm (ms, đơn điệu); test thay được. */
   clock: () => number = () => performance.now();
@@ -182,14 +178,12 @@ export class IdleService {
     return { state: st, created, replaced };
   }
 
-  /** Rời hub: ghi mốc rời (cho thu hoạch offline). Farm giữ nguyên để offline tiếp tục. */
+  /** Rời hub: ghi mốc rời (cho thu hoạch offline; không lùi dưới phần đã trả trước, `nextSettleTs`). Farm giữ nguyên để offline tiếp tục. */
   leave(charId: number): void {
     const s = this.sessions.get(charId);
     if (!s) return;
     this.sessions.delete(charId);
-    const next = structuredClone(s.st);
-    next.lastSettleTs = this.now();
-    this.commitNext(charId, 'leave', s.st, next, {});
+    this.commitNext(charId, 'leave', s.st, structuredClone(s.st), {});
   }
 
   /** Nạp lại trạng thái phiên từ store sau khi một hệ khác (Luận Đạo Đài) đổi Linh Thạch/Khoáng của nhân vật ngoài phiên. Không đổi `seq`. */
@@ -287,7 +281,6 @@ export class IdleService {
     if (now - this.lastPrune >= 60_000) {
       this.lastPrune = now;
       for (const [id, at] of this.nextAt) if (at <= now) this.nextAt.delete(id); // đã quá hạn: `join` dùng max(now, ·) nên giữ cũng vô nghĩa
-      for (const [id, at] of this.farmPaidUntil) if (at <= now) this.farmPaidUntil.delete(id); // quá mốc: `actionPaidFrom` lấy max với `now`
       for (const [id, runs] of this.actionRuns) if (runs.every((t) => now - t >= 3_600_000)) this.actionRuns.delete(id);
     }
     const due: Session[] = [];
@@ -387,18 +380,19 @@ export class IdleService {
 
   /** Commit trạng thái mới của phiên; thành công thì phiên giữ bản mới. */
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
-  apply(s: Session, kind: IdleCommitKind, next: IdleCharState, delta: Record<string, number>, key?: string): boolean {
-    const c = this.commitNext(s.charId, kind, s.st, next, delta, key);
+  apply(s: Session, kind: IdleCommitKind, next: IdleCharState, delta: Record<string, number>, key?: string, paidUntil?: number): boolean {
+    const c = this.commitNext(s.charId, kind, s.st, next, delta, key, paidUntil);
     if (!c) return false;
     s.st = c;
     return true;
   }
 
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
-  commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>, key?: string): IdleCharState | null {
+  /** `paidUntil`: commit trả trước thưởng tới mốc này (trận cày idle thắng) → mốc chốt sổ không trước nó (`nextSettleTs`). */
+  commitNext(charId: number, kind: IdleCommitKind, old: IdleCharState, next: IdleCharState, delta: Record<string, number>, key?: string, paidUntil?: number): IdleCharState | null {
     next.seq = old.seq + 1;
-    // Mốc chốt sổ tăng chặt theo mỗi commit: đồng thời là phép so sánh-và-đặt (`expectSettleTs`) của DB và mốc tính thu hoạch offline.
-    next.lastSettleTs = Math.max(this.now(), old.lastSettleTs + 1);
+    // Mốc chốt sổ tăng chặt theo mỗi commit: đồng thời là phép so sánh-và-đặt (`expectSettleTs`) của DB và mốc tính thu hoạch offline / chơi tay.
+    next.lastSettleTs = nextSettleTs(this.now(), old.lastSettleTs, paidUntil);
     return this.commit(charId, kind, old.seq, old, next, delta, key) ? next : null;
   }
 

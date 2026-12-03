@@ -81,8 +81,18 @@ export interface IdleCharState {
   shop?: IdleShopState;
   /** Đồ Phổ mở khóa mà người chơi đã xem (tắt chấm báo "Đồ Phổ mới"). */
   bpSeen?: string[];
+  /**
+   * Mốc chốt sổ (ms, giờ server; cột `characters.last_settle_ts`): thưởng theo thời gian đã trả tới mốc này. Thu Hoạch offline tính từ đây; trận cày idle
+   * thắng trả trước cả chu kỳ phía sau nên đẩy mốc tới cuối chu kỳ (có thể nằm trong tương lai gần), trận chơi tay chỉ tính thời gian sau mốc (`actionPaidFrom`).
+   */
   lastSettleTs: number;
 }
+
+/**
+ * Mốc chốt sổ của commit kế: tăng chặt (so sánh-và-đặt `expectSettleTs` của DB), không lùi dưới `now`, và không trước `paidUntil` (cuối phần thời gian
+ * vừa được trả trước). Lưu vào DB cùng commit nên sống qua rời hub lẫn khởi động lại server.
+ */
+export const nextSettleTs = (now: number, prev: number, paidUntil = 0): number => Math.max(now, prev + 1, paidUntil);
 
 export function newCharState(path: string, now: number): IdleCharState {
   return {

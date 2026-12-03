@@ -134,8 +134,8 @@ export function actionStart(svc: IdleService, s: Session, msg: Extract<IdleClien
     cycleMs,
     maxSec: plan.maxSec,
     startedAt: now,
-    // Phần chu kỳ cày idle vòng bơm đã trả trước (trận cày thắng ngay trước khi mở trận) không được tính lại theo thời gian.
-    paidFrom: actionPaidFrom(now, svc.farmPaidUntil.get(s.charId) ?? 0),
+    // Phần thời gian đã trả trước (mốc chốt sổ: trận cày idle thắng ngay trước khi mở trận) không được tính lại; mốc lưu DB nên đúng cả sau khởi động lại.
+    paidFrom: actionPaidFrom(now, s.st.lastSettleTs),
     maxCycles: horde ? SEA_MAX_CYCLES : ACTION_MAX_CYCLES,
     ...(sched ? { sched } : {}),
   };
