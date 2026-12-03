@@ -759,6 +759,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
+  // Đạo Linh (boss Hóa Thần): người ngồi thiền trong vòng hồn nghi, Tripo multiview → shrine_rig.py (vòng + sàn cứng theo xương prop, chỉ
+  // người có xương thân + đầu; clip thủ tục cùng tên WOLF_CLIPS + cast: vòng xoay qua lại khi thi pháp). Lơ lửng (`hover` trong data),
+  // không có bước chân: refSpeed chỉ định nhịp bồng bềnh của clip run. Đòn lớn dùng clip attack (chạm 0,5 s).
+  boss_dao_linh: {
+    asset: 'boss_dao_linh',
+    clips: { ...WOLF_CLIPS, cast: 'cast' },
+    refSpeed: 1.7,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: { slam: { clip: 'attack', impact: 0.5 }, sweep: { clip: 'attack', impact: 0.5 } },
+  },
   mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },
   // Hư Ảnh Nhân (tinh anh Hóa Thần): Tripo multiview → chr_v3.py trên Mannequin, lớp elite_mq. Khung hai gương sau vai cứng theo
   // spine_03; đòn phản đòn (reflect) dùng clip cast của MQ_CLIPS. Hông 0,95 m: refSpeed theo tỉ lệ hông của Sa Nô.
