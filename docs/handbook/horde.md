@@ -103,7 +103,8 @@ Năm hình hỏi vùng (`HordeShape`, kẹp bởi `clampHordeShape`): `fan`, `ra
 - Camera `HORDE_FOLLOW`: 26 m, nghiêng 1,0 rad, thu phóng 18–32 m; màn dọc lùi × 1,38, FOV 54°. Đấu trường giấy 120 m (`hordeArena.ts`), ẩn phòng `dien_vo_v2`.
 - Dấu người chơi + vạch báo tinh anh vẽ TRÊN bầy (`crowdMarks.ts`); lính quanh người chơi 3,4 m ngả màu giấy (`CROWD_FOCUS`). Đỏ / cam chỉ ở vạch báo của địch.
 - VFX chiêu vùng: hai draw call (`AoeDecals` + `AoeBlades`, `apps/client/src/render/crowd/aoeFx.ts`), vẽ đúng hình hỏi vùng từ sự kiện `HEV_FX`, chỉ mực + vàng.
-- Nhịp (`hordeFeel.ts`): gộp loạt hạ (0,09 s), trần tiếng (12 lượt/s), khựng hình theo số hạ mỗi bước (30–75 ms, cách ≥ 0,45 s), nảy camera ở tuyệt chiêu, sợi kim tuyến chí mạng. Giảm chuyển động bỏ khựng / nảy.
+- Nhịp (`hordeFeel.ts`): gộp loạt hạ (0,09 s), trần tiếng (12 lượt/s), khựng hình theo số hạ mỗi bước (50–75 ms, cách ≥ 0,45 s), sợi kim tuyến chí mạng. Từ polish #C1 lớp nhịp đọc cả `HEV_FX` của bộ chiêu bầy (`SKILL_FEEL`): ra chiêu có tiếng vút, nhịp trúng ĐẦU có tiếng chém / đập (lấy lại `soundAt` của timeline cũ `fx/<id>__kiem.json`, không asset mới), khựng hình và MỘT lần rung (`CameraShake.kick`; `HordeView` không rung riêng nữa); tuyệt chiêu chỉ dí camera lúc tung (dolly báo hiệu), không nảy lần hai lúc trúng. Giảm chuyển động bỏ khựng / rung / dí.
+- Khựng hình THUẦN HÌNH (`visualStop.ts`, `VSTOP` 50–110 ms, nhân hệ số Cài đặt "Khựng hình"): `ActionStage` đưa `dt` đã trừ phần khựng cho bầy (`HordeView`), VFX chiêu vùng, sợi kim tuyến và camera; engine chậm lớp trình diễn (`fxSlow` 0,04: animation nhân vật mình, kiếm bay Long Uyên, hạt). Mô phỏng KHÔNG dừng (trước #C1 lớp nhịp gọi `LiveSource.hold` làm mô phỏng đứng; đã bỏ). Lớp khác muốn khựng: `HordeFeelFx.stop.request(sec)`.
 - HUD (`HordeHud.tsx`, `horde.css`): dải trên tên | máu | "Hạ n · Còn m" + dải thủy triều ba pha, thanh máu gộp tinh anh, "Trảm ×N". Chuỗi `idle.horde.*`.
 
 ### Bản đồ mã
@@ -173,7 +174,7 @@ G1 đạt mọi dòng, 0 lỗi console, không khung đen. Mô phỏng 300 lính
 ## Rủi ro còn mở
 
 - **Chưa đo điện thoại thật và thời gian GPU.** Mọi số phone là Chrome desktop với preset thấp; lượt bóp CPU × 4 luôn vượt 12 ms vì nền sân khấu chơi tay, không phải bầy. Trước G3 cần một máy Android tầm trung (cả WebGL2) và một lượt `?gputime=1` trên GPU tích hợp (vết r 20 m gần kín màn, shader đỉnh VAT đọc ba texel mỗi đỉnh); hướng giảm: preset medium dùng LOD 2, ô vết khít dải, bỏ bớt tầng nhiễu ở preset thấp.
-- **Chưa ai nghe / xem chuyển động thật**: tiếng loạt hạ, khựng hình, chữ nảy, ba pha VFX chỉ kiểm bằng số đếm và ảnh tĩnh (G2). Chiêu trong bộ chiêu bầy mất tiếng ra chiêu của timeline cũ (cần tiếng theo `HEV_FX`).
+- **Chưa ai nghe / xem chuyển động thật**: tiếng loạt hạ, khựng hình, chữ nảy, ba pha VFX chỉ kiểm bằng số đếm và ảnh tĩnh (G2). Tiếng ra chiêu của bộ chiêu bầy đã nối lại theo `HEV_FX` (#C1), chưa ai nghe thật.
 - **Cân bằng**: nhập môn theo Ải, không theo người chơi (người cấp thấp vượt Tầng gặp bầy đầy đủ); tinh anh ở Ải cao gây 75–87% sát thương; cú cắn sượt (0) không có cue.
 - **Thời lượng tối thiểu theo lịch sinh**: client gian có thể báo thắng trọn sau 87,9 s ở mọi Tầng nó vào được; thưởng vẫn chặn theo thời gian, chỉ tiến độ Tầng là "thắng không đánh" (giống chơi tay).
 - **Rò có từ trước** (netcode-reviewer, chưa sửa): vòng bơm cày idle trả trước một chu kỳ, nên mở trận ngay sau một lượt bơm được hưởng chồng (ước chơi tay ~1,37×, Biển Quái ~1,22× idle/giờ so với 1,1× tài liệu hứa). Cần PR riêng.
