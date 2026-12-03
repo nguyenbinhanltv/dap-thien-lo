@@ -369,21 +369,12 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
   );
 };
 
-/** Nghịch Kiếm Chuyển Phong (vòng #34): trận đồ bật đà → mũi Long Uyên dẫn trục 6 dải xoắn khoan thẳng, chớp trúng + vệt cắt không khí + sóng chấn & bụi tung. */
+/**
+ * Nghịch Kiếm Chuyển Phong (vòng #43 — port nguyên bản `azure-sweep.js` / `蒼刃迴斬`, `render/vfx/hoiToanFx.ts`, 0,85 s không nén):
+ * Hồi toàn trảm 300° (bán kính 3,0 m) bám thân nhân vật, đủ 4 lớp (`blade` 192 đoạn vân dòng chảy khử răng cưa `fwidth` + `halo` Gauss + `edge` lưỡi cắt rực sáng + 12 dải `streaks` gợn sin instanced).
+ */
 const nghich_kiem_chuyen_phong: KiemScript = (fx, c, F) => {
-  const { o, off } = F;
-  const start = o(1.2);
-  const end = off(o(1.2), 10.5, 0, 0);
-  fx.array(F.ox, F.oy, F.oz, 2.0, 0.42, true);
-  fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.08, scale: 1.45, ribbon: 0.3 });
-  for (let i = 0; i < 3; i++) fx.spiral(start, end, 1.2, 3.2, 0.55, 0.34, i === 0, (i / 3) * Math.PI * 2);
-  for (let k = 0; k < 3; k++) fx.spiral(start, off(o(1.2), 10, 0, 0), 0.6, 1.5, 0.45, 0.2, k === 1, (k / 3) * Math.PI * 2 + 0.5);
-  fx.after(0.18, () => {
-    fx.hitFlare(c.tx, c.ty + 1.25, c.tz, 2.2);
-    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.45, 4.4, 0.35, true);
-    fx.ring(c.tx, c.ty, c.tz, 3.2, 0.48);
-  });
-  fx.after(0.3, () => fx.burst(end.x, F.oy + 0.5, end.z, 26, 7, 1.1));
+  fx.hoiToan().play(c.actor, F.yaw, 1);
 };
 
 /** Phân Anh Kiếm Ảnh: ấn sen + sóng xung quanh người, một cự kiếm gương trong suốt lơ lửng sau lưng trong 10 s. */
