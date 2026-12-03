@@ -37,7 +37,7 @@ const WARM_TIMEOUT_MS = 8000;
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
 /** Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). */
-const AOE_CAP = { decals: 24, blades: 128, ribbons: 4, sparks: FX_SPARKS + 8, seals: 4, fingers: 2 } as const;
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 8, sparks: FX_SPARKS + 8, seals: 4, fingers: 2 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -196,7 +196,7 @@ export class HordeView {
       // lõi cộng (#C4): dải lụa (mực + lõi cộng, hai draw) và tia / đốm cộng (một draw); chỉ vẽ khi có bản thể
       // lõi cộng: vàng cổ sáng + giấy trắng (không đỏ / cam); dải mực KHÔNG vào mặt nạ VFX (như vết: mặt nạ phủ cả dải kể cả chỗ alpha ~0)
       const core = FLAGS.thuymac ? { gold: THUYMAC.goldHot, paper: THUYMAC.paper, jade: THUYMAC.jadeHot } : { gold: '#e8d48a', paper: '#fbf6e8', jade: '#9fd4bc' };
-      const ribbons = new AoeRibbons({ capacity: AOE_CAP.ribbons, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold });
+      const ribbons = new AoeRibbons({ capacity: AOE_CAP.ribbons, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
       const sparks = new AoeSparks({ capacity: AOE_CAP.sparks, ...core });
       // phiến ấn triện của Ngưng Thần Ấn (#C6): khối mực + lõi cộng (nét triện ngọc, khung vàng cổ), hai draw chỉ khi có ấn
       const seals = new AoeSeals({ capacity: AOE_CAP.seals, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });

@@ -13,7 +13,7 @@
 // Rã nhiễu của dải lụa / phiến ấn / ngón tay dùng chung `erosion` (cùng một công thức ngưỡng + mép rã cho lớp mực và lớp lõi).
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
-import { abs, atan, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionLocal, pow, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, If, length, max, min, mix, normalize, positionLocal, pow, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { markBloom, markVfxMask } from '../post';
 import { hash21, vnoise, type N } from '../vfx/common';
 
@@ -259,15 +259,20 @@ export class AoeDecals extends InstQuad {
         .mul(0.8)
         .toVar();
       const splash = inside.mul(has).mul(smoothstep(w.add(0.02), w.sub(0.12), f)).mul(smoothstep(0.25, 0.75, brush)).mul(iLook.x.mul(mix(float(1.7), float(0.75), smoothstep(8, 16, R)))).toVar();
-      // vân tay (AOE_WHORL): vòng bầu dục + một vòng xoắn theo góc (xoáy vân tay), lệch theo nhiễu, đứt quãng (điểm vân); nét vàng mảnh trên quầng mực rộng hơn
-      const nR = floor(max(p, 1)).toVar();
-      const hollow = fract(max(p, 0));
-      const rr = length(vec2(q.x, q.y.mul(1.12))).toVar();
-      const ph = rr.mul(nR).add(atan(q.y, q.x.add(1e-5)).div(Math.PI * 2)).add(n1.sub(0.5).mul(0.6));
-      const rd = abs(fract(ph).sub(0.5)).toVar();
-      const ridgeOn = mWh.mul(inside).mul(reveal).mul(smoothstep(0.03, 0.12, rr)).mul(step(0.2, n2)).mul(mix(float(1), smoothstep(0.25, 0.95, r), hollow)).toVar();
-      const ridgeGold = float(1).sub(smoothstep(0.05, 0.13, rd)).mul(ridgeOn).mul(iLook.z).toVar();
-      const ridgeInk = float(1).sub(smoothstep(0.1, 0.28, rd)).mul(ridgeOn).mul(0.55);
+      // vân tay (AOE_WHORL): vòng bầu dục + một vòng xoắn theo góc (xoáy vân tay), lệch theo nhiễu, đứt quãng (điểm vân); nét vàng mảnh trên quầng mực rộng hơn.
+      // Nhánh `If` theo mã hình của bản thể (#C11): vết khác KHÔNG tính atan + vân (trước đây mọi mảnh vết đều trả ~+15% công cho riêng vân tay).
+      const ridgeGold = float(0).toVar();
+      const ridgeInk = float(0).toVar();
+      If(mWh.greaterThan(0.5), () => {
+        const nR = floor(max(p, 1));
+        const hollow = fract(max(p, 0));
+        const rr = length(vec2(q.x, q.y.mul(1.12))).toVar();
+        const ph = rr.mul(nR).add(atan(q.y, q.x.add(1e-5)).div(Math.PI * 2)).add(n1.sub(0.5).mul(0.6));
+        const rd = abs(fract(ph).sub(0.5)).toVar();
+        const ridgeOn = inside.mul(reveal).mul(smoothstep(0.03, 0.12, rr)).mul(step(0.2, n2)).mul(mix(float(1), smoothstep(0.25, 0.95, r), hollow)).toVar();
+        ridgeGold.assign(float(1).sub(smoothstep(0.05, 0.13, rd)).mul(ridgeOn).mul(iLook.z));
+        ridgeInk.assign(float(1).sub(smoothstep(0.1, 0.28, rd)).mul(ridgeOn).mul(0.55));
+      });
       const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk), 0, 0.85).toVar();
       // tan: rã theo nhiễu, mép rã ánh vàng (chỉ đậm bằng chỗ mực đang có: vùng lớn mực nhạt không thành lưới nứt phủ sân)
       const th = e.mul(1.2).sub(0.2);
@@ -326,13 +331,15 @@ export class AoeDecals extends InstQuad {
 
 /** Cộng vào `glow` của `AoeBlades.set` để bản thể vẽ thành LƯỠI TRĂNG (cung bay theo trục, sừng kéo về sau) thay vì thanh kiếm. */
 export const BLADE_CRESCENT = 2;
+/** `glow` của `AoeBlades.set` để bản thể vẽ thành VỆT MƯA MỰC (#C11, lốc mưa xiên): nét thon dọc trục, đầu ở mũi. */
+export const BLADE_STREAK = 4;
 
 export class AoeBlades extends InstQuad {
   /** x, y, z của CHUÔI kiếm, chiều dài (m). */
   readonly pos: Float32Array;
   /** Trục kiếm (đơn vị, chuôi → mũi), bề rộng (m). */
   readonly axis: Float32Array;
-  /** độ đậm (0..1), tan (0..1), hạt giống, độ dày nét vàng (0..1; cộng `BLADE_CRESCENT` = vẽ lưỡi trăng thay kiếm). */
+  /** độ đậm (0..1), tan (0..1), hạt giống, độ dày nét vàng (0..1; cộng `BLADE_CRESCENT` = vẽ lưỡi trăng thay kiếm; bằng `BLADE_STREAK` = vệt mưa mực, không chỉ vàng). */
   readonly fx: Float32Array;
 
   constructor(o: AoeFxOpts) {
@@ -366,9 +373,11 @@ export class AoeBlades extends InstQuad {
       const guard = step(0.16, y).mul(step(y, 0.2)).mul(step(x, 0.95));
       const grip = step(0.03, y).mul(step(y, 0.16)).mul(step(x, 0.2));
       const shape = max(blade, max(guard, grip)).toVar();
-      // `glow` ≥ 2 = lưỡi trăng; phần lẻ là độ dày nét vàng (kiếm nhỏ 1 = mép vàng dày đọc được từ xa; cự kiếm ~0,3 = thân mực viền chỉ vàng)
-      const mC = step(1.5, iF.w).toVar();
-      const glow = iF.w.sub(mC.mul(2)).toVar();
+      // `glow` ≥ 2 = lưỡi trăng, ≥ 4 = vệt mưa mực (#C11); phần lẻ là độ dày nét vàng (kiếm nhỏ 1 = mép vàng dày đọc được từ xa; cự kiếm ~0,3 = thân mực
+      // viền chỉ vàng)
+      const mS = step(3.5, iF.w).toVar();
+      const mC = step(1.5, iF.w).sub(mS).toVar();
+      const glow = iF.w.sub(mC.mul(2)).sub(mS.mul(4)).toVar();
       const ew = mix(float(0.1), float(0.3), glow).toVar();
       const edge = blade.mul(smoothstep(bladeW.sub(ew), bladeW.sub(ew.mul(0.33)), x));
       const spine = blade.mul(step(x, mix(float(0.035), float(0.09), glow)));
@@ -379,8 +388,11 @@ export class AoeBlades extends InstQuad {
       const ri = length(vec2(X, y.add(0.42))).div(1.22);
       const cres = smoothstep(1.0, 0.95, ro).mul(smoothstep(0.98, 1.03, ri)).toVar();
       const gCres = cres.mul(smoothstep(0.86, 0.93, ro));
-      const body = mix(shape, cres, mC);
-      const g = mix(gSword, gCres, mC).toVar();
+      // vệt mưa mực (lốc mưa xiên, #C11): nét bút mảnh dọc trục, đầu rơi (v = 1) đậm và tròn, đuôi thon nhạt dần; không chỉ vàng (lõi ngọc ở lớp cộng)
+      const sw = mix(float(0.45), float(0.95), y).toVar();
+      const streak = smoothstep(sw, sw.sub(0.3), x).mul(smoothstep(0, 0.45, y)).mul(smoothstep(1, 0.93, y)).mul(mix(float(0.45), float(1), y));
+      const body = mix(mix(shape, cres, mC), streak, mS);
+      const g = mix(gSword, gCres, mC).mul(float(1).sub(mS)).toVar();
       const n = vnoise(vec2(u.x.mul(3), y.mul(16)).add(vec2(iF.z.mul(31.7), iF.z.mul(11.3)))).toVar();
       const th = iF.y.mul(1.2).sub(0.2);
       const keep = smoothstep(th, th.add(0.16), n);
@@ -450,20 +462,24 @@ export class AoeRibbons extends InstQuad {
   readonly shape: Float32Array;
   /** độ sáng lõi cộng (0..1), độ lún (m, cộng vào y), độ loang mép mực (0..1), 0. */
   readonly look: Float32Array;
+  /** Nghiêng (#C11, "lốc mưa xiên"): độ lệch ngang theo độ cao (x, z: m ngang mỗi m cao), ngọc (0 vàng cổ → 1 ngọc) của chỉ mép / lõi, 0. */
+  readonly lean: Float32Array;
   readonly core: THREE.Mesh;
 
-  constructor(o: AoeFxOpts & { paper: string; coreGold: string; bloom?: number }) {
+  constructor(o: AoeFxOpts & { paper: string; coreGold: string; jade?: string; bloom?: number }) {
     super(o.capacity, 'horde-aoe-ribbon', 2, RIBBON_SEGS, RIBBON_SEGS_V);
     this.pos = this.attr('iRPos');
     this.dir = this.attr('iRDir');
     this.anim = this.attr('iRAnim');
     this.shape = this.attr('iRShape');
     this.look = this.attr('iRLook');
+    this.lean = this.attr('iRLean');
     const iP = attribute('iRPos', 'vec4');
     const iD = attribute('iRDir', 'vec4');
     const iA = attribute('iRAnim', 'vec4');
     const iS = attribute('iRShape', 'vec4');
     const iL = attribute('iRLook', 'vec4');
+    const iX = attribute('iRLean', 'vec4');
     // lưới chỉ phủ cửa sổ đang sống [đầu − thân, đầu] của cung (không tô cả cung 140° rồi bỏ phần ngoài: đỡ fill ở máy yếu)
     const winU = () => clamp(iA.x.sub(iA.y).add(uv().x.mul(iA.y.add(0.03))), 0, 1);
     const place = Fn(() => {
@@ -472,8 +488,9 @@ export class AoeRibbons extends InstQuad {
       const th = iD.x.add(u.mul(2).sub(1).mul(iD.y).mul(iD.w));
       const r = mix(iS.x, iS.y, v).mul(iP.w);
       // lụa gợn nhẹ theo cung (vồng giữa) + lún dần khi tan
-      const y = mix(iS.z, iS.w, v).add(sin(u.mul(Math.PI)).mul(0.18)).add(iL.y);
-      return vec3(sin(th).mul(r), y, cos(th).mul(r)).add(iP.xyz);
+      const y = mix(iS.z, iS.w, v).add(sin(u.mul(Math.PI)).mul(0.18)).add(iL.y).toVar();
+      // trục nghiêng (phễu gió xiên, #C11): lệch ngang tỉ lệ độ cao; dải cũ có nghiêng 0 nên không đổi
+      return vec3(sin(th).mul(r).add(iX.x.mul(y)), y, cos(th).mul(r).add(iX.y.mul(y))).add(iP.xyz);
     });
     // trường chung của hai lớp: s (0 ở đầu → 1 cuối đuôi), thân (mặt nạ mực), nhiễu
     const field = () => {
@@ -510,7 +527,8 @@ export class AoeRibbons extends InstQuad {
     m.name = 'horde-aoe-ribbon';
     m.positionNode = place();
     const ink = color(o.ink);
-    const gold = color(o.gold);
+    // chỉ mép trộn thường ngả ngọc theo bản thể (bộ chiêu Lâm Thồn, #C11)
+    const gold = mix(color(o.gold), color(o.jade ?? JADE_FALLBACK), clamp(iX.z, 0, 1));
     m.outputNode = Fn(() => {
       const f = field();
       // nét bút khô: sợi dọc cung làm thân mực có vân (không phải mảng phẳng)
@@ -530,7 +548,7 @@ export class AoeRibbons extends InstQuad {
     c.forceSinglePass = true;
     c.name = 'horde-aoe-ribbon-core';
     c.positionNode = place();
-    const cg = color(o.coreGold);
+    const cg = mix(color(o.coreGold), color(o.jade ?? JADE_FALLBACK), clamp(iX.z, 0, 1));
     const paper = color(o.paper);
     c.outputNode = Fn(() => {
       const f = field();
@@ -559,8 +577,12 @@ export class AoeRibbons extends InstQuad {
   }
 
   /** Ghi một dải vào ô `i` (xem các mảng thuộc tính). */
-  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number): void {
+  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number, leanX = 0, leanZ = 0, jade = 0): void {
     const o = i * 4;
+    this.lean[o] = leanX;
+    this.lean[o + 1] = leanZ;
+    this.lean[o + 2] = jade;
+    this.lean[o + 3] = 0;
     this.pos[o] = x;
     this.pos[o + 1] = y;
     this.pos[o + 2] = z;

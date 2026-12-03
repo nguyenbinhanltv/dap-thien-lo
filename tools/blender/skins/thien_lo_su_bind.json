@@ -1,0 +1,173 @@
+{
+ "$comment": "Thiên Lộ Sứ: tọa độ prep/bake.glb (cao 1,8 m, mặt trước -Y, trái nhân vật +X), đo bằng ảnh lưới mét + lát cắt 3–5 cm. Áo dài và chân (|x| ≤ 0,3, z < 1,05) bỏ xương tay; tay ngoài |x| 0,27 (z 0,8–1,45) bỏ xương thân/chân. Nón rộng (z ≥ 1,56) cứng theo Head. Gậy đèn liền tay phải cứng theo hand_r: cột x ≤ -0,48 dưới z 1,575; đèn lồng x -0,62..-0,35, y -0,21..-0,03, z 1,42–1,575; đầu gậy mây + móc đèn z ≥ 1,625, x ≤ -0,35. Dải vành nón z 1,575–1,625 để cho Head (móc đèn xuyên vành chịu kéo nhẹ).",
+ "binds": [
+  {
+   "note": "áo dài + chân: bỏ xương tay",
+   "box": {
+    "min": [
+     -0.3,
+     -0.4,
+     0.0
+    ],
+    "max": [
+     0.32,
+     0.4,
+     1.05
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay trái ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     0.29,
+     -0.4,
+     0.8
+    ],
+    "max": [
+     0.8,
+     0.4,
+     1.45
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     -0.47,
+     -0.4,
+     0.8
+    ],
+    "max": [
+     -0.27,
+     0.4,
+     1.45
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "nón rộng cứng theo đầu",
+   "box": {
+    "min": [
+     -0.65,
+     -0.5,
+     1.56
+    ],
+    "max": [
+     0.65,
+     0.5,
+     1.85
+    ]
+   },
+   "bone": "Head",
+   "feather": 0.03
+  },
+  {
+   "note": "cột gậy cứng theo tay phải",
+   "box": {
+    "min": [
+     -0.8,
+     -0.4,
+     0.0
+    ],
+    "max": [
+     -0.48,
+     0.4,
+     1.575
+    ]
+   },
+   "bone": "hand_r"
+  },
+  {
+   "note": "đèn lồng dưới vành nón cứng theo tay phải",
+   "box": {
+    "min": [
+     -0.62,
+     -0.21,
+     1.42
+    ],
+    "max": [
+     -0.35,
+     -0.03,
+     1.575
+    ]
+   },
+   "bone": "hand_r"
+  },
+  {
+   "note": "đầu gậy mây + móc đèn trên vành nón cứng theo tay phải",
+   "box": {
+    "min": [
+     -0.8,
+     -0.4,
+     1.625
+    ],
+    "max": [
+     -0.35,
+     0.4,
+     1.85
+    ]
+   },
+   "bone": "hand_r"
+  }
+ ]
+}
