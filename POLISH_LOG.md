@@ -254,3 +254,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`idleSettings.test.ts`, `side.test.tsx`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp đối chiếu trước/sau `settings` ở `1280×720` và `390×844`: 0 lỗi console, 0 tràn ngang.
 **Gợi ý cho vòng sau:**
 - Nâng cấp vòng 9 thanh phi kiếm quanh nhân vật Nguyên Anh Kiếm tu trong `game/fx/realmAura.ts`: thay hình kiếm thô cũ (`swordFxGeometry`) bằng lưới Âm Dương Long Uyên Kiếm (`vanKiemSwordGeometry`) và đồng bộ bảng màu theo đúng 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`).
+
+## [Vòng #33] - [VFX] - Nâng cấp vòng phi kiếm hào quang cảnh giới (Nguyên Anh+) thành Âm Dương Long Uyên Kiếm đồng bộ đủ 4 phong cách
+**Đã làm:**
+- Thêm `longUyenAuraSwordGeometry()` trong `apps/client/src/render/vfx/vanKiemFx.ts` (không tạo vòng phụ thuộc với `fxShapes.ts`/`materials/vfx.ts`): tái dùng hình chạm rồng + hộ thủ mây rồng + tua lụa của **Âm Dương Long Uyên Kiếm** (`vanKiemSwordGeometry`, chuẩn hóa dọc `+Z`, UV `v` 0→1 từ chuôi tới mũi, tương thích 1 batch draw call `crystal` của `FxBatch`, 0 draw call thêm). Bổ sung unit test xác minh hình học trong `vanKiemFx.test.ts`.
+- Đồng bộ màu vòng phi kiếm và vệt sáng trong `apps/client/src/game/fx/realmAura.ts` theo sống động cả 4 phong cách (`Thủy Mặc` mực-kim tuyến, `Ngân Long` lam bạc-thanh quang, `Khắc Kim` đồng đen-hoàng kim, `U Minh` huyền hắc-huyết sát) cho nhân vật chính khi đổi phong cách trong Cài đặt (0 tạo rác bộ nhớ, cập nhật trực tiếp `fxColor`/`fxB`), đồng thời giữ cứng `thuymac` cho người chơi khác (tuân thủ HPL2). Nâng tỷ lệ kiếm lên `1.12` và nghiêng góc lượn bắt viền sáng rõ hơn ở góc nhìn game.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`fxShapes.test.ts`, `hqAura.test.ts`, `realmAuraRules.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế WebGPU & WebGL2 (`ktstage`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp độ đọc và chiều sâu 2 lớp cho cột sáng rơi đồ (`render/vfx/loot.ts` `beamNodes`) và/hoặc tinh chỉnh nhịp 3 pha + sóng chấn + kiếm khí trên các chiêu Kiếm tu còn ít nhấn trong `game/fx/kiemSkills.ts` (`hoanh_kiem_pha_mach`, `nghich_kiem_chuyen_phong`, `tran_kiem_tram`) cho đủ 4 phong cách.

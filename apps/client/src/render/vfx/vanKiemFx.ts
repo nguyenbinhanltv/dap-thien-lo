@@ -259,6 +259,38 @@ export function vanKiemJianGeometry(): THREE.BufferGeometry {
   g.computeBoundingSphere();
   return g;
 }
+
+let auraSwordGeo: THREE.BufferGeometry | null = null;
+/**
+ * Lưới Âm Dương Long Uyên Kiếm chuẩn hóa dài ~1 dọc +Z (mũi ở +Z) cho hào quang cảnh giới (`realmAura.ts`, vòng #33):
+ * tái dùng hình chạm rồng + hộ thủ mây rồng + tua lụa của `vanKiemSwordGeometry`, bỏ `aPart`, gắn `index` tuần tự khớp `FxBatch`
+ * và trải UV `v` từ chuôi (0) tới mũi (1) để shader `crystal` phát sáng dần về mũi theo viền phong cách.
+ */
+export function longUyenAuraSwordGeometry(): THREE.BufferGeometry {
+  if (auraSwordGeo) return auraSwordGeo;
+  const g = vanKiemSwordGeometry();
+  g.deleteAttribute('aPart');
+  g.rotateX(Math.PI / 2);
+  const scale = 1 / 4.35;
+  g.scale(scale, scale, scale);
+  g.translate(0, 0, 1.05 * scale);
+  const posAttr = g.getAttribute('position');
+  const uvAttr = g.getAttribute('uv');
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < posAttr.count; i++) {
+    const z = posAttr.getZ(i);
+    if (z < lo) lo = z;
+    if (z > hi) hi = z;
+  }
+  const span = Math.max(1e-6, hi - lo);
+  for (let i = 0; i < posAttr.count; i++) uvAttr.setY(i, Math.min(1, Math.max(0, (posAttr.getZ(i) - lo) / span)));
+  uvAttr.needsUpdate = true;
+  g.setIndex(Array.from({ length: posAttr.count }, (_, i) => i));
+  g.computeBoundingSphere();
+  auraSwordGeo = g;
+  return g;
+}
 /** Tọa độ dọc/ngang thân theo đơn vị demo (+Y) từ hình hệ +Z của `vanKiemJianGeometry`. */
 export const vkJianAxes = (lp: N): { along: N; across: N } => ({ along: lp.z.sub(VK_JIAN_DZ).div(VK_JIAN_K), across: lp.x.div(VK_JIAN_K) });
 

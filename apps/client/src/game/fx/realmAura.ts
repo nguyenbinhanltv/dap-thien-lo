@@ -14,7 +14,9 @@ import { SKILL } from '@dtl/content';
 import { float, materialEmissive, normalView, positionViewDirection, uniform, vec3 } from 'three/tsl';
 import { PF_DEAD, PF_FLYING, PF_MEDITATING, type FxQuality, type FxSprite } from '@dtl/shared';
 import type { FxKind, FxMesh } from '../../render/materials/vfx';
-import { shapeGeometry, swordFxGeometry, QUAD_XZ } from '../../render/vfx/fxShapes';
+import { shapeGeometry, QUAD_XZ } from '../../render/vfx/fxShapes';
+import { getVanKiemStyle, longUyenAuraSwordGeometry } from '../../render/vfx/vanKiemFx';
+import type { LongUyenStyleKey } from '../../render/weapons/longUyen/styles';
 import { DECAL_RUNE } from '../../render/vfx/stylized';
 import { spriteCell, useSpriteGroup } from '../../render/vfx/art';
 import { FX_PALETTE } from '../../render/vfx/palette';
@@ -129,6 +131,13 @@ const WUXING = [0xf4ecd0, 0x4fd16a, 0x3a8cf0, 0xf0502a, 0xe3b43a];
 type DaoLook = { body: number; rim: number; mote: number; art: number; artRim: number; artTint: number; artUnder: number };
 const DAO_LOOK: Record<AuraDao, DaoLook> = {
   kiem: { body: 0x2cc7dc, rim: 0xf2fdff, mote: 0x9fe2f0, art: 0, artRim: 0xa6e8ff, artTint: 0xffffff, artUnder: 0x16243d },
+};
+/** Bảng màu vòng phi kiếm Long Uyên quanh nhân vật Kiếm tu (vòng #33) theo đủ 4 phong cách; người chơi khác luôn giữ `thuymac` (HPL2). */
+const KIEM_AURA_STYLE: Readonly<Record<LongUyenStyleKey, { body: number; rim: number; mote: number }>> = {
+  thuymac: { body: 0x1e2423, rim: 0xd6be72, mote: 0xccb368 },
+  donghua: { body: 0x163854, rim: 0x7cf4ff, mote: 0xaef6ff },
+  khackim: { body: 0x2b1b0a, rim: 0xffd86b, mote: 0xe2bc52 },
+  uminh: { body: 0x1f070e, rim: 0xff3355, mote: 0xff5a75 },
 };
 
 // ---- Rim light lên chính nhân vật: emissive fresnel cộng vào vật liệu node của model, cường độ/màu theo `mesh.userData.rimCol` (đọc mỗi lần vẽ
@@ -749,34 +758,50 @@ export class RealmAuraFx {
           );
         });
       }
-      // Hào quang theo đạo.
+      // Hào quang theo đạo: vòng phi kiếm Âm Dương Long Uyên Kiếm đồng bộ đủ 4 phong cách cho người chơi chính (vòng #33).
       if (dao === 'kiem' && ok(orbitRole)) {
+        const isMine = sid === this.env.mySid();
+        let appliedStyle: LongUyenStyleKey = isMine ? getVanKiemStyle() : 'thuymac';
+        const initCol = KIEM_AURA_STYLE[appliedStyle];
         const swords: FxMesh[] = [];
         const trails: FxMesh[] = [];
         for (let i = 0; i < nSwords; i++) {
-          swords.push(mk(swordFxGeometry(), look.body, 'crystal', look.rim));
-          if (detail) trails.push(mk(shapeGeometry('kite'), look.mote, 'glow'));
+          swords.push(mk(longUyenAuraSwordGeometry(), initCol.body, 'crystal', initCol.rim));
+          if (detail) trails.push(mk(shapeGeometry('kite'), initCol.mote, 'glow'));
         }
         ups.push((c) => {
+          const wantStyle: LongUyenStyleKey = isMine ? getVanKiemStyle() : 'thuymac';
+          if (wantStyle !== appliedStyle) {
+            appliedStyle = wantStyle;
+            const st = KIEM_AURA_STYLE[appliedStyle];
+            _col.setHex(st.rim);
+            for (let i = 0; i < swords.length; i++) {
+              const s = swords[i]!;
+              s.fxColor.setHex(st.body);
+              s.fxB.set(_col.r, _col.g, _col.b, 0.55);
+              if (detail) trails[i]!.fxColor.setHex(st.mote);
+            }
+          }
           const n = swords.length;
           for (let i = 0; i < n; i++) {
             const s = swords[i]!;
-            const ang = c.t * 0.4 + (i / n) * Math.PI * 2;
-            const x = c.p.x + Math.cos(ang) * 1.05;
-            const y = c.p.y + 1.18 + Math.sin(c.t * 1.9 + i * 1.7) * 0.07;
-            const z = c.p.z + Math.sin(ang) * 1.05;
+            const ang = c.t * 0.42 + (i / n) * Math.PI * 2;
+            const x = c.p.x + Math.cos(ang) * 1.08;
+            const y = c.p.y + 1.18 + Math.sin(c.t * 1.9 + i * 1.7) * 0.08;
+            const z = c.p.z + Math.sin(ang) * 1.08;
             s.position.set(x, y, z);
-            // Mũi kiếm theo hướng xoay (tiếp tuyến), chúc nhẹ lên: cả vòng như thế trận kiếm.
-            const dir = _v.set(-Math.sin(ang), 0.12, Math.cos(ang)).normalize();
+            // Mũi kiếm theo hướng xoay (tiếp tuyến), chúc nhẹ lên và nghiêng cạnh lưỡi bắt ánh viền kim/phong cách.
+            const dir = _v.set(-Math.sin(ang), 0.14, Math.cos(ang)).normalize();
             face(s, dir);
-            s.scale.setScalar(0.9);
+            s.quaternion.multiply(_q2.setFromAxisAngle(AX_Z, 0.35 + Math.sin(c.t * 1.4 + i) * 0.15));
+            s.scale.setScalar(1.12);
             show(c, s, c.gate, orbitRole);
             if (detail) {
               const tr = trails[i]!;
               tr.position.set(x, y, z);
               face(tr, dir.negate());
-              tr.scale.set(0.22, 0.22, 0.75);
-              show(c, tr, c.gate * 0.5, orbitRole);
+              tr.scale.set(0.22, 0.22, 0.8);
+              show(c, tr, c.gate * 0.52, orbitRole);
             }
           }
         });
