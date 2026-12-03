@@ -1,0 +1,9 @@
+{
+ "$comment": "Sa Nô (mon_sa_no): chuẩn bị GLB Tripo (multiview 01a23cc2-2c1c-7cd0-a4a7-3c571fc2e151) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) mặt nhìn -X nên xoay +90°. Tripo vẽ mặt giả (hốc mắt) lên sau gáy: tô lại bằng màu da, normal về phẳng.",
+ "id": "mon_sa_no",
+ "yaw": 90,
+ "height": 1.7,
+ "patches": [
+  { "note": "mặt giả sau gáy (lỗi Janus multiview)", "zMin": 1.52, "zFull": 1.56, "yMin": -0.005, "yFull": 0.035, "normal": true, "smooth": 30 }
+ ]
+}

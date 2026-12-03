@@ -1,0 +1,170 @@
+{
+ "$comment": "Sa Nô: gông đá + xích là vật cứng đi theo lưng trên (spine_03), không bị kéo theo tay/đầu. Tọa độ prep/bake.glb (cao 1,7 m, mặt trước -Y). Hai nửa gông chừa khoảng |x| < 0,11 cho gáy/đầu.",
+ "binds": [
+  {
+   "note": "gông, nửa trái",
+   "box": {
+    "min": [
+     0.11,
+     0.05,
+     1.37
+    ],
+    "max": [
+     0.7,
+     0.27,
+     1.58
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.05
+  },
+  {
+   "note": "gông, nửa phải",
+   "box": {
+    "min": [
+     -0.7,
+     0.05,
+     1.37
+    ],
+    "max": [
+     -0.11,
+     0.27,
+     1.58
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.05
+  },
+  {
+   "note": "xích trái",
+   "box": {
+    "min": [
+     0.49,
+     0.12,
+     1.02
+    ],
+    "max": [
+     0.62,
+     0.23,
+     1.4
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.03
+  },
+  {
+   "note": "xích phải",
+   "box": {
+    "min": [
+     -0.62,
+     0.12,
+     1.02
+    ],
+    "max": [
+     -0.49,
+     0.23,
+     1.4
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.03
+  },
+  {
+   "note": "hông + chân: bỏ trọng số tay (tay chữ A gần đùi, trọng số theo khoảng cách kéo hông thành vạt nhọn)",
+   "box": {
+    "min": [
+     -0.28,
+     -0.25,
+     0.0
+    ],
+    "max": [
+     0.28,
+     0.25,
+     1.0
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "bàn tay l: bỏ trọng số chân/hông",
+   "box": {
+    "min": [
+     0.29,
+     -0.15,
+     0.6
+    ],
+    "max": [
+     0.47,
+     0.15,
+     0.98
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "pelvis",
+    "spine_01"
+   ]
+  },
+  {
+   "note": "bàn tay r: bỏ trọng số chân/hông",
+   "box": {
+    "min": [
+     -0.47,
+     -0.15,
+     0.6
+    ],
+    "max": [
+     -0.29,
+     0.15,
+     0.98
+    ]
+   },
+   "drop": [
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01"
+   ]
+  }
+ ]
+}

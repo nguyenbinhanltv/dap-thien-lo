@@ -157,6 +157,28 @@
       },
       "bones": 96
     },
+    "monster_horde": {
+      "$comment": "Quái thường chạy được trong Biển Quái (VAT CrowdMesh, 300 con trên desktop): LOD0 cho sân khấu chơi tay, LOD1 cho đám đông desktop, LOD2 cho đám đông điện thoại. ENEMY_PIPELINE_PLAN.md mục 2.3.",
+      "triangles": {
+        "min": 4000,
+        "max": 6000
+      },
+      "lods": [
+        {
+          "ratio": 0.35,
+          "maxTriangles": 2000
+        },
+        {
+          "ratio": 0.12,
+          "maxTriangles": 700
+        }
+      ],
+      "texture": {
+        "color": 1024,
+        "data": 512
+      },
+      "bones": 96
+    },
     "elite_mq": {
       "triangles": {
         "min": 10000,

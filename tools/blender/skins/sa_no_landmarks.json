@@ -1,0 +1,11 @@
+{
+ "$comment": "Mốc khớp Sa Nô (mon_sa_no). Đo trên prep/bake.glb (tools/blender/tripo_prep_mon.py + sa_no.json: cao 1,7 m, chân z = 0), lát cắt lưới mỗi 4 cm + ảnh chiếu trực giao; hệ Blender: Z lên, mặt trước -Y, trái nhân vật +X. Không dùng --auto vì xích treo hai đầu gông (x ±0,55, đáy z 1,04) nằm ngoài bàn tay, bị lấy nhầm làm đầu ngón.",
+ "joints": {
+  "Hips": [0.0, 0.0, 0.93], "Spine": [0.0, 0.005, 1.02], "Spine1": [0.0, 0.01, 1.14], "Spine2": [0.0, 0.02, 1.27],
+  "Neck": [0.0, 0.02, 1.44], "Head": [0.0, -0.01, 1.53], "HeadTop": [0.0, -0.015, 1.70],
+  "LeftArm": [0.20, 0.03, 1.38], "LeftForeArm": [0.30, 0.055, 1.12], "LeftHand": [0.375, 0.0, 0.91], "LeftHandEnd": [0.385, -0.03, 0.66],
+  "RightArm": [-0.20, 0.03, 1.38], "RightForeArm": [-0.30, 0.055, 1.12], "RightHand": [-0.375, 0.0, 0.91], "RightHandEnd": [-0.385, -0.03, 0.66],
+  "LeftUpLeg": [0.09, 0.0, 0.90], "LeftLeg": [0.125, 0.03, 0.60], "LeftFoot": [0.175, 0.05, 0.09], "LeftToeBase": [0.19, -0.12, 0.03], "LeftToeEnd": [0.20, -0.20, 0.02],
+  "RightUpLeg": [-0.09, 0.0, 0.90], "RightLeg": [-0.125, 0.03, 0.60], "RightFoot": [-0.175, 0.05, 0.09], "RightToeBase": [-0.19, -0.12, 0.03], "RightToeEnd": [-0.20, -0.20, 0.02]
+ }
+}
