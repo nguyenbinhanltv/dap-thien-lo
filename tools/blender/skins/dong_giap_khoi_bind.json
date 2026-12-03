@@ -1,0 +1,159 @@
+{
+ "$comment": "Đồng Giáp Khôi: tọa độ prep/bake.glb (cao 1,8 m, mặt trước -Y), đo bằng ảnh lưới mét + lát cắt 5 cm. Dưới z 0,76 (chân, khe tay–chân rộng) bỏ xương tay trong |x| 0,47; ngoài |x| 0,47 trên z 0,6 (tay buông, găng chạm z 0,62) bỏ xương thân/chân. Thân thùng (|x| ≤ 0,47, z 0,76–1,53) cứng theo spine_02 để không phồng/gãy theo đùi khi đi; bi vai cứng theo upperarm từng bên.",
+ "binds": [
+  {
+   "note": "chân: bỏ xương tay",
+   "box": {
+    "min": [
+     -0.47,
+     -0.6,
+     0.0
+    ],
+    "max": [
+     0.47,
+     0.6,
+     0.76
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay phải: bỏ xương thân/chân",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     0.6
+    ],
+    "max": [
+     -0.47,
+     0.6,
+     1.6
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái: bỏ xương thân/chân",
+   "box": {
+    "min": [
+     0.47,
+     -0.6,
+     0.6
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.6
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "thân thùng đồng",
+   "box": {
+    "min": [
+     -0.47,
+     -0.45,
+     0.76
+    ],
+    "max": [
+     0.47,
+     0.45,
+     1.53
+    ]
+   },
+   "bone": "spine_02",
+   "feather": 0.03
+  },
+  {
+   "note": "bi vai phải",
+   "box": {
+    "min": [
+     -0.58,
+     -0.2,
+     1.28
+    ],
+    "max": [
+     -0.34,
+     0.2,
+     1.54
+    ]
+   },
+   "bone": "upperarm_r",
+   "feather": 0.03
+  },
+  {
+   "note": "bi vai trái",
+   "box": {
+    "min": [
+     0.34,
+     -0.2,
+     1.28
+    ],
+    "max": [
+     0.58,
+     0.2,
+     1.54
+    ]
+   },
+   "bone": "upperarm_l",
+   "feather": 0.03
+  }
+ ]
+}

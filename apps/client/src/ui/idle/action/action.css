@@ -371,8 +371,108 @@
   .act-hud[data-touch='1'] .act-slot:not(.act-ult) { width: 52px; height: 52px; }
   .act-hud[data-touch='1'] .act-cell-ult { --ult: 64px; }
   .act-hud[data-touch='0'] .act-name { display: none; }
-  /* cửa sổ hẹp không cảm ứng: đứng trên hàng nút Chọn Ải / Tự Đẩy Tầng của trang chủ */
-  .act-hud[data-touch='0'] .act-bottom { bottom: calc(var(--idle-dock-h) + 96px); }
+  /*
+   * Vòng #C8: đáy màn hẹp gọn lại. Cụm nút trang chủ (Chọn Ải · Tự Đẩy Tầng · Nhật Khóa · Mốc Thưởng) thành khối ấn 2 × 2 đứng trên hàng chiêu
+   * (`battleHud.css`), nên hàng chiêu hạ sát dock thay vì đứng trên hàng nút ấy (+96 px → +8 px).
+   */
+  .act-hud[data-touch='0'] .act-bottom { bottom: calc(var(--idle-dock-h) + 8px); align-items: center; gap: 6px; }
+
+  /*
+   * "Tự động" thành CON ẤN TRÒN ở đầu hàng chiêu (màn chạm: ngồi trên đĩa tuyệt chiêu, không lấn sang cần ảo). Tắt = ấn giấy vành mực, hạt
+   * ngọc rỗng ở đỉnh; bật = ấn mực đặc chữ kim, hạt ngọc sáng, quầng ngọc quanh vành, đóng xuống một nhịp. Ô bấm là cả con ấn (ô chọn trong suốt
+   * phủ kín, 46 px), viền tiêu điểm theo vòng ấn. Biển Quái giữ bố cục riêng (`horde.css`).
+   */
+  .act-hud:not([data-horde='1']) .act-auto {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 46px;
+    height: 46px;
+    padding: 6px 0 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    clip-path: none;
+    color: var(--u-tm-ink-dim);
+    background:
+      radial-gradient(circle closest-side, transparent 0 82%, color-mix(in srgb, var(--u-tm-gold) 70%, transparent) 84% 87%, transparent 89%),
+      radial-gradient(circle at 34% 28%, var(--u-tm-paper) 0 38%, var(--u-tm-paper-lo) 100%);
+    box-shadow:
+      0 0 0 2px var(--u-tm-ink),
+      0 2px 6px color-mix(in srgb, var(--u-tm-ink) 35%, transparent);
+    transition:
+      color var(--u-dur) var(--u-ease),
+      background var(--u-dur) var(--u-ease),
+      box-shadow var(--u-dur) var(--u-ease),
+      transform var(--u-dur-fast) var(--u-ease);
+  }
+  .act-hud:not([data-horde='1']) .act-auto > span {
+    max-width: 32px;
+    font: 800 10px/1.05 var(--u-font-body);
+    text-align: center;
+    pointer-events: none;
+  }
+  .act-hud:not([data-horde='1']) .act-auto:has(.tm-switch:checked) {
+    color: var(--u-tm-gold);
+    background:
+      radial-gradient(circle closest-side, transparent 0 82%, var(--u-tm-gold) 84% 87%, transparent 89%),
+      radial-gradient(circle at 34% 28%, var(--u-tm-ink-dim), var(--u-tm-ink) 72%);
+    box-shadow:
+      0 0 0 2px var(--u-tm-ink),
+      0 0 0 4px color-mix(in srgb, var(--u-tm-jade) 55%, transparent),
+      0 0 12px 3px color-mix(in srgb, var(--u-tm-jade) 35%, transparent);
+    animation: act-seal-stamp 280ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  /* ô chọn trong suốt phủ kín con ấn; chỉ còn hạt ngọc ở đỉnh vòng ấn */
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 50%;
+    background: none;
+  }
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch::after { content: none; }
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch::before,
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch:checked::before,
+  .act-hud:not([data-horde='1']) .act-auto:active .tm-switch::before,
+  .act-hud:not([data-horde='1']) .act-auto:active .tm-switch:checked::before {
+    left: calc(50% - 4px);
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    transform: none;
+  }
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch::before {
+    background: var(--u-tm-paper);
+    box-shadow: 0 0 0 1.5px var(--u-tm-ink-dim);
+  }
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch:checked::before {
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--u-tm-jade) 35%, var(--u-tm-paper)), var(--u-tm-jade) 60%);
+    box-shadow: 0 0 0 1.5px var(--u-tm-gold), 0 0 6px 2px color-mix(in srgb, var(--u-tm-jade) 70%, transparent);
+  }
+  .act-hud:not([data-horde='1']) .act-auto .tm-switch:focus-visible { outline-offset: 4px; }
+  /* nhấn: con ấn lún xuống giấy */
+  .act-hud:not([data-horde='1']) .act-auto:active { transform: translateY(1px) scale(0.94); }
+  /* màn chạm hẹp: con ấn ngồi trên đĩa tuyệt chiêu (cột phải), cụm chiêu không lấn sang cần ảo */
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-bottom { gap: 6px; }
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-auto { margin-right: 9px; }
+}
+@media (max-width: 700px) and (hover: hover) {
+  .act-hud:not([data-horde='1']) .act-auto:hover {
+    box-shadow:
+      0 0 0 2px var(--u-tm-ink),
+      0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent),
+      0 2px 6px color-mix(in srgb, var(--u-tm-ink) 35%, transparent);
+  }
+  .act-hud:not([data-horde='1']) .act-auto:hover .tm-switch::before { box-shadow: 0 0 0 1.5px var(--u-tm-gold); }
+}
+@keyframes act-seal-stamp {
+  from { transform: scale(1.14); }
+  55% { transform: scale(0.95); }
+  to { transform: none; }
 }
 /* giảm chuyển động (hệ điều hành hoặc cờ của app): không thở, không trượt có quán tính, nhấn chỉ đổi bóng lòng đĩa */
 @media (prefers-reduced-motion: reduce) {
@@ -384,6 +484,15 @@
   .act-auto .tm-switch::before { transition: none; }
   .act-ult[data-state='ready']::after { animation: none; opacity: 0.7; }
   .act-slot:active:not(:disabled) { transform: none; }
+  .act-hud:not([data-horde='1']) .act-auto,
+  .act-hud:not([data-horde='1']) .act-auto:has(.tm-switch:checked) { transition: none; animation: none; }
+  .act-hud:not([data-horde='1']) .act-auto:active { transform: none; }
 }
 :root[data-reduce-motion='1'] .act-ult[data-state='ready']::after,
 :root[data-reduce-motion='true'] .act-ult[data-state='ready']::after { animation: none; opacity: 0.7; }
+:root[data-reduce-motion='1'] .act-hud .act-auto,
+:root[data-reduce-motion='true'] .act-hud .act-auto,
+:root[data-reduce-motion='1'] .act-hud:not([data-horde='1']) .act-auto:has(.tm-switch:checked),
+:root[data-reduce-motion='true'] .act-hud:not([data-horde='1']) .act-auto:has(.tm-switch:checked) { transition: none; animation: none; }
+:root[data-reduce-motion='1'] .act-hud:not([data-horde='1']) .act-auto:active,
+:root[data-reduce-motion='true'] .act-hud:not([data-horde='1']) .act-auto:active { transform: none; }

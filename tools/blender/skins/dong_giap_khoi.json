@@ -1,0 +1,8 @@
+{
+ "$comment": "Đồng Giáp Khôi (mon_dong_giap_khoi): chuẩn bị GLB Tripo (multiview 01a23d8c-8f75-744b-b277-022044840fbc) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt nhìn +X (mũ có khe mắt, dải hồi văn đủ) nên xoay -90°. Tripo dựng bàn chân NGƯỢC (mũi ủng nhìn +Y: lát z 0,03 y -0,14..+0,28, cổ ủng z 0,22 cân quanh y 0): lật phần dưới z 0,21 (mép dưới đai cổ ủng, vết cắt khuất) quanh y 0.",
+ "id": "mon_dong_giap_khoi",
+ "yaw": -90,
+ "height": 1.8,
+ "mirrorBelow": { "note": "bàn chân ngược của Tripo", "zMax": 0.21, "yCenter": 0.0 },
+ "patches": []
+}
