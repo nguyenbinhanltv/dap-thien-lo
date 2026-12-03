@@ -10,7 +10,9 @@
 //  - `AoeSeals` (#C6): phiến ấn triện vuông 3D (Ngưng Thần Ấn của Lâm Thồn), HAI draw: khối mực trộn thường + lõi cộng (nét triện ngọc, khung vàng cổ).
 //  - `AoeFingers` (#C9): cột ngón tay cổ 3D chỉ xuống từ mây (Cổ Chỉ Trấn Thế của Lâm Thồn), HAI draw: thân mực trộn thường (viền mực đậm, đốt, móng,
 //    đầu trên tan thành mây) + lõi cộng (chỉ vàng nếp đốt, viền móng ngọc, chớp giấy trắng ở đầu ngón lúc dập).
-// Rã nhiễu của dải lụa / phiến ấn / ngón tay dùng chung `erosion` (cùng một công thức ngưỡng + mép rã cho lớp mực và lớp lõi).
+//  - `AoePetals` (#C14): cánh hoa mai 3D khum lòng (Mai Hoa Phong Ấn của Lâm Thồn), HAI draw: mực-ngọc trộn thường (viền mực đậm kiểu nét câu mai, ruột
+//    loang ngọc, ba gân) + lõi cộng (chỉ ngọc sát viền, gân vàng cổ, chớp giấy trắng ở đầu cánh lúc nở).
+// Rã nhiễu của dải lụa / phiến ấn / ngón tay / cánh mai dùng chung `erosion` (cùng một công thức ngưỡng + mép rã cho lớp mực và lớp lõi).
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
 import { abs, atan, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, If, length, max, min, mix, normalize, positionLocal, pow, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
@@ -40,6 +42,11 @@ export const AOE_SQUARE = 4;
  * độ "rỗng" (phần lẻ, 0..0,9: vân nhạt dần về tâm, dùng cho sóng vân lan ra mép vùng).
  */
 export const AOE_WHORL = 5;
+/**
+ * Ấn hoa mai (#C14, Mai Hoa Phong Ấn): năm thùy cánh tròn quanh tâm (cánh số 0 theo hướng (dx, dz)), mỗi thùy từ `p`·R tới R, viền mực + chỉ vàng, cùng
+ * mười nhị vàng mảnh có bao phấn chấm tròn ở giữa hoa. Dấu cánh rơi xuống đất ở Hậu quả.
+ */
+export const AOE_PLUM = 6;
 
 /** Số ô mỗi cạnh của tấm vết sát đất (uốn theo sân): 8 × 8 ô = 128 tam giác mỗi vết. */
 const DECAL_SEGS = 8;
@@ -208,7 +215,8 @@ export class AoeDecals extends InstQuad {
       const mRing = step(1.5, kind).mul(step(kind, 2.5)).toVar();
       const mRect = step(2.5, kind).mul(step(kind, 3.5)).toVar();
       const mSq = step(3.5, kind).mul(step(kind, 4.5)).toVar();
-      const mWh = step(4.5, kind).toVar();
+      const mWh = step(4.5, kind).mul(step(kind, 5.5)).toVar();
+      const mPl = step(5.5, kind).toVar();
       // vân tay dùng mép tròn (mCircle gồm cả mWh)
       const mCircle = float(1).sub(mFan).sub(mRing).sub(mRect).sub(mSq).toVar();
       // khoảng cách có dấu tới mép hình (đơn vị R, âm = bên trong)
@@ -222,6 +230,29 @@ export class AoeDecals extends InstQuad {
       const cheb = max(abs(along), abs(perp)).toVar();
       const dSq = abs(cheb.sub(p.add(1).mul(0.5))).sub(float(1).sub(p).mul(0.5));
       const dm = dCircle.mul(mCircle).add(dFan.mul(mFan)).add(dRing.mul(mRing)).add(dRect.mul(mRect)).add(dSq.mul(mSq)).mul(R).toVar();
+      // ấn hoa mai (AOE_PLUM, #C14): góc gập về thùy gần nhất (2π/5), thùy = elip tâm (p + 1)/2 theo bán kính; nhị vàng ở giữa (2π/10). Nhánh `If`
+      // như vân tay: vết khác không tính atan.
+      const stamen = float(0).toVar();
+      If(mPl.greaterThan(0.5), () => {
+        const ang = atan(perp, along.add(1e-5)).toVar();
+        const seg = Math.PI * 0.4;
+        const phi = ang.sub(floor(ang.div(seg).add(0.5)).mul(seg)).toVar();
+        const pa = r.mul(cos(phi));
+        const pc = r.mul(sin(phi));
+        const ra = float(1).sub(p).mul(0.5).toVar();
+        const rc = ra.mul(1.15).toVar();
+        const c0 = p.add(1).mul(0.5);
+        // cánh thon dần về tâm như cánh hoa thật (không phải năm vòng tròn): bề ngang co còn 0,4 ở gốc
+        const taper = mix(float(0.4), float(1), smoothstep(p, c0, pa));
+        dm.assign(length(vec2(pa.sub(c0).div(ra), pc.div(rc.mul(taper)))).sub(1).mul(min(ra, rc.mul(taper))).mul(R));
+        // nhị: mười sợi mảnh từ 0,07 tới 0,42 R, bao phấn chấm tròn ở đầu sợi (bề ngang tính theo mét: đọc được ở camera xa)
+        const seg2 = Math.PI * 0.2;
+        const phi2 = ang.add(seg2 * 0.5).sub(floor(ang.add(seg2 * 0.5).div(seg2).add(0.5)).mul(seg2));
+        const lineD = abs(r.mul(sin(phi2))).mul(R);
+        const fil = float(1).sub(smoothstep(0.03, 0.06, lineD)).mul(step(0.07, r)).mul(smoothstep(0.42, 0.39, r));
+        const dot2 = float(1).sub(smoothstep(0.1, 0.16, length(vec2(r.mul(cos(phi2)).sub(0.42), r.mul(sin(phi2)))).mul(R)));
+        stamen.assign(max(fil.mul(0.8), dot2));
+      });
       // tọa độ "từ gốc ra mép" 0..1: bán kính (tròn, quạt, vành), dọc dải, hoặc Chebyshev (ô vuông)
       const f = mix(mix(r, along.mul(0.5).add(0.5), mRect), cheb, mSq).toVar();
       // tọa độ nhiễu tính từ TÂM vết (mét), không phải tọa độ thế giới: sân ở quanh (1300, 985), hash sin() trên số lớn mất độ chính xác float32 thành ô bàn cờ
@@ -273,12 +304,14 @@ export class AoeDecals extends InstQuad {
         ridgeGold.assign(float(1).sub(smoothstep(0.05, 0.13, rd)).mul(ridgeOn).mul(iLook.z));
         ridgeInk.assign(float(1).sub(smoothstep(0.1, 0.28, rd)).mul(ridgeOn).mul(0.55));
       });
-      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk), 0, 0.85).toVar();
+      // nhị hoa mai (#C14): chỉ vàng trên lót mực mảnh (đọc được trên giấy sáng), hiện theo `reveal`
+      const stamenOn = stamen.mul(reveal).toVar();
+      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk).add(stamenOn.mul(0.6)), 0, 0.85).toVar();
       // tan: rã theo nhiễu, mép rã ánh vàng (chỉ đậm bằng chỗ mực đang có: vùng lớn mực nhạt không thành lưới nứt phủ sân)
       const th = e.mul(1.2).sub(0.2);
       const keep = smoothstep(th, th.add(0.14), brush).toVar();
       const front = float(1).sub(smoothstep(0, 0.07, abs(brush.sub(th.add(0.14))))).mul(step(0.001, e)).mul(clamp(inkBase.mul(2.5), 0, 1)).mul(0.6);
-      const goldA = clamp(max(max(max(thread, band), front), ridgeGold), 0, 1).mul(keep).toVar();
+      const goldA = clamp(max(max(max(max(thread, band), front), ridgeGold), stamenOn.mul(iLook.z)), 0, 1).mul(keep).toVar();
       const inkA = inkBase.mul(keep).toVar();
       const a = max(inkA, goldA).mul(iLook.y);
       // vàng không vượt 1 (không kích bloom): sóng trúng sáng hơn chỉ mép một bậc
@@ -1067,6 +1100,160 @@ export class AoeFingers extends InstQuad {
     this.anim[o + 1] = erode;
     this.anim[o + 2] = seed;
     this.anim[o + 3] = h;
+    this.look[o] = core;
+    this.look[o + 1] = hot;
+    this.look[o + 2] = jade;
+    this.look[o + 3] = 0;
+  }
+}
+
+/** Số ô ngang / dọc của cánh mai: 6 × 8 ô = 96 tam giác mỗi cánh. */
+const PETAL_SEGS_U = 6;
+const PETAL_SEGS_V = 8;
+/** Nửa bề ngang tấm cánh (phần chiều dài): cánh mai tròn, ngang gần bằng dài. */
+const PETAL_HALF = 0.5;
+
+/**
+ * Cánh hoa mai (#C14, "hoa mai năm cánh" của Mai Hoa Phong Ấn): tấm 6 × 8 ô dựng theo uv + khung riêng từng cánh (gốc, trục A gốc → đầu cánh, pháp tuyến
+ * N ⟂ A), khum lòng theo bề ngang (`cup`) và cong ngược ở đầu cánh (`curl`). Dáng cánh cắt bằng SDF trong mảnh: bầu tròn, cuống thót, đầu cánh lõm nhẹ, mép
+ * run theo nhiễu nét bút. Hai draw cùng hình học: `mesh` = mực-ngọc trộn thường (viền mực đậm như nét câu hoa mai, ruột loang ngọc nhạt, ba gân mực, chỉ
+ * vàng sát viền), `core` = lõi cộng (chỉ ngọc trong viền, gân vàng cổ, chớp giấy trắng ở đầu cánh; bloom chọn lọc). Hình đặt theo `uv()` + thuộc tính bản
+ * thể (không đọc `positionLocal`).
+ */
+export class AoePetals extends InstQuad {
+  /** x, y, z của GỐC cánh, chiều dài cánh (m). */
+  readonly pos: Float32Array;
+  /** Trục cánh A (đơn vị, gốc → đầu), độ khum lòng (phần chiều dài ở mép ngang). */
+  readonly axis: Float32Array;
+  /** Pháp tuyến mặt cánh N (đơn vị, ⟂ A, phía lòng cánh), độ cong ngược ở đầu cánh (phần chiều dài). */
+  readonly norm: Float32Array;
+  /** độ đậm mực (0..1), rã (0..1), hạt giống (0..1), 0. */
+  readonly anim: Float32Array;
+  /** độ sáng lõi cộng (0..1), độ nóng đầu cánh (0 → giấy trắng), ngọc của chỉ viền (0..1), 0. */
+  readonly look: Float32Array;
+  readonly core: THREE.Mesh;
+
+  constructor(o: AoeFxOpts & { paper: string; coreGold: string; jade?: string; bloom?: number }) {
+    super(o.capacity, 'horde-aoe-petal', 3, PETAL_SEGS_U, PETAL_SEGS_V);
+    this.pos = this.attr('iPPos');
+    this.axis = this.attr('iPAxis');
+    this.norm = this.attr('iPNorm');
+    this.anim = this.attr('iPAnim');
+    this.look = this.attr('iPLook');
+    const iP = attribute('iPPos', 'vec4');
+    const iA = attribute('iPAxis', 'vec4');
+    const iN = attribute('iPNorm', 'vec4');
+    const iM = attribute('iPAnim', 'vec4');
+    const iL = attribute('iPLook', 'vec4');
+    const place = Fn(() => {
+      const u = uv();
+      const x = u.x.mul(2).sub(1).mul(PETAL_HALF);
+      const s = u.y;
+      const L = iP.w;
+      const A = iA.xyz;
+      const N = iN.xyz;
+      const X = cross(N, A);
+      // khum lòng theo bề ngang (mép cánh vểnh về phía N), đầu cánh cong ngược ra ngoài
+      const bend = x.mul(x).mul(4).mul(iA.w).sub(s.mul(s).mul(iN.w));
+      return iP.xyz.add(A.mul(s.mul(L))).add(X.mul(x.mul(L))).add(N.mul(bend.mul(L)));
+    });
+    // trường chung của hai lớp: khoảng cách tới mép cánh (phần chiều dài, âm = trong), viền, gân, rã
+    const field = () => {
+      const u = uv().toVar();
+      const x = u.x.mul(2).sub(1).mul(PETAL_HALF).toVar();
+      const s = u.y.toVar();
+      const seed = iM.z;
+      // nhiễu theo mét trên mặt cánh; hạt giống nhỏ nên giữ chính xác float32
+      const q = vec2(x, s).mul(iP.w).add(vec2(seed.mul(29.3), seed.mul(7.1))).toVar();
+      const n0 = vnoise(q.mul(1.7)).toVar();
+      const n1 = vnoise(q.mul(4.6).add(vec2(6.1, 2.7))).toVar();
+      // bầu tròn tâm s 0,56 (bán trục 0,44 dọc × 0,47 ngang), thon dần thành nêm về gốc (không cuống que); đầu cánh lõm nhẹ; mép run theo nhiễu
+      const wS = mix(float(0.12), float(0.47), smoothstep(0.0, 0.62, s));
+      const dBowl = length(vec2(x.div(wS), s.sub(0.56).div(0.44))).sub(1).mul(0.42);
+      const notch = float(0.055).sub(length(vec2(x, s.sub(1.025))));
+      const d = max(dBowl, notch).add(n1.sub(0.5).mul(0.03)).toVar();
+      const inside = smoothstep(0.012, -0.012, d).toVar();
+      const rim = float(1).sub(smoothstep(0.02, 0.075, d.negate())).toVar();
+      // ba gân mực từ cuống tỏa ra, nhạt dần về đầu cánh
+      const vein = (k: number) => float(1).sub(smoothstep(0.006, 0.017, abs(x.sub(s.mul(0.22 * k)))));
+      const veins = max(max(vein(-1), vein(0)), vein(1)).mul(smoothstep(0.06, 0.18, s)).mul(smoothstep(0.82, 0.45, s)).mul(n0.mul(0.4).add(0.6)).toVar();
+      const { keep, front } = erosion(n0.mul(0.6).add(n1.mul(0.4)), iM.y, 0.12, 0.05);
+      return { s, d, inside, rim, veins, n0, keep, front };
+    };
+    // VFX không nhận sương độ cao (như ngón tay #C9): cánh ở 1–2,5 m không bạc màu giấy
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    m.forceSinglePass = true;
+    m.name = 'horde-aoe-petal';
+    m.positionNode = place();
+    const ink = color(o.ink);
+    const gold = color(o.gold);
+    const jade = color(o.jade ?? JADE_FALLBACK);
+    const paperInk = color(o.paper);
+    m.outputNode = Fn(() => {
+      const f = field();
+      // nét câu hoa mai: viền mực đậm, mực loang nhạt dần vào lòng cánh (ngả ngọc, giấy thấm) để bầy bên dưới vẫn đọc được; gân mực; chỉ vàng mảnh ngay
+      // trong viền (trộn thường, đọc trên giấy sáng)
+      const deep = smoothstep(0.0, 0.22, f.d.negate()).toVar();
+      const wash = mix(mix(ink, jade, 0.18), mix(mix(ink, jade, 0.45), paperInk, f.n0.mul(0.12)), deep);
+      const dg = f.d.negate().sub(0.085).div(0.012);
+      const goldLine = exp(dg.mul(dg).negate()).mul(f.inside).toVar();
+      const col = mix(mix(wash, ink, max(f.rim, f.veins.mul(0.75))), gold, goldLine.mul(0.8));
+      const dens = mix(mix(float(0.8), f.n0.mul(0.14).add(0.34), deep), float(0.96), max(f.rim, f.veins.mul(0.55)));
+      const a = f.inside.mul(dens).mul(f.keep).mul(iM.x);
+      return vec4(mix(col, gold, f.front.mul(0.6)), max(a, f.front.mul(f.inside).mul(iM.x).mul(0.7)));
+    })();
+    this.finish(m, o.vfxMask);
+    // lõi cộng: chỉ ngọc ngay trong viền, gân vàng cổ mảnh, chớp giấy trắng ở đầu cánh (độ nóng); độ đậm kẹp ≤ 1, màu ≤ `CORE_HDR`
+    const c = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+    c.forceSinglePass = true;
+    c.name = 'horde-aoe-petal-core';
+    c.positionNode = place();
+    const cg = color(o.coreGold);
+    const paper = color(o.paper);
+    c.outputNode = Fn(() => {
+      const f = field();
+      const dt = f.d.negate().sub(0.05).div(0.016);
+      const thread = exp(dt.mul(dt).negate()).mul(f.inside).toVar();
+      const hot = clamp(iL.y, 0, 1);
+      const tipW = smoothstep(0.5, 0.95, f.s).mul(f.inside).toVar();
+      const lines = clamp(thread.mul(0.85).add(f.veins.mul(0.35)), 0, 1).mul(clamp(iL.x, 0, 1));
+      const g = clamp(clamp(lines.add(tipW.mul(hot).mul(0.9)), 0, 1).mul(f.keep).add(f.front.mul(f.inside).mul(0.4)), 0, 1);
+      const tint = mix(cg, jade, clamp(iL.z, 0, 1).mul(float(1).sub(f.veins)));
+      const col = mix(tint, paper, hot.mul(tipW)).mul(min(float(CORE_HDR), float(1).add(hot.mul(tipW).mul(1.1))));
+      return vec4(col, g);
+    })();
+    // bloom > 0 đã ghi mặt nạ VFX (Họa Cảnh): không gọi `markVfxMask` sau
+    markBloom(c, o.bloom ?? 0.55);
+    this.core = this.addLayer(c, 'horde-aoe-petal-core', 4);
+    this.count = 0;
+  }
+
+  protected hide(i: number): void {
+    this.pos[i * 4 + 3] = 0;
+    this.anim[i * 4] = 0;
+    this.look[i * 4] = 0;
+    this.look[i * 4 + 1] = 0;
+  }
+
+  /** Ghi một cánh vào ô `i`: gốc (x, y, z), dài, trục A, khum, pháp tuyến N, cong ngược, mực, rã, hạt giống, lõi cộng, độ nóng, ngọc. */
+  set(i: number, x: number, y: number, z: number, len: number, ax: number, ay: number, az: number, cup: number, nx: number, ny: number, nz: number, curl: number, ink: number, erode: number, seed: number, core: number, hot: number, jade: number): void {
+    const o = i * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = len;
+    this.axis[o] = ax;
+    this.axis[o + 1] = ay;
+    this.axis[o + 2] = az;
+    this.axis[o + 3] = cup;
+    this.norm[o] = nx;
+    this.norm[o + 1] = ny;
+    this.norm[o + 2] = nz;
+    this.norm[o + 3] = curl;
+    this.anim[o] = ink;
+    this.anim[o + 1] = erode;
+    this.anim[o + 2] = seed;
+    this.anim[o + 3] = 0;
     this.look[o] = core;
     this.look[o + 1] = hot;
     this.look[o + 2] = jade;

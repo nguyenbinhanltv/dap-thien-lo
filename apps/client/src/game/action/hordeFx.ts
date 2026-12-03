@@ -19,8 +19,13 @@
 // (đốm ngọc từ mép vùng xoáy vào chân phễu, ba dải gió hiện dần từ dưới lên) → Báo hiệu (vòng vùng trúng + phễu gió mực xoáy nghiêng nở dần, chỉ ngọc sáng
 // dần) → Giữ (khựng thuần hình `SKILL_FEEL.rain`: phễu và vệt mưa đứng) → Tấn công (phễu bật phình, giọt ngọc bắn tròn, mưa ngọc xiên theo xoáy + gió,
 // mỗi nhịp một gợn mực tròn từ chân phễu, giọt bắn ở chỗ chạm; rung do `SKILL_FEEL.rain`) → Hậu quả (mưa tạnh dần, phễu nhấc lên, nở và rã nhiễu, vết rã chậm).
+// Mai Hoa Phong Ấn của Lâm Thồn (`orbit` r 3,5, "hoa mai năm cánh", polish #C14) có bóng riêng (`SKIN_PLUM`) thay vòng kiếm xoay của Phi Kiếm Truy Hồn:
+// Chuẩn bị (nụ mai năm cánh khép hiện dần ở ngực, đốm ngọc / vàng xoáy về ngực) → Báo hiệu (vành dải trúng nở + nụ hé, chỉ ngọc sáng dần) → Giữ (khựng
+// thuần hình `SKILL_FEEL.orbit`: nụ vừa bung, đầu cánh chớp giấy trắng) → Tấn công (năm cánh bung phủ đúng dải trúng, vòng hoa nghiêng xoay quanh người,
+// gợn mực tròn, phấn ngọc bắn từ đầu cánh, mỗi nhịp lõi sáng lại + rụng phấn; rung do `SKILL_FEEL.orbit`) → Hậu quả (cánh rời vòng, lật nhẹ rơi xuống đất,
+// rã thành tàn mực; ấn hoa mai năm thùy + nhị vàng in xuống đúng chỗ cánh rơi rồi rã nhiễu).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
 
 export interface DecalSink {
   readonly capacity: number;
@@ -170,12 +175,43 @@ export interface FingerSink {
   ): void;
   commit(): void;
 }
-/** Bồn của lõi cộng (#C4), phiến ấn (#C6) và ngón tay (#C9); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
+/**
+ * Cánh hoa mai (#C14, `AoePetals`): gốc (x, y, z), dài, trục A (đơn vị, gốc → đầu), khum, pháp tuyến N (đơn vị, ⟂ A), cong ngược, mực, rã, hạt giống,
+ * lõi cộng, độ nóng đầu cánh, ngọc.
+ */
+export interface PetalSink {
+  readonly capacity: number;
+  count: number;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    len: number,
+    ax: number,
+    ay: number,
+    az: number,
+    cup: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    curl: number,
+    ink: number,
+    erode: number,
+    seed: number,
+    core: number,
+    hot: number,
+    jade: number,
+  ): void;
+  commit(): void;
+}
+/** Bồn của lõi cộng (#C4), phiến ấn (#C6), ngón tay (#C9) và cánh mai (#C14); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
 export interface CoreSinks {
   ribbons?: RibbonSink;
   sparks?: SparkSink;
   seals?: SealSink;
   fingers?: FingerSink;
+  petals?: PetalSink;
 }
 
 export interface HordeFxHooks {
@@ -193,9 +229,13 @@ export const SKIN_SEAL = 1;
 export const SKIN_FINGER = 2;
 /** "Lốc mưa xiên" (#C11): `rain` vẽ phễu gió mực xoáy nghiêng + mưa ngọc xiên thay mưa kiếm. */
 export const SKIN_STORM = 3;
+/** "Hoa mai năm cánh" (#C14): `orbit` vẽ vòng hoa mai nghiêng xoay quanh người thay vòng kiếm xoay. */
+export const SKIN_PLUM = 4;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
   switch (skill) {
+    case 'skl_mai_hoa_phong_an':
+      return SKIN_PLUM;
     case 'skl_ngung_than_an':
       return SKIN_SEAL;
     case 'skl_co_chi_tran_the':
@@ -206,8 +246,8 @@ export function fxSkin(skill: string | undefined): number {
       return SKIN_DEFAULT;
   }
 }
-/** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
-const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM;
+/** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió, nụ mai): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
+const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -378,8 +418,57 @@ export const FINGER = {
 export const FINGER_SPARKS = { gather: { desktop: 14, low: 7 }, burst: { desktop: 24, low: 12 }, up: { desktop: 6, low: 3 } } as const;
 /** Bán kính thân ngón theo bán kính vùng (m). */
 export const fingerRad = (R: number): number => Math.max(FINGER.radMin, Math.min(FINGER.radMax, R * FINGER.rad));
+/**
+ * Hoa mai năm cánh của Mai Hoa Phong Ấn (#C14; giây, m, rad, phần). Hoa nằm quanh người chơi, mỗi cánh dựng theo khung riêng: gốc cách tâm `rb` m trong mặt
+ * vòng hoa, trục cánh ngả lên khỏi mặt vòng `β` rad (lòng chảo), dài `L` m. Báo trước (`a.wait`, ~0,2 s): trong `formAt` phần đầu nụ khép (β `bud`, gốc
+ * `budR`, dài `budL`·dải) hiện dần bằng rã ngược ở ngực (`budY`), rồi hé (β → `ajar`, gốc → `ajarR`). Trúng (khung Giữ = nụ vừa hé, đầu cánh chớp giấy
+ * trắng trong `flash`): trong `bloom` giây cánh bung tới ĐÚNG mép ngoài dải trúng (gốc ở `inner` m, đầu cánh ở r + width; cánh tròn rộng gần bằng dài nên năm
+ * cánh gần chạm nhau thành một đóa, người chơi là nhụy), dài vượt `over` rồi hồi, tâm hạ về `y`. Đang trúng:
+ * vòng hoa nghiêng `tilt` rad, trục nghiêng quay `prec` rad/s, hoa xoay `spin` rad/s (chậm hơn kiếm xoay: hoa đọc được, không thành đĩa nhòe); mỗi nhịp lõi
+ * sáng lại (`pulse`) và rụng phấn ngọc. Hậu quả (`out` giây): cánh rời vòng lệch nhịp `stagger`, trôi ra `drift` m, lật nhẹ, rơi nằm phẳng trên đất trong
+ * `fall`, rã thành tàn mực từ `erodeAt` trong `erode`; ấn hoa mai (`AOE_PLUM`) hiện từ `printAt`, rã từ `printErode` tới hết.
+ */
+export const PLUM = {
+  petals: 5,
+  inner: 1.2,
+  printWash: 0.4,
+  y: 1.15,
+  budY: 1.35,
+  bud: 1.2,
+  budR: 0.14,
+  budL: 0.34,
+  ajar: 0.7,
+  ajarR: 0.4,
+  formAt: 0.45,
+  open: 0.16,
+  bloom: 0.22,
+  over: 1.12,
+  tilt: 0.24,
+  prec: 0.7,
+  spin: 1.7,
+  cup: 0.1,
+  curl: 0.05,
+  flash: 0.12,
+  pulse: 0.12,
+  ripple: 0.4,
+  out: 1.7,
+  stagger: 0.05,
+  fall: 0.55,
+  drift: 0.6,
+  erodeAt: 0.5,
+  erode: 0.6,
+  printAt: 0.35,
+  printErode: 0.95,
+  jade: 0.85,
+  abort: 0.25,
+} as const;
+/** Bán kính gốc cánh mai khi nở (m): `PLUM.inner`, không quá mép trong dải trúng. */
+export const plumIn = (sh: { radius: number; width: number }): number => Math.min(PLUM.inner, sh.radius - sh.width);
+/** Đốm tụ về ngực lúc Chuẩn bị, phấn bắn từ đầu cánh lúc bung (mỗi cánh), phấn rụng mỗi nhịp (desktop / máy yếu). */
+export const PLUM_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 3, low: 1 }, shed: { desktop: 2, low: 1 } } as const;
 /** Giây rã khi bị hủy giữa lúc báo trước, theo bóng. */
-const abortSec = (skin: number): number => (skin === SKIN_FINGER ? FINGER.abort : skin === SKIN_STORM ? STORM.abort : SEAL.abort);
+const abortSec = (skin: number): number =>
+  skin === SKIN_FINGER ? FINGER.abort : skin === SKIN_STORM ? STORM.abort : skin === SKIN_PLUM ? PLUM.abort : SEAL.abort;
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -423,6 +512,10 @@ interface Act {
   /** Mặt uốn đã lấy mẫu cho vết của chiêu: [x, z, R, h0, sx, sz, cx, cz, exy]; `fitOk` = còn dùng được. */
   fit: Float64Array;
   fitOk: boolean;
+  /** Hoa mai (#C14): tâm vòng hoa (x, mặt đất, z) bám người tới lúc tan, giữ nguyên trong Hậu quả. */
+  hx: number;
+  hy: number;
+  hz: number;
 }
 
 /** Độ đậm mực nền theo cỡ vùng: vùng càng lớn càng nhạt (cự kiếm r20 không được che sân). */
@@ -442,6 +535,9 @@ export function liveTtl(sh: HordeShape): number {
       return (sh.waves - 1) * sh.gap + sh.len / sh.speed + 0.5;
   }
 }
+
+/** Giây tan (pha END) theo bóng: phễu gió và hoa mai có Hậu quả dài riêng. */
+const outSec = (a: { skin: number; shape: HordeShape }): number => (a.skin === SKIN_STORM ? STORM.out : a.skin === SKIN_PLUM ? PLUM.out : FADE[a.shape.kind]);
 
 /** Tuổi (giây từ nhịp trúng) mà chiêu `drop` mới được tắt: cự kiếm cắm + tan, hay phiến ấn lún + rã hết (#C6). */
 const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : GIANT.stick + GIANT.fade);
@@ -495,11 +591,18 @@ export class HordeFx {
   private readonly sparks: SparkSink | null;
   private readonly seals: SealSink | null;
   private readonly fingers: FingerSink | null;
-  /** Số dải / tia / phiến ấn / ngón tay đã ghi ở khung đang dựng. */
+  private readonly petals: PetalSink | null;
+  private readonly plumGatherN: number;
+  private readonly plumBurstN: number;
+  private readonly plumShedN: number;
+  /** Khung cánh mai vừa dựng (`plumPose`): gốc, trục A, pháp tuyến N. */
+  private readonly pp = new Float64Array(9);
+  /** Số dải / tia / phiến ấn / ngón tay / cánh mai đã ghi ở khung đang dựng. */
   private nr = 0;
   private ns = 0;
   private nk = 0;
   private nf = 0;
+  private np = 0;
   /** Số vết và số lưỡi kiếm ở khung vừa ghi. */
   decalsLive = 0;
   bladesLive = 0;
@@ -507,6 +610,7 @@ export class HordeFx {
   sparksLive = 0;
   sealsLive = 0;
   fingersLive = 0;
+  petalsLive = 0;
 
   constructor(
     private readonly decals: DecalSink,
@@ -531,6 +635,10 @@ export class HordeFx {
     this.sparks = core.sparks ?? null;
     this.seals = core.seals ?? null;
     this.fingers = core.fingers ?? null;
+    this.petals = core.petals ?? null;
+    this.plumGatherN = low ? PLUM_SPARKS.gather.low : PLUM_SPARKS.gather.desktop;
+    this.plumBurstN = low ? PLUM_SPARKS.burst.low : PLUM_SPARKS.burst.desktop;
+    this.plumShedN = low ? PLUM_SPARKS.shed.low : PLUM_SPARKS.shed.desktop;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({
         on: false,
@@ -558,6 +666,9 @@ export class HordeFx {
         wz: new Float32Array(CRESCENT.max),
         fit: new Float64Array(9),
         fitOk: false,
+        hx: 0,
+        hy: 0,
+        hz: 0,
       });
     }
   }
@@ -607,6 +718,8 @@ export class HordeFx {
     if (this.sparks) this.sparks.count = 0;
     if (this.seals) this.seals.count = 0;
     if (this.fingers) this.fingers.count = 0;
+    if (this.petals) this.petals.count = 0;
+    this.petalsLive = 0;
     this.decalsLive = 0;
     this.bladesLive = 0;
     this.ribbonsLive = 0;
@@ -1028,7 +1141,10 @@ export class HordeFx {
     a.ki = ki;
     // thiếu bồn phiến ấn / ngón tay thì lùi về cự kiếm (bóng mặc định), không để chiêu chỉ còn vết
     const skin = this.hooks.skin?.(ki) ?? SKIN_DEFAULT;
-    a.skin = (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) || (skin === SKIN_STORM && !this.ribbons) ? SKIN_DEFAULT : skin;
+    a.skin =
+      (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) || (skin === SKIN_STORM && !this.ribbons) || (skin === SKIN_PLUM && !this.petals)
+        ? SKIN_DEFAULT
+        : skin;
     a.abort = -1;
     a.slot = -1;
     a.state = CAST;
@@ -1047,6 +1163,9 @@ export class HordeFx {
     a.ang = Math.atan2(dx, dz);
     a.wt.fill(-1);
     a.fitOk = false;
+    a.hx = x;
+    a.hy = this.gy;
+    a.hz = z;
     return a;
   }
 
@@ -1081,6 +1200,7 @@ export class HordeFx {
       else if (shape.kind === 'fan') this.gather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_SEAL) this.sealGather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_FINGER) this.fingerGather(a);
+      else if (shape.kind === 'orbit' && a.skin === SKIN_PLUM) this.plumGather(a);
       return;
     }
     if (phase === HFX_HIT) {
@@ -1127,7 +1247,12 @@ export class HordeFx {
           } else if (v + 1 < shape.ticks && slot >= 0) this.rainBatch(x, z, shape.radius, shape.every);
           break;
         case 'orbit':
-          a.ang = Math.atan2(dx, dz);
+          if (a.skin === SKIN_PLUM) {
+            // hoa mai giữ góc xoay hình riêng (chậm hơn kiếm xoay của mô phỏng); mỗi nhịp: lõi sáng lại + rụng phấn, nhịp đầu: phấn bắn từ đầu cánh
+            a.w = 0;
+            if (v === 0) this.plumBurst(a);
+            else this.plumShed(a);
+          } else a.ang = Math.atan2(dx, dz);
           break;
         case 'line':
           a.dx = dx;
@@ -1238,16 +1363,16 @@ export class HordeFx {
    * Vết đồng tâm nhỏ hơn vết chính của `a` (bán kính `R0`, vết này cỡ `s`·R0, 0 < s ≤ 1) ghi ngay sau `put` của vết chính: đổi thang mặt khớp bậc hai sẵn có (u = s·u′) thay vì
    * lấy mẫu lại — vết có R đổi từng khung (gợn nở) sẽ làm `put` lấy 9 mẫu mỗi khung.
    */
-  private putInner(a: Act, i: number, R0: number, s: number, kind: number, p: number, e: number, seed: number, wash: number, alpha: number, line: number): void {
+  private putInner(a: Act, i: number, R0: number, s: number, kind: number, p: number, e: number, seed: number, wash: number, alpha: number, line: number, x = a.x, z = a.z): void {
     const dec = this.decals;
     const R = R0 * s;
     if (!this.hooks.ground || !a.fitOk) {
-      dec.set(i, a.x, this.gy + DECAL_Y, a.z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+      dec.set(i, x, this.gy + DECAL_Y, z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
       return;
     }
     const f = a.fit;
     const s2 = s * s;
-    dec.set(i, a.x, f[3]! + DECAL_Y + R * DECAL_LIFT, a.z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+    dec.set(i, x, f[3]! + DECAL_Y + R * DECAL_LIFT, z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
     dec.fit(i, f[4]! * s, f[5]! * s, f[6]! * s2, f[7]! * s2, f[8]! * s2);
   }
 
@@ -1265,6 +1390,7 @@ export class HordeFx {
     this.ns = 0;
     this.nk = 0;
     this.nf = 0;
+    this.np = 0;
     for (const a of this.acts) {
       if (!a.on) continue;
       a.t += d;
@@ -1292,7 +1418,7 @@ export class HordeFx {
         if (a.state === LIVE) {
           if (a.age > liveTtl(sh)) this.fade(a);
         } else if (
-          a.t >= (a.skin === SKIN_STORM ? STORM.out : FADE[sh.kind]) &&
+          a.t >= outSec(a) &&
           (sh.kind !== 'drop' || a.age > dropLife(a.skin)) &&
           (sh.kind !== 'fan' || a.age >= FAN_FX.life)
         ) {
@@ -1302,7 +1428,13 @@ export class HordeFx {
       }
       const cast = a.state === CAST;
       const k = cast ? Math.min(1, a.t / a.wait) : 1;
-      const e = a.state === END ? Math.min(1, a.t / (a.skin === SKIN_STORM ? STORM.out : FADE[sh.kind])) : 0;
+      const e = a.state === END ? Math.min(1, a.t / outSec(a)) : 0;
+      // hoa mai: tâm vòng hoa bám người tới lúc tan, Hậu quả rơi tại chỗ
+      if (a.skin === SKIN_PLUM && a.state !== END) {
+        a.hx = px;
+        a.hy = gy;
+        a.hz = pz;
+      }
       const w = !cast && a.w >= 0 && a.wDur > 0 && a.w <= a.wDur * 1.25 ? a.w / a.wDur : -1;
       if (nd < dec.capacity) {
         switch (sh.kind) {
@@ -1397,24 +1529,29 @@ export class HordeFx {
             const R = sh.radius + sh.width;
             // vành bám người chơi; lúc báo trước vành nở từ trong ra
             const grow = cast ? 0.35 + 0.65 * k : 1;
-            this.put(
-              a,
-              nd++,
-              px,
-              pz,
-              R * grow,
-              a.dx,
-              a.dz,
-              AOE_RING,
-              (sh.radius - sh.width) / R,
-              1,
-              -1,
-              e,
-              a.seed,
-              cast ? 0.16 : 0.1,
-              cast ? k : 1,
-              cast ? 1 : 0.55,
-            );
+            const plum = a.skin === SKIN_PLUM;
+            // hoa mai: vành dải trúng tan theo nhịp cũ (0,35 s) dù Hậu quả dài 1,7 s, và nằm lại chỗ hoa rơi; hủy giữa lúc báo trước thì mờ theo nụ rã
+            const er = plum && a.state === END ? Math.min(1, a.t / FADE.orbit) : e;
+            if (er < 1)
+              this.put(
+                a,
+                nd++,
+                plum && a.state === END ? a.hx : px,
+                plum && a.state === END ? a.hz : pz,
+                R * grow,
+                a.dx,
+                a.dz,
+                AOE_RING,
+                (sh.radius - sh.width) / R,
+                1,
+                -1,
+                er,
+                a.seed,
+                cast ? 0.16 : 0.1,
+                cast ? k * (a.abort >= 0 ? Math.max(0, 1 - a.abort / abortSec(a.skin)) : 1) : 1,
+                cast ? 1 : 0.55,
+              );
+            if (plum) nd = this.plumDecals(a, nd, px, pz);
             break;
           }
           case 'line': {
@@ -1445,8 +1582,10 @@ export class HordeFx {
       }
       if (sh.kind === 'fan') this.fanCore(a, cast, k, px, pz, gy);
       else if (sh.kind === 'rain' && a.skin === SKIN_STORM) this.stormCore(a, cast, k, d, gy);
-      // lưỡi kiếm của chiêu
-      if (sh.kind === 'orbit') {
+      // lưỡi kiếm của chiêu (hoa mai thay vòng kiếm bằng năm cánh)
+      if (sh.kind === 'orbit' && a.skin === SKIN_PLUM) {
+        this.plumCore(a, cast, k, d);
+      } else if (sh.kind === 'orbit') {
         const n = sh.swords;
         if (!cast) a.ang += sh.spin * d;
         const grow = cast ? 0.25 + 0.75 * k : a.state === END ? 1 + 0.3 * e : 1;
@@ -1592,10 +1731,16 @@ export class HordeFx {
       fg.count = this.nf;
       if (this.nf > 0) fg.commit();
     }
+    const pt = this.petals;
+    if (pt) {
+      pt.count = this.np;
+      if (this.np > 0) pt.commit();
+    }
     this.ribbonsLive = this.nr;
     this.sparksLive = this.ns;
     this.sealsLive = this.nk;
     this.fingersLive = this.nf;
+    this.petalsLive = this.np;
   }
 
   /**
@@ -1813,6 +1958,259 @@ export class HordeFx {
     const core = t < FINGER.coreHold ? 1 - 0.3 * Math.min(1, t / 0.15) : Math.max(0, 0.7 * (1 - (t - FINGER.coreHold) / FINGER.coreOut));
     const e = Math.min(1, Math.max(0, (t - FINGER.erodeAt) / FINGER.erode));
     fg.set(this.nf++, a.x, y0, a.z, rad, FINGER.len, tip, bulge, Math.min(0.95, FINGER.cloud + 0.45 * e), 1, 1 - 0.3 * e, e, a.seed, core, hot, FINGER.jade);
+  }
+
+  /** Góc quay của trục nghiêng vòng hoa mai (#C14): theo giây hình từ nhịp trúng, đứng yên trong Hậu quả. */
+  private plumPrec(a: Act): number {
+    return a.seed * Math.PI * 2 + PLUM.prec * (a.state === END ? a.age - a.t : a.age);
+  }
+
+  /**
+   * Khung một cánh mai (#C14) vào `pp`: tâm vòng hoa (cx, cy, cz), góc cánh θ quanh trục, gốc cách tâm `rb` m trong mặt vòng, trục cánh ngả lên khỏi mặt
+   * vòng `beta` rad; mặt vòng nghiêng `tilt` rad về phía góc `phi`. Trả về pp = [gốc x, y, z, A x, y, z, N x, y, z].
+   */
+  private plumPose(cx: number, cy: number, cz: number, theta: number, rb: number, beta: number, tilt: number, phi: number): Float64Array {
+    const st = Math.sin(tilt);
+    const wx = st * Math.sin(phi);
+    const wy = Math.cos(tilt);
+    const wz = st * Math.cos(phi);
+    const hx = Math.sin(theta);
+    const hz = Math.cos(theta);
+    const hw = hx * wx + hz * wz;
+    let rx = hx - wx * hw;
+    let ry = -wy * hw;
+    let rz = hz - wz * hw;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl;
+    ry /= rl;
+    rz /= rl;
+    const cb = Math.cos(beta);
+    const sb = Math.sin(beta);
+    const p = this.pp;
+    p[0] = cx + rx * rb;
+    p[1] = cy + ry * rb;
+    p[2] = cz + rz * rb;
+    p[3] = rx * cb + wx * sb;
+    p[4] = ry * cb + wy * sb;
+    p[5] = rz * cb + wz * sb;
+    p[6] = wx * cb - rx * sb;
+    p[7] = wy * cb - ry * sb;
+    p[8] = wz * cb - rz * sb;
+    return p;
+  }
+
+  /** Chuẩn bị của hoa mai (#C14): đốm ngọc / vàng sinh quanh dải trúng (360°), xoáy về ngực, tới nơi đúng lúc nụ bung. */
+  private plumGather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'orbit') return;
+    const r0 = a.shape.radius - a.shape.width;
+    for (let i = 0; i < this.plumGatherN; i++) {
+      const s = this.spark();
+      const th = (i / this.plumGatherN + this.rng() * 0.2) * Math.PI * 2;
+      const r = r0 * (0.6 + this.rng() * 0.5);
+      this.spVx[s] = Math.sin(th) * r;
+      this.spVy[s] = (this.rng() - 0.4) * 1.2;
+      this.spVz[s] = Math.cos(th) * r;
+      const delay = this.rng() * a.wait * 0.3;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, a.wait - delay);
+      this.spSize[s] = 0.09 + this.rng() * 0.06;
+      this.spHeat[s] = 0.35 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_GATHER;
+      this.spJade[s] = i % 3 === 2 ? 0 : PLUM.jade;
+      this.spDx[s] = a.dx;
+      this.spDz[s] = a.dz;
+    }
+  }
+
+  /** Tấn công của hoa mai (#C14, nhịp đầu): phấn ngọc bắn ra từ năm cánh đang bung (ra ngoài + xoáy cùng chiều hoa), mỗi cánh một tia vàng nóng. */
+  private plumBurst(a: Act): void {
+    if (!this.sparks || a.shape.kind !== 'orbit') return;
+    // phấn bung từ chính đóa hoa (tâm đi theo người chơi), không từ điểm niệm chú
+    const y0 = a.hy + PLUM.budY;
+    const n = this.plumBurstN;
+    for (let i = 0; i < PLUM.petals; i++) {
+      for (let j = 0; j < n; j++) {
+        const s = this.spark();
+        const hot = j === 0;
+        const th = a.ang + (i / PLUM.petals) * Math.PI * 2 + (this.rng() - 0.5) * 0.35;
+        const ox = Math.sin(th);
+        const oz = Math.cos(th);
+        const r = 0.8 + this.rng() * 0.5;
+        this.spX[s] = a.hx + ox * r;
+        this.spY[s] = y0 + (this.rng() - 0.5) * 0.4;
+        this.spZ[s] = a.hz + oz * r;
+        const out = 7 + this.rng() * 4;
+        const tan = 2 + this.rng() * 2;
+        this.spVx[s] = ox * out + oz * tan;
+        this.spVy[s] = 1.5 + this.rng() * 2;
+        this.spVz[s] = oz * out - ox * tan;
+        this.spT[s] = -this.rng() * 0.03;
+        this.spLife[s] = 0.35 + this.rng() * 0.2;
+        this.spSize[s] = hot ? 0.07 : 0.06 + this.rng() * 0.04;
+        // phấn nguội (cộng chồng vẫn dưới trần HDR), tia vàng mỗi cánh nóng hơn
+        this.spHeat[s] = hot ? 0.7 : 0.3 + this.rng() * 0.25;
+        this.spMode[s] = SPARK_BALLISTIC;
+        this.spJade[s] = hot ? 0 : PLUM.jade;
+      }
+    }
+  }
+
+  /** Nhịp sau của hoa mai (#C14): vài hạt phấn ngọc rụng từ đầu một cánh, văng theo chiều xoay rồi rơi. */
+  private plumShed(a: Act): void {
+    if (!this.sparks || a.shape.kind !== 'orbit' || a.state !== LIVE) return;
+    const sh = a.shape;
+    const phi = this.plumPrec(a);
+    for (let j = 0; j < this.plumShedN; j++) {
+      const i = Math.floor(this.rng() * PLUM.petals) % PLUM.petals;
+      const th = a.ang + (i / PLUM.petals) * Math.PI * 2;
+      const r0 = plumIn(sh);
+      const L = (sh.radius + sh.width - r0) * (0.75 + 0.2 * this.rng());
+      const p = this.plumPose(a.hx, a.hy + PLUM.y, a.hz, th, r0, PLUM.open, PLUM.tilt, phi);
+      const s = this.spark();
+      this.spX[s] = p[0]! + p[3]! * L;
+      this.spY[s] = p[1]! + p[4]! * L;
+      this.spZ[s] = p[2]! + p[5]! * L;
+      const tan = 2 + this.rng() * 1.5;
+      this.spVx[s] = Math.cos(th) * tan + Math.sin(th);
+      this.spVy[s] = 1 + this.rng() * 0.8;
+      this.spVz[s] = -Math.sin(th) * tan + Math.cos(th);
+      this.spT[s] = 0;
+      this.spLife[s] = 0.45 + this.rng() * 0.15;
+      this.spSize[s] = 0.05 + this.rng() * 0.02;
+      this.spHeat[s] = 0.3 + this.rng() * 0.15;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = PLUM.jade;
+    }
+  }
+
+  /**
+   * Vết sát đất riêng của hoa mai (#C14), ghi tiếp từ ô `nd`, trả ô kế: gợn mực tròn nở từ chân người ở nhịp trúng đầu (máy yếu bỏ), và ấn hoa mai năm thùy
+   * + nhị vàng in đúng chỗ cánh rơi ở Hậu quả (hiện trong 0,25 s, rã nhiễu tới hết).
+   */
+  private plumDecals(a: Act, nd: number, px: number, pz: number): number {
+    if (a.shape.kind !== 'orbit') return nd;
+    const sh = a.shape;
+    const cap = this.decals.capacity;
+    const R1 = sh.radius + sh.width;
+    if (!this.low && a.state === LIVE && a.age < PLUM.ripple && nd < cap) {
+      const q = a.age / PLUM.ripple;
+      const Rr = R1 * (0.2 + 0.95 * (1 - (1 - q) * (1 - q)));
+      this.putInner(a, nd++, R1, Rr / R1, AOE_RING, Math.max(0, 1 - 0.45 / Rr), q, a.seed + 0.41, 0.28, 1 - q * 0.5, 0.45, px, pz);
+    }
+    if (a.state === END && a.t >= PLUM.printAt && nd < cap) {
+      const R = R1 + PLUM.drift;
+      const q = Math.min(1, (a.t - PLUM.printAt) / 0.25);
+      const ep = Math.min(1, Math.max(0, (a.t - PLUM.printErode) / (PLUM.out - PLUM.printErode)));
+      this.put(a, nd++, a.hx, a.hz, R, Math.sin(a.ang), Math.cos(a.ang), AOE_PLUM, (plumIn(sh) + PLUM.drift) / R, q, -1, ep, a.seed + 0.77, PLUM.printWash, q, 1);
+    }
+    return nd;
+  }
+
+  /**
+   * Năm cánh mai (#C14). Báo trước: nụ khép hiện dần ở ngực (rã ngược) rồi hé, xoay chậm. Sau nhịp trúng: bung trong `PLUM.bloom` giây phủ đúng dải trúng
+   * (vượt rồi hồi), đầu cánh chớp giấy trắng, vòng hoa nghiêng xoay quanh người, lõi sáng lại mỗi nhịp. Hậu quả: từng cánh rời vòng (lệch nhịp), trôi ra,
+   * lật nhẹ rồi nằm phẳng trên đất, rã thành tàn mực. Góc xoay tích theo giây hình (`d` = 0 lúc khựng: hoa đứng).
+   */
+  private plumCore(a: Act, cast: boolean, k: number, d: number): void {
+    const pt = this.petals;
+    if (!pt || a.shape.kind !== 'orbit') return;
+    const sh = a.shape;
+    const r0 = plumIn(sh);
+    const band = sh.radius + sh.width - r0;
+    const phi = this.plumPrec(a);
+    let rb: number;
+    let L: number;
+    let beta: number;
+    let cy: number;
+    let tilt = 0;
+    let er = 0;
+    let core: number;
+    let hot = 0;
+    let cup: number = PLUM.cup;
+    if (cast) {
+      // bị hủy giữa lúc báo trước (gục / hết trận): rã nhiễu + tắt lõi trong `PLUM.abort` giây
+      const ab = a.abort < 0 ? 0 : Math.min(1, a.abort / PLUM.abort);
+      a.ang += d * PLUM.spin * 0.5;
+      cy = PLUM.budY;
+      cup = 0.16;
+      if (k < PLUM.formAt) {
+        const q = k / PLUM.formAt;
+        const eo = 1 - (1 - q) * (1 - q) * (1 - q);
+        rb = PLUM.budR;
+        L = PLUM.budL * band * (0.6 + 0.4 * eo);
+        beta = PLUM.bud;
+        er = Math.max(1 - eo, ab);
+        core = (0.3 + 0.4 * q) * (1 - ab);
+      } else {
+        const q = (k - PLUM.formAt) / (1 - PLUM.formAt);
+        const q2 = q * q;
+        rb = PLUM.budR + (PLUM.ajarR - PLUM.budR) * q2;
+        L = PLUM.budL * band * (1 + 0.25 * q);
+        beta = PLUM.bud + (PLUM.ajar - PLUM.bud) * q2;
+        er = ab;
+        core = (0.7 + 0.3 * q) * (1 - ab);
+      }
+    } else {
+      const qb = Math.min(1, a.age / PLUM.bloom);
+      const eo = 1 - (1 - qb) * (1 - qb) * (1 - qb);
+      rb = PLUM.ajarR + (r0 - PLUM.ajarR) * eo;
+      L = (PLUM.budL * band * 1.25 + (band - PLUM.budL * band * 1.25) * eo) * (1 + (PLUM.over - 1) * Math.sin(Math.PI * qb));
+      beta = PLUM.ajar + (PLUM.open - PLUM.ajar) * eo;
+      cy = PLUM.budY + (PLUM.y - PLUM.budY) * eo;
+      tilt = PLUM.tilt * eo;
+      hot = a.age < PLUM.flash ? (1 - a.age / PLUM.flash) * (1 - a.age / PLUM.flash) : 0;
+      const pulse = a.w >= 0 ? Math.exp(-a.w / PLUM.pulse) : 0;
+      core = Math.min(1, 0.7 + 0.3 * pulse);
+      if (a.state === LIVE) a.ang += d * PLUM.spin * (1 + 0.3 * pulse);
+    }
+    const end = a.state === END;
+    // hết chỗ thì bỏ cả đóa (không vẽ đóa thiếu cánh)
+    const room = this.np + PLUM.petals <= pt.capacity;
+    for (let i = 0; i < PLUM.petals && room; i++) {
+      const th = a.ang + (i / PLUM.petals) * Math.PI * 2;
+      let prb = rb;
+      let pbeta = beta;
+      let ptilt = tilt;
+      let pcy = cy;
+      let pcup = cup;
+      let per = er;
+      let pcore = core;
+      if (end) {
+        // cánh rời vòng lệch nhịp: trôi ra, lật nhẹ (đập theo nhịp riêng), rơi nhanh dần và nằm phẳng sát đất; rã thành tàn mực
+        const tq = Math.max(0, a.t - i * PLUM.stagger);
+        const q = Math.min(1, tq / PLUM.fall);
+        const qs = q * q * (3 - 2 * q);
+        prb = rb + PLUM.drift * qs;
+        ptilt = tilt * (1 - qs);
+        pbeta = beta * (1 - qs) + Math.sin(tq * 11 + i * 1.9) * 0.45 * (1 - q);
+        pcy = cy + (0.05 - cy) * q * q;
+        pcup = cup * (1 - qs) + 0.02 * qs;
+        per = Math.min(1, Math.max(0, (a.t - PLUM.erodeAt - i * 0.03) / PLUM.erode));
+        pcore = core * Math.max(0, 1 - a.t / 0.5);
+      }
+      const p = this.plumPose(a.hx, a.hy + pcy, a.hz, th, prb, pbeta, ptilt, phi);
+      pt.set(
+        this.np++,
+        p[0]!,
+        p[1]!,
+        p[2]!,
+        L,
+        p[3]!,
+        p[4]!,
+        p[5]!,
+        pcup,
+        p[6]!,
+        p[7]!,
+        p[8]!,
+        PLUM.curl,
+        1 - 0.3 * per,
+        per,
+        a.seed + i * 0.19,
+        pcore,
+        hot,
+        PLUM.jade,
+      );
+    }
   }
 
   /** Lõi của `fan`: lõi khí ở ngực lúc báo trước (+ chớp lúc trúng) và vách trăng ngang sau nhịp trúng. */
