@@ -729,8 +729,20 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
-  // Bóng Rễ (quái thường Hóa Thần): Tripo multiview → crawler_rig.py (xương tối giản 6 chân + 2 hàm, clip thủ tục cùng tên WOLF_CLIPS),
-  // lớp monster_horde. Bò sát đất nên không bám địa hình; tốc độ tự nhiên của dáng đi kiềng ba chân ~2,4 m/s.
+  // Đồng Giáp Khôi (quái thường Anh Biến): khôi lỗi thân thùng đồng, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde (chạy
+  // được trong Biển Quái). Thân thùng cứng theo spine_02, bi vai theo upperarm. Đồng đã tối sẵn, không cần tmTint. Hông 0,74 m: refSpeed
+  // theo tỉ lệ hông của Sa Nô.
+  mon_dong_giap_khoi: {
+    asset: 'mon_dong_giap_khoi',
+    clips: MQ_CLIPS,
+    refSpeed: 4.3,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Đỉnh Linh (boss Hóa Thần): thân người nhô khỏi miệng đỉnh, Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq. Cả cái đỉnh cứng theo
   // pelvis. Đỉnh rộng hơn vai nên clip buông tay sát thân (Idle_Loop, Jog) cắm tay vào đỉnh: đứng/đi bằng clip zombie (tay đưa ra trước, vắt
   // qua vành), đánh bằng Sword_Regular_A. Không có chân: refSpeed chỉ định nhịp lắc thân (dáng lê bước chậm).
@@ -772,6 +784,8 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     lazy: true,
     moves: { slam: { clip: 'attack', impact: 0.5 }, sweep: { clip: 'attack', impact: 0.5 } },
   },
+  // Bóng Rễ (quái thường Hóa Thần): Tripo multiview → crawler_rig.py (xương tối giản 6 chân + 2 hàm, clip thủ tục cùng tên WOLF_CLIPS),
+  // lớp monster_horde. Bò sát đất nên không bám địa hình; tốc độ tự nhiên của dáng đi kiềng ba chân ~2,4 m/s.
   mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },
   // Hư Ảnh Nhân (tinh anh Hóa Thần): Tripo multiview → chr_v3.py trên Mannequin, lớp elite_mq. Khung hai gương sau vai cứng theo
   // spine_03; đòn phản đòn (reflect) dùng clip cast của MQ_CLIPS. Hông 0,95 m: refSpeed theo tỉ lệ hông của Sa Nô.
