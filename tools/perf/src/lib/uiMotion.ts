@@ -1,4 +1,4 @@
-// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa, dock, hàng trên cùng, thanh Khoáng + toast.
+// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa, dock, hàng trên cùng, thanh Khoáng + toast, cụm nút trang chủ.
 // Ảnh chụp thường lệch hàng chục ms nên không bắt được chuyển cảnh 180–320 ms; ở đây mọi animation bị DỪNG rồi tua đúng mốc
 // (`document.getAnimations()` → `pause()` + `currentTime`; animation đã xong với fill `forwards` thì để yên), hẹn giờ ngắn của trang (gỡ trang đang đóng, gỡ bóng trang cũ) bị hoãn 4 s,
 // nên mỗi khung là xác định. `--game 1`: cùng chuỗi mở/đổi/đóng trên GAME THẬT (sân khấu 3D `?idle=mock`, theo `--renderer`) + kiểm khung đen.
@@ -14,11 +14,13 @@ interface Motion {
   query: string;
   click?: string;
   appear?: string;
+  /** Chuyển cảnh chạy khi phần tử này (đã từng hiện) vừa RỜI DOM: dừng ngay lúc ấy (toast hết hạn → cụm nút trang chủ dồn chỗ). */
+  gone?: string;
   /** Bước chuẩn bị trước khi kích hoạt (mở sẵn panel…). */
   pre?: (pg: Page) => Promise<void>;
   /** Cần phần tử này mới chạy (API cục bộ của trang xem không có Nhật Khóa): thiếu thì bỏ qua, không tính lỗi. */
   needs?: string;
-  /** Chỉ chụp vùng phần tử này (nới 28 px phía trên): cận cảnh thanh dock / hàng trên cùng. */
+  /** Chỉ chụp vùng phần tử này (nới 28 px phía trên): cận cảnh thanh dock / hàng trên cùng. Nhiều bộ chọn cách nhau bằng ` + ` = khung bao tất cả. */
   clip?: string;
   /** Các mốc riêng (ms) thay cho `MOTION_T`. */
   t?: number[];
@@ -39,12 +41,27 @@ const PLUS = '.idle-top .tm-cur-p';
 const FOOT = '.idle-dock';
 const ORE = '.idle-dock .tm-ore';
 const HARVEST = '[data-testid=idle-harvest]';
+const SIDE = '.hh-side';
+const AUTO = '[data-testid=idle-autopush]';
+const PICK = '[data-testid=idle-pick-stage]';
+const DOCK_TOAST = '.idle-dock .tm-toast';
+/** Cận cảnh cụm nút trang chủ: màn hẹp thì cả chân trang (cụm nút neo ngay trên toast), màn rộng thì riêng cột phải. */
+const sideClip = (tag: string): string => (tag === '390' ? `${SIDE} + ${FOOT}` : SIDE);
 /** Khung cắt quanh phần tử `sel` (nới lên trên cho phần tab chọn nhô khỏi dải mực). */
 async function clipOf(pg: Page, sel: string): Promise<{ x: number; y: number; width: number; height: number } | undefined> {
-  const b = await pg.locator(sel).first().boundingBox();
-  if (!b) return undefined;
-  const y = Math.max(0, b.y - 28);
-  return { x: Math.max(0, b.x), y, width: b.width, height: b.y + b.height - y };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const part of sel.split(' + ')) {
+    const b = await pg.locator(part).first().boundingBox();
+    if (!b) continue;
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.width);
+    y1 = Math.max(y1, b.y + b.height);
+  }
+  if (x1 <= x0) return undefined;
+  const x = Math.max(0, x0);
+  const y = Math.max(0, y0 - 28);
+  return { x, y, width: x1 - x, height: y1 - y };
 }
 const MOTIONS: Motion[] = [
   { name: 'open', query: 'tab=home', click: TAB(1) },
@@ -78,6 +95,16 @@ const MOTIONS: Motion[] = [
   { name: 'toast-pick', query: 'tab=home', click: '.idle-dock .tm-toast', t: [0, 90, 180, 300] },
   { name: 'ore-hover', query: 'tab=home', hover: ORE, clip: FOOT },
   { name: 'ore-press', query: 'tab=home', press: ORE, clip: FOOT },
+  // Cụm nút trang chủ (vòng #16): toast hiện / hết hạn thì cụm nút (màn hẹp neo ngay trên toast) trượt dồn chỗ; Tự Đẩy Tầng tắt → bật (loang kim) và
+  // bật → tắt (kim rút); rê / nhấn Chọn Ải và Tự Đẩy Tầng. Cận cảnh cụm nút (+ chân trang ở màn hẹp).
+  { name: 'side-toast-in', query: 'tab=home', appear: DOCK_TOAST, clip: 'side', t: [0, 90, 180, 300] },
+  { name: 'side-toast-out', query: 'tab=home', gone: DOCK_TOAST, clip: 'side', t: [0, 90, 180, 300] },
+  { name: 'side-auto-on', query: 'tab=home', click: AUTO, clip: 'side', t: [40, 120, 200, 300, 480], pre: async (pg) => { await pg.locator(AUTO).click(); await pg.waitForTimeout(900); } },
+  { name: 'side-auto-off', query: 'tab=home', click: AUTO, clip: 'side', t: [40, 120, 200, 300] },
+  { name: 'side-hover-pick', query: 'tab=home', hover: PICK, clip: 'side' },
+  { name: 'side-press-pick', query: 'tab=home', press: PICK, clip: 'side' },
+  { name: 'side-hover-auto', query: 'tab=home', hover: AUTO, clip: 'side' },
+  { name: 'side-press-auto', query: 'tab=home', press: AUTO, clip: 'side' },
   { name: 'quest-open', query: 'tab=home', click: '[data-testid=idle-quest-open]', needs: '[data-testid=idle-quest-open]' },
   {
     name: 'quest-close',
@@ -113,6 +140,20 @@ const FREEZE_ON_APPEAR = `(([sel, t]) => {
   };
   requestAnimationFrame(tick);
 })`;
+/** Cài trước khi trang chạy: `sel` đã hiện rồi vừa rời DOM thì dừng mọi animation ở mốc `t` (kiểm mỗi lần DOM đổi: trước khi vẽ khung kế). */
+const FREEZE_ON_GONE = `(([sel, t]) => {
+  let seen = false;
+  const mo = new MutationObserver(() => {
+    const has = !!document.querySelector(sel);
+    if (has) { seen = true; return; }
+    if (!seen) return;
+    mo.disconnect();
+    // sau các MutationObserver của trang (đăng ký sau), trước khi vẽ: animation dồn chỗ đã được tạo
+    queueMicrotask(() => { for (const a of document.getAnimations()) { if (a.playState === 'finished') continue; try { a.pause(); a.currentTime = t; } catch {} } window.__frozen = true; });
+  });
+  const start = () => mo.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.documentElement) start(); else document.addEventListener('readystatechange', start, { once: true });
+})`;
 const call = (fn: string, args: unknown[]): string => `${fn}(${JSON.stringify(args)})`;
 const stamp = (t: number): string => String(t).padStart(3, '0');
 
@@ -137,10 +178,11 @@ export async function motionViewer(r: Run, only: string[], extra: string, bad: s
         pg.on('pageerror', (e) => r.errors.push(`${m.name}: ${e.message}`));
         pg.on('console', (x) => x.type() === 'error' && r.errors.push(`${m.name} console: ${x.text()}`));
         if (m.appear) await pg.addInitScript(call(FREEZE_ON_APPEAR, [m.appear, t]));
+        if (m.gone) await pg.addInitScript(call(FREEZE_ON_GONE, [m.gone, t]));
         await pg.goto(`http://localhost:${r.clientPort}/?mute=1&ui=idle&${extra}&${m.query}`);
         await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
         let err = '';
-        if (m.appear) await pg.waitForFunction('window.__frozen === true', undefined, { timeout: 30_000 });
+        if (m.appear || m.gone) await pg.waitForFunction('window.__frozen === true', undefined, { timeout: 30_000 });
         else {
           await pg.waitForTimeout(1500);
           if (m.needs && (await pg.locator(m.needs).count()) === 0) {
@@ -153,7 +195,7 @@ export async function motionViewer(r: Run, only: string[], extra: string, bad: s
         }
         if (m.hide) await pg.addStyleTag({ content: `${m.hide} { visibility: hidden !important; }` });
         if (err) bad.push(`${m.name}@${tag}: ${err}`);
-        else await pg.screenshot({ path: `${r.out}/m-${m.name}-${tag}-${stamp(t)}.png`, clip: m.clip ? await clipOf(pg, m.clip) : undefined });
+        else await pg.screenshot({ path: `${r.out}/m-${m.name}-${tag}-${stamp(t)}.png`, clip: m.clip ? await clipOf(pg, m.clip === 'side' ? sideClip(tag) : m.clip) : undefined });
         await pg.close();
         if (err) break;
       }
@@ -172,6 +214,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
   const steps = all.filter(([n]) => !only.length || only.includes(n));
   const top = !only.length || only.includes('top');
   const ore = !only.length || only.includes('ore');
+  const side = !only.length || only.includes('side');
   for (const [tag, width, height] of VIEWS) {
     const { page: pg, ctx } = await r.open({
       name: 'InkUi',
@@ -207,6 +250,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
     }
     if (top) await gameTop(r, pg, tag, bad);
     if (ore) await gameOre(r, pg, tag, bad);
+    if (side) await gameSide(r, pg, tag, bad);
     await ctx.close();
   }
 }
@@ -282,6 +326,43 @@ async function gameOre(r: Run, pg: Page, tag: string, bad: string[]): Promise<vo
     const err = (await pg.evaluate(call(FREEZE, ['[data-testid=idle-forge-go]', t]))) as string;
     if (err) bad.push(`game ore spend@${tag}: ${err}`);
     await shot('spend-' + stamp(t));
+    await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
+    await pg.waitForTimeout(900);
+  }
+}
+
+/** Cụm nút trang chủ trên game thật (vòng #16): yên / rê / nhấn Chọn Ải, rồi Tự Đẩy Tầng đổi trạng thái hai lần (kim rút, loang kim); cận cảnh `gs-…`, kiểm khung đen trên ảnh đầy đủ. */
+async function gameSide(r: Run, pg: Page, tag: string, bad: string[]): Promise<void> {
+  const shot = async (name: string): Promise<void> => {
+    const file = `${r.out}/gs-${r.renderer}-${name}-${tag}.png`;
+    await pg.screenshot({ path: file });
+    const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+    if (v) bad.push(`game side ${name}@${tag}: ${v}`);
+    await pg.screenshot({ path: file, clip: await clipOf(pg, sideClip(tag)) });
+  };
+  if ((await pg.locator('.idle-page:not(.is-leaving)').count()) > 0) {
+    await pg.locator(TAB(4)).click();
+    await pg.waitForTimeout(900);
+  }
+  if ((await pg.locator(SIDE).count()) === 0) return;
+  await pg.mouse.move(2, 400);
+  await pg.waitForTimeout(300);
+  await shot('rest');
+  for (const [name, press] of [['hover', false], ['press', true]] as const) {
+    const err = await pointAt(pg, PICK, press);
+    if (err) bad.push(`game side ${name}@${tag}: ${err}`);
+    await shot(name);
+    if (press) {
+      await pg.mouse.move(2, 400); // thả ngoài nút: không mở trang
+      await pg.mouse.up();
+    }
+  }
+  if ((await pg.locator(AUTO).count()) === 0) return;
+  for (const t of [120, 120, 300, 300]) {
+    const to = (await pg.locator(AUTO).getAttribute('aria-pressed')) === 'true' ? 'off' : 'on';
+    const err = (await pg.evaluate(call(FREEZE, [AUTO, t]))) as string;
+    if (err) bad.push(`game side auto@${tag}: ${err}`);
+    await shot(`auto-${to}-${stamp(t)}`);
     await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
     await pg.waitForTimeout(900);
   }

@@ -1,0 +1,61 @@
+/*
+ * CỤM NÚT "đáp lại" (vòng tinh chỉnh #16): nút cọ bật/tắt + rê chuột / nhấn có sức nặng cho cụm nút trang chủ. Phần hình tĩnh, rê chuột, nhấn ở
+ * đây; phần loang kim / nhún / trượt dồn chỗ chạy bằng Web Animations ở side.tsx (quầng kim `.tm-ore-bloom` là của foot.css).
+ *
+ *   .tm-tog               vỏ của nút cọ bật/tắt (`BrushToggle`)
+ *   .tm-tog-wash          lớp giữ HÌNH TRẠNG THÁI CŨ của nút (`data-was`), bình thường ẩn; lúc đổi trạng thái side.tsx cho nó hiện rồi rút dần bằng
+ *                         `mask-size` (mask neo ở mép còn lại, mép mềm) nên trạng thái mới lộ ra như kim loang trên giấy / kim rút về
+ *   .tm-weighty           gắn vào khung cụm nút: nút cọ bên trong nhấn thì LÚN, rê chuột thì nhấc lên + vành kim sáng theo mép vệt cọ
+ *                         (đặt ở vỏ `.tm-bw` nên không tranh `transform` / `filter` với luật ảnh kit của chính nút)
+ *
+ * Chỉ transform / opacity / filter / mask; không phần tử nào đổi cỡ hay chỗ; màu chỉ token `--u-tm-*`.
+ * Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.tm-tog { --tm-tog-soft: 14px; }
+/* chữ nằm trên lớp loang */
+.tm-tog .tm-brush-t { position: relative; z-index: 1; display: inline-block; }
+.tm-tog-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* vừa BẬT: vệt mực cũ còn lại ở bên phải, rút dần về mép phải (kim loang từ trái sang) */
+.tm-tog-wash[data-was='off'] {
+  background: var(--u-tm-ink);
+  -webkit-mask: linear-gradient(90deg, transparent, var(--u-tm-ink) var(--tm-tog-soft)) no-repeat right center;
+  mask: linear-gradient(90deg, transparent, var(--u-tm-ink) var(--tm-tog-soft)) no-repeat right center;
+}
+/* vừa TẮT: vệt kim cũ còn lại ở bên trái, rút dần về mép trái */
+.tm-tog-wash[data-was='on'] {
+  background: linear-gradient(110deg, var(--u-tm-ink) 0 7%, var(--u-tm-paper) 7% 93%, var(--u-tm-ink) 93%);
+  -webkit-mask: linear-gradient(270deg, transparent, var(--u-tm-ink) var(--tm-tog-soft)) no-repeat left center;
+  mask: linear-gradient(270deg, transparent, var(--u-tm-ink) var(--tm-tog-soft)) no-repeat left center;
+}
+/* ảnh kit: đúng hai vệt cọ của nút (tm.img.css) */
+.tm-kit .tm-tog-wash[data-was='off'] { background: var(--tm-img-btn_ink) center / 100% 100% no-repeat; }
+.tm-kit .tm-tog-wash[data-was='on'] { background: var(--tm-img-btn_gold) center / 100% 100% no-repeat; }
+
+/* Nhấn: nút cọ trong cụm lún xuống (thả ra thì trồi về) */
+.tm-weighty .tm-bw:has(> .tm-brush) { transition: transform 90ms ease-out, filter 140ms ease-out; }
+.tm-weighty .tm-bw:has(> .tm-brush:active:not(:disabled):not(.is-lock)) { transform: translateY(1.5px) scale(0.97); filter: brightness(0.92); }
+.tm-weighty .tm-brush-ico { transition: transform 140ms ease-out; }
+
+/* Rê chuột: nhấc lên một chút, vành kim sáng theo đúng mép vệt cọ (drop-shadow đi theo hình ảnh nút), đĩa biểu tượng nghiêng */
+@media (hover: hover) and (pointer: fine) {
+  .tm-weighty .tm-bw:has(> .tm-brush:hover:not(:active):not(:disabled):not(.is-lock)) {
+    transform: translateY(-1px);
+    filter: drop-shadow(0 0 1px var(--u-tm-gold)) drop-shadow(0 0 5px color-mix(in srgb, var(--u-tm-gold) 60%, transparent));
+  }
+  .tm-weighty .tm-brush:hover:not(:active):not(:disabled):not(.is-lock) .tm-brush-ico { transform: rotate(-9deg) scale(1.08); }
+}
+
+/* ── Giảm chuyển động ── */
+:root[data-reduce-motion='true'] .tm-weighty :is(.tm-bw:has(> .tm-brush), .tm-brush-ico),
+:root[data-reduce-motion='1'] .tm-weighty :is(.tm-bw:has(> .tm-brush), .tm-brush-ico) { transition: none; }
+:root[data-reduce-motion='true'] .tm-weighty .tm-bw:has(> .tm-brush:is(:hover, :active):not(:disabled):not(.is-lock)),
+:root[data-reduce-motion='1'] .tm-weighty .tm-bw:has(> .tm-brush:is(:hover, :active):not(:disabled):not(.is-lock)) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-weighty :is(.tm-bw:has(> .tm-brush), .tm-brush-ico) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-weighty .tm-bw:has(> .tm-brush:is(:hover, :active):not(:disabled):not(.is-lock)) { transform: none; }
+}
