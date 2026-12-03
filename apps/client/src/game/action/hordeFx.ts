@@ -1,7 +1,11 @@
 // VFX của bộ chiêu vùng Biển Quái (H4, docs/handbook/horde.md): đọc sự kiện `HEV_FX` của `HordeSim` (ra chiêu / từng nhịp trúng / kết thúc) và điều khiển
 // hai lưới instanced của `render/crowd/aoeFx.ts` (vết mực + chỉ vàng sát đất, lưỡi kiếm). Hình vẽ lấy THẲNG từ hình hỏi vùng của mô phỏng (`HordeShape`) và
 // tâm / hướng của chính sự kiện: thấy gì trúng nấy. Mỗi chiêu ba pha: báo trước (từ lúc ra chiêu tới nhịp đầu) → trúng (sóng vàng, kiếm cắm) → tan bằng nhiễu.
-// Lớp này thuần logic (không đụng three): ghi vào hai "bồn" `DecalSink` / `BladeSink` nên test được bằng bồn giả. Không cấp phát mỗi khung.
+// Lớp này thuần logic (không đụng three): ghi vào các "bồn" `DecalSink` / `BladeSink` (+ `RibbonSink` / `SparkSink` của lõi cộng, #C4) nên test được
+// bằng bồn giả. Không cấp phát mỗi khung.
+// Hoành Kiếm Phá Mạch (`fan`, polish #C4) đủ 5 nhịp: Chuẩn bị (đốm vàng xoáy tụ về ngực + lõi khí lớn dần) → Báo hiệu (quạt mực + chỉ vàng chạy mép) →
+// Giữ (khựng thuần hình của `hordeFeel`: `dt` = 0 nên hình đứng ở khung đầu của vách) → Tấn công (vách trăng ngang `AoeRibbons` quét, gợn mực vòng tròn,
+// tia lửa bật theo đầu vách, chớp ngực; rung do `SKILL_FEEL`) → Hậu quả (vách lún xuống thành tàn mực, rã nhiễu với mép vàng; vết quạt rã sau sóng).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, BLADE_CRESCENT } from '../../render/crowd/aoeFx';
 
@@ -18,6 +22,24 @@ export interface BladeSink {
   count: number;
   set(i: number, x: number, y: number, z: number, len: number, ax: number, ay: number, az: number, width: number, alpha: number, dissolve: number, seed: number, glow: number): void;
   commit(): void;
+}
+
+export interface RibbonSink {
+  readonly capacity: number;
+  count: number;
+  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number): void;
+  commit(): void;
+}
+export interface SparkSink {
+  readonly capacity: number;
+  count: number;
+  set(i: number, x: number, y: number, z: number, size: number, vx: number, vy: number, vz: number, trail: number, alpha: number, heat: number, round: number): void;
+  commit(): void;
+}
+/** Bồn của lõi cộng (#C4); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
+export interface CoreSinks {
+  ribbons?: RibbonSink;
+  sparks?: SparkSink;
 }
 
 export interface HordeFxHooks {
@@ -43,6 +65,20 @@ const GIANT = { fall: 0.3, stick: 0.45, fade: 0.5, height: 30, glow: 0.3 } as co
 /** Lưỡi trăng của chiêu `line`: độ cao bay (m), thời gian tan sau khi hết tầm (giây), số lưỡi tối đa mỗi lần ra chiêu. */
 const CRESCENT = { y: 0.9, fade: 0.12, max: 8 } as const;
 /** Thời gian sóng trúng và tan của vết theo loại hình (giây). */
+/**
+ * Vách trăng ngang của Hoành Kiếm Phá Mạch (giây tính từ nhịp trúng; m): đầu quét từ `head0` tới hết cung trong `sweep`, thân dài `tail` (phần cung);
+ * rã từ `erodeAt` trong `erode`; lõi cộng tắt trong `coreOut` sau khi quét xong; mặt cắt nghiêng từ (rIn·R, yIn) tới (rOut·R, yOut): mép ngoài cao ngang
+ * ngực, mặt dải ngửa về camera.
+ */
+export const FAN_FX = { sweep: 0.2, head0: 0.14, tail: 0.6, erodeAt: 0.2, erode: 0.5, coreOut: 0.16, sink: 0.55, rIn: 0.5, rOut: 1.0, yIn: 0.35, yOut: 1.45, ripple: 0.42, life: 0.72 } as const;
+/** Lõi cộng của `fan`: số đốm tụ khí / tia lửa (desktop / máy yếu). */
+export const FAN_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 18, low: 9 } } as const;
+/** Số tia / đốm cộng tối đa cùng lúc (sức chứa pool). */
+export const FX_SPARKS = 64;
+const SPARK_BALLISTIC = 0;
+const SPARK_GATHER = 1;
+/** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
+const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
 const FADE = { fan: 0.45, rain: 0.5, drop: 0.75, orbit: 0.35, line: 0.4 } as const;
 
@@ -116,17 +152,47 @@ export class HordeFx {
   private clock = 0;
   private seed = 20261203;
   private readonly rainN: number;
+  // tia / đốm cộng: vị trí, vận tốc (đốm tụ: độ lệch so với ngực lúc sinh), tuổi (< 0 = còn chờ), đời (< 0 = ô trống), cỡ, độ nóng, kiểu
+  private readonly spX = new Float32Array(FX_SPARKS);
+  private readonly spY = new Float32Array(FX_SPARKS);
+  private readonly spZ = new Float32Array(FX_SPARKS);
+  private readonly spVx = new Float32Array(FX_SPARKS);
+  private readonly spVy = new Float32Array(FX_SPARKS);
+  private readonly spVz = new Float32Array(FX_SPARKS);
+  private readonly spT = new Float32Array(FX_SPARKS);
+  private readonly spLife = new Float32Array(FX_SPARKS).fill(-1);
+  private readonly spSize = new Float32Array(FX_SPARKS);
+  private readonly spHeat = new Float32Array(FX_SPARKS);
+  private readonly spMode = new Uint8Array(FX_SPARKS);
+  /** Hướng (dx, dz) của chỗ tụ khí cho đốm tụ. */
+  private readonly spDx = new Float32Array(FX_SPARKS);
+  private readonly spDz = new Float32Array(FX_SPARKS);
+  private spNext = 0;
+  private readonly gatherN: number;
+  private readonly burstN: number;
+  private readonly ribbons: RibbonSink | null;
+  private readonly sparks: SparkSink | null;
+  /** Số dải / tia đã ghi ở khung đang dựng. */
+  private nr = 0;
+  private ns = 0;
   /** Số vết và số lưỡi kiếm ở khung vừa ghi. */
   decalsLive = 0;
   bladesLive = 0;
+  ribbonsLive = 0;
+  sparksLive = 0;
 
   constructor(
     private readonly decals: DecalSink,
     private readonly blades: BladeSink,
     private readonly hooks: HordeFxHooks = {},
     low = false,
+    core: CoreSinks = {},
   ) {
     this.rainN = low ? RAIN_SWORDS.low : RAIN_SWORDS.desktop;
+    this.gatherN = low ? FAN_SPARKS.gather.low : FAN_SPARKS.gather.desktop;
+    this.burstN = low ? FAN_SPARKS.burst.low : FAN_SPARKS.burst.desktop;
+    this.ribbons = core.ribbons ?? null;
+    this.sparks = core.sparks ?? null;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({ on: false, shape: { kind: 'fan', range: 1, arc: 1, knock: 0, cap: 1 }, ki: -1, slot: -1, state: CAST, t: 0, age: 0, wait: 0, x: 0, z: 0, dx: 0, dz: 1, w: -1, wDur: 0, waves: 0, ends: 0, seed: 0, ang: 0, wt: new Float32Array(CRESCENT.max).fill(-1), wx: new Float32Array(CRESCENT.max), wz: new Float32Array(CRESCENT.max), fit: new Float64Array(9), fitOk: false });
     }
@@ -168,10 +234,81 @@ export class HordeFx {
   clear(): void {
     for (const a of this.acts) a.on = false;
     this.dropAt.fill(-1);
+    this.spLife.fill(-1);
     this.decals.count = 0;
     this.blades.count = 0;
+    if (this.ribbons) this.ribbons.count = 0;
+    if (this.sparks) this.sparks.count = 0;
     this.decalsLive = 0;
     this.bladesLive = 0;
+    this.ribbonsLive = 0;
+    this.sparksLive = 0;
+  }
+
+  /** Ô tia / đốm kế tiếp (vòng tròn: đầy thì đè tia cũ nhất). */
+  private spark(): number {
+    const s = this.spNext;
+    this.spNext = (s + 1) % FX_SPARKS;
+    return s;
+  }
+
+  /** Chuẩn bị của `fan`: đốm vàng sinh trên cung phía trước (r 2,2–3,8 m) rồi xoáy về ngực, tới nơi đúng lúc trúng (`wait` giây). */
+  private gather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'fan') return;
+    const th0 = Math.atan2(a.dx, a.dz);
+    const half = a.shape.arc / 2;
+    for (let i = 0; i < this.gatherN; i++) {
+      const s = this.spark();
+      const th = th0 + (this.rng() * 2 - 1) * half * 1.1;
+      const r = 2.2 + this.rng() * 1.6;
+      // "vận tốc" của đốm tụ giữ độ lệch lúc sinh (so với ngực): vị trí = ngực + lệch xoay · (1 − tiến độ)²
+      this.spVx[s] = Math.sin(th) * r;
+      this.spVy[s] = (this.rng() - 0.35) * 1.4;
+      this.spVz[s] = Math.cos(th) * r;
+      const delay = this.rng() * a.wait * 0.35;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, a.wait - delay);
+      this.spSize[s] = 0.07 + this.rng() * 0.05;
+      this.spHeat[s] = 0.2 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_GATHER;
+      this.spDx[s] = a.dx;
+      this.spDz[s] = a.dz;
+    }
+  }
+
+  /** Tấn công của `fan`: tia lửa bật ra ở thân vách lúc đầu vách đi qua (trễ theo vị trí trên cung), bay ra ngoài + lên, rơi theo trọng lực. */
+  private burst(a: Act, gy: number): void {
+    if (!this.sparks || a.shape.kind !== 'fan') return;
+    const th0 = Math.atan2(a.dx, a.dz);
+    const half = a.shape.arc / 2;
+    const R = a.shape.range;
+    for (let i = 0; i < this.burstN; i++) {
+      const s = this.spark();
+      const f = this.rng();
+      // cùng quy ước với dải lụa: θ = θ0 + (2u − 1)·half, u tăng theo chiều quét
+      const th = th0 + (f * 2 - 1) * half;
+      const r = R * (FAN_FX.rIn + (FAN_FX.rOut - FAN_FX.rIn) * (0.55 + this.rng() * 0.45));
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      // tiếp tuyến theo chiều θ tăng
+      const tx = oz;
+      const tz = -ox;
+      this.spX[s] = a.x + ox * r;
+      this.spY[s] = gy + FAN_FX.yIn + (FAN_FX.yOut - FAN_FX.yIn) * (0.4 + this.rng() * 0.6);
+      this.spZ[s] = a.z + oz * r;
+      const out = 4 + this.rng() * 5;
+      const tan = 2 + this.rng() * 3;
+      this.spVx[s] = ox * out + tx * tan;
+      this.spVy[s] = 1 + this.rng() * 3;
+      this.spVz[s] = oz * out + tz * tan;
+      // đầu vách quét chậm dần (ease-out bậc ba): tới góc f sau khoảng (f − head0)/(1 − head0) của ~60% pha quét
+      const reach = Math.max(0, (f - FAN_FX.head0) / (1 - FAN_FX.head0));
+      this.spT[s] = -reach * FAN_FX.sweep * 0.6;
+      this.spLife[s] = 0.28 + this.rng() * 0.22;
+      this.spSize[s] = 0.05 + this.rng() * 0.04;
+      this.spHeat[s] = 0.55 + this.rng() * 0.45;
+      this.spMode[s] = SPARK_BALLISTIC;
+    }
   }
 
   private open(shape: HordeShape, ki: number, x: number, z: number, dx: number, dz: number): Act {
@@ -234,6 +371,7 @@ export class HordeFx {
       const a = this.open(shape, ki, x, z, dx, dz);
       a.wait = Math.max(0.02, v);
       if (shape.kind === 'rain') this.rainBatch(x, z, shape.radius, a.wait);
+      else if (shape.kind === 'fan') this.gather(a);
       return;
     }
     if (phase === HFX_HIT) {
@@ -262,6 +400,7 @@ export class HordeFx {
           a.dz = dz;
           a.w = 0;
           a.wDur = shape.kind === 'fan' ? WAVE.fan : WAVE.drop;
+          if (shape.kind === 'fan') this.burst(a, this.hooks.ground ? this.hooks.ground(x, z) : this.gy);
           break;
         case 'rain':
           a.w = 0;
@@ -361,6 +500,8 @@ export class HordeFx {
     const bl = this.blades;
     let nd = 0;
     let nb = 0;
+    this.nr = 0;
+    this.ns = 0;
     for (const a of this.acts) {
       if (!a.on) continue;
       a.t += d;
@@ -376,7 +517,7 @@ export class HordeFx {
         if (a.w >= 0) a.w += d;
         if (a.state === LIVE) {
           if (a.age > liveTtl(sh)) this.fade(a);
-        } else if (a.t >= FADE[sh.kind] && (sh.kind !== 'drop' || a.age > GIANT.stick + GIANT.fade)) {
+        } else if (a.t >= FADE[sh.kind] && (sh.kind !== 'drop' || a.age > GIANT.stick + GIANT.fade) && (sh.kind !== 'fan' || a.age >= FAN_FX.life)) {
           a.on = false;
           continue;
         }
@@ -392,8 +533,14 @@ export class HordeFx {
             const z = cast ? pz : a.z;
             // quạt một nhịp: sau sóng trúng tự tan (không chờ END)
             const ef = cast ? 0 : Math.min(1, Math.max(0, a.age - 0.08) / FADE.fan);
-            this.put(a, nd++, x, z, sh.range, a.dx, a.dz, AOE_FAN, Math.cos(sh.arc / 2), k, w, Math.max(e, ef), a.seed, washFor(sh.range), 1, 1);
-            if (!cast && ef >= 1) a.on = false;
+            if (ef < 1) this.put(a, nd++, x, z, sh.range, a.dx, a.dz, AOE_FAN, Math.cos(sh.arc / 2), k, w, Math.max(e, ef), a.seed, washFor(sh.range), 1, 1);
+            // gợn mực tròn từ chân người (sóng xung kích): vành mỏng nở 0,25R → 1,15R, rã dần
+            if (!cast && a.age < FAN_FX.ripple && nd < dec.capacity) {
+              const q = a.age / FAN_FX.ripple;
+              const R = sh.range * (0.25 + 0.9 * (1 - (1 - q) * (1 - q)));
+              this.put(a, nd++, a.x, a.z, R, a.dx, a.dz, AOE_RING, Math.max(0, 1 - 0.55 / R), 1, -1, q, a.seed + 0.37, 0.32, 1 - q * 0.5, 0.45);
+            }
+            if (!cast && ef >= 1 && a.age >= FAN_FX.life) a.on = false;
             break;
           }
           case 'drop': {
@@ -421,6 +568,7 @@ export class HordeFx {
           }
         }
       }
+      if (sh.kind === 'fan') this.fanCore(a, cast, k, px, pz, gy);
       // lưỡi kiếm của chiêu
       if (sh.kind === 'orbit') {
         const n = sh.swords;
@@ -495,11 +643,105 @@ export class HordeFx {
       const tipY = (base === base ? base : gy) + h - RAIN.len * 0.12;
       bl.set(nb++, this.dropX[s]! - ax * RAIN.len, tipY - ay * RAIN.len, this.dropZ[s]! - az * RAIN.len, RAIN.len, ax, ay, az, RAIN.width, t < 0 ? Math.min(1, (t + RAIN.fall) / 0.06) : 1, dis, this.dropSeed[s]!, 1);
     }
+    this.stepSparks(d, px, pz, gy);
     dec.count = nd;
     bl.count = nb;
     this.decalsLive = nd;
     this.bladesLive = nb;
     if (nd > 0) dec.commit();
     if (nb > 0) bl.commit();
+    const rb = this.ribbons;
+    if (rb) {
+      rb.count = this.nr;
+      if (this.nr > 0) rb.commit();
+    }
+    const sp = this.sparks;
+    if (sp) {
+      sp.count = this.ns;
+      if (this.ns > 0) sp.commit();
+    }
+    this.ribbonsLive = this.nr;
+    this.sparksLive = this.ns;
+  }
+
+  /** Lõi của `fan`: lõi khí ở ngực lúc báo trước (+ chớp lúc trúng) và vách trăng ngang sau nhịp trúng. */
+  private fanCore(a: Act, cast: boolean, k: number, px: number, pz: number, gy: number): void {
+    if (a.shape.kind !== 'fan') return;
+    const sp = this.sparks;
+    if (sp && this.ns < sp.capacity) {
+      const ox = cast ? px : a.x;
+      const oz = cast ? pz : a.z;
+      const cx = ox + a.dx * CHEST.fwd;
+      const cz = oz + a.dz * CHEST.fwd;
+      if (cast) {
+        // lõi khí lớn và nóng dần tới lúc trúng
+        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.16 + 0.42 * k * k, 0, 0, 0, 0, 0.35 + 0.65 * k, 0.25 + 0.6 * k, 1);
+      } else if (a.age < 0.14) {
+        // chớp lúc trúng: đốm giấy trắng lớn, tắt nhanh
+        const q = a.age / 0.14;
+        sp.set(this.ns++, cx, gy + CHEST.y, cz, 0.7 + 0.5 * q, 0, 0, 0, 0, (1 - q) * (1 - q), 1, 1);
+      }
+    }
+    const rb = this.ribbons;
+    if (!rb || cast || this.nr >= rb.capacity || a.age >= FAN_FX.life) return;
+    const t = a.age;
+    const q = Math.min(1, t / FAN_FX.sweep);
+    const head = FAN_FX.head0 + (1 - FAN_FX.head0) * (1 - (1 - q) * (1 - q) * (1 - q));
+    const e = Math.min(1, Math.max(0, t - FAN_FX.erodeAt) / FAN_FX.erode);
+    // sau khi quét hết, đuôi co lại một nửa (vách dồn về đầu) rồi rã thành tàn mực lún dần
+    const tail = FAN_FX.tail * (1 - 0.5 * Math.min(1, Math.max(0, t - FAN_FX.sweep) / 0.3));
+    const core = t < FAN_FX.sweep ? 1 : Math.max(0, 1 - (t - FAN_FX.sweep) / FAN_FX.coreOut);
+    const y = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
+    rb.set(this.nr++, a.x, y, a.z, a.shape.range, Math.atan2(a.dx, a.dz), a.shape.arc / 2, a.seed, 1, head, tail, e, 1, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
+  }
+
+  /** Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). */
+  private stepSparks(d: number, px: number, pz: number, gy: number): void {
+    const sp = this.sparks;
+    if (!sp) return;
+    const drag = Math.exp(-3.2 * d);
+    for (let s = 0; s < FX_SPARKS; s++) {
+      const life = this.spLife[s]!;
+      if (life < 0) continue;
+      const t0 = this.spT[s]!;
+      const t = t0 + d;
+      this.spT[s] = t;
+      if (t > life) {
+        this.spLife[s] = -1;
+        continue;
+      }
+      if (t < 0) continue;
+      const q = t / life;
+      if (this.spMode[s] === SPARK_GATHER) {
+        // xoáy vào ngực người chơi (bám vị trí đang vẽ): lệch co theo (1 − q)², quay thêm 1,1 rad trên đường
+        if (this.ns >= sp.capacity) continue;
+        const f = (1 - q) * (1 - q);
+        const rot = (1 - q) * 1.1;
+        const c = Math.cos(rot);
+        const sn = Math.sin(rot);
+        const ox = this.spVx[s]!;
+        const oz = this.spVz[s]!;
+        const lx = (ox * c - oz * sn) * f;
+        const lz = (ox * sn + oz * c) * f;
+        const ly = this.spVy[s]! * f;
+        const cx = px + this.spDx[s]! * CHEST.fwd;
+        const cz = pz + this.spDz[s]! * CHEST.fwd;
+        // vệt hướng vào ngực (vận tốc ước = −lệch); hiện dần rồi nóng dần khi tới gần
+        sp.set(this.ns++, cx + lx, gy + CHEST.y + ly, cz + lz, this.spSize[s]!, -lx * 3, -ly * 3, -lz * 3, 0.05, Math.min(1, q * 4) * (0.5 + 0.5 * q), this.spHeat[s]! + 0.4 * q, 0);
+        continue;
+      }
+      // tia đạn đạo (khung vừa hết chờ thì chỉ hiện, chưa bay)
+      if (t0 >= 0) {
+        this.spVx[s] = this.spVx[s]! * drag;
+        this.spVz[s] = this.spVz[s]! * drag;
+        this.spVy[s] = this.spVy[s]! * drag - 7 * d;
+        this.spX[s] = this.spX[s]! + this.spVx[s]! * d;
+        this.spY[s] = this.spY[s]! + this.spVy[s]! * d;
+        this.spZ[s] = this.spZ[s]! + this.spVz[s]! * d;
+      }
+      if (this.ns >= sp.capacity) continue;
+      const fade = 1 - q;
+      sp.set(this.ns++, this.spX[s]!, this.spY[s]!, this.spZ[s]!, this.spSize[s]!, this.spVx[s]!, this.spVy[s]!, this.spVz[s]!, 0.06, fade * fade, this.spHeat[s]! * fade, 0);
+    }
   }
 }

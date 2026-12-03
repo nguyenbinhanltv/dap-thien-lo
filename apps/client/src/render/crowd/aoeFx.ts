@@ -4,10 +4,13 @@
 //    từ gốc ra mép, mực tóe sau sóng) và tan bằng nhiễu (`e`: mực rã từng mảng, mép rã ánh vàng).
 //  - `AoeBlades`: lưỡi kiếm phẳng luôn quay mặt về camera quanh trục của nó (mưa kiếm, kiếm xoay quỹ đạo, cự kiếm): thân mực, sống và mép vàng, tan bằng nhiễu.
 //    Cùng lưới vẽ luôn lưỡi trăng kiếm khí (`glow` ≥ 2): cung mực có mép trước vàng, bề ngang = bề rộng dải trúng.
+//  - `AoeRibbons` (#C4): dải lụa cong dựng đứng quanh người (vách trăng của Hoành Kiếm Phá Mạch), HAI draw: lớp mực trộn thường làm khối + lớp lõi CỘNG
+//    (vàng cổ, đầu giấy trắng) dùng chung hình học và thuộc tính. Đầu sắc, đuôi mực tưa rã theo nhiễu.
+//  - `AoeSparks` (#C4): lõi cộng dùng chung cho mọi chiêu vùng: tia lửa kéo vệt theo vận tốc, đốm tụ khí tròn; vàng cổ → giấy trắng theo độ nóng.
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, clamp, color, cross, dot, exp, float, Fn, length, max, mix, normalize, positionLocal, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { markVfxMask } from '../post';
+import { abs, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, Fn, length, max, min, mix, normalize, positionLocal, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { markBloom, markVfxMask } from '../post';
 import { vnoise } from '../vfx/common';
 
 /** Mã hình của `AoeDecals` (thuộc tính `iDir.z`). */
@@ -33,25 +36,28 @@ abstract class InstQuad {
   readonly capacity: number;
   protected readonly geo = new THREE.BufferGeometry();
   protected mat!: THREE.MeshBasicNodeMaterial;
+  /** Lưới phụ dùng CHUNG hình học + thuộc tính (vd. lớp lõi cộng của dải lụa): cùng `count`, cùng vòng đời. */
+  protected readonly extra: THREE.Mesh[] = [];
   private readonly attrs: THREE.InstancedBufferAttribute[] = [];
   private n = 0;
 
-  /** `segs`: số ô mỗi cạnh của tấm (1 = một quad; vết sát đất chia lưới để uốn theo mặt sân). */
-  constructor(capacity: number, name: string, order: number, segs = 1) {
+  /** `segs` / `segsV`: số ô theo u / v của tấm (1 = một quad; vết sát đất chia lưới để uốn theo mặt sân, dải lụa chia dọc cung). */
+  constructor(capacity: number, name: string, order: number, segs = 1, segsV = segs) {
     this.capacity = Math.max(2, capacity);
     const geo = this.geo;
     const n = segs + 1;
-    const pos = new Float32Array(n * n * 3);
-    const uvs = new Float32Array(n * n * 2);
+    const m = segsV + 1;
+    const pos = new Float32Array(n * m * 3);
+    const uvs = new Float32Array(n * m * 2);
     const idx: number[] = [];
-    for (let j = 0; j < n; j++) {
+    for (let j = 0; j < m; j++) {
       for (let i = 0; i < n; i++) {
         const k = j * n + i;
         pos[k * 3] = (i / segs) * 2 - 1;
-        pos[k * 3 + 2] = (j / segs) * 2 - 1;
+        pos[k * 3 + 2] = (j / segsV) * 2 - 1;
         uvs[k * 2] = i / segs;
-        uvs[k * 2 + 1] = j / segs;
-        if (i < segs && j < segs) idx.push(k, k + n + 1, k + 1, k, k + n, k + n + 1);
+        uvs[k * 2 + 1] = j / segsV;
+        if (i < segs && j < segsV) idx.push(k, k + n + 1, k + 1, k, k + n, k + n + 1);
       }
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -81,6 +87,24 @@ abstract class InstQuad {
     this.count = 0;
   }
 
+  /** Thêm một lưới phụ dùng chung hình học (vẽ sau lưới chính một bậc `renderOrder`). */
+  protected addLayer(m: THREE.MeshBasicNodeMaterial, name: string, order: number): THREE.Mesh {
+    const mesh = new THREE.Mesh(this.geo, m);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = order;
+    this.extra.push(mesh);
+    return mesh;
+  }
+
+  /** Mọi lưới của lớp (chính + phụ): gắn vào cảnh / biên dịch trước. */
+  get meshes(): THREE.Mesh[] {
+    return [this.mesh, ...this.extra];
+  }
+
   get count(): number {
     return this.n;
   }
@@ -90,6 +114,10 @@ abstract class InstQuad {
     if (this.n === 1) this.hide(1);
     (this.mesh as THREE.Mesh & { count: number }).count = Math.max(2, this.n);
     this.mesh.visible = this.n > 0;
+    for (const e of this.extra) {
+      (e as THREE.Mesh & { count: number }).count = Math.max(2, this.n);
+      e.visible = this.n > 0;
+    }
   }
 
   /** Làm bản thể `i` vô hình (cỡ 0). */
@@ -101,6 +129,10 @@ abstract class InstQuad {
 
   dispose(): void {
     this.mesh.removeFromParent();
+    for (const e of this.extra) {
+      e.removeFromParent();
+      (e.material as THREE.Material).dispose();
+    }
     this.geo.dispose();
     this.mat.dispose();
   }
@@ -341,5 +373,244 @@ export class AoeBlades extends InstQuad {
     this.fx[o + 1] = dissolve;
     this.fx[o + 2] = seed;
     this.fx[o + 3] = glow;
+  }
+}
+
+/** Màu lõi cộng (sRGB hex): vàng cổ sáng + giấy trắng (đầu nóng nhất). Không đỏ / cam. */
+export interface AoeCoreOpts {
+  capacity: number;
+  gold: string;
+  paper: string;
+  /** Hệ số bloom chọn lọc của lớp cộng (chỉ lõi nóng nhất vượt ngưỡng). */
+  bloom?: number;
+  vfxMask?: boolean;
+}
+
+/** Số ô dọc cung / ngang dải của dải lụa: 40 × 3 ô = 240 tam giác mỗi dải. */
+const RIBBON_SEGS = 40;
+const RIBBON_SEGS_V = 3;
+/** Đỉnh HDR của lõi cộng (dưới `FX_MAX_HDR` 2,4): chỉ đầu dải / tia nóng nhất chạm tới. */
+const CORE_HDR = 2.1;
+
+/**
+ * Dải lụa mực cong dựng quanh một gốc (#C4, "vách trăng ngang" của Hoành Kiếm Phá Mạch; dùng lại được cho chiêu vùng khác): cung `2·half` rad quanh
+ * hướng θ0, mặt cắt nghiêng từ (rIn·R, yIn) tới (rOut·R, yOut). Quét theo u: đầu ở `head`, thân kéo dài `tail` (theo u) phía sau. Hai lưới cùng hình học:
+ * `mesh` = mực trộn thường (khối, đầu nhọn, đuôi tưa rã nhiễu), `core` = lõi cộng (chỉ vàng cổ chạy mép ngoài, đầu giấy trắng HDR, ánh vàng ở mép rã).
+ * Hình đặt hoàn toàn theo `uv()` + thuộc tính bản thể (không đọc `positionLocal`).
+ */
+export class AoeRibbons extends InstQuad {
+  /** x, y (mặt đất), z của gốc, bán kính R (m). */
+  readonly pos: Float32Array;
+  /** θ0 (rad, atan2(dx, dz) của hướng giữa cung), nửa cung (rad), hạt giống, chiều quét (±1). */
+  readonly dir: Float32Array;
+  /** đầu (0..1 theo u), chiều dài thân (theo u), rã (0..1), độ đậm mực (0..1). */
+  readonly anim: Float32Array;
+  /** rIn, rOut (phần của R), yIn, yOut (m trên gốc). */
+  readonly shape: Float32Array;
+  /** độ sáng lõi cộng (0..1), độ lún (m, cộng vào y), độ loang mép mực (0..1), 0. */
+  readonly look: Float32Array;
+  readonly core: THREE.Mesh;
+
+  constructor(o: AoeFxOpts & { paper: string; coreGold: string; bloom?: number }) {
+    super(o.capacity, 'horde-aoe-ribbon', 2, RIBBON_SEGS, RIBBON_SEGS_V);
+    this.pos = this.attr('iRPos');
+    this.dir = this.attr('iRDir');
+    this.anim = this.attr('iRAnim');
+    this.shape = this.attr('iRShape');
+    this.look = this.attr('iRLook');
+    const iP = attribute('iRPos', 'vec4');
+    const iD = attribute('iRDir', 'vec4');
+    const iA = attribute('iRAnim', 'vec4');
+    const iS = attribute('iRShape', 'vec4');
+    const iL = attribute('iRLook', 'vec4');
+    const place = Fn(() => {
+      const u = uv().x;
+      const v = uv().y;
+      const th = iD.x.add(u.mul(2).sub(1).mul(iD.y).mul(iD.w));
+      const r = mix(iS.x, iS.y, v).mul(iP.w);
+      // lụa gợn nhẹ theo cung (vồng giữa) + lún dần khi tan
+      const y = mix(iS.z, iS.w, v).add(sin(u.mul(Math.PI)).mul(0.18)).add(iL.y);
+      return vec3(sin(th).mul(r), y, cos(th).mul(r)).add(iP.xyz);
+    });
+    // trường chung của hai lớp: s (0 ở đầu → 1 cuối đuôi), thân (mặt nạ mực), nhiễu
+    const field = () => {
+      const u = uv().x.toVar();
+      const v = uv().y.toVar();
+      const R = iP.w;
+      const seed = iD.z;
+      const s = iA.x.sub(u).div(max(iA.y, 1e-3)).toVar();
+      // tọa độ nhiễu theo mét trên mặt dải (cung dài × bề ngang); hạt giống nhỏ (0..1) nên không mất chính xác float32
+      const arcLen = iD.y.mul(2).mul(R).mul(iS.x.add(iS.y).mul(0.5));
+      const bandW = iS.y.sub(iS.x).mul(R);
+      const q = vec2(u.mul(arcLen), v.mul(bandW)).add(vec2(seed.mul(37.1), seed.mul(11.7))).toVar();
+      const n0 = vnoise(q.mul(0.55)).toVar();
+      const n1 = vnoise(q.mul(vec2(0.35, 2.4)).add(vec2(5.3, 1.7))).toVar();
+      const n2 = vnoise(q.mul(2.3).add(vec2(13.1, 3.9))).toVar();
+      const brush = n0.mul(0.5).add(n2.mul(0.5)).toVar();
+      // nửa bề ngang thân theo s: đầu nhọn (0 → đầy trong 14% đầu), thon dần về đuôi
+      const halfW = smoothstep(0.0, 0.14, s).mul(mix(float(1), float(0.5), clamp(s, 0, 1))).mul(0.5).toVar();
+      const vv = abs(v.sub(0.5)).toVar();
+      // mép thân tưa theo nhiễu, tưa mạnh dần về đuôi; loang thêm khi tan (`look.z`)
+      const fray = n2.sub(0.5).mul(mix(float(0.06), float(0.32), clamp(s, 0, 1))).add(iL.z.mul(0.08)).toVar();
+      const body = smoothstep(halfW.add(fray), halfW.add(fray).sub(0.05), vv).toVar();
+      // đầu cắt sắc, đuôi bị nhiễu ăn dần
+      const head = smoothstep(-0.004, 0.006, s);
+      const tail = smoothstep(1.0, 0.55, s.add(n1.sub(0.5).mul(0.55)));
+      const live = body.mul(head).mul(tail).toVar();
+      // rã: ngưỡng nhiễu tăng theo `e`, mép rã có ánh vàng (lớp cộng)
+      const th = iA.z.mul(1.25).sub(0.2);
+      const keep = smoothstep(th, th.add(0.12), brush).toVar();
+      const front = float(1).sub(smoothstep(0, 0.05, abs(brush.sub(th.add(0.12))))).mul(step(0.001, iA.z)).toVar();
+      return { u, v, s, vv, live, keep, front, halfW };
+    };
+    // lớp mực (khối)
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    m.forceSinglePass = true;
+    m.name = 'horde-aoe-ribbon';
+    m.positionNode = place();
+    const ink = color(o.ink);
+    const gold = color(o.gold);
+    m.outputNode = Fn(() => {
+      const f = field();
+      // nét bút khô: sợi dọc cung làm thân mực có vân (không phải mảng phẳng)
+      const streak = vnoise(vec2(f.u.mul(70), f.v.mul(9)).add(vec2(iD.z.mul(17), 0))).toVar();
+      const dense = mix(float(0.95), float(0.5), clamp(f.s, 0, 1)).mul(streak.mul(0.35).add(0.65));
+      const a = f.live.mul(f.keep).mul(dense).mul(iA.w).toVar();
+      // thân nhạt về đuôi thành loang xám, mép rã ngả vàng nhạt
+      const col = mix(mix(ink, ink.mul(1.9), clamp(f.s, 0, 1).mul(0.6)), gold, f.front.mul(0.5));
+      return vec4(col, a);
+    })();
+    this.finish(m, o.vfxMask);
+    // lớp lõi cộng: chỉ vàng chạy sát mép ngoài thân + đầu giấy trắng HDR + ánh mép rã
+    const c = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    c.forceSinglePass = true;
+    c.name = 'horde-aoe-ribbon-core';
+    c.positionNode = place();
+    const cg = color(o.coreGold);
+    const paper = color(o.paper);
+    c.outputNode = Fn(() => {
+      const f = field();
+      // chỉ vàng: dải mảnh nằm trong mép ngoài của thân (v cao = mép xa người), sáng dần về đầu
+      const edgeV = f.halfW.mul(0.72);
+      const dv = f.v.sub(0.5).sub(edgeV).div(max(f.halfW.mul(0.22), 0.012));
+      const thread = exp(dv.mul(dv).negate()).mul(smoothstep(0.9, 0.05, f.s)).toVar();
+      // đầu nóng: vùng 0..12% đầu dải, lõi giấy trắng
+      const hs = f.s.div(0.12);
+      const hot = exp(hs.mul(hs).negate()).mul(smoothstep(f.halfW.add(0.02), f.halfW.mul(0.2), f.vv)).toVar();
+      const g = clamp(thread.add(hot), 0, 1).mul(f.live).mul(f.keep).add(f.front.mul(f.live).mul(0.45)).toVar();
+      const col = mix(cg, paper, hot).mul(min(float(CORE_HDR), float(1).add(hot.mul(1.2)).add(thread.mul(0.25))));
+      return vec4(col, g.mul(iL.x));
+    })();
+    // bloom > 0 cũng ghi mặt nạ VFX của Họa Cảnh: không cần `markVfxMask` (nó sẽ đặt bloom về 0)
+    markBloom(c, o.bloom ?? 0.55);
+    this.core = this.addLayer(c, 'horde-aoe-ribbon-core', 4);
+    this.count = 0;
+  }
+
+  protected hide(i: number): void {
+    this.pos[i * 4 + 3] = 0;
+    this.anim[i * 4 + 3] = 0;
+    this.look[i * 4] = 0;
+  }
+
+  /** Ghi một dải vào ô `i` (xem các mảng thuộc tính). */
+  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number): void {
+    const o = i * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = R;
+    this.dir[o] = theta;
+    this.dir[o + 1] = half;
+    this.dir[o + 2] = seed;
+    this.dir[o + 3] = sweep;
+    this.anim[o] = head;
+    this.anim[o + 1] = tail;
+    this.anim[o + 2] = erode;
+    this.anim[o + 3] = ink;
+    this.shape[o] = rIn;
+    this.shape[o + 1] = rOut;
+    this.shape[o + 2] = yIn;
+    this.shape[o + 3] = yOut;
+    this.look[o] = core;
+    this.look[o + 1] = sink;
+    this.look[o + 2] = bleed;
+    this.look[o + 3] = 0;
+  }
+}
+
+/**
+ * Lõi cộng dùng chung của chiêu vùng (#C4): mỗi bản thể là một tia lửa kéo vệt theo vận tốc (quad quay quanh trục vận tốc về phía camera) hoặc một
+ * đốm tròn (tụ khí). Màu vàng cổ → giấy trắng theo độ nóng, đỉnh HDR `CORE_HDR`; chỉ lớp này (và lõi dải lụa) vào bloom. Một draw call.
+ */
+export class AoeSparks extends InstQuad {
+  /** x, y, z của ĐẦU tia (đốm: tâm), cỡ (nửa bề ngang, m). */
+  readonly pos: Float32Array;
+  /** vận tốc (m/s) và độ dài vệt (giây vận tốc; 0 = chỉ dài 2 lần cỡ). */
+  readonly vel: Float32Array;
+  /** độ đậm (0..1), độ nóng (0 vàng → 1 giấy trắng), độ tròn (0 tia, 1 đốm), 0. */
+  readonly look: Float32Array;
+
+  constructor(o: AoeCoreOpts) {
+    super(o.capacity, 'horde-aoe-spark', 5);
+    this.pos = this.attr('iSPos');
+    this.vel = this.attr('iSVel');
+    this.look = this.attr('iSLook');
+    const iP = attribute('iSPos', 'vec4');
+    const iV = attribute('iSVel', 'vec4');
+    const iL = attribute('iSLook', 'vec4');
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    m.forceSinglePass = true;
+    m.name = 'horde-aoe-spark';
+    m.positionNode = Fn(() => {
+      const u = uv();
+      // trục = hướng vận tốc (đốm đứng yên: trục đứng); vệt dài = |v|·thời gian vệt, không ngắn hơn 2 lần cỡ
+      const ax = normalize(iV.xyz.add(vec3(0, 1e-3, 0)));
+      const L = max(length(iV.xyz).mul(iV.w), iP.w.mul(2));
+      const side = normalize(cross(ax, cameraPosition.sub(iP.xyz)).add(vec3(1e-5, 0, 1e-5)));
+      // tia: đầu ở `pos`, vệt lùi sau; đốm: tâm ở `pos`
+      const back = mix(float(1), float(0.5), iL.z);
+      return iP.xyz.add(ax.mul(u.y.sub(back).mul(L))).add(side.mul(u.x.sub(0.5).mul(2).mul(iP.w)));
+    })();
+    const g = color(o.gold);
+    const paper = color(o.paper);
+    m.outputNode = Fn(() => {
+      const u = uv();
+      const x = u.x.sub(0.5).mul(2);
+      const y = u.y;
+      // tia: lõi mảnh theo ngang, sáng nhất ở đầu, nhạt dần về đuôi
+      const streak = exp(x.mul(x).mul(-5)).mul(smoothstep(0, 0.6, y)).mul(mix(float(0.35), float(1), y));
+      const r = length(vec2(x, y.sub(0.5).mul(2)));
+      const blob = exp(r.mul(r).mul(-4)).mul(smoothstep(1, 0.7, r));
+      const shape = mix(streak, blob, iL.z);
+      const heat = iL.y;
+      const col = mix(g, paper, heat).mul(min(float(CORE_HDR), float(0.95).add(heat.mul(1.15))));
+      return vec4(col, shape.mul(iL.x));
+    })();
+    // bloom > 0 đã ghi vào mặt nạ VFX (Họa Cảnh); KHÔNG gọi `markVfxMask` sau (nó đặt lại cường độ bloom về 0 khi bật nền vẽ tay)
+    markBloom(m, o.bloom ?? 0.5);
+    this.finish(m, false);
+  }
+
+  protected hide(i: number): void {
+    this.pos[i * 4 + 3] = 0;
+    this.look[i * 4] = 0;
+  }
+
+  /** Ghi một tia / đốm vào ô `i`. */
+  set(i: number, x: number, y: number, z: number, size: number, vx: number, vy: number, vz: number, trail: number, alpha: number, heat: number, round: number): void {
+    const o = i * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = size;
+    this.vel[o] = vx;
+    this.vel[o + 1] = vy;
+    this.vel[o + 2] = vz;
+    this.vel[o + 3] = trail;
+    this.look[o] = alpha;
+    this.look[o + 1] = heat;
+    this.look[o + 2] = round;
+    this.look[o + 3] = 0;
   }
 }
