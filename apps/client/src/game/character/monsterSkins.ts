@@ -745,6 +745,20 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: { slam: { clip: 'Zombie_Scratch', impact: 0.47 }, sweep: { clip: 'Sword_Regular_A', impact: 0.2 } },
     mannequin: true,
   },
+  // Hư Ảnh Chủ (boss Hóa Thần): hồn áo choàng nón lơ lửng (`hover` trong data), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Áo nón dưới eo cứng theo pelvis nên không có bước chân; tay buông vẫn nằm ngoài áo (nón hẹp ở vai) nên dùng MQ_CLIPS thường, đòn
+  // phản đòn (reflect) phát clip cast. refSpeed theo tỉ lệ hông 0,95 m của Sa Nô (chỉ định nhịp vung tay).
+  boss_hu_anh_chu: {
+    asset: 'boss_hu_anh_chu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.5,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },
   // Hư Ảnh Nhân (tinh anh Hóa Thần): Tripo multiview → chr_v3.py trên Mannequin, lớp elite_mq. Khung hai gương sau vai cứng theo
   // spine_03; đòn phản đòn (reflect) dùng clip cast của MQ_CLIPS. Hông 0,95 m: refSpeed theo tỉ lệ hông của Sa Nô.

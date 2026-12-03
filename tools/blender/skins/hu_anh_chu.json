@@ -1,0 +1,7 @@
+{
+ "$comment": "Hư Ảnh Chủ (boss_hu_anh_chu): chuẩn bị GLB Tripo (multiview 01a23d79-fcc8-75d8-a682-eae7853a9a35) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) mặt nhìn +X (gương bầu dục trước ngực, lưng là các lớp vạt chồng như concept) nên xoay -90°. Không có lỗi Janus.",
+ "id": "boss_hu_anh_chu",
+ "yaw": -90,
+ "height": 1.8,
+ "patches": []
+}
