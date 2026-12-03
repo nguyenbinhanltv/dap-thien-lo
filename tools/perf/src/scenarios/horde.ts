@@ -7,6 +7,9 @@
 // Ngưỡng G1: desktop 300 con < 150 draw và CPU p95 < 8 ms; phone (preset) 150 con CPU p95 < 12 ms; số bóp CPU là dòng tham khảo. Thoát khác 0 khi có lỗi console,
 // khung đen, backend thật khác backend yêu cầu, hoặc trượt ngưỡng. Số ms cần perf.lock (không ai chạy Chromium đo khác cùng lúc); `--lock 0` bỏ qua.
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Kết quả ghi ở docs/handbook/horde.md.
+// H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`?dienvo=1&play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
+// camera xa `--zoom`); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
+//   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1.5] (các tham số còn lại như trên)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +19,7 @@ import { blackVerdict, frameStats } from '../lib/blackcheck';
 import { list, num, opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { sheet, writeJson, type SheetRow } from '../lib/shot';
-import { hordeGate, summarize, type HordeRow, type HordeView } from '../lib/horde';
+import { G1, hordeGate, summarize, type HordeRow, type HordeView } from '../lib/horde';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const LOCK = 'D:/claude-tmp/locks/perf.lock';
@@ -60,6 +63,36 @@ async function sample(pg: Page, secs: number): Promise<{ f: number[][]; raf: num
   });
 }
 
+/** Lấy mẫu trận Biển Quái thật: khung + số quái lính sống (nhỏ nhất / trung bình) + số hạ trong lúc đo + số đo của lớp vẽ bầy. */
+async function sampleSim(pg: Page, secs: number) {
+  const k0 = await pg.evaluate(() => {
+    const P = (window as unknown as { __hp: { rec: boolean; f: number[][]; raf: number } }).__hp;
+    P.f = [];
+    P.raf = 0;
+    window.__action!.stage.horde?.resetStats();
+    P.rec = true;
+    return window.__action!.state().kills;
+  });
+  const alive: number[] = [];
+  let kills = 0;
+  let last = k0;
+  const t0 = Date.now();
+  while (Date.now() - t0 < secs * 1000) {
+    await wait(250);
+    const st = await pg.evaluate(() => window.__action!.state());
+    alive.push(st.minions);
+    // trận kế bắt đầu lại từ 0 số hạ: cộng dồn theo từng đoạn
+    kills += st.kills >= last ? st.kills - last : st.kills;
+    last = st.kills;
+  }
+  const out = await pg.evaluate(() => {
+    const P = (window as unknown as { __hp: { rec: boolean; f: number[][]; raf: number } }).__hp;
+    P.rec = false;
+    return { f: P.f, raf: P.raf, horde: window.__action!.horde() };
+  });
+  return { ...out, aliveMin: Math.min(...alive), aliveAvg: Math.round(alive.reduce((a, b) => a + b, 0) / Math.max(1, alive.length)), kills };
+}
+
 export default {
   name: 'horde',
   desc: 'Biển Quái H0 (cổng G1): bầy quái VAT 0/150/300/500/1000 con ở Diễn Võ Chơi tay, WebGPU + WebGL2, desktop + phone; draw/tam giác/CPU/fps, nướng VAT, ảnh + tờ ảnh, report.json/md',
@@ -67,7 +100,9 @@ export default {
   async run(r) {
     const renderers = list('--renderers', 'webgpu,webgl2');
     const views = list('--views', 'desktop,phone').map((v) => VIEWS[v] ?? VIEWS.desktop!);
-    const sizes = list('--sizes', '0,150,300,500,1000').map(Number);
+    const sim = opt('--mode', 'spike') === 'sim';
+    const zoom = num('--zoom', 1.5);
+    const sizes = list('--sizes', sim ? '150,300' : '0,150,300,500,1000').map(Number);
     const mon = opt('--mon', 'mon_soi_xam');
     const secs = num('--secs', 6);
     const style = opt('--style', 'thuymac');
@@ -98,6 +133,84 @@ export default {
             localStorage.setItem('dtl.quality', q);
             localStorage.setItem('dtl.qualityLock', '1');
           }, v.quality);
+          if (sim) {
+            for (const n of sizes) {
+              if (v.touch && n > G1.phone.crowd) continue;
+              const pg = await ctx.newPage();
+              const errs = watchErrors(pg, { tag: `${renderer}/${v.name}/${n}`, into: r.errors });
+              const url = gameUrl(r.clientPort, { dienvo: 1, play: 'horde', hordeFill: n, zoom, auto: `horde${Date.now() % 10000}`, style, level: 20, ...(v.touch ? { touch: 1 } : {}) }, { renderer });
+              await pg.goto(url, { waitUntil: 'load' });
+              await pg.waitForFunction(() => !!window.__dienvo?.act && !!window.__action?.horde()?.ready, undefined, { timeout: 180_000, polling: 250 });
+              await pg.evaluate(() => window.__dienvo!.act!.set({ autopilot: true, immortal: true }));
+              // chờ thủy triều đổ đủ sân (bảng phòng tập dựng lại trận lúc gắn nên chờ theo số quái thật)
+              await pg.waitForFunction((k) => (window.__action?.state().minions ?? 0) >= k * 0.9, n, { timeout: 60_000, polling: 250 }).catch(() => undefined);
+              await wait(1500);
+              await installProbe(pg);
+              const backend = await pg.evaluate(() => window.__dienvo!.meters().backend.toLowerCase());
+              gpu ||= await pg.evaluate(() => {
+                const gl = document.createElement('canvas').getContext('webgl2');
+                const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+                return ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+              });
+              if (backend !== renderer) bad.push(`${renderer}/${v.name}: backend thật là ${backend}`);
+              const cdp = await ctx.newCDPSession(pg);
+              const s = await sampleSim(pg, secs);
+              let slow: ReturnType<typeof summarize> | null = null;
+              if (v.touch && throttle > 1) {
+                await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+                await wait(1500);
+                const t = await sampleSim(pg, secs);
+                slow = summarize(t.f, t.raf, secs);
+                await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+                await wait(500);
+              }
+              const file = `sim-${renderer}-${v.name}-${String(n).padStart(4, '0')}.png`;
+              const png = await pg.screenshot({ path: path.join(r.out, file) });
+              shots.set(`${renderer}/${v.name}/${n}`, png);
+              const frame = await frameStats(png);
+              const black = blackVerdict(frame);
+              if (black) bad.push(`${renderer}/${v.name}/${n}: ${black}`);
+              const hv = s.horde;
+              if (!hv || hv.error) bad.push(`${renderer}/${v.name}/${n}: lớp vẽ bầy lỗi (${hv?.error ?? 'không có'})`);
+              if (s.aliveMin < n * 0.8) bad.push(`${renderer}/${v.name}/${n}: sân chỉ còn ${s.aliveMin} quái lính trong lúc đo`);
+              const k0 = hv?.kits[0];
+              const row: HordeRow = {
+                renderer,
+                backend,
+                view: v.name,
+                viewport: `${v.width}x${v.height}`,
+                quality: v.quality,
+                crowd: n,
+                ...summarize(s.f, s.raf, secs),
+                throttle: slow ? throttle : 1,
+                slowCpuAvgMs: slow?.cpuAvgMs ?? null,
+                slowCpuP95Ms: slow?.cpuP95Ms ?? null,
+                slowFps: slow?.fps ?? null,
+                crowdTickMs: hv ? +hv.tickMs.toFixed(3) : 0,
+                lod: k0?.lod ?? v.lod,
+                crowdTris: k0 ? Math.round(k0.triangles) : 0,
+                bakeMs: hv ? +hv.kits.reduce((a, k) => a + k.bakeMs, 0).toFixed(1) : null,
+                loadMs: hv ? +hv.loadMs.toFixed(1) : null,
+                vat: null,
+                uploadBytes: 0,
+                file,
+                lum: frame.lum,
+                std: frame.std,
+                black,
+                errors: [...errs],
+                sim: { aliveMin: s.aliveMin, aliveAvg: s.aliveAvg, kills: s.kills, drawn: hv?.drawn ?? 0, draws: hv?.draws ?? 0, kits: hv?.kits.length ?? 0, dropped: hv?.dropped ?? 0 },
+              };
+              rows.push(row);
+              console.log(
+                `  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${String(n).padStart(4)} lính (sống ${s.aliveMin}–tb ${s.aliveAvg}, hạ ${s.kills})  draw ${row.drawMax}  tri ${row.trisMax}  cpu ${row.cpuAvgMs}/${row.cpuP95Ms} ms  fps ${row.fps}` +
+                  (slow ? `  ×${throttle}: ${row.slowCpuAvgMs}/${row.slowCpuP95Ms} ms fps ${row.slowFps}` : '') +
+                  `  lớp vẽ bầy ${row.crowdTickMs} ms  ${black ?? 'ok'}  lỗi ${row.errors.length}`,
+              );
+              await pg.close();
+            }
+            await ctx.close();
+            continue;
+          }
           const pg = await ctx.newPage();
           const errs = watchErrors(pg, { tag: `${renderer}/${v.name}`, into: r.errors });
           const url = gameUrl(
@@ -184,7 +297,7 @@ export default {
     }
 
     // tờ ảnh: 300 và 1000 con (hoặc hai cỡ lớn nhất đã đo) trên từng renderer × khung nhìn
-    const pickSizes = [300, 1000].filter((n) => sizes.includes(n));
+    const pickSizes = (sim ? [150, 300] : [300, 1000]).filter((n) => sizes.includes(n));
     const show = pickSizes.length ? pickSizes : sizes.slice(-2);
     const sheetRows: SheetRow[] = [];
     for (const v of views) {
@@ -201,16 +314,16 @@ export default {
       const ctx = await r.browser.newContext();
       for (const row of sheetRows) {
         const v = views.find((x) => row.label.startsWith(x.name))!;
-        await sheet(ctx, path.join(r.out, `sheet-${v.name}.jpg`), [row], { cell: v.touch ? 300 : 520, ratio: v.height / v.width, title: `Biển Quái H0: ${mon}, style ${style}` });
+        await sheet(ctx, path.join(r.out, `sheet-${sim ? 'sim-' : ''}${v.name}.jpg`), [row], { cell: v.touch ? 300 : 520, ratio: v.height / v.width, title: sim ? `Biển Quái H2 (trận thật ?play=horde), style ${style}` : `Biển Quái H0: ${mon}, style ${style}` });
       }
       await ctx.close();
     }
 
     const gate = hordeGate(rows);
     const errors = [...new Set(r.errors)];
-    writeJson(r.out, 'report.json', { mon, style, secs, throttle, sizes, gpu, cores: os.cpus().length, cpu: os.cpus()[0]?.model ?? '', rows, gate, errors });
+    writeJson(r.out, 'report.json', { mode: sim ? 'sim' : 'spike', zoom: sim ? zoom : null, mon, style, secs, throttle, sizes, gpu, cores: os.cpus().length, cpu: os.cpus()[0]?.model ?? '', rows, gate, errors });
     const md = [
-      `# Biển Quái H0: pnpm shots horde (${mon}, style ${style}, ${secs} s mỗi bước)`,
+      sim ? `# Biển Quái H2: pnpm shots horde --mode sim (trận thật ?play=horde, style ${style}, camera ×${zoom}, ${secs} s mỗi bước)` : `# Biển Quái H0: pnpm shots horde (${mon}, style ${style}, ${secs} s mỗi bước)`,
       '',
       `Máy đo: ${os.cpus()[0]?.model ?? '?'} (${os.cpus().length} luồng), GPU ${gpu || '?'}. fps bị khóa theo nhịp màn hình của Chrome headless.`,
       '',
@@ -221,8 +334,17 @@ export default {
           `| ${x.backend} | ${x.view} ${x.viewport} | ${x.crowd} | ${x.drawMax} | ${x.trisMax} | ${x.cpuAvgMs} | ${x.cpuP95Ms} | ${x.fps} | ${x.slowCpuP95Ms ?? ''} | ${x.slowFps ?? ''} | ${x.crowdTickMs} |`,
       ),
       '',
-      '## Nướng VAT',
-      '',
+      ...(sim
+        ? [
+            '## Trận thật',
+            '',
+            '| Renderer | Khung | Trần lính | Lính sống (nhỏ nhất / tb) | Hạ trong lúc đo | Bản thể vẽ | Draw của bầy | LOD | Tam giác/con | Nạp + nướng + biên dịch (ms) |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+            ...rows.map((x) => `| ${x.backend} | ${x.view} | ${x.crowd} | ${x.sim?.aliveMin} / ${x.sim?.aliveAvg} | ${x.sim?.kills} | ${x.sim?.drawn} | ${x.sim?.draws} | ${x.lod} | ${x.crowdTris} | ${x.loadMs} |`),
+            '',
+          ]
+        : []),
+      ...(sim ? [] : ['## Nướng VAT', '']),
       ...[...new Map(rows.filter((x) => x.vat).map((x) => [`${x.renderer}/${x.view}`, x])).values()].map(
         (x) =>
           `- ${x.backend} ${x.view}: LOD ${x.lod} (${x.vat!.verts} đỉnh, ${x.crowdTris} tam giác), ${x.vat!.frames} khung, texture ${x.vat!.width}×${x.vat!.height}, ${(x.vat!.bytes / 1048576).toFixed(2)} MB, nướng ${x.bakeMs} ms (nạp + nướng ${x.loadMs} ms)`,

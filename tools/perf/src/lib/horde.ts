@@ -48,6 +48,8 @@ export interface HordeRow extends HordeSummary {
   std: number;
   black: string | null;
   errors: string[];
+  /** Chỉ ở `--mode sim` (H2, trận Biển Quái thật): quái lính sống trong lúc đo, số hạ, bản thể/draw call của lớp vẽ bầy, sự kiện bị bỏ. */
+  sim?: { aliveMin: number; aliveAvg: number; kills: number; drawn: number; draws: number; kits: number; dropped: number };
 }
 
 /** Ngưỡng cổng G1 của kế hoạch Biển Quái. */

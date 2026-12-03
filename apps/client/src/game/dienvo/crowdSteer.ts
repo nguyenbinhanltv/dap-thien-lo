@@ -187,9 +187,4 @@ export function clampCrowd(n: number): number {
   return Number.isFinite(n) ? Math.max(0, Math.min(DV_CROWD_MAX, Math.floor(n))) : 0;
 }
 
-/** Mức LOD có thật gần `want` nhất trong danh sách mức của asset. */
-export function pickLod(levels: readonly number[], want: number): number {
-  let best = levels[0] ?? 0;
-  for (const l of levels) if (Math.abs(l - want) < Math.abs(best - want)) best = l;
-  return best;
-}
+export { pickLod } from '../action/crowdLod';
