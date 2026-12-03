@@ -286,12 +286,13 @@ const van_kiem_quy_tong: KiemScript = (fx, c) => {
 };
 
 
-/** Hoành Kiếm Phá Mạch: sóng chém ngang quét dài (chuỗi trăng khuyết), rạn đất suốt đường, năm mũi kiếm trồi lên dọc đường kèm vòng chấn. */
+/** Hoành Kiếm Phá Mạch (vòng #34): trận đồ tụ khí dưới chân → sóng chém ngang quét dài, rạn đất, năm mũi kiếm trồi lên, chớp + bụi mực & sóng dư chấn. */
 const hoanh_kiem_pha_mach: KiemScript = (fx, c, F) => {
   const { o, off, yaw, ang } = F;
   const dist = 13;
   const start = o(1.1);
   const end = off(o(1.1), dist, 0, 0);
+  fx.array(F.ox, F.oy, F.oz, 2.2, 0.45);
   for (let i = 0; i < 6; i++) {
     const k = i / 5;
     const p = start.clone().lerp(end, 1 - Math.pow(1 - k, 2));
@@ -308,7 +309,12 @@ const hoanh_kiem_pha_mach: KiemScript = (fx, c, F) => {
       fx.ring(gp.x, F.oy, gp.z, 2.2, 0.4);
     });
   }
-  fx.after(0.18, () => fx.ring(c.tx, c.ty, c.tz, 3.6, 0.5));
+  fx.after(0.18, () => {
+    fx.hitFlare(c.tx, c.ty + 1.25, c.tz, 2.3);
+    fx.ring(c.tx, c.ty, c.tz, 3.6, 0.5);
+    fx.burst(c.tx, c.ty + 0.6, c.tz, 24, 6.2, 1.0);
+  });
+  fx.after(0.28, () => fx.ring(c.tx, c.ty, c.tz, 4.6, 0.55));
 };
 
 /** Kiếm Vũ Tam Điệp: ba nhát chém liên hoàn trước mục tiêu, mỗi nhát một ấn sen to dần; nhát cuối mạnh kèm gió xoáy ba dải. */
@@ -366,15 +372,21 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
   );
 };
 
-/** Nghịch Kiếm Chuyển Phong: ba dải xoắn khoan thẳng dọc đường lướt + gió xoáy, cánh hoa/tia lửa tung ở đầu mũi khoan. */
+/** Nghịch Kiếm Chuyển Phong (vòng #34): trận đồ bật đà → mũi Long Uyên dẫn trục 6 dải xoắn khoan thẳng, chớp trúng + vệt cắt không khí + sóng chấn & bụi tung. */
 const nghich_kiem_chuyen_phong: KiemScript = (fx, c, F) => {
   const { o, off } = F;
   const start = o(1.2);
   const end = off(o(1.2), 10.5, 0, 0);
+  fx.array(F.ox, F.oy, F.oz, 2.0, 0.42, true);
+  fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.08, scale: 1.45, ribbon: 0.3 });
   for (let i = 0; i < 3; i++) fx.spiral(start, end, 1.2, 3.2, 0.55, 0.34, i === 0, (i / 3) * Math.PI * 2);
   for (let k = 0; k < 3; k++) fx.spiral(start, off(o(1.2), 10, 0, 0), 0.6, 1.5, 0.45, 0.2, k === 1, (k / 3) * Math.PI * 2 + 0.5);
-  fx.after(0.3, () => fx.burst(end.x, F.oy, end.z, 26, 7, 1.1));
-  fx.after(0.18, () => fx.ring(c.tx, c.ty, c.tz, 3.0, 0.45));
+  fx.after(0.18, () => {
+    fx.hitFlare(c.tx, c.ty + 1.25, c.tz, 2.2);
+    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.45, 4.4, 0.35, true);
+    fx.ring(c.tx, c.ty, c.tz, 3.2, 0.48);
+  });
+  fx.after(0.3, () => fx.burst(end.x, F.oy + 0.5, end.z, 26, 7, 1.1));
 };
 
 /** Phân Anh Kiếm Ảnh: ấn sen + sóng xung quanh người, một cự kiếm gương trong suốt lơ lửng sau lưng trong 10 s. */
@@ -501,9 +513,10 @@ const tran_kiem: KiemScript = (fx, c, F) => {
   fx.after(0.24, () => fx.hitFlare(end.x, end.y, end.z, 1.55));
 };
 
-/** Trận Kiếm Trảm (hợp thể): mười hai sợi chỉ thu về ngực, rồi chém cung lớn 7,2 m + hố đất (`case 'tran_kiem_tram'`). */
+/** Trận Kiếm Trảm (hợp thể, vòng #34): trận đồ tụ khí + 12 sợi chỉ thu về ngực → chém chéo cung lớn 7,2 m, hố đất, 3 tia rạn, vòng xung kích, chớp lõi & bụi văng. */
 const tran_kiem_tram: KiemScript = (fx, c, F) => {
   const a = c.actor;
+  fx.array(a.x, a.y, a.z, 2.6, 0.45, true);
   for (let k = 0; k < 12; k++) {
     const ang = (k / 12) * Math.PI * 2;
     fx.line(a.x + Math.cos(ang) * 1.9, a.y + 1.8, a.z + Math.sin(ang) * 1.9, a.x, a.y + 1.6, a.z, 0.2, 0.24, true);
@@ -511,11 +524,16 @@ const tran_kiem_tram: KiemScript = (fx, c, F) => {
   fx.after(0.22, () => {
     const p = V(a.x + F.fx * 2.2, a.y + 1.25, a.z + F.fz * 2.2);
     fx.slash(p.x, p.y, p.z, F.yaw, 7.2, 2.4, { dur: 0.36, secondary: true });
+    fx.slash(p.x, p.y + 0.15, p.z, F.yaw, 5.8, 2.1, { tiltZ: -0.25, dur: 0.28 });
     fx.crater(c.tx, c.ty, c.tz, 4.8, 1.8);
+    fx.ring(c.tx, c.ty, c.tz, 5.2, 0.65);
+    fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.6);
+    fx.burst(c.tx, c.ty + 0.8, c.tz, 30, 7.2, 1.15);
+    for (let k = -1; k <= 1; k++) fx.crack(c.tx, c.ty, c.tz, 4.2, F.ang + k * 0.48, 1.4);
   });
 };
 
-/** Trận Kiếm Vũ (mandala): mười hai kiếm vút lên trời, cổng trời mở trên mục tiêu, hai mươi bốn kiếm giáng xuống (`case 'tran_kiem_vu'`). */
+/** Trận Kiếm Vũ (mandala, vòng #34): 12 kiếm vút lên trời → cổng trời + ấn mặt đất mở đồng thời, 24 kiếm giáng xuống kèm sóng chấn, hố mực & bụi kiếm khí lúc cao trào. */
 const tran_kiem_vu: KiemScript = (fx, c) => {
   const a = c.actor;
   for (let k = 0; k < 12; k++) {
@@ -525,6 +543,7 @@ const tran_kiem_vu: KiemScript = (fx, c) => {
   }
   fx.after(0.28, () => {
     fx.array(c.tx, c.ty + 12.2, c.tz, 6.2, 1.4, true);
+    fx.array(c.tx, c.ty, c.tz, 6.0, 1.3);
     const R = () => fx.rand();
     for (let i = 0; i < 24; i++) {
       const ang = R() * Math.PI * 2;
@@ -542,6 +561,11 @@ const tran_kiem_vu: KiemScript = (fx, c) => {
         plant: true,
       });
     }
+    fx.after(0.3, () => {
+      fx.ring(c.tx, c.ty, c.tz, 5.4, 0.72);
+      fx.crater(c.tx, c.ty, c.tz, 3.6, 1.6);
+      fx.burst(c.tx, c.ty + 0.8, c.tz, 28, 6.8, 1.1);
+    });
   });
 };
 
