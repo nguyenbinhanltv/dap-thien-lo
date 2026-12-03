@@ -1,0 +1,543 @@
+// Biển Quái: mô phỏng trận bầy quái TỪNG BƯỚC (30 Hz), lớp con của `ActionSim`. Người chơi, tinh anh và Ải Chủ đi nguyên đường thực thể của lớp cha
+// (chiêu, Pháp Lệnh, vạch báo, cơ chế Ải Chủ); quái lính nằm trong `MinionField` (mảng phẳng + lưới đều): lao vào người chơi theo tốp, tách nhau,
+// chạm là cắn; chiêu của người chơi quét chúng bằng hỏi vùng trên lưới; đòn thường là kiếm bay tự bắn vào quái gần nhất, xuyên vài con.
+// Xác định như lớp cha: chỉ PRNG có hạt của kế hoạch, duyệt theo chỉ số. Bước ổn định không cấp phát theo số quái (di chuyển, lưới, cắn, kiếm bay ghi mảng
+// phẳng; sự kiện trình bày của quái lính vào `HordeEvents`); cue của thực thể (ra chiêu, trúng đòn lên người chơi/tinh anh) vẫn là đối tượng như lớp cha.
+// Trận Biển Quái là client mô phỏng và CHƯA nhận thưởng (H5 mới thêm hằng số/kiểm ở server).
+import { rollHit, skillMaxTargets, type HitCtx } from '../../idle/combatCore';
+import type { IdleBuild, IdleSkill } from '../../idle/simtypes';
+import { ActionSim, clampReach, type ActionAim, type ActionSimEnt } from '../sim';
+import { ACTION_AGGRO, ACTION_DT, ACTION_HZ, HORDE_MUL, type ActionCue, type ActionInput, type ActionSimOpts } from '../types';
+import { MinionField } from './field';
+import {
+  HEF_CRIT,
+  HEF_KILL,
+  HEF_SKILL,
+  HEV_AIM,
+  HEV_BITE,
+  HEV_HIT,
+  HEV_SHOT,
+  HEV_SHOT_END,
+  HEV_SPAWN,
+  HordeEvents,
+  SEA_BITE_REACH,
+  SEA_BITE_WINDUP_F,
+  SEA_CAPACITY,
+  SEA_COLLIDE_EVERY,
+  SEA_SHOTS,
+  SEA_SPAWN_RING,
+  SEA_TARGET_MUL,
+  type HordePlan,
+  type HordeSpec,
+} from './types';
+
+const s2f = (s: number): number => Math.round(s * ACTION_HZ);
+/** Máu "vô hạn" của thực thể đại diện quái lính (phản đòn của người chơi trừ vào đây rồi chuyển sang con vừa cắn). */
+const PROXY_HP = 1_000_000_000;
+/** Vận tốc bị đánh bật khi trúng đòn mà chưa chết (m/s). */
+const KNOCK = 5;
+/** Số "địch" tối đa đưa vào điều kiện Pháp Lệnh (`targets_gte` chỉ cần đếm tới vài con). */
+const AUTO_FOES_CAP = 16;
+const MINION_FOE = { elite: false, boss: false } as const;
+
+/** Kiếm bay đang bay (mảng phẳng, `SEA_SHOTS` ô). */
+export interface HordeShots {
+  readonly alive: Uint8Array;
+  readonly x: Float32Array;
+  readonly z: Float32Array;
+  readonly dx: Float32Array;
+  readonly dz: Float32Array;
+}
+
+export class HordeSim extends ActionSim {
+  readonly spec: HordeSpec;
+  readonly field: MinionField;
+  /** Sự kiện trình bày của quái lính và kiếm bay ở bước vừa chạy. */
+  readonly events = new HordeEvents();
+  readonly shots: HordeShots;
+  private readonly shotLeft = new Float32Array(SEA_SHOTS);
+  private readonly shotPower = new Float32Array(SEA_SHOTS);
+  private readonly shotPierce = new Int8Array(SEA_SHOTS);
+  private readonly shotId = new Int32Array(SEA_SHOTS);
+  private readonly shotFresh = new Uint8Array(SEA_SHOTS);
+  /** Thực thể địch mỗi kiếm đã trúng (tối đa 4, −1 = trống). */
+  private readonly shotEnts = new Int16Array(SEA_SHOTS * 4);
+  private shotSeq = 0;
+  private readonly tideDone: Int32Array;
+  private readonly biteCdF: Int32Array;
+  /** Thực thể đại diện cho từng loại quái lính (không nằm trong `ents`, idx −1): mang chỉ số để dùng chung `rollHit`/`damage`. */
+  private readonly proxies: ActionSimEnt[] = [];
+  private readonly hitCtx: HitCtx;
+  private readonly autoList: { elite: boolean; boss: boolean }[] = [];
+  private readonly pt = { x: 0, z: 0 };
+  private phase = 0;
+  private tidesLeft: number;
+
+  constructor(plan: HordePlan, opts: ActionSimOpts = {}) {
+    super(plan, opts);
+    const spec = plan.horde;
+    this.spec = spec;
+    this.field = new MinionField(SEA_CAPACITY, plan.arena);
+    this.shots = { alive: new Uint8Array(SEA_SHOTS), x: new Float32Array(SEA_SHOTS), z: new Float32Array(SEA_SHOTS), dx: new Float32Array(SEA_SHOTS), dz: new Float32Array(SEA_SHOTS) };
+    this.tideDone = new Int32Array(spec.tides.length);
+    this.biteCdF = new Int32Array(spec.types.length);
+    // chỉ tính lượt thủy triều hợp lệ (loại có thật, số lượng > 0): tổng quái của trận lấy từ chính các lượt này
+    let tides = 0;
+    let minions = 0;
+    for (const t of spec.tides) {
+      if (t.count <= 0 || !spec.types[t.type]) continue;
+      tides++;
+      minions += Math.floor(t.count);
+    }
+    this.tidesLeft = tides;
+    this.hitCtx = { t: 0, marks: this.marks, enrageMul: 1 };
+    spec.types.forEach((t, i) => {
+      const en = t.enemy;
+      const e = this.mk({ team: 1, id: en.id, level: en.level, hpMax: PROXY_HP, atk: en.atk, def: en.def, ...(en.element ? { elem: en.element } : {}), x: 0, z: 0, r: t.r, size: 'mon' });
+      this.ents_.pop();
+      e.idx = -1;
+      e.visible = false;
+      this.proxies.push(e);
+      this.biteCdF[i] = Math.max(SEA_BITE_WINDUP_F + 1, s2f(en.attackCd));
+    });
+    this.sum.total += minions;
+    if (spec.phases.length > 0) this.sum.waveCount = spec.phases.length;
+  }
+
+  // ---- đọc ----
+
+  /** Số địch đang sống: thực thể (tinh anh, Ải Chủ, quái triệu tập) + quái lính. */
+  override aliveFoes(): number {
+    return this.entFoes() + this.field.n;
+  }
+  /** Số quái lính đang sống. */
+  minions(): number {
+    return this.field.n;
+  }
+  /** Pha thủy triều hiện tại (từ 1) khi trận có bầy quái lính; không thì đợt của lớp cha. */
+  override get wave(): number {
+    return this.spec.phases.length > 0 ? this.phase + 1 : super.wave;
+  }
+  override get waveCount(): number {
+    return this.spec.phases.length > 0 ? this.spec.phases.length : super.waveCount;
+  }
+
+  // ---- bước ----
+
+  override step(dt: number, inp: ActionInput): ActionCue[] {
+    if (!this.sum.ended) this.events.clear();
+    return super.step(dt, inp);
+  }
+
+  protected override preAct(): void {
+    this.runTides();
+    this.runShots();
+  }
+
+  protected override postAct(): void {
+    const fl = this.field;
+    if (fl.n === 0) return;
+    const p = this.player;
+    const f = this.f;
+    fl.step(ACTION_DT, p.x, p.z, p.r, SEA_BITE_REACH, p.alive);
+    const { alive, x, z, rad, touch, biteAt, biteDue, type } = fl;
+    // vật cản của sân: so le, mỗi con một lần mỗi SEA_COLLIDE_EVERY bước
+    const collide = this.collide;
+    if (collide) {
+      const pt = this.pt;
+      for (let i = f % SEA_COLLIDE_EVERY; i < fl.hi; i += SEA_COLLIDE_EVERY) {
+        if (!alive[i]) continue;
+        pt.x = x[i]!;
+        pt.z = z[i]!;
+        collide(pt, rad[i]!);
+        if (Number.isFinite(pt.x) && Number.isFinite(pt.z)) {
+          x[i] = pt.x;
+          z[i] = pt.z;
+        }
+      }
+    }
+    // thân tinh anh / Ải Chủ chắn quái lính
+    for (const e of this.ents_) if (e.team === 1 && e.alive && e.visible && (e.elite || e.boss)) fl.pushOut(e.x, e.z, e.r);
+    // cắn: chạm → vung SEA_BITE_WINDUP_F bước → còn chạm thì trúng
+    if (p.alive) {
+      for (let i = 0; i < fl.hi; i++) {
+        if (!alive[i]) continue;
+        const due = biteDue[i]!;
+        if (due > 0) {
+          if (f < due) continue;
+          biteDue[i] = 0;
+          if (touch[i] && p.alive) this.bite(i);
+          continue;
+        }
+        if (touch[i] && f >= biteAt[i]!) {
+          const ty = type[i]!;
+          if (this.proxies[ty]!.atk <= 0) continue;
+          biteDue[i] = f + SEA_BITE_WINDUP_F;
+          biteAt[i] = f + this.biteCdF[ty]!;
+          this.events.push(HEV_BITE, i, ty, 0, 0, x[i]!, z[i]!, 0, 0);
+        }
+      }
+    }
+    fl.rebuild();
+  }
+
+  protected override fieldCleared(): boolean {
+    return this.tidesLeft === 0 && this.field.n === 0;
+  }
+
+  // ---- thủy triều ----
+
+  private runTides(): void {
+    const spec = this.spec;
+    const ph = spec.phases;
+    const t = this.f / ACTION_HZ;
+    while (this.phase + 1 < ph.length && t >= ph[this.phase + 1]!) {
+      this.phase++;
+      this.cues.push({ k: 'wave', n: this.phase + 1 });
+    }
+    if (this.tidesLeft === 0) return;
+    const fl = this.field;
+    for (let k = 0; k < spec.tides.length; k++) {
+      const T = spec.tides[k]!;
+      let done = this.tideDone[k]!;
+      if (done >= T.count || t < T.fromSec || !spec.types[T.type]) continue;
+      const frac = T.toSec > T.fromSec ? Math.min(1, (t - T.fromSec) / (T.toSec - T.fromSec)) : 1;
+      const due = Math.floor(T.count * frac);
+      const pack = Math.max(1, T.pack);
+      while (due - done >= pack || (frac >= 1 && done < T.count)) {
+        const m = Math.min(pack, T.count - done, spec.aliveMax - fl.n, fl.capacity - fl.n);
+        if (m <= 0) break;
+        this.spawnPack(T.type, m);
+        done += m;
+      }
+      this.tideDone[k] = done;
+      if (done >= T.count) this.tidesLeft--;
+    }
+  }
+
+  /** Một tốp `m` quái lính sinh quanh một điểm trên vòng sinh, rồi cả tốp lao vào người chơi. */
+  private spawnPack(type: number, m: number): void {
+    const T = this.spec.types[type];
+    if (!T) return;
+    const p = this.player;
+    const rng = this.rng;
+    const a = rng() * Math.PI * 2;
+    const ring = SEA_SPAWN_RING[0] + rng() * (SEA_SPAWN_RING[1] - SEA_SPAWN_RING[0]);
+    const c = this.clampArena({ x: p.x + Math.cos(a) * ring, z: p.z + Math.sin(a) * ring }, 1);
+    const A = this.plan.arena;
+    const lim = A.half - T.r;
+    const spread = 0.5 + 0.4 * Math.sqrt(m);
+    const fl = this.field;
+    for (let k = 0; k < m; k++) {
+      const b = rng() * Math.PI * 2;
+      const d = Math.sqrt(rng()) * spread;
+      const x = Math.min(A.cx + lim, Math.max(A.cx - lim, c.x + Math.cos(b) * d));
+      const z = Math.min(A.cz + lim, Math.max(A.cz - lim, c.z + Math.sin(b) * d));
+      const spd = T.speed * (0.9 + rng() * 0.2);
+      const spin = rng() < 0.5 ? 1 : -1;
+      const i = fl.spawn(type, x, z, T.enemy.hp, T.r, spd, Math.atan2(p.x - x, p.z - z), spin);
+      if (i < 0) return;
+      this.events.push(HEV_SPAWN, i, type, 0, 0, x, z, 0, 0);
+    }
+  }
+
+  // ---- sát thương lên quái lính ----
+
+  /** Một đòn `power × ATK` của `src` lên quái lính ô `i` (cùng công thức `rollHit`); (dx, dz) = hướng đòn cho trình bày và đánh bật. */
+  private hitMinion(src: ActionSimEnt, i: number, power: number, elem: string | undefined, flags: number, dx: number, dz: number): number {
+    const fl = this.field;
+    if (!fl.alive[i] || power <= 0) return 0;
+    const ty = fl.type[i]!;
+    this.hitCtx.t = this.f;
+    const roll = rollHit(src, this.proxies[ty]!, power, elem, 1, this.hitCtx);
+    const hp = fl.hp[i]!;
+    const dealt = Math.min(roll.dmg, hp);
+    const kill = roll.dmg >= hp;
+    this.events.push(HEV_HIT, i, ty, flags | (roll.crit ? HEF_CRIT : 0) | (kill ? HEF_KILL : 0), dealt, fl.x[i]!, fl.z[i]!, dx, dz);
+    if (kill) {
+      fl.kill(i);
+      this.sum.kills++;
+    } else {
+      fl.hp[i] = hp - dealt;
+      fl.kx[i] = fl.kx[i]! + dx * KNOCK;
+      fl.kz[i] = fl.kz[i]! + dz * KNOCK;
+    }
+    return dealt;
+  }
+
+  /** Hút máu theo tổng sát thương của một loạt đòn lên quái lính (một cue hồi máu cho cả loạt). */
+  private leech(src: ActionSimEnt, dealt: number): void {
+    if (src.lifesteal > 0 && dealt > 0) this.heal(src, Math.floor(dealt * src.lifesteal));
+  }
+
+  /** Đánh các quái lính trong `field.out[0..n)` từ tâm (cx, cz), tối đa `cap` con gần tâm nhất. */
+  private hitOut(src: ActionSimEnt, n: number, cap: number, cx: number, cz: number, power: number, elem: string | undefined): void {
+    const fl = this.field;
+    if (n <= 0 || cap <= 0) return;
+    if (n > cap) {
+      fl.sortOut(n, cx, cz);
+      n = cap;
+    }
+    const { out, x, z } = fl;
+    let dealt = 0;
+    for (let k = 0; k < n; k++) {
+      const j = out[k]!;
+      let dx = x[j]! - cx;
+      let dz = z[j]! - cz;
+      const d = Math.sqrt(dx * dx + dz * dz);
+      if (d > 1e-6) {
+        dx /= d;
+        dz /= d;
+      } else {
+        dx = 0;
+        dz = 1;
+      }
+      dealt += this.hitMinion(src, j, power, elem, HEF_SKILL, dx, dz);
+    }
+    this.leech(src, dealt);
+  }
+
+  protected override skillOnField(src: ActionSimEnt, sk: IdleSkill, aim: ActionAim, entsHit: number): void {
+    const fl = this.field;
+    if (fl.n === 0 || src.team !== 0) return;
+    const R = clampReach(sk.reach?.range, 4);
+    const multi = sk.kind === 'aoe' || sk.kind === 'line' || sk.kind === 'dash';
+    const cap = skillMaxTargets(sk) * (multi ? SEA_TARGET_MUL : 1) - entsHit;
+    if (cap <= 0) return;
+    let n: number;
+    let cx = src.x;
+    let cz = src.z;
+    if (sk.kind === 'aoe') {
+      const rad = Math.min(10, Math.max(2, sk.reach?.radius ?? 4.5));
+      const onTarget = aim.has && R > rad + 1 && Math.hypot(aim.tx - aim.ox, aim.tz - aim.oz) <= R + 1;
+      cx = onTarget ? aim.tx : aim.ox;
+      cz = onTarget ? aim.tz : aim.oz;
+      n = fl.circle(cx, cz, rad);
+    } else if (sk.kind === 'line' || sk.kind === 'dash') {
+      const len = sk.kind === 'dash' ? Math.hypot(src.x - aim.ox, src.z - aim.oz) + 1.5 : R;
+      cx = aim.ox;
+      cz = aim.oz;
+      n = fl.line(aim.ox, aim.oz, aim.dx, aim.dz, len, sk.kind === 'dash' ? 1.6 : 1.3);
+    } else {
+      const arc = sk.reach?.arc;
+      n = arc !== undefined ? fl.fan(src.x, src.z, aim.dx, aim.dz, R + src.r, Math.cos(arc / 2)) : fl.circle(src.x, src.z, R + src.r);
+    }
+    this.hitOut(src, n, cap, cx, cz, sk.power, sk.elem);
+  }
+
+  protected override circleOnField(src: ActionSimEnt, x: number, z: number, rad: number, power: number, elem: string | undefined, _skill: IdleSkill | undefined, cap: number): void {
+    if (this.field.n === 0) return;
+    this.hitOut(src, this.field.circle(x, z, rad), Math.max(0, cap) + 5 * (SEA_TARGET_MUL - HORDE_MUL), x, z, power, elem);
+  }
+
+  protected override fieldStrike(src: ActionSimEnt, within: number, power: number, elem: string | undefined, _skill: IdleSkill | undefined): boolean {
+    const fl = this.field;
+    if (fl.n === 0) return false;
+    const j = fl.nearest(src.x, src.z, within + src.r);
+    if (j < 0) return false;
+    const dx = fl.x[j]! - src.x;
+    const dz = fl.z[j]! - src.z;
+    const d = Math.hypot(dx, dz) || 1;
+    this.leech(src, this.hitMinion(src, j, power, elem, HEF_SKILL, dx / d, dz / d));
+    return true;
+  }
+
+  protected override autoFoes(p: ActionSimEnt): readonly { elite: boolean; boss: boolean }[] {
+    const list = this.autoList;
+    list.length = 0;
+    for (const o of this.ents_) if (o.team !== p.team && o.alive && o.visible && this.gap(p, o) <= ACTION_AGGRO) list.push(o);
+    if (list.length < AUTO_FOES_CAP && this.field.n > 0) {
+      const m = Math.min(AUTO_FOES_CAP - list.length, this.field.circle(p.x, p.z, ACTION_AGGRO + p.r));
+      for (let k = 0; k < m; k++) list.push(MINION_FOE);
+    }
+    return list;
+  }
+
+  /** Ngắm cả quái lính: lấy con gần hơn giữa thực thể địch và quái lính (ưu tiên con trong tầm chiêu). Mục tiêu là quái lính thì `target` = −1 + sự kiện `HEV_AIM`. */
+  protected override aimFrom(src: ActionSimEnt, range: number): ActionAim {
+    const a = super.aimFrom(src, range);
+    const fl = this.field;
+    if (src.team !== 0 || fl.n === 0) return a;
+    let j = fl.nearest(src.x, src.z, range + src.r);
+    if (j < 0) j = fl.nearest(src.x, src.z, ACTION_AGGRO + src.r);
+    if (j < 0) return a;
+    const md = fl.nearD - src.r;
+    const ent = a.target >= 0 ? this.ents_[a.target] : undefined;
+    const ed = ent ? this.gap(src, ent) : Number.POSITIVE_INFINITY;
+    const minIn = md <= range;
+    const entIn = ed <= range;
+    if (ent && !(minIn && !entIn) && !(minIn === entIn && md < ed)) return a;
+    const tx = fl.x[j]!;
+    const tz = fl.z[j]!;
+    const l = Math.hypot(tx - src.x, tz - src.z);
+    if (l > 1e-6) {
+      a.dx = (tx - src.x) / l;
+      a.dz = (tz - src.z) / l;
+    }
+    a.target = -1;
+    a.tx = tx;
+    a.tz = tz;
+    a.has = true;
+    a.tr = fl.rad[j]!;
+    this.events.push(HEV_AIM, j, fl.type[j]!, 0, 0, tx, tz, a.dx, a.dz);
+    return a;
+  }
+
+  // ---- cắn ----
+
+  private bite(i: number): void {
+    const fl = this.field;
+    const p = this.player;
+    const proxy = this.proxies[fl.type[i]!]!;
+    proxy.hp = PROXY_HP;
+    proxy.x = fl.x[i]!;
+    proxy.z = fl.z[i]!;
+    const n0 = this.cues.length;
+    this.damage(proxy, p, 1, undefined, 1);
+    const back = PROXY_HP - proxy.hp;
+    if (back > 0) {
+      // phản đòn của người chơi: bỏ cue trỏ vào thực thể đại diện, trừ máu con vừa cắn
+      for (let k = this.cues.length - 1; k >= n0; k--) {
+        const c = this.cues[k]!;
+        if (c.k === 'hit' && c.dst === -1) this.cues.splice(k, 1);
+      }
+      proxy.hp = PROXY_HP;
+      const hp = fl.hp[i]!;
+      const dealt = Math.min(back, hp);
+      const kill = back >= hp;
+      const dx = fl.x[i]! - p.x;
+      const dz = fl.z[i]! - p.z;
+      const d = Math.hypot(dx, dz) || 1;
+      this.events.push(HEV_HIT, i, fl.type[i]!, kill ? HEF_KILL : 0, dealt, fl.x[i]!, fl.z[i]!, dx / d, dz / d);
+      if (kill) {
+        fl.kill(i);
+        this.sum.kills++;
+      } else fl.hp[i] = hp - dealt;
+    }
+  }
+
+  // ---- đòn thường: kiếm bay tự bắn ----
+
+  protected override basicAttack(p: ActionSimEnt): void {
+    const f = this.f;
+    const b = p.build as IdleBuild;
+    if (f < p.busyUntil || f < p.nextBasicAt || b.basic.length === 0) return;
+    const S = this.spec.sword;
+    const fl = this.field;
+    const e = this.nearestFoe(p, S.range);
+    const j = fl.n > 0 ? fl.nearest(p.x, p.z, S.range + p.r) : -1;
+    if (!e && j < 0) return;
+    let tx: number;
+    let tz: number;
+    if (e && (j < 0 || this.gap(p, e) <= fl.nearD - p.r)) {
+      tx = e.x;
+      tz = e.z;
+    } else {
+      tx = fl.x[j]!;
+      tz = fl.z[j]!;
+    }
+    const sh = this.shots;
+    let s = 0;
+    while (s < SEA_SHOTS && sh.alive[s]) s++;
+    if (s >= SEA_SHOTS) return;
+    const hit = b.basic[p.basicIdx % b.basic.length] as (typeof b.basic)[number];
+    p.basicIdx++;
+    p.nextBasicAt = f + Math.max(1, s2f(hit.lock));
+    let dx = tx - p.x;
+    let dz = tz - p.z;
+    const l = Math.hypot(dx, dz);
+    if (l > 1e-6) {
+      dx /= l;
+      dz /= l;
+    } else {
+      dx = Math.sin(p.yaw);
+      dz = Math.cos(p.yaw);
+    }
+    if (!p.moving) p.yaw = Math.atan2(dx, dz);
+    sh.alive[s] = 1;
+    sh.x[s] = p.x;
+    sh.z[s] = p.z;
+    sh.dx[s] = dx;
+    sh.dz[s] = dz;
+    this.shotLeft[s] = S.range + 2;
+    this.shotPower[s] = hit.power;
+    // tối đa 4: mỗi kiếm nhớ 4 thực thể đã trúng
+    this.shotPierce[s] = Math.max(1, Math.min(4, Math.floor(S.pierce)));
+    this.shotId[s] = ++this.shotSeq;
+    this.shotFresh[s] = 1;
+    this.shotEnts.fill(-1, s * 4, s * 4 + 4);
+    this.events.push(HEV_SHOT, s, 0, 0, 0, p.x, p.z, dx, dz);
+  }
+
+  /** Kiếm bay tiến một bước: trúng thực thể địch và quái lính trên đoạn vừa bay (mỗi con một lần), hết lượt xuyên hoặc hết tầm thì mất. */
+  private runShots(): void {
+    const sh = this.shots;
+    const p = this.player;
+    const S = this.spec.sword;
+    const fl = this.field;
+    const stepLen = S.speed / ACTION_HZ;
+    for (let s = 0; s < SEA_SHOTS; s++) {
+      if (!sh.alive[s]) continue;
+      const x = sh.x[s]!;
+      const z = sh.z[s]!;
+      const dx = sh.dx[s]!;
+      const dz = sh.dz[s]!;
+      const len = Math.min(stepLen, this.shotLeft[s]!);
+      const power = this.shotPower[s]!;
+      let pierce = this.shotPierce[s]!;
+      let hitAny = false;
+      let dealt = 0;
+      for (const e of this.ents_) {
+        if (pierce <= 0) break;
+        if (e.team !== 1 || !e.alive || !e.visible) continue;
+        const rx = e.x - x;
+        const rz = e.z - z;
+        const along = rx * dx + rz * dz;
+        if (along < -e.r || along > len + e.r || Math.abs(rx * dz - rz * dx) > S.half + e.r) continue;
+        const b4 = s * 4;
+        let seen = false;
+        let free = -1;
+        for (let k = 0; k < 4; k++) {
+          const v = this.shotEnts[b4 + k]!;
+          if (v === e.idx) seen = true;
+          else if (v < 0 && free < 0) free = k;
+        }
+        if (seen) continue;
+        if (free >= 0) this.shotEnts[b4 + free] = e.idx;
+        this.damage(p, e, power, undefined, 1);
+        pierce--;
+        hitAny = true;
+      }
+      if (pierce > 0 && fl.n > 0) {
+        const n = fl.line(x, z, dx, dz, len, S.half);
+        if (n > 1) fl.sortOut(n, x, z);
+        const id = this.shotId[s]!;
+        for (let k = 0; k < n && pierce > 0; k++) {
+          const j = fl.out[k]!;
+          if (fl.shot[j] === id) continue;
+          fl.shot[j] = id;
+          dealt += this.hitMinion(p, j, power, undefined, 0, dx, dz);
+          pierce--;
+          hitAny = true;
+        }
+      }
+      this.leech(p, dealt);
+      if (hitAny && this.shotFresh[s]) {
+        // như đòn thường của lớp cha: tích nội tại và Kiếm Ý một lần mỗi phát bắn
+        this.shotFresh[s] = 0;
+        this.satTick(p, 'damage');
+        const r = p.build?.resource;
+        if (r) this.resSet(p, p.resV + r.gainBasic, true);
+      }
+      this.shotPierce[s] = pierce;
+      const left = this.shotLeft[s]! - len;
+      this.shotLeft[s] = left;
+      sh.x[s] = x + dx * len;
+      sh.z[s] = z + dz * len;
+      if (pierce <= 0 || left <= 1e-4) {
+        sh.alive[s] = 0;
+        this.events.push(HEV_SHOT_END, s, 0, 0, 0, sh.x[s]!, sh.z[s]!, dx, dz);
+      }
+    }
+  }
+}

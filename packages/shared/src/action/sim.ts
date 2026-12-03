@@ -48,7 +48,8 @@ const TELE_R = { mon: 2.6, elite: 3.2, boss: 4.5 } as const;
 const CAST_BUFFER_F = 9;
 const GRID = 2.5;
 
-interface Ent extends ActionEnt, CombatStats {
+/** Thực thể nội bộ của mô phỏng (người chơi, tinh anh, Ải Chủ, quái thường của chế độ cũ). Lớp con Biển Quái (`horde/sim.ts`) dùng. */
+export interface ActionSimEnt extends ActionEnt, CombatStats {
   build?: IdleBuild;
   enemy?: IdleEnemy;
   skills: Map<string, IdleSkill>;
@@ -82,7 +83,8 @@ interface Ent extends ActionEnt, CombatStats {
   size: 'mon' | 'elite' | 'boss';
 }
 
-interface Aim {
+/** Hướng ngắm lúc ra chiêu. */
+export interface ActionAim {
   ox: number;
   oz: number;
   dx: number;
@@ -91,7 +93,12 @@ interface Aim {
   target: number;
   tx: number;
   tz: number;
+  /** Có điểm ngắm (thực thể `target`, hoặc quái lính của Biển Quái khi `target` = −1) và bán kính thân của nó. */
+  has: boolean;
+  tr: number;
 }
+type Ent = ActionSimEnt;
+type Aim = ActionAim;
 
 interface Effect {
   at: number;
@@ -130,34 +137,34 @@ export function actionHitTier(v: number, mhp: number, crit: boolean, ult: boolea
   return 0;
 }
 
-const clampReach = (r: number | undefined, d: number): number => Math.min(ACTION_REACH_CLAMP[1], Math.max(ACTION_REACH_CLAMP[0], r ?? d));
+export const clampReach = (r: number | undefined, d: number): number => Math.min(ACTION_REACH_CLAMP[1], Math.max(ACTION_REACH_CLAMP[0], r ?? d));
 const finite = (v: number): number => (Number.isFinite(v) ? v : 0);
 
 export class ActionSim {
   readonly plan: ActionPlan;
-  private readonly ents_: Ent[] = [];
-  private readonly rng: () => number;
-  private readonly marks: Map<string, IdleMarkRule>;
-  private readonly collide?: ActionSimOpts['collide'];
-  private readonly player: Ent;
+  protected readonly ents_: Ent[] = [];
+  protected readonly rng: () => number;
+  protected readonly marks: Map<string, IdleMarkRule>;
+  protected readonly collide?: ActionSimOpts['collide'];
+  protected readonly player: Ent;
   private readonly slots: (IdleSkill | undefined)[] = [];
   private readonly slotWhen: (IdleTacticCond | undefined)[] = [];
-  private readonly totals: { total: number; elites: number };
+  protected readonly totals: { total: number; elites: number };
   private readonly maxF: number;
   private readonly enrageF: number;
   private enraged = false;
-  private f = 0;
+  protected f = 0;
   private effects: Effect[] = [];
   private tickers: Ticker[] = [];
   private pending: Pending[] = [];
-  private curWave = -1;
+  protected curWave = -1;
   private nextWaveAt = 0;
-  private cues: ActionCue[] = [];
+  protected cues: ActionCue[] = [];
   private queued: { slot: number; until: number } | null = null;
   private teleList: { x: number; z: number; r: number; until: number }[] = [];
   private compNextAt = 0;
   private compLowReadyAt = 0;
-  private sum: ActionSummary;
+  protected sum: ActionSummary;
 
   constructor(plan: ActionPlan, opts: ActionSimOpts = {}) {
     this.plan = plan;
@@ -211,9 +218,36 @@ export class ActionSim {
   }
   /** Số quái đang sống trên sân. */
   aliveFoes(): number {
+    return this.entFoes();
+  }
+  /** Số thực thể địch đang sống (không gồm quái lính của Biển Quái): trần `plan.aliveMax` tính theo số này. */
+  protected entFoes(): number {
     let n = 0;
     for (const e of this.ents_) if (e.team === 1 && e.alive && e.visible) n++;
     return n;
+  }
+
+  // ---- móc cho Biển Quái (`horde/sim.ts`); ở chế độ chơi tay thường đều rỗng ----
+
+  /** Trước khi người chơi và quái hành động ở bước này (sinh quái lính, kiếm bay). */
+  protected preAct(): void {}
+  /** Sau khi người chơi và thực thể địch hành động, trước khi tách thực thể (quái lính di chuyển, cắn). */
+  protected postAct(): void {}
+  /** Bầy quái lính đã sạch (hết lượt sinh và không còn con nào sống): điều kiện thắng thêm. */
+  protected fieldCleared(): boolean {
+    return true;
+  }
+  /** Chiêu `sk` của `src` (đã trúng `entsHit` thực thể) quét thêm quái lính theo hình. */
+  protected skillOnField(_src: Ent, _sk: IdleSkill, _aim: Aim, _entsHit: number): void {}
+  /** Vùng tròn (trận pháp) quét thêm tối đa `cap` quái lính. */
+  protected circleOnField(_src: Ent, _x: number, _z: number, _rad: number, _power: number, _elem: string | undefined, _skill: IdleSkill | undefined, _cap: number): void {}
+  /** Đánh một quái lính gần `src` nhất trong `within` (hiện thân, Linh Bạn) khi không có thực thể địch trong tầm; true = có trúng. */
+  protected fieldStrike(_src: Ent, _within: number, _power: number, _elem: string | undefined, _skill: IdleSkill | undefined): boolean {
+    return false;
+  }
+  /** Địch trong tầm thấy của người chơi cho điều kiện Pháp Lệnh khi tự động. */
+  protected autoFoes(p: Ent): readonly { elite: boolean; boss: boolean }[] {
+    return this.foes(p).filter((o) => this.gap(p, o) <= ACTION_AGGRO);
   }
   /** Linh lực hiện có / tối đa của người chơi. */
   mana(): { mp: number; max: number } {
@@ -286,8 +320,10 @@ export class ActionSim {
         if (e.hotUntil > f) this.heal(e, e.hotPerSec);
       }
     }
+    this.preAct();
     this.actPlayer(inp);
     for (const e of this.ents_) if (e.team === 1) this.actEnemy(e);
+    this.postAct();
     this.separate();
     if (this.checkEnd()) return this.finish();
     this.f++;
@@ -321,7 +357,7 @@ export class ActionSim {
       this.sum.winner = 'A';
       return true;
     }
-    if (this.curWave >= this.plan.waves.length - 1 && this.curWave >= 0 && this.nextWaveAt === 0 && this.waveCleared(this.curWave)) {
+    if (this.curWave >= this.plan.waves.length - 1 && this.curWave >= 0 && this.nextWaveAt === 0 && this.waveCleared(this.curWave) && this.fieldCleared()) {
       this.sum.winner = 'A';
       return true;
     }
@@ -330,7 +366,7 @@ export class ActionSim {
 
   // ---- dựng thực thể ----
 
-  private mk(p: Partial<Ent> & Pick<Ent, 'team' | 'id' | 'level' | 'hpMax' | 'atk' | 'def' | 'x' | 'z' | 'r' | 'size'>): Ent {
+  protected mk(p: Partial<Ent> & Pick<Ent, 'team' | 'id' | 'level' | 'hpMax' | 'atk' | 'def' | 'x' | 'z' | 'r' | 'size'>): Ent {
     const e: Ent = {
       idx: this.ents_.length,
       yaw: 0,
@@ -482,7 +518,7 @@ export class ActionSim {
       this.nextWaveAt = f + Math.max(1, s2f(ACTION_WAVE_GAP_SEC));
     }
     if (this.pending.length === 0) return;
-    let alive = this.aliveFoes();
+    let alive = this.entFoes();
     const keep: Pending[] = [];
     for (const p of this.pending) {
       if (p.at > f || alive >= this.plan.aliveMax) {
@@ -497,7 +533,7 @@ export class ActionSim {
     this.pending = keep;
   }
 
-  private clampArena(p: { x: number; z: number }, r: number): { x: number; z: number } {
+  protected clampArena(p: { x: number; z: number }, r: number): { x: number; z: number } {
     const A = this.plan.arena;
     const lim = Math.max(0, A.half - r);
     p.x = Math.min(A.cx + lim, Math.max(A.cx - lim, finite(p.x)));
@@ -512,16 +548,16 @@ export class ActionSim {
 
   // ---- chiến đấu ----
 
-  private foes(src: Ent): Ent[] {
+  protected foes(src: Ent): Ent[] {
     return this.ents_.filter((o) => o.team !== src.team && o.alive && o.visible);
   }
 
   /** Khoảng cách mép–mép. */
-  private gap(a: { x: number; z: number; r: number }, b: { x: number; z: number; r: number }): number {
+  protected gap(a: { x: number; z: number; r: number }, b: { x: number; z: number; r: number }): number {
     return Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r;
   }
 
-  private nearestFoe(src: Ent, within: number): Ent | undefined {
+  protected nearestFoe(src: Ent, within: number): Ent | undefined {
     let best: Ent | undefined;
     let bd = Number.POSITIVE_INFINITY;
     for (const o of this.ents_) {
@@ -565,7 +601,7 @@ export class ActionSim {
     if (dst.boss) this.sum.bossKilled = true;
   }
 
-  private damage(src: Ent, dst: Ent, power: number, elem: string | undefined, extraMul: number, skill?: IdleSkill): number {
+  protected damage(src: Ent, dst: Ent, power: number, elem: string | undefined, extraMul: number, skill?: IdleSkill): number {
     if (!dst.alive || power <= 0) return 0;
     const roll = rollHit(src, dst, power, elem, extraMul, { t: this.f, marks: this.marks, enrageMul: this.enrageMul(src) });
     let dmg = roll.dmg;
@@ -600,7 +636,7 @@ export class ActionSim {
     return dealt;
   }
 
-  private heal(e: Ent, amount: number): void {
+  protected heal(e: Ent, amount: number): void {
     if (!e.alive || amount <= 0) return;
     const a = Math.min(amount, e.hpMax - e.hp);
     if (a <= 0) return;
@@ -627,7 +663,7 @@ export class ActionSim {
     if (rule.stun) this.stun(dst, rule.stun);
   }
 
-  private resSet(src: Ent, v: number, refresh: boolean): void {
+  protected resSet(src: Ent, v: number, refresh: boolean): void {
     const r = src.build?.resource;
     if (!r || src.team !== 0) return;
     const nv = Math.max(0, Math.min(r.max, v));
@@ -635,7 +671,7 @@ export class ActionSim {
     src.resV = nv;
   }
 
-  private satTick(src: Ent, kind: string): void {
+  protected satTick(src: Ent, kind: string): void {
     const ps = src.build?.passive;
     if (!ps || !src.alive || !['damage', 'aoe', 'line', 'dash'].includes(kind)) return;
     if (src.sat < ps.max) {
@@ -646,11 +682,14 @@ export class ActionSim {
     const tgt = this.nearestFoe(src, ACTION_AGGRO);
     this.cues.push({ k: 'cast', idx: src.idx, skill: ps.id, target: tgt?.idx ?? -1 });
     const psv = { id: ps.id, kind: 'line', power: ps.power, cd: 0, mp: 0, lock: 0, hitAt: 0, maxTargets: ps.targets } as IdleSkill;
-    for (const dst of this.shapeTargets(src, psv, this.aimFrom(src, 10))) this.damage(src, dst, ps.power, src.elem, 1, psv);
+    const aim = this.aimFrom(src, 10);
+    const hits = this.shapeTargets(src, psv, aim);
+    for (const dst of hits) this.damage(src, dst, ps.power, src.elem, 1, psv);
+    this.skillOnField(src, psv, aim, hits.length);
   }
 
   /** Hướng ngắm từ `src`: về mục tiêu gần nhất trong `range` (hoặc trong tầm nhìn), không có thì theo hướng mặt. */
-  private aimFrom(src: Ent, range: number): Aim {
+  protected aimFrom(src: Ent, range: number): Aim {
     const t = this.nearestFoe(src, range) ?? this.nearestFoe(src, ACTION_AGGRO);
     let dx = Math.sin(src.yaw);
     let dz = Math.cos(src.yaw);
@@ -661,11 +700,11 @@ export class ActionSim {
         dz = (t.z - src.z) / l;
       }
     }
-    return { ox: src.x, oz: src.z, dx, dz, target: t?.idx ?? -1, tx: t?.x ?? src.x, tz: t?.z ?? src.z };
+    return { ox: src.x, oz: src.z, dx, dz, target: t?.idx ?? -1, tx: t?.x ?? src.x, tz: t?.z ?? src.z, has: !!t, tr: t?.r ?? 0 };
   }
 
   /** Mục tiêu trúng chiêu theo hình: đơn mục tiêu (`damage`), vùng tròn (`aoe`), đường thẳng (`line`), lướt (`dash`), nón (`reach.arc`). */
-  private shapeTargets(src: Ent, sk: IdleSkill, aim: Aim): Ent[] {
+  protected shapeTargets(src: Ent, sk: IdleSkill, aim: Aim): Ent[] {
     const R = clampReach(sk.reach?.range, 4);
     const multi = sk.kind === 'aoe' || sk.kind === 'line' || sk.kind === 'dash';
     const cap = skillMaxTargets(sk) * (multi ? HORDE_MUL : 1);
@@ -674,7 +713,7 @@ export class ActionSim {
     const pick: Scored[] = [];
     if (sk.kind === 'aoe') {
       const rad = Math.min(10, Math.max(2, sk.reach?.radius ?? 4.5));
-      const onTarget = aim.target >= 0 && R > rad + 1 && Math.hypot(aim.tx - aim.ox, aim.tz - aim.oz) <= R + 1;
+      const onTarget = aim.has && R > rad + 1 && Math.hypot(aim.tx - aim.ox, aim.tz - aim.oz) <= R + 1;
       const cx = onTarget ? aim.tx : aim.ox;
       const cz = onTarget ? aim.tz : aim.oz;
       for (const e of foes) {
@@ -752,7 +791,12 @@ export class ActionSim {
       case 'dash': {
         const dist = Math.min(clampReach(sk.reach?.range, 6), 7);
         const t = aim.target >= 0 ? this.ents_[aim.target] : undefined;
-        const stop = t && t.alive ? Math.max(0, Math.hypot(t.x - src.x, t.z - src.z) - src.r - t.r - 0.4) : dist;
+        const stop =
+          t && t.alive
+            ? Math.max(0, Math.hypot(t.x - src.x, t.z - src.z) - src.r - t.r - 0.4)
+            : aim.target < 0 && aim.has
+              ? Math.max(0, Math.hypot(aim.tx - src.x, aim.tz - src.z) - src.r - aim.tr - 0.4)
+              : dist;
         const go = Math.min(dist, stop);
         const pt = this.clampArena({ x: src.x + aim.dx * go, z: src.z + aim.dz * go }, src.r);
         src.x = pt.x;
@@ -762,7 +806,8 @@ export class ActionSim {
       default:
         break;
     }
-    for (const dst of this.shapeTargets(src, sk, aim)) {
+    const hits = this.shapeTargets(src, sk, aim);
+    for (const dst of hits) {
       let mul = 1;
       let extra = 0;
       if (sk.consumeMark) {
@@ -785,6 +830,7 @@ export class ActionSim {
       }
       if (dst.alive && sk.applyMark) this.applyMarkTo(dst, sk.applyMark.id, sk.applyMark.n ?? 1);
     }
+    this.skillOnField(src, sk, aim, hits.length);
   }
 
   private runEffect(fx: Effect): void {
@@ -832,6 +878,7 @@ export class ActionSim {
         for (let i = 0; i < (k.skill.summon?.count ?? 1); i++) {
           const dst = this.nearestFoe(k.src, ACTION_AGGRO);
           if (dst) this.damage(k.src, dst, k.skill.power, k.skill.elem, 1, k.skill);
+          else this.fieldStrike(k.src, ACTION_AGGRO, k.skill.power, k.skill.elem, k.skill);
         }
       } else {
         const fm = k.skill.formation;
@@ -843,6 +890,7 @@ export class ActionSim {
             .sort((a, b) => a.d - b.d || a.e.idx - b.e.idx)
             .slice(0, 5 * HORDE_MUL);
           for (const p of hit) this.damage(k.src, p.e, fm.power, k.skill.elem, 1, k.skill);
+          this.circleOnField(k.src, k.x, k.z, rad, fm.power, k.skill.elem, k.skill, 5 * HORDE_MUL - hit.length);
         }
         if (fm?.heal) this.heal(k.src, Math.floor(k.src.hpMax * fm.heal));
       }
@@ -864,7 +912,10 @@ export class ActionSim {
     this.compNextAt += Math.max(1, s2f(comp.every));
     if (comp.role === 'strike') {
       const dst = this.nearestFoe(p, ACTION_AGGRO);
-      if (!dst) return;
+      if (!dst) {
+        if (this.fieldStrike(p, ACTION_AGGRO, comp.power, comp.element, undefined)) this.cues.push({ k: 'cast', idx: p.idx, skill: comp.id, target: -1 });
+        return;
+      }
       this.cues.push({ k: 'cast', idx: p.idx, skill: comp.id, target: dst.idx });
       this.damage(p, dst, comp.power, comp.element, 1);
     } else if (comp.role === 'guard') {
@@ -904,7 +955,7 @@ export class ActionSim {
           if (!sm) break;
           const n = Math.floor(m.value) * HORDE_MUL;
           const en: IdleEnemy = { ...sm, hp: Math.max(1, Math.round(sm.hp / HORDE_HP_DIV)) };
-          for (let k = 0; k < n && this.aliveFoes() < this.plan.aliveMax; k++) {
+          for (let k = 0; k < n && this.entFoes() < this.plan.aliveMax; k++) {
             const a = (k / n) * Math.PI * 2 + this.rng();
             const pt = this.clampArena({ x: boss.x + Math.cos(a) * 3, z: boss.z + Math.sin(a) * 3 }, ENEMY_R.mon);
             this.addEnemy(en, pt.x, pt.z, this.curWave, true);
@@ -967,14 +1018,14 @@ export class ActionSim {
         }
       }
       if (!cast && inp.auto) {
-        const foes = this.foes(p).filter((o) => this.gap(p, o) <= ACTION_AGGRO);
+        const foes = this.autoFoes(p);
         if (foes.length > 0) {
           const order = [ACTION_ULT_SLOT, ...Array.from({ length: TACTIC_SLOTS }, (_, i) => i)];
           for (const i of order) {
             const sk = this.slots[i];
             const when = this.slotWhen[i];
             if (!sk || !when || sk.kind === 'revive' || !skillReady(p, sk, f)) continue;
-            if (condOk(p, when, foes, () => this.nearestFoe(p, ACTION_AGGRO), (o, id) => idleMarkCount(o, id, f))) {
+            if (condOk(p, when, foes, () => this.nearestFoe(p, ACTION_AGGRO), (o, id) => idleMarkCount(o as Ent, id, f))) {
               cast = sk;
               break;
             }
@@ -983,6 +1034,12 @@ export class ActionSim {
       }
       if (cast) return this.castSkill(p, cast);
     }
+    this.basicAttack(p);
+  }
+
+  /** Đòn thường của người chơi: chém quái gần nhất trong tầm. Biển Quái thay bằng kiếm bay tự bắn. */
+  protected basicAttack(p: Ent): void {
+    const f = this.f;
     const b = p.build as IdleBuild;
     if (f >= p.busyUntil && f >= p.nextBasicAt && b.basic.length > 0) {
       const dst = this.nearestFoe(p, ACTION_BASIC_RANGE);

@@ -25,6 +25,7 @@ Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **gi
   - Quái đuổi, tách nhau bằng lưới; đánh gần có vung tay 0,3 s (chạy ra khỏi tầm là trượt); đòn đặc biệt thành vạch cảnh báo 0,8 s.
   - Số quái sống không vượt `aliveMax`; quái triệu tập của Ải Chủ không tính vào tổng.
 - `ai.ts`: `autopilot(sim)` (né vạch, áp sát, lùi khi bị vây), dùng cho test, bot và công cụ đo.
+- `packages/shared/src/action/horde/`: Biển Quái (`HordeSim extends ActionSim`, bầy quái lính dạng mảng phẳng + lưới, kiếm bay), xem `docs/handbook/horde.md`. `ActionSim` có các móc `protected` rỗng cho lớp con này (`preAct`, `postAct`, `fieldCleared`, `skillOnField`, `circleOnField`, `fieldStrike`, `autoFoes`, `basicAttack`); chế độ chơi tay thường không đổi hành vi.
 - `reward.ts`: `checkActionClaim`, `actionFarmReward`, `actionRunLive`; hằng `ACTION_BONUS` (1,1), `ACTION_MAX_CYCLES` (2), `ACTION_RUNS_PER_HOUR` (120), `ACTION_CLOCK_SLACK` (0,9), `ACTION_GRACE_MS` (30 s), `ACTION_PUMP_PAUSE_MS` (15 s).
 - `packages/content/src/idleBuild.ts` `actionPlan(build, {mode, stage, tier, seed, low?})`: dựng kế hoạch từ dữ liệu thật (sân = tâm Đài Thí Luyện).
 
