@@ -15,6 +15,10 @@
 // hiện ở tâm, ngón hạ nhanh dần, chỉ vàng nếp đốt sáng dần) → Giữ (khựng thuần hình 100 ms của tuyệt chiêu: khung đầu là đầu ngón vừa ấn, chớp giấy trắng) →
 // Tấn công (đầu ngón ấn lún, đốt phình; vân tay vàng lan thành sóng tròn tới mép r18, tia vàng / ngọc bắn quanh đầu ngón; MỘT nguồn rung `SKILL_FEEL.ult`)
 // → Hậu quả (ngón nhấc lên và rã từ mây xuống, dấu vân tay vàng in lại ở tâm rồi rã nhiễu).
+// Hô Phong Hoán Vũ của Lâm Thồn (`rain` r 6, 8 nhịp, "lốc mưa xiên", polish #C11) có bóng riêng (`SKIN_STORM`) thay mưa kiếm của Thiên Kiếm Vũ: Chuẩn bị
+// (đốm ngọc từ mép vùng xoáy vào chân phễu, ba dải gió hiện dần từ dưới lên) → Báo hiệu (vòng vùng trúng + phễu gió mực xoáy nghiêng nở dần, chỉ ngọc sáng
+// dần) → Giữ (khựng thuần hình `SKILL_FEEL.rain`: phễu và vệt mưa đứng) → Tấn công (phễu bật phình, giọt ngọc bắn tròn, mưa ngọc xiên theo xoáy + gió,
+// mỗi nhịp một gợn mực tròn từ chân phễu, giọt bắn ở chỗ chạm; rung do `SKILL_FEEL.rain`) → Hậu quả (mưa tạnh dần, phễu nhấc lên, nở và rã nhiễu, vết rã chậm).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT } from '../../render/crowd/aoeFx';
 
@@ -88,6 +92,10 @@ export interface RibbonSink {
     core: number,
     sink: number,
     bleed: number,
+    /** Nghiêng (#C11): lệch ngang (m mỗi m cao) theo x / z, và độ ngả ngọc của chỉ mép / lõi; bỏ trống = 0. */
+    leanX?: number,
+    leanZ?: number,
+    jade?: number,
   ): void;
   commit(): void;
 }
@@ -183,12 +191,23 @@ export const SKIN_DEFAULT = 0;
 export const SKIN_SEAL = 1;
 /** "Cột ngón tay cổ" (#C9): `drop` vẽ ngón tay khổng lồ ấn từ mây xuống thay cự kiếm. */
 export const SKIN_FINGER = 2;
+/** "Lốc mưa xiên" (#C11): `rain` vẽ phễu gió mực xoáy nghiêng + mưa ngọc xiên thay mưa kiếm. */
+export const SKIN_STORM = 3;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
-  return skill === 'skl_ngung_than_an' ? SKIN_SEAL : skill === 'skl_co_chi_tran_the' ? SKIN_FINGER : SKIN_DEFAULT;
+  switch (skill) {
+    case 'skl_ngung_than_an':
+      return SKIN_SEAL;
+    case 'skl_co_chi_tran_the':
+      return SKIN_FINGER;
+    case 'skl_ho_phong_hoan_vu':
+      return SKIN_STORM;
+    default:
+      return SKIN_DEFAULT;
+  }
 }
-/** Bóng có khối lớn (phiến ấn, ngón tay): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
-const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER;
+/** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
+const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -232,12 +251,51 @@ export const FAN_FX = {
 const WIND = { r: 0.4, rIn: 0.5, rOut: 0.78, yIn: 0.8, yOut: 1.35, tail: 0.75 } as const;
 /** Lõi cộng của `fan`: số đốm tụ khí / tia lửa (desktop / máy yếu). */
 export const FAN_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 18, low: 9 } } as const;
-/** Số tia / đốm cộng tối đa cùng lúc (sức chứa pool). */
-export const FX_SPARKS = 64;
+/** Số tia / đốm cộng tối đa cùng lúc (sức chứa pool; #C11 nâng 64 → 112 cho mưa ngọc kéo dài 4 s của "lốc mưa xiên"). */
+export const FX_SPARKS = 112;
 const SPARK_BALLISTIC = 0;
 const SPARK_GATHER = 1;
 /** Đốm tụ về một điểm cố định (spX, spY, spZ) thay vì ngực người chơi (#C6). */
 const SPARK_POINT = 2;
+/** Vệt mưa thẳng (#C11): vị trí = gốc + vận tốc · tuổi, không cản, không trọng lực (giọt mưa xiên đều theo gió). */
+const SPARK_LINEAR = 3;
+/**
+ * Lốc mưa xiên của Hô Phong Hoán Vũ (#C11; giây, m, phần). Phễu gió = ba dải lụa (`AoeRibbons`) trên mặt nón quanh tâm vùng, mỗi dải là một nét xoáy nửa
+ * vòng (`tail`) quay quanh trục nghiêng (`lean` m ngang mỗi m cao, theo trục x thế giới: camera Biển Quái cố định hướng nên phễu luôn xiên NGANG khung hình)
+ * với tốc độ riêng (`spin` × hệ số dải). Báo trước: dải hiện dần từ dưới lên (rã ngược), phễu hẹp `narrow` → đủ, chỉ ngọc sáng dần. Trúng: phễu bật phình
+ * `bulge` hồi trong `snap`, lõi sáng nhịp theo từng nhịp mưa (`pulse`), gợn mực vòng tròn từ tâm mỗi nhịp (`ripple`). Mưa: vệt ngọc rơi `fall` giây với tốc
+ * độ `fallV`, ngang theo xoáy (`swirl`) + gió (`wind`), dài `trail` giây vận tốc; chạm đất bắn giọt ngọc. Hậu quả: phễu nhấc `lift` m, nở, rã trong `out`.
+ */
+export const STORM = {
+  bands: [
+    { rIn: 0.1, rOut: 0.2, yIn: 0.25, yOut: 1.3, spin: 1.45, tail: 0.55, ink: 0.85 },
+    { rIn: 0.24, rOut: 0.38, yIn: 1.75, yOut: 3.0, spin: 1.1, tail: 0.5, ink: 0.68 },
+    { rIn: 0.42, rOut: 0.6, yIn: 3.4, yOut: 4.8, spin: 0.82, tail: 0.45, ink: 0.5 },
+  ],
+  spin: 3.4,
+  lean: 0.32,
+  narrow: 0.55,
+  snap: 0.22,
+  bulge: 1.16,
+  pulse: 0.16,
+  ripple: 0.4,
+  out: 0.8,
+  lift: 1.6,
+  fall: 0.3,
+  fallV: 16,
+  swirl: 4.5,
+  wind: 3.2,
+  trail: 0.075,
+  jade: 1,
+  abort: 0.25,
+} as const;
+/** Vệt mưa mỗi nhịp, giọt bắn mỗi vệt, đốm tụ lúc Chuẩn bị, giọt ngọc bắn tròn ở nhịp trúng đầu (desktop / máy yếu). */
+export const STORM_SPARKS = {
+  rain: { desktop: 9, low: 5 },
+  splash: { desktop: 2, low: 1 },
+  gather: { desktop: 12, low: 6 },
+  burst: { desktop: 16, low: 8 },
+} as const;
 /**
  * Phiến ấn của Ngưng Thần Ấn (#C6; giây, m, phần): ngưng tụ ở độ cao `hover` trong `formAt` phần đầu pha báo trước (to dần từ 0,45, xoay `spin` rad vào
  * thế, rã ngược = hiện dần), rồi dập xuống (nhanh dần) chạm đất đúng nhịp trúng. Cạnh = `side`·R kẹp [`sideMin`, `sideMax`], dày `thick`·nửa cạnh. Lúc
@@ -312,7 +370,7 @@ export const FINGER_SPARKS = { gather: { desktop: 14, low: 7 }, burst: { desktop
 /** Bán kính thân ngón theo bán kính vùng (m). */
 export const fingerRad = (R: number): number => Math.max(FINGER.radMin, Math.min(FINGER.radMax, R * FINGER.rad));
 /** Giây rã khi bị hủy giữa lúc báo trước, theo bóng. */
-const abortSec = (skin: number): number => (skin === SKIN_FINGER ? FINGER.abort : SEAL.abort);
+const abortSec = (skin: number): number => (skin === SKIN_FINGER ? FINGER.abort : skin === SKIN_STORM ? STORM.abort : SEAL.abort);
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -420,6 +478,10 @@ export class HordeFx {
   private readonly fingerGatherN: number;
   private readonly fingerBurstN: number;
   private readonly fingerUpN: number;
+  private readonly stormRainN: number;
+  private readonly stormSplashN: number;
+  private readonly stormGatherN: number;
+  private readonly stormBurstN: number;
   private readonly ribbons: RibbonSink | null;
   private readonly sparks: SparkSink | null;
   private readonly seals: SealSink | null;
@@ -452,6 +514,10 @@ export class HordeFx {
     this.fingerGatherN = low ? FINGER_SPARKS.gather.low : FINGER_SPARKS.gather.desktop;
     this.fingerBurstN = low ? FINGER_SPARKS.burst.low : FINGER_SPARKS.burst.desktop;
     this.fingerUpN = low ? FINGER_SPARKS.up.low : FINGER_SPARKS.up.desktop;
+    this.stormRainN = low ? STORM_SPARKS.rain.low : STORM_SPARKS.rain.desktop;
+    this.stormSplashN = low ? STORM_SPARKS.splash.low : STORM_SPARKS.splash.desktop;
+    this.stormGatherN = low ? STORM_SPARKS.gather.low : STORM_SPARKS.gather.desktop;
+    this.stormBurstN = low ? STORM_SPARKS.burst.low : STORM_SPARKS.burst.desktop;
     this.ribbons = core.ribbons ?? null;
     this.sparks = core.sparks ?? null;
     this.seals = core.seals ?? null;
@@ -707,6 +773,200 @@ export class HordeFx {
     }
   }
 
+  /** Chiều gió của lốc mưa xiên (#C11): ±1 theo trục x thế giới, nghiêng về phía người chơi đang ngắm (hướng chiêu thẳng dọc màn thì nghiêng phải). */
+  private stormSide(a: Act): number {
+    return a.dx < -0.05 ? -1 : 1;
+  }
+
+  /** Chuẩn bị của lốc mưa xiên (#C11): đốm ngọc / vàng sinh quanh mép vùng, sát đất, xoáy vào chân phễu, tới nơi đúng lúc nhịp mưa đầu. */
+  private stormGather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'rain') return;
+    const R = a.shape.radius;
+    const y0 = (this.hooks.ground ? this.hooks.ground(a.x, a.z) : this.gy) + 0.9;
+    for (let i = 0; i < this.stormGatherN; i++) {
+      const s = this.spark();
+      const th = (i / this.stormGatherN + this.rng() * 0.2) * Math.PI * 2;
+      const r = R * (0.7 + this.rng() * 0.3);
+      this.spVx[s] = Math.sin(th) * r;
+      this.spVy[s] = -0.6 + this.rng() * 0.5;
+      this.spVz[s] = Math.cos(th) * r;
+      this.spX[s] = a.x;
+      this.spY[s] = y0;
+      this.spZ[s] = a.z;
+      const delay = this.rng() * a.wait * 0.3;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, a.wait - delay);
+      this.spSize[s] = 0.09 + this.rng() * 0.06;
+      this.spHeat[s] = 0.25 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_POINT;
+      this.spJade[s] = i % 3 === 2 ? 0 : STORM.jade;
+    }
+  }
+
+  /** Tấn công của lốc mưa xiên (#C11, nhịp đầu): giọt ngọc bắn thấp tỏa tròn từ chân phễu, xoáy theo chiều gió; vài tia vàng nóng. */
+  private stormBurst(a: Act): void {
+    if (!this.sparks || a.shape.kind !== 'rain') return;
+    const R = a.shape.radius;
+    const y0 = (this.hooks.ground ? this.hooks.ground(a.x, a.z) : this.gy) + 0.15;
+    const r0 = R * STORM.bands[0].rOut;
+    for (let i = 0; i < this.stormBurstN; i++) {
+      const s = this.spark();
+      const th = (i / this.stormBurstN) * Math.PI * 2 + this.rng() * 0.3;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      const hot = (i & 3) === 0;
+      this.spX[s] = a.x + ox * r0;
+      this.spY[s] = y0;
+      this.spZ[s] = a.z + oz * r0;
+      const out = 6 + this.rng() * 4;
+      // tiếp tuyến cùng chiều xoáy của phễu (góc tăng): (cos θ, −sin θ)
+      const tan = 2 + this.rng() * 2;
+      this.spVx[s] = ox * out + oz * tan;
+      this.spVy[s] = hot ? 3 + this.rng() * 1.5 : 0.8 + this.rng() * 1.8;
+      this.spVz[s] = oz * out - ox * tan;
+      this.spT[s] = -this.rng() * 0.03;
+      this.spLife[s] = 0.32 + this.rng() * 0.2;
+      this.spSize[s] = hot ? 0.07 : 0.06 + this.rng() * 0.04;
+      this.spHeat[s] = hot ? 0.7 : 0.3 + this.rng() * 0.25;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = hot ? 0 : STORM.jade * 0.9;
+    }
+  }
+
+  /**
+   * Mưa ngọc xiên của lốc (#C11): `n` vệt chạm đất rải trong vùng trong khoảng [`from`, `from + span`) giây kể từ bây giờ. Vệt rơi thẳng `STORM.fall` giây,
+   * ngang theo xoáy quanh tâm (tiếp tuyến) + gió nghiêng của phễu, nên xiên cùng chiều phễu; vệt chạm đất sớm hơn `fall` thì bắt đầu giữa không trung. Mỗi
+   * vệt kèm giọt ngọc bắn lên ở chỗ chạm (chờ đúng lúc chạm).
+   */
+  private stormRain(a: Act, from: number, span: number, n: number): void {
+    if (!this.sparks || a.shape.kind !== 'rain' || n <= 0) return;
+    const R = a.shape.radius;
+    const g = this.hooks.ground;
+    const wind = this.stormSide(a) * STORM.wind;
+    for (let i = 0; i < n; i++) {
+      const tl = from + ((i + this.rng()) / n) * span;
+      const th = this.rng() * Math.PI * 2;
+      const rr = Math.sqrt(this.rng()) * R * 0.92;
+      const x = a.x + Math.sin(th) * rr;
+      const z = a.z + Math.cos(th) * rr;
+      const gy = g ? g(x, z) : this.gy;
+      const tf = STORM.fall * (0.85 + 0.3 * this.rng());
+      const sw = STORM.swirl * (0.55 + 0.45 * (rr / R));
+      const vx = Math.cos(th) * sw + wind;
+      const vz = -Math.sin(th) * sw;
+      const vy = -STORM.fallV;
+      const s = this.spark();
+      // gốc lúc bắt đầu rơi (vị trí = gốc + v·tuổi); chạm đất sau `tl` giây → tuổi lúc này = tf − tl (âm = còn chờ)
+      this.spX[s] = x - vx * tf;
+      this.spY[s] = gy + 0.05 - vy * tf;
+      this.spZ[s] = z - vz * tf;
+      this.spVx[s] = vx;
+      this.spVy[s] = vy;
+      this.spVz[s] = vz;
+      this.spT[s] = tf - tl;
+      this.spLife[s] = tf;
+      this.spSize[s] = 0.035 + this.rng() * 0.02;
+      this.spHeat[s] = 0.18 + this.rng() * 0.2;
+      this.spMode[s] = SPARK_LINEAR;
+      this.spJade[s] = STORM.jade;
+      for (let j = 0; j < this.stormSplashN; j++) {
+        const q = this.spark();
+        const ang = this.rng() * Math.PI * 2;
+        const out = 1.2 + this.rng() * 1.6;
+        this.spX[q] = x;
+        this.spY[q] = gy + 0.06;
+        this.spZ[q] = z;
+        this.spVx[q] = Math.sin(ang) * out + vx * 0.15;
+        this.spVy[q] = 2.2 + this.rng() * 1.6;
+        this.spVz[q] = Math.cos(ang) * out + vz * 0.15;
+        this.spT[q] = -tl;
+        this.spLife[q] = 0.22 + this.rng() * 0.1;
+        this.spSize[q] = 0.04 + this.rng() * 0.02;
+        this.spHeat[q] = 0.4 + this.rng() * 0.2;
+        this.spMode[q] = SPARK_BALLISTIC;
+        this.spJade[q] = STORM.jade;
+      }
+    }
+  }
+
+  /**
+   * Phễu gió của lốc mưa xiên (#C11): ba dải lụa xoáy nghiêng (`STORM.bands`). Báo trước: dải hiện dần từ dưới lên (rã ngược), phễu nở từ `narrow`, xoáy
+   * nhanh dần, chỉ ngọc sáng dần. Đang mưa: phễu bật phình ở nhịp đầu rồi hồi, lõi sáng nhịp theo từng nhịp mưa. Hậu quả: phễu nhấc lên, nở, rã nhiễu.
+   * Góc xoáy tích theo giây hình (`d` = 0 lúc khựng: phễu đứng).
+   */
+  private stormCore(a: Act, cast: boolean, k: number, d: number, gy: number): void {
+    const rb = this.ribbons;
+    if (!rb || a.shape.kind !== 'rain') return;
+    const R = a.shape.radius;
+    const y0 = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
+    const lean = this.stormSide(a) * STORM.lean;
+    let scale: number;
+    let ink: number;
+    let core: number;
+    let erode: number;
+    let lift = 0;
+    let spinK: number;
+    let ab = 0;
+    if (cast) {
+      // bị hủy giữa lúc báo trước (gục / hết trận): rã nhiễu + tắt lõi trong `STORM.abort` giây
+      ab = a.abort < 0 ? 0 : Math.min(1, a.abort / STORM.abort);
+      scale = STORM.narrow + (1 - STORM.narrow) * (1 - (1 - k) * (1 - k));
+      ink = 0.4 + 0.6 * k;
+      core = (0.25 + 0.65 * k * k) * (1 - ab);
+      erode = ab;
+      spinK = 0.4 + 0.6 * k;
+    } else if (a.state === LIVE) {
+      const sn = a.age < STORM.snap ? 1 - a.age / STORM.snap : 0;
+      scale = 1 + (STORM.bulge - 1) * sn * sn;
+      ink = 1;
+      const pulse = a.w >= 0 ? Math.exp(-a.w / STORM.pulse) : 0;
+      core = Math.min(1, 0.65 + 0.35 * pulse);
+      erode = 0;
+      spinK = 1 + 0.5 * pulse;
+    } else {
+      const e = Math.min(1, a.t / STORM.out);
+      scale = 1 + 0.25 * e;
+      ink = 1 - 0.35 * e;
+      core = 0.65 * (1 - e) * (1 - e);
+      erode = e;
+      lift = STORM.lift * e * e;
+      spinK = 1 - 0.5 * e;
+    }
+    a.ang += d * STORM.spin * spinK;
+    const bands = STORM.bands;
+    for (let b = 0; b < bands.length && this.nr < rb.capacity; b++) {
+      const B = bands[b]!;
+      // báo trước: dải b hiện khi k qua b·0,22 (dưới lên); hiện bằng rã ngược nên mép hiện là nét nhiễu, không cắt cứng
+      const show = cast ? Math.min(1, Math.max(0, (k - b * 0.22) / 0.34)) : 1;
+      const er = Math.max(erode, 1 - show);
+      rb.set(
+        this.nr++,
+        a.x,
+        y0,
+        a.z,
+        R * scale,
+        a.ang * B.spin + b * 2.1,
+        Math.PI,
+        a.seed + b * 0.31,
+        1,
+        1,
+        B.tail,
+        er,
+        ink * B.ink,
+        B.rIn,
+        B.rOut,
+        B.yIn,
+        B.yOut,
+        core * show,
+        lift * (1 + b * 0.3),
+        er,
+        lean,
+        0,
+        STORM.jade,
+      );
+    }
+  }
+
   /** Tấn công của `fan`: tia lửa bật ra ở thân vách lúc đầu vách đi qua (trễ theo vị trí trên cung), bay ra ngoài + lên, rơi theo trọng lực. */
   private burst(a: Act, gy: number): void {
     if (!this.sparks || a.shape.kind !== 'fan') return;
@@ -759,7 +1019,7 @@ export class HordeFx {
     a.ki = ki;
     // thiếu bồn phiến ấn / ngón tay thì lùi về cự kiếm (bóng mặc định), không để chiêu chỉ còn vết
     const skin = this.hooks.skin?.(ki) ?? SKIN_DEFAULT;
-    a.skin = (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) ? SKIN_DEFAULT : skin;
+    a.skin = (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) || (skin === SKIN_STORM && !this.ribbons) ? SKIN_DEFAULT : skin;
     a.abort = -1;
     a.slot = -1;
     a.state = CAST;
@@ -807,7 +1067,8 @@ export class HordeFx {
     if (phase === HFX_CAST) {
       const a = this.open(shape, ki, x, z, dx, dz);
       a.wait = Math.max(0.02, v);
-      if (shape.kind === 'rain') this.rainBatch(x, z, shape.radius, a.wait);
+      if (shape.kind === 'rain' && a.skin === SKIN_STORM) this.stormGather(a);
+      else if (shape.kind === 'rain') this.rainBatch(x, z, shape.radius, a.wait);
       else if (shape.kind === 'fan') this.gather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_SEAL) this.sealGather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_FINGER) this.fingerGather(a);
@@ -846,7 +1107,15 @@ export class HordeFx {
         case 'rain':
           a.w = 0;
           a.wDur = WAVE.rain;
-          if (v + 1 < shape.ticks && slot >= 0) this.rainBatch(x, z, shape.radius, shape.every);
+          if (a.skin === SKIN_STORM) {
+            // nhịp đầu: giọt ngọc bắn tròn + mưa cho khoảng tới nhịp kế (vệt đã ở giữa không trung: khung Giữ thấy mưa đứng); mỗi nhịp còn nhịp sau thì
+            // rơi trước cho khoảng [every, 2·every) (vệt xuất phát đúng đỉnh phễu); khoảng sau nhịp cuối mưa thưa một nửa (tạnh dần lúc phễu rã)
+            if (v === 0) {
+              this.stormBurst(a);
+              this.stormRain(a, 0, shape.every, this.stormRainN);
+            }
+            if (v + 1 < shape.ticks && slot >= 0) this.stormRain(a, shape.every, shape.every, v + 2 < shape.ticks ? this.stormRainN : Math.ceil(this.stormRainN / 2));
+          } else if (v + 1 < shape.ticks && slot >= 0) this.rainBatch(x, z, shape.radius, shape.every);
           break;
         case 'orbit':
           a.ang = Math.atan2(dx, dz);
@@ -991,7 +1260,7 @@ export class HordeFx {
         if (a.state === LIVE) {
           if (a.age > liveTtl(sh)) this.fade(a);
         } else if (
-          a.t >= FADE[sh.kind] &&
+          a.t >= (a.skin === SKIN_STORM ? STORM.out : FADE[sh.kind]) &&
           (sh.kind !== 'drop' || a.age > dropLife(a.skin)) &&
           (sh.kind !== 'fan' || a.age >= FAN_FX.life)
         ) {
@@ -1001,7 +1270,7 @@ export class HordeFx {
       }
       const cast = a.state === CAST;
       const k = cast ? Math.min(1, a.t / a.wait) : 1;
-      const e = a.state === END ? Math.min(1, a.t / FADE[sh.kind]) : 0;
+      const e = a.state === END ? Math.min(1, a.t / (a.skin === SKIN_STORM ? STORM.out : FADE[sh.kind])) : 0;
       const w = !cast && a.w >= 0 && a.wDur > 0 && a.w <= a.wDur * 1.25 ? a.w / a.wDur : -1;
       if (nd < dec.capacity) {
         switch (sh.kind) {
@@ -1081,9 +1350,15 @@ export class HordeFx {
               e,
               a.seed,
               washFor(sh.radius) * (cast ? 1 : 0.85),
-              1,
+              cast && a.abort >= 0 ? Math.max(0, 1 - a.abort / STORM.abort) : 1,
               cast ? 1 : 0.8,
             );
+            // lốc mưa xiên (#C11): mỗi nhịp mưa một gợn mực tròn nở từ chân phễu ra gần mép vùng (sóng mặt đất của Tấn công)
+            if (a.skin === SKIN_STORM && !cast && a.state === LIVE && a.w >= 0 && a.w < STORM.ripple && nd < dec.capacity) {
+              const q = a.w / STORM.ripple;
+              const Rr = sh.radius * (0.15 + 0.8 * (1 - (1 - q) * (1 - q)));
+              this.put(a, nd++, a.x, a.z, Rr, a.dx, a.dz, AOE_RING, Math.max(0, 1 - 0.5 / Rr), 1, -1, q, a.seed + 0.53, 0.3, 1 - q * 0.5, 0.4);
+            }
             break;
           case 'orbit': {
             const R = sh.radius + sh.width;
@@ -1136,6 +1411,7 @@ export class HordeFx {
         }
       }
       if (sh.kind === 'fan') this.fanCore(a, cast, k, px, pz, gy);
+      else if (sh.kind === 'rain' && a.skin === SKIN_STORM) this.stormCore(a, cast, k, d, gy);
       // lưỡi kiếm của chiêu
       if (sh.kind === 'orbit') {
         const n = sh.swords;
@@ -1611,6 +1887,29 @@ export class HordeFx {
       if (t < 0) continue;
       const q = t / life;
       const mode = this.spMode[s]!;
+      if (mode === SPARK_LINEAR) {
+        // vệt mưa: vị trí giải tích (gốc + v·tuổi), hiện trong 0,05 s, đậm đều tới lúc chạm đất (giọt bắn nối tiếp)
+        if (this.ns >= sp.capacity) continue;
+        const vx = this.spVx[s]!;
+        const vy = this.spVy[s]!;
+        const vz = this.spVz[s]!;
+        sp.set(
+          this.ns++,
+          this.spX[s]! + vx * t,
+          this.spY[s]! + vy * t,
+          this.spZ[s]! + vz * t,
+          this.spSize[s]!,
+          vx,
+          vy,
+          vz,
+          STORM.trail,
+          0.8 * Math.min(1, t / 0.05),
+          this.spHeat[s]!,
+          0,
+          this.spJade[s]!,
+        );
+        continue;
+      }
       if (mode !== SPARK_BALLISTIC) {
         // xoáy vào ngực người chơi (bám vị trí đang vẽ) hoặc vào điểm cố định (tâm ấn): lệch co theo (1 − q)², quay thêm 1,1 rad trên đường
         if (this.ns >= sp.capacity) continue;
