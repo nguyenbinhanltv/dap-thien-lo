@@ -1,6 +1,6 @@
 # Biển Quái: chế độ bầy quái (horde)
 
-Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha: **H0 (03/12): spike vẽ bầy** (cổng G1, đạt), **H1 (03/12): mô phỏng bầy quái ở `packages/shared`** (mục "H1" bên dưới). Chế độ chơi tay mặc định KHÔNG đổi: `ACTION_ALIVE_MAX` vẫn 40, hằng số thưởng và server giữ nguyên; Biển Quái sẽ nằm sau `?play=horde` tới cổng G3 và trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
+Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha: **H0 (03/12): spike vẽ bầy** (cổng G1, đạt), **H1 (03/12): mô phỏng bầy quái ở `packages/shared`** (mục "H1" bên dưới), **H2: nối sân khấu**, **H3: camera, đấu trường, đọc trận** (cuối trang). Chế độ chơi tay mặc định KHÔNG đổi: `ACTION_ALIVE_MAX` vẫn 40, hằng số thưởng và server giữ nguyên; Biển Quái sẽ nằm sau `?play=horde` tới cổng G3 và trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
 
 ## H0 đã dựng gì
 
@@ -215,3 +215,45 @@ Chế độ chơi tay mặc định sau H2 (`pnpm shots idlestage --mode action`
 - **H4 (bộ chiêu cho bầy)**: `HEV_HIT` đã mang vị trí + hướng + cờ chiêu; cần VFX vùng theo đúng hình hỏi vùng (quạt, tròn, đường, quỹ đạo) và chỉnh trần mục tiêu `SEA_TARGET_MUL`.
 - **H6 (nhịp sướng tay)**: "Trảm ×N", tiếng kiếm bay/tiếng chết gộp, hit-stop cho loạt hạ lớn (hiện chỉ đòn lên tinh anh mới khựng), sợi kim tuyến chí mạng, động tác vung khi bắn. Móc sẵn có: `HordeView.onStep` và `sim.events`.
 - **H5 (server)** không đổi so với ghi chú H1: `hordeTotals`, hằng số, kiểm thời lượng.
+
+## H3 (03/12): camera, đấu trường, đọc trận
+
+Chỉ có hiệu lực ở `?play=horde`. Chế độ chơi tay mặc định không tải file nào của H3 (`hordeLayer.ts` nạp lười cùng lúc với `hordeView.ts`) và giữ nguyên camera `FOLLOW`.
+
+### Đã dựng gì
+
+- **Camera bầy** (`apps/client/src/game/action/followCam.ts`): `FollowCam` nhận một hồ sơ. `FOLLOW` (mặc định, không đổi số nào) và `HORDE_FOLLOW`: khoảng cách 26 m, nghiêng 1,0 rad, thu phóng 18–32 m (`?zoom=` giờ nhân với 26 m), dẫn hướng 2,5 m. Màn dọc ngang hàng với màn ngang: lùi ×1,38 (35,9 m), FOV 54°, điểm ngắm dời 4,5 m về phía camera để người chơi nằm ở phần trên của vùng không bị HUD che. Tầm nhìn mặt đất (`followGroundSpan`, có test): ngang 1280×720 nửa bề rộng > 16,5 m, phía bắc > 15 m, phía nam > 8 m; dọc 390×844 nửa bề rộng > 8 m, bắc > 20 m, nam > 15 m. Vòng sinh 13–17 m nằm trong khung ở cả hai.
+- **Đấu trường** (`hordeArena.ts`): bãi giấy 120 m (một lưới, `thuyMacFloorMaterial`, canvas 2048² / 1024² ở chất lượng thấp, lớp loang vẽ ở lưới 320² rồi phóng lên), vành loang mực quanh mép bãi vuông bo góc (nửa cạnh 22 m theo `plan.arena`), rặng trúc / tùng / đá Thái Hồ quanh mép gộp theo loại (3 draw, phía nam chỉ có đá thưa để không che người chơi). Trong lúc Biển Quái chạy, phòng `dien_vo_v2` và địa hình nền bị ẩn (hiện lại khi `dispose`). Mặt giấy + lưới dấu được biên dịch trước (`eng.warmObject`, trần chờ 8 s) rồi mới vào cảnh; `ActionStage` giữ trận tới khi `HordeLayer.ready`.
+- **Nhận ra người chơi** (`hordeLayer.ts` + `render/crowd/crowdMarks.ts`): vòng mực cọ khô + vòng kim tuyến quay chậm dưới chân, vẽ TRÊN bầy (`depthTest: false`, một draw instanced cho mọi dấu); uniform `CROWD_FOCUS` trong `crowdMesh.ts` làm quái lính trong 3,4 m quanh người chơi ngả 45% về màu giấy. Không tốn gì theo từng con.
+- **Vạch báo nổi trên bầy**: cùng lưới `CrowdMarks`. Vòng đỏ `HPL2_RED` + mặt loang theo tiến độ (mép loang ngả cam), chớp ≈ 2,5 Hz ở 18% cuối; vòng đỏ đứt khúc dưới chân con đang ra đòn. Chạy theo đồng hồ mô phỏng (đứng khi khựng đòn), tắt nốt bằng giây thật khi trận xong, tắt ngay ở tiến độ đang có khi con ra đòn chết, mờ dần khi chồng nhau (`1/√(1+n)`, sàn 0,35). Ở Biển Quái engine không vẽ vòng sát đất nữa (`hazard(..., noRing)`), chỉ còn một vạch báo. Đỏ/cam chỉ ở hai dấu này.
+- Móc trong file dùng chung: `actionStage.ts` (chọn hồ sơ camera, tạo/giữ/huỷ `HordeLayer`, chuyển `tele`, bỏ `collide` của phòng cho trận bầy), `crowdMesh.ts` (`CROWD_FOCUS`). `pnpm shots horde --mode sim` đổi `--zoom` mặc định 1,5 → 1.
+
+### Số đo H3 (`pnpm shots horde --mode sim --secs 8`, i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, camera ×1, dưới `perf.lock`)
+
+| Renderer | Khung | Lính sống (nhỏ nhất / trần) | Draw (max) | Tam giác (max) | CPU tb / p95 (ms) | fps | CPU p95 bóp ×4 (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| webgpu | desktop 1280×720 | 147 / 150 | 26 | 0,56 M | 2,54 / 4,5 | 118 |  |
+| webgpu | desktop 1280×720 | 297 / 300 | 28 | 1,01 M | 2,32 / 3,7 | 120 |  |
+| webgpu | phone 390×844 | 147 / 150 | 26 | 0,24 M | 2,65 / 4,5 | 120 | 32,2 |
+| webgl2 | desktop 1280×720 | 147 / 150 | 26 | 0,56 M | 1,83 / 2,6 | 121 |  |
+| webgl2 | desktop 1280×720 | 300 / 300 | 28 | 1,01 M | 2,00 / 3,0 | 121 |  |
+| webgl2 | phone 390×844 | 148 / 150 | 28 | 0,25 M | 2,92 / 5,1 | 121 | 44,1 |
+
+- Cổng G1 đạt ở cả bốn dòng tính điểm; 0 lỗi console, không khung đen. Draw giảm 51 → 28 so với H2 vì phòng và địa hình nền ẩn đi; lớp H3 tự nó là 5 draw (mặt giấy, 3 loại vật cảnh, dấu), 47 nghìn tam giác.
+- Dòng bóp CPU ×4 vẫn là số tham khảo và vẫn vượt 12 ms như H0/H2.
+- Chế độ chơi tay mặc định (`pnpm shots idlestage --mode action --secs 30`, 1280×720): nhánh H3 WebGPU CPU tb 2,86 / p95 4,3 ms, draw p95 79 / max 109, 0,62 M; WebGL2 2,69 / 4,0 ms, draw 79 / 108. `main` (21067b2c) đo cùng lượt: WebGPU 2,93 / 4,2 ms, draw 80 / 108; WebGL2 2,71 / 3,7 ms, draw 79 / 108. Không đổi.
+
+### Rủi ro H3
+
+- **Chưa đo máy điện thoại thật** và chưa đo thời gian GPU (như H2). Mặt giấy 2048² là một texture 16 MB trên desktop.
+- **Vạch báo thật hiếm khi thấy**: ở cấp cao tinh anh chết trước khi ra đòn; ảnh có vạch báo chụp ở `level=6` màn dọc WebGPU. Vạch báo trên WebGL2, vạch tắt lúc trận xong và vạch bị hủy khi con ra đòn chết chỉ kiểm bằng đọc code, chưa có ảnh.
+- **Hàng đợi biên dịch kẹt quá 8 s** (tab nền): trận chạy trên sân cũ tới khi lượt biên dịch xong rồi mới đổi nền.
+- **Ẩn địa hình nền** dựa vào việc camera bầy không bao giờ thấy quá mặt giấy 120 m; camera tự do của Diễn Võ nhìn ngang sẽ thấy mép giấy.
+- **Bật/tắt Biển Quái trong Diễn Võ Trường** (dựng lại lớp khi đổi bãi hay mức chất lượng) chưa chạy thử bằng tay.
+- Vật cảnh không có va chạm: bãi chặn bằng `plan.arena` của mô phỏng, không bằng collider.
+
+### Ghi chú cho H4/H5/H6
+
+- **H4**: VFX vùng nên vẽ dưới `renderOrder` 4 hoặc chấp nhận dấu đè lên; `CROWD_FOCUS` là uniform dùng chung, đừng ghi từ nơi khác.
+- **H5 (server)**: H3 chỉ là hình, không đổi mô phỏng, giao thức hay phần thưởng. `plan.arena` (tâm + nửa cạnh) là nguồn duy nhất cho kích thước bãi; server đổi nửa cạnh thì bãi vẽ theo.
+- **H6**: dấu người chơi mờ còn 35% khi người chơi chết; hit-stop làm vạch báo đứng theo (đúng với đòn thật).
