@@ -173,6 +173,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   });
   /** Lực chiến đổi thì con số nảy (tăng) / chìm (giảm), cùng nhịp với viên tiền. */
   const lcRef = useValuePulse<HTMLElement>(v.lc.lc);
+  const pageLcRef = useValuePulse<HTMLElement>(v.lc.lc);
   const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
 
   return (
@@ -204,9 +205,15 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
           inert={out || undefined}
         >
           <div className="idle-page-h">
-            <b key={shown} className="tm-mist-rise">
-              {title[shown]}
-            </b>
+            <span key={shown} className="idle-page-t tm-mist-rise">
+              <b>{title[shown]}</b>
+              {/* Màn hẹp (vòng #21): Lực chiến của Luyện Bảo gom lên thanh tiêu đề trang (màn rộng đã có trên thanh trên và trong trang). */}
+              {shown === 'forge' && (
+                <small className="idle-page-lc" title={I('hdr.lc')}>
+                  {I('hdr.lc')} <b ref={pageLcRef}>{fmt(v.lc.lc)}</b>
+                </small>
+              )}
+            </span>
             {/* Trang đang mở: toast nhắc việc hiện ở khoảng trống giữa thanh tiêu đề, KHÔNG nằm trên dock (ở đó nó đè lên nút hành động dính đáy của trang và nuốt cú bấm). */}
             {open && <TmToasts items={toasts} onPick={pickToast} />}
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />

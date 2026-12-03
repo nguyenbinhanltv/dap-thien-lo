@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
@@ -9,6 +9,8 @@ import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } fro
 import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
 import { AlchPanel } from './AlchPanel';
 import './forge.css';
+import { useScrollStrip } from './ScrollStrip';
+import { StickyFoot } from './StickyFoot';
 
 interface Outcome {
   slot: string;
@@ -18,6 +20,38 @@ interface Outcome {
 
 const SLOT_ICON: Record<string, TmIconName> = { weapon: 'sword', robe: 'user', jade: 'seal', belt: 'bag' };
 const slotIcon = (s: string): TmIconName => SLOT_ICON[s] ?? 'ore';
+/** Hai công tắc giữ chỗ (khóa tới khi server có): [biểu tượng, khóa thuật ngữ]. */
+const SOON: Array<[TmIconName, string]> = [
+  ['luyen', 'autoForge'],
+  ['bag', 'autoKeep'],
+];
+
+/** Băng chuyền ô Luyện Bảo: tách thành component con để `useScrollStrip` luôn gắn mới khi đóng/mở Đồ Phổ Lục. */
+function ForgeBelt({ list, curSlot, onPick, onStep }: { list: ReturnType<typeof forgeSlots>; curSlot: string; onPick: (s: string) => void; onStep: (d: number) => void }) {
+  const beltRef = useRef<HTMLDivElement | null>(null);
+  useScrollStrip(beltRef, curSlot, true);
+  return (
+    <div className="forge-belt" role="group" aria-label={term('forge')}>
+      <span className="forge-arrow forge-arrow-l">
+        <InkIconButton icon="left" label={I('forge.prev')} size={30} onClick={() => onStep(-1)} />
+      </span>
+      <div ref={beltRef} className="forge-belt-row idle-strip tm-weighty">
+        {list.map((s) => (
+          <PaperCard key={s.slot} selected={s.slot === curSlot} locked={!s.bp} dot={!s.why} dotLabel={I('dot.label')} onClick={() => onPick(s.slot)} data-testid={'idle-bp-' + s.slot} className="forge-belt-card">
+            <TmIcon name={slotIcon(s.slot)} size={24} />
+            <span className="forge-belt-txt">
+              <b>{slotName(s.slot)}</b>
+              <small>{s.bp ? I('forge.lv', { n: s.progress?.level ?? 0, max: s.bp.maxLevel }) : I('forge.locked')}</small>
+            </span>
+          </PaperCard>
+        ))}
+      </div>
+      <span className="forge-arrow forge-arrow-r">
+        <InkIconButton icon="right" label={I('forge.next')} size={30} onClick={() => onStep(1)} />
+      </span>
+    </div>
+  );
+}
 
 /**
  * Trang Luyện Bảo (U2, theo trang Forge của đề xuất UI/UX): băng chuyền ô ngang → thẻ thông tin Đồ Phổ tốt nhất đã mở (cấp, mảnh, thanh phẩm chất,
@@ -52,28 +86,24 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
     });
   };
   const entries = useMemo(() => (codex ? codexEntries(v) : []), [codex, v]);
+  const tools = (
+    <span className="forge-tools">
+      {api.alchStart && v.alch && (
+        <InkIconButton icon="elixir" label={I('alch.open')} size={36} dot={(v.badges?.alch ?? 0) > 0} dotLabel={I('dot.label')} onClick={() => setRoom(true)} data-testid="idle-alch-open" />
+      )}
+      <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
+    </span>
+  );
 
   if (room) return <AlchPanel api={api} onBack={() => setRoom(false)} />;
   return (
     <div className="idle-screen idle-forge2" data-testid="idle-forge">
-      <div className="forge-top">
-        <span className="forge-lc" title={I('hdr.lc')}>
-          <InkRing size={44} tone="gold">
-            <TmIcon name="luyen" size={18} />
-          </InkRing>
-          <span>
-            {I('hdr.lc')} <b>{fmt(v.lc.lc)}</b>
-          </span>
-        </span>
-        {api.alchStart && v.alch && (
-          <InkIconButton icon="elixir" label={I('alch.open')} size={36} dot={(v.badges?.alch ?? 0) > 0} dotLabel={I('dot.label')} onClick={() => setRoom(true)} data-testid="idle-alch-open" />
-        )}
-        <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
-      </div>
-
       {codex ? (
         <section className="forge-codex tm-mist-rise" data-testid="idle-codex" aria-label={term('blueprintCodex')}>
-          <h4>{term('blueprintCodex')}</h4>
+          <header className="forge-codex-h">
+            <h4>{term('blueprintCodex')}</h4>
+            {tools}
+          </header>
           <div className="forge-codex-grid">
             {entries.map((e) => (
               <PaperCard key={e.bp.id} locked={!e.unlocked} selected={e.bp.id === cur.bp?.id}>
@@ -88,22 +118,19 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
         </section>
       ) : (
         <div className="idle-screen forge-main tm-mist-rise">
-          <div className="forge-belt" role="group" aria-label={term('forge')}>
-            <span className="forge-arrow forge-arrow-l">
-              <InkIconButton icon="left" label={I('forge.prev')} size={30} onClick={() => step(-1)} />
-            </span>
-            <div className="forge-belt-row">
-              {list.map((s) => (
-                <PaperCard key={s.slot} selected={s.slot === cur.slot} locked={!s.bp} dot={!s.why} dotLabel={I('dot.label')} onClick={() => setSlot(s.slot)} data-testid={'idle-bp-' + s.slot} className="forge-belt-card">
-                  <TmIcon name={slotIcon(s.slot)} size={24} />
-                  <b>{slotName(s.slot)}</b>
-                  <small>{s.bp ? I('forge.lv', { n: s.progress?.level ?? 0, max: s.bp.maxLevel }) : I('forge.locked')}</small>
-                </PaperCard>
-              ))}
+          <div className="forge-bar">
+            <div className="forge-top">
+              <span className="forge-lc" title={I('hdr.lc')}>
+                <InkRing size={44} tone="gold">
+                  <TmIcon name="luyen" size={18} />
+                </InkRing>
+                <span>
+                  {I('hdr.lc')} <b>{fmt(v.lc.lc)}</b>
+                </span>
+              </span>
+              {tools}
             </div>
-            <span className="forge-arrow forge-arrow-r">
-              <InkIconButton icon="right" label={I('forge.next')} size={30} onClick={() => step(1)} />
-            </span>
+            <ForgeBelt list={list} curSlot={cur.slot} onPick={setSlot} onStep={step} />
           </div>
 
           {out && (
@@ -153,14 +180,17 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           </section>
 
           {cur.why === 'ore' && cur.bp && onGoStage && <CachLay lines={howLines(sourcesOfOre(v, cur.bp.ore), onGoStage)} />}
-          <footer className="forge-act">
+          <StickyFoot className="forge-act tm-weighty">
             <div className="forge-auto">
-              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="luyen">
-                {term('autoForge')}
-              </BrushButton>
-              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="bag">
-                {term('autoKeep')}
-              </BrushButton>
+              {/* hai nút khóa "sắp có": màn hẹp chỉ còn biểu tượng + ổ khóa nhỏ, chữ vẫn nằm trong nút cho trình đọc màn hình (forge.css) */}
+              {SOON.map(([icon, name]) => (
+                <BrushButton key={name} variant="text" size="s" locked title={I('forge.soon')} icon={icon} className="forge-soon">
+                  <span className="forge-soon-i">
+                    <TmIcon name={icon} size={20} />
+                  </span>
+                  <span className="forge-soon-t">{term(name)}</span>
+                </BrushButton>
+              ))}
               <span className="forge-batch" role="group" aria-label={I('forge.batch')}>
                 {[1, IDLE_FORGE_BATCH_MAX].map((n) => (
                   <BrushButton key={n} variant="text" size="s" selected={batch === n} onClick={() => setBatch(n)}>
@@ -172,11 +202,18 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
             <div className="forge-go">
               {cur.bp && cur.cost && (
                 <span className="forge-cost" data-short={cur.why ?? undefined}>
+                  {/* màn hẹp: tên tài nguyên thành biểu tượng (cùng biểu tượng với thanh Khoáng / hàng trên cùng), tên vẫn còn cho trình đọc màn hình */}
                   <span data-short={cur.why === 'ore' ? '1' : undefined}>
-                    {fmt(cur.cost.ore * batch)} {oreName(cur.bp.ore)}
+                    <span className="forge-cost-i">
+                      <TmIcon name="ore" size={14} />
+                    </span>
+                    {fmt(cur.cost.ore * batch)} <span className="forge-cost-u">{oreName(cur.bp.ore)}</span>
                   </span>
                   <span data-short={cur.why === 'linh_thach' ? '1' : undefined}>
-                    {fmt(cur.cost.linhThach * batch)} {I('hdr.stone')}
+                    <span className="forge-cost-i">
+                      <TmIcon name="stone" size={14} />
+                    </span>
+                    {fmt(cur.cost.linhThach * batch)} <span className="forge-cost-u">{I('hdr.stone')}</span>
                   </span>
                 </span>
               )}
@@ -184,7 +221,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                 {I('forge.do')}
               </BrushButton>
             </div>
-          </footer>
+          </StickyFoot>
         </div>
       )}
     </div>

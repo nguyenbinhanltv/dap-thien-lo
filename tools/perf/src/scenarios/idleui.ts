@@ -5,6 +5,8 @@
 //   `--game 1` chụp trên game thật (sân khấu 3D, theo --renderer) + kiểm khung đen; `--only top` (game) / `--only top-gain,top-spend,top-hover-gear,…` = cận cảnh hàng trên cùng;
 //   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast;
 //   `--only side` (game) / `--only side-toast-in,side-toast-out,side-auto-on,side-auto-off,side-hover-pick,side-press-pick,side-hover-auto,side-press-auto` = cận cảnh cụm nút trang chủ.
+//   `--only stage` (game) / `--only stage-auto-off,stage-auto-on,stage-pick,stage-claim,stage-tier-up,stage-tier-down,stage-realm,stage-realm-back,stage-hover-range,stage-press-range,stage-page,stage-page-end,stage-focus-auto` = trang Chọn Ải.
+//   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';

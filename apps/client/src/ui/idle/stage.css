@@ -22,7 +22,13 @@
 .ss2-auto { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .ss2-boss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); }
 .ss2-boss > span { display: flex; flex-direction: column; }
-.ss2-act { position: sticky; bottom: 0; margin-top: auto; display: flex; justify-content: center; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
+/* Chân trang dính: luật chung `.idle-foot` ở shell.css (vòng tinh chỉnh #18 → #19); ở đây chỉ còn gap của cột + bố cục bên trong. */
+.ss2 { --idle-foot-gap: 10px; }
+.ss2-act { min-height: 58px; display: flex; justify-content: center; align-items: center; }
+/* Đổi cảnh giới: đường thẻ Ải nổi lên từ sương lần lượt (lớp `tm-mist-rise` của Vân Mực gắn ở JSX sau lần đổi đầu; fill `backwards` giữ thẻ ẩn trong lúc chờ). */
+.ss2-node.tm-mist-rise { animation-delay: calc(var(--ss2-i, 0) * 40ms); }
+/* Dòng thưởng: nhãn nhạt, con số đậm mực (và nảy / chìm khi đổi Tầng). */
+.ss2-card .idle-dim .tm-pulse { color: var(--u-tm-ink); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 700px), (pointer: coarse) {
 }

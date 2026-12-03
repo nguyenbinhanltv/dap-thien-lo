@@ -1,8 +1,11 @@
 import { newCharState, type GearItem, type IdleCharState, type Quality } from '@dtl/shared';
 import { IDLE_DATA } from './model';
 
-/** Save mẫu cho trang xem/ảnh/test. `new` = người mới (đủ Khoáng để rèn món đầu); `mid` = cấp 12 có đồ, Kinh Mạch, đã qua vài Ải. */
-export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): IdleCharState {
+/**
+ * Save mẫu cho trang xem/ảnh/test. `new` = người mới (đủ Khoáng để rèn món đầu); `mid` = cấp 12 có đồ, Kinh Mạch, đã qua vài Ải;
+ * `far` = như `mid` nhưng đã hạ hết Ải Chủ của cảnh giới đầu nên mở HAI cảnh giới (chụp đổi chip cảnh giới ở trang Chọn Ải).
+ */
+export function demoState(now: number, kind: 'new' | 'mid' | 'far', offlineHours = 0): IdleCharState {
   const s = newCharState('kiem_tu', now);
   const shards = Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards]));
   if (kind === 'new') return { ...s, linhThach: 600, ores: { kt_thanh_mach: 600 }, shards, lastSettleTs: now - offlineHours * 3600 * 1000 };
@@ -11,7 +14,7 @@ export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): I
     items[slot] = { slot, q: ((i % 3) + 1) as Quality, ilvl: 10 + (i % 3), bp: 1 + (i % 2) };
   });
   const rich = Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards + b.levelShards[0]! + 2]));
-  return {
+  const mid: IdleCharState = {
     ...s,
     level: 12,
     tuVi: 2400,
@@ -25,4 +28,7 @@ export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): I
     farm: { stage: 'ai_nk_3', tier: 4, batch: 0 },
     lastSettleTs: now - offlineHours * 3600 * 1000,
   };
+  if (kind === 'mid') return mid;
+  const first = IDLE_DATA.stages.filter((x) => x.realm === IDLE_DATA.stages[0]!.realm).map((x) => x.id);
+  return { ...mid, level: 32, best: Object.fromEntries(first.map((id) => [id, 10])), bossDone: IDLE_DATA.bosses.filter((b) => first.includes(b.stage) && b.tier <= 10).map((b) => b.id) };
 }

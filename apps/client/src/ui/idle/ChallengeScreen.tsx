@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { IdleErr } from '@dtl/shared';
 import { BrushButton, PaperCard } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
@@ -11,6 +11,8 @@ import { PillPicker } from './PillPicker';
 import { pillPick } from './pillpick';
 import './challenge.css';
 import { bossGo } from './bossGo';
+import { StickyFoot } from './StickyFoot';
+import { useScrollStrip } from './ScrollStrip';
 
 export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
 const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
@@ -27,6 +29,9 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
   const [scanMsg, setScanMsg] = useState<string | null>(null);
   const cards = useMemo(() => bossCards(v), [v]);
   const hidden = hiddenBosses(v);
+  // thanh tab con: màn hẹp là MỘT dòng cuộn ngang có mép sương, tab đang chọn luôn trong tầm nhìn
+  const strip = useRef<HTMLDivElement | null>(null);
+  useScrollStrip(strip, tab);
   return (
     <div className="idle-screen ch" data-testid="idle-challenge">
       {/* tab con: ruột mới nổi lên từ sương (Vân Mực) */}
@@ -130,13 +135,15 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
         {tab === 'arena' && (api.arena ? <ArenaScreen api={api.arena} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
         {tab === 'ore' && <p className="idle-note">{I('chal.ore.soon')}</p>}
       </div>
-      <nav className="ch-tabs" aria-label={term('challenge')}>
-        {TABS.filter((id) => id !== 'sect' || api.sect).map((id) => (
-          <BrushButton key={id} variant="text" size="s" selected={tab === id} locked={id === 'ore'} title={id === 'ore' ? I('chal.ore.soon') : undefined} onClick={() => setTab(id)} data-testid={'idle-ch-' + id}>
-            {id === 'boss' ? term('stageBoss') : id === 'sect' ? I('chal.tab.sect') : id === 'tower' ? term('tower') : id === 'arena' ? term('arena') : term('oreRealm')}
-          </BrushButton>
-        ))}
-      </nav>
+      <StickyFoot as="nav" className="ch-tabs" aria-label={term('challenge')}>
+        <div ref={strip} className="ch-strip idle-strip">
+          {TABS.filter((id) => id !== 'sect' || api.sect).map((id) => (
+            <BrushButton key={id} variant="text" size="s" selected={tab === id} locked={id === 'ore'} title={id === 'ore' ? I('chal.ore.soon') : undefined} onClick={() => setTab(id)} data-testid={'idle-ch-' + id}>
+              {id === 'boss' ? term('stageBoss') : id === 'sect' ? I('chal.tab.sect') : id === 'tower' ? term('tower') : id === 'arena' ? term('arena') : term('oreRealm')}
+            </BrushButton>
+          ))}
+        </div>
+      </StickyFoot>
     </div>
   );
 }

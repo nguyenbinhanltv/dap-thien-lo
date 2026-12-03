@@ -8,10 +8,10 @@
 // khung đen, backend thật khác backend yêu cầu, hoặc trượt ngưỡng. Số ms cần perf.lock (không ai chạy Chromium đo khác cùng lúc); `--lock 0` bỏ qua.
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Kết quả ghi ở docs/handbook/horde.md.
 // H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`?dienvo=1&play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
-// camera xa `--zoom`); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
-//   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1.5] (các tham số còn lại như trên)
-// H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, ba ảnh mỗi chiêu.
-//   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1.5]
+// camera Biển Quái của H3, `--zoom` nhân thêm khoảng cách); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
+//   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] (các tham số còn lại như trên)
+// H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, sáu ảnh mỗi chiêu.
+//   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -104,7 +104,7 @@ export default {
     const renderers = list('--renderers', 'webgpu,webgl2');
     const views = list('--views', 'desktop,phone').map((v) => VIEWS[v] ?? VIEWS.desktop!);
     const sim = opt('--mode', 'spike') === 'sim';
-    const zoom = num('--zoom', 1.5);
+    const zoom = num('--zoom', 1);
     const sizes = list('--sizes', sim ? '150,300' : '0,150,300,500,1000').map(Number);
     const mon = opt('--mon', 'mon_soi_xam');
     const secs = num('--secs', 6);

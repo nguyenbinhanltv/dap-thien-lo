@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { canEnter, rewardScale, type IdleErr } from '@dtl/shared';
 import { GLOSSARY, realmName } from '@dtl/content';
-import { BrushButton, InkRange, JadeSwitch, PaperCard, TmIcon } from '../u2/tm';
+import { BrushButton, ClaimGlint, InkRange, JadeToggle, PaperCard, PulseText, TmIcon, useSelectPulse } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { IDLE_DATA, nextTier, stageOf } from './model';
 import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, realmChips, stageNodes } from './stagepage';
 import './stage.css';
 import { bossGo } from './bossGo';
+import { StickyFoot } from './StickyFoot';
+import { useScrollStrip } from './ScrollStrip';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 
@@ -15,6 +17,8 @@ const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[real
  * Trang Chọn Ải (U3a, theo ảnh concept 06): chip cảnh giới → đường nút Ải (khóa kèm nguyên nhân, tiến Tầng) → chi tiết: thanh trượt Tầng,
  * thưởng/giờ kỳ vọng, hàng Mốc Thưởng (khi server hỗ trợ), Tự Đẩy Tầng, Ải Chủ, nút Thí Luyện tại đây. Số liệu thuần ở `stagepage.ts`;
  * server luôn quyết định (`farmStart`, `boss`, `milestones.claim`). Đạp Thiên Tháp nằm ở trang Thiên Thử.
+ * Trang "đáp lại" (vòng tinh chỉnh #17–#18, cơ chế ở `ui/u2/tm/side.tsx`): thẻ Ải / chip cảnh giới vừa chọn nhún, đổi cảnh giới thì đường thẻ nổi lên từ
+ * sương lần lượt, đổi Tầng thì con số Tầng + các số thưởng nảy (tăng) / chìm (giảm); đổi Ải thì các con số dựng lại theo `key`, không nảy nhầm.
  */
 export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: string }) {
   const v = useIdleView(api);
@@ -23,6 +27,8 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
     return first ? { stage: first, tier: focusStage ? 1 : (v.farm?.tier ?? 1) } : { stage: stageNodes(v, defaultRealm(v))[0]!.stage.id, tier: 1 };
   });
   const [realm, setRealm] = useState(() => stageOf(pick.stage).realm);
+  /** Số lần đã đổi cảnh giới: 0 = trang vừa mở (đường thẻ hiện cùng trang, không nổi riêng). */
+  const [swaps, setSwaps] = useState(0);
   const [err, setErr] = useState<IdleErr | null>(null);
   const [got, setGot] = useState<string | null>(null);
   const st = v as unknown as Parameters<typeof canEnter>[0];
@@ -53,12 +59,21 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
   };
   const pickStage = (id: string) => setPick({ stage: id, tier: 1 });
   const cap = Math.min(top, pushCeiling(v, stage));
+  const path = useSelectPulse<HTMLDivElement>(stage.id);
+  const chipRow = useSelectPulse<HTMLDivElement>(String(realm), false);
+  useScrollStrip(chipRow, String(realm)); // màn hẹp: hàng chip là MỘT dòng cuộn ngang có mép sương, chip đang chọn luôn trong tầm nhìn
+  const swapRealm = (r: number) => {
+    if (r === realm) return;
+    path.current?.scrollTo({ left: 0 }); // đường thẻ của cảnh giới mới bắt đầu từ Ải đầu
+    setRealm(r);
+    setSwaps((n) => n + 1);
+  };
 
   return (
     <div className="idle-screen ss2" data-testid="idle-stage">
-      <div className="ss2-chips" role="tablist" aria-label={term('stage')}>
+      <div ref={chipRow} className="ss2-chips idle-strip tm-weighty" role="tablist" aria-label={term('stage')}>
         {chips.map((c) => (
-          <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => setRealm(c.realm)}>
+          <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => swapRealm(c.realm)}>
             {realmLabel(c.realm)}
           </BrushButton>
         ))}
@@ -69,9 +84,9 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
         </p>
       )}
 
-      <div className="ss2-path" role="list">
+      <div ref={path} className="ss2-path tm-weighty" role="list">
         {nodes.map((n, i) => (
-          <span className="ss2-node" role="listitem" key={n.stage.id}>
+          <span className={swaps > 0 ? 'ss2-node tm-mist-rise' : 'ss2-node'} style={{ '--ss2-i': i } as CSSProperties} role="listitem" key={n.stage.id}>
             {i > 0 && <i className="ss2-link" data-open={n.open ? '1' : undefined} />}
             <PaperCard selected={n.stage.id === stage.id} locked={!n.open} onClick={() => pickStage(n.stage.id)} dot={n.current} dotLabel={I('stage2.current')} data-testid={'idle-stage-' + n.stage.id}>
               <span className="ss2-no">{n.open ? <b>{n.stage.order}</b> : <TmIcon name="lock" size={16} />}</span>
@@ -91,7 +106,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
           <p className="idle-note">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</p>
         ) : (
           <>
-            <div className="ss2-tier">
+            <div className="ss2-tier tm-weighty">
               <BrushButton variant="text" size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
                 ‹
               </BrushButton>
@@ -99,39 +114,47 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
               <BrushButton variant="text" size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
                 ›
               </BrushButton>
-              <b data-testid="idle-tier">
+              <PulseText key={stage.id} value={tier} data-testid="idle-tier">
                 {term('tier')} {tier} / {stage.tiers}
-              </b>
+              </PulseText>
               <BrushButton variant="text" size="s" disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: top })}>
                 {I('stage.max')}
               </BrushButton>
             </div>
             <p className="idle-dim" data-testid="idle-reward">
-              {I('stage.reward')}: {I('res.tuvi')} {fmt((rw.tuVi ?? 0) * sc)} · {I('hdr.stone')} {fmt((rw.linhThach ?? 0) * sc)}
-              {Object.entries(rw.ores ?? {}).map(([k, [a, b]]) => ` · ${oreName(k)} ${fmt(((a + b) / 2) * sc)}`)}
+              {I('stage.reward')}: {I('res.tuvi')} <PulseText as="span" key={stage.id + ':tv'} value={(rw.tuVi ?? 0) * sc}>{fmt((rw.tuVi ?? 0) * sc)}</PulseText> · {I('hdr.stone')}{' '}
+              <PulseText as="span" key={stage.id + ':lt'} value={(rw.linhThach ?? 0) * sc}>{fmt((rw.linhThach ?? 0) * sc)}</PulseText>
+              {Object.entries(rw.ores ?? {}).map(([k, [a, b]]) => (
+                <span key={stage.id + ':' + k}>
+                  {' · '}
+                  {oreName(k)} <PulseText as="span" value={((a + b) / 2) * sc}>{fmt(((a + b) / 2) * sc)}</PulseText>
+                </span>
+              ))}
             </p>
             {rows.length > 0 && (
-              <div className="ss2-ms" role="group" aria-label={I('hud2.ms')}>
+              <div className="ss2-ms tm-weighty" role="group" aria-label={I('hud2.ms')}>
                 <span className="ss2-ms-h">
                   {I('hud2.ms')}
                   {claimableCount(rows) > 0 && <i className="tm-dot" aria-hidden="true" />}
                 </span>
                 {rows.map((r) => (
-                  <BrushButton key={r.tier} variant="text" size="s" selected={r.reached && !r.claimed} locked={!r.reached} disabled={r.claimed} dot={r.reached && !r.claimed} dotLabel={I('dot.label')} title={r.claimed ? I('stage2.ms.claimed') : r.reached ? I('stage2.ms.claim') : I('stage2.ms.need')} onClick={() => claim(r.tier)} data-testid={'idle-ms-' + r.tier}>
-                    {r.boss ? term('stageBoss') : `T${r.tier}`}
-                    {r.claimed ? ' ✓' : ''}
-                  </BrushButton>
+                  <ClaimGlint key={stage.id + ':' + r.tier} claimed={r.claimed}>
+                    <BrushButton variant="text" size="s" selected={r.reached && !r.claimed} locked={!r.reached} disabled={r.claimed} dot={r.reached && !r.claimed} dotLabel={I('dot.label')} title={r.claimed ? I('stage2.ms.claimed') : r.reached ? I('stage2.ms.claim') : I('stage2.ms.need')} onClick={() => claim(r.tier)} data-testid={'idle-ms-' + r.tier}>
+                      {r.boss ? term('stageBoss') : `T${r.tier}`}
+                      {r.claimed ? ' ✓' : ''}
+                    </BrushButton>
+                  </ClaimGlint>
                 ))}
               </div>
             )}
             {got && (
-              <p className="idle-note" role="status" data-testid="idle-ms-got">
+              <p key={got} className="idle-note tm-mist-rise" role="status" data-testid="idle-ms-got">
                 {got}
               </p>
             )}
             {api.autoPush && (
               <label className="ss2-auto">
-                <JadeSwitch checked={api.autoPush.on()} onChange={(e) => void api.autoPush!.set(e.target.checked)} />
+                <JadeToggle checked={api.autoPush.on()} onChange={(e) => void api.autoPush!.set(e.target.checked)} />
                 <span>{I('hud2.auto')}</span>
                 <small className="idle-dim">{I('stage2.auto.cap', { n: cap })}</small>
               </label>
@@ -146,7 +169,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
       </section>
 
       {hb && unlocked && (
-        <section className="ss2-boss" data-testid="idle-boss">
+        <section className="ss2-boss tm-weighty" data-testid="idle-boss">
           <span>
             <b>{bossName(hb.boss.id)}</b>
             <small className="idle-dim">{hb.boss.breakthrough ? term('breakthrough') + ' · ' : ''}{hb.done ? I('stage.boss.done') : hb.ready ? I('stage.boss.ready', { n: hb.boss.tier }) : I('stage.boss.need', { n: hb.boss.tier })}</small>
@@ -158,7 +181,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
       )}
 
       {unlocked && (
-        <footer className="ss2-act">
+        <StickyFoot className="ss2-act tm-weighty">
           {farmingHere ? (
             <BrushButton variant="ink" size="l" onClick={() => run(api.farmStop())}>
               {I('stage.stop')}
@@ -168,7 +191,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
               {I('stage2.here')}
             </BrushButton>
           )}
-        </footer>
+        </StickyFoot>
       )}
     </div>
   );
