@@ -289,3 +289,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, `skillFxKiem.test.ts`: 45/45 pass), `vite build`. Chụp đối chiếu `before` / `after` trên WebGPU (`thuymac`) và WebGL2 (`uminh`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp shader `swordMaterial()` và `giantMaterial()` trong `apps/client/src/render/vfx/kiemFx.ts` để đường materialize / tan biến (`f.w`) của toàn bộ 340 phi kiếm + 24 kiếm trang trí + cự kiếm Kiếm tu sử dụng nhiễu mực 2 tầng + viền cháy 4 phong cách thay cho vết cắt ngang cứng `step(vz, f.w)`.
+
+## [Vòng #37] - [VFX] - Đường ngưng tụ/tan biến nhiễu mực 2 tầng + viền cháy 4 phong cách cho toàn bộ phi kiếm & cự kiếm Kiếm tu (`kiemFx.ts`)
+**Đã làm:**
+- Nâng cấp `swordMaterial()` trong `apps/client/src/render/vfx/kiemFx.ts` (toàn bộ 340 phi kiếm + 24 kiếm trang trí của 19 chiêu Kiếm tu, 0 draw call thêm, giữ nguyên `alphaTest` ghi chiều sâu): uốn cong đường cắt materialize / tan biến `f.w` bằng trường nhiễu mực 2 tầng (`n1`, `n2`) chảy dọc lưỡi kèm viền mực cháy và mép sáng lóe đồng bộ đủ 4 phong cách (`Thủy Mặc` vàng kim cổ, `Ngân Long` thanh quang, `Khắc Kim` chu sa-hoàng kim, `U Minh` huyết sát), xóa hoàn toàn vết cắt ngang phẳng `step(vz, f.w)` cũ.
+- Nâng cấp `giantMaterial()` (`fx-kiem-giant`, cự kiếm `Thiên Kiếm Hóa Hình`) từ giảm opacity đều sang shader tan biến nhiễu mực 2 tầng + viền cháy 4 phong cách + `markBloom` (`0.52 * VFX_BLOOM_K`, khóa trần `HDR`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`: 45/45 pass), `vite build`. Chụp đối chiếu `before` / `after` `skl_thien_kiem_vu` trên WebGPU (`thuymac`) và WebGL2 (`khackim`): thấy rõ mép cháy vàng kim / chu sa ăn lượn sóng tự nhiên khi đàn kiếm cắm đất tan biến, 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp shader `slashNodes` trong `apps/client/src/render/vfx/slash.ts` (vệt chém mặc định của các chiêu không dùng `kiemFx`) hoặc tinh chỉnh thêm vòng sóng + tàn mực bay của `apps/client/src/render/vfx/longUyenCast.ts` để pha tan biến lưỡi trăng có vết mực rách tự nhiên hơn trên nền giấy sáng.
