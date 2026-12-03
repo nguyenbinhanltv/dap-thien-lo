@@ -281,3 +281,11 @@
 - Kiểm tra: `pnpm typecheck`, `eslint`, `pnpm docs:paths` (0 lỗi), `vitest` (`loot-ink.test.ts`, `vfx.test.ts`), `vite build`. Chụp nghiệm thu thực tế WebGPU & WebGL2 (`ktstage`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Kiểm tra trực quan & tinh chỉnh trang Tu Luyện (`CultivateScreen` / `UpgradeScreen`) và hộp thoại Thu Hoạch (`HarvestDialog` — `idleui --only upgrade,harvest`) theo cùng chuẩn Cổ Tịch Sống (`tm-weighty`, `tabular-nums`, khoảng thở trên `390×844` & `1280×720`).
+
+## [Vòng #36] - [VFX] - Hiệu ứng tan biến/ngưng tụ bằng noise shader + viền cháy 4 phong cách cho 640 phi kiếm & cự kiếm Vạn Kiếm Quy Tông
+**Đã làm:**
+- Nâng cấp `inkSwordMaterial()` trong `apps/client/src/render/vfx/vanKiemFx.ts` (0 draw call thêm, giữ nguyên trần ≤ 8 draw call của `VanKiemFx`): thay việc giảm opacity đồng đều bằng shader ngưng tụ / tan biến theo trường nhiễu mực 2 tầng (`n1`, `n2`) chảy dọc thân kiếm (mũi & mép tan trước thành khói mực, chuôi giữ sau), kèm viền cháy lóe sáng đồng bộ đủ 4 phong cách (`Thủy Mặc` mực-kim tuyến, `Ngân Long` thanh quang, `Khắc Kim` hoàng kim, `U Minh` huyết sát) và `markBloom` có kiểm soát (`0.55 * VFX_BLOOM_K`, khóa trần `VK_HDR`).
+- Nâng cấp nhịp Pha 1 & Pha 5 trong `VanKiemFx.update()`: đàn 640 kiếm ngưng tụ dần từ sương mực ở đầu pha 1 (`condense = sstep(0, 0.28, t)`) và tan sạch về 0 bằng noise dissolve ở cuối pha 5 (`1 - dissolve`), đồng bộ với cự kiếm giáng trời (`U.giant`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, `skillFxKiem.test.ts`: 45/45 pass), `vite build`. Chụp đối chiếu `before` / `after` trên WebGPU (`thuymac`) và WebGL2 (`uminh`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp shader `swordMaterial()` và `giantMaterial()` trong `apps/client/src/render/vfx/kiemFx.ts` để đường materialize / tan biến (`f.w`) của toàn bộ 340 phi kiếm + 24 kiếm trang trí + cự kiếm Kiếm tu sử dụng nhiễu mực 2 tầng + viền cháy 4 phong cách thay cho vết cắt ngang cứng `step(vz, f.w)`.
