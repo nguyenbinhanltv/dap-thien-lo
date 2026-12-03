@@ -7,7 +7,7 @@ import { balanceOf, canAfford, countdown, type ShopItemView } from './shop';
 import { GiftPanel } from './gift/GiftPanel';
 import './shop.css';
 
-const KIND_ICON: Record<ShopItemView['kind'], TmIconName> = { ore: 'ore', shard: 'scroll', stone: 'seal' };
+const KIND_ICON: Record<ShopItemView['kind'], TmIconName> = { ore: 'ore', shard: 'bp', stone: 'stone' };
 
 function itemName(it: ShopItemView): string {
   if (it.kind === 'ore') return `${oreName(it.ref!)} ×${fmt(it.qty)}`;
@@ -37,7 +37,7 @@ export function ShopScreen({ api }: { api: IdleApi }) {
   const run = (p: ReturnType<typeof shop.buy>) => void Promise.resolve(p).then((r) => setErr(r.ok ? null : r.err));
   const exOk = sv.exchange.left > 0 && bal.linhThach >= sv.exchange.price;
   return (
-    <div className="idle-screen shp" data-testid="idle-shop">
+    <div className="idle-screen shp tm-weighty" data-testid="idle-shop">
       <section className="shp-banner" data-testid="idle-shop-banner">
         <b className="shp-ribbon">{I('shop.banner')}</b>
         <p>

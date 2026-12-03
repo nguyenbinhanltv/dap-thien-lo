@@ -238,3 +238,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`ScrollStrip.test.tsx`, `StickyFoot.test.tsx`, `side.test.tsx`, 27/27 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp nghiệm thu `foot-forge` ở `390×844` + `1280×720` và game thật WebGPU + WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Rà soát trực quan các thẻ trong trang Bảo Các (`ShopScreen.tsx`) và Thiết Lập (`SettingsScreen.tsx`) để đồng bộ phản hồi `tm-weighty` và khoảng thở giấy tuyên trên cả màn desktop lẫn 390 px.
+
+## [Vòng #31] - [UI/UX] - Nâng cấp Bảo Các: sửa tem đè biểu tượng, thẳng hàng nút giá, thay sprite vật phẩm vẽ tay & đồng bộ `tm-weighty`
+**Đã làm:**
+- Sửa 3 lỗi thị giác rõ rệt trên trang Bảo Các (`apps/client/src/ui/idle/ShopScreen.tsx` + `shop.css`): đổi biểu tượng `Linh Thạch` (`seal → stone`) và `mảnh Đồ Phổ` (`scroll → bp`) sang đúng sprite vẽ tay của kit Thủy Mặc (`item_stone`, `item_bp`); tăng đệm đỉnh thẻ (`.tm-card` + `.tm-kit .shp-grid .tm-card`) và đặt tem kim tuyến `.shp-tag` gọn trên mép trên để chấm dứt lỗi nhãn `Được Chuộng` đè lên biểu tượng cuộn; neo nút giá xuống đáy thẻ (`margin-top: auto`) giúp hàng nút mua thẳng tắp ngang nhau giữa các thẻ nhiều/ít dòng chữ.
+- Đồng bộ ngôn ngữ Cổ Tịch Sống: gắn `tm-weighty` lên toàn khối `.shp` để thẻ giấy & mọi nút `Nhận` / giá / `Đổi Khoáng` có phản hồi nhấc + sáng vành kim / lún khi nhấn; khung viền vàng kim cổ kèm viền trong giấy tuyên cho băng rôn và dải Đổi Khoáng; `tabular-nums` cho đồng hồ đếm ngược 00:00 UTC và số lượng; thống nhất điểm gãy mobile về `700px`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`shop.test.ts`, `shell.test.ts`, `side.test.tsx`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp so sánh trước/sau `shop` ở `1280×720` và `390×844` + game thật WebGPU & WebGL2: 0 lỗi console, 0 tràn ngang.
+**Gợi ý cho vòng sau:**
+- Tinh chỉnh trang Thiết Lập (`SettingsScreen.tsx` + `settings.css`) theo cùng ngôn ngữ Cổ Tịch Sống (`tm-weighty`, gạch phân dòng nét đứt giấy tuyên, nút chọn gọn đều trên mobile `390×844` và nổi bật hàng chọn 4 Phong Cách Kiếm).
