@@ -214,3 +214,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`longUyenFx.test.ts`, `longUyen.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `basic` và `skl_kiem_khi_tram` trên WebGPU và WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp bộ hiệu ứng tối thượng Vạn Kiếm Quy Tông (`vanKiemFx.ts`: trận đồ mặt đất, ấn trời 32 tia, vòng hào quang cự kiếm và hai vòm xung kích) sang trộn 2 lớp nhân alpha sẵn (`premul`) kèm ấn Thái Cực quay ở tâm trận đồ mặt đất để cả 4 phong cách đều có chiều sâu mực nền + lõi sáng HDR rực rỡ.
+
+## [Vòng #28] - [VFX] - Nâng cấp Vạn Kiếm Quy Tông (`vanKiemFx.ts`) 2 lớp mực nền + lõi HDR kèm ấn Thái Cực quay ở tâm trận đồ cho đủ 4 phong cách
+**Đã làm:**
+- Thêm trộn 2 lớp nhân alpha sẵn `vkPremul()` (`CustomBlending`, 0 draw call thêm, giữ nguyên 8 draw call tối đa) kèm `markBloom` trong `apps/client/src/render/vfx/vanKiemFx.ts` cho toàn bộ 4 lớp bầu không khí của tuyệt chiêu: `groundMaterial`, `skySealMaterial`, `haloMaterial` và `domeMaterial`.
+- Trận đồ mặt đất (`groundMaterial`) nhúng **ấn Thái Cực xoay** ở tâm (`sr < 3,9`, lấy mẫu trực tiếp từ atlas `512×512` `longUyenTexture()`) kết hợp sợi sáng HDR dọc vòng trong, vành thái cực và khe rạn đất; ấn trời 32 tia (`skySealMaterial`) thêm gợn sáng nhiễu + lõi cộng HDR; vòng hào quang cự kiếm (`haloMaterial`) và hai vòm xung kích (`domeMaterial`) thêm gợn nhiễu hữu cơ ở viền fresnel + lớp bóng mực nền giúp cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) đều sắc nét, không chói trắng trên sân sáng.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, 38/38 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_van_kiem_quy_tong` trên WebGPU (`donghua`) và WebGL2 (`khackim`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp hào quang cảnh giới / hiệu ứng bao quanh nhân vật (`game/fx/swordGlow.ts`, `game/fx/envFx.ts` hoặc `render/vfx/ink.ts`) để khí tức kiếm tu và tàn mực bay trong không gian hài hòa hơn với 4 phong cách Long Uyên.
