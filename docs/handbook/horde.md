@@ -99,7 +99,7 @@ Năm hình hỏi vùng (`HordeShape`, kẹp bởi `clampHordeShape`): `fan`, `ra
 
 ### Vẽ và HUD
 
-- Quái lính: một `CrowdMesh` (VAT nướng lúc tải từ model có xương sẵn có, một draw call) mỗi loại quái + một lưới bóng; tinh anh / Ải Chủ / người chơi đi đường model có xương. LOD 1 desktop, LOD 2 preset thấp / màn chạm. Trần xác chung 96 (`capCorpses`).
+- Quái lính: một `CrowdMesh` (VAT nướng lúc tải từ model có xương sẵn có, một draw call) mỗi loại quái + một lưới bóng; tinh anh / Ải Chủ / người chơi đi đường model có xương. LOD 1 desktop, LOD 2 preset thấp / màn chạm. Trần xác chung 96 (`capCorpses`). Màu bầy theo đúng skin của model thật: `tint`/`tmTint`, và từ gói R (04/12) cả `palette`/`tmPalette` (dải sáng tối theo texture, `CrowdMeshOpts.palette`; trước đó biến thể đổi bảng màu như Kiếm Linh vẽ màu texture gốc). Loại lính không có skin có xương mới lùi về sói xám (`HORDE_FALLBACK_MON`); sau gói R còn 7 loại (danh sách ở `docs/handbook/monsters.md`, mục Gói R).
 - Camera `HORDE_FOLLOW`: 26 m, nghiêng 1,0 rad, thu phóng 18–32 m; màn dọc lùi × 1,38, FOV 54°. Đấu trường giấy 120 m (`hordeArena.ts`), ẩn phòng `dien_vo_v2`.
 - Dấu người chơi + vạch báo tinh anh vẽ TRÊN bầy (`crowdMarks.ts`); lính quanh người chơi 3,4 m ngả màu giấy (`CROWD_FOCUS`). Đỏ / cam chỉ ở vạch báo của địch.
 - VFX chiêu vùng: hai draw call (`AoeDecals` + `AoeBlades`, `apps/client/src/render/crowd/aoeFx.ts`), vẽ đúng hình hỏi vùng từ sự kiện `HEV_FX`, chỉ mực + vàng.

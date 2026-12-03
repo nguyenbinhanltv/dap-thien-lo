@@ -591,6 +591,118 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_ZOMBIE_MOVES,
     mannequin: true,
   },
+  // ---- Gói R (ENEMY_PIPELINE_PLAN.md mục 4, tầng R): biến thể đổi bảng màu trên GLB sẵn có, 0 credit, không asset mới ----
+  // Trước đây các loại này vẽ bằng model khối ở chơi tay và thành sói xám ở Biển Quái (`HORDE_FALLBACK_MON`). `palette` thay hẳn màu texture
+  // (giữ vân), Thủy Mặc tự qua `tmPaletteOf` (bão hòa thấp, trần sáng dưới màu giấy); bầy Biển Quái dùng cùng bảng (`crowdKit.ts`).
+  // Hệ Hỏa (Hỏa Điểu, Mây Hồ) gợi lửa bằng vàng cổ + mực, không đỏ/cam (đỏ/cam chỉ cho vạch báo của địch).
+  // Hai biến thể hạc ĐẢO dải (`dark` sáng, `light` tối): texture hạc gốc trắng với cổ/mút cánh đen, nên đảo ra thân mực + mép cánh/cổ sáng
+  // (âm bản của hạc trắng, khác hẳn hạc gốc ở 26 m và có khối tối lớn trên sân giấy). Không `glow`: ánh vùng sáng nhất sẽ phủ cả thân mực.
+  // Ảnh Hạc ← Vân Hạc: hạc bóng mực, cổ và mép cánh ngả giấy.
+  mon_anh_hac: {
+    asset: 'mon_van_hac',
+    clips: WOLF_CLIPS,
+    refSpeed: 2.7,
+    legs: 'none',
+    tint: '#ffffff',
+    palette: { dark: '#d6d0c0', light: '#1e1d24' },
+    lazy: true,
+  },
+  // Ảnh Hạc Vương ← Tuyết Vũ Vân Hạc Vương: hạc chúa bóng mực, cổ và mép cánh vàng cổ (khác lính Ảnh Hạc mép giấy).
+  elite_anh_hac_vuong: {
+    ...ELITE_SKINS_NEW.elite_van_hac_vuong!,
+    palette: { dark: '#b89a5c', light: '#1a1920' },
+  },
+  // Hỏa Điểu ← Vân Hạc: chim mực nâu ấm, cổ và mép cánh vàng cổ như than hồng (không đỏ).
+  mon_hoa_dieu: {
+    asset: 'mon_van_hac',
+    clips: WOLF_CLIPS,
+    refSpeed: 2.7,
+    legs: 'none',
+    tint: '#ffffff',
+    palette: { dark: '#c09a52', light: '#2e2820' },
+    lazy: true,
+  },
+  // Quỷ Hồ ← Hỏa Vân Hồ: cáo mực tím than, chóp đuôi/ngực ngả giấy xám, ánh tím than nhỏ (bỏ hẳn lông son của model gốc).
+  mon_quy_ho: {
+    asset: 'mon_hoa_van_ho',
+    clips: FOX_CLIPS,
+    refSpeed: 2.85,
+    legs: 'quad',
+    tint: '#ffffff',
+    palette: { dark: '#1e1b2e', light: '#b8b3a6', glow: '#4a2b5e' },
+    lazy: true,
+  },
+  // Mây Hồ ← Hỏa Vân Hồ: cáo mây sáng, chóp đuôi vàng cổ (không cam); chân/lưng giữ xám đá để không chìm vào sân giấy.
+  mon_may_ho: {
+    asset: 'mon_hoa_van_ho',
+    clips: FOX_CLIPS,
+    refSpeed: 2.85,
+    legs: 'quad',
+    tint: '#ffffff',
+    palette: { dark: '#6b6458', light: '#e6ddcb', glow: '#ae8b49' },
+    lazy: true,
+  },
+  // Mây Lang ← Sói Xám: sói lông mây ngà, lưng/chân xám đá (Sói Xám gốc xám lạnh tối). Texture sói tối nên dải nâng sáng hẳn; không `glow`
+  // (ánh ngọc mép nhìn nghiêng phủ cả con sói lông tối thành xanh ngọc).
+  mon_may_lang: {
+    asset: 'mon_soi_xam',
+    clips: WOLF_CLIPS,
+    refSpeed: 2.5,
+    legs: 'quad',
+    tint: '#ffffff',
+    palette: { dark: '#c4bfb2', light: '#fffaf0' },
+    metalness: 0,
+    lazy: true,
+  },
+  // Mây Lang Vương ← Huyết Nha Lang: sói chúa lông mây, bỏ hẳn sắc đỏ của model gốc.
+  elite_may_lang_vuong: {
+    asset: 'elite_huyet_nha_lang',
+    clips: WOLF_CLIPS,
+    refSpeed: 1.65,
+    legs: 'quad',
+    tint: '#ffffff',
+    palette: { dark: '#b3ad9f', light: '#fffaf0' },
+    metalness: 0,
+    lazy: true,
+  },
+  // Lộ Thạch Vệ ← Thạch Tượng Võ Sĩ: võ sĩ đá ngọc mực (xanh ngọc xám, gốc đá xám ánh vàng) để tách hẳn khỏi bản gốc ở 26 m mà vẫn tối trên nền giấy.
+  mon_lo_thach_ve: {
+    asset: 'mon_thach_tuong_vo_si',
+    clips: GUARD_CLIPS,
+    refSpeed: 2.56,
+    legs: 'biped',
+    tint: '#ffffff',
+    palette: { dark: '#2f3a36', light: '#a9b8ac' },
+    metalness: 0,
+    lazy: true,
+  },
+  // Lộ Thạch Tướng ← Thạch Tượng Đại Tướng: đá ngọc mực như Lộ Thạch Vệ, ánh vàng cổ.
+  elite_lo_thach_tuong: {
+    ...ELITE_SKINS_NEW.elite_thach_tuong_dai_tuong!,
+    palette: { dark: '#2a3330', light: '#a3b2a6', glow: '#ae8b49' },
+    metalness: 0,
+  },
+  // Lộ Ảnh ← Kính Linh (đứng thay `mon_hu_anh_ve` chưa có model): ảo ảnh đường cùng họ gương của Hư Ảnh, đá nhạt + ánh ngà (gốc lam pha lê).
+  mon_lo_anh: {
+    asset: 'mon_kinh_linh',
+    clips: GUARD_CLIPS,
+    refSpeed: 2.86,
+    legs: 'biped',
+    tint: '#ffffff',
+    palette: { dark: '#6e6a60', light: '#e6ddcb', glow: '#fff2c4' },
+    lazy: true,
+  },
+  // Tâm Ma Ảnh ← Cốt Vệ Kiếm Thủ: bóng kiếm khách mực đen, ánh tím than (tà khí). Móc `shadow` (bản sao model người chơi, P3-7) không còn ai nối
+  // từ khi gỡ MMORPG nên trước đây quái này là sói khối ở chơi tay và sói xám ở Biển Quái; dáng người cầm kiếm gợi "bóng của chính mình".
+  mon_tam_ma: {
+    asset: 'mon_cot_ve_kiem_thu',
+    clips: WOLF_CLIPS,
+    refSpeed: 2.84,
+    legs: 'biped',
+    tint: '#ffffff',
+    palette: { dark: '#121116', light: '#45424c', glow: '#6e5a8a' },
+    lazy: true,
+  },
   mon_giac_kiem_trong_binh: {
     asset: 'mon_giac_kiem_trong_binh',
     clips: MQ_SHIELD_CLIPS,
