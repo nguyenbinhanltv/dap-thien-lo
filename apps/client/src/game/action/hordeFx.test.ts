@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
 import {
   FAN_FX,
   FAN_SPARKS,
+  FINGER,
+  FINGER_SPARKS,
   FX_ACTS,
   FX_SPARKS,
   HordeFx,
   RAIN_SWORDS,
   SEAL,
   SEAL_SPARKS,
+  SKIN_FINGER,
   SKIN_SEAL,
+  fingerRad,
   fxSkin,
   liveTtl,
   sealHalf,
   washFor,
   type BladeSink,
   type DecalSink,
+  type FingerSink,
   type RibbonSink,
   type SealSink,
   type SparkSink,
@@ -579,3 +584,146 @@ describe('HordeFx: Ngưng Thần Ấn "ấn vuông dập" đủ 5 nhịp (#C6)',
     }
   });
 });
+
+describe('HordeFx: Cổ Chỉ Trấn Thế "cột ngón tay cổ" đủ 5 nhịp (#C9)', () => {
+  const FINGER_DROP: HordeShape = { kind: 'drop', range: 6, radius: 18, knock: 10, cap: 300 };
+  const WAIT = 0.9;
+  function fingers(fCap = 2, sCap = FX_SPARKS + 8) {
+    const f: { y: number; rad: number; len: number; bulge: number; cloud: number; form: number; erode: number; core: number; hot: number }[] = [];
+    const sp: { alpha: number; heat: number; round: number; jade: number }[] = [];
+    const fingerSink: FingerSink = {
+      capacity: fCap,
+      count: 0,
+      set(i, _x, _y, _z, rad, len, y, bulge, cloud, form, _ink, erode, _seed, core, hot) {
+        f[i] = { y, rad, len, bulge, cloud, form, erode, core, hot };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, _x, _y, _z, _size, _vx, _vy, _vz, _tr, alpha, heat, round, jade = 0) {
+        sp[i] = { alpha, heat, round, jade };
+      },
+      commit() {},
+    };
+    return { fingers: fingerSink, sparks, f: () => f.slice(0, fingerSink.count), sp: () => sp.slice(0, sparks.count) };
+  }
+
+  it('chỉ Cổ Chỉ Trấn Thế có bóng ngón tay; Vạn Kiếm Quy Tông giữ cự kiếm, Ngưng Thần Ấn giữ ấn vuông', () => {
+    expect(fxSkin('skl_co_chi_tran_the')).toBe(SKIN_FINGER);
+    expect(fxSkin('skl_van_kiem_quy_tong')).not.toBe(SKIN_FINGER);
+    expect(fxSkin('skl_ngung_than_an')).toBe(SKIN_SEAL);
+    const s = sinks();
+    const c = fingers();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => 0 }, false, c);
+    fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, FINGER_DROP);
+    run(fx, 0.75);
+    expect(c.fingers.count).toBe(0);
+    expect(s.b().length).toBe(1);
+  });
+
+  it('hiện từ mây → hạ đúng nhịp trúng (khựng: dt 0 thì đứng) → ấn lún + chớp + sóng vân tay tới mép r18 + tia → nhấc lên rã, dấu vân tay rã hết', () => {
+    const s = sinks();
+    const c = fingers();
+    const rad = fingerRad(FINGER_DROP.radius);
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 4 ? SKIN_FINGER : 0) }, false, c);
+    fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, FINGER_DROP);
+    // Chuẩn bị: ngón trên cao, đang hiện từ mây (form < 1), mây nhiều hơn lúc đủ; đốm vàng + ngọc tụ về tâm; không có cự kiếm
+    fx.update(F, 0, 0, 0);
+    let f0 = c.f()[0]!;
+    expect(f0.y).toBeGreaterThan(FINGER.hover);
+    expect(f0.form).toBeLessThan(0.2);
+    expect(f0.cloud).toBeGreaterThan(FINGER.cloud);
+    expect(f0.rad).toBeCloseTo(rad, 6);
+    expect(s.b().length).toBe(0);
+    run(fx, 0.2);
+    const gather = c.sp();
+    expect(gather.some((p) => p.jade > 0.5)).toBe(true);
+    expect(gather.some((p) => p.jade === 0)).toBe(true);
+    // Báo hiệu: vòng vùng đúng bán kính + dấu vân tay nhỏ ở tâm hiện dần
+    expect(s.d().find((d) => d.kind === AOE_CIRCLE)!.R).toBe(FINGER_DROP.radius);
+    const pr0 = s.d().find((d) => d.kind === AOE_WHORL)!;
+    expect(pr0.R).toBeCloseTo(rad * FINGER.print, 6);
+    expect(pr0.k).toBeLessThan(0.5);
+    run(fx, 0.45);
+    f0 = c.f()[0]!;
+    expect(f0.form).toBe(1);
+    expect(f0.y).toBeLessThan(FINGER.hover);
+    expect(f0.y).toBeGreaterThan(0);
+    // Giữ: nhịp trúng trong khung khựng (dt 0): đầu ngón chạm đất, đốt phình, chớp giấy trắng; khung sau vẫn đứng
+    run(fx, 0.25);
+    fx.event(HFX_HIT, -1, 4, 0, 3, 4, 0, 1, FINGER_DROP);
+    fx.update(0, 0, 0, 0);
+    const hit = c.f()[0]!;
+    expect(hit.y).toBeCloseTo(0, 6);
+    expect(hit.bulge).toBeCloseTo(FINGER.bulge, 6);
+    expect(hit.hot).toBe(1);
+    fx.update(0, 0, 0, 0);
+    expect(c.f()[0]!.y).toBeCloseTo(hit.y, 6);
+    // Tấn công: đầu ngón ấn lún, sóng vân tay rỗng lan ra (lớn hơn dấu, chưa quá mép vùng), tia quanh đầu ngón
+    run(fx, 0.2);
+    expect(c.f()[0]!.y).toBeLessThan(0);
+    const waves = s.d().filter((d) => d.kind === AOE_WHORL);
+    expect(waves.length).toBe(2);
+    const wave = waves.find((d) => d.p > FINGER.ridges)!;
+    expect(wave.R).toBeGreaterThan(rad * FINGER.print);
+    expect(wave.R).toBeLessThan(FINGER_DROP.radius);
+    const burst = c.sp().filter((p) => p.round === 0);
+    expect(burst.length).toBeGreaterThan(FINGER_SPARKS.burst.desktop / 2);
+    expect(c.f()[0]!.hot).toBe(0);
+    // Hậu quả: ngón nhấc lên, rã dần (không cắt cứng), mây ăn xuống; sóng đã hết, dấu vân tay còn
+    run(fx, 0.6);
+    const late = c.f()[0]!;
+    expect(late.y).toBeGreaterThan(0);
+    expect(late.erode).toBeGreaterThan(0.3);
+    expect(late.erode).toBeLessThan(1);
+    expect(late.cloud).toBeGreaterThan(FINGER.cloud);
+    expect(s.d().filter((d) => d.kind === AOE_WHORL).length).toBe(1);
+    run(fx, 1);
+    expect(fx.live).toBe(0);
+    expect(c.fingers.count).toBe(0);
+    expect(c.sparks.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước: ngón rã trong FINGER.abort giây; thiếu bồn ngón tay thì về cự kiếm', () => {
+    const s = sinks();
+    const c = fingers();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_FINGER }, false, c);
+    fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, FINGER_DROP);
+    run(fx, 0.4);
+    fx.finish();
+    fx.update(F, 0, 0, 0);
+    const f0 = c.f()[0]!;
+    expect(f0.erode).toBeGreaterThan(0);
+    expect(f0.erode).toBeLessThan(1);
+    run(fx, FINGER.abort + 0.05);
+    expect(c.fingers.count).toBe(0);
+    expect(fx.live).toBe(0);
+    const s2 = sinks();
+    const fx2 = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_FINGER }, false, { seals: sealsOnly() });
+    fx2.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, FINGER_DROP);
+    run(fx2, 0.75);
+    expect(s2.b().length).toBe(1);
+  });
+
+  it('ra liên tục (máy yếu): ngón tay và tia không vượt sức chứa', () => {
+    const s = sinks();
+    const c = fingers(2, 24);
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_FINGER }, true, c);
+    for (let i = 0; i < 6; i++) {
+      fx.event(HFX_CAST, -1, i % 3, WAIT, i, 0, 0, 1, FINGER_DROP);
+      run(fx, 0.5);
+      fx.event(HFX_HIT, -1, i % 3, 0, i, 0, 0, 1, FINGER_DROP);
+      run(fx, 0.05);
+      expect(c.fingers.count).toBeLessThanOrEqual(2);
+      expect(c.sparks.count).toBeLessThanOrEqual(24);
+      expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
+    }
+  });
+});
+
+/** Bồn phiến ấn rỗng: có bồn ấn nhưng KHÔNG có bồn ngón tay. */
+function sealsOnly(): SealSink {
+  return { capacity: 2, count: 0, set() {}, commit() {} };
+}
