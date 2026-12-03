@@ -72,7 +72,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
       </div>
 
       {codex ? (
-        <section className="forge-codex" data-testid="idle-codex" aria-label={term('blueprintCodex')}>
+        <section className="forge-codex tm-mist-rise" data-testid="idle-codex" aria-label={term('blueprintCodex')}>
           <h4>{term('blueprintCodex')}</h4>
           <div className="forge-codex-grid">
             {entries.map((e) => (
@@ -87,7 +87,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           </div>
         </section>
       ) : (
-        <>
+        <div className="idle-screen forge-main tm-mist-rise">
           <div className="forge-belt" role="group" aria-label={term('forge')}>
             <span className="forge-arrow forge-arrow-l">
               <InkIconButton icon="left" label={I('forge.prev')} size={30} onClick={() => step(-1)} />
@@ -185,7 +185,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
               </BrushButton>
             </div>
           </footer>
-        </>
+        </div>
       )}
     </div>
   );

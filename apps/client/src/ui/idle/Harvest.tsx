@@ -11,7 +11,7 @@ const FLAKES = goldFlakes(16);
  * (Tu Vi, Linh Thạch, Khoáng) thành hàng ô lớn có icon + số, mảnh Đồ Phổ gom thành lưới chữ nhỏ bên dưới, vảy kim rơi, nút "Nhận" kim tuyến.
  * Số liệu do server tính (`HarvestReport`); màn chỉ hiển thị. Hiện khi mở game sau ≥ 1 phút.
  */
-export function Harvest({ report, onClose }: { report: HarvestReport; onClose: () => void }) {
+export function Harvest({ report, onClose, leaving }: { report: HarvestReport; onClose: () => void; leaving?: boolean }) {
   const empty = report.runs === 0 || (report.tuVi === 0 && report.linhThach === 0);
   const tiles: { key: string; icon: TmIconName; label: string; n: number }[] = empty
     ? []
@@ -22,13 +22,15 @@ export function Harvest({ report, onClose }: { report: HarvestReport; onClose: (
       ];
   const shards = empty ? [] : Object.entries(report.shards);
   return (
-    <div className="idle-modal hv-modal" role="dialog" aria-modal="true" aria-label={I('harvest.title')} data-testid="idle-harvest">
+    <div className={leaving ? 'idle-modal hv-modal is-leaving' : 'idle-modal hv-modal'} role="dialog" aria-modal="true" aria-label={I('harvest.title')} data-testid="idle-harvest" inert={leaving || undefined}>
+      {/* Vân Mực (kit): nền loang như giấy thấm nước, cuộn giấy nổi lên từ sương; đóng thì chìm lại, nền khô dần */}
+      <i className={leaving ? 'idle-modal-veil tm-mist-lift' : 'idle-modal-veil tm-mist-veil'} aria-hidden="true" />
       <div className="hv-flakes" aria-hidden="true">
         {FLAKES.map((f, i) => (
           <i key={i} style={{ left: `${f.x}%`, width: f.size, height: f.size * 0.6, animationDelay: `${f.delay - 0.6}s`, ['--dx' as string]: `${f.drift}vw` }} />
         ))}
       </div>
-      <div className="hv">
+      <div className={leaving ? 'hv tm-mist-sink' : 'hv tm-mist-rise'}>
         <i className="hv-roll hv-roll-l" aria-hidden="true" />
         <i className="hv-roll hv-roll-r" aria-hidden="true" />
         <div className="hv-paper">

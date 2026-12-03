@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { IdleBattleMsg, IdleErr } from '@dtl/shared';
 import { t } from '@dtl/content';
-import { BrushBar, BrushButton, InkIconButton, InkRing, TmIcon, WaveBar } from '../u2/tm';
+import { BrushBar, BrushButton, InkIconButton, InkRing, TmIcon, WaveBar, usePresence } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, stageName } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
@@ -83,7 +83,7 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
         </p>
       )}
       {showLog && (
-        <ul className="hh-log" aria-live="off">
+        <ul className="hh-log tm-mist-rise" aria-live="off">
           {lines.map((l, i) => (
             <li key={l.t + ':' + i} data-k={l.kind}>
               {l.kind === 'wave' ? I('log.wave', { n: l.v ?? 0 }) : l.kind === 'death' && l.dst !== 0 ? I('log.kill', { mon: monName(l.mon) }) : l.kind === 'enrage' ? I('log.enrage') : I('log.hit', { who: l.src === 0 ? I('log.you') : I('log.foe'), v: String(Math.round(l.v ?? 0)) })}
@@ -148,6 +148,8 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
   }, [api, v, stageId]);
   const auto = api.autoPush;
   const [questOpen, setQuestOpen] = useState(false);
+  // panel đóng thì chìm vào sương (Vân Mực) thay vì biến mất: giữ thêm một nhịp, `inert`
+  const quest = usePresence(questOpen ? true : null);
   const questReady = v.badges?.quest ?? 0;
   return (
     <div className="hh-side" data-testid="idle-home-side">
@@ -165,7 +167,7 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
           <small>{I('quest.open')}</small>
         </span>
       )}
-      {questOpen && <QuestPanel api={api} onClose={() => setQuestOpen(false)} />}
+      {quest.item && <QuestPanel api={api} leaving={quest.leaving} onClose={() => setQuestOpen(false)} />}
       {api.milestones && stageId && (
         <span className="hh-ms">
           <InkIconButton icon="scroll" label={I('hud2.ms')} dot={claimable > 0} dotLabel={I('dot.label')} onClick={onOpenStage} />

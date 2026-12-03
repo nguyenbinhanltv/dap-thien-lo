@@ -1,10 +1,13 @@
 // UI idle (U10): chụp các trang giao diện idle bằng API giả cục bộ (`?ui=idle`, không cần đăng nhập) ở 1280×720 và 390×844,
 // kiểm tràn ngang và lỗi console; `--fallback 1` chặn ảnh UI Kit để kiểm đường lùi CSS (lớp `tm-kit` phải tắt).
 //   pnpm shots idleui [--only home,forge] [--fallback 1] [--query style=goc]
+//   pnpm shots idleui --motion 1 [--game 1] [--only open,switch,...]: chuỗi khung GIỮA chuyển cảnh ở 0/90/180/300 ms (lib/uiMotion.ts);
+//   `--game 1` chụp trên game thật (sân khấu 3D, theo --renderer) + kiểm khung đen.
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import type { Page } from 'playwright';
+import { motionGame, motionViewer } from '../lib/uiMotion';
 
 interface Shot {
   name: string;
@@ -34,13 +37,15 @@ const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390
 export default {
   name: 'idleui',
   desc: 'Giao diện idle (kit Thủy Mặc): ảnh các trang ở 1280 và 390 px, kiểm tràn ngang, lỗi console, đường lùi khi chặn ảnh kit',
-  usage: '[--only home,forge,...] [--fallback 1] [--query style=goc]',
+  usage: '[--only home,forge,...] [--fallback 1] [--query style=goc] [--motion 1 [--game 1]]',
   async run(r) {
     const only = opt('--only', '').split(',').filter(Boolean);
     const fallback = opt('--fallback', '0') === '1';
     const extra = opt('--query', 'style=goc');
     const bad: string[] = [];
-    for (const [tag, width, height] of VIEWS) {
+    const motion = opt('--motion', '0') === '1';
+    if (motion) await (opt('--game', '0') === '1' ? motionGame(r, extra, bad) : motionViewer(r, only, extra, bad));
+    for (const [tag, width, height] of motion ? [] : VIEWS) {
       for (const s of SHOTS) {
         if (only.length && !only.includes(s.name)) continue;
         const pg = await r.browser.newPage({ viewport: { width, height } });

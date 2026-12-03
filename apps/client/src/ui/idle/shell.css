@@ -129,23 +129,27 @@
 .idle-page-h > .tm-toasts > .tm-toast:not(:first-child) { display: none; }
 .idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 /*
- * CHUYỂN CẢNH MỰC (rubric dòng 16): mở trang = một nét cọ mềm quét từ dock lên làm trang hiện ra (mask chỉ dùng kênh alpha của màu mực và chỉ tồn
- * tại trong lúc animation chạy, xong thì gỡ); đổi tab = ruột trang nhô lên. Tổng ≤ 300 ms. Khung `.idle-page` KHÔNG dịch chuyển (sân khấu đo
- * `getBoundingClientRect()` của nó ngay khi mở, xem `setStageInset`). Tắt hết khi `prefers-reduced-motion`.
+ * CHUYỂN CẢNH MỰC (rubric dòng 16; vòng tinh chỉnh #12): mọi lần hiện/ẩn của vỏ đi qua MỘT cơ chế, bộ lớp "Vân Mực" của kit
+ * (`ui/u2/tm/veil.css` + `veil.tsx`), gắn lớp ở JSX:
+ *   mở trang   `.idle-page.tm-ink-bloom` (đóa mực loang từ tab vừa bấm) + `.idle-scrim.tm-mist-veil` (màn loang như giấy thấm nước)
+ *   đổi tab    ruột `.idle-body` qua `InkSwap`: ruột mới `tm-ink-in`, bóng ruột cũ `tm-ink-out`, vành mực `tm-ink-wash`; tiêu đề `tm-mist-rise`
+ *   đóng trang `tm-ink-ebb` + `tm-mist-lift` (IdleApp giữ trang thêm INK_OUT_MS = 180 ms qua `usePresence`, lớp `is-leaving`, `inert`)
+ *   hộp thoại / panel nổi / tab con: `tm-mist-rise` / `tm-mist-sink`, nền `tm-mist-veil` / `tm-mist-lift`
+ * Ở đây chỉ đặt GỐC LOANG: tab thứ i của dock (5 tab chia đều; dock 640 px trên trang 560 px ≈ 22,5% mỗi tab, màn hẹp cả hai rộng 100vw = 20%).
+ * Gốc phải là phần trăm thuần (xem veil.css). Khung `.idle-page` KHÔNG dịch chuyển bằng transform khi chuyển cảnh (sân khấu đo
+ * `getBoundingClientRect()` của nó ngay khi mở, xem `setStageInset`): Vân Mực chỉ dùng mask cho khung.
  */
-/* `backwards` cho cả ba: hết animation thì không còn thuộc tính nào bị giữ (fill `both` trên transform/opacity biến phần tử thành
-   stacking context và khối chứa của con `position: fixed` vĩnh viễn). */
-.idle-scrim { animation: idle-fade-in 200ms ease-out backwards; }
-.idle-page { animation: idle-brush-wipe 300ms cubic-bezier(0.45, 0.1, 0.55, 0.95) backwards; }
-.idle-page > .idle-body { animation: idle-rise-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-@keyframes idle-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.idle-page {
+  --tm-ink-x: calc(50% + (var(--tm-ink-i, 2) - 2) * 22.5%);
+  --tm-ink-y: 100%;
 }
-@keyframes idle-rise-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
+/* trang mở từ nút ở thanh trên (Thiết Lập): mực loang từ góc trên trái xuống */
+.idle-page[data-ink='top'] {
+  --tm-ink-x: 3%;
+  --tm-ink-y: 0%;
+  --tm-ink-up: 1;
 }
+/* `idle-brush-wipe`: thẻ đăng nhập/tải của màn mở đầu (`ui/u2/boot/boot.css`) còn dùng. */
 @keyframes idle-brush-wipe {
   from {
     -webkit-mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 0% / 100% 320% no-repeat;
@@ -156,39 +160,23 @@
     mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 100% / 100% 320% no-repeat;
   }
 }
-/* Đóng trang (IdleApp giữ trang thêm PAGE_OUT_MS = 180 ms với lớp `is-leaving`): nét cọ rút từ trên xuống dock, màn tối tan. */
-.idle-page.is-leaving { animation: idle-brush-out 180ms cubic-bezier(0.45, 0.1, 0.55, 0.95) forwards; pointer-events: none; }
-.idle-scrim.is-leaving { animation: idle-fade-out 180ms ease-in forwards; pointer-events: none; }
-@keyframes idle-brush-out {
-  from {
-    -webkit-mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 100% / 100% 320% no-repeat;
-    mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 100% / 100% 320% no-repeat;
-  }
-  to {
-    -webkit-mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 0% / 100% 320% no-repeat;
-    mask: linear-gradient(8deg, var(--u-tm-ink) 38%, transparent 62%) 50% 0% / 100% 320% no-repeat;
-  }
+/* Hộp thoại (Thu Hoạch): nền là phần tử riêng `.idle-modal-veil` để loang/khô độc lập với thẻ; đang đóng thì không nhận chuột, vảy kim tắt dần. */
+.idle-modal-veil {
+  --tm-ink-y: 50%;
+  position: absolute;
+  inset: 0;
+  /* màn mực mờ như trang tab (`.idle-scrim`): bức tranh sân khấu vẫn thấy sau thẻ thưởng, không phải một tấm giấy phẳng che kín */
+  background: color-mix(in srgb, var(--u-tm-ink) 58%, transparent);
 }
-@keyframes idle-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-/* Thu Hoạch (nền hiện dần, thẻ nhô lên) và biểu ngữ mất kết nối (thả từ mép trên xuống): cùng nhịp với trang tab. */
-.idle-app .idle-modal { animation: idle-fade-in 200ms ease-out backwards; }
-.idle-app .idle-modal-card { animation: idle-rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.idle-modal.is-leaving { pointer-events: none; }
+.idle-modal.is-leaving .hv-flakes { opacity: 0; transition: opacity 160ms ease-in; }
+/* Biểu ngữ mất kết nối: thả từ mép trên xuống, cùng nhịp. */
 .idle-app .idle-linkbar { animation: idle-drop-in 220ms ease-out backwards; }
 @keyframes idle-drop-in {
   from { opacity: 0; transform: translateY(-100%); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .idle-scrim,
-  .idle-scrim.is-leaving,
-  .idle-page,
-  .idle-page.is-leaving,
-  .idle-page > .idle-body,
-  .idle-app .idle-modal,
-  .idle-app .idle-modal-card,
   .idle-app .idle-linkbar { animation: none; }
 }
 .idle-dock {
@@ -207,7 +195,7 @@
 .idle-dock > * { pointer-events: auto; }
 .idle-dock .tm-toasts { pointer-events: none; }
 @media (max-width: 700px) {
-  .idle-page { top: 60px; width: 100vw; border-left: 0; border-right: 0; }
+  .idle-page { top: 60px; width: 100vw; border-left: 0; border-right: 0; --tm-ink-x: calc(50% + (var(--tm-ink-i, 2) - 2) * 20%); }
   .idle-top { gap: 8px; padding: 8px; }
   .idle-top-lc { display: none; }
   .idle-top .tm-cur-l { display: none; }

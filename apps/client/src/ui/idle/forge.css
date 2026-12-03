@@ -1,5 +1,7 @@
 /* Trang Luyện Bảo (U2): băng chuyền ô, thẻ thông tin, nút Luyện to. Chỉ token --u-* và --u-tm-*. */
 .idle-forge2 { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
+/* khối lò chính (đổi qua lại với Đồ Phổ Lục bằng chuyển cảnh sương của kit): chiếm hết phần còn lại để thanh hành động vẫn dính đáy */
+.forge-main { flex: 1; }
 .forge-top { display: flex; align-items: center; justify-content: space-between; }
 .forge-lc { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .forge-lc b { font-variant-numeric: tabular-nums; }

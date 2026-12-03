@@ -14,6 +14,7 @@ export { TmIcon, type TmIconName } from './icons';
 export { KIT, installTmKit, kitUrl, kitVars } from './kit';
 export { countUpValue, useCountUp } from './countup';
 export { MAX_TOASTS, TOAST_TTL_MS, dismissToast, expireToasts, pushToast, type TmToast, type ToastIn } from './toast';
+export { INK_IN_MS, INK_OUT_MS, InkSwap, inkMotionOff, usePresence } from './veil';
 
 // Nạp ảnh thật của kit một lần (trình duyệt); thất bại thì kit vẫn chạy bằng CSS thuần.
 void installTmKit();

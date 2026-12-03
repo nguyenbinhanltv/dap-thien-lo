@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
-import { BrushTabBar, CurrencyPill, InkIconButton, InkRing, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, type BrushTab, type TmToast } from '../u2/tm';
+import { BrushTabBar, CurrencyPill, InkIconButton, InkRing, InkSwap, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, usePresence, type BrushTab, type TmToast } from '../u2/tm';
 import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
 import { FLAGS } from '../../base/flags';
@@ -31,8 +31,6 @@ export type IdleTab = LegacyTab;
 /** Đài Thí Luyện (bảng Lab của Sandbox) chỉ mở ở bản dev/GM: nạp động để người chơi thường không tải nó (T5). */
 
 type Page = 'home' | ShellTab | 'stage' | 'settings';
-/** Thời lượng chuyển cảnh đóng trang; khớp `idle-brush-out` ở shell.css. */
-const PAGE_OUT_MS = 180;
 const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'thi', shop: 'bao' } as const;
 
 /**
@@ -89,24 +87,16 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   const active: ShellTab = page === 'home' || page === 'stage' || page === 'settings' ? 'trial' : page;
   const open = page !== 'home';
   const close = () => setPage('home');
-  // Đóng trang có chuyển cảnh (rubric 16): giữ trang vừa đóng thêm PAGE_OUT_MS để nét cọ rút về dock. Trong lúc đó trang không nhận
-  // chuột/tiêu điểm (`inert`), còn HUD trận, camera và tiêu điểm đã trở về ngay (các effect bên dưới chỉ theo `open`).
-  const [leaving, setLeaving] = useState<Page | null>(null);
-  // Tính NGAY trong lúc render (không qua effect): nếu chờ effect thì có một khung trang bị gỡ rồi mới hiện lại, nháy.
-  const [lastPage, setLastPage] = useState<Page>(page);
-  if (page !== lastPage) {
-    setLastPage(page);
-    const animate = page === 'home' && lastPage !== 'home' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    setLeaving(animate ? lastPage : null);
-  }
-  useEffect(() => {
-    if (leaving === null) return;
-    const id = window.setTimeout(() => setLeaving(null), PAGE_OUT_MS);
-    return () => window.clearTimeout(id);
-  }, [leaving]);
+  // Đóng trang có chuyển cảnh (rubric 16, bộ Vân Mực của kit): `usePresence` giữ trang vừa đóng thêm INK_OUT_MS để mực rút về dock. Trong lúc
+  // đó trang không nhận chuột/tiêu điểm (`inert`), còn HUD trận, camera và tiêu điểm đã trở về ngay (các effect bên dưới chỉ theo `open`).
+  const pres = usePresence<Page>(open ? page : null);
   /** Trang đang vẽ: trang mở, hoặc trang vừa đóng trong lúc chuyển cảnh. */
-  const shown: Page = open ? page : (leaving ?? 'home');
-  const out = !open && leaving !== null;
+  const shown: Page = pres.item ?? 'home';
+  const out = pres.leaving;
+  // Thu Hoạch đóng cũng tan vào sương thay vì biến mất: giữ báo cáo thêm một nhịp (đã `ackHarvest` ngay lúc bấm).
+  const hv = usePresence(report);
+  /** Gốc loang của trang: tab dock tương ứng (Chọn Ải thuộc Thí Luyện); Thiết Lập mở từ nút ở thanh trên. */
+  const inkTab = SHELL_TABS.indexOf(shown === 'stage' || shown === 'home' || shown === 'settings' ? 'trial' : shown);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPage('home');
@@ -198,17 +188,28 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         </span>
       </header>
       {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}
-      {(open || out) && <div className={out ? 'idle-scrim is-leaving' : 'idle-scrim'} onClick={close} aria-hidden="true" />}
-      {(open || out) && (
-        <section ref={pageRef} className={out ? 'idle-page is-leaving' : 'idle-page'} tabIndex={-1} aria-label={title[shown] ?? ''} data-testid={'idle-page-' + shown} inert={out || undefined}>
+      {pres.item && <div className={out ? 'idle-scrim tm-mist-lift is-leaving' : 'idle-scrim tm-mist-veil'} onClick={close} aria-hidden="true" />}
+      {pres.item && (
+        <section
+          ref={pageRef}
+          className={out ? 'idle-page tm-ink-ebb is-leaving' : 'idle-page tm-ink-bloom'}
+          style={{ ['--tm-ink-i' as string]: inkTab }}
+          data-ink={shown === 'settings' ? 'top' : undefined}
+          tabIndex={-1}
+          aria-label={title[shown] ?? ''}
+          data-testid={'idle-page-' + shown}
+          inert={out || undefined}
+        >
           <div className="idle-page-h">
-            <b>{title[shown]}</b>
+            <b key={shown} className="tm-mist-rise">
+              {title[shown]}
+            </b>
             {/* Trang đang mở: toast nhắc việc hiện ở khoảng trống giữa thanh tiêu đề, KHÔNG nằm trên dock (ở đó nó đè lên nút hành động dính đáy của trang và nuốt cú bấm). */}
             {open && <TmToasts items={toasts} onPick={pickToast} />}
             <InkIconButton icon="close" label={I('page.close')} size={32} onClick={close} />
           </div>
-          {/* key theo trang: đổi tab thì ruột trang dựng lại để chuyển cảnh `idle-rise-in` chạy lại (khung giữ nguyên) */}
-          <div className="idle-body" key={shown}>
+          {/* khóa theo trang: đổi tab thì ruột dựng lại; ruột mới loang ra như mực, ruột cũ để lại bóng tan dần (khung giữ nguyên, cú bấm rơi ngay vào ruột mới) */}
+          <InkSwap k={shown} className="idle-body">
             {shown === 'cultivate' && (
               <CultivateScreen
                 api={api}
@@ -242,7 +243,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
             {shown === 'settings' && (
               <SettingsScreen api={api} />
             )}
-          </div>
+          </InkSwap>
         </section>
       )}
       <footer className="idle-dock">
@@ -253,9 +254,10 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       {/* chế độ chơi tay (mặc định): HUD riêng (thanh kỹ năng, Tự động, cần ảo), lúc phát lại Tháp/Luận Đạo thì HUD phát lại; `?play=idle` = chỉ phát lại */}
       {FLAGS.play === 'action' ? <PlayHud api={api} /> : <BattleHud api={api} variant="home" />}
       {dotpha !== null && <DotPha level={dotpha} onDone={endDotpha} />}
-      {report && (
+      {hv.item && (
         <Harvest
-          report={report}
+          report={hv.item}
+          leaving={hv.leaving}
           onClose={() => {
             setReport(null);
             api.ackHarvest?.();

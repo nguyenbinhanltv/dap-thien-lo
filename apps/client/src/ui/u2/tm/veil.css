@@ -1,0 +1,289 @@
+/*
+ * VÂN MỰC: chuyển cảnh dùng chung của kit Thủy Mặc (vòng tinh chỉnh #12). MỘT cơ chế cho mọi lần hiện/ẩn của vỏ idle: trang tab, đổi tab,
+ * hộp thoại, panel nổi, tab con. Không có hiện/ẩn cứng: cái mới LOANG ra như giọt mực thấm giấy từ chỗ vừa bấm, cái cũ TAN vào sương.
+ *
+ *   .tm-ink-bloom   khung hiện bằng đóa mực loang (mask) từ gốc (--tm-ink-x, --tm-ink-y)        trang tab mở
+ *   .tm-ink-ebb     khung rút về gốc + nhạt dần                                                  trang tab đóng
+ *   .tm-ink-in      ruột mới: đóa mực loang + nhô nhẹ + hết nhòe                                 đổi tab (ruột trang)
+ *   .tm-ink-out     bóng ruột cũ: bị chính đóa mực ấy khoét dần + nhòe + tan (InkSwap dựng)      đổi tab (ruột cũ)
+ *   .tm-ink-wash    vành mực chạy ở mép đóa mực (phần tử trang trí, aria-hidden): có ảnh kit thì là vành mực cọ xơ + giọt bắn
+ *                   (`badge_ink`, khoét lòng) phóng to bằng transform; chưa có ảnh thì là vành gradient loãng
+ *   .tm-mist-rise   nổi lên từ sương (mờ + nhòe + nhích lên)                                     thẻ hộp thoại, panel nổi, tab con
+ *   .tm-mist-sink   chìm lại vào sương                                                           thẻ/panel đóng
+ *   .tm-mist-veil   màn mực loang ra như giấy thấm nước                                          nền sau trang/hộp thoại
+ *   .tm-mist-lift   màn khô dần từ mép vào                                                       nền đóng
+ *
+ * Nguyên tắc:
+ * - Chỉ animate transform / opacity / filter / mask / background-size của lớp trang trí: không đụng bố cục, không thêm draw call 3D.
+ * - Mask và transform CHỈ khai báo trong keyframes, fill `backwards` (vào) nên hết animation là không còn thuộc tính nào bị giữ
+ *   (mask/transform/filter giữ lại sẽ biến phần tử thành stacking context và khối chứa của con `position: fixed` vĩnh viễn).
+ *   Lớp "ra" dùng fill `forwards` vì phần tử bị gỡ ngay sau đó (`usePresence`, `InkSwap` ở veil.tsx).
+ * - Không chặn thao tác: lớp "vào" không đổi `pointer-events`, cú bấm rơi ngay vào nội dung mới; lớp "ra" và lớp trang trí `pointer-events: none`.
+ * - Đóa mực neo đúng gốc ở MỌI cỡ: gradient vẽ tâm tại (x, y) của ẢNH và ảnh đặt `mask-position: x y`, nên điểm (x, y) của ảnh luôn trùng
+ *   điểm (x, y) của khung; chỉ cần animate `mask-size`. x/y phải là PHẦN TRĂM thuần (px sẽ trôi khi ảnh đổi cỡ).
+ * - Ba đóa phụ lệch tâm làm mép loang lồi lõm như mực thấm (không phải vòng tròn compa). Cỡ cuối 210%: phần đặc của đóa chính (50% tia)
+ *   phủ kín khung, nên lúc gỡ mask không có bước nhảy.
+ * - Tắt hết khi giảm chuyển động: cờ của app `data-reduce-motion` trên <html> (ui/u2/shell/motion.ts), chưa có cờ thì theo hệ điều hành.
+ * - Màu: chỉ token `--u-tm-*` (mask chỉ dùng kênh alpha của màu mực). Thời lượng khớp hằng số ở veil.tsx (test `veil.test.tsx`).
+ */
+:root {
+  --tm-ink-in-ms: 280ms;
+  --tm-ink-out-ms: 180ms;
+  --tm-ink-ease: cubic-bezier(0.4, 0.08, 0.3, 1);
+  --tm-mist-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tm-ink-bloom,
+.tm-ink-ebb,
+.tm-ink-in,
+.tm-ink-out,
+.tm-ink-wash,
+.tm-mist-veil,
+.tm-mist-lift {
+  /* gốc loang: mặc định giữa mép dưới; `--tm-ink-up` = chiều các đóa phụ vươn ra (−1 lên trên, 1 xuống dưới khi gốc ở mép trên) */
+  --tm-ink-px: var(--tm-ink-x, 50%);
+  --tm-ink-py: var(--tm-ink-y, 100%);
+  --tm-ink-d: var(--tm-ink-up, -1);
+  --tm-ink-g1: radial-gradient(circle at var(--tm-ink-px) var(--tm-ink-py), var(--u-tm-ink) 50%, transparent 66%);
+  --tm-ink-g2: radial-gradient(circle at calc(var(--tm-ink-px) - 24%) calc(var(--tm-ink-py) + var(--tm-ink-d) * 26%), var(--u-tm-ink) 31%, transparent 46%);
+  --tm-ink-g3: radial-gradient(circle at calc(var(--tm-ink-px) + 27%) calc(var(--tm-ink-py) + var(--tm-ink-d) * 19%), var(--u-tm-ink) 27%, transparent 44%);
+  --tm-ink-g4: radial-gradient(circle at calc(var(--tm-ink-px) + 3%) calc(var(--tm-ink-py) + var(--tm-ink-d) * 43%), var(--u-tm-ink) 22%, transparent 36%);
+  --tm-ink-g: var(--tm-ink-g1), var(--tm-ink-g2), var(--tm-ink-g3), var(--tm-ink-g4);
+}
+
+/* ── Đóa mực loang: khung hiện / rút ── */
+.tm-ink-bloom { animation: tm-ink-bloom var(--tm-ink-in-ms) var(--tm-ink-ease) backwards; }
+.tm-ink-ebb { animation: tm-ink-ebb var(--tm-ink-out-ms) cubic-bezier(0.4, 0, 0.7, 0.6) forwards; pointer-events: none; }
+@keyframes tm-ink-bloom {
+  from {
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 0% 0%;
+    mask-size: 0% 0%;
+  }
+  to {
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 210% 210%;
+    mask-size: 210% 210%;
+  }
+}
+@keyframes tm-ink-ebb {
+  from {
+    opacity: 1;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 210% 210%;
+    mask-size: 210% 210%;
+  }
+  to {
+    opacity: 0;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 30% 30%;
+    mask-size: 30% 30%;
+  }
+}
+
+/* ── Đổi ruột: mới loang ra, cũ bị khoét + tan ── */
+.tm-ink-in { animation: tm-ink-bloom var(--tm-ink-in-ms) var(--tm-ink-ease) backwards, tm-ink-settle var(--tm-ink-in-ms) var(--tm-mist-ease) backwards; }
+@keyframes tm-ink-settle {
+  from { opacity: 0.3; transform: translateY(8px); filter: blur(2px); }
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+/* Bóng ruột cũ (bản sao DOM tĩnh, `inert`, do InkSwap đặt đúng chỗ ruột cũ): lớp đặc TRỪ đóa mực đang loang = ruột cũ chỉ còn ngoài đóa mực. */
+.tm-ink-ghost {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.tm-ink-ghost,
+.tm-ink-ghost * {
+  /* bản sao không phát lại animation vào/đếm số của nội dung cũ */
+  transition: none !important;
+}
+.tm-ink-ghost * { animation: none !important; }
+.tm-ink-out { animation: tm-ink-hole var(--tm-ink-in-ms) var(--tm-ink-ease) forwards, tm-ink-dissolve var(--tm-ink-in-ms) ease-out forwards; }
+@keyframes tm-ink-hole {
+  from {
+    -webkit-mask-image: linear-gradient(var(--u-tm-ink), var(--u-tm-ink)), var(--tm-ink-g);
+    mask-image: linear-gradient(var(--u-tm-ink), var(--u-tm-ink)), var(--tm-ink-g);
+    -webkit-mask-composite: source-out, source-over, source-over, source-over, source-over;
+    mask-composite: subtract, add, add, add, add;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 100% 100%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
+    mask-size: 100% 100%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
+  }
+  to {
+    -webkit-mask-image: linear-gradient(var(--u-tm-ink), var(--u-tm-ink)), var(--tm-ink-g);
+    mask-image: linear-gradient(var(--u-tm-ink), var(--u-tm-ink)), var(--tm-ink-g);
+    -webkit-mask-composite: source-out, source-over, source-over, source-over, source-over;
+    mask-composite: subtract, add, add, add, add;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 100% 100%, 210% 210%, 210% 210%, 210% 210%, 210% 210%;
+    mask-size: 100% 100%, 210% 210%, 210% 210%, 210% 210%, 210% 210%;
+  }
+}
+@keyframes tm-ink-dissolve {
+  from { opacity: 1; filter: blur(0); }
+  65% { opacity: 0; filter: blur(3px); }
+  to { opacity: 0; filter: blur(3px); }
+}
+
+/* ── Vành mực ở mép đóa mực (lớp trang trí phủ khung, cắt theo khung; chỉ hiện trong lúc loang) ── */
+.tm-ink-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background-image: radial-gradient(
+    circle at var(--tm-ink-px) var(--tm-ink-py),
+    transparent 40%,
+    color-mix(in srgb, var(--u-tm-ink) 14%, transparent) 50%,
+    color-mix(in srgb, var(--u-tm-ink) 34%, transparent) 58%,
+    color-mix(in srgb, var(--u-tm-ink) 12%, transparent) 64%,
+    transparent 72%
+  );
+  background-repeat: no-repeat;
+  background-position: var(--tm-ink-px) var(--tm-ink-py);
+  background-size: 0% 0%;
+  animation: tm-ink-wash var(--tm-ink-in-ms) var(--tm-ink-ease) backwards;
+}
+@keyframes tm-ink-wash {
+  from { opacity: 1; background-size: 0% 0%; }
+  55% { opacity: 0.85; }
+  to { opacity: 0; background-size: 210% 210%; }
+}
+/* Có ảnh kit: vành mực thật (nét cọ xơ + giọt bắn của `badge_ink`, lòng giấy bị khoét bằng mask tĩnh) đặt tâm tại gốc loang, phóng to bằng
+   transform cùng nhịp với mask của khung (bán kính vành ≈ mép đóa mực: 300 px × 0,42 × 6,6 ≈ 1,2 lần đường chéo trang). */
+.tm-kit .tm-ink-wash {
+  opacity: 1;
+  background-image: none;
+  animation: none;
+}
+.tm-kit .tm-ink-wash::before {
+  content: '';
+  position: absolute;
+  left: var(--tm-ink-px);
+  top: var(--tm-ink-py);
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  background: var(--tm-img-badge_ink) center / 100% 100% no-repeat;
+  -webkit-mask: radial-gradient(circle closest-side, transparent 66%, var(--u-tm-ink) 74%);
+  mask: radial-gradient(circle closest-side, transparent 66%, var(--u-tm-ink) 74%);
+  opacity: 0;
+  animation: tm-ink-ring var(--tm-ink-in-ms) var(--tm-ink-ease) backwards;
+}
+@keyframes tm-ink-ring {
+  from { opacity: 0.75; transform: scale(0.02) rotate(-24deg); }
+  50% { opacity: 0.55; }
+  to { opacity: 0; transform: scale(6.6) rotate(10deg); }
+}
+
+/* ── Sương: thẻ/panel nổi lên, chìm xuống ── */
+.tm-mist-rise { animation: tm-mist-rise 260ms var(--tm-mist-ease) backwards; }
+.tm-mist-sink { animation: tm-mist-sink var(--tm-ink-out-ms) cubic-bezier(0.5, 0, 0.8, 0.4) forwards; pointer-events: none; }
+@keyframes tm-mist-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(5px); }
+  70% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes tm-mist-sink {
+  from { opacity: 1; transform: none; filter: blur(0); }
+  to { opacity: 0; transform: translateY(8px) scale(0.99); filter: blur(4px); }
+}
+
+/* ── Màn nền: loang như giấy thấm nước, khô dần từ mép ── */
+.tm-mist-veil { animation: tm-mist-veil 240ms ease-out backwards; }
+.tm-mist-lift { animation: tm-mist-lift var(--tm-ink-out-ms) ease-in forwards; pointer-events: none; }
+@keyframes tm-mist-veil {
+  from {
+    opacity: 0;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 40% 40%;
+    mask-size: 40% 40%;
+  }
+  to {
+    opacity: 1;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 230% 230%;
+    mask-size: 230% 230%;
+  }
+}
+@keyframes tm-mist-lift {
+  from {
+    opacity: 1;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 230% 230%;
+    mask-size: 230% 230%;
+  }
+  to {
+    opacity: 0;
+    -webkit-mask: var(--tm-ink-g);
+    mask: var(--tm-ink-g);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    mask-position: var(--tm-ink-px) var(--tm-ink-py);
+    -webkit-mask-size: 120% 120%;
+    mask-size: 120% 120%;
+  }
+}
+
+/* ── Giảm chuyển động: cờ của app thắng; chưa có cờ thì theo hệ điều hành ── */
+:root[data-reduce-motion='true'] :is(.tm-ink-bloom, .tm-ink-ebb, .tm-ink-in, .tm-ink-out, .tm-ink-wash, .tm-mist-rise, .tm-mist-sink, .tm-mist-veil, .tm-mist-lift),
+:root[data-reduce-motion='1'] :is(.tm-ink-bloom, .tm-ink-ebb, .tm-ink-in, .tm-ink-out, .tm-ink-wash, .tm-mist-rise, .tm-mist-sink, .tm-mist-veil, .tm-mist-lift) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-ink-bloom, .tm-ink-ebb, .tm-ink-in, .tm-ink-out, .tm-ink-wash, .tm-mist-rise, .tm-mist-sink, .tm-mist-veil, .tm-mist-lift) {
+    animation: none !important;
+  }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-ink-wash::before { animation: none !important; }
+}
+:root[data-reduce-motion='true'] .tm-ink-wash::before,
+:root[data-reduce-motion='1'] .tm-ink-wash::before { animation: none !important; }
+:root[data-reduce-motion='true'] .tm-ink-ghost,
+:root[data-reduce-motion='1'] .tm-ink-ghost { display: none; }
