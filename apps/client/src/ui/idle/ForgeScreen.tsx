@@ -13,6 +13,7 @@ import './forge.css';
 import { useScrollStrip } from './ScrollStrip';
 import { StickyFoot } from './StickyFoot';
 import { TmArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 interface Outcome {
   slot: string;
@@ -175,7 +176,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                 <small className="idle-dim forge-odds-t">{segs.map((s) => `${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`).join(' · ')}</small>
               </>
             ) : (
-              <p className="idle-note">{I('forge.locked')}</p>
+              <EmptyArt kind="locked">{I('forge.locked')}</EmptyArt>
             )}
           </section>
 

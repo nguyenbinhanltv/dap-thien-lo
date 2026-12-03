@@ -124,6 +124,15 @@
   border-bottom: 1px solid var(--u-tm-gold);
   font-size: 15px;
 }
+/* Băng-rôn Thủy Mặc (art.json `banner`, `ScreenArt.tsx`): tranh cuộn ngang nằm nửa phải thanh tiêu đề, nửa trái phai về giấy để đọc chữ. */
+.idle-page-h.has-banner {
+  min-height: 58px;
+  background-color: var(--u-tm-paper);
+  background-image: linear-gradient(90deg, var(--u-tm-paper) 0 28%, color-mix(in srgb, var(--u-tm-paper) 55%, transparent) 52%, transparent 78%), var(--idle-banner);
+  background-size: auto, cover;
+  background-position: 0 0, right 0 center;
+  background-repeat: no-repeat;
+}
 .idle-page-t { display: flex; flex-direction: column; min-width: 0; }
 .idle-page-lc { display: none; }
 /* toast trong thanh tiêu đề: chiếm khoảng giữa, không đẩy nút đóng */

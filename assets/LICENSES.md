@@ -1195,3 +1195,14 @@ Sinh bởi công cụ tạo ảnh tích hợp Codex cho dự án Đạp Thiên L
 | --- | --- | --- | --- | --- |
 | atlas `icons-tm`: 9 Khoáng `kt_*`, 9 đan `dan_*_1..3`, 3 linh thảo `hb_*`, `tin_vat`, `tu_vi`, 9 chiêu + 2 đòn thường `tm_skl_*`/`tm_atk_*`, 9 huy hiệu `realm_*`, `path_kiem_tu`, `path_tuyet_thuc`, `km_cong/thu/menh`, 5 Đạo Vị `pvp_*`, `tower_mark`, `chest_1..3` (57 icon) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/icon/tm/png256/*.png` |
 | atlas `icons-por`: 27 Ải Chủ `boss_*`, 3 boss Tông Môn `sb_*`, 4 Linh Bạn `lb_*`, `por_kiem_tu`, `por_tuyet_thuc` (36 chân dung) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/chan-dung/tm/png256/*.png` |
+
+## Sprite kit `tm` hệ thống + tranh màn hình Thủy Mặc (băng-rôn, thẻ Ải, trạng thái trống, 2026-12-03)
+
+Sinh bởi công cụ tạo ảnh tích hợp Codex cho dự án Đạp Thiên Lộ (`codex exec` qua `tools/icons/sheets/codex-sheets.mjs`, nền magenta), thiết kế gốc, không dùng Tripo hay dịch vụ ngoài. Hậu kỳ bằng code (key magenta, cắt theo rãnh / thành phần liên thông; tầng thứ 9 của `ban_thap` thêm bằng mã). Tờ gốc + prompt ở `<DTL_ASSET_SOURCE>/2d/ui/tm/raw/` và `2d/nen/tm/raw/`; hồ sơ nguồn gốc ở `assets/source/icon/kit_tm_sys/meta.json`, `assets/source/icon/art_tm_screens/meta.json`. Đóng bằng `python tools/uikit/pack.py --add` (kit) và `node tools/codex-assets/pack.mjs banner stage empty` (art).
+
+| Asset | Nguồn | Giấy phép | Ngày | File nguồn |
+| --- | --- | --- | --- | --- |
+| kit `tm`: `ico_user`, `ico_bag`, `ico_seal`, `ico_plus`, `ico_close` + bản `_w` ngà, 10 icon chỉ số `stat_*` (20 sprite) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/ui/tm/png256/*.png` |
+| art `banner`: 8 băng-rôn `ban_*` (1200×360) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/nen/tm/banner/*.png` |
+| art `stage`: 23 thẻ Ải `ai_*` (640×360) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/nen/tm/stage/*.png` |
+| art `empty`: 5 minh họa trạng thái trống `empty_*` (480×320, trong suốt) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/nen/tm/empty/*.png` |

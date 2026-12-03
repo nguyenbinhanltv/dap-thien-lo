@@ -106,6 +106,18 @@
 .tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='gear'] { background-image: var(--tm-img-ico_gear_w); }
 .tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='scroll'] { background-image: var(--tm-img-ico_scroll_w); }
 .tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='lock'] { background-image: var(--tm-img-ico_lock_w); }
+.tm-kit .tm-spr[data-i='user'] { background-image: var(--tm-img-ico_user); }
+.tm-kit .tm-spr[data-i='bag'] { background-image: var(--tm-img-ico_bag); }
+.tm-kit .tm-spr[data-i='seal'] { background-image: var(--tm-img-ico_seal); }
+.tm-kit .tm-spr[data-i='plus'] { background-image: var(--tm-img-ico_plus); }
+.tm-kit .tm-spr[data-i='close'] { background-image: var(--tm-img-ico_close); }
+.tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='user'] { background-image: var(--tm-img-ico_user_w); }
+.tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='bag'] { background-image: var(--tm-img-ico_bag_w); }
+.tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='seal'] { background-image: var(--tm-img-ico_seal_w); }
+.tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='plus'] { background-image: var(--tm-img-ico_plus_w); }
+.tm-kit :is(.tm-tabbar, .tm-cur, .tm-ore, .tm-inkbtn, .tm-toast, .tm-brush-ico) .tm-spr[data-i='close'] { background-image: var(--tm-img-ico_close_w); }
+/* nút ＋ tiền tệ: đĩa `plus_disc` đã vẽ sẵn dấu cộng, bỏ icon chồng lên */
+.tm-kit .tm-cur-p .tm-iw { display: none; }
 .tm-kit .tm-tab.is-sel .tm-spr[data-i='tu'] { background-image: var(--tm-img-ico_tu); }
 .tm-kit .tm-tab.is-sel .tm-spr[data-i='thu'] { background-image: var(--tm-img-ico_thu); }
 .tm-kit .tm-tab.is-sel .tm-spr[data-i='luyen'] { background-image: var(--tm-img-ico_luyen); }
@@ -119,6 +131,17 @@
 .tm-kit .tm-spr[data-i='sword'] { background-image: var(--tm-img-item_sword); }
 .tm-kit .tm-spr[data-i='elixir'] { background-image: var(--tm-img-item_elixir); }
 .tm-kit .tm-spr[data-i='boss'] { background-image: var(--tm-img-item_boss); }
+/* icon chỉ số (bảng Thuộc Tính): tranh mực trên thẻ giấy */
+.tm-kit .tm-spr[data-i='stat_hp'] { background-image: var(--tm-img-stat_hp); }
+.tm-kit .tm-spr[data-i='stat_mp'] { background-image: var(--tm-img-stat_mp); }
+.tm-kit .tm-spr[data-i='stat_atk'] { background-image: var(--tm-img-stat_atk); }
+.tm-kit .tm-spr[data-i='stat_def'] { background-image: var(--tm-img-stat_def); }
+.tm-kit .tm-spr[data-i='stat_crit'] { background-image: var(--tm-img-stat_crit); }
+.tm-kit .tm-spr[data-i='stat_critmul'] { background-image: var(--tm-img-stat_critmul); }
+.tm-kit .tm-spr[data-i='stat_cdr'] { background-image: var(--tm-img-stat_cdr); }
+.tm-kit .tm-spr[data-i='stat_lifesteal'] { background-image: var(--tm-img-stat_lifesteal); }
+.tm-kit .tm-spr[data-i='stat_dps'] { background-image: var(--tm-img-stat_dps); }
+.tm-kit .tm-spr[data-i='stat_ehp'] { background-image: var(--tm-img-stat_ehp); }
 /* ── Nền trang tab: giấy lát (phản chiếu liền mạch) dưới lớp loang ── */
 .tm-kit .idle-page {
   background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%), var(--tm-img-tex_paper);
