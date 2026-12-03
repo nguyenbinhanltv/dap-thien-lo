@@ -577,6 +577,20 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_ZOMBIE_MOVES,
     mannequin: true,
   },
+  // Sa Nô (mẫu pipeline quái, ENEMY_PIPELINE_PLAN.md mục 7): Tripo multiview → chr_v3.py trên Mannequin, lớp ngân sách monster_horde (chạy
+  // được trong Biển Quái). Thủy Mặc: thân cát sáng ngả đá nguội và tối hơn để đọc rõ trên sàn giấy sáng; viền kim nhạt từ accent.
+  mon_sa_no: {
+    asset: 'mon_sa_no',
+    clips: MQ_ZOMBIE_CLIPS,
+    refSpeed: 5.4,
+    legs: 'none',
+    tint: '#ffffff',
+    tmTint: '#b4ac9e',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_ZOMBIE_MOVES,
+    mannequin: true,
+  },
   mon_giac_kiem_trong_binh: {
     asset: 'mon_giac_kiem_trong_binh',
     clips: MQ_SHIELD_CLIPS,
