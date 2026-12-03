@@ -46,6 +46,8 @@ const SHOTS: Shot[] = [
   { name: 'luandao', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); } },
   { name: 'luandao-board', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-board').scrollIntoViewIfNeeded(); } },
   { name: 'luandao-battle', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').waitFor({ timeout: 20_000 }); await pg.waitForTimeout(1500); } },
+  // Hộp trận Luận Đạo (vòng #C13): bấm Bỏ qua để thấy kết quả đã đóng ấn (thắng, Đạo Vị, thưởng) sau khi các nhịp nổi lên xong
+  { name: 'luandao-result', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').click({ timeout: 20_000 }); await pg.getByTestId('arena-close').waitFor({ timeout: 5000 }); await pg.waitForTimeout(1200); } },
   { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },

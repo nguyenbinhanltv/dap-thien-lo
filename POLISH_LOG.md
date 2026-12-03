@@ -489,3 +489,18 @@
 **Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths 0 lỗi, vitest `src/ui/idle` + `src/ui/u2/tm` 222/222 (thêm test cờ `data-fight` chơi tay + vắng trong Biển Quái), `tools/perf` 22/22, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau `pnpm shots idleui --motion 1 --game 1 --only bar --views 1280,390,360` WebGPU + WebGL2: 0 lỗi console, không khung đen. Số đo màn chạm 390 + 360: đang đánh opacity 0,60 / scale 0,92 / ấn 55 × 53; giữ cần 0,45 / 0,9 / 54 × 52; tiêu điểm 1,00 / 60 × 58; trận xong 1,00 (trước: luôn 1,00). Bố cục (đỉnh khối, cần ảo, cụm chiêu, dock) không đổi. 1280 không đổi. Chỉ DOM/CSS, 0 draw call 3D.
 **Gợi ý cho vòng sau:**
 - Màn hẹp KHÔNG chạm (`data-touch='0'`, khối ấn góc phải trên hàng chiêu) cũng chen trận: cân nhắc cùng luật lùi khi đang đánh (chuột rê là tỉnh ngay), hoặc cho thanh Khoáng dock lùi tương tự lúc trận chơi tay đang chạy.
+
+## [Vòng #C13] - [UI/UX] - Hộp trận Luận Đạo theo Cổ Tịch Sống: nổi từ sương trên màn mực, thanh máu nét cọ có vệt kim đuổi theo, kết quả đóng ấn thư pháp
+**Soát (vỏ 5 tab + hộp thoại ở 1280/390/360, `pnpm shots idleui`, save new/mid/far/ready), xếp hạng yếu nhất:**
+1. Hộp trận Luận Đạo (`ArenaBattle`): hộp web phẳng hiện/ẩn cứng, neo lệch (đè thanh tiêu đề ở 390), hai thanh chữ nhật trơn, kết quả chỉ là một dòng chữ nhỏ cạnh nút, chữ "Bại" dùng `--u-tm-bad` (đỏ) → khoảnh khắc lớn nhất của PvP mà không có nghi thức.
+2. Danh sách đối thủ Luận Đạo: ô chân dung rỗng khi tranh chưa tải (`?style=goc`), dòng ghi chú Phân Ảnh dài xuống 2 dòng ở 390.
+3. Tab Pháp Lệnh (Tu Luyện): hộp viền kim phẳng, chip điều kiện dày đặc, nút lên/xuống tròn trơn.
+4. Tab Hướng Tu: thẻ "hướng tu đặc biệt" nhiều khoảng trống, chữ nhỏ căn giữa, icon bé.
+5. Thiết Lập: nút chọn vuông phẳng ở màn hẹp (đã có #32, còn thô hơn phần còn lại).
+**Đã làm:**
+- `apps/client/src/ui/idle/arena/ArenaScreen.tsx`: `ArenaBattle` thành hộp thoại cổng vào vỏ idle (`createPortal` vào `idle-shell`, `.idle-modal` + màn mực `tm-mist-veil`), thẻ nổi lên từ sương, đóng thì chìm lại (`usePresence` trong `ArenaScreen`, `inert` lúc rời); tiêu đề đài chữ giấy trên vệt mực + dòng lượt nổi lại từ sương mỗi lượt (đổi bên); `DuelSide`: tên + % thư pháp + thanh máu; tiêu điểm vào Bỏ qua / Đóng. Testid, i18n, logic phát lại giữ nguyên.
+- `arena/arena.css` (+ bỏ luật cũ ở `idle.css`): thẻ giấy khung mực đôi viền kim; thanh máu nét cọ mép xơ (clip-path), lõi ngọc (mình) / mực (địch) co bằng `scaleX(--v)` với đầu tan mực (mask), vệt kim "máu vừa mất" đuổi theo 640 ms; kết quả: chữ thư pháp 30 px dập ấn (1,45 → 0,95 → 1, nhòe → nét), quầng kim (thắng) / mực nhạt (bại, bỏ đỏ) loang rồi tan, nét quét cọ dưới chữ, Đạo Vị + chip thưởng nổi nối đuôi 90 ms. Chỉ transform/opacity/filter/clip-path, chỉ token `--u-tm-*`, tắt theo `data-reduce-motion` / hệ điều hành; nút ≥ 44 px trên màn chạm (kit).
+- Test `arena/ArenaBattle.test.tsx` (vào/ra sương, `inert`, 2 progressbar, CSS không đỏ/không mã màu, luật giảm chuyển động); ảnh `luandao-result` mới trong `tools/perf/src/scenarios/idleui.ts`; ghi ở `docs/handbook/idle-ui.md`.
+**Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths 0 lỗi, vitest `arena` + `veil` 14/14, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau `pnpm shots idleui --only luandao-battle,luandao-result` 1280/390/360 WebGPU + 1280/390 `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chưa chụp được nhánh "Bại" (API giả luôn thắng), chỉ kiểm bằng test CSS.
+**Gợi ý cho vòng sau:**
+- Danh sách đối thủ Luận Đạo (hạng 2 của soát): ô chân dung rỗng khi tranh chưa tải nên dùng ấn chữ đầu tên (`.ld-seal` đã có cho bảng vàng) làm dự phòng, ghi chú Phân Ảnh gọn một dòng ở 390, nút Khiêu chiến lún + vành kim khi rê.
