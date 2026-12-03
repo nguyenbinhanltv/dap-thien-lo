@@ -190,3 +190,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths`, `vitest` (`longUyenFx.test.ts`, `longUyen.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_kiem_khi_tram` (tụ khí Thái Cực + 3 lưỡi trăng) trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp vệt chém bám xương kiếm (`bladeTrail.ts`) và tia sáng va chạm đòn đánh của Kiếm tu để đồng bộ đủ 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) với độ tương phản nền mực + lõi sáng sắc nét khi vung thanh Long Uyên.
+
+## [Vòng #25] - [VFX] - Hoàn thiện bộ VFX Kiếm tu (`kiemFx.ts`) đủ 4 phong cách: cự kiếm Long Uyên, trận đồ Bát Quái có ấn Thái Cực xoay, dải lụa có sợi sống sáng
+**Đã làm:**
+- Cự kiếm (`apps/client/src/render/vfx/kiemFx.ts` `giantMaterial`, 0 draw call thêm): dùng thống nhất hình dáng & shader **Âm Dương Long Uyên** (`inkSwordColor`, `NormalBlending`) cho cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) kèm viền fresnel sáng theo phong cách thay vì rơi về màu đơn sắc mờ ở 3 phong cách tối.
+- Trận đồ Bát Quái (`arrayMaterial`) & dải lụa phi kiếm (`ribbonMaterial`): nhúng **ấn Thái Cực xoay** ở tâm mọi trận đồ Kiếm tu (`r < 0,215`, lấy mẫu từ atlas `512×512` `longUyenTexture()`) cho Ngự Kiếm Trận, Kiếm Đan, Thiên Kiếm Vũ, Hồi Nguyên Thuật; thêm sợi sống sáng (`spine`) chạy dọc giữa 44 dải lụa phi kiếm để vệt bay sắc nét hơn trên cả 4 phong cách mà vẫn giữ trần `HDR`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`, `longUyen.test.ts`, `longUyenFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_thien_kiem_vu` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp thêm shader `slashMaterial` (vết chém xói mòn của các chiêu Kiếm tu) và `beamMaterial` (cột kiếm khí) trong `kiemFx.ts` với lớp bóng mực nền ở 3 phong cách cộng sáng để nét chém và cột kiếm khí đọc rõ nét hơn nữa trên nền giấy ban ngày.
