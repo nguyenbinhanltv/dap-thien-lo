@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING } from '../../render/crowd/aoeFx';
-import { FAN_FX, FAN_SPARKS, FX_ACTS, FX_SPARKS, HordeFx, RAIN_SWORDS, liveTtl, washFor, type BladeSink, type DecalSink, type RibbonSink, type SparkSink } from './hordeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE } from '../../render/crowd/aoeFx';
+import {
+  FAN_FX,
+  FAN_SPARKS,
+  FX_ACTS,
+  FX_SPARKS,
+  HordeFx,
+  RAIN_SWORDS,
+  SEAL,
+  SEAL_SPARKS,
+  SKIN_SEAL,
+  fxSkin,
+  liveTtl,
+  sealHalf,
+  washFor,
+  type BladeSink,
+  type DecalSink,
+  type RibbonSink,
+  type SealSink,
+  type SparkSink,
+} from './hordeFx';
 
 interface Decal {
   x: number;
@@ -59,7 +78,19 @@ function sinks(dCap = 24, bCap = 128) {
 
 const FAN: HordeShape = { kind: 'fan', range: 8, arc: 2.4435, knock: 9, cap: 40 };
 const RAIN: HordeShape = { kind: 'rain', range: 9, radius: 6, ticks: 4, every: 0.3, mul: 0.5, cap: 32 };
-const ORBIT: HordeShape = { kind: 'orbit', radius: 4, width: 0.9, swords: 7, spin: 4.8, dur: 6, every: 0.2, entEvery: 5, mul: 0.3, knock: 4, cap: 14 };
+const ORBIT: HordeShape = {
+  kind: 'orbit',
+  radius: 4,
+  width: 0.9,
+  swords: 7,
+  spin: 4.8,
+  dur: 6,
+  every: 0.2,
+  entEvery: 5,
+  mul: 0.3,
+  knock: 4,
+  cap: 14,
+};
 const LINE: HordeShape = { kind: 'line', len: 16, half: 1.5, speed: 30, waves: 3, gap: 0.15, mul: 0.45, knock: 6, cap: 32 };
 const DROP: HordeShape = { kind: 'drop', range: 6, radius: 20, knock: 10, cap: 300 };
 const F = 1 / 60;
@@ -270,8 +301,20 @@ describe('HordeFx: vòng đời và trần', () => {
     const d = s.d()[0]!;
     const R = DROP.radius;
     // tâm tấm ở độ cao mặt sân; bốn góc và bốn cạnh của mặt uốn khớp độ cao thật
-    const at = (lx: number, lz: number) => d.y + d.bend![0]! * lx + d.bend![1]! * lz + d.bend![2]! * lx * lx + d.bend![3]! * lz * lz + d.bend![4]! * lx * lz;
-    for (const [lx, lz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [0.5, -0.5]] as const) {
+    const at = (lx: number, lz: number) =>
+      d.y + d.bend![0]! * lx + d.bend![1]! * lz + d.bend![2]! * lx * lx + d.bend![3]! * lz * lz + d.bend![4]! * lx * lz;
+    for (const [lx, lz] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+      [0.5, -0.5],
+    ] as const) {
       const lift = at(lx, lz) - ground(10 + lx * R, -3 + lz * R);
       expect(lift).toBeGreaterThan(0.05);
       expect(lift).toBeLessThan(0.25);
@@ -384,5 +427,155 @@ describe('HordeFx: Hoành Kiếm Phá Mạch đủ 5 nhịp (#C4)', () => {
       expect(c.ribbons.count).toBeLessThanOrEqual(4);
     }
     expect(FAN_SPARKS.burst.low).toBeLessThan(FAN_SPARKS.burst.desktop);
+  });
+});
+
+describe('HordeFx: Ngưng Thần Ấn "ấn vuông dập" đủ 5 nhịp (#C6)', () => {
+  const SEAL_DROP: HordeShape = { kind: 'drop', range: 8, radius: 5, knock: 3, cap: 40 };
+  function seals(kCap = 4, sCap = FX_SPARKS + 8) {
+    const k: { y: number; half: number; theta: number; squash: number; erode: number; core: number; hot: number; ink: number }[] = [];
+    const sp: { alpha: number; heat: number; round: number; jade: number }[] = [];
+    const sealSink: SealSink = {
+      capacity: kCap,
+      count: 0,
+      set(i, _x, y, _z, half, theta, _thick, squash, _bulge, ink, erode, _seed, core, hot) {
+        k[i] = { y, half, theta, squash, erode, core, hot, ink };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, _x, _y, _z, _size, _vx, _vy, _vz, _tr, alpha, heat, round, jade = 0) {
+        sp[i] = { alpha, heat, round, jade };
+      },
+      commit() {},
+    };
+    return { seals: sealSink, sparks, k: () => k.slice(0, sealSink.count), sp: () => sp.slice(0, sparks.count) };
+  }
+
+  it('chỉ Ngưng Thần Ấn có bóng ấn vuông; cự kiếm của chiêu khác giữ nguyên', () => {
+    expect(fxSkin('skl_ngung_than_an')).toBe(SKIN_SEAL);
+    expect(fxSkin('skl_van_kiem_quy_tong')).not.toBe(SKIN_SEAL);
+    expect(fxSkin('skl_co_chi_tran_the')).not.toBe(SKIN_SEAL);
+    expect(fxSkin(undefined)).not.toBe(SKIN_SEAL);
+    const s = sinks();
+    const c = seals();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => 0 }, false, c);
+    fx.event(HFX_CAST, -1, 1, 0.25, 3, 4, 0, 1, DROP);
+    run(fx, 0.2);
+    expect(c.seals.count).toBe(0);
+    expect(s.b().length).toBe(1);
+  });
+
+  it('ngưng tụ trên cao → dập đúng nhịp trúng (khựng: dt 0 thì đứng) → nén + chớp + vành vuông + bụi ngọc → lún thành dấu ấn, rã hết', () => {
+    const s = sinks();
+    const c = seals();
+    const h = sealHalf(SEAL_DROP.radius);
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 1 ? SKIN_SEAL : 0) }, false, c);
+    fx.event(HFX_CAST, -1, 1, 0.25, 3, 4, 0, 1, SEAL_DROP);
+    // Chuẩn bị: phiến nhỏ, cao, còn xoay lệch, đang hiện dần; đốm ngọc tụ về tâm; không có cự kiếm
+    fx.update(F, 0, 0, 0);
+    let k0 = c.k()[0]!;
+    expect(k0.y).toBeGreaterThan(SEAL.hover * 0.8);
+    expect(k0.half).toBeLessThan(h);
+    expect(k0.theta).toBeGreaterThan(0.3);
+    expect(k0.erode).toBeGreaterThan(0.5);
+    expect(s.b().length).toBe(0);
+    run(fx, 0.06);
+    expect(c.sp().some((p) => p.jade > 0.5)).toBe(true);
+    // Báo hiệu: vòng tròn vùng trúng đúng bán kính + bóng ấn vuông lớn hơn phiến, co dần
+    const sq0 = s.d().find((d) => d.kind === AOE_SQUARE)!;
+    expect(s.d().find((d) => d.kind === AOE_CIRCLE)!.R).toBe(SEAL_DROP.radius);
+    expect(sq0.R).toBeGreaterThan(h);
+    expect(sq0.p).toBe(-1);
+    run(fx, 0.17);
+    k0 = c.k()[0]!;
+    expect(k0.half).toBeCloseTo(h, 6);
+    expect(k0.erode).toBe(0);
+    expect(k0.y).toBeLessThan(SEAL.hover * 0.3);
+    expect(s.d().find((d) => d.kind === AOE_SQUARE)!.R).toBeLessThan(sq0.R);
+    // Giữ: nhịp trúng tới trong khung khựng (dt 0): phiến chạm đất, nén dẹt, nét triện chớp giấy trắng; khung sau vẫn đứng
+    fx.event(HFX_HIT, -1, 1, 0, 3, 4, 0, 1, SEAL_DROP);
+    fx.update(0, 0, 0, 0);
+    const hit = c.k()[0]!;
+    expect(hit.y).toBeCloseTo(0, 6);
+    expect(hit.squash).toBeCloseTo(SEAL.squash, 6);
+    expect(hit.hot).toBe(1);
+    expect(hit.core).toBe(1);
+    fx.update(0, 0, 0, 0);
+    expect(c.k()[0]!.squash).toBeCloseTo(hit.squash, 6);
+    // Tấn công: vành mực vuông nở + bụi ngọc từ bốn cạnh + bốn tia vàng góc (không ngọc)
+    run(fx, 0.1);
+    const ring = s
+      .d()
+      .filter((d) => d.kind === AOE_SQUARE)
+      .find((d) => d.p > 0)!;
+    expect(ring.R).toBeGreaterThan(h);
+    expect(ring.R).toBeLessThan(SEAL_DROP.radius);
+    const burst = c.sp().filter((p) => p.round === 0);
+    expect(burst.filter((p) => p.jade > 0.5).length).toBeGreaterThan(SEAL_SPARKS.burst.desktop / 2);
+    expect(burst.some((p) => p.jade === 0)).toBe(true);
+    expect(c.k()[0]!.hot).toBeLessThan(0.15);
+    // Hậu quả: lún còn mặt trên trên đất, lõi tắt, rã dần (không cắt cứng)
+    run(fx, 0.6);
+    const late = c.k()[0]!;
+    expect(late.y).toBeLessThan(0);
+    expect(late.core).toBeLessThan(0.6);
+    expect(late.erode).toBeGreaterThan(0.2);
+    expect(late.erode).toBeLessThan(1);
+    run(fx, 0.8);
+    expect(fx.live).toBe(0);
+    expect(c.seals.count).toBe(0);
+    expect(c.sparks.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước (hết trận / quá hạn): phiến rã trong SEAL.abort giây thay vì tắt cứng; thiếu bồn phiến ấn thì về cự kiếm', () => {
+    for (const end of ['finish', 'timeout'] as const) {
+      const s = sinks();
+      const c = seals();
+      const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SEAL }, false, c);
+      fx.event(HFX_CAST, -1, 1, 0.25, 3, 4, 0, 1, SEAL_DROP);
+      run(fx, 0.15);
+      if (end === 'finish') fx.finish();
+      else run(fx, 0.75);
+      fx.update(F, 0, 0, 0);
+      const k0 = c.k()[0]!;
+      expect(c.seals.count).toBe(1);
+      expect(k0.erode).toBeGreaterThan(0);
+      expect(k0.erode).toBeLessThan(1);
+      run(fx, SEAL.abort + 0.05);
+      expect(c.seals.count).toBe(0);
+      expect(fx.live).toBe(0);
+    }
+    // không có bồn phiến ấn: hook vẫn trả SKIN_SEAL nhưng chiêu vẽ cự kiếm
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SEAL }, false);
+    fx.event(HFX_CAST, -1, 1, 0.25, 3, 4, 0, 1, SEAL_DROP);
+    run(fx, 0.2);
+    expect(s.b().length).toBe(1);
+  });
+
+  it('nhịp trúng tới muộn: phiến nằm chờ không giãn dọc', () => {
+    const s = sinks();
+    const c = seals();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SEAL }, false, c);
+    fx.event(HFX_CAST, -1, 1, 0.25, 3, 4, 0, 1, SEAL_DROP);
+    run(fx, 0.4);
+    expect(c.k()[0]!.squash).toBe(1);
+  });
+
+  it('ra liên tục: phiến ấn và tia không vượt sức chứa', () => {
+    const s = sinks();
+    const c = seals(2, 24);
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SEAL }, true, c);
+    for (let i = 0; i < 6; i++) {
+      fx.event(HFX_CAST, -1, i % 3, 0.25, i, 0, 0, 1, SEAL_DROP);
+      run(fx, 0.25);
+      fx.event(HFX_HIT, -1, i % 3, 0, i, 0, 0, 1, SEAL_DROP);
+      run(fx, 0.05);
+      expect(c.seals.count).toBeLessThanOrEqual(2);
+      expect(c.sparks.count).toBeLessThanOrEqual(24);
+    }
   });
 });

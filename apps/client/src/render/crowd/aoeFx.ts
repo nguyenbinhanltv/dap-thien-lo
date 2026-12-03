@@ -7,17 +7,20 @@
 //  - `AoeRibbons` (#C4): dải lụa cong dựng đứng quanh người (vách trăng của Hoành Kiếm Phá Mạch), HAI draw: lớp mực trộn thường làm khối + lớp lõi CỘNG
 //    (vàng cổ, đầu giấy trắng) dùng chung hình học và thuộc tính. Đầu sắc, đuôi mực tưa rã theo nhiễu.
 //  - `AoeSparks` (#C4): lõi cộng dùng chung cho mọi chiêu vùng: tia lửa kéo vệt theo vận tốc, đốm tụ khí tròn; vàng cổ → giấy trắng theo độ nóng.
+//  - `AoeSeals` (#C6): phiến ấn triện vuông 3D (Ngưng Thần Ấn của Lâm Thồn), HAI draw: khối mực trộn thường + lõi cộng (nét triện ngọc, khung vàng cổ).
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, Fn, length, max, min, mix, normalize, positionLocal, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionLocal, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { markBloom, markVfxMask } from '../post';
-import { vnoise } from '../vfx/common';
+import { hash21, vnoise } from '../vfx/common';
 
 /** Mã hình của `AoeDecals` (thuộc tính `iDir.z`). */
 export const AOE_CIRCLE = 0;
 export const AOE_FAN = 1;
 export const AOE_RING = 2;
 export const AOE_RECT = 3;
+/** Ô vuông theo hướng (#C6, ấn vuông của Ngưng Thần Ấn): `p` = cạnh trong / cạnh ngoài (vành vuông), `p` = −1 = ô đặc. */
+export const AOE_SQUARE = 4;
 
 /** Số ô mỗi cạnh của tấm vết sát đất (uốn theo sân): 8 × 8 ô = 128 tam giác mỗi vết. */
 const DECAL_SEGS = 8;
@@ -184,8 +187,9 @@ export class AoeDecals extends InstQuad {
       // mặt nạ loại hình (không dùng select: mọi nhánh đều tính, tránh bẫy toVar trong if của TSL)
       const mFan = step(0.5, kind).mul(step(kind, 1.5)).toVar();
       const mRing = step(1.5, kind).mul(step(kind, 2.5)).toVar();
-      const mRect = step(2.5, kind).toVar();
-      const mCircle = float(1).sub(mFan).sub(mRing).sub(mRect).toVar();
+      const mRect = step(2.5, kind).mul(step(kind, 3.5)).toVar();
+      const mSq = step(3.5, kind).toVar();
+      const mCircle = float(1).sub(mFan).sub(mRing).sub(mRect).sub(mSq).toVar();
       // khoảng cách có dấu tới mép hình (đơn vị R, âm = bên trong)
       const dCircle = r.sub(1);
       const cosT = along.div(max(r, 1e-4));
@@ -193,9 +197,12 @@ export class AoeDecals extends InstQuad {
       const dFan = max(r.sub(1), p.sub(cosT).mul(r).div(sinH));
       const dRing = abs(r.sub(p.add(1).mul(0.5))).sub(float(1).sub(p).mul(0.5));
       const dRect = max(abs(along).sub(1), abs(perp).sub(p));
-      const dm = dCircle.mul(mCircle).add(dFan.mul(mFan)).add(dRing.mul(mRing)).add(dRect.mul(mRect)).mul(R).toVar();
-      // tọa độ "từ gốc ra mép" 0..1: bán kính (tròn, quạt, vành) hoặc dọc dải
-      const f = mix(r, along.mul(0.5).add(0.5), mRect).toVar();
+      // ô vuông theo hướng: khoảng cách Chebyshev (vành vuông như vành tròn; p = −1 thành ô đặc)
+      const cheb = max(abs(along), abs(perp)).toVar();
+      const dSq = abs(cheb.sub(p.add(1).mul(0.5))).sub(float(1).sub(p).mul(0.5));
+      const dm = dCircle.mul(mCircle).add(dFan.mul(mFan)).add(dRing.mul(mRing)).add(dRect.mul(mRect)).add(dSq.mul(mSq)).mul(R).toVar();
+      // tọa độ "từ gốc ra mép" 0..1: bán kính (tròn, quạt, vành), dọc dải, hoặc Chebyshev (ô vuông)
+      const f = mix(mix(r, along.mul(0.5).add(0.5), mRect), cheb, mSq).toVar();
       // tọa độ nhiễu tính từ TÂM vết (mét), không phải tọa độ thế giới: sân ở quanh (1300, 985), hash sin() trên số lớn mất độ chính xác float32 thành ô bàn cờ
       const world = q.mul(R).toVar();
       const seed = iAnim.w;
@@ -381,6 +388,8 @@ export interface AoeCoreOpts {
   capacity: number;
   gold: string;
   paper: string;
+  /** Ngọc (sRGB hex) của tia / đốm có `jade` > 0 (#C6, bộ chiêu Lâm Thồn); thiếu thì dùng ngọc mặc định. */
+  jade?: string;
   /** Hệ số bloom chọn lọc của lớp cộng (chỉ lõi nóng nhất vượt ngưỡng). */
   bloom?: number;
   vfxMask?: boolean;
@@ -391,6 +400,8 @@ const RIBBON_SEGS = 40;
 const RIBBON_SEGS_V = 3;
 /** Đỉnh HDR của lõi cộng (dưới `FX_MAX_HDR` 2,4): chỉ đầu dải / tia nóng nhất chạm tới. */
 const CORE_HDR = 2.1;
+/** Ngọc lõi cộng khi không có bảng màu Thủy Mặc (lục ngọc nhạt, không đỏ / cam). */
+const JADE_FALLBACK = '#9fd4bc';
 
 /**
  * Dải lụa mực cong dựng quanh một gốc (#C4, "vách trăng ngang" của Hoành Kiếm Phá Mạch; dùng lại được cho chiêu vùng khác): cung `2·half` rad quanh
@@ -554,7 +565,7 @@ export class AoeSparks extends InstQuad {
   readonly pos: Float32Array;
   /** vận tốc (m/s) và độ dài vệt (giây vận tốc; 0 = chỉ dài 2 lần cỡ). */
   readonly vel: Float32Array;
-  /** độ đậm (0..1), độ nóng (0 vàng → 1 giấy trắng), độ tròn (0 tia, 1 đốm), 0. */
+  /** độ đậm (0..1), độ nóng (0 vàng → 1 giấy trắng), độ tròn (0 tia, 1 đốm), ngọc (0 vàng cổ → 1 ngọc, #C6). */
   readonly look: Float32Array;
 
   constructor(o: AoeCoreOpts) {
@@ -579,6 +590,7 @@ export class AoeSparks extends InstQuad {
       return iP.xyz.add(ax.mul(u.y.sub(back).mul(L))).add(side.mul(u.x.sub(0.5).mul(2).mul(iP.w)));
     })();
     const g = color(o.gold);
+    const jade = color(o.jade ?? JADE_FALLBACK);
     const paper = color(o.paper);
     m.outputNode = Fn(() => {
       const u = uv();
@@ -590,7 +602,7 @@ export class AoeSparks extends InstQuad {
       const blob = exp(r.mul(r).mul(-4)).mul(smoothstep(1, 0.7, r));
       const shape = mix(streak, blob, iL.z);
       const heat = clamp(iL.y, 0, 1);
-      const col = mix(g, paper, heat).mul(min(float(CORE_HDR), float(0.95).add(heat.mul(1.15))));
+      const col = mix(mix(g, jade, clamp(iL.w, 0, 1)), paper, heat).mul(min(float(CORE_HDR), float(0.95).add(heat.mul(1.15))));
       return vec4(col, shape.mul(iL.x));
     })();
     // bloom > 0 đã ghi vào mặt nạ VFX (Họa Cảnh); KHÔNG gọi `markVfxMask` sau (nó đặt lại cường độ bloom về 0 khi bật nền vẽ tay)
@@ -604,7 +616,7 @@ export class AoeSparks extends InstQuad {
   }
 
   /** Ghi một tia / đốm vào ô `i`. */
-  set(i: number, x: number, y: number, z: number, size: number, vx: number, vy: number, vz: number, trail: number, alpha: number, heat: number, round: number): void {
+  set(i: number, x: number, y: number, z: number, size: number, vx: number, vy: number, vz: number, trail: number, alpha: number, heat: number, round: number, jade = 0): void {
     const o = i * 4;
     this.pos[o] = x;
     this.pos[o + 1] = y;
@@ -617,6 +629,194 @@ export class AoeSparks extends InstQuad {
     this.look[o] = alpha;
     this.look[o + 1] = heat;
     this.look[o + 2] = round;
+    this.look[o + 3] = jade;
+  }
+}
+
+/** Ô ngang / dọc của nét triện trên nửa mặt ấn (đối xứng trái phải), phần cạnh dành cho vùng nét (trong khung đôi), nửa bề dày nét (phần ô). */
+const GLYPH = { cols: 2.5, rows: 5, span: 0.6, stroke: 0.17 } as const;
+
+/** Hộp đơn vị 6 mặt × 4 đỉnh: `aBox` = (góc x, y, z ∈ ±1, mặt 0 trên / 1 dưới / 2 bên); uv riêng từng mặt (mặt bên: v = 0 đáy → 1 đỉnh). Mặt trước ngược chiều kim đồng hồ nhìn từ ngoài. */
+function boxCorners(): { box: Float32Array; uv: Float32Array; idx: number[] } {
+  // [gốc, cạnh 1, cạnh 2, mặt]; cross(cạnh 1, cạnh 2) = pháp tuyến ra ngoài
+  const faces: [number[], number[], number[], number][] = [
+    [[-1, 1, -1], [0, 0, 2], [2, 0, 0], 0],
+    [[-1, -1, -1], [2, 0, 0], [0, 0, 2], 1],
+    [[1, -1, -1], [0, 2, 0], [0, 0, 2], 2],
+    [[-1, -1, -1], [0, 0, 2], [0, 2, 0], 2],
+    [[-1, -1, 1], [2, 0, 0], [0, 2, 0], 2],
+    [[-1, -1, -1], [0, 2, 0], [2, 0, 0], 2],
+  ];
+  const box = new Float32Array(24 * 4);
+  const uvs = new Float32Array(24 * 2);
+  const idx: number[] = [];
+  faces.forEach(([o, a, b, face], f) => {
+    // mặt bên ±x trải uv theo z, các mặt khác theo x
+    const alongZ = face === 2 && a[0] === 0 && b[0] === 0;
+    for (let k = 0; k < 4; k++) {
+      const ia = k === 1 || k === 2 ? 1 : 0;
+      const ib = k >= 2 ? 1 : 0;
+      const x = o[0]! + a[0]! * ia + b[0]! * ib;
+      const y = o[1]! + a[1]! * ia + b[1]! * ib;
+      const z = o[2]! + a[2]! * ia + b[2]! * ib;
+      const v = f * 4 + k;
+      box[v * 4] = x;
+      box[v * 4 + 1] = y;
+      box[v * 4 + 2] = z;
+      box[v * 4 + 3] = face;
+      uvs[v * 2] = ((alongZ ? z : x) + 1) / 2;
+      uvs[v * 2 + 1] = ((face < 2 ? z : y) + 1) / 2;
+    }
+    const v0 = f * 4;
+    idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
+  });
+  return { box, uv: uvs, idx };
+}
+
+/**
+ * Phiến ấn triện vuông (#C6, "ấn vuông dập" của Ngưng Thần Ấn): khối hộp dẹt xoay theo hướng chiêu; mặt trên mực có khung đôi vàng + nét triện sinh từ
+ * hash (đối xứng trái phải, cố định nên lần nào cũng cùng một ấn; không phải chữ đọc được), mặt bên mực có chỉ vàng mép trên. Hai draw cùng hình học:
+ * `mesh` = mực trộn thường (khối), `core` = lõi cộng (nét triện ngọc + khung vàng cổ, chớp giấy trắng lúc dập; bloom chọn lọc). Khối lún xuống đất thì mặt
+ * trên còn lại thành dấu ấn sát đất rồi rã theo nhiễu, mép rã ánh vàng. Hình đặt theo thuộc tính `aBox` + thuộc tính bản thể (không đọc `positionLocal`).
+ * Chỉ vẽ mặt trước (khối lồi kín): không cần hai mặt, không lộ mặt sau qua mực trong.
+ */
+export class AoeSeals extends InstQuad {
+  /** x, y (ĐÁY khối), z, nửa cạnh (m). */
+  readonly pos: Float32Array;
+  /** θ (rad, atan2(dx, dz) của hướng chiêu), bề dày (m), nén dọc (1 = nguyên), phình ngang (1 = nguyên). */
+  readonly rot: Float32Array;
+  /** độ đậm mực (0..1), rã (0..1), hạt giống (0..1), 0. */
+  readonly anim: Float32Array;
+  /** độ sáng lõi cộng (0..1), độ nóng (0 → giấy trắng), ngọc của nét triện (0..1), 0. */
+  readonly look: Float32Array;
+  readonly core: THREE.Mesh;
+
+  constructor(o: AoeFxOpts & { paper: string; coreGold: string; jade?: string; bloom?: number }) {
+    super(o.capacity, 'horde-aoe-seal', 3);
+    const b = boxCorners();
+    // thay tấm phẳng của `InstQuad` bằng hộp (position chỉ để three biết số đỉnh; hình đặt hoàn toàn bằng `aBox`)
+    this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
+    this.geo.setAttribute('aBox', new THREE.BufferAttribute(b.box, 4));
+    this.geo.setIndex(b.idx);
+    this.pos = this.attr('iKPos');
+    this.rot = this.attr('iKRot');
+    this.anim = this.attr('iKAnim');
+    this.look = this.attr('iKLook');
+    const aB = attribute('aBox', 'vec4');
+    const iP = attribute('iKPos', 'vec4');
+    const iR = attribute('iKRot', 'vec4');
+    const iA = attribute('iKAnim', 'vec4');
+    const iL = attribute('iKLook', 'vec4');
+    const place = Fn(() => {
+      const h = iP.w.mul(iR.w);
+      const lx = aB.x.mul(h);
+      const lz = aB.z.mul(h);
+      const ly = aB.y.mul(0.5).add(0.5).mul(iR.y).mul(iR.z);
+      const c = cos(iR.x);
+      const s = sin(iR.x);
+      // trục z cục bộ → (sin θ, cos θ) = hướng chiêu
+      return vec3(lx.mul(c).add(lz.mul(s)), ly, lz.mul(c).sub(lx.mul(s))).add(iP.xyz);
+    });
+    // trường chung của hai lớp: mặt nạ mặt, khung đôi, nét triện, rã
+    const field = () => {
+      const u = uv().toVar();
+      const face = aB.w.toVar();
+      const mTop = float(1).sub(step(0.5, face)).toVar();
+      const mSide = step(1.5, face).toVar();
+      const q = u.mul(2).sub(1).toVar();
+      const seed = iA.z;
+      // nhiễu nét bút cố định theo mặt ấn (không theo hạt giống: ấn lần nào cũng một dáng); hạt giống chỉ đổi đường rã
+      const nb = vnoise(q.mul(5.5).add(vec2(3.7, 9.1))).toVar();
+      const cheb = max(abs(q.x), abs(q.y)).add(nb.sub(0.5).mul(0.03)).toVar();
+      const band = (a: number, b2: number) => smoothstep(a - 0.012, a + 0.012, cheb).mul(float(1).sub(smoothstep(b2 - 0.012, b2 + 0.012, cheb)));
+      const frame = max(band(0.8, 0.9), band(0.7, 0.735)).toVar();
+      // nét triện: lưới 2,5 × 5 ô trên nửa mặt (đối xứng qua trục giữa), mỗi ô có / không nét ngang, nét dọc theo hash; nét ngang phủ hết ô nên nối liền ô bên
+      const g = q.div(GLYPH.span).toVar();
+      const gx = abs(g.x).mul(GLYPH.cols).toVar();
+      const gy = g.y.mul(0.5).add(0.5).mul(GLYPH.rows).toVar();
+      const cell = vec2(floor(gx), floor(gy)).toVar();
+      const fx = abs(fract(gx).sub(0.5)).toVar();
+      const fy = abs(fract(gy).sub(0.5)).toVar();
+      const w = nb.sub(0.5).mul(0.06).add(GLYPH.stroke).toVar();
+      const hs = step(0.42, hash21(cell.add(vec2(3.1, 7.3)))).mul(float(1).sub(smoothstep(w.sub(0.03), w.add(0.03), fy)));
+      const vs = step(0.5, hash21(cell.add(vec2(11.7, 1.9)))).mul(float(1).sub(smoothstep(w.sub(0.03), w.add(0.03), fx)));
+      const inG = float(1).sub(smoothstep(0.97, 1.03, max(abs(g.x), abs(g.y))));
+      const glyph = max(hs, vs).mul(inG).mul(mTop).toVar();
+      const marks = max(frame.mul(mTop), glyph).toVar();
+      // rã: nhiễu theo mặt (mặt trên theo q, mặt bên theo chu vi + chiều cao), ngưỡng tăng theo `e`; mép rã có ánh vàng
+      const ep = mix(vec2(u.x.mul(4).add(face.mul(7.3)), u.y.mul(1.3)), q.mul(2.2), mTop).add(vec2(seed.mul(17.3), seed.mul(5.9))).toVar();
+      const en = vnoise(ep).mul(0.6).add(vnoise(ep.mul(3.1).add(vec2(4.2, 8.8))).mul(0.4)).toVar();
+      const th = iA.y.mul(1.25).sub(0.2);
+      const keep = smoothstep(th, th.add(0.1), en).toVar();
+      const front = float(1).sub(smoothstep(0, 0.05, abs(en.sub(th.add(0.1))))).mul(step(0.001, iA.y)).toVar();
+      return { u, mTop, mSide, frame, glyph, marks, keep, front };
+    };
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    m.forceSinglePass = true;
+    m.name = 'horde-aoe-seal';
+    m.positionNode = place();
+    const ink = color(o.ink);
+    const gold = color(o.gold);
+    m.outputNode = Fn(() => {
+      const f = field();
+      // mặt bên: mực sáng hơn một bậc (đọc khối), vân bút dọc, chỉ vàng ở mép trên; đáy mực
+      const streak = vnoise(vec2(f.u.x.mul(22), f.u.y.mul(2.5)).add(vec2(5.1, 2.3)));
+      const rim = smoothstep(0.84, 0.93, f.u.y).mul(f.mSide);
+      const side = mix(ink.mul(float(1.25).add(streak.mul(0.25))), gold, rim.mul(0.85));
+      const top = mix(ink, gold, f.marks.mul(0.9));
+      const col = mix(mix(ink, side, f.mSide), top, f.mTop);
+      // mép rã ngả vàng nhạt; khối giữ đặc tới lúc rã
+      const a = mix(float(0.92), float(0.96), f.mTop).mul(f.keep).mul(iA.x);
+      return vec4(mix(col, gold, f.front.mul(0.6)), max(a, f.front.mul(iA.x).mul(0.8)));
+    })();
+    this.finish(m, o.vfxMask);
+    // lõi cộng: nét triện ngọc + khung vàng cổ trên mặt trên, chớp giấy trắng lúc dập; độ đậm kẹp ≤ 1, màu ≤ `CORE_HDR`
+    const c = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    c.forceSinglePass = true;
+    c.name = 'horde-aoe-seal-core';
+    c.positionNode = place();
+    const cg = color(o.coreGold);
+    const jade = color(o.jade ?? JADE_FALLBACK);
+    const paper = color(o.paper);
+    c.outputNode = Fn(() => {
+      const f = field();
+      const hot = clamp(iL.y, 0, 1);
+      const tint = mix(cg, jade, f.glyph.mul(clamp(iL.z, 0, 1)));
+      const col = mix(tint, paper, hot).mul(min(float(CORE_HDR), float(1).add(hot.mul(1.1))));
+      const g = clamp(f.glyph.add(f.frame.mul(f.mTop).mul(0.7)).mul(f.keep).add(f.front.mul(0.4)), 0, 1);
+      return vec4(col, g.mul(clamp(iL.x, 0, 1)));
+    })();
+    // bloom > 0 đã ghi mặt nạ VFX (Họa Cảnh): không gọi `markVfxMask` sau
+    markBloom(c, o.bloom ?? 0.55);
+    this.core = this.addLayer(c, 'horde-aoe-seal-core', 4);
+    this.count = 0;
+  }
+
+  protected hide(i: number): void {
+    this.pos[i * 4 + 3] = 0;
+    this.anim[i * 4] = 0;
+    this.look[i * 4] = 0;
+  }
+
+  /** Ghi một phiến ấn vào ô `i` (xem các mảng thuộc tính). */
+  set(i: number, x: number, y: number, z: number, half: number, theta: number, thick: number, squash: number, bulge: number, ink: number, erode: number, seed: number, core: number, hot: number, jade: number): void {
+    const o = i * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = half;
+    this.rot[o] = theta;
+    this.rot[o + 1] = thick;
+    this.rot[o + 2] = squash;
+    this.rot[o + 3] = bulge;
+    this.anim[o] = ink;
+    this.anim[o + 1] = erode;
+    this.anim[o + 2] = seed;
+    this.anim[o + 3] = 0;
+    this.look[o] = core;
+    this.look[o + 1] = hot;
+    this.look[o + 2] = jade;
     this.look[o + 3] = 0;
   }
 }

@@ -1,0 +1,7 @@
+{
+ "$comment": "Đỉnh Linh (boss_dinh_linh): chuẩn bị GLB Tripo (multiview 01a23d56-10e6-7799-8865-82e89cd764f5) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) mặt nhìn -X nên xoay +90°: khe mắt mũ giáp và quai mũ (nhìn nghiêng) xác định hướng; ngực/bụng có ở CẢ hai phía thân (lỗi Janus multiview, lưng concept bị thay bằng ngực) nên không dùng để định hướng.",
+ "id": "boss_dinh_linh",
+ "yaw": 90,
+ "height": 1.8,
+ "patches": []
+}

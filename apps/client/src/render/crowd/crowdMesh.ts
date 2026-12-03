@@ -59,6 +59,12 @@ export interface CrowdMeshOpts {
   capacity: number;
   /** Màu nhân vào texture (sRGB hex), đã qua quy tắc Thủy Mặc ở nơi gọi nếu cần. */
   tint?: string;
+  /**
+   * Đổi hẳn bảng màu (biến thể cùng model, như `MonsterSkin.palette` của model thật): độ sáng texture ánh xạ sang dải `dark` → `light`
+   * (sRGB, đã qua quy tắc Thủy Mặc ở nơi gọi), `glow` là ánh nhỏ ở mép nhìn nghiêng + vùng sáng nhất. Cùng công thức `applyPalette`
+   * (game/character/monsterSkins.ts) nên bầy Biển Quái cùng màu với con quái thật ở chơi tay. Không thêm texture hay draw call.
+   */
+  palette?: { dark: string; light: string; glow?: string };
   roughness?: number;
   /** Thủy Mặc: màu hòa mực (`tmMonsterColor`), trúng đòn thấm mực, tan thành mực. Tắt = hình gốc (`?style=goc`): chớp sáng, tan tối. */
   thuymac: boolean;
@@ -226,10 +232,22 @@ export class CrowdMesh {
       return rot(p).add(iPose.xyz);
     })();
 
-    // màu thân: texture × tint × lệch sáng nhẹ theo hạt giống (bầy không đều tăm tắp); Thủy Mặc hòa mực theo quy tắc chung của quái
+    // màu thân: texture × tint × lệch sáng nhẹ theo hạt giống (bầy không đều tăm tắp); Thủy Mặc hòa mực theo quy tắc chung của quái.
+    // Có bảng màu: dải dark → light theo độ sáng texture (bảng đã ở dải Thủy Mặc nên không hòa mực lần nữa, như model thật).
     const vary = mix(float(0.82), float(1.06), fract(iFx.w.mul(7.31)));
-    const base = materialColor.rgb.mul(vary);
-    m.colorNode = vec4(thuymac ? tmMonsterColor(base) : base, materialColor.a);
+    const pal = this.o.palette;
+    if (pal) {
+      const t = smoothstep(0.02, 0.6, dot(materialColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
+      const ramp = mix(color(srgb(pal.dark)), color(srgb(pal.light)), t);
+      m.colorNode = vec4(ramp.mul(vary), materialColor.a);
+      if (pal.glow) {
+        const facing = normalView.dot(positionViewDirection).abs().clamp(0, 1);
+        m.emissiveNode = color(srgb(pal.glow)).mul(float(1).sub(facing).pow(3).mul(0.6).add(t.pow(4).mul(0.25)));
+      }
+    } else {
+      const base = materialColor.rgb.mul(vary);
+      m.colorNode = vec4(thuymac ? tmMonsterColor(base) : base, materialColor.a);
+    }
 
     // nhiễu ô theo uv (rẻ: một phép băm, không texture): dùng cho mép mực trúng đòn và hạt tan
     const cell = floor(uv().mul(48));
@@ -266,4 +284,9 @@ export class CrowdMesh {
     if (this.o.vfxMask) markVfxMask(m);
     return m;
   }
+}
+
+/** Màu hex sRGB → `THREE.Color` (không gian làm việc tuyến tính), cho hằng màu trong nút TSL. */
+function srgb(hex: string): THREE.Color {
+  return new THREE.Color().setStyle(hex, THREE.SRGBColorSpace);
 }
