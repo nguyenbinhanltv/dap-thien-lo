@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import type { Page } from 'playwright';
 import { blackVerdict, frameStats } from './blackcheck';
+import { opt } from './env';
 import { waitIdleStage } from './idleScenes';
 import type { Run } from './scenario';
 
@@ -32,7 +33,29 @@ interface Motion {
 }
 
 export const MOTION_T = [0, 90, 180, 300];
-const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
+/** Khung chụp theo bề rộng (`--views 1280,390,360`; mặc định 1280 + 390). 360×740 = điện thoại hẹp nhất cần soát (vòng #C7). */
+const SIZES: Record<string, [number, number]> = { '1280': [1280, 720], '390': [390, 844], '360': [360, 740] };
+export function shotViews(): Array<[string, number, number]> {
+  return opt('--views', '1280,390')
+    .split(',')
+    .filter((v) => v in SIZES)
+    .map((v) => [v, ...SIZES[v]!] as [string, number, number]);
+}
+const VIEWS = shotViews();
+/**
+ * Giữ toast nhắc việc đứng yên để chụp (chỉ việc của công cụ chụp): toast tự tắt sau 3 s theo `Date.now`, nên khi toast đầu tiên vừa hiện
+ * thì đóng băng `Date.now` của trang (đồng hồ hiển thị; sân khấu 3D chạy theo `performance.now` nên không bị ảnh hưởng).
+ */
+export const HOLD_TOAST = `(() => {
+  const real = Date.now.bind(Date);
+  const mo = new MutationObserver(() => {
+    if (!document.querySelector('.tm-toast:not(.is-leaving)')) return;
+    const t = real();
+    Date.now = () => t;
+    mo.disconnect();
+  });
+  mo.observe(document, { subtree: true, childList: true });
+})()`;
 const TAB = (i: number): string => `.tm-tabbar .tm-bw-tab:nth-child(${i}) .tm-tab`;
 const DOCK = '.idle-dock .tm-tabbar';
 const TOP = '.idle-top';
@@ -283,6 +306,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
   const side = !only.length || only.includes('side');
   const stage = !only.length || only.includes('stage');
   if (only.includes('chal')) await gameChal(r, extra, bad);
+  if (only.includes('bar')) await gameBar(r, extra, bad);
   for (const [tag, width, height] of steps.length || top || ore || side || stage ? VIEWS : []) {
     const { page: pg, ctx } = await r.open({
       name: 'InkUi',
@@ -373,6 +397,65 @@ async function gameChal(r: Run, extra: string, bad: string[]): Promise<void> {
     await shot('chal-done');
     await readyPick(pg);
     await shot('chal-ready');
+    await ctx.close();
+  }
+}
+
+/**
+ * Thanh tiêu đề trang + toast nhắc việc trên game thật (vòng #C7, chỉ khi `--only bar`): save `ready` và `far`, toast được giữ đứng yên (`HOLD_TOAST`);
+ * ảnh trang chủ (HUD chơi tay, thẻ chân dung, icon chiêu) rồi từng trang tab có băng-rôn: `gb-<renderer>-<save>-<trang>-<khung>.png`, kiểm khung đen.
+ */
+async function gameBar(r: Run, extra: string, bad: string[]): Promise<void> {
+  for (const demo of ['ready', 'far']) {
+    for (const [tag, width, height] of VIEWS) {
+      const { page: pg, ctx } = await r.open({
+        name: 'InkUi',
+        quality: 'high',
+        viewport: [width, height],
+        seenIntro: true,
+        init: HOLD_TOAST,
+        query: { quiet: 1, idle: 'mock', demo, play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+        extra,
+      });
+      await waitIdleStage(pg);
+      await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
+      await pg.waitForTimeout(2500);
+      const shot = async (name: string): Promise<void> => {
+        await pg.mouse.move(2, 400);
+        await pg.waitForTimeout(700);
+        const file = `${r.out}/gb-${r.renderer}-${demo}-${name}-${tag}.png`;
+        await pg.screenshot({ path: file });
+        const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+        if (v) bad.push(`game bar ${demo} ${name}@${tag}: ${v}`);
+      };
+      await shot('home');
+      for (const [name, i] of [['cult', 1], ['chal', 2], ['forge', 3]] as const) {
+        await pg.locator(TAB(i)).click();
+        await pg.waitForTimeout(900);
+        if ((await pg.locator('.idle-page-h .tm-toast:not(.is-leaving)').count()) === 0) console.log(`[idleui] game bar ${demo} ${name}@${tag}: không có toast trong thanh tiêu đề`);
+        await shot(name);
+      }
+      await ctx.close();
+    }
+  }
+  // màn chạm hẹp (cần ảo trái + cụm nút chiêu phải): chỉ trang chủ, `gb-<renderer>-touch-home-<khung>.png`
+  for (const [tag, width, height] of VIEWS.filter(([t]) => t !== '1280')) {
+    const { page: pg, ctx } = await r.open({
+      name: 'InkUi',
+      quality: 'high',
+      viewport: [width, height],
+      touch: true,
+      seenIntro: true,
+      query: { quiet: 1, idle: 'mock', demo: 'ready', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+      extra,
+    });
+    await waitIdleStage(pg);
+    await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
+    await pg.waitForTimeout(2500);
+    const file = `${r.out}/gb-${r.renderer}-touch-home-${tag}.png`;
+    await pg.screenshot({ path: file });
+    const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+    if (v) bad.push(`game bar touch@${tag}: ${v}`);
     await ctx.close();
   }
 }

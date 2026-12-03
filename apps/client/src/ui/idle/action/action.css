@@ -358,6 +358,18 @@
   .act-top { top: 60px; }
   .act-skills { gap: 6px; }
   .act-cell { width: 52px; }
+  /*
+   * Vòng #C7: ở 360 px hàng Tự động + 5 đĩa chiêu rộng ~370 px nên tràn cả hai mép (công tắc bị cắt trái, đĩa tuyệt chiêu bị cắt phải). Đĩa co
+   * theo bề ngang màn (≤ 52 / 60 px, tranh chiêu bên trong giữ cỡ), khe giữa công tắc và hàng đĩa hẹp lại; ≥ 420 px không đổi gì.
+   */
+  .act-hud[data-touch='0'] .act-bottom { gap: 8px; }
+  .act-hud[data-touch='0'] .act-cell { width: min(52px, 12.4vw); }
+  .act-hud[data-touch='0'] .act-slot:not(.act-ult) { width: min(52px, 12.4vw); height: min(52px, 12.4vw); }
+  .act-hud[data-touch='0'] .act-cell-ult { --ult: min(60px, 14.4vw); }
+  /* màn chạm hẹp: cụm nút chiêu gọn lại một chút để chừa khe với cần ảo bên trái (360 px: hai khung chạm nhau 4 px) */
+  .act-hud[data-touch='1'] .act-skills { grid-template-columns: repeat(2, 54px) 68px; gap: 6px; }
+  .act-hud[data-touch='1'] .act-slot:not(.act-ult) { width: 52px; height: 52px; }
+  .act-hud[data-touch='1'] .act-cell-ult { --ult: 64px; }
   .act-hud[data-touch='0'] .act-name { display: none; }
   /* cửa sổ hẹp không cảm ứng: đứng trên hàng nút Chọn Ải / Tự Đẩy Tầng của trang chủ */
   .act-hud[data-touch='0'] .act-bottom { bottom: calc(var(--idle-dock-h) + 96px); }
