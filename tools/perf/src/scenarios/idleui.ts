@@ -8,18 +8,28 @@
 //   `--only stage` (game) / `--only stage-auto-off,stage-auto-on,stage-pick,stage-claim,stage-tier-up,stage-tier-down,stage-realm,stage-realm-back,stage-hover-range,stage-press-range,stage-page,stage-page-end,stage-focus-auto` = trang Chọn Ải.
 //   `--only chal,chal-far,chal-ready` = thẻ Ải Chủ của Thiên Thử (save mid / far / ready: có thẻ sẵn sàng + hàng chọn đan); trên game thật `--motion 1 --game 1 --only chal` (`?idle=mock&demo=ready`).
 //   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
+//   `--only bar-forge,bar-cult,bar-chal,bar-stage` = thanh tiêu đề trang + toast đứng yên; game thật `--motion 1 --game 1 --only bar` (save ready + far: trang chủ + 3 trang).
+//   `--views 1280,390,360` chọn khung (mặc định 1280 + 390; 360 = 360×740).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import type { Page } from 'playwright';
-import { motionGame, motionViewer, readyPick } from '../lib/uiMotion';
+import { HOLD_TOAST, motionGame, motionViewer, readyPick, shotViews } from '../lib/uiMotion';
 
 interface Shot {
   name: string;
   query: string;
   steps?: (pg: Page) => Promise<void>;
+  /** Script chạy trước mã trang (vd. `HOLD_TOAST`). */
+  init?: string;
 }
 
+/** Chờ toast nhắc việc hiện trong thanh tiêu đề trang (toast được `HOLD_TOAST` giữ đứng yên), rời chuột khỏi trang. */
+const barToast = async (pg: Page): Promise<void> => {
+  await pg.locator('.idle-page-h .tm-toast:not(.is-leaving)').first().waitFor({ timeout: 8000 }).catch(() => console.log('[idleui] không có toast trong thanh tiêu đề'));
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(400);
+};
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
 const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
@@ -53,14 +63,18 @@ const SHOTS: Shot[] = [
   { name: 'tower-board', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-board-toggle').click(); await pg.waitForTimeout(600); await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded(); } },
   // Tranh Thủy Mặc ngoài trang bị (atlas `icons-tm`/`icons-por`, `TmArt`): Pháp Lệnh (icon chiêu), Hướng Tu. Linh Bạn / Luyện Đan / Tông Môn chỉ có ở API server (test `TmArt.render.test.tsx`)
   { name: 'tactic', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.waitForTimeout(600); } },
+  // Thanh tiêu đề trang có băng-rôn Thủy Mặc + toast nhắc việc đứng yên (vòng #C7): màn hẹp toast thành dải mực mỏng dưới thanh, băng-rôn không bị che
+  { name: 'bar-forge', query: 'tab=forge', init: HOLD_TOAST, steps: barToast },
+  { name: 'bar-cult', query: 'tab=upgrade', init: HOLD_TOAST, steps: barToast },
+  { name: 'bar-chal', query: 'tab=arena&demo=ready', init: HOLD_TOAST, steps: barToast },
+  { name: 'bar-stage', query: 'tab=stage&battle=farm', init: HOLD_TOAST, steps: barToast },
   { name: 'path', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); } },
 ];
-const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 
 export default {
   name: 'idleui',
   desc: 'Giao diện idle (kit Thủy Mặc): ảnh các trang ở 1280 và 390 px, kiểm tràn ngang, lỗi console, đường lùi khi chặn ảnh kit',
-  usage: '[--only home,forge,...] [--fallback 1] [--query style=goc] [--motion 1 [--game 1]]',
+  usage: '[--only home,forge,...] [--views 1280,390,360] [--fallback 1] [--query style=goc] [--motion 1 [--game 1]]',
   async run(r) {
     const only = opt('--only', '').split(',').filter(Boolean);
     const fallback = opt('--fallback', '0') === '1';
@@ -68,12 +82,13 @@ export default {
     const bad: string[] = [];
     const motion = opt('--motion', '0') === '1';
     if (motion) await (opt('--game', '0') === '1' ? motionGame(r, only, extra, bad) : motionViewer(r, only, extra, bad));
-    for (const [tag, width, height] of motion ? [] : VIEWS) {
+    for (const [tag, width, height] of motion ? [] : shotViews()) {
       for (const s of SHOTS) {
         if (only.length && !only.includes(s.name)) continue;
         const pg = await r.browser.newPage({ viewport: { width, height } });
         pg.on('pageerror', (e) => r.errors.push(`${s.name}: ${e.message}`));
         pg.on('console', (m) => m.type() === 'error' && r.errors.push(`${s.name} console: ${m.text()}`));
+        if (s.init) await pg.addInitScript(s.init);
         if (fallback) await pg.route('**/assets/ui/tm/*.webp', (x) => x.abort());
         await pg.goto(`http://localhost:${r.clientPort}/?mute=1&ui=idle&${extra}&${s.query}`);
         await pg.waitForSelector(s.name.startsWith('kit') ? '[data-testid=idle-kit]' : '[data-testid=idle-shell]', { timeout: 60_000 });
