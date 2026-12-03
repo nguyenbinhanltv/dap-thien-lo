@@ -323,22 +323,13 @@ const hoanh_kiem_pha_mach: KiemScript = (fx, c, F) => {
   fx.macNhan().play(F.ox, F.oy, F.oz, c.tx, c.ty, c.tz);
 };
 
-/** Kiếm Vũ Tam Điệp: ba nhát chém liên hoàn trước mục tiêu, mỗi nhát một ấn sen to dần; nhát cuối mạnh kèm gió xoáy ba dải. */
+/**
+ * Kiếm Vũ Tam Điệp (vòng #41 — port nguyên bản `Nhất Thuấn Thiên Trảm 一瞬千斬`, `render/vfx/thienTramFx.ts`, 2,5 s không nén):
+ * 3 cung Hero + 3 cung Echo + 40 nhát loạn trảm instanced + 12 vệt cung mực tàu đậm + 6 chữ thập kim cương 3D (gồm 2 Finale X-Slash) +
+ * lõi xoáy mực billboard + vũng mực nền + 32 vết chém sàn + 20 khe nứt tỏa tia.
+ */
 const kiem_vu_tam_diep: KiemScript = (fx, c, F) => {
-  const { o, off, yaw } = F;
-  const front = off(V(c.tx, c.ty + 1.15, c.tz), -1.6, 0, 0);
-  for (let h = 0; h < 3; h++) {
-    const last = h === 2;
-    fx.after(h * 0.17, () => {
-      fx.slash(front.x, front.y, front.z, yaw, last ? 6.2 : 4.6, 2.5, { tiltX: h % 2 === 0 ? 0.35 : -0.35, tiltZ: (h - 1) * 0.42, secondary: last, dur: 0.32 });
-      fx.array(c.tx, c.ty, c.tz, 2.2 + h * 1.1, 0.55, last);
-      if (last) {
-        const end = off(o(1.0), 8.5, 0, 0);
-        for (let k = 0; k < 3; k++) fx.spiral(o(1.0), end, 0.6, 2, 0.42, 0.22, k === 1, (k / 3) * Math.PI * 2);
-        fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.4);
-      }
-    });
-  }
+  fx.thienTram().play(c.tx, Math.max(c.ty, F.oy), c.tz);
 };
 
 /** Kiếm Đan Bản Mệnh: ấn sen dưới chân, rồi một thanh kiếm đan bay quỹ đạo số 8 quanh người kéo dải mực (10 s), mỗi giây bắn một kiếm vào mục tiêu. */
