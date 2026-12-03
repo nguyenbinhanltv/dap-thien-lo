@@ -56,6 +56,13 @@ const SS_RANGE = '.ss2-tier .tm-range';
 const SS_DETAIL = '.ss2-card';
 const SS_CHIP = (i: number): string => `.ss2-chips > :nth-child(${i}) button`;
 const SS_REALM = '.ss2-chips + .ss2-path';
+const PAGE_H = '.idle-page-h';
+/** Trang có chân trang dính: [tham số trang xem, bộ chọn các hàng phía trên chân trang (lấy hàng CUỐI)]. `ore=0`: thiếu Khoáng nên Luyện Bảo hiện thêm khối Cách Lấy. */
+const FOOT_PAGES = {
+  cult: ['tab=upgrade', '.cu-km .cu-row button'],
+  forge: ['tab=forge&ore=0', '.forge-main > :not(.forge-act)'],
+  chal: ['tab=arena', '.ch-body .tm-card'],
+} as const;
 /** Mở trang Chọn Ải từ cụm nút trang chủ rồi chờ trang loang xong. */
 const openStage = async (pg: Page): Promise<void> => {
   await pg.evaluate(`document.querySelector('${PICK}')?.click()`); // bấm qua DOM: trên game thật HUD chơi tay phủ lên cụm nút
@@ -154,6 +161,16 @@ const MOTIONS: Motion[] = [
   // đưa tiêu điểm bàn phím vào công tắc Tự Đẩy Tầng: trình duyệt tự cuộn nó vào tầm nhìn (lề cuộn phải chừa chỗ cho chân trang dính)
   { name: 'stage-focus-auto', query: 'tab=home', hover: '.ss2-card header', pre: async (pg) => { await openStage(pg); await pg.evaluate(`document.querySelector('${SS_AUTO}')?.focus()`); await pg.waitForTimeout(300); } },
   { name: 'stage-page-end', query: 'tab=home', hover: '.ss2-card header', pre: async (pg) => { await openStage(pg); await pg.evaluate(`document.querySelector('.idle-page .idle-body')?.scrollTo(0, 99999)`); await pg.waitForTimeout(200); } },
+  // Chân trang dính của ba trang còn lại (vòng #19; cùng MỘT lớp `.idle-foot` của vỏ với trang Chọn Ải): trang vừa mở, cuộn hết cỡ, và đưa tiêu điểm /
+  // `scrollIntoView` vào hàng cuối phía trên chân trang (lề cuộn phải chừa chỗ cho chân trang + sương).
+  ...(['cult', 'forge', 'chal'] as const).flatMap((id): Motion[] => {
+    const [query, last] = FOOT_PAGES[id];
+    return [
+      { name: `foot-${id}`, query, hover: PAGE_H },
+      { name: `foot-${id}-end`, query, hover: PAGE_H, pre: async (pg) => { await pg.evaluate(`document.querySelector('.idle-page .idle-body')?.scrollTo(0, 99999)`); await pg.waitForTimeout(200); } },
+      { name: `foot-${id}-focus`, query, hover: PAGE_H, pre: async (pg) => { await pg.evaluate(`(() => { const all = document.querySelectorAll('${last}'); const el = all[all.length - 1]; el?.focus(); el?.scrollIntoView({ block: 'nearest' }); })()`); await pg.waitForTimeout(300); } },
+    ];
+  }),
   { name: 'quest-open', query: 'tab=home', click: '[data-testid=idle-quest-open]', needs: '[data-testid=idle-quest-open]' },
   {
     name: 'quest-close',

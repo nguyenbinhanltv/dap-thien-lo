@@ -11,6 +11,7 @@ import { PillPicker } from './PillPicker';
 import { pillPick } from './pillpick';
 import './challenge.css';
 import { bossGo } from './bossGo';
+import { StickyFoot } from './StickyFoot';
 
 export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
 const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
@@ -130,13 +131,13 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
         {tab === 'arena' && (api.arena ? <ArenaScreen api={api.arena} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
         {tab === 'ore' && <p className="idle-note">{I('chal.ore.soon')}</p>}
       </div>
-      <nav className="ch-tabs" aria-label={term('challenge')}>
+      <StickyFoot as="nav" className="ch-tabs" aria-label={term('challenge')}>
         {TABS.filter((id) => id !== 'sect' || api.sect).map((id) => (
           <BrushButton key={id} variant="text" size="s" selected={tab === id} locked={id === 'ore'} title={id === 'ore' ? I('chal.ore.soon') : undefined} onClick={() => setTab(id)} data-testid={'idle-ch-' + id}>
             {id === 'boss' ? term('stageBoss') : id === 'sect' ? I('chal.tab.sect') : id === 'tower' ? term('tower') : id === 'arena' ? term('arena') : term('oreRealm')}
           </BrushButton>
         ))}
-      </nav>
+      </StickyFoot>
     </div>
   );
 }

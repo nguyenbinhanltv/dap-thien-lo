@@ -9,6 +9,7 @@ import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } fro
 import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
 import { AlchPanel } from './AlchPanel';
 import './forge.css';
+import { StickyFoot } from './StickyFoot';
 
 interface Outcome {
   slot: string;
@@ -153,7 +154,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           </section>
 
           {cur.why === 'ore' && cur.bp && onGoStage && <CachLay lines={howLines(sourcesOfOre(v, cur.bp.ore), onGoStage)} />}
-          <footer className="forge-act">
+          <StickyFoot className="forge-act tm-weighty">
             <div className="forge-auto">
               <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="luyen">
                 {term('autoForge')}
@@ -184,7 +185,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                 {I('forge.do')}
               </BrushButton>
             </div>
-          </footer>
+          </StickyFoot>
         </div>
       )}
     </div>

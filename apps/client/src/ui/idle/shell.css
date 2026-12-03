@@ -133,6 +133,26 @@
 .idle-page-h > .tm-toasts > .tm-toast.is-leaving { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; }
 .idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 /*
+ * CHÂN TRANG DÍNH `.idle-foot`: MỘT luật của vỏ cho mọi trang có thanh dính đáy (Chọn Ải `.ss2-act`, Tu Luyện `.cu-km-act`, Luyện Bảo `.forge-act`,
+ * Thiên Thử `.ch-tabs`; vòng tinh chỉnh #18 làm cho Chọn Ải, #19 gom về đây). Trang cao hơn khung (màn thấp 720 px, màn hẹp) thì chân trang nằm
+ * trên phần ruột đang cuộn bên dưới:
+ *   - chân trang phủ KÍN tới ba mép khung cuộn (lề âm = lề ngang của `.idle-body`; khung cuộn bỏ lề dưới) nên ruột không còn ló ra ở dải lề
+ *     dưới / hai bên chân trang;
+ *   - nền chân trang = giấy + đúng vệt loang góc dưới phải của `.idle-page` (tâm 98% 96%, tan ở 45% bán kính; neo theo mép DƯỚI nên chân trang
+ *     cao bao nhiêu cũng khớp) nên không lộ thành một ô phẳng viền cứng;
+ *   - mép trên là một dải sương `::before` (ruột chìm dần vào giấy, không bị cắt ngang giữa hàng); phần tử ngay trước chân trang chừa đủ
+ *     `--idle-foot-mist` nên cuộn hết cỡ thì sương không phủ lên hàng cuối;
+ *   - `scroll-padding-bottom` = chân trang + sương: tiêu điểm bàn phím / `scrollIntoView` luôn đưa hàng lên TRÊN chân trang.
+ * Trang dựng chân trang bằng `<StickyFoot>` (StickyFoot.tsx): nó gắn lớp này và ĐO chiều cao thật của chân trang (đổi theo trang và bề rộng màn:
+ * hàng nút xuống dòng, vùng chạm 44 px) rồi ghi vào `--idle-foot-h` trên khung cuộn; 58 px chỉ là số dự phòng trước lần đo đầu. Trang chỉ khai
+ * `--idle-foot-gap` (gap của cột chứa chân trang, để hàng cuối cách sương đúng một dải) và bố cục BÊN TRONG chân trang. Chân trang phải nằm ở
+ * cuối một cột rộng hết ruột.
+ */
+.idle-page > .idle-body:has(.idle-foot) { --idle-foot-mist: 16px; padding-bottom: 0; scroll-padding-bottom: calc(var(--idle-foot-h, 58px) + var(--idle-foot-mist) + 6px); }
+.idle-body :has(+ .idle-foot) { margin-bottom: calc(var(--idle-foot-mist, 16px) - var(--idle-foot-gap, 0px)); }
+.idle-foot { position: sticky; bottom: 0; margin: auto -12px 0; box-sizing: border-box; padding: 6px 12px 8px; background: radial-gradient(ellipse 62.4% 360px at 98% calc(100% - 21px), var(--u-tm-bleed-b), transparent), var(--u-tm-paper); z-index: var(--idle-z-sticky); }
+.idle-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--idle-foot-mist, 16px); background: inherit; -webkit-mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); pointer-events: none; }
+/*
  * CHUYỂN CẢNH MỰC (rubric dòng 16; vòng tinh chỉnh #12): mọi lần hiện/ẩn của vỏ đi qua MỘT cơ chế, bộ lớp "Vân Mực" của kit
  * (`ui/u2/tm/veil.css` + `veil.tsx`), gắn lớp ở JSX:
  *   mở trang   `.idle-page.tm-ink-bloom` (đóa mực loang từ tab vừa bấm) + `.idle-scrim.tm-mist-veil` (màn loang như giấy thấm nước)

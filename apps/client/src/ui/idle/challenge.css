@@ -11,7 +11,8 @@
 .ch-chip-lc { border-color: var(--u-tm-gold); font-weight: 700; }
 .ch-status { color: var(--u-tm-jade); font-weight: 600; }
 .ch-hidden { margin: 0; text-align: center; }
-.ch-tabs { position: sticky; bottom: 0; display: flex; justify-content: center; gap: 2px; padding: 6px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); flex-wrap: wrap; }
+/* thanh tab con dính đáy: luật chung `.idle-foot` (shell.css) */
+.ch-tabs { display: flex; justify-content: center; align-items: center; gap: 2px; flex-wrap: wrap; }
 .how { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
 .how ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
 .how li { display: list-item; }
