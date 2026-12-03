@@ -35,13 +35,14 @@ const barToast = async (pg: Page): Promise<void> => {
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
 const oppList = async (pg: Page) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-opponents').scrollIntoViewIfNeeded(); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); };
 /** Manifest atlas không có ô chân dung `por_*` (không lỗi mạng/console): chụp đường lùi ấn chữ đầu tên. */
-const noPortraits = (pg: Page) =>
-  pg.route('**/assets/ui/icons.json', async (route) => {
+const noPortraits = async (pg: Page): Promise<void> => {
+  await pg.route('**/assets/ui/icons.json', async (route) => {
     const res = await route.fetch();
     const data = (await res.json()) as { icons: Record<string, unknown> };
     for (const k of Object.keys(data.icons)) if (k.startsWith('por_')) delete data.icons[k];
     await route.fulfill({ response: res, json: data });
   });
+};
 const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },

@@ -37,11 +37,13 @@ describe('dòng đối thủ Luận Đạo (mực trên giấy, vòng #C15)', ()
     expect(rows.length).toBeGreaterThan(500);
     expect(rows).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     expect(rows).not.toMatch(/--u-tm-bad|--u-tm-dot/);
-    for (const v of rows.match(/var\(--[a-z0-9-]+/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|u-font-|u-num|tm-mist-ease)/);
+    for (const v of rows.match(/var\(--[a-z0-9_-]+/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|u-font-|u-num|tm-mist-ease|tm-img-btn_gold)/);
     expect(rows).toMatch(/\.ld-opp-b > small \{[^}]*white-space: nowrap;[^}]*\}/);
     expect(rows).toMatch(/\.ld-por:has\(\.tm-art__img\) > \.tm-art \{\s*opacity: 1;/);
     expect(rows).toMatch(/:root\[data-reduce-motion='true'\]/);
     expect(rows).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
-    expect(rows).toMatch(/\.ld-go:active:not\(:disabled\) \{[^}]*translateY\(2px\)/);
+    expect(rows).toMatch(/\.ld-go:active:not\(:disabled\)\) \{[^}]*translateY\(2px\)/);
+    // kit vẽ nút bằng ảnh: không được đè nền / bóng của chính nút (sẽ thành hộp chữ nhật)
+    expect(rows).not.toMatch(/\.ld-go(?![^{]*::after)[^{]*\{[^}]*(background|box-shadow):/);
   });
 });
