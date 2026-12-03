@@ -146,6 +146,7 @@ export function runFrame(eng: Game): void {
     );
   }
   eng.ents.syncHero();
+  eng.devTick?.(dt);
   if (me) eng.steps?.update(eng.ents, eng.sid, rp, !eng.cur.grounded && !eng.cur.flying);
   eng.budget.mark('anim');
   eng.budget.mark('world');

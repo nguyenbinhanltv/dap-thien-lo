@@ -8,13 +8,14 @@ import type { IdleStage } from '../idle/stage';
 import type { ActionStage } from '../action/actionStage';
 import { AnimBench } from './anim';
 import { FLAGS } from '../../base/flags';
-import { DvCamera, actionCamHost, idleCamHost } from './camera';
+import { DvCamera, actionCamHost, idleCamHost, type DvCamHost } from './camera';
 import { DvHud } from './hud';
 import { Scene, needsApplyOnMount, scenarioFromQuery } from './scene';
 import { DvTabs } from './tabs';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
 import { DvAction } from './action';
+import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
 import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
@@ -36,6 +37,18 @@ export interface DienVoCtx {
   hud: DvHud;
   /** Thẻ đang mở của bảng (Đ2). */
   tabs: DvTabs;
+  /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở thẻ Chơi tay). */
+  crowd: DvCrowd;
+}
+
+/** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
+function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
+  const crowd = new DvCrowd(eng, target, cam);
+  if (FLAGS.crowd > 0) {
+    crowd.setFar(true);
+    void crowd.set(FLAGS.crowd, FLAGS.crowdMon ?? DV_CROWD_MON, FLAGS.crowdLod);
+  } else crowd.lod = FLAGS.crowdLod;
+  return crowd;
 }
 
 let host: HTMLDivElement | null = null;
@@ -84,7 +97,18 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
 /** Sân khấu phát lại (`IdleStage`): mọi đấu trường trừ Chơi tay. */
 export function mountDienVo(eng: Game, stage: IdleStage): void {
   mountPanel(eng, (fps) => {
-    const cam = new DvCamera(eng, idleCamHost(stage));
+    const camHost = idleCamHost(stage);
+    const cam = new DvCamera(eng, camHost);
+    const aim = { x: 0, z: 0 };
+    const crowd = makeCrowd(
+      eng,
+      () => {
+        aim.x = stage.director.pose.tx;
+        aim.z = stage.director.pose.tz;
+        return aim;
+      },
+      camHost,
+    );
     const time = new Transport(eng, stage);
     // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
     const scene = new Scene(stage, scenarioFromQuery(location.search));
@@ -99,10 +123,11 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       const st = stage.status();
       return { ended: st.ended, winner: st.winner, time: st.time };
     };
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs() };
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs(), crowd };
     return {
       ...ctx,
       dispose: () => {
+        crowd.dispose();
         cam.dispose();
         time.dispose();
         anim.dispose();
@@ -116,7 +141,21 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
 export function mountDienVoAction(eng: Game, stage: ActionStage): void {
   mountPanel(eng, (fps) => {
     const act = new DvAction(stage);
-    const cam = new DvCamera(eng, actionCamHost(stage));
+    const camHost = actionCamHost(stage);
+    const cam = new DvCamera(eng, camHost);
+    const aim = { x: 0, z: 0 };
+    const crowd = makeCrowd(
+      eng,
+      () => {
+        const me = stage.src.sim.ent(0);
+        if (me) {
+          aim.x = me.x;
+          aim.z = me.z;
+        }
+        return aim;
+      },
+      camHost,
+    );
     const time = new Transport(eng, null);
     const scene = new Scene(null, { ...scenarioFromQuery(location.search), arena: 'action' }, { action: true, runner: (s) => act.load(s) });
     // frameLoop dựng trận đầu theo mặc định riêng của `?play=action` (cấp 8…): dựng lại ngay theo kịch bản của bảng
@@ -124,10 +163,11 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     time.onRestart = () => act.restart();
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs() };
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs(), crowd };
     return {
       ...ctx,
       dispose: () => {
+        crowd.dispose();
         act.dispose();
         cam.dispose();
         time.dispose();

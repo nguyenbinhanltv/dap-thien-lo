@@ -72,6 +72,13 @@ describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
 });
 
 describe('cờ ?dienvo (phòng tập, chỉ dev)', () => {
+  it('?crowd (spike Biển Quái H0) chỉ có hiệu lực cùng ?dienvo=1, kẹp 0–1000', () => {
+    expect(readFlags('?crowd=300')).toMatchObject({ crowd: 0, crowdMon: null, crowdLod: 1 });
+    expect(readFlags('?dienvo=1&crowd=300&crowdMon=mon_soi_xam&crowdLod=2')).toMatchObject({ crowd: 300, crowdMon: 'mon_soi_xam', crowdLod: 2 });
+    expect(readFlags('?dienvo=1&crowd=99999').crowd).toBe(1000);
+    expect(readFlags('?dienvo=1&crowd=abc&crowdLod=7')).toMatchObject({ crowd: 0, crowdLod: 1 });
+  });
+
   it('?dienvo=1 và ?lab=dienvo bật phòng tập và ngầm bật idleMock; mặc định tắt', () => {
     expect(readFlags('').dienvo).toBe(false);
     expect(readFlags('').idleMock).toBe(false);
