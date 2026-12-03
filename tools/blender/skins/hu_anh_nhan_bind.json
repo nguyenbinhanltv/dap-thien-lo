@@ -1,0 +1,489 @@
+{
+ "$comment": "Hư Ảnh Nhân: dáng chữ A; khe tay–thân đo bằng lát cắt 5 cm, chia dải z: |x| 0,30 (z 0,85–1,10), 0,22 (1,10–1,20), 0,185 (1,20–1,30), 0,15 (1,30–1,38). Trong khe bỏ xương tay, ngoài khe bỏ xương thân/chân; dưới z 0,85 (vạt áo + chân) chỉ có thân/chân. Khung hai gương sau vai (y ≥ 0,13, z 1,36–2,02) cứng theo spine_03. Tọa độ prep/bake.glb (cao 2,0 m, mặt trước -Y).",
+ "binds": [
+  {
+   "note": "vạt áo + chân: bỏ xương tay",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     0.0
+    ],
+    "max": [
+     1.0,
+     0.6,
+     0.85
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 1",
+   "box": {
+    "min": [
+     -0.3,
+     -0.6,
+     0.85
+    ],
+    "max": [
+     0.3,
+     0.6,
+     1.1
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 2",
+   "box": {
+    "min": [
+     -0.22,
+     -0.6,
+     1.1
+    ],
+    "max": [
+     0.22,
+     0.6,
+     1.2
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 3",
+   "box": {
+    "min": [
+     -0.185,
+     -0.6,
+     1.2
+    ],
+    "max": [
+     0.185,
+     0.6,
+     1.3
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 4",
+   "box": {
+    "min": [
+     -0.15,
+     -0.6,
+     1.3
+    ],
+    "max": [
+     0.15,
+     0.6,
+     1.38
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay phải dải 1",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     0.85
+    ],
+    "max": [
+     -0.3,
+     0.6,
+     1.1
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải dải 2",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.1
+    ],
+    "max": [
+     -0.22,
+     0.6,
+     1.2
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải dải 3",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.2
+    ],
+    "max": [
+     -0.185,
+     0.6,
+     1.3
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải dải 4",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.3
+    ],
+    "max": [
+     -0.15,
+     0.12,
+     1.38
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 1",
+   "box": {
+    "min": [
+     0.3,
+     -0.6,
+     0.85
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.1
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 2",
+   "box": {
+    "min": [
+     0.22,
+     -0.6,
+     1.1
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.2
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 3",
+   "box": {
+    "min": [
+     0.185,
+     -0.6,
+     1.2
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.3
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 4",
+   "box": {
+    "min": [
+     0.15,
+     -0.6,
+     1.3
+    ],
+    "max": [
+     1.0,
+     0.12,
+     1.38
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "khung hai gương sau vai",
+   "box": {
+    "min": [
+     -0.72,
+     0.13,
+     1.36
+    ],
+    "max": [
+     0.72,
+     0.35,
+     2.02
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.03
+  }
+ ]
+}

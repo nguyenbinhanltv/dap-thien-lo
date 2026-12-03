@@ -3159,6 +3159,81 @@
         }
       }
     },
+    "elite_hu_anh_nhan": {
+      "id": "elite_hu_anh_nhan",
+      "class": "elite_mq",
+      "source": "assets/build/raw/elite_hu_anh_nhan.glb",
+      "file": "elite_hu_anh_nhan.b3e82e2ba5.glb",
+      "bytes": 1037296,
+      "rawBytes": 7895236,
+      "triangles": 15000,
+      "rawTriangles": 15000,
+      "lod0Cap": 15000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 15000
+        },
+        {
+          "level": 1,
+          "triangles": 5000,
+          "target": 5000
+        },
+        {
+          "level": 2,
+          "triangles": 1800,
+          "target": 1800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.598,
+          "height": 1.9232,
+          "depth": 0.4347,
+          "minY": 0.066
+        },
+        "build": {
+          "width": 1.598,
+          "height": 1.9232,
+          "depth": 0.4347,
+          "minY": 0.066
+        }
+      }
+    },
     "elite_huyet_nha_lang": {
       "id": "elite_huyet_nha_lang",
       "class": "elite",
