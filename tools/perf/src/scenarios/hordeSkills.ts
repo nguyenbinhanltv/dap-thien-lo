@@ -31,7 +31,7 @@ export interface SkillsOpts {
   level: number;
   /** Mốc chụp riêng (giây trận từ lúc ra chiêu, tăng dần); rỗng = `SHOT_AT`. Dùng để chụp chuỗi khung dày qua 5 nhịp của một chiêu. */
   at?: number[];
-  /** Chỉ chụp các loại hình này (`fan`, `rain`…); rỗng = mọi chiêu của bộ chiêu. */
+  /** Chỉ chụp các loại hình này (`fan`, `rain`…) hoặc các ô theo chỉ số trong bộ chiêu (`1` = mục thứ hai, #C6); rỗng = mọi chiêu của bộ chiêu. */
   kinds?: string[];
 }
 
@@ -72,10 +72,18 @@ async function installProbe(pg: Page): Promise<void> {
       const t0 = performance.now();
       frame.call(g);
       const dt = performance.now() - t0;
-      if (P.rec) P.f.push([dt, g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls, g.renderer.info.render.triangles, window.__action?.stage.horde?.fxMask() ?? 0]);
+      if (P.rec)
+        P.f.push([
+          dt,
+          g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls,
+          g.renderer.info.render.triangles,
+          window.__action?.stage.horde?.fxMask() ?? 0,
+        ]);
     };
   });
-  await pg.evaluate('(() => { const P = window.__hp; const t = () => { if (P.rec) P.raf++; requestAnimationFrame(t); }; requestAnimationFrame(t); })()');
+  await pg.evaluate(
+    '(() => { const P = window.__hp; const t = () => { if (P.rec) P.raf++; requestAnimationFrame(t); }; requestAnimationFrame(t); })()',
+  );
 }
 
 export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
@@ -86,7 +94,11 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
   for (const renderer of o.renderers) {
     for (const v of o.views) {
       const n = v.touch ? G1.phone.crowd : G1.desktop.crowd;
-      const ctx = await r.browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, ...(v.touch ? { hasTouch: true, isMobile: true } : {}) });
+      const ctx = await r.browser.newContext({
+        viewport: { width: v.width, height: v.height },
+        deviceScaleFactor: v.dpr,
+        ...(v.touch ? { hasTouch: true, isMobile: true } : {}),
+      });
       await ctx.addInitScript((q) => {
         localStorage.setItem('dtl.quality', q);
         localStorage.setItem('dtl.qualityLock', '1');
@@ -95,11 +107,30 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const tag = `${renderer}/${v.name}/${p}`;
         const pg = await ctx.newPage();
         const errs = watchErrors(pg, { tag, into: r.errors });
-        const url = gameUrl(r.clientPort, { dienvo: 1, play: 'horde', hordeFill: n, zoom: o.zoom, auto: `hsk${Date.now() % 10000}`, style: o.style, level: o.level, path: p, ...(v.touch ? { touch: 1 } : {}) }, { renderer });
+        const url = gameUrl(
+          r.clientPort,
+          {
+            dienvo: 1,
+            play: 'horde',
+            hordeFill: n,
+            zoom: o.zoom,
+            auto: `hsk${Date.now() % 10000}`,
+            style: o.style,
+            level: o.level,
+            path: p,
+            ...(v.touch ? { touch: 1 } : {}),
+          },
+          { renderer },
+        );
         await pg.goto(url, { waitUntil: 'load' });
-        await pg.waitForFunction(() => !!window.__dienvo?.act && !!window.__action?.horde()?.ready, undefined, { timeout: 180_000, polling: 250 });
+        await pg.waitForFunction(() => !!window.__dienvo?.act && !!window.__action?.horde()?.ready, undefined, {
+          timeout: 180_000,
+          polling: 250,
+        });
         await pg.evaluate(() => window.__dienvo!.act!.set({ autopilot: true, immortal: true }));
-        await pg.waitForFunction((k) => (window.__action?.state().minions ?? 0) >= k * 0.9, n, { timeout: 60_000, polling: 250 }).catch(() => undefined);
+        await pg
+          .waitForFunction((k) => (window.__action?.state().minions ?? 0) >= k * 0.9, n, { timeout: 60_000, polling: 250 })
+          .catch(() => undefined);
         await wait(1500);
         await installProbe(pg);
         const backend = await pg.evaluate(() => window.__dienvo!.meters().backend.toLowerCase());
@@ -156,6 +187,11 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         // đối chứng trong cùng lượt đo: các khung KHÔNG có VFX chiêu vùng nào (máy đo có tải ngoài thì so hai cột này, không so với lượt khác)
         const idle = m.f.filter((x) => x[3] === 0);
         byKind.none = idle.length ? summarize(idle, 0, o.secs) : null;
+        // theo từng ô của bộ chiêu (`#<i>`): tách hai chiêu cùng loại hình (Ngưng Thần Ấn r5 và Cổ Chỉ Trấn Thế r18 đều là `drop`, #C6)
+        kit.forEach((k, i) => {
+          const f = m.f.filter((x) => (x[3]! & (1 << i)) !== 0);
+          byKind[`#${i}`] = k && f.length ? summarize(f, 0, o.secs) : null;
+        });
         const all = summarize(m.f, m.raf, o.secs);
 
         // lượt 2: sáu ảnh cho mỗi chiêu từ lúc mặt nạ của nó vừa bật (báo trước → trúng → tan); thu gọn bảng phòng tập (F3) để thấy sân
@@ -166,7 +202,9 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const black: string[] = [];
         const seen = new Set<number>();
         const acts: Record<string, string[]> = {};
-        const want = kit.map((k, i) => (k && (!o.kinds?.length || o.kinds.includes(k)) ? i : -1)).filter((i) => i >= 0);
+        const want = kit
+          .map((k, i) => (k && (!o.kinds?.length || o.kinds.includes(k) || o.kinds.includes(String(i))) ? i : -1))
+          .filter((i) => i >= 0);
         const shotAt = o.at?.length ? o.at : SHOT_AT;
         const t1 = Date.now();
         const my: { img: Buffer; caption: string }[] = [];
@@ -224,7 +262,8 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
           });
         }
         await setScale(1);
-        if (seen.size < want.length) bad.push(`${tag}: chỉ gặp ${seen.size}/${want.length} chiêu của bộ chiêu trong ${SHOT_LIMIT_MS / 1000} s`);
+        if (seen.size < want.length)
+          bad.push(`${tag}: chỉ gặp ${seen.size}/${want.length} chiêu của bộ chiêu trong ${SHOT_LIMIT_MS / 1000} s`);
         if (black.length) bad.push(...black.map((b) => `${tag}: ${b}`));
         cells.set(`${v.name}`, [...(cells.get(v.name) ?? []), ...my]);
         const row: SkillsRow = {
@@ -258,7 +297,9 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const triLim = v.touch ? 500_000 : 2_000_000;
         if (all.trisMax >= triLim) bad.push(`${tag}: ${all.trisMax} tam giác (ngưỡng ${triLim})`);
         const kd = (k: string) => (byKind[k] ? `${byKind[k]!.cpuAvgMs}/${byKind[k]!.cpuP95Ms} (${byKind[k]!.frames} khung)` : 'không gặp');
-        console.log(`  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${p.padEnd(10)} ${n} lính (tb ${row.aliveAvg})  draw ${all.drawMax}  cpu ${all.cpuAvgMs}/${all.cpuP95Ms} ms  drop ${kd('drop')}  rain ${kd('rain')}  vết ${decalsMax} kiếm ${bladesMax}  ảnh ${files.length}  lỗi ${errs.length}`);
+        console.log(
+          `  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${p.padEnd(10)} ${n} lính (tb ${row.aliveAvg})  draw ${all.drawMax}  cpu ${all.cpuAvgMs}/${all.cpuP95Ms} ms  drop ${kd('drop')}  rain ${kd('rain')}  vết ${decalsMax} kiếm ${bladesMax}  ô ${kit.map((_, i) => `#${i} ${kd(`#${i}`)}`).join(', ')}  ảnh ${files.length}  lỗi ${errs.length}`,
+        );
         await pg.close();
       }
       await ctx.close();
@@ -271,26 +312,42 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
     for (let i = 0; i < c.length; i += 5) sheetRows.push({ label: `${v.name} ${v.width}×${v.height}`, cells: c.slice(i, i + 5) });
     if (c.length) {
       const ctx = await r.browser.newContext();
-      await sheet(ctx, path.join(r.out, `sheet-skills-${v.name}.jpg`), sheetRows.splice(0), { cell: v.touch ? 260 : 440, ratio: v.height / v.width, title: `Biển Quái H4: bộ chiêu vùng (style ${o.style})` });
+      await sheet(ctx, path.join(r.out, `sheet-skills-${v.name}.jpg`), sheetRows.splice(0), {
+        cell: v.touch ? 260 : 440,
+        ratio: v.height / v.width,
+        title: `Biển Quái H4: bộ chiêu vùng (style ${o.style})`,
+      });
       await ctx.close();
     }
   }
   const errors = [...new Set(r.errors)];
-  writeJson(r.out, 'report-skills.json', { mode: 'skills', ...o, views: o.views.map((v) => v.name), gpu, cores: os.cpus().length, cpu: os.cpus()[0]?.model ?? '', rows, errors, bad });
+  writeJson(r.out, 'report-skills.json', {
+    mode: 'skills',
+    ...o,
+    views: o.views.map((v) => v.name),
+    gpu,
+    cores: os.cpus().length,
+    cpu: os.cpus()[0]?.model ?? '',
+    rows,
+    errors,
+    bad,
+  });
   const cell = (s: HordeSummary | null) => (s ? `${s.cpuAvgMs} / ${s.cpuP95Ms} (${s.frames})` : '');
   const md = [
     `# Biển Quái H4: pnpm shots horde --mode skills (trận thật ?play=horde, style ${o.style}, camera ×${o.zoom}, cấp ${o.level}, ${o.secs} s mỗi dòng)`,
     '',
     `Máy đo: ${os.cpus()[0]?.model ?? '?'} (${os.cpus().length} luồng), GPU ${gpu || '?'}. CPU = thời gian \`Game.frame()\` trung bình / p95 ms (số khung).`,
     '',
-    '| Renderer | Khung | Hướng tu | Lính (tb) | Draw (max) | Tam giác (max) | CPU mọi khung | khung không có chiêu | lúc cự kiếm (drop) | lúc mưa kiếm (rain) | lúc kiếm xoay (orbit) | lúc lưỡi trăng (line) | lúc quạt (fan) | Vết / kiếm (max) | Lớp vẽ bầy (ms/khung) | fps |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Renderer | Khung | Hướng tu | Lính (tb) | Draw (max) | Tam giác (max) | CPU mọi khung | khung không có chiêu | lúc cự kiếm (drop) | lúc mưa kiếm (rain) | lúc kiếm xoay (orbit) | lúc lưỡi trăng (line) | lúc quạt (fan) | Vết / kiếm (max) | Lớp vẽ bầy (ms/khung) | fps | theo ô (#i: tb / p95 (khung)) |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map(
       (x) =>
-        `| ${x.backend} | ${x.view} ${x.viewport} | ${x.path} | ${x.crowd} (${x.aliveAvg}) | ${x.all.drawMax} | ${x.all.trisMax} | ${cell(x.all)} | ${cell(x.byKind.none ?? null)} | ${cell(x.byKind.drop ?? null)} | ${cell(x.byKind.rain ?? null)} | ${cell(x.byKind.orbit ?? null)} | ${cell(x.byKind.line ?? null)} | ${cell(x.byKind.fan ?? null)} | ${x.decalsMax} / ${x.bladesMax} | ${x.tickMs} | ${x.all.fps} |`,
+        `| ${x.backend} | ${x.view} ${x.viewport} | ${x.path} | ${x.crowd} (${x.aliveAvg}) | ${x.all.drawMax} | ${x.all.trisMax} | ${cell(x.all)} | ${cell(x.byKind.none ?? null)} | ${cell(x.byKind.drop ?? null)} | ${cell(x.byKind.rain ?? null)} | ${cell(x.byKind.orbit ?? null)} | ${cell(x.byKind.line ?? null)} | ${cell(x.byKind.fan ?? null)} | ${x.decalsMax} / ${x.bladesMax} | ${x.tickMs} | ${x.all.fps} | ${x.kit.map((_, i) => `#${i} ${cell(x.byKind[`#${i}`] ?? null)}`).join('; ')} |`,
     ),
     '',
-    bad.length ? `## Trượt (${bad.length})\n\n` + bad.map((b) => `- ${b}`).join('\n') : 'Ngưỡng G1: ĐẠT ở mọi dòng (kể cả các khung có chiêu).',
+    bad.length
+      ? `## Trượt (${bad.length})\n\n` + bad.map((b) => `- ${b}`).join('\n')
+      : 'Ngưỡng G1: ĐẠT ở mọi dòng (kể cả các khung có chiêu).',
     '',
     errors.length ? `## Lỗi console (${errors.length})\n\n` + errors.map((e) => `- ${e}`).join('\n') : 'Lỗi console: 0.',
     '',
