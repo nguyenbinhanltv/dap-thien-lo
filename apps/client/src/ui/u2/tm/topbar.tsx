@@ -21,8 +21,11 @@ export const TOP_GLINT_MS = INK_IN_MS * 2;
 /** Vành mực loang của huy hiệu cấp: đổi cấp / sang cảnh giới mới. */
 export const TOP_BLOOM_MS = INK_IN_MS * 2;
 export const TOP_BLOOM_REALM_MS = INK_IN_MS * 3;
-const EASE = 'cubic-bezier(0.4, 0.08, 0.3, 1)'; // = --tm-ink-ease
-const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'; // = --tm-mist-ease
+/** Hai đường cong của bộ Vân Mực cho Web Animations (= `--tm-ink-ease` / `--tm-mist-ease` ở veil.css). */
+export const INK_EASE = 'cubic-bezier(0.4, 0.08, 0.3, 1)';
+export const MIST_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const EASE = INK_EASE;
+const SETTLE = MIST_EASE;
 const GOLD = 'sepia(1) saturate(1.5) hue-rotate(-8deg) brightness(0.9)'; // chữ ngà ngả kim (không màu cứng: lọc từ chính màu chữ)
 const PLAIN = 'sepia(0) saturate(1) hue-rotate(0deg) brightness(1)';
 
@@ -75,9 +78,16 @@ export function topBloom(realm: boolean): Keyframe[] {
   ];
 }
 
-const play = (el: Element | null | undefined, frames: Keyframe[], duration: number, easing: string = EASE): Animation | null =>
-  el && typeof el.animate === 'function' ? el.animate(frames, { duration, easing }) : null;
-const busy = (a: Animation | null): boolean => !!a && a.playState !== 'finished' && a.playState !== 'idle';
+/** Biểu tượng gật một cái khi nhận (viên tiền, thanh Khoáng). Thuần để test. */
+export function topNod(): Keyframe[] {
+  return [{ transform: 'rotate(0deg) scale(1)' }, { offset: 0.3, transform: 'rotate(-9deg) scale(1.16)' }, { offset: 0.7, transform: 'rotate(4deg) scale(1.04)' }, { transform: 'rotate(0deg) scale(1)' }];
+}
+
+/** Phát một Web Animation (null = không có phần tử / môi trường không hỗ trợ). Dùng chung cho hàng trên cùng và chân trang (`foot.tsx`). */
+export const play = (el: Element | null | undefined, frames: Keyframe[], duration: number, easing: string = EASE, delay = 0): Animation | null =>
+  el && typeof el.animate === 'function' ? el.animate(frames, { duration, easing, delay }) : null;
+/** Animation còn đang chạy (chưa xong, chưa hủy). */
+export const busy = (a: Animation | null): boolean => !!a && a.playState !== 'finished' && a.playState !== 'idle';
 
 /**
  * Cú nảy (tăng) / chìm (giảm) của phần tử `ref` mỗi khi `value` đổi; lần dựng đầu không chạy. `onChange` được gọi cùng lúc với hướng đổi và
@@ -145,7 +155,7 @@ function LiveAmount({ icon, label, amount, format }: { icon: TmIconName; label: 
     if (kind === 'gain') {
       // đang quét dở thì để vệt ấy đi hết (tiền về dồn dập không làm viên tiền nháy liên hồi)
       if (!busy(sweep.current)) sweep.current = play(glint.current, topGlint(), TOP_GLINT_MS);
-      play(ico.current?.firstElementChild, [{ transform: 'rotate(0deg) scale(1)' }, { offset: 0.3, transform: 'rotate(-9deg) scale(1.16)' }, { offset: 0.7, transform: 'rotate(4deg) scale(1.04)' }, { transform: 'rotate(0deg) scale(1)' }], TOP_ROLL_MS, SETTLE);
+      play(ico.current?.firstElementChild, topNod(), TOP_ROLL_MS, SETTLE);
     }
     let raf = 0;
     const write = (): void => {

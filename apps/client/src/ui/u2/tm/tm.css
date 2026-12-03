@@ -247,15 +247,9 @@ button.tm-ore { cursor: pointer; }
   color: var(--u-tm-gold);
   font: 700 13px/1.2 var(--u-font-body);
   cursor: pointer;
-  animation: tm-toast-in 0.18s ease-out;
 }
-.tm-toast:hover { filter: brightness(1.12); }
-@keyframes tm-toast-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
+/* toast vào/ra qua sương Vân Mực, dồn chỗ, nhấn lún, rê chuột: foot.css */
 @media (prefers-reduced-motion: reduce) {
-  .tm-toast { animation: none; }
   .tm-bar > i { transition: none; }
 }
 

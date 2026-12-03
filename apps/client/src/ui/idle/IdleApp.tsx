@@ -250,7 +250,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
         </section>
       )}
       <footer className="idle-dock">
-        {!open && <TmToasts items={toasts} onPick={pickToast} />}
+        {/* luôn gắn: mở trang thì toast trên dock CHÌM vào sương (toast trong thanh tiêu đề trang nổi lên); hết thì không còn phần tử nào ở đây */}
+        <TmToasts items={toasts} onPick={pickToast} off={open} />
         {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>

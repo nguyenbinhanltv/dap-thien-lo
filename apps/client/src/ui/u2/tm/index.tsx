@@ -130,46 +130,13 @@ export function PaperCard({ selected, locked, stamp, dot, dotLabel, onClick, chi
 }
 
 /** Thanh tiền tệ + huy hiệu cấp của hàng trên cùng, "đáp" khi giá trị đổi (số đếm, lóe lá vàng, vành mực loang): `topbar.tsx` + `topbar.css`. */
-export { CurrencyPill, RealmChip, TOP_BLOOM_MS, TOP_BLOOM_REALM_MS, TOP_GLINT_MS, TOP_ROLL_MS, topBloom, topBump, topChange, topGlint, useValuePulse } from './topbar';
+export { CurrencyPill, INK_EASE, MIST_EASE, RealmChip, TOP_BLOOM_MS, TOP_BLOOM_REALM_MS, TOP_GLINT_MS, TOP_ROLL_MS, topBloom, topBump, topChange, topGlint, topNod, useValuePulse } from './topbar';
 
-/** Thanh Khoáng luôn hiện trên thanh dưới ở mọi trang; bấm → Luyện Bảo. Chấm Báo khi đủ Khoáng để luyện. */
-export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick }: { name: string; have: number; need: number; ready?: boolean; readyLabel?: string; onClick?: () => void }) {
-  const text = `${name} ${have}/${need}`;
-  const inner = (
-    <>
-      <span className="tm-ore-i"><TmIcon name="ore" size={16} /></span>
-      <span className="tm-ore-n">{name}</span>
-      <BrushBar value={have} max={Math.max(1, need)} label={text} tone="gold" />
-      <b className="tm-ore-v">{have}/{need}</b>
-    </>
-  );
-  return (
-    <span className="tm-bw tm-bw-ore">
-      {onClick ? (
-        <button type="button" className="tm tm-ore" onClick={onClick} title={text}>{inner}</button>
-      ) : (
-        <div className="tm tm-ore">{inner}</div>
-      )}
-      {ready && <ChamBao label={readyLabel} />}
-    </span>
-  );
-}
+/** Chân trang "sống": thanh Khoáng (nét cọ kim dâng có đầu mực ướt, lóe kim khi vừa đủ để luyện) + toast vào/ra qua sương Vân Mực: `foot.tsx` + `foot.css`. */
+export { ORE_BLOOM_MS, ORE_READY_DELAY_MS, ORE_RISE_MS, ThanhKhoang, TmToasts, oreBloom, oreFill, oreRise, oreSize, oreTip, toastGone, toastRows, type ToastGhost, type ToastRow } from './foot';
 
 /** Thanh tab dải cọ (dock): tab chọn phóng to trên mảng ngà xiên; tab khóa có ổ khóa; chấm báo. Chuyển động "đáp cú bấm" ở `dock.tsx` + `dock.css`. */
 export { BrushTabBar, DOCK_MS, dockDotGone, dockInk, dockSlide, type BrushTab } from './dock';
-
-/** Danh sách toast (mép dưới): `onPick` khi bấm. Vùng `aria-live` lịch sự, không chặn thao tác. */
-export function TmToasts({ items, onPick }: { items: { key: string; text: string }[]; onPick: (key: string) => void }) {
-  return (
-    <div className="tm tm-toasts" role="status" aria-live="polite">
-      {items.map((t) => (
-        <button type="button" key={t.key} className="tm-toast" onClick={() => onPick(t.key)}>
-          {t.text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Thanh trượt nét mực, núm là hạt ngọc (concept ns07). Bọc `<input type="range">`; phần đã kéo tô mực theo biến `--tm-v`. */
 export function InkRange({ value, min = 0, max = 100, className, style, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'min' | 'max'> & { value: number; min?: number; max?: number }) {

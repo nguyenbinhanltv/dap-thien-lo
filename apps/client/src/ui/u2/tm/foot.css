@@ -1,0 +1,92 @@
+/*
+ * CHÂN TRANG "sống" (vòng tinh chỉnh #15): thanh Khoáng + toast ngay trên dock. Phần hình tĩnh, rê chuột, nhấn; phần dâng / lóe / nảy chạy bằng
+ * Web Animations ở foot.tsx (cùng `useValuePulse`, vệt lá vàng `.tm-cur-glint` của topbar), toast vào/ra bằng lớp sương của veil.css.
+ *
+ *   .tm-ore-bar > i       nét cọ kim của thanh Khoáng: luôn dài hết thanh, phần lộ ra là MASK dài theo `--tm-ore-f` (0–1) với mép mềm như đầu nét
+ *                         cọ còn ướt; foot.tsx animate `mask-size` nên nét cọ được LỘ dần (ảnh nét cọ không bị kéo giãn theo mức)
+ *   .tm-ore-tip           giọt mực ướt ở đầu nét (hộp dài bằng nét cọ, dịch bằng translateX(% mức); giọt nằm ở mép trái hộp); bình thường ẩn
+ *   .tm-ore > .tm-cur-glint  khung vệt lá vàng của topbar đặt lên thân thanh Khoáng (lóe một lần khi vừa đủ để luyện)
+ *   .tm-ore-bloom         quầng kim loãng quanh thanh, nở ra rồi tan cùng lúc với vệt lá vàng
+ *   .tm-ore[data-full]    đã đủ Khoáng: con số ngả kim
+ *   .tm-toast             nhấn thì lún; rê chuột sáng lên (chỉ thiết bị có chuột); `.is-leaving` = đang chìm vào sương (`tm-mist-sink`)
+ *
+ * Chỉ transform / opacity / filter / mask; không phần tử nào đổi cỡ hay chỗ; màu chỉ token `--u-tm-*`.
+ * Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.tm-ore { position: relative; --tm-ore-soft: 5px; }
+/* vệt lá vàng lướt TRÊN nét cọ kim, DƯỚI chữ và biểu tượng */
+.tm-ore > .tm-cur-glint { z-index: 1; }
+.tm-ore-i,
+.tm-ore-n,
+.tm-ore-v { position: relative; z-index: 2; }
+.tm-ore[data-full] .tm-ore-v { color: var(--u-tm-gold); }
+
+.tm-ore-bar > i {
+  width: 100%;
+  transition: none;
+  -webkit-mask: linear-gradient(90deg, var(--u-tm-ink) calc(100% - var(--tm-ore-soft)), transparent) no-repeat left center;
+  mask: linear-gradient(90deg, var(--u-tm-ink) calc(100% - var(--tm-ore-soft)), transparent) no-repeat left center;
+  -webkit-mask-size: calc(var(--tm-ore-f, 0) * 100% + var(--tm-ore-f, 0) * var(--tm-ore-soft)) 100%;
+  mask-size: calc(var(--tm-ore-f, 0) * 100% + var(--tm-ore-f, 0) * var(--tm-ore-soft)) 100%;
+}
+.tm-ore-tip {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+}
+/* ảnh kit: nét cọ nằm lọt trong rãnh (xem `.tm-kit .tm-bar > i` ở tm.img.css) */
+.tm-kit .tm-ore-tip { inset: 4px 3px; }
+.tm-ore-tip::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: -4px;
+  bottom: -4px;
+  width: 13px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--u-tm-paper) 82%, var(--u-tm-gold)) 0 22%,
+    var(--u-tm-gold) 50%,
+    color-mix(in srgb, var(--u-tm-gold) 36%, transparent) 76%,
+    transparent
+  );
+}
+
+/* vệt lá vàng (topbar.css) trên thân thanh Khoáng: thân nét mực của ảnh `res_strip` lẹm vào ở bốn mép */
+.tm-kit .tm-ore > .tm-cur-glint { inset: 7px 12px; }
+
+.tm-ore-bloom {
+  position: absolute;
+  inset: -14px -20px;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--u-tm-gold) 40%, color-mix(in srgb, var(--u-tm-gold) 55%, transparent) 70%, transparent);
+}
+
+/* Nhấn: thanh Khoáng và toast lún xuống (thả ra thì trồi về) */
+button.tm-ore,
+.tm-toast { transition: transform 90ms ease-out, filter 120ms ease-out; }
+button.tm-ore:active { transform: translateY(1.5px) scale(0.985); filter: brightness(0.9); }
+.tm-toast:active { transform: translateY(1.5px) scale(0.97); filter: brightness(0.9); }
+
+/* nhiều toast hiện cùng lúc: nổi lên lần lượt từ trên xuống (fill `backwards` của `tm-mist-rise` giữ toast ẩn trong lúc chờ) */
+.tm-toasts > .tm-mist-rise { animation-delay: calc(var(--tm-toast-i, 0) * 50ms); }
+
+/* Rê chuột: sáng lên (màn chạm không dính hover sau cú bấm) */
+@media (hover: hover) and (pointer: fine) {
+  button.tm-ore:hover:not(:active),
+  .tm-toast:hover:not(:active) { filter: brightness(1.14); }
+}
+
+/* ── Giảm chuyển động ── */
+:root[data-reduce-motion='true'] :is(button.tm-ore, .tm-toast),
+:root[data-reduce-motion='1'] :is(button.tm-ore, .tm-toast) { transition: none; }
+:root[data-reduce-motion='true'] :is(button.tm-ore, .tm-toast):active,
+:root[data-reduce-motion='1'] :is(button.tm-ore, .tm-toast):active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(button.tm-ore, .tm-toast) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(button.tm-ore, .tm-toast):active { transform: none; }
+}
