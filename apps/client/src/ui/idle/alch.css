@@ -6,6 +6,9 @@
 .al-count { display: flex; align-items: center; gap: 6px; }
 .al-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .al-recipe { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.al-recipe-h { display: flex; align-items: center; gap: 8px; }
+.al-herbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.al-herbs-i { display: inline-flex; gap: 2px; }
 .pp { display: flex; flex-direction: column; gap: 4px; }
 .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cp { display: flex; flex-direction: column; gap: 8px; }

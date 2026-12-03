@@ -22,6 +22,20 @@
       "bytes": 465676,
       "columns": 8,
       "rows": 9
+    },
+    "tm": {
+      "file": "icons-tm.a9be8246f2.webp",
+      "sha256": "a9be8246f267814c3a431fdcfe2d243446184ce16cb0e93013619bafeaa28064",
+      "bytes": 363468,
+      "columns": 8,
+      "rows": 8
+    },
+    "por": {
+      "file": "icons-por.ebb29b747b.webp",
+      "sha256": "ebb29b747b60663fff30aaf8b4a4c45e7892c966b561dcbce3493158b9ad02b2",
+      "bytes": 325520,
+      "columns": 8,
+      "rows": 5
     }
   },
   "icons": {
@@ -2544,6 +2558,657 @@
       "y": 8,
       "sourceSha256": "2bce10896c08d7fe454291c4366431e263af6f7a7d5af7ab47a526fa32108830",
       "sourceBytes": 70550
+    },
+    "kt_thanh_mach": {
+      "s": "tm",
+      "x": 0,
+      "y": 0,
+      "sourceSha256": "cc0e528af2770b76480a9e6b0c54afc71d8f0bc224a380f21c76020b14cc956d",
+      "sourceBytes": 89764
+    },
+    "kt_huyen_thiet": {
+      "s": "tm",
+      "x": 1,
+      "y": 0,
+      "sourceSha256": "7750628c1773efc3ae6e2e65dc36ca8df804b018dad2dd9e6544b999c4a7351e",
+      "sourceBytes": 86158
+    },
+    "kt_xich_luyen": {
+      "s": "tm",
+      "x": 2,
+      "y": 0,
+      "sourceSha256": "47a4e05b0ffdfe3171eaa7f3f1d7534f7e06d4a1f76f5c271c36bdacf45d1add",
+      "sourceBytes": 90275
+    },
+    "kt_nguyen_quang": {
+      "s": "tm",
+      "x": 3,
+      "y": 0,
+      "sourceSha256": "d38a59a9a25e5050b5c5966116599271925400231eea460c102666184f62c142",
+      "sourceBytes": 88601
+    },
+    "kt_hu_linh": {
+      "s": "tm",
+      "x": 4,
+      "y": 0,
+      "sourceSha256": "8a0eff0be095db462d42eb7665ffc1fb3c4a7fbe193d48c9da2e089f0307a1ab",
+      "sourceBytes": 91843
+    },
+    "kt_anh_huyen": {
+      "s": "tm",
+      "x": 5,
+      "y": 0,
+      "sourceSha256": "acf7f08dc7d9ae757575f970cf40c46dd643c35367f17887fada913a06d8a896",
+      "sourceBytes": 94805
+    },
+    "kt_dinh_cot": {
+      "s": "tm",
+      "x": 6,
+      "y": 0,
+      "sourceSha256": "1f91fd040a3eac32f45b8f0fe0910cca244e2cd0b00a9965db9e6c600995820f",
+      "sourceBytes": 82616
+    },
+    "kt_huyen_minh": {
+      "s": "tm",
+      "x": 7,
+      "y": 0,
+      "sourceSha256": "2b9839b2ff479c08b60e875777dc59a3ff5ee3189d0e2f2ac354783bb3bbcb3f",
+      "sourceBytes": 87909
+    },
+    "kt_duong_hoang": {
+      "s": "tm",
+      "x": 0,
+      "y": 1,
+      "sourceSha256": "f326f413cca5d3248a58e570630696ec8e706b2ed37b51bd07b51d6c2ea64171",
+      "sourceBytes": 91308
+    },
+    "dan_manh_luc_1": {
+      "s": "tm",
+      "x": 1,
+      "y": 1,
+      "sourceSha256": "42edf3cf4fe0b62389dd5ba14c3752edcbfd62fd34c66043cb6f8a157f1a393c",
+      "sourceBytes": 62713
+    },
+    "dan_manh_luc_2": {
+      "s": "tm",
+      "x": 2,
+      "y": 1,
+      "sourceSha256": "c907d2567375b0eaee25a97fdb07647b54682d99e3e3f6b9e1b866ad8c144957",
+      "sourceBytes": 61192
+    },
+    "dan_manh_luc_3": {
+      "s": "tm",
+      "x": 3,
+      "y": 1,
+      "sourceSha256": "aa841d6f5e4698db43a89a02b99c46c25d631abeb47f2a498e12987a4149e050",
+      "sourceBytes": 76644
+    },
+    "dan_kim_cuong_1": {
+      "s": "tm",
+      "x": 4,
+      "y": 1,
+      "sourceSha256": "4d8c4dcfd581e1baca5be45f47344c6e60ee3b712737e2140680ff08b038baf3",
+      "sourceBytes": 64476
+    },
+    "dan_kim_cuong_2": {
+      "s": "tm",
+      "x": 5,
+      "y": 1,
+      "sourceSha256": "46161597604f46d7fbe91b0227847bbbc379ed1f5bd056942292f170597aee76",
+      "sourceBytes": 62422
+    },
+    "dan_kim_cuong_3": {
+      "s": "tm",
+      "x": 6,
+      "y": 1,
+      "sourceSha256": "d7d7c83800f67a5716ce001e3439cc105dc921a6d3c3211e599bd0f02f644895",
+      "sourceBytes": 77647
+    },
+    "dan_bao_huyet_1": {
+      "s": "tm",
+      "x": 7,
+      "y": 1,
+      "sourceSha256": "3d6e7a3e8e2a2a0b087b1d6466c647e152ef10cbdeeec3844c38201da1d69089",
+      "sourceBytes": 67022
+    },
+    "dan_bao_huyet_2": {
+      "s": "tm",
+      "x": 0,
+      "y": 2,
+      "sourceSha256": "e89e7b89054de32cfbd84d901b22a0028f96524c157c404543c3f3b61a06a692",
+      "sourceBytes": 71653
+    },
+    "dan_bao_huyet_3": {
+      "s": "tm",
+      "x": 1,
+      "y": 2,
+      "sourceSha256": "19c65aadc6e7e019a1dd418b3ca61706574eae10988f8c515d725257596142e6",
+      "sourceBytes": 75299
+    },
+    "hb_thanh_diep_thao": {
+      "s": "tm",
+      "x": 2,
+      "y": 2,
+      "sourceSha256": "de790f9d6a0420836cd04b842a62a15569186e85166cbf5c2c96ec3ce6fd00be",
+      "sourceBytes": 54842
+    },
+    "hb_ngoc_tuy_chi": {
+      "s": "tm",
+      "x": 3,
+      "y": 2,
+      "sourceSha256": "4c90e59a868a7e93ab00ea4ea78f83ebf0a2dee4b6c34e823d59e97d72e5e846",
+      "sourceBytes": 67398
+    },
+    "hb_tu_ha_lien_tam": {
+      "s": "tm",
+      "x": 4,
+      "y": 2,
+      "sourceSha256": "c3e2df35bda5bd068d015c642c15f0087fa4565da55008584b22b44a29defb77",
+      "sourceBytes": 92682
+    },
+    "tin_vat": {
+      "s": "tm",
+      "x": 5,
+      "y": 2,
+      "sourceSha256": "325f80f20316c988918d1d8e8bd72a07fd802c86ee47e4a1a88b3eff6646d66c",
+      "sourceBytes": 87036
+    },
+    "tu_vi": {
+      "s": "tm",
+      "x": 6,
+      "y": 2,
+      "sourceSha256": "cded2317c7ffc0a0dca81c72d467e92fd65daf06e51fb1a4445a743041d48b74",
+      "sourceBytes": 89163
+    },
+    "tm_skl_hoanh_kiem_pha_mach": {
+      "s": "tm",
+      "x": 7,
+      "y": 2,
+      "sourceSha256": "a05b31d197e4b9fdaff0b9f78ea9c9ce204ef32154a4b4534f9c903264a395ea",
+      "sourceBytes": 79891
+    },
+    "tm_skl_thien_kiem_vu": {
+      "s": "tm",
+      "x": 0,
+      "y": 3,
+      "sourceSha256": "b44db782f445971f0c60c19db80d5e138d5b3babc2276b6746c60ad9266c5885",
+      "sourceBytes": 77068
+    },
+    "tm_skl_phi_kiem_truy_hon": {
+      "s": "tm",
+      "x": 1,
+      "y": 3,
+      "sourceSha256": "ba07c12cd7bfc7d756439ad70396775a0af4bece76c03a145e4e46ef2cead48e",
+      "sourceBytes": 73796
+    },
+    "tm_skl_kiem_khi_tram": {
+      "s": "tm",
+      "x": 2,
+      "y": 3,
+      "sourceSha256": "6fc9350b456379164055e03016e17fde0a5dd735b26c62a26d376ed50e4d5552",
+      "sourceBytes": 73956
+    },
+    "tm_skl_van_kiem_quy_tong": {
+      "s": "tm",
+      "x": 3,
+      "y": 3,
+      "sourceSha256": "1dfaae3a607d4fcc9494a5542b09e6760fa2d45fabfa10321c3eabb37dc8866f",
+      "sourceBytes": 87610
+    },
+    "tm_skl_ho_phong_hoan_vu": {
+      "s": "tm",
+      "x": 4,
+      "y": 3,
+      "sourceSha256": "8e23674f50663f5daa22540fee9632bc91159baf2a05b6f4819f21167836bd60",
+      "sourceBytes": 88734
+    },
+    "tm_skl_ngung_than_an": {
+      "s": "tm",
+      "x": 5,
+      "y": 3,
+      "sourceSha256": "d2840df81e5f96a403c4394fdb2c5e459b8de17c2ad52d95eb098dbf5ae33a29",
+      "sourceBytes": 75703
+    },
+    "tm_skl_mai_hoa_phong_an": {
+      "s": "tm",
+      "x": 6,
+      "y": 3,
+      "sourceSha256": "f0e529f678d3ad26df5c3f6f5ae16ad66909e93835568691efe26566a9786e1d",
+      "sourceBytes": 81035
+    },
+    "tm_skl_co_chi_tran_the": {
+      "s": "tm",
+      "x": 7,
+      "y": 3,
+      "sourceSha256": "4afa78d2546ae2fb85fe0f851beaccb0bc8e49be4f42eadc58ad3c53cce8e7d3",
+      "sourceBytes": 92385
+    },
+    "tm_atk_kiem_tu": {
+      "s": "tm",
+      "x": 0,
+      "y": 4,
+      "sourceSha256": "d5ae5dcf45f3dd07f42758c824ab4578bc0ca216493bb746649957c982118521",
+      "sourceBytes": 70413
+    },
+    "tm_atk_tuyet_thuc": {
+      "s": "tm",
+      "x": 1,
+      "y": 4,
+      "sourceSha256": "aadee8f3105877251043f33b0b0cbfd7ac5682393685bff2b679b2468cd65529",
+      "sourceBytes": 72450
+    },
+    "realm_ngung_khi": {
+      "s": "tm",
+      "x": 2,
+      "y": 4,
+      "sourceSha256": "6692b73bd0a4a444f7f94d1137364055de040b487195a04d9b94c17d68efeb88",
+      "sourceBytes": 81753
+    },
+    "realm_truc_co": {
+      "s": "tm",
+      "x": 3,
+      "y": 4,
+      "sourceSha256": "815e8ab3d30e2a9d078f60a21afb2912614d4187b4230481eb8ba9fba8b10751",
+      "sourceBytes": 86083
+    },
+    "realm_ket_dan": {
+      "s": "tm",
+      "x": 4,
+      "y": 4,
+      "sourceSha256": "3066091f23c9e632ce23b16e1cbee20cc0b408ba98584c8c17cb29f7df0986e3",
+      "sourceBytes": 86574
+    },
+    "realm_nguyen_anh": {
+      "s": "tm",
+      "x": 5,
+      "y": 4,
+      "sourceSha256": "adf05cc897fefefd95641ee80dc84ced8853db0aea7e7ee3199dbf98ef4d9397",
+      "sourceBytes": 89539
+    },
+    "realm_hoa_than": {
+      "s": "tm",
+      "x": 6,
+      "y": 4,
+      "sourceSha256": "f630798e90585a3e88c184f786501c2ca064b9d52c17bcc5b6a2a0e09e40487d",
+      "sourceBytes": 87698
+    },
+    "realm_anh_bien": {
+      "s": "tm",
+      "x": 7,
+      "y": 4,
+      "sourceSha256": "33ed257eeb350e8ff269d2e9cdee647627892101bd1085285fc8c9a5826d6446",
+      "sourceBytes": 85510
+    },
+    "realm_van_dinh": {
+      "s": "tm",
+      "x": 0,
+      "y": 5,
+      "sourceSha256": "6c78c5ea1d628f4ad0a231201e72570da8fd092ebd1bda120d153b20edd124df",
+      "sourceBytes": 97976
+    },
+    "realm_am_hu": {
+      "s": "tm",
+      "x": 1,
+      "y": 5,
+      "sourceSha256": "bc3e2ef972e464dccd7127e1817c27eb9b8440abd005eaf9a773d5b5f9febaba",
+      "sourceBytes": 86285
+    },
+    "realm_duong_thuc": {
+      "s": "tm",
+      "x": 2,
+      "y": 5,
+      "sourceSha256": "1f33cb25fc6b40dfc9576515218f53047db40685488231b490d4526ba288728b",
+      "sourceBytes": 88621
+    },
+    "path_kiem_tu": {
+      "s": "tm",
+      "x": 3,
+      "y": 5,
+      "sourceSha256": "a10d268e64d6f60505b365725eb946b0135bf94d2428ba7e39ae357db8b0ce98",
+      "sourceBytes": 87057
+    },
+    "path_tuyet_thuc": {
+      "s": "tm",
+      "x": 4,
+      "y": 5,
+      "sourceSha256": "41a12b25703a4a657f70d926d78fcad60c9ee550a5b7b878ffb1a8454ac89091",
+      "sourceBytes": 92930
+    },
+    "km_cong": {
+      "s": "tm",
+      "x": 5,
+      "y": 5,
+      "sourceSha256": "19589261913e683edf965b53f78cb69fe1bdbc3d42b14095a6a129031f18656b",
+      "sourceBytes": 101094
+    },
+    "km_thu": {
+      "s": "tm",
+      "x": 6,
+      "y": 5,
+      "sourceSha256": "2cb8b48a737666a669a94e55a818a58a9a1b3c759106b6be5965f8d936088d0d",
+      "sourceBytes": 96150
+    },
+    "km_menh": {
+      "s": "tm",
+      "x": 7,
+      "y": 5,
+      "sourceSha256": "10b457e23d6b9de138c44d5bf20ce4c7a9f797124dcd4a3eb8167c4591b7271e",
+      "sourceBytes": 75738
+    },
+    "pvp_so": {
+      "s": "tm",
+      "x": 0,
+      "y": 6,
+      "sourceSha256": "a28c3600a201500aa2a3205e5be3583151a216b78bf3a90e9355b9021cf172b5",
+      "sourceBytes": 85131
+    },
+    "pvp_trung": {
+      "s": "tm",
+      "x": 1,
+      "y": 6,
+      "sourceSha256": "bbb53ff6d9b09e69b30918425928ac37dbe9f47ae1641b8bbbf4446716c900b9",
+      "sourceBytes": 85606
+    },
+    "pvp_cao": {
+      "s": "tm",
+      "x": 2,
+      "y": 6,
+      "sourceSha256": "41ef880ddeeafe361f0c04de0f909d504ceaf7ce743bf532cba3fcf998057755",
+      "sourceBytes": 84707
+    },
+    "pvp_dai_thanh": {
+      "s": "tm",
+      "x": 3,
+      "y": 6,
+      "sourceSha256": "3d343ade3956b431b7c062b53c2fb6816be0d0794e106b05554f2fa5577d4404",
+      "sourceBytes": 87398
+    },
+    "pvp_tong_su": {
+      "s": "tm",
+      "x": 4,
+      "y": 6,
+      "sourceSha256": "e6e750624aaf9adca05bc7a24845bb9a51e31c4942882be6ed85e4b0e24aab63",
+      "sourceBytes": 97956
+    },
+    "tower_mark": {
+      "s": "tm",
+      "x": 5,
+      "y": 6,
+      "sourceSha256": "2a5a9e0087e17700752a111e6323af98dacfb5d9539b958de5d1386a53fb8c3c",
+      "sourceBytes": 35665
+    },
+    "chest_1": {
+      "s": "tm",
+      "x": 6,
+      "y": 6,
+      "sourceSha256": "442a7bec7c02a1d49b4517e9894e9325a7182b16c73d05fb757221688ee549e8",
+      "sourceBytes": 70476
+    },
+    "chest_2": {
+      "s": "tm",
+      "x": 7,
+      "y": 6,
+      "sourceSha256": "ca9c167edb49d651b6861603141c7f9d2f51c8f68642d49a5ce35e7af728ac24",
+      "sourceBytes": 79955
+    },
+    "chest_3": {
+      "s": "tm",
+      "x": 0,
+      "y": 7,
+      "sourceSha256": "784f09dc07d38b67d374570f5bc4f69836dc83df533ee809c1dcef1a2feea212",
+      "sourceBytes": 96594
+    },
+    "boss_dao_linh": {
+      "s": "por",
+      "x": 0,
+      "y": 0,
+      "sourceSha256": "107cee493b275f3eeba7eaebb06b9d0e5c96bd9d9f2ad63d5315a2510e9e0ed0",
+      "sourceBytes": 95909
+    },
+    "boss_dia_mach_long": {
+      "s": "por",
+      "x": 1,
+      "y": 0,
+      "sourceSha256": "18918b72868b981faca22a22680c7144605aba8f92598d549ed7a5684f30a234",
+      "sourceBytes": 103721
+    },
+    "boss_dinh_linh": {
+      "s": "por",
+      "x": 2,
+      "y": 0,
+      "sourceSha256": "4c6d67a7d14c0bbb76d0e075c1cd1ebeace0decfc462778e381893d053e5c787",
+      "sourceBytes": 100919
+    },
+    "boss_han_giao": {
+      "s": "por",
+      "x": 3,
+      "y": 0,
+      "sourceSha256": "acba08f3e15b765bbf78b3f80de567e03ce5748db3f43aad2d66a43e2f5145d0",
+      "sourceBytes": 96844
+    },
+    "boss_hu_anh_chu": {
+      "s": "por",
+      "x": 4,
+      "y": 0,
+      "sourceSha256": "76befc3972508945c1d672a820e886eddc8df09f6be887c01ab652b24461557b",
+      "sourceBytes": 98773
+    },
+    "boss_huyet_lang_vuong": {
+      "s": "por",
+      "x": 5,
+      "y": 0,
+      "sourceSha256": "24c23a37182bff34ecb059d4a066b7bdbac59c0bf794408b6de6e6fe94b3e271",
+      "sourceBytes": 109648
+    },
+    "boss_kiem_khoi": {
+      "s": "por",
+      "x": 6,
+      "y": 0,
+      "sourceSha256": "1da6030750417af12b96a1a655e37393e2c8e7c91b33401ff98de6291bf3097d",
+      "sourceBytes": 84267
+    },
+    "boss_kieu_thu": {
+      "s": "por",
+      "x": 7,
+      "y": 0,
+      "sourceSha256": "bd996b34f3323dd42e79faff949669e5c7a05ec78abdd08a66e188df727f405f",
+      "sourceBytes": 102743
+    },
+    "boss_kim_da_ma_hau": {
+      "s": "por",
+      "x": 0,
+      "y": 1,
+      "sourceSha256": "1c29d1dd8392f7243f1178658ea8a36a39f49fd20501217f1c4112245f34f0a0",
+      "sourceBytes": 93177
+    },
+    "boss_kinh_nguyet_chan_quan": {
+      "s": "por",
+      "x": 1,
+      "y": 1,
+      "sourceSha256": "47202ef4c58bc86d9187b19fcf438e7444cc8ccb87f0574ddd7d9ed23fde6abe",
+      "sourceBytes": 102142
+    },
+    "boss_lo_linh": {
+      "s": "por",
+      "x": 2,
+      "y": 1,
+      "sourceSha256": "eac8cd7ef52027182c1160129a3f14b1b59d3b5b1d1e4f6dfd76eb99ee3e5efe",
+      "sourceBytes": 105182
+    },
+    "boss_nhat_thuc_duc_chu": {
+      "s": "por",
+      "x": 3,
+      "y": 1,
+      "sourceSha256": "10307a1639d7a0f84232b3dd22b52e296c29f43828a2e3f8508779be7338cb68",
+      "sourceBytes": 105505
+    },
+    "boss_phu_chu": {
+      "s": "por",
+      "x": 4,
+      "y": 1,
+      "sourceSha256": "c519da29055e51a089b724ea5e3ee5af17cb6819f6f3603afe4951f36b40dfe3",
+      "sourceBytes": 80978
+    },
+    "boss_tam_thu_nguc_khuyen": {
+      "s": "por",
+      "x": 5,
+      "y": 1,
+      "sourceSha256": "db65c81d04e8864f0a2a3312a6a8c305b0fdd6ff603506e1426bab5577265569",
+      "sourceBytes": 96995
+    },
+    "boss_tan_hoa_kiem_co": {
+      "s": "por",
+      "x": 6,
+      "y": 1,
+      "sourceSha256": "31c7bc162068657c5ab54c0f91f651ad082269388c97ea058a7e3c4376dbdeeb",
+      "sourceBytes": 94050
+    },
+    "boss_thach_tam_khoi_vuong": {
+      "s": "por",
+      "x": 7,
+      "y": 1,
+      "sourceSha256": "6686e75faf8eb16fd1755fa96146f1494577784b9783b4d472fa2c22fa4a7b5b",
+      "sourceBytes": 94012
+    },
+    "boss_thach_tuong": {
+      "s": "por",
+      "x": 0,
+      "y": 2,
+      "sourceSha256": "69060fade0a18604bea7190ac68cc81d448dbac5c550d34e17825720e78051f7",
+      "sourceBytes": 95346
+    },
+    "boss_thien_khuyet_thu_linh": {
+      "s": "por",
+      "x": 1,
+      "y": 2,
+      "sourceSha256": "6f4161a6f33aaada7cb7a0d78c9a6151c5364b2df0eaba345d48906930bd2b5b",
+      "sourceBytes": 101496
+    },
+    "boss_thon_mach_ngo_cong_vuong": {
+      "s": "por",
+      "x": 2,
+      "y": 2,
+      "sourceSha256": "3d0dac87aa05d6e05111f36da6b27de2c78731c3f370a7a3eb4133b3cf2bcac8",
+      "sourceBytes": 87949
+    },
+    "boss_thu_khich_duc_chu": {
+      "s": "por",
+      "x": 3,
+      "y": 2,
+      "sourceSha256": "e37e71faebbf4a98aa89a51eebe38ccd5f00148ec9ba388b4014885cfde5cffc",
+      "sourceBytes": 104409
+    },
+    "boss_thu_mo_tuong": {
+      "s": "por",
+      "x": 4,
+      "y": 2,
+      "sourceSha256": "e4479b5b0cbc26d135c45a134791318a42b5807f25dec0a8f43134f7cef714b3",
+      "sourceBytes": 94447
+    },
+    "boss_tu_nhan_ma_tuong": {
+      "s": "por",
+      "x": 5,
+      "y": 2,
+      "sourceSha256": "7ccb767ab3fcb7eb57201d5634b86c5ffaa4be96f46d744100c5d760c8310758",
+      "sourceBytes": 102339
+    },
+    "boss_tu_quang_duc_chu": {
+      "s": "por",
+      "x": 6,
+      "y": 2,
+      "sourceSha256": "3ccdfd4a5a7dcac6e947e4d4606d521beee4fda470a2cf8f98fb3341272d7e56",
+      "sourceBytes": 98305
+    },
+    "boss_van_hai_kinh_vuong": {
+      "s": "por",
+      "x": 7,
+      "y": 2,
+      "sourceSha256": "a5000d248dc3305e0558476ee88652e926c84adeb0c347b7db1cdf40e2e5f022",
+      "sourceBytes": 113496
+    },
+    "boss_ve_kieu": {
+      "s": "por",
+      "x": 0,
+      "y": 3,
+      "sourceSha256": "d1abda38ed18a5aab8b73e29006678e33d545790ea7caae8b12e814903372679",
+      "sourceBytes": 105360
+    },
+    "boss_vo_dien_than_quan": {
+      "s": "por",
+      "x": 1,
+      "y": 3,
+      "sourceSha256": "31731ce395555475e83cbf5001fffa653207ed77c2795e7ed0dc2ee16d05e77b",
+      "sourceBytes": 95554
+    },
+    "boss_xich_tan_cu_khoi": {
+      "s": "por",
+      "x": 2,
+      "y": 3,
+      "sourceSha256": "c92ee6d5ddf0e820fdad73c0a7467f2042d1a45aa988bc74544fef0114fcbbac",
+      "sourceBytes": 94298
+    },
+    "sb_hac_lan_cu_mang": {
+      "s": "por",
+      "x": 3,
+      "y": 3,
+      "sourceSha256": "f0e8fda4f3af49ac2f742edfa27340ebe40dbd04f6c3b1c9cfeacc92129143ab",
+      "sourceBytes": 102432
+    },
+    "sb_co_tuong_thiet_khoi": {
+      "s": "por",
+      "x": 4,
+      "y": 3,
+      "sourceSha256": "ee9bf03d5719eb0fa2b4f8c529d1445b7b9e530137d199d428c3f50ff5ec7fb1",
+      "sourceBytes": 107934
+    },
+    "sb_vong_dang_quy_mau": {
+      "s": "por",
+      "x": 5,
+      "y": 3,
+      "sourceSha256": "b78f5045376bd731460a14b95165c52f8be8438349da0d48b48a32c19b782b92",
+      "sourceBytes": 106467
+    },
+    "lb_tuyet_vi_ho": {
+      "s": "por",
+      "x": 6,
+      "y": 3,
+      "sourceSha256": "f97a1d71d79c8dc6b45b68b7d2a26b428577f7a35e653e85160ae57af3493109",
+      "sourceBytes": 104325
+    },
+    "lb_moc_giap_khoi": {
+      "s": "por",
+      "x": 7,
+      "y": 3,
+      "sourceSha256": "5dbd9b068266ecf969ccc0b8af89f5521cebc0aa704db2f5115e39562e31164b",
+      "sourceBytes": 95802
+    },
+    "lb_thanh_phong_kiem_dong": {
+      "s": "por",
+      "x": 0,
+      "y": 4,
+      "sourceSha256": "de2aa4da2fde36f40b1d80b8f80ce778e665868b781a79e556805f66bc2648f2",
+      "sourceBytes": 95080
+    },
+    "lb_da_dang_linh": {
+      "s": "por",
+      "x": 1,
+      "y": 4,
+      "sourceSha256": "321231abb07bba3df569f69107a0cde466f1f191dcdacd4e15b3a2712aca2ca1",
+      "sourceBytes": 95412
+    },
+    "por_kiem_tu": {
+      "s": "por",
+      "x": 2,
+      "y": 4,
+      "sourceSha256": "36d797904ad95dc4e570d3b3558eb31b8a3ac1ff843cb67edf4a45a300c89f56",
+      "sourceBytes": 80420
+    },
+    "por_tuyet_thuc": {
+      "s": "por",
+      "x": 3,
+      "y": 4,
+      "sourceSha256": "c119f13f167c9e9ecd2ea27316668fd15d051929ae8aa33e4305078d978f9b30",
+      "sourceBytes": 94490
     }
   }
 }

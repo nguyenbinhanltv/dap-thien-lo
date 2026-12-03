@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { IdleBattleMsg, IdleErr } from '@dtl/shared';
 import { t } from '@dtl/content';
-import { BrushBar, BrushButton, BrushToggle, InkIconButton, InkRing, TmIcon, WaveBar, usePresence, useSeatSlide } from '../u2/tm';
+import { BrushBar, BrushButton, BrushToggle, InkIconButton, InkRing, WaveBar, usePresence, useSeatSlide } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, stageName } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
@@ -11,6 +11,7 @@ import { QuestPanel } from './QuestPanel';
 import { ultGauge } from './ultGauge';
 import './battleHud.css';
 import { bossGo } from './bossGo';
+import { PortraitArt } from './TmArt';
 
 const SPEEDS = [1, 2, 4] as const;
 type Speed = (typeof SPEEDS)[number];
@@ -59,7 +60,7 @@ export function HomeView({ api, msg, state, speed, onSpeed, onSkip }: { api: Idl
         {hb && (
           <span className="hh-boss" title={bossName(hb.boss.id)}>
             <InkRing size={46} tone={hb.ready ? 'gold' : undefined}>
-              <TmIcon name="thi" size={20} />
+              <PortraitArt id={hb.boss.enemy} size={40} fallback="thi" />
             </InkRing>
             <small>{I('hud.tier', { n: hb.boss.tier })}</small>
           </span>

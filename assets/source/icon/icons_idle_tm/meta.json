@@ -1,0 +1,168 @@
+{
+  "id": "icons_idle_tm",
+  "kind": "icon_sheet",
+  "source": "codex",
+  "author": "codex (sinh tờ nền magenta; key, cắt theo thành phần liên thông, căn giữa, QC bằng code: Claude)",
+  "files": "2d/icon/tm/png256/<id>.png (57 PNG RGBA 256×256: 9 Khoáng kt_*, 9 đan dan_*, 3 linh thảo hb_*, tin_vat, tu_vi, 9 chiêu skl_* + 2 đòn thường atk_*, 23 huy hiệu realm_*/path_*/km_*/pvp_*/tower_mark/chest_*)",
+  "atlas": "apps/client/public/assets/ui/icons-tm.<hash>.webp (tấm tm của icons.json, khóa chiêu = tm_<id>; pnpm icons:build --only tm,por; thứ tự ô tools/icons/tm-sheets.json)",
+  "license": "dự án sở hữu",
+  "date": "2026-12-03",
+  "tool": "codex exec (công cụ tạo ảnh tích hợp, model mặc định CLI) qua tools/icons/sheets/codex-sheets.mjs; hậu kỳ post2.py/post3.py/post4.py ở 2d/icon/tm/raw/tools/",
+  "count": 57,
+  "redo": "Chiêu: tờ thử s1 (vệt khí mảnh, lọt nền) đổi sang ấn tròn giấy ngà, sinh lại s1+s2 (bản cũ raw/skills/v1). Huy hiệu: km_cong vẽ lại thành đĩa viền vàng, tower_mark vẽ lại 9 tầng (tầng thứ 9 thêm bằng mã; bản cũ raw/badges/v1).",
+  "sheets": [
+    {
+      "sheet": "i1",
+      "file": "2d/icon/tm/raw/items/i1.png",
+      "prompt": "2d/icon/tm/raw/items/i1.prompt.txt",
+      "promptHash": "b88a34f4042741c7",
+      "ids": [
+        "kt_thanh_mach",
+        "kt_huyen_thiet",
+        "kt_xich_luyen",
+        "kt_nguyen_quang",
+        "kt_hu_linh",
+        "kt_anh_huyen"
+      ]
+    },
+    {
+      "sheet": "i2",
+      "file": "2d/icon/tm/raw/items/i2.png",
+      "prompt": "2d/icon/tm/raw/items/i2.prompt.txt",
+      "promptHash": "6f03c9d9b66ff027",
+      "ids": [
+        "kt_dinh_cot",
+        "kt_huyen_minh",
+        "kt_duong_hoang",
+        "tin_vat",
+        "tu_vi",
+        "hb_thanh_diep_thao"
+      ]
+    },
+    {
+      "sheet": "i3",
+      "file": "2d/icon/tm/raw/items/i3.png",
+      "prompt": "2d/icon/tm/raw/items/i3.prompt.txt",
+      "promptHash": "881c996e9ea2362c",
+      "ids": [
+        "dan_manh_luc_1",
+        "dan_manh_luc_2",
+        "dan_manh_luc_3",
+        "dan_kim_cuong_1",
+        "dan_kim_cuong_2",
+        "dan_kim_cuong_3"
+      ]
+    },
+    {
+      "sheet": "i4",
+      "file": "2d/icon/tm/raw/items/i4.png",
+      "prompt": "2d/icon/tm/raw/items/i4.prompt.txt",
+      "promptHash": "aa1046787a0348b4",
+      "ids": [
+        "dan_bao_huyet_1",
+        "dan_bao_huyet_2",
+        "dan_bao_huyet_3",
+        "hb_ngoc_tuy_chi",
+        "hb_tu_ha_lien_tam"
+      ]
+    },
+    {
+      "sheet": "s1",
+      "file": "2d/icon/tm/raw/skills/s1.png",
+      "prompt": "2d/icon/tm/raw/skills/s1.prompt.txt",
+      "promptHash": "e268f9c0a6deaa60",
+      "ids": [
+        "skl_hoanh_kiem_pha_mach",
+        "skl_thien_kiem_vu",
+        "skl_phi_kiem_truy_hon",
+        "skl_kiem_khi_tram",
+        "skl_van_kiem_quy_tong",
+        "atk_kiem_tu"
+      ]
+    },
+    {
+      "sheet": "s2",
+      "file": "2d/icon/tm/raw/skills/s2.png",
+      "prompt": "2d/icon/tm/raw/skills/s2.prompt.txt",
+      "promptHash": "783b506c7892956c",
+      "ids": [
+        "skl_ho_phong_hoan_vu",
+        "skl_ngung_than_an",
+        "skl_mai_hoa_phong_an",
+        "skl_co_chi_tran_the",
+        "atk_tuyet_thuc"
+      ]
+    },
+    {
+      "sheet": "b1",
+      "file": "2d/icon/tm/raw/badges/b1.png",
+      "prompt": "2d/icon/tm/raw/badges/b1.prompt.txt",
+      "promptHash": "159cbefa69c9ebcd",
+      "ids": [
+        "realm_ngung_khi",
+        "realm_truc_co",
+        "realm_ket_dan",
+        "realm_nguyen_anh",
+        "realm_hoa_than",
+        "realm_anh_bien"
+      ]
+    },
+    {
+      "sheet": "b2",
+      "file": "2d/icon/tm/raw/badges/b2.png",
+      "prompt": "2d/icon/tm/raw/badges/b2.prompt.txt",
+      "promptHash": "d9881a9ceaa900b4",
+      "ids": [
+        "realm_van_dinh",
+        "realm_am_hu",
+        "realm_duong_thuc",
+        "path_kiem_tu",
+        "path_tuyet_thuc"
+      ]
+    },
+    {
+      "sheet": "b3",
+      "file": "2d/icon/tm/raw/badges/b3.png",
+      "prompt": "2d/icon/tm/raw/badges/b3.prompt.txt",
+      "promptHash": "04c37c79b0db810f",
+      "ids": [
+        "km_thu",
+        "km_menh",
+        "chest_1",
+        "chest_2",
+        "chest_3"
+      ]
+    },
+    {
+      "sheet": "b4",
+      "file": "2d/icon/tm/raw/badges/b4.png",
+      "prompt": "2d/icon/tm/raw/badges/b4.prompt.txt",
+      "promptHash": "4cc87856e18d80da",
+      "ids": [
+        "pvp_so",
+        "pvp_trung",
+        "pvp_cao",
+        "pvp_dai_thanh",
+        "pvp_tong_su"
+      ]
+    },
+    {
+      "sheet": "t1b",
+      "file": "2d/icon/tm/raw/badges/t1b.png",
+      "prompt": "2d/icon/tm/raw/badges/t1b.prompt.txt",
+      "promptHash": "441531b2df04ee45",
+      "ids": [
+        "km_cong"
+      ]
+    },
+    {
+      "sheet": "t2b",
+      "file": "2d/icon/tm/raw/badges/t2b.png",
+      "prompt": "2d/icon/tm/raw/badges/t2b.prompt.txt",
+      "promptHash": "d752775b0e5ff9f4",
+      "ids": [
+        "tower_mark"
+      ]
+    }
+  ]
+}

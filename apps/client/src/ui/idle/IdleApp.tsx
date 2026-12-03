@@ -19,6 +19,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
+import { TmArt, realmBadgeId } from './TmArt';
 import { ChallengeScreen } from './ChallengeScreen';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
@@ -182,7 +183,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       <header className="idle-top">
         <InkIconButton icon="gear" label={term('settings')} onClick={() => setPage('settings')} />
         <span title={`${realmName(v.level)} · ${I('up.level', { n: v.level })}`}>
-          <RealmChip level={v.level} realm={realmOfLevel(v.level)} />
+          <RealmChip level={v.level} realm={realmOfLevel(v.level)} badge={<TmArt id={realmBadgeId(v.level)} size={24} fallback="tu" />} />
         </span>
         <CurrencyPill icon="stone" label={I('hdr.stone')} value={fmt(v.linhThach)} amount={v.linhThach} format={fmt} onPlus={() => setPage('stage')} plusLabel={I('plus.label')} />
         {api.arena && <CurrencyPill icon="dao" label={term('arenaCoin')} value={fmt(v.ores['dao_bai'] ?? 0)} amount={v.ores['dao_bai'] ?? 0} format={fmt} onPlus={() => setPage('challenge')} plusLabel={I('plus.label')} />}
@@ -259,7 +260,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       <footer className="idle-dock">
         {/* luôn gắn: mở trang thì toast trên dock CHÌM vào sương (toast trong thanh tiêu đề trang nổi lên); hết thì không còn phần tử nào ở đây */}
         <TmToasts items={toasts} onPick={pickToast} off={open} />
-        {ore && <ThanhKhoang name={oreName(ore.ore)} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
+        {ore && <ThanhKhoang name={oreName(ore.ore)} icon={<TmArt id={ore.ore} size={26} fallback="ore" round />} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       {/* chế độ chơi tay (mặc định): HUD riêng (thanh kỹ năng, Tự động, cần ảo), lúc phát lại Tháp/Luận Đạo thì HUD phát lại; `?play=idle` = chỉ phát lại */}

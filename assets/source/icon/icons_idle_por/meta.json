@@ -1,0 +1,107 @@
+{
+  "id": "icons_idle_por",
+  "kind": "icon_sheet",
+  "source": "codex",
+  "author": "codex (sinh tờ nền magenta; key, cắt theo thành phần liên thông, căn giữa, QC bằng code: Claude)",
+  "files": "2d/chan-dung/tm/png256/<id>.png (36 PNG RGBA 256×256: 27 Ải Chủ boss_*, 3 boss Tông Môn sb_*, 4 Linh Bạn lb_*, 2 người chơi por_*)",
+  "atlas": "apps/client/public/assets/ui/icons-por.<hash>.webp (tấm por của icons.json; khung tròn vẽ bằng mã)",
+  "license": "dự án sở hữu",
+  "date": "2026-12-03",
+  "tool": "codex exec (công cụ tạo ảnh tích hợp, model mặc định CLI) qua tools/icons/sheets/codex-sheets.mjs; hậu kỳ post2.py/post3.py/post4.py ở 2d/icon/tm/raw/tools/",
+  "count": 36,
+  "redo": "4 Linh Bạn vẽ lại nét cứng cùng họ boss (bản cũ raw/v1); khói lb_da_dang_linh khử tím về xám mực bằng mã. Lâm Thồn: đỏ CHỈ ở mắt (ngoại lệ đã duyệt).",
+  "sheets": [
+    {
+      "sheet": "p1",
+      "file": "2d/chan-dung/tm/raw/p1.png",
+      "prompt": "2d/chan-dung/tm/raw/p1.prompt.txt",
+      "promptHash": "2befb027c7686e42",
+      "ids": [
+        "boss_han_giao",
+        "boss_kiem_khoi",
+        "boss_huyet_lang_vuong",
+        "boss_thu_mo_tuong",
+        "boss_dia_mach_long",
+        "boss_thach_tam_khoi_vuong"
+      ]
+    },
+    {
+      "sheet": "p2",
+      "file": "2d/chan-dung/tm/raw/p2.png",
+      "prompt": "2d/chan-dung/tm/raw/p2.prompt.txt",
+      "promptHash": "84ab2f8fbc84b4e4",
+      "ids": [
+        "boss_thon_mach_ngo_cong_vuong",
+        "boss_kinh_nguyet_chan_quan",
+        "boss_van_hai_kinh_vuong",
+        "boss_thach_tuong",
+        "boss_vo_dien_than_quan",
+        "boss_thien_khuyet_thu_linh"
+      ]
+    },
+    {
+      "sheet": "p3",
+      "file": "2d/chan-dung/tm/raw/p3.png",
+      "prompt": "2d/chan-dung/tm/raw/p3.prompt.txt",
+      "promptHash": "7428cece8d1f56cb",
+      "ids": [
+        "boss_tam_thu_nguc_khuyen",
+        "boss_tan_hoa_kiem_co",
+        "boss_thu_khich_duc_chu",
+        "boss_hu_anh_chu",
+        "boss_dao_linh",
+        "boss_dinh_linh"
+      ]
+    },
+    {
+      "sheet": "p4",
+      "file": "2d/chan-dung/tm/raw/p4.png",
+      "prompt": "2d/chan-dung/tm/raw/p4.prompt.txt",
+      "promptHash": "9438e5208337d698",
+      "ids": [
+        "boss_phu_chu",
+        "boss_kim_da_ma_hau",
+        "boss_xich_tan_cu_khoi",
+        "boss_tu_nhan_ma_tuong",
+        "boss_tu_quang_duc_chu",
+        "boss_kieu_thu"
+      ]
+    },
+    {
+      "sheet": "p5",
+      "file": "2d/chan-dung/tm/raw/p5.png",
+      "prompt": "2d/chan-dung/tm/raw/p5.prompt.txt",
+      "promptHash": "373e6a311e2598b8",
+      "ids": [
+        "boss_nhat_thuc_duc_chu",
+        "boss_ve_kieu",
+        "boss_lo_linh",
+        "sb_hac_lan_cu_mang",
+        "sb_co_tuong_thiet_khoi",
+        "sb_vong_dang_quy_mau"
+      ]
+    },
+    {
+      "sheet": "p6",
+      "file": "2d/chan-dung/tm/raw/p6.png",
+      "prompt": "2d/chan-dung/tm/raw/p6.prompt.txt",
+      "promptHash": "95f06e72164b549e",
+      "ids": [
+        "por_kiem_tu",
+        "por_tuyet_thuc"
+      ]
+    },
+    {
+      "sheet": "r1",
+      "file": "2d/chan-dung/tm/raw/r1.png",
+      "prompt": "2d/chan-dung/tm/raw/r1.prompt.txt",
+      "promptHash": "df95c07a6e2211f7",
+      "ids": [
+        "lb_tuyet_vi_ho",
+        "lb_moc_giap_khoi",
+        "lb_thanh_phong_kiem_dong",
+        "lb_da_dang_linh"
+      ]
+    }
+  ]
+}

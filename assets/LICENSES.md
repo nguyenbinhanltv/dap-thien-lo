@@ -1185,3 +1185,12 @@ Sinh bởi công cụ tạo ảnh tích hợp Codex cho dự án Đạp Thiên L
 | Asset | Nguồn | Giấy phép | Ngày | File nguồn |
 | --- | --- | --- | --- | --- |
 | `dp_<ô>_r<cảnh giới>` (72 icon: 8 ô `weapon robe bracer boots belt jade ring head` × cảnh giới r0–r8) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/icon/tm/png256/dp_*.png` |
+
+## Icon nội dung + chân dung Thủy Mặc ngoài trang bị (atlas `icons-tm`, atlas `icons-por`, 2026-12-03)
+
+Sinh bởi công cụ tạo ảnh tích hợp Codex cho dự án Đạp Thiên Lộ (`codex exec` qua `tools/icons/sheets/codex-sheets.mjs`, tờ 3×2 nền magenta), thiết kế gốc, không dùng Tripo hay dịch vụ ngoài. Hậu kỳ bằng code (key magenta, cắt theo thành phần liên thông, căn giữa; tầng thứ 9 của `tower_mark` và khử tím khói `lb_da_dang_linh` bằng mã). Tờ gốc + prompt ở `<DTL_ASSET_SOURCE>/2d/icon/tm/raw/{items,skills,badges}/` và `2d/chan-dung/tm/raw/`; PNG 256 ở `2d/icon/tm/png256/` và `2d/chan-dung/tm/png256/`; hồ sơ nguồn gốc (băm prompt từng tờ) ở `assets/source/icon/icons_idle_tm/meta.json`, `assets/source/icon/icons_idle_por/meta.json`. Đóng bằng `pnpm icons:build --only tm,por` (thứ tự ô `tools/icons/tm-sheets.json`).
+
+| Asset | Nguồn | Giấy phép | Ngày | File nguồn |
+| --- | --- | --- | --- | --- |
+| atlas `icons-tm`: 9 Khoáng `kt_*`, 9 đan `dan_*_1..3`, 3 linh thảo `hb_*`, `tin_vat`, `tu_vi`, 9 chiêu + 2 đòn thường `tm_skl_*`/`tm_atk_*`, 9 huy hiệu `realm_*`, `path_kiem_tu`, `path_tuyet_thuc`, `km_cong/thu/menh`, 5 Đạo Vị `pvp_*`, `tower_mark`, `chest_1..3` (57 icon) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/icon/tm/png256/*.png` |
+| atlas `icons-por`: 27 Ải Chủ `boss_*`, 3 boss Tông Môn `sb_*`, 4 Linh Bạn `lb_*`, `por_kiem_tu`, `por_tuyet_thuc` (36 chân dung) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/chan-dung/tm/png256/*.png` |

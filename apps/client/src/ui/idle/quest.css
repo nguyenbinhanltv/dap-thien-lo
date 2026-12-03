@@ -6,4 +6,5 @@
 .qp-sec > header { display: flex; justify-content: space-between; align-items: baseline; }
 .qp-row { display: flex; flex-direction: column; gap: 4px; text-align: left; }
 .qp-chests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.qp-bag { display: inline-flex; align-items: center; gap: 4px; }
 .qp-chest { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; }
