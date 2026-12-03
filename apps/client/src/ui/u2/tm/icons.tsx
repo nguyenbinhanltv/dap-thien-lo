@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useCallback, useSyncExternalStore } from 'react';
+import { iconMissing, subscribeIconMiss } from './kit';
 
 /**
  * Biểu tượng mực đơn sắc cho kit `tm` (nét `currentColor`, không màu cứng). Hình học tối giản, thay bằng tranh cọ sau
@@ -56,13 +57,19 @@ export const SPRITE_ICONS: readonly TmIconName[] = [
   'stat_hp', 'stat_mp', 'stat_atk', 'stat_def', 'stat_crit', 'stat_critmul', 'stat_cdr', 'stat_lifesteal', 'stat_dps', 'stat_ehp',
 ];
 
+const noop = () => () => {};
+
 export function TmIcon({ name, size = 18 }: { name: TmIconName; size?: number }) {
+  const sprite = SPRITE_ICONS.includes(name);
+  // tranh icon không tải được (CDN lỗi) → về nét SVG, không để đĩa mực trống (vòng #C16, `kit.ts`)
+  const subscribe = useCallback((fn: () => void) => subscribeIconMiss(name, fn), [name]);
+  const miss = useSyncExternalStore(sprite ? subscribe : noop, () => sprite && iconMissing(name), () => false);
   const svg = (
     <svg className="tm-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {P[name]}
     </svg>
   );
-  if (!SPRITE_ICONS.includes(name)) return svg;
+  if (!sprite || miss) return svg;
   return (
     <span className="tm-iw" style={{ width: size, height: size }} aria-hidden="true">
       {svg}
