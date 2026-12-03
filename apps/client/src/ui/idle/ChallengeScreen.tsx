@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { IdleErr } from '@dtl/shared';
-import { BrushButton, InkRing, PaperCard, TmIcon } from '../u2/tm';
+import { BrushButton, InkRing, PaperCard } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { bossCards, hiddenBosses, rewardParts } from './challenge';
@@ -13,6 +13,8 @@ import './challenge.css';
 import { bossGo } from './bossGo';
 import { StickyFoot } from './StickyFoot';
 import { useScrollStrip } from './ScrollStrip';
+import { PortraitArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
 const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
@@ -24,9 +26,11 @@ const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
  * Vòng tinh chỉnh #C3 ("Cổ Tịch Sống"): thẻ Ải Chủ có ấn `InkRing` (sẵn sàng = vòng kim thở), chip cơ chế là vệt cọ mực, hàng nút `tm-weighty` gọn
  * (chưa đủ điều kiện: "Đến Ải Chủ" đứng trước nút Khiêu Chiến khóa), thẻ đã hạ giữ nguyên độ đọc và đóng triện mực "Đã Hạ" (không son đỏ) thay cho phủ xám.
  */
-export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleApi; initial?: ChallengeTab; goStage: (stageId?: string) => void }) {
+export function ChallengeScreen({ api, initial = 'boss', goStage, onTab }: { api: IdleApi; initial?: ChallengeTab; goStage: (stageId?: string) => void; onTab?: (tab: ChallengeTab) => void }) {
   const v = useIdleView(api);
   const [tab, setTab] = useState<ChallengeTab>(initial);
+  // vỏ trang đổi băng-rôn đầu trang theo tab con (Tháp, Luận Đạo, Tông Môn)
+  useEffect(() => onTab?.(tab), [tab, onTab]);
   const [err, setErr] = useState<IdleErr | null>(null);
   const [scanMsg, setScanMsg] = useState<string | null>(null);
   const cards = useMemo(() => bossCards(v), [v]);
@@ -40,7 +44,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
       <div className="ch-body tm-mist-rise" key={tab}>
         {tab === 'boss' && (
           <section className="ch-boss" data-testid="idle-ch-boss">
-            {cards.length === 0 && <p className="idle-note">{I('chal.none')}</p>}
+            {cards.length === 0 && <EmptyArt kind="bag">{I('chal.none')}</EmptyArt>}
             {cards.map((c) => {
               const rw = rewardParts(c.boss.firstClear);
               const state = c.done ? 'done' : c.ready ? 'ready' : 'need';
@@ -50,7 +54,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                     {/* ấn Ải Chủ: vòng mực (sẵn sàng = vòng kim thở nhẹ) quanh hình Ải Chủ */}
                     <span className="ch-ring" aria-hidden>
                       <InkRing size={52} tone={c.ready ? 'gold' : undefined}>
-                        <TmIcon name="boss" size={24} />
+                        <PortraitArt id={c.boss.enemy} size={46} />
                       </InkRing>
                     </span>
                     <div className="ch-card-b">
@@ -158,9 +162,9 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
             )}
           </section>
         )}
-        {tab === 'sect' && (api.sect ? <SectPanel api={api} sect={api.sect} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
+        {tab === 'sect' && (api.sect ? <SectPanel api={api} sect={api.sect} /> : <EmptyArt kind="pvp">{I('chal.noarena')}</EmptyArt>)}
         {tab === 'tower' && <TowerPanel api={api} />}
-        {tab === 'arena' && (api.arena ? <ArenaScreen api={api.arena} /> : <p className="idle-note">{I('chal.noarena')}</p>)}
+        {tab === 'arena' && (api.arena ? <ArenaScreen api={api.arena} /> : <EmptyArt kind="pvp">{I('chal.noarena')}</EmptyArt>)}
         {tab === 'ore' && <p className="idle-note">{I('chal.ore.soon')}</p>}
       </div>
       <StickyFoot as="nav" className="ch-tabs" aria-label={term('challenge')}>

@@ -36,14 +36,23 @@ const skillIcons = new Set([...read('packages/content/data/skills.json'), ...met
 // theo thứ tự trong `blueprints.json`. Nguồn `<DTL_ASSET_SOURCE>/2d/icon/tm/png256/<id>.png`; nạp lười như `items`.
 const idleIds = read('packages/content/data/idle/blueprints.json').map((b) => b.id);
 const idleSet = new Set(idleIds);
+// Tấm `tm` (icon nội dung Thủy Mặc ngoài trang bị: Khoáng, đan, linh thảo, chiêu `tm_skl_*`, huy hiệu) và `por` (chân dung, khung tròn
+// do mã vẽ), 2026-12: thứ tự ô CỐ ĐỊNH ở `tools/icons/tm-sheets.json`, nền trong suốt, bắt buộc đủ PNG. Nạp lười như `items`.
+const tmSheets = read('tools/icons/tm-sheets.json');
+const tmOf = new Map([...tmSheets.tm.map((id) => [id, 'tm']), ...tmSheets.por.map((id) => [id, 'por'])]);
+// Nguồn PNG 256 của các tấm Thủy Mặc (khóa `tm_<id>` lấy tranh `<id>.png`).
+const TM_DIR = { idle: ['icon', 'tm', 'png256'], tm: ['icon', 'tm', 'png256'], por: ['chan-dung', 'tm', 'png256'] };
 const sheetOf = (icon) =>
-  idleSet.has(icon) ? 'idle' : skillIcons.has(icon) || artifactIcons.has(icon) || !/^(itm_|gem_)/.test(icon) ? 'hud' : 'items';
-const sheetNames = ['hud', 'items', 'idle'];
-const BACKGROUND = { hud: '#123B45', items: '#123B45', idle: { r: 0, g: 0, b: 0, alpha: 0 } };
-// `--only idle`: chỉ đóng lại tấm đó, giữ nguyên tấm khác trong manifest (không cần PNG nguồn của chúng, hash không đổi).
+  idleSet.has(icon)
+    ? 'idle'
+    : (tmOf.get(icon) ?? (skillIcons.has(icon) || artifactIcons.has(icon) || !/^(itm_|gem_)/.test(icon) ? 'hud' : 'items'));
+const sheetNames = ['hud', 'items', 'idle', 'tm', 'por'];
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+const BACKGROUND = { hud: '#123B45', items: '#123B45', idle: CLEAR, tm: CLEAR, por: CLEAR };
+// `--only idle` (hoặc `--only tm,por`): chỉ đóng lại các tấm đó, giữ nguyên tấm khác trong manifest (không cần PNG nguồn của chúng, hash không đổi).
 const onlyArg = process.argv.indexOf('--only');
-const only = onlyArg >= 0 ? process.argv[onlyArg + 1] : undefined;
-if (only !== undefined && !sheetNames.includes(only)) throw new Error(`--only phải là một trong ${sheetNames.join(', ')}`);
+const only = onlyArg >= 0 ? process.argv[onlyArg + 1]?.split(',') : undefined;
+if (only !== undefined && !only.every((n) => sheetNames.includes(n))) throw new Error(`--only phải là một/nhiều trong ${sheetNames.join(', ')}`);
 if (process.argv.includes('--check')) {
   const m = read('apps/client/public/assets/ui/icons.json');
   const licenses = fs.readFileSync(path.join(root, 'assets/LICENSES.md'), 'utf8');
@@ -95,10 +104,22 @@ if (process.argv.includes('--check')) {
     if (cell.x !== i % columns || cell.y !== Math.floor(i / columns)) throw new Error(`Idle icon out of order: ${id}`);
     checkCell(id, cell);
   });
-  const idleMeta = await sharp(fs.readFileSync(path.join(out, m.sheets.idle.file))).metadata();
-  if (!idleMeta.hasAlpha) throw new Error('Atlas idle must be transparent');
+  // Tấm tm/por: đủ mọi id của tm-sheets.json, đúng thứ tự ô, có dòng giấy phép.
+  for (const name of ['tm', 'por']) {
+    if (!licenses.includes(`atlas \`icons-${name}\``)) throw new Error(`Missing license: tấm ${name}`);
+    tmSheets[name].forEach((id, i) => {
+      const cell = m.icons[id];
+      if (!cell) throw new Error(`Missing ${name} icon: ${id}`);
+      if (cell.x !== i % columns || cell.y !== Math.floor(i / columns)) throw new Error(`${name} icon out of order: ${id}`);
+      checkCell(id, cell);
+    });
+  }
+  for (const name of ['idle', 'tm', 'por']) {
+    const meta = await sharp(fs.readFileSync(path.join(out, m.sheets[name].file))).metadata();
+    if (!meta.hasAlpha) throw new Error(`Atlas ${name} must be transparent`);
+  }
   console.log(
-    `Icons OK: ${defs.length - fallbackOnly}/${defs.length} có tranh (${fallbackOnly} dùng emoji dự phòng), idle ${idleIds.length} Đồ Phổ; hud ${m.sheets.hud.bytes} B + items ${m.sheets.items.bytes} B + idle ${m.sheets.idle.bytes} B`,
+    `Icons OK: ${defs.length - fallbackOnly}/${defs.length} có tranh (${fallbackOnly} dùng emoji dự phòng), idle ${idleIds.length} Đồ Phổ, tm ${tmSheets.tm.length}, por ${tmSheets.por.length}; ${sheetNames.map((n) => `${n} ${m.sheets[n].bytes} B`).join(' + ')}`,
   );
   process.exit(0);
 }
@@ -106,33 +127,33 @@ const git = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-comm
 if (git.status !== 0 && !process.env.DTL_ASSET_SOURCE) throw new Error(git.stderr);
 const source = process.env.DTL_ASSET_SOURCE ?? path.resolve(path.dirname(git.stdout.trim()), '../dtl-asset-source');
 const prev = only ? read('apps/client/public/assets/ui/icons.json') : undefined;
-const building = (sheet) => !only || sheet === only;
+const building = (sheet) => !only || only.includes(sheet);
 // Chỉ đóng một tấm: giữ ô của các tấm khác y nguyên.
 const icons = prev ? Object.fromEntries(Object.entries(prev.icons).filter(([, c]) => !building(c.s))) : {};
-const layers = { hud: [], items: [], idle: [] };
-const count = { hud: 0, items: 0, idle: 0 };
+const layers = Object.fromEntries(sheetNames.map((n) => [n, []]));
+const count = Object.fromEntries(sheetNames.map((n) => [n, 0]));
 // `icon` là khóa ảnh ổn định, có thể khác `id` (chiêu K-2 đổi id nhưng giữ icon cũ).
 const seen = new Set();
-for (const def of [...defs, ...extras.map((id) => ({ id, icon: id })), ...idleIds.map((id) => ({ id, icon: id }))]) {
+for (const def of [...defs, ...extras.map((id) => ({ id, icon: id })), ...[...idleIds, ...tmSheets.tm, ...tmSheets.por].map((id) => ({ id, icon: id }))]) {
   if (seen.has(def.icon)) continue;
   seen.add(def.icon);
   const sheet = sheetOf(def.icon);
   if (!building(sheet)) continue;
   // Thứ tự ưu tiên: bộ icon U2-I (2d/icon/v2/png256, đã căn giữa, không viền) > tranh Codex đợt 1 (2d/icon/v1) > bản cũ (2d/icon/legacy, kể cả render Blender).
-  // Tấm idle chỉ lấy bộ Thủy Mặc 2d/icon/tm/png256 và BẮT BUỘC đủ (ô cố định theo cảnh giới × ô).
+  // Tấm idle/tm/por chỉ lấy bộ Thủy Mặc (TM_DIR) và BẮT BUỘC đủ (ô cố định).
   const v3 = path.join(source, '2d', 'icon', 'v2', 'png256', `${def.icon}.png`);
   const v2 = path.join(source, '2d', 'icon', 'v1', `${def.icon}.png`);
-  const file =
-    sheet === 'idle'
-      ? path.join(source, '2d', 'icon', 'tm', 'png256', `${def.icon}.png`)
-      : fs.existsSync(v3)
+  const tmDir = TM_DIR[sheet];
+  const file = tmDir
+    ? path.join(source, '2d', ...tmDir, `${def.icon.replace(/^tm_/, '')}.png`)
+    : fs.existsSync(v3)
         ? v3
         : fs.existsSync(v2)
           ? v2
           : path.join(source, '2d', 'icon', 'legacy', `${def.icon}.png`);
   // Chưa có tranh gốc: không chiếm ô, client dùng emoji `iconFallback`.
   if (!fs.existsSync(file)) {
-    if (sheet === 'idle') throw new Error(`Thiếu PNG Đồ Phổ: ${file}`);
+    if (tmDir) throw new Error(`Thiếu PNG Thủy Mặc (${sheet}): ${file}`);
     console.log(`Bỏ qua (chưa có PNG): ${def.icon}`);
     continue;
   }

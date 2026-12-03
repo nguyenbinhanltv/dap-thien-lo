@@ -1,0 +1,148 @@
+{
+  "id": "art_tm_screens",
+  "kind": "art_images",
+  "source": "codex",
+  "author": "codex (sinh tờ nền magenta; key, cắt theo thành phần liên thông, căn giữa, QC bằng code: Claude)",
+  "files": "2d/nen/tm/{banner,stage,empty}/<id>.png (8 băng-rôn ban_* 1200×360, 23 thẻ Ải ai_* 640×360, 5 minh họa trống empty_* 480×320 RGBA)",
+  "atlas": "apps/client/public/assets/art/{banner,stage,empty}/<id>.<hash>.webp + art.json (node tools/codex-assets/pack.mjs banner stage empty)",
+  "license": "dự án sở hữu",
+  "date": "2026-12-03",
+  "tool": "codex exec (công cụ tạo ảnh tích hợp, model mặc định CLI) qua tools/icons/sheets/codex-sheets.mjs; hậu kỳ post2.py/post3.py/post4.py ở 2d/icon/tm/raw/tools/",
+  "count": 36,
+  "redo": "ban_thap vẽ lại 9 tầng (tờ t1/t2 gộp tower_mark + km_cong; tầng thứ 9 thêm bằng mã). Bản cũ raw/v1.",
+  "sheets": [
+    {
+      "sheet": "a1",
+      "file": "2d/nen/tm/raw/a1.png",
+      "prompt": "2d/nen/tm/raw/a1.prompt.txt",
+      "promptHash": "8d3bef6e459ffd1c",
+      "ids": [
+        "ai_nk_1",
+        "ai_nk_2",
+        "ai_nk_3",
+        "ai_nk_4"
+      ]
+    },
+    {
+      "sheet": "a2",
+      "file": "2d/nen/tm/raw/a2.png",
+      "prompt": "2d/nen/tm/raw/a2.prompt.txt",
+      "promptHash": "34af71a0615e949f",
+      "ids": [
+        "ai_nk_5",
+        "ai_nk_6",
+        "ai_nk_7",
+        "ai_tc_1"
+      ]
+    },
+    {
+      "sheet": "a3",
+      "file": "2d/nen/tm/raw/a3.png",
+      "prompt": "2d/nen/tm/raw/a3.prompt.txt",
+      "promptHash": "7cf2a9cefec4268a",
+      "ids": [
+        "ai_kd_1",
+        "ai_kd_2",
+        "ai_na_1",
+        "ai_tc_2"
+      ]
+    },
+    {
+      "sheet": "a4",
+      "file": "2d/nen/tm/raw/a4.png",
+      "prompt": "2d/nen/tm/raw/a4.prompt.txt",
+      "promptHash": "520311fcdc5d7950",
+      "ids": [
+        "ai_ab_1",
+        "ai_hth_1",
+        "ai_hth_2",
+        "ai_na_2"
+      ]
+    },
+    {
+      "sheet": "a5",
+      "file": "2d/nen/tm/raw/a5.png",
+      "prompt": "2d/nen/tm/raw/a5.prompt.txt",
+      "promptHash": "dfe983a1d381d22c",
+      "ids": [
+        "ai_ab_2",
+        "ai_ah_1",
+        "ai_vd_1",
+        "ai_vd_2"
+      ]
+    },
+    {
+      "sheet": "a6",
+      "file": "2d/nen/tm/raw/a6.png",
+      "prompt": "2d/nen/tm/raw/a6.prompt.txt",
+      "promptHash": "39e91580e5996859",
+      "ids": [
+        "ai_ah_2",
+        "ai_ds_1",
+        "ai_ds_2"
+      ]
+    },
+    {
+      "sheet": "e1",
+      "file": "2d/nen/tm/raw/e1.png",
+      "prompt": "2d/nen/tm/raw/e1.prompt.txt",
+      "promptHash": "235bfedbe21e9c9c",
+      "ids": [
+        "empty_gear",
+        "empty_quest",
+        "empty_locked",
+        "empty_pvp",
+        "empty_bag"
+      ]
+    },
+    {
+      "sheet": "n1",
+      "file": "2d/nen/tm/raw/n1.png",
+      "prompt": "2d/nen/tm/raw/n1.prompt.txt",
+      "promptHash": "3d449d3e52501960",
+      "ids": [
+        "ban_thien_thu",
+        "ban_tu_luyen"
+      ]
+    },
+    {
+      "sheet": "n2",
+      "file": "2d/nen/tm/raw/n2.png",
+      "prompt": "2d/nen/tm/raw/n2.prompt.txt",
+      "promptHash": "d8ca9247c917c7ed",
+      "ids": [
+        "ban_luyen_bao",
+        "ban_thi_luyen"
+      ]
+    },
+    {
+      "sheet": "n3",
+      "file": "2d/nen/tm/raw/n3.png",
+      "prompt": "2d/nen/tm/raw/n3.prompt.txt",
+      "promptHash": "eeb99bd321d4bd78",
+      "ids": [
+        "ban_bao_cac"
+      ]
+    },
+    {
+      "sheet": "n4",
+      "file": "2d/nen/tm/raw/n4.png",
+      "prompt": "2d/nen/tm/raw/n4.prompt.txt",
+      "promptHash": "52254611016221a5",
+      "ids": [
+        "ban_luan_dao",
+        "ban_tong_mon"
+      ]
+    },
+    {
+      "sheet": "t2a",
+      "file": "2d/nen/tm/raw/t2fix.png",
+      "prompt": "2d/nen/tm/raw/t2.prompt.txt",
+      "promptHash": "d752775b0e5ff9f4",
+      "ids": [
+        "ban_thap"
+      ],
+      "note": "t2a = tờ t2 sau khi thêm tầng thứ 9 bằng mã (t2fix.png); prompt của t2"
+    }
+  ]
+}

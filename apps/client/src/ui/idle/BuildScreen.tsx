@@ -5,6 +5,7 @@ import { type IdleApi, useIdleView } from './api';
 import { GearIcon } from './GearIcon';
 import { I, Row, Sec, fmt, qualityName, skillName, slotName, term } from './common';
 import { COND_CHOICES, ITEM_SYS, buildOfState, swapSlots } from './model';
+import { EmptyArt } from './ScreenArt';
 
 /** Chuỗi điều kiện Pháp Lệnh. */
 export function condText(c: IdleTacticCond): string {
@@ -136,7 +137,7 @@ export function BuildScreen({ api }: { api: IdleApi }) {
             );
           })}
         </div>
-        <p className="idle-note">{I('build.hint')}</p>
+        <EmptyArt kind="gear">{I('build.hint')}</EmptyArt>
       </Sec>
       <Sec title={term('tactic')} aside={<small>{I('tactic.hint')}</small>}>
         <TacticsEditor api={api} />

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { t } from '@dtl/content';
-import { TmIcon } from '../../u2/tm';
 import { actionStore, type ActionSlotInfo } from '../../../game/action/actionStore';
 import { I } from '../common';
+import { SkillArt } from '../TmArt';
 import { cdFrac, cdText, slotKey, slotState } from './cooldown';
 
 const PRESS_SINK: Keyframe[] = [{ transform: 'translateY(0)' }, { transform: 'translateY(2px) scale(0.96)', offset: 0.3 }, { transform: 'translateY(0)' }];
@@ -108,7 +108,7 @@ export function SkillBar({ slots, keys }: { slots: readonly ActionSlotInfo[]; ke
               <i className="act-bloom" aria-hidden />
               <i className="act-splash" aria-hidden />
               <i className="act-glint" aria-hidden />
-              <TmIcon name={s.ult ? 'seal' : 'sword'} size={s.ult ? 24 : 20} />
+              <SkillArt skill={s.id} size={s.ult ? 40 : 34} ult={s.ult} />
               <b
                 className="act-cd-n"
                 aria-hidden

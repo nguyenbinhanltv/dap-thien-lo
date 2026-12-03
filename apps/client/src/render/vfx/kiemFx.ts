@@ -15,6 +15,7 @@ import {
   mix,
   normalView,
   positionGeometry,
+  positionWorld,
   pow,
   sin,
   smoothstep,
@@ -204,7 +205,17 @@ function premul(side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMate
   return m;
 }
 const INK_DARK = vec3(0.03, 0.035, 0.04);
+const uFloorY = uniform(0);
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
+/** Chống NaN cho lũy thừa trên WGSL/WebGL2 (từ VFXPlaygroundGen2ThreeJS `safe.js`). */
+const safePow = (x: N, p: number | N): N => pow(max(x, 1e-5), p);
+/** Nén đỉnh HDR mềm theo đường cong tiệm cận (từ VFXPlayground2Gen2ThreeJS `common.js`), giữ sắc vàng kim/lam/huyết ở lõi nóng thay vì cháy trắng. */
+const softCapHDR = (col: N, knee = 1.18, slope = 0.85): N => {
+  const pk = max(col.x, max(col.y, col.z)).toVar();
+  const ex = max(pk.sub(knee), 0);
+  const sc = float(knee).add(ex.div(float(1).add(ex.mul(slope)))).div(max(pk, 1e-5));
+  return min(max(col.mul(mix(float(1), sc, step(knee, pk))), vec3(0)), HDR);
+};
 
 function swordMaterial(): THREE.MeshStandardNodeMaterial {
   // Toàn bộ phi kiếm / kiếm trang trí Kiếm tu dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, đủ 4 phong cách);
@@ -271,26 +282,27 @@ function flatGeometry(): THREE.BufferGeometry {
 }
 
 function ringMaterial(): THREE.MeshStandardNodeMaterial {
-  // Vòng xung kích 2 tầng (vòng #26): vành chính sắc + vệt gợn mực bên trong + xói mòn bằng nhiễu ở cuối vòng đời, nổi rõ ở cả 4 phong cách.
+  // Vòng xung kích 12 thùy vỏ sò 2 tầng (vòng #26 + #38, pattern ScallopedShockwave): vành vỏ sò 12 cánh + vệt gợn mực bên trong + xói mòn nhiễu, nén HDR mềm.
   const m = premul();
   const f = instancedBufferAttribute(RG_A) as N;
   const p = uv().sub(0.5).mul(2);
   const r = length(p).toVar();
   const a = atan(p.y, p.x);
   const nz = vnoise(vec2(a.mul(3.5).add(f.y), f.x.mul(2.5))).toVar();
-  const rr = r.add(nz.sub(0.5).mul(0.065)).toVar();
-  const band = smoothstep(0.72, 0.83, rr).mul(float(1).sub(smoothstep(0.94, 1, rr))).toVar();
-  const wake = smoothstep(0.5, 0.72, rr).mul(float(1).sub(smoothstep(0.74, 0.86, rr))).mul(0.48);
+  const scallop = sin(a.mul(12).add(f.y.mul(2))).mul(0.032).mul(float(1).sub(f.x));
+  const rr = r.add(nz.sub(0.5).mul(0.065)).add(scallop).toVar();
+  const band = smoothstep(0.71, 0.83, rr).mul(float(1).sub(smoothstep(0.94, 1, rr))).toVar();
+  const wake = smoothstep(0.48, 0.71, rr).mul(float(1).sub(smoothstep(0.74, 0.86, rr))).mul(0.48);
   const erode = smoothstep(f.x.mul(0.85), f.x.mul(0.85).add(0.22), nz.mul(0.65).add(0.35));
-  const fade = pow(float(1).sub(f.x), 0.65).mul(erode).toVar();
+  const fade = safePow(float(1).sub(f.x), 0.65).mul(erode).toVar();
   const crest = band.mul(fade).toVar();
   const body = clamp(band.add(wake), 0, 1).mul(fade).toVar();
-  // Thủy Mặc: vòng mực + sợi kim tuyến đỉnh sóng; phong cách tối: bóng mực nền + vòng năng lượng cộng HDR
+  // Thủy Mặc: vòng mực + sợi kim tuyến đỉnh sóng; phong cách tối: bóng mực nền + vòng năng lượng cộng HDR nén mềm
   const lA = body.mul(0.9);
-  const lC = vec3(uP).mul(wake.mul(fade).mul(0.85)).add(vec3(uS).mul(crest.mul(0.95))).add(vec3(uCore).mul(pow(crest, 2.2).mul(0.65)));
+  const lC = vec3(uP).mul(wake.mul(fade).mul(0.85)).add(vec3(uS).mul(crest.mul(0.98))).add(vec3(uCore).mul(safePow(crest, 2.2).mul(0.68)));
   const dA = body.mul(0.42);
-  const dC = INK_DARK.mul(dA).add(min(mix(vec3(uS), vec3(uCore), band.mul(0.55)).mul(body.mul(1.55)), vec3(1.2)));
-  m.colorNode = min(mix(dC, lC, uInk), HDR);
+  const dC = INK_DARK.mul(dA).add(min(mix(vec3(uS), vec3(uCore), band.mul(0.55)).mul(body.mul(1.6)), vec3(1.2)));
+  m.colorNode = softCapHDR(mix(dC, lC, uInk));
   m.opacityNode = clamp(mix(dA, lA, uInk), 0, 1);
   m.name = 'fx-kiem-ring';
   markBloom(m, 0.38 * VFX_BLOOM_K);
@@ -405,36 +417,87 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Tấm phẳng đa dụng 2 lớp (vòng #29): 0 vệt cắt lõi trắng, 1 vành, 2 quả cầu, 3 vệt màu, 4 rạn đất, 5 miệng hố, 6 trời xoáy. */
+/** Tấm phẳng đa dụng 2 lớp (vòng #29 + #38 + #39): 0 vệt cắt nhọn hai đầu viền mực, 1 vành, 2 chớp sao 8 cánh (ImpactStar), 3 vệt màu, 4 rạn đất, 5 miệng hố giọt mực (puddleBlob), 6 trời xoáy, 7 khe nứt không gian mắt tối viền sáng (AetherRing). */
 function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const m = premul();
-  const f = instancedBufferAttribute(PL_A) as N; // x độ trong, y kiểu, z màu phụ
+  const f = instancedBufferAttribute(PL_A) as N; // x độ trong, y kiểu, z màu phụ, w tiến độ vòng đời (0..1)
   const p = uv().sub(0.5).mul(2);
   const r = length(p).toVar();
   const soft = float(1).sub(smoothstep(0.55, 1, max(abs(p.x), abs(p.y))));
   const slab = soft.mul(float(1).sub(smoothstep(0.2, 1, abs(p.y))));
+  // Vệt cắt không khí / lằn kiếm sắc nhọn 2 đầu kèm viền mực mảnh (kind 0): đầu/đuôi vuốt kim, không còn dạng thanh chữ nhật cùn
+  const cutTaper = max(float(0.06), float(1).sub(p.x.mul(p.x)));
+  const cutY = abs(p.y).div(cutTaper).toVar();
+  const cutEdge = float(1).sub(smoothstep(0.42, 0.96, cutY)).mul(float(1).sub(smoothstep(0.86, 1.0, abs(p.x)))).toVar();
+  const cutCore = float(1).sub(smoothstep(0.08, 0.44, cutY)).mul(float(1).sub(smoothstep(0.82, 1.0, abs(p.x)))).toVar();
   const ringM = smoothstep(0.7, 0.82, r).mul(float(1).sub(smoothstep(0.9, 1, r)));
-  const orb = exp(r.mul(r).mul(-5));
+  // Sao 8 cánh va chạm sắc lẹm (BladesMaterials ImpactStar): 4 tia chữ thập + 4 tia chéo + lõi sáng chặt
+  const ax = abs(p.x);
+  const ay = abs(p.y);
+  const d1 = abs(p.x.add(p.y)).mul(0.7071);
+  const d2 = abs(p.x.sub(p.y)).mul(0.7071);
+  const crossSpikes = max(
+    float(1).sub(smoothstep(0.02, 0.14, ay)).mul(float(1).sub(smoothstep(0.15, 0.98, ax))),
+    float(1).sub(smoothstep(0.02, 0.14, ax)).mul(float(1).sub(smoothstep(0.15, 0.98, ay))),
+  );
+  const diagSpikes = max(
+    float(1).sub(smoothstep(0.02, 0.11, d1)).mul(float(1).sub(smoothstep(0.12, 0.68, d2))),
+    float(1).sub(smoothstep(0.02, 0.11, d2)).mul(float(1).sub(smoothstep(0.12, 0.68, d1))),
+  ).mul(0.78);
+  const starCore = exp(r.mul(r).mul(-7.5)).toVar();
+  const orb = max(starCore, max(crossSpikes, diagSpikes)).mul(float(1).sub(smoothstep(0.88, 1.0, r))).toVar();
   const kind = f.y;
+  const k0 = step(kind, 0.5);
   const k4 = step(3.5, kind);
   const k5 = step(4.5, kind);
-  const blot = float(1).sub(smoothstep(0.35, 0.95, r.add(vnoise(p.mul(3.2)).sub(0.5).mul(0.7))));
-  const base0 = mix(mix(mix(slab, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
+  // Miệng hố mực kèm giọt bắn vệ tinh (InkMaterials puddleBlob) — kẹp chặt trong r < 0,96 để không bao giờ lộ cạnh tứ giác
+  const blotClip = float(1).sub(smoothstep(0.74, 0.96, r)).toVar();
+  const mainBlot = float(1).sub(smoothstep(0.32, 0.78, r.add(vnoise(p.mul(3.2)).sub(0.5).mul(0.42)))).mul(blotClip);
+  const dropN = vnoise(p.mul(8.5).add(vec2(2.7, 5.1)));
+  const drops = smoothstep(0.76, 0.84, dropN).mul(smoothstep(0.95, 0.58, r)).mul(smoothstep(0.34, 0.52, r)).mul(0.88).mul(blotClip);
+  const blot = max(mainBlot, drops);
+  const base0 = mix(mix(mix(cutEdge, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
   const k6 = step(5.5, kind);
+  const k7 = step(6.5, kind);
   const ang = atan(p.y, p.x);
   const arms = smoothstep(0.15, 0.9, sin(ang.mul(3).sub(r.mul(9)).add(time.mul(1.6))).mul(0.5).add(0.5));
   const vortex = arms.mul(0.7).add(0.12).mul(float(1).sub(smoothstep(0.65, 1, r))).mul(step(r, 1));
   const shape = mix(mix(base0, mix(slab, blot, k5), k4), vortex, k6).toVar();
   const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
+  const isStar = step(1.5, kind).mul(step(kind, 2.5));
   const col = mix(vec3(uCore), flagCol(f.z), max(max(colored, k4), k6).mul(0.9)).toVar();
+  const cutCol = mix(INK_DARK, mix(flagCol(f.z), vec3(uCore), cutCore.mul(0.82)), smoothstep(0.12, 0.55, cutCore));
+  const starTint = mix(vec3(uS), vec3(uCore), starCore.mul(0.85));
+  const useCol = mix(mix(col, cutCol, k0), starTint, isStar).toVar();
   const lA = shape.mul(f.x).mul(mix(float(1), float(0.55), k6)).toVar();
-  const cInk = col.mul(lA).add(vec3(uCore).mul(orb.mul(f.x).mul(0.45)));
-  const dA = shape.mul(f.x).mul(mix(float(0.34), float(0.52), max(k4, k6))).toVar();
-  const cLit = INK_DARK.mul(dA).add(min(col.mul(shape.mul(f.x).mul(1.3)), vec3(1.2)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
-  m.opacityNode = clamp(mix(dA, lA, uInk), 0, 1);
+  const cInk = useCol.mul(lA).add(vec3(uCore).mul(max(starCore.mul(isStar).mul(0.95), cutCore.mul(k0).mul(0.62)).mul(f.x)));
+  const dA = shape.mul(f.x).mul(mix(float(0.36), float(0.52), max(k4, k6))).toVar();
+  const cLit = INK_DARK.mul(dA).add(min(useCol.mul(shape.mul(f.x).mul(1.45)), vec3(1.25)));
+  // Khe nứt không gian mắt tối viền sáng (kind 7, AetherRing pattern): lõi hư không mực đen hút sâu + viền sáng xé không gian tan bằng noise erosion
+  const ey = abs(p.y).toVar();
+  const riftN1 = vnoise(vec2(p.y.mul(4.5).sub(time.mul(3.6)), p.x.mul(3.2)));
+  const riftN2 = vnoise(vec2(p.y.mul(9.2).add(time.mul(2.4)), p.x.mul(5.4).add(riftN1.mul(1.2))));
+  const riftN = mix(riftN1, riftN2, 0.42).toVar();
+  const riftTaper = max(float(0.03), float(1).sub(ey.mul(ey)));
+  const rx = abs(p.x.add(riftN.sub(0.5).mul(0.28))).div(riftTaper.mul(0.76).add(0.04)).toVar();
+  const riftYMask = float(1).sub(smoothstep(0.68, 0.96, ey));
+  const erodeCut = f.w.sub(0.42).mul(1.55);
+  const riftErode = smoothstep(erodeCut, erodeCut.add(0.28), riftN.mul(0.72).add(float(1).sub(ey).mul(0.32))).toVar();
+  const riftEye = float(1).sub(smoothstep(0.16, 0.52, rx)).mul(riftYMask).mul(riftErode).toVar();
+  const riftRim = smoothstep(0.28, 0.56, rx).mul(float(1).sub(smoothstep(0.64, 1.02, rx))).mul(riftYMask).mul(riftErode).toVar();
+  const riftHalo = smoothstep(0.52, 0.74, rx).mul(float(1).sub(smoothstep(0.82, 1.18, rx))).mul(riftYMask).mul(riftErode).mul(0.45);
+  const riftA = clamp(riftEye.mul(0.96).add(riftRim.mul(0.82)).add(riftHalo), 0, 1).mul(f.x).toVar();
+  const rimHot = smoothstep(0.35, 0.88, riftN);
+  const riftCol = INK_DARK.mul(riftEye.mul(0.96).mul(f.x)).add(
+    mix(vec3(uS), vec3(uCore), rimHot.mul(0.75)).mul(riftRim.mul(1.55).add(riftHalo.mul(0.9))).mul(f.x),
+  );
+  m.colorNode = softCapHDR(mix(mix(cLit, cInk, uInk), riftCol, k7));
+  m.opacityNode = clamp(mix(mix(dA, lA, uInk), riftA, k7), 0, 1);
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  m.polygonOffsetUnits = -2;
   m.name = 'fx-kiem-plane';
-  markBloom(m, 0.38 * VFX_BLOOM_K);
+  markBloom(m, 0.44 * VFX_BLOOM_K);
   return m;
 }
 
@@ -482,19 +545,20 @@ function giantMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 function beamMaterial(): THREE.MeshStandardNodeMaterial {
-  // Cột kiếm khí 2 lớp (vòng #26): vỏ xoáy khí + lõi cột cộng HDR + nền mực mỏng giúp cột khí có chiều sâu trên cả 4 phong cách.
+  // Cột kiếm khí 2 lớp làm mềm chân tiếp xúc mặt đất (vòng #26 + #38): vỏ xoáy khí + lõi cột HDR nén mềm + groundSoft tránh cắt cứng sàn.
   const m = premul();
   const f = instancedBufferAttribute(GI_A) as N;
   const ang = atan(positionGeometry.z, positionGeometry.x);
   const n1 = vnoise(vec2(ang.mul(5), positionGeometry.y.mul(0.32).sub(time.mul(2.4)))).toVar();
   const n2 = vnoise(vec2(ang.mul(10).add(n1), positionGeometry.y.mul(0.6).sub(time.mul(4.2)))).toVar();
   const streak = smoothstep(0.18, 0.72, n1.mul(0.65).add(n2.mul(0.35))).mul(0.55).add(0.45).toVar();
-  const core = pow(abs(normalView.z).clamp(0, 1), 1.8).toVar();
-  const a = f.x.mul(streak).mul(0.82).toVar();
+  const core = safePow(abs(normalView.z).clamp(0, 1), 1.8).toVar();
+  const groundSoft = smoothstep(-0.08, 0.48, positionWorld.y.sub(uFloorY));
+  const a = f.x.mul(streak).mul(groundSoft).mul(0.84).toVar();
   const cInk = mix(vec3(uP), vec3(uS), core.mul(0.7)).mul(a).add(vec3(uCore).mul(core.mul(core).mul(a).mul(0.75)));
   const dA = a.mul(0.38);
   const cLit = INK_DARK.mul(dA).add(min(mix(vec3(uP), vec3(uCore), core.mul(0.65)).mul(a.mul(1.3)), vec3(1.2)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(dA, a, uInk), 0, 1);
   m.name = 'fx-kiem-beam';
   markBloom(m, 0.35 * VFX_BLOOM_K);
@@ -1137,12 +1201,17 @@ export class KiemFx {
 
   /** Vết rạn đất (vệt mực đen dài `len` theo góc `angle` quanh trục Y), mờ chậm trong `dur`. */
   crack(x: number, y: number, z: number, len: number, angle: number, dur = 1.6): void {
-    this.plane(4, x, y + 0.04, z, len, 0.28, dur, { yaw: -angle, flat: true, mode: 2 });
+    this.plane(4, x, y + 0.06, z, len, 0.28, dur, { yaw: -angle, flat: true, mode: 2 });
   }
 
   /** Miệng hố / đốm mực loang dưới chân (radius m), mờ chậm trong `dur`. */
   crater(x: number, y: number, z: number, radius: number, dur = 3.2): void {
-    this.plane(5, x, y + 0.03, z, radius * 2, radius * 2, dur, { flat: true, mode: 2 });
+    this.plane(5, x, y + 0.08, z, radius * 2, radius * 2, dur, { flat: true, mode: 2 });
+  }
+
+  /** Khe nứt không gian mắt tối viền sáng (vòng #39, pattern AetherRing): lõi hư không mực đen + viền sáng xé không gian tan bằng noise erosion. */
+  rift(x: number, y: number, z: number, width = 1.75, height = 4.2, dur = 0.86, rotZ = 0.08): void {
+    this.plane(7, x, y, z, width, height, dur, { billboard: true, rotZ, mode: 3 });
   }
 
   /** Cự kiếm rơi từ trên cao xuống (có trụ sáng). `style`: 0 rơi rồi mờ (Vạn Kiếm), 1 rơi nhanh (Hóa Hình). Trả sau `impactAt` giây gọi `onHit` một lần. */
@@ -1189,6 +1258,7 @@ export class KiemFx {
   // ======== cập nhật ========
   update(dt: number, camPos?: THREE.Vector3): void {
     if (camPos) this.cam.copy(camPos);
+    uFloorY.value = this.floorY;
     if (this.warm > 0) {
       this.warm--;
       if (this.warm === 0) {
@@ -1395,10 +1465,10 @@ export class KiemFx {
         } else if (mode === 2) alpha = 0.95 * (1 - p);
         else if (mode === 4) alpha = Math.min(1, p * 5, (1 - p) * 4) * 0.85;
         else if (mode === 3) {
-          const k = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
-          w *= Math.max(0.01, k);
-          h *= 1 + p * 0.2;
-          alpha = 1;
+          const k = p < 0.2 ? p / 0.2 : p < 0.65 ? 1 : 1 - (p - 0.65) / 0.35;
+          w *= Math.max(0.04, k);
+          h *= 1 + p * 0.18;
+          alpha = p < 0.1 ? p / 0.1 : p > 0.78 ? (1 - p) / 0.22 : 1;
         }
         if (a[11]) {
           _d.set(this.cam.x - a[0]!, 0, this.cam.z - a[2]!);
@@ -1408,7 +1478,7 @@ export class KiemFx {
         else _q.setFromEuler(_e.set(0, a[5]!, a[6]!, 'YXZ'));
         _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q, _s.set(w, h, 1));
         this.planeInst.mesh.setMatrixAt(j.slot, _m);
-        PL_A.setXYZW(j.slot, alpha, a[9]!, a[8]!, 0);
+        PL_A.setXYZW(j.slot, alpha, a[9]!, a[8]!, p);
         pHi = Math.max(pHi, j.slot + 1);
       } else if (j.kind === 7) {
         if (done) {

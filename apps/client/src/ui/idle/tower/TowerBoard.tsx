@@ -3,6 +3,7 @@ import type { IdleTowerBoardRow } from '@dtl/shared';
 import { BrushButton } from '../../u2/tm';
 import type { IdleApi } from '../api';
 import { I, term } from '../common';
+import { EmptyArt } from '../ScreenArt';
 
 /**
  * Bảng Đạp Thiên Tháp của mùa (cả nhóm bạn): bấm để tải từ server, bấm lại để ẩn. Chỉ hiện khi API có `towerBoard`.
@@ -45,7 +46,7 @@ export function TowerBoard({ api }: { api: IdleApi }) {
         <section className="tw-board tm-mist-rise">
           <h5 className="tw-board-h">{term('tower')}</h5>
           {rows.length === 0 ? (
-            <p className="idle-note">{I('tower.board.empty')}</p>
+            <EmptyArt kind="pvp">{I('tower.board.empty')}</EmptyArt>
           ) : (
             <ol className="tw-rank" data-testid="idle-tower-board-rows">
               {rows.map((r, i) => (

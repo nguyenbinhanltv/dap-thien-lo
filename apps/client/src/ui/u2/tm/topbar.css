@@ -48,6 +48,8 @@
 
 .tm-chip { position: relative; }
 .tm-chip > b { position: relative; z-index: 1; display: inline-block; }
+/* huy hiệu đại cảnh giới (tranh Thủy Mặc) ở góc dưới phải, đè lên vành; chữ số vẫn ở giữa */
+.tm-chip-badge { position: absolute; right: -8px; bottom: -8px; z-index: 2; display: inline-grid; pointer-events: none; }
 .tm-chip-bloom {
   position: absolute;
   inset: 0;

@@ -302,6 +302,43 @@
 .gear-icon[data-q='3'] { --gear-q: var(--u-q3); }
 .gear-icon[data-q='4'] { --gear-q: var(--u-q4); }
 .gear-icon[data-q='5'] { --gear-q: var(--u-q5); }
+/* Tranh Thủy Mặc ngoài trang bị (`TmArt`: tấm `tm`/`por` trong suốt): như `.gear-icon`, tranh lấp khung, không mặt nạ tròn của icon U2-I. */
+.tm-art {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--u-tm-ink-dim);
+  vertical-align: middle;
+}
+.tm-art .content-icon.tm-art__img:not(.fallback):not(.sys) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Chân dung: khung tròn vẽ bằng mã (đĩa giấy nhạt + viền mực; `data-tone=gold` = viền kim tuyến), tranh cắt tròn. */
+.tm-art.is-round {
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--u-tm-paper) 55%, var(--u-tm-paper-lo) 100%);
+}
+/* viền vẽ trên tranh (bóng trong của khung bị tranh con che) */
+.tm-art.is-round::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--u-tm-ink-dim);
+  pointer-events: none;
+}
+.tm-art.is-round[data-tone='gold']::after {
+  box-shadow: inset 0 0 0 2px var(--u-tm-gold);
+}
+.tm-art.is-round .content-icon.tm-art__img:not(.fallback):not(.sys) {
+  border-radius: 50%;
+}
 .idle-item em {
   font-style: normal;
   color: var(--u-tm-gold-deep);
@@ -1156,3 +1193,15 @@ body:has(.idle-ov-cutin.on[data-m='full']) .dmg-layer {
     clip-path: inset(0);
   }
 }
+/* dòng Hướng Tu (tab Hướng Tu của Tu Luyện): tranh `path_*` + chữ */
+.idle-pathline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Trạng thái trống Thủy Mặc (`EmptyArt`, art.json `empty`, nền trong suốt): minh họa nét cọ trên dòng chú thích; `is-compact` cho chỗ chật. */
+.idle-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.idle-empty-art { display: block; width: min(200px, 60%); height: auto; aspect-ratio: 3 / 2; object-fit: contain; opacity: 0.88; pointer-events: none; user-select: none; }
+.idle-empty.is-compact .idle-empty-art { width: min(128px, 40%); }
+.idle-empty > .idle-note { margin: 0; }

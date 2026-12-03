@@ -1,6 +1,6 @@
 # Báo cáo ảnh/icon còn thiếu: trang bị và UI idle (03/12/2026)
 
-Phạm vi: giai đoạn 2.1, chỉ kiểm kê. Kèm **một bộ icon mẫu** sinh ngoài repo (6 icon trang bị Thanh Mạch). Cập nhật 03/12: 72 icon trang bị **đã tích hợp** (mục 5.3); các nhóm khác chưa nối.
+Phạm vi: giai đoạn 2.1, chỉ kiểm kê. Kèm **một bộ icon mẫu** sinh ngoài repo (6 icon trang bị Thanh Mạch). Cập nhật 03/12: 72 icon trang bị **đã tích hợp** (mục 5.3); 93 icon nội dung + chân dung (3.2–3.5), 20 sprite kit (3.6) và 36 tranh màn hình (3.7) **đã tích hợp** (mục 5.4).
 
 ## 1. Tóm tắt
 
@@ -93,11 +93,11 @@ Không cần Codex, vẽ bằng mã:
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `kt_thanh_mach`, `kt_huyen_thiet`, `kt_xich_luyen`, `kt_nguyen_quang`, `kt_hu_linh`, `kt_anh_huyen`, `kt_dinh_cot`, `kt_huyen_minh`, `kt_duong_hoang` → atlas `icons-idle` | Khoáng Thạch (9) | PNG 256 → ô 128 | cục khoáng thô mặt cắt lộ mạch, màu theo bậc ở bảng 3.1; khối to, nét mực dày | PH (một `item_ore` cho cả 9) |
-| `dan_manh_luc_1…3`, `dan_kim_cuong_1…3`, `dan_bao_huyet_1…3` | Đan dược (9) | như trên | viên đan tròn trên đĩa nhỏ, phẩm Hạ/Trung/Thượng thêm vân kim; Mãnh Lực ánh ngà-kim, Kim Cương xám đá, Bạo Huyết mực tím than (không đỏ) | PH (`elixir` chung); atlas `itm_*_dan` LỆCH |
-| `hb_thanh_diep_thao`, `hb_ngoc_tuy_chi`, `hb_tu_ha_lien_tam` | Linh thảo (3) | như trên | nhánh cỏ lá dài / nấm linh chi ngọc / đài sen tím than, nét cọ phóng | THIẾU (chỉ chữ) |
-| `tin_vat` | Tín Vật (1) | như trên | thẻ ngọc dẹt có dây tết | THIẾU |
-| `tu_vi` | Tu Vi (1) | như trên | luồng khí cuộn quanh đan điền, xoắn mực + kim | PH (mượn icon tab Tu Luyện) |
+| `kt_thanh_mach`, `kt_huyen_thiet`, `kt_xich_luyen`, `kt_nguyen_quang`, `kt_hu_linh`, `kt_anh_huyen`, `kt_dinh_cot`, `kt_huyen_minh`, `kt_duong_hoang` → atlas `icons-idle` | Khoáng Thạch (9) | PNG 256 → ô 128 | cục khoáng thô mặt cắt lộ mạch, màu theo bậc ở bảng 3.1; khối to, nét mực dày | **đã tích hợp** |
+| `dan_manh_luc_1…3`, `dan_kim_cuong_1…3`, `dan_bao_huyet_1…3` | Đan dược (9) | như trên | viên đan tròn trên đĩa nhỏ, phẩm Hạ/Trung/Thượng thêm vân kim; Mãnh Lực ánh ngà-kim, Kim Cương xám đá, Bạo Huyết mực tím than (không đỏ) | **đã tích hợp** |
+| `hb_thanh_diep_thao`, `hb_ngoc_tuy_chi`, `hb_tu_ha_lien_tam` | Linh thảo (3) | như trên | nhánh cỏ lá dài / nấm linh chi ngọc / đài sen tím than, nét cọ phóng | **đã tích hợp** |
+| `tin_vat` | Tín Vật (1) | như trên | thẻ ngọc dẹt có dây tết | **đã tích hợp** |
+| `tu_vi` | Tu Vi (1) | như trên | luồng khí cuộn quanh đan điền, xoắn mực + kim | **đã tích hợp** |
 | `ve_quet` | Vé Quét Ải (0 mới) | sprite kit `item_ticket` | đã có sẵn | GIỮ (chỉ nối) |
 | `linh_thach`, `dao_bai`, mảnh Đồ Phổ | Tiền tệ / mảnh (0 mới) | sprite kit `item_stone`, `item_dao`, `item_bp` | đã đúng phong cách | GIỮ |
 
@@ -105,9 +105,9 @@ Không cần Codex, vẽ bằng mã:
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `skl_hoanh_kiem_pha_mach`, `skl_thien_kiem_vu`, `skl_phi_kiem_truy_hon`, `skl_kiem_khi_tram`, `skl_van_kiem_quy_tong` → atlas `icons-idle` (id `tm_skl_*` để không đè atlas cũ) | Chiêu Kiếm tu (5) | PNG 256 → ô 128 | quạt kiếm khí 140°, mưa kiếm trong vòng kim, vòng phi kiếm quỹ đạo, ba vầng trăng khuyết, cự kiếm giáng; nét mực + kim tuyến | PH (`sword` chung ở `SkillBar.tsx`); atlas có 4/5 nhưng LỆCH |
-| `skl_ho_phong_hoan_vu`, `skl_ngung_than_an`, `skl_mai_hoa_phong_an`, `skl_co_chi_tran_the` | Chiêu Lâm Thồn (4) | như trên | gió hộ thân xoáy, ấn ngưng thần, ấn hoa mai, cổ chỉ trấn thế; mực + kim (đỏ chỉ ở tóc/mắt nhân vật, không ở icon) | **THIẾU trong atlas** (tham chiếu ở `methods.json`) |
-| `atk_kiem_tu`, `atk_tuyet_thuc` | Đòn thường (2) | như trên | phi kiếm tự bắn / ba lưỡi liềm mực | THIẾU |
+| `skl_hoanh_kiem_pha_mach`, `skl_thien_kiem_vu`, `skl_phi_kiem_truy_hon`, `skl_kiem_khi_tram`, `skl_van_kiem_quy_tong` → atlas `icons-idle` (id `tm_skl_*` để không đè atlas cũ) | Chiêu Kiếm tu (5) | PNG 256 → ô 128 | quạt kiếm khí 140°, mưa kiếm trong vòng kim, vòng phi kiếm quỹ đạo, ba vầng trăng khuyết, cự kiếm giáng; nét mực + kim tuyến | **đã tích hợp** |
+| `skl_ho_phong_hoan_vu`, `skl_ngung_than_an`, `skl_mai_hoa_phong_an`, `skl_co_chi_tran_the` | Chiêu Lâm Thồn (4) | như trên | gió hộ thân xoáy, ấn ngưng thần, ấn hoa mai, cổ chỉ trấn thế; mực + kim (đỏ chỉ ở tóc/mắt nhân vật, không ở icon) | **đã tích hợp** |
+| `atk_kiem_tu`, `atk_tuyet_thuc` | Đòn thường (2) | như trên | phi kiếm tự bắn / ba lưỡi liềm mực | **đã tích hợp** vào atlas `icons-tm` (`tm_atk_*`); chưa có chỗ hiện trong UI |
 
 Không cần ảnh: Pháp Lệnh dùng lại icon chiêu (bỏ `★`, số trong vòng).
 
@@ -117,29 +117,29 @@ Chỉ 9 đại cảnh giới đầu (Ngưng Khí → Dương Thực) có Ải tr
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `realm_ngung_khi`, `realm_truc_co`, `realm_ket_dan`, `realm_nguyen_anh`, `realm_hoa_than`, `realm_anh_bien`, `realm_van_dinh`, `realm_am_hu`, `realm_duong_thuc` → atlas `icons-idle` | Huy hiệu đại cảnh giới (9) | PNG 256 → ô 128, 1:1 | ấn tròn vẽ cọ, biểu tượng tăng dần: khí xoáy, nền móng, kim đan, hài nhi ngồi thiền, thần quang, anh biến, đỉnh núi, âm hư, mặt trời | THIẾU (`RealmChip` chỉ có số cấp) |
-| `path_kiem_tu`, `path_tuyet_thuc` | Hướng Tu (2) | như trên | kiếm thẳng trong vòng mực / lưỡi liềm mực ba vệt | THIẾU (chỉ chữ); atlas `role_kiem` LỆCH |
-| `km_cong`, `km_thu`, `km_menh` | Kinh Mạch (3) | như trên | mạch công (kiếm khí theo kinh), mạch thủ (khiên vân), mạch mệnh (tim + mạch) | PH (`sword`/`seal`/`user`) |
-| `pvp_so`, `pvp_trung`, `pvp_cao`, `pvp_dai_thanh`, `pvp_tong_su` | Đạo Vị Luận Đạo (5: Sơ, Trung, Cao, Đại Thành, Tông Sư) | như trên | thẻ bài mực tăng dần viền kim: 1–3 vạch, đại thành có mây, tông sư có kim tuyến đầy | THIẾU (chỉ chữ trong vòng) |
-| `tower_mark` | Đạp Thiên Tháp (1) | như trên | tháp chín tầng nét cọ đứng giữa mây | THIẾU |
-| `chest_1`, `chest_2`, `chest_3` | Rương {n} (Nhật Khóa, Mốc Thưởng) (3) | như trên | hộp gỗ sơn mài mực, khóa đồng, bậc cao thêm kim tuyến | THIẾU (chỉ chữ) |
+| `realm_ngung_khi`, `realm_truc_co`, `realm_ket_dan`, `realm_nguyen_anh`, `realm_hoa_than`, `realm_anh_bien`, `realm_van_dinh`, `realm_am_hu`, `realm_duong_thuc` → atlas `icons-idle` | Huy hiệu đại cảnh giới (9) | PNG 256 → ô 128, 1:1 | ấn tròn vẽ cọ, biểu tượng tăng dần: khí xoáy, nền móng, kim đan, hài nhi ngồi thiền, thần quang, anh biến, đỉnh núi, âm hư, mặt trời | **đã tích hợp** |
+| `path_kiem_tu`, `path_tuyet_thuc` | Hướng Tu (2) | như trên | kiếm thẳng trong vòng mực / lưỡi liềm mực ba vệt | **đã tích hợp** |
+| `km_cong`, `km_thu`, `km_menh` | Kinh Mạch (3) | như trên | mạch công (kiếm khí theo kinh), mạch thủ (khiên vân), mạch mệnh (tim + mạch) | **đã tích hợp** |
+| `pvp_so`, `pvp_trung`, `pvp_cao`, `pvp_dai_thanh`, `pvp_tong_su` | Đạo Vị Luận Đạo (5: Sơ, Trung, Cao, Đại Thành, Tông Sư) | như trên | thẻ bài mực tăng dần viền kim: 1–3 vạch, đại thành có mây, tông sư có kim tuyến đầy | **đã tích hợp** |
+| `tower_mark` | Đạp Thiên Tháp (1) | như trên | tháp chín tầng nét cọ đứng giữa mây | **đã tích hợp** |
+| `chest_1`, `chest_2`, `chest_3` | Rương {n} (Nhật Khóa, Mốc Thưởng) (3) | như trên | hộp gỗ sơn mài mực, khóa đồng, bậc cao thêm kim tuyến | **đã tích hợp** |
 
 ### 3.5 Chân dung / avatar: 36 ảnh
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `por_<enemy>` cho 27 quái làm Ải Chủ (`stages.json`/`bosses.json`) → atlas `icons-idle` | Avatar Ải Chủ (27) | PNG 256 RGBA, đầu + vai, khung tròn do mã | chân dung mực nét phóng, nền trong suốt, mắt/điểm đặc trưng nhấn kim | THIẾU 20; 7 có `art/portraits/boss_*` nhưng LỆCH |
-| `lb_tuyet_vi_ho`, `lb_moc_giap_khoi`, `lb_thanh_phong_kiem_dong`, `lb_da_dang_linh` | Linh Bạn (4) | như trên | hồ đuôi tuyết, khôi giáp gỗ, đồng tử kiếm, linh hồn đèn đêm | PH (`user` chung) |
-| `sb_hac_lan_cu_mang`, `sb_co_tuong_thiet_khoi`, `sb_vong_dang_quy_mau` | Boss Tông Môn (3) | như trên | mãng vảy đen, khôi tượng sắt cổ, quỷ mẫu đèn vong | PH (`boss` chung) |
-| `por_kiem_tu`, `por_tuyet_thuc` | Avatar người chơi (2) | như trên | Kiếm tu áo ngà; Lâm Thồn tóc/mắt đỏ (ngoại lệ duy nhất có đỏ) | THIẾU (Luận Đạo dùng chữ cái đầu) |
+| `por_<enemy>` cho 27 quái làm Ải Chủ (`stages.json`/`bosses.json`) → atlas `icons-idle` | Avatar Ải Chủ (27) | PNG 256 RGBA, đầu + vai, khung tròn do mã | chân dung mực nét phóng, nền trong suốt, mắt/điểm đặc trưng nhấn kim | **đã tích hợp** |
+| `lb_tuyet_vi_ho`, `lb_moc_giap_khoi`, `lb_thanh_phong_kiem_dong`, `lb_da_dang_linh` | Linh Bạn (4) | như trên | hồ đuôi tuyết, khôi giáp gỗ, đồng tử kiếm, linh hồn đèn đêm | **đã tích hợp** |
+| `sb_hac_lan_cu_mang`, `sb_co_tuong_thiet_khoi`, `sb_vong_dang_quy_mau` | Boss Tông Môn (3) | như trên | mãng vảy đen, khôi tượng sắt cổ, quỷ mẫu đèn vong | **đã tích hợp** |
+| `por_kiem_tu`, `por_tuyet_thuc` | Avatar người chơi (2) | như trên | Kiếm tu áo ngà; Lâm Thồn tóc/mắt đỏ (ngoại lệ duy nhất có đỏ) | **đã tích hợp** |
 
 ### 3.6 Khung / nút / biểu tượng hệ thống kit `tm`: 26 sprite
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `ico_user`, `ico_bag`, `ico_seal`, `ico_plus`, `ico_close` (+ bản `_w` ngà) → `assets/ui/tm/` + `kit.json` | Icon hệ thống (10) | WebP RGBA ~96×96, nền xanh qua `cut.py` | cùng nét cọ với `ico_tu`/`ico_gear` hiện có | PH (SVG nét đơn) |
-| `stat_hp`, `stat_mp`, `stat_atk`, `stat_def`, `stat_crit`, `stat_critmul`, `stat_cdr`, `stat_lifesteal`, `stat_dps`, `stat_ehp` | Icon chỉ số (10) | WebP RGBA ~64×64 | giọt huyết mực, giọt linh khí, kiếm, khiên, mắt kiếm, kiếm đôi, đồng hồ cát, giọt hút, nhịp kiếm, khiên + tim | PH (mượn `sword`/`seal`/`user`/`elixir`) |
-| `frame_q0…q5` | Khung ô phẩm chất (6) | WebP 9-slice ~128×128 | khung giấy xé, viền mực → kim tuyến theo bậc | **Quyết định**: vẽ bằng mã (hiện có `data-q`) hay sprite |
+| `ico_user`, `ico_bag`, `ico_seal`, `ico_plus`, `ico_close` (+ bản `_w` ngà) → `assets/ui/tm/` + `kit.json` | Icon hệ thống (10) | WebP RGBA ~96×96, nền xanh qua `cut.py` | cùng nét cọ với `ico_tu`/`ico_gear` hiện có | **đã tích hợp** (WebP ≤128 px, `pack.py --add`) |
+| `stat_hp`, `stat_mp`, `stat_atk`, `stat_def`, `stat_crit`, `stat_critmul`, `stat_cdr`, `stat_lifesteal`, `stat_dps`, `stat_ehp` | Icon chỉ số (10) | WebP RGBA ~64×64 | giọt huyết mực, giọt linh khí, kiếm, khiên, mắt kiếm, kiếm đôi, đồng hồ cát, giọt hút, nhịp kiếm, khiên + tim | **đã tích hợp** (WebP ≤96 px; bảng Thuộc Tính Tu Luyện) |
+| `frame_q0…q5` | Khung ô phẩm chất (6) | WebP 9-slice ~128×128 | khung giấy xé, viền mực → kim tuyến theo bậc | **vẽ bằng mã** (`data-q`, đã quyết ở 5.2) |
 
 Giữ bằng mã, không cần ảnh:
 - Mũi tên `left right up down`.
@@ -149,9 +149,9 @@ Giữ bằng mã, không cần ảnh:
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `ban_tu_luyen`, `ban_thien_thu`, `ban_luyen_bao`, `ban_thi_luyen`, `ban_bao_cac`, `ban_thap`, `ban_luan_dao`, `ban_tong_mon` → `assets/art/banner/` | Băng-rôn đầu trang (8) | WebP 1200×360 (10:3), q80 | tranh cuộn ngang: tọa thiền trên đá / đài thử thách Thiên Thử / lò luyện / sơn đạo / quầy bảo các / tháp mây / đài luận đạo / sơn môn; nửa trái nhạt để đặt chữ | THIẾU |
-| `ai_nk_1…7`, `ai_tc_1,2`, … `ai_ds_1,2` → `assets/art/stage/` | Thẻ Ải (23) | WebP 640×360 (16:9) | phong cảnh thủy mặc theo tên Ải (Tập Khí Cốc, Thanh Mạch Hạp…), núi loang, không người | THIẾU; `art/loading` có 17 nhưng LỆCH và không theo ID Ải |
-| `empty_gear`, `empty_quest`, `empty_locked`, `empty_pvp`, `empty_bag` | Minh họa trạng thái trống (5) | WebP 480×320 | nét cọ đơn: giá kiếm trống, cuộn thư cuộn kín, cửa đá khóa, bồ đoàn trống, túi gấm rỗng | THIẾU (chỉ chữ `idle-note`) |
+| `ban_tu_luyen`, `ban_thien_thu`, `ban_luyen_bao`, `ban_thi_luyen`, `ban_bao_cac`, `ban_thap`, `ban_luan_dao`, `ban_tong_mon` → `assets/art/banner/` | Băng-rôn đầu trang (8) | WebP 1200×360 (10:3), q80 | tranh cuộn ngang: tọa thiền trên đá / đài thử thách Thiên Thử / lò luyện / sơn đạo / quầy bảo các / tháp mây / đài luận đạo / sơn môn; nửa trái nhạt để đặt chữ | **đã tích hợp** (nền thanh tiêu đề trang) |
+| `ai_nk_1…7`, `ai_tc_1,2`, … `ai_ds_1,2` → `assets/art/stage/` | Thẻ Ải (23) | WebP 640×360 (16:9) | phong cảnh thủy mặc theo tên Ải (Tập Khí Cốc, Thanh Mạch Hạp…), núi loang, không người | **đã tích hợp** (đầu thẻ chi tiết Chọn Ải) |
+| `empty_gear`, `empty_quest`, `empty_locked`, `empty_pvp`, `empty_bag` | Minh họa trạng thái trống (5) | WebP 480×320 | nét cọ đơn: giá kiếm trống, cuộn thư cuộn kín, cửa đá khóa, bồ đoàn trống, túi gấm rỗng | **đã tích hợp** (`EmptyArt`) |
 
 ## 4. Tổng theo nhóm và ước lượng Codex
 
@@ -272,10 +272,16 @@ Làm cuốn chiếu: mỗi nhóm (và mỗi kiểu ảnh màn hình) sinh MỘT 
   - Sau duyệt 03/12, tờ `t1` và `t2`: băng-rôn tháp + `tower_mark` + `km_cong` gộp chung một tờ.
     - Cả hai lượt Codex đều vẽ tháp 8 mái, nên tầng thứ 9 được thêm bằng mã: nhân một dải tầng giữa, chỉ hòa trong bóng tháp.
   - Bản cũ lưu ở `raw/v1` của từng nhóm.
-- **Nối vào game (chưa làm):**
-  - Icon nội dung (3.2–3.5) vào tấm atlas `icons-idle` như mục 5.3. Có thể cần thêm một tấm `idle-por` riêng cho 36 chân dung để `items` nhẹ.
-  - Sprite kit (3.6) vào `tools/uikit/ship.json` + `pack.py` → `kit.json`. Chú ý ngân sách kit ≤ 450 KB: 20 sprite WebP 192 thêm khoảng 80 KB.
-  - Ảnh màn hình (3.7) qua `tools/codex-assets/pack.mjs`, thêm nhóm `banner`, `stage` và `empty` vào `art.json`.
+- **Nối vào game:**
+  - **Đã tích hợp** icon nội dung (3.2–3.5), 03/12: hai tấm mới thay vì nhồi vào `icons-idle`. `icons-tm.<hash>.webp` (57 ô, 1024×1024, ~355 KB; khóa chiêu `tm_skl_*`/`tm_atk_*`) và `icons-por.<hash>.webp` (36 chân dung, 1024×640, ~318 KB), nền trong suốt, thứ tự ô ở `tools/icons/tm-sheets.json`, đóng bằng `pnpm icons:build --only tm,por`. Mọi tấm (kể cả `hud`) giờ nạp lười.
+    - Client: `apps/client/src/ui/idle/TmArt.tsx` (`TmArt`, `SkillArt`, `PortraitArt`; `ContentIcon` + `TmIcon` dự phòng; chân dung khung tròn bằng CSS).
+    - Thay placeholder: thanh kỹ năng (`sword`/`seal` → icon chiêu), Pháp Lệnh (`★`/vòng số → icon chiêu + số ở góc), thẻ cảnh giới Tu Luyện + `RealmChip` (huy hiệu đại cảnh giới), Kinh Mạch (`sword`/`seal`/`user` → `km_*`), Hướng Tu (`path_*`), thanh Khoáng / Luyện Bảo / Bảo Các (`ore` → Khoáng đúng bậc), Luyện Đan (`elixir` → đan, linh thảo), chọn đan, thu hoạch offline (Tu Vi, Khoáng), Linh Bạn (`user` → `lb_*`), Tông Môn (`boss` → `sb_*`), Thiên Thử + Ải Chủ trang chủ (`boss` → chân dung Ải Chủ), Luận Đạo (chữ cái → Đạo Vị + chân dung người chơi), Tháp (`tower_mark`), Nhật Khóa (rương, Tín Vật).
+    - Nguồn gốc `assets/source/icon/icons_idle_tm/meta.json`, `icons_idle_por/meta.json`; giấy phép ở `assets/LICENSES.md`.
+  - **Đã tích hợp** sprite kit (3.6), 04/12: `python tools/uikit/pack.py --add` (chế độ mới, không mã hóa lại 51 mảnh cũ) → 20 WebP: `ico_*` ≤128 px (53 KB), `stat_*` ≤96 px (37 KB). Kit 313 → 405 KB (ngân sách 450 KB), preload giữ 160 KB. WebP 192 sẽ vượt ngân sách nên thu nhỏ; ảnh hiện ở 14–40 px.
+    - `TmIcon` dùng sprite cho `user/bag/seal/plus/close` (bản `_w` trong nút mực, dải tab, viên tiền, toast) và `stat_*` (bảng Thuộc Tính thay `sword/seal/user/elixir` mượn). Nút ＋ tiền tệ dùng đĩa `plus_disc` đã vẽ sẵn dấu cộng.
+  - **Đã tích hợp** ảnh màn hình (3.7), 04/12: `tools/codex-assets/pack.mjs` nhóm `banner` (8, 337 KB), `stage` (23, 715 KB), `empty` (5, 129 KB, nền trong suốt); nạp lười qua `art.json`.
+    - `apps/client/src/ui/idle/ScreenArt.tsx`: băng-rôn làm nền thanh tiêu đề trang (Thiên Thử đổi theo tab con Tháp / Luận Đạo / Tông Môn); tranh Ải ở đầu thẻ chi tiết Chọn Ải (Ải khóa nhạt màu); `EmptyArt` thay dòng chữ trống: `build.hint` (gear), `quest.none` (quest), khóa Linh Bạn / Luyện Đan / Luận Đạo / Tông Môn / Ải / Luyện Bảo (locked), bảng Luận Đạo / bảng Tháp / `chal.noarena` (pvp), `shop.soon` / `harvest.none` / `chal.none` (bag).
+    - Nguồn gốc `assets/source/icon/kit_tm_sys/meta.json`, `art_tm_screens/meta.json`; giấy phép ở `assets/LICENSES.md`.
 
 ## 6. Việc cần người dùng quyết
 
