@@ -6,13 +6,13 @@
 //   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast;
 //   `--only side` (game) / `--only side-toast-in,side-toast-out,side-auto-on,side-auto-off,side-hover-pick,side-press-pick,side-hover-auto,side-press-auto` = cận cảnh cụm nút trang chủ.
 //   `--only stage` (game) / `--only stage-auto-off,stage-auto-on,stage-pick,stage-claim,stage-tier-up,stage-tier-down,stage-realm,stage-realm-back,stage-hover-range,stage-press-range,stage-page,stage-page-end,stage-focus-auto` = trang Chọn Ải.
-//   `--only chal,chal-far` = thẻ Ải Chủ của Thiên Thử (save mid / far); trên game thật `--motion 1 --game 1 --only chal` (`?idle=mock&demo=far`).
+//   `--only chal,chal-far,chal-ready` = thẻ Ải Chủ của Thiên Thử (save mid / far / ready: có thẻ sẵn sàng + hàng chọn đan); trên game thật `--motion 1 --game 1 --only chal` (`?idle=mock&demo=ready`).
 //   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import type { Page } from 'playwright';
-import { motionGame, motionViewer } from '../lib/uiMotion';
+import { motionGame, motionViewer, readyPick } from '../lib/uiMotion';
 
 interface Shot {
   name: string;
@@ -44,6 +44,8 @@ const SHOTS: Shot[] = [
   { name: 'chal', query: 'tab=arena' },
   { name: 'chal-far', query: 'tab=arena&demo=far' },
   { name: 'chal-done', query: 'tab=arena&demo=far', steps: async (pg) => { await pg.evaluate(`[...document.querySelectorAll('.ch-boss .tm-card')].filter((c) => c.querySelector('.ch-seal') || c.classList.contains('is-lock')).pop()?.scrollIntoView({ block: 'center' })`); } },
+  // Thẻ Ải Chủ sẵn sàng + hàng chọn đan (vòng #C5): save `ready` (Ải Chủ cuối cảnh giới đầu chờ thách, túi có đan), chọn sẵn một viên để thấy chip thường / đang chọn
+  { name: 'chal-ready', query: 'tab=arena&demo=ready', steps: readyPick },
   // Đạp Thiên Tháp (Thiên Thử): Tháp giả `tower=<tầng>` của trang xem; khóa cấp (save mid), đang leo + Kỷ lục mới, bảng Tháp của nhóm
   { name: 'tower', query: 'tab=arena&demo=far&tower=23', steps: towerTab },
   { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },

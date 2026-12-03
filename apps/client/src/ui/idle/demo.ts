@@ -3,9 +3,14 @@ import { IDLE_DATA } from './model';
 
 /**
  * Save mẫu cho trang xem/ảnh/test. `new` = người mới (đủ Khoáng để rèn món đầu); `mid` = cấp 12 có đồ, Kinh Mạch, đã qua vài Ải;
- * `far` = như `mid` nhưng đã hạ hết Ải Chủ của cảnh giới đầu nên mở HAI cảnh giới (chụp đổi chip cảnh giới ở trang Chọn Ải).
+ * `far` = như `mid` nhưng đã hạ hết Ải Chủ của cảnh giới đầu nên mở HAI cảnh giới (chụp đổi chip cảnh giới ở trang Chọn Ải);
+ * `ready` = như `far` nhưng Ải Chủ cuối của cảnh giới đầu còn chờ thách (thẻ "sẵn sàng": vòng kim thở) và túi có đan (chụp hàng chọn đan, vòng #C5).
  */
-export function demoState(now: number, kind: 'new' | 'mid' | 'far', offlineHours = 0): IdleCharState {
+export type DemoKind = 'new' | 'mid' | 'far' | 'ready';
+export const DEMO_KINDS: readonly DemoKind[] = ['new', 'mid', 'far', 'ready'];
+export const isDemoKind = (k: string | null): k is DemoKind => !!k && (DEMO_KINDS as readonly string[]).includes(k);
+
+export function demoState(now: number, kind: DemoKind, offlineHours = 0): IdleCharState {
   const s = newCharState('kiem_tu', now);
   const shards = Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards]));
   if (kind === 'new') return { ...s, linhThach: 600, ores: { kt_thanh_mach: 600 }, shards, lastSettleTs: now - offlineHours * 3600 * 1000 };
@@ -30,5 +35,9 @@ export function demoState(now: number, kind: 'new' | 'mid' | 'far', offlineHours
   };
   if (kind === 'mid') return mid;
   const first = IDLE_DATA.stages.filter((x) => x.realm === IDLE_DATA.stages[0]!.realm).map((x) => x.id);
-  return { ...mid, level: 32, best: Object.fromEntries(first.map((id) => [id, 10])), bossDone: IDLE_DATA.bosses.filter((b) => first.includes(b.stage) && b.tier <= 10).map((b) => b.id) };
+  const far: IdleCharState = { ...mid, level: 32, best: Object.fromEntries(first.map((id) => [id, 10])), bossDone: IDLE_DATA.bosses.filter((b) => first.includes(b.stage) && b.tier <= 10).map((b) => b.id) };
+  if (kind === 'far') return far;
+  // `ready`: bỏ Ải Chủ cuối (đã thắng Tầng cổng nên đủ điều kiện) khỏi danh sách đã hạ; đan đủ ba chỉ số để thấy chip thường / đang chọn
+  const last = far.bossDone[far.bossDone.length - 1];
+  return { ...far, bossDone: far.bossDone.filter((id) => id !== last), bag: { ...far.bag, dan_manh_luc_1: 4, dan_manh_luc_2: 1, dan_kim_cuong_1: 3, dan_bao_huyet_2: 2 } };
 }
