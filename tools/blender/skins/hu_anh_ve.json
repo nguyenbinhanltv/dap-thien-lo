@@ -1,0 +1,8 @@
+{
+ "$comment": "Hư Ảnh Vệ (mon_hu_anh_ve): chuẩn bị GLB Tripo (multiview 01a23d1c-7f7f-7a0a-a874-814b9d0166e4) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) mặt nhìn +X nên xoay -90° (mũ có vạch ngọc và mặt khiên đồng nhìn -Y). Tripo dựng bàn chân NGƯỢC (mũi giày nhìn +Y, ốp gối và gờ ống quyển vẫn đúng -Y): lật phần dưới z 0,17 (giữa vòng cổ giày, vết cắt khuất) quanh tâm cổ chân y -0,015.",
+ "id": "mon_hu_anh_ve",
+ "yaw": -90,
+ "height": 1.8,
+ "mirrorBelow": { "note": "bàn chân ngược của Tripo", "zMax": 0.17, "yCenter": -0.015 },
+ "patches": []
+}

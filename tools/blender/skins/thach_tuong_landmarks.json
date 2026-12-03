@@ -1,0 +1,11 @@
+{
+ "$comment": "Mốc khớp Thạch Tượng (boss_thach_tuong). Đo trên prep/bake.glb (tools/blender/tripo_prep_mon.py + thach_tuong.json: cao 1,8 m, chân z = 0) bằng lát cắt lưới mỗi 5 cm; hệ Blender: Z lên, mặt trước -Y, trái nhân vật +X. Thân lệch +X 5 cm. Tay phải tận cùng bằng khối đá nện (z 0,42–0,85).",
+ "joints": {
+  "Hips": [0.05, 0.0, 0.66], "Spine": [0.05, 0.0, 0.80], "Spine1": [0.05, 0.0, 1.00], "Spine2": [0.05, 0.0, 1.20],
+  "Neck": [0.05, 0.0, 1.50], "Head": [0.05, -0.05, 1.58], "HeadTop": [0.05, -0.05, 1.80],
+  "LeftArm": [0.62, 0.0, 1.36], "LeftForeArm": [0.80, -0.05, 1.00], "LeftHand": [0.86, -0.08, 0.72], "LeftHandEnd": [0.92, -0.10, 0.43],
+  "RightArm": [-0.52, 0.0, 1.36], "RightForeArm": [-0.72, 0.0, 1.00], "RightHand": [-0.80, 0.0, 0.84], "RightHandEnd": [-0.84, 0.0, 0.43],
+  "LeftUpLeg": [0.32, 0.0, 0.62], "LeftLeg": [0.37, 0.0, 0.33], "LeftFoot": [0.38, 0.05, 0.10], "LeftToeBase": [0.38, -0.18, 0.04], "LeftToeEnd": [0.38, -0.29, 0.02],
+  "RightUpLeg": [-0.22, 0.0, 0.62], "RightLeg": [-0.27, 0.0, 0.33], "RightFoot": [-0.28, 0.05, 0.10], "RightToeBase": [-0.28, -0.18, 0.04], "RightToeEnd": [-0.28, -0.29, 0.02]
+ }
+}

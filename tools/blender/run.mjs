@@ -167,6 +167,56 @@ const procedural = [
       'repo:tools/blender/skins/sa_no_bind.json',
     ],
   },
+  // Ải Chủ Thạch Tượng (ENEMY_PIPELINE_PLAN.md mục 4 nhóm D): cùng chuỗi Sa Nô, cấu hình tools/blender/skins/thach_tuong*.json; khối đá nện
+  // tay phải cứng theo hand_r. Lớp boss_mq.
+  {
+    id: 'boss_thach_tuong',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/boss/boss_thach_tuong/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'boss_thach_tuong',
+      '--height',
+      '1.8',
+      '--tris',
+      '30000',
+      '--landmarks',
+      'repo:tools/blender/skins/thach_tuong_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/thach_tuong_bind.json',
+    ],
+  },
+  // Hư Ảnh Vệ (quái thường Hóa Thần, ENEMY_PIPELINE_PLAN.md): cùng chuỗi Sa Nô, cấu hình tools/blender/skins/hu_anh_ve*.json (lật bàn chân
+  // ngược của Tripo ở bước prep); khiên tròn cứng theo lowerarm_l, giáp vai theo upperarm. Lớp monster_horde.
+  {
+    id: 'mon_hu_anh_ve',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/mon_hu_anh_ve/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'mon_hu_anh_ve',
+      '--height',
+      '1.8',
+      '--tris',
+      '5000',
+      '--tex',
+      '1024',
+      '--landmarks',
+      'repo:tools/blender/skins/hu_anh_ve_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/hu_anh_ve_bind.json',
+    ],
+  },
+  // Bóng Rễ (quái thường Hóa Thần): nhện rễ 6 chân, không hợp Mannequin hay Auto Rig thú bốn chân → xương tối giản + clip thủ tục
+  // (tools/blender/crawler_rig.py, cấu hình tools/blender/skins/bong_re_crawler.json). Lớp monster_horde.
+  {
+    id: 'mon_bong_re',
+    script: 'tools/blender/crawler_rig.py',
+    source: '3d/quai/mon_bong_re/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/bong_re_crawler.json'],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',

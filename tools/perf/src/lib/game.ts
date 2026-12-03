@@ -27,6 +27,8 @@ export interface OpenOpts {
   seenIntro?: boolean;
   /** Khóa localStorage ghi thêm trước khi vào game (vd `dtl.uiScale` để chụp cỡ giao diện nhỏ/lớn). */
   store?: Record<string, string>;
+  /** Script chạy trước mã trang (`addInitScript`), vd. giữ toast đứng yên khi chụp (`HOLD_TOAST` ở uiMotion.ts). */
+  init?: string;
   /** Ẩn lớp UI trước khi chụp: `hud` (cả HUD lẫn chat) hoặc `chat`. */
   hide?: 'hud' | 'chat';
   /** Quay webm của trang vào thư mục này (đóng context mới ghi xong file). */
@@ -62,6 +64,7 @@ export async function openGame(browser: Browser, o: OpenOpts): Promise<GamePage>
   if (o.seenIntro) store['dtl.seen.sect.' + name] = '1';
   Object.assign(store, o.store);
   await ctx.addInitScript((kv) => Object.entries(kv).forEach(([k, v]) => localStorage.setItem(k, v)), store);
+  if (o.init) await ctx.addInitScript(o.init);
   const page = await ctx.newPage();
   const errors = watchErrors(page, { tag: name, warnings: o.warnings, into: o.errors });
   await page.goto(gameUrl(o.clientPort, { debug: 1, auto: name, ...o.query }, { renderer: o.renderer, extra: o.extra }), {

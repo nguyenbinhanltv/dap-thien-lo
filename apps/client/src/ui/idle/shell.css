@@ -80,6 +80,20 @@
 }
 .idle-top > * { pointer-events: auto; }
 .idle-top-grow { flex: 1; pointer-events: none; }
+/*
+ * Huy hiệu đại cảnh giới ở góc vòng cấp (vòng #C5): tranh là đĩa giấy ngà, đặt thẳng lên đĩa giấy của vòng cấp thì hai đĩa nhòe vào nhau.
+ * Cho nó viền mực mảnh + chỉ kim như một con ấn đóng lên mép vòng, đổ bóng mực nhẹ, nhô ra ít hơn (không chạm viên Linh Thạch bên cạnh).
+ */
+.idle-top .tm-chip-badge { right: -6px; bottom: -6px; }
+.idle-top .tm-chip-badge > .tm-art {
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--u-tm-paper);
+  box-shadow:
+    0 0 0 1.5px var(--u-tm-ink),
+    0 0 0 2.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent),
+    0 2px 3px color-mix(in srgb, var(--u-tm-ink) 55%, transparent);
+}
 .idle-top-lc {
   padding: 4px 14px;
   background: var(--u-tm-ink);
@@ -133,6 +147,25 @@
   background-position: 0 0, right 0 center;
   background-repeat: no-repeat;
 }
+/*
+ * Mối nối tranh ↔ chữ của thanh tiêu đề (vòng tinh chỉnh #C5): toast nhắc việc (viên mực chữ kim) và nút đóng nằm TRÊN tranh nên dễ thành
+ * một khối dán đè lên núi non. Ba luật: (1) màn rộng: toast đứng ngay sau tên trang, trên vùng giấy đã phai (không giữa tranh);
+ * (2) thanh có toast thì tranh lùi sâu hơn về bên phải (vệt giấy phai dài thêm) để chữ kim còn thở; (3) toast + nút đóng ngồi trên một
+ * quầng sương giấy (drop-shadow màu giấy), tranh chìm dần quanh chúng thay vì bị cắt cứng. Mép dưới tranh thấm một dải giấy mờ trước
+ * vạch kim, tranh "đặt" vào thanh chứ không bị vạch cắt ngang.
+ */
+.idle-page-h.has-banner { box-shadow: inset 0 -12px 10px -10px color-mix(in srgb, var(--u-tm-paper-lo) 85%, transparent); }
+.idle-page-h.has-banner:has(> .tm-toasts > .tm-toast) {
+  background-image: linear-gradient(90deg, var(--u-tm-paper) 0 40%, color-mix(in srgb, var(--u-tm-paper) 62%, transparent) 62%, transparent 86%), var(--idle-banner);
+}
+.idle-page-h.has-banner > .tm-toasts,
+.idle-page-h.has-banner > .tm-bw-ico {
+  filter: drop-shadow(0 0 5px var(--u-tm-paper)) drop-shadow(0 0 2px color-mix(in srgb, var(--u-tm-paper) 80%, transparent));
+}
+@media (min-width: 701px) {
+  .idle-page-h > .tm-toasts { align-items: flex-start; margin-left: 16px; }
+  .idle-page-h > .tm-toasts > .tm-toast.is-leaving { margin: auto auto auto 0; }
+}
 .idle-page-t { display: flex; flex-direction: column; min-width: 0; }
 .idle-page-lc { display: none; }
 /* toast trong thanh tiêu đề: chiếm khoảng giữa, không đẩy nút đóng */
@@ -142,6 +175,143 @@
 /* toast đang chìm vào sương (foot.tsx) rời khỏi dòng chảy, nằm giữa khoảng trống: toast kế nổi lên đúng chỗ ấy, thanh tiêu đề không cao lên */
 .idle-page-h > .tm-toasts { position: relative; }
 .idle-page-h > .tm-toasts > .tm-toast.is-leaving { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; }
+/*
+ * MÀN HẸP: TOAST THÀNH DẢI MỰC MỎNG DƯỚI THANH TIÊU ĐỀ (vòng tinh chỉnh #C7). Ở 390 px viên toast nằm giữa thanh và che gần hết tranh băng-rôn
+ * (360 px còn xuống hai dòng). Màn ≤ 700 px toast rời khỏi thanh: khung toast neo NGAY DƯỚI vạch kim, cả bề ngang, cao `--idle-tstrip-h`;
+ * thanh tiêu đề giữ nguyên tranh (không phai sâu thêm, không quầng sương) và ruột trang lùi xuống đúng một dải (lề trên chuyển êm), nên dải
+ * không đè lên hàng nút đầu trang. Dải: vệt cọ mực đầu đậm, đuôi khô tan vào giấy, mép xơ (clip-path + mask chỉ ở lớp `::before`, vùng bấm
+ * là cả nút), một chỉ kim mảnh ở mép dưới, ấn thoi kim ở đầu dải, chữ kim canh trái. Vào: vệt cọ quét từ trái sang (có nhòe), chữ rơi khẽ từ
+ * vạch kim xuống, ấn đóng xuống sau cùng; ra: dải chìm ngược vào thanh (mờ + nhòe + dẹt), ruột trang trồi lên cùng nhịp. Rê chuột: vành kim
+ * sáng + ấn ửng kim; nhấn: cả dải lún 1 px, mực đậm thêm. Giảm chuyển động: không quét, không rơi, ruột trang đổi chỗ thẳng.
+ */
+@media (max-width: 700px) {
+  .idle-page { --idle-tstrip-h: 34px; }
+  .idle-page-h { position: relative; z-index: var(--idle-z-sticky); }
+  .idle-page-h.has-banner:has(> .tm-toasts > .tm-toast) {
+    background-image: linear-gradient(90deg, var(--u-tm-paper) 0 28%, color-mix(in srgb, var(--u-tm-paper) 55%, transparent) 52%, transparent 78%), var(--idle-banner);
+  }
+  .idle-page-h > .tm-toasts,
+  .idle-page-h.has-banner > .tm-toasts {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    height: var(--idle-tstrip-h);
+    margin: 0;
+    align-items: stretch;
+    filter: none;
+  }
+  .idle-page-h > .tm-toasts > .tm-toast,
+  .tm-kit .idle-page-h > .tm-toasts > .tm-toast {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--idle-tstrip-h);
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px 2px 34px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--u-tm-gold);
+    font: 700 13px/1.2 var(--u-font-body);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px var(--u-tm-ink);
+    animation: idle-tstrip-drop 300ms var(--tm-mist-ease) backwards;
+    transition: transform 90ms ease-out;
+  }
+  /* vệt cọ: đầu đậm (chữ ngồi trên mực), đuôi khô tan vào giấy; chỉ kim mảnh bám mép dưới, cũng tan theo đuôi */
+  .idle-page-h > .tm-toasts > .tm-toast::before {
+    content: '';
+    position: absolute;
+    inset: 1px 0 3px;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, var(--u-tm-gold) 0, color-mix(in srgb, var(--u-tm-gold) 70%, transparent) 55%, transparent 92%) left bottom / 100% 1.5px no-repeat,
+      radial-gradient(ellipse 34% 140% at 0 50%, color-mix(in srgb, var(--u-tm-ink-dim) 55%, transparent), transparent 70%),
+      linear-gradient(90deg, var(--u-tm-ink) 0 46%, color-mix(in srgb, var(--u-tm-ink) 86%, transparent) 64%, color-mix(in srgb, var(--u-tm-ink) 30%, transparent) 86%, transparent);
+    -webkit-mask: linear-gradient(90deg, var(--u-tm-ink) 0 62%, color-mix(in srgb, var(--u-tm-ink) 55%, transparent) 84%, transparent 100%);
+    mask: linear-gradient(90deg, var(--u-tm-ink) 0 62%, color-mix(in srgb, var(--u-tm-ink) 55%, transparent) 84%, transparent 100%);
+    clip-path: polygon(0 10%, 4% 0, 22% 8%, 48% 1%, 74% 9%, 100% 3%, 100% 92%, 76% 100%, 52% 90%, 26% 100%, 6% 93%, 0 100%);
+    transform-origin: 0 50%;
+    transition: filter 120ms ease-out;
+    animation: idle-tstrip-brush 420ms var(--tm-ink-ease) backwards;
+  }
+  /* ấn thoi kim ở đầu dải (Chấm Báo là chấm đỏ của tab; đây chỉ là dấu kim của dải, không đỏ) */
+  .idle-page-h > .tm-toasts > .tm-toast::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: calc(50% - 6px);
+    width: 9px;
+    height: 9px;
+    background: var(--u-tm-gold);
+    box-shadow: 0 0 0 1.5px var(--u-tm-ink), 0 0 0 2.5px color-mix(in srgb, var(--u-tm-gold) 45%, transparent);
+    transform: rotate(45deg);
+    transition: box-shadow 120ms ease-out;
+    animation: idle-tstrip-seal 300ms 180ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .idle-page-h > .tm-toasts > .tm-toast:active:not(.is-leaving) { transform: translateY(1px); filter: none; }
+  .idle-page-h > .tm-toasts > .tm-toast:active:not(.is-leaving)::before { filter: brightness(0.82); }
+  /* toast hết hạn / bị bấm: dải chìm ngược vào thanh tiêu đề (bóng `is-leaving` phủ đúng khung dải; gỡ ở animationend như mọi toast) */
+  .idle-page-h > .tm-toasts > .tm-toast.is-leaving {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform-origin: 50% 0;
+    animation: idle-tstrip-ebb var(--tm-ink-in-ms) cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+  }
+  .idle-page-h > .tm-toasts > .tm-toast.is-leaving::before,
+  .idle-page-h > .tm-toasts > .tm-toast.is-leaving::after { animation: none; }
+  /* ruột trang nhường đúng một dải khi có toast sống, trồi lại khi dải chìm */
+  .idle-page > .idle-body { transition: padding-top var(--tm-ink-in-ms) var(--tm-mist-ease); }
+  .idle-page:has(> .idle-page-h > .tm-toasts > .tm-toast:not(.is-leaving)) > .idle-body { padding-top: calc(10px + var(--idle-tstrip-h)); }
+}
+@media (max-width: 700px) and (hover: hover) and (pointer: fine) {
+  .idle-page-h > .tm-toasts > .tm-toast:hover:not(:active, .is-leaving) { filter: none; }
+  .idle-page-h > .tm-toasts > .tm-toast:hover:not(:active, .is-leaving)::before { filter: drop-shadow(0 0 1.5px var(--u-tm-gold)) brightness(1.1); }
+  .idle-page-h > .tm-toasts > .tm-toast:hover:not(:active, .is-leaving)::after { box-shadow: 0 0 0 1.5px var(--u-tm-ink), 0 0 6px 2px color-mix(in srgb, var(--u-tm-gold) 70%, transparent); }
+}
+@keyframes idle-tstrip-drop {
+  from { opacity: 0; transform: translateY(-6px); filter: blur(3px); }
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes idle-tstrip-brush {
+  from { opacity: 0.4; transform: scaleX(0.04) scaleY(0.6); filter: blur(3px); }
+  55% { opacity: 1; transform: scaleX(1.025) scaleY(1); filter: blur(0.6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes idle-tstrip-seal {
+  from { opacity: 0; transform: rotate(45deg) scale(2.2); }
+  60% { opacity: 1; transform: rotate(45deg) scale(0.85); }
+  to { opacity: 1; transform: rotate(45deg) scale(1); }
+}
+@keyframes idle-tstrip-ebb {
+  from { opacity: 1; transform: none; filter: blur(0); }
+  to { opacity: 0; transform: translateY(-5px) scaleY(0.55); filter: blur(4px); }
+}
+/* giảm chuyển động: cờ của app thắng, chưa có cờ thì theo hệ điều hành (như veil.css) */
+:root[data-reduce-motion='true'] .idle-page-h > .tm-toasts > .tm-toast,
+:root[data-reduce-motion='1'] .idle-page-h > .tm-toasts > .tm-toast,
+:root[data-reduce-motion='true'] .idle-page-h > .tm-toasts > .tm-toast::before,
+:root[data-reduce-motion='1'] .idle-page-h > .tm-toasts > .tm-toast::before,
+:root[data-reduce-motion='true'] .idle-page-h > .tm-toasts > .tm-toast::after,
+:root[data-reduce-motion='1'] .idle-page-h > .tm-toasts > .tm-toast::after { animation: none; transition: none; }
+:root[data-reduce-motion='true'] .idle-page > .idle-body,
+:root[data-reduce-motion='1'] .idle-page > .idle-body { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .idle-page-h > .tm-toasts > .tm-toast,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .idle-page-h > .tm-toasts > .tm-toast::before,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .idle-page-h > .tm-toasts > .tm-toast::after { animation: none; transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .idle-page > .idle-body { transition: none; }
+}
 .idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 /*
  * CHÂN TRANG DÍNH `.idle-foot`: MỘT luật của vỏ cho mọi trang có thanh dính đáy (Chọn Ải `.ss2-act`, Tu Luyện `.cu-km-act`, Luyện Bảo `.forge-act`,

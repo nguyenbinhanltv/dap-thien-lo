@@ -101,11 +101,18 @@
 .hh-ms { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
 @media (max-width: 700px) {
   .hh { top: 60px; }
-  /* màn hẹp: bút nằm trong mép phải HUD, ngắn lại */
-  .hh-ult { right: 2px; top: 92px; }
+  /*
+   * màn hẹp: bút nằm trong mép phải HUD, ngắn lại. Vòng #C7: bút đứng trong một MÁNG RIÊNG bên phải (các hàng dưới dải tên chừa 38 px), bắt đầu
+   * ngay dưới dải tên; trước đây nó đè lên chân dung Ải Chủ (tranh mới), đầu thanh máu Địch và nút "Bỏ qua" ở 390/360 px.
+   */
+  .hh-ult { right: 5px; top: 44px; }
   .hh-ult-shaft { height: 72px; }
+  .hh-ult small { font-size: 9px; letter-spacing: -0.2px; }
+  .hh:has(> .hh-ult) > :is(.hh-wave, .hh-go, .hh-bars) { margin-right: 38px; }
   /* 5 nút không vừa bề ngang nếu gom giữa: trải hết hàng như cũ */
   .hh-ctl { align-self: stretch; justify-content: space-between; gap: 0; padding: 2px 0; }
+  /* nút chữ của kit rộng tối thiểu 72 px: 5 nút = 370 px, tràn mép phải ở 360/390 px ("Bỏ qua" bị cắt). Ở hàng này chỉ cần vùng chạm 44 px. */
+  .hh-ctl .tm-brush { min-width: 44px; padding-inline: 10px; }
   /* hàng nút cột phải phải xuống dòng: 5 nút rộng ~500 px tràn khỏi mép trái 390 px (nút Nhật Khóa nằm ngoài màn, QA V1) */
   .hh-side { top: auto; bottom: calc(var(--idle-dock-h) + 4px); right: 12px; max-width: calc(100vw - 24px); flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; align-items: center; }
 }

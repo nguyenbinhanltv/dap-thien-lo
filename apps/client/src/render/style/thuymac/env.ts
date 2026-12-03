@@ -17,6 +17,8 @@ export const THUYMAC = {
   verdigris: '#647470',
   /** Kim tuyến (lá vàng, nhấn nhỏ; vàng chanh, không cam). */
   gold: '#B6A15A',
+  /** Vàng cổ sáng của lõi cộng VFX (chỉ dùng ở lớp cộng: đầu dải, tia lửa; vẫn vàng, không cam). */
+  goldHot: '#DCC47E',
   /** Tự sáng của sàn (sàn sáng cần cao để ánh đêm của đường ống Dạ Họa không kéo giấy về xám). */
   glow: 0.85,
 } as const;

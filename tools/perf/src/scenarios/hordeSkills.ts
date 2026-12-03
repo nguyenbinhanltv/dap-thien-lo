@@ -29,6 +29,10 @@ export interface SkillsOpts {
   secs: number;
   style: string;
   level: number;
+  /** Mốc chụp riêng (giây trận từ lúc ra chiêu, tăng dần); rỗng = `SHOT_AT`. Dùng để chụp chuỗi khung dày qua 5 nhịp của một chiêu. */
+  at?: number[];
+  /** Chỉ chụp các loại hình này (`fan`, `rain`…); rỗng = mọi chiêu của bộ chiêu. */
+  kinds?: string[];
 }
 
 interface SkillsRow {
@@ -162,7 +166,8 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const black: string[] = [];
         const seen = new Set<number>();
         const acts: Record<string, string[]> = {};
-        const want = kit.map((k, i) => (k ? i : -1)).filter((i) => i >= 0);
+        const want = kit.map((k, i) => (k && (!o.kinds?.length || o.kinds.includes(k)) ? i : -1)).filter((i) => i >= 0);
+        const shotAt = o.at?.length ? o.at : SHOT_AT;
         const t1 = Date.now();
         const my: { img: Buffer; caption: string }[] = [];
         // bộ canh trong trang: VFX của một chiêu CHƯA chụp vừa bật thì dừng thời gian hiển thị ngay khung đó (`Game.timeScale`, như nút dừng của phòng tập)
@@ -199,7 +204,7 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
           seen.add(i);
           // chạy chậm ×0,2 giữa các ảnh, dừng hẳn lúc chụp: mốc ảnh tính bằng giây TRẬN kể từ lúc ra chiêu
           let at = 0;
-          for (const [n, sec] of SHOT_AT.entries()) {
+          for (const [n, sec] of shotAt.entries()) {
             await setScale(SLOW);
             await wait(((sec - at) * 1000) / SLOW);
             await setScale(0);

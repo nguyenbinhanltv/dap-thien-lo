@@ -591,6 +591,35 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_ZOMBIE_MOVES,
     mannequin: true,
   },
+  // Ải Chủ Thạch Tượng (Trúc Cơ, ENEMY_PIPELINE_PLAN.md nhóm D): Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq; cao 1,8 m ở scale 1
+  // (×3,6 trong data). Hông thấp (0,66 m so với 0,93 của Sa Nô) nên bước ngắn: refSpeed hạ theo tỉ lệ chiều cao hông.
+  boss_thach_tuong: {
+    asset: 'boss_thach_tuong',
+    clips: MQ_CLIPS,
+    refSpeed: 3.8,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Hư Ảnh Vệ (quái thường Hóa Thần): Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde (chạy được trong Biển Quái). Khiên tròn
+  // gắn cẳng tay trái nên đứng thủ khiên (MQ_SHIELD_CLIPS). Giáp đã tối sẵn, không cần tmTint. Hông 0,68 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  mon_hu_anh_ve: {
+    asset: 'mon_hu_anh_ve',
+    clips: MQ_SHIELD_CLIPS,
+    refSpeed: 4,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Bóng Rễ (quái thường Hóa Thần): Tripo multiview → crawler_rig.py (xương tối giản 6 chân + 2 hàm, clip thủ tục cùng tên WOLF_CLIPS),
+  // lớp monster_horde. Bò sát đất nên không bám địa hình; tốc độ tự nhiên của dáng đi kiềng ba chân ~2,4 m/s.
+  mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },
   mon_giac_kiem_trong_binh: {
     asset: 'mon_giac_kiem_trong_binh',
     clips: MQ_SHIELD_CLIPS,

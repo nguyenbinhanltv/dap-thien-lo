@@ -14,6 +14,7 @@ import {
   IDLE_FORGE_BATCH_MAX,
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
+  alchView,
   IDLE_SPECIAL_PATH,
   specialPathReady,
   MILESTONE_TICKETS,
@@ -273,6 +274,9 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       farm: st.farm ? { stage: st.farm.stage, tier: st.farm.tier } : null,
       tickets,
       tower: { season: 0, seasonEndsAt: 0, seasonBest: st.tower?.floor ?? 0, allTime: st.tower?.allTime ?? 0, runNext: 0, minLevel: TOWER_MIN_LEVEL },
+      // túi đan + trạng thái Luyện Đan (chỉ để hàng chọn đan hiện ở trang xem / `?idle=mock`; lò luyện vẫn chỉ có ở API server: `alchStart` không có ở đây)
+      ...(st.bag ? { bag: st.bag } : {}),
+      alch: alchView(st, IDLE_DATA, now()),
       lc: powerOf(b),
       now: now(),
       lastReq: -1,

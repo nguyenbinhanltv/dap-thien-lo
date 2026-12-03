@@ -1,0 +1,7 @@
+{
+ "$comment": "Bóng Rễ (mon_bong_re): chuẩn bị GLB Tripo (multiview 01a23d41-f395-7977-be3a-23ae2ccf0751) cho tools/blender/crawler_rig.py qua tools/blender/tripo_prep_mon.py.",
+ "id": "mon_bong_re",
+ "yaw": -90,
+ "height": 0.9,
+ "patches": []
+}

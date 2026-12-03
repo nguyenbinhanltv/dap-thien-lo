@@ -14,13 +14,13 @@ import { logger } from '../../base/log';
 import type { Game } from '../engine';
 import { claimedSkillFx } from '../fx/fxClaim';
 import { longUyenFx, swordOfModel } from '../fx/longUyenFx';
-import { AoeBlades, AoeDecals } from '../../render/crowd/aoeFx';
+import { AoeBlades, AoeDecals, AoeRibbons, AoeSparks } from '../../render/crowd/aoeFx';
 import { CrowdShadow } from '../../render/crowd/crowdShadow';
 import { THUYMAC } from '../../render/style/thuymac/env';
 import { longUyenCast } from '../../render/vfx/longUyenCast';
 import { CROWD_BITE, CROWD_DEATH, CROWD_RUN, crowdCapable, loadCrowdKit, type CrowdKit } from './crowdKit';
 import { hordeLod } from './crowdLod';
-import { HordeFx } from './hordeFx';
+import { FX_SPARKS, HordeFx } from './hordeFx';
 import { MinionPool, capCorpses } from './minionPool';
 
 const log = logger('horde');
@@ -36,7 +36,8 @@ const WARM_TIMEOUT_MS = 8000;
 /** Lưỡi kiếm bay (đòn thường tự bắn): cỡ và thời gian tan. */
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
-const AOE_CAP = { decals: 24, blades: 128 } as const;
+/** Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). */
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 4, sparks: FX_SPARKS + 8 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -55,7 +56,7 @@ export interface HordeViewStats {
   /** Sự kiện trình bày bị bỏ vì tràn bộ đệm (từ đầu trận). */
   dropped: number;
   /** VFX chiêu vùng (H4): số chiêu đang vẽ, số vết sát đất, số lưỡi kiếm (mỗi lưới một draw call khi có bản thể). */
-  fx: { acts: number; decals: number; blades: number; mask: number; kit: (string | null)[]; list: string[] };
+  fx: { acts: number; decals: number; blades: number; ribbons: number; sparks: number; mask: number; kit: (string | null)[]; list: string[] };
 }
 
 export class HordeView {
@@ -73,6 +74,8 @@ export class HordeView {
   private shadow: CrowdShadow | null = null;
   private decals: AoeDecals | null = null;
   private blades: AoeBlades | null = null;
+  private ribbons: AoeRibbons | null = null;
+  private sparks: AoeSparks | null = null;
   private fx: HordeFx | null = null;
   /** Chiêu mà lớp này đã nhận vẽ thay VFX mặc định (`claimedSkillFx`). */
   private claimed: string[] = [];
@@ -188,11 +191,20 @@ export class HordeView {
       // vết sát đất KHÔNG vào mặt nạ VFX của Họa Cảnh: mặt nạ phủ cả ô vuông của vết (kể cả chỗ alpha ~0) làm mặt sân trong ô sáng hẳn lên
       const decals = new AoeDecals({ capacity: AOE_CAP.decals, ...tint, vfxMask: false });
       const blades = new AoeBlades({ capacity: AOE_CAP.blades, ...tint });
+      // lõi cộng (#C4): dải lụa (mực + lõi cộng, hai draw) và tia / đốm cộng (một draw); chỉ vẽ khi có bản thể
+      // lõi cộng: vàng cổ sáng + giấy trắng (không đỏ / cam); dải mực KHÔNG vào mặt nạ VFX (như vết: mặt nạ phủ cả dải kể cả chỗ alpha ~0)
+      const core = FLAGS.thuymac ? { gold: THUYMAC.goldHot, paper: THUYMAC.paper } : { gold: '#e8d48a', paper: '#fbf6e8' };
+      const ribbons = new AoeRibbons({ capacity: AOE_CAP.ribbons, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold });
+      const sparks = new AoeSparks({ capacity: AOE_CAP.sparks, ...core });
       this.decals = decals;
       this.blades = blades;
+      this.ribbons = ribbons;
+      this.sparks = sparks;
       decals.count = 2;
       blades.count = 2;
-      root.add(decals.mesh, blades.mesh);
+      ribbons.count = 2;
+      sparks.count = 2;
+      root.add(decals.mesh, blades.mesh, ...ribbons.meshes, sparks.mesh);
       // có trần chờ: hàng đợi biên dịch kẹt (tab nền) thì vẫn cho trận chạy. Lượt biên dịch tới muộn vẫn biên dịch đúng nhóm này
       // (`compileObject` gỡ nhóm khỏi cảnh sau phần đồng bộ, nên gắn lại khi nó xong).
       const warm = eng.warmObject(root);
@@ -220,8 +232,10 @@ export class HordeView {
       shadow.count = 0;
       decals.count = 0;
       blades.count = 0;
+      ribbons.count = 0;
+      sparks.count = 0;
       // rung / khựng / tiếng của nhịp trúng do lớp nhịp (`hordeFeel.ts`, đọc cùng sự kiện `HEV_FX`) lo: một nguồn rung duy nhất
-      this.fx = new HordeFx(decals, blades, { ground: groundAt }, this.low);
+      this.fx = new HordeFx(decals, blades, { ground: groundAt }, this.low, { ribbons, sparks });
       this.claim();
       eng.scene.add(root);
     } catch (e) {
@@ -372,7 +386,7 @@ export class HordeView {
       error: this.error,
       drawn,
       dying,
-      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0),
+      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.ribbonsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.sparksLive ?? 0) > 0 ? 1 : 0),
       kits: this.kits.map((k) => ({ mon: k.mon, lod: k.lod, triangles: k.vat.triangles, verts: k.vat.layout.verts, bakeMs: k.vat.bakeMs, vatBytes: k.vat.bytes })),
       loadMs: this.loadMs,
       tickMs: this.tickN ? this.tickSum / this.tickN : 0,
@@ -382,6 +396,8 @@ export class HordeView {
         acts: this.fx?.live ?? 0,
         decals: this.fx?.decalsLive ?? 0,
         blades: this.fx?.bladesLive ?? 0,
+        ribbons: this.fx?.ribbonsLive ?? 0,
+        sparks: this.fx?.sparksLive ?? 0,
         mask: this.fx?.mask ?? 0,
         list: this.fx?.list() ?? [],
         kit: (this.spec.kit ?? []).map((k) => (k ? (clampHordeShape(k.shape)?.kind ?? null) : null)),
@@ -401,8 +417,12 @@ export class HordeView {
     this.fx = null;
     this.decals?.dispose();
     this.blades?.dispose();
+    this.ribbons?.dispose();
+    this.sparks?.dispose();
     this.decals = null;
     this.blades = null;
+    this.ribbons = null;
+    this.sparks = null;
   }
 }
 
