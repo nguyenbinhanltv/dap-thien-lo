@@ -1,0 +1,7 @@
+{
+ "$comment": "Kiều Thủ (boss_kieu_thu): chuẩn bị GLB Tripo (multiview v2 01a23dfc-e0be-7242-b4a3-0cf1c6c600bc: front + LEFT + back; v1 gửi ảnh bên làm view right ra lưng có mặt/ngực giả nên bỏ) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt nhìn +X nên xoay -90°. Cao 1,8 m ở scale 1 (×3,2 trong data ≈ 5,8 m) như Thạch Tượng.",
+ "id": "boss_kieu_thu",
+ "yaw": -90,
+ "height": 1.8,
+ "patches": []
+}

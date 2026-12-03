@@ -526,6 +526,17 @@
 **Gợi ý cho vòng sau:**
 - Danh sách đối thủ Luận Đạo (hạng 2 của soát): ô chân dung rỗng khi tranh chưa tải nên dùng ấn chữ đầu tên (`.ld-seal` đã có cho bảng vàng) làm dự phòng, ghi chú Phân Ảnh gọn một dòng ở 390, nút Khiêu chiến lún + vành kim khi rê.
 
+## [Vòng #48] - [Kiếm Tu VFX] - Nâng cấp AAA 5 nhịp `loi_dinh_nhat_kiem` (Lôi Đình Nhất Kiếm): ấn trời lôi đình + vòng khóa mục tiêu + khựng 95 ms + 8 vệt tốc độ đứng + tia sét phân nhánh Kiếm Ý
+- *Kỹ thuật áp dụng (0 draw call thêm, đồng bộ 4 phong cách Long Uyên):*
+  - `apps/client/src/game/fx/kiemSkills.ts` (`loi_dinh_nhat_kiem`): nâng cấp trọn vẹn 5 nhịp AAA giữ đúng mốc va chạm `0,30 s`:
+    1. *Chuẩn bị (`0,00 s`):* trận đồ tụ lôi dưới chân + **2 dải xoắn ngược chiều** vọt trời + xoáy mây lôi (`fx.sky`) & ấn Bát Quái trên thiên khung mục tiêu (`y = 10,6 m`).
+    2. *Báo hiệu (`0,03–0,08 s`):* ấn khóa `fx.lockOn()` co chặt trên mục tiêu + vòng khóa đất + trụ ánh dẫn lôi + tia sét mở đường từ ấn trời.
+    3. *Điểm giữ nén lực (`0,08–0,175 s`, đúng 95 ms):* thanh kiếm sét (`scale: 2,1`) treo dưới ấn trời kèm chớp sao 8 cánh nén lực tại chuôi + tia tụ điện.
+    4. *Tấn công (`0,175–0,30 s` giáng → `0,30 s` lôi kích):* kiếm sét bổ thẳng xuống kèm **8 vệt tốc độ đứng (`VerticalSpeedLines`)** ôm quanh trục bổ + tia thiên lôi phân nhánh 2 chạc → chạm đất: sao 8 cánh `3,2` + sóng vỏ sò 12 thùy `4,6 m` + vòng quét lôi khí (`slash`) + 2 vết chém chữ X (`airCut`) + 7 tia rạn đất + 38 tia lửa; mỗi Kiếm Ý đã tiêu giáng thêm tia thiên lôi phân nhánh kèm vòng chấn, hố mực & 8 tia lửa (đã gỡ khối đa diện `fx.rocks` thô sau khi soi ảnh vòng đầu).
+    5. *Hậu quả (`0,42–1,55 s`):* hố mực giọt vệ tinh `2,6 m` + sóng dư chấn vòng 2 (`5,8 m`) + tia tàn lôi rồi tan sạch về 0 draw.
+- *Kết quả kiểm chứng:* **0 draw call thêm** (`<= 11` draws mọi khung, trả sạch về 0 khi kết thúc), `vitest` (`kiemFx.test.ts` + `vanKiemFx.test.ts` + `skillFxKiem.test.ts` + `longUyenFx.test.ts`: **48/48 pass**); `pnpm typecheck` (10/10), `pnpm docs:paths` (0 lỗi), `vite build` pass, `pnpm lint` (ESLint + Stylelint, 0 lỗi); ảnh trước/sau `skl_loi_dinh_nhat_kiem` trên WebGPU (`thuymac`, 8 khung) & WebGL2 (`khackim`, 8 khung) hiển thị sắc nét xoáy đôi tụ lôi + ấn khóa mục tiêu + kiếm sét lớn bổ kèm 8 vệt tốc độ đứng & sóng 12 thùy 2 đợt (sạch bóng khối đa diện thô), 0 lỗi console, không khung đen.
+- *Mục tiêu vòng tiếp theo:* **Vòng #49** — `kiem_dan_ban_menh` + `phan_anh_kiem_anh` (Kiếm Đan Bản Mệnh & Phân Anh Kiếm Ảnh): bổ sung chớp tụ khí & vòng sóng nhỏ mỗi nhịp Kiếm Đan phóng phi kiếm, và vòng ấn Bát Quái 3D dựng đứng xoay chậm sau chuôi cự kiếm gương Phân Anh + tàn lửa nhịp thở.
+
 ## [Vòng #C15] - [UI/UX] - Danh sách đối thủ Luận Đạo "mực trên giấy": ấn chữ đầu tên thay vòng rỗng, ghi chú Phân Ảnh một dòng, nút Khiêu chiến có sức nặng
 **Đã làm:**
 - `apps/client/src/ui/idle/arena/ArenaScreen.tsx`: tách `OppRow`. Chân dung = ấn chữ đầu tên `.ld-seal` (như bảng vàng) luôn nằm dưới tranh hướng tu; tranh chỉ nhòe dần lên trên khi ô atlas đã tải (`.ld-por:has(.tm-art__img)`, 420 ms), nên chưa tải / thiếu ô `por_*` / không có `:has` thì vẫn thấy ấn, hết vòng rỗng. Dòng phụ một dòng (cấp · hướng tu · Đạo Vị, cắt "…"); Phân Ảnh thêm ghi chú ngắn một dòng khóa mới `idle.arena.ghost.short` ("Không cho {coin}", câu đầy đủ `ghost.note` giữ ở `title`); lore-keeper OK.

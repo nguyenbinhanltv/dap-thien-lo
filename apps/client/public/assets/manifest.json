@@ -1214,6 +1214,81 @@
         }
       ]
     },
+    "boss_kieu_thu": {
+      "id": "boss_kieu_thu",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_kieu_thu.glb",
+      "file": "boss_kieu_thu.e5eb013606.glb",
+      "bytes": 4139656,
+      "rawBytes": 5267168,
+      "triangles": 30000,
+      "rawTriangles": 30000,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23dfc-e0be-7242-b4a3-0cf1c6c600bc",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23dfc-e0be-7242-b4a3-0cf1c6c600bc",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23dfc-e0be-7242-b4a3-0cf1c6c600bc",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 30000
+        },
+        {
+          "level": 1,
+          "triangles": 14994,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 6000,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.2345,
+          "height": 1.7488,
+          "depth": 0.7391,
+          "minY": 0.0532
+        },
+        "build": {
+          "width": 2.2345,
+          "height": 1.7488,
+          "depth": 0.7391,
+          "minY": 0.0532
+        }
+      }
+    },
     "boss_kim_da_ma_hau": {
       "id": "boss_kim_da_ma_hau",
       "class": "boss_mq",
@@ -1377,6 +1452,81 @@
           "gpuBytes": 5592405
         }
       ]
+    },
+    "boss_lo_linh": {
+      "id": "boss_lo_linh",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_lo_linh.glb",
+      "file": "boss_lo_linh.298dcb4a5b.glb",
+      "bytes": 3848408,
+      "rawBytes": 5019536,
+      "triangles": 30000,
+      "rawTriangles": 30000,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23e0a-bf36-7615-b599-286d973c25e0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23e0a-bf36-7615-b599-286d973c25e0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23e0a-bf36-7615-b599-286d973c25e0",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 30000
+        },
+        {
+          "level": 1,
+          "triangles": 14998,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 6000,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.5341,
+          "height": 1.7123,
+          "depth": 0.9126,
+          "minY": 0.0796
+        },
+        "build": {
+          "width": 2.5341,
+          "height": 1.7123,
+          "depth": 0.9126,
+          "minY": 0.0796
+        }
+      }
     },
     "boss_phu_chu": {
       "id": "boss_phu_chu",
@@ -2263,6 +2413,81 @@
           "gpuBytes": 5592405
         }
       ]
+    },
+    "boss_ve_kieu": {
+      "id": "boss_ve_kieu",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_ve_kieu.glb",
+      "file": "boss_ve_kieu.79d15aa645.glb",
+      "bytes": 3864508,
+      "rawBytes": 4696920,
+      "triangles": 30000,
+      "rawTriangles": 30000,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23e04-7770-7a6f-930f-12821931e7d9",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23e04-7770-7a6f-930f-12821931e7d9",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23e04-7770-7a6f-930f-12821931e7d9",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 30000
+        },
+        {
+          "level": 1,
+          "triangles": 15000,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 6000,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.4489,
+          "height": 1.7314,
+          "depth": 0.662,
+          "minY": 0.0539
+        },
+        "build": {
+          "width": 2.4489,
+          "height": 1.7314,
+          "depth": 0.662,
+          "minY": 0.0539
+        }
+      }
     },
     "boss_vo_dien_than_quan": {
       "id": "boss_vo_dien_than_quan",
