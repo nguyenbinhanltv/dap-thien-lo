@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import { IDLE_GEAR_SLOTS, IDLE_SPECIAL_PATH, IDLE_SPECIAL_UNLOCK_LEVEL, specialPathReady, type IdleErr, type IdleMeridian } from '@dtl/shared';
-import { realmName, t } from '@dtl/content';
+import { IDLE_GEAR_SLOTS, type IdleErr, type IdleMeridian } from '@dtl/shared';
+import { realmName } from '@dtl/content';
 import { BrushBar, BrushButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { ItemCard } from './BuildScreen';
 import { I, bossName, fmt, signed, slotName, term } from './common';
 import { type KmMode, KM_STAT, buyKm, groupStats, kmGreedy, kmPreview, kmRows } from './cultivate';
 import { GATES, IDLE_DATA } from './model';
-import { PathLine } from './PathLine';
+import { PathScrolls } from './PathScrolls';
 import { TacticsPanel } from './TacticsPanel';
-import { TmArt, pathArtId, realmBadgeId } from './TmArt';
+import { TmArt, realmBadgeId } from './TmArt';
 import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
 import { realmPath } from './realmPath';
@@ -233,10 +233,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'path' && (
-        <section className="cu-path tm-mist-rise">
-          <PathLine path={v.path} />
-          {v.path !== IDLE_SPECIAL_PATH && <SpecialPathCard api={api} level={v.level} path={v.path} />}
-        </section>
+        <PathScrolls api={api} level={v.level} path={v.path} />
       )}
 
       {err && (
@@ -270,36 +267,5 @@ function RealmTrail({ level }: { level: number }) {
         </g>
       ))}
     </svg>
-  );
-}
-
-/** Thẻ hướng tu đặc biệt (Tuyệt Thức Kiếm Tu, Lâm Thồn): khóa tới cấp 30, nhận một lần qua `idle.path` (server kiểm cấp). */
-function SpecialPathCard({ api, level, path }: { api: IdleApi; level: number; path: string }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
-  const ready = specialPathReady({ level, path });
-  const take = async () => {
-    if (busy || !api.setPath || !ready) return;
-    setBusy(true);
-    const r = await Promise.resolve(api.setPath(IDLE_SPECIAL_PATH));
-    setBusy(false);
-    setErr(!r.ok);
-  };
-  return (
-    <PaperCard locked={!ready} data-testid="idle-special-path">
-      <h4 className="cu-special-h">
-        <TmArt id={pathArtId(IDLE_SPECIAL_PATH)} size={36} fallback="sword" />
-        {I('cult.special.title')}
-      </h4>
-      <p>
-        <b>{t('path.' + IDLE_SPECIAL_PATH + '.name')}</b>
-      </p>
-      <small className="idle-dim">{t('path.' + IDLE_SPECIAL_PATH + '.desc')}</small>
-      <p className="idle-note">{ready ? I('cult.special.ready') : I('cult.special.locked', { level: IDLE_SPECIAL_UNLOCK_LEVEL })}</p>
-      <BrushButton disabled={!ready || busy || !api.setPath} onClick={() => void take()} data-testid="idle-special-take">
-        {I('cult.special.take')}
-      </BrushButton>
-      {err && <small className="idle-dim">{I('cult.special.err')}</small>}
-    </PaperCard>
   );
 }
