@@ -527,7 +527,7 @@ Hai chế độ bằng nhau và cùng ≈ 1,1 × cày idle vì cả hai bị ch�
 
 ### Kiểm thử
 
-- `packages/shared/src/action/reward.test.ts`: cờ `horde` (chỉ boolean, bỏ trường lạ), `hordeMinDurMs` (đơn điệu, sàn, Infinity khi vượt tổng/tinh anh), `checkActionClaim` dùng lịch, trần `SEA_MAX_CYCLES`. `horde/sim.test.ts`: nhập môn 0 / 0,5 / 1, số lính, máu theo đòn, triều, ATK lẻ.
+- `packages/shared/src/action/reward.test.ts`: cờ `horde` (chỉ boolean, bỏ trường lạ), `hordeMinDurMs` (đơn điệu, sàn, Infinity khi vượt tổng/tinh anh), `checkActionClaim` dùng lịch, trần `SEA_MAX_CYCLES`. `packages/shared/src/action/horde/sim.test.ts`: nhập môn 0 / 0,5 / 1, số lính, máu theo đòn, triều, ATK lẻ.
 - `apps/server/src/idle/action.test.ts` (mục "Biển Quái (H5)"): server dựng kế hoạch + bộ chiêu, `minDurMs` theo lịch, trần bản thấp 150, `run_fast` theo số giết, token một lần, khóa sổ cái `action:<char>:<token>`, kẹp `hordeTotals` (+1 lính / +1 tinh anh → `bad_msg`, tiêu token), thưởng 100 s bằng trận thường, kẹp `SEA_MAX_CYCLES`.
 - Test vàng (`idleGolden`, `actionPlan`), toàn bộ `src/action`, Tháp / Luận Đạo / offline không đổi.
 
