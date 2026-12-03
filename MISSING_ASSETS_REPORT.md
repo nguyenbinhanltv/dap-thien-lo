@@ -163,13 +163,13 @@ Mỗi lượt Codex sinh một ảnh. Icon và avatar vẽ dạng tờ 3×2 (6 m
 | 3.2 Vật phẩm / nguyên liệu | 2 | 23 | **xong: 4** |
 | 3.3 Chiêu thức | 2 | 11 | **xong: 3** (1 tờ đổi phong cách) |
 | 3.4 Cảnh giới / tiến độ / xếp hạng | 3 | 23 | **xong: 4** |
-| 3.5 Chân dung / avatar | 3 | 36 | **xong: 6** |
+| 3.5 Chân dung / avatar | 3 | 36 | **xong: 7** (1 tờ vẽ lại Linh Bạn) |
 | 3.6 Kit `tm` (icon hệ thống, chỉ số; khung phẩm chất vẽ bằng mã) | 2 | 20 | **xong: 4** |
-| 3.7 Màn hình / băng-rôn / minh họa | 4 | 36 | **xong: 11** (4 tờ băng-rôn 2 dải + 6 tờ Ải 2×2 + 1 tờ minh họa trống 3×2) |
-| **Cộng** | | **221** | **46 đã dùng** (ước tính ban đầu 52, dự phòng 60–62) |
+| 3.7 Màn hình / băng-rôn / minh họa | 4 | 36 | **xong: 13** (4 tờ băng-rôn 2 dải + 6 tờ Ải 2×2 + 1 tờ minh họa trống 3×2 + 2 tờ vẽ lại tháp, gộp `tower_mark`/`km_cong`) |
+| **Cộng** | | **221** | **49 đã dùng** (ước tính ban đầu 52, dự phòng 60–62) |
 
 - Dự phòng ~20% làm lại: **khoảng 60–62 lượt Codex** cho toàn bộ.
-- **Đã xong toàn bộ (03/12): 221 asset, 46 lượt Codex.** Trang bị 14 lượt, các nhóm 3.2–3.7 32 lượt. Không lượt nào treo; không thử lại mù. Băng-rôn và minh họa trống gộp tờ nên rẻ hơn ước tính.
+- **Đã xong toàn bộ (03/12): 221 asset, 49 lượt Codex.** Trang bị 14 lượt; các nhóm 3.2–3.7 32 lượt, cộng 3 lượt vẽ lại sau duyệt. Không lượt nào treo; không thử lại mù. Băng-rôn và minh họa trống gộp tờ nên rẻ hơn ước tính.
 - Mỗi tờ 3×2 mất khoảng 1 phút. Bộ mẫu Thanh Mạch mất 55 giây, ra ngay lần đầu, không cần sinh lại.
 
 ## 5. Ảnh đã sinh (ngoài repo)
@@ -251,15 +251,20 @@ Làm cuốn chiếu: mỗi nhóm (và mỗi kiểu ảnh màn hình) sinh MỘT 
 | --- | --- | --- | --- | --- |
 | 3.2 Vật phẩm | 9 Khoáng, 9 đan, 3 linh thảo, `tin_vat`, `tu_vi` | 4 | PNG 256 + WebP 128 | cùng họ trang bị; Khoáng theo đúng bảng bậc của 3.1 |
 | 3.3 Chiêu | 9 chiêu + 2 đòn thường | 3 | PNG 256 + WebP 128 | tờ thử `s1` vẽ vệt khí mảnh, trong suốt nên lọt nền và khó đọc ở 48 px; đổi sang ấn tròn giấy ngà nét đậm (cùng họ huy hiệu) rồi sinh lại `s1` và `s2` |
-| 3.4 Huy hiệu | 9 đại cảnh giới, 2 Hướng Tu, 3 Kinh Mạch, 5 Đạo Vị, tháp, 3 rương | 4 | PNG 256 + WebP 128 | `km_cong` ra hình người thay vì đĩa (vẫn đọc được, hơi lệch hai icon Kinh Mạch kia) |
-| 3.5 Chân dung | 27 Ải Chủ, 3 boss Tông Môn, 4 Linh Bạn, 2 người chơi | 6 | PNG 256 + WebP 128, cắt tròn bằng mã | Lâm Thồn: đỏ CHỈ ở mắt (20 điểm ảnh, ngoại lệ đã duyệt); Linh Bạn nét mềm hơn boss |
+| 3.4 Huy hiệu | 9 đại cảnh giới, 2 Hướng Tu, 3 Kinh Mạch, 5 Đạo Vị, tháp, 3 rương | 4 | PNG 256 + WebP 128 | `km_cong` vẽ lại thành đĩa viền vàng (cùng họ `km_thu`); `tower_mark` vẽ lại 9 tầng (dáng mảnh, ở 40 px hơi nhỏ) |
+| 3.5 Chân dung | 27 Ải Chủ, 3 boss Tông Môn, 4 Linh Bạn, 2 người chơi | 7 | PNG 256 + WebP 128, cắt tròn bằng mã | Lâm Thồn: đỏ CHỈ ở mắt (20 điểm ảnh, ngoại lệ đã duyệt); 4 Linh Bạn vẽ lại nét cứng cùng họ boss; khói của `lb_da_dang_linh` ra tím, đã khử về xám mực bằng mã |
 | 3.6 Kit `tm` | `ico_user/bag/seal/plus/close` + bản `_w`, 10 `stat_*` | 4 | PNG 256 + WebP 192 | cùng kiểu hình nhân mực của `ico_*` hiện có; bản mực dùng trên nền sáng, bản `_w` trên nền tối |
-| 3.7 Màn hình | 8 băng-rôn, 23 thẻ Ải, 5 minh họa trống | 11 | băng-rôn PNG + WebP 1200×360; thẻ Ải 640×360; minh họa trống 480×320 trong suốt | tranh full-bleed tách theo rãnh magenta; nửa trái băng-rôn để trống cho chữ; tháp vẽ 7 tầng thay vì 9 |
+| 3.7 Màn hình | 8 băng-rôn, 23 thẻ Ải, 5 minh họa trống | 13 | băng-rôn PNG + WebP 1200×360; thẻ Ải 640×360; minh họa trống 480×320 trong suốt | tranh full-bleed tách theo rãnh magenta; nửa trái băng-rôn để trống cho chữ; `ban_thap` vẽ lại 9 tầng |
 
 - **Kiểm (QC) cả 149 ảnh:**
   - 0 ô trống, 0 điểm ảnh đục còn hồng, không icon nào chạm mép ảnh.
   - Đỏ/cam nhìn thấy được chỉ ở mắt Lâm Thồn (20 điểm ảnh) và vệt sáng viên kim đan `realm_ket_dan` (13 điểm ảnh màu vàng ấm, không đỏ). Mọi ảnh khác ≤ 8.
-- **Làm lại:** chỉ tờ chiêu `s1` (đổi phong cách sau tờ thử). Không ô nào khác phải sinh lại.
+- **Làm lại:**
+  - Tờ chiêu `s1`: đổi phong cách sau tờ thử.
+  - Sau duyệt 03/12, tờ `r1`: 4 Linh Bạn vẽ lại nét cứng (bản cũ tròn trịa, dễ thương).
+  - Sau duyệt 03/12, tờ `t1` và `t2`: băng-rôn tháp + `tower_mark` + `km_cong` gộp chung một tờ.
+    - Cả hai lượt Codex đều vẽ tháp 8 mái, nên tầng thứ 9 được thêm bằng mã: nhân một dải tầng giữa, chỉ hòa trong bóng tháp.
+  - Bản cũ lưu ở `raw/v1` của từng nhóm.
 - **Nối vào game (chưa làm):**
   - Icon nội dung (3.2–3.5) vào tấm atlas `icons-idle` như mục 5.3. Có thể cần thêm một tấm `idle-por` riêng cho 36 chân dung để `items` nhẹ.
   - Sprite kit (3.6) vào `tools/uikit/ship.json` + `pack.py` → `kit.json`. Chú ý ngân sách kit ≤ 450 KB: 20 sprite WebP 192 thêm khoảng 80 KB.
@@ -277,5 +282,4 @@ Làm cuốn chiếu: mỗi nhóm (và mỗi kiểu ảnh màn hình) sinh MỘT 
 - hạn mức Codex cho các nhóm còn lại.
 
 Còn mở:
-1. **Linh Bạn:** bốn chân dung Linh Bạn nét mềm, gần tranh minh họa hơn boss. Giữ, hay vẽ lại cho cứng nét như boss?
-2. **Thời điểm nối vào game và đẩy R2:** chờ worker đánh bóng `ui/idle` xong.
+1. **Thời điểm nối vào game và đẩy R2:** chờ worker đánh bóng `ui/idle` xong.
