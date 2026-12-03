@@ -153,6 +153,19 @@
 .idle-foot { position: sticky; bottom: 0; margin: auto -12px 0; box-sizing: border-box; padding: 6px 12px 8px; background: radial-gradient(ellipse 62.4% 360px at 98% calc(100% - 21px), var(--u-tm-bleed-b), transparent), var(--u-tm-paper); z-index: var(--idle-z-sticky); }
 .idle-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--idle-foot-mist, 16px); background: inherit; -webkit-mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); pointer-events: none; }
 /*
+ * DẢI CUỘN NGANG `.idle-strip` (vòng tinh chỉnh #20): hàng nút dài (thanh tab con Thiên Thử, hàng chip cảnh giới của Chọn Ải) ở màn hẹp về MỘT
+ * dòng cuộn ngang thay vì xuống 2–3 dòng; màn rộng không đổi (trang tự bố cục hàng nút). Mép nào còn mục khuất thì mép ấy chìm vào sương
+ * (mask; `ScrollStrip.tsx` ghi `data-more-l` / `data-more-r` và cuộn mục đang chọn vào tầm nhìn, cách mép đúng một dải sương). Lề dọc 4 px +
+ * lề âm bù lại: chừa chỗ cho nút nhấc / vành kim / viền tiêu điểm (khung cuộn ngang cắt cả chiều dọc), chỗ chiếm của hàng không đổi.
+ */
+@media (max-width: 700px) {
+  .idle-body .idle-strip { --idle-strip-mist: 28px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 4px; margin: -4px; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: var(--idle-strip-mist); -webkit-mask: linear-gradient(to right, transparent, var(--u-tm-ink) var(--idle-strip-l, 0px), var(--u-tm-ink) calc(100% - var(--idle-strip-r, 0px)), transparent); mask: linear-gradient(to right, transparent, var(--u-tm-ink) var(--idle-strip-l, 0px), var(--u-tm-ink) calc(100% - var(--idle-strip-r, 0px)), transparent); }
+  .idle-body .idle-strip::-webkit-scrollbar { display: none; }
+  .idle-body .idle-strip > * { flex: none; }
+  .idle-body .idle-strip[data-more-l] { --idle-strip-l: var(--idle-strip-mist); }
+  .idle-body .idle-strip[data-more-r] { --idle-strip-r: var(--idle-strip-mist); }
+}
+/*
  * CHUYỂN CẢNH MỰC (rubric dòng 16; vòng tinh chỉnh #12): mọi lần hiện/ẩn của vỏ đi qua MỘT cơ chế, bộ lớp "Vân Mực" của kit
  * (`ui/u2/tm/veil.css` + `veil.tsx`), gắn lớp ở JSX:
  *   mở trang   `.idle-page.tm-ink-bloom` (đóa mực loang từ tab vừa bấm) + `.idle-scrim.tm-mist-veil` (màn loang như giấy thấm nước)

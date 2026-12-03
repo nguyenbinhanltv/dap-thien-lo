@@ -9,6 +9,7 @@ import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, rea
 import './stage.css';
 import { bossGo } from './bossGo';
 import { StickyFoot } from './StickyFoot';
+import { useScrollStrip } from './ScrollStrip';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 
@@ -60,6 +61,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
   const cap = Math.min(top, pushCeiling(v, stage));
   const path = useSelectPulse<HTMLDivElement>(stage.id);
   const chipRow = useSelectPulse<HTMLDivElement>(String(realm), false);
+  useScrollStrip(chipRow, String(realm)); // màn hẹp: hàng chip là MỘT dòng cuộn ngang có mép sương, chip đang chọn luôn trong tầm nhìn
   const swapRealm = (r: number) => {
     if (r === realm) return;
     path.current?.scrollTo({ left: 0 }); // đường thẻ của cảnh giới mới bắt đầu từ Ải đầu
@@ -69,7 +71,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
 
   return (
     <div className="idle-screen ss2" data-testid="idle-stage">
-      <div ref={chipRow} className="ss2-chips tm-weighty" role="tablist" aria-label={term('stage')}>
+      <div ref={chipRow} className="ss2-chips idle-strip tm-weighty" role="tablist" aria-label={term('stage')}>
         {chips.map((c) => (
           <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => swapRealm(c.realm)}>
             {realmLabel(c.realm)}
