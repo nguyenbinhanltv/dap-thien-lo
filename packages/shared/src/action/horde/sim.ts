@@ -460,7 +460,11 @@ export class HordeSim extends ActionSim {
         const gap = Math.max(1, s2f(sh.gap));
         for (let w = 0; w < sh.waves; w++) {
           const s = this.zoneOpen(ki, sk, src.x, src.z, aim.dx, aim.dz);
-          if (s < 0) break;
+          if (s < 0) {
+            // hết ô vùng ngay lưỡi đầu: vẫn đánh MỘT nhịp tức thì trên cả dải (như `rain` / `orbit` còn nhịp đầu), không để chiêu tốn hồi mà không trúng gì
+            if (w === 0) this.lineNow(src, sk, sh, ki, aim.dx, aim.dz);
+            break;
+          }
           this.zTick[s] = w;
           this.zNext[s] = this.f + w * gap;
           this.zLeft[s] = sh.len;
@@ -587,6 +591,29 @@ export class HordeSim extends ActionSim {
   }
 
   /** Một lưỡi trăng bay một bước: trúng thực thể địch và quái lính trên đoạn vừa bay (mỗi con một lần mỗi lưỡi), xuyên hết; hết tầm thì tắt. */
+  /** `line` khi không còn ô vùng: một nhịp tức thì trên cả dải (thực thể đi đường chiêu đầy đủ, quái lính gần gốc trước, trần `cap`). */
+  private lineNow(p: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'line' }>, ki: number, dx: number, dz: number): void {
+    const fl = this.field;
+    this.events.push(HEV_FX, -1, ki, HFX_HIT, 0, p.x, p.z, dx, dz);
+    const ents = this.ents_;
+    for (let i = 0, n = ents.length; i < n; i++) {
+      const e = ents[i]!;
+      if (e.team === p.team || !e.alive || !e.visible) continue;
+      const rx = e.x - p.x;
+      const rz = e.z - p.z;
+      const along = rx * dx + rz * dz;
+      if (along < -e.r || along > sh.len + e.r || Math.abs(rx * dz - rz * dx) > sh.half + e.r) continue;
+      this.strikeEnt(p, e, sk);
+    }
+    if (fl.n === 0) return;
+    const n = fl.line(p.x, p.z, dx, dz, sh.len, sh.half);
+    if (n > sh.cap) fl.sortOut(n, p.x, p.z);
+    const power = sk.power * sh.mul;
+    let dealt = 0;
+    for (let k = 0; k < n && k < sh.cap; k++) dealt += this.hitMinion(p, fl.out[k]!, power, sk.elem, HEF_SKILL, dx, dz, sh.knock);
+    this.leech(p, dealt);
+  }
+
   private lineStep(p: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'line' }>, ki: number, s: number): void {
     const fl = this.field;
     const x = this.zX[s]!;

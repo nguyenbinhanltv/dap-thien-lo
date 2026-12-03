@@ -377,7 +377,7 @@ Chưa kiểm: điện thoại thật, màn chạm nằm ngang (844×390, chỉ s
 | `drop` | vòng tròn bán kính `radius` tại điểm ngắm (trong tầm `range`) | một nhịp, đủ `power` |
 
 - `cap` = số quái lính tối đa mỗi nhịp, lấy **gần tâm trước** (xác định). Tinh anh / Ải Chủ trong hình không tính vào `cap`: nhịp đầu đi NGUYÊN đường chiêu của `ActionSim` (`strikeEnt`: ấn, choáng, tiêu ấn, chí mạng), các nhịp sau chỉ là sát thương `power × mul`.
-- **Ngắm:** chiêu trong bộ chiêu ngắm vào chỗ ĐÔNG NHẤT trong tầm (`MinionField.dense`: tổng số con theo khối ô lưới, lấy trọng tâm), trừ khi chỗ đông nhất dưới 4 con mà có tinh anh / Ải Chủ trong tầm thì ngắm thực thể như cũ.
+- **Ngắm:** chiêu trong bộ chiêu ngắm vào chỗ ĐÔNG NHẤT trong tầm (`MinionField.dense`: tổng số con CÒN SỐNG theo khối ô lưới, lấy trọng tâm), trừ khi chỗ đông nhất dưới 4 con mà có tinh anh / Ải Chủ trong tầm thì ngắm thực thể như cũ.
 - Vùng kéo dài (`rain`, `orbit`, từng lưỡi của `line`) chạy trong 12 ô vùng cấp sẵn (`SEA_ZONES`); hết ô thì chiêu vẫn đánh nhịp đầu rồi thôi. Không cấp phát theo số quái.
 - `SEA_TARGET_MUL` 8 → 12 (chiêu NGOÀI bộ chiêu vẫn quét lính theo trần mục tiêu × 12); tầm kiếm bay 9,5 → 10 m.
 
@@ -427,7 +427,7 @@ Mô phỏng (`pnpm --filter @dtl/shared exec vitest run src/action/horde/bench.t
 
 | Lính sống | ms/bước trung bình | p95 | Ghi chú |
 | --- | --- | --- | --- |
-| 300, không bộ chiêu (như H1) | 0,15–0,20 | 0,22–0,35 | cùng khoảng với bảng H1 |
+| 300, không bộ chiêu (như H1) | 0,16–0,22 | 0,22–0,39 | cùng khoảng với bảng H1 |
 | 300 + bộ chiêu vùng (trung bình 1,9 ô vùng chạy cùng lúc) | 0,14–0,16 | 0,20–0,24 | ngưỡng test: trung bình < 2 ms |
 
 Trận thật (`pnpm shots horde --mode skills --secs 20`, i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, camera Biển Quái của H3 ×1, cấp 30, tự lái + bất tử, sân luôn đầy, bấm lần lượt cả năm ô chiêu; dưới `perf.lock`; đo SAU khi gộp H3 + H6). CPU = `Game.frame()` trung bình / p95 ms; các cột "lúc …" chỉ tính những khung có VFX của hình đó đang vẽ; cột "không chiêu" là đối chứng trong cùng lượt.
@@ -445,7 +445,7 @@ Trận thật (`pnpm shots horde --mode skills --secs 20`, i5-12400F + RTX 3060 
 
 - Cổng G1 đạt ở cả tám dòng, kể cả riêng các khung có cự kiếm và mưa kiếm (desktop 300 con < 150 draw, CPU p95 < 8 ms; phone 150 con p95 < 12 ms). 0 lỗi console, không khung đen, backend thật khớp. VFX chiêu vùng thêm đúng 2 draw; lớp vẽ bầy (`HordeView.update` + đọc sự kiện + `HordeFx`) 0,05–0,12 ms mỗi khung.
 - Máy đo có tải ngoài (các phiên khác chạy cùng lúc): cùng một cảnh, giữa các lượt chạy CPU trung bình dao động 2,6–5,0 ms. Hai lượt đầy đủ trước khi gộp H3/H6 mỗi lượt có một dòng chạm ngưỡng (WebGL2 desktop Kiếm tu p95 8,0 ms; WebGL2 phone Kiếm tu p95 12,8 ms) trong khi cột đối chứng cùng lượt cũng cao lên tương ứng; lượt ghi ở bảng trên đạt hết. Chênh giữa cột có chiêu và cột "không chiêu" ở mức 0,3–2,1 ms.
-- **Tam giác 1,56–1,72 triệu** ở desktop: cao hơn H3 (1,01 triệu) vì bộ chiêu hạ hàng chục con mỗi nhịp, xác đang tan (tối đa 96) cộng dồn với bầy luôn được bơm đầy trong lúc đo. Vẫn trong ngân sách 1–2 triệu nhưng sát trần hơn.
+- **Tam giác 1,56–1,72 triệu** ở desktop: cao hơn H3 (1,01 triệu) vì bộ chiêu hạ hàng chục con mỗi nhịp, xác đang tan cộng dồn với bầy luôn được bơm đầy trong lúc đo (khoảng 200–255 xác cùng lúc). Vẫn trong ngân sách 1–2 triệu nhưng sát trần hơn, và KHÔNG bị chặn bằng cấu trúc: mỗi loại quái có bể riêng `trần sống + 96` ô nên với hai loại quái trần cứng là 792 bản thể, không phải 396. Kịch bản đo giờ chặn 2 triệu (desktop) / 0,5 triệu (preset thấp). Trước khi H5 tăng mật độ nên gộp trần xác cho mọi loại (bỏ xác cũ nhất khi tổng vượt 96).
 - Chế độ chơi tay mặc định sau H4 (`pnpm shots idlestage --mode action --secs 30`, 1280×720, nhánh đã gộp `main`): WebGPU CPU tb 2,02 / p95 2,8 ms, draw p95 79 / max 100, 0,63 M tam giác; WebGL2 1,98 / 2,7 ms, draw 79 / 100; 0 lỗi console. `main` do H3/H6 đo trước đó trong ngày: 2,93–3,01 / 4,2–4,6 ms, draw p95 78–80 / max 108–115, 0,62–0,66 M (không đo lại `main` trong cùng lượt; máy lúc đó nhiều tải hơn). Số đếm không đổi; chế độ chơi tay không tải `hordeFx.ts` / `aoeFx.ts` (nạp lười cùng `hordeView.ts`).
 
 ### Rủi ro H4
@@ -456,12 +456,14 @@ Trận thật (`pnpm shots horde --mode skills --secs 20`, i5-12400F + RTX 3060 
 - **Mặt uốn bậc hai** không bám hết gợn nhỏ của sân: vết r 20 m có thể chìm vài cm ở chỗ sân gồ ghề (đã bù 8 cm ở tâm). Vết không cắt theo vật cảnh.
 - **Rung camera**: `HordeFx` gọi `eng.shake.kick` lúc trúng, H6 gọi `FollowCam.punch` lúc tung và trúng tuyệt chiêu; hai thứ cộng lại ở tuyệt chiêu. Chưa kiểm cờ giảm chuyển động với cú rung của H4.
 - **Tiếng**: chiêu trong bộ chiêu mất tiếng ra chiêu của timeline cũ; cần tiếng theo `HEV_FX` (lớp nhịp H6 chưa đọc loại sự kiện này).
-- **Ô vùng** (`SEA_ZONES` = 12): build hồi chiêu cực ngắn có thể dùng hết; chiêu khi đó chỉ đánh nhịp đầu.
-- Khung lẻ 50–100 ms vẫn thấy ở vài lượt (như H2 ghi), không ảnh hưởng p95.
+- **Ô vùng** (`SEA_ZONES` = 12): build hồi chiêu cực ngắn có thể dùng hết; chiêu khi đó chỉ đánh nhịp đầu (`line`: một nhịp tức thì trên cả dải).
+- **Một khung lẻ 40–125 ms ở mỗi dòng đo**, luôn rơi vào lúc có chiêu `orbit` / `line` (cột không chiêu chỉ 4–13 ms). Không ảnh hưởng p95; CHƯA truy nguyên nhân (nghi lần biên dịch đầu của biến thể mặt nạ VFX cho lưỡi kiếm, hoặc lần ra chiêu đầu ở nơi khác).
+- **Chưa đo thời gian GPU của vết**: mỗi vết là một ô vuông ±R với bốn lần nhiễu mỗi điểm ảnh, kể cả điểm trong suốt; vết r 20 m gần kín màn hình trong 1,5–2 s, vết `line` là ô 16 × 16 m cho một dải rộng 3 m. Trên RTX 3060 Ti không thấy gì; cần một lượt đo trên GPU tích hợp trước cổng G3 (hướng giảm: ô chữ nhật khít dải, bỏ bớt tầng nhiễu ở preset thấp).
+- **Cột đo theo chiêu không tách riêng chi phí VFX**: lượt đo 20 s chỉ có một lần tuyệt chiêu (180–210 khung), các cột chồng nhau (kiếm xoay bật khoảng 70% số khung), và cột "không chiêu" cũng ít xác hơn. Chênh 0,5–2,1 ms gồm cả chi phí loạt hạ, không chỉ VFX (riêng lớp vẽ bầy + `HordeFx` chỉ 0,05–0,12 ms).
 
 ### H5 cần biết (từ H4)
 
-- `plan.horde.kit` là dữ liệu thuần trong kế hoạch: server dựng `hordePlan()` từ `packages/content` thì có cùng bộ chiêu; không có trường nào do client quyết. `clampHordeShape` kẹp mọi số, mục hỏng bị bỏ.
+- `plan.horde.kit` là dữ liệu thuần trong kế hoạch: server dựng `hordePlan()` từ `packages/content` thì có cùng bộ chiêu; không có trường nào do client quyết, và server KHÔNG được nhận lại `kit` từ client. `makeHordePlan` ghi bộ chiêu ở dạng chuẩn (đã kẹp bằng `clampHordeShape`, bỏ mục hỏng / trùng, tối đa 16 mục); mô phỏng kẹp lại lần nữa. Hình bầy thay cả phần giải chiêu, nên chỉ gắn cho chiêu sát thương (test dữ liệu chặn lướt / hồi máu / khiên / triệu tập).
 - `packages/shared/src/action/sim.ts` chỉ thêm ba móc `protected` (`skillAim`, `skillOverride`, `strikeEnt`) với mặc định giữ nguyên hành vi: test vàng `idleGolden`, `actionPlan` và toàn bộ test `src/action` không đổi; `simulateBattle` và server không bị đụng. `ACTION_ALIVE_MAX` và hằng thưởng không đổi.
-- Tổng quái và thời lượng tối thiểu vẫn như ghi chú H1 (`hordeTotals`); với bộ chiêu, trận tự lái ngắn hơn và số hạ mỗi giây cao hơn nhiều (ảnh đo ở cấp 30 với sân được bơm đầy: khoảng 75 con/giây), nên trần thưởng theo thời gian thực của server là thứ chặn, không phải số hạ.
+- Tổng quái và thời lượng tối thiểu vẫn như ghi chú H1 (`hordeTotals`); với bộ chiêu, trận tự lái ngắn hơn và số hạ mỗi giây cao hơn nhiều (ảnh đo ở cấp 30 với sân được bơm đầy: khoảng 75 con/giây), nên trần thưởng theo thời gian thực của server là thứ chặn, không phải số hạ; mọi kiểm "số hạ mỗi giây" hay thời lượng tối thiểu phải cân trên kế hoạch CÓ bộ chiêu (một bước mô phỏng có thể hạ hơn 100 con).
 - Lượng giác (`Math.sin/cos/atan2`) trong hình quạt / quỹ đạo không đồng nhất từng bit giữa các engine JS: chỉ thành vấn đề nếu server mô phỏng lại.

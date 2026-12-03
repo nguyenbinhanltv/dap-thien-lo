@@ -170,7 +170,8 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
           const W = { want: 0, hit: -1 };
           window.__hsk = W;
           const t = () => {
-            const m = window.__action?.stage.horde?.fxMask() ?? 0;
+            // chỉ bắt chiêu đang ở pha báo trước: chiêu ra từ trước (đang trúng / đang tan) không tính, chờ lần ra chiêu sau
+            const m = window.__action?.stage.horde?.fxMask(true) ?? 0;
             if (W.hit < 0 && (m & W.want) !== 0) {
               for (let i = 0; i < 30; i++) if ((m & W.want & (1 << i)) !== 0) { W.hit = i; break; }
               window.__game.timeScale = 0;
@@ -248,6 +249,9 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const worst = Math.max(all.cpuP95Ms, ...Object.values(byKind).map((s) => (s && s.frames >= 60 ? s.cpuP95Ms : 0)));
         if (worst >= lim) bad.push(`${tag}: CPU p95 ${worst} ms (ngưỡng ${lim})`);
         if (!v.touch && all.drawMax >= G1.desktop.draw) bad.push(`${tag}: draw ${all.drawMax} (ngưỡng ${G1.desktop.draw})`);
+        // xác đang tan cộng dồn với bầy được bơm đầy: chặn ngân sách tam giác (desktop 2 triệu, preset thấp 0,5 triệu)
+        const triLim = v.touch ? 500_000 : 2_000_000;
+        if (all.trisMax >= triLim) bad.push(`${tag}: ${all.trisMax} tam giác (ngưỡng ${triLim})`);
         const kd = (k: string) => (byKind[k] ? `${byKind[k]!.cpuAvgMs}/${byKind[k]!.cpuP95Ms} (${byKind[k]!.frames} khung)` : 'không gặp');
         console.log(`  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${p.padEnd(10)} ${n} lính (tb ${row.aliveAvg})  draw ${all.drawMax}  cpu ${all.cpuAvgMs}/${all.cpuP95Ms} ms  drop ${kd('drop')}  rain ${kd('rain')}  vết ${decalsMax} kiếm ${bladesMax}  ảnh ${files.length}  lỗi ${errs.length}`);
         await pg.close();

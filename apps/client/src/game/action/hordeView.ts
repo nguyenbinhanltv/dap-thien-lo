@@ -359,9 +359,9 @@ export class HordeView {
     this.tickMax = 0;
   }
 
-  /** Mặt nạ bit các mục bộ chiêu đang có VFX (rẻ, gọi được mỗi khung; công cụ đo). */
-  fxMask(): number {
-    return this.fx?.mask ?? 0;
+  /** Mặt nạ bit các mục bộ chiêu đang có VFX (rẻ, gọi được mỗi khung; công cụ đo). `cast`: chỉ các mục đang báo trước. */
+  fxMask(cast = false): number {
+    return (cast ? this.fx?.castMask : this.fx?.mask) ?? 0;
   }
 
   stats(): HordeViewStats {

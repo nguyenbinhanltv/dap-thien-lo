@@ -94,6 +94,10 @@ describe('horde: bộ chiêu vùng (H4) từ dữ liệu thật', () => {
       expect(new Set(k.skills.map((s) => s.skill)).size).toBe(k.skills.length);
       for (const s of k.skills) {
         expect(b.skills.some((x) => x.id === s.skill), `${k.path}: ${s.skill}`).toBe(true);
+        // hình bầy THAY cả phần giải chiêu: chỉ gắn cho chiêu mà hình tái hiện đủ tác dụng (không lướt, hồi máu, khiên, thế, triệu tập; trận pháp thì không được có hồi máu)
+        const sk = b.skills.find((x) => x.id === s.skill)!;
+        expect(['damage', 'aoe', 'line', 'arc', 'formation'], `${s.skill}: ${sk.kind}`).toContain(sk.kind);
+        expect((sk as { formation?: { heal?: number } }).formation?.heal ?? 0, s.skill).toBe(0);
         expect(clampHordeShape(s.shape), s.skill).toEqual(s.shape);
         if (s.shape.kind === 'orbit') expect(s.shape.spin * s.shape.every * s.shape.swords).toBeGreaterThanOrEqual(Math.PI * 2);
       }

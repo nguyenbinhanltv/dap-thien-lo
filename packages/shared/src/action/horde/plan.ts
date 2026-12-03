@@ -7,6 +7,8 @@ import type { IdleBuild, IdleEnemy } from '../../idle/simtypes';
 import { makeActionPlan, type ActionPlanInput } from '../plan';
 import type { ActionWave } from '../types';
 import {
+  clampHordeShape,
+  SEA_KIT_MAX,
   SEA_ALIVE_MAX,
   SEA_BITE_MUL,
   SEA_ELITE_HP_MUL,
@@ -65,6 +67,21 @@ export function hordeTotals(plan: Pick<HordePlan, 'waves' | 'horde'>): { total: 
   return { total: ents + plan.horde.total, minions: plan.horde.total, elites, bosses };
 }
 
+/** Bộ chiêu ở dạng chuẩn cho kế hoạch: hình đã kẹp (`clampHordeShape`, bỏ trường lạ), bỏ mục hỏng / trùng chiêu, tối đa `SEA_KIT_MAX` mục. */
+function cleanKit(kit: HordeKitSkill[]): HordeKitSkill[] {
+  const out: HordeKitSkill[] = [];
+  const seen = new Set<string>();
+  for (const k of kit) {
+    if (out.length >= SEA_KIT_MAX) break;
+    if (!k || typeof k.skill !== 'string' || seen.has(k.skill)) continue;
+    const shape = clampHordeShape(k.shape);
+    if (!shape) continue;
+    seen.add(k.skill);
+    out.push({ skill: k.skill, shape });
+  }
+  return out;
+}
+
 const emptySpec = (low: boolean, kit?: HordeKitSkill[]): HordeSpec => ({
   v: 1,
   types: [],
@@ -73,7 +90,7 @@ const emptySpec = (low: boolean, kit?: HordeKitSkill[]): HordeSpec => ({
   total: 0,
   phases: [],
   sword: { ...SEA_SWORD },
-  ...(kit && kit.length > 0 ? { kit: kit.map((k) => ({ skill: k.skill, shape: { ...k.shape } })) } : {}),
+  ...(kit && kit.length > 0 ? { kit: cleanKit(kit) } : {}),
 });
 
 export function makeHordePlan(i: HordePlanInput): HordePlan {

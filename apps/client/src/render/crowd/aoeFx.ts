@@ -187,7 +187,7 @@ export class AoeDecals extends InstQuad {
       const stroke = float(1).sub(smoothstep(lw.mul(0.5), lw.mul(1.2), edgeD)).mul(reveal).mul(n2.mul(0.45).add(0.55)).mul(iLook.z).toVar();
       const thread = float(1).sub(smoothstep(lw.mul(0.1), lw.mul(0.34), edgeD)).mul(reveal).mul(iLook.z).toVar();
       const wash = inside.mul(reveal).mul(brush.mul(0.7).add(0.3)).mul(iLook.x).toVar();
-      // trúng: dải sóng vàng rộng ~0,7 m quét theo f; mực tóe phía sau sóng
+      // trúng: dải sóng vàng rộng ~0,7 m quét theo f; mực tóe phía sau sóng (vùng lớn hơn 8 m tóe nhạt dần: tuyệt chiêu r 18–20 m phủ gần hết khung hình)
       const has = step(0, w).toVar();
       const bw = mix(float(0.7), float(0.35), mRect).div(R).add(0.02);
       // bình phương bằng phép nhân: pow(x, 2) với x âm là không xác định ở WGSL/GLSL (ra NaN, cả vùng sau sóng thành mảng trắng/đen)
@@ -198,7 +198,7 @@ export class AoeDecals extends InstQuad {
         .mul(float(1.15).sub(w.mul(0.6)).clamp(0, 1))
         .mul(0.8)
         .toVar();
-      const splash = inside.mul(has).mul(smoothstep(w.add(0.02), w.sub(0.12), f)).mul(smoothstep(0.25, 0.75, brush)).mul(iLook.x.mul(1.7)).toVar();
+      const splash = inside.mul(has).mul(smoothstep(w.add(0.02), w.sub(0.12), f)).mul(smoothstep(0.25, 0.75, brush)).mul(iLook.x.mul(mix(float(1.7), float(0.75), smoothstep(8, 16, R)))).toVar();
       const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)), 0, 0.85).toVar();
       // tan: rã theo nhiễu, mép rã ánh vàng (chỉ đậm bằng chỗ mực đang có: vùng lớn mực nhạt không thành lưới nứt phủ sân)
       const th = e.mul(1.2).sub(0.2);

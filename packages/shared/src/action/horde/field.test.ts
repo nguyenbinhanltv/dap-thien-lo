@@ -188,10 +188,16 @@ describe('horde: MinionField.dense (tốp dày nhất)', () => {
     // tốp nằm ở mép tầm: tâm trả về không vượt tầm
     expect(f.dense(ARENA.cx, ARENA.cz, 5.2, 3)).toBeGreaterThan(0);
     expect(Math.hypot(f.denseX - ARENA.cx, f.denseZ - ARENA.cz)).toBeLessThanOrEqual(5.2 + 1e-6);
-    // con đã chết từ lần xếp lưới trước không kéo tâm (đếm ô có thể còn tính, tâm thì không)
+    // con đã chết từ lần xếp lưới trước không kéo tâm
     for (let i = 0; i < f.hi; i++) if (f.alive[i] && Math.hypot(f.x[i]! - (ARENA.cx - 5), f.z[i]! - (ARENA.cz + 4)) < 3) f.kill(i);
+    // tốp vừa bị hạ không còn được chấm điểm NGAY cả khi chưa xếp lại lưới (không ngắm vào xác)
+    expect(f.dense(ARENA.cx, ARENA.cz, 9, 3)).toBe(12);
+    expect(Math.hypot(f.denseX - (ARENA.cx + 6), f.denseZ - ARENA.cz)).toBeLessThan(1.6);
     f.rebuild();
     f.dense(ARENA.cx, ARENA.cz, 9, 3);
     expect(Math.hypot(f.denseX - (ARENA.cx + 6), f.denseZ - ARENA.cz)).toBeLessThan(1.6);
+    // hạ hết: 0, kể cả khi lưới cũ còn ghi
+    for (let i = f.hi - 1; i >= 0; i--) f.kill(i);
+    expect(f.dense(ARENA.cx, ARENA.cz, 30, 3)).toBe(0);
   });
 });

@@ -243,7 +243,7 @@ export interface ViewerDebug {
 
 /** `window.__action`: sân khấu chơi tay / Biển Quái ở bản dev (apps/client/src/game/action/actionStage.ts). */
 export interface ActionDebug {
-  stage: { horde: { resetStats(): void; fxMask(): number } | null };
+  stage: { horde: { resetStats(): void; fxMask(cast?: boolean): number } | null };
   autopilot(on?: boolean): boolean;
   state(): { kills: number; total: number; alive: number; minions: number; ended: boolean; winner: string; sec: number };
   /** Số đo của lớp vẽ bầy quái lính (null khi không phải trận Biển Quái). */

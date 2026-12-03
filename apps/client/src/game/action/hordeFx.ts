@@ -159,6 +159,13 @@ export class HordeFx {
     return m;
   }
 
+  /** Như `mask` nhưng chỉ các mục đang ở pha BÁO TRƯỚC (vừa ra chiêu, chưa trúng): công cụ chụp bắt đúng đầu chiêu. */
+  get castMask(): number {
+    let m = 0;
+    for (const a of this.acts) if (a.on && a.state === CAST && a.ki >= 0 && a.ki < 30) m |= 1 << a.ki;
+    return m;
+  }
+
   /** Bỏ mọi hiệu ứng (trận mới, trận kết thúc, hủy). */
   clear(): void {
     for (const a of this.acts) a.on = false;
