@@ -1,0 +1,158 @@
+{
+ "$comment": "Kiều Thủ: tọa độ prep/bake.glb (cao 1,8 m, mặt trước -Y, trái nhân vật +X), đo bằng ảnh lưới mét + lát cắt 5 cm. Chân + khố (|x| ≤ 0,34, z < 1,0) bỏ xương tay; tay ngoài |x| 0,36 (z 0,5–1,34) bỏ xương thân/chân. Hai lan can đá trên vai (0,13 ≤ |x| ≤ 0,66, z ≥ 1,36) cứng theo spine_03. Chuôi kiếm + chắn tay + mẩu lưỡi gãy dưới nắm tay phải (x ≤ -0,6, z 0,55–0,86) cứng theo hand_r.",
+ "binds": [
+  {
+   "note": "chân + khố: bỏ xương tay",
+   "box": {
+    "min": [
+     -0.34,
+     -0.35,
+     0.0
+    ],
+    "max": [
+     0.34,
+     0.35,
+     1.0
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay trái ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     0.36,
+     -0.35,
+     0.5
+    ],
+    "max": [
+     1.0,
+     0.35,
+     1.34
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     -1.0,
+     -0.35,
+     0.5
+    ],
+    "max": [
+     -0.36,
+     0.35,
+     1.34
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "lan can vai trái cứng theo spine_03",
+   "box": {
+    "min": [
+     0.13,
+     -0.3,
+     1.36
+    ],
+    "max": [
+     0.66,
+     0.35,
+     1.7
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.03
+  },
+  {
+   "note": "lan can vai phải cứng theo spine_03",
+   "box": {
+    "min": [
+     -0.66,
+     -0.3,
+     1.36
+    ],
+    "max": [
+     -0.13,
+     0.35,
+     1.7
+    ]
+   },
+   "bone": "spine_03",
+   "feather": 0.03
+  },
+  {
+   "note": "chuôi kiếm cứng theo tay phải",
+   "box": {
+    "min": [
+     -1.0,
+     -0.35,
+     0.55
+    ],
+    "max": [
+     -0.6,
+     0.35,
+     0.86
+    ]
+   },
+   "bone": "hand_r"
+  }
+ ]
+}
