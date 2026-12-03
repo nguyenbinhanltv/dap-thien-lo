@@ -22,7 +22,24 @@
 .ss2-auto { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .ss2-boss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); }
 .ss2-boss > span { display: flex; flex-direction: column; }
-.ss2-act { position: sticky; bottom: 0; margin-top: auto; display: flex; justify-content: center; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
+/*
+ * Chân trang dính (vòng tinh chỉnh #18). Trang cao hơn khung (màn thấp 720 px, màn hẹp) thì chân trang nằm trên phần ruột đang cuộn bên dưới:
+ *   - chân trang phủ KÍN tới ba mép khung cuộn (lề âm = lề ngang của `.idle-body`; khung cuộn bỏ lề dưới) nên ruột không còn ló ra ở dải lề
+ *     dưới / hai bên chân trang;
+ *   - nền chân trang = giấy + đúng vệt loang góc dưới phải của `.idle-page` (shell.css: tâm 98% 96%, tan ở 45% bán kính) nên không lộ thành một ô phẳng;
+ *   - mép trên là một dải sương `::before` (ruột chìm dần vào giấy, không bị cắt ngang giữa hàng); hàng cuối chừa đủ `--ss2-mist` nên cuộn hết
+ *     cỡ thì sương không phủ lên nó;
+ *   - `scroll-padding-bottom` = chân trang + sương: tiêu điểm bàn phím / `scrollIntoView` luôn đưa hàng (Tự Đẩy Tầng, Thử Ải Chủ) lên TRÊN chân trang.
+ */
+.idle-body:has(> .ss2) { --ss2-foot: 58px; --ss2-mist: 16px; }
+.idle-page > .idle-body:has(> .ss2) { padding-bottom: 0; scroll-padding-bottom: calc(var(--ss2-foot) + var(--ss2-mist) + 6px); }
+.ss2 > :nth-last-child(2) { margin-bottom: calc(var(--ss2-mist, 16px) - 10px); }
+.ss2-act { position: sticky; bottom: 0; margin: auto -12px 0; display: flex; justify-content: center; align-items: center; min-height: var(--ss2-foot, 58px); box-sizing: border-box; padding: 6px 12px 8px; background: radial-gradient(ellipse 62.4% 360px at 98% 64%, var(--u-tm-bleed-b), transparent), var(--u-tm-paper); z-index: var(--idle-z-sticky); }
+.ss2-act::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--ss2-mist, 16px); background: inherit; -webkit-mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); mask: linear-gradient(to top, var(--u-tm-ink), color-mix(in srgb, var(--u-tm-ink) 72%, transparent) 45%, transparent); pointer-events: none; }
+/* Đổi cảnh giới: đường thẻ Ải nổi lên từ sương lần lượt (lớp `tm-mist-rise` của Vân Mực gắn ở JSX sau lần đổi đầu; fill `backwards` giữ thẻ ẩn trong lúc chờ). */
+.ss2-node.tm-mist-rise { animation-delay: calc(var(--ss2-i, 0) * 40ms); }
+/* Dòng thưởng: nhãn nhạt, con số đậm mực (và nảy / chìm khi đổi Tầng). */
+.ss2-card .idle-dim .tm-pulse { color: var(--u-tm-ink); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 700px), (pointer: coarse) {
 }

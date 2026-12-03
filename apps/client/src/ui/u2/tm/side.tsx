@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { ORE_BLOOM_MS, masked, oreBloom } from './foot';
-import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, busy, play, topBump, topGlint } from './topbar';
+import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, busy, play, topBump, topGlint, useValuePulse } from './topbar';
 import { INK_IN_MS, INK_OUT_MS, inkMotionOff } from './veil';
 import './side.css';
 
@@ -16,6 +16,10 @@ import './side.css';
  * - `JadeToggle`: công tắc hạt ngọc (`JadeSwitch`) "đáp": hạt ngọc TRƯỢT sang, kim tuyến loang theo trên nét mực đúng nhịp `BrushToggle`.
  * - `useSelectPulse`: thẻ vừa được chọn trong một hàng thẻ lún lấy đà rồi nở, vành kim lóe lên rồi lắng về vành kim tĩnh.
  * - `ClaimGlint`: phần thưởng vừa NHẬN: vệt lá vàng quét ngang nút kim cũ rồi nút ấy chìm vào sương, dấu đã nhận nổi lại mờ.
+ * Vòng #18 (phần còn lại của trang Chọn Ải), vẫn không thêm cơ chế:
+ * - `PulseText`: một con số nằm trong dòng chữ nảy (tăng) / chìm (giảm) bằng chính `useValuePulse` của hàng trên cùng (số Tầng, các số thưởng).
+ * - `useSelectPulse(key, false)`: hàng chip chỉ nhún, không vành kim (chip đang chọn đã là vệt kim).
+ * - side.css: hạt ngọc của thanh trượt `InkRange` viền kim khi rê / kéo; hàng thẻ đổi cảnh giới nổi lên từ sương bằng `tm-mist-rise` (lớp ở JSX).
  * Chỉ chạy KHI TRẠNG THÁI ĐỔI, bằng Web Animations trên transform / opacity / filter / mask; không hẹn giờ, React không vẽ lại theo khung.
  * Giảm chuyển động (`inkMotionOff`): không chạy gì, cụm nút và nút bật/tắt đổi thẳng.
  */
@@ -236,8 +240,9 @@ export function pickRim(): Keyframe[] {
 /**
  * Gắn `ref` trả về vào hàng thẻ: mỗi khi `key` (thẻ đang chọn) đổi, thẻ mang `.is-sel` lún lấy đà rồi nở (`togSettle`) và vành kim lóe (`pickRim`; thẻ khóa thì không).
  * Lần dựng đầu không chạy. Animate ở vỏ `.tm-bw` của thẻ nên không tranh `transform` / `filter` với luật ảnh kit của chính thẻ.
+ * `rim = false`: chỉ nhún (hàng chip nút cọ: mục đang chọn không có vành kim tĩnh để lắng về).
  */
-export function useSelectPulse<T extends HTMLElement>(key: string): RefObject<T | null> {
+export function useSelectPulse<T extends HTMLElement>(key: string, rim = true): RefObject<T | null> {
   const ref = useRef<T | null>(null);
   const last = useRef(key);
   useLayoutEffect(() => {
@@ -247,12 +252,26 @@ export function useSelectPulse<T extends HTMLElement>(key: string): RefObject<T 
     const shell = card?.parentElement;
     if (!card || !shell || inkMotionOff()) return;
     // thẻ khóa vẫn chọn được (xem điều kiện mở) nhưng không mang vành kim: chỉ nhún
-    const a = [play(shell, togSettle(), TOG_MS, MIST_EASE), card.classList.contains('is-lock') ? null : play(shell, pickRim(), TOG_MS * 2, MIST_EASE)];
+    const a = [play(shell, togSettle(), TOG_MS, MIST_EASE), !rim || card.classList.contains('is-lock') ? null : play(shell, pickRim(), TOG_MS * 2, MIST_EASE)];
     return () => {
       for (const x of a) x?.cancel();
     };
-  }, [key]);
+  }, [key, rim]);
   return ref;
+}
+
+/**
+ * Một con số nằm trong dòng chữ (số Tầng, số thưởng mỗi trận): `value` tăng thì nảy lên rồi đáp, giảm thì chìm nhẹ (`useValuePulse` + `topBump`,
+ * cùng nhịp con số ở hàng trên cùng). Lần dựng đầu không chạy: đổi NGỮ CẢNH (Ải khác) thì đặt `key` để dựng lại, khỏi nảy nhầm.
+ * Lớp `tm-pulse` (side.css) chỉ đặt `display: inline-block` cho transform có hiệu lực; chỗ chiếm của chữ không đổi.
+ */
+export function PulseText({ value, as: Tag = 'b', className, children, ...rest }: { value: number; as?: 'b' | 'span'; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, 'children'>) {
+  const ref = useValuePulse<HTMLElement>(value);
+  return (
+    <Tag ref={ref} {...rest} className={['tm-pulse', className].filter(Boolean).join(' ')}>
+      {children}
+    </Tag>
+  );
 }
 
 /** Nhận thưởng: vệt lá vàng quét hết (`TOP_GLINT_MS`) rồi chìm vào sương trong hai nhịp "ra" của Vân Mực. */

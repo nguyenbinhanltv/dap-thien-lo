@@ -151,3 +151,35 @@ label:active .tm-jsw { transform: translateY(1.5px) scale(0.97); filter: brightn
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-jsw, .tm-weighty .tm-bw-card) { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-jsw:active, label:active .tm-jsw, .tm-weighty .tm-bw-card:has(> button.tm-card:is(:hover, :active))) { transform: none; }
 }
+
+/*
+ * ── Vòng tinh chỉnh #18: phần còn lại của trang Chọn Ải (side.tsx: `PulseText`, `useSelectPulse(key, false)`) ──
+ *
+ *   .tm-pulse             con số nằm trong dòng chữ, nảy / chìm bằng `useValuePulse` (inline-block để transform có hiệu lực; chỗ chiếm không đổi)
+ *   .tm-range             hạt ngọc của thanh trượt `InkRange`: đang KÉO (kể cả màn chạm) thì viền kim + quầng kim loãng và nở nhẹ,
+ *                         rê chuột thì viền kim nhạt (cùng vành với hạt của công tắc `.tm-jsw`). Mỗi bộ chọn vendor một luật riêng.
+ */
+.tm-pulse { display: inline-block; }
+.tm-range::-webkit-slider-thumb { transition: transform 120ms ease-out; }
+.tm-range::-moz-range-thumb { transition: transform 120ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .tm-range:hover::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent), 0 2px 3px color-mix(in srgb, var(--u-tm-ink) 40%, transparent); }
+  .tm-range:hover::-moz-range-thumb { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent); }
+}
+.tm-range:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 4px var(--u-tm-gold), 0 0 10px 4px color-mix(in srgb, var(--u-tm-gold) 60%, transparent);
+}
+.tm-range:active::-moz-range-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 4px var(--u-tm-gold), 0 0 10px 4px color-mix(in srgb, var(--u-tm-gold) 60%, transparent);
+}
+
+:root[data-reduce-motion='true'] .tm-range::-webkit-slider-thumb,
+:root[data-reduce-motion='1'] .tm-range::-webkit-slider-thumb { transition: none; transform: none; }
+:root[data-reduce-motion='true'] .tm-range::-moz-range-thumb,
+:root[data-reduce-motion='1'] .tm-range::-moz-range-thumb { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-range::-webkit-slider-thumb { transition: none; transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-range::-moz-range-thumb { transition: none; transform: none; }
+}
