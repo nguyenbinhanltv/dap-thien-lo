@@ -604,6 +604,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
+  // Hư Ảnh Vệ (quái thường Hóa Thần): Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde (chạy được trong Biển Quái). Khiên tròn
+  // gắn cẳng tay trái nên đứng thủ khiên (MQ_SHIELD_CLIPS). Giáp đã tối sẵn, không cần tmTint. Hông 0,68 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  mon_hu_anh_ve: {
+    asset: 'mon_hu_anh_ve',
+    clips: MQ_SHIELD_CLIPS,
+    refSpeed: 4,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   mon_giac_kiem_trong_binh: {
     asset: 'mon_giac_kiem_trong_binh',
     clips: MQ_SHIELD_CLIPS,

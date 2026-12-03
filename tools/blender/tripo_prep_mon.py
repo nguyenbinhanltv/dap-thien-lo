@@ -7,9 +7,11 @@
 # Cấu hình (tools/blender/skins/<tên>.json):
 #   yaw      độ xoay quanh Z áp lên lưới GỐC (Blender) để mặt nhìn -Y
 #   height   chiều cao sau chuẩn hóa (m)
-#   patches  [{note, zMin, zFull, yMin, yFull, normal}] vùng (tọa độ SAU chuẩn hóa) tô lại bằng màu da trung bình của chính vùng đó (bỏ điểm tối),
+#   patches  [{note, zMin, zFull, yMin, yFull, normal, zMax?, xAbsMax?}] vùng (tọa độ SAU chuẩn hóa) tô lại bằng màu da trung bình của chính vùng đó (bỏ điểm tối),
 #            trọng số mềm: 0 ở zMin/yMin → 1 ở zFull/yFull; normal: true thì normal map vùng đó về phẳng; smooth: số lượt làm mượt
-#            Laplace lưới trong vùng (xóa hốc mắt/khối điêu khắc thừa).
+#            Laplace lưới trong vùng (xóa hốc mắt/khối điêu khắc thừa); tone: "dark" thì tô bằng màu tối của vùng (tóc) thay cho màu da.
+#   mirrorBelow  {note, zMax, yCenter} (tùy chọn) lật Y mọi đỉnh dưới zMax quanh yCenter khi Tripo dựng chân ngược hướng mặt; đặt zMax
+#            trong vùng váy giáp che để vết cắt không lộ.
 # GLB Tripo nén meshopt phải giải nén trước (gltf-transform copy) vì Blender không đọc EXT_meshopt_compression.
 import json
 import math
@@ -109,8 +111,36 @@ def raster_weights(img_size, wvert):
     return out
 
 
+mb = CFG.get('mirrorBelow')
+if mb:  # Tripo đôi khi dựng chân ngược (mũi giày, ốp gối nhìn ra sau): lật Y phần dưới zMax quanh yCenter, đảo pháp tuyến phần đó
+    lo = V[:, 2] < mb['zMax']
+    co = V.copy()
+    co[lo, 1] = 2 * mb.get('yCenter', 0.0) - co[lo, 1]
+    B.data.vertices.foreach_set('co', co.ravel())
+    flip = [pl.index for pl in B.data.polygons if all(lo[i] for i in pl.vertices)]
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(B.data)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in flip], flip_multires=False)
+    bm.to_mesh(B.data)
+    bm.free()
+    B.data.update()
+    V = np.array([v.co[:] for v in B.data.vertices])
+    log(f'lật chân "{mb.get("note", "")}": {int(lo.sum())} đỉnh, {len(flip)} mặt dưới z {mb["zMax"]}')
+
+def region_w(p, P):
+    """Trọng số vùng vá: mềm theo zMin→zFull và yMin→yFull; cắt cứng tùy chọn zMax và |x| ≤ xAbsMax (chừa vật cạnh đầu, ví dụ khung gương)."""
+    w = smooth(p['zMin'], p['zFull'], P[:, 2]) * smooth(p['yMin'], p['yFull'], P[:, 1])
+    if 'zMax' in p:
+        w = w * (P[:, 2] <= p['zMax'])
+    if 'xAbsMax' in p:
+        w = w * (np.abs(P[:, 0]) <= p['xAbsMax'])
+    return w
+
+
 for p in CFG.get('patches', []):
-    wv = smooth(p['zMin'], p['zFull'], V[:, 2]) * smooth(p['yMin'], p['yFull'], V[:, 1])
+    wv = region_w(p, V)
     log(f'vá "{p.get("note", "")}": {int((wv > 0).sum())} đỉnh')
     if p.get('smooth'):  # làm mờ khối điêu khắc thừa (hốc mắt giả): làm mượt Laplace có trọng số, giữ biên vùng
         import bmesh
@@ -119,7 +149,7 @@ for p in CFG.get('patches', []):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)  # hàn đường nối UV để làm mượt không rách lưới
         bm.verts.ensure_lookup_table()
         c0 = np.array([v.co[:] for v in bm.verts])
-        wb = smooth(p['zMin'], p['zFull'], c0[:, 2]) * smooth(p['yMin'], p['yFull'], c0[:, 1])
+        wb = region_w(p, c0)
         for _ in range(int(p['smooth'])):
             co = np.array([v.co[:] for v in bm.verts])
             for v in bm.verts:
@@ -132,14 +162,17 @@ for p in CFG.get('patches', []):
         bm.free()
         B.data.update()
         V = np.array([v.co[:] for v in B.data.vertices])
-        wv = smooth(p['zMin'], p['zFull'], V[:, 2]) * smooth(p['yMin'], p['yFull'], V[:, 1])
+        wv = region_w(p, V)
     img = tex_of('color')
     w, h = img.size
     px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)
     wt = raster_weights((w, h), wv)
     sel = px[wt > 0.9][:, :3]
     lum = sel @ [0.299, 0.587, 0.114]
-    skin = sel[lum > np.median(lum) * 0.85].mean(0)  # màu da trung bình, bỏ hốc mắt/bóng tối
+    if p.get('tone') == 'dark':  # mặt giả sau gáy nằm trên tóc tối: tô bằng màu 30 % điểm tối nhất của vùng (tóc), không phải màu sáng của mặt nạ giả
+        skin = sel[lum <= np.percentile(lum, 30)].mean(0)
+    else:
+        skin = sel[lum > np.median(lum) * 0.85].mean(0)  # màu da trung bình, bỏ hốc mắt/bóng tối
     plum = px[:, :, :3] @ [0.299, 0.587, 0.114]
     fac = np.clip(plum / max(float(skin @ [0.299, 0.587, 0.114]), 1e-4), 0.94, 1.06)[..., None]  # giữ chút sần của da
     px[:, :, :3] = px[:, :, :3] * (1 - wt[..., None]) + (skin * fac) * wt[..., None]
