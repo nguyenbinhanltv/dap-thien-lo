@@ -1,6 +1,7 @@
 // Chế độ chơi tay (action mode): mở trận/kết thúc trận do client báo, giới hạn chống gian lận, thưởng trong một commit có khóa token + sổ cái.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  ACTION_BONUS,
   ACTION_GRACE_MS,
   ACTION_MAX_CYCLES,
   ACTION_PUMP_PAUSE_MS,
@@ -313,6 +314,80 @@ describe('IdleService: Biển Quái (H5) — cùng idle.action.start/finish, ser
     expect(Math.abs(aLonger - aLong)).toBeLessThanOrEqual(aLong * 0.12);
     expect(aUnder).toBeLessThan(aLong * 0.9);
     expect(aUnder).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Thưởng mỗi GIỜ ĐỒNG HỒ SERVER (Linh Thạch + Tu Vi từ sổ cái `farm` + `action`) của một kịch bản client: cày idle thuần, hoặc chơi tay / Biển Quái
+ * nối tiếp start → finish → (chờ `gapMs`) → start. Chờ quá `ACTION_PUMP_PAUSE_MS` thì vòng bơm cày idle chạy một trận (trả thưởng TRƯỚC cho cả chu kỳ phía sau)
+ * rồi trận chơi tay mở ngay sau đó — đường rò cũ: hai khoản cùng trả cho một khoảng thời gian.
+ */
+function rewardPerHour(kind: 'idle' | 'manual' | 'horde', gapMs = 1000, hours = 1): number {
+  const h = mk();
+  h.svc.join(1);
+  expect(h.send({ t: IDLE_C.FARM_START, stage: 'ai_nk_1', tier: 1 }).res).toMatchObject({ ok: true });
+  // so cùng Ải/Tầng: tắt Tự Đẩy Tầng (cày idle tự lên Tầng thì thưởng/trận khác hẳn)
+  expect(h.send({ t: IDLE_C.AUTO, on: false }).res).toMatchObject({ ok: true });
+  const end = h.now() + hours * 3_600_000;
+  let run: { token: string; finishAt: number; kills: number; elites: number; durMs: number } | null = null;
+  let readyAt = h.now();
+  while (h.now() < end) {
+    h.svc.tick();
+    if (kind !== 'idle') {
+      if (run && h.now() >= run.finishAt) {
+        expect(h.finish(run.token, { won: true, kills: run.kills, elites: run.elites, durMs: run.durMs }).res).toMatchObject({ ok: true });
+        run = null;
+        readyAt = h.now() + gapMs;
+      }
+      if (!run && h.now() >= readyAt) {
+        const a = h.startMsg(h.start(kind === 'horde' ? { horde: true } : {}));
+        const p = a.plan;
+        const tot = isHordePlan(p)
+          ? hordeTotals(p)
+          : { total: p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + g.count, 0), 0), elites: p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + (g.enemy.elite ? g.count : 0), 0), 0) };
+        const cycleMs = h.svc.sessions.get(1)!.action!.cycleMs;
+        // trận tay ~1,6 chu kỳ idle (đo 65–95 s với chu kỳ 37–50 s); Biển Quái dài hơn (lịch sinh)
+        const durMs = Math.max(a.minDurMs, Math.round(cycleMs * 1.6));
+        run = { token: a.token, finishAt: h.now() + durMs, kills: tot.total, elites: tot.elites, durMs };
+      }
+    }
+    h.advance(500);
+  }
+  let got = 0;
+  for (const c of h.store.ledger) if (c.kind === 'farm' || c.kind === 'action') got += (c.delta.linhThach ?? 0) + (c.delta.tuVi ?? 0);
+  return got / hours;
+}
+
+describe('IdleService: thưởng chơi tay/Biển Quái mỗi giờ server không chồng với vòng bơm cày idle', () => {
+  const idle = rewardPerHour('idle', 0, 2);
+  for (const kind of ['manual', 'horde'] as const) {
+    for (const gapMs of [1000, ACTION_PUMP_PAUSE_MS + 1000, 40_000]) {
+      // Trước bản vá: nghỉ 16 s ≈ 1,48× (tay) / 1,45× (Biển Quái). Sai số làm tròn ngẫu nhiên của thưởng nhỏ (vài đơn vị/trận) ~±3%.
+      it(`${kind}, nghỉ ${gapMs / 1000} s giữa hai trận: ≤ ACTION_BONUS × cày idle`, () => {
+        const r = rewardPerHour(kind, gapMs, 2) / idle;
+        expect(r).toBeLessThanOrEqual(ACTION_BONUS + 0.06);
+        expect(r).toBeGreaterThan(0.75);
+      });
+    }
+  }
+  it('chuyển qua lại cày idle ↔ chơi tay: trận mở ngay sau trận cày idle không được trả lại phần chu kỳ cày đã trả trước', () => {
+    const h = mk();
+    h.svc.join(1);
+    h.send({ t: IDLE_C.FARM_START, stage: 'ai_nk_1', tier: 1 });
+    expect(h.svc.tick()).toHaveLength(1); // trận cày idle chạy và trả thưởng ngay cho chu kỳ [now, now + chu kỳ]
+    const paidCycle = h.svc.sessions.get(1)!.nextBattleAt - h.now();
+    const a = h.startMsg(h.start());
+    const p = a.plan;
+    const total = p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + g.count, 0), 0);
+    const elites = p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + (g.enemy.elite ? g.count : 0), 0), 0);
+    // kết thúc trước khi chu kỳ cày đã trả hết: không nhận Tu Vi/Linh Thạch nào thêm
+    const dur = Math.max(a.minDurMs, 1000);
+    expect(dur).toBeLessThan(paidCycle);
+    h.advance(dur);
+    const before = h.store.ledger.length;
+    expect(h.finish(a.token, { won: true, kills: total, elites, durMs: dur }).res).toMatchObject({ ok: true });
+    const led = h.store.ledger.slice(before).filter((c) => c.kind === 'action');
+    expect((led[0]?.delta.linhThach ?? 0) + (led[0]?.delta.tuVi ?? 0)).toBe(0);
   });
 });
 

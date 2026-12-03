@@ -8,6 +8,7 @@ import {
   ACTION_RUNS_PER_HOUR,
   actionFarmReward,
   actionMinDurMs,
+  actionPaidFrom,
   actionRunLive,
   actionTotals,
   applyPills,
@@ -133,6 +134,8 @@ export function actionStart(svc: IdleService, s: Session, msg: Extract<IdleClien
     cycleMs,
     maxSec: plan.maxSec,
     startedAt: now,
+    // Phần chu kỳ cày idle vòng bơm đã trả trước (trận cày thắng ngay trước khi mở trận) không được tính lại theo thời gian.
+    paidFrom: actionPaidFrom(now, svc.farmPaidUntil.get(s.charId) ?? 0),
     maxCycles: horde ? SEA_MAX_CYCLES : ACTION_MAX_CYCLES,
     ...(sched ? { sched } : {}),
   };
@@ -160,11 +163,12 @@ export function actionFinish(svc: IdleService, s: Session, msg: Extract<IdleClie
   const rng = makeRng(svc.seedOf('eco-action', s.charId, run.token));
   const farmHere = !!next.farm && next.farm.stage === stage.id;
   if (run.mode === 'farm') {
-    const r = actionFarmReward(msg.kills, run.total, now - run.startedAt, run.cycleMs, run.maxCycles);
+    // Thưởng chính theo thời gian tính từ `paidFrom` (sau phần chu kỳ cày idle đã trả trước), không từ lúc mở trận: mỗi giờ server chỉ trả một lần.
+    const r = actionFarmReward(msg.kills, run.total, now - run.paidFrom, run.cycleMs, run.maxCycles);
     if (r.times > 0) applyReward(next, ITEM_SYS, stage.reward, r.times, rewardScale(stage, run.tier) * r.scaleMul, rng, ORE_BY_REALM);
-    // Phần phụ của trận thắng (lên Tầng, nhiệm vụ, Dược Liệu, Tự Đẩy Tầng) chỉ tính khi thời gian thật ở server ≥ một trận farm idle
-    // cùng Ải/Tầng (r.times ≥ 1): client báo thắng nhanh hơn thì vẫn nhận thưởng chính theo thời gian nhưng không đẩy tiến độ nhanh hơn idle.
-    const winOk = msg.won && r.times >= 1;
+    // Phần phụ của trận thắng (lên Tầng, nhiệm vụ, Dược Liệu, Tự Đẩy Tầng) chỉ tính khi thời gian thật ở server từ lúc mở trận ≥ một trận farm idle
+    // cùng Ải/Tầng: client báo thắng nhanh hơn thì vẫn nhận thưởng chính theo thời gian nhưng không đẩy tiến độ nhanh hơn idle.
+    const winOk = msg.won && actionFarmReward(msg.kills, run.total, now - run.startedAt, run.cycleMs, run.maxCycles).times >= 1;
     if (winOk) {
       if (run.tier > (next.best[stage.id] ?? 0)) next.best[stage.id] = run.tier;
       questEvent(next, s.charId, now, 'farm_win', 1);

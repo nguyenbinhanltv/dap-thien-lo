@@ -102,6 +102,11 @@ export class IdleService {
   /** Mốc trận cày kế và lần thử Ải Chủ gần nhất theo nhân vật: sống qua lần vào/ra hub để vào lại không bỏ qua giãn cách. */
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
   readonly nextAt = new Map<number, number>();
+  /**
+   * Mốc (ms) tới đó vòng bơm cày idle đã trả thưởng trước theo nhân vật (trận cày thắng trả cho cả chu kỳ phía sau). Trận chơi tay mở trong khoảng này
+   * chỉ tính thời gian sau mốc (`actionPaidFrom`). Sống qua lần vào/ra hub như `nextAt`.
+   */
+  readonly farmPaidUntil = new Map<number, number>();
   private lastPrune = 0;
   /** Đồng hồ đo ngân sách nhịp bơm (ms, đơn điệu); test thay được. */
   clock: () => number = () => performance.now();
@@ -282,6 +287,7 @@ export class IdleService {
     if (now - this.lastPrune >= 60_000) {
       this.lastPrune = now;
       for (const [id, at] of this.nextAt) if (at <= now) this.nextAt.delete(id); // đã quá hạn: `join` dùng max(now, ·) nên giữ cũng vô nghĩa
+      for (const [id, at] of this.farmPaidUntil) if (at <= now) this.farmPaidUntil.delete(id); // quá mốc: `actionPaidFrom` lấy max với `now`
       for (const [id, runs] of this.actionRuns) if (runs.every((t) => now - t >= 3_600_000)) this.actionRuns.delete(id);
     }
     const due: Session[] = [];

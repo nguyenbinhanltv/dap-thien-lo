@@ -43,6 +43,8 @@ export interface ActionRun {
   cycleMs: number;
   maxSec: number;
   startedAt: number;
+  /** Mốc bắt đầu tính thưởng theo thời gian (`actionPaidFrom`: sau phần chu kỳ cày idle vòng bơm đã trả trước), ≥ `startedAt`. */
+  paidFrom: number;
   /** Trần số chu kỳ cày idle được trả của trận (`ACTION_MAX_CYCLES`; Biển Quái `SEA_MAX_CYCLES`). */
   maxCycles: number;
   /** Trận Biển Quái: lịch sinh sớm nhất (thời lượng tối thiểu theo số quái báo hạ, `checkActionClaim`). */
