@@ -9,7 +9,7 @@
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Kết quả ghi ở docs/handbook/horde.md.
 // H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`?dienvo=1&play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
 // camera Biển Quái của H3, `--zoom` nhân thêm khoảng cách); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
-//   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] (các tham số còn lại như trên)
+//   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] [--stage ai_ab_1] (các tham số còn lại như trên)
 // H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, sáu ảnh mỗi chiêu.
 //   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1]
 import fs from 'node:fs';
@@ -105,6 +105,8 @@ export default {
     const views = list('--views', 'desktop,phone').map((v) => VIEWS[v] ?? VIEWS.desktop!);
     const sim = opt('--mode', 'spike') === 'sim';
     const zoom = num('--zoom', 1);
+    const stage = opt('--stage', ''); // --mode sim: Ải của kế hoạch bầy (vd. ai_ab_1 có Sa Nô); trống = mặc định của Diễn Võ
+
     const sizes = list('--sizes', sim ? '150,300' : '0,150,300,500,1000').map(Number);
     const mon = opt('--mon', 'mon_soi_xam');
     const secs = num('--secs', 6);
@@ -150,7 +152,7 @@ export default {
               if (v.touch && n > G1.phone.crowd) continue;
               const pg = await ctx.newPage();
               const errs = watchErrors(pg, { tag: `${renderer}/${v.name}/${n}`, into: r.errors });
-              const url = gameUrl(r.clientPort, { dienvo: 1, play: 'horde', hordeFill: n, zoom, auto: `horde${Date.now() % 10000}`, style, level: 20, ...(v.touch ? { touch: 1 } : {}) }, { renderer });
+              const url = gameUrl(r.clientPort, { dienvo: 1, play: 'horde', hordeFill: n, zoom, auto: `horde${Date.now() % 10000}`, style, level: 20, ...(stage ? { stage } : {}), ...(v.touch ? { touch: 1 } : {}) }, { renderer });
               await pg.goto(url, { waitUntil: 'load' });
               await pg.waitForFunction(() => !!window.__dienvo?.act && !!window.__action?.horde()?.ready, undefined, { timeout: 180_000, polling: 250 });
               await pg.evaluate(() => window.__dienvo!.act!.set({ autopilot: true, immortal: true }));

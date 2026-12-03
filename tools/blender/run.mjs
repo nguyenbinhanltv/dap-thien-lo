@@ -145,6 +145,28 @@ const procedural = [
     template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
     extra: ['--id', 'mon_tan_chung', '--auto', '--height', '2.2', '--tris', '9000'],
   },
+  // Mẫu pipeline quái (ENEMY_PIPELINE_PLAN.md mục 7): Tripo multiview → `tripo_prep_mon.py` (tools/blender/skins/sa_no.json) → prep/bake.glb
+  // → chr_v3.py lên xương Mannequin; gông + xích cứng theo spine_03 (--bind). Lớp ngân sách monster_horde (assets/budgets.json).
+  {
+    id: 'mon_sa_no',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/mon_sa_no/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'mon_sa_no',
+      '--height',
+      '1.7',
+      '--tris',
+      '5000',
+      '--tex',
+      '1024',
+      '--landmarks',
+      'repo:tools/blender/skins/sa_no_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/sa_no_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',

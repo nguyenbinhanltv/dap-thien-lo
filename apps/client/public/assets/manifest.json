@@ -4812,6 +4812,81 @@
         }
       }
     },
+    "mon_sa_no": {
+      "id": "mon_sa_no",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_sa_no.glb",
+      "file": "mon_sa_no.78e3ba8557.glb",
+      "bytes": 708384,
+      "rawBytes": 2607336,
+      "triangles": 5000,
+      "rawTriangles": 5000,
+      "lod0Cap": 6000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23cc2-2c1c-7cd0-a4a7-3c571fc2e151",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23cc2-2c1c-7cd0-a4a7-3c571fc2e151",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23cc2-2c1c-7cd0-a4a7-3c571fc2e151",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 5000
+        },
+        {
+          "level": 1,
+          "triangles": 1738,
+          "target": 1750
+        },
+        {
+          "level": 2,
+          "triangles": 612,
+          "target": 600
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.9213,
+          "height": 1.6895,
+          "depth": 0.4394,
+          "minY": 0.009
+        },
+        "build": {
+          "width": 1.9213,
+          "height": 1.6895,
+          "depth": 0.4394,
+          "minY": 0.009
+        }
+      }
+    },
     "mon_soi_xam": {
       "id": "mon_soi_xam",
       "class": "monster",
