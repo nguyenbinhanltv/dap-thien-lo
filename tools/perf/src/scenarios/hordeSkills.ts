@@ -31,7 +31,7 @@ export interface SkillsOpts {
   level: number;
   /** Mốc chụp riêng (giây trận từ lúc ra chiêu, tăng dần); rỗng = `SHOT_AT`. Dùng để chụp chuỗi khung dày qua 5 nhịp của một chiêu. */
   at?: number[];
-  /** Chỉ chụp các loại hình này (`fan`, `rain`…); rỗng = mọi chiêu của bộ chiêu. */
+  /** Chỉ chụp các loại hình này (`fan`, `rain`…) hoặc các ô theo chỉ số trong bộ chiêu (`1` = mục thứ hai, #C6); rỗng = mọi chiêu của bộ chiêu. */
   kinds?: string[];
 }
 
@@ -156,6 +156,11 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         // đối chứng trong cùng lượt đo: các khung KHÔNG có VFX chiêu vùng nào (máy đo có tải ngoài thì so hai cột này, không so với lượt khác)
         const idle = m.f.filter((x) => x[3] === 0);
         byKind.none = idle.length ? summarize(idle, 0, o.secs) : null;
+        // theo từng ô của bộ chiêu (`#<i>`): tách hai chiêu cùng loại hình (Ngưng Thần Ấn r5 và Cổ Chỉ Trấn Thế r18 đều là `drop`, #C6)
+        kit.forEach((k, i) => {
+          const f = m.f.filter((x) => (x[3]! & (1 << i)) !== 0);
+          byKind[`#${i}`] = k && f.length ? summarize(f, 0, o.secs) : null;
+        });
         const all = summarize(m.f, m.raf, o.secs);
 
         // lượt 2: sáu ảnh cho mỗi chiêu từ lúc mặt nạ của nó vừa bật (báo trước → trúng → tan); thu gọn bảng phòng tập (F3) để thấy sân
@@ -166,7 +171,7 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const black: string[] = [];
         const seen = new Set<number>();
         const acts: Record<string, string[]> = {};
-        const want = kit.map((k, i) => (k && (!o.kinds?.length || o.kinds.includes(k)) ? i : -1)).filter((i) => i >= 0);
+        const want = kit.map((k, i) => (k && (!o.kinds?.length || o.kinds.includes(k) || o.kinds.includes(String(i))) ? i : -1)).filter((i) => i >= 0);
         const shotAt = o.at?.length ? o.at : SHOT_AT;
         const t1 = Date.now();
         const my: { img: Buffer; caption: string }[] = [];
@@ -258,7 +263,7 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const triLim = v.touch ? 500_000 : 2_000_000;
         if (all.trisMax >= triLim) bad.push(`${tag}: ${all.trisMax} tam giác (ngưỡng ${triLim})`);
         const kd = (k: string) => (byKind[k] ? `${byKind[k]!.cpuAvgMs}/${byKind[k]!.cpuP95Ms} (${byKind[k]!.frames} khung)` : 'không gặp');
-        console.log(`  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${p.padEnd(10)} ${n} lính (tb ${row.aliveAvg})  draw ${all.drawMax}  cpu ${all.cpuAvgMs}/${all.cpuP95Ms} ms  drop ${kd('drop')}  rain ${kd('rain')}  vết ${decalsMax} kiếm ${bladesMax}  ảnh ${files.length}  lỗi ${errs.length}`);
+        console.log(`  ${renderer.padEnd(6)} ${v.name.padEnd(7)} ${p.padEnd(10)} ${n} lính (tb ${row.aliveAvg})  draw ${all.drawMax}  cpu ${all.cpuAvgMs}/${all.cpuP95Ms} ms  drop ${kd('drop')}  rain ${kd('rain')}  vết ${decalsMax} kiếm ${bladesMax}  ô ${kit.map((_, i) => `#${i} ${kd(`#${i}`)}`).join(", ")}  ảnh ${files.length}  lỗi ${errs.length}`);
         await pg.close();
       }
       await ctx.close();
@@ -283,11 +288,11 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
     '',
     `Máy đo: ${os.cpus()[0]?.model ?? '?'} (${os.cpus().length} luồng), GPU ${gpu || '?'}. CPU = thời gian \`Game.frame()\` trung bình / p95 ms (số khung).`,
     '',
-    '| Renderer | Khung | Hướng tu | Lính (tb) | Draw (max) | Tam giác (max) | CPU mọi khung | khung không có chiêu | lúc cự kiếm (drop) | lúc mưa kiếm (rain) | lúc kiếm xoay (orbit) | lúc lưỡi trăng (line) | lúc quạt (fan) | Vết / kiếm (max) | Lớp vẽ bầy (ms/khung) | fps |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Renderer | Khung | Hướng tu | Lính (tb) | Draw (max) | Tam giác (max) | CPU mọi khung | khung không có chiêu | lúc cự kiếm (drop) | lúc mưa kiếm (rain) | lúc kiếm xoay (orbit) | lúc lưỡi trăng (line) | lúc quạt (fan) | Vết / kiếm (max) | Lớp vẽ bầy (ms/khung) | fps | theo ô (#i: tb / p95 (khung)) |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map(
       (x) =>
-        `| ${x.backend} | ${x.view} ${x.viewport} | ${x.path} | ${x.crowd} (${x.aliveAvg}) | ${x.all.drawMax} | ${x.all.trisMax} | ${cell(x.all)} | ${cell(x.byKind.none ?? null)} | ${cell(x.byKind.drop ?? null)} | ${cell(x.byKind.rain ?? null)} | ${cell(x.byKind.orbit ?? null)} | ${cell(x.byKind.line ?? null)} | ${cell(x.byKind.fan ?? null)} | ${x.decalsMax} / ${x.bladesMax} | ${x.tickMs} | ${x.all.fps} |`,
+        `| ${x.backend} | ${x.view} ${x.viewport} | ${x.path} | ${x.crowd} (${x.aliveAvg}) | ${x.all.drawMax} | ${x.all.trisMax} | ${cell(x.all)} | ${cell(x.byKind.none ?? null)} | ${cell(x.byKind.drop ?? null)} | ${cell(x.byKind.rain ?? null)} | ${cell(x.byKind.orbit ?? null)} | ${cell(x.byKind.line ?? null)} | ${cell(x.byKind.fan ?? null)} | ${x.decalsMax} / ${x.bladesMax} | ${x.tickMs} | ${x.all.fps} | ${x.kit.map((_, i) => `#${i} ${cell(x.byKind[`#${i}`] ?? null)}`).join("; ")} |`,
     ),
     '',
     bad.length ? `## Trượt (${bad.length})\n\n` + bad.map((b) => `- ${b}`).join('\n') : 'Ngưỡng G1: ĐẠT ở mọi dòng (kể cả các khung có chiêu).',
