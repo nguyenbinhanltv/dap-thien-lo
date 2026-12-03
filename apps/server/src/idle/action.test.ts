@@ -389,6 +389,35 @@ describe('IdleService: thưởng chơi tay/Biển Quái mỗi giờ server khôn
     const led = h.store.ledger.slice(before).filter((c) => c.kind === 'action');
     expect((led[0]?.delta.linhThach ?? 0) + (led[0]?.delta.tuVi ?? 0)).toBe(0);
   });
+
+  it('trận thắng đủ một chu kỳ nhưng phần lớn đã được trận cày idle trả: không Nhật Khóa/Dược Liệu thêm, Tự Đẩy Tầng không tính thắng lẫn thua', () => {
+    const h = mk();
+    h.svc.join(1);
+    h.send({ t: IDLE_C.FARM_START, stage: 'ai_nk_1', tier: 1 });
+    expect(h.svc.tick()).toHaveLength(1);
+    const s = h.svc.sessions.get(1)!;
+    const a = h.startMsg(h.start());
+    const run = s.action!;
+    const p = a.plan;
+    const total = p.waves.reduce((x, w) => x + w.groups.reduce((y, g) => y + g.count, 0), 0);
+    const elites = p.waves.reduce((x, w) => x + w.groups.reduce((y, g) => y + (g.enemy.elite ? g.count : 0), 0), 0);
+    expect(run.paidFrom).toBeGreaterThan(run.startedAt);
+    // đủ một chu kỳ tính từ lúc mở trận, nhưng chưa đủ tính từ mốc đã trả
+    const dur = Math.max(a.minDurMs, Math.ceil(run.cycleMs) + 500);
+    expect(run.startedAt + dur - run.paidFrom).toBeLessThan(run.cycleMs);
+    h.advance(dur);
+    const pre = st(h.store);
+    const quest = JSON.stringify(pre.quest);
+    const bag = JSON.stringify(pre.bag ?? {});
+    const auto = JSON.stringify(pre.auto ?? null);
+    expect(h.finish(a.token, { won: true, kills: total, elites, durMs: dur }).res).toMatchObject({ ok: true });
+    const post = st(h.store);
+    expect(JSON.stringify(post.quest)).toBe(quest);
+    expect(JSON.stringify(post.bag ?? {})).toBe(bag);
+    expect(JSON.stringify(post.auto ?? null)).toBe(auto);
+    expect(post.farm).toMatchObject({ stage: 'ai_nk_1', tier: 1 });
+    expect(post.best.ai_nk_1 ?? 0).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe('IdleService + SQLite: chơi tay ghi sổ cái đối soát được', () => {

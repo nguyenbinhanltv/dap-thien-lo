@@ -60,7 +60,7 @@ export function checkActionClaim(run: ActionRunRef, c: ActionClaim, now: number)
 /**
  * Mốc server (ms) bắt đầu tính thưởng THEO THỜI GIAN của một trận chơi tay: không sớm hơn mốc vòng bơm cày idle đã trả trước (`farmPaidUntil`).
  * Trận cày idle trả thưởng ngay lúc chạy cho cả chu kỳ phía sau (thời gian trận + nghỉ); trận chơi tay mở trong chu kỳ đó chỉ được tính phần thời gian
- * SAU khi chu kỳ ấy hết, nếu không hai khoản cùng trả cho một khoảng thời gian (rò ~1,37× idle/giờ chơi tay, ~1,22× Biển Quái trước 03/12).
+ * SAU khi chu kỳ ấy hết, nếu không hai khoản cùng trả cho một khoảng thời gian (trước 03/12 đo ~1,48× idle/giờ chơi tay, ~1,45× Biển Quái khi nghỉ 16 s giữa hai trận).
  */
 export const actionPaidFrom = (startedAt: number, farmPaidUntil: number): number => Math.max(startedAt, farmPaidUntil);
 
