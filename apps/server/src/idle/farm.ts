@@ -138,7 +138,9 @@ export function runFarm(svc: IdleService, s: Session, now: number): IdleBattleMs
     autoPushStep(next, svc.deps.data, stage, false);
   }
   const d = diff(before, snapshot(next));
-  if (!svc.apply(s, 'farm', next, d.ledger)) {
+  // Trận thắng trả thưởng cho cả chu kỳ phía sau (trận + nghỉ): mốc chốt sổ đẩy tới cuối chu kỳ để Thu Hoạch offline / trận chơi tay không trả lại phần đó.
+  const paidUntil = r.winner === 'A' ? now + (r.seconds + FARM_GAP_SEC) * 1000 : undefined;
+  if (!svc.apply(s, 'farm', next, d.ledger, undefined, paidUntil)) {
     svc.sessions.delete(s.charId);
     svc.onDrop?.(s.charId);
     return null;
@@ -147,7 +149,5 @@ export function runFarm(svc: IdleService, s: Session, now: number): IdleBattleMs
   const nextInSec = next.farm ? r.seconds + FARM_GAP_SEC : undefined;
   s.nextBattleAt = now + (nextInSec ?? FARM_GAP_SEC) * 1000;
   svc.nextAt.set(s.charId, s.nextBattleAt);
-  // Trận thắng đã trả thưởng cho cả chu kỳ [now, nextBattleAt]: trận chơi tay mở trong khoảng này không được trả lại phần đó (`actionPaidFrom`).
-  if (r.winner === 'A') svc.farmPaidUntil.set(s.charId, Math.max(svc.farmPaidUntil.get(s.charId) ?? 0, now + (r.seconds + FARM_GAP_SEC) * 1000));
   return battleMsg(s.battleNo, 'farm', stage.id, farm.tier, s.battleNo, r, r.winner === 'A' ? { ...d.reward, leveled: next.level > leveledFrom } : null, nextInSec);
 }

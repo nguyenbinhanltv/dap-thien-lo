@@ -278,7 +278,7 @@ thời gian           = forgeSeconds (nhân 1/(1 + 0,1 × cấp lò))
 
 ## 8. Idle và offline
 
-- **Thu Hoạch khi đăng nhập:** `Δ = min(now − last_settle_ts, cap)`; `cap` 8 giờ, nâng tới 12 giờ bằng Tụ Linh Trận; hiệu suất 100%. Đăng nhập nhiều lần không cộng dồn (mốc `last_settle_ts`). Server ngừng/bảo trì thì cộng bù vào trần.
+- **Thu Hoạch khi đăng nhập:** `Δ = min(now − last_settle_ts, cap)`; `cap` 8 giờ, nâng tới 12 giờ bằng Tụ Linh Trận; hiệu suất 100%. Đăng nhập nhiều lần không cộng dồn (mốc `last_settle_ts`). Mốc là cuối phần thời gian đã trả trực tuyến (`nextSettleTs`): trận cày idle thắng trả trước cả chu kỳ phía sau nên đẩy mốc tới cuối chu kỳ (có thể ở tương lai gần), nên rời hub/khởi động lại server ngay sau đó không được Thu Hoạch lại phần ấy (trước 03/12 trùng tối đa một chu kỳ mỗi lần rời ≥ 60 s). Server ngừng/bảo trì thì cộng bù vào trần.
 - **Hồ sơ cày** = `(ảiTầng, hashBuild)` → `{chuKỳTrận_s, xácSuấtThắng, kỳVọngRơi}` từ N = 16 trận mô phỏng có hạt, cache LRU. Thưởng lấy mẫu có hạt theo lô 100 trận với `seed = H(charId, lastSettleTs)`; không mô phỏng từng trận. Mục tiêu: < 10 ms/người.
 - **Thua nhiều:** nếu `xácSuấtThắng` < 0,5 thì tự lùi về tầng thấp nhất còn thắng ≥ 90% và ghi lý do trong báo cáo.
 - **Báo cáo Thu Hoạch:** thời gian, số trận thắng, vật phẩm, món đề xuất thay.
