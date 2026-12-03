@@ -20,7 +20,7 @@
 // dần) → Giữ (khựng thuần hình `SKILL_FEEL.rain`: phễu và vệt mưa đứng) → Tấn công (phễu bật phình, giọt ngọc bắn tròn, mưa ngọc xiên theo xoáy + gió,
 // mỗi nhịp một gợn mực tròn từ chân phễu, giọt bắn ở chỗ chạm; rung do `SKILL_FEEL.rain`) → Hậu quả (mưa tạnh dần, phễu nhấc lên, nở và rã nhiễu, vết rã chậm).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
 
 export interface DecalSink {
   readonly capacity: number;
@@ -260,7 +260,7 @@ const SPARK_POINT = 2;
 /** Vệt mưa thẳng (#C11): vị trí = gốc + vận tốc · tuổi, không cản, không trọng lực (giọt mưa xiên đều theo gió). */
 const SPARK_LINEAR = 3;
 /**
- * Lốc mưa xiên của Hô Phong Hoán Vũ (#C11; giây, m, phần). Phễu gió = ba dải lụa (`AoeRibbons`) trên mặt nón quanh tâm vùng, mỗi dải là một nét xoáy nửa
+ * Lốc mưa xiên của Hô Phong Hoán Vũ (#C11; giây, m, phần). Phễu gió = năm dải lụa (`AoeRibbons`) trên mặt nón quanh tâm vùng, mỗi dải là một nét xoáy nửa
  * vòng (`tail`) quay quanh trục nghiêng (`lean` m ngang mỗi m cao, theo trục x thế giới: camera Biển Quái cố định hướng nên phễu luôn xiên NGANG khung hình)
  * với tốc độ riêng (`spin` × hệ số dải). Báo trước: dải hiện dần từ dưới lên (rã ngược), phễu hẹp `narrow` → đủ, chỉ ngọc sáng dần. Trúng: phễu bật phình
  * `bulge` hồi trong `snap`, lõi sáng nhịp theo từng nhịp mưa (`pulse`), gợn mực vòng tròn từ tâm mỗi nhịp (`ripple`). Mưa: vệt ngọc rơi `fall` giây với tốc
@@ -268,31 +268,40 @@ const SPARK_LINEAR = 3;
  */
 export const STORM = {
   bands: [
-    { rIn: 0.1, rOut: 0.2, yIn: 0.25, yOut: 1.3, spin: 1.45, tail: 0.55, ink: 0.85 },
-    { rIn: 0.24, rOut: 0.38, yIn: 1.75, yOut: 3.0, spin: 1.1, tail: 0.5, ink: 0.68 },
-    { rIn: 0.42, rOut: 0.6, yIn: 3.4, yOut: 4.8, spin: 0.82, tail: 0.45, ink: 0.5 },
+    // phễu cao ~4 m (không 5,5 m): camera Biển Quái nhìn chéo xuống, vùng mưa thường nằm nửa trên khung — phễu cao hơn bị mép trên / băng sóng che
+    { rIn: 0.077, rOut: 0.147, yIn: 0.09, yOut: 0.7, spin: 1.6, tail: 0.8, ink: 0.95 },
+    { rIn: 0.157, rOut: 0.24, yIn: 0.81, yOut: 1.55, spin: 1.35, tail: 0.75, ink: 0.88 },
+    { rIn: 0.25, rOut: 0.333, yIn: 1.63, yOut: 2.37, spin: 1.15, tail: 0.7, ink: 0.8 },
+    { rIn: 0.343, rOut: 0.427, yIn: 2.44, yOut: 3.18, spin: 0.95, tail: 0.65, ink: 0.7 },
+    { rIn: 0.437, rOut: 0.52, yIn: 3.29, yOut: 4.03, spin: 0.8, tail: 0.6, ink: 0.58 },
   ],
   spin: 3.4,
-  lean: 0.32,
+  lean: 0.3,
   narrow: 0.55,
   snap: 0.22,
   bulge: 1.16,
   pulse: 0.16,
   ripple: 0.4,
   out: 0.8,
-  lift: 1.6,
-  fall: 0.3,
-  fallV: 16,
+  lift: 1,
+  fall: 0.34,
+  fallV: 18,
   swirl: 4.5,
   wind: 3.2,
   trail: 0.075,
+  /** Vệt mưa mực (lớp trộn thường, `BLADE_STREAK` trên lưới lưỡi kiếm): dài theo phần quãng rơi mỗi giây, bề ngang (m), độ đậm. */
+  inkLen: 0.13,
+  inkW: 0.2,
+  inkA: 0.8,
+  /** Nền mây mưa: vết tròn nhạt hơn mưa kiếm một chút (vệt mực + phễu là khối chính, nền không thành đĩa mực loang). */
+  wash: 0.8,
   jade: 1,
   abort: 0.25,
 } as const;
 /** Vệt mưa mỗi nhịp, giọt bắn mỗi vệt, đốm tụ lúc Chuẩn bị, giọt ngọc bắn tròn ở nhịp trúng đầu (desktop / máy yếu). */
 export const STORM_SPARKS = {
-  rain: { desktop: 9, low: 5 },
-  splash: { desktop: 2, low: 1 },
+  rain: { desktop: 16, low: 8 },
+  splash: { desktop: 1, low: 1 },
   gather: { desktop: 12, low: 6 },
   burst: { desktop: 16, low: 8 },
 } as const;
@@ -503,7 +512,7 @@ export class HordeFx {
     private readonly decals: DecalSink,
     private readonly blades: BladeSink,
     private readonly hooks: HordeFxHooks = {},
-    low = false,
+    private readonly low = false,
     core: CoreSinks = {},
   ) {
     this.rainN = low ? RAIN_SWORDS.low : RAIN_SWORDS.desktop;
@@ -865,7 +874,7 @@ export class HordeFx {
       this.spVz[s] = vz;
       this.spT[s] = tf - tl;
       this.spLife[s] = tf;
-      this.spSize[s] = 0.035 + this.rng() * 0.02;
+      this.spSize[s] = 0.06 + this.rng() * 0.03;
       this.spHeat[s] = 0.18 + this.rng() * 0.2;
       this.spMode[s] = SPARK_LINEAR;
       this.spJade[s] = STORM.jade;
@@ -890,7 +899,7 @@ export class HordeFx {
   }
 
   /**
-   * Phễu gió của lốc mưa xiên (#C11): ba dải lụa xoáy nghiêng (`STORM.bands`). Báo trước: dải hiện dần từ dưới lên (rã ngược), phễu nở từ `narrow`, xoáy
+   * Phễu gió của lốc mưa xiên (#C11): năm dải lụa xoáy nghiêng (`STORM.bands`). Báo trước: dải hiện dần từ dưới lên (rã ngược), phễu nở từ `narrow`, xoáy
    * nhanh dần, chỉ ngọc sáng dần. Đang mưa: phễu bật phình ở nhịp đầu rồi hồi, lõi sáng nhịp theo từng nhịp mưa. Hậu quả: phễu nhấc lên, nở, rã nhiễu.
    * Góc xoáy tích theo giây hình (`d` = 0 lúc khựng: phễu đứng).
    */
@@ -936,8 +945,8 @@ export class HordeFx {
     const bands = STORM.bands;
     for (let b = 0; b < bands.length && this.nr < rb.capacity; b++) {
       const B = bands[b]!;
-      // báo trước: dải b hiện khi k qua b·0,22 (dưới lên); hiện bằng rã ngược nên mép hiện là nét nhiễu, không cắt cứng
-      const show = cast ? Math.min(1, Math.max(0, (k - b * 0.22) / 0.34)) : 1;
+      // báo trước: dải b hiện khi k qua b·0,15 (dưới lên); hiện bằng rã ngược nên mép hiện là nét nhiễu, không cắt cứng
+      const show = cast ? Math.min(1, Math.max(0, (k - b * 0.15) / 0.3)) : 1;
       const er = Math.max(erode, 1 - show);
       rb.set(
         this.nr++,
@@ -1160,6 +1169,12 @@ export class HordeFx {
       else this.fade(a);
     }
     for (let s = 0; s < FX_DROPS; s++) if (this.dropAt[s]! > this.clock) this.dropAt[s] = -1;
+    // mưa lốc (#C11) đã hẹn trước tới 1 s: vệt chưa bắt đầu rơi thì bỏ, giọt bắn của vệt chưa rơi cũng bỏ (vệt đang rơi giữ giọt bắn của nó)
+    for (let s = 0; s < FX_SPARKS; s++) {
+      const t = this.spT[s]!;
+      if (this.spLife[s]! < 0 || t >= 0) continue;
+      if (this.spMode[s] === SPARK_LINEAR || t < -STORM.fall * 1.15) this.spLife[s] = -1;
+    }
   }
 
   private fade(a: Act): void {
@@ -1217,6 +1232,23 @@ export class HordeFx {
     // vết lớn nhô thêm một chút: mặt bậc hai không bám hết gợn nhỏ của sân
     dec.set(i, x, f[3]! + DECAL_Y + R * DECAL_LIFT, z, R, dx, dz, kind, p, k, w, e, seed, wash, alpha, line);
     dec.fit(i, f[4]!, f[5]!, f[6]!, f[7]!, f[8]!);
+  }
+
+  /**
+   * Vết đồng tâm nhỏ hơn vết chính của `a` (bán kính `R0`, vết này cỡ `s`·R0, 0 < s ≤ 1) ghi ngay sau `put` của vết chính: đổi thang mặt khớp bậc hai sẵn có (u = s·u′) thay vì
+   * lấy mẫu lại — vết có R đổi từng khung (gợn nở) sẽ làm `put` lấy 9 mẫu mỗi khung.
+   */
+  private putInner(a: Act, i: number, R0: number, s: number, kind: number, p: number, e: number, seed: number, wash: number, alpha: number, line: number): void {
+    const dec = this.decals;
+    const R = R0 * s;
+    if (!this.hooks.ground || !a.fitOk) {
+      dec.set(i, a.x, this.gy + DECAL_Y, a.z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+      return;
+    }
+    const f = a.fit;
+    const s2 = s * s;
+    dec.set(i, a.x, f[3]! + DECAL_Y + R * DECAL_LIFT, a.z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+    dec.fit(i, f[4]! * s, f[5]! * s, f[6]! * s2, f[7]! * s2, f[8]! * s2);
   }
 
   /** Mỗi khung (giây thật): tiến các pha, bám người chơi (px, pz) cho hình gắn theo người, ghi bộ đệm hai lưới. `gy` = độ cao mặt đất tại người chơi. */
@@ -1349,15 +1381,16 @@ export class HordeFx {
               w,
               e,
               a.seed,
-              washFor(sh.radius) * (cast ? 1 : 0.85),
-              cast && a.abort >= 0 ? Math.max(0, 1 - a.abort / STORM.abort) : 1,
+              washFor(sh.radius) * (cast ? 1 : 0.85) * (a.skin === SKIN_STORM ? STORM.wash : 1),
+              cast && a.abort >= 0 ? Math.max(0, 1 - a.abort / abortSec(a.skin)) : 1,
               cast ? 1 : 0.8,
             );
             // lốc mưa xiên (#C11): mỗi nhịp mưa một gợn mực tròn nở từ chân phễu ra gần mép vùng (sóng mặt đất của Tấn công)
-            if (a.skin === SKIN_STORM && !cast && a.state === LIVE && a.w >= 0 && a.w < STORM.ripple && nd < dec.capacity) {
+            // máy yếu bỏ gợn (vết vuông phủ cả vùng, tốn tô điểm ảnh); gợn đồng tâm dùng lại mặt khớp của vết chính, không lấy mẫu lại mỗi khung
+            if (a.skin === SKIN_STORM && !this.low && !cast && a.state === LIVE && a.w >= 0 && a.w < STORM.ripple && nd < dec.capacity) {
               const q = a.w / STORM.ripple;
               const Rr = sh.radius * (0.15 + 0.8 * (1 - (1 - q) * (1 - q)));
-              this.put(a, nd++, a.x, a.z, Rr, a.dx, a.dz, AOE_RING, Math.max(0, 1 - 0.5 / Rr), 1, -1, q, a.seed + 0.53, 0.3, 1 - q * 0.5, 0.4);
+              this.putInner(a, nd++, sh.radius, Rr / sh.radius, AOE_RING, Math.max(0, 1 - 0.5 / Rr), q, a.seed + 0.53, 0.3, 1 - q * 0.5, 0.4);
             }
             break;
           case 'orbit': {
@@ -1532,7 +1565,7 @@ export class HordeFx {
         1,
       );
     }
-    this.stepSparks(d, px, pz, gy);
+    nb = this.stepSparks(d, px, pz, gy, nb);
     dec.count = nd;
     bl.count = nb;
     this.decalsLive = nd;
@@ -1869,10 +1902,14 @@ export class HordeFx {
     );
   }
 
-  /** Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). */
-  private stepSparks(d: number, px: number, pz: number, gy: number): void {
+  /**
+   * Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). Vệt mưa (`SPARK_LINEAR`, #C11) ghi kèm một nét mực trộn thường
+   * vào lưới lưỡi kiếm từ ô `nb` (lõi ngọc cộng không đọc được trên giấy sáng); trả ô lưỡi kế.
+   */
+  private stepSparks(d: number, px: number, pz: number, gy: number, nb: number): number {
     const sp = this.sparks;
-    if (!sp) return;
+    if (!sp) return nb;
+    const bl = this.blades;
     const drag = Math.exp(-3.2 * d);
     for (let s = 0; s < FX_SPARKS; s++) {
       const life = this.spLife[s]!;
@@ -1889,21 +1926,30 @@ export class HordeFx {
       const mode = this.spMode[s]!;
       if (mode === SPARK_LINEAR) {
         // vệt mưa: vị trí giải tích (gốc + v·tuổi), hiện trong 0,05 s, đậm đều tới lúc chạm đất (giọt bắn nối tiếp)
-        if (this.ns >= sp.capacity) continue;
         const vx = this.spVx[s]!;
         const vy = this.spVy[s]!;
         const vz = this.spVz[s]!;
+        const hx = this.spX[s]! + vx * t;
+        const hy = this.spY[s]! + vy * t;
+        const hz = this.spZ[s]! + vz * t;
+        const fade = Math.min(1, t / 0.05, (life - t) / 0.03);
+        if (nb < bl.capacity) {
+          const v = Math.sqrt(vx * vx + vy * vy + vz * vz);
+          const L = v * STORM.inkLen;
+          bl.set(nb++, hx - (vx / v) * L, hy - (vy / v) * L, hz - (vz / v) * L, L, vx / v, vy / v, vz / v, STORM.inkW, STORM.inkA * fade, 0, this.spSize[s]!, BLADE_STREAK);
+        }
+        if (this.ns >= sp.capacity) continue;
         sp.set(
           this.ns++,
-          this.spX[s]! + vx * t,
-          this.spY[s]! + vy * t,
-          this.spZ[s]! + vz * t,
+          hx,
+          hy,
+          hz,
           this.spSize[s]!,
           vx,
           vy,
           vz,
           STORM.trail,
-          0.8 * Math.min(1, t / 0.05),
+          0.8 * fade,
           this.spHeat[s]!,
           0,
           this.spJade[s]!,
@@ -1971,5 +2017,6 @@ export class HordeFx {
         this.spJade[s]!,
       );
     }
+    return nb;
   }
 }

@@ -775,7 +775,7 @@ describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)'
     const c = storm();
     const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_STORM : 0) }, false, c);
     fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
-    // Chuẩn bị: ba dải phễu nghiêng (gió theo hướng ngắm, x dương), ngọc; dải trên còn ẩn (rã ngược), phễu hẹp; đốm tụ; KHÔNG có kiếm
+    // Chuẩn bị: năm dải phễu nghiêng (gió theo hướng ngắm, x dương), ngọc; dải trên còn ẩn (rã ngược), phễu hẹp; đốm tụ; KHÔNG có kiếm
     fx.update(F, 0, 0, 0);
     let rb = c.r();
     expect(rb.length).toBe(STORM.bands.length);
@@ -809,6 +809,9 @@ describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)'
     expect(streaks.reduce((a, p) => a + p.vx, 0) / streaks.length).toBeGreaterThan(1);
     expect(streaks.every((p) => Math.hypot(p.x - 3, p.z - 4) < STORM_RAIN.radius + 4)).toBe(true);
     expect(c.sp().some((p) => p.vy > 0 && p.jade > 0.5)).toBe(true);
+    // lớp mực của mưa: mỗi vệt ngọc có một nét mực trộn thường trên lưới lưỡi kiếm (không có kiếm)
+    expect(s.b().length).toBeGreaterThan(0);
+    expect(s.b().every((b) => b.ay < -0.8)).toBe(true);
     const ring = s.d().find((d) => d.kind === AOE_RING)!;
     expect(ring.R).toBeGreaterThan(STORM_RAIN.radius * 0.15);
     expect(ring.R).toBeLessThan(STORM_RAIN.radius);
@@ -856,6 +859,29 @@ describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)'
     fx2.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
     run(fx2, WAIT);
     expect(s2.b().length).toBe(RAIN_SWORDS.desktop);
+  });
+
+  it('hết trận giữa cơn mưa: vệt hẹn trước bỏ, vệt đang rơi chạm đất xong là tạnh; máy yếu không có gợn mực', () => {
+    const s = sinks();
+    const c = storm();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_STORM }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, 0.1);
+    fx.finish();
+    run(fx, STORM.fall * 1.2 + 0.05);
+    expect(c.sp().filter((p) => p.vy === -STORM.fallV).length).toBe(0);
+    expect(s.b().length).toBe(0);
+    const s2 = sinks();
+    const c2 = storm();
+    const lo = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_STORM }, true, c2);
+    lo.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(lo, WAIT);
+    lo.event(HFX_HIT, 0, 2, 0, 3, 4, 1, 0, STORM_RAIN);
+    run(lo, 0.2);
+    expect(s2.d().some((d) => d.kind === AOE_RING)).toBe(false);
+    expect(c2.r().length).toBe(STORM.bands.length);
   });
 
   it('ra liên tục (máy yếu) cùng quạt: dải lụa, tia và vết không vượt sức chứa', () => {

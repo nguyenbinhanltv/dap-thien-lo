@@ -331,13 +331,15 @@ export class AoeDecals extends InstQuad {
 
 /** Cộng vào `glow` của `AoeBlades.set` để bản thể vẽ thành LƯỠI TRĂNG (cung bay theo trục, sừng kéo về sau) thay vì thanh kiếm. */
 export const BLADE_CRESCENT = 2;
+/** `glow` của `AoeBlades.set` để bản thể vẽ thành VỆT MƯA MỰC (#C11, lốc mưa xiên): nét thon dọc trục, đầu ở mũi. */
+export const BLADE_STREAK = 4;
 
 export class AoeBlades extends InstQuad {
   /** x, y, z của CHUÔI kiếm, chiều dài (m). */
   readonly pos: Float32Array;
   /** Trục kiếm (đơn vị, chuôi → mũi), bề rộng (m). */
   readonly axis: Float32Array;
-  /** độ đậm (0..1), tan (0..1), hạt giống, độ dày nét vàng (0..1; cộng `BLADE_CRESCENT` = vẽ lưỡi trăng thay kiếm). */
+  /** độ đậm (0..1), tan (0..1), hạt giống, độ dày nét vàng (0..1; cộng `BLADE_CRESCENT` = vẽ lưỡi trăng thay kiếm; bằng `BLADE_STREAK` = vệt mưa mực, không chỉ vàng). */
   readonly fx: Float32Array;
 
   constructor(o: AoeFxOpts) {
@@ -371,9 +373,11 @@ export class AoeBlades extends InstQuad {
       const guard = step(0.16, y).mul(step(y, 0.2)).mul(step(x, 0.95));
       const grip = step(0.03, y).mul(step(y, 0.16)).mul(step(x, 0.2));
       const shape = max(blade, max(guard, grip)).toVar();
-      // `glow` ≥ 2 = lưỡi trăng; phần lẻ là độ dày nét vàng (kiếm nhỏ 1 = mép vàng dày đọc được từ xa; cự kiếm ~0,3 = thân mực viền chỉ vàng)
-      const mC = step(1.5, iF.w).toVar();
-      const glow = iF.w.sub(mC.mul(2)).toVar();
+      // `glow` ≥ 2 = lưỡi trăng, ≥ 4 = vệt mưa mực (#C11); phần lẻ là độ dày nét vàng (kiếm nhỏ 1 = mép vàng dày đọc được từ xa; cự kiếm ~0,3 = thân mực
+      // viền chỉ vàng)
+      const mS = step(3.5, iF.w).toVar();
+      const mC = step(1.5, iF.w).sub(mS).toVar();
+      const glow = iF.w.sub(mC.mul(2)).sub(mS.mul(4)).toVar();
       const ew = mix(float(0.1), float(0.3), glow).toVar();
       const edge = blade.mul(smoothstep(bladeW.sub(ew), bladeW.sub(ew.mul(0.33)), x));
       const spine = blade.mul(step(x, mix(float(0.035), float(0.09), glow)));
@@ -384,8 +388,11 @@ export class AoeBlades extends InstQuad {
       const ri = length(vec2(X, y.add(0.42))).div(1.22);
       const cres = smoothstep(1.0, 0.95, ro).mul(smoothstep(0.98, 1.03, ri)).toVar();
       const gCres = cres.mul(smoothstep(0.86, 0.93, ro));
-      const body = mix(shape, cres, mC);
-      const g = mix(gSword, gCres, mC).toVar();
+      // vệt mưa mực (lốc mưa xiên, #C11): nét bút mảnh dọc trục, đầu rơi (v = 1) đậm và tròn, đuôi thon nhạt dần; không chỉ vàng (lõi ngọc ở lớp cộng)
+      const sw = mix(float(0.45), float(0.95), y).toVar();
+      const streak = smoothstep(sw, sw.sub(0.3), x).mul(smoothstep(0, 0.45, y)).mul(smoothstep(1, 0.93, y)).mul(mix(float(0.45), float(1), y));
+      const body = mix(mix(shape, cres, mC), streak, mS);
+      const g = mix(gSword, gCres, mC).mul(float(1).sub(mS)).toVar();
       const n = vnoise(vec2(u.x.mul(3), y.mul(16)).add(vec2(iF.z.mul(31.7), iF.z.mul(11.3)))).toVar();
       const th = iF.y.mul(1.2).sub(0.2);
       const keep = smoothstep(th, th.add(0.16), n);
