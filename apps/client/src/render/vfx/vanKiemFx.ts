@@ -1,5 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { abs, atan, attribute, cos, exp, float, max, mix, normalView, positionGeometry, positionViewDirection, pow, sin, smoothstep, step, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, atan, attribute, clamp, cos, dot, exp, float, max, mix, normalView, positionGeometry, positionViewDirection, pow, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { longUyenTexture } from '../weapons/longUyen/materials';
+import { DEFAULT_LONG_UYEN_STYLE, LONG_UYEN_STYLES, type LongUyenStyleKey } from '../weapons/longUyen/styles';
 import { vnoise, type N } from './common';
 
 /**
@@ -39,17 +41,58 @@ const sstep = (e0: number, e1: number, x: number) => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-// Ngũ Sắc Chi Mặc của demo (tuyến tính xấp xỉ) + kim tuyến thay chu sa.
-const DEEP = vec3(0.035, 0.043, 0.059);
-const HEAVY = vec3(0.086, 0.102, 0.125);
-const SMOKY = vec3(0.227, 0.259, 0.298);
-const MIST = vec3(0.553, 0.58, 0.6);
-const PAPER = vec3(0.935, 0.91, 0.855);
-const GOLD = vec3(0.714, 0.631, 0.353);
+// Bảng màu 4 phong cách đồng bộ với Âm Dương Long Uyên Kiếm (`thuymac`, `donghua` Ngân Long, `khackim` Khắc Kim, `uminh` U Minh).
+const initS = LONG_UYEN_STYLES[DEFAULT_LONG_UYEN_STYLE];
+const uVk = {
+  yang: uniform(new THREE.Color(initS.bladeYang)),
+  yin: uniform(new THREE.Color(initS.bladeYin)),
+  rune: uniform(new THREE.Color(initS.bladeRune)),
+  edge: uniform(new THREE.Color(initS.bladeEdge)),
+  metal: uniform(new THREE.Color(initS.metal)),
+  accent: uniform(new THREE.Color(initS.accent)),
+  hilt: uniform(new THREE.Color(initS.hilt)),
+  tassel: uniform(new THREE.Color(initS.tassel)),
+  ripple: uniform(new THREE.Color(initS.ripple)),
+  ring: uniform(new THREE.Color(initS.runeRing)),
+  light: uniform(initS.light ? 1 : 0),
+};
+let vkStyleKey: LongUyenStyleKey = DEFAULT_LONG_UYEN_STYLE;
+
+/** Đổi phong cách toàn bộ Vạn Kiếm Quy Tông và kiếm bay/cự kiếm dùng chung (`inkSwordColor`) theo 4 phong cách Long Uyên. */
+export function setVanKiemStyle(key: LongUyenStyleKey): void {
+  vkStyleKey = key;
+  const s = LONG_UYEN_STYLES[key];
+  uVk.yang.value.set(s.bladeYang);
+  uVk.yin.value.set(s.bladeYin);
+  uVk.rune.value.set(s.bladeRune);
+  uVk.edge.value.set(s.bladeEdge);
+  uVk.metal.value.set(s.metal);
+  uVk.accent.value.set(s.accent);
+  uVk.hilt.value.set(s.hilt);
+  uVk.tassel.value.set(s.tassel);
+  uVk.ripple.value.set(s.ripple);
+  uVk.ring.value.set(s.runeRing);
+  uVk.light.value = s.light ? 1 : 0;
+}
+export const getVanKiemStyle = (): LongUyenStyleKey => vkStyleKey;
+
+/** Vật liệu Standard tắt đèn (an toàn trên pass MRT của WebGL2, tránh lỗi `MeshBasicNodeMaterial`). */
+function vkMat(transparent = true, depthWrite = false): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ transparent, depthWrite, side: THREE.DoubleSide, fog: false });
+  m.lights = false;
+  m.emissiveNode = vec3(0, 0, 0);
+  if (transparent) m.forceSinglePass = true;
+  return m;
+}
 
 /**
- * Thanh cổ kiếm của demo (`createXianxiaSwordGeo`): mũi +Y (y = 3,18), chuôi xuống tới -0,92, tua lụa tới -1,55. Thuộc tính `aPart`:
- * 0 lưỡi, 1 hộ thủ cánh phượng, 2 chuôi + đốc sen, 3 ấn tâm (kim tuyến), 4 tua lụa.
+ * Thanh Âm Dương Long Uyên Kiếm bản instanced (vòng #23) dùng chung cho Vạn Kiếm Quy Tông và toàn bộ phi kiếm/cự kiếm của Kiếm tu:
+ * mũi +Y (y = 3,18), chuôi xuống tới -0,92, tua lụa tới -1,55. Thuộc tính `aPart`:
+ *   0 lưỡi Âm Dương 6 cạnh vát (uv.x 0..0,5 = nửa Dương, 0,5..1 = nửa Âm),
+ *   1 hộ thủ vành tròn mây rồng + cổ ngậm lưỡi,
+ *   2 chuôi quấn + rồng cuộn + vành đốc,
+ *   3 đĩa thái cực (hộ thủ + đốc, uv 0..1 lấy mẫu atlas Thái Cực),
+ *   4 tua lụa (lắc trong shader).
  */
 export function vanKiemSwordGeometry(): THREE.BufferGeometry {
   const pos: number[] = [];
@@ -70,73 +113,83 @@ export function vanKiemSwordGeometry(): THREE.BufferGeometry {
     tri(a, b, c, [u0, v0], [u1, v0], [u1, v1], p);
     tri(a, c, d, [u0, v0], [u1, v1], [u0, v1], p);
   };
-  // 1. lưỡi: tiết diện thoi, phình nhẹ gần mũi
+  // 1. Lưỡi Âm Dương vát sống giữa: mặt trước & sau đều có u = 0 ở mép trái (-X, Dương), 0,5 ở sống giữa, 1 ở mép phải (+X, Âm)
   const segs = [
-    { y: 0, w: 0.088, t: 0.036 },
-    { y: 0.7, w: 0.074, t: 0.032 },
-    { y: 1.65, w: 0.066, t: 0.028 },
-    { y: 2.35, w: 0.08, t: 0.026 },
-    { y: 2.75, w: 0.048, t: 0.018 },
+    { y: 0.08, w: 0.105, t: 0.036 },
+    { y: 0.75, w: 0.095, t: 0.033 },
+    { y: 1.75, w: 0.088, t: 0.029 },
+    { y: 2.55, w: 0.082, t: 0.025 },
+    { y: 2.86, w: 0.05, t: 0.017 },
   ];
   for (let i = 0; i < segs.length - 1; i++) {
     const s0 = segs[i]!;
     const s1 = segs[i + 1]!;
-    const v0 = s0.y / 3.15;
-    const v1 = s1.y / 3.15;
+    const v0 = s0.y / 3.18;
+    const v1 = s1.y / 3.18;
     const aL = V(-s0.w, s0.y, 0), aR = V(s0.w, s0.y, 0), aF = V(0, s0.y, s0.t), aB = V(0, s0.y, -s0.t);
     const bL = V(-s1.w, s1.y, 0), bR = V(s1.w, s1.y, 0), bF = V(0, s1.y, s1.t), bB = V(0, s1.y, -s1.t);
     quad(aL, aF, bF, bL, 0, 0, 0.5, v0, v1);
     quad(aF, aR, bR, bF, 0, 0.5, 1, v0, v1);
-    quad(aR, aB, bB, bR, 0, 0, 0.5, v0, v1);
-    quad(aB, aL, bL, bB, 0, 0.5, 1, v0, v1);
+    quad(aR, aB, bB, bR, 0, 1, 0.5, v0, v1);
+    quad(aB, aL, bL, bB, 0, 0.5, 0, v0, v1);
   }
   const ls = segs[segs.length - 1]!;
   const tL = V(-ls.w, ls.y, 0), tR = V(ls.w, ls.y, 0), tF = V(0, ls.y, ls.t), tB = V(0, ls.y, -ls.t), tip = V(0, 3.18, 0);
-  tri(tL, tF, tip, [0, 0.87], [0.5, 0.87], [0.5, 1], 0);
-  tri(tF, tR, tip, [0.5, 0.87], [1, 0.87], [0.5, 1], 0);
-  tri(tR, tB, tip, [0, 0.87], [0.5, 0.87], [0.5, 1], 0);
-  tri(tB, tL, tip, [0.5, 0.87], [1, 0.87], [0.5, 1], 0);
-  // 2. hộ thủ cánh phượng
-  for (const side of [-1, 1]) {
-    const g = [
-      { x: 0, y0: -0.1, y1: 0.09, z: 0.068 },
-      { x: side * 0.14, y0: -0.08, y1: 0.07, z: 0.052 },
-      { x: side * 0.28, y0: -0.02, y1: 0.14, z: 0.036 },
-      { x: side * 0.39, y0: 0.1, y1: 0.23, z: 0.014 },
-    ];
-    for (let i = 0; i < g.length - 1; i++) {
-      const p0 = g[i]!;
-      const p1 = g[i + 1]!;
-      const f00 = V(p0.x, p0.y0, p0.z), f01 = V(p0.x, p0.y1, p0.z), f10 = V(p1.x, p1.y0, p1.z), f11 = V(p1.x, p1.y1, p1.z);
-      const b00 = V(p0.x, p0.y0, -p0.z), b01 = V(p0.x, p0.y1, -p0.z), b10 = V(p1.x, p1.y0, -p1.z), b11 = V(p1.x, p1.y1, -p1.z);
-      if (side > 0) {
-        quad(f00, f10, f11, f01, 1);
-        quad(b10, b00, b01, b11, 1);
-        quad(f01, f11, b11, b01, 1);
-        quad(b00, b10, f10, f00, 1);
-      } else {
-        quad(f10, f00, f01, f11, 1);
-        quad(b00, b10, b11, b01, 1);
-        quad(f11, f01, b01, b11, 1);
-        quad(b10, b00, f00, f10, 1);
+  tri(tL, tF, tip, [0, 0.9], [0.5, 0.9], [0.5, 1], 0);
+  tri(tF, tR, tip, [0.5, 0.9], [1, 0.9], [0.5, 1], 0);
+  tri(tR, tB, tip, [1, 0.9], [0.5, 0.9], [0.5, 1], 0);
+  tri(tB, tL, tip, [0.5, 0.9], [0, 0.9], [0.5, 1], 0);
+
+  // 2. Hộ thủ Long Uyên: vành tròn chạm nổi + 6 cánh mây rồng ôm vành + cổ ngậm lưỡi (aPart = 1)
+  const addRing = (cy: number, rIn: number, rOut: number, halfZ: number, seg: number, p: number) => {
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2;
+      const a1 = ((i + 1) / seg) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      // Cánh mây gợn sóng quanh vành ngoài (6 thùy mây rồng)
+      const w0 = rOut * (1 + 0.16 * Math.abs(Math.sin(a0 * 3)));
+      const w1 = rOut * (1 + 0.16 * Math.abs(Math.sin(a1 * 3)));
+      const i0F = V(c0 * rIn, cy + s0 * rIn, halfZ), i1F = V(c1 * rIn, cy + s1 * rIn, halfZ);
+      const o0F = V(c0 * w0, cy + s0 * w0, halfZ * 0.72), o1F = V(c1 * w1, cy + s1 * w1, halfZ * 0.72);
+      const i0B = V(c0 * rIn, cy + s0 * rIn, -halfZ), i1B = V(c1 * rIn, cy + s1 * rIn, -halfZ);
+      const o0B = V(c0 * w0, cy + s0 * w0, -halfZ * 0.72), o1B = V(c1 * w1, cy + s1 * w1, -halfZ * 0.72);
+      quad(i0F, o0F, o1F, i1F, p);
+      quad(o0B, i0B, i1B, o1B, p);
+      quad(o0F, o0B, o1B, o1F, p);
+    }
+  };
+  addRing(0, 0.165, 0.275, 0.056, 16, 1);
+  // Cổ ngậm lưỡi (ricasso) nối từ hộ thủ lên gốc lưỡi
+  quad(V(-0.13, 0.12, 0.046), V(0.13, 0.12, 0.046), V(0.11, 0.28, 0.038), V(-0.11, 0.28, 0.038), 1);
+  quad(V(0.13, 0.12, -0.046), V(-0.13, 0.12, -0.046), V(-0.11, 0.28, -0.038), V(0.11, 0.28, -0.038), 1);
+
+  // 3. Đĩa Thái Cực mặt cầu nhẹ ở hộ thủ & đốc (aPart = 3, uv 0..1 lấy mẫu trực tiếp atlas Thái Cực)
+  const addDisc = (cy: number, r: number, z: number, seg: number) => {
+    for (const sgn of [1, -1]) {
+      const c = V(0, cy, z * sgn);
+      for (let i = 0; i < seg; i++) {
+        const a0 = (i / seg) * Math.PI * 2;
+        const a1 = ((i + 1) / seg) * Math.PI * 2;
+        const p0 = V(Math.cos(a0) * r, cy + Math.sin(a0) * r, z * 0.65 * sgn);
+        const p1 = V(Math.cos(a1) * r, cy + Math.sin(a1) * r, z * 0.65 * sgn);
+        const u0 = [Math.cos(a0) * 0.5 + 0.5, Math.sin(a0) * 0.5 + 0.5];
+        const u1 = [Math.cos(a1) * 0.5 + 0.5, Math.sin(a1) * 0.5 + 0.5];
+        if (sgn > 0) tri(p0, p1, c, u0, u1, [0.5, 0.5], 3);
+        else tri(p1, p0, c, u1, u0, [0.5, 0.5], 3);
       }
     }
-  }
-  // 3. ấn tâm hộ thủ (kim tuyến)
-  for (const s of [1, -1]) {
-    const c = V(0, 0, 0.088 * s), t = V(0, 0.065, 0.065 * s), b = V(0, -0.065, 0.065 * s), l = V(-0.055, 0, 0.065 * s), r = V(0.055, 0, 0.065 * s);
-    const pairs: [THREE.Vector3, THREE.Vector3][] = s > 0 ? [[l, b], [b, r], [r, t], [t, l]] : [[b, l], [r, b], [t, r], [l, t]];
-    for (const [a, d] of pairs) tri(a, d, c, [0, 0], [1, 0], [0.5, 1], 3);
-  }
-  // 4. chuôi đốt vòng + đốc sen
+  };
+  addDisc(0, 0.172, 0.068, 12);
+  addDisc(-0.8, 0.095, 0.046, 10);
+
+  // 4. Chuôi quấn + rồng cuộn nổi quanh chuôi + vành đốc vương miện (aPart = 2)
   const rings = [
-    { y: -0.1, r: 0.044 },
-    { y: -0.26, r: 0.036 },
-    { y: -0.44, r: 0.042 },
-    { y: -0.62, r: 0.036 },
-    { y: -0.74, r: 0.072 },
-    { y: -0.84, r: 0.048 },
-    { y: -0.92, r: 0.015 },
+    { y: -0.18, r: 0.056 },
+    { y: -0.32, r: 0.072 }, // vòng cuộn rồng 1
+    { y: -0.44, r: 0.052 },
+    { y: -0.56, r: 0.068 }, // vòng cuộn rồng 2
+    { y: -0.68, r: 0.05 },
+    { y: -0.78, r: 0.054 },
   ];
   for (let i = 0; i < rings.length - 1; i++) {
     const r0 = rings[i]!;
@@ -153,14 +206,16 @@ export function vanKiemSwordGeometry(): THREE.BufferGeometry {
       );
     }
   }
-  // 5. tua lụa (lắc trong shader)
+  addRing(-0.8, 0.092, 0.145, 0.04, 10, 1);
+
+  // 5. Tua lụa (lắc trong shader, aPart = 4)
   for (let i = 0; i < 4; i++) {
     const v0 = i / 4;
     const v1 = (i + 1) / 4;
-    const y0 = -0.9 - v0 * 0.65;
-    const y1 = -0.9 - v1 * 0.65;
-    const w0 = 0.032 * (1 - v0 * 0.55);
-    const w1 = 0.032 * (1 - v1 * 0.55);
+    const y0 = -0.92 - v0 * 0.63;
+    const y1 = -0.92 - v1 * 0.63;
+    const w0 = 0.036 * (1 - v0 * 0.55);
+    const w1 = 0.036 * (1 - v1 * 0.55);
     const a = V(-w0, y0, 0), b = V(w0, y0, 0), c = V(w1, y1, 0), d = V(-w1, y1, 0);
     quad(a, b, c, d, 4, 0, 1, v0, v1);
     quad(b, a, d, c, 4, 0, 1, v0, v1);
@@ -192,25 +247,61 @@ export function vanKiemJianGeometry(): THREE.BufferGeometry {
 export const vkJianAxes = (lp: N): { along: N; across: N } => ({ along: lp.z.sub(VK_JIAN_DZ).div(VK_JIAN_K), across: lp.x.div(VK_JIAN_K) });
 
 /**
- * Màu kiếm mực (shader "Ngũ Sắc Chi Mặc" của demo): lưỡi sống mực đậm → viền xám → nét giấy theo fresnel, chữ chạy dọc sống; ấn/tua kim tuyến.
- * `along`/`across`: tọa độ dọc/ngang thân theo đơn vị demo (mũi ở along 3,18).
+ * Màu kiếm Âm Dương Long Uyên cho toàn bộ phi kiếm / cự kiếm (đồng bộ 4 phong cách `setVanKiemStyle` + atlas 512²):
+ *   - lưỡi (`aPart = 0`): chia nửa Dương / nửa Âm sắc nét, phù văn cổ triện dọc sống, ấn Thái Cực tròn giữa lưỡi, viền sáng cạnh lưỡi;
+ *   - hộ thủ (`aPart = 1`): kim loại rồng chạm nổi + viền fresnel ánh điểm nhấn;
+ *   - chuôi + rồng cuộn (`aPart = 2`): ngấn dây da tối xen cuộn kim loại rồng;
+ *   - đĩa Thái Cực (`aPart = 3`): lấy mẫu trực tiếp hình Thái Cực xoay + vành kim kép từ `longUyenTexture()`;
+ *   - tua lụa (`aPart = 4`): chuyển sắc thân tua → điểm nhấn.
  */
 export function inkSwordColor(along: N, across: N): N {
+  const atlas = longUyenTexture();
   const part = attribute('aPart', 'float') as N;
   const u = uv() as N;
-  const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection))), 2.2) as N;
-  const ridge = float(1).sub(smoothstep(0, 0.45, abs(u.x.sub(0.5)).mul(2)));
-  const flow = vnoise(vec2(along.mul(2.4).sub(time.mul(0.95)), across.mul(10))) as N;
-  const runes = smoothstep(0.66, 0.82, sin(along.mul(18).sub(time.mul(2.2))).mul(flow)).mul(ridge);
-  let blade = mix(SMOKY, DEEP, ridge.mul(0.85).add(0.15)) as N;
-  blade = mix(blade, MIST, smoothstep(0.35, 0.85, flow).mul(float(1).sub(ridge)).mul(0.72));
-  blade = mix(blade, PAPER, fres.mul(0.78)).add(vec3(0.82, 0.8, 0.74).mul(runes).mul(0.35));
-  const guard = mix(mix(DEEP, SMOKY, fres.mul(0.6)), PAPER, pow(fres, 1.8).mul(0.55));
-  const bands = sin(along.mul(42)).mul(0.5).add(0.5);
-  const hilt = mix(DEEP, SMOKY, bands.mul(0.4).add(fres.mul(0.45)));
-  const seal = GOLD.mul(fres.mul(0.35).add(1));
-  const tassel = mix(HEAVY, GOLD, smoothstep(0.25, 0.95, u.y));
-  let col = blade;
+  const light = float(uVk.light);
+  const key = max(dot(normalView, vec3(0.42, 0.78, 0.46).normalize()), 0).toVar();
+  const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection)).clamp(0, 1)), 2.2).toVar() as N;
+
+  // Lưỡi Âm Dương: side ∈ [-1, 1] từ u.x (0 = mép Dương, 0,5 = sống giữa, 1 = mép Âm)
+  const side = u.x.mul(2).sub(1).toVar();
+  const flow = vnoise(vec2(along.mul(2.8).sub(time.mul(1.8)), across.mul(12))).toVar() as N;
+  const yinSide = smoothstep(-0.08, 0.08, side.add(flow.sub(0.5).mul(0.08))).toVar();
+  const yang = mix(vec3(uVk.yang).mul(0.86), vec3(uVk.yang).mul(mix(1.32, 1.06, light)), flow.mul(0.4).add(fres.mul(0.45)));
+  const yin = mix(vec3(uVk.yin), vec3(uVk.yin).add(vec3(0.14, 0.15, 0.17)), flow.mul(0.3).add(fres.mul(0.4)));
+  const runeBand = float(1).sub(smoothstep(0, 0.46, abs(side.sub(0.12))));
+  const rune = texture(atlas, vec2(clamp(side.sub(0.12).mul(1.8).add(0.5), 0, 1), u.y.mul(8))).r;
+  const pulse = sin(time.mul(2.8).sub(along.mul(3.2))).mul(0.22).add(0.88);
+  const withRune = mix(mix(yang, yin, yinSide), vec3(uVk.rune).mul(mix(1.5, 1.12, light)).mul(pulse), rune.mul(runeBand).mul(0.9)).toVar();
+  // Ấn Thái Cực giữa lưỡi
+  const emX = side.mul(1.55).toVar();
+  const emY = u.y.sub(0.48).mul(26.0).toVar();
+  const emMask = float(1).sub(smoothstep(0.85, 1.0, vec2(emX, emY).length()));
+  const emT = texture(atlas, clamp(vec2(emX, emY).mul(0.5).add(0.5), 0.01, 0.99)).toVar();
+  const emC = mix(mix(vec3(uVk.yang), vec3(uVk.yin), emT.g), vec3(uVk.rune), emT.b);
+  const bladeBase = mix(withRune, emC, emMask.mul(0.88)).mul(key.mul(0.32).add(0.76));
+  const edgeGlint = vec3(uVk.edge).mul(smoothstep(0.7, 0.98, abs(side)).mul(mix(0.65, 0.22, light)));
+  const blade = mix(bladeBase.add(edgeGlint), vec3(uVk.yin), smoothstep(0.88, 0.99, abs(side)).mul(light).mul(0.7));
+
+  // Hộ thủ mây rồng + chuôi quấn rồng
+  const guard = vec3(uVk.metal)
+    .mul(key.mul(0.72).add(0.42))
+    .add(vec3(uVk.accent).mul(fres.mul(mix(0.7, 0.35, light))));
+  const bands = smoothstep(0.35, 0.72, sin(along.mul(26)).mul(0.5).add(0.5));
+  const hilt = mix(vec3(uVk.hilt), vec3(uVk.metal), bands.mul(0.78)).mul(key.mul(0.65).add(0.45));
+
+  // Đĩa Thái Cực xoay ở hộ thủ & đốc
+  const disc = u.mul(2).sub(1).toVar();
+  const ang = time.mul(0.9).toVar();
+  const ca = cos(ang);
+  const sa = sin(ang);
+  const rotP = vec2(disc.x.mul(ca).sub(disc.y.mul(sa)), disc.x.mul(sa).add(disc.y.mul(ca)));
+  const tj = texture(atlas, clamp(rotP.mul(0.5).add(0.5), 0.01, 0.99)).toVar();
+  const seal = mix(mix(vec3(0.95, 0.93, 0.88), vec3(0.03, 0.035, 0.04), tj.g), vec3(uVk.rune).mul(mix(1.35, 1.05, light)), tj.b);
+
+  // Tua lụa
+  const tassel = mix(vec3(uVk.tassel), vec3(uVk.accent), smoothstep(0.25, 0.95, u.y));
+
+  let col = blade as N;
   col = mix(col, guard, step(0.5, part));
   col = mix(col, hilt, step(1.5, part));
   col = mix(col, seal, step(2.5, part));
@@ -228,9 +319,9 @@ export function tasselSway(lp: N, along: N, k: number, zUp: boolean): N {
   return lp.add((zUp ? vec3(a, b, 0) : vec3(a, 0, b)).mul(sway));
 }
 
-/** Vật liệu kiếm mực của đàn kiếm Vạn Kiếm (hệ +Y của demo). */
-function inkSwordMaterial(opacity: N): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide });
+/** Vật liệu kiếm Long Uyên của đàn kiếm Vạn Kiếm (hệ +Y của demo). */
+function inkSwordMaterial(opacity: N): THREE.MeshStandardNodeMaterial {
+  const m = vkMat(true, true);
   const part = attribute('aPart', 'float') as N;
   const lp = positionGeometry as N;
   const u = uv() as N;
@@ -240,10 +331,10 @@ function inkSwordMaterial(opacity: N): THREE.MeshBasicNodeMaterial {
   return m;
 }
 
-/** Trận đồ dưới đất (bát quái kiếm trận) + rạn đất lúc cự kiếm chạm: đĩa phẳng bán kính `VK_GROUND_R`, mực + kim tuyến ở vòng trong. */
+/** Trận đồ dưới đất (bát quái kiếm trận) + rạn đất lúc cự kiếm chạm: đồng bộ 4 phong cách Long Uyên. */
 const VK_GROUND_R = 11.5;
-function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNodeMaterial {
+  const m = vkMat(true, false);
   const p = (positionGeometry as N).xy;
   const r = p.length();
   const ang = atan(p.y, p.x);
@@ -254,13 +345,13 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshBasicNodeM
   const oct = smoothstep(0.06, 0, abs(cos(ang.mul(4).add(time.mul(0.55))).mul(10.5).sub(sr))).mul(step(sr, 17.5));
   const ticks = smoothstep(0.85, 0.98, sin(ang.mul(24).sub(time.mul(1.4)))).mul(smoothstep(0.45, 0, abs(sr.sub(14))));
   const sigil = c1.add(c2).add(c3).add(oct.mul(0.7)).add(ticks.mul(0.85)).clamp(0, 1).mul(u.arr);
-  const sigCol = mix(vec3(0.1, 0.12, 0.12), GOLD, c1.mul(0.8));
+  const sigCol = mix(vec3(uVk.ripple), vec3(uVk.ring), c1.mul(0.85));
   const n = vnoise(p.div(VK_S).mul(0.85)) as N;
   const jag = sin(ang.mul(9).add(n.mul(4.2)));
   const rr = r.div(VK_S);
   const crack = smoothstep(0.12, 0, abs(jag)).mul(float(1).sub(smoothstep(1, 21, rr)));
   const crater = float(1).sub(smoothstep(0, 5.5, rr)).mul(0.85);
-  const crCol = mix(vec3(0.04, 0.05, 0.06), GOLD.mul(0.7), crater.mul(0.6));
+  const crCol = mix(vec3(uVk.yin), vec3(uVk.accent).mul(0.85), crater.mul(0.65));
   const ck = crack.add(crater).clamp(0, 1).mul(u.crack);
   const edge = float(1).sub(smoothstep(VK_GROUND_R - 1.2, VK_GROUND_R, r));
   m.colorNode = mix(sigCol, crCol, ck.div(max(ck.add(sigil), 0.001)));
@@ -268,9 +359,9 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshBasicNodeM
   return m;
 }
 
-/** Ấn trời 32 tia trên đỉnh xoáy: tia mực + hai vòng kim tuyến. */
-function skySealMaterial(op: N): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+/** Ấn trời 32 tia trên đỉnh xoáy: đồng bộ 4 phong cách Long Uyên. */
+function skySealMaterial(op: N): THREE.MeshStandardNodeMaterial {
+  const m = vkMat(true, false);
   const p = (uv() as N).mul(2).sub(1);
   const r = p.length();
   const ang = atan(p.y, p.x);
@@ -278,14 +369,14 @@ function skySealMaterial(op: N): THREE.MeshBasicNodeMaterial {
   const ring = smoothstep(0.03, 0, abs(r.sub(0.88))).add(smoothstep(0.025, 0, abs(r.sub(0.48))));
   const core = exp(r.mul(-3.8));
   const mask = rays.mul(0.9).add(ring).add(core).clamp(0, 1).mul(float(1).sub(smoothstep(0.92, 1, r)));
-  m.colorNode = mix(vec3(0.08, 0.1, 0.12), GOLD, ring.mul(0.85).add(core.mul(0.5)).clamp(0, 1));
+  m.colorNode = mix(vec3(uVk.ripple), vec3(uVk.ring), ring.mul(0.85).add(core.mul(0.55)).clamp(0, 1));
   m.opacityNode = mask.mul(op);
   return m;
 }
 
-/** Vòng hào quang mực quanh chuôi cự kiếm. */
-function haloMaterial(op: N): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+/** Vòng hào quang quanh chuôi cự kiếm: đồng bộ 4 phong cách Long Uyên. */
+function haloMaterial(op: N): THREE.MeshStandardNodeMaterial {
+  const m = vkMat(true, false);
   const p = (uv() as N).mul(2).sub(1);
   const r = p.length();
   const ang = atan(p.y, p.x);
@@ -293,16 +384,16 @@ function haloMaterial(op: N): THREE.MeshBasicNodeMaterial {
   const inner = smoothstep(0.05, 0, abs(r.sub(0.45))).mul(0.75);
   const arc = smoothstep(0.06, 0, abs(r.sub(0.86))).mul(smoothstep(0.3, 0.9, sin(ang.mul(6).sub(time.mul(2.5)))));
   const mask = brush.add(inner).add(arc).clamp(0, 1).mul(step(r, 1));
-  m.colorNode = mix(vec3(0.06, 0.08, 0.1), GOLD, arc.mul(0.9));
+  m.colorNode = mix(vec3(uVk.ripple), vec3(uVk.accent), arc.mul(0.9));
   m.opacityNode = mask.mul(op);
   return m;
 }
 
-/** Vòm xung kích (nửa cầu, fresnel). */
-function domeMaterial(colorLin: [number, number, number], op: N): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+/** Vòm xung kích (nửa cầu, fresnel): đồng bộ 4 phong cách Long Uyên (vòng trong điểm nhấn, vòng ngoài màu chính). */
+function domeMaterial(accent: boolean, op: N): THREE.MeshStandardNodeMaterial {
+  const m = vkMat(true, false);
   const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection))), 2.2) as N;
-  m.colorNode = vec3(...colorLin);
+  m.colorNode = accent ? vec3(uVk.accent) : vec3(uVk.ripple);
   m.opacityNode = fres.mul(0.85).add(0.15).mul(op);
   return m;
 }
@@ -376,8 +467,8 @@ export class VanKiemFx {
 
     const half = new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2);
     this.domes = [
-      new THREE.Mesh(half, domeMaterial([0.714, 0.631, 0.353], this.u.dome0)),
-      new THREE.Mesh(half, domeMaterial([0.12, 0.14, 0.14], this.u.dome1)),
+      new THREE.Mesh(half, domeMaterial(true, this.u.dome0)),
+      new THREE.Mesh(half, domeMaterial(false, this.u.dome1)),
     ];
     this.group.add(this.ground, this.swarm, this.skySeal, this.giant, ...this.domes);
     this.group.name = 'vankiem';
