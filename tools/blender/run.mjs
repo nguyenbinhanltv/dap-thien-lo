@@ -343,6 +343,28 @@ const procedural = [
       'repo:tools/blender/skins/sa_tuong_bind.json',
     ],
   },
+  // Thiên Lộ Sứ (quái thường Anh Biến): Tripo multiview → tripo_prep_mon.py (skins/thien_lo_su.json: xoay -90°, vá mặt giả sau gáy, lật
+  // bàn chân ngược) → Mannequin. Nón rộng cứng theo Head, gậy đèn liền tay phải cứng theo hand_r. Lớp monster_horde.
+  {
+    id: 'mon_thien_lo_su',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/mon_thien_lo_su/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'mon_thien_lo_su',
+      '--height',
+      '1.8',
+      '--tris',
+      '5000',
+      '--tex',
+      '1024',
+      '--landmarks',
+      'repo:tools/blender/skins/thien_lo_su_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/thien_lo_su_bind.json',
+    ],
+  },
   // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng bốn chân. Chân thẳng đứng dưới thân không hợp crawler_rig → xương thú bốn chân
   // tối giản + clip thủ tục nước kiệu (tools/blender/beast_rig.py, cấu hình skins/kim_van_thu_beast.json). Lớp monster_horde.
   {
