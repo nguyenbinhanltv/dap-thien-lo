@@ -53,6 +53,15 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - Commit kind `action` (`apps/server/src/idle/store.ts`), khóa `action:<charId>:<token>`.
 - Vòng bơm cày idle (`IdleService.tick`) bỏ qua phiên có trận chơi tay đang sống và nghỉ 15 s sau mỗi trận. Client không gửi `action.start` (bot cũ, bản phát lại) vẫn được bơm như cũ.
 
+### Nhánh Biển Quái (`horde: true`, H5)
+
+Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ dựng kế hoạch và các ngưỡng kiểm. Chi tiết và số: `docs/handbook/horde.md`.
+
+- `action.start {…, horde: true}`: `parseIdleMsg` chỉ nhận boolean và bỏ mọi trường lạ (client KHÔNG gửi được `kit`, `total`, `aliveMax`, `minDurMs`). Cày: server dựng `hordePlan(build, …)` từ `packages/content` (gồm bộ chiêu bầy `plan.horde.kit`, trần sống theo `low`); Ải Chủ (`mode: 'boss'`) bỏ qua cờ, vẫn là kế hoạch Ải Chủ. Trận sống giữ thêm lịch sinh (`run.sched` = `hordeSchedule(plan)`).
+- `action.finish`: `total` = `hordeTotals(plan).total` (lính + thực thể); thời lượng tối thiểu = `hordeMinDurMs(sched, kills, elites)` thay `actionMinDurMs` (không phụ thuộc tốc độ diệt; một bước mô phỏng có thể hạ trên 100 con); trần chu kỳ thưởng `SEA_MAX_CYCLES`. Các kiểm còn lại (token một lần, đồng hồ server ≥ 0,9 × `durMs`, `run_cap`, `run_live`) như trận thường.
+- Client: `ActionLoop` (tham số `horde`, từ `FLAGS.horde`) gửi cờ, `settle()` chờ `hordeMinDurMs` theo số đã giết; số gửi lên lấy từ `sim.summary`, không từ `actionStore`. Có token thì `actionStore.note().server` = true, HUD tắt dòng "Chơi thử" (kiểm bằng `pnpm shots idlestage --mode action --server 1 --query play=horde`).
+- Kiểm: `apps/server/src/idle/action.test.ts` mục "Biển Quái (H5)", `packages/shared/src/action/reward.test.ts`, `pnpm --filter @dtl/bot-client security` mục `idle(bầy)`, `pnpm bots` (một nửa số bot chơi tay đánh Biển Quái).
+
 ## Kiểm
 
 - `pnpm --filter @dtl/shared test` (`src/action/*.test.ts`), `pnpm --filter @dtl/content test` (`src/actionPlan.test.ts`, `src/idleGolden.test.ts`), `pnpm --filter @dtl/server test` (`src/idle/action.test.ts`, gồm SQLite + đối soát sổ cái).
@@ -80,8 +89,8 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
 - `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
 - Diễn Võ Trường (`?dienvo=1`, `?lab=`), trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
-- `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này; từ H5 đi cùng vòng server (`idle.action.start` với `horde: true`, thưởng như chơi tay), xem `docs/handbook/horde.md` mục H2 và H5. `&zoom=<0.5–3>` nhân khoảng cách camera bám theo (thử khung xa).
-- Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`.
+- `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này; từ H5 đi cùng vòng server (`idle.action.start` với `horde: true`, thưởng như chơi tay), xem mục "Nhánh Biển Quái" bên dưới và `docs/handbook/horde.md` (trang sống, có mục "Chơi thử G2"). `&zoom=<0.5–3>` nhân khoảng cách camera Biển Quái.
+- Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`, `__action.report()` (tóm tắt trận: có token server không, giây, hạ/tổng, quái lính sống/đỉnh, máu thấp nhất, thắng, thưởng; `apps/client/src/game/action/runReport.ts`).
 - Ảnh và số đo: `pnpm shots idlestage --query "idle=mock&play=action&style=thuymac" [--renderer webgl2] [--view 390] [--every 4]`. Lệnh tự lái, chụp định kỳ và ghi `perf-action.json` (draw call, tam giác, CPU `Game.frame()`). Thêm `&touch=1` để ép chế độ cảm ứng.
 
 ## Điều khiển
