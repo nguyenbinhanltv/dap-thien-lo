@@ -16,7 +16,24 @@ import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, BLADE_CRESCENT } f
 export interface DecalSink {
   readonly capacity: number;
   count: number;
-  set(i: number, x: number, y: number, z: number, R: number, dx: number, dz: number, kind: number, p: number, k: number, w: number, e: number, seed: number, wash: number, alpha: number, line: number): void;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    R: number,
+    dx: number,
+    dz: number,
+    kind: number,
+    p: number,
+    k: number,
+    w: number,
+    e: number,
+    seed: number,
+    wash: number,
+    alpha: number,
+    line: number,
+  ): void;
   /** Uốn vết `i` theo mặt sân (sau `set`): y += sx·lx + sz·lz + cx·lx² + cz·lz² + exy·lx·lz với lx, lz ∈ [−1, 1] là tọa độ trong tấm. */
   fit(i: number, sx: number, sz: number, cx: number, cz: number, exy: number): void;
   commit(): void;
@@ -24,28 +41,93 @@ export interface DecalSink {
 export interface BladeSink {
   readonly capacity: number;
   count: number;
-  set(i: number, x: number, y: number, z: number, len: number, ax: number, ay: number, az: number, width: number, alpha: number, dissolve: number, seed: number, glow: number): void;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    len: number,
+    ax: number,
+    ay: number,
+    az: number,
+    width: number,
+    alpha: number,
+    dissolve: number,
+    seed: number,
+    glow: number,
+  ): void;
   commit(): void;
 }
 
 export interface RibbonSink {
   readonly capacity: number;
   count: number;
-  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number): void;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    R: number,
+    theta: number,
+    half: number,
+    seed: number,
+    sweep: number,
+    head: number,
+    tail: number,
+    erode: number,
+    ink: number,
+    rIn: number,
+    rOut: number,
+    yIn: number,
+    yOut: number,
+    core: number,
+    sink: number,
+    bleed: number,
+  ): void;
   commit(): void;
 }
 export interface SparkSink {
   readonly capacity: number;
   count: number;
   /** `jade` (0..1, #C6): ngả ngọc thay vàng cổ (bộ chiêu Lâm Thồn). */
-  set(i: number, x: number, y: number, z: number, size: number, vx: number, vy: number, vz: number, trail: number, alpha: number, heat: number, round: number, jade?: number): void;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    size: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    trail: number,
+    alpha: number,
+    heat: number,
+    round: number,
+    jade?: number,
+  ): void;
   commit(): void;
 }
 /** Phiến ấn triện vuông (#C6, `AoeSeals`): (x, y đáy, z), nửa cạnh, góc, bề dày, nén dọc, phình ngang, mực, rã, hạt giống, lõi cộng, độ nóng, ngọc. */
 export interface SealSink {
   readonly capacity: number;
   count: number;
-  set(i: number, x: number, y: number, z: number, half: number, theta: number, thick: number, squash: number, bulge: number, ink: number, erode: number, seed: number, core: number, hot: number, jade: number): void;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    half: number,
+    theta: number,
+    thick: number,
+    squash: number,
+    bulge: number,
+    ink: number,
+    erode: number,
+    seed: number,
+    core: number,
+    hot: number,
+    jade: number,
+  ): void;
   commit(): void;
 }
 /** Bồn của lõi cộng (#C4) và phiến ấn (#C6); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
@@ -94,7 +176,21 @@ const CRESCENT = { y: 0.9, fade: 0.12, max: 8 } as const;
  * rã từ `erodeAt` trong `erode`; lõi cộng tắt trong `coreOut` sau khi quét xong; mặt cắt nghiêng từ (rIn·R, yIn) tới (rOut·R, yOut): mép ngoài cao ngang
  * ngực, mặt dải ngửa về camera.
  */
-export const FAN_FX = { sweep: 0.2, head0: 0.14, tail: 0.6, erodeAt: 0.2, erode: 0.5, coreOut: 0.16, sink: 0.55, rIn: 0.66, rOut: 1.0, yIn: 0.5, yOut: 1.6, ripple: 0.42, life: 0.72 } as const;
+export const FAN_FX = {
+  sweep: 0.2,
+  head0: 0.14,
+  tail: 0.6,
+  erodeAt: 0.2,
+  erode: 0.5,
+  coreOut: 0.16,
+  sink: 0.55,
+  rIn: 0.66,
+  rOut: 1.0,
+  yIn: 0.5,
+  yOut: 1.6,
+  ripple: 0.42,
+  life: 0.72,
+} as const;
 /** Dải cuộn sau lưng lúc Chuẩn bị của `fan` (phần của tầm; m): mảnh, ngang hông → ngực. */
 const WIND = { r: 0.4, rIn: 0.5, rOut: 0.78, yIn: 0.8, yOut: 1.35, tail: 0.75 } as const;
 /** Lõi cộng của `fan`: số đốm tụ khí / tia lửa (desktop / máy yếu). */
@@ -111,7 +207,30 @@ const SPARK_POINT = 2;
  * dập: nén dọc `squash`, phình `bulge`, hồi trong `settle`; chớp giấy trắng `flash`; lún từ `sinkAt` trong `sink` (mặt trên dừng `rest` m trên đất =
  * dấu ấn); rã từ `erodeAt` trong `erode`; lõi cộng giữ tới `coreHold` rồi tắt trong `coreOut`; vành vuông nở trong `ripple`; hết sau `life`.
  */
-export const SEAL = { hover: 7.5, formAt: 0.45, spin: Math.PI / 4, side: 0.36, sideMin: 1.2, sideMax: 2.4, thick: 0.36, squash: 0.55, bulge: 1.1, settle: 0.1, flash: 0.14, sinkAt: 0.18, sink: 0.4, rest: 0.08, erodeAt: 0.5, erode: 0.75, coreHold: 0.4, coreOut: 0.5, ripple: 0.4, life: 1.3, jade: 0.85 } as const;
+export const SEAL = {
+  hover: 5,
+  formAt: 0.45,
+  spin: Math.PI / 4,
+  side: 0.36,
+  sideMin: 1.2,
+  sideMax: 2.4,
+  thick: 0.36,
+  squash: 0.55,
+  bulge: 1.1,
+  settle: 0.1,
+  flash: 0.14,
+  sinkAt: 0.18,
+  sink: 0.4,
+  rest: 0.08,
+  erodeAt: 0.5,
+  erode: 0.75,
+  coreHold: 0.4,
+  coreOut: 0.5,
+  ripple: 0.4,
+  life: 1.3,
+  jade: 0.85,
+  abort: 0.2,
+} as const;
 /** Đốm ngọc tụ về tâm ấn / bụi ngọc bắn từ bốn cạnh (desktop / máy yếu); bốn tia vàng ở bốn góc luôn có. */
 export const SEAL_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 20, low: 10 }, corners: 4 } as const;
 /** Nửa cạnh phiến ấn theo bán kính vùng (m). */
@@ -131,6 +250,8 @@ interface Act {
   ki: number;
   /** Bóng riêng (`SKIN_*`). */
   skin: number;
+  /** Phiến ấn bị hủy lúc báo trước: giây đã rã (< 0 = không hủy). */
+  abort: number;
   slot: number;
   state: number;
   /** Giây đã qua trong trạng thái hiện tại và từ lúc vào LIVE. */
@@ -248,7 +369,33 @@ export class HordeFx {
     this.sparks = core.sparks ?? null;
     this.seals = core.seals ?? null;
     for (let i = 0; i < FX_ACTS; i++) {
-      this.acts.push({ on: false, shape: { kind: 'fan', range: 1, arc: 1, knock: 0, cap: 1 }, ki: -1, skin: SKIN_DEFAULT, slot: -1, state: CAST, t: 0, age: 0, wait: 0, x: 0, z: 0, dx: 0, dz: 1, w: -1, wDur: 0, waves: 0, ends: 0, seed: 0, ang: 0, wt: new Float32Array(CRESCENT.max).fill(-1), wx: new Float32Array(CRESCENT.max), wz: new Float32Array(CRESCENT.max), fit: new Float64Array(9), fitOk: false });
+      this.acts.push({
+        on: false,
+        shape: { kind: 'fan', range: 1, arc: 1, knock: 0, cap: 1 },
+        ki: -1,
+        skin: SKIN_DEFAULT,
+        abort: -1,
+        slot: -1,
+        state: CAST,
+        t: 0,
+        age: 0,
+        wait: 0,
+        x: 0,
+        z: 0,
+        dx: 0,
+        dz: 1,
+        w: -1,
+        wDur: 0,
+        waves: 0,
+        ends: 0,
+        seed: 0,
+        ang: 0,
+        wt: new Float32Array(CRESCENT.max).fill(-1),
+        wx: new Float32Array(CRESCENT.max),
+        wz: new Float32Array(CRESCENT.max),
+        fit: new Float64Array(9),
+        fitOk: false,
+      });
     }
   }
 
@@ -260,7 +407,9 @@ export class HordeFx {
 
   /** Danh sách chiêu đang vẽ dạng `loại:pha:giây` (công cụ chụp ghi kèm ảnh; không dùng trong vòng khung). */
   list(): string[] {
-    return this.acts.filter((a) => a.on).map((a) => `${a.shape.kind}:${a.state === CAST ? 'cast' : a.state === LIVE ? 'live' : 'end'}:${a.t.toFixed(2)}`);
+    return this.acts
+      .filter((a) => a.on)
+      .map((a) => `${a.shape.kind}:${a.state === CAST ? 'cast' : a.state === LIVE ? 'live' : 'end'}:${a.t.toFixed(2)}`);
   }
 
   /** Số chiêu vùng đang vẽ. */
@@ -464,7 +613,9 @@ export class HordeFx {
     a.on = true;
     a.shape = shape;
     a.ki = ki;
-    a.skin = this.hooks.skin?.(ki) ?? SKIN_DEFAULT;
+    // thiếu bồn phiến ấn thì lùi về cự kiếm (bóng mặc định), không để chiêu chỉ còn vết
+    a.skin = this.seals ? (this.hooks.skin?.(ki) ?? SKIN_DEFAULT) : SKIN_DEFAULT;
+    a.abort = -1;
     a.slot = -1;
     a.state = CAST;
     a.t = 0;
@@ -587,7 +738,9 @@ export class HordeFx {
   finish(): void {
     for (const a of this.acts) {
       if (!a.on) continue;
-      if (a.state === CAST) a.on = false;
+      // phiến ấn đang ngưng tụ là khối lớn: rã nhanh thay vì tắt cứng
+      if (a.state === CAST && a.skin === SKIN_SEAL) a.abort = Math.max(a.abort, 0);
+      else if (a.state === CAST) a.on = false;
       else this.fade(a);
     }
     for (let s = 0; s < FX_DROPS; s++) if (this.dropAt[s]! > this.clock) this.dropAt[s] = -1;
@@ -603,7 +756,24 @@ export class HordeFx {
    * Ghi vết của chiêu `a` vào ô `i`, uốn theo mặt sân quanh (x, z) trong ô vuông ±R: lấy mẫu 9 điểm độ cao (tâm, bốn cạnh, bốn góc) rồi khớp mặt bậc hai.
    * Mẫu được giữ lại tới khi vết dời quá 0,35 m hoặc đổi cỡ (vết đứng yên lấy mẫu đúng một lần).
    */
-  private put(a: Act, i: number, x: number, z: number, R: number, dx: number, dz: number, kind: number, p: number, k: number, w: number, e: number, seed: number, wash: number, alpha: number, line: number): void {
+  private put(
+    a: Act,
+    i: number,
+    x: number,
+    z: number,
+    R: number,
+    dx: number,
+    dz: number,
+    kind: number,
+    p: number,
+    k: number,
+    w: number,
+    e: number,
+    seed: number,
+    wash: number,
+    alpha: number,
+    line: number,
+  ): void {
     const dec = this.decals;
     const g = this.hooks.ground;
     if (!g) {
@@ -652,16 +822,31 @@ export class HordeFx {
       const sh = a.shape;
       if (a.state === CAST) {
         // báo trước quá hạn mà không có nhịp trúng (người chơi gục giữa lúc vung): bỏ
-        if (a.t > a.wait + 0.6) {
-          a.on = false;
-          continue;
+        // (phiến ấn thì rã trong `SEAL.abort` giây thay vì tắt cứng)
+        if (a.abort < 0 && a.t > a.wait + 0.6) {
+          if (a.skin === SKIN_SEAL) a.abort = 0;
+          else {
+            a.on = false;
+            continue;
+          }
+        }
+        if (a.abort >= 0) {
+          a.abort += d;
+          if (a.abort >= SEAL.abort) {
+            a.on = false;
+            continue;
+          }
         }
       } else {
         a.age += d;
         if (a.w >= 0) a.w += d;
         if (a.state === LIVE) {
           if (a.age > liveTtl(sh)) this.fade(a);
-        } else if (a.t >= FADE[sh.kind] && (sh.kind !== 'drop' || a.age > dropLife(a.skin)) && (sh.kind !== 'fan' || a.age >= FAN_FX.life)) {
+        } else if (
+          a.t >= FADE[sh.kind] &&
+          (sh.kind !== 'drop' || a.age > dropLife(a.skin)) &&
+          (sh.kind !== 'fan' || a.age >= FAN_FX.life)
+        ) {
           a.on = false;
           continue;
         }
@@ -677,12 +862,47 @@ export class HordeFx {
             const z = cast ? pz : a.z;
             // quạt một nhịp: sau sóng trúng tự tan (không chờ END)
             const ef = cast ? 0 : Math.min(1, Math.max(0, a.age - 0.08) / FADE.fan);
-            if (ef < 1) this.put(a, nd++, x, z, sh.range, a.dx, a.dz, AOE_FAN, Math.cos(sh.arc / 2), k, w, Math.max(e, ef), a.seed, washFor(sh.range), 1, 1);
+            if (ef < 1)
+              this.put(
+                a,
+                nd++,
+                x,
+                z,
+                sh.range,
+                a.dx,
+                a.dz,
+                AOE_FAN,
+                Math.cos(sh.arc / 2),
+                k,
+                w,
+                Math.max(e, ef),
+                a.seed,
+                washFor(sh.range),
+                1,
+                1,
+              );
             // gợn mực tròn từ chân người (sóng xung kích): vành mỏng nở 0,25R → 1,15R, rã dần
             if (!cast && a.age < FAN_FX.ripple && nd < dec.capacity) {
               const q = a.age / FAN_FX.ripple;
               const R = sh.range * (0.25 + 0.9 * (1 - (1 - q) * (1 - q)));
-              this.put(a, nd++, a.x, a.z, R, a.dx, a.dz, AOE_RING, Math.max(0, 1 - 0.55 / R), 1, -1, q, a.seed + 0.37, 0.32, 1 - q * 0.5, 0.45);
+              this.put(
+                a,
+                nd++,
+                a.x,
+                a.z,
+                R,
+                a.dx,
+                a.dz,
+                AOE_RING,
+                Math.max(0, 1 - 0.55 / R),
+                1,
+                -1,
+                q,
+                a.seed + 0.37,
+                0.32,
+                1 - q * 0.5,
+                0.45,
+              );
             }
             if (!cast && ef >= 1 && a.age >= FAN_FX.life) a.on = false;
             break;
@@ -695,20 +915,71 @@ export class HordeFx {
             break;
           }
           case 'rain':
-            this.put(a, nd++, a.x, a.z, sh.radius, a.dx, a.dz, AOE_CIRCLE, 0, k, w, e, a.seed, washFor(sh.radius) * (cast ? 1 : 0.85), 1, cast ? 1 : 0.8);
+            this.put(
+              a,
+              nd++,
+              a.x,
+              a.z,
+              sh.radius,
+              a.dx,
+              a.dz,
+              AOE_CIRCLE,
+              0,
+              k,
+              w,
+              e,
+              a.seed,
+              washFor(sh.radius) * (cast ? 1 : 0.85),
+              1,
+              cast ? 1 : 0.8,
+            );
             break;
           case 'orbit': {
             const R = sh.radius + sh.width;
             // vành bám người chơi; lúc báo trước vành nở từ trong ra
             const grow = cast ? 0.35 + 0.65 * k : 1;
-            this.put(a, nd++, px, pz, R * grow, a.dx, a.dz, AOE_RING, (sh.radius - sh.width) / R, 1, -1, e, a.seed, cast ? 0.16 : 0.1, cast ? k : 1, cast ? 1 : 0.55);
+            this.put(
+              a,
+              nd++,
+              px,
+              pz,
+              R * grow,
+              a.dx,
+              a.dz,
+              AOE_RING,
+              (sh.radius - sh.width) / R,
+              1,
+              -1,
+              e,
+              a.seed,
+              cast ? 0.16 : 0.1,
+              cast ? k : 1,
+              cast ? 1 : 0.55,
+            );
             break;
           }
           case 'line': {
             const R = sh.len / 2;
             const ox = cast ? px : a.x;
             const oz = cast ? pz : a.z;
-            this.put(a, nd++, ox + a.dx * R, oz + a.dz * R, R, a.dx, a.dz, AOE_RECT, sh.half / R, k, w, e, a.seed, washFor(sh.half * 2), 1, cast ? 1 : 0.7);
+            this.put(
+              a,
+              nd++,
+              ox + a.dx * R,
+              oz + a.dz * R,
+              R,
+              a.dx,
+              a.dz,
+              AOE_RECT,
+              sh.half / R,
+              k,
+              w,
+              e,
+              a.seed,
+              washFor(sh.half * 2),
+              1,
+              cast ? 1 : 0.7,
+            );
             break;
           }
         }
@@ -730,7 +1001,21 @@ export class HordeFx {
           // trục kiếm = tiếp tuyến theo chiều xoay (mũi kiếm đi trước); góc tăng thì (sin, cos) quay theo (cos, −sin)
           const tx = Math.cos(th);
           const tz = -Math.sin(th);
-          bl.set(nb++, px + sx * rad - tx * ORBIT.len * 0.5, gy + ORBIT.y, pz + sz * rad - tz * ORBIT.len * 0.5, ORBIT.len, tx, 0, tz, ORBIT.width, alpha, e, a.seed + i * 0.13, 1);
+          bl.set(
+            nb++,
+            px + sx * rad - tx * ORBIT.len * 0.5,
+            gy + ORBIT.y,
+            pz + sz * rad - tz * ORBIT.len * 0.5,
+            ORBIT.len,
+            tx,
+            0,
+            tz,
+            ORBIT.width,
+            alpha,
+            e,
+            a.seed + i * 0.13,
+            1,
+          );
         }
       } else if (sh.kind === 'drop' && a.skin === SKIN_SEAL) {
         this.sealCore(a, cast, gy);
@@ -761,7 +1046,21 @@ export class HordeFx {
           const dist = Math.min(sh.len, t * sh.speed) - L;
           const cx = a.wx[i]! + a.dx * dist;
           const cz = a.wz[i]! + a.dz * dist;
-          bl.set(nb++, cx, (g ? g(cx, cz) : gy) + CRESCENT.y, cz, L, a.dx, 0, a.dz, sh.half * 2, Math.min(1, t / 0.04), t > T ? (t - T) / CRESCENT.fade : 0, a.seed + i * 0.21, BLADE_CRESCENT + 1);
+          bl.set(
+            nb++,
+            cx,
+            (g ? g(cx, cz) : gy) + CRESCENT.y,
+            cz,
+            L,
+            a.dx,
+            0,
+            a.dz,
+            sh.half * 2,
+            Math.min(1, t / 0.04),
+            t > T ? (t - T) / CRESCENT.fade : 0,
+            a.seed + i * 0.21,
+            BLADE_CRESCENT + 1,
+          );
         }
       }
     }
@@ -788,7 +1087,21 @@ export class HordeFx {
       // mũi ở (dropX, gy + h − 12% chiều dài chìm đất), chuôi lùi ngược trục
       const base = this.dropY[s]!;
       const tipY = (base === base ? base : gy) + h - RAIN.len * 0.12;
-      bl.set(nb++, this.dropX[s]! - ax * RAIN.len, tipY - ay * RAIN.len, this.dropZ[s]! - az * RAIN.len, RAIN.len, ax, ay, az, RAIN.width, t < 0 ? Math.min(1, (t + RAIN.fall) / 0.06) : 1, dis, this.dropSeed[s]!, 1);
+      bl.set(
+        nb++,
+        this.dropX[s]! - ax * RAIN.len,
+        tipY - ay * RAIN.len,
+        this.dropZ[s]! - az * RAIN.len,
+        RAIN.len,
+        ax,
+        ay,
+        az,
+        RAIN.width,
+        t < 0 ? Math.min(1, (t + RAIN.fall) / 0.06) : 1,
+        dis,
+        this.dropSeed[s]!,
+        1,
+      );
     }
     this.stepSparks(d, px, pz, gy);
     dec.count = nd;
@@ -829,12 +1142,47 @@ export class HordeFx {
     if (nd < cap) {
       const side = cast ? h * (1 + 0.6 * (1 - k)) : h * 1.04;
       const es = cast ? 0 : Math.max(e, Math.min(1, Math.max(0, a.age - SEAL.erodeAt) / SEAL.erode));
-      this.put(a, nd++, a.x, a.z, side, a.dx, a.dz, AOE_SQUARE, -1, 1, -1, es, a.seed + 0.61, cast ? 0.12 + 0.3 * k : 0.5, 1, cast ? k : 0.8);
+      const fade = cast && a.abort >= 0 ? Math.max(0, 1 - a.abort / SEAL.abort) : 1;
+      this.put(
+        a,
+        nd++,
+        a.x,
+        a.z,
+        side,
+        a.dx,
+        a.dz,
+        AOE_SQUARE,
+        -1,
+        1,
+        -1,
+        es,
+        a.seed + 0.61,
+        cast ? 0.12 + 0.3 * k : 0.5,
+        fade,
+        cast ? k : 0.8,
+      );
     }
     if (!cast && a.age < SEAL.ripple && nd < cap) {
       const q = a.age / SEAL.ripple;
       const side = h * 1.05 + (R * 0.92 - h * 1.05) * (1 - (1 - q) * (1 - q));
-      this.put(a, nd++, a.x, a.z, side, a.dx, a.dz, AOE_SQUARE, Math.max(0, 1 - 0.6 / side), 1, -1, q, a.seed + 0.29, 0.34, 1 - q * 0.5, 0.5);
+      this.put(
+        a,
+        nd++,
+        a.x,
+        a.z,
+        side,
+        a.dx,
+        a.dz,
+        AOE_SQUARE,
+        Math.max(0, 1 - 0.6 / side),
+        1,
+        -1,
+        q,
+        a.seed + 0.29,
+        0.34,
+        1 - q * 0.5,
+        0.5,
+      );
     }
     return nd;
   }
@@ -851,15 +1199,49 @@ export class HordeFx {
     const th0 = Math.atan2(a.dx, a.dz);
     const y0 = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
     if (cast) {
+      // bị hủy giữa lúc ngưng tụ (gục / hết trận): rã nhiễu + tắt lõi trong `SEAL.abort` giây
+      const ab = a.abort < 0 ? 0 : Math.min(1, a.abort / SEAL.abort);
       const tf = a.wait * SEAL.formAt;
       if (a.t < tf) {
         const q = a.t / tf;
         const eo = 1 - (1 - q) * (1 - q) * (1 - q);
-        sk.set(this.nk++, a.x, y0 + SEAL.hover * (1 - 0.12 * q), a.z, h * (0.45 + 0.55 * eo), th0 + SEAL.spin * (1 - eo), thick, 1, 1, 1, 1 - eo, a.seed, 0.25 + 0.45 * q, 0, SEAL.jade);
+        sk.set(
+          this.nk++,
+          a.x,
+          y0 + SEAL.hover * (1 - 0.12 * q),
+          a.z,
+          h * (0.45 + 0.55 * eo),
+          th0 + SEAL.spin * (1 - eo),
+          thick,
+          1,
+          1,
+          1,
+          Math.max(1 - eo, ab),
+          a.seed,
+          (0.25 + 0.45 * q) * (1 - ab),
+          0,
+          SEAL.jade,
+        );
       } else {
         const q = Math.min(1, (a.t - tf) / Math.max(1e-3, a.wait - tf));
-        // rơi nhanh dần (đáy chạm đất đúng lúc trúng), giãn dọc nhẹ khi lao
-        sk.set(this.nk++, a.x, y0 + SEAL.hover * 0.88 * (1 - q * q * q), a.z, h, th0, thick, 1 + 0.15 * q, 1, 1, 0, a.seed, 0.7 + 0.3 * q, 0, SEAL.jade);
+        // rơi nhanh dần (đáy chạm đất đúng lúc trúng); giãn dọc nhẹ chỉ khi đang lao, nhịp trúng tới muộn thì phiến nằm nguyên dáng chờ
+        sk.set(
+          this.nk++,
+          a.x,
+          y0 + SEAL.hover * 0.88 * (1 - q * q * q),
+          a.z,
+          h,
+          th0,
+          thick,
+          a.t <= a.wait ? 1 + 0.15 * q : 1,
+          1,
+          1,
+          ab,
+          a.seed,
+          (0.7 + 0.3 * q) * (1 - ab),
+          0,
+          SEAL.jade,
+        );
       }
       return;
     }
@@ -908,7 +1290,28 @@ export class HordeFx {
       const oz = cast ? pz : a.z;
       const y0 = this.hooks.ground ? this.hooks.ground(ox, oz) : gy;
       const R = a.shape.range * WIND.r * (1 + wind * 0.8);
-      rb.set(this.nr++, ox, y0, oz, R, th0 + Math.PI, half, a.seed + 0.5, -1, 0.15 + 0.85 * k, WIND.tail, wind, (0.35 + 0.5 * k) * (1 - wind * 0.5), WIND.rIn, WIND.rOut, WIND.yIn, WIND.yOut, 0.3 + 0.7 * k * k, 0, wind);
+      rb.set(
+        this.nr++,
+        ox,
+        y0,
+        oz,
+        R,
+        th0 + Math.PI,
+        half,
+        a.seed + 0.5,
+        -1,
+        0.15 + 0.85 * k,
+        WIND.tail,
+        wind,
+        (0.35 + 0.5 * k) * (1 - wind * 0.5),
+        WIND.rIn,
+        WIND.rOut,
+        WIND.yIn,
+        WIND.yOut,
+        0.3 + 0.7 * k * k,
+        0,
+        wind,
+      );
       if (cast || this.nr >= rb.capacity) return;
     }
     if (a.age >= FAN_FX.life) return;
@@ -920,7 +1323,28 @@ export class HordeFx {
     const tail = FAN_FX.tail * (1 - 0.5 * Math.min(1, Math.max(0, t - FAN_FX.sweep) / 0.3));
     const core = t < FAN_FX.sweep ? 1 : Math.max(0, 1 - (t - FAN_FX.sweep) / FAN_FX.coreOut);
     const y = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
-    rb.set(this.nr++, a.x, y, a.z, a.shape.range, th0, half, a.seed, 1, head, tail, e, 1 - 0.4 * e, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
+    rb.set(
+      this.nr++,
+      a.x,
+      y,
+      a.z,
+      a.shape.range,
+      th0,
+      half,
+      a.seed,
+      1,
+      head,
+      tail,
+      e,
+      1 - 0.4 * e,
+      FAN_FX.rIn,
+      FAN_FX.rOut,
+      FAN_FX.yIn,
+      FAN_FX.yOut,
+      core,
+      -FAN_FX.sink * e * e,
+      e,
+    );
   }
 
   /** Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). */
@@ -958,7 +1382,21 @@ export class HordeFx {
         const cy = pt ? this.spY[s]! : gy + CHEST.y;
         const cz = pt ? this.spZ[s]! : pz + this.spDz[s]! * CHEST.fwd;
         // vệt hướng vào tâm (vận tốc ước = −lệch); hiện dần rồi nóng dần khi tới gần
-        sp.set(this.ns++, cx + lx, cy + ly, cz + lz, this.spSize[s]!, -lx * 3, -ly * 3, -lz * 3, 0.05, Math.min(1, q * 4) * (0.5 + 0.3 * q), Math.min(1, this.spHeat[s]! + 0.3 * q), 0, this.spJade[s]!);
+        sp.set(
+          this.ns++,
+          cx + lx,
+          cy + ly,
+          cz + lz,
+          this.spSize[s]!,
+          -lx * 3,
+          -ly * 3,
+          -lz * 3,
+          0.05,
+          Math.min(1, q * 4) * (0.5 + 0.3 * q),
+          Math.min(1, this.spHeat[s]! + 0.3 * q),
+          0,
+          this.spJade[s]!,
+        );
         continue;
       }
       // tia đạn đạo (khung vừa hết chờ thì chỉ hiện, chưa bay)
@@ -972,7 +1410,21 @@ export class HordeFx {
       }
       if (this.ns >= sp.capacity) continue;
       const fade = 1 - q;
-      sp.set(this.ns++, this.spX[s]!, this.spY[s]!, this.spZ[s]!, this.spSize[s]!, this.spVx[s]!, this.spVy[s]!, this.spVz[s]!, 0.06, fade * fade, this.spHeat[s]! * fade, 0, this.spJade[s]!);
+      sp.set(
+        this.ns++,
+        this.spX[s]!,
+        this.spY[s]!,
+        this.spZ[s]!,
+        this.spSize[s]!,
+        this.spVx[s]!,
+        this.spVy[s]!,
+        this.spVz[s]!,
+        0.06,
+        fade * fade,
+        this.spHeat[s]! * fade,
+        0,
+        this.spJade[s]!,
+      );
     }
   }
 }
