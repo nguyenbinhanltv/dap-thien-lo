@@ -314,35 +314,13 @@ const van_kiem_quy_tong: KiemScript = (fx, c) => {
 };
 
 
-/** Hoành Kiếm Phá Mạch (vòng #34): trận đồ tụ khí dưới chân → sóng chém ngang quét dài, rạn đất, năm mũi kiếm trồi lên, chớp + bụi mực & sóng dư chấn. */
+/**
+ * Hoành Kiếm Phá Mạch (vòng #40 — port nguyên bản `Mặc Nhận Liên Bộc 墨刃連爆`, `render/vfx/macNhanFx.ts`, 2,4 s không nén):
+ * 26 sợi tụ khí + vòng mực + chớp phóng → 8 đạo trăng khuyết khối 3D × 4 lớp lao xé rãnh mạch đất + sóng cày + 64 đá bật nảy + 88 tia lửa + 64 tia kim +
+ * 112 vệt tốc độ mực + 320 hạt → 8 đợt nổ liên hoàn tại mục tiêu (sẹo chém + 40 lưỡi bùng nổ × 2 lớp + 72 gai đâm + 48 gai mực + 96 đá vỡ + 128 tàn bay).
+ */
 const hoanh_kiem_pha_mach: KiemScript = (fx, c, F) => {
-  const { o, off, yaw, ang } = F;
-  const dist = 13;
-  const start = o(1.1);
-  const end = off(o(1.1), dist, 0, 0);
-  fx.array(F.ox, F.oy, F.oz, 2.2, 0.45);
-  for (let i = 0; i < 6; i++) {
-    const k = i / 5;
-    const p = start.clone().lerp(end, 1 - Math.pow(1 - k, 2));
-    fx.after(k * 0.36, () => fx.slash(p.x, p.y, p.z, yaw, 3.4, 2.4, { inner: 0.44, dur: 0.28, sweep: 0 }));
-  }
-  const mid = start.clone().lerp(end, 0.5);
-  fx.crack(mid.x, F.oy, mid.z, dist, ang, 2.4);
-  for (let g = 1; g <= 5; g++) {
-    const gp = start.clone().lerp(end, g / 5.2);
-    fx.after(g * 0.075, () => {
-      const base = V(gp.x, F.oy - 1.2, gp.z);
-      const top = V(gp.x, F.oy + 2.4 + g * 0.3, gp.z);
-      fx.sword(base, base, top, top, { flightDur: 0.16, holdDur: 0.5, scale: 1.1, secondary: g % 2 === 0 });
-      fx.ring(gp.x, F.oy, gp.z, 2.2, 0.4);
-    });
-  }
-  fx.after(0.18, () => {
-    fx.hitFlare(c.tx, c.ty + 1.25, c.tz, 2.3);
-    fx.ring(c.tx, c.ty, c.tz, 3.6, 0.5);
-    fx.burst(c.tx, c.ty + 0.6, c.tz, 24, 6.2, 1.0);
-  });
-  fx.after(0.28, () => fx.ring(c.tx, c.ty, c.tz, 4.6, 0.55));
+  fx.macNhan().play(F.ox, F.oy, F.oz, c.tx, c.ty, c.tz);
 };
 
 /** Kiếm Vũ Tam Điệp: ba nhát chém liên hoàn trước mục tiêu, mỗi nhát một ấn sen to dần; nhát cuối mạnh kèm gió xoáy ba dải. */
