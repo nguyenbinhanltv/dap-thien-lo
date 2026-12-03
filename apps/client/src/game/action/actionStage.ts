@@ -161,14 +161,15 @@ export class ActionStage implements StageDriver {
     const low = lowProfile();
     this.hordeWanted = spec !== null;
     const gen = ++this.hordeGen;
-    if (!spec) {
+    if (spec && this.hordeLayer?.fits(plan.arena, low)) this.hordeLayer.reset();
+    else {
       this.hordeLayer?.dispose();
       this.hordeLayer = null;
-    } else if (this.hordeLayer) this.hordeLayer.reset();
-    else
-      void import('./hordeLayer').then((m) => {
-        if (gen === this.hordeGen && !this.eng.disposed && !this.hordeLayer) this.hordeLayer = new m.HordeLayer(this.eng, plan.arena, low);
-      });
+      if (spec)
+        void import('./hordeLayer').then((m) => {
+          if (gen === this.hordeGen && !this.eng.disposed && !this.hordeLayer) this.hordeLayer = new m.HordeLayer(this.eng, plan.arena, low);
+        });
+    }
     if (spec && this.horde?.fits(spec, low)) {
       this.horde.reset(spec);
       return;
@@ -218,7 +219,7 @@ export class ActionStage implements StageDriver {
     const pr = this.pres;
     const src = this.src;
     // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
-    const hold = this.hordeWanted && !this.horde?.ready;
+    const hold = this.hordeWanted && (!this.horde?.ready || !this.hordeLayer?.ready);
     pr.consume(src.advance(hold ? 0 : dt));
     for (const t of src.takeTeles()) this.tele(t);
     pr.tick(dt);
@@ -236,10 +237,10 @@ export class ActionStage implements StageDriver {
     pr.buildView(dt);
     if (this.horde && src.horde) this.horde.update(dt, src.horde);
     if (this.hordeLayer) {
-      // vạch báo chạy theo đồng hồ mô phỏng (đứng khi trận giữ / khựng đòn)
+      // vạch báo chạy theo đồng hồ mô phỏng (đứng khi trận giữ / khựng đòn); trận đã xong thì theo giây thật để vạch còn dở tắt nốt
       const steps = src.steps < this.layerSteps ? 0 : src.steps - this.layerSteps;
       this.layerSteps = src.steps;
-      this.hordeLayer.update(dt, steps * ACTION_DT, src.sim, me ?? undefined);
+      this.hordeLayer.update(dt, src.ended ? dt : steps * ACTION_DT, src.sim, me ?? undefined);
     }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
@@ -282,8 +283,10 @@ export class ActionStage implements StageDriver {
   /** Vạch cảnh báo của quái (màu cảnh báo đỏ/cam HPL2, chỉ dành cho vạch báo): vùng báo tròn có sẵn của engine. */
   private tele(t: TeleCue): void {
     const boss = !!this.src.ent(t.src)?.boss;
-    this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1);
-    this.hordeLayer?.tele(t, boss);
+    // Biển Quái: vạch báo vẽ TRÊN bầy bằng `HordeLayer` (vòng sát đất của engine bị 300 quái lính che), engine chỉ còn nhịp nổ
+    const over = this.hordeLayer;
+    this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1, over !== null);
+    over?.tele(t);
   }
 
   private publish(): void {

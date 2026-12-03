@@ -3,6 +3,7 @@
 // camera xa nhìn thấy hết và bầy quái phải lách qua. Ở Biển Quái lớp này ẨN cả nhóm phòng đó (trả lại khi rời) và dựng:
 //  - MỘT mặt giấy 120 × 120 m bám địa hình (một draw call): bãi sáng ở giữa, vành loang mực quanh mép vùng chạy (hình vuông bo góc đúng theo giới hạn
 //    `plan.arena.half` của mô phỏng), ngoài nữa tan về trắng giấy (sương); nét cọ khô viền mép, cụm cỏ mực lấm tấm làm mốc cho mắt khi chạy;
+//  - (mặt giấy phủ kín khung nên địa hình nền của level cũng ẩn theo: không vẽ hai lớp nền chồng nhau)
 //  - rặng trúc / tùng / đá quanh mép (model Polyfork sẵn có, mỗi loại MỘT lưới gộp = một draw call), phía nam (phía camera) chỉ đá thấp
 //    để không che vùng chạy.
 // Chỉ là hình. Va chạm: trận Biển Quái không dùng vật cản của `dien_vo_v2` (xem `ActionStage.makeSource`), chỉ kẹp trong `arena`.
@@ -41,6 +42,11 @@ export const HORDE_ARENA = {
   /** Nhấc mặt giấy khỏi địa hình (m). */
   lift: 0.06,
 } as const;
+
+/** Cạnh lưới thô của lớp loang nền (điểm ảnh; 120 m / 320 = 0,375 m mỗi điểm). */
+const WASH_PX = 320;
+/** Chờ biên dịch trước tối đa bấy nhiêu ms rồi cứ đưa bãi vào cảnh. */
+const WARM_TIMEOUT_MS = 8000;
 
 /** Khoảng cách có dấu (m) từ điểm (x, z) tính theo tâm bãi tới mép bãi: âm = trong bãi. Hình vuông bo góc nửa cạnh `half + pad`. */
 export function arenaEdgeDist(x: number, z: number, half: number): number {
@@ -160,17 +166,23 @@ export function paintHordeArena(cv: HTMLCanvasElement, px: number, half: number)
   cv.width = cv.height = px;
   const ctx = cv.getContext('2d')!;
   const ppm = px / A.size;
-  const img = ctx.createImageData(px, px);
+  // loang nền vẽ ở lưới thô rồi phóng lên (đốm loang rộng ≥ 9 m nên không mất gì): 0,1 triệu điểm thay vì 4 triệu, không khựng lúc vào trận
+  const wpx = WASH_PX;
+  const wcv = document.createElement('canvas');
+  wcv.width = wcv.height = wpx;
+  const wctx = wcv.getContext('2d')!;
+  const wppm = wpx / A.size;
+  const img = wctx.createImageData(wpx, wpx);
   const d = img.data;
   const base = hex(THUYMAC_FLOOR.base);
   const wash = hex(THUYMAC.verdigris);
   const paper = hex(THUYMAC.paper);
   const n1 = washNoise(311);
   const n2 = washNoise(977);
-  for (let y = 0; y < px; y++) {
-    const z = (y + 0.5) / ppm - A.size / 2;
-    for (let x = 0; x < px; x++) {
-      const wx = (x + 0.5) / ppm - A.size / 2;
+  for (let y = 0; y < wpx; y++) {
+    const z = (y + 0.5) / wppm - A.size / 2;
+    for (let x = 0; x < wpx; x++) {
+      const wx = (x + 0.5) / wppm - A.size / 2;
       const na = n1(wx * 0.11, z * 0.11);
       const nb = n2(wx * 0.045, z * 0.045);
       const sd = arenaEdgeDist(wx, z, half) + (na - 0.5) * 3.2;
@@ -181,7 +193,7 @@ export function paintHordeArena(cv: HTMLCanvasElement, px: number, half: number)
       const k = band * (0.5 + na * 0.25);
       // ngoài xa: trắng giấy (sương)
       const m = sstep(A.washOut * 0.55, A.mist, sd) * 0.95;
-      const o = (y * px + x) * 4;
+      const o = (y * wpx + x) * 4;
       for (let c = 0; c < 3; c++) {
         let v = base[c]! * lite;
         v += (wash[c]! - v) * k;
@@ -191,7 +203,10 @@ export function paintHordeArena(cv: HTMLCanvasElement, px: number, half: number)
       d[o + 3] = 255;
     }
   }
-  ctx.putImageData(img, 0, 0);
+  wctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(wcv, 0, 0, px, px);
 
   const r = rng(4411);
   const C = px / 2;
@@ -265,18 +280,24 @@ export function paintHordeArena(cv: HTMLCanvasElement, px: number, half: number)
 
 export class HordeArena {
   readonly group = new THREE.Group();
+  /** Mặt giấy đã biên dịch trước (hoặc hết giờ chờ): trận được phép chạy. */
+  ready = false;
   private readonly own: { dispose(): void }[] = [];
   private handles: AssetHandle[] = [];
-  private hidden: THREE.Object3D | null = null;
+  private hidden: THREE.Object3D[] = [];
   private gone = false;
+  /** Mặt giấy đã thật sự nằm trong cảnh. */
+  private shown = false;
   /** Số draw call của bãi (mặt giấy + mỗi loại vật cảnh một lưới). */
   draws = 0;
   triangles = 0;
 
+  /** `extra`: lưới đi kèm (dấu đọc trận) được biên dịch trước và vào cảnh cùng lúc với mặt giấy; chủ của nó tự dispose. */
   constructor(
     private readonly eng: Game,
     private readonly arena: { cx: number; cz: number; half: number },
-    low: boolean,
+    private readonly low: boolean,
+    private readonly extra: THREE.Object3D | null = null,
   ) {
     this.group.name = 'horde-arena';
     const A = HORDE_ARENA;
@@ -305,18 +326,45 @@ export class HordeArena {
     this.own.push(tex, geo, paper, mat);
     this.draws = 1;
     this.triangles = seg * seg * 2;
+    void this.enter();
+  }
 
-    this.hideRoom();
+  /** Biên dịch trước pipeline của mặt giấy (+ lưới đi kèm) trên đường nạp rồi mới đưa vào cảnh và ẩn sân cũ: không khựng khung, không đổi nền giữa trận. */
+  private async enter(): Promise<void> {
+    const { eng } = this;
+    const pre = new THREE.Group();
+    pre.add(this.group);
+    if (this.extra) pre.add(this.extra);
+    // có trần chờ: hàng đợi biên dịch kẹt (tab nền) thì thôi chờ; lượt biên dịch tới muộn gắn `pre` vào cảnh rồi gỡ ra (kéo theo cả nhóm) nên vẫn đợi nó xong mới gắn thật
+    const warm = eng.warmObject(pre).catch(() => undefined);
+    await Promise.race([warm, new Promise<void>((r) => setTimeout(r, WARM_TIMEOUT_MS))]);
+    if (this.gone || eng.disposed) return;
+    this.ready = true;
+    await warm;
+    if (this.gone || eng.disposed) return;
     eng.scene.add(this.group);
+    if (this.extra) eng.scene.add(this.extra);
+    this.shown = true;
+    this.hideRoom();
     void this.dress();
   }
 
-  /** Ẩn nhóm phòng của sân khấu trận thường (gọi mỗi khung: phòng có thể dựng sau bãi; chỉ một phép so sánh). */
+  /**
+   * Ẩn nhóm phòng của sân khấu trận thường và địa hình nền (mặt giấy 120 m phủ kín mọi thứ camera Biển Quái nhìn thấy; camera không bao giờ thấy chân trời).
+   * Gọi mỗi khung: phòng có thể dựng sau bãi; chỉ vài phép so sánh.
+   */
   hideRoom(): void {
-    const g = this.eng.vdWonders?.group;
-    if (!g || g.name !== ROOM_GROUP) return;
-    if (g.visible) g.visible = false;
-    this.hidden = g;
+    if (!this.shown || this.gone) return;
+    const room = this.eng.vdWonders?.group;
+    if (room && room.name === ROOM_GROUP) this.hide(room);
+    const terrain = this.eng.terrain?.group;
+    if (terrain) this.hide(terrain);
+  }
+
+  private hide(o: THREE.Object3D): void {
+    if (!o.visible) return;
+    o.visible = false;
+    if (!this.hidden.includes(o)) this.hidden.push(o);
   }
 
   /** Rặng vật cảnh quanh mép: nạp model sẵn có, gộp mọi chỗ đặt của một loại thành một lưới. Thiếu asset thì bãi vẫn dùng được (chỉ thiếu rặng). */
@@ -375,11 +423,14 @@ export class HordeArena {
       }
       const mesh = new THREE.Mesh(geo, material);
       mesh.name = 'horde-arena-' + asset;
-      mesh.castShadow = true;
+      // rặng cây ở ngoài vùng chạy: bóng đổ chỉ để đẹp, bỏ ở chất lượng thấp (đỡ một lượt vẽ vào shadow map)
+      mesh.castShadow = !this.low;
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
-      this.group.add(mesh);
       this.own.push(geo);
+      await this.eng.warmObject(mesh).catch(() => undefined);
+      if (this.gone || this.eng.disposed) return;
+      this.group.add(mesh);
       this.draws++;
       this.triangles += (geo.index ? geo.index.count : geo.getAttribute('position').count) / 3;
     }
@@ -388,8 +439,8 @@ export class HordeArena {
   dispose(): void {
     this.gone = true;
     this.group.removeFromParent();
-    if (this.hidden) this.hidden.visible = true;
-    this.hidden = null;
+    for (const o of this.hidden) o.visible = true;
+    this.hidden = [];
     for (const o of this.own) o.dispose();
     this.own.length = 0;
     for (const h of this.handles) h.release();

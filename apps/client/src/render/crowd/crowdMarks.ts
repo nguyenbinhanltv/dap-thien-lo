@@ -11,14 +11,15 @@ export const MARK_PLAYER = 0;
 export const MARK_TELE = 1;
 export const MARK_WARN = 2;
 
+/** Mép loang của vạch báo ngả cam (HPL2: đỏ/cam chỉ dành cho vạch báo của địch). */
+export const MARK_DANGER_HOT = 0xff7a2e;
+
 export interface CrowdMarksOpts {
   capacity: number;
-  /** Mực, kim tuyến, đỏ cảnh báo (sRGB hex). */
-  ink: string;
-  gold: string;
-  danger: string;
-  /** Màu lõi của mặt vạch báo ở mép loang (ngả cam). */
-  dangerHot: string;
+  /** Mực, kim tuyến, đỏ cảnh báo (sRGB). */
+  ink: THREE.ColorRepresentation;
+  gold: THREE.ColorRepresentation;
+  danger: THREE.ColorRepresentation;
 }
 
 type F = ReturnType<typeof float>;
@@ -66,13 +67,14 @@ export class CrowdMarks {
 
     const p = uv().mul(2).sub(1);
     const d = p.length();
-    const ang = atan(p.y, p.x);
+    // lệch một chút khỏi gốc: atan(0, 0) không xác định ở tâm tấm
+    const ang = atan(p.y, p.x.add(1e-5));
     const k = iS.y;
     const t = this.uTime;
-    const inkC = color(o.ink);
-    const goldC = color(o.gold);
-    const redC = color(o.danger);
-    const hotC = color(o.dangerHot);
+    const inkC = color(new THREE.Color(o.ink));
+    const goldC = color(new THREE.Color(o.gold));
+    const redC = color(new THREE.Color(o.danger));
+    const hotC = color(MARK_DANGER_HOT);
 
     // --- người chơi: vòng mực cọ khô (đậm nhạt theo góc) + vòng kim tuyến mảnh bốn khúc quay chậm + bốn vạch kim ở bốn hướng
     const dry = sin(ang.mul(3).add(iS.w)).mul(0.5).add(0.5).mul(0.55).add(0.45);
@@ -91,7 +93,7 @@ export class CrowdMarks {
     const inner = float(1).sub(smoothstep(k.sub(0.02), k, d));
     const lead = band(d, k.sub(0.02), 0.014, 0.025).mul(float(1).sub(step(0.985, k)));
     const fill = inner.mul(float(0.13).add(flash)).mul(float(1).sub(smoothstep(0.93, 0.96, d)));
-    const tA = max(rim.mul(0.95), max(fill, lead.mul(0.6)));
+    const tA = max(rim.mul(0.95), max(fill, lead.mul(0.45)));
     const tC = mix(redC, hotC, lead.mul(0.8));
 
     // --- vòng dưới chân con đang ra đòn: sáu khúc đỏ quay nhanh + quầng đỏ mờ phía trong, nhấp theo nhịp
