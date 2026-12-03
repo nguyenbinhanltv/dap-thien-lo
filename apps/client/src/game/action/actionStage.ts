@@ -20,6 +20,7 @@ import { realmOfStage } from '../idle/stage';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
 import { FollowCam } from './followCam';
+import type { HordeFeelFx } from './hordeFeelFx';
 import type { HordeView } from './hordeView';
 import { fillHorde, LiveSource, type TeleCue } from './liveSource';
 
@@ -84,6 +85,12 @@ export class ActionStage implements StageDriver {
   /** Kế hoạch hiện tại có bầy quái lính (lớp vẽ nạp lười nên `horde` có thể chưa kịp có). */
   private hordeWanted = false;
   private hordeGen = 0;
+  /** Lớp "nhịp sướng tay" của Biển Quái (H6: tiếng gộp, khựng hình loạt hạ, Trảm ×N, thủy triều cho HUD); null ở trận chơi tay thường. */
+  feel: HordeFeelFx | null = null;
+  private feelGen = 0;
+  /** Biển Quái: mốc `performance.now()` được báo ảnh chụp HUD kế tiếp (số hạ đổi gần như mỗi khung, HUD chỉ cần ~8 lần/giây). */
+  private hudAt = 0;
+  private hudWave = -1;
   private readonly keys: ActionKeys;
   private readonly offZoom: () => void;
   private gap = 0;
@@ -104,6 +111,7 @@ export class ActionStage implements StageDriver {
     private info: ActionMatchInfo,
   ) {
     this.setHorde(plan);
+    this.setFeel(plan);
     this.src = this.makeSource(plan);
     this.slots = slotsOf(plan);
     const me = this.src.ent(0);
@@ -126,6 +134,7 @@ export class ActionStage implements StageDriver {
         stage: this,
         autopilot: (on = true) => (this.autopilotOn = on),
         horde: () => this.horde?.stats() ?? null,
+        feel: () => this.feel?.stats() ?? null,
         state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), minions: this.src.horde?.minions() ?? 0, steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
         cast: (slot: number) => actionStore.pressSlot(slot),
         setAuto: (on: boolean) => actionStore.setAuto(on),
@@ -145,8 +154,29 @@ export class ActionStage implements StageDriver {
 
   private makeSource(plan: ActionPlan): LiveSource {
     const src = new LiveSource(plan, () => this.input(), { collide: this.collide });
-    if (src.horde) src.onHordeStep = (sim) => this.horde?.onStep(sim);
+    if (src.horde)
+      src.onHordeStep = (sim) => {
+        this.horde?.onStep(sim);
+        this.feel?.onStep(sim);
+      };
     return src;
+  }
+
+  /** Dựng / bỏ lớp "nhịp sướng tay" theo kế hoạch (chỉ Biển Quái; mã nạp lười như lớp vẽ bầy). */
+  private setFeel(plan: ActionPlan): void {
+    const gen = ++this.feelGen;
+    this.hudAt = 0;
+    this.hudWave = -1;
+    if (!isHordePlan(plan)) {
+      this.feel?.dispose();
+      this.feel = null;
+      return;
+    }
+    // trận Biển Quái kế tiếp dùng lại lớp đã nạp (như `HordeView.reset`)
+    if (this.feel) return this.feel.reset(plan);
+    void import('./hordeFeelFx').then((m) => {
+      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { hold: (sec) => this.src.hold(sec), punch: (amp) => this.cam.punch(amp) });
+    });
   }
 
   /** Dựng / dùng lại / bỏ lớp vẽ bầy quái lính theo kế hoạch (Biển Quái hay trận chơi tay thường). Mã lớp vẽ nạp lười: chế độ chơi tay mặc định không tải. */
@@ -184,6 +214,7 @@ export class ActionStage implements StageDriver {
   start(plan: ActionPlan, info: ActionMatchInfo = this.info): void {
     this.info = info;
     this.setHorde(plan);
+    this.setFeel(plan);
     this.src = this.makeSource(plan);
     this.slots = slotsOf(plan);
     this.pres.reset(this.src, matchOf(plan, info));
@@ -204,7 +235,8 @@ export class ActionStage implements StageDriver {
     const src = this.src;
     // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
     const hold = this.hordeWanted && !this.horde?.ready;
-    pr.consume(src.advance(hold ? 0 : dt));
+    const cues = src.advance(hold ? 0 : dt);
+    pr.consume(cues);
     for (const t of src.takeTeles()) this.tele(t);
     pr.tick(dt);
     if (src.ended || this.aborted) {
@@ -220,6 +252,7 @@ export class ActionStage implements StageDriver {
     if (me) me.visible = true;
     pr.buildView(dt);
     if (this.horde && src.horde) this.horde.update(dt, src.horde);
+    if (this.feel && src.horde) this.feel.frame(dt, cues, src.horde);
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
@@ -267,6 +300,13 @@ export class ActionStage implements StageDriver {
   private publish(): void {
     const sim = this.src.sim;
     const s = sim.summary;
+    if (this.src.horde) {
+      // Biển Quái: số hạ / số địch sống đổi gần như mỗi khung; báo HUD tối đa 8 lần/giây (đổi pha và hết trận thì báo ngay) để React không vẽ lại mỗi khung
+      const now = performance.now();
+      if (!s.ended && s.wave === this.hudWave && now < this.hudAt) return;
+      this.hudAt = now + 125;
+      this.hudWave = s.wave;
+    }
     const me = sim.ent(0);
     const mana = sim.mana();
     const snap: ActionHudSnap = {
@@ -312,6 +352,9 @@ export class ActionStage implements StageDriver {
     this.hordeGen++;
     this.horde?.dispose();
     this.horde = null;
+    this.feelGen++;
+    this.feel?.dispose();
+    this.feel = null;
     idleMusic.leave();
     actionStore.setStick(null);
     actionStore.takeCast();

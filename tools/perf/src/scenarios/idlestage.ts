@@ -31,10 +31,12 @@ export default {
     if (boss) q.boss = 1;
     const userQ = opt('--query', '');
     // `--mode action` (hoặc `play=action` trong --query): chơi tay tự lái; còn lại phát lại với `play=idle` tường minh (chơi tay là mặc định của game)
-    const actionMode = opt('--mode', 'replay') === 'action' || /(?:^|&)play=action(?:&|$)/.test(userQ);
+    // `--query play=horde`: Biển Quái trong vỏ game thật (HUD H6), cùng đường tự lái của chế độ chơi tay
+    const hordeMode = /(?:^|&)play=horde(?:&|$)/.test(userQ);
+    const actionMode = hordeMode || opt('--mode', 'replay') === 'action' || /(?:^|&)play=action(?:&|$)/.test(userQ);
     if (actionMode) {
       // trận thử cục bộ xác định (`?idle=mock` + tham số thử: không cần server, không thưởng)
-      Object.assign(q, { idle: 'mock', play: 'action' });
+      Object.assign(q, { idle: 'mock', play: hordeMode ? 'horde' : 'action' });
       for (const [k, v] of Object.entries({ path: 'kiem_tu', level: boss ? 12 : 8, stage: 'ai_nk_1', tier: boss ? 10 : 1, seed: 1 })) if (!new RegExp(`(?:^|&)${k}=`).test(userQ)) q[k] = v;
     } else if (!/(?:^|&)play=/.test(userQ)) q.play = 'idle';
     // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
@@ -96,6 +98,13 @@ export default {
         trisMax: Math.max(0, ...f.map((x) => x[2]!)),
         textures: i.textures,
         state: await ast(),
+        // Biển Quái: số đo lớp nhịp (loạt, khựng, tiếng), lớp vẽ bầy và số lần HUD vẽ lại bằng React
+        ...(hordeMode
+          ? await pg.evaluate(() => {
+              const a = (window as unknown as { __action: { feel?(): unknown; horde?(): unknown; state(): { minions?: number } } }).__action;
+              return { minions: a.state().minions ?? 0, feel: a.feel?.() ?? null, horde: a.horde?.() ?? null, hudRenders: (window as unknown as { __hordeHudRenders?: number }).__hordeHudRenders ?? 0 };
+            })
+          : {}),
       };
       writeJson(r.out, 'perf-action.json', row);
       console.log('[idlestage action]', JSON.stringify(row));

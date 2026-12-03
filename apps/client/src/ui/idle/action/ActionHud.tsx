@@ -2,11 +2,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { BrushBar, JadeSwitch } from '../../u2/tm';
 import { useTouchMode } from '../../../input/touchMode';
 import { actionStore, type ActionNote } from '../../../game/action/actionStore';
+import { hordeStore } from '../../../game/action/hordeStore';
 import { getIdleSettings, setIdleSettings, subscribeIdleSettings } from '../idleSettings';
 import { I, bossName, fmt, oreName, stageName } from '../common';
 import { IDLE_BOSSES } from '../model';
 import { BattleHud } from '../BattleHud';
 import type { IdleApi } from '../api';
+import { HordeTop, HordeTram } from './HordeHud';
 import { Joystick } from './Joystick';
 import { SkillBar } from './SkillBar';
 import './action.css';
@@ -26,9 +28,14 @@ export function rewardText(n: ActionNote): string {
   return r.leveled ? `${text} · ${I('action.leveled')}` : text;
 }
 
+/** Chỉ cờ `live` của Biển Quái: gốc HUD không vẽ lại khi thủy triều / máu tinh anh đổi (phần đó `HordeTop` tự nghe). */
+const seaLive = (): boolean => hordeStore.snap().live;
+
 export function ActionHud({ preview }: { preview?: boolean }) {
   const snap = useSyncExternalStore(actionStore.subscribe, actionStore.snap, actionStore.snap);
   const note = useSyncExternalStore(actionStore.subscribe, actionStore.note, actionStore.note);
+  // Biển Quái (`?play=horde`): dải trên đổi sang bố cục bầy quái (thủy triều, Trảm ×N); trận chơi tay thường không đổi gì
+  const sea = useSyncExternalStore(hordeStore.subscribe, seaLive, seaLive);
   // trận có token server = thưởng thật; không thì là trận thử cục bộ (công cụ, `?idle=mock` + tham số thử)
   const isPreview = preview ?? !note.server;
   const settings = useSyncExternalStore(subscribeIdleSettings, getIdleSettings, getIdleSettings);
@@ -40,21 +47,27 @@ export function ActionHud({ preview }: { preview?: boolean }) {
   const hpPct = Math.max(0, Math.min(100, Math.round((snap.hp / Math.max(1, snap.hpMax)) * 100)));
   const result = snap.ended ? (snap.winner === 'A' ? I('hud.win') : snap.winner === 'timeout' ? I('hud.timeout') : I('hud.lose')) : '';
   return (
-    <div className="idle-ui act-hud" data-touch={touch ? '1' : '0'} data-testid="act-hud" aria-label={I('action.hud')}>
+    <div className="idle-ui act-hud" data-touch={touch ? '1' : '0'} data-horde={sea ? '1' : undefined} data-testid="act-hud" aria-label={I('action.hud')}>
       <div className="act-top">
-        <div className="act-ribbon">
-          <b>{title}</b>
-          <span>{I('hud.tier', { n: snap.tier })}</span>
-        </div>
-        <div className="act-stats">
-          <BrushBar value={hpPct} max={100} label={I('hud.you')} tone="jade" text={`${I('hud.you')} ${hpPct}%`} />
-          <span className="act-count" data-testid="act-kills">
-            {I('action.kills', { n: snap.kills, max: snap.total })}
-          </span>
-          <span className="act-count" data-testid="act-wave">
-            {I('action.wave', { n: Math.min(snap.waveCount, Math.max(1, snap.wave)), max: snap.waveCount })}
-          </span>
-        </div>
+        {sea ? (
+          <HordeTop snap={snap} title={title} />
+        ) : (
+          <>
+            <div className="act-ribbon">
+              <b>{title}</b>
+              <span>{I('hud.tier', { n: snap.tier })}</span>
+            </div>
+            <div className="act-stats">
+              <BrushBar value={hpPct} max={100} label={I('hud.you')} tone="jade" text={`${I('hud.you')} ${hpPct}%`} />
+              <span className="act-count" data-testid="act-kills">
+                {I('action.kills', { n: snap.kills, max: snap.total })}
+              </span>
+              <span className="act-count" data-testid="act-wave">
+                {I('action.wave', { n: Math.min(snap.waveCount, Math.max(1, snap.wave)), max: snap.waveCount })}
+              </span>
+            </div>
+          </>
+        )}
         {result && (
           <b className="act-result" data-win={snap.winner === 'A' ? '1' : '0'} data-testid="act-result">
             {result}
@@ -74,6 +87,7 @@ export function ActionHud({ preview }: { preview?: boolean }) {
         )}
         {isPreview && <small className="act-preview">{I('action.preview')}</small>}
       </div>
+      {sea && <HordeTram />}
       {touch && <Joystick />}
       <div className="act-bottom">
         <label className="act-auto" title={I('action.auto.tip')}>
