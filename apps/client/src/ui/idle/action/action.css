@@ -459,6 +459,18 @@
   /* màn chạm hẹp: con ấn ngồi trên đĩa tuyệt chiêu (cột phải), cụm chiêu không lấn sang cần ảo */
   .act-hud[data-touch='1']:not([data-horde='1']) .act-bottom { gap: 6px; }
   .act-hud[data-touch='1']:not([data-horde='1']) .act-auto { margin-right: 9px; }
+  /*
+   * Vòng #C10: khối ấn 2 × 2 của trang chủ đứng trên cần ảo (`battleHud.css`) nên cao gần giữa màn (360 × 740: đỉnh khối y≈293). Cần ảo trang
+   * chủ chơi tay co 132 → 112 px như Biển Quái (đúng hành trình `JOY_RADIUS` 56 px, đầu cần 48 px) và cùng cụm chiêu hạ sát dock (+56 → +10 px;
+   * khe 56 px cũ là chỗ của hàng nút cọ trước #C8). Toast dock hiện / tắt thì cả hai trượt theo cùng nhịp với khối ấn (`useSeatSlide`), không nhảy.
+   */
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-stick,
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-bottom {
+    bottom: calc(var(--idle-dock-h) + 10px);
+    transition: bottom var(--tm-ink-in-ms) var(--tm-mist-ease);
+  }
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-stick { width: 112px; height: 112px; }
+  .act-hud[data-touch='1']:not([data-horde='1']) .act-stick-knob { width: 48px; height: 48px; }
 }
 @media (max-width: 700px) and (hover: hover) {
   .act-hud:not([data-horde='1']) .act-auto:hover {
@@ -487,7 +499,13 @@
   .act-hud:not([data-horde='1']) .act-auto,
   .act-hud:not([data-horde='1']) .act-auto:has(.tm-switch:checked) { transition: none; animation: none; }
   .act-hud:not([data-horde='1']) .act-auto:active { transform: none; }
+  .act-hud .act-stick,
+  .act-hud .act-bottom { transition: none; }
 }
+:root[data-reduce-motion='1'] .act-hud .act-stick,
+:root[data-reduce-motion='true'] .act-hud .act-stick,
+:root[data-reduce-motion='1'] .act-hud .act-bottom,
+:root[data-reduce-motion='true'] .act-hud .act-bottom { transition: none; }
 :root[data-reduce-motion='1'] .act-ult[data-state='ready']::after,
 :root[data-reduce-motion='true'] .act-ult[data-state='ready']::after { animation: none; opacity: 0.7; }
 :root[data-reduce-motion='1'] .act-hud .act-auto,
