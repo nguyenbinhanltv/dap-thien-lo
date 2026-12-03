@@ -343,7 +343,7 @@ export class Vfx {
     this.updateInk(dt);
     this.bolts.update(dt);
     RAIN.update(dt);
-    kiemFxIfAny()?.update(dt);
+    kiemFxIfAny()?.update(dt, this.camera?.position);
     longUyenFxIfAny()?.update(dt);
     PARTICLES.update(dt);
     this.batch.flush();

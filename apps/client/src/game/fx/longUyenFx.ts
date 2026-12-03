@@ -17,16 +17,15 @@ import { KIEM_HIT_DELAY } from './kiemSkills';
 export type LongUyenKind = 'basic' | 'cast' | 'ult';
 
 /**
- * Chiêu Kiếm tu → kiểu VFX Long Uyên. Chọn theo hình của chiêu: đòn thường (và đòn thường trong Ngự Kiếm Trận) = một lưỡi; Kiếm Khí Trảm (và bản trong trận),
- * Hoành Kiếm Phá Mạch (chém ngang một đường) = tung chiêu 3 lưỡi; Thiên Kiếm Hóa Hình (đại chiêu bậc 28) = bản lớn. Vạn Kiếm Quy Tông (tuyệt chiêu, cut-in 3D,
- * vạn kiếm), Phi Kiếm Truy Hồn, Thiên Kiếm Vũ (mưa kiếm), chiêu lướt/tư thế/hiện thân giữ bộ VFX `__kiem` riêng vì hình của chúng không phải lưỡi trăng.
+ * Chiêu Kiếm tu → kiểu VFX Long Uyên. Chọn theo hình của chiêu: đòn thường (và đòn thường trong Ngự Kiếm Trận) = một lưỡi; Kiếm Khí Trảm (và bản trong trận)
+ * = tung chiêu 3 lưỡi; Thiên Kiếm Hóa Hình (đại chiêu bậc 28) = bản lớn. Vạn Kiếm Quy Tông (tuyệt chiêu, cut-in 3D, vạn kiếm), Hoành Kiếm Phá Mạch (Mặc Nhận Liên Bộc),
+ * Phi Kiếm Truy Hồn, Thiên Kiếm Vũ (mưa kiếm), chiêu lướt/tư thế/hiện thân giữ bộ VFX `__kiem` riêng vì hình của chúng không phải 3 lưỡi trăng Long Uyên.
  */
 export const LONG_UYEN_FX: Readonly<Record<string, LongUyenKind>> = {
   skl_phi_kiem: 'basic',
   skl_tran_kiem: 'basic',
   skl_kiem_khi_tram: 'cast',
   skl_tran_kiem_tram: 'cast',
-  skl_hoanh_kiem_pha_mach: 'cast',
   skl_thien_kiem_hoa_hinh: 'ult',
 };
 
