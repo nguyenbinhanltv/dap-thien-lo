@@ -8,11 +8,25 @@
 //    (vàng cổ, đầu giấy trắng) dùng chung hình học và thuộc tính. Đầu sắc, đuôi mực tưa rã theo nhiễu.
 //  - `AoeSparks` (#C4): lõi cộng dùng chung cho mọi chiêu vùng: tia lửa kéo vệt theo vận tốc, đốm tụ khí tròn; vàng cổ → giấy trắng theo độ nóng.
 //  - `AoeSeals` (#C6): phiến ấn triện vuông 3D (Ngưng Thần Ấn của Lâm Thồn), HAI draw: khối mực trộn thường + lõi cộng (nét triện ngọc, khung vàng cổ).
+//  - `AoeFingers` (#C9): cột ngón tay cổ 3D chỉ xuống từ mây (Cổ Chỉ Trấn Thế của Lâm Thồn), HAI draw: thân mực trộn thường (viền mực đậm, đốt, móng,
+//    đầu trên tan thành mây) + lõi cộng (chỉ vàng nếp đốt, viền móng ngọc, chớp giấy trắng ở đầu ngón lúc dập).
+// Rã nhiễu của dải lụa / phiến ấn / ngón tay dùng chung `erosion` (cùng một công thức ngưỡng + mép rã cho lớp mực và lớp lõi).
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionLocal, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, attribute, cameraPosition, clamp, color, cos, cross, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionLocal, pow, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { markBloom, markVfxMask } from '../post';
-import { hash21, vnoise } from '../vfx/common';
+import { hash21, vnoise, type N } from '../vfx/common';
+
+/**
+ * Rã nhiễu dùng chung (#C9; trước nằm lặp trong dải lụa và phiến ấn): ngưỡng tăng theo `e` (0..1) trên nhiễu `n`; `keep` = phần còn lại (mép mềm `soft`),
+ * `front` = vệt mép rã (bề `rim`) để lớp mực ngả vàng và lớp cộng ánh lên. `e` = 0 thì không có mép rã.
+ */
+function erosion(n: N, e: N, soft: number, rim: number): { keep: N; front: N } {
+  const th = e.mul(1.25).sub(0.2);
+  const keep = smoothstep(th, th.add(soft), n).toVar();
+  const front = float(1).sub(smoothstep(0, rim, abs(n.sub(th.add(soft))))).mul(step(0.001, e)).toVar();
+  return { keep, front };
+}
 
 /** Mã hình của `AoeDecals` (thuộc tính `iDir.z`). */
 export const AOE_CIRCLE = 0;
@@ -21,6 +35,11 @@ export const AOE_RING = 2;
 export const AOE_RECT = 3;
 /** Ô vuông theo hướng (#C6, ấn vuông của Ngưng Thần Ấn): `p` = cạnh trong / cạnh ngoài (vành vuông), `p` = −1 = ô đặc. */
 export const AOE_SQUARE = 4;
+/**
+ * Vân tay xoắn (#C9, Cổ Chỉ Trấn Thế): vòng tròn có vân chỉ vàng xoắn ốc kiểu vân tay (nét đứt theo nhiễu, viền mực). `p` = số vân (phần nguyên) +
+ * độ "rỗng" (phần lẻ, 0..0,9: vân nhạt dần về tâm, dùng cho sóng vân lan ra mép vùng).
+ */
+export const AOE_WHORL = 5;
 
 /** Số ô mỗi cạnh của tấm vết sát đất (uốn theo sân): 8 × 8 ô = 128 tam giác mỗi vết. */
 const DECAL_SEGS = 8;
@@ -188,7 +207,9 @@ export class AoeDecals extends InstQuad {
       const mFan = step(0.5, kind).mul(step(kind, 1.5)).toVar();
       const mRing = step(1.5, kind).mul(step(kind, 2.5)).toVar();
       const mRect = step(2.5, kind).mul(step(kind, 3.5)).toVar();
-      const mSq = step(3.5, kind).toVar();
+      const mSq = step(3.5, kind).mul(step(kind, 4.5)).toVar();
+      const mWh = step(4.5, kind).toVar();
+      // vân tay dùng mép tròn (mCircle gồm cả mWh)
       const mCircle = float(1).sub(mFan).sub(mRing).sub(mRect).sub(mSq).toVar();
       // khoảng cách có dấu tới mép hình (đơn vị R, âm = bên trong)
       const dCircle = r.sub(1);
@@ -238,12 +259,21 @@ export class AoeDecals extends InstQuad {
         .mul(0.8)
         .toVar();
       const splash = inside.mul(has).mul(smoothstep(w.add(0.02), w.sub(0.12), f)).mul(smoothstep(0.25, 0.75, brush)).mul(iLook.x.mul(mix(float(1.7), float(0.75), smoothstep(8, 16, R)))).toVar();
-      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)), 0, 0.85).toVar();
+      // vân tay (AOE_WHORL): vòng bầu dục + một vòng xoắn theo góc (xoáy vân tay), lệch theo nhiễu, đứt quãng (điểm vân); nét vàng mảnh trên quầng mực rộng hơn
+      const nR = floor(max(p, 1)).toVar();
+      const hollow = fract(max(p, 0));
+      const rr = length(vec2(q.x, q.y.mul(1.12))).toVar();
+      const ph = rr.mul(nR).add(atan(q.y, q.x.add(1e-5)).div(Math.PI * 2)).add(n1.sub(0.5).mul(0.6));
+      const rd = abs(fract(ph).sub(0.5)).toVar();
+      const ridgeOn = mWh.mul(inside).mul(reveal).mul(smoothstep(0.03, 0.12, rr)).mul(step(0.2, n2)).mul(mix(float(1), smoothstep(0.25, 0.95, r), hollow)).toVar();
+      const ridgeGold = float(1).sub(smoothstep(0.05, 0.13, rd)).mul(ridgeOn).mul(iLook.z).toVar();
+      const ridgeInk = float(1).sub(smoothstep(0.1, 0.28, rd)).mul(ridgeOn).mul(0.55);
+      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk), 0, 0.85).toVar();
       // tan: rã theo nhiễu, mép rã ánh vàng (chỉ đậm bằng chỗ mực đang có: vùng lớn mực nhạt không thành lưới nứt phủ sân)
       const th = e.mul(1.2).sub(0.2);
       const keep = smoothstep(th, th.add(0.14), brush).toVar();
       const front = float(1).sub(smoothstep(0, 0.07, abs(brush.sub(th.add(0.14))))).mul(step(0.001, e)).mul(clamp(inkBase.mul(2.5), 0, 1)).mul(0.6);
-      const goldA = clamp(max(max(thread, band), front), 0, 1).mul(keep).toVar();
+      const goldA = clamp(max(max(max(thread, band), front), ridgeGold), 0, 1).mul(keep).toVar();
       const inkA = inkBase.mul(keep).toVar();
       const a = max(inkA, goldA).mul(iLook.y);
       // vàng không vượt 1 (không kích bloom): sóng trúng sáng hơn chỉ mép một bậc
@@ -471,9 +501,7 @@ export class AoeRibbons extends InstQuad {
       const tail = smoothstep(1.0, 0.55, s.add(n1.sub(0.5).mul(0.55)));
       const live = body.mul(head).mul(tail).toVar();
       // rã: ngưỡng nhiễu tăng theo `e`, mép rã có ánh vàng (lớp cộng)
-      const th = iA.z.mul(1.25).sub(0.2);
-      const keep = smoothstep(th, th.add(0.12), brush).toVar();
-      const front = float(1).sub(smoothstep(0, 0.05, abs(brush.sub(th.add(0.12))))).mul(step(0.001, iA.z)).toVar();
+      const { keep, front } = erosion(brush, iA.z, 0.12, 0.05);
       return { u, v, s, vv, live, keep, front, halfW };
     };
     // lớp mực (khối)
@@ -747,9 +775,7 @@ export class AoeSeals extends InstQuad {
       // rã: nhiễu theo mặt (mặt trên theo q, mặt bên theo chu vi + chiều cao), ngưỡng tăng theo `e`; mép rã có ánh vàng
       const ep = mix(vec2(u.x.mul(4).add(face.mul(7.3)), u.y.mul(1.3)), q.mul(2.2), mTop).add(vec2(seed.mul(17.3), seed.mul(5.9))).toVar();
       const en = vnoise(ep).mul(0.6).add(vnoise(ep.mul(3.1).add(vec2(4.2, 8.8))).mul(0.4)).toVar();
-      const th = iA.y.mul(1.25).sub(0.2);
-      const keep = smoothstep(th, th.add(0.1), en).toVar();
-      const front = float(1).sub(smoothstep(0, 0.05, abs(en.sub(th.add(0.1))))).mul(step(0.001, iA.y)).toVar();
+      const { keep, front } = erosion(en, iA.y, 0.1, 0.05);
       return { u, mTop, mSide, frame, glyph, marks, keep, front };
     };
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -814,6 +840,211 @@ export class AoeSeals extends InstQuad {
     this.anim[o + 1] = erode;
     this.anim[o + 2] = seed;
     this.anim[o + 3] = 0;
+    this.look[o] = core;
+    this.look[o + 1] = hot;
+    this.look[o + 2] = jade;
+    this.look[o + 3] = 0;
+  }
+}
+
+/** Số ô quanh thân / dọc thân của cột ngón tay: 16 × 22 ô = 704 tam giác mỗi ngón. */
+const FINGER_SEGS_U = 16;
+const FINGER_SEGS_V = 22;
+/** Dọc thân dồn vòng về đầu ngón (v → s = v^1,6): đầu tròn và đốt cuối đủ vòng, phần trên chìm vào mây thưa vòng. */
+const FINGER_V_POW = 1.6;
+/** Độ nghiêng trục ngón ra xa camera (m ngang mỗi m dọc, ~31°): gần vuông góc tia nhìn của camera Biển Quái. */
+const FINGER_LEAN = 0.6;
+const FINGER_SKEW = 1.0;
+/** Đốt ngón (phần bán kính tính từ đầu ngón): khớp đầu và khớp giữa; móng từ `nail0` tới `nail1`, nửa góc `nailHalf` rad quanh mặt hướng camera. */
+const FINGER_KNUCKLE = { j1: 2.3, j2: 5.0, nail0: 0.3, nail1: 1.95, nailHalf: 0.78 } as const;
+
+/**
+ * Cột ngón tay cổ (#C9, Cổ Chỉ Trấn Thế của Lâm Thồn): ống tiện (16 × 22 ô) dựng theo uv, đầu ngón tròn ở DƯỚI chỉ xuống đất, hai khớp phình nhẹ, thân
+ * nở dần lên trên rồi loe ra tan thành mây mực ở đầu trên. Mặt cắt hơi dẹt, luôn quay mặt lưng ngón (có móng) về phía camera; trục nghiêng ra xa camera
+ * (`FINGER_LEAN`) để đọc như ngón ấn từ trời phía trước xuống, đầu ngón đi dọc trục. Hai draw cùng hình học: `mesh` = mực trộn thường (viền mực đậm theo góc nhìn, ruột loang nhạt, nét bút khô dọc thân, nếp
+ * đốt, móng loang giấy viền vàng, mây đầu trên rã theo nhiễu), `core` = lõi cộng (chỉ vàng nếp đốt, viền móng ngọc, chớp giấy trắng ở đầu ngón; bloom
+ * chọn lọc). `form` hiện thân từ mây xuống (rã ngược theo dọc thân). Hình đặt theo `uv()` + thuộc tính bản thể (không đọc `positionLocal`).
+ */
+export class AoeFingers extends InstQuad {
+  /** x, y (MẶT ĐẤT dưới đầu ngón), z, bán kính thân (m). */
+  readonly pos: Float32Array;
+  /** chiều dài (m), phình đốt (1 = nguyên), phần mây ở đầu trên (0..1), hiện thân (0 chưa có → 1 đủ). */
+  readonly shape: Float32Array;
+  /** độ đậm mực (0..1), rã (0..1), hạt giống (0..1), độ cao đầu ngón trên mặt đất (m, đi dọc trục nghiêng; âm = ấn lún). */
+  readonly anim: Float32Array;
+  /** độ sáng lõi cộng (0..1), độ nóng đầu ngón (0 → giấy trắng), ngọc của viền móng (0..1), 0. */
+  readonly look: Float32Array;
+  readonly core: THREE.Mesh;
+
+  constructor(o: AoeFxOpts & { paper: string; coreGold: string; jade?: string; bloom?: number }) {
+    super(o.capacity, 'horde-aoe-finger', 3, FINGER_SEGS_U, FINGER_SEGS_V);
+    this.pos = this.attr('iFPos');
+    this.shape = this.attr('iFShape');
+    this.anim = this.attr('iFAnim');
+    this.look = this.attr('iFLook');
+    const iP = attribute('iFPos', 'vec4');
+    const iS = attribute('iFShape', 'vec4');
+    const iA = attribute('iFAnim', 'vec4');
+    const iL = attribute('iFLook', 'vec4');
+    const K = FINGER_KNUCKLE;
+    // khung của ngón: f = hướng ngang tới camera (lệch một chút khỏi 0 khi camera đứng thẳng trên); trục A nghiêng ra xa camera `FINGER_LEAN` (thân gần
+    // vuông góc tia nhìn của camera Biển Quái chúc ~57°: bóng dài, rõ dáng); X = ngang; B = mặt lưng ngón (vuông góc A, hướng về camera)
+    const frame = () => {
+      const d = cameraPosition.sub(iP.xyz);
+      const f = normalize(vec2(d.x, d.z).add(vec2(1e-4, 1e-4))).toVar();
+      // hướng nghiêng = ra xa camera xoay lệch `FINGER_SKEW` rad: ngón chéo khung hình (dáng động hơn cột đứng giữa màn)
+      const cs = Math.cos(FINGER_SKEW);
+      const sn = Math.sin(FINGER_SKEW);
+      const lx = f.x.mul(-cs).sub(f.y.mul(sn));
+      const lz = f.y.mul(-cs).add(f.x.mul(sn));
+      const A = normalize(vec3(lx.mul(FINGER_LEAN), 1, lz.mul(FINGER_LEAN))).toVar();
+      const fh = vec3(f.x, 0, f.y);
+      const B = normalize(fh.sub(A.mul(dot(fh, A)))).toVar();
+      const X = cross(A, B).toVar();
+      return { A, X, B };
+    };
+    // bán kính thân tại t (m từ đầu ngón): đầu tròn (một phần tư elip dài 1,05 bán kính), hai khớp phình, nở dần lên trên, đầu trên loe thành mây
+    const radiusAt = (t: N, s: N) => {
+      const rad = iP.w;
+      const cap = max(rad.mul(1.05), 1e-3);
+      const c = max(float(1).sub(t.div(cap)), 0);
+      const tip = sqrt(max(float(1).sub(c.mul(c)), 0));
+      const k1 = t.sub(rad.mul(K.j1)).div(rad.mul(0.45));
+      const k2 = t.sub(rad.mul(K.j2)).div(rad.mul(0.5));
+      const knuckle = exp(k1.mul(k1).negate()).mul(0.09).add(exp(k2.mul(k2).negate()).mul(0.12)).mul(iS.y);
+      const taper = clamp(t.div(rad.mul(8)), 0, 1).mul(0.18);
+      const flare = smoothstep(float(1).sub(iS.z), 1, s).mul(0.7);
+      return rad.mul(tip).mul(float(1).add(knuckle).add(taper).add(flare));
+    };
+    // điểm trên thân theo uv (dùng ở đỉnh để đặt hình VÀ ở mảnh để lấy tia nhìn / pháp tuyến): đầu ngón ở mặt đất (iP.y) + A·(h / A.y), h = độ cao đầu
+    // ngón (âm = ấn lún); mặt cắt: X ngang, B về camera (dẹt 0,86); −sin để mặt trước (ngược kim đồng hồ) hướng ra ngoài
+    const geom = () => {
+      const s = pow(uv().y, FINGER_V_POW);
+      const t = s.mul(iS.x);
+      const r = radiusAt(t, s);
+      const phi = uv().x.mul(Math.PI * 2);
+      const { A, X, B } = frame();
+      const sx = sin(phi).negate();
+      const cz = cos(phi);
+      const tip = iP.xyz.add(A.mul(iA.w.div(A.y)));
+      const P = tip.add(A.mul(t)).add(X.mul(sx.mul(r))).add(B.mul(cz.mul(r).mul(0.86)));
+      const Nn = normalize(X.mul(sx).add(B.mul(cz.div(0.86))));
+      return { P, Nn };
+    };
+    const place = Fn(() => geom().P);
+    // trường chung của hai lớp: góc nhìn, nếp đốt, móng, mây, hiện thân, rã
+    const field = () => {
+      const u = uv().x.toVar();
+      const s = pow(uv().y, FINGER_V_POW).toVar();
+      const rad = iP.w;
+      const t = s.mul(iS.x).toVar();
+      // góc quanh thân tính từ mặt hướng camera (−π..π), liền mạch ở mặt trước
+      const phs = fract(u.add(0.5)).sub(0.5).mul(Math.PI * 2).toVar();
+      const facing = cos(phs).toVar();
+      // góc nhìn THẬT (pháp tuyến · tia tới camera): viền mực đậm ở mép bóng, kể cả khi camera chúc gần thẳng xuống
+      const g = geom();
+      const ndv = clamp(dot(g.Nn, normalize(cameraPosition.sub(g.P))), 0, 1).toVar();
+      const seed = iA.z;
+      // nhiễu theo mét trên mặt thân (chu vi × dọc), hạt giống nhỏ nên giữ chính xác float32
+      const q = vec2(u.mul(Math.PI * 2).mul(rad), t).add(vec2(seed.mul(23.7), seed.mul(9.1))).toVar();
+      const n0 = vnoise(q.mul(vec2(0.9, 0.35))).toVar();
+      const n1 = vnoise(q.mul(2.6).add(vec2(7.3, 2.9))).toVar();
+      const brush = n0.mul(0.55).add(n1.mul(0.45)).toVar();
+      // nếp đốt: một nếp chính + một nếp mảnh ngay trên, chỉ ở nửa lưng ngón
+      const crease = (j: number) => {
+        const a = t.sub(rad.mul(j)).div(rad.mul(0.06));
+        const b = t.sub(rad.mul(j + 0.22)).div(rad.mul(0.04));
+        return exp(a.mul(a).negate()).add(exp(b.mul(b).negate()).mul(0.55));
+      };
+      const back = smoothstep(-0.1, 0.45, facing);
+      const folds = clamp(crease(K.j1).add(crease(K.j2)), 0, 1).mul(back).mul(n1.mul(0.5).add(0.6)).toVar();
+      // móng: ô bo tròn phía đầu ngón trên mặt lưng (đơn vị: nửa góc × đoạn dọc)
+      const nx = phs.div(K.nailHalf);
+      const ny = t.div(rad).sub(K.nail0).div(K.nail1 - K.nail0);
+      const dn = max(length(vec2(nx, max(float(0.35).sub(ny), 0).div(0.35))), ny).toVar();
+      const nail = smoothstep(1.02, 0.94, dn).toVar();
+      const nailRim = float(1).sub(smoothstep(0.03, 0.09, abs(dn.sub(0.97)))).toVar();
+      // mây đầu trên (rã theo nhiễu, mép xơ; đỉnh ống luôn trong suốt) và hiện thân từ trên xuống theo `form`
+      const cloud = float(1).sub(smoothstep(float(1).sub(iS.z), 1, s.add(n0.sub(0.5).mul(0.3)))).toVar();
+      const top = smoothstep(1, 0.9, s).toVar();
+      // form 1 → ngưỡng −0,2 (hiện đủ, kể cả đầu ngón); form 0 → 1 (ẩn hết)
+      const rev = float(1).sub(iS.w).mul(1.2).sub(0.2);
+      const shown = smoothstep(rev.sub(0.1), rev, s.add(n1.sub(0.5).mul(0.12))).mul(top).toVar();
+      const { keep, front } = erosion(brush, iA.y, 0.1, 0.05);
+      return { u, s, t, ndv, dn, folds, nail, nailRim, cloud, shown, keep, front };
+    };
+    // sương độ cao của bầu không khí làm cột cao 5–12 m bạc trắng như giấy: VFX không nhận sương (như `render/materials/vfx.ts`)
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+    m.forceSinglePass = true;
+    m.name = 'horde-aoe-finger';
+    m.positionNode = place();
+    const ink = color(o.ink);
+    const gold = color(o.gold);
+    const paperInk = color(o.paper);
+    m.outputNode = Fn(() => {
+      const f = field();
+      // viền mực đậm ở hai mép theo góc nhìn, ruột loang nhạt (giấy thấm mực); nét bút khô dọc thân
+      const rim = smoothstep(0.7, 0.2, f.ndv).toVar();
+      const streak = vnoise(vec2(f.u.mul(46), f.t.mul(0.22)).add(vec2(iA.z.mul(13), 0)));
+      const wash = mix(ink, paperInk, float(0.12).mul(float(1).sub(rim)).mul(streak.mul(0.5).add(0.5)));
+      // móng loang giấy nhạt hơn, viền vàng cổ trộn thường; nếp đốt mực đậm
+      // móng loang giấy (tương phản với thân mực), viền móng: vòng mực đậm ngoài + chỉ vàng trong
+      const nailInk = float(1).sub(smoothstep(0.06, 0.14, abs(f.dn.sub(1.05))));
+      const body = mix(mix(mix(wash, paperInk, f.nail.mul(0.5)), ink, nailInk), ink, f.folds.mul(0.85));
+      const col = mix(mix(body, gold, f.nailRim.mul(0.85)), gold, f.front.mul(0.6));
+      // mây đầu trên nhạt dần thành loang xám (độ đậm theo `cloud`)
+      const dens = mix(float(0.15), float(0.94), f.cloud).mul(mix(float(0.86), float(1), rim));
+      const a = dens.mul(f.keep).mul(f.shown).mul(iA.x);
+      return vec4(col, max(a, f.front.mul(f.shown).mul(iA.x).mul(0.7)));
+    })();
+    this.finish(m, o.vfxMask);
+    // lõi cộng: chỉ vàng nếp đốt + viền móng ngọc (sáng theo lõi) + chớp giấy trắng ở đầu ngón (độ nóng); độ đậm kẹp ≤ 1, màu ≤ `CORE_HDR`
+    const c = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    c.forceSinglePass = true;
+    c.name = 'horde-aoe-finger-core';
+    c.positionNode = place();
+    const cg = color(o.coreGold);
+    const jade = color(o.jade ?? JADE_FALLBACK);
+    const paper = color(o.paper);
+    c.outputNode = Fn(() => {
+      const f = field();
+      const hot = clamp(iL.y, 0, 1);
+      // đầu ngón nóng: tắt dần trong ~0,8 bán kính tính từ mũi (chớp gọn ở chỗ ấn, không trắng cả thân)
+      const tipW = exp(f.t.div(iP.w.mul(0.8)).negate()).toVar();
+      const lines = clamp(f.folds.mul(0.55).add(f.nailRim.mul(0.9)), 0, 1).mul(clamp(iL.x, 0, 1));
+      const g = clamp(lines.add(tipW.mul(hot)).mul(f.keep).mul(f.cloud).mul(f.shown).add(f.front.mul(f.shown).mul(0.35)), 0, 1);
+      const tint = mix(cg, jade, f.nailRim.mul(clamp(iL.z, 0, 1)));
+      const col = mix(tint, paper, hot.mul(tipW)).mul(min(float(CORE_HDR), float(1).add(hot.mul(tipW).mul(1.1))));
+      return vec4(col, g);
+    })();
+    // bloom > 0 đã ghi mặt nạ VFX (Họa Cảnh): không gọi `markVfxMask` sau
+    markBloom(c, o.bloom ?? 0.55);
+    this.core = this.addLayer(c, 'horde-aoe-finger-core', 4);
+    this.count = 0;
+  }
+
+  protected hide(i: number): void {
+    this.pos[i * 4 + 3] = 0;
+    this.anim[i * 4] = 0;
+    this.look[i * 4] = 0;
+    this.look[i * 4 + 1] = 0;
+  }
+
+  /** Ghi một ngón vào ô `i` (xem các mảng thuộc tính). */
+  set(i: number, x: number, y: number, z: number, rad: number, len: number, h: number, bulge: number, cloud: number, form: number, ink: number, erode: number, seed: number, core: number, hot: number, jade: number): void {
+    const o = i * 4;
+    this.pos[o] = x;
+    this.pos[o + 1] = y;
+    this.pos[o + 2] = z;
+    this.pos[o + 3] = rad;
+    this.shape[o] = len;
+    this.shape[o + 1] = bulge;
+    this.shape[o + 2] = cloud;
+    this.shape[o + 3] = form;
+    this.anim[o] = ink;
+    this.anim[o + 1] = erode;
+    this.anim[o + 2] = seed;
+    this.anim[o + 3] = h;
     this.look[o] = core;
     this.look[o + 1] = hot;
     this.look[o + 2] = jade;

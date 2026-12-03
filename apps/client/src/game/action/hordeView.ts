@@ -14,7 +14,7 @@ import { logger } from '../../base/log';
 import type { Game } from '../engine';
 import { claimedSkillFx } from '../fx/fxClaim';
 import { longUyenFx, swordOfModel } from '../fx/longUyenFx';
-import { AoeBlades, AoeDecals, AoeRibbons, AoeSeals, AoeSparks } from '../../render/crowd/aoeFx';
+import { AoeBlades, AoeDecals, AoeFingers, AoeRibbons, AoeSeals, AoeSparks } from '../../render/crowd/aoeFx';
 import { CrowdShadow } from '../../render/crowd/crowdShadow';
 import { THUYMAC } from '../../render/style/thuymac/env';
 import { longUyenCast } from '../../render/vfx/longUyenCast';
@@ -37,7 +37,7 @@ const WARM_TIMEOUT_MS = 8000;
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
 /** Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). */
-const AOE_CAP = { decals: 24, blades: 128, ribbons: 4, sparks: FX_SPARKS + 8, seals: 4 } as const;
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 4, sparks: FX_SPARKS + 8, seals: 4, fingers: 2 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -56,7 +56,7 @@ export interface HordeViewStats {
   /** Sự kiện trình bày bị bỏ vì tràn bộ đệm (từ đầu trận). */
   dropped: number;
   /** VFX chiêu vùng (H4): số chiêu đang vẽ, số vết sát đất, số lưỡi kiếm (mỗi lưới một draw call khi có bản thể). */
-  fx: { acts: number; decals: number; blades: number; ribbons: number; sparks: number; seals: number; mask: number; kit: (string | null)[]; list: string[] };
+  fx: { acts: number; decals: number; blades: number; ribbons: number; sparks: number; seals: number; fingers: number; mask: number; kit: (string | null)[]; list: string[] };
 }
 
 export class HordeView {
@@ -77,6 +77,7 @@ export class HordeView {
   private ribbons: AoeRibbons | null = null;
   private sparks: AoeSparks | null = null;
   private seals: AoeSeals | null = null;
+  private fingers: AoeFingers | null = null;
   private fx: HordeFx | null = null;
   /** Chiêu mà lớp này đã nhận vẽ thay VFX mặc định (`claimedSkillFx`). */
   private claimed: string[] = [];
@@ -199,17 +200,21 @@ export class HordeView {
       const sparks = new AoeSparks({ capacity: AOE_CAP.sparks, ...core });
       // phiến ấn triện của Ngưng Thần Ấn (#C6): khối mực + lõi cộng (nét triện ngọc, khung vàng cổ), hai draw chỉ khi có ấn
       const seals = new AoeSeals({ capacity: AOE_CAP.seals, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
+      // cột ngón tay của Cổ Chỉ Trấn Thế (#C9): thân mực + lõi cộng (nếp đốt vàng, viền móng ngọc, chớp đầu ngón), hai draw chỉ khi có ngón
+      const fingers = new AoeFingers({ capacity: AOE_CAP.fingers, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
       this.decals = decals;
       this.blades = blades;
       this.ribbons = ribbons;
       this.sparks = sparks;
       this.seals = seals;
+      this.fingers = fingers;
       decals.count = 2;
       blades.count = 2;
       ribbons.count = 2;
       sparks.count = 2;
       seals.count = 2;
-      root.add(decals.mesh, blades.mesh, ...ribbons.meshes, sparks.mesh, ...seals.meshes);
+      fingers.count = 2;
+      root.add(decals.mesh, blades.mesh, ...ribbons.meshes, sparks.mesh, ...seals.meshes, ...fingers.meshes);
       // có trần chờ: hàng đợi biên dịch kẹt (tab nền) thì vẫn cho trận chạy. Lượt biên dịch tới muộn vẫn biên dịch đúng nhóm này
       // (`compileObject` gỡ nhóm khỏi cảnh sau phần đồng bộ, nên gắn lại khi nó xong).
       const warm = eng.warmObject(root);
@@ -240,8 +245,9 @@ export class HordeView {
       ribbons.count = 0;
       sparks.count = 0;
       seals.count = 0;
+      fingers.count = 0;
       // rung / khựng / tiếng của nhịp trúng do lớp nhịp (`hordeFeel.ts`, đọc cùng sự kiện `HEV_FX`) lo: một nguồn rung duy nhất
-      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill) }, this.low, { ribbons, sparks, seals });
+      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill) }, this.low, { ribbons, sparks, seals, fingers });
       this.claim();
       eng.scene.add(root);
     } catch (e) {
@@ -392,7 +398,7 @@ export class HordeView {
       error: this.error,
       drawn,
       dying,
-      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.ribbonsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.sparksLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.sealsLive ?? 0) > 0 ? 2 : 0),
+      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.ribbonsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.sparksLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.sealsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.fingersLive ?? 0) > 0 ? 2 : 0),
       kits: this.kits.map((k) => ({ mon: k.mon, lod: k.lod, triangles: k.vat.triangles, verts: k.vat.layout.verts, bakeMs: k.vat.bakeMs, vatBytes: k.vat.bytes })),
       loadMs: this.loadMs,
       tickMs: this.tickN ? this.tickSum / this.tickN : 0,
@@ -405,6 +411,7 @@ export class HordeView {
         ribbons: this.fx?.ribbonsLive ?? 0,
         sparks: this.fx?.sparksLive ?? 0,
         seals: this.fx?.sealsLive ?? 0,
+        fingers: this.fx?.fingersLive ?? 0,
         mask: this.fx?.mask ?? 0,
         list: this.fx?.list() ?? [],
         kit: (this.spec.kit ?? []).map((k) => (k ? (clampHordeShape(k.shape)?.kind ?? null) : null)),
@@ -427,11 +434,13 @@ export class HordeView {
     this.ribbons?.dispose();
     this.sparks?.dispose();
     this.seals?.dispose();
+    this.fingers?.dispose();
     this.decals = null;
     this.blades = null;
     this.ribbons = null;
     this.sparks = null;
     this.seals = null;
+    this.fingers = null;
   }
 }
 
