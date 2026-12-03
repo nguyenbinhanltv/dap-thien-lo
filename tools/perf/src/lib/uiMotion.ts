@@ -281,7 +281,9 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
   const top = !only.length || only.includes('top');
   const ore = !only.length || only.includes('ore');
   const side = !only.length || only.includes('side');
-  for (const [tag, width, height] of VIEWS) {
+  const stage = !only.length || only.includes('stage');
+  if (only.includes('chal')) await gameChal(r, extra, bad);
+  for (const [tag, width, height] of steps.length || top || ore || side || stage ? VIEWS : []) {
     const { page: pg, ctx } = await r.open({
       name: 'InkUi',
       quality: 'high',
@@ -317,7 +319,47 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
     if (top) await gameTop(r, pg, tag, bad);
     if (ore) await gameOre(r, pg, tag, bad);
     if (side) await gameSide(r, pg, tag, bad);
-    if (!only.length || only.includes('stage')) await gameStage(r, pg, tag, bad);
+    if (stage) await gameStage(r, pg, tag, bad);
+    await ctx.close();
+  }
+}
+
+/**
+ * Thẻ Ải Chủ của Thiên Thử trên game thật (vòng #C3, chỉ khi `--only chal`): `?idle=mock&demo=far` (save mẫu cấp 32 nên tab Thiên Thử mở; Ải Chủ cảnh giới đầu
+ * đã hạ = có ấn Đã Hạ, cảnh giới sau còn khóa / sẵn sàng). Ảnh `gh-<renderer>-chal-<khung>.png` (trang vừa mở) + `-done` (cuộn tới thẻ đã hạ cuối), kiểm khung đen.
+ */
+async function gameChal(r: Run, extra: string, bad: string[]): Promise<void> {
+  for (const [tag, width, height] of VIEWS) {
+    const { page: pg, ctx } = await r.open({
+      name: 'InkUi',
+      quality: 'high',
+      viewport: [width, height],
+      seenIntro: true,
+      query: { quiet: 1, idle: 'mock', demo: 'far', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+      extra,
+    });
+    await waitIdleStage(pg);
+    await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
+    await pg.waitForTimeout(2500);
+    const shot = async (name: string): Promise<void> => {
+      const file = `${r.out}/gh-${r.renderer}-${name}-${tag}.png`;
+      await pg.screenshot({ path: file });
+      const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+      if (v) bad.push(`game chal ${name}@${tag}: ${v}`);
+    };
+    await pg.locator(TAB(2)).click();
+    await pg.waitForTimeout(900);
+    if ((await pg.locator('[data-testid=idle-ch-boss]').count()) === 0) {
+      bad.push(`game chal@${tag}: tab Thiên Thử không mở (khóa cấp?)`);
+      await ctx.close();
+      continue;
+    }
+    await pg.mouse.move(2, 400);
+    await pg.waitForTimeout(900);
+    await shot('chal');
+    await pg.evaluate(`[...document.querySelectorAll('.ch-boss .tm-card')].filter((c) => c.querySelector('.ch-seal') || c.classList.contains('is-lock')).pop()?.scrollIntoView({ block: 'center' })`);
+    await pg.waitForTimeout(400);
+    await shot('chal-done');
     await ctx.close();
   }
 }
