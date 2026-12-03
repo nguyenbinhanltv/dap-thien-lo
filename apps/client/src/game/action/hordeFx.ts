@@ -32,8 +32,8 @@ export const FX_ACTS = 16;
 export const FX_DROPS = 96;
 /** Số kiếm rơi mỗi nhịp mưa kiếm (desktop / máy yếu). */
 export const RAIN_SWORDS = { desktop: 12, low: 7 } as const;
-/** Độ cao vết so với mặt đất (trên bóng bầy quái 0,04 m). */
-const DECAL_Y = 0.07;
+/** Độ cao vết so với mặt đất: trên bóng bầy quái (0,04 m) và trên mặt giấy của bãi Biển Quái H3 (0,06 m). */
+const DECAL_Y = 0.12;
 /** Vết nhô thêm theo cỡ (m mỗi m bán kính). */
 const DECAL_LIFT = 0.004;
 /** Mưa kiếm: thời gian rơi, cắm, tan (giây), độ cao bắt đầu rơi, cỡ kiếm (m). */

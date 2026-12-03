@@ -155,7 +155,8 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const all = summarize(m.f, m.raf, o.secs);
 
         // lượt 2: sáu ảnh cho mỗi chiêu từ lúc mặt nạ của nó vừa bật (báo trước → trúng → tan); thu gọn bảng phòng tập (F3) để thấy sân
-        await pg.keyboard.press('F3');
+        // bảng chỉ tự mở ở màn rộng hơn 700 px (`DienVoPanel`); màn dọc bấm F3 sẽ MỞ bảng che hết sân
+        if ((pg.viewportSize()?.width ?? 1280) > 700) await pg.keyboard.press('F3');
         await wait(300);
         const files: string[] = [];
         const black: string[] = [];
