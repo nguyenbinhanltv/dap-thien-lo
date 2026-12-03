@@ -33,6 +33,7 @@ import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { longUyenTexture } from '../weapons/longUyen/materials';
 import { vnoise, type N } from './common';
+import { MacNhanFx, setMacNhanStyle } from './macNhanFx';
 import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
 
@@ -92,9 +93,10 @@ export function setKiemTheme(id: KiemThemeId): void {
     m.needsUpdate = true;
   }
 }
-/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
+/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx` + `macNhanFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
 export function setKiemSwordStyle(key: LongUyenStyleKey): void {
   setVanKiemStyle(key);
+  setMacNhanStyle(key);
   setKiemTheme(key);
 }
 export const kiemTheme = (): KiemTheme => activeTheme;
@@ -746,6 +748,8 @@ export class KiemFx {
   private warm = 0;
   /** Vạn Kiếm Quy Tông (bộ lưới riêng, dựng lười ở lần gọi đầu). */
   private vk: VanKiemFx | null = null;
+  /** Mặc Nhận Liên Bộc (bộ lưới riêng cho Hoành Kiếm Phá Mạch, dựng lười ở lần gọi đầu). */
+  private mn: MacNhanFx | null = null;
   /** Camera để lật mặt dải lụa; đặt mỗi khung bởi `update`. */
   private cam = new THREE.Vector3(0, 10, 10);
 
@@ -826,6 +830,15 @@ export class KiemFx {
       this.group.add(this.vk.group);
     }
     return this.vk;
+  }
+
+  /** Bộ Mặc Nhận Liên Bộc (`macNhanFx.ts`, thay VFX Hoành Kiếm Phá Mạch): dựng lười và gắn vào nhóm ở lần gọi đầu. */
+  macNhan(): MacNhanFx {
+    if (!this.mn) {
+      this.mn = new MacNhanFx();
+      this.group.add(this.mn.group);
+    }
+    return this.mn;
   }
 
   // ======== API cho kịch bản chiêu ========
@@ -1268,6 +1281,7 @@ export class KiemFx {
     }
     this.clock += dt;
     this.vk?.update(dt);
+    this.mn?.update(dt, this.cam);
     // việc hẹn giờ
     for (const l of this.later) {
       if (l.fn && l.t <= this.clock) {
@@ -1766,6 +1780,7 @@ export class KiemFx {
     this.syncAll(0);
     this.ribbonMesh.visible = false;
     this.vk?.stop();
+    this.mn?.stop();
   }
 
   /** Số instance đang vẽ (đo đạc/kiểm thử). */
@@ -1782,7 +1797,7 @@ export class KiemFx {
       slashes: this.slashInst.n,
       planes: this.planeInst.n,
       giants: this.giantInst.n,
-      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0),
+      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0) + (this.mn?.draws() ?? 0),
     };
   }
 }
