@@ -14,6 +14,9 @@ import {
   SEAL_SPARKS,
   SKIN_FINGER,
   SKIN_SEAL,
+  SKIN_STORM,
+  STORM,
+  STORM_SPARKS,
   fingerRad,
   fxSkin,
   liveTtl,
@@ -720,6 +723,183 @@ describe('HordeFx: Cổ Chỉ Trấn Thế "cột ngón tay cổ" đủ 5 nhịp
       expect(c.sparks.count).toBeLessThanOrEqual(24);
       expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
     }
+  });
+});
+
+describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)', () => {
+  const STORM_RAIN: HordeShape = { kind: 'rain', range: 8, radius: 6, ticks: 8, every: 0.5, mul: 1, cap: 20 };
+  const WAIT = 0.36;
+  function storm(rCap = 8, sCap = FX_SPARKS + 8) {
+    const r: { R: number; theta: number; half: number; tail: number; erode: number; ink: number; core: number; sink: number; leanX: number; jade: number }[] = [];
+    const sp: { x: number; y: number; z: number; vx: number; vy: number; alpha: number; round: number; jade: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, _x, _y, _z, R, theta, half, _seed, _sw, _head, tail, erode, ink, _a, _b, _c, _d, core, sink, _bleed, leanX = 0, _lz = 0, jade = 0) {
+        r[i] = { R, theta, half, tail, erode, ink, core, sink, leanX, jade };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, x, y, z, _size, vx, vy, _vz, _tr, alpha, _heat, round, jade = 0) {
+        sp[i] = { x, y, z, vx, vy, alpha, round, jade };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+  const hitAll = (fx: HordeFx, from: number, to: number, ki = 2) => {
+    for (let v = from; v < to; v++) {
+      fx.event(HFX_HIT, 0, ki, v, 3, 4, 1, 0, STORM_RAIN);
+      if (v + 1 >= STORM_RAIN.ticks) fx.event(HFX_END, 0, ki, v, 3, 4, 1, 0, STORM_RAIN);
+      else run(fx, STORM_RAIN.every);
+    }
+  };
+
+  it('chỉ Hô Phong Hoán Vũ có bóng lốc mưa; Thiên Kiếm Vũ giữ mưa kiếm', () => {
+    expect(fxSkin('skl_ho_phong_hoan_vu')).toBe(SKIN_STORM);
+    expect(fxSkin('skl_thien_kiem_vu')).not.toBe(SKIN_STORM);
+    const s = sinks();
+    const c = storm();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => 0 }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, WAIT);
+    expect(c.ribbons.count).toBe(0);
+    expect(s.b().length).toBe(RAIN_SWORDS.desktop);
+  });
+
+  it('phễu hiện dưới lên → khựng đứng → mưa ngọc xiên + giọt bắn + gợn mực mỗi nhịp → tạnh, phễu nhấc lên rã hết', () => {
+    const s = sinks();
+    const c = storm();
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_STORM : 0) }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    // Chuẩn bị: năm dải phễu nghiêng (gió theo hướng ngắm, x dương), ngọc; dải trên còn ẩn (rã ngược), phễu hẹp; đốm tụ; KHÔNG có kiếm
+    fx.update(F, 0, 0, 0);
+    let rb = c.r();
+    expect(rb.length).toBe(STORM.bands.length);
+    expect(rb.every((r) => r.half === Math.PI && r.jade === STORM.jade && r.leanX === STORM.lean)).toBe(true);
+    expect(rb[2]!.erode).toBe(1);
+    expect(rb[0]!.R).toBeLessThan(STORM_RAIN.radius);
+    run(fx, 0.1);
+    expect(c.sp().some((p) => p.round === 0 && p.jade > 0.5)).toBe(true);
+    expect(s.b().length).toBe(0);
+    // Báo hiệu: vòng vùng trúng đúng bán kính; phễu gần đủ, dải trên đang hiện, chỉ ngọc sáng dần
+    expect(s.d().find((d) => d.kind === AOE_CIRCLE)!.R).toBe(STORM_RAIN.radius);
+    run(fx, WAIT - 0.1 - F);
+    rb = c.r();
+    expect(rb[0]!.erode).toBe(0);
+    expect(rb[2]!.erode).toBeLessThan(0.5);
+    expect(rb[0]!.core).toBeGreaterThan(0.7);
+    // Giữ: nhịp đầu trong khung khựng (dt 0): phễu bật phình, mưa đã ở giữa không trung; khung sau vẫn đứng
+    fx.event(HFX_HIT, 0, 2, 0, 3, 4, 1, 0, STORM_RAIN);
+    fx.update(0, 0, 0, 0);
+    const hit = c.r();
+    expect(hit[0]!.R).toBeCloseTo(STORM_RAIN.radius * STORM.bulge, 6);
+    expect(hit[0]!.core).toBe(1);
+    const rain0 = c.sp().filter((p) => p.vy === -STORM.fallV);
+    expect(rain0.length).toBeGreaterThan(0);
+    fx.update(0, 0, 0, 0);
+    expect(c.r()[1]!.theta).toBeCloseTo(hit[1]!.theta, 9);
+    // Tấn công: vệt mưa xiên theo gió (vx trung bình > 0), giọt bắn ngọc ở chỗ chạm, gợn mực tròn trong vùng
+    run(fx, 0.2);
+    const streaks = c.sp().filter((p) => p.vy === -STORM.fallV);
+    expect(streaks.length).toBeGreaterThan(3);
+    expect(streaks.reduce((a, p) => a + p.vx, 0) / streaks.length).toBeGreaterThan(1);
+    expect(streaks.every((p) => Math.hypot(p.x - 3, p.z - 4) < STORM_RAIN.radius + 4)).toBe(true);
+    expect(c.sp().some((p) => p.vy > 0 && p.jade > 0.5)).toBe(true);
+    // lớp mực của mưa: mỗi vệt ngọc có một nét mực trộn thường trên lưới lưỡi kiếm (không có kiếm)
+    expect(s.b().length).toBeGreaterThan(0);
+    expect(s.b().every((b) => b.ay < -0.8)).toBe(true);
+    const ring = s.d().find((d) => d.kind === AOE_RING)!;
+    expect(ring.R).toBeGreaterThan(STORM_RAIN.radius * 0.15);
+    expect(ring.R).toBeLessThan(STORM_RAIN.radius);
+    expect(c.r()[0]!.R).toBeCloseTo(STORM_RAIN.radius, 1);
+    // mưa liên tục qua các nhịp (không có quãng trống giữa nhịp)
+    run(fx, 0.3 - F);
+    for (let v = 1; v < 4; v++) {
+      fx.event(HFX_HIT, 0, 2, v, 3, 4, 1, 0, STORM_RAIN);
+      for (let t = 0; t < STORM_RAIN.every - 1e-9; t += 0.1) {
+        run(fx, 0.1);
+        expect(c.sp().filter((p) => p.vy === -STORM.fallV).length).toBeGreaterThan(0);
+      }
+    }
+    hitAll(fx, 4, STORM_RAIN.ticks);
+    // Hậu quả: phễu nhấc lên, rã dần (không cắt cứng), lõi tắt; mưa thưa dần rồi tạnh
+    run(fx, STORM.out * 0.5);
+    const late = c.r();
+    expect(late[0]!.sink).toBeGreaterThan(0);
+    expect(late[0]!.erode).toBeGreaterThan(0.3);
+    expect(late[0]!.erode).toBeLessThan(1);
+    expect(late[0]!.core).toBeLessThan(0.3);
+    run(fx, STORM.out);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+    run(fx, 0.6);
+    expect(c.sparks.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước: phễu rã trong STORM.abort giây; thiếu bồn dải lụa thì về mưa kiếm', () => {
+    const s = sinks();
+    const c = storm();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_STORM }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, 0.2);
+    fx.finish();
+    fx.update(F, 0, 0, 0);
+    const r0 = c.r()[0]!;
+    expect(r0.erode).toBeGreaterThan(0);
+    expect(r0.erode).toBeLessThan(1);
+    run(fx, STORM.abort + 0.05);
+    expect(c.ribbons.count).toBe(0);
+    expect(fx.live).toBe(0);
+    const s2 = sinks();
+    const fx2 = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_STORM }, false, { seals: sealsOnly() });
+    fx2.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(fx2, WAIT);
+    expect(s2.b().length).toBe(RAIN_SWORDS.desktop);
+  });
+
+  it('hết trận giữa cơn mưa: vệt hẹn trước bỏ, vệt đang rơi chạm đất xong là tạnh; máy yếu không có gợn mực', () => {
+    const s = sinks();
+    const c = storm();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_STORM }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 3, 4, 1, 0, STORM_RAIN);
+    run(fx, 0.1);
+    fx.finish();
+    run(fx, STORM.fall * 1.2 + 0.05);
+    expect(c.sp().filter((p) => p.vy === -STORM.fallV).length).toBe(0);
+    expect(s.b().length).toBe(0);
+    const s2 = sinks();
+    const c2 = storm();
+    const lo = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_STORM }, true, c2);
+    lo.event(HFX_CAST, -1, 2, WAIT, 3, 4, 1, 0, STORM_RAIN);
+    run(lo, WAIT);
+    lo.event(HFX_HIT, 0, 2, 0, 3, 4, 1, 0, STORM_RAIN);
+    run(lo, 0.2);
+    expect(s2.d().some((d) => d.kind === AOE_RING)).toBe(false);
+    expect(c2.r().length).toBe(STORM.bands.length);
+  });
+
+  it('ra liên tục (máy yếu) cùng quạt: dải lụa, tia và vết không vượt sức chứa', () => {
+    const s = sinks();
+    const c = storm(8, 40);
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_STORM : 0) }, true, c);
+    for (let i = 0; i < 3; i++) {
+      fx.event(HFX_CAST, -1, 2, WAIT, i, 0, 1, 0, STORM_RAIN);
+      fx.event(HFX_CAST, -1, 0, 0.3, 0, 0, 0, 1, FAN);
+      run(fx, 0.3);
+      fx.event(HFX_HIT, -1, 0, 0, 0, 0, 0, 1, FAN);
+      run(fx, WAIT - 0.3);
+      hitAll(fx, 0, 3);
+      expect(c.ribbons.count).toBeLessThanOrEqual(8);
+      expect(c.sparks.count).toBeLessThanOrEqual(40);
+      expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
+    }
+    expect(STORM_SPARKS.rain.low).toBeLessThan(STORM_SPARKS.rain.desktop);
   });
 });
 

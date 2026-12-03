@@ -6,8 +6,10 @@ import { I } from '../common';
 /**
  * Cần ảo của chế độ chơi tay (chỉ màn chạm): kéo trong vòng đế ở góc trái dưới để chạy. Ý định MÀN HÌNH (phải, lên) đi vào `actionStore.setStick`;
  * sân khấu đổi theo hướng camera (`intentToWorld`). Đầu cần dịch bằng `transform` trực tiếp, không render lại React. Thả tay = đứng lại.
+ * Đang giữ cần thì gắn `data-held="1"` thẳng vào DOM (thuần hiển thị, vòng #C12: khối ấn trang chủ lùi sâu hơn ở `battleHud.css`).
  */
 export function Joystick() {
+  const root = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLSpanElement>(null);
   const finger = useRef<number | null>(null);
   const center = useRef({ x: 0, y: 0 });
@@ -19,11 +21,13 @@ export function Joystick() {
   };
   const release = (): void => {
     finger.current = null;
+    delete root.current?.dataset.held;
     if (knob.current) knob.current.style.transform = '';
     actionStore.setStick(null);
   };
   return (
     <div
+      ref={root}
       className="act-stick"
       role="group"
       aria-label={I('action.stick')}
@@ -31,6 +35,7 @@ export function Joystick() {
       onPointerDown={(e) => {
         if (finger.current !== null) return;
         finger.current = e.pointerId;
+        e.currentTarget.dataset.held = '1';
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
