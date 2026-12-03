@@ -78,7 +78,8 @@ export function oreBloom(): Keyframe[] {
 
 /** Trình duyệt chỉ có `-webkit-mask-size`: đổi khóa khung hình sang tên ấy. */
 const maskKey = (): 'maskSize' | 'webkitMaskSize' => (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('mask-size', '1px') ? 'webkitMaskSize' : 'maskSize');
-const masked = (frames: Keyframe[]): Keyframe[] => {
+/** Khung hình có `maskSize` theo đúng tên thuộc tính trình duyệt hiểu (dùng chung với `side.tsx`). */
+export const masked = (frames: Keyframe[]): Keyframe[] => {
   const k = maskKey();
   return k === 'maskSize' ? frames : frames.map(({ maskSize, ...rest }) => ({ ...rest, [k]: maskSize }));
 };

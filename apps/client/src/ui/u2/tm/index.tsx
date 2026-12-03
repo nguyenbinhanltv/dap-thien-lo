@@ -135,6 +135,9 @@ export { CurrencyPill, INK_EASE, MIST_EASE, RealmChip, TOP_BLOOM_MS, TOP_BLOOM_R
 /** Chân trang "sống": thanh Khoáng (nét cọ kim dâng có đầu mực ướt, lóe kim khi vừa đủ để luyện) + toast vào/ra qua sương Vân Mực: `foot.tsx` + `foot.css`. */
 export { ORE_BLOOM_MS, ORE_READY_DELAY_MS, ORE_RISE_MS, ThanhKhoang, TmToasts, oreBloom, oreFill, oreRise, oreSize, oreTip, toastGone, toastRows, type ToastGhost, type ToastRow } from './foot';
 
+/** Cụm nút "đáp lại": cụm nút trượt dồn chỗ theo toast (FLIP), nút cọ bật/tắt loang kim, lớp `tm-weighty` cho rê chuột / nhấn có sức nặng: `side.tsx` + `side.css`. */
+export { BrushToggle, SEAT_MS, TOG_BLOOM_DELAY_MS, TOG_MS, seatDelta, seatSlide, togInk, togSettle, togSink, togWash, useSeatSlide, type BrushToggleProps } from './side';
+
 /** Thanh tab dải cọ (dock): tab chọn phóng to trên mảng ngà xiên; tab khóa có ổ khóa; chấm báo. Chuyển động "đáp cú bấm" ở `dock.tsx` + `dock.css`. */
 export { BrushTabBar, DOCK_MS, dockDotGone, dockInk, dockSlide, type BrushTab } from './dock';
 
