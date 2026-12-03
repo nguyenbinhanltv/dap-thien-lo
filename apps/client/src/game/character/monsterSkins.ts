@@ -772,6 +772,45 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: { slam: { clip: 'Zombie_Scratch', impact: 0.47 }, sweep: { clip: 'Sword_Regular_A', impact: 0.2 } },
     mannequin: true,
   },
+  // Kiều Thủ (Ải Chủ Anh Biến): tượng đá giữ cầu vác hai đoạn lan can trên vai, Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Lan can cứng theo spine_03, chuôi kiếm gãy theo hand_r; giữ thế một tay như concept (quyết định 2). Hông 0,98 m: refSpeed theo tỉ lệ hông.
+  boss_kieu_thu: {
+    asset: 'boss_kieu_thu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.6,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Vệ Kiều (Ải Chủ Anh Biến): tượng hộ kiều hai mặt (mặt tối sau gáy là thiết kế), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Cả cây kích cứng theo hand_r. Hông 0,92 m: refSpeed theo tỉ lệ hông.
+  boss_ve_kieu: {
+    asset: 'boss_ve_kieu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.3,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Lộ Linh (Ải Chủ Anh Biến): người đá đường lộ đội phiến mặt + hai đèn đá, Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq. Khối
+  // thân cứng theo spine_02 (đá không uốn), chỉ tay chân có xương. Hông thấp 0,68 m: refSpeed theo tỉ lệ hông (bước nặng, ngắn).
+  boss_lo_linh: {
+    asset: 'boss_lo_linh',
+    clips: MQ_CLIPS,
+    refSpeed: 3.9,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Hư Ảnh Chủ (boss Hóa Thần): hồn áo choàng nón lơ lửng (`hover` trong data), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
   // Áo nón dưới eo cứng theo pelvis nên không có bước chân; tay buông vẫn nằm ngoài áo (nón hẹp ở vai) nên dùng MQ_CLIPS thường, đòn
   // phản đòn (reflect) phát clip cast. refSpeed theo tỉ lệ hông 0,95 m của Sa Nô (chỉ định nhịp vung tay).
@@ -814,9 +853,37 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
   // Bóng Rễ (quái thường Hóa Thần): Tripo multiview → crawler_rig.py (xương tối giản 6 chân + 2 hàm, clip thủ tục cùng tên WOLF_CLIPS),
   // lớp monster_horde. Bò sát đất nên không bám địa hình; tốc độ tự nhiên của dáng đi kiềng ba chân ~2,4 m/s.
   mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },
+  // Thiên Lộ Sứ (quái thường Anh Biến): sứ giả nón rộng cầm gậy đèn, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde. Nón
+  // cứng theo Head, gậy đèn theo hand_r. Áo giấy cũ hơi sáng trên nền giấy xuyến → làm tối bằng tint (quyết định 3). Hông 0,97 m.
+  mon_thien_lo_su: {
+    asset: 'mon_thien_lo_su',
+    clips: MQ_CLIPS,
+    refSpeed: 5.6,
+    legs: 'none',
+    tint: '#a89e8e',
+    tmTint: '#9a9082',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Bia Linh (quái thường Anh Biến): bia đá biết đi, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde. Phiến bia cứng theo
+  // spine_02 (đá không uốn), chỉ tay chân ngắn có xương. Đá đã tối sẵn. Hông 0,5 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  mon_bia_linh: {
+    asset: 'mon_bia_linh',
+    clips: MQ_CLIPS,
+    refSpeed: 2.9,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Lộ Xà (quái thường Anh Biến): rắn vảy đá lát đường dài 3,5 m, Tripo một ảnh bên → import_tripo + anim_serpent.py (xương chuỗi tự đo
-  // đường tâm, clip thủ tục cùng tên WOLF_CLIPS), lớp monster_horde. refSpeed = tốc độ 4,4 m/s của quái để clip trườn phát 1×.
-  mon_lo_xa: { asset: 'mon_lo_xa', clips: WOLF_CLIPS, refSpeed: 4.4, legs: 'none', tint: '#ffffff', rim: 0.25, metalness: 0, lazy: true },
+  // đường tâm, clip thủ tục cùng tên WOLF_CLIPS), lớp monster_horde. refSpeed đo từ clip run: sóng uốn chạy 2π/7,5 chiều dài đuôi mỗi
+  // giây (anim_serpent `wave` speed_k 7,5, clip 1 s) × đuôi 2,23 m (11 đốt, đo trong GLB) ≈ 1,9 m/s = tốc độ thân không trượt.
+  mon_lo_xa: { asset: 'mon_lo_xa', clips: WOLF_CLIPS, refSpeed: 1.9, legs: 'none', tint: '#ffffff', rim: 0.25, metalness: 0, lazy: true },
   // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng, Tripo multiview → beast_rig.py (xương thú bốn chân tối giản, clip thủ tục nước
   // kiệu cùng tên WOLF_CLIPS), lớp monster_horde. Tốc độ tự nhiên của nước kiệu ~2,2 m/s; vồ chạm ở 0,45 s.
   mon_kim_van_thu: { asset: 'mon_kim_van_thu', clips: WOLF_CLIPS, refSpeed: 2.2, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },

@@ -1,0 +1,10 @@
+{
+ "$comment": "Thiên Lộ Sứ (mon_thien_lo_su): chuẩn bị GLB Tripo (multiview 01a23de0-8f60-7894-90cc-49168b30afcc) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt nhìn +X nên xoay -90°. Cao 1,8 m (đỉnh nón). Lỗi Tripo: mặt giả sau gáy dưới vành nón (Janus) → vá z 1,42–1,60, y ≥ 0,01, |x| ≤ 0,13 bằng màu tóc tối của vùng, làm mượt; bàn chân ngược (mũi ủng nhìn +Y: lát z 0,03 y -0,09..+0,19, cổ ủng z 0,12–0,22 cân quanh y 0) → lật phần dưới z 0,11 quanh y 0. Áo trước–sau đối xứng (nút áo ở cả lưng) giữ nguyên.",
+ "id": "mon_thien_lo_su",
+ "yaw": -90,
+ "height": 1.8,
+ "mirrorBelow": { "note": "bàn chân ngược của Tripo", "zMax": 0.11, "yCenter": 0.0 },
+ "patches": [
+  { "note": "mặt giả sau gáy (lỗi Janus multiview)", "zMin": 1.42, "zFull": 1.45, "zMax": 1.6, "yMin": 0.01, "yFull": 0.04, "xAbsMax": 0.13, "tone": "dark", "normal": true, "smooth": 25 }
+ ]
+}

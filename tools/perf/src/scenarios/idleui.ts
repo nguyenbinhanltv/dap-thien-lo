@@ -22,6 +22,8 @@ interface Shot {
   steps?: (pg: Page) => Promise<void>;
   /** Script chạy trước mã trang (vd. `HOLD_TOAST`). */
   init?: string;
+  /** Chạy trước khi mở trang (vd. `noPortraits`: chặn route). */
+  pre?: (pg: Page) => Promise<void>;
 }
 
 /** Chờ toast nhắc việc hiện trong thanh tiêu đề trang (toast được `HOLD_TOAST` giữ đứng yên), rời chuột khỏi trang. */
@@ -31,6 +33,16 @@ const barToast = async (pg: Page): Promise<void> => {
   await pg.waitForTimeout(400);
 };
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
+const oppList = async (pg: Page) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-opponents').scrollIntoViewIfNeeded(); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); };
+/** Manifest atlas không có ô chân dung `por_*` (không lỗi mạng/console): chụp đường lùi ấn chữ đầu tên. */
+const noPortraits = async (pg: Page): Promise<void> => {
+  await pg.route('**/assets/ui/icons.json', async (route) => {
+    const res = await route.fetch();
+    const data = (await res.json()) as { icons: Record<string, unknown> };
+    for (const k of Object.keys(data.icons)) if (k.startsWith('por_')) delete data.icons[k];
+    await route.fulfill({ response: res, json: data });
+  });
+};
 const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
@@ -44,8 +56,14 @@ const SHOTS: Shot[] = [
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   { name: 'arena', query: 'tab=arena' },
   { name: 'luandao', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); } },
+  // Danh sách đối thủ Luận Đạo (vòng #C15): cuộn tới danh sách; `-hover` rê nút Khiêu chiến đầu (vành kim); `-noart` bỏ ô `por_*` khỏi manifest atlas (như tấm chưa tải / thiếu ô) (ấn chữ đầu tên dự phòng)
+  { name: 'luandao-list', query: 'tab=arena', steps: oppList },
+  { name: 'luandao-list-hover', query: 'tab=arena', steps: async (pg) => { await oppList(pg); await pg.locator('[data-testid^=arena-opp-] button').first().hover(); await pg.waitForTimeout(500); } },
+  { name: 'luandao-list-noart', query: 'tab=arena', pre: noPortraits, steps: oppList },
   { name: 'luandao-board', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-board').scrollIntoViewIfNeeded(); } },
   { name: 'luandao-battle', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').waitFor({ timeout: 20_000 }); await pg.waitForTimeout(1500); } },
+  // Hộp trận Luận Đạo (vòng #C13): bấm Bỏ qua để thấy kết quả đã đóng ấn (thắng, Đạo Vị, thưởng) sau khi các nhịp nổi lên xong
+  { name: 'luandao-result', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').click({ timeout: 20_000 }); await pg.getByTestId('arena-close').waitFor({ timeout: 5000 }); await pg.waitForTimeout(1200); } },
   { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
@@ -90,6 +108,7 @@ export default {
         pg.on('console', (m) => m.type() === 'error' && r.errors.push(`${s.name} console: ${m.text()}`));
         if (s.init) await pg.addInitScript(s.init);
         if (fallback) await pg.route('**/assets/ui/tm/*.webp', (x) => x.abort());
+        if (s.pre) await s.pre(pg);
         await pg.goto(`http://localhost:${r.clientPort}/?mute=1&ui=idle&${extra}&${s.query}`);
         await pg.waitForSelector(s.name.startsWith('kit') ? '[data-testid=idle-kit]' : '[data-testid=idle-shell]', { timeout: 60_000 });
         await pg.waitForTimeout(1500);

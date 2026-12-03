@@ -100,24 +100,201 @@
   /* vòng mực đôi vẽ bằng gradient tròn (clip-path tròn cắt mất box-shadow vuông) */
   background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 76%, var(--u-tm-ink-dim) 77% 81%, var(--u-tm-paper) 82% 87%, var(--u-tm-ink) 88% 100%);
 }
+/*
+ * Dòng đối thủ gợi ý, "mực trên giấy" (vòng #C15, cùng ngôn ngữ hộp trận #C13): nét mực quét dưới dòng thay vạch đứt, rê / tiêu điểm thì
+ * mực kim loang nhẹ từ chân dung; các dòng nổi lên từ sương nối đuôi 45 ms. Chân dung = ấn chữ đầu tên luôn có, tranh hướng tu nhòe dần
+ * lên trên khi ô atlas đã tải (`:has(.tm-art__img)`; chưa tải / thiếu ô / trình duyệt không có `:has` thì chỉ thấy ấn, không vòng rỗng).
+ * Nút Khiêu chiến (`.ld-go`) có sức nặng: rê / tiêu điểm = vành kim sáng + vệt sáng quét qua mặt kim, nhấn = lún 2 px có gờ đáy mỏng lại.
+ */
 .ld-opp {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 0;
-  border-bottom: 1px dashed var(--u-tm-paper-line);
+  padding: 8px 4px 9px;
+  background: radial-gradient(ellipse 60% 140% at 0% 50%, color-mix(in srgb, var(--u-tm-gold) 22%, transparent), transparent 70%) no-repeat;
+  background-size: 0% 100%;
+  transition: background-size 260ms var(--tm-mist-ease);
+  animation: tm-mist-rise 320ms var(--tm-mist-ease) backwards;
+}
+.ld-opp:nth-child(2) {
+  animation-delay: 45ms;
+}
+.ld-opp:nth-child(3) {
+  animation-delay: 90ms;
+}
+.ld-opp:nth-child(4) {
+  animation-delay: 135ms;
+}
+.ld-opp:nth-child(n + 5) {
+  animation-delay: 180ms;
+}
+.ld-opp:hover,
+.ld-opp:focus-within {
+  background-size: 100% 100%;
+}
+/* nét mực quét dưới dòng: đậm ở đầu (chỗ chân dung), mảnh và nhạt dần về phải như một nhát cọ khô */
+.ld-opp::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 6%;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 55%, transparent), color-mix(in srgb, var(--u-tm-ink-dim) 35%, transparent) 40%, transparent);
+  clip-path: polygon(0 40%, 3% 0, 60% 30%, 100% 55%, 62% 90%, 4% 100%);
+  pointer-events: none;
+}
+.ld-opp[data-ghost]::after {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink-dim) 40%, transparent), transparent 70%);
 }
 .ld-opp[data-ghost] .ld-seal {
   color: var(--u-tm-ink-dim);
   background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 90%, var(--u-tm-ink-dim) 91% 100%);
 }
+/* chân dung: ấn (dưới) + tranh (trên) chồng cùng một ô 40 px */
 .ld-por {
   flex: none;
-  display: inline-grid;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.ld-por > * {
+  grid-area: 1 / 1;
+}
+.ld-por > .tm-art {
+  opacity: 0;
+  transition: opacity 420ms var(--tm-mist-ease);
+}
+.ld-por > .ld-seal {
+  transition:
+    opacity 420ms var(--tm-mist-ease),
+    transform 420ms var(--tm-mist-ease);
+}
+@supports selector(:has(*)) {
+  .ld-por:has(.tm-art__img) > .tm-art {
+    opacity: 1;
+  }
+  .ld-por:has(.tm-art__img) > .ld-seal {
+    opacity: 0;
+    transform: scale(0.86);
+  }
 }
 .ld-opp[data-ghost] .ld-por {
   opacity: 0.6;
   filter: grayscale(1);
+}
+.ld-opp-b > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 16px/1.25 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+}
+.ld-opp-b > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-feature-settings: var(--u-num);
+}
+/* ghi chú Phân Ảnh: một dòng, mực nhạt nghiêng sau một chấm mực; câu đầy đủ ở `title` */
+.ld-opp-note {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--u-tm-ink-dim);
+}
+.ld-opp-note::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 5px 1px 1px;
+  vertical-align: middle;
+  background: var(--u-tm-ink-dim);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+/*
+ * nút Khiêu chiến: không đè nền / bóng của nút (kit `tm-kit` vẽ nút bằng ảnh vệt cọ, không clip-path; bản dự phòng là clip-path), mọi hiệu
+ * ứng theo đúng hình vệt cọ: gờ đáy + vành + quầng = drop-shadow trên vỏ `.tm-bw` (bám kênh alpha / clip của nút), vệt sáng quét = lớp
+ * `::after` mặt nạ theo chính ảnh nút kim (`--tm-img-btn_gold`; không có kit thì clip-path của nút cắt).
+ */
+.ld-opp .tm-bw:has(> .ld-go) {
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold-deep) 75%, transparent));
+  transition:
+    filter 180ms ease-out,
+    transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.ld-opp .tm-bw .tm-brush.ld-go {
+  transition:
+    filter 160ms ease-out,
+    transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.ld-opp .tm-brush.ld-go::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--u-tm-paper) 60%, transparent) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  mask: var(--tm-img-btn_gold, linear-gradient(var(--u-tm-ink), var(--u-tm-ink))) center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-position 460ms var(--tm-mist-ease),
+    opacity 200ms ease-out;
+}
+.ld-opp .tm-brush.ld-go .tm-brush-ico {
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+/* rê / tiêu điểm: vành giấy sáng sát mép + quầng kim ngoài, vệt sáng quét một lượt qua mặt kim, kiếm nghiêng */
+.ld-opp .tm-bw:has(> .ld-go:is(:hover, :focus-visible):not(:disabled)) {
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold-deep) 75%, transparent)) drop-shadow(0 0 1px var(--u-tm-paper)) drop-shadow(0 0 6px color-mix(in srgb, var(--u-tm-gold) 80%, transparent));
+}
+.ld-opp .tm-brush.ld-go:is(:hover, :focus-visible):not(:disabled)::after {
+  opacity: 1;
+  background-position: 0 0;
+}
+.ld-opp .tm-brush.ld-go:is(:hover, :focus-visible):not(:disabled) .tm-brush-ico {
+  transform: rotate(-14deg) scale(1.08);
+}
+/* nhấn: cả vỏ lún 2 px xuống đúng gờ đáy (gờ biến mất), nút co 0,97 và tối đi; xuống nhanh 70 ms, nhả lên có nảy nhẹ */
+.ld-opp .tm-bw:has(> .ld-go:active:not(:disabled)) {
+  transform: translateY(2px);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--u-tm-gold) 70%, transparent));
+  transition-duration: 70ms;
+}
+.ld-opp .tm-bw .tm-brush.ld-go:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+  transition-duration: 70ms;
+}
+.ld-opp .tm-bw:has(> .ld-go:disabled) {
+  filter: none;
+}
+:root[data-reduce-motion='true'] :is(.ld-opp, .ld-por > *, .ld-opp .tm-bw:has(> .ld-go), .ld-opp .tm-brush.ld-go, .ld-opp .tm-brush.ld-go::after, .ld-opp .tm-brush.ld-go .tm-brush-ico),
+:root[data-reduce-motion='1'] :is(.ld-opp, .ld-por > *, .ld-opp .tm-bw:has(> .ld-go), .ld-opp .tm-brush.ld-go, .ld-opp .tm-brush.ld-go::after, .ld-opp .tm-brush.ld-go .tm-brush-ico) {
+  animation: none;
+  transition: none;
+}
+:root[data-reduce-motion='true'] .ld-opp .tm-bw:has(> .ld-go:active),
+:root[data-reduce-motion='1'] .ld-opp .tm-bw:has(> .ld-go:active),
+:root[data-reduce-motion='true'] .ld-opp .tm-brush.ld-go:is(:active, :hover, :focus-visible),
+:root[data-reduce-motion='1'] .ld-opp .tm-brush.ld-go:is(:active, :hover, :focus-visible),
+:root[data-reduce-motion='true'] .ld-opp .tm-brush.ld-go:is(:hover, :focus-visible) .tm-brush-ico,
+:root[data-reduce-motion='1'] .ld-opp .tm-brush.ld-go:is(:hover, :focus-visible) .tm-brush-ico {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-opp, .ld-por > *, .ld-opp .tm-bw:has(> .ld-go), .ld-opp .tm-brush.ld-go, .ld-opp .tm-brush.ld-go::after, .ld-opp .tm-brush.ld-go .tm-brush-ico) {
+    animation: none;
+    transition: none;
+  }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .ld-opp .tm-bw:has(> .ld-go:active),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .ld-opp .tm-brush.ld-go:is(:active, :hover, :focus-visible),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .ld-opp .tm-brush.ld-go:is(:hover, :focus-visible) .tm-brush-ico {
+    transform: none;
+  }
 }
 .ld-tier-art {
   flex: none;
@@ -228,6 +405,250 @@
   background: color-mix(in srgb, var(--u-tm-jade) 12%, transparent);
   box-shadow: inset 3px 0 0 var(--u-tm-jade);
 }
+/*
+ * Hộp trận Luận Đạo (ArenaBattle, vòng #C13 "Cổ Tịch Sống"). Cổng vào vỏ idle như Thu Hoạch: màn mực loang (`.idle-modal-veil` + Vân Mực),
+ * thẻ giấy khung mực đôi viền kim nổi lên từ sương, đóng thì chìm lại. Thanh máu là nét cọ: lõi bám máu ngay, vệt kim "vừa mất" đuổi theo chậm
+ * (chỉ transform). Kết quả đóng ấn thư pháp: thắng = kim tuyến loang + nét quét kim, bại = mực nhạt (KHÔNG đỏ, đỏ chỉ cho vạch báo quái).
+ * Nhịp: 0 thẻ nổi · lượt mới nổi từ sương · kết quả 0–0,52 s ấn dập, 0,26 s nét quét, 0,3 s Đạo Vị, 0,42 s + 90 ms/món thưởng.
+ */
+.ld-bt-modal .idle-modal-veil {
+  /* nhẹ hơn Thu Hoạch: trang Thiên Thử và sân khấu phát lại trận vẫn thấy mờ phía sau */
+  background: color-mix(in srgb, var(--u-tm-ink) 40%, transparent);
+}
+.ld-bt {
+  position: relative;
+  width: min(calc(100vw - 32px), 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: var(--u-tm-paper);
+  background-image:
+    radial-gradient(ellipse at 6% 6%, var(--u-tm-bleed-a), transparent 42%),
+    radial-gradient(ellipse at 96% 94%, var(--u-tm-bleed-b), transparent 45%);
+  box-shadow:
+    inset 0 0 0 3px var(--u-tm-ink),
+    inset 0 0 0 5px var(--u-tm-paper),
+    inset 0 0 0 6px var(--u-tm-gold),
+    0 10px 28px color-mix(in srgb, var(--u-tm-ink) 35%, transparent);
+}
+.ld-bt-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ld-bt-title {
+  font-size: 18px;
+}
+.ld-bt-round {
+  font: 600 13px/1.2 var(--u-font-body);
+  color: var(--u-tm-gold-deep);
+  white-space: nowrap;
+}
+.ld-bt-duel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ld-bt-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name pct'
+    'bar bar';
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 3px;
+}
+.ld-bt-name {
+  grid-area: name;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 14px/1.45 var(--u-font-head);
+  color: var(--u-tm-ink);
+  transition:
+    color 240ms ease-out,
+    opacity 240ms ease-out;
+}
+.ld-bt-pct {
+  grid-area: pct;
+  font: 700 16px/1 var(--u-font-thuphap);
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink-dim);
+}
+.ld-bt-side[data-out] .ld-bt-name {
+  color: var(--u-tm-ink-dim);
+  opacity: 0.7;
+}
+/* rãnh nét cọ: giấy lõm mép xơ (clip-path), lõi + vệt kim co theo transform, đầu lõi tan như mực loang (mask) */
+.ld-bt-bar {
+  grid-area: bar;
+  position: relative;
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  background: var(--u-tm-paper-lo);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--u-tm-ink) 18%, transparent);
+  clip-path: polygon(0 28%, 2% 6%, 30% 0, 70% 4%, 98% 0, 100% 34%, 99% 78%, 72% 100%, 34% 94%, 3% 100%, 0 72%);
+}
+.ld-bt-bar > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--v, 1));
+}
+.ld-bt-trail {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-gold) 55%, transparent), var(--u-tm-gold));
+  transition: transform 640ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.ld-bt-fill {
+  mask: linear-gradient(90deg, var(--u-tm-ink) calc(100% - 10px), transparent);
+  transition: transform 110ms linear;
+}
+.ld-bt-side[data-tone='you'] .ld-bt-fill {
+  background:
+    repeating-linear-gradient(176deg, transparent 0 4px, color-mix(in srgb, var(--u-tm-paper) 14%, transparent) 4px 5px),
+    linear-gradient(90deg, var(--u-tm-jade), color-mix(in srgb, var(--u-tm-jade) 75%, var(--u-tm-paper)));
+}
+.ld-bt-side[data-tone='foe'] .ld-bt-fill {
+  background:
+    repeating-linear-gradient(176deg, transparent 0 4px, color-mix(in srgb, var(--u-tm-paper) 12%, transparent) 4px 5px),
+    linear-gradient(90deg, var(--u-tm-ink), var(--u-tm-ink-dim));
+}
+.ld-bt-act {
+  display: flex;
+  justify-content: flex-end;
+}
+/* ── kết quả: ấn thư pháp dập xuống, nét quét dưới chữ, Đạo Vị + thưởng nổi lên từ sương ── */
+.ld-bt-res {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--u-tm-paper-line);
+  text-align: center;
+}
+.ld-bt-verdict {
+  position: relative;
+  isolation: isolate;
+  padding: 2px 14px 6px;
+  font: 700 30px/1.15 var(--u-font-thuphap);
+  color: var(--u-tm-ink-dim);
+  animation: ld-bt-stamp 520ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+.ld-bt-verdict[data-win='1'] {
+  color: var(--u-tm-gold-deep);
+}
+/* quầng loang sau chữ: kim tuyến khi thắng, mực nhạt khi bại; loang ra rồi tan hẳn (không giữ lại lớp nào) */
+.ld-bt-verdict::before {
+  content: '';
+  position: absolute;
+  inset: -40% -14%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--u-tm-ink-dim) 30%, transparent), transparent);
+  opacity: 0;
+  animation: ld-bt-bleed 760ms ease-out 80ms;
+}
+.ld-bt-verdict[data-win='1']::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--u-tm-gold) 60%, transparent), transparent);
+}
+/* nét quét dưới chữ: kim khi thắng, mực khi bại; vẽ từ trái sang như một nhát cọ */
+.ld-bt-verdict::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: 6px;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--u-tm-ink-dim) 55%, transparent) 18%, color-mix(in srgb, var(--u-tm-ink-dim) 20%, transparent));
+  clip-path: polygon(0 60%, 6% 10%, 100% 0, 96% 100%, 4% 90%);
+  animation: ld-bt-sweep 420ms cubic-bezier(0.4, 0, 0.2, 1) 260ms backwards;
+}
+.ld-bt-verdict[data-win='1']::after {
+  background: linear-gradient(90deg, transparent, var(--u-tm-gold) 18%, color-mix(in srgb, var(--u-tm-gold) 30%, transparent));
+}
+.ld-bt-delta {
+  font: 700 15px/1.2 var(--u-font-head);
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink);
+  animation: tm-mist-rise 260ms var(--tm-mist-ease) 300ms backwards;
+}
+.ld-bt-rw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ld-bt-rw > li {
+  padding: 4px 12px 5px;
+  font: 600 13px/1.2 var(--u-font-body);
+  color: var(--u-tm-gold-deep);
+  background: color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper-lo));
+  clip-path: polygon(2% 14%, 30% 0, 97% 6%, 100% 60%, 94% 100%, 40% 94%, 0 100%, 3% 52%);
+  animation: tm-mist-rise 260ms var(--tm-mist-ease) 420ms backwards;
+}
+.ld-bt-rw > li.is-none {
+  color: var(--u-tm-ink-dim);
+  background: var(--u-tm-paper-lo);
+}
+@keyframes ld-bt-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.45) rotate(-3deg);
+    filter: blur(6px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.95) rotate(0.5deg);
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes ld-bt-bleed {
+  from {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes ld-bt-sweep {
+  from {
+    clip-path: polygon(0 60%, 0 10%, 0 0, 0 100%, 0 90%);
+  }
+  to {
+    clip-path: polygon(0 60%, 6% 10%, 100% 0, 96% 100%, 4% 90%);
+  }
+}
+:root[data-reduce-motion='true'] :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li),
+:root[data-reduce-motion='1'] :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li) {
+  animation: none;
+}
+:root[data-reduce-motion='true'] :is(.ld-bt-bar > i, .ld-bt-name),
+:root[data-reduce-motion='1'] :is(.ld-bt-bar > i, .ld-bt-name) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li) {
+    animation: none;
+  }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-bt-bar > i, .ld-bt-name) {
+    transition: none;
+  }
+}
 @media (max-width: 700px) {
   .ld-head {
     gap: 10px;
@@ -242,5 +663,12 @@
   }
   .ld-rank > li[data-top]::after {
     left: 90px;
+  }
+  .ld-bt {
+    gap: 10px;
+    padding: 14px 14px 12px;
+  }
+  .ld-bt-verdict {
+    font-size: 26px;
   }
 }

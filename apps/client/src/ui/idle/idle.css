@@ -614,16 +614,7 @@
 .idle-list > .idle-row[data-mine='1'] b {
   text-decoration: underline;
 }
-/* Trận Luận Đạo: hộp giữa màn hình, nổi trên HUD cày (cùng góc trên-giữa). */
-.idle-hud.idle-arena-battle {
-  top: 38%;
-  z-index: calc(var(--u-z-panel) + 5);
-  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--u-tm-ink) 35%, transparent), inset 0 0 0 1px var(--u-tm-paper-line);
-}
-.idle-arena-battle .idle-hud-ctl {
-  flex-wrap: wrap;
-  gap: 8px;
-}
+/* Trận Luận Đạo: hộp thoại "Cổ Tịch Sống" ở arena/arena.css (`.ld-bt`, vòng #C13). */
 
 /* ---------- sân khấu trận (game/idle/overlay.ts): số sát thương to, thanh máu trên đầu, banner đợt/thắng/bại ---------- */
 /* Thủy Mặc sống (concept ns01): số sát thương là nét bút lông MỰC trên giấy (chữ thư pháp, quầng giấy thay bóng đen); chí mạng thếp kim tuyến

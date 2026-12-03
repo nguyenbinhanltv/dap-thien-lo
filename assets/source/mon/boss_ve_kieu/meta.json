@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "boss_ve_kieu",
+  "type": "mon",
+  "budgetClass": "boss_mq",
+  "itemId": null,
+  "status": "imported",
+  "budget": {
+    "faceLimit": 30000,
+    "texture": 2048
+  },
+  "procedural": {
+    "script": "tools/blender/chr_v3.py",
+    "seed": null
+  },
+  "concept": [
+    {
+      "file": "concept/boss_ve_kieu_front.png",
+      "view": "front",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d0b-6481-7090-8f93-0b024b95f685)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/key.txt (dtl-asset-source)",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_ve_kieu_left.png",
+      "view": "left",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d17-9394-74f3-9eff-6e2013d89090, lần 2), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_left.txt; gửi Tripo đúng làm view LEFT",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_ve_kieu_left_v1_rejected.png",
+      "view": "left",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d14-c644-75e3-9231-f9505613df6d)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_left.txt; bỏ (lệch concept trước)",
+      "chosen": false
+    },
+    {
+      "file": "concept/boss_ve_kieu_back.png",
+      "view": "back",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d14-a5f0-78b1-ad17-c1ac87786f7b), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_back.txt; mặt tối sau gáy là thiết kế (tượng hai mặt)",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_ve_kieu_tq.png",
+      "view": "34",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d14-d326-7a12-a84f-c361e953e945), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_tq.txt; chỉ để duyệt, không gửi Tripo",
+      "chosen": false
+    }
+  ],
+  "tripo": [
+    {
+      "step": "multiview_to_model",
+      "channel": "cli",
+      "version": 1,
+      "taskId": "01a23e04-7770-7a6f-930f-12821931e7d9",
+      "model": "hd v3.1-20260211",
+      "params": {
+        "views": ["front", "left", "back"],
+        "face_limit": 40000,
+        "texture_quality": "standard (2K)",
+        "pbr": true,
+        "idempotency_key": "dtl-boss_ve_kieu-multiview-v1-left",
+        "model_id": "01a23e05-7d85-7265-80b7-23c9ec98f4c5"
+      },
+      "quote": 30,
+      "credits": null,
+      "date": "2026-12-04",
+      "output": "tripo/raw_v01_meshopt.glb",
+      "result": "ok",
+      "note": "Qua Tripo Studio MCP. quote = giá tham khảo; MCP không trả số credit thực trừ. 38.120 tam giác, chân đúng chiều; mặt tối sau gáy đúng concept (không phải lỗi Janus). Lưới gốc mặt nhìn +X nên xoay -90° (tools/blender/skins/ve_kieu.json). tripo/raw_v01.glb = bản giải nén meshopt."
+    }
+  ],
+  "license": {
+    "source": "Concept Codex (dự án) → Tripo Studio multiview-to-model (gói Max, không Auto Rig); chuẩn bị bằng tools/blender/tripo_prep_mon.py, đặt lên bộ xương UE5 Mannequin bằng tools/blender/chr_v3.py (clip UAL của Quaternius CC0 phát trực tiếp)",
+    "owner": "dự án Đạp Thiên Lộ (nội bộ)",
+    "date": "2026-12-04"
+  }
+}
