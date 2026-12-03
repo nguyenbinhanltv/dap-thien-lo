@@ -3,7 +3,7 @@ import { castKiem } from '../../game/fx/kiemSkills';
 import { KiemFx, kiemTheme, setKiemSwordStyle } from './kiemFx';
 import { JIAN } from './jian';
 import { LONG_UYEN_STYLE_KEYS } from '../weapons/longUyen/styles';
-import { VanKiemFx, VK_SWORDS, VK_T, getVanKiemStyle, vanKiemJianGeometry, vanKiemSwordGeometry } from './vanKiemFx';
+import { VanKiemFx, VK_SWORDS, VK_T, getVanKiemStyle, longUyenAuraSwordGeometry, vanKiemJianGeometry, vanKiemSwordGeometry } from './vanKiemFx';
 
 describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
   it('cổ kiếm: đủ 5 phần, mũi +Y', () => {
@@ -60,5 +60,24 @@ describe('Vạn Kiếm Quy Tông (port demo 02/12)', () => {
       expect(kiemTheme().isInk).toBe(k === 'thuymac');
     }
     setKiemSwordStyle('thuymac');
+  });
+
+  it('longUyenAuraSwordGeometry: chuẩn hóa dọc +Z, UV v trong [0, 1], tương thích FxBatch (không aPart, có index)', () => {
+    const g = longUyenAuraSwordGeometry();
+    expect(longUyenAuraSwordGeometry()).toBe(g);
+    const pos = g.getAttribute('position');
+    const uv = g.getAttribute('uv');
+    expect(pos.count).toBeGreaterThan(200);
+    expect([...pos.array].every(Number.isFinite)).toBe(true);
+    expect(g.getAttribute('aPart')).toBeUndefined();
+    expect(g.index?.count).toBe(pos.count);
+    let maxZ = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      maxZ = Math.max(maxZ, pos.getZ(i));
+      expect(uv.getY(i)).toBeGreaterThanOrEqual(0);
+      expect(uv.getY(i)).toBeLessThanOrEqual(1);
+    }
+    expect(maxZ).toBeGreaterThan(0.8);
+    expect(maxZ).toBeLessThan(1.2);
   });
 });
