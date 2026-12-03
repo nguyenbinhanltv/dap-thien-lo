@@ -127,7 +127,10 @@
 /* toast trong thanh tiêu đề: chiếm khoảng giữa, không đẩy nút đóng */
 .idle-page-h > .tm-toasts { flex: 1; min-width: 0; margin: -4px 8px; }
 /* chỉ một toast trong thanh tiêu đề (cái mới nhất hiện sau khi cái trước hết hạn): nhiều toast xếp dọc sẽ làm thanh cao lên và đẩy ruột trang */
-.idle-page-h > .tm-toasts > .tm-toast:not(:first-child) { display: none; }
+.idle-page-h > .tm-toasts > .tm-toast:not(.is-leaving) ~ .tm-toast:not(.is-leaving) { display: none; }
+/* toast đang chìm vào sương (foot.tsx) rời khỏi dòng chảy, nằm giữa khoảng trống: toast kế nổi lên đúng chỗ ấy, thanh tiêu đề không cao lên */
+.idle-page-h > .tm-toasts { position: relative; }
+.idle-page-h > .tm-toasts > .tm-toast.is-leaving { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; }
 .idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 /*
  * CHUYỂN CẢNH MỰC (rubric dòng 16; vòng tinh chỉnh #12): mọi lần hiện/ẩn của vỏ đi qua MỘT cơ chế, bộ lớp "Vân Mực" của kit

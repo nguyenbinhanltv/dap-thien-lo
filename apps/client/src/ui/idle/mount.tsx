@@ -10,7 +10,8 @@ const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'se
 
 /**
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
- * `demo=new|mid` (mặc định mid), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch).
+ * `demo=new|mid` (mặc định mid), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
+ * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện).
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
@@ -22,7 +23,10 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   }
   const now = Date.now();
   const hours = Number(q.get('offline') ?? 0) || 0;
-  const api = createLocalIdleApi(() => now, demoState(now, q.get('demo') === 'new' ? 'new' : 'mid', hours));
+  const seed = demoState(now, q.get('demo') === 'new' ? 'new' : 'mid', hours);
+  const ore = Number(q.get('ore') ?? Number.NaN);
+  if (Number.isFinite(ore) && ore >= 0) seed.ores = { ...seed.ores, kt_thanh_mach: Math.floor(ore) };
+  const api = createLocalIdleApi(() => now, seed);
   // Luận Đạo giả để xem tab `arena` không cần server (dữ liệu mẫu).
   (api as { arena?: unknown }).arena = createMockArena(() => now);
   setIdleApi(api);
