@@ -3,7 +3,8 @@
 //   pnpm shots idleui [--only home,forge] [--fallback 1] [--query style=goc]
 //   pnpm shots idleui --motion 1 [--game 1] [--only open,switch,...]: chuỗi khung GIỮA chuyển cảnh ở 0/90/180/300 ms (lib/uiMotion.ts);
 //   `--game 1` chụp trên game thật (sân khấu 3D, theo --renderer) + kiểm khung đen; `--only top` (game) / `--only top-gain,top-spend,top-hover-gear,…` = cận cảnh hàng trên cùng;
-//   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast.
+//   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast;
+//   `--only side` (game) / `--only side-toast-in,side-toast-out,side-auto-on,side-auto-off,side-hover-pick,side-press-pick,side-hover-auto,side-press-auto` = cận cảnh cụm nút trang chủ.
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';

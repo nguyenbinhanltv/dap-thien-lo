@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { IdleBattleMsg, IdleErr } from '@dtl/shared';
 import { t } from '@dtl/content';
-import { BrushBar, BrushButton, InkIconButton, InkRing, TmIcon, WaveBar, usePresence } from '../u2/tm';
+import { BrushBar, BrushButton, BrushToggle, InkIconButton, InkRing, TmIcon, WaveBar, usePresence, useSeatSlide } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, stageName } from './common';
 import { claimableCount, homeBoss, milestoneRows } from './stagepage';
@@ -136,8 +136,13 @@ function UltBrush({ msg, state, cdSec }: { msg: IdleBattleMsg; state: ReplayStat
   );
 }
 
+/** Dock của vỏ idle (nơi toast hiện): cụm nút trang chủ dồn chỗ theo nó. */
+const dockOf = (el: HTMLElement): Element | null => el.closest('.idle-app')?.querySelector('.idle-dock') ?? null;
+
 /**
  * Cụm nút cạnh phải trang chủ (không phụ thuộc có trận hay chưa): Chọn Ải, Tự Đẩy Tầng (khi server hỗ trợ), Mốc Thưởng (chấm báo khi có mốc nhận được).
+ * Màn hẹp cụm nút neo ngay trên toast của dock (`--idle-dock-h`): toast hiện / tắt thì cụm nút TRƯỢT dồn chỗ cùng nhịp với toast (`useSeatSlide`,
+ * panel Nhật Khóa `position: fixed` đứng ngoài cú trượt). Nút cọ trong cụm rê chuột / nhấn có sức nặng (`tm-weighty`), Tự Đẩy Tầng bật thì loang kim.
  */
 export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () => void }) {
   const v = useIdleView(api);
@@ -151,15 +156,16 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
   // panel đóng thì chìm vào sương (Vân Mực) thay vì biến mất: giữ thêm một nhịp, `inert`
   const quest = usePresence(questOpen ? true : null);
   const questReady = v.badges?.quest ?? 0;
+  const side = useSeatSlide<HTMLDivElement>(dockOf, '.idle-float');
   return (
-    <div className="hh-side" data-testid="idle-home-side">
+    <div ref={side} className="hh-side tm-weighty" data-testid="idle-home-side">
       <BrushButton icon="thi" onClick={onOpenStage} data-testid="idle-pick-stage">
         {I('pick.stage')}
       </BrushButton>
       {auto && (
-        <BrushButton size="s" selected={auto.on()} onClick={() => void auto.set(!auto.on())} title={I('hud2.auto.tip')} data-testid="idle-autopush">
+        <BrushToggle on={auto.on()} onClick={() => void auto.set(!auto.on())} title={I('hud2.auto.tip')} data-testid="idle-autopush">
           {I('hud2.auto')}
-        </BrushButton>
+        </BrushToggle>
       )}
       {api.questClaim && v.quest && (
         <span className="hh-ms">
