@@ -314,32 +314,76 @@ const phi_kiem_truy_hon: KiemScript = (fx, c, F) => {
   });
 };
 
-/** Kiếm Ảnh Bộ: lướt S-curve, dải mực lớn bám người, năm kiếm bóng dọc đường nối tia chớp, rồi chém chữ X và chớp va chạm. */
+/**
+ * Kiếm Ảnh Bộ (vòng #47 — 5 nhịp AAA, đủ 4 phong cách Long Uyên, 0 draw call thêm):
+ *   1. Chuẩn bị (`0,00 s`): hố mực đạp bước khởi hành + vòng xung kích 12 thùy + dải lụa mực-kim đôi bám thân khi lướt.
+ *   2. Báo hiệu & Tàn ảnh (`0,00–0,16 s`): 5 kiếm bóng Long Uyên nghiêng nhịp võ học dọc cung chữ S, dưới mỗi bước để lại vũng mực giọt vệ tinh +
+ *      tia sét kiếm ý gãy khúc nối chuỗi tàn ảnh + ấn khóa `lockOn` chốt trên mục tiêu (`0,06 s`).
+ *   3. Điểm giữ nén lực (`0,165–0,24 s`, đúng 75 ms): 5 sợi kiếm ý hội tụ về điểm dừng `stop` kèm chớp sao 8 cánh nén lực.
+ *   4. Tấn công (`0,24–0,48 s`): đại chém chữ X 2 tầng ngược chiều (`slash` đôi + 4 `airCut` chữ X + 2 vết rạn đất) →
+ *      chớp trúng (`0,30 s`: sao 8 cánh + sóng 12 thùy + 22 tia) → bùng phát dư ảnh chuỗi tàn ảnh (`0,48 s`: sao kết liễu + sóng rộng 4,4 m + 18 tia).
+ *   5. Hậu quả (`0,48–1,65 s`): vũng mực giọt vệ tinh tại mục tiêu & dọc đường bước tàn ảnh tan dần.
+ */
 const kiem_anh_bo: KiemScript = (fx, c, F) => {
-  const { o, t, off, yaw, lx, lz } = F;
+  const { o, t, off, yaw, lx, lz, ang } = F;
   const stop = off(t(), -2.1, 0, 0);
-  fx.follow(c.actor, 1.2, 0.7, 0.55, false, 0.6);
+  // Nhịp 1 (Anticipation): đạp bước khởi hành + dải lụa mực-kim đôi bám thân
+  fx.crater(F.ox, F.oy, F.oz, 1.35, 0.95);
+  fx.ring(F.ox, F.oy, F.oz, 2.2, 0.34);
+  fx.follow(c.actor, 1.15, 0.68, 0.56, false, 0.58);
+  fx.follow(c.actor, 0.72, 0.64, 0.28, true, 0.52);
+  fx.after(0.06, () => fx.lockOn(c.tx, c.ty + 1.3, c.tz, 1.45, 0.34, true));
+
+  // Nhịp 2 (Telegraph): 5 kiếm bóng tàn ảnh + vũng mực dưới mỗi bước + tia sét kiếm ý nối chuỗi
   const nodes: THREE.Vector3[] = [];
   for (let i = 0; i < 5; i++) {
     const frac = i / 4;
-    const n = V(F.ox + (stop.x - F.ox) * frac, F.oy + 1.5, F.oz + (stop.z - F.oz) * frac);
-    const side = Math.sin(frac * Math.PI) * 1.6;
+    const n = V(F.ox + (stop.x - F.ox) * frac, F.oy + 1.45 + Math.sin(frac * Math.PI) * 0.22, F.oz + (stop.z - F.oz) * frac);
+    const side = Math.sin(frac * Math.PI) * 1.65;
     n.x += lx * side;
     n.z += lz * side;
     nodes.push(n);
-    fx.after(frac * 0.16, () => {
-      fx.sword(n, n, n, n, { flightDur: 0.01, holdDur: 0.28, scale: 1.15, ghost: { yaw, pitch: 0.3, roll: 0.2 } });
+    const sign = i % 2 === 0 ? 1 : -1;
+    fx.after(frac * 0.155, () => {
+      fx.sword(n, n, n, n, { flightDur: 0.01, holdDur: 0.32, scale: 1.18 + i * 0.05, secondary: i % 2 === 1, ghost: { yaw, pitch: 0.26 * sign, roll: 0.28 * sign } });
+      fx.crater(n.x, F.oy, n.z, 0.85, 0.95);
+      fx.burst(n.x, F.oy + 0.35, n.z, 5, 3.4, 0.6);
       const prev = nodes[i - 1];
-      if (prev) fx.line(prev.x, prev.y, prev.z, n.x, n.y, n.z, 0.14, 0.34, true);
+      if (prev) bolt(fx, prev, n, 3, 0.22, 0.14, 0.38, i % 2 === 1);
     });
   }
+
+  // Nhịp 3 (Hold / Compression — đúng 75 ms: 0,165 → 0,24 s): 5 sợi kiếm ý hội tụ về điểm dừng + sao nén lực
+  fx.after(0.165, () => {
+    for (let i = 0; i < nodes.length; i++) {
+      const nd = nodes[i]!;
+      fx.line(nd.x, nd.y, nd.z, stop.x, F.oy + 1.25, stop.z, 0.1, 0.14, i % 2 === 0);
+    }
+    fx.hitFlare(stop.x, F.oy + 1.25, stop.z, 1.55, 0.085);
+  });
+
+  // Nhịp 4 (Impact — 0,24 s đại chém chữ X 2 tầng → 0,30 s trúng trực diện → 0,48 s nổ chuỗi dư ảnh)
   fx.after(0.24, () => {
-    for (let i = 1; i < nodes.length; i++) fx.line(nodes[i - 1]!.x, nodes[i - 1]!.y + 0.1, nodes[i - 1]!.z, nodes[i]!.x, nodes[i]!.y + 0.1, nodes[i]!.z, 0.16, 0.24, false);
-    fx.slash(stop.x, F.oy + 1.15, stop.z, yaw, 4.4, 2.3, { tiltX: 0.55, tiltZ: 0.35, dur: 0.3 });
-    for (let k = 0; k < 4; k++) fx.airCut(c.tx, c.ty + 1.35, c.tz, (k / 4) * Math.PI + 0.3, 4.6, 0.42, k % 2 === 1);
-    fx.after(0.28, () => {
-      fx.hitFlare(c.tx, c.ty + 1.35, c.tz, 2.4);
-      fx.ring(c.tx, c.ty, c.tz, 2.8, 0.45);
+    for (let i = 1; i < nodes.length; i++) {
+      fx.line(nodes[i - 1]!.x, nodes[i - 1]!.y + 0.1, nodes[i - 1]!.z, nodes[i]!.x, nodes[i]!.y + 0.1, nodes[i]!.z, 0.17, 0.26, false);
+    }
+    fx.slash(stop.x, F.oy + 1.2, stop.z, yaw, 5.2, 2.35, { tiltX: 0.55, tiltZ: 0.42, dur: 0.32, secondary: false });
+    fx.slash(stop.x, F.oy + 1.15, stop.z, yaw, 4.8, 2.25, { tiltX: -0.45, tiltZ: -0.48, dur: 0.3, secondary: true });
+    for (let k = 0; k < 4; k++) fx.airCut(c.tx, c.ty + 1.35, c.tz, (k / 4) * Math.PI + 0.32, 4.8, 0.42, k % 2 === 1);
+    fx.crack(c.tx, c.ty, c.tz, 3.8, ang + 0.55, 1.35);
+    fx.crack(c.tx, c.ty, c.tz, 3.8, ang - 0.55, 1.35);
+
+    fx.after(0.06, () => {
+      fx.hitFlare(c.tx, c.ty + 1.35, c.tz, 2.45);
+      fx.ring(c.tx, c.ty, c.tz, 3.4, 0.5);
+      fx.burst(c.tx, c.ty + 0.9, c.tz, 22, 6.2, 0.9);
+    });
+    // Nhịp 5 (Aftermath + Shadow-Link Echo Detonation ở 0,48 s)
+    fx.after(0.24, () => {
+      fx.hitFlare(c.tx, c.ty + 1.35, c.tz, 2.7);
+      fx.ring(c.tx, c.ty, c.tz, 4.4, 0.56);
+      fx.burst(c.tx, c.ty + 0.85, c.tz, 18, 6.8, 0.95);
+      fx.crater(c.tx, c.ty, c.tz, 2.4, 1.35);
     });
   });
   void o;
