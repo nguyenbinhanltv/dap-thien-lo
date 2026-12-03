@@ -57,13 +57,13 @@ export function portraitMul(aspect: number): number {
 }
 
 /** Tư thế đích (chưa làm mượt) cho mục tiêu và zoom: tâm nhìn trước `lead` m khi đang chạy. */
-export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9): DirectorPose {
+export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9, far = 1): DirectorPose {
   const lead = t.moving ? FOLLOW.lead : 0;
   return {
     tx: t.x + Math.sin(t.yaw) * lead,
     ty: FOLLOW.ty,
     tz: t.z + Math.cos(t.yaw) * lead,
-    dist: FOLLOW.dist * portraitMul(aspect) * Math.max(FOLLOW.zoomMin, clampZoom(zoom)),
+    dist: FOLLOW.dist * portraitMul(aspect) * Math.max(FOLLOW.zoomMin, clampZoom(zoom)) * far,
     yaw: FOLLOW.yaw,
     pitch: FOLLOW.pitch,
     fov: FOLLOW.fov,
@@ -81,6 +81,8 @@ export class FollowCam implements StageCam, ZoomTarget {
   private started = false;
   /** Tỉ lệ khung hiện tại (rộng/cao), sân khấu cập nhật mỗi khung. */
   aspect = 16 / 9;
+  /** Nhân khoảng cách (cờ thử `?zoom=`, khung xa của Biển Quái); 1 = mặc định. */
+  far = 1;
 
   constructor(start: { x: number; z: number } = { x: 0, z: 0 }) {
     this.pose = followPose({ ...start, yaw: 0, moving: false });
@@ -91,19 +93,19 @@ export class FollowCam implements StageCam, ZoomTarget {
   }
   setZoom(z: number, instant = false): void {
     this.zoomTo = Math.max(FOLLOW.zoomMin, clampZoom(z));
-    if (instant) this.pose.dist = FOLLOW.dist * portraitMul(this.aspect) * this.zoomTo;
+    if (instant) this.pose.dist = FOLLOW.dist * portraitMul(this.aspect) * this.zoomTo * this.far;
   }
 
   /** Nhảy thẳng tới mục tiêu (đầu trận, đổi trận): không trượt từ chỗ cũ. */
   snap(t: FollowTarget): void {
-    this.pose = followPose(t, this.zoomTo, this.aspect);
+    this.pose = followPose(t, this.zoomTo, this.aspect, this.far);
     this.vx = this.vz = this.vd = 0;
     this.started = true;
   }
 
   update(dt: number, t: FollowTarget): DirectorPose {
     if (!this.started) this.snap(t);
-    const goal = followPose(t, this.zoomTo, this.aspect);
+    const goal = followPose(t, this.zoomTo, this.aspect, this.far);
     const p = this.pose;
     [p.tx, this.vx] = critSpring(p.tx, this.vx, goal.tx, FOLLOW.omega, dt);
     [p.tz, this.vz] = critSpring(p.tz, this.vz, goal.tz, FOLLOW.omega, dt);

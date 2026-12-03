@@ -66,6 +66,11 @@ function ActionKnobs({ act }: { act: DvAction }) {
           {t('dienvo.act.autopilot')}
         </BrushButton>
       </div>
+      <div className="dv-row">
+        <BrushButton size="s" variant="ink" selected={k.horde} onClick={() => act.set({ horde: !k.horde })} data-testid="dienvo-act-horde">
+          {t('dienvo.act.horde')}
+        </BrushButton>
+      </div>
       <label className="dv-field">
         <span>{t('dienvo.act.density')}</span>
         <span className="dv-row">

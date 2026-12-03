@@ -338,6 +338,8 @@ function startActionStage(eng: Game): void {
   void (async () => {
     try {
       const p = new URLSearchParams(location.search);
+      // Biển Quái (`?play=horde`): kế hoạch dựng ở client, CHƯA nhận thưởng, không bao giờ gọi `idle.action.start/finish` (cả khi nối server thật)
+      if (FLAGS.horde) return await startActionLab(eng, p);
       // phòng tập Diễn Võ, đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3): luôn trận thử cục bộ
       if (FLAGS.idleMock && (FLAGS.dienvo || ACTION_LAB_KEYS.some((k) => p.has(k)))) return await startActionLab(eng, p);
       const [{ ActionLoop }, { idleApi }] = await Promise.all([import('../action/actionLoop'), import('../../ui/idle/api')]);
@@ -361,12 +363,22 @@ function startActionStage(eng: Game): void {
 async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
   const { ActionStage, localPlan } = await import('../action/actionStage');
   const boss = p.get('boss') === '1';
-  const path = p.get('path') ?? 'kiem_tu';
-  const level = Number(p.get('level')) || (boss ? 12 : 8);
+  let path = p.get('path') ?? 'kiem_tu';
+  let level = Number(p.get('level')) || (boss ? 12 : 8);
+  if (FLAGS.horde && !FLAGS.idleMock) {
+    // nối server thật: lấy hướng tu và cấp của nhân vật (chỉ để dựng build tham chiếu ở client; không gửi gì lên server)
+    const { idleApi } = await import('../../ui/idle/api');
+    const t0 = performance.now();
+    while (!idleApi().remote && !eng.disposed && performance.now() - t0 < 30_000) await new Promise((r) => setTimeout(r, 100));
+    if (eng.disposed) return;
+    const v = idleApi().view();
+    if (!p.has('path') && v?.path) path = v.path;
+    if (!p.has('level') && v?.level) level = v.level;
+  }
   const stage = p.get('stage') ?? 'ai_nk_1';
   const tier = Number(p.get('tier')) || (boss ? 10 : 1);
   let seed = Number(p.get('seed') ?? 1) || 1;
-  const opts = { path, level, stage, tier, boss, seed };
+  const opts = { path, level, stage, tier, boss, seed, horde: FLAGS.horde };
   const plan = await localPlan(opts);
   if (eng.disposed) return;
   const stg = new ActionStage(eng, plan, { path });

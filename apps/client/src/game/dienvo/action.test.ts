@@ -106,4 +106,35 @@ describe('DvAction', () => {
     f.st.devPre!(sim);
     expect(sim.aliveFoes()).toBe(0);
   });
+
+  it('Biển Quái: núm horde dựng lại trận bằng kế hoạch bầy quái; hạ hết quái dọn cả quái lính và đếm số giết', async () => {
+    const ib = await import('@dtl/content/idle-build');
+    const { HordeSim, isHordePlan } = await import('@dtl/shared');
+    const seen: boolean[] = [];
+    const started: ActionPlan[] = [];
+    const stage = { devPre: null, autopilotOn: false, next: null, start: (p: ActionPlan) => started.push(p) } as unknown as ActionStage;
+    const act = new DvAction(stage, async (_s, horde) => {
+      seen.push(horde);
+      const b = ib.refBuild('kiem_tu', 8, ib.HORDE_REF_GEAR);
+      return horde ? ib.hordePlan(b, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 1 })! : ib.actionPlan(b, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 1 })!;
+    });
+    expect(act.knobs.horde).toBe(false);
+    await act.load(DEFAULT_SCENARIO);
+    act.set({ horde: true });
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(seen).toEqual([false, true]);
+    expect(isHordePlan(started[0]!)).toBe(false);
+    const hp = started[1]!;
+    expect(isHordePlan(hp)).toBe(true);
+    if (!isHordePlan(hp)) return;
+    const sim = new HordeSim(hp);
+    run(sim, 30 * 6);
+    const alive = sim.minions();
+    expect(alive).toBeGreaterThan(10);
+    const k0 = sim.summary.kills;
+    expect(killAll(sim)).toBe(alive);
+    expect(sim.minions()).toBe(0);
+    expect(sim.summary.kills).toBe(k0 + alive);
+  });
 });
