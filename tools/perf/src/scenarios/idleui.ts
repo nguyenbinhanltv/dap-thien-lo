@@ -26,6 +26,9 @@ const SHOTS: Shot[] = [
   { name: 'forge', query: 'tab=forge' },
   { name: 'upgrade', query: 'tab=upgrade' },
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
+  // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
+  { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   { name: 'arena', query: 'tab=arena' },

@@ -1,6 +1,6 @@
 # Báo cáo ảnh/icon còn thiếu: trang bị và UI idle (03/12/2026)
 
-Phạm vi: giai đoạn 2.1, chỉ kiểm kê. Kèm **một bộ icon mẫu** sinh ngoài repo (6 icon trang bị Thanh Mạch). Báo cáo này chưa nối gì vào game và chưa đẩy gì lên R2.
+Phạm vi: giai đoạn 2.1, chỉ kiểm kê. Kèm **một bộ icon mẫu** sinh ngoài repo (6 icon trang bị Thanh Mạch). Cập nhật 03/12: 72 icon trang bị **đã tích hợp** (mục 5.3); các nhóm khác chưa nối.
 
 ## 1. Tóm tắt
 
@@ -58,18 +58,18 @@ Ký hiệu trạng thái:
 
 Một icon cho mỗi Đồ Phổ `dp_<ô>_r<cảnh giới>` (ID trùng `packages/content/data/idle/blueprints.json`, tên ở `glossary.json` → `idle.blueprints`). Tám ô có Đồ Phổ (không tính Pháp bảo phụ `artifact`) của cùng một cảnh giới vẽ thành MỘT bộ (cùng chất liệu, cùng họa tiết), và độ sang tăng dần theo cảnh giới.
 
-> **Trạng thái (03/12): ĐÃ SINH 72/72, CHƯA NỐI VÀO GAME.** Ảnh nằm ngoài repo, chưa đẩy lên R2. Chi tiết ở mục 5.2. Cột "Trạng thái" bên dưới vẫn tả cái game đang hiện cho tới khi nối xong.
+> **Trạng thái (03/12): ĐÃ TÍCH HỢP 72/72.** Tấm atlas trong suốt `icons-idle` (8×9 ô 128) đã lên R2 và nối vào Luyện Bảo (băng chuyền + Đồ Phổ Lục), `ItemCard` và tab Trang Bị của Tu Luyện; bốn ô từng hiện `ore` nay có icon đúng nghĩa. Cách nối ở mục 5.3.
 
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `dp_weapon_r0…r8` → atlas `icons-idle` | Pháp kiếm (9) | PNG 256 RGBA → ô 128 WebP, 1:1 | kiếm thẳng hai lưỡi đặt chéo, chuôi quấn dây, tua ngắn; lưỡi mang mạch/chất liệu của bậc | PH (`sword` chung) |
-| `dp_robe_r0…r8` | Đạo bào (9) | như trên | đạo bào trải phẳng nhìn thẳng, tay rộng, đai lưng; viền áo mang họa tiết bậc | PH (`user`) |
-| `dp_bracer_r0…r8` | Hộ uyển (9) | như trên | đôi hộ cổ tay vải quấn + phiến kim loại, đặt cạnh nhau | **PH sai nghĩa (`ore`)** |
-| `dp_boots_r0…r8` | Vân ngoa (9) | như trên | đôi giày mũi mây, nhìn 3/4 | **PH sai nghĩa (`ore`)** |
-| `dp_belt_r0…r8` | Đai lưng (9) | như trên | đai cuộn tròn có khóa đai làm điểm nhấn | PH (`bag`) |
-| `dp_jade_r0…r8` | Ngọc bội (9) | như trên | ngọc bội tròn/khuyết chạm khắc, dây tết + tua | PH (`seal`) |
-| `dp_ring_r0…r8` | Giới chỉ (9) | như trên | nhẫn một mặt đá, nhìn 3/4 | **PH sai nghĩa (`ore`)** |
-| `dp_head_r0…r8` | Trang sức đầu (9) | như trên | phát quan búi tóc xuyên trâm dài | **PH sai nghĩa (`ore`)** |
+| `dp_weapon_r0…r8` → atlas `icons-idle` | Pháp kiếm (9) | PNG 256 RGBA → ô 128 WebP, 1:1 | kiếm thẳng hai lưỡi đặt chéo, chuôi quấn dây, tua ngắn; lưỡi mang mạch/chất liệu của bậc | **đã tích hợp** |
+| `dp_robe_r0…r8` | Đạo bào (9) | như trên | đạo bào trải phẳng nhìn thẳng, tay rộng, đai lưng; viền áo mang họa tiết bậc | **đã tích hợp** |
+| `dp_bracer_r0…r8` | Hộ uyển (9) | như trên | đôi hộ cổ tay vải quấn + phiến kim loại, đặt cạnh nhau | **đã tích hợp** |
+| `dp_boots_r0…r8` | Vân ngoa (9) | như trên | đôi giày mũi mây, nhìn 3/4 | **đã tích hợp** |
+| `dp_belt_r0…r8` | Đai lưng (9) | như trên | đai cuộn tròn có khóa đai làm điểm nhấn | **đã tích hợp** |
+| `dp_jade_r0…r8` | Ngọc bội (9) | như trên | ngọc bội tròn/khuyết chạm khắc, dây tết + tua | **đã tích hợp** |
+| `dp_ring_r0…r8` | Giới chỉ (9) | như trên | nhẫn một mặt đá, nhìn 3/4 | **đã tích hợp** |
+| `dp_head_r0…r8` | Trang sức đầu (9) | như trên | phát quan búi tóc xuyên trâm dài | **đã tích hợp** |
 
 Bản sắc từng bậc. Tên lấy từ Khoáng Thạch cùng bậc trong `glossary.json` → `idle.ores` (cột Đồ Phổ là đuôi tên Đồ Phổ, bỏ chữ "Thạch"), không đặt tên mới.
 
@@ -227,9 +227,16 @@ Mỗi lượt Codex sinh một ảnh. Icon và avatar vẽ dạng tờ 3×2 (6 m
   - Xem contact sheet: kiếm đọc được ở 40 px; mọi ô khác rõ ở 40–48 px.
 - **Contact sheet theo ô** (`contact/<ô>.png`): r0–r8 cạnh nhau, ở 40 px và 48 px trên thẻ `card`, 40 px trên đĩa mực `disc`, và 128 px không nền, trên giấy `tex_paper`.
 
-### 5.3 Kế hoạch nối vào game (chưa làm)
+### 5.3 Nối vào game (đã tích hợp, 03/12)
 
-Chờ worker đang đánh bóng `apps/client/src/ui/idle` xong.
+Đã làm đúng kế hoạch dưới đây. Kết quả:
+- Tấm `icons-idle.fa5072cd40.webp`: 1024×1152, 465 676 B (~455 KB), nền trong suốt. Đóng bằng `pnpm icons:build --only idle` (không đụng hai tấm cũ, hash `hud`/`items` giữ nguyên). Nạp lười: chỉ tải khi mở Luyện Bảo hoặc Tu Luyện → Trang Bị, không vào tải lần đầu.
+- `gearIconId(slot, ilvl)` ở `packages/shared/src/idle/gear.ts` (+ `gear.test.ts`). Món đang mặc lấy icon Đồ Phổ cùng ô của đại cảnh giới lúc rèn.
+- Component `apps/client/src/ui/idle/GearIcon.tsx`: `ContentIcon` (thêm prop `fallback`) với `TmIcon` theo ô làm dự phòng khi atlas chưa tải; khung phẩm chất là viền `data-q` vẽ bằng CSS (`idle.css`).
+- Nguồn gốc: `assets/source/icon/icons_idle_dp/meta.json` (băm prompt từng tờ), dòng giấy phép ở `assets/LICENSES.md`; PNG + tờ gốc ở `<DTL_ASSET_SOURCE>/2d/icon/tm/`.
+- `pnpm shots idleui --only forge,upgrade,gear,codex` (cảnh mới `gear`, `codex`) ở WebGPU và WebGL2.
+
+Kế hoạch gốc:
 
 1. **Nguồn ảnh:** chép 72 PNG 256 vào `<DTL_ASSET_SOURCE>/2d/icon/tm/png256/` (thư mục nguồn chung, ngoài repo).
 2. **Atlas:** `tools/icons/build.mjs` thêm tấm thứ ba `idle`.
