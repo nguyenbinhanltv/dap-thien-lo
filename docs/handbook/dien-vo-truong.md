@@ -46,6 +46,10 @@ Cách làm: `ActionStage.devPre` (null ở game thật) được gọi trước 
 
 Thời gian (tốc độ/Dừng/Bước) dùng chung `eng.timeScale`/`eng.stepLeft` nên mô phỏng 30 Hz, VFX và animation chậm/dừng cùng nhau; không có Lặp (trận kế luôn chạy), Phát lại = dựng lại kịch bản. Camera: chỉ **Tự do** (`ActionStage.camOverride`; lăn chuột zoom camera tự do thay `FollowCam`), Về gốc = camera bám theo của game; hướng chạy WASD theo góc camera đang dùng. Thẻ HUD: bắn số, banner, cut-in thử vẫn dùng được; cut-in thật và Tới hết trận chỉ có ở sân khấu phát lại.
 
+## Biển Quái: bầy quái giả (spike H0)
+
+`/?mute=1&dienvo=1&play=action&crowd=<0–1000>[&crowdMon=<id quái>][&crowdLod=0|1|2]` hoặc nhóm **Biển Quái** ở thẻ Chơi tay (cỡ bầy 0/150/300/500/1000, Camera xa): sinh n con quái GIẢ quanh người chơi (ở sân khấu phát lại: quanh điểm nhìn của camera), vẽ bằng texture hoạt ảnh đỉnh + một draw call (`apps/client/src/render/crowd/`), lái bằng CPU (`game/dienvo/crowdSteer.ts`), trúng đòn/chết giả theo nhịp để thấy chớp mực và tan mực. Chỉ để đo cổng G1 của kế hoạch Biển Quái: không phải thực thể của `ActionSim`, không va chạm, không sát thương. Console: `__dienvo.crowd` (`set(n, mon, lod)`, `setFar(on)`, `stats()`). Đo: `pnpm shots horde`. Chi tiết và số đo: [`horde.md`](horde.md).
+
 ## Màn UI (Đ3)
 
 Thẻ Màn UI mở tab mới ở trang xem UI idle (`?ui=idle&mute=1`, API cục bộ + save mẫu, `apps/client/src/ui/idle/mount.tsx`; giữ `renderer`/`style`): Đột Phá (`dotpha=<cấp phòng tập>`), Thu Hoạch offline (`offline=8`), Tu Luyện, Linh Bạn (mở mục Linh Bạn ở Tu Luyện), Luyện Bảo, Bảo Các (`tab=shop`), Nhiệm vụ (bấm Nhiệm vụ ở màn chính), Thiết Lập (`tab=settings`), Chọn Ải, Thiên Thử/Luận Đạo, HUD trận Ải Chủ (`battle=boss`). Trang xem nhận thêm `tab=shop|settings|home` từ Đ3 (`fromLegacyTab` ở `ui/idle/shell.ts`). URL dựng ở `game/dienvo/uiScreens.ts`.
@@ -111,7 +115,7 @@ Chân bảng luôn hiện fps, CPU ms, draw call, tam giác, texture, renderer; 
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ) |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `tabs.ts`, `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`) |
 | `apps/client/src/ui/dienvo/` | bảng React theo kit `tm` (`DienVoPanel`, `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/game/action/actionStage.ts` | điểm cắm của đấu trường Chơi tay: `devPre`, `camOverride` (null = game thường) |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |

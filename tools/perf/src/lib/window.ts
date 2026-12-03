@@ -246,6 +246,26 @@ export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
+  crowd: {
+    error: string | null;
+    set(n: number, mon?: string, lod?: number): Promise<void>;
+    setFar(on: boolean): void;
+    resetStats(): void;
+    stats(): {
+      n: number;
+      lod: number;
+      verts: number;
+      triangles: number;
+      frames: number;
+      vat: { width: number; height: number; bytes: number; normals: boolean };
+      bakeMs: number;
+      loadMs: number;
+      tickMs: number;
+      tickMax: number;
+      uploadBytes: number;
+    } | null;
+  };
 }
 
 /** `window.__dienvoCheck`: kết quả nút "Kiểm toàn bộ" của phòng tập (game/dienvo/check.ts). */

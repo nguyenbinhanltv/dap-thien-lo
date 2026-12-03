@@ -9,6 +9,7 @@ import { args, flag } from './lib/env';
 import { runScenario, type Scenario } from './lib/scenario';
 import asset from './scenarios/asset';
 import dienvo from './scenarios/dienvo';
+import horde from './scenarios/horde';
 import idlestage from './scenarios/idlestage';
 import idleui from './scenarios/idleui';
 import ktstage from './scenarios/ktstage';
@@ -16,6 +17,7 @@ import ktstage from './scenarios/ktstage';
 const SCENARIOS: Scenario[] = [
   asset,
   dienvo,
+  horde,
   idlestage,
   idleui,
   ktstage,

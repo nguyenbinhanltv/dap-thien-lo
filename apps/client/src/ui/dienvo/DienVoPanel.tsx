@@ -17,6 +17,7 @@ import { DV_TABS, tabLabel, type DvTab } from '../../game/dienvo/tabs';
 import { fmtSec, resultOf, statusChips, type DvLive, type DvResult } from '../../game/dienvo/status';
 import { copyShare } from './share';
 import { ActionGroup } from './ActionGroup';
+import { CrowdGroup } from './CrowdGroup';
 import { SwordGroup } from './SwordGroup';
 import { UiGroup } from './UiGroup';
 import { CheckButton } from './CheckButton';
@@ -266,6 +267,7 @@ export function DienVoPanel({ ctx }: { ctx: DienVoCtx }) {
           <div role="tabpanel" className="dv-panel" data-testid={`dienvo-panel-${tab}`}>
             {tab === 'scene' && (FLAGS.dienvoGm ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />)}
             {tab === 'play' && (FLAGS.dienvoGm ? <p className="dv-hint">{t('dienvo.act.gm_off')}</p> : <ActionGroup act={ctx.act} scene={ctx.scene} />)}
+            {tab === 'play' && !FLAGS.dienvoGm && <CrowdGroup crowd={ctx.crowd} />}
             {tab === 'fx' && (
               <>
                 {!FLAGS.dienvoGm && ctx.stage && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}

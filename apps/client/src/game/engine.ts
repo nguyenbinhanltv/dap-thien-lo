@@ -866,6 +866,8 @@ export class Game {
   /** Phòng thử: tỉ lệ thời gian của lớp hình (1 = thường, 0 = dừng) và số khung còn phải bước khi đang dừng. Chỉ đổi qua bảng F3 / `__game`. */
   timeScale = 1;
   stepLeft = 0;
+  /** Phòng tập Diễn Võ (chỉ dev): gọi mỗi khung TRONG `frame()` sau cập nhật thực thể (spike bầy quái H0, để số đo CPU gồm cả nó); null = game thường. */
+  devTick: ((dt: number) => void) | null = null;
   /**
    * Phòng thử: ping giả (ms khứ hồi, 0 = tắt). Trễ lệnh GỬI lên server và tin NHẬN về (chiêu, sát thương, hiệu ứng...) mỗi chiều một nửa;
    * state đồng bộ vị trí/máu của Colyseus KHÔNG bị trễ. Chỉ có tác dụng khi được phép gỡ lỗi (`debugOk`).

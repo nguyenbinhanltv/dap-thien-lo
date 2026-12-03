@@ -119,6 +119,12 @@ interface Flags {
   swordStyle: SwordStyleFlag | null;
   /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
   dienvoGm: boolean;
+  /** `?crowd=<n>` (0–1000, chỉ cùng `?dienvo=1`, chỉ dev): spike Biển Quái H0, sinh n quái giả vẽ bằng VAT + một draw call (`docs/handbook/horde.md`). 0 = tắt. */
+  crowd: number;
+  /** `?crowdMon=<id quái>`: loại quái của bầy (mặc định sói xám `mon_soi_xam`); null = mặc định. */
+  crowdMon: string | null;
+  /** `?crowdLod=0|1|2`: mức LOD của lưới bầy (mặc định 1; điện thoại đo với 2). */
+  crowdLod: number;
 }
 
 /** Mô tả từng tham số, để người sau biết cờ nào còn sống. */
@@ -182,6 +188,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   sword: { scope: 'test', doc: 'ép model kiếm (testParams.ts)' },
   root: { scope: 'test', doc: 'linh căn mặc định ở màn tạo nhân vật' },
   dye: { scope: 'test', doc: 'màu áo mặc định ở màn tạo nhân vật' },
+  crowd: { scope: 'test', doc: '0–1000 (chỉ dev, cùng ?dienvo=1): spike Biển Quái H0, bầy quái giả vẽ bằng VAT; kèm crowdMon=<id quái>, crowdLod=0|1|2 (docs/handbook/horde.md)' },
 };
 
 /** Chuỗi truy vấn hiện tại; không có `location` (test node) thì `?style=goc` để test không dính style mặc định Thủy Mặc. */
@@ -221,6 +228,9 @@ export function readFlags(search: string): Flags {
     dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,
+    crowd: dienvo ? Math.max(0, Math.min(1000, Math.floor(Number(q.get('crowd')) || 0))) : 0,
+    crowdMon: dienvo ? q.get('crowdMon') : null,
+    crowdLod: dienvo && /^[0-2]$/.test(q.get('crowdLod') ?? '') ? Number(q.get('crowdLod')) : 1,
     style,
     thuymac: style === 'thuymac',
     painted: style === 'thuymac',
