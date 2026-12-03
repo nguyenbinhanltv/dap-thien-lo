@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { TICKS_PER_SEC, type PvpBattleMsg, type PvpErr, type PvpOpponent } from '@dtl/shared';
-import { BrushButton, InkRing } from '../../u2/tm';
+import { BrushButton, InkRing, usePresence } from '../../u2/tm';
 import './arena.css';
 import { I, Sec, fmt, term } from '../common';
 import { type ArenaApi, useArenaView } from './arenaApi';
@@ -13,8 +14,28 @@ const pathName = (p: string): string => I('arena.path.' + p);
 const errText = (e: PvpErr): string => I('arena.err.' + e);
 const oppName = (o: { name: string; ghost: boolean }): string => (o.ghost ? term('shadow') : o.name);
 
-/** Phát lại hai lượt của một trận (thanh máu từ sự kiện server gửi) rồi hiện kết quả, Đạo Vị đổi và thưởng. */
-export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose: () => void }) {
+/** Một phe trong hộp trận: tên + thanh máu nét cọ (lõi theo máu ngay, vệt kim "máu vừa mất" đuổi theo chậm hơn) + phần trăm số thư pháp. */
+function DuelSide({ tone, name, label, v }: { tone: 'you' | 'foe'; name: string; label: string; v: number }) {
+  const pct = Math.round(v * 100);
+  const scale = { ['--v' as string]: String(Math.max(0, Math.min(1, v))) };
+  return (
+    <div className="ld-bt-side" data-tone={tone} data-out={pct <= 0 ? '1' : undefined}>
+      <span className="ld-bt-name">{name}</span>
+      <span className="ld-bt-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <i className="ld-bt-trail" style={scale} />
+        <i className="ld-bt-fill" style={scale} />
+      </span>
+      <b className="ld-bt-pct">{pct}%</b>
+    </div>
+  );
+}
+
+/**
+ * Phát lại hai lượt của một trận (thanh máu từ sự kiện server gửi) rồi hiện kết quả, Đạo Vị đổi và thưởng. Hộp thoại "Cổ Tịch Sống" (vòng #C13):
+ * nổi lên từ sương trên màn mực loang (cổng vào vỏ idle như Thu Hoạch), đóng thì chìm lại (`leaving`); thanh máu nét cọ có vệt kim đuổi theo;
+ * lượt mới nổi lên từ sương; kết quả đóng ấn thư pháp (thắng = kim tuyến, bại = mực nhạt, không đỏ), thưởng nổi lần lượt.
+ */
+export function ArenaBattle({ battle, onClose, leaving }: { battle: PvpBattleMsg; onClose: () => void; leaving?: boolean }) {
   const [round, setRound] = useState(0);
   const [tick, setTick] = useState(0);
   const clock = useRef(0);
@@ -55,51 +76,58 @@ export function ArenaBattle({ battle, onClose }: { battle: PvpBattleMsg; onClose
     setRound(battle.rounds.length - 1);
     setTick(roundTicks(battle.rounds[battle.rounds.length - 1] ?? r) + 5);
   };
-  return (
-    <div className="idle-ui idle-hud idle-arena-battle" data-testid="arena-battle" role="dialog" aria-label={term('arena')}>
-      <div className="idle-hud-top">
-        <b>{oppName(battle.opp)}</b>
-        <span className="idle-dim">
-          {I('arena.round', { n: Math.min(round + 1, 2) })}
-          {r.swapped ? ' · ' + I('arena.round.swapped') : ''}
-        </span>
-      </div>
-      <div className="idle-hud-bars">
-        <div className="idle-bar idle-bar-hp" role="progressbar" aria-label={I('hud.you')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(you * 100)}>
-          <i style={{ width: `${you * 100}%` }} />
-          <span>
-            {I('hud.you')} {Math.round(you * 100)}%
+  const node = (
+    <div className={leaving ? 'idle-modal ld-bt-modal is-leaving' : 'idle-modal ld-bt-modal'} data-testid="arena-battle" role="dialog" aria-modal="true" aria-label={term('arena')} inert={leaving || undefined}>
+      <i className={leaving ? 'idle-modal-veil tm-mist-lift' : 'idle-modal-veil tm-mist-veil'} aria-hidden="true" />
+      <div className={leaving ? 'idle-ui ld-bt tm-mist-sink' : 'idle-ui ld-bt tm-mist-rise'} data-done={done ? '1' : undefined} data-win={done ? (battle.won ? '1' : '0') : undefined}>
+        <header className="ld-bt-h">
+          <b className="ld-swash ld-bt-title">{term('arena')}</b>
+          {/* lượt mới (nhất là lượt đổi bên) nổi lên từ sương thay vì đổi chữ tức thì */}
+          <span key={round} className="ld-bt-round tm-mist-rise">
+            {I('arena.round', { n: Math.min(round + 1, 2) })}
+            {r.swapped ? ' · ' + I('arena.round.swapped') : ''}
           </span>
+        </header>
+        <div className="ld-bt-duel">
+          <DuelSide tone="you" name={I('hud.you')} label={I('hud.you')} v={you} />
+          <DuelSide tone="foe" name={oppName(battle.opp)} label={I('hud.foe')} v={foe} />
         </div>
-        <div className="idle-bar idle-bar-foe" role="progressbar" aria-label={I('hud.foe')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(foe * 100)}>
-          <i style={{ width: `${foe * 100}%` }} />
-          <span>
-            {oppName(battle.opp)} {Math.round(foe * 100)}%
-          </span>
-        </div>
-      </div>
-      <div className="idle-hud-ctl">
         {done ? (
-          <>
-            <b className="idle-hud-result" data-win={battle.won ? '1' : '0'} data-testid="arena-result">
+          <div className="ld-bt-res">
+            <b className="ld-bt-verdict" data-win={battle.won ? '1' : '0'} data-testid="arena-result">
               {battle.won ? I('arena.win') : I('arena.lose')}
             </b>
-            <span className="idle-dim" data-testid="arena-delta">
+            <span className="ld-bt-delta" data-testid="arena-delta">
               {I('arena.delta', { d: (battle.ratingDelta > 0 ? '+' : '') + battle.ratingDelta, r: battle.rating })}
             </span>
-            <span className="idle-dim">{parts.length ? parts.map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ') : I('arena.reward.none')}</span>
-            <BrushButton size="s" variant="gold" onClick={onClose} data-testid="arena-close">
+            <ul className="ld-bt-rw">
+              {parts.length ? (
+                parts.map(([k, n], i) => (
+                  <li key={k} style={{ animationDelay: `${0.42 + i * 0.09}s` }}>
+                    {I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })}
+                  </li>
+                ))
+              ) : (
+                <li className="is-none">{I('arena.reward.none')}</li>
+              )}
+            </ul>
+            <BrushButton variant="gold" autoFocus onClick={onClose} data-testid="arena-close">
               {I('arena.close')}
             </BrushButton>
-          </>
+          </div>
         ) : (
-          <BrushButton size="s" onClick={skip} data-testid="arena-skip">
-            {I('arena.skip')}
-          </BrushButton>
+          <div className="ld-bt-act">
+            <BrushButton size="s" autoFocus onClick={skip} data-testid="arena-skip">
+              {I('arena.skip')}
+            </BrushButton>
+          </div>
         )}
       </div>
     </div>
   );
+  // hộp thoại phủ cả vỏ idle (trên thanh trên + dock, như Thu Hoạch); ngoài vỏ (test, trang xem cũ) thì vẽ tại chỗ
+  const host = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('[data-testid=idle-shell]');
+  return host ? createPortal(node, host) : node;
 }
 
 /** Chữ đầu tên làm "ấn" chân dung tròn (chưa có tranh người chơi); Phân Ảnh dùng chữ đầu của thuật ngữ. */
@@ -114,6 +142,8 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
   const [err, setErr] = useState<PvpErr | null>(null);
   const [busy, setBusy] = useState(false);
   const [battle, setBattle] = useState<PvpBattleMsg | null>(null);
+  // đóng hộp trận thì chìm vào sương (giữ trận thêm một nhịp `leaving`) thay vì biến mất
+  const bt = usePresence(battle);
   const [board, setBoard] = useState(() => api.board());
   useEffect(() => {
     void api.refreshState();
@@ -261,7 +291,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
           </ol>
         )}
       </section>
-      {battle && <ArenaBattle battle={battle} onClose={() => setBattle(null)} />}
+      {bt.item && <ArenaBattle battle={bt.item} leaving={bt.leaving} onClose={() => setBattle(null)} />}
     </div>
   );
 }
