@@ -168,25 +168,26 @@
   /* Tự Đẩy Tầng: nút cọ không biểu tượng → đĩa mực vẽ hai vạch đẩy lên (lớp `::before`), bật = đĩa kim vạch mực + quầng kim */
   .hh-side > .tm-tog > .tm-brush::before {
     content: '';
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
+    margin: 2px 0;
     flex: none;
     border-radius: 50%;
     background:
-      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 13px 21px / 9px 9px no-repeat,
-      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 22px 21px / 9px 9px no-repeat,
-      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 13px 14px / 9px 9px no-repeat,
-      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 22px 14px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 11px 19px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 20px 19px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 11px 12px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-paper) 46% 54%, transparent 54%) 20px 12px / 9px 9px no-repeat,
       radial-gradient(circle at 35% 30%, var(--u-tm-ink-dim), var(--u-tm-ink) 70%);
     box-shadow: 0 0 0 2px var(--u-tm-paper), 0 0 0 3px var(--u-tm-ink);
     transition: transform var(--u-dur-fast) var(--u-ease), box-shadow var(--u-dur) var(--u-ease);
   }
   .hh-side > .tm-tog > .tm-brush.is-sel::before {
     background:
-      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 13px 21px / 9px 9px no-repeat,
-      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 22px 21px / 9px 9px no-repeat,
-      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 13px 14px / 9px 9px no-repeat,
-      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 22px 14px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 11px 19px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 20px 19px / 9px 9px no-repeat,
+      linear-gradient(135deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 11px 12px / 9px 9px no-repeat,
+      linear-gradient(225deg, transparent 0 46%, var(--u-tm-ink) 46% 54%, transparent 54%) 20px 12px / 9px 9px no-repeat,
       radial-gradient(circle at 35% 30%, var(--u-tm-paper), var(--u-tm-gold) 62%, var(--u-tm-gold-deep));
     box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 10px 2px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
   }
