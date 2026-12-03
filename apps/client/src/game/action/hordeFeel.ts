@@ -1,14 +1,17 @@
 // "Nhịp sướng tay" của Biển Quái (`?play=horde`, docs/handbook/horde.md mục H6): đọc `HordeSim.events` sau mỗi bước và cue mỗi khung, rồi
 //  - gộp các cú hạ quái lính thành LOẠT (ít nhất `FEEL.flushSec` giữa hai loạt): một tiếng nhiều lớp mỗi loạt (không phải mỗi con), chuỗi "Trảm ×N";
-//  - khựng hình (hit-stop) ngắn khi một bước hạ nhiều quái: có trần và có khoảng nghỉ nên không bao giờ dồn thành đứng hình;
-//  - nảy camera nhẹ khi tung tuyệt chiêu và khi tuyệt chiêu quét trúng bầy;
+//  - khựng hình (hit-stop) THUẦN HÌNH (`visualStop.ts`, 50–110 ms, mô phỏng vẫn chạy) khi một bước hạ nhiều quái (có khoảng nghỉ) và ở nhịp trúng ĐẦU
+//    của mỗi chiêu vùng (sự kiện `HEV_FX`, polish #C1);
+//  - MỘT nguồn rung camera cho chiêu vùng: `shake` ở nhịp trúng đầu (cỡ theo hình / tuyệt chiêu); lúc tung tuyệt chiêu chỉ dí camera (dolly, báo hiệu),
+//    không rung lần hai;
+//  - tiếng ra chiêu / trúng của bộ chiêu bầy (lấy lại tiếng của timeline cũ `fx/<id>__kiem.json`, không thêm asset) theo `HEV_FX`;
 //  - tiếng kiếm bay vút + động tác vung của nhân vật (đòn thường tự bắn), có giãn nhịp;
 //  - sợi kim tuyến ở chỗ chí mạng (có trần mỗi bước);
 //  - đẩy thủy triều + máu tinh anh sang HUD qua `hordeStore`.
 // Chỉ là trình bày ở máy mình: không đổi mô phỏng, không gửi gì lên server. Tiếng đi qua móc `sfx` (bản thật là `sfx()` của engine nên `?mute=1` tự im).
 // Lớp này THUẦN (không import three / audio / DOM): mọi tác động ra ngoài đi qua `FeelHooks`, nên test node chạy được. Phần nối engine ở `hordeFeelFx.ts`.
 // Đường mỗi khung / mỗi bước không cấp phát: bộ đếm vô hướng, một đối tượng ảnh chụp nháp dùng lại.
-import { HEF_CRIT, HEF_KILL, HEF_SKILL, HEV_HIT, HEV_SHOT, SEA_TIDE_SEC, type ActionPlan, type HordePlan, type HordeSim, type HordeTide } from '@dtl/shared';
+import { HEF_CRIT, HEF_KILL, HEV_FX, HEV_HIT, HEV_SHOT, HFX_CAST, HFX_HIT, SEA_TIDE_SEC, clampHordeShape, type ActionPlan, type HordePlan, type HordeShape, type HordeSim, type HordeTide } from '@dtl/shared';
 import type { Cue } from '../idle/replay';
 import { hordeStore, type HordeHudSnap, type HordeStore } from './hordeStore';
 
@@ -19,17 +22,16 @@ export const FEEL = {
   popMin: 4,
   /** Chuỗi "Trảm ×N" tắt sau bấy nhiêu giây không hạ thêm. */
   chainGapSec: 3,
-  /** Khựng hình theo số quái hạ trong MỘT bước mô phỏng: lấy bậc cao nhất đạt được, không cộng dồn. */
+  /** Khựng hình theo số quái hạ trong MỘT bước mô phỏng: lấy bậc cao nhất đạt được, không cộng dồn (sàn 50 ms của khựng thuần hình, `VSTOP`). */
   stopAt: [10, 20, 36] as readonly number[],
-  stopSec: [0.03, 0.05, 0.075] as readonly number[],
-  /** Nghỉ tối thiểu giữa hai lần khựng do loạt hạ (giây thật): tệ nhất khựng 0,075 / 0,45 ≈ 17% thời gian. */
+  stopSec: [0.05, 0.06, 0.075] as readonly number[],
+  /** Nghỉ tối thiểu giữa hai lần khựng do loạt hạ (giây thật). */
   stopGapSec: 0.45,
-  /** Nảy camera (đơn vị của `StageCam.punch`; `FollowCam` nhân 0,5 thành mét): lúc tung tuyệt chiêu / lúc tuyệt chiêu quét trúng bầy. */
+  /** Nghỉ tối thiểu giữa hai lần khựng / rung do nhịp trúng chiêu vùng (giây thật); tuyệt chiêu không chờ. Năm chiêu trúng dồn trong 0,5 s vẫn chỉ khựng
+   *  ≤ 3 lần, nên lớp hình đứng tối đa ≈ 0,1 / 0,25 = 40% trong một chùm ngắn và ≈ 17% khi chỉ có loạt hạ. */
+  skillGapSec: 0.25,
+  /** Dí camera (dolly, đơn vị của `StageCam.punch`; `FollowCam` nhân 0,5 thành mét) lúc tung tuyệt chiêu: nhịp báo hiệu, KHÔNG phải rung. */
   kickCast: 0.7,
-  kickImpact: 1.5,
-  /** Tuyệt chiêu quét trúng từ bấy nhiêu con mới nảy; chờ cú quét tối đa bấy nhiêu giây sau lúc tung. */
-  kickMin: 8,
-  kickWaitSec: 3,
   /** Tiếng kiếm bay: giãn nhịp tối thiểu (giây) và âm lượng. */
   whooshGapSec: 0.12,
   whooshVol: 0.3,
@@ -121,13 +123,52 @@ export function ultIdsOf(plan: ActionPlan): Set<string> {
 }
 
 /** Tiếng lớp nhịp dùng (tên trong `Sfx` của game/audio/audio.ts). */
-export type FeelSfx = 'hit' | 'slash' | 'impact' | 'sword';
+export type FeelSfx = 'hit' | 'slash' | 'impact' | 'sword' | 'crit';
+
+/** Một lớp tiếng: tên, âm lượng, cao độ, trễ (giây). */
+type Voice = readonly [FeelSfx, number, number, number];
+export interface SkillFeel {
+  /** Khựng hình (giây, kẹp 50–110 ms) và mức rung (`CameraShake.kick`) ở nhịp trúng ĐẦU. */
+  stop: number;
+  shake: number;
+  /** Tiếng lúc ra chiêu (`HFX_CAST`), ở nhịp trúng đầu, và ở mỗi nhịp sau (null = im: kiếm xoay trúng 30 nhịp / 6 s). */
+  cast: readonly Voice[];
+  hit: readonly Voice[];
+  tick: Voice | null;
+}
+
+/**
+ * Nhịp của từng hình trong bộ chiêu bầy (đọc `HEV_FX`). Tiếng lấy lại từ timeline cũ của chiêu (`packages/content/data/fx/skl_*__kiem.json`, `soundAt`):
+ * ra chiêu = tiếng vút kiếm, trúng = chém + đập trầm; tuyệt chiêu (cự kiếm r ≥ 12 m hoặc chiêu `ult`) thêm tiếng chí mạng. Rung ở đây là nguồn DUY NHẤT
+ * của chiêu vùng (H4 trước đây rung riêng trong `HordeView`, H6 nảy camera thêm lần nữa ở tuyệt chiêu).
+ */
+export const SKILL_FEEL: Readonly<Record<HordeShape['kind'] | 'ult', SkillFeel>> = {
+  fan: { stop: 0.06, shake: 0.3, cast: [['sword', 0.5, 0.9, 0]], hit: [['slash', 0.7, 0.8, 0], ['impact', 0.6, 0.9, 0.02]], tick: null },
+  rain: { stop: 0.05, shake: 0.15, cast: [['sword', 0.5, 0.8, 0]], hit: [['slash', 0.5, 0.9, 0], ['impact', 0.7, 0.85, 0.03]], tick: ['impact', 0.4, 0.95, 0] },
+  orbit: { stop: 0.05, shake: 0.12, cast: [['sword', 0.5, 1, 0]], hit: [['slash', 0.6, 1.4, 0], ['impact', 0.5, 0.85, 0.04]], tick: null },
+  line: { stop: 0.05, shake: 0.22, cast: [['sword', 0.5, 0.9, 0]], hit: [['slash', 0.7, 0.85, 0], ['impact', 0.6, 0.9, 0.05]], tick: ['slash', 0.45, 0.95, 0] },
+  drop: { stop: 0.07, shake: 0.3, cast: [['sword', 0.55, 0.85, 0]], hit: [['slash', 0.6, 0.85, 0], ['impact', 0.8, 0.85, 0.02]], tick: null },
+  ult: { stop: 0.1, shake: 0.55, cast: [['sword', 0.6, 0.75, 0]], hit: [['impact', 0.9, 0.8, 0], ['crit', 0.5, 0.9, 0.02]], tick: null },
+};
+/** Cự kiếm từ bán kính này (m) tính là tuyệt chiêu dù không gắn cờ `ult`. */
+const ULT_DROP_R = 12;
+
+/** Nhịp của mục `ki` trong bộ chiêu bầy (null = không có / hình không hợp lệ). */
+export function skillFeelOf(plan: HordePlan, ki: number, ultIds: ReadonlySet<string>): SkillFeel | null {
+  const k = plan.horde.kit?.[ki];
+  const sh = k ? clampHordeShape(k.shape) : null;
+  if (!k || !sh) return null;
+  if (ultIds.has(k.skill) || (sh.kind === 'drop' && sh.radius >= ULT_DROP_R)) return SKILL_FEEL.ult;
+  return SKILL_FEEL[sh.kind];
+}
 
 export interface FeelHooks {
-  /** Khựng hình bấy nhiêu giây thật (lấy lớn nhất với lần khựng đang chạy, không cộng). */
+  /** Khựng hình THUẦN HÌNH bấy nhiêu giây thật (`VisualStop`: lấy lớn nhất với lần đang chạy, không cộng; mô phỏng không dừng). */
   hold(sec: number): void;
-  /** Nảy camera (`StageCam.punch`). */
+  /** Dí camera (`StageCam.punch`, dolly báo hiệu tuyệt chiêu). */
   punch(amp: number): void;
+  /** Rung camera (`CameraShake.kick`): nguồn rung duy nhất của chiêu vùng Biển Quái. */
+  shake?(level: number): void;
   /** Phát một tiếng tại (x, z) với cao độ `rate`, trễ `delay` giây. */
   sfx(name: FeelSfx, vol: number, x: number, z: number, rate: number, delay: number): void;
   /** Nhân vật vung kiếm (đòn thường tự bắn) theo hướng (dx, dz). */
@@ -144,16 +185,16 @@ export class HordeFeel {
   /** Giờ thật đã trôi (giây), kể cả lúc khựng. */
   private clock = 0;
   private pend = 0;
-  private pendSkill = 0;
   private sx = 0;
   private sz = 0;
   private lastFlush = -1;
   private lastStop = -1;
+  private lastSkillStop = -1;
+  private lastShake = -1;
   private chain = 0;
   private chainAt = 0;
   private seq = 0;
   private popSize = 0;
-  private ultUntil = 0;
   private shots = 0;
   private shotX = 0;
   private shotZ = 0;
@@ -164,19 +205,22 @@ export class HordeFeel {
   private voice: number = FEEL.voiceBurst;
   private deadBase = 0;
   private readonly ultIds: Set<string>;
+  /** Nhịp của từng mục bộ chiêu bầy (theo chỉ số `HEV_FX.type`), tính sẵn lúc dựng. */
+  private readonly kitFeel: (SkillFeel | null)[];
   private readonly store: HordeStore;
   private readonly rng: () => number;
   private readonly tide: TideNow = { phase: 0, frac: 0, rising: false };
   /** Ảnh chụp nháp dùng lại mỗi khung (kho sao chép khi khác). */
   private readonly next: HordeHudSnap;
   /** Số đo (dev, `__action.feel()`): loạt, khựng, tổng giây khựng, tiếng đã gọi / bị trần cắt. */
-  readonly stats = { batches: 0, maxBatch: 0, stops: 0, stopSec: 0, voices: 0, voicesCut: 0, whooshes: 0, swings: 0, crits: 0, kicks: 0, sec: 0 };
+  readonly stats = { batches: 0, maxBatch: 0, stops: 0, stopSec: 0, voices: 0, voicesCut: 0, whooshes: 0, swings: 0, crits: 0, kicks: 0, shakes: 0, skillCasts: 0, skillHits: 0, skillStops: 0, skillVoices: 0, sec: 0 };
 
   constructor(
     private readonly plan: HordePlan,
     private readonly hooks: FeelHooks,
   ) {
     this.ultIds = ultIdsOf(plan);
+    this.kitFeel = (plan.horde.kit ?? []).map((_, i) => skillFeelOf(plan, i, this.ultIds));
     this.store = hooks.store ?? hordeStore;
     this.rng = hooks.rng ?? Math.random;
     this.next = { live: true, phase: 0, phases: plan.horde.phases.length, frac: 0, mode: 'ebb', peaks: elitePeaks(plan), elites: 0, eliteHp: 0, boss: false };
@@ -187,9 +231,12 @@ export class HordeFeel {
   /** Sau MỖI bước mô phỏng (sự kiện của bước còn trong `sim.events`). */
   onStep(sim: HordeSim): void {
     const ev = sim.events;
-    const { kind, flags, x, z, dx, dz } = ev;
+    const { kind, flags, type, v, x, z, dx, dz } = ev;
     let kills = 0;
     let crits = 0;
+    let skillStop = 0;
+    let shake = 0;
+    let ult = false;
     for (let i = 0; i < ev.n; i++) {
       const k = kind[i]!;
       if (k === HEV_HIT) {
@@ -203,24 +250,70 @@ export class HordeFeel {
         kills++;
         this.sx += x[i]!;
         this.sz += z[i]!;
-        if (fl & HEF_SKILL) this.pendSkill++;
       } else if (k === HEV_SHOT) {
         this.shots++;
         this.shotX = x[i]!;
         this.shotZ = z[i]!;
         this.shotDx = dx[i]!;
         this.shotDz = dz[i]!;
+      } else if (k === HEV_FX) {
+        const f = this.skill(flags[i]!, type[i]!, v[i]!, x[i]!, z[i]!);
+        if (f) {
+          skillStop = Math.max(skillStop, f.stop);
+          shake = Math.max(shake, f.shake);
+          if (f === SKILL_FEEL.ult) ult = true;
+        }
       }
     }
-    if (kills === 0) return;
     this.pend += kills;
-    const stop = batchStop(kills);
-    if (stop > 0 && !this.hooks.calm?.() && (this.lastStop < 0 || this.clock - this.lastStop >= FEEL.stopGapSec)) {
+    const calm = this.hooks.calm?.() ?? false;
+    // rung: MỘT lần mỗi bước (mức lớn nhất trong bước), cách nhau ≥ `skillGapSec` trừ tuyệt chiêu (rung kiểu trauma của Thủy Mặc cộng dồn nên không được chồng)
+    if (shake > 0 && !calm && this.hooks.shake && (ult || this.lastShake < 0 || this.clock - this.lastShake >= FEEL.skillGapSec)) {
+      this.lastShake = this.clock;
+      this.stats.shakes++;
+      this.hooks.shake(shake);
+    }
+    // khựng: nhịp trúng chiêu vùng khựng khi đã nghỉ `skillGapSec` (tuyệt chiêu luôn khựng); loạt hạ khi đã nghỉ `stopGapSec`. Lấy lớn nhất, một lời gọi mỗi bước.
+    if (skillStop > 0 && !ult && this.lastSkillStop >= 0 && this.clock - this.lastSkillStop < FEEL.skillGapSec) skillStop = 0;
+    let stop = skillStop;
+    const b = batchStop(kills);
+    if (b > 0 && (this.lastStop < 0 || this.clock - this.lastStop >= FEEL.stopGapSec)) stop = Math.max(stop, b);
+    if (stop > 0 && !calm) {
       this.lastStop = this.clock;
       this.stats.stops++;
       this.stats.stopSec += stop;
+      if (skillStop > 0) {
+        this.lastSkillStop = this.clock;
+        this.stats.skillStops++;
+      }
       this.hooks.hold(stop);
     }
+  }
+
+  /** Một sự kiện `HEV_FX` (pha `phase`, mục `ki`, `v` = thứ tự nhịp ở `HFX_HIT`): phát tiếng; trả nhịp của chiêu nếu đây là nhịp trúng ĐẦU (khựng + rung). */
+  private skill(phase: number, ki: number, v: number, x: number, z: number): SkillFeel | null {
+    const f = this.kitFeel[ki];
+    if (!f) return null;
+    if (phase === HFX_CAST) {
+      this.stats.skillCasts++;
+      for (const c of f.cast) this.voice1(c, x, z);
+      return null;
+    }
+    if (phase !== HFX_HIT) return null;
+    if (v > 0) {
+      if (f.tick) this.voice1(f.tick, x, z);
+      return null;
+    }
+    this.stats.skillHits++;
+    for (const c of f.hit) this.voice1(c, x, z);
+    return f;
+  }
+
+  /** Tiếng của chiêu vùng: KHÔNG qua thùng trần của loạt hạ (vài tiếng mỗi lần ra chiêu, đã thưa sẵn) nhưng vẫn trừ lượt để loạt hạ ngay sau nhường. */
+  private voice1(c: Voice, x: number, z: number): void {
+    this.voice = Math.max(-FEEL.voiceBurst, this.voice - 1);
+    this.stats.skillVoices++;
+    this.hooks.sfx(c[0], c[1], x, z, c[2] + (this.rng() - 0.5) * 0.06, c[3]);
   }
 
   /** Mỗi khung (giây thật): xả loạt hạ, tiếng, nảy camera, chuỗi "Trảm", ảnh chụp HUD. `cues` = cue của khung này. */
@@ -234,7 +327,6 @@ export class HordeFeel {
       const c = cues[i]!;
       if (c.k !== 'cast' || c.idx !== 0 || !this.ultIds.has(c.skill)) continue;
       this.kick(FEEL.kickCast);
-      this.ultUntil = now + FEEL.kickWaitSec;
     }
     if (this.pend > 0 && (this.lastFlush < 0 || now - this.lastFlush >= FEEL.flushSec)) this.flush(now);
     if (this.chain > 0 && now - this.chainAt > FEEL.chainGapSec) {
@@ -296,12 +388,7 @@ export class HordeFeel {
     if (n >= 3) this.say('impact', 0.2 + 0.4 * k, ax, az, 0.92 - 0.14 * k, 0.03);
     if (n >= 2) this.say('slash', 0.18 + 0.34 * k, ax, az, 1.02 - 0.16 * k + jit, 0.015);
     if (n >= 1) this.say('hit', 0.22 + 0.4 * k, ax, az, 1.12 - 0.3 * k + jit, 0);
-    if (this.ultUntil > now && this.pendSkill >= FEEL.kickMin) {
-      this.kick(FEEL.kickImpact);
-      this.ultUntil = 0;
-    }
     this.pend = 0;
-    this.pendSkill = 0;
     this.sx = 0;
     this.sz = 0;
   }

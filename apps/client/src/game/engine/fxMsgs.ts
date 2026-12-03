@@ -30,6 +30,7 @@ import { SoulVis, type SoulScout } from '../fx/soulVis';
 import { CloneVis } from '../fx/cloneVis';
 import { skipOthersFx } from '../fx/fxBudget';
 import { HEAL_BIG_FRAC, hitScaleOf, LIGHT_HIT_SCALE, type HitPoint } from '../fx/hitFx';
+import { claimedSkillFx } from '../fx/fxClaim';
 import { fxTriggered, hasKiemFx, replacedFx } from '../fx/skillFx';
 import { dashSkillIdOf } from '../combat/skillPose';
 import { type SkillEvent } from '../character/view';
@@ -401,7 +402,8 @@ export function applyDmg(
   const stopK = hitStopScale();
   const stops0 = hitStopOf(hc);
   const stops = { target: stops0.target * stopK, attacker: stops0.attacker * stopK };
-  if (!m.heal && m.n > 0) {
+  // Biển Quái: chiêu của bộ chiêu bầy (`claimedSkillFx`, rỗng ở mọi chế độ khác) đã rung MỘT lần qua lớp nhịp (`hordeFeel.ts`); đòn trúng tinh anh không rung lần hai
+  if (!m.heal && m.n > 0 && !(byMe && ev && claimedSkillFx.has(ev.skill))) {
     const lv = shakeOf(hc);
     if (lv > 0) eng.shake.kick(lv, dirOf(eng, m.src, m.dst) ?? undefined);
   }

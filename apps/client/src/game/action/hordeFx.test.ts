@@ -96,8 +96,7 @@ describe('HordeFx: hình vẽ = hình hỏi vùng', () => {
 
   it('cự kiếm: vòng tròn đúng tâm và bán kính; kiếm chạm đất đúng lúc trúng rồi tan', () => {
     const s = sinks();
-    let hit: [string, number] | null = null;
-    const fx = new HordeFx(s.decals, s.blades, { impact: (k, R) => (hit = [k, R]) });
+    const fx = new HordeFx(s.decals, s.blades);
     fx.event(HFX_CAST, -1, 4, 0.5, 10, -3, 0, 1, DROP);
     run(fx, 0.1);
     expect(s.d()[0]).toMatchObject({ kind: AOE_CIRCLE, x: 10, z: -3, R: 20 });
@@ -107,7 +106,6 @@ describe('HordeFx: hình vẽ = hình hỏi vùng', () => {
     expect(falling.ay).toBe(-1);
     expect(falling.y - falling.len).toBeGreaterThan(1);
     fx.event(HFX_HIT, -1, 4, 0, 10, -3, 0, 1, DROP);
-    expect(hit).toEqual(['drop', 20]);
     fx.update(F, 0, 0, 0);
     const stuck = s.b()[0]!;
     expect([stuck.x, stuck.z]).toEqual([10, -3]);

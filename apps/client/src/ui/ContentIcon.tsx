@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { isSysIcon, SysIcon } from './u2/shell/icons';
 import { SysGlyph, isSysGlyph } from './u2/SysGlyph';
 import { SetMark, emblemOf } from './u2/SetMark';
@@ -91,8 +91,11 @@ export function contentIconStyle(icon: string): Record<string, string> | null {
   return c ? styleOf(c) : null;
 }
 
-/** Decorative icon: the parent control supplies its localized name. */
-export function ContentIcon({ def, className }: { def?: IconDef; className?: string }) {
+/**
+ * Decorative icon: the parent control supplies its localized name. `fallback` (tùy chọn) thay ký hiệu dự phòng mặc định khi
+ * atlas/bảng chưa tải hoặc thiếu ô (ví dụ icon mực `TmIcon` theo ô trang bị).
+ */
+export function ContentIcon({ def, className, fallback: custom }: { def?: IconDef; className?: string; fallback?: ReactNode }) {
   const [, bump] = useState(0);
   useEffect(() => {
     let active = true;
@@ -106,6 +109,7 @@ export function ContentIcon({ def, className }: { def?: IconDef; className?: str
   }, []);
   const c = def ? cellOf(def.icon) : null;
   if (!c) {
+    if (custom !== undefined) return <>{custom}</>;
     const fallback = def?.iconFallback ?? (def && !/^(itm_|skl_)/.test(def.icon) ? def.icon : '❔');
     // 'sys:<tên>' = icon hệ thống nét vàng (UI-1) thay emoji, ví dụ trang sức đầu 'sys:head'.
     const sys = fallback.startsWith('sys:') ? fallback.slice(4) : '';

@@ -103,7 +103,8 @@ Năm hình hỏi vùng (`HordeShape`, kẹp bởi `clampHordeShape`): `fan`, `ra
 - Camera `HORDE_FOLLOW`: 26 m, nghiêng 1,0 rad, thu phóng 18–32 m; màn dọc lùi × 1,38, FOV 54°. Đấu trường giấy 120 m (`hordeArena.ts`), ẩn phòng `dien_vo_v2`.
 - Dấu người chơi + vạch báo tinh anh vẽ TRÊN bầy (`crowdMarks.ts`); lính quanh người chơi 3,4 m ngả màu giấy (`CROWD_FOCUS`). Đỏ / cam chỉ ở vạch báo của địch.
 - VFX chiêu vùng: hai draw call (`AoeDecals` + `AoeBlades`, `apps/client/src/render/crowd/aoeFx.ts`), vẽ đúng hình hỏi vùng từ sự kiện `HEV_FX`, chỉ mực + vàng.
-- Nhịp (`hordeFeel.ts`): gộp loạt hạ (0,09 s), trần tiếng (12 lượt/s), khựng hình theo số hạ mỗi bước (30–75 ms, cách ≥ 0,45 s), nảy camera ở tuyệt chiêu, sợi kim tuyến chí mạng. Giảm chuyển động bỏ khựng / nảy.
+- Nhịp (`hordeFeel.ts`): gộp loạt hạ (0,09 s), trần tiếng (12 lượt/s), khựng hình theo số hạ mỗi bước (50–75 ms, cách ≥ 0,45 s), sợi kim tuyến chí mạng. Từ polish #C1 lớp nhịp đọc cả `HEV_FX` của bộ chiêu bầy (`SKILL_FEEL`): ra chiêu có tiếng vút, nhịp trúng ĐẦU có tiếng chém / đập (lấy lại `soundAt` của timeline cũ `fx/<id>__kiem.json`, không asset mới), khựng hình và MỘT lần rung (`CameraShake.kick`; `HordeView` không rung riêng nữa); tuyệt chiêu chỉ dí camera lúc tung (dolly báo hiệu), không nảy lần hai lúc trúng. Giảm chuyển động bỏ khựng / rung / dí.
+- Khựng hình THUẦN HÌNH (`visualStop.ts`, `VSTOP` 50–110 ms, nhân hệ số Cài đặt "Khựng hình"): `ActionStage` đưa `dt` đã trừ phần khựng cho bầy (`HordeView`), VFX chiêu vùng và sợi kim tuyến; engine chậm lớp trình diễn (`fxSlow` 0,04: animation nhân vật mình, kiếm bay Long Uyên, hạt). Camera (bám người, rung) và vạch báo tinh anh chạy giờ thật. Khựng của lớp nhịp không dừng mô phỏng (trước #C1 nó gọi `LiveSource.hold` làm mô phỏng đứng; đã bỏ); riêng đòn MÌNH trúng tinh anh / Ải Chủ vẫn qua hit-stop có sẵn của chơi tay (`hitStopOf` trong `liveSource.ts`, dừng bước mô phỏng như chế độ thường). Khựng / rung chiêu vùng cách nhau ≥ 0,25 s (`FEEL.skillGapSec`), tuyệt chiêu không chờ; rung một lần mỗi bước (rung trauma của Thủy Mặc cộng dồn). Đòn trúng tinh anh của chiêu bầy không rung lần hai ở `fxMsgs.ts`. Lớp khác muốn khựng: `HordeFeelFx.stop.request(sec)`. Biết trước: lớp hình đứng nên kiếm mưa / cự kiếm rơi trễ ≤ 110 ms mỗi lần khựng so với nhịp trúng của mô phỏng.
 - HUD (`HordeHud.tsx`, `horde.css`): dải trên tên | máu | "Hạ n · Còn m" + dải thủy triều ba pha, thanh máu gộp tinh anh, "Trảm ×N". Chuỗi `idle.horde.*`.
 
 ### Bản đồ mã
@@ -120,6 +121,28 @@ Năm hình hỏi vùng (`HordeShape`, kẹp bởi `clampHordeShape`): `fan`, `ra
 | HUD | `apps/client/src/ui/idle/action/HordeHud.tsx`, `apps/client/src/ui/idle/action/horde.css`, `apps/client/src/game/action/hordeStore.ts` |
 | Diễn Võ | `apps/client/src/game/dienvo/action.ts` (`DV_HORDE_PRESETS`), `apps/client/src/ui/dienvo/ActionGroup.tsx` |
 | Đo | `tools/perf/src/scenarios/horde.ts`, `tools/perf/src/scenarios/hordeSkills.ts`, `tools/perf/src/scenarios/idlestage.ts` |
+
+## Backlog VFX Biển Quái (polish #C)
+
+Chuẩn: 5 nhịp AAA Thủy Mặc (Chuẩn bị → Báo hiệu mực / vàng / ngọc, KHÔNG đỏ cam → Giữ 50–110 ms thuần hình → Tấn công: sóng mực mặt đất + tia kiếm + MỘT nguồn rung → Hậu quả: tàn mực, bóng lưu, rã nhiễu), hai lớp (mực NormalBlending làm khối + lõi Additive sắc: giấy trắng / vàng cổ / ngọc), bóng 3D riêng từng chiêu đọc được từ camera 26 m, bloom chỉ ở lõi nóng nhất. Ngân sách VFX thêm ≤ 45 draw desktop / ≤ 20 phone; cả cảnh vẫn qua G1.
+
+**Nền chung (#C1, xong):** mọi chiêu vùng có nhịp Giữ (khựng thuần hình `visualStop.ts` ở nhịp trúng đầu; tắt khi bật giảm chuyển động hoặc Cài đặt "Khựng hình" 0%), MỘT nguồn rung (`SKILL_FEEL` trong `hordeFeel.ts`), tiếng ra chiêu / trúng theo `HEV_FX`. Còn thiếu ở MỌI chiêu: (1) Chuẩn bị chỉ có tư thế nhân vật, chưa có tụ khí VFX; (2) chỉ một lớp: `AoeDecals` / `AoeBlades` (`render/crowd/aoeFx.ts`) đều trộn thường, chưa có lõi cộng; (3) lưỡi kiếm là tấm phẳng quay theo camera, chưa có khối 3D; (4) Hậu quả là rã nhiễu tại chỗ, chưa có tàn mực đọng / bóng lưu. Ô "có / thiếu" dưới đây tính SAU #C1.
+
+Thứ tự: yếu nhất trước (vòng sau lấy dòng đầu chưa xong).
+
+| # | Chiêu (hình) | Nhịp có | Nhịp thiếu / yếu | Bóng 3D đích (không chiêu nào trùng) | Trạng thái |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Kiếm tu · Hoành Kiếm Phá Mạch (`fan` 140°, 8 m) | Báo hiệu (quạt mực + nét vàng chạy mép), Giữ, Tấn công (sóng vàng quét), Hậu quả (rã) | Chuẩn bị; KHÔNG có hình đứng nào: chỉ vết phẳng sát đất, đọc như vạch báo chứ không như nhát chém | **Vách trăng ngang**: một dải lụa mực cong 140° dựng đứng ngang ngực quét từ trái sang phải, đầu sắc, đuôi mực tưa; mép trước vàng cổ | chưa |
+| 2 | Lâm Thồn · Ngưng Thần Ấn (`drop` r 5 m) | Báo hiệu, Giữ, Tấn công, Hậu quả | Sai bản sắc: dùng chung cự kiếm rơi của Kiếm tu; Chuẩn bị | **Ấn vuông dập**: phiến ấn triện (mực + chữ vàng) rơi thẳng ép xuống, mặt đất lún vòng vuông, khói mực tràn bốn cạnh | chưa |
+| 3 | Lâm Thồn · Cổ Chỉ Trấn Thế (`drop` r 18 m, tuyệt chiêu) | như trên | Trùng bóng với Vạn Kiếm Quy Tông; Chuẩn bị, Hậu quả lớn | **Cột ngón tay cổ**: cột mực khổng lồ hình đốt ngón chỉ xuống từ mây, vân tay vàng lan thành sóng tròn r 18 m | chưa |
+| 4 | Lâm Thồn · Hô Phong Hoán Vũ (`rain` r 6 m, 8 nhịp) | Báo hiệu, Giữ, Tấn công, Hậu quả | Trùng bóng với Thiên Kiếm Vũ (kiếm rơi thẳng); Chuẩn bị | **Lốc mưa xiên**: vệt mưa mực xiên xoáy quanh tâm (phễu gió), giọt ngọc bắn khi chạm đất | chưa |
+| 5 | Lâm Thồn · Mai Hoa Phong Ấn (`orbit` r 3,5 m) | Báo hiệu, Giữ, Tấn công | Trùng bóng với Phi Kiếm Truy Hồn (kiếm xoay); Hậu quả chỉ nở + mờ | **Hoa mai năm cánh**: năm cánh mực-ngọc xoay quanh người như vòng hoa nghiêng, cánh rụng thành tàn mực khi hết | chưa |
+| 6 | Hai hướng · Kiếm Khí Trảm (`line` 3 lưỡi, 16 m) | Báo hiệu (dải), Giữ, Tấn công (lưỡi trăng bay), Hậu quả (rã) | Chuẩn bị; lưỡi phẳng, không vệt lưu; chiêu thấy NHIỀU nhất (cấp 1–4 chỉ có chiêu này) | **Ba trăng đứng nối đuôi**: ba lưỡi trăng dựng đứng bay thấp, để lại rãnh mực dài trên đất và bóng lưu vàng | chưa |
+| 7 | Quái lính · trúng đòn / chết | Tấn công (chớp trắng, bật lùi), Hậu quả (rã mực trên VAT) | Không có tóe mực khi chết; loạt chết lớn đọc như biến mất | **Tóe mực thấp**: chấm mực loang tròn sát đất (một lưới instanced chung, trần như xác) + vài sợi mực văng ở loạt ≥ 10 | chưa |
+| 8 | Kiếm tu · Thiên Kiếm Vũ (`rain` r 6 m) | Báo hiệu, Giữ, Tấn công (12 / 7 kiếm rơi cắm), Hậu quả (rã) | Chuẩn bị (chưa có ấn trời); kiếm cắm không tóe đất | **Kim trời từ ấn mây**: ấn tròn vàng lơ lửng 11 m, kiếm rơi thẳng như kim xuyên xuống vòng vàng | chưa |
+| 9 | Kiếm tu · Phi Kiếm Truy Hồn (`orbit` r 4 m) | Báo hiệu (vành nở), Giữ, Tấn công (7 kiếm xoay) | Không vệt lưu vòng; Hậu quả chỉ nở + mờ | **Vương miện kiếm ngang**: 7 kiếm nằm ngang xoay tạo vòng lụa vàng liền (torus mỏng) ngang hông | chưa |
+| 10 | Kiếm tu · Vạn Kiếm Quy Tông (`drop` r 20 m, tuyệt chiêu) | Báo hiệu, Giữ, Tấn công, Hậu quả; Chuẩn bị chỉ có dí camera | Lõi cộng HDR; vòm xung kích; nứt đất tỏa tia | **Cự kiếm đứng + vòm**: kiếm 9 m cắm thẳng, vòm mực bán cầu nở r 20 m, vết nứt vàng tỏa tia | chưa |
+| 11 | Kiếm bay tự bắn (đòn thường) | Tấn công (lưỡi trăng Long Uyên nhỏ), tiếng vút + vung (H6) | Không tia tóe ở chỗ xuyên; mượn `longUyenCast` (file của AGY) | **Phi tiêu kiếm mảnh**: thân kiếm mảnh + vệt sáng ngắn, xuyên ba con để lại ba chấm vàng | chưa (đề xuất qua "Gợi ý cho vòng sau" nếu cần đụng `longUyenCast`) |
 
 ## Đo, cân bằng, kiểm
 
@@ -173,7 +196,7 @@ G1 đạt mọi dòng, 0 lỗi console, không khung đen. Mô phỏng 300 lính
 ## Rủi ro còn mở
 
 - **Chưa đo điện thoại thật và thời gian GPU.** Mọi số phone là Chrome desktop với preset thấp; lượt bóp CPU × 4 luôn vượt 12 ms vì nền sân khấu chơi tay, không phải bầy. Trước G3 cần một máy Android tầm trung (cả WebGL2) và một lượt `?gputime=1` trên GPU tích hợp (vết r 20 m gần kín màn, shader đỉnh VAT đọc ba texel mỗi đỉnh); hướng giảm: preset medium dùng LOD 2, ô vết khít dải, bỏ bớt tầng nhiễu ở preset thấp.
-- **Chưa ai nghe / xem chuyển động thật**: tiếng loạt hạ, khựng hình, chữ nảy, ba pha VFX chỉ kiểm bằng số đếm và ảnh tĩnh (G2). Chiêu trong bộ chiêu bầy mất tiếng ra chiêu của timeline cũ (cần tiếng theo `HEV_FX`).
+- **Chưa ai nghe / xem chuyển động thật**: tiếng loạt hạ, khựng hình, chữ nảy, ba pha VFX chỉ kiểm bằng số đếm và ảnh tĩnh (G2). Tiếng ra chiêu của bộ chiêu bầy đã nối lại theo `HEV_FX` (#C1), chưa ai nghe thật.
 - **Cân bằng**: nhập môn theo Ải, không theo người chơi (người cấp thấp vượt Tầng gặp bầy đầy đủ); tinh anh ở Ải cao gây 75–87% sát thương; cú cắn sượt (0) không có cue.
 - **Thời lượng tối thiểu theo lịch sinh**: client gian có thể báo thắng trọn sau 87,9 s ở mọi Tầng nó vào được; thưởng vẫn chặn theo thời gian, chỉ tiến độ Tầng là "thắng không đánh" (giống chơi tay).
 - **Rò có từ trước** (netcode-reviewer, chưa sửa): vòng bơm cày idle trả trước một chu kỳ, nên mở trận ngay sau một lượt bơm được hưởng chồng (ước chơi tay ~1,37×, Biển Quái ~1,22× idle/giờ so với 1,1× tài liệu hứa). Cần PR riêng.
