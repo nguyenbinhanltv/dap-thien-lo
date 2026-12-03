@@ -799,6 +799,18 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     lazy: true,
     moves: { slam: { clip: 'attack', impact: 0.5 }, sweep: { clip: 'attack', impact: 0.5 } },
   },
+  // Phủ Chủ (boss Anh Biến): người ngồi trên ngai liền cổng phủ, Tripo multiview → shrine_rig.py như Đạo Linh (ngai, cổng, tay đặt trên tay
+  // ngai và vạt áo dưới mặt ngồi cứng theo xương prop; chỉ thân trên + đầu có xương). Không có bước chân: refSpeed chỉ định nhịp của clip run.
+  boss_phu_chu: {
+    asset: 'boss_phu_chu',
+    clips: { ...WOLF_CLIPS, cast: 'cast' },
+    refSpeed: 1.7,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: { slam: { clip: 'attack', impact: 0.5 }, sweep: { clip: 'attack', impact: 0.5 } },
+  },
   // Bóng Rễ (quái thường Hóa Thần): Tripo multiview → crawler_rig.py (xương tối giản 6 chân + 2 hàm, clip thủ tục cùng tên WOLF_CLIPS),
   // lớp monster_horde. Bò sát đất nên không bám địa hình; tốc độ tự nhiên của dáng đi kiềng ba chân ~2,4 m/s.
   mon_bong_re: { asset: 'mon_bong_re', clips: WOLF_CLIPS, refSpeed: 2.4, legs: 'none', tint: '#ffffff', rim: 0.25, lazy: true },

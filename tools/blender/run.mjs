@@ -291,6 +291,14 @@ const procedural = [
     source: '3d/boss/boss_dao_linh/prep/bake.glb',
     extra: ['--cfg', 'repo:tools/blender/skins/dao_linh_shrine.json'],
   },
+  // Phủ Chủ (boss Anh Biến): người ngồi trên ngai liền cổng phủ. Cùng tools/blender/shrine_rig.py như Đạo Linh: ngai + cổng + bệ + tay
+  // + vạt áo dưới mặt ngồi là khối cứng (xương prop), chỉ thân trên + đầu có xương (cấu hình skins/phu_chu_shrine.json).
+  {
+    id: 'boss_phu_chu',
+    script: 'tools/blender/shrine_rig.py',
+    source: '3d/boss/boss_phu_chu/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/phu_chu_shrine.json'],
+  },
   // Đồng Giáp Khôi (quái thường Anh Biến): cùng chuỗi Sa Nô, cấu hình tools/blender/skins/dong_giap_khoi*.json (lật bàn chân ngược của
   // Tripo ở bước prep); thân thùng đồng cứng theo spine_02, bi vai theo upperarm. Lớp monster_horde.
   {
