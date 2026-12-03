@@ -96,6 +96,16 @@ export interface DvActKnobs {
   horde: boolean;
 }
 
+/**
+ * Mốc thử Biển Quái (H7, chơi thử G2): cùng hàng với bảng `pnpm idle:balance --horde` (`packages/content/src/idleHordeBalance.ts`).
+ * Bấm một mốc = đặt Ải / Tầng / cấp của kịch bản rồi dựng lại trận (build tham chiếu của cấp đó, không phải đồ của người chơi).
+ */
+export const DV_HORDE_PRESETS = [
+  { id: 'new', stage: 'ai_nk_1', tier: 1, level: 1 },
+  { id: 'mid', stage: 'ai_kd_1', tier: 10, level: 22 },
+  { id: 'high', stage: 'ai_ds_2', tier: 20, level: 50 },
+] as const;
+
 export const DEFAULT_KNOBS: DvActKnobs = { immortal: false, instantCd: false, autopilot: false, density: 1, fromWave: 1, horde: false };
 
 /** Bộ điều khiển đấu trường Chơi tay: dựng kế hoạch theo kịch bản + núm, gắn móc dev vào `ActionStage`. */
@@ -189,8 +199,15 @@ export class DvAction {
   /** Đợt hiện tại / tổng số đợt, quái sống, số giết (dòng phụ của nhóm Chơi tay). */
   info(): { wave: number; waves: number; alive: number; kills: number; total: number } {
     const sim = this.stage.src.sim;
-    const s = sim.summary;
-    return { wave: sim.wave, waves: sim.waveCount, alive: sim.aliveFoes(), kills: s.kills, total: s.total };
+    // tổng lấy từ `report` (Biển Quái: `hordeTotals`, gồm quái lính; `summary.total` chỉ đếm tinh anh)
+    const r = this.stage.report();
+    return { wave: sim.wave, waves: sim.waveCount, alive: sim.aliveFoes(), kills: r.kills, total: r.total };
+  }
+
+  /** Dòng phụ Biển Quái (H7): giây, quái lính sống / đỉnh, máu thấp nhất; null khi trận không phải Biển Quái. */
+  hordeInfo(): { sec: number; minions: number; peak: number; hp: number } | null {
+    const r = this.stage.report();
+    return r.horde ? { sec: Math.round(r.sec), minions: r.minions, peak: r.peakMinions, hp: r.hpMinPct } : null;
   }
 
   dispose(): void {

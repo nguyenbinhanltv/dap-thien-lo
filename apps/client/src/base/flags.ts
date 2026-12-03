@@ -108,7 +108,7 @@ interface Flags {
   idleMock: boolean;
   /** Mặc định `action`: chế độ chơi tay (tự di chuyển, tung chiêu, bầy quái; `docs/handbook/action-mode.md`). `?play=idle` = phát lại trận server (Diễn Võ, phòng thử, trang xem UI luôn phát lại). */
   play: 'action' | 'idle';
-  /** `?play=horde`: chế độ Biển Quái (bầy quái lính vẽ bằng VAT + tinh anh, kiếm bay tự bắn; `docs/handbook/horde.md`). Chạy trên sân khấu chơi tay (`play` = `action`) với kế hoạch dựng ở client, CHƯA nhận thưởng (không gọi `idle.action.*`) tới cổng G3. */
+  /** `?play=horde`: chế độ Biển Quái (bầy quái lính vẽ bằng VAT + tinh anh, kiếm bay tự bắn; `docs/handbook/horde.md`). Chạy trên sân khấu chơi tay (`play` = `action`); từ H5 đi vòng server như chơi tay (`idle.action.start` với `horde: true`: server dựng kế hoạch, cấp token, tính thưởng có trần), còn `?idle=mock` + tham số thử / Diễn Võ là trận thử cục bộ. Sau cờ tới cổng G3. */
   horde: boolean;
   /** `?zoom=<0.5–3>`: nhân khoảng cách camera bám theo của sân khấu chơi tay (thử khung xa cho Biển Quái trước khi H3 dời camera). 1 = mặc định. */
   zoom: number;

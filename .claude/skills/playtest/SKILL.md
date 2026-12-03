@@ -55,6 +55,13 @@ Many worktrees can run `pnpm dev` together, but each needs its own port pair. Ne
 - Two tabs with different accounts to test PvP/gift/sect; read the browser console and server log; any red error must be explained or fixed before reporting done.
 - Idle simulations without a browser: `pnpm idle:balance|progress|report` (skill `game-content`).
 
+## Horde mode (Biển Quái)
+
+- Real run through the server (token, reward): `http://localhost:5197/?mute=1&auto=<name>&play=horde`. Local preview with the reference build (no reward, HUD shows "Chơi thử, chưa nhận thưởng"): `...&idle=mock&play=horde[&level=&stage=&tier=&path=]`. Diễn Võ: `...&dienvo=1&play=horde`, tab Chơi tay → **Mốc thử** (new / mid / high rows of `pnpm idle:balance --horde`).
+- Console (dev): `__action.report()` (server token or preview, seconds, kills/total, minions alive/peak, lowest HP, winner, reward), `__action.autopilot(true)`.
+- Scripted real-server check: `PORT=27xx CLIENT_PORT=51xx pnpm shots idlestage --mode action --server 1 --query "play=horde&style=thuymac" --secs 120 --out <dir>` starts its own dev server with a temp DB, plays a level-1 run on autopilot and writes `reports` / `runEnds` (with `previewLabel` and `reward`) to `perf-action.json`.
+- The user playtest checklist (G2) is in `docs/handbook/horde.md`.
+
 ## Testing skills and bosses (client-only lab)
 
 Dev build only, no Sandbox server needed (it replays a deterministic idle battle on the real idle stage, so VFX/clips/telegraphs/damage numbers use the game's own pipeline; nothing is sent to the server). Details: `docs/handbook/dien-vo-truong.md`.

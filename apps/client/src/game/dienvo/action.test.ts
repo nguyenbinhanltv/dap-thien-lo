@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ActionSim, type ActionInput, type ActionPlan } from '@dtl/shared';
-import { DvAction, densify, healMe, jumpWave, killAll, resetCd, skipWave } from './action';
+import { DV_HORDE_PRESETS, DvAction, densify, healMe, jumpWave, killAll, resetCd, skipWave } from './action';
 import { DEFAULT_SCENARIO } from './scene';
 import type { ActionStage } from '../action/actionStage';
 
@@ -136,5 +136,28 @@ describe('DvAction', () => {
     expect(killAll(sim)).toBe(alive);
     expect(sim.minions()).toBe(0);
     expect(sim.summary.kills).toBe(k0 + alive);
+  });
+});
+
+describe('Mốc thử Biển Quái (H7)', () => {
+  it('mỗi mốc trỏ tới Ải có thật, Tầng trong giới hạn, cấp hợp lệ', async () => {
+    const { IDLE_STAGES } = await import('@dtl/content/idle');
+    for (const p of DV_HORDE_PRESETS) {
+      const st = IDLE_STAGES.find((s) => s.id === p.stage);
+      expect(st, p.stage).toBeDefined();
+      expect(p.tier).toBeGreaterThanOrEqual(1);
+      expect(p.tier).toBeLessThanOrEqual(st!.tiers);
+      expect(p.level).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('dòng phụ: tổng lấy từ report (gồm quái lính), hordeInfo null khi không phải Biển Quái', () => {
+    const rep = { horde: true, sec: 41.6, kills: 9, total: 700, minions: 120, peakMinions: 280, hpMinPct: 64 };
+    const sim = { wave: 2, waveCount: 3, aliveFoes: () => 125 };
+    const stage = { devPre: null, autopilotOn: false, next: null, start: () => {}, src: { sim }, report: () => rep } as unknown as ActionStage;
+    const act = new DvAction(stage, async () => ({}) as ActionPlan);
+    expect(act.info()).toEqual({ wave: 2, waves: 3, alive: 125, kills: 9, total: 700 });
+    expect(act.hordeInfo()).toEqual({ sec: 42, minions: 120, peak: 280, hp: 64 });
+    rep.horde = false;
+    expect(act.hordeInfo()).toBeNull();
   });
 });
