@@ -265,9 +265,43 @@
 }
 .idle-item {
   display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.idle-item-txt {
+  display: inline-flex;
   flex-direction: column;
   min-width: 0;
 }
+/* Icon Đồ Phổ Thủy Mặc (atlas `idle`, nền trong suốt): không mặt nạ tròn của icon U2-I, tranh giữ tỉ lệ 1:1 lấp khung.
+   Khung phẩm chất vẽ bằng mã: đĩa giấy nhạt + viền màu phẩm chất (chỉ khi có `data-q`, tức món đang mặc). */
+.gear-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--u-tm-ink-dim);
+}
+.gear-icon .content-icon.gear-icon__img:not(.fallback):not(.sys) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.gear-icon[data-q] {
+  background: radial-gradient(closest-side, var(--u-tm-paper-lo) 70%, transparent 100%);
+  box-shadow: inset 0 0 0 1.5px var(--gear-q, var(--u-tm-paper-line));
+}
+.gear-icon[data-q='0'] { --gear-q: var(--u-q0); }
+.gear-icon[data-q='1'] { --gear-q: var(--u-q1); }
+.gear-icon[data-q='2'] { --gear-q: var(--u-q2); }
+.gear-icon[data-q='3'] { --gear-q: var(--u-q3); }
+.gear-icon[data-q='4'] { --gear-q: var(--u-q4); }
+.gear-icon[data-q='5'] { --gear-q: var(--u-q5); }
 .idle-item em {
   font-style: normal;
   color: var(--u-tm-gold-deep);

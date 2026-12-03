@@ -3,6 +3,7 @@ import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
 import { ItemCard } from './BuildScreen';
+import { GearIcon } from './GearIcon';
 import { CachLay, howLines } from './CachLay';
 import { sourcesOfOre } from './challenge';
 import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } from './common';
@@ -18,8 +19,6 @@ interface Outcome {
   dLc: number;
 }
 
-const SLOT_ICON: Record<string, TmIconName> = { weapon: 'sword', robe: 'user', jade: 'seal', belt: 'bag' };
-const slotIcon = (s: string): TmIconName => SLOT_ICON[s] ?? 'ore';
 /** Hai công tắc giữ chỗ (khóa tới khi server có): [biểu tượng, khóa thuật ngữ]. */
 const SOON: Array<[TmIconName, string]> = [
   ['luyen', 'autoForge'],
@@ -38,7 +37,7 @@ function ForgeBelt({ list, curSlot, onPick, onStep }: { list: ReturnType<typeof 
       <div ref={beltRef} className="forge-belt-row idle-strip tm-weighty">
         {list.map((s) => (
           <PaperCard key={s.slot} selected={s.slot === curSlot} locked={!s.bp} dot={!s.why} dotLabel={I('dot.label')} onClick={() => onPick(s.slot)} data-testid={'idle-bp-' + s.slot} className="forge-belt-card">
-            <TmIcon name={slotIcon(s.slot)} size={24} />
+            <GearIcon id={s.bp?.id ?? `dp_${s.slot}_r0`} slot={s.slot} size={40} />
             <span className="forge-belt-txt">
               <b>{slotName(s.slot)}</b>
               <small>{s.bp ? I('forge.lv', { n: s.progress?.level ?? 0, max: s.bp.maxLevel }) : I('forge.locked')}</small>
@@ -107,7 +106,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           <div className="forge-codex-grid">
             {entries.map((e) => (
               <PaperCard key={e.bp.id} locked={!e.unlocked} selected={e.bp.id === cur.bp?.id}>
-                <TmIcon name={slotIcon(e.bp.slot)} size={22} />
+                <GearIcon id={e.bp.id} slot={e.bp.slot} size={48} />
                 <b>{bpName(e.bp.id)}</b>
                 <small>{slotName(e.bp.slot)}</small>
                 <small>{e.unlocked ? I('forge.lv', { n: e.level, max: e.bp.maxLevel }) : I('forge.locked')}</small>

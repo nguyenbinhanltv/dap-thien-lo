@@ -299,6 +299,14 @@
 **Gợi ý cho vòng sau:**
 - Thẻ Ải Chủ của Thiên Thử (`ChallengeScreen.tsx` + `challenge.css`): thẻ đã hạ phủ xám cả khối, nút Khiêu Chiến khóa + "Đến Ải Chủ" chen nhau, chip cơ chế là ô viền mảnh; nên có ấn Ải Chủ bằng `InkRing`, chip cơ chế mực, hàng nút `tm-weighty` gọn và "Đã hạ" là dấu triện mực thay vì phủ xám cả thẻ.
 
+## [Vòng #37] - [VFX] - Đường ngưng tụ/tan biến nhiễu mực 2 tầng + viền cháy 4 phong cách cho toàn bộ phi kiếm & cự kiếm Kiếm tu (`kiemFx.ts`)
+**Đã làm:**
+- Nâng cấp `swordMaterial()` trong `apps/client/src/render/vfx/kiemFx.ts` (toàn bộ 340 phi kiếm + 24 kiếm trang trí của 19 chiêu Kiếm tu, 0 draw call thêm, giữ nguyên `alphaTest` ghi chiều sâu): uốn cong đường cắt materialize / tan biến `f.w` bằng trường nhiễu mực 2 tầng (`n1`, `n2`) chảy dọc lưỡi kèm viền mực cháy và mép sáng lóe đồng bộ đủ 4 phong cách (`Thủy Mặc` vàng kim cổ, `Ngân Long` thanh quang, `Khắc Kim` chu sa-hoàng kim, `U Minh` huyết sát), xóa hoàn toàn vết cắt ngang phẳng `step(vz, f.w)` cũ.
+- Nâng cấp `giantMaterial()` (`fx-kiem-giant`, cự kiếm `Thiên Kiếm Hóa Hình`) từ giảm opacity đều sang shader tan biến nhiễu mực 2 tầng + viền cháy 4 phong cách + `markBloom` (`0.52 * VFX_BLOOM_K`, khóa trần `HDR`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`: 45/45 pass), `vite build`. Chụp đối chiếu `before` / `after` `skl_thien_kiem_vu` trên WebGPU (`thuymac`) và WebGL2 (`khackim`): thấy rõ mép cháy vàng kim / chu sa ăn lượn sóng tự nhiên khi đàn kiếm cắm đất tan biến, 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp shader `slashNodes` trong `apps/client/src/render/vfx/slash.ts` (vệt chém mặc định của các chiêu không dùng `kiemFx`) hoặc tinh chỉnh thêm vòng sóng + tàn mực bay của `apps/client/src/render/vfx/longUyenCast.ts` để pha tan biến lưỡi trăng có vết mực rách tự nhiên hơn trên nền giấy sáng.
+
 ## [Vòng #C3] - [UI/UX] - Thẻ Ải Chủ của Thiên Thử theo Cổ Tịch Sống: ấn Ải Chủ, chip vệt cọ mực, hàng nút gọn, triện mực "Đã Hạ"
 **Đã làm:**
 - `apps/client/src/ui/idle/ChallengeScreen.tsx` + `challenge.css`: mỗi thẻ thành lưới ấn Ải Chủ (`InkRing` quanh biểu tượng Ải Chủ, sẵn sàng thì vòng kim thở, đã hạ thì ngả mực nhạt) · tên / nơi / chip / thưởng lần đầu (nhãn vàng kim cổ) / trạng thái; chip cơ chế là vệt cọ mực chữ giấy (đầu đậm, đuôi khô, mép xơ), cuồng nộ vệt mực loãng, Lực chiến đề xuất vệt kim. Hàng nút `tm-weighty` cả bề ngang ngăn bằng nét đứt giấy tuyên: chưa đủ điều kiện thì "Đến Ải Chủ" đứng trước nút Khiêu Chiến khóa trên CÙNG một hàng (hết chen chồng), thẻ đã hạ bỏ nút Khiêu Chiến vô hiệu, chỉ còn Quét Ải.

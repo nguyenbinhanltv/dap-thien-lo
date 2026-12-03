@@ -15,6 +15,13 @@
       "bytes": 584392,
       "columns": 8,
       "rows": 25
+    },
+    "idle": {
+      "file": "icons-idle.fa5072cd40.webp",
+      "sha256": "fa5072cd403a22517be527b12978a7d955c2bca958584ee5e515e06715527b04",
+      "bytes": 465676,
+      "columns": 8,
+      "rows": 9
     }
   },
   "icons": {
@@ -2033,6 +2040,510 @@
       "y": 11,
       "sourceSha256": "75657cc593acdf440871abd1a864e444159db0707976522afd4aa1da15327437",
       "sourceBytes": 10327
+    },
+    "dp_weapon_r0": {
+      "s": "idle",
+      "x": 0,
+      "y": 0,
+      "sourceSha256": "1608f9ba8c15e15c22ff206fb98f5bc14bf5109333b71176e0bc56c786750918",
+      "sourceBytes": 28921
+    },
+    "dp_robe_r0": {
+      "s": "idle",
+      "x": 1,
+      "y": 0,
+      "sourceSha256": "809561089c5b9bc42bf0df10997f0227f869cac41e65a80d6643a6dd38a65065",
+      "sourceBytes": 73625
+    },
+    "dp_bracer_r0": {
+      "s": "idle",
+      "x": 2,
+      "y": 0,
+      "sourceSha256": "8abde123fd9189ee0ca3eeee7a405acfa2c184a2397a30b69af7375a6a01bd53",
+      "sourceBytes": 77932
+    },
+    "dp_boots_r0": {
+      "s": "idle",
+      "x": 3,
+      "y": 0,
+      "sourceSha256": "ec3bc23bd6a7ec492aa8bc5f4909ac5122b55bafeb347e9f8134e22f69d52fda",
+      "sourceBytes": 78241
+    },
+    "dp_belt_r0": {
+      "s": "idle",
+      "x": 4,
+      "y": 0,
+      "sourceSha256": "a00d67894be6d99f2e6314c70ae6296b4f4fb88ffb83608b4e0bd006c0908d74",
+      "sourceBytes": 59464
+    },
+    "dp_jade_r0": {
+      "s": "idle",
+      "x": 5,
+      "y": 0,
+      "sourceSha256": "aec8ceeab720d3b4cd9439a9bc863d03316c412b388f399309a787739f2cebd1",
+      "sourceBytes": 42301
+    },
+    "dp_ring_r0": {
+      "s": "idle",
+      "x": 6,
+      "y": 0,
+      "sourceSha256": "22e1fa008e7dec4ca928b94c1065bade896388fbf3a3340b4115ee354c96125a",
+      "sourceBytes": 69724
+    },
+    "dp_head_r0": {
+      "s": "idle",
+      "x": 7,
+      "y": 0,
+      "sourceSha256": "ea1a645d27cf0a4d756e3ee9d5ddb6057fff174f89415f6e8f6947647258eab7",
+      "sourceBytes": 39106
+    },
+    "dp_weapon_r1": {
+      "s": "idle",
+      "x": 0,
+      "y": 1,
+      "sourceSha256": "21afb3bfa7fdd0b0c2b19379531dd2f65c0e03ccbd04323d872481b46bcdd29f",
+      "sourceBytes": 30984
+    },
+    "dp_robe_r1": {
+      "s": "idle",
+      "x": 1,
+      "y": 1,
+      "sourceSha256": "29aead31de938458688a3820fc3c6fba66a07bb89204dcf5efec730d7e6fe8ad",
+      "sourceBytes": 83902
+    },
+    "dp_bracer_r1": {
+      "s": "idle",
+      "x": 2,
+      "y": 1,
+      "sourceSha256": "8fe8e9a4ed0cef83e45570eb8c004b5f0278a813bb0245aac626803bde4cb348",
+      "sourceBytes": 88134
+    },
+    "dp_boots_r1": {
+      "s": "idle",
+      "x": 3,
+      "y": 1,
+      "sourceSha256": "040827bb7d43bfeaaff319b92d42e3a77545d234a8046dc416539df57801d11f",
+      "sourceBytes": 78690
+    },
+    "dp_belt_r1": {
+      "s": "idle",
+      "x": 4,
+      "y": 1,
+      "sourceSha256": "cfda4be338a8a122398e260826a247309cbd05978ebc9293b0eaefb6f66282d0",
+      "sourceBytes": 59178
+    },
+    "dp_jade_r1": {
+      "s": "idle",
+      "x": 5,
+      "y": 1,
+      "sourceSha256": "4b1b4772377c850c2665e7c1d238c4cc0bb216c1c17e69e22cf2f12bdf9e19fd",
+      "sourceBytes": 44868
+    },
+    "dp_ring_r1": {
+      "s": "idle",
+      "x": 6,
+      "y": 1,
+      "sourceSha256": "940a4e1916dc516c5f839abbe5ae02959af23713814f947dc8c9c9f11e127d5f",
+      "sourceBytes": 76446
+    },
+    "dp_head_r1": {
+      "s": "idle",
+      "x": 7,
+      "y": 1,
+      "sourceSha256": "fea0a9c51bab1ce88e91fc868fc5b4e70cab6a174be2672ccfd213901f4c1f03",
+      "sourceBytes": 42827
+    },
+    "dp_weapon_r2": {
+      "s": "idle",
+      "x": 0,
+      "y": 2,
+      "sourceSha256": "ea980f68aeca8dd8ce56db1708bdc71ce60844060514ed97f20be896d695b429",
+      "sourceBytes": 30730
+    },
+    "dp_robe_r2": {
+      "s": "idle",
+      "x": 1,
+      "y": 2,
+      "sourceSha256": "ec9effa375c25b6dd79e0c186a6e0e655915bd9be6aba4a38025cc11d63c4c90",
+      "sourceBytes": 89385
+    },
+    "dp_bracer_r2": {
+      "s": "idle",
+      "x": 2,
+      "y": 2,
+      "sourceSha256": "c681adca04e91f18f065564e5cdb219569c990f1736474a919fbcf8ced026c8f",
+      "sourceBytes": 90842
+    },
+    "dp_boots_r2": {
+      "s": "idle",
+      "x": 3,
+      "y": 2,
+      "sourceSha256": "0f1aea7e0e36864535fa307f66d189e60dd42e3e2a104b6ea2266b36b0d7b6f0",
+      "sourceBytes": 81831
+    },
+    "dp_belt_r2": {
+      "s": "idle",
+      "x": 4,
+      "y": 2,
+      "sourceSha256": "b83b71492376353bd158cb94a511d5399e6bc6c124601724f4b7a5e16ac2d080",
+      "sourceBytes": 61920
+    },
+    "dp_jade_r2": {
+      "s": "idle",
+      "x": 5,
+      "y": 2,
+      "sourceSha256": "ae1ef1218ce83749d8b61203a9215d957efa3a3b6dc0de1c2d2504e3854a1baa",
+      "sourceBytes": 47200
+    },
+    "dp_ring_r2": {
+      "s": "idle",
+      "x": 6,
+      "y": 2,
+      "sourceSha256": "ee1781cd0fc96af9022b14a0d447009d186ab190b6dd2bdcd243795a8caae200",
+      "sourceBytes": 79128
+    },
+    "dp_head_r2": {
+      "s": "idle",
+      "x": 7,
+      "y": 2,
+      "sourceSha256": "ec9949f725695828178ef52f33979d750e0b234a2c7476e745df4518f7dcb0f8",
+      "sourceBytes": 44598
+    },
+    "dp_weapon_r3": {
+      "s": "idle",
+      "x": 0,
+      "y": 3,
+      "sourceSha256": "b85484d48bb3c20defa9de4cb56b2066da7895c0dd360a23ce1190cdfb0d0980",
+      "sourceBytes": 33174
+    },
+    "dp_robe_r3": {
+      "s": "idle",
+      "x": 1,
+      "y": 3,
+      "sourceSha256": "7c99f6241e33e7a1c244bec3780c673f238e68c73912c9ba567503ba1dbefa5a",
+      "sourceBytes": 94458
+    },
+    "dp_bracer_r3": {
+      "s": "idle",
+      "x": 2,
+      "y": 3,
+      "sourceSha256": "a11b40bdcf8cce97454997bb23578c0394cd3aa25a9fe139810697f2212b4a75",
+      "sourceBytes": 92334
+    },
+    "dp_boots_r3": {
+      "s": "idle",
+      "x": 3,
+      "y": 3,
+      "sourceSha256": "b2c1a0ae6b828060dfa6f155dba252300d6bf1fb544f13b842ed2f095d18aadb",
+      "sourceBytes": 88706
+    },
+    "dp_belt_r3": {
+      "s": "idle",
+      "x": 4,
+      "y": 3,
+      "sourceSha256": "39f31fb54eba360c856c3a6eba825bf59ef2bdb1380d5d2da0f7b181b856f40e",
+      "sourceBytes": 64767
+    },
+    "dp_jade_r3": {
+      "s": "idle",
+      "x": 5,
+      "y": 3,
+      "sourceSha256": "3c61a4259ff87a9ca3d7ca4236bc9758c2dcf1e05875aa989d82d2177cca6ad6",
+      "sourceBytes": 45304
+    },
+    "dp_ring_r3": {
+      "s": "idle",
+      "x": 6,
+      "y": 3,
+      "sourceSha256": "81645247c1b909353f84ce97af729550d9d11dfaf6fecd85d3f2d15aa07a9053",
+      "sourceBytes": 77993
+    },
+    "dp_head_r3": {
+      "s": "idle",
+      "x": 7,
+      "y": 3,
+      "sourceSha256": "1da76f7fb8fb2902720544677e07e7942cd51e6ecfe8846476a0f410dcefefa4",
+      "sourceBytes": 48561
+    },
+    "dp_weapon_r4": {
+      "s": "idle",
+      "x": 0,
+      "y": 4,
+      "sourceSha256": "b1ec3736967ed800669fff409a4e0f494b0c8fede2b7d06230def689a26771d9",
+      "sourceBytes": 37476
+    },
+    "dp_robe_r4": {
+      "s": "idle",
+      "x": 1,
+      "y": 4,
+      "sourceSha256": "3514b8e61a6d5aa5a405ff18df0772a8f04adc3ba2d441fb1906bc93d65c51d7",
+      "sourceBytes": 100432
+    },
+    "dp_bracer_r4": {
+      "s": "idle",
+      "x": 2,
+      "y": 4,
+      "sourceSha256": "8ebfae51ffd7d212ea489f91c3dba2474e12724f30618108aa01100565bf0d11",
+      "sourceBytes": 94415
+    },
+    "dp_boots_r4": {
+      "s": "idle",
+      "x": 3,
+      "y": 4,
+      "sourceSha256": "8693584f0fb83efe5eb72a3593805bfb12dc6a6fe10192ee2796e4a3c4ab7649",
+      "sourceBytes": 92110
+    },
+    "dp_belt_r4": {
+      "s": "idle",
+      "x": 4,
+      "y": 4,
+      "sourceSha256": "c56a2e46bca144bdebe3c98f161966de058b841432eaffe89bf7d6cdcf1d4a4c",
+      "sourceBytes": 70456
+    },
+    "dp_jade_r4": {
+      "s": "idle",
+      "x": 5,
+      "y": 4,
+      "sourceSha256": "7bea167bd87bcb87b970a61971ab9a77a9559d0c5d130cd8bc7e89ba5f1b6115",
+      "sourceBytes": 52137
+    },
+    "dp_ring_r4": {
+      "s": "idle",
+      "x": 6,
+      "y": 4,
+      "sourceSha256": "1e1cf97c7209d00b220522be45063fe29abab5b8aa471e5447d0d06d89236f0d",
+      "sourceBytes": 78414
+    },
+    "dp_head_r4": {
+      "s": "idle",
+      "x": 7,
+      "y": 4,
+      "sourceSha256": "4e7e818f0cca645298b4237acde63aa14c304cb3f2cb255133a838441bb49e67",
+      "sourceBytes": 52852
+    },
+    "dp_weapon_r5": {
+      "s": "idle",
+      "x": 0,
+      "y": 5,
+      "sourceSha256": "b6e5d72018468a57e5aa060729c7b94c562d83adc4b4d5f08c54befbbe777656",
+      "sourceBytes": 39361
+    },
+    "dp_robe_r5": {
+      "s": "idle",
+      "x": 1,
+      "y": 5,
+      "sourceSha256": "0a8a4c0098e221009675d35018863fde49c483f99384786f92ea0e4babf97b95",
+      "sourceBytes": 100046
+    },
+    "dp_bracer_r5": {
+      "s": "idle",
+      "x": 2,
+      "y": 5,
+      "sourceSha256": "e40a5f645e434481ea72995fa07a9cc569be45a91f213a4ad9551c7e09706484",
+      "sourceBytes": 93309
+    },
+    "dp_boots_r5": {
+      "s": "idle",
+      "x": 3,
+      "y": 5,
+      "sourceSha256": "efda18a50f8677e78848e7457b092a8b1f8f09778895a7919786c7ce4d4efba3",
+      "sourceBytes": 88600
+    },
+    "dp_belt_r5": {
+      "s": "idle",
+      "x": 4,
+      "y": 5,
+      "sourceSha256": "9cbec6518e208849c18c5d4634ed07f289b16cb37ea6c69b10fa37225755b875",
+      "sourceBytes": 72353
+    },
+    "dp_jade_r5": {
+      "s": "idle",
+      "x": 5,
+      "y": 5,
+      "sourceSha256": "e38aff9240e93c82a3a9bd619c0b607e5c6160d7ed3db23ffa5944757f1c0c5e",
+      "sourceBytes": 55903
+    },
+    "dp_ring_r5": {
+      "s": "idle",
+      "x": 6,
+      "y": 5,
+      "sourceSha256": "45986c6c0ed3c25109860aa17d51d8ebab05b229f893f98938f86318dbb926ba",
+      "sourceBytes": 78945
+    },
+    "dp_head_r5": {
+      "s": "idle",
+      "x": 7,
+      "y": 5,
+      "sourceSha256": "f886b5ab26d7fcdde8c6b7e9699eca28b04df4b1c856e73b3c8fbfaf793fa539",
+      "sourceBytes": 56184
+    },
+    "dp_weapon_r6": {
+      "s": "idle",
+      "x": 0,
+      "y": 6,
+      "sourceSha256": "556e6f28d4092ae8638cacba7cc90d737b2824642d1240ced20080a689ce5e55",
+      "sourceBytes": 31195
+    },
+    "dp_robe_r6": {
+      "s": "idle",
+      "x": 1,
+      "y": 6,
+      "sourceSha256": "50f94e53ca6223605554a20bc98576fecdc9de143ae984c7621614eaf39c127e",
+      "sourceBytes": 108453
+    },
+    "dp_bracer_r6": {
+      "s": "idle",
+      "x": 2,
+      "y": 6,
+      "sourceSha256": "58adf0d647e6fa55c36c2652b862eeafd583f56eac68ba8ebe9455631387de76",
+      "sourceBytes": 92173
+    },
+    "dp_boots_r6": {
+      "s": "idle",
+      "x": 3,
+      "y": 6,
+      "sourceSha256": "ae431e50ce4a386579b0111b9de29056edb1cbbbfe270a6b70968b499a309bbf",
+      "sourceBytes": 96365
+    },
+    "dp_belt_r6": {
+      "s": "idle",
+      "x": 4,
+      "y": 6,
+      "sourceSha256": "a9b4d45dd1469cbbd69e62788fb95b648a9e151f04f437a55f1bc259dcc6be50",
+      "sourceBytes": 64606
+    },
+    "dp_jade_r6": {
+      "s": "idle",
+      "x": 5,
+      "y": 6,
+      "sourceSha256": "388c2da5275df8fe608df7012a6680457c0bb58230bb52fd2b12136400018f36",
+      "sourceBytes": 51530
+    },
+    "dp_ring_r6": {
+      "s": "idle",
+      "x": 6,
+      "y": 6,
+      "sourceSha256": "b7302595716452a5119010e4533c3ca52d00985d5216a0b30cae76e317e80194",
+      "sourceBytes": 87135
+    },
+    "dp_head_r6": {
+      "s": "idle",
+      "x": 7,
+      "y": 6,
+      "sourceSha256": "2b05d1cf2e52fe3703d533a88300cb7b055be2641fe67b13f2c57d8f50791c16",
+      "sourceBytes": 58623
+    },
+    "dp_weapon_r7": {
+      "s": "idle",
+      "x": 0,
+      "y": 7,
+      "sourceSha256": "ce9ed67a0fecd18f7894fc8b064ef42f6ae68da05f1856f25fb58b0939d1db44",
+      "sourceBytes": 34694
+    },
+    "dp_robe_r7": {
+      "s": "idle",
+      "x": 1,
+      "y": 7,
+      "sourceSha256": "c206e106de44cbb126713262c9196f996ca49b4be50473b83c40cd50fbc38c0f",
+      "sourceBytes": 94445
+    },
+    "dp_bracer_r7": {
+      "s": "idle",
+      "x": 2,
+      "y": 7,
+      "sourceSha256": "ef1fc61b095868fa58b884bfd0427feef91989abd9659b3fc20fe27fc667633a",
+      "sourceBytes": 84396
+    },
+    "dp_boots_r7": {
+      "s": "idle",
+      "x": 3,
+      "y": 7,
+      "sourceSha256": "255666c3b38b818fb9c1d9c7a119c0c5723e8fb7f62ca4c652941439101edefb",
+      "sourceBytes": 98040
+    },
+    "dp_belt_r7": {
+      "s": "idle",
+      "x": 4,
+      "y": 7,
+      "sourceSha256": "2a0f2258b4cd81739691646eebc8189fe678aeb83d4ea08f8fce0b68caa6d7d1",
+      "sourceBytes": 67797
+    },
+    "dp_jade_r7": {
+      "s": "idle",
+      "x": 5,
+      "y": 7,
+      "sourceSha256": "ffda93783d3e3e68abc55e50046ae3bda6fe44ef85fb884ad823670d54faf405",
+      "sourceBytes": 54933
+    },
+    "dp_ring_r7": {
+      "s": "idle",
+      "x": 6,
+      "y": 7,
+      "sourceSha256": "90e962fb4f8a7917da38641be9c1238ec99c2801716c551ff6a0810868627c9d",
+      "sourceBytes": 82438
+    },
+    "dp_head_r7": {
+      "s": "idle",
+      "x": 7,
+      "y": 7,
+      "sourceSha256": "c033a13d2d675eb8b01d8f4d4a75c93484c2c47a190f5c0a01d66707b1b153d5",
+      "sourceBytes": 50080
+    },
+    "dp_weapon_r8": {
+      "s": "idle",
+      "x": 0,
+      "y": 8,
+      "sourceSha256": "b9f587281bab0920c2c43f8d33b64cf7bd861e0a79ef097fa74652f27eaad112",
+      "sourceBytes": 41108
+    },
+    "dp_robe_r8": {
+      "s": "idle",
+      "x": 1,
+      "y": 8,
+      "sourceSha256": "6a750c7090c2071c723ded1b9b23ebd570f79947504141c92304f5a20e4c513f",
+      "sourceBytes": 111925
+    },
+    "dp_bracer_r8": {
+      "s": "idle",
+      "x": 2,
+      "y": 8,
+      "sourceSha256": "f380f5b08819f986a1acf61e92a221341f02d2768afed0c0a08f5baa1f100604",
+      "sourceBytes": 94779
+    },
+    "dp_boots_r8": {
+      "s": "idle",
+      "x": 3,
+      "y": 8,
+      "sourceSha256": "486dfca22d9e455c91587e78156fb1eba62a91e9bf3bd09aa31da5c7fd4d14e4",
+      "sourceBytes": 106488
+    },
+    "dp_belt_r8": {
+      "s": "idle",
+      "x": 4,
+      "y": 8,
+      "sourceSha256": "8374612ab874de294434e10fbbd28fe31f137be732989e8468b0b4a8874d3d90",
+      "sourceBytes": 73488
+    },
+    "dp_jade_r8": {
+      "s": "idle",
+      "x": 5,
+      "y": 8,
+      "sourceSha256": "2cd591bef2b20b88d4dc0f39347f55751ff16361dcb39bd873c9c286675fb9f5",
+      "sourceBytes": 62257
+    },
+    "dp_ring_r8": {
+      "s": "idle",
+      "x": 6,
+      "y": 8,
+      "sourceSha256": "a3d775d4d7a471f5ca3707aebba00c411100ca558a0956a79985448c22c74e6b",
+      "sourceBytes": 84490
+    },
+    "dp_head_r8": {
+      "s": "idle",
+      "x": 7,
+      "y": 8,
+      "sourceSha256": "2bce10896c08d7fe454291c4366431e263af6f7a7d5af7ab47a526fa32108830",
+      "sourceBytes": 70550
     }
   }
 }

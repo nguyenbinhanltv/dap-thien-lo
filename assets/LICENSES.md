@@ -1177,3 +1177,11 @@ Bổ sung (vật cảnh Polyfork sân khấu idle, 02/12, mặc định bật, `
 | `prop_pf_dinh_luc_giac` | Chinese Hexagonal Pavilion by Polyfork (https://polyfork.dev/asset/chinese-hexagonal-pavilion-09d04e) | CC BY 4.0 |
 | `prop_pf_lieu` | Weeping Willow by Polyfork (https://polyfork.dev/asset/weeping-willow-55e38c) | CC BY 4.0 |
 | `prop_pf_den_dong` | Bronze Lamp Stand by Polyfork (https://polyfork.dev/asset/bronze-lamp-stand-59b9d2) | CC BY 4.0 |
+
+## Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`, 2026-12-03)
+
+Sinh bởi công cụ tạo ảnh tích hợp Codex cho dự án Đạp Thiên Lộ (`codex exec` qua `tools/icons/sheets/codex-sheets.mjs`, tờ 3×2 nền magenta), thiết kế gốc, không dùng Tripo hay dịch vụ ngoài. Hậu kỳ bằng code (key magenta, cắt theo thành phần liên thông, căn giữa). Tờ gốc + prompt ở `<DTL_ASSET_SOURCE>/2d/icon/tm/raw/`, PNG 256 ở `2d/icon/tm/png256/`; hồ sơ nguồn gốc (băm prompt từng tờ) ở `assets/source/icon/icons_idle_dp/meta.json`. Đóng bằng `pnpm icons:build --only idle`.
+
+| Asset | Nguồn | Giấy phép | Ngày | File nguồn |
+| --- | --- | --- | --- | --- |
+| `dp_<ô>_r<cảnh giới>` (72 icon: 8 ô `weapon robe bracer boots belt jade ring head` × cảnh giới r0–r8) | Sinh bởi Codex cho dự án | dự án | 2026-12-03 | `2d/icon/tm/png256/dp_*.png` |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A5 đợt 2 (Họa Pháp Lô 2): timeline riêng cho 4 boss + 6 tinh anh chương 4–5 (chuẩn HPL2: VẠCH BÁO ĐỎ chuẩn kẻ địch mỏng, THÂN hiệu ứng theo hệ, không đỏ/cam).
-Boss: Tàn Hỏa Kiếm Cơ (hỏa ám), Kim Đả Ma Hầu (kim/xương), Xích Tàn Cự Khôi (thổ), Từ Nhân Ma Tướng (hỏa ám).
+Boss: Tẫn Hỏa Kiếm Cơ (hỏa ám), Kim Đả Ma Hầu (kim/xương), Xích Tàn Cự Khôi (thổ), Từ Nhân Ma Tướng (hỏa ám).
 Tinh anh: Hồi Giác Cự Thú (thổ), Dạ Minh Lộc Vương (thủy), Cốt Kiếm Thông Linh và Tt Cốt Kiếm (kim), Thạch Tượng Đại Tướng (thổ), Huyết Giác Ma Tướng (hỏa ám).
 Sprite DÙNG LẠI theo hệ, không vẽ mới (`ham_*`, `lua_*`, `cot_*`, `thuy_*`). Quy ước cỡ và độ phủ như gen-fx-a5.py (vùng tròn mul = r/4, quạt/dải mul = r/8; vùng rộng r≥8 không có màn bụi phẳng).
 Chạy: python tools/vfx/gen-fx-a5b.py  (ghi vào packages/content/data/fx/)."""
@@ -207,7 +207,7 @@ def line(B, move, length, width, delay, theme, seed, strong=False):
     )
 
 
-# ================= Tàn Hỏa Kiếm Cơ (hỏa ám) =================
+# ================= Tẫn Hỏa Kiếm Cơ (hỏa ám) =================
 B = 'boss_tan_hoa_kiem_co'
 cone(B, 'sweep', 9, 40, 1.2, 'hoa', 5100)
 line(B, 'charge', 16, 3, 1.0, 'hoa', 5110)
