@@ -1,7 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { TmIcon, type TmIconName } from './icons';
 import { installTmKit } from './kit';
-import { useCountUp } from './countup';
 import './tm.css';
 import './tm.img.css';
 
@@ -130,21 +129,8 @@ export function PaperCard({ selected, locked, stamp, dot, dotLabel, onClick, chi
   );
 }
 
-/** Thanh tiền tệ: vệt cọ + biểu tượng + nhãn + số + nút ＋ ("Cách Lấy"). */
-export function CurrencyPill({ icon, label, value, amount, format, onPlus, plusLabel }: { icon: TmIconName; label: string; value: string; amount?: number; format?: (n: number) => string; onPlus?: () => void; plusLabel: string }) {
-  return (
-    <span className="tm tm-cur">
-      <span className="tm-cur-i"><TmIcon name={icon} size={16} /></span>
-      <span className="tm-cur-l">{label}</span>
-      {amount !== undefined && format ? <CountValue amount={amount} format={format} /> : <b className="tm-cur-v">{value}</b>}
-      {onPlus && (
-        <button type="button" className="tm-cur-p" onClick={onPlus} aria-label={plusLabel} title={plusLabel}>
-          <TmIcon name="plus" size={14} />
-        </button>
-      )}
-    </span>
-  );
-}
+/** Thanh tiền tệ + huy hiệu cấp của hàng trên cùng, "đáp" khi giá trị đổi (số đếm, lóe lá vàng, vành mực loang): `topbar.tsx` + `topbar.css`. */
+export { CurrencyPill, RealmChip, TOP_BLOOM_MS, TOP_BLOOM_REALM_MS, TOP_GLINT_MS, TOP_ROLL_MS, topBloom, topBump, topChange, topGlint, useValuePulse } from './topbar';
 
 /** Thanh Khoáng luôn hiện trên thanh dưới ở mọi trang; bấm → Luyện Bảo. Chấm Báo khi đủ Khoáng để luyện. */
 export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick }: { name: string; have: number; need: number; ready?: boolean; readyLabel?: string; onClick?: () => void }) {
@@ -182,16 +168,6 @@ export function TmToasts({ items, onPick }: { items: { key: string; text: string
         </button>
       ))}
     </div>
-  );
-}
-
-/** Số tiền đếm lên/xuống khi đổi (hiệu ứng nhận/tiêu); trình đọc màn hình luôn nghe số đích, không nghe số đang nhảy. */
-function CountValue({ amount, format }: { amount: number; format: (n: number) => string }) {
-  const shown = useCountUp(amount);
-  return (
-    <b className="tm-cur-v" aria-label={format(amount)}>
-      <span aria-hidden="true">{format(shown)}</span>
-    </b>
   );
 }
 
