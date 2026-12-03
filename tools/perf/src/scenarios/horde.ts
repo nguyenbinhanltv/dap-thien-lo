@@ -250,7 +250,8 @@ export default {
           const cdp = await ctx.newCDPSession(pg);
           for (const n of sizes) {
             const from = errs.length;
-            await pg.evaluate((k) => window.__dienvo!.crowd.set(k), n);
+            // `crowdMon`/`crowdLod` trên URL chỉ đọc khi có `?crowd=`: truyền thẳng loại quái + LOD, không thì `--mon` bị bỏ qua (luôn sói xám)
+            await pg.evaluate(([k, m, l]) => window.__dienvo!.crowd.set(k, m, l), [n, mon, v.lod] as const);
             const err = await pg.evaluate(() => window.__dienvo!.crowd.error);
             if (err) bad.push(`${renderer}/${v.name}/${n}: ${err}`);
             await wait(2500);
