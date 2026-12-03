@@ -1,0 +1,13 @@
+{
+ "$comment": "Đạo Linh: rig tools/blender/shrine_rig.py trên prep/bake.glb (cao 2,4 m = đường kính vòng hồn nghi, mặt trước -Y). Người ngồi thiền trên sàn vòng (mặt ngồi z ~1,09), lưng chạm vòng đứng ở y ~ -0,07; đầu z 1,62–1,83. Hộp người đo bằng lát cắt + ảnh cắt hộp; mọi phần còn lại (vòng, sàn, trụ, chân đế) là khối cứng 'prop'. scale 0,667: xuất cao 1,6 m (×3,2 trong data = vòng ~5 m) — ở 2,4 m vòng 7,7 m trùm cả người chơi và che camera (ảnh soát Ải Chủ).",
+ "id": "boss_dao_linh",
+ "tex": 2048,
+ "pivot": [0.0, 0.0, 1.2],
+ "figure": {"min": [-0.44, -0.45, 1.095], "max": [0.44, -0.075, 1.86], "feather": 0.015},
+ "hip": [0.0, -0.2, 1.14],
+ "neck": [0.0, -0.17, 1.6],
+ "headTop": [0.0, -0.16, 1.83],
+ "neckBlend": 0.03,
+ "spin": 12,
+ "scale": 0.667
+}
