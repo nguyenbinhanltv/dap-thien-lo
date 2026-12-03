@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
-import { drawTmLabel, TM_LABEL_FONTS, type LabelMark } from './labelInk';
+import { drawTmLabel, TM_LABEL_FONTS, tmLabelFill, type LabelMark } from './labelInk';
 import {
   cameraProjectionMatrix,
   cameraViewMatrix,
@@ -29,6 +29,8 @@ const CELL_H = 128;
 const COLS = 4;
 const ROWS = 8;
 const CAPACITY = 96;
+/** Phần chữ thật chiếm trong ô nhãn (ô có viền trong suốt) khi chưa đo được: dùng để xét chồng nhau, nhỏ hơn ô một chút. */
+const FILL_W = 0.62;
 /** Khoảng chừa ở mép trên khung nhìn (nửa chiều cao màn hình = 1): nhãn không vượt quá mép này. */
 const TOP_MARGIN = 0.012;
 
@@ -58,6 +60,10 @@ export class Label extends THREE.Object3D {
   readonly key: string;
   /** Thứ tự giữ chỗ khi nhãn chồng nhau: nhãn ưu tiên thấp bị đẩy lên cao (mục tiêu 5 > NPC 2 > mình 1,5 > người khác/quái 1). */
   priority = 1;
+  /** Phần bề rộng tấm mà chữ thật chiếm (0..1); lô nhãn ghi lại sau khi vẽ ô (Thủy Mặc đo chữ thật), dùng cho mọi phép xét chồng. */
+  fill = FILL_W;
+  /** Dịch ngang (m, theo trục phải của camera) để né nhãn bên cạnh; `EntityManager.fitLabel` đặt mỗi khung, lô nhãn cộng vào vị trí instance. */
+  shift = 0;
   constructor(readonly spec: LabelSpec) {
     super();
     this.key = keyOf(spec);
@@ -69,6 +75,7 @@ export class Label extends THREE.Object3D {
 interface Cell {
   idx: number;
   last: number;
+  fill: number;
 }
 
 const _v = new THREE.Vector3();
@@ -76,9 +83,7 @@ const _s = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _up = new THREE.Vector3();
 const _vp = new THREE.Vector3();
-
-/** Phần chữ thật chiếm trong ô nhãn (ô có viền trong suốt): dùng để xét chồng nhau, nhỏ hơn ô một chút. */
-const FILL_W = 0.62;
+const _right = new THREE.Vector3();
 const FILL_H = 0.8;
 /** Khoảng hở giữa hai nhãn sau khi tách (m, theo chiều cao nhãn) và số lần đẩy tối đa của một nhãn. */
 const GAP = 0.05;
@@ -182,7 +187,8 @@ class LabelBatch {
     this.cells.clear();
   }
 
-  private draw(spec: LabelSpec, idx: number): void {
+  /** Vẽ nhãn vào ô `idx`; trả phần bề rộng ô mà chữ thật chiếm. */
+  private draw(spec: LabelSpec, idx: number): number {
     const g = this.g!;
     const ox = (idx % COLS) * CELL_W;
     const oy = Math.floor(idx / COLS) * CELL_H;
@@ -195,10 +201,10 @@ class LabelBatch {
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     if (FLAGS.thuymac) {
-      drawTmLabel(g, spec, ox, oy, CELL_W, CELL_H);
+      const fill = tmLabelFill(drawTmLabel(g, spec, ox, oy, CELL_W, CELL_H), CELL_W);
       g.restore();
       this.redraws++;
-      return;
+      return fill;
     }
     const cx = ox + 256;
     const put = (t: string, y: number, font: string, fill: string) => {
@@ -219,6 +225,7 @@ class LabelBatch {
     } else put(spec.text, 72, '700 42px "Segoe UI", Arial, sans-serif', spec.color);
     g.restore();
     this.redraws++;
+    return FILL_W;
   }
 
   /** Ô atlas của nhãn (vẽ nếu chưa có); −1 nếu atlas đầy toàn ô đang dùng khung này. */
@@ -226,6 +233,7 @@ class LabelBatch {
     let c = this.cells.get(l.key);
     if (c) {
       c.last = this.frame;
+      l.fill = c.fill;
       return c.idx;
     }
     let idx = this.free.pop();
@@ -242,9 +250,9 @@ class LabelBatch {
       idx = this.cells.get(oldest)!.idx;
       this.cells.delete(oldest);
     }
-    c = { idx, last: this.frame };
+    c = { idx, last: this.frame, fill: FILL_W };
     this.cells.set(l.key, c);
-    this.draw(l.spec, idx);
+    l.fill = c.fill = this.draw(l.spec, idx);
     return idx;
   }
 
@@ -270,14 +278,14 @@ class LabelBatch {
     this.pushed = 0;
     for (let oi = 1; oi < ord.length; oi++) {
       const k = ord[oi]!;
-      const hw = this.a[k * 4 + 3]! * FILL_W * 0.5;
+      const hw = this.a[k * 4 + 3]! * this.live[k]!.fill * 0.5;
       const hh = this.a[k * 4 + 3]! * (CELL_H / CELL_W) * FILL_H * 0.5;
       let moved = false;
       for (let pass = 0; pass < MAX_PUSH; pass++) {
         let need = 0;
         for (let oj = 0; oj < oi; oj++) {
           const j = ord[oj]!;
-          const jw = this.a[j * 4 + 3]! * FILL_W * 0.5;
+          const jw = this.a[j * 4 + 3]! * this.live[j]!.fill * 0.5;
           const jh = this.a[j * 4 + 3]! * (CELL_H / CELL_W) * FILL_H * 0.5;
           if (Math.abs(this.vx[k]! - this.vx[j]!) >= hw + jw) continue;
           const over = this.vy[j]! + jh - (this.vy[k]! - hh);
@@ -313,6 +321,7 @@ class LabelBatch {
     const before = this.redraws;
     const canDraw = this.ensureCanvas();
     const lift = labelLift(camera ? _up.setFromMatrixColumn(camera.matrixWorld, 1).y : 1);
+    if (camera) _right.setFromMatrixColumn(camera.matrixWorld, 0);
     if (canDraw) {
       for (const l of this.labels) {
         if (n >= CAPACITY) break;
@@ -327,9 +336,11 @@ class LabelBatch {
         l.updateWorldMatrix(true, false);
         l.matrixWorld.decompose(_v, _q, _s);
         const i = n++ * 4;
-        this.a[i] = _v.x;
-        this.a[i + 1] = _v.y + lift;
-        this.a[i + 2] = _v.z;
+        // né ngang nhãn bên cạnh (`fitLabel`): dịch theo trục phải của camera, không đổi độ sâu
+        const sh = camera ? l.shift : 0;
+        this.a[i] = _v.x + _right.x * sh;
+        this.a[i + 1] = _v.y + lift + _right.y * sh;
+        this.a[i + 2] = _v.z + _right.z * sh;
         this.a[i + 3] = _s.x;
         this.b[i] = (idx % COLS) / COLS;
         // CanvasTexture lật trục V: hàng 0 nằm ở đỉnh ảnh.

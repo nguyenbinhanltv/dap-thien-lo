@@ -714,40 +714,121 @@
     transition: none;
   }
 }
-/* Kiếm Ý (mình, ô tròn) và Kiếm Ấn (trên địch, ô thoi): hàng ô nhỏ ngay dưới thanh máu; mô phỏng quyết định, client chỉ vẽ */
+/* Kiếm Ý (mình) và Kiếm Ấn (trên địch): hàng CHẤM MỰC ngay dưới thanh máu, cùng ngôn ngữ nét cọ với thanh máu (vòng tinh chỉnh #11; trước là ô tròn/ô thoi
+   viền cứng 1 px tô vàng phẳng kiểu web). Chưa có = vành mực loãng mép mềm; đã điểm = giọt mực đặc mép thấm; đủ hàng (data-full) = lòng giọt điểm kim cổ.
+   Kiếm Ý = giọt tròn, Kiếm Ấn = nét chấm cọ xiên (hai loại vẫn phân biệt bằng hình). Mép mềm bằng radial-gradient (không border), mỗi chấm lệch nhẹ như tay điểm.
+   Mô phỏng quyết định số chấm, client chỉ vẽ. Không đỏ/cam (HPL2). */
 .idle-ov-bar > em {
   position: absolute;
-  top: calc(100% + 3px);
+  top: calc(100% + 2px);
   left: 50%;
   display: flex;
-  gap: 3px;
+  gap: 2px;
   transform: translateX(-50%);
   pointer-events: none;
 }
 .idle-ov-bar > em:empty {
   display: none;
 }
+/* quầng giấy mềm dưới hàng chấm: đọc được trên thân quái tối lẫn sàn mực (như quầng của thanh máu) */
+.idle-ov-bar > em::before {
+  content: '';
+  position: absolute;
+  inset: -3px -6px;
+  z-index: -1;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-paper) 74%, transparent) 40%, transparent 100%);
+}
 .idle-ov-bar > em > span {
   display: block;
-  width: 7px;
-  height: 7px;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--u-tm-ink) 80%, transparent);
-  background: color-mix(in srgb, var(--u-tm-paper-line) 55%, transparent);
-}
-.idle-ov-bar > em[data-k='y'] > span {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--u-tm-paper) 40%, transparent) 0 40%,
+    color-mix(in srgb, var(--u-tm-ink) 46%, transparent) 60% 76%,
+    transparent 100%
+  );
+}
+/* tay điểm không đều: chấm lệch cao thấp, to nhỏ một chút (tĩnh, không tốn khung) */
+.idle-ov-bar > em > span:nth-child(2n) {
+  translate: 0 0.6px;
+  scale: 0.92;
+}
+.idle-ov-bar > em > span:nth-child(3n) {
+  translate: 0 -0.5px;
+  scale: 1.06;
 }
 .idle-ov-bar > em[data-k='an'] > span {
-  transform: rotate(45deg) scale(0.9);
+  width: 6px;
+  height: 10px;
+  border-radius: 62% 38% 56% 44% / 34% 58% 42% 66%;
+  rotate: 34deg;
 }
 .idle-ov-bar > em > span.on {
-  background: var(--u-tm-gold);
-  border-color: var(--u-tm-ink);
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--u-tm-ink) 0 58%,
+    color-mix(in srgb, var(--u-tm-ink) 62%, transparent) 80%,
+    transparent 100%
+  );
+}
+/* đủ hàng: điểm kim cổ trong lòng giọt mực (kim tuyến chỉ ở khoảnh khắc "đã tích đủ") */
+.idle-ov-bar > em[data-full='1'] > span.on {
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--u-tm-gold) 0 34%,
+    var(--u-tm-gold-deep) 48%,
+    var(--u-tm-ink) 58% 66%,
+    color-mix(in srgb, var(--u-tm-ink) 62%, transparent) 82%,
+    transparent 100%
+  );
+}
+.idle-ov-bar > em[data-full='1']::before {
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--u-tm-gold) 26%, var(--u-tm-paper)) 0,
+    color-mix(in srgb, var(--u-tm-paper) 74%, transparent) 55%,
+    transparent 100%
+  );
+}
+/* chấm vừa được điểm: giọt mực rơi xuống giấy (to, nhòe → co lại, đậm), một lần */
+.idle-ov-bar > em > span.pop {
+  animation: idle-pip-drop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes idle-pip-drop {
+  0% {
+    opacity: 0;
+    filter: blur(1.5px);
+    transform: scale(2.1);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0.3px);
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-ov-bar > em > span.pop {
+    animation: none;
+  }
+}
+:root[data-reduce-motion='1'] .idle-ov-bar > em > span.pop,
+:root[data-reduce-motion='true'] .idle-ov-bar > em > span.pop {
+  animation: none;
 }
 .idle-ov-bar[data-boss='1'] > em > span {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
+}
+.idle-ov-bar[data-boss='1'] > em[data-k='an'] > span {
+  width: 7px;
+  height: 12px;
 }
 .idle-ov-banner {
   position: absolute;

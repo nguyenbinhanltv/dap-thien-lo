@@ -31,6 +31,8 @@ export const TM_SUB_FONT = '700 30px "DTL U2 Head", "Times New Roman", serif';
 const SUB_Y = 0.17;
 const NAME_Y = 0.54;
 export const TM_LABEL_BOX = { up: 0.1, half: 0.38 } as const;
+/** Quầng giấy quanh chữ (px ô atlas, mỗi bên) tính vào bề rộng chiếm chỗ của nhãn khi xét chồng nhau. */
+export const TM_LABEL_HALO = 8;
 export const TM_LABEL_FONTS = [TM_NAME_FONT, TM_SUB_FONT] as const;
 
 export interface LabelInkSpec {
@@ -184,4 +186,9 @@ export function drawTmLabel(g: LabelCtx, spec: LabelInkSpec, ox: number, oy: num
     }
   }
   return tw + sealW;
+}
+
+/** Tỉ lệ bề rộng ô mà cụm tên (ấn + chữ + quầng giấy) thật sự chiếm, từ kết quả `drawTmLabel`: hộp xét chồng nhãn bám đúng chữ thay vì một tỉ lệ cố định. */
+export function tmLabelFill(nameW: number, w: number): number {
+  return Math.max(0.2, Math.min(0.96, (nameW + TM_LABEL_HALO * 2) / w));
 }

@@ -1,7 +1,7 @@
 import { monFlagEdge, monHidden, type MonFlagEdge } from './monFlags';
 import * as THREE from 'three/webgpu';
 import { uiScale } from '../../ui/uiScale';
-import { boxesOverlap, fitFactor, screenWidthPx, type Box } from '../core/screenFit';
+import { boxesOverlap, fitFactor, screenWidthPx, slideClear, type Box } from '../core/screenFit';
 import { locoAngleOf, locoDirOf, inSkyBand, PF_SOUL, MF_CHANT, MF_STUN, MF_WEAK, MS_ATTACK, MS_CHASE, MS_DEAD, PF_CASTING, PF_DEAD, PF_FLYING, PF_MEDITATING } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
@@ -101,6 +101,12 @@ const PLATE_NEAR = 18;
 const LABEL_PX = { min: 160, max: 240 };
 /** Nhãn mờ dần theo khoảng cách tới camera: rõ tới `full` mét, tắt hẳn ở `none` mét (mình và mục tiêu luôn rõ). */
 const LABEL_FADE = { full: 45, none: 70 };
+
+/** Nhịp đi dần mỗi khung của lượng trượt ngang / độ mờ khi nhãn né nhau (Thủy Mặc). */
+const LABEL_EASE = 0.25;
+/** Số khung liền bị đè thì nhãn mới ẩn / số khung liền thoáng thì nhãn mới hiện lại (quán tính chống nhấp nháy, ~0,15 s và ~0,7 s ở 60 khung/giây). */
+const LABEL_HIDE_AFTER = 9;
+const LABEL_SHOW_AFTER = 42;
 
 /** Độ mờ nhãn ở khoảng cách `dist` (m). */
 function labelOpacity(dist: number, keep: boolean): number {
@@ -645,7 +651,9 @@ export class EntityManager {
     for (const e of list) {
       if (e.label) {
         // Quái đã tự ẩn nhãn (chết, xa 70 m) thì giữ ẩn; người chơi luôn bật lại theo suất.
-        const want = e.local || e.target || (e.inView && labels < LABEL_MAX);
+        // Nhãn của chính mình luôn bị ẩn sau bước này (HUD hồ sơ đã có tên): ở Thủy Mặc không xếp hộp cho nó nữa, kẻo một hộp VÔ HÌNH giữa đám giao chiến
+        // đẩy/ẩn nhãn tinh anh đứng cạnh mình và làm số sát thương né một cái tên không hiện.
+        const want = !(e.local && FLAGS.thuymac) && (e.local || e.target || (e.inView && labels < LABEL_MAX));
         if (want && !e.local && !e.target) labels++;
         e.label.visible = e.labelKeep ? e.label.visible && want : want;
         if (e.label.visible && pc && vh > 0) this.fitLabel(e, pc, vw, vh, boxes);
@@ -692,7 +700,7 @@ export class EntityManager {
     boxes: Box[],
   ): void {
     const sp = e.label!;
-    const ud = sp.userData as { w0?: number; h0?: number };
+    const ud = sp.userData as { w0?: number; h0?: number; fade?: number; hid?: boolean; run?: number; want?: number };
     if (ud.w0 === undefined) {
       ud.w0 = sp.scale.x;
       ud.h0 = sp.scale.y;
@@ -717,13 +725,38 @@ export class EntityManager {
     _v.set(p.x, p.y + ly + labelLift(_up.setFromMatrixColumn(cam.matrixWorld, 1).y), p.z).project(cam);
     if (_v.z > 1) return;
     const wpx = screenWidthPx(ud.w0 * ps * f, dist, cam.fov, vh);
-    const box: Box = { x: (_v.x * 0.5 + 0.5) * vw, y: (-_v.y * 0.5 + 0.5) * vh, hw: wpx * 0.31, hh: (wpx / 4) * 0.34 };
+    // bề ngang theo phần chữ thật của nhãn (`Label.fill`: Thủy Mặc đo lúc vẽ ô; chưa đo thì 62% tấm)
+    const box: Box = { x: (_v.x * 0.5 + 0.5) * vw, y: (-_v.y * 0.5 + 0.5) * vh, hw: wpx * sp.fill * 0.5, hh: (wpx / 4) * 0.34 };
     if (FLAGS.thuymac) {
       // nhãn mực Thủy Mặc đặt chữ lệch lên nửa trên ô (`labelInk.ts`)
       box.y -= (wpx / 4) * TM_LABEL_BOX.up;
       box.hh = (wpx / 4) * TM_LABEL_BOX.half;
     }
-    if (!e.local && !e.target) {
+    if (FLAGS.thuymac) {
+      // Thủy Mặc (vòng tinh chỉnh #11): nhãn đè lên nhãn gần hơn thì TRƯỢT NGANG ra vừa đủ (chỉ tinh anh/boss, tối đa ~3/4 bề rộng chữ: tên vẫn nằm cạnh đầu chủ),
+      // không gỡ được mới mờ dần rồi ẩn (hết bật/tắt cụp một khung). Lượng trượt và độ mờ đi dần mỗi khung; ẩn/hiện có quán tính (đè liền `LABEL_HIDE_AFTER`
+      // khung mới ẩn, thoáng liền `LABEL_SHOW_AFTER` khung với đệm rộng hơn (10 px thay 5 px) mới hiện lại) nên bầy quái lao vào/lùi ra theo nhịp đánh không làm nhãn nhấp nháy.
+      let dx = 0;
+      if (!e.local && !e.target) dx = slideClear(box, boxes, mark === 'boss' || mark === 'elite' ? box.hw * (ud.hid ? 1.3 : 1.5) : 0, ud.hid ? 10 : 5);
+      const clash = dx !== dx;
+      const run = clash ? Math.max(1, (ud.run ?? 0) + 1) : Math.min(-1, (ud.run ?? 0) - 1);
+      ud.run = run;
+      // lần đầu hiện mà đã bị đè thì bắt đầu từ ẩn (không nháy rồi mới mờ)
+      if (ud.hid === undefined) ud.hid = clash;
+      else if (!ud.hid && run >= LABEL_HIDE_AFTER) ud.hid = true;
+      else if (ud.hid && run <= -LABEL_SHOW_AFTER) ud.hid = false;
+      if (!clash && wpx > 0) ud.want = (dx * ud.w0 * ps * f) / wpx;
+      sp.shift += ((ud.want ?? 0) - sp.shift) * LABEL_EASE;
+      const fade = ud.hid ? Math.max(0, (ud.fade ?? 0) - LABEL_EASE * 0.6) : Math.min(1, (ud.fade ?? 1) + LABEL_EASE * 0.6);
+      ud.fade = fade;
+      if (fade <= 0.02) {
+        sp.visible = false;
+        return;
+      }
+      sp.material.opacity = alpha * fade;
+      if (clash || ud.hid) return;
+      box.x += dx;
+    } else if (!e.local && !e.target) {
       for (const b of boxes) {
         if (boxesOverlap(box, b, 2)) {
           sp.visible = false;
