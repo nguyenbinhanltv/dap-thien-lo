@@ -29,6 +29,8 @@ export const FOLLOW = {
   zoomMax: 1.3,
   /** FOV dọc khi màn dọc hẳn (rộng/cao ≤ 0,5); bằng `fov` = không đổi theo tỉ lệ khung. */
   fovPortrait: 40,
+  /** Màn dọc hẳn: dời tâm nhìn về phía camera chừng này mét để người chơi nằm cao hơn giữa khung (cụm nút cảm ứng che phần dưới). 0 = tắt. */
+  portraitDrop: 0,
   /** Nhịp lùi khi sang đợt: giây và mét. */
   pullSec: 0.9,
   pullDist: 2.5,
@@ -41,7 +43,8 @@ export type FollowProfile = { readonly [K in keyof typeof FOLLOW]: number };
 /**
  * Khung XA của Biển Quái (`?play=horde`, docs/handbook/horde.md mục H3): nhìn 3/4 từ trên, nghiêng 1,0 rad (≈ 57°), cách 26 m; lăn chuột / chụm ngón
  * đổi trong 18–32 m. Ở 1280×720 khung phủ ≈ 34 m ngang × 25 m sâu quanh người chơi (vòng sinh quái 13–17 m nằm gọn theo chiều ngang, `followGroundSpan`).
- * Màn dọc (390×844): lùi ×1,38 và mở FOV dọc tới 54° để bề ngang còn ≈ 17 m (FOV dọc cố định thì chỉ ≈ 9 m ngang), bù lại nhìn xa ≈ 30 m về bắc.
+ * Màn dọc (390×844): lùi ×1,38 và mở FOV dọc tới 54° để bề ngang còn ≈ 17 m (FOV dọc cố định thì chỉ ≈ 9 m ngang); tâm nhìn dời 4,5 m về phía camera
+ * để người chơi nằm ở ≈ 40% chiều cao khung (cụm cần ảo + nút chiêu che 40% dưới), còn thấy ≈ 25 m về bắc và ≈ 19 m về nam.
  */
 export const HORDE_FOLLOW: FollowProfile = {
   ...FOLLOW,
@@ -49,6 +52,7 @@ export const HORDE_FOLLOW: FollowProfile = {
   dist: 26,
   portraitMax: 1.38,
   fovPortrait: 54,
+  portraitDrop: 4.5,
   lead: 2.5,
   zoomMin: 18 / 26,
   zoomMax: 32 / 26,
@@ -82,8 +86,12 @@ export function portraitMul(aspect: number, prof: FollowProfile = FOLLOW): numbe
 
 /** FOV dọc theo tỉ lệ khung: `fov` khi ngang, tăng đều tới `fovPortrait` khi rộng/cao xuống 0,5. */
 export function followFov(aspect: number, prof: FollowProfile = FOLLOW): number {
-  if (!(aspect > 0) || aspect >= 1 || prof.fovPortrait === prof.fov) return prof.fov;
-  return prof.fov + (prof.fovPortrait - prof.fov) * Math.min(1, (1 - aspect) / 0.5);
+  return prof.fov + (prof.fovPortrait - prof.fov) * portraitK(aspect);
+}
+
+/** Mức "dọc" của khung 0..1: 0 khi ngang/vuông, 1 khi rộng/cao ≤ 0,5 (FOV và tâm nhìn của màn dọc đổi đều theo mức này, xoay máy không nhảy). */
+function portraitK(aspect: number): number {
+  return !(aspect > 0) || aspect >= 1 ? 0 : Math.min(1, (1 - aspect) / 0.5);
 }
 
 /** Hệ số zoom đã kẹp theo bộ số. */
@@ -101,16 +109,20 @@ export function followGroundSpan(aspect: number, zoom = 1, prof: FollowProfile =
   const h = p.ty + Math.sin(p.pitch) * p.dist;
   const back = Math.cos(p.pitch) * p.dist;
   const up = p.pitch - half;
-  return { halfW: p.dist * Math.tan(half) * aspect, north: up > 0.01 ? h / Math.tan(up) - back : Infinity, south: back - h / Math.tan(p.pitch + half) };
+  // tâm nhìn lệch về phía camera `drop` mét so với người chơi (màn dọc)
+  const drop = Math.hypot(p.tx, p.tz);
+  return { halfW: Math.hypot(p.dist, drop * Math.cos(p.pitch)) * Math.tan(half) * aspect, north: (up > 0.01 ? h / Math.tan(up) - back : Infinity) - drop, south: back - h / Math.tan(p.pitch + half) + drop };
 }
 
 /** Tư thế đích (chưa làm mượt) cho mục tiêu và zoom: tâm nhìn trước `lead` m khi đang chạy. */
 export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9, far = 1, prof: FollowProfile = FOLLOW): DirectorPose {
   const lead = t.moving ? prof.lead : 0;
+  // camera đứng ở phía −(sin yaw, cos yaw) của tâm nhìn: dời tâm về phía đó thì người chơi lên cao hơn trên màn hình
+  const drop = prof.portraitDrop * portraitK(aspect);
   return {
-    tx: t.x + Math.sin(t.yaw) * lead,
+    tx: t.x + Math.sin(t.yaw) * lead - Math.sin(prof.yaw) * drop,
     ty: prof.ty,
-    tz: t.z + Math.cos(t.yaw) * lead,
+    tz: t.z + Math.cos(t.yaw) * lead - Math.cos(prof.yaw) * drop,
     dist: prof.dist * portraitMul(aspect, prof) * followZoom(zoom, prof) * far,
     yaw: prof.yaw,
     pitch: prof.pitch,

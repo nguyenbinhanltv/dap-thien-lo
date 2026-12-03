@@ -116,6 +116,12 @@ describe('HORDE_FOLLOW (khung xa của Biển Quái, H3)', () => {
     const g = followGroundSpan(a, 1, HORDE_FOLLOW);
     expect(g.halfW).toBeGreaterThan(8);
     expect(g.north).toBeGreaterThan(20);
+    expect(g.south).toBeGreaterThan(15);
+    // tâm nhìn dời về phía camera (nam, +z): người chơi nằm cao hơn giữa khung, tránh cụm nút cảm ứng
+    expect(p.tz).toBeCloseTo(4.5, 6);
+    expect(p.tx).toBeCloseTo(0, 6);
+    expect(followPose(still, 1, 16 / 9, 1, HORDE_FOLLOW).tz).toBeCloseTo(0, 6);
+    expect(followPose(still, 1, a).tz).toBeCloseTo(0, 6);
     // cùng khoảng cách mà giữ FOV 40 thì hẹp hơn hẳn
     expect(followGroundSpan(a, 1, { ...HORDE_FOLLOW, fovPortrait: 40 }).halfW).toBeLessThan(g.halfW * 0.75);
     // FOV đổi liên tục theo tỉ lệ khung (xoay máy không nhảy)

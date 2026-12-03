@@ -85,7 +85,8 @@ export class CrowdMarks {
     const pC = mix(inkC, goldC, pGold.div(pA.max(0.001)).clamp(0, 1));
 
     // --- vạch báo: viền đỏ + mặt loang từ tâm theo tiến độ (mép loang ngả cam), chớp ở nhịp cuối
-    const flash = smoothstep(0.82, 0.9, k).mul(sin(t.mul(26)).mul(0.5).add(0.5)).mul(0.35);
+    // chớp ≈ 2,5 lần/giây, biên độ nhỏ (vùng báo có thể rộng: không nháy nhanh hơn 3 Hz)
+    const flash = smoothstep(0.82, 0.9, k).mul(sin(t.mul(16)).mul(0.5).add(0.5)).mul(0.22);
     const rim = band(d, 0.965, 0.018);
     const inner = float(1).sub(smoothstep(k.sub(0.02), k, d));
     const lead = band(d, k.sub(0.02), 0.014, 0.025).mul(float(1).sub(step(0.985, k)));
