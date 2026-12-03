@@ -124,6 +124,8 @@
   border-bottom: 1px solid var(--u-tm-gold);
   font-size: 15px;
 }
+.idle-page-t { display: flex; flex-direction: column; min-width: 0; }
+.idle-page-lc { display: none; }
 /* toast trong thanh tiêu đề: chiếm khoảng giữa, không đẩy nút đóng */
 .idle-page-h > .tm-toasts { flex: 1; min-width: 0; margin: -4px 8px; }
 /* chỉ một toast trong thanh tiêu đề (cái mới nhất hiện sau khi cái trước hết hạn): nhiều toast xếp dọc sẽ làm thanh cao lên và đẩy ruột trang */
@@ -233,6 +235,8 @@
 .idle-dock .tm-toasts { pointer-events: none; }
 @media (max-width: 700px) {
   .idle-page { top: 60px; width: 100vw; border-left: 0; border-right: 0; --tm-ink-x: calc(50% + (var(--tm-ink-i, 2) - 2) * 20%); }
+  .idle-page-lc { display: block; font: 600 11px/1.15 var(--u-font-body); color: var(--u-tm-ink-dim); white-space: nowrap; }
+  .idle-page-lc b { display: inline-block; transform-origin: 0 50%; color: var(--u-tm-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
   .idle-top { gap: 8px; padding: 8px; }
   .idle-top-lc { display: none; }
   .idle-top .tm-cur-l { display: none; }
