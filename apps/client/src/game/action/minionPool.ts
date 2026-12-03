@@ -236,6 +236,26 @@ export class MinionPool {
     }
   }
 
+  /** Ghi thời gian còn lại của mọi xác đang tan vào `out` từ chỉ số `off`; trả số xác đã ghi. */
+  dyingTimers(out: Float32Array, off: number): number {
+    let m = 0;
+    for (let k = 0; k < this.n && off + m < out.length; k++) if (this.state[k]! >= POOL_DYING) out[off + m++] = this.timer[k]!;
+    return m;
+  }
+
+  /** Trả ô ngay cho tối đa `budget` xác có thời gian còn lại ≤ `th` (xác cũ nhất); trả số xác đã bỏ. */
+  dropDying(th: number, budget: number): number {
+    let freed = 0;
+    // duyệt ngược: `free` chép bản thể cuối (đã duyệt) vào chỗ trống
+    for (let k = this.n - 1; k >= 0 && freed < budget; k--) {
+      if (this.state[k]! >= POOL_DYING && this.timer[k]! <= th) {
+        this.free(k);
+        freed++;
+      }
+    }
+    return freed;
+  }
+
   /** Bỏ hết (đổi trận). */
   clear(): void {
     for (let k = 0; k < this.n; k++) {
@@ -247,4 +267,28 @@ export class MinionPool {
     this.dying = 0;
     this.mesh.count = 0;
   }
+}
+
+/**
+ * Trần xác đang tan dùng CHUNG cho mọi bể (mọi loại quái lính): tổng vượt `cap` thì bỏ ngay các xác cũ nhất (ít thời gian còn lại nhất), bất kể loại.
+ * Trước H5 mỗi bể có chỗ dư riêng nên với hai–ba loại quái số bản thể vẽ được tới 2–3 × (trần sống + 96); giờ tổng luôn ≤ trần sống + `cap`.
+ * `scratch` cấp sẵn (≥ tổng sức chứa các bể), không cấp phát mỗi khung. Trả số xác đã bỏ.
+ */
+export function capCorpses(pools: readonly MinionPool[], cap: number, scratch: Float32Array): number {
+  let total = 0;
+  for (const p of pools) total += p.dying;
+  const excess = total - cap;
+  if (excess <= 0) return 0;
+  let m = 0;
+  for (const p of pools) m += p.dyingTimers(scratch, m);
+  // sắp cả bộ đệm (phần thừa = +∞ nằm cuối) thay vì `subarray`: không tạo đối tượng view mỗi khung
+  scratch.fill(Number.POSITIVE_INFINITY, m);
+  scratch.sort();
+  const th = scratch[Math.min(m, excess) - 1]!;
+  let freed = 0;
+  for (const p of pools) {
+    if (freed >= excess) break;
+    freed += p.dropDying(th, excess - freed);
+  }
+  return freed;
 }

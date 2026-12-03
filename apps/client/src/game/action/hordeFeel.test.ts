@@ -64,10 +64,12 @@ describe('Biển Quái H6: hàm thuần', () => {
     expect(phases).toHaveLength(3);
     expect(phaseLen(phases, 2)).toBeCloseTo(phaseLen(phases, 1));
     expect(tideOf(phases, tides, 0)).toMatchObject({ phase: 0, frac: 0, rising: true });
-    const mid = tideOf(phases, tides, phases[1]! + phaseLen(phases, 1) * 0.5);
+    // Ải đầu dùng bộ số nhập môn (H5: triều dâng trong SEA_NEW.rise = 55% pha) nên đo ở 80% pha
+    const mid = tideOf(phases, tides, phases[1]! + phaseLen(phases, 1) * 0.8);
     expect(mid.phase).toBe(1);
-    expect(mid.frac).toBeCloseTo(0.5);
+    expect(mid.frac).toBeCloseTo(0.8);
     expect(mid.rising).toBe(false);
+    expect(tideOf(phases, tides, phases[1]! + phaseLen(phases, 1) * 0.3).rising).toBe(true);
     expect(tideOf(phases, tides, 1e4)).toMatchObject({ phase: 2, frac: 1, rising: false });
     expect(tideOf([], [], 5)).toMatchObject({ phase: 0, frac: 0, rising: false });
   });

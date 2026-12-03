@@ -1,11 +1,26 @@
 // Bot tải cho game idle (P8): `pnpm bots --idle --count 100 --duration 300`.
 // Mỗi bot đăng nhập thử vào room `idle` (hướng tu chia vòng theo chỉ số bot), rồi lặp: cày → rèn → Thiên Tháp → Ải Chủ → Luận Đạo → Thu Hoạch.
 // Cứ 4 bot có 1 bot chơi tay (action mode): mở trận, chạy `ActionSim` + `autopilot` headless, chờ đủ thời lượng rồi báo kết quả; các bot còn lại
-// không gửi `action.start` nên vẫn được vòng bơm cày idle phục vụ như cũ.
+// không gửi `action.start` nên vẫn được vòng bơm cày idle phục vụ như cũ. Một nửa bot chơi tay mở trận Biển Quái (`horde: true`, `HordeSim` + `hordeAutopilot`).
 // Đo độ trễ phản hồi (gửi → `idle.s.res` / `idle.s.pvp.res` cùng reqId) theo từng loại tin. Cần server có IDLE_DEV_GM=1 + AUTH_DEV_BYPASS=1
 // nếu muốn `--gm-idle` (đặt cấp để qua cổng Tháp/Luận Đạo). Không GM thì tin bị từ chối `locked`/`gate` vẫn tính vào độ trễ.
 import { Client, type Room } from 'colyseus.js';
-import { ACTION_DT, ActionSim, IDLE_C, IDLE_PATHS, IDLE_S, PVP_C, PVP_S, ROOM_IDLE, autopilot, type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import {
+  ACTION_DT,
+  ActionSim,
+  HordeSim,
+  IDLE_C,
+  IDLE_PATHS,
+  IDLE_S,
+  PVP_C,
+  PVP_S,
+  ROOM_IDLE,
+  autopilot,
+  hordeAutopilot,
+  hordeMinDurMs,
+  hordeSchedule,
+  isHordePlan,
+  type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 
 export interface IdleBotOpts {
   url: string;
@@ -47,6 +62,8 @@ export class IdleBot {
   private gmDone = false;
   /** Bot chơi tay: đang có trận sống (chờ báo kết quả) hay chưa. */
   private readonly action: boolean;
+  /** Bot chơi tay mở trận Biển Quái (`horde: true`, H5): một nửa số bot chơi tay. */
+  private readonly horde: boolean;
   private actionLive = false;
   /** Mốc (performance.now) sớm nhất được mở trận chơi tay kế. */
   private actionNextAt = 0;
@@ -59,6 +76,7 @@ export class IdleBot {
     private readonly lat: LatencyBook,
   ) {
     this.action = index % 4 === 0;
+    this.horde = index % 8 === 4;
   }
 
   async connect(): Promise<void> {
@@ -99,13 +117,24 @@ export class IdleBot {
       this.actionRuns++;
       return;
     }
-    const sim = new ActionSim(m.plan);
-    while (!sim.ended) sim.step(ACTION_DT, autopilot(sim));
-    const s = sim.summary;
-    const wait = Math.max(s.durMs, m.minDurMs) + 300;
+    let s: ActionSim['summary'];
+    let minDurMs = m.minDurMs;
+    if (isHordePlan(m.plan)) {
+      // Biển Quái (H5): thời lượng tối thiểu theo số đã giết (lịch sinh), giống `ActionLoop.settle`
+      const sim = new HordeSim(m.plan);
+      while (!sim.ended) sim.step(ACTION_DT, hordeAutopilot(sim));
+      s = sim.summary;
+      minDurMs = hordeMinDurMs(hordeSchedule(m.plan), s.kills, s.elites);
+    } else {
+      const sim = new ActionSim(m.plan);
+      while (!sim.ended) sim.step(ACTION_DT, autopilot(sim));
+      s = sim.summary;
+    }
+    const durMs = Math.max(s.durMs, minDurMs);
+    const wait = durMs + 300;
     setTimeout(() => {
       if (!this.timer) return;
-      this.send(IDLE_C.ACTION_FINISH, { token: m.token, won: s.won, kills: s.kills, elites: s.elites, bossKilled: s.bossKilled, durMs: Math.max(s.durMs, m.minDurMs) });
+      this.send(IDLE_C.ACTION_FINISH, { token: m.token, won: s.won, kills: s.kills, elites: s.elites, bossKilled: s.bossKilled, durMs });
       // Nghỉ 1,6 s rồi mới mở trận kế (một cờ duy nhất, không hẹn giờ chồng lên trận mới).
       this.actionNextAt = performance.now() + 1600;
       this.actionLive = false;
@@ -133,7 +162,7 @@ export class IdleBot {
     const k = this.step++ % 12;
     if (this.action && !this.actionLive && k % 2 === 0 && performance.now() >= this.actionNextAt) {
       this.actionLive = true;
-      return this.send(IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1 });
+      return this.send(IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1, ...(this.horde ? { horde: true } : {}) });
     }
     if (!v.farm) return this.send(IDLE_C.FARM_START, { stage: 'ai_nk_1', tier: 1 });
     switch (k) {

@@ -2,31 +2,47 @@
 // Ba bậc quái: "lính" (≈95%, nhỏ, một đòn thường là chết ở build tham chiếu, lao vào người chơi theo bầy, chạm là cắn; lưu dạng mảng phẳng
 // trong `MinionField`), tinh anh (vài con mỗi đỉnh, đi đường thực thể sẵn có của `ActionSim`: nhãn, thanh máu, một đòn đặc biệt có vạch báo)
 // và Ải Chủ (không đổi). Đòn thường của người chơi là kiếm bay tự bắn vào quái gần nhất, xuyên vài con.
-// Các hằng của chế độ chơi tay hiện có (`ACTION_ALIVE_MAX`, `HORDE_MUL`, thưởng) KHÔNG đổi; trận Biển Quái chưa nhận thưởng tới H5.
+// Các hằng của chế độ chơi tay hiện có (`ACTION_ALIVE_MAX`, `HORDE_MUL`, thưởng) KHÔNG đổi; từ H5 trận Biển Quái nhận thưởng qua cùng `actionFarmReward` (trần `SEA_MAX_CYCLES`, thời lượng tối thiểu `hordeMinDurMs`).
 import type { IdleEnemy } from '../../idle/simtypes';
 import type { ActionPlan } from '../types';
 
 /** Số quái lính sống cùng lúc tối đa: desktop / chất lượng thấp, di động. */
 export const SEA_ALIVE_MAX = { desktop: 300, low: 150 } as const;
-/** Mỗi quái thường của Ải thành bấy nhiêu quái lính (Ải đầu: 20 con → 900 con). */
-export const SEA_MUL = 45;
+/** Mỗi quái thường của Ải thành bấy nhiêu quái lính (Ải có 20 quái thường → 1200 con) khi build tham chiếu đã có đủ bộ chiêu vùng (xem `SEA_ONBOARD_KIT`). */
+export const SEA_MUL = 60;
 /** Kẹp tổng quái lính của một trận. */
 export const SEA_TOTAL_CLAMP: readonly [number, number] = [450, 1200];
-/** Máu quái lính = phần này của một đòn thường yếu nhất (không chí mạng) của build tham chiếu: một đòn là chết. */
-export const SEA_HP_OF_HIT = 0.85;
+/**
+ * Máu quái lính = phần này của một đòn thường yếu nhất (không chí mạng) của build tham chiếu, khi build tham chiếu đã có đủ bộ chiêu vùng: kiếm bay cần
+ * 2–3 phát, nhịp chiêu vùng hạ được nhưng không dọn sạch sân ngay (H4 để 0,85 thì bộ chiêu dọn nhanh hơn thủy triều, sân chỉ còn 106–126 con).
+ */
+export const SEA_HP_OF_HIT = 2.0;
+/**
+ * Nhập môn: build tham chiếu chỉ có ≤ `SEA_ONBOARD_KIT[0]` chiêu của bộ chiêu bầy (Kiếm tu / Lâm Thồn cấp 1–4 chỉ có Kiếm Khí Trảm) thì bầy dùng bộ số
+ * `SEA_NEW`; từ `SEA_ONBOARD_KIT[1]` chiêu (cấp 5: thêm mưa kiếm / kiếm xoay) dùng bộ số đầy đủ; ở giữa nội suy tuyến tính. Bầy lớn dần theo bộ chiêu vùng
+ * mà người chơi có để chém nó (rủi ro H1: nhân vật cấp 1–3 đứng yên là gục).
+ */
+export const SEA_ONBOARD_KIT: readonly [number, number] = [1, 3];
+export const SEA_NEW = { mul: 34, hpOfHit: 0.85, rise: 0.55, biteMul: 0.3, eliteHp: 0.5 } as const;
 /** Sát thương một cú cắn = phần này của ATK quái gốc (cả chục con cắn cùng lúc); nhịp cắn = chu kỳ đòn thường của quái gốc. */
 export const SEA_BITE_MUL = 0.4;
 /** Số đỉnh tinh anh của một trận và số tinh anh ở từng đỉnh (kẹp 3–8 theo kế hoạch). */
 export const SEA_PEAKS = 3;
 export const SEA_ELITES_PER_PEAK: readonly number[] = [3, 4, 5];
-/** Máu tinh anh nhân hệ số này (nhiều con cùng lúc nên mỗi con mỏng hơn tinh anh đơn của chế độ cũ). */
-export const SEA_ELITE_HP_MUL = 0.5;
+/**
+ * Máu tinh anh nhân hệ số này (nhiều con cùng lúc nên mỗi con mỏng hơn tinh anh đơn của chế độ cũ). H5: 0,5 → 0,8 để tinh anh sống 5–40 giây
+ * và gây phần lớn sát thương ở Ải trung/cao; người mới (`SEA_NEW.eliteHp`) giữ 0,5.
+ */
+export const SEA_ELITE_HP_MUL = 0.8;
 /** Tinh anh không có đòn đặc biệt trong dữ liệu thì dùng đòn này (một vạch báo tròn). */
 export const SEA_ELITE_SPECIAL = { cd: 7, mul: 1.6 } as const;
-/** Thời lượng thủy triều (giây), chia `SEA_PEAKS` pha, pha sau đông hơn. Mỗi pha: quái lính dâng dồn dập trong `SEA_TIDE_RISE` phần đầu (nhanh hơn tốc độ diệt nên sân đầy dần tới trần), rồi triều rút và tinh anh tới. */
+/**
+ * Thời lượng thủy triều (giây), chia `SEA_PEAKS` pha, pha sau đông hơn. Mỗi pha: quái lính dâng dồn dập trong `SEA_TIDE_RISE` phần đầu (lịch sinh nhanh hơn
+ * tốc độ diệt nên sân chạm trần sống, phần còn lại của pha chờ chỗ trống rồi tràn vào tiếp: biển giữ gần trần tới khi pha cạn), rồi triều rút và tinh anh tới.
+ */
 export const SEA_TIDE_SEC = 96;
 export const SEA_PHASE_SHARE: readonly number[] = [0.26, 0.33, 0.41];
-export const SEA_TIDE_RISE = 0.45;
+export const SEA_TIDE_RISE = 0.25;
 /** Tinh anh của một pha tới ở mốc này của pha (0..1). */
 export const SEA_PEAK_AT = 0.7;
 /** Cỡ một tốp quái lính sinh cùng chỗ. */
@@ -35,6 +51,13 @@ export const SEA_PACK = 8;
 export const SEA_SPAWN_RING: readonly [number, number] = [13, 17];
 /** Trần thời gian trận Biển Quái (giây). */
 export const SEA_MAX_SEC = 180;
+/** Thời lượng tối thiểu của trận Biển Quái (`hordeMinDurMs`) trừ đi chừng này (ms) cho làm tròn bước mô phỏng / mốc sinh tính bằng bước. */
+export const SEA_MIN_SLACK_MS = 500;
+/**
+ * Trần số chu kỳ cày idle một trận Biển Quái được trả (`actionFarmReward`): trận Biển Quái dài 90–130 s, tức 2–3,5 chu kỳ idle ở Ải đầu, nên trần 2
+ * của chế độ chơi tay sẽ cắt thưởng của trận hợp lệ. Thưởng vẫn tỉ lệ đúng theo thời gian thật ở server nên mỗi giờ không vượt cày idle × `ACTION_BONUS`.
+ */
+export const SEA_MAX_CYCLES = 5;
 /** Thân, tốc độ, nhịp cắn của quái lính. */
 export const SEA_MINION_R = 0.38;
 export const SEA_MINION_SPEED = 3.7;

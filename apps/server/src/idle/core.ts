@@ -11,6 +11,7 @@ import {
   type IdleErr,
   type IdleRes,
   type IdleViewState,
+  type HordeSchedule,
 } from '@dtl/shared';
 import { IDLE_ORES } from '@dtl/content/idle';
 
@@ -42,6 +43,10 @@ export interface ActionRun {
   cycleMs: number;
   maxSec: number;
   startedAt: number;
+  /** Trần số chu kỳ cày idle được trả của trận (`ACTION_MAX_CYCLES`; Biển Quái `SEA_MAX_CYCLES`). */
+  maxCycles: number;
+  /** Trận Biển Quái: lịch sinh sớm nhất (thời lượng tối thiểu theo số quái báo hạ, `checkActionClaim`). */
+  sched?: HordeSchedule;
 }
 
 export interface Session {

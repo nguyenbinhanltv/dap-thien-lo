@@ -3,7 +3,7 @@
 // server tính → trận kế. Ải Chủ (nút UI) chốt sớm trận cày đang đánh rồi mở trận `boss`. Tháp và Luận Đạo vẫn PHÁT LẠI: sân khấu tạm đổi
 // sang `IdleStage` rồi quay về chơi tay. Lỗi `run_cap`/`run_live` (hoặc server không mở được trận) → phát lại trận cày idle của server, thử
 // chơi tay lại sau. Thưởng offline không đổi (server giữ mục tiêu cày).
-import type { ActionPlan, IdleErr } from '@dtl/shared';
+import { hordeMinDurMs, hordeSchedule, isHordePlan, type ActionPlan, type HordeSchedule, type IdleErr } from '@dtl/shared';
 import type { ActionOpened, ActionStartReq, ApiResult, IdleApi } from '../../ui/idle/api';
 import type { Game } from '../engine';
 import type { IdleRun } from '../idle/mock';
@@ -22,6 +22,8 @@ const never = <T>(): Promise<T> => new Promise<T>(() => {});
 interface LiveRun {
   token: string;
   minDurMs: number;
+  /** Biển Quái: lịch sinh của kế hoạch, thời lượng tối thiểu tính theo số quái đã hạ (như server, `hordeMinDurMs`). */
+  sched: HordeSchedule | null;
   maxMs: number;
   /** Lời hứa báo kết quả (một lần mỗi token). */
   settle: Promise<void> | null;
@@ -42,6 +44,8 @@ export class ActionLoop {
     private readonly eng: Game,
     private readonly api: () => IdleApi,
     private readonly path: () => string,
+    /** Trận Biển Quái (`?play=horde`): xin server dựng kế hoạch bầy quái (`horde: true`), thưởng như chơi tay (docs/handbook/horde.md, mục H5). */
+    private readonly horde = false,
   ) {}
 
   /** Mở trận đầu, theo dõi Tháp/Luận Đạo và đăng ký nút Ải Chủ. */
@@ -72,9 +76,10 @@ export class ActionLoop {
     return f ? { stage: f.stage, tier: f.tier } : { stage: 'ai_nk_1', tier: 1 };
   }
 
-  private async open(req: ActionStartReq): Promise<ApiResult<ActionOpened>> {
+  private async open(req0: ActionStartReq): Promise<ApiResult<ActionOpened>> {
     const api = this.api();
     if (!api.actionStart) return { ok: false, err: 'internal' };
+    const req: ActionStartReq = this.horde ? { ...req0, horde: true } : req0;
     let r = await Promise.resolve(api.actionStart(req));
     if (!r.ok && transientErr(r.err)) {
       await sleep(RETRY_MS);
@@ -93,7 +98,8 @@ export class ActionLoop {
 
   /** Nhận trận server vừa mở: giữ token + mốc giờ, HUD tắt dòng "Chơi thử". */
   private adopt(o: ActionOpened): ActionPlan {
-    this.run = { token: o.token, minDurMs: o.minDurMs, maxMs: o.plan.maxSec * 1000, settle: null };
+    const sched = isHordePlan(o.plan) && o.plan.horde.total > 0 ? hordeSchedule(o.plan) : null;
+    this.run = { token: o.token, minDurMs: o.minDurMs, sched, maxMs: o.plan.maxSec * 1000, settle: null };
     actionStore.setNote({ server: true, settling: false, reward: undefined, err: '', bossQueued: !!this.wantBoss });
     return o.plan;
   }
@@ -128,8 +134,13 @@ export class ActionLoop {
     const t0 = stg.startedAt;
     actionStore.setNote({ settling: true, reward: undefined, err: '' });
     run.settle = (async () => {
-      const wait = settleWaitMs(run.minDurMs, performance.now() - t0);
-      if (wait > 0) await sleep(wait);
+      // Biển Quái: mức tối thiểu theo số quái đã hạ (gục sớm thì không phải chờ tới mức của trận thắng); trận chốt sớm vẫn diễn tiếp nên đọc lại sau mỗi lần chờ
+      for (;;) {
+        const s = src.sim.summary;
+        const wait = settleWaitMs(run.sched ? hordeMinDurMs(run.sched, s.kills, s.elites) : run.minDurMs, performance.now() - t0);
+        if (wait <= 0 || this.dead) break;
+        await sleep(wait);
+      }
       const api = this.api();
       for (let tries = 0; ; tries++) {
         // tổng kết đọc LÚC GỬI: trận chốt sớm vẫn diễn tiếp trong lúc chờ, quái hạ thêm vẫn tính

@@ -261,7 +261,14 @@ export function connectRemoteIdle(first: Room, timeoutMs = 10_000, rejoin?: (old
         return { ok: true, rows };
       },
       async actionStart(o) {
-        const r = await send(IDLE_C.ACTION_START, { mode: o.mode, stage: o.stage, tier: o.tier, ...(o.pills?.length ? { pills: o.pills } : {}), ...(o.low ? { low: true } : {}) });
+        const r = await send(IDLE_C.ACTION_START, {
+          mode: o.mode,
+          stage: o.stage,
+          tier: o.tier,
+          ...(o.pills?.length ? { pills: o.pills } : {}),
+          ...(o.low ? { low: true } : {}),
+          ...(o.horde ? { horde: true } : {}),
+        });
         if (!r.ok) return fail(r.err);
         const m = await actionMsg(r.reqId);
         if (!m || m.phase !== 'start') return fail('internal');

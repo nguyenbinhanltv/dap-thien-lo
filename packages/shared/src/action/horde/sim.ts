@@ -3,8 +3,8 @@
 // chạm là cắn; chiêu của người chơi quét chúng bằng hỏi vùng trên lưới; đòn thường là kiếm bay tự bắn vào quái gần nhất, xuyên vài con.
 // Xác định như lớp cha: chỉ PRNG có hạt của kế hoạch, duyệt theo chỉ số. Bước ổn định không cấp phát theo số quái (di chuyển, lưới, cắn, kiếm bay ghi mảng
 // phẳng; sự kiện trình bày của quái lính vào `HordeEvents`); cue của thực thể (ra chiêu, trúng đòn lên người chơi/tinh anh) vẫn là đối tượng như lớp cha.
-// Trận Biển Quái là client mô phỏng và CHƯA nhận thưởng (H5 mới thêm hằng số/kiểm ở server).
-import { rollHit, skillMaxTargets, type HitCtx } from '../../idle/combatCore';
+// Trận Biển Quái do client mô phỏng; từ H5 server dựng kế hoạch, kiểm số giết/thời lượng theo lịch sinh và tự tính thưởng như chơi tay.
+import { rollHit, rollHitRaw, skillMaxTargets, type HitCtx } from '../../idle/combatCore';
 import type { IdleBuild, IdleSkill } from '../../idle/simtypes';
 import { ActionSim, clampReach, type ActionAim, type ActionSimEnt } from '../sim';
 import { ACTION_AGGRO, ACTION_DT, ACTION_HZ, HORDE_MUL, type ActionCue, type ActionInput, type ActionSimOpts } from '../types';
@@ -84,6 +84,8 @@ export class HordeSim extends ActionSim {
   private readonly pt = { x: 0, z: 0 };
   private phase = 0;
   private tidesLeft: number;
+  /** Phần lẻ sát thương cắn của quái lính lên người chơi chưa trừ (xem `roll`). */
+  private biteCarry = 0;
   /** Bộ chiêu bầy (H4), cùng chỉ số với `spec.kit` (null = mục không hợp lệ) và bảng tra id chiêu → chỉ số. */
   private readonly kit: (HordeShape | null)[] = [];
   private readonly kitOf = new Map<string, number>();
@@ -759,6 +761,19 @@ export class HordeSim extends ActionSim {
   }
 
   // ---- cắn ----
+
+  /**
+   * Cú cắn của quái lính (nguồn là thực thể đại diện, idx −1) không có sàn 1 sát thương như `rollHit`: phần lẻ cộng dồn vào `biteCarry`, cú cắn
+   * chưa đủ 1 điểm thì sượt qua (0, không cue). Ở Ải đầu cú cắn chỉ 0,7–0,8 điểm; sàn 1 cộng với chục con cắn cùng lúc làm nhân vật cấp 1–3 gục khi đứng yên (rủi ro H1).
+   */
+  protected override roll(src: ActionSimEnt, dst: ActionSimEnt, power: number, elem: string | undefined, extraMul: number, ctx: HitCtx): { dmg: number; crit: boolean } {
+    if (src.idx !== -1) return super.roll(src, dst, power, elem, extraMul, ctx);
+    const r = rollHitRaw(src, dst, power, elem, extraMul, ctx);
+    this.biteCarry += Math.max(0, r.raw);
+    const dmg = Math.floor(this.biteCarry);
+    this.biteCarry -= dmg;
+    return { dmg, crit: r.crit };
+  }
 
   private bite(i: number): void {
     const fl = this.field;

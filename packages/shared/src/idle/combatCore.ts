@@ -55,6 +55,12 @@ export interface HitCtx {
  * mô phỏng idle, sàn 1. Đổi `src.critAcc` (và xóa ấn quá hạn trên `dst`).
  */
 export function rollHit(src: CombatStats, dst: CombatStats, power: number, elem: string | undefined, extraMul: number, ctx: HitCtx): { dmg: number; crit: boolean } {
+  const r = rollHitRaw(src, dst, power, elem, extraMul, ctx);
+  return { dmg: Math.max(1, Math.floor(r.raw)), crit: r.crit };
+}
+
+/** Như `rollHit` nhưng trả sát thương CHƯA làm tròn / chưa có sàn 1 (Biển Quái cộng dồn phần lẻ của cú cắn quái lính). Cùng tác dụng phụ (tích chí mạng). */
+export function rollHitRaw(src: CombatStats, dst: CombatStats, power: number, elem: string | undefined, extraMul: number, ctx: HitCtx): { raw: number; crit: boolean } {
   src.critAcc += src.critChance;
   const crit = src.critAcc >= 1;
   if (crit) src.critAcc -= 1;
@@ -66,7 +72,7 @@ export function rollHit(src: CombatStats, dst: CombatStats, power: number, elem:
   if (dst.guardUntil > ctx.t) m *= 1 - dst.guardReduce;
   if (dst.exposedUntil > ctx.t) m *= 1 + dst.exposedAmp;
   const raw = src.atk * power * m * (crit ? src.critMul : 1) * armorFactor(dst.def, src.level);
-  return { dmg: Math.max(1, Math.floor(raw)), crit };
+  return { raw, crit };
 }
 
 /** Hồi chiêu gốc (giây): tuyệt chiêu không khai `cd` dùng `ULT_DEFAULT_CD_SEC`. */

@@ -1,6 +1,21 @@
 // Chế độ chơi tay (action mode): mở trận/kết thúc trận do client báo, giới hạn chống gian lận, thưởng trong một commit có khóa token + sổ cái.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ACTION_GRACE_MS, ACTION_PUMP_PAUSE_MS, ACTION_RUNS_PER_HOUR, IDLE_C, type IdleActionMsg, type IdleCharState } from '@dtl/shared';
+import {
+  ACTION_GRACE_MS,
+  ACTION_MAX_CYCLES,
+  ACTION_PUMP_PAUSE_MS,
+  ACTION_RUNS_PER_HOUR,
+  hordeMinDurMs,
+  hordeSchedule,
+  hordeTotals,
+  IDLE_C,
+  isHordePlan,
+  SEA_ALIVE_MAX,
+  SEA_MAX_CYCLES,
+  type HordePlan,
+  type IdleActionMsg,
+  type IdleCharState,
+} from '@dtl/shared';
 import { IDLE_DATA } from '@dtl/content/idle';
 import { IdleService } from './service';
 import { MemoryIdleStore } from './store';
@@ -194,6 +209,110 @@ describe('IdleService: chế độ chơi tay', () => {
     // thắng nhanh hơn một chu kỳ idle: không đẩy tiến độ (Tầng tốt nhất/Tự Đẩy Tầng/nhiệm vụ/Dược Liệu)
     expect(JSON.stringify(st(fast.store).best)).not.toBe(JSON.stringify(st(full.store).best));
     expect(st(fast.store).quest).not.toEqual(st(full.store).quest);
+  });
+});
+
+describe('IdleService: Biển Quái (H5) — cùng idle.action.start/finish, server dựng kế hoạch bầy', () => {
+  const hordeStart = (h: ReturnType<typeof mk>, extra: Record<string, unknown> = {}) => {
+    const o = h.start({ horde: true, ...extra });
+    expect(o.res).toMatchObject({ ok: true });
+    const a = h.startMsg(o);
+    expect(isHordePlan(a.plan)).toBe(true);
+    return { a, p: a.plan as HordePlan, tot: hordeTotals(a.plan as HordePlan) };
+  };
+
+  it('server dựng kế hoạch bầy + bộ chiêu bầy từ dữ liệu; minDurMs theo lịch sinh (không theo công thức 12 quái); bản thấp kẹp 150', () => {
+    const h = mk();
+    h.svc.join(1);
+    const { a, p, tot } = hordeStart(h);
+    expect(p.horde.total).toBeGreaterThan(200);
+    expect(p.horde.kit?.length ?? 0).toBeGreaterThan(0);
+    expect(p.horde.aliveMax).toBe(SEA_ALIVE_MAX.desktop);
+    expect(a.minDurMs).toBe(hordeMinDurMs(hordeSchedule(p), tot.total, tot.elites));
+    expect(a.minDurMs).toBeGreaterThan(60_000);
+    const run = h.svc.sessions.get(1)!.action!;
+    expect(run.total).toBe(tot.total);
+    expect(run.maxCycles).toBe(SEA_MAX_CYCLES);
+    expect(run.sched).toBeDefined();
+    // trận thường không có lịch bầy, giữ trần ACTION_MAX_CYCLES
+    h.finish(a.token, { kills: 999_999 });
+    h.advance(1000);
+    const low = hordeStart(h, { low: true });
+    expect(low.p.horde.aliveMax).toBe(SEA_ALIVE_MAX.low);
+    h.finish(low.a.token, { kills: 999_999 });
+    h.advance(1000);
+    h.startMsg(h.start());
+    expect(h.svc.sessions.get(1)!.action!.sched).toBeUndefined();
+    expect(h.svc.sessions.get(1)!.action!.maxCycles).toBe(ACTION_MAX_CYCLES);
+  });
+
+  it('kẹp số giết theo hordeTotals, quá nhanh theo số giết, token một lần, khóa sổ cái action:<char>:<token>', () => {
+    const h = mk();
+    h.svc.join(1);
+    const { a, p, tot } = hordeStart(h);
+    const sched = hordeSchedule(p);
+    // quá nhanh so với lịch sinh: giữ token
+    h.advance(a.minDurMs + 1000);
+    expect(h.finish(a.token, { won: true, kills: tot.total, elites: tot.elites, durMs: a.minDurMs - 1 }).res).toMatchObject({ ok: false, err: 'run_fast' });
+    // thua sớm: thời lượng tối thiểu theo số đã giết — 1/3 bầy cần ít hơn cả trận nhưng vẫn không thể báo ngay
+    const third = Math.floor(tot.total / 3);
+    const need = hordeMinDurMs(sched, third, 0);
+    expect(need).toBeLessThan(a.minDurMs);
+    expect(h.finish(a.token, { won: false, kills: third, durMs: need - 1 }).res).toMatchObject({ ok: false, err: 'run_fast' });
+    const o = h.finish(a.token, { won: false, kills: third, durMs: need });
+    expect(o.res).toMatchObject({ ok: true });
+    const led = h.store.ledger.filter((l) => l.kind === 'action');
+    expect(led).toHaveLength(1);
+    expect(led[0]!.key).toBe(`action:1:${a.token}`);
+    expect(h.finish(a.token, { won: false, kills: third, durMs: need }).res).toMatchObject({ ok: false, err: 'run_token' });
+    expect(h.store.ledger.filter((l) => l.kind === 'action')).toHaveLength(1);
+    // vượt tổng bầy (hoặc tinh anh) → bad_msg, tiêu token
+    h.advance(ACTION_PUMP_PAUSE_MS + 1);
+    for (const bad of [{ kills: tot.total + 1, elites: tot.elites }, { kills: tot.total, elites: tot.elites + 1 }]) {
+      const b = hordeStart(h).a;
+      h.advance(b.minDurMs + 5000);
+      expect(h.finish(b.token, { won: true, durMs: b.minDurMs, ...bad }).res, JSON.stringify(bad)).toMatchObject({ ok: false, err: 'bad_msg' });
+      expect(h.finish(b.token, { won: true, kills: tot.total, elites: tot.elites, durMs: b.minDurMs }).res).toMatchObject({ ok: false, err: 'run_token' });
+    }
+  });
+
+  it('thưởng có trần: trả theo thời gian server, tối đa SEA_MAX_CYCLES chu kỳ cày idle; không hơn trận thường cùng thời gian', () => {
+    const gain = (horde: boolean, wait: (cycleMs: number) => number, cycleMs?: number) => {
+      const h = mk();
+      h.svc.join(1);
+      const a = h.startMsg(h.start(horde ? { horde: true } : {}));
+      const p = a.plan;
+      const tot = horde
+        ? hordeTotals(p as HordePlan)
+        : { total: p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + g.count, 0), 0), elites: p.waves.reduce((s, w) => s + w.groups.reduce((x, g) => x + (g.enemy.elite ? g.count : 0), 0), 0) };
+      const run = h.svc.sessions.get(1)!.action!;
+      // Ải đầu có chu kỳ cày ~45 s nên SEA_MAX_CYCLES (5) không chạm trong maxSec; thu ngắn chu kỳ (hộp trắng) để kiểm trần
+      if (cycleMs) run.cycleMs = cycleMs;
+      const ms = wait(run.cycleMs);
+      expect(ms).toBeLessThanOrEqual(p.maxSec * 1000);
+      h.advance(ms);
+      const lt0 = st(h.store).linhThach;
+      expect(h.finish(a.token, { won: true, kills: tot.total, elites: tot.elites, durMs: Math.max(a.minDurMs, Math.floor(ms * 0.95)) }).res).toMatchObject({ ok: true });
+      return { got: st(h.store).linhThach - lt0, cycleMs: run.cycleMs };
+    };
+    // cùng 100 s đồng hồ server: bầy và trận thường nhận như nhau (cùng thời gian ⇒ cùng số chu kỳ, trần thường ACTION_MAX_CYCLES chưa chạm)
+    const h100 = gain(true, () => 100_000);
+    const n100 = gain(false, () => 100_000);
+    expect(h100.got).toBeGreaterThan(0);
+    expect(Math.abs(h100.got - n100.got)).toBeLessThanOrEqual(Math.max(2, n100.got * 0.15));
+    // để lâu hơn SEA_MAX_CYCLES chu kỳ: kẹp — chờ thêm không tăng
+    // thưởng có phần ngẫu nhiên theo token (rng 'eco-action') nên so trung bình nhiều trận
+    const avg = (f: () => { got: number }) => {
+      let s = 0;
+      for (let i = 0; i < 12; i++) s += f().got;
+      return s / 12;
+    };
+    const aLong = avg(() => gain(true, (c) => c * SEA_MAX_CYCLES + 1000, 25_000));
+    const aLonger = avg(() => gain(true, (c) => c * SEA_MAX_CYCLES + 30_000, 25_000));
+    const aUnder = avg(() => gain(true, (c) => c * (SEA_MAX_CYCLES - 1), 25_000));
+    expect(Math.abs(aLonger - aLong)).toBeLessThanOrEqual(aLong * 0.12);
+    expect(aUnder).toBeLessThan(aLong * 0.9);
+    expect(aUnder).toBeGreaterThan(0);
   });
 });
 

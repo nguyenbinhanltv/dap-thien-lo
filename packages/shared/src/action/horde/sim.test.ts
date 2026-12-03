@@ -3,9 +3,27 @@ import { hashSeed } from '../../idle/rng';
 import { build, enemy, skill, wave } from '../../idle/testkit';
 import { ACTION_ALIVE_MAX, ACTION_DT, type ActionCue, type ActionInput } from '../types';
 import { hordeAutopilot } from './ai';
-import { hordeRefHit, hordeTotals, makeHordePlan, type HordePlanInput } from './plan';
+import { hordeOnboard, hordeRefHit, hordeTotals, makeHordePlan, type HordePlanInput } from './plan';
 import { HordeSim } from './sim';
-import { HEF_KILL, HEV_BITE, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_ALIVE_MAX, SEA_ELITES_PER_PEAK, SEA_MUL, SEA_PEAKS, SEA_TOTAL_CLAMP, type HordePlan } from './types';
+import {
+  HEF_KILL,
+  HEV_BITE,
+  HEV_HIT,
+  HEV_SHOT,
+  HEV_SPAWN,
+  SEA_ALIVE_MAX,
+  SEA_BITE_MUL,
+  SEA_ELITE_HP_MUL,
+  SEA_ELITES_PER_PEAK,
+  SEA_HP_OF_HIT,
+  SEA_MUL,
+  SEA_NEW,
+  SEA_PEAKS,
+  SEA_TIDE_RISE,
+  SEA_TIDE_SEC,
+  SEA_TOTAL_CLAMP,
+  type HordePlan,
+} from './types';
 
 const ARENA = { cx: 0, cz: 0, half: 22 };
 const REF = build('ref');
@@ -74,10 +92,12 @@ const run = (p: HordePlan, drive: (sim: HordeSim, i: number) => ActionInput = (s
 };
 
 describe('horde: kế hoạch', () => {
-  it('quái thường → bầy lính (× SEA_MUL, kẹp), máu một đòn thường tham chiếu là chết, thủy triều đủ tổng; tinh anh ba đỉnh; trần theo thiết bị', () => {
+  it('quái thường → bầy lính (kẹp), thủy triều đủ tổng; tinh anh ba đỉnh; trần theo thiết bị; nhập môn (H5): ít chiêu bầy = bầy nhỏ, lính một đòn chết', () => {
+    // không bộ chiêu bầy (hoặc ≤ 1 chiêu): bộ số nhập môn SEA_NEW, kiếm bay một phát một con
     const p = plan();
     const t = hordeTotals(p);
-    expect(t.minions).toBe(Math.min(SEA_TOTAL_CLAMP[1], Math.max(SEA_TOTAL_CLAMP[0], 20 * SEA_MUL)));
+    expect(hordeOnboard(REF, undefined)).toBe(0);
+    expect(t.minions).toBe(Math.min(SEA_TOTAL_CLAMP[1], Math.max(SEA_TOTAL_CLAMP[0], 20 * SEA_NEW.mul)));
     expect(p.horde.tides.reduce((s, x) => s + x.count, 0)).toBe(t.minions);
     expect(p.horde.types.map((x) => x.enemy.id)).toEqual(['m1', 'm2']);
     for (const ty of p.horde.types) {
@@ -85,6 +105,22 @@ describe('horde: kế hoạch', () => {
       expect(ty.enemy.hp).toBeGreaterThan(0);
       expect(ty.enemy.elite ?? ty.enemy.boss).toBeUndefined();
     }
+    // build tham chiếu có đủ 3 chiêu bầy: bầy đầy đủ (SEA_MUL), lính cần SEA_HP_OF_HIT đòn thường, triều dồn trong SEA_TIDE_RISE của pha
+    const kit = HERO.skills.map((s) => ({ skill: s.id, shape: { kind: 'drop' as const, range: 6, radius: 4, knock: 0, cap: 40 } }));
+    const ref3 = { ...REF, tactics: HERO.tactics };
+    expect(hordeOnboard(ref3, kit)).toBe(1);
+    expect(hordeOnboard({ ...REF, tactics: HERO.tactics.slice(0, 2) }, kit)).toBe(0.5);
+    expect(hordeOnboard({ ...REF, tactics: HERO.tactics.slice(0, 1) }, kit)).toBe(0);
+    const full = plan({ ref: ref3, kit });
+    expect(hordeTotals(full).minions).toBe(Math.min(SEA_TOTAL_CLAMP[1], 20 * SEA_MUL));
+    for (const ty of full.horde.types) expect(ty.enemy.hp).toBe(Math.floor(hordeRefHit(REF, ty.enemy) * SEA_HP_OF_HIT));
+    const T = full.horde.tides[0]!;
+    expect(T.toSec - T.fromSec).toBeCloseTo((SEA_TIDE_SEC / SEA_PEAKS) * SEA_TIDE_RISE, 6);
+    expect(full.waves[0]!.groups[0]!.enemy.hp).toBe(Math.round(900 * SEA_ELITE_HP_MUL));
+    expect(p.waves[0]!.groups[0]!.enemy.hp).toBe(Math.round(900 * SEA_NEW.eliteHp));
+    // ATK cú cắn giữ phần lẻ (không sàn 1)
+    expect(full.horde.types[0]!.enemy.atk).toBeCloseTo(4 * SEA_BITE_MUL, 2);
+    expect(p.horde.types[0]!.enemy.atk).toBeCloseTo(4 * SEA_NEW.biteMul, 2);
     expect(p.horde.phases.length).toBe(SEA_PEAKS);
     expect(p.waves.length).toBe(1);
     expect(p.waves[0]!.groups.map((g) => g.count)).toEqual(SEA_ELITES_PER_PEAK.slice(0, SEA_PEAKS));
@@ -128,7 +164,7 @@ describe('horde: mô phỏng', () => {
     expect(s.elites).toBe(hordeTotals(a.sim.plan as HordePlan).elites);
     expect(s.waveCount).toBe(SEA_PEAKS);
     expect(a.cues.filter((c) => c.k === 'wave').map((c) => (c as { n: number }).n)).toEqual([1, 2, 3]);
-    expect(a.maxMinions).toBeGreaterThan(200);
+    expect(a.maxMinions).toBeGreaterThan(120);
     expect(a.counts[HEV_SPAWN]).toBe(hordeTotals(a.sim.plan as HordePlan).minions);
     expect(a.counts[HEV_SHOT]).toBeGreaterThan(50);
     expect(s.sec).toBeGreaterThan(60);

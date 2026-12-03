@@ -62,7 +62,8 @@ export const IDLE_C = {
   SHOP_EXCHANGE: 'idle.shop.exchange',
   SHOP_BANNER: 'idle.shop.banner',
   /**
-   * Chế độ chơi tay (docs/handbook/action-mode.md): xin mở một trận (`mode` farm|boss ở Ải/Tầng, `pills` chỉ với boss, `low` = ít quái sống cùng lúc).
+   * Chế độ chơi tay (docs/handbook/action-mode.md): xin mở một trận (`mode` farm|boss ở Ải/Tầng, `pills` chỉ với boss, `low` = ít quái sống cùng lúc,
+   * `horde` = trận Biển Quái: server tự dựng kế hoạch bầy quái + bộ chiêu, docs/handbook/horde.md mục H5).
    * Server kiểm điều kiện vào như cày/Ải Chủ, trả `IDLE_S.ACTION {phase:'start', token, plan}`.
    */
   ACTION_START: 'idle.action.start',
@@ -272,7 +273,7 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.COMP_CLAIM | typeof IDLE_C.COMP_SET | typeof IDLE_C.COMP_UP; reqId: number; id: string }
   | { t: typeof IDLE_C.SHOP_BUY; reqId: number; id: string }
   | { t: typeof IDLE_C.SHOP_EXCHANGE | typeof IDLE_C.SHOP_BANNER; reqId: number }
-  | { t: typeof IDLE_C.ACTION_START; reqId: number; mode: 'farm' | 'boss'; stage: string; tier: number; pills?: string[]; low?: boolean }
+  | { t: typeof IDLE_C.ACTION_START; reqId: number; mode: 'farm' | 'boss'; stage: string; tier: number; pills?: string[]; low?: boolean; horde?: boolean }
   | { t: typeof IDLE_C.ACTION_FINISH; reqId: number; token: string; won: boolean; kills: number; elites: number; bossKilled: boolean; durMs: number };
 
 const ID_RE = /^[a-z][a-z0-9_]{0,47}$/;
@@ -358,9 +359,19 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
     case IDLE_C.ACTION_START: {
       if ((payload.mode !== 'farm' && payload.mode !== 'boss') || !isId(payload.stage) || !isInt(payload.tier, 1, IDLE_TIER_MAX)) return null;
       if (payload.low !== undefined && typeof payload.low !== 'boolean') return null;
+      if (payload.horde !== undefined && typeof payload.horde !== 'boolean') return null;
       const pills = parsePills(payload.pills);
       if (pills === null || (pills.length > 0 && payload.mode !== 'boss')) return null;
-      return { t: type, reqId, mode: payload.mode, stage: payload.stage, tier: payload.tier, ...(pills.length ? { pills } : {}), ...(payload.low ? { low: true } : {}) };
+      return {
+        t: type,
+        reqId,
+        mode: payload.mode,
+        stage: payload.stage,
+        tier: payload.tier,
+        ...(pills.length ? { pills } : {}),
+        ...(payload.low ? { low: true } : {}),
+        ...(payload.horde ? { horde: true } : {}),
+      };
     }
     case IDLE_C.ACTION_FINISH: {
       const p = payload;

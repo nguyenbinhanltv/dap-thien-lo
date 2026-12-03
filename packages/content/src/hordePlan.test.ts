@@ -64,8 +64,9 @@ describe('horde: hordePlan từ dữ liệu thật', () => {
       expect(s.sec).toBeGreaterThanOrEqual(85);
       expect(s.sec).toBeLessThanOrEqual(150);
       // H4: bộ chiêu vùng dọn nhanh hơn nhịp thủy triều của H1 (trước H4 sân lên 254–282 con), nên tự lái chỉ còn thấy khoảng 100–130 con cùng lúc.
-      // H5 cân lại thủy triều / máu quái lính (docs/handbook/horde.md, mục H4); mốc dưới đây chỉ giữ cho bầy không biến mất hẳn.
-      expect(r.maxAlive).toBeGreaterThan(80);
+      // H5 cân lại thủy triều / máu quái lính (docs/handbook/horde.md, mục H5): sân gần trần ở Ải đúng sức (bảng `pnpm idle:balance --horde`);
+      // build tham chiếu ở Tầng thấp vượt sức Ải nhiều nên dọn nhanh, mốc dưới đây chỉ giữ cho bầy không biến mất hẳn.
+      expect(r.maxAlive).toBeGreaterThan(50);
     }
     const low = play(hordePlan(refBuild('kiem_tu', 8, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 7, low: true })!);
     expect(low.maxAlive).toBeLessThanOrEqual(SEA_ALIVE_MAX.low);
