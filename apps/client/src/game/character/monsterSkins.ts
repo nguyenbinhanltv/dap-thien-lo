@@ -828,6 +828,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
+  // Bia Linh (quái thường Anh Biến): bia đá biết đi, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde. Phiến bia cứng theo
+  // spine_02 (đá không uốn), chỉ tay chân ngắn có xương. Đá đã tối sẵn. Hông 0,5 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  mon_bia_linh: {
+    asset: 'mon_bia_linh',
+    clips: MQ_CLIPS,
+    refSpeed: 2.9,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Lộ Xà (quái thường Anh Biến): rắn vảy đá lát đường dài 3,5 m, Tripo một ảnh bên → import_tripo + anim_serpent.py (xương chuỗi tự đo
   // đường tâm, clip thủ tục cùng tên WOLF_CLIPS), lớp monster_horde. refSpeed đo từ clip run: sóng uốn chạy 2π/7,5 chiều dài đuôi mỗi
   // giây (anim_serpent `wave` speed_k 7,5, clip 1 s) × đuôi 2,23 m (11 đốt, đo trong GLB) ≈ 1,9 m/s = tốc độ thân không trượt.

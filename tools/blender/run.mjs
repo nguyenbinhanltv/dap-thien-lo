@@ -365,6 +365,28 @@ const procedural = [
       'repo:tools/blender/skins/thien_lo_su_bind.json',
     ],
   },
+  // Bia Linh (quái thường Anh Biến): bia đá biết đi, Tripo multiview → tripo_prep_mon.py (skins/bia_linh.json: xoay -90°) → Mannequin.
+  // Phiến bia cứng theo spine_02, chỉ tay chân ngắn có xương. Lớp monster_horde.
+  {
+    id: 'mon_bia_linh',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/mon_bia_linh/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'mon_bia_linh',
+      '--height',
+      '2.0',
+      '--tris',
+      '5000',
+      '--tex',
+      '1024',
+      '--landmarks',
+      'repo:tools/blender/skins/bia_linh_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/bia_linh_bind.json',
+    ],
+  },
   // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng bốn chân. Chân thẳng đứng dưới thân không hợp crawler_rig → xương thú bốn chân
   // tối giản + clip thủ tục nước kiệu (tools/blender/beast_rig.py, cấu hình skins/kim_van_thu_beast.json). Lớp monster_horde.
   {
