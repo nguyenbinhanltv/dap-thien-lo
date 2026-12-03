@@ -71,7 +71,7 @@ export function SettingsScreen({ api }: { api: IdleApi }) {
     setUI({ quality: q });
   };
   return (
-    <div className="idle-screen st" data-testid="idle-settings">
+    <div className="idle-screen st tm-weighty" data-testid="idle-settings">
       <Group title={I('set.audio')}>
         {VOLUMES.map((k) => (
           <Volume key={k} k={k} />
@@ -145,7 +145,7 @@ export function SettingsScreen({ api }: { api: IdleApi }) {
 
       <Group title={I('set.net')}>
         <Row label={I('set.net.status')}>
-          <b data-testid="idle-link">{I('set.net.' + link)}</b>
+          <b className="st-link" data-status={link} data-testid="idle-link">{I('set.net.' + link)}</b>
         </Row>
       </Group>
     </div>
