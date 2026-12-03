@@ -1,6 +1,6 @@
 # Biển Quái: chế độ bầy quái (horde)
 
-Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha. Hiện mới có **H0 (03/12): spike vẽ bầy**, trả lời cổng G1. Chưa đổi gì ở game thật: `ACTION_ALIVE_MAX` vẫn 40, `packages/shared` và server không đổi.
+Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha: **H0 (03/12): spike vẽ bầy** (cổng G1, đạt), **H1 (03/12): mô phỏng bầy quái ở `packages/shared`** (mục "H1" bên dưới). Chế độ chơi tay mặc định KHÔNG đổi: `ACTION_ALIVE_MAX` vẫn 40, hằng số thưởng và server giữ nguyên; Biển Quái sẽ nằm sau `?play=horde` tới cổng G3 và trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
 
 ## H0 đã dựng gì
 
@@ -78,7 +78,7 @@ Vẽ bầy không còn là nút cổ chai: 1000 con cộng thêm chưa tới 0,5
 - Nửa float cho vị trí: sai số cỡ 1 mm ở model 1,5 m, chấp nhận được; model lớn hơn 8 m nên nướng theo độ lệch so với tư thế gốc.
 - Lái bầy đơn giản làm bầy nén chặt quanh người chơi; không phải hành vi đích.
 
-## H1/H2 nên làm gì
+## H1/H2 nên làm gì (ghi lúc H0; phần mô phỏng đã làm ở mục "H1" cuối trang)
 
 - **H1 (mô phỏng):** đưa lái + lưới đều vào `ActionSim` ở `packages/shared` (xác định, 30 Hz, dùng số nguyên/thứ tự cố định), nâng `ACTION_ALIVE_MAX` theo thiết bị, và đo lại bằng `pnpm shots horde` với quái THẬT. Ngân sách CPU còn trống khoảng 4 ms trên desktop là cho phần này, không phải cho vẽ.
 - **H1 (vẽ):** nối `CrowdMesh` vào `StagePresenter` thay `SkinnedMonster` cho quái thường (tinh anh/Ải Chủ giữ model có xương); nướng VAT ở màn tải và biên dịch trước qua `MonsterSkins.warm`; thêm clip đứng/trúng đòn; chọn LOD theo preset (medium LOD 1, low LOD 2) và trần tam giác (desktop ≤ 500 con LOD 1 hoặc chuyển LOD 2 khi > 400 con).
@@ -92,3 +92,56 @@ PORT=2751 CLIENT_PORT=5151 pnpm shots horde --out <thư mục> --secs 8
 ```
 
 Tham số ở `docs/handbook/commands.md`. Kịch bản tự giữ `perf.lock`, tự chạy và tắt server dev với DB tạm.
+
+## H1 (03/12): mô phỏng bầy quái (`packages/shared/src/action/horde/`)
+
+Ba bậc quái: **lính** (≈ 98% số quái, nhỏ, một đòn thường là chết ở build tham chiếu, không vạch báo/nhãn/thanh máu, lao vào người chơi theo tốp, chạm là cắn), **tinh anh** (3–5 con ở đỉnh mỗi pha, đi đường thực thể sẵn có của `ActionSim`: nhãn, thanh máu, một đòn đặc biệt có vạch báo) và **Ải Chủ** (không đổi). Đòn thường của người chơi là kiếm bay tự bắn vào địch gần nhất, xuyên 3 con.
+
+| Đường dẫn | Việc |
+| --- | --- |
+| `packages/shared/src/action/horde/types.ts` | hằng `SEA_*` (trần sống 300 desktop / 150 thấp, `SEA_MUL` 45, ba pha, kiếm bay), `HordePlan` = `ActionPlan` + `horde: HordeSpec` (thuần JSON), bộ đệm sự kiện phẳng `HordeEvents` (`HEV_SPAWN/HIT/BITE/SHOT/SHOT_END/AIM`) |
+| `packages/shared/src/action/horde/field.ts` | `MinionField`: quái lính dạng mảng phẳng (x, z, vận tốc, đánh bật, yaw, máu, loại, nhịp cắn…), ô nhớ trống thấp nhất, lưới đều 1,5 m xếp bằng sắp xếp đếm; lái (lao tới + tỏa ngang + tách nhau 3×3 ô + sửa chồng thân + xếp sau khi bị chặn); hỏi vùng `circle` / `ring` (quỹ đạo) / `fan` (quạt) / `line` / `nearest`, `sortOut` gần trước |
+| `packages/shared/src/action/horde/plan.ts` | `makeHordePlan` từ CÙNG đợt quái idle của Ải: quái thường × 45 (kẹp 450–1200) thành lính, máu = 85% một đòn thường yếu nhất của build tham chiếu (`hordeRefHit`), ATK cắn = 40% ATK gốc; thủy triều 96 s chia ba pha (26/33/41%), mỗi pha dâng dồn trong 45% đầu rồi rút; tinh anh của Ải (máu × 0,5, luôn có đòn đặc biệt) tới ở 70% mỗi pha, 3/4/5 con; Ải Chủ giữ nguyên kế hoạch chơi tay |
+| `packages/shared/src/action/horde/sim.ts` | `HordeSim extends ActionSim`: sinh tốp 8 con trên vòng 13–17 m, cắn (chạm → vung 6 bước → còn chạm thì trúng), chiêu quét lính qua lưới (trần mục tiêu × 8), ngắm cả lính (`HEV_AIM`), kiếm bay, thắng khi hết lính + hết tinh anh |
+| `packages/shared/src/action/horde/ai.ts` | `hordeAutopilot`: né vạch, thả diều khi bị vây, áp sát khi hết mục tiêu trong tầm (test, công cụ đo) |
+| `packages/shared/src/action/sim.ts` | `ActionSim` thêm các móc `protected` rỗng (`preAct`, `postAct`, `fieldCleared`, `skillOnField`, `circleOnField`, `fieldStrike`, `autoFoes`, `basicAttack`, `aimFrom`); chế độ chơi tay thường chạy y như cũ |
+| `packages/content/src/idleBuild.ts` | `hordePlan(build, {mode, stage, tier, seed, low?})`: build tham chiếu = `refBuild(hướng tu, cấp quái của Tầng, HORDE_REF_GEAR)` |
+
+Luật và giới hạn của H1:
+
+- **Xác định, 30 Hz:** chỉ PRNG có hạt của kế hoạch, duyệt theo chỉ số ô nhớ; cùng (kế hoạch, chuỗi ý định) cho cùng tổng kết, cùng chuỗi cue và cùng chuỗi sự kiện lính (test băm).
+- **Không cấp phát theo số quái trong bước:** di chuyển, lưới, cắn, kiếm bay, sự kiện lính đều ghi mảng cấp sẵn (512 ô lính, 24 ô kiếm, 1024 sự kiện/bước). Còn cấp phát nhỏ theo SỰ KIỆN như lớp cha: cue của thực thể (ra chiêu, trúng đòn lên người chơi/tinh anh), đối tượng kết quả của `rollHit` mỗi đòn.
+- **Cắn mang `src = −1`** trong cue `hit` lên người chơi (không có thực thể tương ứng); phản đòn của người chơi trừ vào con vừa cắn.
+- **Chưa có thưởng:** kế hoạch dựng ở client, không gọi `idle.action.finish`. H5 mới đưa việc dựng kế hoạch, hằng số và kiểm vào server.
+- Quái lính bỏ qua ấn/choáng (trúng mà chưa chết thì bị đánh bật). Vật cản của sân kiểm so le (mỗi con 1 lần / 4 bước).
+
+### Số đo H1 (vitest, i5-12400F)
+
+`pnpm --filter @dtl/shared exec vitest run src/action/horde/bench.test.ts`: sân LUÔN đầy (lính không chết), 5 tinh anh, người chơi chạy vòng và tung chiêu vùng liên tục, 900 bước sau 300 bước làm nóng.
+
+| Lính sống | ms/bước trung bình | p95 | Ghi chú |
+| --- | --- | --- | --- |
+| 300 | 0,15–0,25 | 0,20–0,51 | ngưỡng test: trung bình < 2 ms |
+| 300 + `collide` giả | 0,15–0,23 | 0,20–0,41 | chưa gồm chi phí `slideOut` thật (đo ở H2) |
+| 150 | 0,06–0,10 | 0,09–0,16 | ngưỡng test: < 1 ms |
+
+Khoảng số là giữa lần chạy riêng và lần chạy cùng cả bộ test. Ở 30 bước/giây và khung 60 fps, 300 lính tốn trung bình khoảng 0,1 ms CPU mỗi khung.
+
+Trận thật (`packages/content/src/hordePlan.test.ts`, Kiếm tu build tham chiếu, Ải `ai_nk_1`, tự lái): 900 lính + 12 tinh anh.
+
+| Cấp / Tầng | Kết quả | Thời lượng | Lính sống nhiều nhất | Máu thấp nhất |
+| --- | --- | --- | --- | --- |
+| 8 / 1 | thắng | 120 s | 254 | 43% |
+| 8 / 1, bản thấp | thắng | 119 s | 150 (trần) | 43% |
+| 12 / 5 | thắng | 123 s | 282 | 38% |
+| 20 / 10 | thắng | 102 s | 215 | 96% |
+| 3 / 1 | thua ở giây 72 | | 300 (trần) | |
+| 1 / 1 | thua ở giây 54 | | 292 | |
+
+### Rủi ro H1
+
+- **Cân bằng cấp thấp:** `rollHit` có sàn 1 sát thương, nên ở Ải đầu mỗi cú cắn luôn là 1 dù ATK quái nhỏ; chục con cắn cùng lúc làm nhân vật cấp 1–3 (282–437 máu) thua khi tự lái đứng yên. Người chơi thả diều tốt hơn tự lái, nhưng H5 phải cân lại (giãn nhịp cắn theo cấp hoặc cộng dồn sát thương lẻ) trước khi mở cho người mới.
+- **Tự lái còn thô:** chỉ chạy khi đã bị vây; số "máu thấp nhất" ở bảng là của tự lái, không phải của người.
+- **Chiêu đơn mục tiêu** chỉ hạ 1 lính; chiêu nhiều mục tiêu trần × 8 (vùng tròn 40 con). H4 cần thiết kế lại bộ chiêu cho bầy.
+- **H5 (server):** `actionTotals(plan)` trên `HordePlan` chỉ đếm tinh anh; server phải dùng `hordeTotals` cho tổng quái và `actionMinDurMs`, nếu không thời lượng tối thiểu tụt về mức 12 quái. Lượng giác (`Math.sin/cos/atan2`) không đồng nhất từng bit giữa các engine JS: chỉ thành vấn đề nếu server mô phỏng lại.
+- **Thời lượng** do lịch thủy triều (96 s) và tốc độ diệt quyết định; build yếu hơn tham chiếu có thể chạm trần 180 s (hòa).

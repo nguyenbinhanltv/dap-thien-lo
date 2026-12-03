@@ -30,9 +30,11 @@ import {
   statBlockFromItems as statBlockFromItemsShared,
   activeCompanionSim,
   makeActionPlan,
+  makeHordePlan,
   STAGE_CENTER,
   STAGE_HALF,
   type ActionPlan,
+  type HordePlan,
 } from '@dtl/shared';
 import { ITEM_SYS, MARKS, METHODS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
 import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
@@ -254,4 +256,25 @@ export function actionPlan(build: IdleBuild, o: { mode: 'farm' | 'boss'; stage: 
     return sb ? makeActionPlan({ ...base, waves: sb.waves, boss: sb.boss }) : null;
   }
   return makeActionPlan({ ...base, waves: stageWaves(stage, o.tier) });
+}
+
+/** Phẩm chất/cường hóa của build tham chiếu Biển Quái (máu quái lính = một đòn thường của build này ở cấp quái của Tầng). */
+export const HORDE_REF_GEAR: RefGear = { q: 2, plus: 0, bpLevel: 1 };
+
+/**
+ * Kế hoạch trận Biển Quái (`?play=horde`, docs/handbook/horde.md) cho `build` ở (Ải, Tầng): cùng dữ liệu đợt quái với `actionPlan`, quái thường thành
+ * bầy quái lính, tinh anh thành ba đỉnh, Ải Chủ giữ nguyên. Hiện CHỈ client dùng: trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
+ */
+export function hordePlan(build: IdleBuild, o: { mode: 'farm' | 'boss'; stage: string; tier: number; seed: number; low?: boolean }): HordePlan | null {
+  const stage = IDLE_STAGES.find((x) => x.id === o.stage);
+  if (!stage) return null;
+  const arena = { cx: STAGE_CENTER.x, cz: STAGE_CENTER.z, half: ACTION_ARENA_HALF };
+  const sb = o.mode === 'boss' ? bossBattle(stage.id, o.tier) : null;
+  if (o.mode === 'boss' && !sb) return null;
+  const waves = sb ? sb.waves : stageWaves(stage, o.tier);
+  // cấp tham chiếu = cấp quái đầu tiên của Tầng; hướng tu của build (không khai hoặc chưa có Pháp Lệnh mẫu thì Kiếm tu)
+  const lv = Math.max(1, Math.round(waves[0]?.groups[0]?.enemy.level ?? stage.enemyLevel));
+  const path = build.path && IDLE_TACTICS.some((t) => t.path === build.path) ? build.path : 'kiem_tu';
+  const ref = refBuild(path, lv, HORDE_REF_GEAR);
+  return makeHordePlan({ seed: o.seed, mode: o.mode, stage: stage.id, tier: o.tier, build, marks: IDLE_MARK_RULES, arena, ref, waves, ...(sb ? { boss: sb.boss } : {}), ...(o.low ? { low: true } : {}) });
 }
