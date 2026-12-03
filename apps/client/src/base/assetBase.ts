@@ -1,7 +1,7 @@
 /**
  * Gốc URL của asset tĩnh (GLB, texture, âm thanh, manifest…). Nơi duy nhất đọc `VITE_ASSET_BASE`.
  *
- * - Có `VITE_ASSET_BASE` (ví dụ https://assets.vantienlo.alandev.io.vn): asset đi thẳng từ CDN/R2.
+ * - Có `VITE_ASSET_BASE` (ví dụ https://assets.dapthienlo.alandev.io.vn): asset đi thẳng từ CDN/R2.
  *   Cần CORS ở bucket; ảnh vẽ vào canvas/texture phải đặt `crossOrigin = 'anonymous'` (xem `ASSET_CROSS_ORIGIN`).
  * - Không có: cùng origin theo `base` của Vite. Ở dev, middleware (`vite.config.ts`) phục vụ `.asset-cache/`
  *   (do `pnpm assets:pull`) trước rồi tới `public/`.
