@@ -230,3 +230,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (38/38 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_ngu_kiem_tran` trên WebGPU (`khackim`) và WebGL2 (`donghua`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Tinh chỉnh giao diện khối `Cách Lấy` (`CachLay.tsx` + `challenge.css`, dùng chung ở Luyện Bảo và Tu Luyện) sang ngôn ngữ "Cổ Tịch Sống" (`tm-weighty`, nút `Đi` canh phải thẳng hàng, số thứ tự vàng kim cổ) và siết nhẹ chiều cao thẻ băng chuyền Luyện Bảo ở màn desktop thấp (`1280×720`) để dòng tỉ lệ phẩm chất không chạm mép sương chân trang dính.
+
+## [Vòng #30] - [UI/UX] - Khối Cách Lấy theo ngôn ngữ Cổ Tịch Sống & vừa trọn thẻ Đồ Phổ ở màn desktop thấp 1280×720
+**Đã làm:**
+- Khối `Cách Lấy` (`apps/client/src/ui/idle/CachLay.tsx` + `challenge.css`): gắn `tm-weighty` để mọi nút `Đi` có phản hồi lún khi nhấn / nhấc + vành kim khi rê chuột; thay danh sách chữ trơn bằng từng hàng flex gọn có đường kẻ nét đứt giấy tuyên, số thứ tự đóng khung viền vàng kim cổ (`--u-tm-gold`, `tabular-nums`) và nút `Đi` đóng khung giấy tuyên viền kim canh sát lề phải (giữ vùng chạm 44 px trên 390 px). Màu 100% token `--u-tm-*`, không thêm khóa i18n hay đổi logic.
+- Màn desktop thấp `1280×720` của Luyện Bảo (`apps/client/src/ui/idle/forge.css`): siết gọn khe `.forge-bar` (`10 → 6 px`), lề dọc `.forge-belt-row` (`6/10 → 4/6 px`) và lề dọc thẻ `.forge-belt-card .tm-card` (`8/12 → 4/8 px`), giải phóng ~20 px để trọn thẻ Đồ Phổ (kể cả dòng tỉ lệ phẩm chất ở đáy) hiển thị rõ hoàn toàn phía trên mép sương chân trang dính mà vẫn giữ nguyên bố cục desktop.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`ScrollStrip.test.tsx`, `StickyFoot.test.tsx`, `side.test.tsx`, 27/27 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp nghiệm thu `foot-forge` ở `390×844` + `1280×720` và game thật WebGPU + WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Rà soát trực quan các thẻ trong trang Bảo Các (`ShopScreen.tsx`) và Thiết Lập (`SettingsScreen.tsx`) để đồng bộ phản hồi `tm-weighty` và khoảng thở giấy tuyên trên cả màn desktop lẫn 390 px.

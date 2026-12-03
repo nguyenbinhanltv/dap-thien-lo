@@ -24,7 +24,7 @@ export function howLines(src: readonly Source[], onGo: (stageId: string) => void
  */
 export function CachLay({ lines }: { lines: readonly HowLine[] }) {
   return (
-    <aside className="how" data-testid="idle-how">
+    <aside className="how tm-weighty" data-testid="idle-how">
       <b>{term('howToGet')}</b>
       {lines.length === 0 ? (
         <small className="idle-dim">{I('how.none')}</small>

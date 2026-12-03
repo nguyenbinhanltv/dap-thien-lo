@@ -2,15 +2,15 @@
 .idle-forge2 { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
 /* khối lò chính (đổi qua lại với Đồ Phổ Lục bằng chuyển cảnh sương của kit): chiếm hết phần còn lại để thanh hành động vẫn dính đáy */
 .forge-main { flex: 1; --idle-foot-gap: 10px; }
-.forge-bar { display: flex; flex-direction: column; gap: 10px; }
+.forge-bar { display: flex; flex-direction: column; gap: 6px; }
 .forge-top { display: flex; align-items: center; justify-content: space-between; }
 .forge-tools { display: inline-flex; align-items: center; gap: 8px; }
 .forge-lc { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .forge-lc b { font-variant-numeric: tabular-nums; }
 .forge-belt { position: relative; }
-.forge-belt-row { display: flex; gap: 8px; overflow-x: auto; padding: 6px 28px 10px; scroll-snap-type: x proximity; }
+.forge-belt-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 28px 6px; scroll-snap-type: x proximity; }
 .forge-belt-card { flex: 0 0 96px; scroll-snap-align: center; }
-.forge-belt-card .tm-card { min-width: 0; padding: 8px 6px 12px; }
+.forge-belt-card .tm-card { min-width: 0; padding: 4px 6px 8px; }
 .forge-belt-card small { color: var(--u-tm-ink-dim); }
 .forge-belt-txt { display: contents; }
 .forge-arrow { position: absolute; top: 50%; z-index: 3; transform: translateY(-60%); display: inline-flex; }
