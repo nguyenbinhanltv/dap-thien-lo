@@ -1,0 +1,7 @@
+{
+ "$comment": "Vệ Kiều (boss_ve_kieu): chuẩn bị GLB Tripo (multiview 01a23e04-7770-7a6f-930f-12821931e7d9: front + LEFT + back) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt nhìn +X nên xoay -90°. Cao 1,8 m ở scale 1 (×2,3 trong data). Mặt tối sau gáy là thiết kế của concept (tượng hai mặt), không vá.",
+ "id": "boss_ve_kieu",
+ "yaw": -90,
+ "height": 1.8,
+ "patches": []
+}
