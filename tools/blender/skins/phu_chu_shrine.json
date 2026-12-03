@@ -1,0 +1,12 @@
+{
+ "$comment": "Phủ Chủ: rig tools/blender/shrine_rig.py trên prep/bake.glb (cao 1,3 m, mặt trước -Y). Người ngồi trên ngai liền cổng phủ (mặt ngồi z ~0,55, vòm cổng y 0,21–0,32 sau lưng). Chỉ thân trên có xương (hộp |x| ≤ 0,32 để tay đặt trên tay ngai và vạt áo dưới mặt ngồi đứng yên cùng ngai, tránh tay trượt trên đá); đầu từ cằm z 1,0 tới đỉnh mũ 1,3. Mọi phần còn lại (ngai, cổng, bệ, tay, chân) là khối cứng 'prop'. Lưng ngai còn hình người ngồi quay ra sau của Tripo (lỗi Janus, không mặt) — chấp nhận, xem meta.json.",
+ "id": "boss_phu_chu",
+ "tex": 2048,
+ "pivot": [0.0, 0.0, 0.6],
+ "figure": {"min": [-0.32, -0.22, 0.56], "max": [0.32, 0.2, 1.32], "feather": 0.04},
+ "hip": [0.0, 0.02, 0.58],
+ "neck": [0.0, 0.02, 0.98],
+ "headTop": [0.0, 0.02, 1.3],
+ "neckBlend": 0.03,
+ "spin": 8
+}
