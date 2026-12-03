@@ -20,8 +20,14 @@
   .ch-strip > :first-child { margin-left: auto; }
   .ch-strip > :last-child { margin-right: auto; }
 }
-.how { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
-.how ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
-.how li { display: list-item; }
-.how li > * { vertical-align: middle; }
-.how li > span { margin-right: 8px; }
+/* Khối Cách Lấy (vòng #30): khung cổ tịch gọn, số thứ tự vàng kim cổ, nút Đi canh phải có sức nặng `tm-weighty`. */
+.how { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); box-shadow: inset 0 0 0 1px var(--u-tm-paper); }
+.how > b { font-size: 13px; padding-bottom: 4px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.how ol { margin: 0; padding: 0; list-style: none; counter-reset: how; display: flex; flex-direction: column; }
+.how li { counter-increment: how; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.how li + li { border-top: 1px dashed var(--u-tm-paper-line); }
+.how li::before { content: counter(how); flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); color: var(--u-tm-ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.how li > span:not(.tm-bw) { flex: 1; min-width: 0; font-size: 13px; }
+.how li .tm-bw { flex: none; }
+.how li .tm-bw-s .tm-brush { min-width: 48px; height: 28px; padding: 0 10px; justify-content: center; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); }
+.how li .tm-bw-s .tm-brush:hover:not(:disabled):not(.is-lock) { background: color-mix(in srgb, var(--u-tm-gold) 18%, var(--u-tm-paper)); }
