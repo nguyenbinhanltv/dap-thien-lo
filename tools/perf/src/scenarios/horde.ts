@@ -10,6 +10,8 @@
 // H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`?dienvo=1&play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
 // camera Biển Quái của H3, `--zoom` nhân thêm khoảng cách); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
 //   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] (các tham số còn lại như trên)
+// H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, sáu ảnh mỗi chiêu.
+//   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,6 +22,7 @@ import { list, num, opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { sheet, writeJson, type SheetRow } from '../lib/shot';
 import { G1, hordeGate, summarize, type HordeRow, type HordeView } from '../lib/horde';
+import { runSkills } from './hordeSkills';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const LOCK = 'D:/claude-tmp/locks/perf.lock';
@@ -121,6 +124,15 @@ export default {
     const shots = new Map<string, Buffer>();
     const bad: string[] = [];
     let gpu = '';
+    if (opt('--mode', 'spike') === 'skills') {
+      try {
+        bad.push(...(await runSkills(r, { renderers, views, paths: list('--paths', 'kiem_tu,tuyet_thuc'), zoom, secs: num('--secs', 20), style, level: num('--level', 30) })));
+      } finally {
+        if (useLock) fs.rmSync(LOCK, { force: true });
+      }
+      if (bad.length) throw new Error('[horde skills] ' + bad.join('; '));
+      return;
+    }
     try {
       for (const renderer of renderers) {
         for (const v of views) {

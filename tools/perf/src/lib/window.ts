@@ -243,7 +243,7 @@ export interface ViewerDebug {
 
 /** `window.__action`: sân khấu chơi tay / Biển Quái ở bản dev (apps/client/src/game/action/actionStage.ts). */
 export interface ActionDebug {
-  stage: { horde: { resetStats(): void } | null };
+  stage: { horde: { resetStats(): void; fxMask(cast?: boolean): number } | null };
   autopilot(on?: boolean): boolean;
   state(): { kills: number; total: number; alive: number; minions: number; ended: boolean; winner: string; sec: number };
   /** Số đo của lớp vẽ bầy quái lính (null khi không phải trận Biển Quái). */
@@ -258,7 +258,10 @@ export interface ActionDebug {
     tickMs: number;
     tickMax: number;
     dropped: number;
+    /** VFX chiêu vùng (H4): số chiêu / vết / lưỡi kiếm đang vẽ, mặt nạ bit theo mục bộ chiêu, loại hình từng mục. */
+    fx: { acts: number; decals: number; blades: number; mask: number; kit: (string | null)[]; list: string[] };
   } | null;
+  cast(slot: number): void;
 }
 
 /** `window.__dienvo`: phòng tập Diễn Võ Trường (`?dienvo=1`, apps/client/src/game/dienvo/mount.ts). */

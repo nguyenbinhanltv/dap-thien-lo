@@ -245,6 +245,14 @@ export class ActionSim {
   protected fieldStrike(_src: Ent, _within: number, _power: number, _elem: string | undefined, _skill: IdleSkill | undefined): boolean {
     return false;
   }
+  /** Hướng ngắm của chiêu `sk` lúc ra chiêu (`R` = tầm theo `reach`). Biển Quái thay bằng cách ngắm theo hình chiêu của bầy. */
+  protected skillAim(p: Ent, _sk: IdleSkill, R: number): Aim {
+    return this.aimFrom(p, R);
+  }
+  /** Áp hiệu quả của chiêu thay cho đường mặc định (true = đã xử lý xong). Biển Quái dùng cho bộ chiêu vùng của bầy. */
+  protected skillOverride(_src: Ent, _sk: IdleSkill, _aim: Aim): boolean {
+    return false;
+  }
   /** Địch trong tầm thấy của người chơi cho điều kiện Pháp Lệnh khi tự động. */
   protected autoFoes(p: Ent): readonly { elite: boolean; boss: boolean }[] {
     return this.foes(p).filter((o) => this.gap(p, o) <= ACTION_AGGRO);
@@ -747,7 +755,34 @@ export class ActionSim {
     return pick.slice(0, cap).map((p) => p.e);
   }
 
+  /** Một thực thể trúng chiêu `sk`: tiêu ấn, sát thương (+ đòn phụ), choáng / Đoạn Thế, đặt ấn. */
+  protected strikeEnt(src: Ent, dst: Ent, sk: IdleSkill): void {
+    const f = this.f;
+    let mul = 1;
+    let extra = 0;
+    if (sk.consumeMark) {
+      const n = idleMarkCount(dst, sk.consumeMark.id, f);
+      if (n > 0) {
+        mul += (sk.consumeMark.perMark ?? 0) * n;
+        extra = (sk.consumeMark.extraHit ?? 0) * n;
+        dst.marks.delete(sk.consumeMark.id);
+      }
+    }
+    this.damage(src, dst, sk.power, sk.elem, mul, sk);
+    if (extra > 0) this.damage(src, dst, extra, sk.elem, 1, sk);
+    if (dst.alive && sk.stun) {
+      const was = dst.stunUntil;
+      this.stun(dst, sk.stun);
+      if (sk.breakStance && dst.stunUntil === was) {
+        dst.exposedUntil = Math.max(dst.exposedUntil, f + s2f(sk.breakStance.dur));
+        dst.exposedAmp = sk.breakStance.amp;
+      }
+    }
+    if (dst.alive && sk.applyMark) this.applyMarkTo(dst, sk.applyMark.id, sk.applyMark.n ?? 1);
+  }
+
   private resolveSkill(src: Ent, sk: IdleSkill, aim: Aim): void {
+    if (this.skillOverride(src, sk, aim)) return;
     const f = this.f;
     switch (sk.kind) {
       case 'summon': {
@@ -807,29 +842,7 @@ export class ActionSim {
         break;
     }
     const hits = this.shapeTargets(src, sk, aim);
-    for (const dst of hits) {
-      let mul = 1;
-      let extra = 0;
-      if (sk.consumeMark) {
-        const n = idleMarkCount(dst, sk.consumeMark.id, f);
-        if (n > 0) {
-          mul += (sk.consumeMark.perMark ?? 0) * n;
-          extra = (sk.consumeMark.extraHit ?? 0) * n;
-          dst.marks.delete(sk.consumeMark.id);
-        }
-      }
-      this.damage(src, dst, sk.power, sk.elem, mul, sk);
-      if (extra > 0) this.damage(src, dst, extra, sk.elem, 1, sk);
-      if (dst.alive && sk.stun) {
-        const was = dst.stunUntil;
-        this.stun(dst, sk.stun);
-        if (sk.breakStance && dst.stunUntil === was) {
-          dst.exposedUntil = Math.max(dst.exposedUntil, f + s2f(sk.breakStance.dur));
-          dst.exposedAmp = sk.breakStance.amp;
-        }
-      }
-      if (dst.alive && sk.applyMark) this.applyMarkTo(dst, sk.applyMark.id, sk.applyMark.n ?? 1);
-    }
+    for (const dst of hits) this.strikeEnt(src, dst, sk);
     this.skillOnField(src, sk, aim, hits.length);
   }
 
@@ -976,7 +989,7 @@ export class ActionSim {
     p.busyUntil = f + lock;
     p.skillBusyUntil = f + lock;
     const R = sk.kind === 'aoe' ? Math.max(clampReach(sk.reach?.range, 4), sk.reach?.radius ?? 0) : clampReach(sk.reach?.range, 4);
-    const aim = this.aimFrom(p, R);
+    const aim = this.skillAim(p, sk, R);
     p.yaw = Math.atan2(aim.dx, aim.dz);
     this.cues.push({ k: 'cast', idx: p.idx, skill: sk.id, target: aim.target });
     this.effects.push({ at: f + Math.min(Math.max(0, s2f(sk.hitAt)), lock), src: p, skill: sk, aim });

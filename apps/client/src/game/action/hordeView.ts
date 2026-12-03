@@ -3,20 +3,24 @@
 // (`StagePresenter`). Chỉ là hình: không đổi mô phỏng, không gửi gì lên server.
 //  - Nạp: nướng VAT + biên dịch trước pipeline (`eng.warmObject`) TRƯỚC khi trận chạy (`ready`), nên con quái đầu tiên xuất hiện không khựng.
 //  - Mỗi bước mô phỏng (`onStep`): đọc `HordeEvents` (sinh, trúng đòn/chết, cắn, kiếm bay) → bể bản thể (`MinionPool`), số chí mạng (có trần), lưỡi kiếm bay.
+//  - Chiêu trong bộ chiêu bầy (H4): sự kiện `HEV_FX` → `HordeFx` (vết mực + chỉ vàng đúng hình hỏi vùng, mưa kiếm, kiếm xoay, cự kiếm; hai draw call).
 //  - Mỗi khung (`update`): bám vị trí mô phỏng có làm mượt, chớp trúng đòn, xác bật lùi + tan mực, ghi bộ đệm bản thể (không cấp phát).
 // Quái lính KHÔNG có nhãn, thanh máu hay vạch báo; số sát thương chỉ hiện khi chí mạng.
 import * as THREE from 'three/webgpu';
-import { HEF_CRIT, HEF_KILL, HEV_BITE, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_CAPACITY, SEA_SWORD, type HordeSim, type HordeSpec } from '@dtl/shared';
+import { HEF_KILL, HEV_BITE, HEV_FX, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_CAPACITY, SEA_SWORD, clampHordeShape, type HordeShape, type HordeSim, type HordeSpec } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { logger } from '../../base/log';
 import type { Game } from '../engine';
+import { claimedSkillFx } from '../fx/fxClaim';
 import { longUyenFx, swordOfModel } from '../fx/longUyenFx';
+import { AoeBlades, AoeDecals } from '../../render/crowd/aoeFx';
 import { CrowdShadow } from '../../render/crowd/crowdShadow';
 import { THUYMAC } from '../../render/style/thuymac/env';
 import { longUyenCast } from '../../render/vfx/longUyenCast';
 import { CROWD_BITE, CROWD_DEATH, CROWD_RUN, crowdCapable, loadCrowdKit, type CrowdKit } from './crowdKit';
 import { hordeLod } from './crowdLod';
+import { HordeFx } from './hordeFx';
 import { MinionPool } from './minionPool';
 
 const log = logger('horde');
@@ -29,10 +33,12 @@ export const HORDE_MINION_SCALE = 0.62;
 const DYING_ROOM = 96;
 /** Chờ biên dịch trước tối đa bấy nhiêu ms rồi cho trận chạy. */
 const WARM_TIMEOUT_MS = 8000;
-/** Trần số chí mạng: nạp `rate` số mỗi giây, dồn tối đa `burst`. */
-const CRIT_NUMS = { rate: 10, burst: 4 } as const;
 /** Lưỡi kiếm bay (đòn thường tự bắn): cỡ và thời gian tan. */
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
+/** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
+const AOE_CAP = { decals: 24, blades: 128 } as const;
+/** Rung camera lúc chiêu vùng trúng: quạt, vùng nhỏ, vùng lớn (cự kiếm r20). */
+const AOE_SHAKE = { fan: 0.22, small: 0.3, big: 0.55 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -50,6 +56,8 @@ export interface HordeViewStats {
   tickMax: number;
   /** Sự kiện trình bày bị bỏ vì tràn bộ đệm (từ đầu trận). */
   dropped: number;
+  /** VFX chiêu vùng (H4): số chiêu đang vẽ, số vết sát đất, số lưỡi kiếm (mỗi lưới một draw call khi có bản thể). */
+  fx: { acts: number; decals: number; blades: number; mask: number; kit: (string | null)[]; list: string[] };
 }
 
 export class HordeView {
@@ -63,12 +71,17 @@ export class HordeView {
   private readonly slotInst = new Int16Array(SEA_CAPACITY).fill(-1);
   private readonly slotPool = new Uint8Array(SEA_CAPACITY);
   private shadow: CrowdShadow | null = null;
+  private decals: AoeDecals | null = null;
+  private blades: AoeBlades | null = null;
+  private fx: HordeFx | null = null;
+  /** Chiêu mà lớp này đã nhận vẽ thay VFX mặc định (`claimedSkillFx`). */
+  private claimed: string[] = [];
+  private ended = false;
   private disposed = false;
   private loadMs = 0;
   private tickSum = 0;
   private tickN = 0;
   private tickMax = 0;
-  private nums: number = CRIT_NUMS.burst;
   private dropped = 0;
   private seed = 20261203;
   private readonly rng = (): number => {
@@ -109,8 +122,26 @@ export class HordeView {
     for (const p of this.pools) p.clear();
     this.slotInst.fill(-1);
     if (this.shadow) this.shadow.count = 0;
-    this.nums = CRIT_NUMS.burst;
     this.dropped = 0;
+    this.fx?.clear();
+    this.ended = false;
+    this.claim();
+  }
+
+  /** Nhận vẽ các chiêu của bộ chiêu bầy thay VFX mặc định (chỉ khi lưới VFX chiêu vùng đã dựng xong). */
+  private claim(): void {
+    this.unclaim();
+    if (!this.fx) return;
+    for (const k of this.spec.kit ?? []) {
+      if (!k || typeof k.skill !== 'string' || !clampHordeShape(k.shape)) continue;
+      claimedSkillFx.add(k.skill);
+      this.claimed.push(k.skill);
+    }
+  }
+
+  private unclaim(): void {
+    for (const id of this.claimed) claimedSkillFx.delete(id);
+    this.claimed.length = 0;
   }
 
   private async load(): Promise<void> {
@@ -152,6 +183,16 @@ export class HordeView {
       }
       shadow.count = 2;
       root.add(shadow.mesh);
+      // VFX chiêu vùng: hai lưới instanced, biên dịch trước cùng bầy (chiêu đầu tiên không khựng)
+      const tint = { ink: FLAGS.thuymac ? THUYMAC.ink : '#101418', gold: FLAGS.thuymac ? THUYMAC.gold : '#e8d48a', vfxMask: true };
+      // vết sát đất KHÔNG vào mặt nạ VFX của Họa Cảnh: mặt nạ phủ cả ô vuông của vết (kể cả chỗ alpha ~0) làm mặt sân trong ô sáng hẳn lên
+      const decals = new AoeDecals({ capacity: AOE_CAP.decals, ...tint, vfxMask: false });
+      const blades = new AoeBlades({ capacity: AOE_CAP.blades, ...tint });
+      this.decals = decals;
+      this.blades = blades;
+      decals.count = 2;
+      blades.count = 2;
+      root.add(decals.mesh, blades.mesh);
       // có trần chờ: hàng đợi biên dịch kẹt (tab nền) thì vẫn cho trận chạy. Lượt biên dịch tới muộn vẫn biên dịch đúng nhóm này
       // (`compileObject` gỡ nhóm khỏi cảnh sau phần đồng bộ, nên gắn lại khi nó xong).
       const warm = eng.warmObject(root);
@@ -176,6 +217,18 @@ export class HordeView {
         );
       });
       shadow.count = 0;
+      decals.count = 0;
+      blades.count = 0;
+      this.fx = new HordeFx(
+        decals,
+        blades,
+        {
+          ground: groundAt,
+          impact: (kind, R) => eng.shake.kick(kind === 'fan' ? AOE_SHAKE.fan : R >= 12 ? AOE_SHAKE.big : AOE_SHAKE.small),
+        },
+        this.low,
+      );
+      this.claim();
       eng.scene.add(root);
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
@@ -191,6 +244,7 @@ export class HordeView {
     const ev = sim.events;
     this.dropped = ev.dropped;
     if (this.pools.length === 0 || ev.n === 0) return;
+    const fx = this.fx;
     const { kind, slot, type, flags, v, x, z, dx, dz } = ev;
     const { slotInst, slotPool, pools } = this;
     const me = sim.ent(0);
@@ -210,16 +264,14 @@ export class HordeView {
         if (inst < 0) continue;
         const fl = flags[i]!;
         pools[slotPool[s]!]!.hit(inst, (fl & HEF_KILL) !== 0, dx[i]!, dz[i]!);
-        if (fl & HEF_CRIT && this.nums >= 1) {
-          this.nums--;
-          _v.set(x[i]!, gy + 1.1, z[i]!);
-          this.eng.dmg?.spawn(`${Math.round(v[i]!)}!`, _v, 'crit');
-        }
       } else if (k === HEV_BITE) {
         const inst = slotInst[s]!;
         if (inst >= 0) pools[slotPool[s]!]!.bite(inst);
       } else if (k === HEV_SHOT) {
         this.shot(x[i]!, gy, z[i]!, dx[i]!, dz[i]!);
+      } else if (k === HEV_FX && fx) {
+        const shape: HordeShape | null = sim.kitShape(type[i]!);
+        if (shape) fx.event(flags[i]!, s, type[i]!, v[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, shape);
       }
     }
   }
@@ -257,7 +309,6 @@ export class HordeView {
     const t0 = performance.now();
     const me = sim.ent(0);
     const gy = me ? groundAt(me.x, me.z) : 0;
-    this.nums = Math.min(CRIT_NUMS.burst, this.nums + dt * CRIT_NUMS.rate);
     const sh = this.shadow;
     const sd = sh?.data;
     let ns = 0;
@@ -286,6 +337,16 @@ export class HordeView {
       sh.count = ns;
       if (ns > 0) sh.commit();
     }
+    const fx = this.fx;
+    if (fx) {
+      if (sim.ended && !this.ended) {
+        this.ended = true;
+        fx.finish();
+      }
+      // hình gắn theo người chơi bám vị trí ĐANG VẼ của nhân vật (model đã nội suy), không phải vị trí mô phỏng
+      const av = this.eng.ents?.players.get(this.eng.sid);
+      fx.update(dt, av ? av.x : (me?.x ?? 0), av ? av.z : (me?.z ?? 0), gy);
+    }
     const cost = performance.now() - t0;
     this.tickSum += cost;
     this.tickN++;
@@ -296,6 +357,11 @@ export class HordeView {
     this.tickSum = 0;
     this.tickN = 0;
     this.tickMax = 0;
+  }
+
+  /** Mặt nạ bit các mục bộ chiêu đang có VFX (rẻ, gọi được mỗi khung; công cụ đo). `cast`: chỉ các mục đang báo trước. */
+  fxMask(cast = false): number {
+    return (cast ? this.fx?.castMask : this.fx?.mask) ?? 0;
   }
 
   stats(): HordeViewStats {
@@ -310,12 +376,20 @@ export class HordeView {
       error: this.error,
       drawn,
       dying,
-      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0),
+      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0),
       kits: this.kits.map((k) => ({ mon: k.mon, lod: k.lod, triangles: k.vat.triangles, verts: k.vat.layout.verts, bakeMs: k.vat.bakeMs, vatBytes: k.vat.bytes })),
       loadMs: this.loadMs,
       tickMs: this.tickN ? this.tickSum / this.tickN : 0,
       tickMax: this.tickMax,
       dropped: this.dropped,
+      fx: {
+        acts: this.fx?.live ?? 0,
+        decals: this.fx?.decalsLive ?? 0,
+        blades: this.fx?.bladesLive ?? 0,
+        mask: this.fx?.mask ?? 0,
+        list: this.fx?.list() ?? [],
+        kit: (this.spec.kit ?? []).map((k) => (k ? (clampHordeShape(k.shape)?.kind ?? null) : null)),
+      },
     };
   }
 
@@ -327,9 +401,14 @@ export class HordeView {
     this.pools = [];
     this.shadow?.dispose();
     this.shadow = null;
+    this.unclaim();
+    this.fx = null;
+    this.decals?.dispose();
+    this.blades?.dispose();
+    this.decals = null;
+    this.blades = null;
   }
 }
 
-const _v = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();

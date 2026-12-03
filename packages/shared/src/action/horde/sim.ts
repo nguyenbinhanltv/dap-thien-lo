@@ -15,10 +15,14 @@ import {
   HEF_SKILL,
   HEV_AIM,
   HEV_BITE,
+  HEV_FX,
   HEV_HIT,
   HEV_SHOT,
   HEV_SHOT_END,
   HEV_SPAWN,
+  HFX_CAST,
+  HFX_END,
+  HFX_HIT,
   HordeEvents,
   SEA_BITE_REACH,
   SEA_BITE_WINDUP_F,
@@ -26,8 +30,12 @@ import {
   SEA_COLLIDE_EVERY,
   SEA_SHOTS,
   SEA_SPAWN_RING,
+  SEA_KIT_MAX,
   SEA_TARGET_MUL,
+  SEA_ZONES,
+  clampHordeShape,
   type HordePlan,
+  type HordeShape,
   type HordeSpec,
 } from './types';
 
@@ -39,6 +47,10 @@ const KNOCK = 5;
 /** Số "địch" tối đa đưa vào điều kiện Pháp Lệnh (`targets_gte` chỉ cần đếm tới vài con). */
 const AUTO_FOES_CAP = 16;
 const MINION_FOE = { elite: false, boss: false } as const;
+/** Chiêu của bộ chiêu bầy ngắm vào tốp quái lính dày nhất, trừ khi tốp đó thưa hơn mức này mà có tinh anh / Ải Chủ trong tầm. */
+const KIT_PACK_MIN = 4;
+/** Số thực thể địch mỗi lưỡi trăng (`line`) nhớ là đã trúng. */
+const ZONE_ENTS = 8;
 
 /** Kiếm bay đang bay (mảng phẳng, `SEA_SHOTS` ô). */
 export interface HordeShots {
@@ -72,6 +84,26 @@ export class HordeSim extends ActionSim {
   private readonly pt = { x: 0, z: 0 };
   private phase = 0;
   private tidesLeft: number;
+  /** Bộ chiêu bầy (H4), cùng chỉ số với `spec.kit` (null = mục không hợp lệ) và bảng tra id chiêu → chỉ số. */
+  private readonly kit: (HordeShape | null)[] = [];
+  private readonly kitOf = new Map<string, number>();
+  /** Vùng chiêu kéo dài (mưa kiếm, quỹ đạo, từng lưỡi trăng): mảng phẳng `SEA_ZONES` ô, `zKit` = chỉ số bộ chiêu (−1 = trống). */
+  private readonly zKit = new Int8Array(SEA_ZONES).fill(-1);
+  private readonly zSkill: (IdleSkill | null)[] = new Array<IdleSkill | null>(SEA_ZONES).fill(null);
+  private readonly zX = new Float32Array(SEA_ZONES);
+  private readonly zZ = new Float32Array(SEA_ZONES);
+  private readonly zDx = new Float32Array(SEA_ZONES);
+  private readonly zDz = new Float32Array(SEA_ZONES);
+  /** Bước của nhịp kế (lưỡi trăng: bước rời gốc), bước bắt đầu, số nhịp đã chạy (lưỡi trăng: thứ tự lưỡi), quãng còn lại, số quái lính đã trúng. */
+  private readonly zNext = new Int32Array(SEA_ZONES);
+  private readonly zStart = new Int32Array(SEA_ZONES);
+  private readonly zTick = new Int16Array(SEA_ZONES);
+  private readonly zLeft = new Float32Array(SEA_ZONES);
+  private readonly zHits = new Int16Array(SEA_ZONES);
+  private readonly zLive = new Uint8Array(SEA_ZONES);
+  private readonly zId = new Int32Array(SEA_ZONES);
+  private readonly zEnts = new Int16Array(SEA_ZONES * ZONE_ENTS);
+  private zoneN = 0;
 
   constructor(plan: HordePlan, opts: ActionSimOpts = {}) {
     super(plan, opts);
@@ -100,6 +132,11 @@ export class HordeSim extends ActionSim {
       this.proxies.push(e);
       this.biteCdF[i] = Math.max(SEA_BITE_WINDUP_F + 1, s2f(en.attackCd));
     });
+    (Array.isArray(spec.kit) ? spec.kit : []).slice(0, SEA_KIT_MAX).forEach((k, i) => {
+      const sh = k && typeof k.skill === 'string' && !this.kitOf.has(k.skill) ? clampHordeShape(k.shape) : null;
+      this.kit.push(sh);
+      if (sh) this.kitOf.set(k.skill, i);
+    });
     this.sum.total += minions;
     if (spec.phases.length > 0) this.sum.waveCount = spec.phases.length;
   }
@@ -109,6 +146,18 @@ export class HordeSim extends ActionSim {
   /** Số địch đang sống: thực thể (tinh anh, Ải Chủ, quái triệu tập) + quái lính. */
   override aliveFoes(): number {
     return this.entFoes() + this.field.n;
+  }
+  /** Hình (đã kẹp) của mục `i` trong bộ chiêu bầy `spec.kit`; null nếu không có / không hợp lệ. Sự kiện `HEV_FX` mang chỉ số này ở `type`. */
+  kitShape(i: number): HordeShape | null {
+    return this.kit[i] ?? null;
+  }
+  /** Chỉ số trong bộ chiêu bầy của chiêu `id` (−1 = chiêu đi đường mặc định). */
+  kitIndex(id: string): number {
+    return this.kitOf.get(id) ?? -1;
+  }
+  /** Số vùng chiêu kéo dài đang chạy. */
+  zones(): number {
+    return this.zoneN;
   }
   /** Số quái lính đang sống. */
   minions(): number {
@@ -132,6 +181,7 @@ export class HordeSim extends ActionSim {
   protected override preAct(): void {
     this.runTides();
     this.runShots();
+    this.runZones();
   }
 
   protected override postAct(): void {
@@ -244,7 +294,7 @@ export class HordeSim extends ActionSim {
   // ---- sát thương lên quái lính ----
 
   /** Một đòn `power × ATK` của `src` lên quái lính ô `i` (cùng công thức `rollHit`); (dx, dz) = hướng đòn cho trình bày và đánh bật. */
-  private hitMinion(src: ActionSimEnt, i: number, power: number, elem: string | undefined, flags: number, dx: number, dz: number): number {
+  private hitMinion(src: ActionSimEnt, i: number, power: number, elem: string | undefined, flags: number, dx: number, dz: number, knock = KNOCK): number {
     const fl = this.field;
     if (!fl.alive[i] || power <= 0) return 0;
     const ty = fl.type[i]!;
@@ -259,8 +309,8 @@ export class HordeSim extends ActionSim {
       this.sum.kills++;
     } else {
       fl.hp[i] = hp - dealt;
-      fl.kx[i] = fl.kx[i]! + dx * KNOCK;
-      fl.kz[i] = fl.kz[i]! + dz * KNOCK;
+      fl.kx[i] = fl.kx[i]! + dx * knock;
+      fl.kz[i] = fl.kz[i]! + dz * knock;
     }
     return dealt;
   }
@@ -270,8 +320,8 @@ export class HordeSim extends ActionSim {
     if (src.lifesteal > 0 && dealt > 0) this.heal(src, Math.floor(dealt * src.lifesteal));
   }
 
-  /** Đánh các quái lính trong `field.out[0..n)` từ tâm (cx, cz), tối đa `cap` con gần tâm nhất. */
-  private hitOut(src: ActionSimEnt, n: number, cap: number, cx: number, cz: number, power: number, elem: string | undefined): void {
+  /** Đánh các quái lính trong `field.out[0..n)` từ tâm (cx, cz), tối đa `cap` con gần tâm nhất; con chưa chết bị đánh bật `knock` m/s ra xa tâm. */
+  private hitOut(src: ActionSimEnt, n: number, cap: number, cx: number, cz: number, power: number, elem: string | undefined, knock = KNOCK): void {
     const fl = this.field;
     if (n <= 0 || cap <= 0) return;
     if (n > cap) {
@@ -292,9 +342,334 @@ export class HordeSim extends ActionSim {
         dx = 0;
         dz = 1;
       }
-      dealt += this.hitMinion(src, j, power, elem, HEF_SKILL, dx, dz);
+      dealt += this.hitMinion(src, j, power, elem, HEF_SKILL, dx, dz, knock);
     }
     this.leech(src, dealt);
+  }
+
+  // ---- bộ chiêu vùng của bầy (H4): hình riêng theo `spec.kit`, mọi lần hỏi vùng đi qua lưới của `MinionField` ----
+
+  /**
+   * Ngắm cho chiêu trong bộ chiêu bầy: hướng / tâm vùng đặt lên tốp quái lính dày nhất trong tầm của hình (không phải con gần nhất), trừ khi tốp đó thưa
+   * mà có tinh anh / Ải Chủ trong tầm. Tâm của `rain` / `drop` chốt ngay lúc ra chiêu (pha báo trước vẽ đúng chỗ sẽ trúng). Phát `HFX_CAST`.
+   */
+  protected override skillAim(p: ActionSimEnt, sk: IdleSkill, R: number): ActionAim {
+    const ki = p.team === 0 ? this.kitOf.get(sk.id) : undefined;
+    const sh = ki === undefined ? null : this.kit[ki]!;
+    if (ki === undefined || !sh) return this.aimFrom(p, R);
+    const fl = this.field;
+    const ev = this.events;
+    const reach = sh.kind === 'fan' || sh.kind === 'rain' || sh.kind === 'drop' ? sh.range : sh.kind === 'orbit' ? sh.radius + sh.width : sh.len;
+    const n0 = ev.n;
+    const a = this.aimFrom(p, Math.max(reach, 1));
+    // điểm ngắm của lớp cha (con gần nhất) không dùng nữa: bỏ sự kiện `HEV_AIM` nó vừa phát, phát lại bên dưới theo điểm ngắm của hình
+    ev.n = n0;
+    let pack = 0;
+    if (fl.n > 0 && sh.kind !== 'orbit') {
+      if (sh.kind === 'fan') pack = fl.dense(p.x, p.z, sh.range * 0.6, sh.range * 0.45);
+      else if (sh.kind === 'line') pack = fl.dense(p.x, p.z, sh.len * 0.6, 3);
+      else pack = fl.dense(p.x, p.z, sh.range, Math.min(sh.radius, 6));
+    }
+    const ent = a.target >= 0 ? this.ents_[a.target] : undefined;
+    const entIn = !!ent && Math.hypot(ent.x - p.x, ent.z - p.z) <= reach + ent.r;
+    if (pack > 0 && !(entIn && pack < KIT_PACK_MIN)) {
+      const dx = fl.denseX - p.x;
+      const dz = fl.denseZ - p.z;
+      const l = Math.hypot(dx, dz);
+      if (l > 0.5) {
+        a.dx = dx / l;
+        a.dz = dz / l;
+      }
+      a.target = -1;
+      a.tx = fl.denseX;
+      a.tz = fl.denseZ;
+      a.has = true;
+      a.tr = 0;
+    }
+    if (sh.kind === 'rain' || sh.kind === 'drop') {
+      // tâm vùng đặt: điểm ngắm kẹp trong tầm; không có gì để ngắm thì đặt trước mặt
+      let dx = a.has ? a.tx - p.x : a.dx * Math.min(sh.range, 4);
+      let dz = a.has ? a.tz - p.z : a.dz * Math.min(sh.range, 4);
+      const l = Math.hypot(dx, dz);
+      if (l > sh.range && l > 1e-6) {
+        dx *= sh.range / l;
+        dz *= sh.range / l;
+      }
+      const c = this.clampArena({ x: p.x + dx, z: p.z + dz }, 0);
+      a.tx = c.x;
+      a.tz = c.z;
+      a.has = true;
+    }
+    if (a.target < 0 && a.has) ev.push(HEV_AIM, -1, 0, 0, 0, a.tx, a.tz, a.dx, a.dz);
+    const lock = Math.max(1, s2f(sk.lock));
+    const wait = Math.min(Math.max(0, s2f(sk.hitAt)), lock) / ACTION_HZ;
+    const placed = sh.kind === 'rain' || sh.kind === 'drop';
+    ev.push(HEV_FX, -1, ki, HFX_CAST, wait, placed ? a.tx : p.x, placed ? a.tz : p.z, a.dx, a.dz);
+    return a;
+  }
+
+  /** Chiêu trong bộ chiêu bầy: áp hình riêng lên thực thể địch (tinh anh, Ải Chủ) và quái lính, thay đường `reach` mặc định. */
+  protected override skillOverride(src: ActionSimEnt, sk: IdleSkill, aim: ActionAim): boolean {
+    const ki = src.team === 0 ? this.kitOf.get(sk.id) : undefined;
+    const sh = ki === undefined ? null : this.kit[ki]!;
+    if (ki === undefined || !sh) return false;
+    const fl = this.field;
+    const ev = this.events;
+    switch (sh.kind) {
+      case 'fan': {
+        const cos = Math.cos(sh.arc / 2);
+        const ents = this.ents_;
+        for (let i = 0, n = ents.length; i < n; i++) {
+          const e = ents[i]!;
+          if (e.team === src.team || !e.alive || !e.visible) continue;
+          const ex = e.x - src.x;
+          const ez = e.z - src.z;
+          const d = Math.sqrt(ex * ex + ez * ez);
+          if (d > sh.range + e.r || (d > 1e-6 && (ex * aim.dx + ez * aim.dz) / d < cos)) continue;
+          this.strikeEnt(src, e, sk);
+        }
+        if (fl.n > 0) this.hitOut(src, fl.fan(src.x, src.z, aim.dx, aim.dz, sh.range, cos), sh.cap, src.x, src.z, sk.power, sk.elem, sh.knock);
+        ev.push(HEV_FX, -1, ki, HFX_HIT, 0, src.x, src.z, aim.dx, aim.dz);
+        break;
+      }
+      case 'drop': {
+        this.circleEnts(src, sk, aim.tx, aim.tz, sh.radius, 0);
+        if (fl.n > 0) this.hitOut(src, fl.circle(aim.tx, aim.tz, sh.radius), sh.cap, aim.tx, aim.tz, sk.power, sk.elem, sh.knock);
+        ev.push(HEV_FX, -1, ki, HFX_HIT, 0, aim.tx, aim.tz, aim.dx, aim.dz);
+        break;
+      }
+      case 'rain': {
+        const s = sh.ticks > 1 ? this.zoneOpen(ki, sk, aim.tx, aim.tz, aim.dx, aim.dz) : -1;
+        this.rainTick(src, sk, sh, ki, s, aim.tx, aim.tz, 0);
+        if (s >= 0) {
+          this.zTick[s] = 1;
+          this.zNext[s] = this.f + Math.max(1, s2f(sh.every));
+        }
+        break;
+      }
+      case 'orbit': {
+        const s = this.zoneOpen(ki, sk, src.x, src.z, aim.dx, aim.dz);
+        this.orbitTick(src, sk, sh, ki, s, 0);
+        if (s >= 0) {
+          this.zTick[s] = 1;
+          this.zNext[s] = this.f + Math.max(1, s2f(sh.every));
+        }
+        break;
+      }
+      case 'line': {
+        const gap = Math.max(1, s2f(sh.gap));
+        for (let w = 0; w < sh.waves; w++) {
+          const s = this.zoneOpen(ki, sk, src.x, src.z, aim.dx, aim.dz);
+          if (s < 0) {
+            // hết ô vùng ngay lưỡi đầu: vẫn đánh MỘT nhịp tức thì trên cả dải (như `rain` / `orbit` còn nhịp đầu), không để chiêu tốn hồi mà không trúng gì
+            if (w === 0) this.lineNow(src, sk, sh, ki, aim.dx, aim.dz);
+            break;
+          }
+          this.zTick[s] = w;
+          this.zNext[s] = this.f + w * gap;
+          this.zLeft[s] = sh.len;
+          this.zId[s] = ++this.shotSeq;
+          this.zEnts.fill(-1, s * ZONE_ENTS, (s + 1) * ZONE_ENTS);
+        }
+        break;
+      }
+    }
+    return true;
+  }
+
+  /** Thực thể địch chạm vòng tròn: nhịp đầu (`tick` 0) đi nguyên đường chiêu, nhịp sau chỉ sát thương `power × mul`. */
+  private circleEnts(src: ActionSimEnt, sk: IdleSkill, cx: number, cz: number, rad: number, tick: number, mul = 1): void {
+    const ents = this.ents_;
+    for (let i = 0, n = ents.length; i < n; i++) {
+      const e = ents[i]!;
+      if (e.team === src.team || !e.alive || !e.visible) continue;
+      const ex = e.x - cx;
+      const ez = e.z - cz;
+      const rr = rad + e.r;
+      if (ex * ex + ez * ez > rr * rr) continue;
+      if (tick === 0) this.strikeEnt(src, e, sk);
+      else this.damage(src, e, sk.power * mul, sk.elem, 1, sk);
+    }
+  }
+
+  private rainTick(src: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'rain' }>, ki: number, slot: number, cx: number, cz: number, tick: number): void {
+    const fl = this.field;
+    this.circleEnts(src, sk, cx, cz, sh.radius, tick, sh.mul);
+    if (fl.n > 0) this.hitOut(src, fl.circle(cx, cz, sh.radius), sh.cap, cx, cz, sk.power * sh.mul, sk.elem);
+    this.events.push(HEV_FX, slot, ki, HFX_HIT, tick, cx, cz, slot >= 0 ? this.zDx[slot]! : 0, slot >= 0 ? this.zDz[slot]! : 1);
+  }
+
+  /** Một nhịp của quỹ đạo kiếm quanh `src`: cả vành `radius ± width`. Sự kiện mang hướng của thanh kiếm số 0 ở nhịp này (lớp vẽ đồng bộ góc xoay). */
+  private orbitTick(src: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'orbit' }>, ki: number, slot: number, tick: number): void {
+    const fl = this.field;
+    const r0 = sh.radius - sh.width;
+    const r1 = sh.radius + sh.width;
+    if (tick % sh.entEvery === 0) {
+      const ents = this.ents_;
+      for (let i = 0, n = ents.length; i < n; i++) {
+        const e = ents[i]!;
+        if (e.team === src.team || !e.alive || !e.visible) continue;
+        const d = Math.hypot(e.x - src.x, e.z - src.z);
+        if (d > r1 + e.r || d < r0 - e.r) continue;
+        if (tick === 0) this.strikeEnt(src, e, sk);
+        else this.damage(src, e, sk.power * sh.mul, sk.elem, 1, sk);
+      }
+    }
+    if (fl.n > 0) this.hitOut(src, fl.ring(src.x, src.z, r0, r1), sh.cap, src.x, src.z, sk.power * sh.mul, sk.elem, sh.knock);
+    const a = (slot >= 0 ? Math.atan2(this.zDx[slot]!, this.zDz[slot]!) : src.yaw) + (sh.spin * tick * Math.max(1, s2f(sh.every))) / ACTION_HZ;
+    this.events.push(HEV_FX, slot, ki, HFX_HIT, tick, src.x, src.z, Math.sin(a), Math.cos(a));
+  }
+
+  /** Mở một vùng kéo dài ở ô trống thấp nhất; −1 nếu hết ô (chiêu chỉ còn nhịp đầu). */
+  private zoneOpen(ki: number, sk: IdleSkill, x: number, z: number, dx: number, dz: number): number {
+    const zk = this.zKit;
+    let s = 0;
+    while (s < SEA_ZONES && zk[s]! >= 0) s++;
+    if (s >= SEA_ZONES) return -1;
+    zk[s] = ki;
+    this.zSkill[s] = sk;
+    this.zX[s] = x;
+    this.zZ[s] = z;
+    this.zDx[s] = dx;
+    this.zDz[s] = dz;
+    this.zStart[s] = this.f;
+    this.zNext[s] = this.f;
+    this.zTick[s] = 0;
+    this.zLeft[s] = 0;
+    this.zHits[s] = 0;
+    this.zLive[s] = 0;
+    this.zoneN++;
+    return s;
+  }
+
+  private zoneClose(s: number): void {
+    const ki = this.zKit[s]!;
+    if (ki < 0) return;
+    this.events.push(HEV_FX, s, ki, HFX_END, this.zTick[s]!, this.zX[s]!, this.zZ[s]!, this.zDx[s]!, this.zDz[s]!);
+    this.zKit[s] = -1;
+    this.zSkill[s] = null;
+    this.zoneN--;
+  }
+
+  /**
+   * Các vùng kéo dài tiến một bước (trước khi người chơi hành động): nhịp mưa kiếm, nhịp quỹ đạo, lưỡi trăng bay. Người chơi gục = trận kết thúc ngay
+   * trong bước đó (cue `end`), nên vùng đang chạy KHÔNG phát `HFX_END`: lớp vẽ tự dọn khi trận kết thúc.
+   */
+  private runZones(): void {
+    if (this.zoneN === 0) return;
+    const p = this.player;
+    const f = this.f;
+    for (let s = 0; s < SEA_ZONES; s++) {
+      const ki = this.zKit[s]!;
+      if (ki < 0) continue;
+      const sh = this.kit[ki]!;
+      const sk = this.zSkill[s]!;
+      if (sh.kind === 'rain') {
+        if (f < this.zNext[s]!) continue;
+        const tick = this.zTick[s]!;
+        this.rainTick(p, sk, sh, ki, s, this.zX[s]!, this.zZ[s]!, tick);
+        this.zTick[s] = tick + 1;
+        this.zNext[s] = f + Math.max(1, s2f(sh.every));
+        if (tick + 1 >= sh.ticks) this.zoneClose(s);
+      } else if (sh.kind === 'orbit') {
+        this.zX[s] = p.x;
+        this.zZ[s] = p.z;
+        if (f >= this.zStart[s]! + s2f(sh.dur)) {
+          this.zoneClose(s);
+          continue;
+        }
+        if (f < this.zNext[s]!) continue;
+        const tick = this.zTick[s]!;
+        this.orbitTick(p, sk, sh, ki, s, tick);
+        this.zTick[s] = tick + 1;
+        this.zNext[s] = f + Math.max(1, s2f(sh.every));
+      } else if (sh.kind === 'line') {
+        if (f < this.zNext[s]!) continue;
+        this.lineStep(p, sk, sh, ki, s);
+      } else this.zoneClose(s);
+    }
+  }
+
+  /** Một lưỡi trăng bay một bước: trúng thực thể địch và quái lính trên đoạn vừa bay (mỗi con một lần mỗi lưỡi), xuyên hết; hết tầm thì tắt. */
+  /** `line` khi không còn ô vùng: một nhịp tức thì trên cả dải (thực thể đi đường chiêu đầy đủ, quái lính gần gốc trước, trần `cap`). */
+  private lineNow(p: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'line' }>, ki: number, dx: number, dz: number): void {
+    const fl = this.field;
+    this.events.push(HEV_FX, -1, ki, HFX_HIT, 0, p.x, p.z, dx, dz);
+    const ents = this.ents_;
+    for (let i = 0, n = ents.length; i < n; i++) {
+      const e = ents[i]!;
+      if (e.team === p.team || !e.alive || !e.visible) continue;
+      const rx = e.x - p.x;
+      const rz = e.z - p.z;
+      const along = rx * dx + rz * dz;
+      if (along < -e.r || along > sh.len + e.r || Math.abs(rx * dz - rz * dx) > sh.half + e.r) continue;
+      this.strikeEnt(p, e, sk);
+    }
+    if (fl.n === 0) return;
+    const n = fl.line(p.x, p.z, dx, dz, sh.len, sh.half);
+    if (n > sh.cap) fl.sortOut(n, p.x, p.z);
+    const power = sk.power * sh.mul;
+    let dealt = 0;
+    for (let k = 0; k < n && k < sh.cap; k++) dealt += this.hitMinion(p, fl.out[k]!, power, sk.elem, HEF_SKILL, dx, dz, sh.knock);
+    this.leech(p, dealt);
+  }
+
+  private lineStep(p: ActionSimEnt, sk: IdleSkill, sh: Extract<HordeShape, { kind: 'line' }>, ki: number, s: number): void {
+    const fl = this.field;
+    const x = this.zX[s]!;
+    const z = this.zZ[s]!;
+    const dx = this.zDx[s]!;
+    const dz = this.zDz[s]!;
+    const wave = this.zTick[s]!;
+    if (!this.zLive[s]) {
+      this.zLive[s] = 1;
+      this.events.push(HEV_FX, s, ki, HFX_HIT, wave, x, z, dx, dz);
+    }
+    const len = Math.min(sh.speed / ACTION_HZ, this.zLeft[s]!);
+    const b = s * ZONE_ENTS;
+    const ents = this.ents_;
+    for (let i = 0, n = ents.length; i < n; i++) {
+      const e = ents[i]!;
+      if (e.team === p.team || !e.alive || !e.visible) continue;
+      const rx = e.x - x;
+      const rz = e.z - z;
+      const along = rx * dx + rz * dz;
+      if (along < -e.r || along > len + e.r || Math.abs(rx * dz - rz * dx) > sh.half + e.r) continue;
+      let seen = false;
+      let free = -1;
+      for (let k = 0; k < ZONE_ENTS; k++) {
+        const v = this.zEnts[b + k]!;
+        if (v === e.idx) seen = true;
+        else if (v < 0 && free < 0) free = k;
+      }
+      // hết chỗ nhớ thì bỏ qua thực thể này (không đánh lặp mỗi bước)
+      if (seen || free < 0) continue;
+      this.zEnts[b + free] = e.idx;
+      if (wave === 0) this.strikeEnt(p, e, sk);
+      else this.damage(p, e, sk.power * sh.mul, sk.elem, 1, sk);
+    }
+    let hits = this.zHits[s]!;
+    if (fl.n > 0 && hits < sh.cap) {
+      const n = fl.line(x, z, dx, dz, len, sh.half);
+      if (n > 1) fl.sortOut(n, x, z);
+      const id = this.zId[s]!;
+      const power = sk.power * sh.mul;
+      let dealt = 0;
+      for (let k = 0; k < n && hits < sh.cap; k++) {
+        const j = fl.out[k]!;
+        if (fl.shot[j] === id) continue;
+        fl.shot[j] = id;
+        dealt += this.hitMinion(p, j, power, sk.elem, HEF_SKILL, dx, dz, sh.knock);
+        hits++;
+      }
+      this.zHits[s] = hits;
+      this.leech(p, dealt);
+    }
+    const left = this.zLeft[s]! - len;
+    this.zLeft[s] = left;
+    this.zX[s] = x + dx * len;
+    this.zZ[s] = z + dz * len;
+    if (left <= 1e-4) this.zoneClose(s);
   }
 
   protected override skillOnField(src: ActionSimEnt, sk: IdleSkill, aim: ActionAim, entsHit: number): void {

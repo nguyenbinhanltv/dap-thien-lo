@@ -6,7 +6,7 @@ import { actionPlan, HORDE_REF_GEAR, hordePlan, refBuild } from '@dtl/content/id
 import { readFlags } from '../../base/flags';
 import { hordeLod, pickLod } from './crowdLod';
 import { FOLLOW, FollowCam, followPose } from './followCam';
-import { fillHorde, foldBites, LiveSource, type CastAim } from './liveSource';
+import { FILL_MUL, fillHorde, foldBites, LiveSource, type CastAim } from './liveSource';
 
 const build = () => refBuild('kiem_tu', 8, HORDE_REF_GEAR);
 const horde = (seed = 7) => hordePlan(build(), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed })!;
@@ -75,6 +75,7 @@ describe('Biển Quái H2: nguồn trận sống', () => {
     const p = fillHorde(horde(), 150);
     expect(p.horde.aliveMax).toBe(150);
     expect(p.horde.tides.every((t) => t.fromSec === 0 && t.toSec === 0)).toBe(true);
+    expect(p.horde.tides.map((t) => t.count)).toEqual(horde().horde.tides.map((t) => t.count * FILL_MUL));
     expect(fillHorde(horde(), 0).horde.aliveMax).toBe(SEA_ALIVE_MAX.desktop);
     const src = new LiveSource(p, () => idle);
     for (let i = 0; i < 30; i++) src.advance(ACTION_DT);

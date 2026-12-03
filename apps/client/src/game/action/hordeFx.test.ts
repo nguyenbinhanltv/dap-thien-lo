@@ -1,0 +1,308 @@
+import { describe, expect, it } from 'vitest';
+import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
+import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING } from '../../render/crowd/aoeFx';
+import { FX_ACTS, HordeFx, RAIN_SWORDS, liveTtl, washFor, type BladeSink, type DecalSink } from './hordeFx';
+
+interface Decal {
+  x: number;
+  y: number;
+  bend?: number[];
+  z: number;
+  R: number;
+  dx: number;
+  dz: number;
+  kind: number;
+  p: number;
+  k: number;
+  w: number;
+  e: number;
+}
+interface Blade {
+  x: number;
+  y: number;
+  z: number;
+  len: number;
+  ax: number;
+  ay: number;
+  az: number;
+  alpha: number;
+  dissolve: number;
+}
+
+function sinks(dCap = 24, bCap = 128) {
+  const d: Decal[] = [];
+  const b: Blade[] = [];
+  const decals: DecalSink & { commits: number } = {
+    capacity: dCap,
+    count: 0,
+    commits: 0,
+    set(i, x, y, z, R, dx, dz, kind, p, k, w, e) {
+      d[i] = { x, y, z, R, dx, dz, kind, p, k, w, e };
+    },
+    fit(i, sx, sz, cx, cz, exy) {
+      Object.assign(d[i]!, { y: d[i]!.y, bend: [sx, sz, cx, cz, exy] });
+    },
+    commit() {
+      this.commits++;
+    },
+  };
+  const blades: BladeSink = {
+    capacity: bCap,
+    count: 0,
+    set(i, x, y, z, len, ax, ay, az, _width, alpha, dissolve) {
+      b[i] = { x, y, z, len, ax, ay, az, alpha, dissolve };
+    },
+    commit() {},
+  };
+  return { decals, blades, d: () => d.slice(0, decals.count), b: () => b.slice(0, blades.count) };
+}
+
+const FAN: HordeShape = { kind: 'fan', range: 8, arc: 2.4435, knock: 9, cap: 40 };
+const RAIN: HordeShape = { kind: 'rain', range: 9, radius: 6, ticks: 4, every: 0.3, mul: 0.5, cap: 32 };
+const ORBIT: HordeShape = { kind: 'orbit', radius: 4, width: 0.9, swords: 7, spin: 4.8, dur: 6, every: 0.2, entEvery: 5, mul: 0.3, knock: 4, cap: 14 };
+const LINE: HordeShape = { kind: 'line', len: 16, half: 1.5, speed: 30, waves: 3, gap: 0.15, mul: 0.45, knock: 6, cap: 32 };
+const DROP: HordeShape = { kind: 'drop', range: 6, radius: 20, knock: 10, cap: 300 };
+const F = 1 / 60;
+
+function run(fx: HordeFx, secs: number, px = 0, pz = 0): void {
+  for (let t = 0; t < secs - 1e-9; t += F) fx.update(F, px, pz, 0);
+}
+
+describe('HordeFx: hình vẽ = hình hỏi vùng', () => {
+  it('quạt: bán kính, nửa góc và hướng lấy từ hình + sự kiện; báo trước bám người chơi, trúng thì đứng yên ở gốc sự kiện', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 0, 0.2, 1, 2, 0, 1, FAN);
+    fx.update(F, 5, 6, 0);
+    let d = s.d()[0]!;
+    expect(d.kind).toBe(AOE_FAN);
+    expect(d.R).toBe(FAN.range);
+    expect(d.p).toBeCloseTo(Math.cos(FAN.arc / 2), 6);
+    expect([d.x, d.z]).toEqual([5, 6]);
+    expect(d.k).toBeGreaterThan(0);
+    expect(d.k).toBeLessThan(1);
+    expect(d.w).toBe(-1);
+    fx.event(HFX_HIT, -1, 0, 0, 3, 4, 0.6, 0.8, FAN);
+    fx.update(F, 9, 9, 0);
+    d = s.d()[0]!;
+    expect([d.x, d.z, d.dx, d.dz]).toEqual([3, 4, 0.6, 0.8]);
+    expect(d.k).toBe(1);
+    expect(d.w).toBeGreaterThan(0);
+    // tự tan, không cần sự kiện kết thúc
+    run(fx, 1);
+    expect(fx.live).toBe(0);
+    expect(s.decals.count).toBe(0);
+  });
+
+  it('cự kiếm: vòng tròn đúng tâm và bán kính; kiếm chạm đất đúng lúc trúng rồi tan', () => {
+    const s = sinks();
+    let hit: [string, number] | null = null;
+    const fx = new HordeFx(s.decals, s.blades, { impact: (k, R) => (hit = [k, R]) });
+    fx.event(HFX_CAST, -1, 4, 0.5, 10, -3, 0, 1, DROP);
+    run(fx, 0.1);
+    expect(s.d()[0]).toMatchObject({ kind: AOE_CIRCLE, x: 10, z: -3, R: 20 });
+    expect(s.blades.count).toBe(0);
+    run(fx, 0.3);
+    const falling = s.b()[0]!;
+    expect(falling.ay).toBe(-1);
+    expect(falling.y - falling.len).toBeGreaterThan(1);
+    fx.event(HFX_HIT, -1, 4, 0, 10, -3, 0, 1, DROP);
+    expect(hit).toEqual(['drop', 20]);
+    fx.update(F, 0, 0, 0);
+    const stuck = s.b()[0]!;
+    expect([stuck.x, stuck.z]).toEqual([10, -3]);
+    // mũi (gốc + trục × dài) cắm dưới mặt đất một chút
+    expect(stuck.y - stuck.len).toBeLessThan(0);
+    expect(stuck.y - stuck.len).toBeGreaterThan(-stuck.len * 0.1);
+    run(fx, 2.5);
+    expect(fx.live).toBe(0);
+    expect(s.blades.count).toBe(0);
+  });
+
+  it('mưa kiếm: mọi mũi kiếm nằm trong vòng tròn của nhịp; mỗi nhịp một loạt; hết vùng thì tan', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 1, 0.25, 7, 7, 0, 1, RAIN);
+    let maxBlades = 0;
+    const check = () => {
+      for (const b of s.b()) {
+        const tx = b.x + b.ax * b.len;
+        const tz = b.z + b.az * b.len;
+        expect(Math.hypot(tx - 7, tz - 7)).toBeLessThanOrEqual(RAIN.radius + 1e-3);
+      }
+      maxBlades = Math.max(maxBlades, s.blades.count);
+    };
+    for (let tick = 0; tick < RAIN.ticks; tick++) {
+      for (let t = 0; t < (tick === 0 ? 0.25 : RAIN.every) - 1e-9; t += F) {
+        fx.update(F, 0, 0, 0);
+        check();
+      }
+      fx.event(HFX_HIT, 2, 1, tick, 7, 7, 0, 1, RAIN);
+      expect(s.d()[0] ?? { kind: AOE_CIRCLE, R: 6 }).toMatchObject({ kind: AOE_CIRCLE, R: 6 });
+    }
+    expect(maxBlades).toBeGreaterThanOrEqual(RAIN_SWORDS.desktop);
+    expect(maxBlades).toBeLessThanOrEqual(RAIN_SWORDS.desktop * 3);
+    fx.event(HFX_END, 2, 1, 0, 7, 7, 0, 1, RAIN);
+    run(fx, 1.5);
+    expect(fx.live).toBe(0);
+    expect(s.blades.count).toBe(0);
+    expect(new HordeFx(sinks().decals, sinks().blades, {}, true)).toBeTruthy();
+  });
+
+  it('kiếm xoay: đúng số kiếm, nằm trên bán kính quỹ đạo quanh người chơi, góc theo sự kiện; vành = [radius − width, radius + width]', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 2, 0.1, 0, 0, 0, 1, ORBIT);
+    run(fx, 0.1);
+    fx.event(HFX_HIT, 5, 2, 0, 0, 0, Math.sin(1), Math.cos(1), ORBIT);
+    fx.update(F, 20, 30, 0);
+    const d = s.d()[0]!;
+    expect(d.kind).toBe(AOE_RING);
+    expect([d.x, d.z]).toEqual([20, 30]);
+    expect(d.R).toBeCloseTo(ORBIT.radius + ORBIT.width, 6);
+    expect(d.p * d.R).toBeCloseTo(ORBIT.radius - ORBIT.width, 6);
+    const b = s.b();
+    expect(b.length).toBe(ORBIT.swords);
+    for (const q of b) {
+      // tâm thanh kiếm nằm trên quỹ đạo
+      const cx = q.x + q.ax * q.len * 0.5 - 20;
+      const cz = q.z + q.az * q.len * 0.5 - 30;
+      expect(Math.hypot(cx, cz)).toBeCloseTo(ORBIT.radius, 4);
+    }
+    const c0x = b[0]!.x + b[0]!.ax * b[0]!.len * 0.5 - 20;
+    const c0z = b[0]!.z + b[0]!.az * b[0]!.len * 0.5 - 30;
+    expect(Math.atan2(c0x, c0z)).toBeCloseTo(1 + ORBIT.spin * F, 3);
+    fx.event(HFX_END, 5, 2, 0, 0, 0, 0, 1, ORBIT);
+    run(fx, 1);
+    expect(fx.live).toBe(0);
+  });
+
+  it('lưỡi trăng: dải chữ nhật dài len rộng 2×half từ gốc theo hướng; mỗi lưỡi là một bản thể bay đúng tốc độ mô phỏng, bề ngang = bề rộng dải; tan khi mọi lưỡi đã tắt', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 3, 0.1, 0, 0, 1, 0, LINE);
+    run(fx, 0.1, 2, 3);
+    expect(s.blades.count).toBe(0);
+    fx.event(HFX_HIT, 0, 3, 0, 2, 3, 1, 0, LINE);
+    run(fx, 0.2, 50, 50);
+    // mép trước của lưỡi = gốc + hướng × (tuổi × tốc độ)
+    const b0 = s.b()[0]!;
+    expect(s.blades.count).toBe(1);
+    expect([b0.ax, b0.ay, b0.az]).toEqual([1, 0, 0]);
+    expect(b0.x + b0.len).toBeCloseTo(2 + 0.2 * LINE.speed, 1);
+    expect(b0.z).toBe(3);
+    for (let w = 1; w < LINE.waves; w++) {
+      fx.event(HFX_HIT, w, 3, w, 2, 3, 1, 0, LINE);
+      run(fx, LINE.gap, 50, 50);
+    }
+    expect(s.blades.count).toBe(LINE.waves);
+    expect(fx.live).toBe(1);
+    const d = s.d()[0]!;
+    expect(d.kind).toBe(AOE_RECT);
+    expect([d.x, d.z]).toEqual([2 + LINE.len / 2, 3]);
+    expect(d.R).toBe(LINE.len / 2);
+    expect(d.p * d.R).toBeCloseTo(LINE.half, 6);
+    // lưỡi không vượt quá tầm của dải
+    run(fx, 0.3, 50, 50);
+    for (const b of s.b()) expect(b.x + b.len).toBeLessThanOrEqual(2 + LINE.len + 1e-3);
+    for (let w = 0; w < LINE.waves; w++) fx.event(HFX_END, w, 3, 0, 0, 0, 1, 0, LINE);
+    run(fx, 1);
+    expect(fx.live).toBe(0);
+    expect(s.blades.count).toBe(0);
+  });
+});
+
+describe('HordeFx: vòng đời và trần', () => {
+  it('finish: báo trước bị bỏ, chiêu đang chạy tan dần, kiếm mưa chưa rơi bị hủy; clear: về không ngay', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 1, 0.3, 0, 0, 0, 1, RAIN);
+    fx.event(HFX_CAST, -1, 2, 0.1, 0, 0, 0, 1, ORBIT);
+    fx.event(HFX_HIT, 1, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 0, 0, 0);
+    expect(fx.live).toBe(2);
+    expect(fx.mask).toBe(0b110);
+    fx.finish();
+    fx.update(F, 0, 0, 0);
+    expect(fx.live).toBe(1);
+    run(fx, 1);
+    expect(fx.live).toBe(0);
+    expect(s.blades.count).toBe(0);
+    fx.event(HFX_CAST, -1, 0, 0.2, 0, 0, 0, 1, FAN);
+    fx.update(F, 0, 0, 0);
+    fx.clear();
+    expect([fx.live, s.decals.count, s.blades.count, fx.mask]).toEqual([0, 0, 0, 0]);
+  });
+
+  it('không nhận được nhịp trúng / kết thúc thì tự dọn (báo trước quá hạn, quá thời gian sống)', () => {
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades);
+    fx.event(HFX_CAST, -1, 0, 0.2, 0, 0, 0, 1, FAN);
+    run(fx, 0.9);
+    expect(fx.live).toBe(0);
+    fx.event(HFX_HIT, 3, 2, 0, 0, 0, 0, 1, ORBIT);
+    run(fx, liveTtl(ORBIT) + 1);
+    expect(fx.live).toBe(0);
+  });
+
+  it('không vượt sức chứa bồn và số chiêu cùng lúc', () => {
+    const s = sinks(4, 10);
+    const fx = new HordeFx(s.decals, s.blades);
+    for (let i = 0; i < FX_ACTS + 6; i++) {
+      fx.event(HFX_HIT, i, 2, 0, 0, 0, 0, 1, ORBIT);
+      fx.event(HFX_CAST, -1, 1, 0.1, 0, 0, 0, 1, RAIN);
+    }
+    run(fx, 0.3);
+    expect(fx.live).toBeLessThanOrEqual(FX_ACTS);
+    expect(s.decals.count).toBeLessThanOrEqual(4);
+    expect(s.blades.count).toBeLessThanOrEqual(10);
+    expect(fx.decalsLive).toBe(s.decals.count);
+  });
+
+  it('sân dốc: vết uốn theo mặt sân (khớp đúng mặt bậc hai), vết đứng yên chỉ lấy mẫu một lần; kiếm mưa và cự kiếm cắm ở độ cao tại chỗ rơi', () => {
+    const s = sinks();
+    let calls = 0;
+    const ground = (x: number, z: number) => {
+      calls++;
+      return 70 + 0.03 * x - 0.02 * z + 0.001 * x * x + 0.0005 * x * z;
+    };
+    const fx = new HordeFx(s.decals, s.blades, { ground });
+    fx.event(HFX_CAST, -1, 4, 0.5, 10, -3, 0, 1, DROP);
+    fx.update(F, 0, 0, 70);
+    const d = s.d()[0]!;
+    const R = DROP.radius;
+    // tâm tấm ở độ cao mặt sân; bốn góc và bốn cạnh của mặt uốn khớp độ cao thật
+    const at = (lx: number, lz: number) => d.y + d.bend![0]! * lx + d.bend![1]! * lz + d.bend![2]! * lx * lx + d.bend![3]! * lz * lz + d.bend![4]! * lx * lz;
+    for (const [lx, lz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [0.5, -0.5]] as const) {
+      const lift = at(lx, lz) - ground(10 + lx * R, -3 + lz * R);
+      expect(lift).toBeGreaterThan(0.05);
+      expect(lift).toBeLessThan(0.25);
+    }
+    const n0 = calls;
+    run(fx, 0.3);
+    // cùng chỗ, cùng cỡ: không lấy mẫu lại (chỉ còn cự kiếm hỏi độ cao tại tâm khi đang rơi)
+    expect(calls - n0).toBeLessThan(20);
+    fx.event(HFX_HIT, -1, 4, 0, 10, -3, 0, 1, DROP);
+    fx.update(F, 0, 0, 70);
+    const g = s.b()[0]!;
+    expect(g.y - g.len).toBeLessThan(ground(10, -3));
+    expect(g.y - g.len).toBeGreaterThan(ground(10, -3) - g.len * 0.1);
+    fx.clear();
+    fx.event(HFX_CAST, -1, 1, 0.25, 30, 30, 0, 1, RAIN);
+    run(fx, 0.5);
+    for (const b of s.b()) {
+      const tx = b.x + b.ax * b.len;
+      const tz = b.z + b.az * b.len;
+      const ty = b.y + b.ay * b.len;
+      expect(Math.abs(ty - ground(tx, tz))).toBeLessThan(0.4);
+    }
+    expect(s.blades.count).toBeGreaterThan(0);
+  });
+
+  it('mực nền nhạt dần theo cỡ vùng (cự kiếm r20 không che sân)', () => {
+    expect(washFor(20)).toBeLessThan(washFor(6));
+    expect(washFor(20)).toBeGreaterThanOrEqual(0.14);
+    expect(washFor(20)).toBeLessThan(0.2);
+    expect(washFor(1)).toBeLessThanOrEqual(0.42);
+  });
+});
