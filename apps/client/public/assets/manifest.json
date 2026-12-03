@@ -4390,6 +4390,81 @@
         }
       }
     },
+    "mon_hu_anh_ve": {
+      "id": "mon_hu_anh_ve",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_hu_anh_ve.glb",
+      "file": "mon_hu_anh_ve.123ad686ac.glb",
+      "bytes": 691868,
+      "rawBytes": 1218960,
+      "triangles": 5000,
+      "rawTriangles": 5000,
+      "lod0Cap": 6000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 5000
+        },
+        {
+          "level": 1,
+          "triangles": 1750,
+          "target": 1750
+        },
+        {
+          "level": 2,
+          "triangles": 596,
+          "target": 600
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.8834,
+          "height": 1.7332,
+          "depth": 0.6514,
+          "minY": 0.0559
+        },
+        "build": {
+          "width": 1.8834,
+          "height": 1.7332,
+          "depth": 0.6514,
+          "minY": 0.0559
+        }
+      }
+    },
     "mon_khai_mach_khoi_loi": {
       "id": "mon_khai_mach_khoi_loi",
       "class": "monster",
