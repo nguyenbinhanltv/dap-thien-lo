@@ -10,6 +10,7 @@ import './stage.css';
 import { bossGo } from './bossGo';
 import { StickyFoot } from './StickyFoot';
 import { useScrollStrip } from './ScrollStrip';
+import { EmptyArt, useArtVar } from './ScreenArt';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 
@@ -59,6 +60,8 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
   };
   const pickStage = (id: string) => setPick({ stage: id, tier: 1 });
   const cap = Math.min(top, pushCeiling(v, stage));
+  /** Tranh Ải Thủy Mặc (art.json `stage`, theo id Ải): nền đầu thẻ chi tiết. */
+  const art = useArtVar('stage', stage.id, '--ss2-art');
   const path = useSelectPulse<HTMLDivElement>(stage.id);
   const chipRow = useSelectPulse<HTMLDivElement>(String(realm), false);
   useScrollStrip(chipRow, String(realm)); // màn hẹp: hàng chip là MỘT dòng cuộn ngang có mép sương, chip đang chọn luôn trong tầm nhìn
@@ -98,12 +101,12 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
       </div>
 
       <section className="ss2-card" aria-live="polite">
-        <header>
+        <header className={art ? 'has-art' : undefined} style={art} data-lock={unlocked ? undefined : '1'}>
           <b>{stageName(stage.id)}</b>
           <small>{I('stage.enemy', { n: Math.round(stage.enemyLevel + stage.levelPerTier * (tier - 1)) })} · {realmName(Math.round(stage.enemyLevel))}</small>
         </header>
         {!unlocked ? (
-          <p className="idle-note">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</p>
+          <EmptyArt kind="locked" className="is-compact">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</EmptyArt>
         ) : (
           <>
             <div className="ss2-tier tm-weighty">

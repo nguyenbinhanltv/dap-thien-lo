@@ -49,7 +49,27 @@
     "item_bp",
     "item_sword",
     "item_elixir",
-    "item_boss"
+    "item_boss",
+    "ico_user",
+    "ico_user_w",
+    "ico_bag",
+    "ico_bag_w",
+    "ico_seal",
+    "ico_seal_w",
+    "ico_plus",
+    "ico_plus_w",
+    "ico_close",
+    "ico_close_w",
+    "stat_hp",
+    "stat_mp",
+    "stat_atk",
+    "stat_def",
+    "stat_crit",
+    "stat_critmul",
+    "stat_cdr",
+    "stat_lifesteal",
+    "stat_dps",
+    "stat_ehp"
   ],
   "textures": {
     "tex_paper": {

@@ -6,6 +6,7 @@ import { I, fmt, fmtTime, term } from './common';
 import { companionName } from './companion';
 import './alch.css';
 import { PortraitArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 /**
  * Trang Linh Bạn (P7-4, kit `tm`): 4 thẻ mẫu (đang đi cùng viền kim, chưa có thì mờ), vòng cấp, mảnh/Linh Thạch để nâng, nút Đổi/Nâng/Nhận.
@@ -17,7 +18,7 @@ export function CompanionPanel({ api }: { api: IdleApi }) {
   const c = v.companion;
   if (!c) return null;
   const run = (p: ReturnType<NonNullable<IdleApi['compSet']>> | undefined) => void Promise.resolve(p).then((r) => setErr(r && !r.ok ? r.err : null));
-  if (!c.unlocked) return <p className="idle-note">{I('comp.locked', { n: c.unlockLevel })}</p>;
+  if (!c.unlocked) return <EmptyArt kind="locked">{I('comp.locked', { n: c.unlockLevel })}</EmptyArt>;
   return (
     <div className="idle-screen cp" data-testid="idle-comp">
       <b>{term('companion')}</b>

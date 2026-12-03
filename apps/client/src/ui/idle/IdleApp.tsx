@@ -20,6 +20,7 @@ import { ShopScreen } from './ShopScreen';
 import { filterDots, getIdleSettings, subscribeIdleSettings } from './idleSettings';
 import { StageScreen } from './StageScreen';
 import { TmArt, realmBadgeId } from './TmArt';
+import { bannerId, useArtVar } from './ScreenArt';
 import { ChallengeScreen } from './ChallengeScreen';
 import { setStageInset } from './stageProbe';
 import { type LegacyTab, type ShellFlags, type ShellTab, SHELL_TABS, TOAST_TARGET, diffToasts, fromLegacyTab, oreMeter, shellFlags, tabDots, tabLock } from './shell';
@@ -175,6 +176,9 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   /** Lực chiến đổi thì con số nảy (tăng) / chìm (giảm), cùng nhịp với viên tiền. */
   const lcRef = useValuePulse<HTMLElement>(v.lc.lc);
   const pageLcRef = useValuePulse<HTMLElement>(v.lc.lc);
+  /** Băng-rôn Thủy Mặc của trang đang mở (art.json `banner`, nạp lười): nền thanh tiêu đề, nửa trái để chữ. */
+  const [chTab, setChTab] = useState<string>('boss');
+  const banner = useArtVar('banner', pres.item ? bannerId(shown, chTab) : undefined, '--idle-banner');
   const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
 
   return (
@@ -205,7 +209,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
           data-testid={'idle-page-' + shown}
           inert={out || undefined}
         >
-          <div className="idle-page-h">
+          <div className={banner ? 'idle-page-h has-banner' : 'idle-page-h'} style={banner}>
             <span key={shown} className="idle-page-t tm-mist-rise">
               <b>{title[shown]}</b>
               {/* Màn hẹp (vòng #21): Lực chiến của Luyện Bảo gom lên thanh tiêu đề trang (màn rộng đã có trên thanh trên và trong trang). */}
@@ -234,6 +238,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
             {shown === 'challenge' && (
               <ChallengeScreen
                 api={api}
+                onTab={setChTab}
                 goStage={(id) => {
                   setFocusStage(id);
                   setPage('stage');
