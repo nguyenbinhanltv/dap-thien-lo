@@ -1,0 +1,7 @@
+{
+ "$comment": "Kim Văn Thú (mon_kim_van_thu): chuẩn bị GLB Tripo (multiview 01a23dba-f404-735d-b3c0-cb64d2dcefff; bản một ảnh bên 01a23dbb-0a97-7b06-95ee-d3acee114de7 thon hơn nhưng chân mảnh, đọc kém từ camera trên cao nên chọn multiview) cho tools/blender/beast_rig.py qua tools/blender/tripo_prep_mon.py. Lưới gốc đầu nhìn -X nên xoay +90°. Cao 1,05 m (đỉnh sừng) = dài ~2,4 m cả đuôi, thân ~1,7 m như brief.",
+ "id": "mon_kim_van_thu",
+ "yaw": 90,
+ "height": 1.05,
+ "patches": []
+}
