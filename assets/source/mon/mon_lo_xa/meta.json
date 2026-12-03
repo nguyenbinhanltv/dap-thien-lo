@@ -2,12 +2,86 @@
   "$schema": "../../../meta.schema.json",
   "id": "mon_lo_xa",
   "type": "mon",
-  "budgetClass": "monster",
+  "budgetClass": "monster_horde",
   "itemId": null,
-  "status": "planned",
+  "status": "imported",
+  "budget": {
+    "faceLimit": 5000,
+    "texture": 1024
+  },
+  "import": {
+    "kind": "tripo",
+    "source": "3d/quai/mon_lo_xa/tripo/raw_v01.glb",
+    "size": {
+      "longest": 3.5
+    },
+    "orient": "none",
+    "yaw": 0,
+    "serpent": {
+      "spine": "auto"
+    },
+    "post": "tools/blender/anim_serpent.py"
+  },
+  "concept": [
+    {
+      "file": "concept/mon_lo_xa_left.png",
+      "view": "left",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d0a-bbdb-79e3-b9e5-3ef5706bd048)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_left.txt (dtl-asset-source); ảnh DUY NHẤT gửi Tripo",
+      "chosen": true
+    },
+    {
+      "file": "concept/mon_lo_xa_front.png",
+      "view": "front",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d12-f857-7d31-a6e2-1dac5cadbcca)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/key.txt; chỉ để duyệt (rắn nhìn thẳng gần như chỉ thấy đầu), không gửi Tripo",
+      "chosen": false
+    },
+    {
+      "file": "concept/mon_lo_xa_back.png",
+      "view": "back",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d12-c324-7d11-8be1-dd0b00c30ddc)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_back.txt; chỉ để duyệt, không gửi Tripo",
+      "chosen": false
+    },
+    {
+      "file": "concept/mon_lo_xa_tq.png",
+      "view": "34",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d13-05c5-7b51-a23a-c897b6a101d6)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_tq.txt; chỉ để duyệt, không gửi Tripo",
+      "chosen": false
+    }
+  ],
+  "tripo": [
+    {
+      "step": "image_to_model",
+      "channel": "cli",
+      "version": 1,
+      "taskId": "01a23dc9-ac35-749e-9dd2-09873be670be",
+      "model": "hd v3.1-20260211",
+      "params": {
+        "views": ["left"],
+        "face_limit": 20000,
+        "texture_quality": "standard (2K)",
+        "pbr": true,
+        "idempotency_key": "dtl-mon_lo_xa-side-v1",
+        "model_id": "01a23dca-5709-7e1c-8638-fe6118304fc2"
+      },
+      "quote": 30,
+      "credits": null,
+      "date": "2026-12-04",
+      "output": "tripo/raw_v01_meshopt.glb",
+      "result": "ok",
+      "note": "Qua Tripo Studio MCP. quote = giá tham khảo; MCP không trả số credit thực trừ. Theo quyết định (4) (một ảnh bên hay multiview): rắn nằm ngang, ảnh trước/sau chỉ thấy đầu/đuôi nên chọn MỘT ảnh bên; kết quả liền khối, đầu–thân–đuôi đúng concept, 19.624 tam giác → không cần chạy multiview. Đầu đã nhìn +Z glTF (yaw 0). Không dùng Tripo Auto Rig: xương chuỗi tự đo đường tâm + clip thủ tục tools/blender/anim_serpent.py. tripo/raw_v01.glb = bản giải nén meshopt."
+    }
+  ],
   "license": {
-    "source": "Chưa có model riêng: dùng model tạm wolf/ape/fox/serpent của game (đổi màu theo monsters.json) cho tới khi có model thủ tục từ concept Codex",
+    "source": "Concept Codex (dự án) → Tripo Studio image-to-model (gói Max, không Auto Rig); chuẩn hóa tools/blender/import_tripo.py, xương chuỗi + clip thủ tục tools/blender/anim_serpent.py",
     "owner": "dự án Đạp Thiên Lộ (nội bộ)",
-    "date": "2026-11-22"
+    "date": "2026-12-04"
   }
 }

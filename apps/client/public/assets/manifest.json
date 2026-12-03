@@ -5166,6 +5166,87 @@
         }
       }
     },
+    "mon_kim_van_thu": {
+      "id": "mon_kim_van_thu",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_kim_van_thu.glb",
+      "file": "mon_kim_van_thu.e084e833b5.glb",
+      "bytes": 679792,
+      "rawBytes": 1763688,
+      "triangles": 6000,
+      "rawTriangles": 19144,
+      "lod0Cap": 6000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 20,
+      "animations": [
+        "attack",
+        "death",
+        "hit_light",
+        "idle",
+        "run"
+      ],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23dba-f404-735d-b3c0-cb64d2dcefff",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23dba-f404-735d-b3c0-cb64d2dcefff",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23dba-f404-735d-b3c0-cb64d2dcefff",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 6000
+        },
+        {
+          "level": 1,
+          "triangles": 2000,
+          "target": 2000
+        },
+        {
+          "level": 2,
+          "triangles": 700,
+          "target": 700
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.5598,
+          "height": 1.05,
+          "depth": 2.3801,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.5595,
+          "height": 1.0491,
+          "depth": 2.3801,
+          "minY": 0.0001
+        }
+      }
+    },
     "mon_kinh_linh": {
       "id": "mon_kinh_linh",
       "class": "monster",
@@ -5334,6 +5415,87 @@
           "width": 1.23,
           "height": 2,
           "depth": 3.6256,
+          "minY": 0
+        }
+      }
+    },
+    "mon_lo_xa": {
+      "id": "mon_lo_xa",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_lo_xa.glb",
+      "file": "mon_lo_xa.98e394409c.glb",
+      "bytes": 706332,
+      "rawBytes": 1287428,
+      "triangles": 4998,
+      "rawTriangles": 19624,
+      "lod0Cap": 5000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 17,
+      "animations": [
+        "attack",
+        "death",
+        "hit_light",
+        "idle",
+        "run"
+      ],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "mon_lo_xa_normal",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "mon_lo_xa_color",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "mon_lo_xa_orm",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 4998
+        },
+        {
+          "level": 1,
+          "triangles": 1748,
+          "target": 1749
+        },
+        {
+          "level": 2,
+          "triangles": 600,
+          "target": 600
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 0.644,
+          "height": 0.8235,
+          "depth": 3.5,
+          "minY": 0
+        },
+        "build": {
+          "width": 0.644,
+          "height": 0.8235,
+          "depth": 3.5,
           "minY": 0
         }
       }

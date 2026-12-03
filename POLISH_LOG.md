@@ -447,6 +447,40 @@
 **Gợi ý cho vòng sau:**
 - Màn chạm hẹp khi trận chơi tay đang chạy: cất khối ấn 2 × 2 như Biển Quái (`data-run='live'`) để giữa sân khấu trống hẳn, hoặc mờ khối ấn xuống 60% khi cần ảo đang được giữ.
 
+## [Vòng #45] - [Kiếm Tu VFX] - Port nguyên bản `fire-god-sword.js` (17 lớp Cự Kiếm Thiên Giáng, không nén) thay VFX `thien_kiem_hoa_hinh` (đủ 4 phong cách Long Uyên)
+- *Kỹ thuật áp dụng (port nguyên bản không nén sang TSL WebGPU/WebGL2):*
+  - Tạo `apps/client/src/render/vfx/thienKiemFx.ts` port 100% nguyên bản toàn bộ **17 lớp / 6 giai đoạn** của `fire-god-sword.js` (`火神劍墜落`, hạt giống Mulberry32 `133791`, `1.047` hạt, chạy ở `TIME_SPEED = 2,75` → `4,53 s` khớp nhịp tuyệt chiêu trận đấu mà không cắt bỏ lớp hay pha nào; `WORLD_SCALE = 0,28`, `SKY_Y_OFFSET = -12,5` để trọn tầng mây bão, vòng phù văn, cự kiếm giáng lâm và mạng khe nứt nằm đẹp trong khung hình camera game) sang TSL `MeshStandardNodeMaterial` (`lights = false`), dùng `invSmooth` an toàn WGSL, `safePow`, `softCapHDR`, `markBloom` chọn lọc, `polygonOffset(-4, -4)` chống cắt sàn, 0 cấp phát trong `update()`, đồng bộ đủ 4 phong cách Long Uyên (`Thủy Mặc` mực tàu + mặc ngọc trầm + vàng kim cổ đậm nét trên nền giấy xuyến, `Ngân Long` thiên lôi thương lam, `Khắc Kim` nguyên bản bảng màu Hỏa Thần Kiếm `#FFF5C4/#FF7A14/#9C1224/#1C141D`, `U Minh` huyết diễm tử quang).
+  - Bảo toàn trọn vẹn 17 lớp trong **12 lưới cố định, tối đa đúng 11 draw calls đồng thời ở mọi khung (`<= FX_KIEM_DRAWS`, 0 draw call khi rảnh)** nhờ `skyRiftRingsMesh` tắt ở `6,45 s` trước khi `vortexWindMesh` bật ở `8,25 s`:
+    1. `skyCanopyMesh` (`cloudDisc` 156 m kèm tia sét phân nhánh + `skyCloudHalo` vòng mây vỡ thiên khung).
+    2. `skyRiftRingsMesh` (`skyRift` + 2 vòng phù văn xoay ngược chiều `celestialRingInner/Outer`, chỉ bật `1,65→6,45 s`).
+    3. `cloudSmokeMesh` (`156` billboard hướng camera: `58` mây bão + `28` luồng nhiệt + `26` khói chân trụ + `44` khói cuồn cuộn).
+    4. `swordCoreMesh` (cự kiếm 70 m 9 tiết diện `mainBladeRings`, `depthWrite = true`, `alphaTest = 0,03`, rung quá tải, rèn nóng chảy, phù văn và vỡ ngược từ mũi lên).
+    5. `swordBowMesh` (`swordLowerAura` + `machCone` viền mực đen răng cưa, 6 gân sét mực, vệt tốc độ AA `fwidth` và mép cuộn chống đâm đất + `outerBowShock` Fresnel sườn).
+    6. `fissuresMesh` (`124 m` mạng khe nứt **Voronoi 3 tầng** tạo bằng `DataTexture` lặp liền mạch period 4/9/16 có chiều sâu thị sai góc nhìn, vòng phù văn cháy sém, kết vảy nguội và tan dần bằng noise erosion).
+    7. `shockRingsMesh` (`4` vòng xung kích 2 đợt + `24` cung gió mặt đất `wind1`).
+    8. `rocksSpikesMesh` (`256` khối hắc diện thạch/basalt đặc có ánh dung nham đáy: `56` phiến đá kiến tạo + `84` đá văng 2 đợt + `48` gai miệng hố + `44` đá bay quỹ đạo + `24` khối thành hố).
+    9. `pillarMesh` (`impactDome` + `impactPillar` + `finaleInnerBeam` uốn lượn + `finaleOuterColumn` 3 dải toon cel kèm tia chớp viền + `baseLavaCollar` + `wind2Funnel` phễu gió Fresnel sườn).
+    10. `vortexWindMesh` (`4` dải lốc xoáy quanh trụ + `7` luồng gió xoắn ốc `wind3`, chỉ bật `8,25→11,85 s`).
+    11. `raysShardsMesh` (`258` tia/mảnh: `14` luồng thiên quang + `44` sợi tụ khí + `44` cột lửa khe nứt + `88` tia sao 2 đợt + `68` mảnh kiếm vỡ).
+    12. `embersMesh` (`371` billboard thay `THREE.Points`/`Sprite` an toàn WebGPU: `280` tàn lửa xoắn ốc + `90` tàn lông vũ kim cương + `1` `swordTipHalo`).
+  - Nối dựng lười `fx.thienKiem()` vào `apps/client/src/render/vfx/kiemFx.ts` (`setKiemSwordStyle`, `update`, `clear`, `stats`), gán cho `thien_kiem_hoa_hinh` trong `apps/client/src/game/fx/kiemSkills.ts`, đồng thời chuyển bộ `kiemQuatFx` (5 đạo kiếm khí quạt vòng #42) sang `tran_kiem_tram` và gỡ `skl_tran_kiem_tram` khỏi `LONG_UYEN_FX` (`apps/client/src/game/fx/longUyenFx.ts`) để bảo toàn trọn thành quả vòng #42.
+- *Kết quả kiểm chứng:* giữ nguyên 17 lớp / 6 pha không cắt giảm, tối đa **11 draw calls** (`kiemFx.test.ts` + `vanKiemFx.test.ts` + `skillFxKiem.test.ts` + `longUyenFx.test.ts`: **48/48 pass**, trả sạch về 0 draw khi kết thúc); `pnpm typecheck` (10/10), `pnpm lint` (ESLint + Stylelint, 0 lỗi), `pnpm docs:paths` (0 lỗi), `vite build` pass; ảnh trước/sau `skl_thien_kiem_hoa_hinh` trên WebGPU (`thuymac`, 24 khung / 6,5 s) & WebGL2 (`khackim` nguyên bản, 24 khung / 6,5 s) hiển thị sắc nét trọn vẹn cả 6 giai đoạn từ mây bão → cự kiếm giáng lâm bọc sóng Mach nét mực → trụ lửa 2x kèm gai hắc diện thạch & 3 lớp gió → mạng khe nứt Voronoi 3 tầng kết vảy tan biến, 0 lỗi console, không khung đen.
+- *Mục tiêu vòng tiếp theo:* **Vòng #46** — `phi_kiem_truy_hon` (Phi Kiếm Truy Hồn): nâng 2 vòng cổng trên đường bay chữ S thành cổng ấn 3D dựng đứng vuông góc quỹ đạo bay + khóa mục tiêu (`LockOnReticle`) + nhịp khựng nén 70 ms trước khi phóng & trả kiếm boomerang.
+
+## [Vòng #46] - [Kiếm Tu VFX] - Nâng cấp AAA 5 nhịp `phi_kiem_truy_hon` (Phi Kiếm Truy Hồn): cổng ấn Bát Quái 3D dựng đứng theo quỹ đạo S-curve + ấn khóa mục tiêu (`LockOnReticle`) + khựng 70 ms
+- *Kỹ thuật áp dụng (0 draw call thêm, đồng bộ 4 phong cách Long Uyên):*
+  - `apps/client/src/render/vfx/kiemFx.ts`:
+    - Bổ sung `fx.portal(x, y, z, dir, radius, dur, secondary)` dựng **cổng ấn Bát Quái + Thái Cực 2 tầng xoay ngược chiều dựng đứng vuông góc vector tiếp tuyến `dir`** bằng `setFromUnitVectors(UPV, _d)` + `_q2` tiền cấp phát (0 cấp phát trong `stepJobs()`, dùng chung `arrayInst`, 0 draw call thêm).
+    - Bổ sung **`planeMaterial` `kind 8` (`LockOnReticle` — Ấn Khóa Truy Hồn)** + `fx.lockOn()` (`mode 5` co chặt `1,60x → 0,94x` trong 28% đầu, nhịp thở khóa rồi tan nhiễu): 4 góc kiếm khóa xoay + vòng ngoài/trong + 4 kim chữ thập + tâm thoi khóa, 2 lớp `premul()` mực nền + lõi HDR `softCapHDR` sắc nét trên nền giấy sáng ở đủ 4 phong cách (`thuymac`, `donghua`, `khackim`, `uminh`).
+  - `apps/client/src/game/fx/kiemSkills.ts` (`phi_kiem_truy_hon`): hoàn thiện đủ **5 nhịp chuẩn AAA** giữ nguyên mốc va chạm `0,62 s`:
+    1. *Chuẩn bị (`0,00 s`):* trận đồ tụ khí dưới chân + 2 dải xoáy hội tụ vào điểm phóng `p0` + ấn khóa `fx.lockOn()` co chặt lên ngực mục tiêu + vòng khóa đất.
+    2. *Báo hiệu (`0,06–0,15 s`):* tính chính xác tọa độ & tiếp tuyến Bézier `u = 0,32` và `u = 0,68`, dựng 2 cổng ấn Bát Quái 3D đứng thẳng trên quỹ đạo chữ S + đường chỉ mực-kim dẫn lối chữ S.
+    3. *Điểm giữ nén lực (`0,17–0,24 s`, đúng 70 ms):* chớp sao 8 cánh nén tại `p0`.
+    4. *Tấn công (`0,24–0,62 s`):* Long Uyên lao xuyên Cổng 1 (`0,36 s`, vành sóng + 10 tia) → Cổng 2 (`0,49 s`, vành sóng + 10 tia) → trúng đích (`0,62 s`: sao 8 cánh + sóng vỏ sò 12 thùy + 2 vết chém chữ X + 24 tia văng + ấn sen 3 tầng + cổng trả kiếm 3D phía sau mục tiêu & phi kiếm boomerang quay về tay); mỗi Kiếm Ấn (1..3) phóng thêm phi kiếm đan chéo qua 2 cổng.
+    5. *Hậu quả (`0,72–1,55 s`):* hố mực giọt vệ tinh + sóng dư chấn vòng 2 + chớp thu kiếm về tay (`0,98 s`).
+- *Kết quả kiểm chứng:* **0 draw call thêm** (`<= 11` draws mọi khung, trả sạch về 0 khi hết chiêu), `vitest` (`kiemFx.test.ts` + `vanKiemFx.test.ts` + `skillFxKiem.test.ts` + `longUyenFx.test.ts`: **48/48 pass**); `pnpm typecheck` (10/10), `pnpm docs:paths` (0 lỗi), `vite build` pass, `pnpm lint` (ESLint + Stylelint, 0 lỗi); ảnh trước/sau `skl_phi_kiem_truy_hon` trên WebGPU (`thuymac`, 9 khung) & WebGL2 (`donghua`, 9 khung) hiển thị nổi bật 2 cổng Bát Quái 3D đứng trên đường bay + ấn khóa mục tiêu + cổng trả kiếm & boomerang, 0 lỗi console, không khung đen.
+- *Mục tiêu vòng tiếp theo:* **Vòng #47** — `kiem_anh_bo` (Kiếm Ảnh Bộ): thêm nhịp giữ nén 75 ms trước cú chém chữ X kết liễu, vũng mực giọt vệ tinh dưới mỗi điểm bước tàn ảnh, 5 kiếm bóng nối tia sét kiếm ý sắc nét và hậu quả chém X + sóng 12 thùy.
+
 ## [Vòng #C12] - [UI/UX] - Màn chạm hẹp: khối ấn 2 × 2 lùi vào sương khi trận chơi tay đang chạy, tỉnh lại khi chạm / trận xong
 **Đã làm:**
 - `action/ActionHud.tsx` + `action/Joystick.tsx`: cờ thuần hiển thị `data-fight="live"` (trận chơi tay thường chưa xong; Biển Quái giữ `data-run` riêng, không có cờ này) và `data-held="1"` gắn thẳng vào DOM khi đang giữ cần ảo (không render lại React). Không đụng giao thức, mô phỏng, save.

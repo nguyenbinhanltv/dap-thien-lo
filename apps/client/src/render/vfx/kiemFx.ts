@@ -38,6 +38,7 @@ import { ThienTramFx, setThienTramStyle } from './thienTramFx';
 import { KiemQuatFx, setKiemQuatStyle } from './kiemQuatFx';
 import { HoiToanFx, setHoiToanStyle } from './hoiToanFx';
 import { LietKhongFx, setLietKhongStyle } from './lietKhongFx';
+import { ThienKiemFx, setThienKiemStyle } from './thienKiemFx';
 import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
 
@@ -97,7 +98,7 @@ export function setKiemTheme(id: KiemThemeId): void {
     m.needsUpdate = true;
   }
 }
-/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx` + `macNhanFx` + `thienTramFx` + `kiemQuatFx` + `hoiToanFx` + `lietKhongFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
+/** Đồng bộ toàn bộ bộ VFX Kiếm tu (`kiemFx` + `vanKiemFx` + `macNhanFx` + `thienTramFx` + `kiemQuatFx` + `hoiToanFx` + `lietKhongFx` + `thienKiemFx`) theo 4 phong cách Âm Dương Long Uyên Kiếm. */
 export function setKiemSwordStyle(key: LongUyenStyleKey): void {
   setVanKiemStyle(key);
   setMacNhanStyle(key);
@@ -105,6 +106,7 @@ export function setKiemSwordStyle(key: LongUyenStyleKey): void {
   setKiemQuatStyle(key);
   setHoiToanStyle(key);
   setLietKhongStyle(key);
+  setThienKiemStyle(key);
   setKiemTheme(key);
 }
 export const kiemTheme = (): KiemTheme => activeTheme;
@@ -427,7 +429,7 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Tấm phẳng đa dụng 2 lớp (vòng #29 + #38 + #39): 0 vệt cắt nhọn hai đầu viền mực, 1 vành, 2 chớp sao 8 cánh (ImpactStar), 3 vệt màu, 4 rạn đất, 5 miệng hố giọt mực (puddleBlob), 6 trời xoáy, 7 khe nứt không gian mắt tối viền sáng (AetherRing). */
+/** Tấm phẳng đa dụng 2 lớp (vòng #29 + #38 + #39 + #46): 0 vệt cắt nhọn hai đầu viền mực, 1 vành, 2 chớp sao 8 cánh (ImpactStar), 3 vệt màu, 4 rạn đất, 5 miệng hố giọt mực (puddleBlob), 6 trời xoáy, 7 khe nứt không gian mắt tối viền sáng (AetherRing), 8 ấn khóa mục tiêu Truy Hồn (LockOnReticle). */
 function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const m = premul();
   const f = instancedBufferAttribute(PL_A) as N; // x độ trong, y kiểu, z màu phụ, w tiến độ vòng đời (0..1)
@@ -501,8 +503,39 @@ function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const riftCol = INK_DARK.mul(riftEye.mul(0.96).mul(f.x)).add(
     mix(vec3(uS), vec3(uCore), rimHot.mul(0.75)).mul(riftRim.mul(1.55).add(riftHalo.mul(0.9))).mul(f.x),
   );
-  m.colorNode = softCapHDR(mix(mix(cLit, cInk, uInk), riftCol, k7));
-  m.opacityNode = clamp(mix(mix(dA, lA, uInk), riftA, k7), 0, 1);
+  // Ấn khóa mục tiêu Truy Hồn (kind 8, LockOnReticle — vòng #46): 4 góc kiếm khóa co vào + vòng phù văn xoay ngược + tâm thoi khóa + tan nhiễu
+  const k8 = step(7.5, kind);
+  const lkRot = time.mul(1.65);
+  const cL = cos(lkRot);
+  const sL = sin(lkRot);
+  const rp = vec2(p.x.mul(cL).sub(p.y.mul(sL)), p.x.mul(sL).add(p.y.mul(cL))).toVar();
+  const rAx = abs(rp.x);
+  const rAy = abs(rp.y);
+  const outerRingL = float(1).sub(smoothstep(0.018, 0.045, abs(r.sub(0.84))));
+  const innerRingL = float(1).sub(smoothstep(0.014, 0.036, abs(r.sub(0.44))));
+  // 4 cặp góc khóa vuông tại 4 góc (±0.66..±0.94)
+  const inBox = step(0.46, max(rAx, rAy)).mul(step(max(rAx, rAy), 0.94)).mul(step(0.42, min(rAx, rAy)));
+  const cornerStroke = max(
+    float(1).sub(smoothstep(0.02, 0.048, abs(rAx.sub(0.88)))).mul(step(0.46, rAy)).mul(step(rAy, 0.92)),
+    float(1).sub(smoothstep(0.02, 0.048, abs(rAy.sub(0.88)))).mul(step(0.46, rAx)).mul(step(rAx, 0.92)),
+  ).mul(inBox);
+  // 4 kim chữ thập chỉ vào tâm + thoi khóa trung tâm
+  const crossHair = max(
+    float(1).sub(smoothstep(0.012, 0.032, rAy)).mul(step(0.24, rAx)).mul(step(rAx, 0.82)),
+    float(1).sub(smoothstep(0.012, 0.032, rAx)).mul(step(0.24, rAy)).mul(step(rAy, 0.82)),
+  );
+  const diamondL = float(1).sub(smoothstep(0.016, 0.04, abs(rAx.add(rAy).sub(0.18))));
+  const lkNoise = vnoise(p.mul(5.2).add(vec2(time.mul(1.8), time.mul(-1.4))));
+  const lkErode = smoothstep(f.w.sub(0.58).mul(2.1), f.w.sub(0.58).mul(2.1).add(0.25), lkNoise.mul(0.75).add(0.28));
+  const lkMask = clamp(max(max(outerRingL.mul(0.72), innerRingL.mul(0.85)), max(cornerStroke, max(crossHair.mul(0.9), diamondL))), 0, 1).mul(lkErode).mul(step(r, 0.98)).toVar();
+  const lkA = lkMask.mul(f.x).mul(mix(float(0.52), float(0.88), uInk)).toVar();
+  const lkTint = mix(vec3(uS), vec3(uCore), clamp(diamondL.add(cornerStroke.mul(0.65)), 0, 1));
+  const lkCol = INK_DARK.mul(lkA.mul(mix(float(0.52), float(0.62), uInk))).add(lkTint.mul(lkMask.mul(f.x).mul(mix(float(1.55), float(1.15), uInk))));
+
+  const baseColAll = mix(mix(cLit, cInk, uInk), riftCol, k7);
+  const baseAAll = mix(mix(dA, lA, uInk), riftA, k7);
+  m.colorNode = softCapHDR(mix(baseColAll, lkCol, k8));
+  m.opacityNode = clamp(mix(baseAAll, lkA, k8), 0, 1);
   m.polygonOffset = true;
   m.polygonOffsetFactor = -2;
   m.polygonOffsetUnits = -2;
@@ -679,6 +712,7 @@ interface Job {
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _e = new THREE.Euler();
 const _d = new THREE.Vector3();
@@ -760,12 +794,14 @@ export class KiemFx {
   private mn: MacNhanFx | null = null;
   /** Nhất Thuấn Thiên Trảm (bộ lưới riêng cho Kiếm Vũ Tam Điệp, dựng lười ở lần gọi đầu). */
   private tt: ThienTramFx | null = null;
-  /** Kiếm Khí Quạt (bộ lưới riêng cho Thiên Kiếm Hóa Hình, dựng lười ở lần gọi đầu). */
+  /** Kiếm Khí Quạt (bộ lưới riêng cho Trận Kiếm Trảm, dựng lười ở lần gọi đầu). */
   private kq: KiemQuatFx | null = null;
   /** Hồi Toàn Trảm (bộ lưới riêng cho Nghịch Kiếm Chuyển Phong, dựng lười ở lần gọi đầu). */
   private ht: HoiToanFx | null = null;
   /** Liệt Không Toái Trảm (bộ lưới riêng cho Thuấn Di Trảm, dựng lười ở lần gọi đầu). */
   private lk: LietKhongFx | null = null;
+  /** Thiên Kiếm Hóa Hình / Hỏa Thần Kiếm Giáng Lâm (bộ lưới riêng cho Thiên Kiếm Hóa Hình, dựng lười ở lần gọi đầu). */
+  private tk: ThienKiemFx | null = null;
   /** Camera để lật mặt dải lụa; đặt mỗi khung bởi `update`. */
   private cam = new THREE.Vector3(0, 10, 10);
 
@@ -866,7 +902,7 @@ export class KiemFx {
     return this.tt;
   }
 
-  /** Bộ Kiếm Khí Quạt (`kiemQuatFx.ts`, 5 đạo quạt 60° thay VFX Thiên Kiếm Hóa Hình): dựng lười và gắn vào nhóm ở lần gọi đầu. */
+  /** Bộ Kiếm Khí Quạt (`kiemQuatFx.ts`, 5 đạo quạt 60° thay VFX Trận Kiếm Trảm): dựng lười và gắn vào nhóm ở lần gọi đầu. */
   kiemQuat(): KiemQuatFx {
     if (!this.kq) {
       this.kq = new KiemQuatFx();
@@ -891,6 +927,15 @@ export class KiemFx {
       this.group.add(this.lk.group);
     }
     return this.lk;
+  }
+
+  /** Bộ Thiên Kiếm Hóa Hình (`thienKiemFx.ts`, 17 lớp cự kiếm giáng lâm + khe nứt Voronoi + siêu trụ năng lượng 3 lớp gió): dựng lười ở lần gọi đầu. */
+  thienKiem(): ThienKiemFx {
+    if (!this.tk) {
+      this.tk = new ThienKiemFx();
+      this.group.add(this.tk.group);
+    }
+    return this.tk;
   }
 
   // ======== API cho kịch bản chiêu ========
@@ -1165,6 +1210,42 @@ export class KiemFx {
       a[6] = l.sw ? 1 : 0;
       a[7] = this.rnd() * Math.PI * 2; // góc đầu
       a[8] = this.rnd() * 50;
+      a[9] = 0; // 0 = nằm ngang mặt đất, 1 = cổng đứng vuông góc trục bay
+    }
+  }
+
+  /** Cổng ấn Bát Quái 3D dựng đứng vuông góc vector `dir` trên quỹ đạo bay (vòng #46, 0 draw call thêm — dùng chung `arrayInst`). */
+  portal(x: number, y: number, z: number, dir: THREE.Vector3, radius: number, dur = 0.72, secondary = false): void {
+    const len = dir.length();
+    const dx = len > 1e-4 ? dir.x / len : 0;
+    const dy = len > 1e-4 ? dir.y / len : 0;
+    const dz = len > 1e-4 ? dir.z / len : 1;
+    const layers = [
+      { r: radius, off: -0.14, spd: 1.45, op: 0.94, sw: secondary },
+      { r: radius * 0.72, off: 0.14, spd: -2.05, op: 0.82, sw: !secondary },
+    ];
+    for (const l of layers) {
+      const slot = this.slot(this.slotUsed.array);
+      const j = slot >= 0 ? this.job(1, dur) : null;
+      if (!j) {
+        if (slot >= 0) this.slotUsed.array[slot] = 0;
+        continue;
+      }
+      j.slot = slot;
+      const a = j.a;
+      a[0] = x + dx * l.off;
+      a[1] = y + dy * l.off;
+      a[2] = z + dz * l.off;
+      a[3] = l.r;
+      a[4] = l.spd;
+      a[5] = l.op;
+      a[6] = l.sw ? 1 : 0;
+      a[7] = this.rnd() * Math.PI * 2;
+      a[8] = this.rnd() * 50;
+      a[9] = 1;
+      a[10] = dx;
+      a[11] = dy;
+      a[12] = dz;
     }
   }
 
@@ -1279,6 +1360,11 @@ export class KiemFx {
     this.plane(7, x, y, z, width, height, dur, { billboard: true, rotZ, mode: 3 });
   }
 
+  /** Ấn khóa mục tiêu Truy Hồn (vòng #46, LockOnReticle): 4 góc kiếm khóa co chặt về tâm mục tiêu rồi tan nhiễu. */
+  lockOn(x: number, y: number, z: number, radius = 1.5, dur = 0.72, secondary = true): void {
+    this.plane(8, x, y, z, radius * 2, radius * 2, dur, { billboard: true, mode: 5, secondary });
+  }
+
   /** Cự kiếm rơi từ trên cao xuống (có trụ sáng). `style`: 0 rơi rồi mờ (Vạn Kiếm), 1 rơi nhanh (Hóa Hình). Trả sau `impactAt` giây gọi `onHit` một lần. */
   giant(x: number, y: number, z: number, o: { scale: number; fromY: number; toY: number; dur: number; fallFrac: number; beam?: boolean; secondary?: boolean; onHit?: () => void }): void {
     const slot = this.slot(this.slotUsed.giant);
@@ -1338,6 +1424,7 @@ export class KiemFx {
     this.kq?.update(dt, this.cam);
     this.ht?.update(dt);
     this.lk?.update(dt, this.cam);
+    this.tk?.update(dt, this.cam);
     // việc hẹn giờ
     for (const l of this.later) {
       if (l.fn && l.t <= this.clock) {
@@ -1513,7 +1600,15 @@ export class KiemFx {
         const sc = (0.12 + 0.88 * (1 - Math.pow(1 - easeIn, 3))) * a[3]!;
         a[7]! += 0; // góc đầu cố định
         const rot = a[7]! + j.age * a[4]!;
-        _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q.setFromAxisAngle(UPV, rot), _s.set(sc, 1, sc));
+        if (a[9]) {
+          _d.set(a[10]!, a[11]!, a[12]!);
+          _q.setFromUnitVectors(UPV, _d);
+          _q2.setFromAxisAngle(UPV, rot);
+          _q.multiply(_q2);
+        } else {
+          _q.setFromAxisAngle(UPV, rot);
+        }
+        _m.compose(_p.set(a[0]!, a[1]!, a[2]!), _q, _s.set(sc, 1, sc));
         this.arrayInst.mesh.setMatrixAt(j.slot, _m);
         AR_A.setXYZW(j.slot, easeIn * fadeOut * a[5]!, a[8]!, a[6]!, 0);
         aHi = Math.max(aHi, j.slot + 1);
@@ -1539,6 +1634,11 @@ export class KiemFx {
           w *= Math.max(0.04, k);
           h *= 1 + p * 0.18;
           alpha = p < 0.1 ? p / 0.1 : p > 0.78 ? (1 - p) / 0.22 : 1;
+        } else if (mode === 5) {
+          const lockScale = p < 0.28 ? 1.6 - 0.66 * easeOut3(p / 0.28) : 0.94 + Math.sin((p - 0.28) * 18) * 0.045;
+          w *= lockScale;
+          h *= lockScale;
+          alpha = p < 0.12 ? p / 0.12 : p > 0.76 ? (1 - p) / 0.24 : 1;
         }
         if (a[11]) {
           _d.set(this.cam.x - a[0]!, 0, this.cam.z - a[2]!);
@@ -1841,6 +1941,7 @@ export class KiemFx {
     this.kq?.clear();
     this.ht?.clear();
     this.lk?.clear();
+    this.tk?.clear();
   }
 
   /** Số instance đang vẽ (đo đạc/kiểm thử). */
@@ -1857,7 +1958,7 @@ export class KiemFx {
       slashes: this.slashInst.n,
       planes: this.planeInst.n,
       giants: this.giantInst.n,
-      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0) + (this.mn?.draws() ?? 0) + (this.tt?.draws() ?? 0) + (this.kq?.draws() ?? 0) + (this.ht?.draws() ?? 0) + (this.lk?.draws() ?? 0),
+      draws: ins.filter((s) => s.mesh.visible).length + (this.ribbonMesh.visible ? 1 : 0) + (this.vk?.draws() ?? 0) + (this.mn?.draws() ?? 0) + (this.tt?.draws() ?? 0) + (this.kq?.draws() ?? 0) + (this.ht?.draws() ?? 0) + (this.lk?.draws() ?? 0) + (this.tk?.draws() ?? 0),
     };
   }
 }
