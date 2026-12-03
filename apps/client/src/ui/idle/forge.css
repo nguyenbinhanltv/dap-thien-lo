@@ -2,7 +2,9 @@
 .idle-forge2 { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
 /* khối lò chính (đổi qua lại với Đồ Phổ Lục bằng chuyển cảnh sương của kit): chiếm hết phần còn lại để thanh hành động vẫn dính đáy */
 .forge-main { flex: 1; --idle-foot-gap: 10px; }
+.forge-bar { display: flex; flex-direction: column; gap: 10px; }
 .forge-top { display: flex; align-items: center; justify-content: space-between; }
+.forge-tools { display: inline-flex; align-items: center; gap: 8px; }
 .forge-lc { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .forge-lc b { font-variant-numeric: tabular-nums; }
 .forge-belt { position: relative; }
@@ -10,6 +12,7 @@
 .forge-belt-card { flex: 0 0 96px; scroll-snap-align: center; }
 .forge-belt-card .tm-card { min-width: 0; padding: 8px 6px 12px; }
 .forge-belt-card small { color: var(--u-tm-ink-dim); }
+.forge-belt-txt { display: contents; }
 .forge-arrow { position: absolute; top: 50%; z-index: 3; transform: translateY(-60%); display: inline-flex; }
 .forge-arrow-l { left: -2px; }
 .forge-arrow-r { right: -2px; }
@@ -47,6 +50,21 @@
  * Không đủ chỗ (số rất dài, chữ phóng to) thì nút Luyện xuống dòng chứ không tràn ngang.
  */
 @media (max-width: 700px) {
+  /* Màn hẹp (vòng #21): gom Lực chiến lên thanh tiêu đề (shell.css), băng chuyền + nút Luyện Đan/Đồ Phổ Lục về MỘT dòng dải cuộn có mép sương. */
+  .idle-forge2, .forge-main { gap: 8px; }
+  .forge-main { --idle-foot-gap: 8px; }
+  .forge-bar { flex-direction: row; align-items: center; gap: 6px; }
+  .forge-top { display: contents; }
+  .forge-lc { display: none; }
+  .forge-tools { order: 2; flex: none; gap: 4px; }
+  .forge-belt { order: 1; flex: 1; min-width: 0; }
+  .forge-arrow { display: none; }
+  .forge-belt-row { gap: 6px; scroll-snap-type: none; }
+  .forge-belt-card { flex: 0 0 auto; }
+  .forge-belt-card .tm-card { flex-direction: row; align-items: center; gap: 6px; text-align: left; padding: 4px 8px; min-height: 44px; }
+  .tm-kit .forge-belt-card .tm-card { border-width: 8px; border-image-width: 8px; padding: 0 6px; min-height: 44px; }
+  .forge-belt-txt { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+  .forge-card { gap: 6px; padding: 8px 10px; }
   .forge-act { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
   .forge-auto { flex: none; flex-wrap: nowrap; gap: 2px; }
   .forge-batch { margin-left: 2px; }
@@ -63,6 +81,7 @@
   .forge-act .forge-go .tm-bw { flex: 1; min-width: 0; }
   .forge-act .forge-go .tm-bw .tm-brush { flex: 1; min-width: 92px; padding: 0 12px; }
 }
-.forge-codex h4 { margin: 0 0 8px; }
+.forge-codex-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.forge-codex-h h4 { margin: 0; }
 .forge-codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
 .forge-codex-grid small { color: var(--u-tm-ink-dim); }

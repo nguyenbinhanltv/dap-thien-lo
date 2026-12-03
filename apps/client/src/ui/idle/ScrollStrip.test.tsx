@@ -35,6 +35,11 @@ describe('dải cuộn ngang một dòng (.idle-strip + useScrollStrip)', () => 
     expect(stripTarget(680, 87, 0, 344, 771)).toBe(771 - 344);
     // mục rộng hơn khung: ưu tiên mép trái
     expect(stripTarget(100, 400, 0, 344, 771)).toBe(72);
+    // chế độ căn giữa (`center = true`, băng chuyền Luyện Bảo): đưa tâm mục vào giữa khung, kẹp trong [0, max]
+    expect(stripTarget(300, 100, 0, 300, 700, STRIP_MIST, true)).toBe(200);
+    expect(stripTarget(10, 100, 200, 300, 700, STRIP_MIST, true)).toBe(0);
+    expect(stripTarget(600, 100, 0, 300, 700, STRIP_MIST, true)).toBe(400);
+    expect(stripTarget(300, 100, 200, 300, 700, STRIP_MIST, true)).toBeNull();
   });
 
   it('shell.css: CHỈ ở màn hẹp hàng nút mới thành một dòng cuộn ngang, mép sương theo `data-more-*`, màu chỉ token --u-tm-*', () => {
@@ -87,5 +92,23 @@ describe('dải cuộn ngang một dòng (.idle-strip + useScrollStrip)', () => 
     expect(hid).not.toMatch(/display: none|visibility/);
     expect(n).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     for (const m of n.matchAll(/var\((--u-[\w-]+)/g)) expect(m[1]).toMatch(/^--u-tm-/);
+  });
+
+  it('ruột Luyện Bảo ở màn hẹp (vòng #21): Lực chiến gom lên thanh tiêu đề trang, băng chuyền dùng .idle-strip căn giữa ô chọn thay nút ‹ ›, màn rộng không đổi', () => {
+    const app = read('./IdleApp.tsx');
+    expect(app).toContain("shown === 'forge'");
+    expect(app).toContain('className="idle-page-lc"');
+    const shell = bare('./shell.css');
+    expect(shell).toContain('.idle-page-lc { display: none; }');
+    expect(narrow(shell, '.idle-page-lc')).toContain('.idle-page-lc { display: block;');
+    const forge = read('./ForgeScreen.tsx');
+    expect(forge).toContain('useScrollStrip(beltRef, curSlot, true);');
+    expect(forge).toContain('className="forge-belt-row idle-strip tm-weighty"');
+    const css = bare('./forge.css');
+    const wide = css.split('@media (max-width: 700px) {')[0]!;
+    expect(wide).toContain('.forge-bar { display: flex; flex-direction: column;');
+    expect(wide).toContain('.forge-belt-txt { display: contents; }');
+    const n = narrow(css, '.forge-bar');
+    for (const r of ['.forge-lc { display: none; }', '.forge-arrow { display: none; }', '.forge-bar { flex-direction: row;', 'min-height: 44px;']) expect(n).toContain(r);
   });
 });
