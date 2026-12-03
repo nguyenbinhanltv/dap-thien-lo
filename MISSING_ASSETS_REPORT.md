@@ -58,6 +58,8 @@ Ký hiệu trạng thái:
 
 Một icon cho mỗi Đồ Phổ `dp_<ô>_r<cảnh giới>` (ID trùng `packages/content/data/idle/blueprints.json`, tên ở `glossary.json` → `idle.blueprints`). Tám ô có Đồ Phổ (không tính Pháp bảo phụ `artifact`) của cùng một cảnh giới vẽ thành MỘT bộ (cùng chất liệu, cùng họa tiết), và độ sang tăng dần theo cảnh giới.
 
+> **Trạng thái (03/12): ĐÃ SINH 72/72, CHƯA NỐI VÀO GAME.** Ảnh nằm ngoài repo, chưa đẩy lên R2. Chi tiết ở mục 5.2. Cột "Trạng thái" bên dưới vẫn tả cái game đang hiện cho tới khi nối xong.
+
 | Asset ID / đích | Hạng mục | Kích thước & định dạng | Mô tả Thủy Mặc | Trạng thái |
 | --- | --- | --- | --- | --- |
 | `dp_weapon_r0…r8` → atlas `icons-idle` | Pháp kiếm (9) | PNG 256 RGBA → ô 128 WebP, 1:1 | kiếm thẳng hai lưỡi đặt chéo, chuôi quấn dây, tua ngắn; lưỡi mang mạch/chất liệu của bậc | PH (`sword` chung) |
@@ -157,7 +159,7 @@ Mỗi lượt Codex sinh một ảnh. Icon và avatar vẽ dạng tờ 3×2 (6 m
 
 | Nhóm | Ưu tiên | Số asset mới | Lượt Codex |
 | --- | --- | --- | --- |
-| 3.1 Trang bị (72 Đồ Phổ) | **1** | 72 | 12 (đã xong 1) |
+| 3.1 Trang bị (72 Đồ Phổ) | **1** | 72 | **xong: đã dùng 14** (1 mẫu + 12 tờ + 1 tờ làm lại) |
 | 3.2 Vật phẩm / nguyên liệu | 2 | 23 | 4 |
 | 3.3 Chiêu thức | 2 | 11 | 2 |
 | 3.4 Cảnh giới / tiến độ / xếp hạng | 3 | 23 | 4 |
@@ -167,10 +169,12 @@ Mỗi lượt Codex sinh một ảnh. Icon và avatar vẽ dạng tờ 3×2 (6 m
 | **Cộng** | | **227** | **52** |
 
 - Dự phòng ~20% làm lại: **khoảng 60–62 lượt Codex** cho toàn bộ.
-- Riêng nhóm 1 (trang bị): **11 lượt nữa**.
+- Nhóm 1 (trang bị) đã xong với 14 lượt. Các nhóm 3.2–3.7 còn khoảng 40 lượt, cộng dự phòng thì khoảng 48.
 - Mỗi tờ 3×2 mất khoảng 1 phút. Bộ mẫu Thanh Mạch mất 55 giây, ra ngay lần đầu, không cần sinh lại.
 
-## 5. Bộ mẫu đã sinh (ngoài repo)
+## 5. Ảnh đã sinh (ngoài repo)
+
+### 5.1 Bộ mẫu Thanh Mạch
 
 - **Bộ:** Đồ Phổ Thanh Mạch (r0), 6 ô: `dp_weapon_r0`, `dp_robe_r0`, `dp_bracer_r0`, `dp_boots_r0`, `dp_ring_r0`, `dp_head_r0`.
   - Chọn 4 ô đang dùng icon `ore` sai nghĩa, cộng vũ khí và đạo bào.
@@ -197,16 +201,56 @@ Mỗi lượt Codex sinh một ảnh. Icon và avatar vẽ dạng tờ 3×2 (6 m
   - Ở 40 px, kiếm hơi mảnh.
   - Đồ màu ngà trên thẻ ngà nhờ viền mực mới tách được.
 
+### 5.2 Đủ 72 icon trang bị (03/12, ngoài repo)
+
+- **Đã duyệt** (điều phối viên, người dùng đã cấp hạn mức Codex):
+  - Giữ phong cách bộ mẫu.
+  - Làm 72 icon, mỗi Đồ Phổ một icon; các bậc phải phân biệt rõ.
+  - Khung phẩm chất vẽ bằng mã.
+  - Chưa dọn atlas cũ, chưa vẽ lại chân dung boss.
+- **Bố cục tờ:** mỗi tờ là MỘT ô trang bị qua 6 bậc liền nhau, nên giữ cùng dáng và thấy rõ bậc nào sang hơn.
+  - `g01` kiếm r0–r5 (vẽ lại kiếm r0 với lưỡi rộng, viền dày để đọc được ở 40 px).
+  - `g02`–`g04`, `g07`, `g08`: đạo bào, hộ uyển, vân ngoa, giới chỉ, trang sức đầu, mỗi tờ r1–r6.
+  - `g05`, `g06`: đai lưng r0–r5, ngọc bội r0–r5.
+  - `g09`–`g12`: các bậc r6–r8 còn lại.
+  - Mô tả chất liệu từng bậc trong prompt dùng đúng câu chữ của bảng 3.1. Kim tuyến tăng dần theo bậc.
+- **Lượt Codex:** 14 cho cả nhóm (1 mẫu + 12 tờ + 1 tờ làm lại). Không lượt nào treo hay hỏng; ảnh tự lấy từ `~/.codex/generated_images`.
+- **Làm lại:** chỉ `dp_weapon_r6`, `dp_weapon_r7`, `dp_weapon_r8`, bằng tờ `g09b`. Bản đầu ở `g09` vẽ kiếm ngược hướng (mũi xuống trái) và lưỡi kiểu đao một lưỡi, lệch dáng cả họ. Đai lưng r6–r8 của `g09` giữ nguyên.
+- **Hậu kỳ:** như bộ mẫu, đổi bước cắt.
+  - Không cắt theo lưới cứng nữa. Mỗi thành phần liên thông (hàm `label` của `tools/uikit/cut.py`, không nở) được gán vào ô theo trọng tâm. Lý do: kiếm r6–r8 và nút dây ngọc bội lấn qua ranh ô, cắt lưới sẽ mất mũi kiếm hoặc dính sang ô bên cạnh.
+  - Ra 72 PNG 256 và 72 WebP 128 (tổng 411 KB, 3–8,6 KB mỗi icon).
+- **Kiểm (QC) cả 72:**
+  - 0 ô trống, 0 điểm ảnh đục còn hồng.
+  - Không icon nào bị cắt. `dp_jade_r5` có đuôi tua cách mép ảnh 2–3 px nhưng vẫn trọn.
+  - Đỏ/cam nhìn thấy được tối đa 7 điểm ảnh mỗi icon (`dp_head_r8`), đa số 0–1. Tiêu chí: hue ≤ 30° hoặc ≥ 345°, đủ sáng, R vượt G > 70.
+  - Ngưỡng môi trường `isRedOrangeRgb` (hue ≤ 45°) bắt cả kim tuyến/vàng đất của bậc cao nên không dùng cho icon đồ.
+  - Xem contact sheet: kiếm đọc được ở 40 px; mọi ô khác rõ ở 40–48 px.
+- **Contact sheet theo ô** (`contact/<ô>.png`): r0–r8 cạnh nhau, ở 40 px và 48 px trên thẻ `card`, 40 px trên đĩa mực `disc`, và 128 px không nền, trên giấy `tex_paper`.
+
+### 5.3 Kế hoạch nối vào game (chưa làm)
+
+Chờ worker đang đánh bóng `apps/client/src/ui/idle` xong.
+
+1. **Nguồn ảnh:** chép 72 PNG 256 vào `<DTL_ASSET_SOURCE>/2d/icon/tm/png256/` (thư mục nguồn chung, ngoài repo).
+2. **Atlas:** `tools/icons/build.mjs` thêm tấm thứ ba `idle`.
+   - Đọc các ID `dp_*` từ `blueprints.json`, lấy ảnh ở `2d/icon/tm/png256`.
+   - Nền **trong suốt**. Hai tấm cũ tô nền `#123B45`, không hợp giấy ngà.
+   - 8 cột × 9 hàng, ô 128, tức 1024×1152 WebP q90 (ước ~420 KB), ra `apps/client/public/assets/ui/icons-idle.<hash>.webp`.
+   - `apps/client/public/assets/ui/icons.json` thêm `sheets.idle`. `pnpm icons:check` cũng kiểm tấm mới.
+3. **Client:** `ContentIcon` đã nạp lười mọi tấm ngoài `hud`, và regex tên tệp đã nhận `icons-idle.*`, nên không phải sửa tầng nạp.
+   - Món đang mặc không lưu ID Đồ Phổ, chỉ có ô + `ilvl`. Cần thêm hàm `gearIconId(slot, ilvl)` trả `dp_<ô>_r<majorRealmOf>` (đặt ở `packages/shared/src/idle/gear.ts`, có test).
+   - Thay `TmIcon` theo ô bằng `ContentIcon` ở ba chỗ: băng chuyền và Đồ Phổ Lục của `ForgeScreen.tsx` (ID Đồ Phổ có sẵn), `ItemCard` ở `BuildScreen.tsx`, và tab Trang Bị của `CultivateScreen.tsx`.
+   - Giữ `TmIcon` làm dự phòng khi atlas chưa tải. Khung phẩm chất giữ `data-q` vẽ bằng mã.
+4. **Phát hành:** `pnpm assets:push --only assets/ui --no-lock`, thêm mục vào `assets/asset-lock.json`, ghi meta nguồn gốc (`promptHash`) cho mỗi tờ. Kiểm bằng `pnpm shots idleui --only forge,upgrade` ở WebGPU và WebGL2.
+
 ## 6. Việc cần người dùng quyết
 
-1. **Duyệt phong cách bộ mẫu** (thủy mặc nét cọ khô, ngà + xám lục + kim nhấn) trước khi sinh 11 tờ trang bị còn lại.
-2. **Một icon cho mỗi Đồ Phổ (72)**, hay chỉ 8 icon theo ô và tô màu bậc bằng mã (rẻ hơn, 2 lượt, nhưng kém phân biệt)?
-3. **Nơi nối vào game:**
-   - Cách A: thêm tấm atlas `icons-idle` vào `ContentIcon`.
-   - Cách B: thêm sprite vào kit `tm` / `TmIcon`.
-   - Đề xuất A cho icon nội dung, B cho icon hệ thống. Việc nối chạm `apps/client/src/ui/idle`, nơi một worker khác đang đánh bóng, nên làm sau khi xong.
-4. **Khung phẩm chất:** vẽ bằng mã (hiện có) hay thêm 6 sprite?
-5. **Atlas cũ thời MMORPG:**
-   - Giữ nguyên, hay dọn bớt 193 icon `items` không còn dùng để nhẹ tải?
-   - Chân dung boss cũ (7): vẽ lại theo Thủy Mặc hay dùng tạm?
-6. **Hạn mức Codex:** khoảng 60 lượt cho toàn bộ, 11 lượt cho riêng trang bị. Cần đồng ý trước khi chạy hàng loạt.
+Đã chốt (03/12):
+- phong cách giữ như bộ mẫu;
+- 72 icon trang bị, mỗi Đồ Phổ một icon;
+- khung phẩm chất vẽ bằng mã;
+- giữ atlas cũ và chân dung boss cũ.
+
+Còn mở:
+1. **Nơi nối icon hệ thống** (nhóm 3.6): đề xuất thêm sprite vào kit `tm`. Icon nội dung nối qua atlas `ContentIcon` (mục 5.3).
+2. **Hạn mức Codex cho các nhóm 3.2–3.7:** khoảng 48 lượt, gồm dự phòng.
