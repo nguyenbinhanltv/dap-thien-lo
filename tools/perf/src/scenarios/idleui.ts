@@ -20,108 +20,29 @@ interface Shot {
 }
 
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
-const towerTab = async (pg: Page) => {
-  await pg.getByTestId('idle-ch-tower').click();
-  await pg.waitForTimeout(600);
-};
+const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
   { name: 'upgrade', query: 'tab=upgrade' },
-  {
-    name: 'stats',
-    query: 'tab=upgrade',
-    steps: async (pg) => {
-      await pg.getByTestId('idle-cult-stat').click();
-    },
-  },
+  { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
-  {
-    name: 'settings',
-    query: 'tab=forge',
-    steps: async (pg) => {
-      await back(pg);
-      await pg.getByRole('button', { name: 'Thiết Lập' }).first().click();
-    },
-  },
+  { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   { name: 'arena', query: 'tab=arena' },
-  {
-    name: 'luandao',
-    query: 'tab=arena',
-    steps: async (pg) => {
-      await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click();
-      await pg.waitForTimeout(600);
-    },
-  },
-  {
-    name: 'luandao-board',
-    query: 'tab=arena',
-    steps: async (pg) => {
-      await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click();
-      await pg.waitForTimeout(600);
-      await pg.getByTestId('arena-board').scrollIntoViewIfNeeded();
-    },
-  },
-  {
-    name: 'luandao-battle',
-    query: 'tab=arena',
-    steps: async (pg) => {
-      await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click();
-      await pg.waitForTimeout(600);
-      await pg.locator('[data-testid^=arena-opp-] button').first().click();
-      await pg.getByTestId('arena-skip').waitFor({ timeout: 20_000 });
-      await pg.waitForTimeout(1500);
-    },
-  },
-  {
-    name: 'shop',
-    query: 'tab=forge',
-    steps: async (pg) => {
-      await back(pg);
-      await pg
-        .getByRole('button', { name: /Bảo Các/ })
-        .first()
-        .click();
-    },
-  },
+  { name: 'luandao', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); } },
+  { name: 'luandao-board', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-board').scrollIntoViewIfNeeded(); } },
+  { name: 'luandao-battle', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').waitFor({ timeout: 20_000 }); await pg.waitForTimeout(1500); } },
+  { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
   { name: 'kit', query: 'kit=1' },
-  {
-    name: 'kit-ctl',
-    query: 'kit=1',
-    steps: async (pg) => {
-      await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded();
-    },
-  },
+  { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
   // Đạp Thiên Tháp (Thiên Thử): Tháp giả `tower=<tầng>` của trang xem; khóa cấp (save mid), đang leo + Kỷ lục mới, bảng Tháp của nhóm
   { name: 'tower', query: 'tab=arena&demo=far&tower=23', steps: towerTab },
   { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },
-  {
-    name: 'tower-run',
-    query: 'tab=arena&demo=far&tower=23',
-    steps: async (pg) => {
-      await towerTab(pg);
-      await pg.getByTestId('idle-tower-start').click();
-      await pg.getByTestId('idle-tower-next').click();
-      await pg.getByTestId('idle-tower-next').click();
-      await pg.waitForTimeout(900);
-    },
-  },
-  {
-    name: 'tower-board',
-    query: 'tab=arena&demo=far&tower=23',
-    steps: async (pg) => {
-      await towerTab(pg);
-      await pg.getByTestId('idle-tower-board-toggle').click();
-      await pg.waitForTimeout(600);
-      await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded();
-    },
-  },
+  { name: 'tower-run', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-start').click(); await pg.getByTestId('idle-tower-next').click(); await pg.getByTestId('idle-tower-next').click(); await pg.waitForTimeout(900); } },
+  { name: 'tower-board', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-board-toggle').click(); await pg.waitForTimeout(600); await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded(); } },
 ];
-const VIEWS: Array<[string, number, number]> = [
-  ['1280', 1280, 720],
-  ['390', 390, 844],
-];
+const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 
 export default {
   name: 'idleui',

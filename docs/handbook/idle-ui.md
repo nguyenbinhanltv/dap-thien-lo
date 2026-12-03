@@ -6,7 +6,7 @@ Từ 03/12 trận mặc định là chơi tay: `IdleApp` dựng `PlayHud` (`ui/i
 
 ## Xem và thử
 
-- `?mute=1&ui=idle` (không cần server/đăng nhập): `IdleApp` + API cục bộ + save mẫu. Tham số: `tab=upgrade|build|forge|stage`, `demo=new|mid` (mặc định `mid`: cấp 12, có đồ, Kinh Mạch, qua vài Ải), `battle=farm|boss` (chạy ngay một trận để thấy HUD), `offline=<giờ>` (mở game sau N giờ → màn Thu Hoạch), `tower=<tầng>` (Đạp Thiên Tháp giả `tower/towerMock.ts`: kỷ lục mùa = tầng đó, leo được; chỉ trang xem).
+- `?mute=1&ui=idle` (không cần server/đăng nhập): `IdleApp` + API cục bộ + save mẫu. Tham số: `tab=upgrade|build|forge|stage`, `demo=new|mid` (mặc định `mid`: cấp 12, có đồ, Kinh Mạch, qua vài Ải), `battle=farm|boss` (chạy ngay một trận để thấy HUD), `offline=<giờ>` (mở game sau N giờ → màn Thu Hoạch), `tower=<tầng>` (Đạp Thiên Tháp giả `apps/client/src/ui/idle/tower/towerMock.ts`: kỷ lục mùa = tầng đó, leo được; chỉ trang xem).
 - Ảnh duyệt: chụp bằng Playwright ở 1920×1080 và 1280×720 (AA), để ở artifact phiên, không commit.
 
 ## Cấu trúc
