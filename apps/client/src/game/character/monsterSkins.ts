@@ -729,6 +729,21 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
+  // Sa Tướng (tinh anh Anh Biến, đốc công của Sa Nô): Tripo multiview → chr_v3.py trên Mannequin, lớp elite_mq. Phiến đao đá liền tay phải
+  // cứng theo lowerarm_r, giáp vai đòn gánh theo upperarm_r. Thân cát sáng nên làm tối bằng tint (quyết định khi duyệt concept) — tối hơn
+  // Sa Nô một bậc để đọc ra là tinh anh giữa bầy. Hông 1,02 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  elite_sa_tuong: {
+    asset: 'elite_sa_tuong',
+    clips: MQ_CLIPS,
+    refSpeed: 5.9,
+    legs: 'none',
+    tint: '#a89e8e',
+    tmTint: '#9a9082',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Đồng Giáp Khôi (quái thường Anh Biến): khôi lỗi thân thùng đồng, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde (chạy
   // được trong Biển Quái). Thân thùng cứng theo spine_02, bi vai theo upperarm. Đồng đã tối sẵn, không cần tmTint. Hông 0,74 m: refSpeed
   // theo tỉ lệ hông của Sa Nô.
@@ -776,6 +791,18 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
   // không có bước chân: refSpeed chỉ định nhịp bồng bềnh của clip run. Đòn lớn dùng clip attack (chạm 0,5 s).
   boss_dao_linh: {
     asset: 'boss_dao_linh',
+    clips: { ...WOLF_CLIPS, cast: 'cast' },
+    refSpeed: 1.7,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: { slam: { clip: 'attack', impact: 0.5 }, sweep: { clip: 'attack', impact: 0.5 } },
+  },
+  // Phủ Chủ (boss Anh Biến): người ngồi trên ngai liền cổng phủ, Tripo multiview → shrine_rig.py như Đạo Linh (ngai, cổng, tay đặt trên tay
+  // ngai và vạt áo dưới mặt ngồi cứng theo xương prop; chỉ thân trên + đầu có xương). Không có bước chân: refSpeed chỉ định nhịp của clip run.
+  boss_phu_chu: {
+    asset: 'boss_phu_chu',
     clips: { ...WOLF_CLIPS, cast: 'cast' },
     refSpeed: 1.7,
     legs: 'none',

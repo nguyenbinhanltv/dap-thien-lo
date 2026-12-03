@@ -1378,6 +1378,88 @@
         }
       ]
     },
+    "boss_phu_chu": {
+      "id": "boss_phu_chu",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_phu_chu.glb",
+      "file": "boss_phu_chu.d248aeb1c1.glb",
+      "bytes": 3393396,
+      "rawBytes": 5019436,
+      "triangles": 36726,
+      "rawTriangles": 36726,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 4,
+      "animations": [
+        "attack",
+        "cast",
+        "death",
+        "hit_light",
+        "idle",
+        "run"
+      ],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23db1-6eac-75d3-8e60-dedf85a91ef8",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23db1-6eac-75d3-8e60-dedf85a91ef8",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23db1-6eac-75d3-8e60-dedf85a91ef8",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 36726
+        },
+        {
+          "level": 1,
+          "triangles": 14998,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 5998,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.7871,
+          "height": 1.3,
+          "depth": 0.9901,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.7871,
+          "height": 1.3,
+          "depth": 0.9901,
+          "minY": 0
+        }
+      }
+    },
     "boss_tam_thu_nguc_khuyen": {
       "id": "boss_tam_thu_nguc_khuyen",
       "class": "boss",
@@ -3844,6 +3926,81 @@
           "gpuBytes": 5592405
         }
       ]
+    },
+    "elite_sa_tuong": {
+      "id": "elite_sa_tuong",
+      "class": "elite_mq",
+      "source": "assets/build/raw/elite_sa_tuong.glb",
+      "file": "elite_sa_tuong.65068dc3e2.glb",
+      "bytes": 979096,
+      "rawBytes": 7438600,
+      "triangles": 15000,
+      "rawTriangles": 15000,
+      "lod0Cap": 15000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 15000
+        },
+        {
+          "level": 1,
+          "triangles": 4998,
+          "target": 5000
+        },
+        {
+          "level": 2,
+          "triangles": 1800,
+          "target": 1800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.7262,
+          "height": 1.9195,
+          "depth": 0.7356,
+          "minY": 0.0748
+        },
+        "build": {
+          "width": 2.7262,
+          "height": 1.9195,
+          "depth": 0.7356,
+          "minY": 0.0748
+        }
+      }
     },
     "elite_thach_tuong_dai_tuong": {
       "id": "elite_thach_tuong_dai_tuong",
