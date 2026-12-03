@@ -1,0 +1,432 @@
+/*
+ * Đạp Thiên Tháp (TowerPanel.tsx + TowerBoard.tsx), vòng tinh chỉnh #C2 "Cổ Tịch Sống". Chỉ token --u-tm-*; không bo góc; không đỏ.
+ *
+ *   .tw-head      thẻ đầu: tháp mực (trái) + tên tháp trên vệt mực, mùa, hai ấn kỷ lục số thư pháp (phải)
+ *   .tw-spire     tháp mực năm tầng: chồng tầng nghiêng phối cảnh (ngọn hẹp lại), ngọn chìm vào sương (mask), khung cắt để chồng tầng trượt
+ *                 khi leo (TowerPanel.tsx dời bằng Web Animations); tầng đã qua thếp kim, tầng sắp đánh viền ngọc thở nhẹ, tinh anh / Ải Chủ có ấn
+ *   .tw-last      dòng kết quả nổi lên từ sương (`tm-mist-rise`); `.tw-best` = ấn mực chữ kim, vệt lá vàng quét một lần
+ *   .tw-board     "bảng vàng" khung gỗ mực viền kim có mái (cùng ngôn ngữ bảng Luận Đạo), dòng nối đuôi nhau nổi lên
+ *
+ * Chỉ transform / opacity / filter / mask trong chuyển động; giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.tw {
+  gap: 12px;
+}
+
+/* ── Thẻ đầu ── */
+.tw-head {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 12px 10px;
+  background: var(--u-tm-paper-lo);
+  background-image:
+    radial-gradient(ellipse at 14% 88%, color-mix(in srgb, var(--u-tm-gold) 18%, transparent), transparent 52%),
+    radial-gradient(ellipse at 96% 6%, var(--u-tm-bleed-b), transparent 46%);
+  border: 1px solid var(--u-tm-paper-line);
+  box-shadow:
+    inset 0 0 0 3px var(--u-tm-paper-lo),
+    inset 0 0 0 4px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
+}
+.tw-head-b {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.tw-swash {
+  margin: 0;
+  padding: 5px 30px 6px 14px;
+  font: 700 21px/1.1 var(--u-font-thuphap);
+  color: var(--u-tm-paper);
+  background:
+    repeating-linear-gradient(176deg, transparent 0 6px, color-mix(in srgb, var(--u-tm-ink-dim) 30%, transparent) 6px 7px),
+    linear-gradient(90deg, var(--u-tm-ink) 70%, var(--u-tm-ink-dim));
+  clip-path: polygon(1% 22%, 18% 6%, 62% 2%, 97% 0, 100% 30%, 93% 52%, 99% 78%, 70% 96%, 30% 100%, 0 92%, 3% 58%);
+}
+.tw-season {
+  font-size: 12px;
+  color: var(--u-tm-ink-dim);
+  font-feature-settings: var(--u-num);
+}
+.tw-recs {
+  display: flex;
+  gap: 18px;
+  margin-top: 2px;
+}
+.tw-rec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.tw-rec small {
+  font-size: 11px;
+  color: var(--u-tm-ink-dim);
+  white-space: nowrap;
+}
+.tw-rec[data-tone='gold'] small {
+  color: var(--u-tm-gold-deep);
+  font-weight: 700;
+}
+.tw-rec .tm-ring b,
+.tm-kit .tw-rec .tm-ring b {
+  font: 700 20px/1 var(--u-font-thuphap);
+  font-feature-settings: var(--u-num);
+}
+
+/* ── Tháp mực ── */
+.tw-spire {
+  --tw-rung: 34px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* ngọn chìm vào sương: nửa trên mờ dần */
+  -webkit-mask-image: linear-gradient(0deg, var(--u-tm-ink) 52%, transparent 100%);
+  mask-image: linear-gradient(0deg, var(--u-tm-ink) 52%, transparent 100%);
+}
+.tw-spire[data-locked] {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+/* chóp tháp: cây kim tuyến mảnh với hạt châu, nhòe trong sương */
+.tw-finial {
+  width: 3px;
+  height: 16px;
+  margin-bottom: -2px;
+  background: linear-gradient(180deg, transparent, var(--u-tm-gold) 30%, var(--u-tm-gold-deep));
+  filter: blur(0.4px);
+}
+/* khung cắt cửa sổ tầng + phối cảnh: chồng tầng ngả ra sau nên tầng trên hẹp lại như thân tháp (chồng tầng bên trong trượt riêng khi leo) */
+.tw-tilt {
+  width: 100%;
+  height: calc(var(--tw-rung) * 5);
+  overflow: hidden;
+  transform: perspective(220px) rotateX(16deg);
+  transform-origin: 50% 100%;
+}
+.tw-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.tw-rung {
+  position: relative;
+  flex: none;
+  height: var(--tw-rung);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* mái cong: vệt mực có hai đầu hếch lên */
+.tw-eave {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 9px;
+  background: linear-gradient(180deg, var(--u-tm-ink-dim), var(--u-tm-ink));
+  clip-path: polygon(0 0, 9% 34%, 20% 72%, 32% 100%, 68% 100%, 80% 72%, 91% 34%, 100% 0, 84% 22%, 50% 30%, 16% 22%);
+}
+.tw-rung[data-kind='boss'] .tw-eave {
+  background: linear-gradient(180deg, var(--u-tm-gold), var(--u-tm-ink) 70%);
+}
+/* thân tầng: vách giấy giữa hai cột mực, số tầng thư pháp */
+.tw-fl {
+  position: relative;
+  flex: 1;
+  width: 74%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: -1px;
+  color: var(--u-tm-ink-dim);
+  background: var(--u-tm-paper-lo);
+  box-shadow:
+    inset 3px 0 0 var(--u-tm-ink),
+    inset -3px 0 0 var(--u-tm-ink),
+    inset 0 -1px 0 var(--u-tm-paper-line);
+}
+.tw-fl b {
+  font: 700 15px/1 var(--u-font-thuphap);
+  font-feature-settings: var(--u-num);
+}
+.tw-fl svg {
+  flex: none;
+  opacity: 0.8;
+}
+.tw-rung[data-state='done'] .tw-fl {
+  color: var(--u-tm-gold-deep);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--u-tm-gold) 42%, var(--u-tm-paper)),
+    color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper-lo))
+  );
+}
+/* tầng sắp đánh: giấy sáng, viền ngọc, quầng ngọc thở nhẹ */
+.tw-rung[data-state='next'] .tw-fl {
+  color: var(--u-tm-ink);
+  background: var(--u-tm-paper);
+  box-shadow:
+    inset 3px 0 0 var(--u-tm-ink),
+    inset -3px 0 0 var(--u-tm-ink),
+    inset 0 0 0 5px var(--u-tm-paper),
+    inset 0 0 0 6px var(--u-tm-jade);
+}
+.tw-rung[data-state='next'] .tw-fl::after {
+  content: '';
+  position: absolute;
+  inset: -2px -4px;
+  pointer-events: none;
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--u-tm-jade) 70%, transparent);
+  animation: tw-breathe 2.6s ease-in-out infinite;
+}
+.tw-rung[data-state='next'] .tw-fl b {
+  font-size: 17px;
+}
+.tw-rung[data-kind='boss'][data-state='ahead'] .tw-fl {
+  color: var(--u-tm-ink);
+}
+/* kỷ lục mùa: lá cờ kim nhỏ cắm bên phải tầng */
+.tw-rung[data-best]::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 5px;
+  width: 9px;
+  height: 14px;
+  background: linear-gradient(90deg, var(--u-tm-gold-deep) 0 2px, var(--u-tm-gold) 2px);
+  clip-path: polygon(0 0, 100% 18%, 22% 40%, 22% 100%, 0 100%);
+}
+@keyframes tw-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+/* nền tháp: bệ đá mực, gạch kim trên mặt */
+.tw-base {
+  width: 112%;
+  height: 7px;
+  margin-top: -1px;
+  background: linear-gradient(180deg, var(--u-tm-ink-dim), var(--u-tm-ink));
+  box-shadow: inset 0 1px 0 var(--u-tm-gold);
+  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+}
+
+/* ── Luật, thưởng mùa trước, nút ── */
+.tw-rule {
+  margin: 0;
+  padding: 6px 10px 6px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--u-tm-ink-dim);
+  background: var(--u-tm-paper);
+  box-shadow:
+    inset 3px 0 0 var(--u-tm-ink-dim),
+    inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.tw-settled {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--u-tm-gold) 14%, var(--u-tm-paper-lo));
+  box-shadow: inset 0 0 0 1px var(--u-tm-gold);
+}
+.tw-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+/* dòng kết quả: vạch ngọc (qua tầng) / mực nhạt (dừng lượt) bên trái */
+.tw-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 6px 10px 6px 14px;
+  font-size: 13px;
+  background: var(--u-tm-paper);
+  box-shadow:
+    inset 3px 0 0 var(--u-tm-jade),
+    inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.tw-last[data-won='0'] {
+  color: var(--u-tm-ink-dim);
+  box-shadow:
+    inset 3px 0 0 var(--u-tm-wash),
+    inset 0 0 0 1px var(--u-tm-paper-line);
+}
+.tw-best {
+  position: relative;
+  overflow: hidden;
+  padding: 2px 14px 2px 10px;
+  font: 700 12px/1.5 var(--u-font-body);
+  color: var(--u-tm-gold);
+  background: var(--u-tm-ink);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%);
+}
+.tw-best > .tm-cur-glint {
+  inset: 0;
+}
+.tw-hint {
+  font-size: 11px;
+}
+
+/* ── Bảng vàng của Tháp ── */
+.tw-board-w {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.tw-board {
+  position: relative;
+  align-self: stretch;
+  margin-top: 14px;
+  padding: 26px 14px 10px;
+  background: var(--u-tm-paper);
+  background-image: radial-gradient(ellipse at 50% 0%, var(--u-tm-bleed-a), transparent 50%);
+  box-shadow:
+    inset 0 0 0 5px var(--u-tm-ink),
+    inset 0 0 0 7px var(--u-tm-paper),
+    inset 0 0 0 8px var(--u-tm-gold);
+}
+.tw-board::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -12px;
+  height: 18px;
+  background: linear-gradient(180deg, var(--u-tm-ink-dim), var(--u-tm-ink));
+  box-shadow: inset 0 -2px 0 var(--u-tm-gold);
+  clip-path: polygon(0 100%, 3% 10%, 6% 40%, 50% 0, 94% 40%, 97% 10%, 100% 100%);
+}
+.tw-board-h {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  translate: -50% 0;
+  margin: 0;
+  padding: 2px 18px;
+  font: 700 16px/1.3 var(--u-font-thuphap);
+  color: var(--u-tm-gold-deep);
+  background: var(--u-tm-paper);
+  box-shadow: inset 0 0 0 1px var(--u-tm-gold);
+  white-space: nowrap;
+}
+.tw-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tw-rank > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--u-tm-paper-line);
+}
+/* từng dòng nối đuôi nhau nổi lên từ sương (lớp `tm-mist-rise` của Vân Mực, trễ theo thứ tự) */
+.tw-rank > li.tm-mist-rise {
+  animation-delay: calc(var(--tw-i, 0) * 45ms);
+}
+.tw-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  clip-path: circle(50%);
+  font: 700 17px/1 var(--u-font-thuphap);
+  font-style: normal;
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink);
+  background: radial-gradient(circle closest-side, transparent 0 92%, var(--u-tm-ink-dim) 93% 100%);
+}
+.tw-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 16px/1.2 var(--u-font-thuphap);
+}
+.tw-rank b {
+  font-size: 13px;
+  font-feature-settings: var(--u-num);
+}
+.tw-rank > li[data-top] .tw-no {
+  width: 40px;
+  color: var(--u-tm-paper);
+  background: linear-gradient(100deg, var(--u-tm-gold-deep), var(--u-tm-gold) 55%, var(--u-tm-gold-deep));
+  clip-path: polygon(6% 30%, 30% 6%, 78% 0, 100% 36%, 94% 72%, 64% 100%, 18% 94%, 0 64%);
+}
+.tw-rank > li[data-top] b {
+  color: var(--u-tm-gold-deep);
+}
+.tw-rank > li[data-top]::after {
+  content: '';
+  position: absolute;
+  left: 58px;
+  right: 8%;
+  bottom: 3px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--u-tm-gold) 20%, color-mix(in srgb, var(--u-tm-gold) 30%, transparent));
+  clip-path: polygon(0 50%, 100% 0, 92% 100%, 4% 90%);
+}
+.tw-rank > li[data-mine] {
+  background: color-mix(in srgb, var(--u-tm-jade) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--u-tm-jade);
+}
+
+@media (max-width: 700px) {
+  .tw-head {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 10px 10px 6px;
+  }
+  .tw-spire {
+    --tw-rung: 30px;
+  }
+  .tw-swash {
+    font-size: 19px;
+    padding-right: 22px;
+  }
+  .tw-recs {
+    gap: 12px;
+  }
+  .tw-board {
+    padding: 24px 8px 8px;
+  }
+  .tw-rank > li {
+    gap: 8px;
+    padding: 6px 4px;
+  }
+}
+
+/* ── Giảm chuyển động: quầng ngọc đứng yên ở độ sáng giữa ── */
+:root[data-reduce-motion='true'] .tw-rung[data-state='next'] .tw-fl::after,
+:root[data-reduce-motion='1'] .tw-rung[data-state='next'] .tw-fl::after {
+  animation: none;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tw-rung[data-state='next'] .tw-fl::after {
+    animation: none;
+    opacity: 0.7;
+  }
+}

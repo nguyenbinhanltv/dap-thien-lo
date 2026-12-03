@@ -18,3 +18,12 @@
 Atlas hiện tại do `pnpm icons:build` đóng từ **PNG 256 px của bộ U2-I** (`<DTL_ASSET_SOURCE>/2d/icon/v2/png256/`, ưu tiên cao nhất), icon không có viền (khung do `ui/u2` vẽ bằng mã). Cách sinh (tờ 3×2 mỗi lượt Codex), cắt/QC, 75 icon hệ thống SVG và dấu ấn bộ: `tools/icons/sheets/README.md`. Icon hệ thống có SVG (`hud_*`, `mark_*`, `cur_*`, `st_*`, `ui_*`, `sys_*`) được `UiIcon` vẽ thẳng từ `ui/u2/sysGlyphs.ts`, không qua atlas.
 
 Bổ sung 2026-11-22 (nợ hướng tu phần 2): 9 icon chiêu mốc 24/28 của Đao tu / Cổ tu / Cấm chế sư (`skl_thuan_dao_tram`, `skl_huyet_chien_the`, `skl_doan_thien_dao`, `skl_phan_co_thuat`, `skl_kim_thien_co`, `skl_van_co_phe_the`, `skl_dia_sat_tran`, `skl_thai_hu_ho_tran`, `skl_lac_thu_dai_tran`) sinh bằng Codex ở hai tờ `s_path_2428_a/b` (3×2, khung 3:2 1536×1024) và cắt thẳng theo ô 512 px xuống 256 px (không dùng `slice_qc.py`: bước căn giữa/đệm viền làm nhòe vệt khi chủ thể chạm biên ô). Các chiêu hướng tu khác vẫn dùng emoji dự phòng.
+
+## Tấm `idle`: icon Đồ Phổ Thủy Mặc (2026-12-03)
+
+Tấm thứ ba của `icons.json`: `icons-idle.<hash>.webp`, nền **trong suốt** (hai tấm cũ nền `#123B45`), 8 cột × 9 hàng ô 128 = 72 Đồ Phổ `dp_<ô>_r<cảnh giới>` theo đúng thứ tự `packages/content/data/idle/blueprints.json` (hàng = cảnh giới r0–r8, cột = ô). Nguồn PNG 256 ở `<DTL_ASSET_SOURCE>/2d/icon/tm/png256/` (bắt buộc đủ; tờ Codex gốc + prompt ở `2d/icon/tm/raw/`, hồ sơ `assets/source/icon/icons_idle_dp/meta.json`).
+
+- `pnpm icons:build --only idle`: chỉ đóng lại tấm `idle`, giữ nguyên ô/hash của `hud` và `items` (không cần PNG nguồn của chúng). Không có `--only` thì đóng cả ba tấm như cũ.
+- `pnpm icons:check` kiểm thêm: đủ mọi Đồ Phổ, đúng ô, có dòng giấy phép, tấm có kênh alpha.
+- Client: `apps/client/src/ui/idle/GearIcon.tsx` (qua `ContentIcon`, nạp lười; `TmIcon` theo ô làm dự phòng; khung phẩm chất `data-q` vẽ bằng CSS). Món đang mặc chỉ lưu ô + `ilvl` nên dùng `gearIconId(slot, ilvl)` (`packages/shared/src/idle/gear.ts`).
+- Phát hành: `pnpm assets:push --only assets/ui --no-lock`, thêm mục `icons-idle` + cập nhật `icons.json` trong `assets/asset-lock.json`; `icons.json` là khóa tên cố định nên lên R2 sau khi merge (`pnpm assets:push` trên main).

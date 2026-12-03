@@ -3,7 +3,8 @@ import { ROOM_IDLE } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { Game } from '../../game/engine';
 import { IdleApp } from './IdleApp';
-import { type IdleApi, idleApi, setIdleApi } from './api';
+import { type IdleApi, createLocalIdleApi, idleApi, setIdleApi } from './api';
+import { demoState } from './demo';
 import { I } from './common';
 import { connectRemoteIdle } from './remote';
 import './idle.css';
@@ -13,8 +14,20 @@ import './idle.css';
  * `show = false` (màn tải còn che): vẫn nối room ngay nhưng chưa vẽ gì, để khi màn tải tắt thì vỏ idle hiện luôn,
  * không lóe thêm một ô "đang vào" giữa hai màn. `onSettled` báo khi đã có API hoặc đã thất bại (màn tải chờ mốc này).
  */
+/**
+ * API cục bộ của `?idle=mock`. Thêm `&demo=new|mid|far` thì dùng save mẫu của trang xem (`demo.ts`; `far` = cấp 32, đã hạ Ải Chủ cảnh giới đầu)
+ * để chụp trên sân khấu 3D các tab bị khóa cấp như Thiên Thử (`pnpm shots idleui --motion 1 --game 1 --only chal`). Chỉ công cụ xem/chụp, không chạm server.
+ */
+let mockSeeded = false;
+function mockApi(): IdleApi {
+  const demo = new URLSearchParams(location.search).get('demo');
+  if (!mockSeeded && (demo === 'new' || demo === 'mid' || demo === 'far')) setIdleApi(createLocalIdleApi(Date.now, demoState(Date.now(), demo)));
+  mockSeeded = true;
+  return idleApi();
+}
+
 export function IdleRoot({ show = true, onSettled }: { show?: boolean; onSettled?: () => void }) {
-  const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? idleApi() : null));
+  const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? mockApi() : null));
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (FLAGS.idleMock) return;

@@ -6,6 +6,7 @@
 //   `--only ore` (game) / `--only ore-gain,ore-ready,ore-spend,toast-expire,toast-pick,ore-hover,ore-press` = cận cảnh thanh Khoáng + toast;
 //   `--only side` (game) / `--only side-toast-in,side-toast-out,side-auto-on,side-auto-off,side-hover-pick,side-press-pick,side-hover-auto,side-press-auto` = cận cảnh cụm nút trang chủ.
 //   `--only stage` (game) / `--only stage-auto-off,stage-auto-on,stage-pick,stage-claim,stage-tier-up,stage-tier-down,stage-realm,stage-realm-back,stage-hover-range,stage-press-range,stage-page,stage-page-end,stage-focus-auto` = trang Chọn Ải.
+//   `--only chal,chal-far` = thẻ Ải Chủ của Thiên Thử (save mid / far); trên game thật `--motion 1 --game 1 --only chal` (`?idle=mock&demo=far`).
 //   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
@@ -20,11 +21,15 @@ interface Shot {
 }
 
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
+const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
   { name: 'upgrade', query: 'tab=upgrade' },
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
+  // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
+  { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   { name: 'arena', query: 'tab=arena' },
@@ -35,6 +40,15 @@ const SHOTS: Shot[] = [
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
+  // Thẻ Ải Chủ (Thiên Thử, vòng #C3): save mid (hai thẻ đã hạ + thẻ sẵn sàng / khóa), far (cả cảnh giới đầu đã hạ, cảnh giới sau mở); `-done` cuộn tới thẻ đã hạ cuối
+  { name: 'chal', query: 'tab=arena' },
+  { name: 'chal-far', query: 'tab=arena&demo=far' },
+  { name: 'chal-done', query: 'tab=arena&demo=far', steps: async (pg) => { await pg.evaluate(`[...document.querySelectorAll('.ch-boss .tm-card')].filter((c) => c.querySelector('.ch-seal') || c.classList.contains('is-lock')).pop()?.scrollIntoView({ block: 'center' })`); } },
+  // Đạp Thiên Tháp (Thiên Thử): Tháp giả `tower=<tầng>` của trang xem; khóa cấp (save mid), đang leo + Kỷ lục mới, bảng Tháp của nhóm
+  { name: 'tower', query: 'tab=arena&demo=far&tower=23', steps: towerTab },
+  { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },
+  { name: 'tower-run', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-start').click(); await pg.getByTestId('idle-tower-next').click(); await pg.getByTestId('idle-tower-next').click(); await pg.waitForTimeout(900); } },
+  { name: 'tower-board', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-board-toggle').click(); await pg.waitForTimeout(600); await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded(); } },
 ];
 const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 

@@ -5,13 +5,14 @@ import { type IdleTab, IdleApp } from './IdleApp';
 import { createLocalIdleApi, setIdleApi } from './api';
 import { demoState } from './demo';
 import { createMockArena } from './arena/arenaMock';
+import { withMockTower } from './tower/towerMock';
 
 const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'settings'];
 
 /**
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
  * `demo=new|mid|far` (mặc định mid; `far` mở hai cảnh giới), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
- * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện).
+ * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện), `tower=<tầng>` Đạp Thiên Tháp giả leo được.
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
@@ -30,6 +31,9 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   const api = createLocalIdleApi(() => now, seed);
   // Luận Đạo giả để xem tab `arena` không cần server (dữ liệu mẫu).
   (api as { arena?: unknown }).arena = createMockArena(() => now);
+  // `tower=<tầng>`: Đạp Thiên Tháp giả (kỷ lục mùa = tầng đó, leo được) để xem tab Tháp không cần server.
+  const tower = Number(q.get('tower') ?? Number.NaN);
+  if (Number.isFinite(tower) && tower >= 0) withMockTower(api, () => now, tower);
   setIdleApi(api);
   // `battle=farm|boss`: chạy ngay một trận để xem HUD (ảnh, thử)
   if (q.get('battle') === 'boss') {
