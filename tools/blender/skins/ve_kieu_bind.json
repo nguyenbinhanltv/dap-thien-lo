@@ -1,0 +1,156 @@
+{
+ "$comment": "Vệ Kiều: tọa độ prep/bake.glb (cao 1,8 m, mặt trước -Y, trái nhân vật +X), đo bằng ảnh lưới mét. Chân + váy giáp (|x| ≤ 0,44, z < 0,92) bỏ xương tay; tay ngoài thân (|x| ≥ 0,4, z 0,6–1,2) bỏ xương thân/chân. Cây kích (cán x ≈ -0,59 suốt chiều cao, lưỡi trăng khuyết x -0,82..-0,36 ở z ≥ 1,4) cứng theo hand_r.",
+ "binds": [
+  {
+   "note": "chân + váy giáp: bỏ xương tay",
+   "box": {
+    "min": [
+     -0.44,
+     -0.4,
+     0.0
+    ],
+    "max": [
+     0.44,
+     0.4,
+     0.92
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay trái ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     0.4,
+     -0.4,
+     0.6
+    ],
+    "max": [
+     1.0,
+     0.4,
+     1.2
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải ngoài thân: bỏ xương thân",
+   "box": {
+    "min": [
+     -1.0,
+     -0.4,
+     0.6
+    ],
+    "max": [
+     -0.4,
+     0.4,
+     1.2
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "cán kích dưới nắm tay cứng theo tay phải",
+   "box": {
+    "min": [
+     -1.0,
+     -0.4,
+     0.0
+    ],
+    "max": [
+     -0.52,
+     0.4,
+     0.9
+    ]
+   },
+   "bone": "hand_r"
+  },
+  {
+   "note": "cán kích trên nắm tay cứng theo tay phải",
+   "box": {
+    "min": [
+     -0.64,
+     -0.4,
+     0.9
+    ],
+    "max": [
+     -0.55,
+     0.4,
+     1.4
+    ]
+   },
+   "bone": "hand_r"
+  },
+  {
+   "note": "đầu kích (lưỡi trăng khuyết) cứng theo tay phải",
+   "box": {
+    "min": [
+     -1.0,
+     -0.4,
+     1.38
+    ],
+    "max": [
+     -0.3,
+     0.4,
+     1.9
+    ]
+   },
+   "bone": "hand_r"
+  }
+ ]
+}

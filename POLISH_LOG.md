@@ -511,6 +511,21 @@
 - *Kết quả kiểm chứng:* **0 draw call thêm** (`<= 11` draws mọi khung, trả sạch về 0 khi kết thúc), `vitest` (`kiemFx.test.ts` + `vanKiemFx.test.ts` + `skillFxKiem.test.ts` + `longUyenFx.test.ts`: **48/48 pass**); `pnpm typecheck` (10/10), `pnpm docs:paths` (0 lỗi), `vite build` pass, `pnpm lint` (ESLint + Stylelint, 0 lỗi); ảnh trước/sau `skl_kiem_anh_bo` trên WebGPU (`thuymac`, 7 khung) & WebGL2 (`uminh`, 8 khung) cho thấy rõ chuỗi vũng mực giọt vệ tinh + 5 kiếm bóng nghiêng nhịp nối tia sét + ấn khóa mục tiêu + chém chữ X 2 tầng & sóng 12 thùy, 0 lỗi console, không khung đen.
 - *Mục tiêu vòng tiếp theo:* **Vòng #48** — `loi_dinh_nhat_kiem` (Lôi Đình Nhất Kiếm): bổ sung nhịp Báo hiệu vòng khóa + ấn trời lôi đình, nhịp giữ nén 95 ms ngay trước khi thanh kiếm sét giáng xuống, vệt tốc độ đứng (`VerticalSpeedLines`) và tia sét nhánh theo Kiếm Ý.
 
+## [Vòng #C13] - [UI/UX] - Hộp trận Luận Đạo theo Cổ Tịch Sống: nổi từ sương trên màn mực, thanh máu nét cọ có vệt kim đuổi theo, kết quả đóng ấn thư pháp
+**Soát (vỏ 5 tab + hộp thoại ở 1280/390/360, `pnpm shots idleui`, save new/mid/far/ready), xếp hạng yếu nhất:**
+1. Hộp trận Luận Đạo (`ArenaBattle`): hộp web phẳng hiện/ẩn cứng, neo lệch (đè thanh tiêu đề ở 390), hai thanh chữ nhật trơn, kết quả chỉ là một dòng chữ nhỏ cạnh nút, chữ "Bại" dùng `--u-tm-bad` (đỏ) → khoảnh khắc lớn nhất của PvP mà không có nghi thức.
+2. Danh sách đối thủ Luận Đạo: ô chân dung rỗng khi tranh chưa tải (`?style=goc`), dòng ghi chú Phân Ảnh dài xuống 2 dòng ở 390.
+3. Tab Pháp Lệnh (Tu Luyện): hộp viền kim phẳng, chip điều kiện dày đặc, nút lên/xuống tròn trơn.
+4. Tab Hướng Tu: thẻ "hướng tu đặc biệt" nhiều khoảng trống, chữ nhỏ căn giữa, icon bé.
+5. Thiết Lập: nút chọn vuông phẳng ở màn hẹp (đã có #32, còn thô hơn phần còn lại).
+**Đã làm:**
+- `apps/client/src/ui/idle/arena/ArenaScreen.tsx`: `ArenaBattle` thành hộp thoại cổng vào vỏ idle (`createPortal` vào `idle-shell`, `.idle-modal` + màn mực `tm-mist-veil`), thẻ nổi lên từ sương, đóng thì chìm lại (`usePresence` trong `ArenaScreen`, `inert` lúc rời); tiêu đề đài chữ giấy trên vệt mực + dòng lượt nổi lại từ sương mỗi lượt (đổi bên); `DuelSide`: tên + % thư pháp + thanh máu; tiêu điểm vào Bỏ qua / Đóng. Testid, i18n, logic phát lại giữ nguyên.
+- `arena/arena.css` (+ bỏ luật cũ ở `idle.css`): thẻ giấy khung mực đôi viền kim; thanh máu nét cọ mép xơ (clip-path), lõi ngọc (mình) / mực (địch) co bằng `scaleX(--v)` với đầu tan mực (mask), vệt kim "máu vừa mất" đuổi theo 640 ms; kết quả: chữ thư pháp 30 px dập ấn (1,45 → 0,95 → 1, nhòe → nét), quầng kim (thắng) / mực nhạt (bại, bỏ đỏ) loang rồi tan, nét quét cọ dưới chữ, Đạo Vị + chip thưởng nổi nối đuôi 90 ms. Chỉ transform/opacity/filter/clip-path, chỉ token `--u-tm-*`, tắt theo `data-reduce-motion` / hệ điều hành; nút ≥ 44 px trên màn chạm (kit).
+- Test `arena/ArenaBattle.test.tsx` (vào/ra sương, `inert`, 2 progressbar, CSS không đỏ/không mã màu, luật giảm chuyển động); ảnh `luandao-result` mới trong `tools/perf/src/scenarios/idleui.ts`; ghi ở `docs/handbook/idle-ui.md`.
+**Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths 0 lỗi, vitest `arena` + `veil` 14/14, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau `pnpm shots idleui --only luandao-battle,luandao-result` 1280/390/360 WebGPU + 1280/390 `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chưa chụp được nhánh "Bại" (API giả luôn thắng), chỉ kiểm bằng test CSS.
+**Gợi ý cho vòng sau:**
+- Danh sách đối thủ Luận Đạo (hạng 2 của soát): ô chân dung rỗng khi tranh chưa tải nên dùng ấn chữ đầu tên (`.ld-seal` đã có cho bảng vàng) làm dự phòng, ghi chú Phân Ảnh gọn một dòng ở 390, nút Khiêu chiến lún + vành kim khi rê.
+
 ## [Vòng #48] - [Kiếm Tu VFX] - Nâng cấp AAA 5 nhịp `loi_dinh_nhat_kiem` (Lôi Đình Nhất Kiếm): ấn trời lôi đình + vòng khóa mục tiêu + khựng 95 ms + 8 vệt tốc độ đứng + tia sét phân nhánh Kiếm Ý
 - *Kỹ thuật áp dụng (0 draw call thêm, đồng bộ 4 phong cách Long Uyên):*
   - `apps/client/src/game/fx/kiemSkills.ts` (`loi_dinh_nhat_kiem`): nâng cấp trọn vẹn 5 nhịp AAA giữ đúng mốc va chạm `0,30 s`:

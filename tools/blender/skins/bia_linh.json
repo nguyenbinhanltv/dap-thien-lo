@@ -1,0 +1,7 @@
+{
+ "$comment": "Bia Linh (mon_bia_linh): chuẩn bị GLB Tripo (multiview 01a23de8-f7da-798a-8ee0-e2fe17bcac73) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt (mắt ngọc) nhìn +X nên xoay -90°. Cao 2,0 m như brief. Mặt sau không có mắt giả.",
+ "id": "mon_bia_linh",
+ "yaw": -90,
+ "height": 2.0,
+ "patches": []
+}

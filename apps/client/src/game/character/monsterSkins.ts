@@ -772,6 +772,32 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: { slam: { clip: 'Zombie_Scratch', impact: 0.47 }, sweep: { clip: 'Sword_Regular_A', impact: 0.2 } },
     mannequin: true,
   },
+  // Kiều Thủ (Ải Chủ Anh Biến): tượng đá giữ cầu vác hai đoạn lan can trên vai, Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Lan can cứng theo spine_03, chuôi kiếm gãy theo hand_r; giữ thế một tay như concept (quyết định 2). Hông 0,98 m: refSpeed theo tỉ lệ hông.
+  boss_kieu_thu: {
+    asset: 'boss_kieu_thu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.6,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Vệ Kiều (Ải Chủ Anh Biến): tượng hộ kiều hai mặt (mặt tối sau gáy là thiết kế), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
+  // Cả cây kích cứng theo hand_r. Hông 0,92 m: refSpeed theo tỉ lệ hông.
+  boss_ve_kieu: {
+    asset: 'boss_ve_kieu',
+    clips: MQ_CLIPS,
+    refSpeed: 5.3,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Hư Ảnh Chủ (boss Hóa Thần): hồn áo choàng nón lơ lửng (`hover` trong data), Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq.
   // Áo nón dưới eo cứng theo pelvis nên không có bước chân; tay buông vẫn nằm ngoài áo (nón hẹp ở vai) nên dùng MQ_CLIPS thường, đòn
   // phản đòn (reflect) phát clip cast. refSpeed theo tỉ lệ hông 0,95 m của Sa Nô (chỉ định nhịp vung tay).
@@ -823,6 +849,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     legs: 'none',
     tint: '#a89e8e',
     tmTint: '#9a9082',
+    rim: 0.25,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
+  // Bia Linh (quái thường Anh Biến): bia đá biết đi, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde. Phiến bia cứng theo
+  // spine_02 (đá không uốn), chỉ tay chân ngắn có xương. Đá đã tối sẵn. Hông 0,5 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  mon_bia_linh: {
+    asset: 'mon_bia_linh',
+    clips: MQ_CLIPS,
+    refSpeed: 2.9,
+    legs: 'none',
+    tint: '#ffffff',
     rim: 0.25,
     lazy: true,
     moves: MQ_MOVES,
