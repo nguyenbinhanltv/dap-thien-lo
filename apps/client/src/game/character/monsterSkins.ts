@@ -729,6 +729,21 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     moves: MQ_MOVES,
     mannequin: true,
   },
+  // Sa Tướng (tinh anh Anh Biến, đốc công của Sa Nô): Tripo multiview → chr_v3.py trên Mannequin, lớp elite_mq. Phiến đao đá liền tay phải
+  // cứng theo lowerarm_r, giáp vai đòn gánh theo upperarm_r. Thân cát sáng nên làm tối bằng tint (quyết định khi duyệt concept) — tối hơn
+  // Sa Nô một bậc để đọc ra là tinh anh giữa bầy. Hông 1,02 m: refSpeed theo tỉ lệ hông của Sa Nô.
+  elite_sa_tuong: {
+    asset: 'elite_sa_tuong',
+    clips: MQ_CLIPS,
+    refSpeed: 5.9,
+    legs: 'none',
+    tint: '#a89e8e',
+    tmTint: '#9a9082',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   // Đồng Giáp Khôi (quái thường Anh Biến): khôi lỗi thân thùng đồng, Tripo multiview → chr_v3.py trên Mannequin, lớp monster_horde (chạy
   // được trong Biển Quái). Thân thùng cứng theo spine_02, bi vai theo upperarm. Đồng đã tối sẵn, không cần tmTint. Hông 0,74 m: refSpeed
   // theo tỉ lệ hông của Sa Nô.

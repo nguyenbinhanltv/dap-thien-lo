@@ -1,0 +1,10 @@
+{
+ "$comment": "Sa Tướng (elite_sa_tuong): chuẩn bị GLB Tripo (multiview 01a23da9-56c0-70c5-9d36-a6dbd1b5e457) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc mặt nhìn +X (mặt nạ, khóa thắt lưng, nút khăn choàng) nên xoay -90°. Lỗi Tripo: (1) mặt nạ giả sau gáy (Janus) → vá z 1,76–1,99, y ≥ 0,05, |x| ≤ 0,12 (chừa giáp vai) bằng màu da của vùng, làm mượt; (2) bàn chân ngược (mũi ủng nhìn +Y: lát z 0,03 y -0,13..+0,29, cổ ủng z 0,17–0,22 cân quanh y 0,01) → lật phần dưới z 0,19 (đai cổ ủng) quanh y 0,01.",
+ "id": "elite_sa_tuong",
+ "yaw": -90,
+ "height": 2.0,
+ "mirrorBelow": { "note": "bàn chân ngược của Tripo", "zMax": 0.19, "yCenter": 0.01 },
+ "patches": [
+  { "note": "mặt nạ giả sau gáy (lỗi Janus multiview)", "zMin": 1.76, "zFull": 1.8, "zMax": 1.99, "yMin": 0.05, "yFull": 0.09, "xAbsMax": 0.12, "normal": true, "smooth": 25 }
+ ]
+}
