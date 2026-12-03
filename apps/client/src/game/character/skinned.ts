@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { DEATH_DIR_TTL, DEATH_TURN_S, KNOCK_LIE_S, deathYawOffset, knockCancelled, knockRate } from './hitDir';
 import { bodyClassOf, canCancel, HIT_FEEL, hitDirOf, hitsPassed, lungeOffset, type MonsterDef, type SkillTiming } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
+import { TM_BOSS_MARK_KEY, tmBossMarkLevel } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
 import { IkRig } from './ikpose';
@@ -12,6 +13,9 @@ import { type SpringDef, type SpringParams, SpringBones } from './spring';
 import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
 import { releaseRenderObjects } from '../../render/renderObjectRelease';
 import { type AnimState, type BossMoveKind, type CharacterView, type LabAnimPort, type MonsterView, type PerformOpts, type SkillEvent } from './view';
+
+/** Bóng tiếp xúc nổi trên `groundAt` (m): bục boss của sân (`prop_sbx_buc_boss`) cao hơn mặt đất đo ~0,07 m, thấp hơn thì bị bục che. */
+const GROUND_MARK_LIFT = 0.12;
 
 export interface SkinnedOpts {
   /** Bản sao riêng của asset (có bộ xương riêng). `SkinnedCharacter` sở hữu skeleton của nó. */
@@ -290,6 +294,10 @@ export class SkinnedCharacter implements CharacterView {
   private idleWait = 0;
   /** Đã chết bao lâu (giây): sau `SINK_AFTER` xác chìm dần xuống đất (giống model khối). */
   private deadT = 0;
+  /** Đã chết bao lâu (giây), −1 khi còn sống. */
+  protected get deadFor(): number {
+    return this.dead ? this.deadT : -1;
+  }
   private acc = 0;
   private interval = 0;
   /** Thân Pháp T5: ragdoll nhẹ (tạo lười ở lần trúng đòn đầu khi bật cờ `ragdoll`); xem `ragdollRig.ts`. */
@@ -1255,9 +1263,28 @@ export class SkinnedMonster extends SkinnedCharacter implements MonsterView {
     return true;
   }
 
+  /** Bóng tiếp xúc Thủy Mặc (`tmBossGroundMark`): gắn vào `root` (không nghiêng/chìm theo thân), y bám mặt đất mỗi khung. */
+  private groundMark: THREE.Mesh | null = null;
+  setGroundMark(mesh: THREE.Mesh): void {
+    this.groundMark?.removeFromParent();
+    this.groundMark = mesh;
+    this.root.add(mesh);
+  }
+
   override update(realDt: number, a: AnimState): void {
     super.update(realDt, a);
     this.syncProps();
+    const mk = this.groundMark;
+    if (mk) {
+      // Bóng nằm trên mặt đất dưới chân dù boss bay lơ lửng/giật lùi (root nâng theo `hover`); nhạt theo độ cao, tan khi gục, ẩn cùng thân.
+      const r = this.root;
+      const s = r.scale.x || 1;
+      const g = groundAt(r.position.x, r.position.z);
+      mk.position.y = (g + GROUND_MARK_LIFT - r.position.y) / s;
+      const lv = tmBossMarkLevel(this.deadFor, r.position.y - g);
+      mk.userData[TM_BOSS_MARK_KEY] = lv;
+      mk.visible = lv > 0 && this.inner.visible;
+    }
   }
 
   /** Cánh vỗ (DV-2 đợt 4): xương gốc `dtl_wing_<chuỗi>_<l|r>` do chr_v3.py dựng, các đốt sau là lò xo `dtl_o_wing_*`. Null khi chưa dò. */

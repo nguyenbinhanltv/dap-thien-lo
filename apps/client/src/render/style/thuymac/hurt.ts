@@ -35,14 +35,16 @@ export function hasTmHurt(m: THREE.Material | THREE.Material[] | null | undefine
  * Gắn lớp mực trúng đòn vào material (gọi một lần lúc dựng, trước lần vẽ đầu). Bọc `output` nên giữ nguyên ánh sáng/viền sáng/`emissiveNode` sẵn có;
  * khi mức = 0 trả nguyên `output` (nhánh `If` theo uniform của lần vẽ: không tính nhiễu lúc không trúng đòn).
  * `height`: chiều cao thân theo đơn vị của model, để hạt nhiễu cùng cỡ (~1/7 thân) bất kể asset dựng theo đơn vị nào.
- * Lưu ý: ghi đè `outputNode`; đừng gọi cùng `toonBands*` (hàm đó cũng ghi `outputNode`).
+ * Lưu ý: bọc `outputNode` đã có (gọi SAU các lớp khác như `tmBossReadable`); đừng gọi cùng `toonBands*` (hàm đó cũng ghi `outputNode`).
  */
 export function tmHurtInk<M extends THREE.NodeMaterial>(m: M, height = 1): M {
   if (m.userData[TM_HURT_PATCHED]) return m;
   const h = hurtU;
   const freq = 7 / Math.max(0.05, height);
+  // Bọc `outputNode` sẵn có (vd. lớp đọc rõ của boss, `bossRead.ts`) nếu đã gắn, không thì kết quả chiếu sáng `output`.
+  const src = (m.outputNode as typeof output | null) ?? output;
   const ink = Fn(() => {
-    const col = output.rgb.toVar();
+    const col = src.rgb.toVar();
     If(h.greaterThan(0), () => {
       const fres = float(1).sub(normalView.dot(positionViewDirection).abs().clamp(0, 1));
       // Nhiễu theo không gian model (bám thân khi chạy): mép mực loang chứ không thành vành tròn đều.
@@ -60,7 +62,7 @@ export function tmHurtInk<M extends THREE.NodeMaterial>(m: M, height = 1): M {
     });
     return col;
   });
-  m.outputNode = vec4(ink(), output.a);
+  m.outputNode = vec4(ink(), src.a);
   m.userData[TM_HURT_PATCHED] = true;
   m.needsUpdate = true;
   return m;

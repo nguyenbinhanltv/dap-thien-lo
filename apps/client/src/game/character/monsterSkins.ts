@@ -20,6 +20,7 @@ import { MONSTER } from '@dtl/content';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { MonsterModel } from '../core/models';
 import { adoptGltfMaterials } from '../../render/materials/world';
+import { tmBossGroundMark, tmBossReadable } from '../../render/style/thuymac/bossRead';
 import { tmHurtInk } from '../../render/style/thuymac/hurt';
 import { tmBodyHex, tmGlowHex, tmMonsterColor, tmPaletteOf } from '../../render/style/thuymac/monsterInk';
 import { FLAGS } from '../../base/flags';
@@ -728,6 +729,8 @@ interface Template {
   clips: readonly THREE.AnimationClip[];
   height: number;
   bounds: THREE.Sphere;
+  /** Bán kính dấu chân (đơn vị model, ở tư thế gốc) cho bóng tiếp xúc Thủy Mặc. */
+  foot: number;
 }
 
 /**
@@ -817,6 +820,8 @@ export class MonsterSkins {
     // Kiếm rời (`weapon`): mesh dùng chung, gắn vào xương `dtl_sword` (cổ tay phải); chưa nạp xong thì quái cầm tay không.
     const blade = s.weapon ? this.sword(s.weapon.asset) : null;
     if (blade && s.weapon) view.mountProp('dtl_sword', blade.mesh.clone(), s.weapon.scale);
+    // Thủy Mặc: boss có bóng tiếp xúc mực loãng + vành giấy dưới chân (tách khỏi nền, +1 draw call). Bóng giả/phân thân trong mờ không có.
+    if (FLAGS.thuymac && def.boss && s.ghost === undefined) view.setGroundMark(tmBossGroundMark(t.foot));
     return view;
   }
 
@@ -918,6 +923,8 @@ export class MonsterSkins {
         m.frustumCulled = false;
       });
       tmp.add(scene);
+      // Bóng tiếp xúc Thủy Mặc của boss: biên dịch luôn pipeline của nó (boss đầu tiên hiện không khựng).
+      if (FLAGS.thuymac && def.boss && s.ghost === undefined) tmp.add(tmBossGroundMark(t.foot));
       try {
         await warm(tmp);
       } catch (e) {
@@ -973,6 +980,8 @@ export class MonsterSkins {
     }
     // Quái/boss giữ chất liệu gốc (không tô bậc, không thang mực; gỡ 01/12). `markVfxMask` chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ.
     if (FLAGS.da && s.ghost === undefined) markVfxMask(m);
+    // Thủy Mặc: boss đọc rõ hình (nâng vùng tối cho nếp áo, dải giấy trong mép + nét mực mép ngoài theo fresnel); gắn trước lớp trúng đòn.
+    if (FLAGS.thuymac && def.boss && s.ghost === undefined) tmBossReadable(m);
     // Thủy Mặc: trúng đòn thấm mực từ viền thân (thay chớp be phẳng); hạt nhiễu theo chiều cao model (đơn vị mỗi asset khác nhau).
     if (FLAGS.thuymac) tmHurtInk(m, t.height);
     this.mats.set(def.id, m);
@@ -1022,5 +1031,7 @@ function templateOf(handle: AssetHandle, clips?: readonly THREE.AnimationClip[])
   const center = box.getCenter(new THREE.Vector3());
   // Rộng hơn khung tư thế gốc: chạy duỗi chân, cắn vươn cổ, chết nằm nghiêng.
   const radius = (Math.max(size.x, size.y, size.z) / 2) * 1.4;
-  return { handle, clips: clips ?? handle.animations, height: box.max.y, bounds: new THREE.Sphere(center, radius) };
+  // Dấu chân: nửa cạnh lớn của mặt bằng, chặn theo chiều cao (rắn/giao dài không thành vũng mực phủ cả sân).
+  const foot = Math.max(0.3, Math.min(Math.max(size.x, size.z) * 0.45, box.max.y * 0.75));
+  return { handle, clips: clips ?? handle.animations, height: box.max.y, bounds: new THREE.Sphere(center, radius), foot };
 }

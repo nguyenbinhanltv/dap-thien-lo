@@ -609,7 +609,8 @@ export class ThuyMacBackdrop {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(DIEN_VO_CENTER.x, 0, DIEN_VO_CENTER.z);
       m.frustumCulled = false;
-      m.renderOrder = 2;
+      // Trước mọi lớp trong suốt trên sàn (bóng tiếp xúc boss −4, vết mực −2/−3, decal −1, vạch báo 0): sương không phủ mờ chúng; vẫn sau trời/núi xa.
+      m.renderOrder = -6;
       m.name = 'thuymac-floor-mist';
       this.group.add(m);
       this.own.push(geo, tile, mat);
