@@ -38,6 +38,31 @@
 .forge-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .forge-cost { display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; }
 .forge-cost [data-short='1'] { font-weight: 800; text-decoration: underline wavy; text-underline-offset: 3px; }
+/* hai nút khóa "sắp có" + giá: phần chỉ hiện ở màn hẹp */
+.forge-soon-i, .forge-cost-i { display: none; }
+/*
+ * Màn hẹp (vòng tinh chỉnh #20): chân trang về MỘT dòng (trước là ba dòng, 162 px): [Tự Luyện Bảo] [Tự Chọn Giữ] [×1 ×3] giá [Luyện].
+ * Hai nút khóa thành biểu tượng của chính tính năng + ổ khóa nhỏ ở góc (chữ ẩn khỏi mắt, vẫn là tên nút cho trình đọc màn hình); giá thành
+ * biểu tượng + con số (tên tài nguyên ẩn khỏi mắt, còn cho trình đọc màn hình; thanh Khoáng ngay dưới trang vẫn ghi tên). Vùng chạm ≥ 40 × 44 px.
+ * Không đủ chỗ (số rất dài, chữ phóng to) thì nút Luyện xuống dòng chứ không tràn ngang.
+ */
+@media (max-width: 700px) {
+  .forge-act { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .forge-auto { flex: none; flex-wrap: nowrap; gap: 2px; }
+  .forge-batch { margin-left: 2px; }
+  .forge-go { flex: 1; min-width: 0; gap: 6px; }
+  .forge-act .forge-auto .tm-bw .tm-brush { min-width: 40px; padding: 0 4px; justify-content: center; }
+  .forge-act .forge-soon { position: relative; }
+  .forge-soon-i { display: inline-flex; }
+  .forge-act .forge-auto .forge-soon.is-lock .tm-brush-ico { display: inline-flex; position: absolute; right: 2px; bottom: 6px; width: 16px; height: 16px; margin: 0; background: var(--u-tm-paper); border-radius: 50%; color: var(--u-tm-ink); }
+  .forge-act .forge-auto .forge-soon.is-lock .tm-brush-ico > * { width: 11px; height: 11px; }
+  .forge-soon-t, .forge-cost-u { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .forge-cost { flex: none; gap: 2px; }
+  .forge-cost > span { display: inline-flex; align-items: center; gap: 3px; }
+  .forge-cost-i { display: inline-flex; }
+  .forge-act .forge-go .tm-bw { flex: 1; min-width: 0; }
+  .forge-act .forge-go .tm-bw .tm-brush { flex: 1; min-width: 92px; padding: 0 12px; }
+}
 .forge-codex h4 { margin: 0 0 8px; }
 .forge-codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
 .forge-codex-grid small { color: var(--u-tm-ink-dim); }

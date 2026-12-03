@@ -19,6 +19,11 @@ interface Outcome {
 
 const SLOT_ICON: Record<string, TmIconName> = { weapon: 'sword', robe: 'user', jade: 'seal', belt: 'bag' };
 const slotIcon = (s: string): TmIconName => SLOT_ICON[s] ?? 'ore';
+/** Hai công tắc giữ chỗ (khóa tới khi server có): [biểu tượng, khóa thuật ngữ]. */
+const SOON: Array<[TmIconName, string]> = [
+  ['luyen', 'autoForge'],
+  ['bag', 'autoKeep'],
+];
 
 /**
  * Trang Luyện Bảo (U2, theo trang Forge của đề xuất UI/UX): băng chuyền ô ngang → thẻ thông tin Đồ Phổ tốt nhất đã mở (cấp, mảnh, thanh phẩm chất,
@@ -156,12 +161,15 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           {cur.why === 'ore' && cur.bp && onGoStage && <CachLay lines={howLines(sourcesOfOre(v, cur.bp.ore), onGoStage)} />}
           <StickyFoot className="forge-act tm-weighty">
             <div className="forge-auto">
-              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="luyen">
-                {term('autoForge')}
-              </BrushButton>
-              <BrushButton variant="text" size="s" locked title={I('forge.soon')} icon="bag">
-                {term('autoKeep')}
-              </BrushButton>
+              {/* hai nút khóa "sắp có": màn hẹp chỉ còn biểu tượng + ổ khóa nhỏ, chữ vẫn nằm trong nút cho trình đọc màn hình (forge.css) */}
+              {SOON.map(([icon, name]) => (
+                <BrushButton key={name} variant="text" size="s" locked title={I('forge.soon')} icon={icon} className="forge-soon">
+                  <span className="forge-soon-i">
+                    <TmIcon name={icon} size={20} />
+                  </span>
+                  <span className="forge-soon-t">{term(name)}</span>
+                </BrushButton>
+              ))}
               <span className="forge-batch" role="group" aria-label={I('forge.batch')}>
                 {[1, IDLE_FORGE_BATCH_MAX].map((n) => (
                   <BrushButton key={n} variant="text" size="s" selected={batch === n} onClick={() => setBatch(n)}>
@@ -173,11 +181,18 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
             <div className="forge-go">
               {cur.bp && cur.cost && (
                 <span className="forge-cost" data-short={cur.why ?? undefined}>
+                  {/* màn hẹp: tên tài nguyên thành biểu tượng (cùng biểu tượng với thanh Khoáng / hàng trên cùng), tên vẫn còn cho trình đọc màn hình */}
                   <span data-short={cur.why === 'ore' ? '1' : undefined}>
-                    {fmt(cur.cost.ore * batch)} {oreName(cur.bp.ore)}
+                    <span className="forge-cost-i">
+                      <TmIcon name="ore" size={14} />
+                    </span>
+                    {fmt(cur.cost.ore * batch)} <span className="forge-cost-u">{oreName(cur.bp.ore)}</span>
                   </span>
                   <span data-short={cur.why === 'linh_thach' ? '1' : undefined}>
-                    {fmt(cur.cost.linhThach * batch)} {I('hdr.stone')}
+                    <span className="forge-cost-i">
+                      <TmIcon name="stone" size={14} />
+                    </span>
+                    {fmt(cur.cost.linhThach * batch)} <span className="forge-cost-u">{I('hdr.stone')}</span>
                   </span>
                 </span>
               )}
