@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { canEnter, rewardScale, type IdleErr } from '@dtl/shared';
 import { GLOSSARY, realmName } from '@dtl/content';
-import { BrushButton, ClaimGlint, InkRange, JadeToggle, PaperCard, TmIcon, useSelectPulse } from '../u2/tm';
+import { BrushButton, ClaimGlint, InkRange, JadeToggle, PaperCard, PulseText, TmIcon, useSelectPulse } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { IDLE_DATA, nextTier, stageOf } from './model';
@@ -15,6 +15,8 @@ const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[real
  * Trang Chọn Ải (U3a, theo ảnh concept 06): chip cảnh giới → đường nút Ải (khóa kèm nguyên nhân, tiến Tầng) → chi tiết: thanh trượt Tầng,
  * thưởng/giờ kỳ vọng, hàng Mốc Thưởng (khi server hỗ trợ), Tự Đẩy Tầng, Ải Chủ, nút Thí Luyện tại đây. Số liệu thuần ở `stagepage.ts`;
  * server luôn quyết định (`farmStart`, `boss`, `milestones.claim`). Đạp Thiên Tháp nằm ở trang Thiên Thử.
+ * Trang "đáp lại" (vòng tinh chỉnh #17–#18, cơ chế ở `ui/u2/tm/side.tsx`): thẻ Ải / chip cảnh giới vừa chọn nhún, đổi cảnh giới thì đường thẻ nổi lên từ
+ * sương lần lượt, đổi Tầng thì con số Tầng + các số thưởng nảy (tăng) / chìm (giảm); đổi Ải thì các con số dựng lại theo `key`, không nảy nhầm.
  */
 export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: string }) {
   const v = useIdleView(api);
@@ -23,6 +25,8 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
     return first ? { stage: first, tier: focusStage ? 1 : (v.farm?.tier ?? 1) } : { stage: stageNodes(v, defaultRealm(v))[0]!.stage.id, tier: 1 };
   });
   const [realm, setRealm] = useState(() => stageOf(pick.stage).realm);
+  /** Số lần đã đổi cảnh giới: 0 = trang vừa mở (đường thẻ hiện cùng trang, không nổi riêng). */
+  const [swaps, setSwaps] = useState(0);
   const [err, setErr] = useState<IdleErr | null>(null);
   const [got, setGot] = useState<string | null>(null);
   const st = v as unknown as Parameters<typeof canEnter>[0];
@@ -54,12 +58,19 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
   const pickStage = (id: string) => setPick({ stage: id, tier: 1 });
   const cap = Math.min(top, pushCeiling(v, stage));
   const path = useSelectPulse<HTMLDivElement>(stage.id);
+  const chipRow = useSelectPulse<HTMLDivElement>(String(realm), false);
+  const swapRealm = (r: number) => {
+    if (r === realm) return;
+    path.current?.scrollTo({ left: 0 }); // đường thẻ của cảnh giới mới bắt đầu từ Ải đầu
+    setRealm(r);
+    setSwaps((n) => n + 1);
+  };
 
   return (
     <div className="idle-screen ss2" data-testid="idle-stage">
-      <div className="ss2-chips" role="tablist" aria-label={term('stage')}>
+      <div ref={chipRow} className="ss2-chips tm-weighty" role="tablist" aria-label={term('stage')}>
         {chips.map((c) => (
-          <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => setRealm(c.realm)}>
+          <BrushButton key={c.realm} variant="text" size="s" selected={c.realm === realm} locked={!c.open} title={c.open ? undefined : I('stage2.realm.locked', { name: realmLabel(c.realm) })} onClick={() => swapRealm(c.realm)}>
             {realmLabel(c.realm)}
           </BrushButton>
         ))}
@@ -72,7 +83,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
 
       <div ref={path} className="ss2-path tm-weighty" role="list">
         {nodes.map((n, i) => (
-          <span className="ss2-node" role="listitem" key={n.stage.id}>
+          <span className={swaps > 0 ? 'ss2-node tm-mist-rise' : 'ss2-node'} style={{ '--ss2-i': i } as CSSProperties} role="listitem" key={n.stage.id}>
             {i > 0 && <i className="ss2-link" data-open={n.open ? '1' : undefined} />}
             <PaperCard selected={n.stage.id === stage.id} locked={!n.open} onClick={() => pickStage(n.stage.id)} dot={n.current} dotLabel={I('stage2.current')} data-testid={'idle-stage-' + n.stage.id}>
               <span className="ss2-no">{n.open ? <b>{n.stage.order}</b> : <TmIcon name="lock" size={16} />}</span>
@@ -92,7 +103,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
           <p className="idle-note">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</p>
         ) : (
           <>
-            <div className="ss2-tier">
+            <div className="ss2-tier tm-weighty">
               <BrushButton variant="text" size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
                 ‹
               </BrushButton>
@@ -100,16 +111,22 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
               <BrushButton variant="text" size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
                 ›
               </BrushButton>
-              <b data-testid="idle-tier">
+              <PulseText key={stage.id} value={tier} data-testid="idle-tier">
                 {term('tier')} {tier} / {stage.tiers}
-              </b>
+              </PulseText>
               <BrushButton variant="text" size="s" disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: top })}>
                 {I('stage.max')}
               </BrushButton>
             </div>
             <p className="idle-dim" data-testid="idle-reward">
-              {I('stage.reward')}: {I('res.tuvi')} {fmt((rw.tuVi ?? 0) * sc)} · {I('hdr.stone')} {fmt((rw.linhThach ?? 0) * sc)}
-              {Object.entries(rw.ores ?? {}).map(([k, [a, b]]) => ` · ${oreName(k)} ${fmt(((a + b) / 2) * sc)}`)}
+              {I('stage.reward')}: {I('res.tuvi')} <PulseText as="span" key={stage.id + ':tv'} value={(rw.tuVi ?? 0) * sc}>{fmt((rw.tuVi ?? 0) * sc)}</PulseText> · {I('hdr.stone')}{' '}
+              <PulseText as="span" key={stage.id + ':lt'} value={(rw.linhThach ?? 0) * sc}>{fmt((rw.linhThach ?? 0) * sc)}</PulseText>
+              {Object.entries(rw.ores ?? {}).map(([k, [a, b]]) => (
+                <span key={stage.id + ':' + k}>
+                  {' · '}
+                  {oreName(k)} <PulseText as="span" value={((a + b) / 2) * sc}>{fmt(((a + b) / 2) * sc)}</PulseText>
+                </span>
+              ))}
             </p>
             {rows.length > 0 && (
               <div className="ss2-ms tm-weighty" role="group" aria-label={I('hud2.ms')}>

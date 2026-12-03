@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BrushToggle, CLAIM_MS, ClaimGlint, JADE_GO, JADE_SOFT, JadeToggle, SEAT_MS, TOG_BLOOM_DELAY_MS, TOG_MS, claimGhost, claimSink, jadeSlide, jadeTint, pickRim, seatDelta, seatSlide, togFlood, togInk, togSettle, togSink, togWash } from './side';
+import { BrushToggle, CLAIM_MS, ClaimGlint, JADE_GO, JADE_SOFT, JadeToggle, PulseText, SEAT_MS, TOG_BLOOM_DELAY_MS, TOG_MS, claimGhost, claimSink, jadeSlide, jadeTint, pickRim, seatDelta, seatSlide, togFlood, togInk, togSettle, togSink, togWash } from './side';
 import { TOP_GLINT_MS } from './topbar';
 import { INK_IN_MS, INK_OUT_MS } from './veil';
 
@@ -74,7 +74,7 @@ describe('cụm nút đáp lại: nút cọ bật/tắt', () => {
 
   it('dùng lại cơ chế có sẵn: quầng kim của thanh Khoáng, cú chìm của hàng trên, play/busy; không keyframes riêng, không màu Chấm Báo', () => {
     expect(src).toContain("import { ORE_BLOOM_MS, masked, oreBloom } from './foot'");
-    expect(src).toContain("import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, busy, play, topBump, topGlint } from './topbar'");
+    expect(src).toContain("import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, busy, play, topBump, topGlint, useValuePulse } from './topbar'");
     expect(css).not.toContain('@keyframes');
     expect(css).not.toContain('--u-tm-dot');
   });
@@ -138,6 +138,56 @@ describe('trang Chọn Ải cùng ngôn ngữ (vòng #17)', () => {
     const html = renderToStaticMarkup(<ClaimGlint claimed={false}><b>T5</b></ClaimGlint>);
     expect(html).toBe('<span class="tm-claim"><i class="tm-claim-ghost" aria-hidden="true"><i class="tm-cur-glint"><i></i></i></i><b>T5</b></span>');
     expect(css).toMatch(/\.tm-claim-ghost \{[^}]*opacity: 0;[^}]*pointer-events: none/);
+  });
+});
+
+describe('phần còn lại của trang Chọn Ải (vòng #18)', () => {
+  const stage = fs.readFileSync(new URL('../../idle/StageScreen.tsx', import.meta.url), 'utf8');
+  const stageCss = fs.readFileSync(new URL('../../idle/stage.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const veil = fs.readFileSync(new URL('./veil.css', import.meta.url), 'utf8');
+
+  it('PulseText: dùng lại useValuePulse (không cơ chế mới); SSR giữ nguyên chữ + thuộc tính, thẻ b / span', () => {
+    expect(src).toContain('const ref = useValuePulse<HTMLElement>(value);');
+    expect(renderToStaticMarkup(<PulseText value={4} data-testid="idle-tier">Tầng 4 / 20</PulseText>)).toBe('<b data-testid="idle-tier" class="tm-pulse">Tầng 4 / 20</b>');
+    expect(renderToStaticMarkup(<PulseText as="span" value={8.7} className="x">8,7</PulseText>)).toBe('<span class="tm-pulse x">8,7</span>');
+    expect(css).toContain('.tm-pulse { display: inline-block; }');
+  });
+
+  it('trang Chọn Ải: số Tầng + số thưởng nảy theo giá trị, dựng lại theo Ải (không nảy nhầm khi đổi Ải); chip chỉ nhún', () => {
+    expect(stage).toContain('<PulseText key={stage.id} value={tier} data-testid="idle-tier">');
+    expect(stage.match(/<PulseText as="span"/g)).toHaveLength(3);
+    expect(stage.match(/key=\{stage\.id \+ ':/g)?.length).toBeGreaterThanOrEqual(4); // 2 số thưởng + Khoáng + Mốc Thưởng
+    expect(stage).toContain('useSelectPulse<HTMLDivElement>(String(realm), false)');
+    expect(src).toContain("!rim || card.classList.contains('is-lock') ? null");
+  });
+
+  it('đổi cảnh giới: đường thẻ nổi lên từ sương của Vân Mực, lần lượt 40 ms; trang vừa mở thì không; có trong luật giảm chuyển động', () => {
+    expect(stage).toContain("className={swaps > 0 ? 'ss2-node tm-mist-rise' : 'ss2-node'} style={{ '--ss2-i': i } as CSSProperties}");
+    expect(stage).toContain('if (r === realm) return;');
+    expect(stageCss).toContain('.ss2-node.tm-mist-rise { animation-delay: calc(var(--ss2-i, 0) * 40ms); }');
+    expect(veil).toMatch(/\.tm-mist-rise \{ animation: tm-mist-rise \d+ms var\(--tm-mist-ease\) backwards; \}/); // `backwards`: thẻ ẩn trong lúc chờ lượt
+    expect(veil).toMatch(/data-reduce-motion='true'\] :is\([^)]*\.tm-mist-rise/);
+  });
+
+  it('hạt ngọc thanh trượt: viền kim khi kéo (mọi thiết bị), rê chuột chỉ ở thiết bị có chuột; mỗi bộ chọn vendor một luật; có luật giảm chuyển động', () => {
+    for (const thumb of ['::-webkit-slider-thumb', '::-moz-range-thumb']) {
+      expect(css).toMatch(new RegExp(`\\.tm-range:active${thumb} \\{[^}]*transform: scale\\(1\\.1\\);[^}]*0 0 0 4px var\\(--u-tm-gold\\)`));
+      expect(css).toContain(`:root[data-reduce-motion='true'] .tm-range${thumb},`);
+    }
+    expect(css).not.toMatch(/-webkit-slider-thumb[^{]*,[^{]*-moz-range-thumb/); // gộp chung thì trình duyệt bỏ cả luật
+    const hover = css.indexOf('.tm-range:hover');
+    expect(css.lastIndexOf('@media (hover: hover) and (pointer: fine)', hover)).toBeGreaterThan(css.lastIndexOf('\n}\n', hover));
+    expect(css.indexOf('.tm-range:active')).toBeGreaterThan(hover); // đang kéo thắng rê chuột
+  });
+
+  it('chân trang dính: phủ kín ba mép khung cuộn, mép trên là sương, lề cuộn chừa đủ chân trang + sương', () => {
+    expect(stageCss).toContain('.idle-page > .idle-body:has(> .ss2) { padding-bottom: 0; scroll-padding-bottom: calc(var(--ss2-foot) + var(--ss2-mist) + 6px); }');
+    expect(stageCss).toMatch(/\.ss2-act \{[^}]*position: sticky; bottom: 0; margin: auto -12px 0;[^}]*min-height: var\(--ss2-foot, 58px\)/);
+    expect(stageCss).toMatch(/\.ss2-act::before \{[^}]*bottom: 100%; height: var\(--ss2-mist, 16px\);[^}]*pointer-events: none/);
+    expect(fs.readFileSync(new URL('../../idle/shell.css', import.meta.url), 'utf8')).toContain('.idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }'); // lề âm -12px khớp lề ngang này
+    const body = stageCss.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    for (const m of body.matchAll(/var\((--u-[\w-]+)/g)) expect(m[1]).toMatch(/^--u-tm-/);
   });
 });
 
