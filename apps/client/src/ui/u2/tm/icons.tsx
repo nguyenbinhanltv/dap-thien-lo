@@ -4,9 +4,11 @@ import type { ReactElement } from 'react';
  * Biểu tượng mực đơn sắc cho kit `tm` (nét `currentColor`, không màu cứng). Hình học tối giản, thay bằng tranh cọ sau
  * (U10) mà không đổi API. `TmIconName` là khóa duy nhất các màn dùng.
  */
-export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close' | 'left' | 'right' | 'up' | 'down' | 'stone' | 'dao' | 'ticket' | 'bp' | 'boss' | 'elixir';
+export type TmIconName = 'gear' | 'plus' | 'lock' | 'tu' | 'thu' | 'luyen' | 'thi' | 'bao' | 'ore' | 'scroll' | 'sword' | 'bag' | 'seal' | 'user' | 'close' | 'left' | 'right' | 'up' | 'down' | 'stone' | 'dao' | 'ticket' | 'bp' | 'boss' | 'elixir' | StatIconName;
+/** Icon chỉ số (bảng Thuộc Tính của Tu Luyện): tranh `stat_*` của kit; nét SVG dự phòng mượn hình gần nghĩa. */
+export type StatIconName = 'stat_hp' | 'stat_mp' | 'stat_atk' | 'stat_def' | 'stat_crit' | 'stat_critmul' | 'stat_cdr' | 'stat_lifesteal' | 'stat_dps' | 'stat_ehp';
 
-const P: Record<TmIconName, ReactElement> = {
+const B: Record<Exclude<TmIconName, StatIconName>, ReactElement> = {
   gear: <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0-6 1.4 2.2 2.5-.6.6 2.5 2.4 1.2-1.1 2.3 1.1 2.3-2.4 1.2-.6 2.5-2.5-.6L12 21.5l-1.4-2.2-2.5.6-.6-2.5-2.4-1.2 1.1-2.3-1.1-2.3 2.4-1.2.6-2.5 2.5.6z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   lock: <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />,
@@ -33,9 +35,26 @@ const P: Record<TmIconName, ReactElement> = {
   elixir: <path d="M10 3h4v4l3 5a6 6 0 1 1-10 0l3-5z" />,
   user: <path d="M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 21c1-5 4-7 7-7s6 2 7 7" />,
 };
+const P: Record<TmIconName, ReactElement> = {
+  ...B,
+  stat_hp: B.user,
+  stat_mp: B.elixir,
+  stat_atk: B.sword,
+  stat_def: B.seal,
+  stat_crit: B.thi,
+  stat_critmul: B.up,
+  stat_cdr: B.scroll,
+  stat_lifesteal: B.elixir,
+  stat_dps: B.sword,
+  stat_ehp: B.seal,
+};
 
 /** Tên có ảnh sprite (tranh Codex) khi kit ảnh bật (`html.tm-kit`); nếu chưa bật thì dùng nét SVG ở trên. */
-export const SPRITE_ICONS: readonly TmIconName[] = ['tu', 'thu', 'luyen', 'thi', 'bao', 'gear', 'scroll', 'lock', 'ore', 'stone', 'dao', 'ticket', 'bp', 'sword', 'elixir', 'boss'];
+export const SPRITE_ICONS: readonly TmIconName[] = [
+  'tu', 'thu', 'luyen', 'thi', 'bao', 'gear', 'scroll', 'lock', 'ore', 'stone', 'dao', 'ticket', 'bp', 'sword', 'elixir', 'boss',
+  'user', 'bag', 'seal', 'plus', 'close',
+  'stat_hp', 'stat_mp', 'stat_atk', 'stat_def', 'stat_crit', 'stat_critmul', 'stat_cdr', 'stat_lifesteal', 'stat_dps', 'stat_ehp',
+];
 
 export function TmIcon({ name, size = 18 }: { name: TmIconName; size?: number }) {
   const svg = (

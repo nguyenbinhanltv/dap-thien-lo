@@ -15,13 +15,14 @@ import { statRows } from './UpgradeScreen';
 import { realmPath } from './realmPath';
 import './cultivate.css';
 import { StickyFoot } from './StickyFoot';
+import { EmptyArt } from './ScreenArt';
 
 export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path' | 'comp';
 const TABS: CultivateTab[] = ['stat', 'km', 'gear', 'tactic', 'path', 'comp'];
 const KM_ICON: Record<keyof IdleMeridian, TmIconName> = { cong: 'sword', thu: 'seal', menh: 'user' };
 const MODES: KmMode[] = [1, 10, 'max'];
 /** Icon mực đầu dòng ở sổ chỉ số (concept ns02); khóa không có thì chỉ chữ. */
-const STAT_ICON: Partial<Record<string, TmIconName>> = { hp: 'user', mp: 'elixir', atk: 'sword', def: 'seal', crit: 'thi', critmul: 'up', cdr: 'scroll', lifesteal: 'elixir', dps: 'sword', ehp: 'seal' };
+const STAT_ICON: Partial<Record<string, TmIconName>> = { hp: 'stat_hp', mp: 'stat_mp', atk: 'stat_atk', def: 'stat_def', crit: 'stat_crit', critmul: 'stat_critmul', cdr: 'stat_cdr', lifesteal: 'stat_lifesteal', dps: 'stat_dps', ehp: 'stat_ehp' };
 
 /**
  * Trang Tu Luyện (U4, theo đề xuất UI/UX 30/11 §4.1): thẻ Cảnh giới (Tu Vi, Đột Phá) + năm tab con — Chỉ Số (3 nhóm gấp được), Kinh Mạch
@@ -216,7 +217,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
               );
             })}
           </div>
-          <p className="idle-note">{I('build.hint')}</p>
+          <EmptyArt kind="gear">{I('build.hint')}</EmptyArt>
         </section>
       )}
 

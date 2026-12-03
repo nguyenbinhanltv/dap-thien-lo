@@ -1199,3 +1199,9 @@ body:has(.idle-ov-cutin.on[data-m='full']) .dmg-layer {
   align-items: center;
   gap: 8px;
 }
+
+/* Trạng thái trống Thủy Mặc (`EmptyArt`, art.json `empty`, nền trong suốt): minh họa nét cọ trên dòng chú thích; `is-compact` cho chỗ chật. */
+.idle-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.idle-empty-art { display: block; width: min(200px, 60%); height: auto; aspect-ratio: 3 / 2; object-fit: contain; opacity: 0.88; pointer-events: none; user-select: none; }
+.idle-empty.is-compact .idle-empty-art { width: min(128px, 40%); }
+.idle-empty > .idle-note { margin: 0; }

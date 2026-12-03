@@ -6,6 +6,7 @@ import { I, fmt } from './common';
 import { questLabel, questResets } from './quest';
 import './quest.css';
 import { TmArt, chestArtId } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 /**
  * Cuộn giấy Nhật Khóa / Tuần Khóa (P7-1, kit `tm`): 3 nhiệm vụ mỗi kỳ, thanh Điểm Khóa với 3 rương Tín Vật.
@@ -23,7 +24,7 @@ export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: (
         <b>{I(kind === 'daily' ? 'quest.daily' : 'quest.weekly')}</b>
         <small>{questResets(p.endsAt, v.now)}</small>
       </header>
-      {p.quests.length === 0 && <p className="idle-note">{I('quest.none')}</p>}
+      {p.quests.length === 0 && <EmptyArt kind="quest">{I('quest.none')}</EmptyArt>}
       {p.quests.map((r) => (
         <PaperCard key={r.id} locked={r.done} className="qp-row" data-testid={'idle-quest-row-' + r.id}>
           <span>{questLabel(r)}</span>

@@ -1,0 +1,67 @@
+{
+  "id": "kit_tm_sys",
+  "kind": "ui_kit_sprites",
+  "source": "codex",
+  "author": "codex (sinh tờ nền magenta; key, cắt theo thành phần liên thông, căn giữa, QC bằng code: Claude)",
+  "files": "2d/ui/tm/png256/<id>.png (20 PNG RGBA 256×256: ico_user/bag/seal/plus/close + bản _w ngà, 10 stat_*)",
+  "atlas": "apps/client/public/assets/ui/tm/<id>.<hash>.webp + apps/client/src/ui/u2/tm/kit.json (python tools/uikit/pack.py --add)",
+  "license": "dự án sở hữu",
+  "date": "2026-12-03",
+  "tool": "codex exec (công cụ tạo ảnh tích hợp, model mặc định CLI) qua tools/icons/sheets/codex-sheets.mjs; hậu kỳ post2.py/post3.py/post4.py ở 2d/icon/tm/raw/tools/",
+  "count": 20,
+  "redo": "Không vẽ lại.",
+  "sheets": [
+    {
+      "sheet": "k1",
+      "file": "2d/ui/tm/raw/k1.png",
+      "prompt": "2d/ui/tm/raw/k1.prompt.txt",
+      "promptHash": "728eb8f4be6b79ef",
+      "ids": [
+        "ico_user",
+        "ico_bag",
+        "ico_seal",
+        "ico_user_w",
+        "ico_bag_w",
+        "ico_seal_w"
+      ]
+    },
+    {
+      "sheet": "k2",
+      "file": "2d/ui/tm/raw/k2.png",
+      "prompt": "2d/ui/tm/raw/k2.prompt.txt",
+      "promptHash": "9a5b7c9379f992e8",
+      "ids": [
+        "ico_plus",
+        "ico_close",
+        "stat_hp",
+        "ico_plus_w",
+        "ico_close_w",
+        "stat_mp"
+      ]
+    },
+    {
+      "sheet": "k3",
+      "file": "2d/ui/tm/raw/k3.png",
+      "prompt": "2d/ui/tm/raw/k3.prompt.txt",
+      "promptHash": "4482707ec77c4651",
+      "ids": [
+        "stat_atk",
+        "stat_def",
+        "stat_crit",
+        "stat_critmul",
+        "stat_cdr",
+        "stat_lifesteal"
+      ]
+    },
+    {
+      "sheet": "k4",
+      "file": "2d/ui/tm/raw/k4.png",
+      "prompt": "2d/ui/tm/raw/k4.prompt.txt",
+      "promptHash": "2d3eea349144461b",
+      "ids": [
+        "stat_dps",
+        "stat_ehp"
+      ]
+    }
+  ]
+}

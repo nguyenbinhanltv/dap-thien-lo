@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Đóng gói ảnh lớn (chân dung, màn tải, chất liệu UI) thành WebP có hash để client nạp lười.
+// Đóng gói ảnh lớn (chân dung, màn tải, chất liệu UI, băng-rôn / thẻ Ải / minh họa trống Thủy Mặc) thành WebP có hash để client nạp lười.
 // Dùng: node tools/codex-assets/pack.mjs [nhóm…]   →  apps/client/public/assets/art/<nhóm>/<id>.<hash>.webp + art.json
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,6 +27,11 @@ const spec = {
     seal_red: { w: 192, h: 192, q: 88 },
     map_bg: { w: 1600, h: 900, q: 80 },
   },
+  // Thủy Mặc idle (MISSING_ASSETS_REPORT §3.7): băng-rôn đầu trang (10:3, nửa trái để chữ), thẻ Ải theo id Ải (16:9),
+  // minh họa trạng thái trống (3:2, nền trong suốt). Nguồn `2d/nen/tm/<nhóm>`.
+  banner: { w: 1200, h: 360, q: 80 },
+  stage: { w: 640, h: 360, q: 80 },
+  empty: { w: 480, h: 320, q: 84, contain: true },
 };
 const manifestPath = path.join(out, 'art.json');
 const only = process.argv.slice(2);
@@ -34,7 +39,7 @@ const only = process.argv.slice(2);
 const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : { version: 1, files: {} };
 for (const group of Object.keys(spec)) {
   if (only.length && !only.includes(group)) continue;
-  const GROUP_DIR = { portraits: 'chan-dung/portraits', loading: 'nen/loading', layers: 'nen/layers', ui: 'ui/ui' }; // nhóm → thư mục dưới 2d/ (cây nguồn mới)
+  const GROUP_DIR = { portraits: 'chan-dung/portraits', loading: 'nen/loading', layers: 'nen/layers', ui: 'ui/ui', banner: 'nen/tm/banner', stage: 'nen/tm/stage', empty: 'nen/tm/empty' }; // nhóm → thư mục dưới 2d/ (cây nguồn mới)
   const dir = path.join(source, '2d', GROUP_DIR[group] ?? group);
   if (!fs.existsSync(dir)) {
     // Thiếu nguồn: giữ nguyên nhóm trong manifest (không làm ảnh biến mất); báo lỗi nếu được yêu cầu rõ.
@@ -52,7 +57,8 @@ for (const group of Object.keys(spec)) {
     const s = spec[group].w ? spec[group] : spec[group][id];
     if (!s) continue;
     const input = fs.readFileSync(path.join(dir, f));
-    const webp = await sharp(input).resize(s.w, s.h, { fit: 'cover', position: 'attention' }).webp({ quality: s.q, effort: 6 }).toBuffer();
+    const fit = s.contain ? { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } } : { fit: 'cover', position: 'attention' };
+    const webp = await sharp(input).resize(s.w, s.h, fit).webp({ quality: s.q, effort: 6, alphaQuality: 90 }).toBuffer();
     const hash = createHash('sha256').update(webp).digest('hex').slice(0, 10);
     const name = `${id}.${hash}.webp`;
     fs.writeFileSync(path.join(out, group, name), webp);

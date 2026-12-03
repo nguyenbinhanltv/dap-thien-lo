@@ -9,6 +9,7 @@ import { type SectApi, useSectView } from './sectApi';
 import { sectBossName } from './sect';
 import '../alch.css';
 import { PortraitArt } from '../TmArt';
+import { EmptyArt } from '../ScreenArt';
 
 /**
  * Tông Môn Ải Chủ + Nhật Ải Chủ + Công Trạng Bảng (P7-6, kit `tm`). Chỉ hiển thị `SectView` do server dựng: thanh máu chung (phần nghìn máu boss
@@ -29,7 +30,7 @@ export function SectPanel({ api, sect }: { api: IdleApi; sect: SectApi }) {
   }, [showBoard, sect]);
   const rows = sect.board();
   if (!s) return <p className="idle-note">{I('sect.loading')}</p>;
-  if (!s.gate.ok) return <p className="idle-note">{I('sect.need', { n: s.gate.minLevel })}</p>;
+  if (!s.gate.ok) return <EmptyArt kind="locked">{I('sect.need', { n: s.gate.minLevel })}</EmptyArt>;
   const run = async (day: boolean): Promise<void> => {
     if (busy) return;
     setBusy(true);

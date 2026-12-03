@@ -5,6 +5,7 @@ import { type IdleApi, useIdleView } from './api';
 import { I, fmt, fmtTime, herbName, pillName } from './common';
 import './alch.css';
 import { TmArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 const effectOf = (pill: string): string => {
   const d = PILLS.find((p) => p.id === pill);
@@ -52,7 +53,7 @@ export function AlchPanel({ api, onBack }: { api: IdleApi; onBack: () => void })
         <b>{I('alch.open')}</b>
       </div>
       {!a.unlocked ? (
-        <p className="idle-note">{I('alch.locked')}</p>
+        <EmptyArt kind="locked">{I('alch.locked')}</EmptyArt>
       ) : (
         <>
           <div className="al-slots">
