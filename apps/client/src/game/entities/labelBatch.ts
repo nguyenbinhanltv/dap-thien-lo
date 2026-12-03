@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
+import { drawTmLabel, TM_LABEL_FONTS, type LabelMark } from './labelInk';
 import {
   cameraProjectionMatrix,
   cameraViewMatrix,
@@ -36,9 +37,20 @@ interface LabelSpec {
   color: string;
   sub: string;
   subColor: string;
+  /** Dấu phân cấp ở Thủy Mặc (boss ấn kim + gạch chân kim tuyến, tinh anh ô thoi rỗng, `dim` mực loãng); style gốc bỏ qua. */
+  mark: LabelMark;
 }
 
-const keyOf = (s: LabelSpec) => `${s.text}\u0001${s.color}\u0001${s.sub}\u0001${s.subColor}`;
+const keyOf = (s: LabelSpec) => `${s.text}\u0001${s.color}\u0001${s.sub}\u0001${s.subColor}\u0001${s.mark}`;
+
+/**
+ * Camera nhìn gần thẳng xuống (top-down): khoảng 0,6 m theo trục Y giữa thanh máu và tên chỉ còn ~cos(nghiêng) trên màn hình nên tên đè lên thanh.
+ * Nâng tên thêm theo Y (m) để khoảng cách trên màn hình bằng khung nghiêng 0,40 rad (cos 0,92); 0 khi camera nghiêng ≤ 0,4 rad.
+ * `upY` = thành phần Y của trục lên camera. Dùng chung cho lô nhãn và hộp né của số sát thương (`EntityManager.fitLabel`).
+ */
+export function labelLift(upY: number): number {
+  return upY < 0.9 ? 0.85 * (0.92 / Math.max(upY, 0.2) - 1) : 0;
+}
 
 export class Label extends THREE.Object3D {
   /** Giữ cùng dạng với `SpriteMaterial` để chỗ gọi cũ (`label.material.opacity`) không phải đổi. */
@@ -154,7 +166,20 @@ class LabelBatch {
     tex.colorSpace = THREE.SRGBColorSpace;
     this.tex = tex;
     this.texNode.value = tex;
+    // Thủy Mặc: chữ thư pháp là webfont; ô vẽ trước khi font về sẽ ra font dự phòng, nên vẽ lại mọi ô khi font nạp xong (một lần).
+    const fonts = FLAGS.thuymac ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
+    if (fonts?.load) {
+      void Promise.all(TM_LABEL_FONTS.map((f) => fonts.load(f)))
+        .then(() => this.invalidate())
+        .catch(() => undefined);
+    }
     return true;
+  }
+
+  /** Bỏ mọi ô atlas đã vẽ: khung sau các nhãn đang hiện được cấp ô và vẽ lại (font vừa nạp xong). */
+  invalidate(): void {
+    for (const c of this.cells.values()) this.free.push(c.idx);
+    this.cells.clear();
   }
 
   private draw(spec: LabelSpec, idx: number): void {
@@ -169,6 +194,12 @@ class LabelBatch {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
+    if (FLAGS.thuymac) {
+      drawTmLabel(g, spec, ox, oy, CELL_W, CELL_H);
+      g.restore();
+      this.redraws++;
+      return;
+    }
     const cx = ox + 256;
     const put = (t: string, y: number, font: string, fill: string) => {
       g.font = font;
@@ -281,10 +312,7 @@ class LabelBatch {
     let drew = false;
     const before = this.redraws;
     const canDraw = this.ensureCanvas();
-    // Camera nhìn gần thẳng xuống (top-down): khoảng 0,6 m theo trục Y giữa thanh máu và tên chỉ còn ~cos(nghiêng) trên màn hình nên tên đè lên thanh.
-    // Nâng tên thêm theo Y để khoảng cách trên màn hình bằng khung nghiêng 0,40 rad (cos 0,92); không đổi gì khi camera nghiêng ≤ 0,4 rad.
-    const upY = camera ? _up.setFromMatrixColumn(camera.matrixWorld, 1).y : 1;
-    const lift = upY < 0.9 ? 0.85 * (0.92 / Math.max(upY, 0.2) - 1) : 0;
+    const lift = labelLift(camera ? _up.setFromMatrixColumn(camera.matrixWorld, 1).y : 1);
     if (canDraw) {
       for (const l of this.labels) {
         if (n >= CAPACITY) break;
@@ -329,8 +357,8 @@ class LabelBatch {
 export const LABELS = new LabelBatch();
 
 /** Nhãn mới (chưa gắn vào cảnh). Thay cho `makeLabel` dựng `Sprite` cũ. */
-export function createLabel(text: string, color = '#ffffff', sub = '', subColor = '#ffd98a'): Label {
-  const l = new Label({ text, color, sub, subColor });
+export function createLabel(text: string, color = '#ffffff', sub = '', subColor = '#ffd98a', mark: LabelMark = ''): Label {
+  const l = new Label({ text, color, sub, subColor, mark });
   LABELS.add(l);
   return l;
 }

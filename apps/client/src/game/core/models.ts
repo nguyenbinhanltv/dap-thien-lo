@@ -10,6 +10,7 @@ import { tmBodyHex, tmGlowHex } from '../../render/style/thuymac/monsterInk';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { createLabel, releaseLabel, type Label } from '../entities/labelBatch';
+import type { LabelMark } from '../entities/labelInk';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import type { AnimState, BossMoveKind, CharacterView, MonsterView } from '../character/view';
 
@@ -836,8 +837,8 @@ export function buildNode(item: string): THREE.Group {
 
 // ---------- nhãn tên ----------
 
-export function makeLabel(text: string, color = '#ffffff', sub = '', subColor = '#ffd98a'): Label {
-  return createLabel(text, color, sub, subColor);
+export function makeLabel(text: string, color = '#ffffff', sub = '', subColor = '#ffd98a', mark: LabelMark = ''): Label {
+  return createLabel(text, color, sub, subColor, mark);
 }
 
 export function disposeLabel(l: Label): void {

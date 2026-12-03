@@ -1239,6 +1239,35 @@ export function pickDmgSlot(live: readonly { row: number; lane: number; t: numbe
   return { row: DMG_LANE_ROWS - 1, lane: 0 };
 }
 
+/** Quãng bay tối thiểu (px) của một số bị ép dừng dưới nhãn tên; ngắn hơn thế thì nhấc hẳn số lên trên nhãn. */
+export const DMG_MIN_RISE = 24;
+
+/**
+ * Số sát thương né nhãn tên trên đầu (vòng tinh chỉnh #10). Số sinh ở đỉnh đầu (ngay dưới nhãn) rồi bay lên `DMG_RISE` px nên trước đây XUYÊN qua
+ * tên; luật cũ chỉ nhấc số sinh đúng trong hộp tên. Giờ xét cả quãng bay (tính đủ `DMG_LANE_ROWS` hàng để mọi số cùng mục tiêu bay cùng tốc độ,
+ * giữ bất biến "đã không chồng lúc sinh thì không bao giờ chồng" của `pickDmgSlot`):
+ *  - quãng bay không chạm hộp nào → giữ nguyên;
+ *  - còn chỗ ≥ `DMG_MIN_RISE` px dưới hộp (thân boss lớn) → số ở lại trên thân, bay ngắn lại, dừng dưới tên;
+ *  - không thì nhấc số lên trên hộp một lần lúc sinh (không nhảy khi đang bay).
+ * `x`, `y0`: tâm số lúc sinh (px); `half`: nửa chiều cao chữ. Hàm thuần.
+ */
+export function dmgAvoid(x: number, y0: number, half: number, boxes: readonly Box[]): { lift: number; rise: number } {
+  let lift = 0;
+  let rise = DMG_RISE;
+  const rows = (DMG_LANE_ROWS - 1) * STACK_PX;
+  for (const b of boxes) {
+    if (Math.abs(x - b.x) >= b.hw + 26) continue;
+    const top = b.y - b.hh - half - 4;
+    const bottom = b.y + b.hh + half + 2;
+    if (y0 <= top || y0 - DMG_RISE - rows >= bottom) continue;
+    const room = y0 - bottom - rows;
+    if (room >= DMG_MIN_RISE) rise = Math.min(rise, room);
+    else lift = Math.max(lift, y0 - top);
+  }
+  // đã nhấc lên trên nhãn thì bay đủ quãng
+  return lift > 0 ? { lift, rise: DMG_RISE } : { lift, rise };
+}
+
 export class DamageNumbers {
   items: {
     el: HTMLDivElement;
@@ -1246,6 +1275,8 @@ export class DamageNumbers {
     t: number;
     dx: number;
     lift: number | null;
+    /** Quãng bay lên cả đời (px): `DMG_RISE`, ngắn lại khi phải dừng dưới nhãn tên (`dmgAvoid`). */
+    rise?: number;
     key?: string;
     sum?: number;
     cls?: string;
@@ -1303,14 +1334,13 @@ export class DamageNumbers {
       }
       const x = (_a.x * 0.5 + 0.5) * w + it.dx * k + (it.lane ?? 0) * DMG_LANE_PX;
       const y0 = (-_a.y * 0.5 + 0.5) * h;
-      // Số mới sinh nằm trong hộp tên thì nhấc lên trên hộp đó một lần (không nhảy lúc đang bay).
+      // Số mới sinh mà quãng bay chạm hộp tên: nhấc lên trên hộp (hoặc bay ngắn lại dưới hộp) một lần, không nhảy lúc đang bay.
       if (it.lift === null) {
-        it.lift = 0;
-        for (const b of avoid) {
-          if (Math.abs(x - b.x) < b.hw + 26 && Math.abs(y0 - b.y) < b.hh + 14) it.lift = Math.max(it.lift, y0 - (b.y - b.hh - 16));
-        }
+        const av = dmgAvoid(x, y0, dmgHeight(it.cls ?? '') / 2, avoid);
+        it.lift = av.lift;
+        it.rise = av.rise;
       }
-      const y = y0 - it.lift - k * DMG_RISE - (it.row ?? 0) * STACK_PX;
+      const y = y0 - it.lift - k * (it.rise ?? DMG_RISE) - (it.row ?? 0) * STACK_PX;
       it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1.25 - k * 0.3).toFixed(2)})`;
       it.el.style.opacity = String(k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
     }

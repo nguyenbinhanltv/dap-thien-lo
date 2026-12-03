@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import { currentSearch } from '../../base/flags';
+import { currentSearch, FLAGS } from '../../base/flags';
 import { TRUC_CO_LEVEL } from '@dtl/shared';
 import { swordOverride } from '../core/testParams';
 import { APPEARANCE, MONSTER, monsterName, realmName, SWORD_MODELS, swordModelOf, t } from '@dtl/content';
@@ -257,8 +257,11 @@ export class MonVis {
       color,
       t('ui.level_short', { n: this.s.lv }),
       '#c9d4de',
+      // Thủy Mặc không tô màu chữ theo cấp (đỏ/cam chỉ dành cho vạch báo): phân cấp bằng dấu trên nhãn mực (`labelInk.ts`)
+      def.boss ? 'boss' : def.elite ? 'elite' : d <= -5 ? 'dim' : '',
     );
-    this.label.position.y = this.model.height / def.scale + 0.95;
+    // Thủy Mặc: nhãn mực cao hơn một chút để nét gạch chân kim tuyến của boss không chạm thanh máu nét mực ngay dưới (boss thân nhỏ)
+    this.label.position.y = this.model.height / def.scale + (FLAGS.thuymac ? 1.2 : 0.95);
     this.label.scale.multiplyScalar(1 / def.scale);
     if (def.boss) this.label.scale.multiplyScalar(1.8);
     else if (def.elite) this.label.scale.multiplyScalar(1.25);
