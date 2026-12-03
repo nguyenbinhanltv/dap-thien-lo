@@ -343,6 +343,14 @@ const procedural = [
       'repo:tools/blender/skins/sa_tuong_bind.json',
     ],
   },
+  // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng bốn chân. Chân thẳng đứng dưới thân không hợp crawler_rig → xương thú bốn chân
+  // tối giản + clip thủ tục nước kiệu (tools/blender/beast_rig.py, cấu hình skins/kim_van_thu_beast.json). Lớp monster_horde.
+  {
+    id: 'mon_kim_van_thu',
+    script: 'tools/blender/beast_rig.py',
+    source: '3d/quai/mon_kim_van_thu/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/kim_van_thu_beast.json'],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
