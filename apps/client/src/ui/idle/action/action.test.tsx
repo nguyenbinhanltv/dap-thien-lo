@@ -113,6 +113,16 @@ describe('HUD chơi tay', () => {
     actionStore.publish(EMPTY_SNAP);
   });
 
+  it('cờ hiển thị `data-fight="live"` (khối ấn trang chủ lùi trên màn chạm hẹp) chỉ khi trận chơi tay chưa xong; không dùng `data-run` của Biển Quái', () => {
+    actionStore.publish(SNAP);
+    const live = renderToStaticMarkup(<ActionHud />);
+    expect(live).toContain('data-fight="live"');
+    expect(live).not.toContain('data-run');
+    actionStore.publish({ ...SNAP, ended: true, winner: 'A' });
+    expect(renderToStaticMarkup(<ActionHud />)).not.toContain('data-fight');
+    actionStore.publish(EMPTY_SNAP);
+  });
+
   it('thanh kỹ năng: ô trống bị khóa, ô tuyệt chiêu vòng kim tuyến, nhãn phím chỉ khi có bàn phím', () => {
     const desk = renderToStaticMarkup(<SkillBar slots={SLOTS} keys />);
     expect((desk.match(/disabled=""/g) ?? []).length).toBe(2);

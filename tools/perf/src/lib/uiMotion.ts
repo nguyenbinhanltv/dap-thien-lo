@@ -462,10 +462,40 @@ async function gameBar(r: Run, extra: string, bad: string[]): Promise<void> {
       // số đo bố cục đáy (vòng #C10): đỉnh khối ấn 2 × 2, khung cần ảo, đỉnh cụm chiêu, đỉnh dock (y theo khung nhìn)
       const geo = await pg.evaluate(`(() => { const b = (s) => { const e = document.querySelector(s); if (!e) return '-'; const r = e.getBoundingClientRect(); return Math.round(r.top) + '..' + Math.round(r.bottom); }; return 'side ' + b('.hh-side') + ', stick ' + b('.act-stick') + ', skills ' + b('.act-hud .act-bottom') + ', dock ' + b('.idle-dock'); })()`);
       console.log(`[idleui] game bar touch ${calm ? 'calm' : 'home'}@${tag}: ${String(geo)}`);
-      const file = `${r.out}/gb-${r.renderer}-touch-${calm ? 'calm' : 'home'}-${tag}.png`;
-      await pg.screenshot({ path: file });
-      const v = blackVerdict(await frameStats(fs.readFileSync(file)));
-      if (v) bad.push(`game bar touch ${calm ? 'calm' : 'home'}@${tag}: ${v}`);
+      // vòng #C12: khối ấn lùi khi trận chơi tay đang chạy (mờ + co), lùi sâu hơn khi giữ cần ảo, tỉnh lại khi chạm / tiêu điểm hoặc trận xong
+      const touchShot = async (name: string): Promise<void> => {
+        const seal = await pg.evaluate(`(() => { const e = document.querySelector('.hh-side > *'); if (!e) return '-'; const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return 'opacity ' + Number(s.opacity).toFixed(2) + ', scale ' + s.scale + ', ấn ' + Math.round(r.width) + '×' + Math.round(r.height) + ', fight ' + (document.querySelector('.act-hud')?.getAttribute('data-fight') ?? '-'); })()`);
+        console.log(`[idleui] game bar touch ${name}@${tag}: ${String(seal)}`);
+        const file = `${r.out}/gb-${r.renderer}-touch-${name}-${tag}.png`;
+        await pg.screenshot({ path: file });
+        const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+        if (v) bad.push(`game bar touch ${name}@${tag}: ${v}`);
+      };
+      await touchShot(calm ? 'calm' : 'home');
+      if (!calm) {
+        const box = await pg.locator('[data-testid=act-stick]').boundingBox();
+        if (box) {
+          const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+          await pg.mouse.move(cx, cy);
+          await pg.mouse.down();
+          await pg.mouse.move(cx + 18, cy - 30, { steps: 4 });
+          await pg.waitForTimeout(900);
+          await touchShot('held');
+          await pg.mouse.up();
+          await pg.mouse.move(0, 0);
+        }
+        await pg.evaluate(`document.querySelector('[data-testid=idle-pick-stage]')?.focus()`);
+        await pg.waitForTimeout(700);
+        await touchShot('wake');
+        await pg.evaluate(`document.activeElement?.blur()`);
+      } else {
+        // trận xong (tự lái tới khi có kết quả): khối ấn về đủ đậm
+        await pg.evaluate('window.__action?.autopilot(true)');
+        const done = await pg.waitForSelector('[data-testid=act-result]', { timeout: 120_000 }).then(() => true, () => false);
+        if (!done) console.log(`[idleui] game bar touch ended@${tag}: trận chưa xong sau 120 s`);
+        await pg.waitForTimeout(900);
+        await touchShot('ended');
+      }
       await ctx.close();
     }
   }

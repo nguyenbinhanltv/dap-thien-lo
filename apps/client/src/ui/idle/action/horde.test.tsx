@@ -48,7 +48,9 @@ describe('HUD Biển Quái', () => {
   it('cờ `data-run="live"` (cất nút trang chủ, thu gọn cụm điều khiển) chỉ có khi trận Biển Quái đang chạy; trận xong thì mất', () => {
     actionStore.publish(SNAP);
     hordeStore.publish(SEA);
-    expect(renderToStaticMarkup(<ActionHud />)).toContain('data-run="live"');
+    const live = renderToStaticMarkup(<ActionHud />);
+    expect(live).toContain('data-run="live"');
+    expect(live).not.toContain('data-fight'); // cờ lùi khối ấn của chơi tay thường (#C12) không áp cho Biển Quái
     actionStore.publish({ ...SNAP, ended: true, winner: 'A' });
     const done = renderToStaticMarkup(<ActionHud />);
     expect(done).toContain('data-horde="1"');
