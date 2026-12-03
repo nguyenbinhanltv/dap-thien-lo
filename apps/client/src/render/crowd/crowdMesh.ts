@@ -43,6 +43,11 @@ import type { Vat } from './vatBake';
 
 /** Độ đậm viền sáng tách từng con trong bầy (0 = tắt). */
 export const CROWD_RIM = 0.4;
+/**
+ * Vùng "nhường chỗ" quanh người chơi (Biển Quái H3, đọc trận): quái lính có TÂM trong bán kính này ngả về màu giấy để người chơi nổi giữa bầy.
+ * MỘT uniform chung cho mọi bầy (x, z thế giới; bán kính m; mức 0..1), không tốn gì theo từng con. Mức 0 (mặc định) = tắt.
+ */
+export const CROWD_FOCUS = uniform(new THREE.Vector4(0, 0, 0, 0));
 /** Số float mỗi bản thể của từng bộ đệm. */
 export const CROWD_STRIDE = 4;
 
@@ -253,6 +258,9 @@ export class CrowdMesh {
       }
       const edge = step(0.001, d).mul(float(1).sub(smoothstep(d, d.add(0.2), noise)));
       col.assign(mix(col, ink, edge.mul(0.85)));
+      // vùng nhường chỗ quanh người chơi: theo tâm bản thể (cả con cùng một mức, không cắt ngang thân), sau mực trúng đòn/tan để mép tan cũng nhạt theo
+      const fk = float(1).sub(smoothstep(CROWD_FOCUS.z.mul(0.55), CROWD_FOCUS.z.max(0.001), iPose.xz.sub(CROWD_FOCUS.xy).length())).mul(CROWD_FOCUS.w);
+      col.assign(mix(col, rim, fk));
       return vec4(col, output.a);
     })();
     if (this.o.vfxMask) markVfxMask(m);

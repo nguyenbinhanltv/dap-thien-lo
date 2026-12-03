@@ -3,7 +3,7 @@
 // Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
-import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
+import { ACTION_DT, ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
@@ -19,7 +19,8 @@ import { bindStageZoom } from '../idle/stageZoom';
 import { realmOfStage } from '../idle/stage';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
-import { FollowCam } from './followCam';
+import { FOLLOW, FollowCam, HORDE_FOLLOW } from './followCam';
+import type { HordeLayer } from './hordeLayer';
 import type { HordeView } from './hordeView';
 import { fillHorde, LiveSource, type TeleCue } from './liveSource';
 
@@ -81,6 +82,9 @@ export class ActionStage implements StageDriver {
   devPre: ((sim: ActionSim) => void) | null = null;
   /** Lớp vẽ bầy quái lính của Biển Quái (null ở trận chơi tay thường). */
   horde: HordeView | null = null;
+  /** Đấu trường + lớp đọc trận của Biển Quái (H3: bãi trống, vòng người chơi, vạch báo nổi trên bầy); null ở trận chơi tay thường. */
+  hordeLayer: HordeLayer | null = null;
+  private layerSteps = 0;
   /** Kế hoạch hiện tại có bầy quái lính (lớp vẽ nạp lười nên `horde` có thể chưa kịp có). */
   private hordeWanted = false;
   private hordeGen = 0;
@@ -107,7 +111,7 @@ export class ActionStage implements StageDriver {
     this.src = this.makeSource(plan);
     this.slots = slotsOf(plan);
     const me = this.src.ent(0);
-    this.cam = new FollowCam(me ? { x: me.x, z: me.z } : { x: plan.arena.cx, z: plan.arena.cz });
+    this.cam = new FollowCam(me ? { x: me.x, z: me.z } : { x: plan.arena.cx, z: plan.arena.cz }, isHordePlan(plan) ? HORDE_FOLLOW : FOLLOW);
     this.cam.far = FLAGS.zoom;
     this.cam.setZoom(this.cam.zoom, true);
     this.pose = this.cam.pose;
@@ -126,6 +130,7 @@ export class ActionStage implements StageDriver {
         stage: this,
         autopilot: (on = true) => (this.autopilotOn = on),
         horde: () => this.horde?.stats() ?? null,
+        hordeLayer: () => this.hordeLayer?.stats() ?? null,
         state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), minions: this.src.horde?.minions() ?? 0, steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
         cast: (slot: number) => actionStore.pressSlot(slot),
         setAuto: (on: boolean) => actionStore.setAuto(on),
@@ -144,7 +149,8 @@ export class ActionStage implements StageDriver {
   }
 
   private makeSource(plan: ActionPlan): LiveSource {
-    const src = new LiveSource(plan, () => this.input(), { collide: this.collide });
+    // Biển Quái đánh trên bãi trống (`HordeArena` ẩn bục/vật cảnh của sân khấu thường): không dùng vật cản của level, chỉ kẹp trong `arena`
+    const src = new LiveSource(plan, () => this.input(), isHordePlan(plan) ? {} : { collide: this.collide });
     if (src.horde) src.onHordeStep = (sim) => this.horde?.onStep(sim);
     return src;
   }
@@ -155,6 +161,14 @@ export class ActionStage implements StageDriver {
     const low = lowProfile();
     this.hordeWanted = spec !== null;
     const gen = ++this.hordeGen;
+    if (!spec) {
+      this.hordeLayer?.dispose();
+      this.hordeLayer = null;
+    } else if (this.hordeLayer) this.hordeLayer.reset();
+    else
+      void import('./hordeLayer').then((m) => {
+        if (gen === this.hordeGen && !this.eng.disposed && !this.hordeLayer) this.hordeLayer = new m.HordeLayer(this.eng, plan.arena, low);
+      });
     if (spec && this.horde?.fits(spec, low)) {
       this.horde.reset(spec);
       return;
@@ -188,6 +202,7 @@ export class ActionStage implements StageDriver {
     this.slots = slotsOf(plan);
     this.pres.reset(this.src, matchOf(plan, info));
     this.pres.speed = 1;
+    this.cam.setProfile(isHordePlan(plan) ? HORDE_FOLLOW : FOLLOW);
     const me = this.src.ent(0);
     if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false });
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
@@ -220,6 +235,12 @@ export class ActionStage implements StageDriver {
     if (me) me.visible = true;
     pr.buildView(dt);
     if (this.horde && src.horde) this.horde.update(dt, src.horde);
+    if (this.hordeLayer) {
+      // vạch báo chạy theo đồng hồ mô phỏng (đứng khi trận giữ / khựng đòn)
+      const steps = src.steps < this.layerSteps ? 0 : src.steps - this.layerSteps;
+      this.layerSteps = src.steps;
+      this.hordeLayer.update(dt, steps * ACTION_DT, src.sim, me ?? undefined);
+    }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
@@ -262,6 +283,7 @@ export class ActionStage implements StageDriver {
   private tele(t: TeleCue): void {
     const boss = !!this.src.ent(t.src)?.boss;
     this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1);
+    this.hordeLayer?.tele(t, boss);
   }
 
   private publish(): void {
@@ -312,6 +334,8 @@ export class ActionStage implements StageDriver {
     this.hordeGen++;
     this.horde?.dispose();
     this.horde = null;
+    this.hordeLayer?.dispose();
+    this.hordeLayer = null;
     idleMusic.leave();
     actionStore.setStick(null);
     actionStore.takeCast();

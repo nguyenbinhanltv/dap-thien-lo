@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cameraPosition } from '../idle/director';
-import { critSpring, FOLLOW, FollowCam, followPose, portraitMul } from './followCam';
+import { critSpring, FOLLOW, FollowCam, followFov, followGroundSpan, followPose, HORDE_FOLLOW, portraitMul } from './followCam';
 
 describe('followCam: lò xo giảm chấn tới hạn', () => {
   it('tiến về đích, không vượt đích (không dao động), ổn định với bước lớn', () => {
@@ -81,5 +81,69 @@ describe('portraitMul', () => {
     expect(portraitMul(0.8)).toBeCloseTo(Math.sqrt(1.25), 6);
     expect(portraitMul(390 / 844)).toBe(FOLLOW.portraitMax);
     expect(portraitMul(0.2)).toBe(FOLLOW.portraitMax);
+  });
+});
+
+describe('HORDE_FOLLOW (khung xa của Biển Quái, H3)', () => {
+  const still = { x: 0, z: 0, yaw: 0, moving: false };
+
+  it('bộ số mặc định của chơi tay không đổi', () => {
+    const p = followPose(still);
+    expect(p.dist).toBe(12);
+    expect(p.pitch).toBe(0.95);
+    expect(p.fov).toBe(40);
+    expect(followPose(still, 1, 390 / 844).dist).toBeCloseTo(15, 6);
+    expect(followPose(still, 1, 390 / 844).fov).toBe(40);
+    expect(followFov(0.3)).toBe(40);
+  });
+
+  it('màn ngang: 26 m, nghiêng 1,0 rad, FOV 40; vòng sinh quái 13–17 m nằm trong bề ngang', () => {
+    const p = followPose(still, 1, 16 / 9, 1, HORDE_FOLLOW);
+    expect(p.dist).toBe(26);
+    expect(p.pitch).toBe(1);
+    expect(p.fov).toBe(40);
+    const g = followGroundSpan(16 / 9, 1, HORDE_FOLLOW);
+    expect(g.halfW).toBeGreaterThan(16.5);
+    expect(g.north).toBeGreaterThan(15);
+    expect(g.south).toBeGreaterThan(8);
+  });
+
+  it('màn dọc 390×844: lùi và mở FOV để bề ngang ≥ 16 m, không hẹp như FOV cố định', () => {
+    const a = 390 / 844;
+    const p = followPose(still, 1, a, 1, HORDE_FOLLOW);
+    expect(p.dist).toBeCloseTo(26 * 1.38, 6);
+    expect(p.fov).toBe(54);
+    const g = followGroundSpan(a, 1, HORDE_FOLLOW);
+    expect(g.halfW).toBeGreaterThan(8);
+    expect(g.north).toBeGreaterThan(20);
+    // cùng khoảng cách mà giữ FOV 40 thì hẹp hơn hẳn
+    expect(followGroundSpan(a, 1, { ...HORDE_FOLLOW, fovPortrait: 40 }).halfW).toBeLessThan(g.halfW * 0.75);
+    // FOV đổi liên tục theo tỉ lệ khung (xoay máy không nhảy)
+    expect(followFov(1, HORDE_FOLLOW)).toBe(40);
+    expect(followFov(0.75, HORDE_FOLLOW)).toBeCloseTo(47, 6);
+  });
+
+  it('zoom kẹp theo bộ số: 18–32 m', () => {
+    expect(followPose(still, 0.3, 16 / 9, 1, HORDE_FOLLOW).dist).toBeCloseTo(18, 6);
+    expect(followPose(still, 1.3, 16 / 9, 1, HORDE_FOLLOW).dist).toBeCloseTo(32, 6);
+  });
+
+  it('setProfile: lò xo đưa khoảng cách, góc nghiêng và FOV về bộ số mới, zoom kẹp lại', () => {
+    const cam = new FollowCam({ x: 0, z: 0 });
+    cam.aspect = 390 / 844;
+    cam.setZoom(0.6, true);
+    cam.snap(still);
+    cam.setProfile(HORDE_FOLLOW);
+    expect(cam.profile).toBe(HORDE_FOLLOW);
+    expect(cam.zoom).toBeCloseTo(18 / 26, 6);
+    let p = cam.pose;
+    for (let i = 0; i < 240; i++) p = cam.update(1 / 60, still);
+    expect(p.dist).toBeCloseTo(18 * 1.38, 1);
+    expect(p.pitch).toBeCloseTo(1, 2);
+    expect(p.fov).toBeCloseTo(54, 1);
+    cam.setProfile(FOLLOW);
+    for (let i = 0; i < 240; i++) p = cam.update(1 / 60, still);
+    expect(p.pitch).toBeCloseTo(0.95, 2);
+    expect(p.fov).toBeCloseTo(40, 1);
   });
 });

@@ -25,11 +25,35 @@ export const FOLLOW = {
   omegaDist: 6,
   /** Zoom gần nhất cho chế độ chơi tay (gần hơn thì bầy quái ra khỏi khung). */
   zoomMin: 0.6,
+  /** Zoom xa nhất (= `ZOOM.max` của sân khấu idle). */
+  zoomMax: 1.3,
+  /** FOV dọc khi màn dọc hẳn (rộng/cao ≤ 0,5); bằng `fov` = không đổi theo tỉ lệ khung. */
+  fovPortrait: 40,
   /** Nhịp lùi khi sang đợt: giây và mét. */
   pullSec: 0.9,
   pullDist: 2.5,
   punchDecay: 14,
 } as const;
+
+/** Bộ số của camera bám theo (chơi tay mặc định `FOLLOW`, Biển Quái `HORDE_FOLLOW`). */
+export type FollowProfile = { readonly [K in keyof typeof FOLLOW]: number };
+
+/**
+ * Khung XA của Biển Quái (`?play=horde`, docs/handbook/horde.md mục H3): nhìn 3/4 từ trên, nghiêng 1,0 rad (≈ 57°), cách 26 m; lăn chuột / chụm ngón
+ * đổi trong 18–32 m. Ở 1280×720 khung phủ ≈ 34 m ngang × 25 m sâu quanh người chơi (vòng sinh quái 13–17 m nằm gọn theo chiều ngang, `followGroundSpan`).
+ * Màn dọc (390×844): lùi ×1,38 và mở FOV dọc tới 54° để bề ngang còn ≈ 17 m (FOV dọc cố định thì chỉ ≈ 9 m ngang), bù lại nhìn xa ≈ 30 m về bắc.
+ */
+export const HORDE_FOLLOW: FollowProfile = {
+  ...FOLLOW,
+  pitch: 1.0,
+  dist: 26,
+  portraitMax: 1.38,
+  fovPortrait: 54,
+  lead: 2.5,
+  zoomMin: 18 / 26,
+  zoomMax: 32 / 26,
+  pullDist: 3,
+};
 
 /** Một bước lò xo giảm chấn tới hạn (tích phân ẩn, ổn định với mọi dt): trả [vị trí, vận tốc] mới. */
 export function critSpring(x: number, v: number, goal: number, omega: number, dt: number): [number, number] {
@@ -51,22 +75,46 @@ export interface FollowTarget {
 }
 
 /** Hệ số lùi camera theo tỉ lệ khung (rộng/cao): ngang = 1; dọc lùi theo căn bậc hai, kẹp ở `portraitMax` (390×844: kẹp 1,25). */
-export function portraitMul(aspect: number): number {
+export function portraitMul(aspect: number, prof: FollowProfile = FOLLOW): number {
   if (!(aspect > 0) || aspect >= 1) return 1;
-  return Math.min(FOLLOW.portraitMax, Math.sqrt(1 / aspect));
+  return Math.min(prof.portraitMax, Math.sqrt(1 / aspect));
+}
+
+/** FOV dọc theo tỉ lệ khung: `fov` khi ngang, tăng đều tới `fovPortrait` khi rộng/cao xuống 0,5. */
+export function followFov(aspect: number, prof: FollowProfile = FOLLOW): number {
+  if (!(aspect > 0) || aspect >= 1 || prof.fovPortrait === prof.fov) return prof.fov;
+  return prof.fov + (prof.fovPortrait - prof.fov) * Math.min(1, (1 - aspect) / 0.5);
+}
+
+/** Hệ số zoom đã kẹp theo bộ số. */
+export function followZoom(zoom: number, prof: FollowProfile = FOLLOW): number {
+  return Math.min(prof.zoomMax, Math.max(prof.zoomMin, clampZoom(zoom)));
+}
+
+/**
+ * Phần mặt đất lọt khung quanh người chơi (m) ở tư thế đứng yên: nửa bề ngang tại chỗ người chơi, tầm nhìn về bắc (phía trên màn hình) và về nam.
+ * Dùng để chốt và kiểm bộ số (test), không dùng lúc chạy.
+ */
+export function followGroundSpan(aspect: number, zoom = 1, prof: FollowProfile = FOLLOW): { halfW: number; north: number; south: number } {
+  const p = followPose({ x: 0, z: 0, yaw: 0, moving: false }, zoom, aspect, 1, prof);
+  const half = (p.fov * Math.PI) / 360;
+  const h = p.ty + Math.sin(p.pitch) * p.dist;
+  const back = Math.cos(p.pitch) * p.dist;
+  const up = p.pitch - half;
+  return { halfW: p.dist * Math.tan(half) * aspect, north: up > 0.01 ? h / Math.tan(up) - back : Infinity, south: back - h / Math.tan(p.pitch + half) };
 }
 
 /** Tư thế đích (chưa làm mượt) cho mục tiêu và zoom: tâm nhìn trước `lead` m khi đang chạy. */
-export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9, far = 1): DirectorPose {
-  const lead = t.moving ? FOLLOW.lead : 0;
+export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9, far = 1, prof: FollowProfile = FOLLOW): DirectorPose {
+  const lead = t.moving ? prof.lead : 0;
   return {
     tx: t.x + Math.sin(t.yaw) * lead,
-    ty: FOLLOW.ty,
+    ty: prof.ty,
     tz: t.z + Math.cos(t.yaw) * lead,
-    dist: FOLLOW.dist * portraitMul(aspect) * Math.max(FOLLOW.zoomMin, clampZoom(zoom)) * far,
-    yaw: FOLLOW.yaw,
-    pitch: FOLLOW.pitch,
-    fov: FOLLOW.fov,
+    dist: prof.dist * portraitMul(aspect, prof) * followZoom(zoom, prof) * far,
+    yaw: prof.yaw,
+    pitch: prof.pitch,
+    fov: followFov(aspect, prof),
   };
 }
 
@@ -84,37 +132,56 @@ export class FollowCam implements StageCam, ZoomTarget {
   /** Nhân khoảng cách (cờ thử `?zoom=`, khung xa của Biển Quái); 1 = mặc định. */
   far = 1;
 
-  constructor(start: { x: number; z: number } = { x: 0, z: 0 }) {
-    this.pose = followPose({ ...start, yaw: 0, moving: false });
+  /** Bộ số đang dùng; đổi bằng `setProfile` (trận Biển Quái ↔ trận chơi tay thường ở Diễn Võ). */
+  private prof: FollowProfile;
+
+  constructor(start: { x: number; z: number } = { x: 0, z: 0 }, prof: FollowProfile = FOLLOW) {
+    this.prof = prof;
+    this.pose = followPose({ ...start, yaw: 0, moving: false }, 1, 16 / 9, 1, prof);
+  }
+
+  get profile(): FollowProfile {
+    return this.prof;
+  }
+  /** Đổi bộ số (kẹp lại zoom theo bộ mới); lò xo tự đưa khung về chỗ mới, `snap` nếu muốn nhảy thẳng. */
+  setProfile(prof: FollowProfile): void {
+    if (prof === this.prof) return;
+    this.prof = prof;
+    this.zoomTo = followZoom(this.zoomTo, prof);
   }
 
   get zoom(): number {
     return this.zoomTo;
   }
   setZoom(z: number, instant = false): void {
-    this.zoomTo = Math.max(FOLLOW.zoomMin, clampZoom(z));
-    if (instant) this.pose.dist = FOLLOW.dist * portraitMul(this.aspect) * this.zoomTo * this.far;
+    this.zoomTo = followZoom(z, this.prof);
+    if (instant) this.pose.dist = this.prof.dist * portraitMul(this.aspect, this.prof) * this.zoomTo * this.far;
   }
 
   /** Nhảy thẳng tới mục tiêu (đầu trận, đổi trận): không trượt từ chỗ cũ. */
   snap(t: FollowTarget): void {
-    this.pose = followPose(t, this.zoomTo, this.aspect, this.far);
+    this.pose = followPose(t, this.zoomTo, this.aspect, this.far, this.prof);
     this.vx = this.vz = this.vd = 0;
     this.started = true;
   }
 
   update(dt: number, t: FollowTarget): DirectorPose {
     if (!this.started) this.snap(t);
-    const goal = followPose(t, this.zoomTo, this.aspect, this.far);
+    const F = this.prof;
+    const goal = followPose(t, this.zoomTo, this.aspect, this.far, F);
     const p = this.pose;
-    [p.tx, this.vx] = critSpring(p.tx, this.vx, goal.tx, FOLLOW.omega, dt);
-    [p.tz, this.vz] = critSpring(p.tz, this.vz, goal.tz, FOLLOW.omega, dt);
+    [p.tx, this.vx] = critSpring(p.tx, this.vx, goal.tx, F.omega, dt);
+    [p.tz, this.vz] = critSpring(p.tz, this.vz, goal.tz, F.omega, dt);
     this.pullT = Math.max(0, this.pullT - dt);
-    const pull = this.pullT > 0 ? Math.sin((this.pullT / FOLLOW.pullSec) * Math.PI) * FOLLOW.pullDist : 0;
-    this.punchAmp *= Math.exp(-dt * FOLLOW.punchDecay);
+    const pull = this.pullT > 0 ? Math.sin((this.pullT / F.pullSec) * Math.PI) * F.pullDist : 0;
+    this.punchAmp *= Math.exp(-dt * F.punchDecay);
     let d: number;
-    [d, this.vd] = critSpring(p.dist, this.vd, goal.dist + pull, FOLLOW.omegaDist, dt);
+    [d, this.vd] = critSpring(p.dist, this.vd, goal.dist + pull, F.omegaDist, dt);
     p.dist = d;
+    // góc nghiêng và FOV theo bộ số / tỉ lệ khung (xoay máy, đổi chế độ ở Diễn Võ): trượt nhanh về đích, không nhảy
+    const k = Math.min(1, dt * 6);
+    p.pitch += (goal.pitch - p.pitch) * k;
+    p.fov += (goal.fov - p.fov) * k;
     return { ...p, dist: Math.max(4, d - this.punchAmp) };
   }
 
@@ -123,7 +190,7 @@ export class FollowCam implements StageCam, ZoomTarget {
     return false;
   }
   wavePull(): void {
-    this.pullT = FOLLOW.pullSec;
+    this.pullT = this.prof.pullSec;
   }
   punch(amp: number): void {
     // nảy nhẹ hơn khung đạo diễn: bầy đông nên đòn trúng dồn dập
