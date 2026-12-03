@@ -1,0 +1,199 @@
+{
+  "id": "icons_idle_dp",
+  "kind": "icon_sheet",
+  "source": "codex",
+  "author": "codex (sinh tờ 3×2 nền magenta; key, cắt theo thành phần liên thông, căn giữa, QC bằng code: Claude)",
+  "files": "2d/icon/tm/png256/dp_<ô>_r<cảnh giới>.png (72 PNG RGBA 256×256)",
+  "atlas": "apps/client/public/assets/ui/icons-idle.<hash>.webp (tấm idle của icons.json, pnpm icons:build --only idle)",
+  "license": "dự án sở hữu",
+  "date": "2026-12-03",
+  "tool": "codex exec (công cụ tạo ảnh tích hợp, model mặc định CLI) qua tools/icons/sheets/codex-sheets.mjs; hậu kỳ post.py/gear_post.py ở 2d/icon/tm/raw/",
+  "count": 72,
+  "sheets": [
+    {
+      "sheet": "g01",
+      "file": "2d/icon/tm/raw/g01.png",
+      "prompt": "2d/icon/tm/raw/g01.prompt.txt",
+      "promptHash": "114abcd08adefd07",
+      "ids": [
+        "dp_weapon_r0",
+        "dp_weapon_r1",
+        "dp_weapon_r2",
+        "dp_weapon_r3",
+        "dp_weapon_r4",
+        "dp_weapon_r5"
+      ]
+    },
+    {
+      "sheet": "g02",
+      "file": "2d/icon/tm/raw/g02.png",
+      "prompt": "2d/icon/tm/raw/g02.prompt.txt",
+      "promptHash": "f55a7bcaf26eacc5",
+      "ids": [
+        "dp_robe_r1",
+        "dp_robe_r2",
+        "dp_robe_r3",
+        "dp_robe_r4",
+        "dp_robe_r5",
+        "dp_robe_r6"
+      ]
+    },
+    {
+      "sheet": "g03",
+      "file": "2d/icon/tm/raw/g03.png",
+      "prompt": "2d/icon/tm/raw/g03.prompt.txt",
+      "promptHash": "35d2075e36051ae1",
+      "ids": [
+        "dp_bracer_r1",
+        "dp_bracer_r2",
+        "dp_bracer_r3",
+        "dp_bracer_r4",
+        "dp_bracer_r5",
+        "dp_bracer_r6"
+      ]
+    },
+    {
+      "sheet": "g04",
+      "file": "2d/icon/tm/raw/g04.png",
+      "prompt": "2d/icon/tm/raw/g04.prompt.txt",
+      "promptHash": "85fb6bd57dc0d1a6",
+      "ids": [
+        "dp_boots_r1",
+        "dp_boots_r2",
+        "dp_boots_r3",
+        "dp_boots_r4",
+        "dp_boots_r5",
+        "dp_boots_r6"
+      ]
+    },
+    {
+      "sheet": "g05",
+      "file": "2d/icon/tm/raw/g05.png",
+      "prompt": "2d/icon/tm/raw/g05.prompt.txt",
+      "promptHash": "41aab8c781265661",
+      "ids": [
+        "dp_belt_r0",
+        "dp_belt_r1",
+        "dp_belt_r2",
+        "dp_belt_r3",
+        "dp_belt_r4",
+        "dp_belt_r5"
+      ]
+    },
+    {
+      "sheet": "g06",
+      "file": "2d/icon/tm/raw/g06.png",
+      "prompt": "2d/icon/tm/raw/g06.prompt.txt",
+      "promptHash": "f50b301e5fd590bb",
+      "ids": [
+        "dp_jade_r0",
+        "dp_jade_r1",
+        "dp_jade_r2",
+        "dp_jade_r3",
+        "dp_jade_r4",
+        "dp_jade_r5"
+      ]
+    },
+    {
+      "sheet": "g07",
+      "file": "2d/icon/tm/raw/g07.png",
+      "prompt": "2d/icon/tm/raw/g07.prompt.txt",
+      "promptHash": "cee2b6f7b008ce13",
+      "ids": [
+        "dp_ring_r1",
+        "dp_ring_r2",
+        "dp_ring_r3",
+        "dp_ring_r4",
+        "dp_ring_r5",
+        "dp_ring_r6"
+      ]
+    },
+    {
+      "sheet": "g08",
+      "file": "2d/icon/tm/raw/g08.png",
+      "prompt": "2d/icon/tm/raw/g08.prompt.txt",
+      "promptHash": "931a9d7881f4b818",
+      "ids": [
+        "dp_head_r1",
+        "dp_head_r2",
+        "dp_head_r3",
+        "dp_head_r4",
+        "dp_head_r5",
+        "dp_head_r6"
+      ]
+    },
+    {
+      "sheet": "g09",
+      "file": "2d/icon/tm/raw/g09.png",
+      "prompt": "2d/icon/tm/raw/g09.prompt.txt",
+      "promptHash": "e7a0706b920fd831",
+      "ids": [
+        "dp_belt_r6",
+        "dp_belt_r7",
+        "dp_belt_r8"
+      ]
+    },
+    {
+      "sheet": "g09b",
+      "file": "2d/icon/tm/raw/g09b.png",
+      "prompt": "2d/icon/tm/raw/g09b.prompt.txt",
+      "promptHash": "f2216a91ce926123",
+      "ids": [
+        "dp_weapon_r6",
+        "dp_weapon_r7",
+        "dp_weapon_r8"
+      ]
+    },
+    {
+      "sheet": "g10",
+      "file": "2d/icon/tm/raw/g10.png",
+      "prompt": "2d/icon/tm/raw/g10.prompt.txt",
+      "promptHash": "70b3365c81f95e8c",
+      "ids": [
+        "dp_jade_r6",
+        "dp_jade_r7",
+        "dp_jade_r8",
+        "dp_ring_r7",
+        "dp_ring_r8"
+      ]
+    },
+    {
+      "sheet": "g11",
+      "file": "2d/icon/tm/raw/g11.png",
+      "prompt": "2d/icon/tm/raw/g11.prompt.txt",
+      "promptHash": "374f5971d892db2f",
+      "ids": [
+        "dp_boots_r7",
+        "dp_boots_r8",
+        "dp_bracer_r7",
+        "dp_bracer_r8",
+        "dp_robe_r7",
+        "dp_robe_r8"
+      ]
+    },
+    {
+      "sheet": "g12",
+      "file": "2d/icon/tm/raw/g12.png",
+      "prompt": "2d/icon/tm/raw/g12.prompt.txt",
+      "promptHash": "2cbcae278fb65500",
+      "ids": [
+        "dp_head_r7",
+        "dp_head_r8"
+      ]
+    },
+    {
+      "sheet": "s_tm_gear_r0",
+      "file": "2d/icon/tm/raw/s_tm_gear_r0.png",
+      "prompt": "2d/icon/tm/raw/s_tm_gear_r0.prompt.txt",
+      "promptHash": "b9771437bff0d596",
+      "ids": [
+        "dp_boots_r0",
+        "dp_bracer_r0",
+        "dp_head_r0",
+        "dp_ring_r0",
+        "dp_robe_r0"
+      ]
+    }
+  ],
+  "note": "Mỗi tờ là một ô trang bị qua 6 bậc; g09b vẽ lại dp_weapon_r6..r8 (g09 chỉ giữ đai lưng). Báo cáo: MISSING_ASSETS_REPORT.md mục 5."
+}
