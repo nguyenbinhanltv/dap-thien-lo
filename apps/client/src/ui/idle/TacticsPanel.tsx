@@ -18,7 +18,7 @@ const MIST_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
  * nội dung khe `from` giờ nằm ở hàng `to`: hàng đó bắt đầu lệch về chỗ cũ rồi trôi về 0. `lead` = lệnh bài người chơi vừa đẩy (rõ nét,
  * vệt mực loang theo), còn lại là lệnh bài bị nhường chỗ (mờ sương hơn). Thuần hình ảnh; giảm chuyển động thì không chạy.
  */
-function mistMove(el: HTMLElement, dy: number, lead: boolean): void {
+export function mistMove(el: HTMLElement, dy: number, lead: boolean): void {
   if (typeof el.animate !== 'function' || Math.abs(dy) < 1) return;
   el.animate(
     lead
