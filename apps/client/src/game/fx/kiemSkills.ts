@@ -451,17 +451,28 @@ const kiem_vu_tam_diep: KiemScript = (fx, c, F) => {
   fx.thienTram().play(c.tx, Math.max(c.ty, F.oy), c.tz);
 };
 
-/** Kiếm Đan Bản Mệnh: ấn sen dưới chân, rồi một thanh kiếm đan bay quỹ đạo số 8 quanh người kéo dải mực (10 s), mỗi giây bắn một kiếm vào mục tiêu. */
+/**
+ * Kiếm Đan Bản Mệnh (vòng #49): ấn sen 3 tầng + sóng 12 múi + khóa mục tiêu Truy Hồn + chớp sinh đan,
+ * kiếm đan bay quỹ đạo số 8 kéo dải mực (10 s); mỗi giây tụ sáng mở cổng ấn Bát Quái 3D mini + phóng phi kiếm con có chớp va chạm.
+ */
 const kiem_dan_ban_menh: KiemScript = (fx, c) => {
   const a = c.actor;
-  fx.array(a.x, a.y, a.z, 2.8, 0.8, true);
+  fx.array(a.x, a.y, a.z, 3.2, 1.05, true);
+  fx.ring(a.x, a.y, a.z, 3.8, 0.42);
+  fx.lockOn(c.tx, c.ty + 1.25, c.tz, 1.35, 0.72, true);
   const orb = V();
+  const tgt = V();
+  const p1 = V();
+  const dir = V();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const place = (age: number) => orb.set(a.x + Math.sin(age * 2.6) * 1.65, a.y + 1.85 + Math.sin(age * 5.2) * 0.55, a.z + Math.cos(age * 2.6) * 1.65);
   place(0);
+  fx.hitFlare(orb.x, orb.y, orb.z, 1.45, 0.36);
+  fx.burst(orb.x, orb.y, orb.z, 14, 4.4, 0.85);
   const rib = fx.ribbonNew(orb, 0.22, true);
   let fireAcc = 0.25;
+  let emberAcc = 0.14;
   const slot = fx.decoAcquire();
   fx.ticker(
     'kiem_dan:' + actorKey(a),
@@ -469,15 +480,50 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
     (dt, age, p) => {
       place(age);
       fx.ribbonPush(rib, orb, p > 0.92 ? (1 - p) / 0.08 : 1);
-      e.set(0, age * 6, 0);
+      // tụ sáng nhẹ trước mỗi nhịp bắn phi kiếm con
+      const charge = fireAcc < 0.22 && age < 8.6 ? 1 - Math.max(0, fireAcc) / 0.22 : 0;
+      e.set(Math.sin(age * 5.2) * 0.35, age * 6, Math.cos(age * 2.6) * 0.22);
       q.setFromEuler(e);
-      if (slot >= 0) fx.decoSword(slot, orb.x, orb.y, orb.z, q.x, q.y, q.z, q.w, 0.55, false, 1);
+      if (slot >= 0) fx.decoSword(slot, orb.x, orb.y, orb.z, q.x, q.y, q.z, q.w, 0.58 + charge * 0.1, false, 0.95 + charge * 0.65);
+      emberAcc -= dt;
+      if (emberAcc <= 0 && age < 8.7) {
+        emberAcc = 0.26;
+        fx.spark(
+          orb.x + (fx.rand() - 0.5) * 0.28,
+          orb.y + (fx.rand() - 0.5) * 0.22,
+          orb.z + (fx.rand() - 0.5) * 0.28,
+          (fx.rand() - 0.5) * 0.7,
+          0.9 + fx.rand() * 0.8,
+          (fx.rand() - 0.5) * 0.7,
+          0.52,
+          0.6,
+          0.62,
+        );
+      }
       fireAcc -= dt;
-      if (fireAcc <= 0) {
+      if (fireAcc <= 0 && age < 8.6) {
         fireAcc = 1;
-        const tgt = V(c.tx, c.ty + 1.2, c.tz);
-        const p1 = orb.clone().lerp(tgt, 0.4).add(V(0, 2.2, (fx.rand() - 0.5) * 3));
-        fx.sword(orb.clone(), p1, p1, tgt, { flightDur: 0.24, holdDur: 0.08, scale: 0.6, secondary: true, ribbon: 0.16 });
+        tgt.set(c.tx, c.ty + 1.2, c.tz);
+        dir.subVectors(tgt, orb);
+        if (dir.lengthSq() > 1e-4) dir.normalize();
+        else dir.set(0, 0, 1);
+        fx.portal(orb.x, orb.y, orb.z, dir, 0.72, 0.38, true);
+        fx.hitFlare(orb.x, orb.y, orb.z, 0.95, 0.24);
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + age;
+          fx.spark(orb.x, orb.y, orb.z, Math.cos(ang) * 2.4 + dir.x * 2.2, 1.1 + fx.rand() * 1.4, Math.sin(ang) * 2.4 + dir.z * 2.2, 0.36, -6, 0.72);
+        }
+        p1.copy(orb).lerp(tgt, 0.4).setY(orb.y + (tgt.y - orb.y) * 0.4 + 2.2);
+        p1.z += (fx.rand() - 0.5) * 3;
+        fx.sword(orb, p1, p1, tgt, { flightDur: 0.24, holdDur: 0.08, scale: 0.65, secondary: true, ribbon: 0.16, sparks: 10, ring: 1.45, ringP: 0.7 });
+        const hitX = c.tx;
+        const hitY = c.ty + 1.2;
+        const hitZ = c.tz;
+        const cutTilt = (fx.rand() - 0.5) * 1.4;
+        fx.after(0.24, () => {
+          fx.hitFlare(hitX, hitY, hitZ, 1.05, 0.26);
+          fx.airCut(hitX, hitY, hitZ, cutTilt, 2.3, 0.24, true);
+        });
       }
       return true;
     },
@@ -496,20 +542,67 @@ const nghich_kiem_chuyen_phong: KiemScript = (fx, c, F) => {
   fx.hoiToan().play(c.actor, F.yaw, 1);
 };
 
-/** Phân Anh Kiếm Ảnh: ấn sen + sóng xung quanh người, một cự kiếm gương trong suốt lơ lửng sau lưng trong 10 s. */
-const phan_anh_kiem_anh: KiemScript = (fx, c) => {
+/**
+ * Phân Anh Kiếm Ảnh (vòng #49): ấn sen 3 tầng + sóng kép có nhịp giữ 60 ms + cổng hào quang Bát Quái 3D dựng đứng sau chuôi cự kiếm gương
+ * + chớp hiển linh 8 cánh + hạt linh khí bay lên dọc thân cự kiếm trong 10 s (0 draw call thêm, 0 dải lụa thêm).
+ */
+const phan_anh_kiem_anh: KiemScript = (fx, c, F) => {
   const a = c.actor;
-  fx.array(a.x, a.y, a.z, 3.6, 0.9);
-  fx.ring(a.x, a.y, a.z, 4.6, 0.45);
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  fx.array(a.x, a.y, a.z, 3.8, 1.15);
+  fx.ring(a.x, a.y, a.z, 4.8, 0.48);
+  const haloDir = V(F.fx, 0.14, F.fz).normalize();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler(-Math.PI / 2, 0, 0);
+  q.setFromEuler(e);
+  fx.after(0.06, () => {
+    const hx = a.x - 1.0;
+    const hy = a.y + 2.3;
+    const hz = a.z - 1.2;
+    fx.ring(a.x, a.y, a.z, 3.4, 0.42);
+    fx.hitFlare(hx, hy, hz, 1.9, 0.42);
+    fx.portal(hx, hy, hz, haloDir, 1.65, 1.05, true);
+    fx.burst(hx, hy, hz, 16, 4.4, 0.85);
+  });
+  let haloAcc = 1.45;
+  let emberAcc = 0.18;
+  let pulseSwap = false;
   const slot = fx.decoAcquire();
   fx.ticker(
     'phan_anh:' + actorKey(a),
     10,
-    (_dt, age, p) => {
+    (dt, age, p) => {
       const fade = p > 0.9 ? (1 - p) / 0.1 : p < 0.05 ? p / 0.05 : 1;
+      const hx = a.x - 1.0;
+      const hy = a.y + 2.3 + Math.sin(age * 2.2) * 0.18;
+      const hz = a.z - 1.2;
+      e.set(-Math.PI / 2, Math.sin(age * 1.4) * 0.05, Math.cos(age * 1.1) * 0.03);
+      q.setFromEuler(e);
+      const breathGlow = 0.95 + 0.35 * Math.sin(age * 3.4);
       // cự kiếm gương: materialize/tan dần (kênh reveal) thay vì hiện đặc bật/tắt; phần hiện thật chỉ tới ~70% thân để khỏi che người
-      if (slot >= 0) fx.decoSword(slot, a.x - 1.0, a.y + 2.3 + Math.sin(age * 2.2) * 0.18, a.z - 1.2, q.x, q.y, q.z, q.w, 2.7, false, 1, 1.2 * fade * 0.7);
+      if (slot >= 0) fx.decoSword(slot, hx, hy, hz, q.x, q.y, q.z, q.w, 2.7, false, breathGlow, 1.2 * fade * 0.7);
+      haloAcc -= dt;
+      if (haloAcc <= 0 && age < 8.4) {
+        haloAcc = 1.65;
+        pulseSwap = !pulseSwap;
+        fx.portal(hx, hy, hz, haloDir, 1.38, 1.1, pulseSwap);
+      }
+      emberAcc -= dt;
+      if (emberAcc <= 0 && age < 8.8) {
+        emberAcc = 0.22;
+        const ang = fx.rand() * Math.PI * 2;
+        const rad = 0.3 + fx.rand() * 0.75;
+        fx.spark(
+          hx + Math.cos(ang) * rad,
+          hy - 0.8 + fx.rand() * 2.1,
+          hz + Math.sin(ang) * rad,
+          (fx.rand() - 0.5) * 0.55,
+          1.35 + fx.rand() * 0.95,
+          (fx.rand() - 0.5) * 0.55,
+          0.7,
+          0.45,
+          0.66,
+        );
+      }
       return true;
     },
     () => {
