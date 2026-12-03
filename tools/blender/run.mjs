@@ -239,6 +239,28 @@ const procedural = [
       'repo:tools/blender/skins/hu_anh_nhan_bind.json',
     ],
   },
+  // Đỉnh Linh (boss Hóa Thần): thân người nhô khỏi miệng đỉnh. Tripo multiview → tripo_prep_mon.py (skins/dinh_linh.json: xoay +90°) →
+  // Mannequin; cả cái đỉnh (thân bầu, quai, ba chân) cứng theo pelvis, giáp vai theo upperarm. Lớp boss_mq.
+  {
+    id: 'boss_dinh_linh',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/boss/boss_dinh_linh/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'boss_dinh_linh',
+      '--height',
+      '1.8',
+      '--tris',
+      '30000',
+      '--tex',
+      '2048',
+      '--landmarks',
+      'repo:tools/blender/skins/dinh_linh_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/dinh_linh_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
