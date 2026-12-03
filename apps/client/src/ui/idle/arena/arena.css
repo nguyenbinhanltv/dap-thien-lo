@@ -111,6 +111,22 @@
   color: var(--u-tm-ink-dim);
   background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 90%, var(--u-tm-ink-dim) 91% 100%);
 }
+.ld-por {
+  flex: none;
+  display: inline-grid;
+}
+.ld-opp[data-ghost] .ld-por {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+.ld-tier-art {
+  flex: none;
+}
+.ld-tier-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .ld-opp[data-ghost] .ld-opp-b b {
   font-style: italic;
   color: var(--u-tm-ink-dim);

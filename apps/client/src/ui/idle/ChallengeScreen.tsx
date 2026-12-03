@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { IdleErr } from '@dtl/shared';
-import { BrushButton, InkRing, PaperCard, TmIcon } from '../u2/tm';
+import { BrushButton, InkRing, PaperCard } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, bossName, fmt, oreName, stageName, term } from './common';
 import { bossCards, hiddenBosses, rewardParts } from './challenge';
@@ -13,6 +13,7 @@ import './challenge.css';
 import { bossGo } from './bossGo';
 import { StickyFoot } from './StickyFoot';
 import { useScrollStrip } from './ScrollStrip';
+import { PortraitArt } from './TmArt';
 
 export type ChallengeTab = 'boss' | 'sect' | 'tower' | 'arena' | 'ore';
 const TABS: ChallengeTab[] = ['boss', 'sect', 'tower', 'arena', 'ore'];
@@ -50,7 +51,7 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
                     {/* ấn Ải Chủ: vòng mực (sẵn sàng = vòng kim thở nhẹ) quanh hình Ải Chủ */}
                     <span className="ch-ring" aria-hidden>
                       <InkRing size={52} tone={c.ready ? 'gold' : undefined}>
-                        <TmIcon name="boss" size={24} />
+                        <PortraitArt id={c.boss.enemy} size={46} />
                       </InkRing>
                     </span>
                     <div className="ch-card-b">

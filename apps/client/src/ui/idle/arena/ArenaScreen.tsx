@@ -5,6 +5,7 @@ import './arena.css';
 import { I, Sec, fmt, term } from '../common';
 import { type ArenaApi, useArenaView } from './arenaApi';
 import { daysLeft, minutesLeft, rewardParts, roundHp, roundTicks } from './model';
+import { PortraitArt, TmArt, playerPortraitId, pvpTierArtId } from '../TmArt';
 
 const tierName = (t: string): string => I('arena.tier.' + t);
 const pathName = (p: string): string => I('arena.path.' + p);
@@ -163,6 +164,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
     <div className="idle-screen ld" data-testid="idle-arena">
       {v.claim && (
         <section className="ld-claim">
+          <TmArt id={pvpTierArtId(v.claim.tier)} size={40} fallback="seal" />
           <b>{I('arena.claim', { n: v.claim.season + 1, tier: tierName(v.claim.tier), rank: v.claim.rank })}</b>
           <small className="idle-dim">{rewardParts(v.claim.reward).map(([k, n]) => I('arena.reward.' + k, { n: fmt(n), coin: term('arenaCoin') })).join(' · ')}</small>
           <BrushButton variant="gold" icon="seal" disabled={busy} onClick={() => void run(api.claim())} data-testid="arena-claim">
@@ -187,6 +189,8 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
             <b data-testid="arena-attempts">{I('arena.attempts', { n: v.attemptsLeft, max: 5 })}</b>
           </span>
         </div>
+        {/* Đạo Vị hiện tại: thẻ bài mực Thủy Mặc (atlas `tm`) */}
+        <TmArt id={pvpTierArtId(v.tier)} size={56} fallback="seal" className="ld-tier-art" />
       </section>
       <section className="ld-def">
         <span>
@@ -208,9 +212,10 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
         <ul className="ld-list" data-testid="arena-opponents">
           {v.opponents.map((o) => (
             <li key={o.id} className="ld-opp" data-ghost={o.ghost ? '1' : undefined} data-testid={'arena-opp-' + o.id}>
-              <i className="ld-seal" aria-hidden="true">
-                {seal(oppName(o))}
-              </i>
+              {/* chân dung theo hướng tu (Kiếm tu / Lâm Thồn); bóng ảnh mờ xám (arena.css) */}
+              <span className="ld-por">
+                <PortraitArt id={playerPortraitId(o.path)} size={40} fallback="user" />
+              </span>
               <span className="ld-opp-b">
                 <b>{oppName(o)}</b>
                 <small className="idle-dim">
@@ -244,7 +249,8 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
                 </i>
                 <span className="ld-rank-b">
                   <b>{b.name}</b>
-                  <small className="idle-dim">
+                  <small className="idle-dim ld-tier-line">
+                    <TmArt id={pvpTierArtId(b.tier)} size={18} fallback="seal" />
                     {tierName(b.tier)} · {I('arena.record', { w: b.wins, l: b.losses })}
                   </small>
                 </span>

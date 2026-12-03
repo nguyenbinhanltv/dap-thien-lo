@@ -201,7 +201,8 @@
 .act-cell-ult:has(.act-ult:disabled)::before { opacity: 0.25; }
 
 .act-slot .tm-ico,
-.act-slot .tm-iw { position: relative; transition: opacity var(--u-dur-fast), color var(--u-dur-fast); }
+.act-slot .tm-iw,
+.act-slot .tm-art { position: relative; transition: opacity var(--u-dur-fast), color var(--u-dur-fast); }
 /* hồi chiêu: mực loang quét theo `--cd` (0..1, SkillBar ghi mỗi khung): mép trước nhòe như mực thấm, mực đọng đậm ở rìa, mép ngoài xơ theo đĩa mực của kit */
 .act-cd {
   position: absolute;
@@ -270,7 +271,8 @@
   pointer-events: none;
 }
 .act-slot[data-state='cd'] .tm-ico,
-.act-slot[data-state='cd'] .tm-iw { opacity: 0.3; color: var(--u-tm-wash); }
+.act-slot[data-state='cd'] .tm-iw,
+.act-slot[data-state='cd'] .tm-art { opacity: 0.3; color: var(--u-tm-wash); }
 /* thiếu linh lực / sai tư thế: lòng đĩa khô nét chổi (gạch xiên nhạt), biểu tượng mờ, không có vành kim */
 .act-slot[data-state='mp']::before {
   background:
@@ -279,7 +281,8 @@
   box-shadow: none;
 }
 .act-slot[data-state='mp'] .tm-ico,
-.act-slot[data-state='mp'] .tm-iw { opacity: 0.4; color: var(--u-tm-ink-dim); }
+.act-slot[data-state='mp'] .tm-iw,
+.act-slot[data-state='mp'] .tm-art { opacity: 0.4; color: var(--u-tm-ink-dim); }
 .act-slot:disabled { opacity: 0.4; cursor: default; filter: grayscale(0.8); }
 .act-slot:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 2px; }
 /* bấm: ô lún ~2 px, lòng đĩa trũng bóng mực */

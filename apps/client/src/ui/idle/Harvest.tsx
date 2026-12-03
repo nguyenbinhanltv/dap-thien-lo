@@ -3,6 +3,7 @@ import type { HarvestReport } from './model';
 import { I, bpName, fmt, fmtTime, oreName, stageName } from './common';
 import { goldFlakes } from './dotphaLogic';
 import './harvest.css';
+import { TmArt } from './TmArt';
 
 const FLAKES = goldFlakes(16);
 
@@ -13,12 +14,13 @@ const FLAKES = goldFlakes(16);
  */
 export function Harvest({ report, onClose, leaving }: { report: HarvestReport; onClose: () => void; leaving?: boolean }) {
   const empty = report.runs === 0 || (report.tuVi === 0 && report.linhThach === 0);
-  const tiles: { key: string; icon: TmIconName; label: string; n: number }[] = empty
+  // `art` = tranh Thủy Mặc (Tu Vi, Khoáng theo bậc; atlas `tm`), `icon` = icon mực dự phòng / sprite kit (Linh Thạch giữ `item_stone`).
+  const tiles: { key: string; icon: TmIconName; art?: string; label: string; n: number }[] = empty
     ? []
     : [
-        { key: 'tuvi', icon: 'tu', label: I('res.tuvi'), n: report.tuVi },
+        { key: 'tuvi', icon: 'tu', art: 'tu_vi', label: I('res.tuvi'), n: report.tuVi },
         { key: 'stone', icon: 'stone', label: I('hdr.stone'), n: report.linhThach },
-        ...Object.entries(report.ores).map(([k, v]) => ({ key: k, icon: 'ore' as const, label: oreName(k), n: v })),
+        ...Object.entries(report.ores).map(([k, v]) => ({ key: k, icon: 'ore' as const, art: k, label: oreName(k), n: v })),
       ];
   const shards = empty ? [] : Object.entries(report.shards);
   return (
@@ -46,7 +48,7 @@ export function Harvest({ report, onClose, leaving }: { report: HarvestReport; o
               {tiles.map((t, i) => (
                 <li key={t.key} style={{ animationDelay: `${0.55 + i * 0.08}s` }}>
                   <span className="hv-ico">
-                    <TmIcon name={t.icon} size={30} />
+                    {t.art ? <TmArt id={t.art} size={40} fallback={t.icon} /> : <TmIcon name={t.icon} size={30} />}
                   </span>
                   <b>{fmt(t.n)}</b>
                   <small>{t.label}</small>

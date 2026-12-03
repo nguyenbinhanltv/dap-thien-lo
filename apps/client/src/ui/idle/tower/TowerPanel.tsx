@@ -9,6 +9,7 @@ import { PillPicker } from '../PillPicker';
 import { pillPick } from '../pillpick';
 import { type TowerRung, towerRungs } from './towerView';
 import './tower.css';
+import { TmArt } from '../TmArt';
 
 const timeLeft = (ms: number): string => {
   const left = Math.max(0, ms);
@@ -113,7 +114,11 @@ export function TowerPanel({ api }: { api: IdleApi }) {
       <section className="tw-head">
         <TowerSpire rungs={towerRungs(tw.seasonBest, tw.runNext)} locked={locked} />
         <div className="tw-head-b">
-          <h4 className="tw-swash">{term('tower')}</h4>
+          <span className="tw-title">
+            {/* dấu Đạp Thiên Tháp: tháp chín tầng nét cọ (atlas `tm`) */}
+            <TmArt id="tower_mark" size={40} fallback="up" />
+            <h4 className="tw-swash">{term('tower')}</h4>
+          </span>
           <small className="tw-season">{I('tower.season', { n: tw.season + 1, left: timeLeft(tw.seasonEndsAt - v.now) })}</small>
           <div className="tw-recs">
             <div className="tw-rec" data-tone="gold">

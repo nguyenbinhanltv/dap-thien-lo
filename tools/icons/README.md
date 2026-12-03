@@ -27,3 +27,13 @@ Tấm thứ ba của `icons.json`: `icons-idle.<hash>.webp`, nền **trong suố
 - `pnpm icons:check` kiểm thêm: đủ mọi Đồ Phổ, đúng ô, có dòng giấy phép, tấm có kênh alpha.
 - Client: `apps/client/src/ui/idle/GearIcon.tsx` (qua `ContentIcon`, nạp lười; `TmIcon` theo ô làm dự phòng; khung phẩm chất `data-q` vẽ bằng CSS). Món đang mặc chỉ lưu ô + `ilvl` nên dùng `gearIconId(slot, ilvl)` (`packages/shared/src/idle/gear.ts`).
 - Phát hành: `pnpm assets:push --only assets/ui --no-lock`, thêm mục `icons-idle` + cập nhật `icons.json` trong `assets/asset-lock.json`; `icons.json` là khóa tên cố định nên lên R2 sau khi merge (`pnpm assets:push` trên main).
+
+## Tấm `tm` và `por`: icon nội dung + chân dung Thủy Mặc ngoài trang bị (2026-12-03)
+
+Tấm thứ tư và thứ năm của `icons.json`, nền **trong suốt**, 8 cột, thứ tự ô CỐ ĐỊNH ở `tools/icons/tm-sheets.json` (thêm id mới thì nối cuối để các ô cũ giữ chỗ):
+
+- `icons-tm.<hash>.webp` (57 ô, 1024×1024): 9 Khoáng `kt_*`, 9 đan `dan_*_1..3`, 3 linh thảo `hb_*`, `tin_vat`, `tu_vi`, 9 chiêu + 2 đòn thường (khóa `tm_skl_*`/`tm_atk_*` để không đè ô `skl_*` bán tả thực của tấm `hud`), 23 huy hiệu (`realm_*`, `path_*`, `km_*`, `pvp_*`, `tower_mark`, `chest_1..3`). Nguồn `<DTL_ASSET_SOURCE>/2d/icon/tm/png256/<id bỏ tiền tố tm_>.png`.
+- `icons-por.<hash>.webp` (36 ô, 1024×640): 27 Ải Chủ (id quái `boss_*` = `enemy` trong `bosses.json`), 3 boss Tông Môn `sb_*`, 4 Linh Bạn `lb_*`, `por_kiem_tu`, `por_tuyet_thuc`. Nguồn `<DTL_ASSET_SOURCE>/2d/chan-dung/tm/png256/<id>.png`; khung tròn vẽ bằng mã.
+- `pnpm icons:build --only tm,por`: chỉ đóng lại hai tấm này (`--only` nhận danh sách cách nhau dấu phẩy), hash `hud`/`items`/`idle` giữ nguyên. `pnpm icons:check` kiểm đủ id, đúng ô, có dòng giấy phép (`atlas \`icons-tm\``/`atlas \`icons-por\`` ở `assets/LICENSES.md`), tấm có alpha.
+- Client: `apps/client/src/ui/idle/TmArt.tsx` (`TmArt`, `SkillArt`, `PortraitArt` + hàm id `realmBadgeId`, `pathArtId`, `pvpTierArtId`, `chestArtId`, `playerPortraitId`, `skillArtId`), qua `ContentIcon` nạp lười, `TmIcon` cũ làm dự phòng; test `TmArt.test.ts` đối chiếu id ↔ `tm-sheets.json` ↔ `icons.json`. Từ 12/2026 `ContentIcon` không nạp sẵn tấm `hud` nữa (mọi tấm đều nạp lười).
+- Nguồn gốc: `assets/source/icon/icons_idle_tm/meta.json`, `assets/source/icon/icons_idle_por/meta.json` (băm prompt từng tờ). Phát hành như tấm `idle`.

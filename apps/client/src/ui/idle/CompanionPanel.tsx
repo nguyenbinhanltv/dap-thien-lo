@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { COMPANION_MAX_LEVEL, type IdleErr } from '@dtl/shared';
-import { BrushButton, InkRing, PaperCard, TmIcon } from '../u2/tm';
+import { BrushButton, InkRing, PaperCard } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { I, fmt, fmtTime, term } from './common';
 import { companionName } from './companion';
 import './alch.css';
+import { PortraitArt } from './TmArt';
 
 /**
  * Trang Linh Bạn (P7-4, kit `tm`): 4 thẻ mẫu (đang đi cùng viền kim, chưa có thì mờ), vòng cấp, mảnh/Linh Thạch để nâng, nút Đổi/Nâng/Nhận.
@@ -29,7 +30,7 @@ export function CompanionPanel({ api }: { api: IdleApi }) {
           return (
             <PaperCard key={m.id} selected={active} locked={!owned && !m.free && m.shards < 1} className="cp-card" data-testid={'idle-comp-' + m.id}>
               <InkRing size={48} tone={active ? 'gold' : undefined}>
-                <TmIcon name="user" size={20} />
+                <PortraitArt id={m.id} size={42} fallback="user" />
               </InkRing>
               <b>{companionName(m.id)}</b>
               <small>{I('comp.role.' + m.role)}</small>

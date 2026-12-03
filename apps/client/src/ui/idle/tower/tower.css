@@ -29,6 +29,7 @@
     inset 0 0 0 3px var(--u-tm-paper-lo),
     inset 0 0 0 4px color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
 }
+.tw-title { display: flex; align-items: center; gap: 6px; }
 .tw-head-b {
   min-width: 0;
   display: flex;

@@ -9,6 +9,7 @@ import { type KmMode, KM_STAT, buyKm, groupStats, kmGreedy, kmPreview, kmRows } 
 import { GATES, IDLE_DATA } from './model';
 import { PathLine } from './PathLine';
 import { TacticsPanel } from './TacticsPanel';
+import { TmArt, pathArtId, realmBadgeId } from './TmArt';
 import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
 import { realmPath } from './realmPath';
@@ -75,9 +76,13 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       <section className="cu-realm">
         <div className="cu-realm-main">
           <div className="cu-realm-h">
-            <b className="cu-swash" data-testid="idle-realm">
-              {realmName(v.level)}
-            </b>
+            <span className="cu-realm-id">
+              {/* huy hiệu đại cảnh giới (tranh Thủy Mặc, atlas `tm`) */}
+              <TmArt id={realmBadgeId(v.level)} size={44} fallback="tu" />
+              <b className="cu-swash" data-testid="idle-realm">
+                {realmName(v.level)}
+              </b>
+            </span>
             <span className="idle-dim">{I('up.level', { n: v.level })}</span>
           </div>
           {v.tuViNeed > 0 ? (
@@ -153,9 +158,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
             const pv = previews[i];
             return (
               <div className="cu-row" key={r.line} data-testid={'idle-km-' + r.line}>
-                <InkRing size={44}>
-                  <TmIcon name={KM_ICON[r.line]} size={20} />
-                </InkRing>
+                <TmArt id={'km_' + r.line} size={44} fallback={KM_ICON[r.line]} />
                 <div className="cu-row-b">
                   <b>
                     {I('km.' + r.line)} <span className="idle-dim">{r.lv} / {r.cap}</span>
@@ -283,7 +286,10 @@ function SpecialPathCard({ api, level, path }: { api: IdleApi; level: number; pa
   };
   return (
     <PaperCard locked={!ready} data-testid="idle-special-path">
-      <h4>{I('cult.special.title')}</h4>
+      <h4 className="cu-special-h">
+        <TmArt id={pathArtId(IDLE_SPECIAL_PATH)} size={36} fallback="sword" />
+        {I('cult.special.title')}
+      </h4>
       <p>
         <b>{t('path.' + IDLE_SPECIAL_PATH + '.name')}</b>
       </p>

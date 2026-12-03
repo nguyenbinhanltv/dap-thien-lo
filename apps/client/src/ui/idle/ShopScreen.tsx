@@ -6,6 +6,7 @@ import { I, bpName, fmt, oreName, term } from './common';
 import { balanceOf, canAfford, countdown, type ShopItemView } from './shop';
 import { GiftPanel } from './gift/GiftPanel';
 import './shop.css';
+import { TmArt } from './TmArt';
 
 const KIND_ICON: Record<ShopItemView['kind'], TmIconName> = { ore: 'ore', shard: 'bp', stone: 'stone' };
 
@@ -59,7 +60,7 @@ export function ShopScreen({ api }: { api: IdleApi }) {
           {sv.items.map((it) => (
             <PaperCard key={it.id} locked={it.bought} stamp={it.bought ? I('shop.bought') : undefined} data-testid={'idle-shop-' + it.id}>
               {it.tag && <span className="shp-tag">{it.tag === 'best' ? term('bestBuy') : term('popular')}</span>}
-              <TmIcon name={KIND_ICON[it.kind]} size={26} />
+              {it.kind === 'ore' ? <TmArt id={it.ref} size={40} fallback="ore" /> : <TmIcon name={KIND_ICON[it.kind]} size={26} />}
               <b>{itemName(it)}</b>
               {it.kind === 'shard' && <small className="idle-dim">{bpName(it.ref!)}</small>}
               <BrushButton variant={it.price === 0 ? 'gold' : 'ink'} size="s" disabled={it.bought} locked={!it.bought && !canAfford(bal, it)} title={!canAfford(bal, it) ? I('shop.short') : undefined} onClick={() => run(shop.buy(it.id))} data-testid={'idle-buy-' + it.id}>

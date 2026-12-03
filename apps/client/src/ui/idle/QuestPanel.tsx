@@ -5,6 +5,7 @@ import { type IdleApi, useIdleView } from './api';
 import { I, fmt } from './common';
 import { questLabel, questResets } from './quest';
 import './quest.css';
+import { TmArt, chestArtId } from './TmArt';
 
 /**
  * Cuộn giấy Nhật Khóa / Tuần Khóa (P7-1, kit `tm`): 3 nhiệm vụ mỗi kỳ, thanh Điểm Khóa với 3 rương Tín Vật.
@@ -36,6 +37,7 @@ export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: (
           const text = I('quest.reward', { stone: fmt(rw.linhThach), tin: rw.tinVat }) + (rw.tickets ? I('quest.reward.ticket', { n: rw.tickets }) : '') + (rw.daoBai ? I('quest.reward.dao', { n: rw.daoBai }) : '');
           return (
             <div key={c.tier} className="qp-chest" data-testid={`idle-quest-chest-${kind}-${c.tier}`}>
+              <TmArt id={chestArtId(c.tier)} size={44} fallback="scroll" />
               <b>{I('quest.chest', { n: c.tier })}</b>
               <small>{text}</small>
               <BrushButton variant="gold" size="s" icon="scroll" disabled={c.claimed} locked={!c.ready && !c.claimed} dot={c.ready} dotLabel={I('dot.label')} title={c.ready || c.claimed ? undefined : I('quest.need', { n: c.need })} onClick={() => claim(kind, c.tier)}>
@@ -51,7 +53,10 @@ export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: (
     <div className={'idle-ui idle-float qp ' + (leaving ? 'tm-mist-sink' : 'tm-mist-rise')} role="dialog" aria-label={I('quest.title')} data-testid="idle-quest-panel" inert={leaving || undefined}>
       <div className="qp-h">
         <b>{I('quest.title')}</b>
-        <small>{I('quest.bag', { n: v.bag?.tin_vat ?? 0 })}</small>
+        <small className="qp-bag">
+          <TmArt id="tin_vat" size={22} fallback="seal" />
+          {I('quest.bag', { n: v.bag?.tin_vat ?? 0 })}
+        </small>
         <InkIconButton icon="close" label={I('page.close')} size={28} onClick={onClose} />
       </div>
       {period('daily', q.daily)}

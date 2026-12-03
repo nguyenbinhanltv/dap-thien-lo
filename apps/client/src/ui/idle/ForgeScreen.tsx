@@ -12,6 +12,7 @@ import { AlchPanel } from './AlchPanel';
 import './forge.css';
 import { useScrollStrip } from './ScrollStrip';
 import { StickyFoot } from './StickyFoot';
+import { TmArt } from './TmArt';
 
 interface Outcome {
   slot: string;
@@ -204,7 +205,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                   {/* màn hẹp: tên tài nguyên thành biểu tượng (cùng biểu tượng với thanh Khoáng / hàng trên cùng), tên vẫn còn cho trình đọc màn hình */}
                   <span data-short={cur.why === 'ore' ? '1' : undefined}>
                     <span className="forge-cost-i">
-                      <TmIcon name="ore" size={14} />
+                      <TmArt id={cur.bp.ore} size={20} fallback="ore" />
                     </span>
                     {fmt(cur.cost.ore * batch)} <span className="forge-cost-u">{oreName(cur.bp.ore)}</span>
                   </span>

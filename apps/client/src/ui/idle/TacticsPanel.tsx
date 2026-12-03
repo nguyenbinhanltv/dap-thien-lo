@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { IdleErr, IdleTacticCond, IdleTacticRule } from '@dtl/shared';
-import { BrushButton, InkIconButton, InkRing } from '../u2/tm';
+import { BrushButton, InkIconButton } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
 import { condText } from './BuildScreen';
 import { I, skillName } from './common';
 import { COND_CHOICES, buildOfState, swapSlots } from './model';
+import { SkillArt } from './TmArt';
 
 const sameCond = (a: IdleTacticCond, b: IdleTacticCond): boolean => a.kind === b.kind;
 
@@ -38,9 +39,10 @@ export function TacticsPanel({ api }: { api: IdleApi }) {
     <div className="cu-tactics" data-testid="idle-tactics">
       {ult && (
         <div className="cu-rule cu-rule-ult" data-ult="1">
-          <InkRing size={36} tone="gold">
-            <b>★</b>
-          </InkRing>
+          {/* icon chiêu (tranh Thủy Mặc) thay ★; khung kim của hàng tuyệt chiêu vẫn do `.cu-rule-ult` */}
+          <span className="cu-rule-ico">
+            <SkillArt skill={ult.skill} size={40} ult />
+          </span>
           <div className="cu-rule-body">
             <b>
               {I('tactic.ult')}: {skillName(ult.skill)}
@@ -51,9 +53,11 @@ export function TacticsPanel({ api }: { api: IdleApi }) {
       )}
       {draft.map((r, i) => (
         <div className="cu-rule" key={r.slot}>
-          <InkRing size={36}>
-            <b>{i + 1}</b>
-          </InkRing>
+          {/* icon chiêu + số thứ tự ưu tiên nhỏ ở góc (thay vòng số) */}
+          <span className="cu-rule-ico">
+            <SkillArt skill={r.skill} size={40} />
+            <i className="cu-rule-no">{i + 1}</i>
+          </span>
           <div className="cu-rule-body">
             <span className="cu-rule-skill">
               <b>{skillName(r.skill)}</b>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { countUpValue } from './countup';
 import { TmIcon, type TmIconName } from './icons';
 import { INK_IN_MS, inkMotionOff } from './veil';
@@ -189,9 +189,9 @@ function LiveAmount({ icon, label, amount, format }: { icon: TmIconName; label: 
 
 /**
  * Huy hiệu cấp ở hàng trên cùng (vòng mực như `InkRing`): đổi cấp thì vành mực loang ra rồi tan và con số nảy; `realm` (đại cảnh giới: tên hoặc số thứ tự) đổi cùng lúc
- * thì vành là kim tuyến, loang rộng hơn. Lần dựng đầu không chạy.
+ * thì vành là kim tuyến, loang rộng hơn. Lần dựng đầu không chạy. `badge` (tùy chọn) = huy hiệu đại cảnh giới nhỏ ở góc dưới phải (tranh do bên gọi đưa).
  */
-export function RealmChip({ level, realm, size = 44 }: { level: number; realm: string | number; size?: number }) {
+export function RealmChip({ level, realm, size = 44, badge }: { level: number; realm: string | number; size?: number; badge?: ReactNode }) {
   const bloom = useRef<HTMLElement | null>(null);
   const seen = useRef(realm);
   const num = useValuePulse<HTMLElement>(level, () => {
@@ -208,6 +208,7 @@ export function RealmChip({ level, realm, size = 44 }: { level: number; realm: s
     <span className="tm tm-ring tm-chip" style={{ width: size, height: size }}>
       <i ref={bloom} className="tm-chip-bloom" aria-hidden="true" />
       <b ref={num}>{level}</b>
+      {badge && <i className="tm-chip-badge" aria-hidden="true">{badge}</i>}
     </span>
   );
 }

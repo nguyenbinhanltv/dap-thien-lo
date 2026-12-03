@@ -15,11 +15,12 @@ const base = `${ASSET_BASE}assets/ui/`;
 let atlas: Promise<Atlas | null> | undefined;
 // undefined = đang tải; null = lỗi; Atlas = đã có manifest.
 let resolved: Atlas | null | undefined;
-// Bảng ảnh đã tải xong. `hud` nạp ngay sau manifest, `items` nạp lười khi có ô vật phẩm đầu tiên cần vẽ (T7).
+// Bảng ảnh đã tải xong. Mọi tấm (kể cả `hud`) nạp lười khi có ô đầu tiên của nó cần vẽ (T7). Trước 12/2026 `hud` nạp ngay sau
+// manifest (thanh chiêu MMORPG); idle không dùng tấm đó ở màn đầu nên bỏ nạp sẵn, tránh 300 KB thừa khi chỉ cần tấm Thủy Mặc.
 const ready = new Set<string>();
 const loading = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
-const EAGER = ['hud'];
+const EAGER: string[] = [];
 
 function loadSheet(data: Atlas, name: string): Promise<void> {
   let p = loading.get(name);

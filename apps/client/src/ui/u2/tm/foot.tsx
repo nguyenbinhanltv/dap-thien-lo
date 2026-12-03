@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { TmIcon } from './icons';
 import { INK_EASE, MIST_EASE, TOP_GLINT_MS, TOP_ROLL_MS, play, topGlint, topNod, useValuePulse } from './topbar';
 import { INK_IN_MS, inkMotionOff } from './veil';
@@ -84,8 +84,8 @@ export const masked = (frames: Keyframe[]): Keyframe[] => {
   return k === 'maskSize' ? frames : frames.map(({ maskSize, ...rest }) => ({ ...rest, [k]: maskSize }));
 };
 
-/** Thanh Khoáng luôn hiện trên thanh dưới ở mọi trang; bấm → Luyện Bảo. Chấm Báo khi đủ Khoáng để luyện. */
-export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick }: { name: string; have: number; need: number; ready?: boolean; readyLabel?: string; onClick?: () => void }) {
+/** Thanh Khoáng luôn hiện trên thanh dưới ở mọi trang; bấm → Luyện Bảo. Chấm Báo khi đủ Khoáng để luyện. `icon` (tùy chọn) thay icon mực `ore` (tranh Khoáng theo bậc). */
+export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick, icon }: { name: string; have: number; need: number; ready?: boolean; readyLabel?: string; onClick?: () => void; icon?: ReactNode }) {
   const max = Math.max(1, need);
   const f = oreFill(have, max);
   const full = have >= max;
@@ -119,7 +119,7 @@ export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick }: { 
   const inner = (
     <>
       <i className="tm-cur-glint" aria-hidden="true"><i ref={glint} /></i>
-      <span ref={ico} className="tm-ore-i"><TmIcon name="ore" size={16} /></span>
+      <span ref={ico} className="tm-ore-i">{icon ?? <TmIcon name="ore" size={16} />}</span>
       <span className="tm-ore-n">{name}</span>
       <div className="tm tm-bar tm-bar-gold tm-ore-bar" role="progressbar" aria-label={text} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(have)} style={{ '--tm-ore-f': f.toFixed(4) } as CSSProperties}>
         <i ref={fill} />
