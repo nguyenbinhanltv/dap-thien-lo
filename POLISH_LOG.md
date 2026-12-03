@@ -182,3 +182,59 @@
 - Kiểm tra: 57/57 test pass (`vanKiemFx.test.ts` +1 test đồng bộ 4 phong cách, `kiemFx.test.ts`, `longUyen.test.ts`, `longUyenFx.test.ts`, `skillFxKiem.test.ts`, `nguKiemFx.test.ts`), `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths`, `vite build`, `pnpm content:check`. Chụp thực tế `skl_van_kiem_quy_tong` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp thêm hiệu ứng 3 pha tụ khí → phát chiêu → tan sương của `longUyenCast.ts` (vệt kiếm khí 3 lưỡi trăng, sóng Thái Cực dưới đất, tia sét/kim tuyến theo từng phong cách) và rà soát hiệu ứng đánh thường / Phi Kiếm Truy Hồn / Thiên Kiếm Vũ trên cả 4 phong cách ở camera chiến đấu thực tế.
+
+## [Vòng #24] - [VFX] - Nâng cấp hiệu ứng 3 pha tụ khí → sóng xung kích → lưỡi trăng kiếm khí (`longUyenCast.ts`) cho đủ 4 phong cách
+**Đã làm:**
+- Trận đồ Thái Cực & sóng xung kích (`apps/client/src/render/vfx/longUyenCast.ts` `groundMaterial`, giữ nguyên 1 draw call instanced): thêm 2 dải xoáy linh khí âm/dương (`swirl`) cuộn vào tâm Thái Cực trong pha tụ khí; nâng cấp sóng xung kích lúc phát chiêu thành 2 tầng (vành chính sắc + vệt gợn theo sau `shockWake`) kèm 8 tia kiếm khí (`rays`) bùng từ tâm đúng khoảnh khắc phát; bổ sung lớp bóng mực nền (`darkBack`) dưới bát quái, phù văn và sóng xung kích ở 3 phong cách cộng sáng (`Ngân Long`, `Khắc Kim`, `U Minh`) để hiệu ứng nổi khối rõ nét trên sân giấy ban ngày thay vì bị nhạt.
+- Lưỡi trăng kiếm khí (`longUyenCast.ts` `crescentMaterial`, giữ nguyên 1 draw call instanced): dùng nhiễu `domain-warped` xé đuôi cọ khô sắc hơn ở mép sau, thêm sợi tia năng lượng / kim tuyến (`filament`) chạy dọc lõi lưỡi trăng và tăng độ tương phản lớp mực nền ở 3 phong cách tối (`Ngân Long` lam băng, `Khắc Kim` vàng-chu sa, `U Minh` huyết sát) trong khi vẫn giữ trần `ADD_CAP` / `FX_MAX_HDR`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths`, `vitest` (`longUyenFx.test.ts`, `longUyen.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_kiem_khi_tram` (tụ khí Thái Cực + 3 lưỡi trăng) trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp vệt chém bám xương kiếm (`bladeTrail.ts`) và tia sáng va chạm đòn đánh của Kiếm tu để đồng bộ đủ 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) với độ tương phản nền mực + lõi sáng sắc nét khi vung thanh Long Uyên.
+
+## [Vòng #25] - [VFX] - Hoàn thiện bộ VFX Kiếm tu (`kiemFx.ts`) đủ 4 phong cách: cự kiếm Long Uyên, trận đồ Bát Quái có ấn Thái Cực xoay, dải lụa có sợi sống sáng
+**Đã làm:**
+- Cự kiếm (`apps/client/src/render/vfx/kiemFx.ts` `giantMaterial`, 0 draw call thêm): dùng thống nhất hình dáng & shader **Âm Dương Long Uyên** (`inkSwordColor`, `NormalBlending`) cho cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) kèm viền fresnel sáng theo phong cách thay vì rơi về màu đơn sắc mờ ở 3 phong cách tối.
+- Trận đồ Bát Quái (`arrayMaterial`) & dải lụa phi kiếm (`ribbonMaterial`): nhúng **ấn Thái Cực xoay** ở tâm mọi trận đồ Kiếm tu (`r < 0,215`, lấy mẫu từ atlas `512×512` `longUyenTexture()`) cho Ngự Kiếm Trận, Kiếm Đan, Thiên Kiếm Vũ, Hồi Nguyên Thuật; thêm sợi sống sáng (`spine`) chạy dọc giữa 44 dải lụa phi kiếm để vệt bay sắc nét hơn trên cả 4 phong cách mà vẫn giữ trần `HDR`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`, `longUyen.test.ts`, `longUyenFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_thien_kiem_vu` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp thêm shader `slashMaterial` (vết chém xói mòn của các chiêu Kiếm tu) và `beamMaterial` (cột kiếm khí) trong `kiemFx.ts` với lớp bóng mực nền ở 3 phong cách cộng sáng để nét chém và cột kiếm khí đọc rõ nét hơn nữa trên nền giấy ban ngày.
+
+## [Vòng #26] - [VFX] - Hiệu ứng 2 lớp nhân alpha sẵn cho vết chém, vòng xung kích, cột kiếm khí & vệt phi kiếm (`kiemFx.ts`) trên đủ 4 phong cách
+**Đã làm:**
+- Thêm bộ vật liệu `premul()` (`CustomBlending` `One / OneMinusSrcAlpha`, `MeshStandardNodeMaterial` tắt đèn, 0 draw call thêm) trong `apps/client/src/render/vfx/kiemFx.ts` cho 4 lớp VFX chính: `slashMaterial`, `ringMaterial`, `beamMaterial` và `trailMaterial`. Đổi phong cách không cần đổi chế độ blending hay biên dịch lại pipeline.
+- Nâng độ sâu đa lớp cho từng hiệu ứng trên cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`): vết chém `slashMaterial` dùng nhiễu `domain-warped` cọ khô + sợi lõi kim tuyến cộng sáng trên Thủy Mặc và lớp bóng mực nền dưới lõi năng lượng HDR ở 3 phong cách tối; vòng xung kích `ringMaterial` tách 2 tầng (vành chính + vệt gợn bên trong) và tan bằng xói mòn nhiễu; cột kiếm khí `beamMaterial` thêm xoáy 2 tầng + lõi cột phát sáng; vệt phi kiếm `trailMaterial` thêm viền nền mực + lõi đầu sáng để đọc sắc nét trên sân giấy ban ngày.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (47/47 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_kiem_vu_tam_diep` trên WebGPU (4 phong cách) và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp hiệu ứng va chạm đòn đánh (`game/fx/hitFx.ts`) và hạt bung lúc trúng chiêu của Kiếm tu để đồng bộ bảng màu theo 4 phong cách Long Uyên (`Thủy Mặc` mực + kim tuyến, `Ngân Long` lam băng, `Khắc Kim` vàng-chu sa, `U Minh` huyết sát) với cảm giác đánh trúng sắc nét hơn.
+
+## [Vòng #27] - [VFX] - Nâng cấp cảm giác tụ khí, phát chiêu & trúng đòn 3 tầng (`longUyenFx.ts`) theo đủ 4 phong cách
+**Đã làm:**
+- Mở rộng bảng hạt `PCOL` trong `apps/client/src/game/fx/longUyenFx.ts` thêm 2 tầng màu lõi sáng (`bladeEdge`) và điểm nhấn (`accent`) từ `LONG_UYEN_STYLES` cho cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`), giữ nguyên 0 draw call thêm (dùng chung GPU buffer `PARTICLES`).
+- Nâng cấp trọn 3 pha: pha tụ khí (`orbit`) tăng lực hút xoáy ngược chiều và bật tia kim tuyến/lõi sáng (`glow`) ở 35% cuối nhịp tụ; pha phát chiêu (`burstFx`) bổ sung chùm tia kiếm khí bốc dọc quanh kiếm đúng khoảnh khắc nổ; pha trúng đòn (`impact`) tách thành 3 tầng rõ rệt gồm chớp lõi ngắn `0,14 s` xác nhận trúng đòn, tia mực đặc + tia sáng văng theo mặt phẳng chém và vòng bụi mực sát đất cho chiêu nặng (`cast`/`ult`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`longUyenFx.test.ts`, `longUyen.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `basic` và `skl_kiem_khi_tram` trên WebGPU và WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp bộ hiệu ứng tối thượng Vạn Kiếm Quy Tông (`vanKiemFx.ts`: trận đồ mặt đất, ấn trời 32 tia, vòng hào quang cự kiếm và hai vòm xung kích) sang trộn 2 lớp nhân alpha sẵn (`premul`) kèm ấn Thái Cực quay ở tâm trận đồ mặt đất để cả 4 phong cách đều có chiều sâu mực nền + lõi sáng HDR rực rỡ.
+
+## [Vòng #28] - [VFX] - Nâng cấp Vạn Kiếm Quy Tông (`vanKiemFx.ts`) 2 lớp mực nền + lõi HDR kèm ấn Thái Cực quay ở tâm trận đồ cho đủ 4 phong cách
+**Đã làm:**
+- Thêm trộn 2 lớp nhân alpha sẵn `vkPremul()` (`CustomBlending`, 0 draw call thêm, giữ nguyên 8 draw call tối đa) kèm `markBloom` trong `apps/client/src/render/vfx/vanKiemFx.ts` cho toàn bộ 4 lớp bầu không khí của tuyệt chiêu: `groundMaterial`, `skySealMaterial`, `haloMaterial` và `domeMaterial`.
+- Trận đồ mặt đất (`groundMaterial`) nhúng **ấn Thái Cực xoay** ở tâm (`sr < 3,9`, lấy mẫu trực tiếp từ atlas `512×512` `longUyenTexture()`) kết hợp sợi sáng HDR dọc vòng trong, vành thái cực và khe rạn đất; ấn trời 32 tia (`skySealMaterial`) thêm gợn sáng nhiễu + lõi cộng HDR; vòng hào quang cự kiếm (`haloMaterial`) và hai vòm xung kích (`domeMaterial`) thêm gợn nhiễu hữu cơ ở viền fresnel + lớp bóng mực nền giúp cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`) đều sắc nét, không chói trắng trên sân sáng.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, 38/38 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_van_kiem_quy_tong` trên WebGPU (`donghua`) và WebGL2 (`khackim`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp hào quang cảnh giới / hiệu ứng bao quanh nhân vật (`game/fx/swordGlow.ts`, `game/fx/envFx.ts` hoặc `render/vfx/ink.ts`) để khí tức kiếm tu và tàn mực bay trong không gian hài hòa hơn với 4 phong cách Long Uyên.
+
+## [Vòng #29] - [VFX] - Hoàn tất chuyển 100% lớp trong suốt của `kiemFx.ts` (trận đồ, dải lụa, tấm phẳng/hố/xoáy trời, tia lửa) sang trộn 2 lớp mực nền + lõi HDR
+**Đã làm:**
+- Chuyển 4 lớp VFX cuối cùng của `apps/client/src/render/vfx/kiemFx.ts` (`arrayMaterial`, `ribbonMaterial`, `planeMaterial`, `sparkMaterial`) sang `premul()` (`CustomBlending` `One / OneMinusSrcAlpha`, 0 draw call thêm): toàn bộ 11 draw call của bộ kỹ năng Kiếm tu nay đều có lớp bóng mực nền + lõi sáng HDR trên cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`), không còn đổi `blending` hay biên dịch lại shader khi chuyển phong cách giữa trận.
+- Trận đồ Bát Quái có vành Thái Cực lõi sáng cộng HDR, dải lụa phi kiếm có bóng mực + sợi sống sáng sắc nét, hố rạn / xoáy trời / quả cầu (`planeMaterial`) và tia lửa (`sparkMaterial`) đọc rõ trên nền giấy sáng ban ngày mà vẫn giữ chặt trần `HDR`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (38/38 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_ngu_kiem_tran` trên WebGPU (`khackim`) và WebGL2 (`donghua`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Tinh chỉnh giao diện khối `Cách Lấy` (`CachLay.tsx` + `challenge.css`, dùng chung ở Luyện Bảo và Tu Luyện) sang ngôn ngữ "Cổ Tịch Sống" (`tm-weighty`, nút `Đi` canh phải thẳng hàng, số thứ tự vàng kim cổ) và siết nhẹ chiều cao thẻ băng chuyền Luyện Bảo ở màn desktop thấp (`1280×720`) để dòng tỉ lệ phẩm chất không chạm mép sương chân trang dính.
+
+## [Vòng #30] - [UI/UX] - Khối Cách Lấy theo ngôn ngữ Cổ Tịch Sống & vừa trọn thẻ Đồ Phổ ở màn desktop thấp 1280×720
+**Đã làm:**
+- Khối `Cách Lấy` (`apps/client/src/ui/idle/CachLay.tsx` + `challenge.css`): gắn `tm-weighty` để mọi nút `Đi` có phản hồi lún khi nhấn / nhấc + vành kim khi rê chuột; thay danh sách chữ trơn bằng từng hàng flex gọn có đường kẻ nét đứt giấy tuyên, số thứ tự đóng khung viền vàng kim cổ (`--u-tm-gold`, `tabular-nums`) và nút `Đi` đóng khung giấy tuyên viền kim canh sát lề phải (giữ vùng chạm 44 px trên 390 px). Màu 100% token `--u-tm-*`, không thêm khóa i18n hay đổi logic.
+- Màn desktop thấp `1280×720` của Luyện Bảo (`apps/client/src/ui/idle/forge.css`): siết gọn khe `.forge-bar` (`10 → 6 px`), lề dọc `.forge-belt-row` (`6/10 → 4/6 px`) và lề dọc thẻ `.forge-belt-card .tm-card` (`8/12 → 4/8 px`), giải phóng ~20 px để trọn thẻ Đồ Phổ (kể cả dòng tỉ lệ phẩm chất ở đáy) hiển thị rõ hoàn toàn phía trên mép sương chân trang dính mà vẫn giữ nguyên bố cục desktop.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`ScrollStrip.test.tsx`, `StickyFoot.test.tsx`, `side.test.tsx`, 27/27 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp nghiệm thu `foot-forge` ở `390×844` + `1280×720` và game thật WebGPU + WebGL2: 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Rà soát trực quan các thẻ trong trang Bảo Các (`ShopScreen.tsx`) và Thiết Lập (`SettingsScreen.tsx`) để đồng bộ phản hồi `tm-weighty` và khoảng thở giấy tuyên trên cả màn desktop lẫn 390 px.

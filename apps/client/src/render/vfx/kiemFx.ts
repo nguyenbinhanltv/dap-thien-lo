@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import {
   abs,
   atan,
+  clamp,
+  cos,
   exp,
   float,
   floor,
@@ -17,6 +19,7 @@ import {
   sin,
   smoothstep,
   step,
+  texture,
   time,
   uniform,
   uv,
@@ -27,6 +30,7 @@ import {
 import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
+import { longUyenTexture } from '../weapons/longUyen/materials';
 import { vnoise, type N } from './common';
 import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
@@ -75,8 +79,6 @@ const uCore = uniform(new THREE.Color(activeTheme.core));
 const uInk = uniform(activeTheme.isInk ? 1 : 0);
 const blendMats: THREE.Material[] = [];
 const vfxBlend = (): THREE.Blending => (activeTheme.isInk ? THREE.NormalBlending : THREE.AdditiveBlending);
-/** Hệ số sáng chỉ cho theme cộng sáng (nhánh mực của source không nhân). */
-const B = (k: number): N => mix(float(1), float(k), float(1).sub(uInk)) as N;
 /** Đổi theme: cập nhật màu, cờ mực và kiểu pha trộn của mọi material đã dựng. */
 export function setKiemTheme(id: KiemThemeId): void {
   activeTheme = KIEM_THEMES[id];
@@ -188,6 +190,20 @@ function basic(blend: THREE.Blending = vfxBlend(), side: THREE.Side = THREE.Doub
   blendMats.push(m);
   return m;
 }
+/** Trộn nhân alpha sẵn (vòng #26): một draw call vẽ đồng thời lớp mực nền (alpha > 0) + lõi sáng cộng HDR (alpha = 0), sắc nét trên sân sáng ở cả 4 phong cách. */
+function premul(side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side, fog: false });
+  m.lights = false;
+  m.emissiveNode = vec3(0, 0, 0);
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.OneFactor;
+  m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = THREE.OneFactor;
+  m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  m.forceSinglePass = true;
+  return m;
+}
+const INK_DARK = vec3(0.03, 0.035, 0.04);
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 
 function swordMaterial(): THREE.MeshStandardNodeMaterial {
@@ -221,14 +237,22 @@ function trailGeometry(): THREE.BufferGeometry {
   return g;
 }
 function trailMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  // Vệt phi kiếm 2 lớp (vòng #26): lõi sáng cộng HDR + viền nền mực đậm để đọc sắc nét trên nền giấy ở cả 4 phong cách.
+  const m = premul();
   const f = instancedBufferAttribute(TR_A) as N;
-  const along = max(min(positionGeometry.z.negate().sub(0.2).div(2.6), 1), 0);
-  const head = pow(float(1).sub(along), 1.5);
-  m.colorNode = min(mix(vec3(uP), vec3(uCore), head.mul(0.5)).mul(B(1.1)), HDR);
-  m.opacityNode = f.x.mul(head).mul(0.85);
+  const along = max(min(positionGeometry.z.negate().sub(0.2).div(2.6), 1), 0).toVar();
+  const head = pow(float(1).sub(along), 1.5).toVar();
+  const a = f.x.mul(head).mul(0.85).toVar();
+  const inkC = mix(vec3(uP), vec3(uS), head.mul(0.55));
+  const inkA = a;
+  const darkA = a.mul(0.45);
+  const glow = mix(vec3(uP), vec3(uCore), head.mul(0.65)).mul(a.mul(1.25));
+  const cInk = inkC.mul(inkA).add(vec3(uCore).mul(pow(head, 3).mul(a).mul(0.55)));
+  const cLit = INK_DARK.mul(darkA).add(min(glow, vec3(1.2)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(darkA, inkA, uInk), 0, 1);
   m.name = 'fx-kiem-trail';
-  markBloom(m, 0.3 * VFX_BLOOM_K);
+  markBloom(m, 0.35 * VFX_BLOOM_K);
   return m;
 }
 
@@ -239,40 +263,57 @@ function flatGeometry(): THREE.BufferGeometry {
 }
 
 function ringMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  // Vòng xung kích 2 tầng (vòng #26): vành chính sắc + vệt gợn mực bên trong + xói mòn bằng nhiễu ở cuối vòng đời, nổi rõ ở cả 4 phong cách.
+  const m = premul();
   const f = instancedBufferAttribute(RG_A) as N;
   const p = uv().sub(0.5).mul(2);
-  const r = length(p);
+  const r = length(p).toVar();
   const a = atan(p.y, p.x);
-  const rr = r.add(vnoise(vec2(a.mul(3).add(f.y), f.x.mul(2))).sub(0.5).mul(0.06));
-  const band = smoothstep(0.7, 0.8, rr).mul(float(1).sub(smoothstep(0.95, 1, rr)));
-  m.colorNode = min(vec3(uS).mul(B(1.6)), HDR);
-  m.opacityNode = band.mul(pow(float(1).sub(f.x), 0.7)).mul(0.92);
+  const nz = vnoise(vec2(a.mul(3.5).add(f.y), f.x.mul(2.5))).toVar();
+  const rr = r.add(nz.sub(0.5).mul(0.065)).toVar();
+  const band = smoothstep(0.72, 0.83, rr).mul(float(1).sub(smoothstep(0.94, 1, rr))).toVar();
+  const wake = smoothstep(0.5, 0.72, rr).mul(float(1).sub(smoothstep(0.74, 0.86, rr))).mul(0.48);
+  const erode = smoothstep(f.x.mul(0.85), f.x.mul(0.85).add(0.22), nz.mul(0.65).add(0.35));
+  const fade = pow(float(1).sub(f.x), 0.65).mul(erode).toVar();
+  const crest = band.mul(fade).toVar();
+  const body = clamp(band.add(wake), 0, 1).mul(fade).toVar();
+  // Thủy Mặc: vòng mực + sợi kim tuyến đỉnh sóng; phong cách tối: bóng mực nền + vòng năng lượng cộng HDR
+  const lA = body.mul(0.9);
+  const lC = vec3(uP).mul(wake.mul(fade).mul(0.85)).add(vec3(uS).mul(crest.mul(0.95))).add(vec3(uCore).mul(pow(crest, 2.2).mul(0.65)));
+  const dA = body.mul(0.42);
+  const dC = INK_DARK.mul(dA).add(min(mix(vec3(uS), vec3(uCore), band.mul(0.55)).mul(body.mul(1.55)), vec3(1.2)));
+  m.colorNode = min(mix(dC, lC, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, lA, uInk), 0, 1);
   m.name = 'fx-kiem-ring';
-  markBloom(m, 0.3 * VFX_BLOOM_K);
+  markBloom(m, 0.38 * VFX_BLOOM_K);
   return m;
 }
 
 function sparkMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic(vfxBlend(), THREE.FrontSide);
-  m.colorNode = min(mix(vec3(uP), vec3(uCore), 0.35).mul(B(1.4)), HDR);
-  m.opacityNode = float(0.95);
+  // Tia lửa 2 lớp (vòng #29): nền mực mảnh ở viền + lõi tia sáng HDR nên đọc sắc nét trên sân giấy ban ngày ở cả 4 phong cách.
+  const m = premul(THREE.FrontSide);
+  const cInk = mix(vec3(uP), vec3(uCore), 0.45).mul(0.92).add(vec3(uCore).mul(0.35));
+  const dA = float(0.32);
+  const cLit = INK_DARK.mul(dA).add(min(mix(vec3(uP), vec3(uCore), 0.45).mul(1.35), vec3(1.2)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = mix(dA, float(0.92), uInk);
   m.name = 'fx-kiem-spark';
-  markBloom(m, 0.45 * VFX_BLOOM_K);
+  markBloom(m, 0.5 * VFX_BLOOM_K);
   return m;
 }
 
-/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch): như `vanKiem.ts` bản trước, lấy từ `createBaguaTex` của demo. */
+/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch) + ấn Thái Cực xoay ở tâm, trộn 2 lớp mực nền + lõi HDR (vòng #25 + #29). */
 function arrayMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  const m = premul();
+  const atlas = longUyenTexture();
   const f = instancedBufferAttribute(AR_A) as N;
-  const p = uv().sub(0.5).mul(2);
-  const r = length(p);
+  const p = uv().sub(0.5).mul(2).toVar();
+  const r = length(p).toVar();
   const a = atan(p.y, p.x);
   const TAU = Math.PI * 2;
   const line = (d: N, w: number) => float(1).sub(smoothstep(w, w * 2.2, abs(d)));
   let g: N = line(r.sub(0.898), 0.012).add(line(r.sub(0.863), 0.005));
-  g = g.add(line(r.sub(0.703), 0.005)).add(line(r.sub(0.469), 0.008)).add(line(r.sub(0.234), 0.004));
+  g = g.add(line(r.sub(0.703), 0.005)).add(line(r.sub(0.469), 0.008)).add(line(r.sub(0.234), 0.005));
   const sq1 = line(max(abs(p.x), abs(p.y)).sub(0.494), 0.006).mul(step(r, 0.71));
   const u = p.x.add(p.y).mul(0.7071);
   const v = p.x.sub(p.y).mul(0.7071);
@@ -290,21 +331,37 @@ function arrayMaterial(): THREE.MeshStandardNodeMaterial {
     tri = tri.add(inBar.mul(gap));
   }
   const ticks = step(fract(a.mul(32 / TAU)), 0.07).mul(step(abs(r.sub(0.51)), 0.025));
-  g = min(g.add(tri).add(ticks.mul(0.7)), 1);
-  const col = mix(vec3(uP), vec3(uS), f.z).mul(0.95);
-  m.colorNode = min(col.mul(B(1.3)), HDR);
-  m.opacityNode = g.mul(f.x).mul(step(r, 1));
+  // Ấn Thái Cực xoay ở tâm trận đồ (r < 0,215), lấy mẫu từ atlas 512² của Long Uyên
+  const tjP = p.div(0.215).toVar();
+  const tjAng = time.mul(1.25).add(f.y).toVar();
+  const cT = cos(tjAng);
+  const sT = sin(tjAng);
+  const rotP = vec2(tjP.x.mul(cT).sub(tjP.y.mul(sT)), tjP.x.mul(sT).add(tjP.y.mul(cT)));
+  const tjTex = texture(atlas, clamp(rotP.mul(0.5).add(0.5), 0.01, 0.99)).toVar();
+  const inDisc = float(1).sub(smoothstep(0.9, 1.0, length(tjP))).toVar();
+  const tjMask = inDisc.mul(max(tjTex.g.mul(0.85), tjTex.b));
+  g = min(g.add(tri).add(ticks.mul(0.7)).add(tjMask), 1);
+  const alpha = g.mul(f.x).mul(step(r, 1)).toVar();
+  const baseCol = mix(vec3(uP), vec3(uS), f.z).mul(0.95);
+  const tjCol = mix(vec3(uP), vec3(uCore), tjTex.b.mul(0.85));
+  const col = mix(baseCol, tjCol, inDisc).toVar();
+  const cInk = col.mul(alpha).add(vec3(uCore).mul(tjTex.b.mul(inDisc).mul(f.x).mul(0.65)));
+  const dA = alpha.mul(0.42);
+  const cLit = INK_DARK.mul(dA).add(min(col.mul(alpha.mul(1.32)), vec3(1.2)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, alpha, uInk), 0, 1);
   m.name = 'fx-kiem-array';
-  markBloom(m, 0.25 * VFX_BLOOM_K);
+  markBloom(m, 0.34 * VFX_BLOOM_K);
   return m;
 }
 
 /**
- * Erosion Slash Shader của v4 (`spawnFluidSlash`): xói mòn theo `uProgress`, nhánh mực = Phi Bạch (cọ khô) + đốm vàng, nhánh sáng = lõi ×1,65.
- * Source chạy trên `RingGeometry` (uv phẳng, cung quanh +x); ở đây tấm vuông có cung quanh +Z nên `vUv = (uv.y, uv.x)`.
+ * Erosion Slash Shader 2 lớp (vòng #26): xói mòn theo `uProgress` + trộn nhân alpha sẵn:
+ *   - Thủy Mặc: thân cọ khô Phi Bạch + đốm vàng + sợi lõi kim tuyến cộng sáng dọc mép chém;
+ *   - Ngân Long / Khắc Kim / U Minh: lớp bóng mực nền dưới vệt chém + thân năng lượng cộng HDR có sợi tia sắc, đọc rõ trên nền giấy sáng.
  */
 function slashMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  const m = premul();
   const f = instancedBufferAttribute(SL_A) as N; // x tiến độ, y cung, z tỉ lệ trong, w màu phụ
   const p = uv().sub(0.5).mul(2);
   const r = length(p);
@@ -315,32 +372,37 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   const vy = uv().x;
   const hash = (q: N): N => fract(sin(q.x.mul(41.1).add(q.y.mul(289.7))).mul(43758.54)) as N;
   const prog = f.x;
-  const n = vnoise(vec2(vx.mul(10), vy.mul(5)));
+  const warp = vnoise(vec2(vx.mul(5), vy.mul(4))).toVar();
+  const n = vnoise(vec2(vx.mul(10).add(warp.mul(0.9)), vy.mul(5.5))).toVar();
   const radial = smoothstep(0, 0.32, vy).mul(smoothstep(1, 0.72, vy));
   const sweep = smoothstep(prog.mul(1.15).sub(0.55), prog.mul(1.15), vx).mul(smoothstep(1, 0.85, vx));
   const erode = smoothstep(prog.mul(0.92), prog.mul(0.92).add(0.25), n.mul(0.55).add(float(1).sub(vx).mul(0.55)));
-  const alpha = radial.mul(sweep).mul(erode).mul(float(1).sub(prog.mul(0.72))).mul(inRange);
+  const alpha = radial.mul(sweep).mul(erode).mul(float(1).sub(prog.mul(0.72))).mul(inRange).mul(step(0.02, radial.mul(sweep))).toVar();
   const cMain = mix(vec3(uP), vec3(uS), f.w);
-  const dryBrush = smoothstep(0.28, 0.82, vnoise(vec2(vx.mul(6), vy.mul(28))));
-  const goldFleck = step(0.91, hash(floor(vec2(vx.mul(48), vy.mul(18)))));
-  let inkCol: N = mix(vec3(uS), cMain, smoothstep(0.35, 0.9, vy));
-  inkCol = mix(inkCol, vec3(uCore), goldFleck.mul(0.85));
-  const inkA = alpha.mul(mix(float(0.45), float(1), dryBrush)).mul(0.92);
-  const coreLine = smoothstep(0.55, 0.92, vy);
-  const litCol = mix(cMain, vec3(uCore), coreLine.mul(0.85)).mul(1.65);
-  m.colorNode = min(mix(litCol, inkCol, uInk), HDR);
-  m.opacityNode = mix(alpha, inkA, uInk).mul(step(0.02, alpha));
+  const dryBrush = smoothstep(0.26, 0.82, vnoise(vec2(vx.mul(6.5).add(warp.mul(0.7)), vy.mul(28)))).toVar();
+  const goldFleck = step(0.9, hash(floor(vec2(vx.mul(48), vy.mul(18)))));
+  const coreLine = smoothstep(0.58, 0.92, vy).toVar();
+  const inkA = alpha.mul(mix(float(0.45), float(1), dryBrush)).mul(0.94).toVar();
+  let inkCol: N = mix(vec3(uS), cMain, smoothstep(0.32, 0.88, vy));
+  inkCol = mix(inkCol, vec3(uCore), goldFleck.mul(0.88));
+  const cInk = inkCol.mul(inkA).add(min(vec3(uCore).mul(coreLine.mul(inkA).mul(0.95)), vec3(1.1)));
+  // 3 phong cách tối: lớp bóng mực nền (dA) + lõi năng lượng cộng HDR (litGlow)
+  const dA = alpha.mul(mix(float(0.55), float(0.28), coreLine)).mul(mix(float(0.6), float(1), dryBrush)).toVar();
+  const litGlow = mix(cMain, vec3(uCore), coreLine.mul(0.85)).mul(alpha.mul(1.55));
+  const cLit = INK_DARK.mul(dA).add(min(litGlow, vec3(1.25)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, inkA, uInk), 0, 1);
   m.name = 'fx-kiem-slash';
-  markBloom(m, 0.35 * VFX_BLOOM_K);
+  markBloom(m, 0.42 * VFX_BLOOM_K);
   return m;
 }
 
-/** Tấm phẳng đa dụng: 0 vệt cắt lõi trắng, 1 vành, 2 quả cầu, 3 vệt màu, 4 rạn đất phát sáng, 5 miệng hố phát sáng, 6 trời xoáy (uVortex). */
+/** Tấm phẳng đa dụng 2 lớp (vòng #29): 0 vệt cắt lõi trắng, 1 vành, 2 quả cầu, 3 vệt màu, 4 rạn đất, 5 miệng hố, 6 trời xoáy. */
 function planeMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  const m = premul();
   const f = instancedBufferAttribute(PL_A) as N; // x độ trong, y kiểu, z màu phụ
   const p = uv().sub(0.5).mul(2);
-  const r = length(p);
+  const r = length(p).toVar();
   const soft = float(1).sub(smoothstep(0.55, 1, max(abs(p.x), abs(p.y))));
   const slab = soft.mul(float(1).sub(smoothstep(0.2, 1, abs(p.y))));
   const ringM = smoothstep(0.7, 0.82, r).mul(float(1).sub(smoothstep(0.9, 1, r)));
@@ -354,13 +416,17 @@ function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const ang = atan(p.y, p.x);
   const arms = smoothstep(0.15, 0.9, sin(ang.mul(3).sub(r.mul(9)).add(time.mul(1.6))).mul(0.5).add(0.5));
   const vortex = arms.mul(0.7).add(0.12).mul(float(1).sub(smoothstep(0.65, 1, r))).mul(step(r, 1));
-  const shape = mix(mix(base0, mix(slab, blot, k5), k4), vortex, k6);
+  const shape = mix(mix(base0, mix(slab, blot, k5), k4), vortex, k6).toVar();
   const colored = max(step(0.5, kind).mul(step(kind, 1.5)), step(2.5, kind));
-  const col = mix(vec3(uCore), flagCol(f.z), max(max(colored, k4), k6).mul(0.9));
-  m.colorNode = min(col.mul(B(1.3)), HDR);
-  m.opacityNode = shape.mul(f.x).mul(mix(float(1), mix(float(1), float(0.55), k6), uInk));
+  const col = mix(vec3(uCore), flagCol(f.z), max(max(colored, k4), k6).mul(0.9)).toVar();
+  const lA = shape.mul(f.x).mul(mix(float(1), float(0.55), k6)).toVar();
+  const cInk = col.mul(lA).add(vec3(uCore).mul(orb.mul(f.x).mul(0.45)));
+  const dA = shape.mul(f.x).mul(mix(float(0.34), float(0.52), max(k4, k6))).toVar();
+  const cLit = INK_DARK.mul(dA).add(min(col.mul(shape.mul(f.x).mul(1.3)), vec3(1.2)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, lA, uInk), 0, 1);
   m.name = 'fx-kiem-plane';
-  markBloom(m, 0.35 * VFX_BLOOM_K);
+  markBloom(m, 0.38 * VFX_BLOOM_K);
   return m;
 }
 
@@ -377,56 +443,71 @@ function darkMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 function giantMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  // Cự kiếm toàn bộ chiêu Kiếm tu luôn dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, NormalBlending) cho đủ 4 phong cách
+  // + viền fresnel sáng nhẹ theo phong cách để không bị mờ nhạt trên sân giấy ban ngày.
+  const m = basic(THREE.NormalBlending);
+  blendMats.pop();
   const f = instancedBufferAttribute(GI_A) as N;
   const lp = positionGeometry as N;
   const ax = vkJianAxes(lp);
   m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
-  const rim = pow(float(1).sub(abs(normalView.z)), 2);
-  const bright = mix(flagCol(f.y).mul(B(1.1)), vec3(uCore), rim.mul(0.5));
-  // Thủy Mặc: cự kiếm cùng hình/màu với phi kiếm Vạn Kiếm, viền ánh kim tuyến nhẹ
-  const ink = mix(inkSwordColor(ax.along, ax.across), vec3(uCore), rim.mul(0.25));
-  m.colorNode = min(mix(bright, ink, uInk), HDR);
+  const rim = pow(float(1).sub(abs(normalView.z)), 2).toVar();
+  const lu = inkSwordColor(ax.along, ax.across);
+  const rimCol = mix(flagCol(f.y), vec3(uCore), 0.55);
+  m.colorNode = min(lu.add(rimCol.mul(rim).mul(mix(float(0.62), float(0.28), uInk))), HDR);
   m.opacityNode = f.x;
   m.name = 'fx-kiem-giant';
-  markBloom(m, 0.4 * VFX_BLOOM_K);
+  markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
 }
 
 function beamMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  // Cột kiếm khí 2 lớp (vòng #26): vỏ xoáy khí + lõi cột cộng HDR + nền mực mỏng giúp cột khí có chiều sâu trên cả 4 phong cách.
+  const m = premul();
   const f = instancedBufferAttribute(GI_A) as N;
   const ang = atan(positionGeometry.z, positionGeometry.x);
-  const streak = smoothstep(0.2, 0.7, vnoise(vec2(ang.mul(5), positionGeometry.y.mul(0.3).sub(time.mul(2))))).mul(0.5).add(0.5);
-  m.colorNode = min(mix(vec3(uP), vec3(uCore), 0.3).mul(B(1.05)), HDR);
-  m.opacityNode = f.x.mul(streak).mul(0.8);
+  const n1 = vnoise(vec2(ang.mul(5), positionGeometry.y.mul(0.32).sub(time.mul(2.4)))).toVar();
+  const n2 = vnoise(vec2(ang.mul(10).add(n1), positionGeometry.y.mul(0.6).sub(time.mul(4.2)))).toVar();
+  const streak = smoothstep(0.18, 0.72, n1.mul(0.65).add(n2.mul(0.35))).mul(0.55).add(0.45).toVar();
+  const core = pow(abs(normalView.z).clamp(0, 1), 1.8).toVar();
+  const a = f.x.mul(streak).mul(0.82).toVar();
+  const cInk = mix(vec3(uP), vec3(uS), core.mul(0.7)).mul(a).add(vec3(uCore).mul(core.mul(core).mul(a).mul(0.75)));
+  const dA = a.mul(0.38);
+  const cLit = INK_DARK.mul(dA).add(min(mix(vec3(uP), vec3(uCore), core.mul(0.65)).mul(a.mul(1.3)), vec3(1.2)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, a, uInk), 0, 1);
   m.name = 'fx-kiem-beam';
-  markBloom(m, 0.25 * VFX_BLOOM_K);
+  markBloom(m, 0.35 * VFX_BLOOM_K);
   return m;
 }
 
-/** Dải lụa khí: một lưới động chứa mọi dải (44 × 28 đoạn). Mỗi đỉnh mang `aRib` (x = độ trong, y = đổi màu A/B); uv.x 0 đầu → 1 đuôi. */
+/** Dải lụa khí 2 lớp (vòng #25 + #29): một lưới động chứa mọi dải (44 × 28 đoạn), trộn nhân alpha sẵn cho mực nền + sợi sống sáng HDR. */
 function ribbonMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  const m = premul();
   const rib = attribute('aRib', 'vec4') as N;
   const st = uv();
-  const dC = abs(st.y.sub(0.5)).mul(2);
+  const dC = abs(st.y.sub(0.5)).mul(2).toVar();
   const n1 = vnoise(vec2(st.x.mul(5).sub(time.mul(4.5)), st.y.mul(3).add(sin(st.x.mul(8)).mul(0.4))));
   const n2 = vnoise(vec2(st.x.mul(11).sub(time.mul(7.5)), st.y.mul(5).sub(time.mul(1.5))));
-  const silk = mix(n1, n2, 0.45);
+  const silk = mix(n1, n2, 0.45).toVar();
   const headFade = smoothstep(0, 0.08, st.x);
   const tailFade = pow(float(1).sub(st.x), 1.45);
   const edgeMask = smoothstep(1, silk.mul(0.45).add(0.12), dC);
   const core = smoothstep(0.42, 0, dC).mul(silk.mul(0.25).add(0.75));
+  const spine = pow(float(1).sub(dC).clamp(0, 1), 4.0).mul(silk.mul(0.5).add(0.65)).toVar();
   const swap = rib.y;
   const cA = mix(vec3(uP), vec3(uS), swap);
   const cB = mix(vec3(uS), vec3(uP), swap);
   let col: N = mix(cA, cB, smoothstep(0.15, 0.85, st.x.add(silk.mul(0.2))));
-  col = mix(col, vec3(uCore), core.mul(0.8));
-  m.colorNode = min(col.mul(B(1.15)), HDR);
-  m.opacityNode = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.65));
+  col = mix(col, vec3(uCore), core.mul(0.8)).toVar();
+  const alpha = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.68)).clamp(0, 1).toVar();
+  const cInk = col.mul(alpha).add(min(vec3(uCore).mul(spine.mul(alpha).mul(0.75)), vec3(1.1)));
+  const dA = alpha.mul(0.42);
+  const cLit = INK_DARK.mul(dA).add(min(col.mul(alpha.mul(1.22)).add(vec3(uCore).mul(spine.mul(alpha).mul(0.65))), vec3(1.25)));
+  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.opacityNode = clamp(mix(dA, alpha, uInk), 0, 1);
   m.name = 'fx-kiem-ribbon';
-  markBloom(m, 0.35 * VFX_BLOOM_K);
+  markBloom(m, 0.4 * VFX_BLOOM_K);
   return m;
 }
 

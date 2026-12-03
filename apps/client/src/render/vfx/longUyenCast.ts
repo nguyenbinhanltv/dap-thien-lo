@@ -10,7 +10,7 @@
 // KHÔNG `MeshBasicNodeMaterial` (hỏng dưới MRT bloom trên WebGL2): `MeshStandardNodeMaterial` tắt đèn. Shader chỉ đọc `uv()` + thuộc tính instance.
 // Chỉ là hình: ai trúng, bao nhiêu sát thương do mô phỏng/server quyết.
 import * as THREE from 'three/webgpu';
-import { abs, atan, cameraNear, clamp, exp, float, floor, fract, instancedBufferAttribute, length, max, min, mix, modelViewProjection, sin, smoothstep, step, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, cameraNear, clamp, exp, float, floor, fract, instancedBufferAttribute, length, max, min, mix, modelViewProjection, pow, sin, smoothstep, step, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { type N, vnoise } from './common';
@@ -196,21 +196,24 @@ function groundMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedBuf
   const dot = float(1).sub(smoothstep(0.06, 0.1, length(vec2(cs.sub(0.5).mul(1.2), ch.sub(0.9)))));
   const runes = clamp(vStroke.add(hStroke.mul(step(0.35, hA))).add(dot.mul(step(hB, 0.4))), 0, 1).mul(inBand).toVar();
 
-  // gợn sóng đồng tâm: tụ vào tâm khi tụ khí, lan ra sau khi phát
+  // gợn sóng đồng tâm + 2 dải xoáy linh khí âm/dương tụ vào tâm Thái Cực khi tụ khí, bung ra khi phát
   const flow = mix(t.mul(-5), after.mul(7), step(0.001, after));
   const rip = sin(r.mul(30).add(flow)).mul(0.5).add(0.5).pow(6).mul(float(1).sub(smoothstep(0.85, 1.12, q))).mul(smoothstep(0.32, 0.45, q)).toVar();
+  const swirl = sin(ang.mul(2).sub(q.mul(10)).add(t.mul(5.5))).mul(0.5).add(0.5).pow(5).mul(smoothstep(0.28, 0.45, q)).mul(float(1).sub(smoothstep(0.75, 1.05, q))).mul(charge).mul(float(1).sub(smoothstep(0, 0.25, after))).toVar();
 
-  // sóng xung kích: vành lan 0 → 1 trong SHOCK_SEC (dần chậm), mỏng dần, vỡ theo nhiễu
+  // sóng xung kích 2 tầng: vành chính sắc + vệt gợn theo sau + 8 tia kiếm khí bùng từ tâm lúc phát chiêu
   const sk = clamp(after.div(SHOCK_SEC), 0, 1);
   const rs = float(1).sub(float(1).sub(sk).pow(3));
-  const shockW = mix(0.07, 0.02, sk);
-  const shock = exp(abs(r.sub(rs)).div(shockW).negate().mul(2.2))
-    .mul(float(1).sub(sk))
-    .mul(step(0.0005, after))
-    .mul(smoothstep(0.2, 0.6, vnoise(vec2(ang.mul(6), r.mul(3).sub(after.mul(4))).add(seed))).mul(0.6).add(0.4))
-    .toVar();
+  const rs2 = float(1).sub(float(1).sub(clamp(sk.mul(1.15).sub(0.08), 0, 1)).pow(2.5));
+  const shockW = mix(0.065, 0.018, sk);
+  const sNoise = smoothstep(0.2, 0.65, vnoise(vec2(ang.mul(6), r.mul(3.5).sub(after.mul(4.5))).add(seed))).mul(0.6).add(0.4).toVar();
+  const shockMain = exp(abs(r.sub(rs)).div(shockW).negate().mul(2.4)).mul(float(1).sub(sk)).mul(step(0.0005, after)).mul(sNoise);
+  const shockWake = exp(abs(r.sub(rs2)).div(shockW.mul(1.7)).negate().mul(2.0)).mul(float(1).sub(sk)).mul(step(0.03, after)).mul(0.48);
+  const burstFlash = smoothstep(0, 0.04, after).mul(float(1).sub(smoothstep(0.04, 0.24, after))).toVar();
+  const rays = pow(abs(sin(ang.mul(4).add(seed))), 12).mul(float(1).sub(smoothstep(0.2, 0.98, r))).mul(burstFlash).mul(0.85).toVar();
+  const shock = clamp(shockMain.add(shockWake), 0, 1.2).toVar();
   // nền mực mỏng dưới trận đồ: đọc được trên đất sáng (cả phong cách tối)
-  const under = float(1).sub(smoothstep(0.9, 1.08, q)).mul(0.18).mul(live);
+  const under = float(1).sub(smoothstep(0.9, 1.08, q)).mul(0.2).mul(live);
   // mép tan sáng chỉ trên nét của trận đồ (không loang ra nền)
   const edge = edgeBand.mul(clamp(disc.add(bagua).add(lines).add(runes).add(tRim), 0, 1)).mul(appear);
 
@@ -220,38 +223,41 @@ function groundMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedBuf
   const ink = vec3(0.03, 0.035, 0.04);
   const yinA = disc.mul(yin).mul(live);
   const yangA = disc.mul(float(1).sub(yin)).mul(live);
-  // Phong cách sáng (Thủy Mặc): mọi lớp trộn thường: mực (màu gợn) + giấy + kim tuyến (màu phù văn).
+  // Phong cách sáng (Thủy Mặc): mọi lớp trộn thường: mực (màu gợn) + giấy + kim tuyến (màu phù văn) + xoáy tụ khí & tia bùng lúc phát.
   const lA = yinA
-    .mul(0.9)
+    .mul(0.92)
     .add(yangA.mul(0.85))
-    .add(bagua.mul(live).mul(0.9))
-    .add(lines.mul(live).mul(0.75))
-    .add(rip.mul(live).mul(0.3))
-    .add(shock.mul(0.75))
-    .add(tRim.mul(live).mul(0.9))
+    .add(bagua.mul(live).mul(0.92))
+    .add(lines.mul(live).mul(0.78))
+    .add(rip.mul(live).mul(0.32))
+    .add(swirl.mul(live).mul(0.42))
+    .add(shock.mul(0.8))
+    .add(rays.mul(0.55))
+    .add(tRim.mul(live).mul(0.92))
     .add(runes.mul(live).mul(0.95))
-    .add(edge.mul(0.9))
+    .add(edge.mul(0.92))
     .add(under);
   const lC = ripple
-    .mul(yinA.mul(0.9).add(bagua.mul(live).mul(0.9)).add(lines.mul(live).mul(0.75)).add(rip.mul(live).mul(0.3)).add(shock.mul(0.75)))
+    .mul(yinA.mul(0.92).add(bagua.mul(live).mul(0.92)).add(lines.mul(live).mul(0.78)).add(rip.mul(live).mul(0.32)).add(shock.mul(0.8)))
     .add(paper.mul(yangA.mul(0.85)))
-    .add(rune.mul(tRim.mul(live).mul(0.9).add(runes.mul(live).mul(0.95)).add(edge.mul(0.9))))
+    .add(rune.mul(tRim.mul(live).mul(0.92).add(runes.mul(live).mul(0.95)).add(swirl.mul(live).mul(0.42)).add(rays.mul(0.55)).add(edge.mul(0.92))))
     .add(ink.mul(under));
-  // Phong cách tối: âm + nền mực trộn thường, phần sáng cộng (alpha 0), chặn nửa trần HDR.
-  const dA = yinA.mul(0.85).add(under);
+  // Phong cách tối (Ngân Long / Khắc Kim / U Minh): thêm lớp bóng mực dưới bát quái, phù văn & sóng xung kích để nổi sắc trên đất giấy sáng.
+  const darkBack = clamp(bagua.add(runes).add(tRim).mul(live).add(shock.mul(0.7)).add(rays.mul(0.5)), 0, 1).mul(0.44);
+  const dA = yinA.mul(0.88).add(under).add(darkBack);
   const dAdd = ripple
-    .mul(yangA.mul(0.9).add(rip.mul(live).mul(0.55)).add(shock.mul(1.15)).add(bagua.mul(live).mul(0.95)).add(lines.mul(live).mul(0.6)))
-    .add(rune.mul(tRim.mul(live).add(runes.mul(live)).add(edge.mul(1.3))));
+    .mul(yangA.mul(0.92).add(rip.mul(live).mul(0.58)).add(swirl.mul(live).mul(0.65)).add(shock.mul(1.2)).add(bagua.mul(live).mul(1.0)).add(lines.mul(live).mul(0.65)))
+    .add(rune.mul(tRim.mul(live).add(runes.mul(live)).add(rays.mul(1.1)).add(edge.mul(1.35))));
   const dC = ink.mul(dA).add(min(dAdd, vec3(ADD_CAP)));
   const isAdd = add.mul(float(1).sub(light));
   // tổng độ phủ ≤ ARRAY_OPACITY (chuẩn hóa màu nhân sẵn theo cùng hệ số): vạch cảnh báo của địch dưới chân vẫn đọc được
   const rawA = mix(lA, dA, isAdd).toVar();
   const norm = min(float(1), float(ARRAY_OPACITY).div(max(rawA, ARRAY_OPACITY)));
-  // Thủy Mặc: đỉnh sóng xung kích có một sợi kim tuyến cộng sáng (alpha 0) nằm trên vành mực: lúc phát đọc rõ trên đất giấy mà không chói.
-  const crest = shock.mul(shock).mul(shock).mul(float(1).sub(isAdd));
-  m.colorNode = min(mix(lC, dC, isAdd).mul(norm).add(min(rune.mul(crest.mul(1.1)), vec3(ADD_CAP))), vec3(FX_MAX_HDR));
+  // Thủy Mặc: đỉnh sóng xung kích + tia bùng có sợi kim tuyến cộng sáng (alpha 0) nằm trên vành mực: lúc phát đọc rõ trên đất giấy.
+  const crest = shock.mul(shock).mul(shock).add(rays.mul(0.65)).mul(float(1).sub(isAdd));
+  m.colorNode = min(mix(lC, dC, isAdd).mul(norm).add(min(rune.mul(crest.mul(1.12)), vec3(ADD_CAP))), vec3(FX_MAX_HDR));
   m.opacityNode = clamp(rawA.mul(norm), 0, 1);
-  markBloom(m, 0.45 * VFX_BLOOM_K);
+  markBloom(m, 0.48 * VFX_BLOOM_K);
   return m;
 }
 
@@ -278,11 +284,13 @@ function crescentMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedB
   // mọc dọc đường vung: phần đã vung tới hiện, đầu mút mềm
   const grown = float(1).sub(smoothstep(sweep.mul(1.15).sub(0.12), sweep.mul(1.15), along));
   const body = outer.mul(inner).mul(tips).mul(grown).toVar();
-  // vệt cọ khô dọc lưỡi + tan bằng nhiễu (viền sáng ở mép tan)
-  const streak = vnoise(vec2(along.mul(5).add(seed), across.mul(14))).toVar();
-  const nz = vnoise(vec2(along.mul(7), across.mul(3)).add(seed.mul(3.1)))
-    .mul(0.75)
-    .add(streak.mul(0.25))
+  // vệt cọ khô & tia khí xé đuôi (domain-warped) + sợi tia sáng chạy dọc lưỡi + tan bằng nhiễu (viền sáng ở mép tan)
+  const warp = vnoise(vec2(along.mul(4).add(seed), across.mul(7))).toVar();
+  const streak = vnoise(vec2(along.mul(6.5).add(warp.mul(1.2)).add(seed), across.mul(16))).toVar();
+  const filament = pow(float(1).sub(abs(streak.mul(2).sub(1))), 3.2).mul(float(1).sub(smoothstep(0.15, 0.72, across))).toVar();
+  const nz = vnoise(vec2(along.mul(7.5).add(warp.mul(0.8)), across.mul(3.5)).add(seed.mul(3.1)))
+    .mul(0.72)
+    .add(streak.mul(0.28))
     .mul(0.86)
     .add(0.1)
     .toVar();
@@ -291,29 +299,32 @@ function crescentMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedB
   const shape = body.mul(keep).toVar();
   const lead = float(1).sub(smoothstep(0, 0.28, across)).toVar(); // mép trước
   const core = float(1).sub(smoothstep(0.03, 0.17, across)).toVar(); // sợi lõi sáng sát mép trước
-  const trail = smoothstep(0.45, 1, across).toVar();
+  const trail = smoothstep(0.42, 1, across).toVar();
   // nhá sáng lúc lưỡi đang mọc (pha trúng), lắng lại khi đã vung hết
-  const hot = float(1).add(float(1).sub(smoothstep(0.55, 1, sweep)).mul(0.4));
+  const hot = float(1).add(float(1).sub(smoothstep(0.55, 1, sweep)).mul(0.45));
 
   const slash = vec3(b.x, b.y, b.z);
   const rim = vec3(c.x, c.y, c.z);
   const ink = vec3(0.03, 0.035, 0.04);
-  // Thủy Mặc, hai lớp: (1) mực trộn thường: thân đặc từ mép trước tới giữa lưỡi, đuôi gãy thành vệt cọ khô; (2) kim tuyến cộng sáng (alpha 0)
-  // ở sợi lõi mép trước + mép tan: vàng sáng trên nền mực đậm nên đọc rõ trên đất giấy, không có chỗ vàng nào nằm trơ trên nền sáng.
-  const tailBreak = smoothstep(0.3, 0.68, streak).mul(0.85);
+  // Thủy Mặc, hai lớp: (1) mực trộn thường: thân đặc từ mép trước tới giữa lưỡi, đuôi gãy thành vệt cọ khô sắc; (2) kim tuyến cộng sáng (alpha 0)
+  // ở sợi lõi mép trước + sợi tia khí + mép tan: vàng sáng trên nền mực đậm nên đọc rõ trên đất giấy.
+  const tailBreak = smoothstep(0.26, 0.68, streak).mul(0.88);
   const inkA = shape.mul(mix(float(0.96), tailBreak, trail)).toVar();
-  const lA = clamp(inkA.add(dEdge.mul(body).mul(0.85)), 0, 1);
-  const goldHot = mix(rim, vec3(1, 0.94, 0.78), core.mul(0.2));
-  const lAdd = goldHot.mul(core.mul(1.2).add(lead.mul(0.25)).mul(shape).mul(hot)).add(rim.mul(dEdge.mul(body).mul(0.9)));
-  const lC = slash.mul(inkA).add(ink.mul(dEdge.mul(body).mul(0.85))).add(min(lAdd, vec3(ADD_CAP)));
-  // Phong cách tối: thân cộng sáng (lõi trắng ở mép trước), mép sau một lớp mực mỏng để đọc trên nền sáng.
-  const glow = mix(slash, mix(slash, vec3(1), 0.55), lead).mul(shape.mul(mix(1.15, 0.55, trail))).add(rim.mul(dEdge.mul(body).mul(1.4)));
-  const dA = shape.mul(trail).mul(0.3);
+  const lA = clamp(inkA.add(dEdge.mul(body).mul(0.88)), 0, 1);
+  const goldHot = mix(rim, vec3(1, 0.94, 0.78), core.mul(0.24));
+  const lAdd = goldHot.mul(core.mul(1.25).add(lead.mul(0.28)).add(filament.mul(0.65)).mul(shape).mul(hot)).add(rim.mul(dEdge.mul(body).mul(0.95)));
+  const lC = slash.mul(inkA).add(ink.mul(dEdge.mul(body).mul(0.88))).add(min(lAdd, vec3(ADD_CAP)));
+  // Phong cách tối (Ngân Long / Khắc Kim / U Minh): thân cộng sáng có sợi tia năng lượng sắc + lớp mực nền đủ đậm để nổi bật trên sân giấy sáng.
+  const glow = mix(slash, mix(slash, vec3(1), 0.62), lead)
+    .mul(shape.mul(mix(1.22, 0.58, trail)))
+    .add(mix(rim, vec3(1), 0.35).mul(filament.mul(shape).mul(hot).mul(0.95)))
+    .add(rim.mul(dEdge.mul(body).mul(1.45)));
+  const dA = shape.mul(mix(float(0.56), tailBreak.mul(0.48), trail));
   const dC = ink.mul(dA).add(min(glow, vec3(ADD_CAP)));
   const isAdd = add.mul(float(1).sub(light));
   m.colorNode = min(mix(lC, dC, isAdd), vec3(FX_MAX_HDR));
   m.opacityNode = clamp(mix(lA, dA, isAdd), 0, 1);
-  markBloom(m, 0.55 * VFX_BLOOM_K);
+  markBloom(m, 0.58 * VFX_BLOOM_K);
   return m;
 }
 

@@ -100,8 +100,8 @@ const CHEST = 1.15;
 
 const hex = (s: string): number => new THREE.Color(s).getHex();
 const PCOL = Object.fromEntries(
-  Object.entries(LONG_UYEN_STYLES).map(([k, s]) => [k, { yang: hex(s.particleYang), yin: hex(s.particleYin), light: s.light }]),
-) as Record<LongUyenStyleKey, { yang: number; yin: number; light: boolean }>;
+  Object.entries(LONG_UYEN_STYLES).map(([k, s]) => [k, { yang: hex(s.particleYang), yin: hex(s.particleYin), edge: hex(s.bladeEdge), accent: hex(s.accent), light: s.light }]),
+) as Record<LongUyenStyleKey, { yang: number; yin: number; edge: number; accent: number; light: boolean }>;
 
 /** Người dùng/hệ điều hành chọn giảm chuyển động (`ui/u2/shell/motion.ts` ghi `data-reduce-motion` trên <html>; chưa chọn thì theo media query). */
 export function reduceMotion(): boolean {
@@ -285,43 +285,74 @@ export class LongUyenFx {
       const sp = 2.6 + prog * 2.2;
       const x = s.x + Math.cos(a) * r;
       const z = s.z + Math.sin(a) * r;
-      // tiếp tuyến (âm và dương quay ngược chiều nhau) + hút nhẹ vào tâm + bốc lên
+      // tiếp tuyến (âm và dương quay ngược chiều nhau) + hút mạnh hơn về cuối pha tụ khí + bốc lên
       const dir = yang ? 1 : -1;
-      const vx = -Math.sin(a) * sp * dir - Math.cos(a) * 0.9;
-      const vz = Math.cos(a) * sp * dir - Math.sin(a) * 0.9;
-      const layer = pc.light || !yang ? 'dust' : 'glow';
-      PARTICLES.emit(layer, x, s.y + 0.25 + Math.random() * 1.3, z, vx, 0.35 + Math.random() * 0.5, vz, 0.42, 0.075, 0.02, yang ? pc.yang : pc.yin, pc.light ? 0.85 : 0.9, 0, 1.2);
+      const pull = 0.85 + prog * 1.15;
+      const vx = -Math.sin(a) * sp * dir - Math.cos(a) * pull;
+      const vz = Math.cos(a) * sp * dir - Math.sin(a) * pull;
+      const hotGlow = yang && (!pc.light || prog > 0.62);
+      const layer = hotGlow ? 'glow' : 'dust';
+      const col = yang ? (prog > 0.7 ? pc.edge : pc.yang) : pc.yin;
+      PARTICLES.emit(layer, x, s.y + 0.25 + Math.random() * 1.3, z, vx, 0.45 + prog * 0.65 + Math.random() * 0.45, vz, 0.4, 0.08, 0.018, col, pc.light ? 0.88 : 0.92, 0, 1.2);
     }
   }
 
-  /** Lúc phát: tia linh khí văng theo vành sóng xung kích + rung camera (chỉ của mình, không khi giảm chuyển động). */
+  /** Lúc phát: vành tia linh khí lan theo sóng xung kích + chùm tia bốc dọc thân người ra chiêu + rung camera (chỉ của mình). */
   private burstFx(s: CastState): void {
     const k = KIND[s.kind as 'cast' | 'ult'];
     const pc = PCOL[s.style];
     const n = Math.round(k.burst * (s.mine ? 1 : 0.5) * PARTICLES.density);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
-      const sp = 6 + Math.random() * 4;
+      const sp = 6.2 + Math.random() * 4.2;
       const yang = i % 3 !== 0;
       const layer = pc.light || !yang ? 'dust' : 'glow';
-      PARTICLES.emit(layer, s.x + Math.cos(a) * 0.6, s.y + 0.15, s.z + Math.sin(a) * 0.6, Math.cos(a) * sp, 0.8 + Math.random(), Math.sin(a) * sp, 0.5, 0.09, 0.02, yang ? pc.yang : pc.yin, 0.9, 2, 3.2);
+      const col = yang ? (i % 5 === 0 ? pc.edge : pc.yang) : pc.yin;
+      PARTICLES.emit(layer, s.x + Math.cos(a) * 0.6, s.y + 0.15, s.z + Math.sin(a) * 0.6, Math.cos(a) * sp, 0.85 + Math.random(), Math.sin(a) * sp, 0.48, 0.09, 0.018, col, 0.92, 2, 3.2);
+    }
+    // Chùm tia kiếm khí bốc lên quanh kiếm đúng khoảnh khắc phát
+    const plume = Math.round((s.kind === 'ult' ? 14 : 8) * (s.mine ? 1 : 0.5) * PARTICLES.density);
+    for (let i = 0; i < plume; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.25 + Math.random() * 0.55;
+      PARTICLES.emit('glow', s.x + Math.cos(a) * r, s.y + 0.35 + Math.random() * 0.7, s.z + Math.sin(a) * r, Math.cos(a) * 1.4, 3.4 + Math.random() * 2.6, Math.sin(a) * 1.4, 0.28, 0.075, 0.012, i % 2 === 0 ? pc.edge : pc.accent, 0.9, 1.5, 2.5);
     }
     if (s.mine && s.shake && !reduceMotion()) s.shake(k.shake, { x: s.fx, z: s.fz });
   }
 
-  /** Pha trúng: tia mực + kim tuyến bắn tung theo hướng chém tại chỗ kiếm khí chạm (nhỏ, đời ngắn; không che thân quái). */
+  /** Pha trúng 3 tầng (vòng #27): chớp lõi tại điểm chạm + tia mực/kim tuyến bắn theo mặt phẳng chém + bụi mực sát đất cho chiêu nặng (0 draw call thêm). */
   private impact(s: CastState): void {
     const pc = PCOL[s.style];
-    const n = Math.round((s.kind === 'basic' ? 10 : s.kind === 'ult' ? 26 : 18) * (s.mine ? 1 : 0.5) * PARTICLES.density);
-    for (let i = 0; i < n; i++) {
+    const scale = (s.mine ? 1 : 0.5) * PARTICLES.density;
+    // 1. Chớp lõi điểm chạm ngắn (0,14 s) tạo cảm giác "trúng đòn" sắc nét trên mọi phong cách
+    const flashN = Math.max(2, Math.round((s.kind === 'basic' ? 3 : s.kind === 'ult' ? 7 : 5) * scale));
+    for (let i = 0; i < flashN; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 2.5 + Math.random() * 3.5;
-      // nửa theo hướng chém, nửa tỏa ngang
-      const vx = Math.cos(a) * sp * 0.6 + s.fx * sp;
-      const vz = Math.sin(a) * sp * 0.6 + s.fz * sp;
+      PARTICLES.emit('glow', s.hit.x + Math.cos(a) * 0.12, s.hit.y + (Math.random() - 0.5) * 0.2, s.hit.z + Math.sin(a) * 0.12, Math.cos(a) * 1.1, (Math.random() - 0.3) * 1.2, Math.sin(a) * 1.1, 0.14, s.kind === 'ult' ? 0.16 : 0.12, 0.015, i === 0 ? pc.edge : pc.accent, 0.95, 0, 6);
+    }
+    // 2. Tia mực đặc + tia sáng văng theo đường chém (vector pháp tuyến ngang mặt chém = (-fz, fx))
+    const n = Math.round((s.kind === 'basic' ? 12 : s.kind === 'ult' ? 28 : 20) * scale);
+    for (let i = 0; i < n; i++) {
+      const sgn = i % 2 === 0 ? 1 : -1;
+      const spread = (Math.random() - 0.5) * 2.2;
+      const sp = 2.8 + Math.random() * 4.2;
+      const vx = s.fx * sp * 0.95 - s.fz * sgn * sp * 0.55 + spread;
+      const vz = s.fz * sp * 0.95 + s.fx * sgn * sp * 0.55 + spread;
       const yang = i % 2 === 0;
-      const layer = pc.light || !yang ? 'dust' : 'glow';
-      PARTICLES.emit(layer, s.hit.x, s.hit.y, s.hit.z, vx, (Math.random() - 0.3) * 3, vz, 0.32, 0.08, 0.015, yang ? pc.yang : pc.yin, 0.9, 4, 4);
+      const layer = yang && (!pc.light || i % 4 === 0) ? 'glow' : 'dust';
+      const col = yang ? (i % 4 === 0 ? pc.edge : pc.yang) : pc.yin;
+      PARTICLES.emit(layer, s.hit.x, s.hit.y, s.hit.z, vx, (Math.random() - 0.25) * 3.4, vz, 0.32, 0.085, 0.014, col, 0.92, 4.2, 4);
+    }
+    // 3. Chiêu nặng (`cast`/`ult`): vòng bụi mực / linh khí văng thấp sát đất quanh chân mục tiêu
+    if (s.kind !== 'basic') {
+      const lowN = Math.round((s.kind === 'ult' ? 14 : 8) * scale);
+      const gy = Math.max(0.08, s.hit.y - CHEST + 0.12);
+      for (let i = 0; i < lowN; i++) {
+        const a = (i / lowN) * Math.PI * 2 + Math.random() * 0.3;
+        const sp = 2.6 + Math.random() * 2.4;
+        const yang = i % 3 === 0;
+        PARTICLES.emit(yang && !pc.light ? 'glow' : 'dust', s.hit.x + Math.cos(a) * 0.35, gy, s.hit.z + Math.sin(a) * 0.35, Math.cos(a) * sp, 0.35 + Math.random() * 0.45, Math.sin(a) * sp, 0.42, 0.11, 0.025, yang ? pc.accent : pc.yin, 0.85, 1.5, 3.8);
+      }
     }
   }
 
