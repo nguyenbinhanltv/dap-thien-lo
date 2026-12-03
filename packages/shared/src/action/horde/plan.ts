@@ -26,6 +26,7 @@ import {
   SEA_TIDE_RISE,
   SEA_TIDE_SEC,
   SEA_TOTAL_CLAMP,
+  type HordeKitSkill,
   type HordeMinionType,
   type HordePlan,
   type HordeSpec,
@@ -45,6 +46,8 @@ export function hordeRefHit(ref: IdleBuild, en: Pick<IdleEnemy, 'def' | 'element
 export interface HordePlanInput extends ActionPlanInput {
   /** Build tham chiếu của Ải/Tầng: máu quái lính đặt theo một đòn thường của build này. */
   ref: IdleBuild;
+  /** Bộ chiêu vùng của bầy theo hướng tu (dữ liệu `packages/content/data/idle/hordeKit.json`); không khai = mọi chiêu đi đường `reach` mặc định. */
+  kit?: HordeKitSkill[];
 }
 
 /** Tổng quái lính, tinh anh, Ải Chủ và tổng chung của kế hoạch (không gồm quái Ải Chủ triệu tập). */
@@ -62,10 +65,20 @@ export function hordeTotals(plan: Pick<HordePlan, 'waves' | 'horde'>): { total: 
   return { total: ents + plan.horde.total, minions: plan.horde.total, elites, bosses };
 }
 
-const emptySpec = (low: boolean): HordeSpec => ({ v: 1, types: [], tides: [], aliveMax: low ? SEA_ALIVE_MAX.low : SEA_ALIVE_MAX.desktop, total: 0, phases: [], sword: { ...SEA_SWORD } });
+const emptySpec = (low: boolean, kit?: HordeKitSkill[]): HordeSpec => ({
+  v: 1,
+  types: [],
+  tides: [],
+  aliveMax: low ? SEA_ALIVE_MAX.low : SEA_ALIVE_MAX.desktop,
+  total: 0,
+  phases: [],
+  sword: { ...SEA_SWORD },
+  ...(kit && kit.length > 0 ? { kit: kit.map((k) => ({ skill: k.skill, shape: { ...k.shape } })) } : {}),
+});
 
 export function makeHordePlan(i: HordePlanInput): HordePlan {
   // Ải Chủ: giữ nguyên kế hoạch chơi tay (boss + quái triệu tập đi đường thực thể); chỉ đổi đòn thường sang kiếm bay
+  // (không mang bộ chiêu bầy: trận Ải Chủ không có lớp vẽ bầy quái, chiêu giữ hình và VFX của chế độ chơi tay)
   if (i.mode === 'boss') return { ...makeActionPlan(i), horde: emptySpec(!!i.low) };
 
   const kinds: { enemy: IdleEnemy; count: number }[] = [];
@@ -129,6 +142,6 @@ export function makeHordePlan(i: HordePlanInput): HordePlan {
   return {
     ...base,
     waves: [{ trickleSec: 0.5, groups }],
-    horde: { ...emptySpec(!!i.low), types, tides, total, phases },
+    horde: { ...emptySpec(!!i.low, i.kit), types, tides, total, phases },
   };
 }

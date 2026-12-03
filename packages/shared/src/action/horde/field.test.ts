@@ -160,3 +160,38 @@ describe('horde: MinionField (ô nhớ + lưới)', () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe('horde: MinionField.dense (tốp dày nhất)', () => {
+  const pack = (f: MinionField, cx: number, cz: number, n: number, seed: number): void => {
+    const r = makeRng(seed);
+    for (let i = 0; i < n; i++) f.spawn(0, cx + (r() - 0.5) * 3, cz + (r() - 0.5) * 3, 10, 0.38, 3.5, 0, 1);
+  };
+
+  it('chọn tốp đông hơn trong tầm, tâm nằm trong tốp; ngoài tầm thì bỏ; sân trống trả 0; tâm kẹp trong tầm; cùng dữ liệu → cùng kết quả', () => {
+    const f = new MinionField(512, ARENA);
+    expect(f.dense(ARENA.cx, ARENA.cz, 9, 6)).toBe(0);
+    pack(f, ARENA.cx + 6, ARENA.cz, 12, 1);
+    pack(f, ARENA.cx - 5, ARENA.cz + 4, 40, 2);
+    pack(f, ARENA.cx, ARENA.cz - 18, 120, 3);
+    f.rebuild();
+    const n = f.dense(ARENA.cx, ARENA.cz, 9, 3);
+    expect(n).toBeGreaterThanOrEqual(30);
+    expect(Math.hypot(f.denseX - (ARENA.cx - 5), f.denseZ - (ARENA.cz + 4))).toBeLessThan(1.6);
+    const [x1, z1] = [f.denseX, f.denseZ];
+    expect(f.dense(ARENA.cx, ARENA.cz, 9, 3)).toBe(n);
+    expect([f.denseX, f.denseZ]).toEqual([x1, z1]);
+    // tầm đủ xa mới thấy tốp 120 con
+    expect(f.dense(ARENA.cx, ARENA.cz, 20, 3)).toBeGreaterThan(100);
+    expect(Math.hypot(f.denseX - ARENA.cx, f.denseZ - (ARENA.cz - 18))).toBeLessThan(1.6);
+    // tầm ngắn hơn khoảng cách tới mọi tốp: không có gì
+    expect(f.dense(ARENA.cx, ARENA.cz, 1.5, 3)).toBe(0);
+    // tốp nằm ở mép tầm: tâm trả về không vượt tầm
+    expect(f.dense(ARENA.cx, ARENA.cz, 5.2, 3)).toBeGreaterThan(0);
+    expect(Math.hypot(f.denseX - ARENA.cx, f.denseZ - ARENA.cz)).toBeLessThanOrEqual(5.2 + 1e-6);
+    // con đã chết từ lần xếp lưới trước không kéo tâm (đếm ô có thể còn tính, tâm thì không)
+    for (let i = 0; i < f.hi; i++) if (f.alive[i] && Math.hypot(f.x[i]! - (ARENA.cx - 5), f.z[i]! - (ARENA.cz + 4)) < 3) f.kill(i);
+    f.rebuild();
+    f.dense(ARENA.cx, ARENA.cz, 9, 3);
+    expect(Math.hypot(f.denseX - (ARENA.cx + 6), f.denseZ - ARENA.cz)).toBeLessThan(1.6);
+  });
+});

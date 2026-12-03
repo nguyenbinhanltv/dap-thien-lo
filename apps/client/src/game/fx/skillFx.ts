@@ -26,6 +26,7 @@ import {
   tintOfMethod,
 } from '../../render/vfx/phases';
 import { OTHERS_FX_DIST, OTHERS_FX_LIVE_MAX } from './fxBudget';
+import { claimedSkillFx } from './fxClaim';
 import { longUyenReplaces } from './longUyenFx';
 import { FLAGS } from '../../base/flags';
 import { G } from '../core/geo';
@@ -176,6 +177,8 @@ export class SkillFx {
     const def = SKILL.get(e.skill);
     if (!wantsPhaseFx(def)) return;
     if (skipLegacyFx(def.id, FLAGS.thuymac)) return;
+    // Biển Quái: chiêu trong bộ chiêu bầy do `HordeFx` vẽ theo đúng hình hỏi vùng (tập rỗng ở mọi chế độ khác)
+    if (mine && claimedSkillFx.has(def.id)) return;
     const cam = this.env.camera();
     const dist = Math.hypot(actor.x - cam.position.x, actor.z - cam.position.z);
     if (!mine && !othersAllowed(dist, this.v.pool.live)) return;

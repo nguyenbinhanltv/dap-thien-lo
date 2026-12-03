@@ -37,7 +37,7 @@ import {
   type HordePlan,
 } from '@dtl/shared';
 import { ITEM_SYS, MARKS, METHODS, METHOD_SKILLS, MONSTER, PATH, SKILL, SKILLS } from './index';
-import { IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
+import { HORDE_KITS, IDLE_BOSSES, IDLE_STAGES, IDLE_TACTICS } from './idle';
 
 /** Mô hình trang bị điển hình cho mô phỏng cân bằng. */
 export interface RefGear {
@@ -276,5 +276,7 @@ export function hordePlan(build: IdleBuild, o: { mode: 'farm' | 'boss'; stage: s
   const lv = Math.max(1, Math.round(waves[0]?.groups[0]?.enemy.level ?? stage.enemyLevel));
   const path = build.path && IDLE_TACTICS.some((t) => t.path === build.path) ? build.path : 'kiem_tu';
   const ref = refBuild(path, lv, HORDE_REF_GEAR);
-  return makeHordePlan({ seed: o.seed, mode: o.mode, stage: stage.id, tier: o.tier, build, marks: IDLE_MARK_RULES, arena, ref, waves, ...(sb ? { boss: sb.boss } : {}), ...(o.low ? { low: true } : {}) });
+  // bộ chiêu vùng theo hướng tu THẬT của build (hướng chưa có bộ chiêu bầy thì chiêu đi đường `reach` mặc định)
+  const kit = HORDE_KITS.find((k) => k.path === build.path)?.skills;
+  return makeHordePlan({ seed: o.seed, mode: o.mode, stage: stage.id, tier: o.tier, build, marks: IDLE_MARK_RULES, arena, ref, waves, ...(kit ? { kit } : {}), ...(sb ? { boss: sb.boss } : {}), ...(o.low ? { low: true } : {}) });
 }

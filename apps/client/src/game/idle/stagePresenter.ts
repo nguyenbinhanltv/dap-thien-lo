@@ -19,6 +19,7 @@ import type { CueSource } from './cueSource';
 import { idleMusic } from '../audio/idleMusic';
 import { hasKiemFx, LEGACY_FX_SKIP } from '../fx/skillFx';
 import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
+import { claimedSkillFx } from '../fx/fxClaim';
 import { LONG_UYEN_FX, longUyenFx, longUyenFxIfAny, longUyenReplaces, luHitTime, swordOfModel, type LuSword } from '../fx/longUyenFx';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
 import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
@@ -509,7 +510,8 @@ export class StagePresenter {
           // Biển Quái: mục tiêu là quái lính (`target` = −1, không phải thực thể) thì cue mang điểm ngắm (`LiveSource.tagCastAim`)
           const aim = c.target < 0 ? (c as { ax?: number; az?: number }) : null;
           const aimAt = aim && aim.ax !== undefined && aim.az !== undefined ? { x: aim.ax, z: aim.az } : null;
-          this.longUyen(c.idx, c.target, c.skill, luHitTime(c.skill), 0, aimAt);
+          // chiêu trong bộ chiêu bầy của Biển Quái: `HordeFx` vẽ theo hình hỏi vùng, không phát VFX Long Uyên (hình `reach` cũ)
+          if (!(c.idx === this.meIdx && claimedSkillFx.has(c.skill))) this.longUyen(c.idx, c.target, c.skill, luHitTime(c.skill), 0, aimAt);
           const fx = SKILL_FX.get(c.skill);
           if (fx) {
             // vùng rơi của bầy Vạn Kiếm = tâm cụm quái còn sống (không phải riêng quái bị nhắm), bán kính theo chiêu.

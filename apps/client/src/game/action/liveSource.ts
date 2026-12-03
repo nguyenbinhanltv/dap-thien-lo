@@ -78,10 +78,14 @@ export function foldBites(cues: Cue[], me = 0): void {
   cues.length = w;
 }
 
-/** Công cụ đo (`?hordeFill=<n>`): mọi quái lính sinh ngay từ giây 0 và trần sống = n, nên sân luôn đủ n con tới khi hết quái. */
+/** `fillHorde` nhân số quái lính của mỗi lượt lên chừng này: bộ chiêu vùng (H4) hạ 40–60 con/giây, không nhân thì sân cạn sau 15–20 giây đo. */
+export const FILL_MUL = 12;
+
+/** Công cụ đo (`?hordeFill=<n>`): mọi quái lính sinh ngay từ giây 0, trần sống = n và tổng quái × `FILL_MUL`, nên sân luôn đủ n con suốt lượt đo. */
 export function fillHorde(plan: HordePlan, n: number): HordePlan {
   if (!(n > 0) || plan.horde.types.length === 0) return plan;
-  return { ...plan, horde: { ...plan.horde, aliveMax: n, tides: plan.horde.tides.map((t) => ({ ...t, fromSec: 0, toSec: 0 })) } };
+  const h = plan.horde;
+  return { ...plan, horde: { ...h, aliveMax: n, total: h.total * FILL_MUL, tides: h.tides.map((t) => ({ ...t, fromSec: 0, toSec: 0, count: t.count * FILL_MUL })) } };
 }
 
 export class LiveSource implements CueSource {

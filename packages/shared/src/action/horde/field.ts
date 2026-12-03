@@ -60,6 +60,9 @@ export class MinionField {
   readonly out: Int32Array;
   /** Khoảng cách mép–điểm của kết quả `nearest` gần nhất. */
   nearD = 0;
+  /** Tâm tốp dày nhất của lần `dense` gần nhất. */
+  denseX = 0;
+  denseZ = 0;
   readonly dim: number;
   private readonly start: Int32Array;
   private readonly fill: Int32Array;
@@ -427,6 +430,77 @@ export class MinionField {
       }
     }
     this.nearD = bd;
+    return best;
+  }
+
+  /**
+   * Tốp quái dày nhất quanh (px, pz): xét mọi ô lưới có quái nằm trong `range`, chấm điểm bằng số quái trong khối ô vuông nửa cạnh ≈ `rad` quanh ô đó
+   * (đếm theo ô của lần `rebuild` trước, không duyệt từng con), hòa thì ô có chỉ số nhỏ hơn. Tâm = trọng tâm các con đang sống trong 3×3 ô quanh ô thắng,
+   * kẹp vào trong `range`; ghi vào `denseX` / `denseZ`. Trả điểm (0 = không có quái trong tầm). Không cấp phát.
+   */
+  dense(px: number, pz: number, range: number, rad: number): number {
+    const { start, items, dim, cell, alive, x, z } = this;
+    const k = Math.max(1, Math.min(4, Math.round(rad / cell)));
+    const x0 = this.ax(px - range);
+    const x1 = this.ax(px + range);
+    const z0 = this.az(pz - range);
+    const z1 = this.az(pz + range);
+    const reach = range + cell * 0.71;
+    const r2 = reach * reach;
+    let best = 0;
+    let bx = -1;
+    let bz = -1;
+    for (let gz = z0; gz <= z1; gz++) {
+      const cz = this.gz0 + (gz + 0.5) * cell - pz;
+      for (let gx = x0; gx <= x1; gx++) {
+        const c = gz * dim + gx;
+        if (start[c + 1]! === start[c]!) continue;
+        const cx = this.gx0 + (gx + 0.5) * cell - px;
+        if (cx * cx + cz * cz > r2) continue;
+        let sum = 0;
+        const b0 = gz - k < 0 ? 0 : gz - k;
+        const b1 = gz + k >= dim ? dim - 1 : gz + k;
+        const a0 = gx - k < 0 ? 0 : gx - k;
+        const a1 = gx + k >= dim ? dim - 1 : gx + k;
+        // các ô của một hàng nằm liền nhau trong `start`: tổng một hàng = hiệu hai mốc
+        for (let oz = b0; oz <= b1; oz++) sum += start[oz * dim + a1 + 1]! - start[oz * dim + a0]!;
+        if (sum > best) {
+          best = sum;
+          bx = gx;
+          bz = gz;
+        }
+      }
+    }
+    if (best === 0) return 0;
+    let sx = 0;
+    let sz = 0;
+    let m = 0;
+    const b1 = bz + 1 >= dim ? dim - 1 : bz + 1;
+    const a1 = bx + 1 >= dim ? dim - 1 : bx + 1;
+    for (let oz = bz > 0 ? bz - 1 : 0; oz <= b1; oz++) {
+      for (let ox = bx > 0 ? bx - 1 : 0; ox <= a1; ox++) {
+        const c = oz * dim + ox;
+        const end = start[c + 1]!;
+        for (let q = start[c]!; q < end; q++) {
+          const j = items[q]!;
+          if (!alive[j]) continue;
+          sx += x[j]!;
+          sz += z[j]!;
+          m++;
+        }
+      }
+    }
+    let tx = m > 0 ? sx / m : this.gx0 + (bx + 0.5) * cell;
+    let tz = m > 0 ? sz / m : this.gz0 + (bz + 0.5) * cell;
+    const dx = tx - px;
+    const dz = tz - pz;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d > range && d > 1e-6) {
+      tx = px + (dx / d) * range;
+      tz = pz + (dz / d) * range;
+    }
+    this.denseX = tx;
+    this.denseZ = tz;
     return best;
   }
 
