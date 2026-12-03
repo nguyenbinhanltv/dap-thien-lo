@@ -94,10 +94,8 @@
   color: var(--u-tm-paper);
   cursor: pointer;
   box-shadow: 0 0 0 1px var(--u-tm-ink);
-  transition: filter 0.12s, transform 0.08s;
 }
-.tm-inkbtn:hover { filter: brightness(1.15); }
-.tm-inkbtn:active { transform: scale(0.95); }
+/* nhấn lún + rê chuột sáng vành kim của nút tròn mực và dấu ＋: topbar.css */
 .tm-inkbtn:focus-visible { outline: none; }
 .tm-ico { flex: none; }
 

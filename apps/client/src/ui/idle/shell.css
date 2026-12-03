@@ -87,7 +87,8 @@
   font: 600 13px/1.2 var(--u-font-body);
   clip-path: polygon(0 18%, 4% 0, 100% 10%, 97% 100%, 3% 90%);
 }
-.idle-top-lc b { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* inline-block: cú nảy khi Lực chiến đổi (transform không ăn vào phần tử inline) */
+.idle-top-lc b { display: inline-block; transform-origin: 0 50%; font-weight: 800; font-variant-numeric: tabular-nums; }
 .idle-home-pick { position: absolute; top: 76px; right: 18px; z-index: var(--idle-z-hud); }
 .idle-app .idle-hud { top: 72px; z-index: var(--idle-z-hud); }
 /* Trang đang mở: HUD trận cũ nằm dưới lớp phủ (U3 sẽ thay bằng HUD trang chủ) */

@@ -1,0 +1,106 @@
+/*
+ * HÀNG TRÊN CÙNG "đáp lại" (vòng tinh chỉnh #14). Phần hình tĩnh + rê chuột + nhấn; phần lóe/nảy/loang chạy bằng Web Animations ở topbar.tsx.
+ *
+ *   .tm-cur-glint         khung cắt của vệt lá vàng trên thân viên tiền (mép mờ dần nên không lộ khung chữ nhật trên nét cọ); con `<i>` bên trong
+ *                         là dải kim nghiêng, bình thường opacity 0, topbar.tsx cho quét ngang khi số tăng
+ *   .tm-chip              huy hiệu cấp (vòng mực `tm-ring`) có lớp loang
+ *   .tm-chip-bloom        vành mực loang ra khi đổi cấp (ảnh `badge_ink` khoét lòng; chưa có ảnh thì vành gradient); `.is-realm` = điểm kim tuyến
+ *   .tm-inkbtn / .tm-cur-p  nút tròn mực (Thiết Lập, đóng trang…) và dấu ＋: nhấn thì LÚN xuống, rê chuột thì vành kim sáng lên
+ *                         (chỉ thiết bị có chuột: màn chạm không dính hover sau cú bấm)
+ *
+ * Chỉ transform / opacity / filter; không đổi bố cục (không phần tử nào đổi cỡ hay chỗ); màu chỉ token `--u-tm-*`.
+ * Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.tm-cur { position: relative; }
+.tm-cur-l,
+.tm-cur-v,
+.tm-cur-p { position: relative; z-index: 1; }
+.tm-cur-glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--u-tm-ink) 12% 86%, transparent), linear-gradient(transparent, var(--u-tm-ink) 16% 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--u-tm-ink) 12% 86%, transparent), linear-gradient(transparent, var(--u-tm-ink) 16% 84%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* ảnh kit: thân nét cọ bắt đầu sau lỗ biểu tượng (viền trái 46 px của border-image) và lẹm vào ở mép trên/dưới */
+.tm-kit .tm-cur-glint { inset: 6px -6px 5px -14px; }
+.tm-cur-glint > i {
+  position: absolute;
+  left: 0;
+  top: -25%;
+  bottom: -25%;
+  width: 46%;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--u-tm-gold) 38%, transparent) 22%,
+    color-mix(in srgb, var(--u-tm-gold) 82%, transparent) 40%,
+    color-mix(in srgb, var(--u-tm-gold) 50%, var(--u-tm-paper)) 47% 51%,
+    color-mix(in srgb, var(--u-tm-gold) 82%, transparent) 58%,
+    color-mix(in srgb, var(--u-tm-gold) 38%, transparent) 78%,
+    transparent
+  );
+}
+
+.tm-chip { position: relative; }
+.tm-chip > b { position: relative; z-index: 1; display: inline-block; }
+.tm-chip-bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 54%, var(--u-tm-ink) 60% 70%, transparent 76%);
+}
+.tm-chip-bloom.is-realm { background: radial-gradient(circle, transparent 54%, var(--u-tm-gold) 60% 70%, transparent 76%); }
+.tm-kit .tm-chip-bloom {
+  border-radius: 0;
+  background: var(--tm-img-badge_ink) center / 100% 100% no-repeat;
+  -webkit-mask-image: radial-gradient(circle, transparent 50%, var(--u-tm-ink) 60%);
+  mask-image: radial-gradient(circle, transparent 50%, var(--u-tm-ink) 60%);
+}
+.tm-kit .tm-chip-bloom.is-realm { background: radial-gradient(circle, transparent 56%, var(--u-tm-gold) 60% 66%, transparent 70%), var(--tm-img-badge_ink) center / 100% 100% no-repeat; }
+
+/* Nhấn: nút lún xuống (thả ra thì trồi về) */
+.tm-inkbtn,
+.tm-cur-p { position: relative; transition: transform 90ms ease-out, filter 120ms ease-out; }
+.tm-inkbtn:active:not(:disabled) { transform: translateY(1.5px) scale(0.93); filter: brightness(0.88); }
+.tm-cur-p:active { transform: translateY(1.5px) scale(0.9); filter: brightness(0.88); }
+
+/* Rê chuột: vành kim sáng lên quanh nút */
+@media (hover: hover) and (pointer: fine) {
+  .tm-inkbtn::before,
+  .tm-cur-p::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+    background: radial-gradient(closest-side, transparent calc(var(--tm-rim, 88%) - 5%), var(--u-tm-gold) calc(var(--tm-rim, 88%) - 2%) var(--tm-rim, 88%), color-mix(in srgb, var(--u-tm-gold) 30%, transparent) calc(var(--tm-rim, 88%) + 4%), transparent);
+  }
+  /* ảnh kit: vành kim nằm đúng lên vành ngà vẽ sẵn của đĩa mực */
+  .tm-kit .tm-inkbtn::before { --tm-rim: 86%; }
+  .tm-kit .tm-cur-p::before { --tm-rim: 83%; }
+  .tm-inkbtn:hover:not(:disabled)::before,
+  .tm-cur-p:hover::before { opacity: 1; }
+  .tm-inkbtn:hover:not(:disabled):not(:active) { filter: brightness(1.12); }
+}
+
+/* ── Giảm chuyển động ── */
+:root[data-reduce-motion='true'] :is(.tm-inkbtn, .tm-cur-p),
+:root[data-reduce-motion='1'] :is(.tm-inkbtn, .tm-cur-p),
+:root[data-reduce-motion='true'] :is(.tm-inkbtn, .tm-cur-p)::before,
+:root[data-reduce-motion='1'] :is(.tm-inkbtn, .tm-cur-p)::before { transition: none; }
+:root[data-reduce-motion='true'] :is(.tm-inkbtn, .tm-cur-p):active,
+:root[data-reduce-motion='1'] :is(.tm-inkbtn, .tm-cur-p):active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-inkbtn, .tm-cur-p),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-inkbtn, .tm-cur-p)::before { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-inkbtn, .tm-cur-p):active { transform: none; }
+}

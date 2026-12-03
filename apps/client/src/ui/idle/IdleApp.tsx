@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { realmName } from '@dtl/content';
-import { BrushTabBar, CurrencyPill, InkIconButton, InkRing, InkSwap, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, usePresence, type BrushTab, type TmToast } from '../u2/tm';
+import { realmOfLevel } from '@dtl/shared';
+import { BrushTabBar, CurrencyPill, InkIconButton, InkSwap, RealmChip, ThanhKhoang, TmToasts, dismissToast, expireToasts, pushToast, usePresence, useValuePulse, type BrushTab, type TmToast } from '../u2/tm';
 import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
 import { FLAGS } from '../../base/flags';
@@ -170,6 +171,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       dotLabel: I('dot.label'),
     };
   });
+  /** Lực chiến đổi thì con số nảy (tăng) / chìm (giảm), cùng nhịp với viên tiền. */
+  const lcRef = useValuePulse<HTMLElement>(v.lc.lc);
   const title: Record<string, string> = { cultivate: term('cultivate'), challenge: term('challenge'), forge: term('forge'), shop: term('shop'), stage: term('trial'), settings: term('settings') };
 
   return (
@@ -178,13 +181,13 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       <header className="idle-top">
         <InkIconButton icon="gear" label={term('settings')} onClick={() => setPage('settings')} />
         <span title={`${realmName(v.level)} · ${I('up.level', { n: v.level })}`}>
-          <InkRing size={44}>{v.level}</InkRing>
+          <RealmChip level={v.level} realm={realmOfLevel(v.level)} />
         </span>
         <CurrencyPill icon="stone" label={I('hdr.stone')} value={fmt(v.linhThach)} amount={v.linhThach} format={fmt} onPlus={() => setPage('stage')} plusLabel={I('plus.label')} />
         {api.arena && <CurrencyPill icon="dao" label={term('arenaCoin')} value={fmt(v.ores['dao_bai'] ?? 0)} amount={v.ores['dao_bai'] ?? 0} format={fmt} onPlus={() => setPage('challenge')} plusLabel={I('plus.label')} />}
         <span className="idle-top-grow" />
         <span className="idle-top-lc" title={I('hdr.lc')}>
-          {I('hdr.lc')} <b data-testid="idle-lc">{fmt(v.lc.lc)}</b>
+          {I('hdr.lc')} <b ref={lcRef} data-testid="idle-lc">{fmt(v.lc.lc)}</b>
         </span>
       </header>
       {page === 'home' && <HomeSide api={api} onOpenStage={() => setPage('stage')} />}

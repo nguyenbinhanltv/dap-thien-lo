@@ -5,7 +5,7 @@ import { IDLE_DATA } from './model';
 export function demoState(now: number, kind: 'new' | 'mid', offlineHours = 0): IdleCharState {
   const s = newCharState('kiem_tu', now);
   const shards = Object.fromEntries(IDLE_DATA.blueprints.filter((b) => b.realm === 0).map((b) => [b.id, b.unlockShards]));
-  if (kind === 'new') return { ...s, linhThach: 600, ores: { kt_thanh_mach: 600 }, shards };
+  if (kind === 'new') return { ...s, linhThach: 600, ores: { kt_thanh_mach: 600 }, shards, lastSettleTs: now - offlineHours * 3600 * 1000 };
   const items: Record<string, GearItem> = { ...s.items };
   (['weapon', 'robe', 'bracer', 'boots', 'belt', 'jade'] as const).forEach((slot, i) => {
     items[slot] = { slot, q: ((i % 3) + 1) as Quality, ilvl: 10 + (i % 3), bp: 1 + (i % 2) };
