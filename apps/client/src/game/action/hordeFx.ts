@@ -10,8 +10,13 @@
 // cao, xoay vào thế, đốm ngọc từ mép vùng xoáy về tâm) → Báo hiệu (vòng tròn vùng trúng + bóng ấn vuông sắc dần, chỉ vàng mép) → Giữ (khựng thuần hình,
 // khung đầu là phiến vừa dập, nét triện chớp giấy trắng) → Tấn công (phiến nén dẹt, vành mực vuông nở, bụi ngọc + tia vàng bắn từ bốn cạnh / bốn góc;
 // rung do `SKILL_FEEL.drop`) → Hậu quả (phiến lún xuống đất để lại dấu ấn mặt trên, vết lún vuông đậm, rã nhiễu mép vàng).
+// Cổ Chỉ Trấn Thế của Lâm Thồn (`drop` r 18, tuyệt chiêu, "cột ngón tay cổ", polish #C9) có bóng riêng (`SKIN_FINGER`) thay cự kiếm của Vạn Kiếm Quy Tông:
+// Chuẩn bị (ngón tay khổng lồ hiện dần từ mây trên cao xuống, đốm vàng / ngọc từ khắp vùng xoáy về tâm) → Báo hiệu (vòng vùng trúng r18 + vân tay vàng nhỏ
+// hiện ở tâm, ngón hạ nhanh dần, chỉ vàng nếp đốt sáng dần) → Giữ (khựng thuần hình 100 ms của tuyệt chiêu: khung đầu là đầu ngón vừa ấn, chớp giấy trắng) →
+// Tấn công (đầu ngón ấn lún, đốt phình; vân tay vàng lan thành sóng tròn tới mép r18, tia vàng / ngọc bắn quanh đầu ngón; MỘT nguồn rung `SKILL_FEEL.ult`)
+// → Hậu quả (ngón nhấc lên và rã từ mây xuống, dấu vân tay vàng in lại ở tâm rồi rã nhiễu).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, BLADE_CRESCENT } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT } from '../../render/crowd/aoeFx';
 
 export interface DecalSink {
   readonly capacity: number;
@@ -130,11 +135,39 @@ export interface SealSink {
   ): void;
   commit(): void;
 }
-/** Bồn của lõi cộng (#C4) và phiến ấn (#C6); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
+/**
+ * Cột ngón tay cổ (#C9, `AoeFingers`): (x, y MẶT ĐẤT, z), bán kính thân, chiều dài, độ cao đầu ngón (m, dọc trục nghiêng; âm = ấn lún), phình đốt, phần
+ * mây đầu trên, hiện thân, mực, rã, hạt giống, lõi cộng, độ nóng đầu ngón, ngọc của viền móng.
+ */
+export interface FingerSink {
+  readonly capacity: number;
+  count: number;
+  set(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    rad: number,
+    len: number,
+    h: number,
+    bulge: number,
+    cloud: number,
+    form: number,
+    ink: number,
+    erode: number,
+    seed: number,
+    core: number,
+    hot: number,
+    jade: number,
+  ): void;
+  commit(): void;
+}
+/** Bồn của lõi cộng (#C4), phiến ấn (#C6) và ngón tay (#C9); thiếu thì chiêu chỉ còn vết + lưỡi như trước. */
 export interface CoreSinks {
   ribbons?: RibbonSink;
   sparks?: SparkSink;
   seals?: SealSink;
+  fingers?: FingerSink;
 }
 
 export interface HordeFxHooks {
@@ -148,10 +181,14 @@ export interface HordeFxHooks {
 export const SKIN_DEFAULT = 0;
 /** "Ấn vuông dập" (#C6): `drop` vẽ phiến ấn triện thay cự kiếm. */
 export const SKIN_SEAL = 1;
+/** "Cột ngón tay cổ" (#C9): `drop` vẽ ngón tay khổng lồ ấn từ mây xuống thay cự kiếm. */
+export const SKIN_FINGER = 2;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
-  return skill === 'skl_ngung_than_an' ? SKIN_SEAL : SKIN_DEFAULT;
+  return skill === 'skl_ngung_than_an' ? SKIN_SEAL : skill === 'skl_co_chi_tran_the' ? SKIN_FINGER : SKIN_DEFAULT;
 }
+/** Bóng có khối lớn (phiến ấn, ngón tay): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
+const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -235,6 +272,47 @@ export const SEAL = {
 export const SEAL_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 20, low: 10 }, corners: 4 } as const;
 /** Nửa cạnh phiến ấn theo bán kính vùng (m). */
 export const sealHalf = (R: number): number => Math.max(SEAL.sideMin, Math.min(SEAL.sideMax, R * SEAL.side));
+/**
+ * Cột ngón tay của Cổ Chỉ Trấn Thế (#C9; giây, m, phần). Báo trước: trong `formAt` phần đầu ngón hiện từ mây (đầu ngón hạ từ `from` xuống `hover` m), rồi
+ * hạ nhanh dần chạm đất đúng nhịp trúng. Bán kính thân = `rad`·R kẹp [`radMin`, `radMax`], dài `len`, phần mây đầu trên `cloud`. Lúc trúng: đầu ngón ấn lún
+ * `press` m trong `pressT`, đốt phình `bulge` hồi trong `settle`; chớp giấy trắng `flash`; lõi giữ tới `coreHold` rồi tắt trong `coreOut`; nhấc lên `lift` m
+ * từ `liftAt`; rã từ `erodeAt` trong `erode`; hết sau `life`. Vân tay: dấu ở tâm bán kính `print`·bán kính thân với `printRidges` vân; sóng vân `ridges` vân
+ * lan từ dấu tới mép vùng trong `wave` giây.
+ */
+export const FINGER = {
+  from: 8,
+  hover: 4.5,
+  formAt: 0.5,
+  rad: 0.075,
+  radMin: 1.0,
+  radMax: 1.5,
+  len: 9,
+  cloud: 0.42,
+  press: 0.35,
+  pressT: 0.06,
+  bulge: 1.3,
+  settle: 0.16,
+  flash: 0.16,
+  coreHold: 0.3,
+  coreOut: 0.45,
+  liftAt: 0.4,
+  lift: 2.5,
+  erodeAt: 0.32,
+  erode: 0.85,
+  life: 1.4,
+  print: 1.7,
+  printRidges: 6,
+  ridges: 9,
+  wave: 0.6,
+  jade: 0.8,
+  abort: 0.25,
+} as const;
+/** Đốm vàng / ngọc tụ về tâm ngón ấn, tia bắn quanh đầu ngón + mảnh vàng vọt lên dọc thân (desktop / máy yếu). */
+export const FINGER_SPARKS = { gather: { desktop: 14, low: 7 }, burst: { desktop: 24, low: 12 }, up: { desktop: 6, low: 3 } } as const;
+/** Bán kính thân ngón theo bán kính vùng (m). */
+export const fingerRad = (R: number): number => Math.max(FINGER.radMin, Math.min(FINGER.radMax, R * FINGER.rad));
+/** Giây rã khi bị hủy giữa lúc báo trước, theo bóng. */
+const abortSec = (skin: number): number => (skin === SKIN_FINGER ? FINGER.abort : SEAL.abort);
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -299,7 +377,7 @@ export function liveTtl(sh: HordeShape): number {
 }
 
 /** Tuổi (giây từ nhịp trúng) mà chiêu `drop` mới được tắt: cự kiếm cắm + tan, hay phiến ấn lún + rã hết (#C6). */
-const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : GIANT.stick + GIANT.fade);
+const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : GIANT.stick + GIANT.fade);
 
 export class HordeFx {
   private readonly acts: Act[] = [];
@@ -339,19 +417,25 @@ export class HordeFx {
   private readonly burstN: number;
   private readonly sealGatherN: number;
   private readonly sealBurstN: number;
+  private readonly fingerGatherN: number;
+  private readonly fingerBurstN: number;
+  private readonly fingerUpN: number;
   private readonly ribbons: RibbonSink | null;
   private readonly sparks: SparkSink | null;
   private readonly seals: SealSink | null;
-  /** Số dải / tia / phiến ấn đã ghi ở khung đang dựng. */
+  private readonly fingers: FingerSink | null;
+  /** Số dải / tia / phiến ấn / ngón tay đã ghi ở khung đang dựng. */
   private nr = 0;
   private ns = 0;
   private nk = 0;
+  private nf = 0;
   /** Số vết và số lưỡi kiếm ở khung vừa ghi. */
   decalsLive = 0;
   bladesLive = 0;
   ribbonsLive = 0;
   sparksLive = 0;
   sealsLive = 0;
+  fingersLive = 0;
 
   constructor(
     private readonly decals: DecalSink,
@@ -365,9 +449,13 @@ export class HordeFx {
     this.burstN = low ? FAN_SPARKS.burst.low : FAN_SPARKS.burst.desktop;
     this.sealGatherN = low ? SEAL_SPARKS.gather.low : SEAL_SPARKS.gather.desktop;
     this.sealBurstN = low ? SEAL_SPARKS.burst.low : SEAL_SPARKS.burst.desktop;
+    this.fingerGatherN = low ? FINGER_SPARKS.gather.low : FINGER_SPARKS.gather.desktop;
+    this.fingerBurstN = low ? FINGER_SPARKS.burst.low : FINGER_SPARKS.burst.desktop;
+    this.fingerUpN = low ? FINGER_SPARKS.up.low : FINGER_SPARKS.up.desktop;
     this.ribbons = core.ribbons ?? null;
     this.sparks = core.sparks ?? null;
     this.seals = core.seals ?? null;
+    this.fingers = core.fingers ?? null;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({
         on: false,
@@ -443,11 +531,13 @@ export class HordeFx {
     if (this.ribbons) this.ribbons.count = 0;
     if (this.sparks) this.sparks.count = 0;
     if (this.seals) this.seals.count = 0;
+    if (this.fingers) this.fingers.count = 0;
     this.decalsLive = 0;
     this.bladesLive = 0;
     this.ribbonsLive = 0;
     this.sparksLive = 0;
     this.sealsLive = 0;
+    this.fingersLive = 0;
   }
 
   /** Ô tia / đốm kế tiếp (vòng tròn: đầy thì đè tia cũ nhất). */
@@ -563,6 +653,60 @@ export class HordeFx {
     }
   }
 
+  /** Chuẩn bị của ngón tay (#C9): đốm vàng / ngọc (xen kẽ) sinh rải khắp vùng trúng, cao 0,5–3 m, xoáy về tâm sát đất, tới nơi đúng lúc ngón ấn. */
+  private fingerGather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'drop') return;
+    const R = a.shape.radius;
+    const y0 = (this.hooks.ground ? this.hooks.ground(a.x, a.z) : this.gy) + 0.3;
+    for (let i = 0; i < this.fingerGatherN; i++) {
+      const s = this.spark();
+      const th = (i / this.fingerGatherN + this.rng() * 0.15) * Math.PI * 2;
+      const r = R * (0.35 + this.rng() * 0.55);
+      this.spVx[s] = Math.sin(th) * r;
+      this.spVy[s] = 0.5 + this.rng() * 2.5;
+      this.spVz[s] = Math.cos(th) * r;
+      this.spX[s] = a.x;
+      this.spY[s] = y0;
+      this.spZ[s] = a.z;
+      const delay = this.rng() * a.wait * 0.4;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, a.wait - delay);
+      this.spSize[s] = 0.12 + this.rng() * 0.08;
+      this.spHeat[s] = 0.3 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_POINT;
+      this.spJade[s] = i & 1 ? FINGER.jade : 0;
+    }
+  }
+
+  /** Tấn công của ngón tay (#C9): tia vàng / ngọc bắn thấp tỏa tròn từ quanh đầu ngón + vài mảnh vàng nóng vọt lên dọc thân. */
+  private fingerBurst(a: Act): void {
+    if (!this.sparks || a.shape.kind !== 'drop') return;
+    const rad = fingerRad(a.shape.radius) * 1.1;
+    const y0 = (this.hooks.ground ? this.hooks.ground(a.x, a.z) : this.gy) + 0.15;
+    const n = this.fingerBurstN + this.fingerUpN;
+    for (let i = 0; i < n; i++) {
+      const s = this.spark();
+      const up = i >= this.fingerBurstN;
+      const th = (i / n) * Math.PI * 2 + this.rng() * 0.4;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      this.spX[s] = a.x + ox * rad;
+      this.spY[s] = y0 + (up ? 0.6 + this.rng() * 1.2 : 0);
+      this.spZ[s] = a.z + oz * rad;
+      const out = up ? 1 + this.rng() * 1.5 : 7 + this.rng() * 6;
+      this.spVx[s] = ox * out;
+      this.spVy[s] = up ? 7 + this.rng() * 3 : 0.5 + this.rng() * 2;
+      this.spVz[s] = oz * out;
+      this.spT[s] = -this.rng() * 0.04;
+      this.spLife[s] = up ? 0.4 + this.rng() * 0.1 : 0.35 + this.rng() * 0.25;
+      this.spSize[s] = up ? 0.09 : 0.07 + this.rng() * 0.05;
+      // tia thấp nguội (cộng chồng vẫn dưới trần HDR), mảnh vọt lên nóng hơn
+      this.spHeat[s] = up ? 0.75 : 0.3 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = up ? 0 : i & 1 ? FINGER.jade : 0;
+    }
+  }
+
   /** Tấn công của `fan`: tia lửa bật ra ở thân vách lúc đầu vách đi qua (trễ theo vị trí trên cung), bay ra ngoài + lên, rơi theo trọng lực. */
   private burst(a: Act, gy: number): void {
     if (!this.sparks || a.shape.kind !== 'fan') return;
@@ -613,8 +757,9 @@ export class HordeFx {
     a.on = true;
     a.shape = shape;
     a.ki = ki;
-    // thiếu bồn phiến ấn thì lùi về cự kiếm (bóng mặc định), không để chiêu chỉ còn vết
-    a.skin = this.seals ? (this.hooks.skin?.(ki) ?? SKIN_DEFAULT) : SKIN_DEFAULT;
+    // thiếu bồn phiến ấn / ngón tay thì lùi về cự kiếm (bóng mặc định), không để chiêu chỉ còn vết
+    const skin = this.hooks.skin?.(ki) ?? SKIN_DEFAULT;
+    a.skin = (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) ? SKIN_DEFAULT : skin;
     a.abort = -1;
     a.slot = -1;
     a.state = CAST;
@@ -665,6 +810,7 @@ export class HordeFx {
       if (shape.kind === 'rain') this.rainBatch(x, z, shape.radius, a.wait);
       else if (shape.kind === 'fan') this.gather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_SEAL) this.sealGather(a);
+      else if (shape.kind === 'drop' && a.skin === SKIN_FINGER) this.fingerGather(a);
       return;
     }
     if (phase === HFX_HIT) {
@@ -695,6 +841,7 @@ export class HordeFx {
           a.wDur = shape.kind === 'fan' ? WAVE.fan : WAVE.drop;
           if (shape.kind === 'fan') this.burst(a, this.hooks.ground ? this.hooks.ground(x, z) : this.gy);
           else if (a.skin === SKIN_SEAL) this.sealBurst(a);
+          else if (a.skin === SKIN_FINGER) this.fingerBurst(a);
           break;
         case 'rain':
           a.w = 0;
@@ -738,8 +885,8 @@ export class HordeFx {
   finish(): void {
     for (const a of this.acts) {
       if (!a.on) continue;
-      // phiến ấn đang ngưng tụ là khối lớn: rã nhanh thay vì tắt cứng
-      if (a.state === CAST && a.skin === SKIN_SEAL) a.abort = Math.max(a.abort, 0);
+      // phiến ấn / ngón tay đang ngưng tụ là khối lớn: rã nhanh thay vì tắt cứng
+      if (a.state === CAST && heavy(a.skin)) a.abort = Math.max(a.abort, 0);
       else if (a.state === CAST) a.on = false;
       else this.fade(a);
     }
@@ -816,15 +963,16 @@ export class HordeFx {
     this.nr = 0;
     this.ns = 0;
     this.nk = 0;
+    this.nf = 0;
     for (const a of this.acts) {
       if (!a.on) continue;
       a.t += d;
       const sh = a.shape;
       if (a.state === CAST) {
         // báo trước quá hạn mà không có nhịp trúng (người chơi gục giữa lúc vung): bỏ
-        // (phiến ấn thì rã trong `SEAL.abort` giây thay vì tắt cứng)
+        // (phiến ấn / ngón tay thì rã trong `abortSec` giây thay vì tắt cứng)
         if (a.abort < 0 && a.t > a.wait + 0.6) {
-          if (a.skin === SKIN_SEAL) a.abort = 0;
+          if (heavy(a.skin)) a.abort = 0;
           else {
             a.on = false;
             continue;
@@ -832,7 +980,7 @@ export class HordeFx {
         }
         if (a.abort >= 0) {
           a.abort += d;
-          if (a.abort >= SEAL.abort) {
+          if (a.abort >= abortSec(a.skin)) {
             a.on = false;
             continue;
           }
@@ -909,8 +1057,11 @@ export class HordeFx {
           }
           case 'drop': {
             const ef = cast ? 0 : Math.min(1, Math.max(0, a.age - 0.18) / FADE.drop);
-            this.put(a, nd++, a.x, a.z, sh.radius, a.dx, a.dz, AOE_CIRCLE, 0, k, w, Math.max(e, ef), a.seed, washFor(sh.radius), 1, 1);
+            // tuyệt chiêu r18 của ngón tay: mép vùng hiện sớm (từ ~0,3 pha báo trước) thay vì chỉ đủ vòng lúc sắp trúng
+            const kc = a.skin === SKIN_FINGER ? Math.min(1, 0.6 + k) : k;
+            this.put(a, nd++, a.x, a.z, sh.radius, a.dx, a.dz, AOE_CIRCLE, 0, kc, w, Math.max(e, ef), a.seed, washFor(sh.radius), 1, 1);
             if (a.skin === SKIN_SEAL) nd = this.sealDecals(a, nd, cast, k, e);
+            else if (a.skin === SKIN_FINGER) nd = this.fingerDecals(a, nd, cast, k, e);
             if (!cast && ef >= 1 && a.age > dropLife(a.skin)) a.on = false;
             break;
           }
@@ -1019,6 +1170,8 @@ export class HordeFx {
         }
       } else if (sh.kind === 'drop' && a.skin === SKIN_SEAL) {
         this.sealCore(a, cast, gy);
+      } else if (sh.kind === 'drop' && a.skin === SKIN_FINGER) {
+        this.fingerCore(a, cast, gy);
       } else if (sh.kind === 'drop' && nb < bl.capacity) {
         const len = Math.max(4, Math.min(9, sh.radius * 0.45));
         const fall = Math.min(GIANT.fall, a.wait * 0.6);
@@ -1125,9 +1278,15 @@ export class HordeFx {
       sk.count = this.nk;
       if (this.nk > 0) sk.commit();
     }
+    const fg = this.fingers;
+    if (fg) {
+      fg.count = this.nf;
+      if (this.nf > 0) fg.commit();
+    }
     this.ribbonsLive = this.nr;
     this.sparksLive = this.ns;
     this.sealsLive = this.nk;
+    this.fingersLive = this.nf;
   }
 
   /**
@@ -1258,6 +1417,93 @@ export class HordeFx {
     const sink = -(thick * squash - SEAL.rest) * qk * qk * (3 - 2 * qk);
     const e = Math.min(1, Math.max(0, (t - SEAL.erodeAt) / SEAL.erode));
     sk.set(this.nk++, a.x, y0 + sink, a.z, h, th0, thick, squash, bulge, 1 - 0.3 * e, e, a.seed, core, hot, SEAL.jade);
+  }
+
+  /**
+   * Vết sát đất riêng của ngón tay (#C9), ghi tiếp từ ô `nd`, trả ô kế. Báo hiệu: dấu vân tay vàng nhỏ ở tâm hiện dần theo `k` (chỗ đầu ngón sẽ ấn). Sau
+   * nhịp trúng: dấu vân tay đậm in lại rồi rã chậm + sóng vân tay (vân rỗng dần về tâm) lan từ dấu tới mép vùng trong `FINGER.wave` giây.
+   */
+  private fingerDecals(a: Act, nd: number, cast: boolean, k: number, e: number): number {
+    if (a.shape.kind !== 'drop') return nd;
+    const cap = this.decals.capacity;
+    const R = a.shape.radius;
+    const pr = fingerRad(R) * FINGER.print;
+    if (nd < cap) {
+      const es = cast ? 0 : Math.max(e, Math.min(1, Math.max(0, a.age - FINGER.erodeAt - 0.3) / FINGER.erode));
+      const fade = cast && a.abort >= 0 ? Math.max(0, 1 - a.abort / FINGER.abort) : 1;
+      this.put(a, nd++, a.x, a.z, pr, a.dx, a.dz, AOE_WHORL, FINGER.printRidges, cast ? k : 1, -1, es, a.seed + 0.43, cast ? 0.06 + 0.16 * k : 0.34, fade, cast ? 0.35 + 0.65 * k : 1);
+    }
+    if (!cast && a.age < FINGER.wave && nd < cap) {
+      const q = a.age / FINGER.wave;
+      const Rw = pr + (R * 0.98 - pr) * (1 - (1 - q) * (1 - q));
+      this.put(
+        a,
+        nd++,
+        a.x,
+        a.z,
+        Rw,
+        a.dx,
+        a.dz,
+        AOE_WHORL,
+        FINGER.ridges + 0.7,
+        1,
+        -1,
+        Math.max(0, (q - 0.5) / 0.5),
+        a.seed + 0.17,
+        0.04,
+        1 - 0.4 * q,
+        1 - 0.3 * q,
+      );
+    }
+    return nd;
+  }
+
+  /**
+   * Cột ngón tay (#C9). Báo trước: hiện từ mây trên cao (đầu ngón hạ từ `from` xuống `hover`, thân hiện dần từ trên xuống, chỉ vàng nếp đốt sáng dần) rồi
+   * hạ nhanh dần, đầu ngón chạm đất đúng nhịp trúng. Sau nhịp trúng: đầu ngón ấn lún, đốt phình rồi hồi, chớp giấy trắng ở đầu ngón, lõi tắt dần, ngón nhấc
+   * lên và rã (mây ăn dần xuống thân).
+   */
+  private fingerCore(a: Act, cast: boolean, gy: number): void {
+    const fg = this.fingers;
+    if (!fg || this.nf >= fg.capacity || a.shape.kind !== 'drop') return;
+    const rad = fingerRad(a.shape.radius);
+    const y0 = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
+    if (cast) {
+      // bị hủy giữa lúc báo trước (gục / hết trận): rã nhiễu + tắt lõi trong `FINGER.abort` giây
+      const ab = a.abort < 0 ? 0 : Math.min(1, a.abort / FINGER.abort);
+      const tf = a.wait * FINGER.formAt;
+      let tip: number;
+      let form = 1;
+      let cloud: number = FINGER.cloud;
+      let core: number;
+      if (a.t < tf) {
+        const q = a.t / tf;
+        const eo = 1 - (1 - q) * (1 - q) * (1 - q);
+        tip = FINGER.from + (FINGER.hover - FINGER.from) * eo;
+        form = eo;
+        cloud += 0.3 * (1 - eo);
+        core = 0.2 + 0.3 * q;
+      } else {
+        // hạ nhanh dần: đầu ngón chạm đất đúng lúc trúng (nhịp trúng tới muộn thì ngón nằm chờ trên đất)
+        const q = Math.min(1, (a.t - tf) / Math.max(1e-3, a.wait - tf));
+        tip = FINGER.hover * (1 - q * q * q);
+        core = 0.5 + 0.5 * q;
+      }
+      fg.set(this.nf++, a.x, y0, a.z, rad, FINGER.len, tip, 1, cloud, form, 1, ab, a.seed, core * (1 - ab), 0, FINGER.jade);
+      return;
+    }
+    const t = a.age;
+    if (t >= FINGER.life) return;
+    const qp = Math.min(1, t / FINGER.pressT);
+    const ql = Math.min(1, Math.max(0, (t - FINGER.liftAt) / (FINGER.life - FINGER.liftAt)));
+    // ấn lún (chậm dần) rồi nhấc lên (nhanh dần), phần lún hồi khi bắt đầu nhấc
+    const tip = -FINGER.press * qp * (2 - qp) * (1 - Math.min(1, ql * 3)) + FINGER.lift * ql * ql;
+    const qs = 1 - Math.min(1, t / FINGER.settle);
+    const bulge = 1 + (FINGER.bulge - 1) * qs * qs;
+    const hot = t < FINGER.flash ? (1 - t / FINGER.flash) * (1 - t / FINGER.flash) : 0;
+    const core = t < FINGER.coreHold ? 1 - 0.3 * Math.min(1, t / 0.15) : Math.max(0, 0.7 * (1 - (t - FINGER.coreHold) / FINGER.coreOut));
+    const e = Math.min(1, Math.max(0, (t - FINGER.erodeAt) / FINGER.erode));
+    fg.set(this.nf++, a.x, y0, a.z, rad, FINGER.len, tip, bulge, Math.min(0.95, FINGER.cloud + 0.45 * e), 1, 1 - 0.3 * e, e, a.seed, core, hot, FINGER.jade);
   }
 
   /** Lõi của `fan`: lõi khí ở ngực lúc báo trước (+ chớp lúc trúng) và vách trăng ngang sau nhịp trúng. */

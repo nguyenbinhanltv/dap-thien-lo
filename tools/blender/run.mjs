@@ -291,6 +291,58 @@ const procedural = [
     source: '3d/boss/boss_dao_linh/prep/bake.glb',
     extra: ['--cfg', 'repo:tools/blender/skins/dao_linh_shrine.json'],
   },
+  // Phủ Chủ (boss Anh Biến): người ngồi trên ngai liền cổng phủ. Cùng tools/blender/shrine_rig.py như Đạo Linh: ngai + cổng + bệ + tay
+  // + vạt áo dưới mặt ngồi là khối cứng (xương prop), chỉ thân trên + đầu có xương (cấu hình skins/phu_chu_shrine.json).
+  {
+    id: 'boss_phu_chu',
+    script: 'tools/blender/shrine_rig.py',
+    source: '3d/boss/boss_phu_chu/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/phu_chu_shrine.json'],
+  },
+  // Đồng Giáp Khôi (quái thường Anh Biến): cùng chuỗi Sa Nô, cấu hình tools/blender/skins/dong_giap_khoi*.json (lật bàn chân ngược của
+  // Tripo ở bước prep); thân thùng đồng cứng theo spine_02, bi vai theo upperarm. Lớp monster_horde.
+  {
+    id: 'mon_dong_giap_khoi',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/mon_dong_giap_khoi/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'mon_dong_giap_khoi',
+      '--height',
+      '1.8',
+      '--tris',
+      '5000',
+      '--tex',
+      '1024',
+      '--landmarks',
+      'repo:tools/blender/skins/dong_giap_khoi_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/dong_giap_khoi_bind.json',
+    ],
+  },
+  // Sa Tướng (tinh anh Anh Biến): Tripo multiview → tripo_prep_mon.py (skins/sa_tuong.json: xoay -90°, vá mặt nạ giả sau gáy, lật bàn
+  // chân ngược) → Mannequin. Phiến đao đá liền tay phải cứng theo lowerarm_r, giáp vai đòn gánh theo upperarm_r. Lớp elite_mq.
+  {
+    id: 'elite_sa_tuong',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/elite_sa_tuong/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'elite_sa_tuong',
+      '--height',
+      '2.0',
+      '--tris',
+      '15000',
+      '--tex',
+      '2048',
+      '--landmarks',
+      'repo:tools/blender/skins/sa_tuong_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/sa_tuong_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',

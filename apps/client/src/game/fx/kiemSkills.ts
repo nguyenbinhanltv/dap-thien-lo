@@ -369,21 +369,12 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
   );
 };
 
-/** Nghịch Kiếm Chuyển Phong (vòng #34): trận đồ bật đà → mũi Long Uyên dẫn trục 6 dải xoắn khoan thẳng, chớp trúng + vệt cắt không khí + sóng chấn & bụi tung. */
+/**
+ * Nghịch Kiếm Chuyển Phong (vòng #43 — port nguyên bản `azure-sweep.js` / `蒼刃迴斬`, `render/vfx/hoiToanFx.ts`, 0,85 s không nén):
+ * Hồi toàn trảm 300° (bán kính 3,0 m) bám thân nhân vật, đủ 4 lớp (`blade` 192 đoạn vân dòng chảy khử răng cưa `fwidth` + `halo` Gauss + `edge` lưỡi cắt rực sáng + 12 dải `streaks` gợn sin instanced).
+ */
 const nghich_kiem_chuyen_phong: KiemScript = (fx, c, F) => {
-  const { o, off } = F;
-  const start = o(1.2);
-  const end = off(o(1.2), 10.5, 0, 0);
-  fx.array(F.ox, F.oy, F.oz, 2.0, 0.42, true);
-  fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.08, scale: 1.45, ribbon: 0.3 });
-  for (let i = 0; i < 3; i++) fx.spiral(start, end, 1.2, 3.2, 0.55, 0.34, i === 0, (i / 3) * Math.PI * 2);
-  for (let k = 0; k < 3; k++) fx.spiral(start, off(o(1.2), 10, 0, 0), 0.6, 1.5, 0.45, 0.2, k === 1, (k / 3) * Math.PI * 2 + 0.5);
-  fx.after(0.18, () => {
-    fx.hitFlare(c.tx, c.ty + 1.25, c.tz, 2.2);
-    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.45, 4.4, 0.35, true);
-    fx.ring(c.tx, c.ty, c.tz, 3.2, 0.48);
-  });
-  fx.after(0.3, () => fx.burst(end.x, F.oy + 0.5, end.z, 26, 7, 1.1));
+  fx.hoiToan().play(c.actor, F.yaw, 1);
 };
 
 /** Phân Anh Kiếm Ảnh: ấn sen + sóng xung quanh người, một cự kiếm gương trong suốt lơ lửng sau lưng trong 10 s. */
@@ -409,51 +400,12 @@ const phan_anh_kiem_anh: KiemScript = (fx, c) => {
 };
 
 /**
- * Thuấn Di Trảm (vòng #39 — 5 nhịp AAA + khe nứt mắt tối viền sáng):
- *   1. Chuẩn bị (0,00 s): kiếm bóng Long Uyên giữ tàn ảnh + trận đồ bật bước tại điểm đi + lằn mực chớp nối tới khe nứt.
- *   2. Báo hiệu (0,05 s): vòng khóa mục tiêu + khe nứt không gian mắt tối viền sáng (`fx.rift`, AetherRing pattern) xé dọc cạnh đích.
- *   3. Điểm giữ / Nén lực (0,14–0,23 s, khựng 90 ms): chớp sao 8 cánh nén tại tâm mắt tối + 2 dải xoắn hút khí vào miệng khe nứt.
- *   4. Tấn công (0,23–0,49 s): kiếm tàn ảnh lao xuyên khe nứt + 7 vệt cắt không gian nhọn hai đầu đan chữ thập + sao 8 cánh + sóng vỏ sò 12 thùy + bụi mực.
- *   5. Hậu quả (0,51 s): vũng mực loang giọt vệ tinh + 3 vết rạn chữ thập + sóng dư chấn vòng 2, khe nứt tan bằng noise erosion.
+ * Thuấn Di Trảm (vòng #44 — port nguyên bản `dimensional-rend.js` / `裂空碎斬`, `render/vfx/lietKhongFx.ts`, 3,4 s không nén):
+ * 3 tia dẫn đường → 18 vết chém xé không gian 3D + 18 dư ảnh echo (`0,2→1,9 s`) + 9 cửa sổ tam giác bẻ cong khúc xạ nền thực (`0,2→1,2 s`) +
+ * chớp kim cương tại tâm (`1,0→1,18 s`) + 38 mảnh kính không gian tam giác/hình thang vỡ tung lơ lửng (`1,0→3,4 s`).
  */
 const thuan_di_tram: KiemScript = (fx, c, F) => {
-  const { o, off, t, yaw, ang } = F;
-  const rift = off(t(2.45), -0.85, 0, 0);
-  // Nhịp 1 (Anticipation): tàn ảnh kiếm + trận đồ điểm đi + lằn nối không gian
-  fx.array(F.ox, F.oy, F.oz, 2.1, 0.42);
-  fx.sword(o(1.55), o(1.55), o(1.55), o(1.55), { flightDur: 0.01, holdDur: 0.42, scale: 1.25, ghost: { yaw, pitch: -0.45, roll: 0.18 } });
-  fx.line(F.ox, F.oy + 1.35, F.oz, rift.x, rift.y, rift.z, 0.18, 0.24, true);
-  // Nhịp 2 (Telegraph): vòng khóa đích + khe nứt mắt tối viền sáng xé không gian (đáy lơ lửng sắc nhọn trên sàn)
-  fx.after(0.05, () => {
-    fx.ring(c.tx, c.ty, c.tz, 2.4, 0.24);
-    fx.rift(rift.x, rift.y, rift.z, 1.75, 4.2, 0.86, 0.08);
-  });
-  // Nhịp 3 (Hold / Compression, 90 ms: 0,14 → 0,23 s): nén sao 8 cánh tại tâm mắt tối + hút xoáy mực vào miệng khe nứt
-  fx.after(0.14, () => {
-    fx.hitFlare(rift.x, rift.y, rift.z, 1.25, 0.095);
-    fx.spiral(off(rift, -1.6, 0.6, 1.2), rift, 0.55, 1.2, 0.14, 0.16, false, 0);
-    fx.spiral(off(rift, -1.6, -0.5, -1.2), rift, 0.55, 1.2, 0.14, 0.16, true, Math.PI);
-  });
-  // Nhịp 4 (Impact, 0,23 s): kiếm lao xuyên khe nứt + 7 nhát cắt không gian nhọn chữ thập + chớp đỉnh bùng nổ
-  fx.after(0.23, () => {
-    const out = off(t(1.35), 2.1, 0, 0);
-    fx.sword(rift.clone(), rift.clone().lerp(out, 0.5), out, out, { flightDur: 0.14, holdDur: 0.04, scale: 1.35, secondary: true, ribbon: 0.26 });
-    for (let i = 0; i < 7; i++) {
-      fx.after(i * 0.036, () => fx.airCut(c.tx, c.ty + 1.45 + (fx.rand() - 0.5) * 1.1, c.tz, (i / 7) * Math.PI + 0.18, 5.8, 0.36, i % 2 === 1));
-    }
-    fx.after(0.23, () => {
-      fx.hitFlare(c.tx, c.ty + 1.45, c.tz, 2.7);
-      fx.ring(c.tx, c.ty, c.tz, 4.3, 0.5);
-      fx.burst(c.tx, c.ty + 0.9, c.tz, 24, 6.8, 0.95);
-    });
-    // Nhịp 5 (Aftermath, 0,51 s): vũng mực giọt vệ tinh gọn quanh đích + 3 vết rạn chữ thập + sóng dư chấn vòng 2
-    fx.after(0.28, () => {
-      const groundY = Math.max(c.ty, F.oy);
-      fx.crater(c.tx, groundY, c.tz, 2.8, 2.1);
-      for (let k = 0; k < 3; k++) fx.crack(c.tx, groundY, c.tz, 3.6, ang + (k - 1) * 0.95, 1.65);
-      fx.ring(c.tx, groundY, c.tz, 4.9, 0.55);
-    });
-  });
+  fx.lietKhong().play(c.tx, Math.max(c.ty, F.oy), c.tz, F.yaw);
 };
 
 /**
