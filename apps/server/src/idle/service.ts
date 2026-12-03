@@ -164,7 +164,8 @@ export class IdleService {
       charId,
       st,
       ...(settledAtJoin.settled ? { towerSettled: settledAtJoin.settled } : {}),
-      nextBattleAt: Math.max(now, this.nextAt.get(charId) ?? 0),
+      // `nextAt` chỉ trong RAM; mốc chốt sổ lưu DB nên sau khởi động lại vòng bơm cũng không chạy trận mới trước khi hết chu kỳ đã trả.
+      nextBattleAt: Math.max(now, this.nextAt.get(charId) ?? 0, st.lastSettleTs),
       battleNo: 0,
       lastBossAt: this.bossAt.get(charId) ?? 0,
       tower: null,

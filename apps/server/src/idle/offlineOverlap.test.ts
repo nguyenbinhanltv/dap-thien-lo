@@ -91,6 +91,18 @@ describe('Thu Hoạch offline không trả lại thời gian đã trả trực t
     expect(w.offlineSecs()).toBe(70);
   });
 
+  it('khởi động lại GIỮA chu kỳ đã trả: vòng bơm không chạy trận mới (trả lại phần còn lại) trước khi hết chu kỳ', () => {
+    const w = world();
+    const paidUntil = farmOnce(w, w.boot());
+    w.advance(2000);
+    const b2 = w.boot();
+    b2.svc.join(w.id);
+    expect(b2.svc.sessions.get(w.id)!.nextBattleAt).toBeGreaterThanOrEqual(paidUntil);
+    expect(b2.svc.tick()).toHaveLength(0);
+    w.clock.t = paidUntil + 1;
+    expect(b2.svc.tick()).toHaveLength(1);
+  });
+
   it('khởi động lại giữa chu kỳ đã trả rồi chơi tay: trận không được trả phần chu kỳ cày trước đó', () => {
     const w = world();
     const paidUntil = farmOnce(w, w.boot());
