@@ -1,6 +1,6 @@
 # Biển Quái: chế độ bầy quái (horde)
 
-Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha: **H0 (03/12): spike vẽ bầy** (cổng G1, đạt), **H1 (03/12): mô phỏng bầy quái ở `packages/shared`** (mục "H1" bên dưới), **H2: nối sân khấu**, **H3: camera, đấu trường, đọc trận** (cuối trang). Chế độ chơi tay mặc định KHÔNG đổi: `ACTION_ALIVE_MAX` vẫn 40, hằng số thưởng và server giữ nguyên; Biển Quái sẽ nằm sau `?play=horde` tới cổng G3 và trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
+Kế hoạch "Biển Quái" đưa chế độ chơi tay lên 300 quái sống trên desktop, 150 trên điện thoại, camera xa. Trang này ghi kết quả từng pha: **H0 (03/12): spike vẽ bầy** (cổng G1, đạt), **H1 (03/12): mô phỏng bầy quái ở `packages/shared`** (mục "H1" bên dưới), **H2: nối sân khấu**, **H3: camera, đấu trường, đọc trận** (cuối trang). Chế độ chơi tay mặc định KHÔNG đổi: `ACTION_ALIVE_MAX` vẫn 40, hằng số thưởng và server giữ nguyên; Biển Quái nằm sau `?play=horde` tới cổng G3. Từ **H5** (mục "H5" cuối trang) server dựng kế hoạch bầy qua cùng `idle.action.start/finish` (cờ `horde: true`) và trả thưởng như chơi tay, có trần theo thời gian thực.
 
 ## H0 đã dựng gì
 
@@ -112,7 +112,7 @@ Luật và giới hạn của H1:
 - **Xác định, 30 Hz:** chỉ PRNG có hạt của kế hoạch, duyệt theo chỉ số ô nhớ; cùng (kế hoạch, chuỗi ý định) cho cùng tổng kết, cùng chuỗi cue và cùng chuỗi sự kiện lính (test băm).
 - **Không cấp phát theo số quái trong bước:** di chuyển, lưới, cắn, kiếm bay, sự kiện lính đều ghi mảng cấp sẵn (512 ô lính, 24 ô kiếm, 1024 sự kiện/bước). Còn cấp phát nhỏ theo SỰ KIỆN như lớp cha: cue của thực thể (ra chiêu, trúng đòn lên người chơi/tinh anh), đối tượng kết quả của `rollHit` mỗi đòn.
 - **Cắn mang `src = −1`** trong cue `hit` lên người chơi (không có thực thể tương ứng); phản đòn của người chơi trừ vào con vừa cắn.
-- **Chưa có thưởng:** kế hoạch dựng ở client, không gọi `idle.action.finish`. H5 mới đưa việc dựng kế hoạch, hằng số và kiểm vào server.
+- **Chưa có thưởng (tới H5):** kế hoạch dựng ở client, không gọi `idle.action.finish`. H5 đã đưa việc dựng kế hoạch, hằng số và kiểm vào server (mục "H5").
 - Quái lính bỏ qua ấn/choáng (trúng mà chưa chết thì bị đánh bật). Vật cản của sân kiểm so le (mỗi con 1 lần / 4 bước).
 
 ### Số đo H1 (vitest, i5-12400F)
@@ -467,3 +467,101 @@ Trận thật (`pnpm shots horde --mode skills --secs 20`, i5-12400F + RTX 3060 
 - `packages/shared/src/action/sim.ts` chỉ thêm ba móc `protected` (`skillAim`, `skillOverride`, `strikeEnt`) với mặc định giữ nguyên hành vi: test vàng `idleGolden`, `actionPlan` và toàn bộ test `src/action` không đổi; `simulateBattle` và server không bị đụng. `ACTION_ALIVE_MAX` và hằng thưởng không đổi.
 - Tổng quái và thời lượng tối thiểu vẫn như ghi chú H1 (`hordeTotals`); với bộ chiêu, trận tự lái ngắn hơn và số hạ mỗi giây cao hơn nhiều (ảnh đo ở cấp 30 với sân được bơm đầy: khoảng 75 con/giây), nên trần thưởng theo thời gian thực của server là thứ chặn, không phải số hạ; mọi kiểm "số hạ mỗi giây" hay thời lượng tối thiểu phải cân trên kế hoạch CÓ bộ chiêu (một bước mô phỏng có thể hạ hơn 100 con).
 - Lượng giác (`Math.sin/cos/atan2`) trong hình quạt / quỹ đạo không đồng nhất từng bit giữa các engine JS: chỉ thành vấn đề nếu server mô phỏng lại.
+
+## H5 (03/12): server, nhịp sóng, cân bằng
+
+Trận Biển Quái giờ là trận chơi tay có thưởng. Luật server giữ nguyên (ngoại lệ "client báo kết quả" vẫn chỉ là thắng/thua + số giết); chỉ thêm hằng số dùng chung ở `packages/shared` cho thời lượng tối thiểu và kẹp số giết.
+
+### Server và giao thức
+
+- `idle.action.start` nhận thêm MỘT cờ boolean `horde` (`parseIdleMsg` chặn kiểu khác; mọi trường lạ như `kit`, `total`, `aliveMax`, `minDurMs` bị bỏ). Server dựng `hordePlan(build, …)` từ `packages/content` (gồm `plan.horde.kit` từ `HORDE_KITS`), cấp token một lần như chơi tay; Ải Chủ (`mode: 'boss'`) với `horde` vẫn là kế hoạch Ải Chủ.
+- Kẹp số giết theo `hordeTotals(plan)` (lính + thực thể), không theo `actionTotals` (chỉ đếm tinh anh).
+- **Thời lượng tối thiểu theo lịch sinh** (`hordeSchedule` + `hordeMinDurMs` trong `packages/shared/src/action/horde/plan.ts`): báo `kills` con (gồm `elites` tinh anh) thì phải ≥ mốc sớm nhất mà lịch thủy triều + đợt thực thể đã sinh đủ chừng ấy con, trừ `SEA_MIN_SLACK_MS` (500 ms), sàn `ACTION_MIN_BASE_MS`. Không phụ thuộc tốc độ diệt (một bước mô phỏng có thể hạ trên 100 con) nên không cần hiệu chỉnh theo bộ chiêu; công thức 12 quái cũ (`actionMinDurMs`) sẽ cho phép báo 1 200 con sau 3 phút cộng dồn sai. Thắng trọn ở Ải đầu: 87,9 s; trận tự lái nhanh nhất đo được 92–94 s (bảng dưới), tức chặn dưới sát mà người thật không chạm. `checkActionClaim` dùng lịch khi `run.sched` có mặt; trận thường giữ `minDurMs` cũ.
+- **Thưởng:** cùng `actionFarmReward(kills, total, now − startedAt, cycleMs, maxCycles)` × `ACTION_BONUS`, ghi trong một transaction với khóa `action:<char>:<token>` + sổ cái. Trần chu kỳ của trận bầy là `SEA_MAX_CYCLES` = 5 (trận thường `ACTION_MAX_CYCLES`); trần thật vẫn là đồng hồ server: thưởng tỉ lệ với thời gian server đã trôi, mỗi phiên chỉ một trận sống (`run_live`), nên mỗi giờ không thể vượt `ACTION_BONUS` × số chu kỳ cày idle của giờ đó, bất kể chế độ.
+- Client: `ActionLoop` (4 tham số `horde`) gửi `horde: true`, `settle()` chờ `hordeMinDurMs` theo số đã giết; `frameLoop` bỏ nhánh "Biển Quái = phòng thử cục bộ", `?play=horde` đi vòng server như chơi tay (phòng thử `?idle=mock&lab=…`/Diễn Võ giữ nguyên). API giả cục bộ (`ui/idle/api.ts`) dựng cùng kế hoạch.
+- Bot: `pnpm bots` cho một nửa số bot chơi tay mở trận bầy (`HordeSim` + `hordeAutopilot`); `pnpm --filter @dtl/bot-client security` thêm 6 bài `idle(bầy)`.
+
+### Cân bằng (hằng số ở `packages/shared/src/action/horde/types.ts`)
+
+- **Sàn 1 sát thương của cú cắn:** `rollHit` tách thành `rollHitRaw` (kết quả y hệt, test vàng không đổi); `ActionSim.damage` gọi móc `protected roll`. `HordeSim` ghi đè cho quái lính: cộng dồn phần lẻ (`biteCarry`), cú cắn chỉ trừ máu khi dồn đủ 1 (cú 0 = sượt, không cue). ATK quái lính giữ 2 số lẻ (`atk × biteMul`), không còn sàn 1.
+- **Nhập môn theo Ải** (`hordeOnboard(ref, kit)`): đếm chiêu của bộ chiêu bầy mà build THAM CHIẾU của Ải/Tầng dùng (Pháp Lệnh + tuyệt chiêu); 1 chiêu → 0, ≥ 3 → 1 (`SEA_ONBOARD_KIT`). Các hằng số nội suy giữa `SEA_NEW` (người mới: ×34 quái, lính chết một đòn 0,85, triều dâng trong 55% pha, cắn ×0,3, tinh anh ×0,5) và bộ đầy đủ (×60, lính cần 2 đòn thường, triều dâng 25% pha để bầy dồn tới trần, cắn ×0,4, tinh anh ×0,8). Kiếm tu / Lâm Thồn cấp 1–4 chỉ có Kiếm Khí Trảm trong bộ chiêu, cấp 5 thêm mưa kiếm + kiếm xoay, cấp 8 thêm tuyệt chiêu.
+- **Mật độ:** `SEA_MUL` 45 → 60, `SEA_HP_OF_HIT` 0,85 → 2, `SEA_TIDE_RISE` 0,45 → 0,25 (triều dâng nhanh hơn khả năng dọn nên `aliveMax` là thứ chặn, sân chạm 300/150). `SEA_ELITE_HP_MUL` 0,5 → 0,8.
+- **Trần xác chung** (`capCorpses` trong `apps/client/src/game/action/minionPool.ts`): tổng xác đang tan của MỌI bể ≤ `DYING_ROOM` (96), bỏ xác cũ nhất trước; số bản thể vẽ ≤ trần sống + 96 bất kể số loại quái (trước: mỗi bể 96).
+
+Bảng (`pnpm idle:balance --horde`, `packages/content/src/idleHordeBalance.ts`; 6 hạt mỗi dòng, đồ tham chiếu phẩm 2 +0, desktop). `new` = nhân vật mới (đồ `newCharState`) cấp 1–3; `low/mid/high` = build tham chiếu. Lái: `still` đứng yên (chỉ tự tung chiêu), `auto` = `hordeAutopilot`, `kite` = thả diều vòng tròn (`hordeKite`). Cột: tỉ lệ thắng, giây trung bình / nhanh nhất, máu thấp nhất, đỉnh lính sống (trung bình / lớn nhất), phần sát thương do tinh anh, tuổi thọ tinh anh (s).
+
+| Hướng | loại | Ải · Tầng · cấp | lái | thắng | giây (nhanh) | máu min | đỉnh sống | tinh anh % st / sống |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kiếm tu | new | ai_nk_1 · 1 · 1 | still / auto / kite | 100 / 100 / 100% | 99 / 95 / 99 (94) | 25 / 86 / 98% | 115–143 (≤155) | 27–86% / 6–8 s |
+| Kiếm tu | new | ai_nk_1 · 1 · 3 | still / auto / kite | 100 / 100 / 100% | 96 / 95 / 99 (93) | 45 / 91 / 98% | 115–136 | 24–84% / 5–8 s |
+| Kiếm tu | low | ai_nk_2 · 5 · 4 | still / auto / kite | 17 / 100 / 100% | 93 / 96 / 99 | 0 / 86 / 97% | 116–133 | 26–70% / 6–9 s |
+| Kiếm tu | mid | ai_nk_5 · 5 · 10 | still / auto / kite | 100% | 102 / 100 / 101 | 70 / 94 / 97% | 222–297 (300) | 16–45% / 7–9 s |
+| Kiếm tu | mid | ai_kd_1 · 10 · 22 | still / auto / kite | 100% | 106 / 102 / 105 | 50 / 93 / 96% | 254–296 (300) | 42–73% / 10–17 s |
+| Kiếm tu | high | ai_ab_1 · 10 · 34 | still / auto / kite | 100% | 106 / 103 / 105 | 89 / 97 / 99% | 242–300 | 31–79% / 11–15 s |
+| Kiếm tu | high | ai_ds_2 · 20 · 50 | still / auto / kite | 0 / 100 / 100% | 98 / 118 / 124 | 0 / 85 / 90% | 231–291 (300) | 75–87% / 28–34 s |
+| Lâm Thồn | new | ai_nk_1 · 1 · 1–3 | still / auto / kite | 100% | 94 / 94 / 98 (92) | 67–78 / 94–97 / 99% | 88–123 | 13–96% / 3–7 s |
+| Lâm Thồn | low | ai_nk_2 · 5 · 4 | still / auto / kite | 100% | 94 / 95 / 99 | 48 / 92 / 98% | 87–116 | 32–83% / 4–6 s |
+| Lâm Thồn | mid | ai_nk_5 · 5 / ai_kd_1 · 10 | still / auto / kite | 100% | 97–105 | 38–49 / 92–93 / 96–97% | 277–300 | 8–54% / 5–17 s |
+| Lâm Thồn | high | ai_ab_1 · 10 · 34 | still / auto / kite | 100% | 100–106 | 91 / 96 / 99% | 284–300 | 41–52% / 9–18 s |
+| Lâm Thồn | high | ai_ds_2 · 20 · 50 | still / auto / kite | 0 / 100 / 100% | 101 / 118 / 127 | 0 / 79 / 75% | 280–294 (300) | 75–84% / 27–40 s |
+
+Điện thoại (`--low`, trần 150): ở mid/high đỉnh sống đúng 150 mọi dòng; người mới 89–131; thắng 100% với `auto`, máu thấp nhất 82–97%. Trước H5 (hằng số H4): nhân vật cấp 1–3 đứng yên thua ở giây 56–76, đỉnh sống 90–250, trung bình 21–68.
+
+Đọc bảng: người mới đứng yên vẫn thắng (máu còn 25–78%), chơi tự lái / thả diều gần như không mất máu; ở Ải đúng sức sân chạm trần 300 (desktop) / 150 (điện thoại); tinh anh sống 5–40 giây và gây phần lớn sát thương ở Ải cao (đứng yên ở `ai_ds_2` thua, phải di chuyển). Trận dài 92–127 s so với mức tối thiểu 87,9 s. `low ai_nk_2 · 5` Kiếm tu cấp 4 đứng yên thua ở 93 s SAU khi đã hạ hết lính (tinh anh đỉnh cuối): Tầng 5 vượt cấp, chấp nhận.
+
+### Thưởng mỗi giờ: Biển Quái ≤ chơi tay
+
+`pnpm idle:balance --horde --pilots=auto --reward`: số "trận cày idle thắng" quy đổi mỗi giờ theo đúng luật server (`actionFarmReward`, trần `ACTION_RUNS_PER_HOUR`, `SEA_MAX_CYCLES` / `ACTION_MAX_CYCLES`), cùng build / Ải / Tầng; chơi tay dùng `autopilot` trên kế hoạch thường.
+
+| Hướng | dòng | Biển Quái/h | chơi tay/h | cày idle/h | BQ / tay |
+| --- | --- | --- | --- | --- | --- |
+| Kiếm tu | new ai_nk_1 · 1 · cấp 1 / 3 | 87 / 96 | 87 / 96 | 79 / 87 | 1,00 |
+| Kiếm tu | low ai_nk_2 · 5 | 85 | 85 | 78 | 1,00 |
+| Kiếm tu | mid ai_nk_5 · 5 / ai_kd_1 · 10 | 81 / 51 | 81 / 51 | 74 / 46 | 1,00 |
+| Kiếm tu | high ai_ab_1 · 10 / ai_ds_2 · 20 | 71 / 34 | 71 / 34 | 64 / 31 | 1,00 |
+| Lâm Thồn | new ai_nk_1 · 1 · cấp 1 / 3 | 112 / 115 | 112 / 115 | 102 / 105 | 1,00 |
+| Lâm Thồn | mid ai_nk_5 · 5 / ai_kd_1 · 10 | 94 / 54 | 94 / 54 | 85 / 49 | 1,00 |
+| Lâm Thồn | high ai_ab_1 · 10 / ai_ds_2 · 20 | 77 / 39 | 77 / 39 | 70 / 35 | 1,00 |
+
+Hai chế độ bằng nhau và cùng ≈ 1,1 × cày idle vì cả hai bị chặn bởi thời gian server (thưởng = tỉ lệ giết × min(trần chu kỳ, thời gian trôi / chu kỳ idle)); Biển Quái không thể vượt chơi tay ở cùng Ải/Tầng: trận dài hơn thì trả nhiều hơn đúng theo thời gian, trần mỗi trận 5 chu kỳ (~95–230 s ở các Ải trên, luôn ≥ `maxSec` hoặc ≥ độ dài trận nên không cắt thưởng hợp lệ).
+
+### Kiểm thử
+
+- `packages/shared/src/action/reward.test.ts`: cờ `horde` (chỉ boolean, bỏ trường lạ), `hordeMinDurMs` (đơn điệu, sàn, Infinity khi vượt tổng/tinh anh), `checkActionClaim` dùng lịch, trần `SEA_MAX_CYCLES`. `horde/sim.test.ts`: nhập môn 0 / 0,5 / 1, số lính, máu theo đòn, triều, ATK lẻ.
+- `apps/server/src/idle/action.test.ts` (mục "Biển Quái (H5)"): server dựng kế hoạch + bộ chiêu, `minDurMs` theo lịch, trần bản thấp 150, `run_fast` theo số giết, token một lần, khóa sổ cái `action:<char>:<token>`, kẹp `hordeTotals` (+1 lính / +1 tinh anh → `bad_msg`, tiêu token), thưởng 100 s bằng trận thường, kẹp `SEA_MAX_CYCLES`.
+- Test vàng (`idleGolden`, `actionPlan`), toàn bộ `src/action`, Tháp / Luận Đạo / offline không đổi.
+
+### Số đo H5
+
+i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, dưới `perf.lock`. CPU = `Game.frame()` trung bình / p95 ms; tam giác lớn nhất.
+
+| Lượt | renderer · khung | lính | draw | tam giác | CPU tb / p95 |
+| --- | --- | --- | --- | --- | --- |
+| `--mode sim --secs 8` | WebGPU desktop | 300 (tb 297) | 23 | 1,17 tr | 2,01 / 2,6 |
+| | WebGL2 desktop | 300 (tb 299) | 23 | 1,17 tr | 1,94 / 2,8 |
+| | WebGPU phone | 150 (tb 148) | 23 | 0,30 tr | 2,27 / 4,1 |
+| | WebGL2 phone | 150 (tb 149) | 23 | 0,28 tr | 2,76 / 5,0 |
+| `--mode skills` (cấp 30, 5 chiêu) | WebGPU desktop Kiếm tu / Lâm Thồn | 300 | 24 / 21 | 1,17 / 1,16 tr | 1,67 / 2,3 · 1,41 / 1,8 |
+| | WebGL2 desktop Kiếm tu / Lâm Thồn | 300 | 24 / 21 | 1,17 / 1,16 tr | 1,46 / 1,9 · 1,38 / 1,8 |
+| | WebGPU phone Kiếm tu / Lâm Thồn | 150 | 23 / 21 | 0,31 / 0,29 tr | 1,90 / 3,4 · 1,77 / 3,2 |
+| | WebGL2 phone Kiếm tu / Lâm Thồn | 150 | 24 / 21 | 0,31 / 0,29 tr | 1,81 / 3,3 · 1,69 / 3,1 |
+
+G1 ĐẠT mọi dòng (kể cả các khung có chiêu), 0 lỗi console, không khung đen. Tam giác ở 300 con: 1,17 tr so với 1,56–1,72 tr của H4 nhờ trần xác chung. Lượt bóp CPU ×4 (chỉ tham khảo) như các pha trước: phone 14,4 / 22,9 (WebGPU), 25,4 / 38,1 ms (WebGL2). Lượt `--mode skills` đầu bị 2 lỗi console + một lần treo vì tôi sửa file giữa lúc Vite đang chạy (tải lại trang); chạy lại không sửa gì: 0 lỗi.
+
+Chế độ chơi tay mặc định (`pnpm shots idlestage --mode action`, WebGPU 1280×720, Kiếm tu cấp 8 Ải đầu): H5 1,93 / 2,6 ms, draw p95 78, 0,629 tr tam giác; `origin/main` (2fd3301f) 1,98 / 2,7 ms, draw p95 78, 0,629 tr; trạng thái trận lúc dừng giống hệt (đợt 3, hạ 36/61, máu 823). Server: `pnpm bots --count 100` 240 s (12 bot đánh Biển Quái): 0 dòng `refId`, bơm p95 10,7 ms, RSS ~154 MB, `idle.action.start` p95 5 ms, `finish` p95 2 ms.
+
+### Rủi ro H5
+
+- **Nhập môn theo Ải, không theo người chơi:** cùng Ải/Tầng thì mọi người cùng bộ số; người cấp thấp vượt Tầng (ví dụ Kiếm tu cấp 4 ở `ai_nk_2` Tầng 5) gặp bầy đầy đủ.
+- **Thời lượng tối thiểu là chặn dưới theo lịch sinh**, không theo sức người chơi: một client gian có thể báo thắng trọn sau 87,9 s đồng hồ server ở mọi Tầng nó được vào. Thưởng vẫn bị chặn theo thời gian nên không lợi hơn chơi thật; chỉ phần tiến độ (lên Tầng khi `times ≥ 1`) là "thắng mà không đánh", giống chơi tay hiện nay.
+- **Cú cắn sượt (0) không có cue** nên nhân vật mạnh ở Ải thấp thấy quái cắn mà không nhấp máu; HUD vẫn thấy clip cắn của quái.
+- **Tinh anh ở Ải cao** gây 75–87% sát thương: đứng yên thua; cần người chơi thử (G2) xem có quá gắt.
+- **Rò có từ trước (netcode-reviewer, chưa sửa ở H5):** vòng bơm cày idle trả trước một chu kỳ khi bắn, chỉ nghỉ 15 s sau mỗi trận chơi tay, nên client mở trận ngay sau một lượt bơm được hưởng chồng: ước chơi tay ~1,37×, Biển Quái ~1,22× idle/giờ (tài liệu hứa 1,1×). Cần PR riêng (trừ phần chu kỳ chưa dùng khi `action.start`, hoặc tính `startedAt` từ `nextBattleAt`).
+- `SEA_MAX_CYCLES` hiếm khi chạm (chu kỳ idle ở Ải đầu ~45 s × 5 > `maxSec`); trần thật là đồng hồ server.
+
+### G2 (người chơi thử) nên xem
+
+- Cấp 1–3 ở Ải đầu: có thấy đe dọa không (máu tụt còn 25–45% khi đứng yên) hay quá dễ khi di chuyển.
+- Ải trung / cao: sân 300 con có "biển" không; tinh anh đỉnh cuối ở `ai_ds_2` có công bằng không.
+- Trận dài ~95–125 s: có lê thê không; HUD "Chơi thử" phải tắt khi trận có token.
+- Thưởng sau trận bầy vs trận chơi tay thường cùng Ải: phải xấp xỉ nhau theo thời gian.

@@ -45,7 +45,9 @@ describe('Biển Quái H2: nguồn trận sống', () => {
   });
 
   it('cue ra chiêu nhắm quái lính (target −1) mang điểm ngắm nằm trong sân; cắn lên người chơi là cue trúng đòn src −1', () => {
-    const src = new LiveSource(horde(3), () => idle);
+    // H5: cú cắn giữ phần lẻ (không sàn 1), build cấp 8 gần như không mất máu ở Ải đầu → đo cú cắn bằng nhân vật cấp 1 đứng yên
+    const weak = hordePlan(refBuild('kiem_tu', 1, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 3 })!;
+    const src = new LiveSource(weak, () => idle);
     const aims: CastAim[] = [];
     let bites = 0;
     const A = src.plan.arena;

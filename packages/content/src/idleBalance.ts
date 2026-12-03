@@ -2,6 +2,7 @@
 //   Tham số: --paths=kiem_tu,tuyet_thuc --n=40 --q=2 --plus=0 --stage=ai_nk_3 --tiers=1,5,10 --level=<cấp> --lc
 // Với mỗi Ải/Tầng và mỗi hướng tu in tỉ lệ thắng, thời gian trận, HP còn lại, DPS/EHP/LC của build tham chiếu.
 //   --action: chế độ chơi tay (ActionSim + autopilot, n mặc định 8) so với cày idle: thắng, giây, % quái hạ, thưởng/giờ (src/idleActionBalance.ts).
+//   --horde: Biển Quái (HordeSim, đứng yên / tự lái / thả diều) (src/idleHordeBalance.ts).
 import { IDLE_ENEMY_SCALE, type Quality } from '@dtl/shared';
 import { IDLE_STAGES } from './idle';
 import { bossRun, refBuild, stageBattle, type RefGear } from './idleBuild';
@@ -19,9 +20,12 @@ IDLE_ENEMY_SCALE.atk = Number(arg('atk', String(IDLE_ENEMY_SCALE.atk)));
 export { winRate, requiredScale, scaleBuild, dpsRef, lcOf, type RunStat } from './idleMeasure';
 import { winRate, requiredScale, lcOf } from './idleMeasure';
 import { actionRuns, idleCycle, rewardPerHour } from './idleActionBalance';
+import { hordeMain } from './idleHordeBalance';
 
 const isMain = process.argv[1]?.endsWith('idleBalance.ts');
-if (isMain && process.argv.includes('--action')) {
+if (isMain && process.argv.includes('--horde')) {
+  hordeMain(arg, (k) => process.argv.includes(`--${k}`), gear);
+} else if (isMain && process.argv.includes('--action')) {
   const n = Number(arg('n', '8'));
   const pct = (x: number): string => `${(x * 100).toFixed(0).padStart(3)}%`;
   console.log(`idle:balance --action — n=${n}, trang bị q=${gear.q} +${gear.plus} bp=${gear.bpLevel}; thưởng/giờ quy ra số trận cày idle thắng`);

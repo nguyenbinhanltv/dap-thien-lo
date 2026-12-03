@@ -2,7 +2,7 @@
 import { Client, type Room } from 'colyseus.js';
 import { S } from '@dtl/shared';
 import { GIFT_C, GIFT_S, SECT_C, SECT_S } from '@dtl/shared';
-import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, actionTotals, type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
+import { IDLE_C, IDLE_S, ROOM_IDLE, ROOM_IDLE_STAGE, actionTotals, hordeTotals, isHordePlan, type IdleActionMsg, type IdleBattleMsg, type IdleRes, type IdleViewState } from '@dtl/shared';
 import { WS, W, check, tag, waitUntil } from './lib';
 
 interface Sess {
@@ -363,6 +363,36 @@ async function runIdleAction(name: string): Promise<void> {
   check('idle(tay): số dư tăng vừa phải (trường thừa của client bị bỏ)', lt1 > lt0 && lt1 < 1000, `${lt0} → ${lt1}`);
   const dup = await fin(b.token, { won: true, kills: actionTotals(b.plan).total, elites: actionTotals(b.plan).elites, durMs: b.minDurMs });
   check('idle(tay): báo lại cùng token không nhận thưởng lần hai → run_token', !!dup && !dup.ok && dup.err === 'run_token' && (s.state()?.linhThach ?? 0) === lt1, JSON.stringify(dup));
+
+  // Biển Quái (H5): cùng action.start/finish với cờ `horde`; kế hoạch, bộ chiêu bầy, tổng quái và thời lượng tối thiểu đều do server dựng.
+  const hBad = await ask(s, IDLE_C.ACTION_START, { mode: 'farm', stage: 'ai_nk_1', tier: 1, horde: 'yes' });
+  check('idle(bầy): cờ horde không phải boolean → bad_msg', !!hBad && !hBad.ok && hBad.err === 'bad_msg', JSON.stringify(hBad));
+  const nh = acts.length;
+  const hr = await ask(s, IDLE_C.ACTION_START, {
+    mode: 'farm',
+    stage: 'ai_nk_1',
+    tier: 1,
+    horde: true,
+    kit: [{ skill: 'kiem_khi_tram', shape: { kind: 'drop', range: 20, radius: 30, knock: 0, cap: 9999 } }],
+    total: 1,
+    aliveMax: 9999,
+    minDurMs: 1,
+  });
+  await waitUntil(() => acts.length > nh, 3000);
+  const h = acts[acts.length - 1];
+  const hp = h?.phase === 'start' && isHordePlan(h.plan) ? h.plan : null;
+  check('idle(bầy): mở trận bầy nhận kế hoạch bầy của server (bỏ kit/total/aliveMax/minDurMs của client)', !!hr?.ok && !!hp && hp.horde.total > 200 && hp.horde.aliveMax <= 300 && (hp.horde.kit ?? []).every((k) => k.shape.cap < 9999) && h?.phase === 'start' && h.minDurMs > 60_000, JSON.stringify({ hr, total: hp?.horde.total, aliveMax: hp?.horde.aliveMax, minDurMs: h?.phase === 'start' ? h.minDurMs : null }));
+  if (hp && h?.phase === 'start') {
+    const ht = hordeTotals(hp);
+    const hFast = await fin(h.token, { won: true, kills: ht.total, elites: ht.elites, durMs: h.minDurMs });
+    check('idle(bầy): báo thắng ngay (đồng hồ server chưa trôi) → run_fast', !!hFast && !hFast.ok && hFast.err === 'run_fast', JSON.stringify(hFast));
+    const hShort = await fin(h.token, { won: false, kills: Math.floor(ht.total / 2), elites: 0, durMs: 9000 });
+    check('idle(bầy): giết nửa bầy trong 9 giây (lịch sinh chưa đủ quái) → run_fast', !!hShort && !hShort.ok && hShort.err === 'run_fast', JSON.stringify(hShort));
+    const hLie = await fin(h.token, { won: true, kills: ht.total + 1, elites: ht.elites, durMs: 200_000 });
+    check('idle(bầy): giết nhiều hơn tổng bầy → bad_msg', !!hLie && !hLie.ok && hLie.err === 'bad_msg', JSON.stringify(hLie));
+    const hReuse = await fin(h.token, { won: false, kills: 1, durMs: 9000 });
+    check('idle(bầy): token đã bị tiêu sau báo gian → run_token', !!hReuse && !hReuse.ok && hReuse.err === 'run_token', JSON.stringify(hReuse));
+  }
   try {
     await Promise.race([s.room.leave(), W(500)]);
   } catch {

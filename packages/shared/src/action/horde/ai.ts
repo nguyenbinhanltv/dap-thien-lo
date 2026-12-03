@@ -84,3 +84,36 @@ export function hordeAutopilot(sim: HordeSim): ActionInput {
   }
   return idle;
 }
+
+/** Bán kính vòng chạy của `hordeKite` quanh tâm sân (m). */
+const KITE_R = 11;
+
+/**
+ * Bot thả diều đơn giản (công cụ cân bằng `pnpm idle:balance --horde`): chạy vòng quanh tâm sân ở bán kính `KITE_R` (ngược chiều kim đồng hồ),
+ * né vạch cảnh báo như `hordeAutopilot`; chiêu để chế độ tự động lo. Thay cho người chơi biết chạy, không phải chiến thuật tối ưu.
+ */
+export function hordeKite(sim: HordeSim): ActionInput {
+  const me = sim.ent(0);
+  const idle: ActionInput = { mx: 0, mz: 0, cast: -1, auto: true };
+  if (!me || !me.alive) return idle;
+  for (const t of sim.teles()) {
+    const dx = me.x - t.x;
+    const dz = me.z - t.z;
+    const d = Math.hypot(dx, dz);
+    if (d > t.r + me.r + 0.3) continue;
+    if (d < 1e-3) return { ...idle, mx: 1, mz: 0 };
+    return { ...idle, mx: dx / d, mz: dz / d };
+  }
+  const A = sim.plan.arena;
+  const rx = me.x - A.cx;
+  const rz = me.z - A.cz;
+  const d = Math.hypot(rx, rz);
+  if (d < 0.5) return { ...idle, mx: 1, mz: 0 };
+  const ux = rx / d;
+  const uz = rz / d;
+  const pull = Math.max(-1, Math.min(1, (KITE_R - d) / 3));
+  const mx = -uz + ux * pull;
+  const mz = ux + uz * pull;
+  const m = Math.hypot(mx, mz) || 1;
+  return { ...idle, mx: mx / m, mz: mz / m };
+}

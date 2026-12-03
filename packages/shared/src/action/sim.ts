@@ -4,7 +4,7 @@
 // cơ chế Ải Chủ. Xác định: chỉ dùng PRNG có hạt của kế hoạch, không đọc đồng hồ; cùng (kế hoạch, chuỗi ý định) → cùng chuỗi cue.
 // SSOT: docs/handbook/action-mode.md.
 import { ccStunTicks, type IdleDrState } from '../idle/cc';
-import { baseCdSec, bossMechDue, cdTicks, condOk, idleMarkCount, rollHit, skillMaxTargets, skillReady, stanceOn, type CombatStats } from '../idle/combatCore';
+import { baseCdSec, bossMechDue, cdTicks, condOk, idleMarkCount, rollHit, skillMaxTargets, skillReady, stanceOn, type CombatStats, type HitCtx } from '../idle/combatCore';
 import { capStats } from '../idle/formulas';
 import { makeRng } from '../idle/rng';
 import { TICKS_PER_SEC, type IdleBuild, type IdleEnemy, type IdleMarkRule, type IdleSkill } from '../idle/simtypes';
@@ -248,6 +248,10 @@ export class ActionSim {
   /** Hướng ngắm của chiêu `sk` lúc ra chiêu (`R` = tầm theo `reach`). Biển Quái thay bằng cách ngắm theo hình chiêu của bầy. */
   protected skillAim(p: Ent, _sk: IdleSkill, R: number): Aim {
     return this.aimFrom(p, R);
+  }
+  /** Lăn sát thương một đòn (mặc định `rollHit`, sàn 1). Biển Quái thay cho cú cắn của quái lính (cộng dồn phần lẻ, có thể ra 0 = sượt qua, không cue). */
+  protected roll(src: Ent, dst: Ent, power: number, elem: string | undefined, extraMul: number, ctx: HitCtx): { dmg: number; crit: boolean } {
+    return rollHit(src, dst, power, elem, extraMul, ctx);
   }
   /** Áp hiệu quả của chiêu thay cho đường mặc định (true = đã xử lý xong). Biển Quái dùng cho bộ chiêu vùng của bầy. */
   protected skillOverride(_src: Ent, _sk: IdleSkill, _aim: Aim): boolean {
@@ -611,7 +615,9 @@ export class ActionSim {
 
   protected damage(src: Ent, dst: Ent, power: number, elem: string | undefined, extraMul: number, skill?: IdleSkill): number {
     if (!dst.alive || power <= 0) return 0;
-    const roll = rollHit(src, dst, power, elem, extraMul, { t: this.f, marks: this.marks, enrageMul: this.enrageMul(src) });
+    const roll = this.roll(src, dst, power, elem, extraMul, { t: this.f, marks: this.marks, enrageMul: this.enrageMul(src) });
+    // `rollHit` mặc định sàn 1 nên nhánh này chỉ chạy khi lớp con ghi đè `roll` (cú cắn sượt của Biển Quái): bỏ qua khiên, cue và thù hận.
+    if (roll.dmg <= 0) return 0;
     let dmg = roll.dmg;
     if (dst.shield > 0 && dst.shieldUntil > this.f) {
       const ab = Math.min(dst.shield, dmg);

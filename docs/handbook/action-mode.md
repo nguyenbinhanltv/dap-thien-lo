@@ -33,7 +33,7 @@ Trang này mô tả phần **dùng chung** (mô phỏng từng bước) và **gi
 
 | Tin | Payload | Phản hồi |
 | --- | --- | --- |
-| `IDLE_C.ACTION_START` `idle.action.start` | `{reqId, mode:'farm'\|'boss', stage, tier, pills?, low?}` (đan chỉ với boss) | `IDLE_S.RES` + `IDLE_S.ACTION {phase:'start', reqId, token, plan, minDurMs}` |
+| `IDLE_C.ACTION_START` `idle.action.start` | `{reqId, mode:'farm'\|'boss', stage, tier, pills?, low?, horde?}` (đan chỉ với boss; `horde: true` = trận Biển Quái, server dựng kế hoạch bầy, `docs/handbook/horde.md` mục H5) | `IDLE_S.RES` + `IDLE_S.ACTION {phase:'start', reqId, token, plan, minDurMs}` |
 | `IDLE_C.ACTION_FINISH` `idle.action.finish` | `{reqId, token, won, kills, elites, bossKilled, durMs}` | `IDLE_S.RES` + `IDLE_S.ACTION {phase:'finish', reqId, token, won, kills, reward}` + `IDLE_S.STATE` |
 
 Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ngắn hơn mức tối thiểu hoặc đồng hồ server chưa trôi đủ; giữ token, thử lại được), `run_cap` (quá 120 trận/giờ), `run_live` (đang có trận sống). Chuỗi hiển thị `idle.err.run_*` ở `packages/content/data/i18n/vi.ui.json`.
@@ -43,12 +43,12 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - `action.start`: kiểm điều kiện vào như cày (`canEnter`) hoặc thử Ải Chủ (đã mở, đủ Tầng, chưa hạ, đan hợp lệ, giãn cách `BOSS_COOLDOWN_MS`). Hạt HMAC bí mật, token `randomBytes(16)`. Cày tay cũng đặt `st.farm` để thưởng offline tiếp tục. Trận sống giữ ở `Session.action` (`apps/server/src/idle/core.ts`), chỉ trong bộ nhớ.
 - `action.finish` kiểm (`checkActionClaim`):
   - token đúng, dùng một lần (mọi kết cục trừ `run_fast` đều tiêu token);
-  - `kills ≤ total`, `elites ≤ tinh anh của kế hoạch`;
+  - `kills ≤ total`, `elites ≤ tinh anh của kế hoạch` (Biển Quái: `total` = `hordeTotals(plan)`, gồm cả quái lính);
   - `won` chỉ khi giết hết (cày) hoặc hạ Ải Chủ (`bossKilled`);
-  - `durMs ≥ actionMinDurMs(total)` và ≤ `maxSec`;
+  - `durMs ≥ actionMinDurMs(total)` và ≤ `maxSec`; Biển Quái: `durMs ≥ hordeMinDurMs(lịch sinh, kills, elites)` (mốc lịch thủy triều đã sinh đủ số con báo hạ, trừ 0,5 s);
   - thời gian thực ở server ≥ 0,9 × `durMs` và trận chưa quá `maxSec` + 30 s;
   - tối đa 120 trận mở mỗi giờ (`IdleService.actionRuns`).
-- Thưởng cày: `stage.reward` × `rewardScale` × `ACTION_BONUS`, rơi đồ/Khoáng theo tỉ lệ giết, có trần theo thời gian thực = thời gian trận ở server ÷ chu kỳ một trận cày idle cùng Ải/Tầng (mô phỏng lúc mở trận), nên mỗi giờ không hơn cày idle ngoài `ACTION_BONUS`; thắng thì cập nhật Tầng cao nhất, Nhật Khóa, Dược Liệu, Tự Đẩy Tầng. Ải Chủ: nhánh thắng như `runBoss` (đã hạ + thưởng đầu); đan tiêu ngay lúc mở trận (bỏ dở/hết hạn không hoàn).
+- Thưởng cày: `stage.reward` × `rewardScale` × `ACTION_BONUS`, rơi đồ/Khoáng theo tỉ lệ giết, có trần theo thời gian thực = thời gian trận ở server ÷ chu kỳ một trận cày idle cùng Ải/Tầng (mô phỏng lúc mở trận), nên mỗi giờ không hơn cày idle ngoài `ACTION_BONUS` (trần mỗi trận `ACTION_MAX_CYCLES`, Biển Quái `SEA_MAX_CYCLES` = 5 chu kỳ); thắng thì cập nhật Tầng cao nhất, Nhật Khóa, Dược Liệu, Tự Đẩy Tầng. Ải Chủ: nhánh thắng như `runBoss` (đã hạ + thưởng đầu); đan tiêu ngay lúc mở trận (bỏ dở/hết hạn không hoàn).
 - Commit kết thúc lỗi (phiên lệch DB): bỏ phiên như `runFarm`/`runBoss`, client vào lại.
 - Commit kind `action` (`apps/server/src/idle/store.ts`), khóa `action:<charId>:<token>`.
 - Vòng bơm cày idle (`IdleService.tick`) bỏ qua phiên có trận chơi tay đang sống và nghỉ 15 s sau mỗi trận. Client không gửi `action.start` (bot cũ, bản phát lại) vẫn được bơm như cũ.
@@ -80,7 +80,7 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
 - `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
 - Diễn Võ Trường (`?dienvo=1`, `?lab=`), trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
-- `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này bằng kế hoạch dựng ở client, CHƯA nhận thưởng và không gọi `idle.action.*`; xem `docs/handbook/horde.md` mục H2. `&zoom=<0.5–3>` nhân khoảng cách camera bám theo (thử khung xa).
+- `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này; từ H5 đi cùng vòng server (`idle.action.start` với `horde: true`, thưởng như chơi tay), xem `docs/handbook/horde.md` mục H2 và H5. `&zoom=<0.5–3>` nhân khoảng cách camera bám theo (thử khung xa).
 - Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`.
 - Ảnh và số đo: `pnpm shots idlestage --query "idle=mock&play=action&style=thuymac" [--renderer webgl2] [--view 390] [--every 4]`. Lệnh tự lái, chụp định kỳ và ghi `perf-action.json` (draw call, tam giác, CPU `Game.frame()`). Thêm `&touch=1` để ép chế độ cảm ứng.
 

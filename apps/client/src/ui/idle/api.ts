@@ -34,6 +34,10 @@ import {
   actionFarmReward,
   actionMinDurMs,
   actionTotals,
+  hordeMinDurMs,
+  hordeSchedule,
+  hordeTotals,
+  isHordePlan,
   type ActionPlan,
   type GearItem,
   type IdleBattleMsg,
@@ -45,7 +49,7 @@ import {
   type IdleTacticRule,
   type IdleViewState,
 } from '@dtl/shared';
-import { actionPlan } from '@dtl/content/idle-build';
+import { actionPlan, hordePlan } from '@dtl/content/idle-build';
 import {
   IDLE_DATA,
   IDLE_STAGES,
@@ -113,6 +117,8 @@ export interface ActionStartReq {
   tier: number;
   pills?: string[];
   low?: boolean;
+  /** Trận Biển Quái (`?play=horde`): server dựng kế hoạch bầy quái + bộ chiêu (docs/handbook/horde.md, mục H5). */
+  horde?: boolean;
 }
 /** Kế hoạch + token một lần do server cấp; báo kết quả không sớm hơn `minDurMs` kể từ lúc mở. */
 export interface ActionOpened {
@@ -438,13 +444,16 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         if (!stageUnlocked(st, IDLE_DATA, s) || (st.best[o.stage] ?? 0) < bd.tier) return fail('tier');
         if (st.bossDone.includes(bd.id)) return fail('boss_done');
       } else if (!canEnter(st, IDLE_DATA, s, o.tier)) return fail(stageUnlocked(st, IDLE_DATA, s) ? 'tier' : 'locked');
-      const plan = actionPlan(buildOfState(st), { mode: o.mode, stage: o.stage, tier: o.tier, seed: hashSeed('action', o.stage, o.tier, counter++), ...(o.low ? { low: true } : {}) });
+      const popts = { mode: o.mode, stage: o.stage, tier: o.tier, seed: hashSeed('action', o.stage, o.tier, counter++), ...(o.low ? { low: true } : {}) };
+      const plan = o.horde ? hordePlan(buildOfState(st), popts) : actionPlan(buildOfState(st), popts);
       if (!plan) return fail('internal');
       if (o.mode === 'farm' && !(st.farm && st.farm.stage === o.stage && st.farm.tier === o.tier)) commit({ ...st, farm: { stage: o.stage, tier: o.tier, batch: 0 } });
-      const tot = actionTotals(plan);
+      // Biển Quái: cùng luật server (tổng gồm quái lính, thời lượng tối thiểu theo lịch sinh)
+      const horde = isHordePlan(plan) && plan.horde.total > 0 ? plan : null;
+      const tot = horde ? hordeTotals(horde) : actionTotals(plan);
       const token = (counter++).toString(16).padStart(32, '0');
       actionRun = { token, mode: o.mode, stage: o.stage, tier: o.tier, total: tot.total, elites: tot.elites };
-      return { ok: true, token, plan, minDurMs: actionMinDurMs(tot.total) };
+      return { ok: true, token, plan, minDurMs: horde ? hordeMinDurMs(hordeSchedule(horde), tot.total, tot.elites) : actionMinDurMs(tot.total) };
     },
     actionFinish(o) {
       const run = actionRun;

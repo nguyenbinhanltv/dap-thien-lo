@@ -331,17 +331,16 @@ function startIdleStage(eng: Game): void {
  * Chế độ chơi tay (mặc định; `?play=idle` về phát lại; docs/handbook/action-mode.md): sân khấu `ActionStage` thay `IdleStage`.
  * Server thật (và `?idle=mock` không tham số thử): vòng `ActionLoop` mở trận `action.start`, báo `action.finish`, hiện thưởng server tính;
  * Tháp/Luận Đạo vẫn phát lại. Tham số thử với `?idle=mock` (`&path=kiem_tu|tuyet_thuc&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`):
- * kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh dùng đường này).
+ * kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh dùng đường này). `?play=horde` (Biển Quái) đi đúng hai đường này.
  */
 const ACTION_LAB_KEYS = ['path', 'level', 'stage', 'tier', 'boss', 'seed'];
 function startActionStage(eng: Game): void {
   void (async () => {
     try {
       const p = new URLSearchParams(location.search);
-      // Biển Quái (`?play=horde`): kế hoạch dựng ở client, CHƯA nhận thưởng, không bao giờ gọi `idle.action.start/finish` (cả khi nối server thật)
-      if (FLAGS.horde) return await startActionLab(eng, p);
-      // phòng tập Diễn Võ, đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3): luôn trận thử cục bộ
+      // phòng tập Diễn Võ, đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3) và tham số thử: luôn trận thử cục bộ (cả Biển Quái)
       if (FLAGS.idleMock && (FLAGS.dienvo || ACTION_LAB_KEYS.some((k) => p.has(k)))) return await startActionLab(eng, p);
+      // Biển Quái (`?play=horde`, H5): cùng vòng server như chơi tay (`idle.action.start` với `horde: true`): server dựng kế hoạch, cấp token, tự tính thưởng
       const [{ ActionLoop }, { idleApi }] = await Promise.all([import('../action/actionLoop'), import('../../ui/idle/api')]);
       // server thật: đợi API hub idle (IdleRoot nối room rồi mới đặt); quá lâu thì thôi (UI tự báo lỗi kết nối)
       const t0 = performance.now();
@@ -350,7 +349,7 @@ function startActionStage(eng: Game): void {
         await new Promise((r) => setTimeout(r, 100));
       }
       if (eng.disposed) return;
-      const loop = new ActionLoop(eng, idleApi, () => idleApi().view()?.path ?? 'kiem_tu');
+      const loop = new ActionLoop(eng, idleApi, () => idleApi().view()?.path ?? 'kiem_tu', FLAGS.horde);
       eng.actionLoop = loop;
       await loop.begin();
     } catch (e) {
@@ -363,18 +362,8 @@ function startActionStage(eng: Game): void {
 async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
   const { ActionStage, localPlan } = await import('../action/actionStage');
   const boss = p.get('boss') === '1';
-  let path = p.get('path') ?? 'kiem_tu';
-  let level = Number(p.get('level')) || (boss ? 12 : 8);
-  if (FLAGS.horde && !FLAGS.idleMock) {
-    // nối server thật: lấy hướng tu và cấp của nhân vật (chỉ để dựng build tham chiếu ở client; không gửi gì lên server)
-    const { idleApi } = await import('../../ui/idle/api');
-    const t0 = performance.now();
-    while (!idleApi().remote && !eng.disposed && performance.now() - t0 < 30_000) await new Promise((r) => setTimeout(r, 100));
-    if (eng.disposed) return;
-    const v = idleApi().view();
-    if (!p.has('path') && v?.path) path = v.path;
-    if (!p.has('level') && v?.level) level = v.level;
-  }
+  const path = p.get('path') ?? 'kiem_tu';
+  const level = Number(p.get('level')) || (boss ? 12 : 8);
   const stage = p.get('stage') ?? 'ai_nk_1';
   const tier = Number(p.get('tier')) || (boss ? 10 : 1);
   let seed = Number(p.get('seed') ?? 1) || 1;

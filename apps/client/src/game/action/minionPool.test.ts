@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINION_FX, MinionPool, POOL_BITE, POOL_DYING, POOL_RISE, POOL_RUN, type CrowdSink, type FieldView } from './minionPool';
+import { MINION_FX, MinionPool, POOL_BITE, POOL_DYING, POOL_RISE, POOL_RUN, capCorpses, type CrowdSink, type FieldView } from './minionPool';
 
 /** Bầy giả: ba mảng 4 float/bản thể như `CrowdMesh`, ghi lại lần đổi clip. */
 function sink(capacity: number): CrowdSink & { clips: number[]; anim: Float32Array } {
@@ -163,5 +163,49 @@ describe('MinionPool: bể bản thể quái lính', () => {
     pool.hit(0, true, 0, 0);
     pool.clear();
     expect([pool.n, pool.dying, mesh.count, slotInst[0], slotInst[1]]).toEqual([0, 0, 0, -1, -1]);
+  });
+});
+
+describe('capCorpses: trần xác chung mọi loại quái (H5)', () => {
+  it('tổng xác vượt trần thì bỏ xác cũ nhất của MỌI bể, con sống giữ nguyên, bộ đếm và nối ô nhớ đúng', () => {
+    const slotInst = new Int16Array(64).fill(-1);
+    const f = field(64);
+    let r = 0;
+    const mk = () => new MinionPool(sink(32), slotInst, { clips: { run: 0, bite: 1, death: 2 }, clipDur: [0.6, 0.5, 1.2], scale: 1, runRate: 1, rng: () => (r = (r + 0.37) % 1) });
+    const a = mk();
+    const b = mk();
+    // bể a: 6 con chết sớm (xác cũ), bể b: 6 con chết muộn hơn; mỗi bể còn 2 con sống
+    for (let s = 0; s < 8; s++) {
+      f.alive[s] = 1;
+      a.spawn(s, 0, 0, 0, 0);
+      f.alive[s + 8] = 1;
+      b.spawn(s + 8, 0, 0, 0, 0);
+    }
+    for (let s = 0; s < 6; s++) {
+      f.alive[s] = 0;
+      a.hit(slotInst[s]!, true, 1, 0);
+    }
+    a.update(0.1, f, 0);
+    b.update(0.1, f, 0);
+    for (let s = 8; s < 14; s++) {
+      f.alive[s] = 0;
+      b.hit(slotInst[s]!, true, 1, 0);
+    }
+    expect(a.dying + b.dying).toBe(12);
+    const scratch = new Float32Array(64);
+    expect(capCorpses([a, b], 12, scratch)).toBe(0);
+    // trần 8: bỏ 4 xác, đều là xác cũ của bể a
+    expect(capCorpses([a, b], 8, scratch)).toBe(4);
+    expect([a.dying, b.dying, a.n, b.n]).toEqual([2, 6, 4, 8]);
+    // trần 3: bỏ thêm 5 (2 của a rồi 3 xác cũ nhất còn lại của b)
+    expect(capCorpses([a, b], 3, scratch)).toBe(5);
+    expect([a.dying, b.dying]).toEqual([0, 3]);
+    // con sống vẫn nối đúng ô nhớ
+    for (const [pool, s] of [[a, 6], [a, 7], [b, 14], [b, 15]] as const) {
+      const k = slotInst[s]!;
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(pool.slot[k]).toBe(s);
+      expect(pool.state[k]).not.toBe(POOL_DYING);
+    }
   });
 });

@@ -21,7 +21,7 @@ import { longUyenCast } from '../../render/vfx/longUyenCast';
 import { CROWD_BITE, CROWD_DEATH, CROWD_RUN, crowdCapable, loadCrowdKit, type CrowdKit } from './crowdKit';
 import { hordeLod } from './crowdLod';
 import { HordeFx } from './hordeFx';
-import { MinionPool } from './minionPool';
+import { MinionPool, capCorpses } from './minionPool';
 
 const log = logger('horde');
 
@@ -29,7 +29,7 @@ const log = logger('horde');
 export const HORDE_FALLBACK_MON = 'mon_soi_xam';
 /** Quái lính vẽ nhỏ hơn quái thường cùng loại (bậc "lính" của Biển Quái). */
 export const HORDE_MINION_SCALE = 0.62;
-/** Chỗ dư cho xác đang tan ngoài trần quái sống. */
+/** Chỗ dư cho xác đang tan ngoài trần quái sống: trần CHUNG cho mọi loại quái (`capCorpses`, H5), không phải mỗi bể một phần. */
 const DYING_ROOM = 96;
 /** Chờ biên dịch trước tối đa bấy nhiêu ms rồi cho trận chạy. */
 const WARM_TIMEOUT_MS = 8000;
@@ -66,6 +66,8 @@ export class HordeView {
   error: string | null = null;
   private kits: CrowdKit[] = [];
   private pools: MinionPool[] = [];
+  /** Bộ đệm cấp sẵn cho `capCorpses` (thời gian còn lại của xác mọi bể). */
+  private corpseScratch = new Float32Array(0);
   /** Loại quái lính (chỉ số trong kế hoạch) → bể. */
   private typePool: number[] = [];
   private readonly slotInst = new Int16Array(SEA_CAPACITY).fill(-1);
@@ -216,6 +218,7 @@ export class HordeView {
           }),
         );
       });
+      this.corpseScratch = new Float32Array(this.pools.length * cap);
       shadow.count = 0;
       decals.count = 0;
       blades.count = 0;
@@ -312,6 +315,8 @@ export class HordeView {
     const sh = this.shadow;
     const sd = sh?.data;
     let ns = 0;
+    // trần xác chung cho mọi loại quái: tổng bản thể ≤ trần sống + DYING_ROOM (tam giác có trần theo cấu trúc)
+    capCorpses(this.pools, DYING_ROOM, this.corpseScratch);
     for (let i = 0; i < this.pools.length; i++) {
       const pool = this.pools[i]!;
       const mesh = this.kits[i]!.mesh;

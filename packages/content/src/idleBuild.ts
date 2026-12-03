@@ -263,7 +263,7 @@ export const HORDE_REF_GEAR: RefGear = { q: 2, plus: 0, bpLevel: 1 };
 
 /**
  * Kế hoạch trận Biển Quái (`?play=horde`, docs/handbook/horde.md) cho `build` ở (Ải, Tầng): cùng dữ liệu đợt quái với `actionPlan`, quái thường thành
- * bầy quái lính, tinh anh thành ba đỉnh, Ải Chủ giữ nguyên. Hiện CHỈ client dùng: trận Biển Quái chưa nhận thưởng (server chưa biết chế độ này, H5).
+ * bầy quái lính, tinh anh thành ba đỉnh, Ải Chủ giữ nguyên. Server dựng ở `idle.action.start` với `horde: true` (H5); client chỉ dựng lại khi chạy mock/phòng thử.
  */
 export function hordePlan(build: IdleBuild, o: { mode: 'farm' | 'boss'; stage: string; tier: number; seed: number; low?: boolean }): HordePlan | null {
   const stage = IDLE_STAGES.find((x) => x.id === o.stage);

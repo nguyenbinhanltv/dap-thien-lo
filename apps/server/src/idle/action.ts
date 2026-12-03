@@ -3,6 +3,7 @@
 // thưởng vẫn do server tự tính, trong MỘT commit (transaction) có khóa idempotency `action:<charId>:<token>` và dòng sổ cái.
 import {
   IDLE_C,
+  ACTION_MAX_CYCLES,
   ACTION_PUMP_PAUSE_MS,
   ACTION_RUNS_PER_HOUR,
   actionFarmReward,
@@ -19,11 +20,16 @@ import {
   HERB_DROP_RATE,
   herbOfTier,
   herbTierOf,
+  hordeMinDurMs,
+  hordeSchedule,
+  hordeTotals,
+  isHordePlan,
   levelUp,
   makeRng,
   pillsValid,
   questEvent,
   rewardScale,
+  SEA_MAX_CYCLES,
   simulateBattle,
   stageUnlocked,
   type IdleBuild,
@@ -32,7 +38,7 @@ import {
 } from '@dtl/shared';
 import { randomBytes } from 'node:crypto';
 import { ITEM_SYS } from '@dtl/content';
-import { actionPlan, buildOfState, IDLE_MARK_RULES, stageWaves } from '@dtl/content/idle-build';
+import { actionPlan, buildOfState, hordePlan, IDLE_MARK_RULES, stageWaves } from '@dtl/content/idle-build';
 import { BOSS_COOLDOWN_MS } from './boss';
 import { FARM_GAP_SEC } from './farm';
 import { ok, fail, none, snapshot, diff, ORE_BY_REALM, type Session, type IdleOutput } from './core';
@@ -79,7 +85,9 @@ export function actionStart(svc: IdleService, s: Session, msg: Extract<IdleClien
   const base = buildOfState(s.st);
   const build = msg.mode === 'boss' ? applyPills(base, msg.pills) : base;
   const seed = svc.seedOf('action', s.charId, s.st.seq, now, runs.length);
-  const plan = actionPlan(build, { mode: msg.mode, stage: stage.id, tier: msg.tier, seed, ...(msg.low ? { low: true } : {}) });
+  // Biển Quái: SERVER dựng kế hoạch bầy quái (kể cả `horde.kit` từ HORDE_KITS theo hướng tu của nhân vật); client chỉ xin chế độ, không gửi kế hoạch
+  const popts = { mode: msg.mode, stage: stage.id, tier: msg.tier, seed, ...(msg.low ? { low: true } : {}) };
+  const plan = msg.horde ? hordePlan(build, popts) : actionPlan(build, popts);
   if (!plan) return none(fail(rid, 'internal'));
   // Cày tay cũng đặt mục tiêu cày (thưởng offline tiếp tục ở Ải/Tầng này khi rời game).
   if (msg.mode === 'farm' && !(s.st.farm && s.st.farm.stage === stage.id && s.st.farm.tier === msg.tier)) {
@@ -104,11 +112,30 @@ export function actionStart(svc: IdleService, s: Session, msg: Extract<IdleClien
     s.lastBossAt = now;
     svc.bossAt.set(s.charId, now);
   }
-  const totals = actionTotals(plan);
+  // Biển Quái: tổng = quái lính + tinh anh (`hordeTotals`; `actionTotals` chỉ đếm tinh anh); thời lượng tối thiểu theo lịch sinh của kế hoạch có bộ chiêu
+  // (`hordeMinDurMs`: một bước có thể hạ hơn 100 con nên công thức 12 quái không dùng được). Trận Ải Chủ Biển Quái không có bầy: đi luật chơi tay.
+  const horde = isHordePlan(plan) && plan.horde.total > 0 ? plan : null;
+  const totals = horde ? hordeTotals(horde) : actionTotals(plan);
+  const sched = horde ? hordeSchedule(horde) : undefined;
   const token = randomBytes(16).toString('hex');
-  const minDurMs = actionMinDurMs(totals.total);
+  const minDurMs = sched ? hordeMinDurMs(sched, totals.total, totals.elites) : actionMinDurMs(totals.total);
+  // Lịch sinh không khớp tổng (kế hoạch hỏng): không mở trận nào thắng được (trận bầy luôn mode 'farm', không đụng đan / giãn cách Ải Chủ ở trên).
+  if (!Number.isFinite(minDurMs)) return none(fail(rid, 'internal'));
   const cycleMs = msg.mode === 'farm' ? idleCycleMs(svc, s.charId, base, stage, msg.tier) : 0;
-  s.action = { token, mode: msg.mode, stage: stage.id, tier: msg.tier, total: totals.total, elites: totals.elites, minDurMs, cycleMs, maxSec: plan.maxSec, startedAt: now };
+  s.action = {
+    token,
+    mode: msg.mode,
+    stage: stage.id,
+    tier: msg.tier,
+    total: totals.total,
+    elites: totals.elites,
+    minDurMs,
+    cycleMs,
+    maxSec: plan.maxSec,
+    startedAt: now,
+    maxCycles: horde ? SEA_MAX_CYCLES : ACTION_MAX_CYCLES,
+    ...(sched ? { sched } : {}),
+  };
   runs.push(now);
   return { res: ok(rid), battles: [], stateChanged: changed, action: { phase: 'start', reqId: rid, token, plan, minDurMs } };
 }
@@ -133,7 +160,7 @@ export function actionFinish(svc: IdleService, s: Session, msg: Extract<IdleClie
   const rng = makeRng(svc.seedOf('eco-action', s.charId, run.token));
   const farmHere = !!next.farm && next.farm.stage === stage.id;
   if (run.mode === 'farm') {
-    const r = actionFarmReward(msg.kills, run.total, now - run.startedAt, run.cycleMs);
+    const r = actionFarmReward(msg.kills, run.total, now - run.startedAt, run.cycleMs, run.maxCycles);
     if (r.times > 0) applyReward(next, ITEM_SYS, stage.reward, r.times, rewardScale(stage, run.tier) * r.scaleMul, rng, ORE_BY_REALM);
     // Phần phụ của trận thắng (lên Tầng, nhiệm vụ, Dược Liệu, Tự Đẩy Tầng) chỉ tính khi thời gian thật ở server ≥ một trận farm idle
     // cùng Ải/Tầng (r.times ≥ 1): client báo thắng nhanh hơn thì vẫn nhận thưởng chính theo thời gian nhưng không đẩy tiến độ nhanh hơn idle.

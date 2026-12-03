@@ -151,7 +151,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
   swordStyle: { scope: 'diag', doc: '=thuymac|donghua|khackim|uminh: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè Cài đặt; chụp so 4 phong cách); khóa lạ = theo Cài đặt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  play: { scope: 'user', doc: '=idle: phát lại trận server (chế độ cũ); =horde: Biển Quái (bầy quái lính + kiếm bay tự bắn, chơi thử chưa nhận thưởng, docs/handbook/horde.md); mặc định chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md' },
+  play: { scope: 'user', doc: '=idle: phát lại trận server (chế độ cũ); =horde: Biển Quái (bầy quái lính + kiếm bay tự bắn; server dựng kế hoạch, thưởng như chơi tay có trần, docs/handbook/horde.md); mặc định chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
