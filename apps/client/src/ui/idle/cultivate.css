@@ -49,14 +49,15 @@
 .cu-note > span { display: inline-flex; align-items: center; gap: 8px; color: var(--u-tm-ink-dim); }
 .cu-note > span svg { color: var(--u-tm-ink); }
 .cu-note > b { font: 700 18px/1.1 var(--u-font-thuphap); color: var(--u-tm-ink); font-feature-settings: var(--u-num); }
-.cu-km { display: flex; flex-direction: column; gap: 8px; }
+.cu-km { flex: 1; display: flex; flex-direction: column; gap: 8px; --idle-foot-gap: 8px; }
 .cu-km-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cu-mode { display: inline-flex; gap: 2px; }
 .cu-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--u-tm-paper-line); }
 .cu-row-b { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .cu-delta { color: var(--u-tm-ink); font-variant-numeric: tabular-nums; }
 .cu-delta b { color: var(--u-tm-jade); }
-.cu-km-act { position: sticky; bottom: 0; margin-top: auto; display: flex; justify-content: center; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
+/* chân trang dính: luật chung `.idle-foot` (shell.css); khối Kinh Mạch chiếm hết phần còn lại để chân trang luôn nằm sát đáy trang */
+.cu-km-act { display: flex; justify-content: center; align-items: center; }
 .cu-gear-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
 .cu-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .cu-gear-grid .tm-card { align-items: flex-start; text-align: left; }

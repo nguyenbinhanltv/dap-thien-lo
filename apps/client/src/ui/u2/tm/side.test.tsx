@@ -180,11 +180,9 @@ describe('phần còn lại của trang Chọn Ải (vòng #18)', () => {
     expect(css.indexOf('.tm-range:active')).toBeGreaterThan(hover); // đang kéo thắng rê chuột
   });
 
-  it('chân trang dính: phủ kín ba mép khung cuộn, mép trên là sương, lề cuộn chừa đủ chân trang + sương', () => {
-    expect(stageCss).toContain('.idle-page > .idle-body:has(> .ss2) { padding-bottom: 0; scroll-padding-bottom: calc(var(--ss2-foot) + var(--ss2-mist) + 6px); }');
-    expect(stageCss).toMatch(/\.ss2-act \{[^}]*position: sticky; bottom: 0; margin: auto -12px 0;[^}]*min-height: var\(--ss2-foot, 58px\)/);
-    expect(stageCss).toMatch(/\.ss2-act::before \{[^}]*bottom: 100%; height: var\(--ss2-mist, 16px\);[^}]*pointer-events: none/);
-    expect(fs.readFileSync(new URL('../../idle/shell.css', import.meta.url), 'utf8')).toContain('.idle-page > .idle-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }'); // lề âm -12px khớp lề ngang này
+  it('chân trang dính: luật chung `.idle-foot` của vỏ (kiểm ở ui/idle/StickyFoot.test.tsx); stage.css chỉ còn gap của cột + bố cục bên trong', () => {
+    expect(stageCss).toContain('.ss2 { --idle-foot-gap: 10px; }');
+    expect(stageCss).not.toMatch(/position: sticky|--ss2-foot|--ss2-mist/);
     const body = stageCss.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     for (const m of body.matchAll(/var\((--u-[\w-]+)/g)) expect(m[1]).toMatch(/^--u-tm-/);
