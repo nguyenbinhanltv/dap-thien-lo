@@ -280,8 +280,8 @@ export class ActionStage implements StageDriver {
     const me = src.ent(0);
     if (me) me.visible = true;
     pr.buildView(dt);
-    // Biển Quái: khựng hình THUẦN HÌNH (polish #C1) — bầy, VFX chiêu vùng, sợi kim tuyến, camera nhận `dt` đã trừ phần khựng; mô phỏng không dừng.
-    // Chế độ chơi tay thường không có `feel` nên `vdt` = `dt` (không đổi).
+    // Biển Quái: khựng hình THUẦN HÌNH (polish #C1) — bầy, VFX chiêu vùng, sợi kim tuyến nhận `dt` đã trừ phần khựng; mô phỏng và camera (bám người,
+    // rung) chạy giờ thật. Chế độ chơi tay thường không có `feel` nên `vdt` = `dt` (không đổi).
     const vdt = this.feel && src.horde ? this.feel.stopDt(dt) : dt;
     if (this.horde && src.horde) this.horde.update(vdt, src.horde);
     if (this.hordeLayer) {
@@ -295,7 +295,7 @@ export class ActionStage implements StageDriver {
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
-    if (sm) this.pose = this.cam.update(vdt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
+    if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
     if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();
     this.publish();

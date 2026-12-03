@@ -1,6 +1,6 @@
 // Biển Quái H6: lớp "nhịp sướng tay" (gộp loạt hạ, trần tiếng, khựng hình có trần, chuỗi Trảm, thủy triều cho HUD) + kho HUD. Thuần, chạy node.
 import { describe, expect, it } from 'vitest';
-import { ACTION_DT, HEF_CRIT, HEF_KILL, HEF_SKILL, HEV_FX, HEV_HIT, HEV_SHOT, HFX_CAST, HFX_END, HFX_HIT, HordeEvents, hordeAutopilot, type ActionInput, type HordeSim } from '@dtl/shared';
+import { ACTION_DT, HEF_CRIT, HEF_KILL, HEF_SKILL, HEV_FX, HEV_HIT, HEV_SHOT, HFX_CAST, HFX_END, HFX_HIT, HordeEvents, hordeAutopilot, type ActionInput, type HordePlan, type HordeSim } from '@dtl/shared';
 import { HORDE_REF_GEAR, hordePlan, refBuild } from '@dtl/content/idle-build';
 import type { Cue } from '../idle/replay';
 import { FEEL, HordeFeel, SKILL_FEEL, batchGain, batchLayers, batchStop, elitePeaks, phaseLen, skillFeelOf, tideOf, ultIdsOf, type FeelHooks } from './hordeFeel';
@@ -18,7 +18,7 @@ interface Rec {
   swings: number;
   crits: number;
 }
-function rig(over: Partial<FeelHooks> = {}) {
+function rig(over: Partial<FeelHooks> = {}, p0?: HordePlan) {
   const rec: Rec = { holds: [], punches: [], shakes: [], sfx: [], swings: 0, crits: 0 };
   const store = createHordeStore();
   const hooks: FeelHooks = {
@@ -32,7 +32,7 @@ function rig(over: Partial<FeelHooks> = {}) {
     rng: () => 0.5,
     ...over,
   };
-  const p = plan();
+  const p = p0 ?? plan();
   return { rec, store, feel: new HordeFeel(p, hooks), plan: p };
 }
 /** Mô phỏng giả: chỉ có bộ đệm sự kiện, đồng hồ và danh sách thực thể mà lớp nhịp đọc. */
@@ -203,13 +203,41 @@ describe('Biển Quái H6: lớp nhịp', () => {
     expect(rec.shakes).toHaveLength(1);
     expect(rec.sfx.map((s) => s.name)).toEqual(['sword', 'slash', 'impact', 'impact']);
     expect(feel.stats).toMatchObject({ skillCasts: 1, skillHits: 1, skillStops: 1, shakes: 1, skillVoices: 4 });
-    // khựng của nhịp trúng không chờ khoảng nghỉ của loạt hạ; mục ngoài bộ chiêu thì bỏ qua
+    // nhịp trúng chiêu kế trong `skillGapSec`: không khựng / rung; quá khoảng nghỉ thì có (không chờ `stopGapSec` của loạt hạ); mục ngoài bộ chiêu bỏ qua
+    skillEv(sim, HFX_HIT, rain, 0);
+    feel.onStep(sim);
+    expect(rec.holds).toHaveLength(1);
+    expect(rec.shakes).toHaveLength(1);
+    feel.frame(FEEL.skillGapSec + 0.01, NO_CUES, sim);
     skillEv(sim, HFX_HIT, rain, 0);
     feel.onStep(sim);
     expect(rec.holds).toHaveLength(2);
+    expect(rec.shakes).toHaveLength(2);
+    feel.frame(1, NO_CUES, sim);
     skillEv(sim, HFX_HIT, 99, 0);
     feel.onStep(sim);
     expect(rec.holds).toHaveLength(2);
+  });
+
+  it('nhiều chiêu trúng cùng bước: MỘT lần rung (mức lớn nhất) và MỘT lần khựng; tuyệt chiêu không chờ khoảng nghỉ', () => {
+    const { feel, rec, plan: p } = rig({}, hordePlan(refBuild('kiem_tu', 30, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 5 })!);
+    const sim = fake();
+    const kit = p.horde.kit!;
+    expect(kit.map((k) => k.shape.kind)).toEqual(expect.arrayContaining(['fan', 'line', 'drop']));
+    const fan = kit.findIndex((k) => k.shape.kind === 'fan');
+    const line = kit.findIndex((k) => k.shape.kind === 'line');
+    const drop = kit.findIndex((k) => k.shape.kind === 'drop');
+    sim.events.clear();
+    sim.events.push(HEV_FX, -1, fan, HFX_HIT, 0, 0, 0, 0, 1);
+    sim.events.push(HEV_FX, -1, line, HFX_HIT, 0, 0, 0, 0, 1);
+    feel.onStep(sim);
+    expect(rec.shakes).toEqual([Math.max(SKILL_FEEL.fan.shake, SKILL_FEEL.line.shake)]);
+    expect(rec.holds).toEqual([Math.max(SKILL_FEEL.fan.stop, SKILL_FEEL.line.stop)]);
+    feel.frame(0.05, NO_CUES, sim);
+    skillEv(sim, HFX_HIT, drop, 0);
+    feel.onStep(sim);
+    expect(rec.shakes).toEqual([SKILL_FEEL.fan.shake, SKILL_FEEL.ult.shake]);
+    expect(rec.holds[1]).toBe(SKILL_FEEL.ult.stop);
   });
 
   it('HEV_FX + giảm chuyển động: tiếng vẫn có, không khựng, không rung', () => {

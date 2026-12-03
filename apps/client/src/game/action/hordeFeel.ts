@@ -25,8 +25,11 @@ export const FEEL = {
   /** Khựng hình theo số quái hạ trong MỘT bước mô phỏng: lấy bậc cao nhất đạt được, không cộng dồn (sàn 50 ms của khựng thuần hình, `VSTOP`). */
   stopAt: [10, 20, 36] as readonly number[],
   stopSec: [0.05, 0.06, 0.075] as readonly number[],
-  /** Nghỉ tối thiểu giữa hai lần khựng do loạt hạ (giây thật): tệ nhất khựng 0,075 / 0,45 ≈ 17% thời gian. Khựng của nhịp trúng chiêu vùng không chờ. */
+  /** Nghỉ tối thiểu giữa hai lần khựng do loạt hạ (giây thật). */
   stopGapSec: 0.45,
+  /** Nghỉ tối thiểu giữa hai lần khựng / rung do nhịp trúng chiêu vùng (giây thật); tuyệt chiêu không chờ. Năm chiêu trúng dồn trong 0,5 s vẫn chỉ khựng
+   *  ≤ 3 lần, nên lớp hình đứng tối đa ≈ 0,1 / 0,25 = 40% trong một chùm ngắn và ≈ 17% khi chỉ có loạt hạ. */
+  skillGapSec: 0.25,
   /** Dí camera (dolly, đơn vị của `StageCam.punch`; `FollowCam` nhân 0,5 thành mét) lúc tung tuyệt chiêu: nhịp báo hiệu, KHÔNG phải rung. */
   kickCast: 0.7,
   /** Tiếng kiếm bay: giãn nhịp tối thiểu (giây) và âm lượng. */
@@ -186,6 +189,8 @@ export class HordeFeel {
   private sz = 0;
   private lastFlush = -1;
   private lastStop = -1;
+  private lastSkillStop = -1;
+  private lastShake = -1;
   private chain = 0;
   private chainAt = 0;
   private seq = 0;
@@ -230,6 +235,8 @@ export class HordeFeel {
     let kills = 0;
     let crits = 0;
     let skillStop = 0;
+    let shake = 0;
+    let ult = false;
     for (let i = 0; i < ev.n; i++) {
       const k = kind[i]!;
       if (k === HEV_HIT) {
@@ -250,44 +257,56 @@ export class HordeFeel {
         this.shotDx = dx[i]!;
         this.shotDz = dz[i]!;
       } else if (k === HEV_FX) {
-        skillStop = Math.max(skillStop, this.skill(flags[i]!, type[i]!, v[i]!, x[i]!, z[i]!));
+        const f = this.skill(flags[i]!, type[i]!, v[i]!, x[i]!, z[i]!);
+        if (f) {
+          skillStop = Math.max(skillStop, f.stop);
+          shake = Math.max(shake, f.shake);
+          if (f === SKILL_FEEL.ult) ult = true;
+        }
       }
     }
     this.pend += kills;
-    // khựng: nhịp trúng chiêu vùng luôn khựng; loạt hạ chỉ khựng khi đã nghỉ đủ `stopGapSec`. Lấy lớn nhất, một lời gọi mỗi bước.
+    const calm = this.hooks.calm?.() ?? false;
+    // rung: MỘT lần mỗi bước (mức lớn nhất trong bước), cách nhau ≥ `skillGapSec` trừ tuyệt chiêu (rung kiểu trauma của Thủy Mặc cộng dồn nên không được chồng)
+    if (shake > 0 && !calm && this.hooks.shake && (ult || this.lastShake < 0 || this.clock - this.lastShake >= FEEL.skillGapSec)) {
+      this.lastShake = this.clock;
+      this.stats.shakes++;
+      this.hooks.shake(shake);
+    }
+    // khựng: nhịp trúng chiêu vùng khựng khi đã nghỉ `skillGapSec` (tuyệt chiêu luôn khựng); loạt hạ khi đã nghỉ `stopGapSec`. Lấy lớn nhất, một lời gọi mỗi bước.
+    if (skillStop > 0 && !ult && this.lastSkillStop >= 0 && this.clock - this.lastSkillStop < FEEL.skillGapSec) skillStop = 0;
     let stop = skillStop;
     const b = batchStop(kills);
     if (b > 0 && (this.lastStop < 0 || this.clock - this.lastStop >= FEEL.stopGapSec)) stop = Math.max(stop, b);
-    if (stop > 0 && !this.hooks.calm?.()) {
+    if (stop > 0 && !calm) {
       this.lastStop = this.clock;
       this.stats.stops++;
       this.stats.stopSec += stop;
-      if (skillStop > 0) this.stats.skillStops++;
+      if (skillStop > 0) {
+        this.lastSkillStop = this.clock;
+        this.stats.skillStops++;
+      }
       this.hooks.hold(stop);
     }
   }
 
-  /** Một sự kiện `HEV_FX` (pha `phase`, mục `ki`, `v` = thứ tự nhịp ở `HFX_HIT`): tiếng + rung; trả giây khựng muốn có (chỉ nhịp trúng đầu). */
-  private skill(phase: number, ki: number, v: number, x: number, z: number): number {
+  /** Một sự kiện `HEV_FX` (pha `phase`, mục `ki`, `v` = thứ tự nhịp ở `HFX_HIT`): phát tiếng; trả nhịp của chiêu nếu đây là nhịp trúng ĐẦU (khựng + rung). */
+  private skill(phase: number, ki: number, v: number, x: number, z: number): SkillFeel | null {
     const f = this.kitFeel[ki];
-    if (!f) return 0;
+    if (!f) return null;
     if (phase === HFX_CAST) {
       this.stats.skillCasts++;
       for (const c of f.cast) this.voice1(c, x, z);
-      return 0;
+      return null;
     }
-    if (phase !== HFX_HIT) return 0;
+    if (phase !== HFX_HIT) return null;
     if (v > 0) {
       if (f.tick) this.voice1(f.tick, x, z);
-      return 0;
+      return null;
     }
     this.stats.skillHits++;
     for (const c of f.hit) this.voice1(c, x, z);
-    if (f.shake > 0 && this.hooks.shake && !this.hooks.calm?.()) {
-      this.stats.shakes++;
-      this.hooks.shake(f.shake);
-    }
-    return f.stop;
+    return f;
   }
 
   /** Tiếng của chiêu vùng: KHÔNG qua thùng trần của loạt hạ (vài tiếng mỗi lần ra chiêu, đã thưa sẵn) nhưng vẫn trừ lượt để loạt hạ ngay sau nhường. */

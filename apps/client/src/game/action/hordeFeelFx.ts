@@ -35,12 +35,14 @@ export class HordeFeelFx {
   private readonly threads = new CritThreads(32);
   private readonly at = { x: 0, z: 0 };
   private readonly opts = { rate: 1, delay: 0 };
+  /** Lần chậm trình diễn của engine do khựng hình (dùng lại một đối tượng). */
+  private readonly slow = { scale: STOP_FX_SCALE, until: 0 };
   /** Khựng hình thuần hình: sân khấu đọc `stopDt` mỗi khung. */
   readonly stop = new VisualStop();
   private disposed = false;
 
   constructor(
-    eng: Game,
+    private readonly eng: Game,
     plan: HordePlan,
     link: FeelLink,
   ) {
@@ -49,7 +51,10 @@ export class HordeFeelFx {
         const s = this.stop.request(sec, hitStopScale());
         // lớp trình diễn của engine (animation nhân vật mình, kiếm bay Long Uyên, hạt) đứng cùng nhịp; giữ lần chậm dài hơn đang có (cut-in)
         const until = performance.now() + s * 1000;
-        if (s > 0 && (!eng.fxSlow || eng.fxSlow.until < until)) eng.fxSlow = { scale: STOP_FX_SCALE, until };
+        if (s > 0 && (!eng.fxSlow || eng.fxSlow.until < until)) {
+          this.slow.until = until;
+          eng.fxSlow = this.slow;
+        }
       },
       punch: link.punch,
       shake: (level) => eng.shake.kick(level),
@@ -83,6 +88,12 @@ export class HordeFeelFx {
     this.feel = new HordeFeel(plan, this.hooks);
     this.threads.clear();
     this.stop.clear();
+    this.endSlow();
+  }
+
+  /** Bỏ lần chậm trình diễn của mình nếu còn (trận mới / hủy); lần chậm của cut-in thì giữ. */
+  private endSlow(): void {
+    if (this.eng.fxSlow === this.slow) this.eng.fxSlow = null;
   }
 
   /** `dt` của lớp hình khung này (giây thật trừ phần đang khựng). Gọi ĐÚNG MỘT lần mỗi khung, trước khi cập nhật lớp hình. */
@@ -106,6 +117,7 @@ export class HordeFeelFx {
 
   dispose(): void {
     this.disposed = true;
+    this.endSlow();
     this.feel.dispose();
     this.threads.dispose();
   }
