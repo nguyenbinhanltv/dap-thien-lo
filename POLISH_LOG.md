@@ -274,6 +274,22 @@
 **Gợi ý cho vòng sau:**
 - Nâng cấp cột sáng rơi đồ (`render/vfx/loot.ts` `beamNodes`) với độ tương phản rõ hơn trên nền giấy sáng ban ngày Thủy Mặc (gợn sáng cuộn dọc + lõi trung tâm nổi bật mà không lóa trắng) và rà soát độ nổi của các màn UI còn lại (`UpgradeScreen`, `HarvestDialog`).
 
+## [Vòng #35] - [VFX] - Nâng cấp shader cột sáng rơi đồ (`loot.ts` `beamNodes`) tương phản 2 lớp cho nền giấy sáng Thủy Mặc
+**Đã làm:**
+- Nâng cấp `beamNodes()` trong `apps/client/src/render/vfx/loot.ts` (0 draw call thêm, giữ nguyên ngân sách 1 material `beam` trong `FxPool`): bổ sung nhánh chuyên biệt cho `FLAGS.thuymac` (`NormalBlending` trên nền giấy xuyến sáng) kết hợp lớp viền bóng mực đậm sắc phẩm chất (`edgeInk` + `inkShade`) để cột sáng Linh/Huyền/Địa/Thiên/Thần phẩm không bị nền giấy nuốt, lõi thanh sáng ở trục giữa (`pow(facing, 2.8)`), dải linh khí xoắn bốc lên (`wisp`), đốm hoa sáng li ti trôi ngược (`motes`) và chân cột neo sáng vào vật phẩm (`baseGlow`), khóa chặt trần `u.maxHdr`.
+- Giữ nguyên tuyệt đối nhánh cộng sáng cho style gốc (`?style=goc`) và toàn bộ logic rơi đồ / bảng màu 6 bậc (`LOOT_TIERS`).
+- Kiểm tra: `pnpm typecheck`, `eslint`, `pnpm docs:paths` (0 lỗi), `vitest` (`loot-ink.test.ts`, `vfx.test.ts`), `vite build`. Chụp nghiệm thu thực tế WebGPU & WebGL2 (`ktstage`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Kiểm tra trực quan & tinh chỉnh trang Tu Luyện (`CultivateScreen` / `UpgradeScreen`) và hộp thoại Thu Hoạch (`HarvestDialog` — `idleui --only upgrade,harvest`) theo cùng chuẩn Cổ Tịch Sống (`tm-weighty`, `tabular-nums`, khoảng thở trên `390×844` & `1280×720`).
+
+## [Vòng #36] - [VFX] - Hiệu ứng tan biến/ngưng tụ bằng noise shader + viền cháy 4 phong cách cho 640 phi kiếm & cự kiếm Vạn Kiếm Quy Tông
+**Đã làm:**
+- Nâng cấp `inkSwordMaterial()` trong `apps/client/src/render/vfx/vanKiemFx.ts` (0 draw call thêm, giữ nguyên trần ≤ 8 draw call của `VanKiemFx`): thay việc giảm opacity đồng đều bằng shader ngưng tụ / tan biến theo trường nhiễu mực 2 tầng (`n1`, `n2`) chảy dọc thân kiếm (mũi & mép tan trước thành khói mực, chuôi giữ sau), kèm viền cháy lóe sáng đồng bộ đủ 4 phong cách (`Thủy Mặc` mực-kim tuyến, `Ngân Long` thanh quang, `Khắc Kim` hoàng kim, `U Minh` huyết sát) và `markBloom` có kiểm soát (`0.55 * VFX_BLOOM_K`, khóa trần `VK_HDR`).
+- Nâng cấp nhịp Pha 1 & Pha 5 trong `VanKiemFx.update()`: đàn 640 kiếm ngưng tụ dần từ sương mực ở đầu pha 1 (`condense = sstep(0, 0.28, t)`) và tan sạch về 0 bằng noise dissolve ở cuối pha 5 (`1 - dissolve`), đồng bộ với cự kiếm giáng trời (`U.giant`).
+- Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, `skillFxKiem.test.ts`: 45/45 pass), `vite build`. Chụp đối chiếu `before` / `after` trên WebGPU (`thuymac`) và WebGL2 (`uminh`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp shader `swordMaterial()` và `giantMaterial()` trong `apps/client/src/render/vfx/kiemFx.ts` để đường materialize / tan biến (`f.w`) của toàn bộ 340 phi kiếm + 24 kiếm trang trí + cự kiếm Kiếm tu sử dụng nhiễu mực 2 tầng + viền cháy 4 phong cách thay cho vết cắt ngang cứng `step(vz, f.w)`.
+
 ## [Vòng #C2] - [UI/UX] - Tab Đạp Thiên Tháp theo Cổ Tịch Sống: tháp mực năm tầng trượt khi leo, ấn kỷ lục thư pháp, bảng vàng của nhóm
 **Đã làm:**
 - Soát vỏ 5 tab (`pnpm shots idleui` 1280×720 + 390×844, `--motion 1 --game 1`): tab con Đạp Thiên Tháp của Thiên Thử là chỗ còn giao diện web phẳng (khối `Sec` + hàng chữ trơn + nút `u2/win` viền mảnh, giữa các trang kit `tm`). `apps/client/src/ui/idle/tower/TowerPanel.tsx` + `tower.css` (mới) + `towerView.ts` (thuần, có test): thẻ đầu có **tháp mực** năm tầng quanh tầng sắp đánh (mái cong vệt mực, vách giấy giữa hai cột mực, phối cảnh nên tầng trên hẹp lại, ngọn chìm vào sương; tầng đã qua thếp kim, tầng sắp đánh viền ngọc + quầng ngọc thở, tinh anh / Ải Chủ có ấn, cờ kim ở tầng kỷ lục); leo một tầng thì chồng tầng TRƯỢT từ chỗ cũ (Web Animations 520 ms); tên tháp chữ giấy trên vệt mực + hai ấn kỷ lục `InkRing` số thư pháp nảy khi tăng.
