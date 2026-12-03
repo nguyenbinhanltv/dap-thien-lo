@@ -8,7 +8,7 @@ import { MONSTER_SKINS } from '../character/monsterSkins';
 import { MQ_LIB, pelvisScaledClips } from '../character/mannequinMonster';
 import { CrowdMesh } from '../../render/crowd/crowdMesh';
 import { bakeVat, type Vat } from '../../render/crowd/vatBake';
-import { tmBodyHex } from '../../render/style/thuymac/monsterInk';
+import { tmBodyHex, tmPaletteOf } from '../../render/style/thuymac/monsterInk';
 import { pickLod } from './crowdLod';
 
 /** Chỉ số clip trong VAT của bầy. */
@@ -88,6 +88,8 @@ export async function loadCrowdKit(mon: string, lod: number, capacity: number, a
       map: (srcMat as THREE.MeshStandardMaterial | null)?.map ?? null,
       capacity,
       tint: tm ? (skin.tmTint ?? tmBodyHex(skin.tint)) : skin.tint,
+      // biến thể đổi bảng màu (gói R, Kiếm Linh…): cùng quy tắc với model thật (`MonsterSkins.material`), không thì bầy vẽ màu texture gốc
+      palette: tm ? (skin.tmPalette ?? (skin.palette && tmPaletteOf(skin.palette))) : skin.palette,
       thuymac: tm,
       vfxMask: FLAGS.da,
     });
