@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_RECT, AOE_RING } from '../../render/crowd/aoeFx';
-import { FX_ACTS, HordeFx, RAIN_SWORDS, liveTtl, washFor, type BladeSink, type DecalSink } from './hordeFx';
+import { FAN_FX, FAN_SPARKS, FX_ACTS, FX_SPARKS, HordeFx, RAIN_SWORDS, liveTtl, washFor, type BladeSink, type DecalSink, type RibbonSink, type SparkSink } from './hordeFx';
 
 interface Decal {
   x: number;
@@ -302,5 +302,87 @@ describe('HordeFx: vòng đời và trần', () => {
     expect(washFor(20)).toBeGreaterThanOrEqual(0.14);
     expect(washFor(20)).toBeLessThan(0.2);
     expect(washFor(1)).toBeLessThanOrEqual(0.42);
+  });
+});
+
+describe('HordeFx: Hoành Kiếm Phá Mạch đủ 5 nhịp (#C4)', () => {
+  function core(rCap = 4, sCap = FX_SPARKS + 8) {
+    const r: { head: number; tail: number; erode: number; core: number; sink: number; R: number; half: number }[] = [];
+    const sp: { y: number; alpha: number; heat: number; round: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, _x, _y, _z, R, _th, half, _seed, _sw, head, tail, erode, _ink, _a, _b, _c, _d, c, sink) {
+        r[i] = { head, tail, erode, core: c, sink, R, half };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, _x, y, _z, _size, _vx, _vy, _vz, _tr, alpha, heat, round) {
+        sp[i] = { y, alpha, heat, round };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+
+  it('chuẩn bị tụ khí → vách quét (khựng: dt 0 thì đứng) → lõi tắt trước mực → rã hết', () => {
+    const s = sinks();
+    const c = core();
+    const fx = new HordeFx(s.decals, s.blades, {}, false, c);
+    fx.event(HFX_CAST, -1, 0, 0.4, 0, 0, 0, 1, FAN);
+    run(fx, 0.2);
+    // Chuẩn bị: lõi ngực (đốm tròn) + đốm tụ đang bay + dải cuộn nhỏ sau lưng; chưa có vách
+    expect(c.r().length).toBe(1);
+    expect(c.r()[0]!.R).toBeLessThan(FAN.range * 0.5);
+    expect(c.sp().some((p) => p.round === 1)).toBe(true);
+    expect(c.sp().filter((p) => p.round === 0).length).toBeGreaterThan(0);
+    fx.event(HFX_HIT, -1, 0, 0, 0, 0, 0, 1, FAN);
+    fx.update(0, 0, 0, 0);
+    const wall = () => c.r().find((r) => r.R === FAN.range)!;
+    // dải cuộn văng ra rồi rã trong 0,12 s, không tắt cứng ở nhịp trúng
+    expect(c.r().length).toBe(2);
+    const h0 = wall();
+    expect(h0.R).toBe(FAN.range);
+    expect(h0.half).toBeCloseTo(FAN.arc / 2, 6);
+    expect(h0.head).toBeCloseTo(FAN_FX.head0, 6);
+    expect(h0.core).toBe(1);
+    // Giữ: khựng thuần hình đưa dt = 0, hình đứng yên
+    fx.update(0, 0, 0, 0);
+    expect(wall().head).toBeCloseTo(h0.head, 6);
+    // Tấn công: đầu quét tới hết cung, có gợn mực vòng tròn + tia lửa
+    run(fx, FAN_FX.sweep);
+    expect(wall().head).toBeCloseTo(1, 2);
+    expect(c.r().length).toBe(1);
+    expect(s.d().some((d) => d.kind === AOE_RING)).toBe(true);
+    expect(c.sp().length).toBeGreaterThan(5);
+    // Hậu quả: lõi cộng tắt trước, mực lún + rã dần (không cắt cứng)
+    run(fx, 0.25);
+    const late = wall();
+    expect(late.core).toBe(0);
+    expect(late.erode).toBeGreaterThan(0.3);
+    expect(late.erode).toBeLessThan(1);
+    expect(late.sink).toBeLessThan(0);
+    run(fx, 0.6);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+    expect(c.sparks.count).toBe(0);
+  });
+
+  it('ra liên tục: tia / đốm không vượt sức chứa, máy yếu ít tia hơn', () => {
+    const s = sinks();
+    const c = core(4, 24);
+    const fx = new HordeFx(s.decals, s.blades, {}, true, c);
+    for (let i = 0; i < 8; i++) {
+      fx.event(HFX_CAST, -1, 0, 0.3, 0, 0, 0, 1, FAN);
+      run(fx, 0.3);
+      fx.event(HFX_HIT, -1, 0, 0, 0, 0, 0, 1, FAN);
+      run(fx, 0.05);
+      expect(c.sparks.count).toBeLessThanOrEqual(24);
+      expect(c.ribbons.count).toBeLessThanOrEqual(4);
+    }
+    expect(FAN_SPARKS.burst.low).toBeLessThan(FAN_SPARKS.burst.desktop);
   });
 });

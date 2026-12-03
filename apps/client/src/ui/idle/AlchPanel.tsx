@@ -5,11 +5,10 @@ import { type IdleApi, useIdleView } from './api';
 import { I, fmt, fmtTime, herbName, pillName } from './common';
 import './alch.css';
 import { TmArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
+import { pillEffect } from './pillpick';
 
-const effectOf = (pill: string): string => {
-  const d = PILLS.find((p) => p.id === pill);
-  return d ? I('alch.effect.' + d.stat, { n: Math.round(d.pct * 100) }) : '';
-};
+const effectOf = pillEffect;
 
 /**
  * Luyện Đan Phòng (P7-2, kit `tm`): 3 khung mẻ (tiến độ idle, thu khi xong), danh sách công thức, tồn đan.
@@ -52,7 +51,7 @@ export function AlchPanel({ api, onBack }: { api: IdleApi; onBack: () => void })
         <b>{I('alch.open')}</b>
       </div>
       {!a.unlocked ? (
-        <p className="idle-note">{I('alch.locked')}</p>
+        <EmptyArt kind="locked">{I('alch.locked')}</EmptyArt>
       ) : (
         <>
           <div className="al-slots">

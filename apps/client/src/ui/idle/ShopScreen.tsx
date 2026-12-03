@@ -7,6 +7,7 @@ import { balanceOf, canAfford, countdown, type ShopItemView } from './shop';
 import { GiftPanel } from './gift/GiftPanel';
 import './shop.css';
 import { TmArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 const KIND_ICON: Record<ShopItemView['kind'], TmIconName> = { ore: 'ore', shard: 'bp', stone: 'stone' };
 
@@ -31,10 +32,10 @@ export function ShopScreen({ api }: { api: IdleApi }) {
     return () => clearInterval(id);
   }, []);
   const shop = api.shop;
-  if (!shop) return <p className="idle-note">{I('shop.soon')}</p>;
+  if (!shop) return <EmptyArt kind="bag">{I('shop.soon')}</EmptyArt>;
   const sv = shop.view();
   const bal = balanceOf(v);
-  if (sv.items.length === 0 && api.remote) return <p className="idle-note">{I('shop.soon')}</p>;
+  if (sv.items.length === 0 && api.remote) return <EmptyArt kind="bag">{I('shop.soon')}</EmptyArt>;
   const run = (p: ReturnType<typeof shop.buy>) => void Promise.resolve(p).then((r) => setErr(r.ok ? null : r.err));
   const exOk = sv.exchange.left > 0 && bal.linhThach >= sv.exchange.price;
   return (

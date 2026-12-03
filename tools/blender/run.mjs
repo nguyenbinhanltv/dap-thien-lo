@@ -167,6 +167,26 @@ const procedural = [
       'repo:tools/blender/skins/sa_no_bind.json',
     ],
   },
+  // Ải Chủ Thạch Tượng (ENEMY_PIPELINE_PLAN.md mục 4 nhóm D): cùng chuỗi Sa Nô, cấu hình tools/blender/skins/thach_tuong*.json; khối đá nện
+  // tay phải cứng theo hand_r. Lớp boss_mq.
+  {
+    id: 'boss_thach_tuong',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/boss/boss_thach_tuong/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'boss_thach_tuong',
+      '--height',
+      '1.8',
+      '--tris',
+      '30000',
+      '--landmarks',
+      'repo:tools/blender/skins/thach_tuong_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/thach_tuong_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',

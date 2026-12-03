@@ -11,7 +11,7 @@
 // camera Biển Quái của H3, `--zoom` nhân thêm khoảng cách); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
 //   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] [--stage ai_ab_1] (các tham số còn lại như trên)
 // H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, sáu ảnh mỗi chiêu.
-//   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1]
+//   pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30] [--secs 20] [--zoom 1] [--kinds fan] [--at 0.3,0.4,0.45]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -128,7 +128,7 @@ export default {
     let gpu = '';
     if (opt('--mode', 'spike') === 'skills') {
       try {
-        bad.push(...(await runSkills(r, { renderers, views, paths: list('--paths', 'kiem_tu,tuyet_thuc'), zoom, secs: num('--secs', 20), style, level: num('--level', 30) })));
+        bad.push(...(await runSkills(r, { renderers, views, paths: list('--paths', 'kiem_tu,tuyet_thuc'), zoom, secs: num('--secs', 20), style, level: num('--level', 30), at: list('--at', '').map(Number).filter((x) => x >= 0), kinds: list('--kinds', '') })));
       } finally {
         if (useLock) fs.rmSync(LOCK, { force: true });
       }

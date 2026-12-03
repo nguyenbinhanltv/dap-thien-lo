@@ -283,6 +283,106 @@
       "file": "assets/ui/tm/tex_paper.718117641b.webp",
       "w": 512,
       "h": 512
+    },
+    "ico_user": {
+      "file": "assets/ui/tm/ico_user.b19b30dc62.webp",
+      "w": 114,
+      "h": 128
+    },
+    "ico_user_w": {
+      "file": "assets/ui/tm/ico_user_w.2ba23f1f2b.webp",
+      "w": 114,
+      "h": 128
+    },
+    "ico_bag": {
+      "file": "assets/ui/tm/ico_bag.0f896652ae.webp",
+      "w": 113,
+      "h": 128
+    },
+    "ico_bag_w": {
+      "file": "assets/ui/tm/ico_bag_w.d60d1cf0ea.webp",
+      "w": 113,
+      "h": 128
+    },
+    "ico_seal": {
+      "file": "assets/ui/tm/ico_seal.083215c30e.webp",
+      "w": 113,
+      "h": 128
+    },
+    "ico_seal_w": {
+      "file": "assets/ui/tm/ico_seal_w.929606f263.webp",
+      "w": 111,
+      "h": 128
+    },
+    "ico_plus": {
+      "file": "assets/ui/tm/ico_plus.8a4ae7865a.webp",
+      "w": 125,
+      "h": 128
+    },
+    "ico_plus_w": {
+      "file": "assets/ui/tm/ico_plus_w.f9c60714cf.webp",
+      "w": 125,
+      "h": 128
+    },
+    "ico_close": {
+      "file": "assets/ui/tm/ico_close.8c950ab549.webp",
+      "w": 128,
+      "h": 127
+    },
+    "ico_close_w": {
+      "file": "assets/ui/tm/ico_close_w.6c169eebc8.webp",
+      "w": 128,
+      "h": 126
+    },
+    "stat_hp": {
+      "file": "assets/ui/tm/stat_hp.2e90a83e5f.webp",
+      "w": 70,
+      "h": 96
+    },
+    "stat_mp": {
+      "file": "assets/ui/tm/stat_mp.11398f17ad.webp",
+      "w": 68,
+      "h": 96
+    },
+    "stat_atk": {
+      "file": "assets/ui/tm/stat_atk.db02a17476.webp",
+      "w": 40,
+      "h": 96
+    },
+    "stat_def": {
+      "file": "assets/ui/tm/stat_def.f08935e362.webp",
+      "w": 96,
+      "h": 96
+    },
+    "stat_crit": {
+      "file": "assets/ui/tm/stat_crit.eba562a17b.webp",
+      "w": 96,
+      "h": 73
+    },
+    "stat_critmul": {
+      "file": "assets/ui/tm/stat_critmul.2e8684f546.webp",
+      "w": 93,
+      "h": 96
+    },
+    "stat_cdr": {
+      "file": "assets/ui/tm/stat_cdr.e56893a35e.webp",
+      "w": 74,
+      "h": 96
+    },
+    "stat_lifesteal": {
+      "file": "assets/ui/tm/stat_lifesteal.16cf8a935f.webp",
+      "w": 59,
+      "h": 96
+    },
+    "stat_dps": {
+      "file": "assets/ui/tm/stat_dps.c0ee33f07a.webp",
+      "w": 96,
+      "h": 95
+    },
+    "stat_ehp": {
+      "file": "assets/ui/tm/stat_ehp.91e7478df2.webp",
+      "w": 84,
+      "h": 96
     }
   }
 }

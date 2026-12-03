@@ -6,6 +6,7 @@ import { I, Sec, fmt, term } from '../common';
 import { type ArenaApi, useArenaView } from './arenaApi';
 import { daysLeft, minutesLeft, rewardParts, roundHp, roundTicks } from './model';
 import { PortraitArt, TmArt, playerPortraitId, pvpTierArtId } from '../TmArt';
+import { EmptyArt } from '../ScreenArt';
 
 const tierName = (t: string): string => I('arena.tier.' + t);
 const pathName = (p: string): string => I('arena.path.' + p);
@@ -154,7 +155,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
     return (
       <div className="idle-screen" data-testid="idle-arena">
         <Sec title={term('arena')}>
-          <p className="idle-note">{I('arena.gate', { n: v.gate.minLevel })}</p>
+          <EmptyArt kind="locked">{I('arena.gate', { n: v.gate.minLevel })}</EmptyArt>
         </Sec>
       </div>
     );
@@ -238,7 +239,7 @@ export function ArenaScreen({ api }: { api: ArenaApi }) {
       <section className="ld-board">
         <h4 className="ld-board-h">{I('arena.board')}</h4>
         {board.length === 0 ? (
-          <p className="idle-dim">{I('arena.board.empty')}</p>
+          <EmptyArt kind="pvp" className="is-compact">{I('arena.board.empty')}</EmptyArt>
         ) : (
           <ol className="ld-rank" data-testid="arena-board">
             {board.map((b) => (

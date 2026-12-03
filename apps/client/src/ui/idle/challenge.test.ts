@@ -5,9 +5,15 @@ import { IDLE_DATA } from './model';
 import { bossCards, bossLcOf, hiddenBosses, readyBosses, rewardParts, sourcesOfOre, sourcesOfShard } from './challenge';
 
 const NOW = 1_700_000_000_000;
-const view = (kind: 'new' | 'mid') => createLocalIdleApi(() => NOW, demoState(NOW, kind)).view();
+const view = (kind: 'new' | 'mid' | 'ready') => createLocalIdleApi(() => NOW, demoState(NOW, kind)).view();
 
 describe('Thiên Thử: thẻ Ải Chủ', () => {
+  it('save mẫu `ready` (vòng #C5): có thẻ sẵn sàng, Luyện Đan đã mở và túi có đan để hàng chọn đan hiện', () => {
+    const v = view('ready');
+    expect(readyBosses(v)).toBeGreaterThan(0);
+    expect(v.alch?.unlocked).toBe(true);
+    expect(Object.values(v.bag ?? {}).some((n) => n > 0)).toBe(true);
+  });
   it('chỉ liệt kê Ải Chủ của Ải đã mở, theo thứ tự Ải rồi Tầng; đếm số bị ẩn', () => {
     const v = view('mid');
     const cards = bossCards(v);

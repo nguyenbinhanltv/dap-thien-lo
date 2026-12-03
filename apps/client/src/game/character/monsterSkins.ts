@@ -703,6 +703,19 @@ export const MONSTER_SKINS: Record<string, MonsterSkin> = {
     palette: { dark: '#121116', light: '#45424c', glow: '#6e5a8a' },
     lazy: true,
   },
+  // Ải Chủ Thạch Tượng (Trúc Cơ, ENEMY_PIPELINE_PLAN.md nhóm D): Tripo multiview → chr_v3.py trên Mannequin, lớp boss_mq; cao 1,8 m ở scale 1
+  // (×3,6 trong data). Hông thấp (0,66 m so với 0,93 của Sa Nô) nên bước ngắn: refSpeed hạ theo tỉ lệ chiều cao hông.
+  boss_thach_tuong: {
+    asset: 'boss_thach_tuong',
+    clips: MQ_CLIPS,
+    refSpeed: 3.8,
+    legs: 'none',
+    tint: '#ffffff',
+    rim: 0.3,
+    lazy: true,
+    moves: MQ_MOVES,
+    mannequin: true,
+  },
   mon_giac_kiem_trong_binh: {
     asset: 'mon_giac_kiem_trong_binh',
     clips: MQ_SHIELD_CLIPS,

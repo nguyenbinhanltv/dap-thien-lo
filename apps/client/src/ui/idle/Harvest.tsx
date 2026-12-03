@@ -4,6 +4,7 @@ import { I, bpName, fmt, fmtTime, oreName, stageName } from './common';
 import { goldFlakes } from './dotphaLogic';
 import './harvest.css';
 import { TmArt } from './TmArt';
+import { EmptyArt } from './ScreenArt';
 
 const FLAKES = goldFlakes(16);
 
@@ -42,7 +43,7 @@ export function Harvest({ report, onClose, leaving }: { report: HarvestReport; o
           {report.capped && <p className="idle-note">{I('harvest.capped', { cap: fmtTime(8 * 3600) })}</p>}
           {report.fellBack && <p className="idle-note idle-warn">{I('harvest.fellback', { tier: report.tier })}</p>}
           {empty ? (
-            <p className="idle-note">{I('harvest.none')}</p>
+            <EmptyArt kind="bag">{I('harvest.none')}</EmptyArt>
           ) : (
             <ul className="hv-tiles">
               {tiles.map((t, i) => (

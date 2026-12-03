@@ -80,6 +80,20 @@
 }
 .idle-top > * { pointer-events: auto; }
 .idle-top-grow { flex: 1; pointer-events: none; }
+/*
+ * Huy hiệu đại cảnh giới ở góc vòng cấp (vòng #C5): tranh là đĩa giấy ngà, đặt thẳng lên đĩa giấy của vòng cấp thì hai đĩa nhòe vào nhau.
+ * Cho nó viền mực mảnh + chỉ kim như một con ấn đóng lên mép vòng, đổ bóng mực nhẹ, nhô ra ít hơn (không chạm viên Linh Thạch bên cạnh).
+ */
+.idle-top .tm-chip-badge { right: -6px; bottom: -6px; }
+.idle-top .tm-chip-badge > .tm-art {
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--u-tm-paper);
+  box-shadow:
+    0 0 0 1.5px var(--u-tm-ink),
+    0 0 0 2.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent),
+    0 2px 3px color-mix(in srgb, var(--u-tm-ink) 55%, transparent);
+}
 .idle-top-lc {
   padding: 4px 14px;
   background: var(--u-tm-ink);
@@ -123,6 +137,34 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--u-tm-gold);
   font-size: 15px;
+}
+/* Băng-rôn Thủy Mặc (art.json `banner`, `ScreenArt.tsx`): tranh cuộn ngang nằm nửa phải thanh tiêu đề, nửa trái phai về giấy để đọc chữ. */
+.idle-page-h.has-banner {
+  min-height: 58px;
+  background-color: var(--u-tm-paper);
+  background-image: linear-gradient(90deg, var(--u-tm-paper) 0 28%, color-mix(in srgb, var(--u-tm-paper) 55%, transparent) 52%, transparent 78%), var(--idle-banner);
+  background-size: auto, cover;
+  background-position: 0 0, right 0 center;
+  background-repeat: no-repeat;
+}
+/*
+ * Mối nối tranh ↔ chữ của thanh tiêu đề (vòng tinh chỉnh #C5): toast nhắc việc (viên mực chữ kim) và nút đóng nằm TRÊN tranh nên dễ thành
+ * một khối dán đè lên núi non. Ba luật: (1) màn rộng: toast đứng ngay sau tên trang, trên vùng giấy đã phai (không giữa tranh);
+ * (2) thanh có toast thì tranh lùi sâu hơn về bên phải (vệt giấy phai dài thêm) để chữ kim còn thở; (3) toast + nút đóng ngồi trên một
+ * quầng sương giấy (drop-shadow màu giấy), tranh chìm dần quanh chúng thay vì bị cắt cứng. Mép dưới tranh thấm một dải giấy mờ trước
+ * vạch kim, tranh "đặt" vào thanh chứ không bị vạch cắt ngang.
+ */
+.idle-page-h.has-banner { box-shadow: inset 0 -12px 10px -10px color-mix(in srgb, var(--u-tm-paper-lo) 85%, transparent); }
+.idle-page-h.has-banner:has(> .tm-toasts > .tm-toast) {
+  background-image: linear-gradient(90deg, var(--u-tm-paper) 0 40%, color-mix(in srgb, var(--u-tm-paper) 62%, transparent) 62%, transparent 86%), var(--idle-banner);
+}
+.idle-page-h.has-banner > .tm-toasts,
+.idle-page-h.has-banner > .tm-bw-ico {
+  filter: drop-shadow(0 0 5px var(--u-tm-paper)) drop-shadow(0 0 2px color-mix(in srgb, var(--u-tm-paper) 80%, transparent));
+}
+@media (min-width: 701px) {
+  .idle-page-h > .tm-toasts { align-items: flex-start; margin-left: 16px; }
+  .idle-page-h > .tm-toasts > .tm-toast.is-leaving { margin: auto auto auto 0; }
 }
 .idle-page-t { display: flex; flex-direction: column; min-width: 0; }
 .idle-page-lc { display: none; }
