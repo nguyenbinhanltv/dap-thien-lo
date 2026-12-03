@@ -438,25 +438,36 @@ async function gameBar(r: Run, extra: string, bad: string[]): Promise<void> {
       await ctx.close();
     }
   }
-  // màn chạm hẹp (cần ảo trái + cụm nút chiêu phải): chỉ trang chủ, `gb-<renderer>-touch-home-<khung>.png`
+  // màn chạm hẹp (cần ảo trái + cụm nút chiêu phải): chỉ trang chủ. `gb-<renderer>-touch-home-<khung>.png` = toast dock (dải mực #C8) được
+  // giữ đứng yên (`HOLD_TOAST`, vòng #C10: trước đó màn chạm không giữ toast nên dải không bao giờ vào ảnh); `touch-calm` = chờ toast tắt hẳn.
   for (const [tag, width, height] of VIEWS.filter(([t]) => t !== '1280')) {
-    const { page: pg, ctx } = await r.open({
-      name: 'InkUi',
-      quality: 'high',
-      viewport: [width, height],
-      touch: true,
-      seenIntro: true,
-      query: { quiet: 1, idle: 'mock', demo: 'ready', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
-      extra,
-    });
-    await waitIdleStage(pg);
-    await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
-    await pg.waitForTimeout(2500);
-    const file = `${r.out}/gb-${r.renderer}-touch-home-${tag}.png`;
-    await pg.screenshot({ path: file });
-    const v = blackVerdict(await frameStats(fs.readFileSync(file)));
-    if (v) bad.push(`game bar touch@${tag}: ${v}`);
-    await ctx.close();
+    for (const calm of [false, true]) {
+      const { page: pg, ctx } = await r.open({
+        name: 'InkUi',
+        quality: 'high',
+        viewport: [width, height],
+        touch: true,
+        seenIntro: true,
+        ...(calm ? {} : { init: HOLD_TOAST }),
+        query: { quiet: 1, idle: 'mock', demo: 'ready', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+        extra,
+      });
+      await waitIdleStage(pg);
+      await pg.waitForSelector('[data-testid=idle-shell]', { timeout: 60_000 });
+      await pg.waitForTimeout(2500);
+      if (calm) {
+        await pg.waitForSelector('.idle-dock .tm-toast', { state: 'detached', timeout: 15_000 }).catch(() => undefined);
+        await pg.waitForTimeout(600);
+      } else if ((await pg.locator('.idle-dock .tm-toast:not(.is-leaving)').count()) === 0) console.log(`[idleui] game bar touch@${tag}: không có toast trên dock`);
+      // số đo bố cục đáy (vòng #C10): đỉnh khối ấn 2 × 2, khung cần ảo, đỉnh cụm chiêu, đỉnh dock (y theo khung nhìn)
+      const geo = await pg.evaluate(`(() => { const b = (s) => { const e = document.querySelector(s); if (!e) return '-'; const r = e.getBoundingClientRect(); return Math.round(r.top) + '..' + Math.round(r.bottom); }; return 'side ' + b('.hh-side') + ', stick ' + b('.act-stick') + ', skills ' + b('.act-hud .act-bottom') + ', dock ' + b('.idle-dock'); })()`);
+      console.log(`[idleui] game bar touch ${calm ? 'calm' : 'home'}@${tag}: ${String(geo)}`);
+      const file = `${r.out}/gb-${r.renderer}-touch-${calm ? 'calm' : 'home'}-${tag}.png`;
+      await pg.screenshot({ path: file });
+      const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+      if (v) bad.push(`game bar touch ${calm ? 'calm' : 'home'}@${tag}: ${v}`);
+      await ctx.close();
+    }
   }
 }
 
