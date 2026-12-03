@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { abs, float, min, normalView, pow, smoothstep, time, uv, vec2 } from 'three/tsl';
+import { abs, float, min, mix, normalView, pow, smoothstep, time, uv, vec2, vec3 } from 'three/tsl';
+import { FLAGS } from '../../base/flags';
 import { vnoise, type FxUniforms } from './common';
 
 /**
@@ -102,20 +103,38 @@ export function lootDuration(tier: LootTier): number {
 export const BEAM_GEO = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0);
 
 /**
- * Shader cột sáng (`beam`): cộng sáng, đậm ở chân, nhạt dần lên đỉnh, có vệt sáng chảy lên theo
- * nhiễu; mép hình bóng mờ đi (theo pháp tuyến nhìn) để không thành ống đặc.
+ * Shader cột sáng (`beam`, nâng cấp vòng #35 cho Thủy Mặc):
+ *   - Style gốc: cộng sáng, đậm ở chân, vệt sáng chảy lên, mép mềm theo pháp tuyến nhìn.
+ *   - Thủy Mặc (`FLAGS.thuymac`, NormalBlending trên nền giấy xuyến sáng): 2 tầng tương phản — lớp viền bóng mực đậm tôn sắc phẩm chất để không bị nền giấy
+ *     nuốt, lõi giữa sáng thanh mảnh kèm 2 dải linh khí xoắn bốc lên + chấm hoa sáng li ti trôi ngược lên trời, chân cột neo chặt vào vật phẩm.
  * `fxA` = (độ dâng 0..1 từ chân lên đỉnh, 0, 0, seed).
  */
 export function beamNodes(u: FxUniforms): { color: unknown; opacity: unknown } {
   const p = uv();
   const h = p.y;
   const rise = smoothstep(u.a.x, u.a.x.sub(0.1), h);
-  const fade = pow(float(1).sub(h), 1.7).mul(smoothstep(0, 0.05, h));
+  const fade = pow(float(1).sub(h), 1.65).mul(smoothstep(0, 0.04, h));
   const streak = vnoise(vec2(p.x.mul(9).add(u.a.w), h.mul(2.4).sub(time.mul(1.3))));
-  const rim = pow(abs(normalView.z), 1.3);
+  const facing = abs(normalView.z);
+  const rim = pow(facing, 1.3);
   const hot = float(1).sub(u.k).pow(2).mul(0.3).add(1);
-  const color = min(u.color.mul(streak.mul(0.8).add(0.7)).mul(hot), u.maxHdr);
-  const opacity = u.opacity.mul(fade).mul(rise).mul(rim).mul(streak.mul(0.5).add(0.5));
+  if (!FLAGS.thuymac) {
+    const color = min(u.color.mul(streak.mul(0.8).add(0.7)).mul(hot), u.maxHdr);
+    const opacity = u.opacity.mul(fade).mul(rise).mul(rim).mul(streak.mul(0.5).add(0.5));
+    return { color, opacity };
+  }
+  // Thủy Mặc: xoắn linh khí phụ + đốm sáng bốc lên + viền đậm neo tương phản trên giấy sáng
+  const wisp = vnoise(vec2(p.x.mul(16).add(h.mul(3.2)).add(u.a.w.mul(1.7)), h.mul(4.5).sub(time.mul(2.1))));
+  const motes = smoothstep(0.7, 0.92, vnoise(vec2(p.x.mul(24).add(u.a.w.mul(2.3)), h.mul(9.5).sub(time.mul(3.4)))));
+  const core = pow(facing, 2.8);
+  const edgeInk = smoothstep(0.12, 0.62, facing).mul(float(1).sub(core.mul(0.85)));
+  const baseGlow = smoothstep(0.24, 0.0, h).mul(0.45);
+  const inkShade = mix(vec3(0.1, 0.12, 0.13), u.color.mul(0.58), 0.55);
+  const bodyCol = mix(inkShade, u.color.mul(streak.mul(0.55).add(0.78)), core.mul(0.82).add(wisp.mul(0.18)));
+  const coreLight = mix(bodyCol, vec3(1, 0.98, 0.92), core.mul(wisp.mul(0.45).add(0.28)).add(motes.mul(0.55)).add(baseGlow.mul(0.45)).clamp(0, 0.85));
+  const color = min(coreLight.mul(hot), u.maxHdr);
+  const shape = rim.mul(streak.mul(0.45).add(0.55)).add(edgeInk.mul(0.26)).add(motes.mul(facing).mul(0.35));
+  const opacity = min(u.opacity.mul(fade).mul(rise).mul(shape.add(baseGlow.mul(rim))), 1);
   return { color, opacity };
 }
 
