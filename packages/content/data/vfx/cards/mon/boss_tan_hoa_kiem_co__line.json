@@ -1,7 +1,7 @@
 {
   "monId": "boss_tan_hoa_kiem_co",
   "move": "line",
-  "idea": "Tàn Hỏa Kiếm Cơ dùng chiêu line: vạch báo là dải dài 14 m rộng 3.5 m ĐỎ chuẩn kẻ địch (viền sáng + tô mờ lấp dần) theo nhịp 1.3 s; nổ ra lửa ma tím lõi đen viền trắng-tím, mạch sét thưa (không đỏ/cam).",
+  "idea": "Tẫn Hỏa Kiếm Cơ dùng chiêu line: vạch báo là dải dài 14 m rộng 3.5 m ĐỎ chuẩn kẻ địch (viền sáng + tô mờ lấp dần) theo nhịp 1.3 s; nổ ra lửa ma tím lõi đen viền trắng-tím, mạch sét thưa (không đỏ/cam).",
   "element": "hoa",
   "palette": {
     "core": "140a1e",
