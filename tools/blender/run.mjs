@@ -407,6 +407,26 @@ const procedural = [
       'repo:tools/blender/skins/kieu_thu_bind.json',
     ],
   },
+  // Ải Chủ Vệ Kiều (Anh Biến): tượng hộ kiều hai mặt cầm kích, Tripo multiview → tripo_prep_mon.py (skins/ve_kieu.json: xoay -90°) →
+  // Mannequin. Cả cây kích (cán + lưỡi trăng khuyết) cứng theo hand_r. Lớp boss_mq.
+  {
+    id: 'boss_ve_kieu',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/boss/boss_ve_kieu/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'boss_ve_kieu',
+      '--height',
+      '1.8',
+      '--tris',
+      '30000',
+      '--landmarks',
+      'repo:tools/blender/skins/ve_kieu_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/ve_kieu_bind.json',
+    ],
+  },
   // Kim Văn Thú (quái thường Anh Biến): báo đá vân vàng bốn chân. Chân thẳng đứng dưới thân không hợp crawler_rig → xương thú bốn chân
   // tối giản + clip thủ tục nước kiệu (tools/blender/beast_rig.py, cấu hình skins/kim_van_thu_beast.json). Lớp monster_horde.
   {
