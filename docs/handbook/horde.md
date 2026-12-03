@@ -284,7 +284,7 @@ Luật của lớp nhịp (hằng số ở `FEEL`):
 
 HUD:
 
-- Dải trên cao khoảng 84 px (thêm 16 px khi có tinh anh), rộng 440 px ở khung ngang và gần hết bề ngang ở khung dọc; "Trảm ×N" nằm lề phải dưới dải trên. Cùng một bố cục cho 1280×720 và 390×844, chỉ đổi bề rộng và cỡ chữ.
+- Dải trên (sau H6b, xem mục "H6b" bên dưới): khung ngang là MỘT hàng tên | máu | "Hạ n · Còn m" rồi dải thủy triều, cao khoảng 50 px, rộng 480 px; khung dọc giữ ba hàng (khoảng 84 px) trải gần hết bề ngang; có tinh anh thì thêm 16 px. "Trảm ×N" ở lề phải: màn từ 1180 px đứng ngang hàng dải trên, hẹp hơn thì nằm dưới dải.
 - Dải thủy triều: mỗi pha một đoạn, pha hiện tại dâng theo tiến độ, hạt thoi là mốc tinh anh tới (sáng kim khi đã qua); nhãn `Triều dâng` / `Triều rút` / `Tinh anh tới` / `Ải Chủ tới`. Trận Ải Chủ (không có thủy triều) không vẽ dải này.
 - Số "Trảm" ghi thẳng vào DOM qua `hordeStore.subscribeTram`, không qua React. Phần còn lại vẽ bằng React nhưng ảnh chụp đã lượng tử: `HordeTop` tự nghe kho (gốc `ActionHud` chỉ nghe cờ `live`); đo 455 lần vẽ lại trong 87 s (khoảng 5 lần/giây, trong khi khung chạy 60–120 fps).
 - Chuỗi hiển thị: `idle.horde.*` trong `packages/content/data/i18n/vi.ui.json`. CSS chỉ dùng token `--u-tm-*`.
@@ -345,3 +345,16 @@ Không đổi (chênh 1 draw ở max là diễn biến trận; cùng số textur
 - Lớp nhịp và HUD không đọc gì từ server. Khi trận Biển Quái có token (`note.server`), dòng "Chơi thử" tự tắt như HUD chơi tay; dải kết quả / thưởng dùng chung phần cũ của `ActionHud`.
 - Khựng hình làm trận thật dài hơn giờ mô phỏng tối đa 17% (đo 0,7%). Server kiểm thời lượng TỐI THIỂU bằng đồng hồ của mình nên khựng hình chỉ làm trận dài thêm, không ngắn đi.
 - `ActionStage.publish` ở Biển Quái báo `kills` cho HUD tối đa 8 lần/giây; số gửi `idle.action.finish` phải lấy từ `sim.summary`, không lấy từ `actionStore`.
+
+### H6b (03/12): bố cục HUD Biển Quái trong vỏ game
+
+Sửa bốn điều thấy ở ảnh H6/H3 chụp trong vỏ game thật (`pnpm shots idlestage --mode action --query "play=horde&style=thuymac"`, 1280×720 và 390×844 cảm ứng). Chỉ CSS trong `apps/client/src/ui/idle/action/horde.css` + một thuộc tính ở `apps/client/src/ui/idle/action/ActionHud.tsx`: gốc HUD mang `data-run="live"` khi trận Biển Quái đang chạy (mất khi trận xong; trận chơi tay thường không có, test `apps/client/src/ui/idle/action/horde.test.tsx`). Mọi luật đều nằm dưới `[data-horde='1']` / `[data-run='live']` nên HUD chơi tay mặc định không đổi.
+
+- **Cụm điều khiển màn chạm**: công tắc Tự động xuống cùng hàng với nút chiêu (trước là một tầng riêng phía trên), nút chiêu 46 px, tuyệt chiêu 56 px, cần ảo 112 px (bằng hành trình `JOY_RADIUS`). Trận đang chạy thì cả cụm neo sát dock (`--idle-dock-h` + 10 px). Ở 390×844 cụm chiếm khoảng y 660–760 (trước là 480–770).
+- **Vỏ trang chủ lúc trận đang chạy**: thanh Khoáng (`.tm-bw-ore`) cất đi ở mọi cỡ màn, dock về 82 px; màn hẹp (≤ 700 px) hoặc thấp (≤ 520 px) cất thêm hàng nút Chọn Ải / Tự Đẩy Tầng / Nhật Khóa / Mốc Thưởng (`.hh-side`, giữ lại nếu panel Nhật Khóa đang mở). Màn rộng giữ cột nút ở góc phải trên. Trận xong là hiện lại, cụm điều khiển lùi về chỗ cũ.
+- **Số chí mạng**: số kim 50 px (`.dmg.crit`, `hordeView.ts` sinh cho quái lính) rơi ngay trên người chơi và tranh chỗ với "Trảm ×N", nên ẩn ở Biển Quái (`display: none`); chí mạng vẫn có sợi kim tuyến, tổng kết là "Trảm ×N". Số thường của tinh anh / Ải Chủ nhỏ lại (20 px, đòn nặng 26 px). Hệ quả: chí mạng lên tinh anh cũng không hiện số. Phần tử vẫn được `DamageNumbers` tạo rồi ẩn; H4 có thể bỏ hẳn lệnh sinh số ở `hordeView.ts`.
+- **Dải trên khung ngang**: một hàng tên | máu | "Hạ n · Còn m" + dải thủy triều, khoảng 50 px (trước khoảng 72 px + dòng chơi thử), nền giấy 88%. Dòng "Chơi thử, chưa nhận thưởng" thành thẻ giấy nhỏ treo dưới mép trái dải (cả hai khung). "Trảm ×N" ở màn ≥ 1180 px đứng ngang hàng dải trên, giữa dải và cột nút.
+
+Kiểm khựng khung WebGL2 màn dọc (`pnpm shots horde --mode sim --renderers webgl2 --views phone --sizes 150 --secs 8`, ba lượt): không bóp CPU thì CPU `Game.frame()` tb 2,4–3,1 ms, p95 4,0–5,7 ms, khung dài nhất 7,4 / 11,3 / 22,1 ms (một khung trong khoảng 940, không lặp lại), 115–119 fps. Con số khoảng 50 ms trong bảng dev của tờ ảnh phone khớp với lượt bóp CPU ×4 (p95 35–43 ms, 25–31 fps): kịch bản chụp ảnh ngay sau lượt đó. Không thấy khựng lặp lại nên không sửa gì (chưa tách riêng nguyên nhân của khung 22,1 ms đơn lẻ).
+
+Chưa kiểm: điện thoại thật, màn chạm nằm ngang (844×390, chỉ suy từ CSS), cửa sổ 701–1179 px, lúc trận xong (nút trang chủ hiện lại) chỉ có test markup chứ chưa có ảnh. Nhãn tên tinh anh (chữ thư pháp lớn) vẫn có thể đè lên người chơi: thuộc lớp nhãn của engine, ngoài phạm vi H6b.

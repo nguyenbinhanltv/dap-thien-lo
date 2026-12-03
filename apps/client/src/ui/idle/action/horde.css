@@ -1,7 +1,19 @@
 /* HUD Biển Quái (`?play=horde`, docs/handbook/horde.md mục H6). Chỉ token --u-tm-* / --u-font-* / --u-dur*; không đỏ, không cam
    (đỏ dành cho vạch báo của địch): mực, giấy, ngọc, kim tuyến. Chuyển động chỉ transform/opacity. Bố cục ngang và dọc ngang hàng:
-   dải trên gọn (≤ 84 px) để khung 3D còn rộng; "Trảm ×N" nằm lề phải, dưới dải trên. */
-.act-hud[data-horde='1'] .act-top { width: min(440px, calc(100vw - 16px)); gap: 4px; }
+   dải trên gọn (ngang ≈ 50 px một hàng tên | máu | Hạ · Còn, dọc ≤ 84 px) để khung 3D còn rộng; "Trảm ×N" nằm lề phải.
+   H6b: trận đang chạy (`data-run='live'`) thì cụm điều khiển thu gọn, nút trang chủ + thanh Khoáng cất đi; số chí mạng nhường "Trảm ×N". */
+.act-hud[data-horde='1'] .act-top { width: min(480px, calc(100vw - 16px)); gap: 4px; }
+/* dòng "Chơi thử": thẻ giấy nhỏ treo dưới mép trái dải trên (đọc được trên bầy quái), nhường lề phải cho "Trảm" */
+.act-hud[data-horde='1'] .act-preview {
+  align-self: flex-start;
+  margin-left: 6px;
+  padding: 1px 9px;
+  font-weight: 700;
+  color: var(--u-tm-ink);
+  text-shadow: none;
+  background: color-mix(in srgb, var(--u-tm-paper) 90%, transparent);
+  clip-path: polygon(3% 0, 100% 6%, 97% 100%, 0 94%);
+}
 
 /* tấm giấy mờ sau dải trên: chữ và thanh vẫn đọc được khi bầy quái tràn qua phía sau */
 .hd-top {
@@ -9,7 +21,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 5px 10px 7px;
-  background: color-mix(in srgb, var(--u-tm-paper) 80%, transparent);
+  background: color-mix(in srgb, var(--u-tm-paper) 88%, transparent);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--u-tm-gold) 55%, transparent);
   clip-path: polygon(0 6%, 2% 0, 38% 3%, 70% 0, 100% 5%, 99% 60%, 100% 100%, 45% 97%, 1% 100%, 0.5% 50%);
 }
@@ -84,8 +96,8 @@
 /* ── "Trảm ×N": chữ thư pháp mực, số lớn dần và ngả kim theo chuỗi; nét cọ kim gạch chân ── */
 .hd-tram {
   position: absolute;
-  top: 150px;
-  right: max(20px, calc(50% - 400px));
+  top: 132px;
+  right: max(150px, calc(50% - 400px));
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -125,9 +137,59 @@
   opacity: 0.45;
 }
 
+/* ── ngang (> 700 px): MỘT hàng tên | máu | Hạ · Còn, dải thủy triều ngay dưới (≈ 50 px; trước là ≈ 72 px) ── */
+@media (min-width: 701px) {
+  .hd-top { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto; align-items: center; gap: 3px 10px; padding: 5px 12px 6px; }
+  .hd-row { display: contents; }
+  .hd-title { order: 0; max-width: 170px; }
+  .hd-top > .tm-bar { order: 1; min-width: 0; }
+  .hd-count { order: 2; }
+  .hd-tide { order: 3; grid-column: 1 / -1; }
+  .hd-elite { order: 4; grid-column: 1 / -1; }
+}
+/* màn rộng: "Trảm" đứng NGANG HÀNG dải trên (giữa dải và cột nút trang chủ), không nằm trên bãi */
+@media (min-width: 1180px) {
+  .hd-tram { top: 68px; right: calc(50% - 450px); }
+}
+
+/* ── màn chạm: cụm điều khiển gọn. Công tắc Tự động xuống cùng hàng với nút chiêu (không chồng thêm một tầng), nút chiêu 46 px
+   (tuyệt chiêu 56 px, vẫn ≥ 40 px), cần ảo 112 px (đúng bằng hành trình `JOY_RADIUS` 56 px) ── */
+.act-hud[data-horde='1'][data-touch='1'] .act-bottom { right: 8px; flex-direction: row; align-items: flex-end; gap: 6px; }
+.act-hud[data-horde='1'][data-touch='1'] .act-skills { grid-template-columns: repeat(2, 46px) 56px; gap: 6px; }
+.act-hud[data-horde='1'][data-touch='1'] .act-slot { width: 46px; height: 46px; }
+.act-hud[data-horde='1'][data-touch='1'] .act-cell-ult { --ult: 56px; }
+.act-hud[data-horde='1'][data-touch='1'] .act-ult { width: var(--ult); height: var(--ult); }
+.act-hud[data-horde='1'][data-touch='1'] .act-auto { min-height: 44px; padding: 5px 4px 4px; justify-content: center; box-sizing: border-box; }
+.act-hud[data-horde='1'] .act-stick { left: 8px; width: 112px; height: 112px; }
+.act-hud[data-horde='1'] .act-stick-knob { width: 48px; height: 48px; }
+/* trận đang chạy: hàng nút trang chủ đã cất nên cả cụm hạ xuống sát dock; trận xong thì về chỗ cũ, nhường hàng nút hiện lại */
+.act-hud[data-horde='1'][data-run='live'] .act-stick,
+.act-hud[data-horde='1'][data-run='live'][data-touch='1'] .act-bottom { bottom: calc(var(--idle-dock-h) + 10px); }
+@media (max-width: 700px) {
+  .act-hud[data-horde='1'][data-run='live'][data-touch='0'] .act-bottom { bottom: calc(var(--idle-dock-h) + 8px); }
+}
+
+/* ── vỏ trang chủ trong lúc trận Biển Quái đang chạy: thanh Khoáng cất đi (dock về 82 px, mọi thứ neo theo `--idle-dock-h` hạ theo);
+   màn hẹp / thấp thì hàng nút Chọn Ải · Tự Đẩy Tầng · Nhật Khóa · Mốc Thưởng cũng cất (màn rộng chúng ở góc phải trên, không che bãi).
+   Panel Nhật Khóa đang mở thì giữ. Trận xong (`data-run` mất) là hiện lại. ── */
+.idle-app:has(.act-hud[data-run='live']) .idle-dock .tm-bw-ore { display: none; } /* cả vỏ: thanh + chấm báo "đủ Khoáng" */
+.idle-app:has(.act-hud[data-run='live']):has(.idle-dock .tm-ore) { --idle-dock-base: 82px; }
+@media (max-width: 700px), (max-height: 520px) {
+  .idle-app:has(.act-hud[data-run='live']) .hh-side:not(:has(.idle-float)),
+  .idle-app:has(.act-hud[data-run='live']) .idle-home-pick { display: none; }
+}
+
+/* ── số sát thương ở Biển Quái: số chí mạng to (50 px, kim) rơi ngay trên người chơi và tranh chỗ với "Trảm ×N" → BỎ ở Biển Quái
+   (chí mạng đã có sợi kim tuyến của lớp nhịp, tổng kết là "Trảm ×N"); số thường của tinh anh / Ải Chủ nhỏ lại theo camera xa.
+   Phạm vi là cả trận Biển Quái (kể cả lúc vừa xong), không đụng số của chế độ chơi tay / phát lại. ── */
+body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.crit { display: none; }
+body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.hit { font-size: 20px; }
+body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.hit.hv { font-size: 26px; }
+
 /* ── dọc / cửa sổ hẹp: dải trên trải gần hết bề ngang, "Trảm" nhỏ hơn và sát lề phải ── */
 @media (max-width: 700px) {
   .act-hud[data-horde='1'] .act-top { width: calc(100vw - 20px); }
+  .act-hud[data-horde='1'] .act-preview { margin-left: 4px; }
   .hd-tram { top: 148px; right: 12px; font-size: 24px; }
   .hd-tram-n { font-size: 30px; }
   .hd-tram[data-tier='1'] .hd-tram-n { font-size: 36px; }
