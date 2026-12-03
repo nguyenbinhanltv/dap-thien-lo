@@ -1,0 +1,87 @@
+/*
+ * THANH DOCK "đáp cú bấm" (vòng tinh chỉnh #13). Phần hình tĩnh + rê chuột + Chấm Báo tan; phần trượt/nhún/lắc chạy bằng Web Animations ở dock.tsx.
+ *
+ *   .tm-tab-plate         MỘT mảng ngà dùng chung của tab đang chọn (ảnh `tab_sel` của kit, chưa có ảnh thì mảng ngà xiên + vạch kim): dock.tsx đặt
+ *                         left/top/width/height đúng khung tab rồi trượt bằng transform. Chỉ bật khi đã đo xong (`.has-plate`), trước đó tab tự vẽ nền.
+ *   .tm-tab-plate-ghost   bóng ngà ở chỗ cũ, nhòe tan khi mảng ngà rời đi (bình thường opacity 0)
+ *   .tm-tab::before       vành kim sáng lên khi rê chuột (chỉ thiết bị có chuột: màn chạm không dính hover sau cú bấm)
+ *   .tm-dot.is-gone       Chấm Báo của tab vừa mở tan ra (phồng + nhòe + mờ)
+ *
+ * Chỉ transform / opacity / filter; màu chỉ token `--u-tm-*`. Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.tm-tabbar { position: relative; isolation: isolate; }
+.tm-tab-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  background: linear-gradient(105deg, transparent 0 8%, var(--u-tm-paper) 8% 92%, transparent 92%);
+  box-shadow: inset 0 -3px 0 var(--u-tm-gold);
+}
+.tm-kit .tm-tab-plate { background: var(--tm-img-tab_sel) center / 100% 100% no-repeat; box-shadow: none; }
+.tm-tabbar.has-plate .tm-tab-plate:not(.tm-tab-plate-ghost) { opacity: 1; }
+.tm-tabbar.has-plate .tm-tab.is-sel { background: none; box-shadow: none; }
+
+/* Nhấn: ruột tab lún nhẹ (thả ra thì cú nhún của dock.tsx tiếp lời) */
+.tm-tab-i,
+.tm-tab-t,
+.tm-tab-s { transition: transform 90ms ease-out; }
+.tm-tab:active:not(.is-lock) :is(.tm-tab-i, .tm-tab-t, .tm-tab-s) { transform: translateY(1.5px); }
+
+/* Rê chuột: vành kim + quầng kim loãng từ mép trên tab */
+@media (hover: hover) and (pointer: fine) {
+  .tm-tab::before {
+    content: '';
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 3px;
+    height: 62%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+    background:
+      linear-gradient(90deg, transparent, var(--u-tm-gold) 28% 72%, transparent) top / 100% 1.5px no-repeat,
+      radial-gradient(62% 100% at 50% 0%, color-mix(in srgb, var(--u-tm-gold) 40%, transparent), transparent 74%);
+  }
+  .tm-tab.is-sel::before { top: 9px; left: 16%; right: 16%; }
+  .tm-tab:hover:not(.is-lock)::before { opacity: 1; }
+}
+
+/* Chấm Báo tan khi tab được mở */
+.tm-dot.is-gone { animation: tm-dot-gone 260ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes tm-dot-gone {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  55% {
+    opacity: 0.55;
+    transform: scale(1.9);
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.7);
+    filter: blur(3px);
+  }
+}
+
+/* ── Giảm chuyển động ── */
+:root[data-reduce-motion='true'] .tm-dot.is-gone,
+:root[data-reduce-motion='1'] .tm-dot.is-gone { display: none; }
+:root[data-reduce-motion='true'] :is(.tm-tab, .tm-tab-i, .tm-tab-t, .tm-tab-s),
+:root[data-reduce-motion='1'] :is(.tm-tab, .tm-tab-i, .tm-tab-t, .tm-tab-s),
+:root[data-reduce-motion='true'] .tm-tab::before,
+:root[data-reduce-motion='1'] .tm-tab::before { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-dot.is-gone { display: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-tab-i, .tm-tab-t, .tm-tab-s),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-tab::before { transition: none; }
+}
