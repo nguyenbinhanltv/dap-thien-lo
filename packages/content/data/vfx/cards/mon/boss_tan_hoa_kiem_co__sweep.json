@@ -1,7 +1,7 @@
 {
   "monId": "boss_tan_hoa_kiem_co",
   "move": "sweep",
-  "idea": "Tàn Hỏa Kiếm Cơ dùng chiêu sweep: vạch báo là quạt r9 m góc 40° ĐỎ chuẩn kẻ địch (viền sáng + tô mờ lấp dần) theo nhịp 1.2 s; nổ ra lửa ma tím lõi đen viền trắng-tím, mạch sét thưa (không đỏ/cam).",
+  "idea": "Tẫn Hỏa Kiếm Cơ dùng chiêu sweep: vạch báo là quạt r9 m góc 40° ĐỎ chuẩn kẻ địch (viền sáng + tô mờ lấp dần) theo nhịp 1.2 s; nổ ra lửa ma tím lõi đen viền trắng-tím, mạch sét thưa (không đỏ/cam).",
   "element": "hoa",
   "palette": {
     "core": "140a1e",
