@@ -1,0 +1,15 @@
+{
+ "$comment": "Kim Văn Thú: xương thú bốn chân cho tools/blender/beast_rig.py, mốc đo trên prep/bake.glb (tools/blender/skins/kim_van_thu.json): đầu nhìn -Y, trái +X, cao 1,05 m. Thế đứng so le của Tripo (chân trước phải và chân sau phải lệch về trước) giữ nguyên; cặp chéo A = trước trái + sau phải, B = trước phải + sau trái.",
+ "id": "mon_kim_van_thu",
+ "tex": 1024,
+ "spine": [[0, 0.24, 0.62], [0, -0.15, 0.63], [0, -0.5, 0.66]],
+ "neck": [[0, -0.5, 0.72], [0, -0.78, 0.88], [0, -1.05, 0.82]],
+ "tail": [[0, 0.38, 0.7], [0, 0.7, 0.54], [0, 0.95, 0.33], [0, 1.28, 0.25]],
+ "legs": [
+  {"name": "leg_fl", "front": true, "pair": "A", "pts": [[0.14, -0.5, 0.62], [0.14, -0.48, 0.38], [0.16, -0.55, 0.12], [0.16, -0.64, 0.0]]},
+  {"name": "leg_fr", "front": true, "pair": "B", "pts": [[-0.15, -0.6, 0.62], [-0.15, -0.63, 0.38], [-0.16, -0.72, 0.12], [-0.16, -0.82, 0.0]]},
+  {"name": "leg_hl", "front": false, "pair": "B", "pts": [[0.14, 0.3, 0.62], [0.15, 0.37, 0.4], [0.17, 0.42, 0.12], [0.17, 0.34, 0.0]]},
+  {"name": "leg_hr", "front": false, "pair": "A", "pts": [[-0.15, 0.12, 0.62], [-0.17, 0.03, 0.4], [-0.16, 0.0, 0.12], [-0.16, -0.08, 0.0]]}
+ ],
+ "gait": {"swing": 24, "lift": 40, "cycle": 0.5}
+}

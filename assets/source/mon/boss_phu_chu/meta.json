@@ -2,12 +2,98 @@
   "$schema": "../../../meta.schema.json",
   "id": "boss_phu_chu",
   "type": "mon",
-  "budgetClass": "boss",
+  "budgetClass": "boss_mq",
   "itemId": null,
-  "status": "planned",
+  "status": "imported",
+  "budget": {
+    "faceLimit": 40000,
+    "texture": 2048
+  },
+  "procedural": {
+    "script": "tools/blender/shrine_rig.py",
+    "seed": null
+  },
+  "concept": [
+    {
+      "file": "concept/boss_phu_chu_front.png",
+      "view": "front",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d0a-a1e9-78b1-a38e-ba4bf94996d3)",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/key.txt (dtl-asset-source)",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_phu_chu_left.png",
+      "view": "left",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d11-f276-7eb3-8709-721c5a38c974), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_left.txt; mặt nhìn mép TRÁI ảnh nên gửi Tripo làm view right",
+      "chosen": true
+    },
+    {
+      "file": "concept/boss_phu_chu_back.png",
+      "view": "back",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d11-bd9a-79f3-bbaf-d28f1269ad1c), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_back.txt; chỉ dùng ở lần Tripo v1 (vẽ lưng người lộ qua vòm cổng nên Tripo dựng thêm một người quay ra sau), v2 bỏ",
+      "chosen": false
+    },
+    {
+      "file": "concept/boss_phu_chu_tq.png",
+      "view": "34",
+      "tool": "Codex imagegen gpt-6.2-astra (phiên 01a23d12-008d-77e2-ac81-4dfff4a9a28a), ảnh trước làm tham chiếu",
+      "date": "2026-12-03",
+      "prompt": "concept/prompts/brief.txt + concept/prompts/v_tq.txt; chỉ để duyệt, không gửi Tripo",
+      "chosen": false
+    }
+  ],
+  "tripo": [
+    {
+      "step": "multiview_to_model",
+      "channel": "cli",
+      "version": 1,
+      "taskId": "01a23daa-df9e-7a65-9d51-f96c3fec6fba",
+      "model": "hd v3.1-20260211",
+      "params": {
+        "views": ["front", "right", "back"],
+        "face_limit": 40000,
+        "texture_quality": "standard (2K)",
+        "pbr": true,
+        "idempotency_key": "dtl-boss_phu_chu-multiview-v1",
+        "model_id": "01a23dac-2b22-7991-9983-5c4f29b4ac92"
+      },
+      "quote": 30,
+      "credits": null,
+      "date": "2026-12-03",
+      "output": "tripo/raw_v01_meshopt.glb",
+      "result": "rejected",
+      "note": "35.682 tam giác. Ảnh sau của concept vẽ lưng người lộ qua vòm cổng nên Tripo dựng thêm một người ngồi quay ra sau dính lưng ngai (Janus cả người). Làm lại v2 không dùng ảnh sau."
+    },
+    {
+      "step": "multiview_to_model",
+      "channel": "cli",
+      "version": 2,
+      "taskId": "01a23db1-6eac-75d3-8e60-dedf85a91ef8",
+      "model": "hd v3.1-20260211",
+      "params": {
+        "views": ["front", "right"],
+        "face_limit": 40000,
+        "texture_quality": "standard (2K)",
+        "pbr": true,
+        "idempotency_key": "dtl-boss_phu_chu-multiview-v2-noback",
+        "model_id": "01a23db2-f0b7-797d-b8ab-c5bfb2392dd1"
+      },
+      "quote": 30,
+      "credits": null,
+      "date": "2026-12-03",
+      "output": "tripo/raw_v02_meshopt.glb",
+      "result": "ok",
+      "note": "Qua Tripo Studio MCP. quote = giá tham khảo (multiview HD 15 + texture 2K 10 + PBR 5); MCP không trả số credit thực trừ. 36.726 tam giác. Không có ảnh sau Tripo vẫn đối xứng trước–sau: lưng ngai còn hình người ngồi quay ra sau (áo, đai ngọc, gối, bàn chân, KHÔNG có mặt). Chấp nhận (đọc như 'chủ phủ hai mặt' của concept; camera Ải Chủ chủ yếu thấy mặt trước), không đốt thêm credit. Lưới gốc mặt nhìn -X nên xoay +90°, cao 1,3 m. tripo/raw_v02.glb = bản giải nén meshopt."
+    }
+  ],
   "license": {
-    "source": "Chưa có model riêng: dùng model tạm wolf/ape của game (đổi màu theo monsters.json) cho tới khi người dùng dựng model Tripo từ concept",
+    "source": "Concept Codex (dự án) → Tripo Studio multiview-to-model (gói Max, không Auto Rig); chuẩn bị bằng tools/blender/tripo_prep_mon.py, xương tối giản + clip thủ tục bằng tools/blender/shrine_rig.py",
     "owner": "dự án Đạp Thiên Lộ (nội bộ)",
-    "date": "2026-11-22"
+    "date": "2026-12-04"
   }
 }

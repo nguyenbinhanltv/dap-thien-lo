@@ -1,0 +1,7 @@
+{
+ "$comment": "Phủ Chủ (boss_phu_chu): chuẩn bị GLB Tripo (multiview v2 chỉ ảnh trước + bên, 01a23db1-6eac-75d3-8e60-dedf85a91ef8, nguồn tripo/raw_v02.glb) cho tools/blender/shrine_rig.py qua tools/blender/tripo_prep_mon.py. Lưới gốc: người ngồi nhìn -X (mặt nạ, gối, mũi giày; phía +X là lưng ngai lộ lưng người qua vòm cổng) nên xoay +90°. Cao 1,3 m, rộng 1,8 m (×3,0 trong data = ngai cao ~3,9 m, rộng ~5,4 m ngang vòng Đạo Linh): bài học Đạo Linh, ngai to hơn sẽ trùm người chơi và che camera.",
+ "id": "boss_phu_chu",
+ "yaw": 90,
+ "height": 1.3,
+ "patches": []
+}

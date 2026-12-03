@@ -1,0 +1,317 @@
+{
+ "$comment": "Sa Tướng: tọa độ prep/bake.glb (cao 2,0 m, mặt trước -Y, trái nhân vật +X), đo bằng ảnh lưới mét + lát cắt 5 cm. Khe tay–thân chia dải z: z 0,9–1,18 thân |x| trong [-0,45; 0,38], z 1,18–1,36 trong [-0,35; 0,31]; phía trong bỏ xương tay, phía ngoài bỏ xương thân/chân; dưới z 0,9 (chân) bỏ xương tay. Phiến đao đá liền tay phải (cùng bao cổ tay và bàn tay, x ≤ -0,56, z 0,15–1,2) cứng theo lowerarm_r; nửa đòn gánh làm giáp vai phải (x ≤ -0,24, z ≥ 1,42; khối trong sát cổ x ≤ -0,13, z ≥ 1,62) cứng theo upperarm_r.",
+ "binds": [
+  {
+   "note": "chân: bỏ xương tay",
+   "box": {
+    "min": [
+     -0.5,
+     -0.6,
+     0.0
+    ],
+    "max": [
+     0.45,
+     0.6,
+     0.9
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 1",
+   "box": {
+    "min": [
+     -0.45,
+     -0.6,
+     0.9
+    ],
+    "max": [
+     0.38,
+     0.6,
+     1.18
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "thân dải 2",
+   "box": {
+    "min": [
+     -0.35,
+     -0.6,
+     1.18
+    ],
+    "max": [
+     0.31,
+     0.6,
+     1.36
+    ]
+   },
+   "drop": [
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r"
+   ]
+  },
+  {
+   "note": "tay phải dải 1",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     0.0
+    ],
+    "max": [
+     -0.45,
+     0.6,
+     1.18
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay phải dải 2",
+   "box": {
+    "min": [
+     -1.0,
+     -0.6,
+     1.18
+    ],
+    "max": [
+     -0.35,
+     0.6,
+     1.36
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 1",
+   "box": {
+    "min": [
+     0.45,
+     -0.6,
+     0.6
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.18
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "tay trái dải 2",
+   "box": {
+    "min": [
+     0.31,
+     -0.6,
+     1.18
+    ],
+    "max": [
+     1.0,
+     0.6,
+     1.36
+    ]
+   },
+   "drop": [
+    "thigh_l",
+    "calf_l",
+    "thigh_r",
+    "calf_r",
+    "pelvis",
+    "spine_01",
+    "spine_02"
+   ]
+  },
+  {
+   "note": "phiến đao đá + bàn tay phải",
+   "box": {
+    "min": [
+     -0.95,
+     -0.35,
+     0.15
+    ],
+    "max": [
+     -0.56,
+     0.3,
+     1.2
+    ]
+   },
+   "bone": "lowerarm_r",
+   "feather": 0.04
+  },
+  {
+   "note": "giáp vai phải (nửa đòn gánh)",
+   "box": {
+    "min": [
+     -0.95,
+     -0.4,
+     1.42
+    ],
+    "max": [
+     -0.24,
+     0.4,
+     1.95
+    ]
+   },
+   "bone": "upperarm_r",
+   "feather": 0.05
+  },
+  {
+   "note": "giáp vai phải, khối trong sát cổ",
+   "box": {
+    "min": [
+     -0.5,
+     -0.4,
+     1.62
+    ],
+    "max": [
+     -0.13,
+     0.4,
+     1.95
+    ]
+   },
+   "bone": "upperarm_r",
+   "feather": 0.03
+  }
+ ]
+}
