@@ -690,6 +690,81 @@
         }
       ]
     },
+    "boss_dinh_linh": {
+      "id": "boss_dinh_linh",
+      "class": "boss_mq",
+      "source": "assets/build/raw/boss_dinh_linh.glb",
+      "file": "boss_dinh_linh.5e81370a13.glb",
+      "bytes": 3785024,
+      "rawBytes": 5002992,
+      "triangles": 30000,
+      "rawTriangles": 30000,
+      "lod0Cap": 50000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d56-10e6-7799-8865-82e89cd764f5",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d56-10e6-7799-8865-82e89cd764f5",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d56-10e6-7799-8865-82e89cd764f5",
+          "mimeType": "image/ktx2",
+          "width": 2048,
+          "height": 2048,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 30000
+        },
+        {
+          "level": 1,
+          "triangles": 15000,
+          "target": 15000
+        },
+        {
+          "level": 2,
+          "triangles": 5998,
+          "target": 6000
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.8234,
+          "height": 1.8595,
+          "depth": 1.0993,
+          "minY": -0.0654
+        },
+        "build": {
+          "width": 2.8234,
+          "height": 1.8595,
+          "depth": 1.0993,
+          "minY": -0.0654
+        }
+      }
+    },
     "boss_han_giao": {
       "id": "boss_han_giao",
       "class": "boss",
@@ -3159,6 +3234,81 @@
         }
       }
     },
+    "elite_hu_anh_nhan": {
+      "id": "elite_hu_anh_nhan",
+      "class": "elite_mq",
+      "source": "assets/build/raw/elite_hu_anh_nhan.glb",
+      "file": "elite_hu_anh_nhan.b3e82e2ba5.glb",
+      "bytes": 1037296,
+      "rawBytes": 7895236,
+      "triangles": 15000,
+      "rawTriangles": 15000,
+      "lod0Cap": 15000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d48-99f8-7414-ade8-e524725a3dd8",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 15000
+        },
+        {
+          "level": 1,
+          "triangles": 5000,
+          "target": 5000
+        },
+        {
+          "level": 2,
+          "triangles": 1800,
+          "target": 1800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.598,
+          "height": 1.9232,
+          "depth": 0.4347,
+          "minY": 0.066
+        },
+        "build": {
+          "width": 1.598,
+          "height": 1.9232,
+          "depth": 0.4347,
+          "minY": 0.066
+        }
+      }
+    },
     "elite_huyet_nha_lang": {
       "id": "elite_huyet_nha_lang",
       "class": "elite",
@@ -3998,6 +4148,87 @@
         }
       }
     },
+    "mon_bong_re": {
+      "id": "mon_bong_re",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_bong_re.glb",
+      "file": "mon_bong_re.ed5ab1fa47.glb",
+      "bytes": 667984,
+      "rawBytes": 1727056,
+      "triangles": 6000,
+      "rawTriangles": 19820,
+      "lod0Cap": 6000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 22,
+      "animations": [
+        "attack",
+        "death",
+        "hit_light",
+        "idle",
+        "run"
+      ],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d41-f395-7977-be3a-23ae2ccf0751",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d41-f395-7977-be3a-23ae2ccf0751",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d41-f395-7977-be3a-23ae2ccf0751",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 6000
+        },
+        {
+          "level": 1,
+          "triangles": 1998,
+          "target": 2000
+        },
+        {
+          "level": 2,
+          "triangles": 686,
+          "target": 700
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.9259,
+          "height": 0.9,
+          "depth": 1.2509,
+          "minY": 0
+        },
+        "build": {
+          "width": 1.9259,
+          "height": 0.9,
+          "depth": 1.2509,
+          "minY": 0
+        }
+      }
+    },
     "mon_co_thanh_chien_ma": {
       "id": "mon_co_thanh_chien_ma",
       "class": "monster",
@@ -4387,6 +4618,81 @@
           "height": 1.0145,
           "depth": 1.5,
           "minY": 0
+        }
+      }
+    },
+    "mon_hu_anh_ve": {
+      "id": "mon_hu_anh_ve",
+      "class": "monster_horde",
+      "source": "assets/build/raw/mon_hu_anh_ve.glb",
+      "file": "mon_hu_anh_ve.123ad686ac.glb",
+      "bytes": 691868,
+      "rawBytes": 1218960,
+      "triangles": 5000,
+      "rawTriangles": 5000,
+      "lod0Cap": 6000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23d1c-7f7f-7a0a-a874-814b9d0166e4",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 5000
+        },
+        {
+          "level": 1,
+          "triangles": 1750,
+          "target": 1750
+        },
+        {
+          "level": 2,
+          "triangles": 596,
+          "target": 600
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 1.8834,
+          "height": 1.7332,
+          "depth": 0.6514,
+          "minY": 0.0559
+        },
+        "build": {
+          "width": 1.8834,
+          "height": 1.7332,
+          "depth": 0.6514,
+          "minY": 0.0559
         }
       }
     },
