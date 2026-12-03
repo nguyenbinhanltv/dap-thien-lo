@@ -222,3 +222,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`vanKiemFx.test.ts`, `kiemFx.test.ts`, 38/38 pass), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_van_kiem_quy_tong` trên WebGPU (`donghua`) và WebGL2 (`khackim`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp hào quang cảnh giới / hiệu ứng bao quanh nhân vật (`game/fx/swordGlow.ts`, `game/fx/envFx.ts` hoặc `render/vfx/ink.ts`) để khí tức kiếm tu và tàn mực bay trong không gian hài hòa hơn với 4 phong cách Long Uyên.
+
+## [Vòng #29] - [VFX] - Hoàn tất chuyển 100% lớp trong suốt của `kiemFx.ts` (trận đồ, dải lụa, tấm phẳng/hố/xoáy trời, tia lửa) sang trộn 2 lớp mực nền + lõi HDR
+**Đã làm:**
+- Chuyển 4 lớp VFX cuối cùng của `apps/client/src/render/vfx/kiemFx.ts` (`arrayMaterial`, `ribbonMaterial`, `planeMaterial`, `sparkMaterial`) sang `premul()` (`CustomBlending` `One / OneMinusSrcAlpha`, 0 draw call thêm): toàn bộ 11 draw call của bộ kỹ năng Kiếm tu nay đều có lớp bóng mực nền + lõi sáng HDR trên cả 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`), không còn đổi `blending` hay biên dịch lại shader khi chuyển phong cách giữa trận.
+- Trận đồ Bát Quái có vành Thái Cực lõi sáng cộng HDR, dải lụa phi kiếm có bóng mực + sợi sống sáng sắc nét, hố rạn / xoáy trời / quả cầu (`planeMaterial`) và tia lửa (`sparkMaterial`) đọc rõ trên nền giấy sáng ban ngày mà vẫn giữ chặt trần `HDR`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (38/38 pass: `kiemFx.test.ts`, `vanKiemFx.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế `skl_ngu_kiem_tran` trên WebGPU (`khackim`) và WebGL2 (`donghua`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Tinh chỉnh giao diện khối `Cách Lấy` (`CachLay.tsx` + `challenge.css`, dùng chung ở Luyện Bảo và Tu Luyện) sang ngôn ngữ "Cổ Tịch Sống" (`tm-weighty`, nút `Đi` canh phải thẳng hàng, số thứ tự vàng kim cổ) và siết nhẹ chiều cao thẻ băng chuyền Luyện Bảo ở màn desktop thấp (`1280×720`) để dòng tỉ lệ phẩm chất không chạm mép sương chân trang dính.
