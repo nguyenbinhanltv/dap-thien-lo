@@ -23,8 +23,6 @@ export interface BladeSink {
 export interface HordeFxHooks {
   /** Độ cao mặt sân tại (x, z). Có thì vết uốn theo sân và kiếm cắm đúng mặt đất tại chỗ rơi; không có thì mọi thứ nằm ở `gy` của `update`. */
   ground?(x: number, z: number): number;
-  /** Nhịp trúng lớn (quạt, cự kiếm): rung camera theo cỡ vùng `R` (m). */
-  impact?(kind: HordeShape['kind'], R: number): void;
 }
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
@@ -264,7 +262,6 @@ export class HordeFx {
           a.dz = dz;
           a.w = 0;
           a.wDur = shape.kind === 'fan' ? WAVE.fan : WAVE.drop;
-          this.hooks.impact?.(shape.kind, shape.kind === 'fan' ? shape.range : shape.radius);
           break;
         case 'rain':
           a.w = 0;

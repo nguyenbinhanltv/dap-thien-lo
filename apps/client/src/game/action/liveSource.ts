@@ -143,11 +143,6 @@ export class LiveSource implements CueSource {
     return this.freeze;
   }
 
-  /** Xin khựng hình thêm `sec` giây thật (Biển Quái: loạt hạ lớn). Lấy lớn nhất với lần khựng đang chạy, không cộng dồn, nên không kéo dài vô hạn. */
-  hold(sec: number): void {
-    if (sec > this.freeze) this.freeze = Math.min(sec, 0.12);
-  }
-
   /** Vạch cảnh báo phát ra từ lần `advance` trước (lấy rồi xóa). */
   takeTeles(): TeleCue[] {
     const t = this.teles;

@@ -194,7 +194,7 @@ export class ActionStage implements StageDriver {
     // trận Biển Quái kế tiếp dùng lại lớp đã nạp (như `HordeView.reset`)
     if (this.feel) return this.feel.reset(plan);
     void import('./hordeFeelFx').then((m) => {
-      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { hold: (sec) => this.src.hold(sec), punch: (amp) => this.cam.punch(amp) });
+      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { punch: (amp) => this.cam.punch(amp) });
     });
   }
 
@@ -280,14 +280,17 @@ export class ActionStage implements StageDriver {
     const me = src.ent(0);
     if (me) me.visible = true;
     pr.buildView(dt);
-    if (this.horde && src.horde) this.horde.update(dt, src.horde);
+    // Biển Quái: khựng hình THUẦN HÌNH (polish #C1) — bầy, VFX chiêu vùng, sợi kim tuyến nhận `dt` đã trừ phần khựng; mô phỏng và camera (bám người,
+    // rung) chạy giờ thật. Chế độ chơi tay thường không có `feel` nên `vdt` = `dt` (không đổi).
+    const vdt = this.feel && src.horde ? this.feel.stopDt(dt) : dt;
+    if (this.horde && src.horde) this.horde.update(vdt, src.horde);
     if (this.hordeLayer) {
       // vạch báo chạy theo đồng hồ mô phỏng (đứng khi trận giữ / khựng đòn); trận đã xong thì theo giây thật để vạch còn dở tắt nốt
       const steps = src.steps < this.layerSteps ? 0 : src.steps - this.layerSteps;
       this.layerSteps = src.steps;
       this.hordeLayer.update(dt, src.ended ? dt : steps * ACTION_DT, src.sim, me ?? undefined);
     }
-    if (this.feel && src.horde) this.feel.frame(dt, cues, src.horde);
+    if (this.feel && src.horde) this.feel.frame(dt, cues, src.horde, vdt);
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;

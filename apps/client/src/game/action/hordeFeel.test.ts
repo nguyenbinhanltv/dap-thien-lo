@@ -1,9 +1,10 @@
 // Biển Quái H6: lớp "nhịp sướng tay" (gộp loạt hạ, trần tiếng, khựng hình có trần, chuỗi Trảm, thủy triều cho HUD) + kho HUD. Thuần, chạy node.
 import { describe, expect, it } from 'vitest';
-import { ACTION_DT, HEF_CRIT, HEF_KILL, HEF_SKILL, HEV_HIT, HEV_SHOT, HordeEvents, hordeAutopilot, type ActionInput, type HordeSim } from '@dtl/shared';
+import { ACTION_DT, HEF_CRIT, HEF_KILL, HEF_SKILL, HEV_FX, HEV_HIT, HEV_SHOT, HFX_CAST, HFX_END, HFX_HIT, HordeEvents, hordeAutopilot, type ActionInput, type HordePlan, type HordeSim } from '@dtl/shared';
 import { HORDE_REF_GEAR, hordePlan, refBuild } from '@dtl/content/idle-build';
 import type { Cue } from '../idle/replay';
-import { FEEL, HordeFeel, batchGain, batchLayers, batchStop, elitePeaks, phaseLen, tideOf, type FeelHooks } from './hordeFeel';
+import { FEEL, HordeFeel, SKILL_FEEL, batchGain, batchLayers, batchStop, elitePeaks, phaseLen, skillFeelOf, tideOf, ultIdsOf, type FeelHooks } from './hordeFeel';
+import { VSTOP, VisualStop, stopSecOf } from './visualStop';
 import { createHordeStore, EMPTY_HORDE_SNAP, sameHordeSnap } from './hordeStore';
 import { fillHorde, LiveSource } from './liveSource';
 
@@ -12,16 +13,18 @@ const plan = (seed = 7) => hordePlan(refBuild('kiem_tu', 8, HORDE_REF_GEAR), { m
 interface Rec {
   holds: number[];
   punches: number[];
+  shakes: number[];
   sfx: { name: string; vol: number; rate: number; delay: number }[];
   swings: number;
   crits: number;
 }
-function rig(over: Partial<FeelHooks> = {}) {
-  const rec: Rec = { holds: [], punches: [], sfx: [], swings: 0, crits: 0 };
+function rig(over: Partial<FeelHooks> = {}, p0?: HordePlan) {
+  const rec: Rec = { holds: [], punches: [], shakes: [], sfx: [], swings: 0, crits: 0 };
   const store = createHordeStore();
   const hooks: FeelHooks = {
     hold: (s) => rec.holds.push(s),
     punch: (a) => rec.punches.push(a),
+    shake: (l) => rec.shakes.push(l),
     sfx: (name, vol, _x, _z, rate, delay) => rec.sfx.push({ name, vol, rate, delay }),
     swing: () => rec.swings++,
     crit: () => rec.crits++,
@@ -29,7 +32,7 @@ function rig(over: Partial<FeelHooks> = {}) {
     rng: () => 0.5,
     ...over,
   };
-  const p = plan();
+  const p = p0 ?? plan();
   return { rec, store, feel: new HordeFeel(p, hooks), plan: p };
 }
 /** Mô phỏng giả: chỉ có bộ đệm sự kiện, đồng hồ và danh sách thực thể mà lớp nhịp đọc. */
@@ -41,13 +44,18 @@ function kills(sim: HordeSim, n: number, flags = 0): void {
   for (let i = 0; i < n; i++) sim.events.push(HEV_HIT, i, 0, HEF_KILL | flags, 10, i, 2, 1, 0);
 }
 const NO_CUES: Cue[] = [];
+/** Một sự kiện `HEV_FX` (pha, mục bộ chiêu, `v`) làm sự kiện duy nhất của bước. */
+function skillEv(sim: HordeSim, phase: number, ki: number, v = 0): void {
+  sim.events.clear();
+  sim.events.push(HEV_FX, -1, ki, phase, v, 3, 4, 0, 1);
+}
 
 describe('Biển Quái H6: hàm thuần', () => {
   it('khựng hình theo bậc, loạt nhỏ không khựng', () => {
     expect(batchStop(0)).toBe(0);
     expect(batchStop(9)).toBe(0);
-    expect(batchStop(10)).toBe(0.03);
-    expect(batchStop(25)).toBe(0.05);
+    expect(batchStop(10)).toBe(0.05);
+    expect(batchStop(25)).toBe(0.06);
     expect(batchStop(300)).toBe(0.075);
   });
 
@@ -152,19 +160,110 @@ describe('Biển Quái H6: lớp nhịp', () => {
     expect(store.tram().n).toBe(40);
   });
 
-  it('tuyệt chiêu: nảy lúc tung, nảy mạnh khi quét trúng bầy (một lần)', () => {
+  it('tuyệt chiêu: dí camera lúc tung, MỘT lần rung ở nhịp trúng (không rung / nảy lần hai khi quét trúng bầy)', () => {
     const { feel, rec, plan: p } = rig();
     const sim = fake();
+    const ki = p.horde.kit!.findIndex((k) => k.shape.kind === 'drop');
     feel.frame(1 / 60, [{ k: 'cast', idx: 0, skill: p.build.ult!.skill, target: -1 }], sim);
     expect(rec.punches).toEqual([FEEL.kickCast]);
+    expect(rec.shakes).toEqual([]);
+    skillEv(sim, HFX_HIT, ki);
+    sim.events.push(HEV_HIT, 1, 0, HEF_KILL | HEF_SKILL, 10, 0, 0, 1, 0);
+    feel.onStep(sim);
     kills(sim, 30, HEF_SKILL);
     feel.onStep(sim);
     feel.frame(0.2, NO_CUES, sim);
-    expect(rec.punches).toEqual([FEEL.kickCast, FEEL.kickImpact]);
     kills(sim, 30, HEF_SKILL);
     feel.onStep(sim);
     feel.frame(0.2, NO_CUES, sim);
-    expect(rec.punches).toHaveLength(2);
+    expect(rec.punches).toEqual([FEEL.kickCast]);
+    expect(rec.shakes).toEqual([SKILL_FEEL.ult.shake]);
+    expect(rec.holds[0]).toBe(SKILL_FEEL.ult.stop);
+  });
+
+  it('HEV_FX: tiếng ra chiêu, nhịp trúng đầu khựng + rung + tiếng; nhịp sau chỉ tiếng (nếu hình có); kết thúc im', () => {
+    const { feel, rec, plan: p } = rig();
+    const sim = fake();
+    const rain = p.horde.kit!.findIndex((k) => k.shape.kind === 'rain');
+    expect(rain).toBeGreaterThanOrEqual(0);
+    skillEv(sim, HFX_CAST, rain, 0.4);
+    feel.onStep(sim);
+    expect(rec.sfx.map((s) => s.name)).toEqual(['sword']);
+    expect(rec.holds).toEqual([]);
+    skillEv(sim, HFX_HIT, rain, 0);
+    feel.onStep(sim);
+    expect(rec.holds).toEqual([SKILL_FEEL.rain.stop]);
+    expect(rec.shakes).toEqual([SKILL_FEEL.rain.shake]);
+    expect(rec.sfx.map((s) => s.name)).toEqual(['sword', 'slash', 'impact']);
+    skillEv(sim, HFX_HIT, rain, 1);
+    feel.onStep(sim);
+    skillEv(sim, HFX_END, rain, 3);
+    feel.onStep(sim);
+    expect(rec.holds).toHaveLength(1);
+    expect(rec.shakes).toHaveLength(1);
+    expect(rec.sfx.map((s) => s.name)).toEqual(['sword', 'slash', 'impact', 'impact']);
+    expect(feel.stats).toMatchObject({ skillCasts: 1, skillHits: 1, skillStops: 1, shakes: 1, skillVoices: 4 });
+    // nhịp trúng chiêu kế trong `skillGapSec`: không khựng / rung; quá khoảng nghỉ thì có (không chờ `stopGapSec` của loạt hạ); mục ngoài bộ chiêu bỏ qua
+    skillEv(sim, HFX_HIT, rain, 0);
+    feel.onStep(sim);
+    expect(rec.holds).toHaveLength(1);
+    expect(rec.shakes).toHaveLength(1);
+    feel.frame(FEEL.skillGapSec + 0.01, NO_CUES, sim);
+    skillEv(sim, HFX_HIT, rain, 0);
+    feel.onStep(sim);
+    expect(rec.holds).toHaveLength(2);
+    expect(rec.shakes).toHaveLength(2);
+    feel.frame(1, NO_CUES, sim);
+    skillEv(sim, HFX_HIT, 99, 0);
+    feel.onStep(sim);
+    expect(rec.holds).toHaveLength(2);
+  });
+
+  it('nhiều chiêu trúng cùng bước: MỘT lần rung (mức lớn nhất) và MỘT lần khựng; tuyệt chiêu không chờ khoảng nghỉ', () => {
+    const { feel, rec, plan: p } = rig({}, hordePlan(refBuild('kiem_tu', 30, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 5 })!);
+    const sim = fake();
+    const kit = p.horde.kit!;
+    expect(kit.map((k) => k.shape.kind)).toEqual(expect.arrayContaining(['fan', 'line', 'drop']));
+    const fan = kit.findIndex((k) => k.shape.kind === 'fan');
+    const line = kit.findIndex((k) => k.shape.kind === 'line');
+    const drop = kit.findIndex((k) => k.shape.kind === 'drop');
+    sim.events.clear();
+    sim.events.push(HEV_FX, -1, fan, HFX_HIT, 0, 0, 0, 0, 1);
+    sim.events.push(HEV_FX, -1, line, HFX_HIT, 0, 0, 0, 0, 1);
+    feel.onStep(sim);
+    expect(rec.shakes).toEqual([Math.max(SKILL_FEEL.fan.shake, SKILL_FEEL.line.shake)]);
+    expect(rec.holds).toEqual([Math.max(SKILL_FEEL.fan.stop, SKILL_FEEL.line.stop)]);
+    feel.frame(0.05, NO_CUES, sim);
+    skillEv(sim, HFX_HIT, drop, 0);
+    feel.onStep(sim);
+    expect(rec.shakes).toEqual([SKILL_FEEL.fan.shake, SKILL_FEEL.ult.shake]);
+    expect(rec.holds[1]).toBe(SKILL_FEEL.ult.stop);
+  });
+
+  it('HEV_FX + giảm chuyển động: tiếng vẫn có, không khựng, không rung', () => {
+    const { feel, rec, plan: p } = rig({ calm: () => true });
+    const sim = fake();
+    skillEv(sim, HFX_HIT, p.horde.kit!.findIndex((k) => k.shape.kind === 'fan'));
+    feel.onStep(sim);
+    expect(rec.holds).toEqual([]);
+    expect(rec.shakes).toEqual([]);
+    expect(rec.sfx.length).toBe(SKILL_FEEL.fan.hit.length);
+  });
+
+  it('nhịp theo hình: mọi mục bộ chiêu của cả hai hướng tu có nhịp, cự kiếm r ≥ 12 là tuyệt chiêu, khựng trong 50–110 ms', () => {
+    for (const path of ['kiem_tu', 'tuyet_thuc'] as const) {
+      const p = hordePlan(refBuild(path, 30, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 3 })!;
+      const ult = ultIdsOf(p);
+      const kit = p.horde.kit!;
+      expect(kit.length).toBe(5);
+      kit.forEach((k, i) => {
+        const f = skillFeelOf(p, i, ult)!;
+        expect(f).not.toBeNull();
+        if (k.shape.kind === 'drop' && k.shape.radius >= 12) expect(f).toBe(SKILL_FEEL.ult);
+        expect(f.stop).toBeGreaterThanOrEqual(VSTOP.min);
+        expect(f.stop).toBeLessThanOrEqual(VSTOP.max);
+      });
+    }
   });
 
   it('kiếm bay: tiếng vút và động tác vung có giãn nhịp; chí mạng có trần mỗi bước', () => {
@@ -188,7 +287,7 @@ describe('Biển Quái H6: lớp nhịp', () => {
     const src: LiveSource = new LiveSource(p, (): ActionInput => ({ ...hordeAutopilot(src.horde!), auto: true }));
     const { rec } = rig();
     const store = createHordeStore();
-    const feel = new HordeFeel(p, { hold: (s) => src.hold(s), punch: () => {}, sfx: (name, vol, _x, _z, rate, delay) => rec.sfx.push({ name, vol, rate, delay }), store });
+    const feel = new HordeFeel(p, { hold: () => {}, punch: () => {}, sfx: (name, vol, _x, _z, rate, delay) => rec.sfx.push({ name, vol, rate, delay }), store });
     src.onHordeStep = (sim) => feel.onStep(sim);
     let snapN = 0;
     let tramN = 0;
@@ -227,6 +326,35 @@ describe('Biển Quái H6: lớp nhịp', () => {
     expect(src.steps * ACTION_DT).toBeGreaterThan(secs * 0.8);
     feel.dispose();
     expect(store.snap().live).toBe(false);
+  });
+});
+
+describe('Biển Quái #C1: khựng hình thuần hình', () => {
+  it('kẹp 50–110 ms, nhân hệ số người dùng, quá nhỏ thì bỏ', () => {
+    expect(stopSecOf(0)).toBe(0);
+    expect(stopSecOf(0.01)).toBe(VSTOP.min);
+    expect(stopSecOf(0.5)).toBe(VSTOP.max);
+    expect(stopSecOf(0.08, 0.5)).toBeCloseTo(0.04);
+    expect(stopSecOf(0.08, 0.2)).toBe(0);
+    expect(stopSecOf(0.08, 0)).toBe(0);
+  });
+
+  it('lấy lớn nhất (không cộng dồn) và trả dt hình đã trừ phần khựng', () => {
+    const v = new VisualStop();
+    expect(v.request(0.06)).toBeCloseTo(0.06);
+    expect(v.request(0.05)).toBe(0);
+    expect(v.step(1 / 60)).toBe(0);
+    expect(v.active).toBeCloseTo(0.06 - 1 / 60);
+    let vis = 0;
+    for (let f = 0; f < 10; f++) vis += v.step(1 / 60);
+    // 11 khung thật = 0,1833 s; khựng 0,06 s → lớp hình chạy 0,1233 s
+    expect(vis).toBeCloseTo(11 / 60 - 0.06 - 0, 5);
+    expect(v.active).toBe(0);
+    expect(v.stats.stops).toBe(1);
+    expect(v.stats.sec).toBeCloseTo(0.06);
+    v.request(0.2);
+    v.clear();
+    expect(v.step(0.016)).toBe(0.016);
   });
 });
 

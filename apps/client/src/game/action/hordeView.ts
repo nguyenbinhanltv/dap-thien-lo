@@ -37,8 +37,6 @@ const WARM_TIMEOUT_MS = 8000;
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
 const AOE_CAP = { decals: 24, blades: 128 } as const;
-/** Rung camera lúc chiêu vùng trúng: quạt, vùng nhỏ, vùng lớn (cự kiếm r20). */
-const AOE_SHAKE = { fan: 0.22, small: 0.3, big: 0.55 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -222,15 +220,8 @@ export class HordeView {
       shadow.count = 0;
       decals.count = 0;
       blades.count = 0;
-      this.fx = new HordeFx(
-        decals,
-        blades,
-        {
-          ground: groundAt,
-          impact: (kind, R) => eng.shake.kick(kind === 'fan' ? AOE_SHAKE.fan : R >= 12 ? AOE_SHAKE.big : AOE_SHAKE.small),
-        },
-        this.low,
-      );
+      // rung / khựng / tiếng của nhịp trúng do lớp nhịp (`hordeFeel.ts`, đọc cùng sự kiện `HEV_FX`) lo: một nguồn rung duy nhất
+      this.fx = new HordeFx(decals, blades, { ground: groundAt }, this.low);
       this.claim();
       eng.scene.add(root);
     } catch (e) {
