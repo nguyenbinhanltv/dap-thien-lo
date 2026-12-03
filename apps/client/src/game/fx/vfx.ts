@@ -17,7 +17,7 @@ import { DECAL_STRIKE } from '../../render/vfx/stylized';
 import { maxRadiusFor } from '../../render/vfx/phases';
 import { BoltFx, HALO_GEO, SHADOW_GEO } from '../../render/vfx/projectile';
 import { Trails } from '../../render/vfx/trail';
-import { blockWarmMesh, glowWarmMesh } from '../core/models';
+import { blockBossWarmMesh, blockWarmMesh, glowWarmMesh } from '../core/models';
 import { assets } from '../core/assets';
 import { PREFETCH_PRIORITY } from '../core/preload';
 import { G } from '../core/geo';
@@ -66,6 +66,7 @@ let rainModel: Promise<void> | null = null;
 /** Lưới vẽ ấm vật liệu cộng sáng của model khối, tạo một lần (xem `warmKinds`). */
 let glowWarm: THREE.Mesh | null = null;
 let blockWarm: THREE.Mesh | null = null;
+let blockBossWarm: THREE.Object3D | null | undefined;
 
 const ARC_PEAK = 0.6;
 
@@ -141,10 +142,17 @@ export class Vfx {
     // Model khối của quái (lưới xương cứng, B4): cùng cách, để con quái model khối đầu tiên không phải biên dịch pipeline giữa trận.
     const block = (blockWarm ??= blockWarmMesh());
     this.group.add(glow, block);
+    // Boss model khối ở Thủy Mặc (material quét mực + bóng tiếp xúc): null ở style khác.
+    if (blockBossWarm === undefined) blockBossWarm = blockBossWarmMesh();
+    const bossWarm = blockBossWarm;
+    if (bossWarm) this.group.add(bossWarm);
     this.add(
       0.15,
       () => {},
-      () => this.group.remove(glow, block),
+      () => {
+        this.group.remove(glow, block);
+        if (bossWarm) this.group.remove(bossWarm);
+      },
     );
     for (const kind of [
       'bolt',

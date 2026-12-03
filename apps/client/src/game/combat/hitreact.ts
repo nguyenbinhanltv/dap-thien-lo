@@ -85,7 +85,7 @@ export class HitReact {
 
   /**
    * `meshes`: các mesh sẽ chớp sáng. `ink`: ép chế độ chớp (kiểm thử); mặc định = Thủy Mặc và mọi material đã gắn `tmHurtInk`
-   * (model khối dự phòng chưa gắn thì vẫn đổi material như style gốc).
+   * (model khối của quái thường chưa gắn thì vẫn đổi material như style gốc; boss khối đã gắn qua `tmBlockBossMaterial`).
    */
   constructor(
     private meshes: THREE.Mesh[] = [],

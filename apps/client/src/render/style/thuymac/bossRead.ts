@@ -43,9 +43,13 @@ export function tmBossLiftGain(l: number): number {
 /**
  * Gắn lớp đọc rõ (nâng vùng tối + viền giấy + nét mực mép) vào `outputNode` của material boss (gọi một lần lúc dựng, trước `tmHurtInk`:
  * lớp trúng đòn bọc tiếp `outputNode` này). Giữ nguyên ánh sáng/`emissiveNode`/`colorNode` sẵn có.
+ * `opts` (model khối, `blockInk.ts`): `fresJitter` (nút float ±) cộng vào fresnel trước khi cắt dải giấy/nét mực — mặt phẳng có fresnel đều cả
+ * mặt, nhiễu sợi chổi làm nét mực mép ăn vào mặt theo thớ chứ không tô đặc cả mặt; `inkAmt` thay độ phủ nét mực mép (mặt phẳng gần song song tia
+ * nhìn dính mực cả mặt nên dùng mức nhẹ hơn, khỏi nhảy sáng/tối khi boss xoay).
  */
-export function tmBossReadable<M extends THREE.NodeMaterial>(m: M): M {
+export function tmBossReadable<M extends THREE.NodeMaterial>(m: M, opts: { fresJitter?: Node; inkAmt?: number } = {}): M {
   if (m.userData[TM_BOSS_PATCHED]) return m;
+  const { fresJitter, inkAmt = TM_BOSS_INK_AMT } = opts;
   const src = (m.outputNode as Node | null) ?? null;
   const paper = color(THUYMAC.paper);
   const ink = color(THUYMAC.ink);
@@ -58,14 +62,15 @@ export function tmBossReadable<M extends THREE.NodeMaterial>(m: M): M {
     const w = float(1).sub(smoothstep(TM_BOSS_LIFT_FROM, TM_BOSS_LIFT_TO, l));
     col.mulAssign(float(1).add(full.sub(1).mul(w)));
     // 2) Viền fresnel: giấy sáng trong mép (mặt hướng lên mạnh hơn), nét mực ở mép ngoài.
-    const fres = float(1).sub(normalView.dot(positionViewDirection).abs().clamp(0, 1)).toVar();
+    const fres0 = float(1).sub(normalView.dot(positionViewDirection).abs().clamp(0, 1));
+    const fres = (fresJitter ? fres0.add(fresJitter).clamp(0, 1) : fres0).toVar();
     const up = normalWorld.y.mul(0.5).add(0.5).clamp(0, 1);
     const inkLine = smoothstep(TM_BOSS_INK_RIM[0], TM_BOSS_INK_RIM[1], fres).toVar();
     const band = smoothstep(TM_BOSS_PAPER_RIM[0], TM_BOSS_PAPER_RIM[1], fres).mul(float(1).sub(inkLine));
     // Màu giấy nhân 0,8 (giấy trong bóng, không chói hơn sàn) và theo độ sáng hiện có để vùng sáng không thành mảng trắng.
     const paperAmt = band.mul(up.mul(0.7).add(0.3)).mul(TM_BOSS_PAPER_AMT);
     col.assign(mix(col, paper.mul(0.8), paperAmt));
-    col.assign(mix(col, ink, inkLine.mul(TM_BOSS_INK_AMT)));
+    col.assign(mix(col, ink, inkLine.mul(inkAmt)));
     return vec4(col, b.a);
   });
   m.outputNode = read(src ?? output);
@@ -135,6 +140,21 @@ export function tmBossGroundMark(radius: number): THREE.Mesh {
   mesh.userData[TM_BOSS_MARK_KEY] = 1;
   mesh.userData.noShadow = true;
   return mesh;
+}
+
+/** Bóng tiếp xúc nổi trên mặt đất (m): bục boss của sân (`prop_sbx_buc_boss`) cao hơn mặt đất đo ~0,07 m, thấp hơn thì bị bục che. */
+export const TM_BOSS_MARK_LIFT = 0.12;
+
+/**
+ * Đặt bóng tiếp xúc (con của `root`) mỗi khung: y bám mặt đất `ground` (m, thế giới) dù boss bay lơ lửng/giật lùi, nhạt theo độ cao, tan theo
+ * thời gian đã gục `deadFor` (giây; < 0 = còn sống), ẩn cùng thân (`bodyVisible`). Không cấp phát.
+ */
+export function tmBossMarkPlace(mk: THREE.Object3D, root: THREE.Object3D, ground: number, deadFor: number, bodyVisible: boolean): void {
+  const s = root.scale.x || 1;
+  mk.position.y = (ground + TM_BOSS_MARK_LIFT - root.position.y) / s;
+  const lv = tmBossMarkLevel(deadFor, root.position.y - ground);
+  mk.userData[TM_BOSS_MARK_KEY] = lv;
+  mk.visible = lv > 0 && bodyVisible;
 }
 
 /** Boss bay càng cao bóng càng nhạt (tới còn `1 − TM_BOSS_MARK_HOVER_FADE` ở độ cao ≥ 5 m): bóng đậm dưới boss bay xa đọc như cái hố. */
