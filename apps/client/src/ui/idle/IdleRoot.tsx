@@ -4,7 +4,7 @@ import { FLAGS } from '../../base/flags';
 import { Game } from '../../game/engine';
 import { IdleApp } from './IdleApp';
 import { type IdleApi, createLocalIdleApi, idleApi, setIdleApi } from './api';
-import { demoState } from './demo';
+import { demoState, isDemoKind } from './demo';
 import { I } from './common';
 import { connectRemoteIdle } from './remote';
 import './idle.css';
@@ -15,13 +15,13 @@ import './idle.css';
  * không lóe thêm một ô "đang vào" giữa hai màn. `onSettled` báo khi đã có API hoặc đã thất bại (màn tải chờ mốc này).
  */
 /**
- * API cục bộ của `?idle=mock`. Thêm `&demo=new|mid|far` thì dùng save mẫu của trang xem (`demo.ts`; `far` = cấp 32, đã hạ Ải Chủ cảnh giới đầu)
+ * API cục bộ của `?idle=mock`. Thêm `&demo=new|mid|far|ready` thì dùng save mẫu của trang xem (`demo.ts`; `far` = cấp 32, đã hạ Ải Chủ cảnh giới đầu; `ready` = còn một Ải Chủ sẵn sàng + có đan)
  * để chụp trên sân khấu 3D các tab bị khóa cấp như Thiên Thử (`pnpm shots idleui --motion 1 --game 1 --only chal`). Chỉ công cụ xem/chụp, không chạm server.
  */
 let mockSeeded = false;
 function mockApi(): IdleApi {
   const demo = new URLSearchParams(location.search).get('demo');
-  if (!mockSeeded && (demo === 'new' || demo === 'mid' || demo === 'far')) setIdleApi(createLocalIdleApi(Date.now, demoState(Date.now(), demo)));
+  if (!mockSeeded && isDemoKind(demo)) setIdleApi(createLocalIdleApi(Date.now, demoState(Date.now(), demo)));
   mockSeeded = true;
   return idleApi();
 }
