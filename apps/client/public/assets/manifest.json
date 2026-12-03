@@ -3845,6 +3845,81 @@
         }
       ]
     },
+    "elite_sa_tuong": {
+      "id": "elite_sa_tuong",
+      "class": "elite_mq",
+      "source": "assets/build/raw/elite_sa_tuong.glb",
+      "file": "elite_sa_tuong.65068dc3e2.glb",
+      "bytes": 979096,
+      "rawBytes": 7438600,
+      "triangles": 15000,
+      "rawTriangles": 15000,
+      "lod0Cap": 15000,
+      "skinned": true,
+      "quantized": false,
+      "bones": 74,
+      "animations": [],
+      "ktx2": true,
+      "textures": [
+        {
+          "name": "NormalGL_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "normalTexture"
+          ]
+        },
+        {
+          "name": "Color_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 1024,
+          "height": 1024,
+          "slots": [
+            "baseColorTexture"
+          ]
+        },
+        {
+          "name": "ORM_01a23da9-56c0-70c5-9d36-a6dbd1b5e457",
+          "mimeType": "image/ktx2",
+          "width": 512,
+          "height": 512,
+          "slots": [
+            "metallicRoughnessTexture"
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 15000
+        },
+        {
+          "level": 1,
+          "triangles": 4998,
+          "target": 5000
+        },
+        {
+          "level": 2,
+          "triangles": 1800,
+          "target": 1800
+        }
+      ],
+      "dims": {
+        "raw": {
+          "width": 2.7262,
+          "height": 1.9195,
+          "depth": 0.7356,
+          "minY": 0.0748
+        },
+        "build": {
+          "width": 2.7262,
+          "height": 1.9195,
+          "depth": 0.7356,
+          "minY": 0.0748
+        }
+      }
+    },
     "elite_thach_tuong_dai_tuong": {
       "id": "elite_thach_tuong_dai_tuong",
       "class": "elite",

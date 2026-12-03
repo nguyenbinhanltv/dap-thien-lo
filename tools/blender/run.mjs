@@ -313,6 +313,28 @@ const procedural = [
       'repo:tools/blender/skins/dong_giap_khoi_bind.json',
     ],
   },
+  // Sa Tướng (tinh anh Anh Biến): Tripo multiview → tripo_prep_mon.py (skins/sa_tuong.json: xoay -90°, vá mặt nạ giả sau gáy, lật bàn
+  // chân ngược) → Mannequin. Phiến đao đá liền tay phải cứng theo lowerarm_r, giáp vai đòn gánh theo upperarm_r. Lớp elite_mq.
+  {
+    id: 'elite_sa_tuong',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/elite_sa_tuong/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'elite_sa_tuong',
+      '--height',
+      '2.0',
+      '--tris',
+      '15000',
+      '--tex',
+      '2048',
+      '--landmarks',
+      'repo:tools/blender/skins/sa_tuong_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/sa_tuong_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
