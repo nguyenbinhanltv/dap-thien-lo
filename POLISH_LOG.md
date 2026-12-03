@@ -273,3 +273,11 @@
 - Kiểm tra: `pnpm typecheck`, `eslint`, `pnpm docs:paths` (0 lỗi), `vitest` (`kiemFx.test.ts`, `skillFxKiem.test.ts`, `vanKiemFx.test.ts`), `vite build`. Chụp nghiệm thu `skl_hoanh_kiem_pha_mach` trên WebGPU (`khackim`) và WebGL2 (`donghua`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp cột sáng rơi đồ (`render/vfx/loot.ts` `beamNodes`) với độ tương phản rõ hơn trên nền giấy sáng ban ngày Thủy Mặc (gợn sáng cuộn dọc + lõi trung tâm nổi bật mà không lóa trắng) và rà soát độ nổi của các màn UI còn lại (`UpgradeScreen`, `HarvestDialog`).
+
+## [Vòng #35] - [VFX] - Nâng cấp shader cột sáng rơi đồ (`loot.ts` `beamNodes`) tương phản 2 lớp cho nền giấy sáng Thủy Mặc
+**Đã làm:**
+- Nâng cấp `beamNodes()` trong `apps/client/src/render/vfx/loot.ts` (0 draw call thêm, giữ nguyên ngân sách 1 material `beam` trong `FxPool`): bổ sung nhánh chuyên biệt cho `FLAGS.thuymac` (`NormalBlending` trên nền giấy xuyến sáng) kết hợp lớp viền bóng mực đậm sắc phẩm chất (`edgeInk` + `inkShade`) để cột sáng Linh/Huyền/Địa/Thiên/Thần phẩm không bị nền giấy nuốt, lõi thanh sáng ở trục giữa (`pow(facing, 2.8)`), dải linh khí xoắn bốc lên (`wisp`), đốm hoa sáng li ti trôi ngược (`motes`) và chân cột neo sáng vào vật phẩm (`baseGlow`), khóa chặt trần `u.maxHdr`.
+- Giữ nguyên tuyệt đối nhánh cộng sáng cho style gốc (`?style=goc`) và toàn bộ logic rơi đồ / bảng màu 6 bậc (`LOOT_TIERS`).
+- Kiểm tra: `pnpm typecheck`, `eslint`, `pnpm docs:paths` (0 lỗi), `vitest` (`loot-ink.test.ts`, `vfx.test.ts`), `vite build`. Chụp nghiệm thu thực tế WebGPU & WebGL2 (`ktstage`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Kiểm tra trực quan & tinh chỉnh trang Tu Luyện (`CultivateScreen` / `UpgradeScreen`) và hộp thoại Thu Hoạch (`HarvestDialog` — `idleui --only upgrade,harvest`) theo cùng chuẩn Cổ Tịch Sống (`tm-weighty`, `tabular-nums`, khoảng thở trên `390×844` & `1280×720`).
