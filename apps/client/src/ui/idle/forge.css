@@ -1,7 +1,7 @@
 /* Trang Luyện Bảo (U2): băng chuyền ô, thẻ thông tin, nút Luyện to. Chỉ token --u-* và --u-tm-*. */
 .idle-forge2 { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
 /* khối lò chính (đổi qua lại với Đồ Phổ Lục bằng chuyển cảnh sương của kit): chiếm hết phần còn lại để thanh hành động vẫn dính đáy */
-.forge-main { flex: 1; }
+.forge-main { flex: 1; --idle-foot-gap: 10px; }
 .forge-top { display: flex; align-items: center; justify-content: space-between; }
 .forge-lc { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .forge-lc b { font-variant-numeric: tabular-nums; }
@@ -31,7 +31,8 @@
 .forge-result b[data-q='3'] { color: var(--u-q3-ink); }
 .forge-result b[data-q='4'] { color: var(--u-q4-ink); }
 .forge-result b[data-q='5'] { color: var(--u-q5-ink); }
-.forge-act { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 2px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-paper-line); z-index: var(--idle-z-sticky); }
+/* chân trang dính: luật chung `.idle-foot` (shell.css) */
+.forge-act { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .forge-auto { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .forge-batch { margin-left: auto; display: inline-flex; gap: 2px; }
 .forge-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

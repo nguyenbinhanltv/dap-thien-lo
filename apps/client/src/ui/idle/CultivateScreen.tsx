@@ -13,6 +13,7 @@ import { CompanionPanel } from './CompanionPanel';
 import { statRows } from './UpgradeScreen';
 import { realmPath } from './realmPath';
 import './cultivate.css';
+import { StickyFoot } from './StickyFoot';
 
 export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path' | 'comp';
 const TABS: CultivateTab[] = ['stat', 'km', 'gear', 'tactic', 'path', 'comp'];
@@ -186,11 +187,11 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
               {note}
             </p>
           )}
-          <div className="cu-km-act">
+          <StickyFoot as="div" className="cu-km-act tm-weighty">
             <BrushButton variant="gold" size="l" icon="up" disabled={busy} locked={greedy.total <= 0} title={greedy.total <= 0 ? I('err.linh_thach') : undefined} onClick={buyAll} data-testid="idle-km-max">
               {greedy.total > 0 ? I('cult.buymax.n', { n: greedy.total, cost: fmt(greedy.cost) }) : I('cult.buymax')}
             </BrushButton>
-          </div>
+          </StickyFoot>
         </section>
       )}
 

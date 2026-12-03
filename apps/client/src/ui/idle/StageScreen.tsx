@@ -8,6 +8,7 @@ import { IDLE_DATA, nextTier, stageOf } from './model';
 import { claimableCount, defaultRealm, homeBoss, milestoneRows, pushCeiling, realmChips, stageNodes } from './stagepage';
 import './stage.css';
 import { bossGo } from './bossGo';
+import { StickyFoot } from './StickyFoot';
 
 const realmLabel = (realm: number): string => (GLOSSARY.realms as string[])[realm] ?? String(realm);
 
@@ -178,7 +179,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
       )}
 
       {unlocked && (
-        <footer className="ss2-act tm-weighty">
+        <StickyFoot className="ss2-act tm-weighty">
           {farmingHere ? (
             <BrushButton variant="ink" size="l" onClick={() => run(api.farmStop())}>
               {I('stage.stop')}
@@ -188,7 +189,7 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
               {I('stage2.here')}
             </BrushButton>
           )}
-        </footer>
+        </StickyFoot>
       )}
     </div>
   );
