@@ -1,0 +1,7 @@
+{
+ "$comment": "Đạo Linh (boss_dao_linh): chuẩn bị GLB Tripo (multiview 01a23d81-1b13-7369-b795-389bb234465c) cho chr_v3.py qua tools/blender/tripo_prep_mon.py. Lưới gốc (Blender) có người ngồi thiền nhìn -X (mặt + tay kết ấn thấy từ -X, cột dọc của khung nằm sau lưng) nên xoay +90°. Cao 2,4 m là đường kính vòng hồn nghi; người ngồi chỉ cao ~0,8 m.",
+ "id": "boss_dao_linh",
+ "yaw": 90,
+ "height": 2.4,
+ "patches": []
+}
