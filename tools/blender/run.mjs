@@ -217,6 +217,28 @@ const procedural = [
     source: '3d/quai/mon_bong_re/prep/bake.glb',
     extra: ['--cfg', 'repo:tools/blender/skins/bong_re_crawler.json'],
   },
+  // Hư Ảnh Nhân (tinh anh Hóa Thần): Tripo multiview → tripo_prep_mon.py (skins/hu_anh_nhan.json: xoay +90°, vá mặt nạ giả sau gáy) →
+  // Mannequin. Khung hai gương sau vai cứng theo spine_03. Lớp elite_mq.
+  {
+    id: 'elite_hu_anh_nhan',
+    script: 'tools/blender/chr_v3.py',
+    source: '3d/quai/elite_hu_anh_nhan/prep/bake.glb',
+    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
+    extra: [
+      '--id',
+      'elite_hu_anh_nhan',
+      '--height',
+      '2.0',
+      '--tris',
+      '15000',
+      '--tex',
+      '2048',
+      '--landmarks',
+      'repo:tools/blender/skins/hu_anh_nhan_landmarks.json',
+      '--bind',
+      'repo:tools/blender/skins/hu_anh_nhan_bind.json',
+    ],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
