@@ -262,3 +262,14 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`fxShapes.test.ts`, `hqAura.test.ts`, `realmAuraRules.test.ts`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp thực tế WebGPU & WebGL2 (`ktstage`): 0 lỗi console, không khung đen.
 **Gợi ý cho vòng sau:**
 - Nâng cấp độ đọc và chiều sâu 2 lớp cho cột sáng rơi đồ (`render/vfx/loot.ts` `beamNodes`) và/hoặc tinh chỉnh nhịp 3 pha + sóng chấn + kiếm khí trên các chiêu Kiếm tu còn ít nhấn trong `game/fx/kiemSkills.ts` (`hoanh_kiem_pha_mach`, `nghich_kiem_chuyen_phong`, `tran_kiem_tram`) cho đủ 4 phong cách.
+
+## [Vòng #34] - [VFX] - Hoàn thiện nhịp 3 pha Tụ khí → Bùng phát → Tan biến cho 4 chiêu Kiếm tu chủ lực (đủ 4 phong cách, 0 draw call thêm)
+**Đã làm:**
+- Nâng cấp nhịp 3 pha & lực đánh trong `apps/client/src/game/fx/kiemSkills.ts` (giữ nguyên 11 draw call cố định của `kiemFx.ts` và không đổi mốc sát thương/hồi chiêu):
+  - `hoanh_kiem_pha_mach`: thêm trận đồ tụ khí dưới chân lúc mở chiêu + chớp xác nhận lõi (`hitFlare`), bụi mực/tia sáng (`burst`) và sóng dư chấn vòng 2 tại mốc va chạm.
+  - `nghich_kiem_chuyen_phong`: thêm trận đồ bật đà + thanh **Âm Dương Long Uyên Kiếm** dẫn trục xuyên tâm 6 dải xoắn kéo dải lụa 0,3 m + `hitFlare` & vệt cắt không khí (`airCut`) tại mục tiêu.
+  - `tran_kiem_tram` & `tran_kiem_vu`: thêm trận đồ tụ khí khi 12 kiếm hợp thể, nhát chém phụ giao chéo + vòng xung kích 5,2 m + 3 tia rạn đất + `hitFlare` + `burst` cho Trận Kiếm Trảm; bổ sung trận đồ mặt đất + sóng chấn + hố mực + bụi kiếm khí lúc cao trào mưa 24 kiếm cho Trận Kiếm Vũ.
+- Toàn bộ các lớp đều chạy qua shader 2 lớp `premul()` của `kiemFx.ts`, tự động đồng bộ đầy đủ 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`).
+- Kiểm tra: `pnpm typecheck`, `eslint`, `pnpm docs:paths` (0 lỗi), `vitest` (`kiemFx.test.ts`, `skillFxKiem.test.ts`, `vanKiemFx.test.ts`), `vite build`. Chụp nghiệm thu `skl_hoanh_kiem_pha_mach` trên WebGPU (`khackim`) và WebGL2 (`donghua`): 0 lỗi console, không khung đen.
+**Gợi ý cho vòng sau:**
+- Nâng cấp cột sáng rơi đồ (`render/vfx/loot.ts` `beamNodes`) với độ tương phản rõ hơn trên nền giấy sáng ban ngày Thủy Mặc (gợn sáng cuộn dọc + lõi trung tâm nổi bật mà không lóa trắng) và rà soát độ nổi của các màn UI còn lại (`UpgradeScreen`, `HarvestDialog`).
