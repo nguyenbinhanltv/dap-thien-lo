@@ -209,6 +209,14 @@ const procedural = [
       'repo:tools/blender/skins/hu_anh_ve_bind.json',
     ],
   },
+  // Bóng Rễ (quái thường Hóa Thần): nhện rễ 6 chân, không hợp Mannequin hay Auto Rig thú bốn chân → xương tối giản + clip thủ tục
+  // (tools/blender/crawler_rig.py, cấu hình tools/blender/skins/bong_re_crawler.json). Lớp monster_horde.
+  {
+    id: 'mon_bong_re',
+    script: 'tools/blender/crawler_rig.py',
+    source: '3d/quai/mon_bong_re/prep/bake.glb',
+    extra: ['--cfg', 'repo:tools/blender/skins/bong_re_crawler.json'],
+  },
   {
     id: 'mon_giac_kiem_trong_binh',
     script: 'tools/blender/chr_v3.py',
