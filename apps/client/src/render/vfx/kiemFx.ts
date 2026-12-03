@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import {
   abs,
   atan,
+  clamp,
+  cos,
   exp,
   float,
   floor,
@@ -17,6 +19,7 @@ import {
   sin,
   smoothstep,
   step,
+  texture,
   time,
   uniform,
   uv,
@@ -27,6 +30,7 @@ import {
 import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
+import { longUyenTexture } from '../weapons/longUyen/materials';
 import { vnoise, type N } from './common';
 import { VanKiemFx, VK_JIAN_K, inkSwordColor, setVanKiemStyle, tasselSway, vanKiemJianGeometry, vkJianAxes } from './vanKiemFx';
 import type { LongUyenStyleKey } from '../weapons/longUyen/styles';
@@ -262,17 +266,18 @@ function sparkMaterial(): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch): như `vanKiem.ts` bản trước, lấy từ `createBaguaTex` của demo. */
+/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch) + ấn Thái Cực xoay ở tâm (vòng #25, đồng bộ 4 phong cách Long Uyên). */
 function arrayMaterial(): THREE.MeshStandardNodeMaterial {
   const m = basic();
+  const atlas = longUyenTexture();
   const f = instancedBufferAttribute(AR_A) as N;
-  const p = uv().sub(0.5).mul(2);
-  const r = length(p);
+  const p = uv().sub(0.5).mul(2).toVar();
+  const r = length(p).toVar();
   const a = atan(p.y, p.x);
   const TAU = Math.PI * 2;
   const line = (d: N, w: number) => float(1).sub(smoothstep(w, w * 2.2, abs(d)));
   let g: N = line(r.sub(0.898), 0.012).add(line(r.sub(0.863), 0.005));
-  g = g.add(line(r.sub(0.703), 0.005)).add(line(r.sub(0.469), 0.008)).add(line(r.sub(0.234), 0.004));
+  g = g.add(line(r.sub(0.703), 0.005)).add(line(r.sub(0.469), 0.008)).add(line(r.sub(0.234), 0.005));
   const sq1 = line(max(abs(p.x), abs(p.y)).sub(0.494), 0.006).mul(step(r, 0.71));
   const u = p.x.add(p.y).mul(0.7071);
   const v = p.x.sub(p.y).mul(0.7071);
@@ -290,12 +295,23 @@ function arrayMaterial(): THREE.MeshStandardNodeMaterial {
     tri = tri.add(inBar.mul(gap));
   }
   const ticks = step(fract(a.mul(32 / TAU)), 0.07).mul(step(abs(r.sub(0.51)), 0.025));
-  g = min(g.add(tri).add(ticks.mul(0.7)), 1);
-  const col = mix(vec3(uP), vec3(uS), f.z).mul(0.95);
+  // Ấn Thái Cực xoay ở tâm trận đồ (r < 0,215), lấy mẫu từ atlas 512² của Long Uyên
+  const tjP = p.div(0.215).toVar();
+  const tjAng = time.mul(1.25).add(f.y).toVar();
+  const cT = cos(tjAng);
+  const sT = sin(tjAng);
+  const rotP = vec2(tjP.x.mul(cT).sub(tjP.y.mul(sT)), tjP.x.mul(sT).add(tjP.y.mul(cT)));
+  const tjTex = texture(atlas, clamp(rotP.mul(0.5).add(0.5), 0.01, 0.99)).toVar();
+  const inDisc = float(1).sub(smoothstep(0.9, 1.0, length(tjP))).toVar();
+  const tjMask = inDisc.mul(max(tjTex.g.mul(0.85), tjTex.b));
+  g = min(g.add(tri).add(ticks.mul(0.7)).add(tjMask), 1);
+  const baseCol = mix(vec3(uP), vec3(uS), f.z).mul(0.95);
+  const tjCol = mix(vec3(uP), vec3(uCore), tjTex.b.mul(0.85));
+  const col = mix(baseCol, tjCol, inDisc);
   m.colorNode = min(col.mul(B(1.3)), HDR);
   m.opacityNode = g.mul(f.x).mul(step(r, 1));
   m.name = 'fx-kiem-array';
-  markBloom(m, 0.25 * VFX_BLOOM_K);
+  markBloom(m, 0.28 * VFX_BLOOM_K);
   return m;
 }
 
@@ -377,19 +393,21 @@ function darkMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 function giantMaterial(): THREE.MeshStandardNodeMaterial {
-  const m = basic();
+  // Cự kiếm toàn bộ chiêu Kiếm tu luôn dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, NormalBlending) cho đủ 4 phong cách
+  // + viền fresnel sáng nhẹ theo phong cách để không bị mờ nhạt trên sân giấy ban ngày.
+  const m = basic(THREE.NormalBlending);
+  blendMats.pop();
   const f = instancedBufferAttribute(GI_A) as N;
   const lp = positionGeometry as N;
   const ax = vkJianAxes(lp);
   m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
-  const rim = pow(float(1).sub(abs(normalView.z)), 2);
-  const bright = mix(flagCol(f.y).mul(B(1.1)), vec3(uCore), rim.mul(0.5));
-  // Thủy Mặc: cự kiếm cùng hình/màu với phi kiếm Vạn Kiếm, viền ánh kim tuyến nhẹ
-  const ink = mix(inkSwordColor(ax.along, ax.across), vec3(uCore), rim.mul(0.25));
-  m.colorNode = min(mix(bright, ink, uInk), HDR);
+  const rim = pow(float(1).sub(abs(normalView.z)), 2).toVar();
+  const lu = inkSwordColor(ax.along, ax.across);
+  const rimCol = mix(flagCol(f.y), vec3(uCore), 0.55);
+  m.colorNode = min(lu.add(rimCol.mul(rim).mul(mix(float(0.62), float(0.28), uInk))), HDR);
   m.opacityNode = f.x;
   m.name = 'fx-kiem-giant';
-  markBloom(m, 0.4 * VFX_BLOOM_K);
+  markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
 }
 
@@ -418,13 +436,15 @@ function ribbonMaterial(): THREE.MeshStandardNodeMaterial {
   const tailFade = pow(float(1).sub(st.x), 1.45);
   const edgeMask = smoothstep(1, silk.mul(0.45).add(0.12), dC);
   const core = smoothstep(0.42, 0, dC).mul(silk.mul(0.25).add(0.75));
+  // Sợi kim tuyến / tia năng lượng mảnh chạy dọc sống dải lụa để vệt phi kiếm sắc nét hơn ở cả 4 phong cách
+  const spine = pow(float(1).sub(dC).clamp(0, 1), 4.0).mul(silk.mul(0.5).add(0.65));
   const swap = rib.y;
   const cA = mix(vec3(uP), vec3(uS), swap);
   const cB = mix(vec3(uS), vec3(uP), swap);
   let col: N = mix(cA, cB, smoothstep(0.15, 0.85, st.x.add(silk.mul(0.2))));
-  col = mix(col, vec3(uCore), core.mul(0.8));
-  m.colorNode = min(col.mul(B(1.15)), HDR);
-  m.opacityNode = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.65));
+  col = mix(col, vec3(uCore), core.mul(0.8)).add(vec3(uCore).mul(spine.mul(mix(float(0.55), float(0.28), uInk))));
+  m.colorNode = min(col.mul(B(1.18)), HDR);
+  m.opacityNode = headFade.mul(tailFade).mul(edgeMask).mul(rib.x).mul(silk.mul(0.55).add(0.68));
   m.name = 'fx-kiem-ribbon';
   markBloom(m, 0.35 * VFX_BLOOM_K);
   return m;
