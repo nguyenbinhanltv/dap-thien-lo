@@ -1,6 +1,7 @@
 // Đan đang chọn cho trận Ải Chủ/Tháp kế tiếp (P7-2). Chỉ là ý định gửi kèm tin đánh: server kiểm có trong túi, cùng loại không cộng dồn, trừ 1 viên.
 import { useSyncExternalStore } from 'react';
 import { PILLS, PILLS_PER_BATTLE, pillDef } from '@dtl/shared';
+import { I } from './common';
 
 let picked: string[] = [];
 const subs = new Set<() => void>();
@@ -41,3 +42,9 @@ export const usePillPick = (): string[] => useSyncExternalStore(pillPick.subscri
 
 /** Đan có trong túi (theo thứ tự `PILLS`). */
 export const ownedPills = (bag: Record<string, number> | undefined): { id: string; n: number }[] => PILLS.filter((p) => (bag?.[p.id] ?? 0) > 0).map((p) => ({ id: p.id, n: bag?.[p.id] ?? 0 }));
+
+/** Hiệu lực một viên ("Công +3%"…), dùng chung cho hàng chọn đan và Luyện Đan Phòng. */
+export const pillEffect = (id: string): string => {
+  const d = pillDef(id);
+  return d ? I('alch.effect.' + d.stat, { n: Math.round(d.pct * 100) }) : '';
+};

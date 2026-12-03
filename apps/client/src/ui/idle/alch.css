@@ -9,8 +9,107 @@
 .al-recipe-h { display: flex; align-items: center; gap: 8px; }
 .al-herbs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .al-herbs-i { display: inline-flex; gap: 2px; }
-.pp { display: flex; flex-direction: column; gap: 4px; }
-.pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/*
+ * Hàng chọn đan (vòng tinh chỉnh #C5, cùng ngôn ngữ chip mực của thẻ Ải Chủ #C3; dùng ở thẻ Ải Chủ, Đạp Thiên Tháp, boss Tông Môn):
+ *   .pp-h     dòng dẫn + ấn đếm "n/2" (mực nhạt; có viên được chọn thì ấn mực chữ kim)
+ *   .pp-chip  chip giấy, nền là vệt cọ mực loãng mép xơ (`::before`, clip-path chỉ ở lớp nền nên viền tiêu điểm không bị cắt):
+ *             đĩa tranh viên đan · tên + hiệu lực · ×số viên. Chọn = vệt mực đậm chữ giấy, đĩa viền kim, dấu ấn kim ở góc (`::after`).
+ *             Rê chuột: vệt cọ ửng kim + chip nhấc nhẹ; nhấn: lún. Không đỏ/son. Chuyển động chỉ transform / filter / opacity.
+ */
+.pp { display: flex; flex-direction: column; gap: 6px; }
+.pp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.pp-h > small { min-width: 0; }
+.pp-n {
+  flex: none;
+  min-width: 34px;
+  padding: 0 7px;
+  text-align: center;
+  font: 700 11px/18px var(--u-font-body);
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink-dim);
+  border: 1px solid var(--u-tm-paper-line);
+  background: var(--u-tm-paper);
+  transition: color 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+}
+.pp-n[data-on] { color: var(--u-tm-gold); background: var(--u-tm-ink); border-color: var(--u-tm-gold-deep); }
+/* đủ chỗ cho tên đan dài: màn rộng hai cột, màn hẹp một cột chip cả bề ngang (không cắt tên) */
+.pp-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px 10px; }
+.pp-chip {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 12px 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--u-tm-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 90ms ease-out, filter 140ms ease-out;
+}
+/* nền: vệt cọ mực loãng, đầu cọ đậm bên trái, đuôi khô nhạt dần, mép xơ */
+.pp-chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 16%, transparent) 0 3px, transparent 3px),
+    linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 14%, var(--u-tm-paper)) 0 55%, color-mix(in srgb, var(--u-tm-ink) 3%, var(--u-tm-paper)));
+  clip-path: polygon(1% 10%, 12% 2%, 58% 5%, 98% 0, 100% 30%, 97% 62%, 100% 92%, 68% 100%, 24% 96%, 0 100%, 1% 56%);
+  transition: filter 140ms ease-out;
+}
+.pp-chip[data-stat='atk']::before { background-image: linear-gradient(90deg, var(--u-tm-gold-deep) 0 3px, transparent 3px), linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 14%, var(--u-tm-paper)) 0 55%, color-mix(in srgb, var(--u-tm-ink) 3%, var(--u-tm-paper))); }
+.pp-chip[data-stat='def']::before { background-image: linear-gradient(90deg, var(--u-tm-jade) 0 3px, transparent 3px), linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 14%, var(--u-tm-paper)) 0 55%, color-mix(in srgb, var(--u-tm-ink) 3%, var(--u-tm-paper))); }
+.pp-chip[data-stat='crit']::before { background-image: linear-gradient(90deg, var(--u-tm-ink-dim) 0 3px, transparent 3px), linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 14%, var(--u-tm-paper)) 0 55%, color-mix(in srgb, var(--u-tm-ink) 3%, var(--u-tm-paper))); }
+.pp-chip[aria-pressed='true']::before {
+  background-image: linear-gradient(90deg, var(--u-tm-gold) 0 3px, transparent 3px), linear-gradient(90deg, var(--u-tm-ink) 0 62%, color-mix(in srgb, var(--u-tm-ink-dim) 90%, transparent));
+}
+.pp-art { box-shadow: 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 30%, transparent); }
+.pp-t { display: flex; flex-direction: column; min-width: 0; }
+/* tên đan dài ("Trung Phẩm Bạo Huyết Đan"): xuống tối đa hai dòng, không cắt chữ */
+.pp-t > b { font: 700 12.5px/1.2 var(--u-font-body); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pp-t > small { font-size: 11px; line-height: 1.3; color: var(--u-tm-ink-dim); font-feature-settings: var(--u-num); white-space: nowrap; }
+.pp-q { font: 700 12px/1 var(--u-font-body); font-feature-settings: var(--u-num); color: var(--u-tm-ink-dim); }
+.pp-chip[aria-pressed='true'] { color: var(--u-tm-paper); }
+.pp-chip[aria-pressed='true'] .pp-t > small { color: color-mix(in srgb, var(--u-tm-gold) 70%, var(--u-tm-paper)); }
+.pp-chip[aria-pressed='true'] .pp-q { color: var(--u-tm-gold); }
+/* dấu ấn kim ở góc chip đang chọn: thoi nhỏ đóng xuống */
+.pp-chip::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  background: var(--u-tm-gold);
+  box-shadow: 0 0 0 1.5px var(--u-tm-ink);
+  transform: rotate(45deg) scale(0);
+  opacity: 0;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.4), opacity 120ms ease-out;
+  pointer-events: none;
+}
+.pp-chip[aria-pressed='true']::after { transform: rotate(45deg) scale(1); opacity: 1; }
+.pp-chip:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 2px; }
+.pp-chip:active { transform: translateY(1.5px) scale(0.97); filter: brightness(0.92); }
+@media (hover: hover) and (pointer: fine) {
+  .pp-chip:hover:not(:active) { transform: translateY(-1px); }
+  .pp-chip:hover:not(:active)::before { filter: sepia(0.4) saturate(1.4) brightness(1.03); }
+  .pp-chip:hover:not(:active) .pp-art::after { box-shadow: inset 0 0 0 2px var(--u-tm-gold); }
+}
+:root[data-reduce-motion='true'] :is(.pp-chip, .pp-chip::after, .pp-n),
+:root[data-reduce-motion='1'] :is(.pp-chip, .pp-chip::after, .pp-n) { transition: none; }
+:root[data-reduce-motion='true'] .pp-chip:is(:active, :hover),
+:root[data-reduce-motion='1'] .pp-chip:is(:active, :hover) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.pp-chip, .pp-chip::after, .pp-n) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip:is(:active, :hover) { transform: none; }
+}
 .cp { display: flex; flex-direction: column; gap: 8px; }
 .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .cp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }

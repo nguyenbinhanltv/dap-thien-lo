@@ -324,9 +324,20 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
   }
 }
 
+/** Cuộn tới thẻ Ải Chủ sẵn sàng và chọn viên đan đầu (chip đang chọn bên cạnh chip thường). */
+export const readyPick = async (pg: Page): Promise<void> => {
+  await pg.evaluate(`document.querySelector('.ch-card-g[data-state=ready]')?.scrollIntoView({ block: 'center' })`);
+  await pg.waitForTimeout(300);
+  const chip = pg.locator('[data-testid=idle-pill-picker] [data-testid^=idle-pill-]').first();
+  if (await chip.count()) await chip.click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(400);
+};
+
 /**
- * Thẻ Ải Chủ của Thiên Thử trên game thật (vòng #C3, chỉ khi `--only chal`): `?idle=mock&demo=far` (save mẫu cấp 32 nên tab Thiên Thử mở; Ải Chủ cảnh giới đầu
- * đã hạ = có ấn Đã Hạ, cảnh giới sau còn khóa / sẵn sàng). Ảnh `gh-<renderer>-chal-<khung>.png` (trang vừa mở) + `-done` (cuộn tới thẻ đã hạ cuối), kiểm khung đen.
+ * Thẻ Ải Chủ của Thiên Thử trên game thật (vòng #C3/#C5, chỉ khi `--only chal`): `?idle=mock&demo=ready` (save mẫu cấp 32 nên tab Thiên Thử mở; Ải Chủ cảnh giới đầu
+ * đã hạ = có ấn Đã Hạ, trừ Ải Chủ cuối còn sẵn sàng; túi có đan). Ảnh `gh-<renderer>-chal-<khung>.png` (trang vừa mở) + `-done` (cuộn tới thẻ đã hạ cuối)
+ * + `-ready` (thẻ sẵn sàng, chọn một viên đan), kiểm khung đen.
  */
 async function gameChal(r: Run, extra: string, bad: string[]): Promise<void> {
   for (const [tag, width, height] of VIEWS) {
@@ -335,7 +346,7 @@ async function gameChal(r: Run, extra: string, bad: string[]): Promise<void> {
       quality: 'high',
       viewport: [width, height],
       seenIntro: true,
-      query: { quiet: 1, idle: 'mock', demo: 'far', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+      query: { quiet: 1, idle: 'mock', demo: 'ready', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
       extra,
     });
     await waitIdleStage(pg);
@@ -360,6 +371,8 @@ async function gameChal(r: Run, extra: string, bad: string[]): Promise<void> {
     await pg.evaluate(`[...document.querySelectorAll('.ch-boss .tm-card')].filter((c) => c.querySelector('.ch-seal') || c.classList.contains('is-lock')).pop()?.scrollIntoView({ block: 'center' })`);
     await pg.waitForTimeout(400);
     await shot('chal-done');
+    await readyPick(pg);
+    await shot('chal-ready');
     await ctx.close();
   }
 }

@@ -3,7 +3,7 @@ import { installMotion } from '../u2/shell/motion';
 import '../u2';
 import { type IdleTab, IdleApp } from './IdleApp';
 import { createLocalIdleApi, setIdleApi } from './api';
-import { demoState } from './demo';
+import { demoState, isDemoKind } from './demo';
 import { createMockArena } from './arena/arenaMock';
 import { withMockTower } from './tower/towerMock';
 
@@ -11,7 +11,7 @@ const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'se
 
 /**
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
- * `demo=new|mid|far` (mặc định mid; `far` mở hai cảnh giới), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
+ * `demo=new|mid|far|ready` (mặc định mid; `far` mở hai cảnh giới; `ready` = còn một Ải Chủ sẵn sàng + có đan), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
  * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện), `tower=<tầng>` Đạp Thiên Tháp giả leo được.
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
@@ -25,7 +25,7 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   const now = Date.now();
   const hours = Number(q.get('offline') ?? 0) || 0;
   const demo = q.get('demo');
-  const seed = demoState(now, demo === 'new' || demo === 'far' ? demo : 'mid', hours);
+  const seed = demoState(now, isDemoKind(demo) ? demo : 'mid', hours);
   const ore = Number(q.get('ore') ?? Number.NaN);
   if (Number.isFinite(ore) && ore >= 0) seed.ores = { ...seed.ores, kt_thanh_mach: Math.floor(ore) };
   const api = createLocalIdleApi(() => now, seed);
