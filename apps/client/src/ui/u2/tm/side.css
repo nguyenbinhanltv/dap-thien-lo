@@ -59,3 +59,127 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-weighty :is(.tm-bw:has(> .tm-brush), .tm-brush-ico) { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-weighty .tm-bw:has(> .tm-brush:is(:hover, :active):not(:disabled):not(.is-lock)) { transform: none; }
 }
+
+/*
+ * ── Vòng tinh chỉnh #17: trang Chọn Ải nói cùng ngôn ngữ (side.tsx: `JadeToggle`, `useSelectPulse`, `ClaimGlint`) ──
+ *
+ *   .tm-jsw               vỏ của công tắc hạt ngọc "đáp" (`JadeToggle`); `data-on` = đang bật. `<input class="tm-switch">` bên trong chỉ còn vẽ nét
+ *                         mực nhạt + vòng mực rỗng; hạt và nét mực đậm là hai lớp thật để Web Animations trượt / loang được
+ *   .tm-jsw-wash          nét mực đậm + sợi kim tuyến của trạng thái BẬT, lộ ra bằng mask neo mép trái (side.tsx nới / rút `mask-size`)
+ *   .tm-jsw-bead          hạt (giấy ngà lúc tắt); con `<b>` là sắc ngọc lúc bật
+ *   .tm-weighty .tm-bw-card   thẻ giấy trong cụm: nhấn thì lún, rê chuột thì nhấc + vành kim nhạt, thẻ ĐANG CHỌN (không khóa) giữ vành kim tĩnh
+ *   .tm-claim             vỏ của nút nhận thưởng (`ClaimGlint`); `.tm-claim-ghost` = bóng nút kim cũ, bình thường ẩn, mang vệt lá vàng `.tm-cur-glint`
+ */
+.tm-jsw {
+  --tm-jsw-go: 34px;
+  --tm-jsw-soft: 8px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  transition: transform 90ms ease-out, filter 140ms ease-out;
+}
+/* hạt và nét mực đậm do hai lớp thật vẽ: input giữ nét mực nhạt + vòng mực rỗng ở cả hai trạng thái */
+.tm-jsw > .tm-switch::before { content: none; }
+.tm-jsw > .tm-switch:checked { background: linear-gradient(color-mix(in srgb, var(--u-tm-ink) 32%, transparent), color-mix(in srgb, var(--u-tm-ink) 32%, transparent)) center / 100% 8px no-repeat; }
+.tm-jsw > .tm-switch:checked::after { box-shadow: inset 0 0 0 1.5px var(--u-tm-ink-dim); }
+.tm-jsw-wash,
+.tm-jsw-bead { position: absolute; pointer-events: none; }
+.tm-jsw-wash {
+  inset: 8px 0;
+  opacity: 0;
+  background:
+    linear-gradient(transparent 3px, var(--u-tm-gold) 3px 5px, transparent 5px),
+    repeating-linear-gradient(178deg, transparent 0 2px, color-mix(in srgb, var(--u-tm-paper) 16%, transparent) 2px 3px),
+    var(--u-tm-ink);
+  -webkit-mask: linear-gradient(90deg, var(--u-tm-ink) calc(100% - var(--tm-jsw-soft)), transparent) no-repeat left center;
+  mask: linear-gradient(90deg, var(--u-tm-ink) calc(100% - var(--tm-jsw-soft)), transparent) no-repeat left center;
+  -webkit-mask-size: calc(100% + var(--tm-jsw-soft)) 100%;
+  mask-size: calc(100% + var(--tm-jsw-soft)) 100%;
+}
+.tm-jsw-bead {
+  inset: 2px 35px 2px 1px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--u-tm-paper), var(--u-tm-paper-lo) 60%, var(--u-tm-ink-dim));
+  box-shadow: 0 0 0 2px var(--u-tm-ink);
+}
+.tm-jsw-bead > b {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--u-tm-jade) 35%, var(--u-tm-paper)), var(--u-tm-jade) 48%, color-mix(in srgb, var(--u-tm-jade) 55%, var(--u-tm-ink)));
+}
+.tm-jsw[data-on] > .tm-jsw-wash,
+.tm-jsw[data-on] > .tm-jsw-bead > b { opacity: 1; }
+.tm-jsw[data-on] > .tm-jsw-bead { transform: translateX(var(--tm-jsw-go)); }
+/* Nhấn (cả khi nhấn vào nhãn bọc ngoài): công tắc lún */
+.tm-jsw:active,
+label:active .tm-jsw { transform: translateY(1.5px) scale(0.97); filter: brightness(0.92); }
+
+/* Thẻ giấy trong cụm: nhấn thì lún; thẻ đang chọn mang vành kim tĩnh (= khung cuối của `pickRim`) */
+.tm-weighty .tm-bw-card { transition: transform 90ms ease-out, filter 140ms ease-out; }
+.tm-weighty .tm-bw-card:has(> button.tm-card:active) { transform: translateY(1.5px) scale(0.975); }
+.tm-weighty .tm-bw-card:has(> .tm-card.is-sel:not(.is-lock)) { filter: drop-shadow(0 0 1px var(--u-tm-gold)) drop-shadow(0 0 4px color-mix(in srgb, var(--u-tm-gold) 45%, transparent)); }
+
+/* Nút nhận thưởng: bóng nút kim cũ nằm DƯỚI nút thật (chữ luôn ở trên), bình thường ẩn */
+.tm-claim { position: relative; display: inline-flex; }
+.tm-claim-ghost {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--u-tm-gold);
+  clip-path: var(--tm-edge);
+}
+.tm-kit .tm-claim-ghost { background: var(--tm-img-btn_gold) center / 100% 100% no-repeat; clip-path: none; }
+.tm-claim-ghost > .tm-cur-glint,
+.tm-kit .tm-claim-ghost > .tm-cur-glint { inset: 3px 5px; filter: brightness(1.3); }
+
+@media (hover: hover) and (pointer: fine) {
+  /* rê chuột: hạt ngọc viền kim; thẻ chưa chọn nhấc lên + vành kim nhạt */
+  .tm-jsw:hover > .tm-jsw-bead,
+  label:hover .tm-jsw > .tm-jsw-bead { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent); }
+  .tm-weighty .tm-bw-card:has(> button.tm-card:hover:not(:active)) { transform: translateY(-1px); }
+  .tm-weighty .tm-bw-card:has(> button.tm-card:hover:not(:active):not(.is-sel):not(.is-lock)) { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--u-tm-gold) 70%, transparent)) drop-shadow(0 0 5px color-mix(in srgb, var(--u-tm-gold) 35%, transparent)); }
+}
+
+:root[data-reduce-motion='true'] :is(.tm-jsw, .tm-weighty .tm-bw-card),
+:root[data-reduce-motion='1'] :is(.tm-jsw, .tm-weighty .tm-bw-card) { transition: none; }
+:root[data-reduce-motion='true'] :is(.tm-jsw:active, label:active .tm-jsw, .tm-weighty .tm-bw-card:has(> button.tm-card:is(:hover, :active))),
+:root[data-reduce-motion='1'] :is(.tm-jsw:active, label:active .tm-jsw, .tm-weighty .tm-bw-card:has(> button.tm-card:is(:hover, :active))) { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-jsw, .tm-weighty .tm-bw-card) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tm-jsw:active, label:active .tm-jsw, .tm-weighty .tm-bw-card:has(> button.tm-card:is(:hover, :active))) { transform: none; }
+}
+
+/*
+ * ── Vòng tinh chỉnh #18: phần còn lại của trang Chọn Ải (side.tsx: `PulseText`, `useSelectPulse(key, false)`) ──
+ *
+ *   .tm-pulse             con số nằm trong dòng chữ, nảy / chìm bằng `useValuePulse` (inline-block để transform có hiệu lực; chỗ chiếm không đổi)
+ *   .tm-range             hạt ngọc của thanh trượt `InkRange`: đang KÉO (kể cả màn chạm) thì viền kim + quầng kim loãng và nở nhẹ,
+ *                         rê chuột thì viền kim nhạt (cùng vành với hạt của công tắc `.tm-jsw`). Mỗi bộ chọn vendor một luật riêng.
+ */
+.tm-pulse { display: inline-block; }
+.tm-range::-webkit-slider-thumb { transition: transform 120ms ease-out; }
+.tm-range::-moz-range-thumb { transition: transform 120ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .tm-range:hover::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent), 0 2px 3px color-mix(in srgb, var(--u-tm-ink) 40%, transparent); }
+  .tm-range:hover::-moz-range-thumb { box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 3.5px color-mix(in srgb, var(--u-tm-gold) 75%, transparent); }
+}
+.tm-range:active::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 4px var(--u-tm-gold), 0 0 10px 4px color-mix(in srgb, var(--u-tm-gold) 60%, transparent);
+}
+.tm-range:active::-moz-range-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--u-tm-ink), 0 0 0 4px var(--u-tm-gold), 0 0 10px 4px color-mix(in srgb, var(--u-tm-gold) 60%, transparent);
+}
+
+:root[data-reduce-motion='true'] .tm-range::-webkit-slider-thumb,
+:root[data-reduce-motion='1'] .tm-range::-webkit-slider-thumb { transition: none; transform: none; }
+:root[data-reduce-motion='true'] .tm-range::-moz-range-thumb,
+:root[data-reduce-motion='1'] .tm-range::-moz-range-thumb { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-range::-webkit-slider-thumb { transition: none; transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-range::-moz-range-thumb { transition: none; transform: none; }
+}

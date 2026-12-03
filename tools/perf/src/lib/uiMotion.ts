@@ -1,4 +1,4 @@
-// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa, dock, hàng trên cùng, thanh Khoáng + toast, cụm nút trang chủ.
+// Chuỗi khung GIỮA chuyển cảnh của vỏ UI idle (`pnpm shots idleui --motion 1`): mở/đổi/đóng trang tab, tab con, Thu Hoạch, Nhật Khóa, dock, hàng trên cùng, thanh Khoáng + toast, cụm nút trang chủ, trang Chọn Ải.
 // Ảnh chụp thường lệch hàng chục ms nên không bắt được chuyển cảnh 180–320 ms; ở đây mọi animation bị DỪNG rồi tua đúng mốc
 // (`document.getAnimations()` → `pause()` + `currentTime`; animation đã xong với fill `forwards` thì để yên), hẹn giờ ngắn của trang (gỡ trang đang đóng, gỡ bóng trang cũ) bị hoãn 4 s,
 // nên mỗi khung là xác định. `--game 1`: cùng chuỗi mở/đổi/đóng trên GAME THẬT (sân khấu 3D `?idle=mock`, theo `--renderer`) + kiểm khung đen.
@@ -45,6 +45,35 @@ const SIDE = '.hh-side';
 const AUTO = '[data-testid=idle-autopush]';
 const PICK = '[data-testid=idle-pick-stage]';
 const DOCK_TOAST = '.idle-dock .tm-toast';
+const SS_AUTO = '.ss2-auto .tm-switch';
+const SS_PATH = '.ss2-path';
+const SS_CARD = (i: number): string => `.ss2-path .ss2-node:nth-child(${i}) .tm-card`;
+const SS_MS = '.ss2-ms .tm-brush.is-sel';
+const SS_TIER = '.ss2-tier';
+const SS_NEXT = '.ss2-tier > :nth-child(3) button';
+const SS_PREV = '.ss2-tier > :nth-child(1) button';
+const SS_RANGE = '.ss2-tier .tm-range';
+const SS_DETAIL = '.ss2-card';
+const SS_CHIP = (i: number): string => `.ss2-chips > :nth-child(${i}) button`;
+const SS_REALM = '.ss2-chips + .ss2-path';
+/** Mở trang Chọn Ải từ cụm nút trang chủ rồi chờ trang loang xong. */
+const openStage = async (pg: Page): Promise<void> => {
+  await pg.evaluate(`document.querySelector('${PICK}')?.click()`); // bấm qua DOM: trên game thật HUD chơi tay phủ lên cụm nút
+  await pg.waitForTimeout(900);
+};
+/** Cuộn một hàng của trang Chọn Ải ra giữa trang (màn thấp: hàng Mốc Thưởng / Tự Đẩy Tầng nằm dưới mép khung cuộn lúc trang vừa mở). */
+const centerRow = async (pg: Page, sel: string): Promise<void> => {
+  await pg.evaluate(`document.querySelector('${sel}')?.scrollIntoView({ block: 'center' })`);
+  await pg.waitForTimeout(200);
+};
+const openStageAuto = async (pg: Page): Promise<void> => {
+  await openStage(pg);
+  await centerRow(pg, '.ss2-auto');
+};
+const openStageMs = async (pg: Page): Promise<void> => {
+  await openStage(pg);
+  await centerRow(pg, '.ss2-ms');
+};
 /** Cận cảnh cụm nút trang chủ: màn hẹp thì cả chân trang (cụm nút neo ngay trên toast), màn rộng thì riêng cột phải. */
 const sideClip = (tag: string): string => (tag === '390' ? `${SIDE} + ${FOOT}` : SIDE);
 /** Khung cắt quanh phần tử `sel` (nới lên trên cho phần tab chọn nhô khỏi dải mực). */
@@ -105,6 +134,26 @@ const MOTIONS: Motion[] = [
   { name: 'side-press-pick', query: 'tab=home', press: PICK, clip: 'side' },
   { name: 'side-hover-auto', query: 'tab=home', hover: AUTO, clip: 'side' },
   { name: 'side-press-auto', query: 'tab=home', press: AUTO, clip: 'side' },
+  // Trang Chọn Ải (vòng #17): công tắc Tự Đẩy Tầng bật → tắt (hạt ngọc trượt về, kim rút) và tắt → bật (hạt ngọc trượt, kim loang, quầng kim),
+  // chọn thẻ Ải khác (thẻ lún rồi nở, vành kim lóe), nhận Mốc Thưởng (vệt lá vàng quét rồi chìm vào sương), rê / nhấn thẻ Ải; cận cảnh từng vùng.
+  { name: 'stage-auto-off', query: 'tab=home', click: SS_AUTO, clip: '.ss2-auto', t: [40, 120, 200, 300], pre: openStageAuto },
+  { name: 'stage-auto-on', query: 'tab=home', click: SS_AUTO, clip: '.ss2-auto', t: [40, 120, 200, 300, 480], pre: async (pg) => { await openStageAuto(pg); await pg.locator(SS_AUTO).click(); await pg.waitForTimeout(900); } },
+  { name: 'stage-pick', query: 'tab=home', click: SS_CARD(2), clip: SS_PATH, t: [0, 50, 110, 180, 280], pre: openStage },
+  { name: 'stage-claim', query: 'tab=home', click: SS_MS, clip: '.ss2-ms', t: [60, 200, 380, 560, 700, 820, 920], pre: openStageMs },
+  { name: 'stage-hover-card', query: 'tab=home', hover: SS_CARD(2), clip: SS_PATH, pre: openStage },
+  { name: 'stage-press-card', query: 'tab=home', press: SS_CARD(2), clip: SS_PATH, pre: openStage },
+  { name: 'stage-page', query: 'tab=home', hover: '.ss2-card header', pre: openStage },
+  // Phần còn lại của trang Chọn Ải (vòng #18): đổi Tầng bằng nút › / ‹ (con số Tầng + các số thưởng nảy / chìm), đổi chip cảnh giới (đường thẻ Ải nổi lên
+  // từ sương lần lượt), rê / nhấn giữ hạt ngọc của thanh trượt Tầng (viền kim), và trang cuộn hết cỡ ở màn thấp (chân trang dính không đè nội dung).
+  { name: 'stage-tier-up', query: 'tab=home', click: SS_NEXT, clip: SS_DETAIL, t: [60, 190, 420, 520], pre: openStage },
+  { name: 'stage-tier-down', query: 'tab=home', click: SS_PREV, clip: SS_DETAIL, t: [60, 165, 385], pre: async (pg) => { await openStage(pg); await pg.locator(SS_NEXT).click(); await pg.waitForTimeout(900); } },
+  { name: 'stage-realm', query: 'tab=home&demo=far', click: SS_CHIP(2), clip: SS_REALM, t: [0, 60, 120, 200, 320], pre: openStage },
+  { name: 'stage-realm-back', query: 'tab=home&demo=far', click: SS_CHIP(1), clip: SS_REALM, t: [60, 120, 200], pre: async (pg) => { await openStage(pg); await pg.locator(SS_CHIP(2)).click(); await pg.waitForTimeout(900); } },
+  { name: 'stage-hover-range', query: 'tab=home', hover: SS_RANGE, clip: SS_TIER, pre: openStage },
+  { name: 'stage-press-range', query: 'tab=home', press: SS_RANGE, clip: SS_TIER, pre: openStage },
+  // đưa tiêu điểm bàn phím vào công tắc Tự Đẩy Tầng: trình duyệt tự cuộn nó vào tầm nhìn (lề cuộn phải chừa chỗ cho chân trang dính)
+  { name: 'stage-focus-auto', query: 'tab=home', hover: '.ss2-card header', pre: async (pg) => { await openStage(pg); await pg.evaluate(`document.querySelector('${SS_AUTO}')?.focus()`); await pg.waitForTimeout(300); } },
+  { name: 'stage-page-end', query: 'tab=home', hover: '.ss2-card header', pre: async (pg) => { await openStage(pg); await pg.evaluate(`document.querySelector('.idle-page .idle-body')?.scrollTo(0, 99999)`); await pg.waitForTimeout(200); } },
   { name: 'quest-open', query: 'tab=home', click: '[data-testid=idle-quest-open]', needs: '[data-testid=idle-quest-open]' },
   {
     name: 'quest-close',
@@ -251,6 +300,7 @@ export async function motionGame(r: Run, only: string[], extra: string, bad: str
     if (top) await gameTop(r, pg, tag, bad);
     if (ore) await gameOre(r, pg, tag, bad);
     if (side) await gameSide(r, pg, tag, bad);
+    if (!only.length || only.includes('stage')) await gameStage(r, pg, tag, bad);
     await ctx.close();
   }
 }
@@ -365,5 +415,73 @@ async function gameSide(r: Run, pg: Page, tag: string, bad: string[]): Promise<v
     await shot(`auto-${to}-${stamp(t)}`);
     await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
     await pg.waitForTimeout(900);
+  }
+}
+
+/** Trang Chọn Ải trên game thật (vòng #17, #18): trang yên, nhấn giữ hạt ngọc thanh trượt, tiêu điểm vào Tự Đẩy Tầng, rê / nhấn / chọn thẻ Ải, nhận Mốc Thưởng (nếu có), công tắc Tự Đẩy Tầng đổi trạng thái; cận cảnh `gc-…`, kiểm khung đen trên ảnh đầy đủ. */
+async function gameStage(r: Run, pg: Page, tag: string, bad: string[]): Promise<void> {
+  const shot = async (name: string, clip?: string): Promise<void> => {
+    const file = `${r.out}/gc-${r.renderer}-${name}-${tag}.png`;
+    await pg.screenshot({ path: file });
+    const v = blackVerdict(await frameStats(fs.readFileSync(file)));
+    if (v) bad.push(`game stage ${name}@${tag}: ${v}`);
+    if (clip) await pg.screenshot({ path: file, clip: await clipOf(pg, clip) });
+  };
+  const frozen = async (name: string, sel: string, t: number, clip: string): Promise<void> => {
+    const err = (await pg.evaluate(call(FREEZE, [sel, t]))) as string;
+    if (err) bad.push(`game stage ${name}@${tag}: ${err}`);
+    await shot(`${name}-${stamp(t)}`, clip);
+    await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
+    await pg.waitForTimeout(1200);
+  };
+  if ((await pg.locator('.idle-page:not(.is-leaving)').count()) > 0) {
+    await pg.locator(TAB(4)).click();
+    await pg.waitForTimeout(900);
+  }
+  if ((await pg.locator(PICK).count()) === 0) return;
+  await openStage(pg);
+  await pg.mouse.move(2, 400);
+  await pg.waitForTimeout(300);
+  await shot('page');
+  // Vòng #18: nhấn giữ hạt ngọc của thanh trượt Tầng (viền kim), rồi đưa tiêu điểm bàn phím vào công tắc Tự Đẩy Tầng (trình duyệt phải cuộn nó lên TRÊN chân trang dính).
+  if ((await pg.locator(SS_RANGE).count()) > 0) {
+    const err = await pointAt(pg, SS_RANGE, true);
+    if (err) bad.push(`game stage press-range@${tag}: ${err}`);
+    await shot('press-range', SS_TIER);
+    await pg.mouse.up();
+    await pg.mouse.move(2, 400);
+  }
+  if ((await pg.locator(SS_AUTO).count()) > 0) {
+    await pg.evaluate(`document.querySelector('${SS_AUTO}')?.focus()`);
+    await pg.waitForTimeout(300);
+    await shot('focus-auto');
+    await pg.evaluate(`document.querySelector('${SS_AUTO}')?.blur(); document.querySelector('.idle-page .idle-body')?.scrollTo(0, 0)`);
+    await pg.waitForTimeout(200);
+  }
+  const cards = await pg.locator(`${SS_PATH} .tm-card`).count();
+  const other = cards > 1 ? ((await pg.locator(SS_CARD(1)).getAttribute('aria-pressed')) === 'true' ? 2 : 1) : 0;
+  if (other) {
+    for (const [name, press] of [['hover', false], ['press', true]] as const) {
+      const err = await pointAt(pg, SS_CARD(other), press);
+      if (err) bad.push(`game stage ${name}@${tag}: ${err}`);
+      await shot(name, SS_PATH);
+      if (press) {
+        await pg.mouse.move(2, 400); // thả ngoài thẻ: không chọn
+        await pg.mouse.up();
+      }
+    }
+    await frozen('pick', SS_CARD(other), 110, SS_PATH);
+    await frozen('pick', SS_CARD(other === 1 ? 2 : 1), 280, SS_PATH);
+  }
+  await centerRow(pg, '.ss2-ms');
+  for (const t of [200, 560, 820]) {
+    if ((await pg.locator(SS_MS).count()) === 0) break;
+    await frozen('claim', SS_MS, t, '.ss2-ms');
+  }
+  if ((await pg.locator(SS_AUTO).count()) === 0) return;
+  await centerRow(pg, '.ss2-auto');
+  for (const t of [120, 120, 200, 200]) {
+    const to = (await pg.locator(SS_AUTO).isChecked()) ? 'off' : 'on';
+    await frozen(`auto-${to}`, SS_AUTO, t, '.ss2-auto');
   }
 }

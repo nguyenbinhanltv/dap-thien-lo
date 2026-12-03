@@ -42,8 +42,10 @@
 }
 
 /* ── Nút cọ ── */
+/* mép vệt cọ: nút cọ, và bóng nút kim của nút nhận thưởng (side.css) cắt theo cùng một hình */
+.tm-brush,
+.tm-claim-ghost { --tm-edge: polygon(0 20%, 3% 6%, 10% 12%, 28% 2%, 55% 10%, 80% 0, 96% 10%, 100% 42%, 97% 72%, 100% 94%, 72% 100%, 42% 90%, 15% 100%, 2% 88%, 4% 56%); }
 .tm-brush {
-  --tm-edge: polygon(0 20%, 3% 6%, 10% 12%, 28% 2%, 55% 10%, 80% 0, 96% 10%, 100% 42%, 97% 72%, 100% 94%, 72% 100%, 42% 90%, 15% 100%, 2% 88%, 4% 56%);
   position: relative;
   display: inline-flex;
   align-items: center;
