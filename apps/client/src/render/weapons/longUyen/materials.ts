@@ -1,14 +1,14 @@
-// Vật liệu TSL của "Âm Dương Long Uyên Kiếm" (PR4). Năm vật liệu DÙNG CHUNG cho mọi thanh (một bộ cho cả game); màu theo phong cách là uniform cập nhật
-// theo từng lưới (`luOwn`: kiếm của mình theo Cài đặt, kiếm người khác luôn `thuymac`; đổi tức thì, không biên dịch lại). Tham số riêng từng thanh đọc từ `mesh.userData` bằng `onObjectUpdate` (giống `render/materials/vfx.ts`):
-//   luCharge 0..1  tụ lực (PR9 điều khiển: phù văn sáng, thái cực hộ thủ quay nhanh, hào quang/hạt đậm, viền lưỡi sáng)
-//   luSpin   rad   pha xoay thêm của thái cực hộ thủ (tích phân trên CPU theo charge, để tăng tốc không giật)
+// Vật liệu TSL của "Âm Dương Long Uyên Kiếm" (PR4 + nâng cấp chi tiết cao vòng #22). Năm vật liệu DÙNG CHUNG cho mọi thanh (một bộ cho cả game);
+// màu theo phong cách là uniform cập nhật theo từng lưới (`luOwn`: kiếm của mình theo Cài đặt, kiếm người khác luôn `thuymac`; đổi tức thì, không biên dịch lại).
+// Tham số riêng từng thanh đọc từ `mesh.userData` bằng `onObjectUpdate`:
+//   luCharge 0..1  tụ lực (phù văn sáng, thái cực hộ thủ quay nhanh, hào quang/hạt đậm, viền lưỡi sáng)
+//   luSpin   rad   pha xoay thêm của thái cực hộ thủ (tích phân trên CPU theo charge)
 //   luFade   0..1  độ hiện của hào quang + hạt (0 khi kiếm tra trên lưng)
 //   luOwn    0|1   1 = kiếm của nhân vật mình (dùng phong cách Cài đặt)
 //
-// KHÔNG dùng `MeshBasicNodeMaterial`: trong cảnh có pass MRT (bloom/mặt nạ Họa Cảnh) Basic ném `TypeError ... reading 'r'` mỗi khung trên WebGL2 (ghi ở
-// `game/character/swordProc.ts`). Dùng `MeshStandardNodeMaterial` tắt đèn; độ khối giả bằng một hướng sáng cố định trong view space + fresnel.
-// Không texture ngoài: một `DataTexture` 256² sinh thủ tục một lần (R = dải phù văn sống lưỡi, G = mặt nạ âm của thái cực, B = viền kim thái cực);
-// nhiễu chảy bằng `vnoise` (render/vfx/common.ts). HDR chặn ≤ `FX_MAX_HDR` (2,4).
+// KHÔNG dùng `MeshBasicNodeMaterial`: trong cảnh có pass MRT (bloom/mặt nạ Họa Cảnh) Basic ném `TypeError ... reading 'r'` mỗi khung trên WebGL2.
+// Dùng `MeshStandardNodeMaterial` tắt đèn; độ khối 2 nguồn sáng (chính + rim) + specular kim loại rèn + fresnel + vảy rồng thủ tục.
+// Atlas thủ tục `DataTexture` 512² siêu mẫu 2×2 (R = dải phù văn cổ dày nét, G = mặt nạ âm thái cực, B = vành kim kép thái cực). HDR ≤ `FX_MAX_HDR` (2,4).
 import * as THREE from 'three/webgpu';
 import {
   abs,
@@ -45,10 +45,6 @@ import { K, LONG_UYEN_INFO } from './geometry';
 import { DEFAULT_LONG_UYEN_STYLE, LONG_UYEN_STYLE_KEYS, LONG_UYEN_STYLES, type LongUyenStyleKey } from './styles';
 
 // ---------- uniform phong cách (theo từng thanh) ----------
-//
-// Phong cách chọn ở Cài đặt (`setLongUyenStyle`) CHỈ áp cho kiếm của nhân vật mình (`userData.luOwn = 1`, do `LongUyenSword.setOwn` ghi); kiếm của đối thủ
-// Luận Đạo / người khác luôn ở phong cách mặc định `thuymac` (đỏ của khackim/uminh không bao giờ hiện trên địch: đỏ dành cho vạch cảnh báo của địch, HPL2).
-// Màu là uniform cập nhật theo từng lưới (`onObjectUpdate`, cùng cách `luCharge`), trả về bảng màu dựng sẵn: đổi phong cách không biên dịch lại.
 
 interface StyleCols {
   metal: THREE.Color;
@@ -92,10 +88,8 @@ const PAL = Object.fromEntries(
   }),
 ) as Record<LongUyenStyleKey, StyleCols>;
 
-/** Phong cách người chơi chọn (chỉ cho kiếm của mình). */
 let current: LongUyenStyleKey = DEFAULT_LONG_UYEN_STYLE;
 
-/** Phong cách thực của một thanh theo cờ `luOwn` trên lưới (kiếm của mình theo Cài đặt, còn lại mặc định). */
 export function longUyenStyleFor(own: boolean): LongUyenStyleKey {
   return own ? current : DEFAULT_LONG_UYEN_STYLE;
 }
@@ -115,18 +109,14 @@ const U = {
   auraYin: col('auraYin'),
   partYang: col('partYang'),
   partYin: col('partYin'),
-  /** 1 = phong cách sáng (Thủy Mặc). */
   light: uniform(1).onObjectUpdate(({ object }) => palOf(object).light),
-  /** 1 = hào quang/hạt dương cộng sáng. */
   add: uniform(0).onObjectUpdate(({ object }) => palOf(object).add),
 };
 
-/** Đổi phong cách kiếm của NHÂN VẬT MÌNH (Cài đặt / `?swordStyle=`); kiếm người khác không đổi. */
 export function setLongUyenStyle(key: LongUyenStyleKey): void {
   current = key;
 }
 
-/** Phong cách người chơi đang chọn (kiếm của mình). */
 export function getLongUyenStyle(): LongUyenStyleKey {
   return current;
 }
@@ -141,11 +131,11 @@ const uCharge = uniform(0).onObjectUpdate(({ object }) => ud(object, 'luCharge',
 const uSpin = uniform(0).onObjectUpdate(({ object }) => ud(object, 'luSpin', 0));
 const uFade = uniform(1).onObjectUpdate(({ object }) => ud(object, 'luFade', 1));
 
-// ---------- texture thủ tục ----------
+// ---------- texture thủ tục 512² ----------
 
-const TEX = 256;
-/** Chu kỳ dải phù văn dọc lưỡi (số ô texture trên cả chiều dài lưỡi; mỗi ô 3 ký hiệu). */
-const RUNE_REPEAT = 7;
+const TEX = 512;
+/** Chu kỳ dải phù văn dọc lưỡi (dày nét cổ triện, không phải chữ đọc được). */
+const RUNE_REPEAT = 9;
 
 const sat = (x: number): number => Math.min(1, Math.max(0, x));
 function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
@@ -155,28 +145,33 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(px - ax - dx * t, py - ay - dy * t);
 }
 
-/** Dải phù văn (kênh R): đường sống giữa + 3 ký hiệu mỗi ô (hai gạch ngang + gạch chéo | vòng | chữ thập; hình từ hash, không phải chữ đọc được). */
+/** Dải phù văn cổ triện (kênh R): hai đường chỉ mảnh + 5 ký hiệu hình học sắc nét mỗi ô (không phải chữ đọc được). */
 function runeAt(x: number, y: number): number {
   const cx = TEX / 2;
-  let d = Math.abs(x - cx) - 2.5; // đường sống
-  const cell = TEX / 3;
-  for (let i = 0; i < 3; i++) {
-    const cy = cell * (i + 0.5);
-    const sx = 3.6;
-    const sy = 2.4;
-    const segs: [number, number, number, number][] = [
-      [-18, -6, 18, -6],
-      [-12, 6, 12, 6],
-    ];
-    if (i === 0) segs.push([-14, -14, 14, 14]);
-    if (i === 2) segs.push([0, -15, 0, 15], [-16, 0, 16, 0]);
-    for (const [ax, ay, bx, by] of segs) d = Math.min(d, segDist(x, y, cx + ax * sx, cy + ay * sy, cx + bx * sx, cy + by * sy) - 4.5);
-    if (i === 1) d = Math.min(d, Math.abs(Math.hypot((x - cx) / sx, (y - cy) / sy) - 10) * 2.6 - 4.5);
-  }
-  return sat(0.5 - d / 2);
+  // Hai đường chỉ mảnh song song bao lấy cột phù văn
+  let d = Math.min(Math.abs(x - (cx - 72)), Math.abs(x - (cx + 72))) - 2.6;
+  d = Math.min(d, Math.abs(x - cx) - 2.2);
+  const cells = 5;
+  const cell = TEX / cells;
+  const idx = Math.floor(y / cell) % cells;
+  const cy = cell * (idx + 0.5);
+  const sx = 2.6;
+  const sy = 2.1;
+  const segs: [number, number, number, number][] = [
+    [-20, -10, 20, -10],
+    [-14, 10, 14, 10],
+  ];
+  if (idx === 0) segs.push([-16, -16, 16, 16], [16, -16, -16, 16]);
+  else if (idx === 1) segs.push([0, -18, 0, 18], [-18, 0, 18, 0]);
+  else if (idx === 2) segs.push([-16, -16, 0, 18], [16, -16, 0, 18]);
+  else if (idx === 3) segs.push([-18, -14, -18, 14], [18, -14, 18, 14], [-18, 0, 18, 0]);
+  else segs.push([-16, -16, 16, 0], [16, 0, -16, 16]);
+  for (const [ax, ay, bx, by] of segs) d = Math.min(d, segDist(x, y, cx + ax * sx, cy + ay * sy, cx + bx * sx, cy + by * sy) - 4.4);
+  if (idx === 1 || idx === 4) d = Math.min(d, Math.abs(Math.hypot((x - cx) / sx, (y - cy) / sy) - 11) * 2.2 - 3.6);
+  return sat(0.5 - d / 2.2);
 }
 
-/** Thái cực (kênh G = âm, B = viền kim) trong đĩa [-1,1]²: bán kính hình 0,86, viền 0,86..1. */
+/** Thái cực (kênh G = âm, B = vành kim kép) trong đĩa [-1,1]²: bán kính hình 0,86, vành ngoài + chỉ trong. */
 function taijiAt(px: number, py: number): [number, number] {
   const R = 0.86;
   const r = Math.hypot(px, py);
@@ -187,14 +182,15 @@ function taijiAt(px: number, py: number): [number, number] {
   let yin = qx > 0 ? 1 : 0;
   if (dLo < 0.5) yin = 1;
   else if (dHi < 0.5) yin = 0;
-  if (dLo < 0.15) yin = 0;
-  if (dHi < 0.15) yin = 1;
-  const ring = r >= R && r <= 1.02 ? 1 : 0;
+  if (dLo < 0.16) yin = 0;
+  if (dHi < 0.16) yin = 1;
+  // Vành kim ngoài (0,85..1,02) + chỉ kim mảnh sát mép (0,82..0,84)
+  const ring = (r >= 0.85 && r <= 1.02) || (r >= 0.81 && r <= 0.835) ? 1 : 0;
   return [r < R ? yin : 0, ring];
 }
 
 let tex: THREE.DataTexture | null = null;
-/** Atlas thủ tục dùng chung (sinh một lần, siêu mẫu 2×2). */
+/** Atlas thủ tục 512² dùng chung (sinh một lần, siêu mẫu 2×2). */
 export function longUyenTexture(): THREE.DataTexture {
   if (tex) return tex;
   const data = new Uint8Array(TEX * TEX * 4);
@@ -230,9 +226,8 @@ export function longUyenTexture(): THREE.DataTexture {
   return tex;
 }
 
-// ---------- khối chung ----------
+// ---------- khối chiếu sáng giả 2 nguồn sáng ----------
 
-/** Vật liệu Standard tắt đèn (xem đầu file). */
 function flat(name: string, transparent = false): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent, depthWrite: !transparent });
   m.lights = false;
@@ -250,9 +245,12 @@ function flat(name: string, transparent = false): THREE.MeshStandardNodeMaterial
   return m;
 }
 
-/** Hướng sáng giả trong view space (trên-phải-trước) + độ rọi. */
-const LIGHT = vec3(0.38, 0.78, 0.5).normalize();
+/** Đèn chính trên-phải-trước + đèn viền ngược trái-sau để chạm khắc bạc/vàng nổi khối rõ rệt. */
+const LIGHT = vec3(0.42, 0.78, 0.46).normalize();
+const RIM_LIGHT = vec3(-0.65, 0.35, -0.68).normalize();
 const lambert = (): N => max(dot(normalView, LIGHT), 0);
+const rimDot = (): N => max(dot(normalView, RIM_LIGHT), 0);
+const specPow = (p: number): N => pow(max(dot(reflect(positionViewDirection.negate(), normalView), LIGHT), 0), p);
 const fresnel = (p: number): N => pow(float(1).sub(abs(dot(normalView, positionViewDirection)).clamp(0, 1)), p);
 const hdr = (c: N): N => min(c, vec3(FX_MAX_HDR));
 
@@ -273,111 +271,156 @@ export function longUyenMaterials(): LongUyenMaterials {
   const light = float(U.light);
   const charge = float(uCharge);
 
-  // Lưỡi: nửa dương / nửa âm theo `aSide`, nhiễu chảy dọc lưỡi, fresnel, phù văn sống lưỡi nhịp, viền sáng.
+  // 1. LƯỠI KIẾM: chia Âm/Dương sắc nét có mạch khí uốn lượn, ấn Thái Cực nổi giữa lưỡi, phù văn cổ triện dọc sống & mặt âm, ánh kim vát cạnh.
   const blade = flat('long-uyen-blade');
   {
     const side = attribute('aSide', 'float');
     const v = uv();
-    const flow = vnoise(vec2(v.x.mul(12), v.y.mul(21).sub(time.mul(3.3))))
-      .mul(0.65)
-      .add(vnoise(vec2(v.x.mul(24).add(3.1), v.y.mul(42).sub(time.mul(5))).mul(0.35)))
-      .toVar();
-    const fres = fresnel(2.2).toVar();
-    const yinSide = smoothstep(-0.1, 0.1, side);
-    const yang = mix(vec3(U.yang).mul(0.85), vec3(U.yang).mul(mix(1.35, 1.05, light)), flow.mul(0.55).add(fres.mul(0.45)));
-    const yin = mix(vec3(U.yin), vec3(U.yin).add(0.14), flow.mul(0.35).add(fres.mul(0.45)));
-    const ridge = float(1).sub(smoothstep(0, 0.3, abs(side)));
-    const rune = texture(atlas, vec2(clamp(side.mul(1.6).add(0.5), 0, 1), v.y.mul(RUNE_REPEAT))).r;
-    const pulse = sin(time.mul(3).sub(v.y.mul(8))).mul(0.2).add(0.8).add(charge.mul(1.3));
-    const withRune = mix(mix(yang, yin, yinSide), vec3(U.rune).mul(mix(1.55, 1.1, light)).mul(pulse), rune.mul(ridge));
-    const edge = smoothstep(0.62, 0.95, abs(side)).mul(float(1).sub(yinSide.mul(0.55)));
-    const shade = lambert().mul(0.25).add(0.85);
-    const lit = withRune.mul(shade).add(vec3(U.edge).mul(edge).mul(mix(charge.mul(0.9).add(0.48), 0.18, light)));
-    // Phong cách sáng: viền mực mảnh ở hai mép để nửa dương (giấy) không tan vào nền giấy.
-    const inkLine = smoothstep(0.86, 0.98, abs(side)).mul(light).mul(0.75);
+    // Nhiễu uốn 2 tầng (domain-warped) tạo mạch khí chảy mềm từ gốc ra mũi thay vì mảng bệt
+    const w1 = vnoise(vec2(v.x.mul(7), v.y.mul(14).sub(time.mul(2.1)))).toVar();
+    const w2 = vnoise(vec2(v.x.mul(16).add(w1.mul(1.4)), v.y.mul(30).sub(time.mul(3.8)))).toVar();
+    const wisp = smoothstep(0.32, 0.78, w2).toVar();
+    const fres = fresnel(2.4).toVar();
+    // Đường phân tách Âm/Dương uốn nhẹ như sóng khí ở sống giữa
+    const seam = side.add(w1.sub(0.5).mul(0.08)).toVar();
+    const yinSide = smoothstep(-0.06, 0.06, seam).toVar();
+    const yang = mix(vec3(U.yang).mul(0.86), vec3(U.yang).mul(mix(1.38, 1.08, light)), wisp.mul(0.45).add(fres.mul(0.42)));
+    const yin = mix(vec3(U.yin), vec3(U.yin).add(vec3(0.16, 0.17, 0.19)), wisp.mul(0.32).add(fres.mul(0.4)));
+    const baseBlade = mix(yang, yin, yinSide).toVar();
+
+    // Dải phù văn khắc sắc dọc sống giữa + hơi lệch sang mặt âm (như bản concept)
+    const runeBand = float(1).sub(smoothstep(0.0, 0.44, abs(side.sub(0.14)))).toVar();
+    const rune = texture(atlas, vec2(clamp(side.sub(0.14).mul(1.85).add(0.5), 0, 1), v.y.mul(RUNE_REPEAT))).r;
+    const pulse = sin(time.mul(2.8).sub(v.y.mul(9))).mul(0.22).add(0.82).add(charge.mul(1.25)).toVar();
+    const runeCol = vec3(U.rune).mul(mix(1.6, 1.15, light)).mul(pulse);
+    const withRune = mix(baseBlade, runeCol, rune.mul(runeBand).mul(0.92)).toVar();
+
+    // Ấn Thái Cực khắc nổi tròn tuyệt đối ngay giữa lưỡi (tỉ lệ dài/nửa-rộng = 6,15 / 0,24 = 25,625 ⇒ 1,65 × 25,625 ≈ 42,3)
+    const emX = side.mul(1.65).toVar();
+    const emY = v.y.sub(0.52).mul(42.3).toVar();
+    const emR = vec2(emX, emY).length().toVar();
+    const emMask = float(1).sub(smoothstep(0.86, 1.0, emR)).toVar();
+    const emAng = time.mul(0.45).add(float(uSpin).mul(0.25)).toVar();
+    const ec = cos(emAng);
+    const es = sin(emAng);
+    const emP = vec2(emX.mul(ec).sub(emY.mul(es)), emX.mul(es).add(emY.mul(ec)));
+    const emTex = texture(atlas, clamp(emP.mul(0.5).add(0.5), 0.01, 0.99)).toVar();
+    const emCol = mix(mix(vec3(U.yang), vec3(U.yin), emTex.g), vec3(U.rune).mul(mix(1.4, 1.05, light)), emTex.b);
+    const withEmblem = mix(withRune, emCol, emMask.mul(0.92)).toVar();
+
+    // Ánh kim vát cạnh + lóe lưỡi sắc + viền mực mảnh ở Thủy Mặc để nửa dương không tan vào nền giấy
+    const spec = specPow(28).mul(mix(0.75, 0.42, yinSide)).toVar();
+    const edge = smoothstep(0.66, 0.96, abs(side)).mul(float(1).sub(yinSide.mul(0.5)));
+    const shade = lambert().mul(0.28).add(rimDot().mul(0.12)).add(0.8);
+    const lit = withEmblem
+      .mul(shade)
+      .add(vec3(U.edge).mul(spec).mul(mix(0.75, 0.45, light)))
+      .add(vec3(U.edge).mul(edge).mul(mix(charge.mul(0.95).add(0.52), 0.2, light)));
+    const inkLine = smoothstep(0.87, 0.99, abs(side)).mul(light).mul(0.78);
     blade.colorNode = hdr(mix(lit, vec3(U.yin), inkLine));
-    markBloom(blade, 0.6 * VFX_BLOOM_K);
+    markBloom(blade, 0.65 * VFX_BLOOM_K);
   }
 
-  // Thân: màu theo `aMat`, khối giả (lambert + bóng phản chiếu cho kim loại/điểm nhấn + viền fresnel), tua đung đưa theo `aSway`.
+  // 2. THÂN KIẾM (rồng cuộn, hộ thủ mây lửa, chuôi quấn nổi, đốc, tua): khối 2 đèn + vảy rồng thủ tục + ánh kim + tua đung đưa.
   const body = flat('long-uyen-body');
   {
     const m = attribute('aMat', 'float');
     const sway = attribute('aSway', 'float');
-    body.positionNode = positionGeometry.add(vec3(sin(time.mul(2)).mul(0.016), 0, cos(time.mul(1.5)).mul(0.012)).mul(sway));
-    const isAccent = step(0.5, m).mul(float(1).sub(step(1.5, m)));
-    const isShiny = float(1).sub(step(1.5, m));
+    body.positionNode = positionGeometry.add(vec3(sin(time.mul(2.1)).mul(0.015), 0, cos(time.mul(1.6)).mul(0.011)).mul(sway));
+    const isAccent = step(0.5, m).mul(float(1).sub(step(1.5, m))).toVar();
+    const isMetal = float(1).sub(step(0.5, m)).toVar();
+    const isShiny = float(1).sub(step(1.5, m)).toVar();
     const base = mix(mix(vec3(U.metal), vec3(U.accent), step(0.5, m)), mix(vec3(U.hilt), vec3(U.tassel), step(2.5, m)), step(1.5, m)).toVar();
-    const spec = pow(max(dot(reflect(positionViewDirection.negate(), normalView), LIGHT), 0), 18).mul(isShiny);
-    const lit = base.mul(lambert().mul(0.75).add(0.45)).add(base.add(0.08).mul(spec).mul(mix(1.1, 0.55, light)));
-    const em = vec3(U.metalEm).mul(float(1).sub(isAccent).mul(isShiny)).add(vec3(U.accent).mul(isAccent).mul(mix(0.45, 0.25, light).add(charge.mul(0.6))));
-    body.colorNode = hdr(lit.add(em).add(vec3(U.accent).mul(fresnel(3)).mul(mix(0.3, 0.12, light))));
-    markBloom(body, 0.2 * VFX_BLOOM_K);
+    // Hoa văn vảy rồng & khe chạm tối (cavity) sắc nét chỉ trên phần kim loại rồng để từng cuộn rồng, mây lửa nổi khối như chạm bạc/vàng cổ
+    const scaleNoise = vnoise(vec2(positionGeometry.x.mul(120).add(positionGeometry.z.mul(120)), positionGeometry.y.mul(175))).toVar();
+    const relief = mix(float(1), scaleNoise.mul(0.54).add(0.68), isMetal).toVar();
+    const diff = lambert().toVar();
+    const rim = rimDot().toVar();
+    const spec = specPow(32).mul(isShiny).toVar();
+    const fres = fresnel(2.6).toVar();
+    const lit = base
+      .mul(relief)
+      .mul(diff.mul(0.84).add(rim.mul(0.28)).add(0.32))
+      .add(mix(base.add(0.18), vec3(U.edge), 0.42).mul(spec).mul(mix(1.38, 0.85, light)));
+    const em = vec3(U.metalEm)
+      .mul(isMetal)
+      .add(vec3(U.accent).mul(isAccent).mul(mix(0.48, 0.24, light).add(charge.mul(0.65))));
+    body.colorNode = hdr(lit.add(em).add(vec3(U.accent).mul(fres).mul(mix(0.36, 0.16, light))));
+    markBloom(body, 0.25 * VFX_BLOOM_K);
   }
 
-  // Đĩa thái cực: xoay hình theo `aSpin` (+ pha tụ lực `luSpin` cho đĩa hộ thủ), âm/dương + viền kim theo màu phù văn.
+  // 3. ĐĨA THÁI CỰC (hộ thủ, đốc, mặt dây tua): mặt cầu lồi bóng sơn mài + xoay theo tụ lực + đồng bộ đung đưa `aSway`.
   const emblem = flat('long-uyen-emblem');
   {
     const disc = attribute('aDisc', 'vec2');
     const spin = attribute('aSpin', 'float');
+    const sway = attribute('aSway', 'float');
+    emblem.positionNode = positionGeometry.add(vec3(sin(time.mul(2.1)).mul(0.015), 0, cos(time.mul(1.6)).mul(0.011)).mul(sway));
     const ang = time.mul(spin).add(float(uSpin).mul(step(0, spin))).toVar();
     const c = cos(ang);
     const s = sin(ang);
     const p = vec2(disc.x.mul(c).sub(disc.y.mul(s)), disc.x.mul(s).add(disc.y.mul(c)));
     const t = texture(atlas, p.mul(0.5).add(0.5)).toVar();
-    const base = mix(mix(vec3(0.94, 0.92, 0.86), vec3(0.03, 0.035, 0.04), t.g), vec3(U.rune), t.b);
-    const glow = mix(0.45, 0.15, light).mul(charge.mul(0.5).add(1));
-    emblem.colorNode = hdr(base.mul(lambert().mul(0.4).add(0.7)).add(base.mul(glow)));
-    markBloom(emblem, 0.4 * VFX_BLOOM_K);
+    const base = mix(mix(vec3(0.96, 0.94, 0.89), vec3(0.025, 0.03, 0.035), t.g), vec3(U.rune), t.b).toVar();
+    const spec = specPow(36).mul(0.48).toVar();
+    const glow = mix(0.42, 0.14, light).mul(charge.mul(0.55).add(1));
+    emblem.colorNode = hdr(base.mul(lambert().mul(0.42).add(0.72)).add(base.mul(glow)).add(vec3(1, 0.98, 0.94).mul(spec)));
+    markBloom(emblem, 0.42 * VFX_BLOOM_K);
   }
 
-  // Hào quang: bốn tấm vẫy trong vertex shader, alpha = nhiễu chảy × mép mềm; âm trộn thường, dương cộng sáng ở phong cách tối.
+  // 4. HÀO QUANG: 4 dải lụa khí cuộn domain-warped tạo sợi khói/mực thanh mảnh ôm sát lưỡi (không còn mảng vàng bệt).
   const aura = flat('long-uyen-aura', true);
   {
     const v = uv();
     const yinA = attribute('aYin', 'float');
     const nrm = attribute('normal', 'vec3');
     const tan = attribute('tangent', 'vec4').xyz;
-    const wz = sin(time.mul(2.2).add(v.y.mul(5.2)).add(v.x.mul(3))).mul(0.22 * K).mul(v.y);
-    const wx = cos(time.mul(1.8).add(v.y.mul(4.2))).mul(0.12 * K).mul(v.y);
+    const wz = sin(time.mul(2.4).add(v.y.mul(5.8)).add(v.x.mul(3.4))).mul(0.16 * K).mul(v.y);
+    const wx = cos(time.mul(1.9).add(v.y.mul(4.5))).mul(0.09 * K).mul(v.y);
     aura.positionNode = positionGeometry.add(nrm.mul(wz)).add(tan.mul(wx));
-    const n1 = vnoise(vec2(v.x.mul(8.4), v.y.mul(9.6).sub(time.mul(2.6))));
-    const n2 = vnoise(vec2(v.x.mul(13.2).add(1.8), v.y.mul(14.4).sub(time.mul(4.1))));
-    const n = n1.mul(n2).mul(2.6);
-    const edgeX = smoothstep(0, 0.32, v.x).mul(float(1).sub(smoothstep(0.78, 1, v.x)));
-    const edgeY = smoothstep(0, 0.14, v.y).mul(float(1).sub(smoothstep(0.62, 1, v.y)));
-    const opacity = mix(mix(0.85, 0.5, light), mix(0.88, 0.75, light), yinA);
-    const a = smoothstep(0.18, 0.72, n).mul(edgeX).mul(edgeY).mul(opacity).mul(uFade).toVar();
-    // Mỗi lớp dương ≤ nửa trần HDR: hai tấm chéo nhau + hạt cộng dồn vẫn ≤ 2,4 khi tụ lực đầy.
-    const c = mix(min(vec3(U.auraYang).mul(charge.mul(0.85).add(1)), vec3(FX_MAX_HDR * 0.5)), vec3(U.auraYin), yinA);
+    // Domain-warp tạo sợi mây/mực cuộn sắc nét thay vì khối nhiễu tròn
+    const warp = vnoise(vec2(v.x.mul(4.5), v.y.mul(7.0).sub(time.mul(1.8)))).toVar();
+    const n1 = vnoise(vec2(v.x.mul(7.5).add(warp.mul(1.6)), v.y.mul(11.5).sub(time.mul(2.8)))).toVar();
+    const n2 = vnoise(vec2(v.x.mul(14.0).sub(warp.mul(1.2)), v.y.mul(18.0).sub(time.mul(4.4)))).toVar();
+    // Ridge wispy: làm nổi các sợi khí uốn lượn, phần nền giữa các sợi trong suốt hẳn
+    const ridge = float(1).sub(abs(n1.mul(2).sub(1))).pow(2.2).mul(n2.mul(1.35)).toVar();
+    const edgeX = smoothstep(0.04, 0.36, v.x).mul(float(1).sub(smoothstep(0.68, 0.96, v.x)));
+    const edgeY = smoothstep(0.03, 0.16, v.y).mul(float(1).sub(smoothstep(0.72, 0.98, v.y)));
+    const opacity = mix(mix(0.88, 0.56, light), mix(0.86, 0.72, light), yinA);
+    const a = smoothstep(0.16, 0.7, ridge).mul(edgeX).mul(edgeY).mul(opacity).mul(uFade).toVar();
+    const yangCol = mix(vec3(U.auraYang), vec3(U.edge), smoothstep(0.45, 0.85, ridge).mul(0.45));
+    const c = mix(min(yangCol.mul(charge.mul(0.85).add(1)), vec3(FX_MAX_HDR * 0.5)), vec3(U.auraYin), yinA);
     const addK = float(U.add).mul(float(1).sub(yinA));
     aura.colorNode = hdr(c).mul(a);
     aura.opacityNode = a.mul(float(1).sub(addK));
-    markBloom(aura, 0.5 * VFX_BLOOM_K);
+    markBloom(aura, 0.55 * VFX_BLOOM_K);
   }
 
-  // Hạt linh khí (trộn thường, không cần nhánh cộng sáng): quad billboard bay xoắn dọc lưỡi (quỹ đạo theo `aSeed` + thời gian), mờ ở hai đầu hành trình.
+  // 5. HẠT LINH KHÍ: tia sáng/giọt mực thon sắc (hình thoi thon dọc hướng bay) bay xoắn quanh lưỡi.
   const motes = flat('long-uyen-motes', true);
   {
     const seed = attribute('aSeed', 'vec4');
     const corner = attribute('aCorner', 'vec2');
     const yinA = attribute('aYin', 'float');
-    const h = time.mul(0.14).mul(seed.w).add(seed.z).fract().toVar();
-    const ang = seed.x.add(time.mul(1.2).mul(seed.w)).add(h.mul(3.2));
+    const h = time.mul(0.15).mul(seed.w).add(seed.z).fract().toVar();
+    const ang = seed.x.add(time.mul(1.35).mul(seed.w)).add(h.mul(3.6));
     const y0 = LONG_UYEN_INFO.bladeStart;
-    const y = h.mul((LONG_UYEN_INFO.len - y0) * 1.05).add(y0);
+    const y = h.mul((LONG_UYEN_INFO.len - y0) * 1.04).add(y0);
     const center = vec3(cos(ang).mul(seed.y), y, sin(ang).mul(seed.y));
     const mv = modelViewMatrix.mul(vec4(center, 1)).xyz;
-    const size = charge.mul(0.6).add(1).mul(0.014);
-    motes.vertexNode = cameraProjectionMatrix.mul(vec4(mv.add(vec3(corner.mul(size), 0)), 1));
-    const life = smoothstep(0, 0.15, h).mul(float(1).sub(smoothstep(0.72, 1, h)));
-    const d = corner.length();
-    const a = pow(float(1).sub(smoothstep(0, 1, d)), 1.5).mul(life).mul(0.85).mul(uFade).toVar();
-    // Hạt luôn trộn thường (alpha = độ phủ): vẫn vào mặt nạ Họa Cảnh nên bút Kuwahara không nhòe hạt; ở phong cách tối hạt dương sáng hơn bù cho việc không cộng sáng.
-    const c = mix(min(vec3(U.partYang).mul(mix(1.4, 1, light)), vec3(FX_MAX_HDR * 0.5)), vec3(U.partYin), yinA);
+    const baseSize = charge.mul(0.55).add(1).mul(0.0135);
+    // Tia sao 4 cánh / hạt mực hình thoi cân đối: đẹp ở mọi góc xoay kiếm (ngang, dọc, vung chém)
+    motes.vertexNode = cameraProjectionMatrix.mul(vec4(mv.add(vec3(corner.mul(baseSize), 0)), 1));
+    const life = smoothstep(0, 0.14, h).mul(float(1).sub(smoothstep(0.74, 1, h)));
+    const star = abs(corner.x).add(abs(corner.y)).mul(0.82).toVar();
+    const rad = corner.length().toVar();
+    const d = mix(star, rad, 0.35).toVar();
+    const core = pow(float(1).sub(smoothstep(0, 1, d)), 2.4).toVar();
+    const a = core.mul(life).mul(0.92).mul(uFade).toVar();
+    const c = mix(min(vec3(U.partYang).mul(mix(1.45, 1.05, light)), vec3(FX_MAX_HDR * 0.5)), vec3(U.partYin), yinA);
     motes.colorNode = c.mul(a);
     motes.opacityNode = a;
-    markBloom(motes, 0.8 * VFX_BLOOM_K);
+    markBloom(motes, 0.85 * VFX_BLOOM_K);
   }
 
   mats = { blade, body, emblem, aura, motes };
