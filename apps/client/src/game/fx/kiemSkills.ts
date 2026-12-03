@@ -147,28 +147,49 @@ const basic: KiemScript = (fx, c, F) => {
   fx.after(0.12, () => fx.hitFlare(c.tx, c.ty + 1.3, c.tz, step === 2 ? 2.0 : 1.6));
 };
 
-/** Kiếm Khí Trảm: dồn lực (trận đồ nhỏ co lại) → sóng kiếm khí lao tới kèm hai dải mực hai bên, rạn đất dọc đường, chớp va chạm. */
+/**
+ * Kiếm Khí Trảm (vòng #38 — 5 nhịp AAA, đủ 4 phong cách):
+ *   1. Chuẩn bị (0,00 s): trận đồ Thái Cực tụ khí + 2 dải xoáy hút kiếm ý vào tay kiếm.
+ *   2. Báo hiệu (0,06 s): vạch kiếm khí dẫn trục trên đường chém + vòng khóa mục tiêu.
+ *   3. Điểm giữ nén lực (0,17–0,25 s, đúng 80 ms): chớp sao 8 cánh nén tại mũi kiếm trước khoảnh khắc xuất chiêu.
+ *   4. Tấn công (0,25 s): Long Uyên lao dọc trục, 6 sóng trăng khuyết chẻ, 2 dải lụa mực song song, 3 vết rạn đất, 4 chùm tia lửa rải dọc đường bay (BeamAbility pattern), sao 8 cánh + sóng vỏ sò 12 thùy + bụi mực.
+ *   5. Hậu quả (0,42–1,65 s): hố mực giọt vệ tinh + sóng dư chấn vỏ sò vòng 2 tan bằng noise erosion.
+ */
 const kiem_khi_tram: KiemScript = (fx, c, F) => {
   const { o, off, yaw, lx, lz, ang } = F;
+  const start = o(1.25);
+  const end = off(V(c.tx, c.ty + 1.25, c.tz), 1.8, 0, 0);
+  end.y = c.ty + 1.25;
+  // Nhịp 1 (Anticipation): trận đồ tụ khí + xoáy ngắn hội tụ kiếm ý
   fx.array(F.ox, F.oy, F.oz, 2.4, 0.5);
-  fx.after(0.24, () => {
-    const start = o(1.25);
-    const end = off(V(c.tx, c.ty + 1.25, c.tz), 1.8, 0, 0);
-    end.y = c.ty + 1.25;
-    fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.04, scale: 1.35, secondary: true });
-    // sóng trăng khuyết chạy theo đường (nhiều nhát nối nhau)
+  fx.spiral(off(o(0.6), -1.1, 0, 0), start, 0.55, 1.4, 0.16, 0.18, false, 0);
+  fx.spiral(off(o(0.6), -1.1, 0, 0), start, 0.55, 1.4, 0.16, 0.18, true, Math.PI);
+  // Nhịp 2 (Telegraph): đường kiếm dẫn hướng tuyến tính + vòng khóa mục tiêu
+  fx.after(0.06, () => {
+    fx.line(F.ox, F.oy + 0.12, F.oz, c.tx, c.ty + 0.12, c.tz, 0.16, 0.18, true);
+    fx.ring(c.tx, c.ty, c.tz, 2.1, 0.22);
+  });
+  // Nhịp 3 (Hold / Compression, 80 ms: 0,17 → 0,25 s): nén sao sáng tại mũi kiếm trước cú xuất chiêu
+  fx.after(0.17, () => fx.hitFlare(start.x, start.y, start.z, 1.4, 0.09));
+  // Nhịp 4 (Impact, 0,25 s): bùng phát đường kiếm khí tuyến tính
+  fx.after(0.25, () => {
+    fx.sword(start, start.clone().lerp(end, 0.5), end, end, { flightDur: 0.24, holdDur: 0.04, scale: 1.4, secondary: true });
     for (let i = 0; i < 6; i++) {
       const k = i / 5;
       const p = start.clone().lerp(end, 1 - Math.pow(1 - k, 2));
-      fx.after(k * 0.3, () => fx.slash(p.x, p.y, p.z, yaw, 2.6, 2.1, { inner: 0.42, dur: 0.22, sweep: 0 }));
+      fx.after(k * 0.28, () => fx.slash(p.x, p.y, p.z, yaw, 2.8, 2.2, { inner: 0.4, dur: 0.24, sweep: 0 }));
     }
-    for (let g = 1; g <= 3; g++) {
-      const gp = start.clone().lerp(end, g / 3.4);
-      fx.after(g * 0.065, () => fx.crack(gp.x, c.ty, gp.z, 3.2, ang, 1.4));
+    // Rải 4 chùm tia lửa dọc đường bay (BeamAbility SPARK_BATCHES) + 3 vết rạn đất
+    for (let g = 1; g <= 4; g++) {
+      const gp = start.clone().lerp(end, g / 4.2);
+      fx.after(g * 0.052, () => {
+        if (g <= 3) fx.crack(gp.x, c.ty, gp.z, 3.4, ang, 1.45);
+        fx.burst(gp.x, c.ty + 0.65, gp.z, 6, 4.6, 0.72);
+      });
     }
-    // hai dải mực song song bám sóng
-    const rL = fx.ribbonNew(start, 0.24, false);
-    const rR = fx.ribbonNew(start, 0.24, true);
+    // Hai dải lụa mực song song bám sóng kiếm khí
+    const rL = fx.ribbonNew(start, 0.26, false);
+    const rR = fx.ribbonNew(start, 0.26, true);
     const pos = new THREE.Vector3();
     fx.ticker('kkt_rib:' + actorKey(c.actor), 0.32, (_dt, _age, p) => {
       const e = 1 - Math.pow(1 - p, 3);
@@ -180,9 +201,16 @@ const kiem_khi_tram: KiemScript = (fx, c, F) => {
       fx.ribbonFree(rL);
       fx.ribbonFree(rR);
     });
-    fx.after(0.14, () => {
-      fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.2);
-      fx.ring(c.tx, c.ty, c.tz, 3.2, 0.5);
+    // Chạm mục tiêu: sao 8 cánh + sóng vỏ sò 12 thùy + bụi mực văng
+    fx.after(0.13, () => {
+      fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.5);
+      fx.ring(c.tx, c.ty, c.tz, 3.6, 0.52);
+      fx.burst(c.tx, c.ty + 0.8, c.tz, 22, 6.4, 0.95);
+    });
+    // Nhịp 5 (Aftermath): miệng hố mực vệ tinh + sóng dư chấn vòng 2
+    fx.after(0.24, () => {
+      fx.crater(c.tx, c.ty, c.tz, 2.4, 1.35);
+      fx.ring(c.tx, c.ty, c.tz, 4.5, 0.56);
     });
   });
 };
