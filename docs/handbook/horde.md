@@ -78,7 +78,7 @@ Vẽ bầy không còn là nút cổ chai: 1000 con cộng thêm chưa tới 0,5
 - Nửa float cho vị trí: sai số cỡ 1 mm ở model 1,5 m, chấp nhận được; model lớn hơn 8 m nên nướng theo độ lệch so với tư thế gốc.
 - Lái bầy đơn giản làm bầy nén chặt quanh người chơi; không phải hành vi đích.
 
-## H1/H2 nên làm gì (ghi lúc H0; phần mô phỏng đã làm ở mục "H1" cuối trang)
+## H1/H2 nên làm gì (ghi lúc H0; phần mô phỏng đã làm ở mục "H1", phần nối sân khấu ở mục "H2" cuối trang)
 
 - **H1 (mô phỏng):** đưa lái + lưới đều vào `ActionSim` ở `packages/shared` (xác định, 30 Hz, dùng số nguyên/thứ tự cố định), nâng `ACTION_ALIVE_MAX` theo thiết bị, và đo lại bằng `pnpm shots horde` với quái THẬT. Ngân sách CPU còn trống khoảng 4 ms trên desktop là cho phần này, không phải cho vẽ.
 - **H1 (vẽ):** nối `CrowdMesh` vào `StagePresenter` thay `SkinnedMonster` cho quái thường (tinh anh/Ải Chủ giữ model có xương); nướng VAT ở màn tải và biên dịch trước qua `MonsterSkins.warm`; thêm clip đứng/trúng đòn; chọn LOD theo preset (medium LOD 1, low LOD 2) và trần tam giác (desktop ≤ 500 con LOD 1 hoặc chuyển LOD 2 khi > 400 con).
@@ -145,3 +145,73 @@ Trận thật (`packages/content/src/hordePlan.test.ts`, Kiếm tu build tham ch
 - **Chiêu đơn mục tiêu** chỉ hạ 1 lính; chiêu nhiều mục tiêu trần × 8 (vùng tròn 40 con). H4 cần thiết kế lại bộ chiêu cho bầy.
 - **H5 (server):** `actionTotals(plan)` trên `HordePlan` chỉ đếm tinh anh; server phải dùng `hordeTotals` cho tổng quái và `actionMinDurMs`, nếu không thời lượng tối thiểu tụt về mức 12 quái. Lượng giác (`Math.sin/cos/atan2`) không đồng nhất từng bit giữa các engine JS: chỉ thành vấn đề nếu server mô phỏng lại.
 - **Thời lượng** do lịch thủy triều (96 s) và tốc độ diệt quyết định; build yếu hơn tham chiếu có thể chạm trần 180 s (hòa).
+
+## H2 (03/12): nối vào sân khấu (`?play=horde`)
+
+Mở: `/?mute=1&auto=<tên>&play=horde` (thêm `&idle=mock` để không cần server; `&path=`, `&level=`, `&stage=`, `&tier=`, `&boss=1`, `&seed=` như chơi tay; `&zoom=<0.5–3>` nhân khoảng cách camera để thử khung xa). Ở Diễn Võ: `/?mute=1&dienvo=1&play=horde` hoặc núm **Biển Quái** ở thẻ Chơi tay. Chế độ chơi tay mặc định (`play=action`) không đổi; Biển Quái nằm sau cờ tới cổng G3.
+
+**Chưa nhận thưởng.** `?play=horde` luôn đi đường trận cục bộ (`startActionLab` trong `apps/client/src/game/engine/frameLoop.ts`): kế hoạch `hordePlan()` dựng ở client bằng build tham chiếu, không tạo `ActionLoop`, không bao giờ gọi `idle.action.start/finish` kể cả khi nối server thật (lúc đó chỉ đọc hướng tu và cấp của nhân vật). HUD hiện dòng "Chơi thử, chưa nhận thưởng" (khóa i18n sẵn có `idle.action.preview`).
+
+### Đã dựng gì
+
+| File | Vai trò |
+| --- | --- |
+| `apps/client/src/base/flags.ts` | `FLAGS.horde` (`?play=horde`, ép `play` = `action`), `FLAGS.zoom` (`?zoom=`), `FLAGS.hordeFill` (`?hordeFill=<n>`, công cụ đo) |
+| `apps/client/src/game/action/liveSource.ts` | kế hoạch có phần bầy quái thì chạy `HordeSim`; `onHordeStep` báo sự kiện từng bước; `tagCastAim` gắn điểm ngắm vào cue ra chiêu nhắm quái lính (`target` = −1); `foldBites` gộp mọi cú cắn của một khung thành một cue trúng đòn; `fillHorde` (đo) |
+| `apps/client/src/game/action/hordeView.ts` | `HordeView`: nạp + nướng VAT + biên dịch trước, đọc `HordeEvents`, bóng, số chí mạng, lưỡi kiếm bay, số đo `__action.horde()` |
+| `apps/client/src/game/action/minionPool.ts` | `MinionPool` (thuần, có test): bể bản thể dồn kín của một loại quái, bám vị trí mô phỏng có làm mượt, hiện dần lúc sinh, chớp trúng đòn, xác bật lùi + tan mực rồi trả ô |
+| `apps/client/src/game/action/crowdKit.ts`, `crowdLod.ts` | bộ dựng bầy dùng chung với spike H0 (`game/dienvo/crowd.ts`): nạp skin, nướng ba clip, dựng `CrowdMesh`; LOD theo preset |
+| `apps/client/src/render/crowd/crowdShadow.ts` | bóng chạm đất của cả bầy, MỘT draw call cho mọi loại quái |
+| `apps/client/src/game/action/actionStage.ts` | nạp lười `hordeView.ts` (chế độ chơi tay mặc định không tải mã bầy), giữ trận tới khi bầy nạp xong, gọi `HordeView` mỗi bước/khung, tự lái `hordeAutopilot`, `localPlan({ horde })` |
+| `apps/client/src/game/idle/stagePresenter.ts` | cue ra chiêu nhắm quái lính: VFX Long Uyên và vùng Vạn Kiếm hướng tới điểm ngắm |
+| `apps/client/src/game/dienvo/action.ts`, `apps/client/src/ui/dienvo/ActionGroup.tsx` | núm **Biển Quái** (dựng lại trận bằng kế hoạch bầy quái); "Hạ hết quái" dọn cả quái lính |
+
+Cách vẽ:
+
+- **Quái lính**: một `CrowdMesh` (một draw call) cho mỗi LOẠI QUÁI của Ải (Ải đầu: sói xám + yêu lang = 2 draw) cộng một lưới bóng = 3 draw cho cả bầy. Loại chưa có model có xương thì vẽ bằng sói xám. Cỡ vẽ = cỡ model × 0,62 (bậc "lính" nhỏ hơn quái thường). Không nhãn, không thanh máu, không vạch báo.
+- **Tinh anh, Ải Chủ, người chơi**: nguyên đường model có xương của `StagePresenter` (nhãn, thanh máu, vạch báo đỏ/cam chỉ ở đây).
+- **Đường nạp**: `HordeView` nạp asset, nướng VAT rồi `eng.warmObject` (cùng hàng đợi biên dịch trước của `MonsterSkins.warm`) cho lưới bầy + bóng; `ActionStage` chưa cho mô phỏng chạy tới khi `ready` (trần chờ biên dịch 8 s). Con quái đầu tiên xuất hiện không còn phải biên dịch pipeline. Trận kế cùng Ải dùng lại bầy đã nướng (`fits`/`reset`).
+- **Trúng đòn / chết**: chớp mực theo bản thể; chết thì xác tách khỏi mô phỏng, bật lùi theo hướng đòn (6,5 m/s, hãm dần), phát clip chết nhanh và tan mực bằng nhiễu trong 0,62 s rồi trả ô. Lúc sinh hiện dần từ mực trong 0,3 s.
+- **LOD**: preset thấp / máy cảm ứng hoặc trần sống trên 400 dùng LOD 2, còn lại LOD 1 (`hordeLod`).
+- **Số sát thương**: quái lính chỉ hiện số khi CHÍ MẠNG, có trần (10 số/giây, dồn tối đa 4). Tinh anh/Ải Chủ như cũ. Cú cắn lên người chơi gộp một số mỗi khung.
+- **Kiếm bay** (đòn thường tự bắn): mỗi phát là một lưỡi trăng Long Uyên (`longUyenCast().spawnCrescent`, bể instanced sẵn có) bay hết tầm với đúng tốc độ của mô phỏng. Chưa có tiếng và chưa có động tác vung (H6).
+- "Trảm ×N" chờ H6; số "Đã hạ" của HUD đếm cả quái lính.
+
+### Số đo H2 (`pnpm shots horde --mode sim`, i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, camera ×1,5)
+
+Trận THẬT (`HordeSim` + `HordeView`, tự lái + bất tử, `?hordeFill=<n>` giữ sân luôn đủ n quái lính, vẫn đánh và hạ quái trong lúc đo). CPU là `Game.frame()` gồm cả mô phỏng 30 Hz; desktop 1280×720 preset medium LOD 1, phone 390×844 cảm ứng preset low LOD 2.
+
+| Renderer | Khung | Lính sống (nhỏ nhất / tb) | Draw (max) | Tam giác (max) | CPU tb / p95 (ms) | fps | CPU p95 bóp ×4 (ms) | Lớp vẽ bầy (ms/khung) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| webgpu | desktop 1280×720 | 147 / 150 (trần 150) | 48 | 0,65 M | 2,28 / 3,1 | 120 |  | 0,038 |
+| webgpu | desktop 1280×720 | 300 / 300 (trần 300) | 51 | 1,10 M | 2,25 / 3,1 | 120 |  | 0,044 |
+| webgpu | phone 390×844 | 147 / 150 (trần 150) | 48 | 0,33 M | 3,12 / 5 | 120 | 31,2 | 0,038 |
+| webgl2 | desktop 1280×720 | 147 / 150 (trần 150) | 51 | 0,69 M | 2,46 / 3,4 | 120 |  | 0,041 |
+| webgl2 | desktop 1280×720 | 297 / 300 (trần 300) | 51 | 1,10 M | 2,75 / 4,3 | 119 |  | 0,036 |
+| webgl2 | phone 390×844 | 147 / 150 (trần 150) | 48 | 0,33 M | 3,35 / 5,6 | 120 | 51,9 | 0,048 |
+
+- Draw call của bầy: 3 (2 loại quái + bóng). Tam giác: LOD 1 = 2761/con, LOD 2 = 947/con.
+- Lớp vẽ bầy (`HordeView.update` + đọc sự kiện): 0,03–0,05 ms mỗi khung. Mô phỏng: xem bảng H1 (0,15–0,25 ms/bước).
+- Nạp + nướng VAT + biên dịch trước (hai loại quái): 1,9–6,5 s ở Vite dev (nướng chỉ ~0,1 s mỗi loại; phần còn lại là tải asset và chờ hàng đợi biên dịch lúc rảnh), trận chờ xong mới chạy.
+- 0 lỗi console, không khung đen, backend thật khớp ở cả sáu dòng. Cổng G1 đạt lại với trận thật (desktop 300 con < 150 draw, CPU p95 < 8 ms; phone preset 150 con CPU p95 < 12 ms).
+- Dòng bóp CPU ×4 vẫn là số tham khảo và vẫn vượt 12 ms, như H0: phần vượt là nền của sân khấu chơi tay trên preset thấp, không phải bầy.
+
+Chế độ chơi tay mặc định sau H2 (`pnpm shots idlestage --mode action`): WebGPU 1280×720 CPU tb 2,68 / p95 3,8 ms, draw p95 79 / max 109, 0,62 M tam giác; WebGL2 2,56 / 3,7 ms, draw p95 79 / max 108; `origin/main` đo cùng lệnh ngay trước đó: 2,54 / 3,8 ms, draw p95 79 / max 108, 0,62 M. Không đổi (0 lỗi console).
+
+### Rủi ro H2
+
+- **Người chơi bị bầy che** khi 300 con vây kín (camera 12 m, nghiêng 0,95 rad). H3 phải dời camera và thêm lớp nhận ra người chơi.
+- **Chưa đo máy điện thoại thật**; số phone là trình duyệt desktop với preset thấp.
+- **1,1 triệu tam giác** ở 300 con LOD 1 (trong ngân sách 1–2 triệu, nhưng bầy chiếm 0,83 triệu; tệ nhất khoảng 1,37 triệu khi có thêm 96 xác đang tan). Luật "trên 400 con dùng LOD 2" không bao giờ chạm trong trận thật (trần desktop 300). **Chưa đo thời gian GPU** (fps bị khóa trên RTX 3060 Ti; shader đỉnh đọc ba texel mỗi đỉnh): trước G3 cần một lượt `?gputime=1` trên GPU tích hợp, nếu vượt thì cho preset medium dùng LOD 2 (0,28 triệu).
+- **Một khung lẻ** 10–30 ms (CPU max) xuất hiện ở vài dòng đo; p95 không bị ảnh hưởng, chưa truy nguyên nhân (nghi GC hoặc pipeline của VFX chiêu lần đầu).
+- **Lưỡi kiếm bay** luôn bay hết tầm dù mô phỏng đã hết lượt xuyên (hình dài hơn đòn thật tối đa vài mét).
+- **Mọi con cùng độ cao mặt đất** của người chơi (sân phẳng), như H0.
+- **Quái lính có skin đặc biệt** (`palette`/`rim`/`ghost`) vẫn chỉ nhân `tint`.
+- Chiêu Kiếm tu nhắm quái lính dùng điểm ngắm thay thực thể; VFX bám mục tiêu (Kiếm Ấn, Truy Hồn) không có gì để bám.
+
+### H3/H4/H6 cần gì
+
+- **H3 (camera + đọc trận)**: `FollowCam.far` đã có (cờ `?zoom=`), cần chốt khoảng cách/góc cho bầy, viền hoặc quầng nhận ra người chơi, vạch báo tinh anh nổi trên bầy.
+- **H4 (bộ chiêu cho bầy)**: `HEV_HIT` đã mang vị trí + hướng + cờ chiêu; cần VFX vùng theo đúng hình hỏi vùng (quạt, tròn, đường, quỹ đạo) và chỉnh trần mục tiêu `SEA_TARGET_MUL`.
+- **H6 (nhịp sướng tay)**: "Trảm ×N", tiếng kiếm bay/tiếng chết gộp, hit-stop cho loạt hạ lớn (hiện chỉ đòn lên tinh anh mới khựng), sợi kim tuyến chí mạng, động tác vung khi bắn. Móc sẵn có: `HordeView.onStep` và `sim.events`.
+- **H5 (server)** không đổi so với ghi chú H1: `hordeTotals`, hằng số, kiểm thời lượng.

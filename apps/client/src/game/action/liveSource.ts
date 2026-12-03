@@ -2,7 +2,7 @@
 // (45 / 110 ms như trình phát nhật ký), và phơi ra đúng mặt `CueSource` mà `StagePresenter` đọc (thực thể kiểu `StageEnt`, cue kiểu `Cue`).
 // Cue `tele` (vạch cảnh báo của quái) không thuộc `Cue` của presenter: tách ra `takeTeles()` để sân khấu vẽ bằng vùng báo có sẵn.
 // Kết quả trận do client mô phỏng (ngoại lệ có chủ đích của chế độ chơi tay); server chỉ cấp thưởng có giới hạn (PR3/PR8).
-import { ACTION_DT, ActionSim, type ActionCue, type ActionEnt, type ActionInput, type ActionPlan, type ActionSimOpts } from '@dtl/shared';
+import { ACTION_DT, ActionSim, HEV_AIM, HordeSim, isHordePlan, type ActionCue, type ActionEnt, type ActionInput, type ActionPlan, type ActionSimOpts, type HordePlan } from '@dtl/shared';
 import type { CueSource } from '../idle/cueSource';
 import { CORPSE_SEC, HITSTOP_MS, type Cue, type StageEnt } from '../idle/replay';
 
@@ -10,6 +10,30 @@ import { CORPSE_SEC, HITSTOP_MS, type Cue, type StageEnt } from '../idle/replay'
 export const MAX_STEPS_PER_FRAME = 8;
 
 export type TeleCue = Extract<ActionCue, { k: 'tele' }>;
+
+/** Cue `cast` nhắm vào quái lính của Biển Quái (`target` = −1): kèm điểm ngắm (m, thế giới) để lớp trình bày hướng VFX. */
+export interface CastAim {
+  ax?: number;
+  az?: number;
+}
+
+/** Gắn điểm ngắm (sự kiện `HEV_AIM` cuối của bước) vào các cue `cast` nhắm quái lính của bước đó. */
+export function tagCastAim(cues: readonly ActionCue[], sim: HordeSim): void {
+  const ev = sim.events;
+  let at = -1;
+  for (let i = ev.n - 1; i >= 0; i--) {
+    if (ev.kind[i] === HEV_AIM) {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return;
+  for (const c of cues) {
+    if (c.k !== 'cast' || c.target >= 0) continue;
+    (c as CastAim).ax = ev.x[at]!;
+    (c as CastAim).az = ev.z[at]!;
+  }
+}
 
 /** Hit-stop (giây thật) mà một loạt cue gây ra: chỉ đòn MÌNH (idx `me`) đánh trúng, lấy bậc nặng nhất (không cộng dồn). */
 export function hitStopOf(cues: readonly ActionCue[], me = 0): number {
@@ -32,8 +56,40 @@ function syncEnt(d: StageEnt, s: ActionEnt): void {
   d.home.z = s.z;
 }
 
+/**
+ * Gộp tại chỗ mọi cú cắn của quái lính lên người chơi trong MỘT khung (cue `hit` có `src` < 0) thành một cue: cả chục con cắn cùng lúc chỉ hiện một số
+ * sát thương và một lần chớp trúng đòn (tổng sát thương giữ nguyên; máu do mô phỏng quyết định, đây chỉ là trình bày).
+ */
+export function foldBites(cues: Cue[], me = 0): void {
+  let first: Extract<Cue, { k: 'hit' }> | null = null;
+  let w = 0;
+  for (const c of cues) {
+    if (c.k === 'hit' && c.src < 0 && c.dst === me) {
+      if (first) {
+        first.v += c.v;
+        if (c.crit) first.crit = true;
+        if (c.tier > first.tier) first.tier = c.tier;
+        continue;
+      }
+      first = c;
+    }
+    cues[w++] = c;
+  }
+  cues.length = w;
+}
+
+/** Công cụ đo (`?hordeFill=<n>`): mọi quái lính sinh ngay từ giây 0 và trần sống = n, nên sân luôn đủ n con tới khi hết quái. */
+export function fillHorde(plan: HordePlan, n: number): HordePlan {
+  if (!(n > 0) || plan.horde.types.length === 0) return plan;
+  return { ...plan, horde: { ...plan.horde, aliveMax: n, tides: plan.horde.tides.map((t) => ({ ...t, fromSec: 0, toSec: 0 })) } };
+}
+
 export class LiveSource implements CueSource {
   readonly sim: ActionSim;
+  /** Mô phỏng Biển Quái (null ở trận chơi tay thường): cùng đối tượng với `sim`. */
+  readonly horde: HordeSim | null;
+  /** Gọi sau MỖI bước mô phỏng Biển Quái (sự kiện quái lính của bước đó còn trong `horde.events`). */
+  onHordeStep: ((sim: HordeSim) => void) | null = null;
   readonly ents: StageEnt[] = [];
   /** Giây trận đã trình bày (không tính hit-stop). */
   time = 0;
@@ -49,7 +105,8 @@ export class LiveSource implements CueSource {
     private readonly input: () => ActionInput,
     opts: ActionSimOpts = {},
   ) {
-    this.sim = new ActionSim(plan, opts);
+    this.horde = isHordePlan(plan) ? new HordeSim(plan, opts) : null;
+    this.sim = this.horde ?? new ActionSim(plan, opts);
     this.sync(0);
   }
 
@@ -105,6 +162,10 @@ export class LiveSource implements CueSource {
         n++;
         this.steps++;
         const cues = this.sim.step(ACTION_DT, this.input());
+        if (this.horde) {
+          tagCastAim(cues, this.horde);
+          this.onHordeStep?.(this.horde);
+        }
         for (const c of cues) {
           if (c.k === 'tele') this.teles.push(c);
           else out.push(c as Cue);
@@ -118,6 +179,7 @@ export class LiveSource implements CueSource {
         }
       }
       if (n >= MAX_STEPS_PER_FRAME) this.acc = 0;
+      if (this.horde) foldBites(out);
       this.time = this.sim.time;
     }
     this.sync(dtReal);

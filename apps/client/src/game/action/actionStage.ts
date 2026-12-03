@@ -3,7 +3,8 @@
 // Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
-import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
+import { ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
@@ -19,7 +20,8 @@ import { realmOfStage } from '../idle/stage';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
 import { FollowCam } from './followCam';
-import { LiveSource, type TeleCue } from './liveSource';
+import type { HordeView } from './hordeView';
+import { fillHorde, LiveSource, type TeleCue } from './liveSource';
 
 /** Level của sân khấu (nền + collider). */
 export const ACTION_LEVEL = 'dien_vo_v2';
@@ -77,6 +79,11 @@ export class ActionStage implements StageDriver {
   camOverride: ((p: DirectorPose) => DirectorPose) | null = null;
   /** Phòng tập Diễn Võ (chỉ dev): gọi trước MỖI bước mô phỏng (bất tử, hồi chiêu tức thì, hạ hết quái…); null = game thường. */
   devPre: ((sim: ActionSim) => void) | null = null;
+  /** Lớp vẽ bầy quái lính của Biển Quái (null ở trận chơi tay thường). */
+  horde: HordeView | null = null;
+  /** Kế hoạch hiện tại có bầy quái lính (lớp vẽ nạp lười nên `horde` có thể chưa kịp có). */
+  private hordeWanted = false;
+  private hordeGen = 0;
   private readonly keys: ActionKeys;
   private readonly offZoom: () => void;
   private gap = 0;
@@ -96,10 +103,13 @@ export class ActionStage implements StageDriver {
     plan: ActionPlan,
     private info: ActionMatchInfo,
   ) {
+    this.setHorde(plan);
     this.src = this.makeSource(plan);
     this.slots = slotsOf(plan);
     const me = this.src.ent(0);
     this.cam = new FollowCam(me ? { x: me.x, z: me.z } : { x: plan.arena.cx, z: plan.arena.cz });
+    this.cam.far = FLAGS.zoom;
+    this.cam.setZoom(this.cam.zoom, true);
     this.pose = this.cam.pose;
     this.pres = new StagePresenter(eng, this.src, matchOf(plan, info), { cam: this.cam, camYaw: () => this.pose.yaw });
     this.pres.speed = 1;
@@ -115,7 +125,8 @@ export class ActionStage implements StageDriver {
       (window as unknown as { __action?: unknown }).__action = {
         stage: this,
         autopilot: (on = true) => (this.autopilotOn = on),
-        state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
+        horde: () => this.horde?.stats() ?? null,
+        state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), minions: this.src.horde?.minions() ?? 0, steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
         cast: (slot: number) => actionStore.pressSlot(slot),
         setAuto: (on: boolean) => actionStore.setAuto(on),
       };
@@ -133,7 +144,27 @@ export class ActionStage implements StageDriver {
   }
 
   private makeSource(plan: ActionPlan): LiveSource {
-    return new LiveSource(plan, () => this.input(), { collide: this.collide });
+    const src = new LiveSource(plan, () => this.input(), { collide: this.collide });
+    if (src.horde) src.onHordeStep = (sim) => this.horde?.onStep(sim);
+    return src;
+  }
+
+  /** Dựng / dùng lại / bỏ lớp vẽ bầy quái lính theo kế hoạch (Biển Quái hay trận chơi tay thường). Mã lớp vẽ nạp lười: chế độ chơi tay mặc định không tải. */
+  private setHorde(plan: ActionPlan): void {
+    const spec = isHordePlan(plan) && plan.horde.types.length > 0 ? plan.horde : null;
+    const low = lowProfile();
+    this.hordeWanted = spec !== null;
+    const gen = ++this.hordeGen;
+    if (spec && this.horde?.fits(spec, low)) {
+      this.horde.reset(spec);
+      return;
+    }
+    this.horde?.dispose();
+    this.horde = null;
+    if (!spec) return;
+    void import('./hordeView').then((m) => {
+      if (gen === this.hordeGen && !this.eng.disposed) this.horde = new m.HordeView(this.eng, spec, low);
+    });
   }
 
   /** Ý định của bước mô phỏng: tự lái (dev) hoặc bàn phím + cần ảo theo hướng camera; ô chiêu bấm tay lấy một lần. */
@@ -142,7 +173,7 @@ export class ActionStage implements StageDriver {
     const cast = actionStore.takeCast();
     const auto = actionStore.auto();
     if (this.autopilotOn) {
-      const a = autopilot(this.src.sim);
+      const a = this.src.horde ? hordeAutopilot(this.src.horde) : autopilot(this.src.sim);
       return { ...a, cast: cast >= 0 ? (cast as ActionInput['cast']) : -1, auto: true };
     }
     const w = intentToWorld(mergeIntent(this.keys.intent(), actionStore.stick()), this.pose.yaw);
@@ -152,6 +183,7 @@ export class ActionStage implements StageDriver {
   /** Đổi sang trận mới (kế hoạch từ server PR8 hoặc cục bộ). */
   start(plan: ActionPlan, info: ActionMatchInfo = this.info): void {
     this.info = info;
+    this.setHorde(plan);
     this.src = this.makeSource(plan);
     this.slots = slotsOf(plan);
     this.pres.reset(this.src, matchOf(plan, info));
@@ -170,7 +202,9 @@ export class ActionStage implements StageDriver {
   update(dt: number): void {
     const pr = this.pres;
     const src = this.src;
-    pr.consume(src.advance(dt));
+    // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
+    const hold = this.hordeWanted && !this.horde?.ready;
+    pr.consume(src.advance(hold ? 0 : dt));
     for (const t of src.takeTeles()) this.tele(t);
     pr.tick(dt);
     if (src.ended || this.aborted) {
@@ -185,6 +219,7 @@ export class ActionStage implements StageDriver {
     const me = src.ent(0);
     if (me) me.visible = true;
     pr.buildView(dt);
+    if (this.horde && src.horde) this.horde.update(dt, src.horde);
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
@@ -274,6 +309,9 @@ export class ActionStage implements StageDriver {
     this.offZoom();
     if (this.eng.ents) this.eng.ents.labelsEliteOnly = false;
     this.pres.dispose();
+    this.hordeGen++;
+    this.horde?.dispose();
+    this.horde = null;
     idleMusic.leave();
     actionStore.setStick(null);
     actionStore.takeCast();
@@ -292,12 +330,19 @@ export interface LocalPlanOpts {
   seed: number;
   /** Build thật của nhân vật (server view); không có thì build tham chiếu `refBuild(path, level)`. */
   build?: import('@dtl/shared').IdleBuild;
+  /** Biển Quái (`?play=horde`): kế hoạch bầy quái lính `hordePlan()` thay `actionPlan()`. */
+  horde?: boolean;
 }
 
 /** Dựng kế hoạch trận chơi tay ở client bằng `actionPlan()` (nạp lười bộ dữ liệu idle). CHỈ chơi thử: không có thưởng tới khi PR8 nối server. */
 export async function localPlan(o: LocalPlanOpts): Promise<ActionPlan> {
   const ib = await import('@dtl/content/idle-build');
   const build = o.build ?? ib.refBuild(o.path, o.level, { q: 2, plus: 0, bpLevel: 1 });
+  if (o.horde) {
+    const hp = ib.hordePlan(build, { mode: o.boss ? 'boss' : 'farm', stage: o.stage, tier: o.tier, seed: o.seed, low: lowProfile() }) ?? ib.hordePlan(build, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: o.seed, low: lowProfile() });
+    if (!hp) throw new Error('không dựng được kế hoạch trận Biển Quái');
+    return fillHorde(hp, FLAGS.hordeFill);
+  }
   const plan = ib.actionPlan(build, { mode: o.boss ? 'boss' : 'farm', stage: o.stage, tier: o.tier, seed: o.seed, low: lowProfile() });
   if (plan) return plan;
   // Ải/Tầng không hợp lệ (vd. chưa có Ải Chủ ở Tầng đó): lùi về Tầng 1 của Ải đầu

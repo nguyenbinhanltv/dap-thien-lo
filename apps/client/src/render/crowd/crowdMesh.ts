@@ -146,6 +146,18 @@ export class CrowdMesh {
     this.animDirty = true;
   }
 
+  /** Chép trọn bản thể `from` sang ô `to` (dồn mảng khi một bản thể giữa chừng bị bỏ). */
+  move(from: number, to: number): void {
+    const a = from * CROWD_STRIDE;
+    const b = to * CROWD_STRIDE;
+    for (let k = 0; k < CROWD_STRIDE; k++) {
+      this.pose[b + k] = this.pose[a + k]!;
+      this.anim[b + k] = this.anim[a + k]!;
+      this.fx[b + k] = this.fx[a + k]!;
+    }
+    this.animDirty = true;
+  }
+
   advance(dt: number): void {
     this.time += dt;
     this.uTime.value = this.time;

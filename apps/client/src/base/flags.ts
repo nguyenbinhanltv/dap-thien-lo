@@ -108,6 +108,12 @@ interface Flags {
   idleMock: boolean;
   /** Mặc định `action`: chế độ chơi tay (tự di chuyển, tung chiêu, bầy quái; `docs/handbook/action-mode.md`). `?play=idle` = phát lại trận server (Diễn Võ, phòng thử, trang xem UI luôn phát lại). */
   play: 'action' | 'idle';
+  /** `?play=horde`: chế độ Biển Quái (bầy quái lính vẽ bằng VAT + tinh anh, kiếm bay tự bắn; `docs/handbook/horde.md`). Chạy trên sân khấu chơi tay (`play` = `action`) với kế hoạch dựng ở client, CHƯA nhận thưởng (không gọi `idle.action.*`) tới cổng G3. */
+  horde: boolean;
+  /** `?zoom=<0.5–3>`: nhân khoảng cách camera bám theo của sân khấu chơi tay (thử khung xa cho Biển Quái trước khi H3 dời camera). 1 = mặc định. */
+  zoom: number;
+  /** `?hordeFill=<n>` (1–480, chỉ cùng `?play=horde`): công cụ đo giữ sân LUÔN đủ n quái lính (sinh hết từ giây 0, trần sống = n). 0 = theo kế hoạch. */
+  hordeFill: number;
   /** `?dotpha=<cấp>`: xem thử màn Đột Phá cảnh giới (ui/idle/DotPha.tsx) vào cảnh giới của cấp đó ngay khi mở, phát lại sau mỗi lần tắt; chỉ trình diễn. */
   dotpha: number | null;
   /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
@@ -145,7 +151,7 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dotpha: { scope: 'test', doc: '=<cấp>: xem thử màn Đột Phá cảnh giới vào cảnh giới của cấp đó (ui/idle/DotPha.tsx), lặp lại liên tục; không đổi dữ liệu' },
   swordStyle: { scope: 'diag', doc: '=thuymac|donghua|khackim|uminh: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè Cài đặt; chụp so 4 phong cách); khóa lạ = theo Cài đặt' },
   idle: { scope: 'test', doc: '=mock: game idle dùng API cục bộ + trận thử, không cần server idle (mặc định: server thật qua room idle)' },
-  play: { scope: 'user', doc: '=idle: phát lại trận server (chế độ cũ); mặc định chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md' },
+  play: { scope: 'user', doc: '=idle: phát lại trận server (chế độ cũ); =horde: Biển Quái (bầy quái lính + kiếm bay tự bắn, chơi thử chưa nhận thưởng, docs/handbook/horde.md); mặc định chơi tay (WASD/cần ảo, phím 1–5 tung chiêu, nút Tự động; bầy quái + vạch cảnh báo), docs/handbook/action-mode.md' },
   game: { scope: 'test', doc: 'game idle auto-battler (UI ui/idle, docs/handbook/idle-ui.md); đây là game duy nhất từ W3a/W4 (01/12): `?game=sandbox/old` đã bỏ, thử chiêu/boss bằng `?idle=mock&lab=…`' },
   mute: { scope: 'user', doc: 'tắt tiếng (playtest luôn bật)' },
   auto: { scope: 'test', doc: 'tự đăng nhập bằng đạo hiệu thử' },
@@ -188,6 +194,8 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   sword: { scope: 'test', doc: 'ép model kiếm (testParams.ts)' },
   root: { scope: 'test', doc: 'linh căn mặc định ở màn tạo nhân vật' },
   dye: { scope: 'test', doc: 'màu áo mặc định ở màn tạo nhân vật' },
+  zoom: { scope: 'test', doc: '0.5–3: nhân khoảng cách camera bám theo của sân khấu chơi tay (thử khung xa cho Biển Quái)' },
+  hordeFill: { scope: 'test', doc: '1–480 (cùng ?play=horde): giữ sân luôn đủ n quái lính để đo (pnpm shots horde)' },
   crowd: { scope: 'test', doc: '0–1000 (chỉ dev, cùng ?dienvo=1): spike Biển Quái H0, bầy quái giả vẽ bằng VAT; kèm crowdMon=<id quái>, crowdLod=0|1|2 (docs/handbook/horde.md)' },
 };
 
@@ -219,12 +227,18 @@ export function readFlags(search: string): Flags {
   const dev = import.meta.env?.DEV === true;
   const dienvoGm = dev && q.get('dienvo') === 'gm';
   const dienvo = dienvoGm || (dev && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo'));
+  // Biển Quái chạy trên sân khấu chơi tay; không áp cho phòng tập nối server thật, phòng thử, trận thử phát lại, trang xem UI
+  const horde = q.get('play') === 'horde' && !dienvoGm && !q.has('lab') && q.get('pvp') !== '1' && !q.has('tower') && !q.has('ui');
+  const zoom = Number(q.get('zoom'));
   return {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
     // mặc định chơi tay; phòng thử (`?lab=`), trận thử phát lại (`?pvp=1`, `?tower=`) và trang xem UI (`?ui=`) luôn phát lại;
     // phòng tập Diễn Võ phát lại, trừ đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3; không áp cho `?dienvo=gm`)
-    play: dienvo ? (!dienvoGm && q.get('play') === 'action' ? 'action' : 'idle') : q.get('play') === 'idle' || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
+    play: horde ? 'action' : dienvo ? (!dienvoGm && q.get('play') === 'action' ? 'action' : 'idle') : q.get('play') === 'idle' || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
+    horde,
+    zoom: zoom >= 0.5 && zoom <= 3 ? zoom : 1,
+    hordeFill: horde ? Math.max(0, Math.min(480, Math.floor(Number(q.get('hordeFill')) || 0))) : 0,
     dotpha: /^\d{1,2}$/.test(q.get('dotpha') ?? '') ? Number(q.get('dotpha')) : null,
     dienvo,
     dienvoGm,

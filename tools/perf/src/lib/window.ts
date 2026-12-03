@@ -241,6 +241,26 @@ export interface ViewerDebug {
   controls: { target: Vec3; autoRotate: boolean; update(): void };
 }
 
+/** `window.__action`: sân khấu chơi tay / Biển Quái ở bản dev (apps/client/src/game/action/actionStage.ts). */
+export interface ActionDebug {
+  stage: { horde: { resetStats(): void } | null };
+  autopilot(on?: boolean): boolean;
+  state(): { kills: number; total: number; alive: number; minions: number; ended: boolean; winner: string; sec: number };
+  /** Số đo của lớp vẽ bầy quái lính (null khi không phải trận Biển Quái). */
+  horde(): {
+    ready: boolean;
+    error: string | null;
+    drawn: number;
+    dying: number;
+    draws: number;
+    kits: { mon: string; lod: number; triangles: number; verts: number; bakeMs: number; vatBytes: number }[];
+    loadMs: number;
+    tickMs: number;
+    tickMax: number;
+    dropped: number;
+  } | null;
+}
+
 /** `window.__dienvo`: phòng tập Diễn Võ Trường (`?dienvo=1`, apps/client/src/game/dienvo/mount.ts). */
 export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
@@ -277,6 +297,7 @@ export interface DienVoCheckDebug {
 declare global {
   interface Window {
     __game?: GameDebug;
+    __action?: ActionDebug;
     __dienvo?: DienVoDebug;
     __dienvoCheck?: DienVoCheckDebug;
     /** Phòng thử VFX (`?vfxlab=1`, apps/client/src/game/debug/vfxLab.ts). */

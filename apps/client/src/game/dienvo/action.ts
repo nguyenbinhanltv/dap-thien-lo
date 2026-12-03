@@ -2,6 +2,7 @@
 // CHỈ ở client và chỉ bản dev: không gửi gì lên server, không đổi luật xác định ở packages/shared. Núm chạm vào mô phỏng đi qua móc `ActionStage.devPre`
 // (gọi trước mỗi bước 30 Hz) và đọc/ghi trường nội bộ của `ActionSim` qua `SimGuts` (chỉ phòng tập dùng; game thật không bao giờ gọi).
 import type { ActionPlan, ActionSim } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import type { ActionStage } from '../action/actionStage';
 import { actionStore } from '../action/actionStore';
 import type { DvLive } from './status';
@@ -13,6 +14,9 @@ interface SimGuts {
   pending: { wave: number }[];
   curWave: number;
   kill(e: unknown): void;
+  /** Chỉ có ở `HordeSim` (Biển Quái): bầy quái lính. */
+  field?: { hi: number; alive: Uint8Array; kill(i: number): void };
+  sum: { kills: number };
 }
 const guts = (sim: ActionSim): SimGuts => sim as unknown as SimGuts;
 
@@ -37,6 +41,16 @@ export function killAll(sim: ActionSim): number {
     if (e.team !== 1 || !e.alive || !e.visible) continue;
     g.kill(e);
     n++;
+  }
+  // Biển Quái: hạ cả quái lính đang trên sân (lớp vẽ tự cho chúng tan mực vì không có sự kiện)
+  const fl = g.field;
+  if (fl) {
+    for (let i = fl.hi - 1; i >= 0; i--) {
+      if (!fl.alive[i]) continue;
+      fl.kill(i);
+      g.sum.kills++;
+      n++;
+    }
   }
   return n;
 }
@@ -78,13 +92,15 @@ export interface DvActKnobs {
   density: number;
   /** Bắt đầu từ đợt (1 = đủ), dựng lại trận. */
   fromWave: number;
+  /** Biển Quái (H2): trận bầy quái lính `hordePlan()` thay trận chơi tay thường, dựng lại trận. */
+  horde: boolean;
 }
 
-export const DEFAULT_KNOBS: DvActKnobs = { immortal: false, instantCd: false, autopilot: false, density: 1, fromWave: 1 };
+export const DEFAULT_KNOBS: DvActKnobs = { immortal: false, instantCd: false, autopilot: false, density: 1, fromWave: 1, horde: false };
 
 /** Bộ điều khiển đấu trường Chơi tay: dựng kế hoạch theo kịch bản + núm, gắn móc dev vào `ActionStage`. */
 export class DvAction {
-  knobs: DvActKnobs = { ...DEFAULT_KNOBS };
+  knobs: DvActKnobs = { ...DEFAULT_KNOBS, horde: FLAGS.horde };
   /** Kịch bản của trận đang chạy (trận kế dựng lại đúng kịch bản này: cùng hạt giống thì cùng trận). */
   private cur: Scenario | null = null;
   private queue: ((sim: ActionSim) => void)[] = [];
@@ -92,7 +108,7 @@ export class DvAction {
 
   constructor(
     readonly stage: ActionStage,
-    private readonly planOf: (s: Scenario) => Promise<ActionPlan> = defaultPlan,
+    private readonly planOf: (s: Scenario, horde: boolean) => Promise<ActionPlan> = defaultPlan,
   ) {
     stage.devPre = (sim) => this.pre(sim);
   }
@@ -115,7 +131,7 @@ export class DvAction {
 
   /** Kế hoạch của kịch bản sau khi áp núm mật độ / nhảy đợt. */
   async plan(s: Scenario): Promise<ActionPlan> {
-    return jumpWave(densify(await this.planOf(s), this.knobs.density), this.knobs.fromWave);
+    return jumpWave(densify(await this.planOf(s, this.knobs.horde), this.knobs.density), this.knobs.fromWave);
   }
 
   /** Dựng trận theo kịch bản (Scene gọi khi đổi tham số) và cho trận kế lặp lại kịch bản này. */
@@ -134,7 +150,8 @@ export class DvAction {
   }
 
   set(p: Partial<DvActKnobs>): void {
-    const rebuild = (p.density !== undefined && p.density !== this.knobs.density) || (p.fromWave !== undefined && p.fromWave !== this.knobs.fromWave);
+    const rebuild =
+      (p.density !== undefined && p.density !== this.knobs.density) || (p.fromWave !== undefined && p.fromWave !== this.knobs.fromWave) || (p.horde !== undefined && p.horde !== this.knobs.horde);
     this.knobs = { ...this.knobs, ...p };
     this.stage.autopilotOn = this.knobs.autopilot;
     this.emit();
@@ -182,7 +199,7 @@ export class DvAction {
   }
 }
 
-async function defaultPlan(s: Scenario): Promise<ActionPlan> {
+async function defaultPlan(s: Scenario, horde: boolean): Promise<ActionPlan> {
   const { localPlan } = await import('../action/actionStage');
-  return localPlan({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, boss: s.actBoss, seed: s.seed });
+  return localPlan({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, boss: s.actBoss, seed: s.seed, horde });
 }

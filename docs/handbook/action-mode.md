@@ -80,6 +80,7 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
 - Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
 - `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
 - Diễn Võ Trường (`?dienvo=1`, `?lab=`), trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
+- `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này bằng kế hoạch dựng ở client, CHƯA nhận thưởng và không gọi `idle.action.*`; xem `docs/handbook/horde.md` mục H2. `&zoom=<0.5–3>` nhân khoảng cách camera bám theo (thử khung xa).
 - Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`.
 - Ảnh và số đo: `pnpm shots idlestage --query "idle=mock&play=action&style=thuymac" [--renderer webgl2] [--view 390] [--every 4]`. Lệnh tự lái, chụp định kỳ và ghi `perf-action.json` (draw call, tam giác, CPU `Game.frame()`). Thêm `&touch=1` để ép chế độ cảm ứng.
 
@@ -101,7 +102,8 @@ Mã lỗi mới: `run_token` (token sai/đã dùng/hết hạn), `run_fast` (ng�
   - Mỗi khung: `consume(src.advance(dt))` → vạch cảnh báo → `tick` → `buildView` → camera bám theo → `updateBars` → ảnh chụp HUD + hồi chiêu vào `actionStore`.
   - `next(prev)`: xin trận kế (vòng server `ActionLoop`; phòng thử cục bộ: cùng Ải/Tầng, đổi seed).
   - `onEnd(prev)`: báo hết trận một lần (`ActionLoop` gửi `action.finish` từ đây). `abort()` chốt sớm trận đang đánh (vào Ải Chủ, chuyển sang phát lại).
-  - `localPlan()`: dựng kế hoạch bằng `actionPlan()`.
+  - `localPlan()`: dựng kế hoạch bằng `actionPlan()` (hoặc `hordePlan()` khi `horde: true`).
+  - Biển Quái: `LiveSource` chạy `HordeSim` khi kế hoạch có phần bầy quái; `hordeView.ts` + `minionPool.ts` vẽ quái lính bằng `render/crowd` (chi tiết ở `docs/handbook/horde.md`). Kế hoạch chơi tay thường không đi qua các đường này.
 - `liveSource.ts`: `LiveSource` là `CueSource` của trận sống.
   - Bước cố định `ACTION_DT` (1/30 s) bằng bộ tích lũy; tối đa 8 bước mỗi khung.
   - Hit-stop 45/110 ms (`HITSTOP_MS`) chỉ khi MÌNH đánh trúng; lấy bậc nặng nhất, không cộng dồn.

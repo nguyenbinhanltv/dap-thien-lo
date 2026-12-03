@@ -2,19 +2,13 @@
 // (người chơi ở đấu trường Chơi tay, điểm nhìn của camera ở sân khấu phát lại). Chỉ để đo: KHÔNG phải thực thể của `ActionSim`, không va chạm, không sát thương,
 // không đổi packages/shared hay server. Quái vẽ bằng `render/crowd` (VAT + một draw call), lái bằng `crowdSteer.ts`, trúng đòn/chết giả theo nhịp cố định
 // để chạy cả đường chớp mực và tan mực. Toàn bộ chi phí (lái + ghi bộ đệm + tải lên GPU) nằm trong `Game.frame()` qua móc `eng.devTick`, nên công cụ đo thấy hết.
-import type * as THREE from 'three/webgpu';
-import { MONSTER } from '@dtl/content';
 import type { Game } from '../engine';
-import { assets, type AssetHandle } from '../core/assets';
 import { groundAt } from '../../base/levelCtx';
-import { FLAGS } from '../../base/flags';
-import { MONSTER_SKINS } from '../character/monsterSkins';
-import { MQ_LIB, pelvisScaledClips } from '../character/mannequinMonster';
 import type { DirectorPose } from '../idle/director';
-import { CrowdMesh } from '../../render/crowd/crowdMesh';
-import { bakeVat, type Vat } from '../../render/crowd/vatBake';
-import { tmBodyHex } from '../../render/style/thuymac/monsterInk';
-import { clampCrowd, crowdRng, CrowdSteer, DV_CROWD_MAX, pickLod, STEER_DEFAULT } from './crowdSteer';
+import type { CrowdMesh } from '../../render/crowd/crowdMesh';
+import type { Vat } from '../../render/crowd/vatBake';
+import { CROWD_BITE as BITE, CROWD_DEATH as DEATH, CROWD_RUN as RUN, loadCrowdKit, type CrowdKit } from '../action/crowdKit';
+import { clampCrowd, crowdRng, CrowdSteer, DV_CROWD_MAX, STEER_DEFAULT } from './crowdSteer';
 import type { DvCamHost } from './camera';
 
 export const DV_CROWD_SIZES = [0, 150, 300, 500, 1000] as const;
@@ -22,9 +16,6 @@ export const DV_CROWD_MON = 'mon_soi_xam';
 /** Camera xa của Biển Quái: nhân khoảng cách camera gốc (núm "Camera xa"). */
 export const DV_CROWD_FAR = 1.7;
 
-const RUN = 0;
-const BITE = 1;
-const DEATH = 2;
 const ST_RUN = 0;
 const ST_BITE = 1;
 const ST_DYING = 2;
@@ -66,14 +57,13 @@ export class DvCrowd {
   loading = false;
   private mesh: CrowdMesh | null = null;
   private vat: Vat | null = null;
-  private handle: AssetHandle | null = null;
-  private lib: AssetHandle | null = null;
+  private kit: CrowdKit | null = null;
   private readonly steer = new CrowdSteer(DV_CROWD_MAX, STEER_DEFAULT);
   private readonly state = new Uint8Array(DV_CROWD_MAX);
   private readonly timer = new Float32Array(DV_CROWD_MAX);
   private rng = crowdRng(1);
   private hitAcc = 0;
-  private clipDur = [0.6, 0.8, 1.4];
+  private clipDur: [number, number, number] = [0.6, 0.8, 1.4];
   private runRate = 1;
   private scale = 1;
   private baked = { mon: '', lod: -1 };
@@ -188,76 +178,30 @@ export class DvCrowd {
   }
 
   private drop(): void {
-    this.mesh?.dispose();
+    this.kit?.dispose();
+    this.kit = null;
     this.mesh = null;
-    this.vat?.dispose();
     this.vat = null;
-    this.handle?.release();
-    this.handle = null;
-    this.lib?.release();
-    this.lib = null;
     this.baked = { mon: '', lod: -1 };
     this.n = 0;
   }
 
   private async build(mon: string, lod: number, gen: number): Promise<void> {
-    const t0 = performance.now();
-    const skin = MONSTER_SKINS[mon];
-    const def = MONSTER.get(mon);
-    if (!skin || !def) throw new Error(`crowd: "${mon}" không có model có xương`);
-    const [handle, lib] = await Promise.all([assets.acquire(skin.asset, { priority: 0 }), skin.mannequin ? assets.acquire(MQ_LIB, { priority: 0 }) : null]);
-    if (gen !== this.gen || this.eng.disposed) {
-      handle.release();
-      lib?.release();
-      return;
-    }
+    const kit = await loadCrowdKit(mon, lod, DV_CROWD_MAX, () => gen === this.gen && !this.eng.disposed);
+    if (!kit) return;
     this.drop();
-    this.handle = handle;
-    this.lib = lib;
-    const all = lib ? pelvisScaledClips(handle.scene, lib.scene, lib.animations) : handle.animations;
-    const find = (name: string | undefined): THREE.AnimationClip | undefined => all.find((c) => c.name === name);
-    const run = find(skin.clips.run);
-    if (!run) throw new Error(`crowd: "${mon}" thiếu clip chạy`);
-    const bite = find(skin.clips.attack) ?? run;
-    const death = find(skin.clips.death) ?? run;
-    const levels: number[] = [];
-    let srcMat: THREE.Material | null = null;
-    handle.scene.traverse((o) => {
-      const m = o as THREE.SkinnedMesh;
-      if (!m.isSkinnedMesh) return;
-      levels.push(typeof m.userData.lod === 'number' ? m.userData.lod : 0);
-      srcMat ??= (Array.isArray(m.material) ? m.material[0] : m.material) ?? null;
-    });
-    const use = pickLod(levels, lod);
-    const vat = bakeVat({
-      root: handle.scene,
-      pick: (m) => (typeof m.userData.lod === 'number' ? m.userData.lod : 0) === use,
-      clips: [
-        { name: 'run', clip: run, loop: true },
-        { name: 'bite', clip: bite, loop: false },
-        { name: 'death', clip: death, loop: false },
-      ],
-      fps: 30,
-    });
-    this.vat = vat;
-    this.bakeMs = vat.bakeMs;
-    this.clipDur = [run.duration, bite.duration, death.duration];
-    this.scale = def.scale;
+    this.kit = kit;
+    this.vat = kit.vat;
+    this.mesh = kit.mesh;
+    this.bakeMs = kit.vat.bakeMs;
+    this.clipDur = kit.clipDur;
+    this.scale = kit.scale;
     // nhịp clip chạy khớp tốc độ lái (như `refSpeed` của model thật), kẹp để không giật khi lệch nhiều
-    this.runRate = Math.max(0.6, Math.min(1.8, STEER_DEFAULT.speed / (skin.refSpeed * def.scale)));
-    const tm = FLAGS.thuymac;
-    this.mesh = new CrowdMesh({
-      vat,
-      map: (srcMat as THREE.MeshStandardMaterial | null)?.map ?? null,
-      capacity: DV_CROWD_MAX,
-      tint: tm ? (skin.tmTint ?? tmBodyHex(skin.tint)) : skin.tint,
-      thuymac: tm,
-      vfxMask: FLAGS.da,
-    });
-    this.eng.scene.add(this.mesh.mesh);
+    this.runRate = Math.max(0.6, Math.min(1.8, STEER_DEFAULT.speed / (kit.refSpeed * kit.scale)));
+    this.eng.scene.add(kit.mesh.mesh);
     this.baked = { mon, lod };
-    this.lod = use;
-    this.loadMs = performance.now() - t0;
+    this.lod = kit.lod;
+    this.loadMs = kit.loadMs;
   }
 
   private respawnAll(n: number): void {
