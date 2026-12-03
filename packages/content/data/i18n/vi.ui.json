@@ -1102,6 +1102,7 @@
   "idle.err.not_done": "Chưa hạ Ải Chủ này.",
   "idle.err.ticket": "Hết vé Quét Ải.",
   "idle.chal.scan": "Quét Ải",
+  "idle.chal.seal": "Đã Hạ",
   "idle.chal.tickets": "Vé Quét Ải: {n}",
   "idle.chal.scanned": "Quét xong: {stone} Linh Thạch · {ore}",
   "idle.stage2.ms.tickets": "+{n} vé Quét Ải",

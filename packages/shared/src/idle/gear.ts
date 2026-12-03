@@ -83,3 +83,12 @@ export function statBlockFromItems(sys: GearSys, level: number, items: readonly 
   };
 }
 
+
+/**
+ * ID icon của một món đang mặc: món chỉ lưu ô + `ilvl` (không lưu Đồ Phổ), nên suy Đồ Phổ cùng ô của đại cảnh giới lúc rèn
+ * (`dp_<ô>_r<majorRealmOf(ilvl)>`, trùng ID trong `blueprints.json` và ô atlas `icons-idle`). Thuần hiển thị, không ảnh hưởng chỉ số.
+ */
+export function gearIconId(slot: string, ilvl: number): string {
+  const realm = Math.max(0, Math.min(8, majorRealmOf(Math.max(1, Math.floor(ilvl || 1)))));
+  return `dp_${slot}_r${realm}`;
+}

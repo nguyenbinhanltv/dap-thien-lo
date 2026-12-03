@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IDLE_GEAR_SLOTS, itemPoints, type GearItem, type IdleErr, type IdleTacticCond, type IdleTacticRule } from '@dtl/shared';
+import { IDLE_GEAR_SLOTS, gearIconId, itemPoints, type GearItem, type IdleErr, type IdleTacticCond, type IdleTacticRule } from '@dtl/shared';
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
+import { GearIcon } from './GearIcon';
 import { I, Row, Sec, fmt, qualityName, skillName, slotName, term } from './common';
 import { COND_CHOICES, ITEM_SYS, buildOfState, swapSlots } from './model';
 
@@ -25,16 +26,19 @@ export function condText(c: IdleTacticCond): string {
 }
 const condKey = (c: IdleTacticCond): string => c.kind;
 
-/** Một món: phẩm chất, ilvl, cấp Đồ Phổ, điểm chỉ số chính. */
+/** Một món: icon Đồ Phổ (suy từ ô + ilvl, khung phẩm chất vẽ bằng mã), phẩm chất, ilvl, cấp Đồ Phổ, điểm chỉ số chính. */
 export function ItemCard({ slot, it, level }: { slot: string; it: GearItem; level: number }) {
   const p = itemPoints(ITEM_SYS, it, level);
   const main = (['atk', 'def', 'hp', 'mp'] as const).filter((k) => p[k] > 0.5).map((k) => `${I('stat.' + k)} ${fmt(p[k])}`);
   return (
     <span className="idle-item" data-q={it.q}>
-      <small>{slotName(slot)}</small>
-      <b>{qualityName(it.q)}{it.plus ? ` +${it.plus}` : ''}</b>
-      <small>{I('item.meta', { ilvl: it.ilvl, bp: it.bp ?? 1 })}</small>
-      <small>{main.join(' · ')}</small>
+      <GearIcon id={gearIconId(slot, it.ilvl)} slot={slot} size={48} q={it.q} />
+      <span className="idle-item-txt">
+        <small>{slotName(slot)}</small>
+        <b>{qualityName(it.q)}{it.plus ? ` +${it.plus}` : ''}</b>
+        <small>{I('item.meta', { ilvl: it.ilvl, bp: it.bp ?? 1 })}</small>
+        <small>{main.join(' · ')}</small>
+      </span>
     </span>
   );
 }

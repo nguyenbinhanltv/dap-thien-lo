@@ -207,8 +207,8 @@ const INK_DARK = vec3(0.03, 0.035, 0.04);
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 
 function swordMaterial(): THREE.MeshStandardNodeMaterial {
-  // Toàn bộ phi kiếm / cự kiếm của Kiếm tu dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, đã đồng bộ 4 phong cách);
-  // cộng thêm viền fresnel sáng nhẹ ở 3 phong cách tối (Ngân Long / Khắc Kim / U Minh) và mép materialize lóe sáng. Cắt `vZ > vMat`.
+  // Toàn bộ phi kiếm / kiếm trang trí Kiếm tu dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, đủ 4 phong cách);
+  // vòng #37: đường materialize/tan biến dùng nhiễu mực 2 tầng chảy dọc lưỡi + viền cháy 4 phong cách thay cho vết cắt ngang cứng `step(vz, f.w)`.
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
   m.lights = false;
   const f = instancedBufferAttribute(SW_A) as N; // x màu phụ, w ngưỡng materialize
@@ -216,14 +216,22 @@ function swordMaterial(): THREE.MeshStandardNodeMaterial {
   const ax = vkJianAxes(lp);
   m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
   // tua lụa thõng dưới đốc (z < -0,82): coi như đốc để không hiện trước lưỡi
-  const vz = max(lp.z.add(0.85).div(2.3), 0.013);
+  const vz = max(lp.z.add(0.85).div(2.3), 0.013).toVar();
+  const active = smoothstep(1.08, 0.92, f.w).mul(smoothstep(0.01, 0.09, f.w)).toVar();
+  const n1 = vnoise(vec2(ax.along.mul(2.3).sub(time.mul(2.1)), ax.across.mul(6.5).add(lp.y.mul(5.5))));
+  const n2 = vnoise(vec2(ax.along.mul(6.4).sub(time.mul(3.8)), ax.across.mul(13.0).sub(lp.y.mul(8.5))));
+  const nz = n1.mul(0.65).add(n2.mul(0.35)).toVar();
+  const cut = vz.add(nz.sub(0.5).mul(0.24).mul(active)).toVar();
   const fres = pow(float(1).sub(abs(normalView.z)), 2);
   const lu = inkSwordColor(ax.along, ax.across);
   const tint = mix(lu, mix(lu, flagCol(f.x), 0.25).add(vec3(uCore).mul(fres.mul(0.32))), float(1).sub(uInk));
   const base = mix(tint, vec3(uS), f.x.mul(0.14));
-  const edge = smoothstep(0.14, 0, f.w.sub(vz));
-  m.colorNode = min(mix(base, vec3(uCore).mul(mix(float(2.0), float(1.15), uInk)), edge), HDR);
-  m.opacityNode = step(vz, f.w);
+  const dist = f.w.sub(cut).toVar();
+  const edge = smoothstep(0.16, 0, dist).mul(active).toVar();
+  const burnCol = mix(mix(vec3(uS), vec3(uCore), 0.45).mul(2.0), vec3(uS).mul(1.25), uInk);
+  const inkRim = mix(INK_DARK, burnCol, smoothstep(0.02, 0.14, dist));
+  m.colorNode = min(mix(base, inkRim, edge.mul(0.92)).add(burnCol.mul(edge.mul(edge).mul(0.65))), HDR);
+  m.opacityNode = step(cut, f.w);
   m.alphaTest = 0.5;
   m.name = 'fx-kiem-sword';
   markBloom(m, 0.6 * VFX_BLOOM_K);
@@ -443,21 +451,33 @@ function darkMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 function giantMaterial(): THREE.MeshStandardNodeMaterial {
-  // Cự kiếm toàn bộ chiêu Kiếm tu luôn dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, NormalBlending) cho đủ 4 phong cách
-  // + viền fresnel sáng nhẹ theo phong cách để không bị mờ nhạt trên sân giấy ban ngày.
+  // Cự kiếm toàn bộ chiêu Kiếm tu dùng hình dáng & shader Âm Dương Long Uyên (`inkSwordColor`, NormalBlending) đủ 4 phong cách;
+  // vòng #37: tan biến tự nhiên bằng nhiễu mực 2 tầng chảy dọc lưỡi + viền cháy theo 4 phong cách thay cho mờ đều `f.x`.
   const m = basic(THREE.NormalBlending);
   blendMats.pop();
   const f = instancedBufferAttribute(GI_A) as N;
   const lp = positionGeometry as N;
   const ax = vkJianAxes(lp);
   m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
+  const op = f.x.clamp(0, 1).toVar();
+  const along01 = ax.along.add(1.55).div(4.73).clamp(0, 1);
+  const n1 = vnoise(vec2(ax.along.mul(2.1).sub(time.mul(1.8)), ax.across.mul(5.5).add(lp.y.mul(4.5))));
+  const n2 = vnoise(vec2(ax.along.mul(6.0).sub(time.mul(3.4)), ax.across.mul(11.0).sub(lp.y.mul(8.0))));
+  const field = n1.mul(0.55).add(n2.mul(0.25)).add(float(1).sub(along01).mul(0.2)).toVar();
+  const th = float(1).sub(op).mul(1.12).toVar();
+  const active = smoothstep(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
+  const alive = smoothstep(th.sub(0.08), th.add(0.08), field).toVar();
+  const burn = smoothstep(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
   const rim = pow(float(1).sub(abs(normalView.z)), 2).toVar();
   const lu = inkSwordColor(ax.along, ax.across);
   const rimCol = mix(flagCol(f.y), vec3(uCore), 0.55);
-  m.colorNode = min(lu.add(rimCol.mul(rim).mul(mix(float(0.62), float(0.28), uInk))), HDR);
-  m.opacityNode = f.x;
+  const baseCol = lu.add(rimCol.mul(rim).mul(mix(float(0.62), float(0.28), uInk)));
+  const burnCol = mix(vec3(uS).mul(1.9), vec3(uCore).mul(1.25), uInk);
+  const inkEdge = mix(INK_DARK, burnCol, smoothstep(0.06, 0.2, field.sub(th).add(0.12)));
+  m.colorNode = min(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))), HDR);
+  m.opacityNode = mix(alive, float(1), smoothstep(0.94, 1.0, op)).mul(smoothstep(0, 0.06, op)).clamp(0, 1);
   m.name = 'fx-kiem-giant';
-  markBloom(m, 0.45 * VFX_BLOOM_K);
+  markBloom(m, 0.52 * VFX_BLOOM_K);
   return m;
 }
 

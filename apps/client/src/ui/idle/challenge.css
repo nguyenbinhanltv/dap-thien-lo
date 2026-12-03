@@ -3,13 +3,6 @@
 .ch-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .ch-boss { display: flex; flex-direction: column; gap: 12px; }
 .ch-boss .tm-bw-card { display: flex; }
-.ch-boss .tm-card { align-items: flex-start; text-align: left; gap: 6px; padding: 12px 14px 16px; }
-.ch-boss header { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.ch-tag { padding: 0 8px; background: var(--u-tm-ink); color: var(--u-tm-gold); font: 700 11px/1.6 var(--u-font-body); }
-.ch-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ch-chip { padding: 0 8px; border: 1px solid var(--u-tm-paper-line); background: var(--u-tm-paper); font-size: 11px; line-height: 1.7; }
-.ch-chip-lc { border-color: var(--u-tm-gold); font-weight: 700; }
-.ch-status { color: var(--u-tm-jade); font-weight: 600; }
 .ch-hidden { margin: 0; text-align: center; }
 /* thanh tab con dính đáy: luật chung `.idle-foot` (shell.css) */
 .ch-tabs { display: block; }
@@ -31,3 +24,219 @@
 .how li .tm-bw { flex: none; }
 .how li .tm-bw-s .tm-brush { min-width: 48px; height: 28px; padding: 0 10px; justify-content: center; border: 1px solid var(--u-tm-gold); background: var(--u-tm-paper); }
 .how li .tm-bw-s .tm-brush:hover:not(:disabled):not(.is-lock) { background: color-mix(in srgb, var(--u-tm-gold) 18%, var(--u-tm-paper)); }
+
+/*
+ * Thẻ Ải Chủ (vòng tinh chỉnh #C3 "Cổ Tịch Sống"). Không bo góc, không đỏ/son (triện "Đã Hạ" là mực + kim).
+ *   .ch-card-g    lưới trong thẻ: ấn Ải Chủ (trái) · tên / nơi / chip cơ chế / thưởng / trạng thái (phải) · hàng nút `tm-weighty` (cả hàng)
+ *   .ch-ring      ấn Ải Chủ = InkRing quanh hình Ải Chủ; sẵn sàng thì vòng kim thở nhẹ, đã hạ thì ngả mực nhạt
+ *   .ch-chip      chip cơ chế = vệt cọ mực chữ giấy; cuồng nộ = vệt mực loãng; Lực chiến đề xuất = vệt kim
+ *   .ch-seal      triện mực "Đã Hạ" đóng lên góc thẻ (khung đôi, mực ăn giấy, một vệt lá vàng) thay cho phủ xám cả thẻ
+ * Chuyển động chỉ transform / opacity / filter; giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.ch-boss .ch-card .tm-card,
+.tm-kit .ch-boss .ch-card .tm-card {
+  align-items: stretch;
+  text-align: left;
+  padding: 12px 14px 12px;
+}
+.tm-kit .ch-boss .ch-card .tm-card {
+  padding: 2px 6px 4px;
+}
+.ch-card-g {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-areas: 'ring body' 'pills pills' 'act act';
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: start;
+}
+.ch-ring {
+  grid-area: ring;
+  display: flex;
+  color: var(--u-tm-ink);
+}
+.ch-card-g[data-state='ready'] .ch-ring {
+  color: var(--u-tm-gold-deep);
+  animation: ch-ring-breathe 2600ms ease-in-out infinite;
+}
+.ch-card-g[data-state='done'] .ch-ring {
+  opacity: 0.62;
+  filter: grayscale(1);
+}
+@keyframes ch-ring-breathe {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--u-tm-gold) 70%, transparent));
+  }
+}
+.ch-card-b {
+  grid-area: body;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ch-card-g[data-state='done'] .ch-card-b {
+  padding-right: 58px; /* chừa chỗ cho triện */
+}
+.ch-boss header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ch-name {
+  font: 700 16px/1.2 var(--u-font-body);
+  color: var(--u-tm-ink);
+}
+.ch-tag {
+  padding: 0 10px 0 8px;
+  background: var(--u-tm-ink);
+  color: var(--u-tm-gold);
+  font: 700 11px/1.6 var(--u-font-body);
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%);
+}
+.ch-where {
+  font-size: 12px;
+  color: var(--u-tm-ink-dim);
+  font-feature-settings: var(--u-num);
+}
+/* chip cơ chế: vệt cọ mực, đầu cọ đậm, đuôi khô nhạt dần, mép xơ */
+.ch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+}
+.ch-chip {
+  padding: 1px 12px 2px 9px;
+  color: var(--u-tm-paper);
+  background: linear-gradient(90deg, var(--u-tm-ink) 0 62%, color-mix(in srgb, var(--u-tm-ink-dim) 88%, transparent));
+  font: 600 11px/1.6 var(--u-font-body);
+  white-space: nowrap;
+  clip-path: polygon(2% 14%, 14% 2%, 60% 6%, 97% 0, 100% 34%, 96% 58%, 100% 88%, 70% 100%, 26% 95%, 0 100%, 1% 60%);
+}
+.ch-chip-rage {
+  color: var(--u-tm-ink);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 20%, transparent) 0 62%, color-mix(in srgb, var(--u-tm-ink) 6%, transparent));
+  font-feature-settings: var(--u-num);
+}
+.ch-chip-lc {
+  color: var(--u-tm-gold-deep);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-gold) 55%, transparent) 0 62%, color-mix(in srgb, var(--u-tm-gold) 18%, transparent));
+  font-weight: 700;
+  font-feature-settings: var(--u-num);
+}
+.ch-reward {
+  font-size: 12px;
+  color: var(--u-tm-ink-dim);
+  font-feature-settings: var(--u-num);
+}
+.ch-reward > span {
+  margin-right: 6px;
+  color: var(--u-tm-gold-deep);
+  font-weight: 700;
+}
+.ch-status {
+  font-size: 12px;
+  color: var(--u-tm-ink-dim);
+}
+.ch-card-g[data-state='ready'] .ch-status {
+  color: var(--u-tm-jade);
+  font-weight: 700;
+}
+.ch-pills {
+  grid-area: pills;
+  min-width: 0;
+}
+/* hàng nút gọn: cùng chiều cao, kẻ nét đứt giấy tuyên ngăn với phần chữ */
+.ch-act {
+  grid-area: act;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--u-tm-paper-line);
+}
+.ch-act:empty {
+  display: none;
+}
+.ch-act .tm-bw {
+  flex: none;
+}
+/* triện mực "Đã Hạ": khung đôi, chữ thư pháp, mực ăn không đều vào giấy, một vệt lá vàng */
+.ch-seal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  color: var(--u-tm-ink);
+  background: color-mix(in srgb, var(--u-tm-ink) 7%, transparent);
+  border: 3px solid var(--u-tm-ink);
+  box-shadow:
+    inset 0 0 0 2px var(--u-tm-paper-lo),
+    inset 0 0 0 3px color-mix(in srgb, var(--u-tm-ink) 80%, transparent);
+  transform: rotate(-9deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  -webkit-mask-image:
+    radial-gradient(circle at 18% 82%, transparent 0 3px, var(--u-tm-ink) 4px),
+    radial-gradient(circle at 86% 12%, transparent 0 2px, var(--u-tm-ink) 3px),
+    linear-gradient(115deg, var(--u-tm-ink) 0 70%, color-mix(in srgb, var(--u-tm-ink) 70%, transparent));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle at 18% 82%, transparent 0 3px, var(--u-tm-ink) 4px),
+    radial-gradient(circle at 86% 12%, transparent 0 2px, var(--u-tm-ink) 3px),
+    linear-gradient(115deg, var(--u-tm-ink) 0 70%, color-mix(in srgb, var(--u-tm-ink) 70%, transparent));
+  mask-composite: intersect;
+  animation: ch-seal-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.ch-seal > b {
+  font: 700 18px/1.05 var(--u-font-thuphap);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.ch-seal::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--u-tm-gold) 30%, var(--u-tm-gold) 70%, transparent);
+  transform: rotate(-4deg);
+  opacity: 0.85;
+  mix-blend-mode: normal;
+}
+@keyframes ch-seal-in {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.45);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-9deg) scale(1);
+  }
+}
+:root[data-reduce-motion='true'] :is(.ch-seal, .ch-card-g[data-state='ready'] .ch-ring),
+:root[data-reduce-motion='1'] :is(.ch-seal, .ch-card-g[data-state='ready'] .ch-ring) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ch-seal, .ch-card-g[data-state='ready'] .ch-ring) {
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  .ch-card-g {
+    column-gap: 10px;
+  }
+}
