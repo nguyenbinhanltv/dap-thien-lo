@@ -179,10 +179,10 @@
   .idle-app:has(.act-hud[data-run='live']) .idle-home-pick { display: none; }
 }
 
-/* ── số sát thương ở Biển Quái: số chí mạng to (50 px, kim) rơi ngay trên người chơi và tranh chỗ với "Trảm ×N" → BỎ ở Biển Quái
-   (chí mạng đã có sợi kim tuyến của lớp nhịp, tổng kết là "Trảm ×N"); số thường của tinh anh / Ải Chủ nhỏ lại theo camera xa.
+/* ── số sát thương ở Biển Quái: quái lính KHÔNG sinh số (kể cả chí mạng: `hordeView.ts` từ H4; đã có sợi kim tuyến của lớp nhịp và "Trảm ×N").
+   Số còn lại là của tinh anh / Ải Chủ, nhỏ lại theo camera xa (chí mạng 30 px thay vì 50 px).
    Phạm vi là cả trận Biển Quái (kể cả lúc vừa xong), không đụng số của chế độ chơi tay / phát lại. ── */
-body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.crit { display: none; }
+body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.crit { font-size: 30px; }
 body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.hit { font-size: 20px; }
 body:has(.act-hud[data-horde='1']) .dmg-layer.idle .dmg.hit.hv { font-size: 26px; }
 

@@ -173,7 +173,7 @@ Cách vẽ:
 - **Đường nạp**: `HordeView` nạp asset, nướng VAT rồi `eng.warmObject` (cùng hàng đợi biên dịch trước của `MonsterSkins.warm`) cho lưới bầy + bóng; `ActionStage` chưa cho mô phỏng chạy tới khi `ready` (trần chờ biên dịch 8 s). Con quái đầu tiên xuất hiện không còn phải biên dịch pipeline. Trận kế cùng Ải dùng lại bầy đã nướng (`fits`/`reset`).
 - **Trúng đòn / chết**: chớp mực theo bản thể; chết thì xác tách khỏi mô phỏng, bật lùi theo hướng đòn (6,5 m/s, hãm dần), phát clip chết nhanh và tan mực bằng nhiễu trong 0,62 s rồi trả ô. Lúc sinh hiện dần từ mực trong 0,3 s.
 - **LOD**: preset thấp / máy cảm ứng hoặc trần sống trên 400 dùng LOD 2, còn lại LOD 1 (`hordeLod`).
-- **Số sát thương**: quái lính chỉ hiện số khi CHÍ MẠNG, có trần (10 số/giây, dồn tối đa 4). Tinh anh/Ải Chủ như cũ. Cú cắn lên người chơi gộp một số mỗi khung.
+- **Số sát thương**: quái lính chỉ hiện số khi CHÍ MẠNG, có trần (10 số/giây, dồn tối đa 4) (từ H4: quái lính không sinh số nào nữa, xem mục H4). Tinh anh/Ải Chủ như cũ. Cú cắn lên người chơi gộp một số mỗi khung.
 - **Kiếm bay** (đòn thường tự bắn): mỗi phát là một lưỡi trăng Long Uyên (`longUyenCast().spawnCrescent`, bể instanced sẵn có) bay hết tầm với đúng tốc độ của mô phỏng. Chưa có tiếng và chưa có động tác vung (H6).
 - "Trảm ×N" chờ H6; số "Đã hạ" của HUD đếm cả quái lính.
 
@@ -352,9 +352,116 @@ Sửa bốn điều thấy ở ảnh H6/H3 chụp trong vỏ game thật (`pnpm 
 
 - **Cụm điều khiển màn chạm**: công tắc Tự động xuống cùng hàng với nút chiêu (trước là một tầng riêng phía trên), nút chiêu 46 px, tuyệt chiêu 56 px, cần ảo 112 px (bằng hành trình `JOY_RADIUS`). Trận đang chạy thì cả cụm neo sát dock (`--idle-dock-h` + 10 px). Ở 390×844 cụm chiếm khoảng y 660–760 (trước là 480–770).
 - **Vỏ trang chủ lúc trận đang chạy**: thanh Khoáng (`.tm-bw-ore`) cất đi ở mọi cỡ màn, dock về 82 px; màn hẹp (≤ 700 px) hoặc thấp (≤ 520 px) cất thêm hàng nút Chọn Ải / Tự Đẩy Tầng / Nhật Khóa / Mốc Thưởng (`.hh-side`, giữ lại nếu panel Nhật Khóa đang mở). Màn rộng giữ cột nút ở góc phải trên. Trận xong là hiện lại, cụm điều khiển lùi về chỗ cũ.
-- **Số chí mạng**: số kim 50 px (`.dmg.crit`, `hordeView.ts` sinh cho quái lính) rơi ngay trên người chơi và tranh chỗ với "Trảm ×N", nên ẩn ở Biển Quái (`display: none`); chí mạng vẫn có sợi kim tuyến, tổng kết là "Trảm ×N". Số thường của tinh anh / Ải Chủ nhỏ lại (20 px, đòn nặng 26 px). Hệ quả: chí mạng lên tinh anh cũng không hiện số. Phần tử vẫn được `DamageNumbers` tạo rồi ẩn; H4 có thể bỏ hẳn lệnh sinh số ở `hordeView.ts`.
+- **Số chí mạng**: số kim 50 px (`.dmg.crit`, `hordeView.ts` sinh cho quái lính) rơi ngay trên người chơi và tranh chỗ với "Trảm ×N", nên ẩn ở Biển Quái (`display: none`); chí mạng vẫn có sợi kim tuyến, tổng kết là "Trảm ×N". Số thường của tinh anh / Ải Chủ nhỏ lại (20 px, đòn nặng 26 px). (H4 đã bỏ lệnh sinh số chí mạng của quái lính ở `hordeView.ts` và đổi dòng ẩn thành cỡ 30 px: chí mạng lên tinh anh / Ải Chủ hiện số trở lại.)
 - **Dải trên khung ngang**: một hàng tên | máu | "Hạ n · Còn m" + dải thủy triều, khoảng 50 px (trước khoảng 72 px + dòng chơi thử), nền giấy 88%. Dòng "Chơi thử, chưa nhận thưởng" thành thẻ giấy nhỏ treo dưới mép trái dải (cả hai khung). "Trảm ×N" ở màn ≥ 1180 px đứng ngang hàng dải trên, giữa dải và cột nút.
 
 Kiểm khựng khung WebGL2 màn dọc (`pnpm shots horde --mode sim --renderers webgl2 --views phone --sizes 150 --secs 8`, ba lượt): không bóp CPU thì CPU `Game.frame()` tb 2,4–3,1 ms, p95 4,0–5,7 ms, khung dài nhất 7,4 / 11,3 / 22,1 ms (một khung trong khoảng 940, không lặp lại), 115–119 fps. Con số khoảng 50 ms trong bảng dev của tờ ảnh phone khớp với lượt bóp CPU ×4 (p95 35–43 ms, 25–31 fps): kịch bản chụp ảnh ngay sau lượt đó. Không thấy khựng lặp lại nên không sửa gì (chưa tách riêng nguyên nhân của khung 22,1 ms đơn lẻ).
 
 Chưa kiểm: điện thoại thật, màn chạm nằm ngang (844×390, chỉ suy từ CSS), cửa sổ 701–1179 px, lúc trận xong (nút trang chủ hiện lại) chỉ có test markup chứ chưa có ảnh. Nhãn tên tinh anh (chữ thư pháp lớn) vẫn có thể đè lên người chơi: thuộc lớp nhãn của engine, ngoài phạm vi H6b.
+
+## H4 (03/12): bộ chiêu vùng cho bầy + VFX đúng hình
+
+Ở Biển Quái, chiêu của người chơi không còn dùng hình `reach` của chế độ chơi tay (một mục tiêu / vòng tròn quanh mục tiêu, trần × 8) mà dùng **hình hỏi vùng riêng cho bầy**, khai bằng dữ liệu. Chỉ áp dụng khi kế hoạch có `horde.kit` (trận Cày Tầng của `?play=horde`); chế độ chơi tay mặc định, `simulateBattle`, server và trận Ải Chủ của Biển Quái không đổi.
+
+### Dữ liệu và luật
+
+- `packages/content/data/idle/hordeKit.json` (`HORDE_KITS` trong `packages/content/src/idle.ts`): mỗi hướng tu một bảng `{ skill, shape }`. `hordePlan()` gắn bảng của hướng tu vào `plan.horde.kit` (kế hoạch thuần JSON; H5 dựng ở server thì chỉ cần dựng cùng bảng).
+- Năm loại hình (`HordeShape` ở `packages/shared/src/action/horde/types.ts`, mọi số bị kẹp bởi `clampHordeShape`; mục hỏng hoặc trùng chiêu bị bỏ qua, chiêu đó về lại hình chơi tay):
+
+| Hình | Vùng trúng (đúng bằng hình VFX) | Nhịp |
+| --- | --- | --- |
+| `fan` | quạt góc `arc`, tầm `range` trước mặt | một nhịp, đủ `power`, đánh bật `knock` |
+| `rain` | vòng tròn bán kính `radius`, tâm chốt lúc ra chiêu (trong tầm `range`) | `ticks` nhịp cách nhau `every` giây, mỗi nhịp `power × mul` |
+| `orbit` | vành `[radius − width, radius + width]` bám người chơi, `swords` thanh kiếm xoay `spin` rad/s | `dur` giây, quét mỗi `every` giây, `power × mul`; tinh anh / Ải Chủ chỉ ăn mỗi `entEvery` nhịp |
+| `line` | dải dài `len`, nửa rộng `half`, `waves` lưỡi bay nối nhau cách `gap` giây với tốc độ `speed` | mỗi lưỡi trúng mỗi con một lần, `power × mul`, xuyên hết |
+| `drop` | vòng tròn bán kính `radius` tại điểm ngắm (trong tầm `range`) | một nhịp, đủ `power` |
+
+- `cap` = số quái lính tối đa mỗi nhịp, lấy **gần tâm trước** (xác định). Tinh anh / Ải Chủ trong hình không tính vào `cap`: nhịp đầu đi NGUYÊN đường chiêu của `ActionSim` (`strikeEnt`: ấn, choáng, tiêu ấn, chí mạng), các nhịp sau chỉ là sát thương `power × mul`.
+- **Ngắm:** chiêu trong bộ chiêu ngắm vào chỗ ĐÔNG NHẤT trong tầm (`MinionField.dense`: tổng số con theo khối ô lưới, lấy trọng tâm), trừ khi chỗ đông nhất dưới 4 con mà có tinh anh / Ải Chủ trong tầm thì ngắm thực thể như cũ.
+- Vùng kéo dài (`rain`, `orbit`, từng lưỡi của `line`) chạy trong 12 ô vùng cấp sẵn (`SEA_ZONES`); hết ô thì chiêu vẫn đánh nhịp đầu rồi thôi. Không cấp phát theo số quái.
+- `SEA_TARGET_MUL` 8 → 12 (chiêu NGOÀI bộ chiêu vẫn quét lính theo trần mục tiêu × 12); tầm kiếm bay 9,5 → 10 m.
+
+Bộ chiêu hiện có:
+
+| Hướng tu | Chiêu | Hình |
+| --- | --- | --- |
+| Kiếm tu | Hoành Kiếm Phá Mạch | `fan` 140°, tầm 8 m, trần 40 |
+| | Thiên Kiếm Vũ | `rain` r 6 m, 4 nhịp × 0,3 s, × 0,5, trần 32/nhịp |
+| | Phi Kiếm Truy Hồn | `orbit` 7 kiếm r 4 m ± 0,9, 6 s, nhịp 0,2 s, × 0,3, trần 14/nhịp |
+| | Kiếm Khí Trảm | `line` 3 lưỡi, dài 16 m, rộng 3 m, × 0,45, trần 32/lưỡi |
+| | Vạn Kiếm Quy Tông | `drop` r 20 m, trần 300 |
+| Lâm Thồn | Hô Phong Hoán Vũ | `rain` r 6 m, 8 nhịp × 0,5 s, × 1, trần 20/nhịp |
+| | Ngưng Thần Ấn | `drop` r 5 m, trần 40 |
+| | Mai Hoa Phong Ấn | `orbit` 6 kiếm r 3,5 m ± 0,9, 5 s, × 0,35, trần 12/nhịp |
+| | Kiếm Khí Trảm | như Kiếm tu |
+| | Cổ Chỉ Trấn Thế | `drop` r 18 m, trần 300 |
+
+Đòn thường vẫn là kiếm bay tự bắn (tầm 10 m, xuyên 3).
+
+### Sự kiện `HEV_FX` (H6 đọc được)
+
+Thêm MỘT loại sự kiện vào `HordeEvents` (các loại cũ không đổi hình): `kind = HEV_FX (7)`, `type` = chỉ số mục trong `spec.kit` (`sim.kitShape(type)` trả hình đã kẹp), `flags` = pha, `slot` = ô vùng (−1 = hình một nhịp), (x, z) = tâm / gốc ĐÚNG của lần hỏi vùng, (dx, dz) = hướng.
+
+- `HFX_CAST (0)`: vừa ra chiêu, `v` = giây tới nhịp đầu.
+- `HFX_HIT (1)`: một nhịp trúng, `v` = thứ tự nhịp / lưỡi. `orbit`: (dx, dz) = hướng thanh kiếm số 0.
+- `HFX_END (2)`: vùng kéo dài kết thúc. Người chơi gục hoặc trận kết thúc thì KHÔNG có `HFX_END` (mô phỏng dừng ngay trong bước đó): lớp vẽ tự dọn khi `sim.ended`.
+
+Cú trúng từng con vẫn là `HEV_HIT` như H1 (H6 đếm "Trảm ×N" từ đó).
+
+### VFX (`apps/client/src/render/crowd/aoeFx.ts`, `apps/client/src/game/action/hordeFx.ts`)
+
+- **Hai draw call cho mọi chiêu vùng**: `AoeDecals` (vết sát đất, tối đa 24, mỗi vết một tấm lưới 8 × 8 ô) và `AoeBlades` (lưỡi kiếm / lưỡi trăng luôn quay mặt về camera quanh trục của nó, tối đa 128). Cấp bộ đệm một lần, biên dịch trước cùng bầy (`eng.warmObject`), không cấp phát mỗi khung. `HordeFx` là lớp thuần (không import Three.js), ghi vào hai "bồn" nên test được không cần GPU.
+- **Thấy gì trúng nấy**: vết vẽ đúng hình hỏi vùng theo mét thế giới (tròn, quạt, vành, dải) với tâm / hướng lấy từ chính sự kiện `HEV_FX`; `apps/client/src/game/action/hordeFx.test.ts` so hình ghi ra bồn với hình của mô phỏng, `packages/shared/src/action/horde/kit.test.ts` so tập quái trúng với hình.
+- **Ba pha**: báo trước (nét mực mép có chỉ vàng chạy giữa hiện dần từ gốc ra, mực loang nhạt bên trong; từ lúc ra chiêu tới nhịp đầu) → trúng (sóng vàng quét từ gốc ra mép, mực tóe sau sóng; mưa kiếm rơi cắm đúng lúc mỗi nhịp, cự kiếm cắm đúng lúc trúng, lưỡi trăng bay đúng tốc độ mô phỏng, rung camera theo cỡ vùng) → tan bằng nhiễu (mực rã từng mảng, mép rã ánh vàng).
+- **Lưỡi trăng của `line`** vẽ bằng chính `AoeBlades` (`BLADE_CRESCENT`), KHÔNG gọi Long Uyên: H4 không sửa file nào trong `render/weapons/longUyen/`, `render/vfx/kiemFx.ts`, `render/vfx/vanKiemFx.ts`, `render/vfx/longUyenCast.ts`, `game/fx/longUyenFx.ts`.
+- **Màu**: chỉ mực `THUYMAC.ink` + vàng `THUYMAC.gold` (không đỏ / cam: hai màu đó dành cho vạch báo của địch). Vàng không vượt 1.0 nên không kích bloom. Vùng càng lớn mực nền càng nhạt (`washFor`): cự kiếm r 20 m không che sân. Vết nằm DƯỚI bầy quái (renderOrder −4, không vào mặt nạ VFX), lưỡi kiếm trên bầy, dấu người chơi / vạch báo của H3 (renderOrder 4) đè lên trên.
+- **Bám mặt sân**: sân không phẳng (dốc khoảng 3 cm/m), tấm phẳng cỡ lớn sẽ chìm một nửa dưới đất. `HordeFx.put` lấy 9 mẫu `groundAt` (tâm, bốn cạnh, bốn góc) rồi uốn tấm theo mặt bậc hai (`AoeDecals.fit`); vết đứng yên chỉ lấy mẫu một lần, vết bám người chơi lấy lại khi dời quá 0,35 m. Vết nằm trên mặt đất 0,12 m (+ 0,4 cm mỗi mét bán kính), tức trên bóng bầy (0,04 m) và mặt giấy H3 (0,06 m). Kiếm mưa, cự kiếm và lưỡi trăng lấy độ cao tại chỗ của chúng.
+- **Nhiễu tính theo tọa độ từ tâm vết**, không theo tọa độ thế giới: sân ở quanh (1300, 985), hash `sin()` trên số lớn mất độ chính xác float32 thành ô bàn cờ. Bình phương viết bằng phép nhân (`pow(x, 2)` với x âm ra NaN ở WGSL/GLSL).
+- Khi `HordeView` đã dựng xong, các chiêu trong bộ chiêu được ghi vào `claimedSkillFx` (`apps/client/src/game/fx/fxClaim.ts`): VFX timeline / Long Uyên mặc định của CHÍNH người chơi cho các chiêu đó bị bỏ (hình cũ vẽ theo mục tiêu đơn, không khớp vùng trúng). Hệ quả: tiếng ra chiêu / trúng gắn trong timeline cũ cũng không phát; tiếng hiện có là tiếng loạt hạ của H6.
+- Lâm Thồn dùng chung hình kiếm với Kiếm tu (chưa có hình riêng cho ấn / chỉ).
+- **Số sát thương**: `HordeView` không còn sinh số cho chí mạng lên quái lính (đã có sợi kim tuyến H6 và "Trảm ×N"); số của tinh anh / Ải Chủ giữ nguyên, kể cả chí mạng (`apps/client/src/ui/idle/action/horde.css`: dòng ẩn `.dmg.crit` đổi thành cỡ 30 px).
+
+### Số đo H4
+
+Mô phỏng (`pnpm --filter @dtl/shared exec vitest run src/action/horde/bench.test.ts`, i5-12400F, sân luôn đầy, 5 tinh anh, bộ chiêu đủ năm hình hồi ngắn nên mưa kiếm, quỹ đạo và lưỡi trăng gần như luôn chạy cùng lúc, cự kiếm r 20 m mỗi 4 giây):
+
+| Lính sống | ms/bước trung bình | p95 | Ghi chú |
+| --- | --- | --- | --- |
+| 300, không bộ chiêu (như H1) | 0,15–0,20 | 0,22–0,35 | cùng khoảng với bảng H1 |
+| 300 + bộ chiêu vùng (trung bình 1,9 ô vùng chạy cùng lúc) | 0,14–0,16 | 0,20–0,24 | ngưỡng test: trung bình < 2 ms |
+
+Trận thật (`pnpm shots horde --mode skills --secs 20`, i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, camera Biển Quái của H3 ×1, cấp 30, tự lái + bất tử, sân luôn đầy, bấm lần lượt cả năm ô chiêu; dưới `perf.lock`; đo SAU khi gộp H3 + H6). CPU = `Game.frame()` trung bình / p95 ms; các cột "lúc …" chỉ tính những khung có VFX của hình đó đang vẽ; cột "không chiêu" là đối chứng trong cùng lượt.
+
+| Renderer | Khung | Hướng tu | Lính | Draw (max) | Tam giác (max) | Mọi khung | Không chiêu | Lúc cự kiếm (`drop`) | Lúc mưa kiếm (`rain`) | Lúc kiếm xoay | Lúc lưỡi trăng | Lúc quạt | Vết / kiếm (max) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| webgpu | desktop 1280×720 | Kiếm tu | 300 | 24 | 1,56 M | 2,87 / 4,3 | 2,28 / 3,4 | 2,81 / 4,6 | 2,77 / 4,1 | 3,01 / 4,4 | 3,06 / 4,5 | 3,16 / 4,6 | 3 / 42 |
+| webgpu | desktop 1280×720 | Lâm Thồn | 300 | 21 | 1,72 M | 2,90 / 4,1 | 2,44 / 3,5 | 3,00 / 4,3 | 3,24 / 4,2 | 3,05 / 4,1 | 3,09 / 4,1 |  | 3 / 33 |
+| webgpu | phone 390×844 | Kiếm tu | 150 | 24 | 0,30 M | 4,76 / 7,8 | 3,35 / 5,5 | 5,00 / 8,8 | 4,81 / 7,9 | 4,99 / 8,0 | 5,43 / 8,5 | 4,93 / 7,9 | 3 / 28 |
+| webgpu | phone 390×844 | Lâm Thồn | 150 | 20 | 0,29 M | 4,90 / 7,8 | 3,90 / 6,1 | 4,78 / 7,6 | 5,38 / 8,3 | 5,31 / 8,7 | 5,46 / 8,5 |  | 3 / 23 |
+| webgl2 | desktop 1280×720 | Kiếm tu | 300 | 24 | 1,56 M | 3,40 / 5,1 | 2,49 / 3,4 | 3,70 / 5,9 | 3,54 / 5,4 | 3,56 / 5,3 | 3,84 / 5,8 | 3,15 / 4,4 | 3 / 43 |
+| webgl2 | desktop 1280×720 | Lâm Thồn | 300 | 21 | 1,72 M | 3,71 / 6,3 | 3,12 / 5,2 | 4,12 / 7,4 | 4,21 / 7,7 | 3,78 / 6,2 | 3,86 / 6,7 |  | 3 / 33 |
+| webgl2 | phone 390×844 | Kiếm tu | 150 | 23 | 0,30 M | 4,71 / 7,3 | 3,67 / 6,6 | 4,82 / 7,1 | 4,47 / 6,5 | 4,93 / 7,5 | 5,33 / 8,1 | 4,94 / 6,7 | 3 / 25 |
+| webgl2 | phone 390×844 | Lâm Thồn | 150 | 21 | 0,29 M | 3,54 / 5,7 | 2,55 / 4,8 | 3,29 / 5,5 | 3,72 / 5,7 | 3,85 / 5,8 | 4,10 / 6,2 |  | 3 / 23 |
+
+- Cổng G1 đạt ở cả tám dòng, kể cả riêng các khung có cự kiếm và mưa kiếm (desktop 300 con < 150 draw, CPU p95 < 8 ms; phone 150 con p95 < 12 ms). 0 lỗi console, không khung đen, backend thật khớp. VFX chiêu vùng thêm đúng 2 draw; lớp vẽ bầy (`HordeView.update` + đọc sự kiện + `HordeFx`) 0,05–0,12 ms mỗi khung.
+- Máy đo có tải ngoài (các phiên khác chạy cùng lúc): cùng một cảnh, giữa các lượt chạy CPU trung bình dao động 2,6–5,0 ms. Hai lượt đầy đủ trước khi gộp H3/H6 mỗi lượt có một dòng chạm ngưỡng (WebGL2 desktop Kiếm tu p95 8,0 ms; WebGL2 phone Kiếm tu p95 12,8 ms) trong khi cột đối chứng cùng lượt cũng cao lên tương ứng; lượt ghi ở bảng trên đạt hết. Chênh giữa cột có chiêu và cột "không chiêu" ở mức 0,3–2,1 ms.
+- **Tam giác 1,56–1,72 triệu** ở desktop: cao hơn H3 (1,01 triệu) vì bộ chiêu hạ hàng chục con mỗi nhịp, xác đang tan (tối đa 96) cộng dồn với bầy luôn được bơm đầy trong lúc đo. Vẫn trong ngân sách 1–2 triệu nhưng sát trần hơn.
+- Chế độ chơi tay mặc định sau H4 (`pnpm shots idlestage --mode action --secs 30`, 1280×720, nhánh đã gộp `main`): WebGPU CPU tb 2,02 / p95 2,8 ms, draw p95 79 / max 100, 0,63 M tam giác; WebGL2 1,98 / 2,7 ms, draw 79 / 100; 0 lỗi console. `main` do H3/H6 đo trước đó trong ngày: 2,93–3,01 / 4,2–4,6 ms, draw p95 78–80 / max 108–115, 0,62–0,66 M (không đo lại `main` trong cùng lượt; máy lúc đó nhiều tải hơn). Số đếm không đổi; chế độ chơi tay không tải `hordeFx.ts` / `aoeFx.ts` (nạp lười cùng `hordeView.ts`).
+
+### Rủi ro H4
+
+- **Cân bằng**: bộ chiêu vùng diệt nhanh hơn lịch thủy triều. Ở build tham chiếu, số lính sống cao nhất trong trận tự lái tụt từ 254–282 (H1) xuống khoảng 106–126; bầy không còn "biển" nếu H5 không tăng máu lính / mật độ thủy triều. Công cụ đo phải nhân lịch thủy triều × 12 (`FILL_MUL` trong `liveSource.ts`, chỉ khi có `?hordeFill=`) mới giữ được sân đầy.
+- **Chưa xem chuyển động thật**: ba pha chỉ xem qua ảnh dừng hình (sáu mốc mỗi chiêu, trận chạy chậm ×0,2); nhịp và độ "đã" cần người chơi thử. Chưa đo điện thoại thật, chưa đo thời gian GPU (như H2/H3).
+- **Camera 26 m của H3**: nét mép và chỉ vàng của vết nhỏ (quỹ đạo, quạt) mảnh ở khung 1280×720; đọc được nhưng không nổi bằng lúc thiết kế ở camera gần.
+- **Mặt uốn bậc hai** không bám hết gợn nhỏ của sân: vết r 20 m có thể chìm vài cm ở chỗ sân gồ ghề (đã bù 8 cm ở tâm). Vết không cắt theo vật cảnh.
+- **Rung camera**: `HordeFx` gọi `eng.shake.kick` lúc trúng, H6 gọi `FollowCam.punch` lúc tung và trúng tuyệt chiêu; hai thứ cộng lại ở tuyệt chiêu. Chưa kiểm cờ giảm chuyển động với cú rung của H4.
+- **Tiếng**: chiêu trong bộ chiêu mất tiếng ra chiêu của timeline cũ; cần tiếng theo `HEV_FX` (lớp nhịp H6 chưa đọc loại sự kiện này).
+- **Ô vùng** (`SEA_ZONES` = 12): build hồi chiêu cực ngắn có thể dùng hết; chiêu khi đó chỉ đánh nhịp đầu.
+- Khung lẻ 50–100 ms vẫn thấy ở vài lượt (như H2 ghi), không ảnh hưởng p95.
+
+### H5 cần biết (từ H4)
+
+- `plan.horde.kit` là dữ liệu thuần trong kế hoạch: server dựng `hordePlan()` từ `packages/content` thì có cùng bộ chiêu; không có trường nào do client quyết. `clampHordeShape` kẹp mọi số, mục hỏng bị bỏ.
+- `packages/shared/src/action/sim.ts` chỉ thêm ba móc `protected` (`skillAim`, `skillOverride`, `strikeEnt`) với mặc định giữ nguyên hành vi: test vàng `idleGolden`, `actionPlan` và toàn bộ test `src/action` không đổi; `simulateBattle` và server không bị đụng. `ACTION_ALIVE_MAX` và hằng thưởng không đổi.
+- Tổng quái và thời lượng tối thiểu vẫn như ghi chú H1 (`hordeTotals`); với bộ chiêu, trận tự lái ngắn hơn và số hạ mỗi giây cao hơn nhiều (ảnh đo ở cấp 30 với sân được bơm đầy: khoảng 75 con/giây), nên trần thưởng theo thời gian thực của server là thứ chặn, không phải số hạ.
+- Lượng giác (`Math.sin/cos/atan2`) trong hình quạt / quỹ đạo không đồng nhất từng bit giữa các engine JS: chỉ thành vấn đề nếu server mô phỏng lại.

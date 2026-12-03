@@ -7,7 +7,7 @@
 //  - Mỗi khung (`update`): bám vị trí mô phỏng có làm mượt, chớp trúng đòn, xác bật lùi + tan mực, ghi bộ đệm bản thể (không cấp phát).
 // Quái lính KHÔNG có nhãn, thanh máu hay vạch báo; số sát thương chỉ hiện khi chí mạng.
 import * as THREE from 'three/webgpu';
-import { HEF_CRIT, HEF_KILL, HEV_BITE, HEV_FX, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_CAPACITY, SEA_SWORD, clampHordeShape, type HordeShape, type HordeSim, type HordeSpec } from '@dtl/shared';
+import { HEF_KILL, HEV_BITE, HEV_FX, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_CAPACITY, SEA_SWORD, clampHordeShape, type HordeShape, type HordeSim, type HordeSpec } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { logger } from '../../base/log';
@@ -33,8 +33,6 @@ export const HORDE_MINION_SCALE = 0.62;
 const DYING_ROOM = 96;
 /** Chờ biên dịch trước tối đa bấy nhiêu ms rồi cho trận chạy. */
 const WARM_TIMEOUT_MS = 8000;
-/** Trần số chí mạng: nạp `rate` số mỗi giây, dồn tối đa `burst`. */
-const CRIT_NUMS = { rate: 10, burst: 4 } as const;
 /** Lưỡi kiếm bay (đòn thường tự bắn): cỡ và thời gian tan. */
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
@@ -84,7 +82,6 @@ export class HordeView {
   private tickSum = 0;
   private tickN = 0;
   private tickMax = 0;
-  private nums: number = CRIT_NUMS.burst;
   private dropped = 0;
   private seed = 20261203;
   private readonly rng = (): number => {
@@ -125,7 +122,6 @@ export class HordeView {
     for (const p of this.pools) p.clear();
     this.slotInst.fill(-1);
     if (this.shadow) this.shadow.count = 0;
-    this.nums = CRIT_NUMS.burst;
     this.dropped = 0;
     this.fx?.clear();
     this.ended = false;
@@ -268,11 +264,6 @@ export class HordeView {
         if (inst < 0) continue;
         const fl = flags[i]!;
         pools[slotPool[s]!]!.hit(inst, (fl & HEF_KILL) !== 0, dx[i]!, dz[i]!);
-        if (fl & HEF_CRIT && this.nums >= 1) {
-          this.nums--;
-          _v.set(x[i]!, gy + 1.1, z[i]!);
-          this.eng.dmg?.spawn(`${Math.round(v[i]!)}!`, _v, 'crit');
-        }
       } else if (k === HEV_BITE) {
         const inst = slotInst[s]!;
         if (inst >= 0) pools[slotPool[s]!]!.bite(inst);
@@ -318,7 +309,6 @@ export class HordeView {
     const t0 = performance.now();
     const me = sim.ent(0);
     const gy = me ? groundAt(me.x, me.z) : 0;
-    this.nums = Math.min(CRIT_NUMS.burst, this.nums + dt * CRIT_NUMS.rate);
     const sh = this.shadow;
     const sd = sh?.data;
     let ns = 0;
@@ -420,6 +410,5 @@ export class HordeView {
   }
 }
 
-const _v = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
