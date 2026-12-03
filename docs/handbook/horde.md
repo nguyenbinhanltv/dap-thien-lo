@@ -257,3 +257,91 @@ Chỉ có hiệu lực ở `?play=horde`. Chế độ chơi tay mặc định kh
 - **H4**: VFX vùng nên vẽ dưới `renderOrder` 4 hoặc chấp nhận dấu đè lên; `CROWD_FOCUS` là uniform dùng chung, đừng ghi từ nơi khác.
 - **H5 (server)**: H3 chỉ là hình, không đổi mô phỏng, giao thức hay phần thưởng. `plan.arena` (tâm + nửa cạnh) là nguồn duy nhất cho kích thước bãi; server đổi nửa cạnh thì bãi vẽ theo.
 - **H6**: dấu người chơi mờ còn 35% khi người chơi chết; hit-stop làm vạch báo đứng theo (đúng với đòn thật).
+
+## H6 (03/12): HUD Biển Quái + nhịp sướng tay
+
+Chỉ chạy khi kế hoạch là Biển Quái (`?play=horde` hoặc núm Biển Quái ở Diễn Võ). Chế độ chơi tay mặc định không tải lớp nhịp và sợi kim tuyến (`hordeFeel.ts`, `hordeFeelFx.ts`, `critThreads.ts` nạp lười); phần HUD (`HordeHud.tsx`, `horde.css`, `hordeStore.ts`, vài KB) nằm trong bundle chung nhưng chỉ dựng khi `hordeStore` báo `live`, và markup HUD chơi tay giữ nguyên (test `apps/client/src/ui/idle/action/horde.test.tsx`). Trận Biển Quái kế tiếp dùng lại lớp đã nạp (`HordeFeelFx.reset`). Mọi thứ ở đây là trình bày ở máy mình: không đổi mô phỏng, không gửi gì lên server.
+
+| File | Vai trò |
+| --- | --- |
+| `apps/client/src/game/action/hordeFeel.ts` | `HordeFeel` (thuần, có test): đọc `sim.events` mỗi bước + cue mỗi khung; gộp loạt hạ, trần tiếng, khựng hình, nảy camera, chuỗi Trảm, thủy triều/tinh anh cho HUD. Mọi tác động ra ngoài đi qua `FeelHooks` |
+| `apps/client/src/game/action/hordeFeelFx.ts` | nối engine: `sfx()`, `model.attack()` (động tác vung), `CritThreads`, cờ giảm chuyển động. `ActionStage.setFeel` nạp lười |
+| `apps/client/src/game/action/hordeStore.ts` | kho HUD hai kênh: `snap` (thủy triều + tinh anh, đã lượng tử, chỉ báo khi khác) và `tram` (chuỗi Trảm) |
+| `apps/client/src/render/crowd/critThreads.ts` | sợi kim tuyến chí mạng: một draw call cho bể 32 sợi, ẩn hẳn khi không có sợi sống, biên dịch trước lúc nạp |
+| `apps/client/src/ui/idle/action/HordeHud.tsx`, `apps/client/src/ui/idle/action/horde.css` | `HordeTop` (máu, "Hạ n · Còn m", dải thủy triều ba pha, thanh máu gộp của tinh anh) và `HordeTram` ("Trảm ×N") |
+| `apps/client/src/game/action/actionStage.ts`, `apps/client/src/game/action/liveSource.ts`, `apps/client/src/ui/idle/action/ActionHud.tsx` | móc thêm: `feel`, `LiveSource.hold(sec)`, ảnh chụp HUD tối đa 8 lần/giây ở Biển Quái, `data-horde` + `HordeTop`/`HordeTram` khi `hordeStore.snap().live` |
+
+Luật của lớp nhịp (hằng số ở `FEEL`):
+
+- **Loạt hạ**: mọi cú hạ trong 0,09 s gộp thành một loạt. Mỗi loạt một tiếng nhiều lớp (`hit`; từ 6 con thêm `slash`; từ 18 con thêm `impact`), âm lượng theo log của cỡ loạt, cao độ hạ dần khi loạt lớn. Không có tiếng theo từng con.
+- **Trần tiếng**: thùng 5 lượt, nạp 12 lượt/giây cho mọi tiếng của lớp nhịp (loạt hạ + kiếm bay); hết lượt thì cắt lớp nhẹ trước. Tiếng kiếm bay (`sword`, cao độ 1,18–1,40) giãn 0,12 s.
+- **Khựng hình**: theo số quái hạ trong MỘT bước mô phỏng: 10 con 30 ms, 20 con 50 ms, 36 con 75 ms; cách nhau ít nhất 0,45 s; `LiveSource.hold` lấy lớn nhất với lần khựng đang chạy (không cộng) và kẹp 120 ms. Tệ nhất 17% thời gian (test kiểm).
+- **Nảy camera**: lúc tung tuyệt chiêu (0,7) và một lần khi tuyệt chiêu quét trúng từ 8 con (1,5), qua `FollowCam.punch` sẵn có.
+- **Trảm ×N**: cộng dồn theo loạt, tắt sau 3 s không hạ; loạt từ 4 con thì chữ nảy; số ngả kim ở 50 và 150.
+- **Chí mạng**: tối đa 3 sợi kim tuyến mỗi bước, đời 0,26 s, dọc hướng đòn. Vàng kim + ngà, không đỏ/cam.
+- **Vung**: mỗi phát kiếm bay gọi clip đánh thường của model, giãn 0,3 s; model đang diễn chiêu thì tự bỏ qua.
+- **Giảm chuyển động** (`data-reduce-motion` hoặc hệ điều hành): bỏ khựng hình, nảy camera, chữ nảy và chuyển tiếp của dải thủy triều; tiếng, chuỗi Trảm và sợi kim tuyến vẫn có.
+
+HUD:
+
+- Dải trên cao khoảng 84 px (thêm 16 px khi có tinh anh), rộng 440 px ở khung ngang và gần hết bề ngang ở khung dọc; "Trảm ×N" nằm lề phải dưới dải trên. Cùng một bố cục cho 1280×720 và 390×844, chỉ đổi bề rộng và cỡ chữ.
+- Dải thủy triều: mỗi pha một đoạn, pha hiện tại dâng theo tiến độ, hạt thoi là mốc tinh anh tới (sáng kim khi đã qua); nhãn `Triều dâng` / `Triều rút` / `Tinh anh tới` / `Ải Chủ tới`. Trận Ải Chủ (không có thủy triều) không vẽ dải này.
+- Số "Trảm" ghi thẳng vào DOM qua `hordeStore.subscribeTram`, không qua React. Phần còn lại vẽ bằng React nhưng ảnh chụp đã lượng tử: `HordeTop` tự nghe kho (gốc `ActionHud` chỉ nghe cờ `live`); đo 455 lần vẽ lại trong 87 s (khoảng 5 lần/giây, trong khi khung chạy 60–120 fps).
+- Chuỗi hiển thị: `idle.horde.*` trong `packages/content/data/i18n/vi.ui.json`. CSS chỉ dùng token `--u-tm-*`.
+
+Dev: `__action.feel()` trả số loạt, số lần và tổng giây khựng, số tiếng đã phát / bị trần cắt, số sợi kim tuyến.
+
+### Số đo H6 (i5-12400F + RTX 3060 Ti, Vite dev, Thủy Mặc, giữ `perf.lock`)
+
+`pnpm shots horde --mode sim` (như H2: Diễn Võ, tự lái + bất tử, `?hordeFill`), H6 và `origin/main` (60d66f54) đo cùng buổi; ba pha chạy song song trên cùng máy nên số tuyệt đối cao hơn bảng H2:
+
+| Renderer | Khung | Lính | H6 draw (max) | H6 tam giác | H6 CPU tb / p95 (ms) | main CPU tb / p95 (ms) | H6 p95 bóp ×4 | main p95 bóp ×4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| webgpu | desktop 1280×720 | 150 | 51 | 0,69 M | 2,79 / 4,1 | 3,30 / 5,6 |  |  |
+| webgpu | desktop 1280×720 | 300 | 51 | 1,10 M | 3,32 / 5,0 | 4,02 / 7,6 |  |  |
+| webgpu | phone 390×844 | 150 | 50 | 0,34 M | 4,70 / 7,4 | 4,34 / 7,8 | 181,3 | 166,8 |
+| webgl2 | desktop 1280×720 | 150 | 49 | 0,65 M | 3,02 / 4,3 | 3,06 / 4,6 |  |  |
+| webgl2 | desktop 1280×720 | 300 | 51 | 1,10 M | 3,51 / 5,6 | 3,10 / 5,0 |  |  |
+| webgl2 | phone 390×844 | 150 | 49 | 0,34 M | 3,96 / 6,7 | 4,30 / 7,5 | 86,5 | 229,6 |
+
+- Cổng: desktop 300 con dưới 150 draw và CPU p95 dưới 8 ms đạt trên cả hai renderer; phone preset 150 con dưới 12 ms đạt. 0 lỗi console, không khung đen, backend thật khớp ở cả sáu dòng.
+- Chênh lệch H6 so với main nằm trong nhiễu của buổi đo (dấu đổi chiều giữa các dòng). Lớp nhịp không đo riêng: mỗi khung chỉ là vài bộ đếm + một vòng qua tối đa 32 sợi.
+- Dòng bóp CPU ×4 dao động rất mạnh trong buổi đo này (86–230 ms ở cả hai nhánh, H2 đo 31–52 ms); không dùng để so sánh.
+- Sợi kim tuyến thêm 1 draw call chỉ trong lúc có sợi sống (vật liệu `forceSinglePass`; suy từ mã, không tách được trong số draw max của bảng).
+- Đo lại sau khi sửa theo `perf-auditor` (desktop 300 con, máy rảnh hơn): WebGPU 51 draw, CPU 2,33 / 3,3 ms; WebGL2 51 draw, CPU 2,28 / 3,3 ms; 0 lỗi console.
+
+Trận Biển Quái trong vỏ game thật (`pnpm shots idlestage --query "play=horde&style=thuymac"`, tự lái, khoảng 87 s mỗi lượt, 0 lỗi console ở cả ba):
+
+| Renderer | Khung | CPU tb / p95 (ms) | Draw p95 / max | Tam giác max | HUD vẽ lại (React) |
+| --- | --- | --- | --- | --- | --- |
+| webgpu | 1280×720 | 2,50 / 3,6 | 70 / 83 | 1,07 M | 455 |
+| webgpu | 390×844 cảm ứng | 2,57 / 3,8 | 68 / 78 | 0,63 M | 427 |
+| webgl2 | 1280×720 (79 s) | 2,72 / 3,8 | 70 / 82 | 1,06 M | 394 |
+
+Lớp nhịp trong lượt WebGPU 1280×720: 165 loạt (lớn nhất 40 con), 296 tiếng (3,4 tiếng/giây, 0 bị trần cắt), 9 lần khựng tổng 0,585 s (0,7% thời gian), 114 phát vung, 71 sợi chí mạng.
+
+Chế độ chơi tay mặc định (`pnpm shots idlestage --mode action --query style=thuymac`, 1280×720, 40 s, cùng buổi):
+
+| Renderer | Nhánh | CPU tb / p95 (ms) | Draw p95 / max | Tam giác max | Texture | Lỗi console |
+| --- | --- | --- | --- | --- | --- | --- |
+| webgpu | H6 | 2,91 / 4,5 | 78 / 116 | 0,659 M | 75 | 0 |
+| webgpu | main | 3,01 / 4,6 | 78 / 115 | 0,658 M | 75 | 0 |
+| webgl2 | H6 | 3,07 / 4,5 | 78 / 116 | 0,658 M | 74 | 0 |
+| webgl2 | main | 3,68 / 6,1 | 78 / 115 | 0,658 M | 74 | 0 |
+
+Không đổi (chênh 1 draw ở max là diễn biến trận; cùng số texture, mã Biển Quái không được nạp).
+
+### Rủi ro H6
+
+- **Chưa nghe bằng tai.** Mọi lượt chạy đều tắt tiếng; mật độ và trần tiếng kiểm bằng số đếm và test, còn độ hay của lớp tiếng (cao độ, âm lượng tương đối) chưa ai nghe.
+- **Chưa xem chuyển động thật.** Chữ nảy, khựng hình và sợi kim tuyến chỉ xem qua ảnh tĩnh; cảm giác nhịp cần người chơi thử.
+- **Động tác vung** dùng clip đánh thường của model; chưa có clip "phóng kiếm" riêng.
+- **Số chí mạng của quái lính** (H2) và "Trảm" có thể chồng nhau ở lề phải khi bầy dồn về phía đó; tấm giấy mờ sau chữ giữ cho chữ đọc được.
+- **Chưa đo điện thoại thật**, như H0–H2.
+- **Thanh máu tinh anh** là tổng của đợt tinh anh đang sống; quái triệu tập của Ải Chủ không tính.
+
+### H5 cần biết (từ H6)
+
+- Lớp nhịp và HUD không đọc gì từ server. Khi trận Biển Quái có token (`note.server`), dòng "Chơi thử" tự tắt như HUD chơi tay; dải kết quả / thưởng dùng chung phần cũ của `ActionHud`.
+- Khựng hình làm trận thật dài hơn giờ mô phỏng tối đa 17% (đo 0,7%). Server kiểm thời lượng TỐI THIỂU bằng đồng hồ của mình nên khựng hình chỉ làm trận dài thêm, không ngắn đi.
+- `ActionStage.publish` ở Biển Quái báo `kills` cho HUD tối đa 8 lần/giây; số gửi `idle.action.finish` phải lấy từ `sim.summary`, không lấy từ `actionStore`.
