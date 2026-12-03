@@ -3,8 +3,12 @@ import { bodyClassOf, HIT_FEEL, type MonsterDef } from '@dtl/shared';
 import { col, flat, G, GeoBuilder, mat } from './geo';
 import { createWorldMaterial } from '../../render/materials/world';
 import { markBloom } from '../../render/post';
+import { releaseRenderObjects } from '../../render/renderObjectRelease';
+import { tmBlockBossMaterial } from '../../render/style/thuymac/blockInk';
+import { tmBossGroundMark, tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { tmBodyHex, tmGlowHex } from '../../render/style/thuymac/monsterInk';
 import { FLAGS } from '../../base/flags';
+import { groundAt } from '../../base/levelCtx';
 import { createLabel, releaseLabel, type Label } from '../entities/labelBatch';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import type { AnimState, BossMoveKind, CharacterView, MonsterView } from '../character/view';
@@ -321,7 +325,8 @@ function buildLook(
   accent: THREE.Color,
   dark: THREE.Color,
 ): void {
-  const moss = col(0x5e7a4c);
+  // Rêu của Thạch Tượng: ở Thủy Mặc về bảng mực như thân (xanh rêu bão hòa là mảng màu còn lấn tông giấy).
+  const moss = col(FLAGS.thuymac ? tmBodyHex('#5e7a4c') : 0x5e7a4c);
   const ab = new GeoBuilder();
   const lb = new GeoBuilder();
   g.legLen = 0.76;
@@ -486,6 +491,8 @@ interface MonRig {
   parts: RigPart[];
   /** Cầu bao (hệ lưới) đã nới cho chi vung/thân uốn. */
   bounds: THREE.Sphere;
+  /** Bán kính chân (đơn vị lưới) cho bóng tiếp xúc Thủy Mặc của boss khối, cùng công thức với model có skin. */
+  foot: number;
 }
 
 /**
@@ -559,7 +566,10 @@ function monRig(def: MonsterDef): MonRig {
     def.model === 'serpent'
       ? new THREE.Sphere(new THREE.Vector3(0, 1.9, -1.2), 5.6)
       : new THREE.Sphere(geo.boundingSphere!.center.clone(), geo.boundingSphere!.radius * 1.3);
-  r = { geo, parts, bounds };
+  geo.computeBoundingBox();
+  const box = geo.boundingBox!;
+  const foot = Math.max(0.3, Math.min(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.45, box.max.y * 0.75));
+  r = { geo, parts, bounds, foot };
   MON_RIG.set(def.id, r);
   return r;
 }
@@ -591,10 +601,24 @@ export function blockWarmMesh(): THREE.SkinnedMesh {
   b.add(G.box, mat(0, 0, 0, 0, 0, 0, 1e-3, 1e-3, 1e-3), col(0xffffff));
   const part = b.build();
   const parts: RigPart[] = Array.from({ length: BLOCK_BONES }, () => ({ geo: part, x: 0, y: 0, z: 0 }));
-  const { mesh } = rigidMesh({ geo: mergeRigid(parts), parts, bounds: new THREE.Sphere(new THREE.Vector3(), 1) });
+  const { mesh } = rigidMesh({ geo: mergeRigid(parts), parts, bounds: new THREE.Sphere(new THREE.Vector3(), 1), foot: 1 });
   mesh.castShadow = true;
   // Đặt ở gốc thế giới, xa khung nhìn: không tắt cắt khung thì three bỏ qua lưới và pipeline không được biên dịch.
   mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
+ * Lưới "vẽ ấm" cho BOSS model khối ở Thủy Mặc (material quét mực `tmBlockBossMaterial` + bóng tiếp xúc): boss khối đầu tiên không khựng vì biên dịch
+ * pipeline giữa trận. Null ngoài Thủy Mặc. Người gọi đặt vào cảnh vài khung rồi gỡ; KHÔNG dispose (material/hình học dùng chung).
+ */
+export function blockBossWarmMesh(): THREE.Object3D | null {
+  if (!FLAGS.thuymac) return null;
+  const mesh = blockWarmMesh();
+  mesh.material = tmBlockBossMaterial();
+  const mark = tmBossGroundMark(1e-3);
+  mark.frustumCulled = false;
+  mesh.add(mark);
   return mesh;
 }
 
@@ -611,6 +635,8 @@ export class MonsterModel implements MonsterView {
   private attackT = 0;
   private deadT = 0;
   private crack: THREE.Mesh | null = null;
+  /** Bóng tiếp xúc Thủy Mặc của boss khối (`tmBossGroundMark`, con của `root`: không nghiêng/chìm theo thân). */
+  private groundMark: THREE.Mesh | null = null;
   height: number;
   /** Phản ứng trúng đòn (chỉ hiển thị). */
   hit: HitReact;
@@ -618,8 +644,14 @@ export class MonsterModel implements MonsterView {
   constructor(public def: MonsterDef) {
     const g = monGeo(def);
     const s = def.scale;
-    const { mesh, bones } = rigidMesh(monRig(def));
+    const rig = monRig(def);
+    const { mesh, bones } = rigidMesh(rig);
     this.mesh = mesh;
+    // Thủy Mặc: boss khối dùng material quét mực riêng (mặt giấy loang mực + viền đọc hình + mực trúng đòn) và có bóng tiếp xúc như boss có skin.
+    // Giao long (15 đốt chồng ở gốc lúc dựng, không đổ bóng) không dùng: nhiễu theo vị trí gốc sẽ lặp y hệt trên mọi đốt và pipeline khác lưới vẽ ấm;
+    // cả 8 Ải Chủ khối đều là dáng 'ape'.
+    const tmBoss = FLAGS.thuymac && !!def.boss && def.model !== 'serpent';
+    if (tmBoss) mesh.material = tmBlockBossMaterial();
     if (def.model === 'serpent') {
       const n = bones.length;
       for (let i = 0; i < n; i++) bones[i]!.scale.setScalar(i === 0 ? 0.62 : 0.56 * (1 - (i / n) * 0.72));
@@ -646,6 +678,10 @@ export class MonsterModel implements MonsterView {
       // Vết nứt sáng của Thạch Tượng: lưới cộng sáng riêng (ngoài `inner` để HitReact không đụng), thở chậm ~4 s, tắt khi chết.
       this.crack = new THREE.Mesh(golemCrack(), GLOW_MAT(col(FLAGS.thuymac ? tmGlowHex(def.accent) : def.accent).getHex(), 0.5));
       this.root.add(this.crack);
+    }
+    if (tmBoss) {
+      this.groundMark = tmBossGroundMark(rig.foot);
+      this.root.add(this.groundMark);
     }
   }
 
@@ -700,6 +736,10 @@ export class MonsterModel implements MonsterView {
     if (dead) this.deadT = Math.min(3, this.deadT + dt);
     else this.deadT = 0;
     const fall = Math.min(1, this.deadT / 0.45);
+    if (this.groundMark) {
+      const r = this.root;
+      tmBossMarkPlace(this.groundMark, r, groundAt(r.position.x, r.position.z), dead ? this.deadT : -1, this.inner.visible);
+    }
 
     if (this.def.model === 'serpent') {
       const n = this.segs.length;
@@ -743,6 +783,8 @@ export class MonsterModel implements MonsterView {
   /** Geometry dùng chung theo loại quái (MON_RIG) nên chỉ trả material gốc nếu đang chớp và bỏ bộ xương riêng của con này. */
   dispose(): void {
     this.hit.reset();
+    // Geometry/material dùng chung không bắn `dispose` nên render object của thân (và bóng tiếp xúc) phải nhả tay, như model có skin.
+    releaseRenderObjects(this.root);
     this.mesh.skeleton.dispose();
     if (this.crack) {
       (this.crack.material as THREE.Material).dispose();

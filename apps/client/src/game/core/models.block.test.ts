@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { MONSTER } from '@dtl/content';
-import { blockWarmMesh, mergeRigid, MonsterModel } from './models';
+import { FLAGS } from '../../base/flags';
+import { TM_BOSS_MARK_KEY } from '../../render/style/thuymac/bossRead';
+import { hasTmHurt } from '../../render/style/thuymac/hurt';
+import { blockBossWarmMesh, blockWarmMesh, mergeRigid, MODEL_MAT, MonsterModel } from './models';
 
 /** Số lưới vẽ được trong một cây (mỗi lưới = một lệnh vẽ). */
 function meshes(root: THREE.Object3D): THREE.Mesh[] {
@@ -129,6 +132,61 @@ describe('MonsterModel (model khối): đòn lớn của boss (bossMove)', () =>
       }
     }
     expect(Math.abs(peak - 0.9)).toBeLessThan(0.05);
+    m.dispose();
+  });
+});
+
+describe('MonsterModel (model khối): boss ở Thủy Mặc quét mực + bóng tiếp xúc (vòng tinh chỉnh #9)', () => {
+  const BLOCK_BOSSES = [
+    'boss_hu_anh_chu',
+    'boss_dao_linh',
+    'boss_dinh_linh',
+    'boss_phu_chu',
+    'boss_kieu_thu',
+    'boss_ve_kieu',
+    'boss_lo_linh',
+    'boss_thach_tuong',
+  ];
+  const idle = { speed: 0, dead: false } as never;
+  const dead = { speed: 0, dead: true } as never;
+
+  it.each(BLOCK_BOSSES)('%s: material quét mực dùng chung + đúng một bóng tiếp xúc (+1 lệnh vẽ); style gốc không đổi', (id) => {
+    const def = MONSTER.get(id)!;
+    expect(def?.boss).toBeTruthy();
+    const m = new MonsterModel(def);
+    const marks = meshes(m.root).filter((x) => x.name === 'tmBossMark');
+    if (!FLAGS.thuymac) {
+      expect(m.mesh.material).toBe(MODEL_MAT);
+      expect(marks).toHaveLength(0);
+      m.dispose();
+      return;
+    }
+    expect(m.mesh.material).not.toBe(MODEL_MAT);
+    expect(hasTmHurt(m.mesh.material)).toBe(true);
+    expect(m.mesh.material).toBe((blockBossWarmMesh() as THREE.Mesh).material);
+    expect(marks).toHaveLength(1);
+    const mk = marks[0]!;
+    // Bóng là con của `root` (không nghiêng/chìm theo thân), bán kính dương, không vượt quá chiều cao thân.
+    expect(mk.parent).toBe(m.root);
+    expect(mk.scale.x).toBeGreaterThanOrEqual(0.3);
+    expect(mk.scale.x * def.scale).toBeLessThan(m.height);
+    m.update(1 / 60, idle);
+    expect(mk.userData[TM_BOSS_MARK_KEY]).toBe(1);
+    expect(mk.visible).toBe(true);
+    // Gục: bóng tan dần rồi ẩn.
+    for (let i = 0; i < 30; i++) m.update(1 / 60, dead);
+    expect(mk.userData[TM_BOSS_MARK_KEY]).toBeGreaterThan(0);
+    expect(mk.userData[TM_BOSS_MARK_KEY]).toBeLessThan(1);
+    for (let i = 0; i < 90; i++) m.update(1 / 60, dead);
+    expect(mk.visible).toBe(false);
+    m.dispose();
+  });
+
+  it('quái khối thường (không phải boss) giữ material chung, không có bóng tiếp xúc', () => {
+    const def = blockDefs.find((d) => d.model === 'wolf' && !d.boss)!;
+    const m = new MonsterModel(def);
+    expect(m.mesh.material).toBe(MODEL_MAT);
+    expect(meshes(m.root)).toHaveLength(1);
     m.dispose();
   });
 });
