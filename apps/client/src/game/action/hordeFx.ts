@@ -71,6 +71,8 @@ const CRESCENT = { y: 0.9, fade: 0.12, max: 8 } as const;
  * ngực, mặt dải ngửa về camera.
  */
 export const FAN_FX = { sweep: 0.2, head0: 0.14, tail: 0.6, erodeAt: 0.2, erode: 0.5, coreOut: 0.16, sink: 0.55, rIn: 0.5, rOut: 1.0, yIn: 0.35, yOut: 1.45, ripple: 0.42, life: 0.72 } as const;
+/** Dải cuộn sau lưng lúc Chuẩn bị của `fan` (phần của tầm; m): mảnh, ngang hông → ngực. */
+const WIND = { r: 0.4, rIn: 0.5, rOut: 0.78, yIn: 0.8, yOut: 1.35, tail: 0.75 } as const;
 /** Lõi cộng của `fan`: số đốm tụ khí / tia lửa (desktop / máy yếu). */
 export const FAN_SPARKS = { gather: { desktop: 12, low: 6 }, burst: { desktop: 18, low: 9 } } as const;
 /** Số tia / đốm cộng tối đa cùng lúc (sức chứa pool). */
@@ -268,8 +270,8 @@ export class HordeFx {
       const delay = this.rng() * a.wait * 0.35;
       this.spT[s] = -delay;
       this.spLife[s] = Math.max(0.08, a.wait - delay);
-      this.spSize[s] = 0.07 + this.rng() * 0.05;
-      this.spHeat[s] = 0.2 + this.rng() * 0.3;
+      this.spSize[s] = 0.1 + this.rng() * 0.07;
+      this.spHeat[s] = 0.4 + this.rng() * 0.3;
       this.spMode[s] = SPARK_GATHER;
       this.spDx[s] = a.dx;
       this.spDz[s] = a.dz;
@@ -683,7 +685,20 @@ export class HordeFx {
       }
     }
     const rb = this.ribbons;
-    if (!rb || cast || this.nr >= rb.capacity || a.age >= FAN_FX.life) return;
+    if (!rb || this.nr >= rb.capacity) return;
+    const half = a.shape.arc / 2;
+    const th0 = Math.atan2(a.dx, a.dz);
+    // Chuẩn bị: dải mực nhỏ cuộn SAU lưng (thu kiếm thế), đầu chạy ngược chiều quét theo k, chỉ vàng nóng dần; lúc trúng văng ra ngoài và rã trong 0,12 s
+    const wind = cast ? 0 : Math.min(1, a.age / 0.12);
+    if (cast || wind < 1) {
+      const ox = cast ? px : a.x;
+      const oz = cast ? pz : a.z;
+      const y0 = this.hooks.ground ? this.hooks.ground(ox, oz) : gy;
+      const R = a.shape.range * WIND.r * (1 + wind * 0.8);
+      rb.set(this.nr++, ox, y0, oz, R, th0 + Math.PI, half, a.seed + 0.5, -1, 0.15 + 0.85 * k, WIND.tail, wind, (0.35 + 0.5 * k) * (1 - wind * 0.5), WIND.rIn, WIND.rOut, WIND.yIn, WIND.yOut, 0.3 + 0.7 * k * k, 0, wind);
+      if (cast || this.nr >= rb.capacity) return;
+    }
+    if (a.age >= FAN_FX.life) return;
     const t = a.age;
     const q = Math.min(1, t / FAN_FX.sweep);
     const head = FAN_FX.head0 + (1 - FAN_FX.head0) * (1 - (1 - q) * (1 - q) * (1 - q));
@@ -692,7 +707,7 @@ export class HordeFx {
     const tail = FAN_FX.tail * (1 - 0.5 * Math.min(1, Math.max(0, t - FAN_FX.sweep) / 0.3));
     const core = t < FAN_FX.sweep ? 1 : Math.max(0, 1 - (t - FAN_FX.sweep) / FAN_FX.coreOut);
     const y = this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
-    rb.set(this.nr++, a.x, y, a.z, a.shape.range, Math.atan2(a.dx, a.dz), a.shape.arc / 2, a.seed, 1, head, tail, e, 1, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
+    rb.set(this.nr++, a.x, y, a.z, a.shape.range, th0, half, a.seed, 1, head, tail, e, 1, FAN_FX.rIn, FAN_FX.rOut, FAN_FX.yIn, FAN_FX.yOut, core, -FAN_FX.sink * e * e, e);
   }
 
   /** Tiến và ghi tia / đốm cộng của pool (giây hình `d`; lúc khựng `d` = 0 nên tia đứng). */

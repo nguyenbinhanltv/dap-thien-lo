@@ -334,28 +334,33 @@ describe('HordeFx: Hoành Kiếm Phá Mạch đủ 5 nhịp (#C4)', () => {
     const fx = new HordeFx(s.decals, s.blades, {}, false, c);
     fx.event(HFX_CAST, -1, 0, 0.4, 0, 0, 0, 1, FAN);
     run(fx, 0.2);
-    // Chuẩn bị: lõi ngực (đốm tròn) + đốm tụ đang bay; chưa có vách
-    expect(c.r().length).toBe(0);
+    // Chuẩn bị: lõi ngực (đốm tròn) + đốm tụ đang bay + dải cuộn nhỏ sau lưng; chưa có vách
+    expect(c.r().length).toBe(1);
+    expect(c.r()[0]!.R).toBeLessThan(FAN.range * 0.5);
     expect(c.sp().some((p) => p.round === 1)).toBe(true);
     expect(c.sp().filter((p) => p.round === 0).length).toBeGreaterThan(0);
     fx.event(HFX_HIT, -1, 0, 0, 0, 0, 0, 1, FAN);
     fx.update(0, 0, 0, 0);
-    const h0 = c.r()[0]!;
+    const wall = () => c.r().find((r) => r.R === FAN.range)!;
+    // dải cuộn văng ra rồi rã trong 0,12 s, không tắt cứng ở nhịp trúng
+    expect(c.r().length).toBe(2);
+    const h0 = wall();
     expect(h0.R).toBe(FAN.range);
     expect(h0.half).toBeCloseTo(FAN.arc / 2, 6);
     expect(h0.head).toBeCloseTo(FAN_FX.head0, 6);
     expect(h0.core).toBe(1);
     // Giữ: khựng thuần hình đưa dt = 0, hình đứng yên
     fx.update(0, 0, 0, 0);
-    expect(c.r()[0]!.head).toBeCloseTo(h0.head, 6);
+    expect(wall().head).toBeCloseTo(h0.head, 6);
     // Tấn công: đầu quét tới hết cung, có gợn mực vòng tròn + tia lửa
     run(fx, FAN_FX.sweep);
-    expect(c.r()[0]!.head).toBeCloseTo(1, 2);
+    expect(wall().head).toBeCloseTo(1, 2);
+    expect(c.r().length).toBe(1);
     expect(s.d().some((d) => d.kind === AOE_RING)).toBe(true);
     expect(c.sp().length).toBeGreaterThan(5);
     // Hậu quả: lõi cộng tắt trước, mực lún + rã dần (không cắt cứng)
     run(fx, 0.25);
-    const late = c.r()[0]!;
+    const late = wall();
     expect(late.core).toBe(0);
     expect(late.erode).toBeGreaterThan(0.3);
     expect(late.erode).toBeLessThan(1);

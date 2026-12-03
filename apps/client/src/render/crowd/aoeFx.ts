@@ -474,11 +474,14 @@ export class AoeRibbons extends InstQuad {
       const f = field();
       // nét bút khô: sợi dọc cung làm thân mực có vân (không phải mảng phẳng)
       const streak = vnoise(vec2(f.u.mul(70), f.v.mul(9)).add(vec2(iD.z.mul(17), 0))).toVar();
-      const dense = mix(float(0.95), float(0.5), clamp(f.s, 0, 1)).mul(streak.mul(0.35).add(0.65));
+      const dense = mix(float(1), float(0.55), clamp(f.s, 0, 1)).mul(streak.mul(0.2).add(0.8));
       const a = f.live.mul(f.keep).mul(dense).mul(iA.w).toVar();
-      // thân nhạt về đuôi thành loang xám, mép rã ngả vàng nhạt
-      const col = mix(mix(ink, ink.mul(1.9), clamp(f.s, 0, 1).mul(0.6)), gold, f.front.mul(0.5));
-      return vec4(col, a);
+      // mép ngoài vàng cổ TRỘN THƯỜNG (lớp cộng không đọc được trên giấy sáng): chỉ vàng liền ở 3/4 thân trước, tắt dần về đuôi
+      const dr = f.v.sub(0.5).sub(f.halfW.mul(0.8)).div(max(f.halfW.mul(0.1), 0.008));
+      const rim = exp(dr.mul(dr).negate()).mul(smoothstep(0.85, 0.15, f.s)).mul(f.keep).mul(iA.w).toVar();
+      // thân đậm ở đầu, nhạt về đuôi thành loang xám; mép rã ngả vàng nhạt
+      const inkCol = mix(mix(ink, ink.mul(1.8), smoothstep(0.4, 1, f.s)), gold, f.front.mul(0.5));
+      return vec4(mix(inkCol, gold, clamp(rim.mul(0.9), 0, 1)), max(a, rim.mul(f.live.add(0.35).clamp(0, 1)).mul(0.9)));
     })();
     this.finish(m, o.vfxMask);
     // lớp lõi cộng: chỉ vàng chạy sát mép ngoài thân + đầu giấy trắng HDR + ánh mép rã
@@ -490,13 +493,13 @@ export class AoeRibbons extends InstQuad {
     const paper = color(o.paper);
     c.outputNode = Fn(() => {
       const f = field();
-      // chỉ vàng: dải mảnh nằm trong mép ngoài của thân (v cao = mép xa người), sáng dần về đầu
-      const edgeV = f.halfW.mul(0.72);
-      const dv = f.v.sub(0.5).sub(edgeV).div(max(f.halfW.mul(0.22), 0.012));
-      const thread = exp(dv.mul(dv).negate()).mul(smoothstep(0.9, 0.05, f.s)).toVar();
-      // đầu nóng: vùng 0..12% đầu dải, lõi giấy trắng
-      const hs = f.s.div(0.12);
-      const hot = exp(hs.mul(hs).negate()).mul(smoothstep(f.halfW.add(0.02), f.halfW.mul(0.2), f.vv)).toVar();
+      // chỉ vàng: dải mảnh nằm TRÊN thân mực đậm, phía trong mép ngoài (lớp cộng chỉ đọc được trên nền tối), sáng dần về đầu
+      const edgeV = f.halfW.mul(0.55);
+      const dv = f.v.sub(0.5).sub(edgeV).div(max(f.halfW.mul(0.12), 0.008));
+      const thread = exp(dv.mul(dv).negate()).mul(smoothstep(0.7, 0.03, f.s)).toVar();
+      // đầu nóng: lưỡi sáng mảnh ở 0..6% đầu dải, lõi giấy trắng, đậm về mép ngoài
+      const hs = f.s.div(0.06);
+      const hot = exp(hs.mul(hs).negate()).mul(smoothstep(f.halfW.add(0.02), f.halfW.mul(0.3), f.vv)).mul(smoothstep(-0.25, 0.2, f.v.sub(0.5))).toVar();
       const g = clamp(thread.add(hot), 0, 1).mul(f.live).mul(f.keep).add(f.front.mul(f.live).mul(0.45)).toVar();
       const col = mix(cg, paper, hot).mul(min(float(CORE_HDR), float(1).add(hot.mul(1.2)).add(thread.mul(0.25))));
       return vec4(col, g.mul(iL.x));
