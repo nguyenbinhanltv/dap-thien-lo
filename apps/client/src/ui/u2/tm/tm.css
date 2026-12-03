@@ -226,7 +226,6 @@ button.tm-ore { cursor: pointer; }
   cursor: pointer;
 }
 .tm-tab:focus-visible { outline: none; }
-.tm-tab:hover:not(.is-sel):not(.is-lock) { background: color-mix(in srgb, var(--u-tm-paper) 10%, transparent); }
 .tm-tab.is-sel {
   min-height: 68px;
   margin-top: -10px;

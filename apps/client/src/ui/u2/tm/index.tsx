@@ -169,39 +169,8 @@ export function ThanhKhoang({ name, have, need, ready, readyLabel, onClick }: { 
   );
 }
 
-export interface BrushTab {
-  id: string;
-  label: string;
-  /** Dòng phụ dưới nhãn (vd. "Ải 3 · T4"). */
-  sub?: string;
-  icon: TmIconName;
-  locked?: boolean;
-  /** Lý do khóa (tooltip, đã i18n). */
-  lockReason?: string;
-  dot?: boolean;
-  dotLabel?: string;
-}
-
-/** Thanh tab dải cọ: tab chọn phóng to trên mảng ngà xiên; tab khóa có ổ khóa; chấm báo. */
-export function BrushTabBar({ tabs, value, onChange, label }: { tabs: BrushTab[]; value: string; onChange: (id: string) => void; label: string }) {
-  return (
-    <nav className="tm tm-tabbar" aria-label={label}>
-      {tabs.map((t) => {
-        const on = t.id === value;
-        return (
-          <span key={t.id} className={cx('tm-bw tm-bw-tab', on && 'is-on')}>
-            <button type="button" className={cx('tm-tab', on && 'is-sel', t.locked && 'is-lock')} aria-current={on ? 'page' : undefined} aria-disabled={t.locked || undefined} title={t.locked ? t.lockReason : undefined} onClick={() => !t.locked && onChange(t.id)}>
-              <span className="tm-tab-i"><TmIcon name={t.locked ? 'lock' : t.icon} size={on ? 24 : 20} /></span>
-              <span className="tm-tab-t">{t.label}</span>
-              {t.sub && <small className="tm-tab-s">{t.sub}</small>}
-            </button>
-            {t.dot && !t.locked && !on && <ChamBao label={t.dotLabel} />}
-          </span>
-        );
-      })}
-    </nav>
-  );
-}
+/** Thanh tab dải cọ (dock): tab chọn phóng to trên mảng ngà xiên; tab khóa có ổ khóa; chấm báo. Chuyển động "đáp cú bấm" ở `dock.tsx` + `dock.css`. */
+export { BrushTabBar, DOCK_MS, dockDotGone, dockInk, dockSlide, type BrushTab } from './dock';
 
 /** Danh sách toast (mép dưới): `onPick` khi bấm. Vùng `aria-live` lịch sự, không chặn thao tác. */
 export function TmToasts({ items, onPick }: { items: { key: string; text: string }[]; onPick: (key: string) => void }) {

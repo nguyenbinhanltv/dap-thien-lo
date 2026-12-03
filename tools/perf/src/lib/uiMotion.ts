@@ -18,11 +18,21 @@ interface Motion {
   pre?: (pg: Page) => Promise<void>;
   /** Cần phần tử này mới chạy (API cục bộ của trang xem không có Nhật Khóa): thiếu thì bỏ qua, không tính lỗi. */
   needs?: string;
+  /** Chỉ chụp vùng phần tử này (nới 28 px phía trên): cận cảnh thanh dock. */
+  clip?: string;
 }
 
 export const MOTION_T = [0, 90, 180, 300];
 const VIEWS: Array<[string, number, number]> = [['1280', 1280, 720], ['390', 390, 844]];
 const TAB = (i: number): string => `.tm-tabbar .tm-bw-tab:nth-child(${i}) .tm-tab`;
+const DOCK = '.idle-dock .tm-tabbar';
+/** Khung cắt quanh phần tử `sel` (nới lên trên cho phần tab chọn nhô khỏi dải mực). */
+async function clipOf(pg: Page, sel: string): Promise<{ x: number; y: number; width: number; height: number } | undefined> {
+  const b = await pg.locator(sel).first().boundingBox();
+  if (!b) return undefined;
+  const y = Math.max(0, b.y - 28);
+  return { x: Math.max(0, b.x), y, width: b.width, height: b.y + b.height - y };
+}
 const MOTIONS: Motion[] = [
   { name: 'open', query: 'tab=home', click: TAB(1) },
   { name: 'switch', query: 'tab=upgrade', click: TAB(3) },
@@ -31,6 +41,11 @@ const MOTIONS: Motion[] = [
   { name: 'subtab', query: 'tab=upgrade', click: '[data-testid=idle-cult-stat]' },
   { name: 'harvest-open', query: 'tab=home&offline=6', appear: '[data-testid=idle-harvest]' },
   { name: 'harvest-close', query: 'tab=home&offline=6', click: '[data-testid=idle-harvest-claim]' },
+  // Thanh dock đáp cú bấm (vòng #13): mảng ngà trượt gần / xa, tab khóa lắc (trạng thái mới chơi), bấm lại tab đang chọn (chỉ nhún); cận cảnh dock.
+  { name: 'dock-open', query: 'tab=home', click: TAB(1), clip: DOCK },
+  { name: 'dock-far', query: 'tab=upgrade', click: TAB(5), clip: DOCK },
+  { name: 'dock-lock', query: 'tab=home&demo=new', click: TAB(2), clip: DOCK },
+  { name: 'dock-same', query: 'tab=home', click: TAB(4), clip: DOCK },
   { name: 'quest-open', query: 'tab=home', click: '[data-testid=idle-quest-open]', needs: '[data-testid=idle-quest-open]' },
   {
     name: 'quest-close',
@@ -94,7 +109,7 @@ export async function motionViewer(r: Run, only: string[], extra: string, bad: s
           err = (await pg.evaluate(call(FREEZE, [m.click, t]))) as string;
         }
         if (err) bad.push(`${m.name}@${tag}: ${err}`);
-        else await pg.screenshot({ path: `${r.out}/m-${m.name}-${tag}-${stamp(t)}.png` });
+        else await pg.screenshot({ path: `${r.out}/m-${m.name}-${tag}-${stamp(t)}.png`, clip: m.clip ? await clipOf(pg, m.clip) : undefined });
         await pg.close();
         if (err) break;
       }
@@ -134,6 +149,7 @@ export async function motionGame(r: Run, extra: string, bad: string[]): Promise<
         await pg.screenshot({ path: file });
         const v = blackVerdict(await frameStats(fs.readFileSync(file)));
         if (v) bad.push(`game ${name}@${tag} ${t} ms: ${v}`);
+        await pg.screenshot({ path: `${r.out}/gd-${r.renderer}-${name}-${tag}-${stamp(t)}.png`, clip: await clipOf(pg, DOCK) }); // cận cảnh dock
         await pg.evaluate('document.getAnimations().forEach((a) => a.play())');
         await pg.waitForTimeout(4700); // hẹn giờ đã hoãn (gỡ trang đang đóng, gỡ bóng) chạy xong
         if ((await pg.locator('.idle-page:not(.is-leaving)').count()) > 0) {
