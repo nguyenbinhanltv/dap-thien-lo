@@ -29,7 +29,8 @@ export function ChallengeScreen({ api, initial = 'boss', goStage }: { api: IdleA
   const hidden = hiddenBosses(v);
   return (
     <div className="idle-screen ch" data-testid="idle-challenge">
-      <div className="ch-body">
+      {/* tab con: ruột mới nổi lên từ sương (Vân Mực) */}
+      <div className="ch-body tm-mist-rise" key={tab}>
         {tab === 'boss' && (
           <section className="ch-boss" data-testid="idle-ch-boss">
             {cards.length === 0 && <p className="idle-note">{I('chal.none')}</p>}

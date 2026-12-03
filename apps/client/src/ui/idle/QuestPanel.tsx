@@ -10,7 +10,7 @@ import './quest.css';
  * Cuộn giấy Nhật Khóa / Tuần Khóa (P7-1, kit `tm`): 3 nhiệm vụ mỗi kỳ, thanh Điểm Khóa với 3 rương Tín Vật.
  * Chỉ hiển thị `view.quest` do server tính; nhận rương gửi `idle.quest.claim` (server kiểm điểm, một lần mỗi rương).
  */
-export function QuestPanel({ api, onClose }: { api: IdleApi; onClose: () => void }) {
+export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: () => void; leaving?: boolean }) {
   const v = useIdleView(api);
   const [err, setErr] = useState<IdleErr | null>(null);
   const q = v.quest;
@@ -48,7 +48,7 @@ export function QuestPanel({ api, onClose }: { api: IdleApi; onClose: () => void
     </section>
   );
   return (
-    <div className="idle-ui idle-float qp" role="dialog" aria-label={I('quest.title')} data-testid="idle-quest-panel">
+    <div className={'idle-ui idle-float qp ' + (leaving ? 'tm-mist-sink' : 'tm-mist-rise')} role="dialog" aria-label={I('quest.title')} data-testid="idle-quest-panel" inert={leaving || undefined}>
       <div className="qp-h">
         <b>{I('quest.title')}</b>
         <small>{I('quest.bag', { n: v.bag?.tin_vat ?? 0 })}</small>

@@ -105,7 +105,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       </div>
 
       {tab === 'stat' && (
-        <section className="cu-stat" data-testid="idle-stats">
+        <section className="cu-stat tm-mist-rise" data-testid="idle-stats">
           <div className="cu-stat-top">
             <InkRing size={56} tone="gold">
               <span className="cu-lc">{fmt(v.lc.lc)}</span>
@@ -137,7 +137,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'km' && (
-        <section className="cu-km" data-testid="idle-km">
+        <section className="cu-km tm-mist-rise" data-testid="idle-km">
           <div className="cu-km-h">
             <small className="idle-dim">{I('up.km.hint', { cap: rows[0]?.cap ?? 0 })}</small>
             <span className="cu-mode" role="group" aria-label={I('cult.mode')}>
@@ -195,7 +195,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'gear' && (
-        <section className="cu-gear" data-testid="idle-build">
+        <section className="cu-gear tm-mist-rise" data-testid="idle-build">
           <div className="cu-gear-h">
             <b>{I('build.gear')}</b>
             <small className="idle-dim">
@@ -216,11 +216,19 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
         </section>
       )}
 
-      {tab === 'tactic' && <TacticsPanel api={api} />}
-      {tab === 'comp' && <CompanionPanel api={api} />}
+      {tab === 'tactic' && (
+        <div className="tm-mist-rise">
+          <TacticsPanel api={api} />
+        </div>
+      )}
+      {tab === 'comp' && (
+        <div className="tm-mist-rise">
+          <CompanionPanel api={api} />
+        </div>
+      )}
 
       {tab === 'path' && (
-        <section className="cu-path">
+        <section className="cu-path tm-mist-rise">
           <PathLine path={v.path} />
           {v.path !== IDLE_SPECIAL_PATH && <SpecialPathCard api={api} level={v.level} path={v.path} />}
         </section>

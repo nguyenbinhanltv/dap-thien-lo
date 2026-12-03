@@ -205,8 +205,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* màn mực mờ như trang tab (`.idle-scrim`): bức tranh sân khấu vẫn thấy sau thẻ thưởng, không phải một tấm giấy phẳng che kín */
-  background: color-mix(in srgb, var(--u-tm-ink) 58%, transparent);
+  /* nền mực mờ là phần tử con `.idle-modal-veil` (shell.css) để loang/khô riêng, không kéo theo thẻ */
   /* hộp thoại modal: trên cả thanh trên và dock (trong vỏ idle); ngoài vỏ (trang xem cũ) giữ lớp 2 */
   z-index: var(--idle-z-dialog, 2);
 }
