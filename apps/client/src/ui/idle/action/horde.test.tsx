@@ -21,6 +21,7 @@ describe('HUD Biển Quái', () => {
     const html = renderToStaticMarkup(<ActionHud />);
     expect(html).not.toContain('hd-');
     expect(html).not.toContain('data-horde');
+    expect(html).not.toContain('data-run');
     expect(html).toContain('data-testid="act-kills"');
     expect(html).toContain('data-testid="act-wave"');
     expect(html).toContain('class="act-ribbon"');
@@ -42,6 +43,16 @@ describe('HUD Biển Quái', () => {
     expect(html).not.toContain('data-testid="act-wave"');
     expect(html).not.toContain('data-testid="hd-elite"');
     for (let i = 0; i < 5; i++) expect(html).toContain(`data-testid="act-slot-${i}"`);
+  });
+
+  it('cờ `data-run="live"` (cất nút trang chủ, thu gọn cụm điều khiển) chỉ có khi trận Biển Quái đang chạy; trận xong thì mất', () => {
+    actionStore.publish(SNAP);
+    hordeStore.publish(SEA);
+    expect(renderToStaticMarkup(<ActionHud />)).toContain('data-run="live"');
+    actionStore.publish({ ...SNAP, ended: true, winner: 'A' });
+    const done = renderToStaticMarkup(<ActionHud />);
+    expect(done).toContain('data-horde="1"');
+    expect(done).not.toContain('data-run');
   });
 
   it('đỉnh tinh anh: nhãn đổi, thanh máu gộp của tinh anh; mốc tinh anh đã qua thì sáng kim', () => {

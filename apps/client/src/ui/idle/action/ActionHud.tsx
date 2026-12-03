@@ -35,6 +35,7 @@ export function ActionHud({ preview }: { preview?: boolean }) {
   const snap = useSyncExternalStore(actionStore.subscribe, actionStore.snap, actionStore.snap);
   const note = useSyncExternalStore(actionStore.subscribe, actionStore.note, actionStore.note);
   // Biển Quái (`?play=horde`): dải trên đổi sang bố cục bầy quái (thủy triều, Trảm ×N); trận chơi tay thường không đổi gì
+  // `data-run="live"` (chỉ Biển Quái, trận chưa xong): `horde.css` thu gọn cụm điều khiển, cất nút trang chủ + thanh Khoáng tới khi trận xong
   const sea = useSyncExternalStore(hordeStore.subscribe, seaLive, seaLive);
   // trận có token server = thưởng thật; không thì là trận thử cục bộ (công cụ, `?idle=mock` + tham số thử)
   const isPreview = preview ?? !note.server;
@@ -47,7 +48,7 @@ export function ActionHud({ preview }: { preview?: boolean }) {
   const hpPct = Math.max(0, Math.min(100, Math.round((snap.hp / Math.max(1, snap.hpMax)) * 100)));
   const result = snap.ended ? (snap.winner === 'A' ? I('hud.win') : snap.winner === 'timeout' ? I('hud.timeout') : I('hud.lose')) : '';
   return (
-    <div className="idle-ui act-hud" data-touch={touch ? '1' : '0'} data-horde={sea ? '1' : undefined} data-testid="act-hud" aria-label={I('action.hud')}>
+    <div className="idle-ui act-hud" data-touch={touch ? '1' : '0'} data-horde={sea ? '1' : undefined} data-run={sea && !snap.ended ? 'live' : undefined} data-testid="act-hud" aria-label={I('action.hud')}>
       <div className="act-top">
         {sea ? (
           <HordeTop snap={snap} title={title} />

@@ -284,7 +284,7 @@ Luật của lớp nhịp (hằng số ở `FEEL`):
 
 HUD:
 
-- Dải trên cao khoảng 84 px (thêm 16 px khi có tinh anh), rộng 440 px ở khung ngang và gần hết bề ngang ở khung dọc; "Trảm ×N" nằm lề phải dưới dải trên. Cùng một bố cục cho 1280×720 và 390×844, chỉ đổi bề rộng và cỡ chữ.
+- Dải trên (sau H6b, xem mục "H6b" bên dưới): khung ngang là MỘT hàng tên | máu | "Hạ n · Còn m" rồi dải thủy triều, cao khoảng 50 px, rộng 480 px; khung dọc giữ ba hàng (khoảng 84 px) trải gần hết bề ngang; có tinh anh thì thêm 16 px. "Trảm ×N" ở lề phải: màn từ 1180 px đứng ngang hàng dải trên, hẹp hơn thì nằm dưới dải.
 - Dải thủy triều: mỗi pha một đoạn, pha hiện tại dâng theo tiến độ, hạt thoi là mốc tinh anh tới (sáng kim khi đã qua); nhãn `Triều dâng` / `Triều rút` / `Tinh anh tới` / `Ải Chủ tới`. Trận Ải Chủ (không có thủy triều) không vẽ dải này.
 - Số "Trảm" ghi thẳng vào DOM qua `hordeStore.subscribeTram`, không qua React. Phần còn lại vẽ bằng React nhưng ảnh chụp đã lượng tử: `HordeTop` tự nghe kho (gốc `ActionHud` chỉ nghe cờ `live`); đo 455 lần vẽ lại trong 87 s (khoảng 5 lần/giây, trong khi khung chạy 60–120 fps).
 - Chuỗi hiển thị: `idle.horde.*` trong `packages/content/data/i18n/vi.ui.json`. CSS chỉ dùng token `--u-tm-*`.
