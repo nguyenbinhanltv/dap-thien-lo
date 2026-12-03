@@ -246,3 +246,11 @@
 - Kiểm tra: `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths` (0 lỗi), `vitest` (`shop.test.ts`, `shell.test.ts`, `side.test.tsx`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp so sánh trước/sau `shop` ở `1280×720` và `390×844` + game thật WebGPU & WebGL2: 0 lỗi console, 0 tràn ngang.
 **Gợi ý cho vòng sau:**
 - Tinh chỉnh trang Thiết Lập (`SettingsScreen.tsx` + `settings.css`) theo cùng ngôn ngữ Cổ Tịch Sống (`tm-weighty`, gạch phân dòng nét đứt giấy tuyên, nút chọn gọn đều trên mobile `390×844` và nổi bật hàng chọn 4 Phong Cách Kiếm).
+
+## [Vòng #32] - [UI/UX] - Nâng cấp trang Thiết Lập chuẩn Cổ Tịch Sống: thẻ chọn giấy tuyên cân tâm, gạch đứt phân hàng & `tm-weighty`
+**Đã làm:**
+- Trang Thiết Lập (`apps/client/src/ui/idle/SettingsScreen.tsx` + `settings.css`): gắn `tm-weighty` để mọi nút chọn (chất lượng, FPS, tiết kiệm pin, cut-in, camera, 4 phong cách kiếm, chấm báo) có phản hồi lún khi nhấn và nhấc + vành kim khi rê chuột; lồng viền trong giấy tuyên (`--u-tm-paper`) cho từng nhóm `.st-grp` và thêm đường kẻ nét đứt giữa các hàng `.st-row`.
+- Thay các nút chọn chưa kích hoạt từ chữ trơn lệch trái (bị ép `min-width: 72px`) thành thẻ giấy tuyên viền mảnh cân tâm (`min-width: 48px; justify-content: center;`) nổi bật khi rê chuột với ánh kim nhẹ, tương phản rõ với vệt cọ vàng kim tuyến của mục đang chọn; tô sắc ngọc bích (`--u-tm-jade`) cho trạng thái kết nối tốt (`data-status='ok'`); nới mô tả và khoảng đệm hợp lý trên màn hẹp `≤ 700px`.
+- Kiểm tra: `pnpm typecheck`, `pnpm lint` (ESLint + Stylelint), `pnpm docs:paths` (0 lỗi), `vitest` (`idleSettings.test.ts`, `side.test.tsx`), `vite build`, `pnpm content:check` (Nội dung hợp lệ). Chụp đối chiếu trước/sau `settings` ở `1280×720` và `390×844`: 0 lỗi console, 0 tràn ngang.
+**Gợi ý cho vòng sau:**
+- Nâng cấp vòng 9 thanh phi kiếm quanh nhân vật Nguyên Anh Kiếm tu trong `game/fx/realmAura.ts`: thay hình kiếm thô cũ (`swordFxGeometry`) bằng lưới Âm Dương Long Uyên Kiếm (`vanKiemSwordGeometry`) và đồng bộ bảng màu theo đúng 4 phong cách (`Thủy Mặc`, `Ngân Long`, `Khắc Kim`, `U Minh`).
