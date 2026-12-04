@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary, softLimit, springStep } from './overlap';
+import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary, softLimit, springStep } from './overlap';
 
-/** Cây tối giản: root → parent → bone (tên xương có trong KT_OVERLAP). */
+/**
+ * Bộ lò xo tay áo/vạt áo của S2/#C56: đã bỏ khỏi KT_OVERLAP ở #C65 (xương Twist 0 trọng số da), giữ trong test để kiểm cơ chế lò xo
+ * (giới hạn mềm, không cộng hưởng, bỏ khung dịch chuyển tức thời) với một xương có cha vung mạnh.
+ */
+const CLOTH: OverlapDef[] = [
+  { bone: 'L_ForearmTwist01', k: 110, c: 13, gain: 0.95, accel: 0.012, max: 0.75, drag: 0.03 },
+  { bone: 'R_ForearmTwist01', k: 110, c: 13, gain: 0.95, accel: 0.012, max: 0.75, drag: 0.03 },
+  { bone: 'L_ThighTwist02', k: 64, c: 10, gain: 0.6, accel: 0.03, max: 0.6, drag: 0.04 },
+];
+
+/** Cây tối giản: root → parent → bone (tên xương có trong CLOTH). */
 function rig(name = 'L_ForearmTwist01') {
   const root = new THREE.Group();
   const parent = new THREE.Object3D();
@@ -37,7 +47,7 @@ describe('overlap (S2)', () => {
 
   it('xương cha quay thì xương con quay ngược (trễ) rồi lắng; đứng yên thì không sửa gì', () => {
     const { root, parent, bone } = rig();
-    const o = new OverlapSecondary(root);
+    const o = new OverlapSecondary(root, CLOTH);
     expect(o.count).toBe(1);
     const pos = new THREE.Vector3();
     root.updateMatrixWorld(true);
@@ -64,8 +74,8 @@ describe('overlap (S2)', () => {
 
   it('cha vung nhanh liên tục (nhịp chạy) + gốc chạy 6 m/s: tay áo vung rõ nhưng không dính trần, không rung', () => {
     const { root, parent, bone } = rig();
-    const o = new OverlapSecondary(root);
-    const def = KT_OVERLAP.find((d) => d.bone === bone.name)!;
+    const o = new OverlapSecondary(root, CLOTH);
+    const def = CLOTH.find((d) => d.bone === bone.name)!;
     const pos = new THREE.Vector3();
     const dt = 1 / 60;
     const shown: number[] = [];
@@ -95,7 +105,7 @@ describe('overlap (S2)', () => {
 
   it('gốc dịch chuyển tức thời (lướt/đặt lại) không đá vạt áo', () => {
     const { root, bone } = rig('L_ThighTwist02');
-    const o = new OverlapSecondary(root);
+    const o = new OverlapSecondary(root, CLOTH);
     root.updateMatrixWorld(true);
     const pos = new THREE.Vector3();
     o.apply(1 / 60, pos);
@@ -110,7 +120,7 @@ describe('overlap (S2)', () => {
 
   it('strength = 0 tắt hẳn', () => {
     const { root } = rig('R_ForearmTwist01');
-    const o = new OverlapSecondary(root);
+    const o = new OverlapSecondary(root, CLOTH);
     o.strength = 0;
     expect(o.apply(1 / 60, new THREE.Vector3())).toBe(false);
   });
@@ -192,8 +202,56 @@ describe('overlap (S2)', () => {
     const on = mk(true);
     expect(on.lag).toBeGreaterThan(0.02);
     expect(on.err).toBeLessThan(1e-5);
-    // không bật: ma trận con lệch đúng bằng độ trễ (lỗi cũ, giữ cho KT_OVERLAP tới khi chỉnh lại)
+    // không bật: ma trận con lệch đúng bằng độ trễ (lỗi #C59/#C62 — Kiếm tu cũng bật từ #C65)
     const off = mk(false);
     expect(off.err).toBeGreaterThan(0.02);
+  });
+
+  it('Kiếm tu (#C65): chỉ cổ + lưng trên (lò xo xương Twist 0 trọng số đã bỏ), cản gần tới hạn, rebuild đưa độ trễ lên tay/đầu cả lúc đứng', () => {
+    expect(KT_OVERLAP.map((d) => d.bone)).toEqual(['Spine02', 'NeckTwist02']);
+    for (const d of KT_OVERLAP) {
+      const zeta = d.c / (2 * Math.sqrt(d.k));
+      expect(zeta).toBeGreaterThan(0.55);
+      expect(zeta).toBeLessThan(0.8);
+    }
+    // Spine01 → Spine02 → (Clavicle, NeckTwist01 → NeckTwist02 → Head); đứng yên, thân trên vặn nhanh (ra chiêu) rồi dừng
+    const root = new THREE.Group();
+    const s1 = new THREE.Object3D();
+    const s2 = new THREE.Object3D();
+    const cl = new THREE.Object3D();
+    const n1 = new THREE.Object3D();
+    const n2 = new THREE.Object3D();
+    const head = new THREE.Object3D();
+    s2.name = 'Spine02';
+    n2.name = 'NeckTwist02';
+    cl.position.x = 0.15;
+    head.position.y = 0.2;
+    root.add(s1);
+    s1.add(s2);
+    s2.add(cl, n1);
+    n1.add(n2);
+    n2.add(head);
+    const o = new OverlapSecondary(root, KT_OVERLAP, true);
+    const pos = new THREE.Vector3();
+    let worst = 0;
+    let peak = 0;
+    const want = new THREE.Quaternion();
+    const got = new THREE.Quaternion();
+    for (let i = 0; i < 40; i++) {
+      s1.rotation.y = Math.min(1, i / 8) * 1.2;
+      s2.quaternion.identity();
+      n2.quaternion.identity();
+      root.updateMatrixWorld(true); // "mixer" dựng ma trận trước lò xo
+      o.apply(1 / 60, pos);
+      peak = Math.max(peak, o.peak());
+      for (const b of [cl, head]) {
+        got.setFromRotationMatrix(b.matrixWorld);
+        b.updateWorldMatrix(true, false);
+        b.getWorldQuaternion(want);
+        worst = Math.max(worst, got.angleTo(want));
+      }
+    }
+    expect(peak).toBeGreaterThan(0.05); // thấy được khi đứng vặn người
+    expect(worst).toBeLessThan(1e-5); // ma trận vẽ = quay đã ghi (đã lên lưới)
   });
 });
