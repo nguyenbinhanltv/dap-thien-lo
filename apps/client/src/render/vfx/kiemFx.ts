@@ -225,6 +225,12 @@ const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 const safePow = (x: N, p: number | N): N => pow(max(x, 1e-5), p);
 /** `smoothstep` đảo chiều an toàn WGSL (luôn giữ `lo < hi` tránh UB trên WebGPU). */
 const invSmooth = (hi: number | N, lo: number | N, x: N): N => float(1).sub(smoothstep(lo, hi, x));
+/**
+ * #C80: hệ số thân (ngoài lõi nóng) nhánh không-mực của vết chém, tấm phẳng và vòng xung kích. `softCapHDR` chỉ chặn từng tấm, nên ở phong cách sáng
+ * (Ngân Long/Khắc Kim/U Minh, cộng sáng trên sân giấy) nhiều lớp chồng nhau lúc trúng (Lôi Đình Kiếm Ý 5: vết chém 4,8 m + chớp + vệt + tia sét)
+ * cháy trắng ~5 % khung. Thân hạ về 0,55 so với lõi (`coreLine`/`cutCore`/`starCore` vẫn ×1,45–1,6, trên ngưỡng bloom); Thủy Mặc (nhánh mực) không đổi.
+ */
+const LIT_BODY = 0.55;
 /** Nén đỉnh HDR mềm theo đường cong tiệm cận (từ VFXPlayground2Gen2ThreeJS `common.js`), giữ sắc vàng kim/lam/huyết ở lõi nóng thay vì cháy trắng. */
 const softCapHDR = (col: N, knee = 1.18, slope = 0.85): N => {
   const pk = max(col.x, max(col.y, col.z)).toVar();
@@ -320,7 +326,8 @@ function ringMaterial(): THREE.MeshStandardNodeMaterial {
   const lA = body.mul(0.9);
   const lC = vec3(uP).mul(wake.mul(fade).mul(0.85)).add(vec3(uS).mul(crest.mul(0.98))).add(vec3(uCore).mul(safePow(crest, 2.2).mul(0.68)));
   const dA = body.mul(0.42);
-  const dC = INK_DARK.mul(dA).add(min(mix(vec3(uS), vec3(uCore), band.mul(0.55)).mul(body.mul(1.6)), vec3(1.2)));
+  // #C80: chỉ đỉnh sóng tươi (crest^2,2) giữ ×1,6; thân vòng + vệt gợn hạ `LIT_BODY` (vòng quét lớn 4,6/5,8 m cháy trắng trên sân giấy)
+  const dC = INK_DARK.mul(dA).add(min(mix(vec3(uS), vec3(uCore), band.mul(0.55)).mul(body.mul(1.6).mul(mix(float(LIT_BODY), float(1), safePow(crest, 2.2)))), vec3(1.2)));
   m.colorNode = softCapHDR(mix(dC, lC, uInk));
   m.opacityNode = clamp(mix(dA, lA, uInk), 0, 1);
   m.name = 'fx-kiem-ring';
@@ -430,7 +437,8 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   const cInk = inkCol.mul(inkA).add(min(vec3(uCore).mul(coreLine.mul(inkA).mul(0.95)), vec3(1.1)));
   // 3 phong cách tối: lớp bóng mực nền (dA) + lõi năng lượng cộng HDR (litGlow)
   const dA = alpha.mul(mix(float(0.55), float(0.28), coreLine)).mul(mix(float(0.6), float(1), dryBrush)).toVar();
-  const litGlow = mix(cMain, vec3(uCore), coreLine.mul(0.85)).mul(alpha.mul(1.55));
+  // #C80: chỉ mép lõi (coreLine³) giữ ×1,55; thân cung hạ `LIT_BODY` để vết chém lớn chồng lớp không cháy trắng
+  const litGlow = mix(cMain, vec3(uCore), coreLine.mul(0.85)).mul(alpha.mul(mix(float(LIT_BODY), float(1.55), coreLine.mul(coreLine).mul(coreLine))));
   const cLit = INK_DARK.mul(dA).add(min(litGlow, vec3(1.25)));
   m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(dA, inkA, uInk), 0, 1);
@@ -494,7 +502,9 @@ function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const lA = shape.mul(f.x).mul(mix(float(1), float(0.55), k6)).toVar();
   const cInk = useCol.mul(lA).add(vec3(uCore).mul(max(starCore.mul(isStar).mul(0.95), cutCore.mul(k0).mul(0.62)).mul(f.x)));
   const dA = shape.mul(f.x).mul(mix(float(0.36), float(0.52), max(k4, k6))).toVar();
-  const cLit = INK_DARK.mul(dA).add(min(useCol.mul(shape.mul(f.x).mul(1.45)), vec3(1.25)));
+  // #C80: lõi sao chớp + sống vệt cắt giữ ×1,45 (vẫn nóng, bloom); thân tấm hạ `LIT_BODY` để nhiều tấm chồng nhau không cháy trắng
+  const litHot = max(starCore.mul(isStar), cutCore.mul(cutCore).mul(k0));
+  const cLit = INK_DARK.mul(dA).add(min(useCol.mul(shape.mul(f.x).mul(mix(float(LIT_BODY), float(1.45), litHot))), vec3(1.25)));
   // Khe nứt không gian mắt tối viền sáng (kind 7, AetherRing pattern): lõi hư không mực đen hút sâu + viền sáng xé không gian tan bằng noise erosion
   const ey = abs(p.y).toVar();
   const riftN1 = vnoise(vec2(p.y.mul(4.5).sub(time.mul(3.6)), p.x.mul(3.2)));
