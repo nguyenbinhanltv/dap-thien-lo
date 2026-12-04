@@ -103,7 +103,8 @@ export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate'
 /**
  * Trạng thái nền mà bộ kt thay clip Tripo, theo model. Kiếm tu NAM giữ clip `run` của Tripo (#C54): `kt_run` của nam có sải 0,35 m (Tripo `run` 0,92 m),
  * phải phát ~6,5× mới khớp 6 m/s nên bị kẹp 2,2× và bàn chân chống trượt tới 140–155% tốc độ thân ("trượt băng"); pose IK `kt_run` (bản `?chr=hi`)
- * cũng không có số đo riêng. Kiếm tu nữ giữ `kt_run` Tripo riêng (sải đủ, đo ở vòng #C54).
+ * cũng không có số đo riêng. Đo tư thế đứng chân ở hệ model (#C54): Tripo `run` nam quét 3,56 m/s ở 1× (sải 0,95 m), `kt_run` nam 0,3–1,1 m/s.
+ * Kiếm tu nữ giữ `kt_run` Tripo riêng (sải 0,6 m, quét ~1,95 m/s: ở trần 2,2× chân còn trượt ~28% tốc độ thân, không phải lỗi "trượt băng" như nam).
  */
 const KT_BASE_STATES: Record<V4Key, readonly (keyof typeof KT_BASE)[]> = {
   m: ['idle', 'meditate'],
