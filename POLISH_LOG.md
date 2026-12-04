@@ -1390,6 +1390,15 @@
 **Gợi ý vòng tiếp theo:**
 - Ngực còn lệch ~8° là phần vượt trần 15° (đòn thường vai xoay 25–35° ở khung chém). Muốn sát hơn: nới `CHEST_AIM_MAX` riêng cho đòn thường (clip `phi_kiem*`) rồi đo lại `cast60` + tờ ảnh bên hông; cùng lúc thử quay ngược cả tay trái (hiện chỉ `armR`) để tay trái không quét theo ngực ở chiêu hai tay.
 
+## [Vòng #C77] - [UI/UX] - Hết cuộn thư "con bướm" trên nút: Nhật Khóa trang chủ + bảng Tháp dùng ấn `seal`
+**Đã làm:**
+- `HomeHud.tsx`: nút tròn mở Nhật Khóa (`idle-quest-open`, `InkIconButton` 40 px → tranh 20 px) đổi `scroll` → `seal`. Đo ở 1× (độ phân giải ảnh chụp thật): cuộn thư xiên + nơ hai dải trong đĩa mực vẫn đọc như con bướm, phóng `--tm-spr-k` 1,4 thì chạm vành mà nơ vẫn là "cánh"; ấn đầu rồng đặc nét đọc rõ, khác hẳn túi quà Mốc Thưởng đứng ngay dưới. Không dùng `ticket` (vé Thiên Thử) hay `bp` (Đồ Phổ, #C71) để khỏi trùng nghĩa.
+- `tower/TowerBoard.tsx`: nút "Xem bảng Tháp của nhóm" (`BrushButton` s, tranh 16 px) đổi `scroll` → `seal`, cùng ấn với nút Công Trạng Bảng (#C64): mọi nút mở bảng xếp hạng một hình. `KitViewer.tsx`: nút mẫu Nhật Khóa ở bảng kit theo cùng. Tranh `scroll` vẫn trong kit (chỉ số Giảm hồi chiêu dùng nét SVG của nó), không thêm nhị phân.
+- `rewardIcon.test.ts`: test #C57 ghim `scroll` cho nút Nhiệm Vụ đổi thành `seal`; thêm test nút bảng Tháp = `seal` và quét mọi `.tsx` của `ui/idle` không còn `icon="scroll"`. Ghi ở `docs/handbook/idle-ui.md`.
+**Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths 0 lỗi, vitest `src/ui/idle` + `src/ui/u2/tm` 55 file / 318 test, content:check "Nội dung hợp lệ", vite build. Tranh thật từ R2 (`assets:pull --base <r2.dev>`). `pnpm shots idleui --only home,tower,tower-board,kit --views 1280,390,360 --query style=thuymac`: WebGPU trước + sau, `--renderer webgl2` sau, 0 lỗi console. Cận cảnh nút Nhật Khóa (server dev thật, DB tạm, trang chủ chỉ có nút khi có Nhiệm Vụ) + nút bảng Tháp (đóng / mở) ở 1280/390/360, DPR 1 và 3, trước / sau, 0 lỗi console; tờ so sánh `cmp-1x-before-after.png` ở thư mục phiên `polish/c77`. Chỉ DOM, 0 draw call 3D.
+**Gợi ý cho vòng sau:**
+- Cảnh `shots idleui` `home` chạy API giả không có `questClaim` nên không bao giờ chụp được nút Nhật Khóa (vòng này phải dựng server dev riêng): thêm `questClaim` + `quest` vào API giả của trang xem (`?ui=idle`) để cụm nút trang chủ (Chọn Ải / Tự Đẩy Tầng / Nhật Khóa / Mốc Thưởng) có trong ảnh chuẩn.
+
 ## [Vòng #C76] - [Kiếm tu VFX] - Timeline `__kiem` tra Kiếm Ấn / Kiếm Ý theo sid thật (`lookupSid`): phi kiếm thêm của Truy Hồn, thiên lôi thêm của Lôi Đình giờ hiện
 **Đã làm:**
 - `game/fx/fxTimeline.ts`: `FxAtOpts.lookupSid` → `Cast.lookupSid` (đặt lại ở `take`/`release`); `play` sự kiện `kiem` gọi `env.kiemOf(lookupSid ?? sid)`, neo `origin` gọi `originOf` cũng vậy. `skillFx.runKiem` truyền `lookupSid: sid`; khóa trả về / `drop` vẫn là `~mon<N>` riêng (không dùng lại khóa). Lỗi có sẵn (perf-auditor #C74): trước đây tra theo `~mon<N>` nên luôn null.

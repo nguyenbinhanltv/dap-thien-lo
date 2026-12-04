@@ -3,7 +3,8 @@
 // Nút chữ "Công Trạng Bảng" của Tông Môn đổi sang ấn `seal` (vòng #C64).
 // Linh Thạch pha lê nhạt trên ấn giá giấy của Bảo Các có đĩa mực nhạt + viền mực phía sau.
 // Vòng #C71: nút tròn Đồ Phổ Lục đổi `scroll` → `bp`; ấn giá Luyện Bảo có cùng đĩa mực sau Linh Thạch; ô Tín Vật Tặng Lễ một dòng ở màn hẹp.
-import { readFileSync } from 'node:fs';
+// Vòng #C77: nút mở Nhật Khóa (Nhiệm Vụ) trang chủ, nút bảng Tháp và nút mẫu ở bảng kit đổi `scroll` → ấn `seal`: không còn nút nào dùng cuộn thư xiên.
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -30,9 +31,23 @@ describe('icon nút nhận thưởng', () => {
     expect(claims).toBe(6);
   });
 
-  it('nút mở Nhiệm Vụ vẫn là cuộn thư (khác hình với Mốc Thưởng cạnh nó)', () => {
+  it('nút mở Nhật Khóa dùng ấn `seal` (cuộn thư xiên 20 px trong đĩa mực đọc như con bướm; ấn vẫn khác hình túi quà Mốc Thưởng cạnh nó, vòng #C77)', () => {
     const quest = buttons(src('HomeHud.tsx')).find((b) => b.includes('idle-quest-open'));
-    expect(quest).toMatch(/icon="scroll"/);
+    expect(quest).toMatch(/icon="seal"/);
+  });
+
+  it('nút bảng Tháp dùng ấn `seal` như Công Trạng Bảng (vòng #C77)', () => {
+    const code = src('tower/TowerBoard.tsx');
+    const at = code.indexOf('idle-tower-board-toggle');
+    const open = code.lastIndexOf('<BrushButton', at);
+    expect(open).toBeGreaterThan(-1);
+    expect(code.slice(open, at)).toMatch(/icon="seal"/);
+  });
+
+  it('không nút nào của UI idle còn dùng tranh cuộn thư `scroll` (vòng #C77)', () => {
+    const files = (readdirSync(__dirname, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !/\.test\.tsx$/.test(f));
+    expect(files.length).toBeGreaterThan(20);
+    for (const f of files) expect(src(f), f).not.toMatch(/icon=(?:"scroll"|\{[^}]*'scroll')/);
   });
 
   it('nút chữ "Công Trạng Bảng" của Tông Môn dùng ấn `seal` (cuộn thư xiên 16 px trong đĩa nút chữ cũng đọc như con bướm, vòng #C64)', () => {

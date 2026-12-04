@@ -170,7 +170,7 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
       )}
       {api.questClaim && v.quest && (
         <span className="hh-ms">
-          <InkIconButton icon="scroll" label={I('quest.open')} dot={questReady > 0} dotLabel={I('dot.label')} onClick={() => setQuestOpen((o) => !o)} data-testid="idle-quest-open" />
+          <InkIconButton icon="seal" label={I('quest.open')} dot={questReady > 0} dotLabel={I('dot.label')} onClick={() => setQuestOpen((o) => !o)} data-testid="idle-quest-open" />
           <small>{I('quest.open')}</small>
         </span>
       )}

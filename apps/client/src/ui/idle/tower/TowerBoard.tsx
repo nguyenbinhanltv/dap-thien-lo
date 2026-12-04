@@ -8,7 +8,7 @@ import { EmptyArt } from '../ScreenArt';
 /**
  * Bảng Đạp Thiên Tháp của mùa (cả nhóm bạn): bấm để tải từ server, bấm lại để ẩn. Chỉ hiện khi API có `towerBoard`.
  * Hình (vòng #C2): "bảng vàng" khung gỗ mực viền kim có mái như bảng xếp hạng Luận Đạo; ba hạng đầu số chữ giấy trên vệt kim, dòng của mình viền ngọc;
- * bảng nổi lên từ sương, từng dòng nối đuôi nhau (`--tw-i`).
+ * bảng nổi lên từ sương, từng dòng nối đuôi nhau (`--tw-i`). Nút mở dùng ấn `seal` như Công Trạng Bảng (vòng #C77: cuộn thư xiên 16 px đọc như con bướm).
  */
 export function TowerBoard({ api }: { api: IdleApi }) {
   const [rows, setRows] = useState<IdleTowerBoardRow[] | null>(null);
@@ -29,7 +29,7 @@ export function TowerBoard({ api }: { api: IdleApi }) {
       <BrushButton
         variant="ink"
         size="s"
-        icon="scroll"
+        icon="seal"
         selected={!!rows}
         disabled={busy}
         onClick={() => void load()}
