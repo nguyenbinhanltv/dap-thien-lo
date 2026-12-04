@@ -1075,6 +1075,30 @@
 - **Gợi ý cho vòng sau**:
   - Vòng #68: Nâng cấp an toàn WGSL (`safePow` thay `.pow(2.4)` trong `patchRim` trên mọi nhân vật Nguyên Anh/Hóa Thần/Ảnh Biến) & đánh bóng chất lượng thị giác cho hào quang cảnh giới & ánh kiếm cường hóa (`apps/client/src/game/fx/realmAura.ts`, `apps/client/src/game/fx/swordGlow.ts`).
 
+## [Vòng #68] - [Hào Quang Cảnh Giới & Ánh Kiếm Cường Hóa] - Chuẩn hóa WGSL `safePow` (`patchRim`), đồng bộ hạt ngũ hành/phi kiếm 4 phong cách Thủy Mặc (`realmAura.ts`) & nhịp thở ngọc-kim (`swordGlow.ts`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/game/fx/realmAura.ts`:
+    - `patchRim` (dòng 153) dùng `.pow(2.4)` trần trên vật liệu toàn thân nhân vật Nguyên Anh/Hóa Thần/Ảnh Biến — ở vùng tâm thân nhìn thẳng (`dot >= 1`), `1 - clamp(dot, 0, 1) = 0` đánh giá `pow(0, 2.4)` dễ sinh NaN WGSL.
+    - `emitParticles` vẫn phát hạt ngũ hành chứa sắc đỏ-cam `0xf0502a` (`WUXING`) và hạt đạo kiếm cố định màu lam cyan `0x9fe2f0` ngay cả khi đang ở phong cách Thủy Mặc (lệch tông với vòng 9 phi kiếm Long Uyên 4 phong cách đã làm ở Vòng #33).
+    - Quỹ đạo và vệt đuôi 9 phi kiếm Long Uyên xoay quanh nhân vật đang cứng bán kính `1,08 m` và chiều dài đuôi `0,8` cố định.
+  - `apps/client/src/game/fx/swordGlow.ts`:
+    - Vỏ ánh kiếm cường hóa `+7` / `+10` dùng `AdditiveBlending` + `markBloom(1.8)` + màu neon (`0x6dffc4` / `0xffc23a`) dễ cháy trắng trên nền giấy sáng Thủy Mặc, nhịp thở chỉ là 1 sóng `sin` đơn điệu.
+- **Đã làm**:
+  - `apps/client/src/game/fx/realmAura.ts` (**0 draw call thêm**, 0 alloc trong `update()`):
+    - Thay `.pow(2.4)` trong `patchRim` → `safePow()` từ `render/vfx/common.ts`.
+    - Bổ sung bảng hạt ngũ hành Thủy Mặc `WUXING_TM` (giấy ngà, thanh ngọc, lam khói, mực tàu, vàng kim cổ — không đỏ/cam) và đồng bộ màu hạt đạo kiếm theo đúng 4 phong cách Long Uyên (`KIEM_AURA_STYLE[kiemStyle].mote`).
+    - Thêm nhịp thở bán kính quỹ đạo (`±0,05 m`) và nhịp thở chiều dài/độ mờ đuôi vệt kiếm (`0,8 ± 0,14`) lệch pha cho từng thanh trong vòng phi kiếm.
+  - `apps/client/src/game/fx/swordGlow.ts` (**0 draw call thêm**, 0 alloc trong `update()`):
+    - Bổ sung bảng màu Thủy Mặc `STAGES_TM` (ngọc bích cổ `0x2d7a68` ở `+7`, vàng kim cổ `0xc8a448` ở `+10`) kết hợp `NormalBlending` & tắt bloom cháy nền khi `FLAGS.thuymac`.
+    - Nâng cấp nhịp thở lên 2 họa âm tự nhiên (`0.35 sin(wt) + 0.15 sin(1.7wt + 0.8)`) và thêm độ giãn thở nhẹ cho vệt kiếm khí mũi kiếm `+10`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `src/game/fx`, `longUyen.test.ts`): **41/41 file, 424/424 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_khi_tram` trên cả WebGPU (`r68/after/r68_webgpu/u-006.png`) và WebGL2 (`r68/after/r68_webgl2/u-012.png`, `u-016.png`): 0 lỗi console, trận đồ Thái Cực, 3 lưỡi trăng và kiếm sĩ sắc nét đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #69: Triệt tiêu cấp phát bộ nhớ tạm (`new THREE.Vector3()` / closure) trong các vòng lặp `ticker` và `update()` của VFX Kiếm Tu (`apps/client/src/game/fx/kiemSkills.ts` dòng 226–227, `apps/client/src/render/vfx/kiemFx.ts`) + kiểm toán bộ đệm tái dùng trên `apps/client/src/game/fx/statusFx.ts` & `methodFx.ts` (Rule C: 0 rác bộ nhớ trong render loop).
+
 ## [Vòng #C40] - [UI/UX] - Trang Tông Môn: băng tông môn có ấn mực boss tuần, máu chung nét cọ dài, ba ô "của bạn", Công Trạng Bảng thành dòng cuộn giấy, khoảnh khắc ấn khi đánh / nhận
 **Đã làm:**
 - Tông Môn giả cho trang xem (`apps/client/src/ui/idle/sect/sectMock.ts`, cờ `sect=1|claim|spent` ở `mount.tsx` và `?idle=mock` ở `IdleRoot.tsx`): cùng hình `SectView` / bảng / trận của giao thức shared, gọi đúng hàm shared server dùng (`sectBossOfWeek`, `sectWeekEnd`, `sectTargetMilli`, `sectMilli`, `pillsValid`, `sectWeekReward`), lỗi `gate/no_pill/attempts/done/nothing` như `SectService`; không đổi server. Test `sectMock.test.ts` (6). Ảnh mới `sect`, `sect-claim`, `sect-spent`, `sect-lock`, `sect-noart`, `sect-hover`, `sect-board`, `sect-hit`, `sect-hit-end`, `sect-claimed` ở `tools/perf/src/scenarios/idleui.ts`.

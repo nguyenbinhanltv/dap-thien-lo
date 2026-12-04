@@ -15,6 +15,7 @@ import { float, materialEmissive, normalView, positionViewDirection, uniform, ve
 import { PF_DEAD, PF_FLYING, PF_MEDITATING, type FxQuality, type FxSprite } from '@dtl/shared';
 import type { FxKind, FxMesh } from '../../render/materials/vfx';
 import { shapeGeometry, QUAD_XZ } from '../../render/vfx/fxShapes';
+import { safePow } from '../../render/vfx/common';
 import { getVanKiemStyle, longUyenAuraSwordGeometry } from '../../render/vfx/vanKiemFx';
 import type { LongUyenStyleKey } from '../../render/weapons/longUyen/styles';
 import { DECAL_RUNE } from '../../render/vfx/stylized';
@@ -125,6 +126,8 @@ const RIM = { 2: { hex: 0xffd98a, k: 0.8 }, 3: { hex: 0xbfd6ff, k: 1.8 }, 4: { h
 /** Dạ Họa (`?style=dahoa`): nhân cường độ viền emissive của hào quang cảnh giới; ở cấp 30 (Hóa Thần) viền cộng vào nền tối làm thân nhân vật trắng xóa, mất chi tiết áo. */
 export const RIM_DAHOA_K = 0.2;
 const WUXING = [0xf4ecd0, 0x4fd16a, 0x3a8cf0, 0xf0502a, 0xe3b43a];
+/** Bảng hạt ngũ hành cho Thủy Mặc: giấy ngà, thanh ngọc, lam khói, mực tàu, vàng kim cổ (không đỏ/cam trên nền giấy sáng). */
+const WUXING_TM = [0xdfd5b8, 0x3e8c74, 0x4e7b8a, 0x262a29, 0xb89c4e];
 
 /** Màu theo đạo (phi kiếm, hạt linh khí, viền tranh pháp tướng). */
 // `artTint` nhân vào màu tranh, `artUnder` là lớp bóng sẫm sau tranh. Từ 01/12 chỉ còn đạo kiếm (Kiếm tu + Lâm Thồn).
@@ -150,7 +153,7 @@ function patchRim(mat: THREE.Material): void {
   const m = mat as THREE.MeshStandardNodeMaterial;
   if (!m.isNodeMaterial || rimPatched.has(mat)) return;
   rimPatched.add(mat);
-  const fres = float(1).sub(normalView.dot(positionViewDirection).clamp(0, 1)).pow(2.4);
+  const fres = safePow(float(1).sub(normalView.dot(positionViewDirection).clamp(0, 1)), 2.4);
   const rim = vec3(uRim).mul(fres);
   m.emissiveNode = ((m.emissiveNode as unknown as { add(x: unknown): THREE.Node } | null) ?? materialEmissive).add(rim);
   m.needsUpdate = true;
@@ -449,12 +452,15 @@ export class RealmAuraFx {
       }
     }
     au.acc = Math.min(au.acc + dt * 9 * sc, 5);
+    const wuxingPal = FLAGS.thuymac ? WUXING_TM : WUXING;
+    const kiemStyle: LongUyenStyleKey = au.sid === this.env.mySid() ? getVanKiemStyle() : 'thuymac';
+    const daoMote = dao === 'kiem' ? KIEM_AURA_STYLE[kiemStyle].mote : GOLD.core;
     while (au.acc >= 1) {
       au.acc -= 1;
       const ang = Math.random() * Math.PI * 2;
       const r = 0.35 + Math.random() * 0.6;
       const sp = 0.2;
-      const col = stage >= 2 && Math.random() < 0.35 ? WUXING[(Math.random() * 5) | 0]! : stage <= 1 ? GOLD.core : DAO_LOOK[dao].mote;
+      const col = stage >= 2 && Math.random() < 0.35 ? wuxingPal[(Math.random() * 5) | 0]! : stage <= 1 ? GOLD.core : daoMote;
       pp.emit(
         'glow',
         p.x + Math.cos(ang) * r,
@@ -786,9 +792,10 @@ export class RealmAuraFx {
           for (let i = 0; i < n; i++) {
             const s = swords[i]!;
             const ang = c.t * 0.42 + (i / n) * Math.PI * 2;
-            const x = c.p.x + Math.cos(ang) * 1.08;
+            const rad = 1.08 + Math.sin(c.t * 1.1 + i * 0.9) * 0.05;
+            const x = c.p.x + Math.cos(ang) * rad;
             const y = c.p.y + 1.18 + Math.sin(c.t * 1.9 + i * 1.7) * 0.08;
-            const z = c.p.z + Math.sin(ang) * 1.08;
+            const z = c.p.z + Math.sin(ang) * rad;
             s.position.set(x, y, z);
             // Mũi kiếm theo hướng xoay (tiếp tuyến), chúc nhẹ lên và nghiêng cạnh lưỡi bắt ánh viền kim/phong cách.
             const dir = _v.set(-Math.sin(ang), 0.14, Math.cos(ang)).normalize();
@@ -798,10 +805,11 @@ export class RealmAuraFx {
             show(c, s, c.gate, orbitRole);
             if (detail) {
               const tr = trails[i]!;
+              const breath = Math.sin(c.t * 2.6 + i * 1.2);
               tr.position.set(x, y, z);
               face(tr, dir.negate());
-              tr.scale.set(0.22, 0.22, 0.8);
-              show(c, tr, c.gate * 0.52, orbitRole);
+              tr.scale.set(0.22, 0.22, 0.8 + breath * 0.14);
+              show(c, tr, c.gate * (0.48 + breath * 0.08), orbitRole);
             }
           }
         });

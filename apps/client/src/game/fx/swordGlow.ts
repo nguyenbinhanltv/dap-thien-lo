@@ -2,6 +2,7 @@
 // Chỉ là lớp hình (server gửi bậc `wg` qua state): 1 mesh cộng sáng ở +7, 2 mesh ở +10, chỉ cho người có kiếm ≥ +7
 // trong tầm nhìn. Không thêm đèn, không đổ bóng; bloom chọn lọc giữ viền mềm.
 import * as THREE from 'three/webgpu';
+import { FLAGS } from '../../base/flags';
 import { markBloom } from '../../render/post';
 import { G } from '../core/geo';
 
@@ -29,17 +30,24 @@ const STAGES: Record<1 | 2, Stage> = {
   1: { color: 0x6dffc4, opacity: 0.5, pulse: 0.14, w: 0.06, t: 0.028 },
   2: { color: 0xffc23a, opacity: 0.75, pulse: 0.18, w: 0.1, t: 0.045 },
 };
+/** Bảng màu Thủy Mặc: ngọc bích cổ (+7) & vàng kim cổ (+10), pha trộn thường đọc rõ trên nền giấy sáng không cháy neon. */
+const STAGES_TM: Record<1 | 2, Stage> = {
+  1: { color: 0x2d7a68, opacity: 0.46, pulse: 0.12, w: 0.06, t: 0.028 },
+  2: { color: 0xc8a448, opacity: 0.68, pulse: 0.15, w: 0.1, t: 0.045 },
+};
+
+const stageTable = () => (FLAGS.thuymac ? STAGES_TM : STAGES);
 
 function glowMat(color: number): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({
     color,
     transparent: true,
     opacity: 0.3,
-    blending: THREE.AdditiveBlending,
+    blending: FLAGS.thuymac ? THREE.NormalBlending : THREE.AdditiveBlending,
     depthWrite: false,
     fog: false,
   });
-  markBloom(m, 1.8);
+  markBloom(m, FLAGS.thuymac ? 0 : 1.8);
   return m;
 }
 
@@ -47,8 +55,8 @@ export class SwordGlow {
   readonly group = new THREE.Group();
   private sheath: THREE.Mesh;
   private streak: THREE.Mesh;
-  private sheathMat = glowMat(STAGES[1].color);
-  private streakMat = glowMat(STAGES[2].color);
+  private sheathMat = glowMat(stageTable()[1].color);
+  private streakMat = glowMat(stageTable()[2].color);
   private stage = 0;
   /** Màu theo bộ trang bị (P3-4); null = màu theo bậc cường hóa. */
   private tint: number | null = null;
@@ -90,10 +98,11 @@ export class SwordGlow {
     this.stage = s;
     this.group.visible = s > 0;
     if (!s) return;
-    const st = STAGES[s as 1 | 2];
+    const tbl = stageTable();
+    const st = tbl[s as 1 | 2];
     this.sheathMat.color.setHex(this.tint ?? st.color);
     // Vệt kiếm khí luôn đặt lại màu (về màu +10 khi bỏ tint) để không giữ màu bộ cũ.
-    this.streakMat.color.setHex(this.tint ?? STAGES[2].color);
+    this.streakMat.color.setHex(this.tint ?? tbl[2].color);
     this.sheath.position.set(0, 0, this.dims.start + this.dims.len / 2);
     this.sheath.scale.set(st.w, st.t, this.dims.len / 2 + 0.05);
     // Vệt kiếm khí chỉ có ở +10: dải mảnh kéo dài quá mũi, nhạt dần.
@@ -106,10 +115,13 @@ export class SwordGlow {
   update(dt: number, boneWorld: THREE.Matrix4): void {
     if (!this.stage) return;
     this.time += dt;
-    const st = STAGES[this.stage as 1 | 2];
-    const k = 0.5 + 0.5 * Math.sin(this.time * (this.stage === 2 ? 5.5 : 3.2));
+    const st = stageTable()[this.stage as 1 | 2];
+    const w = this.stage === 2 ? 5.5 : 3.2;
+    // Nhịp thở hai họa âm (hô hấp kiếm ý tự nhiên hơn sóng sin đơn điệu).
+    const k = 0.5 + 0.35 * Math.sin(this.time * w) + 0.15 * Math.sin(this.time * w * 1.7 + 0.8);
     this.sheathMat.opacity = st.opacity + (k - 0.5) * 2 * st.pulse;
-    this.streakMat.opacity = 0.3 + 0.15 * k;
+    this.streakMat.opacity = (FLAGS.thuymac ? 0.28 : 0.3) + 0.15 * k;
+    if (this.stage === 2) this.streak.scale.z = this.dims.len * (0.56 + 0.09 * k);
     this.group.matrix.copy(boneWorld).multiply(this.tmp.copy(this.local));
     this.group.matrixWorldNeedsUpdate = true;
   }
