@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { KT_OVERLAP, OverlapSecondary, softLimit, springStep } from './overlap';
+import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary, softLimit, springStep } from './overlap';
 
 /** Cây tối giản: root → parent → bone (tên xương có trong KT_OVERLAP). */
 function rig(name = 'L_ForearmTwist01') {
@@ -113,5 +113,87 @@ describe('overlap (S2)', () => {
     const o = new OverlapSecondary(root);
     o.strength = 0;
     expect(o.apply(1 / 60, new THREE.Vector3())).toBe(false);
+  });
+
+  it('Lâm Thồn (#C62): chỉ cổ + lưng trên, cản gần tới hạn; chạy + quay đầu 180° thì đầu trễ thấy được, không dính trần, lắng hết', () => {
+    for (const d of LT_OVERLAP) {
+      const zeta = d.c / (2 * Math.sqrt(d.k));
+      expect(zeta).toBeGreaterThan(0.55);
+      expect(zeta).toBeLessThan(0.8);
+    }
+    expect(LT_OVERLAP.map((d) => d.bone)).toEqual(['Spine02', 'NeckTwist02']);
+    // Spine01 (gốc quay theo hướng chạy) → Spine02 → NeckTwist01 → NeckTwist02
+    const root = new THREE.Group();
+    const s1 = new THREE.Object3D();
+    const s2 = new THREE.Object3D();
+    const n1 = new THREE.Object3D();
+    const n2 = new THREE.Object3D();
+    s2.name = 'Spine02';
+    n2.name = 'NeckTwist02';
+    root.add(s1);
+    s1.add(s2);
+    s2.add(n1);
+    n1.add(n2);
+    const o = new OverlapSecondary(root, LT_OVERLAP);
+    expect(o.count).toBe(2);
+    const pos = new THREE.Vector3();
+    const dt = 1 / 60;
+    const max = Math.max(...LT_OVERLAP.map((d) => d.max));
+    const shown: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      const t = i * dt;
+      // chạy 6 m/s, thân lắc nhẹ theo nhịp chạy; giữa chừng quay đầu 180° trong 0,25 s rồi chạy ngược lại
+      const turn = Math.min(1, Math.max(0, (t - 2) / 0.25));
+      root.rotation.y = Math.PI * turn;
+      s1.rotation.z = 0.08 * Math.sin(2 * Math.PI * 2.6 * t);
+      root.updateMatrixWorld(true);
+      s2.quaternion.identity();
+      n2.quaternion.identity();
+      pos.z += (turn < 0.5 ? 6 : -6) * dt;
+      o.apply(dt, pos);
+      shown.push(o.peak());
+    }
+    expect(Math.max(...shown)).toBeGreaterThan(0.08); // đầu trễ thấy được khi quay
+    expect(Math.max(...shown)).toBeLessThan(max); // giới hạn mềm: không chạm trần
+    // dừng hẳn: lắng về 0
+    for (let i = 0; i < 240; i++) {
+      s2.quaternion.identity();
+      n2.quaternion.identity();
+      o.apply(dt, pos);
+    }
+    expect(o.peak()).toBeLessThan(0.005);
+  });
+
+  it('rebuild (#C62): độ trễ lên tới ma trận thế giới của xương con (Head dưới NeckTwist02) ngay trong khung, không đợi mixer', () => {
+    const mk = (rebuild: boolean) => {
+      const root = new THREE.Group();
+      const n1 = new THREE.Object3D();
+      const n2 = new THREE.Object3D();
+      const head = new THREE.Object3D();
+      n2.name = 'NeckTwist02';
+      head.position.y = 0.2;
+      root.add(n1);
+      n1.add(n2);
+      n2.add(head);
+      const o = new OverlapSecondary(root, LT_OVERLAP, rebuild);
+      const pos = new THREE.Vector3();
+      for (let i = 0; i < 8; i++) {
+        n1.rotation.y = 0.1 * i;
+        n2.quaternion.identity();
+        root.updateMatrixWorld(true); // "mixer" dựng ma trận trước lò xo
+        o.apply(1 / 60, pos);
+      }
+      const got = new THREE.Quaternion().setFromRotationMatrix(head.matrixWorld);
+      const want = new THREE.Quaternion();
+      n2.updateMatrixWorld(true);
+      head.getWorldQuaternion(want);
+      return { lag: o.peak(), err: got.angleTo(want) };
+    };
+    const on = mk(true);
+    expect(on.lag).toBeGreaterThan(0.02);
+    expect(on.err).toBeLessThan(1e-5);
+    // không bật: ma trận con lệch đúng bằng độ trễ (lỗi cũ, giữ cho KT_OVERLAP tới khi chỉnh lại)
+    const off = mk(false);
+    expect(off.err).toBeGreaterThan(0.02);
   });
 });

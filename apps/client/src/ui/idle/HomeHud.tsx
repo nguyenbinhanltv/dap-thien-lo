@@ -177,7 +177,7 @@ export function HomeSide({ api, onOpenStage }: { api: IdleApi; onOpenStage: () =
       {quest.item && <QuestPanel api={api} leaving={quest.leaving} onClose={() => setQuestOpen(false)} />}
       {api.milestones && stageId && (
         <span className="hh-ms">
-          <InkIconButton icon="scroll" label={I('hud2.ms')} dot={claimable > 0} dotLabel={I('dot.label')} onClick={onOpenStage} />
+          <InkIconButton icon="bag" label={I('hud2.ms')} dot={claimable > 0} dotLabel={I('dot.label')} onClick={onOpenStage} />
           <small>{I('hud2.ms')}</small>
         </span>
       )}
