@@ -1,0 +1,55 @@
+// Icon thưởng đọc được với tranh thật (vòng #C57): cuộn thư `scroll` 16 px xiên trong đĩa mực của nút "Nhận" / "Nhận Hết" / Mốc Thưởng
+// đọc như con bướm → nút NHẬN THƯỞNG dùng túi quà `bag`; `scroll` chỉ còn cho nút mở bảng / sổ (Nhiệm Vụ, bảng xếp hạng, Đồ Phổ).
+// Linh Thạch pha lê nhạt trên ấn giá giấy của Bảo Các có đĩa mực nhạt + viền mực phía sau.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const src = (f: string): string => readFileSync(join(__dirname, f), 'utf8');
+const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** Mọi thẻ mở nút (BrushButton / InkIconButton) có `icon=` trong file (mỗi thẻ mở nằm trên một dòng; thân có `=>` nên không cắt theo `>`). */
+const buttons = (code: string): string[] => code.split('\n').filter((l) => /<(?:BrushButton|InkIconButton)\b/.test(l) && /\bicon="[a-z_]+"/.test(l));
+
+describe('icon nút nhận thưởng', () => {
+  const files = ['QuestPanel.tsx', 'gift/GiftPanel.tsx', 'sect/SectPanel.tsx', 'HomeHud.tsx'];
+
+  it('nút nhận thưởng dùng túi quà, không dùng cuộn thư', () => {
+    let claims = 0;
+    for (const f of files) {
+      for (const b of buttons(src(f))) {
+        const isClaim = /claim(All)?\(|hud2\.ms/.test(b);
+        if (!isClaim) continue;
+        claims++;
+        expect(b, f).toMatch(/icon="bag"/);
+      }
+    }
+    // Rương Nhiệm Vụ, Nhận + Nhận Hết thư quà, 2 nút Tông Môn, Mốc Thưởng
+    expect(claims).toBe(6);
+  });
+
+  it('nút mở Nhiệm Vụ vẫn là cuộn thư (khác hình với Mốc Thưởng cạnh nó)', () => {
+    const quest = buttons(src('HomeHud.tsx')).find((b) => b.includes('idle-quest-open'));
+    expect(quest).toMatch(/icon="scroll"/);
+  });
+});
+
+describe('Linh Thạch trên ấn giá Bảo Các', () => {
+  const css = strip(src('shop.css'));
+
+  it('có đĩa mực nhạt sau tranh `stone`, chỉ khi kit ảnh bật, chỉ token --u-tm-*', () => {
+    const m = css.match(/\.tm-kit \.shp-price > \.tm-iw:has\(> \.tm-spr\[data-i='stone'\]\) \{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    const body = m![1]!;
+    expect(body).toMatch(/radial-gradient/);
+    expect(body).toMatch(/var\(--u-tm-ink\)/);
+    expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+
+  it('tranh pha lê có viền mực mảnh (drop-shadow), không đổi cỡ ô 16 px', () => {
+    const m = css.match(/\.tm-kit \.shp-price > \.tm-iw > \.tm-spr\[data-i='stone'\] \{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toMatch(/drop-shadow\([^)]*var\(--u-tm-ink\)/);
+    expect(m![1]).not.toMatch(/width|height|transform/);
+  });
+});

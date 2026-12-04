@@ -122,12 +122,12 @@ export function SectPanel({ api, sect }: { api: IdleApi; sect: SectApi }) {
         {(s.killReady || s.weekClaim) && (
           <div className="sp-claims">
             {s.killReady && (
-              <BrushButton variant="gold" size="s" icon="scroll" dot dotLabel={I('dot.label')} onClick={() => claim('kill')} data-testid="idle-sect-claim-kill">
+              <BrushButton variant="gold" size="s" icon="bag" dot dotLabel={I('dot.label')} onClick={() => claim('kill')} data-testid="idle-sect-claim-kill">
                 {I('sect.claim.kill')}
               </BrushButton>
             )}
             {s.weekClaim && (
-              <BrushButton variant="gold" size="s" icon="scroll" dot dotLabel={I('dot.label')} onClick={() => claim('week')} data-testid="idle-sect-claim-week">
+              <BrushButton variant="gold" size="s" icon="bag" dot dotLabel={I('dot.label')} onClick={() => claim('week')} data-testid="idle-sect-claim-week">
                 {I('sect.claim.week', { rank: s.weekClaim.rank })}
               </BrushButton>
             )}
