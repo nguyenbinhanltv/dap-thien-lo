@@ -27,6 +27,7 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
+import { slewYaw, type RenderPose } from '../action/renderLerp';
 import { v4KeyOf } from '../character/tripoV4';
 
 import * as THREE from 'three/webgpu';
@@ -142,6 +143,12 @@ export class StagePresenter {
   /** Vận tốc thật (m/s, làm mượt) của nhân vật mình trên sân: đưa cho engine để chọn clip đi/chạy và nhịp bước. */
   private meSpeed = 0;
   private meLast: { x: number; z: number } | null = null;
+  /**
+   * Tư thế VẼ của mình (vòng #C51): nguồn bước cố định thì nội suy giữa hai bước (`CueSource.renderPose`), phát lại thì chép thẳng; `yaw` là hướng
+   * mặt đã xoay mượt (có trần tốc độ, `slewYaw`), không lật 180° trong một khung. Engine, camera bám theo và vòng nhìn xuyên đọc cùng một tư thế.
+   */
+  readonly meRender: RenderPose = { x: 0, z: 0, yaw: Number.NaN, speed: 0, snap: false };
+  private readonly mePose: RenderPose = { x: 0, z: 0, yaw: 0, speed: 0, snap: false };
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây trận còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
   /** Hiệu ứng kéo dài kiểu mới (tư thế/trận/hiện thân) đang bật: tắt khi hết `left` giây trận hoặc chủ chết. */
@@ -191,6 +198,10 @@ export class StagePresenter {
   reset(src: CueSource, match: StageMatch): void {
     this.src = src;
     this.match = match;
+    // trận mới: tư thế vẽ nhận thẳng chỗ đứng / hướng mới, không trượt hay xoay từ trận cũ
+    this.meLast = null;
+    this.meSpeed = 0;
+    this.meRender.yaw = Number.NaN;
     if (!match.pvp) this.view.players.delete(OPP_ID);
     this.oppCombo = 0;
     this.ultsSeen = 0;
@@ -246,14 +257,33 @@ export class StagePresenter {
     this.tickHoldDead(dt);
   }
 
-  /** Vận tốc thật của mình = quãng đi / dt (hit-stop dừng thời gian trận nên tự về 0); làm mượt như đường di chuyển thường. */
+  /**
+   * Tư thế vẽ + tốc độ hoạt ảnh của mình. Nguồn bước cố định (`renderPose`): vị trí nội suy, tốc độ = tốc độ mô phỏng của bước cuối (bước nhảy xa giữ
+   * tốc độ cũ), làm mượt nhẹ để đổi bước không gãy. Phát lại: quãng đi / dt như cũ (hit-stop dừng thời gian trận nên tự về 0). Hướng mặt xoay có trần.
+   */
   private trackSpeed(dt: number): void {
     const a = this.src.ent(this.meIdx);
     if (!a || dt < 1e-4) return;
-    const last = this.meLast;
-    const sp = last ? Math.hypot(a.x - last.x, a.z - last.z) / dt : 0;
-    this.meLast = { x: a.x, z: a.z };
-    this.meSpeed += (Math.min(sp, 40) - this.meSpeed) * Math.min(1, dt * 12);
+    const r = this.meRender;
+    const p = this.mePose;
+    let sp: number;
+    if (this.src.renderPose?.(this.meIdx, p)) {
+      r.x = p.x;
+      r.z = p.z;
+      r.snap = p.snap;
+      sp = p.snap ? this.meSpeed : p.speed;
+      this.meSpeed += (Math.min(sp, 40) - this.meSpeed) * Math.min(1, dt * 20);
+    } else {
+      const last = this.meLast;
+      sp = last ? Math.hypot(a.x - last.x, a.z - last.z) / dt : 0;
+      this.meLast = { x: a.x, z: a.z };
+      r.x = a.x;
+      r.z = a.z;
+      r.snap = false;
+      this.meSpeed += (Math.min(sp, 40) - this.meSpeed) * Math.min(1, dt * 12);
+    }
+    r.speed = this.meSpeed;
+    r.yaw = slewYaw(r.yaw, a.yaw, dt);
   }
 
   /** Thanh máu trên đầu: phe ta + địch còn sống. Chiếu bằng camera khung trước (lệch ≤ 1 khung). */
@@ -266,8 +296,11 @@ export class StagePresenter {
       if (!e.visible || !e.alive || e.moving > 0) continue;
       const id = this.monId(e.idx);
       // phe ta: đỉnh đầu theo độ cao nhân vật (topOf của người chơi nằm trên cả bảng tên); địch: topOf
-      if (this.isPlayer(e.idx)) _top.set(e.x, groundAt(e.x, e.z) + 2.15, e.z);
-      else if (!eng.ents.topOf(id, _top)) continue;
+      if (this.isPlayer(e.idx)) {
+        // mình: theo tư thế VẼ (nội suy, #C51) để thanh máu đi cùng thân, không giật 30 Hz trên đầu nhân vật đang lướt mượt
+        const r = e.idx === this.meIdx && Number.isFinite(this.meRender.yaw) ? this.meRender : e;
+        _top.set(r.x, groundAt(r.x, r.z) + 2.15, r.z);
+      } else if (!eng.ents.topOf(id, _top)) continue;
       const p = projectPx(_top, eng.camera, w, h);
       if (!p) continue;
       const pips = this.pipsOf(e.idx);
@@ -290,9 +323,15 @@ export class StagePresenter {
   syncLocal(): void {
     const a = this.src.ent(this.meIdx);
     if (!a) return;
-    const y = groundAt(a.x, a.z);
-    this.eng.renderPos.set(a.x, y, a.z);
-    this.eng.facing = a.yaw;
+    const r = this.meRender;
+    // chưa có nhịp nào (khung đầu của trận): tư thế vẽ = mô phỏng
+    if (!Number.isFinite(r.yaw)) {
+      r.x = a.x;
+      r.z = a.z;
+      r.yaw = a.yaw;
+    }
+    this.eng.renderPos.set(r.x, groundAt(r.x, r.z), r.z);
+    this.eng.facing = r.yaw;
     this.eng.speed = this.meSpeed < 0.05 ? 0 : this.meSpeed;
   }
 
