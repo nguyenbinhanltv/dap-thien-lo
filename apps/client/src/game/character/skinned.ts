@@ -418,6 +418,7 @@ export class SkinnedCharacter implements CharacterView {
   private innerAddZ = 0;
   /** Vặn thân trên (rad) so với hông/chân, đặt bởi `setTwist` (#C60). */
   private twist = 0;
+  private aimW = 0;
   /** Đang phát clip đi/chạy ngược vì thân quay lưng về hướng đi (#C69, `backRunOf`). */
   backRun = false;
   private rawHeight: number;
@@ -494,8 +495,19 @@ export class SkinnedCharacter implements CharacterView {
     this.rig.updateMatrixWorld(true);
   }
 
-  setTwist(rad: number): void {
+  setTwist(rad: number, aimW = 0): void {
     this.twist = Number.isFinite(rad) ? rad : 0;
+    this.aimW = aimW > 0 ? Math.min(1, aimW) : 0;
+  }
+
+  /** Trọng số chỉnh ngực về hướng ngắm (0..1, #C75): 1 suốt lúc giữ hướng ngắm tới khung chém, mờ vào/ra mượt; đặt bởi `setTwist`. */
+  protected get chestAimW(): number {
+    return this.aimW;
+  }
+
+  /** Rig IK người (chân bám đất, vặn cột sống); null với model không phải người. */
+  protected get ikRig(): IkRig | null {
+    return this.feet;
   }
 
   /** Góc vặn ngực so với hông đang đặt (rad, #C60), cho lớp con (độ đổ theo hướng chạy #C72). */
