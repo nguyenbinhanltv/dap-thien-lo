@@ -18,7 +18,7 @@ import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
-import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, RUN_LEAN_BONES } from './ktBody';
+import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
@@ -369,6 +369,11 @@ const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 const _leanQ = new THREE.Quaternion();
 const _leanAxis = new THREE.Vector3();
 const _leanLocal = new THREE.Vector3();
+const _leanD = { x: 0, z: 0 };
+const _torsoA = new THREE.Vector3();
+const _torsoB = new THREE.Vector3();
+/** Trạng thái nền phát clip chạy (chạy tới, lùi/ngang lùi về clip chạy, #C69): lớp đổ theo hướng chạy (#C72) chạy ở đây. */
+const RUN_LIKE = new Set<string | null>(['run', 'back', 'strafeL', 'strafeR']);
 const CURL_FINGER = 0.9;
 const CURL_THUMB = 0.5;
 
@@ -388,8 +393,13 @@ class TripoV4Player extends SkinnedPlayer {
   private flightPose: SwordPose = { pos: new THREE.Vector3(), tip: new THREE.Vector3(), edge: new THREE.Vector3() };
   private flightM = new THREE.Matrix4();
   /** Lớp thân bằng code (xoay/bật lùi/nâng, `ktBody.ts`) của clip đang phát và độ nghiêng khinh công đã làm mượt. */
-  private body: { fn: (u: number) => BodyOffset; u: number; rate: number; end: number } | null = null;
+  private body: { fn: (u: number) => BodyOffset; u: number; rate: number; end: number; lunge?: boolean } | null = null;
+  /** Độ đổ thân trên lớp code đã làm mượt (rad, hệ hông): `leanNow` về trước, `leanSide` về +X (#C72: đổ theo hướng chạy so với ngực). */
   private leanNow = 0;
+  private leanSide = 0;
+  /** #C72: độ đổ đầu − chậu của pose NỀN (chưa có lớp code, rad, hệ `inner`), làm mượt; đo ở khung mixer vừa ghi pose (`measureTorso`). */
+  private torso = { x: 0, z: 0, ok: false };
+  private torsoBones: { head: THREE.Object3D; hip: THREE.Object3D } | null = null;
   /**
    * Xương thân trên nhận độ đổ khinh công (`RUN_LEAN_BONES`): `base` = quay mixer đặt khung này, `out` = quay đã ghi (bằng nhau nghĩa là mixer chưa ghi lại
    * — vd. khựng đòn — nên cộng lại từ `base` cũ, không chồng góc).
@@ -409,11 +419,15 @@ class TripoV4Player extends SkinnedPlayer {
     // #C65: bộ kt cũng dựng lại ma trận (độ trễ cổ/lưng lên lưới cả lúc đứng ra chiêu, không chỉ khi độ đổ khinh công dựng lại).
     if (kt) this.overlap = new OverlapSecondary(this.rig, KT_OVERLAP, true);
     else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway, true);
-    if (kt)
+    // #C72: Lâm Thồn (rig Tripo cùng tên xương) cũng nhận lớp đổ theo hướng chạy (không có độ đổ khinh công, chỉ chỉnh khi chạy lùi/ngang)
+    if (kt || sway)
       for (const [name, w] of RUN_LEAN_BONES) {
         const bone = this.rig.getObjectByName(name);
         if (bone?.parent) this.leanBones.push({ bone, w, base: new THREE.Quaternion(), out: new THREE.Quaternion(0, 0, 0, 0) });
       }
+    const head = this.rig.getObjectByName('Head');
+    const hip = this.rig.getObjectByName('Hip');
+    if (this.leanBones.length && head && hip) this.torsoBones = { head, hip };
     for (const f of ['Index', 'Mid', 'Ring', 'Pinky', 'Thumb'])
       for (let i = 1; i <= 3; i++) {
         const bone = this.rig.getObjectByName(`R_${f}${i}`);
@@ -426,7 +440,7 @@ class TripoV4Player extends SkinnedPlayer {
     const ok = super.perform(id, o);
     // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
     const L = ok && this.overlap && o?.lunge !== false && this.performing(id) ? KT_LUNGE[id] : undefined;
-    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9 };
+    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9, lunge: true };
     return ok;
   }
 
@@ -491,20 +505,48 @@ class TripoV4Player extends SkinnedPlayer {
   /** Trả lớp thân về nghỉ (không nghiêng, không nâng, bỏ clip thân đang chạy). */
   private restBody(): void {
     this.body = null;
-    this.leanNow = 0;
+    this.leanNow = this.leanSide = 0;
+    this.torso.ok = false;
     this.leanSpine(0);
-    this.inner.position.y = 0;
+    if (this.overlap) this.inner.position.y = 0;
   }
 
   /**
    * Đổ thân trên tới `angle` rad quanh trục ngang của nhân vật, chia cho các xương `RUN_LEAN_BONES` (cộng trước vào quay mixer, hệ của xương cha).
    * Hông/chân không đổi nên chân trụ chạm đất đúng như clip (K5, #C59).
    */
-  private leanSpine(angle: number): void {
+  /**
+   * #C72: đo độ đổ đầu − chậu của pose NỀN khi mixer vừa ghi pose khung này (xương eo chưa mang lớp code: quay khác `out`; ma trận vừa dựng ở
+   * `rig.updateMatrixWorld` sau mixer + vặn ngực). Khung mixer không chạy (khựng đòn, LOD thưa) giữ số cũ. Làm mượt ~0,1 s (cộng độ mượt của lớp đổ)
+   * để nhịp nhún của vòng chạy còn một phần trên hình. Không cấp phát.
+   */
+  private measureTorso(dt: number): void {
+    const tb = this.torsoBones;
+    const L0 = this.leanBones[0];
+    if (!tb || !L0 || L0.bone.quaternion.equals(L0.out)) return;
+    _torsoA.setFromMatrixPosition(tb.head.matrixWorld);
+    _torsoB.setFromMatrixPosition(tb.hip.matrixWorld);
+    // cây xương tách (`detachRig`): vị trí là hệ `scene`, đổi hướng sang hệ `inner` bằng quay cục bộ của `scene`
+    _torsoA.sub(_torsoB).applyQuaternion(this.scene.quaternion);
+    if (!(_torsoA.y > 1e-6)) return;
+    const x = Math.atan2(_torsoA.x, _torsoA.y);
+    const z = Math.atan2(_torsoA.z, _torsoA.y);
+    const t = this.torso;
+    const k = t.ok ? Math.min(1, dt * 10) : 1;
+    t.x += (x - t.x) * k;
+    t.z += (z - t.z) * k;
+    t.ok = true;
+  }
+
+  private leanSpine(fwd: number, side = 0): void {
     if (!this.leanBones.length) return;
     let changed = false;
-    // Trục phải của nhân vật (+X của `inner`) trong hệ `scene` = hệ cây xương đã tách (`detachRig`): quay thế giới của xương cha chỉ tính trong cây đó.
-    _leanAxis.set(1, 0, 0).applyQuaternion(_leanQ.copy(this.scene.quaternion).invert());
+    // Đổ về hướng (side, fwd) của hệ `inner` = quay quanh trục (fwd, 0, −side) một góc bằng độ dài (chạy thẳng: trục +X như #C59).
+    const angle = Math.hypot(fwd, side);
+    if (angle > 1e-6) _leanAxis.set(fwd / angle, 0, -side / angle);
+    else _leanAxis.set(1, 0, 0);
+    // Trục trong hệ `scene` = hệ cây xương đã tách (`detachRig`): quay thế giới của xương cha chỉ tính trong cây đó.
+    _leanAxis.applyQuaternion(_leanQ.copy(this.scene.quaternion).invert());
     for (const L of this.leanBones) {
       const b = L.bone;
       if (!b.quaternion.equals(L.out)) L.base.copy(b.quaternion); // mixer đã ghi pose mới khung này
@@ -552,7 +594,8 @@ class TripoV4Player extends SkinnedPlayer {
    * (x/z/rotation.y của `inner` được `SkinnedCharacter.update` dựng lại mỗi khung nên cộng thẳng là đủ; position.y của người hai chân thì tự quản; rotation.x/z là độ nghiêng theo dốc của `SkinnedCharacter`, không ghi đè).
    */
   private applyBody(dt: number, a: AnimState): void {
-    if (!this.overlap) return;
+    const kt = this.overlap !== null;
+    if (!kt && !this.leanBones.length) return;
     if (a.dead || this.lodLevel !== 0) {
       // Chết / sang LOD xa: trả thân về nghỉ (position.y chỉ lớp này ghi, độ đổ xương eo/sống bỏ) để xác không nổi và LOD1 không chúi về trước.
       this.restBody();
@@ -566,14 +609,30 @@ class TripoV4Player extends SkinnedPlayer {
       if (b.u >= b.end) this.body = null;
       else o = b.fn(b.u);
     }
-    const running = this.state === 'run' && !b ? Math.min(1, a.speed / 5) : 0;
-    this.leanNow += (runBody(running).lean - this.leanNow) * Math.min(1, dt * 8);
-    this.inner.rotation.y += o.spin;
-    this.inner.position.z += o.fwd * k;
-    this.inner.position.y = o.lift * k;
-    // Khinh công đổ thân trên (xương eo/sống), không nghiêng cả `inner` quanh gốc dưới đất và không nảy thân: clip chạy tự có nhịp nhún,
+    // Khinh công (#C59, chỉ bộ kt): đổ thêm `RUN_LEAN` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
+    const run01 = RUN_LIKE.has(this.state) ? Math.min(1, a.speed / 5) : 0;
+    let lz = kt ? runBody(this.state === 'run' && !b ? run01 : 0).lean : 0;
+    let lx = 0;
+    // #C72: đổ theo HƯỚNG CHẠY so với ngực (`runLean`): chạy lùi gần đứng thẳng / ngả nhẹ ra sau, chạy ngang chỉ nghiêng nhẹ; chạy thẳng giữ nguyên.
+    // Giữ cả lúc đòn thường lao tới / clip chiêu chồng lên (độ đổ đo trên pose nền đã gồm clip chồng, nên thân vẫn đứng thẳng khi vừa lùi vừa chém;
+    // chạy thẳng thì `runLean` không đụng tới), tắt ở chiêu có lớp thân khác (xoay, nảy).
+    this.measureTorso(dt);
+    if (run01 > 0 && (!b || b.lunge) && this.torso.ok) {
+      runLean(a.moveAngle ?? 0, this.twistRad, this.torso, lz, Math.min(1, a.speed / 2.5), _leanD);
+      lx = _leanD.x;
+      lz = _leanD.z;
+    }
+    const kk = Math.min(1, dt * 8);
+    this.leanNow += (lz - this.leanNow) * kk;
+    this.leanSide += (lx - this.leanSide) * kk;
+    if (kt) {
+      this.inner.rotation.y += o.spin;
+      this.inner.position.z += o.fwd * k;
+      this.inner.position.y = o.lift * k;
+    }
+    // Đổ thân trên ở xương eo/sống, không nghiêng cả `inner` quanh gốc dưới đất và không nảy thân: clip chạy tự có nhịp nhún,
     // nghiêng cả người làm chân trụ phía sau nhấc 5–7 cm, chân trước lún (K5).
-    this.leanSpine(this.leanNow);
+    this.leanSpine(this.leanNow, this.leanSide);
   }
 
   override update(dt: number, a: AnimState): void {
