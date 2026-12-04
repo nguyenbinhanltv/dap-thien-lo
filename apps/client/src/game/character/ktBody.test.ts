@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY_CLIPS, castBody, KT_LUNGE, lungeBody, runBody, spinBody, thumpBody, ultBody, ULT_BODY } from './ktBody';
+import { BODY_CLIPS, castBody, KT_LUNGE, lungeBody, runBody, RUN_LEAN, RUN_LEAN_BONES, spinBody, thumpBody, ultBody, ULT_BODY } from './ktBody';
 
 describe('ktBody', () => {
   it('ult: đứng yên trước pha xoay, trọn một vòng khi vào khung khựng, bật lùi tại nhát giáng rồi về', () => {
@@ -36,9 +36,10 @@ describe('ktBody', () => {
       }
   });
   it('chạy: nghiêng tỉ lệ tốc độ, đứng yên không nghiêng', () => {
-    expect(runBody(0, 0)).toEqual({ lean: 0, lift: 0 });
-    expect(runBody(1, 0.1).lean).toBeGreaterThan(0.25);
-    expect(runBody(5, 0.1).lean).toBe(runBody(1, 0.1).lean);
+    expect(runBody(0)).toEqual({ lean: 0 });
+    expect(runBody(1).lean).toBeCloseTo(RUN_LEAN, 9);
+    expect(runBody(5).lean).toBe(runBody(1).lean);
+    expect(RUN_LEAN_BONES.reduce((s, [, w]) => s + w, 0)).toBeCloseTo(1, 9);
   });
   it('đòn thường: lao tới tới khung trúng rồi trôi về; đòn sau lao xa hơn', () => {
     const L = KT_LUNGE.phi_kiem_3!;
