@@ -201,6 +201,38 @@ describe('key pose dữ liệu', () => {
   });
 });
 
+describe('vặn cột sống khi ra chiêu lúc chạy (#C60)', () => {
+  const charPos = (rig: IkRig, b: THREE.Object3D) => rig.root.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
+  const yawOf = (v: THREE.Vector3) => Math.atan2(v.x, v.z);
+
+  it('ngực (đường vai) vặn đúng góc quanh trục đứng, hông/chân đứng yên; gỡ về đúng tư thế cũ, không cộng dồn', () => {
+    for (const [name, rig] of rigs()) {
+      rig.reset();
+      const b = rig.bones;
+      const shoulder0 = charPos(rig, b.armL!).sub(charPos(rig, b.armR!));
+      const footR0 = charPos(rig, b.footR!);
+      const hips0 = charPos(rig, b.hips!);
+      const q0 = b.spine!.quaternion.clone();
+      for (const rad of [0.6, -1.2]) {
+        rig.twistSpine(rad);
+        rig.root.updateMatrixWorld(true);
+        const sh = charPos(rig, b.armL!).sub(charPos(rig, b.armR!));
+        // đường vai nằm ngang: vặn quanh +Y quay nó đúng `rad`
+        expect(wrapA(yawOf(sh) - yawOf(shoulder0)), `${name} ${rad}`).toBeCloseTo(rad, 4);
+        expect(sh.y, name).toBeCloseTo(shoulder0.y, 4);
+        expect(charPos(rig, b.footR!).distanceTo(footR0), name).toBeLessThan(1e-5);
+        expect(charPos(rig, b.hips!).distanceTo(hips0), name).toBeLessThan(1e-5);
+      }
+      // mixer không ghi lại xương (giữ nguyên giá trị đã vặn): lượt sau trả về trước khi vặn, góc không cộng dồn
+      rig.twistSpine(0);
+      expect(b.spine!.quaternion.angleTo(q0), name).toBeLessThan(1e-6);
+      rig.reset();
+    }
+  });
+});
+
+const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
 describe('hướng đảo 180°', () => {
   it('slerpDir quét nửa vòng, luôn là vector đơn vị (kể cả gần ngược)', () => {
     for (const b of [

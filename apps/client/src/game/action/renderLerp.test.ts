@@ -2,7 +2,69 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_DT, type ActionInput } from '@dtl/shared';
 import { actionPlan, refBuild } from '@dtl/content/idle-build';
 import { LiveSource } from './liveSource';
-import { AimHold, aimHoldSec, aimYaw, lerpPose, slewYaw, SNAP_DIST, TURN_CAP, wrapAngle, type RenderPose } from './renderLerp';
+import {
+  AimHold,
+  aimHoldSec,
+  aimYaw,
+  bodyYawWhileAiming,
+  lerpPose,
+  slewYaw,
+  SNAP_DIST,
+  TURN_CAP,
+  TWIST_MAX,
+  twistToward,
+  wrapAngle,
+  type RenderPose,
+} from './renderLerp';
+
+describe('renderLerp: tách thân dưới / ngực khi ra chiêu lúc chạy (#C60)', () => {
+  it('ngắm trong tầm vặn: thân giữ hướng chạy, ngực vặn đủ góc tới hướng ngắm', () => {
+    for (const d of [0.3, -0.9, TWIST_MAX - 1e-3, -(TWIST_MAX - 1e-3)]) {
+      const move = 2.5;
+      const aim = wrapAngle(move + d);
+      const body = bodyYawWhileAiming(aim, move);
+      expect(body).toBeCloseTo(move, 9);
+      expect(wrapAngle(body + twistToward(aim, body) - aim)).toBeCloseTo(0, 9);
+    }
+  });
+
+  it('ngắm quá tầm vặn (chéo sau, sau lưng): thân quay vừa đủ phần dư, ngực kẹp ±TWIST_MAX vẫn tới hướng ngắm; liên tục ở biên', () => {
+    for (const d of [TWIST_MAX + 0.4, -(TWIST_MAX + 0.7), Math.PI - 0.01]) {
+      const body = bodyYawWhileAiming(d, 0);
+      const tw = twistToward(d, body);
+      expect(Math.abs(tw)).toBeCloseTo(TWIST_MAX, 9);
+      expect(wrapAngle(body + tw - d)).toBeCloseTo(0, 9);
+    }
+    const eps = 1e-6;
+    expect(Math.abs(wrapAngle(bodyYawWhileAiming(TWIST_MAX + eps, 0) - bodyYawWhileAiming(TWIST_MAX - eps, 0)))).toBeLessThan(1e-5);
+    expect(twistToward(Math.PI / 2 + 1, 0)).toBeCloseTo(TWIST_MAX, 9);
+    expect(twistToward(-2, 0)).toBeCloseTo(-TWIST_MAX, 9);
+  });
+
+  it('ngắm thẳng sau lưng: dấu lệch nhiễu ±180° không làm thân giật trái/phải (giữ phía thân đang quay)', () => {
+    const dt = 1 / 60;
+    let body = 0;
+    let tw = 0;
+    for (let i = 0; i < 40; i++) {
+      // hướng chạy dao động ±0,01 rad quanh 0 → aim − move nhảy giữa +179,4° và −179,4°
+      const move = i % 2 ? 0.01 : -0.01;
+      const prev = body;
+      body = slewYaw(body, bodyYawWhileAiming(Math.PI, move, TWIST_MAX, body), dt);
+      tw = slewYaw(tw, twistToward(Math.PI, body), dt);
+      if (i > 0) expect(Math.abs(wrapAngle(body - prev))).toBeLessThanOrEqual(TURN_CAP * dt + 1e-9);
+    }
+    expect(Math.abs(wrapAngle(Math.abs(body) - TWIST_MAX))).toBeLessThan(0.05);
+    expect(Math.abs(wrapAngle(body + tw - Math.PI))).toBeLessThan(0.01);
+  });
+
+  it('AimHold.holding theo giây trận', () => {
+    const h = new AimHold();
+    expect(h.holding(0)).toBe(false);
+    h.start(1, 0, 0.3);
+    expect(h.holding(0.2)).toBe(true);
+    expect(h.holding(0.31)).toBe(false);
+  });
+});
 
 const pose = (): RenderPose => ({ x: 0, z: 0, yaw: 0, speed: 0, snap: false });
 
