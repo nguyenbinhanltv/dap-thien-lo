@@ -54,6 +54,13 @@ const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').clic
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
+  // Luyện Bảo = lò luyện mực (vòng #C23): `-far` save xa (phẩm cao hơn trên dải tỉ lệ, thiếu khoáng: nút khóa), rê nút Luyện (gờ kim), giữa nhịp ấn kết quả đóng xuống
+  // (×3, dừng animation ở 130 ms: `-stamp`), kết quả đã yên (`-made`); save new (vừa đủ khoáng) luyện một lần
+  { name: 'forge-far', query: 'tab=forge&demo=far', steps: async (pg) => { await pg.mouse.move(2, 2); } },
+  { name: 'forge-hover', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-forge-go').hover(); await pg.waitForTimeout(400); } },
+  { name: 'forge-stamp', query: 'tab=forge', steps: async (pg) => { await pg.getByRole('button', { name: '×3' }).click(); await pg.getByTestId('idle-forge-go').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(130); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  { name: 'forge-made', query: 'tab=forge', steps: async (pg) => { await pg.getByRole('button', { name: '×3' }).click(); await pg.getByTestId('idle-forge-go').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1400); } },
+  { name: 'forge-new', query: 'tab=forge&demo=new', steps: async (pg) => { await pg.getByTestId('idle-forge-go').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1400); } },
   { name: 'upgrade', query: 'tab=upgrade' },
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo

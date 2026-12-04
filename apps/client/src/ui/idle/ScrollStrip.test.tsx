@@ -81,7 +81,7 @@ describe('dải cuộn ngang một dòng (.idle-strip + useScrollStrip)', () => 
     expect(tsx).toContain(`<span className="forge-cost-u">{I('hdr.stone')}</span>`);
     const css = bare('./forge.css');
     const wide = css.split('@media (max-width: 700px) {')[0]!;
-    expect(wide).toContain('.forge-soon-i, .forge-cost-i { display: none; }'); // biểu tượng thay chữ chỉ hiện ở màn hẹp
+    expect(wide).toContain('.forge-soon-i { display: none; }'); // biểu tượng thay chữ chỉ hiện ở màn hẹp (biểu tượng giá thành ấn giá ở mọi bề rộng từ #C23)
     expect(wide).toContain('.forge-act { display: flex; flex-direction: column; justify-content: center; gap: 8px; }');
     const n = narrow(css, '.forge-act');
     expect(n).toContain('.forge-act { flex-direction: row; flex-wrap: wrap;');

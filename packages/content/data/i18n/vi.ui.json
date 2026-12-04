@@ -985,6 +985,8 @@
   "idle.forge.state.none": "Chưa luyện",
   "idle.forge.soon": "Sắp có",
   "idle.forge.batch": "Số lần luyện",
+  "idle.forge.odds": "Tỉ lệ phẩm chất",
+  "idle.forge.worn": "Đã trang bị",
   "idle.hud2.wave": "đợt {n}/{max}",
   "idle.hud2.boss.go": "Khiêu Chiến Ải Chủ",
   "idle.hud2.boss.need": "Cần thắng Tầng {n} trước",
