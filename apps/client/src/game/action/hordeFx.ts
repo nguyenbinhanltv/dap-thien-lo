@@ -28,6 +28,10 @@
 // nhỏ trồi lên từ đất trước người, đốm vàng tụ về ngực) → Báo hiệu (dải chữ nhật mực + chỉ vàng mép) → Giữ (khựng thuần hình `SKILL_FEEL.line`: lưỡi đầu
 // vừa rời gốc, phình + đầu nét chớp) → Tấn công (ba lưỡi trăng DỰNG ĐỨNG 3D bay thấp nối đuôi đúng tốc độ mô phỏng, bóng lưu vàng phía sau, rãnh mực kéo
 // theo lưỡi đầu, tia vàng ở gốc + dưới hai sừng, gợn mực ở gốc; rung do `SKILL_FEEL.line`) → Hậu quả (lưỡi dừng cuối tầm, lún và rã mép vàng; rãnh mực rã).
+// Phi Kiếm Truy Hồn (`orbit` r 4, "vương miện kiếm ngang", polish #C28) có bóng `SKIN_CROWN`: Chuẩn bị (bảy kiếm lần lượt rút ra từ ngực, trượt ra quỹ đạo,
+// xoay nằm ngang; vệt lụa bắt đầu kéo) → Báo hiệu (vành dải trúng nở + vòng lụa khép dần) → Giữ (khựng thuần hình `SKILL_FEEL.orbit`: vòng khép đủ, lõi
+// chớp, tia vàng tóe từ bảy kiếm) → Tấn công (bảy kiếm nằm ngang xoay ngang hông kéo bảy vệt lụa vàng nối thành vòng liền, mỗi nhịp lõi sáng lại + tia ở
+// mũi kiếm, gợn mực tròn ở nhịp đầu; rung do `SKILL_FEEL.orbit`) → Hậu quả (kiếm quay mũi bay vút ra ngoài và rã, vòng lụa giãn, đứt thành vệt, chùng, rã).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
 
@@ -107,6 +111,8 @@ export interface RibbonSink {
     jade?: number,
     /** Dựng đứng (#C17): 1 = cung trong mặt phẳng đứng vuông góc hướng θ0 (lưỡi trăng bay), `leanX` thành độ ngả sừng về sau theo R. */
     stand?: number,
+    /** Lụa vàng (#C28): thân mực trộn thường ngả vàng cổ ở nửa trước (0..1); bỏ trống = 0. */
+    silk?: number,
   ): void;
   commit(): void;
 }
@@ -249,11 +255,18 @@ export const SKIN_MOON = 5;
  * chiêu (Hô Phong Hoán Vũ cùng loại hình giữ "lốc mưa xiên"); thiếu bồn dải lụa thì về mưa kiếm mặc định.
  */
 export const SKIN_SKY = 6;
+/**
+ * "Vương miện kiếm ngang" (#C28): `orbit` của Phi Kiếm Truy Hồn vẽ bảy kiếm nằm ngang xoay ngang hông, mỗi kiếm kéo một vệt lụa vàng (`AoeRibbons` nằm
+ * ngang) nối thành vòng liền. Theo mã chiêu (Mai Hoa Phong Ấn cùng loại hình giữ "hoa mai năm cánh"); thiếu bồn dải lụa thì về vòng kiếm xoay mặc định.
+ */
+export const SKIN_CROWN = 7;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
   switch (skill) {
     case 'skl_thien_kiem_vu':
       return SKIN_SKY;
+    case 'skl_phi_kiem_truy_hon':
+      return SKIN_CROWN;
     case 'skl_mai_hoa_phong_an':
       return SKIN_PLUM;
     case 'skl_ngung_than_an':
@@ -268,7 +281,7 @@ export function fxSkin(skill: string | undefined): number {
 }
 /** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió, nụ mai): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
 const heavy = (skin: number): boolean =>
-  skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON || skin === SKIN_SKY;
+  skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON || skin === SKIN_SKY || skin === SKIN_CROWN;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -571,6 +584,47 @@ export const skyLean = (dz: number, range: number): number => SKY.lean + SKY.lea
 export const SKY_SPARKS = { gather: { desktop: 12, low: 6 }, land: { desktop: 2, low: 1 }, rim: { desktop: 10, low: 5 } } as const;
 /** Tóe mực cho một trong bấy nhiêu kiếm cắm (desktop / máy yếu): vùng 6 m không thành vũng mực che quái lính mực, bộ đệm vết chung còn chỗ cho vết chết. */
 export const SKY_SPLASH_EVERY = { desktop: 2, low: 3 } as const;
+/**
+ * "Vương miện kiếm ngang" của Phi Kiếm Truy Hồn (#C28; giây, m, rad, phần). Bảy kiếm nằm ngang xoay ngang hông (`y`, đúng quỹ đạo + tốc độ của mô phỏng),
+ * mỗi kiếm kéo một vệt lụa (`AoeRibbons` NẰM NGANG: đầu nét nóng giấy trắng ngay dưới thân kiếm, dài `arc` (máy yếu `arcLow`) lần khoảng cách hai kiếm nên bảy vệt chồng
+ * đuôi thành một vòng lụa vàng liền; vồng giữa của dải lụa làm vòng gợn thành răng vương miện). Mặt cắt `rIn`..`rOut` phần bán kính quỹ đạo, mép ngoài cao
+ * hơn mép trong `2·tilt` m (ngửa về camera Biển Quái). Thân lụa trộn thường ngả vàng cổ `silk` (về đuôi tan lại thành mực), độ đậm `ink`.
+ * Kiếm dài `len`, rộng `width` (nhỉnh hơn kiếm xoay mặc định: đọc được từ camera 26 m).
+ * Chuẩn bị (`a.wait`): kiếm lần lượt (lệch `stagger` phần) được rút ra từ ngực: mũi hướng ra ngoài hơi chếch lên, trượt từ `from` m ra quỹ đạo, hạ từ ngực
+ * xuống hông, xoay dần về tiếp tuyến; vệt lụa bắt đầu kéo từ `trailAt` phần; lõi khí ngực lớn dần. Báo hiệu: vành dải trúng mực + chỉ vàng (vết `AOE_RING`
+ * sẵn có) + vòng lụa khép dần. Giữ: khựng 50 ms sẵn có (`SKILL_FEEL.orbit`, MỘT nguồn rung), khung đầu = vòng khép đủ, lõi chớp (`flash`) + tia vàng tóe
+ * từ bảy kiếm. Tấn công: mỗi nhịp (0,2 s) lõi vòng sáng lại (`pulse`) + tia vàng bật ở mũi vài kiếm (chỗ vòng cắt qua bầy); gợn mực tròn ở nhịp đầu
+ * (`ripple`, máy yếu bỏ). Hậu quả (`out`): kiếm quay mũi ra ngoài và bay vút `fly` m (nhấc `rise` m), rã nhiễu; vòng lụa giãn `spread`, đứt thành từng
+ * vệt rời (`unravel`), lụa về lại mực, chùng xuống `droop` m, loang và rã; vành dải trúng rã tại chỗ.
+ */
+export const CROWN = {
+  y: 1.0,
+  len: 2.0,
+  width: 0.36,
+  rIn: 0.91,
+  rOut: 1.09,
+  tilt: 0.08,
+  arc: 1.3,
+  arcLow: 1.12,
+  ink: 0.75,
+  silk: 0.75,
+  core: 0.7,
+  pulse: 0.1,
+  flash: 0.1,
+  stagger: 0.06,
+  trailAt: 0.55,
+  from: 0.35,
+  ripple: 0.4,
+  out: 0.85,
+  fly: 3.2,
+  rise: 0.6,
+  spread: 0.12,
+  unravel: 0.6,
+  droop: 0.45,
+  abort: 0.2,
+} as const;
+/** Tia vàng của vương miện (desktop / máy yếu): mỗi kiếm lúc vòng khép (nhịp đầu), số kiếm tóe tia mỗi nhịp sau, mỗi kiếm lúc bay ra (Hậu quả). */
+export const CROWN_SPARKS = { burst: { desktop: 2, low: 1 }, cut: { desktop: 3, low: 2 }, release: { desktop: 1, low: 0 } } as const;
 /** Bán kính cung lưỡi trăng (m) theo nửa bề rộng dải trúng `half` của mô phỏng: hai sừng phủ đúng dải (nhỉnh `wide`); `MOON.R` = cỡ ở dải 1,5 m. */
 export const moonR = (half: number): number => (half * MOON.wide) / Math.sin(MOON.half);
 /** Chỗ lưỡi trồi lên lúc Chuẩn bị và rời gốc lúc trúng (m trước người): mép trong vát của lưỡi không phủ lên nhân vật. */
@@ -591,7 +645,9 @@ const abortSec = (skin: number): number =>
           ? MOON.abort
           : skin === SKIN_SKY
             ? SKY.abort
-            : SEAL.abort;
+            : skin === SKIN_CROWN
+              ? CROWN.abort
+              : SEAL.abort;
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -673,7 +729,9 @@ const outSec = (a: { skin: number; shape: HordeShape }): number =>
         ? MOON.out
         : a.skin === SKIN_SKY
           ? SKY.out
-          : FADE[a.shape.kind];
+          : a.skin === SKIN_CROWN
+            ? CROWN.out
+            : FADE[a.shape.kind];
 
 /** Tuổi (giây từ nhịp trúng) mà chiêu `drop` mới được tắt: cự kiếm cắm + tan, hay phiến ấn lún + rã hết (#C6). */
 const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : GIANT.stick + GIANT.fade);
@@ -703,6 +761,9 @@ export class HordeFx {
   private readonly skyGatherN: number;
   private readonly skyLandN: number;
   private readonly skyRimN: number;
+  private readonly crownBurstN: number;
+  private readonly crownCutN: number;
+  private readonly crownReleaseN: number;
   private gy = 0;
   private dropNext = 0;
   private clock = 0;
@@ -752,6 +813,8 @@ export class HordeFx {
   private readonly pp = new Float64Array(9);
   /** Số dải / tia / phiến ấn / ngón tay / cánh mai đã ghi ở khung đang dựng. */
   private nr = 0;
+  /** Ô dải lụa còn giữ cho vương miện kiếm (#C28) chưa ghi ở khung này: dải của chiêu khác chừa lại, vòng không mất / nhấp nháy khi bồn chật. */
+  private ribRes = 0;
   private ns = 0;
   private nk = 0;
   private nf = 0;
@@ -798,6 +861,9 @@ export class HordeFx {
     this.skyGatherN = low ? SKY_SPARKS.gather.low : SKY_SPARKS.gather.desktop;
     this.skyLandN = low ? SKY_SPARKS.land.low : SKY_SPARKS.land.desktop;
     this.skyRimN = low ? SKY_SPARKS.rim.low : SKY_SPARKS.rim.desktop;
+    this.crownBurstN = low ? CROWN_SPARKS.burst.low : CROWN_SPARKS.burst.desktop;
+    this.crownCutN = low ? CROWN_SPARKS.cut.low : CROWN_SPARKS.cut.desktop;
+    this.crownReleaseN = low ? CROWN_SPARKS.release.low : CROWN_SPARKS.release.desktop;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({
         on: false,
@@ -1220,7 +1286,7 @@ export class HordeFx {
     }
     a.ang += d * STORM.spin * spinK;
     const bands = STORM.bands;
-    for (let b = 0; b < bands.length && this.nr < rb.capacity; b++) {
+    for (let b = 0; b < bands.length && this.nr + this.ribRes < rb.capacity; b++) {
       const B = bands[b]!;
       // báo trước: dải b hiện khi k qua b·0,15 (dưới lên); hiện bằng rã ngược nên mép hiện là nét nhiễu, không cắt cứng
       const show = cast ? Math.min(1, Math.max(0, (k - b * 0.15) / 0.3)) : 1;
@@ -1438,7 +1504,7 @@ export class HordeFx {
     }
     a.ang += d * SKY.spin * spinK;
     const rings = SKY.rings;
-    for (let b = 0; b < rings.length && this.nr < rb.capacity; b++) {
+    for (let b = 0; b < rings.length && this.nr + this.ribRes < rb.capacity; b++) {
       const B = rings[b]!;
       // máy yếu bỏ vầng mây (dải rộng nhất, chỉ trang trí): đỡ tô điểm ảnh; vòng ấn vàng + vòng trong là phần đọc được
       if (this.low && B.core === 0) continue;
@@ -1543,7 +1609,7 @@ export class HordeFx {
     a.skin =
       (skin === SKIN_SEAL && !this.seals) ||
       (skin === SKIN_FINGER && !this.fingers) ||
-      ((skin === SKIN_STORM || skin === SKIN_SKY) && !this.ribbons) ||
+      ((skin === SKIN_STORM || skin === SKIN_SKY || skin === SKIN_CROWN) && !this.ribbons) ||
       (skin === SKIN_PLUM && !this.petals)
         ? SKIN_DEFAULT
         : skin;
@@ -1668,7 +1734,15 @@ export class HordeFx {
             a.w = 0;
             if (v === 0) this.plumBurst(a);
             else this.plumShed(a);
-          } else a.ang = Math.atan2(dx, dz);
+          } else {
+            // kiếm xoay đồng bộ góc thanh kiếm số 0 của mô phỏng ở mỗi nhịp
+            a.ang = Math.atan2(dx, dz);
+            if (a.skin === SKIN_CROWN) {
+              // vương miện (#C28): nhịp đầu = khung Giữ, tia tóe từ bảy kiếm; nhịp sau tia bật ở mũi vài kiếm; lõi vòng sáng lại mỗi nhịp
+              a.w = 0;
+              this.crownSparks(a, v === 0);
+            }
+          }
           break;
         case 'line':
           a.dx = dx;
@@ -1724,6 +1798,7 @@ export class HordeFx {
     if (a.state === END) return;
     a.state = END;
     a.t = 0;
+    if (a.skin === SKIN_CROWN) this.crownRelease(a);
   }
 
   /**
@@ -1807,6 +1882,8 @@ export class HordeFx {
     let nd = 0;
     let nb = 0;
     this.nr = 0;
+    this.ribRes = 0;
+    if (this.ribbons) for (const a of this.acts) if (a.on && a.skin === SKIN_CROWN && a.shape.kind === 'orbit') this.ribRes += a.shape.swords;
     this.ns = 0;
     this.nk = 0;
     this.nf = 0;
@@ -1849,8 +1926,8 @@ export class HordeFx {
       const cast = a.state === CAST;
       const k = cast ? Math.min(1, a.t / a.wait) : 1;
       const e = a.state === END ? Math.min(1, a.t / outSec(a)) : 0;
-      // hoa mai: tâm vòng hoa bám người tới lúc tan, Hậu quả rơi tại chỗ
-      if (a.skin === SKIN_PLUM && a.state !== END) {
+      // hoa mai / vương miện kiếm: tâm bám người tới lúc tan, Hậu quả rơi / bay ra tại chỗ
+      if ((a.skin === SKIN_PLUM || a.skin === SKIN_CROWN) && a.state !== END) {
         a.hx = px;
         a.hy = gy;
         a.hz = pz;
@@ -1950,14 +2027,16 @@ export class HordeFx {
             // vành bám người chơi; lúc báo trước vành nở từ trong ra
             const grow = cast ? 0.35 + 0.65 * k : 1;
             const plum = a.skin === SKIN_PLUM;
-            // hoa mai: vành dải trúng tan theo nhịp cũ (0,35 s) dù Hậu quả dài 1,7 s, và nằm lại chỗ hoa rơi; hủy giữa lúc báo trước thì mờ theo nụ rã
+            // hoa mai / vương miện kiếm: vành dải trúng nằm lại chỗ Hậu quả (hoa rơi / kiếm bay ra), không trôi theo người chơi
+            const held = (plum || a.skin === SKIN_CROWN) && a.state === END;
+            // hoa mai: vành dải trúng tan theo nhịp cũ (0,35 s) dù Hậu quả dài 1,7 s; hủy giữa lúc báo trước thì mờ theo nụ rã
             const er = plum && a.state === END ? Math.min(1, a.t / FADE.orbit) : e;
             if (er < 1)
               this.put(
                 a,
                 nd++,
-                plum && a.state === END ? a.hx : px,
-                plum && a.state === END ? a.hz : pz,
+                held ? a.hx : px,
+                held ? a.hz : pz,
                 R * grow,
                 a.dx,
                 a.dz,
@@ -1968,10 +2047,17 @@ export class HordeFx {
                 er,
                 a.seed,
                 cast ? 0.16 : 0.1,
-                cast ? k * (a.abort >= 0 ? Math.max(0, 1 - a.abort / abortSec(a.skin)) : 1) : 1,
+                // vương miện: vòng lụa vàng là nét đọc chính lúc trúng, vành dải trúng lùi xuống nền
+                cast ? k * (a.abort >= 0 ? Math.max(0, 1 - a.abort / abortSec(a.skin)) : 1) : a.skin === SKIN_CROWN ? 0.6 : 1,
                 cast ? 1 : 0.55,
               );
             if (plum) nd = this.plumDecals(a, nd, px, pz);
+            // vương miện kiếm (#C28): gợn mực tròn nở từ chân người ở nhịp trúng đầu (sóng mặt đất của Tấn công); máy yếu bỏ
+            else if (a.skin === SKIN_CROWN && !this.low && a.state === LIVE && a.age < CROWN.ripple && nd < dec.capacity) {
+              const q = a.age / CROWN.ripple;
+              const Rr = R * (0.2 + 0.95 * (1 - (1 - q) * (1 - q)));
+              this.putInner(a, nd++, R, Rr / R, AOE_RING, Math.max(0, 1 - 0.45 / Rr), q, a.seed + 0.43, 0.28, 1 - q * 0.5, 0.45, px, pz);
+            }
             break;
           }
           case 'line': {
@@ -2019,6 +2105,8 @@ export class HordeFx {
       // lưỡi kiếm của chiêu (hoa mai thay vòng kiếm bằng năm cánh)
       if (sh.kind === 'orbit' && a.skin === SKIN_PLUM) {
         this.plumCore(a, cast, k, d);
+      } else if (sh.kind === 'orbit' && a.skin === SKIN_CROWN) {
+        nb = this.crownCore(a, cast, k, e, d, px, pz, gy, nb);
       } else if (sh.kind === 'orbit') {
         const n = sh.swords;
         if (!cast) a.ang += sh.spin * d;
@@ -2660,6 +2748,224 @@ export class HordeFx {
   }
 
   /**
+   * Tia vàng của vương miện kiếm (#C28) ở một nhịp trúng: nhịp đầu (`all`, khung Giữ) mỗi kiếm tóe `crownBurstN` tia; nhịp sau `crownCutN` kiếm ngẫu nhiên
+   * tóe một tia ở mũi (chỗ vòng cắt qua bầy). Tia bật theo chiều xoay + ra ngoài + lên, rơi theo trọng lực.
+   */
+  private crownSparks(a: Act, all: boolean): void {
+    const sh = a.shape;
+    if (!this.sparks || sh.kind !== 'orbit' || a.state !== LIVE) return;
+    const n = sh.swords;
+    const sg = sh.spin < 0 ? -1 : 1;
+    const m = all ? n * this.crownBurstN : this.crownCutN;
+    for (let j = 0; j < m; j++) {
+      const i = all ? Math.floor(j / this.crownBurstN) : Math.floor(this.rng() * n) % n;
+      const th = a.ang + (i / n) * Math.PI * 2;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      const tx = oz * sg;
+      const tz = -ox * sg;
+      // mũi kiếm: tâm trên quỹ đạo + nửa thân theo tiếp tuyến
+      const s = this.spark();
+      this.spX[s] = a.hx + ox * sh.radius + tx * CROWN.len * 0.5;
+      this.spY[s] = a.hy + CROWN.y;
+      this.spZ[s] = a.hz + oz * sh.radius + tz * CROWN.len * 0.5;
+      const tan = (all ? 4 : 3) + this.rng() * 3;
+      const out = 1.5 + this.rng() * 2;
+      this.spVx[s] = tx * tan + ox * out;
+      this.spVy[s] = 1.2 + this.rng() * 2;
+      this.spVz[s] = tz * tan + oz * out;
+      this.spT[s] = 0;
+      this.spLife[s] = (all ? 0.3 : 0.2) + this.rng() * 0.12;
+      this.spSize[s] = 0.05 + this.rng() * 0.03;
+      // tia đầu của mỗi kiếm lúc vòng khép nóng hơn (giấy trắng); tia nhịp sau vàng cổ, cộng chồng vẫn dưới trần HDR
+      this.spHeat[s] = all && j % this.crownBurstN === 0 ? 0.75 : 0.4 + this.rng() * 0.2;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = 0;
+    }
+  }
+
+  /** Hậu quả của vương miện kiếm (#C28), lúc vào pha tan: mỗi kiếm một vệt tia vàng vút ra ngoài theo hướng kiếm bay (máy yếu bỏ). */
+  private crownRelease(a: Act): void {
+    const sh = a.shape;
+    if (!this.sparks || sh.kind !== 'orbit') return;
+    const n = sh.swords;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < this.crownReleaseN; j++) {
+        const th = a.ang + (i / n) * Math.PI * 2;
+        const ox = Math.sin(th);
+        const oz = Math.cos(th);
+        const s = this.spark();
+        this.spX[s] = a.hx + ox * sh.radius;
+        this.spY[s] = a.hy + CROWN.y;
+        this.spZ[s] = a.hz + oz * sh.radius;
+        const out = 8 + this.rng() * 3;
+        this.spVx[s] = ox * out;
+        this.spVy[s] = 1 + this.rng();
+        this.spVz[s] = oz * out;
+        this.spT[s] = 0;
+        this.spLife[s] = 0.28 + this.rng() * 0.1;
+        this.spSize[s] = 0.06;
+        this.spHeat[s] = 0.6;
+        this.spMode[s] = SPARK_BALLISTIC;
+        this.spJade[s] = 0;
+      }
+    }
+  }
+
+  /**
+   * Vương miện kiếm ngang (#C28): bảy kiếm (lưới lưỡi kiếm, ghi từ ô `nb`, trả ô kế) + bảy vệt lụa vàng nằm ngang (`AoeRibbons`, đủ bảy hoặc không vẽ:
+   * vòng thiếu vệt đọc như hỏng) + lõi khí ở ngực lúc Chuẩn bị (`AoeSparks`). Góc xoay tích theo giây hình (`d` = 0 lúc khựng: vương miện đứng) và chốt lại
+   * theo góc của mô phỏng ở mỗi nhịp trúng.
+   */
+  private crownCore(a: Act, cast: boolean, k: number, e: number, d: number, px: number, pz: number, gy: number, nb: number): number {
+    const sh = a.shape;
+    if (sh.kind !== 'orbit') return nb;
+    const bl = this.blades;
+    const rb = this.ribbons;
+    const n = sh.swords;
+    const sg = sh.spin < 0 ? -1 : 1;
+    const end = a.state === END;
+    // tâm bám người tới lúc tan; Hậu quả bay ra / rã tại chỗ
+    const cx = end ? a.hx : px;
+    const cz = end ? a.hz : pz;
+    const y0 = end ? a.hy : gy;
+    const ab = cast && a.abort >= 0 ? Math.min(1, a.abort / CROWN.abort) : 0;
+    let base: number;
+    if (cast) {
+      // lúc báo trước vòng đã xoay ở nửa tốc độ, đặt pha sao cho tới nhịp đầu đúng góc mô phỏng (bước nhảy tốc độ nằm trong khung khựng)
+      base = a.ang - sh.spin * (a.wait - a.t) * 0.5;
+    } else {
+      // Hậu quả: xoay chậm dần tới đứng
+      a.ang += sh.spin * d * (end ? (1 - e) * (1 - e) : 1);
+      base = a.ang;
+    }
+    const pulse = !cast && !end && a.w >= 0 ? Math.exp(-a.w / CROWN.pulse) : 0;
+    const L = CROWN.len;
+    for (let i = 0; i < n && nb < bl.capacity; i++) {
+      const th = base + (i / n) * Math.PI * 2;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      // tiếp tuyến theo chiều xoay (mũi kiếm đi trước)
+      const tx = oz * sg;
+      const tz = -ox * sg;
+      let r: number = sh.radius;
+      let y: number = CROWN.y;
+      let ax = tx;
+      let ay = 0;
+      let az = tz;
+      let alpha = 1;
+      let dis = 0;
+      if (cast) {
+        // rút kiếm: kiếm i bắt đầu muộn hơn i·stagger, mũi hướng ra ngoài hơi chếch lên, trượt từ ngực ra quỹ đạo, hạ xuống hông, xoay về tiếp tuyến
+        const q = Math.min(1, Math.max(0, (k - i * CROWN.stagger) / Math.max(0.2, 1 - (n - 1) * CROWN.stagger)));
+        const eo = 1 - (1 - q) * (1 - q) * (1 - q);
+        r = CROWN.from + (sh.radius - CROWN.from) * eo;
+        y = CHEST.y + (CROWN.y - CHEST.y) * eo;
+        const tw = Math.min(1, Math.max(0, (q - 0.35) / 0.65));
+        const tq = tw * tw * (3 - 2 * tw);
+        ax = ox * (1 - tq) + tx * tq;
+        ay = 0.35 * (1 - tq);
+        az = oz * (1 - tq) + tz * tq;
+        const l = Math.hypot(ax, ay, az) || 1;
+        ax /= l;
+        ay /= l;
+        az /= l;
+        alpha = Math.min(1, q * 4);
+        // hiện bằng rã ngược (không bật cứng); bị hủy thì rã lại
+        dis = Math.max(ab, 1 - Math.min(1, q * 2.2));
+      } else if (end) {
+        // bay ra: quay mũi ra ngoài, vút đi nhanh dần, nhấc lên, rã nhiễu
+        r = sh.radius + CROWN.fly * e * e;
+        y = CROWN.y + CROWN.rise * e;
+        const tw = Math.min(1, e * 2.5);
+        ax = tx * (1 - tw) + ox * tw;
+        az = tz * (1 - tw) + oz * tw;
+        const l = Math.hypot(ax, az) || 1;
+        ax /= l;
+        az /= l;
+        dis = Math.min(1, Math.max(0, (e - 0.2) / 0.8));
+        alpha = 1 - e * e;
+      }
+      // tâm thân kiếm trên quỹ đạo (`glow` 1 = mép vàng dày; ≥ 1,5 là mã lưỡi trăng nên không cộng nhịp vào đây: nhịp sáng ở lõi vòng lụa)
+      bl.set(nb++, cx + ox * r - ax * L * 0.5, y0 + y - ay * L * 0.5, cz + oz * r - az * L * 0.5, L, ax, ay, az, CROWN.width, alpha, dis, a.seed + i * 0.13, 1);
+    }
+    // ô đã giữ cho vương miện này được trả lại (dù vẽ hay không)
+    this.ribRes = Math.max(0, this.ribRes - n);
+    if (rb && this.nr + this.ribRes + n <= rb.capacity) {
+      // bảy vệt lụa: đầu nét (u = 1) ngay dưới tâm kiếm `th`, thân kéo ngược chiều xoay dài `arc` lần khoảng cách hai kiếm
+      // máy yếu chồng đuôi ít hơn (đỡ tô điểm ảnh hai lượt), vẫn liền vòng
+      const half = (Math.PI / n) * (this.low ? CROWN.arcLow : CROWN.arc);
+      let tail = 1;
+      let R: number = sh.radius;
+      let erode = ab;
+      let core: number;
+      let ink: number = CROWN.ink;
+      let sink = 0;
+      let bleed = 0;
+      let silk: number = CROWN.silk;
+      let on = true;
+      if (cast) {
+        const q = Math.min(1, Math.max(0, (k - CROWN.trailAt) / (1 - CROWN.trailAt)));
+        on = q > 0;
+        tail = Math.max(0.03, q);
+        core = (0.4 + 0.4 * q) * (1 - ab);
+        ink = CROWN.ink * (0.5 + 0.5 * q);
+      } else if (end) {
+        // tháo vòng: giãn ra, mỗi vệt co về đầu (đứt thành vệt rời), chùng xuống, loang và rã; lõi tắt trước mực
+        R = sh.radius * (1 + CROWN.spread * e);
+        tail = 1 - CROWN.unravel * e;
+        erode = Math.min(1, e * 1.15);
+        core = CROWN.core * (1 - e) * (1 - e);
+        ink = CROWN.ink * (1 - 0.3 * e);
+        sink = -CROWN.droop * e * e;
+        bleed = e;
+        // vệt đứt về lại mực trước khi rã (lụa tan thành mực, không thành mảnh vàng phẳng)
+        silk = CROWN.silk * (1 - e) * (1 - e);
+      } else {
+        // khung Giữ: vòng khép đủ, lõi chớp; mỗi nhịp sau lõi sáng lại
+        core = a.age < CROWN.flash ? 1 : Math.min(1, CROWN.core + (1 - CROWN.core) * pulse);
+      }
+      for (let i = 0; i < n && on; i++) {
+        const th = base + (i / n) * Math.PI * 2;
+        rb.set(
+          this.nr++,
+          cx,
+          y0,
+          cz,
+          R,
+          th - half * sg,
+          half,
+          a.seed + i * 0.11,
+          sg,
+          1,
+          tail,
+          erode,
+          ink,
+          CROWN.rIn,
+          CROWN.rOut,
+          CROWN.y - CROWN.tilt,
+          CROWN.y + CROWN.tilt,
+          core,
+          sink,
+          bleed,
+          0,
+          0,
+          0,
+          0,
+          silk,
+        );
+      }
+    }
+    // lõi khí ở ngực lúc Chuẩn bị: lớn và nóng dần (kiếm được rút ra từ đây); bị hủy thì tắt theo
+    const sp = this.sparks;
+    if (cast && sp && this.ns < sp.capacity && ab < 1) {
+      const s = (1 - ab) * (0.3 + 0.5 * k);
+      sp.set(this.ns++, cx + a.dx * CHEST.fwd * 0.5, y0 + CHEST.y, cz + a.dz * CHEST.fwd * 0.5, 0.1 + 0.16 * k * k, 0, 0, 0, 0, s, 0.25 + 0.55 * k, 1);
+    }
+    return nb;
+  }
+
+  /**
    * Tấn công của lưỡi trăng đứng (#C17), mỗi lưỡi lúc rời gốc: tia vàng bật về trước ở gốc + tia dọc đường dưới hai sừng (trễ đúng lúc lưỡi đi qua theo tốc
    * độ mô phỏng), bắn ngang ra ngoài + lên, hơi ngược hướng bay.
    */
@@ -2731,7 +3037,7 @@ export class HordeFx {
     const R = moonR(sh.half);
     const fwd = moonFwd(sh.half);
     if (cast) {
-      if (this.nr >= rb.capacity) return nb;
+      if (this.nr + this.ribRes >= rb.capacity) return nb;
       const ab = a.abort < 0 ? 0 : Math.min(1, a.abort / MOON.abort);
       const eo = 1 - (1 - k) * (1 - k) * (1 - k);
       const x = px + a.dx * fwd;
@@ -2780,7 +3086,7 @@ export class HordeFx {
       a.wt[i] = t;
       const dist = moonAt(sh, fwd, t);
       if (dist > a.gl) a.gl = dist;
-      if (this.nr >= rb.capacity) continue;
+      if (this.nr + this.ribRes >= rb.capacity) continue;
       const q = t > T ? (t - T) / MOON.end : 0;
       const hot = t < MOON.flash ? (1 - t / MOON.flash) * (1 - t / MOON.flash) : 0;
       const cx = a.wx[i]! + a.dx * dist;
@@ -2823,7 +3129,7 @@ export class HordeFx {
       const dist = moonAt(sh, fwd, t);
       const q = t > T ? (t - T) / MOON.end : 0;
       const cool = t < MOON.flash ? 1 - (1 - t / MOON.flash) * (1 - t / MOON.flash) : 1;
-      for (let j = 0; j < ng && this.nr < rb.capacity; j++) {
+      for (let j = 0; j < ng && this.nr + this.ribRes < rb.capacity; j++) {
         const G = MOON.ghosts[j]!;
         const tg = t - G.lag;
         if (tg <= 0) continue;
@@ -2899,7 +3205,7 @@ export class HordeFx {
       }
     }
     const rb = this.ribbons;
-    if (!rb || this.nr >= rb.capacity) return;
+    if (!rb || this.nr + this.ribRes >= rb.capacity) return;
     const half = a.shape.arc / 2;
     const th0 = Math.atan2(a.dx, a.dz);
     // Chuẩn bị: dải mực nhỏ cuộn SAU lưng (thu kiếm thế), đầu chạy ngược chiều quét theo k, chỉ vàng nóng dần; lúc trúng văng ra ngoài và rã trong 0,12 s
@@ -2931,7 +3237,7 @@ export class HordeFx {
         0,
         wind,
       );
-      if (cast || this.nr >= rb.capacity) return;
+      if (cast || this.nr + this.ribRes >= rb.capacity) return;
     }
     if (a.age >= FAN_FX.life) return;
     const t = a.age;
