@@ -863,3 +863,22 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_nghich_kiem_chuyen_phong` trên WebGPU (`r58/after/hoitoan_webgpu/u-006.png`, `u-007.png`) và WebGL2 (`r58/after/hoitoan_webgl2/u-002.png`, `u-003.png`): 0 lỗi console; vòng quét 300° sắc nét rõ sống mực-ngọc-vàng kim cổ và tan rách phi bạch tự nhiên trên cả hai backend.
 - **Gợi ý cho vòng sau**:
   - Vòng #59: Đánh bóng tương phản Thủy Mặc & đọc hình trên nền giấy sáng cho `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — Kiếm Khí Quạt 5 đạo 60° `energy-sword-wave.js`, giữ nguyên 11 draw calls và toàn bộ bể hạt/hình khối nguyên bản).
+
+## [Vòng #59] - [Mặc Nhận Liên Bộc] - Đánh bóng tương phản Thủy Mặc, vai mực, phi bạch động & viền đá Fresnel trong `macNhanFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r59/before/macnhan_webgpu/u-006.png`, `u-008.png`, `u-010.png`) cho thấy trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - Mép trước lưỡi trăng khuyết `blade` pha trắng kem dễ hòa nền giấy, phần thân giữa hơi phẳng thiếu lớp vai mực đậm tương phản, và khi `inst.x` giảm (pha tan) cả lớp `blade` lẫn `ink` chỉ giảm opacity đồng đều thay vì xé sợi cọ khô phi bạch.
+    - 160 viên đá mực (`rock`) chưa có viền sáng Fresnel tách hình khối khi bay qua rãnh đất tối; chớp phóng 4 tia (`flash` kind 1) có vầng xám ngoài hơi đục.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/macNhanFx.ts` (**giữ nguyên 11 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt):
+    - `buildBladeMaterial`: bổ sung ngưỡng xé phi bạch động `phiBachThreshold + dis * 0.36` + ánh vàng kim `tearGlint` bám mép tan khi `inst.x` giảm; thêm vai mực tàu đậm `inkShoulder` sát sau mép sắc (`v = 0,05..0,44`, chỉ kích trên `darkMode = 0`) và giữ mép vàng kim cổ sắc lẹm trên Thủy Mặc.
+    - `buildInkMaterial`: đẩy ngưỡng cắt `cut` tăng động theo `1 - inst.x` để lớp mực tàu tưa thành đốm nét cọ khô khi tan.
+    - `buildRockMaterial`: bổ sung viền sáng Fresnel (`safePow(1 - |normalView.z|, 2.4)`) pha ngọc-kim giúp 160 viên đá bật nổi khối 3D trên mọi phong cách.
+    - `buildFlashMaterial` (kind 1 — chớp phóng 4 tia): siết độ sắc hai tia chữ thập (`-26`) và viền mực lõi vàng kim cổ thay vầng xám mờ.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_hoanh_kiem_pha_mach` trên WebGPU (`r59/after/macnhan_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r59/after/macnhan_webgl2/u-008.png`, `u-010.png`): 0 lỗi console; chớp phóng 4 tia, lưỡi mực ngọc-vàng kim cổ, 160 đá mực & rãnh đất sắc nét đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #60: Đánh bóng tương phản Thủy Mặc, xé nét cọ khô & độ sắc của 3 cung Hero + 40 loạn trảm + X-Slash trong `apps/client/src/render/vfx/thienTramFx.ts` (`skl_kiem_vu_tam_diep` — Nhất Thuấn Thiên Trảm 一瞬千斬, giữ nguyên 9 draw calls).
