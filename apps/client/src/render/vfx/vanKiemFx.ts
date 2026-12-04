@@ -100,6 +100,17 @@ function vkPremul(): THREE.MeshStandardNodeMaterial {
 const VK_HDR = vec3(FX_MAX_HDR);
 const VK_ADD_CAP = vec3(FX_MAX_HDR * 0.5);
 const VK_INK = vec3(0.03, 0.035, 0.04);
+/** Lũy thừa an toàn WGSL/GLSL: tránh `pow(0, e)` hoặc số âm sinh NaN làm nổ bloom HalfFloat. */
+const safePow = (x: N, e: N | number): N => pow(max(x, float(1e-5)), e);
+/** Nén tiệm cận đỉnh sáng HDR giữ bão hòa sắc độ 4 phong cách thay vì cắt bệt trắng cứng ở trần `FX_MAX_HDR`. */
+const softCapHDR = (col: N, knee = 1.55, slope = 0.34): N => {
+  const k = float(knee);
+  const peak = max(max(col.x, col.y), col.z);
+  const excess = max(peak.sub(k), float(0));
+  const softPeak = min(peak, k).add(excess.div(float(1).add(excess.mul(slope))));
+  const scale = softPeak.div(max(peak, float(1e-5)));
+  return min(col.mul(scale), VK_HDR);
+};
 
 /**
  * Thanh Âm Dương Long Uyên Kiếm bản instanced (vòng #23) dùng chung cho Vạn Kiếm Quy Tông và toàn bộ phi kiếm/cự kiếm của Kiếm tu:
@@ -308,7 +319,7 @@ export function inkSwordColor(along: N, across: N): N {
   const u = uv() as N;
   const light = float(uVk.light);
   const key = max(dot(normalView, vec3(0.42, 0.78, 0.46).normalize()), 0).toVar();
-  const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection)).clamp(0, 1)), 2.2).toVar() as N;
+  const fres = safePow(float(1).sub(abs(normalView.dot(positionViewDirection)).clamp(0, 1)), 2.2).toVar() as N;
 
   // Lưỡi Âm Dương: side ∈ [-1, 1] từ u.x (0 = mép Dương, 0,5 = sống giữa, 1 = mép Âm)
   const side = u.x.mul(2).sub(1).toVar();
@@ -388,7 +399,7 @@ function inkSwordMaterial(opacity: N): THREE.MeshStandardNodeMaterial {
   const burnCol = mix(vec3(uVk.rune).mul(1.9), vec3(uVk.edge).mul(1.25), isLight);
   const inkEdge = mix(vec3(uVk.yin), burnCol, smoothstep(0.06, 0.2, field.sub(th).add(0.12)));
   const baseCol = inkSwordColor(lp.y, lp.x);
-  m.colorNode = min(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))), VK_HDR);
+  m.colorNode = softCapHDR(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))));
   const tasselFade = float(1).sub(smoothstep(0.7, 1, u.y).mul(0.65).mul(step(3.5, part)));
   const alpha = mix(alive, float(1), smoothstep(0.94, 1.0, op)).mul(smoothstep(0, 0.06, op)).mul(tasselFade);
   m.opacityNode = alpha.clamp(0, 1);
@@ -396,10 +407,13 @@ function inkSwordMaterial(opacity: N): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Trận đồ dưới đất (vòng #28): bát quái kiếm trận + ấn Thái Cực xoay ở tâm + rạn đất lúc cự kiếm chạm, trộn 2 lớp mực nền + sáng HDR cho đủ 4 phong cách. */
+/** Trận đồ dưới đất (vòng #28 + #53): bát quái kiếm trận + ấn Thái Cực xoay ở tâm + rạn đất phân nhánh lúc cự kiếm chạm, trộn 2 lớp mực nền + sáng HDR cho đủ 4 phong cách. */
 const VK_GROUND_R = 11.5;
 function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNodeMaterial {
   const m = vkPremul();
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
   const atlas = longUyenTexture();
   const p = (positionGeometry as N).xy;
   const r = p.length().toVar();
@@ -424,9 +438,13 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNo
 
   const sigil = c1.add(c2).add(c3).add(oct.mul(0.7)).add(ticks.mul(0.85)).add(tjRim).clamp(0, 1).mul(u.arr).toVar();
   const n = vnoise(p.div(VK_S).mul(0.85)) as N;
+  const n2 = vnoise(p.div(VK_S).mul(2.15).add(vec2(7.3, 4.1))) as N;
   const jag = sin(ang.mul(9).add(n.mul(4.2)));
+  const subJag = sin(ang.mul(18).sub(n2.mul(5.2)));
   const rr = r.div(VK_S);
-  const crack = smoothstep(0.12, 0, abs(jag)).mul(float(1).sub(smoothstep(1, 21, rr))).toVar();
+  const mainCrack = smoothstep(0.13, 0, abs(jag)).mul(float(1).sub(smoothstep(1, 21, rr)));
+  const subCrack = smoothstep(0.08, 0, abs(subJag)).mul(float(1).sub(smoothstep(2.5, 14.5, rr))).mul(0.65);
+  const crack = mainCrack.add(subCrack).clamp(0, 1).toVar();
   const crater = float(1).sub(smoothstep(0, 5.5, rr)).mul(0.85).toVar();
   const ck = crack.add(crater).clamp(0, 1).mul(u.crack).toVar();
   const edge = float(1).sub(smoothstep(VK_GROUND_R - 1.2, VK_GROUND_R, r)).toVar();
@@ -440,22 +458,22 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNo
   const crColL = mix(vec3(uVk.yin), vec3(uVk.accent), crater.mul(0.55));
   const lC = mix(baseL, crColL, ck.div(max(ck.add(sigil).add(inDisc.mul(u.arr)), 0.001)))
     .mul(lA)
-    .add(min(vec3(uVk.ring).mul(clamp(c1.add(tjRim).mul(u.arr).add(crack.mul(u.crack).mul(0.85)), 0, 1).mul(edge).mul(0.95)), VK_ADD_CAP));
+    .add(min(vec3(uVk.ring).mul(clamp(c1.add(tjRim).mul(u.arr).add(crack.mul(u.crack).mul(0.88)), 0, 1).mul(edge).mul(0.95)), VK_ADD_CAP));
   // Ngân Long / Khắc Kim / U Minh: lớp bóng mực nền + vòng năng lượng, Thái Cực dương và rạn đất cộng HDR
   const dA = clamp(tjYin.mul(0.85).add(sigil.mul(0.45)).add(ck.mul(0.68)), 0, 0.9).mul(edge).toVar();
   const dAdd = vec3(uVk.ripple)
     .mul(sigil.mul(0.95).add(tjYang.mul(0.85)))
     .add(vec3(uVk.ring).mul(c1.mul(u.arr).add(tjRim).mul(1.15)))
-    .add(vec3(uVk.accent).mul(crack.mul(0.9).add(crater.mul(0.6)).mul(u.crack)))
+    .add(vec3(uVk.accent).mul(crack.mul(0.92).add(crater.mul(0.6)).mul(u.crack)))
     .mul(edge);
   const dC = VK_INK.mul(dA).add(min(dAdd, VK_ADD_CAP));
-  m.colorNode = min(mix(dC, lC, isLight), VK_HDR);
+  m.colorNode = softCapHDR(mix(dC, lC, isLight));
   m.opacityNode = clamp(mix(dA, lA, isLight), 0, 1);
   markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
 }
 
-/** Ấn trời 32 tia trên đỉnh xoáy (vòng #28): trộn 2 lớp mực nền + lõi & vòng phù văn cộng HDR cho đủ 4 phong cách. */
+/** Ấn trời 32 tia trên đỉnh xoáy (vòng #28 + #53): trộn 2 lớp mực nền + lõi & vòng phù văn cộng HDR cho đủ 4 phong cách. */
 function skySealMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const m = vkPremul();
   const p = (uv() as N).mul(2).sub(1);
@@ -473,13 +491,13 @@ function skySealMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const dA = mask.mul(0.42);
   const dAdd = mix(vec3(uVk.ripple), vec3(uVk.ring), ring.add(core).clamp(0, 1)).mul(mask.mul(shimmer).mul(1.35));
   const dC = VK_INK.mul(dA).add(min(dAdd, VK_ADD_CAP));
-  m.colorNode = min(mix(dC, lC, isLight), VK_HDR);
+  m.colorNode = softCapHDR(mix(dC, lC, isLight));
   m.opacityNode = clamp(mix(dA, mask, isLight), 0, 1);
   markBloom(m, 0.52 * VFX_BLOOM_K);
   return m;
 }
 
-/** Vòng hào quang quanh chuôi cự kiếm (vòng #28): trộn 2 lớp cọ mực + cung năng lượng xoay cộng HDR. */
+/** Vòng hào quang quanh chuôi cự kiếm (vòng #28 + #53): trộn 2 lớp cọ mực + cung năng lượng xoay cộng HDR. */
 function haloMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const m = vkPremul();
   const p = (uv() as N).mul(2).sub(1);
@@ -496,25 +514,27 @@ function haloMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const dA = mask.mul(0.45);
   const dAdd = mix(vec3(uVk.ripple), vec3(uVk.accent), arc.add(inner.mul(0.5)).clamp(0, 1)).mul(mask.mul(1.35));
   const dC = VK_INK.mul(dA).add(min(dAdd, VK_ADD_CAP));
-  m.colorNode = min(mix(dC, lC, isLight), VK_HDR);
+  m.colorNode = softCapHDR(mix(dC, lC, isLight));
   m.opacityNode = clamp(mix(dA, mask, isLight), 0, 1);
   markBloom(m, 0.5 * VFX_BLOOM_K);
   return m;
 }
 
-/** Vòm xung kích 2 lớp (vòng #28): viền fresnel xé gợn bằng nhiễu + trộn mực nền / sáng HDR theo 4 phong cách. */
+/** Vòm xung kích 2 lớp (vòng #28 + #53): viền fresnel xé gợn bằng nhiễu + làm mềm tiếp đất + trộn mực nền / sáng HDR theo 4 phong cách. */
 function domeMaterial(accent: boolean, op: N): THREE.MeshStandardNodeMaterial {
   const m = vkPremul();
   const u = uv() as N;
   const nz = vnoise(vec2(u.x.mul(14), u.y.mul(8).sub(time.mul(3.5)))).mul(0.32).add(0.78);
-  const fres = pow(float(1).sub(abs(normalView.dot(positionViewDirection)).clamp(0, 1)), 2.2).toVar() as N;
-  const a = fres.mul(0.85).add(0.12).mul(nz).mul(op).toVar();
+  const fres = safePow(float(1).sub(abs(normalView.dot(positionViewDirection)).clamp(0, 1)), 2.2).toVar() as N;
+  // làm mềm chân tiếp xúc mặt đất (u.y = 0 ở vành đáy bán cầu) tránh đường cắt cứng trên sân
+  const groundSoft = smoothstep(0.0, 0.14, u.y);
+  const a = fres.mul(0.85).add(0.12).mul(nz).mul(groundSoft).mul(op).toVar();
   const c = accent ? vec3(uVk.accent) : vec3(uVk.ripple);
   const isLight = float(uVk.light);
-  const lC = c.mul(a).add(min(vec3(uVk.ring).mul(fres.mul(fres).mul(op).mul(0.8)), VK_ADD_CAP));
+  const lC = c.mul(a).add(min(vec3(uVk.ring).mul(fres.mul(fres).mul(groundSoft).mul(op).mul(0.8)), VK_ADD_CAP));
   const dA = a.mul(0.35);
   const dC = VK_INK.mul(dA).add(min(mix(c, vec3(uVk.edge), fres.mul(0.45)).mul(a.mul(1.35)), VK_ADD_CAP));
-  m.colorNode = min(mix(dC, lC, isLight), VK_HDR);
+  m.colorNode = softCapHDR(mix(dC, lC, isLight));
   m.opacityNode = clamp(mix(dA, a, isLight), 0, 1);
   markBloom(m, 0.45 * VFX_BLOOM_K);
   return m;
@@ -647,18 +667,19 @@ export class VanKiemFx {
     // ấn trời
     U.seal.value = 0.75 * sstep(0.95, 1.15, t) * (1 - sstep(1.67, 2.1, t));
     this.skySeal.rotation.z = t * 2.4;
-    // cự kiếm
+    // cự kiếm: thêm nhịp nén lực 80 ms ngay trước cú giáng (1,42→1,50 s): nhấc nhẹ + hào quang xoay gắt & sáng rực
     if (t >= VK_T.giantIn && t <= VK_T.end) {
       this.giant.visible = true;
-      this.halo.rotation.z = t * 6.5;
+      const hold = sstep(VK_T.plunge - 0.08, VK_T.plunge, t) * (t < VK_T.plunge ? 1 : 0);
+      this.halo.rotation.z = t * 6.5 + hold * 1.4;
       if (t < VK_T.plunge) {
         const k = (t - VK_T.giantIn) / (VK_T.plunge - VK_T.giantIn);
-        this.giant.position.set(cx, cy + lerp(36, 26, sstep(0, 1, k)) * VK_S, cz);
+        this.giant.position.set(cx, cy + (lerp(36, 26, sstep(0, 1, k)) + hold * 1.05) * VK_S, cz);
         U.giant.value = sstep(0, 0.4, k);
-        U.halo.value = sstep(0, 0.5, k) * 0.9;
+        U.halo.value = sstep(0, 0.5, k) * (0.9 + hold * 0.35);
       } else {
         const k = clamp01((t - VK_T.plunge) / (VK_T.impact - VK_T.plunge));
-        this.giant.position.set(cx, cy + lerp(26, -1.2, k * k) * VK_S, cz);
+        this.giant.position.set(cx, cy + lerp(27.05, -1.2, k * k) * VK_S, cz);
         const fade = 1 - sstep(2.3, 2.95, t);
         U.giant.value = fade;
         U.halo.value = fade * 0.85;

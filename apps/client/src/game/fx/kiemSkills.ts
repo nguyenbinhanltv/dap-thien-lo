@@ -453,12 +453,30 @@ const thien_kiem_vu: KiemScript = (fx, c, F) => {
 };
 
 /**
- * Vạn Kiếm Quy Tông: port demo "Vạn Kiếm Quy Tông — Thủy Mặc Tiên Kiếm" (02/12, `render/vfx/vanKiemFx.ts`): kiếm mọc thành trận sen trên không, quay mũi về
- * vùng chiêu, mưa kiếm cắm xuống, ấn trời + cự kiếm giáng (chạm đất ở `VK_T.impact` = 1,67 s, cùng mốc impact/rung/hitstop của timeline), vòm xung kích, rạn đất, kiếm tan thành mực.
- * Lúc chạm thêm bụi mực văng (`burst`, thay mảnh rơm/gỗ của demo).
+ * Vạn Kiếm Quy Tông (vòng #53 — port demo 02/12 + nâng cấp AAA 5 nhịp):
+ * kiếm mọc thành trận sen 640 thanh trên không → quay mũi → mưa kiếm cắm đất → ấn trời + nhịp nén 80 ms + khóa mục tiêu Truy Hồn +
+ * 8 vệt tốc độ đứng (`VerticalSpeedLines`) ôm trục cự kiếm giáng (`1,50 s`) → chạm đất ở `VK_T.impact = 1,67 s` bùng sao 8 cánh,
+ * 2 đợt sóng 12 múi, 2 vòm làm mềm chân tiếp đất, rạn đất phân nhánh & bụi mực văng (tổng <= 11 draws, 0 khi rảnh).
  */
 const van_kiem_quy_tong: KiemScript = (fx, c) => {
-  fx.vanKiem().play(c.tx, c.ty, c.tz, () => fx.burst(c.tx, c.ty + 1.2, c.tz, 56, 8.5, 1.4));
+  fx.after(1.36, () => {
+    fx.lockOn(c.tx, c.ty + 1.4, c.tz, 3.2, 0.3, true);
+  });
+  fx.after(1.5, () => {
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2 + (k % 2) * 0.22;
+      const rad = 1.45 + (k % 3) * 0.65;
+      const sx = c.tx + Math.cos(ang) * rad;
+      const sz = c.tz + Math.sin(ang) * rad;
+      fx.line(sx, c.ty + 15.5 + (k % 2) * 2.5, sz, sx, c.ty + 0.5, sz, 0.14 + (k % 2) * 0.06, 0.24, k % 2 === 0);
+    }
+  });
+  fx.vanKiem().play(c.tx, c.ty, c.tz, () => {
+    fx.burst(c.tx, c.ty + 1.2, c.tz, 56, 8.5, 1.4);
+    fx.hitFlare(c.tx, c.ty + 1.8, c.tz, 3.5, 0.42);
+    fx.ring(c.tx, c.ty, c.tz, 9.2, 0.65);
+    fx.after(0.16, () => fx.ring(c.tx, c.ty, c.tz, 11.2, 0.72));
+  });
 };
 
 
