@@ -16,6 +16,7 @@ import { cameraPosition, type DirectorPose } from '../idle/director';
 import { StagePresenter, type StageMatch } from '../idle/stagePresenter';
 import type { StageDriver } from '../idle/stageDriver';
 import { bindStageZoom } from '../idle/stageZoom';
+import type { StageEnt } from '../idle/replay';
 import { realmOfStage } from '../idle/stage';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
@@ -249,7 +250,8 @@ export class ActionStage implements StageDriver {
     this.pres.speed = 1;
     this.cam.setProfile(isHordePlan(plan) ? HORDE_FOLLOW : FOLLOW);
     const me = this.src.ent(0);
-    if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false });
+    // trận Ải Chủ mở thẳng ở khung kéo về Ải Chủ (#C35), không trượt từ khung thường
+    if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.gap = 0;
     this.endedSent = false;
@@ -295,11 +297,21 @@ export class ActionStage implements StageDriver {
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
-    if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving });
+    if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
     if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();
     this.publish();
     actionStore.frame(src.sim.cooldowns());
+  }
+
+  /** Ải Chủ còn sống của trận (khung camera kéo một phần về phía nó, #C35); không có thì null. Quét `src.ents` (vài chục thực thể), không cấp phát. */
+  private bossFocus(): StageEnt | null {
+    const ents = this.src.ents;
+    for (let i = 1; i < ents.length; i++) {
+      const e = ents[i]!;
+      if (e.boss && e.alive && e.side === 'B') return e;
+    }
+    return null;
   }
 
   /** Chốt trận hiện tại sớm (trận chưa xong): báo `onEnd` rồi xin trận kế như khi hết trận. */
