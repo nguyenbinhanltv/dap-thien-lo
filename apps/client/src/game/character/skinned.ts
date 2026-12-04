@@ -6,7 +6,7 @@ import { groundAt } from '../../base/levelCtx';
 import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
-import { FOOT_PIN, FootPin, IkRig, maskedPair } from './ikpose';
+import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
@@ -418,6 +418,8 @@ export class SkinnedCharacter implements CharacterView {
   private innerAddZ = 0;
   /** Vặn thân trên (rad) so với hông/chân, đặt bởi `setTwist` (#C60). */
   private twist = 0;
+  /** Đang phát clip đi/chạy ngược vì thân quay lưng về hướng đi (#C69, `backRunOf`). */
+  backRun = false;
   private rawHeight: number;
   private scaleS: number;
   private quad: boolean;
@@ -845,12 +847,13 @@ export class SkinnedCharacter implements CharacterView {
         } else this.enterBase(want, this.crispLoco && this.base && LOCO_STATES.has(this.base) && !LOCO_STATES.has(want) ? STOP_FADE : SKIN_TUNE.baseFade);
       }
       this.updateIdleVariants(dt, want);
+      // chạy lùi (#C69): thân quay lưng về hướng đi (giữ hướng ngắm ra sau khi chạy) thì phát clip đi/chạy NGƯỢC để chân trụ lùi đúng chiều
+      this.backRun = backRunOf(this.backRun, this.footPin !== null && (want === 'walk' || want === 'run') && a.speed > MOVE_MIN, a.moveAngle);
       if (!this.shot && this.current) {
         if (LOCO_STATES.has(want))
-          this.current.timeScale = Math.min(
-            want === 'walk' || want === 'run' ? this.maxLoco : 2.2,
-            locomotionScale(a.speed, this.locoRef[want] ?? this.refSpeed),
-          );
+          this.current.timeScale =
+            (this.backRun ? -1 : 1) *
+            Math.min(want === 'walk' || want === 'run' ? this.maxLoco : 2.2, locomotionScale(a.speed, this.locoRef[want] ?? this.refSpeed));
         else if (want === 'combatIdle' && clipFor('combatIdle', this.map, this.hasClip) === this.map.idle)
           this.current.timeScale = COMBAT_IDLE_RATE * (this.rates.idle ?? 1);
         else this.current.timeScale = this.rates[want] ?? 1;
@@ -952,7 +955,8 @@ export class SkinnedCharacter implements CharacterView {
         this.base !== null &&
         LOCO_STATES.has(this.base) &&
         a.speed >= FOOT_PIN.minSpeed &&
-        Math.abs(a.moveAngle ?? 0) <= FOOT_PIN.maxSlant;
+        slantOf(a.moveAngle ?? 0, this.backRun) <= FOOT_PIN.maxSlant;
+      pin.back = this.backRun;
       pin.update(feet, dt, r.position.x, r.position.z, r.rotation.y, s, allow, this.inner);
     }
     feet.groundFeet(d.h * w, d.r * w, d.l * w, pin ?? undefined);

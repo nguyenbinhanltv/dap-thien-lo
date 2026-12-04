@@ -3,8 +3,10 @@ import { ACTION_DT, type ActionInput } from '@dtl/shared';
 import { actionPlan, refBuild } from '@dtl/content/idle-build';
 import { LiveSource } from './liveSource';
 import {
+  AIM_BACK,
   AimHold,
   aimHoldSec,
+  aimRunBack,
   aimYaw,
   bodyYawWhileAiming,
   lerpPose,
@@ -55,6 +57,52 @@ describe('renderLerp: tách thân dưới / ngực khi ra chiêu lúc chạy (#C
     }
     expect(Math.abs(wrapAngle(Math.abs(body) - TWIST_MAX))).toBeLessThan(0.05);
     expect(Math.abs(wrapAngle(body + tw - Math.PI))).toBeLessThan(0.01);
+  });
+
+  it('chạy lùi (#C69): ngắm ra sau thì hông quay lưng về hướng chạy, ngực vặn ≤ 90° vẫn tới hướng ngắm; trễ quanh 90°', () => {
+    const move = 0.4;
+    for (const off of [AIM_BACK.on + 0.01, 2.6, Math.PI - 0.01, -(AIM_BACK.on + 0.2), -Math.PI + 0.02]) {
+      const aim = wrapAngle(move + off);
+      expect(aimRunBack(aim, move, false)).toBe(true);
+      const body = bodyYawWhileAiming(aim, move + Math.PI, TWIST_MAX, move + Math.PI);
+      // hông trên trục chạy (quay lưng), ngực tới hướng ngắm trong tầm vặn
+      expect(Math.abs(wrapAngle(body - move - Math.PI))).toBeLessThan(1e-9);
+      const tw = twistToward(aim, body);
+      expect(Math.abs(tw)).toBeLessThanOrEqual(TWIST_MAX - AIM_BACK.on + Math.PI / 2 + 1e-9);
+      expect(wrapAngle(body + tw - aim)).toBeCloseTo(0, 9);
+    }
+    // trễ: giữa off và on thì giữ trạng thái khung trước
+    const mid = (AIM_BACK.on + AIM_BACK.off) / 2;
+    expect(aimRunBack(mid, 0, false)).toBe(false);
+    expect(aimRunBack(mid, 0, true)).toBe(true);
+    expect(aimRunBack(AIM_BACK.off - 0.01, 0, true)).toBe(false);
+    // trong dải trễ chế độ nào cũng chỉ quay thân phần dư ≤ 15° và ngực vẫn tới hướng ngắm
+    for (const back of [false, true]) {
+      for (const off of [AIM_BACK.off + 0.01, AIM_BACK.on - 0.01]) {
+        const body = bodyYawWhileAiming(off, back ? Math.PI : 0, TWIST_MAX, back ? Math.PI : 0);
+        const axis = Math.abs(wrapAngle(body - (back ? Math.PI : 0)));
+        expect(axis).toBeLessThanOrEqual(AIM_BACK.on - Math.PI / 2 + 1e-9);
+        expect(wrapAngle(body + twistToward(off, body) - off)).toBeCloseTo(0, 9);
+      }
+    }
+  });
+
+  it('AimHold.aimFor (#C69): lần ra chiêu mới không giữ được hướng thì VFX không mượn hướng ngắm cũ, thân vẫn giữ', () => {
+    const h = new AimHold();
+    h.beginCast();
+    h.start(1.2, 0, 0.5);
+    expect(h.aimFor(0.1)).toBe(1.2);
+    // chiêu mới thiếu dữ liệu (sec = 0): không đặt giữ
+    h.beginCast();
+    h.start(-2, 0.2, 0);
+    expect(h.aimFor(0.25)).toBeNull();
+    expect(h.holding(0.25)).toBe(true);
+    expect(h.goal(0, 0.25)).toBe(1.2);
+    // chiêu kế có dữ liệu thì trả hướng của nó
+    h.beginCast();
+    h.start(0.3, 0.3, 0.4);
+    expect(h.aimFor(0.4)).toBe(0.3);
+    expect(h.aimFor(0.71)).toBeNull();
   });
 
   it('AimHold.holding theo giây trận', () => {

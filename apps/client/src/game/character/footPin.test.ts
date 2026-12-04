@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { FOOT_PIN, FootPin, IkRig, type PoseSample } from './ikpose';
+import { backRunOf, FOOT_PIN, FootPin, IkRig, type PoseSample, slantOf } from './ikpose';
 import { buildMixamoFixture } from './mixamoFixture';
 
 const pose = (zR: number, liftR: number, zL: number, liftL: number): PoseSample => ({
@@ -30,6 +30,9 @@ function run(o: {
   jumpAt?: number;
   lunge?: number;
   spin?: number;
+  /** Chạy lùi (#C69): gốc đi NGƯỢC hướng mặt, clip phát ngược (cổ chân trụ tiến trong hệ nhân vật); `pinBack` = báo `FootPin.back`. */
+  back?: boolean;
+  pinBack?: boolean;
 }) {
   const rig = IkRig.from(buildMixamoFixture())!;
   const pin = new FootPin();
@@ -45,17 +48,18 @@ function run(o: {
   const inner = new THREE.Group();
   inner.rotation.y = o.spin ?? 0;
   for (let i = 0; i < (o.frames ?? 8); i++) {
-    dist += v * dt;
+    dist += (o.back ? -v : v) * dt;
     if (o.jumpAt === i) dist += 3;
     const x = s * dist;
     const z = c * dist;
     // cổ chân clip (hệ nhân vật): từ +0,25 m lùi về sau với `sweep`·v
-    const zR = 0.25 - (o.sweep ?? 0.8) * v * dt * i;
+    const zR = o.back ? -0.25 + (o.sweep ?? 0.8) * v * dt * i : 0.25 - (o.sweep ?? 0.8) * v * dt * i;
     rig.apply(pose(zR, o.liftAt?.(i) ?? 0, 0.1, 0.2));
     rig.measureFeet(new THREE.Vector3(), new THREE.Vector3());
     // khung trước lớp con cộng `lunge`·(i−1); khung này cộng `lunge`·i sau IK, nơi gọi báo phần cộng của khung trước
     inner.position.z = 0;
     pin.innerAddZ = (o.lunge ?? 0) * (i - 1);
+    pin.back = o.pinBack ?? false;
     pin.update(rig, dt, x, z, yaw, 1, o.allow ?? true, inner);
     rig.groundFeet(0, 0, 0, pin);
     inner.position.z = (o.lunge ?? 0) * (i - 1);
@@ -119,5 +123,26 @@ describe('khóa chân trụ (#C66)', () => {
     const f = run({ frames: 8, jumpAt: 4 });
     expect(f[3]!.locked).toBe(true);
     expect(f[4]!.w).toBe(0);
+  });
+
+  it('chạy lùi (#C69, clip phát ngược): chân trụ TIẾN trong hệ nhân vật vẫn được ghim; không báo `back` thì coi là pha vung, không ghim', () => {
+    for (const yaw of [0, 2.2]) {
+      const f = run({ yaw, back: true, pinBack: true });
+      expect(f.every((r) => r.locked && r.w > 0.99), `yaw ${yaw}`).toBe(true);
+      for (const r of f) expect(Math.hypot(r.x - f[0]!.x, r.z - f[0]!.z), `yaw ${yaw}`).toBeLessThan(0.002);
+    }
+    expect(run({ back: true, pinBack: false }).some((r) => r.locked)).toBe(false);
+  });
+
+  it('backRunOf / slantOf: trễ quanh 90°, chỉ khi được phép', () => {
+    const d = Math.PI / 180;
+    expect(backRunOf(false, true, 95 * d)).toBe(false);
+    expect(backRunOf(false, true, -101 * d)).toBe(true);
+    expect(backRunOf(true, true, 85 * d)).toBe(true);
+    expect(backRunOf(true, true, -79 * d)).toBe(false);
+    expect(backRunOf(true, false, 170 * d)).toBe(false);
+    expect(backRunOf(true, true, undefined)).toBe(false);
+    expect(slantOf(-170 * d, true)).toBeCloseTo(10 * d, 9);
+    expect(slantOf(-170 * d, false)).toBeCloseTo(170 * d, 9);
   });
 });
