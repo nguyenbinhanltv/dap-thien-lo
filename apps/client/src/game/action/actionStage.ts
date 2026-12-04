@@ -208,7 +208,7 @@ export class ActionStage implements StageDriver {
     // trận Biển Quái kế tiếp dùng lại lớp đã nạp (như `HordeView.reset`)
     if (this.feel) return this.feel.reset(plan);
     void import('./hordeFeelFx').then((m) => {
-      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { punch: (amp) => this.cam.punch(amp) });
+      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { punch: (amp) => this.cam.punch(amp), path: () => this.pathOfSid(this.eng.sid) });
     });
   }
 

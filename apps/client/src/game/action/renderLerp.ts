@@ -93,9 +93,43 @@ export class AimHold {
     return now <= this.until ? this.yaw : simYaw;
   }
 
+  /** Còn giữ hướng ngắm ở giây trận `now`. */
+  holding(now: number): boolean {
+    return now <= this.until;
+  }
+
   clear(): void {
     this.until = Number.NEGATIVE_INFINITY;
   }
+}
+
+/**
+ * Góc vặn thân trên tối đa (rad) khi ra chiêu lúc đang chạy (vòng #C60): hông và chân giữ hướng chạy, chỉ cột sống / ngực vặn về hướng ngắm.
+ * 90° chia cho ba đốt sống (30°/đốt) còn trong tầm vặn của thân trên: ngắm ngang (chạy lướt qua địch, ca hay gặp nhất) chân vẫn chạy thẳng;
+ * hướng ngắm xa hơn (chéo sau, sau lưng) thì phần dư mới quay cả thân. Đo #C60: 75° để ngắm ngang 93° còn lệch hông 18°.
+ */
+export const TWIST_MAX = Math.PI / 2;
+/** Tốc độ vẽ (m/s) từ đó coi là đang chạy để tách thân trên / thân dưới khi giữ hướng ngắm (dưới = đứng ra chiêu: quay cả thân như #C55). */
+export const TWIST_MOVE_MIN = 0.5;
+
+/**
+ * Hướng THÂN (hông, chân, gốc model) khi đang chạy mà giữ hướng ngắm `aim` (vòng #C60). Trước đây cả thân quay về `aim` còn chân vẫn phát clip
+ * chạy tới, nên chạy một hướng mà ngắm hướng khác thì bàn chân trượt ngang gần bằng tốc độ chạy. Ở đây thân giữ hướng chạy `move`, phần lệch
+ * do ngực vặn (`twistToward`); lệch quá `max` thì thân quay vừa đủ phần dư (liên tục ở biên, không bật). Phía quay theo phía thân đang đứng
+ * (`cur`, hướng thân vẽ hiện tại): ngắm thẳng sau lưng (±180°) thì dấu lệch nhiễu qua lại từng khung, chọn theo `move` thân sẽ giật trái/phải.
+ * Trả hướng thân đích (rad).
+ */
+export function bodyYawWhileAiming(aim: number, move: number, max = TWIST_MAX, cur = move): number {
+  const d = wrapAngle(aim - move);
+  if (Math.abs(d) <= max) return move;
+  const side = Number.isFinite(cur) ? wrapAngle(aim - cur) : d;
+  return wrapAngle(aim - (side < 0 ? -1 : 1) * max);
+}
+
+/** Góc vặn ngực (rad, + = cùng chiều tăng yaw) để ngực của thân đang hướng `body` nhìn về `aim`, kẹp trong ±`max`. */
+export function twistToward(aim: number, body: number, max = TWIST_MAX): number {
+  const d = wrapAngle(aim - body);
+  return d > max ? max : d < -max ? -max : d;
 }
 
 /** Hướng (rad, quy ước `atan2(dx, dz)` của mô phỏng) từ (x, z) tới (tx, tz); NaN khi hai điểm trùng nhau (không có hướng ngắm). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FX_TIMELINE, SKILL, VARIANTS } from '@dtl/content';
 import { fxCamFade, fxEventsFor, skillTiming, validateFxTimeline } from '@dtl/shared';
-import { cancelDropsCast, scheduleEvents, variantFor } from './fxTimeline';
+import { cancelDropsCast, FxRunner, scheduleEvents, variantFor } from './fxTimeline';
 
 describe('FxRunner.scheduleEvents', () => {
   const evs = fxEventsFor(FX_TIMELINE.get('skl_phi_kiem')!, -1);
@@ -193,6 +193,49 @@ describe('camFade: khối cao quanh người tự ẩn khi nằm giữa camera v
     const mid = fxCamFade(0, 9, 4.4, 2.6);
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
+  });
+});
+
+describe('hướng ngắm khi không có mục tiêu (#C67)', () => {
+  // ra chiêu lúc CHẠY (#C60): thân (actor.yaw) giữ hướng chạy, hướng ngắm thật lệch tới 90° → timeline không mục tiêu phải chém theo hướng ngắm
+  const actor = { x: 0, y: 0, z: 0, yaw: 0, model: {} };
+  const mkEnv = (aim: number | null) =>
+    ({
+      targetOf: () => null,
+      quality: () => 'high',
+      staticOn: () => false,
+      hostile: () => false,
+      variantOf: () => undefined,
+      areaOf: () => null,
+      aimYawOf: (sid: string) => (sid === 'me' ? aim : null),
+    }) as never;
+  const tl = { skill: 'x', events: [] } as never;
+  type R = { casts: Map<string, { aimYaw?: number }>; aim(c: unknown, t: unknown): number };
+
+  it('startFx chốt hướng ngắm đang giữ; aim() dùng nó thay hướng thân, mục tiêu vẫn thắng', () => {
+    const r = new FxRunner({} as never, mkEnv(Math.PI / 2));
+    r.startFx('me', actor, undefined, tl, true, 0, undefined);
+    const rr = r as unknown as R;
+    const c = rr.casts.get('me')!;
+    expect(c.aimYaw).toBeCloseTo(Math.PI / 2, 6);
+    expect(rr.aim(c, null)).toBeCloseTo(Math.PI / 2, 6);
+    expect(rr.aim(c, { x: 0, y: 0, z: 5, chest: 1 })).toBeCloseTo(0, 6);
+  });
+
+  it('không giữ hướng ngắm (hoặc người khác) thì lùi về hướng thân như cũ', () => {
+    const r = new FxRunner({} as never, mkEnv(null));
+    r.startFx('me', actor, undefined, tl, true, 0, undefined);
+    r.startFx('opp', { ...actor, yaw: 1 }, undefined, tl, false, 0, undefined);
+    const rr = r as unknown as R;
+    expect(rr.aim(rr.casts.get('me')!, null)).toBe(0);
+    expect(rr.aim(rr.casts.get('opp')!, null)).toBe(1);
+  });
+
+  it('startAt (khóa riêng của timeline `__kiem`) nhận hướng ngắm qua tùy chọn', () => {
+    const r = new FxRunner({} as never, mkEnv(null));
+    const sid = r.startAt(tl, { actor, palette: '', aimYaw: -1.2 });
+    const rr = r as unknown as R;
+    expect(rr.aim(rr.casts.get(sid)!, null)).toBeCloseTo(-1.2, 6);
   });
 });
 

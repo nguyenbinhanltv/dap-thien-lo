@@ -1,4 +1,5 @@
-// S2 (kế hoạch animation Tu Tiên): chuyển động phụ "follow-through" cho tay áo, vạt áo dưới và lưng áo trên rig Tripo.
+// S2 (kế hoạch animation Tu Tiên): chuyển động phụ "follow-through" trên rig Tripo. Ban đầu cho tay áo, vạt áo, lưng áo; từ #C65 (đo trọng số da)
+// chỉ còn chuỗi cổ/lưng trên vì xương Twist không mang đỉnh lưới nào — xem KT_OVERLAP.
 // Rig Tripo không có xương vải/tóc riêng (lưới áo bám xương Twist của tay/chân), nên thay vì thêm xương, lớp này đặt một lò xo bậc hai lên chính các xương Twist đó:
 // khi xương cha quay (hoặc thân đang tăng/giảm tốc) thì xương con quay NGƯỢC chiều rồi lắng lại → tay áo vung trễ nhịp, vạt áo bay theo.
 // Chỉ chạy ở LOD0 (nhân vật gần camera), cộng thêm lên pose sau mixer; thuần toán học nên đo được trong test.
@@ -29,21 +30,30 @@ export interface OverlapDef {
   drag?: number;
 }
 
-const sleeve = (bone: string): OverlapDef => ({ bone, k: 110, c: 13, gain: 0.95, accel: 0.012, max: 0.75, drag: 0.03 });
-const hem = (bone: string): OverlapDef => ({ bone, k: 64, c: 10, gain: 0.6, accel: 0.03, max: 0.6, drag: 0.04 });
-
-/** Xương nhận lò xo trên rig Tripo: tay áo (hai bên × hai đốt xoắn), vạt dưới (xoắn đùi), lưng áo/tóc sau (xương sống trên, nhẹ). */
+/**
+ * Kiếm tu (bộ kt, nam/nữ, cả bản lp): CHỈ chuỗi cổ/lưng trên. #C65: đo trọng số da của `chr_v4_nam`, `chr_v4_nu`, `chr_v4_nam_lp`, `chr_v4_nu_lp`
+ * (LOD0): mọi xương Twist (`*_ForearmTwist01/02`, `*_UpperarmTwist01/02`, `*_ThighTwist01/02`, `NeckTwist01/02`) = 0 trọng số và là xương lá
+ * (trừ NeckTwist02, cha của Head) → 8 lò xo tay áo/vạt áo cũ (S2/#C56) không bao giờ lên lưới, chỉ tốn CPU nên đã bỏ. Tay áo/vạt thật sự bay
+ * cần chuyển trọng số da trong Blender (việc asset), không làm bằng code.
+ * - `Spine02`: vai + ngực + cả hai tay (và kiếm trên tay) nảy trễ nhẹ khi quay người/bật chạy/dừng.
+ * - `NeckTwist02` (con là Head): đầu + tóc trễ nhịp rồi lắng.
+ * Cản ζ≈0,6 như #C56. Từ #C65 dựng lại ma trận (`rebuild`) nên độ trễ hiện cả lúc đứng ra chiêu (trước đây chỉ hiện khi lớp độ đổ khinh công dựng lại).
+ */
 export const KT_OVERLAP: readonly OverlapDef[] = [
-  sleeve('L_ForearmTwist01'),
-  sleeve('R_ForearmTwist01'),
-  sleeve('L_ForearmTwist02'),
-  sleeve('R_ForearmTwist02'),
-  sleeve('L_UpperarmTwist02'),
-  sleeve('R_UpperarmTwist02'),
-  hem('L_ThighTwist02'),
-  hem('R_ThighTwist02'),
   { bone: 'Spine02', k: 55, c: 9, gain: 0.35, accel: 0.025, max: 0.18, drag: 0.008 },
   { bone: 'NeckTwist02', k: 90, c: 11, gain: 0.5, accel: 0.02, max: 0.3, drag: 0.012 },
+];
+
+/**
+ * #C62: Lâm Thồn. Rig Tripo của nàng (cùng 78 xương) KHÔNG có xương tóc/vải, và đo trọng số da cho thấy mọi xương Twist (tay áo, vạt, cổ) đều 0 trọng số,
+ * tóc buộc cứng vào `Head` (~0,95) tới ngang vai — cả ở model Kiếm tu nam (lò xo tay áo/vạt của KT_OVERLAP là xương lá không da nên không hiện trên lưới).
+ * Phần nhìn thấy được duy nhất là chuỗi cổ/lưng trên: `NeckTwist02` (con là Head → cả đầu + tóc) và `Spine02` (vai, ngực).
+ * Nên Lâm Thồn chỉ nhận hai lò xo này: đầu + tóc trễ nhịp khi quay người/dừng/bật chạy rồi lắng, thân trên nảy nhẹ. Cản ζ≈0,62 như #C56, góc tối đa nhỏ hơn
+ * cổ Kiếm tu (0,22 so với 0,3 rad) vì lệch đầu kéo cả mặt và đuôi tóc sau gáy (không đâm vào vai); "kéo gió" rất nhẹ để chạy không ngửa đầu.
+ */
+export const LT_OVERLAP: readonly OverlapDef[] = [
+  { bone: 'Spine02', k: 55, c: 9, gain: 0.32, accel: 0.022, max: 0.14, drag: 0.005 },
+  { bone: 'NeckTwist02', k: 78, c: 11, gain: 0.5, accel: 0.02, max: 0.22, drag: 0.006 },
 ];
 
 /** Hằng tinh chỉnh chung (xuất để test/đo). */
@@ -119,8 +129,15 @@ export class OverlapSecondary {
   private hasRoot = false;
   /** Cường độ chung (0 = tắt), kéo xuống khi nhân vật xa/ẩn. */
   strength = 1;
+  /**
+   * #C62: xương gốc (không có tổ tiên cũng trong danh sách) cần dựng lại `matrixWorld` cả cây con sau khi cộng độ trễ. Lớp này chạy SAU
+   * `rig.updateMatrixWorld` của mixer và rig đã tách khỏi cảnh (renderer không cập nhật), nên nếu không dựng lại thì xương con (Head dưới NeckTwist02,
+   * vai/tay dưới Spine02) giữ ma trận cũ: lò xo không lên lưới, hoặc chỉ lên một phần (xé ở cổ). Rỗng = không dựng lại (chỉ dùng trong test/đo A/B).
+   */
+  private tops: THREE.Object3D[] = [];
 
-  constructor(rig: THREE.Object3D, defs: readonly OverlapDef[] = KT_OVERLAP) {
+  /** `rebuild`: dựng lại ma trận cây con của các xương bị sửa ngay trong `apply` để độ trễ thật sự hiện trên lưới. */
+  constructor(rig: THREE.Object3D, defs: readonly OverlapDef[] = KT_OVERLAP, rebuild = false) {
     for (const def of defs) {
       const bone = rig.getObjectByName(def.bone);
       if (!bone?.parent) continue;
@@ -138,6 +155,12 @@ export class OverlapSecondary {
         out: new THREE.Quaternion(0, 0, 0, 0),
       });
     }
+    if (rebuild)
+      for (const s of this.states) {
+        let p = s.parent as THREE.Object3D | null;
+        while (p && !this.states.some((o) => o.bone === p)) p = p.parent;
+        if (!p) this.tops.push(s.bone);
+      }
   }
 
   get count(): number {
@@ -259,6 +282,7 @@ export class OverlapSecondary {
       s.out.copy(s.bone.quaternion);
       changed = true;
     }
+    if (changed) for (const b of this.tops) b.updateMatrixWorld(true);
     return changed;
   }
 }
