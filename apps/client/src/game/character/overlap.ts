@@ -2,6 +2,14 @@
 // Rig Tripo không có xương vải/tóc riêng (lưới áo bám xương Twist của tay/chân), nên thay vì thêm xương, lớp này đặt một lò xo bậc hai lên chính các xương Twist đó:
 // khi xương cha quay (hoặc thân đang tăng/giảm tốc) thì xương con quay NGƯỢC chiều rồi lắng lại → tay áo vung trễ nhịp, vạt áo bay theo.
 // Chỉ chạy ở LOD0 (nhân vật gần camera), cộng thêm lên pose sau mixer; thuần toán học nên đo được trong test.
+//
+// #C56: hết "kẹt trần" khi chạy. Trước đây lò xo cản yếu (ζ≈0,25) cộng hưởng với nhịp vung tay của clip chạy (phát 2,2×), nhận thẳng gia tốc gốc
+// không lọc và bị kẹp cứng ở `max` → ~24% khung chạy tay áo dính trần, rung bần bật. Giờ:
+// - cản gần tới hạn (ζ≈0,6–0,7) nên không cộng hưởng; vẫn vung trễ rồi lắng;
+// - tốc độ quay xương cha và vận tốc gốc được lọc thông thấp (bỏ nhiễu từng khung), gia tốc gốc có trần;
+// - lực vung theo xương cha giảm dần theo tốc độ chạy (clip chạy đã vung tay nhanh, không khuếch đại thêm), bù bằng lực "kéo gió" theo vận tốc:
+//   vạt/tay áo trễ về phía sau khi chạy, khi dừng/quay đầu thì bay về trước rồi lắng;
+// - giới hạn mềm: tuyến tính tới `knee·max`, quá đó nén mượt (tanh) về `max` và trạng thái mất vận tốc hướng ra ngoài → không dính trần, không bật nảy.
 import * as THREE from 'three/webgpu';
 
 export interface OverlapDef {
@@ -9,18 +17,20 @@ export interface OverlapDef {
   bone: string;
   /** Độ cứng lò xo (1/s²): tần số riêng ≈ √k / 2π. */
   k: number;
-  /** Cản (1/s). */
+  /** Cản (1/s); tỉ số cản ζ = c / (2√k). */
   c: number;
-  /** Hệ số khuếch đại tốc độ quay của xương cha (1 = trễ đúng bằng góc cha quay). */
+  /** Hệ số khuếch đại tốc độ quay của xương cha (1 = trễ đúng bằng góc cha quay), khi đứng yên. */
   gain: number;
   /** Hệ số cho gia tốc dài của gốc nhân vật (m/s² → rad). */
   accel: number;
-  /** Góc trễ tối đa (rad). */
+  /** Góc trễ tối đa hiển thị (rad): giới hạn mềm, không bao giờ chạm hẳn. */
   max: number;
+  /** Góc trễ "kéo gió" theo vận tốc gốc (rad / (m/s)); 0 = không. */
+  drag?: number;
 }
 
-const sleeve = (bone: string): OverlapDef => ({ bone, k: 120, c: 5.5, gain: 0.9, accel: 0.02, max: 0.75 });
-const hem = (bone: string): OverlapDef => ({ bone, k: 70, c: 4.2, gain: 0.7, accel: 0.05, max: 0.6 });
+const sleeve = (bone: string): OverlapDef => ({ bone, k: 110, c: 13, gain: 0.95, accel: 0.012, max: 0.75, drag: 0.03 });
+const hem = (bone: string): OverlapDef => ({ bone, k: 64, c: 10, gain: 0.6, accel: 0.03, max: 0.6, drag: 0.04 });
 
 /** Xương nhận lò xo trên rig Tripo: tay áo (hai bên × hai đốt xoắn), vạt dưới (xoắn đùi), lưng áo/tóc sau (xương sống trên, nhẹ). */
 export const KT_OVERLAP: readonly OverlapDef[] = [
@@ -32,9 +42,29 @@ export const KT_OVERLAP: readonly OverlapDef[] = [
   sleeve('R_UpperarmTwist02'),
   hem('L_ThighTwist02'),
   hem('R_ThighTwist02'),
-  { bone: 'Spine02', k: 55, c: 4, gain: 0.35, accel: 0.04, max: 0.18 },
-  { bone: 'NeckTwist02', k: 90, c: 5, gain: 0.5, accel: 0.03, max: 0.3 },
+  { bone: 'Spine02', k: 55, c: 9, gain: 0.35, accel: 0.025, max: 0.18, drag: 0.008 },
+  { bone: 'NeckTwist02', k: 90, c: 11, gain: 0.5, accel: 0.02, max: 0.3, drag: 0.012 },
 ];
+
+/** Hằng tinh chỉnh chung (xuất để test/đo). */
+export const OVERLAP_TUNE = {
+  /** Hằng thời gian lọc tốc độ quay xương cha (s). */
+  spinTau: 0.045,
+  /** Trần tốc độ quay xương cha đưa vào lò xo (rad/s): một khung lật hướng/teleport không đá tay áo lên trần. */
+  spinMax: 14,
+  /** Hằng thời gian lọc vận tốc gốc (s); gia tốc lấy từ vận tốc đã lọc. */
+  velTau: 0.07,
+  /** Trần gia tốc gốc (m/s²). */
+  accelMax: 35,
+  /** Vận tốc gốc trên ngưỡng này (m/s) coi là dịch chuyển tức thời (lướt/đặt lại): bỏ qua khung đó. */
+  teleport: 25,
+  /** Lực vung theo xương cha nhân 1 / (1 + speedFade·tốc độ). */
+  speedFade: 0.12,
+  /** Tỉ lệ trần kéo gió so với `max`. */
+  dragCap: 0.45,
+  /** Giới hạn mềm: tuyến tính tới knee·max, rồi nén tanh về max. */
+  knee: 0.6,
+} as const;
 
 /** Một bước lò xo bậc hai tích phân kiểu semi-implicit: trả (x, v) mới. */
 export function springStep(x: number, v: number, impulse: number, k: number, c: number, dt: number): [number, number] {
@@ -45,6 +75,14 @@ export function springStep(x: number, v: number, impulse: number, k: number, c: 
   return [nx, nv];
 }
 
+/** Giới hạn mềm: |x| ≤ knee·max giữ nguyên, quá đó nén tanh tiệm cận max (liên tục, đạo hàm liên tục tại knee). */
+export function softLimit(len: number, max: number, knee = OVERLAP_TUNE.knee): number {
+  const k = knee * max;
+  if (len <= k) return len;
+  const r = max - k;
+  return k + r * Math.tanh((len - k) / r);
+}
+
 interface State {
   def: OverlapDef;
   bone: THREE.Object3D;
@@ -53,6 +91,10 @@ interface State {
   /** Góc trễ (vector quay, hệ thế giới) và tốc độ của nó. */
   lag: THREE.Vector3;
   vel: THREE.Vector3;
+  /** Tốc độ quay xương cha đã lọc (rad/s, hệ thế giới). */
+  spin: THREE.Vector3;
+  /** Góc trễ đang hiển thị sau giới hạn mềm (rad), để đo. */
+  shown: number;
   has: boolean;
   /** Quay gốc của xương (sau mixer, chưa cộng độ trễ) và quay đã ghi ra: nếu bone.quaternion vẫn bằng `out` thì mixer chưa chạy lại, `base` còn đúng. */
   base: THREE.Quaternion;
@@ -63,13 +105,16 @@ const _q = new THREE.Quaternion();
 const _qi = new THREE.Quaternion();
 const _d = new THREE.Vector3();
 const _a = new THREE.Vector3();
+const _w = new THREE.Vector3();
 const _ql = new THREE.Quaternion();
 const _imp = new THREE.Vector3();
+const _tg = new THREE.Vector3();
 
 /** Hệ lò xo phụ của một nhân vật. `rig`: cây xương của bản sao. */
 export class OverlapSecondary {
   private states: State[] = [];
   private prevRoot = new THREE.Vector3();
+  /** Vận tốc gốc đã lọc (m/s) và gia tốc suy ra từ nó. */
   private rootVel = new THREE.Vector3();
   private hasRoot = false;
   /** Cường độ chung (0 = tắt), kéo xuống khi nhân vật xa/ẩn. */
@@ -79,7 +124,19 @@ export class OverlapSecondary {
     for (const def of defs) {
       const bone = rig.getObjectByName(def.bone);
       if (!bone?.parent) continue;
-      this.states.push({ def, bone, parent: bone.parent, prevQ: new THREE.Quaternion(), lag: new THREE.Vector3(), vel: new THREE.Vector3(), has: false, base: new THREE.Quaternion(), out: new THREE.Quaternion(0, 0, 0, 0) });
+      this.states.push({
+        def,
+        bone,
+        parent: bone.parent,
+        prevQ: new THREE.Quaternion(),
+        lag: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        spin: new THREE.Vector3(),
+        shown: 0,
+        has: false,
+        base: new THREE.Quaternion(),
+        out: new THREE.Quaternion(0, 0, 0, 0),
+      });
     }
   }
 
@@ -87,43 +144,57 @@ export class OverlapSecondary {
     return this.states.length;
   }
 
-  /** Độ lớn lớn nhất của góc trễ hiện tại (rad), để test/đo. */
+  /** Độ lớn lớn nhất của góc trễ đang hiển thị (rad), để test/đo. */
   peak(): number {
     let m = 0;
-    for (const s of this.states) m = Math.max(m, s.lag.length());
+    for (const s of this.states) m = Math.max(m, s.shown);
     return m;
   }
 
   /** Về nghỉ (đổi LOD, ẩn): xóa trạng thái, lần sau bắt đầu lại từ khung đầu. */
   reset(): void {
     this.hasRoot = false;
+    this.rootVel.set(0, 0, 0);
     for (const s of this.states) {
       s.lag.set(0, 0, 0);
       s.vel.set(0, 0, 0);
+      s.spin.set(0, 0, 0);
+      s.shown = 0;
       s.has = false;
     }
   }
 
   /**
-   * Sau khi mixer/IK đã đặt pose của khung này: cộng độ trễ lên từng xương. `rootPos`: vị trí thế giới của gốc nhân vật (đo gia tốc).
+   * Sau khi mixer/IK đã đặt pose của khung này: cộng độ trễ lên từng xương. `rootPos`: vị trí thế giới của gốc nhân vật (đo vận tốc/gia tốc).
    * Trả true nếu có xương bị sửa (bên gọi cần báo `rigChanged`).
    */
   apply(dt: number, rootPos: THREE.Vector3): boolean {
     if (dt <= 1e-5 || this.strength <= 0 || !this.states.length) return false;
+    const T = OVERLAP_TUNE;
     const h = Math.min(dt, 1 / 30);
-    // gia tốc gốc: đạo hàm hai lần của vị trí
+    // vận tốc gốc lọc thông thấp → gia tốc (có trần); bước nhảy quá lớn (lướt/đặt lại) thì bỏ qua khung đó
+    _a.set(0, 0, 0);
     if (this.hasRoot) {
       _d.copy(rootPos).sub(this.prevRoot).divideScalar(dt);
-      _a.copy(_d).sub(this.rootVel).divideScalar(dt);
-      this.rootVel.copy(_d);
+      _d.y = 0;
+      if (_d.length() < T.teleport) {
+        _w.copy(this.rootVel);
+        this.rootVel.lerp(_d, 1 - Math.exp(-dt / T.velTau));
+        _a.copy(this.rootVel).sub(_w).divideScalar(dt);
+        const al = _a.length();
+        if (al > T.accelMax) _a.multiplyScalar(T.accelMax / al);
+      }
     } else {
       this.rootVel.set(0, 0, 0);
-      _a.set(0, 0, 0);
       this.hasRoot = true;
     }
     this.prevRoot.copy(rootPos);
+    const speed = this.rootVel.length();
+    const spinK = 1 / (1 + T.speedFade * speed);
+    const spinA = 1 - Math.exp(-dt / T.spinTau);
     let changed = false;
     for (const s of this.states) {
+      const def = s.def;
       // mixer có chạy lại khung này không? (bone.quaternion khác cái mình ghi lần trước)
       if (!s.bone.quaternion.equals(s.out)) s.base.copy(s.bone.quaternion);
       s.parent.getWorldQuaternion(_q);
@@ -132,26 +203,45 @@ export class OverlapSecondary {
         s.has = true;
         continue;
       }
-      // quay của xương cha trong khung này (hệ thế giới): dq = q · prevQ⁻¹ → vector quay
+      // quay của xương cha trong khung này (hệ thế giới): dq = q · prevQ⁻¹ → tốc độ quay (rad/s), có trần rồi lọc thông thấp
       _qi.copy(s.prevQ).invert();
       _ql.copy(_q).multiply(_qi);
       s.prevQ.copy(_q);
       if (_ql.w < 0) _ql.set(-_ql.x, -_ql.y, -_ql.z, -_ql.w);
       const half = Math.sqrt(_ql.x * _ql.x + _ql.y * _ql.y + _ql.z * _ql.z);
-      const ang = 2 * Math.atan2(half, _ql.w);
-      _imp.set(0, 0, 0);
-      if (half > 1e-6) _imp.set(_ql.x, _ql.y, _ql.z).multiplyScalar((-ang * s.def.gain) / half);
-      // gia tốc dài ngược chiều đẩy: vạt/ tay áo bị kéo lại phía sau chuyển động (quay quanh trục vuông góc với gia tốc và +Y)
-      _imp.x += s.def.accel * _a.z * h;
-      _imp.z -= s.def.accel * _a.x * h;
+      _w.set(0, 0, 0);
+      if (half > 1e-6) {
+        const rate = Math.min((2 * Math.atan2(half, _ql.w)) / dt, T.spinMax);
+        _w.set(_ql.x, _ql.y, _ql.z).multiplyScalar(rate / half);
+      }
+      s.spin.lerp(_w, spinA);
+      // xung: xương cha quay thì con ở lại (ngược chiều); gia tốc dài đẩy vạt/tay áo về sau chuyển động (quay quanh trục ⟂ gia tốc và +Y)
+      _imp.copy(s.spin).multiplyScalar(-def.gain * spinK * h);
+      _imp.x += def.accel * _a.z * h;
+      _imp.z -= def.accel * _a.x * h;
+      // đích "kéo gió": trễ về phía sau theo vận tốc, có trần
+      const drag = def.drag ?? 0;
+      _tg.set(drag * this.rootVel.z, 0, -drag * this.rootVel.x);
+      const tl = _tg.length();
+      const tMax = T.dragCap * def.max;
+      if (tl > tMax) _tg.multiplyScalar(tMax / tl);
       for (const ax of ['x', 'y', 'z'] as const) {
-        const [nx, nv] = springStep(s.lag[ax], s.vel[ax], _imp[ax], s.def.k, s.def.c, h);
-        s.lag[ax] = nx;
+        const [nx, nv] = springStep(s.lag[ax] - _tg[ax], s.vel[ax], _imp[ax], def.k, def.c, h);
+        s.lag[ax] = nx + _tg[ax];
         s.vel[ax] = nv;
       }
+      // chặn an toàn trạng thái (1,3·max) và bỏ vận tốc hướng ra ngoài để không "dính trần"; hiển thị qua giới hạn mềm
       const len = s.lag.length();
-      if (len > s.def.max) s.lag.multiplyScalar(s.def.max / len);
-      const l = s.lag.length() * this.strength;
+      const hard = 1.3 * def.max;
+      if (len > hard) {
+        s.lag.multiplyScalar(hard / len);
+        _d.copy(s.lag).divideScalar(hard);
+        const out = s.vel.dot(_d);
+        if (out > 0) s.vel.addScaledVector(_d, -out);
+      }
+      const lagLen = Math.min(len, hard);
+      s.shown = softLimit(lagLen, def.max);
+      const l = s.shown * this.strength;
       if (l < 1e-4) {
         if (!s.bone.quaternion.equals(s.base)) {
           s.bone.quaternion.copy(s.base);
@@ -161,7 +251,7 @@ export class OverlapSecondary {
         continue;
       }
       // góc trễ hệ thế giới → hệ của xương cha → nhân trước vào quay cục bộ
-      _d.copy(s.lag).normalize();
+      _d.copy(s.lag).divideScalar(lagLen);
       _ql.setFromAxisAngle(_d, l);
       _qi.copy(_q).invert();
       _ql.premultiply(_qi).multiply(_q);
