@@ -28,6 +28,9 @@ interface Shot {
 
 /** Thu Hoạch (vòng #C32): 0,8 s sau khi hộp gắn vào trang thì dừng mọi animation (animation đã xong không còn trong `getAnimations`, nên không tua lại được). */
 const HOLD_HARVEST = `new MutationObserver((_, o) => { if (!document.querySelector('[data-testid=idle-harvest]')) return; o.disconnect(); setTimeout(() => { for (const a of document.getAnimations()) a.pause(); }, 800); }).observe(document, { childList: true, subtree: true });`;
+/** Đột Phá (vòng #C34): `ms` sau khi màn gắn vào trang thì dừng mọi animation (giữ khoảnh khắc ấn đóng / chỉ số nổi để chụp). */
+const holdDotpha = (ms: number): string =>
+  `new MutationObserver((_, o) => { if (!document.querySelector('[data-testid=idle-dotpha]')) return; o.disconnect(); setTimeout(() => { for (const a of document.getAnimations()) a.pause(); }, ${ms}); }).observe(document, { childList: true, subtree: true });`;
 /** Chờ toast nhắc việc hiện trong thanh tiêu đề trang (toast được `HOLD_TOAST` giữ đứng yên), rời chuột khỏi trang. */
 const barToast = async (pg: Page): Promise<void> => {
   await pg.locator('.idle-page-h .tm-toast:not(.is-leaving)').first().waitFor({ timeout: 8000 }).catch(() => console.log('[idleui] không có toast trong thanh tiêu đề'));
@@ -200,6 +203,24 @@ const SHOTS: Shot[] = [
     steps: async (pg) => {
       await pg.evaluate(() => { const st = window.setTimeout; (window as { setTimeout: unknown }).setTimeout = (f: () => void, ms?: number) => (ms === 180 || ms === 340 ? 0 : st(f, ms)); });
       await pg.getByTestId('idle-harvest-claim').click();
+      await pg.waitForTimeout(100);
+      await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+    },
+  },
+  // Đột Phá (vòng #C34, `?dotpha=16` = vào Trúc Cơ): `dotpha` = đã lắng (dừng 3 s sau khi màn gắn), `-in` = giữa lúc ấn mực đóng cạnh tên
+  // cảnh giới + nét kim vuốt (1,9 s), `-rise` = chỉ số đang nổi khỏi sương nối đuôi (2,25 s), `-hover` rê nút xác nhận, `-out` = khung giữa nhịp
+  // đóng ấn nút xác nhận (bấm, dừng ở 100 ms; chặn hẹn giờ gỡ màn 450 ms của DotPha để màn còn đó lúc chụp)
+  { name: 'dotpha', query: 'dotpha=16', init: holdDotpha(3000), steps: async (pg) => { await pg.waitForTimeout(1200); } },
+  { name: 'dotpha-in', query: 'dotpha=16', init: holdDotpha(1900) },
+  { name: 'dotpha-rise', query: 'dotpha=16', init: holdDotpha(2250) },
+  { name: 'dotpha-hover', query: 'dotpha=16', steps: async (pg) => { await pg.waitForTimeout(1500); await pg.getByTestId('idle-dotpha-ok').hover({ timeout: 2000 }).catch(() => console.log('[idleui] DotPha chưa có nút xác nhận')); await pg.waitForTimeout(400); } },
+  {
+    name: 'dotpha-out',
+    query: 'dotpha=16',
+    steps: async (pg) => {
+      await pg.evaluate(() => { const st = window.setTimeout; (window as { setTimeout: unknown }).setTimeout = (f: () => void, ms?: number) => (ms === 450 ? 0 : st(f, ms)); });
+      await pg.waitForTimeout(1500);
+      await pg.getByTestId('idle-dotpha-ok').click({ timeout: 2000 }).catch(() => console.log('[idleui] DotPha chưa có nút xác nhận'));
       await pg.waitForTimeout(100);
       await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
     },
