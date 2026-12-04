@@ -7,6 +7,7 @@ import { demoState, isDemoKind, withDemoCompanion } from './demo';
 import { createMockArena } from './arena/arenaMock';
 import { withMockTower } from './tower/towerMock';
 import { createMockSect, sectMockKind } from './sect/sectMock';
+import { createMockGift, giftMockKind } from './gift/giftMock';
 
 const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'settings'];
 
@@ -14,7 +15,8 @@ const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'se
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
  * `demo=new|mid|far|ready` (mặc định mid; `far` mở hai cảnh giới; `ready` = còn một Ải Chủ sẵn sàng + có đan), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
  * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện), `tower=<tầng>` Đạp Thiên Tháp giả leo được,
- * `comp=1` save có sẵn Linh Bạn + mảnh (`withDemoCompanion`), `sect=1|claim|spent` Tông Môn Ải Chủ giả (`sectMock.ts`; tab Thiên Thử → Tông Môn, cần cấp ≥ 16).
+ * `comp=1` save có sẵn Linh Bạn + mảnh (`withDemoCompanion`), `sect=1|claim|spent` Tông Môn Ải Chủ giả (`sectMock.ts`; tab Thiên Thử → Tông Môn, cần cấp ≥ 16),
+ * `gift=1|empty|spent` Tặng Lễ / Đạo Hữu giả (`giftMock.ts`; cuối trang Bảo Các).
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
@@ -41,6 +43,9 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   // `sect=1|claim|spent`: Tông Môn Ải Chủ giả (tab Tông Môn của Thiên Thử chỉ hiện khi có `api.sect`).
   const sect = sectMockKind(q.get('sect'));
   if (sect) (api as { sect?: unknown }).sect = createMockSect(api, () => now, sect);
+  // `gift=1|empty|spent`: Tặng Lễ / Đạo Hữu giả (hộp thư quà ở cuối Bảo Các chỉ hiện khi có `api.gift`).
+  const gift = giftMockKind(q.get('gift'));
+  if (gift) (api as { gift?: unknown }).gift = createMockGift(() => now, gift);
   setIdleApi(api);
   // `battle=farm|boss`: chạy ngay một trận để xem HUD (ảnh, thử)
   if (q.get('battle') === 'boss') {
