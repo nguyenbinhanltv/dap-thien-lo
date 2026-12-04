@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { abs, color, float, max, min, mix, normalView, positionGeometry, pow, smoothstep, step, uniform } from 'three/tsl';
+import { abs, color, float, max, min, mix, normalView, positionGeometry, smoothstep, step, uniform } from 'three/tsl';
 import { markBloom } from '../post';
 import { VFX_BLOOM_K } from '../materials/vfx';
-import type { N } from './common';
+import { invSmooth, safePow, type N } from './common';
 
 /**
  * Thanh kiếm (jian) Thủy Mặc DÙNG CHUNG: bộ VFX Kiếm tu (`kiemFx.ts`) vẽ 340 phi kiếm instanced bằng nó, và kiếm CẦM TAY của nhân vật dùng cùng hình/vật liệu
@@ -157,7 +157,7 @@ export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMater
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, transparent: false });
   const P: N = o.local ?? positionGeometry;
   const a = along(P);
-  const fres = pow(float(1).sub(abs(normalView.z)), 2);
+  const fres = safePow(float(1).sub(abs(normalView.z)), 2);
   // chiều ngang lưỡi quy về 0 (sống) … 1 (rìa), rộng giảm dần về mũi
   const wz = float(0.075).mul(float(1).sub(max(min(P.z.add(0.25).div(1.67), 1), 0).mul(0.8)));
   const edge = min(abs(P.x).div(wz.add(0.004)), 1);
@@ -174,7 +174,7 @@ export function jianMaterial(o: JianMaterialOpts = {}): THREE.MeshBasicNodeMater
   col = mix(col, color(INK_JIAN.outline), smoothstep(0.82, 0.97, fres).mul(float(1).sub(hilt)).mul(0.75));
   if (o.reveal) {
     // mép đang hiện: sáng kim tuyến; tắt hẳn khi đã hiện đủ (reveal ≥ 1,2)
-    const front = smoothstep(0.14, 0, o.reveal.sub(a)).mul(float(1).sub(smoothstep(1.0, 1.2, o.reveal)));
+    const front = invSmooth(0.14, 0, o.reveal.sub(a)).mul(float(1).sub(smoothstep(1.0, 1.2, o.reveal)));
     col = mix(col, color(INK_JIAN.gold).mul(1.15), front);
     m.opacityNode = step(a, o.reveal);
     m.alphaTest = 0.5;

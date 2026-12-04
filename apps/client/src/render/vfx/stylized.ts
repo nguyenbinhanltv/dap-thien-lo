@@ -17,7 +17,6 @@ import {
   normalize,
   normalView,
   positionView,
-  pow,
   select,
   sin,
   smoothstep,
@@ -30,7 +29,7 @@ import {
 } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
 import { TM_ENEMY_SPRITE_GROUPS, TM_INK_HEX } from '../style/thuymac/vfxPalette';
-import { hash21, vnoise, type FxUniforms, type N } from './common';
+import { hash21, invSmooth, safePow, vnoise, type FxUniforms, type N } from './common';
 import { cardTexture } from './cards';
 import { artAtlas, ART_COUNT, spriteAtlasNode, SPRITE_GROUPS, type SpriteGroup } from './art';
 
@@ -78,7 +77,7 @@ function flowNoise(p: N, dir: N, speed = 1): N {
 
 /** Viền fresnel 0 (nhìn thẳng) → 1 (lướt). */
 function fresnelRim(power = 2.4): N {
-  return pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), power);
+  return safePow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), power);
 }
 
 /** Màu lõi suy từ màu thân: sẫm hơn và bão hòa hơn (bình phương trong không gian tuyến tính). */
@@ -116,7 +115,7 @@ export function toonNodes(U: FxUniforms): { color: N; opacity: N } {
   // Mực: lõi tối tới v 0,62, thân bão hòa, viền chỉ từ v 0,93 và pha 45% với thân (không trắng bệch trên nền sáng).
   const litInk = ramp3(s, coreOf(body), body.mul(1.08), mix(body, rim, 0.45), 0.62, 0.93);
   const lit = mix(litStd, litInk, ink);
-  const hot = one.sub(U.k).pow(2).mul(0.3).add(1);
+  const hot = safePow(one.sub(U.k), 2).mul(0.3).add(1);
   const color = select(shadow.greaterThan(0.5), body, min(lit.mul(hot), U.maxHdr));
   const a = reveal
     .mul(alive)
@@ -196,13 +195,13 @@ export function burstNodes(U: FxUniforms): { color: N; opacity: N } {
     .mul(one.sub(smoothstep(reach.sub(0.12), reach, r)));
   // Lõi chớp: tròn trắng nóng nhỏ.
   const core = exp(r.mul(r).mul(-9)).mul(one.sub(fade));
-  const ring = smoothstep(0.03, 0.0, abs(r.sub(spread.mul(0.62)))).mul(0.6);
+  const ring = invSmooth(0.03, 0.0, abs(r.sub(spread.mul(0.62)))).mul(0.6);
   // Vạch chéo va chạm (kỹ thuật "clash cross" của EdgeFlux, MIT): vệt ngang dài + vệt dọc ngắn, xoay theo seed; bật bằng `fxA.w` > 0,5.
   const cs = seed.mul(2.399);
   const q = vec2(p.x.mul(cos(cs)).add(p.y.mul(sin(cs))), p.y.mul(cos(cs)).sub(p.x.mul(sin(cs))));
-  const hs = exp(abs(q.y).mul(-38)).mul(pow(max(one.sub(abs(q.x)), 0), 1.5));
+  const hs = exp(abs(q.y).mul(-38)).mul(safePow(one.sub(abs(q.x)), 1.5));
   const vs = exp(abs(q.x).mul(-30))
-    .mul(pow(max(one.sub(abs(q.y)), 0), 3))
+    .mul(safePow(one.sub(abs(q.y)), 3))
     .mul(0.6);
   const cross = hs
     .add(vs)
@@ -577,18 +576,18 @@ export function decalNodes(U: FxUniforms): { color: N; opacity: N } {
   const smokeA = smokeMask.mul(smokeLive);
 
   // Chỗ sét đánh (kỹ thuật `strike` của Storm & Wind, viết lại): vũng sáng gắt ở tâm, tia chớp tỏa (nhiễu theo góc, lũy thừa 4), vòng xung kích mở ra rồi tắt; tắt theo độ nóng `U.k` (decal: 1 → 0).
-  const flash = pow(max(U.k, 0), 1.6);
+  const flash = safePow(U.k, 1.6);
   const turn = ang.div(Math.PI * 2).add(0.5);
   const pool = exp(r.mul(r).mul(-10)).mul(flash);
-  const rays = pow(vnoise(vec2(turn.mul(20), seed.mul(13).add(r.mul(3)))), 4)
+  const rays = safePow(vnoise(vec2(turn.mul(20), seed.mul(13).add(r.mul(3)))), 4)
     .mul(exp(r.mul(-2.2)))
     .mul(smoothstep(0.02, 0.1, r))
     .mul(flash)
     .mul(2.4);
-  const ring = smoothstep(0.07, 0, abs(r.sub(grow.min(1).mul(0.95))))
+  const ring = invSmooth(0.07, 0, abs(r.sub(grow.min(1).mul(0.95))))
     .mul(one.sub(grow.min(1)))
     .mul(0.9);
-  const strikeGlow = clamp(pool.add(rays).add(ring), 0, 1).mul(smoothstep(1, 0.75, r));
+  const strikeGlow = clamp(pool.add(rays).add(ring), 0, 1).mul(invSmooth(1, 0.75, r));
   const strikeCol = min(mix(rim, body, clamp(pool.add(rays.mul(0.5)), 0, 1)).mul(1.1), U.maxHdr);
 
   const isStrike = step(3.5, kind).mul(step(kind, 4.5));
@@ -731,8 +730,9 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const spRimC = mix(vec3(0.62, 0.44, 0.92), spRimIn, 0.15);
   const spWhiteC = vec3(0.86, 0.8, 1.0);
   // Độ sáng cảm nhận của tranh, kéo giãn tương phản rồi nén về phía tối: thân/lõi tối (giá trị thấp), chỉ chi tiết sáng nhất mới lên viền.
-  const spT = smoothstep(0.14, 0.7, spLum.sqrt());
-  const spTier = pow(spT, float(1.45));
+  const spSqrt = max(spLum, 0).sqrt();
+  const spT = smoothstep(0.14, 0.7, spSqrt);
+  const spTier = safePow(spT, float(1.45));
   const spRamp = mix(
     mix(mix(spCoreC, spBodyC, smoothstep(0.05, 0.62, spTier)), spRimC, smoothstep(0.6, 0.92, spTier)),
     spWhiteC,
@@ -744,21 +744,21 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const lBody = vec3(0.03, 0.17, 1.0);
   const lRim = vec3(0.45, 0.78, 1.0);
   const lWhite = vec3(0.97, 1.0, 1.0);
-  const lT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const lT = smoothstep(0.1, 0.78, spSqrt);
   const lRamp = mix(mix(mix(lCore, lBody, smoothstep(0.04, 0.4, lT)), lRim, smoothstep(0.36, 0.72, lT)), lWhite, smoothstep(0.78, 1.0, lT));
   // Kiểu "kiếm" (`fxA.x` = 2): viền mực lam lục tối, thân XANH NGỌC/teal ngả lục (hue ~165–175°), viền bạc ngọc mỏng, ít trắng (chỉ điểm sáng nhất); tách khỏi lam điện của Lôi và tím của Hồn.
   const kCore = vec3(0.0, 0.04, 0.05);
   const kBody = vec3(0.0, 0.58, 0.47);
   const kRim = vec3(0.3, 0.86, 0.72);
   const kWhite = vec3(0.8, 0.98, 0.92);
-  const kT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const kT = smoothstep(0.1, 0.78, spSqrt);
   const kRamp = mix(mix(mix(kCore, kBody, smoothstep(0.04, 0.4, kT)), kRim, smoothstep(0.4, 0.8, kT)), kWhite, smoothstep(0.9, 1.0, kT));
   // Kiểu "hộ pháp" (`fxA.x` = 3): viền mực nâu olive sẫm, thân VÀNG ĐẤT/ochre ấm (hue ~46–50°), viền kem vàng; không ánh bạc kim loại (tách khỏi Đao tu thép bạc), không đỏ/cam.
   const hCore = vec3(0.04, 0.03, 0.005);
   const hBody = vec3(0.62, 0.42, 0.045);
   const hRim = vec3(0.9, 0.74, 0.3);
   const hWhite = vec3(1.0, 0.9, 0.55);
-  const hT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const hT = smoothstep(0.1, 0.78, spSqrt);
   const hRamp = mix(mix(mix(hCore, hBody, smoothstep(0.04, 0.4, hT)), hRim, smoothstep(0.4, 0.8, hT)), hWhite, smoothstep(0.9, 1.0, hT));
 
   // Kiểu "thủy" (`fxA.x` = 4): lõi chàm tối, thân xanh biển, viền xanh nhạt, bọt trắng ở phần sáng nhất.
@@ -766,14 +766,14 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const wBody = vec3(0.06, 0.3, 0.62);
   const wRim = vec3(0.55, 0.84, 1.0);
   const wWhite = vec3(0.97, 1.0, 1.0);
-  const wT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const wT = smoothstep(0.1, 0.78, spSqrt);
   const wRamp = mix(mix(mix(wCore, wBody, smoothstep(0.04, 0.42, wT)), wRim, smoothstep(0.4, 0.74, wT)), wWhite, smoothstep(0.76, 1.0, wT));
   // Kiểu "nguyệt" (`fxA.x` = 5): thép sẫm xanh → bạc xanh → trắng bạc (lưỡi trăng sáng ở rìa, không ngả tím).
   const mCore = vec3(0.02, 0.035, 0.07);
   const mBody = vec3(0.34, 0.44, 0.62);
   const mRim = vec3(0.8, 0.9, 1.0);
   const mWhite = vec3(1.0, 1.0, 1.0);
-  const mT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const mT = smoothstep(0.1, 0.78, spSqrt);
   const mRamp = mix(
     mix(mix(mCore, mBody, smoothstep(0.04, 0.45, mT)), mRim, smoothstep(0.42, 0.76, mT)),
     mWhite,
@@ -784,14 +784,14 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const dBody = vec3(0.24, 0.26, 0.28);
   const dRim = vec3(0.84, 0.86, 0.88);
   const dWhite = vec3(0.97, 0.97, 0.96);
-  const dT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const dT = smoothstep(0.1, 0.78, spSqrt);
   const dRamp = mix(mix(mix(dCore, dBody, smoothstep(0.04, 0.42, dT)), dRim, smoothstep(0.4, 0.78, dT)), dWhite, smoothstep(0.88, 1.0, dT));
   // Kiểu "cổ thần" (`fxA.x` = 11): đá bazan nguyên thủy NÂU SẪM gần đen (lõi umber đen, thân nâu đất sẫm, viền xương nhạt hẹp); chỉ phần SÁNG NHẤT của tranh (mạch/viền hổ phách) lên màu hổ phách. Tách vàng đất Hộ pháp (sáng) và bạc Đao tu.
   const cCore = vec3(0.05, 0.022, 0.008);
   const cBody = vec3(0.3, 0.15, 0.05);
   const cRim = vec3(0.82, 0.6, 0.32);
   const cAmber = vec3(0.86, 0.58, 0.12);
-  const cT = smoothstep(0.1, 0.78, spLum.sqrt());
+  const cT = smoothstep(0.1, 0.78, spSqrt);
   const cRamp = mix(mix(mix(cCore, cBody, smoothstep(0.05, 0.5, cT)), cRim, smoothstep(0.5, 0.84, cT)), cAmber, smoothstep(0.9, 1.0, cT));
   // Kiểu 15 (`spriteStyle: 15`, 28/11): như 11 nhưng thân sáng hơn và dải VIỀN SÁNG rộng, rộng hơn nữa phần hổ phách; cho chiêu Cổ Thần bị cổng báo "chìm vào nền"
   // (đá nâu sẫm trên sàn đêm). Cùng bảng màu nguyên tố (nâu đất + hổ phách), không đổi dáng, các chiêu khác dùng kiểu 11 giữ nguyên.
@@ -819,7 +819,7 @@ function spriteNodesImpl(U: FxUniforms, group: SpriteGroup, tile?: (q: N) => N):
   const nBody = vec3(0.04, 0.42, 0.06);
   const nRim = vec3(0.34, 0.76, 0.2);
   const nWhite = vec3(0.86, 0.98, 0.5);
-  const nT = pow(smoothstep(0.2, 1.0, spLum.sqrt()), float(1.35));
+  const nT = safePow(smoothstep(0.2, 1.0, spSqrt), float(1.35));
   const nRamp = mix(mix(mix(nCore, nBody, smoothstep(0.04, 0.4, nT)), nRim, smoothstep(0.4, 0.8, nT)), nWhite, smoothstep(0.9, 1.0, nT));
   const nWarm = smoothstep(0.0, 0.08, ts.r.sub(ts.g.mul(0.9)));
   const nHybrid = mix(nRamp, min(ts.rgb.mul(1.12), vec3(1.0, 0.95, 0.6)), nWarm);

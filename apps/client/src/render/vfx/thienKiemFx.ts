@@ -1273,8 +1273,13 @@ export class ThienKiemFx {
     const slit = exp(p.y.mul(p.y).mul(-7.5)).mul(exp(p.x.mul(p.x).mul(-1.9)));
     const core = exp(rRift.mul(rRift).mul(-9.0));
     const mist = exp(rRift.mul(-2.4)).mul(rn2.mul(0.65).add(0.48));
-    const colRift = vec3(uTk.deep).mul(mist.mul(0.85)).add(vec3(uTk.flame).mul(slit.mul(0.95).add(exp(rRift.mul(-3.5)).mul(0.65)))).add(vec3(uTk.core).mul(core.mul(1.15).add(slit.mul(0.45))));
-    const aRift = clamp(mist.add(slit).add(core).mul(uTk.riftInt).mul(0.88), 0, 0.92).mul(invSmooth(1.05, 0.65, rRift)).mul(step(rRift, 1.05));
+    // Thủy Mặc: giảm lõi trắng bệt ở tâm khe nứt thiên khung (`0,56`) để mũi cự kiếm 70 m tách khối sắc nét khi trồi ra khỏi vòng phù văn
+    const riftCoreK = mix(float(0.56), float(1.15), uTk.darkMode);
+    const colRift = vec3(uTk.deep)
+      .mul(mist.mul(mix(float(1.15), float(0.85), uTk.darkMode)))
+      .add(vec3(uTk.flame).mul(slit.mul(0.95).add(exp(rRift.mul(-3.2)).mul(0.72))))
+      .add(vec3(uTk.core).mul(core.mul(riftCoreK).add(slit.mul(mix(float(0.24), float(0.45), uTk.darkMode)))));
+    const aRift = clamp(mist.add(slit).add(core.mul(mix(float(0.65), float(1.0), uTk.darkMode))).mul(uTk.riftInt).mul(0.86), 0, 0.9).mul(invSmooth(1.05, 0.65, rRift)).mul(step(rRift, 1.05));
 
     // Fragment: part 1 & 2 = celestialRingInner (10.5..16.5, 16 segs, +1) / celestialRingOuter (18.5..25.5, 24 segs, -1)
     const rRing = length(vec2(lp.x, lp.z));
@@ -1425,10 +1430,21 @@ export class ThienKiemFx {
     const magma = smoothstep(0.26, 0.76, n.mul(0.65).add(nHi.mul(0.42)));
     const runeWave = sin(lp.y.mul(0.85).sub(uTk.time.mul(5.2)).add(abs(lp.x).mul(1.2)));
     const runeMask = smoothstep(0.84, 0.96, runeWave).mul(smoothstep(0.55, 0.85, nHi)).mul(float(1).sub(edgeBlade)).mul(0.85);
-    const inkShade = mix(float(0.68), float(1.0), uTk.darkMode);
-    const innerBase = mix(vec3(uTk.inkShadow), vec3(uTk.deep).mul(facetShade.mul(0.52).add(0.5)), float(1).sub(troughDark.mul(0.76))).mul(inkShade);
-    let col: N = mix(innerBase, vec3(uTk.flame).mul(0.98), magma.mul(mix(float(0.58), float(0.7), uTk.darkMode)));
-    col = mix(col, vec3(uTk.core).mul(1.06), clamp(tipHeat.mul(0.88).add(edgeBlade.mul(0.9)).add(centerSpine.mul(0.82)).add(runeMask.mul(0.76)).add(fresnel.mul(0.38)), 0, 0.96));
+    // Thủy Mặc: giữ rãnh thân kiếm hắc ngọc sâu (`inkShade = 0,52`) để làm bật phù văn vàng kim cổ, sống kiếm & cạnh vát sắc lẹm thay vì cháy trắng bệt
+    const inkShade = mix(float(0.52), float(1.0), uTk.darkMode);
+    const innerBase = mix(vec3(uTk.inkShadow), vec3(uTk.deep).mul(facetShade.mul(0.56).add(0.46)), float(1).sub(troughDark.mul(0.84))).mul(inkShade);
+    let col: N = mix(innerBase, vec3(uTk.flame).mul(1.05), clamp(magma.mul(mix(float(0.42), float(0.7), uTk.darkMode)).add(runeMask.mul(0.78)), 0, 1));
+    const coreW = clamp(
+      tipHeat.mul(mix(float(0.46), float(0.88), uTk.darkMode))
+        .add(edgeBlade.mul(mix(float(0.62), float(0.9), uTk.darkMode)))
+        .add(centerSpine.mul(mix(float(0.68), float(0.82), uTk.darkMode)))
+        .add(runeMask.mul(mix(float(0.36), float(0.76), uTk.darkMode)))
+        .add(fresnel.mul(mix(float(0.2), float(0.38), uTk.darkMode))),
+      0,
+      mix(float(0.82), float(0.96), uTk.darkMode),
+    );
+    const edgeHiCol = mix(mix(vec3(uTk.flame).mul(1.18), vec3(uTk.core), 0.55), vec3(uTk.core).mul(1.06), uTk.darkMode);
+    col = mix(col, edgeHiCol, coreW);
 
     const crackN = texture(noiseTex, vec2(lp.x, lp.y).mul(0.25).add(vec2(0, uTk.time.mul(0.15)))).b;
     const cracks = smoothstep(float(0.76).sub(ov.mul(0.1)), 0.94, crackN);
@@ -1524,8 +1540,8 @@ export class ThienKiemFx {
     const fresA = safePow(float(1).sub(ndv), 2.5);
     const edgeA = safePow(abs(st.x.sub(0.5)).mul(2.0), 3.2);
     const tipA = invSmooth(11.5, 0.0, lp.y);
-    const colA = mix(vec3(uTk.flame), vec3(uTk.core).mul(1.15), clamp(tipA.mul(0.8).add(edgeA.mul(0.85)).add(fresA.mul(0.45)), 0, 1));
-    const aA = clamp(fresA.mul(0.65).add(edgeA.mul(0.42)).add(tipA.mul(0.24)).mul(0.3).mul(uTk.swordDropDim).mul(topDissA), 0, 0.42);
+    const colA = mix(vec3(uTk.flame), mix(vec3(uTk.flame).mul(1.2), vec3(uTk.core).mul(1.15), uTk.darkMode), clamp(tipA.mul(0.75).add(edgeA.mul(0.8)).add(fresA.mul(0.4)), 0, 1));
+    const aA = clamp(fresA.mul(0.65).add(edgeA.mul(0.42)).add(tipA.mul(0.22)).mul(mix(float(0.22), float(0.3), uTk.darkMode)).mul(uTk.swordDropDim).mul(topDissA), 0, 0.42);
 
     // Fragment: part 1 = machCone (viền mực đen răng cưa + 6 gân mực + vệt tốc độ fwidth AA + tia plasma)
     const rawRootYF = lp.y.mul(bH).add(uTk.swordY);

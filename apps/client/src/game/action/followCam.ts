@@ -1,5 +1,7 @@
 // Camera bám theo của chế độ chơi tay: hướng CỐ ĐỊNH về bắc (yaw π, W = lên màn hình), nghiêng 0,95 rad, cách 12 m × zoom (màn dọc xa hơn, `portraitMul`),
 // nhìn trước 1,5 m theo hướng chạy; tâm và khoảng cách theo lò xo giảm chấn tới hạn (không vọt, không giật khi đổi hướng).
+// Khung (#C35): tâm nhìn dời về phía camera để người chơi nằm ~42% chiều cao khung (thanh chiêu + Thanh Khoáng + dock che ~31% dưới màn ngang,
+// ~36–38% màn dọc), quái lao tới từ phía camera và số sát thương của chúng còn nằm trên HUD; trận Ải Chủ khung kéo một phần về phía Ải Chủ.
 // Thỏa `StageCam` của `StagePresenter` (nảy đòn, lùi đợt) và `ZoomTarget` của `bindStageZoom` (lăn chuột, − / =, chụm ngón).
 // Không có cận cảnh/cut-in 3D: người chơi đang tự điều khiển nên camera không được giành quyền nhìn.
 import type { Cue } from '../idle/replay';
@@ -29,8 +31,23 @@ export const FOLLOW = {
   zoomMax: 1.3,
   /** FOV dọc khi màn dọc hẳn (rộng/cao ≤ 0,5); bằng `fov` = không đổi theo tỉ lệ khung. */
   fovPortrait: 40,
-  /** Màn dọc hẳn: dời tâm nhìn về phía camera chừng này mét để người chơi nằm cao hơn giữa khung (cụm nút cảm ứng che phần dưới). 0 = tắt. */
-  portraitDrop: 0,
+  /**
+   * Dời tâm nhìn về phía camera (m) ở MỌI tỉ lệ khung (#C35): 1,1 m đưa ngực người chơi từ 51% lên ~42% chiều cao khung 1280×720, thấy thêm ~1,3 m
+   * mặt đất phía camera trên mép thanh chiêu (~69%), đổi lại bớt ~1 m phía xa (mép trên khung từ ~8,5 m còn ~7 m về bắc; bầy đuổi từ mọi phía nên hai phía cân hơn).
+   */
+  drop: 1.1,
+  /** Màn dọc hẳn: dời THÊM chừng này mét (cụm cần ảo + nút chiêu che ~36–38% dưới): 390×844 tổng 1,5 m, ngực người chơi ~40%. 0 = tắt. */
+  portraitDrop: 0.4,
+  /**
+   * Trận có Ải Chủ (`FollowTarget.focus`): tâm nhìn kéo về phía Ải Chủ chừng này phần khoảng cách, kẹp theo trục: về phía xa (bắc) tối đa `focusFar` m,
+   * về phía camera (nam) `focusNear` m, ngang `focusSide` m; khoảng cách lùi ×`focusPull`. Ải Chủ to chỉ lọt một phần khung (đỉnh đầu cụt ở phía bắc,
+   * nửa thân dưới thanh chiêu ở phía nam); người chơi luôn còn trên mép HUD. 0 = tắt (Biển Quái).
+   */
+  focusW: 0.4,
+  focusFar: 2,
+  focusNear: 1.2,
+  focusSide: 2.5,
+  focusPull: 1.1,
   /** Nhịp lùi khi sang đợt: giây và mét. */
   pullSec: 0.9,
   pullDist: 2.5,
@@ -52,7 +69,10 @@ export const HORDE_FOLLOW: FollowProfile = {
   dist: 26,
   portraitMax: 1.38,
   fovPortrait: 54,
+  // khung xa Biển Quái giữ nguyên bộ số H3: không dời ở màn ngang, không kéo theo Ải Chủ (Ải Chủ Biển Quái đi giữa bầy)
+  drop: 0,
   portraitDrop: 4.5,
+  focusW: 0,
   lead: 2.5,
   zoomMin: 18 / 26,
   zoomMax: 32 / 26,
@@ -76,6 +96,8 @@ export interface FollowTarget {
   /** Hướng mặt (quy ước game: atan2(dx, dz)). */
   yaw: number;
   moving: boolean;
+  /** Ải Chủ còn sống (chơi tay): khung kéo một phần về phía nó (`focusW`); không có = khung theo người chơi. */
+  focus?: { x: number; z: number } | null;
 }
 
 /** Hệ số lùi camera theo tỉ lệ khung (rộng/cao): ngang = 1; dọc lùi theo căn bậc hai, kẹp ở `portraitMax` (390×844: kẹp 1,25). */
@@ -118,12 +140,25 @@ export function followGroundSpan(aspect: number, zoom = 1, prof: FollowProfile =
 export function followPose(t: FollowTarget, zoom = 1, aspect = 16 / 9, far = 1, prof: FollowProfile = FOLLOW): DirectorPose {
   const lead = t.moving ? prof.lead : 0;
   // camera đứng ở phía −(sin yaw, cos yaw) của tâm nhìn: dời tâm về phía đó thì người chơi lên cao hơn trên màn hình
-  const drop = prof.portraitDrop * portraitK(aspect);
+  let drop = prof.drop + prof.portraitDrop * portraitK(aspect);
+  let side = 0;
+  let pull = 1;
+  const f = t.focus;
+  if (f && prof.focusW > 0) {
+    // phần kéo về Ải Chủ, chiếu lên trục camera (về phía camera = +) và trục ngang màn hình
+    const dx = (f.x - t.x) * prof.focusW;
+    const dz = (f.z - t.z) * prof.focusW;
+    const toward = -(dx * Math.sin(prof.yaw) + dz * Math.cos(prof.yaw));
+    const across = dx * Math.cos(prof.yaw) - dz * Math.sin(prof.yaw);
+    drop += Math.min(prof.focusNear, Math.max(-prof.focusFar, toward));
+    side = Math.min(prof.focusSide, Math.max(-prof.focusSide, across));
+    pull = prof.focusPull;
+  }
   return {
-    tx: t.x + Math.sin(t.yaw) * lead - Math.sin(prof.yaw) * drop,
+    tx: t.x + Math.sin(t.yaw) * lead - Math.sin(prof.yaw) * drop + Math.cos(prof.yaw) * side,
     ty: prof.ty,
-    tz: t.z + Math.cos(t.yaw) * lead - Math.cos(prof.yaw) * drop,
-    dist: prof.dist * portraitMul(aspect, prof) * followZoom(zoom, prof) * far,
+    tz: t.z + Math.cos(t.yaw) * lead - Math.cos(prof.yaw) * drop - Math.sin(prof.yaw) * side,
+    dist: prof.dist * portraitMul(aspect, prof) * followZoom(zoom, prof) * far * pull,
     yaw: prof.yaw,
     pitch: prof.pitch,
     fov: followFov(aspect, prof),
@@ -167,6 +202,7 @@ export class FollowCam implements StageCam, ZoomTarget {
   }
   setZoom(z: number, instant = false): void {
     this.zoomTo = followZoom(z, this.prof);
+    // chỉ khoảng cách gốc (không `focusPull` Ải Chủ): gọi lúc dựng sân khấu / trước trận; trong trận lò xo tự đưa về đích có kéo Ải Chủ
     if (instant) this.pose.dist = this.prof.dist * portraitMul(this.aspect, this.prof) * this.zoomTo * this.far;
   }
 

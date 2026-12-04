@@ -4,6 +4,7 @@
 import { TICKS_PER_SEC, type IdleEvent } from '@dtl/shared';
 import { allyHome, enemyEntry, enemyHome, yawTo, type Pt, type StageKind } from './stageLayout';
 import type { CueSource } from './cueSource';
+import { STAGE_HOLD_MS, stageHitTr } from './hitTierMap';
 
 export type ReplaySpeed = 1 | 2 | 4;
 
@@ -119,8 +120,14 @@ export const ENGAGE_OUT = 0.35;
 export const STAND_OFF = 1.7;
 /** Đứng cách Ải Chủ (thân to): tính từ tâm thân. Ải Chủ không tự bước tới, đánh tại chỗ. */
 export const BOSS_STAND_OFF = 6.4;
-/** Hit-stop (ms thật) theo bậc; x2 chia đôi, x4 chỉ giữ bậc 2. */
-export const HITSTOP_MS: Readonly<Record<HitTier, number>> = { 0: 0, 1: 45, 2: 110 };
+/**
+ * Hit-stop (ms thật) của một đòn bậc `tier` theo thang #C31 (`STAGE_HOLD_MS` của chơi tay, #C35): bậc 1 = 45 ms, bậc 2 = 60 ms (đòn ≥ 35% máu, gần
+ * như mọi đòn hạ quái lính), chiêu cuối / đòn hạ Ải Chủ = 90 ms (trước: 110 ms cho MỌI đòn bậc 2, nên Tháp / Luận Đạo khựng 110 ms ở mỗi con gục).
+ * x2 chia đôi, x4 chỉ giữ bậc 2 (người gọi lọc). Chỉ là lớp hình: không đổi nhật ký trận.
+ */
+export function hitStopMs(tier: HitTier, ult: boolean, bossKill: boolean): number {
+  return tier > 0 ? STAGE_HOLD_MS[stageHitTr(tier, { ult, bossKill })] : 0;
+}
 
 export function hitTier(v: number, mhp: number, crit: boolean, ult: boolean, killBoss: boolean): HitTier {
   const f = mhp > 0 ? v / mhp : 0;
@@ -291,7 +298,8 @@ export class ReplayPlayer implements CueSource {
       for (let i = before; i < out.length; i++) {
         const c = out[i]!;
         if (c.k === 'hit' && c.tier > 0 && !(this.speed === 4 && c.tier < 2)) {
-          const ms = HITSTOP_MS[c.tier] / (this.speed === 1 ? 1 : 2);
+          const ult = !!c.skill && (this.cfg.ultIds?.has(c.skill) ?? false);
+          const ms = hitStopMs(c.tier, ult, c.kill && !!this.ent(c.dst)?.boss) / (this.speed === 1 ? 1 : 2);
           this.hold = Math.max(this.hold, ms / 1000);
         }
       }

@@ -15,7 +15,6 @@ import {
   normalView,
   positionLocal,
   positionView,
-  pow,
   smoothstep,
   step,
   time,
@@ -27,7 +26,7 @@ import {
 import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
-import { hash21, seededRandom, vnoise, type N } from './common';
+import { hash21, safePow, seededRandom, vnoise, type N } from './common';
 import type { Particles } from './particles';
 
 /**
@@ -229,7 +228,7 @@ function swordMaterial(src?: THREE.MeshStandardMaterial): THREE.MeshStandardNode
   const burn = float(1)
     .sub(smoothstep(dis, dis.add(0.08), n))
     .mul(step(0.01, dis));
-  const rim = pow(float(1).sub(abs(normalView.z)), 2);
+  const rim = safePow(float(1).sub(abs(normalView.z)), 2);
   const spirit = vec3(uRain);
   m.emissiveNode = min(spirit.mul(f.y.mul(rim.mul(1.8).add(0.55)).add(burn.mul(2.2))), FX_MAX_HDR);
   m.name = 'fx-rain-sword';
@@ -281,7 +280,7 @@ function cometMaterial(): THREE.MeshBasicNodeMaterial {
   const along = st.y; // 0 ở đầu (mũi kiếm, đáy tấm), 1 ở đuôi
   const x = abs(st.x.sub(0.5)).mul(2);
   const core = exp(x.mul(x).mul(-14));
-  const tail = pow(float(1).sub(along), 1.8);
+  const tail = safePow(float(1).sub(along), 1.8);
   const head = exp(along.mul(along).mul(-220));
   const streak = vnoise(vec2(st.x.mul(5).add(f.y), along.mul(6).add(time.mul(9))))
     .mul(0.5)
@@ -317,6 +316,9 @@ function crackMaterial(): THREE.MeshBasicNodeMaterial {
     fog: true,
   });
   m.forceSinglePass = true;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
   const f = instancedBufferAttribute(CRACK_ATTR) as N;
   const k = f.x;
   const seed = f.y;
@@ -373,11 +375,14 @@ function shockMaterial(): THREE.MeshBasicNodeMaterial {
     fog: false,
   });
   m.forceSinglePass = true;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
   const f = instancedBufferAttribute(SHOCK_ATTR) as N;
   const k = f.x;
   const p = uv().sub(0.5).mul(2);
   const r = length(p);
-  const R = float(1).sub(pow(float(1).sub(k), 2.2));
+  const R = float(1).sub(safePow(float(1).sub(k), 2.2));
   const d = r.sub(R).div(f.z);
   const ring = exp(d.mul(d).negate());
   // Vòng vỡ theo nhiễu góc cho khỏi giống vòng compa.
@@ -388,7 +393,7 @@ function shockMaterial(): THREE.MeshBasicNodeMaterial {
   m.opacityNode = f.y
     .mul(ring)
     .mul(brk)
-    .mul(pow(float(1).sub(k), 1.4))
+    .mul(safePow(float(1).sub(k), 1.4))
     .mul(step(r, 1));
   m.name = 'fx-rain-shock';
   markBloom(m, 0.45 * VFX_BLOOM_K);

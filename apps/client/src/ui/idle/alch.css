@@ -31,6 +31,11 @@
   background: var(--u-tm-paper);
   transition: color 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
 }
+/* túi chưa có đan (vòng #C42): dòng dẫn lặng căn giữa trên nút đánh — chấm mực dẫn + chữ nhỏ nhạt + đuôi cọ khô, không giành mắt với nút */
+.pp:not([data-has]) .pp-h { justify-content: center; }
+.pp:not([data-has]) .pp-h > small { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-style: italic; opacity: 0.78; }
+.pp:not([data-has]) .pp-h > small::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--u-tm-ink); opacity: 0.7; }
+.pp:not([data-has]) .pp-h > small::after { content: ''; flex: none; width: 22px; height: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 45%, transparent), transparent); }
 .pp-n[data-on] { color: var(--u-tm-gold); background: var(--u-tm-ink); border-color: var(--u-tm-gold-deep); }
 /* đủ chỗ cho tên đan dài: màn rộng hai cột, màn hẹp một cột chip cả bề ngang (không cắt tên) */
 .pp-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px 10px; }
@@ -114,14 +119,6 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip::after { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip:is(:active, :hover) { transform: none; }
 }
-.cp { display: flex; flex-direction: column; gap: 8px; }
-.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.cp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.sp { display: flex; flex-direction: column; gap: 8px; }
-.sp-boss, .sp-day { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.sp-board { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
-.sp-mine { font-weight: 700; }
-.gp { display: flex; flex-direction: column; gap: 6px; }
-.gp > header { display: flex; justify-content: space-between; align-items: baseline; }
-.gp-inbox, .gp-friends { display: flex; flex-direction: column; gap: 4px; }
-.gp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+/* Linh Bạn (.cp-*): companion.css (vòng #C39) */
+/* Tông Môn (.sp-*): sect/sect.css (vòng #C40) */
+/* Tặng Lễ / Đạo Hữu (.gp-*): gift/gift.css (vòng #C42) */

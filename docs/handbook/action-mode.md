@@ -120,7 +120,11 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
   - `ActionEnt` được chép sang `StageEnt`. `moving` luôn là 0 vì presenter hiểu cờ này là "đang bước vào sân" và sẽ ẩn thanh máu. Clip chạy của quái suy ra từ vận tốc.
   - Xác quái tan sau `CORPSE_SEC`.
   - Cue `tele` tách ra `takeTeles()`.
-- `followCam.ts`: `FollowCam` dùng `followPose` (yaw π, nghiêng 0,95 rad, 15 m × zoom, nhìn trước 1,5 m khi chạy) và lò xo giảm chấn tới hạn `critSpring` (ω = 7).
+- `followCam.ts`: `FollowCam` dùng `followPose` (yaw π, nghiêng 0,95 rad, 12 m × zoom, nhìn trước 1,5 m khi chạy) và lò xo giảm chấn tới hạn `critSpring` (ω = 7).
+  - Khung (#C35): tâm nhìn dời về phía camera `drop` 1,1 m (+ `portraitDrop` 0,4 m khi màn dọc hẳn) để ngực người chơi ở ~42% chiều cao khung 1280×720 (~40% ở 390×844 / 360×800) thay vì giữa khung: thanh chiêu + Thanh Khoáng + dock che ~31% dưới màn ngang (~36–38% màn dọc), nên quái lao tới từ phía camera và số sát thương của chúng giờ nằm trên HUD.
+  - Trận Ải Chủ: `FollowTarget.focus` = Ải Chủ còn sống (`ActionStage.bossFocus`); tâm nhìn kéo `focusW` 0,4 khoảng cách về phía nó, kẹp 2 m về phía xa / 1,2 m về phía camera / 2,5 m ngang, khoảng cách lùi ×1,1. Ải Chủ phía camera không còn nằm dưới thanh chiêu, Ải Chủ phía xa không cụt đầu ở mép trên; người chơi luôn trên mép HUD.
+  - Nhìn xuyên Ải Chủ (#C38, Thủy Mặc): Ải Chủ to (Hàn Giao) đứng giữa camera và người chơi thì phần thân nằm trước người chơi ≥ 0,3 m (ăn hết từ 1 m) trong vòng 1,35 m quanh ngực (đo ở độ sâu người chơi, tròn theo điểm ảnh) bị "đốt thủng": mép rách theo nhiễu bám thân, viền mực cháy + sợi kim tuyến mảnh (`apps/client/src/render/style/thuymac/seeThrough.ts`, gắn vào material Ải Chủ ở `monsterSkins.ts` / `blockInk.ts`). `ActionStage` ghi vị trí ngực + độ mạnh (hiện / tắt 0,3 s khi có / hết Ải Chủ sống) vào một uniform mỗi khung; Tháp / Luận Đạo / phát lại độ mạnh 0, hai nhánh `If` bỏ cả phép chiếu lẫn nhiễu. `Discard` nằm trong `outputNode` (lượt bóng dùng material bóng riêng nên bóng Ải Chủ nguyên vẹn; vạch báo là mesh riêng, không đổi). 0 draw call thêm. `?style=goc` không gắn.
+  - Biển Quái (`HORDE_FOLLOW`) giữ bộ số H3: `drop` 0, `focusW` 0.
   - Thỏa `StageCam`: nảy đòn bằng nửa mức của Director; lùi khi sang đợt.
   - Không có cận cảnh hay cut-in 3D vì người chơi đang điều khiển. Tranh cut-in 2D của Lâm Thồn vẫn hiện.
 - `actionInput.ts`: hàm thuần `keysIntent`, `intentToWorld` (ý định màn hình → hướng thế giới theo yaw camera), `castSlotOfKey`, `mergeIntent` (cần ảo thắng bàn phím); lớp `ActionKeys`.
@@ -156,7 +160,7 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
 - HUD: dòng "Thu được: …" là thưởng server tính (`actionStore.note()`); dòng "Chơi thử, chưa nhận thưởng" chỉ còn với trận không có token (phòng thử `?idle=mock` + tham số).
 - `?idle=mock` không tham số thử: cùng vòng với API cục bộ (`createLocalIdleApi().actionStart/actionFinish`, thưởng bằng `actionFarmReward` của shared, không kiểm đồng hồ).
 - Ô chiêu 1–4 = luật Pháp Lệnh DỒN theo thứ tự khe (`actionSlotRules`, `packages/shared/src/action/plan.ts`), dùng chung cho `ActionSim` và HUD: chiêu ở khe đầu chưa mở theo cấp không để lỗ ở phím 1, luật lấp khe ≥ 4 vẫn bấm được. Ô trống có chú thích (`idle.action.empty.tip` / `.ult`).
-- Camera bám theo 12 m (người chơi ~15% chiều cao khung 1280×720), màn dọc lùi thêm tối đa 1,25 lần (`portraitMul`). Quái thường không mang bảng tên ở chế độ này (`EntityManager.labelsEliteOnly`).
+- Camera bám theo 12 m (người chơi ~15% chiều cao khung 1280×720, ngực ở ~42% từ mép trên, #C35), màn dọc lùi thêm tối đa 1,25 lần (`portraitMul`). Quái thường không mang bảng tên ở chế độ này (`EntityManager.labelsEliteOnly`).
 
 ## Hiệu năng (03/12, Vite dev, `idle=mock`, Kiếm tu cấp 8, Ải `ai_nk_1` Tầng 1, tự lái)
 
