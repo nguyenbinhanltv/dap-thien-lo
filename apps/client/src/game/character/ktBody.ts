@@ -65,11 +65,18 @@ export function thumpBody(u: number, hit: number): BodyOffset {
   return { spin: 0, fwd: 0, lift: 0.1 * k };
 }
 
-/** Khinh công: góc nghiêng thân tiến tới (rad) theo tỉ lệ tốc độ chạy [0, 1]; bước lướt nảy nhẹ (m). */
-export const RUN_LEAN = 0.3;
-export function runBody(speed01: number, phase: number): { lean: number; lift: number } {
-  const s = clamp01(speed01);
-  return { lean: RUN_LEAN * s, lift: s * (0.05 + 0.03 * Math.sin(phase * Math.PI * 4)) };
+/**
+ * Khinh công: góc đổ THÂN TRÊN tới (rad) theo tỉ lệ tốc độ chạy [0, 1]. Chia cho xương eo/sống (`RUN_LEAN_BONES`), hông và chân giữ đúng clip chạy:
+ * trước #C59 cả người nghiêng 0,3 rad quanh gốc dưới đất + nảy 2–8 cm, chân trụ phía sau bị nhấc 5–7 cm, chân trước lún (K5), clip chạy đã tự đổ người tới.
+ */
+export const RUN_LEAN = 0.2;
+/** Xương nhận độ đổ khinh công (rig Tripo: Hip → Waist → Spine01) và phần chia mỗi xương (tổng 1). Xương đầu là tổ tiên các xương sau (dựng lại ma trận từ nó). */
+export const RUN_LEAN_BONES: readonly (readonly [string, number])[] = [
+  ['Waist', 0.6],
+  ['Spine01', 0.4],
+];
+export function runBody(speed01: number): { lean: number } {
+  return { lean: RUN_LEAN * clamp01(speed01) };
 }
 
 /** Clip có lớp thân: tên clip trong thư viện → hàm theo giây clip. */
