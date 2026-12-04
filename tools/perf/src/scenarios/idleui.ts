@@ -44,7 +44,8 @@ const noPortraits = async (pg: Page): Promise<void> => {
   });
 };
 const tacticTab = async (pg: Page) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-tactic]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
-const towerTab = async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
+const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
@@ -90,7 +91,12 @@ const SHOTS: Shot[] = [
   { name: 'bar-cult', query: 'tab=upgrade', init: HOLD_TOAST, steps: barToast },
   { name: 'bar-chal', query: 'tab=arena&demo=ready', init: HOLD_TOAST, steps: barToast },
   { name: 'bar-stage', query: 'tab=stage&battle=farm', init: HOLD_TOAST, steps: barToast },
-  { name: 'path', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); } },
+  // Tab Hướng Tu (vòng #C18): `path` = cấp 32 (thẻ Lâm Thồn nhận được), `path-new` = cấp thấp (thẻ khóa, ghi cấp mở), `path-hover` rê nút Nhận,
+  // `path-taken` = đã nhận (thẻ hướng tu hiện tại đổi sang Lâm Thồn qua sương)
+  { name: 'path', query: 'tab=upgrade&demo=far', steps: pathTab },
+  { name: 'path-new', query: 'tab=upgrade&demo=new', steps: pathTab },
+  { name: 'path-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-special-take').hover(); await pg.waitForTimeout(400); } },
+  { name: 'path-taken', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-special-take').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(900); } },
 ];
 
 export default {
