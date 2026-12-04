@@ -50,6 +50,24 @@ const tacticPick = async (pg: Page) => { await tacticTab(pg); await pg.locator('
 const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
 /** Mở trang Thiết Lập từ trang chủ, chờ các đoạn nổi xong, rời chuột (vòng #C20). */
 const openSettings = async (pg: Page) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); await pg.waitForTimeout(900); await pg.mouse.move(2, 2); };
+const gearTab = async (pg: Page) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Mở Trang bị (ghi nhận món đang mặc), sang Luyện Bảo luyện ×3 (món tốt hơn tự mặc), quay lại Trang bị: khung GIỮA lúc ấn đóng (160 ms). */
+const gearEquip = async (pg: Page) => {
+  await gearTab(pg);
+  await back(pg);
+  await pg.getByRole('button', { name: /Luyện Bảo/ }).first().click();
+  await pg.waitForTimeout(800);
+  await pg.getByRole('button', { name: '×3' }).click();
+  await pg.getByTestId('idle-forge-go').click();
+  await pg.waitForTimeout(1500);
+  await back(pg);
+  await pg.getByRole('button', { name: /Tu Luyện/ }).first().click();
+  await pg.waitForTimeout(800);
+  await pg.getByTestId('idle-cult-gear').click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(160);
+  await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+};
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 /**
  * Nút chữ của kit (`BrushButton variant="text"`, vòng #C26): mở trang, rồi rê chuột / tiêu điểm bàn phím / giữ chuột nhấn lên một nút.
@@ -102,6 +120,12 @@ const SHOTS: Shot[] = [
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
   { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  // Thẻ "khí cụ" của tab Trang bị (vòng #C29): save xa (đủ 8 ô, phẩm cao) / save mới (ô trống = ấn mực dự phòng), rê một thẻ,
+  // khoảnh khắc ấn đóng khi quay lại tab sau khi luyện được món mới ở Luyện Bảo (dừng animation ở 160 ms)
+  { name: 'gear-far', query: 'tab=upgrade&demo=far', steps: gearTab },
+  { name: 'gear-new', query: 'tab=upgrade&demo=new', steps: gearTab },
+  { name: 'gear-hover', query: 'tab=upgrade', steps: async (pg) => { await gearTab(pg); await pg.getByTestId('idle-slot-weapon').hover(); await pg.waitForTimeout(400); } },
+  { name: 'gear-equip', query: 'tab=upgrade', steps: gearEquip },
   // Dải "gáy sách" tab con Tu Luyện (vòng #C24): vừa chạm tab rồi để chuột nằm yên trên nó (`-tap`, trước: vệt mực đậm che chữ), rê tab khác,
   // tiêu điểm bàn phím (→ mở tab kế), giữa nhịp nét cọ vẽ ra / rút về (dừng animation ở 150 ms)
   { name: 'cult-tap', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); await pg.waitForTimeout(500); } },
