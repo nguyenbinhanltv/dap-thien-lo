@@ -532,7 +532,8 @@ export class IkRig {
     // tay cầm kiếm (`armR`) quay ngược phần `armKeep` quanh trục đứng: hướng tay/kiếm giữ như trước lớp này, chỉ khớp vai đi theo ngực
     const arm = this.bones.armR;
     if (arm?.parent && Math.abs(armKeep) > 1e-4) {
-      c.updateMatrixWorld(true);
+      // chỉ chuỗi ngực → xương vai cần ma trận mới để đổi trục; cả nhánh ngực dựng lại một lần ở dưới
+      arm.parent.updateWorldMatrix(true, false);
       this.armPre.copy(arm.quaternion);
       yawBone(arm, -armKeep, _m1);
       this.armPost.copy(arm.quaternion);
