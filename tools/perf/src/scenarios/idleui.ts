@@ -26,6 +26,8 @@ interface Shot {
   pre?: (pg: Page) => Promise<void>;
 }
 
+/** Thu Hoạch (vòng #C32): 0,8 s sau khi hộp gắn vào trang thì dừng mọi animation (animation đã xong không còn trong `getAnimations`, nên không tua lại được). */
+const HOLD_HARVEST = `new MutationObserver((_, o) => { if (!document.querySelector('[data-testid=idle-harvest]')) return; o.disconnect(); setTimeout(() => { for (const a of document.getAnimations()) a.pause(); }, 800); }).observe(document, { childList: true, subtree: true });`;
 /** Chờ toast nhắc việc hiện trong thanh tiêu đề trang (toast được `HOLD_TOAST` giữ đứng yên), rời chuột khỏi trang. */
 const barToast = async (pg: Page): Promise<void> => {
   await pg.locator('.idle-page-h .tm-toast:not(.is-leaving)').first().waitFor({ timeout: 8000 }).catch(() => console.log('[idleui] không có toast trong thanh tiêu đề'));
@@ -185,6 +187,23 @@ const SHOTS: Shot[] = [
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
+  // Thu Hoạch (vòng #C32): save far 8 giờ (chạm trần, nhiều Khoáng/Đồ Phổ), 30 phút (ấn ghi "phút"); `-in` = khung giữa lúc ấn giờ đóng + dòng thưởng
+  // nổi nối đuôi (dừng mọi animation 0,8 s sau khi hộp gắn vào trang: `HOLD_HARVEST`); `-hover` rê nút Nhận; `-claim` = khung giữa nhịp đóng ấn
+  // "Nhận" (bấm, dừng ở 100 ms; hẹn giờ gỡ hộp của `usePresence` bị chặn để hộp còn đó lúc chụp)
+  { name: 'harvest-far', query: 'offline=8&demo=far' },
+  { name: 'harvest-min', query: 'offline=0.5' },
+  { name: 'harvest-in', query: 'offline=6', init: HOLD_HARVEST },
+  { name: 'harvest-hover', query: 'offline=6', steps: async (pg) => { await pg.getByTestId('idle-harvest-claim').hover(); await pg.waitForTimeout(400); } },
+  {
+    name: 'harvest-claim',
+    query: 'offline=6',
+    steps: async (pg) => {
+      await pg.evaluate(() => { const st = window.setTimeout; (window as { setTimeout: unknown }).setTimeout = (f: () => void, ms?: number) => (ms === 180 || ms === 340 ? 0 : st(f, ms)); });
+      await pg.getByTestId('idle-harvest-claim').click();
+      await pg.waitForTimeout(100);
+      await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+    },
+  },
   // Thẻ Ải Chủ (Thiên Thử, vòng #C3): save mid (hai thẻ đã hạ + thẻ sẵn sàng / khóa), far (cả cảnh giới đầu đã hạ, cảnh giới sau mở); `-done` cuộn tới thẻ đã hạ cuối
   { name: 'chal', query: 'tab=arena' },
   { name: 'chal-far', query: 'tab=arena&demo=far' },

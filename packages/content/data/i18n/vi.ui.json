@@ -770,6 +770,8 @@
   "idle.harvest.levels": "Lên {n} cấp",
   "idle.harvest.none": "Chưa thu được gì; hãy mạnh lên rồi quay lại.",
   "idle.harvest.claim": "Nhận",
+  "idle.harvest.sealH": "giờ",
+  "idle.harvest.sealM": "phút",
   "idle.time.h": "{n} giờ",
   "idle.time.m": "{n} phút",
   "idle.time.s": "{n} giây",
