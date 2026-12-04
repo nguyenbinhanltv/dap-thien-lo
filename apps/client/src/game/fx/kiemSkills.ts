@@ -64,8 +64,10 @@ export interface KiemCtx {
   tz: number;
   /** Số tầng Kiếm Ấn đang có trên mục tiêu (từ trạng thái, 0 nếu không biết): Phi Kiếm Truy Hồn bắn thêm kiếm theo số tầng. */
   marks?: number;
-  /** Số Kiếm Ý đang có (từ trạng thái, 0 nếu không biết): Vạn Kiếm Quy Tông bắn thêm dòng hội tụ. */
+  /** Số Kiếm Ý đang có lúc ra chiêu (từ trạng thái, 0 nếu không biết): Lôi Đình Nhất Kiếm thêm một tia thiên lôi mỗi điểm. */
   kiemY?: number;
+  /** Chiêu của chính người xem; của người khác (Luận Đạo) thì phần thêm theo Kiếm Ấn / Kiếm Ý giảm (#C76, như luật hạ bậc FX người khác). */
+  mine?: boolean;
   /** Nhịp đánh thường (0,1,2) nếu biết; không thì engine tự đếm. */
   combo?: number;
 }
@@ -340,7 +342,7 @@ const phi_kiem_truy_hon: KiemScript = (fx, c, F) => {
       fx.after(0.36, () => fx.hitFlare(p0.x, p0.y, p0.z, 1.35, 0.22));
     });
     // Phi kiếm bổ sung theo số tầng Kiếm Ấn (1..3)
-    const seals = Math.min(3, c.marks ?? 0);
+    const seals = Math.min(c.mine === false ? 1 : 3, c.marks ?? 0);
     for (let k = 0; k < seals; k++) {
       const sign = k % 2 === 0 ? 1 : -1;
       fx.sword(p0, off(p1, 0, 0, sign * (2.2 + k)), off(p2, 0, 0, -sign * 2.5), p3, { delay: 0.07 * (k + 1), flightDur: 0.34, holdDur: 0.15, scale: 1.12, secondary: true, ribbon: 0.2 });
@@ -1058,7 +1060,7 @@ const loi_dinh_nhat_kiem: KiemScript = (fx, c, F) => {
     fx.airCut(c.tx, c.ty + 1.4, c.tz, -0.48, 5.0, 0.3, true);
 
     // Kiếm Ý đã tiêu: mỗi điểm một tia thiên lôi phân nhánh kèm vòng chấn & tia lửa quanh mục tiêu
-    const extra = Math.min(5, Math.max(0, c.kiemY ?? 0));
+    const extra = Math.min(c.mine === false ? 2 : 5, Math.max(0, c.kiemY ?? 0));
     for (let k = 0; k < extra; k++) {
       const a = (k / Math.max(1, extra)) * Math.PI * 2 + fx.rand() * 0.6;
       const r = 2.4 + fx.rand() * 1.8;

@@ -234,6 +234,8 @@ export class SkillFx {
         aimYaw: fx.aimYawOf?.(sid),
         mine,
         soundSid: sid,
+        // Kiếm Ấn / Kiếm Ý (phi kiếm thêm, thiên lôi thêm) và điểm xuất phát lướt tra theo sid thật (#C76), khóa `drop` vẫn là `~mon<N>` riêng
+        lookupSid: sid,
       }),
     );
   }

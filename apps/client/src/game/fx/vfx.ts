@@ -531,7 +531,7 @@ export class Vfx {
    * vết nứt, vòng chấn động, tan theo nhiễu. `mine`: của mình thì đủ hạt, người khác một nửa.
    */
   /** Bộ VFX Kiếm tu (sự kiện timeline `kiem`): phát kịch bản chiêu `skill`. */
-  kiem(skill: string, o: { actor: { x: number; y: number; z: number }; tx: number; ty: number; tz: number; cam: { x: number; y: number; z: number }; seed: number; mine: boolean; marks?: number }): void {
+  kiem(skill: string, o: { actor: { x: number; y: number; z: number }; tx: number; ty: number; tz: number; cam: { x: number; y: number; z: number }; seed: number; mine: boolean; marks?: number; kiemY?: number }): void {
     const kf = kiemFx();
     if (!kf.group.parent) this.group.add(kf.group);
     kf.setRand(mulberry32(o.seed));
