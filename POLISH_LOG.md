@@ -963,3 +963,19 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_thien_kiem_hoa_hinh` trên WebGPU (`r62/after/thienkiem_webgpu/u-010.png`, `u-013.png`, `u-015.png`) và WebGL2 (`r62/after/thienkiem_webgl2/u-010.png`, `u-013.png`, `u-015.png`): 0 lỗi console; cự kiếm 70 m nổi rõ 2 mặt vát hắc ngọc-vàng kim cổ xuyên qua vòng phù văn và xoáy xung kích đồng nhất trên cả hai backend.
 - **Gợi ý cho vòng sau**:
   - Vòng #63: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Kiếm Khí Quạt` 5 đạo 60° trong `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — `energy-sword-wave.js`: sống mực đậm sau mép sắc + mép vàng kim cổ + xé phi bạch động khi `bladeFade` tan trên `darkMode = 0`, giữ nguyên 11 draw calls) và kiểm chứng đồng bộ `longUyen/materials.ts` qua cận cảnh `--show sword` trên cả WebGPU & WebGL2.
+
+## [Vòng #63] - [Kiếm Khí Quạt 5 Đạo] - Hoàn tất 6/6 bespoke VFX Kiếm Tu: vai mực đậm, phi bạch động & tương phản Thủy Mặc trong `kiemQuatFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — Kiếm Khí Quạt 5 đạo 60° `energy-sword-wave.js`) là bộ cuối cùng trong 6 bộ bespoke VFX Kiếm Tu chưa có nâng cấp tương phản nền giấy sáng Thủy Mặc (`darkMode = 0`): mép lưỡi `blade`, rãnh tiếp xúc `seam`/`headPlow` và 5 chớp `headFlare` + `originBurst` pha trắng `uKq.core` dễ hòa giấy xuyến, và pha tan `bladeFade → 0` chỉ giảm alpha đồng đều trên cả `blade` lẫn `inkVeil`.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/kiemQuatFx.ts` (**giữ nguyên 11 draw calls cố định**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén 5 đạo quạt hay bể hạt nguyên bản):
+    - `buildBladeLayersMat` (`blade`): bổ sung ngưỡng xé phi bạch động theo `1 - uKq.bladeFade` + ánh vàng kim `tearGlint` bám mép tan; thêm vai mực tàu đậm `inkShoulder` sát sau mép sắc (`v = 0,05..0,44`, chỉ kích trên `darkMode = 0`) và giữ mép cắt vàng kim cổ sắc lẹm trên Thủy Mặc.
+    - `buildInkVeilMat`: nâng ngưỡng cắt động `inkCut` theo `1 - uKq.bladeFade` giúp lớp mực tàu sau mép lưỡi tưa nét cọ khô khi tan.
+    - `buildContactLayersMat` (`seam` & `headPlow`) + `buildFlareBurstMat` (`headFlare` & `originBurst`): tăng tương phản mặc ngọc trầm (`uKq.deep`) bọc lõi vàng kim cổ (`uKq.spark`) trên Thủy Mặc (`darkMode = 0`), giữ nguyên lõi HDR rực trên 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts` — bao gồm kiểm vòng đời & budget `<= 11` draw của `tran_kiem_tram`/`KiemQuatFx`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_ngu_kiem_tran` trên cả WebGPU (`r63/after/ngukiem_webgpu/u-006.png`) và WebGL2 (`r63/after/ngukiem_webgl2/u-006.png`): 0 lỗi console, hiển thị ổn định trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #64: Quét và chuẩn hóa WGSL (`safePow`, `invSmooth`, `softCapHDR`) + đánh bóng tương phản Thủy Mặc cho nhóm VFX kiếm/vệt bay dùng chung trong chế độ chơi tay mặc định: `apps/client/src/render/vfx/jian.ts`, `apps/client/src/render/vfx/swordRain.ts`, `apps/client/src/render/vfx/trail.ts`, `apps/client/src/render/vfx/ink.ts` (đã phát hiện 10 `pow()` trần + 3 `smoothstep` đảo biên WGSL UB).
