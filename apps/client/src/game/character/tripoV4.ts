@@ -406,7 +406,7 @@ class TripoV4Player extends SkinnedPlayer {
     super(o, steps, sword, blade);
     this.scaleK = o.scale ?? 1;
     if (kt) this.overlap = new OverlapSecondary(this.rig);
-    else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway);
+    else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway, true);
     if (kt)
       for (const [name, w] of RUN_LEAN_BONES) {
         const bone = this.rig.getObjectByName(name);

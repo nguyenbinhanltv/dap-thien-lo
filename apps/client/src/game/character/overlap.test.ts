@@ -163,4 +163,37 @@ describe('overlap (S2)', () => {
     }
     expect(o.peak()).toBeLessThan(0.005);
   });
+
+  it('rebuild (#C62): độ trễ lên tới ma trận thế giới của xương con (Head dưới NeckTwist02) ngay trong khung, không đợi mixer', () => {
+    const mk = (rebuild: boolean) => {
+      const root = new THREE.Group();
+      const n1 = new THREE.Object3D();
+      const n2 = new THREE.Object3D();
+      const head = new THREE.Object3D();
+      n2.name = 'NeckTwist02';
+      head.position.y = 0.2;
+      root.add(n1);
+      n1.add(n2);
+      n2.add(head);
+      const o = new OverlapSecondary(root, LT_OVERLAP, rebuild);
+      const pos = new THREE.Vector3();
+      for (let i = 0; i < 8; i++) {
+        n1.rotation.y = 0.1 * i;
+        n2.quaternion.identity();
+        root.updateMatrixWorld(true); // "mixer" dựng ma trận trước lò xo
+        o.apply(1 / 60, pos);
+      }
+      const got = new THREE.Quaternion().setFromRotationMatrix(head.matrixWorld);
+      const want = new THREE.Quaternion();
+      n2.updateMatrixWorld(true);
+      head.getWorldQuaternion(want);
+      return { lag: o.peak(), err: got.angleTo(want) };
+    };
+    const on = mk(true);
+    expect(on.lag).toBeGreaterThan(0.02);
+    expect(on.err).toBeLessThan(1e-5);
+    // không bật: ma trận con lệch đúng bằng độ trễ (lỗi cũ, giữ cho KT_OVERLAP tới khi chỉnh lại)
+    const off = mk(false);
+    expect(off.err).toBeGreaterThan(0.02);
+  });
 });

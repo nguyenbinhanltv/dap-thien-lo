@@ -131,8 +131,15 @@ export class OverlapSecondary {
   private hasRoot = false;
   /** Cường độ chung (0 = tắt), kéo xuống khi nhân vật xa/ẩn. */
   strength = 1;
+  /**
+   * #C62: xương gốc (không có tổ tiên cũng trong danh sách) cần dựng lại `matrixWorld` cả cây con sau khi cộng độ trễ. Lớp này chạy SAU
+   * `rig.updateMatrixWorld` của mixer và rig đã tách khỏi cảnh (renderer không cập nhật), nên nếu không dựng lại thì xương con (Head dưới NeckTwist02,
+   * vai/tay dưới Spine02) giữ ma trận cũ: lò xo không lên lưới, hoặc chỉ lên một phần (xé ở cổ). Rỗng = giữ hành vi cũ (bộ KT_OVERLAP, chưa chỉnh lại).
+   */
+  private tops: THREE.Object3D[] = [];
 
-  constructor(rig: THREE.Object3D, defs: readonly OverlapDef[] = KT_OVERLAP) {
+  /** `rebuild`: dựng lại ma trận cây con của các xương bị sửa ngay trong `apply` để độ trễ thật sự hiện trên lưới. */
+  constructor(rig: THREE.Object3D, defs: readonly OverlapDef[] = KT_OVERLAP, rebuild = false) {
     for (const def of defs) {
       const bone = rig.getObjectByName(def.bone);
       if (!bone?.parent) continue;
@@ -150,6 +157,12 @@ export class OverlapSecondary {
         out: new THREE.Quaternion(0, 0, 0, 0),
       });
     }
+    if (rebuild)
+      for (const s of this.states) {
+        let p = s.parent as THREE.Object3D | null;
+        while (p && !this.states.some((o) => o.bone === p)) p = p.parent;
+        if (!p) this.tops.push(s.bone);
+      }
   }
 
   get count(): number {
@@ -271,6 +284,7 @@ export class OverlapSecondary {
       s.out.copy(s.bone.quaternion);
       changed = true;
     }
+    if (changed) for (const b of this.tops) b.updateMatrixWorld(true);
     return changed;
   }
 }
