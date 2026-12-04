@@ -3,7 +3,7 @@ import { IDLE_GEAR_SLOTS, gearIconId, itemPoints, type GearItem, type IdleErr, t
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { GearIcon } from './GearIcon';
-import { I, Row, Sec, fmt, qualityName, skillName, slotName, term } from './common';
+import { I, Row, Sec, bpName, bpShort, fmt, qualityName, skillName, slotName, term } from './common';
 import { COND_CHOICES, ITEM_SYS, buildOfState, swapSlots } from './model';
 import { EmptyArt } from './ScreenArt';
 
@@ -27,18 +27,59 @@ export function condText(c: IdleTacticCond): string {
 }
 const condKey = (c: IdleTacticCond): string => c.kind;
 
-/** Một món: icon Đồ Phổ (suy từ ô + ilvl, khung phẩm chất vẽ bằng mã), phẩm chất, ilvl, cấp Đồ Phổ, điểm chỉ số chính. */
+const STATS = ['atk', 'def', 'hp', 'mp'] as const;
+
+/**
+ * Tên khí cụ của một món: tên Đồ Phổ cùng icon (`dp_<ô>_r<cảnh giới của ilvl>`) bỏ chữ "Đồ Phổ" đầu (glossary), vd. "Pháp Kiếm Thanh Mạch";
+ * Đồ Phổ không có trong glossary thì về tên ô.
+ */
+export function gearName(slot: string, ilvl: number): string {
+  const id = gearIconId(slot, ilvl);
+  return bpName(id) === id ? slotName(slot) : bpShort(id);
+}
+
+/** Chỉ số chính của ô (phần chia ngân sách lớn nhất ở `ITEM_SYS.slots[].main`), để in đậm; các chỉ số còn lại là phụ. */
+export function mainStatOf(slot: string): (typeof STATS)[number] | null {
+  const main = ITEM_SYS.slots.find((s) => s.id === slot)?.main ?? {};
+  let best: (typeof STATS)[number] | null = null;
+  for (const k of STATS) if ((main[k] ?? 0) > (best ? (main[best] ?? 0) : 0)) best = k;
+  return best;
+}
+
+/**
+ * Một món = thẻ "khí cụ" (vòng #C29): icon Đồ Phổ trên đĩa mực (tranh atlas, không tải thì ấn mực ghi tên ô) có ấn khí giai ở góc,
+ * tên khí cụ thư pháp màu phẩm chất (+cường hóa kim), dòng phẩm chất · cấp Đồ Phổ, chỉ số chính đậm, chỉ số phụ nhạt.
+ */
 export function ItemCard({ slot, it, level }: { slot: string; it: GearItem; level: number }) {
   const p = itemPoints(ITEM_SYS, it, level);
-  const main = (['atk', 'def', 'hp', 'mp'] as const).filter((k) => p[k] > 0.5).map((k) => `${I('stat.' + k)} ${fmt(p[k])}`);
+  const has = STATS.filter((k) => p[k] > 0.5);
+  const lead = mainStatOf(slot);
+  const main = lead !== null && has.includes(lead) ? lead : has[0];
+  const rest = has.filter((k) => k !== main).map((k) => `${I('stat.' + k)} ${fmt(p[k])}`);
+  const lv = I('item.ilvl', { n: it.ilvl });
   return (
     <span className="idle-item" data-q={it.q}>
-      <GearIcon id={gearIconId(slot, it.ilvl)} slot={slot} size={48} q={it.q} />
+      <span className="idle-item-seat">
+        <GearIcon id={gearIconId(slot, it.ilvl)} slot={slot} size={48} q={it.q} seal={slotName(slot)} />
+        <span className="idle-item-lv" role="img" aria-label={lv} title={lv}>
+          {it.ilvl}
+        </span>
+      </span>
       <span className="idle-item-txt">
-        <small>{slotName(slot)}</small>
-        <b>{qualityName(it.q)}{it.plus ? ` +${it.plus}` : ''}</b>
-        <small>{I('item.meta', { ilvl: it.ilvl, bp: it.bp ?? 1 })}</small>
-        <small>{main.join(' · ')}</small>
+        <small className="idle-item-slot">{slotName(slot)}</small>
+        <b className="idle-item-name">
+          {gearName(slot, it.ilvl)}
+          {it.plus ? <em> +{it.plus}</em> : null}
+        </b>
+        <small className="idle-item-q">
+          {qualityName(it.q)} · {I('item.bp', { n: it.bp ?? 1 })}
+        </small>
+        {main && (
+          <span className="idle-item-main">
+            {I('stat.' + main)} <b>{fmt(p[main])}</b>
+          </span>
+        )}
+        {rest.length > 0 && <small className="idle-item-sub">{rest.join(' · ')}</small>}
       </span>
     </span>
   );

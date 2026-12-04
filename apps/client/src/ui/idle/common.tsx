@@ -12,6 +12,12 @@ export const herbName = (id: string): string => G.herbs[id] ?? id;
 export const oreName = (id: string): string => G.ores[id] ?? id;
 export const bpName = (id: string): string => G.blueprints[id] ?? id;
 export const term = (k: string): string => G.terms[k] ?? k;
+/** Tên Đồ Phổ gọn: bỏ chữ "Đồ Phổ" đầu (glossary), vd. "Pháp Kiếm Thanh Mạch"; tên không có trong glossary giữ nguyên id. */
+export function bpShort(id: string): string {
+  const bp = bpName(id);
+  const head = term('blueprint') + ' ';
+  return bp.startsWith(head) ? bp.slice(head.length) : bp;
+}
 export const slotName = (s: string): string => (GLOSSARY.equipSlots as Record<string, string>)[s] ?? s;
 export const skillName = (id: string): string => t('skill.' + id + '.name');
 export const qualityName = (q: number): string => (GLOSSARY.qualities as string[])[q] ?? String(q);

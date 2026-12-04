@@ -50,6 +50,24 @@ const tacticPick = async (pg: Page) => { await tacticTab(pg); await pg.locator('
 const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
 /** Mở trang Thiết Lập từ trang chủ, chờ các đoạn nổi xong, rời chuột (vòng #C20). */
 const openSettings = async (pg: Page) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); await pg.waitForTimeout(900); await pg.mouse.move(2, 2); };
+const gearTab = async (pg: Page) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Mở Trang bị (ghi nhận món đang mặc), sang Luyện Bảo luyện ×3 (món tốt hơn tự mặc), quay lại Trang bị: khung GIỮA lúc ấn đóng (160 ms). */
+const gearEquip = async (pg: Page) => {
+  await gearTab(pg);
+  await back(pg);
+  await pg.getByRole('button', { name: /Luyện Bảo/ }).first().click();
+  await pg.waitForTimeout(800);
+  await pg.getByRole('button', { name: '×3' }).click();
+  await pg.getByTestId('idle-forge-go').click();
+  await pg.waitForTimeout(1500);
+  await back(pg);
+  await pg.getByRole('button', { name: /Tu Luyện/ }).first().click();
+  await pg.waitForTimeout(800);
+  await pg.getByTestId('idle-cult-gear').click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(160);
+  await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+};
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 /**
  * Nút chữ của kit (`BrushButton variant="text"`, vòng #C26): mở trang, rồi rê chuột / tiêu điểm bàn phím / giữ chuột nhấn lên một nút.
@@ -78,6 +96,23 @@ const txtShots = (key: string, query: string, open: (pg: Page) => Promise<void>,
     },
   }));
 const noop = async (): Promise<void> => {};
+/** Thay mọi ảnh tranh màn hình (`assets/art/**` trừ manifest) bằng ảnh trong suốt 1 px: như CDN không tải được (không lỗi console), để chụp đường lùi CSS (vòng #C27). */
+const BLANK_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+const noArt = async (pg: Page): Promise<void> => { await pg.route(/\/assets\/art\/.+\.(webp|png|jpe?g|avif)(\?|$)/, (x) => x.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG })); };
+/** Trang Chọn Ải: cuộn khung chi tiết Ải cho đáy khung nằm trên chân trang dính (như người chơi cuộn), rời chuột. */
+const stageCard = async (pg: Page): Promise<void> => {
+  await pg.mouse.move(2, 2);
+  await pg.evaluate(`document.querySelector('.ss2-card')?.scrollIntoView({ block: 'end' })`);
+  await pg.waitForTimeout(400);
+};
+/** Mở Đồ Phổ Lục, chờ sương nổi xong, rời chuột. */
+const codexOpen = async (pg: Page): Promise<void> => { await pg.getByTestId('idle-codex-toggle').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1100); };
+/** Cuộn thẻ đầu tiên khớp `sel` vào giữa màn (không có thì ghi log). */
+const codexShow = async (pg: Page, sel: string): Promise<void> => {
+  const ok = await pg.evaluate((q) => { const el = document.querySelector(q); el?.scrollIntoView({ block: 'center' }); return !!el; }, sel);
+  if (!ok) console.log('[idleui] không có thẻ ' + sel);
+  await pg.waitForTimeout(400);
+};
 const kmTab = async (pg: Page) => { await pg.getByTestId('idle-cult-km').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
@@ -93,6 +128,12 @@ const SHOTS: Shot[] = [
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
   { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  // Thẻ "khí cụ" của tab Trang bị (vòng #C29): save xa (đủ 8 ô, phẩm cao) / save mới (ô trống = ấn mực dự phòng), rê một thẻ,
+  // khoảnh khắc ấn đóng khi quay lại tab sau khi luyện được món mới ở Luyện Bảo (dừng animation ở 160 ms)
+  { name: 'gear-far', query: 'tab=upgrade&demo=far', steps: gearTab },
+  { name: 'gear-new', query: 'tab=upgrade&demo=new', steps: gearTab },
+  { name: 'gear-hover', query: 'tab=upgrade', steps: async (pg) => { await gearTab(pg); await pg.getByTestId('idle-slot-weapon').hover(); await pg.waitForTimeout(400); } },
+  { name: 'gear-equip', query: 'tab=upgrade', steps: gearEquip },
   // Dải "gáy sách" tab con Tu Luyện (vòng #C24): vừa chạm tab rồi để chuột nằm yên trên nó (`-tap`, trước: vệt mực đậm che chữ), rê tab khác,
   // tiêu điểm bàn phím (→ mở tab kế), giữa nhịp nét cọ vẽ ra / rút về (dừng animation ở 150 ms)
   { name: 'cult-tap', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); await pg.waitForTimeout(500); } },
@@ -100,7 +141,22 @@ const SHOTS: Shot[] = [
   { name: 'cult-key', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-km').focus(); await pg.keyboard.press('ArrowRight'); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); } },
   { name: 'cult-switch', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(150); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
+  // Đồ Phổ Lục nhóm theo ô (vòng #C30): save mới / xa; rê một thẻ đã mở; cuộn tới thẻ khóa đầu tiên (ấn mực khô) và thẻ lò đang dùng (vành kim);
+  // giữa nhịp sương nối đuôi (dừng animation ở 160 ms). Bộ chọn có cả lớp cũ (`.forge-codex-grid .tm-card`) để chụp được ảnh "trước".
+  { name: 'codex-new', query: 'tab=forge&demo=new', steps: codexOpen },
+  { name: 'codex-far', query: 'tab=forge&demo=far', steps: codexOpen },
+  { name: 'codex-hover', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await pg.locator('.dpl-card[data-state=have], .forge-codex-grid .tm-card:not(.is-lock)').first().hover(); await pg.waitForTimeout(400); } },
+  { name: 'codex-locked', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await codexShow(pg, '.dpl-card[data-state=locked], .forge-codex-grid .tm-card.is-lock'); } },
+  { name: 'codex-cur', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await codexShow(pg, '.dpl-card[data-cur], .forge-codex-grid .tm-card.is-sel'); } },
+  { name: 'codex-in', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(160); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
+  // Khung chi tiết Ải (vòng #C27): cuộn khung lên trên chân trang "Dừng cày" (`-card`), tranh `ai_*` không tải (`-noart`: chặn ảnh art, dự phòng
+  // núi mực + ấn tên Ải), rê / tiêu điểm bàn phím (→) trên nét cọ Tầng, Ải khóa đang chọn (`-lock`, save mid: Ải kế chưa mở)
+  { name: 'stage-card', query: 'tab=stage&battle=farm', steps: stageCard },
+  { name: 'stage-noart', query: 'tab=stage&battle=farm', pre: noArt, steps: stageCard },
+  { name: 'stage-range-hover', query: 'tab=stage&battle=farm', pre: noArt, steps: async (pg) => { await stageCard(pg); await pg.locator('.ss2-card input[type=range]').hover(); await pg.waitForTimeout(400); } },
+  { name: 'stage-range-key', query: 'tab=stage&battle=farm', pre: noArt, steps: async (pg) => { await stageCard(pg); await pg.locator('.ss2-card input[type=range]').focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(500); } },
+  { name: 'stage-lock', query: 'tab=stage&battle=farm', pre: noArt, steps: async (pg) => { await pg.locator('.ss2-path .tm-card.is-lock').first().click({ force: true }).catch(() => console.log('[idleui] không có Ải khóa')); await stageCard(pg); } },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
   // vòng #C20: cuộn Thiết Lập: cuộn tới đoạn công tắc (`-low`), rê một ấn chưa chọn (`-hover`), phím → trong nhóm ấn FPS (`-key`),
   // giữa nhịp mở trang (sương, dừng animation ở 120 ms: `-open`), vừa bấm chọn chất lượng khác (ấn đóng xuống, dừng ở 140 ms: `-picked`)

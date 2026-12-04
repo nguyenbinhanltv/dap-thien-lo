@@ -102,12 +102,16 @@
   .pp-chip:hover:not(:active)::before { filter: sepia(0.4) saturate(1.4) brightness(1.03); }
   .pp-chip:hover:not(:active) .pp-art::after { box-shadow: inset 0 0 0 2px var(--u-tm-gold); }
 }
-:root[data-reduce-motion='true'] :is(.pp-chip, .pp-chip::after, .pp-n),
-:root[data-reduce-motion='1'] :is(.pp-chip, .pp-chip::after, .pp-n) { transition: none; }
+/* Phần tử giả không được nằm trong :is() (trình duyệt bỏ qua): `::after` là bộ chọn riêng (vòng #C27). */
+:root[data-reduce-motion='true'] :is(.pp-chip, .pp-n),
+:root[data-reduce-motion='1'] :is(.pp-chip, .pp-n),
+:root[data-reduce-motion='true'] .pp-chip::after,
+:root[data-reduce-motion='1'] .pp-chip::after { transition: none; }
 :root[data-reduce-motion='true'] .pp-chip:is(:active, :hover),
 :root[data-reduce-motion='1'] .pp-chip:is(:active, :hover) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.pp-chip, .pp-chip::after, .pp-n) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.pp-chip, .pp-n),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip::after { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip:is(:active, :hover) { transform: none; }
 }
 .cp { display: flex; flex-direction: column; gap: 8px; }

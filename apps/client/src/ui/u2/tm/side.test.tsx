@@ -185,7 +185,7 @@ describe('phần còn lại của trang Chọn Ải (vòng #18)', () => {
     expect(stageCss).not.toMatch(/position: sticky|--ss2-foot|--ss2-mist/);
     const body = stageCss.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(body).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
-    for (const m of body.matchAll(/var\((--u-[\w-]+)/g)) expect(m[1]).toMatch(/^--u-tm-/);
+    for (const m of body.matchAll(/var\((--u-[\w-]+)/g)) expect(m[1]).toMatch(/^--u-(tm-|font-thuphap$)/); // #C27: tên Ải / ấn / số Tầng thư pháp
   });
 });
 
