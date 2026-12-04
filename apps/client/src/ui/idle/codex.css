@@ -1,0 +1,245 @@
+/*
+ * Đồ Phổ Lục của Luyện Bảo (vòng #C30; trước: lưới `PaperCard` xám lục phẳng, tên dài lặp "Đồ Phổ …", icon mực trống).
+ * Chỉ token --u-tm-* (+ --u-font-*, --tm-mist-ease, biến riêng --dpl-*). Không màu phẩm chất (Đồ Phổ không có phẩm), không đỏ/cam.
+ *   .dpl-h                       tiêu đề nhóm theo ô: tên ô thư pháp + nét cọ kim vuốt dưới, đếm đã mở / tổng
+ *   .dpl-card[data-state=have]   tờ giấy loang mực (::before), đĩa mực dưới icon, tên ngắn thư pháp, nét cọ tiến mảnh (--dpl-f)
+ *   .dpl-card[data-state=locked] giấy khô nhạt có vệt cọ khô, ấn "dương khắc" mực khô + ổ khóa nét mực trên đĩa giấy, chữ mực nhạt
+ *   .dpl-card[data-cur]          Đồ Phổ lò đang dùng: vành kim quanh giấy (::after) + nhãn ấn kim "Đang luyện"
+ *   rê (chuột)                   giấy nhấc 1 px sáng lên, đĩa mực loang + vành kim, icon nhấc nghiêng (thẻ chỉ xem: không có nhấn)
+ *   vào                          từng thẻ nổi từ sương nối đuôi 35 ms (`--dpl-i`, trần 14 thẻ)
+ * Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành. Phần tử giả viết thành bộ chọn riêng (không đặt trong `:is()`).
+ */
+.dpl { display: grid; gap: 16px; }
+.dpl-g { min-width: 0; }
+
+/* ── tiêu đề nhóm: tên ô thư pháp, nét cọ kim vuốt dưới ── */
+.dpl-h {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 0 0 6px 2px;
+  font-weight: 400;
+}
+.dpl-h-t { font: 700 19px/1.1 var(--u-font-thuphap); color: var(--u-tm-ink); }
+.dpl-h-n { font: 600 12px/1 var(--u-font-body); font-feature-settings: var(--u-num); color: var(--u-tm-ink-dim); letter-spacing: 0.04em; }
+.dpl-h::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(100%, 220px);
+  height: 3px;
+  background: linear-gradient(90deg, var(--u-tm-gold-deep), color-mix(in srgb, var(--u-tm-gold) 70%, transparent) 45%, transparent);
+  clip-path: polygon(0 40%, 6% 0, 60% 20%, 100% 50%, 62% 85%, 5% 100%);
+  animation: dpl-stroke 520ms var(--tm-mist-ease) backwards;
+}
+@keyframes dpl-stroke {
+  from { clip-path: polygon(0 40%, 0 0, 0 20%, 0 50%, 0 85%, 0 100%); }
+}
+
+.dpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── thẻ: tờ giấy ── */
+.dpl-card {
+  --dpl-ink: var(--u-tm-ink);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 10px 12px;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-ink) 22%, transparent), transparent) 50% 100% / 92% 10px no-repeat;
+  animation: dpl-mist 420ms var(--tm-mist-ease) calc(var(--dpl-i, 0) * 35ms) backwards;
+  transition: transform 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes dpl-mist {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); filter: blur(4px); }
+  70% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.dpl-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 3px;
+  z-index: -2;
+  background:
+    linear-gradient(var(--u-tm-paper-line), var(--u-tm-paper-line)) 10px 5px / calc(100% - 20px) 1px no-repeat,
+    radial-gradient(ellipse at 0% 100%, var(--u-tm-bleed-a), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--u-tm-bleed-b) 40%, transparent), transparent 45%),
+    var(--u-tm-paper);
+  clip-path: polygon(0 3%, 18% 0, 46% 2%, 72% 0, 100% 3%, 99% 52%, 100% 97%, 68% 100%, 34% 98%, 8% 100%, 0 96%, 1% 48%);
+  transition: filter 220ms ease-out;
+}
+
+/* đĩa mực dưới icon (như thẻ khí cụ #C29) */
+.dpl-seat {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+.dpl-seat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--u-tm-paper-lo) 0 52%, color-mix(in srgb, var(--u-tm-ink-dim) 26%, transparent) 74%, color-mix(in srgb, var(--u-tm-ink-dim) 8%, transparent) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-tm-gold) 45%, transparent);
+  transition: transform 300ms var(--tm-mist-ease), box-shadow 220ms ease-out;
+}
+.dpl-seat > .gear-icon { position: relative; z-index: 1; transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+.dpl-seat .gear-icon__seal { width: 42px; height: 42px; font-size: 11px; }
+
+/* chữ: cảnh giới nhỏ → tên ngắn thư pháp → cấp → nét cọ mảnh + số mảnh */
+.dpl-txt { display: grid; gap: 1px; min-width: 0; }
+.dpl-realm { font: 600 11px/1.2 var(--u-font-body); letter-spacing: 0.06em; color: var(--u-tm-ink-dim); }
+.dpl-name { font: 700 16px/1.2 var(--u-font-thuphap); color: var(--dpl-ink); overflow-wrap: anywhere; }
+.dpl-lv { font: 600 12px/1.3 var(--u-font-body); font-feature-settings: var(--u-num); color: var(--u-tm-ink); }
+.dpl-sh { display: grid; gap: 2px; margin-top: 3px; }
+.dpl-sh > small { font: 12px/1.2 var(--u-font-body); font-feature-settings: var(--u-num); color: var(--u-tm-ink-dim); }
+/* nét cọ tiến mảnh: rãnh mực nhạt, phần đã có là mực đậm đầu kim (đầy = kim) */
+.dpl-bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: color-mix(in srgb, var(--u-tm-ink-dim) 18%, transparent);
+  clip-path: polygon(0 30%, 4% 0, 100% 25%, 98% 100%, 3% 90%);
+}
+.dpl-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--dpl-f, 0) * 100%);
+  background: linear-gradient(90deg, var(--u-tm-ink) 0 82%, var(--u-tm-gold-deep));
+  transform-origin: left;
+  animation: dpl-fill 600ms var(--tm-mist-ease) calc(120ms + var(--dpl-i, 0) * 35ms) backwards;
+}
+@keyframes dpl-fill {
+  from { transform: scaleX(0); }
+}
+
+/* ── chưa mở khóa: giấy khô nhạt có vệt cọ khô, ấn dương khắc mực khô + ổ khóa ── */
+.dpl-card[data-state='locked'] { --dpl-ink: var(--u-tm-ink-dim); }
+.dpl-card[data-state='locked']::before {
+  background:
+    repeating-linear-gradient(97deg, transparent 0 9px, color-mix(in srgb, var(--u-tm-ink-dim) 7%, transparent) 9px 11px, transparent 11px 23px),
+    linear-gradient(var(--u-tm-paper-line), var(--u-tm-paper-line)) 10px 5px / calc(100% - 20px) 1px no-repeat,
+    color-mix(in srgb, var(--u-tm-paper-lo) 70%, var(--u-tm-paper));
+  filter: saturate(0.55);
+}
+.dpl-card[data-state='locked'] .dpl-seat::before { background: radial-gradient(closest-side, transparent 60%, color-mix(in srgb, var(--u-tm-ink-dim) 14%, transparent) 80%, transparent); box-shadow: none; }
+.dpl-card[data-state='locked'] .gear-icon__img:not(.fallback) { filter: grayscale(1) contrast(0.8); opacity: 0.38; }
+.dpl-card[data-state='locked'] .gear-icon__seal {
+  background: repeating-linear-gradient(104deg, transparent 0 5px, color-mix(in srgb, var(--u-tm-paper) 65%, transparent) 5px 6px), color-mix(in srgb, var(--u-tm-paper) 60%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--u-tm-ink-dim) 75%, transparent), inset 0 0 0 3px var(--u-tm-paper), inset 0 0 0 4px color-mix(in srgb, var(--u-tm-ink-dim) 40%, transparent);
+  color: var(--u-tm-ink-dim);
+  opacity: 0.85;
+}
+.dpl-lock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  box-shadow: inset 0 0 0 1.5px var(--u-tm-ink-dim), 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 30%, transparent);
+}
+.dpl-card[data-state='locked'] .dpl-lv { color: var(--u-tm-ink-dim); font-style: italic; }
+.dpl-card[data-state='locked'] .dpl-bar::after { background: var(--u-tm-ink-dim); }
+
+/* ── Đồ Phổ lò đang dùng: vành kim quanh giấy + nhãn ấn kim ── */
+.dpl-card[data-cur]::after {
+  content: '';
+  position: absolute;
+  inset: -2px -2px 1px;
+  z-index: -1;
+  background: linear-gradient(135deg, var(--u-tm-gold), var(--u-tm-gold-deep) 55%, var(--u-tm-gold));
+  clip-path: polygon(0 3%, 18% 0, 46% 2%, 72% 0, 100% 3%, 99% 52%, 100% 97%, 68% 100%, 34% 98%, 8% 100%, 0 96%, 1% 48%);
+  -webkit-mask: linear-gradient(var(--u-tm-ink) 0 0) content-box exclude, linear-gradient(var(--u-tm-ink) 0 0);
+  mask: linear-gradient(var(--u-tm-ink) 0 0) content-box exclude, linear-gradient(var(--u-tm-ink) 0 0);
+  padding: 2px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--u-tm-gold) 45%, transparent);
+}
+.dpl-card[data-cur] .dpl-seat::before { box-shadow: inset 0 0 0 1.5px var(--u-tm-gold), 0 0 8px color-mix(in srgb, var(--u-tm-gold) 35%, transparent); }
+.dpl-cur {
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  z-index: 2;
+  padding: 2px 7px 3px;
+  border-radius: 2px;
+  background: var(--u-tm-gold);
+  box-shadow: inset 0 0 0 1px var(--u-tm-gold-deep), 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 30%, transparent);
+  color: var(--u-tm-ink);
+  font: 700 12px/1 var(--u-font-thuphap);
+  letter-spacing: 0.04em;
+  transform: rotate(-3deg);
+  animation: dpl-stamp 420ms var(--tm-mist-ease) calc(200ms + var(--dpl-i, 0) * 35ms) backwards;
+}
+@keyframes dpl-stamp {
+  0% { opacity: 0; transform: rotate(-10deg) scale(1.6); filter: blur(2px); }
+  60% { opacity: 1; transform: rotate(-3deg) scale(0.94); filter: blur(0); }
+  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
+}
+
+/* ── rê (chuột): giấy nhấc sáng, đĩa mực loang + vành kim, icon nhấc nghiêng; thẻ chỉ xem nên không có nhấn ── */
+@media (hover: hover) {
+  .dpl-card:hover { transform: translateY(-1px); }
+  .dpl-card:hover::before { filter: brightness(1.035); }
+  .dpl-card[data-state='locked']:hover::before { filter: saturate(0.7) brightness(1.02); }
+  .dpl-card:hover .dpl-seat::before { transform: scale(1.1); box-shadow: inset 0 0 0 1px var(--u-tm-gold), 0 0 8px color-mix(in srgb, var(--u-tm-gold) 40%, transparent); }
+  .dpl-card:hover .dpl-seat > .gear-icon { transform: translateY(-3px) rotate(-5deg); }
+}
+
+/* ── màn hẹp: hai cột, icon + cảnh giới một hàng, tên và mảnh trải hết bề ngang thẻ ── */
+@media (max-width: 520px) {
+  .dpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+  .dpl-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'seat realm' 'seat lv' 'name name' 'sh sh';
+    gap: 0 8px;
+    padding: 9px 8px 11px;
+  }
+  .dpl-txt { display: contents; }
+  .dpl-seat { grid-area: seat; width: 52px; height: 52px; margin-bottom: 4px; }
+  .dpl-seat .gear-icon__seal { width: 36px; height: 36px; font-size: 10px; }
+  .dpl-realm { grid-area: realm; align-self: end; }
+  .dpl-lv { grid-area: lv; align-self: start; }
+  .dpl-name { grid-area: name; font-size: 15px; }
+  .dpl-sh { grid-area: sh; }
+  .dpl-cur { right: 4px; font-size: 11px; }
+}
+
+/* ── Giảm chuyển động ── */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.dpl-card, .dpl-seat > .gear-icon) { animation: none; transition: none; transform: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dpl-cur { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dpl-h::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dpl-bar::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dpl-card::before { transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dpl-seat::before { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.dpl-card, .dpl-seat > .gear-icon) { animation: none; transition: none; transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dpl-cur { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dpl-h::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dpl-bar::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dpl-card::before { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dpl-seat::before { transition: none; transform: none; }
+}
