@@ -23,6 +23,7 @@ import { adoptGltfMaterials } from '../../render/materials/world';
 import { tmBossGroundMark, tmBossReadable } from '../../render/style/thuymac/bossRead';
 import { tmHurtInk } from '../../render/style/thuymac/hurt';
 import { tmBodyHex, tmGlowHex, tmMonsterColor, tmPaletteOf } from '../../render/style/thuymac/monsterInk';
+import { tmSeeThrough } from '../../render/style/thuymac/seeThrough';
 import { FLAGS } from '../../base/flags';
 import { markVfxMask } from '../../render/post';
 import { type BossMove, SkinnedMonster } from './skinned';
@@ -1307,6 +1308,8 @@ export class MonsterSkins {
     if (FLAGS.thuymac && def.boss && s.ghost === undefined) tmBossReadable(m);
     // Thủy Mặc: trúng đòn thấm mực từ viền thân (thay chớp be phẳng); hạt nhiễu theo chiều cao model (đơn vị mỗi asset khác nhau).
     if (FLAGS.thuymac) tmHurtInk(m, t.height);
+    // Thủy Mặc: Ải Chủ che người chơi (chơi tay) thì ăn thủng phần thân trước người chơi theo vòng mực quanh ngực (#C38); bọc sau cùng.
+    if (FLAGS.thuymac && def.boss && s.ghost === undefined) tmSeeThrough(m, t.height);
     this.mats.set(def.id, m);
     return m;
   }

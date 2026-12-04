@@ -989,6 +989,92 @@
 **Gợi ý cho vòng sau:**
 - Tông Môn (`sect/SectPanel.tsx`, `.sp-*` gần như chưa có kiểu; `api.sect` chưa có ở API giả → thêm `sectMock` như `towerMock` trước), rồi hộp quà/thư bạn bè (`gift/GiftPanel.tsx`). Trạng thái khóa dùng chung `EmptyArt` khi thiếu ảnh chỉ còn một dòng chữ: có thể thêm ấn mực khóa nhỏ làm dự phòng.
 
+## [Vòng #64] - [VFX Lõi Kiếm & Mực] - Xuất `safePow`/`invSmooth` dùng chung ở `common.ts` và chuẩn hóa WGSL tuyệt đối cho `jian.ts`, `ink.ts`, `swordRain.ts`, `trail.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Quét toàn bộ thư mục `apps/client/src/render/vfx/` phát hiện 10 lời gọi `pow()` trần (nguy cơ NaN WGSL khi cơ số = 0) và 5 điểm `smoothstep` đảo biên / có thể đảo biên động (WGSL UB) trong nhóm VFX chơi tay dùng chung: `jian.ts` (1 `pow`, 1 `smoothstep(0.14, 0, ...)`), `ink.ts` (3 `smoothstep` đảo biên kể cả vết mực loang khi quái chết ở chế độ Thủy Mặc), `swordRain.ts` (4 `pow` + thiếu `polygonOffset` trên vết nứt & sóng đất), `trail.ts` (5 `pow`, 1 `smoothstep(1, 0.6, age)` và 1 `smoothstep` biên động có thể đảo chiều khi `rag * u > 0,8`).
+- **Đã làm**:
+  - `apps/client/src/render/vfx/common.ts`: bổ sung helper dùng chung `safePow(x, e)` và `invSmooth(hi, lo, x)` an toàn trên cả WGSL (WebGPU) và GLSL (WebGL2).
+  - `apps/client/src/render/vfx/jian.ts`: thay `pow()` Fresnel → `safePow()`, thay `smoothstep(0.14, 0, ...)` mép rút kiếm → `invSmooth()`.
+  - `apps/client/src/render/vfx/ink.ts`: thay toàn bộ 3 điểm `smoothstep` đảo biên (cả `inkNodesGoc` và `inkNodesTm` Thủy Mặc) sang `invSmooth()`.
+  - `apps/client/src/render/vfx/swordRain.ts`: thay toàn bộ 4 điểm `pow()` (`sword`, `comet`, `shock`) sang `safePow()`; bổ sung `polygonOffset` (`-1 / -2`) cho `crackMaterial` & `shockMaterial` chống z-fighting trên mặt sân.
+  - `apps/client/src/render/vfx/trail.ts`: thay toàn bộ 5 điểm `pow()` (`bladeTrailNodes`, `trailNodes`, `trailInkNodes`) sang `safePow()`, thay `smoothstep(1, 0.6, age)` → `invSmooth()`, và chặn `b1 = max(b0 + 0.05, ...)` bảo đảm `b0 < b1` tuyệt đối cho WGSL.
+  - **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_thien_kiem_vu` trên cả WebGPU (`r64/after/kiemvu_webgpu/u-006.png`) và WebGL2 (`r64/after/kiemvu_webgl2/u-009.png`): 0 lỗi console; mưa kiếm, vệt sáng, vết mực loang & sóng đất hiển thị sắc nét đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #65: Tiếp tục chuẩn hóa WGSL (`safePow` + `invSmooth` từ `common.ts`) cho đợt 2 của `render/vfx/`: `apps/client/src/render/vfx/particles.ts` (2 `pow()` chạy trên mọi hạt toàn game), `apps/client/src/render/vfx/lightning.ts` (1 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/loot.ts` (3 `pow`, 2 `smoothstep` đảo biên).
+
+## [Vòng #65] - [VFX Hạt, Lôi & Chiến Lợi Phẩm] - Chuẩn hóa WGSL tuyệt đối (`safePow` + `invSmooth`) cho `particles.ts`, `lightning.ts` & `loot.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Tiếp nối đợt 1 chuẩn hóa WGSL toàn thư mục `render/vfx/` (Vòng #64), phát hiện 7 điểm `pow()`/`.pow()` trần và 4 điểm `smoothstep` đảo biên WGSL UB trong 3 file VFX lõi dùng chung:
+    - `particles.ts`: 2 điểm `pow()` chạy trên **toàn bộ hạt `glow` và `dust` của game**, đặc biệt `pow(1 - smoothstep(0, 1, r), 1.6)` đánh giá trực tiếp `pow(0, 1.6)` ở mọi điểm ảnh ngoài đĩa tròn (nguy cơ NaN HalfFloat bloom trên driver WebGPU nghiêm ngặt).
+    - `lightning.ts`: 1 điểm `pow()` trong `boltNodes` + 2 điểm `smoothstep(1, 0.2, acr)` & `smoothstep(1, 0.9, u)` đảo biên trong `windNodes`.
+    - `loot.ts`: 4 điểm `pow()`/`.pow(2)` + 2 điểm `smoothstep` đảo biên (`smoothstep(u.a.x, u.a.x.sub(0.1), h)` động và `smoothstep(0.24, 0.0, h)`) trong `beamNodes`.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/particles.ts`: thay 2 `pow()` sang `safePow()`, nhân `step(r, 1)` trên `disc` để ngoài hình tròn bằng `0` tuyệt đối không lộ cạnh tứ giác hay sinh NaN.
+  - `apps/client/src/render/vfx/lightning.ts`: thay `pow()` → `safePow()`, thay 2 `smoothstep` đảo biên trong `windNodes` → `invSmooth()`.
+  - `apps/client/src/render/vfx/loot.ts`: thay toàn bộ 4 `pow()`/`.pow(2)` → `safePow()`, thay 2 `smoothstep` đảo biên → `invSmooth()`.
+  - **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_khi_tram` trên cả WebGPU (`r65/after/part_webgpu/u-007.png`) và WebGL2 (`r65/after/part_webgl2/u-007.png`): 0 lỗi console, hệ hạt `glow`/`dust`, Thái Cực Trận và 3 lưỡi trăng hiển thị sạch sẽ đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #66: Hoàn tất **100% chuẩn hóa WGSL toàn thư mục `apps/client/src/render/vfx/`** bằng cách xử lý 2 file cuối cùng còn sót `pow()`/`smoothstep` đảo biên: `apps/client/src/render/vfx/shaderFx.ts` (9 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/stylized.ts` (9 `pow`, 3 `smoothstep` đảo biên).
+
+## [Vòng #66] - [VFX Shader-First, Stylized, Brush & Slash] - Hoàn tất **100% chuẩn hóa WGSL toàn thư mục `render/vfx/` & `weapons/longUyen/`** (`shaderFx.ts`, `stylized.ts`, `brush.ts`, `slash.ts`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đợt cuối cùng hoàn tất kiểm toán WGSL toàn bộ `apps/client/src/render/vfx/` & `apps/client/src/render/weapons/longUyen/` phát hiện 23 điểm `pow()`/`.pow()` trần, 5 điểm `smoothstep` đảo biên WGSL UB, 1 điểm `smoothstep(R*0.55, R, ...)` có thể rơi vào `smoothstep(0, 0, ...)` lúc `k = 0` (`shRingNodes`) và 9 điểm `spLum.sqrt()` thiếu chặn không âm:
+    - `shaderFx.ts`: 10 `pow()`/`.pow()`, 2 `smoothstep` đảo biên trong `shArcNodes`, và `R = e.mul(0.9)` bằng `0` tại `k = 0` trong `shRingNodes`.
+    - `stylized.ts`: 8 `pow()`/`.pow()` (`fresnelRim`, `toonNodes`, `burstNodes`, `decalNodes`, `spriteNodesImpl`), 3 `smoothstep` đảo biên (`burstNodes` & `decalNodes`), và 9 lần gọi `spLum.sqrt()`.
+    - `brush.ts`: 4 `.pow()` trần (`prof`, `dryK`, `core`).
+    - `slash.ts`: 1 `.pow(2)` trần (`hot`).
+- **Đã làm**:
+  - `apps/client/src/render/vfx/shaderFx.ts`: thay toàn bộ 10 `pow()`/`.pow()` → `safePow()`, 2 `smoothstep` đảo biên → `invSmooth()`, và chặn `R = max(e.mul(0.9), 0.002)` trong `shRingNodes` đảm bảo `edge0 < edge1` tuyệt đối ở `k = 0`.
+  - `apps/client/src/render/vfx/stylized.ts`: thay toàn bộ 8 `pow()`/`.pow()` → `safePow()`, 3 `smoothstep` đảo biên → `invSmooth()`, và rút gọn 9 lần gọi `spLum.sqrt()` thành 1 biến dùng chung `const spSqrt = max(spLum, 0).sqrt()`.
+  - `apps/client/src/render/vfx/brush.ts`: thay toàn bộ 4 `.pow()` → `safePow()`.
+  - `apps/client/src/render/vfx/slash.ts`: thay `.pow(2)` → `safePow()`.
+  - Kiểm toán toàn thư mục `render/vfx/*.ts` & `render/weapons/longUyen/*.ts`: **0 `pow()` trần / 0 `smoothstep` đảo biên còn sót lại (100% WGSL compliant)**. **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r66/after/r66_webgpu/u-006.png`) và WebGL2 (`r66/after/r66_webgl2/u-006.png`): 0 lỗi console, cung chém mực-vàng kim, tàn ảnh kiếm và điểm va chạm hiển thị sắc nét đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #67: Rà soát & nâng cấp `apps/client/src/render/materials/vfx.ts` (kiểm tra `polygonOffset` cho các decal/sigil/ink mặt đất chống z-fighting và `softCapHDR` / WGSL safety trên toàn bộ material VFX dùng chung) và đánh bóng chất lượng thị giác cho các hiệu ứng chiến đấu chơi tay (`swordGlow.ts`, `realmAura.ts`, `methodFx.ts`).
+
+## [Vòng #C38] - [Combat] - Nhìn xuyên Ải Chủ: thân Ải Chủ che người chơi bị "đốt thủng" thành lỗ mực rách quanh ngực, luôn thấy mình đứng đâu
+**Đã tinh chỉnh:**
+- `apps/client/src/render/style/thuymac/seeThrough.ts` (mới): lớp TSL bọc `outputNode` của material Ải Chủ. Chiếu ngực người chơi bằng camera của lượt vẽ thành vòng tròn 1,35 m (đo ở độ sâu người chơi, tròn theo điểm ảnh ở mọi tỉ lệ khung); phần thân nằm TRƯỚC người chơi ≥ 0,3 m (ăn hết từ 1 m, thân áp sát / đầu rồng đang cắn vẫn hiện) trong vòng bị `Discard` theo ngưỡng nhiễu hai octave bám thân (mép rách như giấy bản cháy, không cắt tròn phẳng), sát mép là viền mực cháy + sợi kim tuyến mảnh (không HDR, không đỏ / cam). Hai nhánh `If`: độ mạnh 0 (Tháp, Luận Đạo, phát lại, không còn Ải Chủ) bỏ cả phép chiếu lẫn nhiễu; ngoài vòng / sau người chơi bỏ nhiễu. Lượt bóng dùng material bóng riêng nên bóng Ải Chủ nguyên vẹn; vạch báo là mesh riêng, màu không đổi. (Thử `maskNode` + `If` lồng: lỗ không hiện, nên gom vào `outputNode`.)
+- `game/character/monsterSkins.ts` (mọi Ải Chủ GLB không phải hồn ma) + `render/style/thuymac/blockInk.ts` (Ải Chủ model khối): gắn lớp sau `tmHurtInk`, biên dịch sẵn trong `warmUp` như cũ. `game/action/actionStage.ts`: mỗi khung ghi ngực người chơi (mặt đất + 1 m) + độ mạnh (hiện / tắt 0,3 s theo Ải Chủ còn sống) vào MỘT uniform `Vector4`, `dispose` về 0; không cấp phát. Test `seeThrough.test.ts` (3); `docs/handbook/action-mode.md`. Không đổi `packages/shared`, GLB, màu vạch báo, AGY.
+**Kiểm chứng:** typecheck, lint, docs:paths, content:check "Nội dung hợp lệ", vite build; vitest `src/render/style/thuymac` + `src/game/action` + `src/game/character` 432/434 (2 hỏng ở `skinned.test.ts` do máy này thiếu GLB trong `public/assets` — ENOENT, CDN hỏng, không liên quan). `shots idlestage --mode action --boss 1 --secs 24 --query style=thuymac` (Hàn Giao Tầng 10; lưu ý: thiếu `style=` thì công cụ chạy `goc`) trước/sau: 5/5 khung Hàn Giao đè lên người chơi sau đều thấy người chơi qua lỗ mực (trước: thân rồng che kín người ở khung đầu rồng / bụng rồng). Draw p95 trước → sau: WebGPU 1280 67 → 67, WebGL2 1280 67 → 67, WebGPU 390 66 → 66, WebGL2 390 66 → 66 (+0 draw); CPU p95 4,9 → 5,2 / 5,0 → 5,3 / 4,4 → 5,0 / 4,5 → 5,6 ms (máy ồn; phần CPU thêm chỉ một `Vector4.set` + một lần quét `bossFocus`); 0 lỗi console mọi lượt, không khung đen. Giờ GPU chưa đo (ước < 0,1 ms desktop khi Ải Chủ phủ nửa màn). vfx-reviewer + perf-auditor: không chặn; đã sửa góp ý nhánh `If` (độ mạnh 0 / ngoài vòng không tính nhiễu), chỉ gắn ở Thủy Mặc, ghi chú giữ `tmSeeCut` khớp shader.
+**Gợi ý vòng tiếp theo:**
+- Ải Chủ đang vung đòn (gồng / lao) mà nằm trước người chơi thì lỗ có thể ăn mất đầu / vuốt đang báo đòn: thu nhỏ vòng (`TM_SEE_R` × ~0,6) trong lúc Ải Chủ gồng đòn (đọc pha gồng của `ActionSim` ở client), để động tác báo đòn trên thân vẫn đọc được.
+
+## [Vòng #67] - [Material VFX Dùng Chung] - Chuẩn hóa WGSL (`safePow`), `polygonOffset` chống z-fighting mặt đất & đồng bộ `depthTest` trong `render/materials/vfx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Kiểm toán nhà máy material VFX dùng chung `apps/client/src/render/materials/vfx.ts` phát hiện 3 vấn đề tiềm ẩn cho WebGPU/WebGL2:
+    - 3 lời gọi `pow()`/`.pow(2)` trần (`dome` Fresnel, nhánh mặc định `fxMaterial` và `fxBatchMaterial`) dễ sinh NaN WGSL khi cơ số tiến về `0`.
+    - 6 loại material nằm sát mặt đất (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) chưa đặt `polygonOffset` trên cả `fxMaterial` lẫn `fxBatchMaterial`, dễ gây nhấp nháy z-fighting khi mặt sàn hơi gồ hoặc nhìn góc nghiêng xa.
+    - Bất nhất `depthTest = false` giữa đường đơn lẻ `fxMaterial` (chỉ đặt cho `sigilTop`, bỏ sót `decalTop` và `mapDecalTop`) và đường gộp `fxBatchMaterial` (đặt đủ cả 3).
+- **Đã làm**:
+  - `apps/client/src/render/materials/vfx.ts` (**0 draw call thêm**, 0 alloc trong render loop):
+    - Thay toàn bộ 3 điểm `pow()`/`.pow(2)` sang `safePow()` dùng chung từ `../vfx/common`.
+    - Bổ sung tập hằng `GROUND_KINDS` (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) và bật `polygonOffset = true` (`polygonOffsetFactor = -1`, `polygonOffsetUnits = -2`) đồng nhất trên cả `fxMaterial` và `fxBatchMaterial`.
+    - Bổ sung tập hằng `TOP_KINDS` (`sigilTop`, `decalTop`, `mapDecalTop`) đồng bộ `depthTest = false` cho cả hai đường dựng material.
+  - `apps/client/src/render/vfx/vfx.test.ts`: thêm unit test xác nhận `polygonOffset` (`-1 / -2`) cho 6 loại mặt đất và `depthTest = false` cho 3 loại Top trên cả `fxMaterial` và `fxBatchMaterial`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 183/183 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_ngu_kiem_tran` trên cả WebGPU (`r67/after/r67_webgpu/u-006.png`) và WebGL2 (`r67/after/r67_webgl2/u-012.png`, `u-015.png`): 0 lỗi console, pháp trận Bát Quái mặt đất sắc nét tuyệt đối không z-fighting.
+- **Gợi ý cho vòng sau**:
+  - Vòng #68: Nâng cấp an toàn WGSL (`safePow` thay `.pow(2.4)` trong `patchRim` trên mọi nhân vật Nguyên Anh/Hóa Thần/Ảnh Biến) & đánh bóng chất lượng thị giác cho hào quang cảnh giới & ánh kiếm cường hóa (`apps/client/src/game/fx/realmAura.ts`, `apps/client/src/game/fx/swordGlow.ts`).
+
 ## [Vòng #C40] - [UI/UX] - Trang Tông Môn: băng tông môn có ấn mực boss tuần, máu chung nét cọ dài, ba ô "của bạn", Công Trạng Bảng thành dòng cuộn giấy, khoảnh khắc ấn khi đánh / nhận
 **Đã làm:**
 - Tông Môn giả cho trang xem (`apps/client/src/ui/idle/sect/sectMock.ts`, cờ `sect=1|claim|spent` ở `mount.tsx` và `?idle=mock` ở `IdleRoot.tsx`): cùng hình `SectView` / bảng / trận của giao thức shared, gọi đúng hàm shared server dùng (`sectBossOfWeek`, `sectWeekEnd`, `sectTargetMilli`, `sectMilli`, `pillsValid`, `sectWeekReward`), lỗi `gate/no_pill/attempts/done/nothing` như `SectService`; không đổi server. Test `sectMock.test.ts` (6). Ảnh mới `sect`, `sect-claim`, `sect-spent`, `sect-lock`, `sect-noart`, `sect-hover`, `sect-board`, `sect-hit`, `sect-hit-end`, `sect-claimed` ở `tools/perf/src/scenarios/idleui.ts`.

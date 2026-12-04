@@ -14,6 +14,7 @@ import { createWorldMaterial } from '../../materials/world';
 import { tmBossReadable } from './bossRead';
 import { THUYMAC } from './env';
 import { tmHurtInk } from './hurt';
+import { tmSeeThrough } from './seeThrough';
 
 /** Hệ số nhân màu theo mực đọng: vùng đọng (nhiễu thấp) tối tới `[0]`, vùng loãng sáng tới `[1]` (không vượt nhiều quá 1: không tự sáng). */
 export const TM_BLOCK_WASH: readonly [number, number] = [0.72, 1.18];
@@ -111,6 +112,7 @@ export function tmBlockBossMaterial(): THREE.MeshStandardNodeMaterial {
     inkAmt: TM_BLOCK_EDGE_INK,
   });
   tmHurtInk(m, BLOCK_HEIGHT);
+  tmSeeThrough(m, BLOCK_HEIGHT);
   blockMat = m;
   return m;
 }

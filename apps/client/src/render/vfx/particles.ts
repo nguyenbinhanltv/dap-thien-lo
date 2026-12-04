@@ -9,7 +9,6 @@ import {
   max,
   min,
   mix,
-  pow,
   smoothstep,
   step,
   uniform,
@@ -18,6 +17,7 @@ import {
 } from 'three/tsl';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
+import { safePow } from './common';
 
 /**
  * Hệ hạt GPU dùng chung (M4-5): mọi hạt của game (linh quang, tia lửa, bụi, sương) nằm trong HAI
@@ -114,8 +114,8 @@ class Layer {
     mat.scaleNode = size.mul(alive);
     // Đĩa tròn mềm; hiện nhanh, tắt dần.
     const r = length(uv().sub(0.5)).mul(2);
-    const disc = glow ? pow(float(1).sub(smoothstep(0, 1, r)), 1.6) : float(1).sub(smoothstep(0.35, 1, r));
-    const fade = smoothstep(0, 0.08, k).mul(pow(float(1).sub(k), glow ? 1.2 : 1.6));
+    const disc = glow ? safePow(float(1).sub(smoothstep(0, 1, r)), 1.6).mul(step(r, 1)) : float(1).sub(smoothstep(0.35, 1, r));
+    const fade = smoothstep(0, 0.08, k).mul(safePow(float(1).sub(k), glow ? 1.2 : 1.6));
     mat.colorNode = glow ? min(p3.xyz.mul(float(1.6).sub(k.mul(0.6))), FX_MAX_HDR) : p3.xyz;
     // Hạt sát camera phình thành đĩa khổng lồ che hình (P2-E4): mờ dần khi cỡ hạt vượt ~35–80% khoảng cách tới camera.
     const near = float(1).sub(smoothstep(0.35, 0.8, size.div(max(length(pos.sub(cameraPosition)), 0.1))));
