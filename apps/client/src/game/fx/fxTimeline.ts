@@ -219,6 +219,8 @@ class Cast {
   variant: string | undefined = undefined;
   /** Sid dùng cho âm thanh (xem `FxAtOpts.soundSid`). */
   soundSid: string | undefined = undefined;
+  /** Sid tra trạng thái người ra chiêu (Kiếm Ấn/Kiếm Ý, điểm xuất phát thuấn di; xem `FxAtOpts.lookupSid`). */
+  lookupSid: string | undefined = undefined;
   /** Đã xong/bị bỏ: không bơm nữa, chờ rời danh sách sống. */
   dead = false;
   /** Đã rời danh sách sống; trả về kho khi `refs` về 0. */
@@ -244,6 +246,11 @@ interface FxAtOpts {
   hitAt?: number;
   /** Người ra chiêu thật cho âm thanh: `startAt` đăng ký cast dưới khóa giả `~mon<N>` nên `soundRate/sound` phải dùng sid thật, không thì im lặng. */
   soundSid?: string;
+  /**
+   * Người ra chiêu thật cho tra cứu trạng thái theo sid (`kiemOf`, `originOf`): cũng vì khóa giả `~mon<N>` của `startAt` mà timeline `__kiem` tra
+   * Kiếm Ấn / Kiếm Ý luôn null, phi kiếm thêm theo Kiếm Ấn và thiên lôi thêm theo Kiếm Ý không bao giờ hiện (#C76). Khóa `drop` vẫn là khóa riêng.
+   */
+  lookupSid?: string;
   /** Hiệu ứng của chính người xem (ải Ngũ Suy của mình, TN-4): không hạ bậc chất lượng, có rung/chớp theo cài đặt. Mặc định false (FX quái). */
   mine?: boolean;
 }
@@ -529,6 +536,7 @@ export class FxRunner {
     c.delay = o.delay;
     c.variant = o.variant;
     c.soundSid = o.soundSid;
+    c.lookupSid = o.lookupSid;
     c.aimYaw = typeof o.aimYaw === 'number' && Number.isFinite(o.aimYaw) ? o.aimYaw : undefined;
     this.pump(c, 0);
   }
@@ -559,6 +567,7 @@ export class FxRunner {
     c.delay = undefined;
     c.variant = undefined;
     c.soundSid = undefined;
+    c.lookupSid = undefined;
     c.dead = false;
     c.out = false;
     c.refs = 0;
@@ -591,6 +600,7 @@ export class FxRunner {
     c.pal = NO_PAL;
     c.variant = undefined;
     c.soundSid = undefined;
+    c.lookupSid = undefined;
     // sự kiện timeline là dữ liệu tĩnh (giữ tham chiếu không sao), nhưng thả để kho không neo timeline đã gỡ (phòng tập nạp lại JSON)
     for (let i = 0; i < c.n; i++) c.q[i]!.ev = NO_EVENT;
     c.n = 0;
@@ -708,8 +718,8 @@ export class FxRunner {
       out.set(ar.x, (tgt?.y ?? a.y) + 0.03, ar.z);
     } else if (at === 'ground' || at === 'area')
       out.set(tgt?.x ?? a.x + Math.sin(yaw) * 5, (tgt?.y ?? a.y) + 0.03, tgt?.z ?? a.z + Math.cos(yaw) * 5);
-    else if (at === 'origin' && this.env.originOf(c.sid)) {
-      const o = this.env.originOf(c.sid)!;
+    else if (at === 'origin' && this.env.originOf(c.lookupSid ?? c.sid)) {
+      const o = this.env.originOf(c.lookupSid ?? c.sid)!;
       out.set(o.x, a.y + 1.15, o.z);
     } else if (at === 'ahead') out.set(a.x + Math.sin(yaw) * ahead, a.y + 1.15, a.z + Math.cos(yaw) * ahead);
     else out.set(a.x, a.y + 1.15, a.z);
@@ -741,7 +751,7 @@ export class FxRunner {
         // Bộ VFX Kiếm tu : vùng chiêu theo S.FX / mục tiêu; tâm cụm quái do sân khấu idle truyền qua S.FX.
         const ar = this.areaOf(c);
         const yaw = this.aim(c, tgt);
-        const ks = this.env.kiemOf?.(c.sid);
+        const ks = this.env.kiemOf?.(c.lookupSid ?? c.sid);
         this.v.kiem(ev.skill, {
           ...(ks ? { marks: ks.marks, kiemY: ks.kiemY } : {}),
           actor: c.actor,
