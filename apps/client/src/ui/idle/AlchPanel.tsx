@@ -30,7 +30,7 @@ export function AlchPanel({ api, onBack }: { api: IdleApi; onBack: () => void })
     return (
       <PaperCard key={r.id} className="al-recipe" data-testid={'idle-alch-recipe-' + r.id}>
         <span className="al-recipe-h">
-          <TmArt id={r.pill} size={44} fallback="elixir" />
+          <TmArt id={r.pill} size={44} fallback="elixir" kind="pill" />
           <b>{pillName(r.pill)}</b>
         </span>
         <small>{effectOf(r.pill)}</small>
@@ -58,7 +58,7 @@ export function AlchPanel({ api, onBack }: { api: IdleApi; onBack: () => void })
             {a.slots.map((s, i) => (
               <PaperCard key={i} selected={slot === i} className="al-slot" onClick={() => setSlot(i)} dot={!!s?.ready} dotLabel={I('dot.label')} data-testid={'idle-alch-slot-' + i}>
                 {/* mẻ đang luyện / xong: tranh viên đan của công thức; khung trống: icon mực */}
-                <TmArt id={s ? s.recipe.replace(/^rc_/, '') : undefined} size={40} fallback="elixir" />
+                <TmArt id={s ? s.recipe.replace(/^rc_/, '') : undefined} size={40} fallback="elixir" kind="pill" />
                 <b>{I('alch.slot', { n: i + 1 })}</b>
                 <small>{!s ? I('alch.empty') : s.ready ? I('alch.done', { pill: pillName(PILLS.find((p) => 'rc_' + p.id === s.recipe)?.id ?? ''), n: s.count }) : I('alch.brewing', { pill: pillName(PILLS.find((p) => 'rc_' + p.id === s.recipe)?.id ?? ''), n: s.count, t: fmtTime((s.readyAt - v.now) / 1000) })}</small>
                 {s?.ready && (
@@ -80,7 +80,7 @@ export function AlchPanel({ api, onBack }: { api: IdleApi; onBack: () => void })
           <span className="al-herbs">
             <span className="al-herbs-i" aria-hidden="true">
               {herbIds.map((h) => (
-                <TmArt key={h} id={h} size={28} fallback="elixir" />
+                <TmArt key={h} id={h} size={28} fallback="elixir" kind="herb" />
               ))}
             </span>
             <small className="idle-dim">{I('alch.herbs', { list: herbs })}</small>
