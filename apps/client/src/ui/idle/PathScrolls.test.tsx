@@ -26,6 +26,9 @@ describe('tab Hướng Tu: cuộn họa (vòng #C18)', () => {
     expect(now).toContain('class="cu-scroll-name">Kiếm tu<');
     expect(now).toContain('Hướng tu đã định');
     expect(now).not.toContain('data-stamp');
+    // tranh `path_*` tự vẽ vành: không khung tròn CSS (`is-round`) chồng thêm vòng thứ hai (vòng #C50)
+    expect(now).toContain('class="tm-art"');
+    expect(html).not.toContain('is-round');
   });
 
   it('Lâm Thồn khóa dưới cấp mở: dải cấp dưới ấn, nút tắt; đủ cấp: trạng thái "open", nút bật', () => {

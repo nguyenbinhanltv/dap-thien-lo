@@ -428,6 +428,15 @@
 .tm-art.is-round .content-icon.tm-art__img:not(.fallback):not(.sys) {
   border-radius: 50%;
 }
+/*
+ * Chân dung bán thân (`PortraitArt`, tấm `por`): tranh vẽ sát mép trên (búi tóc Kiếm tu, sừng Hàn Giao, tai hồ) nên lấp đầy khung thì
+ * vành cắt mất đỉnh đầu. Thu 0,9 + hạ 4 %: đầu có khoảng thở dưới vành, vai tràn xuống mép dưới như khung bán thân; mặt nạ tròn chỉ do
+ * khung (`overflow: hidden`) giữ, tranh không tự cắt tròn lần nữa (không thì thành đĩa nhỏ lọt trong đĩa giấy) (vòng #C50).
+ */
+.tm-art.tm-art-por .content-icon.tm-art__img:not(.fallback):not(.sys) {
+  border-radius: 0;
+  transform: translateY(4%) scale(0.9);
+}
 /* màu phẩm chất chỉ trên tên khí cụ (bảng `--u-q*` giữ nguyên) */
 .idle-item[data-q='1'] .idle-item-name { color: var(--u-q1-ink); }
 .idle-item[data-q='2'] .idle-item-name { color: var(--u-q2-ink); }
