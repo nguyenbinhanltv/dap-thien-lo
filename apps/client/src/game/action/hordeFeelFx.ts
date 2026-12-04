@@ -3,9 +3,13 @@
 // lấy `dt` hình qua `stopDt`, engine chậm lớp trình diễn qua `fxSlow`; mô phỏng không dừng) và rung camera (`CameraShake`, nguồn rung duy nhất của chiêu vùng). Nạp lười từ `ActionStage` chỉ khi kế hoạch
 // là Biển Quái: chế độ chơi tay mặc định không tải file này. Chỉ là trình bày ở máy mình.
 import type { HordePlan, HordeSim } from '@dtl/shared';
+import { SKILL } from '@dtl/content';
 import { groundAt } from '../../base/levelCtx';
 import { CritThreads } from '../../render/crowd/critThreads';
 import { sfx } from '../audio/audio';
+import { poseOf } from '../combat/skillPose';
+import { MOVE_MIN } from '../character/states';
+import type { PerformOpts } from '../character/view';
 import type { Game } from '../engine';
 import { hitStopScale } from '../fx/fxSettings';
 import type { Cue } from '../idle/replay';
@@ -14,6 +18,23 @@ import { VisualStop } from './visualStop';
 
 /** Hệ số thời gian trình diễn của engine (animation nhân vật mình, VFX, hạt) trong lúc khựng: gần đứng, như khựng cut-in (`fxMsgs`). */
 const STOP_FX_SCALE = 0.04;
+
+/**
+ * Nhịp vung kiếm của Biển Quái (#C53): đòn thường `skl_phi_kiem` (chuỗi 3 đòn, khóa 0,42 s mỗi đòn như chơi tay) phát bằng `perform` — lớp THÂN TRÊN
+ * khi đang chạy (chân giữ vòng chạy), cả thân khi đứng. Trước đây hook gọi `attack()` (clip `attack` cả thân, phát lại mỗi 0,3 s) nên người chơi
+ * trượt trong tư thế vung 98% số khung đang chạy.
+ */
+const SWING_SKILL = SKILL.get('skl_phi_kiem');
+/**
+ * Cách nhau tối thiểu giữa hai nhát vung (giây thật): khóa đòn chuỗi của `skl_phi_kiem` (0,42 s), đủ để khung trúng của nhát trước (0,26 s) diễn xong.
+ * Hook `swing` của `hordeFeel` gọi tối đa mỗi `FEEL.swingGapSec` (0,3 s) nên nhịp thật 0,42–0,6 s (đo ở harness: ~0,43 s).
+ */
+const SWING_CHAIN_SEC = 0.42;
+/** Quá lâu không vung thì chuỗi về đòn đầu (cửa sổ chuỗi của `skl_phi_kiem`). */
+const SWING_RESET_SEC = 2;
+/** Vừa ra chiêu (cue `cast` của mình): không vung đè lên động tác chiêu trong chừng này giây (chiêu cuối lâu hơn). */
+const CAST_HOLD_SEC = 1.1;
+const ULT_HOLD_SEC = 2.4;
 
 /** Giảm chuyển động: cờ của app (`data-reduce-motion` trên <html>, ui/u2/shell/motion.ts) hoặc hệ điều hành. Đọc mỗi bước nên không cấp phát. */
 const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -36,7 +57,13 @@ export class HordeFeelFx {
   private readonly at = { x: 0, z: 0 };
   private readonly opts = { rate: 1, delay: 0 };
   /** Lần chậm trình diễn của engine do khựng hình (dùng lại một đối tượng). */
-  private readonly slow = { scale: STOP_FX_SCALE, until: 0 };
+  private readonly slow = { scale: STOP_FX_SCALE, until: 0, keepMover: true };
+  /** Nhịp vung: lúc vung gần nhất (giây, `performance.now`/1000), đòn thứ mấy của chuỗi, và mốc hết giữ chỗ cho động tác chiêu vừa ra. */
+  private swingAt = -1;
+  private swingN = 0;
+  private castUntil = 0;
+  /** Tùy chọn `perform` của nhát vung (dùng lại; `startPerform` chép trường ngay nên không giữ tham chiếu). */
+  private readonly swingOpts: PerformOpts = { combo: 0, skill: 'skl_phi_kiem', lunge: true };
   /** Khựng hình thuần hình: sân khấu đọc `stopDt` mỗi khung. */
   readonly stop = new VisualStop();
   private disposed = false;
@@ -66,8 +93,8 @@ export class HordeFeelFx {
         this.opts.delay = delay;
         sfx(name, vol, this.at, false, this.opts);
       },
-      // clip đánh thường của model (không đổi hướng nhân vật: mô phỏng tự quay mặt khi đứng yên); model đang diễn chiêu thì tự bỏ qua
-      swing: () => eng.ents?.players.get(eng.sid)?.model.attack(),
+      // đòn thường liên hoàn bằng động tác chiêu (thân trên khi chạy); không đổi hướng nhân vật: mô phỏng tự quay mặt khi đứng yên
+      swing: () => this.swing(),
       crit: (x, z, dx, dz) => this.threads.spawn(x, groundAt(x, z), z, dx, dz),
       calm: calmMotion,
     };
@@ -86,9 +113,46 @@ export class HordeFeelFx {
   /** Trận Biển Quái kế tiếp: lớp nhịp mới trên cùng bể sợi kim tuyến (không dựng lại lưới / pipeline, HUD không chớp về bố cục thường). */
   reset(plan: HordePlan): void {
     this.feel = new HordeFeel(plan, this.hooks);
+    this.swingAt = -1;
+    this.swingN = 0;
+    this.castUntil = 0;
     this.threads.clear();
     this.stop.clear();
     this.endSlow();
+  }
+
+  /**
+   * Một nhát vung theo nhịp bắn của Biển Quái. Bỏ qua khi động tác chiêu (có `timing`) hoặc clip chiêu vừa ra còn đang diễn, hoặc nhát trước
+   * chưa qua khóa chuỗi. Model không có pose đòn thường thì lùi về `attack()` (clip cả thân) như cũ.
+   */
+  private swing(): void {
+    const m = this.eng.ents?.players.get(this.eng.sid)?.model;
+    if (!m) return;
+    const now = performance.now() / 1000;
+    if (now < this.castUntil || m.performClock?.()) return;
+    if (this.swingAt >= 0 && now - this.swingAt < SWING_CHAIN_SEC) return;
+    if (this.swingAt < 0 || now - this.swingAt > SWING_RESET_SEC) this.swingN = 0;
+    const n = this.swingN % 3;
+    const pose = SWING_SKILL?.pose && m.perform ? poseOf(SWING_SKILL, n, this.eng.methodOfPlayer(this.eng.sid)) : undefined;
+    // không truyền `timing`: nhịp Biển Quái đã có tiếng / khựng / VFX riêng, sự kiện chiêu (windup/hit) của động tác sẽ phát trùng
+    const o = this.swingOpts;
+    o.combo = n;
+    // đang chạy: thân đã đi theo mô phỏng, không lao thân tới thêm (lớp `lungeBody` của bộ kt tắt luôn dáng nghiêng chạy ~0,9 s mỗi nhát)
+    o.lunge = this.eng.speed <= MOVE_MIN;
+    if (pose && m.perform!(pose, o)) {
+      if (!m.performing?.(pose)) return; // bay / trên không / chết: không phát gì
+    } else m.attack();
+    this.swingAt = now;
+    this.swingN = n + 1;
+  }
+
+  /** Cue `cast` của mình: giữ chỗ cho động tác chiêu (clip `pose_kt_*` qua `clipApi`, hoặc perform) để nhát vung kế không cắt ngang. */
+  private noteCasts(cues: readonly Cue[]): void {
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i]!;
+      if (c.k !== 'cast' || c.idx !== 0) continue;
+      this.castUntil = performance.now() / 1000 + (SKILL.get(c.skill)?.ult ? ULT_HOLD_SEC : CAST_HOLD_SEC);
+    }
   }
 
   /** Bỏ lần chậm trình diễn của mình nếu còn (trận mới / hủy); lần chậm của cut-in thì giữ. */
@@ -107,6 +171,7 @@ export class HordeFeelFx {
 
   /** `dt` = giây thật (nhịp tiếng, chuỗi Trảm, HUD), `vdt` = giây của lớp hình (`stopDt`). */
   frame(dt: number, cues: readonly Cue[], sim: HordeSim, vdt = dt): void {
+    this.noteCasts(cues);
     this.feel.frame(dt, cues, sim);
     this.threads.update(vdt);
   }

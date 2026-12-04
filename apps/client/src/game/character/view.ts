@@ -185,6 +185,8 @@ export interface PerformOpts {
   lag?: number;
   /** Động tác nền không phải đòn đánh (idle đặc trưng): không tính vào `attacks`, không vào thế đấu/rút kiếm (`combatT`). */
   ambient?: boolean;
+  /** `false`: không lao thân tới vào đòn (lớp thân `lungeBody` của bộ kt) — vung khi đang chạy, thân đã đi theo mô phỏng (#C53). */
+  lunge?: boolean;
 }
 
 export interface MonsterView extends CharacterView {

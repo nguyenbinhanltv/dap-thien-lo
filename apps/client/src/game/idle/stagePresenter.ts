@@ -6,8 +6,8 @@
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không quyết kết quả trận.
 import { CUTIN_3D, CUTIN_3D_OFFSET, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
-import { MONSTER, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
-import { MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
+import { MONSTER, SKILL, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
+import { ACTION_DT, MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
@@ -27,7 +27,8 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
-import { slewYaw, type RenderPose } from '../action/renderLerp';
+import { AimHold, aimHoldSec, aimYaw, slewYaw, type RenderPose } from '../action/renderLerp';
+import type { CastAim } from '../action/liveSource';
 import { v4KeyOf } from '../character/tripoV4';
 
 import * as THREE from 'three/webgpu';
@@ -149,6 +150,8 @@ export class StagePresenter {
    */
   readonly meRender: RenderPose = { x: 0, z: 0, yaw: Number.NaN, speed: 0, snap: false };
   private readonly mePose: RenderPose = { x: 0, z: 0, yaw: 0, speed: 0, snap: false };
+  /** Giữ hướng mặt vẽ của mình trên hướng ngắm từ cue `cast` tới mốc trúng (vòng #C55): mô phỏng chỉ quay về mục tiêu một bước rồi lại theo hướng chạy. */
+  private readonly aimHold = new AimHold();
   /** Tư thế đang bật: phát lại nhịp aura tới hết thời gian (giây trận còn lại; giây thật tới nhịp sau). */
   private stances = new Map<number, { left: number; next: number; pal: string }>();
   /** Hiệu ứng kéo dài kiểu mới (tư thế/trận/hiện thân) đang bật: tắt khi hết `left` giây trận hoặc chủ chết. */
@@ -202,6 +205,7 @@ export class StagePresenter {
     this.meLast = null;
     this.meSpeed = 0;
     this.meRender.yaw = Number.NaN;
+    this.aimHold.clear();
     if (!match.pvp) this.view.players.delete(OPP_ID);
     this.oppCombo = 0;
     this.ultsSeen = 0;
@@ -283,7 +287,26 @@ export class StagePresenter {
       this.meSpeed += (Math.min(sp, 40) - this.meSpeed) * Math.min(1, dt * 12);
     }
     r.speed = this.meSpeed;
-    r.yaw = slewYaw(r.yaw, a.yaw, dt);
+    // đang ra chiêu / chém: mặt giữ hướng ngắm (chân vẫn theo hướng đi: clip chạy ngang/lùi), hết giữ thì xoay về hướng chạy qua trần `slewYaw`
+    r.yaw = slewYaw(r.yaw, this.aimHold.goal(a.yaw, this.src.time), dt);
+  }
+
+  /**
+   * Cue `cast` của mình (chiêu hoặc đòn thường): giữ mặt về mục tiêu (thực thể, hoặc điểm ngắm quái lính của Biển Quái) suốt chuẩn bị + nhát chém.
+   * Thời lượng theo dữ liệu (`aimHoldSec`: `hitAt` của chiêu, khung chém `SWING_LEAD` của clip đòn thường); nguồn bước cố định vẽ chậm một bước
+   * (`renderPose`) nên cộng thêm `ACTION_DT` để khung chém TRÊN MÀN HÌNH vẫn còn giữ.
+   */
+  private holdAim(c: Extract<Cue, { k: 'cast' }>): void {
+    const me = this.src.ent(this.meIdx);
+    if (!me?.alive) return;
+    let sec = aimHoldSec(c.skill, (id) => SKILL.get(id), SWING_LEAD);
+    if (sec <= 0) return;
+    const tg = c.target >= 0 && c.target !== this.meIdx ? this.src.ent(c.target) : undefined;
+    const pt = c as CastAim;
+    let yaw = tg ? aimYaw(me.x, me.z, tg.x, tg.z) : pt.ax !== undefined && pt.az !== undefined ? aimYaw(me.x, me.z, pt.ax, pt.az) : me.yaw;
+    if (!Number.isFinite(yaw)) yaw = me.yaw;
+    if (this.src.renderPose) sec += ACTION_DT;
+    this.aimHold.start(yaw, this.src.time, sec);
   }
 
   /** Thanh máu trên đầu: phe ta + địch còn sống. Chiếu bằng camera khung trước (lệch ≤ 1 khung). */
@@ -507,6 +530,7 @@ export class StagePresenter {
   /** Phát một cue: hoãn nếu là hit/chết của chiêu Kiếm tu, rồi đường FxMsg/DmgMsg cũ, rồi clip chiến đấu v4. */
   dispatch(c: Cue): void {
     if (this.deferCue(c)) return;
+    if (c.k === 'cast' && c.idx === this.meIdx) this.holdAim(c);
     this.dispatchBase(c);
     // clip chiến đấu chạy SAU đường cũ để ghi đè động tác IK mà FxMsg vừa gọi
     this.clips?.onCue(c, { eng: this.eng, ent: (i) => this.src.ent(i), monId: (i) => this.monId(i), combo: this.combo, ultIds: this.match.ultIds });
