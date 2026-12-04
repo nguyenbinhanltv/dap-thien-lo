@@ -3,7 +3,7 @@ import { IDLE_GEAR_SLOTS, gearIconId, itemPoints, type GearItem, type IdleErr, t
 import { Button } from '../u2/win';
 import { type IdleApi, useIdleView } from './api';
 import { GearIcon } from './GearIcon';
-import { I, Row, Sec, bpName, fmt, qualityName, skillName, slotName, term } from './common';
+import { I, Row, Sec, bpName, bpShort, fmt, qualityName, skillName, slotName, term } from './common';
 import { COND_CHOICES, ITEM_SYS, buildOfState, swapSlots } from './model';
 import { EmptyArt } from './ScreenArt';
 
@@ -35,10 +35,7 @@ const STATS = ['atk', 'def', 'hp', 'mp'] as const;
  */
 export function gearName(slot: string, ilvl: number): string {
   const id = gearIconId(slot, ilvl);
-  const bp = bpName(id);
-  if (bp === id) return slotName(slot);
-  const head = term('blueprint') + ' ';
-  return bp.startsWith(head) ? bp.slice(head.length) : bp;
+  return bpName(id) === id ? slotName(slot) : bpShort(id);
 }
 
 /** Chỉ số chính của ô (phần chia ngân sách lớn nhất ở `ITEM_SYS.slots[].main`), để in đậm; các chỉ số còn lại là phụ. */
