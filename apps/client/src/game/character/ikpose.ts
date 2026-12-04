@@ -405,6 +405,15 @@ export class IkRig {
     h.updateWorldMatrix(true, false);
     const b = this.bones;
     b.hips!.updateWorldMatrix(true, false);
+    // hạ hông cho chân trụ đang ghim với tới (#C78): đo ở độ cao hông gốc, đặt lại nhóm đỡ trước khi giải IK
+    if (pin) {
+      const drop = pin.settleDrop(this.pinReachNeed(pin, dyR, dyL), this.scale);
+      if (drop > 0) {
+        h.position.y -= drop;
+        h.updateWorldMatrix(true, false);
+        b.hips!.updateWorldMatrix(true, false);
+      }
+    }
     for (let i = 0; i < 6; i++) this.legPre[i]!.copy(this.legBones[i]!.quaternion);
     for (const side of ['R', 'L'] as const) {
       const up = b[`upLeg${side}`]!;
@@ -425,6 +434,38 @@ export class IkRig {
     }
     for (let i = 0; i < 6; i++) this.legPost[i]!.copy(this.legBones[i]!.quaternion);
     this.legIk = true;
+  }
+
+  /**
+   * Độ hạ hông (hệ của nhóm đỡ, đơn vị rig) để chân đang ghim (#C66) với tới chỗ ghim mà gối còn hơi gập (`FOOT_PIN.reach` × dài chân), #C78.
+   * Chỉ tính PHẦN do ghim kéo căng thêm: cần(đích có ghim) − cần(đích của clip), mỗi phần ≥ 0; chân clip tự duỗi thẳng thì không hạ (không nhún
+   * hông khi chạy thẳng). Lấy lớn hơn của hai chân. Gọi khi xương hông/đùi đã làm mới ở độ cao hông gốc. Không cấp phát.
+   */
+  private pinReachNeed(pin: FootPin, dyR: number, dyL: number): number {
+    const b = this.bones;
+    let need = 0;
+    for (const side of ['R', 'L'] as const) {
+      const p = pin.side[side];
+      if (p.dx === 0 && p.dz === 0) continue;
+      const up = b[`upLeg${side}`]!;
+      const mid = b[`leg${side}`]!;
+      const foot = b[`foot${side}`]!;
+      refreshWorld(up);
+      refreshWorld(mid);
+      refreshWorld(foot);
+      const a = _sa.setFromMatrixPosition(up.matrixWorld);
+      const kn = _sb.setFromMatrixPosition(mid.matrixWorld);
+      const an = _sc.setFromMatrixPosition(foot.matrixWorld);
+      const lr = FOOT_PIN.reach * (a.distanceTo(kn) + kn.distanceTo(an));
+      const t = this.feetP[side];
+      const vy = a.y - (t.y + (side === 'R' ? dyR : dyL));
+      const clip = Math.max(0, reachDrop(lr, t.x - a.x, t.z - a.z, vy));
+      const want = Math.max(0, reachDrop(lr, t.x + p.dx - a.x, t.z + p.dz - a.z, vy));
+      need = Math.max(need, want - clip);
+    }
+    // ma trận xương theo hệ thế giới của gốc rig; nhóm đỡ dịch trong hệ cục bộ của gốc
+    const sc = this.root.matrixWorld.getMaxScaleOnAxis() || 1;
+    return need / sc;
   }
 
   /** Thôi bám đất: trả nhóm đỡ hông và xương chân về chỗ cũ. */
@@ -760,22 +801,52 @@ export function solveLeg(
  * Ngưỡng khóa chân trụ. Độ nhấc theo mét người tham chiếu (`IkRig.footLift`), tốc độ / độ dời theo mét thế giới.
  * - `liftOn`: cổ chân clip thấp hơn mức này (so với lúc đứng) và đang lùi về sau thân → chạm đất, ghim.
  * - `liftOff`: nhấc quá mức này thì thôi ghim; giữa hai mức trọng số giảm dần (gót nhấc trước khi rời đất).
- * - `maxShift`: chỗ ghim lệch cổ chân clip quá mức này thì thả (chân không duỗi quá tầm); từ 60% mức đã giảm dần.
+ * - `maxShift`: chỗ ghim lệch cổ chân clip quá mức này thì thả (chân không duỗi quá tầm); từ 60% mức đã giảm dần. 0,24 → 0,30 ở #C78
+ *   khi có lớp hạ hông (chân trụ với tới chỗ ghim xa hơn mà gối không khóa thẳng).
  * - `swing`: cổ chân clip tiến về trước nhanh hơn mức này (hệ nhân vật) = đã vào pha vung, thả.
  * - `release`: tốc độ mờ trọng số sau khi thả (1/s); `minSpeed`: đứng / đi chậm thì không ghim; `maxTurn`: quay gắt
  *   (rad/s, quay đầu 180° của #C51) thì không ghim; `maxSlant`: hướng đi lệch hướng mặt quá góc này (rad) thì không ghim; `jump`: gốc dời quá mức này trong một khung (lướt, đặt lại) thì bỏ hết.
+ * - Hạ hông (#C78): chân ghim cần dài hơn `reach` × dài chân (gối gần thẳng) thì hạ nhóm đỡ hông phần thiếu, tối đa `dropMax` (mét người tham chiếu);
+ *   hạ theo kịp với trần tốc độ `dropRate` (m/s người tham chiếu: 1 cm mỗi khung 60 Hz, dưới nhịp nhún hông của chính clip chạy), về bằng lò xo
+ *   tắt dần tới hạn `dropOut` giây.
  */
 export const FOOT_PIN = {
   liftOn: 0.045,
   liftOff: 0.09,
-  maxShift: 0.24,
+  maxShift: 0.3,
   swing: 0.8,
   release: 14,
   minSpeed: 0.8,
   maxTurn: 16,
   maxSlant: 0.6,
   jump: 1.0,
+  reach: 0.985,
+  dropMax: 0.04,
+  dropRate: 0.6,
+  dropOut: 0.16,
 } as const;
+
+/**
+ * Hông (cách mặt đích `vy` theo chiều đứng, `hx`/`hz` theo mặt đất) phải hạ bao nhiêu để khoảng cách tới đích còn `lr` (#C78). Âm = còn dư tầm;
+ * đích xa ngang quá `lr` thì không hạ nào đủ, trả độ hạ tới ngang đích (nơi gọi kẹp trần).
+ */
+export function reachDrop(lr: number, hx: number, hz: number, vy: number): number {
+  const h2 = hx * hx + hz * hz;
+  const l2 = lr * lr;
+  return h2 >= l2 ? vy : vy - Math.sqrt(l2 - h2);
+}
+
+/** Một bước lò xo tắt dần tới hạn (dạng SmoothDamp, ổn định với mọi `dt`). Trả [giá trị, vận tốc] qua `out`. */
+function smoothDamp(cur: number, vel: number, target: number, time: number, dt: number, out: { x: number; v: number }): void {
+  const om = 2 / Math.max(1e-4, time);
+  const x = om * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const ch = cur - target;
+  const tmp = (vel + om * ch) * dt;
+  out.v = (vel - om * tmp) * e;
+  out.x = target + (ch + tmp) * e;
+}
+const _sd = { x: 0, v: 0 };
 
 /**
  * Ngưỡng chạy lùi (rad, vòng #C69), so với góc hướng đi − hướng mặt (`AnimState.moveAngle`, đã làm mượt): quá `on` thì phát clip đi/chạy NGƯỢC
@@ -897,6 +968,8 @@ function smooth01(a: number, b: number, x: number): number {
 export class FootPin {
   /** Tắt để A/B (harness) hoặc tắt hẳn. */
   enabled = true;
+  /** Tắt riêng lớp hạ hông (#C78) để A/B. */
+  dropOn = true;
   readonly side = { R: new PinFoot(), L: new PinFoot() };
   /** Cho harness: vì sao khung gần nhất (không) được ghim. */
   private why = '';
@@ -908,6 +981,37 @@ export class FootPin {
   private lz = 0;
   private lyaw = 0;
   private init = false;
+  /** Hạ hông đang áp (#C78, đơn vị nhóm đỡ của rig, ≥ 0) + vận tốc lò xo; `dropNeed` = độ hạ cần khung gần nhất (trước trần, cho harness). */
+  drop = 0;
+  private dropV = 0;
+  dropNeed = 0;
+  /** dt của lượt `update` gần nhất (0 = khựng hình: giữ độ hạ). */
+  private dt = 0;
+
+  /**
+   * Độ hạ hông khung này (#C78): `need` (≥ 0, hệ nhóm đỡ) kẹp trần `dropMax`·`unit`. Hạ xuống theo kịp chân ngay nhưng có trần tốc độ `dropRate`
+   * (đỡ giật khi độ cần nhảy, vd. ghim mới thừa độ dời cũ); về bằng lò xo tắt dần tới hạn `dropOut` để hông lên êm khi thôi ghim. Khựng hình
+   * (dt = 0) giữ nguyên. `unit` = đơn vị rig mỗi mét người tham chiếu (`IkRig.scale`). Gọi một lần mỗi lượt `groundFeet`, sau `update`.
+   */
+  settleDrop(need: number, unit: number): number {
+    this.dropNeed = need;
+    const dt = this.dt;
+    if (dt > 1e-4) {
+      const P = FOOT_PIN;
+      const t = this.dropOn ? Math.min(Math.max(0, need), P.dropMax * unit) : 0;
+      if (t > this.drop) {
+        this.drop = Math.min(t, this.drop + P.dropRate * unit * dt);
+        this.dropV = 0;
+      } else {
+        smoothDamp(this.drop, this.dropV, t, P.dropOut, dt, _sd);
+        // lò xo không vọt qua đích (không nâng hông lên trên tư thế clip)
+        this.drop = Math.max(t, _sd.x);
+        this.dropV = Math.min(0, _sd.v);
+        if (this.drop < 1e-6 && t === 0) this.drop = this.dropV = 0;
+      }
+    }
+    return this.drop;
+  }
 
   /**
    * @param allow đang chạy trên đất bằng vòng chạy (không clip toàn thân, không chết/bay), tốc độ ≥ `minSpeed`.
@@ -917,6 +1021,7 @@ export class FootPin {
    */
   update(rig: IkRig, dt: number, x: number, z: number, yaw: number, s: number, allow: boolean, inner?: THREE.Object3D): void {
     let ok = allow && this.enabled;
+    this.dt = dt;
     if (this.init) {
       if (Math.hypot(x - this.lx, z - this.lz) > FOOT_PIN.jump) {
         this.side.R.reset();
@@ -971,12 +1076,13 @@ export class FootPin {
     this.side.R.reset();
     this.side.L.reset();
     this.init = false;
+    this.drop = this.dropV = this.dropNeed = 0;
   }
 
   /** Cho harness: trạng thái gọn. */
   debug(): string {
     const f = (p: PinFoot) => `${p.locked ? 'L' : '-'}${p.w.toFixed(2)} ${p.lift.toFixed(3)} ${p.fwd.toFixed(2)}`;
-    return `${f(this.side.R)} ${f(this.side.L)} ${this.why}`;
+    return `${f(this.side.R)} ${f(this.side.L)} ${this.why} ${this.drop.toFixed(4)} ${this.dropNeed.toFixed(4)}`;
   }
 }
 
