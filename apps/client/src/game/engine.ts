@@ -345,7 +345,9 @@ export class Game {
   /** Đẩy góc nhìn của sự kiện `camera.fov` (VS-1). */
   fxFov: { amt: number; dur: number; t: number } | null = null;
   /** Chậm thời gian trình diễn (VS-1, sự kiện `slowmo`): chỉ hình/hạt/animation, không đụng di chuyển hay luật. */
-  fxSlow: { scale: number; until: number } | null = null;
+  fxSlow: { scale: number; until: number; keepMover?: boolean } | null = null;
+  // `keepMover`: lần chậm này không giữ animation của chính mình khi mình đang chạy (khựng THUẦN HÌNH của Biển Quái: mô phỏng không dừng nên
+  // thân vẫn trượt theo mô phỏng; chân phải chạy cùng, không thì người lướt trong tư thế đứng hình, #C53).
 
   /** Hệ số thời gian trình diễn hiện tại (1 = bình thường). */
   presentationScale(now: number): number {
