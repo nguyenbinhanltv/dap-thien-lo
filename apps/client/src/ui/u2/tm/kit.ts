@@ -55,3 +55,45 @@ export function installTmKit(root: HTMLElement | undefined = typeof document ===
   });
   return installed;
 }
+
+/**
+ * Mảnh tranh của một icon sprite (`TmIcon`): `stat_*` là chính nó, còn lại `ico_<tên>` (nền giấy) + `ico_<tên>_w` (chữ giấy trên đĩa mực).
+ * Thuần để dễ test.
+ */
+export function iconSprites(icon: string, m: KitManifest = KIT): string[] {
+  return [icon, `ico_${icon}`, `ico_${icon}_w`].filter((n) => n in m.sprites);
+}
+
+/*
+ * Dự phòng icon (vòng #C16): nhóm preload chỉ chứa khung/nút, nên `tm-kit` vẫn bật dù tranh icon (`ico_close_w`, `ico_seal`…) chưa tải
+ * (CDN lỗi, sổ khóa chưa kéo) và khi đó nút tròn mực chỉ còn một đĩa đen trống. Lần đầu một icon được vẽ, thử nạp các mảnh của nó một lần;
+ * hỏng mảnh nào thì icon đó quay về nét SVG (`TmIcon` theo dõi qua `subscribeIconMiss`).
+ */
+const iconMiss = new Set<string>();
+const iconProbe = new Set<string>();
+const iconListeners = new Set<() => void>();
+
+/** Icon `name` có mảnh tranh không tải được (đã thử). */
+export const iconMissing = (name: string): boolean => iconMiss.has(name);
+
+/** Theo dõi icon hỏng tranh; lần đầu gặp `name` thì thử nạp mảnh của nó (chỉ trong trình duyệt). */
+export function subscribeIconMiss(name: string, fn: () => void): () => void {
+  iconListeners.add(fn);
+  if (!iconProbe.has(name) && typeof Image !== 'undefined' && typeof document !== 'undefined') {
+    iconProbe.add(name);
+    for (const s of iconSprites(name)) {
+      const u = kitUrl(s);
+      if (!u) continue;
+      const img = new Image();
+      img.onerror = () => {
+        if (iconMiss.has(name)) return;
+        iconMiss.add(name);
+        for (const l of [...iconListeners]) l();
+      };
+      img.src = u;
+    }
+  }
+  return () => {
+    iconListeners.delete(fn);
+  };
+}

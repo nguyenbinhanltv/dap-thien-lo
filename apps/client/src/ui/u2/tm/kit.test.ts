@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { KIT, kitVars } from './kit';
+import { describe, expect, it, vi } from 'vitest';
+import { KIT, iconMissing, iconSprites, kitVars, subscribeIconMiss } from './kit';
 
 const ROOT = join(__dirname, '..', '..', '..', '..', '..', '..');
 const lock = JSON.parse(readFileSync(join(ROOT, 'assets', 'asset-lock.json'), 'utf8')) as { files: Record<string, { sha256: string; bytes: number }> };
@@ -42,5 +42,30 @@ describe('kit tm ảnh thật: manifest ↔ sổ khóa ↔ CSS', () => {
     const v = kitVars(KIT, (rel) => 'https://cdn.test/' + rel);
     expect(Object.keys(v).length).toBe(Object.keys(KIT.sprites).length);
     expect(v['--tm-img-btn_ink']).toBe(`url("https://cdn.test/${KIT.sprites['btn_ink']!.file}")`);
+  });
+  it('iconSprites: icon chữ giấy có hai mảnh, icon chỉ số một mảnh, icon thuần SVG không mảnh nào', () => {
+    expect(iconSprites('close')).toEqual(['ico_close', 'ico_close_w']);
+    expect(iconSprites('stat_hp')).toEqual(['stat_hp']);
+    expect(iconSprites('up')).toEqual([]);
+  });
+  it('dự phòng icon (#C16): mảnh tranh hỏng → icon báo hỏng một lần, người theo dõi được gọi; thử nạp chỉ một lần', () => {
+    const imgs: { onerror: (() => void) | null; src: string }[] = [];
+    vi.stubGlobal('Image', class { onerror: (() => void) | null = null; src = ''; constructor() { imgs.push(this); } });
+    vi.stubGlobal('document', {});
+    try {
+      const fn = vi.fn();
+      const off = subscribeIconMiss('seal', fn);
+      expect(imgs).toHaveLength(2);
+      expect(iconMissing('seal')).toBe(false);
+      imgs[1]!.onerror!();
+      imgs[0]!.onerror!();
+      expect(iconMissing('seal')).toBe(true);
+      expect(fn).toHaveBeenCalledTimes(1);
+      off();
+      subscribeIconMiss('seal', () => {})();
+      expect(imgs).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
