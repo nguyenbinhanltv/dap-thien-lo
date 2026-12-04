@@ -891,3 +891,22 @@
 **Kiểm chứng:** mực trộn thường + lõi cộng vàng / giấy trắng ≤ `CORE_HDR` 2,1, bloom chỉ lõi cộng, không đỏ cam, không lưới mới (dải lụa / tia / lưỡi / vết sẵn có). Draw tối đa Kiếm tu 28 → 28 (Lâm Thồn 29 → 29). Ô Vạn Kiếm (`--kinds drop`, cùng mốc) CPU tb/p95 trước → sau: WebGPU desktop 2,34/3,1 → 2,88/4,1, phone 3,02/6,5 → 4,31/9,5; WebGL2 desktop 2,46/3,4 → 3,11/4,7, phone 4,0/9,6 → 3,96/9,0 (máy rất ồn: ~60 tiến trình Chromium của vòng khác chạy song song; lượt đủ bộ chiêu trượt p95 phone ở cả trước lẫn sau, ở dòng Lâm Thồn không đổi). `--mode sim`: draw 27 → 27, desktop 300 lính p95 WebGPU 3,3 → 3,4 / WebGL2 3,1 → 3,2 ms, phone 150 lính 8,9 → 8,0 / 8,6 → 7,0 ms: G1 ĐẠT (dòng bóp ×4 chỉ tham khảo). Chơi tay `shots idlestage --mode action`: draw p95 80 → 79, p95 4,5 → 4,2 ms, 0 lỗi. Tờ 5 nhịp desktop + phone, WebGPU + WebGL2, 0 lỗi console. typecheck, lint, docs:paths, vitest `src/game/action` + `src/render` 372/372, content:check, vite build. vfx-reviewer + perf-auditor không chặn; đã sửa: sóng vàng tắt cứng sau khi nở, quầng bloom chân vòm quá rộng ở phone, tia nứt cong cùng chiều (chong chóng), vết nứt máy yếu nhỏ lại, đốm tụ nhắm đúng chắn tay, tầng giữa nhạt hơn, chú thích.
 **Gợi ý cho vòng sau:**
 - perf-auditor: vết nứt là tấm 2×0,62 R chạy cả đường vết chung dù tia chỉ phủ ít điểm ảnh; nếu phone cần chỗ, gộp nứt vào chính vết vòng r20 (kênh `p` còn trống) để bỏ hẳn một lớp tô, hoặc cỡ tấm theo `reach`. Hạng kế tiếp: hạng 11 (kiếm bay tự bắn; đụng `longUyenCast` của AGY thì đề xuất qua AGY).
+
+## [Vòng #60] - [Nhất Thuấn Thiên Trảm] - Đánh bóng ánh nhũ kim mép xé phi bạch, viền mực X-Slash & khe nứt mặt đất trong `thienTramFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r60/before/thientram_webgpu/u-004.png`, `u-006.png`, `u-008.png`) của `Nhất Thuấn Thiên Trảm` (`skl_kiem_vu_tam_diep`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - Mép cắt trên 3 cung Hero + 40 loạn trảm chuyển thẳng sang trắng kem (`uTt.core`) dễ hòa nền giấy và chưa có vệt ánh kim bám mép xé phi bạch khi cung kiếm tan.
+    - 6 nhát X-Slash kim cương ở tâm nhìn hơi nhạt trên nền giấy sáng do thiếu viền mực mỏng bọc lõi.
+    - 20 khe nứt tỏa tia mặt đất có độ tương phản mực-kim nhẹ.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/thienTramFx.ts` (**giữ nguyên 9 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt):
+    - `buildSlashNode` (3 cung Hero + 40 loạn trảm + 3 cung Echo): bổ sung vệt nhũ vàng kim cổ `erodeRim` bám sát ranh giới xé phi bạch trong pha tan, đồng thời giữ mép cắt ánh vàng kim cổ sắc lẹm trên Thủy Mặc (`darkMode = 0`) mà giữ nguyên lõi HDR trên 3 phong cách tối.
+    - `buildNeedleMaterial` (6 nhát X-Slash): bổ sung viền mực tàu mảnh `inkFrame` bọc ngoài lõi vàng kim cổ giúp các nhát chữ thập nổi bật sắc lẹm giữa sân giấy sáng.
+    - `buildFissureMaterial` (20 khe nứt mặt đất): siết độ sắc mực nền (`uTt.ink` → `uTt.deep`) và tăng ánh lõi kim `hot` dọc sống khe nứt.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_vu_tam_diep` trên WebGPU (`r60/after/thientram_webgpu/u-005.png`, `u-006.png`) và WebGL2 (`r60/after/thientram_webgl2/u-005.png`, `u-006.png`): 0 lỗi console; cung mực-ngọc viền nhũ vàng kim cổ, nhát chữ thập X-Slash và khe nứt mặt đất sắc nét đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #61: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Liệt Không Toái Trảm` (`skl_thuan_di_tram` — `apps/client/src/render/vfx/lietKhongFx.ts`, giữ nguyên 4 draw calls & khúc xạ kính `viewportSharedTexture` nguyên bản `dimensional-rend.js`).
