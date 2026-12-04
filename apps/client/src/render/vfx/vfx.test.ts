@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FxPool } from '../materials/vfx';
+import { fxBatchMaterial, fxMaterial, FxPool } from '../materials/vfx';
 import { SIGIL_CIRCLE, SIGIL_CONE, SIGIL_GEO, SIGIL_PAD, SIGIL_RECT, sigilLayout } from './sigil';
 import { SLASH_GEO, slashGeometry, slashPhase } from './slash';
 
@@ -65,5 +65,19 @@ describe('FxPool với kiểu kiếm khí/pháp trận', () => {
     expect(b.renderOrder).toBe(0);
     pool.acquire(SLASH_GEO, 'ink', 0, 1);
     expect(pool.created).toBe(2);
+  });
+
+  it('vật liệu mặt đất có polygonOffset chống z-fighting và lớp Top đồng bộ depthTest=false', () => {
+    for (const k of ['sigil', 'decal', 'inkpool', 'mapDecal', 'shRing', 'shArray'] as const) {
+      for (const m of [fxMaterial(k), fxBatchMaterial(k)]) {
+        expect(m.polygonOffset).toBe(true);
+        expect(m.polygonOffsetFactor).toBe(-1);
+        expect(m.polygonOffsetUnits).toBe(-2);
+      }
+    }
+    for (const k of ['sigilTop', 'decalTop', 'mapDecalTop'] as const) {
+      expect(fxMaterial(k).depthTest).toBe(false);
+      expect(fxBatchMaterial(k).depthTest).toBe(false);
+    }
   });
 });

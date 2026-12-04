@@ -10,6 +10,8 @@
 //   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
 //   `--only bar-forge,bar-cult,bar-chal,bar-stage` = thanh tiêu đề trang + toast đứng yên; game thật `--motion 1 --game 1 --only bar` (save ready + far: trang chủ + 3 trang).
 //   `--only comp,comp-claim,comp-lock,comp-noart,comp-hover,comp-up,comp-set,comp-claimed` = trang Linh Bạn của Tu Luyện (vòng #C39).
+//   `--only sect,sect-claim,sect-spent,sect-lock,sect-noart,sect-hover,sect-board,sect-hit,sect-hit-end,sect-claimed` = Tông Môn của Thiên Thử (vòng #C40, `sect=` giả).
+//   `--only gift,gift-empty,gift-spent,gift-hover,gift-claim,gift-claim-end,gift-send,gift-send-end,gift-all,pill-none` = hộp thư quà / Đạo Hữu cuối Bảo Các (vòng #C42, `gift=` giả) + dòng "Chưa có đan." của hàng chọn đan.
 //   `--views 1280,390,360` chọn khung (mặc định 1280 + 390; 360 = 360×740).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
@@ -62,6 +64,28 @@ const compAct = (id: string, ms: number) => async (pg: Page) => {
   await pg.mouse.move(2, 2);
   await pg.waitForTimeout(ms);
   await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+};
+/** Mở tab Tông Môn của Thiên Thử (API cục bộ có `sect=` giả, vòng #C40), rời chuột. */
+const sectTab = async (pg: Page) => { await pg.getByTestId('idle-ch-sect').click(); await pg.waitForTimeout(900); await pg.evaluate(`document.querySelector('[data-testid=idle-sect]')?.closest('.idle-body')?.scrollTo(0, 0)`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Mở Tông Môn (băng tông môn ở đầu khung), bấm nút `id`, rời chuột, `ms` sau thì dừng mọi animation (khung GIỮA lúc ấn đóng). */
+const sectAct = (id: string, ms: number) => async (pg: Page) => {
+  await sectTab(pg);
+  await pg.getByTestId(id).click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(ms);
+  await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+};
+/** Mở Bảo Các (API cục bộ có `gift=` giả, vòng #C42), chờ trang nổi xong, cuộn hộp thư quà lên đầu khung, rời chuột. */
+const giftTab = async (pg: Page) => { await shopTab(pg); await pg.waitForTimeout(900); await pg.evaluate(`document.querySelector('[data-testid=idle-gift]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(400); };
+/** Nút "Nhận" của thư mới nhất (thư 303 của mock) trong hộp thư quà: tìm theo vai + tên nút để bước chụp y hệt trước / sau khi sửa trang. */
+const firstClaim = (pg: Page) => pg.getByTestId('idle-gift').getByRole('button').filter({ hasText: /^\s*Nhận\s*$/ }).first();
+/** Mở hộp thư quà, bấm nút, rời chuột, `ms` sau thì dừng mọi animation (`ms` < 0: chờ hết nhịp, không dừng). */
+const giftAct = (pick: (pg: Page) => ReturnType<Page['getByTestId']>, ms: number) => async (pg: Page) => {
+  await giftTab(pg);
+  await pick(pg).click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(Math.abs(ms));
+  if (ms > 0) await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
 };
 const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
 /** Mở trang Thiết Lập từ trang chủ, chờ các đoạn nổi xong, rời chuột (vòng #C20). */
@@ -302,6 +326,32 @@ const SHOTS: Shot[] = [
   { name: 'comp-up', query: 'tab=upgrade&demo=far&comp=1', steps: compAct('idle-comp-up-lb_tuyet_vi_ho', 200) },
   { name: 'comp-set', query: 'tab=upgrade&demo=far&comp=1', steps: compAct('idle-comp-set-lb_moc_giap_khoi', 200) },
   { name: 'comp-claimed', query: 'tab=upgrade&demo=far', steps: compAct('idle-comp-claim-lb_tuyet_vi_ho', 240) },
+  // Tông Môn (vòng #C40; `sect=1|claim|spent` = Tông Môn Ải Chủ giả `sectMock.ts`): tuần đang đánh, boss đã hạ + thưởng tuần chờ nhận, hết lượt + Nhật Ải Chủ đã đánh,
+  // khóa cấp (save mid), chặn ô chân dung (ấn mực dự phòng), rê nút Khiêu Chiến, bảng Công Trạng; khung GIỮA lúc ấn đóng: `sect-hit` (đánh một lượt, 220 ms),
+  // `sect-hit-end` (sau khi nhịp xong), `sect-claimed` (nhận thưởng hạ boss, 220 ms)
+  { name: 'sect', query: 'tab=arena&demo=far&sect=1', steps: sectTab },
+  { name: 'sect-claim', query: 'tab=arena&demo=far&sect=claim', steps: sectTab },
+  { name: 'sect-spent', query: 'tab=arena&demo=far&sect=spent', steps: sectTab },
+  { name: 'sect-lock', query: 'tab=arena&sect=1', steps: sectTab },
+  { name: 'sect-noart', query: 'tab=arena&demo=far&sect=1', pre: noPortraits, steps: sectTab },
+  { name: 'sect-hover', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-hit').hover(); await pg.waitForTimeout(400); } },
+  { name: 'sect-board', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-board-toggle').click(); await pg.waitForTimeout(900); await pg.getByTestId('idle-sect-board').scrollIntoViewIfNeeded(); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); } },
+  { name: 'sect-hit', query: 'tab=arena&demo=far&sect=1', steps: sectAct('idle-sect-hit', 220) },
+  { name: 'sect-hit-end', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-hit').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1600); } },
+  { name: 'sect-claimed', query: 'tab=arena&demo=far&sect=claim', steps: sectAct('idle-sect-claim-kill', 220) },
+  // Tặng Lễ / Đạo Hữu (vòng #C42; `gift=1|empty|spent` = `giftMock.ts`): 3 thư chờ mở + 5 đạo hữu, hộp thư trống + chưa có đạo hữu, hết lượt + hết Tín Vật;
+  // rê nút Nhận; khung GIỮA lúc ấn: `gift-claim` (mở thư đầu, 220 ms), `gift-send` (tặng đạo hữu đầu, 220 ms); `-end` = sau khi nhịp xong; `gift-all` = Nhận Hết giữa chừng.
+  // `pill-none`: hàng chọn đan khi túi không có đan (save far, băng Tông Môn).
+  { name: 'gift', query: 'tab=forge&gift=1', steps: giftTab },
+  { name: 'gift-empty', query: 'tab=forge&gift=empty', steps: giftTab },
+  { name: 'gift-spent', query: 'tab=forge&gift=spent', steps: giftTab },
+  { name: 'gift-hover', query: 'tab=forge&gift=1', steps: async (pg) => { await giftTab(pg); await firstClaim(pg).hover(); await pg.waitForTimeout(400); } },
+  { name: 'gift-claim', query: 'tab=forge&gift=1', steps: giftAct((pg) => firstClaim(pg), 220) },
+  { name: 'gift-claim-end', query: 'tab=forge&gift=1', steps: giftAct((pg) => firstClaim(pg), -1600) },
+  { name: 'gift-send', query: 'tab=forge&gift=1', steps: giftAct((pg) => pg.getByTestId('idle-gift-send-11'), 220) },
+  { name: 'gift-send-end', query: 'tab=forge&gift=1', steps: giftAct((pg) => pg.getByTestId('idle-gift-send-11'), -1600) },
+  { name: 'gift-all', query: 'tab=forge&gift=1', steps: giftAct((pg) => pg.getByTestId('idle-gift-claim-all'), -2000) },
+  { name: 'pill-none', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.evaluate(`document.querySelector('[data-testid=idle-pill-picker]')?.scrollIntoView({ block: 'center' })`); await pg.waitForTimeout(300); } },
 ];
 
 export default {

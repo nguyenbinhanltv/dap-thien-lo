@@ -293,7 +293,9 @@ export class HordeView {
     const me = sim.ent(0);
     const gy = me ? groundAt(me.x, me.z) : 0;
     const splats = this.splats;
-    splats?.begin();
+    // tâm sóng mực của loạt chết lớn = người chơi (#C37)
+    if (me) splats?.begin(me.x, me.z);
+    else splats?.begin();
     for (let i = 0; i < ev.n; i++) {
       const k = kind[i]!;
       const s = slot[i]!;

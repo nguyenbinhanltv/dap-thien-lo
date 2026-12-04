@@ -5,6 +5,8 @@ import { Game } from '../../game/engine';
 import { IdleApp } from './IdleApp';
 import { type IdleApi, createLocalIdleApi, idleApi, setIdleApi } from './api';
 import { demoState, isDemoKind } from './demo';
+import { createMockSect, sectMockKind } from './sect/sectMock';
+import { createMockGift, giftMockKind } from './gift/giftMock';
 import { I } from './common';
 import { connectRemoteIdle } from './remote';
 import './idle.css';
@@ -20,10 +22,18 @@ import './idle.css';
  */
 let mockSeeded = false;
 function mockApi(): IdleApi {
-  const demo = new URLSearchParams(location.search).get('demo');
+  const q = new URLSearchParams(location.search);
+  const demo = q.get('demo');
   if (!mockSeeded && isDemoKind(demo)) setIdleApi(createLocalIdleApi(Date.now, demoState(Date.now(), demo)));
+  const api = idleApi();
+  // `&sect=1|claim|spent`: Tông Môn Ải Chủ giả (vòng #C40), để thấy tab Tông Môn trên sân khấu 3D không cần server
+  const sect = sectMockKind(q.get('sect'));
+  if (!mockSeeded && sect && !api.sect) api.sect = createMockSect(api, Date.now, sect);
+  // `&gift=1|empty|spent`: Tặng Lễ / Đạo Hữu giả (vòng #C42), hộp thư quà ở cuối Bảo Các không cần server
+  const gift = giftMockKind(q.get('gift'));
+  if (!mockSeeded && gift && !api.gift) api.gift = createMockGift(Date.now, gift);
   mockSeeded = true;
-  return idleApi();
+  return api;
 }
 
 export function IdleRoot({ show = true, onSettled }: { show?: boolean; onSettled?: () => void }) {
