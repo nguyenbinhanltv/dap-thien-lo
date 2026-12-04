@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { type IdleApi, createLocalIdleApi } from './api';
 import { demoState } from './demo';
-import { RULE_MOVE_MS, TacticsPanel, mistMove } from './TacticsPanel';
+import { RULE_MOVE_MS, SkillPick, SkillSeal, TacticsPanel, mistMove, sealGlyph, seekSeal } from './TacticsPanel';
 
 // SSR không có `getServerSnapshot` cho `useSyncExternalStore` của `useIdleView`: đọc thẳng `api.view()`.
 vi.mock('./api', async (orig) => ({ ...(await orig<typeof import('./api')>()), useIdleView: (a: IdleApi) => a.view() }));
@@ -57,5 +57,58 @@ describe('Pháp Lệnh "lệnh bài" (vòng #C16)', () => {
     expect(css).toMatch(/\[data-reduce-motion='true'\], \[data-reduce-motion='1'\]\) \.cu-rule::after/);
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.cu-rule::after/);
     expect(css).toMatch(/max-width: 700px[\s\S]*\.cu-rule \{ grid-template-columns/);
+  });
+});
+
+describe('Ấn chiêu + hàng "Đổi chiêu" (vòng #C19)', () => {
+  const skills = view.tactics.map((r) => r.skill);
+  it('sealGlyph: chữ đầu tiếng đầu + tiếng cuối (một tiếng thì một chữ)', () => {
+    expect(sealGlyph('Hoành Kiếm Phá Mạch')).toBe('HM');
+    expect(sealGlyph('Kiếm Khí Trảm')).toBe('KT');
+    expect(sealGlyph('  Ấn  ')).toBe('Ấ');
+    expect(sealGlyph('')).toBe('');
+  });
+
+  it('seekSeal: ←↑ lùi, →↓ tiến (vòng quanh), Home/End, phím khác bỏ qua', () => {
+    expect(seekSeal('ArrowRight', 0, 3)).toBe(1);
+    expect(seekSeal('ArrowDown', 2, 3)).toBe(0);
+    expect(seekSeal('ArrowLeft', 0, 3)).toBe(2);
+    expect(seekSeal('ArrowUp', 1, 3)).toBe(0);
+    expect(seekSeal('Home', 2, 3)).toBe(0);
+    expect(seekSeal('End', 0, 3)).toBe(2);
+    expect(seekSeal('Enter', 0, 3)).toBeNull();
+    expect(seekSeal('ArrowRight', 0, 0)).toBeNull();
+  });
+
+  it('ấn chiêu luôn có chữ (không vòng rỗng khi tranh chưa tải); lệnh bài dùng ấn chiêu', () => {
+    const html = renderToStaticMarkup(<SkillSeal skill={skills[0]!} size={34} />);
+    expect(html).toContain('class="cu-seal"');
+    expect(html).toMatch(/class="cu-seal-ch" data-n="2"[^>]*><i>.<\/i><i>.<\/i>/);
+    expect(html).toContain('aria-hidden="true"');
+    expect(renderToStaticMarkup(<TacticsPanel api={api} />).split('class="cu-seal"').length - 1).toBe(view.tactics.length + (view.ult ? 1 : 0));
+  });
+
+  it('hàng chọn: listbox có tên, mỗi ấn là option có tên chiêu, chỉ ấn đang dùng nhận Tab, tên chiêu đang dùng hiện cạnh dải', () => {
+    const html = renderToStaticMarkup(<SkillPick id="p" options={skills} current={skills[1]!} leaving={false} onPick={() => {}} onClose={() => {}} />);
+    expect(html).toMatch(/role="listbox" aria-label="[^"]+" aria-orientation="horizontal"/);
+    expect(html.split('role="option"').length - 1).toBe(skills.length);
+    expect(html.split('aria-selected="true"').length - 1).toBe(1);
+    expect(html.split('tabindex="0"').length - 1).toBe(1);
+    expect(html).toMatch(/aria-selected="true" aria-label="[^"]+"[^>]*tabindex="0"/);
+    expect(html).toContain('class="cu-pick tm-mist-rise"');
+    expect(html).toMatch(/class="cu-pick-name" data-cur="true" aria-hidden="true">/);
+    const out = renderToStaticMarkup(<SkillPick id="p" options={skills} current={skills[1]!} leaving onPick={() => {}} onClose={() => {}} />);
+    expect(out).toContain('class="cu-pick tm-mist-sink"');
+    expect(out).toContain('inert=""');
+  });
+
+  it('CSS: ô chạm ấn ≥ 44 px, nét cọ dưới ấn đang dùng, rê/nhấn có sức nặng, giảm chuyển động tắt hết', () => {
+    expect(block).toMatch(/\.cu-pick-seal \{[^}]*width: 44px;[^}]*height: 50px;/);
+    expect(block).toMatch(/\.cu-pick-seal\[aria-selected='true'\]::after \{[^}]*--u-tm-gold/);
+    expect(block).toMatch(/\.cu-pick-seal:is\(:hover, :focus-visible\) > \.cu-seal \{[^}]*transform: translateY\(-3px\)/);
+    expect(block).toMatch(/\.cu-pick-seal:active > \.cu-seal \{[^}]*scale\(0\.9\)/);
+    expect(block).toMatch(/\.cu-seal:has\(\.tm-art__img\) > \.cu-seal-ch \{ opacity: 0; \}/);
+    expect(css).toMatch(/\[data-reduce-motion='true'\], \[data-reduce-motion='1'\]\) :is\(\.cu-pick-seal, \.cu-pick-seal::after, \.cu-pick-name/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*:is\(\.cu-pick-seal, \.cu-pick-seal::after/);
   });
 });
