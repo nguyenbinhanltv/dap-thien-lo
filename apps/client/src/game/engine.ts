@@ -650,6 +650,7 @@ export class Game {
           if (vol > 0) sfx(id as Sfx, vol, pv, false, { rate });
         },
         areaOf: (sid) => this.fxArea.get(sid) ?? null,
+        aimYawOf: (sid) => this.fxAimOf?.(sid) ?? null,
         originOf: (sid) => this.fxOrigin.get(sid) ?? null,
         kiemOf: (sid) => this.fxKiem.get(sid) ?? null,
         variantOf: (sid, skillId) => {
@@ -1223,6 +1224,8 @@ export class Game {
   fxKiem = new Map<string, { marks: number; kiemY: number }>();
   fxVar = new Map<string, string | undefined>();
   fxOrigin = new Map<string, { x: number; z: number }>();
+  /** Hướng ngắm đang giữ của người ra chiêu (sân khấu idle cài: `AimHold` của mình), cho timeline chiêu không có mục tiêu (#C67); null = không có. */
+  fxAimOf: ((sid: string) => number | null) | null = null;
 
   setFxQuality(q: FxQuality): void {
     setFxQuality(q);

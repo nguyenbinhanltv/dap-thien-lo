@@ -149,6 +149,11 @@ export interface FxRunnerEnv {
   sound(id: string, gain: number, sid: string): void;
   /** Vùng của chiêu diện rộng gần nhất của `sid` (S.FX x, z, r). */
   areaOf(sid: string): { x: number; z: number; r: number } | null;
+  /**
+   * Hướng ngắm (rad) mà `sid` đang giữ cho chiêu vừa ra (sân khấu idle: `AimHold` của mình), null = không giữ. Chiêu KHÔNG có mục tiêu ngắm theo hướng
+   * này thay vì hướng thân: từ #C60 thân giữ hướng CHẠY khi ra chiêu lúc chạy (chỉ ngực vặn về hướng ngắm), nên hướng thân có thể lệch tới 90°.
+   */
+  aimYawOf?(sid: string): number | null;
   /** Kiếm Ấn trên mục tiêu và Kiếm Ý của `sid` lúc ra chiêu gần nhất (sân khấu idle ghi theo mô phỏng); null = không biết. */
   kiemOf?(sid: string): { marks: number; kiemY: number } | null;
   /** Điểm xuất phát của thuấn di (S.FX ox, oz) gần nhất của `sid`. */
@@ -184,6 +189,8 @@ interface Cast {
   /** FX của quái (V5): mục tiêu/vùng cố định, hệ số cỡ, thời gian báo trước, biến thức ép. */
   tgt?: FxTarget | null;
   area?: { x: number; z: number; r: number };
+  /** Hướng ngắm chốt lúc bắt đầu (`FxRunnerEnv.aimYawOf`): hướng của sự kiện khi không có mục tiêu; không có thì theo hướng thân. */
+  aimYaw?: number;
   mul: number;
   /** Hệ số độ sáng theo luật thứ bậc (`fxHierarchy`): 1 cho chiêu của mình. */
   amul: number;
@@ -199,6 +206,8 @@ interface FxAtOpts {
   palette: string;
   tgt?: FxTarget | null;
   area?: { x: number; z: number; r: number };
+  /** Hướng ngắm khi không có mục tiêu (xem `Cast.aimYaw`). */
+  aimYaw?: number | null;
   /** Nhân cỡ hình, bán kính decal, khoảng dịch, hạt (mặc định 1). */
   mul?: number;
   /** Thời gian báo trước (giây) cho sự kiện `untilDelay`. */
@@ -364,6 +373,7 @@ export class FxRunner {
       firstHit: Math.min(...tm.hitAt),
       mul: 1,
       amul: fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha,
+      aimYaw: this.heldAim(sid),
       emitted: 0,
     });
     this.pump(this.casts.get(sid)!, e.t);
@@ -400,6 +410,7 @@ export class FxRunner {
       firstHit: Infinity,
       mul: 1,
       amul: fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha,
+      aimYaw: this.heldAim(sid),
       emitted: 0,
     };
     // Không có đồng hồ animation của chiêu: chạy theo dt (đồng hồ dự phòng).
@@ -437,6 +448,7 @@ export class FxRunner {
       delay: o.delay,
       variant: o.variant,
       soundSid: o.soundSid,
+      aimYaw: typeof o.aimYaw === 'number' && Number.isFinite(o.aimYaw) ? o.aimYaw : undefined,
       emitted: 0,
     };
     this.casts.set(sid, cast);
@@ -490,9 +502,15 @@ export class FxRunner {
 
   // ---- hình học ----
 
-  /** Hướng nhìn (yaw) của đòn: về phía mục tiêu nếu có, không thì theo mặt người ra chiêu. */
+  /** Hướng nhìn (yaw) của đòn: về phía mục tiêu nếu có, không thì hướng ngắm đã chốt lúc ra chiêu (`aimYaw`), cuối cùng mới theo mặt người ra chiêu. */
   private aim(c: Cast, tgt: FxTarget | null): number {
-    return tgt ? Math.atan2(tgt.x - c.actor.x, tgt.z - c.actor.z) : c.actor.yaw;
+    return tgt ? Math.atan2(tgt.x - c.actor.x, tgt.z - c.actor.z) : (c.aimYaw ?? c.actor.yaw);
+  }
+
+  /** Hướng ngắm `sid` đang giữ (số hữu hạn) để chốt vào cast, không thì undefined. */
+  private heldAim(sid: string): number | undefined {
+    const y = this.env.aimYawOf?.(sid);
+    return typeof y === 'number' && Number.isFinite(y) ? y : undefined;
   }
 
   /** Điểm neo (thế giới) với dịch cục bộ theo hướng `yaw`. */

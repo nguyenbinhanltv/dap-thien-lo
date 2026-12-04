@@ -230,6 +230,8 @@ export class SkillFx {
         palette: def.method ?? this.env.myMethod() ?? '',
         tgt: fx.targetOf(sid),
         area: fx.areaOf(sid) ?? undefined,
+        // khóa riêng `~mon<N>` nên hướng ngắm đang giữ phải chốt theo sid thật ở đây (chiêu không mục tiêu không chém theo hướng chạy, #C67)
+        aimYaw: fx.aimYawOf?.(sid),
         mine,
         soundSid: sid,
       }),
