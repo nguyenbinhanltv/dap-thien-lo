@@ -1006,3 +1006,22 @@
   - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_thien_kiem_vu` trên cả WebGPU (`r64/after/kiemvu_webgpu/u-006.png`) và WebGL2 (`r64/after/kiemvu_webgl2/u-009.png`): 0 lỗi console; mưa kiếm, vệt sáng, vết mực loang & sóng đất hiển thị sắc nét đồng nhất.
 - **Gợi ý cho vòng sau**:
   - Vòng #65: Tiếp tục chuẩn hóa WGSL (`safePow` + `invSmooth` từ `common.ts`) cho đợt 2 của `render/vfx/`: `apps/client/src/render/vfx/particles.ts` (2 `pow()` chạy trên mọi hạt toàn game), `apps/client/src/render/vfx/lightning.ts` (1 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/loot.ts` (3 `pow`, 2 `smoothstep` đảo biên).
+
+## [Vòng #65] - [VFX Hạt, Lôi & Chiến Lợi Phẩm] - Chuẩn hóa WGSL tuyệt đối (`safePow` + `invSmooth`) cho `particles.ts`, `lightning.ts` & `loot.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Tiếp nối đợt 1 chuẩn hóa WGSL toàn thư mục `render/vfx/` (Vòng #64), phát hiện 7 điểm `pow()`/`.pow()` trần và 4 điểm `smoothstep` đảo biên WGSL UB trong 3 file VFX lõi dùng chung:
+    - `particles.ts`: 2 điểm `pow()` chạy trên **toàn bộ hạt `glow` và `dust` của game**, đặc biệt `pow(1 - smoothstep(0, 1, r), 1.6)` đánh giá trực tiếp `pow(0, 1.6)` ở mọi điểm ảnh ngoài đĩa tròn (nguy cơ NaN HalfFloat bloom trên driver WebGPU nghiêm ngặt).
+    - `lightning.ts`: 1 điểm `pow()` trong `boltNodes` + 2 điểm `smoothstep(1, 0.2, acr)` & `smoothstep(1, 0.9, u)` đảo biên trong `windNodes`.
+    - `loot.ts`: 4 điểm `pow()`/`.pow(2)` + 2 điểm `smoothstep` đảo biên (`smoothstep(u.a.x, u.a.x.sub(0.1), h)` động và `smoothstep(0.24, 0.0, h)`) trong `beamNodes`.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/particles.ts`: thay 2 `pow()` sang `safePow()`, nhân `step(r, 1)` trên `disc` để ngoài hình tròn bằng `0` tuyệt đối không lộ cạnh tứ giác hay sinh NaN.
+  - `apps/client/src/render/vfx/lightning.ts`: thay `pow()` → `safePow()`, thay 2 `smoothstep` đảo biên trong `windNodes` → `invSmooth()`.
+  - `apps/client/src/render/vfx/loot.ts`: thay toàn bộ 4 `pow()`/`.pow(2)` → `safePow()`, thay 2 `smoothstep` đảo biên → `invSmooth()`.
+  - **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_khi_tram` trên cả WebGPU (`r65/after/part_webgpu/u-007.png`) và WebGL2 (`r65/after/part_webgl2/u-007.png`): 0 lỗi console, hệ hạt `glow`/`dust`, Thái Cực Trận và 3 lưỡi trăng hiển thị sạch sẽ đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #66: Hoàn tất **100% chuẩn hóa WGSL toàn thư mục `apps/client/src/render/vfx/`** bằng cách xử lý 2 file cuối cùng còn sót `pow()`/`smoothstep` đảo biên: `apps/client/src/render/vfx/shaderFx.ts` (9 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/stylized.ts` (9 `pow`, 3 `smoothstep` đảo biên).
