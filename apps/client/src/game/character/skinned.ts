@@ -39,6 +39,11 @@ export interface SkinnedOpts {
    * chấp nhận chân trượt một chút thay vì vậy. Mặc định theo `locomotionScale` (2,6).
    */
   maxLocoScale?: number;
+  /**
+   * Người chơi (#C54): tốc độ chỉ lướt qua băng đi khi bấm/thả phím thì vào thẳng chạy/đứng (không chen nhịp `walk`), và dừng thì trộn ngắn
+   * `STOP_FADE` với chân hãm nhịp. Tốc độ phải là đường làm mượt liên tục (người chơi); quái nhận tốc độ theo gói mạng nên để mặc định false.
+   */
+  crispLoco?: boolean;
   /** Xác chìm xuống đất sau khi chết (quái: có; người chơi nằm chờ hồi sinh: không). Mặc định true. */
   sink?: boolean;
   /** Pose đã nướng cho asset này (người Mixamo): động tác chiêu, và clip nền bay/niệm chú qua `clipMap`. */
@@ -90,6 +95,12 @@ export const SKIN_TUNE = {
   /** Thời gian (giây) chuyển giữa các trạng thái nền (đứng ↔ đi ↔ chạy, hết đòn → nền). Mặc định `FADE_BASE`; xưởng animation (`bossscan --ab 1`) đổi trong phiên để so. */
   baseFade: FADE_BASE,
 };
+/**
+ * Dừng (di chuyển → đứng): trộn ngắn hơn `FADE_BASE` và clip chạy đang tắt dần phát chậm lại còn `STOP_LEG_RATE` lần nhịp cũ, để chân không còn
+ * "chạy tiếp" 0,2 s sau khi thân đã đứng (#C54, đo ở harness locomotion: dừng → đứng hẳn 13–14 khung 60 Hz trước đây).
+ */
+const STOP_FADE = 0.12;
+const STOP_LEG_RATE = 0.3;
 /** Về lại nền trước khi clip một lần hết. */
 const FADE_OUT_SHOT = 0.16;
 const FADE_DEATH = 0.12;
@@ -321,6 +332,11 @@ export class SkinnedCharacter implements CharacterView {
   onSkillEvent: ((e: SkillEvent) => void) | null = null;
   /** Tốc độ nền (m/s, đã nhân scale) của clip đi lại K-3 theo trạng thái. */
   private locoRef: Partial<Record<CharState, number>> = {};
+  /** Tốc độ khung trước (m/s), để tính gia tốc cho `baseState`. */
+  private prevSpeed = 0;
+  private crispLoco: boolean;
+  /** Action di chuyển mà `enterBase` vào gần nhất (null khi nền không phải di chuyển). */
+  private locoAct: THREE.AnimationAction | null = null;
   /** Có clip trúng đòn có hướng (K-3 đã nạp). */
   private dirHits = false;
   private hitOpts: HitOpts | null = null;
@@ -373,6 +389,7 @@ export class SkinnedCharacter implements CharacterView {
     this.lodDist = o.lodDist ?? [22, 55];
     this.rates = o.rates ?? {};
     this.maxLoco = o.maxLocoScale ?? Infinity;
+    this.crispLoco = o.crispLoco ?? false;
     this.sink = o.sink ?? true;
     for (const c of o.clips) this.clips.set(c.name, c);
     this.poses = o.poses ?? null;
@@ -665,7 +682,10 @@ export class SkinnedCharacter implements CharacterView {
       if (this.pendingHit < 0) this.onHit();
     }
 
-    const want = baseState(a, this.refSpeed, this.combatBias);
+    // Gia tốc của đường tốc độ (đã làm mượt ở nơi gọi): phân biệt đi đều với lướt qua băng đi khi bấm/thả phím (#C54).
+    const accel = this.crispLoco && realDt > 1e-4 ? (a.speed - this.prevSpeed) / realDt : 0;
+    this.prevSpeed = a.speed;
+    const want = baseState(a, this.refSpeed, this.combatBias, accel);
     if (want === 'death') {
       if (!this.dead) {
         this.dead = true;
@@ -748,7 +768,7 @@ export class SkinnedCharacter implements CharacterView {
           // Chỉ tiếp đất khi trở về đứng trên đất; sang bay/niệm chú... thì vào thẳng trạng thái mới.
           this.base = want;
           this.playShot('jump', 'ual_jump_land', JUMP_LAND_RATE);
-        } else this.enterBase(want, SKIN_TUNE.baseFade);
+        } else this.enterBase(want, this.crispLoco && this.base && LOCO_STATES.has(this.base) && !LOCO_STATES.has(want) ? STOP_FADE : SKIN_TUNE.baseFade);
       }
       this.updateIdleVariants(dt, want);
       if (!this.shot && this.current) {
@@ -1079,6 +1099,10 @@ export class SkinnedCharacter implements CharacterView {
     this.base = state;
     const act = this.action(state);
     if (!act) return;
+    // clip di chuyển đang là clip hiện hành (không phải đòn chen giữa): mới chép pha / hãm chân
+    const from = this.current;
+    const fromLoco = !!from && from !== act && from === this.locoAct;
+    this.locoAct = LOCO_STATES.has(state) ? act : null;
     if (state === 'death') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = true;
@@ -1088,8 +1112,12 @@ export class SkinnedCharacter implements CharacterView {
       act.setLoop(THREE.LoopRepeat, Infinity);
       act.clampWhenFinished = false;
       // Clip đang tắt dần (vd. vừa ra khỏi một đòn) thì chạy tiếp từ chỗ cũ, không giật về khung đầu.
-      if (!act.isRunning() && act !== this.current) act.time = 0;
+      // Đổi giữa hai clip di chuyển (đi ↔ chạy): chép pha chuẩn hóa để bước chân nối tiếp, không tua về khung đầu (#C54).
+      if (!act.isRunning() && act !== this.current)
+        act.time = fromLoco && LOCO_STATES.has(state) ? (from!.time / Math.max(1e-3, from!.getClip().duration)) * act.getClip().duration : 0;
     }
+    // Dừng lại: clip chạy đang tắt dần chậm nhịp, chân hạ về tư thế đứng thay vì còn sải tiếp trong lúc trộn.
+    if (this.crispLoco && fromLoco && !LOCO_STATES.has(state)) from!.timeScale *= STOP_LEG_RATE;
     this.fadeTo(act, fade);
   }
 
