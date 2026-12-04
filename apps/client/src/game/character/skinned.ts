@@ -848,7 +848,13 @@ export class SkinnedCharacter implements CharacterView {
       }
       this.updateIdleVariants(dt, want);
       // chạy lùi (#C69): thân quay lưng về hướng đi (giữ hướng ngắm ra sau khi chạy) thì phát clip đi/chạy NGƯỢC để chân trụ lùi đúng chiều
-      this.backRun = backRunOf(this.backRun, this.footPin !== null && (want === 'walk' || want === 'run') && a.speed > MOVE_MIN, a.moveAngle);
+      // (trạng thái đi lùi/ngang của model không có clip riêng lùi về clip chạy tới, `FALLBACK`; clip lùi/ngang thật thì không đảo)
+      const fwdClip = this.current?.getClip().name;
+      this.backRun = backRunOf(
+        this.backRun,
+        this.footPin !== null && LOCO_STATES.has(want) && a.speed > MOVE_MIN && (fwdClip === this.map.run || fwdClip === this.map.walk),
+        a.moveAngle,
+      );
       if (!this.shot && this.current) {
         if (LOCO_STATES.has(want))
           this.current.timeScale =

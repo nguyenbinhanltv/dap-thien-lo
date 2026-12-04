@@ -154,6 +154,12 @@ export function bodyYawWhileAiming(aim: number, move: number, max = TWIST_MAX, c
  */
 export const AIM_BACK = { on: (105 * Math.PI) / 180, off: (75 * Math.PI) / 180 } as const;
 
+/**
+ * Giây trận giữ thêm thế chạy lùi sau khi hết giữ hướng ngắm (vòng #C69): đòn thường giữ ~0,3 s mỗi ~0,5 s, không giữ thêm thì thân quay 180° ra
+ * rồi vào mỗi nhát (đo: 600°/s khi chạy chéo sau); 0,35 s vẫn quay 360° giữa hai chiêu cách 0,9 s. Hết giữ thêm thì thân quay về hướng chạy.
+ */
+export const AIM_BACK_LINGER = 0.6;
+
 /** Có chạy lùi (hông quay lưng về hướng chạy `move`) khi ngắm `aim` không; `was` = khung trước (trễ `AIM_BACK`). */
 export function aimRunBack(aim: number, move: number, was: boolean): boolean {
   const d = Math.abs(wrapAngle(aim - move));
