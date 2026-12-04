@@ -205,7 +205,8 @@
    hình pha lê. Chỉ tranh `stone` (Đạo Bài vốn sẫm, nét SVG dự phòng màu kim vẫn đọc rõ); nằm trong ô 16 px, không đổi bố cục ấn. */
 .tm-kit .shp-price > .tm-iw:has(> .tm-spr[data-i='stone']) {
   border-radius: 50%;
-  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--u-tm-ink) 34%, transparent) 0 55%, color-mix(in srgb, var(--u-tm-ink) 12%, transparent) 80%, transparent);
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--u-tm-ink) 42%, transparent) 0 60%, color-mix(in srgb, var(--u-tm-ink) 22%, transparent) 85%, transparent);
+  box-shadow: 0 0 3px 1px color-mix(in srgb, var(--u-tm-ink) 24%, transparent);
 }
 .tm-kit .shp-price > .tm-iw > .tm-spr[data-i='stone'] { filter: drop-shadow(0 0 0.6px var(--u-tm-ink)) drop-shadow(0 0.5px 0 color-mix(in srgb, var(--u-tm-ink) 55%, transparent)); }
 .shp-price[data-free] { border-color: var(--u-tm-gold-deep); box-shadow: inset 0 0 0 2px var(--u-tm-paper), inset 0 0 0 3px var(--u-tm-gold); color: var(--u-tm-gold-deep); padding: 0 9px; }
