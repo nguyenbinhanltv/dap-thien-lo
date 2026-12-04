@@ -725,7 +725,8 @@ export class MonsterModel implements MonsterView {
     if (moving) this.phase += dt * (5 + speed * 1.5);
     const sw = moving ? Math.sin(this.phase) : 0;
     if (this.bossIn >= 0) {
-      this.bossIn -= dt;
+      // chế độ chơi tay (#C47): cú đập đã hẹn đi theo đồng hồ trận (khựng đòn dừng mô phỏng), không theo khựng trúng đòn riêng
+      this.bossIn -= a.clockLag === undefined ? dt : Math.max(0, realDt - a.clockLag);
       if (this.bossIn <= 0) {
         this.bossIn = -1;
         this.attackT = BOSS_SMASH_LEN;

@@ -213,6 +213,8 @@ interface Shot {
   move?: boolean;
   /** Đòn lớn: khung chạm (giây trong clip, 1×). Qua khung này thì phần thu đòn nhường cho đòn kế / đi lại (#C41). */
   impact?: number;
+  /** Đòn lớn là cú đòn thường đã hẹn (`bossMove('strike')`, #C47): đặc chiêu (nện / quạt) được cắt ngang nó. */
+  strike?: boolean;
   /** Hết thì nối sang clip này (ngã → đứng dậy). */
   next?: string;
   /** Đang nằm sau khi ngã: tuổi (giây) để kéo dậy sớm khi di chuyển. */
@@ -233,15 +235,21 @@ export interface BossMove {
 /** Giới hạn tốc độ phát động tác đòn lớn để khớp lúc chạm: chậm/nhanh hơn nữa thì động tác trông sai. */
 const MOVE_RATE_MIN = 0.6;
 const MOVE_RATE_MAX = 1.5;
+/** Phần lấy đà tối đa được bỏ khi vào clip muộn (`moveTiming`, #C47). */
+const MOVE_LATE_MAX = 0.65;
 
 /**
- * Tốc độ phát và thời gian chờ để khung `impact` của clip rơi đúng sau `delay` giây: ưu tiên phát ngay (đổi tốc độ
- * trong khoảng cho phép), còn dư thời gian thì chờ rồi mới phát.
+ * Tốc độ phát, thời gian chờ và điểm vào clip để khung `impact` của clip rơi đúng sau `delay` giây: ưu tiên phát ngay (đổi tốc độ
+ * trong khoảng cho phép), còn dư thời gian thì chờ rồi mới phát; nhanh nhất vẫn không kịp thì vào clip muộn `from` giây (bỏ bớt phần lấy đà,
+ * #C47: cú đớp 0,5 s của Ải Chủ / tinh anh phải trúng ở khung sát thương 0,3 s của `ActionSim`).
  */
-export function moveTiming(impact: number, delay: number): { rate: number; wait: number } {
-  const rate = Math.min(MOVE_RATE_MAX, Math.max(MOVE_RATE_MIN, impact / Math.max(delay, 1e-3)));
-  const wait = delay - impact / rate;
-  return { rate, wait: wait > 1e-6 ? wait : 0 };
+export function moveTiming(impact: number, delay: number, late = true): { rate: number; wait: number; from: number } {
+  const d = Math.max(delay, 1e-3);
+  const rate = Math.min(MOVE_RATE_MAX, Math.max(MOVE_RATE_MIN, impact / d));
+  // giữ ít nhất 35% phần lấy đà (vào quá muộn thì clip mờ thẳng vào tư thế chạm, không còn nhịp gồng); `late` false = không vào muộn (nện / quạt)
+  const from = late ? Math.min(Math.max(0, impact - d * rate), impact * MOVE_LATE_MAX) : 0;
+  const wait = delay - (impact - from) / rate;
+  return { rate, wait: wait > 1e-6 ? wait : 0, from: from > 1e-6 ? from : 0 };
 }
 
 /**
@@ -333,7 +341,7 @@ export class SkinnedCharacter implements CharacterView {
   protected combatBias = false;
   /** Lao người hiện tại (m, về trước), cho test. */
   lunge = 0;
-  private pendingMove: { clip: string; rate: number; left: number; impact: number } | null = null;
+  private pendingMove: { clip: string; rate: number; left: number; impact: number; strike: boolean } | null = null;
   /** Trạng thái nhận ở khung gần nhất (để quyết định có ra chiêu được không). */
   private last: AnimState | null = null;
   /** Số lần ra đòn (cho vệt/hạt theo nhân vật). */
@@ -445,12 +453,20 @@ export class SkinnedCharacter implements CharacterView {
    * Phát clip đòn lớn một lần sao cho khung `impact` (giây, ở 1×) rơi đúng sau `delay` giây. Đang có đòn lớn khác
    * (vd. slam thả nhiều vùng cùng lúc) thì bỏ qua. Trả false nếu asset không có clip.
    */
-  playMove(clip: string, impact: number, delay: number): boolean {
+  playMove(clip: string, impact: number, delay: number, strike = false): boolean {
     if (!this.clips.has(clip)) return false;
-    if (this.dead || this.pendingMove || this.moveHeld()) return true;
-    const { rate, wait } = moveTiming(impact, delay);
-    if (wait > 0) this.pendingMove = { clip, rate, left: wait, impact };
-    else this.startMove(clip, rate, impact);
+    if (this.dead) return true;
+    if (this.pendingMove || this.moveHeld()) {
+      // đòn lớn đang chờ / chưa chạm: giữ, trừ khi nó chỉ là cú đòn thường đã hẹn mà đòn mới là đặc chiêu (#C47: Ải Chủ vung đòn thường ngay trước
+      // khi gồng đặc chiêu thì cú nện vẫn hiện, chạm đúng lúc vạch nổ; trước đó cú nện bị bỏ, vạch nổ không có động tác)
+      const cur = this.pendingMove ? this.pendingMove.strike : !!this.shot?.strike;
+      if (strike || !cur) return true;
+      this.pendingMove = null;
+    }
+    // chỉ cú đòn thường được vào clip muộn (cue đến muộn / clip dài); nện / quạt giữ nguyên phần lấy đà như trước
+    const { rate, wait, from } = moveTiming(impact, delay, strike);
+    if (wait > 0) this.pendingMove = { clip, rate, left: wait, impact, strike };
+    else this.startMove(clip, rate, impact, from, strike);
     return true;
   }
 
@@ -656,7 +672,11 @@ export class SkinnedCharacter implements CharacterView {
   }
 
   update(realDt: number, a: AnimState): void {
-    const dt = this.hit.update(realDt);
+    // Chế độ chơi tay (#C47): khựng đòn dừng đồng hồ trận → animation chỉ tiến phần đồng hồ trận đã chạy. Đòn đã hẹn (đang chờ / chưa qua khung
+    // chạm) đi THEO ĐỒNG HỒ TRẬN thôi (khựng trúng đòn riêng của chính con quái không làm khung chạm trễ hơn sát thương); còn lại lấy nhỏ hơn với nó.
+    const own = this.hit.update(realDt);
+    const lag = a.clockLag;
+    const dt = lag === undefined ? own : this.pendingMove || this.moveHeld() ? Math.max(0, realDt - lag) : Math.min(own, Math.max(0, realDt - lag));
     this.hitAge += realDt;
     if (this.dead && this.deathTurn.t < 1) this.deathTurn.t = Math.min(1, this.deathTurn.t + realDt / DEATH_TURN_S);
     this.inner.position.x = this.hit.shake;
@@ -692,9 +712,9 @@ export class SkinnedCharacter implements CharacterView {
       if (this.pendingMove) {
         this.pendingMove.left -= dt;
         if (this.pendingMove.left <= 0) {
-          const { clip, rate, impact } = this.pendingMove;
+          const { clip, rate, impact, strike } = this.pendingMove;
           this.pendingMove = null;
-          this.startMove(clip, rate, impact);
+          this.startMove(clip, rate, impact, 0, strike);
         }
       }
       if (this.shot && this.holdStates.has(want) && (!this.shot.move || want === 'stun')) {
@@ -1124,7 +1144,7 @@ export class SkinnedCharacter implements CharacterView {
     return true;
   }
 
-  private startMove(clip: string, rate: number, impact: number): void {
+  private startMove(clip: string, rate: number, impact: number, from = 0, strike = false): void {
     let act = this.actions.get(clip);
     if (!act) {
       act = this.mixer.clipAction(this.clips.get(clip)!);
@@ -1134,9 +1154,10 @@ export class SkinnedCharacter implements CharacterView {
     act.clampWhenFinished = true;
     act.timeScale = rate;
     act.reset();
+    act.time = from;
     this.fadeTo(act, SKIN_TUNE.moveFade);
     // Trạng thái 'attack': trúng đòn không cắt ngang động tác (xem onHit).
-    this.shot = { state: 'attack', action: act, left: act.getClip().duration / rate, move: true, impact };
+    this.shot = { state: 'attack', action: act, left: (act.getClip().duration - from) / rate, move: true, impact, strike };
   }
 
   private fadeTo(next: THREE.AnimationAction, fade: number): void {
@@ -1337,6 +1358,6 @@ export class SkinnedMonster extends SkinnedCharacter implements MonsterView {
 
   bossMove(kind: BossMoveKind, delay: number): boolean {
     const m = this.moves[kind];
-    return !!m && this.playMove(m.clip, m.impact, delay);
+    return !!m && this.playMove(m.clip, m.impact, delay, kind === 'strike');
   }
 }

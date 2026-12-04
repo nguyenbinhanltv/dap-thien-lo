@@ -29,6 +29,11 @@ export interface AnimState {
   lookAt?: { x: number; y: number; z: number };
   /** Boss bị ngắt chú hoặc mất thế (cờ MF_STUN). */
   stunned?: boolean;
+  /**
+   * Phần `dt` (giây) của khung mà đồng hồ trận KHÔNG chạy (chế độ chơi tay: khựng đòn của người chơi dừng `ActionSim`, #C47): animation của quái
+   * chỉ tiến `dt − clockLag` để khung chạm của đòn đang gồng đứng cùng mô phỏng. Bỏ trống = ngoài chế độ chơi tay (giờ thật, như cũ).
+   */
+  clockLag?: number;
 }
 
 /**

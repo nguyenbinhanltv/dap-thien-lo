@@ -12,6 +12,7 @@ import type { Scenario } from '../lib/scenario';
 import { sheet, snap, writeJson } from '../lib/shot';
 import { checkIdlePerf, findBaseline, mergeBaseline, type IdleBaseline, type IdlePerfRow } from '../lib/idleGate';
 import type { Page } from 'playwright';
+import { installSyncProbe, syncRows, syncSummary } from '../lib/syncProbe';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -82,7 +83,7 @@ function frameStat(pg: Page): Promise<FrameStat> {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--windup N] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]',
+  usage: '[--mode replay|action] [--server 1] [--sync 1] [--syncstop 0.25,0.5|none] [--impacts json] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--windup N] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : view === '360' ? [360, 800] : [1280, 720];
@@ -137,6 +138,13 @@ export default {
           P.f.push([performance.now() - t0, g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls, g.renderer.info.render.triangles]);
         };
       });
+      // `--sync 1` (#C47): đo lệch vạch nổ / khung chạm động tác của Ải Chủ + tinh anh so với khung sát thương của mô phỏng; `--syncstop 0.25,0.5`
+      // ép khựng 90 ms ở các mốc đó (giây mô phỏng sau vạch báo), `--syncstop none` không ép; `--impacts '{"id":{"attack":0.4}}'` khung chạm clip đòn thường
+      const syncOn = num('--sync', 0) > 0;
+      if (syncOn) {
+        const ss = opt('--syncstop', '0.25,0.5');
+        await installSyncProbe(pg, { stops: ss === 'none' ? [] : ss.split(',').map(Number), stopSec: 0.09, impacts: JSON.parse(opt('--impacts', '{}')) as Record<string, Record<string, number>> });
+      }
       const ast = () => pg.evaluate(() => {
         const s = (window as unknown as { __action: { state(): Record<string, unknown> } }).__action.state();
         return { wave: s.wave, kills: s.kills, total: s.total, alive: s.alive, ended: s.ended, winner: s.winner, hp: Math.round((s.me as { hp: number }).hp) };
@@ -221,6 +229,7 @@ export default {
           boss: frames.filter((x) => x.boss).map((x) => x.boss),
         },
         ...(windups.length ? { windups } : {}),
+        ...(syncOn ? await syncRows(pg).then((rows) => ({ sync: { summary: syncSummary(rows), rows } })) : {}),
         ...(serverRun ? { reports, runEnds: await pg.evaluate(() => (window as unknown as { __runEnds: unknown[] }).__runEnds) } : {}),
         // Biển Quái: số đo lớp nhịp (loạt, khựng, tiếng), lớp vẽ bầy và số lần HUD vẽ lại bằng React
         ...(hordeMode
