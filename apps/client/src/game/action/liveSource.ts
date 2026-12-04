@@ -1,10 +1,11 @@
 // Nguồn cue của trận SỐNG (chế độ chơi tay): chạy `ActionSim` bước cố định 30 Hz bằng bộ tích lũy theo giờ thật, hit-stop khi MÌNH đánh trúng
-// (45 / 110 ms như trình phát nhật ký), và phơi ra đúng mặt `CueSource` mà `StagePresenter` đọc (thực thể kiểu `StageEnt`, cue kiểu `Cue`).
+// (thang `STAGE_HOLD_MS`: 45 / 60 / 90 ms), và phơi ra đúng mặt `CueSource` mà `StagePresenter` đọc (thực thể kiểu `StageEnt`, cue kiểu `Cue`).
 // Cue `tele` (vạch cảnh báo của quái) không thuộc `Cue` của presenter: tách ra `takeTeles()` để sân khấu vẽ bằng vùng báo có sẵn.
 // Kết quả trận do client mô phỏng (ngoại lệ có chủ đích của chế độ chơi tay); server chỉ cấp thưởng có giới hạn (PR3/PR8).
 import { ACTION_DT, ActionSim, HEV_AIM, HordeSim, isHordePlan, type ActionCue, type ActionEnt, type ActionInput, type ActionPlan, type ActionSimOpts, type HordePlan } from '@dtl/shared';
 import type { CueSource } from '../idle/cueSource';
-import { CORPSE_SEC, HITSTOP_MS, type Cue, type StageEnt } from '../idle/replay';
+import { CORPSE_SEC, type Cue, type StageEnt } from '../idle/replay';
+import { STAGE_HOLD_MS, stageHitTr } from '../idle/hitTierMap';
 
 /** Trần số bước mỗi khung (khung giật dài không bắt mô phỏng chạy bù quá 0,27 s). */
 export const MAX_STEPS_PER_FRAME = 8;
@@ -35,11 +36,26 @@ export function tagCastAim(cues: readonly ActionCue[], sim: HordeSim): void {
   }
 }
 
-/** Hit-stop (giây thật) mà một loạt cue gây ra: chỉ đòn MÌNH (idx `me`) đánh trúng, lấy bậc nặng nhất (không cộng dồn). */
-export function hitStopOf(cues: readonly ActionCue[], me = 0): number {
+/**
+ * Hit-stop (giây thật) mà một loạt cue gây ra: chỉ đòn MÌNH (idx `me`) đánh trúng, lấy cấp nặng nhất (không cộng dồn), theo thang `STAGE_HOLD_MS`
+ * (#C31): đòn hạ quái lính 60 ms, chỉ chiêu cuối (`ult`) / đòn hạ Ải Chủ (`boss`) 90 ms.
+ */
+export function hitStopOf(cues: readonly ActionCue[], me = 0, ult: (skill: string) => boolean = () => false, boss: (idx: number) => boolean = () => false): number {
   let ms = 0;
-  for (const c of cues) if (c.k === 'hit' && c.src === me && c.dst !== me) ms = Math.max(ms, HITSTOP_MS[c.tier]);
+  for (const c of cues) {
+    if (c.k !== 'hit' || c.src !== me || c.dst === me) continue;
+    const tr = stageHitTr(c.tier, { ult: !!c.skill && ult(c.skill), bossKill: c.kill && boss(c.dst) });
+    ms = Math.max(ms, STAGE_HOLD_MS[tr]);
+  }
   return ms / 1000;
+}
+
+/** Id chiêu tối thượng của kế hoạch (như `matchOf` của sân khấu). */
+function ultSkillsOf(plan: ActionPlan): Set<string> {
+  const s = new Set<string>();
+  if (plan.build.ult) s.add(plan.build.ult.skill);
+  for (const k of plan.build.skills) if (k.ult) s.add(k.id);
+  return s;
 }
 
 /** `ActionEnt` → `StageEnt` (tại chỗ): presenter đọc x/z/yaw/hp/alive/visible; `moving` để 0 vì ở đây nghĩa là "đang bước vào sân" (ẩn thanh máu). */
@@ -102,6 +118,9 @@ export class LiveSource implements CueSource {
   private acc = 0;
   private freeze = 0;
   private teles: TeleCue[] = [];
+  private readonly ults: Set<string>;
+  private readonly isUlt = (skill: string): boolean => this.ults.has(skill);
+  private readonly isBoss = (idx: number): boolean => !!this.sim.ents[idx]?.boss;
 
   /** `input()` được gọi đúng một lần MỖI BƯỚC mô phỏng (ô chiêu bấm tay chỉ đi vào bước đầu tiên sau khi bấm). */
   constructor(
@@ -111,6 +130,7 @@ export class LiveSource implements CueSource {
   ) {
     this.horde = isHordePlan(plan) ? new HordeSim(plan, opts) : null;
     this.sim = this.horde ?? new ActionSim(plan, opts);
+    this.ults = ultSkillsOf(plan);
     this.sync(0);
   }
 
@@ -174,7 +194,7 @@ export class LiveSource implements CueSource {
           if (c.k === 'tele') this.teles.push(c);
           else out.push(c as Cue);
         }
-        const stop = hitStopOf(cues);
+        const stop = hitStopOf(cues, 0, this.isUlt, this.isBoss);
         if (stop > 0) {
           // khựng từ khung sau: bỏ phần thời gian còn tích lũy để cú trúng đứng hình thật
           this.freeze = Math.max(this.freeze, stop);

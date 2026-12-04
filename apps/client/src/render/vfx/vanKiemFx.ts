@@ -102,6 +102,8 @@ const VK_ADD_CAP = vec3(FX_MAX_HDR * 0.5);
 const VK_INK = vec3(0.03, 0.035, 0.04);
 /** Lũy thừa an toàn WGSL/GLSL: tránh `pow(0, e)` hoặc số âm sinh NaN làm nổ bloom HalfFloat. */
 const safePow = (x: N, e: N | number): N => pow(max(x, float(1e-5)), e);
+/** `smoothstep` đảo chiều an toàn WGSL (luôn giữ `lo < hi` tránh UB trên WebGPU). */
+const invSmooth = (hi: number | N, lo: number | N, x: N): N => float(1).sub(smoothstep(lo, hi, x));
 /** Nén tiệm cận đỉnh sáng HDR giữ bão hòa sắc độ 4 phong cách thay vì cắt bệt trắng cứng ở trần `FX_MAX_HDR`. */
 const softCapHDR = (col: N, knee = 1.55, slope = 0.34): N => {
   const k = float(knee);
@@ -392,9 +394,9 @@ function inkSwordMaterial(opacity: N): THREE.MeshStandardNodeMaterial {
   const n2 = vnoise(vec2(lp.y.mul(6.2).sub(time.mul(3.4)), lp.x.sub(lp.z).mul(11.0)));
   const field = n1.mul(0.55).add(n2.mul(0.25)).add(float(1).sub(along01).mul(0.2)).toVar();
   const th = float(1).sub(op).mul(1.12).toVar();
-  const active = smoothstep(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
+  const active = invSmooth(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
   const alive = smoothstep(th.sub(0.08), th.add(0.08), field).toVar();
-  const burn = smoothstep(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
+  const burn = invSmooth(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
   const isLight = float(uVk.light);
   const burnCol = mix(vec3(uVk.rune).mul(1.9), vec3(uVk.edge).mul(1.25), isLight);
   const inkEdge = mix(vec3(uVk.yin), burnCol, smoothstep(0.06, 0.2, field.sub(th).add(0.12)));
@@ -419,11 +421,11 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNo
   const r = p.length().toVar();
   const ang = atan(p.y, p.x);
   const sr = r.div(max(u.scale, 0.05)).div(VK_S).toVar();
-  const c1 = smoothstep(0.14, 0, abs(sr.sub(4.2))).toVar();
-  const c2 = smoothstep(0.16, 0, abs(sr.sub(10.5)));
-  const c3 = smoothstep(0.2, 0, abs(sr.sub(17.5)));
-  const oct = smoothstep(0.06, 0, abs(cos(ang.mul(4).add(time.mul(0.55))).mul(10.5).sub(sr))).mul(step(sr, 17.5));
-  const ticks = smoothstep(0.85, 0.98, sin(ang.mul(24).sub(time.mul(1.4)))).mul(smoothstep(0.45, 0, abs(sr.sub(14))));
+  const c1 = invSmooth(0.14, 0, abs(sr.sub(4.2))).toVar();
+  const c2 = invSmooth(0.16, 0, abs(sr.sub(10.5)));
+  const c3 = invSmooth(0.2, 0, abs(sr.sub(17.5)));
+  const oct = invSmooth(0.06, 0, abs(cos(ang.mul(4).add(time.mul(0.55))).mul(10.5).sub(sr))).mul(step(sr, 17.5));
+  const ticks = smoothstep(0.85, 0.98, sin(ang.mul(24).sub(time.mul(1.4)))).mul(invSmooth(0.45, 0, abs(sr.sub(14))));
   // Ấn Thái Cực xoay ở tâm trận đồ (sr < 3,9), lấy mẫu trực tiếp từ atlas 512² của Long Uyên
   const tjP = p.div(max(u.scale, 0.05).mul(VK_S * 3.9)).toVar();
   const tjAng = time.mul(1.15).toVar();
@@ -442,8 +444,8 @@ function groundMaterial(u: { arr: N; scale: N; crack: N }): THREE.MeshStandardNo
   const jag = sin(ang.mul(9).add(n.mul(4.2)));
   const subJag = sin(ang.mul(18).sub(n2.mul(5.2)));
   const rr = r.div(VK_S);
-  const mainCrack = smoothstep(0.13, 0, abs(jag)).mul(float(1).sub(smoothstep(1, 21, rr)));
-  const subCrack = smoothstep(0.08, 0, abs(subJag)).mul(float(1).sub(smoothstep(2.5, 14.5, rr))).mul(0.65);
+  const mainCrack = invSmooth(0.13, 0, abs(jag)).mul(float(1).sub(smoothstep(1, 21, rr)));
+  const subCrack = invSmooth(0.08, 0, abs(subJag)).mul(float(1).sub(smoothstep(2.5, 14.5, rr))).mul(0.65);
   const crack = mainCrack.add(subCrack).clamp(0, 1).toVar();
   const crater = float(1).sub(smoothstep(0, 5.5, rr)).mul(0.85).toVar();
   const ck = crack.add(crater).clamp(0, 1).mul(u.crack).toVar();
@@ -481,7 +483,7 @@ function skySealMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const ang = atan(p.y, p.x);
   const shimmer = vnoise(vec2(ang.mul(6), r.mul(6).sub(time.mul(2.5)))).mul(0.28).add(0.82);
   const rays = smoothstep(0.86, 0.99, abs(cos(ang.mul(16)))).mul(float(1).sub(smoothstep(0.7, 0.96, r))).toVar();
-  const ring = smoothstep(0.03, 0, abs(r.sub(0.88))).add(smoothstep(0.025, 0, abs(r.sub(0.48)))).toVar();
+  const ring = invSmooth(0.03, 0, abs(r.sub(0.88))).add(invSmooth(0.025, 0, abs(r.sub(0.48)))).toVar();
   const core = exp(r.mul(-3.6)).toVar();
   const mask = rays.mul(0.9).add(ring).add(core).clamp(0, 1).mul(float(1).sub(smoothstep(0.92, 1, r))).mul(op).toVar();
   const isLight = float(uVk.light);
@@ -497,15 +499,15 @@ function skySealMaterial(op: N): THREE.MeshStandardNodeMaterial {
   return m;
 }
 
-/** Vòng hào quang quanh chuôi cự kiếm (vòng #28 + #53): trộn 2 lớp cọ mực + cung năng lượng xoay cộng HDR. */
+/** Vòng hào quang quanh chuôi cự kiếm (vòng #28 + #53 + #56): trộn 2 lớp cọ mực + cung năng lượng xoay cộng HDR. */
 function haloMaterial(op: N): THREE.MeshStandardNodeMaterial {
   const m = vkPremul();
   const p = (uv() as N).mul(2).sub(1);
   const r = p.length().toVar();
   const ang = atan(p.y, p.x);
-  const brush = smoothstep(0.14, 0, abs(r.sub(0.72).add(sin(ang.mul(3).add(time.mul(3))).mul(0.04)))).toVar();
-  const inner = smoothstep(0.05, 0, abs(r.sub(0.45))).mul(0.75).toVar();
-  const arc = smoothstep(0.06, 0, abs(r.sub(0.86))).mul(smoothstep(0.3, 0.9, sin(ang.mul(6).sub(time.mul(2.5))))).toVar();
+  const brush = invSmooth(0.14, 0, abs(r.sub(0.72).add(sin(ang.mul(3).add(time.mul(3))).mul(0.04)))).toVar();
+  const inner = invSmooth(0.05, 0, abs(r.sub(0.45))).mul(0.75).toVar();
+  const arc = invSmooth(0.06, 0, abs(r.sub(0.86))).mul(smoothstep(0.3, 0.9, sin(ang.mul(6).sub(time.mul(2.5))))).toVar();
   const mask = brush.add(inner).add(arc).clamp(0, 1).mul(step(r, 1)).mul(op).toVar();
   const isLight = float(uVk.light);
   const lC = mix(vec3(uVk.ripple), vec3(uVk.accent), arc.mul(0.9))

@@ -221,6 +221,8 @@ const uFloorY = uniform(0);
 const flagCol = (f: N) => mix(vec3(uP), vec3(uS), f);
 /** Chống NaN cho lũy thừa trên WGSL/WebGL2 (từ VFXPlaygroundGen2ThreeJS `safe.js`). */
 const safePow = (x: N, p: number | N): N => pow(max(x, 1e-5), p);
+/** `smoothstep` đảo chiều an toàn WGSL (luôn giữ `lo < hi` tránh UB trên WebGPU). */
+const invSmooth = (hi: number | N, lo: number | N, x: N): N => float(1).sub(smoothstep(lo, hi, x));
 /** Nén đỉnh HDR mềm theo đường cong tiệm cận (từ VFXPlayground2Gen2ThreeJS `common.js`), giữ sắc vàng kim/lam/huyết ở lõi nóng thay vì cháy trắng. */
 const softCapHDR = (col: N, knee = 1.18, slope = 0.85): N => {
   const pk = max(col.x, max(col.y, col.z)).toVar();
@@ -240,20 +242,20 @@ function swordMaterial(): THREE.MeshStandardNodeMaterial {
   m.positionNode = tasselSway(lp, ax.along, VK_JIAN_K, true);
   // tua lụa thõng dưới đốc (z < -0,82): coi như đốc để không hiện trước lưỡi
   const vz = max(lp.z.add(0.85).div(2.3), 0.013).toVar();
-  const active = smoothstep(1.08, 0.92, f.w).mul(smoothstep(0.01, 0.09, f.w)).toVar();
+  const active = invSmooth(1.08, 0.92, f.w).mul(smoothstep(0.01, 0.09, f.w)).toVar();
   const n1 = vnoise(vec2(ax.along.mul(2.3).sub(time.mul(2.1)), ax.across.mul(6.5).add(lp.y.mul(5.5))));
   const n2 = vnoise(vec2(ax.along.mul(6.4).sub(time.mul(3.8)), ax.across.mul(13.0).sub(lp.y.mul(8.5))));
   const nz = n1.mul(0.65).add(n2.mul(0.35)).toVar();
   const cut = vz.add(nz.sub(0.5).mul(0.24).mul(active)).toVar();
-  const fres = pow(float(1).sub(abs(normalView.z)), 2);
+  const fres = safePow(float(1).sub(abs(normalView.z)), 2);
   const lu = inkSwordColor(ax.along, ax.across);
   const tint = mix(lu, mix(lu, flagCol(f.x), 0.25).add(vec3(uCore).mul(fres.mul(0.32))), float(1).sub(uInk));
   const base = mix(tint, vec3(uS), f.x.mul(0.14));
   const dist = f.w.sub(cut).toVar();
-  const edge = smoothstep(0.16, 0, dist).mul(active).toVar();
+  const edge = invSmooth(0.16, 0, dist).mul(active).toVar();
   const burnCol = mix(mix(vec3(uS), vec3(uCore), 0.45).mul(2.0), vec3(uS).mul(1.25), uInk);
   const inkRim = mix(INK_DARK, burnCol, smoothstep(0.02, 0.14, dist));
-  m.colorNode = min(mix(base, inkRim, edge.mul(0.92)).add(burnCol.mul(edge.mul(edge).mul(0.65))), HDR);
+  m.colorNode = softCapHDR(mix(base, inkRim, edge.mul(0.92)).add(burnCol.mul(edge.mul(edge).mul(0.65))));
   m.opacityNode = step(cut, f.w);
   m.alphaTest = 0.5;
   m.name = 'fx-kiem-sword';
@@ -268,19 +270,19 @@ function trailGeometry(): THREE.BufferGeometry {
   return g;
 }
 function trailMaterial(): THREE.MeshStandardNodeMaterial {
-  // Vệt phi kiếm 2 lớp (vòng #26): lõi sáng cộng HDR + viền nền mực đậm để đọc sắc nét trên nền giấy ở cả 4 phong cách.
+  // Vệt phi kiếm 2 lớp (vòng #26 + #56): lõi sáng cộng HDR + viền nền mực đậm để đọc sắc nét trên nền giấy ở cả 4 phong cách.
   const m = premul();
   const f = instancedBufferAttribute(TR_A) as N;
   const along = max(min(positionGeometry.z.negate().sub(0.2).div(2.6), 1), 0).toVar();
-  const head = pow(float(1).sub(along), 1.5).toVar();
+  const head = safePow(float(1).sub(along), 1.5).toVar();
   const a = f.x.mul(head).mul(0.85).toVar();
   const inkC = mix(vec3(uP), vec3(uS), head.mul(0.55));
   const inkA = a;
   const darkA = a.mul(0.45);
   const glow = mix(vec3(uP), vec3(uCore), head.mul(0.65)).mul(a.mul(1.25));
-  const cInk = inkC.mul(inkA).add(vec3(uCore).mul(pow(head, 3).mul(a).mul(0.55)));
+  const cInk = inkC.mul(inkA).add(vec3(uCore).mul(safePow(head, 3).mul(a).mul(0.55)));
   const cLit = INK_DARK.mul(darkA).add(min(glow, vec3(1.2)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(darkA, inkA, uInk), 0, 1);
   m.name = 'fx-kiem-trail';
   markBloom(m, 0.35 * VFX_BLOOM_K);
@@ -294,8 +296,11 @@ function flatGeometry(): THREE.BufferGeometry {
 }
 
 function ringMaterial(): THREE.MeshStandardNodeMaterial {
-  // Vòng xung kích 12 thùy vỏ sò 2 tầng (vòng #26 + #38, pattern ScallopedShockwave): vành vỏ sò 12 cánh + vệt gợn mực bên trong + xói mòn nhiễu, nén HDR mềm.
+  // Vòng xung kích 12 thùy vỏ sò 2 tầng (vòng #26 + #38 + #56, pattern ScallopedShockwave): vành vỏ sò 12 cánh + vệt gợn mực bên trong + xói mòn nhiễu, nén HDR mềm.
   const m = premul();
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
   const f = instancedBufferAttribute(RG_A) as N;
   const p = uv().sub(0.5).mul(2);
   const r = length(p).toVar();
@@ -327,16 +332,19 @@ function sparkMaterial(): THREE.MeshStandardNodeMaterial {
   const cInk = mix(vec3(uP), vec3(uCore), 0.45).mul(0.92).add(vec3(uCore).mul(0.35));
   const dA = float(0.32);
   const cLit = INK_DARK.mul(dA).add(min(mix(vec3(uP), vec3(uCore), 0.45).mul(1.35), vec3(1.2)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = mix(dA, float(0.92), uInk);
   m.name = 'fx-kiem-spark';
   markBloom(m, 0.5 * VFX_BLOOM_K);
   return m;
 }
 
-/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch) + ấn Thái Cực xoay ở tâm, trộn 2 lớp mực nền + lõi HDR (vòng #25 + #29). */
+/** Trận đồ bát quái (5 vòng, sao 8 cánh, 8 quẻ, vạch) + ấn Thái Cực xoay ở tâm, trộn 2 lớp mực nền + lõi HDR (vòng #25 + #29 + #56). */
 function arrayMaterial(): THREE.MeshStandardNodeMaterial {
   const m = premul();
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -2;
   const atlas = longUyenTexture();
   const f = instancedBufferAttribute(AR_A) as N;
   const p = uv().sub(0.5).mul(2).toVar();
@@ -380,7 +388,7 @@ function arrayMaterial(): THREE.MeshStandardNodeMaterial {
   const cInk = col.mul(alpha).add(vec3(uCore).mul(tjTex.b.mul(inDisc).mul(f.x).mul(0.65)));
   const dA = alpha.mul(0.42);
   const cLit = INK_DARK.mul(dA).add(min(col.mul(alpha.mul(1.32)), vec3(1.2)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(dA, alpha, uInk), 0, 1);
   m.name = 'fx-kiem-array';
   markBloom(m, 0.34 * VFX_BLOOM_K);
@@ -388,7 +396,7 @@ function arrayMaterial(): THREE.MeshStandardNodeMaterial {
 }
 
 /**
- * Erosion Slash Shader 2 lớp (vòng #26): xói mòn theo `uProgress` + trộn nhân alpha sẵn:
+ * Erosion Slash Shader 2 lớp (vòng #26 + #56): xói mòn theo `uProgress` + trộn nhân alpha sẵn:
  *   - Thủy Mặc: thân cọ khô Phi Bạch + đốm vàng + sợi lõi kim tuyến cộng sáng dọc mép chém;
  *   - Ngân Long / Khắc Kim / U Minh: lớp bóng mực nền dưới vệt chém + thân năng lượng cộng HDR có sợi tia sắc, đọc rõ trên nền giấy sáng.
  */
@@ -406,8 +414,8 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   const prog = f.x;
   const warp = vnoise(vec2(vx.mul(5), vy.mul(4))).toVar();
   const n = vnoise(vec2(vx.mul(10).add(warp.mul(0.9)), vy.mul(5.5))).toVar();
-  const radial = smoothstep(0, 0.32, vy).mul(smoothstep(1, 0.72, vy));
-  const sweep = smoothstep(prog.mul(1.15).sub(0.55), prog.mul(1.15), vx).mul(smoothstep(1, 0.85, vx));
+  const radial = smoothstep(0, 0.32, vy).mul(invSmooth(1, 0.72, vy));
+  const sweep = smoothstep(prog.mul(1.15).sub(0.55), prog.mul(1.15), vx).mul(invSmooth(1, 0.85, vx));
   const erode = smoothstep(prog.mul(0.92), prog.mul(0.92).add(0.25), n.mul(0.55).add(float(1).sub(vx).mul(0.55)));
   const alpha = radial.mul(sweep).mul(erode).mul(float(1).sub(prog.mul(0.72))).mul(inRange).mul(step(0.02, radial.mul(sweep))).toVar();
   const cMain = mix(vec3(uP), vec3(uS), f.w);
@@ -422,7 +430,7 @@ function slashMaterial(): THREE.MeshStandardNodeMaterial {
   const dA = alpha.mul(mix(float(0.55), float(0.28), coreLine)).mul(mix(float(0.6), float(1), dryBrush)).toVar();
   const litGlow = mix(cMain, vec3(uCore), coreLine.mul(0.85)).mul(alpha.mul(1.55));
   const cLit = INK_DARK.mul(dA).add(min(litGlow, vec3(1.25)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(dA, inkA, uInk), 0, 1);
   m.name = 'fx-kiem-slash';
   markBloom(m, 0.42 * VFX_BLOOM_K);
@@ -466,7 +474,7 @@ function planeMaterial(): THREE.MeshStandardNodeMaterial {
   const blotClip = float(1).sub(smoothstep(0.74, 0.96, r)).toVar();
   const mainBlot = float(1).sub(smoothstep(0.32, 0.78, r.add(vnoise(p.mul(3.2)).sub(0.5).mul(0.42)))).mul(blotClip);
   const dropN = vnoise(p.mul(8.5).add(vec2(2.7, 5.1)));
-  const drops = smoothstep(0.76, 0.84, dropN).mul(smoothstep(0.95, 0.58, r)).mul(smoothstep(0.34, 0.52, r)).mul(0.88).mul(blotClip);
+  const drops = smoothstep(0.76, 0.84, dropN).mul(invSmooth(0.95, 0.58, r)).mul(smoothstep(0.34, 0.52, r)).mul(0.88).mul(blotClip);
   const blot = max(mainBlot, drops);
   const base0 = mix(mix(mix(cutEdge, ringM, step(0.5, kind)), orb, step(1.5, kind)), slab, step(2.5, kind));
   const k6 = step(5.5, kind);
@@ -571,16 +579,16 @@ function giantMaterial(): THREE.MeshStandardNodeMaterial {
   const n2 = vnoise(vec2(ax.along.mul(6.0).sub(time.mul(3.4)), ax.across.mul(11.0).sub(lp.y.mul(8.0))));
   const field = n1.mul(0.55).add(n2.mul(0.25)).add(float(1).sub(along01).mul(0.2)).toVar();
   const th = float(1).sub(op).mul(1.12).toVar();
-  const active = smoothstep(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
+  const active = invSmooth(0.99, 0.78, op).mul(smoothstep(0.01, 0.14, op)).toVar();
   const alive = smoothstep(th.sub(0.08), th.add(0.08), field).toVar();
-  const burn = smoothstep(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
-  const rim = pow(float(1).sub(abs(normalView.z)), 2).toVar();
+  const burn = invSmooth(0.18, 0.0, abs(field.sub(th))).mul(active).toVar();
+  const rim = safePow(float(1).sub(abs(normalView.z)), 2).toVar();
   const lu = inkSwordColor(ax.along, ax.across);
   const rimCol = mix(flagCol(f.y), vec3(uCore), 0.55);
   const baseCol = lu.add(rimCol.mul(rim).mul(mix(float(0.62), float(0.28), uInk)));
   const burnCol = mix(vec3(uS).mul(1.9), vec3(uCore).mul(1.25), uInk);
   const inkEdge = mix(INK_DARK, burnCol, smoothstep(0.06, 0.2, field.sub(th).add(0.12)));
-  m.colorNode = min(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))), HDR);
+  m.colorNode = softCapHDR(mix(baseCol, inkEdge, burn.mul(0.9)).add(burnCol.mul(burn.mul(burn).mul(0.65))));
   m.opacityNode = mix(alive, float(1), smoothstep(0.94, 1.0, op)).mul(smoothstep(0, 0.06, op)).clamp(0, 1);
   m.name = 'fx-kiem-giant';
   markBloom(m, 0.52 * VFX_BLOOM_K);
@@ -618,10 +626,10 @@ function ribbonMaterial(): THREE.MeshStandardNodeMaterial {
   const n2 = vnoise(vec2(st.x.mul(11).sub(time.mul(7.5)), st.y.mul(5).sub(time.mul(1.5))));
   const silk = mix(n1, n2, 0.45).toVar();
   const headFade = smoothstep(0, 0.08, st.x);
-  const tailFade = pow(float(1).sub(st.x), 1.45);
-  const edgeMask = smoothstep(1, silk.mul(0.45).add(0.12), dC);
-  const core = smoothstep(0.42, 0, dC).mul(silk.mul(0.25).add(0.75));
-  const spine = pow(float(1).sub(dC).clamp(0, 1), 4.0).mul(silk.mul(0.5).add(0.65)).toVar();
+  const tailFade = safePow(float(1).sub(st.x), 1.45);
+  const edgeMask = invSmooth(1, silk.mul(0.45).add(0.12), dC);
+  const core = invSmooth(0.42, 0, dC).mul(silk.mul(0.25).add(0.75));
+  const spine = safePow(float(1).sub(dC).clamp(0, 1), 4.0).mul(silk.mul(0.5).add(0.65)).toVar();
   const swap = rib.y;
   const cA = mix(vec3(uP), vec3(uS), swap);
   const cB = mix(vec3(uS), vec3(uP), swap);
@@ -631,7 +639,7 @@ function ribbonMaterial(): THREE.MeshStandardNodeMaterial {
   const cInk = col.mul(alpha).add(min(vec3(uCore).mul(spine.mul(alpha).mul(0.75)), vec3(1.1)));
   const dA = alpha.mul(0.42);
   const cLit = INK_DARK.mul(dA).add(min(col.mul(alpha.mul(1.22)).add(vec3(uCore).mul(spine.mul(alpha).mul(0.65))), vec3(1.25)));
-  m.colorNode = min(mix(cLit, cInk, uInk), HDR);
+  m.colorNode = softCapHDR(mix(cLit, cInk, uInk));
   m.opacityNode = clamp(mix(dA, alpha, uInk), 0, 1);
   m.name = 'fx-kiem-ribbon';
   markBloom(m, 0.4 * VFX_BLOOM_K);

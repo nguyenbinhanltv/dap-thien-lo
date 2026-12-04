@@ -754,6 +754,15 @@
 - *Kết quả kiểm chứng:* **0 draw call thêm** (`<= 11` draws mọi khung, trả sạch về 0 khi rảnh), `vitest` (`kiemFx.test.ts` + `vanKiemFx.test.ts` + `skillFxKiem.test.ts` + `longUyenFx.test.ts`: **48/48 pass**); `pnpm typecheck` (10/10), `pnpm docs:paths` (0 lỗi), `vite build` pass, `pnpm lint` (ESLint + Stylelint, 0 lỗi); ảnh trước/sau `skl_thien_kiem_vu` trên WebGPU (`thuymac`, 13 khung) & WebGL2 (`?renderer=webgl2`, 13 khung) hiển thị sắc nét cổng trời Bát Quái 3 tầng + xoáy mây thiên khung, 46 thanh Long Uyên cắm dốc kèm vệt tốc độ đứng & sóng 12 múi, 0 lỗi console, không khung đen.
 - *Mục tiêu vòng tiếp theo:* **Vòng #55** — rà soát & tinh chỉnh sâu hệ shader **Âm Dương Long Uyên Kiếm (`apps/client/src/render/weapons/longUyen/*`)** và **bộ 6 hiệu ứng bespoke (`macNhanFx.ts`, `thienTramFx.ts`, `kiemQuatFx.ts`, `hoiToanFx.ts`, `lietKhongFx.ts`, `thienKiemFx.ts`)** để tối ưu `safePow`/`softCapHDR`, giảm thiểu bất kỳ khả năng NaN WGSL hay cháy sáng nào trên cả 4 phong cách Long Uyên.
 
+## [Vòng #C31] - [Combat] - Thang cấp đòn chơi tay: hạ quái lính là "nặng", chỉ chiêu cuối / hạ Ải Chủ mới là "chiêu cuối"
+**Đã tinh chỉnh:**
+- Soát trước (Kiếm tu cấp 8, Ải 1 Tầng 1, tự lái, móc `ents.hitReact` + `LiveSource.stopLeft`): `ActionSim` chấm bậc 2 cho mọi đòn ≥ 35% máu, `StagePresenter` lại dồn lên một bậc (`TR` 0→1, 1→2, 2→3), nên 21/21 đòn trúng (gần như mọi đòn hạ sói) mang cấp "chiêu cuối": cả sân khấu đứng 110 ms, sói khựng 110 ms + ngã, người chơi khựng 55 ms, rung 0,09 m, camera nảy 1,5; Vạn Kiếm Quy Tông không nặng hơn một nhát thường. Đòn thường liên tiếp vì vậy giật, mất điều khiển ở mỗi con gục.
+- `apps/client/src/game/idle/hitTierMap.ts` (mới): `stageHitTr` giữ đúng bậc (nhẹ / vừa / nặng), chiêu cuối (cờ `ult` của dữ liệu + `ultIds` của trận) hoặc đòn hạ Ải Chủ → "chiêu cuối", đòn của chiêu tối thiểu "vừa" (chiêu trúng Ải Chủ < 12% máu vẫn khựng); `STAGE_PUNCH` 0 / 0,35 / 0,7 / 1,5; `STAGE_HOLD_MS` 0 / 45 / 60 / 90 ms. `stagePresenter.ts` (cue `hit` → `DmgMsg.tr`, nảy camera) và `action/liveSource.ts` (`hitStopOf`: khựng toàn sân khấu, ult theo kế hoạch, Ải Chủ theo thực thể) dùng chung thang. Đòn hạ sói giờ: sân khấu 60 ms, sói 70 ms, người chơi 35 ms, rung 0,05 m, không ngã, nảy 0,7; chiêu cuối giữ 110 ms trên thân + ngã, sân khấu 90 ms. Cú cắn nhẹ của quái lên người chơi (< 12% máu) không còn khựng/rung người chơi.
+- Test `hitTierMap.test.ts` (mới, 6) + `liveSource.test.ts` (thang mới, ult/Ải Chủ 90 ms); `docs/handbook/action-mode.md`. Không đổi `packages/shared` (mô phỏng, sát thương, thời gian giữ nguyên), không đổi draw call.
+**Kiểm chứng:** typecheck, lint, vitest `src/game/idle` + `src/game/combat` + `src/game/action` 308/308, vite build. Đo trong trận (cùng seed, 6 s sau giây 9): khựng toàn sân khấu trước 5 lần / 435 ms (~110 ms mỗi lần) → sau 3 lần / 200 ms (~67 ms, khung 120 Hz); cấp đòn trước 18/18 "chiêu cuối" → sau đòn thường hạ sói "nặng", chỉ đòn Vạn Kiếm "chiêu cuối". `shots idlestage --mode action` trước/sau WebGPU + WebGL2 (+ Ải Chủ WebGPU sau): 0 lỗi console, draw p95 75–77 không đổi. vfx-reviewer: không chặn; đã sửa 2 góp ý (đòn chiêu trúng Ải Chủ tối thiểu "vừa", khựng toàn sân khấu theo cùng thang).
+**Gợi ý vòng tiếp theo:**
+- Khung camera chơi tay: `FollowCam` đặt người chơi giữa khung trong khi thanh chiêu + dock + Thanh Khoáng che ~30% dưới màn 1280×720, nên sói lao tới từ phía nam (phía camera) nằm DƯỚI thanh chiêu, số sát thương cũng đè lên nút chiêu. Dời tâm nhìn về phía camera (như `portraitDrop` của Biển Quái) để người chơi ở ~42% chiều cao. Kèm: bảng `HITSTOP_MS` của trình phát lại (`idle/replay.ts`) vẫn 110 ms cho mọi bậc 2 (Tháp/Luận Đạo): đổi sang cùng thang.
+
 ## [Vòng #C30] - [UI/UX] - Đồ Phổ Lục (Luyện Bảo): nhóm theo ô dưới tiêu đề thư pháp, tên ngắn, thẻ giấy có ấn khắc, thẻ khóa = ấn mực khô, Đồ Phổ đang luyện viền kim
 **Đã làm:**
 - `apps/client/src/ui/idle/CodexGrid.tsx` (mới) + `codex.css` (mới) + `ForgeScreen.tsx`: lưới `PaperCard` xám lục phẳng thành các nhóm theo ô (`codexGroups`), tiêu đề tên ô thư pháp + nét cọ kim vuốt + đếm đã mở / tổng. Thẻ đã mở = tờ giấy loang mực, đĩa mực dưới `GearIcon seal` (tranh chưa tải = ấn khắc tên ô), cảnh giới → tên ngắn thư pháp → cấp → nét cọ tiến mảnh. Thẻ khóa = giấy khô có vệt cọ khô, ấn "dương khắc" mực khô + ổ khóa, "chưa mở khóa" + số mảnh cần. Đồ Phổ lò đang dùng: vành kim + nhãn ấn "Đang luyện" đóng xuống, `aria-current`. Rê (chuột) giấy nhấc, đĩa loang vành kim, icon nghiêng; vào = sương nối đuôi 35 ms (trần 14), nét mảnh dâng; giảm chuyển động tách bộ chọn giả phần tử.
@@ -788,6 +797,44 @@
 **Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths, vitest `src/ui/idle` + `src/ui/u2/tm`, `tools/perf`, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau 6 cảnh × 1280/390/360, WebGPU + `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chỉ DOM/CSS, 0 draw call 3D.
 **Gợi ý cho vòng sau:**
 - Dòng phụ "Bế quan …, hạ … trận tại … · Tầng 4" ở 360/390 px rớt "Tầng 4" / "4" xuống dòng mồ côi: tách thành hai dòng có chủ đích (thời gian + nơi cày) hoặc `text-wrap: balance`; cùng lúc soát hộp "Đột Phá" (`DotPha`) theo chuẩn ấn/sương của #C32.
+
+## [Vòng #56] - [Kiếm Tu VFX] - Chuẩn hóa WGSL tuyệt đối cho 2 file lõi `kiemFx.ts` & `vanKiemFx.ts` (`invSmooth` 22 điểm, `safePow`, `softCapHDR`, `polygonOffset`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Quét toàn bộ shader TSL trong 2 file lõi `apps/client/src/render/vfx/kiemFx.ts` và `apps/client/src/render/vfx/vanKiemFx.ts` phát hiện **22 lời gọi `smoothstep(hi, lo, x)` đảo biên** (`edge0 > edge1` — hành vi không xác định theo đặc tả WGSL trên các trình biên dịch WebGPU nghiêm ngặt), **6 lời gọi `pow()` trần** trong `kiemFx.ts` dễ sinh `NaN` khi base tiệm cận 0, nhiều chỗ kẹp HDR cứng `min(..., HDR)` gây gãy dải màu (flat clipping) thay vì nén tiệm cận mềm `softCapHDR`, và `ringMaterial`/`arrayMaterial` chưa có `polygonOffset` chống z-fighting trên mặt sân phẳng.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/kiemFx.ts`:
+    - Bổ sung helper `invSmooth(hi, lo, x) = float(1).sub(smoothstep(lo, hi, x))` thay thế toàn bộ **9 điểm `smoothstep` đảo biên** trên `swordMaterial`, `slashMaterial`, `planeMaterial` (ink drops), `giantMaterial` và `ribbonMaterial`.
+    - Thay toàn bộ **6 lời gọi `pow()` trần** bằng `safePow()`.
+    - Thay toàn bộ kẹp cứng `min(..., HDR)` trên `sword`, `trail`, `spark`, `array`, `slash`, `giant` và `ribbon` bằng nén mềm tiệm cận `softCapHDR()` giữ sắc thái Thuỷ Mặc (mực đen + vàng kim/ngọc lõi sáng không cháy bệt).
+    - Bổ sung `polygonOffset: true` (`polygonOffsetFactor: -1`, `polygonOffsetUnits: -2`) cho `ringMaterial` và `arrayMaterial` để triệt tiêu z-fighting với mặt đất.
+  - `apps/client/src/render/vfx/vanKiemFx.ts`:
+    - Bổ sung helper `invSmooth(hi, lo, x)` thay thế toàn bộ **13 điểm `smoothstep` đảo biên** trên `inkSwordMaterial`, `groundMaterial`, `skySealMaterial` và `haloMaterial`.
+    - Giữ nguyên budget draw calls (`KiemFx <= 11`, `VanKiemFx <= 8`, 0 draw khi idle, 0 alloc trong `update()`).
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r56/after/anh_bo_webgpu/u-006.png`) và WebGL2 (`r56/after/anh_bo_webgl2/u-001.png`, `u-002.png`): 0 lỗi console; phi kiếm Long Uyên, vệt mực, vòng 12 cánh, vết chém và tia lóe hiển thị sắc nét đồng nhất, không NaN/cháy trắng/z-fighting.
+- **Gợi ý cho vòng sau**:
+  - Vòng #57: Nâng cấp nhịp diễn hoạt 5 bước và tương phản Thuỷ Mặc cho `apps/client/src/game/fx/longUyenFx.ts` (giữ 0 draw call thêm: thêm nhịp nén tụ khí trước bung ở cuối `orbit()`, bụi gió/mực hướng vung kiếm cho combo `basic`, dải hạt bám theo 3 luồng bán nguyệt của `burstFx()`, và tương phản vết mực đậm + lõi sáng khi `impact()`).
+
+## [Vòng #57] - [Long Uyên VFX] - Nhịp tụ-nén-bung 5 bước, gió kiếm cho `basic`, dải hạt 3 luồng bán nguyệt & tương phản mực-lõi trong `longUyenFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/game/fx/longUyenFx.ts` trước đó dùng đường cong tụ lực tuyến tính (chưa có nhịp nén giữ trước bung), `orbit()` chưa siết quỹ đạo hút vào thân kiếm ở cuối pha tụ, đòn thường `basic` bỏ trống thời điểm rời tay (`burstDone` không phát hạt gió kiếm), `burstFx()` chỉ nổ vòng tròn đẳng hướng chưa liên kết trục bay của 3 lưỡi trăng `FAN`, và `impact()` chỉ có chớp `glow` chưa có lớp mực đậm nền làm bật tương phản trên sân giấy sáng Thủy Mặc.
+- **Đã làm**:
+  - `apps/client/src/game/fx/longUyenFx.ts` (**0 draw call thêm**, 0 alloc trong `update()`):
+    - Lưu `combo` trên `CastState` và nâng cấp đường cong `setCharge` theo 5 nhịp: tụ tăng tốc `0..0,78` (`0→0,82`) → **nhịp nén giữ cực đại** `0,78..1,0` (`0,82→1,0`) → hạ dứt khoát theo bình phương `(1-u)²` sau khi phát.
+    - Nâng cấp `orbit()`: trong 22% cuối (`hold > 0`), thu hẹp bán kính quỹ đạo và tăng mạnh lực hút hướng tâm (`pull + hold * 2.4`) giúp linh khí Âm/Dương siết hẳn vào thanh kiếm trước khi bùng phát.
+    - Bổ sung `basicReleaseFx()`: ở khoảnh khắc lưỡi trăng đòn thường rời tay, phát chùm giọt mực & tia gió kiếm quét đúng hướng `BASIC_SWING[combo % 3]` (và micro-shake nhẹ `0,08` ở đòn kết combo thứ 3 nếu không bật giảm chuyển động).
+    - Nâng cấp `burstFx()`: bổ sung **3 dải hạt mực + kim tuyến phóng dọc đúng 3 góc quạt `FAN`** (`-0,15 / 0 / +0,15 rad`) nối liền Thái Cực Trận với 3 lưỡi trăng đang lao đi.
+    - Nâng cấp `impact()` lên 4 tầng: bổ sung **lõi giọt mực đậm ngắn (`dust`, `pc.yin`)** nằm sau chớp sáng `glow` để làm bật rõ tương phản Mực-Khí trên cả 4 phong cách Long Uyên.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_khi_tram` trên WebGPU (`r57/after/khi_tram_webgpu/u-003.png`, `u-005.png`) và WebGL2 (`r57/after/khi_tram_webgl2/u-008.png`, `u-010.png`): 0 lỗi console; Thái Cực Trận + 3 lưỡi trăng + đòn thường `phi_kiem` sắc nét đồng nhất, không cháy bệt hay đứt hình.
+- **Gợi ý cho vòng sau**:
+  - Vòng #58: Nâng cấp `apps/client/src/render/weapons/longUyen/sword.ts` (quán tính xoay giảm tốc mượt cho Thái Cực hộ thủ sau tụ lực, `smoothstep` độ hiện hào quang & hạt khi rút/tra kiếm) và `apps/client/src/render/vfx/hoiToanFx.ts` (bổ sung xé nét cọ khô phi bạch cuối đuôi `blade` khi tan `0,45 → 0,85 s`, giữ nguyên 4 draw calls và hình bóng `azure-sweep.js`).
 
 ## [Vòng #C34] - [UI/UX] - Đột Phá: tên cảnh giới thư pháp + nét kim, ấn mực "Đột Phá", căn cơ tăng nổi từ sương, nút "Củng Cố" đóng ấn
 **Đã làm:**

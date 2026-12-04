@@ -115,7 +115,8 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
   - Biển Quái: `LiveSource` chạy `HordeSim` khi kế hoạch có phần bầy quái; `hordeView.ts` + `minionPool.ts` vẽ quái lính bằng `render/crowd` (chi tiết ở `docs/handbook/horde.md`). Kế hoạch chơi tay thường không đi qua các đường này.
 - `liveSource.ts`: `LiveSource` là `CueSource` của trận sống.
   - Bước cố định `ACTION_DT` (1/30 s) bằng bộ tích lũy; tối đa 8 bước mỗi khung.
-  - Hit-stop 45/110 ms (`HITSTOP_MS`) chỉ khi MÌNH đánh trúng; lấy bậc nặng nhất, không cộng dồn.
+  - Hit-stop toàn sân khấu chỉ khi MÌNH đánh trúng, lấy cấp nặng nhất, không cộng dồn, theo thang cấp đòn `game/idle/hitTierMap.ts` (#C31): `STAGE_HOLD_MS` 0 / 45 / 60 / 90 ms cho đòn nhẹ / vừa / nặng (gồm đòn hạ quái lính) / chiêu cuối hoặc hạ Ải Chủ.
+  - Cùng thang ấy (`stageHitTr`) cho `StagePresenter` chọn `DmgMsg.tr`: khựng, rung, ngã, nảy camera (`STAGE_PUNCH`) của từng thực thể. Mô phỏng chấm bậc 2 cho mọi đòn ≥ 35% máu nên đòn hạ quái lính là "nặng" chứ không phải "chiêu cuối"; đòn của chiêu tối thiểu "vừa". Chỉ là lớp hình.
   - `ActionEnt` được chép sang `StageEnt`. `moving` luôn là 0 vì presenter hiểu cờ này là "đang bước vào sân" và sẽ ẩn thanh máu. Clip chạy của quái suy ra từ vận tốc.
   - Xác quái tan sau `CORPSE_SEC`.
   - Cue `tele` tách ra `takeTeles()`.
