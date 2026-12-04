@@ -633,8 +633,13 @@
     clip-path: polygon(0 60%, 6% 10%, 100% 0, 96% 100%, 4% 90%);
   }
 }
-:root[data-reduce-motion='true'] :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li),
-:root[data-reduce-motion='1'] :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li) {
+/* Phần tử giả không được nằm trong :is() (trình duyệt bỏ qua): `::before` / `::after` là bộ chọn riêng (vòng #C27). */
+:root[data-reduce-motion='true'] :is(.ld-bt-verdict, .ld-bt-delta, .ld-bt-rw > li),
+:root[data-reduce-motion='1'] :is(.ld-bt-verdict, .ld-bt-delta, .ld-bt-rw > li),
+:root[data-reduce-motion='true'] .ld-bt-verdict::before,
+:root[data-reduce-motion='1'] .ld-bt-verdict::before,
+:root[data-reduce-motion='true'] .ld-bt-verdict::after,
+:root[data-reduce-motion='1'] .ld-bt-verdict::after {
   animation: none;
 }
 :root[data-reduce-motion='true'] :is(.ld-bt-bar > i, .ld-bt-name),
@@ -642,7 +647,9 @@
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-bt-verdict, .ld-bt-verdict::before, .ld-bt-verdict::after, .ld-bt-delta, .ld-bt-rw > li) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-bt-verdict, .ld-bt-delta, .ld-bt-rw > li),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .ld-bt-verdict::before,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .ld-bt-verdict::after {
     animation: none;
   }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.ld-bt-bar > i, .ld-bt-name) {
