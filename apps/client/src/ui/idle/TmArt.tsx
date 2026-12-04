@@ -47,8 +47,11 @@ export const chestArtId = (tier: number): string => 'chest_' + Math.max(1, Math.
 /** Chân dung người chơi theo hướng tu (Luận Đạo). */
 export const playerPortraitId = (path: string): string => (path === 'tuyet_thuc' ? 'por_tuyet_thuc' : 'por_kiem_tu');
 
-/** Chân dung tròn (Ải Chủ theo id quái `boss_*`, boss Tông Môn `sb_*`, Linh Bạn `lb_*`, người chơi `por_*`). */
+/**
+ * Chân dung tròn (Ải Chủ theo id quái `boss_*`, boss Tông Môn `sb_*`, Linh Bạn `lb_*`, người chơi `por_*`). Tranh `por` là bán thân vẽ
+ * sát mép trên (búi tóc, sừng, tai) nên `.tm-art-por` thu tranh lại trong khung tròn để đỉnh đầu không bị vành cắt (`idle.css`, #C50).
+ */
 export function PortraitArt({ id, size, fallback = 'boss', tone }: { id: string | undefined; size: number; fallback?: TmIconName; tone?: 'gold' }) {
-  return <TmArt id={id} size={size} fallback={fallback} round tone={tone} />;
+  return <TmArt id={id} size={size} fallback={fallback} round tone={tone} className="tm-art-por" />;
 }
 
