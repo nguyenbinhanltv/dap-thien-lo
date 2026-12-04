@@ -1067,7 +1067,8 @@ const loi_dinh_nhat_kiem: KiemScript = (fx, c, F) => {
       const x = c.tx + Math.cos(a) * r;
       const z = c.tz + Math.sin(a) * r;
       fx.after(0.05 + k * 0.06, () => {
-        bolt(fx, V(x + (fx.rand() - 0.5) * 2, c.ty + 11.2, z + (fx.rand() - 0.5) * 2), V(x, c.ty + 0.1, z), 5, 0.72, 0.2, 0.26, k % 2 === 0);
+        // #C79: 4 đoạn (trước 5) lệch mạnh hơn chút: vẫn gãy khúc, bớt 1 ô `KF.planes` mỗi tia (5 tia chồng nhau lúc dư chấn 0,44 s)
+        bolt(fx, V(x + (fx.rand() - 0.5) * 2, c.ty + 11.2, z + (fx.rand() - 0.5) * 2), V(x, c.ty + 0.1, z), 4, 0.8, 0.2, 0.26, k % 2 === 0);
         fx.ring(x, c.ty, z, 1.8, 0.38);
         fx.crater(x, c.ty, z, 0.9, 0.95);
         fx.burst(x, c.ty + 0.4, z, 8, 4.5, 0.75);
