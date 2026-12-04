@@ -15,6 +15,7 @@ import { statRows } from './UpgradeScreen';
 import { realmPath } from './realmPath';
 import './cultivate.css';
 import { StickyFoot } from './StickyFoot';
+import { CULT_PANEL_ID, CultTabs, cultTabId } from './CultTabs';
 import { EmptyArt } from './ScreenArt';
 
 export type CultivateTab = 'stat' | 'km' | 'gear' | 'tactic' | 'path' | 'comp';
@@ -42,6 +43,8 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
   const previews = useMemo(() => (tab === 'km' ? rows.map((r) => kmPreview(v, r.line, r.plan.n)) : []), [tab, rows, v]);
   const greedy = useMemo(() => kmGreedy(v), [v]);
   const groups = useMemo(() => groupStats(statRows(v)), [v]);
+  /** ruột tab con đang mở = vùng `tabpanel` của dải tab (`CultTabs`) */
+  const panel = { role: 'tabpanel', id: CULT_PANEL_ID, 'aria-labelledby': cultTabId(tab) } as const;
 
   const done = (r: { done: number; err: IdleErr | null }) => {
     setErr(r.err);
@@ -103,16 +106,20 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
         <RealmTrail level={v.level} />
       </section>
 
-      <div className="cu-tabs" role="tablist" aria-label={term('cultivate')}>
-        {TABS.filter((id) => id !== 'comp' || (api.compSet && v.companion)).map((id) => (
-          <BrushButton key={id} variant="text" size="s" selected={tab === id} dot={id === 'comp' && !!v.badges?.companion} dotLabel={I('dot.label')} onClick={() => setTab(id)} data-testid={'idle-cult-' + id}>
-            {id === 'stat' ? I('cult.tab.stat') : id === 'km' ? term('meridian') : id === 'gear' ? I('tab.build') : id === 'tactic' ? term('tactic') : id === 'comp' ? I('cult.tab.comp') : I('cult.tab.path')}
-          </BrushButton>
-        ))}
-      </div>
+      <CultTabs
+        label={term('cultivate')}
+        dotLabel={I('dot.label')}
+        value={tab}
+        onChange={setTab}
+        tabs={TABS.filter((id) => id !== 'comp' || (api.compSet && v.companion)).map((id) => ({
+          id,
+          label: id === 'stat' ? I('cult.tab.stat') : id === 'km' ? term('meridian') : id === 'gear' ? I('tab.build') : id === 'tactic' ? term('tactic') : id === 'comp' ? I('cult.tab.comp') : I('cult.tab.path'),
+          dot: id === 'comp' && !!v.badges?.companion,
+        }))}
+      />
 
       {tab === 'stat' && (
-        <section className="cu-stat tm-mist-rise" data-testid="idle-stats">
+        <section className="cu-stat tm-mist-rise" data-testid="idle-stats" {...panel}>
           <div className="cu-stat-top">
             <InkRing size={56} tone="gold">
               <span className="cu-lc">{fmt(v.lc.lc)}</span>
@@ -144,7 +151,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'km' && (
-        <section className="cu-km tm-mist-rise" data-testid="idle-km">
+        <section className="cu-km tm-mist-rise" data-testid="idle-km" {...panel}>
           <div className="cu-km-h">
             <small className="idle-dim">{I('up.km.hint', { cap: rows[0]?.cap ?? 0 })}</small>
             <span className="cu-mode" role="group" aria-label={I('cult.mode')}>
@@ -200,7 +207,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'gear' && (
-        <section className="cu-gear tm-mist-rise" data-testid="idle-build">
+        <section className="cu-gear tm-mist-rise" data-testid="idle-build" {...panel}>
           <div className="cu-gear-h">
             <b>{I('build.gear')}</b>
             <small className="idle-dim">
@@ -222,18 +229,20 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
       )}
 
       {tab === 'tactic' && (
-        <div className="tm-mist-rise">
+        <div className="tm-mist-rise" {...panel}>
           <TacticsPanel api={api} />
         </div>
       )}
       {tab === 'comp' && (
-        <div className="tm-mist-rise">
+        <div className="tm-mist-rise" {...panel}>
           <CompanionPanel api={api} />
         </div>
       )}
 
       {tab === 'path' && (
-        <PathScrolls api={api} level={v.level} path={v.path} />
+        <div {...panel}>
+          <PathScrolls api={api} level={v.level} path={v.path} />
+        </div>
       )}
 
       {err && (
