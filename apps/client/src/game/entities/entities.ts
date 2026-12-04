@@ -341,7 +341,7 @@ export class EntityManager {
       v.model.update(isLocal ? myAnimDt : dt, {
         heading: stepX * stepX + stepZ * stepZ > 1e-8 ? Math.atan2(stepX, stepZ) : undefined,
         lookAt: lookMon ? { x: lookMon.x, y: lookMon.y + 1.2, z: lookMon.z } : undefined,
-        moveDir: v.speed > 0.3 ? locoDirOf(v.yaw, v.mvx, v.mvz) : undefined,
+        moveDir: v.dirHold.update(v.speed > 0.3 ? locoDirOf(v.yaw, v.mvx, v.mvz) : undefined, dt),
         moveAngle: v.speed > 0.3 ? locoAngleOf(v.yaw, v.mvx, v.mvz) : undefined,
         speed: v.speed,
         flying: (s.fl & PF_FLYING) !== 0,
