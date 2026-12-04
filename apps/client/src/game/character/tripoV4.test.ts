@@ -331,7 +331,7 @@ describe.skipIf(!haveLp)('Idle hiếm (kt_idle_rare)', () => {
 
 const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
 describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip Tripo nữ riêng thay pose IK cùng tên', () => {
-  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle/run dùng kt_idle/kt_run nữ', async () => {
+  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle dùng kt_idle, chạy dùng `run` Tripo (#C63: kt_run nữ là dáng đi nhanh)', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
     const t = templateOf(h, lib, 'flp');
     expect(t.kt).toBe(true);
@@ -344,7 +344,7 @@ describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu
     }
     expect(t.clips.find((x) => x.name === 'enter_arena')!.duration).toBeCloseTo(libDur('kt_enter'), 3);
     expect(t.clipMap.idle).toBe('kt_idle');
-    expect(t.clipMap.run).toBe('kt_run');
+    expect(t.clipMap.run).toBe('run');
   });
 });
 
