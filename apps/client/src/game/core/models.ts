@@ -698,7 +698,9 @@ export class MonsterModel implements MonsterView {
    * `delay` giây. `attack()` chạy 0,4 s với đỉnh ở 0,2 s sau khi gọi, nên gọi nó ở `delay − 0,2`. Hai vùng liên tiếp (đập nhiều vùng cùng
    * lúc) giữ lần hẹn sớm nhất. Quạt, chữ nhật và tròn dùng cùng một động tác vì model khối không có clip riêng cho từng loại.
    */
-  bossMove(_kind: BossMoveKind, delay: number): boolean {
+  bossMove(kind: BossMoveKind, delay: number): boolean {
+    // đòn thường (`strike`, #C41) giữ `attack()` như cũ ở model khối
+    if (kind === 'strike') return false;
     const at = Math.max(0, delay - BOSS_SMASH_PEAK);
     this.bossIn = this.bossIn >= 0 ? Math.min(this.bossIn, at) : at;
     return true;

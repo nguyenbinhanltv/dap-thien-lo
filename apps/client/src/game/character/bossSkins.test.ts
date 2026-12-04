@@ -163,6 +163,34 @@ describe('boss có xương (asset thật)', () => {
     skins.dispose();
   });
 
+  it('#C41 Hàn Giao chơi tay: qua khung chạm thì đòn kế cắt phần thu đòn (nện → đớp, đớp → nện), chưa tới thì giữ', async () => {
+    const { skins } = await bossSkins();
+    const def = MONSTER.get('boss_han_giao')!;
+    skins.pending(def);
+    await ready(skins, def.id);
+    const mv = MONSTER_SKINS[def.id]!.moves!;
+    // nện (vạch báo 0,8 s): đòn thường 1,0 s sau (mô phỏng thả Ải Chủ sau nổ + 6 bước) vẫn có cú đớp, khung đớp đúng 0,3 s sau
+    const b = skins.create(def) as SkinnedMonster;
+    b.bossMove('slam', 0.8);
+    run(b, anim({ combat: true }), 0.5);
+    expect(b.bossMove('strike', 0.3)).toBe(true); // trước khung chạm: bỏ, nện giữ nguyên
+    expect(b.actionOf('attack')?.isRunning() ?? false).toBe(false);
+    run(b, anim({ combat: true }), 0.5);
+    b.bossMove('strike', 0.3);
+    run(b, anim({ combat: true }), 0.3);
+    expect(b.actionOf('attack')!.time).toBeCloseTo(mv.strike!.impact, 1);
+    // đớp → nện ngay khi Ải Chủ rảnh (0,3 s): nện cắt phần thu của cú đớp, khung chạm đúng lúc nổ
+    const c = skins.create(def) as SkinnedMonster;
+    c.bossMove('strike', 0.3);
+    run(c, anim({ combat: true }), 0.32);
+    c.bossMove('slam', 0.8);
+    run(c, anim({ combat: true }), 0.8);
+    expect(c.actionOf('slam')!.time).toBeCloseTo(mv.slam!.impact, 1);
+    b.dispose();
+    c.dispose();
+    skins.dispose();
+  });
+
   it('niệm chú → chant, bị ngắt → stun; boss không có chant thì đứng thủ', async () => {
     const { skins } = await bossSkins();
     for (const id of ['boss_thu_mo_tuong', 'boss_kiem_khoi']) {
