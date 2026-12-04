@@ -110,6 +110,46 @@ describe('InkSplats (tóe mực khi quái lính chết, #C21)', () => {
     expect(k.live).toBe(1);
   });
 
+  it('stamp (kiếm cắm của Thiên Kiếm Vũ, #C25): vết nhỏ đúng chỗ, hiện ngay, không văng sợi mực, không tính vào loạt chết', () => {
+    const k = make();
+    k.stamp(4, -3, () => 1);
+    expect(k.mesh.visible).toBe(true);
+    expect(k.live).toBe(1);
+    expect(k.stamps).toBe(1);
+    expect(k.splats).toBe(0);
+    expect(k.strands).toBe(0);
+    expect(k.pos[0]).toBe(4);
+    expect(k.pos[1]).toBeCloseTo(1 + INK_SPLAT.lift, 5);
+    expect(k.pos[2]).toBe(-3);
+    expect(k.pos[3]).toBeLessThanOrEqual(INK_SPLAT.stampR * (1 + INK_SPLAT.stampJit) + 1e-6);
+    expect(k.pos[3]).toBeGreaterThanOrEqual(INK_SPLAT.stampR * (1 - INK_SPLAT.stampJit) - 1e-6);
+    // nhỏ hơn vết quái chết (vết kiếm cắm là chấm phụ, không lấp sân)
+    expect(INK_SPLAT.stampR).toBeLessThan(INK_SPLAT.r);
+    // hiện ngay (không trễ như xác đổ), là vết loang (không phải sợi)
+    expect(k.meta[0]).toBe(0);
+    expect(k.meta[2]).toBeLessThan(1.5);
+    k.update(INK_SPLAT.life + 0.1);
+    expect(k.mesh.visible).toBe(false);
+  });
+
+  it('stamp nhường vết quái chết: bộ đệm đầy vết còn sống thì bỏ vết kiếm cắm, vết chết vẫn theo quy tắc cũ', () => {
+    const k = make(true);
+    for (let i = 0; i < k.capacity; i++) k.stamp(i, 0, flat);
+    expect(k.live).toBe(k.capacity);
+    k.update(INK_SPLAT.minAge + 0.05);
+    const st = k.stamps;
+    // chỗ cũ nhất còn trong đời: vết kiếm cắm mới bị bỏ
+    k.stamp(99, 0, flat);
+    expect(k.stamps).toBe(st);
+    // vết chết thì được ghi đè chỗ đã qua minAge
+    wave(k, 1, 500);
+    expect(k.splats).toBe(1);
+    // sau một đời: vết kiếm cắm ghi được lại
+    k.update(INK_SPLAT.life);
+    k.stamp(99, 0, flat);
+    expect(k.stamps).toBe(st + 1);
+  });
+
   it('chỉ mực trộn thường: không cộng, không ghi độ sâu, vẽ dưới bóng bầy', () => {
     const k = make();
     const m = k.mesh.material as { blending: number; depthWrite: boolean; transparent: boolean };

@@ -225,6 +225,8 @@ export interface HordeFxHooks {
   ground?(x: number, z: number): number;
   /** Bóng riêng của mục `ki` trong bộ chiêu (`SKIN_*`, xem `fxSkin`); không có = bóng mặc định theo loại hình. */
   skin?(ki: number): number;
+  /** Kiếm mưa của "kim trời" (#C25) vừa cắm đất ở (x, z): tóe mực nhỏ sát đất (`InkSplats.stamp`). Gọi cho một trong `SKY_SPLASH_EVERY` kiếm. */
+  splash?(x: number, z: number): void;
 }
 
 /** Bóng mặc định theo loại hình (cự kiếm của `drop`…). */
@@ -242,9 +244,16 @@ export const SKIN_PLUM = 4;
  * mã chiêu: MỌI chiêu `line` (Kiếm Khí Trảm của cả hai hướng tu) tự nhận bóng này khi có bồn dải lụa.
  */
 export const SKIN_MOON = 5;
+/**
+ * "Kim trời từ ấn mây" (#C25): `rain` của Thiên Kiếm Vũ vẽ ấn mây vàng lơ lửng (`AoeRibbons` nằm ngang) + kiếm rơi thẳng xuyên ấn, cắm đất tóe mực. Theo mã
+ * chiêu (Hô Phong Hoán Vũ cùng loại hình giữ "lốc mưa xiên"); thiếu bồn dải lụa thì về mưa kiếm mặc định.
+ */
+export const SKIN_SKY = 6;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
   switch (skill) {
+    case 'skl_thien_kiem_vu':
+      return SKIN_SKY;
     case 'skl_mai_hoa_phong_an':
       return SKIN_PLUM;
     case 'skl_ngung_than_an':
@@ -258,7 +267,8 @@ export function fxSkin(skill: string | undefined): number {
   }
 }
 /** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió, nụ mai): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
-const heavy = (skin: number): boolean => skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON;
+const heavy = (skin: number): boolean =>
+  skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON || skin === SKIN_SKY;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -517,6 +527,50 @@ export const MOON = {
 } as const;
 /** Đốm tụ về ngực lúc Chuẩn bị, tia bật ở gốc mỗi lưỡi, tia dọc đường dưới sừng mỗi lưỡi (desktop / máy yếu). */
 export const MOON_SPARKS = { gather: { desktop: 10, low: 5 }, launch: { desktop: 4, low: 2 }, path: { desktop: 6, low: 3 } } as const;
+/**
+ * "Kim trời từ ấn mây" của Thiên Kiếm Vũ (#C25; giây, m, rad, phần). Ấn = ba dải lụa NẰM NGANG (`AoeRibbons`, yIn = yOut) quanh tâm vùng ở độ cao `h`:
+ * vầng mây mực loang (dải rộng, không lõi cộng) + vòng ấn vàng ngoài + vòng trong ngược chiều, mỗi vòng là một nét ensō (đầu sắc giấy trắng, đuôi tưa nối
+ * về đúng chỗ đầu). Camera Biển Quái đứng cố định phía +z (yaw π, nghiêng 1,0 rad): ấn cao 11 m bị mép trên khung cắt, nên hạ còn `h` và trượt về phía
+ * camera `lean` m mỗi m cao (dải nghiêng `iRLean.y`, sâu thêm tới `leanFar` khi vùng ở nửa xa khung); kiếm rơi theo đường trượt đó (phần trượt nằm trong mặt
+ * phẳng y–z nên trên màn không làm kiếm xiên) từ trong vòng ấn (gốc = tâm ấn + `spread` × độ lệch chỗ cắm) xuống vòng vùng trúng: kiếm giữa rơi thẳng như kim,
+ * kiếm ở mép tỏa ra nhẹ (≤ ~20° trên màn) như mưa từ miệng ấn.
+ * Chuẩn bị (`a.wait`): đốm vàng bốc từ ngực người chơi xoáy lên tâm ấn (`gatherAt` phần đầu); từng vòng được cọ vẽ quanh (`at` → `at + draw` của tiến độ,
+ * đầu nét nóng chạy vòng), mây hiện bằng rã ngược. Báo hiệu: vòng vùng trúng mực + chỉ vàng mép (vết `AOE_CIRCLE` sẵn có), lõi ấn sáng dần. Giữ: khựng
+ * 50 ms sẵn có (`SKILL_FEEL.rain`), khung đầu là ấn chớp (`flash`) + tia vàng bắn ngang từ vành ấn. Tấn công: mỗi nhịp ấn nhún xuống `dip` m rồi hồi,
+ * lõi sáng lại (`pulse`), xoay nhanh hơn; kiếm cắm đất có tóe mực nhỏ (`InkSplats`, hook `splash`, một trong `SKY_SPLASH_EVERY` kiếm) + tia vàng. Hậu quả (`out`): ấn
+ * nhấc lên `lift` m, nở, rã nhiễu, lõi tắt; kiếm cắm tan như cũ.
+ */
+export const SKY = {
+  h: 5.6,
+  over: 0.9,
+  lean: 0.5,
+  leanFar: 0.45,
+  spread: 0.5,
+  rings: [
+    // vẽ theo thứ tự: mây dưới cùng, rồi vòng vàng ngoài, vòng trong. Mực nhạt (ấn đọc là VÀNG trên mây, không thành vành đen khoét sân)
+    { rIn: 0.4, rOut: 0.74, y: -0.3, sweep: 1, ink: 0.26, core: 0, at: 0, draw: 0.5, spin: 0.4, phase: 0.9, bleed: 0.7 },
+    { rIn: 0.53, rOut: 0.61, y: 0, sweep: 1, ink: 0.82, core: 1, at: 0.04, draw: 0.5, spin: 0.55, phase: 0, bleed: 0 },
+    { rIn: 0.27, rOut: 0.32, y: 0.12, sweep: -1, ink: 0.7, core: 0.85, at: 0.22, draw: 0.42, spin: -0.9, phase: 2.2, bleed: 0 },
+  ],
+  gatherAt: 0.55,
+  spin: 1.2,
+  pulse: 0.14,
+  dip: 0.3,
+  dipT: 0.2,
+  flash: 0.1,
+  out: 0.7,
+  lift: 1.4,
+  abort: 0.22,
+} as const;
+/**
+ * Độ trượt về camera của ấn mây (#C25) theo chỗ vùng so với người chơi (`dz` = z vùng − z người chơi, `range` = tầm ra chiêu): vùng càng về phía xa camera
+ * (nửa trên khung, dz âm) thì ấn càng trượt về camera để không lọt khỏi mép trên; vùng ở gần / ngay người chơi giữ `SKY.lean`.
+ */
+export const skyLean = (dz: number, range: number): number => SKY.lean + SKY.leanFar * Math.min(1, Math.max(0, -dz / Math.max(1, range)));
+/** Đốm tụ từ ngực lên ấn lúc Chuẩn bị, tia vàng mỗi kiếm cắm đất, tia bắn ngang từ vành ấn ở nhịp đầu (desktop / máy yếu). */
+export const SKY_SPARKS = { gather: { desktop: 12, low: 6 }, land: { desktop: 2, low: 1 }, rim: { desktop: 10, low: 5 } } as const;
+/** Tóe mực cho một trong bấy nhiêu kiếm cắm (desktop / máy yếu): vùng 6 m không thành vũng mực che quái lính mực, bộ đệm vết chung còn chỗ cho vết chết. */
+export const SKY_SPLASH_EVERY = { desktop: 2, low: 3 } as const;
 /** Bán kính cung lưỡi trăng (m) theo nửa bề rộng dải trúng `half` của mô phỏng: hai sừng phủ đúng dải (nhỉnh `wide`); `MOON.R` = cỡ ở dải 1,5 m. */
 export const moonR = (half: number): number => (half * MOON.wide) / Math.sin(MOON.half);
 /** Chỗ lưỡi trồi lên lúc Chuẩn bị và rời gốc lúc trúng (m trước người): mép trong vát của lưỡi không phủ lên nhân vật. */
@@ -527,7 +581,17 @@ const moonAt = (sh: { len: number; speed: number }, fwd: number, t: number): num
 export const moonRibbons = (waves: number, low: boolean): number => waves * (1 + (low ? 1 : MOON.ghosts.length));
 /** Giây rã khi bị hủy giữa lúc báo trước, theo bóng. */
 const abortSec = (skin: number): number =>
-  skin === SKIN_FINGER ? FINGER.abort : skin === SKIN_STORM ? STORM.abort : skin === SKIN_PLUM ? PLUM.abort : skin === SKIN_MOON ? MOON.abort : SEAL.abort;
+  skin === SKIN_FINGER
+    ? FINGER.abort
+    : skin === SKIN_STORM
+      ? STORM.abort
+      : skin === SKIN_PLUM
+        ? PLUM.abort
+        : skin === SKIN_MOON
+          ? MOON.abort
+          : skin === SKIN_SKY
+            ? SKY.abort
+            : SEAL.abort;
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -577,6 +641,8 @@ interface Act {
   hz: number;
   /** Rãnh mực của lưỡi trăng đứng (#C17): quãng lưỡi đầu đã đi (m), giữ lại sau khi lưỡi tắt. */
   gl: number;
+  /** Ấn mây (#C25): độ trượt về camera (m mỗi m cao), chốt lúc ra chiêu theo chỗ vùng so với người chơi (`skyLean`). */
+  lean: number;
 }
 
 /** Độ đậm mực nền theo cỡ vùng: vùng càng lớn càng nhạt (cự kiếm r20 không được che sân). */
@@ -599,7 +665,15 @@ export function liveTtl(sh: HordeShape): number {
 
 /** Giây tan (pha END) theo bóng: phễu gió và hoa mai có Hậu quả dài riêng. */
 const outSec = (a: { skin: number; shape: HordeShape }): number =>
-  a.skin === SKIN_STORM ? STORM.out : a.skin === SKIN_PLUM ? PLUM.out : a.skin === SKIN_MOON ? MOON.out : FADE[a.shape.kind];
+  a.skin === SKIN_STORM
+    ? STORM.out
+    : a.skin === SKIN_PLUM
+      ? PLUM.out
+      : a.skin === SKIN_MOON
+        ? MOON.out
+        : a.skin === SKIN_SKY
+          ? SKY.out
+          : FADE[a.shape.kind];
 
 /** Tuổi (giây từ nhịp trúng) mà chiêu `drop` mới được tắt: cự kiếm cắm + tan, hay phiến ấn lún + rã hết (#C6). */
 const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : GIANT.stick + GIANT.fade);
@@ -615,6 +689,20 @@ export class HordeFx {
   private readonly dropSeed = new Float32Array(FX_DROPS);
   /** Độ cao mặt sân tại chỗ kiếm rơi (NaN = dùng `gy` của khung). */
   private readonly dropY = new Float32Array(FX_DROPS).fill(NaN);
+  /** "Kim trời" (#C25): 1 = kiếm rơi từ ấn mây (gốc theo tâm vùng `dropCx/Cz`), 0 = mưa kiếm mặc định; đã cắm đất (tóe mực + tia đã phát). */
+  private readonly dropK = new Uint8Array(FX_DROPS);
+  private readonly dropHit = new Uint8Array(FX_DROPS);
+  private readonly dropCx = new Float32Array(FX_DROPS);
+  private readonly dropCz = new Float32Array(FX_DROPS);
+  /** Độ trượt về camera của đường rơi (m mỗi m cao, = `a.lean` của chiêu lúc rải loạt). */
+  private readonly dropL = new Float32Array(FX_DROPS);
+  /** Vị trí người chơi ở khung trước (đốm tụ của ấn mây bốc từ ngực), đếm kiếm cắm (máy yếu tóe mực một nửa). */
+  private px = 0;
+  private pz = 0;
+  private landTick = 0;
+  private readonly skyGatherN: number;
+  private readonly skyLandN: number;
+  private readonly skyRimN: number;
   private gy = 0;
   private dropNext = 0;
   private clock = 0;
@@ -707,6 +795,9 @@ export class HordeFx {
     this.moonGatherN = low ? MOON_SPARKS.gather.low : MOON_SPARKS.gather.desktop;
     this.moonLaunchN = low ? MOON_SPARKS.launch.low : MOON_SPARKS.launch.desktop;
     this.moonPathN = low ? MOON_SPARKS.path.low : MOON_SPARKS.path.desktop;
+    this.skyGatherN = low ? SKY_SPARKS.gather.low : SKY_SPARKS.gather.desktop;
+    this.skyLandN = low ? SKY_SPARKS.land.low : SKY_SPARKS.land.desktop;
+    this.skyRimN = low ? SKY_SPARKS.rim.low : SKY_SPARKS.rim.desktop;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({
         on: false,
@@ -738,6 +829,7 @@ export class HordeFx {
         hy: 0,
         hz: 0,
         gl: 0,
+        lean: SKY.lean,
       });
     }
   }
@@ -1161,6 +1253,239 @@ export class HordeFx {
     }
   }
 
+  /** Tầm ra chiêu của hình (m): `rain` / `drop` có `range`, hình bám người chơi thì 1. */
+  private rangeOf(sh: HordeShape): number {
+    return sh.kind === 'rain' || sh.kind === 'drop' ? sh.range : 1;
+  }
+
+  /** Độ cao mặt đất ở tâm vùng của chiêu `a` (không có `ground` thì `gy`). */
+  private groundOf(a: Act, gy: number): number {
+    return this.hooks.ground ? this.hooks.ground(a.x, a.z) : gy;
+  }
+
+  /**
+   * Chuẩn bị của ấn mây (#C25): đốm vàng bốc từ quanh ngực người chơi, xoáy lên tâm ấn, tới nơi ở `SKY.gatherAt` phần pha báo trước (trước kiếm đầu tiên).
+   * Đốm tụ điểm quay thêm 1,1 rad trên đường (`stepSparks`): độ lệch lúc sinh xoay ngược trước để đốm bắt đầu ĐÚNG ở ngực.
+   */
+  private skyGather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'rain') return;
+    const cy = this.groundOf(a, this.gy) + SKY.h;
+    const cz = a.z + a.lean * SKY.h;
+    const c = Math.cos(1.1);
+    const sn = Math.sin(1.1);
+    for (let i = 0; i < this.skyGatherN; i++) {
+      const s = this.spark();
+      const th = (i / this.skyGatherN) * Math.PI * 2 + this.rng() * 0.5;
+      const r = 0.4 + this.rng() * 0.7;
+      const ox = this.px + Math.sin(th) * r - a.x;
+      const oz = this.pz + Math.cos(th) * r - cz;
+      this.spVx[s] = ox * c + oz * sn;
+      this.spVy[s] = this.gy + CHEST.y + this.rng() * 0.6 - cy;
+      this.spVz[s] = oz * c - ox * sn;
+      this.spX[s] = a.x;
+      this.spY[s] = cy;
+      this.spZ[s] = cz;
+      const delay = this.rng() * a.wait * 0.2;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, a.wait * SKY.gatherAt - delay);
+      this.spSize[s] = 0.09 + this.rng() * 0.06;
+      this.spHeat[s] = 0.35 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_POINT;
+      this.spJade[s] = 0;
+    }
+  }
+
+  /** Giữ / Tấn công của ấn mây (#C25, nhịp đầu): tia vàng bắn ngang ra ngoài từ vành ấn vàng, hơi chúc xuống. */
+  private skyRim(a: Act): void {
+    if (!this.sparks || a.shape.kind !== 'rain') return;
+    const R = a.shape.radius * SKY.rings[1].rOut;
+    const cy = this.groundOf(a, this.gy) + SKY.h;
+    const cz = a.z + a.lean * SKY.h;
+    for (let i = 0; i < this.skyRimN; i++) {
+      const s = this.spark();
+      const th = (i / this.skyRimN) * Math.PI * 2 + this.rng() * 0.4;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      this.spX[s] = a.x + ox * R;
+      this.spY[s] = cy;
+      this.spZ[s] = cz + oz * R;
+      const out = 5 + this.rng() * 3;
+      this.spVx[s] = ox * out;
+      this.spVy[s] = -1 - this.rng() * 1.5;
+      this.spVz[s] = oz * out;
+      this.spT[s] = 0;
+      this.spLife[s] = 0.28 + this.rng() * 0.12;
+      this.spSize[s] = 0.07;
+      this.spHeat[s] = 0.75;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = 0;
+    }
+  }
+
+  /** Kiếm `s` của ấn mây vừa cắm đất (#C25): tóe mực nhỏ sát đất (hook `splash`, một trong `SKY_SPLASH_EVERY` kiếm) + tia vàng bật lên ở mũi. */
+  private skyLand(s: number, gy: number): void {
+    const x = this.dropX[s]!;
+    const z = this.dropZ[s]!;
+    const b = this.dropY[s]!;
+    const y = b === b ? b : gy;
+    if (this.landTick++ % (this.low ? SKY_SPLASH_EVERY.low : SKY_SPLASH_EVERY.desktop) === 0) this.hooks.splash?.(x, z);
+    if (!this.sparks) return;
+    for (let j = 0; j < this.skyLandN; j++) {
+      const q = this.spark();
+      const ang = this.rng() * Math.PI * 2;
+      const out = 1.5 + this.rng() * 2.5;
+      this.spX[q] = x;
+      this.spY[q] = y + 0.08;
+      this.spZ[q] = z;
+      this.spVx[q] = Math.sin(ang) * out;
+      this.spVy[q] = 2.5 + this.rng() * 3;
+      this.spVz[q] = Math.cos(ang) * out;
+      this.spT[q] = 0;
+      this.spLife[q] = 0.18 + this.rng() * 0.12;
+      this.spSize[q] = 0.05 + this.rng() * 0.02;
+      // tia đầu nóng hơn (giấy trắng), các tia sau vàng cổ; cộng chồng vẫn dưới trần HDR
+      this.spHeat[q] = j === 0 ? 0.8 : 0.45 + this.rng() * 0.25;
+      this.spMode[q] = SPARK_BALLISTIC;
+      this.spJade[q] = 0;
+    }
+  }
+
+  /**
+   * Kiếm `s` của ấn mây (#C25) ở tuổi `t` (giây từ lúc chạm đất; âm = đang rơi): rơi thẳng từ trong vòng ấn (tâm ấn + `SKY.spread` × độ lệch chỗ cắm, trên
+   * ấn `SKY.over` m để kiếm xuyên qua ấn) xuống chỗ cắm theo đường trượt về camera của ấn, cắm sâu 12% chiều dài, rồi tan như mưa kiếm cũ.
+   */
+  private skySword(s: number, t: number, gy: number, nb: number): number {
+    const b = this.dropY[s]!;
+    const y0 = b === b ? b : gy;
+    const lx = this.dropX[s]!;
+    const lz = this.dropZ[s]!;
+    const cx = this.dropCx[s]!;
+    const cz = this.dropCz[s]!;
+    const H = SKY.h + SKY.over;
+    const sx = cx + (lx - cx) * SKY.spread;
+    const sy = y0 + H;
+    const sz = cz + (lz - cz) * SKY.spread + this.dropL[s]! * H;
+    const vx = lx - sx;
+    const vy = y0 - sy;
+    const vz = lz - sz;
+    const l = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    const ax = vx / l;
+    const ay = vy / l;
+    const az = vz / l;
+    const f = t < 0 ? -t / RAIN.fall : 0;
+    const sink = RAIN.len * 0.12;
+    const tipX = lx - vx * f + ax * sink;
+    const tipY = y0 - vy * f + ay * sink;
+    const tipZ = lz - vz * f + az * sink;
+    const dis = t > RAIN.stick ? (t - RAIN.stick) / RAIN.fade : 0;
+    this.blades.set(
+      nb++,
+      tipX - ax * RAIN.len,
+      tipY - ay * RAIN.len,
+      tipZ - az * RAIN.len,
+      RAIN.len,
+      ax,
+      ay,
+      az,
+      RAIN.width,
+      t < 0 ? Math.min(1, (t + RAIN.fall) / 0.06) : 1,
+      dis,
+      this.dropSeed[s]!,
+      1,
+    );
+    return nb;
+  }
+
+  /**
+   * Ấn mây của Thiên Kiếm Vũ (#C25): ba dải lụa nằm ngang (`SKY.rings`) ở độ cao `SKY.h`, trượt về camera (`iRLean.y`). Báo trước: cọ vẽ từng vòng (đầu nét
+   * chạy quanh), mây hiện bằng rã ngược, lõi sáng dần. Đang mưa: chớp ở khung Giữ, mỗi nhịp nhún xuống rồi hồi + lõi sáng lại + xoay nhanh hơn. Hậu quả:
+   * nhấc lên, nở, rã nhiễu, lõi tắt. Góc xoay tích theo giây hình (`d` = 0 lúc khựng: ấn đứng).
+   */
+  private skyCore(a: Act, cast: boolean, k: number, d: number, gy: number): void {
+    const rb = this.ribbons;
+    if (!rb || a.shape.kind !== 'rain') return;
+    const R = a.shape.radius;
+    const y0 = this.groundOf(a, gy);
+    let ab = 0;
+    let scale = 1;
+    let ink = 1;
+    let coreK: number;
+    let erode = 0;
+    let sink = 0;
+    let bleed = 0;
+    let spinK = 1;
+    if (cast) {
+      ab = a.abort < 0 ? 0 : Math.min(1, a.abort / SKY.abort);
+      coreK = (0.3 + 0.6 * k * k) * (1 - ab);
+      erode = ab;
+      spinK = 0.5 + 0.5 * k;
+    } else if (a.state === LIVE) {
+      const pulse = a.w >= 0 ? Math.exp(-a.w / SKY.pulse) : 0;
+      // nhún: 0 ở khung trúng (không giật ở khung Giữ), sâu nhất giữa `dipT`, hồi về 0
+      const dq = a.w >= 0 ? Math.min(1, a.w / SKY.dipT) : 1;
+      sink = -SKY.dip * Math.sin(dq * Math.PI);
+      coreK = a.age < SKY.flash ? 1 : Math.min(1, 0.7 + 0.3 * pulse);
+      spinK = 1 + pulse;
+    } else {
+      const e = Math.min(1, a.t / SKY.out);
+      scale = 1 + 0.3 * e;
+      ink = 1 - 0.3 * e;
+      coreK = 0.7 * (1 - e) * (1 - e);
+      erode = e;
+      sink = SKY.lift * e * e;
+      bleed = e;
+      spinK = 1 - 0.5 * e;
+    }
+    a.ang += d * SKY.spin * spinK;
+    const rings = SKY.rings;
+    for (let b = 0; b < rings.length && this.nr < rb.capacity; b++) {
+      const B = rings[b]!;
+      // máy yếu bỏ vầng mây (dải rộng nhất, chỉ trang trí): đỡ tô điểm ảnh; vòng ấn vàng + vòng trong là phần đọc được
+      if (this.low && B.core === 0) continue;
+      let head = 1;
+      let tail = 1.25;
+      let er = erode;
+      let sc = scale;
+      if (cast) {
+        // vòng b được vẽ trong [at, at + draw] của tiến độ báo trước; mây (không lõi) hiện bằng rã ngược thay vì vẽ vòng
+        const pr = Math.min(1, Math.max(0, (k - B.at) / B.draw));
+        if (pr <= 0) continue;
+        const eo = 1 - (1 - pr) * (1 - pr);
+        if (B.core > 0) {
+          head = eo;
+          tail = Math.max(0.02, eo * 1.25);
+        } else er = Math.max(er, 1 - eo);
+        sc = 0.9 + 0.1 * eo;
+      }
+      const y = SKY.h + B.y;
+      rb.set(
+        this.nr++,
+        a.x,
+        y0,
+        a.z,
+        R * sc,
+        a.ang * B.spin + B.phase,
+        Math.PI,
+        a.seed + b * 0.37,
+        B.sweep,
+        head,
+        tail,
+        er,
+        ink * B.ink,
+        B.rIn,
+        B.rOut,
+        y,
+        y,
+        B.core * coreK,
+        sink,
+        Math.max(bleed, B.bleed),
+        0,
+        a.lean,
+        0,
+      );
+    }
+  }
+
   /** Tấn công của `fan`: tia lửa bật ra ở thân vách lúc đầu vách đi qua (trễ theo vị trí trên cung), bay ra ngoài + lên, rơi theo trọng lực. */
   private burst(a: Act, gy: number): void {
     if (!this.sparks || a.shape.kind !== 'fan') return;
@@ -1216,7 +1541,10 @@ export class HordeFx {
     // lưỡi trăng đứng (#C17): mọi chiêu `line` khi có bồn dải lụa (thiếu thì lưỡi trăng phẳng cũ trên lưới lưỡi kiếm)
     if (skin === SKIN_DEFAULT && shape.kind === 'line' && this.ribbons) skin = SKIN_MOON;
     a.skin =
-      (skin === SKIN_SEAL && !this.seals) || (skin === SKIN_FINGER && !this.fingers) || (skin === SKIN_STORM && !this.ribbons) || (skin === SKIN_PLUM && !this.petals)
+      (skin === SKIN_SEAL && !this.seals) ||
+      (skin === SKIN_FINGER && !this.fingers) ||
+      ((skin === SKIN_STORM || skin === SKIN_SKY) && !this.ribbons) ||
+      (skin === SKIN_PLUM && !this.petals)
         ? SKIN_DEFAULT
         : skin;
     a.abort = -1;
@@ -1241,14 +1569,20 @@ export class HordeFx {
     a.hy = this.gy;
     a.hz = z;
     a.gl = 0;
+    a.lean = skyLean(z - this.pz, this.rangeOf(shape));
     return a;
   }
 
-  /** Một loạt kiếm mưa chạm đất sau `inSec` giây, rải đều trong vòng tròn (đúng vùng trúng của nhịp). */
-  private rainBatch(x: number, z: number, radius: number, inSec: number): void {
+  /** Một loạt kiếm mưa chạm đất sau `inSec` giây, rải đều trong vòng tròn (đúng vùng trúng của nhịp). `sky` = rơi từ ấn mây (#C25). */
+  private rainBatch(x: number, z: number, radius: number, inSec: number, sky = false, lean = 0): void {
     for (let i = 0; i < this.rainN; i++) {
       const s = this.dropNext;
       this.dropNext = (s + 1) % FX_DROPS;
+      this.dropK[s] = sky ? 1 : 0;
+      this.dropL[s] = lean;
+      this.dropHit[s] = 0;
+      this.dropCx[s] = x;
+      this.dropCz[s] = z;
       const a = this.rng() * Math.PI * 2;
       const r = Math.sqrt(this.rng()) * radius * 0.96;
       this.dropX[s] = x + Math.cos(a) * r;
@@ -1271,8 +1605,10 @@ export class HordeFx {
       const a = this.open(shape, ki, x, z, dx, dz);
       a.wait = Math.max(0.02, v);
       if (shape.kind === 'rain' && a.skin === SKIN_STORM) this.stormGather(a);
-      else if (shape.kind === 'rain') this.rainBatch(x, z, shape.radius, a.wait);
-      else if (shape.kind === 'fan') this.gather(a);
+      else if (shape.kind === 'rain') {
+        this.rainBatch(x, z, shape.radius, a.wait, a.skin === SKIN_SKY, a.lean);
+        if (a.skin === SKIN_SKY) this.skyGather(a);
+      } else if (shape.kind === 'fan') this.gather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_SEAL) this.sealGather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_FINGER) this.fingerGather(a);
       else if (shape.kind === 'orbit' && a.skin === SKIN_PLUM) this.plumGather(a);
@@ -1320,7 +1656,11 @@ export class HordeFx {
               this.stormRain(a, 0, shape.every, this.stormRainN);
             }
             if (v + 1 < shape.ticks && slot >= 0) this.stormRain(a, shape.every, shape.every, v + 2 < shape.ticks ? this.stormRainN : Math.ceil(this.stormRainN / 2));
-          } else if (v + 1 < shape.ticks && slot >= 0) this.rainBatch(x, z, shape.radius, shape.every);
+          } else {
+            // ấn mây (#C25): nhịp đầu = khung Giữ, tia vàng bắn ngang từ vành ấn
+            if (a.skin === SKIN_SKY && v === 0) this.skyRim(a);
+            if (v + 1 < shape.ticks && slot >= 0) this.rainBatch(x, z, shape.radius, shape.every, a.skin === SKIN_SKY, a.lean);
+          }
           break;
         case 'orbit':
           if (a.skin === SKIN_PLUM) {
@@ -1375,7 +1715,8 @@ export class HordeFx {
     for (let s = 0; s < FX_SPARKS; s++) {
       const t = this.spT[s]!;
       if (this.spLife[s]! < 0 || t >= 0) continue;
-      if (this.spMode[s] === SPARK_LINEAR || t < -STORM.fall * 1.15) this.spLife[s] = -1;
+      // đốm tụ chưa bắt đầu bay (ấn mây #C25 đang rã vì hủy) cũng bỏ
+      if (this.spMode[s] === SPARK_LINEAR || this.spMode[s] === SPARK_POINT || t < -STORM.fall * 1.15) this.spLife[s] = -1;
     }
   }
 
@@ -1458,6 +1799,8 @@ export class HordeFx {
     const d = Math.min(Math.max(dt, 0), 0.1);
     this.clock += d;
     this.gy = gy;
+    this.px = px;
+    this.pz = pz;
     const g = this.hooks.ground;
     const dec = this.decals;
     const bl = this.blades;
@@ -1672,6 +2015,7 @@ export class HordeFx {
       }
       if (sh.kind === 'fan') this.fanCore(a, cast, k, px, pz, gy);
       else if (sh.kind === 'rain' && a.skin === SKIN_STORM) this.stormCore(a, cast, k, d, gy);
+      else if (sh.kind === 'rain' && a.skin === SKIN_SKY) this.skyCore(a, cast, k, d, gy);
       // lưỡi kiếm của chiêu (hoa mai thay vòng kiếm bằng năm cánh)
       if (sh.kind === 'orbit' && a.skin === SKIN_PLUM) {
         this.plumCore(a, cast, k, d);
@@ -1768,7 +2112,17 @@ export class HordeFx {
         at[s] = -1;
         continue;
       }
+      const sky = this.dropK[s] === 1;
+      // kiếm của ấn mây vừa cắm (#C25): tóe mực + tia vàng đúng một lần, ở khung đầu tiên mũi chạm đất
+      if (sky && t >= 0 && this.dropHit[s] === 0) {
+        this.dropHit[s] = 1;
+        this.skyLand(s, gy);
+      }
       if (nb >= bl.capacity) continue;
+      if (sky) {
+        nb = this.skySword(s, t, gy, nb);
+        continue;
+      }
       const h = t < 0 ? (-t / RAIN.fall) * RAIN.height : 0;
       const tx = this.dropTx[s]!;
       const tz = this.dropTz[s]!;

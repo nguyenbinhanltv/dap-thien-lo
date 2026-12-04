@@ -46,6 +46,9 @@ export const INK_SPLAT = {
   lift: 0.06,
   /** Độ đậm chung (0..1). */
   opacity: 0.72,
+  /** Tóe mực nhỏ ở chỗ kiếm mưa của Thiên Kiếm Vũ cắm đất (#C25, `stamp`): nửa cạnh tấm (m), lệch cỡ ±`stampJit`. */
+  stampR: 0.85,
+  stampJit: 0.15,
 } as const;
 
 export interface InkSplatsOpts {
@@ -91,6 +94,8 @@ export class InkSplats {
   /** Số vết loang / sợi đã sinh từ đầu (công cụ đo). */
   splats = 0;
   strands = 0;
+  /** Số vết tóe kiếm cắm (`stamp`) đã sinh từ đầu (công cụ đo). */
+  stamps = 0;
 
   constructor(o: InkSplatsOpts) {
     this.capacity = o.low ? INK_SPLAT.capLow : INK_SPLAT.cap;
@@ -269,6 +274,21 @@ export class InkSplats {
     const hasDir = dx !== 0 || dz !== 0;
     const ang = hasDir ? Math.atan2(dz, dx) : this.rng() * Math.PI * 2;
     if (this.put(cx, cz, ground, half, hasDir ? 1.15 + this.rng() * 0.2 : 1, ang, S.delay + this.rng() * 0.05, S.life)) this.splats++;
+  }
+
+  /**
+   * Tóe mực nhỏ ở (x, z) ngay khung này (#C25: kiếm mưa của Thiên Kiếm Vũ cắm đất): một vết loang tròn cỡ `stampR`, dùng chung bộ đệm vòng với vết quái chết
+   * nhưng ưu tiên thấp hơn (bộ đệm đầy thì chỉ ghi vào chỗ đã hết đời); tải bộ đệm ngay (không chờ hết bước mô phỏng). Không tính vào loạt chết (không văng
+   * sợi mực).
+   */
+  stamp(x: number, z: number, ground: (x: number, z: number) => number): void {
+    const S = INK_SPLAT;
+    // nhường vết quái chết (phản hồi hạ chính): bộ đệm đầy thì chỉ ghi vào chỗ đã hết đời, không chiếm chỗ đang hiện
+    if (this.used === this.capacity && this.time - this.meta[this.head * 4]! < S.life) return;
+    const half = S.stampR * (1 - S.stampJit + this.rng() * S.stampJit * 2);
+    if (!this.put(x, z, ground, half, 1 + this.rng() * 0.12, this.rng() * Math.PI * 2, 0, S.life)) return;
+    this.stamps++;
+    this.commit();
   }
 
   /** Hết bước: loạt chết đủ lớn thì văng vài sợi mực từ các con đã chọn, theo hướng bật lùi; tải bộ đệm nếu có vết mới. */
