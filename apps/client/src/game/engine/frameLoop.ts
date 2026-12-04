@@ -133,6 +133,7 @@ export function runFrame(eng: Game): void {
   // Lần chậm `keepMover` (khựng Biển Quái, #C53): thân mình vẫn chạy theo mô phỏng nên animation của mình đi giờ thật khi đang di chuyển
   // (hoặc đứng cả hai, hoặc chạy cả hai); đứng yên thì vẫn khựng cùng bầy quái.
   const selfDt = pscale < 1 && eng.fxSlow?.keepMover && eng.speed > MOVE_MIN ? dt : vdt;
+  eng.selfAnimDt = selfDt;
   // Hero light (C1): công tắc chung + tập đồng đội (đổi khi tổ đội đổi).
   const heroOn = heroRimOn();
   if (heroParams.enabled.value !== (heroOn ? 1 : 0)) heroParams.enabled.value = heroOn ? 1 : 0;

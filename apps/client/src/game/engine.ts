@@ -348,6 +348,8 @@ export class Game {
   fxSlow: { scale: number; until: number; keepMover?: boolean } | null = null;
   // `keepMover`: lần chậm này không giữ animation của chính mình khi mình đang chạy (khựng THUẦN HÌNH của Biển Quái: mô phỏng không dừng nên
   // thân vẫn trượt theo mô phỏng; chân phải chạy cùng, không thì người lướt trong tư thế đứng hình, #C53).
+  /** Giây animation của nhân vật mình ở khung vừa vẽ (sau `fxSlow`/`keepMover`): đồng hồ của clip chồng thân mình (#C61, `hordeFeelFx`). */
+  selfAnimDt = 0;
 
   /** Hệ số thời gian trình diễn hiện tại (1 = bình thường). */
   presentationScale(now: number): number {
@@ -637,7 +639,9 @@ export class Game {
           if (this.shake.enabled) this.fxFov = { amt: deg, dur, t: 0 };
         },
         slowmo: (scale, ms) => {
-          if (this.shake.enabled) this.fxSlow = { scale, until: performance.now() + ms };
+          // `keepMover` (#C61): thân mình chạy theo mô phỏng giờ thật nên chân cũng chạy giờ thật khi đang di chuyển (trước đây lướt với chân 0,4×
+          // suốt 250 ms của Vạn Kiếm Quy Tông); đứng yên vẫn chậm điện ảnh, VFX/hạt vẫn chậm.
+          if (this.shake.enabled) this.fxSlow = { scale, until: performance.now() + ms, keepMover: true };
         },
         vignette: (amount, tone, ms) => this.post?.punch(amount, tone, ms),
         soundRate: (id, gain, sid, rate) => {
