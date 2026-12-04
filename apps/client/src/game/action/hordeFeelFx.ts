@@ -8,6 +8,8 @@ import { groundAt } from '../../base/levelCtx';
 import { CritThreads } from '../../render/crowd/critThreads';
 import { sfx } from '../audio/audio';
 import { poseOf } from '../combat/skillPose';
+import { MOVE_MIN } from '../character/states';
+import type { PerformOpts } from '../character/view';
 import type { Game } from '../engine';
 import { hitStopScale } from '../fx/fxSettings';
 import type { Cue } from '../idle/replay';
@@ -23,7 +25,10 @@ const STOP_FX_SCALE = 0.04;
  * trượt trong tư thế vung 98% số khung đang chạy.
  */
 const SWING_SKILL = SKILL.get('skl_phi_kiem');
-/** Cách nhau tối thiểu giữa hai nhát vung (giây thật): khóa đòn chuỗi của `skl_phi_kiem` (0,42 s), đủ để khung trúng của nhát trước (0,26 s) diễn xong. */
+/**
+ * Cách nhau tối thiểu giữa hai nhát vung (giây thật): khóa đòn chuỗi của `skl_phi_kiem` (0,42 s), đủ để khung trúng của nhát trước (0,26 s) diễn xong.
+ * Hook `swing` của `hordeFeel` gọi tối đa mỗi `FEEL.swingGapSec` (0,3 s) nên nhịp thật 0,42–0,6 s (đo ở harness: ~0,43 s).
+ */
 const SWING_CHAIN_SEC = 0.42;
 /** Quá lâu không vung thì chuỗi về đòn đầu (cửa sổ chuỗi của `skl_phi_kiem`). */
 const SWING_RESET_SEC = 2;
@@ -57,6 +62,8 @@ export class HordeFeelFx {
   private swingAt = -1;
   private swingN = 0;
   private castUntil = 0;
+  /** Tùy chọn `perform` của nhát vung (dùng lại; `startPerform` chép trường ngay nên không giữ tham chiếu). */
+  private readonly swingOpts: PerformOpts = { combo: 0, skill: 'skl_phi_kiem', lunge: true };
   /** Khựng hình thuần hình: sân khấu đọc `stopDt` mỗi khung. */
   readonly stop = new VisualStop();
   private disposed = false;
@@ -128,7 +135,11 @@ export class HordeFeelFx {
     const n = this.swingN % 3;
     const pose = SWING_SKILL?.pose && m.perform ? poseOf(SWING_SKILL, n, this.eng.methodOfPlayer(this.eng.sid)) : undefined;
     // không truyền `timing`: nhịp Biển Quái đã có tiếng / khựng / VFX riêng, sự kiện chiêu (windup/hit) của động tác sẽ phát trùng
-    if (pose && m.perform!(pose, { combo: n, skill: 'skl_phi_kiem' })) {
+    const o = this.swingOpts;
+    o.combo = n;
+    // đang chạy: thân đã đi theo mô phỏng, không lao thân tới thêm (lớp `lungeBody` của bộ kt tắt luôn dáng nghiêng chạy ~0,9 s mỗi nhát)
+    o.lunge = this.eng.speed <= MOVE_MIN;
+    if (pose && m.perform!(pose, o)) {
       if (!m.performing?.(pose)) return; // bay / trên không / chết: không phát gì
     } else m.attack();
     this.swingAt = now;
