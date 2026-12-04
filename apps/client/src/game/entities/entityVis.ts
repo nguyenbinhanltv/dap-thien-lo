@@ -14,6 +14,7 @@ import { BAR_ALLY, BAR_BOSS, BAR_ELITE, BAR_ENEMY } from './headBars';
 import { HpTrail } from './hpTrail';
 import { markLabelSpec } from './markLabel';
 import { ArtifactVis } from '../fx/artifactVis';
+import { LocoDirHold } from './locoDirHold';
 
 export interface PState {
   name: string;
@@ -116,6 +117,8 @@ export class PlayerVis {
   /** Vận tốc hiển thị đã làm mượt (m/s) để suy ra đi lùi/ngang so với hướng nhìn (K-4). */
   mvx = 0;
   mvz = 0;
+  /** Hướng đi (tới/lùi/ngang) đã lọc nhấp nháy khi quay gấp (#C52). */
+  readonly dirHold = new LocoDirHold();
   /** Vị trí vài chục khung gần nhất (để lướt hiển thị biết xuất phát từ đâu, K-4). */
   hist: { t: number; x: number; z: number }[] = [];
   /** Chuyển sự kiện chiêu của model ra ngoài (engine/VFX/âm thanh/camera đăng ký). */

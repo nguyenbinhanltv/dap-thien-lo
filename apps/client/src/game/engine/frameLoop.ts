@@ -12,6 +12,7 @@ import { get, pushLog, pushToast, set } from '../../ui/store';
 import { frameStats, RENDER_FAIL_LIMIT, RENDERER_KEY, rendererChoice } from '../core/gpuGuard';
 import { setListener } from '../audio/audio';
 import { type PState } from '../entities/entities';
+import { MOVE_MIN } from '../character/states';
 import { monsterPushRadius, pickPushers } from '../world/grass';
 import { postParams } from '../../render/post';
 import { updateOcclusion } from '../world/occlusion';
@@ -129,6 +130,9 @@ export function runFrame(eng: Game): void {
   // Chậm thời gian TRÌNH DIỄN (VS-1 `slowmo`): chỉ animation/hình/hạt; di chuyển, dự đoán, camera, âm thanh dùng dt thật.
   const pscale = eng.presentationScale(performance.now());
   const vdt = dt * pscale;
+  // Lần chậm `keepMover` (khựng Biển Quái, #C53): thân mình vẫn chạy theo mô phỏng nên animation của mình đi giờ thật khi đang di chuyển
+  // (hoặc đứng cả hai, hoặc chạy cả hai); đứng yên thì vẫn khựng cùng bầy quái.
+  const selfDt = pscale < 1 && eng.fxSlow?.keepMover && eng.speed > MOVE_MIN ? dt : vdt;
   // Hero light (C1): công tắc chung + tập đồng đội (đổi khi tổ đội đổi).
   const heroOn = heroRimOn();
   if (heroParams.enabled.value !== (heroOn ? 1 : 0)) heroParams.enabled.value = heroOn ? 1 : 0;
@@ -142,7 +146,7 @@ export function runFrame(eng: Game): void {
       { x: rp.x, y: rp.y, z: rp.z, yaw: eng.facing, speed: eng.speed, airborne: !eng.cur.grounded && !eng.cur.flying },
       eng.targetId,
       myLevel,
-      vdt,
+      selfDt,
     );
   }
   eng.ents.syncHero();
