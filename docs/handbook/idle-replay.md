@@ -34,7 +34,7 @@ Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts
 | `death` | quái ngã (st = MS_DEAD), tan sau 1,3 s; Ải Chủ chết: cận cảnh |
 | `wave` | đợt mới; quái cũ đã tan, quái mới bước vào (không cắt cảnh) |
 
-Hit-stop của replay (giữ đồng hồ phát lại, ms thật): bậc 1 = 45, bậc 2 = 110; x2 chia đôi; x4 chỉ giữ bậc 2. Chồng lên hit-stop hình của engine (khựng thân nạn nhân) mà không nhân đôi vì đó là hai lớp khác nhau.
+Hit-stop của replay (giữ đồng hồ phát lại, ms thật, `hitStopMs`): cùng thang #C31 của chơi tay (`STAGE_HOLD_MS` ở `hitTierMap.ts`, #C35): bậc 1 = 45, bậc 2 = 60 (đòn ≥ 35% máu, gần như mọi đòn hạ quái lính), chiêu cuối / đòn hạ Ải Chủ = 90 (trước: 110 cho mọi bậc 2); x2 chia đôi; x4 chỉ giữ bậc 2. Chồng lên hit-stop hình của engine (khựng thân nạn nhân) mà không nhân đôi vì đó là hai lớp khác nhau.
 
 ## Nguồn cue và lớp trình bày (03/12, PR5 chế độ chơi tay)
 

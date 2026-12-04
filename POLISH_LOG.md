@@ -845,6 +845,98 @@
 **Gợi ý cho vòng sau:**
 - Vạch mực trên khối căn cơ (`.dp-gains` border-top) hiện trước khi các dòng nổi: cho vạch kéo ra cùng dòng đầu; cân nhắc thêm dòng "Hệ số cảnh giới ×1,6 → ×2,5" nếu người chơi muốn thấy bước nhảy lớn (chỉ hiển thị `realmMul`).
 
+## [Vòng #58] - [Long Uyên & Hồi Toàn Trảm] - Quán tính xoay Thái Cực + `smoothstep` rút/tra kiếm (`sword.ts`) & xé nét cọ khô phi bạch + viền mực sống ngoài (`hoiToanFx.ts`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/render/weapons/longUyen/sword.ts`: khi `charge` hạ về 0 sau xả chiêu, đĩa Thái Cực trên hộ thủ & đốc kiếm dừng tăng tốc tức thì thay vì có quán tính giảm tốc mượt; độ hiện hào quang & hạt (`luFade`) biến thiên tuyến tính khi rút/tra kiếm.
+  - `apps/client/src/render/vfx/hoiToanFx.ts` (`nghich_kiem_chuyen_phong`): kiểm tra ảnh `before` (`r58/before/hoitoan_webgpu/u-002.png`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`) cho thấy thân lưỡi quét 300° hơi nhạt, mép cắt trắng dễ hòa nền, và pha tan `0,58 → 0,85 s` chỉ giảm opacity đồng đều chưa có xé nét cọ khô phi bạch.
+- **Đã làm**:
+  - `apps/client/src/render/weapons/longUyen/sword.ts`:
+    - Bổ sung vận tốc góc có quán tính `spinVel` (`SPIN_ACCEL = 11`, `SPIN_DECAY = 3.6`, suy giảm hàm mũ `exp(-d * rate)`) giúp Thái Cực hộ thủ quay trớn mềm mại sau pha xả lực.
+    - Áp đường cong `smoothstep` (`f * f * (3 - 2 * f)`) khi ghi `luFade` ra 5 lưới để hào quang & hạt hiện/ẩn mượt khi rút/tra kiếm (giữ nguyên mốc ẩn tuyệt đối `visible = false` khi `fade <= 0.001`).
+  - `apps/client/src/render/vfx/hoiToanFx.ts` (**giữ nguyên 4 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`):
+    - Bổ sung xé nét cọ khô phi bạch (`vnoise` 2 tầng lệch hướng về đuôi `tailBias`) + ánh vàng kim `tearRim` bám mép tan trên lớp `blade` trong pha `0,46 → 0,84 s`.
+    - Bổ sung sống mực đậm dọc vai ngoài `inkSpine` (chỉ bật khi `darkMode = 0`) và pha vàng kim cổ `uHt.halo` vào lớp `edge` trên phong cách Thủy Mặc giúp vòng quét 300° tách khối sắc nét vượt trội trên giấy xuyến mà không ảnh hưởng 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_nghich_kiem_chuyen_phong` trên WebGPU (`r58/after/hoitoan_webgpu/u-006.png`, `u-007.png`) và WebGL2 (`r58/after/hoitoan_webgl2/u-002.png`, `u-003.png`): 0 lỗi console; vòng quét 300° sắc nét rõ sống mực-ngọc-vàng kim cổ và tan rách phi bạch tự nhiên trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #59: Đánh bóng tương phản Thủy Mặc & đọc hình trên nền giấy sáng cho `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — Kiếm Khí Quạt 5 đạo 60° `energy-sword-wave.js`, giữ nguyên 11 draw calls và toàn bộ bể hạt/hình khối nguyên bản).
+
+## [Vòng #59] - [Mặc Nhận Liên Bộc] - Đánh bóng tương phản Thủy Mặc, vai mực, phi bạch động & viền đá Fresnel trong `macNhanFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r59/before/macnhan_webgpu/u-006.png`, `u-008.png`, `u-010.png`) cho thấy trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - Mép trước lưỡi trăng khuyết `blade` pha trắng kem dễ hòa nền giấy, phần thân giữa hơi phẳng thiếu lớp vai mực đậm tương phản, và khi `inst.x` giảm (pha tan) cả lớp `blade` lẫn `ink` chỉ giảm opacity đồng đều thay vì xé sợi cọ khô phi bạch.
+    - 160 viên đá mực (`rock`) chưa có viền sáng Fresnel tách hình khối khi bay qua rãnh đất tối; chớp phóng 4 tia (`flash` kind 1) có vầng xám ngoài hơi đục.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/macNhanFx.ts` (**giữ nguyên 11 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt):
+    - `buildBladeMaterial`: bổ sung ngưỡng xé phi bạch động `phiBachThreshold + dis * 0.36` + ánh vàng kim `tearGlint` bám mép tan khi `inst.x` giảm; thêm vai mực tàu đậm `inkShoulder` sát sau mép sắc (`v = 0,05..0,44`, chỉ kích trên `darkMode = 0`) và giữ mép vàng kim cổ sắc lẹm trên Thủy Mặc.
+    - `buildInkMaterial`: đẩy ngưỡng cắt `cut` tăng động theo `1 - inst.x` để lớp mực tàu tưa thành đốm nét cọ khô khi tan.
+    - `buildRockMaterial`: bổ sung viền sáng Fresnel (`safePow(1 - |normalView.z|, 2.4)`) pha ngọc-kim giúp 160 viên đá bật nổi khối 3D trên mọi phong cách.
+    - `buildFlashMaterial` (kind 1 — chớp phóng 4 tia): siết độ sắc hai tia chữ thập (`-26`) và viền mực lõi vàng kim cổ thay vầng xám mờ.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_hoanh_kiem_pha_mach` trên WebGPU (`r59/after/macnhan_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r59/after/macnhan_webgl2/u-008.png`, `u-010.png`): 0 lỗi console; chớp phóng 4 tia, lưỡi mực ngọc-vàng kim cổ, 160 đá mực & rãnh đất sắc nét đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #60: Đánh bóng tương phản Thủy Mặc, xé nét cọ khô & độ sắc của 3 cung Hero + 40 loạn trảm + X-Slash trong `apps/client/src/render/vfx/thienTramFx.ts` (`skl_kiem_vu_tam_diep` — Nhất Thuấn Thiên Trảm 一瞬千斬, giữ nguyên 9 draw calls).
+
+## [Vòng #C33] - [VFX Biển Quái] - Vạn Kiếm Quy Tông: "Cự kiếm đứng + vòm mực" (kiếm 9 m cắm thẳng, vòm mực dẹt nở, nứt vàng tỏa tia)
+**Đã làm:**
+- `apps/client/src/game/action/hordeFx.ts`: bóng mới `SKIN_DOME` theo mã chiêu `skl_van_kiem_quy_tong` (Cổ Chỉ Trấn Thế giữ ngón tay; thiếu bồn dải lụa thì về cự kiếm cũ; bản chơi tay của AGY không đụng). Cự kiếm 9 m trên lưới lưỡi kiếm sẵn có (thân mực, mép vàng) + sống kiếm CỘNG (một vệt `AoeSparks` dọc thân, đầu nóng ở mũi cắm) + quầng chắn tay; chuôi ngả về camera 0,12 → 0,32 m/m khi vùng ở nửa xa khung (`domeLean`), mũi lơ lửng chỉ 1,8 m: không chạm băng HUD trên ở phone dọc. Vòm = dải `AoeRibbons` NẰM NGANG xếp tầng theo kinh tuyến vòm dẹt (cao 0,32·ρ ≤ 5,5 m; desktop 3 tầng, máy yếu 2), nở r0 2,4 m → 0,85 R (máy yếu 0,55 R: không phủ kín phone) trong 0,5 s ease-out, nét ensō xoay; chỉ vàng cộng chỉ ở tầng chân (máy yếu chủ yếu chớp ở khung Giữ). Hằng số `DOME`, `DOME_BANDS`, `DOME_SPARKS`; 4 test mới.
+- 5 nhịp: kiếm hiện bằng rã ngược lơ lửng + đốm vàng từ khắp vùng xoáy về chắn tay + ensō nhỏ cọ vẽ quanh chỗ cắm (Chuẩn bị) → vòng r20 sẵn có, kiếm nhấc lấy đà rồi lao xuống, sống nóng dần (Báo hiệu) → khựng 100 ms sẵn có `SKILL_FEEL.ult`, kiếm vừa cắm, sống + chắn tay chớp giấy trắng, vòm nhỏ (Giữ) → vòm nở, sóng vàng mặt đất nở cùng nhịp tới mép r20 rồi trượt ra ngoài (mực tóe rã theo nhiễu, không tắt cứng), 13 tia nứt vàng mọc từ chân kiếm, tia vàng thấp + mảnh vọt dọc thân, tóe mực quanh chân kiếm (`InkSplats.stamp`), MỘT nguồn rung (Tấn công) → vòm rã nhiễu, kiếm lún + rã, nứt rã chậm (Hậu quả). Hủy lúc báo trước: rã 0,25 s.
+- `apps/client/src/render/crowd/aoeFx.ts`: vết mới `AOE_CRACK` của `AoeDecals` (nhánh `If`, 0 draw): tia nứt gấp khúc, nhiễu riêng từng tia, nét vàng thon về đầu trên lót mực, không mực nền / nét mép; mặt nạ hoa mai thu về đúng mã 6. `docs/handbook/horde.md`: backlog hạng 10 → xong.
+**Kiểm chứng:** mực trộn thường + lõi cộng vàng / giấy trắng ≤ `CORE_HDR` 2,1, bloom chỉ lõi cộng, không đỏ cam, không lưới mới (dải lụa / tia / lưỡi / vết sẵn có). Draw tối đa Kiếm tu 28 → 28 (Lâm Thồn 29 → 29). Ô Vạn Kiếm (`--kinds drop`, cùng mốc) CPU tb/p95 trước → sau: WebGPU desktop 2,34/3,1 → 2,88/4,1, phone 3,02/6,5 → 4,31/9,5; WebGL2 desktop 2,46/3,4 → 3,11/4,7, phone 4,0/9,6 → 3,96/9,0 (máy rất ồn: ~60 tiến trình Chromium của vòng khác chạy song song; lượt đủ bộ chiêu trượt p95 phone ở cả trước lẫn sau, ở dòng Lâm Thồn không đổi). `--mode sim`: draw 27 → 27, desktop 300 lính p95 WebGPU 3,3 → 3,4 / WebGL2 3,1 → 3,2 ms, phone 150 lính 8,9 → 8,0 / 8,6 → 7,0 ms: G1 ĐẠT (dòng bóp ×4 chỉ tham khảo). Chơi tay `shots idlestage --mode action`: draw p95 80 → 79, p95 4,5 → 4,2 ms, 0 lỗi. Tờ 5 nhịp desktop + phone, WebGPU + WebGL2, 0 lỗi console. typecheck, lint, docs:paths, vitest `src/game/action` + `src/render` 372/372, content:check, vite build. vfx-reviewer + perf-auditor không chặn; đã sửa: sóng vàng tắt cứng sau khi nở, quầng bloom chân vòm quá rộng ở phone, tia nứt cong cùng chiều (chong chóng), vết nứt máy yếu nhỏ lại, đốm tụ nhắm đúng chắn tay, tầng giữa nhạt hơn, chú thích.
+**Gợi ý cho vòng sau:**
+- perf-auditor: vết nứt là tấm 2×0,62 R chạy cả đường vết chung dù tia chỉ phủ ít điểm ảnh; nếu phone cần chỗ, gộp nứt vào chính vết vòng r20 (kênh `p` còn trống) để bỏ hẳn một lớp tô, hoặc cỡ tấm theo `reach`. Hạng kế tiếp: hạng 11 (kiếm bay tự bắn; đụng `longUyenCast` của AGY thì đề xuất qua AGY).
+
+## [Vòng #60] - [Nhất Thuấn Thiên Trảm] - Đánh bóng ánh nhũ kim mép xé phi bạch, viền mực X-Slash & khe nứt mặt đất trong `thienTramFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r60/before/thientram_webgpu/u-004.png`, `u-006.png`, `u-008.png`) của `Nhất Thuấn Thiên Trảm` (`skl_kiem_vu_tam_diep`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - Mép cắt trên 3 cung Hero + 40 loạn trảm chuyển thẳng sang trắng kem (`uTt.core`) dễ hòa nền giấy và chưa có vệt ánh kim bám mép xé phi bạch khi cung kiếm tan.
+    - 6 nhát X-Slash kim cương ở tâm nhìn hơi nhạt trên nền giấy sáng do thiếu viền mực mỏng bọc lõi.
+    - 20 khe nứt tỏa tia mặt đất có độ tương phản mực-kim nhẹ.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/thienTramFx.ts` (**giữ nguyên 9 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt):
+    - `buildSlashNode` (3 cung Hero + 40 loạn trảm + 3 cung Echo): bổ sung vệt nhũ vàng kim cổ `erodeRim` bám sát ranh giới xé phi bạch trong pha tan, đồng thời giữ mép cắt ánh vàng kim cổ sắc lẹm trên Thủy Mặc (`darkMode = 0`) mà giữ nguyên lõi HDR trên 3 phong cách tối.
+    - `buildNeedleMaterial` (6 nhát X-Slash): bổ sung viền mực tàu mảnh `inkFrame` bọc ngoài lõi vàng kim cổ giúp các nhát chữ thập nổi bật sắc lẹm giữa sân giấy sáng.
+    - `buildFissureMaterial` (20 khe nứt mặt đất): siết độ sắc mực nền (`uTt.ink` → `uTt.deep`) và tăng ánh lõi kim `hot` dọc sống khe nứt.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_vu_tam_diep` trên WebGPU (`r60/after/thientram_webgpu/u-005.png`, `u-006.png`) và WebGL2 (`r60/after/thientram_webgl2/u-005.png`, `u-006.png`): 0 lỗi console; cung mực-ngọc viền nhũ vàng kim cổ, nhát chữ thập X-Slash và khe nứt mặt đất sắc nét đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #61: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Liệt Không Toái Trảm` (`skl_thuan_di_tram` — `apps/client/src/render/vfx/lietKhongFx.ts`, giữ nguyên 4 draw calls & khúc xạ kính `viewportSharedTexture` nguyên bản `dimensional-rend.js`).
+
+## [Vòng #C35] - [Combat] - Khung camera chơi tay: người chơi lên ~42% chiều cao khung, quái phía camera ra khỏi thanh chiêu, Ải Chủ kéo khung
+**Đã tinh chỉnh:**
+- `apps/client/src/game/action/followCam.ts`: tâm nhìn dời về phía camera `drop` 1,1 m ở mọi tỉ lệ khung (+ `portraitDrop` 0,4 m khi màn dọc hẳn): ngực người chơi từ 51% → ~42% chiều cao khung 1280×720 (~40% ở 390×844 / 360×800), thấy thêm ~1,3 m mặt đất phía camera trên mép thanh chiêu (thanh chiêu + Thanh Khoáng + dock che 31% dưới màn ngang, 36–38% màn dọc), sói lao từ phía nam và số sát thương của chúng không còn nằm dưới / đè lên nút chiêu. Lò xo bám, nảy đòn (`punch`), lùi đợt giữ nguyên; rung màn hình vẫn một nguồn (engine).
+- Ải Chủ: `FollowTarget.focus` = Ải Chủ còn sống (`ActionStage.bossFocus`, quét không cấp phát; `snap` đầu trận cũng mở ở khung này): tâm nhìn kéo 0,4 khoảng cách về Ải Chủ, kẹp 2 m về phía xa / 1,2 m về phía camera / 2,5 m ngang, khoảng cách ×1,1. Biển Quái (`HORDE_FOLLOW`) giữ nguyên bộ số H3 (`drop` 0, `focusW` 0). Tháp / Luận Đạo / phát lại không dùng `FollowCam`.
+- `apps/client/src/game/idle/replay.ts`: khựng của trình phát lại (Tháp / Luận Đạo / `?play=idle`) theo thang #C31 (`hitStopMs` → `STAGE_HOLD_MS`): bậc 1 45 ms, bậc 2 (hạ quái lính) 110 → 60 ms, chiêu cuối / hạ Ải Chủ 90 ms; x2 chia đôi, x4 chỉ bậc 2 như cũ. Test `followCam.test.ts` (4 mới: vị trí ngực theo khung, quái 2,5 m phía camera trên mép HUD, kẹp Ải Chủ, Biển Quái không đổi), `replay.test.ts`; `docs/handbook/action-mode.md`, `idle-replay.md`. Công cụ: `pnpm shots idlestage --mode action` ghi `framing` (ngực người chơi, mép HUD, quái bị HUD che / ngoài khung, chân / đỉnh 4 m Ải Chủ) + `--view 360`.
+**Kiểm chứng:** typecheck, lint, docs:paths, vitest `src/game/idle` + `src/game/action` + `src/game/combat` 317/317 (+ action 121/121 sau sửa góp ý), `tools/perf` 22/22, content:check "Nội dung hợp lệ", vite build. `shots idlestage --mode action` trước/sau, 24 s, 6 mốc: ngực người chơi (trung bình mốc) 1280 WebGPU 0,534 → 0,435, WebGL2 0,540 → 0,436, 390×844 0,526 → 0,421, 360×800 WebGL2 0,527 → 0,424; quái sống bị thanh chiêu che 3 → 1 (WebGPU) / 2 → 1 (WebGL2) / 1 → 0 (390). Ải Chủ (Hàn Giao, Tầng 10): phía camera chân 0,877 → 0,623 (mép HUD 0,693, trước nằm dưới thanh chiêu; 390: 0,80 → 0,57, mép 0,64), phía xa đỉnh 4 m −0,013 → 0,051 (trước cụt, giờ lọt khung, bảng tên đọc được). Draw p95 76 → 77 (WebGPU) / 76 → 79 (WebGL2) / 74 → 74 (390) / 74 → 74 (360) / Ải Chủ 68 → 69; CPU p95 5,7 → 6,0 / 4,6 → 5,2 / 4,3 → 5,0 / 4,3 → 4,4 ms (máy ồn, đường vẽ không đổi). Tháp tầng 10 (phát lại) draw 51 → 51. 0 lỗi console mọi lượt. vfx-reviewer: không chặn; đã sửa góp ý `snap` đầu trận Ải Chủ.
+**Gợi ý vòng tiếp theo:**
+- Ải Chủ to (Hàn Giao) che hẳn người chơi ở cả hai phía: thử làm mờ / ăn mòn mực phần thân Ải Chủ nằm giữa camera và người chơi (vùng tròn quanh người chơi trên màn hình, chỉ lớp hình), hoặc vòng chân người chơi vẽ đè (`depthTest` tắt) để luôn biết mình đứng đâu.
+
+## [Vòng #61] - [Liệt Không Toái Trảm] - Kính vỡ viền rạn kép mực-vàng kim cổ (kintsugi) & vết xé không gian Thủy Mặc trong `lietKhongFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r61/before/lietkhong_webgpu/u-008.png`, `u-010.png`, `u-012.png`) của `Liệt Không Toái Trảm` (`skl_thuan_di_tram`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - 9 cửa sổ tam giác và 38 mảnh kính khúc xạ nền thực (`viewportSharedTexture`) có viền rạn mỏng quá nhạt dễ hòa lẫn nền giấy xuyến; 18 vết chém xé không gian + 18 echo và chớp kim cương tâm vỡ có lõi trắng hơi lóa nền sáng.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/lietKhongFx.ts` (**giữ nguyên 4 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, bảo toàn nguyên bản khúc xạ `viewportSharedTexture` của `dimensional-rend.js`):
+    - `buildPanelsMat` (9 cửa sổ tam giác) & `buildShardsMat` (38 mảnh kính vỡ): bổ sung **viền rạn kép Thủy Mặc** (`inkEdge`/`inkBevel` mực đậm ôm sát mép vàng kim cổ `rim`/`bevel`, chỉ kích trên `darkMode = 0`) + độ sâu khói kính nhẹ (`0,11` / `0,13`) giúp từng mảnh kính khúc xạ bật nổi 3D như mảnh gương ngọc chạm vàng kintsugi.
+    - `buildGlowMat` (18 vết chém + 18 echo): viền hào quang mực-ngọc đậm bọc lõi vàng kim cổ sắc lẹm trên Thủy Mặc, giữ nguyên lõi HDR trên 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+    - `buildImpactMat` (chớp kim cương tâm vỡ): pha vàng kim cổ vào lõi Thủy Mặc để không chìm trắng trên sân giấy.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_thuan_di_tram` trên WebGPU (`r61/after/lietkhong_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r61/after/lietkhong_webgl2/u-010.png`): 0 lỗi console; 9 cửa sổ + 38 mảnh kính vỡ khúc xạ nền rõ nét vượt trội với viền rạn kép mực-vàng kim cổ trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #62: Đánh bóng tương phản Thủy Mặc cho đại chiêu 17 lớp `Thiên Kiếm Hóa Hình` (`skl_thien_kiem_hoa_hinh` — `apps/client/src/render/vfx/thienKiemFx.ts`, giữ nguyên 11 draw calls tối đa & đủ 6 giai đoạn `fire-god-sword.js`).
+
 ## [Vòng #C36] - [UI/UX] - Khu leo Đạp Thiên Tháp: luật thành mảnh giấy xé, nút leo trên vũng mực, "nhật ký leo" có ấn số tầng đóng xuống + nét cọ ngọc theo máu còn
 **Đã làm:**
 - Soát (idleui 1280/390/360, save far): hạng 1 = khu leo Tháp dưới thẻ đầu (#C2 chỉ làm thẻ đầu + bảng vàng): luật là hộp viền 1 px có vạch thẳng, dòng kết quả là hộp phẳng cùng kiểu, chú thích cuối rớt "30…" mồ côi ở 390. `apps/client/src/ui/idle/tower/tower.css` + `TowerPanel.tsx`: luật / thưởng mùa trước = mảnh giấy mép xé loang mực, nét cọ dọc đầu đậm đuôi khô (thưởng mùa trước nét kim + loang lá vàng); nút Bắt đầu / Đánh Tầng đứng trên vũng mực loang (rê = loang rộng trong `@media (hover: hover)`, nhấn = co đậm cùng nút lún của `tm-weighty`; trong lượt leo vũng ánh ngọc); khóa cấp có chấm mực dẫn.

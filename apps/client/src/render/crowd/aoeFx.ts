@@ -13,6 +13,7 @@
 //    đầu trên tan thành mây) + lõi cộng (chỉ vàng nếp đốt, viền móng ngọc, chớp giấy trắng ở đầu ngón lúc dập).
 //  - `AoePetals` (#C14): cánh hoa mai 3D khum lòng (Mai Hoa Phong Ấn của Lâm Thồn), HAI draw: mực-ngọc trộn thường (viền mực đậm kiểu nét câu mai, ruột
 //    loang ngọc, ba gân) + lõi cộng (chỉ ngọc sát viền, gân vàng cổ, chớp giấy trắng ở đầu cánh lúc nở).
+//  - Vết nứt vàng tỏa tia (#C33, `AOE_CRACK` của `AoeDecals`, 0 draw thêm) cho vòm mực của Vạn Kiếm Quy Tông; vòm là `AoeRibbons` nằm ngang xếp tầng.
 // Rã nhiễu của dải lụa / phiến ấn / ngón tay / cánh mai dùng chung `erosion` (cùng một công thức ngưỡng + mép rã cho lớp mực và lớp lõi).
 // Cùng quy ước bộ đệm với `CrowdShadow` / `CrowdMesh`: cấp một lần theo `capacity`, mỗi khung ghi mảng rồi `commit()`; không cấp phát, không đỏ/cam.
 import * as THREE from 'three/webgpu';
@@ -48,6 +49,11 @@ export const AOE_WHORL = 5;
  * mười nhị vàng mảnh có bao phấn chấm tròn ở giữa hoa. Dấu cánh rơi xuống đất ở Hậu quả.
  */
 export const AOE_PLUM = 6;
+/**
+ * Vết nứt vàng tỏa tia (#C33, Vạn Kiếm Quy Tông): `p` tia gấp khúc (lệch góc theo nhiễu dọc bán kính) từ tâm ra, mỗi tia dài riêng 0,5..1 R, nét vàng thon
+ * dần về đầu tia trên lót mực rộng hơn; tia mọc từ tâm ra theo `k` (như nét mép của báo trước). Không mực nền, không nét mép tròn.
+ */
+export const AOE_CRACK = 7;
 
 /** Số ô mỗi cạnh của tấm vết sát đất (uốn theo sân): 8 × 8 ô = 128 tam giác mỗi vết. */
 const DECAL_SEGS = 8;
@@ -217,7 +223,9 @@ export class AoeDecals extends InstQuad {
       const mRect = step(2.5, kind).mul(step(kind, 3.5)).toVar();
       const mSq = step(3.5, kind).mul(step(kind, 4.5)).toVar();
       const mWh = step(4.5, kind).mul(step(kind, 5.5)).toVar();
-      const mPl = step(5.5, kind).toVar();
+      const mPl = step(5.5, kind).mul(step(kind, 6.5)).toVar();
+      // vết nứt tỏa tia (#C33): mép tròn (dùng mCircle) nhưng không nét mép / mực nền
+      const mCr = step(6.5, kind).toVar();
       // vân tay dùng mép tròn (mCircle gồm cả mWh)
       const mCircle = float(1).sub(mFan).sub(mRing).sub(mRect).sub(mSq).toVar();
       // khoảng cách có dấu tới mép hình (đơn vị R, âm = bên trong)
@@ -276,8 +284,9 @@ export class AoeDecals extends InstQuad {
       // nửa bề rộng nét mép (m): vùng lớn nét dày hơn chút để còn đọc được ở camera xa
       const lw = R.mul(0.007).add(0.07).toVar();
       const edgeD = abs(dm.add(lw.mul(1.25))).toVar();
-      const stroke = float(1).sub(smoothstep(lw.mul(0.5), lw.mul(1.2), edgeD)).mul(reveal).mul(n2.mul(0.45).add(0.55)).mul(iLook.z).toVar();
-      const thread = float(1).sub(smoothstep(lw.mul(0.1), lw.mul(0.34), edgeD)).mul(reveal).mul(iLook.z).toVar();
+      const noRim = float(1).sub(mCr);
+      const stroke = float(1).sub(smoothstep(lw.mul(0.5), lw.mul(1.2), edgeD)).mul(reveal).mul(n2.mul(0.45).add(0.55)).mul(iLook.z).mul(noRim).toVar();
+      const thread = float(1).sub(smoothstep(lw.mul(0.1), lw.mul(0.34), edgeD)).mul(reveal).mul(iLook.z).mul(noRim).toVar();
       const wash = inside.mul(reveal).mul(brush.mul(0.7).add(0.3)).mul(iLook.x).toVar();
       // trúng: dải sóng vàng rộng ~0,7 m quét theo f; mực tóe phía sau sóng (vùng lớn hơn 8 m tóe nhạt dần: tuyệt chiêu r 18–20 m phủ gần hết khung hình)
       const has = step(0, w).toVar();
@@ -305,14 +314,35 @@ export class AoeDecals extends InstQuad {
         ridgeGold.assign(float(1).sub(smoothstep(0.05, 0.13, rd)).mul(ridgeOn).mul(iLook.z));
         ridgeInk.assign(float(1).sub(smoothstep(0.1, 0.28, rd)).mul(ridgeOn).mul(0.55));
       });
+      // vết nứt tỏa tia (#C33): nhánh `If` như vân tay (vết khác không tính atan). Mỗi tia là đường gấp khúc: góc lệch theo nhiễu dọc bán kính (mét);
+      // khoảng cách tới tia tính theo mét (cung) nên nét giữ bề ngang ở mọi cỡ vùng; mã tia lấy theo modulo số tia (không đứt ở đường nối của atan)
+      const crackGold = float(0).toVar();
+      const crackInk = float(0).toVar();
+      If(mCr.greaterThan(0.5), () => {
+        const nR = max(floor(p), 3).toVar();
+        const ang = atan(perp, along.add(1e-5)).div(Math.PI * 2);
+        // nhiễu gấp khúc lấy theo mã tia thô: mỗi tia cong một kiểu (không xoáy chung thành chong chóng)
+        const idc = floor(ang.mul(nR).add(0.5));
+        const jit = vnoise(vec2(r.mul(R).mul(0.7), seed.mul(9.1).add(fract(idc.div(nR)).mul(17.3)))).sub(0.5).mul(0.55).add(n2.sub(0.5).mul(0.1));
+        const a2 = ang.mul(nR).add(jit).add(seed.mul(3.7)).toVar();
+        const id = floor(a2.add(0.5));
+        const dl = abs(a2.sub(id)).mul(r).mul(R).mul(Math.PI * 2).div(nR).toVar();
+        const ln = mix(float(0.5), float(1), hash21(vec2(fract(id.div(nR)), seed.mul(17.3)))).toVar();
+        const t = r.div(ln).toVar();
+        // nửa bề ngang (m): dày ở chân kiếm, thon về đầu tia
+        const hw = mix(float(0.16), float(0.035), clamp(t, 0, 1)).toVar();
+        const on = smoothstep(1, 0.88, t).mul(smoothstep(0.02, 0.07, r)).mul(reveal).toVar();
+        crackGold.assign(float(1).sub(smoothstep(hw.mul(0.45), hw, dl)).mul(on).mul(iLook.z));
+        crackInk.assign(float(1).sub(smoothstep(hw.mul(1.3), hw.mul(3.2), dl)).mul(on).mul(0.7));
+      });
       // nhị hoa mai (#C14): chỉ vàng trên lót mực mảnh (đọc được trên giấy sáng), hiện theo `reveal`
       const stamenOn = stamen.mul(reveal).toVar();
-      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk).add(stamenOn.mul(0.6)), 0, 0.85).toVar();
+      const inkBase = clamp(wash.add(splash).add(stroke.mul(0.85)).add(ridgeInk).add(stamenOn.mul(0.6)).add(crackInk), 0, 0.85).toVar();
       // tan: rã theo nhiễu, mép rã ánh vàng (chỉ đậm bằng chỗ mực đang có: vùng lớn mực nhạt không thành lưới nứt phủ sân)
       const th = e.mul(1.2).sub(0.2);
       const keep = smoothstep(th, th.add(0.14), brush).toVar();
       const front = float(1).sub(smoothstep(0, 0.07, abs(brush.sub(th.add(0.14))))).mul(step(0.001, e)).mul(clamp(inkBase.mul(2.5), 0, 1)).mul(0.6);
-      const goldA = clamp(max(max(max(max(thread, band), front), ridgeGold), stamenOn.mul(iLook.z)), 0, 1).mul(keep).toVar();
+      const goldA = clamp(max(max(max(max(max(thread, band), front), ridgeGold), stamenOn.mul(iLook.z)), crackGold), 0, 1).mul(keep).toVar();
       const inkA = inkBase.mul(keep).toVar();
       const a = max(inkA, goldA).mul(iLook.y);
       // vàng không vượt 1 (không kích bloom): sóng trúng sáng hơn chỉ mép một bậc

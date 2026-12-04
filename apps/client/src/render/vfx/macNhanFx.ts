@@ -817,20 +817,28 @@ export class MacNhanFx {
     const razorRim = invSmooth(edgeThick.mul(0.42), 0, edgeDist).toVar();
 
     const tailFade = invSmooth(1.0, 0.06, v.add(washMist.sub(0.5).mul(0.42)));
-    const phiBachThreshold = mix(float(0.28), float(0.46), clamp(uMn.sharp.sub(0.4).mul(0.45), 0, 1));
-    const inkBristle = smoothstep(phiBachThreshold, phiBachThreshold.add(0.24), bristle1.mul(0.62).add(bristle2.mul(0.38))).toVar();
-    const inkBody = tailFade.mul(inkBristle.mul(0.72).add(0.34));
+    // Khi lưỡi tan (`inst.x` giảm dần 1→0), đẩy ngưỡng phi bạch tăng lên để nét mực xé tưa thành sợi cọ khô thay vì mờ đều
+    const dis = clamp(float(1).sub(inst.x), 0, 1);
+    const phiBachThreshold = mix(float(0.28), float(0.46), clamp(uMn.sharp.sub(0.4).mul(0.45), 0, 1)).add(dis.mul(0.36));
+    const bristleVal = bristle1.mul(0.62).add(bristle2.mul(0.38)).toVar();
+    const inkBristle = smoothstep(phiBachThreshold, phiBachThreshold.add(0.22), bristleVal).toVar();
+    const tearGlint = inkBristle.mul(invSmooth(phiBachThreshold.add(0.34), phiBachThreshold.add(0.1), bristleVal)).mul(dis);
+    const inkBody = tailFade.mul(inkBristle.mul(0.76).add(0.28));
     const tipFeather = smoothstep(0, 0.08, u).mul(invSmooth(1, 0.92, u));
 
-    let bodyCol: N = mix(vec3(uMn.mist), vec3(uMn.mid), smoothstep(0.25, 0.85, washMist).mul(0.78));
-    const heavyInk = smoothstep(0.06, 0.22, v).mul(invSmooth(0.75, 0.16, v)).mul(inkBristle.mul(0.55).add(0.45));
-    bodyCol = mix(bodyCol, vec3(uMn.ink), heavyInk.mul(mix(float(0.92), float(0.72), uMn.darkMode)));
+    let bodyCol: N = mix(vec3(uMn.mist), vec3(uMn.mid), smoothstep(0.22, 0.82, washMist).mul(0.84));
+    // Vai mực tàu đậm ngay sát sau mép sắc (`v = 0,07..0,42`) giúp lưỡi cắt tách khối rõ rệt trên giấy tuyên sáng (`darkMode = 0`)
+    const inkShoulder = smoothstep(0.05, 0.14, v).mul(invSmooth(0.44, 0.16, v)).mul(float(1).sub(uMn.darkMode));
+    const heavyInk = smoothstep(0.06, 0.22, v).mul(invSmooth(0.75, 0.16, v)).mul(inkBristle.mul(0.58).add(0.42));
+    bodyCol = mix(bodyCol, vec3(uMn.ink), clamp(heavyInk.mul(mix(float(0.95), float(0.72), uMn.darkMode)).add(inkShoulder.mul(0.52)), 0, 1));
     const dryBrushLight = smoothstep(0.68, 0.92, bristle2).mul(invSmooth(0.85, 0.08, v));
-    bodyCol = mix(bodyCol, mix(vec3(uMn.core), vec3(uMn.spark), 0.45), dryBrushLight.mul(mix(float(0.45), float(0.65), uMn.darkMode)));
+    bodyCol = mix(bodyCol, mix(vec3(uMn.core), vec3(uMn.spark), 0.55), clamp(dryBrushLight.mul(mix(float(0.48), float(0.65), uMn.darkMode)).add(tearGlint.mul(0.6)), 0, 1));
 
-    const edgeCol = mix(vec3(uMn.spark), vec3(uMn.core).mul(uMn.darkMode.mul(0.35).add(1.15)), razorRim);
+    // Thủy Mặc giữ mép vàng kim cổ sắc lẹm (tránh trắng hòa giấy), phong cách tối giữ lõi sáng HDR nguyên bản
+    const tipCol = mix(mix(vec3(uMn.spark).mul(1.18), vec3(uMn.core), 0.35), vec3(uMn.core).mul(uMn.darkMode.mul(0.35).add(1.15)), uMn.darkMode);
+    const edgeCol = mix(vec3(uMn.spark), tipCol, razorRim);
     const col = mix(bodyCol, edgeCol, clamp(hotEdge.mul(0.95).add(razorRim.mul(0.6)), 0, 1));
-    const alpha = clamp(hotEdge.mul(1.15).add(inkBody.mul(0.92)).mul(tipFeather), 0, 1).mul(inst.x);
+    const alpha = clamp(hotEdge.mul(1.15).add(inkBody.mul(0.94)).add(inkShoulder.mul(0.22)).mul(tipFeather), 0, 1).mul(inst.x);
 
     m.colorNode = softCapHDR(col);
     m.opacityNode = clamp(alpha, 0, 1);
@@ -870,7 +878,9 @@ export class MacNhanFx {
     const bandMask = smoothstep(0.08, 0.2, v).mul(invSmooth(0.88, 0.3, v));
     const arcMask = smoothstep(0.06, 0.2, u).mul(invSmooth(0.94, 0.8, u));
     const shape = texture(noiseTex, vec2(u.mul(1.35), v.mul(0.48).sub(tLoc.mul(0.95)))).a;
-    const alpha = smoothstep(0.5, 0.62, shape).mul(bandMask).mul(arcMask).mul(0.84).mul(inst.x);
+    // Khi lớp mực tan (`inst.x` < 1), ngưỡng cắt tăng để mực tưa dần thành đốm nét khô thay vì mờ đều
+    const cut = float(0.48).add(clamp(float(1).sub(inst.x), 0, 1).mul(0.34));
+    const alpha = smoothstep(cut, cut.add(0.14), shape).mul(bandMask).mul(arcMask).mul(0.88).mul(inst.x);
     m.colorNode = vec3(uMn.ink);
     m.opacityNode = clamp(alpha, 0, 1);
     m.name = 'fx-macnhan-ink';
@@ -980,9 +990,11 @@ export class MacNhanFx {
 
   private buildRockMaterial(): THREE.MeshStandardNodeMaterial {
     const m = mnMat(false, true, THREE.FrontSide);
-    const ndl = clamp(dot(normalView, vec3(0.45, 0.78, 0.42)).mul(0.5).add(0.5), 0, 1);
-    const base = mix(vec3(uMn.ink), vec3(uMn.mist), ndl.mul(0.55).add(0.12));
-    m.colorNode = base;
+    const nv = normalView;
+    const ndl = clamp(dot(nv, vec3(0.45, 0.78, 0.42)).mul(0.5).add(0.5), 0, 1);
+    const rim = safePow(float(1).sub(clamp(abs(nv.z), 0, 1)), 2.4).mul(0.34);
+    const base = mix(vec3(uMn.ink), vec3(uMn.mist), ndl.mul(0.52).add(0.1)).add(mix(vec3(uMn.mid), vec3(uMn.spark), 0.35).mul(rim));
+    m.colorNode = softCapHDR(base);
     m.name = 'fx-macnhan-rock';
     return m;
   }
@@ -1067,12 +1079,13 @@ export class MacNhanFx {
     const sn1 = sin(ang1);
     const rp = vec2(p.x.mul(cs1).sub(p.y.mul(sn1)), p.x.mul(sn1).add(p.y.mul(cs1))).toVar();
     const d1 = length(rp).toVar();
-    const hRay = exp(abs(rp.y).mul(-24)).mul(exp(abs(rp.x).mul(-1.5)));
-    const vRay = exp(abs(rp.x).mul(-24)).mul(exp(abs(rp.y).mul(-2.0)));
-    const core1 = exp(d1.mul(-6.5)).toVar();
-    const a1 = clamp(hRay.mul(1.2).add(vRay.mul(0.9)).add(core1.mul(1.3)).add(exp(d1.mul(-3)).mul(0.55)), 0, 1).mul(invSmooth(0.98, 0.52, d1));
-    let c1: N = mix(mix(vec3(uMn.ink), vec3(uMn.spark).mul(0.85), uMn.darkMode.mul(0.6)), vec3(uMn.spark).mul(1.15), clamp(hRay.add(vRay), 0, 1));
-    c1 = mix(c1, vec3(uMn.core), clamp(core1.mul(1.1), 0, 1));
+    const hRay = exp(abs(rp.y).mul(-26)).mul(exp(abs(rp.x).mul(-1.6)));
+    const vRay = exp(abs(rp.x).mul(-26)).mul(exp(abs(rp.y).mul(-2.1)));
+    const core1 = exp(d1.mul(-7.2)).toVar();
+    const inkHalo1 = exp(d1.mul(-3.6)).mul(0.62);
+    const a1 = clamp(hRay.mul(1.22).add(vRay.mul(0.92)).add(core1.mul(1.3)).add(inkHalo1), 0, 1).mul(invSmooth(0.96, 0.46, d1));
+    let c1: N = mix(mix(vec3(uMn.ink), vec3(uMn.spark).mul(0.85), uMn.darkMode.mul(0.6)), vec3(uMn.spark).mul(1.2), clamp(hRay.add(vRay), 0, 1));
+    c1 = mix(c1, mix(vec3(uMn.spark).mul(1.25), vec3(uMn.core), uMn.darkMode.mul(0.65).add(0.35)), clamp(core1.mul(1.1), 0, 1));
 
     // kind 2: contracting ground calligraphy ring
     const r2 = length(p);

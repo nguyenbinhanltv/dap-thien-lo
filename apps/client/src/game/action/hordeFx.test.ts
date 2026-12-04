@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_CRACK, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
 import {
   CROWN,
   CROWN_SPARKS,
+  DOME,
+  DOME_BANDS,
+  DOME_SPARKS,
+  SKIN_DOME,
+  domeLean,
+  domeRho,
   SKIN_CROWN,
   MOON,
   SKIN_DEFAULT,
@@ -1599,5 +1605,162 @@ describe('HordeFx: Phi Kiếm Truy Hồn "vương miện kiếm ngang" đủ 5 n
     fx.update(F, 0, 0, 0);
     expect(c.r().filter((r) => r.silk === CROWN.silk).length).toBe(N);
     expect(c.ribbons.count).toBeLessThanOrEqual(9);
+  });
+});
+
+describe('HordeFx: Vạn Kiếm Quy Tông "cự kiếm đứng + vòm mực" đủ 5 nhịp (#C33)', () => {
+  const WAIT = 0.75;
+  function dome(rCap = 28, sCap = FX_SPARKS + 8) {
+    const r: { x: number; z: number; R: number; head: number; erode: number; ink: number; yIn: number; yOut: number; core: number }[] = [];
+    const sp: { x: number; y: number; z: number; size: number; alpha: number; heat: number; round: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, x, _y, z, R, _theta, _half, _seed, _sw, head, _tail, erode, ink, _ri, _ro, yIn, yOut, core) {
+        r[i] = { x, z, R, head, erode, ink, yIn, yOut, core };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, x, y, z, size, _vx, _vy, _vz, _tr, alpha, heat, round) {
+        sp[i] = { x, y, z, size, alpha, heat, round };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+  /** Mũi cự kiếm (đầu dưới) của lưỡi `b`. */
+  const tip = (b: Blade) => ({ x: b.x + b.ax * b.len, y: b.y + b.ay * b.len, z: b.z + b.az * b.len });
+
+  it('chỉ Vạn Kiếm Quy Tông có bóng vòm mực; Cổ Chỉ Trấn Thế giữ ngón tay; thiếu bồn dải lụa thì về cự kiếm cũ', () => {
+    expect(fxSkin('skl_van_kiem_quy_tong')).toBe(SKIN_DOME);
+    expect(fxSkin('skl_co_chi_tran_the')).toBe(SKIN_FINGER);
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_DOME }, false, { seals: sealsOnly() });
+    fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, DROP);
+    run(fx, WAIT - 0.05);
+    // cự kiếm cũ: rơi thẳng đứng từ trên cao
+    expect(s.b().length).toBe(1);
+    expect(Math.abs(s.b()[0]!.az)).toBeLessThan(1e-6);
+  });
+
+  it('hiện lơ lửng + tụ khí + ensō → nhấc rồi lao, cắm đúng nhịp trúng (khựng: dt 0 thì đứng) → vòm nở tới mép r20, nứt tỏa tia, tia + tóe mực → vòm rã, kiếm lún rã, hết sạch', () => {
+    const s = sinks();
+    const c = dome();
+    const splash: [number, number][] = [];
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 4 ? SKIN_DOME : 0), splash: (x, z) => void splash.push([x, z]) }, false, c);
+    fx.update(F, 3, 4, 0);
+    fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, DROP);
+    // Chuẩn bị: kiếm đang hiện (rã ngược), mũi lơ lửng ~hover m, chuôi ngả về camera (+z); đốm tụ về chắn tay
+    fx.update(F, 3, 4, 0);
+    let b = s.b()[0]!;
+    expect(s.b().length).toBe(1);
+    expect(b.dissolve).toBeGreaterThan(0.6);
+    expect(b.len).toBe(DOME.len);
+    expect(tip(b).y).toBeCloseTo(DOME.hover / Math.sqrt(1 + DOME.lean ** 2), 3);
+    expect(b.az).toBeLessThan(0);
+    expect(c.sp().some((p) => p.round === 0)).toBe(true);
+    run(fx, WAIT * 0.5, 3, 4);
+    b = s.b()[0]!;
+    expect(b.dissolve).toBeLessThan(0.15);
+    // ensō nhỏ quanh chỗ cắm, sát đất, đang được vẽ
+    const seal = c.r().find((r) => r.R === DOME.seal)!;
+    expect(seal).toBeDefined();
+    expect(seal.head).toBeGreaterThan(0);
+    expect(seal.yIn).toBeLessThan(0.2);
+    // Báo hiệu: nhấc lên lấy đà trước khi lao
+    run(fx, WAIT * 0.25, 3, 4);
+    expect(tip(s.b()[0]!).y).toBeGreaterThan(tip(b).y);
+    run(fx, WAIT * 0.25 - F * 2, 3, 4);
+    expect(tip(s.b()[0]!).y).toBeLessThan(DOME.hover * 0.5);
+    // Giữ: nhịp trúng, khung đứng (dt 0): kiếm đã cắm sâu `sink`, vòm nhỏ r0 có lõi đầy ở tầng chân, sống + chắn tay chớp
+    fx.event(HFX_HIT, 0, 4, 0, 3, 4, 0, 1, DROP);
+    fx.update(0, 3, 4, 0);
+    b = s.b()[0]!;
+    expect(tip(b).y).toBeCloseTo(-DOME.sink / Math.sqrt(1 + DOME.lean ** 2), 3);
+    expect(tip(b).x).toBeCloseTo(3, 6);
+    let r = c.r();
+    expect(r.length).toBe(DOME_BANDS.desktop.length);
+    expect(r.every((q) => q.R === DOME.r0 && q.x === 3 && q.z === 4)).toBe(true);
+    expect(r[0]!.core).toBe(1);
+    expect(r.slice(1).every((q) => q.core === 0)).toBe(true);
+    const flash = c.sp().filter((p) => p.round === 1 && p.heat === 1);
+    expect(flash.length).toBe(1);
+    expect(c.sp().filter((p) => p.round === 0 && p.heat === 1 && p.alpha === 1).length).toBe(1);
+    expect(splash.length).toBe(DOME_SPARKS.splash.desktop);
+    expect(s.d().filter((d) => d.kind === AOE_CRACK).length).toBe(1);
+    // Tấn công: vòm nở tới `reach` phần bán kính vùng, cao kẹp `hMax`; sóng vàng mặt đất chạy cùng nhịp nở (ease-out) tới mép vùng; nứt mọc hết
+    const reach = DROP.radius * DOME.reach.desktop;
+    run(fx, DOME.grow * 0.5, 3, 4);
+    const mid = c.r()[0]!;
+    expect(mid.R).toBeCloseTo(domeRho(reach, DOME.grow * 0.5), 1);
+    const circle = s.d().find((d) => d.kind === AOE_CIRCLE)!;
+    expect(circle.w).toBeCloseTo(domeRho(DROP.radius, DOME.grow * 0.5) / DROP.radius, 1);
+    expect(circle.w).toBeGreaterThan(mid.R / DROP.radius);
+    run(fx, DOME.grow * 0.5, 3, 4);
+    r = c.r();
+    expect(r[0]!.R).toBeCloseTo(reach, 3);
+    expect(Math.max(...r.map((q) => Math.max(q.yIn, q.yOut)))).toBeLessThanOrEqual(DOME.hMax + 1e-6);
+    expect(r[0]!.core).toBeLessThan(0.3);
+    const crack = s.d().find((d) => d.kind === AOE_CRACK)!;
+    expect(crack.k).toBeGreaterThan(0.95);
+    expect(crack.R).toBeCloseTo(DROP.radius * DOME.crack.R.desktop, 6);
+    expect(crack.p).toBe(DOME.crack.rays);
+    // Hậu quả: vòm rã hết trước khi kiếm rã; kiếm lún + rã; vết nứt rã chậm; rồi sạch
+    run(fx, DOME.domeOut - DOME.grow + 0.02, 3, 4);
+    expect(c.r().length).toBe(0);
+    expect(s.b()[0]!.dissolve).toBe(0);
+    fx.event(HFX_END, 0, 4, 0, 3, 4, 0, 1, DROP);
+    run(fx, DOME.stick + DOME.erode * 0.5 - DOME.domeOut, 3, 4);
+    b = s.b()[0]!;
+    expect(b.dissolve).toBeGreaterThan(0.3);
+    expect(tip(b).y).toBeLessThan(-DOME.sink / Math.sqrt(1 + DOME.lean ** 2));
+    expect(s.d().find((d) => d.kind === AOE_CRACK)!.e).toBeGreaterThan(0.3);
+    run(fx, DOME.life + 0.3, 3, 4);
+    expect(s.decals.count + s.blades.count + c.ribbons.count).toBe(0);
+    run(fx, 0.6, 3, 4);
+    expect(c.sparks.count).toBe(0);
+  });
+
+  it('vùng ở nửa xa khung: chuôi ngả về camera nhiều hơn (không lên tới HUD trên); máy yếu hai tầng vòm, ít tia, ít tóe mực', () => {
+    expect(domeLean(-6, 6)).toBeCloseTo(DOME.lean + DOME.leanFar, 6);
+    expect(domeLean(3, 6)).toBeCloseTo(DOME.lean, 6);
+    const s = sinks();
+    const c = dome();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_DOME }, false, c);
+    fx.update(F, 0, 0, 0);
+    fx.event(HFX_CAST, -1, 4, WAIT, 0, -6, 0, 1, DROP);
+    fx.update(F, 0, 0, 0);
+    const far = s.b()[0]!;
+    expect(far.az).toBeCloseTo(-(DOME.lean + DOME.leanFar) / Math.sqrt(1 + (DOME.lean + DOME.leanFar) ** 2), 4);
+    const s2 = sinks();
+    const c2 = dome();
+    let n = 0;
+    const lo = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_DOME, splash: () => void n++ }, true, c2);
+    lo.event(HFX_CAST, -1, 4, WAIT, 0, 0, 0, 1, DROP);
+    run(lo, WAIT);
+    lo.event(HFX_HIT, 0, 4, 0, 0, 0, 0, 1, DROP);
+    lo.update(0, 0, 0, 0);
+    expect(c2.r().length).toBe(DOME_BANDS.low.length);
+    run(lo, DOME.grow);
+    expect(c2.r()[0]!.R).toBeCloseTo(DROP.radius * DOME.reach.low, 3);
+    expect(n).toBe(DOME_SPARKS.splash.low);
+    expect(DOME_SPARKS.burst.low).toBeLessThan(DOME_SPARKS.burst.desktop);
+  });
+
+  it('hủy giữa lúc báo trước: kiếm + ensō rã trong DOME.abort giây thay vì tắt cứng', () => {
+    const s = sinks();
+    const c = dome();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_DOME }, false, c);
+    fx.event(HFX_CAST, -1, 4, WAIT, 0, 0, 0, 1, DROP);
+    run(fx, WAIT * 0.6);
+    fx.finish();
+    run(fx, DOME.abort * 0.5);
+    expect(s.b().length).toBe(1);
+    expect(s.b()[0]!.dissolve).toBeGreaterThan(0.3);
+    run(fx, DOME.abort * 0.6);
+    expect(s.blades.count + c.ribbons.count).toBe(0);
   });
 });

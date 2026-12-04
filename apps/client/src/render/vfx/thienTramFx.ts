@@ -316,8 +316,11 @@ export class ThienTramFx {
     const bodyVeil = invSmooth(1, 0.05, v).mul(brush.mul(0.7).add(0.3));
 
     const fadeOut = invSmooth(1, 0.54, phaseNode);
-    const erodeThresh = clamp(mix(float(0.14), float(0.8), float(1).sub(fadeOut.mul(arcAlive))).add(uTt.erodeExtra), 0, 0.96);
-    const shapeMask = smoothstep(erodeThresh, erodeThresh.add(0.21), bodyVeil.add(edgeCore.mul(0.95))).toVar();
+    const erodeThresh = clamp(mix(float(0.14), float(0.8), float(1).sub(fadeOut.mul(arcAlive))).add(uTt.erodeExtra), 0, 0.96).toVar();
+    const erodeVal = bodyVeil.add(edgeCore.mul(0.95)).toVar();
+    const shapeMask = smoothstep(erodeThresh, erodeThresh.add(0.21), erodeVal).toVar();
+    // Vệt nhũ vàng kim cổ mảnh bám sát mép xé phi bạch khi cung kiếm tan (vòng #60)
+    const erodeRim = shapeMask.mul(invSmooth(erodeThresh.add(0.32), erodeThresh.add(0.1), erodeVal)).mul(float(1).sub(fadeOut));
 
     const veilAlpha = mix(float(0.95), float(0.36), smoothstep(0.06, 0.78, v));
     const tipMask = smoothstep(0, 0.04, u).mul(invSmooth(1, 0.78, u)).toVar();
@@ -330,9 +333,12 @@ export class ThienTramFx {
 
     let col: N = mix(vec3(uTt.deep), vec3(uTt.mid), clamp(midBand.mul(0.95), 0, 1));
     col = mix(col, vec3(uTt.ink), inkMask.mul(float(1).sub(rimLine)).mul(mix(float(0.95), float(0.78), uTt.darkMode)));
+    col = mix(col, vec3(uTt.spark).mul(1.15), clamp(erodeRim.mul(0.68), 0, 1));
     alpha = clamp(alpha.add(inkMask.mul(shapeMask).mul(0.35).mul(tipMask).mul(arcAlive).mul(opacityNode)), 0, 1);
 
-    const edgeCol = mix(vec3(uTt.spark), vec3(uTt.core).mul(uTt.darkMode.mul(0.35).add(1.1)), rimLine);
+    // Thủy Mặc giữ mép cắt ánh vàng kim cổ sắc lẹm (không chìm trắng trên giấy tuyên), phong cách tối giữ lõi HDR nguyên bản
+    const tipCol = mix(mix(vec3(uTt.spark).mul(1.15), vec3(uTt.core), 0.42), vec3(uTt.core).mul(uTt.darkMode.mul(0.35).add(1.1)), uTt.darkMode);
+    const edgeCol = mix(vec3(uTt.spark), tipCol, rimLine);
     col = mix(col, edgeCol, clamp(edgeCore.mul(1.1).add(rimLine.mul(0.95)), 0, 1));
 
     m.colorNode = softCapHDR(col);
@@ -538,10 +544,12 @@ export class ThienTramFx {
     const n = fbmV(vec2(st.x.mul(8), st.y.mul(6)));
     const body = smoothstep(0.1, 0.85, across.mul(along).mul(n.mul(0.45).add(0.72)));
     const core = safePow(clamp(across, 0, 1), 2.4).mul(along).toVar();
-    let col: N = mix(vec3(uTt.ink), vec3(uTt.spark), smoothstep(0.18, 0.68, across));
-    col = mix(col, vec3(uTt.core), clamp(core.mul(1.15), 0, 1));
+    // Viền mực tàu mảnh bọc ngoài lõi kim bạch (đặc biệt sắc trên Thủy Mặc) để nhát chữ thập X-Slash bật nổi rõ giữa sân sáng
+    const inkFrame = smoothstep(0.08, 0.26, across).mul(invSmooth(0.58, 0.28, across)).mul(along);
+    let col: N = mix(vec3(uTt.ink), vec3(uTt.spark).mul(1.12), smoothstep(0.32, 0.72, across));
+    col = mix(col, mix(vec3(uTt.spark).mul(1.2), vec3(uTt.core), uTt.darkMode.mul(0.55).add(0.45)), clamp(core.mul(1.15), 0, 1));
     m.colorNode = softCapHDR(col);
-    m.opacityNode = clamp(body.mul(0.85).add(core).mul(aAlpha), 0, 1);
+    m.opacityNode = clamp(body.mul(0.86).add(inkFrame.mul(0.42)).add(core).mul(aAlpha), 0, 1);
     m.name = 'fx-thientram-xslash';
     markBloom(m, 0.44 * VFX_BLOOM_K);
     return m;
@@ -607,12 +615,12 @@ export class ThienTramFx {
     const along = smoothstep(0, 0.14, st.x).mul(invSmooth(1, 0.25, st.x)).toVar();
     const across = float(1).sub(abs(st.y.sub(0.5)).mul(2)).toVar();
     const n = fbmV(vec2(st.x.mul(10), st.y.mul(7)));
-    const crack = smoothstep(0.22, 0.74, across.mul(along).mul(n.mul(0.8).add(0.6))).toVar();
-    const hot = safePow(clamp(across.mul(along), 0, 1), 3.0);
-    let col: N = mix(vec3(uTt.ink), vec3(uTt.mid), crack.mul(0.7));
-    col = mix(col, vec3(uTt.spark), hot.mul(0.85));
+    const crack = smoothstep(0.2, 0.7, across.mul(along).mul(n.mul(0.8).add(0.62))).toVar();
+    const hot = safePow(clamp(across.mul(along), 0, 1), 2.6);
+    let col: N = mix(vec3(uTt.ink), vec3(uTt.deep), crack.mul(0.65));
+    col = mix(col, vec3(uTt.spark).mul(1.15), hot.mul(0.92));
     m.colorNode = softCapHDR(col);
-    m.opacityNode = clamp(crack.mul(aAlpha), 0, 1);
+    m.opacityNode = clamp(crack.mul(1.08).mul(aAlpha), 0, 1);
     m.polygonOffset = true;
     m.polygonOffsetFactor = -2;
     m.polygonOffsetUnits = -2;
