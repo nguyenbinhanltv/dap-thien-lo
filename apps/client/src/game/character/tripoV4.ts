@@ -17,7 +17,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
-import { OverlapSecondary } from './overlap';
+import { LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
 import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, RUN_LEAN_BONES } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
@@ -381,6 +381,8 @@ class TripoV4Player extends SkinnedPlayer {
   private curled = false;
   /** Spring tay áo/vạt áo (S2), null khi tắt `?animx=0` hoặc không phải bộ kt. */
   private overlap: OverlapSecondary | null = null;
+  /** #C62: lò xo cổ/lưng trên cho model không phải bộ kt (Lâm Thồn, `LT_OVERLAP`); tách khỏi `overlap` vì `overlap` còn là cờ "bộ kt" cho lớp thân/chiêu. */
+  private sway: OverlapSecondary | null = null;
   /** Ngự kiếm (S3) đang diễn: kế hoạch, giờ clip (giây, đã nhân nhịp), chỗ chuôi lúc rời tay và chỗ vỏ (m, hệ nhân vật). */
   private flight: { plan: FlightPlan; u: number; rate: number; hand: THREE.Vector3 | null; sheath: THREE.Vector3; offset: THREE.Matrix4 | null } | null = null;
   private flightPose: SwordPose = { pos: new THREE.Vector3(), tip: new THREE.Vector3(), edge: new THREE.Vector3() };
@@ -401,10 +403,11 @@ class TripoV4Player extends SkinnedPlayer {
   flightReach = 5;
   private readonly scaleK: number;
 
-  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kt = false) {
+  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kt = false, sway?: readonly OverlapDef[]) {
     super(o, steps, sword, blade);
     this.scaleK = o.scale ?? 1;
     if (kt) this.overlap = new OverlapSecondary(this.rig);
+    else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway, true);
     if (kt)
       for (const [name, w] of RUN_LEAN_BONES) {
         const bone = this.rig.getObjectByName(name);
@@ -473,7 +476,7 @@ class TripoV4Player extends SkinnedPlayer {
 
   protected override postPose(dt: number, a: AnimState): void {
     super.postPose(dt, a);
-    const o = this.overlap;
+    const o = this.overlap ?? this.sway;
     if (!o) return;
     // S2: chỉ nhân vật gần (LOD0) đang hiện; xa/ẩn thì xóa trạng thái để lần sau không giật.
     if (this.lodLevel !== 0 || !this.inner.visible) {
@@ -704,6 +707,7 @@ export class TripoV4Players {
       t.sword,
       blade,
       t.kt,
+      k === 'lt' || k === 'ltlp' ? LT_OVERLAP : undefined,
     );
     // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
     const walkMeta = CL[t.clipMap.walk ?? 'walk'];
