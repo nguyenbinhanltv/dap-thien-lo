@@ -557,7 +557,7 @@ export class StagePresenter {
       case 'hit': {
         // cấp đòn theo thang `stageHitTr` (#C31): đòn hạ quái lính là "nặng", chỉ chiêu cuối / hạ Ải Chủ mới là "chiêu cuối"
         const ult = !!c.skill && (ULT_SKILLS.has(c.skill) || (this.match.ultIds?.has(c.skill) ?? false));
-        const tr = stageHitTr(c.tier, ult, c.kill && !!ent(c.dst)?.boss);
+        const tr = stageHitTr(c.tier, { ult, bossKill: c.kill && !!ent(c.dst)?.boss, skill: !!c.skill && c.skill !== 'reflect' });
         const m: DmgMsg = {
           dst: this.monId(c.dst),
           n: c.v,
