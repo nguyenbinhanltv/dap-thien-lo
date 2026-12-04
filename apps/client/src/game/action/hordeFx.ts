@@ -32,8 +32,13 @@
 // xoay nằm ngang; vệt lụa bắt đầu kéo) → Báo hiệu (vành dải trúng nở + vòng lụa khép dần) → Giữ (khựng thuần hình `SKILL_FEEL.orbit`: vòng khép đủ, lõi
 // chớp, tia vàng tóe từ bảy kiếm) → Tấn công (bảy kiếm nằm ngang xoay ngang hông kéo bảy vệt lụa vàng nối thành vòng liền, mỗi nhịp lõi sáng lại + tia ở
 // mũi kiếm, gợn mực tròn ở nhịp đầu; rung do `SKILL_FEEL.orbit`) → Hậu quả (kiếm quay mũi bay vút ra ngoài và rã, vòng lụa giãn, đứt thành vệt, chùng, rã).
+// Vạn Kiếm Quy Tông (`drop` r 20, tuyệt chiêu, "cự kiếm đứng + vòm mực", polish #C33) có bóng `SKIN_DOME`: Chuẩn bị (cự kiếm 9 m hiện bằng rã ngược lơ lửng,
+// đốm vàng từ khắp vùng xoáy về chắn tay, ensō nhỏ cọ vẽ quanh chỗ cắm) → Báo hiệu (vòng vùng trúng r20, kiếm nhấc lấy đà rồi lao xuống, sống kiếm nóng dần)
+// → Giữ (khựng 100 ms của `SKILL_FEEL.ult`: kiếm vừa cắm, sống + chắn tay chớp giấy trắng, vòm nhỏ) → Tấn công (vòm mực dẹt nở tới mép r20, chân vòm chỉ vàng
+// cộng, sóng vàng mặt đất nở cùng nhịp, chạy trước chân vòm, vết nứt vàng tỏa tia, tia vàng bắn thấp + mảnh vọt dọc thân, tóe mực quanh chân kiếm; MỘT nguồn rung) →
+// Hậu quả (vòm rã nhiễu, kiếm đứng rồi lún + rã, vết nứt rã chậm).
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
-import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
+import { AOE_CIRCLE, AOE_CRACK, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL, BLADE_CRESCENT, BLADE_STREAK } from '../../render/crowd/aoeFx';
 
 export interface DecalSink {
   readonly capacity: number;
@@ -260,6 +265,12 @@ export const SKIN_SKY = 6;
  * ngang) nối thành vòng liền. Theo mã chiêu (Mai Hoa Phong Ấn cùng loại hình giữ "hoa mai năm cánh"); thiếu bồn dải lụa thì về vòng kiếm xoay mặc định.
  */
 export const SKIN_CROWN = 7;
+/**
+ * "Cự kiếm đứng + vòm mực" (#C33): `drop` của Vạn Kiếm Quy Tông vẽ cự kiếm cắm thẳng (lưỡi kiếm + sống cộng) + vòm mực dẹt nở tới mép vùng (`AoeRibbons` nằm
+ * ngang xếp tầng) + vết nứt vàng tỏa tia (`AOE_CRACK`). Theo mã chiêu (Cổ Chỉ Trấn Thế giữ ngón tay, Ngưng Thần Ấn giữ ấn vuông); thiếu bồn dải lụa thì về
+ * cự kiếm mặc định.
+ */
+export const SKIN_DOME = 8;
 /** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
 export function fxSkin(skill: string | undefined): number {
   switch (skill) {
@@ -267,6 +278,8 @@ export function fxSkin(skill: string | undefined): number {
       return SKIN_SKY;
     case 'skl_phi_kiem_truy_hon':
       return SKIN_CROWN;
+    case 'skl_van_kiem_quy_tong':
+      return SKIN_DOME;
     case 'skl_mai_hoa_phong_an':
       return SKIN_PLUM;
     case 'skl_ngung_than_an':
@@ -281,7 +294,7 @@ export function fxSkin(skill: string | undefined): number {
 }
 /** Bóng có khối lớn (phiến ấn, ngón tay, phễu gió, nụ mai): bị hủy giữa lúc báo trước thì rã trong `abortSec` giây thay vì tắt cứng. */
 const heavy = (skin: number): boolean =>
-  skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON || skin === SKIN_SKY || skin === SKIN_CROWN;
+  skin === SKIN_SEAL || skin === SKIN_FINGER || skin === SKIN_STORM || skin === SKIN_PLUM || skin === SKIN_MOON || skin === SKIN_SKY || skin === SKIN_CROWN || skin === SKIN_DOME;
 
 /** Số chiêu vùng cùng lúc và số kiếm mưa cùng lúc tối đa. */
 export const FX_ACTS = 16;
@@ -625,6 +638,77 @@ export const CROWN = {
 } as const;
 /** Tia vàng của vương miện (desktop / máy yếu): mỗi kiếm lúc vòng khép (nhịp đầu), số kiếm tóe tia mỗi nhịp sau, mỗi kiếm lúc bay ra (Hậu quả). */
 export const CROWN_SPARKS = { burst: { desktop: 2, low: 1 }, cut: { desktop: 3, low: 2 }, release: { desktop: 1, low: 0 } } as const;
+/**
+ * "Cự kiếm đứng + vòm mực" của Vạn Kiếm Quy Tông (#C33; giây, m, rad, phần). Cự kiếm = một lưỡi dài `len` trên lưới lưỡi kiếm sẵn có (thân mực, mép vàng
+ * `glow`) + sống kiếm CỘNG (một vệt `AoeSparks` dọc thân, đầu nóng ở mũi cắm đất, bề `spineW`) + quầng chắn tay (đốm cộng `guardR`). Kiếm dựng gần thẳng,
+ * chuôi ngả về camera `lean` m mỗi m cao (thêm tới `leanFar` khi vùng ở nửa xa khung, `domeLean`): chuôi không lên tới băng HUD trên ở phone dọc (#C25 ấn
+ * mây từng chạm). Vòm = các dải lụa NẰM NGANG xếp tầng (`bands`: mặt cắt theo kinh tuyến của vòm dẹt bán kính ρ, cao `hK`·ρ kẹp `hMax`; dải chân có chỉ vàng
+ * cộng, dải trên chỉ mực) nở từ `r0` tới `reach` phần bán kính vùng trong `grow` giây (ease-out). Vòm thấp (≤ `hMax`) và mực nhạt dần khi nở: đọc như vỏ mực
+ * nổ ra, không lấp khung hình phone.
+ * Chuẩn bị (`formAt` phần đầu pha báo trước): kiếm hiện bằng rã ngược, mũi lơ lửng `hover` m; đốm vàng từ khắp vùng xoáy về chắn tay; vòng ensō nhỏ (`seal`
+ * m) cọ vẽ quanh chỗ sẽ cắm. Báo hiệu: vòng vùng trúng mực + chỉ vàng (vết sẵn có), kiếm nhấc `pull` m rồi lao xuống trong `fall` giây cuối, sống nóng dần.
+ * Giữ: khựng 100 ms sẵn có (`SKILL_FEEL.ult`, MỘT nguồn rung): khung đầu = kiếm vừa cắm sâu `sink` m, sống + chắn tay chớp giấy trắng (`flash`), vòm nhỏ r0
+ * đầu nét nóng. Tấn công: vòm nở, chân vòm chỉ vàng cộng; sóng vàng của vết vùng trúng nở cùng nhịp, chạy trước chân vòm tới mép vùng; vết nứt vàng (`AOE_CRACK`, `crack`) tỏa tia từ
+ * chân kiếm lan theo vòm; tia vàng bắn thấp dọc các tia nứt + mảnh vọt lên dọc thân; tóe mực quanh chân kiếm. Hậu quả: vòm rã nhiễu từ `domeErodeAt` tới
+ * `domeOut`; kiếm đứng tới `stick` rồi lún thêm `settle` m và rã nhiễu trong `erode`; vết nứt rã chậm tới `life`.
+ */
+export const DOME = {
+  len: 9,
+  width: 0.15,
+  glow: 0.45,
+  hover: 1.8,
+  pull: 0.4,
+  formAt: 0.55,
+  fall: 0.16,
+  sink: 0.8,
+  lean: 0.12,
+  leanFar: 0.3,
+  spineW: 0.16,
+  guardR: 0.55,
+  flash: 0.12,
+  coreHold: 0.3,
+  coreOut: 0.5,
+  stick: 0.85,
+  settle: 0.5,
+  erode: 0.55,
+  seal: 2.4,
+  r0: 2.4,
+  /** Vòm nở tới phần này của bán kính vùng (máy yếu nhỏ hơn: phone dọc không bị vòm phủ kín); sóng vàng mặt đất vẫn chạy tới mép vùng. */
+  reach: { desktop: 0.85, low: 0.55 },
+  grow: 0.5,
+  hK: 0.32,
+  hMax: 5.5,
+  spin: 0.6,
+  domeErodeAt: 0.22,
+  domeOut: 0.78,
+  crack: { R: { desktop: 0.62, low: 0.45 }, rays: 13, at: 0.04, grow: 0.4, erodeAt: 0.55, erode: 0.95 },
+  life: 1.6,
+  abort: 0.25,
+} as const;
+/** Độ ngả chuôi cự kiếm về camera (#C33, m mỗi m cao) theo chỗ vùng so với người chơi (`dz` = z vùng − z người chơi), như `skyLean`. */
+export const domeLean = (dz: number, range: number): number => DOME.lean + DOME.leanFar * Math.min(1, Math.max(0, -dz / Math.max(1, range)));
+/** Bán kính vòm mực (m) ở tuổi `t` giây từ nhịp trúng: `r0` → bán kính vùng trong `DOME.grow` (ease-out bậc hai), giữ nguyên sau đó. */
+export function domeRho(R: number, t: number): number {
+  const q = Math.min(1, Math.max(0, t / DOME.grow));
+  return DOME.r0 + (Math.max(R, DOME.r0) - DOME.r0) * (1 - (1 - q) * (1 - q));
+}
+/**
+ * Tầng vòm (#C33): mặt cắt từ (rIn·ρ, yIn·H) tới (rOut·ρ, yOut·H) (mép trong cao hơn: theo kinh tuyến vòm), độ đậm mực, lõi cộng, pha / hệ số xoay / chiều
+ * nét của nét ensō. Tầng chân mang chỉ vàng cộng (mặt sóng xung kích), tầng trên chỉ mực, nhạt dần lên nắp. Máy yếu hai tầng (đỡ tô điểm ảnh).
+ */
+export const DOME_BANDS = {
+  desktop: [
+    { rIn: 0.8, rOut: 1, yIn: 0.55, yOut: 0, ink: 0.78, core: 1, phase: 0, spin: 1, sweep: 1 },
+    { rIn: 0.48, rOut: 0.82, yIn: 0.9, yOut: 0.53, ink: 0.45, core: 0, phase: 2.1, spin: -0.7, sweep: -1 },
+    { rIn: 0.12, rOut: 0.5, yIn: 1, yOut: 0.88, ink: 0.42, core: 0, phase: 4.2, spin: 0.5, sweep: 1 },
+  ],
+  low: [
+    { rIn: 0.72, rOut: 1, yIn: 0.68, yOut: 0, ink: 0.7, core: 1, phase: 0, spin: 1, sweep: 1 },
+    { rIn: 0.15, rOut: 0.74, yIn: 1, yOut: 0.66, ink: 0.45, core: 0, phase: 2.6, spin: -0.6, sweep: -1 },
+  ],
+} as const;
+/** Đốm vàng tụ về chắn tay lúc Chuẩn bị, tia vàng bắn thấp tỏa tròn, mảnh vọt lên dọc thân, vết tóe mực quanh chân kiếm (desktop / máy yếu). */
+export const DOME_SPARKS = { gather: { desktop: 14, low: 7 }, burst: { desktop: 22, low: 11 }, up: { desktop: 6, low: 3 }, splash: { desktop: 4, low: 2 } } as const;
 /** Bán kính cung lưỡi trăng (m) theo nửa bề rộng dải trúng `half` của mô phỏng: hai sừng phủ đúng dải (nhỉnh `wide`); `MOON.R` = cỡ ở dải 1,5 m. */
 export const moonR = (half: number): number => (half * MOON.wide) / Math.sin(MOON.half);
 /** Chỗ lưỡi trồi lên lúc Chuẩn bị và rời gốc lúc trúng (m trước người): mép trong vát của lưỡi không phủ lên nhân vật. */
@@ -647,7 +731,9 @@ const abortSec = (skin: number): number =>
             ? SKY.abort
             : skin === SKIN_CROWN
               ? CROWN.abort
-              : SEAL.abort;
+              : skin === SKIN_DOME
+                ? DOME.abort
+                : SEAL.abort;
 /** Ngực nhân vật (m trên mặt đất, m ra trước): chỗ tụ khí. */
 const CHEST = { y: 1.2, fwd: 0.45 } as const;
 const WAVE = { fan: 0.16, rain: 0.22, drop: 0.3, orbit: 0, line: 0 } as const;
@@ -734,7 +820,8 @@ const outSec = (a: { skin: number; shape: HordeShape }): number =>
             : FADE[a.shape.kind];
 
 /** Tuổi (giây từ nhịp trúng) mà chiêu `drop` mới được tắt: cự kiếm cắm + tan, hay phiến ấn lún + rã hết (#C6). */
-const dropLife = (skin: number): number => (skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : GIANT.stick + GIANT.fade);
+const dropLife = (skin: number): number =>
+  skin === SKIN_SEAL ? SEAL.life : skin === SKIN_FINGER ? FINGER.life : skin === SKIN_DOME ? DOME.life : GIANT.stick + GIANT.fade;
 
 export class HordeFx {
   private readonly acts: Act[] = [];
@@ -764,6 +851,10 @@ export class HordeFx {
   private readonly crownBurstN: number;
   private readonly crownCutN: number;
   private readonly crownReleaseN: number;
+  private readonly domeGatherN: number;
+  private readonly domeBurstN: number;
+  private readonly domeUpN: number;
+  private readonly domeSplashN: number;
   private gy = 0;
   private dropNext = 0;
   private clock = 0;
@@ -811,6 +902,8 @@ export class HordeFx {
   private readonly moonPathN: number;
   /** Khung cánh mai vừa dựng (`plumPose`): gốc, trục A, pháp tuyến N. */
   private readonly pp = new Float64Array(9);
+  /** Tư thế cự kiếm của vòm mực vừa dựng (`domePose`, #C33): mũi, chuôi, trục. */
+  private readonly dp = new Float64Array(9);
   /** Số dải / tia / phiến ấn / ngón tay / cánh mai đã ghi ở khung đang dựng. */
   private nr = 0;
   /** Ô dải lụa còn giữ cho vương miện kiếm (#C28) chưa ghi ở khung này: dải của chiêu khác chừa lại, vòng không mất / nhấp nháy khi bồn chật. */
@@ -864,6 +957,10 @@ export class HordeFx {
     this.crownBurstN = low ? CROWN_SPARKS.burst.low : CROWN_SPARKS.burst.desktop;
     this.crownCutN = low ? CROWN_SPARKS.cut.low : CROWN_SPARKS.cut.desktop;
     this.crownReleaseN = low ? CROWN_SPARKS.release.low : CROWN_SPARKS.release.desktop;
+    this.domeGatherN = low ? DOME_SPARKS.gather.low : DOME_SPARKS.gather.desktop;
+    this.domeBurstN = low ? DOME_SPARKS.burst.low : DOME_SPARKS.burst.desktop;
+    this.domeUpN = low ? DOME_SPARKS.up.low : DOME_SPARKS.up.desktop;
+    this.domeSplashN = low ? DOME_SPARKS.splash.low : DOME_SPARKS.splash.desktop;
     for (let i = 0; i < FX_ACTS; i++) {
       this.acts.push({
         on: false,
@@ -1609,7 +1706,7 @@ export class HordeFx {
     a.skin =
       (skin === SKIN_SEAL && !this.seals) ||
       (skin === SKIN_FINGER && !this.fingers) ||
-      ((skin === SKIN_STORM || skin === SKIN_SKY || skin === SKIN_CROWN) && !this.ribbons) ||
+      ((skin === SKIN_STORM || skin === SKIN_SKY || skin === SKIN_CROWN || skin === SKIN_DOME) && !this.ribbons) ||
       (skin === SKIN_PLUM && !this.petals)
         ? SKIN_DEFAULT
         : skin;
@@ -1635,7 +1732,7 @@ export class HordeFx {
     a.hy = this.gy;
     a.hz = z;
     a.gl = 0;
-    a.lean = skyLean(z - this.pz, this.rangeOf(shape));
+    a.lean = a.skin === SKIN_DOME ? domeLean(z - this.pz, this.rangeOf(shape)) : skyLean(z - this.pz, this.rangeOf(shape));
     return a;
   }
 
@@ -1677,6 +1774,7 @@ export class HordeFx {
       } else if (shape.kind === 'fan') this.gather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_SEAL) this.sealGather(a);
       else if (shape.kind === 'drop' && a.skin === SKIN_FINGER) this.fingerGather(a);
+      else if (shape.kind === 'drop' && a.skin === SKIN_DOME) this.domeGather(a);
       else if (shape.kind === 'orbit' && a.skin === SKIN_PLUM) this.plumGather(a);
       else if (shape.kind === 'line' && a.skin === SKIN_MOON) this.gather(a);
       return;
@@ -1710,6 +1808,7 @@ export class HordeFx {
           if (shape.kind === 'fan') this.burst(a, this.hooks.ground ? this.hooks.ground(x, z) : this.gy);
           else if (a.skin === SKIN_SEAL) this.sealBurst(a);
           else if (a.skin === SKIN_FINGER) this.fingerBurst(a);
+          else if (a.skin === SKIN_DOME) this.domeBurst(a);
           break;
         case 'rain':
           a.w = 0;
@@ -1856,16 +1955,16 @@ export class HordeFx {
    * Vết đồng tâm nhỏ hơn vết chính của `a` (bán kính `R0`, vết này cỡ `s`·R0, 0 < s ≤ 1) ghi ngay sau `put` của vết chính: đổi thang mặt khớp bậc hai sẵn có (u = s·u′) thay vì
    * lấy mẫu lại — vết có R đổi từng khung (gợn nở) sẽ làm `put` lấy 9 mẫu mỗi khung.
    */
-  private putInner(a: Act, i: number, R0: number, s: number, kind: number, p: number, e: number, seed: number, wash: number, alpha: number, line: number, x = a.x, z = a.z): void {
+  private putInner(a: Act, i: number, R0: number, s: number, kind: number, p: number, e: number, seed: number, wash: number, alpha: number, line: number, x = a.x, z = a.z, k = 1): void {
     const dec = this.decals;
     const R = R0 * s;
     if (!this.hooks.ground || !a.fitOk) {
-      dec.set(i, x, this.gy + DECAL_Y, z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+      dec.set(i, x, this.gy + DECAL_Y, z, R, a.dx, a.dz, kind, p, k, -1, e, seed, wash, alpha, line);
       return;
     }
     const f = a.fit;
     const s2 = s * s;
-    dec.set(i, x, f[3]! + DECAL_Y + R * DECAL_LIFT, z, R, a.dx, a.dz, kind, p, 1, -1, e, seed, wash, alpha, line);
+    dec.set(i, x, f[3]! + DECAL_Y + R * DECAL_LIFT, z, R, a.dx, a.dz, kind, p, k, -1, e, seed, wash, alpha, line);
     dec.fit(i, f[4]! * s, f[5]! * s, f[6]! * s2, f[7]! * s2, f[8]! * s2);
   }
 
@@ -1988,10 +2087,15 @@ export class HordeFx {
           case 'drop': {
             const ef = cast ? 0 : Math.min(1, Math.max(0, a.age - 0.18) / FADE.drop);
             // tuyệt chiêu r18 của ngón tay: mép vùng hiện sớm (từ ~0,3 pha báo trước) thay vì chỉ đủ vòng lúc sắp trúng
-            const kc = a.skin === SKIN_FINGER ? Math.min(1, 0.6 + k) : k;
-            this.put(a, nd++, a.x, a.z, sh.radius, a.dx, a.dz, AOE_CIRCLE, 0, kc, w, Math.max(e, ef), a.seed, washFor(sh.radius), 1, 1);
+            const dome = a.skin === SKIN_DOME;
+            const kc = a.skin === SKIN_FINGER || dome ? Math.min(1, 0.6 + k) : k;
+            // vòm mực (#C33): sóng vàng của vết vùng trúng nở cùng nhịp ease-out với vòm (chạy trước chân vòm, tới mép vùng), rồi trượt ra ngoài mặt nạ vùng
+            // tới 1,25 và đứng đó: mực tóe sau sóng rã theo `ef` thay vì tắt cứng khi sóng hết
+            const wd = dome && !cast ? (a.age <= DOME.grow ? domeRho(sh.radius, a.age) / sh.radius : Math.min(1.25, 1 + (a.age - DOME.grow) / WAVE.drop)) : w;
+            this.put(a, nd++, a.x, a.z, sh.radius, a.dx, a.dz, AOE_CIRCLE, 0, kc, wd, Math.max(e, ef), a.seed, washFor(sh.radius), 1, 1);
             if (a.skin === SKIN_SEAL) nd = this.sealDecals(a, nd, cast, k, e);
             else if (a.skin === SKIN_FINGER) nd = this.fingerDecals(a, nd, cast, k, e);
+            else if (dome) nd = this.domeDecals(a, nd, cast);
             if (!cast && ef >= 1 && a.age > dropLife(a.skin)) a.on = false;
             break;
           }
@@ -2142,6 +2246,8 @@ export class HordeFx {
         this.sealCore(a, cast, gy);
       } else if (sh.kind === 'drop' && a.skin === SKIN_FINGER) {
         this.fingerCore(a, cast, gy);
+      } else if (sh.kind === 'drop' && a.skin === SKIN_DOME) {
+        nb = this.domeCore(a, cast, k, d, gy, nb);
       } else if (sh.kind === 'drop' && nb < bl.capacity) {
         const len = Math.max(4, Math.min(9, sh.radius * 0.45));
         const fall = Math.min(GIANT.fall, a.wait * 0.6);
@@ -2492,6 +2598,233 @@ export class HordeFx {
     const core = t < FINGER.coreHold ? 1 - 0.3 * Math.min(1, t / 0.15) : Math.max(0, 0.7 * (1 - (t - FINGER.coreHold) / FINGER.coreOut));
     const e = Math.min(1, Math.max(0, (t - FINGER.erodeAt) / FINGER.erode));
     fg.set(this.nf++, a.x, y0, a.z, rad, FINGER.len, tip, bulge, Math.min(0.95, FINGER.cloud + 0.45 * e), 1, 1 - 0.3 * e, e, a.seed, core, hot, FINGER.jade);
+  }
+
+  /**
+   * Tư thế cự kiếm của vòm mực (#C33) vào `this.dp`: trục A = chuôi → mũi (đơn vị, chúc xuống, chuôi ngả về camera +z theo `a.lean`), mũi cách điểm chạm
+   * đất (tâm vùng, mặt đất `y0`) `tipH` m ngược trục (âm = đã cắm sâu). Ghi [mũi x, y, z, chuôi x, y, z, A x, y, z].
+   */
+  private domePose(a: Act, y0: number, tipH: number): Float64Array {
+    const n = Math.sqrt(1 + a.lean * a.lean);
+    const ay = -1 / n;
+    const az = -a.lean / n;
+    const p = this.dp;
+    p[0] = a.x;
+    p[1] = y0 - ay * tipH;
+    p[2] = a.z - az * tipH;
+    p[3] = a.x;
+    p[4] = p[1]! - ay * DOME.len;
+    p[5] = p[2]! - az * DOME.len;
+    p[6] = 0;
+    p[7] = ay;
+    p[8] = az;
+    return p;
+  }
+
+  /** Chuẩn bị của vòm mực (#C33): đốm vàng từ khắp vùng xoáy về chắn tay của cự kiếm đang hiện (tới nơi trước lúc kiếm lao xuống). */
+  private domeGather(a: Act): void {
+    if (!this.sparks || a.wait < 0.12 || a.shape.kind !== 'drop') return;
+    const R = a.shape.radius;
+    const y0 = this.groundOf(a, this.gy);
+    // đốm tới nơi lúc kiếm đã nhấc lấy đà một phần (~0,8 pha báo trước): nhắm chắn tay ở tư thế đó
+    const p = this.domePose(a, y0, DOME.hover + DOME.pull * 0.7);
+    // chắn tay ở 18% chiều dài tính từ chuôi
+    const gx = p[3]! + p[6]! * DOME.len * 0.18;
+    const gyy = p[4]! + p[7]! * DOME.len * 0.18;
+    const gz = p[5]! + p[8]! * DOME.len * 0.18;
+    const reach = a.wait * Math.min(1, DOME.formAt + 0.25);
+    for (let i = 0; i < this.domeGatherN; i++) {
+      const s = this.spark();
+      const th = (i / this.domeGatherN + this.rng() * 0.15) * Math.PI * 2;
+      const r = R * (0.25 + this.rng() * 0.4);
+      this.spVx[s] = a.x + Math.sin(th) * r - gx;
+      this.spVy[s] = y0 + 0.3 + this.rng() * 1.5 - gyy;
+      this.spVz[s] = a.z + Math.cos(th) * r - gz;
+      this.spX[s] = gx;
+      this.spY[s] = gyy;
+      this.spZ[s] = gz;
+      const delay = this.rng() * a.wait * 0.25;
+      this.spT[s] = -delay;
+      this.spLife[s] = Math.max(0.08, reach - delay);
+      this.spSize[s] = 0.12 + this.rng() * 0.08;
+      this.spHeat[s] = 0.3 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_POINT;
+      this.spJade[s] = 0;
+    }
+  }
+
+  /** Tấn công của vòm mực (#C33): tia vàng bắn thấp tỏa tròn từ chân kiếm (theo các tia nứt), mảnh nóng vọt lên dọc thân, tóe mực quanh chân kiếm. */
+  private domeBurst(a: Act): void {
+    if (a.shape.kind !== 'drop') return;
+    const y0 = this.groundOf(a, this.gy);
+    if (this.hooks.splash)
+      for (let j = 0; j < this.domeSplashN; j++) {
+        const th = (j / this.domeSplashN) * Math.PI * 2 + a.seed * 6.283;
+        this.hooks.splash(a.x + Math.sin(th) * 1.4, a.z + Math.cos(th) * 1.4);
+      }
+    if (!this.sparks) return;
+    const n = this.domeBurstN + this.domeUpN;
+    for (let i = 0; i < n; i++) {
+      const s = this.spark();
+      const up = i >= this.domeBurstN;
+      const th = (i / n) * Math.PI * 2 + this.rng() * 0.4;
+      const ox = Math.sin(th);
+      const oz = Math.cos(th);
+      const r0 = up ? 0.35 : 0.7;
+      this.spX[s] = a.x + ox * r0;
+      this.spY[s] = y0 + (up ? 0.8 + this.rng() * 2.4 : 0.12);
+      this.spZ[s] = a.z + oz * r0 + (up ? a.lean * (this.spY[s]! - y0) : 0);
+      const out = up ? 0.8 + this.rng() * 1.2 : 9 + this.rng() * 7;
+      this.spVx[s] = ox * out;
+      this.spVy[s] = up ? 6 + this.rng() * 3 : 0.5 + this.rng() * 1.8;
+      this.spVz[s] = oz * out;
+      this.spT[s] = -this.rng() * 0.04;
+      this.spLife[s] = up ? 0.4 + this.rng() * 0.12 : 0.4 + this.rng() * 0.25;
+      this.spSize[s] = up ? 0.09 : 0.08 + this.rng() * 0.05;
+      // tia thấp nguội (cộng chồng vẫn dưới trần HDR), mảnh vọt lên nóng hơn
+      this.spHeat[s] = up ? 0.75 : 0.3 + this.rng() * 0.3;
+      this.spMode[s] = SPARK_BALLISTIC;
+      this.spJade[s] = 0;
+    }
+  }
+
+  /** Vết nứt vàng tỏa tia của vòm mực (#C33): mọc từ chân kiếm ra theo vòm (`crack.grow`), rã chậm sau khi vòm tan; trước nhịp trúng chưa có. */
+  private domeDecals(a: Act, nd: number, cast: boolean): number {
+    if (cast || nd >= this.decals.capacity || a.shape.kind !== 'drop') return nd;
+    const C = DOME.crack;
+    const t = a.age;
+    const es = Math.min(1, Math.max(0, (t - C.erodeAt) / C.erode));
+    if (t >= DOME.life || es >= 0.99) return nd;
+    const q = Math.min(1, Math.max(0, (t - C.at) / C.grow));
+    const reach = 1 - (1 - q) * (1 - q);
+    // vết đồng tâm với vết vùng trúng: đổi thang mặt khớp sẵn có, không lấy mẫu lại mỗi khung
+    this.putInner(a, nd++, a.shape.radius, this.low ? C.R.low : C.R.desktop, AOE_CRACK, C.rays, es, a.seed + 0.61, 0, 1, 1, a.x, a.z, reach);
+    return nd;
+  }
+
+  /**
+   * Cự kiếm + vòm mực (#C33), ghi lưỡi từ ô `nb` (trả ô kế), dải lụa vòm và tia lõi (sống kiếm, chắn tay) thẳng vào bồn. Xem `DOME` cho năm nhịp. Góc xoay
+   * nét ensō của vòm tích theo giây hình (`d` = 0 lúc khựng: vòm đứng).
+   */
+  private domeCore(a: Act, cast: boolean, k: number, d: number, gy: number, nb: number): number {
+    if (a.shape.kind !== 'drop') return nb;
+    const R = a.shape.radius;
+    const y0 = this.groundOf(a, gy);
+    const rb = this.ribbons;
+    const sp = this.sparks;
+    let tipH: number;
+    let dis = 0;
+    let spine: number;
+    let heat: number;
+    let guard: number;
+    let wid = 1;
+    a.ang += d * DOME.spin;
+    if (cast) {
+      const ab = a.abort < 0 ? 0 : Math.min(1, a.abort / DOME.abort);
+      const tf = a.wait * DOME.formAt;
+      const fall = Math.min(DOME.fall, a.wait * 0.3);
+      const tp = Math.max(tf, a.wait - fall);
+      if (a.t < tf) {
+        // hiện bằng rã ngược, mũi lơ lửng
+        const q = a.t / tf;
+        const eo = 1 - (1 - q) * (1 - q) * (1 - q);
+        tipH = DOME.hover;
+        dis = 1 - eo;
+        spine = 0.2 * eo;
+        heat = 0.3;
+        guard = 0.25 * eo;
+      } else if (a.t < tp) {
+        // nhấc lên lấy đà (Báo hiệu), sống nóng dần
+        const q = (a.t - tf) / Math.max(1e-3, tp - tf);
+        tipH = DOME.hover + DOME.pull * q * q * (3 - 2 * q);
+        spine = 0.25 + 0.35 * q;
+        heat = 0.35 + 0.3 * q;
+        guard = 0.25 + 0.15 * q;
+      } else {
+        // lao xuống nhanh dần: mũi cắm sâu `sink` đúng lúc trúng (nhịp trúng tới muộn thì kiếm nằm chờ đã cắm)
+        const q = Math.min(1, (a.t - tp) / Math.max(1e-3, a.wait - tp));
+        tipH = (DOME.hover + DOME.pull) * (1 - q * q) - DOME.sink * q * q;
+        spine = 0.6 + 0.3 * q;
+        heat = 0.65 + 0.3 * q;
+        guard = 0.4;
+      }
+      dis = Math.max(dis, ab);
+      spine *= 1 - ab;
+      guard *= 1 - ab;
+      // ensō nhỏ cọ vẽ quanh chỗ sẽ cắm (dấu báo vòm sẽ nở từ đây)
+      const pr = Math.min(1, Math.max(0, (k - 0.1) / 0.6));
+      if (rb && pr > 0 && this.nr + this.ribRes < rb.capacity) {
+        const eo = 1 - (1 - pr) * (1 - pr);
+        rb.set(this.nr++, a.x, y0, a.z, DOME.seal, a.ang, Math.PI, a.seed + 0.17, 1, eo, Math.max(0.02, eo * 1.25), ab, 0.8, 0.8, 1, 0.06, 0.06, (0.35 + 0.5 * k) * (1 - ab), 0, 0);
+      }
+    } else {
+      const t = a.age;
+      // vòm: nở r0 → R (ease-out), cao theo ρ (kẹp), mực nhạt dần khi nở, rã nhiễu; lõi cộng chỉ ở tầng chân, chớp ở khung Giữ rồi tắt dần khi nở
+      if (rb && t < DOME.domeOut) {
+        const rho = domeRho(R * (this.low ? DOME.reach.low : DOME.reach.desktop), t);
+        const H = Math.min(DOME.hK * rho, DOME.hMax);
+        const q = Math.min(1, t / DOME.grow);
+        const er = Math.min(1, Math.max(0, (t - DOME.domeErodeAt) / (DOME.domeOut - DOME.domeErodeAt)));
+        // máy yếu: chỉ vàng chân vòm chủ yếu chớp ở khung Giữ (quầng bloom của vòng r11 không phủ ngang khung phone dọc)
+        const coreK = (t < DOME.flash ? 1 : (this.low ? 0.35 : 0.85) * (1 - q)) * (1 - er);
+        const bands = this.low ? DOME_BANDS.low : DOME_BANDS.desktop;
+        for (let b = 0; b < bands.length && this.nr + this.ribRes < rb.capacity; b++) {
+          const B = bands[b]!;
+          rb.set(
+            this.nr++,
+            a.x,
+            y0,
+            a.z,
+            rho,
+            a.ang * B.spin + B.phase,
+            Math.PI,
+            a.seed + b * 0.29,
+            B.sweep,
+            1,
+            1.25,
+            er,
+            B.ink * (1 - 0.65 * q),
+            B.rIn,
+            B.rOut,
+            B.yIn * H,
+            B.yOut * H,
+            B.core * coreK,
+            0,
+            q,
+          );
+        }
+      }
+      const qs = Math.min(1, Math.max(0, (t - DOME.stick) / DOME.erode));
+      if (qs >= 1) return nb;
+      tipH = -DOME.sink - DOME.settle * qs * qs;
+      dis = qs;
+      const hot = t < DOME.flash ? (1 - t / DOME.flash) * (1 - t / DOME.flash) : 0;
+      spine = t < DOME.coreHold ? 1 - 0.3 * Math.min(1, t / 0.15) : Math.max(0, 0.7 * (1 - (t - DOME.coreHold) / DOME.coreOut));
+      heat = 0.55 + 0.45 * hot;
+      guard = Math.min(1, hot + 0.35 * spine);
+      wid = 1 + 0.12 * hot;
+    }
+    const p = this.domePose(a, y0, tipH);
+    const len = DOME.len;
+    if (nb < this.blades.capacity) this.blades.set(nb++, p[3]!, p[4]!, p[5]!, len, p[6]!, p[7]!, p[8]!, len * DOME.width * wid, 1, dis, a.seed, DOME.glow);
+    if (sp) {
+      const keep = 1 - dis;
+      // sống kiếm cộng: vệt từ mũi (hoặc chỗ thân xuyên mặt đất) ngược lên tới dưới chắn tay; đầu vệt (nóng nhất) ở mũi cắm
+      const under = Math.max(0, -tipH);
+      const vis = len * 0.8 - under;
+      if (spine > 0.01 && vis > 0.2 && this.ns < sp.capacity) {
+        const hx = p[0]! - p[6]! * under;
+        const hy = p[1]! - p[7]! * under;
+        const hz = p[2]! - p[8]! * under;
+        sp.set(this.ns++, hx, hy, hz, DOME.spineW, p[6]! * 10, p[7]! * 10, p[8]! * 10, vis / 10, spine * keep, heat, 0);
+      }
+      // quầng chắn tay: đốm tròn (tụ khí ở Chuẩn bị, chớp giấy trắng ở khung Giữ)
+      if (guard > 0.01 && this.ns < sp.capacity) {
+        const gl = len * 0.18;
+        sp.set(this.ns++, p[3]! + p[6]! * gl, p[4]! + p[7]! * gl, p[5]! + p[8]! * gl, DOME.guardR * (1 + 0.5 * guard), 0, 0, 0, 0, guard * keep, Math.min(1, heat), 1);
+      }
+    }
+    return nb;
   }
 
   /** Góc quay của trục nghiêng vòng hoa mai (#C14): theo giây hình từ nhịp trúng, đứng yên trong Hậu quả. */
