@@ -59,7 +59,7 @@ export interface HordeViewStats {
   /** Sự kiện trình bày bị bỏ vì tràn bộ đệm (từ đầu trận). */
   dropped: number;
   /** Tóe mực khi chết (#C21): số vết / sợi đang trong bộ đệm vòng (0 = lưới ẩn), tổng vết / sợi đã sinh. */
-  splats: { live: number; made: number; strands: number };
+  splats: { live: number; made: number; strands: number; stamps: number };
   /** VFX chiêu vùng (H4): số chiêu đang vẽ, số vết sát đất, số lưỡi kiếm (mỗi lưới một draw call khi có bản thể). */
   fx: { acts: number; decals: number; blades: number; ribbons: number; sparks: number; seals: number; fingers: number; petals: number; mask: number; kit: (string | null)[]; list: string[] };
 }
@@ -266,7 +266,9 @@ export class HordeView {
       fingers.count = 0;
       petals.count = 0;
       // rung / khựng / tiếng của nhịp trúng do lớp nhịp (`hordeFeel.ts`, đọc cùng sự kiện `HEV_FX`) lo: một nguồn rung duy nhất
-      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill) }, this.low, { ribbons, sparks, seals, fingers, petals });
+      // kiếm mưa của Thiên Kiếm Vũ cắm đất (#C25): tóe mực nhỏ trên cùng lưới tóe mực của quái chết (không thêm draw)
+      const splash = (x: number, z: number) => this.splats?.stamp(x, z, groundAt);
+      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill), splash }, this.low, { ribbons, sparks, seals, fingers, petals });
       this.claim();
       eng.scene.add(root);
     } catch (e) {
@@ -429,7 +431,7 @@ export class HordeView {
       tickMs: this.tickN ? this.tickSum / this.tickN : 0,
       tickMax: this.tickMax,
       dropped: this.dropped,
-      splats: { live: this.splats?.live ?? 0, made: this.splats?.splats ?? 0, strands: this.splats?.strands ?? 0 },
+      splats: { live: this.splats?.live ?? 0, made: this.splats?.splats ?? 0, strands: this.splats?.strands ?? 0, stamps: this.splats?.stamps ?? 0 },
       fx: {
         acts: this.fx?.live ?? 0,
         decals: this.fx?.decalsLive ?? 0,

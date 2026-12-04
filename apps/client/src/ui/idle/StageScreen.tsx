@@ -60,7 +60,10 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
   };
   const pickStage = (id: string) => setPick({ stage: id, tier: 1 });
   const cap = Math.min(top, pushCeiling(v, stage));
-  /** Tranh Ải Thủy Mặc (art.json `stage`, theo id Ải): nền đầu thẻ chi tiết. */
+  /**
+   * Tranh Ải Thủy Mặc (art.json `stage`, theo id Ải): lớp trên cùng của đầu thẻ chi tiết. Bên dưới luôn có núi mực + ấn số Ải dựng bằng CSS
+   * (vòng #C27), nên tranh không tải (CDN, thiếu ô) thì đầu thẻ vẫn là một bức tranh xong, không còn khối giấy trống.
+   */
   const art = useArtVar('stage', stage.id, '--ss2-art');
   const path = useSelectPulse<HTMLDivElement>(stage.id);
   const chipRow = useSelectPulse<HTMLDivElement>(String(realm), false);
@@ -101,19 +104,27 @@ export function StageScreen({ api, focusStage }: { api: IdleApi; focusStage?: st
       </div>
 
       <section className="ss2-card" aria-live="polite">
-        <header className={art ? 'has-art' : undefined} style={art} data-lock={unlocked ? undefined : '1'}>
-          <b>{stageName(stage.id)}</b>
-          <small>{I('stage.enemy', { n: Math.round(stage.enemyLevel + stage.levelPerTier * (tier - 1)) })} · {realmName(Math.round(stage.enemyLevel))}</small>
+        <header className="ss2-hero" style={{ ...art, '--ss2-flip': stage.order % 2 ? 1 : -1 } as CSSProperties} data-art={art ? '1' : undefined} data-lock={unlocked ? undefined : '1'}>
+          <span key={stage.id} className="ss2-scape" aria-hidden="true">
+            <i />
+          </span>
+          <span key={'seal:' + stage.id} className="ss2-seal" aria-hidden="true">
+            {unlocked ? stage.order : <TmIcon name="lock" size={16} />}
+          </span>
+          <span className="ss2-title">
+            <b>{stageName(stage.id)}</b>
+            <small>{I('stage.enemy', { n: Math.round(stage.enemyLevel + stage.levelPerTier * (tier - 1)) })} · {realmName(Math.round(stage.enemyLevel))}</small>
+          </span>
         </header>
         {!unlocked ? (
           <EmptyArt kind="locked" className="is-compact">{I('stage.need', { stage: stage.requires ? stageName(stage.requires) : '' })}</EmptyArt>
         ) : (
           <>
-            <div className="ss2-tier tm-weighty">
+            <div className="ss2-tier tm-weighty" role="group" aria-label={term('tier')}>
               <BrushButton variant="text" size="s" aria-label={I('stage.prev')} disabled={tier <= 1} onClick={() => setPick({ stage: stage.id, tier: tier - 1 })}>
                 ‹
               </BrushButton>
-              <InkRange min={1} max={Math.max(1, top)} value={tier} aria-label={term('tier')} onChange={(e) => setPick({ stage: stage.id, tier: Number(e.target.value) })} />
+              <InkRange className="ss2-range" min={1} max={Math.max(1, top)} value={tier} aria-label={term('tier')} aria-valuetext={`${term('tier')} ${tier} / ${stage.tiers}`} onChange={(e) => setPick({ stage: stage.id, tier: Number(e.target.value) })} />
               <BrushButton variant="text" size="s" aria-label={I('stage.next')} disabled={tier >= top} onClick={() => setPick({ stage: stage.id, tier: tier + 1 })}>
                 ›
               </BrushButton>
