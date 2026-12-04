@@ -14,6 +14,8 @@ export interface Fx {
   end(): void;
   /** Chạy theo thời gian trình diễn chậm (`slowmo`, chỉ hình của chính mình). */
   slow?: boolean;
+  /** Chạy theo đồng hồ trận (`Vfx.simDt`, chế độ chơi tay: đứng cùng khựng đòn, #C47); không có đồng hồ trận thì giờ thật. */
+  sim?: boolean;
 }
 
 /** Thời gian của một mục theo `slowmo`: chỉ mục đánh dấu `slow` (hình của chính mình) nhân với `scale`; còn lại luôn `dt` thật. */

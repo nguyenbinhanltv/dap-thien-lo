@@ -122,6 +122,59 @@ const BIPED_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 },
 const SERPENT_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 }, sweep: { clip: 'sweep', impact: 0.9 }, strike: { clip: 'attack', impact: 0.42 * 0.9 } };
 
 /**
+ * Khung chạm clip đòn thường (`clips.attack`, giây ở 1×) của Ải Chủ / tinh anh có đặc chiêu ở chế độ chơi tay (#C47), theo asset; quái hình người
+ * (`mannequin`) theo tên clip UAL (số của `MQ_MOVES`). Là khóa "tới đích" của script dựng clip: anim_quadruped cắn 0,5 × 0,8 s / húc 0,5 × 0,9 s,
+ * anim_bird 0,45 s, anim_biped_extra 0,45 s (tinh anh Tripo + boss thủ tục), Giao / rết 0,42 × 0,9 s; clip Tripo gốc (Kiếm Khôi, Thủ Mộ Tướng 2,2 s;
+ * Đao Linh, Phù Chủ 1,5 s) đo trên GLB. `strikeImpact.test.ts` đo lại trên GLB thật (cửa sổ đỉnh tốc độ đầu / tay → dừng).
+ * `MonsterSkins.create` thêm `moves.strike` từ bảng này: đòn thường (trúng sau 0,3 s) và đặc chiêu của tinh anh không có clip nện (nổ sau 0,8 s)
+ * được hẹn cho khung đớp / chém rơi đúng khung sát thương của `ActionSim`, thay cú `attack()` 1× phát ngay lúc cue (lệch +100…+870 ms / −400 ms).
+ */
+export const STRIKE_IMPACT: Readonly<Record<string, number>> = {
+  // thú bốn chân cắn (0,8 s)
+  elite_huyet_nha_lang: 0.4,
+  elite_xich_dien_ho: 0.4,
+  elite_loi_van_su_vuong: 0.4,
+  boss_huyet_lang_vuong: 0.4,
+  boss_dia_mach_long: 0.4,
+  boss_tam_thu_nguc_khuyen: 0.4,
+  // thú bốn chân húc (0,9 s), chim mổ, rết lao đớp
+  elite_da_minh_loc_vuong: 0.45,
+  elite_van_hac_vuong: 0.45,
+  elite_xich_sa_ngo_cong: 0.42 * 0.9,
+  // người / vượn: tinh anh Tripo (0,9 s) + boss thủ tục (1,1 s) chém tới đích 0,45 s
+  elite_cu_nham_vien: 0.45,
+  elite_thach_tuong_dai_tuong: 0.45,
+  elite_cot_kiem_thong_linh: 0.45,
+  boss_thach_tam_khoi_vuong: 0.45,
+  boss_vo_dien_than_quan: 0.45,
+  boss_thien_khuyet_thu_linh: 0.45,
+  boss_kinh_nguyet_chan_quan: 0.45,
+  // clip Tripo gốc đo trên GLB
+  boss_kiem_khoi: 1.17,
+  boss_thu_mo_tuong: 1.17,
+  boss_dao_linh: 0.75,
+  boss_phu_chu: 0.75,
+  // quái hình người: clip UAL dùng chung
+  Sword_Attack: 0.33,
+  Sword_Regular_A: 0.2,
+  Zombie_Scratch: 0.47,
+};
+
+const strikeMoves = new Map<MonsterSkin, MonsterSkin['moves']>();
+/** `moves` của skin kèm `strike` từ `STRIKE_IMPACT` (nếu skin chưa có); nhớ theo skin, không cấp phát mỗi lần dựng. */
+function movesOf(s: MonsterSkin): MonsterSkin['moves'] {
+  if (s.moves?.strike) return s.moves;
+  let m = strikeMoves.get(s);
+  if (m === undefined) {
+    const clip = s.clips.attack;
+    const impact = clip ? STRIKE_IMPACT[s.mannequin ? clip : s.asset] : undefined;
+    m = clip && impact !== undefined ? { ...s.moves, strike: { clip, impact } } : s.moves;
+    strikeMoves.set(s, m);
+  }
+  return m;
+}
+
+/**
  * Bảng quái → model mới. Quái không có ở đây vẫn dùng model khối (`MonsterModel`).
  * Kích thước lấy theo `scale` trong monsters.json (hitbox, va chạm vẫn theo dữ liệu server).
  */
@@ -1139,7 +1192,7 @@ export class MonsterSkins {
       height: t.height,
       refSpeed: s.refSpeed,
       bounds: t.bounds,
-      moves: s.moves,
+      moves: movesOf(s),
       ground: s.legs === 'none' ? undefined : s.legs,
       autoSprings: s.wings,
       springParams: s.wings ? WING_SPRING : undefined,

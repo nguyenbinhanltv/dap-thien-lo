@@ -10,7 +10,12 @@ import { STAGE_HOLD_MS, stageHitTr } from '../idle/hitTierMap';
 /** Trần số bước mỗi khung (khung giật dài không bắt mô phỏng chạy bù quá 0,27 s). */
 export const MAX_STEPS_PER_FRAME = 8;
 
-export type TeleCue = Extract<ActionCue, { k: 'tele' }>;
+/** Mốc giây mô phỏng (`sim.time` sau bước) của bước phát ra cue: gắn lên cue `tele` / `swing` để lớp hình hẹn đúng khung sát thương (#C47). */
+export interface CueAt {
+  at?: number;
+}
+
+export type TeleCue = Extract<ActionCue, { k: 'tele' }> & CueAt;
 
 /** Cue `cast` nhắm vào quái lính của Biển Quái (`target` = −1): kèm điểm ngắm (m, thế giới) để lớp trình bày hướng VFX. */
 export interface CastAim {
@@ -163,6 +168,15 @@ export class LiveSource implements CueSource {
     return this.freeze;
   }
 
+  /**
+   * Đồng hồ trình bày của trận (giây mô phỏng, liên tục giữa hai bước 30 Hz): `sim.time` + phần tích lũy chưa thành bước. Đứng yên khi khựng đòn
+   * (`freeze`); bước gây khựng bỏ phần tích lũy nên có thể LÙI tối đa một bước (người đọc lấy hiệu dương). Một bước mô phỏng chạy đúng ở khung mà
+   * đồng hồ này vượt mốc của nó, nên vạch báo / động tác chạy theo đồng hồ này nổ / chạm cùng khung với sát thương (#C47).
+   */
+  get clock(): number {
+    return this.sim.time + this.acc;
+  }
+
   /** Vạch cảnh báo phát ra từ lần `advance` trước (lấy rồi xóa). */
   takeTeles(): TeleCue[] {
     const t = this.teles;
@@ -190,9 +204,15 @@ export class LiveSource implements CueSource {
           tagCastAim(cues, this.horde);
           this.onHordeStep?.(this.horde);
         }
+        const at = this.sim.time;
         for (const c of cues) {
-          if (c.k === 'tele') this.teles.push(c);
-          else out.push(c as Cue);
+          if (c.k === 'tele') {
+            (c as CueAt).at = at;
+            this.teles.push(c);
+          } else {
+            if (c.k === 'swing') (c as CueAt).at = at;
+            out.push(c as Cue);
+          }
         }
         const stop = hitStopOf(cues, 0, this.isUlt, this.isBoss);
         if (stop > 0) {
