@@ -33,6 +33,7 @@ const barToast = async (pg: Page): Promise<void> => {
   await pg.waitForTimeout(400);
 };
 const back = (pg: Page) => pg.getByRole('button', { name: 'Về trận' }).click();
+const shopTab = async (pg: Page): Promise<void> => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); };
 const oppList = async (pg: Page) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.getByTestId('arena-opponents').scrollIntoViewIfNeeded(); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); };
 /** Manifest atlas không có ô chân dung `por_*` (không lỗi mạng/console): chụp đường lùi ấn chữ đầu tên. */
 const noPortraits = async (pg: Page): Promise<void> => {
@@ -77,7 +78,13 @@ const SHOTS: Shot[] = [
   { name: 'luandao-battle', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').waitFor({ timeout: 20_000 }); await pg.waitForTimeout(1500); } },
   // Hộp trận Luận Đạo (vòng #C13): bấm Bỏ qua để thấy kết quả đã đóng ấn (thắng, Đạo Vị, thưởng) sau khi các nhịp nổi lên xong
   { name: 'luandao-result', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); await pg.locator('[data-testid^=arena-opp-] button').first().click(); await pg.getByTestId('arena-skip').click({ timeout: 20_000 }); await pg.getByTestId('arena-close').waitFor({ timeout: 5000 }); await pg.waitForTimeout(1200); } },
-  { name: 'shop', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: /Bảo Các/ }).first().click(); } },
+  { name: 'shop', query: 'tab=forge', steps: async (pg) => { await shopTab(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(700); } },
+  // Bảo Các = sạp hàng giấy (vòng #C22): rê nút Mua (gờ kim), tiêu điểm bàn phím, giữa nhịp ấn "Đã mua" đóng xuống (dừng ở 110 ms),
+  // sau khi mua/nhận hết (ấn "Đã mua" / "Đã nhận" thay nút); save mid có sẵn món Đạo Bài thiếu tiền (ấn mực khô, nút khóa)
+  { name: 'shop-hover', query: 'tab=forge', steps: async (pg) => { await shopTab(pg); await pg.waitForTimeout(700); await pg.getByTestId('idle-buy-d_ore_50').hover(); await pg.waitForTimeout(400); } },
+  { name: 'shop-key', query: 'tab=forge', steps: async (pg) => { await shopTab(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(700); await pg.getByTestId('idle-buy-d_ore_free').focus(); await pg.keyboard.press('Tab'); await pg.waitForTimeout(400); } },
+  { name: 'shop-bought', query: 'tab=forge', steps: async (pg) => { await shopTab(pg); await pg.waitForTimeout(700); await pg.getByTestId('idle-buy-d_ore_50').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(110); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  { name: 'shop-sold', query: 'tab=forge', steps: async (pg) => { await shopTab(pg); await pg.waitForTimeout(700); for (const id of ['idle-shop-claim', 'idle-buy-d_ore_free', 'idle-buy-d_ore_50', 'idle-buy-d_shard']) await pg.getByTestId(id).click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1200); } },
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
