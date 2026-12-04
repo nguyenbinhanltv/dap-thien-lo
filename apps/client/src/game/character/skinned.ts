@@ -1230,7 +1230,7 @@ export class SkinnedCharacter implements CharacterView {
       return;
     }
     this.stopLayer();
-    this.playShot('hit', clipName, 1, clip.duration > HIT_STILL_SEC ? HIT_STILL_SEC : undefined);
+    this.playShot('hit', clipName ?? undefined, 1, clip.duration > HIT_STILL_SEC ? HIT_STILL_SEC : undefined);
   }
 
   /** Clip trúng đòn theo hướng và mức đòn (người có thư viện K-3): nặng → `hit_heavy`, còn lại theo phía bị đánh. */
