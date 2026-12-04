@@ -154,9 +154,7 @@
 .cu-delta b { color: var(--u-tm-jade); }
 /* chân trang dính: luật chung `.idle-foot` (shell.css); khối Kinh Mạch chiếm hết phần còn lại để chân trang luôn nằm sát đáy trang */
 .cu-km-act { display: flex; justify-content: center; align-items: center; }
-.cu-gear-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
-.cu-gear-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.cu-gear-grid .tm-card { align-items: flex-start; text-align: left; }
+/* tab Trang bị: thẻ khí cụ ở `gear.css` (vòng #C29) */
 /*
  * Pháp Lệnh = chồng "lệnh bài" mực trên giấy (vòng #C16). Mỗi lệnh bài: nền giấy vát góc (lớp `::before`, để quầng của nút không bị cắt),
  * hai nét mực mảnh trên/dưới; gáy mực bên trái ghi số ưu tiên bằng thư pháp (tuyệt chiêu: gáy kim, không số); ấn chiêu + tên thư pháp;

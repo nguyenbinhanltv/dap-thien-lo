@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { IDLE_GEAR_SLOTS, type IdleErr, type IdleMeridian } from '@dtl/shared';
+import { type IdleErr, type IdleMeridian } from '@dtl/shared';
 import { realmName } from '@dtl/content';
-import { BrushBar, BrushButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
+import { BrushBar, BrushButton, InkRing, TmIcon, type TmIconName } from '../u2/tm';
 import { type IdleApi, useIdleView } from './api';
-import { ItemCard } from './BuildScreen';
-import { I, bossName, fmt, signed, slotName, term } from './common';
+import { GearCards } from './GearCards';
+import { I, bossName, fmt, signed, term } from './common';
 import { type KmMode, KM_STAT, buyKm, groupStats, kmGreedy, kmPreview, kmRows } from './cultivate';
 import { GATES, IDLE_DATA } from './model';
 import { PathScrolls } from './PathScrolls';
@@ -214,16 +214,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
               {I('hdr.lc')} {fmt(v.lc.lc)}
             </small>
           </div>
-          <div className="cu-gear-grid">
-            {IDLE_GEAR_SLOTS.map((k) => {
-              const it = v.items[k];
-              return (
-                <PaperCard key={k} locked={!it} data-testid={'idle-slot-' + k}>
-                  {it ? <ItemCard slot={k} it={it} level={v.level} /> : <small className="idle-dim">{slotName(k)}: {I('build.empty')}</small>}
-                </PaperCard>
-              );
-            })}
-          </div>
+          <GearCards items={v.items} level={v.level} />
           <EmptyArt kind="gear">{I('build.hint')}</EmptyArt>
         </section>
       )}

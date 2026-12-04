@@ -263,18 +263,87 @@
 .idle-slot > small {
   color: var(--u-tm-ink-dim);
 }
+/* Thẻ khí cụ (`ItemCard`, vòng #C29; dùng ở tab Trang bị và ô đang mặc của Luyện Bảo): icon trên đĩa mực + ấn khí giai ở góc,
+   tầng chữ: tên ô nhỏ nhạt → tên khí cụ thư pháp màu phẩm chất → phẩm chất · cấp Đồ Phổ → chỉ số chính đậm → chỉ số phụ nhạt. */
 .idle-item {
   display: inline-flex;
   flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
 }
 .idle-item-txt {
   display: inline-flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
+.idle-item-seat {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+/* đĩa mực dưới icon: mực loang nhạt, vành kim mảnh */
+.idle-item-seat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--u-tm-paper-lo) 0 52%, color-mix(in srgb, var(--u-tm-ink-dim) 26%, transparent) 74%, color-mix(in srgb, var(--u-tm-ink-dim) 8%, transparent) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-tm-gold) 45%, transparent);
+  transition: transform 300ms var(--tm-mist-ease), box-shadow 220ms ease-out;
+}
+.idle-item-seat > .gear-icon { position: relative; z-index: 1; transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+/* ấn khí giai (ilvl): ấn mực vuông chữ giấy, viền đôi, đè góc dưới phải của đĩa */
+.idle-item-lv {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--u-tm-ink);
+  box-shadow: inset 0 0 0 1.5px var(--u-tm-ink), inset 0 0 0 2.5px color-mix(in srgb, var(--u-tm-paper) 70%, transparent);
+  color: var(--u-tm-paper);
+  font: 700 11px/1 var(--u-font-body);
+  font-feature-settings: var(--u-num);
+  transform: rotate(-4deg);
+}
+.idle-item small {
+  color: var(--u-tm-ink-dim);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.idle-item-slot { letter-spacing: 0.04em; }
+.idle-item-name {
+  font: 700 16px/1.2 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+  overflow-wrap: anywhere;
+}
+.idle-item-name > em {
+  font-style: normal;
+  color: var(--u-tm-gold-deep);
+}
+.idle-item-main {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--u-tm-ink-dim);
+}
+.idle-item-main > b {
+  font: 700 15px/1 var(--u-font-body);
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink);
+}
+.idle-item-sub { font-feature-settings: var(--u-num); }
 /* Icon Đồ Phổ Thủy Mặc (atlas `idle`, nền trong suốt): không mặt nạ tròn của icon U2-I, tranh giữ tỉ lệ 1:1 lấp khung.
    Khung phẩm chất vẽ bằng mã: đĩa giấy nhạt + viền màu phẩm chất (chỉ khi có `data-q`, tức món đang mặc). */
 .gear-icon {
@@ -302,6 +371,26 @@
 .gear-icon[data-q='3'] { --gear-q: var(--u-q3); }
 .gear-icon[data-q='4'] { --gear-q: var(--u-q4); }
 .gear-icon[data-q='5'] { --gear-q: var(--u-q5); }
+/* thẻ khí cụ: bỏ vòng màu phẳng quanh icon (phẩm chất đọc ở tên + mép thẻ), icon nằm trên đĩa mực của `.idle-item-seat` */
+.idle-item-seat .gear-icon[data-q] { background: none; box-shadow: none; }
+/* tranh Đồ Phổ chưa tải (CDN): ấn mực vuông "âm khắc" (nền mực, chữ giấy) khắc tên ô bằng thư pháp, viền đôi, mép mực không đều */
+.gear-icon__seal {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 4px 6px 3px 5px;
+  background:
+    radial-gradient(ellipse at 30% 25%, color-mix(in srgb, var(--u-tm-ink-dim) 55%, transparent), transparent 60%),
+    var(--u-tm-ink);
+  box-shadow: inset 0 0 0 2px var(--u-tm-ink), inset 0 0 0 3px color-mix(in srgb, var(--u-tm-paper) 55%, transparent), 0 1px 2px color-mix(in srgb, var(--u-tm-ink) 30%, transparent);
+  color: var(--u-tm-paper);
+  font: 700 12px/1.05 var(--u-font-thuphap);
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: rotate(-3deg);
+}
 /* Tranh Thủy Mặc ngoài trang bị (`TmArt`: tấm `tm`/`por` trong suốt): như `.gear-icon`, tranh lấp khung, không mặt nạ tròn của icon U2-I. */
 .tm-art {
   position: relative;
@@ -339,19 +428,12 @@
 .tm-art.is-round .content-icon.tm-art__img:not(.fallback):not(.sys) {
   border-radius: 50%;
 }
-.idle-item em {
-  font-style: normal;
-  color: var(--u-tm-gold-deep);
-}
-.idle-item small {
-  color: var(--u-tm-ink-dim);
-  font-size: 11px;
-}
-.idle-item[data-q='1'] b { color: var(--u-q1-ink); }
-.idle-item[data-q='2'] b { color: var(--u-q2-ink); }
-.idle-item[data-q='3'] b { color: var(--u-q3-ink); }
-.idle-item[data-q='4'] b { color: var(--u-q4-ink); }
-.idle-item[data-q='5'] b { color: var(--u-q5-ink); }
+/* màu phẩm chất chỉ trên tên khí cụ (bảng `--u-q*` giữ nguyên) */
+.idle-item[data-q='1'] .idle-item-name { color: var(--u-q1-ink); }
+.idle-item[data-q='2'] .idle-item-name { color: var(--u-q2-ink); }
+.idle-item[data-q='3'] .idle-item-name { color: var(--u-q3-ink); }
+.idle-item[data-q='4'] .idle-item-name { color: var(--u-q4-ink); }
+.idle-item[data-q='5'] .idle-item-name { color: var(--u-q5-ink); }
 .idle-actions-left {
   justify-content: flex-start;
 }
