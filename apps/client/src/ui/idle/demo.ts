@@ -41,3 +41,17 @@ export function demoState(now: number, kind: DemoKind, offlineHours = 0): IdleCh
   const last = far.bossDone[far.bossDone.length - 1];
   return { ...far, bossDone: far.bossDone.filter((id) => id !== last), bag: { ...far.bag, dan_manh_luc_1: 4, dan_manh_luc_2: 1, dan_kim_cuong_1: 3, dan_bao_huyet_2: 2 } };
 }
+
+/**
+ * Linh Bạn mẫu cho trang xem (`?ui=idle&demo=far&comp=1`, vòng #C39): Tuyết Vĩ Hồ cấp 3 đang đi cùng (khóa đổi đã hết), Mộc Giáp Khôi cấp 1,
+ * túi có mảnh để nâng Tuyết Vĩ Hồ và mở Thanh Phong Kiếm Đồng; Dạ Đăng Linh chưa có mảnh (thẻ khóa). Không có `comp` thì save cấp ≥ 24
+ * chưa có Linh Bạn nào (thẻ "Nhận miễn phí"). Chỉ để xem/chụp; server thật mới quyết định.
+ */
+export function withDemoCompanion(st: IdleCharState, now: number): IdleCharState {
+  return {
+    ...st,
+    linhThach: Math.max(st.linhThach, 60_000),
+    companion: { owned: { lb_tuyet_vi_ho: 3, lb_moc_giap_khoi: 1 }, active: 'lb_tuyet_vi_ho', switchedAt: now - 3_600_000 },
+    bag: { ...st.bag, lb_tuyet_vi_ho: 3, lb_thanh_phong_kiem_dong: 1 },
+  };
+}

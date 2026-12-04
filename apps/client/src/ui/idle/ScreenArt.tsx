@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useArtUrl } from '../Art';
 
 /**
@@ -32,9 +32,11 @@ export type EmptyKind = 'gear' | 'quest' | 'locked' | 'pvp' | 'bag';
 /** Trạng thái trống: minh họa nét cọ trên dòng chú thích `idle-note` (chữ do bên gọi đưa, đã qua i18n). */
 export function EmptyArt({ kind, children, className }: { kind: EmptyKind; children: ReactNode; className?: string }) {
   const url = useArtUrl('empty', 'empty_' + kind);
+  // ảnh không tải được (CDN lỗi / tệp thiếu): bỏ hẳn thẻ ảnh thay vì để biểu tượng ảnh vỡ (vòng #C39)
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <div className={'idle-empty' + (className ? ' ' + className : '')} data-empty={kind}>
-      {url && <img className="idle-empty-art" src={url} alt="" aria-hidden="true" draggable={false} decoding="async" width={480} height={320} />}
+      {url && broken !== url && <img className="idle-empty-art" src={url} alt="" aria-hidden="true" draggable={false} decoding="async" width={480} height={320} onError={() => setBroken(url)} />}
       <p className="idle-note">{children}</p>
     </div>
   );

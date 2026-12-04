@@ -34,13 +34,13 @@ describe('Tu Luyện: dải "gáy sách" tab con (vòng #C24)', () => {
     expect(html).not.toContain('tm-brush');
   });
 
-  it('trang Tu Luyện: 5 tab, testid giữ nguyên, ruột là tabpanel trỏ về tab đang mở', () => {
+  it('trang Tu Luyện: 6 tab (API cục bộ có Linh Bạn như server, vòng #C39), testid giữ nguyên, ruột là tabpanel trỏ về tab đang mở', () => {
     const api = createLocalIdleApi(() => NOW, demoState(NOW, 'mid'));
     const html = renderToStaticMarkup(<CultivateScreen api={api} goStage={() => undefined} initial="stat" />);
-    for (const id of ['stat', 'km', 'gear', 'tactic', 'path']) expect(html).toContain(`data-testid="idle-cult-${id}"`);
-    expect(html.match(/role="tab"/g)).toHaveLength(5);
+    for (const id of ['stat', 'km', 'gear', 'tactic', 'comp', 'path']) expect(html).toContain(`data-testid="idle-cult-${id}"`);
+    expect(html.match(/role="tab"/g)).toHaveLength(6);
     expect(html).toMatch(/data-testid="idle-stats" role="tabpanel" id="cu-panel" aria-labelledby="cu-tab-stat"/);
-    for (const t of ['km', 'gear', 'tactic', 'path'] as const) {
+    for (const t of ['km', 'gear', 'tactic', 'comp', 'path'] as const) {
       const h = renderToStaticMarkup(<CultivateScreen api={api} goStage={() => undefined} initial={t} />);
       expect(h.match(/role="tabpanel"/g)).toHaveLength(1);
       expect(h).toContain(`aria-labelledby="cu-tab-${t}"`);

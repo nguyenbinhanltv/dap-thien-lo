@@ -4,7 +4,7 @@ import { alchView, companionView } from '@dtl/shared';
 import { AlchPanel } from './AlchPanel';
 import { type IdleApi, createLocalIdleApi } from './api';
 import { CompanionPanel } from './CompanionPanel';
-import { demoState } from './demo';
+import { demoState, withDemoCompanion } from './demo';
 import { IDLE_DATA } from './model';
 import { SkillBar } from './action/SkillBar';
 import { TacticsPanel } from './TacticsPanel';
@@ -59,5 +59,17 @@ describe('TmArt nối vào các màn (dựng tĩnh, dự phòng icon mực)', ()
   it('Linh Bạn: chân dung tròn cho mọi mẫu', () => {
     const html = renderToStaticMarkup(<CompanionPanel api={api} />);
     expect(html.split('tm-art is-round').length - 1).toBe(api.view().companion!.models.length);
+  });
+  it('Linh Bạn (vòng #C39): ấn mực chữ đầu tên dưới mỗi chân dung (đường lùi khi thiếu tranh), ấn "Đi Cùng" chỉ ở bạn đang đi cùng, chấm cấp đủ 10', () => {
+    const s2 = withDemoCompanion(demoState(NOW, 'far'), NOW);
+    const a2 = createLocalIdleApi(() => NOW, s2);
+    const v2 = a2.view();
+    const html = renderToStaticMarkup(<CompanionPanel api={{ ...a2, view: () => v2 }} />);
+    expect(html.split('class="cp-seal"').length - 1).toBe(v2.companion!.models.length);
+    expect(html).toContain('<i>T</i><i>H</i>'); // Tuyết Vĩ Hồ
+    expect(html.split('class="cp-go"').length - 1).toBe(1);
+    expect(html).toMatch(/data-testid="idle-comp-lb_tuyet_vi_ho"[^>]*>/);
+    expect(html.match(/data-active="true"/g)).toHaveLength(1);
+    expect(html.split('class="cp-pips"').length - 1).toBe(2); // hai bạn đã có
   });
 });
