@@ -47,6 +47,8 @@ const tacticTab = async (pg: Page) => { await pg.getByTestId('idle-cult-tactic')
 /** Pháp Lệnh, mở hàng "Đổi chiêu" của lệnh bài đầu, cuộn lệnh bài đó lên đầu khung. */
 const tacticPick = async (pg: Page) => { await tacticTab(pg); await pg.locator('[data-rule="0"]').getByRole('button', { name: 'Đổi chiêu' }).click(); await pg.evaluate(`document.querySelector('[data-rule="0"]')?.scrollIntoView({ block: 'start' })`); };
 const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Mở trang Thiết Lập từ trang chủ, chờ các đoạn nổi xong, rời chuột (vòng #C20). */
+const openSettings = async (pg: Page) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); await pg.waitForTimeout(900); await pg.mouse.move(2, 2); };
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
@@ -58,6 +60,13 @@ const SHOTS: Shot[] = [
   { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
+  // vòng #C20: cuộn Thiết Lập: cuộn tới đoạn công tắc (`-low`), rê một ấn chưa chọn (`-hover`), phím → trong nhóm ấn FPS (`-key`),
+  // giữa nhịp mở trang (sương, dừng animation ở 120 ms: `-open`), vừa bấm chọn chất lượng khác (ấn đóng xuống, dừng ở 140 ms: `-picked`)
+  { name: 'settings-low', query: 'tab=forge', steps: async (pg) => { await openSettings(pg); await pg.evaluate(`document.querySelector('[data-testid=idle-dot-km]')?.scrollIntoView({ block: 'center' })`); await pg.waitForTimeout(300); } },
+  { name: 'settings-hover', query: 'tab=forge', steps: async (pg) => { await openSettings(pg); await pg.getByTestId('idle-fps-30').hover(); await pg.waitForTimeout(400); } },
+  { name: 'settings-key', query: 'tab=forge', steps: async (pg) => { await openSettings(pg); await pg.getByTestId('idle-fps-0').focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(500); } },
+  { name: 'settings-open', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); await pg.waitForTimeout(120); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  { name: 'settings-picked', query: 'tab=forge', steps: async (pg) => { await openSettings(pg); await pg.getByTestId('idle-settings').getByRole('radiogroup').first().getByRole('radio').last().click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(140); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'arena', query: 'tab=arena' },
   { name: 'luandao', query: 'tab=arena', steps: async (pg) => { await pg.getByRole('button', { name: 'Luận Đạo Đài' }).click(); await pg.waitForTimeout(600); } },
   // Danh sách đối thủ Luận Đạo (vòng #C15): cuộn tới danh sách; `-hover` rê nút Khiêu chiến đầu (vành kim); `-noart` bỏ ô `por_*` khỏi manifest atlas (như tấm chưa tải / thiếu ô) (ấn chữ đầu tên dự phòng)
