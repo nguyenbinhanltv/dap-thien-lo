@@ -919,3 +919,20 @@
 **Kiểm chứng:** typecheck, lint, docs:paths, vitest `src/game/idle` + `src/game/action` + `src/game/combat` 317/317 (+ action 121/121 sau sửa góp ý), `tools/perf` 22/22, content:check "Nội dung hợp lệ", vite build. `shots idlestage --mode action` trước/sau, 24 s, 6 mốc: ngực người chơi (trung bình mốc) 1280 WebGPU 0,534 → 0,435, WebGL2 0,540 → 0,436, 390×844 0,526 → 0,421, 360×800 WebGL2 0,527 → 0,424; quái sống bị thanh chiêu che 3 → 1 (WebGPU) / 2 → 1 (WebGL2) / 1 → 0 (390). Ải Chủ (Hàn Giao, Tầng 10): phía camera chân 0,877 → 0,623 (mép HUD 0,693, trước nằm dưới thanh chiêu; 390: 0,80 → 0,57, mép 0,64), phía xa đỉnh 4 m −0,013 → 0,051 (trước cụt, giờ lọt khung, bảng tên đọc được). Draw p95 76 → 77 (WebGPU) / 76 → 79 (WebGL2) / 74 → 74 (390) / 74 → 74 (360) / Ải Chủ 68 → 69; CPU p95 5,7 → 6,0 / 4,6 → 5,2 / 4,3 → 5,0 / 4,3 → 4,4 ms (máy ồn, đường vẽ không đổi). Tháp tầng 10 (phát lại) draw 51 → 51. 0 lỗi console mọi lượt. vfx-reviewer: không chặn; đã sửa góp ý `snap` đầu trận Ải Chủ.
 **Gợi ý vòng tiếp theo:**
 - Ải Chủ to (Hàn Giao) che hẳn người chơi ở cả hai phía: thử làm mờ / ăn mòn mực phần thân Ải Chủ nằm giữa camera và người chơi (vùng tròn quanh người chơi trên màn hình, chỉ lớp hình), hoặc vòng chân người chơi vẽ đè (`depthTest` tắt) để luôn biết mình đứng đâu.
+
+## [Vòng #61] - [Liệt Không Toái Trảm] - Kính vỡ viền rạn kép mực-vàng kim cổ (kintsugi) & vết xé không gian Thủy Mặc trong `lietKhongFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r61/before/lietkhong_webgpu/u-008.png`, `u-010.png`, `u-012.png`) của `Liệt Không Toái Trảm` (`skl_thuan_di_tram`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - 9 cửa sổ tam giác và 38 mảnh kính khúc xạ nền thực (`viewportSharedTexture`) có viền rạn mỏng quá nhạt dễ hòa lẫn nền giấy xuyến; 18 vết chém xé không gian + 18 echo và chớp kim cương tâm vỡ có lõi trắng hơi lóa nền sáng.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/lietKhongFx.ts` (**giữ nguyên 4 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, bảo toàn nguyên bản khúc xạ `viewportSharedTexture` của `dimensional-rend.js`):
+    - `buildPanelsMat` (9 cửa sổ tam giác) & `buildShardsMat` (38 mảnh kính vỡ): bổ sung **viền rạn kép Thủy Mặc** (`inkEdge`/`inkBevel` mực đậm ôm sát mép vàng kim cổ `rim`/`bevel`, chỉ kích trên `darkMode = 0`) + độ sâu khói kính nhẹ (`0,11` / `0,13`) giúp từng mảnh kính khúc xạ bật nổi 3D như mảnh gương ngọc chạm vàng kintsugi.
+    - `buildGlowMat` (18 vết chém + 18 echo): viền hào quang mực-ngọc đậm bọc lõi vàng kim cổ sắc lẹm trên Thủy Mặc, giữ nguyên lõi HDR trên 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+    - `buildImpactMat` (chớp kim cương tâm vỡ): pha vàng kim cổ vào lõi Thủy Mặc để không chìm trắng trên sân giấy.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_thuan_di_tram` trên WebGPU (`r61/after/lietkhong_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r61/after/lietkhong_webgl2/u-010.png`): 0 lỗi console; 9 cửa sổ + 38 mảnh kính vỡ khúc xạ nền rõ nét vượt trội với viền rạn kép mực-vàng kim cổ trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #62: Đánh bóng tương phản Thủy Mặc cho đại chiêu 17 lớp `Thiên Kiếm Hóa Hình` (`skl_thien_kiem_hoa_hinh` — `apps/client/src/render/vfx/thienKiemFx.ts`, giữ nguyên 11 draw calls tối đa & đủ 6 giai đoạn `fire-god-sword.js`).
