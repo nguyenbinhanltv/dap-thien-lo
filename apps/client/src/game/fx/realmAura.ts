@@ -277,15 +277,18 @@ export class RealmAuraFx {
         this.tick(a, stage, caps, level, dt);
       }
     }
-    for (const [sid, au] of this.auras) {
-      if (!seen.has(sid)) {
-        this.release(au);
-        this.auras.delete(sid);
-        this.lastCast.delete(sid);
-        this.bigAt.delete(sid);
-      }
-    }
+    // `forEach` với hàm dựng sẵn: không cấp phát cặp `[sid, au]` mỗi khung như `for (const [k, v] of map)`
+    this.auras.forEach(this.dropUnseen);
   }
+
+  /** Thả hào quang của người không còn thấy ở khung này (gọi qua `Map.forEach`, xóa phần tử đang duyệt là hợp lệ). */
+  private readonly dropUnseen = (au: Aura, sid: string): void => {
+    if (this.seen.has(sid)) return;
+    this.release(au);
+    this.auras.delete(sid);
+    this.lastCast.delete(sid);
+    this.bigAt.delete(sid);
+  };
 
   /**
    * Mỗi ~0,4 s chọn lại ai được vẽ và ở mức nào: mình luôn đủ; người khác theo cài đặt "Hào quang người khác", khoảng cách tới camera
@@ -392,7 +395,11 @@ export class RealmAuraFx {
     c.side = au.seed < 0.5 ? 1 : -1;
     c.pulse = pulse;
     c.beat = danBeat(t);
-    for (const f of au.ups) f(c);
+    const ups = au.ups;
+    for (let i = 0; i < ups.length; i++) {
+      const f = ups[i]!;
+      f(c);
+    }
     if (stage >= 2) this.updateRim(au, a, stage, c);
     this.emitParticles(au, c, stage, dao, caps, dt);
   }
@@ -414,7 +421,8 @@ export class RealmAuraFx {
     }
     const r = RIM[stage as 2 | 3 | 4];
     au.rimCol.setHex(r.hex).multiplyScalar(r.k * (FLAGS.da && FLAGS.painted ? RIM_DAHOA_K : 1) * c.vDan * c.wMain * (1 + c.pulse * 0.8));
-    for (const m of au.rimMeshes) m.userData.rimCol = au.rimCol;
+    const rims = au.rimMeshes;
+    for (let i = 0; i < rims.length; i++) rims[i]!.userData.rimCol = au.rimCol;
   }
 
   /** Hạt GPU: linh khí lắng khi đứng yên, điểm vàng theo nhịp kim đan, đốm lửa lò đan, sương mực Ảnh Biến, tia lửa tím. */

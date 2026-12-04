@@ -1,3 +1,4 @@
+import type * as THREE from 'three/webgpu';
 import { dot, float, floor, fract, Fn, max, mix, pow, sin, smoothstep, vec2 } from 'three/tsl';
 
 /** Kiểu node TSL dùng chung trong các builder hiệu ứng (giữ lỏng để ghép phép toán tự do). */
@@ -48,4 +49,23 @@ export { mulberry32 as seededRandom } from '@dtl/shared';
 /** Seed nhận từ mạng: số nguyên không âm hợp lệ thì dùng, không thì sinh ngẫu nhiên tại chỗ (server cũ). */
 export function seedOr(sd: unknown): number {
   return typeof sd === 'number' && Number.isFinite(sd) ? Math.floor(Math.abs(sd)) >>> 0 : Math.floor(Math.random() * 0x7fffffff);
+}
+
+/** Một khoảng tải lên cố định cho mỗi thuộc tính instance (renderer chỉ đọc `start/count` lúc tải rồi `clearUpdateRanges`, không giữ đối tượng). */
+const UPLOAD_RANGE = new WeakMap<THREE.BufferAttribute, { start: number; count: number }>();
+
+/**
+ * Như `clearUpdateRanges()` + `addUpdateRange(0, count)` + `needsUpdate = true`, nhưng dùng lại MỘT đối tượng khoảng cho mỗi thuộc tính
+ * (`addUpdateRange` của three tạo `{ start, count }` mới mỗi lần gọi: rác mỗi khung trong vòng render VFX).
+ */
+export function markUpload(at: THREE.BufferAttribute, count: number): void {
+  let r = UPLOAD_RANGE.get(at);
+  if (!r) {
+    r = { start: 0, count: 0 };
+    UPLOAD_RANGE.set(at, r);
+  }
+  r.count = count;
+  at.updateRanges.length = 0;
+  at.updateRanges.push(r);
+  at.needsUpdate = true;
 }
