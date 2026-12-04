@@ -30,7 +30,7 @@ export function PillPicker({ v }: { v: Pick<IdleViewState, 'bag' | 'alch'> }) {
             const on = sel.includes(p.id);
             return (
               <button key={p.id} type="button" className="pp-chip" aria-pressed={on} data-stat={pillDef(p.id)?.stat} onClick={() => pillPick.toggle(p.id)} data-testid={'idle-pill-' + p.id}>
-                <TmArt id={p.id} size={30} fallback="elixir" round tone={on ? 'gold' : undefined} className="pp-art" />
+                <TmArt id={p.id} size={30} fallback="elixir" kind="pill" round tone={on ? 'gold' : undefined} className="pp-art" />
                 <span className="pp-t">
                   <b>{pillName(p.id)}</b>
                   <small>{pillEffect(p.id)}</small>
