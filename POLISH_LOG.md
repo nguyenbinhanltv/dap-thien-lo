@@ -882,3 +882,22 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_hoanh_kiem_pha_mach` trên WebGPU (`r59/after/macnhan_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r59/after/macnhan_webgl2/u-008.png`, `u-010.png`): 0 lỗi console; chớp phóng 4 tia, lưỡi mực ngọc-vàng kim cổ, 160 đá mực & rãnh đất sắc nét đồng nhất trên cả hai backend.
 - **Gợi ý cho vòng sau**:
   - Vòng #60: Đánh bóng tương phản Thủy Mặc, xé nét cọ khô & độ sắc của 3 cung Hero + 40 loạn trảm + X-Slash trong `apps/client/src/render/vfx/thienTramFx.ts` (`skl_kiem_vu_tam_diep` — Nhất Thuấn Thiên Trảm 一瞬千斬, giữ nguyên 9 draw calls).
+
+## [Vòng #60] - [Nhất Thuấn Thiên Trảm] - Đánh bóng ánh nhũ kim mép xé phi bạch, viền mực X-Slash & khe nứt mặt đất trong `thienTramFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r60/before/thientram_webgpu/u-004.png`, `u-006.png`, `u-008.png`) của `Nhất Thuấn Thiên Trảm` (`skl_kiem_vu_tam_diep`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - Mép cắt trên 3 cung Hero + 40 loạn trảm chuyển thẳng sang trắng kem (`uTt.core`) dễ hòa nền giấy và chưa có vệt ánh kim bám mép xé phi bạch khi cung kiếm tan.
+    - 6 nhát X-Slash kim cương ở tâm nhìn hơi nhạt trên nền giấy sáng do thiếu viền mực mỏng bọc lõi.
+    - 20 khe nứt tỏa tia mặt đất có độ tương phản mực-kim nhẹ.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/thienTramFx.ts` (**giữ nguyên 9 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt):
+    - `buildSlashNode` (3 cung Hero + 40 loạn trảm + 3 cung Echo): bổ sung vệt nhũ vàng kim cổ `erodeRim` bám sát ranh giới xé phi bạch trong pha tan, đồng thời giữ mép cắt ánh vàng kim cổ sắc lẹm trên Thủy Mặc (`darkMode = 0`) mà giữ nguyên lõi HDR trên 3 phong cách tối.
+    - `buildNeedleMaterial` (6 nhát X-Slash): bổ sung viền mực tàu mảnh `inkFrame` bọc ngoài lõi vàng kim cổ giúp các nhát chữ thập nổi bật sắc lẹm giữa sân giấy sáng.
+    - `buildFissureMaterial` (20 khe nứt mặt đất): siết độ sắc mực nền (`uTt.ink` → `uTt.deep`) và tăng ánh lõi kim `hot` dọc sống khe nứt.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_vu_tam_diep` trên WebGPU (`r60/after/thientram_webgpu/u-005.png`, `u-006.png`) và WebGL2 (`r60/after/thientram_webgl2/u-005.png`, `u-006.png`): 0 lỗi console; cung mực-ngọc viền nhũ vàng kim cổ, nhát chữ thập X-Slash và khe nứt mặt đất sắc nét đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #61: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Liệt Không Toái Trảm` (`skl_thuan_di_tram` — `apps/client/src/render/vfx/lietKhongFx.ts`, giữ nguyên 4 draw calls & khúc xạ kính `viewportSharedTexture` nguyên bản `dimensional-rend.js`).
