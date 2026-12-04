@@ -41,7 +41,7 @@ export function KitViewer() {
           <BrushButton variant="gold" size="l" icon="luyen">{I('kit.s.main')}</BrushButton>
           <BrushButton variant="gold" size="s">{term('tier')}</BrushButton>
           <InkIconButton icon="gear" label={term('settings')} dot dotLabel={I('dot.label')} />
-          <InkIconButton icon="scroll" label={term('daily')} />
+          <InkIconButton icon="seal" label={term('daily')} />
         </div>
       </section>
       <section>
