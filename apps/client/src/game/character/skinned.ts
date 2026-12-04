@@ -852,7 +852,7 @@ export class SkinnedCharacter implements CharacterView {
       const fwdClip = this.current?.getClip().name;
       this.backRun = backRunOf(
         this.backRun,
-        this.footPin !== null && LOCO_STATES.has(want) && a.speed > MOVE_MIN && (fwdClip === this.map.run || fwdClip === this.map.walk),
+        this.footPin !== null && LOCO_STATES.has(want) && a.speed > MOVE_MIN && fwdClip !== undefined && (fwdClip === this.map.run || fwdClip === this.map.walk),
         a.moveAngle,
       );
       if (!this.shot && this.current) {
