@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { abs, attribute, dot, float, min, mix, normalize, normalView, positionView, pow, sin, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, dot, float, min, mix, normalize, normalView, positionView, sin, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
 import { markBloom, markVfxMask } from '../post';
-import type { FxUniforms } from '../vfx/common';
+import { safePow, type FxUniforms } from '../vfx/common';
 import { inkNodes } from '../vfx/ink';
 import { brushNodes } from '../vfx/brush';
 import { shArcNodes, shArrayNodes, shBladeNodes, shBoltNodes, shCoreNodes, shRingNodes, shMaiNodes, shShieldNodes, shStreakNodes } from '../vfx/shaderFx';
@@ -236,7 +236,7 @@ const BUILDERS: Partial<Record<FxKind, (u: FxUniforms) => { color: unknown; opac
   mapFlip: mapFlipNodes,
   dome: (u) => {
     // Fresnel: 1 ở rìa (nhìn lướt), ~0 ở giữa (nhìn thẳng). Vân phù văn: dải ngang mờ chạy theo độ cao.
-    const fres = pow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 2.6);
+    const fres = safePow(float(1).sub(abs(dot(normalize(normalView), normalize(positionView.negate())))), 2.6);
     const runes = sin(uv().y.mul(28)).mul(0.5).add(0.5).mul(0.06);
     const a = min(fres.mul(2.2).add(runes).add(0.012), 1);
     return { color: min(u.color.mul(1.0), u.maxHdr), opacity: u.opacity.mul(a) };
@@ -296,6 +296,10 @@ function tmOpacity(kind: FxKind, o: THREE.Node, u: FxUniforms): THREE.Node {
 
 const EMPTY_GEO = new THREE.BufferGeometry();
 const materials = new Map<FxKind, THREE.MeshBasicNodeMaterial>();
+/** Các kiểu tấm nằm sát mặt đất cần `polygonOffset` để triệt tiêu z-fighting với sàn 3D. */
+const GROUND_KINDS: ReadonlySet<FxKind> = new Set<FxKind>(['sigil', 'decal', 'inkpool', 'mapDecal', 'shRing', 'shArray']);
+/** Các kiểu vạch báo/decal vẽ đè bỏ qua depthTest (đồng bộ giữa `fxMaterial` và `fxBatchMaterial`). */
+const TOP_KINDS: ReadonlySet<FxKind> = new Set<FxKind>(['sigilTop', 'decalTop', 'mapDecalTop']);
 
 /** Material dùng chung của một kiểu (tạo một lần, không bao giờ dispose khi phát). */
 export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
@@ -312,13 +316,18 @@ export function fxMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   // Trong suốt + DoubleSide mặc định vẽ 2 lượt (mặt sau rồi mặt trước). Cộng sáng không phụ thuộc
   // thứ tự, còn `solid`/`shade` là một màu phẳng không ghi depth, nên một lượt là đủ: nửa số draw call.
   m.forceSinglePass = true;
-  if (kind === 'sigilTop') m.depthTest = false;
+  if (TOP_KINDS.has(kind)) m.depthTest = false;
+  if (GROUND_KINDS.has(kind)) {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -1;
+    m.polygonOffsetUnits = -2;
+  }
   const custom = BUILDERS[kind]?.(U);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
     m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, U);
   } else {
-    const hot = float(1).sub(uK).pow(2).mul(0.25).add(1);
+    const hot = safePow(float(1).sub(uK), 2).mul(0.25).add(1);
     m.colorNode = min(vec3(uColor).mul(s.boost).mul(hot), FX_MAX_HDR);
     m.opacityNode = uOpacity;
   }
@@ -393,13 +402,18 @@ export function fxBatchMaterial(kind: FxKind): THREE.MeshBasicNodeMaterial {
   const s = SPEC[kind];
   m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: s.blending, depthWrite: false, side: THREE.DoubleSide, fog: s.fog });
   m.forceSinglePass = true;
-  if (kind === 'decalTop' || kind === 'mapDecalTop' || kind === 'sigilTop') m.depthTest = false;
+  if (TOP_KINDS.has(kind)) m.depthTest = false;
+  if (GROUND_KINDS.has(kind)) {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -1;
+    m.polygonOffsetUnits = -2;
+  }
   const custom = BUILDERS[kind]?.(batchNodes);
   if (custom) {
     m.colorNode = custom.color as THREE.Node;
     m.opacityNode = tmOpacity(kind, custom.opacity as THREE.Node, batchNodes);
   } else {
-    const hot = float(1).sub(batchNodes.k).pow(2).mul(0.25).add(1);
+    const hot = safePow(float(1).sub(batchNodes.k), 2).mul(0.25).add(1);
     m.colorNode = min(batchNodes.color.mul(s.boost).mul(hot), FX_MAX_HDR);
     m.opacityNode = batchNodes.opacity;
   }

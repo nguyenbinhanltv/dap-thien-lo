@@ -1054,3 +1054,23 @@
 **Kiểm chứng:** typecheck, lint, docs:paths, content:check "Nội dung hợp lệ", vite build; vitest `src/render/style/thuymac` + `src/game/action` + `src/game/character` 432/434 (2 hỏng ở `skinned.test.ts` do máy này thiếu GLB trong `public/assets` — ENOENT, CDN hỏng, không liên quan). `shots idlestage --mode action --boss 1 --secs 24 --query style=thuymac` (Hàn Giao Tầng 10; lưu ý: thiếu `style=` thì công cụ chạy `goc`) trước/sau: 5/5 khung Hàn Giao đè lên người chơi sau đều thấy người chơi qua lỗ mực (trước: thân rồng che kín người ở khung đầu rồng / bụng rồng). Draw p95 trước → sau: WebGPU 1280 67 → 67, WebGL2 1280 67 → 67, WebGPU 390 66 → 66, WebGL2 390 66 → 66 (+0 draw); CPU p95 4,9 → 5,2 / 5,0 → 5,3 / 4,4 → 5,0 / 4,5 → 5,6 ms (máy ồn; phần CPU thêm chỉ một `Vector4.set` + một lần quét `bossFocus`); 0 lỗi console mọi lượt, không khung đen. Giờ GPU chưa đo (ước < 0,1 ms desktop khi Ải Chủ phủ nửa màn). vfx-reviewer + perf-auditor: không chặn; đã sửa góp ý nhánh `If` (độ mạnh 0 / ngoài vòng không tính nhiễu), chỉ gắn ở Thủy Mặc, ghi chú giữ `tmSeeCut` khớp shader.
 **Gợi ý vòng tiếp theo:**
 - Ải Chủ đang vung đòn (gồng / lao) mà nằm trước người chơi thì lỗ có thể ăn mất đầu / vuốt đang báo đòn: thu nhỏ vòng (`TM_SEE_R` × ~0,6) trong lúc Ải Chủ gồng đòn (đọc pha gồng của `ActionSim` ở client), để động tác báo đòn trên thân vẫn đọc được.
+
+## [Vòng #67] - [Material VFX Dùng Chung] - Chuẩn hóa WGSL (`safePow`), `polygonOffset` chống z-fighting mặt đất & đồng bộ `depthTest` trong `render/materials/vfx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Kiểm toán nhà máy material VFX dùng chung `apps/client/src/render/materials/vfx.ts` phát hiện 3 vấn đề tiềm ẩn cho WebGPU/WebGL2:
+    - 3 lời gọi `pow()`/`.pow(2)` trần (`dome` Fresnel, nhánh mặc định `fxMaterial` và `fxBatchMaterial`) dễ sinh NaN WGSL khi cơ số tiến về `0`.
+    - 6 loại material nằm sát mặt đất (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) chưa đặt `polygonOffset` trên cả `fxMaterial` lẫn `fxBatchMaterial`, dễ gây nhấp nháy z-fighting khi mặt sàn hơi gồ hoặc nhìn góc nghiêng xa.
+    - Bất nhất `depthTest = false` giữa đường đơn lẻ `fxMaterial` (chỉ đặt cho `sigilTop`, bỏ sót `decalTop` và `mapDecalTop`) và đường gộp `fxBatchMaterial` (đặt đủ cả 3).
+- **Đã làm**:
+  - `apps/client/src/render/materials/vfx.ts` (**0 draw call thêm**, 0 alloc trong render loop):
+    - Thay toàn bộ 3 điểm `pow()`/`.pow(2)` sang `safePow()` dùng chung từ `../vfx/common`.
+    - Bổ sung tập hằng `GROUND_KINDS` (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) và bật `polygonOffset = true` (`polygonOffsetFactor = -1`, `polygonOffsetUnits = -2`) đồng nhất trên cả `fxMaterial` và `fxBatchMaterial`.
+    - Bổ sung tập hằng `TOP_KINDS` (`sigilTop`, `decalTop`, `mapDecalTop`) đồng bộ `depthTest = false` cho cả hai đường dựng material.
+  - `apps/client/src/render/vfx/vfx.test.ts`: thêm unit test xác nhận `polygonOffset` (`-1 / -2`) cho 6 loại mặt đất và `depthTest = false` cho 3 loại Top trên cả `fxMaterial` và `fxBatchMaterial`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 183/183 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_ngu_kiem_tran` trên cả WebGPU (`r67/after/r67_webgpu/u-006.png`) và WebGL2 (`r67/after/r67_webgl2/u-012.png`, `u-015.png`): 0 lỗi console, pháp trận Bát Quái mặt đất sắc nét tuyệt đối không z-fighting.
+- **Gợi ý cho vòng sau**:
+  - Vòng #68: Nâng cấp an toàn WGSL (`safePow` thay `.pow(2.4)` trong `patchRim` trên mọi nhân vật Nguyên Anh/Hóa Thần/Ảnh Biến) & đánh bóng chất lượng thị giác cho hào quang cảnh giới & ánh kiếm cường hóa (`apps/client/src/game/fx/realmAura.ts`, `apps/client/src/game/fx/swordGlow.ts`).
