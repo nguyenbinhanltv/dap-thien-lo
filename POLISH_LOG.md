@@ -1046,3 +1046,23 @@
   - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r66/after/r66_webgpu/u-006.png`) và WebGL2 (`r66/after/r66_webgl2/u-006.png`): 0 lỗi console, cung chém mực-vàng kim, tàn ảnh kiếm và điểm va chạm hiển thị sắc nét đồng nhất.
 - **Gợi ý cho vòng sau**:
   - Vòng #67: Rà soát & nâng cấp `apps/client/src/render/materials/vfx.ts` (kiểm tra `polygonOffset` cho các decal/sigil/ink mặt đất chống z-fighting và `softCapHDR` / WGSL safety trên toàn bộ material VFX dùng chung) và đánh bóng chất lượng thị giác cho các hiệu ứng chiến đấu chơi tay (`swordGlow.ts`, `realmAura.ts`, `methodFx.ts`).
+
+## [Vòng #67] - [Material VFX Dùng Chung] - Chuẩn hóa WGSL (`safePow`), `polygonOffset` chống z-fighting mặt đất & đồng bộ `depthTest` trong `render/materials/vfx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Kiểm toán nhà máy material VFX dùng chung `apps/client/src/render/materials/vfx.ts` phát hiện 3 vấn đề tiềm ẩn cho WebGPU/WebGL2:
+    - 3 lời gọi `pow()`/`.pow(2)` trần (`dome` Fresnel, nhánh mặc định `fxMaterial` và `fxBatchMaterial`) dễ sinh NaN WGSL khi cơ số tiến về `0`.
+    - 6 loại material nằm sát mặt đất (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) chưa đặt `polygonOffset` trên cả `fxMaterial` lẫn `fxBatchMaterial`, dễ gây nhấp nháy z-fighting khi mặt sàn hơi gồ hoặc nhìn góc nghiêng xa.
+    - Bất nhất `depthTest = false` giữa đường đơn lẻ `fxMaterial` (chỉ đặt cho `sigilTop`, bỏ sót `decalTop` và `mapDecalTop`) và đường gộp `fxBatchMaterial` (đặt đủ cả 3).
+- **Đã làm**:
+  - `apps/client/src/render/materials/vfx.ts` (**0 draw call thêm**, 0 alloc trong render loop):
+    - Thay toàn bộ 3 điểm `pow()`/`.pow(2)` sang `safePow()` dùng chung từ `../vfx/common`.
+    - Bổ sung tập hằng `GROUND_KINDS` (`sigil`, `decal`, `inkpool`, `mapDecal`, `shRing`, `shArray`) và bật `polygonOffset = true` (`polygonOffsetFactor = -1`, `polygonOffsetUnits = -2`) đồng nhất trên cả `fxMaterial` và `fxBatchMaterial`.
+    - Bổ sung tập hằng `TOP_KINDS` (`sigilTop`, `decalTop`, `mapDecalTop`) đồng bộ `depthTest = false` cho cả hai đường dựng material.
+  - `apps/client/src/render/vfx/vfx.test.ts`: thêm unit test xác nhận `polygonOffset` (`-1 / -2`) cho 6 loại mặt đất và `depthTest = false` cho 3 loại Top trên cả `fxMaterial` và `fxBatchMaterial`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 183/183 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_ngu_kiem_tran` trên cả WebGPU (`r67/after/r67_webgpu/u-006.png`) và WebGL2 (`r67/after/r67_webgl2/u-012.png`, `u-015.png`): 0 lỗi console, pháp trận Bát Quái mặt đất sắc nét tuyệt đối không z-fighting.
+- **Gợi ý cho vòng sau**:
+  - Vòng #68: Nâng cấp an toàn WGSL (`safePow` thay `.pow(2.4)` trong `patchRim` trên mọi nhân vật Nguyên Anh/Hóa Thần/Ảnh Biến) & đánh bóng chất lượng thị giác cho hào quang cảnh giới & ánh kiếm cường hóa (`apps/client/src/game/fx/realmAura.ts`, `apps/client/src/game/fx/swordGlow.ts`).
