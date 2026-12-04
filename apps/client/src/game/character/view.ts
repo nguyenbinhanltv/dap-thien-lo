@@ -4,6 +4,12 @@ import type { HitOpts, HitReact } from '../combat/hitreact';
 import { FLAGS, readFlags } from '../../base/flags';
 
 /** Trạng thái hiển thị một nhân vật/quái nhận mỗi khung (chỉ trình bày, suy từ trạng thái server). */
+/** Tùy chọn `playClip` (#C58). */
+export interface ClipOpts {
+  /** Clip chiêu: đang chạy thì thân trên ra chiêu, chân chạy tiếp. Thiếu = clip phụ (vào sân, thắng, idle hiếm): đang đi thì bỏ, đi lại giữa chừng thì nhường. */
+  cast?: boolean;
+}
+
 export interface AnimState {
   /** Tốc độ ngang (m/s). */
   speed: number;
@@ -73,8 +79,11 @@ export interface CharacterView {
   /** Vị trí ngang thật của thân đang vẽ (đã cộng độ lệch lướt/trượt), để vòng chân luôn nằm dưới chân. Ghi vào `out` (x, z). */
   footXZ?(out: { x: number; z: number }): void;
   dashFrom?(fromX: number, fromZ: number, dur: number, strike?: boolean): void;
-  /** Phát một clip thư viện theo tên một lần rồi về nền (sân khấu idle); false nếu không có clip hoặc đã chết. */
-  playClip?(name: string, rate?: number): boolean;
+  /**
+   * Phát một clip thư viện theo tên một lần rồi về nền (sân khấu idle); false nếu không có clip, đã chết, hoặc clip phụ (không `cast`)
+   * gọi lúc người chơi đang chạy (#C58).
+   */
+  playClip?(name: string, rate?: number, o?: ClipOpts): boolean;
   /** Bị hất ngã rồi đứng dậy (K-4). */
   knockdown?(): void;
   /** Đồng hồ animation chiêu đang phát (K-6): bùng nổ VFX hẹn theo đồng hồ này để khớp hitAt kể cả khi hit-stop. */
