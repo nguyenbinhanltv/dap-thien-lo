@@ -86,7 +86,12 @@ const sectAct = (id: string, ms: number) => async (pg: Page) => {
   await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
 };
 /** Mở Bảo Các (API cục bộ có `gift=` giả, vòng #C42), chờ trang nổi xong, cuộn hộp thư quà lên đầu khung, rời chuột. */
-const giftTab = async (pg: Page) => { await shopTab(pg); await pg.waitForTimeout(900); await pg.evaluate(`document.querySelector('[data-testid=idle-gift]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(400); };
+/**
+ * Cuộn hộp quà lên đỉnh SAU khi mọi animation có hạn xong (vòng #C71): khung cuộn `.idle-body` còn đang `tm-mist-rise`
+ * (`translateY` + `scale(0.985)`) thì `scrollIntoView` tính theo hình đã co, nên khi khung về cỡ thật đầu mục trồi ~20 px lên trên mép.
+ * Cuộn lại lần nữa sau 0,7 s (idempotent) cho chắc khi hộp còn tự trồi lên lúc vào tầm nhìn.
+ */
+const giftTab = async (pg: Page) => { await shopTab(pg); await pg.waitForTimeout(900); await pg.evaluate(`Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, 4000))])`); const top = `document.querySelector('[data-testid=idle-gift]')?.scrollIntoView({ block: 'start' })`; await pg.evaluate(top); await pg.mouse.move(2, 2); await pg.waitForTimeout(700); await pg.evaluate(top); await pg.waitForTimeout(400); };
 /** Nút "Nhận" của thư mới nhất (thư 303 của mock) trong hộp thư quà: tìm theo vai + tên nút để bước chụp y hệt trước / sau khi sửa trang. */
 const firstClaim = (pg: Page) => pg.getByTestId('idle-gift').getByRole('button').filter({ hasText: /^\s*Nhận\s*$/ }).first();
 /** Mở hộp thư quà, bấm nút, rời chuột, `ms` sau thì dừng mọi animation (`ms` < 0: chờ hết nhịp, không dừng). */

@@ -231,6 +231,13 @@
   color: var(--u-tm-gold-deep);
 }
 .forge-cost-i > * { max-width: 20px; max-height: 20px; }
+/* Linh Thạch tranh thật (pha lê ngà nhạt) trên đĩa giấy của ấn giá gần như tan vào giấy (soát tranh thật #C48, vòng #C71): đĩa mực
+   nhạt loang + viền mực mảnh theo hình pha lê, cùng cách với ấn giá Bảo Các (#C57). Chỉ khi kit ảnh bật và chỉ tranh `stone`. */
+.tm-kit .forge-cost-i:has(> .tm-iw > .tm-spr[data-i='stone']) {
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--u-tm-ink) 42%, transparent) 0 60%, color-mix(in srgb, var(--u-tm-ink) 22%, transparent) 85%, transparent);
+  box-shadow: 0 0 3px 1px color-mix(in srgb, var(--u-tm-ink) 24%, transparent);
+}
+.tm-kit .forge-cost-i > .tm-iw > .tm-spr[data-i='stone'] { filter: drop-shadow(0 0 0.6px var(--u-tm-ink)) drop-shadow(0 0.5px 0 color-mix(in srgb, var(--u-tm-ink) 55%, transparent)); }
 /* thiếu: ấn mực khô (viền nhạt, đứt), số vẫn gạch sóng để không chỉ dựa vào màu */
 .forge-cost > span[data-short='1'] { border-style: dashed; border-color: var(--u-tm-ink-dim); box-shadow: none; color: var(--u-tm-ink-dim); }
 
