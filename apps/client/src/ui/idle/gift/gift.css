@@ -558,9 +558,20 @@
   .gp-title {
     font-size: 23px;
   }
+  /* Màn hẹp (vòng #C71): ô Tín Vật / lượt tặng thành MỘT dòng `[tranh] nhãn · số`. Ô hai tầng (số trên, nhãn dưới) cao gấp đôi tên
+     "Tặng Lễ" nên số nhô lên trên mép khung cuộn khi đầu mục vừa chạm đỉnh (chỉ còn thấy tranh + nhãn); một dòng thì số luôn đi cùng nhãn. */
   .gp-stats > div {
-    min-width: 72px;
-    padding: 4px 6px;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 3px 8px;
+  }
+  .gp-stats dt {
+    order: 0;
+  }
+  .gp-stats dd {
+    font-size: 19px;
   }
   .gp-letter {
     gap: 10px;
