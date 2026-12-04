@@ -991,6 +991,8 @@ export class FxRunner {
         }
       }
     };
+    // Hình đọc cast mỗi khung (`follow`, `camFade`, `mul` qua `anchor`) có thể sống lâu hơn cast: giữ cast khỏi kho tới khi hình tan (#C74).
+    c.refs++;
     this.v.track(
       dur,
       (k) => {
@@ -1046,8 +1048,6 @@ export class FxRunner {
       },
       c.mine,
     );
-    // Hình đọc cast mỗi khung (`follow`, `camFade`, `mul` qua `anchor`) có thể sống lâu hơn cast: giữ cast khỏi kho tới khi hình tan (#C74).
-    c.refs++;
     main.fxA.z = seed;
     // Tấm flipbook Codex: chọn đúng tấm ngay khung đầu (trước lần cập nhật đầu `fxA.x` còn 0 = tấm đầu tiên).
     if (kind === 'mapFlip') main.fxA.x = forgeFlipIndex(ev.flip ?? 'ice_flip');
