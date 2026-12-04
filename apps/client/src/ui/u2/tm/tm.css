@@ -86,6 +86,58 @@
 .tm-brush.is-lock,
 .tm-brush:disabled { opacity: 0.45; cursor: not-allowed; }
 .tm-brush.is-lock { cursor: help; }
+/*
+ * Nút CHỮ (`variant="text"`: ×1/×10/Tối Đa, chip cảnh giới, tab đáy Thiên Thử, ×1/×3, "Đi"…), vòng #C26.
+ * Không còn vệt mực đậm phía sau (chữ mực chìm mất): rê = mực loang nhạt sau chữ + quầng kim trên chữ + nhấc 1 px; tiêu điểm = như rê
+ * + vòng kim của vỏ `.tm-bw:has(:focus-visible)`; nhấn = lún 1,5 px co 0,97, mực đậm hơn một chút. Đang chọn giữ đúng hình của từng màn (vệt kim của kit).
+ * Rê chỉ có ở thiết bị có chuột thật `(hover: hover)`: màn chạm không bị "kẹt" trạng thái rê sau mỗi lần chạm.
+ * Lớp loang là `::before` (chữ nằm trên nhờ `isolation`); `::after` để dành cho các màn (vd. nét cọ của `.cu-conds`).
+ */
+.tm-brush-text { isolation: isolate; transition: transform 90ms ease-out, text-shadow 160ms ease-out, filter 140ms ease-out; }
+.tm-brush-text::before {
+  content: '';
+  position: absolute;
+  inset: max(1px, calc(50% - 15px)) 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 56%, color-mix(in srgb, var(--u-tm-ink) 14%, transparent), transparent 70%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 200ms ease-out, transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+/* bỏ sáng/tối kiểu nút ảnh của `.tm-brush` (chữ mực bị nhạt đi) */
+.tm-brush.tm-brush-text.tm-brush-text:is(:hover, :active) { filter: none; }
+@media (hover: hover) {
+  .tm-brush.tm-brush-text:hover:not(:active):not(:disabled):not(.is-lock) {
+    transform: translateY(-1px);
+    text-shadow: 0 0 1px color-mix(in srgb, var(--u-tm-gold) 80%, transparent), 0 0 8px color-mix(in srgb, var(--u-tm-gold) 70%, transparent);
+  }
+  .tm-brush-text:not(.is-sel):hover:not(:disabled):not(.is-lock)::before { opacity: 1; transform: none; }
+  .tm-brush.tm-brush-text.is-sel:hover:not(:active):not(:disabled):not(.is-lock) { filter: brightness(1.05); }
+}
+.tm-brush.tm-brush-text:focus-visible:not(:disabled) {
+  text-shadow: 0 0 1px color-mix(in srgb, var(--u-tm-gold) 80%, transparent), 0 0 8px color-mix(in srgb, var(--u-tm-gold) 70%, transparent);
+}
+.tm-brush-text:not(.is-sel):focus-visible:not(:disabled)::before { opacity: 1; transform: none; }
+/* nhấn (lớp lặp: thắng `transform: none` của luật nhấn nút ảnh trong tm.img.css) */
+.tm-brush.tm-brush-text.tm-brush-text:active:not(:disabled):not(.is-lock) { transform: translateY(1.5px) scale(0.97); text-shadow: none; transition-duration: 60ms; }
+.tm-brush-text:not(.is-sel):active:not(:disabled):not(.is-lock)::before {
+  opacity: 1;
+  transform: scale(0.92);
+  background-image: radial-gradient(ellipse at 50% 56%, color-mix(in srgb, var(--u-tm-ink) 22%, transparent), transparent 70%);
+  transition-duration: 60ms;
+}
+/* giảm chuyển động: loang hiện thẳng, không nhấc / lún (cờ app thắng, chưa có cờ thì theo hệ điều hành) */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tm-brush-text,
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tm-brush-text::before { transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tm-brush.tm-brush-text.tm-brush-text:is(:hover, :active) { transform: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tm-brush-text::before { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-brush-text,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-brush-text::before { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-brush.tm-brush-text.tm-brush-text:is(:hover, :active) { transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tm-brush-text::before { transform: none; }
+}
 .tm-inkbtn {
   display: inline-flex;
   align-items: center;

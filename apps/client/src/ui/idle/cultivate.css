@@ -418,8 +418,10 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-conds .tm-brush-text::after,
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transform: none; }
-  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal, .cu-pick-seal::after, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b) { animation: none; }
-  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal > .cu-seal, .cu-pick-seal::after, .cu-seal > .tm-art) { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal > .cu-seal, .cu-seal > .tm-art),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal::after { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal > .cu-seal { transform: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab,
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab::before,
@@ -437,9 +439,12 @@
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-conds .tm-brush-text::after,
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transition: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transform: none; }
-/* Giảm chuyển động: hàng ấn hiện/đóng thẳng, ấn không nhích/lún, nét cọ không quét, ấn lệnh bài không đóng xuống (vòng #C19) */
-:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal, .cu-pick-seal::after, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b) { animation: none; }
-:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal > .cu-seal, .cu-pick-seal::after, .cu-seal > .tm-art) { transition: none; }
+/* Giảm chuyển động: hàng ấn hiện/đóng thẳng, ấn không nhích/lún, nét cọ không quét, ấn lệnh bài không đóng xuống (vòng #C19).
+   Giả phần tử (`::after`) không được nằm trong `:is()` (trình duyệt bỏ qua) nên viết thành bộ chọn riêng (vòng #C26). */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b),
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal > .cu-seal, .cu-seal > .tm-art),
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal::after { transition: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal > .cu-seal { transform: none; }
 @media (max-width: 700px) {
   .cu-realm { grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 8px; padding: 8px 8px 4px; }

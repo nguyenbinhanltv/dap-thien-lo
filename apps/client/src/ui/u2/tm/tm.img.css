@@ -27,6 +27,10 @@
 .tm-kit .tm-brush.is-lock .tm-brush-ico { display: none; } /* ổ khóa đã vẽ sẵn ở đầu phải của ảnh */
 .tm-kit .tm-brush-text { background-image: none; padding: 0 10px; }
 .tm-kit .tm-brush-text.is-sel { background: var(--tm-img-btn_gold) center / 100% 100% no-repeat; padding: 0 16px; }
+/* nút chữ rê/nhấn: KHÔNG dùng vệt mực đậm `btn_ink_hover`/`btn_ink_press` của nút ảnh (chữ mực chìm mất); hình rê/nhấn ở tm.css (vòng #C26).
+   Đang chọn: giữ vệt kim. (0,6,0 > 0,5,0 của hai luật rê/nhấn nút ảnh ở trên) */
+.tm-kit .tm-brush.tm-brush-text:not(.is-sel):not(:disabled):is(:hover, :active) { background-image: none; }
+.tm-kit .tm-brush.tm-brush-text.is-sel:not(:disabled):is(:hover, :active) { background-image: var(--tm-img-btn_gold); }
 .tm-kit .tm-brush-ico { background: var(--tm-img-disc) center / 100% 100% no-repeat; width: 26px; height: 26px; margin-left: -12px; color: var(--u-tm-paper); }
 .tm-kit .tm-brush.is-sel:not(.tm-brush-text) .tm-brush-ico { background: var(--tm-img-disc) center / 100% 100% no-repeat; color: var(--u-tm-paper); }
 
