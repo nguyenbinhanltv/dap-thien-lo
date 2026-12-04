@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { realmName } from '@dtl/content';
-import { I } from './common';
-import { DOTPHA_MS, goldFlakes, vortexPath } from './dotphaLogic';
+import { playerBaseStats } from '@dtl/shared';
+import { BrushButton } from '../u2/tm';
+import { I, fmt } from './common';
+import { DOTPHA_MS, DOTPHA_OUT_MS, goldFlakes, vortexPath } from './dotphaLogic';
 import './dotpha.css';
 
 const STRANDS = [
@@ -12,26 +14,47 @@ const STRANDS = [
 ] as const;
 const PATHS = STRANDS.map((s) => ({ ...s, d: vortexPath(s.phase, s.w, s.reach) }));
 const FLAKES = goldFlakes();
+const STATS = ['hp', 'mp', 'atk', 'def'] as const;
+
+/** Phần căn cơ tăng khi đột phá từ cấp `from` lên `level` (chỉ hiển thị; công thức `playerBaseStats` của shared, không tính lại gì cho server). */
+export function dotPhaGains(from: number, level: number): { key: (typeof STATS)[number]; n: number }[] {
+  const a = playerBaseStats(Math.max(1, Math.min(from, level)));
+  const b = playerBaseStats(level);
+  return STATS.map((key) => ({ key, n: b[key] - a[key] })).filter((g) => g.n > 0);
+}
 
 /**
  * Màn Đột Phá cảnh giới (lát cắt "Thủy Mặc sống", concept ns05; phần "chút C": khoảnh khắc lớn mới bùng kim tuyến). Giấy phủ mờ sân khấu, ba dải
- * mực xoáy bốc lên quanh tâm rồi bùng ánh vàng ở đỉnh, vảy kim tuyến rơi, chữ thư pháp "Đột Phá" + tên cảnh giới mới. Tự đóng sau `DOTPHA_MS`,
- * chạm/Enter/Esc để bỏ qua. Chỉ trình diễn: cấp do server quyết định, màn chỉ được bật khi view đã đổi (`dotPhaTriggered`).
+ * mực xoáy bốc lên quanh tâm rồi bùng ánh vàng ở đỉnh, vảy kim tuyến rơi. Chỉ trình diễn: cấp do server quyết định, màn chỉ được bật khi view
+ * đã đổi (`dotPhaTriggered`).
+ * Vòng #C34 (chuẩn ấn/sương của #C32): tên cảnh giới mới là dòng chính (thư pháp lớn + nét kim vuốt dưới tên), dòng nhỏ "Tiến vào" phía trên;
+ * ấn MỰC "Đột Phá" đóng xuống cạnh tên (không son); căn cơ tăng (Sinh lực/Linh lực/Công kích/Phòng thủ) nổi khỏi sương nối đuôi (`--dp-i`);
+ * nút "Củng Cố" nổi cuối. Bấm nút / chạm / Enter / Esc / hết `DOTPHA_MS` thì nút lún + vành ấn kim đóng (150 ms) rồi cả màn tan vào sương
+ * (`DOTPHA_OUT_MS`). Giảm chuyển động: hiện thẳng, không nhịp nào.
  */
-export function DotPha({ level, onDone }: { level: number; onDone: () => void }) {
+export function DotPha({ level, from = level - 1, onDone }: { level: number; from?: number; onDone: () => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const left = useRef(false);
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    setLeaving(true);
+    window.setTimeout(onDone, DOTPHA_OUT_MS);
+  }, [onDone]);
   useEffect(() => {
-    const t = window.setTimeout(onDone, DOTPHA_MS);
+    const t = window.setTimeout(leave, DOTPHA_MS);
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') onDone();
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') leave();
     };
     window.addEventListener('keydown', key);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener('keydown', key);
     };
-  }, [onDone]);
+  }, [leave]);
+  const gains = dotPhaGains(from, level);
   return (
-    <div className="dp" role="dialog" aria-modal="true" aria-label={I('dotpha.title')} onClick={onDone} data-testid="idle-dotpha">
+    <div className={leaving ? 'dp is-leaving' : 'dp'} role="dialog" aria-modal="true" aria-label={I('dotpha.title')} onClick={leave} data-testid="idle-dotpha" inert={leaving || undefined}>
       <svg className="dp-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <filter id="dp-bleed" x="-10%" y="-10%" width="120%" height="120%">
@@ -89,9 +112,30 @@ export function DotPha({ level, onDone }: { level: number; onDone: () => void })
         ))}
       </div>
       <div className="dp-text">
-        <b>{I('dotpha.title')}</b>
-        <span>{I('dotpha.sub', { realm: realmName(level) })}</span>
-        <small>{I('dotpha.tap')}</small>
+        <div className="dp-head">
+          <small className="dp-kicker">{I('dotpha.enter')}</small>
+          <h2 className="dp-realm">{realmName(level)}</h2>
+          {/* ấn mực "Đột Phá" (trang trí: nhãn hộp thoại đã đọc tên màn cho trình đọc màn hình) */}
+          <span className="dp-seal" aria-hidden="true" data-testid="idle-dotpha-seal">
+            {I('dotpha.title')}
+          </span>
+        </div>
+        {gains.length > 0 && (
+          <ul className="dp-gains" aria-label={I('dotpha.gains')}>
+            {gains.map((g, i) => (
+              <li key={g.key} style={{ ['--dp-i' as string]: i }}>
+                <span>{I('stat.' + g.key)}</span>
+                <b>{fmt(g.n)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="dp-act tm-weighty" style={{ ['--dp-i' as string]: gains.length }}>
+          {/* tiêu điểm vào nút ngay khi hiện; bấm nút cũng nổi bọt lên `.dp` (`leave` chỉ chạy một lần) */}
+          <BrushButton variant="gold" size="l" icon="seal" autoFocus onClick={leave} data-testid="idle-dotpha-ok">
+            {I('dotpha.ok')}
+          </BrushButton>
+        </div>
       </div>
     </div>
   );

@@ -53,9 +53,14 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   }, [api, claim]);
   // Đột Phá cảnh giới (concept ns05): cấp server gửi vượt sang đại cảnh giới mới so với lần thấy trước; `?dotpha=<cấp>` xem thử ngay khi mở.
   const [dotpha, setDotpha] = useState<number | null>(FLAGS.dotpha);
+  /** Cấp thấy trước lần đột phá (để màn ghi căn cơ tăng từ đâu lên đâu; chỉ hiển thị). */
+  const [dotphaFrom, setDotphaFrom] = useState<number | undefined>();
   const seenLevel = useRef<number | null>(null);
   useEffect(() => {
-    if (dotPhaTriggered(seenLevel.current, v.level)) setDotpha(v.level);
+    if (dotPhaTriggered(seenLevel.current, v.level)) {
+      setDotphaFrom(seenLevel.current ?? undefined);
+      setDotpha(v.level);
+    }
     seenLevel.current = v.level;
   }, [v.level]);
   const endDotpha = useCallback(() => {
@@ -270,7 +275,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       </footer>
       {/* chế độ chơi tay (mặc định): HUD riêng (thanh kỹ năng, Tự động, cần ảo), lúc phát lại Tháp/Luận Đạo thì HUD phát lại; `?play=idle` = chỉ phát lại */}
       {FLAGS.play === 'action' ? <PlayHud api={api} /> : <BattleHud api={api} variant="home" />}
-      {dotpha !== null && <DotPha level={dotpha} onDone={endDotpha} />}
+      {dotpha !== null && <DotPha level={dotpha} from={dotphaFrom} onDone={endDotpha} />}
       {hv.item && (
         <Harvest
           report={hv.item}

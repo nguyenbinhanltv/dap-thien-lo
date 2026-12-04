@@ -66,6 +66,8 @@
   text-align: center;
   font: 500 13px/1.35 var(--u-font-body);
   color: var(--u-tm-ink-dim);
+  /* vòng #C34: màn hẹp không để "Tầng 4" rớt một mình xuống dòng cuối, hai dòng chia đều */
+  text-wrap: balance;
 }
 
 /* ── Ấn mực số giờ bế quan: ô ấn mực đặc, chữ giấy, mép gồ ghề như ấn đá đóng tay; đóng xuống (to + nhòe → lún → yên) khi cuộn mở xong ── */
