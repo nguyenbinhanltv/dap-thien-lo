@@ -22,7 +22,7 @@ import {
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { DEFAULT_LONG_UYEN_STYLE, type LongUyenStyleKey } from '../weapons/longUyen/styles';
-import { seededRandom, vnoise, type N } from './common';
+import { markUpload, seededRandom, vnoise, type N } from './common';
 
 /**
  * Nhất Thuấn Thiên Trảm (一瞬千斬) — port nguyên bản `InkThousandSlashesVFX` (2,5 s, KHÔNG nén lớp/hạt/thời lượng) sang TSL WebGPU/WebGL2,
@@ -645,12 +645,8 @@ export class ThienTramFx {
     (m.geometry as THREE.InstancedBufferGeometry).instanceCount = count;
     m.visible = count > 0;
     if (count > 0) {
-      m.instanceMatrix.clearUpdateRanges();
-      m.instanceMatrix.addUpdateRange(0, count * 16);
-      m.instanceMatrix.needsUpdate = true;
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(0, count * attr.itemSize);
-      attr.needsUpdate = true;
+      markUpload(m.instanceMatrix, count * 16);
+      markUpload(attr, count * attr.itemSize);
     }
   }
 
