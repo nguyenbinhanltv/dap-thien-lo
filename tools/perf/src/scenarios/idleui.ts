@@ -44,6 +44,8 @@ const noPortraits = async (pg: Page): Promise<void> => {
   });
 };
 const tacticTab = async (pg: Page) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-tactic]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Pháp Lệnh, mở hàng "Đổi chiêu" của lệnh bài đầu, cuộn lệnh bài đó lên đầu khung. */
+const tacticPick = async (pg: Page) => { await tacticTab(pg); await pg.locator('[data-rule="0"]').getByRole('button', { name: 'Đổi chiêu' }).click(); await pg.evaluate(`document.querySelector('[data-rule="0"]')?.scrollIntoView({ block: 'start' })`); };
 const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-path]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
@@ -86,6 +88,14 @@ const SHOTS: Shot[] = [
   // vòng #C16: rê ▲ của lệnh bài thứ hai + một chip điều kiện; khung GIỮA lúc lệnh bài 1 trôi xuống qua sương (dừng mọi animation ở 150 ms)
   { name: 'tactic-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticTab(pg); await pg.locator('[data-rule="1"] .cu-rule-move button').first().hover(); await pg.waitForTimeout(400); } },
   { name: 'tactic-move', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticTab(pg); await pg.locator('[data-rule="0"] .cu-rule-move button').last().click(); await pg.waitForTimeout(150); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  // vòng #C19: hàng "Đổi chiêu" mở ở lệnh bài 1 (`tactic-pick`), rê ấn thứ hai (`-hover`), phím → chuyển tiêu điểm sang ấn kế (`-key`),
+  // khung GIỮA lúc hàng ấn hiện từ sương (`-open`, dừng animation ở 120 ms)
+  { name: 'tactic-pick', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticPick(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); } },
+  { name: 'tactic-pick-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticPick(pg); await pg.waitForTimeout(500); await pg.locator('.cu-pick button').nth(1).hover(); await pg.waitForTimeout(400); } },
+  { name: 'tactic-pick-key', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticPick(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); await pg.locator('.cu-pick button').first().focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(400); } },
+  { name: 'tactic-pick-open', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticPick(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(120); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  // chọn ấn thứ hai bằng phím (→ rồi Enter): khung GIỮA lúc hàng chìm vào sương + ấn mới đóng xuống lệnh bài (dừng ở 160 ms)
+  { name: 'tactic-picked', query: 'tab=upgrade&demo=far', steps: async (pg) => { await tacticPick(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); await pg.locator('.cu-pick button').first().focus(); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(160); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   // Thanh tiêu đề trang có băng-rôn Thủy Mặc + toast nhắc việc đứng yên (vòng #C7): màn hẹp toast thành dải mực mỏng dưới thanh, băng-rôn không bị che
   { name: 'bar-forge', query: 'tab=forge', init: HOLD_TOAST, steps: barToast },
   { name: 'bar-cult', query: 'tab=upgrade', init: HOLD_TOAST, steps: barToast },
