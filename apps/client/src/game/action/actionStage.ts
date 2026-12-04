@@ -18,6 +18,7 @@ import type { StageDriver } from '../idle/stageDriver';
 import { bindStageZoom } from '../idle/stageZoom';
 import type { StageEnt } from '../idle/replay';
 import { realmOfStage } from '../idle/stage';
+import { tmSeeThroughSet, tmSeeThroughStep } from '../../render/style/thuymac/seeThrough';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
 import { FOLLOW, FollowCam, HORDE_FOLLOW } from './followCam';
@@ -31,6 +32,8 @@ import { runReport, RunTrack, type RunReport } from './runReport';
 export const ACTION_LEVEL = 'dien_vo_v2';
 /** Nghỉ giữa hai trận (giây thật), như vòng phát lại. */
 const GAP_SEC = 1.6;
+/** Độ cao tâm vòng nhìn xuyên Ải Chủ trên mặt đất (m): ngực người chơi (#C38). */
+const SEE_CHEST_Y = 1.0;
 
 export interface ActionMatchInfo {
   /** Hướng tu của mình (VFX/clip/cut-in). */
@@ -100,6 +103,8 @@ export class ActionStage implements StageDriver {
   private readonly keys: ActionKeys;
   private readonly offZoom: () => void;
   private gap = 0;
+  /** Độ mạnh vòng nhìn xuyên Ải Chủ 0..1 (#C38). */
+  private see = 0;
   private slots: ActionSlotInfo[];
   private endedSent = false;
   private pending = false;
@@ -298,6 +303,10 @@ export class ActionStage implements StageDriver {
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
     if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
+    // Ải Chủ che người chơi: vòng nhìn xuyên quanh ngực người chơi (#C38), hiện / tắt mượt theo Ải Chủ còn sống. Không cấp phát.
+    this.see = tmSeeThroughStep(this.see, me && this.bossFocus() ? 1 : 0, dt);
+    if (me) tmSeeThroughSet(me.x, groundAt(me.x, me.z) + SEE_CHEST_Y, me.z, this.see);
+    else tmSeeThroughSet(0, 0, 0, 0);
     if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();
     this.publish();
@@ -399,6 +408,8 @@ export class ActionStage implements StageDriver {
 
   dispose(): void {
     this.keys.dispose();
+    this.see = 0;
+    tmSeeThroughSet(0, 0, 0, 0);
     this.offZoom();
     if (this.eng.ents) this.eng.ents.labelsEliteOnly = false;
     this.pres.dispose();
