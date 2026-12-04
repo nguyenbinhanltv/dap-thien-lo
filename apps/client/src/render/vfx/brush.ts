@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { abs, float, floor, max, min, mix, smoothstep, step, uv, vec2, vec3 } from 'three/tsl';
-import { vnoise, type FxUniforms } from './common';
+import { safePow, vnoise, type FxUniforms } from './common';
 import { spriteAtlasNode, SPRITE_GROUPS } from './art';
 
 /**
@@ -114,9 +114,7 @@ export function brushNodes(U: FxUniforms): { color: unknown; opacity: unknown } 
   const rim = U.b.xyz;
 
   // (1) Hình dải: bề rộng theo u, mép rách theo nhiễu (rách nhiều hơn khi `rag` cao).
-  const prof = smoothstep(0, 0.1, u)
-    .pow(0.7)
-    .mul(one.sub(smoothstep(0.5, 1, u)).pow(0.55));
+  const prof = safePow(smoothstep(0, 0.1, u), 0.7).mul(safePow(one.sub(smoothstep(0.5, 1, u)), 0.55));
   const d = v.sub(0.5).abs().mul(2);
   const rough = vnoise(vec2(u.mul(14).add(seed.mul(7)), v.mul(5))).sub(0.5).mul(rag.mul(0.35).add(0.1));
   const edgeIn = one.sub(smoothstep(prof.mul(0.78), prof.mul(1.05).add(0.01), d.add(rough)));
@@ -125,7 +123,7 @@ export function brushNodes(U: FxUniforms): { color: unknown; opacity: unknown } 
   // (2) Vân cọ khô: sợi dọc nét, đứt nhiều dần về đuôi.
   const bristle = vnoise(vec2(u.mul(3).add(seed.mul(11)), v.mul(34)));
   const streak = vnoise(vec2(u.mul(9).add(seed.mul(5)), v.mul(7)));
-  const dryK = dryAmt.mul(smoothstep(0.1, 1, u).pow(1.4));
+  const dryK = dryAmt.mul(safePow(smoothstep(0.1, 1, u), 1.4));
   const dry = one.sub(dryK.mul(smoothstep(0.35, 0.85, bristle.mul(0.7).add(streak.mul(0.3)))));
 
   // (3) Tan theo sợi giấy: nhiễu sợi cao tần theo cả u, v (hạt giấy) trộn nhiễu thấp tần.
@@ -143,9 +141,7 @@ export function brushNodes(U: FxUniforms): { color: unknown; opacity: unknown } 
   const edgeDark = mix(edgeDarkProc, smoothstep(0.3, 0.95, texMask).mul(0.75), hasTex);
   let color = mix(U.color, rim, edgeDark);
   const coreShape = mix(one.sub(smoothstep(0, 0.45, d.div(max(prof, 0.05)))), smoothstep(0.55, 1, texMask), hasTex);
-  const core = one
-    .sub(U.k)
-    .pow(3)
+  const core = safePow(one.sub(U.k), 3)
     .mul(coreShape)
     .mul(smoothstep(0, 0.12, u))
     .mul(one.sub(smoothstep(0.35, 0.7, u)));

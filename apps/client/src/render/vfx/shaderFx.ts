@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { positionWorld, texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, pow, abs } from 'three/tsl';
+import { positionWorld, texture, atan, float, length, max, min, mix, smoothstep, step, uv, vec2, vec3, floor, fract, abs } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
-import { hash21, vnoise, type FxUniforms, type N } from './common';
+import { hash21, invSmooth, safePow, vnoise, type FxUniforms, type N } from './common';
 
 /**
  * VFX shader-first (pilot `?fxsh=1`, tháng 11/2026): hình chiêu do FRAGMENT sinh bằng SDF + nhiễu fbm / domain-warp + tan theo ngưỡng,
@@ -125,14 +125,14 @@ export function shArcNodes(U: FxUniforms): { color: N; opacity: N } {
   const dryK = smoothstep(0.05, 1, s).mul(0.7).add(0.26);
   const dry = float(1).sub(dryK.mul(smoothstep(0.36, 0.7, bristle.mul(0.6).add(streak.mul(0.4)))));
   const inside = float(1).sub(smoothstep(-0.008, 0.012, sdf));
-  const depth = smoothstep(0, -0.2, sdf);
+  const depth = invSmooth(0, -0.2, sdf);
   // Loang mép đậm: mép dày mực, giữa là lớp loãng hơn.
   const edgeDark = smoothstep(-0.1, -0.004, sdf);
   const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
   let color: N = mix(U.color, U.b.xyz, edgeDark.mul(0.9));
   // Lõi ngà ngắn ở mũi nhát lúc mới chém.
   const nearHead = float(1).sub(smoothstep(0, 0.3, abs(s.sub(head.mul(0.95)))));
-  const core = pow(float(1).sub(k), 1.4).mul(nearHead).mul(smoothstep(0, -0.12, sdf));
+  const core = safePow(float(1).sub(k), 1.4).mul(nearHead).mul(invSmooth(0, -0.12, sdf));
   color = mix(color, ivory(), min(core.mul(1.1), 0.95));
   color = mix(color, gold(), min(goldBand.mul(1.2), 1));
   const wash = mix(float(0.86), float(1), float(1).sub(depth).mul(0.6).add(edgeDark.mul(0.4)));
@@ -148,8 +148,8 @@ export function shRingNodes(U: FxUniforms): { color: N; opacity: N } {
   const rag = U.b.w;
   const r0 = length(P);
   const ang = atan(P.y, P.x);
-  const e = float(1).sub(pow(float(1).sub(min(k.mul(2.3), 1)), 3));
-  const R = e.mul(0.9);
+  const e = float(1).sub(safePow(float(1).sub(min(k.mul(2.3), 1)), 3));
+  const R = max(e.mul(0.9), 0.002);
   const rw = r0.add(fbm(vec2(ang.mul(2.2).add(seed), r0.mul(3))).sub(0.5).mul(rag.mul(0.16).add(0.08)));
   const w = mix(float(0.15), float(0.04), e);
   const ring = float(1).sub(smoothstep(0, w, abs(rw.sub(R))));
@@ -287,7 +287,7 @@ export function shShieldNodes(U: FxUniforms): { color: N; opacity: N } {
   const pw = warp(P, seed, rag.mul(0.035).add(0.015));
   const r = length(pw);
   const ang = atan(pw.y, pw.x);
-  const grow = float(0.7).add(float(0.22).mul(float(1).sub(pow(float(1).sub(min(k.mul(3), 1)), 3))));
+  const grow = float(0.7).add(float(0.22).mul(float(1).sub(safePow(float(1).sub(min(k.mul(3), 1)), 3))));
   const arcA = ang.div(TAU).add(0.5).add(k.mul(0.5));
   const arcB = ang.div(TAU).add(0.5).sub(k.mul(0.8));
   // Hai vòng cọ đứt khúc: nhiễu theo góc quyết định chỗ đứt (khe giấy), đầu nặng đuôi khô.
@@ -320,7 +320,7 @@ export function shStreakNodes(U: FxUniforms): { color: N; opacity: N } {
   const rag = U.b.w;
   const P = vec2(u.mul(2).sub(1), v.mul(2).sub(1));
   const d = v.sub(0.5).abs().mul(2);
-  const lens = pow(max(u, 0.0001), float(0.45)).mul(pow(max(float(1).sub(u), 0.0001), float(0.8))).mul(2.3);
+  const lens = safePow(u, float(0.45)).mul(safePow(float(1).sub(u), float(0.8))).mul(2.3);
   // Bề rộng thấy được ≈ 0,42 dải (sprite `tm_brush_*` chỉ dùng nửa giữa ô).
   const prof = min(lens, 1).mul(0.42);
   const wobble = nt(vec2(u.mul(0.9).add(seed.mul(0.13)), v.mul(0.6))).b.sub(0.5).mul(rag.mul(0.2).add(0.07));
@@ -330,12 +330,12 @@ export function shStreakNodes(U: FxUniforms): { color: N; opacity: N } {
   const reveal = float(1).sub(smoothstep(head.sub(0.07), head, u));
   const bristle = nt(vec2(u.mul(0.36).add(seed.mul(0.17)), v.mul(1.9).add(seed.mul(0.29)))).g;
   const fine = nt(vec2(u.mul(0.9).add(seed.mul(0.11)), v.mul(7))).r;
-  const dryK = smoothstep(0.08, 1, u).pow(1.3).mul(0.72).add(0.12);
+  const dryK = safePow(smoothstep(0.08, 1, u), 1.3).mul(0.72).add(0.12);
   const dry = float(1).sub(dryK.mul(smoothstep(0.38, 0.72, bristle.mul(0.65).add(fine.mul(0.35)))));
   const edgeDark = smoothstep(0.45, 0.97, d.div(max(prof, 0.06))).mul(0.85);
   const { alive, goldBand } = erodeNodes(P, seed, U.a.y);
   let color: N = mix(U.color, U.b.xyz, edgeDark);
-  const core = pow(float(1).sub(k), 2.2).mul(float(1).sub(smoothstep(0, 0.45, d.div(max(prof, 0.06))))).mul(smoothstep(0, 0.12, u)).mul(float(1).sub(smoothstep(0.3, 0.75, u)));
+  const core = safePow(float(1).sub(k), 2.2).mul(float(1).sub(smoothstep(0, 0.45, d.div(max(prof, 0.06))))).mul(smoothstep(0, 0.12, u)).mul(float(1).sub(smoothstep(0.3, 0.75, u)));
   color = mix(color, ivory(), min(core.mul(1.0), 0.92));
   color = mix(color, gold(), min(goldBand.mul(1.3), 1));
   const trail = smoothstep(head.sub(0.9), head, u).mul(0.3).add(0.7);
@@ -357,7 +357,7 @@ export function shBladeNodes(U: FxUniforms): { color: N; opacity: N } {
   const y = P.y;
   // Lưỡi: nhọn dần về mũi (y = -0,92), rộng nhất gần tấm chắn (y = 0,22).
   const tipT = smoothstep(-0.95, -0.4, y);
-  const wBlade = tipT.pow(0.75).mul(0.072).add(0.003);
+  const wBlade = safePow(tipT, 0.75).mul(0.072).add(0.003);
   const inBlade = float(1).sub(smoothstep(wBlade.sub(0.004), wBlade.add(0.008), abs(x))).mul(step(-0.96, y)).mul(float(1).sub(smoothstep(0.375, 0.385, y)));
   const guardD = max(abs(x).sub(0.19), abs(y.sub(0.41)).sub(0.022));
   const guard = float(1).sub(smoothstep(-0.004, 0.008, guardD));
@@ -377,7 +377,7 @@ export function shBladeNodes(U: FxUniforms): { color: N; opacity: N } {
   const dryM = float(1).sub(smoothstep(0.55, 0.9, dryTex).mul(0.28));
   const { alive, goldBand } = erodeNodes(P0, seed, U.a.y);
   let color: N = mix(U.color, U.b.xyz, max(edge.mul(0.75), max(guard, pom).mul(0.6)));
-  color = mix(color, ivory(), min(ridge.mul(0.55).add(pow(float(1).sub(k), 2.5).mul(inBlade).mul(0.4)), 0.85));
+  color = mix(color, ivory(), min(ridge.mul(0.55).add(safePow(float(1).sub(k), 2.5).mul(inBlade).mul(0.4)), 0.85));
   color = mix(color, gold(), min(goldBand.mul(1.3).add(guard.mul(0.18)), 1));
   const ink = max(body.mul(dryM), wisp);
   const appear = smoothstep(0, 0.1, k);
@@ -394,7 +394,7 @@ export function shMaiNodes(U: FxUniforms): { color: N; opacity: N } {
   const k = U.a.x;
   const seed = U.a.z;
   const TAU = Math.PI * 2;
-  const grow = float(0.62).add(float(0.38).mul(float(1).sub(pow(float(1).sub(min(k.mul(3), 1)), 3))));
+  const grow = float(0.62).add(float(0.38).mul(float(1).sub(safePow(float(1).sub(min(k.mul(3), 1)), 3))));
   const P = warp(P0, seed, float(0.03)).div(grow);
   const rot = hash21(vec2(seed, 3.1)).mul(TAU);
   const ang = atan(P.y, P.x).add(rot);
