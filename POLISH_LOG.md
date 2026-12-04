@@ -910,3 +910,20 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_vu_tam_diep` trên WebGPU (`r60/after/thientram_webgpu/u-005.png`, `u-006.png`) và WebGL2 (`r60/after/thientram_webgl2/u-005.png`, `u-006.png`): 0 lỗi console; cung mực-ngọc viền nhũ vàng kim cổ, nhát chữ thập X-Slash và khe nứt mặt đất sắc nét đồng nhất trên cả hai backend.
 - **Gợi ý cho vòng sau**:
   - Vòng #61: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Liệt Không Toái Trảm` (`skl_thuan_di_tram` — `apps/client/src/render/vfx/lietKhongFx.ts`, giữ nguyên 4 draw calls & khúc xạ kính `viewportSharedTexture` nguyên bản `dimensional-rend.js`).
+
+## [Vòng #61] - [Liệt Không Toái Trảm] - Kính vỡ viền rạn kép mực-vàng kim cổ (kintsugi) & vết xé không gian Thủy Mặc trong `lietKhongFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` (`r61/before/lietkhong_webgpu/u-008.png`, `u-010.png`, `u-012.png`) của `Liệt Không Toái Trảm` (`skl_thuan_di_tram`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`):
+    - 9 cửa sổ tam giác và 38 mảnh kính khúc xạ nền thực (`viewportSharedTexture`) có viền rạn mỏng quá nhạt dễ hòa lẫn nền giấy xuyến; 18 vết chém xé không gian + 18 echo và chớp kim cương tâm vỡ có lõi trắng hơi lóa nền sáng.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/lietKhongFx.ts` (**giữ nguyên 4 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`, bảo toàn nguyên bản khúc xạ `viewportSharedTexture` của `dimensional-rend.js`):
+    - `buildPanelsMat` (9 cửa sổ tam giác) & `buildShardsMat` (38 mảnh kính vỡ): bổ sung **viền rạn kép Thủy Mặc** (`inkEdge`/`inkBevel` mực đậm ôm sát mép vàng kim cổ `rim`/`bevel`, chỉ kích trên `darkMode = 0`) + độ sâu khói kính nhẹ (`0,11` / `0,13`) giúp từng mảnh kính khúc xạ bật nổi 3D như mảnh gương ngọc chạm vàng kintsugi.
+    - `buildGlowMat` (18 vết chém + 18 echo): viền hào quang mực-ngọc đậm bọc lõi vàng kim cổ sắc lẹm trên Thủy Mặc, giữ nguyên lõi HDR trên 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+    - `buildImpactMat` (chớp kim cương tâm vỡ): pha vàng kim cổ vào lõi Thủy Mặc để không chìm trắng trên sân giấy.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_thuan_di_tram` trên WebGPU (`r61/after/lietkhong_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r61/after/lietkhong_webgl2/u-010.png`): 0 lỗi console; 9 cửa sổ + 38 mảnh kính vỡ khúc xạ nền rõ nét vượt trội với viền rạn kép mực-vàng kim cổ trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #62: Đánh bóng tương phản Thủy Mặc cho đại chiêu 17 lớp `Thiên Kiếm Hóa Hình` (`skl_thien_kiem_hoa_hinh` — `apps/client/src/render/vfx/thienKiemFx.ts`, giữ nguyên 11 draw calls tối đa & đủ 6 giai đoạn `fire-god-sword.js`).

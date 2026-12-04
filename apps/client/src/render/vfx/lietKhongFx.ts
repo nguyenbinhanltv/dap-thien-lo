@@ -292,11 +292,13 @@ function buildPanelsMat(dataAttr: THREE.InstancedBufferAttribute, shiftAttr: THR
   const delta = shift.mul(aspectScale).mul(amtRaw).mul(guard);
   const bg = viewportSharedTexture(clamp(suv.add(delta), inset, vec2(1).sub(inset))).rgb;
 
-  // Viền rạn mảnh sắc lẹm dọc 3 cạnh tam giác, giữ ruột kính trong suốt khúc xạ nền thực như nguyên bản `dimensional-rend.js`
-  const dEdge = min(uv0.x, min(uv0.y, float(1).sub(uv0.y)));
-  const rim = invSmooth(0.022, 0.0, dEdge);
-  const facet = mix(bg, uLk.glassTint, mix(float(0.06), float(0.03), uLk.darkMode));
-  const col = softCapHDR(mix(facet, uLk.rim.mul(1.35), rim.mul(0.85)));
+  // Viền rạn kép Thủy Mặc (nét mực mảnh kề nét vàng kim cổ) dọc 3 cạnh tam giác, giữ ruột kính trong suốt khúc xạ nền thực như `dimensional-rend.js`
+  const dEdge = min(uv0.x, min(uv0.y, float(1).sub(uv0.y))).toVar();
+  const rim = invSmooth(0.026, 0.0, dEdge);
+  const inkEdge = smoothstep(0.012, 0.028, dEdge).mul(invSmooth(0.056, 0.026, dEdge)).mul(float(1).sub(uLk.darkMode));
+  const facet = mix(bg, uLk.glassTint, mix(float(0.11), float(0.03), uLk.darkMode));
+  const edged = mix(facet, uLk.glassTint, inkEdge.mul(0.58));
+  const col = softCapHDR(mix(edged, uLk.rim.mul(1.38), rim.mul(0.92)));
 
   const m = new THREE.MeshStandardNodeMaterial();
   m.lights = false;
@@ -338,9 +340,12 @@ function buildGlowMat(dataAttr: THREE.InstancedBufferAttribute): THREE.MeshStand
   const aa = clamp(fwidth(distToBlade), 0.0001, 0.5 / 5.5);
   const blade = invSmooth(aa, aa.negate(), distToBlade).mul(step(0.001, taper));
 
-  const alpha = clamp(max(halo.mul(float(0.55).add(uLk.detail.mul(0.45))), blade).mul(alphaIn).mul(exitMul), 0, 1);
+  const alpha = clamp(max(halo.mul(float(0.58).add(uLk.detail.mul(0.45))), blade).mul(alphaIn).mul(exitMul), 0, 1);
   const coreMix = mix(float(0.88), float(0.55), isEcho);
-  const col = softCapHDR(mix(uLk.main, mix(uLk.main, uLk.core, coreMix).mul(1.45), blade));
+  // Thủy Mặc: viền hào quang mực-ngọc đậm bọc lõi vàng kim cổ sắc lẹm (chống trắng hòa giấy); phong cách tối giữ lõi HDR nguyên bản
+  const haloCol = mix(mix(uLk.glassTint, uLk.main, 0.58), uLk.main, uLk.darkMode);
+  const tipCol = mix(mix(uLk.rim.mul(1.22), uLk.core, 0.42), uLk.core, uLk.darkMode);
+  const col = softCapHDR(mix(haloCol, mix(uLk.main, tipCol, coreMix).mul(1.42), blade));
 
   const m = new THREE.MeshStandardNodeMaterial();
   m.lights = false;
@@ -382,12 +387,15 @@ function buildShardsMat(dataAttr: THREE.InstancedBufferAttribute, shiftAttr: THR
   const delta = shift.mul(aspectScale).mul(amtRaw).mul(guard);
   const bg = viewportSharedTexture(clamp(suv.add(delta), inset, vec2(1).sub(inset))).rgb;
 
-  // Viền vát kính vỡ mảnh sắc nét + ruột kính trong suốt khúc xạ nền thực
-  const dEdge = min(min(uv0.x, float(1).sub(uv0.x)), min(uv0.y, float(1).sub(uv0.y)));
-  const bevel = invSmooth(0.024, 0.0, dEdge);
-  const spec = smoothstep(0.68, 0.98, uv0.x.mul(0.6).add(uv0.y.mul(0.4))).mul(0.1);
-  const tinted = mix(bg, uLk.glassTint, mix(float(0.07), float(0.03), uLk.darkMode)).add(uLk.core.mul(spec));
-  const col = softCapHDR(mix(tinted, mix(uLk.rim, uLk.core, 0.45).mul(1.35), bevel.mul(0.85)));
+  // Viền vát kính vỡ kép (mực đậm + nhũ vàng kim cổ) + độ sâu khói mực nhẹ trên Thủy Mặc, giữ ruột kính trong suốt khúc xạ nền thực
+  const dEdge = min(min(uv0.x, float(1).sub(uv0.x)), min(uv0.y, float(1).sub(uv0.y))).toVar();
+  const bevel = invSmooth(0.032, 0.0, dEdge);
+  const inkBevel = smoothstep(0.016, 0.034, dEdge).mul(invSmooth(0.072, 0.032, dEdge)).mul(float(1).sub(uLk.darkMode));
+  const spec = smoothstep(0.64, 0.96, uv0.x.mul(0.6).add(uv0.y.mul(0.4))).mul(0.14);
+  const tinted = mix(bg, uLk.glassTint, mix(float(0.13), float(0.03), uLk.darkMode)).add(mix(uLk.rim, uLk.core, uLk.darkMode).mul(spec));
+  const framed = mix(tinted, uLk.glassTint, inkBevel.mul(0.62));
+  const bevelCol = mix(uLk.rim.mul(1.38), mix(uLk.rim, uLk.core, 0.45).mul(1.35), uLk.darkMode);
+  const col = softCapHDR(mix(framed, bevelCol, bevel.mul(0.92)));
 
   const m = new THREE.MeshStandardNodeMaterial();
   m.lights = false;
@@ -414,8 +422,9 @@ function buildImpactMat(): THREE.MeshStandardNodeMaterial {
   const diamond = abs(p.x).add(abs(p.y).mul(1.15));
   const core = invSmooth(0.28, 0.03, diamond);
   const halo = safePow(max(float(0), float(1).sub(diamond)), 2);
-  const alpha = clamp(uLk.impactAlpha.mul(core.mul(0.75).add(halo.mul(0.65))).mul(float(0.75).add(uLk.detail.mul(0.25))), 0, 1);
-  const col = softCapHDR(mix(uLk.main, uLk.core.mul(1.6), core.mul(0.86)));
+  const alpha = clamp(uLk.impactAlpha.mul(core.mul(0.78).add(halo.mul(0.68))).mul(float(0.75).add(uLk.detail.mul(0.25))), 0, 1);
+  const impCore = mix(mix(uLk.rim.mul(1.32), uLk.core, 0.45), uLk.core.mul(1.6), uLk.darkMode);
+  const col = softCapHDR(mix(uLk.main, impCore, core.mul(0.86)));
 
   const m = new THREE.MeshStandardNodeMaterial();
   m.lights = false;
