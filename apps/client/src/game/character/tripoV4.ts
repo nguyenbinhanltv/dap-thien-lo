@@ -17,7 +17,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
-import { LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
+import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
 import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, RUN_LEAN_BONES } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
@@ -379,7 +379,7 @@ const CURL_THUMB = 0.5;
 class TripoV4Player extends SkinnedPlayer {
   private fingers: Array<{ bone: THREE.Object3D; rest: THREE.Quaternion; angle: number }> = [];
   private curled = false;
-  /** Spring tay áo/vạt áo (S2), null khi tắt `?animx=0` hoặc không phải bộ kt. */
+  /** Lò xo cổ/lưng trên của bộ kt (S2; tay áo/vạt bỏ ở #C65: xương Twist 0 trọng số da), null khi tắt `?animx=0` hoặc không phải bộ kt. */
   private overlap: OverlapSecondary | null = null;
   /** #C62: lò xo cổ/lưng trên cho model không phải bộ kt (Lâm Thồn, `LT_OVERLAP`); tách khỏi `overlap` vì `overlap` còn là cờ "bộ kt" cho lớp thân/chiêu. */
   private sway: OverlapSecondary | null = null;
@@ -406,7 +406,8 @@ class TripoV4Player extends SkinnedPlayer {
   constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kt = false, sway?: readonly OverlapDef[]) {
     super(o, steps, sword, blade);
     this.scaleK = o.scale ?? 1;
-    if (kt) this.overlap = new OverlapSecondary(this.rig);
+    // #C65: bộ kt cũng dựng lại ma trận (độ trễ cổ/lưng lên lưới cả lúc đứng ra chiêu, không chỉ khi độ đổ khinh công dựng lại).
+    if (kt) this.overlap = new OverlapSecondary(this.rig, KT_OVERLAP, true);
     else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway, true);
     if (kt)
       for (const [name, w] of RUN_LEAN_BONES) {
