@@ -370,6 +370,16 @@ export class IkRig {
     return true;
   }
 
+  /** Độ nhấc cổ chân của clip (sau `measureFeet`) so với lúc đứng nghỉ, theo mét của người tham chiếu (chia `scale`). */
+  footLift(side: 'R' | 'L'): number {
+    return (this.feetP[side].y - this.ankleRestY[side]) / this.scale;
+  }
+
+  /** Cổ chân của clip đo ở `measureFeet` (hệ rig, chưa chỉnh). Chỉ đọc. */
+  footPos(side: 'R' | 'L'): THREE.Vector3 {
+    return this.feetP[side];
+  }
+
   private chainOk: boolean | null = null;
   private legChain(): boolean {
     if (this.chainOk === null) {
@@ -385,7 +395,7 @@ export class IkRig {
    * Chân bám đất, bước 2: hạ (hoặc nâng) hông `hipsDy` rồi đưa mỗi cổ chân lên thêm `dyR`/`dyL` so với lúc đo (đơn vị
    * không gian nhân vật, +Y lên); bàn chân giữ hướng của clip. Gọi sau `measureFeet`, trước khi cập nhật ma trận cả cây.
    */
-  groundFeet(hipsDy: number, dyR: number, dyL: number): void {
+  groundFeet(hipsDy: number, dyR: number, dyL: number, pin?: FootPin): void {
     const h = this.holder;
     if (!h) return;
     h.position.y = this.holderY0 + hipsDy;
@@ -393,7 +403,6 @@ export class IkRig {
     const b = this.bones;
     b.hips!.updateWorldMatrix(true, false);
     for (let i = 0; i < 6; i++) this.legPre[i]!.copy(this.legBones[i]!.quaternion);
-    const dy = { R: dyR, L: dyL };
     for (const side of ['R', 'L'] as const) {
       const up = b[`upLeg${side}`]!;
       const mid = b[`leg${side}`]!;
@@ -402,7 +411,13 @@ export class IkRig {
       refreshWorld(mid);
       refreshWorld(foot);
       _tgt.copy(this.feetP[side]);
-      _tgt.y += dy[side];
+      _tgt.y += side === 'R' ? dyR : dyL;
+      // khóa chân trụ (#C66): dời cổ chân trong mặt đất về chỗ đã ghim
+      if (pin) {
+        const p = pin.side[side];
+        _tgt.x += p.dx;
+        _tgt.z += p.dz;
+      }
       solveLeg(up, mid, foot, _tgt, this.feetKnee[side], this.feetQ[side]);
     }
     for (let i = 0; i < 6; i++) this.legPost[i]!.copy(this.legBones[i]!.quaternion);
@@ -640,6 +655,209 @@ export function solveLeg(
   setWorldQ(mid, _sq);
   refreshWorld(end);
   setWorldQ(end, endQ);
+}
+
+// ---- Khóa chân trụ (#C66) ----
+
+/**
+ * Ngưỡng khóa chân trụ. Độ nhấc theo mét người tham chiếu (`IkRig.footLift`), tốc độ / độ dời theo mét thế giới.
+ * - `liftOn`: cổ chân clip thấp hơn mức này (so với lúc đứng) và đang lùi về sau thân → chạm đất, ghim.
+ * - `liftOff`: nhấc quá mức này thì thôi ghim; giữa hai mức trọng số giảm dần (gót nhấc trước khi rời đất).
+ * - `maxShift`: chỗ ghim lệch cổ chân clip quá mức này thì thả (chân không duỗi quá tầm); từ 60% mức đã giảm dần.
+ * - `swing`: cổ chân clip tiến về trước nhanh hơn mức này (hệ nhân vật) = đã vào pha vung, thả.
+ * - `release`: tốc độ mờ trọng số sau khi thả (1/s); `minSpeed`: đứng / đi chậm thì không ghim; `maxTurn`: quay gắt
+ *   (rad/s, quay đầu 180° của #C51) thì không ghim; `maxSlant`: hướng đi lệch hướng mặt quá góc này (rad) thì không ghim; `jump`: gốc dời quá mức này trong một khung (lướt, đặt lại) thì bỏ hết.
+ */
+export const FOOT_PIN = {
+  liftOn: 0.045,
+  liftOff: 0.09,
+  maxShift: 0.24,
+  swing: 0.8,
+  release: 14,
+  minSpeed: 0.8,
+  maxTurn: 16,
+  maxSlant: 0.6,
+  jump: 1.0,
+} as const;
+
+/** Trạng thái ghim của một chân. `dx`/`dz` = độ dời cổ chân gửi IK (hệ rig) ở khung này. */
+export class PinFoot {
+  locked = false;
+  /** Trọng số ghim (0..1) khi đang khóa: 1 = cổ chân đứng đúng chỗ ghim; 0 khi không khóa. */
+  w = 0;
+  /** Chỗ ghim (thế giới, XZ). */
+  ax = 0;
+  az = 0;
+  /**
+   * Độ dời đang hiện (thế giới) = cổ chân vẽ − cổ chân clip. Khóa: `w·(ghim − clip)`; thả: giữ VECTƠ dời lúc thả rồi mờ dần
+   * (không giữ chỗ ghim, vì chân clip vung đi xa thì `w·(ghim − clip)` lớn dần và kéo lê chân đang vung về sau).
+   */
+  ox = 0;
+  oz = 0;
+  /** Cổ chân clip khung trước (hệ rig) để lấy vận tốc trong hệ nhân vật. */
+  private pz = 0;
+  private pv = 0;
+  private has = false;
+  /** Đã thả trong pha chạm này (lệch quá tầm): không ghim lại cho tới khi chân nhấc lên / vào pha vung. */
+  private spent = false;
+  dx = 0;
+  dz = 0;
+  /** Số đo khung gần nhất (cho harness). */
+  lift = 0;
+  fwd = 0;
+
+  /**
+   * Một khung: `wx/wz` = cổ chân clip (thế giới), `lift` = độ nhấc, `fwd` = vận tốc tới (m/s, hệ nhân vật, + = về trước
+   * mặt). `dt` = 0 (khựng hình): giữ trạng thái, chỉ tính lại độ dời theo gốc mới.
+   */
+  step(dt: number, allow: boolean, wx: number, wz: number, lift: number, fwd: number): void {
+    const P = FOOT_PIN;
+    if (dt > 1e-4) {
+      this.lift = lift;
+      this.fwd = fwd;
+      if (this.locked) {
+        const off = Math.hypot(this.ax - wx, this.az - wz);
+        if (!allow || lift > P.liftOff || fwd > P.swing || off > P.maxShift) {
+          this.locked = false;
+          this.w = 0;
+          this.spent = allow;
+        } else this.w = (1 - smooth01(P.liftOn, P.liftOff, lift)) * (1 - smooth01(0.6 * P.maxShift, P.maxShift, off));
+      }
+      if (lift > P.liftOff || fwd > P.swing) this.spent = false;
+      if (!this.locked) {
+        if (allow && !this.spent && lift < P.liftOn && fwd <= 0) {
+          // ghim tại chỗ cổ chân đang HIỆN (còn dư của lần trước thì không nhảy)
+          this.ax = wx + this.ox;
+          this.az = wz + this.oz;
+          this.w = 1;
+          this.locked = true;
+        } else {
+          const k = Math.exp(-dt * P.release);
+          this.ox *= k;
+          this.oz *= k;
+          if (this.ox * this.ox + this.oz * this.oz < 1e-8) this.ox = this.oz = 0;
+        }
+      }
+    }
+    if (this.locked) {
+      this.ox = (this.ax - wx) * this.w;
+      this.oz = (this.az - wz) * this.w;
+    }
+  }
+
+  /** Nhớ độ tới (z, hệ rig) của cổ chân clip khung này và trả vận tốc tới của nó (đơn vị rig / giây). */
+  vel(z: number, dt: number): number {
+    if (dt <= 1e-4) return this.pv;
+    this.pv = this.has ? (z - this.pz) / dt : 0;
+    this.pz = z;
+    this.has = true;
+    return this.pv;
+  }
+
+  reset(): void {
+    this.locked = false;
+    this.w = 0;
+    this.ox = this.oz = 0;
+    this.dx = this.dz = 0;
+    this.has = false;
+    this.spent = false;
+  }
+}
+
+function smooth01(a: number, b: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Khóa chân trụ trong pha chạm đất (#C66): clip chạy quét chân chống không khớp tốc độ thân (cổ chân trượt 40–100% tốc độ
+ * thân lúc chạm đất), nên khi cổ chân clip chạm đất và đang lùi về sau thì ghim vị trí THẾ GIỚI (XZ) của nó, mỗi khung dời
+ * mục tiêu IK hai đốt của chân về chỗ ghim; gót nhấc / chân vào pha vung / lệch quá tầm thì mờ ra trước khi rời đất. Độ cao
+ * vẫn theo bám đất có sẵn (`groundFeet`). Gọi sau `IkRig.measureFeet`, trước `IkRig.groundFeet(…, pin)`. Không cấp phát.
+ *
+ * Hệ rig → thế giới theo cùng phép như bám đất: `gốc + Ry(yaw)·p·s` (rig đã tách khỏi cảnh, `inner` chỉ có rung/nghiêng nhỏ).
+ */
+export class FootPin {
+  /** Tắt để A/B (harness) hoặc tắt hẳn. */
+  enabled = true;
+  readonly side = { R: new PinFoot(), L: new PinFoot() };
+  /** Cho harness: vì sao khung gần nhất (không) được ghim. */
+  private why = '';
+  /** Phần lớp con cộng vào `inner.position.z` sau IK (khung trước), đặt bởi nơi gọi. */
+  innerAddZ = 0;
+  private lx = 0;
+  private lz = 0;
+  private lyaw = 0;
+  private init = false;
+
+  /**
+   * @param allow đang chạy trên đất bằng vòng chạy (không clip toàn thân, không chết/bay), tốc độ ≥ `minSpeed`.
+   * @param x, z, yaw, s gốc model (thế giới) và scale của nó.
+   * @param inner nhóm giữa gốc và rig (rung, lao thân, xoay thân của lớp con): độ dời x/z và xoay quanh Y tính vào phép đổi hệ, `innerAddZ`
+   *   = phần lớp con sẽ cộng thêm vào z SAU bước này (lấy của khung trước).
+   */
+  update(rig: IkRig, dt: number, x: number, z: number, yaw: number, s: number, allow: boolean, inner?: THREE.Object3D): void {
+    let ok = allow && this.enabled;
+    if (this.init) {
+      if (Math.hypot(x - this.lx, z - this.lz) > FOOT_PIN.jump) {
+        this.side.R.reset();
+        this.side.L.reset();
+        ok = false;
+      } else if (dt > 1e-4) {
+        let d = yaw - this.lyaw;
+        d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+        if (Math.abs(d) / dt > FOOT_PIN.maxTurn) ok = false;
+      }
+    }
+    this.why = !this.enabled ? 'off' : !allow ? 'gate' : ok ? 'ok' : 'turn';
+    this.lx = x;
+    this.lz = z;
+    this.lyaw = yaw;
+    this.init = true;
+    const c = Math.cos(yaw);
+    const sn = Math.sin(yaw);
+    const ix = inner ? inner.position.x : 0;
+    const iz = inner ? inner.position.z + this.innerAddZ : 0;
+    const iy = inner ? inner.rotation.y : 0;
+    const ci = Math.cos(iy);
+    const si = Math.sin(iy);
+    for (const k of ['R', 'L'] as const) {
+      const f = this.side[k];
+      const p = rig.footPos(k);
+      const fwd = f.vel(p.z, dt) * s;
+      // rig → hệ gốc (qua `inner`) → thế giới
+      const lx = ix + p.x * ci + p.z * si;
+      const lz = iz - p.x * si + p.z * ci;
+      const wx = x + (lx * c + lz * sn) * s;
+      const wz = z + (-lx * sn + lz * c) * s;
+      f.step(dt, ok, wx, wz, rig.footLift(k), fwd);
+      // độ dời thế giới → hệ gốc → hệ rig
+      const rx = (f.ox * c - f.oz * sn) / s;
+      const rz = (f.ox * sn + f.oz * c) / s;
+      f.dx = rx * ci - rz * si;
+      f.dz = rx * si + rz * ci;
+    }
+  }
+
+  /** Còn chân nào đang ghim hoặc còn độ dời đang mờ ra. */
+  get active(): boolean {
+    const R = this.side.R;
+    const L = this.side.L;
+    return R.locked || L.locked || R.ox !== 0 || R.oz !== 0 || L.ox !== 0 || L.oz !== 0;
+  }
+
+  /** Thả hết ngay (thôi bám đất, LOD xa). */
+  reset(): void {
+    this.side.R.reset();
+    this.side.L.reset();
+    this.init = false;
+  }
+
+  /** Cho harness: trạng thái gọn. */
+  debug(): string {
+    const f = (p: PinFoot) => `${p.locked ? 'L' : '-'}${p.w.toFixed(2)} ${p.lift.toFixed(3)} ${p.fwd.toFixed(2)}`;
+    return `${f(this.side.R)} ${f(this.side.L)} ${this.why}`;
+  }
 }
 
 // ---- Nội suy key pose ----

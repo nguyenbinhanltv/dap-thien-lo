@@ -6,7 +6,7 @@ import { groundAt } from '../../base/levelCtx';
 import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
-import { IkRig, maskedPair } from './ikpose';
+import { FOOT_PIN, FootPin, IkRig, maskedPair } from './ikpose';
 import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
@@ -413,6 +413,9 @@ export class SkinnedCharacter implements CharacterView {
   private feetW = 0;
   private feetOn = false;
   private feetD = { h: 0, r: 0, l: 0 };
+  /** Khóa chân trụ lúc chạy (#C66): chỉ người chơi (model có thư viện pose); null với quái. */
+  footPin: FootPin | null = null;
+  private innerAddZ = 0;
   /** Vặn thân trên (rad) so với hông/chân, đặt bởi `setTwist` (#C60). */
   private twist = 0;
   private rawHeight: number;
@@ -481,6 +484,7 @@ export class SkinnedCharacter implements CharacterView {
     if (springDefs?.length) this.springs = new SpringBones(this.rig, springDefs, o.springParams);
     // Phải dựng rig IK khi xương còn ở tư thế gốc (trước mixer).
     if (o.ground === 'biped') this.feet = IkRig.from(this.rig);
+    if (this.feet && this.poses) this.footPin = new FootPin();
     this.mixer = new THREE.AnimationMixer(this.rig);
     this.hit = new HitReact(meshes);
     this.enterBase('idle', 0);
@@ -872,10 +876,17 @@ export class SkinnedCharacter implements CharacterView {
       }
       this.rig.updateMatrixWorld(true);
       this.acc = 0;
+    } else if (this.feetOn && this.footPin?.active) {
+      // khựng hình (mixer đứng) mà gốc vẫn đi: giải lại chân theo chỗ ghim, không thì chân đang ghim trôi theo thân rồi giật về (#C66)
+      this.repin();
+      this.rig.updateMatrixWorld(true);
     }
     if (this.quad) this.tiltToSlope(dt);
     else if (this.dead || this.inner.rotation.y !== 0) this.inner.rotation.y = this.dead ? this.deathTurn.to * this.deathTurn.t : 0;
+    const z0 = this.inner.position.z;
     this.postPose(dt, a);
+    // phần lớp con cộng vào `inner.z` sau IK (thân lao tới của bộ kt): khung sau khóa chân tính trước phần này (#C66)
+    this.innerAddZ = this.inner.position.z - z0;
     // `RagRig` ghi tuyệt đối (tư thế gốc + góc), không cộng dồn, nên áp mỗi khung kể cả khung mixer không chạy.
     if (this.ragRig && ANIM_FX.ragdoll) this.ragRig.apply(dt, this.root.rotation.y, this.dead, this.lodLevel === 0 && this.inner.visible);
     this.updateSprings(dt);
@@ -904,6 +915,7 @@ export class SkinnedCharacter implements CharacterView {
         this.feetOn = false;
         this.feetD.h = this.feetD.r = this.feetD.l = 0;
       }
+      this.footPin?.reset();
       return;
     }
     if (!feet.measureFeet(_footR, _footL)) return;
@@ -929,7 +941,33 @@ export class SkinnedCharacter implements CharacterView {
     d.l += (dL - d.l) * k;
     this.feetOn = true;
     const w = this.feetW;
-    feet.groundFeet(d.h * w, d.r * w, d.l * w);
+    const pin = this.footPin;
+    if (pin) {
+      pin.innerAddZ = this.innerAddZ;
+      // chỉ ghim khi chân theo vòng chạy: không clip toàn thân (ngã, giật đứng, ra chiêu đứng), đang đi đủ nhanh, không chết/bay, và thân
+      // đi gần theo hướng mặt (chạy chéo khi giữ hướng ngắm #C60: clip quét chân theo hướng mặt, ghim thì chỉ giữ được 1–2 khung rồi bật)
+      const allow =
+        want === 1 &&
+        !this.shot &&
+        this.base !== null &&
+        LOCO_STATES.has(this.base) &&
+        a.speed >= FOOT_PIN.minSpeed &&
+        Math.abs(a.moveAngle ?? 0) <= FOOT_PIN.maxSlant;
+      pin.update(feet, dt, r.position.x, r.position.z, r.rotation.y, s, allow, this.inner);
+    }
+    feet.groundFeet(d.h * w, d.r * w, d.l * w, pin ?? undefined);
+  }
+
+  /** Khung mixer không chạy: đo lại cổ chân (xương chân về giá trị trước IK), tính lại độ dời ghim theo gốc mới (dt = 0), giải IK. */
+  private repin(): void {
+    const feet = this.feet!;
+    if (!feet.measureFeet(_footR, _footL)) return;
+    const r = this.root;
+    this.footPin!.innerAddZ = this.innerAddZ;
+    this.footPin!.update(feet, 0, r.position.x, r.position.z, r.rotation.y, this.scaleS, true, this.inner);
+    const d = this.feetD;
+    const w = this.feetW;
+    feet.groundFeet(d.h * w, d.r * w, d.l * w, this.footPin!);
   }
 
   /** Thú bốn chân: nghiêng thân theo dốc dưới trước/sau/trái/phải (chỉ khi trong khung nhìn, LOD0–1). */
