@@ -147,7 +147,7 @@ export class StatusFx {
   private wardFree: StatusEnt[] = [];
   private camX = 0;
   private camZ = 0;
-  /** Tùy chọn `startAt` dùng lại (runner chép trường, chỉ giữ `tgt` — `tgt` vẫn tạo mới mỗi lần phát). */
+  /** Tùy chọn `playAt` dùng lại (runner chép trường, chỉ giữ `tgt` — `tgt` vẫn tạo mới mỗi lần phát). */
   private opts: { actor: FxCaster; palette: string; tgt: { x: number; y: number; z: number; chest: number }; mul: number; mine: boolean } = {
     actor: NO_ACTOR,
     palette: '',
@@ -242,7 +242,7 @@ export class StatusFx {
     this.wardFree.push(e);
   };
 
-  /** Điền tùy chọn `startAt` dùng lại cho thực thể `e` (`tgt` mới vì runner giữ nó suốt timeline). */
+  /** Điền tùy chọn `playAt` dùng lại cho thực thể `e` (`tgt` mới vì runner giữ nó suốt timeline). */
   private optsFor(e: StatusEnt, palette: string) {
     const o = this.opts;
     o.actor = e.actor;
@@ -258,7 +258,7 @@ export class StatusFx {
     const tl = FX_TIMELINE.get(WARD_END_KEY);
     if (!tl) return;
     if (!e.mine && this.env.live() >= OTHERS_FX_LIVE_MAX) return;
-    this.runner.startAt(tl, this.optsFor(e, STATUS_DEF.ward.pal));
+    this.runner.playAt(tl, this.optsFor(e, STATUS_DEF.ward.pal));
     this.opts.actor = NO_ACTOR;
   }
 
@@ -270,7 +270,7 @@ export class StatusFx {
     const next = this.next[e.kind];
     if (!force && this.clock < (next.get(e.id) ?? 0)) return false;
     next.set(e.id, this.clock + def.period);
-    this.runner.startAt(tl, this.optsFor(e, def.pal));
+    this.runner.playAt(tl, this.optsFor(e, def.pal));
     this.opts.actor = NO_ACTOR;
     if (import.meta.env.DEV) {
       this.log.push({ kind: e.kind, id: e.id, at: performance.now() });

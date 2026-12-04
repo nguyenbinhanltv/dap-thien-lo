@@ -10,7 +10,7 @@ const pt: HitPoint = { id: 'p1', x: 0, y: 0, z: 0, chest: 1.15 };
 
 function setup(live = 0) {
   const calls: { skill: string; palette: string }[] = [];
-  const runner = { startAt: (tl: { skill: string }, o: { palette: string }) => calls.push({ skill: tl.skill, palette: o.palette }) };
+  const runner = { playAt: (tl: { skill: string }, o: { palette: string }) => calls.push({ skill: tl.skill, palette: o.palette }) };
   const fx = new HitFx(runner as unknown as FxRunner, { camera: () => ({ position: { x: 0, z: 5 } }), live: () => live });
   return { fx, calls };
 }
@@ -158,7 +158,7 @@ describe('HitFx: quái cào/cắn trúng người', () => {
     try {
       const calls: { skill: string; palette: string; mul: number }[] = [];
       const runner = {
-        startAt: (tl: { skill: string }, o: { palette: string; mul: number }) => calls.push({ skill: tl.skill, palette: o.palette, mul: o.mul }),
+        playAt: (tl: { skill: string }, o: { palette: string; mul: number }) => calls.push({ skill: tl.skill, palette: o.palette, mul: o.mul }),
       };
       const fx = new HitFx(runner as unknown as FxRunner, { camera: () => ({ position: { x: 0, z: 5 } }), live: () => 0 });
       fx.monStrike(pt, { x: 1, z: 1 }, elem, true, true);
@@ -182,7 +182,7 @@ describe('HitFx: quái cào/cắn trúng người', () => {
     (FLAGS as { thuymac: boolean }).thuymac = true;
     try {
       const big: { palette: string; mul: number }[] = [];
-      const fx = new HitFx({ startAt: (_: unknown, o: { palette: string; mul: number }) => big.push(o) } as unknown as FxRunner, {
+      const fx = new HitFx({ playAt: (_: unknown, o: { palette: string; mul: number }) => big.push(o) } as unknown as FxRunner, {
         camera: () => ({ position: { x: 0, z: 5 } }),
         live: () => 0,
       });
