@@ -1,6 +1,6 @@
 import { float, length, max, min, smoothstep, uv, vec2 } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
-import { vnoise, type FxUniforms, type N } from './common';
+import { invSmooth, vnoise, type FxUniforms, type N } from './common';
 
 /**
  * Vết mực loang trên đất (M4-14): khi quái chết hoặc dưới đòn nặng. Một tấm phẳng (SIGIL_GEO) áp theo
@@ -70,11 +70,11 @@ function inkNodesGoc(u: FxUniforms): { color: unknown; opacity: unknown } {
     .mul(0.6)
     .add(vnoise(dir.mul(5.3).add(sd.mul(1.7))).mul(0.4));
   const radius = u.a.x.mul(rimN.mul(0.38).add(0.42));
-  const body = smoothstep(radius.add(0.035), radius.sub(0.035), d);
+  const body = invSmooth(radius.add(0.035), radius.sub(0.035), d);
   // Giọt bắn ngoài mép: chấm nhiễu ngưỡng cao, chỉ trong vòng ngoài thân vết, hiện theo độ loang.
   const blot = vnoise(q.mul(7).add(sd.mul(2.3)));
   const drops = smoothstep(0.74, 0.8, blot)
-    .mul(smoothstep(0.98, 0.6, d))
+    .mul(invSmooth(0.98, 0.6, d))
     .mul(smoothstep(radius.mul(0.85), radius.add(0.05), d))
     .mul(smoothstep(0.35, 0.9, u.a.x));
   const mask = max(body, drops);
@@ -126,7 +126,7 @@ function inkNodesTm(u: FxUniforms): { color: unknown; opacity: unknown } {
     .sub(0.5)
     .mul(0.09);
   const de = dw.add(rough);
-  const body = smoothstep(radius.add(0.015), radius.sub(0.05), de);
+  const body = invSmooth(radius.add(0.015), radius.sub(0.05), de);
   // Quầng thấm thớ giấy: dải nhạt dần ra ngoài thân, rộng 0,06–0,2 theo sợi tỏa tia (mềm, không vạch),
   // có vân sợi mịn; khô trước khi thân tan.
   const fib = vnoise(dir.mul(9).add(sd.mul(3.1)).add(dw.mul(1.2)));
