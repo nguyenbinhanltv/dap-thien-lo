@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { backRunOf, FOOT_PIN, FootPin, IkRig, type PoseSample, slantOf } from './ikpose';
+import { backRunOf, FOOT_PIN, FootPin, IkRig, type PoseSample, reachDrop, slantOf } from './ikpose';
 import { buildMixamoFixture } from './mixamoFixture';
 
-const pose = (zR: number, liftR: number, zL: number, liftL: number): PoseSample => ({
-  hipsPos: [0, 0, 0],
+const pose = (zR: number, liftR: number, zL: number, liftL: number, hipY = 0): PoseSample => ({
+  hipsPos: [0, hipY, 0],
   hipsRot: [0, 0, 0],
   spine: [0, 0, 0],
   head: [0, 0, 0],
@@ -33,6 +33,12 @@ function run(o: {
   /** Chạy lùi (#C69): gốc đi NGƯỢC hướng mặt, clip phát ngược (cổ chân trụ tiến trong hệ nhân vật); `pinBack` = báo `FootPin.back`. */
   back?: boolean;
   pinBack?: boolean;
+  /** Lớp hạ hông (#C78); mặc định bật như trong game. `zL` = cổ chân trái (chân vung, hệ nhân vật). */
+  dropOn?: boolean;
+  zL?: number;
+  /** Hông của clip hạ thêm (m, gối hơi gập) và chỗ cổ chân phải lúc đầu (hệ nhân vật). */
+  hipY?: number;
+  zR0?: number;
 }) {
   const rig = IkRig.from(buildMixamoFixture())!;
   const pin = new FootPin();
@@ -42,7 +48,9 @@ function run(o: {
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
   let dist = 0;
-  const out: { x: number; z: number; w: number; locked: boolean }[] = [];
+  const out: { x: number; z: number; w: number; locked: boolean; drop: number; need: number; hipY: number; reach: number }[] = [];
+  const wp = (b: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+  pin.dropOn = o.dropOn ?? true;
   const p = new THREE.Vector3();
   // nhóm giữa gốc và rig: thân lao tới `lunge` m/khung (một phần cộng SAU khóa chân như lớp thân bộ kt), xoay thân `spin`
   const inner = new THREE.Group();
@@ -53,8 +61,11 @@ function run(o: {
     const x = s * dist;
     const z = c * dist;
     // cổ chân clip (hệ nhân vật): từ +0,25 m lùi về sau với `sweep`·v
-    const zR = o.back ? -0.25 + (o.sweep ?? 0.8) * v * dt * i : 0.25 - (o.sweep ?? 0.8) * v * dt * i;
-    rig.apply(pose(zR, o.liftAt?.(i) ?? 0, 0.1, 0.2));
+    const z0 = o.zR0 ?? 0.25;
+    const zR = o.back ? -z0 + (o.sweep ?? 0.8) * v * dt * i : z0 - (o.sweep ?? 0.8) * v * dt * i;
+    // như mixer (ghi giá trị cục bộ, không phụ thuộc nhóm đỡ): `apply` đặt hông theo vị trí THẾ GIỚI nên trả nhóm đỡ về chỗ cũ trước
+    rig.releaseFeet();
+    rig.apply(pose(zR, o.liftAt?.(i) ?? 0, o.zL ?? 0.1, 0.2, o.hipY ?? 0));
     rig.measureFeet(new THREE.Vector3(), new THREE.Vector3());
     // khung trước lớp con cộng `lunge`·(i−1); khung này cộng `lunge`·i sau IK, nơi gọi báo phần cộng của khung trước
     inner.position.z = 0;
@@ -67,7 +78,19 @@ function run(o: {
     p.setFromMatrixPosition(rig.bones.footR!.matrixWorld);
     // hệ rig → `inner` → thế giới (gốc + Ry(yaw)·(inner + Ry(spin)·p))
     p.applyEuler(inner.rotation).add(inner.position);
-    out.push({ x: x + p.x * c + p.z * s, z: z - p.x * s + p.z * c, w: pin.side.R.w, locked: pin.side.R.locked });
+    out.push({
+      x: x + p.x * c + p.z * s,
+      z: z - p.x * s + p.z * c,
+      w: pin.side.R.w,
+      locked: pin.side.R.locked,
+      drop: pin.drop,
+      need: pin.dropNeed,
+      hipY: wp(rig.bones.hips!).y,
+      // độ duỗi chân phải hiện: 1 = IK kẹp tầm với (chân khóa thẳng)
+      reach:
+        wp(rig.bones.upLegR!).distanceTo(wp(rig.bones.footR!)) /
+        (wp(rig.bones.upLegR!).distanceTo(wp(rig.bones.legR!)) + wp(rig.bones.legR!).distanceTo(wp(rig.bones.footR!))),
+    });
   }
   return out;
 }
@@ -113,8 +136,10 @@ describe('khóa chân trụ (#C66)', () => {
     // chân clip đứng yên trong hệ nhân vật (trượt 100%) → độ lệch tăng v·t, vượt maxShift thì thả
     const f = run({ sweep: 0, frames: 14 });
     expect(f[0]!.locked).toBe(true);
-    const k = Math.ceil(FOOT_PIN.maxShift / (3 / 60));
-    expect(f.findIndex((r) => !r.locked)).toBe(k);
+    // thả ở khung đầu tiên độ lệch (3 m/s · i/60) chạm `maxShift` (bội đúng thì có thể trễ một khung vì sai số cộng dồn)
+    const k = f.findIndex((r) => !r.locked);
+    expect(k * (3 / 60)).toBeGreaterThanOrEqual(FOOT_PIN.maxShift - 1e-9);
+    expect((k - 1) * (3 / 60)).toBeLessThanOrEqual(FOOT_PIN.maxShift + 1e-9);
     // đã thả trong pha chạm này thì không ghim lại (không trượt từng nấc) cho tới khi chân nhấc lên
     expect(f.slice(k).every((r) => !r.locked)).toBe(true);
   });
@@ -128,7 +153,10 @@ describe('khóa chân trụ (#C66)', () => {
   it('chạy lùi (#C69, clip phát ngược): chân trụ TIẾN trong hệ nhân vật vẫn được ghim; không báo `back` thì coi là pha vung, không ghim', () => {
     for (const yaw of [0, 2.2]) {
       const f = run({ yaw, back: true, pinBack: true });
-      expect(f.every((r) => r.locked && r.w > 0.99), `yaw ${yaw}`).toBe(true);
+      expect(
+        f.every((r) => r.locked && r.w > 0.99),
+        `yaw ${yaw}`,
+      ).toBe(true);
       for (const r of f) expect(Math.hypot(r.x - f[0]!.x, r.z - f[0]!.z), `yaw ${yaw}`).toBeLessThan(0.002);
     }
     // (khung đầu chưa có vận tốc nên có thể ghim một khung, từ khung sau chân "vung tới" nên thả)
@@ -145,5 +173,90 @@ describe('khóa chân trụ (#C66)', () => {
     expect(backRunOf(true, true, undefined)).toBe(false);
     expect(slantOf(-170 * d, true)).toBeCloseTo(10 * d, 9);
     expect(slantOf(-170 * d, false)).toBeCloseTo(170 * d, 9);
+  });
+});
+
+describe('hạ hông cho chân trụ với tới (#C78)', () => {
+  // thân đi 0,9 m/s, cổ chân clip đứng yên trong hệ nhân vật dưới hông (trượt 100%): chỗ ghim lùi dần ra sau tới khi lệch quá `maxShift`;
+  // gối clip gần thẳng (hông hạ 1 cm) nên lúc đầu chỉ vừa tầm, chỗ ghim càng xa thì chân càng cần dài hơn cả chân
+  const stretch = (dropOn: boolean) =>
+    run({ v: 0.9, sweep: 0, zR0: 0, hipY: -0.01, frames: 60, dropOn, liftAt: (i) => (i < 20 ? 0 : 0.2) });
+
+  it('reachDrop: phần hông phải hạ để tới đích ở đúng tầm `lr`', () => {
+    expect(reachDrop(1, 0.6, 0, 1)).toBeCloseTo(0.2, 9);
+    expect(reachDrop(1, 0, 0.6, 0.7)).toBeCloseTo(-0.1, 9);
+    expect(reachDrop(1, 1.2, 0, 0.5)).toBe(0.5);
+  });
+
+  it('chỗ ghim vượt tầm chân: không hạ thì chân khóa thẳng (IK kẹp), có hạ thì gối còn gập và cổ chân đứng đúng chỗ ghim', () => {
+    const off = stretch(false);
+    const on = stretch(true);
+    const pinned = (f: typeof on) => f.filter((r) => r.locked && r.w > 0.99);
+    // đối chứng: cùng clip, không hạ hông → có khung chân duỗi hết tầm
+    expect(Math.max(...pinned(off).map((r) => r.reach))).toBeGreaterThan(0.9999);
+    expect(off.every((r) => r.drop === 0)).toBe(true);
+    // có hạ: không khung ghim nào duỗi tới 99,5% (gối giữ hơi gập), cổ chân đứng yên đúng chỗ ghim (≤ 2 mm) suốt pha trọng số đủ
+    const p = pinned(on);
+    expect(p.length).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...p.map((r) => r.reach))).toBeLessThan(0.995);
+    for (const r of p) expect(Math.hypot(r.x - p[0]!.x, r.z - p[0]!.z)).toBeLessThan(0.002);
+    // hông thật sự hạ (so với không hạ), không quá trần
+    const peak = Math.max(...on.map((r) => r.drop));
+    expect(peak).toBeGreaterThan(0.005);
+    expect(peak).toBeLessThanOrEqual(FOOT_PIN.dropMax + 1e-9);
+    const i = on.findIndex((r) => r.drop === peak);
+    expect(off[i]!.hipY - on[i]!.hipY).toBeCloseTo(peak, 4);
+  });
+
+  it('hạ / về mượt (không giật), về 0 sau khi thả ghim', () => {
+    const on = stretch(true);
+    // mỗi khung hạ tối đa `dropRate`·dt, lên êm hơn thế
+    for (let i = 1; i < on.length; i++) expect(Math.abs(on[i]!.drop - on[i - 1]!.drop)).toBeLessThanOrEqual(FOOT_PIN.dropRate / 60 + 1e-9);
+    const rel = on.findIndex((r, i) => i > 0 && !r.locked);
+    expect(rel).toBeGreaterThan(0);
+    // về hết trong ~0,6 s, không vọt xuống âm (không nâng hông)
+    expect(on[Math.min(on.length - 1, rel + 36)]!.drop).toBeLessThan(0.0005);
+    expect(on.every((r) => r.drop >= 0)).toBe(true);
+  });
+
+  it('chân clip tự duỗi thẳng mà không ghim thì không hạ (không nhún hông khi chạy thẳng)', () => {
+    // fixture đứng chân thẳng: cổ chân clip 25 cm trước hông đã ở hết tầm; không ghim → độ hạ luôn 0
+    const f = run({ allow: false, frames: 20 });
+    expect(f.every((r) => r.drop === 0 && r.need === 0)).toBe(true);
+    // ghim trong phần dư tầm của gối clip (hông clip hạ 6 cm): chân với tới mà không cần hạ
+    const g = run({ v: 0.9, sweep: 0, zR0: 0, hipY: -0.06, frames: 12 });
+    expect(g.filter((r) => r.locked).length).toBeGreaterThan(8);
+    expect(g.every((r) => r.drop === 0)).toBe(true);
+  });
+
+  it('hạ theo kịp có trần tốc độ, về bằng lò xo không vọt; khựng hình (dt = 0) giữ nguyên; reset về 0', () => {
+    const pin = new FootPin();
+    const dt = 1 / 60;
+    (pin as unknown as { dt: number }).dt = dt;
+    // độ cần nhảy 3 cm: hạ đều `dropRate`·dt mỗi khung tới đích, không quá trần
+    expect(pin.settleDrop(0.03, 1)).toBeCloseTo(FOOT_PIN.dropRate * dt, 9);
+    for (let i = 0; i < 10; i++) pin.settleDrop(0.03, 1);
+    expect(pin.drop).toBeCloseTo(0.03, 9);
+    expect(pin.settleDrop(0.5, 1)).toBeLessThanOrEqual(FOOT_PIN.dropMax);
+    const d = pin.drop;
+    (pin as unknown as { dt: number }).dt = 0;
+    expect(pin.settleDrop(0, 1)).toBe(d);
+    (pin as unknown as { dt: number }).dt = dt;
+    // về: giảm đơn điệu, không xuống dưới 0
+    let prev = pin.drop;
+    for (let i = 0; i < 40; i++) {
+      const x = pin.settleDrop(0, 1);
+      expect(x).toBeLessThanOrEqual(prev + 1e-12);
+      expect(x).toBeGreaterThanOrEqual(0);
+      prev = x;
+    }
+    expect(pin.drop).toBeLessThan(0.0005);
+    // tắt lớp (A/B): về 0 dù còn độ cần
+    pin.settleDrop(0.03, 1);
+    pin.dropOn = false;
+    for (let i = 0; i < 60; i++) pin.settleDrop(0.03, 1);
+    expect(pin.drop).toBeLessThan(0.0005);
+    pin.reset();
+    expect(pin.drop).toBe(0);
   });
 });
