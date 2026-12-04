@@ -631,20 +631,66 @@ const thien_kiem_hoa_hinh: KiemScript = (fx, c, F) => {
   fx.thienKiem().play(c.tx, Math.max(c.ty, F.oy), c.tz);
 };
 
-/** Ngự Kiếm Trận (tư thế 10 s): ấn sen dưới chân, vòng xung kích 4,2 m, mười hai sợi chỉ dựng đứng quanh người (`case 'ngu_kiem_tran'` của v4). */
-const ngu_kiem_tran: KiemScript = (fx, c) => {
+/**
+ * Ngự Kiếm Trận (vòng #51 — 5 nhịp AAA, 0 draw call thêm):
+ * Chuẩn bị: vũng mực nền + ấn sen 3 tầng + 2 dải xoắn kép ôm thân; Báo hiệu (`0,02→0,08 s`): 12 sợi chỉ kiếm quang dựng đứng +
+ * 12 thanh Long Uyên ngưng tụ vòng tường `r = 2,05 m`; Giữ nén (`0,08→0,14 s`, 60 ms): 12 thanh trồi vọt xòe cánh sen 3D kèm vương miện 12 cạnh nối mũi kiếm;
+ * Khai trận (`0,14 s`): 2 cổng ấn Bát Quái 3D đối xứng trục nhìn + 2 đợt sóng 12 múi + sao 8 cánh & 26 hạt kiếm khí; Hậu quả: 12 kiếm tường tan bằng noise dissolve.
+ */
+const ngu_kiem_tran: KiemScript = (fx, c, F) => {
+  const { o } = F;
   const a = c.actor;
-  fx.array(a.x, a.y, a.z, 3.4, 0.9);
-  fx.ring(a.x, a.y + 1.65, a.z, 4.2, 0.45);
-  for (let k = 0; k < 12; k++) {
-    const ang = (k / 12) * Math.PI * 2;
-    const x = a.x + Math.cos(ang) * 1.9;
-    const z = a.z + Math.sin(ang) * 1.9;
-    fx.line(x, a.y + 0.1, z, x, a.y + 3.2, z, 0.2, 0.38, k % 2 === 1);
+  const n = 12;
+  const R = 2.05;
+  fx.crater(a.x, a.y, a.z, 2.8, 1.45);
+  fx.array(a.x, a.y, a.z, 3.8, 1.35);
+  fx.spiral(o(0.1), o(3.5), 1.85, 2.0, 0.42, 0.18, false, 0);
+  fx.spiral(o(0.1), o(3.5), 1.85, 2.0, 0.42, 0.18, true, Math.PI);
+  for (let k = 0; k < n; k++) {
+    const ang = (k / n) * Math.PI * 2;
+    const cx = Math.cos(ang);
+    const cz = Math.sin(ang);
+    const x = a.x + cx * R;
+    const z = a.z + cz * R;
+    fx.line(x, a.y + 0.1, z, x, a.y + 3.4, z, 0.2, 0.44, k % 2 === 1);
+    const base = V(x, a.y + 0.55, z);
+    const top = V(x, a.y + 1.95, z);
+    fx.sword(base, base, top, top, {
+      delay: 0.08 + k * 0.004,
+      flightDur: 0.06,
+      holdDur: 0.54,
+      scale: 1.02,
+      secondary: k % 2 === 1,
+      ghost: { pitch: -Math.PI / 2 + 0.28, yaw: Math.atan2(cx, cz), roll: 0 },
+    });
   }
+  // điểm giữ nén lực 60 ms (0,08→0,14 s): nối vương miện 12 cạnh quanh đỉnh tường kiếm
+  fx.after(0.08, () => {
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * Math.PI * 2;
+      const a1 = ((k + 1) / n) * Math.PI * 2;
+      fx.line(a.x + Math.cos(a0) * R, a.y + 2.15, a.z + Math.sin(a0) * R, a.x + Math.cos(a1) * R, a.y + 2.15, a.z + Math.sin(a1) * R, 0.12, 0.36, k % 2 === 0);
+    }
+  });
+  // khai trận tại 0,14 s: 2 cổng Bát Quái 3D đối xứng + 2 đợt sóng 12 múi + sao 8 cánh
+  fx.after(0.14, () => {
+    const axis = V(F.fx, 0.08, F.fz).normalize();
+    fx.portal(a.x + axis.x * R, a.y + 1.65, a.z + axis.z * R, axis, 1.45, 0.72, true);
+    fx.portal(a.x - axis.x * R, a.y + 1.65, a.z - axis.z * R, axis, 1.45, 0.72, false);
+    fx.ring(a.x, a.y + 0.05, a.z, 4.4, 0.48);
+    fx.hitFlare(a.x, a.y + 1.5, a.z, 1.9, 0.38);
+    fx.burst(a.x, a.y + 1.4, a.z, 24, 5.4, 0.9);
+    fx.after(0.1, () => fx.ring(a.x, a.y + 0.05, a.z, 5.6, 0.52));
+  });
 };
 
-/** Trận Kiếm (tách kiếm): một thanh trong 12 kiếm tư thế lao tới kèm hai kiếm sườn, hai vành gió, chớp trúng (`case 'tran_kiem'`). */
+/**
+ * Trận Kiếm (vòng #51 — 5 nhịp AAA tách kiếm phóng xuyên cổng 3D, 0 draw call thêm):
+ * Chuẩn bị: cổng ấn Bát Quái 3D khởi phóng + sao 8 cánh tụ mũi + ấn khóa Truy Hồn tại đích;
+ * Giữ nén (`0,00→0,06 s`, 60 ms): mũi chính & 2 kiếm sườn nén trước cổng kèm tia dẫn đường;
+ * Tấn công (`0,06→0,30 s`): phóng xuyên 2 cổng Bát Quái 3D dọc quỹ đạo + 4 đợt rải tia lửa (`SPARK_BATCHES`) dọc trục bay → trúng đích: sao 8 cánh + cắt chéo chữ X + sóng 12 múi;
+ * Hậu quả (`0,34→1,15 s`): hố mực giọt vệ tinh + 2 tia rạn đất + sóng dư chấn.
+ */
 const tran_kiem: KiemScript = (fx, c, F) => {
   const a = c.actor;
   const idx = Math.floor(fx.rand() * 12);
@@ -652,27 +698,78 @@ const tran_kiem: KiemScript = (fx, c, F) => {
   const start = V(a.x + Math.cos(ang) * 1.9, a.y + 1.85, a.z + Math.sin(ang) * 1.9);
   const end = V(c.tx, c.ty + 1.25, c.tz);
   const dir = end.clone().sub(start).normalize();
+  const dist = start.distanceTo(end);
+  // Chuẩn bị + Báo hiệu: cổng ấn 3D khởi phóng + sao tụ mũi + khóa mục tiêu Truy Hồn
+  fx.portal(start.x, start.y, start.z, dir, 1.08, 0.52, true);
+  fx.hitFlare(start.x, start.y, start.z, 1.15, 0.24);
+  fx.lockOn(end.x, end.y, end.z, 1.45, 0.58, true);
+  // Tia dẫn đường trong nhịp giữ 60 ms
+  fx.after(0.03, () => {
+    fx.line(start.x, start.y, start.z, end.x, end.y, end.z, 0.14, 0.16, true);
+  });
+  // 2 cổng gió/ấn 3D dọc trục bay khi mũi chính lao qua
   for (let i = 0; i < 2; i++) {
-    fx.after(i * 0.055, () => {
-      const s0 = start.clone().addScaledVector(dir, 0.8 + i * 0.6);
-      fx.plane(1, s0.x + dir.x * 2.7, s0.y + dir.y * 2.7, s0.z + dir.z * 2.7, 2.6, 2.6, 0.3, { dir, secondary: i === 1 });
+    const frac = 0.28 + i * 0.32;
+    fx.after(0.07 + i * 0.065, () => {
+      const px = start.x + dir.x * dist * frac;
+      const py = start.y + dir.y * dist * frac + 0.35;
+      const pz = start.z + dir.z * dist * frac;
+      fx.portal(px, py, pz, dir, 1.18 - i * 0.14, 0.42, i === 0);
     });
   }
+  // 4 đợt tia lửa rải dọc trục đường bay (SPARK_BATCHES)
+  for (let b = 0; b < 4; b++) {
+    const frac = 0.2 + b * 0.22;
+    fx.after(0.09 + b * 0.05, () => {
+      const bx = start.x + dir.x * dist * frac;
+      const by = start.y + dir.y * dist * frac + 0.3;
+      const bz = start.z + dir.z * dist * frac;
+      for (let s = 0; s < 5; s++) {
+        fx.spark(
+          bx + (fx.rand() - 0.5) * 0.7,
+          by + (fx.rand() - 0.5) * 0.5,
+          bz + (fx.rand() - 0.5) * 0.7,
+          dir.x * (2.5 + fx.rand() * 2.5) + (fx.rand() - 0.5) * 2.2,
+          0.9 + fx.rand() * 1.8,
+          dir.z * (2.5 + fx.rand() * 2.5) + (fx.rand() - 0.5) * 2.2,
+          0.38,
+          -9,
+          0.75,
+        );
+      }
+    });
+  }
+  // Nhịp giữ nén lực 60 ms (delay: 0.06) rồi mũi chính & 2 kiếm sườn phóng
   fx.sword(start, start.clone().lerp(end, 0.5).add(V(0, 1.1, 0)), end, end, {
+    delay: 0.06,
     flightDur: 0.24,
-    holdDur: 0.15,
-    scale: 1.22,
+    holdDur: 0.16,
+    scale: 1.32,
     ribbon: 0.24,
-    ring: 1.9,
-    ringP: 0.3,
+    ring: 2.1,
+    ringP: 1,
+    sparks: 14,
   });
   const side = V(-F.fz, 0, F.fx);
   for (const flank of [-1, 1]) {
-    const fs = start.clone().addScaledVector(side, flank * 0.75);
-    const fm = fs.clone().lerp(end, 0.5).addScaledVector(side, flank * 1.1).add(V(0, 0.85, 0));
-    fx.sword(fs, fm, end, end, { delay: 0.04, flightDur: 0.24, holdDur: 0.08, scale: 0.78, secondary: true, ribbon: 0.14 });
+    const fs = start.clone().addScaledVector(side, flank * 0.8);
+    const fm = fs.clone().lerp(end, 0.5).addScaledVector(side, flank * 1.15).add(V(0, 0.9, 0));
+    fx.sword(fs, fm, end, end, { delay: 0.09, flightDur: 0.24, holdDur: 0.1, scale: 0.86, secondary: true, ribbon: 0.15 });
   }
-  fx.after(0.24, () => fx.hitFlare(end.x, end.y, end.z, 1.55));
+  // Va chạm (0,30 s) + Hậu quả (0,34 s)
+  fx.after(0.3, () => {
+    fx.hitFlare(end.x, end.y, end.z, 1.85, 0.36);
+    fx.airCut(end.x, end.y, end.z, 0.68, 3.4, 0.32, false);
+    fx.airCut(end.x, end.y, end.z, -0.68, 3.2, 0.32, true);
+    fx.ring(c.tx, c.ty, c.tz, 2.5, 0.42);
+    fx.burst(end.x, end.y, end.z, 20, 6.2, 0.9);
+  });
+  fx.after(0.34, () => {
+    fx.crater(c.tx, c.ty, c.tz, 1.55, 1.15);
+    fx.crack(c.tx, c.ty, c.tz, 2.6, F.ang + 0.32, 0.95);
+    fx.crack(c.tx, c.ty, c.tz, 2.4, F.ang - 0.32, 0.95);
+    fx.after(0.05, () => fx.ring(c.tx, c.ty, c.tz, 3.3, 0.46));
+  });
 };
 
 /**
