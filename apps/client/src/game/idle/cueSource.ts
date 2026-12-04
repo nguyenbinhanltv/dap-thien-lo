@@ -1,6 +1,7 @@
 // Nguồn cue của sân khấu: mặt giao tiếp hẹp mà `StagePresenter` đọc để biến trận thành hình.
 // Hiện có `ReplayPlayer` (phát lại nhật ký server, `replay.ts`); chế độ chơi tay sẽ thêm nguồn trận sống phát ĐÚNG kiểu `Cue` này.
 // Nguồn chỉ mô tả trạng thái + sự kiện; mọi FxMsg/DmgMsg, thanh máu, cut-in, VFX kéo dài do presenter lo.
+import type { RenderPose } from '../action/renderLerp';
 import type { Cue, StageEnt } from './replay';
 
 export interface CueSource {
@@ -22,4 +23,9 @@ export interface CueSource {
   markStacks(idx: number, id: string): number;
   /** Tiến `dt` giây thật, trả cue phát ra trong khoảng đó (theo thứ tự). */
   advance(dt: number): Cue[];
+  /**
+   * Tư thế VẼ đã nội suy giữa hai bước của nguồn bước cố định (trận sống, `LiveSource`, vòng #C51): ghi vào `out`, false nếu không có thực thể.
+   * Không có (phát lại) thì presenter đọc thẳng x/z của `StageEnt`.
+   */
+  renderPose?(idx: number, out: RenderPose): boolean;
 }
