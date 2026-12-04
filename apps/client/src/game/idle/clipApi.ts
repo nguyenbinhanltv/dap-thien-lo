@@ -4,7 +4,7 @@
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';
 import type { StageClipApi } from './stagePresenter';
-import { idleClipFor, idleClipTiming, type IdleSchool } from '../character/idleClips';
+import { idleClipFor, idleClipSeconds, idleClipTiming, type IdleSchool } from '../character/idleClips';
 import type { V4Key } from '../character/tripoV4';
 import type { IdleSkillKind } from '@dtl/shared';
 
@@ -15,6 +15,46 @@ const CAST = { cast: true } as const;
 
 const DEF = new Map<string, { kind: string; hitAt: number }>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hitAt: s.hitAt?.[0] ?? 0.5 });
+
+/** Clip chiêu (và clip thay khi model không có clip chính) cùng nhịp phát của một cue `cast`; null = chiêu này không có clip (giữ động tác cũ). */
+export interface CastClip {
+  clip: string;
+  rate: number;
+  fallback?: { clip: string; rate: number };
+}
+
+/** Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61). */
+export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boolean): CastClip | null {
+  if (!MELEE_SCHOOLS.has(school)) return null;
+  const d = DEF.get(skill);
+  const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, skill);
+  // chiêu thường chỉ có clip khi bảng `KT_BY_SKILL` riêng cho nó (fallback undefined → giữ động tác IK cũ); ult/dash luôn có clip
+  if (!ult && d?.kind !== 'dash' && !plan.clip.startsWith('pose_')) return null;
+  const hit = d?.hitAt ?? 0.5;
+  return {
+    clip: plan.clip,
+    rate: idleClipTiming(plan.clip, g, hit).rate,
+    ...(plan.fallback ? { fallback: { clip: plan.fallback, rate: idleClipTiming(plan.fallback, g, hit).rate } } : {}),
+  };
+}
+
+/**
+ * Phần mờ ra của clip chồng thân (`FADE_OUT_SHOT` của `SkinnedCharacter`, `startLayer`): động tác chiêu mới (`startPerform`) chỉ rút clip chồng về
+ * đúng phần mờ này, nên nhát vung bắt đầu lúc clip chiêu bắt đầu mờ ra thì vung mờ vào trong lúc chiêu mờ ra (không cắt chiêu, không khoảng chết).
+ */
+export const CAST_FADE_OUT = 0.16;
+
+/**
+ * Giây ANIMATION đòn thường phải nhường cho clip chiêu của một cue `cast` (#C61, nhịp vung Biển Quái `hordeFeelFx`): đúng clip `onCue` phát
+ * (`castClipOf`, cùng nhịp phát), trừ phần mờ ra; 0 khi chiêu không có clip (Lâm Thồn, chiêu không có pose kt). `kt` = model có bộ kt (`?animx`):
+ * pose kt_* chỉ phát trên model bộ kt (`TripoV4Character.playClip`), không thì `onCue` phát clip thay.
+ */
+export function castHoldSec(skill: string, school: IdleSchool, g: V4Key, ult: boolean, kt: boolean): number {
+  const cc = castClipOf(skill, school, g, ult);
+  if (!cc) return 0;
+  const use = cc.clip.startsWith('pose_kt_') && !kt ? cc.fallback : cc;
+  return use ? Math.max(0, idleClipSeconds(use.clip, g, use.rate) - CAST_FADE_OUT) : 0;
+}
 
 export interface ClipEnv {
   /** Hướng tu của thực thể người chơi `idx`; undefined với quái. */
@@ -34,18 +74,11 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
       switch (c.k) {
         case 'cast': {
           if (!env.isPlayer(c.idx)) break;
-          const school: IdleSchool = env.pathOf(c.idx) ?? 'kiem_tu';
-          if (!MELEE_SCHOOLS.has(school)) break;
-          const d = DEF.get(c.skill);
-          const ult = ctx.ultIds?.has(c.skill) ?? false;
-          const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, c.skill);
-          // chiêu thường chỉ có clip khi bảng `KT_BY_SKILL` riêng cho nó (fallback undefined → giữ động tác IK cũ); ult/dash luôn có clip
-          if (!ult && d?.kind !== 'dash' && !plan.clip.startsWith('pose_')) break;
-          const g = env.genderOf(c.idx);
+          const cc = castClipOf(c.skill, env.pathOf(c.idx) ?? 'kiem_tu', env.genderOf(c.idx), ctx.ultIds?.has(c.skill) ?? false);
+          if (!cc) break;
           const m = model(c.idx);
-          const rate = idleClipTiming(plan.clip, g, d?.hitAt ?? 0.5).rate;
           // clip chiêu (#C58): đang chạy thì chỉ thân trên ra chiêu, chân chạy tiếp (trước đây toàn thân: chân đứng hình, thân trượt)
-          if (!m?.playClip?.(plan.clip, rate, CAST) && plan.fallback) m?.playClip?.(plan.fallback, idleClipTiming(plan.fallback, g, d?.hitAt ?? 0.5).rate, CAST);
+          if (!m?.playClip?.(cc.clip, cc.rate, CAST) && cc.fallback) m?.playClip?.(cc.fallback.clip, cc.fallback.rate, CAST);
           break;
         }
         case 'spawn': {

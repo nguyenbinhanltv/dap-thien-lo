@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeStageClips, type ClipEnv } from './clipApi';
+import { CAST_FADE_OUT, castClipOf, castHoldSec, makeStageClips, type ClipEnv } from './clipApi';
+import { idleClipSeconds } from '../character/idleClips';
 import type { Cue, StageEnt } from './replay';
 
 function setup(path = 'kiem_tu') {
@@ -55,5 +56,37 @@ describe('StageClipApi', () => {
     t.play({ k: 'hit', src: 1, dst: 0, v: 5, crit: false, tier: 1, kill: false });
     t.play({ k: 'hit', src: 1, dst: 0, v: 5, crit: false, tier: 2, kill: true });
     expect(t.calls).toEqual(['knockdown']);
+  });
+});
+
+describe('castHoldSec (#C61: nhát vung Biển Quái nhường đúng độ dài clip chiêu)', () => {
+  it('bằng đúng clip + nhịp mà onCue phát, trừ phần mờ ra', () => {
+    for (const [skill, ult] of [
+      ['skl_kiem_khi_tram', false],
+      ['skl_hoanh_kiem_pha_mach', false],
+      ['skl_phi_kiem_truy_hon', false],
+      ['skl_van_kiem_quy_tong', true],
+    ] as const) {
+      const ultIds = ult ? new Set([skill]) : new Set<string>();
+      const cc = castClipOf(skill, 'kiem_tu', 'm', ult);
+      expect(cc, skill).not.toBeNull();
+      // onCue phát đúng clip đó
+      const api = makeStageClips({ pathOf: () => 'kiem_tu', genderOf: () => 'm', isPlayer: (i) => i === 0, won: () => true, meIdx: () => 0, oppIdx: () => -1 });
+      const calls: string[] = [];
+      const model = { playClip: (n: string, r?: number) => (calls.push(`${n}:${r}`), true) };
+      api.onCue({ k: 'cast', idx: 0, skill, target: 1 }, { eng: { ents: { players: new Map([['me', { model }]]) } } as never, ent: () => undefined, monId: () => 'me', combo: 0, ultIds } as never);
+      expect(calls).toEqual([`${cc!.clip}:${cc!.rate}`]);
+      const sec = castHoldSec(skill, 'kiem_tu', 'm', ult, true);
+      expect(sec).toBeCloseTo(idleClipSeconds(cc!.clip, 'm', cc!.rate) - CAST_FADE_OUT, 6);
+      expect(sec).toBeGreaterThan(0.1);
+      expect(sec).toBeLessThan(ult ? 2.4 : 1.1); // ngắn hơn số đoán cũ: hết khoảng chết sau chiêu
+    }
+  });
+  it('không có clip chiêu (Lâm Thồn, hướng pháp) → 0; tắt bộ kt → clip thay', () => {
+    expect(castHoldSec('skl_kiem_khi_tram', 'tuyet_thuc', 'lt', false, true)).toBe(0);
+    expect(castHoldSec('skl_kiem_khi_tram', 'dan_su', 'm', false, true)).toBe(0);
+    const cc = castClipOf('skl_van_kiem_quy_tong', 'kiem_tu', 'm', true)!;
+    if (cc.clip.startsWith('pose_kt_') && cc.fallback)
+      expect(castHoldSec('skl_van_kiem_quy_tong', 'kiem_tu', 'm', true, false)).toBeCloseTo(idleClipSeconds(cc.fallback.clip, 'm', cc.fallback.rate) - CAST_FADE_OUT, 6);
   });
 });
