@@ -16,7 +16,7 @@ import { groundAt } from '../../base/levelCtx';
 import { CROWD_FOCUS, CROWD_SEE, crowdSeeStep } from '../../render/crowd/crowdMesh';
 import { CrowdMarks, MARK_PLAYER, MARK_TELE, MARK_WARN } from '../../render/crowd/crowdMarks';
 import { THUYMAC } from '../../render/style/thuymac/env';
-import { tmSeeThrough, tmSeeThroughSet, tmSeeWindMul, tmSeeWindStep } from '../../render/style/thuymac/seeThrough';
+import { TM_SEE_PATCHED, tmSeeThrough, tmSeeThroughSet, tmSeeWindMul, tmSeeWindStep } from '../../render/style/thuymac/seeThrough';
 import { HPL2_RED } from '../../render/style/thuymac/vfxPalette';
 import type { Game } from '../engine';
 import { HordeArena } from './hordeArena';
@@ -32,6 +32,8 @@ export const HORDE_READ = {
   seeY: 0.85,
   /** Nhìn xuyên tinh anh (#C73): hỏi lại asset tinh anh còn đang nạp mỗi bấy nhiêu giây. */
   eliteProbeSec: 0.5,
+  /** Trận Biển Quái chờ material tinh anh gắn + biên dịch xong tối đa bấy nhiêu giây (asset tinh anh nạp chậm thì vẫn cho trận chạy). */
+  eliteWaitSec: 6,
   /** Vạch báo còn nán lại sau khi nổ (giây) rồi tắt. */
   teleTail: 0.14,
   /** Trần số vạch báo cùng lúc (3–5 tinh anh + Ải Chủ; dư để không rớt). */
@@ -74,6 +76,11 @@ export class HordeLayer {
   private eliteWind = 0;
   /** Số loại tinh anh đã gắn nhìn xuyên (công cụ đo). */
   private elitePatched = 0;
+  /** Loại tinh anh đã xử lý xong (giữ qua các trận: material dùng chung sống cùng engine, không dựng bản tạm lại). */
+  private readonly eliteDone = new Set<string>();
+  /** Số lượt biên dịch trước material tinh anh còn đang chạy; lúc lớp bắt đầu chờ tinh anh (giây của lớp, −1 = chưa). */
+  private eliteWarming = 0;
+  private eliteWaitAt = -1;
 
   constructor(
     private readonly eng: Game,
@@ -87,7 +94,18 @@ export class HordeLayer {
 
   /** Bãi + dấu đã vào cảnh (kể cả khi thiếu rặng vật cảnh): `ActionStage` giữ trận tới lúc này để không đánh trên sân cũ rồi đổi nền giữa chừng. */
   get ready(): boolean {
-    return this.arena.ready;
+    return this.arena.ready && this.elitesReady;
+  }
+
+  /**
+   * Material tinh anh của kế hoạch đã gắn nhìn xuyên + biên dịch xong (hoặc quá `eliteWaitSec`): `ActionStage` giữ trận tới lúc này, nên tinh anh
+   * đầu tiên không bao giờ ra sân bằng material vừa đổi (biên dịch đồng bộ = khựng khung). `update` vẫn chạy trong lúc giữ trận.
+   */
+  private get elitesReady(): boolean {
+    if (!FLAGS.thuymac) return true;
+    const pend = this.elitePending;
+    if (pend && pend.length === 0 && this.eliteWarming === 0) return true;
+    return this.eliteWaitAt >= 0 && this.time - this.eliteWaitAt > HORDE_READ.eliteWaitSec;
   }
 
   /** Trận mới dùng lại được lớp này không (cùng bãi, cùng mức chất lượng). */
@@ -99,6 +117,7 @@ export class HordeLayer {
   reset(): void {
     this.teles.length = 0;
     this.elitePending = null;
+    this.eliteWaitAt = -1;
   }
 
   /** Độ mạnh nhìn xuyên bầy hiện tại (công cụ đo). */
@@ -121,15 +140,21 @@ export class HordeLayer {
     let pend = this.elitePending;
     if (!pend) {
       pend = [];
-      for (const w of sim.plan.waves) for (const g of w.groups) if (g.enemy.elite && !g.enemy.boss && !pend.includes(g.enemy.id)) pend.push(g.enemy.id);
+      for (const w of sim.plan.waves)
+        for (const g of w.groups) {
+          const id = g.enemy.id;
+          if (g.enemy.elite && !g.enemy.boss && !this.eliteDone.has(id) && !pend.includes(id)) pend.push(id);
+        }
       this.elitePending = pend;
       this.eliteNext = 0;
+      this.eliteWaitAt = this.time;
     }
     if (pend.length === 0 || this.time < this.eliteNext) return;
     this.eliteNext = this.time + HORDE_READ.eliteProbeSec;
     for (let i = pend.length - 1; i >= 0; i--) {
       const probe = this.eng.ents.monsterSkinProbe(pend[i]!);
       if (probe === null) continue;
+      this.eliteDone.add(pend[i]!);
       pend.splice(i, 1);
       if (probe === 'none') continue;
       let patched = false;
@@ -145,14 +170,21 @@ export class HordeLayer {
         // hạt nhiễu mép lỗ theo chiều cao thân trong không gian mesh (cùng hệ với `positionLocal` sau skinning)
         const h = geo.boundingBox ? geo.boundingBox.max.y - geo.boundingBox.min.y : 1;
         for (const m of mats) {
-          if (!(m as THREE.NodeMaterial).isNodeMaterial) continue;
+          if (!(m as THREE.NodeMaterial).isNodeMaterial || m.userData[TM_SEE_PATCHED]) continue;
           tmSeeThrough(m as THREE.NodeMaterial, h > 0 ? h : 1, 'elite');
-          patched = true;
+          patched = m.userData[TM_SEE_PATCHED] === true || patched;
         }
       });
-      if (patched) this.elitePatched++;
-      const eng = this.eng;
-      void eng.warmObject(probe.root).finally(() => probe.dispose());
+      if (!patched) {
+        probe.dispose();
+        continue;
+      }
+      this.elitePatched++;
+      this.eliteWarming++;
+      void this.eng.warmObject(probe.root).finally(() => {
+        this.eliteWarming--;
+        probe.dispose();
+      });
     }
   }
 
@@ -204,7 +236,7 @@ export class HordeLayer {
       if (t.t >= t.sec + R.teleTail) continue;
       T[w++] = t;
       // tinh anh đang gồng đặc chiêu: vòng nhìn xuyên tinh anh co lại (thân đang báo đòn đọc được, như Ải Chủ #C41)
-      if (t.t < t.sec && e?.alive && e.elite) wind = true;
+      if (t.t < t.sec && e?.alive && e.elite && !e.boss) wind = true;
       const k = t.cut >= 0 ? t.cut : Math.min(1, t.t / t.sec);
       const fade = t.t > t.sec ? 1 - (t.t - t.sec) / R.teleTail : Math.min(1, t.t * 8);
       // vạch chồng lên vạch đang sống (cả tốp tinh anh cùng nhắm chỗ người chơi): mờ theo số vạch chồng như `hazardStack` của engine

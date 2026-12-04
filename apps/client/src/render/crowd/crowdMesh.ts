@@ -122,6 +122,11 @@ export function crowdSeeStep(cur: number, want: number, dt: number): number {
  */
 export const CROWD_SEE_SHADOW = 0.85;
 
+/** Hệ số nhân độ đậm bóng (bản JS khớp shader `CrowdShadow`): `q` = khoảng cách elip tới thân người chơi (1 = mép), `gate` = cổng bản thể. */
+export function crowdSeeShadowFade(q: number, gate: number): number {
+  return 1 - (1 - ss(CROWD_SEE_CORE, 1, q)) * gate * CROWD_SEE_SHADOW;
+}
+
 /** Cổng theo bản thể trên GPU (khớp `crowdSeeGate`): `cxz` = tâm bản thể (thế giới, xz). Gọi ở đỉnh rồi bọc `varying`. Dùng chung cho bầy và bóng bầy. */
 export function crowdSeeGateNode(cxz: ShaderNodeObject<Node>): ShaderNodeObject<Node> {
   const dxz = (cxz as ReturnType<typeof vec2>).sub(CROWD_SEE.xz);
