@@ -86,6 +86,8 @@ export function hazard(
   danger: 0 | 1 | 2 = boss ? 2 : 1,
   /** Chiêu có timeline vạch báo riêng (V-P9, `MonFx.ownWarn`): không vẽ pháp trận cũ, chỉ giữ nhịp nổ + hình nổ. */
   noRing = false,
+  /** Vòng báo đầy / nổ theo đồng hồ trận (`Vfx.simDt`, chế độ chơi tay: đứng cùng khựng đòn để nổ đúng khung sát thương, #C47). */
+  sim = false,
 ): void {
   const y = groundAt(x, z);
   const style = hazardStyleDanger(kind, danger);
@@ -148,5 +150,7 @@ export function hazard(
         }
       }
     },
+    false,
+    sim,
   );
 }

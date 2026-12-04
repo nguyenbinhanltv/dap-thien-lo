@@ -148,6 +148,11 @@ export class EntityManager {
   hudBossId = '';
   /** Chế độ chơi tay (bầy đông): quái thường không mang bảng tên, chỉ tinh anh/boss. */
   labelsEliteOnly = false;
+  /**
+   * Chế độ chơi tay (#C47): giây của khung hiện tại mà đồng hồ trận không chạy (khựng đòn dừng `ActionSim`); animation quái trừ đi phần này để
+   * động tác gồng đòn đứng cùng mô phỏng. Sân khấu đặt mỗi khung trước `update`; undefined ngoài chế độ chơi tay (giờ thật như cũ).
+   */
+  foeClockLag: number | undefined = undefined;
   private time = 0;
   /** Nghe sự kiện chiêu của mọi người chơi trong tầm (K-4): `sid`, sự kiện (windup/hit/recovery/cancel/end). */
   onSkillEvent: ((sid: string, e: SkillEvent) => void) | null = null;
@@ -446,6 +451,7 @@ export class EntityManager {
       // Boss niệm chú / bị ngắt chú hoặc mất thế (M5-3, M5-5): model có xương phát clip chant / stun.
       _monAnim.casting = ((s.mf ?? 0) & MF_CHANT) !== 0;
       _monAnim.stunned = ((s.mf ?? 0) & MF_STUN) !== 0;
+      _monAnim.clockLag = this.foeClockLag;
       v.model.update(dt, _monAnim);
       const mf = s.mf ?? 0;
       const edge = monFlagEdge(v.mf0, mf);
@@ -672,6 +678,8 @@ export class EntityManager {
       }
       e.model.setView({ dist: e.local ? 0 : e.d, inView: e.local || e.inView, allowLod0: allow, self: e.local, minLod });
     }
+    // một lần mỗi khung (#C47): sân khấu chơi tay đặt lại trước mỗi `update`; khung nào nó không chạy thì animation quái về giờ thật
+    this.foeClockLag = undefined;
   }
 
   /** Báo trước loại quái sắp ra sân (sân khấu idle biết cả trận từ đầu): skin nạp lười bắt đầu tải ngay, tới lúc quái xuất hiện thường đã có model thật. */

@@ -49,12 +49,23 @@ function run(m: SkinnedMonster, a: AnimState, sec: number) {
 
 describe('đòn lớn của boss: khớp lúc chạm', () => {
   it('đổi tốc độ trong khoảng cho phép, dư thời gian thì chờ', () => {
-    expect(moveTiming(0.85, 1.3)).toEqual({ rate: expect.closeTo(0.654, 3), wait: 0 });
-    expect(moveTiming(1.0, 0.9)).toEqual({ rate: expect.closeTo(1.111, 3), wait: 0 });
+    expect(moveTiming(0.85, 1.3)).toEqual({ rate: expect.closeTo(0.654, 3), wait: 0, from: 0 });
+    expect(moveTiming(1.0, 0.9)).toEqual({ rate: expect.closeTo(1.111, 3), wait: 0, from: 0 });
     const slow = moveTiming(1.0, 2.5); // chậm nhất 0,6×: chờ rồi mới phát
     expect(slow.rate).toBe(0.6);
     expect(slow.wait + 1.0 / slow.rate).toBeCloseTo(2.5, 6);
-    expect(moveTiming(1.0, 0.2).rate).toBe(1.5);
+    // nhanh nhất vẫn không kịp: vào clip muộn (bỏ bớt lấy đà) để khung chạm vẫn đúng lúc (#C47)
+    const late = moveTiming(1.0, 0.3);
+    expect(late.rate).toBe(1.5);
+    expect(late.wait).toBe(0);
+    expect(late.from).toBeCloseTo(0.55, 6);
+    expect((1.0 - late.from) / late.rate).toBeCloseTo(0.3, 6);
+    // giữ ít nhất 35% phần lấy đà: quá muộn thì chạm trễ chứ không mờ thẳng vào tư thế chạm
+    expect(moveTiming(1.0, 0.05).from).toBeCloseTo(0.65, 6);
+    // nện / quạt (`late` false) không vào muộn: nhanh nhất rồi chạm trễ như trước
+    expect(moveTiming(1.0, 0.2, false).from).toBe(0);
+    const bite = moveTiming(0.5, 0.3); // cú đớp 0,5 s của thú bốn chân → khung sát thương 0,3 s
+    expect((0.5 - bite.from) / bite.rate + bite.wait).toBeCloseTo(0.3, 6);
   });
 
   it('choáng ưu tiên sau chết, trước niệm chú/di chuyển', () => {
