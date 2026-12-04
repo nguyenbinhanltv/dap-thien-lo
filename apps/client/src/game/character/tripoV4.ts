@@ -104,13 +104,14 @@ export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate'
  * Trạng thái nền mà bộ kt thay clip Tripo, theo model. Kiếm tu NAM giữ clip `run` của Tripo (#C54): `kt_run` của nam có sải 0,35 m (Tripo `run` 0,92 m),
  * phải phát ~6,5× mới khớp 6 m/s nên bị kẹp 2,2× và bàn chân chống trượt tới 140–155% tốc độ thân ("trượt băng"); pose IK `kt_run` (bản `?chr=hi`)
  * cũng không có số đo riêng. Đo tư thế đứng chân ở hệ model (#C54): Tripo `run` nam quét 3,56 m/s ở 1× (sải 0,95 m), `kt_run` nam 0,3–1,1 m/s.
- * Kiếm tu nữ giữ `kt_run` Tripo riêng (sải 0,6 m, quét ~1,95 m/s: ở trần 2,2× chân còn trượt ~28% tốc độ thân, không phải lỗi "trượt băng" như nam).
+ * Kiếm tu NỮ cũng dùng `run` của Tripo (#C63): `kt_run` nữ là dáng đi nhanh (luôn một chân chạm đất, thân gần thẳng ~5–7°, sải 0,6 m, phát kẹt ở trần 2,2× khi 6 m/s);
+ * Tripo `run` nữ có pha bay, thân đổ 36–38° như nam, quét 2,75 m/s ở 1× (refSpeed 2,84 khớp, phát ~2,1×), chân trụ trôi ngang nam (đo #C63).
  */
 const KT_BASE_STATES: Record<V4Key, readonly (keyof typeof KT_BASE)[]> = {
   m: ['idle', 'meditate'],
   lp: ['idle', 'meditate'],
-  f: ['idle', 'run', 'meditate'],
-  flp: ['idle', 'run', 'meditate'],
+  f: ['idle', 'meditate'],
+  flp: ['idle', 'meditate'],
   lt: [],
   ltlp: [],
 };
@@ -681,7 +682,7 @@ export class TripoV4Players {
       }
     }
     const CL = clipsOf(k);
-    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (kt_run Tripo của nữ có refSpeed riêng)
+    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (clip `kt_run` Tripo, nếu một model dùng lại, có refSpeed riêng)
     const meta = runMeta;
     const player = new TripoV4Player(
       {
