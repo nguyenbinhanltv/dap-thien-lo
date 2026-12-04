@@ -23,7 +23,12 @@ import {
   SEAL_SPARKS,
   SKIN_FINGER,
   SKIN_SEAL,
+  SKIN_SKY,
   SKIN_STORM,
+  SKY,
+  SKY_SPARKS,
+  SKY_SPLASH_EVERY,
+  skyLean,
   STORM,
   STORM_SPARKS,
   fingerRad,
@@ -1229,3 +1234,166 @@ describe('HordeFx: Kiếm Khí Trảm "ba trăng đứng nối đuôi" đủ 5 n
 function sealsOnly(): SealSink {
   return { capacity: 2, count: 0, set() {}, commit() {} };
 }
+
+describe('HordeFx: Thiên Kiếm Vũ "kim trời từ ấn mây" đủ 5 nhịp (#C25)', () => {
+  const WAIT = 0.42;
+  function sky(rCap = 20, sCap = FX_SPARKS + 8) {
+    const r: {
+      x: number;
+      z: number;
+      R: number;
+      theta: number;
+      head: number;
+      erode: number;
+      core: number;
+      sink: number;
+      yIn: number;
+      yOut: number;
+      leanZ: number;
+      jade: number;
+    }[] = [];
+    const sp: { y: number; vy: number; heat: number; round: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, x, _y, z, R, theta, _half, _seed, _sw, head, _tail, erode, _ink, _ri, _ro, yIn, yOut, core, sink, _bleed, _lx = 0, leanZ = 0, jade = 0) {
+        r[i] = { x, z, R, theta, head, erode, core, sink, yIn, yOut, leanZ, jade };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, _x, y, _z, _size, _vx, vy, _vz, _tr, _alpha, heat, round) {
+        sp[i] = { y, vy, heat, round };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+
+  it('chỉ Thiên Kiếm Vũ có bóng ấn mây; Hô Phong Hoán Vũ giữ lốc mưa; thiếu bồn dải lụa thì về mưa kiếm cũ', () => {
+    expect(fxSkin('skl_thien_kiem_vu')).toBe(SKIN_SKY);
+    expect(fxSkin('skl_ho_phong_hoan_vu')).toBe(SKIN_STORM);
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SKY }, false, { seals: sealsOnly() });
+    fx.event(HFX_CAST, -1, 1, WAIT, 3, 4, 1, 0, RAIN);
+    run(fx, WAIT);
+    expect(s.b().length).toBe(RAIN_SWORDS.desktop);
+    // mưa kiếm cũ rơi gần thẳng đứng (không trượt về camera)
+    expect(s.b().every((b) => Math.abs(b.az) < 0.2 && b.ay < -0.9)).toBe(true);
+  });
+
+  it('ấn vẽ vòng ở Chuẩn bị → khựng đứng → kiếm rơi xuyên ấn, cắm tóe mực + tia, ấn nhún mỗi nhịp → ấn nhấc lên rã hết', () => {
+    const s = sinks();
+    const c = sky();
+    const splash: [number, number][] = [];
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 1 ? SKIN_SKY : 0), splash: (x, z) => void splash.push([x, z]) }, false, c);
+    fx.update(F, 0, 0, 0);
+    fx.event(HFX_CAST, -1, 1, WAIT, 3, 4, 1, 0, RAIN);
+    // Chuẩn bị: mây hiện trước, vòng vàng đang được cọ vẽ (đầu nét < 1), dải nằm ngang ở độ cao ấn, trượt về camera (+z); đốm tụ bốc từ ngực lên
+    run(fx, 0.08);
+    let rb = c.r();
+    expect(rb.length).toBeGreaterThanOrEqual(2);
+    expect(rb.every((r) => r.yIn === r.yOut && r.yIn > SKY.h - 1 && r.leanZ === SKY.lean && r.jade === 0)).toBe(true);
+    expect(rb[1]!.head).toBeGreaterThan(0);
+    expect(rb[1]!.head).toBeLessThan(1);
+    expect(rb.every((r) => r.x === 3 && r.z === 4)).toBe(true);
+    expect(c.sp().filter((p) => p.round === 0 && p.y > 1.4).length).toBeGreaterThan(0);
+    expect(s.b().length).toBe(0);
+    // Báo hiệu: đủ ba vòng, vòng vàng vẽ xong, lõi sáng dần; vòng vùng trúng đúng bán kính; kiếm rơi từ trong vòng ấn theo đường trượt về camera
+    run(fx, WAIT - 0.08 - 2 * F);
+    rb = c.r();
+    expect(rb.length).toBe(SKY.rings.length);
+    expect(rb[1]!.head).toBe(1);
+    expect(rb[1]!.core).toBeGreaterThan(0.6);
+    expect(s.d().find((d) => d.kind === AOE_CIRCLE)!.R).toBe(RAIN.radius);
+    const falling = s.b();
+    expect(falling.length).toBe(RAIN_SWORDS.desktop);
+    for (const b of falling) {
+      // rơi chủ yếu dọc, nghiêng về camera (+z → trục kiếm z âm): đường trượt nằm trong mặt phẳng y–z nên trên màn vẫn thẳng đứng
+      expect(b.ay).toBeLessThan(-0.75);
+      expect(b.az).toBeLessThan(0);
+      // chuôi nằm trong cột ấn (quanh tâm ấn đã trượt về camera theo độ cao), co dần lên phía ấn
+      expect(Math.hypot(b.x - 3, b.z - (4 + SKY.lean * b.y))).toBeLessThan(RAIN.radius * (1 - (1 - SKY.spread) * Math.min(1, b.y / (SKY.h + SKY.over))) + 0.6);
+    }
+    run(fx, 2 * F);
+    // Giữ: nhịp đầu trong khung khựng (dt 0): ấn chớp, chưa nhún, tia vàng bắn ngang từ vành; khung sau vẫn đứng
+    fx.event(HFX_HIT, 0, 1, 0, 3, 4, 1, 0, RAIN);
+    fx.update(0, 0, 0, 0);
+    const hold = c.r();
+    expect(hold[1]!.core).toBe(1);
+    expect(hold[1]!.sink).toBeCloseTo(0, 9);
+    expect(c.sp().some((p) => p.heat > 0.7 && p.y > SKY.h - 1)).toBe(true);
+    fx.update(0, 0, 0, 0);
+    expect(c.r()[1]!.theta).toBeCloseTo(hold[1]!.theta, 9);
+    // Tấn công: mỗi kiếm cắm đúng một lần tóe mực trong vùng + tia bật lên; ấn nhún xuống
+    run(fx, 0.1);
+    expect(splash.length).toBe(RAIN_SWORDS.desktop / SKY_SPLASH_EVERY.desktop);
+    expect(splash.every(([x, z]) => Math.hypot(x - 3, z - 4) <= RAIN.radius)).toBe(true);
+    expect(c.sp().some((p) => p.vy > 0 && p.y < 2)).toBe(true);
+    expect(c.r()[1]!.sink).toBeLessThan(0);
+    const n0 = splash.length;
+    run(fx, 0.1);
+    expect(splash.length).toBe(n0);
+    for (let v = 1; v < RAIN.ticks; v++) {
+      run(fx, v === 1 ? 0.1 : 0.3);
+      fx.event(HFX_HIT, 0, 1, v, 3, 4, 1, 0, RAIN);
+    }
+    run(fx, 0.3);
+    fx.event(HFX_END, 0, 1, 3, 3, 4, 1, 0, RAIN);
+    expect(splash.length).toBe((RAIN_SWORDS.desktop * RAIN.ticks) / SKY_SPLASH_EVERY.desktop);
+    // Hậu quả: ấn nhấc lên, rã dần (không cắt cứng), lõi tắt dần
+    run(fx, SKY.out * 0.5);
+    const late = c.r();
+    expect(late[1]!.sink).toBeGreaterThan(0);
+    expect(late[1]!.erode).toBeGreaterThan(0.3);
+    expect(late[1]!.erode).toBeLessThan(1);
+    expect(late[1]!.core).toBeLessThan(0.3);
+    run(fx, SKY.out + 0.6);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+    expect(s.blades.count).toBe(0);
+  });
+
+  it('vùng ở nửa xa khung (phía bắc người chơi): ấn trượt về camera nhiều hơn để không lọt mép trên', () => {
+    expect(skyLean(3, 9)).toBe(SKY.lean);
+    expect(skyLean(-4.5, 9)).toBeCloseTo(SKY.lean + SKY.leanFar / 2, 9);
+    expect(skyLean(-20, 9)).toBe(SKY.lean + SKY.leanFar);
+    const s = sinks();
+    const c = sky();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SKY }, false, c);
+    fx.update(F, 0, 0, 0);
+    fx.event(HFX_CAST, -1, 1, WAIT, 0, -9, 0, -1, RAIN);
+    run(fx, 0.2);
+    expect(c.r().every((r) => r.leanZ === SKY.lean + SKY.leanFar)).toBe(true);
+    expect(s.b().every((b) => b.az < 0)).toBe(true);
+  });
+
+  it('hủy giữa lúc báo trước: ấn rã trong SKY.abort giây, đốm tụ chưa bay bị bỏ; máy yếu tóe mực ít hơn, ít tia hơn, bỏ vầng mây', () => {
+    const s = sinks();
+    const c = sky();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SKY }, false, c);
+    fx.event(HFX_CAST, -1, 1, WAIT, 3, 4, 1, 0, RAIN);
+    run(fx, 0.15);
+    fx.finish();
+    fx.update(F, 0, 0, 0);
+    const r0 = c.r()[0]!;
+    expect(r0.erode).toBeGreaterThan(0);
+    expect(r0.erode).toBeLessThan(1);
+    run(fx, SKY.abort + 0.05);
+    expect(c.ribbons.count).toBe(0);
+    expect(fx.live).toBe(0);
+    const s2 = sinks();
+    const c2 = sky(20, 40);
+    let n = 0;
+    const lo = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_SKY, splash: () => void n++ }, true, c2);
+    lo.event(HFX_CAST, -1, 1, WAIT, 3, 4, 1, 0, RAIN);
+    run(lo, WAIT + 0.1);
+    expect(n).toBe(Math.ceil(RAIN_SWORDS.low / SKY_SPLASH_EVERY.low));
+    // máy yếu bỏ vầng mây: chỉ vòng ấn vàng + vòng trong
+    expect(c2.r().length).toBe(SKY.rings.filter((r) => r.core > 0).length);
+    expect(c2.sparks.count).toBeLessThanOrEqual(40);
+    expect(SKY_SPARKS.land.low).toBeLessThan(SKY_SPARKS.land.desktop);
+  });
+});
