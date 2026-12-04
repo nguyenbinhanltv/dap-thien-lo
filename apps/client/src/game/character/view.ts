@@ -31,8 +31,11 @@ export interface AnimState {
   stunned?: boolean;
 }
 
-/** Đòn lớn của boss có vùng báo trước (M5-5): `slam` vùng tròn, `sweep` vùng chữ nhật/quạt từ boss. */
-export type BossMoveKind = 'slam' | 'sweep';
+/**
+ * Đòn lớn của boss có vùng báo trước (M5-5): `slam` vùng tròn, `sweep` vùng chữ nhật/quạt từ boss. `strike` (#C41): đòn thường của Ải Chủ ở
+ * chế độ chơi tay, clip `attack` phát sao cho khung đớp / chém trùng khung sát thương của `ActionSim` (chỉ skin có số đo khung trong clip).
+ */
+export type BossMoveKind = 'slam' | 'sweep' | 'strike';
 
 /**
  * Lớp hiển thị một nhân vật: model khối (`Humanoid`, `MonsterModel`) hoặc model có xương

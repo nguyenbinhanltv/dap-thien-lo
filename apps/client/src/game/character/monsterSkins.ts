@@ -115,8 +115,11 @@ const GUARD_CLIPS: ClipMap = { ...WOLF_CLIPS, cast: 'guard' };
  */
 const QUAD_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 }, sweep: { clip: 'sweep', impact: 0.9 } };
 const BIPED_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 }, sweep: { clip: 'sweep', impact: 0.85 } };
-/** Giao (tools/blender/anim_serpent.py): slam 1,0 s (nện đầu), sweep 0,9 s (giữa quạt). */
-const SERPENT_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 }, sweep: { clip: 'sweep', impact: 0.9 } };
+/**
+ * Giao (tools/blender/anim_serpent.py): slam 1,0 s (nện đầu), sweep 0,9 s (giữa quạt); `strike` = clip `attack` 0,9 s, khóa "lao đớp" ở 0,42 của
+ * clip = 0,378 s (#C41: đòn thường của Ải Chủ chơi tay phát nhanh lên để khung đớp trùng khung sát thương 0,3 s của `ActionSim`).
+ */
+const SERPENT_MOVES: MonsterSkin['moves'] = { slam: { clip: 'slam', impact: 1.0 }, sweep: { clip: 'sweep', impact: 0.9 }, strike: { clip: 'attack', impact: 0.42 * 0.9 } };
 
 /**
  * Bảng quái → model mới. Quái không có ở đây vẫn dùng model khối (`MonsterModel`).

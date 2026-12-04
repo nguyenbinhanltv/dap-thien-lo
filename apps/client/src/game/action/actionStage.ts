@@ -18,7 +18,7 @@ import type { StageDriver } from '../idle/stageDriver';
 import { bindStageZoom } from '../idle/stageZoom';
 import type { StageEnt } from '../idle/replay';
 import { realmOfStage } from '../idle/stage';
-import { tmSeeThroughSet, tmSeeThroughStep } from '../../render/style/thuymac/seeThrough';
+import { tmSeeThroughRadius, tmSeeThroughSet, tmSeeThroughStep, tmSeeWindMul, tmSeeWindStep } from '../../render/style/thuymac/seeThrough';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
 import { FOLLOW, FollowCam, HORDE_FOLLOW } from './followCam';
@@ -26,6 +26,7 @@ import type { HordeLayer } from './hordeLayer';
 import type { HordeFeelFx } from './hordeFeelFx';
 import type { HordeView } from './hordeView';
 import { fillHorde, LiveSource, type TeleCue } from './liveSource';
+import { BOSS_SWING_SEC, bossWindCues, type BossWind } from './bossWind';
 import { runReport, RunTrack, type RunReport } from './runReport';
 
 /** Level của sân khấu (nền + collider). */
@@ -105,6 +106,9 @@ export class ActionStage implements StageDriver {
   private gap = 0;
   /** Độ mạnh vòng nhìn xuyên Ải Chủ 0..1 (#C38). */
   private see = 0;
+  /** Pha co vòng nhìn xuyên 0..1 khi Ải Chủ gồng đòn (#C41) + mốc hết gồng (giây mô phỏng). */
+  private wind = 0;
+  private readonly bossWind: BossWind = { swing: -1, tele: -1 };
   private slots: ActionSlotInfo[];
   private endedSent = false;
   private pending = false;
@@ -151,6 +155,8 @@ export class ActionStage implements StageDriver {
         feel: () => this.feel?.stats() ?? null,
         // tóm tắt trận cho người thử / công cụ đo (G2): có token server không, giây, hạ/tổng, đỉnh quái lính, máu thấp nhất, thưởng
         report: () => this.report(),
+        // vòng nhìn xuyên Ải Chủ (#C38/#C41): độ mạnh + hệ số bán kính (co khi Ải Chủ gồng đòn) cho công cụ đo
+        see: () => ({ w: this.see, r: tmSeeThroughRadius(), wind: this.wind }),
         state: () => ({ ...this.src.sim.summary, alive: this.src.sim.aliveFoes(), minions: this.src.horde?.minions() ?? 0, steps: this.src.steps, me: this.src.ent(0), cooldowns: this.src.sim.cooldowns(), auto: actionStore.auto() }),
         cast: (slot: number) => actionStore.pressSlot(slot),
         setAuto: (on: boolean) => actionStore.setAuto(on),
@@ -259,6 +265,8 @@ export class ActionStage implements StageDriver {
     if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.gap = 0;
+    this.bossWind.swing = this.bossWind.tele = -1;
+    this.wind = 0;
     this.endedSent = false;
     this.aborted = false;
     this.startedAt = performance.now();
@@ -272,8 +280,12 @@ export class ActionStage implements StageDriver {
     // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
     const hold = this.hordeWanted && (!this.horde?.ready || !this.hordeLayer?.ready);
     const cues = src.advance(hold ? 0 : dt);
-    pr.consume(cues);
+    // Ải Chủ gồng đòn (#C41): hẹn động tác cho khung chạm trùng khung sát thương của mô phỏng, TRƯỚC presenter (cue `cast`/`swing` của quái gọi
+    // `attack()` thường; động tác đã hẹn (`playMove`) thì `attack()` tự bỏ). Vạch báo cũng xử lý trước vì lý do đó.
+    const boss = this.bossFocus();
+    if (boss && bossWindCues(this.bossWind, cues, boss.idx, src.sim.time) > 0) this.bossModel(boss.idx)?.bossMove?.('strike', BOSS_SWING_SEC);
     for (const t of src.takeTeles()) this.tele(t);
+    pr.consume(cues);
     pr.tick(dt);
     if (src.ended || this.aborted) {
       if (!this.endedSent) {
@@ -304,8 +316,12 @@ export class ActionStage implements StageDriver {
     const sm = src.sim.ent(0);
     if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
     // Ải Chủ che người chơi: vòng nhìn xuyên quanh ngực người chơi (#C38), hiện / tắt mượt theo Ải Chủ còn sống. Không cấp phát.
-    this.see = tmSeeThroughStep(this.see, me && this.bossFocus() ? 1 : 0, dt);
-    if (me) tmSeeThroughSet(me.x, groundAt(me.x, me.z) + SEE_CHEST_Y, me.z, this.see);
+    this.see = tmSeeThroughStep(this.see, me && boss ? 1 : 0, dt);
+    // Ải Chủ đang gồng đòn (vạch báo chưa nổ / đòn thường chưa trúng, theo đồng hồ mô phỏng nên đứng cùng khựng): vòng co còn 0,6× trong 0,15 s
+    // để đầu / vuốt đang báo đòn không bị lỗ ăn mất (#C41).
+    const st = src.sim.time;
+    this.wind = tmSeeWindStep(this.wind, !!boss && (st < this.bossWind.swing || st < this.bossWind.tele), dt);
+    if (me) tmSeeThroughSet(me.x, groundAt(me.x, me.z) + SEE_CHEST_Y, me.z, this.see, tmSeeWindMul(this.wind));
     else tmSeeThroughSet(0, 0, 0, 0);
     if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();
@@ -321,6 +337,11 @@ export class ActionStage implements StageDriver {
       if (e.boss && e.alive && e.side === 'B') return e;
     }
     return null;
+  }
+
+  /** Lớp hình của thực thể `idx` (Ải Chủ) để hẹn động tác; chưa nạp thì undefined. */
+  private bossModel(idx: number) {
+    return this.eng.ents.monsters.get(this.pres.monId(idx))?.model;
   }
 
   /** Chốt trận hiện tại sớm (trận chưa xong): báo `onEnd` rồi xin trận kế như khi hết trận. */
@@ -353,6 +374,12 @@ export class ActionStage implements StageDriver {
   /** Vạch cảnh báo của quái (màu cảnh báo đỏ/cam HPL2, chỉ dành cho vạch báo): vùng báo tròn có sẵn của engine. */
   private tele(t: TeleCue): void {
     const boss = !!this.src.ent(t.src)?.boss;
+    if (boss) {
+      // Ải Chủ gồng đặc chiêu (#C41): vòng nhìn xuyên co tới lúc nổ; động tác nện (`slam`, khung chạm 1,0 s ở 1×) phát nhanh 1,25× để khung chạm
+      // rơi đúng lúc vạch báo nổ (= khung sát thương của mô phỏng) thay vì cú đớp `attack` 0,38 s (sớm ~420 ms). Không có clip thì giữ như cũ.
+      this.bossWind.tele = Math.max(this.bossWind.tele, this.src.sim.time + t.sec);
+      this.bossModel(t.src)?.bossMove?.('slam', t.sec);
+    }
     // Biển Quái: vạch báo vẽ TRÊN bầy bằng `HordeLayer` (vòng sát đất của engine bị 300 quái lính che), engine chỉ còn nhịp nổ
     const over = this.hordeLayer;
     this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1, over !== null);

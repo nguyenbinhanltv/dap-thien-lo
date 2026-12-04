@@ -8,11 +8,16 @@ import {
   TM_SEE_NEAR,
   TM_SEE_PATCHED,
   TM_SEE_THR,
+  TM_SEE_WIND,
+  TM_SEE_WIND_EASE,
   tmSeeCut,
   tmSeeThrough,
   tmSeeThroughLevel,
   tmSeeThroughSet,
+  tmSeeThroughRadius,
   tmSeeThroughStep,
+  tmSeeWindMul,
+  tmSeeWindStep,
 } from './seeThrough';
 
 describe('seeThrough: nhìn xuyên Ải Chủ che người chơi', () => {
@@ -69,5 +74,28 @@ describe('seeThrough: nhìn xuyên Ải Chủ che người chơi', () => {
     expect(tmSeeThroughLevel()).toBeCloseTo(0.4);
     tmSeeThroughSet(0, 0, 0, 0);
     expect(tmSeeThroughLevel()).toBe(0);
+  });
+
+  it('Ải Chủ gồng đòn (#C41): vòng co còn TM_SEE_WIND × trong TM_SEE_WIND_EASE giây, êm hai đầu, giãn lại cùng nhịp', () => {
+    expect(tmSeeWindMul(0)).toBe(1);
+    expect(tmSeeWindMul(1)).toBeCloseTo(TM_SEE_WIND);
+    let u = 0;
+    let t = 0;
+    let prev = 1;
+    while (u < 1) {
+      u = tmSeeWindStep(u, true, 1 / 120);
+      t += 1 / 120;
+      const m = tmSeeWindMul(u);
+      expect(m).toBeLessThanOrEqual(prev + 1e-12);
+      prev = m;
+    }
+    expect(t).toBeCloseTo(TM_SEE_WIND_EASE, 2);
+    // nửa đầu đi chậm (smoothstep): sau 1/6 thời gian co chưa tới 15% quãng
+    expect(1 - tmSeeWindMul(1 / 6)).toBeLessThan(0.15 * (1 - TM_SEE_WIND));
+    expect(tmSeeWindStep(1, false, TM_SEE_WIND_EASE)).toBe(0);
+    tmSeeThroughSet(0, 0, 0, 1, 0.6);
+    expect(tmSeeThroughRadius()).toBeCloseTo(0.6);
+    tmSeeThroughSet(0, 0, 0, 0);
+    expect(tmSeeThroughRadius()).toBe(1);
   });
 });
