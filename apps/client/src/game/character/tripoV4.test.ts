@@ -329,3 +329,25 @@ describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu
     expect(t.clipMap.run).toBe('kt_run');
   });
 });
+
+describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu nam low-poly: chạy bằng clip Tripo `run` (#C54)', () => {
+  it('idle/thiền dùng kt_*, chạy dùng `run` Tripo (kt_run nam sải 0,35 m làm chân trượt) và đi có refSpeed riêng', async () => {
+    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lp), cache.acquire(V4_LIBS.lp)]);
+    const t = templateOf(h, lib, 'lp');
+    expect(t.kt).toBe(true);
+    expect(t.clipMap.idle).toBe('kt_idle');
+    expect(t.clipMap.meditate).toBe('kt_meditate');
+    expect(t.clipMap.run).toBe('run');
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    const p = view as unknown as { refSpeed: number; locoRef: Record<string, number>; scaleS: number };
+    expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('lp').run!.refSpeed, 3);
+    expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('lp').walk!.refSpeed, 3);
+    players.dispose();
+  });
+});
