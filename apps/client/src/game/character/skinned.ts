@@ -413,6 +413,8 @@ export class SkinnedCharacter implements CharacterView {
   private feetW = 0;
   private feetOn = false;
   private feetD = { h: 0, r: 0, l: 0 };
+  /** Vặn thân trên (rad) so với hông/chân, đặt bởi `setTwist` (#C60). */
+  private twist = 0;
   private rawHeight: number;
   private scaleS: number;
   private quad: boolean;
@@ -484,6 +486,10 @@ export class SkinnedCharacter implements CharacterView {
     this.enterBase('idle', 0);
     this.mixer.update(0);
     this.rig.updateMatrixWorld(true);
+  }
+
+  setTwist(rad: number): void {
+    this.twist = Number.isFinite(rad) ? rad : 0;
   }
 
   attack(): void {
@@ -859,7 +865,11 @@ export class SkinnedCharacter implements CharacterView {
       this.labHook.pre?.();
       this.mixer.update(this.acc);
       if (this.proportions.length) applyProportions(this.proportions);
-      if (this.feet) this.groundFeet(this.acc, a);
+      if (this.feet) {
+        this.groundFeet(this.acc, a);
+        // vặn ngực về hướng ngắm khi ra chiêu lúc chạy (#C60); chết / LOD xa thì gỡ
+        this.feet.twistSpine(this.dead || this.lodLevel !== 0 ? 0 : this.twist);
+      }
       this.rig.updateMatrixWorld(true);
       this.acc = 0;
     }

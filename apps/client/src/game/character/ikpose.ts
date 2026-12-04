@@ -128,6 +128,7 @@ const _v3 = new THREE.Vector3();
 const _tgt = new THREE.Vector3();
 const _q1 = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
+const _qP = new THREE.Quaternion();
 const _m1 = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
 const DEG = Math.PI / 180;
@@ -419,6 +420,48 @@ export class IkRig {
     this.legIk = false;
     for (let i = 0; i < 6; i++)
       if (this.legBones[i]!.quaternion.equals(this.legPost[i]!)) this.legBones[i]!.quaternion.copy(this.legPre[i]!);
+  }
+
+  private spineBones: THREE.Bone[] | null = null;
+  private spinePre: THREE.Quaternion[] = [];
+  private spinePost: THREE.Quaternion[] = [];
+  private spineTwisted = false;
+
+  /**
+   * Vặn cột sống quanh trục đứng của nhân vật (+Y không gian rig) một góc `rad`, chia đều cho các đốt sống có mặt (vòng #C60: ra chiêu lúc
+   * đang chạy, hông/chân theo hướng chạy, ngực về hướng ngắm). Vai, tay, kiếm, đầu là con của đốt sống nên theo cùng. Gọi NGAY sau mixer (trước
+   * `updateMatrixWorld` cả cây); đốt nào mixer không ghi lại (còn nguyên giá trị đã vặn) thì trả về trước khi vặn, không cộng dồn qua khung.
+   * Không cấp phát. `rad` ≈ 0 chỉ gỡ phần vặn cũ.
+   */
+  twistSpine(rad: number): void {
+    let list = this.spineBones;
+    if (!list) {
+      const b = this.bones;
+      list = this.spineBones = [b.spine, b.spine1, b.spine2].filter((x): x is THREE.Bone => !!x);
+      this.spinePre = list.map(() => new THREE.Quaternion());
+      this.spinePost = list.map(() => new THREE.Quaternion());
+    }
+    const n = list.length;
+    if (this.spineTwisted) {
+      this.spineTwisted = false;
+      for (let i = 0; i < n; i++) if (list[i]!.quaternion.equals(this.spinePost[i]!)) list[i]!.quaternion.copy(this.spinePre[i]!);
+    }
+    if (n === 0 || !(Math.abs(rad) > 1e-4) || !list[0]!.parent) return;
+    // quay quanh trục đứng của rig, viết trong hệ cha của từng đốt: q' = P⁻¹·Rᵧ·P·q với P = hướng của cha so với rig. Rᵧ giao hoán với chính nó
+    // nên dùng hướng cha sau khi đốt trên đã vặn vẫn cho cùng một độ lệch: ngực vặn đủ `rad`.
+    this.root.updateWorldMatrix(true, false);
+    _m1.copy(this.root.matrixWorld).invert();
+    _q1.setFromAxisAngle(_v1.set(0, 1, 0), rad / n);
+    for (let i = 0; i < n; i++) {
+      const x = list[i]!;
+      // cha của đốt (cả đốt trên vừa vặn) tính lại từ quaternion cục bộ mới nhất của mixer
+      x.parent!.updateWorldMatrix(true, false);
+      _m2.multiplyMatrices(_m1, x.parent!.matrixWorld).decompose(_v2, _qP, _v3);
+      this.spinePre[i]!.copy(x.quaternion);
+      x.quaternion.premultiply(_q2.copy(_qP).invert().multiply(_q1).multiply(_qP));
+      this.spinePost[i]!.copy(x.quaternion);
+    }
+    this.spineTwisted = true;
   }
 
   /** Chỗ gắn kiếm trong hệ cục bộ xương tay phải: model kiếm mũi +Z, lưỡi ±X, gốc ở giữa chuôi (lòng bàn tay). */
