@@ -27,7 +27,7 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
-import { AimHold, aimHoldSec, aimYaw, bodyYawWhileAiming, slewYaw, twistToward, TWIST_MAX, TWIST_MOVE_MIN, type RenderPose } from '../action/renderLerp';
+import { AIM_BACK_LINGER, AimHold, aimHoldSec, aimRunBack, aimYaw, bodyYawWhileAiming, slewYaw, twistToward, TWIST_MAX, TWIST_MOVE_MIN, type RenderPose } from '../action/renderLerp';
 import type { CastAim } from '../action/liveSource';
 import { v4KeyOf } from '../character/tripoV4';
 
@@ -157,6 +157,12 @@ export class StagePresenter {
    * ngắm (kẹp `TWIST_MAX`); đứng ra chiêu = 0 (quay cả thân như #C55). Model nhận qua `CharacterView.setTwist`.
    */
   private meTwist = 0;
+  /** Đang chạy lùi khi giữ hướng ngắm (#C69, `aimRunBack`): hông quay lưng về hướng chạy. */
+  private meBack = false;
+  /** Hướng ngực của mình trong thế giới (rad, #C69): `meTwist` = phần lệch so với thân, kẹp `TWIST_MAX`. */
+  private meChest = Number.NaN;
+  /** Giây trận mà thế chạy lùi còn được giữ sau khi hết giữ hướng ngắm (`AIM_BACK_LINGER`). */
+  private backUntil = Number.NEGATIVE_INFINITY;
   /** Vận tốc vẽ của mình (m/s, làm mượt nhẹ) để lấy hướng chạy; không dùng `yaw` mô phỏng vì bước ra chiêu nó quay về mục tiêu. */
   private meVx = 0;
   private meVz = 0;
@@ -199,7 +205,7 @@ export class StagePresenter {
    * chiêu chơi tay không có địch) chém theo hướng ngắm của mô phỏng, không theo hướng thân vẽ (đang chạy thì thân giữ hướng chạy từ #C60).
    */
   private readonly heldAimOf = (sid: string): number | null =>
-    sid === this.eng.sid && this.aimHold.holding(this.src.time) ? this.aimHold.yaw : null;
+    sid === this.eng.sid ? this.aimHold.aimFor(this.src.time) : null;
 
   dispose(): void {
     if (this.eng.fxAimOf === this.heldAimOf) this.eng.fxAimOf = null;
@@ -226,6 +232,9 @@ export class StagePresenter {
     this.meRender.yaw = Number.NaN;
     this.aimHold.clear();
     this.meTwist = this.meVx = this.meVz = 0;
+    this.meBack = false;
+    this.backUntil = Number.NEGATIVE_INFINITY;
+    this.meChest = Number.NaN;
     this.mePrev = null;
     if (!match.pvp) this.view.players.delete(OPP_ID);
     this.oppCombo = 0;
@@ -322,11 +331,21 @@ export class StagePresenter {
     // đang ra chiêu / chém: mặt giữ hướng ngắm, hết giữ thì xoay về hướng chạy qua trần `slewYaw` (#C55). Đang CHẠY thì (#C60) hông/chân giữ
     // hướng chạy, chỉ ngực vặn về hướng ngắm (kẹp `TWIST_MAX`, phần dư mới quay thân): chân phát clip chạy tới đúng hướng đi, không trượt ngang.
     const now = this.src.time;
-    const hold = this.aimHold.holding(now);
+    // ngắm ra sau quá `AIM_BACK` (#C69): hông/chân quay LƯNG về hướng chạy (model thấy hướng đi ngược hướng mặt thì phát clip chạy ngược), ngực
+    // vặn phần còn lại; nên hông luôn nằm trên trục chạy, ngực vẫn tới hướng ngắm. Đang chạy lùi thì giữ thế thêm `AIM_BACK_LINGER` sau khi hết
+    // giữ: chuỗi đòn thường (giữ ~0,3 s, cách ~0,5 s) không quay thân 180° qua lại giữa hai nhát. Hết giữ thì về hướng mô phỏng (= hướng chạy).
+    const held = this.aimHold.holding(now);
+    if (held && this.meBack) this.backUntil = now + AIM_BACK_LINGER;
+    const hold = held || (this.meBack && now <= this.backUntil);
     const run = hold && this.meSpeed > TWIST_MOVE_MIN && this.meVx * this.meVx + this.meVz * this.meVz > TWIST_MOVE_MIN * TWIST_MOVE_MIN;
-    const goal = run ? bodyYawWhileAiming(this.aimHold.yaw, Math.atan2(this.meVx, this.meVz), TWIST_MAX, r.yaw) : this.aimHold.goal(a.yaw, now);
+    const mv = Math.atan2(this.meVx, this.meVz);
+    this.meBack = run && aimRunBack(this.aimHold.yaw, mv, this.meBack);
+    const goal = run ? bodyYawWhileAiming(this.aimHold.yaw, this.meBack ? mv + Math.PI : mv, TWIST_MAX, r.yaw) : this.aimHold.goal(a.yaw, now);
     r.yaw = slewYaw(r.yaw, goal, dt);
-    this.meTwist = slewYaw(this.meTwist, run ? twistToward(this.aimHold.yaw, r.yaw) : 0, dt);
+    // ngực xoay theo hướng THẾ GIỚI (có trần) rồi mới tách thành góc vặn so với thân (#C69): thân quay 180° vào/ra thế chạy lùi thì ngực vẫn
+    // đứng trên hướng ngắm (trong tầm vặn), không quay theo thân rồi mới vặn lại. Không chạy / hết giữ: ngực về theo thân, góc vặn về 0.
+    this.meChest = slewYaw(this.meChest, run ? this.aimHold.yaw : r.yaw, dt);
+    this.meTwist = twistToward(this.meChest, r.yaw);
   }
 
   /**
@@ -335,6 +354,8 @@ export class StagePresenter {
    * (`renderPose`) nên cộng thêm `ACTION_DT` để khung chém TRÊN MÀN HÌNH vẫn còn giữ.
    */
   private holdAim(c: Extract<Cue, { k: 'cast' }>): void {
+    // mọi lần ra chiêu đều đánh số (#C69): lần không giữ được hướng không trả hướng ngắm của chiêu trước cho VFX của nó
+    this.aimHold.beginCast();
     const me = this.src.ent(this.meIdx);
     if (!me?.alive) return;
     let sec = aimHoldSec(c.skill, (id) => SKILL.get(id), SWING_LEAD);

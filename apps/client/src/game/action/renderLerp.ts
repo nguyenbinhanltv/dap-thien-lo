@@ -80,12 +80,33 @@ export class AimHold {
   yaw = 0;
   /** Giây trận mà hết giữ; −∞ = không giữ. */
   until = Number.NEGATIVE_INFINITY;
+  /** Số thứ tự lần ra chiêu đã đặt hướng đang giữ (vòng #C69). */
+  private owner = 0;
+  /** Số thứ tự lần ra chiêu MỚI NHẤT (kể cả lần không giữ được vì thiếu dữ liệu chiêu). */
+  private latest = 0;
+
+  /**
+   * Một lần ra chiêu mới bắt đầu (gọi cho MỌI cue `cast` của mình, trước `start`). Lần ra chiêu không đặt hướng giữ (thiếu dữ liệu, `sec` ≤ 0)
+   * vẫn làm `aimFor` thôi trả hướng của chiêu cũ, còn thân vẫn quay theo giữ cũ tới hết (cảm giác #C55 không đổi). Trả số thứ tự của lần này.
+   */
+  beginCast(): number {
+    return ++this.latest;
+  }
 
   /** Bắt đầu giữ `yaw` tới giây trận `now + sec`. Không giữ khi `sec` ≤ 0 hoặc góc không phải số; chiêu mới đè chiêu cũ. */
   start(yaw: number, now: number, sec: number): void {
     if (!(sec > 0) || !Number.isFinite(yaw) || !Number.isFinite(now)) return;
     this.yaw = yaw;
     this.until = now + sec;
+    this.owner = this.latest;
+  }
+
+  /**
+   * Hướng ngắm cho VFX của lần ra chiêu MỚI NHẤT (`FxRunnerEnv.aimYawOf`, #C67): chỉ khi còn giữ VÀ hướng đang giữ do chính lần đó đặt;
+   * lần ra chiêu mới không đặt được hướng giữ thì null (timeline lùi về hướng thân), không mượn hướng ngắm của chiêu trước (vòng #C69).
+   */
+  aimFor(now: number): number | null {
+    return now <= this.until && this.owner === this.latest ? this.yaw : null;
   }
 
   /** Hướng mặt mà tư thế vẽ cần xoay về ở giây trận `now`: hướng ngắm khi còn giữ, không thì hướng của mô phỏng. */
@@ -124,6 +145,25 @@ export function bodyYawWhileAiming(aim: number, move: number, max = TWIST_MAX, c
   if (Math.abs(d) <= max) return move;
   const side = Number.isFinite(cur) ? wrapAngle(aim - cur) : d;
   return wrapAngle(aim - (side < 0 ? -1 : 1) * max);
+}
+
+/**
+ * Ngưỡng CHẠY LÙI khi giữ hướng ngắm lúc chạy (rad, vòng #C69): hướng ngắm lệch hướng chạy quá `on` thì hông/chân quay LƯNG về hướng chạy (model
+ * phát clip chạy ngược) và ngực vặn phần còn lại (π − lệch ≤ 90°); về dưới `off` mới chạy tới lại. Trễ ±15° quanh 90° (ở 90° cả hai cách đều vừa
+ * khít `TWIST_MAX`), trong dải trễ thân chỉ quay phần dư ≤ 15° qua `bodyYawWhileAiming`.
+ */
+export const AIM_BACK = { on: (105 * Math.PI) / 180, off: (75 * Math.PI) / 180 } as const;
+
+/**
+ * Giây trận giữ thêm thế chạy lùi sau khi hết giữ hướng ngắm (vòng #C69): đòn thường giữ ~0,3 s mỗi ~0,5 s, không giữ thêm thì thân quay 180° ra
+ * rồi vào mỗi nhát (đo: 600°/s khi chạy chéo sau); 0,35 s vẫn quay 360° giữa hai chiêu cách 0,9 s. Hết giữ thêm thì thân quay về hướng chạy.
+ */
+export const AIM_BACK_LINGER = 0.6;
+
+/** Có chạy lùi (hông quay lưng về hướng chạy `move`) khi ngắm `aim` không; `was` = khung trước (trễ `AIM_BACK`). */
+export function aimRunBack(aim: number, move: number, was: boolean): boolean {
+  const d = Math.abs(wrapAngle(aim - move));
+  return was ? d > AIM_BACK.off : d > AIM_BACK.on;
 }
 
 /** Góc vặn ngực (rad, + = cùng chiều tăng yaw) để ngực của thân đang hướng `body` nhìn về `aim`, kẹp trong ±`max`. */
