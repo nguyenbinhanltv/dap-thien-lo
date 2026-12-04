@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { exp, float, min, mix, smoothstep, step, time, uv, vec2, vec3 } from 'three/tsl';
-import { vnoise, type FxUniforms } from './common';
+import { safePow, vnoise, type FxUniforms } from './common';
 
 /**
  * Kiếm khí (M4-1): một lưới quạt hình trăng lưỡi liềm bám theo quỹ đạo nhát chém, tô bằng TSL.
@@ -127,7 +127,7 @@ export function slashNodes(U: FxUniforms, ink: boolean) {
   const streak = vnoise(vec2(u.mul(3).sub(time.mul(5)).add(seed.mul(5)), v.mul(14)));
   // Mép đang ăn mòn bừng sáng (chỉ khi đã bắt đầu tan).
   const burn = alive.mul(one.sub(smoothstep(erode, erode.add(0.1), e))).mul(step(0.02, erode));
-  const hot = one.sub(U.k).pow(2).mul(0.25).add(1);
+  const hot = safePow(one.sub(U.k), 2).mul(0.25).add(1);
   // Viền cắt (kỹ thuật EdgeFlux, MIT): sáng gắt sát mép ngoài, tắt theo hàm mũ, chỉ ở phần đầu quét (đuôi không có), mũi nhọn tắt mềm.
   const cutEdge = exp(one.sub(v).negate().div(0.07))
     .mul(smoothstep(0.15, 0.9, trail))

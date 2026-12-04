@@ -114,9 +114,7 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip::after { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .pp-chip:is(:active, :hover) { transform: none; }
 }
-.cp { display: flex; flex-direction: column; gap: 8px; }
-.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.cp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+/* Linh Bạn (.cp-*): companion.css (vòng #C39) */
 .sp { display: flex; flex-direction: column; gap: 8px; }
 .sp-boss, .sp-day { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .sp-board { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }

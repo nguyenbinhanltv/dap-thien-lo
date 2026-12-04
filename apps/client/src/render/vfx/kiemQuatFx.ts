@@ -375,15 +375,24 @@ function buildBladeLayersMat(): THREE.MeshStandardNodeMaterial {
   const crispRim = invSmooth(edgeThick.mul(0.48), 0, edgeDist);
   const groundHot = invSmooth(0.22, 0, u).mul(invSmooth(0.45, 0, v));
   const tailFade = invSmooth(1, 0.08, v.add(wisps.mul(0.34)));
-  const streakBands = smoothstep(-0.25, 0.72, streak1.mul(0.65).add(streak2.mul(0.35)));
+  // Khi 5 đạo sóng tan (`bladeFade` giảm 1→0), đẩy ngưỡng xé phi bạch tăng động + ánh vàng kim bám mép rách (vòng #63)
+  const dis = clamp(float(1).sub(uKq.bladeFade), 0, 1);
+  const streakField = streak1.mul(0.65).add(streak2.mul(0.35)).toVar();
+  const cutLo = float(-0.25).add(dis.mul(0.75));
+  const streakBands = smoothstep(cutLo, cutLo.add(0.92), streakField);
+  const tearGlint = streakBands.mul(invSmooth(cutLo.add(1.05), cutLo.add(0.25), streakField)).mul(dis);
   const bodyEnergy = tailFade.mul(float(0.38).add(streakBands.mul(0.75)));
   const topFeather = invSmooth(1, 0.78, u.add(v.mul(0.16)));
   const bottomEdge = smoothstep(0, 0.055, u.add(streak1.mul(0.012)));
+  // Vai mực tàu đậm sát sau mép sắc (`v = 0,06..0,44`, chỉ kích trên Thủy Mặc `darkMode = 0`) chống hòa trắng trên sân giấy
+  const inkShoulder = smoothstep(0.05, 0.14, v).mul(invSmooth(0.44, 0.16, v)).mul(float(1).sub(uKq.darkMode));
   const bCol0 = mix(uKq.deep, uKq.mid, clamp(bodyEnergy.mul(1.15).add(hotCore.mul(0.6)), 0, 1));
-  const bCol1 = mix(bCol0, uKq.core.mul(1.65), clamp(hotCore.mul(0.92).add(crispRim.mul(0.65)).add(groundHot.mul(0.75)), 0, 1));
+  const bColInk = mix(bCol0, uKq.ink, inkShoulder.mul(0.56));
+  const tipCol = mix(mix(uKq.spark.mul(1.22), uKq.core, 0.38), uKq.core.mul(1.65), uKq.darkMode);
+  const bCol1 = mix(bColInk, tipCol, clamp(hotCore.mul(0.92).add(crispRim.mul(0.65)).add(groundHot.mul(0.75)), 0, 1));
   const fineHi = smoothstep(0.55, 0.88, streak2).mul(invSmooth(0.85, 0.05, v)).mul(0.55);
-  const bladeCol = bCol1.add(uKq.core.mul(fineHi)).mul(uKq.intensity);
-  const bladeA = clamp(hotCore.mul(1.15).add(bodyEnergy.mul(0.78)).add(groundHot.mul(0.65)).mul(topFeather).mul(bottomEdge), 0, 1).mul(uKq.bladeFade);
+  const bladeCol = bCol1.add(mix(uKq.spark, uKq.core, uKq.darkMode).mul(fineHi.add(tearGlint.mul(0.65)))).mul(uKq.intensity);
+  const bladeA = clamp(hotCore.mul(1.15).add(bodyEnergy.mul(0.78)).add(groundHot.mul(0.65)).add(inkShoulder.mul(0.22)).mul(topFeather).mul(bottomEdge), 0, 1).mul(uKq.bladeFade);
 
   // --- Layer 1: auraMaterial nguyên bản ---
   const an = snoise2(vec2(u.mul(6), v.mul(2).sub(t.mul(5))));
@@ -420,8 +429,9 @@ function buildInkVeilMat(): THREE.MeshStandardNodeMaterial {
   const n1 = snoise2(vec2(u.mul(10), v.mul(3.8).sub(t.mul(7.2))));
   const n2 = snoise2(vec2(u.mul(21).add(3), v.mul(6.5).sub(t.mul(10.5))));
   const shape = n1.mul(0.65).add(n2.mul(0.35));
-  const inkBlob = smoothstep(0.32, 0.42, shape).mul(bandMask).mul(arcMask);
-  const alpha = clamp(inkBlob.mul(mix(float(0.82), float(0.68), uKq.darkMode)).mul(uKq.bladeFade), 0, 1);
+  const inkCut = float(0.32).add(clamp(float(1).sub(uKq.bladeFade), 0, 1).mul(0.34));
+  const inkBlob = smoothstep(inkCut, inkCut.add(0.12), shape).mul(bandMask).mul(arcMask);
+  const alpha = clamp(inkBlob.mul(mix(float(0.88), float(0.68), uKq.darkMode)).mul(uKq.bladeFade), 0, 1);
   return makeMat(uKq.ink, alpha, 'normal', true, 0);
 }
 
@@ -475,7 +485,9 @@ function buildContactLayersMat(): THREE.MeshStandardNodeMaterial {
   const tightHalo = exp(nx.mul(-3.6)).mul(0.45);
   const tailTipFade = smoothstep(0, 0.07, tailToHead);
   const tipFlare = exp(length(vec2(sx.mul(2.8), headToTail.mul(15))).mul(-2.5)).mul(0.9).mul(frontPinch);
-  const seamCol = mix(uKq.mid, uKq.core.mul(1.55), clamp(coreLine.mul(0.92).add(tipFlare.mul(0.5)), 0, 1)).mul(uKq.intensity);
+  const seamTip = mix(mix(uKq.spark.mul(1.22), uKq.core, 0.42), uKq.core.mul(1.55), uKq.darkMode);
+  const seamBase = mix(uKq.deep, uKq.mid, uKq.darkMode);
+  const seamCol = mix(seamBase, seamTip, clamp(coreLine.mul(0.92).add(tipFlare.mul(0.5)), 0, 1)).mul(uKq.intensity);
   const seamA = clamp(coreLine.add(tightHalo).mul(tailTipFade).add(tipFlare), 0, 1).mul(uKq.bladeFade).mul(seamIn);
 
   // --- Layer 1: headPlowMat nguyên bản ---
@@ -492,7 +504,8 @@ function buildContactLayersMat(): THREE.MeshStandardNodeMaterial {
   const bowWing = exp(wingDist.mul(-5.6)).mul(wingActive).mul(float(0.65).add(smoothstep(-0.3, 0.7, pn2).mul(0.45)));
   const crackle = smoothstep(0.58, 0.9, pn2).mul(exp(noseDist.mul(-2))).mul(0.45);
   const plowBounds = invSmooth(1.88, 1.15, ax).mul(smoothstep(-1.15, -0.35, dz)).mul(invSmooth(3.25, 1.8, dz));
-  const plowCol = mix(uKq.mid, uKq.core.mul(1.6), clamp(noseHot.mul(0.95).add(bowWing.mul(0.45)).add(nosePool.mul(0.35)), 0, 1))
+  const plowTip = mix(mix(uKq.spark.mul(1.2), uKq.core, 0.42), uKq.core.mul(1.6), uKq.darkMode);
+  const plowCol = mix(mix(uKq.deep, uKq.mid, uKq.darkMode), plowTip, clamp(noseHot.mul(0.95).add(bowWing.mul(0.45)).add(nosePool.mul(0.35)), 0, 1))
     .add(uKq.spark.mul(crackle).mul(0.55))
     .mul(uKq.intensity);
   const plowA = clamp(nosePool.mul(0.85).add(bowWing.mul(0.72)).add(crackle), 0, 1).mul(plowBounds).mul(uKq.bladeFade);
@@ -540,8 +553,9 @@ function buildFlareBurstMat(kindAttr: THREE.InstancedBufferAttribute): THREE.Mes
   const groundSoft = smoothstep(-0.01, 0.24, positionWorld.y.sub(uKq.floorY));
   const edgeFade = invSmooth(1, 0.34, r);
   const headA = clamp(hCore.mul(1.15).add(hStreak.mul(0.85)).add(diagRays.mul(0.32)).add(outerHalo).mul(edgeFade).mul(groundSoft), 0, 1).mul(uKq.bladeFade);
-  const headCol = mix(uKq.mid, uKq.core.mul(1.65), clamp(hCore.mul(0.92).add(hStreak.mul(0.62)), 0, 1))
-    .add(uKq.spark.mul(smoothstep(0.62, 1, rayFlick)).mul(exp(r.mul(-3.6))).mul(0.32))
+  const flareTip = mix(mix(uKq.spark.mul(1.22), uKq.core, 0.4), uKq.core.mul(1.65), uKq.darkMode);
+  const headCol = mix(mix(uKq.deep, uKq.mid, uKq.darkMode), flareTip, clamp(hCore.mul(0.92).add(hStreak.mul(0.62)), 0, 1))
+    .add(uKq.spark.mul(smoothstep(0.62, 1, rayFlick)).mul(exp(r.mul(-3.6))).mul(0.35))
     .mul(uKq.intensity);
 
   // --- Origin Launch Burst (ground plane) ---
@@ -550,7 +564,7 @@ function buildFlareBurstMat(kindAttr: THREE.InstancedBufferAttribute): THREE.Mes
   const oGlow = exp(od.mul(-1.9)).mul(0.6);
   const oClip = invSmooth(1, 0.55, od);
   const origA = clamp(oCore.add(oGlow), 0, 1).mul(oClip).mul(uKq.originAlpha);
-  const origCol = mix(uKq.mid, uKq.core.mul(1.5), oCore).mul(uKq.intensity);
+  const origCol = mix(mix(uKq.deep, uKq.mid, uKq.darkMode), mix(uKq.spark.mul(1.22), uKq.core.mul(1.5), uKq.darkMode), oCore).mul(uKq.intensity);
 
   const col = softCapHDR(headCol.mul(isHead).add(origCol.mul(isOrigin)));
   const alpha = clamp(headA.mul(isHead).add(origA.mul(isOrigin)), 0, 1);

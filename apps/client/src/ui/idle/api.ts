@@ -15,6 +15,11 @@ import {
   TACTIC_SLOTS,
   TOWER_MIN_LEVEL,
   alchView,
+  companionClaimFirst,
+  companionSet,
+  companionUp,
+  companionView,
+  questGold,
   IDLE_SPECIAL_PATH,
   specialPathReady,
   MILESTONE_TICKETS,
@@ -165,6 +170,10 @@ export interface SyncIdleApi {
   scan(boss: string): ApiResult<{ reward: MilestoneReward }>;
   actionStart(o: ActionStartReq): ApiResult<ActionOpened>;
   actionFinish(o: ActionClaimReq): ApiResult<{ reward: ActionReward }>;
+  /** Linh Bạn: cùng hàm shared + cùng giá Linh Thạch (`questGold`) như `IdleService` (economy.ts `companion`); không sổ cái (bộ nhớ). */
+  compClaim(id: string): ApiResult;
+  compSet(id: string): ApiResult;
+  compUp(id: string): ApiResult;
 }
 
 /**
@@ -277,6 +286,8 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
       // túi đan + trạng thái Luyện Đan (chỉ để hàng chọn đan hiện ở trang xem / `?idle=mock`; lò luyện vẫn chỉ có ở API server: `alchStart` không có ở đây)
       ...(st.bag ? { bag: st.bag } : {}),
       alch: alchView(st, IDLE_DATA, now()),
+      // Linh Bạn: cùng hình `view.companion` của server (`companionView`), để trang xem / `?idle=mock` mở được tab Linh Bạn (cấp ≥ 24)
+      companion: companionView(st, IDLE_DATA, now()),
       lc: powerOf(b),
       now: now(),
       lastReq: -1,
@@ -490,6 +501,28 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         : null;
       commit(n);
       return { ok: true, reward };
+    },
+    // Linh Bạn (mock cục bộ, chỉ trang xem / test): mỗi lệnh chạy đúng hàm shared server dùng trên bản sao trạng thái, lỗi `comp_*` y như server.
+    compClaim(id) {
+      const n = clone();
+      const r = companionClaimFirst(n, id);
+      if (r !== 'ok') return fail(r);
+      commit(n);
+      return { ok: true };
+    },
+    compSet(id) {
+      const n = clone();
+      const r = companionSet(n, id, now());
+      if (r !== 'ok') return fail(r);
+      commit(n);
+      return { ok: true };
+    },
+    compUp(id) {
+      const n = clone();
+      const r = companionUp(n, id, (min) => questGold(IDLE_DATA, n.level, min));
+      if (r !== 'ok') return fail(r);
+      commit(n);
+      return { ok: true };
     },
     milestones: {
       claimed: (stage) => [...(claimedMs[stage] ?? [])],
