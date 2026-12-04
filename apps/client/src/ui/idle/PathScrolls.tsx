@@ -31,7 +31,8 @@ function PathSeal({ path, tag }: { path: string; tag?: string }) {
   return (
     <span className="cu-scroll-por">
       <span className="cu-scroll-seal">{name.charAt(0)}</span>
-      <TmArt id={pathArtId(path)} size={64} fallback="sword" round />
+      {/* không `round`: tranh `path_*` tự vẽ vành kim + hoa văn ở mép; vành CSS + cắt tròn của `.is-round` thành vòng đôi và cụt hoa văn (#C50) */}
+      <TmArt id={pathArtId(path)} size={64} fallback="sword" />
       {tag && <span className="cu-scroll-tag">{tag}</span>}
     </span>
   );

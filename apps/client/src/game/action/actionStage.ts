@@ -327,14 +327,22 @@ export class ActionStage implements StageDriver {
     const vh = this.eng.stage.clientHeight;
     if (vw > 0 && vh > 0) this.cam.aspect = vw / vh;
     const sm = src.sim.ent(0);
-    if (sm) this.pose = this.cam.update(dt, { x: sm.x, z: sm.z, yaw: sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
+    // camera bám tư thế VẼ của mình (nội suy giữa hai bước 30 Hz + hướng mặt xoay có trần, vòng #C51): tâm nhìn không giật theo bước mô phỏng,
+    // phần nhìn trước `lead` không lật theo cú quay đầu một khung. Khung đầu (chưa có nhịp) thì theo mô phỏng.
+    const r = pr.meRender;
+    const live = Number.isFinite(r.yaw);
+    if (sm) this.pose = this.cam.update(dt, { x: live ? r.x : sm.x, z: live ? r.z : sm.z, yaw: live ? r.yaw : sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
     // Ải Chủ che người chơi: vòng nhìn xuyên quanh ngực người chơi (#C38), hiện / tắt mượt theo Ải Chủ còn sống. Không cấp phát.
     this.see = tmSeeThroughStep(this.see, me && boss ? 1 : 0, dt);
     // Ải Chủ đang gồng đòn (vạch báo chưa nổ / đòn thường chưa trúng, theo đồng hồ mô phỏng nên đứng cùng khựng): vòng co còn 0,6× trong 0,15 s
     // để đầu / vuốt đang báo đòn không bị lỗ ăn mất (#C41).
     const st = src.sim.time;
     this.wind = tmSeeWindStep(this.wind, !!boss && (st < this.bossWind.swing || st < this.bossWind.tele), dt);
-    if (me) tmSeeThroughSet(me.x, groundAt(me.x, me.z) + SEE_CHEST_Y, me.z, this.see, tmSeeWindMul(this.wind));
+    if (me) {
+      const sx = live ? r.x : me.x;
+      const sz = live ? r.z : me.z;
+      tmSeeThroughSet(sx, groundAt(sx, sz) + SEE_CHEST_Y, sz, this.see, tmSeeWindMul(this.wind));
+    }
     else tmSeeThroughSet(0, 0, 0, 0);
     if (this.camOverride) this.pose = this.camOverride(this.pose);
     pr.updateBars();

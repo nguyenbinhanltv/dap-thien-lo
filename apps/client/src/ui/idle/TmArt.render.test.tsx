@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { alchView, companionView } from '@dtl/shared';
@@ -59,6 +60,14 @@ describe('TmArt nối vào các màn (dựng tĩnh, dự phòng icon mực)', ()
   it('Linh Bạn: chân dung tròn cho mọi mẫu', () => {
     const html = renderToStaticMarkup(<CompanionPanel api={api} />);
     expect(html.split('tm-art is-round').length - 1).toBe(api.view().companion!.models.length);
+    // chân dung bán thân đánh dấu `tm-art-por` để thu tranh lại trong khung (đỉnh đầu không bị vành cắt, vòng #C50)
+    expect(html.split('tm-art is-round tm-art-por').length - 1).toBe(api.view().companion!.models.length);
+  });
+  it('CSS chân dung (vòng #C50): tranh `por` thu 0,9 + hạ xuống, không tự cắt tròn lần hai', () => {
+    const css = fs.readFileSync(new URL('./idle.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    expect(css).toMatch(/\.tm-art\.tm-art-por \.content-icon\.tm-art__img:not\(\.fallback\):not\(\.sys\) \{\s*border-radius: 0;\s*transform: translateY\(4%\) scale\(0\.9\);\s*\}/);
+    // đứng SAU luật cắt tròn chung của `.is-round` (cùng độ đặc hiệu) để thắng
+    expect(css.indexOf('.tm-art.tm-art-por .content-icon')).toBeGreaterThan(css.indexOf('.tm-art.is-round .content-icon'));
   });
   it('Linh Bạn (vòng #C39): ấn mực chữ đầu tên dưới mỗi chân dung (đường lùi khi thiếu tranh), ấn "Đi Cùng" chỉ ở bạn đang đi cùng, chấm cấp đủ 10', () => {
     const s2 = withDemoCompanion(demoState(NOW, 'far'), NOW);
