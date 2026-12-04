@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
 import {
+  CROWN,
+  CROWN_SPARKS,
+  SKIN_CROWN,
   MOON,
   SKIN_DEFAULT,
   moonFwd,
@@ -1395,5 +1398,206 @@ describe('HordeFx: Thiên Kiếm Vũ "kim trời từ ấn mây" đủ 5 nhịp 
     expect(c2.r().length).toBe(SKY.rings.filter((r) => r.core > 0).length);
     expect(c2.sparks.count).toBeLessThanOrEqual(40);
     expect(SKY_SPARKS.land.low).toBeLessThan(SKY_SPARKS.land.desktop);
+  });
+});
+
+describe('HordeFx: Phi Kiếm Truy Hồn "vương miện kiếm ngang" đủ 5 nhịp (#C28)', () => {
+  const WAIT = 0.2;
+  function crown(rCap = 28, sCap = FX_SPARKS + 8) {
+    const r: {
+      x: number;
+      z: number;
+      R: number;
+      theta: number;
+      half: number;
+      sweep: number;
+      head: number;
+      tail: number;
+      erode: number;
+      core: number;
+      sink: number;
+      yIn: number;
+      yOut: number;
+      stand: number;
+      silk: number;
+    }[] = [];
+    const sp: { x: number; y: number; z: number; vx: number; vz: number; heat: number; round: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, x, _y, z, R, theta, half, _seed, sweep, head, tail, erode, _ink, _ri, _ro, yIn, yOut, core, sink, _bleed, _lx = 0, _lz = 0, _jade = 0, stand = 0, silk = 0) {
+        r[i] = { x, z, R, theta, half, sweep, head, tail, erode, core, sink, yIn, yOut, stand, silk };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, x, y, z, _size, vx, _vy, vz, _tr, _alpha, heat, round) {
+        sp[i] = { x, y, z, vx, vz, heat, round };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+  /** Tâm thân kiếm so với (px, pz) (lưỡi kiếm ghi từ chuôi theo trục). */
+  const centre = (b: Blade, px = 0, pz = 0): [number, number] => [b.x + b.ax * b.len * 0.5 - px, b.z + b.az * b.len * 0.5 - pz];
+  const N = ORBIT.kind === 'orbit' ? ORBIT.swords : 0;
+  const RAD = ORBIT.kind === 'orbit' ? ORBIT.radius : 0;
+
+  it('chỉ Phi Kiếm Truy Hồn có bóng vương miện; Mai Hoa Phong Ấn giữ hoa mai; thiếu bồn dải lụa thì về vòng kiếm xoay', () => {
+    expect(fxSkin('skl_phi_kiem_truy_hon')).toBe(SKIN_CROWN);
+    expect(fxSkin('skl_mai_hoa_phong_an')).toBe(SKIN_PLUM);
+    const s = sinks();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_CROWN }, false, { seals: sealsOnly() });
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 0, 0, 0);
+    expect(s.b().length).toBe(N);
+    // kiếm xoay mặc định (cỡ cũ), không phải kiếm vương miện
+    expect(s.b().every((b) => b.len !== CROWN.len)).toBe(true);
+  });
+
+  it('rút kiếm từ ngực → vòng lụa khép → khựng đứng + tia từ bảy kiếm → xoay kéo vòng lụa liền, mỗi nhịp sáng lại + tia + gợn → kiếm bay ra, vòng tháo, rã hết', () => {
+    const s = sinks();
+    const c = crown();
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_CROWN : 0) }, false, c);
+    fx.update(F, 0, 0, 0);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    // Chuẩn bị: kiếm đầu đang được rút ra (còn trong quỹ đạo, cao hơn hông), kiếm cuối chưa hiện; chưa có vệt lụa; lõi khí ở ngực
+    run(fx, 0.05);
+    let b = s.b();
+    expect(b.length).toBe(N);
+    const [x0, z0] = centre(b[0]!);
+    expect(Math.hypot(x0, z0)).toBeLessThan(RAD * 0.85);
+    expect(Math.hypot(x0, z0)).toBeGreaterThan(CROWN.from);
+    expect(b[0]!.ay).toBeGreaterThan(0);
+    expect(b[N - 1]!.alpha).toBe(0);
+    expect(b[0]!.dissolve).toBeGreaterThan(0);
+    expect(c.r().length).toBe(0);
+    expect(c.sp().filter((p) => p.round === 1).length).toBe(1);
+    // Báo hiệu: vành dải trúng nở; bảy vệt lụa đang kéo (thân chưa đủ), nằm ngang, mép ngoài cao hơn
+    run(fx, WAIT - 0.05 - 2 * F);
+    let rb = c.r();
+    expect(rb.length).toBe(N);
+    expect(rb.every((r) => r.head === 1 && r.tail > 0 && r.tail < 1 && r.stand === 0 && r.yOut > r.yIn)).toBe(true);
+    expect(s.d().find((d) => d.kind === AOE_RING)!.k).toBe(1);
+    b = s.b();
+    for (const q of b) expect(Math.hypot(...centre(q))).toBeGreaterThan(RAD - 0.15);
+    run(fx, 2 * F);
+    // Giữ: nhịp đầu ở khung khựng (dt 0): vòng khép đủ, lõi chớp, kiếm đúng quỹ đạo + đúng góc mô phỏng, đầu nét mỗi vệt ngay dưới tâm kiếm của nó
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, Math.sin(1), Math.cos(1), ORBIT);
+    fx.update(0, 0, 0, 0);
+    const hold = c.r();
+    expect(hold.length).toBe(N);
+    expect(hold.every((r) => r.core === 1 && r.tail === 1 && r.erode === 0 && r.silk === CROWN.silk)).toBe(true);
+    b = s.b();
+    for (let i = 0; i < N; i++) {
+      const [x, z] = centre(b[i]!);
+      expect(Math.hypot(x, z)).toBeCloseTo(RAD, 4);
+      expect(b[i]!.ay).toBeCloseTo(0, 9);
+      const ang = Math.atan2(x, z);
+      expect(Math.cos(ang - (1 + (i / N) * Math.PI * 2))).toBeCloseTo(1, 6);
+      const h = hold[i]!;
+      expect(Math.cos(ang - (h.theta + h.half * h.sweep))).toBeCloseTo(1, 6);
+      // bảy vệt chồng đuôi: mỗi vệt dài hơn khoảng cách hai kiếm (vòng liền)
+      expect(2 * h.half).toBeGreaterThan((Math.PI * 2) / N);
+    }
+    // tia vàng tóe từ bảy kiếm, đứng yên trong khung khựng
+    const burst = c.sp().filter((p) => p.round === 0);
+    expect(burst.length).toBe(N * CROWN_SPARKS.burst.desktop);
+    fx.update(0, 0, 0, 0);
+    expect(c.r()[0]!.theta).toBeCloseTo(hold[0]!.theta, 9);
+    expect(c.sp()[0]!.x).toBeCloseTo(burst[0]!.x, 9);
+    // Tấn công: vòng xoay theo tốc độ mô phỏng, lõi về mức thường; vành dải trúng + gợn mực tròn
+    run(fx, 0.15);
+    rb = c.r();
+    expect(Math.cos(rb[0]!.theta - (hold[0]!.theta + 4.8 * 0.15))).toBeCloseTo(1, 3);
+    expect(rb[0]!.core).toBeLessThan(0.85);
+    expect(s.d().filter((d) => d.kind === AOE_RING).length).toBe(2);
+    // mỗi nhịp sau: lõi sáng lại, tia bật ở mũi vài kiếm
+    for (let v = 1; v < 6; v++) {
+      run(fx, 0.2 - 0.15 * (v === 1 ? 1 : 0));
+      fx.event(HFX_HIT, 0, 2, v, 0, 0, Math.sin(1 + v), Math.cos(1 + v), ORBIT);
+      fx.update(F, 0, 0, 0);
+      expect(c.r()[0]!.core).toBeGreaterThan(0.9);
+      // tia mới ở mũi kiếm: trên vòng quỹ đạo
+      expect(c.sp().filter((p) => Math.abs(Math.hypot(p.x, p.z) - RAD) < 1.3).length).toBeGreaterThanOrEqual(CROWN_SPARKS.cut.desktop);
+    }
+    expect(s.d().filter((d) => d.kind === AOE_RING).length).toBe(1);
+    // Hậu quả: người chơi chạy đi, vương miện tan TẠI CHỖ; kiếm vút ra ngoài (có vệt tia), vòng giãn, đứt thành vệt, chùng xuống, rã dần
+    fx.event(HFX_END, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 5, 5, 0);
+    expect(c.sp().some((p) => Math.hypot(p.vx, p.vz) > 6)).toBe(true);
+    run(fx, CROWN.out * 0.5, 5, 5);
+    b = s.b();
+    expect(b.length).toBe(N);
+    for (const q of b) expect(Math.hypot(...centre(q))).toBeGreaterThan(RAD + 0.4);
+    rb = c.r();
+    expect(rb.length).toBe(N);
+    expect(rb.every((r) => r.x === 0 && r.z === 0 && r.R > RAD && r.tail < 1 && r.sink < 0 && r.erode > 0.3 && r.erode < 1 && r.core < 0.3 && r.silk < CROWN.silk * 0.5)).toBe(true);
+    const ring = s.d().find((d) => d.kind === AOE_RING)!;
+    expect([ring.x, ring.z]).toEqual([0, 0]);
+    expect(ring.e).toBeGreaterThan(0.3);
+    run(fx, CROWN.out + 0.5, 5, 5);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+    expect(s.blades.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước: kiếm và vệt lụa rã trong CROWN.abort giây thay vì tắt cứng', () => {
+    const s = sinks();
+    const c = crown();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_CROWN }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(fx, 0.16);
+    fx.finish();
+    run(fx, CROWN.abort * 0.5);
+    const r0 = c.r()[0]!;
+    expect(r0.erode).toBeGreaterThan(0);
+    expect(r0.erode).toBeLessThan(1);
+    expect(s.b().every((b) => b.dissolve > 0.3)).toBe(true);
+    run(fx, CROWN.abort);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+  });
+
+  it('bồn dải lụa chật thì bỏ cả vòng (không vẽ vòng thiếu vệt), kiếm vẫn đủ; máy yếu ít tia hơn, không gợn mực', () => {
+    const s = sinks();
+    const c = crown(5);
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_CROWN }, false, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 0, 0, 0);
+    expect(c.r().length).toBe(0);
+    expect(s.b().length).toBe(N);
+    const s2 = sinks();
+    const c2 = crown();
+    const lo = new HordeFx(s2.decals, s2.blades, { skin: () => SKIN_CROWN }, true, c2);
+    lo.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(lo, WAIT);
+    lo.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    lo.update(0, 0, 0, 0);
+    expect(c2.sp().filter((p) => p.round === 0).length).toBe(N * CROWN_SPARKS.burst.low);
+    run(lo, 0.1);
+    expect(s2.d().filter((d) => d.kind === AOE_RING).length).toBe(1);
+    expect(c2.r().length).toBe(N);
+    expect(CROWN_SPARKS.cut.low).toBeLessThan(CROWN_SPARKS.cut.desktop);
+  });
+
+  it('bồn dải lụa vừa đủ: chiêu khác ra trước vẫn chừa chỗ, vòng vương miện không mất', () => {
+    const s = sinks();
+    const c = crown(9);
+    // ô 0 = quạt (2 dải lúc báo trước + vách), ô 2 = vương miện; quạt nằm trước trong danh sách chiêu
+    const fx = new HordeFx(s.decals, s.blades, { skin: (ki) => (ki === 2 ? SKIN_CROWN : 0) }, false, c);
+    fx.event(HFX_CAST, -1, 0, 0.2, 0, 0, 0, 1, FAN);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 0, 0, 0);
+    expect(c.r().filter((r) => r.silk === CROWN.silk).length).toBe(N);
+    expect(c.ribbons.count).toBeLessThanOrEqual(9);
   });
 });
