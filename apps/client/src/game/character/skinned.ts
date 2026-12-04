@@ -6,13 +6,13 @@ import { groundAt } from '../../base/levelCtx';
 import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
-import { IkRig } from './ikpose';
+import { IkRig, maskedPair } from './ikpose';
 import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
 import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
 import { releaseRenderObjects } from '../../render/renderObjectRelease';
-import { type AnimState, type BossMoveKind, type CharacterView, type LabAnimPort, type MonsterView, type PerformOpts, type SkillEvent } from './view';
+import { type AnimState, type BossMoveKind, type CharacterView, type ClipOpts, type LabAnimPort, type MonsterView, type PerformOpts, type SkillEvent } from './view';
 
 export interface SkinnedOpts {
   /** Bản sao riêng của asset (có bộ xương riêng). `SkinnedCharacter` sở hữu skeleton của nó. */
@@ -39,6 +39,11 @@ export interface SkinnedOpts {
    * chấp nhận chân trượt một chút thay vì vậy. Mặc định theo `locomotionScale` (2,6).
    */
   maxLocoScale?: number;
+  /**
+   * Người chơi (#C54): tốc độ chỉ lướt qua băng đi khi bấm/thả phím thì vào thẳng chạy/đứng (không chen nhịp `walk`), và dừng thì trộn ngắn
+   * `STOP_FADE` với chân hãm nhịp. Tốc độ phải là đường làm mượt liên tục (người chơi); quái nhận tốc độ theo gói mạng nên để mặc định false.
+   */
+  crispLoco?: boolean;
   /** Xác chìm xuống đất sau khi chết (quái: có; người chơi nằm chờ hồi sinh: không). Mặc định true. */
   sink?: boolean;
   /** Pose đã nướng cho asset này (người Mixamo): động tác chiêu, và clip nền bay/niệm chú qua `clipMap`. */
@@ -90,6 +95,12 @@ export const SKIN_TUNE = {
   /** Thời gian (giây) chuyển giữa các trạng thái nền (đứng ↔ đi ↔ chạy, hết đòn → nền). Mặc định `FADE_BASE`; xưởng animation (`bossscan --ab 1`) đổi trong phiên để so. */
   baseFade: FADE_BASE,
 };
+/**
+ * Dừng (di chuyển → đứng): trộn ngắn hơn `FADE_BASE` và clip chạy đang tắt dần phát chậm lại còn `STOP_LEG_RATE` lần nhịp cũ, để chân không còn
+ * "chạy tiếp" 0,2 s sau khi thân đã đứng (#C54, đo ở harness locomotion: dừng → đứng hẳn 13–14 khung 60 Hz trước đây).
+ */
+const STOP_FADE = 0.12;
+const STOP_LEG_RATE = 0.3;
 /** Về lại nền trước khi clip một lần hết. */
 const FADE_OUT_SHOT = 0.16;
 const FADE_DEATH = 0.12;
@@ -103,6 +114,42 @@ const PERFORM_OUT = 0.16;
 const PERFORM_CANCEL = 0.1;
 /** Tốc độ (1/giây) thân dưới chuyển giữa theo pose (đứng yên) và theo clip chạy. */
 const STILL_RATE = 7;
+/**
+ * Clip một lần của người chơi (chiêu kt, tuyệt chiêu, vào sân, thắng, trúng đòn) chồng theo PHẦN THÂN lên nền (#C58): thân trên theo clip,
+ * thân dưới theo clip khi đứng yên và theo clip chạy khi đang đi (`still`, như động tác chiêu). Trước đây clip phát toàn thân, thay hẳn nền:
+ * chạy mà ra chiêu thì chân đứng hình trong tư thế ra chiêu, thân trượt 6 m/s suốt 0,3–2,8 s.
+ * Trúng đòn lúc đang chạy: chỉ thân trên, ngắn (`HIT_LAYER_SEC`), không phát lại khi đang giật; đứng yên thì toàn thân nhưng cắt ngắn
+ * (`HIT_STILL_SEC`: clip `hit_light` Tripo dài 2 s) và không phát lại trong `HIT_REARM` giây.
+ */
+const HIT_LAYER_SEC = 0.38;
+const HIT_LAYER_RATE = 1.4;
+const HIT_LAYER_IN = 0.05;
+const HIT_LAYER_OUT = 0.16;
+const HIT_LAYER_AMP = 0.85;
+const HIT_STILL_SEC = 0.7;
+const HIT_REARM = 0.25;
+/** Clip không phải chiêu (vào sân, thắng, idle hiếm) nhường cho đi lại: đi liên tục chừng này giây thì mờ ra. */
+const LAYER_YIELD_SEC = 0.12;
+
+interface Layer {
+  /** `cast`: clip chiêu (giữ thân trên khi chạy); `clip`: clip phụ (nhường khi đi); `hit`: giật trúng đòn thân trên. */
+  kind: 'cast' | 'clip' | 'hit';
+  name: string;
+  upper: THREE.AnimationAction;
+  lower: THREE.AnimationAction | null;
+  age: number;
+  left: number;
+  fadeIn: number;
+  fadeOut: number;
+  amp: number;
+  /** Độ mạnh lúc vào (nối từ lớp trước, không tụt về nền). */
+  lead: number;
+  still: number;
+  env: number;
+  /** Đã đi liên tục bao lâu (giây), cho `clip`. */
+  moved: number;
+}
+
 
 /**
  * Trọng số action cho hệ số trộn b ∈ [0, 1] khi chồng lên nền có tổng trọng số 1. Mixer lấy trung bình có trọng số
@@ -324,11 +371,20 @@ export class SkinnedCharacter implements CharacterView {
   private sink: boolean;
   private poses: PoseLibrary | null;
   private perf: Perform | null = null;
+  /** Clip một lần chồng theo phần thân (#C58, chỉ model có thư viện pose + rig người), và trọng số thân trên/dưới của nó ở khung này. */
+  private layer: Layer | null = null;
+  private layerWU = 0;
+  private layerWL = 0;
   private pendingPerform: { id: string; from: number; left: number; o: PerformOpts } | null = null;
   /** Sự kiện chiêu (K-4). */
   onSkillEvent: ((e: SkillEvent) => void) | null = null;
   /** Tốc độ nền (m/s, đã nhân scale) của clip đi lại K-3 theo trạng thái. */
   private locoRef: Partial<Record<CharState, number>> = {};
+  /** Tốc độ khung trước (m/s), để tính gia tốc cho `baseState`. */
+  private prevSpeed = 0;
+  private crispLoco: boolean;
+  /** Action di chuyển mà `enterBase` vào gần nhất (null khi nền không phải di chuyển). */
+  private locoAct: THREE.AnimationAction | null = null;
   /** Có clip trúng đòn có hướng (K-3 đã nạp). */
   private dirHits = false;
   private hitOpts: HitOpts | null = null;
@@ -381,6 +437,7 @@ export class SkinnedCharacter implements CharacterView {
     this.lodDist = o.lodDist ?? [22, 55];
     this.rates = o.rates ?? {};
     this.maxLoco = o.maxLocoScale ?? Infinity;
+    this.crispLoco = o.crispLoco ?? false;
     this.sink = o.sink ?? true;
     for (const c of o.clips) this.clips.set(c.name, c);
     this.poses = o.poses ?? null;
@@ -527,6 +584,7 @@ export class SkinnedCharacter implements CharacterView {
     const down = this.clips.has('knockdown') ? 'knockdown' : this.clips.has('Hit_Knockback') ? 'Hit_Knockback' : null;
     if (!down) return;
     this.stopPerform();
+    this.stopLayer();
     this.pendingPerform = null;
     // Ngã chỉ là hình: ngã + nằm + đứng dậy gói trong KNOCK_TOTAL_S (cả hai clip phát cùng tốc độ), hủy khi server báo di chuyển/ra chiêu.
     // Thư viện Tripo (nữ, Lâm Thồn, không có bộ kt_*) chỉ có `get_up` (có gạch).
@@ -685,11 +743,15 @@ export class SkinnedCharacter implements CharacterView {
       if (this.pendingHit < 0) this.onHit();
     }
 
-    const want = baseState(a, this.refSpeed, this.combatBias);
+    // Gia tốc của đường tốc độ (đã làm mượt ở nơi gọi): phân biệt đi đều với lướt qua băng đi khi bấm/thả phím (#C54).
+    const accel = this.crispLoco && realDt > 1e-4 ? (a.speed - this.prevSpeed) / realDt : 0;
+    this.prevSpeed = a.speed;
+    const want = baseState(a, this.refSpeed, this.combatBias, accel);
     if (want === 'death') {
       if (!this.dead) {
         this.dead = true;
         this.shot = null;
+        this.stopLayer();
         this.pendingHit = -1;
         this.pendingMove = null;
         this.deathTurn =
@@ -736,6 +798,8 @@ export class SkinnedCharacter implements CharacterView {
           // Đã ngã xong (đang nằm hết `KNOCK_LIE`) mà người chơi đi lại thì đứng dậy ngay; chưa ngã xong thì chưa dậy.
           if (sh.next && sh.left <= KNOCK_LIE && a.speed > MOVE_MIN) sh.left = Math.min(sh.left, FADE_OUT_SHOT);
         }
+        // trúng đòn toàn thân lúc đứng mà đi lại: nhả ngay để chân bước (không trượt trong tư thế giật, #C58)
+        if (sh.state === 'hit' && !sh.knock && sh.lie === undefined && this.layered && a.speed > MOVE_MIN) sh.left = Math.min(sh.left, FADE_OUT_SHOT);
         // đòn lớn đã qua khung chạm (đang thu đòn) cũng nhường cho đi lại như đòn thường (#C41): không trượt chân khi Ải Chủ đi tiếp
         if (this.glideCut && sh.state === 'attack' && (!sh.move || !this.moveHeld())) {
           sh.moving = a.speed > GLIDE_SPEED ? (sh.moving ?? 0) + dt : 0;
@@ -768,7 +832,7 @@ export class SkinnedCharacter implements CharacterView {
           // Chỉ tiếp đất khi trở về đứng trên đất; sang bay/niệm chú... thì vào thẳng trạng thái mới.
           this.base = want;
           this.playShot('jump', 'ual_jump_land', JUMP_LAND_RATE);
-        } else this.enterBase(want, SKIN_TUNE.baseFade);
+        } else this.enterBase(want, this.crispLoco && this.base && LOCO_STATES.has(this.base) && !LOCO_STATES.has(want) ? STOP_FADE : SKIN_TUNE.baseFade);
       }
       this.updateIdleVariants(dt, want);
       if (!this.shot && this.current) {
@@ -784,6 +848,7 @@ export class SkinnedCharacter implements CharacterView {
     }
 
     this.last = a;
+    this.updateLayer(dt, a);
     this.updatePerform(dt, a);
     this.updateOffsets(realDt);
 
@@ -906,6 +971,7 @@ export class SkinnedCharacter implements CharacterView {
     this.disposed = true;
     this.hit.reset();
     this.perf = null;
+    this.layer = null;
     this.pendingPerform = null;
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.rig);
@@ -1003,8 +1069,9 @@ export class SkinnedCharacter implements CharacterView {
       lead,
     };
     if (tm) this.emit(this.perf, 'windup', 0);
-    // Đòn một lần của clip nền (vd. attack 1,2s của Tripo) nhường chỗ cho động tác chiêu.
+    // Đòn một lần của clip nền (vd. attack 1,2s của Tripo) nhường chỗ cho động tác chiêu; clip chồng theo phần thân cũng vậy.
     if (this.shot) this.shot.left = Math.min(this.shot.left, FADE_OUT_SHOT);
+    if (this.layer) this.layer.left = Math.min(this.layer.left, this.layer.fadeOut);
     this.attacks++;
   }
 
@@ -1060,8 +1127,80 @@ export class SkinnedCharacter implements CharacterView {
     const ramp = p.lead + (1 - p.lead) * Math.min(1, (p.t - p.from) / PERFORM_IN);
     const env = Math.min(ramp, (dur - p.t) / PERFORM_OUT) * Math.min(1, p.cancel);
     this.lastEnv = Math.max(0, env);
-    p.upper.setEffectiveWeight(overlayWeight(env));
-    p.lower?.setEffectiveWeight(overlayWeight(env * p.still));
+    // Có clip chồng theo phần thân (#C58): nhân thêm (1 + trọng số của nó) để động tác chiêu vẫn trội như khi clip đó phát toàn thân thay nền.
+    p.upper.setEffectiveWeight(overlayWeight(env) * (1 + this.layerWU));
+    p.lower?.setEffectiveWeight(overlayWeight(env * p.still) * (1 + this.layerWL));
+  }
+
+  /** Model dùng được clip chồng theo phần thân: có thư viện pose (người chơi) và rig người để lọc xương. */
+  private get layered(): boolean {
+    return !!this.poses && !!this.feet;
+  }
+
+  /** Bắt đầu clip chồng theo phần thân (thay lớp cũ, vào từ độ mạnh của lớp cũ để không tụt về nền giữa hai clip). */
+  private startLayer(kind: Layer['kind'], clip: THREE.AnimationClip, rate: number, sec: number, fadeIn: number, fadeOut: number, amp = 1): void {
+    const m = maskedPair(clip, this.feet!);
+    const lead = this.layer && this.layer.kind !== 'hit' && kind !== 'hit' ? this.layer.env : 0;
+    this.stopLayer();
+    const act = (c: THREE.AnimationClip) => {
+      const x = this.mixer.clipAction(c);
+      x.setLoop(THREE.LoopOnce, 1);
+      x.clampWhenFinished = true;
+      x.reset();
+      x.timeScale = rate;
+      x.setEffectiveWeight(0);
+      x.play();
+      return x;
+    };
+    const moving = (this.last?.speed ?? 0) > MOVE_MIN;
+    this.layer = {
+      kind,
+      name: clip.name,
+      upper: act(m.upper),
+      lower: kind === 'hit' ? null : act(m.lower),
+      age: 0,
+      left: sec,
+      fadeIn,
+      fadeOut,
+      amp,
+      lead,
+      still: moving ? 0 : 1,
+      env: lead,
+      moved: 0,
+    };
+  }
+
+  private stopLayer(): void {
+    const L = this.layer;
+    this.layerWU = this.layerWL = 0;
+    if (!L) return;
+    L.upper.stop();
+    L.lower?.stop();
+    this.layer = null;
+  }
+
+  private updateLayer(dt: number, a: AnimState): void {
+    const L = this.layer;
+    if (!L) return;
+    L.age += dt;
+    L.left -= dt;
+    const moving = a.speed > MOVE_MIN;
+    if (L.kind === 'clip') {
+      L.moved = moving ? L.moved + dt : 0;
+      if (L.moved >= LAYER_YIELD_SEC) L.left = Math.min(L.left, L.fadeOut);
+    }
+    if (L.left <= 0 || !this.canPerform(a)) {
+      this.stopLayer();
+      return;
+    }
+    const still = moving ? 0 : 1;
+    L.still += Math.sign(still - L.still) * Math.min(Math.abs(still - L.still), STILL_RATE * dt);
+    const ramp = L.lead + (1 - L.lead) * Math.min(1, L.age / L.fadeIn);
+    L.env = Math.max(0, Math.min(ramp, L.left / L.fadeOut)) * L.amp;
+    this.layerWU = overlayWeight(L.env);
+    this.layerWL = L.lower ? overlayWeight(L.env * L.still) : 0;
+    L.upper.setEffectiveWeight(this.layerWU);
+    L.lower?.setEffectiveWeight(this.layerWL);
   }
 
   private onHit(): void {
@@ -1071,9 +1210,27 @@ export class SkinnedCharacter implements CharacterView {
       return;
     // Đang ngã/đứng dậy thì không giật thêm.
     if (this.shot?.lie !== undefined || this.shot?.next) return;
+    // Clip chiêu chồng theo phần thân: như đòn đang phát, không cắt ngang.
+    if (this.layer?.kind === 'cast') return;
     const o = this.hitOpts;
     this.hitOpts = null;
-    this.playShot('hit', this.dirHits && o ? this.hitClipFor(o) : undefined, 1);
+    const name = this.dirHits && o ? this.hitClipFor(o) : undefined;
+    if (!this.layered) {
+      this.playShot('hit', name, 1);
+      return;
+    }
+    // Người chơi (#C58): đang giật thì không phát lại từ đầu (bị đánh dồn dập không thành chuỗi giật đứng hình).
+    if (this.layer?.kind === 'hit' || (this.shot?.state === 'hit' && this.shot.action.time < HIT_REARM)) return;
+    const clipName = name ?? clipFor('hit', this.map, this.hasClip);
+    const clip = clipName ? this.clips.get(clipName) : undefined;
+    if (!clip) return;
+    if ((this.last?.speed ?? 0) > MOVE_MIN) {
+      // đang chạy: giật thân trên ngắn, chân chạy tiếp
+      this.startLayer('hit', clip, HIT_LAYER_RATE, HIT_LAYER_SEC, HIT_LAYER_IN, HIT_LAYER_OUT, HIT_LAYER_AMP);
+      return;
+    }
+    this.stopLayer();
+    this.playShot('hit', clipName ?? undefined, 1, clip.duration > HIT_STILL_SEC ? HIT_STILL_SEC : undefined);
   }
 
   /** Clip trúng đòn theo hướng và mức đòn (người có thư viện K-3): nặng → `hit_heavy`, còn lại theo phía bị đánh. */
@@ -1099,6 +1256,10 @@ export class SkinnedCharacter implements CharacterView {
     this.base = state;
     const act = this.action(state);
     if (!act) return;
+    // clip di chuyển đang là clip hiện hành (không phải đòn chen giữa): mới chép pha / hãm chân
+    const from = this.current;
+    const fromLoco = !!from && from !== act && from === this.locoAct;
+    this.locoAct = LOCO_STATES.has(state) ? act : null;
     if (state === 'death') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = true;
@@ -1108,8 +1269,12 @@ export class SkinnedCharacter implements CharacterView {
       act.setLoop(THREE.LoopRepeat, Infinity);
       act.clampWhenFinished = false;
       // Clip đang tắt dần (vd. vừa ra khỏi một đòn) thì chạy tiếp từ chỗ cũ, không giật về khung đầu.
-      if (!act.isRunning() && act !== this.current) act.time = 0;
+      // Đổi giữa hai clip di chuyển (đi ↔ chạy): chép pha chuẩn hóa để bước chân nối tiếp, không tua về khung đầu (#C54).
+      if (!act.isRunning() && act !== this.current)
+        act.time = fromLoco && LOCO_STATES.has(state) ? (from!.time / Math.max(1e-3, from!.getClip().duration)) * act.getClip().duration : 0;
     }
+    // Dừng lại: clip chạy đang tắt dần chậm nhịp, chân hạ về tư thế đứng thay vì còn sải tiếp trong lúc trộn.
+    if (this.crispLoco && fromLoco && !LOCO_STATES.has(state)) from!.timeScale *= STOP_LEG_RATE;
     this.fadeTo(act, fade);
   }
 
@@ -1136,11 +1301,27 @@ export class SkinnedCharacter implements CharacterView {
   /**
    * Phát một clip của thư viện theo tên, một lần, rồi về nền (sân khấu idle: victory, dodge, ult_*). Đòn trúng không cắt ngang (như động tác đòn).
    * false nếu đã chết hoặc thư viện không có clip.
+   * Người chơi (#C58): clip chồng theo phần thân, nền (đứng/chạy) vẫn chạy bên dưới. `cast`: đang chạy thì thân trên ra chiêu, chân chạy tiếp;
+   * clip phụ (vào sân, thắng, idle hiếm) lúc đang đi thì bỏ (trả false), đi lại giữa chừng thì nhường.
    */
-  playClip(name: string, rate = 1): boolean {
-    if (this.dead || !this.clips.has(name)) return false;
+  playClip(name: string, rate = 1, o: ClipOpts = {}): boolean {
+    const clip = this.clips.get(name);
+    if (this.dead || !clip) return false;
+    if (!this.layered) {
+      this.pendingMove = null;
+      this.playShot('attack', name, rate);
+      return true;
+    }
+    if (!o.cast && (this.last?.speed ?? 0) > MOVE_MIN) return false;
     this.pendingMove = null;
-    this.playShot('attack', name, rate);
+    // đòn một lần toàn thân đang phát (đòn thường, trúng đòn, ngã) nhường cho clip này như khi clip phát toàn thân thay nó
+    const sh = this.shot;
+    if (sh && !sh.move) {
+      sh.next = undefined;
+      sh.left = Math.min(sh.left, FADE_OUT_SHOT);
+    }
+    const r = Math.max(1e-3, rate);
+    this.startLayer(o.cast ? 'cast' : 'clip', clip, r, clip.duration / r, FADE_IN_SHOT, FADE_OUT_SHOT);
     return true;
   }
 

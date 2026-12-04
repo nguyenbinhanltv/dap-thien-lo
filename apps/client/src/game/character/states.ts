@@ -53,8 +53,18 @@ export const MOVE_MIN = 0.3;
 /** Từ tốc độ này (× tốc độ tham chiếu của clip chạy) chuyển đi → chạy. */
 const RUN_FROM = 0.6;
 
-/** Trạng thái nền theo thứ tự ưu tiên: chết > choáng > thiền > bay > trên không > niệm chú > di chuyển > đứng. */
-export function baseState(a: AnimState, refSpeed: number, combatBias = false): CharState {
+/**
+ * Gia tốc (m/s², trị tuyệt đối) mà từ đó tốc độ trong băng "đi" chỉ là đang lướt qua (vừa bấm hoặc vừa thả phím), không phải đi đều.
+ * Đường tốc độ làm mượt của người chơi (`stagePresenter`, nội suy #C51) đổ từ 6 m/s về 0 với gia tốc cỡ 20–120 m/s²; đi đều gần 0.
+ */
+export const LOCO_TRANSIENT = 4;
+
+/**
+ * Trạng thái nền theo thứ tự ưu tiên: chết > choáng > thiền > bay > trên không > niệm chú > di chuyển > đứng.
+ * `accel` (m/s², mặc định 0 = như cũ): tốc độ chỉ lướt qua băng đi thì KHÔNG vào `walk` (#C54): tăng tốc → `run` ngay, giảm tốc → đứng ngay.
+ * Trước đây thả phím lúc chạy đi qua 7 khung `walk` (clip tua về 0) rồi mới đứng, chạm nhẹ phím đi qua 3 trạng thái: chân "vấp" một nhịp.
+ */
+export function baseState(a: AnimState, refSpeed: number, combatBias = false, accel = 0): CharState {
   if (a.dead) return 'death';
   if (a.stunned) return 'stun';
   if (a.meditating) return 'meditate';
@@ -65,7 +75,8 @@ export function baseState(a: AnimState, refSpeed: number, combatBias = false): C
     if (a.moveDir === 'back') return 'back';
     if (a.moveDir === 'left') return 'strafeL';
     if (a.moveDir === 'right') return 'strafeR';
-    return a.speed >= refSpeed * RUN_FROM ? 'run' : 'walk';
+    if (a.speed >= refSpeed * RUN_FROM || accel > LOCO_TRANSIENT) return 'run';
+    if (accel >= -LOCO_TRANSIENT) return 'walk';
   }
   return a.combat || combatBias ? 'combatIdle' : 'idle';
 }

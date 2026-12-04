@@ -67,3 +67,58 @@ export function slewYaw(cur: number, goal: number, dt: number, rate = TURN_RATE,
   const step = Math.min(ad, Math.min(cap * dt, Math.max(floor * dt, want)));
   return wrapAngle(cur + Math.sign(d) * step);
 }
+
+/**
+ * Giữ hướng mặt VẼ trên hướng ngắm của chiêu / đòn thường (vòng #C55). Mô phỏng chỉ quay `yaw` về mục tiêu đúng MỘT bước khi ra chiêu (bước sau đi
+ * tiếp thì `yaw` = hướng chạy), còn đòn thường lúc đang chạy không quay; nên thân chạy một hướng mà VFX bắn hướng khác. Ở đây lớp trình bày giữ
+ * mặt về hướng ngắm từ lúc cue `cast` tới mốc trúng cuối (`holdSec`, lấy từ dữ liệu chiêu / khung chém của clip), rồi xoay về hướng chạy qua
+ * `slewYaw` (có trần). Chân vẫn theo hướng đi: entities chọn clip chạy ngang/lùi theo hướng mặt so với vận tốc. Không đụng mô phỏng.
+ * Thời gian đo bằng giây trận của nguồn (`CueSource.time`: đã tính tốc độ phát lại và hit-stop), không cấp phát.
+ */
+export class AimHold {
+  /** Hướng ngắm đang giữ (rad). */
+  yaw = 0;
+  /** Giây trận mà hết giữ; −∞ = không giữ. */
+  until = Number.NEGATIVE_INFINITY;
+
+  /** Bắt đầu giữ `yaw` tới giây trận `now + sec`. Không giữ khi `sec` ≤ 0 hoặc góc không phải số; chiêu mới đè chiêu cũ. */
+  start(yaw: number, now: number, sec: number): void {
+    if (!(sec > 0) || !Number.isFinite(yaw) || !Number.isFinite(now)) return;
+    this.yaw = yaw;
+    this.until = now + sec;
+  }
+
+  /** Hướng mặt mà tư thế vẽ cần xoay về ở giây trận `now`: hướng ngắm khi còn giữ, không thì hướng của mô phỏng. */
+  goal(simYaw: number, now: number): number {
+    return now <= this.until ? this.yaw : simYaw;
+  }
+
+  clear(): void {
+    this.until = Number.NEGATIVE_INFINITY;
+  }
+}
+
+/** Hướng (rad, quy ước `atan2(dx, dz)` của mô phỏng) từ (x, z) tới (tx, tz); NaN khi hai điểm trùng nhau (không có hướng ngắm). */
+export function aimYaw(x: number, z: number, tx: number, tz: number): number {
+  const dx = tx - x;
+  const dz = tz - z;
+  return dx * dx + dz * dz > 1e-6 ? Math.atan2(dx, dz) : Number.NaN;
+}
+
+/**
+ * Giây giữ hướng ngắm sau cue `cast` của mình: chiêu = mốc trúng CUỐI của chiêu (`hitAt`, giây từ lúc ra chiêu: chuẩn bị + các nhát chém),
+ * chiêu vận công (`cast` > 0: mô phỏng đánh ở cuối lúc vận) thì tới hết `cast`; đòn thường (`basic`) = khung chém của clip đòn thường
+ * (`basicLead`). Không có dữ liệu chiêu (Linh Bạn ra đòn hộ, cue lạ) = 0: không giữ, thân người chơi không quay theo đòn của Linh Bạn.
+ */
+export function aimHoldSec(
+  skill: string,
+  defOf: (skill: string) => { readonly hitAt?: readonly number[]; readonly cast?: number } | undefined,
+  basicLead: number,
+): number {
+  if (skill === 'basic') return basicLead;
+  const d = defOf(skill);
+  if (!d) return 0;
+  let m = d.cast !== undefined && d.cast > 0 ? d.cast : 0;
+  for (const v of d.hitAt ?? []) if (v > m) m = v;
+  return m;
+}

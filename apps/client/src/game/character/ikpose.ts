@@ -808,6 +808,21 @@ export function maskClip(clip: THREE.AnimationClip, rig: IkRig, part: BodyPart, 
   return new THREE.AnimationClip(name, clip.duration, tracks, clip.blendMode);
 }
 
+const MASK_PAIRS = new WeakMap<THREE.AnimationClip, { upper: THREE.AnimationClip; lower: THREE.AnimationClip }>();
+
+/**
+ * Cặp thân trên / thân dưới của một clip, lọc một lần rồi dùng chung cho mọi model cùng clip (#C58: clip chiêu / trúng đòn
+ * chồng thân trên lên chân đang chạy). Clip thay tên (`addClips` thay clip) là đối tượng mới nên tự có cặp mới.
+ */
+export function maskedPair(clip: THREE.AnimationClip, rig: IkRig): { upper: THREE.AnimationClip; lower: THREE.AnimationClip } {
+  let p = MASK_PAIRS.get(clip);
+  if (!p) {
+    p = { upper: maskClip(clip, rig, 'upper'), lower: maskClip(clip, rig, 'lower') };
+    MASK_PAIRS.set(clip, p);
+  }
+  return p;
+}
+
 /**
  * Bản additive của clip so với tư thế nghỉ: phát chồng (`blendMode` additive) lên clip nền để cộng độ lệch của
  * pose (vd. thêm đà vai/cổ tay lên clip đi của Tripo). Clip gốc không bị sửa.
