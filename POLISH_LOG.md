@@ -936,3 +936,21 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_thuan_di_tram` trên WebGPU (`r61/after/lietkhong_webgpu/u-006.png`, `u-008.png`) và WebGL2 (`r61/after/lietkhong_webgl2/u-010.png`): 0 lỗi console; 9 cửa sổ + 38 mảnh kính vỡ khúc xạ nền rõ nét vượt trội với viền rạn kép mực-vàng kim cổ trên cả hai backend.
 - **Gợi ý cho vòng sau**:
   - Vòng #62: Đánh bóng tương phản Thủy Mặc cho đại chiêu 17 lớp `Thiên Kiếm Hóa Hình` (`skl_thien_kiem_hoa_hinh` — `apps/client/src/render/vfx/thienKiemFx.ts`, giữ nguyên 11 draw calls tối đa & đủ 6 giai đoạn `fire-god-sword.js`).
+
+## [Vòng #62] - [Thiên Kiếm Hóa Hình 17 Lớp] - Khắc sâu khối rãnh hắc ngọc cự kiếm 70 m, phù văn vàng kim cổ & giảm bệt trắng `skyRift` trong `thienKiemFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đối chiếu ảnh `before` 6 giai đoạn (`r62/before/thienkiem_webgpu/u-008.png`, `u-010.png`, `u-012.png`, `u-014.png`) của đại chiêu `Thiên Kiếm Hóa Hình` (`skl_thien_kiem_hoa_hinh`) trên phong cách Thủy Mặc (`darkMode = 0`):
+    - Cự kiếm 70 m (`swordLowerCore`) có tổng trọng số `tipHeat + edgeBlade + centerSpine + fresnel` cộng dồn chạm `0,96` pha trắng `uTk.core`, khiến mặt kiếm khi lao xuống bị bệt trắng mất khối rãnh vát và phù văn khắc; lớp hào quang `swordLowerAura` cũng phủ trắng lên mặt kiếm.
+    - Tâm khe nứt thiên khung (`skyRift`) tạo đĩa trắng gắt che mờ mũi cự kiếm lúc bắt đầu trồi khỏi tầng mây.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/thienKiemFx.ts` (**giữ nguyên 12 lưới / ≤11 draw calls đồng thời**, 0 draw khi rảnh, 0 alloc trong `update()`, không nén lớp/hạt `fire-god-sword.js`):
+    - `buildSwordCore`: hạ `inkShade` xuống `0,52` trên Thủy Mặc (`darkMode = 0`), đào sâu rãnh thân kiếm hắc ngọc (`troughDark * 0.84`), đẩy phù văn `runeMask` lên vàng kim cổ (`uTk.flame`) và tiết chế trọng số `coreW` theo `darkMode` để làm bật rõ mặt vát 3D, sống kiếm và cạnh sắc thay vì bệt trắng.
+    - `buildSwordBow` (`swordLowerAura`): giữ hào quang viền kiếm ánh vàng kim cổ dịu (`0,22`) trên Thủy Mặc để không che khối cự kiếm, giữ nguyên HDR rực trên 3 phong cách tối.
+    - `buildSkyRiftRings` (`skyRift`): tiết chế lõi trắng tâm khe nứt thiên khung (`riftCoreK = 0,56`) và tăng tương phản mặc ngọc-vàng kim giúp mũi cự kiếm tách hình sắc nét ngay khi xuyên qua 2 vòng phù văn trời.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_thien_kiem_hoa_hinh` trên WebGPU (`r62/after/thienkiem_webgpu/u-010.png`, `u-013.png`, `u-015.png`) và WebGL2 (`r62/after/thienkiem_webgl2/u-010.png`, `u-013.png`, `u-015.png`): 0 lỗi console; cự kiếm 70 m nổi rõ 2 mặt vát hắc ngọc-vàng kim cổ xuyên qua vòng phù văn và xoáy xung kích đồng nhất trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #63: Đánh bóng tương phản Thủy Mặc cho bộ VFX `Kiếm Khí Quạt` 5 đạo 60° trong `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — `energy-sword-wave.js`: sống mực đậm sau mép sắc + mép vàng kim cổ + xé phi bạch động khi `bladeFade` tan trên `darkMode = 0`, giữ nguyên 11 draw calls) và kiểm chứng đồng bộ `longUyen/materials.ts` qua cận cảnh `--show sword` trên cả WebGPU & WebGL2.
