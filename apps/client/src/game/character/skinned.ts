@@ -211,6 +211,8 @@ interface Shot {
   left: number;
   /** Đòn lớn của boss (`playMove`), không phải đòn thường. */
   move?: boolean;
+  /** Đòn lớn: khung chạm (giây trong clip, 1×). Qua khung này thì phần thu đòn nhường cho đòn kế / đi lại (#C41). */
+  impact?: number;
   /** Hết thì nối sang clip này (ngã → đứng dậy). */
   next?: string;
   /** Đang nằm sau khi ngã: tuổi (giây) để kéo dậy sớm khi di chuyển. */
@@ -331,7 +333,7 @@ export class SkinnedCharacter implements CharacterView {
   protected combatBias = false;
   /** Lao người hiện tại (m, về trước), cho test. */
   lunge = 0;
-  private pendingMove: { clip: string; rate: number; left: number } | null = null;
+  private pendingMove: { clip: string; rate: number; left: number; impact: number } | null = null;
   /** Trạng thái nhận ở khung gần nhất (để quyết định có ra chiêu được không). */
   private last: AnimState | null = null;
   /** Số lần ra đòn (cho vệt/hạt theo nhân vật). */
@@ -422,7 +424,7 @@ export class SkinnedCharacter implements CharacterView {
   attack(): void {
     // Đòn lớn (playMove) đang phát hoặc đang chờ phát: bỏ cú đánh thường để khung chạm vẫn trùng lúc vùng nổ
     // (server không khóa boss khi slam nên vẫn có thể cắn trong lúc đó; chớp sát thương vẫn hiện ở engine).
-    if (this.dead || this.shot?.move || this.pendingMove) return;
+    if (this.dead || this.moveHeld() || this.pendingMove) return;
     this.playShot('attack');
   }
 
@@ -445,11 +447,20 @@ export class SkinnedCharacter implements CharacterView {
    */
   playMove(clip: string, impact: number, delay: number): boolean {
     if (!this.clips.has(clip)) return false;
-    if (this.dead || this.pendingMove || this.shot?.move) return true;
+    if (this.dead || this.pendingMove || this.moveHeld()) return true;
     const { rate, wait } = moveTiming(impact, delay);
-    if (wait > 0) this.pendingMove = { clip, rate, left: wait };
-    else this.startMove(clip, rate);
+    if (wait > 0) this.pendingMove = { clip, rate, left: wait, impact };
+    else this.startMove(clip, rate, impact);
     return true;
+  }
+
+  /**
+   * Đang phát đòn lớn CHƯA tới khung chạm (giữ nguyên, không cho đòn khác cắt). Qua khung chạm (đang thu đòn) thì đòn lớn / đòn thường kế tiếp
+   * được cắt vào (#C41: Ải Chủ chơi tay vung đòn thường ngay sau cú nện, hoặc nện ngay sau cú đớp; không thì đòn sau mất động tác).
+   */
+  private moveHeld(): boolean {
+    const sh = this.shot;
+    return !!sh?.move && !(sh.impact !== undefined && sh.action.time >= sh.impact);
   }
 
   cancelPerform(): void {
@@ -681,9 +692,9 @@ export class SkinnedCharacter implements CharacterView {
       if (this.pendingMove) {
         this.pendingMove.left -= dt;
         if (this.pendingMove.left <= 0) {
-          const { clip, rate } = this.pendingMove;
+          const { clip, rate, impact } = this.pendingMove;
           this.pendingMove = null;
-          this.startMove(clip, rate);
+          this.startMove(clip, rate, impact);
         }
       }
       if (this.shot && this.holdStates.has(want) && (!this.shot.move || want === 'stun')) {
@@ -705,7 +716,8 @@ export class SkinnedCharacter implements CharacterView {
           // Đã ngã xong (đang nằm hết `KNOCK_LIE`) mà người chơi đi lại thì đứng dậy ngay; chưa ngã xong thì chưa dậy.
           if (sh.next && sh.left <= KNOCK_LIE && a.speed > MOVE_MIN) sh.left = Math.min(sh.left, FADE_OUT_SHOT);
         }
-        if (this.glideCut && sh.state === 'attack' && !sh.move) {
+        // đòn lớn đã qua khung chạm (đang thu đòn) cũng nhường cho đi lại như đòn thường (#C41): không trượt chân khi Ải Chủ đi tiếp
+        if (this.glideCut && sh.state === 'attack' && (!sh.move || !this.moveHeld())) {
           sh.moving = a.speed > GLIDE_SPEED ? (sh.moving ?? 0) + dt : 0;
           if (sh.moving >= GLIDE_HOLD) sh.left = Math.min(sh.left, FADE_OUT_SHOT);
         }
@@ -1112,7 +1124,7 @@ export class SkinnedCharacter implements CharacterView {
     return true;
   }
 
-  private startMove(clip: string, rate: number): void {
+  private startMove(clip: string, rate: number, impact: number): void {
     let act = this.actions.get(clip);
     if (!act) {
       act = this.mixer.clipAction(this.clips.get(clip)!);
@@ -1124,7 +1136,7 @@ export class SkinnedCharacter implements CharacterView {
     act.reset();
     this.fadeTo(act, SKIN_TUNE.moveFade);
     // Trạng thái 'attack': trúng đòn không cắt ngang động tác (xem onHit).
-    this.shot = { state: 'attack', action: act, left: act.getClip().duration / rate, move: true };
+    this.shot = { state: 'attack', action: act, left: act.getClip().duration / rate, move: true, impact };
   }
 
   private fadeTo(next: THREE.AnimationAction, fade: number): void {

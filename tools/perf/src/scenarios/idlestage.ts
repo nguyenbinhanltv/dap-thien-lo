@@ -1,5 +1,5 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
-//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390|360]
+//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]
 //   Chế độ chơi tay (mặc định của game): --mode action [--boss 1] [--query touch=1] [--every 4] (tự lái `__action.autopilot`, ảnh định kỳ + perf-action.json;
 //   trận thử cục bộ Kiếm tu cấp 8 Ải 1 Tầng 1, Ải Chủ: cấp 12 Tầng 10). Mặc định --mode replay = phát lại (`play=idle`).
 //   --server 1 (cùng --mode action hoặc --query play=horde): trận THẬT qua server dev (DB tạm, nhân vật mới cấp 1, `idle.action.start/finish`), ghi
@@ -82,7 +82,7 @@ function frameStat(pg: Page): Promise<FrameStat> {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390|360]',
+  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--windup N] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : view === '360' ? [360, 800] : [1280, 720];
@@ -103,9 +103,10 @@ export default {
       Object.assign(q, { idle: 'mock', play: hordeMode ? 'horde' : 'action' });
       for (const [k, v] of Object.entries({ path: 'kiem_tu', level: boss ? 12 : 8, stage: 'ai_nk_1', tier: boss ? 10 : 1, seed: 1 })) if (!new RegExp(`(?:^|&)${k}=`).test(userQ)) q[k] = v;
     } else if (!/(?:^|&)play=/.test(userQ)) q.play = 'idle';
-    // Chế độ đo: mặc định đo đúng thứ người chơi thấy (Thủy Mặc). Không đặt thì `gameUrl` tự thêm `style=goc` (hình gốc).
+    // Mọi chế độ (chụp, chơi tay, đo `--perf`): mặc định đo đúng thứ người chơi thấy (Thủy Mặc, #C41). Hình gốc phải ghi tường minh
+    // `--query style=goc` (không đặt gì thì `gameUrl` chung của tools/perf mới tự thêm `style=goc`).
     const perfStyle = /(?:^|&)style=([^&]+)/.exec(opt('--query', ''))?.[1] ?? 'thuymac';
-    if (opt('--perf', '0') === '1' && !/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;
+    if (!/(?:^|&)style=/.test(opt('--query', ''))) q.style = perfStyle;
     const { page: pg } = await r.open({ name: 'IdleStage', quality: 'high', viewport: [w, h], query: q, extra: opt('--query', ''), seenIntro: true, ...(opt('--gender', '') ? { look: { g: opt('--gender', '') } } : {}) });
     await waitInGame(pg);
     await skipCutscene(pg, 20);
@@ -177,6 +178,24 @@ export default {
           console.log('[report]', JSON.stringify(x));
         }
       }
+      // `--windup N` (#C41): chụp thêm tối đa N khung lúc Ải Chủ đang gồng đòn (vòng nhìn xuyên đã co, `__action.see().r` < 0,7)
+      type See = { w: number; r: number; wind: number };
+      const seeOf = () => pg.evaluate(() => (window as unknown as { __action: { see?(): See } }).__action.see?.() ?? null);
+      const windups: (See | null)[] = [];
+      for (let k = 0; k < num('--windup', 0); k++) {
+        const ok = await pg
+          .waitForFunction(() => {
+            const s = (window as unknown as { __action: { see?(): See } }).__action.see?.();
+            return !!s && s.w > 0.5 && s.r < 0.7;
+          }, undefined, { timeout: 20_000, polling: 16 })
+          .then(() => true)
+          .catch(() => false);
+        if (!ok) break;
+        await snap(pg, r.out, `windup-${String(k + 1).padStart(2, '0')}.png`);
+        windups.push(await seeOf());
+        console.log('[windup]', k + 1, JSON.stringify(windups[windups.length - 1]));
+        await pg.waitForTimeout(1200);
+      }
       const f = await pg.evaluate(() => (window as unknown as { __ap: { f: number[][] } }).__ap.f);
       const cpu = f.map((x) => x[0]!).sort((a, b) => a - b);
       const draws = f.map((x) => x[1]!).sort((a, b) => a - b);
@@ -201,6 +220,7 @@ export default {
           off: frames.reduce((a, x) => a + x.off, 0),
           boss: frames.filter((x) => x.boss).map((x) => x.boss),
         },
+        ...(windups.length ? { windups } : {}),
         ...(serverRun ? { reports, runEnds: await pg.evaluate(() => (window as unknown as { __runEnds: unknown[] }).__runEnds) } : {}),
         // Biển Quái: số đo lớp nhịp (loạt, khựng, tiếng), lớp vẽ bầy và số lần HUD vẽ lại bằng React
         ...(hordeMode

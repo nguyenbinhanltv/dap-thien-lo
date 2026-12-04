@@ -5,8 +5,10 @@
 // - `Discard` (bỏ điểm ảnh, trong `outputNode`) chỉ chạy ở lượt vẽ chính: lượt bóng dùng material bóng riêng (`scene.overrideMaterial`) nên bóng của boss nguyên vẹn;
 //   lượt vẽ chính là MỘT pass MRT (màu + độ sâu chung) nên độ sâu khớp với màu (sương/hậu kỳ không thấy "boss ma").
 // - Vạch báo của boss là mesh riêng, không bị ăn (màu vạch báo không đổi). Không đỏ/cam, không cộng sáng HDR.
-// - Một uniform toàn cục (người chơi + độ mạnh) do sân khấu chơi tay ghi mỗi khung (`tmSeeThroughSet`), không cấp phát; nơi khác (Tháp, Luận Đạo,
-//   phát lại, `?style=goc`) độ mạnh 0 nên không đổi gì. Không thêm draw call.
+// - Uniform toàn cục (người chơi + độ mạnh, hệ số bán kính) do sân khấu chơi tay ghi mỗi khung (`tmSeeThroughSet`), không cấp phát; nơi khác
+//   (Tháp, Luận Đạo, phát lại, `?style=goc`) độ mạnh 0 nên không đổi gì. Không thêm draw call.
+// - Ải Chủ đang GỒNG đòn (#C41: vạch báo đặc chiêu / vung đòn thường) thì vòng thu còn `TM_SEE_WIND` × bán kính trong `TM_SEE_WIND_EASE` giây:
+//   đầu / vuốt đang báo đòn trên thân không bị lỗ ăn mất, người chơi vẫn thấy ngực mình.
 import * as THREE from 'three/webgpu';
 import { cameraProjectionMatrix, cameraViewMatrix, color, Discard, float, Fn, If, mix, mx_noise_float, output, positionLocal, positionView, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -29,15 +31,39 @@ export const TM_SEE_GOLD = 0.45;
 /** Thời gian (giây) vòng nhìn xuyên hiện / tắt khi có / hết Ải Chủ: không bật tắt giật. */
 export const TM_SEE_FADE = 0.3;
 
+/** Hệ số bán kính vòng lúc Ải Chủ gồng đòn (#C41) và thời gian (giây) co / giãn giữa 1 và hệ số đó (làm mượt smoothstep). */
+export const TM_SEE_WIND = 0.6;
+export const TM_SEE_WIND_EASE = 0.15;
+
 /** Khóa trên `material.userData`: material đã gắn lớp nhìn xuyên. */
 export const TM_SEE_PATCHED = 'tmSeeThrough';
 
 /** xyz = điểm ngực người chơi (thế giới), w = độ mạnh 0..1. */
 const target = uniform(new THREE.Vector4(0, 0, 0, 0));
+/** Hệ số bán kính vòng (1 = `TM_SEE_R`; `TM_SEE_WIND` lúc Ải Chủ gồng đòn). */
+const radMul = uniform(1);
 
-/** Ghi vị trí người chơi + độ mạnh (gọi mỗi khung từ sân khấu chơi tay; không cấp phát). `w` = 0 tắt hẳn. */
-export function tmSeeThroughSet(x: number, y: number, z: number, w: number): void {
+/** Ghi vị trí người chơi + độ mạnh + hệ số bán kính (gọi mỗi khung từ sân khấu chơi tay; không cấp phát). `w` = 0 tắt hẳn. */
+export function tmSeeThroughSet(x: number, y: number, z: number, w: number, rMul = 1): void {
   (target.value as THREE.Vector4).set(x, y, z, w);
+  radMul.value = rMul;
+}
+
+/** Hệ số bán kính hiện tại (để kiểm / công cụ đo). */
+export function tmSeeThroughRadius(): number {
+  return radMul.value as number;
+}
+
+/** Bước pha co vòng `u` 0..1 về đích `wind` (Ải Chủ đang gồng đòn = 1) trong `TM_SEE_WIND_EASE` giây (hàm thuần). */
+export function tmSeeWindStep(u: number, wind: boolean, dt: number): number {
+  const k = dt / TM_SEE_WIND_EASE;
+  return wind ? Math.min(1, u + k) : Math.max(0, u - k);
+}
+
+/** Pha co `u` 0..1 → hệ số bán kính (1 → `TM_SEE_WIND`, smoothstep: vào / ra êm, không giật). */
+export function tmSeeWindMul(u: number): number {
+  const t = Math.min(1, Math.max(0, u));
+  return 1 - (1 - TM_SEE_WIND) * t * t * (3 - 2 * t);
 }
 
 /** Độ mạnh hiện tại (để kiểm / công cụ đo). */
@@ -70,7 +96,8 @@ export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1): M 
   const src = (m.outputNode as Node | null) ?? output;
   // Mọi thứ trong MỘT hàm bọc `outputNode` (cuối shader màu): tính mức ăn / ngưỡng, bỏ điểm ảnh (`Discard`) khi vượt ngưỡng, không thì tô viền.
   // Hai nhánh theo uniform / vùng liền: độ mạnh 0 (Tháp, Luận Đạo, phát lại, không có Ải Chủ) bỏ cả phép chiếu lẫn nhiễu; ngoài vòng / sau
-  // người chơi bỏ nhiễu. (Đặt vào `maskNode` thì nhánh `If` lồng trong điều kiện `discard` của three không chạy: lỗ không hiện.)
+  // người chơi bỏ nhiễu. (#C38 ghi rằng đặt vào `maskNode` + `If` lồng thì lỗ không hiện; điều đó CHƯA được kiểm chứng (không có ảnh / bản
+  // tái hiện), chỉ là lý do đã chọn `outputNode`. Đừng coi là hạn chế đã xác nhận của three.)
   // Công thức mức ăn khớp `tmSeeCut` (bản JS để kiểm): sửa một bên thì sửa cả bên kia.
   const see = Fn(([base]: [Node]) => {
     const b = base as ReturnType<typeof vec4>;
@@ -80,8 +107,9 @@ export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1): M 
       const tV = cameraViewMatrix.mul(vec4(target.xyz, 1)).toVar();
       const tC = cameraProjectionMatrix.mul(tV);
       const tN = tC.xy.div(tC.w).toVar();
-      const rx = cameraProjectionMatrix.mul(tV.add(vec4(TM_SEE_R, 0, 0, 0)));
-      const ry = cameraProjectionMatrix.mul(tV.add(vec4(0, TM_SEE_R, 0, 0)));
+      const R = radMul.mul(TM_SEE_R);
+      const rx = cameraProjectionMatrix.mul(tV.add(vec4(R, 0, 0, 0)));
+      const ry = cameraProjectionMatrix.mul(tV.add(vec4(0, R, 0, 0)));
       const rad = vec2(rx.x.div(rx.w).sub(tN.x).abs(), ry.y.div(ry.w).sub(tN.y).abs()).max(vec2(1e-4));
       const fC = cameraProjectionMatrix.mul(vec4(positionView, 1));
       const q = fC.xy.div(fC.w).sub(tN).div(rad).length();
