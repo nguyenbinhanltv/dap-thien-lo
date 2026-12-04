@@ -148,8 +148,19 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, auto));
   gap: 4px 28px;
-  border-top: 1px solid color-mix(in srgb, var(--u-tm-ink) 18%, transparent);
+  position: relative;
 }
+/* vạch mực trên khối: kéo ra từ giữa CÙNG nhịp dòng đầu (vòng #C36; trước là border-top hiện sẵn trước khi các dòng nổi) */
+.dp-gains::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--u-tm-ink) 22%, transparent) 18% 82%, transparent);
+  transform-origin: 50% 50%;
+  animation: dp-rule 420ms var(--tm-mist-ease, ease-out) 2.05s backwards;
+}
+@keyframes dp-rule { from { transform: scaleX(0); opacity: 0; } }
 .dp-gains li {
   display: flex;
   align-items: baseline;
@@ -255,6 +266,7 @@
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-pool { opacity: 0.42; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-realm::after { animation: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-act::before { animation: none; transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-gains::before { animation: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-flakes { display: none; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.dp, .dp-pool, .dp-rise, .dp-burst, .dp-kicker, .dp-realm, .dp-seal, .dp-gains li, .dp-act, .dp-act .tm-bw) { animation: none; transition: none; }
@@ -263,5 +275,6 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-pool { opacity: 0.42; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-realm::after { animation: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-act::before { animation: none; transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-gains::before { animation: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-flakes { display: none; }
 }

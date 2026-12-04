@@ -4,7 +4,10 @@
  *   .tw-head      thẻ đầu: tháp mực (trái) + tên tháp trên vệt mực, mùa, hai ấn kỷ lục số thư pháp (phải)
  *   .tw-spire     tháp mực năm tầng: chồng tầng nghiêng phối cảnh (ngọn hẹp lại), ngọn chìm vào sương (mask), khung cắt để chồng tầng trượt
  *                 khi leo (TowerPanel.tsx dời bằng Web Animations); tầng đã qua thếp kim, tầng sắp đánh viền ngọc thở nhẹ, tinh anh / Ải Chủ có ấn
- *   .tw-last      dòng kết quả nổi lên từ sương (`tm-mist-rise`); `.tw-best` = ấn mực chữ kim, vệt lá vàng quét một lần
+ *   .tw-rule      luật / `.tw-settled` thưởng mùa trước: mảnh giấy xé có nét cọ dọc (vòng #C36; trước: hộp viền 1 px + vạch thẳng)
+ *   .tw-act       nút leo trên vũng mực loang (rê loang rộng, nhấn co đậm; trong lượt leo vũng ánh ngọc)
+ *   .tw-last      "nhật ký leo" (vòng #C36): mực loang từ trái sang, ấn số tầng đóng xuống, nét cọ ngọc theo máu còn mang sang;
+ *                 dừng lượt = ấn mực khô nghiêng; `.tw-best` = ấn mực chữ kim, vệt lá vàng quét một lần
  *   .tw-board     "bảng vàng" khung gỗ mực viền kim có mái (cùng ngôn ngữ bảng Luận Đạo), dòng nối đuôi nhau nổi lên
  *
  * Chỉ transform / opacity / filter / mask trong chuyển động; giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
@@ -224,51 +227,181 @@
   clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
 }
 
-/* ── Luật, thưởng mùa trước, nút ── */
-.tw-rule {
+/* ── Khu leo (vòng #C36): luật / thưởng mùa trước = mảnh giấy xé có nét cọ dọc; nút leo trên vũng mực; "nhật ký leo" ── */
+.tw-rule,
+.tw-settled {
+  position: relative;
+  isolation: isolate;
   margin: 0;
-  padding: 6px 10px 6px 14px;
+  padding: 8px 12px 9px 22px;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--u-tm-ink-dim);
-  background: var(--u-tm-paper);
-  box-shadow:
-    inset 3px 0 0 var(--u-tm-ink-dim),
-    inset 0 0 0 1px var(--u-tm-paper-line);
+  text-wrap: pretty;
+}
+/* giấy: loang mực nhạt góc trái dưới, mép hơi xé (không còn hộp viền 1 px) */
+.tw-rule::before,
+.tw-settled::before,
+.tw-last::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 0% 100%, var(--u-tm-bleed-a), transparent 58%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--u-tm-bleed-b) 45%, transparent), transparent 42%),
+    var(--u-tm-paper);
+  clip-path: polygon(0 4%, 18% 0, 47% 3%, 76% 0, 100% 4%, 99.4% 52%, 100% 96%, 72% 100%, 41% 97%, 12% 100%, 0 95%, 0.6% 48%);
+}
+/* mép trái: nét cọ dọc đầu đậm, đuôi vuốt khô (thay vạch 3 px thẳng) */
+.tw-rule::after,
+.tw-settled::after,
+.tw-last::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 8px;
+  z-index: -1;
+  width: 4px;
+  background: linear-gradient(180deg, var(--tw-stroke, var(--u-tm-ink-dim)) 0 62%, color-mix(in srgb, var(--tw-stroke, var(--u-tm-ink-dim)) 30%, transparent));
+  clip-path: polygon(30% 0, 100% 3%, 80% 40%, 100% 74%, 55% 100%, 0 96%, 20% 55%, 0 18%);
+  opacity: 0.85;
 }
 .tw-settled {
-  margin: 0;
-  padding: 8px 12px;
+  --tw-stroke: var(--u-tm-gold);
+
   font-size: 13px;
-  background: color-mix(in srgb, var(--u-tm-gold) 14%, var(--u-tm-paper-lo));
-  box-shadow: inset 0 0 0 1px var(--u-tm-gold);
+  color: var(--u-tm-ink);
 }
+/* thưởng mùa trước: thêm loang lá vàng góc phải trên */
+.tw-settled::before {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--u-tm-gold) 26%, transparent), transparent 46%),
+    radial-gradient(ellipse at 0% 100%, var(--u-tm-bleed-a), transparent 58%),
+    var(--u-tm-paper);
+}
+
+/* nút leo đứng trên vũng mực loang: rê = vũng loang rộng, nhấn = vũng co đậm (nút lún do kit `tm-weighty`) */
 .tw-act {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
+  padding-bottom: 4px;
 }
-/* dòng kết quả: vạch ngọc (qua tầng) / mực nhạt (dừng lượt) bên trái */
+.tw-act::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  bottom: -6px;
+  z-index: -1;
+  width: 250px;
+  max-width: 100%;
+  height: 24px;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-ink) 26%, transparent), color-mix(in srgb, var(--u-tm-ink) 8%, transparent) 70%, transparent);
+  transform-origin: 30% 50%;
+  transition: transform 260ms var(--tm-mist-ease, ease-out), filter 200ms ease-out;
+  pointer-events: none;
+}
+/* đang trong lượt leo: vũng ánh ngọc */
+.tw-act[data-run]::after {
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-jade) 30%, transparent), color-mix(in srgb, var(--u-tm-ink) 8%, transparent) 70%, transparent);
+}
+.tw-act:has(.tm-brush:active:not(:disabled):not(.is-lock))::after {
+  transform: scale(0.9, 0.8);
+  filter: brightness(0.8);
+}
+@media (hover: hover) {
+  .tw-act:has(.tm-brush:hover:not(:active):not(:disabled):not(.is-lock))::after { transform: scale(1.14, 1.2); }
+}
+.tw-need::before {
+  content: '·';
+  margin-right: 6px;
+  color: var(--u-tm-ink);
+}
+
+/* "nhật ký leo": ấn số tầng (trái) · câu kết quả + nét cọ ngọc theo máu còn · ấn Kỷ lục mới; mực loang từ trái sang khi hiện */
 .tw-last {
-  display: flex;
-  flex-wrap: wrap;
+  --tw-stroke: var(--u-tm-jade);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
+  gap: 4px 12px;
   margin: 0;
-  padding: 6px 10px 6px 14px;
+  padding: 8px 12px 9px 20px;
   font-size: 13px;
-  background: var(--u-tm-paper);
-  box-shadow:
-    inset 3px 0 0 var(--u-tm-jade),
-    inset 0 0 0 1px var(--u-tm-paper-line);
+  animation: tw-ink-in 460ms var(--tm-mist-ease, ease-out) backwards;
 }
 .tw-last[data-won='0'] {
+  --tw-stroke: var(--u-tm-wash);
+
   color: var(--u-tm-ink-dim);
-  box-shadow:
-    inset 3px 0 0 var(--u-tm-wash),
-    inset 0 0 0 1px var(--u-tm-paper-line);
 }
+@keyframes tw-ink-in {
+  from { clip-path: inset(0 100% 0 0); filter: blur(2px); }
+  60% { filter: blur(0); }
+  to { clip-path: inset(0 -20px 0 0); filter: none; }
+}
+/* ấn số tầng: mực đặc chữ giấy, vành ngọc trong; đóng xuống (to → nhún → yên) */
+.tw-last-seal {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  font: 700 19px/1 var(--u-font-thuphap);
+  font-style: normal;
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-paper);
+  background: var(--u-tm-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--u-tm-ink),
+    inset 0 0 0 4px color-mix(in srgb, var(--u-tm-jade) 75%, transparent);
+  clip-path: polygon(4% 6%, 50% 0, 96% 4%, 100% 50%, 95% 96%, 48% 100%, 3% 95%, 0 46%);
+  animation: tw-stamp 320ms cubic-bezier(0.3, 1.5, 0.5, 1) 140ms backwards;
+}
+/* dừng lượt: ấn mực khô nghiêng nhẹ, không vành ngọc */
+.tw-last[data-won='0'] .tw-last-seal {
+  background: color-mix(in srgb, var(--u-tm-ink-dim) 70%, var(--u-tm-paper));
+  box-shadow: none;
+  rotate: -4deg;
+}
+@keyframes tw-stamp {
+  from { opacity: 0; transform: scale(1.5) rotate(-8deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(1deg); }
+  to { opacity: 1; transform: none; }
+}
+.tw-last-t {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+/* máu mang sang: rãnh mực nhạt + nét cọ ngọc vẽ ra theo `--tw-hp` (0–1) */
+.tw-hp {
+  position: relative;
+  display: block;
+  width: min(100%, 220px);
+  height: 5px;
+  background: color-mix(in srgb, var(--u-tm-ink) 10%, transparent);
+  clip-path: polygon(0 30%, 4% 0, 60% 12%, 100% 0, 98% 100%, 40% 86%, 2% 100%);
+}
+.tw-hp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* đầu nét có chút kim (như thanh máu Luận Đạo #C13): nét co theo máu nên đầu kim luôn ở mép máu */
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-jade) 70%, var(--u-tm-ink)), var(--u-tm-jade) 78%, color-mix(in srgb, var(--u-tm-gold) 75%, var(--u-tm-jade)));
+  transform: scaleX(var(--tw-hp, 1));
+  transform-origin: 0 50%;
+  animation: tw-hp-draw 560ms var(--tm-mist-ease, ease-out) 280ms backwards;
+}
+@keyframes tw-hp-draw { from { transform: scaleX(0); } }
 .tw-best {
   position: relative;
   overflow: hidden;
@@ -281,8 +414,21 @@
 .tw-best > .tm-cur-glint {
   inset: 0;
 }
+/* chú thích cuối trang: nét mực mảnh phía trên, ngắt dòng cân (hết "30…" mồ côi ở màn hẹp) */
 .tw-hint {
-  font-size: 11px;
+  position: relative;
+  padding-top: 8px;
+  font-size: 12px;
+  text-wrap: balance;
+}
+.tw-hint::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(46%, 220px);
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--u-tm-ink) 30%, transparent), transparent);
 }
 
 /* ── Bảng vàng của Tháp ── */
@@ -417,17 +563,31 @@
     gap: 8px;
     padding: 6px 4px;
   }
+  .tw-last {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .tw-last > .tw-best {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
-/* ── Giảm chuyển động: quầng ngọc đứng yên ở độ sáng giữa ── */
+/* ── Giảm chuyển động: quầng ngọc đứng yên ở độ sáng giữa; khu leo hiện thẳng (giả phần tử viết riêng, không nằm trong :is()) ── */
 :root[data-reduce-motion='true'] .tw-rung[data-state='next'] .tw-fl::after,
 :root[data-reduce-motion='1'] .tw-rung[data-state='next'] .tw-fl::after {
   animation: none;
   opacity: 0.7;
 }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.tw-last, .tw-last-seal) { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tw-hp::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .tw-act::after { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tw-rung[data-state='next'] .tw-fl::after {
     animation: none;
     opacity: 0.7;
   }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.tw-last, .tw-last-seal) { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tw-hp::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .tw-act::after { transition: none; }
 }

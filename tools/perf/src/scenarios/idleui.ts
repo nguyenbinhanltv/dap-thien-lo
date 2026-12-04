@@ -74,6 +74,17 @@ const gearEquip = async (pg: Page) => {
   await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
 };
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
+/** Mở lượt leo rồi đánh `n` tầng; khu leo cuộn vào giữa khung trước lần bấm cuối, chuột rời trang. */
+const towerRun = async (pg: Page, n: number): Promise<void> => {
+  await towerTab(pg);
+  await pg.getByTestId('idle-tower-start').click();
+  for (let i = 0; i < n; i++) {
+    await pg.getByTestId('idle-tower-next').waitFor();
+    if (i === n - 1) await pg.evaluate(`document.querySelector('.tw-act')?.scrollIntoView({ block: 'center' })`);
+    await pg.getByTestId('idle-tower-next').click();
+  }
+  await pg.mouse.move(2, 2);
+};
 /**
  * Nút chữ của kit (`BrushButton variant="text"`, vòng #C26): mở trang, rồi rê chuột / tiêu điểm bàn phím / giữ chuột nhấn lên một nút.
  * `sel` = nút đang chọn của cùng hàng (rê lên nó phải giữ vệt kim). Tiêu điểm: focus() rồi Tab, Shift+Tab để trình duyệt coi là bàn phím (:focus-visible).
@@ -234,6 +245,10 @@ const SHOTS: Shot[] = [
   // Đạp Thiên Tháp (Thiên Thử): Tháp giả `tower=<tầng>` của trang xem; khóa cấp (save mid), đang leo + Kỷ lục mới, bảng Tháp của nhóm
   { name: 'tower', query: 'tab=arena&demo=far&tower=23', steps: towerTab },
   { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },
+  // Khu leo Tháp (vòng #C36): sau hai tầng, cuộn tới khu leo; nhịp ấn tầng đang đóng (dừng animation 180 ms sau khi bấm); rê nút leo.
+  { name: 'tower-act', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerRun(pg, 2); await pg.waitForTimeout(1200); } },
+  { name: 'tower-hit', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerRun(pg, 1); await pg.waitForTimeout(180); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
+  { name: 'tower-hover', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.evaluate(`document.querySelector('.tw-act')?.scrollIntoView({ block: 'center' })`); await pg.getByTestId('idle-tower-start').hover(); await pg.waitForTimeout(400); } },
   { name: 'tower-run', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-start').click(); await pg.getByTestId('idle-tower-next').click(); await pg.getByTestId('idle-tower-next').click(); await pg.waitForTimeout(900); } },
   { name: 'tower-board', query: 'tab=arena&demo=far&tower=23', steps: async (pg) => { await towerTab(pg); await pg.getByTestId('idle-tower-board-toggle').click(); await pg.waitForTimeout(600); await pg.getByTestId('idle-tower-board-rows').scrollIntoViewIfNeeded(); } },
   // Tranh Thủy Mặc ngoài trang bị (atlas `icons-tm`/`icons-por`, `TmArt`): Pháp Lệnh (icon chiêu), Hướng Tu. Linh Bạn / Luyện Đan / Tông Môn chỉ có ở API server (test `TmArt.render.test.tsx`)

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { TOWER_BOSS_EVERY, TOWER_ELITE_EVERY, TOWER_MAX_FLOOR, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkRing, MIST_EASE, PulseText, TOP_GLINT_MS, TmIcon, inkMotionOff, topGlint } from '../../u2/tm';
 import { play } from '../../u2/tm/topbar';
@@ -88,6 +88,8 @@ function NewBest() {
  * Đạp Thiên Tháp: mở lượt leo, đánh từng tầng (HP/MP mang sang, thua thì dừng), xem kỷ lục mùa và toàn thời. Server quyết định mọi thứ.
  * Vòng tinh chỉnh #C2 ("Cổ Tịch Sống"): thẻ đầu có tháp mực năm tầng + tên tháp trên vệt mực + hai ấn kỷ lục số thư pháp; nút cọ kim `tm-weighty`;
  * dòng kết quả nổi lên từ sương, Kỷ lục mới lóe lá vàng; bảng Tháp của nhóm thành "bảng vàng" (TowerBoard.tsx). Chỉ đọc số server gửi.
+ * Vòng #C36 (khu leo dưới thẻ đầu): luật = mảnh giấy xé có nét cọ dọc; nút leo đứng trên vũng mực loang (rê loang rộng, nhấn lún);
+ * dòng kết quả = "nhật ký leo": ấn số tầng đóng xuống, mực loang từ trái sang, nét cọ ngọc theo máu còn mang sang tầng sau.
  */
 export function TowerPanel({ api }: { api: IdleApi }) {
   const v = useIdleView(api);
@@ -147,12 +149,12 @@ export function TowerPanel({ api }: { api: IdleApi }) {
           <BrushButton variant="gold" size="l" icon="up" locked title={I('tower.need', { n: tw.minLevel })}>
             {I('tower.start')}
           </BrushButton>
-          <small className="idle-dim">{I('tower.need', { n: tw.minLevel })}</small>
+          <small className="idle-dim tw-need">{I('tower.need', { n: tw.minLevel })}</small>
         </div>
       ) : !api.tower ? (
         <p className="idle-note">{I('tower.local')}</p>
       ) : (
-        <div className="tw-act">
+        <div className="tw-act" data-run={inRun ? '1' : undefined}>
           <PillPicker v={v} />
           {inRun ? (
             <BrushButton variant="gold" size="l" icon="up" disabled={busy} onClick={() => void go(false)} data-testid="idle-tower-next">
@@ -167,14 +169,22 @@ export function TowerPanel({ api }: { api: IdleApi }) {
       )}
       {last && (
         <p
-          className="tw-last tm-mist-rise"
+          className="tw-last"
           key={`${last.floor}:${last.won ? 1 : 0}`}
           data-won={last.won ? '1' : '0'}
           role="status"
           data-testid="idle-tower-last"
         >
-          <span>
-            {last.won ? I('tower.last.win', { n: last.floor, hp: Math.round(last.hpFrac * 100) }) : I('tower.last.lose', { n: last.floor })}
+          {/* ấn số tầng vừa đánh đóng xuống (chỉ hình; câu đầy đủ ở dòng chữ) */}
+          <i className="tw-last-seal" aria-hidden="true">
+            {last.floor}
+          </i>
+          <span className="tw-last-t">
+            <span>
+              {last.won ? I('tower.last.win', { n: last.floor, hp: Math.round(last.hpFrac * 100) }) : I('tower.last.lose', { n: last.floor })}
+            </span>
+            {/* máu mang sang tầng sau: nét cọ ngọc (chỉ hình, số đã ở câu trên) */}
+            {last.won && <i className="tw-hp" aria-hidden="true" style={{ '--tw-hp': Math.max(0, Math.min(1, last.hpFrac)) } as CSSProperties} />}
           </span>
           {last.newBest && <NewBest />}
         </p>
