@@ -226,7 +226,11 @@ export class LongUyenFx {
     // dọn tại chỗ (không `filter`/closure mỗi khung)
     const casts = this.casts;
     let n = 0;
-    for (const s of casts) if (this.step(s, d)) casts[n++] = s;
+    // vòng chỉ số, không `for…of` (tầng JIT thấp cấp phát kết quả iterator mỗi bước); độ dài đọc sống như `for…of`
+    for (let i = 0; i < casts.length; i++) {
+      const s = casts[i]!;
+      if (this.step(s, d)) casts[n++] = s;
+    }
     casts.length = n;
     longUyenCastIfAny()?.update(dt);
   }

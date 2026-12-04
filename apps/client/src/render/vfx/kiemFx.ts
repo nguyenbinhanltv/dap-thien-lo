@@ -32,7 +32,7 @@ import { groundAt } from '../../base/levelCtx';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { longUyenTexture } from '../weapons/longUyen/materials';
-import { vnoise, type N } from './common';
+import { markUpload, vnoise, type N } from './common';
 import { MacNhanFx, setMacNhanStyle } from './macNhanFx';
 import { ThienTramFx, setThienTramStyle } from './thienTramFx';
 import { KiemQuatFx, setKiemQuatStyle } from './kiemQuatFx';
@@ -183,14 +183,8 @@ class Inst {
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = m;
     this.mesh.visible = m > 0;
     if (m <= 0) return;
-    this.mesh.instanceMatrix.clearUpdateRanges();
-    this.mesh.instanceMatrix.addUpdateRange(0, n * 16);
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.attr) {
-      this.attr.clearUpdateRanges();
-      this.attr.addUpdateRange(0, n * this.attr.itemSize);
-      this.attr.needsUpdate = true;
-    }
+    markUpload(this.mesh.instanceMatrix, n * 16);
+    if (this.attr) markUpload(this.attr, n * this.attr.itemSize);
   }
 }
 
@@ -949,7 +943,9 @@ export class KiemFx {
   // ======== API cho kịch bản chiêu ========
   /** Hẹn giờ (giây trình diễn). Hàng 128 chỗ, quá thì bỏ. */
   after(sec: number, fn: () => void): void {
-    for (const l of this.later) {
+    const later = this.later;
+    for (let i = 0; i < later.length; i++) {
+      const l = later[i]!;
       if (l.fn) continue;
       l.t = this.clock + sec;
       l.fn = fn;
@@ -1177,7 +1173,9 @@ export class KiemFx {
   }
 
   private job(kind: number, dur: number): Job | null {
-    for (const j of this.jobs) {
+    const jobs = this.jobs;
+    for (let i = 0; i < jobs.length; i++) {
+      const j = jobs[i]!;
       if (j.active) continue;
       j.active = true;
       j.kind = kind;
@@ -1433,15 +1431,19 @@ export class KiemFx {
     this.ht?.update(dt);
     this.lk?.update(dt, this.cam);
     this.tk?.update(dt, this.cam);
-    // việc hẹn giờ
-    for (const l of this.later) {
+    // việc hẹn giờ (vòng chỉ số, không `for…of`: tầng JIT thấp vẫn cấp phát đối tượng kết quả iterator mỗi bước)
+    const later = this.later;
+    for (let i = 0; i < later.length; i++) {
+      const l = later[i]!;
       if (l.fn && l.t <= this.clock) {
         const fn = l.fn;
         l.fn = null;
         fn();
       }
     }
-    for (const t of this.tickers) {
+    const tickers = this.tickers;
+    for (let i = 0; i < tickers.length; i++) {
+      const t = tickers[i]!;
       if (!t.fn) continue;
       t.age += dt;
       const keep = t.fn(dt, t.age, Math.min(1, t.age / t.dur));
@@ -1573,7 +1575,9 @@ export class KiemFx {
     let pHi = 0;
     let gHi = 0;
     let dHi = 0;
-    for (const j of this.jobs) {
+    const jobs = this.jobs;
+    for (let ji = 0; ji < jobs.length; ji++) {
+      const j = jobs[ji]!;
       if (!j.active) continue;
       j.age += dt;
       const p = clamp01(j.age / j.dur);
@@ -1728,7 +1732,9 @@ export class KiemFx {
   }
 
   private stepSpirals(dt: number): void {
-    for (const sp of this.spirals) {
+    const spirals = this.spirals;
+    for (let i = 0; i < spirals.length; i++) {
+      const sp = spirals[i]!;
       if (!sp.active) continue;
       sp.age += dt;
       const p = clamp01(sp.age / sp.dur);

@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 import { abs, atan, cameraNear, clamp, exp, float, floor, fract, instancedBufferAttribute, length, max, min, mix, modelViewProjection, pow, sin, smoothstep, step, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
-import { type N, vnoise } from './common';
+import { markUpload, type N, vnoise } from './common';
 import { LONG_UYEN_STYLES, type LongUyenStyleKey } from '../weapons/longUyen/styles';
 
 /** Số trận đồ / lưỡi trăng sống cùng lúc tối đa (mình + đối thủ Luận Đạo, chiêu chồng nhau). Quá thì bỏ hiệu ứng mới (không cướp chỗ cái đang chạy). */
@@ -346,9 +346,7 @@ function crescentMaterial(A: THREE.InstancedBufferAttribute, B: THREE.InstancedB
 
 /** Đánh dấu `n` instance đầu cần tải lên (không cấp phát mảng mỗi khung). */
 function mark(at: THREE.InstancedBufferAttribute, n: number): void {
-  at.clearUpdateRanges();
-  at.addUpdateRange(0, n * at.itemSize);
-  at.needsUpdate = true;
+  markUpload(at, n * at.itemSize);
 }
 
 class InstSet {
@@ -446,11 +444,18 @@ export class LongUyenCastFx {
     // dọn tại chỗ (không `filter`/closure mỗi khung: vòng render không cấp phát)
     const arrays = this.arrays;
     let na = 0;
-    for (const a of arrays) if ((a.t += d * a.rate) < a.charge + Math.max(ARRAY_DISSOLVE + 0.15, SHOCK_SEC)) arrays[na++] = a;
+    // vòng chỉ số, không `for…of` (tầng JIT thấp cấp phát kết quả iterator mỗi bước)
+    for (let i = 0; i < arrays.length; i++) {
+      const a = arrays[i]!;
+      if ((a.t += d * a.rate) < a.charge + Math.max(ARRAY_DISSOLVE + 0.15, SHOCK_SEC)) arrays[na++] = a;
+    }
     arrays.length = na;
     const cres = this.crescents;
     let nc = 0;
-    for (const c of cres) if ((c.t += d * c.rate) < c.delay + c.travel + c.linger) cres[nc++] = c;
+    for (let i = 0; i < cres.length; i++) {
+      const c = cres[i]!;
+      if ((c.t += d * c.rate) < c.delay + c.travel + c.linger) cres[nc++] = c;
+    }
     cres.length = nc;
     for (let i = 0; i < na; i++) {
       const a = arrays[i]!;
@@ -460,7 +465,8 @@ export class LongUyenCastFx {
       this.ground.setStyle(i, STYLE_COL[a.style], false);
     }
     let n = 0;
-    for (const c of this.crescents) {
+    for (let ci = 0; ci < cres.length; ci++) {
+      const c = cres[ci]!;
       const lt = c.t - c.delay;
       if (lt < 0) continue; // chưa tới lúc mọc: không vẽ
       const k = Math.min(1, lt / c.travel);
