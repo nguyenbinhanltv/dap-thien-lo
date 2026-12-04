@@ -27,7 +27,7 @@ import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, L
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
-import { AIM_BACK_LINGER, AimHold, aimHoldSec, aimRunBack, aimYaw, bodyYawWhileAiming, slewYaw, twistToward, TWIST_MAX, TWIST_MOVE_MIN, type RenderPose } from '../action/renderLerp';
+import { AIM_BACK_LINGER, AimHold, CHEST_AIM_IN, CHEST_AIM_OUT, aimHoldSec, aimRunBack, aimYaw, bodyYawWhileAiming, slewYaw, twistToward, TWIST_MAX, TWIST_MOVE_MIN, type RenderPose } from '../action/renderLerp';
 import type { CastAim } from '../action/liveSource';
 import { v4KeyOf } from '../character/tripoV4';
 
@@ -157,6 +157,8 @@ export class StagePresenter {
    * ngắm (kẹp `TWIST_MAX`); đứng ra chiêu = 0 (quay cả thân như #C55). Model nhận qua `CharacterView.setTwist`.
    */
   private meTwist = 0;
+  /** Trọng số chỉnh ngực đúng hướng ngắm (#C75, `CharacterView.setTwist` `aimW`): 1 lúc giữ hướng ngắm, mờ vào `CHEST_AIM_IN` / ra `CHEST_AIM_OUT` (1/s). */
+  private meAimW = 0;
   /** Đang chạy lùi khi giữ hướng ngắm (#C69, `aimRunBack`): hông quay lưng về hướng chạy. */
   private meBack = false;
   /** Hướng ngực của mình trong thế giới (rad, #C69): `meTwist` = phần lệch so với thân, kẹp `TWIST_MAX`. */
@@ -231,7 +233,7 @@ export class StagePresenter {
     this.meSpeed = 0;
     this.meRender.yaw = Number.NaN;
     this.aimHold.clear();
-    this.meTwist = this.meVx = this.meVz = 0;
+    this.meTwist = this.meAimW = this.meVx = this.meVz = 0;
     this.meBack = false;
     this.backUntil = Number.NEGATIVE_INFINITY;
     this.meChest = Number.NaN;
@@ -346,6 +348,7 @@ export class StagePresenter {
     // đứng trên hướng ngắm (trong tầm vặn), không quay theo thân rồi mới vặn lại. Không chạy / hết giữ: ngực về theo thân, góc vặn về 0.
     this.meChest = slewYaw(this.meChest, run ? this.aimHold.yaw : r.yaw, dt);
     this.meTwist = twistToward(this.meChest, r.yaw);
+    this.meAimW = Math.max(0, Math.min(1, this.meAimW + Math.max(-CHEST_AIM_OUT * dt, Math.min(CHEST_AIM_IN * dt, (held ? 1 : 0) - this.meAimW))));
   }
 
   /**
@@ -415,7 +418,7 @@ export class StagePresenter {
     this.eng.renderPos.set(r.x, groundAt(r.x, r.z), r.z);
     this.eng.facing = r.yaw;
     this.eng.speed = this.meSpeed < 0.05 ? 0 : this.meSpeed;
-    this.eng.ents?.players.get(this.eng.sid)?.model.setTwist?.(this.meTwist);
+    this.eng.ents?.players.get(this.eng.sid)?.model.setTwist?.(this.meTwist, this.meAimW);
   }
 
   monId(idx: number): string {

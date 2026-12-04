@@ -69,9 +69,10 @@ export interface CharacterView {
   perform?(pose: string, o?: PerformOpts): boolean;
   /**
    * Vặn thân trên (rad, quanh trục đứng, + = cùng chiều tăng yaw) so với hông/chân (vòng #C60): ra chiêu lúc đang chạy thì gốc model giữ hướng chạy,
-   * cột sống vặn về hướng ngắm. Model không có rig người thì bỏ qua.
+   * cột sống vặn về hướng ngắm. Model không có rig người thì bỏ qua. `aimW` (0..1, #C75): trọng số chỉnh NGỰC đúng về hướng ngắm lúc giữ hướng ngắm
+   * tới khung chém (bù phần lệch do độ đổ thân trên và một phần, có trần, do tư thế vai của clip); mờ vào/ra do bên gọi làm mượt.
    */
-  setTwist?(rad: number): void;
+  setTwist?(rad: number, aimW?: number): void;
   /** Bậc phát sáng của vũ khí theo cường hóa (0, 1 từ +7, 2 từ +10); model không hỗ trợ thì bỏ qua. */
   setWeaponGlow?(stage: number): void;
   /** Thân Pháp (TP-3): hướng tu của nhân vật (khóa `PATH_TP`, undefined = chưa bật riêng) để chạy lớp riêng của hướng đó (idle, lướt thấp, nét kéo); model không hỗ trợ thì bỏ qua. */
