@@ -100,6 +100,20 @@ export const V4_CAST_POSES: Readonly<Record<string, readonly [clip: string, hit:
  * khung quay xương của asset). Nền (đứng/chạy/đả tọa) thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
  */
 export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate' } as const;
+/**
+ * Trạng thái nền mà bộ kt thay clip Tripo, theo model. Kiếm tu NAM giữ clip `run` của Tripo (#C54): `kt_run` của nam có sải 0,35 m (Tripo `run` 0,92 m),
+ * phải phát ~6,5× mới khớp 6 m/s nên bị kẹp 2,2× và bàn chân chống trượt tới 140–155% tốc độ thân ("trượt băng"); pose IK `kt_run` (bản `?chr=hi`)
+ * cũng không có số đo riêng. Đo tư thế đứng chân ở hệ model (#C54): Tripo `run` nam quét 3,56 m/s ở 1× (sải 0,95 m), `kt_run` nam 0,3–1,1 m/s.
+ * Kiếm tu nữ giữ `kt_run` Tripo riêng (sải 0,6 m, quét ~1,95 m/s: ở trần 2,2× chân còn trượt ~28% tốc độ thân, không phải lỗi "trượt băng" như nam).
+ */
+const KT_BASE_STATES: Record<V4Key, readonly (keyof typeof KT_BASE)[]> = {
+  m: ['idle', 'meditate'],
+  lp: ['idle', 'meditate'],
+  f: ['idle', 'run', 'meditate'],
+  flp: ['idle', 'run', 'meditate'],
+  lt: [],
+  ltlp: [],
+};
 export const KT_SKILL_POSES: readonly string[] = [
   'kt_atk1',
   'kt_atk2',
@@ -318,7 +332,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   if (kt && poses) {
     // Nền: clip Tripo `kt_*` của thư viện (nhóm low-poly, pipeline `chr-v4.ts` KT_EXTRA_CLIPS) nếu có, không thì pose IK cùng tên.
     for (const [st, id] of Object.entries(KT_STATE_POSES)) if (poses.has(id)) clipMap[st as keyof ClipMap] = poseClipName(id);
-    for (const k of ['idle', 'run', 'meditate'] as const) clipMap[k] = base.has(KT_BASE[k]) ? KT_BASE[k] : poseClipName(KT_BASE[k]);
+    for (const k of KT_BASE_STATES[g]) clipMap[k] = base.has(KT_BASE[k]) ? KT_BASE[k] : poseClipName(KT_BASE[k]);
     for (const id of KT_SKILL_POSES) {
       const pc = id.startsWith('kt_atk') ? null : poses.get(id);
       if (pc) clips.push(pc.full);
@@ -620,7 +634,8 @@ export class TripoV4Players {
         blade = { mesh: lu.root, info, old: { minS: -info.grip, maxS: info.len - info.grip }, longUyen: lu };
       }
     }
-    const runMeta = t.kt && clipsOf(k).kt_run && t.clipMap.run === 'kt_run' ? clipsOf(k).kt_run! : clipsOf(k).run!; // clip chạy đang dùng (kt_run của Tripo có refSpeed riêng)
+    const CL = clipsOf(k);
+    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (kt_run Tripo của nữ có refSpeed riêng)
     const meta = runMeta;
     const player = new TripoV4Player(
       {
@@ -636,12 +651,16 @@ export class TripoV4Players {
         maxLocoScale: 2.2,
         sink: false,
         ground: 'biped',
+        crispLoco: true,
       },
       runMeta.steps ?? 8,
       t.sword,
       blade,
       t.kt,
     );
+    // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
+    const walkMeta = CL[t.clipMap.walk ?? 'walk'];
+    if (walkMeta?.refSpeed) player.addClips([], {}, { walk: walkMeta.refSpeed }, [], false);
     return player;
   }
 

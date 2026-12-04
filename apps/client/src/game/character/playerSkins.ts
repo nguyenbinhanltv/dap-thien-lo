@@ -49,6 +49,8 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private flySword: THREE.Group;
   private flyAura: THREE.Material;
   private stepPhase = -1;
+  /** Clip nền của trạng thái `run` (theo `clipMap`), để đếm bước chân. */
+  private readonly runClip: string;
   /** Kiếm trên lưng / trong tay (null nếu asset chưa tách kiếm: kiếm dính lưng như cũ). */
   private sword: SwordSocket | null;
   /** Giây kể từ lần giao chiến cuối (ra chiêu, trúng đòn, niệm chú). */
@@ -80,6 +82,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     blade: BladeMount | null = null,
   ) {
     super(o);
+    this.runClip = o.clipMap.run ?? 'run';
     // Tỉ lệ đọc từ trên (C2): chỉ thân người chơi; `?hero=0` tắt để so ảnh.
     if (FLAGS.hero) this.proportions = proportionBones(this.rig, boneKey);
     const fly = buildFlySword();
@@ -279,7 +282,8 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.grounded = !a.flying && !a.airborne;
     this.flySword.visible = a.flying && !a.sky && !a.dead;
     // Bước chân theo pha clip chạy: mỗi `1 / runSteps` vòng là một lần chân chạm đất.
-    const run = this.state === 'run' ? this.actionOf('run') : null;
+    // Tên clip theo bảng clip của model (Kiếm tu chạy bằng `kt_run`, không phải `run`: trước #C52 không đếm được bước nào).
+    const run = this.state === 'run' ? this.actionOf(this.runClip) : null;
     if (run) {
       const phase = Math.floor((run.time / run.getClip().duration) * this.runSteps) % this.runSteps;
       if (this.stepPhase >= 0 && phase !== this.stepPhase) this.steps++;

@@ -84,6 +84,16 @@ describe('máy trạng thái', () => {
     expect(baseState(anim(), 2.5)).toBe('idle');
   });
 
+  it('tốc độ chỉ lướt qua băng đi (bấm/thả phím) thì vào thẳng chạy/đứng, đi đều mới là walk (#C54)', () => {
+    expect(baseState(anim({ speed: 1 }), 2.5, false, 0)).toBe('walk');
+    expect(baseState(anim({ speed: 1 }), 2.5, false, 2)).toBe('walk');
+    expect(baseState(anim({ speed: 1 }), 2.5, false, 40)).toBe('run');
+    expect(baseState(anim({ speed: 1 }), 2.5, false, -40)).toBe('idle');
+    expect(baseState(anim({ speed: 1, combat: true }), 2.5, false, -40)).toBe('combatIdle');
+    // trên băng chạy thì giảm tốc vẫn là chạy
+    expect(baseState(anim({ speed: 2 }), 2.5, false, -40)).toBe('run');
+  });
+
   it('clip thiếu thì lùi theo chuỗi', () => {
     const map = { idle: 'idle', run: 'run' };
     const has = (c: string) => c === 'idle' || c === 'run';

@@ -6,11 +6,17 @@ import { ACTION_DT, ActionSim, HEV_AIM, HordeSim, isHordePlan, type ActionCue, t
 import type { CueSource } from '../idle/cueSource';
 import { CORPSE_SEC, type Cue, type StageEnt } from '../idle/replay';
 import { STAGE_HOLD_MS, stageHitTr } from '../idle/hitTierMap';
+import { lerpPose, type RenderPose } from './renderLerp';
 
 /** Trần số bước mỗi khung (khung giật dài không bắt mô phỏng chạy bù quá 0,27 s). */
 export const MAX_STEPS_PER_FRAME = 8;
 
-export type TeleCue = Extract<ActionCue, { k: 'tele' }>;
+/** Mốc giây mô phỏng (`sim.time` sau bước) của bước phát ra cue: gắn lên cue `tele` / `swing` để lớp hình hẹn đúng khung sát thương (#C47). */
+export interface CueAt {
+  at?: number;
+}
+
+export type TeleCue = Extract<ActionCue, { k: 'tele' }> & CueAt;
 
 /** Cue `cast` nhắm vào quái lính của Biển Quái (`target` = −1): kèm điểm ngắm (m, thế giới) để lớp trình bày hướng VFX. */
 export interface CastAim {
@@ -117,6 +123,9 @@ export class LiveSource implements CueSource {
   steps = 0;
   private acc = 0;
   private freeze = 0;
+  /** Vị trí mỗi thực thể TRƯỚC bước mô phỏng gần nhất (nội suy hình, `renderPose`); chỉ số = idx thực thể. */
+  private readonly prevX: number[] = [];
+  private readonly prevZ: number[] = [];
   private teles: TeleCue[] = [];
   private readonly ults: Set<string>;
   private readonly isUlt = (skill: string): boolean => this.ults.has(skill);
@@ -163,6 +172,15 @@ export class LiveSource implements CueSource {
     return this.freeze;
   }
 
+  /**
+   * Đồng hồ trình bày của trận (giây mô phỏng, liên tục giữa hai bước 30 Hz): `sim.time` + phần tích lũy chưa thành bước. Đứng yên khi khựng đòn
+   * (`freeze`); bước gây khựng bỏ phần tích lũy nên có thể LÙI tối đa một bước (người đọc lấy hiệu dương). Một bước mô phỏng chạy đúng ở khung mà
+   * đồng hồ này vượt mốc của nó, nên vạch báo / động tác chạy theo đồng hồ này nổ / chạm cùng khung với sát thương (#C47).
+   */
+  get clock(): number {
+    return this.sim.time + this.acc;
+  }
+
   /** Vạch cảnh báo phát ra từ lần `advance` trước (lấy rồi xóa). */
   takeTeles(): TeleCue[] {
     const t = this.teles;
@@ -185,14 +203,21 @@ export class LiveSource implements CueSource {
         this.acc -= ACTION_DT;
         n++;
         this.steps++;
+        this.snapPrev();
         const cues = this.sim.step(ACTION_DT, this.input());
         if (this.horde) {
           tagCastAim(cues, this.horde);
           this.onHordeStep?.(this.horde);
         }
+        const at = this.sim.time;
         for (const c of cues) {
-          if (c.k === 'tele') this.teles.push(c);
-          else out.push(c as Cue);
+          if (c.k === 'tele') {
+            (c as CueAt).at = at;
+            this.teles.push(c);
+          } else {
+            if (c.k === 'swing') (c as CueAt).at = at;
+            out.push(c as Cue);
+          }
         }
         const stop = hitStopOf(cues, 0, this.isUlt, this.isBoss);
         if (stop > 0) {
@@ -208,6 +233,36 @@ export class LiveSource implements CueSource {
     }
     this.sync(dtReal);
     return out;
+  }
+
+  /** Phần bước mô phỏng đã tích lũy (0..1): nội suy hình giữa vị trí trước và sau bước cuối. Khựng / trận giữ thì đứng nguyên. */
+  get alpha(): number {
+    const a = this.acc / ACTION_DT;
+    return a > 0 ? (a < 1 ? a : 1) : 0;
+  }
+
+  /**
+   * Tư thế VẼ của thực thể `i` (vòng #C51): nội suy giữa vị trí trước và sau bước cuối theo `alpha` (trễ đúng một bước, 33 ms), nhảy thẳng khi bước
+   * đó dịch chuyển ≥ `SNAP_DIST`; tốc độ = tốc độ mô phỏng của bước cuối. Chỉ trình bày: VFX / sát thương vẫn theo vị trí mô phỏng. Không cấp phát.
+   */
+  renderPose(i: number, out: RenderPose): boolean {
+    const s = this.sim.ents[i];
+    if (!s) return false;
+    const px = this.prevX[i];
+    const pz = this.prevZ[i];
+    if (px === undefined || pz === undefined) lerpPose(out, s.x, s.z, s.x, s.z, s.yaw, 1, ACTION_DT);
+    else lerpPose(out, px, pz, s.x, s.z, s.yaw, this.alpha, ACTION_DT);
+    return true;
+  }
+
+  /** Ghi vị trí mọi thực thể trước một bước mô phỏng (mảng giữ lại, chỉ nối thêm khi thực thể mới sinh). */
+  private snapPrev(): void {
+    const src = this.sim.ents;
+    for (let i = 0; i < src.length; i++) {
+      const s = src[i]!;
+      this.prevX[i] = s.x;
+      this.prevZ[i] = s.z;
+    }
   }
 
   /** Chép trạng thái mô phỏng sang `StageEnt` (thêm thực thể mới sinh), đếm giây xác và ẩn xác quái sau `CORPSE_SEC`. */
