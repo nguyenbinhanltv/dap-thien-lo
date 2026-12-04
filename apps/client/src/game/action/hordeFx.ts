@@ -623,6 +623,8 @@ export const CROWN = {
   silk: 0.75,
   core: 0.7,
   pulse: 0.1,
+  /** Máy yếu: lõi vòng lụa = phần nhịp `pulse` vượt ngưỡng này (≈ 0,08 s đầu mỗi nhịp 0,2 s), ngoài đó tắt. */
+  lowPulse: 0.45,
   flash: 0.1,
   stagger: 0.06,
   trailAt: 0.55,
@@ -3257,6 +3259,8 @@ export class HordeFx {
       } else {
         // khung Giữ: vòng khép đủ, lõi chớp; mỗi nhịp sau lõi sáng lại
         core = a.age < CROWN.flash ? 1 : Math.min(1, CROWN.core + (1 - CROWN.core) * pulse);
+        // máy yếu (#C37): ngoài khung chớp lõi chỉ sáng theo nhịp rồi tắt mềm về 0 (lõi 0 → bản thể co về một điểm, bớt ~23 m² tô cộng phần lớn thời gian)
+        if (this.low && a.age >= CROWN.flash) core = Math.max(0, (pulse - CROWN.lowPulse) / (1 - CROWN.lowPulse));
       }
       for (let i = 0; i < n && on; i++) {
         const th = base + (i / n) * Math.PI * 2;

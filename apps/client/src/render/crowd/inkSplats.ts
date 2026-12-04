@@ -1,15 +1,17 @@
 // Tóe mực khi quái lính chết (Biển Quái, polish #C21): MỘT draw call cho mọi vết mực sát đất của cả bầy. Mỗi bản thể là một tấm nằm trên mặt đất:
-//  - vết loang (`stretch` < 1,5): chấm mực tròn mép nhòe, loang nhanh từ tâm ra (0,1–0,3 s) rồi đọng; mép đậm như mực nước khô (vành cà phê), vài giọt
-//    vệ tinh quanh mép, ánh ướt giấy trắng rất nhẹ ở mép đang loang lúc mới tóe; cuối đời rã theo nhiễu (không cắt đột ngột);
+//  - vết loang (`stretch` < 1,5): chớp mực (#C37) — lúc chết hiện thành chấm mực đặc gần đen, rồi loang nhanh từ tâm ra (≈ 0,15 s) và đọng; mép sắc hai
+//    tầng thùy, dải ngoài xé vệt cọ khô (phi bạch), gai mực văng thon tỏa ra ngoài + vài giọt vệ tinh, vành đậm như mực nước khô (vành cà phê), ruột nhạt
+//    dần thành tàn mực loãng; ánh ướt giấy trắng rất nhẹ ở mép ngay sau chớp; cuối đời rã kiểu xói mòn (gai / mép ngoài trước, vỡ theo hạt giấy + lông cọ,
+//    không cắt alpha). Loạt chết lớn hiện lần lượt từ người chơi ra ngoài (sóng mực, tối đa `cascadeMax` s), vết nửa sau loạt nhỏ lại (bớt tô chồng);
 //  - sợi mực văng (`stretch` ≥ 1,5, chỉ ở loạt chết ≥ `INK_SPLAT.waveMin` trong một bước): nét mảnh thon dần từ gốc ra, chạy dọc hướng bật lùi, đầu có giọt.
 // Chỉ mực / xám (đỏ cam là của địch), trộn thường, không bloom. Vào mặt nạ VFX của Họa Cảnh CHỈ ở điểm ảnh có mực (alphaTest bỏ phần trong suốt của
 // tấm), nên Kuwahara không nhòe vết tròn thành vệt cọ tam giác mà mặt nạ cũng không phủ cả ô vuông. Tấm nghiêng theo dốc sân ở tâm vết + nhấc 6 cm.
-// Vẽ TRƯỚC bóng bầy (`renderOrder` −6), kiểm độ sâu, không ghi độ sâu: quái sống (đục) luôn đè lên vết; dấu đọc trận của địch (`CrowdMarks`) vẽ sau,
+// Vẽ TRƯỚC bóng bầy (`renderOrder` −5,5), kiểm độ sâu, không ghi độ sâu: quái sống (đục) luôn đè lên vết; dấu đọc trận của địch (`CrowdMarks`) vẽ sau,
 // không kiểm độ sâu nên không bao giờ bị che.
 // Bộ đệm vòng cấp một lần theo `capacity` (máy yếu ít hơn): sinh chỉ ghi 10 số vào chỗ cũ nhất, thời gian tính trên GPU bằng một uniform, nên mỗi khung
 // không ghi mảng nào; chỉ tải bộ đệm lên GPU ở khung có vết mới. Không cấp phát mỗi lần chết.
 import * as THREE from 'three/webgpu';
-import { abs, attribute, color, cos, exp, float, max, mix, positionLocal, pow, sin, smoothstep, step, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, attribute, color, cos, exp, float, max, min, mix, positionLocal, pow, sin, smoothstep, step, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { markVfxMask } from '../post';
 import { vnoise } from '../vfx/common';
 
@@ -29,8 +31,30 @@ export const INK_SPLAT = {
   /** Đời vết loang / sợi mực (giây): giữ ngắn để sân không thành bãi mực làm quái lính mực khó đọc. */
   life: 1.9,
   lifeStrand: 1.4,
-  /** Vết hiện trễ bấy nhiêu giây sau đòn chết: lúc xác đổ xuống và bắt đầu tan mực (`MINION_FX.dissolveFrom` × `dieSec` ≈ 0,19 s). */
-  delay: 0.12,
+  /** Vết hiện trễ bấy nhiêu giây sau đòn chết: lúc xác bắt đầu đổ (chớp mực ngay dưới chân, trước khi xác tan ≈ 0,19 s; vết xa của loạt lớn trễ thêm
+   * theo sóng `cascadeMax`, chớp lúc xác đang tan). */
+  delay: 0.08,
+  /** Chớp mực lúc chết (#C37): tốc độ tắt (1/s), độ đậm lúc chớp, hệ số màu mực sâu (× mực), cỡ chấm gọn ban đầu (phần của vết đã loang). */
+  flashK: 11,
+  flashOpacity: 1,
+  flashInk: 0.45,
+  core0: 0.45,
+  /** Gai mực văng: ngưỡng tăng theo khoảng vượt mép (lớn = gai ngắn, nhọn nhanh). */
+  spikeTaper: 1.2,
+  /** Độ đậm ruột vết lúc vừa loang / lúc thành tàn mực (vành giữ đậm). */
+  inner: 0.95,
+  residue: 0.42,
+  /** Vết to (văng mạnh): xác suất và hệ số cỡ. Lệch góc ngẫu nhiên quanh hướng bật lùi (rad). */
+  bigP: 0.14,
+  bigK: 1.3,
+  angJit: 0.4,
+  /** Loạt chết từ bấy nhiêu vết trong một bước: vết hiện lần lượt từ người chơi ra ngoài (sóng mực lan, thuần hình), trễ thêm tối đa
+   * `min(cascadeMax, cascadePer × số vết)` giây ở vết xa nhất. */
+  cascadeMin: 5,
+  cascadePer: 0.006,
+  cascadeMax: 0.18,
+  /** Loạt lớn: vết sau nửa trần mỗi bước nhỏ lại (sân đã đủ mực, bớt tô chồng). */
+  crowdShrink: 0.8,
   /** Tâm vết dời theo hướng bật lùi (m): xác trượt ≈ 0,93 m (`knock / knockDamp`). */
   slide: 0.5,
   /** Nửa cạnh tấm vết loang (m); thân mực chiếm 0,6–0,9 của nửa cạnh. Lệch cỡ ngẫu nhiên ±`rJit`. */
@@ -45,7 +69,7 @@ export const INK_SPLAT = {
   /** Nhấc tấm khỏi mặt tiếp xúc (m): sân là lưới tam giác, mặt phẳng tiếp xúc lệch vài cm ở mép tấm. */
   lift: 0.06,
   /** Độ đậm chung (0..1). */
-  opacity: 0.72,
+  opacity: 0.9,
   /** Tóe mực nhỏ ở chỗ kiếm mưa của Thiên Kiếm Vũ cắm đất (#C25, `stamp`): nửa cạnh tấm (m), lệch cỡ ±`stampJit`. */
   stampR: 0.85,
   stampJit: 0.15,
@@ -91,6 +115,12 @@ export class InkSplats {
   private batch = 0;
   private batchSplats = 0;
   private readonly pick: Float32Array;
+  /** Chỗ trong bộ đệm vòng của các vết loang sinh ở bước này (để dời thời điểm hiện theo sóng lan), và tâm sóng (người chơi). */
+  private readonly batchSlot: Int32Array;
+  private nSlot = 0;
+  private hx = 0;
+  private hz = 0;
+  private hero = false;
   /** Số vết loang / sợi đã sinh từ đầu (công cụ đo). */
   splats = 0;
   strands = 0;
@@ -104,6 +134,7 @@ export class InkSplats {
     this.every = o.low ? INK_SPLAT.everyLow : 1;
     this.rng = o.rng;
     this.pick = new Float32Array(INK_SPLAT.strands * 4);
+    this.batchSlot = new Int32Array(this.perStep + this.strandN);
     this.pos = new Float32Array(this.capacity * 4);
     this.meta = new Float32Array(this.capacity * 4);
     this.tilt = new Float32Array(this.capacity * 2);
@@ -149,43 +180,78 @@ export class InkSplats {
     const q = uv().mul(2).sub(1);
     const sd = seed.mul(37.0);
     const gran = vnoise(q.mul(9).add(vec2(sd, sd.mul(0.7))));
+    const r = q.length();
+    // hướng từ tâm (véc-tơ đơn vị): nhiễu theo hướng không có đường nối ở ±π như góc atan
+    const dir = q.div(max(r, 0.001));
+    const S = INK_SPLAT;
 
     // KHÔNG dùng `.toVar()` ở đây: ngoài `Fn` nó làm cả biểu thức về 0 (vết vô hình, #C21 đã gặp).
-    // vết loang: loang nhanh từ tâm (≈ 0,1 s tới 2/3) rồi bò chậm; mép gợn theo nhiễu (thùy mực), vành đậm như mực nước khô
-    const spread = float(1).sub(exp(age.mul(-11))).add(age.mul(0.03));
-    const r = q.length();
+    // Chớp mực (#C37): lúc chết vết hiện thành chấm mực đặc, đen hơn mực thường (`flash` 1 → ~0 trong ≈ 0,2 s), rồi mới loang ra
+    const flash = exp(age.mul(-S.flashK));
+    // vết loang: từ chấm gọn `core0` loang nhanh (≈ 0,15 s tới 85 %) rồi bò chậm; mép hai tầng thùy (sắc, không tròn đều)
+    const spread = float(S.core0).add(float(1 - S.core0).mul(float(1).sub(exp(age.mul(-10))))).add(age.mul(0.03));
     const lobe = vnoise(q.mul(2.3).add(vec2(sd.mul(1.3), sd)));
-    const rr = spread.mul(float(0.58).add(lobe.mul(0.32)));
-    const body = float(1).sub(smoothstep(rr.sub(0.07), rr, r));
-    const ring = smoothstep(rr.sub(0.24), rr.sub(0.03), r).mul(body);
+    // máy yếu bỏ tầng thùy nhỏ (bớt một lần nhiễu mỗi điểm ảnh)
+    const lobe2 = o.low ? float(0.5) : vnoise(q.mul(6.1).add(vec2(sd.mul(0.6), sd.mul(1.9))));
+    const rr = spread.mul(float(0.56).add(lobe.mul(0.3)).add(lobe2.sub(0.5).mul(0.12)));
+    // mép sắc (dải nhòe 0,035 thay vì 0,07): đọc rõ hình vết từ camera 26 m
+    const body = float(1).sub(smoothstep(rr.sub(0.035), rr, r));
+    const ring = smoothstep(rr.sub(0.22), rr.sub(0.03), r).mul(body);
+    // cọ khô (phi bạch): sợi lông cọ theo hướng tỏa xé dải ngoài của thân mực thành vệt; ruột vết giữ liền
+    const bristle = vnoise(dir.mul(23).add(vec2(sd.mul(2.1), r.mul(1.7))));
+    const rim = smoothstep(rr.sub(0.17), rr.sub(0.02), r);
+    const dry = mix(float(1), smoothstep(0.3, 0.52, bristle), rim.mul(0.8));
+    // tia mực văng: gai thon tỏa ra ngoài thân theo nhiễu hướng, vươn ra theo `grow` (cùng nhịp sợi mực), nhọn dần (ngưỡng tăng theo khoảng vượt mép)
+    const grow = float(1).sub(exp(age.mul(-9)));
+    const rayN = vnoise(dir.mul(6.5).add(vec2(sd.mul(3.1), sd.mul(0.4))));
+    const over = max(r.sub(rr), 0).div(max(grow, 0.05));
+    const th0 = over.mul(S.spikeTaper).add(0.6);
+    // chỉ NGOÀI thân mực (trong thân, gai thành nan ô tỏa từ tâm)
+    const spike = smoothstep(th0, th0.add(0.05), rayN).mul(smoothstep(rr.sub(0.03), rr, r)).mul(float(1).sub(smoothstep(0.88, 0.98, r)));
     // giọt vệ tinh: nhiễu hạt (tần cao, dùng lại `gran`) vượt ngưỡng, chỉ ngoài thân mực tới gần mép tấm
     const drops = smoothstep(0.78, 0.86, gran).mul(smoothstep(rr.mul(0.92), rr.mul(1.05), r)).mul(float(1).sub(smoothstep(0.86, 0.98, r))).mul(smoothstep(0.35, 0.7, spread));
-    const aBlot = body.mul(float(0.62).add(ring.mul(0.38))).add(drops.mul(0.85));
+    // tàn mực: ruột vết nhạt dần thành mực loãng (sân không thành bãi đen che quái lính mực), vành + gai giữ đậm tới lúc rã
+    // lúc chớp: cả vết đặc (ruột = vành)
+    const inner = mix(mix(float(S.inner), float(S.residue), smoothstep(0.35, 1.2, age)), float(1), flash);
+    const aBlot = min(max(body.mul(dry).mul(inner.add(ring.mul(float(1).sub(inner)))), spike.mul(0.9)).add(drops.mul(0.85)), 1);
 
-    // sợi mực: u 0 (gốc, phía xác) → 1 (đầu); vươn ra theo thời gian, thon dần, uốn nhẹ theo nhiễu, giọt tròn ở đầu (tính theo mét để tròn thật)
+    // sợi mực: u 0 (gốc, phía xác) → 1 (đầu); vươn ra theo thời gian, thon dần, uốn nhẹ theo nhiễu, giọt tròn ở đầu (tính theo mét để tròn thật);
+    // nửa ngoài khô dần (hạt giấy lộ qua nét)
     const u = q.x.mul(0.5).add(0.5);
-    const grow = float(1).sub(exp(age.mul(-9)));
     const bend = vnoise(vec2(u.mul(2.6), sd)).sub(0.5).mul(0.7);
     const wid = mix(float(0.62), float(0.2), pow(u, 0.7)).add(vnoise(vec2(u.mul(7), sd.mul(1.3))).mul(0.18));
-    const line = float(1).sub(smoothstep(wid.sub(0.18), wid, abs(q.y.add(bend)))).mul(float(1).sub(smoothstep(grow.sub(0.04), grow, u)));
+    const line = float(1)
+      .sub(smoothstep(wid.sub(0.18), wid, abs(q.y.add(bend))))
+      .mul(float(1).sub(smoothstep(grow.sub(0.04), grow, u)))
+      .mul(mix(float(1), smoothstep(0.2, 0.5, gran), u.mul(0.8)));
     const tipU = grow.mul(0.94);
     const hx = u.sub(tipU).mul(2).mul(stretch);
     const head = float(1).sub(smoothstep(0.55, 0.85, vec2(hx, q.y.add(bend)).length())).mul(step(0.2, grow));
     const aStrand = max(line.mul(0.8), head.mul(0.95));
 
-    // rã cuối đời theo nhiễu (từ 45 % đời), mép rã mềm; trước khi sinh (trễ `delay`) và sau đời: ẩn hẳn
-    const e = smoothstep(life.mul(0.45), life, age);
-    const n = lobe.mul(0.7).add(gran.mul(0.3));
-    const th = e.mul(1.25).sub(0.2);
-    const keep = smoothstep(th, th.add(0.16), n);
-    const a = mix(aBlot, aStrand, isS).mul(float(0.82).add(gran.mul(0.18))).mul(keep).mul(alive).mul(INK_SPLAT.opacity);
+    // rã cuối đời theo nhiễu (từ 42 % đời): gai / giọt / mép ngoài rã trước (lệch ngưỡng ngoài thân), rồi vết vỡ theo hạt giấy + vệt lông cọ (phi bạch),
+    // vành rã sau cùng; sợi mực rã từ đầu về gốc. Mép rã hẹp (vỡ hạt) nhưng không bao giờ cắt cứng alpha. Trước khi sinh (trễ) và sau đời: ẩn hẳn.
+    const e = smoothstep(life.mul(0.42), life, age);
+    const edge = mix(float(1).sub(body).mul(0.22), u.mul(0.25), isS);
+    // lông cọ chỉ góp vào nhiễu rã ngoài tâm (ở tâm mọi hướng gặp nhau: rã thành hình sao)
+    const n = lobe.mul(0.45).add(gran.mul(0.35)).add(mix(float(0.5), bristle, smoothstep(0.05, 0.2, r)).mul(0.2)).sub(edge);
+    const th = e.mul(1.5).sub(0.35);
+    const keep = smoothstep(th, th.add(0.1), n);
+    const a = mix(aBlot, aStrand, isS)
+      .mul(float(0.88).add(gran.mul(0.12)))
+      .mul(keep)
+      .mul(alive)
+      .mul(mix(float(S.opacity), float(S.flashOpacity), flash));
 
-    // màu: mực, chỗ mỏng (ruột vết) ngả xám như mực loãng; ánh ướt giấy trắng rất nhẹ ở mép đang loang lúc mới tóe (≤ 0,2 s), không bloom
+    // màu: mực, chỗ mỏng (ruột vết) ngả xám như mực loãng; lúc chớp: mực sâu gần đen; ánh ướt giấy trắng rất nhẹ ở mép đang loang ngay SAU chớp, không bloom
     const ink = color(new THREE.Color(o.ink));
     const paper = color(new THREE.Color(o.paper));
     const wash = mix(paper, ink, 0.86);
-    const wet = exp(age.mul(-14)).mul(ring).mul(float(1).sub(isS)).mul(0.55);
-    m.colorNode = mix(mix(wash, ink, max(ring, isS).mul(0.7).add(0.3)), paper, wet);
+    const deep = ink.mul(S.flashInk);
+    const wet = float(1).sub(flash).mul(exp(age.mul(-8))).mul(ring).mul(float(1).sub(isS)).mul(0.4);
+    // vết tươi (≤ 0,25 s) mực đặc cả ruột; về sau ruột ngả mực loãng, vành giữ mực đặc
+    const fresh = float(1).sub(smoothstep(0.25, 0.9, age));
+    m.colorNode = mix(mix(mix(wash, ink, max(max(ring, isS), fresh).mul(0.7).add(0.3)), deep, flash), paper, wet);
     m.opacityNode = a;
     // mặt nạ VFX của Họa Cảnh: Kuwahara không nhòe vết tròn thành vệt cọ tam giác. Mặt nạ đã theo độ phủ (alpha) của điểm ảnh; alphaTest chỉ bỏ hẳn
     // phần gần trong suốt của tấm. Vết ở đây phần lớn tấm có mực; vết chiêu vùng cỡ 16 m (`AoeDecals`) thì khác, đừng chỉ thêm alphaTest rồi đưa vào mặt nạ.
@@ -242,10 +308,14 @@ export class InkSplats {
     return true;
   }
 
-  /** Bắt đầu đọc sự kiện của một bước mô phỏng. */
-  begin(): void {
+  /** Bắt đầu đọc sự kiện của một bước mô phỏng. (hx, hz) = người chơi: tâm sóng mực của loạt chết lớn (không có thì lấy trọng tâm loạt). */
+  begin(hx?: number, hz?: number): void {
     this.batch = 0;
     this.batchSplats = 0;
+    this.nSlot = 0;
+    this.hero = hx !== undefined && hz !== undefined;
+    this.hx = hx ?? 0;
+    this.hz = hz ?? 0;
   }
 
   /**
@@ -265,15 +335,60 @@ export class InkSplats {
       this.pick[o + 3] = dz;
     }
     if (this.batchSplats >= this.perStep || this.tick++ % this.every !== 0) return;
-    this.batchSplats++;
     const S = INK_SPLAT;
     const cx = x + dx * S.slide;
     const cz = z + dz * S.slide;
-    const half = S.r * (1 - S.rJit + this.rng() * S.rJit * 2);
-    // hơi dẹt theo hướng bật lùi (xác trượt), < 1,5 nên vẫn là vết loang
+    // cỡ lệch ±rJit, thỉnh thoảng một vết to (văng mạnh); loạt lớn: nửa sau nhỏ lại (bớt tô chồng khi 50+ con chết cùng lúc)
+    let half = S.r * (1 - S.rJit + this.rng() * S.rJit * 2) * (this.rng() < S.bigP ? S.bigK : 1);
+    if (this.batchSplats >= this.perStep >> 1) half *= S.crowdShrink;
+    // hơi dẹt theo hướng bật lùi (xác trượt), < 1,5 nên vẫn là vết loang; góc lệch nhẹ để các vết không cùng chiều
     const hasDir = dx !== 0 || dz !== 0;
-    const ang = hasDir ? Math.atan2(dz, dx) : this.rng() * Math.PI * 2;
-    if (this.put(cx, cz, ground, half, hasDir ? 1.15 + this.rng() * 0.2 : 1, ang, S.delay + this.rng() * 0.05, S.life)) this.splats++;
+    const ang = hasDir ? Math.atan2(dz, dx) + (this.rng() - 0.5) * S.angJit : this.rng() * Math.PI * 2;
+    const at = this.head;
+    if (this.put(cx, cz, ground, half, hasDir ? 1.15 + this.rng() * 0.2 : 1, ang, S.delay + this.rng() * 0.05, S.life)) {
+      this.batchSplats++;
+      this.batchSlot[this.nSlot++] = at;
+      this.splats++;
+    }
+  }
+
+  /** Loạt chết lớn: dời thời điểm hiện của các vết (và sợi mực) theo khoảng cách tới tâm sóng (gần trước, xa sau) để loạt chết đọc thành sóng mực lan,
+   * không bật cùng lúc. */
+  private cascade(): void {
+    const S = INK_SPLAT;
+    if (this.batchSplats < S.cascadeMin) return;
+    const k = this.nSlot;
+    const p = this.pos;
+    let ox = this.hx;
+    let oz = this.hz;
+    if (!this.hero) {
+      ox = 0;
+      oz = 0;
+      for (let i = 0; i < k; i++) {
+        ox += p[this.batchSlot[i]! * 4]!;
+        oz += p[this.batchSlot[i]! * 4 + 2]!;
+      }
+      ox /= k;
+      oz /= k;
+    }
+    let lo = Infinity;
+    let hi = 0;
+    for (let i = 0; i < k; i++) {
+      const o = this.batchSlot[i]! * 4;
+      const d = Math.hypot(p[o]! - ox, p[o + 2]! - oz);
+      if (d < lo) lo = d;
+      if (d > hi) hi = d;
+    }
+    const span = Math.min(S.cascadeMax, S.cascadePer * this.batchSplats);
+    const inv = hi - lo > 0.5 ? 1 / (hi - lo) : 0;
+    for (let i = 0; i < k; i++) {
+      const o = this.batchSlot[i]! * 4;
+      const add = span * (Math.hypot(p[o]! - ox, p[o + 2]! - oz) - lo) * inv;
+      const t0 = this.meta[o]! + add;
+      this.meta[o] = t0;
+      const end = t0 + (this.meta[o + 2]! >= 1.5 ? S.lifeStrand : S.life);
+      if (end > this.until) this.until = end;
+    }
   }
 
   /**
@@ -313,9 +428,14 @@ export class InkSplats {
         // tấm đặt tâm ở giữa sợi: gốc (u = 0) ngay sau chỗ xác đổ
         const cx = this.pick[o]! + ox * (S.slide + len);
         const cz = this.pick[o + 1]! + oz * (S.slide + len);
-        if (this.put(cx, cz, ground, len, len / S.strandHalfW, ang, S.delay * 0.5, S.lifeStrand)) this.strands++;
+        const at = this.head;
+        if (this.put(cx, cz, ground, len, len / S.strandHalfW, ang, S.delay * 0.5, S.lifeStrand)) {
+          this.strands++;
+          this.batchSlot[this.nSlot++] = at;
+        }
       }
     }
+    this.cascade();
     if (this.dirty) this.commit();
   }
 
