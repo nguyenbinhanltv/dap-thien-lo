@@ -797,3 +797,23 @@
 **Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths, vitest `src/ui/idle` + `src/ui/u2/tm`, `tools/perf`, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau 6 cảnh × 1280/390/360, WebGPU + `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chỉ DOM/CSS, 0 draw call 3D.
 **Gợi ý cho vòng sau:**
 - Dòng phụ "Bế quan …, hạ … trận tại … · Tầng 4" ở 360/390 px rớt "Tầng 4" / "4" xuống dòng mồ côi: tách thành hai dòng có chủ đích (thời gian + nơi cày) hoặc `text-wrap: balance`; cùng lúc soát hộp "Đột Phá" (`DotPha`) theo chuẩn ấn/sương của #C32.
+
+## [Vòng #56] - [Kiếm Tu VFX] - Chuẩn hóa WGSL tuyệt đối cho 2 file lõi `kiemFx.ts` & `vanKiemFx.ts` (`invSmooth` 22 điểm, `safePow`, `softCapHDR`, `polygonOffset`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Quét toàn bộ shader TSL trong 2 file lõi `apps/client/src/render/vfx/kiemFx.ts` và `apps/client/src/render/vfx/vanKiemFx.ts` phát hiện **22 lời gọi `smoothstep(hi, lo, x)` đảo biên** (`edge0 > edge1` — hành vi không xác định theo đặc tả WGSL trên các trình biên dịch WebGPU nghiêm ngặt), **6 lời gọi `pow()` trần** trong `kiemFx.ts` dễ sinh `NaN` khi base tiệm cận 0, nhiều chỗ kẹp HDR cứng `min(..., HDR)` gây gãy dải màu (flat clipping) thay vì nén tiệm cận mềm `softCapHDR`, và `ringMaterial`/`arrayMaterial` chưa có `polygonOffset` chống z-fighting trên mặt sân phẳng.
+- **Đã làm**:
+  - `apps/client/src/render/vfx/kiemFx.ts`:
+    - Bổ sung helper `invSmooth(hi, lo, x) = float(1).sub(smoothstep(lo, hi, x))` thay thế toàn bộ **9 điểm `smoothstep` đảo biên** trên `swordMaterial`, `slashMaterial`, `planeMaterial` (ink drops), `giantMaterial` và `ribbonMaterial`.
+    - Thay toàn bộ **6 lời gọi `pow()` trần** bằng `safePow()`.
+    - Thay toàn bộ kẹp cứng `min(..., HDR)` trên `sword`, `trail`, `spark`, `array`, `slash`, `giant` và `ribbon` bằng nén mềm tiệm cận `softCapHDR()` giữ sắc thái Thuỷ Mặc (mực đen + vàng kim/ngọc lõi sáng không cháy bệt).
+    - Bổ sung `polygonOffset: true` (`polygonOffsetFactor: -1`, `polygonOffsetUnits: -2`) cho `ringMaterial` và `arrayMaterial` để triệt tiêu z-fighting với mặt đất.
+  - `apps/client/src/render/vfx/vanKiemFx.ts`:
+    - Bổ sung helper `invSmooth(hi, lo, x)` thay thế toàn bộ **13 điểm `smoothstep` đảo biên** trên `inkSwordMaterial`, `groundMaterial`, `skySealMaterial` và `haloMaterial`.
+    - Giữ nguyên budget draw calls (`KiemFx <= 11`, `VanKiemFx <= 8`, 0 draw khi idle, 0 alloc trong `update()`).
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r56/after/anh_bo_webgpu/u-006.png`) và WebGL2 (`r56/after/anh_bo_webgl2/u-001.png`, `u-002.png`): 0 lỗi console; phi kiếm Long Uyên, vệt mực, vòng 12 cánh, vết chém và tia lóe hiển thị sắc nét đồng nhất, không NaN/cháy trắng/z-fighting.
+- **Gợi ý cho vòng sau**:
+  - Vòng #57: Nâng cấp nhịp diễn hoạt 5 bước và tương phản Thuỷ Mặc cho `apps/client/src/game/fx/longUyenFx.ts` (giữ 0 draw call thêm: thêm nhịp nén tụ khí trước bung ở cuối `orbit()`, bụi gió/mực hướng vung kiếm cho combo `basic`, dải hạt bám theo 3 luồng bán nguyệt của `burstFx()`, và tương phản vết mực đậm + lõi sáng khi `impact()`).
