@@ -817,3 +817,21 @@
   - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r56/after/anh_bo_webgpu/u-006.png`) và WebGL2 (`r56/after/anh_bo_webgl2/u-001.png`, `u-002.png`): 0 lỗi console; phi kiếm Long Uyên, vệt mực, vòng 12 cánh, vết chém và tia lóe hiển thị sắc nét đồng nhất, không NaN/cháy trắng/z-fighting.
 - **Gợi ý cho vòng sau**:
   - Vòng #57: Nâng cấp nhịp diễn hoạt 5 bước và tương phản Thuỷ Mặc cho `apps/client/src/game/fx/longUyenFx.ts` (giữ 0 draw call thêm: thêm nhịp nén tụ khí trước bung ở cuối `orbit()`, bụi gió/mực hướng vung kiếm cho combo `basic`, dải hạt bám theo 3 luồng bán nguyệt của `burstFx()`, và tương phản vết mực đậm + lõi sáng khi `impact()`).
+
+## [Vòng #57] - [Long Uyên VFX] - Nhịp tụ-nén-bung 5 bước, gió kiếm cho `basic`, dải hạt 3 luồng bán nguyệt & tương phản mực-lõi trong `longUyenFx.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/game/fx/longUyenFx.ts` trước đó dùng đường cong tụ lực tuyến tính (chưa có nhịp nén giữ trước bung), `orbit()` chưa siết quỹ đạo hút vào thân kiếm ở cuối pha tụ, đòn thường `basic` bỏ trống thời điểm rời tay (`burstDone` không phát hạt gió kiếm), `burstFx()` chỉ nổ vòng tròn đẳng hướng chưa liên kết trục bay của 3 lưỡi trăng `FAN`, và `impact()` chỉ có chớp `glow` chưa có lớp mực đậm nền làm bật tương phản trên sân giấy sáng Thủy Mặc.
+- **Đã làm**:
+  - `apps/client/src/game/fx/longUyenFx.ts` (**0 draw call thêm**, 0 alloc trong `update()`):
+    - Lưu `combo` trên `CastState` và nâng cấp đường cong `setCharge` theo 5 nhịp: tụ tăng tốc `0..0,78` (`0→0,82`) → **nhịp nén giữ cực đại** `0,78..1,0` (`0,82→1,0`) → hạ dứt khoát theo bình phương `(1-u)²` sau khi phát.
+    - Nâng cấp `orbit()`: trong 22% cuối (`hold > 0`), thu hẹp bán kính quỹ đạo và tăng mạnh lực hút hướng tâm (`pull + hold * 2.4`) giúp linh khí Âm/Dương siết hẳn vào thanh kiếm trước khi bùng phát.
+    - Bổ sung `basicReleaseFx()`: ở khoảnh khắc lưỡi trăng đòn thường rời tay, phát chùm giọt mực & tia gió kiếm quét đúng hướng `BASIC_SWING[combo % 3]` (và micro-shake nhẹ `0,08` ở đòn kết combo thứ 3 nếu không bật giảm chuyển động).
+    - Nâng cấp `burstFx()`: bổ sung **3 dải hạt mực + kim tuyến phóng dọc đúng 3 góc quạt `FAN`** (`-0,15 / 0 / +0,15 rad`) nối liền Thái Cực Trận với 3 lưỡi trăng đang lao đi.
+    - Nâng cấp `impact()` lên 4 tầng: bổ sung **lõi giọt mực đậm ngắn (`dust`, `pc.yin`)** nằm sau chớp sáng `glow` để làm bật rõ tương phản Mực-Khí trên cả 4 phong cách Long Uyên.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_kiem_khi_tram` trên WebGPU (`r57/after/khi_tram_webgpu/u-003.png`, `u-005.png`) và WebGL2 (`r57/after/khi_tram_webgl2/u-008.png`, `u-010.png`): 0 lỗi console; Thái Cực Trận + 3 lưỡi trăng + đòn thường `phi_kiem` sắc nét đồng nhất, không cháy bệt hay đứt hình.
+- **Gợi ý cho vòng sau**:
+  - Vòng #58: Nâng cấp `apps/client/src/render/weapons/longUyen/sword.ts` (quán tính xoay giảm tốc mượt cho Thái Cực hộ thủ sau tụ lực, `smoothstep` độ hiện hào quang & hạt khi rút/tra kiếm) và `apps/client/src/render/vfx/hoiToanFx.ts` (bổ sung xé nét cọ khô phi bạch cuối đuôi `blade` khi tan `0,45 → 0,85 s`, giữ nguyên 4 draw calls và hình bóng `azure-sweep.js`).
