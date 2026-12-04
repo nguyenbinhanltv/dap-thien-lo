@@ -97,7 +97,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
       {api.alchStart && v.alch && (
         <InkIconButton icon="elixir" label={I('alch.open')} size={36} dot={(v.badges?.alch ?? 0) > 0} dotLabel={I('dot.label')} onClick={() => setRoom(true)} data-testid="idle-alch-open" />
       )}
-      <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
+      <InkIconButton icon={codex ? 'left' : 'bp'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
     </span>
   );
 
