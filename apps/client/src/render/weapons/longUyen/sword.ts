@@ -36,6 +36,9 @@ const OWNER = new WeakMap<THREE.Object3D, LongUyenSword>();
 const FADE_RATE = 4;
 /** Tốc độ xoay thêm của thái cực hộ thủ ở charge = 1 (rad/s; bản nguồn 0,75 + 3,2·charge). */
 const SPIN_BOOST = 3.2;
+/** Hệ số bám tăng tốc & giảm tốc quán tính (s⁻¹) cho đĩa thái cực hộ thủ khi tụ lực / xả chiêu. */
+const SPIN_ACCEL = 11;
+const SPIN_DECAY = 3.6;
 
 export class LongUyenSword {
   readonly root = new THREE.Group();
@@ -45,6 +48,7 @@ export class LongUyenSword {
   private fx: THREE.Mesh[];
   private chargeV = 0;
   private spin = 0;
+  private spinVel = 0;
   private fade = 1;
   private drawn = true;
   private own = false;
@@ -107,10 +111,14 @@ export class LongUyenSword {
     this.drawn = on;
   }
 
-  /** Mỗi khung: tích phân pha xoay thái cực theo charge, mờ dần hào quang theo trạng thái rút/tra. */
+  /** Mỗi khung: tích phân pha xoay thái cực có quán tính mượt theo charge, mờ dần hào quang bằng đường cong smoothstep khi rút/tra. */
   update(dt: number): void {
     const d = Math.min(Math.max(dt, 0), 0.1);
-    this.spin = (this.spin + d * SPIN_BOOST * this.chargeV) % (Math.PI * 2);
+    const targetVel = SPIN_BOOST * this.chargeV;
+    const rate = targetVel >= this.spinVel ? SPIN_ACCEL : SPIN_DECAY;
+    this.spinVel += (targetVel - this.spinVel) * (1 - Math.exp(-d * rate));
+    if (this.spinVel < 1e-4) this.spinVel = 0;
+    this.spin = (this.spin + d * this.spinVel) % (Math.PI * 2);
     const target = this.drawn || this.chargeV > 0 ? 1 : 0;
     this.fade = target > this.fade ? Math.min(target, this.fade + d * FADE_RATE) : Math.max(target, this.fade - d * FADE_RATE);
     for (const f of this.fx) f.visible = this.fade > 0.001;
@@ -118,10 +126,11 @@ export class LongUyenSword {
   }
 
   private write(): void {
+    const easedFade = this.fade * this.fade * (3 - 2 * this.fade);
     for (const mesh of this.meshes) {
       mesh.userData.luCharge = this.chargeV;
       mesh.userData.luSpin = this.spin;
-      mesh.userData.luFade = this.fade;
+      mesh.userData.luFade = easedFade;
       mesh.userData.luOwn = this.own ? 1 : 0;
     }
   }

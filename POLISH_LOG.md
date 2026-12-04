@@ -844,3 +844,22 @@
 **Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths, vitest `src/ui/idle`, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau 7 cảnh × 1280/390/360, WebGPU + `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chỉ DOM/CSS/SVG, 0 draw call 3D.
 **Gợi ý cho vòng sau:**
 - Vạch mực trên khối căn cơ (`.dp-gains` border-top) hiện trước khi các dòng nổi: cho vạch kéo ra cùng dòng đầu; cân nhắc thêm dòng "Hệ số cảnh giới ×1,6 → ×2,5" nếu người chơi muốn thấy bước nhảy lớn (chỉ hiển thị `realmMul`).
+
+## [Vòng #58] - [Long Uyên & Hồi Toàn Trảm] - Quán tính xoay Thái Cực + `smoothstep` rút/tra kiếm (`sword.ts`) & xé nét cọ khô phi bạch + viền mực sống ngoài (`hoiToanFx.ts`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - `apps/client/src/render/weapons/longUyen/sword.ts`: khi `charge` hạ về 0 sau xả chiêu, đĩa Thái Cực trên hộ thủ & đốc kiếm dừng tăng tốc tức thì thay vì có quán tính giảm tốc mượt; độ hiện hào quang & hạt (`luFade`) biến thiên tuyến tính khi rút/tra kiếm.
+  - `apps/client/src/render/vfx/hoiToanFx.ts` (`nghich_kiem_chuyen_phong`): kiểm tra ảnh `before` (`r58/before/hoitoan_webgpu/u-002.png`) trên nền giấy sáng Thủy Mặc (`darkMode = 0`) cho thấy thân lưỡi quét 300° hơi nhạt, mép cắt trắng dễ hòa nền, và pha tan `0,58 → 0,85 s` chỉ giảm opacity đồng đều chưa có xé nét cọ khô phi bạch.
+- **Đã làm**:
+  - `apps/client/src/render/weapons/longUyen/sword.ts`:
+    - Bổ sung vận tốc góc có quán tính `spinVel` (`SPIN_ACCEL = 11`, `SPIN_DECAY = 3.6`, suy giảm hàm mũ `exp(-d * rate)`) giúp Thái Cực hộ thủ quay trớn mềm mại sau pha xả lực.
+    - Áp đường cong `smoothstep` (`f * f * (3 - 2 * f)`) khi ghi `luFade` ra 5 lưới để hào quang & hạt hiện/ẩn mượt khi rút/tra kiếm (giữ nguyên mốc ẩn tuyệt đối `visible = false` khi `fade <= 0.001`).
+  - `apps/client/src/render/vfx/hoiToanFx.ts` (**giữ nguyên 4 draw calls**, 0 draw khi rảnh, 0 alloc trong `update()`):
+    - Bổ sung xé nét cọ khô phi bạch (`vnoise` 2 tầng lệch hướng về đuôi `tailBias`) + ánh vàng kim `tearRim` bám mép tan trên lớp `blade` trong pha `0,46 → 0,84 s`.
+    - Bổ sung sống mực đậm dọc vai ngoài `inkSpine` (chỉ bật khi `darkMode = 0`) và pha vàng kim cổ `uHt.halo` vào lớp `edge` trên phong cách Thủy Mặc giúp vòng quét 300° tách khối sắc nét vượt trội trên giấy xuyến mà không ảnh hưởng 3 phong cách tối (`donghua`/`khackim`/`uminh`).
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`longUyen.test.ts`, `kiemFx.test.ts`, `vanKiemFx.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **54/54 pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh trước/sau `pnpm shots ktstage --lab skl_nghich_kiem_chuyen_phong` trên WebGPU (`r58/after/hoitoan_webgpu/u-006.png`, `u-007.png`) và WebGL2 (`r58/after/hoitoan_webgl2/u-002.png`, `u-003.png`): 0 lỗi console; vòng quét 300° sắc nét rõ sống mực-ngọc-vàng kim cổ và tan rách phi bạch tự nhiên trên cả hai backend.
+- **Gợi ý cho vòng sau**:
+  - Vòng #59: Đánh bóng tương phản Thủy Mặc & đọc hình trên nền giấy sáng cho `apps/client/src/render/vfx/kiemQuatFx.ts` (`tran_kiem_tram` — Kiếm Khí Quạt 5 đạo 60° `energy-sword-wave.js`, giữ nguyên 11 draw calls và toàn bộ bể hạt/hình khối nguyên bản).
