@@ -1,14 +1,44 @@
 import { realmOfLevel } from '@dtl/shared';
 import { ContentIcon } from '../ContentIcon';
 import { TmIcon, type TmIconName } from '../u2/tm';
+import { I } from './common';
+
+/** Loại vật phẩm có ấn mực dự phòng: viên đan, Dược Liệu, Khoáng Thạch, Tín Vật. */
+export type ItemKind = 'pill' | 'herb' | 'ore' | 'token';
+/** Chữ trên ấn theo loại (thuật ngữ glossary: Đan · Dược · Khoáng · Tín), khóa i18n `idle.art.seal.*`. */
+const SEAL_KEY: Record<ItemKind, string> = { pill: 'art.seal.pill', herb: 'art.seal.herb', ore: 'art.seal.ore', token: 'art.seal.token' };
+
+/** Chữ trên ấn: cả tiếng (Đan, Tín…); ô nhỏ (< 30 px) mà tiếng dài hơn 3 chữ cái thì chỉ chữ đầu (Khoáng → K), như ấn chữ đầu tên của chân dung. */
+export function sealGlyph(kind: ItemKind, size: number): string {
+  const w = I(SEAL_KEY[kind]);
+  const chars = Array.from(w);
+  return size < 30 && chars.length > 3 ? chars[0]!.toUpperCase() : w;
+}
+
+/**
+ * Ấn mực "Tín" (vòng #C64): dự phòng chung của tranh vật phẩm khi ô atlas chưa tải / thiếu / CDN hỏng — đĩa mực loang vành giấy, một chữ
+ * thư pháp màu giấy theo loại vật phẩm, nghiêng nhẹ như ấn đóng tay. Thay icon mực nhỏ 60 % (đứng cạnh tranh thật trông như ô trống).
+ */
+function ItemSeal({ kind, size, round }: { kind: ItemKind; size: number; round?: boolean }) {
+  const glyph = sealGlyph(kind, size);
+  const d = Math.round(size * (round ? 0.84 : 0.96));
+  const n = Array.from(glyph).length;
+  const fs = Math.max(9, Math.round(d * (n <= 1 ? 0.58 : n <= 3 ? 0.5 : 0.31)));
+  return (
+    <i className="tm-art-seal" data-kind={kind} style={{ width: d, height: d, fontSize: fs }}>
+      {glyph}
+    </i>
+  );
+}
 
 /**
  * Tranh Thủy Mặc ngoài trang bị (2026-12, tấm atlas trong suốt `tm` + `por` của `icons.json`, thứ tự ô ở `tools/icons/tm-sheets.json`).
  * Nạp lười qua `ContentIcon`; khi tấm chưa tải (hoặc thiếu ô) thì vẽ `fallback` (icon mực `TmIcon` cũ), nên chỗ dùng không bao giờ trống.
+ * Vật phẩm (`kind`, có `id`): dự phòng là ấn mực chữ loại (`ItemSeal`) thay icon mực; ô trống (không `id`, vd. lò đan trống) giữ icon.
  * Trang trí thuần (`aria-hidden`): nhãn do control cha. `round` = chân dung khung tròn vẽ bằng mã (đĩa giấy + viền mực, cắt tròn).
  */
-export function TmArt({ id, size, fallback, round, tone, className }: { id: string | undefined; size: number; fallback: TmIconName; round?: boolean; tone?: 'gold'; className?: string }) {
-  const fb = <TmIcon name={fallback} size={Math.round(size * (round ? 0.5 : 0.6))} />;
+export function TmArt({ id, size, fallback, kind, round, tone, className }: { id: string | undefined; size: number; fallback: TmIconName; kind?: ItemKind; round?: boolean; tone?: 'gold'; className?: string }) {
+  const fb = id && kind ? <ItemSeal kind={kind} size={size} round={round} /> : <TmIcon name={fallback} size={Math.round(size * (round ? 0.5 : 0.6))} />;
   return (
     <span className={'tm-art' + (round ? ' is-round' : '') + (className ? ' ' + className : '')} data-tone={tone} style={{ width: size, height: size }} aria-hidden="true">
       {id ? <ContentIcon def={{ icon: id }} className="tm-art__img" fallback={fb} /> : fb}

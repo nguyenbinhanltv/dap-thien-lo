@@ -55,7 +55,7 @@ export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: (
       <div className="qp-h">
         <b>{I('quest.title')}</b>
         <small className="qp-bag">
-          <TmArt id="tin_vat" size={22} fallback="seal" />
+          <TmArt id="tin_vat" size={22} fallback="seal" kind="token" />
           {I('quest.bag', { n: v.bag?.tin_vat ?? 0 })}
         </small>
         <InkIconButton icon="close" label={I('page.close')} size={28} onClick={onClose} />

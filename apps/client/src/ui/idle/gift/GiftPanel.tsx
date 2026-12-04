@@ -98,7 +98,7 @@ export function GiftPanel({ api }: { api: GiftApi }) {
         <dl className="gp-stats" title={I('gift.status', { left: v.sendLeft, tin: v.tinVat })}>
           <div className="gp-st-tin" data-zero={v.tinVat < 1 || undefined}>
             <dt>
-              <TmArt id={GIFT_ITEM} size={22} fallback="seal" />
+              <TmArt id={GIFT_ITEM} size={22} fallback="seal" kind="token" />
               {item}
             </dt>
             <dd key={'t' + (fx?.n ?? 0)}>{v.tinVat}</dd>
@@ -141,7 +141,7 @@ export function GiftPanel({ api }: { api: GiftApi }) {
                 <small className="gp-letter-k">{I('gift.letter')}</small>
                 <b className="gp-from">{r.from}</b>
                 <span className="gp-in">
-                  <TmArt id={GIFT_ITEM} size={20} fallback="seal" />
+                  <TmArt id={GIFT_ITEM} size={20} fallback="seal" kind="token" />
                   {I('gift.reward', { item, n: reward })}
                 </span>
                 <small className="gp-exp">{I('gift.exp', { t: expText(r.expiresAt - v.now) })}</small>

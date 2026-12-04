@@ -1,5 +1,6 @@
 // Icon thưởng đọc được với tranh thật (vòng #C57): cuộn thư `scroll` 16 px xiên trong đĩa mực của nút "Nhận" / "Nhận Hết" / Mốc Thưởng
-// đọc như con bướm → nút NHẬN THƯỞNG dùng túi quà `bag`; `scroll` chỉ còn cho nút mở bảng / sổ (Nhiệm Vụ, bảng xếp hạng, Đồ Phổ).
+// đọc như con bướm → nút NHẬN THƯỞNG dùng túi quà `bag`; `scroll` chỉ còn cho nút mở bảng / sổ (Nhiệm Vụ, bảng Tháp, Đồ Phổ).
+// Nút chữ "Công Trạng Bảng" của Tông Môn đổi sang ấn `seal` (vòng #C64).
 // Linh Thạch pha lê nhạt trên ấn giá giấy của Bảo Các có đĩa mực nhạt + viền mực phía sau.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +32,11 @@ describe('icon nút nhận thưởng', () => {
   it('nút mở Nhiệm Vụ vẫn là cuộn thư (khác hình với Mốc Thưởng cạnh nó)', () => {
     const quest = buttons(src('HomeHud.tsx')).find((b) => b.includes('idle-quest-open'));
     expect(quest).toMatch(/icon="scroll"/);
+  });
+
+  it('nút chữ "Công Trạng Bảng" của Tông Môn dùng ấn `seal` (cuộn thư xiên 16 px trong đĩa nút chữ cũng đọc như con bướm, vòng #C64)', () => {
+    const board = buttons(src('sect/SectPanel.tsx')).find((b) => b.includes('idle-sect-board-toggle'));
+    expect(board).toMatch(/icon="seal"/);
   });
 });
 
