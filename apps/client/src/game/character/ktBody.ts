@@ -79,6 +79,46 @@ export function runBody(speed01: number): { lean: number } {
   return { lean: RUN_LEAN * clamp01(speed01) };
 }
 
+/** Độ đổ (rad, đầu − chậu so với phương đứng) VỀ PHÍA hướng chạy khi chạy ngang so với ngực (chỉ nghiêng nhẹ sang bên) và khi chạy lùi (ngả nhẹ ra sau so với ngực, gần đứng thẳng). */
+export const RUN_LEAN_SIDE = (8 * Math.PI) / 180;
+export const RUN_LEAN_BACK = (6 * Math.PI) / 180;
+/** Xoay xương eo/sống (`RUN_LEAN_BONES`) một góc θ thì đường đầu − chậu đổ ≈ `RUN_LEAN_GAIN`·θ (chậu nằm dưới khớp eo nên không đổ theo); đo #C72. */
+export const RUN_LEAN_GAIN = 0.77;
+
+/**
+ * Độ đổ thân trên lớp code theo HƯỚNG CHẠY so với ngực (vòng #C72). Trước đây clip `run` đổ sẵn ~27° theo thân (+ khinh công #C59 ở bộ kt), nên chạy
+ * lùi (clip phát ngược, #C69) trông như lao tới, chạy ngang mà ngực vặn về mục tiêu thì người đổ ~18° về phía ngực.
+ * - `moveAngle` = hướng chạy − hướng hông (rad, quy ước `locoAngleOf`: + = sang +X của nhân vật); `twist` = góc vặn ngực so với hông (#C60); góc chạy so
+ *   với NGỰC φ = moveAngle − twist (cái người chơi đọc là "hướng mặt").
+ * - `base` = độ đổ đo được của pose nền khung này (đầu − chậu, hệ `inner`: `x` về +X, `z` về trước; clip + vặn ngực + clip chồng, CHƯA có lớp code):
+ *   tự đúng cho mọi model/clip, không cần hằng số độ đổ của clip.
+ * - Mục tiêu luôn VỀ PHÍA hướng chạy: độ lớn tới = độ đổ đang có khi chạy thẳng (`|base|` + khinh công), ngang `RUN_LEAN_SIDE`, lùi `RUN_LEAN_BACK`; trộn
+ *   cos²/sin² của φ. Phần áp dụng `u` = (1 − f)·`w` với f = cos²φ·cos²(moveAngle) (chỉ nửa trước): chạy thẳng f = 1 nên trả đúng (0, `fwdCode`) như #C59/#C63;
+ *   liên tục theo góc, không có ngưỡng nên không bật ở biên 80°/100° của clip ngược.
+ * - `fwdCode` = độ đổ khinh công đang dùng (rad, về trước theo hông), `w` ∈ [0, 1] = tỉ lệ đang chạy.
+ * Trả góc lớp code (rad, hệ hông) cho `leanSpine`.
+ */
+export function runLean(
+  moveAngle: number,
+  twist: number,
+  base: { readonly x: number; readonly z: number },
+  fwdCode: number,
+  w: number,
+  out: { x: number; z: number },
+): { x: number; z: number } {
+  const phi = moveAngle - twist;
+  const c = Math.cos(phi);
+  const s = Math.sin(phi);
+  const ca = Math.cos(moveAngle);
+  const f = c > 0 && ca > 0 ? c * c * ca * ca : 0;
+  const u = (1 - f) * clamp01(w);
+  const mf = Math.hypot(base.x, base.z) + RUN_LEAN_GAIN * fwdCode;
+  const m = c * c * (c > 0 ? mf : RUN_LEAN_BACK) + s * s * RUN_LEAN_SIDE;
+  out.x = (u * (m * Math.sin(moveAngle) - base.x)) / RUN_LEAN_GAIN;
+  out.z = (1 - u) * fwdCode + (u * (m * ca - base.z)) / RUN_LEAN_GAIN;
+  return out;
+}
+
 /** Clip có lớp thân: tên clip trong thư viện → hàm theo giây clip. */
 export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset; end: number }>> = {
   pose_kt_ult: { fn: (u) => ultBody(u), end: ULT_BODY.end },

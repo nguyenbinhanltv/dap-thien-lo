@@ -498,6 +498,11 @@ export class SkinnedCharacter implements CharacterView {
     this.twist = Number.isFinite(rad) ? rad : 0;
   }
 
+  /** Góc vặn ngực so với hông đang đặt (rad, #C60), cho lớp con (độ đổ theo hướng chạy #C72). */
+  protected get twistRad(): number {
+    return this.twist;
+  }
+
   attack(): void {
     // Đòn lớn (playMove) đang phát hoặc đang chờ phát: bỏ cú đánh thường để khung chạm vẫn trùng lúc vùng nổ
     // (server không khóa boss khi slam nên vẫn có thể cắn trong lúc đó; chớp sát thương vẫn hiện ở engine).
