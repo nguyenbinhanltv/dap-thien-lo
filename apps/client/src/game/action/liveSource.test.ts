@@ -74,12 +74,29 @@ describe('liveSource: bước cố định 30 Hz', () => {
 });
 
 describe('liveSource: hit-stop', () => {
-  const hit = (src: number, dst: number, tier: 0 | 1 | 2): ActionCue => ({ k: 'hit', src, dst, v: 10, crit: false, tier, kill: false });
-  it('chỉ đòn mình đánh trúng, lấy bậc nặng nhất (45 / 110 ms), không cộng dồn', () => {
+  const hit = (src: number, dst: number, tier: 0 | 1 | 2, o: { kill?: boolean; skill?: string } = {}): ActionCue => ({
+    k: 'hit',
+    src,
+    dst,
+    v: 10,
+    crit: false,
+    tier,
+    kill: !!o.kill,
+    ...(o.skill ? { skill: o.skill } : {}),
+  });
+  it('chỉ đòn mình đánh trúng, lấy cấp nặng nhất, không cộng dồn: vừa 45 ms, đòn hạ quái lính 60 ms (#C31: trước 110 ms)', () => {
     expect(hitStopOf([hit(0, 3, 0)])).toBe(0);
     expect(hitStopOf([hit(0, 3, 1)])).toBeCloseTo(0.045, 6);
-    expect(hitStopOf([hit(0, 3, 1), hit(0, 4, 2), hit(0, 5, 1)])).toBeCloseTo(0.11, 6);
+    expect(hitStopOf([hit(0, 3, 1), hit(0, 4, 2, { kill: true }), hit(0, 5, 1)])).toBeCloseTo(0.06, 6);
     expect(hitStopOf([hit(5, 0, 2)])).toBe(0);
     expect(hitStopOf([{ k: 'wave', n: 1 }])).toBe(0);
+  });
+  it('chỉ chiêu cuối / đòn hạ Ải Chủ khựng 90 ms', () => {
+    const ult = (s: string) => s === 'skl_ult';
+    const boss = (i: number) => i === 9;
+    expect(hitStopOf([hit(0, 3, 2, { skill: 'skl_ult' })], 0, ult, boss)).toBeCloseTo(0.09, 6);
+    expect(hitStopOf([hit(0, 9, 2, { kill: true })], 0, ult, boss)).toBeCloseTo(0.09, 6);
+    expect(hitStopOf([hit(0, 9, 2)], 0, ult, boss)).toBeCloseTo(0.06, 6);
+    expect(hitStopOf([hit(0, 3, 2, { skill: 'skl_other', kill: true })], 0, ult, boss)).toBeCloseTo(0.06, 6);
   });
 });
