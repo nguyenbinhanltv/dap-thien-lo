@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { IDLE_FORGE_BATCH_MAX, type IdleErr } from '@dtl/shared';
 import { BrushButton, InkIconButton, InkRing, PaperCard, TmIcon, type TmIconName } from '../u2/tm';
 import { type ForgeMade, type IdleApi, useIdleView } from './api';
@@ -17,8 +17,12 @@ import { EmptyArt } from './ScreenArt';
 
 interface Outcome {
   slot: string;
+  /** Đồ Phổ đã luyện (tranh món trên ấn kết quả). */
+  bpId: string;
   made: ForgeMade[];
   dLc: number;
+  /** Đếm lần luyện: đổi `key` của phiếu kết quả để nhịp ấn đóng xuống chạy lại mỗi lần (chỉ hình). */
+  n: number;
 }
 
 /** Hai công tắc giữ chỗ (khóa tới khi server có): [biểu tượng, khóa thuật ngữ]. */
@@ -81,7 +85,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
   const run = () => {
     void Promise.resolve(api.forge(cur.slot, batch)).then((r) => {
       if (r.ok) {
-        setOut({ slot: cur.slot, made: r.made, dLc: r.lcAfter - r.lcBefore });
+        setOut((o) => ({ slot: cur.slot, bpId: cur.bp?.id ?? `dp_${cur.slot}_r0`, made: r.made, dLc: r.lcAfter - r.lcBefore, n: (o?.n ?? 0) + 1 }));
         setErr(null);
       } else setErr(r.err);
     });
@@ -135,17 +139,22 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
           </div>
 
           {out && (
-            <div className="forge-result" role="status" data-testid="idle-forged">
-              <span>{I('forge.made', { n: out.made.length })}</span>
-              {out.made.map((m, i) => (
-                <b key={i} data-q={m.item.q}>
-                  {qualityName(m.item.q)}
-                  {m.equipped ? ' ✓' : ''}
-                </b>
-              ))}
-              <small>
-                {I('hdr.lc')} {signed(Math.round(out.dLc))}
-              </small>
+            <div key={out.n} className="forge-result" role="status" data-testid="idle-forged">
+              <span className="forge-result-h">{I('forge.made', { n: out.made.length })}</span>
+              <ul className="forge-made">
+                {out.made.map((m, i) => (
+                  <li key={i} className="forge-made-i" style={{ '--fr-i': i } as CSSProperties}>
+                    <span className="forge-made-seal">
+                      <GearIcon id={out.bpId} slot={out.slot} size={34} />
+                    </span>
+                    <b data-q={m.item.q}>{qualityName(m.item.q)}</b>
+                    {m.equipped && <small className="forge-worn">{I('forge.worn')}</small>}
+                  </li>
+                ))}
+              </ul>
+              <span className="forge-dlc" data-up={out.dLc > 0 || undefined} style={{ '--fr-i': out.made.length } as CSSProperties}>
+                {I('hdr.lc')} <b>{signed(Math.round(out.dLc))}</b>
+              </span>
             </div>
           )}
           {err && (
@@ -168,12 +177,22 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                   <i style={{ width: `${cur.progress.maxed ? 100 : Math.min(100, (cur.progress.have / Math.max(1, cur.progress.need)) * 100)}%` }} />
                   <span>{cur.progress.maxed ? I('forge.maxed') : I('forge.shards.n', { have: cur.progress.have, need: cur.progress.need })}</span>
                 </div>
-                <div className="forge-odds" role="img" aria-label={segs.map((s) => `${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`).join(', ')}>
-                  {segs.map((s) => (
-                    <i key={s.q} data-q={s.q} style={{ flexGrow: s.w }} title={`${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`} />
-                  ))}
+                <div className="forge-odds" role="group" aria-label={I('forge.odds')}>
+                  {/* dải nét cọ: độ đậm mực theo bậc, chỉ kim ở bậc cao (không sắc cầu vồng); số đọc ở hàng chú thích ngay dưới */}
+                  <div key={cur.slot} className="forge-odds-bar" aria-hidden="true">
+                    {segs.map((s) => (
+                      <i key={s.q} data-q={s.q} style={{ flexGrow: s.w }} title={`${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`} />
+                    ))}
+                  </div>
+                  <ul className="forge-odds-key">
+                    {segs.map((s) => (
+                      <li key={s.q} data-q={s.q}>
+                        <i aria-hidden="true" />
+                        {qualityName(s.q)} <b>{pct(s.p, s.p < 0.1 ? 1 : 0)}</b>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <small className="idle-dim forge-odds-t">{segs.map((s) => `${qualityName(s.q)} ${pct(s.p, s.p < 0.1 ? 1 : 0)}`).join(' · ')}</small>
               </>
             ) : (
               <EmptyArt kind="locked">{I('forge.locked')}</EmptyArt>

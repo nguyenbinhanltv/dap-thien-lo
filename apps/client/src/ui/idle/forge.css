@@ -16,33 +16,248 @@
 .forge-arrow { position: absolute; top: 50%; z-index: 3; transform: translateY(-60%); display: inline-flex; }
 .forge-arrow-l { left: -2px; }
 .forge-arrow-r { right: -2px; }
-.forge-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); box-shadow: inset 0 0 0 1px var(--u-tm-paper); }
-.forge-card header { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; }
-.forge-state { font-size: 12px; font-weight: 700; color: var(--u-tm-jade); }
-.forge-state[data-have='0'] { color: var(--u-tm-ink-dim); }
-.forge-odds { display: flex; gap: 2px; height: 12px; }
-.forge-odds > i { min-width: 6px; background: var(--u-q0); clip-path: polygon(0 20%, 8% 0, 100% 12%, 94% 100%, 4% 88%); }
-.forge-odds > i[data-q='1'] { background: var(--u-q1); }
-.forge-odds > i[data-q='2'] { background: var(--u-q2); }
-.forge-odds > i[data-q='3'] { background: var(--u-q3); }
-.forge-odds > i[data-q='4'] { background: var(--u-q4); }
-.forge-odds > i[data-q='5'] { background: var(--u-q5); }
-.forge-odds-t { line-height: 1.35; }
-.forge-result { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 8px 12px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-gold); }
+/*
+ * Lò luyện mực (vòng #C23). Phần mới chỉ token --u-tm-* (+ --u-font-*, --tm-mist-ease, biến riêng --fr-*); không đỏ/cam.
+ *   .forge-card       giấy loang mực mép trái + góc, tên Đồ Phổ thư pháp, "Đã có" là ấn ngọc nhỏ
+ *   .forge-odds       dải tỉ lệ phẩm chất = MỘT nét cọ ngang chia đoạn theo bậc: độ đậm mực tăng dần (mực loãng → mực đặc), bậc 4 thêm chỉ kim
+ *                     chạy giữa nét, bậc 5 là lá kim viền mực; nét khô có vệt lông cọ; đầu nét tròn đậm, đuôi vuốt. Không sắc cầu vồng (q4 cam /
+ *                     q5 hồng đỏ của bảng phẩm chất chỉ còn ở tên/viền món). Số đọc ở hàng chú thích `.forge-odds-key` (chấm mực cùng độ đậm + tên + %).
+ *                     Đổi ô = nét vẽ lại từ trái (`key`).
+ *   .forge-result     phiếu kết quả: tờ giấy xé viền kim nổi từ sương, mỗi món một ấn tranh đóng xuống nối đuôi 90 ms (`--fr-i`), Δ lực chiến
+ *                     trồi lên sau cùng; luyện lần nữa = phiếu dựng lại (`key`), nhịp chạy lại. Màu phẩm chất trên TÊN món giữ nguyên (--u-q*-ink).
+ *   .forge-cost       giá = hai ấn giá mực (tranh Khoáng / icon Linh Thạch trên đĩa giấy, luôn có hình); thiếu = ấn mực khô + gạch sóng
+ *   nút Luyện         gờ kim theo hình vệt cọ (drop-shadow trên vỏ `.tm-bw`, không đè nền nút kit), rê = quầng kim, nhấn = lún 2 px
+ * Giảm chuyển động: cờ app `data-reduce-motion` thắng, chưa có cờ thì theo hệ điều hành.
+ */
+.forge-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background:
+    radial-gradient(ellipse at 0% 100%, var(--u-tm-bleed-a), transparent 45%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--u-tm-bleed-b) 40%, transparent), transparent 38%),
+    var(--u-tm-paper);
+  border: 1px solid var(--u-tm-paper-line);
+  box-shadow: inset 0 0 0 3px var(--u-tm-paper), inset 0 0 0 4px color-mix(in srgb, var(--u-tm-paper-line) 60%, transparent), 0 2px 6px color-mix(in srgb, var(--u-tm-ink) 10%, transparent);
+}
+.forge-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.forge-card header > b { font: 700 17px/1.25 var(--u-font-thuphap); color: var(--u-tm-ink); }
+.forge-state {
+  flex: none;
+  padding: 2px 7px;
+  border: 1.5px solid var(--u-tm-jade);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--u-tm-paper), inset 0 0 0 2.5px color-mix(in srgb, var(--u-tm-jade) 55%, transparent);
+  font: 700 12px/1.2 var(--u-font-body);
+  color: var(--u-tm-jade);
+  transform: rotate(-3deg);
+}
+.forge-state[data-have='0'] { border-color: var(--u-tm-ink-dim); box-shadow: none; color: var(--u-tm-ink-dim); }
+
+/* ── dải tỉ lệ phẩm chất: một nét cọ, độ đậm mực theo bậc ── */
+.forge-odds { display: flex; flex-direction: column; gap: 6px; }
+.forge-odds-bar {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+  padding: 1px 0;
+  animation: forge-odds-draw 520ms var(--tm-mist-ease) backwards;
+}
+.forge-odds-bar > i,
+.forge-odds-key i {
+  /* lông cọ khô: vệt giấy mảnh chạy dọc nét */
+  --fr-dry: repeating-linear-gradient(180deg, transparent 0 3px, color-mix(in srgb, var(--u-tm-paper) 32%, transparent) 3px 4px, transparent 4px 6px);
+  --fr-ink: color-mix(in srgb, var(--u-tm-ink) 22%, transparent);
+
+  background: var(--fr-dry), var(--fr-ink);
+}
+.forge-odds-bar > i { min-width: 8px; clip-path: polygon(0 16%, 6% 2%, 100% 10%, 97% 92%, 3% 100%); }
+.forge-odds-bar > i:first-child { border-radius: 9px 2px 2px 9px / 8px 2px 2px 8px; clip-path: polygon(0 10%, 8% 0, 100% 10%, 97% 92%, 6% 100%, 0 86%); }
+/* đuôi nét vuốt nhọn dần */
+.forge-odds-bar > i:last-child { clip-path: polygon(0 12%, 6% 4%, 70% 18%, 100% 46%, 72% 82%, 3% 100%); }
+.forge-odds-bar > i[data-q='1'],
+.forge-odds-key li[data-q='1'] > i { --fr-ink: color-mix(in srgb, var(--u-tm-ink) 42%, transparent); }
+.forge-odds-bar > i[data-q='2'],
+.forge-odds-key li[data-q='2'] > i { --fr-ink: color-mix(in srgb, var(--u-tm-ink) 64%, transparent); }
+.forge-odds-bar > i[data-q='3'],
+.forge-odds-key li[data-q='3'] > i { --fr-ink: color-mix(in srgb, var(--u-tm-ink) 90%, transparent); }
+/* bậc 4: mực đặc + chỉ kim chạy giữa nét */
+.forge-odds-bar > i[data-q='4'],
+.forge-odds-key li[data-q='4'] > i {
+  background:
+    linear-gradient(var(--u-tm-gold), var(--u-tm-gold)) 0 50% / 100% 2px no-repeat,
+    var(--fr-dry),
+    var(--u-tm-ink);
+}
+/* bậc 5: lá kim viền mực */
+.forge-odds-bar > i[data-q='5'],
+.forge-odds-key li[data-q='5'] > i {
+  background:
+    linear-gradient(180deg, var(--u-tm-ink) 0 2px, transparent 2px calc(100% - 2px), var(--u-tm-ink) calc(100% - 2px)),
+    linear-gradient(100deg, var(--u-tm-gold-deep), var(--u-tm-gold) 45%, var(--u-tm-gold-deep));
+}
+.forge-odds-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 12px/1.35 var(--u-font-body);
+  color: var(--u-tm-ink-dim);
+}
+.forge-odds-key li { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.forge-odds-key b { color: var(--u-tm-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* chấm chú thích = vệt cọ nhỏ cùng độ đậm với đoạn của nó */
+.forge-odds-key i { flex: none; width: 16px; height: 9px; clip-path: polygon(0 20%, 12% 0, 100% 16%, 90% 100%, 6% 90%); }
+.forge-odds-key li:is([data-q='4'], [data-q='5']) { color: var(--u-tm-gold-deep); }
+@keyframes forge-odds-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ── phiếu kết quả: giấy xé viền kim, ấn món đóng xuống nối đuôi ── */
+.forge-result {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 14px 12px;
+  animation: forge-mist 420ms var(--tm-mist-ease) backwards;
+}
+.forge-result::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--u-tm-gold), var(--u-tm-gold)) 0 3px / 100% 1px no-repeat,
+    linear-gradient(var(--u-tm-gold), var(--u-tm-gold)) 0 calc(100% - 4px) / 100% 1px no-repeat,
+    radial-gradient(ellipse closest-side, color-mix(in srgb, var(--u-tm-gold) 18%, transparent), transparent) 50% 50% / 80% 100% no-repeat,
+    radial-gradient(ellipse at 0% 100%, var(--u-tm-bleed-a), transparent 45%),
+    var(--u-tm-paper);
+  clip-path: polygon(0 4%, 10% 0, 32% 3%, 55% 0, 80% 3%, 100% 0, 99% 50%, 100% 96%, 72% 100%, 45% 97%, 18% 100%, 0 97%, 1% 50%);
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--u-tm-ink) 18%, transparent));
+}
+.forge-result-h { flex-basis: 100%; font: 700 15px/1.2 var(--u-font-thuphap); color: var(--u-tm-ink); }
+.forge-made { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
+.forge-made-i {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  animation: forge-stamp 520ms var(--tm-mist-ease) calc(120ms + var(--fr-i, 0) * 90ms) backwards;
+}
+.forge-made-i > b { font: 700 14px/1.2 var(--u-font-body); }
+.forge-made-i > .forge-worn { grid-column: 2; font: 600 11px/1.2 var(--u-font-body); color: var(--u-tm-jade); }
+.forge-made-seal {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--u-tm-ink);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--u-tm-paper), inset 0 0 0 3px color-mix(in srgb, var(--u-tm-ink-dim) 60%, transparent);
+  background: radial-gradient(closest-side, var(--u-tm-paper), var(--u-tm-paper-lo));
+  color: var(--u-tm-ink);
+}
+/* vòng mực loang quanh ấn lúc đóng xuống */
+.forge-made-seal::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 50%, color-mix(in srgb, var(--u-tm-ink) 40%, transparent) 68%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: forge-splash 760ms var(--tm-mist-ease) calc(180ms + var(--fr-i, 0) * 90ms) backwards;
+}
+.forge-dlc { margin-left: auto; font: 600 12px/1.2 var(--u-font-body); color: var(--u-tm-ink-dim); animation: forge-mist 420ms var(--tm-mist-ease) calc(200ms + var(--fr-i, 0) * 90ms) backwards; }
+.forge-dlc > b { font: 700 18px/1 var(--u-font-thuphap); color: var(--u-tm-ink); font-variant-numeric: tabular-nums; }
+.forge-dlc[data-up] > b { color: var(--u-tm-gold-deep); }
+/* màu phẩm chất trên tên món giữ như bảng phẩm chất chung (không thuộc vòng này) */
 .forge-result b[data-q='1'] { color: var(--u-q1-ink); }
 .forge-result b[data-q='2'] { color: var(--u-q2-ink); }
 .forge-result b[data-q='3'] { color: var(--u-q3-ink); }
 .forge-result b[data-q='4'] { color: var(--u-q4-ink); }
 .forge-result b[data-q='5'] { color: var(--u-q5-ink); }
+@keyframes forge-mist {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); filter: blur(4px); }
+  70% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes forge-stamp {
+  0% { opacity: 0; transform: rotate(-10deg) scale(1.6); filter: blur(3px); }
+  55% { opacity: 1; transform: rotate(-2deg) scale(0.92); filter: blur(0); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes forge-splash {
+  0% { opacity: 1; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* ── giá: ấn mực, luôn có hình (tranh Khoáng hoặc icon dự phòng trên đĩa giấy) ── */
+.forge-cost > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 26px;
+  padding: 0 9px 0 3px;
+  border: 1.5px solid var(--u-tm-ink);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--u-tm-paper), inset 0 0 0 3px color-mix(in srgb, var(--u-tm-ink-dim) 60%, transparent);
+  background: var(--u-tm-paper);
+  color: var(--u-tm-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.forge-cost-i {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--u-tm-paper-lo), color-mix(in srgb, var(--u-tm-ink-dim) 22%, transparent));
+  color: var(--u-tm-gold-deep);
+}
+.forge-cost-i > * { max-width: 20px; max-height: 20px; }
+/* thiếu: ấn mực khô (viền nhạt, đứt), số vẫn gạch sóng để không chỉ dựa vào màu */
+.forge-cost > span[data-short='1'] { border-style: dashed; border-color: var(--u-tm-ink-dim); box-shadow: none; color: var(--u-tm-ink-dim); }
+
+/* ── nút Luyện: gờ kim theo hình vệt cọ (vỏ `.tm-bw`, không đè nền nút), rê = quầng kim, nhấn = lún ── */
+.forge-act .forge-go .tm-bw {
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold-deep) 70%, transparent)) drop-shadow(0 3px 5px color-mix(in srgb, var(--u-tm-ink) 25%, transparent));
+  transition: filter 160ms ease-out, transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.forge-act .forge-go .tm-bw:has(> :is(:hover, :focus-visible):not(:disabled, .is-lock)) {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold-deep) 70%, transparent)) drop-shadow(0 0 1px var(--u-tm-gold)) drop-shadow(0 0 8px color-mix(in srgb, var(--u-tm-gold) 80%, transparent));
+}
+.forge-act .forge-go .tm-bw:has(> :active:not(:disabled, .is-lock)) {
+  transform: translateY(2px) scale(0.98);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--u-tm-gold) 60%, transparent));
+  transition-duration: 70ms;
+}
+.forge-act .forge-go .tm-bw:has(> :is(:disabled, .is-lock)) { filter: none; }
 /* chân trang dính: luật chung `.idle-foot` (shell.css) */
 .forge-act { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .forge-auto { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .forge-batch { margin-left: auto; display: inline-flex; gap: 2px; }
 .forge-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.forge-cost { display: flex; flex-direction: column; font-size: 12px; font-variant-numeric: tabular-nums; }
+.forge-cost { display: flex; flex-flow: row wrap; gap: 4px 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .forge-cost [data-short='1'] { font-weight: 800; text-decoration: underline wavy; text-underline-offset: 3px; }
 /* hai nút khóa "sắp có" + giá: phần chỉ hiện ở màn hẹp */
-.forge-soon-i, .forge-cost-i { display: none; }
+.forge-soon-i { display: none; }
 /*
  * Màn hẹp (vòng tinh chỉnh #20): chân trang về MỘT dòng (trước là ba dòng, 162 px): [Tự Luyện Bảo] [Tự Chọn Giữ] [×1 ×3] giá [Luyện].
  * Hai nút khóa thành biểu tượng của chính tính năng + ổ khóa nhỏ ở góc (chữ ẩn khỏi mắt, vẫn là tên nút cho trình đọc màn hình); giá thành
@@ -75,7 +290,7 @@
   .forge-act .forge-auto .forge-soon.is-lock .tm-brush-ico { display: inline-flex; position: absolute; right: 2px; bottom: 6px; width: 16px; height: 16px; margin: 0; background: var(--u-tm-paper); border-radius: 50%; color: var(--u-tm-ink); }
   .forge-act .forge-auto .forge-soon.is-lock .tm-brush-ico > * { width: 11px; height: 11px; }
   .forge-soon-t, .forge-cost-u { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .forge-cost { flex: none; gap: 2px; }
+  .forge-cost { flex: none; flex-direction: column; gap: 2px; }
   .forge-cost > span { display: inline-flex; align-items: center; gap: 3px; }
   .forge-cost-i { display: inline-flex; }
   .forge-act .forge-go .tm-bw { flex: 1; min-width: 0; }
@@ -85,3 +300,20 @@
 .forge-codex-h h4 { margin: 0; }
 .forge-codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
 .forge-codex-grid small { color: var(--u-tm-ink-dim); }
+@media (max-width: 700px) {
+  .forge-card header > b { font-size: 16px; }
+  .forge-odds-key { gap: 2px 10px; }
+  .forge-cost > span { min-height: 22px; padding: 0 6px 0 2px; gap: 3px; }
+  .forge-cost-i { width: 18px; height: 18px; }
+  .forge-made-seal { width: 38px; height: 38px; }
+}
+
+/* ── Giảm chuyển động ── */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.forge-odds-bar, .forge-result, .forge-made-i, .forge-dlc, .forge-made-seal) { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .forge-made-seal::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .forge-act .forge-go .tm-bw { transition: none; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.forge-odds-bar, .forge-result, .forge-made-i, .forge-dlc, .forge-made-seal) { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .forge-made-seal::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .forge-act .forge-go .tm-bw { transition: none; transform: none; }
+}
