@@ -26,6 +26,8 @@ interface Shot {
   pre?: (pg: Page) => Promise<void>;
 }
 
+/** Thu Hoạch (vòng #C32): 0,8 s sau khi hộp gắn vào trang thì dừng mọi animation (animation đã xong không còn trong `getAnimations`, nên không tua lại được). */
+const HOLD_HARVEST = `new MutationObserver((_, o) => { if (!document.querySelector('[data-testid=idle-harvest]')) return; o.disconnect(); setTimeout(() => { for (const a of document.getAnimations()) a.pause(); }, 800); }).observe(document, { childList: true, subtree: true });`;
 /** Chờ toast nhắc việc hiện trong thanh tiêu đề trang (toast được `HOLD_TOAST` giữ đứng yên), rời chuột khỏi trang. */
 const barToast = async (pg: Page): Promise<void> => {
   await pg.locator('.idle-page-h .tm-toast:not(.is-leaving)').first().waitFor({ timeout: 8000 }).catch(() => console.log('[idleui] không có toast trong thanh tiêu đề'));
@@ -105,6 +107,14 @@ const stageCard = async (pg: Page): Promise<void> => {
   await pg.evaluate(`document.querySelector('.ss2-card')?.scrollIntoView({ block: 'end' })`);
   await pg.waitForTimeout(400);
 };
+/** Mở Đồ Phổ Lục, chờ sương nổi xong, rời chuột. */
+const codexOpen = async (pg: Page): Promise<void> => { await pg.getByTestId('idle-codex-toggle').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1100); };
+/** Cuộn thẻ đầu tiên khớp `sel` vào giữa màn (không có thì ghi log). */
+const codexShow = async (pg: Page, sel: string): Promise<void> => {
+  const ok = await pg.evaluate((q) => { const el = document.querySelector(q); el?.scrollIntoView({ block: 'center' }); return !!el; }, sel);
+  if (!ok) console.log('[idleui] không có thẻ ' + sel);
+  await pg.waitForTimeout(400);
+};
 const kmTab = async (pg: Page) => { await pg.getByTestId('idle-cult-km').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
@@ -133,6 +143,14 @@ const SHOTS: Shot[] = [
   { name: 'cult-key', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-km').focus(); await pg.keyboard.press('ArrowRight'); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); } },
   { name: 'cult-switch', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(150); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
+  // Đồ Phổ Lục nhóm theo ô (vòng #C30): save mới / xa; rê một thẻ đã mở; cuộn tới thẻ khóa đầu tiên (ấn mực khô) và thẻ lò đang dùng (vành kim);
+  // giữa nhịp sương nối đuôi (dừng animation ở 160 ms). Bộ chọn có cả lớp cũ (`.forge-codex-grid .tm-card`) để chụp được ảnh "trước".
+  { name: 'codex-new', query: 'tab=forge&demo=new', steps: codexOpen },
+  { name: 'codex-far', query: 'tab=forge&demo=far', steps: codexOpen },
+  { name: 'codex-hover', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await pg.locator('.dpl-card[data-state=have], .forge-codex-grid .tm-card:not(.is-lock)').first().hover(); await pg.waitForTimeout(400); } },
+  { name: 'codex-locked', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await codexShow(pg, '.dpl-card[data-state=locked], .forge-codex-grid .tm-card.is-lock'); } },
+  { name: 'codex-cur', query: 'tab=forge', steps: async (pg) => { await codexOpen(pg); await codexShow(pg, '.dpl-card[data-cur], .forge-codex-grid .tm-card.is-sel'); } },
+  { name: 'codex-in', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(160); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   // Khung chi tiết Ải (vòng #C27): cuộn khung lên trên chân trang "Dừng cày" (`-card`), tranh `ai_*` không tải (`-noart`: chặn ảnh art, dự phòng
   // núi mực + ấn tên Ải), rê / tiêu điểm bàn phím (→) trên nét cọ Tầng, Ải khóa đang chọn (`-lock`, save mid: Ải kế chưa mở)
@@ -169,6 +187,23 @@ const SHOTS: Shot[] = [
   { name: 'kit', query: 'kit=1' },
   { name: 'kit-ctl', query: 'kit=1', steps: async (pg) => { await pg.locator('.tm-switch').first().scrollIntoViewIfNeeded(); } },
   { name: 'harvest', query: 'offline=6' },
+  // Thu Hoạch (vòng #C32): save far 8 giờ (chạm trần, nhiều Khoáng/Đồ Phổ), 30 phút (ấn ghi "phút"); `-in` = khung giữa lúc ấn giờ đóng + dòng thưởng
+  // nổi nối đuôi (dừng mọi animation 0,8 s sau khi hộp gắn vào trang: `HOLD_HARVEST`); `-hover` rê nút Nhận; `-claim` = khung giữa nhịp đóng ấn
+  // "Nhận" (bấm, dừng ở 100 ms; hẹn giờ gỡ hộp của `usePresence` bị chặn để hộp còn đó lúc chụp)
+  { name: 'harvest-far', query: 'offline=8&demo=far' },
+  { name: 'harvest-min', query: 'offline=0.5' },
+  { name: 'harvest-in', query: 'offline=6', init: HOLD_HARVEST },
+  { name: 'harvest-hover', query: 'offline=6', steps: async (pg) => { await pg.getByTestId('idle-harvest-claim').hover(); await pg.waitForTimeout(400); } },
+  {
+    name: 'harvest-claim',
+    query: 'offline=6',
+    steps: async (pg) => {
+      await pg.evaluate(() => { const st = window.setTimeout; (window as { setTimeout: unknown }).setTimeout = (f: () => void, ms?: number) => (ms === 180 || ms === 340 ? 0 : st(f, ms)); });
+      await pg.getByTestId('idle-harvest-claim').click();
+      await pg.waitForTimeout(100);
+      await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+    },
+  },
   // Thẻ Ải Chủ (Thiên Thử, vòng #C3): save mid (hai thẻ đã hạ + thẻ sẵn sàng / khóa), far (cả cảnh giới đầu đã hạ, cảnh giới sau mở); `-done` cuộn tới thẻ đã hạ cuối
   { name: 'chal', query: 'tab=arena' },
   { name: 'chal-far', query: 'tab=arena&demo=far' },

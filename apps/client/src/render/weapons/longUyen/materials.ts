@@ -17,7 +17,9 @@ import {
   clamp,
   cos,
   dot,
+  exp,
   float,
+  fract,
   max,
   min,
   mix,
@@ -248,11 +250,20 @@ function flat(name: string, transparent = false): THREE.MeshStandardNodeMaterial
 /** Đèn chính trên-phải-trước + đèn viền ngược trái-sau để chạm khắc bạc/vàng nổi khối rõ rệt. */
 const LIGHT = vec3(0.42, 0.78, 0.46).normalize();
 const RIM_LIGHT = vec3(-0.65, 0.35, -0.68).normalize();
+const safePow = (x: N, p: N | number): N => pow(max(x, float(1e-5)), p);
 const lambert = (): N => max(dot(normalView, LIGHT), 0);
 const rimDot = (): N => max(dot(normalView, RIM_LIGHT), 0);
-const specPow = (p: number): N => pow(max(dot(reflect(positionViewDirection.negate(), normalView), LIGHT), 0), p);
-const fresnel = (p: number): N => pow(float(1).sub(abs(dot(normalView, positionViewDirection)).clamp(0, 1)), p);
-const hdr = (c: N): N => min(c, vec3(FX_MAX_HDR));
+const specPow = (p: number): N => safePow(max(dot(reflect(positionViewDirection.negate(), normalView), LIGHT), 0), p);
+const fresnel = (p: number): N => safePow(float(1).sub(abs(dot(normalView, positionViewDirection)).clamp(0, 1)), p);
+/** Nén tiệm cận đỉnh sáng HDR giữ bão hòa sắc độ 4 phong cách thay vì cắt bệt trắng cứng ở trần `FX_MAX_HDR`. */
+const hdr = (c: N, knee = 1.55, slope = 0.34): N => {
+  const k = float(knee);
+  const peak = max(max(c.x, c.y), c.z);
+  const excess = max(peak.sub(k), float(0));
+  const softPeak = min(peak, k).add(excess.div(float(1).add(excess.mul(slope))));
+  const scale = softPeak.div(max(peak, float(1e-5)));
+  return min(c.mul(scale), vec3(FX_MAX_HDR));
+};
 
 let mats: LongUyenMaterials | null = null;
 
@@ -308,20 +319,24 @@ export function longUyenMaterials(): LongUyenMaterials {
     const emCol = mix(mix(vec3(U.yang), vec3(U.yin), emTex.g), vec3(U.rune).mul(mix(1.4, 1.05, light)), emTex.b);
     const withEmblem = mix(withRune, emCol, emMask.mul(0.92)).toVar();
 
-    // Ánh kim vát cạnh + lóe lưỡi sắc + viền mực mảnh ở Thủy Mặc để nửa dương không tan vào nền giấy
-    const spec = specPow(28).mul(mix(0.75, 0.42, yinSide)).toVar();
+    // Ánh kim vát cạnh + ánh sống kiếm giữa + sóng linh khí quét từ chuôi lên mũi + viền mực mảnh ở Thủy Mặc
+    const spec = specPow(28).mul(mix(0.78, 0.48, yinSide)).toVar();
+    const spine = float(1).sub(smoothstep(0.0, 0.09, abs(seam))).toVar();
+    const wavePos = fract(v.y.sub(time.mul(0.55).add(charge.mul(0.65))));
+    const qiWave = exp(abs(wavePos.sub(0.5)).mul(-16)).mul(charge.mul(0.85).add(0.22)).toVar();
     const edge = smoothstep(0.66, 0.96, abs(side)).mul(float(1).sub(yinSide.mul(0.5)));
-    const shade = lambert().mul(0.28).add(rimDot().mul(0.12)).add(0.8);
+    const shade = lambert().mul(0.28).add(rimDot().mul(0.14)).add(0.8);
     const lit = withEmblem
       .mul(shade)
-      .add(vec3(U.edge).mul(spec).mul(mix(0.75, 0.45, light)))
-      .add(vec3(U.edge).mul(edge).mul(mix(charge.mul(0.95).add(0.52), 0.2, light)));
+      .add(vec3(U.edge).mul(spec).mul(mix(0.8, 0.5, light)))
+      .add(vec3(U.rune).mul(spine.mul(0.28).add(qiWave.mul(0.55))).mul(mix(1.15, 0.78, light)))
+      .add(vec3(U.edge).mul(edge).mul(mix(charge.mul(0.95).add(0.52), 0.22, light)));
     const inkLine = smoothstep(0.87, 0.99, abs(side)).mul(light).mul(0.78);
     blade.colorNode = hdr(mix(lit, vec3(U.yin), inkLine));
     markBloom(blade, 0.65 * VFX_BLOOM_K);
   }
 
-  // 2. THÂN KIẾM (rồng cuộn, hộ thủ mây lửa, chuôi quấn nổi, đốc, tua): khối 2 đèn + vảy rồng thủ tục + ánh kim + tua đung đưa.
+  // 2. THÂN KIẾM (rồng cuộn, hộ thủ mây lửa, chuôi quấn nổi, đốc, tua): khối 2 đèn + vảy rồng 2 tầng + ánh kim bạc/vàng cổ + tua đung đưa.
   const body = flat('long-uyen-body');
   {
     const m = attribute('aMat', 'float');
@@ -331,21 +346,23 @@ export function longUyenMaterials(): LongUyenMaterials {
     const isMetal = float(1).sub(step(0.5, m)).toVar();
     const isShiny = float(1).sub(step(1.5, m)).toVar();
     const base = mix(mix(vec3(U.metal), vec3(U.accent), step(0.5, m)), mix(vec3(U.hilt), vec3(U.tassel), step(2.5, m)), step(1.5, m)).toVar();
-    // Hoa văn vảy rồng & khe chạm tối (cavity) sắc nét chỉ trên phần kim loại rồng để từng cuộn rồng, mây lửa nổi khối như chạm bạc/vàng cổ
-    const scaleNoise = vnoise(vec2(positionGeometry.x.mul(120).add(positionGeometry.z.mul(120)), positionGeometry.y.mul(175))).toVar();
-    const relief = mix(float(1), scaleNoise.mul(0.54).add(0.68), isMetal).toVar();
+    // Hoa văn vảy rồng 2 tầng + khe chạm tối (cavity) + gờ phản xạ kim loại sắc nét trên phần kim loại rồng
+    const scale1 = vnoise(vec2(positionGeometry.x.mul(115).add(positionGeometry.z.mul(115)), positionGeometry.y.mul(170))).toVar();
+    const scale2 = vnoise(vec2(positionGeometry.x.mul(240).sub(positionGeometry.z.mul(210)), positionGeometry.y.mul(320))).toVar();
+    const scaleRidge = smoothstep(0.32, 0.78, scale1.mul(0.68).add(scale2.mul(0.32))).toVar();
+    const relief = mix(float(1), scaleRidge.mul(0.66).add(0.54), isMetal).toVar();
     const diff = lambert().toVar();
     const rim = rimDot().toVar();
-    const spec = specPow(32).mul(isShiny).toVar();
-    const fres = fresnel(2.6).toVar();
+    const spec = specPow(34).mul(isShiny).mul(mix(float(1), scaleRidge.mul(0.65).add(0.65), isMetal)).toVar();
+    const fres = fresnel(2.5).toVar();
     const lit = base
       .mul(relief)
-      .mul(diff.mul(0.84).add(rim.mul(0.28)).add(0.32))
-      .add(mix(base.add(0.18), vec3(U.edge), 0.42).mul(spec).mul(mix(1.38, 0.85, light)));
+      .mul(diff.mul(0.86).add(rim.mul(0.36)).add(0.28))
+      .add(mix(base.add(0.22), vec3(U.edge), 0.48).mul(spec).mul(mix(1.48, 0.98, light)));
     const em = vec3(U.metalEm)
       .mul(isMetal)
       .add(vec3(U.accent).mul(isAccent).mul(mix(0.48, 0.24, light).add(charge.mul(0.65))));
-    body.colorNode = hdr(lit.add(em).add(vec3(U.accent).mul(fres).mul(mix(0.36, 0.16, light))));
+    body.colorNode = hdr(lit.add(em).add(mix(vec3(U.accent), vec3(U.edge), isMetal.mul(0.5)).mul(fres).mul(mix(0.44, 0.24, light))));
     markBloom(body, 0.25 * VFX_BLOOM_K);
   }
 
@@ -383,7 +400,7 @@ export function longUyenMaterials(): LongUyenMaterials {
     const n1 = vnoise(vec2(v.x.mul(7.5).add(warp.mul(1.6)), v.y.mul(11.5).sub(time.mul(2.8)))).toVar();
     const n2 = vnoise(vec2(v.x.mul(14.0).sub(warp.mul(1.2)), v.y.mul(18.0).sub(time.mul(4.4)))).toVar();
     // Ridge wispy: làm nổi các sợi khí uốn lượn, phần nền giữa các sợi trong suốt hẳn
-    const ridge = float(1).sub(abs(n1.mul(2).sub(1))).pow(2.2).mul(n2.mul(1.35)).toVar();
+    const ridge = safePow(float(1).sub(abs(n1.mul(2).sub(1))), 2.2).mul(n2.mul(1.35)).toVar();
     const edgeX = smoothstep(0.04, 0.36, v.x).mul(float(1).sub(smoothstep(0.68, 0.96, v.x)));
     const edgeY = smoothstep(0.03, 0.16, v.y).mul(float(1).sub(smoothstep(0.72, 0.98, v.y)));
     const opacity = mix(mix(0.88, 0.56, light), mix(0.86, 0.72, light), yinA);
@@ -396,7 +413,7 @@ export function longUyenMaterials(): LongUyenMaterials {
     markBloom(aura, 0.55 * VFX_BLOOM_K);
   }
 
-  // 5. HẠT LINH KHÍ: tia sáng/giọt mực thon sắc (hình thoi thon dọc hướng bay) bay xoắn quanh lưỡi.
+  // 5. HẠT LINH KHÍ: tia sáng/giọt mực thon sắc (hình thoi thon dọc hướng bay) bay xoắn quanh lưỡi, phân lớp Dương cộng sáng / Âm giọt mực đậm.
   const motes = flat('long-uyen-motes', true);
   {
     const seed = attribute('aSeed', 'vec4');
@@ -408,18 +425,20 @@ export function longUyenMaterials(): LongUyenMaterials {
     const y = h.mul((LONG_UYEN_INFO.len - y0) * 1.04).add(y0);
     const center = vec3(cos(ang).mul(seed.y), y, sin(ang).mul(seed.y));
     const mv = modelViewMatrix.mul(vec4(center, 1)).xyz;
-    const baseSize = charge.mul(0.55).add(1).mul(0.0135);
+    const baseSize = charge.mul(0.55).add(1).mul(0.014);
     // Tia sao 4 cánh / hạt mực hình thoi cân đối: đẹp ở mọi góc xoay kiếm (ngang, dọc, vung chém)
     motes.vertexNode = cameraProjectionMatrix.mul(vec4(mv.add(vec3(corner.mul(baseSize), 0)), 1));
     const life = smoothstep(0, 0.14, h).mul(float(1).sub(smoothstep(0.74, 1, h)));
     const star = abs(corner.x).add(abs(corner.y)).mul(0.82).toVar();
     const rad = corner.length().toVar();
     const d = mix(star, rad, 0.35).toVar();
-    const core = pow(float(1).sub(smoothstep(0, 1, d)), 2.4).toVar();
-    const a = core.mul(life).mul(0.92).mul(uFade).toVar();
-    const c = mix(min(vec3(U.partYang).mul(mix(1.45, 1.05, light)), vec3(FX_MAX_HDR * 0.5)), vec3(U.partYin), yinA);
-    motes.colorNode = c.mul(a);
-    motes.opacityNode = a;
+    const core = safePow(float(1).sub(smoothstep(0, 1, d)), 2.3).toVar();
+    const a = core.mul(life).mul(mix(float(0.95), float(0.98), yinA)).mul(uFade).toVar();
+    const hotYang = mix(vec3(U.partYang), vec3(U.edge), core.mul(0.35)).mul(mix(1.48, 1.12, light));
+    const c = mix(min(hotYang, vec3(FX_MAX_HDR * 0.5)), vec3(U.partYin), yinA);
+    const addK = float(U.add).mul(float(1).sub(yinA));
+    motes.colorNode = hdr(c).mul(a);
+    motes.opacityNode = a.mul(float(1).sub(addK));
     markBloom(motes, 0.85 * VFX_BLOOM_K);
   }
 

@@ -9,6 +9,7 @@ import { sourcesOfOre } from './challenge';
 import { I, bpName, fmt, oreName, pct, qualityName, signed, slotName, term } from './common';
 import { codexEntries, defaultSlot, forgeSlots, oddsSegments } from './forge';
 import { AlchPanel } from './AlchPanel';
+import { CodexGrid } from './CodexGrid';
 import './forge.css';
 import { useScrollStrip } from './ScrollStrip';
 import { StickyFoot } from './StickyFoot';
@@ -109,17 +110,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
             <h4>{term('blueprintCodex')}</h4>
             {tools}
           </header>
-          <div className="forge-codex-grid">
-            {entries.map((e) => (
-              <PaperCard key={e.bp.id} locked={!e.unlocked} selected={e.bp.id === cur.bp?.id}>
-                <GearIcon id={e.bp.id} slot={e.bp.slot} size={48} />
-                <b>{bpName(e.bp.id)}</b>
-                <small>{slotName(e.bp.slot)}</small>
-                <small>{e.unlocked ? I('forge.lv', { n: e.level, max: e.bp.maxLevel }) : I('forge.locked')}</small>
-                <small>{e.progress.maxed ? I('forge.maxed') : I('forge.shards.n', { have: e.progress.have, need: e.progress.need })}</small>
-              </PaperCard>
-            ))}
-          </div>
+          <CodexGrid entries={entries} curId={cur.bp?.id} />
         </section>
       ) : (
         <div className="idle-screen forge-main tm-mist-rise">
