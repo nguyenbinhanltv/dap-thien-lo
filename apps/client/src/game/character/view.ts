@@ -67,6 +67,11 @@ export interface CharacterView {
    * có thật sự phát không thì hỏi `performing(pose)`.
    */
   perform?(pose: string, o?: PerformOpts): boolean;
+  /**
+   * Vặn thân trên (rad, quanh trục đứng, + = cùng chiều tăng yaw) so với hông/chân (vòng #C60): ra chiêu lúc đang chạy thì gốc model giữ hướng chạy,
+   * cột sống vặn về hướng ngắm. Model không có rig người thì bỏ qua.
+   */
+  setTwist?(rad: number): void;
   /** Bậc phát sáng của vũ khí theo cường hóa (0, 1 từ +7, 2 từ +10); model không hỗ trợ thì bỏ qua. */
   setWeaponGlow?(stage: number): void;
   /** Thân Pháp (TP-3): hướng tu của nhân vật (khóa `PATH_TP`, undefined = chưa bật riêng) để chạy lớp riêng của hướng đó (idle, lướt thấp, nét kéo); model không hỗ trợ thì bỏ qua. */

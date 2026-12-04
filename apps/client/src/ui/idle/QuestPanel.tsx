@@ -38,10 +38,10 @@ export function QuestPanel({ api, onClose, leaving }: { api: IdleApi; onClose: (
           const text = I('quest.reward', { stone: fmt(rw.linhThach), tin: rw.tinVat }) + (rw.tickets ? I('quest.reward.ticket', { n: rw.tickets }) : '') + (rw.daoBai ? I('quest.reward.dao', { n: rw.daoBai }) : '');
           return (
             <div key={c.tier} className="qp-chest" data-testid={`idle-quest-chest-${kind}-${c.tier}`}>
-              <TmArt id={chestArtId(c.tier)} size={44} fallback="scroll" />
+              <TmArt id={chestArtId(c.tier)} size={44} fallback="bag" />
               <b>{I('quest.chest', { n: c.tier })}</b>
               <small>{text}</small>
-              <BrushButton variant="gold" size="s" icon="scroll" disabled={c.claimed} locked={!c.ready && !c.claimed} dot={c.ready} dotLabel={I('dot.label')} title={c.ready || c.claimed ? undefined : I('quest.need', { n: c.need })} onClick={() => claim(kind, c.tier)}>
+              <BrushButton variant="gold" size="s" icon="bag" disabled={c.claimed} locked={!c.ready && !c.claimed} dot={c.ready} dotLabel={I('dot.label')} title={c.ready || c.claimed ? undefined : I('quest.need', { n: c.need })} onClick={() => claim(kind, c.tier)}>
                 {c.claimed ? I('quest.claimed') : I('quest.claim')}
               </BrushButton>
             </div>

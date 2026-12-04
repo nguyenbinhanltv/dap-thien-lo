@@ -179,7 +179,7 @@ describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
 });
 
 describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi chết / sang LOD xa', () => {
-  it('chạy nghiêng + nảy, rồi chết hoặc LOD1 thì rotation.x và position.y về 0', async () => {
+  it('chạy: đổ thân trên ở xương eo/sống, chân không đổi; rồi chết hoặc LOD1 thì về nghỉ', async () => {
     const players = new TripoV4Players(cache);
     let view: ReturnType<TripoV4Players['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
@@ -188,11 +188,29 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
       if (!view) await new Promise((r) => setTimeout(r, 25));
     }
     expect(view).not.toBeNull();
-    const p = view as unknown as { update(dt: number, a: object): void; state: string; inner: THREE.Object3D; lodLevel: number };
+    const p = view as unknown as { update(dt: number, a: object): void; state: string; inner: THREE.Object3D; lodLevel: number; rig: THREE.Object3D; scene: THREE.Object3D; leanNow: number; leanSpine(a: number): void };
     const base = { speed: 5, flying: false, meditating: false, dead: false, casting: false, airborne: false };
     p.lodLevel = 0;
     for (let i = 0; i < 90; i++) p.update(1 / 60, base);
-    if (p.state === 'run') expect(p.inner.rotation.x).toBeGreaterThan(0.05);
+    expect(p.state).toBe('run');
+    // K5 (#C59): không nghiêng/nâng cả `inner` (chân trụ sau từng bị nhấc 5–7 cm) …
+    expect(p.inner.rotation.x).toBe(0);
+    expect(p.inner.position.y).toBe(0);
+    expect(p.leanNow).toBeGreaterThan(0.15);
+    // … mà đổ thân trên: so cùng pose mixer khi bỏ độ đổ, bàn chân đứng yên, đầu ra trước
+    // cây xương tách khỏi cảnh (`detachRig`): vị trí thế giới của xương là hệ `scene`, đổi sang hệ `inner` bằng biến đổi cục bộ của `scene`
+    const toInner = new THREE.Matrix4().compose(p.scene.position, p.scene.quaternion, p.scene.scale);
+    // đọc thẳng `matrixWorld` (không ép cập nhật): đó là ma trận da dùng để vẽ
+    const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(p.rig.getObjectByName(n)!.matrixWorld).applyMatrix4(toInner);
+    const lean = p.leanNow;
+    const leaned = { l: at('L_Foot'), r: at('R_Foot'), h: at('Head') };
+    p.leanSpine(0);
+    const flat = { l: at('L_Foot'), r: at('R_Foot'), h: at('Head') };
+    p.leanSpine(lean);
+    expect(leaned.l.distanceTo(flat.l)).toBeLessThan(1e-4);
+    expect(leaned.r.distanceTo(flat.r)).toBeLessThan(1e-4);
+    expect((leaned.h.z - flat.h.z) / flat.h.y).toBeGreaterThan(0.03); // đầu ra trước ≥ 3% chiều cao đầu (hệ `inner` có tỉ lệ model)
+    expect(at('Head').distanceTo(leaned.h)).toBeLessThan(1e-4); // áp lại từ pose mixer, không chồng góc
     // sang LOD1: trả nghỉ
     p.lodLevel = 1;
     p.update(1 / 60, base);
@@ -313,7 +331,7 @@ describe.skipIf(!haveLp)('Idle hiếm (kt_idle_rare)', () => {
 
 const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
 describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip Tripo nữ riêng thay pose IK cùng tên', () => {
-  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle/run dùng kt_idle/kt_run nữ', async () => {
+  it('pose_kt_win/kt_death/kt_idle_combat và enter_arena lấy clip Tripo của thư viện nữ; idle dùng kt_idle, chạy dùng `run` Tripo (#C63: kt_run nữ là dáng đi nhanh)', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
     const t = templateOf(h, lib, 'flp');
     expect(t.kt).toBe(true);
@@ -326,7 +344,7 @@ describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu
     }
     expect(t.clips.find((x) => x.name === 'enter_arena')!.duration).toBeCloseTo(libDur('kt_enter'), 3);
     expect(t.clipMap.idle).toBe('kt_idle');
-    expect(t.clipMap.run).toBe('kt_run');
+    expect(t.clipMap.run).toBe('run');
   });
 });
 

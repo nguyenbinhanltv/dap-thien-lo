@@ -113,7 +113,7 @@ export function GiftPanel({ api }: { api: GiftApi }) {
       <div className="gp-sec">
         <small className="gp-kicker">{I('gift.inbox', { n: v.inbox.length })}</small>
         {v.inbox.length > 1 && (
-          <BrushButton variant="ink" size="s" icon="scroll" locked={capped || busy} onClick={() => void claimAll()} data-testid="idle-gift-claim-all">
+          <BrushButton variant="ink" size="s" icon="bag" locked={capped || busy} onClick={() => void claimAll()} data-testid="idle-gift-claim-all">
             {I('gift.claimAll')}
           </BrushButton>
         )}
@@ -146,7 +146,7 @@ export function GiftPanel({ api }: { api: GiftApi }) {
                 </span>
                 <small className="gp-exp">{I('gift.exp', { t: expText(r.expiresAt - v.now) })}</small>
               </span>
-              <BrushButton variant="gold" icon="scroll" locked={capped || busy} title={capped ? I('err.claim_cap') : undefined} onClick={() => claim(r.id, r.from)} data-testid={'idle-gift-claim-' + r.id}>
+              <BrushButton variant="gold" icon="bag" locked={capped || busy} title={capped ? I('err.claim_cap') : undefined} onClick={() => claim(r.id, r.from)} data-testid={'idle-gift-claim-' + r.id}>
                 {I('gift.claim')}
               </BrushButton>
             </li>
