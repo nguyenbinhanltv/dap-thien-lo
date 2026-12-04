@@ -12,6 +12,7 @@ import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { applyDmgMsg } from './bridge';
+import { STAGE_PUNCH, stageHitTr } from './hitTierMap';
 import type { Director } from './director';
 import type { PvpRunInfo } from './mock';
 import { displayState, foesOf, SWING_LEAD, type Cue, type StageEnt } from './replay';
@@ -76,10 +77,12 @@ const HOLD_DEAD_SEC = 1.0;
 /** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
 const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
-for (const s of [...SKILLS, ...METHOD_SKILLS]) SKILL_FX.set(s.id, s.fx);
-
-/** Bậc đòn của cue → `tr` của DmgMsg (0 nhẹ, 1 vừa, 2 nặng, 3 chiêu cuối). */
-const TR = { 0: 1, 1: 2, 2: 3 } as const;
+/** Chiêu tối thượng theo dữ liệu (đòn của chúng là cấp "chiêu cuối" kể cả khi không nằm trong `ultIds` của trận, vd. đối thủ Luận Đạo). */
+const ULT_SKILLS = new Set<string>();
+for (const s of [...SKILLS, ...METHOD_SKILLS]) {
+  SKILL_FX.set(s.id, s.fx);
+  if (s.ult) ULT_SKILLS.add(s.id);
+}
 
 /**
  * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: victory, enter_arena, cast_*, ult_*, stunned_loop, knockdown, get_up, fist_*).
@@ -552,13 +555,16 @@ export class StagePresenter {
         break;
       }
       case 'hit': {
+        // cấp đòn theo thang `stageHitTr` (#C31): đòn hạ quái lính là "nặng", chỉ chiêu cuối / hạ Ải Chủ mới là "chiêu cuối"
+        const ult = !!c.skill && (ULT_SKILLS.has(c.skill) || (this.match.ultIds?.has(c.skill) ?? false));
+        const tr = stageHitTr(c.tier, ult, c.kill && !!ent(c.dst)?.boss);
         const m: DmgMsg = {
           dst: this.monId(c.dst),
           n: c.v,
           src: this.monId(c.src),
           ...(c.crit ? { crit: true } : {}),
           ...(c.tier > 0 ? { hv: true } : {}),
-          tr: TR[c.tier],
+          tr,
         };
         // Thủy Mặc: vết va của đòn thường theo hướng tu (fx_basic_<path>); HitFx lùi về vết chung khi chưa có timeline
         const bp = !c.skill && this.isPlayer(c.src) ? this.pathOf(c.src) : undefined;
@@ -577,8 +583,8 @@ export class StagePresenter {
           eng.hitFx.kiemSkill = false;
         }
         this.lingerTick(c);
-        // nảy camera nhẹ khi ta đánh trúng đòn nặng (không rung/xoay; x4 giảm một nửa)
-        if (c.src === this.meIdx && c.tier > 0) this.cam.punch((c.tier === 2 ? 1.5 : 0.7) * (this.speed === 4 ? 0.5 : 1));
+        // nảy camera nhẹ khi ta đánh trúng đòn vừa trở lên, theo cấp (không rung/xoay; x4 giảm một nửa)
+        if (c.src === this.meIdx && STAGE_PUNCH[tr] > 0) this.cam.punch(STAGE_PUNCH[tr] * (this.speed === 4 ? 0.5 : 1));
         break;
       }
       case 'heal':
