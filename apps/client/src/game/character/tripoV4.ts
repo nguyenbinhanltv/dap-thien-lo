@@ -370,6 +370,7 @@ const _leanQ = new THREE.Quaternion();
 const _leanAxis = new THREE.Vector3();
 const _leanLocal = new THREE.Vector3();
 const _leanD = { x: 0, z: 0 };
+const _chestD = { lean: 0, clip: 0 };
 const _torsoA = new THREE.Vector3();
 const _torsoB = new THREE.Vector3();
 /** Trạng thái nền phát clip chạy (chạy tới, lùi/ngang lùi về clip chạy, #C69): lớp đổ theo hướng chạy (#C72) chạy ở đây. */
@@ -506,7 +507,8 @@ class TripoV4Player extends SkinnedPlayer {
 
   /**
    * #C75: ngực đúng hướng ngắm. Đo hướng trước của xương ngực sau độ đổ, quay thêm đốt ngực quanh trục đứng (`chestAim`): bù phần lệch độ đổ gây ra
-   * cho ngực đã vặn (#C72 làm thân đứng thẳng hơn khi chạy lùi/ngang) và, lúc giữ hướng ngắm tới khung chém, một phần có trần của tư thế vai clip.
+   * cho ngực đã vặn (#C72 làm thân đứng thẳng hơn khi chạy lùi/ngang) và, lúc giữ hướng ngắm tới khung chém, một phần có trần của tư thế vai clip
+   * Tay cầm kiếm quay ngược đúng góc đó: hướng kiếm / vệt kiếm giữ như trước lớp này (đo #C75: quay theo ngực làm kiếm lệch thêm 2–7°).
    * Tắt khi chết / LOD xa / clip có lớp thân xoay riêng. Không cấp phát.
    */
   private aimChestLayer(ik: IkRig | null, a: AnimState): void {
@@ -515,8 +517,9 @@ class TripoV4Player extends SkinnedPlayer {
     const w = b && !b.lunge ? 0 : this.chestAimW;
     const tw = this.twistRad;
     if (!(w > 0) && !(Math.abs(tw) > 1e-4)) return;
-    const rad = chestAim(this.chestY0, ik.chestYaw(), tw, w);
-    if (ik.aimChest(rad)) this.rigChanged();
+    const c = chestAim(this.chestY0, ik.chestYaw(), tw, w, _chestD);
+    const rad = c.lean + c.clip;
+    if (ik.aimChest(rad, rad)) this.rigChanged();
   }
 
   /** Trả lớp thân về nghỉ (không nghiêng, không nâng, bỏ clip thân đang chạy). */

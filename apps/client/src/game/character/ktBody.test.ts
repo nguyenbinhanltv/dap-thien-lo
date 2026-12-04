@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   BODY_CLIPS,
   castBody,
+  CHEST_AIM_MAX,
+  CHEST_LEAN_FULL,
+  chestAim,
   KT_LUNGE,
   lungeBody,
   runBody,
@@ -94,5 +97,32 @@ describe('ktBody', () => {
     expect(lungeBody(0.9, 0.26, L).fwd).toBeCloseTo(0, 6);
     expect(KT_LUNGE.phi_kiem_2!).toBeGreaterThan(KT_LUNGE.phi_kiem!);
     expect(L).toBeGreaterThan(KT_LUNGE.phi_kiem_2!);
+  });
+});
+
+describe('chestAim (#C75)', () => {
+  const o = { lean: 0, clip: 0 };
+  it('không vặn, không giữ hướng ngắm: không chỉnh', () => {
+    expect(chestAim(0.3, 0.1, 0, 0, o)).toEqual({ lean: 0, clip: 0 });
+  });
+  it('đang vặn: bù đủ phần độ đổ làm lệch (y0 − y1), không đụng tư thế vai của clip khi không giữ hướng ngắm', () => {
+    chestAim(0.9, 0.8, 0.8, 0, o);
+    expect(o.lean).toBeCloseTo(0.1, 6);
+    expect(o.clip).toBe(0);
+    // vặn nhỏ: bù tỉ lệ, về 0 mượt
+    expect(chestAim(0.1, 0.0, CHEST_LEAN_FULL / 2, 0, o).lean).toBeCloseTo(0.05, 6);
+  });
+  it('giữ hướng ngắm: kéo ngực về góc vặn, có trần, theo trọng số; qua ±π không nhảy', () => {
+    // clip lệch 0,1 rad: chỉnh hết
+    expect(chestAim(0.7, 0.7, 0.8, 1, o).clip).toBeCloseTo(0.1, 6);
+    // clip lệch 0,6 rad: chỉ tới trần
+    expect(chestAim(0.2, 0.2, 0.8, 1, o).clip).toBeCloseTo(CHEST_AIM_MAX, 6);
+    expect(chestAim(-0.2, -0.2, -0.8, 0.5, o).clip).toBeCloseTo(-CHEST_AIM_MAX / 2, 6);
+    // đứng ra chiêu (vặn 0): chỉ phần clip
+    chestAim(0.1, 0.1, 0, 1, o);
+    expect(o.lean + o.clip).toBeCloseTo(-0.1, 6);
+    chestAim(Math.PI - 0.05, -Math.PI + 0.05, Math.PI - 0.05, 1, o);
+    expect(o.lean).toBeCloseTo(-0.1, 6);
+    expect(o.clip).toBeCloseTo(0, 6);
   });
 });

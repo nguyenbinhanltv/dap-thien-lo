@@ -515,7 +515,7 @@ export class IkRig {
    * chém). Áp sau mọi lớp ghi cột sống (mixer, `twistSpine`, độ đổ); lần gọi sau (hoặc `twistSpine` khung mixer kế) gỡ lần trước nếu mixer chưa ghi
    * lại xương. Dựng lại ma trận nhánh ngực. Không cấp phát. Trả true nếu xương đổi.
    */
-  aimChest(rad: number): boolean {
+  aimChest(rad: number, armKeep = 0): boolean {
     const c = this.chest();
     if (!c?.parent) return false;
     const undone = this.undoChest();
@@ -525,21 +525,42 @@ export class IkRig {
     }
     this.root.updateWorldMatrix(true, false);
     _m1.copy(this.root.matrixWorld).invert();
-    _m2.multiplyMatrices(_m1, c.parent.matrixWorld).decompose(_v2, _qP, _v3);
-    _q1.setFromAxisAngle(_v1.set(0, 1, 0), rad);
     this.chestPre.copy(c.quaternion);
-    c.quaternion.premultiply(_q2.copy(_qP).invert().multiply(_q1).multiply(_qP));
+    yawBone(c, rad, _m1);
     this.chestPost.copy(c.quaternion);
     this.chestOn = true;
+    // tay cầm kiếm (`armR`) quay ngược phần `armKeep` quanh trục đứng: hướng tay/kiếm giữ như trước lớp này, chỉ khớp vai đi theo ngực
+    const arm = this.bones.armR;
+    if (arm?.parent && Math.abs(armKeep) > 1e-4) {
+      c.updateMatrixWorld(true);
+      this.armPre.copy(arm.quaternion);
+      yawBone(arm, -armKeep, _m1);
+      this.armPost.copy(arm.quaternion);
+      this.armOn = true;
+    }
     c.updateMatrixWorld(true);
     return true;
   }
 
+  private armPre = new THREE.Quaternion();
+  private armPost = new THREE.Quaternion();
+  private armOn = false;
+
+  /** Gỡ lớp chỉnh ngực (ngược thứ tự áp: tay trước, ngực sau); xương mixer đã ghi lại thì để nguyên. */
   private undoChest(): boolean {
-    if (!this.chestOn) return false;
+    let undone = false;
+    if (this.armOn) {
+      this.armOn = false;
+      const arm = this.bones.armR;
+      if (arm?.quaternion.equals(this.armPost)) {
+        arm.quaternion.copy(this.armPre);
+        undone = true;
+      }
+    }
+    if (!this.chestOn) return undone;
     this.chestOn = false;
     const c = this.chestBone;
-    if (!c || !c.quaternion.equals(this.chestPost)) return false;
+    if (!c?.quaternion.equals(this.chestPost)) return undone;
     c.quaternion.copy(this.chestPre);
     return true;
   }
@@ -622,6 +643,16 @@ export class IkRig {
   private worldDir(v: PoseVec): THREE.Vector3 {
     return vec(v).applyQuaternion(this.root.getWorldQuaternion(new THREE.Quaternion()));
   }
+}
+
+/**
+ * Quay xương `b` thêm `rad` quanh trục đứng của rig (`toRig` = nghịch đảo ma trận thế giới của gốc rig), viết trong hệ cha: q' = P⁻¹·Rᵧ·P·q. Cần ma trận
+ * thế giới của cha đã mới. Không cấp phát.
+ */
+function yawBone(b: THREE.Object3D, rad: number, toRig: THREE.Matrix4): void {
+  _m2.multiplyMatrices(toRig, b.parent!.matrixWorld).decompose(_v2, _qP, _v3);
+  _q1.setFromAxisAngle(_v1.set(0, 1, 0), rad);
+  b.quaternion.premultiply(_q2.copy(_qP).invert().multiply(_q1).multiply(_qP));
 }
 
 /** Tính lại ma trận thế giới của một xương từ ma trận cục bộ, giả định cha đã đúng. */
