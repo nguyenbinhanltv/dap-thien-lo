@@ -22,7 +22,7 @@ import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, RUN_LEAN_BON
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
-import type { AnimState, PerformOpts } from './view';
+import type { AnimState, ClipOpts, PerformOpts } from './view';
 import { Humanoid } from '../core/models';
 import { type SwordSocketDef } from './sword';
 import { type BladeInfo, type BladeMount, type SwordTemplate, proceduralSwordTemplate } from './swordModel';
@@ -420,16 +420,16 @@ class TripoV4Player extends SkinnedPlayer {
   override perform(id: string, o?: PerformOpts): boolean {
     const ok = super.perform(id, o);
     // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
-    const L = ok && this.overlap && this.performing(id) ? KT_LUNGE[id] : undefined;
+    const L = ok && this.overlap && o?.lunge !== false && this.performing(id) ? KT_LUNGE[id] : undefined;
     if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9 };
     return ok;
   }
 
   /** Clip chiêu của bộ kt: phát bằng `playClip`; clip có kế hoạch ngự kiếm thì kiếm rời tay bay theo `FLIGHTS` (client chỉ diễn). */
-  override playClip(name: string, rate = 1): boolean {
+  override playClip(name: string, rate = 1, o?: ClipOpts): boolean {
     // Pose kt_* nằm sẵn trong thư viện của mọi model người (nướng cùng pose khác) nhưng chỉ hợp bộ kt (Kiếm tu nam, bật animx): model khác để bên gọi dùng fallback.
     if (!this.overlap && name.startsWith('pose_kt_')) return false;
-    const ok = super.playClip(name, rate);
+    const ok = super.playClip(name, rate, o);
     const plan = ok && this.overlap ? FLIGHTS[name.replace(/^pose_/, '')] : undefined;
     const bc = ok && this.overlap ? BODY_CLIPS[name] : undefined;
     this.body = bc ? { fn: bc.fn, u: 0, rate, end: bc.end } : null;
