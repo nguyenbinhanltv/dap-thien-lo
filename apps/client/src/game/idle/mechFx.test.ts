@@ -12,9 +12,9 @@ describe('dấu hiệu cơ chế Ải Chủ', () => {
     expect(mechOnMe('buff_purge') || mechSpec('buff_purge')?.toward === true).toBe(true);
     expect(['summon', 'enrage_dmg', 'shield', 'heal'].some(mechOnMe)).toBe(false);
   });
-  it('playMech gọi startAt với actor cao hơn đất 1 m', () => {
+  it('playMech gọi playAt với actor cao hơn đất 1 m', () => {
     const calls: { actor: { y: number }; palette: string }[] = [];
-    const runner = { startAt: (_t: unknown, o: { actor: { y: number }; palette: string }) => calls.push(o) } as unknown as FxRunner;
+    const runner = { playAt: (_t: unknown, o: { actor: { y: number }; palette: string }) => calls.push(o) } as unknown as FxRunner;
     expect(playMech(runner, 'summon', { x: 1, y: 2, z: 3, yaw: 0 })).toBe(true);
     expect(calls[0]!.actor.y).toBe(3);
     expect(playMech(runner, 'khong', { x: 0, y: 0, z: 0, yaw: 0 })).toBe(false);
@@ -32,7 +32,7 @@ describe('dấu hiệu cơ chế Ải Chủ', () => {
 describe('chiêu kéo dài (hiện thân, trận, tư thế)', () => {
   it('mỗi loại có timeline hợp lệ (mốc trong ±3 s) và nhịp tư thế phủ đủ timeline', () => {
     const calls: { palette: string }[] = [];
-    const runner = { startAt: (_t: unknown, o: { palette: string }) => calls.push(o) } as unknown as FxRunner;
+    const runner = { playAt: (_t: unknown, o: { palette: string }) => calls.push(o) } as unknown as FxRunner;
     for (const k of ['summon', 'formation', 'stance'] as const) expect(playLinger(runner, k, { x: 0, y: 0, z: 0, yaw: 0 }, 'thanh_moc_dan_kinh'), k).toBe(true);
     expect(calls.map((c) => c.palette)).toEqual(['thanh_moc_dan_kinh', 'thanh_moc_dan_kinh', 'thanh_moc_dan_kinh']);
     expect(STANCE_PERIOD).toBeGreaterThanOrEqual(1.2);

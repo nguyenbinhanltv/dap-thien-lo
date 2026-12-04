@@ -1,5 +1,5 @@
 // Hình MÔI TRƯỜNG (Họa Pháp Lô 2, PR3): xoáy nước/khe nứt trên cổng, đốm linh khí trên điểm hái (linh thảo), lá bung khi hái, cánh hạc khi hồi sinh.
-// Timeline `fx_env_*` (sinh bởi `tools/vfx-forge/trung-don.mjs`) phát lại theo chu kỳ khi ở gần, qua `FxRunner.startAt` (dùng chung hồ vật liệu `FxPool`).
+// Timeline `fx_env_*` (sinh bởi `tools/vfx-forge/trung-don.mjs`) phát lại theo chu kỳ khi ở gần, qua `FxRunner.playAt` (dùng chung hồ vật liệu `FxPool`).
 // Chỉ là lớp hình: cổng, điểm hái, hồi sinh do server quyết định. Không thêm vật thể (không bia, không rương).
 // Ngân sách: tối đa `ENV_MAX_HERBS` điểm hái gần nhất có đốm, cổng chỉ vẽ khi ≤ `ENV_GATE_DIST`; bỏ khi đông FX.
 
@@ -69,7 +69,7 @@ export class EnvFx {
   private start(key: string, p: EnvPoint, mine: boolean, palette: string, actor?: FxCaster): boolean {
     const tl = FX_TIMELINE.get(key);
     if (!tl) return false;
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: actor ?? { ...NO_ACTOR, x: p.x, y: p.y, z: p.z },
       palette,
       tgt: { x: p.x, y: p.y, z: p.z, chest: p.chest },

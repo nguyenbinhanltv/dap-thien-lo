@@ -19,7 +19,7 @@ import { CamFrame } from './camera/chapter';
 import { DeathFx } from './fx/deathFx';
 import { Cutscene } from './camera/cutscene';
 import { LootFly } from './fx/lootFly';
-import { EntityManager, type PState, type WorldView } from './entities/entities';
+import { EntityManager, type MonVis, type PlayerVis, type PState, type WorldView } from './entities/entities';
 import { Environment } from './world/env';
 import { FrameBudget, type SectionStat } from '../base/frameBudget';
 import { AmbientParticles } from './world/ambient';
@@ -255,18 +255,49 @@ export class Game {
   }
   statusFx: StatusFx | null = null;
 
-  /** Thực thể đang có hình trạng thái (quái chậm/độc/bỏng/choáng, người hồi dần): chỉ đọc cờ hiển thị đồng bộ từ server. */
-  private *statusEnts(): Generator<StatusEnt> {
-    for (const [id, m] of this.ents.monsters) {
-      if (m.s.st === 4) continue;
-      const kind = monStatusOf(m.s.mf ?? 0);
-      if (kind) yield { id, x: m.x, y: m.y, z: m.z, scale: monScale(m.model.height), kind, mine: false, actor: m as never };
-    }
-    for (const [id, p] of this.ents.players) {
-      const kind = playerStatusOf(p.s.fl);
-      if (kind) yield { id, x: p.x, y: p.y, z: p.z, scale: 1, kind, mine: id === this.sid, actor: p as never };
-    }
+  /**
+   * Thực thể đang có hình trạng thái (quái chậm/độc/bỏng/choáng, người hồi dần): chỉ đọc cờ hiển thị đồng bộ từ server.
+   * Không cấp phát mỗi lượt quét: một đối tượng `StatusEnt` ghi đè cho mọi lần gọi `visit` (`StatusFx` tự chép phần cần giữ),
+   * duyệt bằng `Map.forEach` với hàm dựng sẵn (thay generator + cặp `[id, m]` + đối tượng mới mỗi thực thể).
+   */
+  private eachStatusEnt(visit: (e: StatusEnt) => void): void {
+    this.statusVisit = visit;
+    this.ents.monsters.forEach(this.statusMon);
+    this.ents.players.forEach(this.statusPlayer);
+    this.statusVisit = null;
+    this.statusEnt.actor = null as never; // thả tham chiếu thực thể cuối
   }
+  private statusVisit: ((e: StatusEnt) => void) | null = null;
+  private readonly statusEnt: StatusEnt = { id: '', x: 0, y: 0, z: 0, scale: 1, kind: 'ward', mine: false, actor: null as never };
+  private readonly statusMon = (m: MonVis, id: string): void => {
+    if (m.s.st === 4) return;
+    const kind = monStatusOf(m.s.mf ?? 0);
+    if (!kind) return;
+    const e = this.statusEnt;
+    e.id = id;
+    e.x = m.x;
+    e.y = m.y;
+    e.z = m.z;
+    e.scale = monScale(m.model.height);
+    e.kind = kind;
+    e.mine = false;
+    e.actor = m as never;
+    this.statusVisit!(e);
+  };
+  private readonly statusPlayer = (p: PlayerVis, id: string): void => {
+    const kind = playerStatusOf(p.s.fl);
+    if (!kind) return;
+    const e = this.statusEnt;
+    e.id = id;
+    e.x = p.x;
+    e.y = p.y;
+    e.z = p.z;
+    e.scale = 1;
+    e.kind = kind;
+    e.mine = id === this.sid;
+    e.actor = p as never;
+    this.statusVisit!(e);
+  };
   /** Nhật ký vùng báo của quái (chỉ bản dev, cho Playwright: `__game.hazardLog`). */
   hazardLog?: {
     k: string;
@@ -697,7 +728,7 @@ export class Game {
     this.statusFx = new StatusFx(this.skillFx.runner, {
       camera: () => this.camera,
       live: () => this.vfx.pool.live,
-      entities: () => this.statusEnts(),
+      eachEntity: (visit) => this.eachStatusEnt(visit),
     });
     this.vfx.particles.setQuality(get().quality);
     buildLevelB(this, this.initLevel, q);

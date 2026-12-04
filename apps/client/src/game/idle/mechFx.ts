@@ -1,5 +1,5 @@
 // Dấu hiệu nhìn + nghe cho cơ chế Ải Chủ của trận idle (nhật ký `mech`, cue `enrage`): timeline `data/fx/mon_idle_<kind>.json`
-// (tools/vfx/gen-fx-idle-mech.py) phát bằng FxRunner.startAt tại boss (hoặc tại người bị xóa khiên). HPL2: đỏ/cam chỉ cho dấu báo của địch.
+// (tools/vfx/gen-fx-idle-mech.py) phát bằng FxRunner.playAt tại boss (hoặc tại người bị xóa khiên). HPL2: đỏ/cam chỉ cho dấu báo của địch.
 import { FX_TIMELINE, METHOD_SKILLS, MON_FX, SKILLS } from '@dtl/content';
 import type { FxTimeline } from '@dtl/shared';
 import type { FxCaster, FxRunner, FxTarget } from '../fx/fxTimeline';
@@ -50,7 +50,7 @@ export function mechSpec(kind: string): MechSpec | undefined {
 export function playMech(runner: FxRunner, kind: string, at: { x: number; y: number; z: number; yaw: number }, toward?: FxTarget): boolean {
   const s = mechSpec(kind);
   if (!s) return false;
-  runner.startAt(s.timeline, { actor: { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} }, palette: s.palette, tgt: s.toward && toward ? toward : null, mul: 1 });
+  runner.playAt(s.timeline, { actor: { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} }, palette: s.palette, tgt: s.toward && toward ? toward : null, mul: 1 });
   return true;
 }
 
@@ -157,6 +157,6 @@ export function holdFx(runner: FxRunner, key: string, at: { x: number; y: number
 export function playLinger(runner: FxRunner, kind: LingerKind, at: { x: number; y: number; z: number; yaw: number }, palette: string, key?: string): boolean {
   const timeline = (key ? lookupFx(key) : undefined) ?? MON_FX.get(LINGER_TL[kind]);
   if (!timeline) return false;
-  runner.startAt(timeline, { actor: { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} }, palette, tgt: null, mul: 1 });
+  runner.playAt(timeline, { actor: { x: at.x, y: at.y + 1, z: at.z, yaw: at.yaw, model: {} }, palette, tgt: null, mul: 1 });
   return true;
 }

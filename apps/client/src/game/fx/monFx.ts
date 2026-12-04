@@ -1,4 +1,4 @@
-// Hiệu ứng của quái / tinh anh / boss (VFX-V5): phát dòng thời gian `data/fx/mon_*.json` bằng `FxRunner.startAt` tại điểm đúng
+// Hiệu ứng của quái / tinh anh / boss (VFX-V5): phát dòng thời gian `data/fx/mon_*.json` bằng `FxRunner.playAt` tại điểm đúng
 // (chân quái, người bị đánh, tâm vùng nổ). Màu theo ngũ hành của quái (`mon_<elem>` ở render/vfx/palette.ts), bảng "nguy hiểm"
 // tách khỏi bảng "của ta". Chỉ là lớp hình: ai trúng, sát thương, hồi chiêu vẫn do server quyết định (HazardMsg/DmgMsg/BoltMsg không đổi).
 // Ngân sách: bỏ qua khi xa (> MON_FX_DIST) hoặc khi lưới FX sống quá nhiều (đám đông).
@@ -133,7 +133,7 @@ export class MonFx {
     const own = this.tl(`mon_cast__${m.s.t}`);
     const tl = own ?? this.tl('mon_cast');
     if (!tl || !this.near(m.x, m.z) || !this.gap('cast', m.id, 0.5)) return;
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: this.actorOf({ ...m, y: m.y }),
       palette: this.elemOf(m),
       tgt: null,
@@ -151,7 +151,7 @@ export class MonFx {
     const key = warn ? 'mon_face_warn' : 'mon_face';
     const tl = this.tl(key);
     if (!tl || !this.near(m.x, m.z) || !this.gap(key, m.id, 0.5)) return;
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: this.actorOf(m),
       palette: 'face_' + face,
       tgt: null,
@@ -173,7 +173,7 @@ export class MonFx {
     const mul = Math.min(this.bossOf(m) ? 2.2 : 1.5, monScale(h));
     const ink = !!own && MON_DEATH_FX !== 'mon_death';
     const y = ink ? m.y + DEATH_TM_GROUND - SELF_Y + DEATH_TM_FOOT * mul : m.y + h * 0.5;
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: this.actorOf({ ...m, y }),
       palette: ink ? 'tan_muc' : this.elemOf(m),
       tgt: null,
@@ -207,7 +207,7 @@ export class MonFx {
     }
     if (!tl || !key) return false;
     const y = groundAt(h.x, h.z);
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: { x: h.x, y, z: h.z, yaw: h.yaw ?? 0, model: {} },
       palette: this.hazardPalette(h, src),
       tgt: null,
@@ -228,7 +228,7 @@ export class MonFx {
     const tl = this.tlFor(key, src, h);
     if (!tl || !this.near(h.x, h.z)) return false;
     const y = groundAt(h.x, h.z);
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: { x: h.x, y, z: h.z, yaw: h.yaw ?? 0, model: {} },
       palette: this.hazardPalette(h, src),
       tgt: null,
@@ -245,6 +245,6 @@ export class MonFx {
     const tl = this.tl(end ? 'mon_bolt_impact' : 'mon_bolt_muzzle');
     if (!tl || !this.near(x, z)) return;
     const tgt: FxTarget | null = end ? { x, y, z, chest: 0.5 } : null;
-    this.runner.startAt(tl, { actor: { x, y, z, yaw, model: {} }, palette: monPaletteKey(ELEM_OF_KIND[kind]), tgt });
+    this.runner.playAt(tl, { actor: { x, y, z, yaw, model: {} }, palette: monPaletteKey(ELEM_OF_KIND[kind]), tgt });
   }
 }

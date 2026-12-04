@@ -8,7 +8,7 @@ function setup(gates: EnvGate[], herbs: EnvHerb[]) {
   const started: string[] = [];
   const actors: unknown[] = [];
   const runner = {
-    startAt: (tl: { skill: string }, o: { actor: unknown }) => {
+    playAt: (tl: { skill: string }, o: { actor: unknown }) => {
       started.push(tl.skill);
       actors.push(o.actor);
     },

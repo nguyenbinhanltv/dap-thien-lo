@@ -224,6 +224,39 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
     expect(p.inner.position.y).toBe(0);
     players.dispose();
   });
+  it('#C72 chạy lùi (hướng chạy sau lưng): thân trên thôi đổ tới, gần thẳng / ngả nhẹ về phía chạy; chân không đổi', async () => {
+    const players = new TripoV4Players(cache);
+    let view: ReturnType<TripoV4Players['create']> = null;
+    for (let i = 0; i < 400 && !view; i++) {
+      players.pending('m');
+      view = players.create('m');
+      if (!view) await new Promise((r) => setTimeout(r, 25));
+    }
+    const p = view as unknown as { update(dt: number, a: object): void; state: string; lodLevel: number; rig: THREE.Object3D; scene: THREE.Object3D; leanNow: number; leanSide: number; leanSpine(f: number, s?: number): void };
+    p.lodLevel = 0;
+    const base = { speed: 5, flying: false, meditating: false, dead: false, casting: false, airborne: false };
+    const toInner = () => new THREE.Matrix4().compose(p.scene.position, p.scene.quaternion, p.scene.scale);
+    const at = (n: string) => new THREE.Vector3().setFromMatrixPosition(p.rig.getObjectByName(n)!.matrixWorld).applyMatrix4(toInner());
+    const leanDeg = () => {
+      const v = at('Head').sub(at('Hip'));
+      return (Math.atan2(v.z, v.y) * 180) / Math.PI;
+    };
+    for (let i = 0; i < 90; i++) p.update(1 / 60, base);
+    const fwd = leanDeg();
+    for (let i = 0; i < 120; i++) p.update(1 / 60, { ...base, moveAngle: Math.PI });
+    expect(p.leanNow).toBeLessThan(-0.3); // lớp code ngả ra sau bù độ đổ tới của clip chạy
+    const back = leanDeg();
+    expect(fwd).toBeGreaterThan(25);
+    expect(back).toBeLessThan(10);
+    expect(back).toBeGreaterThan(-15);
+    const leaned = { l: at('L_Foot'), r: at('R_Foot') };
+    const [f, s] = [p.leanNow, p.leanSide];
+    p.leanSpine(0);
+    expect(at('L_Foot').distanceTo(leaned.l)).toBeLessThan(1e-4);
+    expect(at('R_Foot').distanceTo(leaned.r)).toBeLessThan(1e-4);
+    p.leanSpine(f, s);
+    players.dispose();
+  });
 });
 
 describe.skipIf(!haveLp || !MANIFEST.assets[V4_MODELS.f] || !fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.f]!.file)))('Pose kt_* chỉ cho bộ kt', () => {

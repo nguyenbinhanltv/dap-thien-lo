@@ -116,12 +116,32 @@ describe('trạng thái nhóm 2a (cờ quái mở rộng, khiên)', () => {
 });
 
 describe('khiên vỡ (StatusFx)', () => {
-  function setup(ents: () => StatusEnt[]) {
+  type Started = { skill: string; id: string; x: number; z: number; chest: number; mul: number; mine: boolean; actor: unknown; palette: string };
+  /**
+   * `reuse`: env đưa CÙNG MỘT đối tượng `StatusEnt` ghi đè cho mọi lần gọi (như `Engine.eachStatusEnt`), để chắc `StatusFx` tự chép
+   * những gì giữ qua lượt quét (ứng viên, khiên). Runner chụp tùy chọn ngay lúc gọi vì `StatusFx` dùng lại đối tượng tùy chọn.
+   */
+  function setup(ents: () => StatusEnt[], reuse = false, live = 0) {
     const started: string[] = [];
-    const runner = { startAt: (tl: { skill: string }) => void started.push(tl.skill) } as unknown as FxRunner;
-    const fx = new StatusFx(runner, { camera: () => ({ position: { x: 0, z: 0 } }), live: () => 0, entities: ents });
-    return { fx, started };
+    const calls: Started[] = [];
+    const runner = {
+      playAt: (tl: { skill: string }, o: { actor: { id?: string }; palette: string; tgt: { x: number; z: number; chest: number }; mul: number; mine: boolean }) => {
+        started.push(tl.skill);
+        calls.push({ skill: tl.skill, id: o.actor.id ?? '', x: o.tgt.x, z: o.tgt.z, chest: o.tgt.chest, mul: o.mul, mine: o.mine, actor: o.actor, palette: o.palette });
+      },
+    } as unknown as FxRunner;
+    const scratch: StatusEnt = { id: '', x: 0, y: 0, z: 0, scale: 1, kind: 'ward', mine: false, actor: null as never };
+    const fx = new StatusFx(runner, {
+      camera: () => ({ position: { x: 0, z: 0 } }),
+      live: () => live,
+      eachEntity: (visit) => {
+        for (const e of ents()) visit(reuse ? Object.assign(scratch, e) : e);
+        if (reuse) Object.assign(scratch, { id: 'rác', x: 999, z: 999, kind: 'ward', actor: null });
+      },
+    });
+    return { fx, started, calls };
   }
+  const actor = (id: string, x: number) => ({ id, x, y: 0, z: 0, yaw: 0, model: {} });
   const ward = (id = 'p', x = 3): StatusEnt => ({
     id,
     x,
@@ -130,26 +150,68 @@ describe('khiên vỡ (StatusFx)', () => {
     scale: 1,
     kind: 'ward',
     mine: true,
-    actor: { x, y: 0, z: 0, yaw: 0, model: {} },
+    actor: actor(id, x),
   });
 
-  it('còn khiên thì chỉ phát fx_st_ward, hết khiên phát fx_st_ward_end đúng một lần', () => {
-    let list: StatusEnt[] = [ward()];
-    const { fx, started } = setup(() => list);
-    fx.update(0.3);
-    expect(started).toEqual(['fx_st_ward']);
-    list = [];
-    fx.update(0.3);
-    expect(started).toEqual(['fx_st_ward', WARD_END_KEY]);
-    fx.update(0.3);
-    expect(started.filter((k) => k === WARD_END_KEY).length).toBe(1);
+  for (const reuse of [false, true]) {
+    it(`còn khiên thì chỉ phát fx_st_ward, hết khiên phát fx_st_ward_end đúng một lần${reuse ? ' (env dùng lại đối tượng)' : ''}`, () => {
+      let list: StatusEnt[] = [ward()];
+      const { fx, started, calls } = setup(() => list, reuse);
+      fx.update(0.3);
+      expect(started).toEqual(['fx_st_ward']);
+      list = [];
+      fx.update(0.3);
+      expect(started).toEqual(['fx_st_ward', WARD_END_KEY]);
+      // cảnh vỡ ở chỗ cuối cùng của lượt trước, đúng thực thể (không phải đối tượng env đã bị ghi đè)
+      expect(calls[1]).toMatchObject({ id: 'p', x: 3, mine: true, palette: STATUS_DEF.ward.pal });
+      fx.update(0.3);
+      expect(started.filter((k) => k === WARD_END_KEY).length).toBe(1);
+    });
+    it(`trạng thái khác (độc) biến mất không phát khiên vỡ${reuse ? ' (env dùng lại đối tượng)' : ''}`, () => {
+      let list: StatusEnt[] = [{ ...ward(), kind: 'poison' }];
+      const { fx, started } = setup(() => list, reuse);
+      fx.update(0.3);
+      list = [];
+      fx.update(0.3);
+      expect(started).not.toContain(WARD_END_KEY);
+    });
+  }
+
+  it('env dùng lại đối tượng: chọn 8 thực thể gần nhất, đúng thứ tự gần → xa, đúng vị trí/cỡ/loại; nhịp phát lại theo từng loại', () => {
+    const kinds: StatusKind[] = ['burn', 'stun', 'ward', 'poison', 'slow', 'hot', 'burn', 'weak', 'real', 'yin', 'burn'];
+    const dists = [20, 4, 9, 30, 2, 50, 12, 7, 15, 40, 1];
+    const list: StatusEnt[] = kinds.map((kind, i) => ({
+      id: 'e' + i,
+      x: dists[i]!,
+      y: 0,
+      z: 0,
+      scale: i === 1 ? 2 : 1,
+      kind,
+      mine: kind === 'ward' || kind === 'hot',
+      actor: actor('e' + i, dists[i]!),
+    }));
+    const a = setup(() => list, false);
+    const b = setup(() => list, true);
+    for (const t of [0.3, 0.3, 0.3, 0.3, 0.3, 0.3]) {
+      a.fx.update(t);
+      b.fx.update(t);
+    }
+    // e5 (50 m) ngoài STATUS_DIST; e9 (40 m) là thứ 10 → ngoài STATUS_MAX_ENTS
+    const first = b.calls.slice(0, 8).map((c) => c.id);
+    expect(first).toEqual(['e10', 'e4', 'e1', 'e7', 'e2', 'e6', 'e8', 'e0']);
+    expect(b.calls.some((c) => c.id === 'e5' || c.id === 'e9' || c.id === 'e3')).toBe(false);
+    expect(b.calls[2]).toMatchObject({ skill: 'fx_st_stun', x: 4, chest: 1.15 * 2, mul: 1.6 });
+    for (const c of b.calls) expect(c.actor).toBe(list.find((e) => e.id === c.id)!.actor);
+    // giống hệt env trả đối tượng riêng
+    expect(b.calls).toEqual(a.calls);
+    // 1,8 s: mỗi thực thể phát lại theo chu kỳ của loại nó (≥ 1 lần nữa với chu kỳ ≤ 1,2 s)
+    expect(b.calls.filter((c) => c.id === 'e10').length).toBeGreaterThanOrEqual(2);
   });
-  it('trạng thái khác (độc) biến mất không phát khiên vỡ', () => {
-    let list: StatusEnt[] = [{ ...ward(), kind: 'poison' }];
-    const { fx, started } = setup(() => list);
+
+  it('đông FX (live ≥ OTHERS_FX_LIVE_MAX): chỉ phát của mình', () => {
+    const list: StatusEnt[] = [ward('me', 5), { ...ward('q', 2), kind: 'burn', mine: false }];
+    const { fx, calls } = setup(() => list, true, 999);
     fx.update(0.3);
-    list = [];
-    fx.update(0.3);
-    expect(started).not.toContain(WARD_END_KEY);
+    expect(calls.map((c) => c.id)).toEqual(['me']);
   });
 });
