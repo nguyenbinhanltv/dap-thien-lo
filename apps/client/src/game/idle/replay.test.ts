@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { simulateBattle, type IdleBuild, type IdleEnemy, type IdleSkill, type IdleWave } from '@dtl/shared';
 import { cameraPosition, CLOSEUP_GAP, Director, RATE } from './director';
-import { CATCHUP_SPEED, CORPSE_SEC, HITSTOP_MS, hitTier, REACH_SLACK, ReplayPlayer, STAND_OFF, SWING_LEAD, type Cue } from './replay';
+import { CATCHUP_SPEED, CORPSE_SEC, hitStopMs, hitTier, REACH_SLACK, ReplayPlayer, STAND_OFF, SWING_LEAD, type Cue } from './replay';
 
 const skill = (id: string, o: Partial<IdleSkill> = {}): IdleSkill => ({ id, kind: 'damage', power: 2, cd: 5, mp: 10, lock: 0.9, hitAt: 0.3, ...o });
 const enemy = (id: string, o: Partial<IdleEnemy> = {}): IdleEnemy => ({ id, level: 10, hp: 300, atk: 20, def: 20, attackCd: 2, ...o });
@@ -190,7 +190,12 @@ describe('ReplayPlayer', () => {
     expect(hitTier(400, 1000, false, false, false)).toBe(2);
     expect(hitTier(10, 1000, false, true, false)).toBe(2);
     expect(hitTier(10, 1000, false, false, true)).toBe(2);
-    expect(HITSTOP_MS[2]).toBeGreaterThan(HITSTOP_MS[1]);
+    // khựng theo thang #C31 (#C35): nhẹ 0, bậc 1 45 ms, bậc 2 (hạ quái lính) 60 ms, chiêu cuối / hạ Ải Chủ 90 ms
+    expect(hitStopMs(0, false, false)).toBe(0);
+    expect(hitStopMs(1, false, false)).toBe(45);
+    expect(hitStopMs(2, false, false)).toBe(60);
+    expect(hitStopMs(2, true, false)).toBe(90);
+    expect(hitStopMs(2, false, true)).toBe(90);
   });
 });
 

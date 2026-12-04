@@ -1,5 +1,5 @@
 // Sân khấu trận idle (P3): chụp ảnh trận đang phát trên Đài Thí Luyện (`?room=v2&game=idle`) + đo draw call/tam giác.
-//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]
+//   pnpm shots idlestage --out <thư mục> [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390|360]
 //   Chế độ chơi tay (mặc định của game): --mode action [--boss 1] [--query touch=1] [--every 4] (tự lái `__action.autopilot`, ảnh định kỳ + perf-action.json;
 //   trận thử cục bộ Kiếm tu cấp 8 Ải 1 Tầng 1, Ải Chủ: cấp 12 Tầng 10). Mặc định --mode replay = phát lại (`play=idle`).
 //   --server 1 (cùng --mode action hoặc --query play=horde): trận THẬT qua server dev (DB tạm, nhân vật mới cấp 1, `idle.action.start/finish`), ghi
@@ -11,6 +11,7 @@ import { gm, info, skipCutscene, waitInGame, waitLevel } from '../lib/game';
 import type { Scenario } from '../lib/scenario';
 import { sheet, snap, writeJson } from '../lib/shot';
 import { checkIdlePerf, findBaseline, mergeBaseline, type IdleBaseline, type IdlePerfRow } from '../lib/idleGate';
+import type { Page } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -20,13 +21,71 @@ interface IdleDbg {
   skip(): void;
 }
 
+/**
+ * Số đo khung camera chơi tay (#C35): chiếu người chơi / quái sống / Ải Chủ qua camera thật, so với mép trên cụm HUD dưới (thanh chiêu, cần ảo, dock).
+ * `meY` = ngực người chơi (cao 1 m) tính từ mép trên khung (0..1); `hudTop` = mép trên HUD dưới; `under` = quái sống nằm trong khung nhưng dưới mép HUD
+ * (bị thanh chiêu che); `off` = quái sống ngoài khung; `boss` = chân / đỉnh (4 m) Ải Chủ.
+ */
+type FrameStat = { meY: number; hudTop: number; foes: number; under: number; off: number; boss: { feet: number; top: number } | null };
+function frameStat(pg: Page): Promise<FrameStat> {
+  return pg.evaluate(() => {
+    const g = window.__game as unknown as { camera: { matrixWorldInverse: { elements: number[] }; projectionMatrix: { elements: number[] } } };
+    const st = (window as unknown as { __action: { stage: { pose: { ty: number }; camera(): { ty: number }; src: { ents: { side: string; alive: boolean; x: number; z: number; boss?: boolean }[] } } } }).__action.stage;
+    // mặt sân không ở y = 0 (địa hình): độ cao mặt đất tại tâm nhìn = `camera().ty` − độ cao điểm nhìn của tư thế
+    const gy = st.camera().ty - st.pose.ty;
+    const v = g.camera.matrixWorldInverse.elements;
+    const p = g.camera.projectionMatrix.elements;
+    // điểm cần chiếu (x, y, z) liền nhau: [0] ngực người chơi, rồi mỗi quái sống thân (0,6 m) + chân + đỉnh 4 m; chiếu trong vòng lặp phẳng
+    // (không khai báo hàm con: tsx/esbuild bọc hàm có tên bằng `__name`, không tồn tại trong trang)
+    const ents = st.src.ents;
+    const me = ents[0]!;
+    const pts: number[] = [me.x, gy + 1, me.z];
+    const live: { boss: boolean }[] = [];
+    for (const e of ents) {
+      if (e.side !== 'B' || !e.alive) continue;
+      live.push({ boss: !!e.boss });
+      pts.push(e.x, gy + 0.6, e.z, e.x, gy, e.z, e.x, gy + 4, e.z);
+    }
+    const sx: number[] = [];
+    const sy: number[] = [];
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = pts[i]!;
+      const y = pts[i + 1]!;
+      const z = pts[i + 2]!;
+      const cx = v[0]! * x + v[4]! * y + v[8]! * z + v[12]!;
+      const cy = v[1]! * x + v[5]! * y + v[9]! * z + v[13]!;
+      const cz = v[2]! * x + v[6]! * y + v[10]! * z + v[14]!;
+      const w = p[3]! * cx + p[7]! * cy + p[11]! * cz + p[15]!;
+      sx.push(((p[0]! * cx + p[4]! * cy + p[8]! * cz + p[12]!) / w + 1) / 2);
+      sy.push((1 - (p[1]! * cx + p[5]! * cy + p[9]! * cz + p[13]!) / w) / 2);
+    }
+    let hudTop = 1;
+    for (const sel of ['.act-bottom', '.act-stick', '.idle-dock']) {
+      const el = document.querySelector(sel);
+      if (el) hudTop = Math.min(hudTop, el.getBoundingClientRect().top / innerHeight);
+    }
+    let under = 0;
+    let off = 0;
+    let boss: { feet: number; top: number } | null = null;
+    for (let k = 0; k < live.length; k++) {
+      const j = 1 + k * 3;
+      const x = sx[j]!;
+      const y = sy[j]!;
+      if (live[k]!.boss) boss = { feet: +sy[j + 1]!.toFixed(3), top: +sy[j + 2]!.toFixed(3) };
+      if (x < 0 || x > 1 || y < 0 || y > 1) off++;
+      else if (y > hudTop) under++;
+    }
+    return { meY: +sy[0]!.toFixed(3), hudTop: +hudTop.toFixed(3), foes: live.length, under, off, boss };
+  });
+}
+
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390]',
+  usage: '[--mode replay|action] [--server 1] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--secs 40] [--speed 1|2|4] [--query style=thuymac] [--view 720p|1080p|390|360]',
   async run(r) {
     const view = opt('--view', '720p');
-    const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : [1280, 720];
+    const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : view === '360' ? [360, 800] : [1280, 720];
     const boss = opt('--boss', '0') === '1';
     const secs = num('--secs', 40);
     const q: Record<string, string | number> = { quiet: 1, room: 'v2', game: 'idle' };
@@ -104,11 +163,14 @@ export default {
           }, 250);
         });
       let n = 0;
+      const frames: FrameStat[] = [];
       const t0 = Date.now();
       while (Date.now() - t0 < secs * 1000) {
         await pg.waitForTimeout(num('--every', 4) * 1000);
         await snap(pg, r.out, `action-${String(++n).padStart(2, '0')}.png`);
-        console.log('[action]', n, JSON.stringify(await ast()));
+        const fs1 = await frameStat(pg);
+        frames.push(fs1);
+        console.log('[action]', n, JSON.stringify(await ast()), JSON.stringify(fs1));
         if (serverRun) {
           const x = await rep();
           reports.push({ t: Math.round((Date.now() - t0) / 1000), ...x });
@@ -130,6 +192,15 @@ export default {
         trisMax: Math.max(0, ...f.map((x) => x[2]!)),
         textures: i.textures,
         state: await ast(),
+        // khung camera (#C35): ngực người chơi / mép HUD trung bình, tổng quái sống bị HUD che / ngoài khung qua các mốc chụp
+        framing: {
+          meY: +(frames.reduce((a, x) => a + x.meY, 0) / Math.max(1, frames.length)).toFixed(3),
+          hudTop: +(frames.reduce((a, x) => a + x.hudTop, 0) / Math.max(1, frames.length)).toFixed(3),
+          foes: frames.reduce((a, x) => a + x.foes, 0),
+          under: frames.reduce((a, x) => a + x.under, 0),
+          off: frames.reduce((a, x) => a + x.off, 0),
+          boss: frames.filter((x) => x.boss).map((x) => x.boss),
+        },
         ...(serverRun ? { reports, runEnds: await pg.evaluate(() => (window as unknown as { __runEnds: unknown[] }).__runEnds) } : {}),
         // Biển Quái: số đo lớp nhịp (loạt, khựng, tiếng), lớp vẽ bầy và số lần HUD vẽ lại bằng React
         ...(hordeMode

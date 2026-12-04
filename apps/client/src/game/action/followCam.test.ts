@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraPosition } from '../idle/director';
+import { cameraPosition, projectNdc } from '../idle/director';
 import { critSpring, FOLLOW, FollowCam, followFov, followGroundSpan, followPose, HORDE_FOLLOW, portraitMul } from './followCam';
 
 describe('followCam: lò xo giảm chấn tới hạn', () => {
@@ -30,7 +30,8 @@ describe('followCam: tư thế bám theo', () => {
     expect(p.pitch).toBe(0.95);
     expect(p.dist).toBe(12);
     expect(p.tx).toBe(5);
-    expect(p.tz).toBe(-3);
+    // tâm nhìn dời 1,1 m về phía camera (#C35)
+    expect(p.tz).toBeCloseTo(-3 + FOLLOW.drop, 6);
     const c = cameraPosition(p);
     expect(c.z).toBeGreaterThan(p.tz);
     expect(c.x).toBeCloseTo(5, 6);
@@ -42,7 +43,7 @@ describe('followCam: tư thế bám theo', () => {
   it('nhìn trước 1,5 m theo hướng chạy khi đang chạy', () => {
     const p = followPose({ x: 0, z: 0, yaw: Math.PI / 2, moving: true });
     expect(p.tx).toBeCloseTo(FOLLOW.lead, 6);
-    expect(p.tz).toBeCloseTo(0, 6);
+    expect(p.tz).toBeCloseTo(FOLLOW.drop, 6);
   });
 
   it('bám kịp mục tiêu đang chạy; nảy đòn thu khoảng cách rồi tắt dần; cận cảnh/cut-in 3D bị từ chối', () => {
@@ -121,7 +122,7 @@ describe('HORDE_FOLLOW (khung xa của Biển Quái, H3)', () => {
     expect(p.tz).toBeCloseTo(4.5, 6);
     expect(p.tx).toBeCloseTo(0, 6);
     expect(followPose(still, 1, 16 / 9, 1, HORDE_FOLLOW).tz).toBeCloseTo(0, 6);
-    expect(followPose(still, 1, a).tz).toBeCloseTo(0, 6);
+    expect(followPose(still, 1, a).tz).toBeCloseTo(FOLLOW.drop + FOLLOW.portraitDrop, 6);
     // cùng khoảng cách mà giữ FOV 40 thì hẹp hơn hẳn
     expect(followGroundSpan(a, 1, { ...HORDE_FOLLOW, fovPortrait: 40 }).halfW).toBeLessThan(g.halfW * 0.75);
     // FOV đổi liên tục theo tỉ lệ khung (xoay máy không nhảy)
@@ -151,5 +152,56 @@ describe('HORDE_FOLLOW (khung xa của Biển Quái, H3)', () => {
     for (let i = 0; i < 240; i++) p = cam.update(1 / 60, still);
     expect(p.pitch).toBeCloseTo(0.95, 2);
     expect(p.fov).toBeCloseTo(40, 1);
+  });
+});
+
+describe('khung chơi tay (#C35): người chơi trên HUD dưới, Ải Chủ kéo khung', () => {
+  const still = { x: 0, z: 0, yaw: 0, moving: false };
+  /** Điểm (x, y, z) trên màn hình: phần chiều cao tính từ mép trên (0 = trên, 1 = dưới). */
+  const fromTop = (aspect: number, y: number, z: number, t: Parameters<typeof followPose>[0] = still, x = 0) =>
+    (1 - projectNdc(followPose(t, 1, aspect), aspect, x, y, z).y) / 2;
+
+  it('ngực người chơi ~42% chiều cao khung 1280×720, ~40% ở 390×844 / 360×800 (trước: 51%)', () => {
+    expect(fromTop(16 / 9, 1, 0)).toBeGreaterThan(0.39);
+    expect(fromTop(16 / 9, 1, 0)).toBeLessThan(0.45);
+    for (const a of [390 / 844, 360 / 800]) {
+      expect(fromTop(a, 1, 0)).toBeGreaterThan(0.37);
+      expect(fromTop(a, 1, 0)).toBeLessThan(0.43);
+    }
+  });
+
+  it('quái 2,5 m về phía camera còn trên mép thanh chiêu (~69% ở 1280×720, ~64% ở 390×844); quái 6 m phía xa vẫn trong khung', () => {
+    expect(fromTop(16 / 9, 0.6, 2.5)).toBeLessThan(0.69);
+    expect(fromTop(390 / 844, 0.6, 2.5)).toBeLessThan(0.64);
+    expect(fromTop(16 / 9, 0.6, -6)).toBeGreaterThan(0.02);
+    expect(fromTop(390 / 844, 0.6, -6)).toBeGreaterThan(0.02);
+  });
+
+  it('Ải Chủ: khung kéo một phần về phía nó, kẹp theo trục, lùi ×focusPull; người chơi vẫn trên mép HUD', () => {
+    const north = followPose({ ...still, focus: { x: 0, z: -4 } });
+    expect(north.tz).toBeCloseTo(FOLLOW.drop - 4 * FOLLOW.focusW, 6);
+    expect(north.dist).toBeCloseTo(FOLLOW.dist * FOLLOW.focusPull, 6);
+    // xa: kẹp `focusFar`; gần camera: kẹp `focusNear`; ngang: kẹp `focusSide`
+    expect(followPose({ ...still, focus: { x: 0, z: -20 } }).tz).toBeCloseTo(FOLLOW.drop - FOLLOW.focusFar, 6);
+    expect(followPose({ ...still, focus: { x: 0, z: 20 } }).tz).toBeCloseTo(FOLLOW.drop + FOLLOW.focusNear, 6);
+    expect(followPose({ ...still, focus: { x: 20, z: 0 } }).tx).toBeCloseTo(FOLLOW.focusSide, 6);
+    expect(followPose({ ...still, focus: { x: -20, z: 0 } }).tx).toBeCloseTo(-FOLLOW.focusSide, 6);
+    // Ải Chủ ở phía xa: chân người chơi vẫn trên mép thanh chiêu; đỉnh Ải Chủ (cao 4 m, cách 3,5 m) lọt khung (trước: cụt ở mép trên)
+    const far = { ...still, focus: { x: 0, z: -3.5 } };
+    const pf = followPose(far, 1, 16 / 9);
+    const top = (y: number, z: number) => (1 - projectNdc(pf, 16 / 9, 0, y, z).y) / 2;
+    expect(top(0, 0)).toBeLessThan(0.69);
+    expect(top(4, -3.5)).toBeGreaterThan(0);
+    // Ải Chủ phía camera: chân Ải Chủ (cách 3 m) lên trên mép thanh chiêu (trước: ~88%, dưới thanh chiêu)
+    const near = followPose({ ...still, focus: { x: 0, z: 3 } }, 1, 16 / 9);
+    expect((1 - projectNdc(near, 16 / 9, 0, 0, 3).y) / 2).toBeLessThan(0.69);
+    expect((1 - projectNdc(near, 16 / 9, 0, 1, 0).y) / 2).toBeGreaterThan(0.25);
+  });
+
+  it('Biển Quái giữ nguyên khung H3: không dời ở màn ngang, bỏ qua Ải Chủ', () => {
+    const p = followPose({ ...still, focus: { x: 0, z: -6 } }, 1, 16 / 9, 1, HORDE_FOLLOW);
+    expect(p.tx).toBeCloseTo(0, 6);
+    expect(p.tz).toBeCloseTo(0, 6);
+    expect(p.dist).toBe(26);
   });
 });
