@@ -128,3 +128,31 @@ export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset
   pose_kt_ult2: { fn: (u) => thumpBody(u, 1.5), end: 2.6 },
   pose_kt_nghich_phong: { fn: (u) => spinBody(u, 0.12, 0.62, 1), end: 0.9 },
 };
+
+/** Trần (rad) phần chỉnh ngực bù tư thế vai của clip ở khung chém (#C75): clip vẫn giữ phần lớn nhịp vặn vai của nó, chỉ kéo ngực về hướng ngắm ≤ 15°. */
+export const CHEST_AIM_MAX = (15 * Math.PI) / 180;
+/** Góc vặn ngực (rad) từ đó bù độ đổ đủ 100% (dưới mức này bù tỉ lệ, để lớp bù tắt mượt khi vặn về 0). */
+export const CHEST_LEAN_FULL = 0.15;
+
+const wrapPi = (a: number): number => {
+  a %= Math.PI * 2;
+  if (a > Math.PI) a -= Math.PI * 2;
+  else if (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+};
+
+/**
+ * Góc quay thêm cho đốt ngực quanh trục đứng (rad, vòng #C75), từ hướng trước của xương ngực (yaw so với gốc rig):
+ * - `y0` = sau vặn ngực (#C60) + độ trễ lò xo, TRƯỚC lớp độ đổ thân trên; `y1` = sau độ đổ (chưa có lớp này). Độ đổ quay quanh trục ngang của HÔNG nên
+ *   ngực đã vặn bị lệch yaw: bù đủ `y0 − y1` (tỉ lệ theo |`twist`| tới `CHEST_LEAN_FULL`, hoặc theo `w`), ngực về đúng hướng mà lần vặn đặt.
+ * - `twist` = góc vặn đặt (= hướng ngắm − hướng hông khi chạy, 0 khi đứng ra chiêu); `y0 − twist` = phần lệch do tư thế vai của clip. Lúc giữ hướng ngắm
+ *   (`w` = trọng số mờ vào/ra) kéo ngực về `twist` thêm tối đa `CHEST_AIM_MAX`.
+ */
+export function chestAim(y0: number, y1: number, twist: number, w: number): number {
+  const ww = clamp01(w);
+  const k = Math.max(ww, clamp01(Math.abs(twist) / CHEST_LEAN_FULL));
+  if (!(k > 0)) return 0;
+  const lean = wrapPi(y0 - y1) * k;
+  const clip = Math.max(-CHEST_AIM_MAX, Math.min(CHEST_AIM_MAX, wrapPi(twist - y0))) * ww;
+  return lean + clip;
+}

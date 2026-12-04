@@ -130,6 +130,12 @@ export class AimHold {
  * hướng ngắm xa hơn (chéo sau, sau lưng) thì phần dư mới quay cả thân. Đo #C60: 75° để ngắm ngang 93° còn lệch hông 18°.
  */
 export const TWIST_MAX = Math.PI / 2;
+/**
+ * Tốc độ mờ vào / ra (1/s) của trọng số chỉnh ngực đúng hướng ngắm (vòng #C75): vào trong ~0,08 s từ cue ra chiêu (đòn thường giữ ~0,29 s nên khung chém
+ * đã đủ trọng số), ra trong ~0,15 s sau khi hết giữ để vai không bật về tư thế clip.
+ */
+export const CHEST_AIM_IN = 12;
+export const CHEST_AIM_OUT = 7;
 /** Tốc độ vẽ (m/s) từ đó coi là đang chạy để tách thân trên / thân dưới khi giữ hướng ngắm (dưới = đứng ra chiêu: quay cả thân như #C55). */
 export const TWIST_MOVE_MIN = 0.5;
 

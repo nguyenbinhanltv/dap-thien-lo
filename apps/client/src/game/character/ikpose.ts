@@ -233,6 +233,9 @@ export class IkRig {
     this.legPost = this.legBones.map(() => new THREE.Quaternion());
     this.bladeLocal = this.worldDir([0, 0, 1]).applyQuaternion(handQ).normalize();
     this.edgeLocal = this.worldDir([-1, 0, 0]).applyQuaternion(handQ).normalize();
+    // hướng trước của ngực lúc nghỉ (#C75): +Z của rig trong hệ cục bộ đốt sống trên cùng
+    const top = this.chest();
+    if (top) this.chestLocal.set(0, 0, 1).applyQuaternion(this.charQuat(top).invert()).normalize();
   }
 
   /** Tìm xương người (tên Mixamo) dưới `root`; null nếu thiếu xương bắt buộc. */
@@ -457,6 +460,8 @@ export class IkRig {
       this.spinePost = list.map(() => new THREE.Quaternion());
     }
     const n = list.length;
+    // lớp chỉnh ngực (#C75) áp SAU lần vặn này: gỡ nó trước (ngược thứ tự áp) để đốt mixer không ghi lại không cộng dồn
+    this.undoChest();
     if (this.spineTwisted) {
       this.spineTwisted = false;
       for (let i = 0; i < n; i++) if (list[i]!.quaternion.equals(this.spinePost[i]!)) list[i]!.quaternion.copy(this.spinePre[i]!);
@@ -477,6 +482,66 @@ export class IkRig {
       this.spinePost[i]!.copy(x.quaternion);
     }
     this.spineTwisted = true;
+  }
+
+  /** Đốt sống trên cùng (ngực) và hướng TRƯỚC của nó trong hệ cục bộ xương, lấy ở tư thế nghỉ (+Z của rig = hướng nhân vật nhìn), #C75. */
+  private chestBone: THREE.Bone | null | undefined;
+  private chestLocal = new THREE.Vector3(0, 0, 1);
+  private chestPre = new THREE.Quaternion();
+  private chestPost = new THREE.Quaternion();
+  private chestOn = false;
+
+  private chest(): THREE.Bone | null {
+    if (this.chestBone === undefined) this.chestBone = this.bones.spine2 ?? this.bones.spine1 ?? this.bones.spine ?? null;
+    return this.chestBone;
+  }
+
+  /**
+   * Yaw (rad) hướng trước của NGỰC (đốt sống trên cùng) so với hệ rig: 0 = nhìn đúng hướng gốc, + = cùng chiều tăng yaw (#C75). Đọc ma trận thế giới
+   * hiện có của xương (gọi sau khi đã dựng ma trận). Đo trên hướng trước của xương chứ không chiếu đường vai (đường vai co lại khi thân đổ).
+   */
+  chestYaw(): number {
+    const c = this.chest();
+    if (!c) return 0;
+    this.root.updateWorldMatrix(true, false);
+    _m1.copy(this.root.matrixWorld).invert();
+    _m2.multiplyMatrices(_m1, c.matrixWorld).decompose(_v2, _qP, _v3);
+    _v1.copy(this.chestLocal).applyQuaternion(_qP);
+    return Math.atan2(_v1.x, _v1.z);
+  }
+
+  /**
+   * Quay thêm đốt NGỰC quanh trục đứng của rig một góc `rad` (#C75: bù độ đổ thân trên làm lệch hướng ngực đã vặn, chỉnh phần lệch của clip ở khung
+   * chém). Áp sau mọi lớp ghi cột sống (mixer, `twistSpine`, độ đổ); lần gọi sau (hoặc `twistSpine` khung mixer kế) gỡ lần trước nếu mixer chưa ghi
+   * lại xương. Dựng lại ma trận nhánh ngực. Không cấp phát. Trả true nếu xương đổi.
+   */
+  aimChest(rad: number): boolean {
+    const c = this.chest();
+    if (!c?.parent) return false;
+    const undone = this.undoChest();
+    if (!(Math.abs(rad) > 1e-4)) {
+      if (undone) c.updateMatrixWorld(true);
+      return undone;
+    }
+    this.root.updateWorldMatrix(true, false);
+    _m1.copy(this.root.matrixWorld).invert();
+    _m2.multiplyMatrices(_m1, c.parent.matrixWorld).decompose(_v2, _qP, _v3);
+    _q1.setFromAxisAngle(_v1.set(0, 1, 0), rad);
+    this.chestPre.copy(c.quaternion);
+    c.quaternion.premultiply(_q2.copy(_qP).invert().multiply(_q1).multiply(_qP));
+    this.chestPost.copy(c.quaternion);
+    this.chestOn = true;
+    c.updateMatrixWorld(true);
+    return true;
+  }
+
+  private undoChest(): boolean {
+    if (!this.chestOn) return false;
+    this.chestOn = false;
+    const c = this.chestBone;
+    if (!c || !c.quaternion.equals(this.chestPost)) return false;
+    c.quaternion.copy(this.chestPre);
+    return true;
   }
 
   /** Chỗ gắn kiếm trong hệ cục bộ xương tay phải: model kiếm mũi +Z, lưỡi ±X, gốc ở giữa chuôi (lòng bàn tay). */
