@@ -1025,3 +1025,24 @@
   - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_khi_tram` trên cả WebGPU (`r65/after/part_webgpu/u-007.png`) và WebGL2 (`r65/after/part_webgl2/u-007.png`): 0 lỗi console, hệ hạt `glow`/`dust`, Thái Cực Trận và 3 lưỡi trăng hiển thị sạch sẽ đồng nhất.
 - **Gợi ý cho vòng sau**:
   - Vòng #66: Hoàn tất **100% chuẩn hóa WGSL toàn thư mục `apps/client/src/render/vfx/`** bằng cách xử lý 2 file cuối cùng còn sót `pow()`/`smoothstep` đảo biên: `apps/client/src/render/vfx/shaderFx.ts` (9 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/stylized.ts` (9 `pow`, 3 `smoothstep` đảo biên).
+
+## [Vòng #66] - [VFX Shader-First, Stylized, Brush & Slash] - Hoàn tất **100% chuẩn hóa WGSL toàn thư mục `render/vfx/` & `weapons/longUyen/`** (`shaderFx.ts`, `stylized.ts`, `brush.ts`, `slash.ts`)
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Đợt cuối cùng hoàn tất kiểm toán WGSL toàn bộ `apps/client/src/render/vfx/` & `apps/client/src/render/weapons/longUyen/` phát hiện 23 điểm `pow()`/`.pow()` trần, 5 điểm `smoothstep` đảo biên WGSL UB, 1 điểm `smoothstep(R*0.55, R, ...)` có thể rơi vào `smoothstep(0, 0, ...)` lúc `k = 0` (`shRingNodes`) và 9 điểm `spLum.sqrt()` thiếu chặn không âm:
+    - `shaderFx.ts`: 10 `pow()`/`.pow()`, 2 `smoothstep` đảo biên trong `shArcNodes`, và `R = e.mul(0.9)` bằng `0` tại `k = 0` trong `shRingNodes`.
+    - `stylized.ts`: 8 `pow()`/`.pow()` (`fresnelRim`, `toonNodes`, `burstNodes`, `decalNodes`, `spriteNodesImpl`), 3 `smoothstep` đảo biên (`burstNodes` & `decalNodes`), và 9 lần gọi `spLum.sqrt()`.
+    - `brush.ts`: 4 `.pow()` trần (`prof`, `dryK`, `core`).
+    - `slash.ts`: 1 `.pow(2)` trần (`hot`).
+- **Đã làm**:
+  - `apps/client/src/render/vfx/shaderFx.ts`: thay toàn bộ 10 `pow()`/`.pow()` → `safePow()`, 2 `smoothstep` đảo biên → `invSmooth()`, và chặn `R = max(e.mul(0.9), 0.002)` trong `shRingNodes` đảm bảo `edge0 < edge1` tuyệt đối ở `k = 0`.
+  - `apps/client/src/render/vfx/stylized.ts`: thay toàn bộ 8 `pow()`/`.pow()` → `safePow()`, 3 `smoothstep` đảo biên → `invSmooth()`, và rút gọn 9 lần gọi `spLum.sqrt()` thành 1 biến dùng chung `const spSqrt = max(spLum, 0).sqrt()`.
+  - `apps/client/src/render/vfx/brush.ts`: thay toàn bộ 4 `.pow()` → `safePow()`.
+  - `apps/client/src/render/vfx/slash.ts`: thay `.pow(2)` → `safePow()`.
+  - Kiểm toán toàn thư mục `render/vfx/*.ts` & `render/weapons/longUyen/*.ts`: **0 `pow()` trần / 0 `smoothstep` đảo biên còn sót lại (100% WGSL compliant)**. **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_kiem_anh_bo` trên cả WebGPU (`r66/after/r66_webgpu/u-006.png`) và WebGL2 (`r66/after/r66_webgl2/u-006.png`): 0 lỗi console, cung chém mực-vàng kim, tàn ảnh kiếm và điểm va chạm hiển thị sắc nét đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #67: Rà soát & nâng cấp `apps/client/src/render/materials/vfx.ts` (kiểm tra `polygonOffset` cho các decal/sigil/ink mặt đất chống z-fighting và `softCapHDR` / WGSL safety trên toàn bộ material VFX dùng chung) và đánh bóng chất lượng thị giác cho các hiệu ứng chiến đấu chơi tay (`swordGlow.ts`, `realmAura.ts`, `methodFx.ts`).
