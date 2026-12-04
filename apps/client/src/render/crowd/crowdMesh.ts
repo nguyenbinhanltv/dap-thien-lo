@@ -7,13 +7,17 @@ import * as THREE from 'three/webgpu';
 import {
   abs,
   attribute,
+  cameraPosition,
+  cameraViewMatrix,
   color,
   cos,
+  Discard,
   dot,
   float,
   floor,
   Fn,
   fract,
+  If,
   ivec2,
   materialColor,
   max,
@@ -23,6 +27,7 @@ import {
   normalLocal,
   normalView,
   output,
+  positionView,
   positionViewDirection,
   sin,
   smoothstep,
@@ -32,6 +37,7 @@ import {
   uv,
   vec2,
   vec3,
+  varying,
   vec4,
   type ShaderNodeObject,
 } from 'three/tsl';
@@ -54,6 +60,60 @@ export const CROWD_FOCUS = uniform(new THREE.Vector4(0, 0, 0, 0));
  * thành bóng xám trung tính, phẳng vân (mất chi tiết texture): khối nền yên, áo trắng + vòng kim tuyến nổi lên, vẫn thấy rõ con nào đang cắn.
  */
 export const CROWD_FOCUS_WASH = 0.6;
+/**
+ * Nhìn xuyên bầy (polish #C68, như `seeThrough` của Ải Chủ #C38 và dither của `occlusion.ts`): camera Biển Quái nghiêng 57° nên quái lính đứng
+ * sát người chơi PHÍA CAMERA đè lên dáng người chơi. Bản thể có tâm trong ~1,2 m quanh người chơi và ở nửa phía camera (cổng theo bản thể, tính ở
+ * đỉnh, không đọc `positionLocal`) bị "đục" theo nhiễu ô bám thân (cùng hạt với tan mực; dither như `occlusion.ts` nhưng không trượt / lấp
+ * lánh khi bầy chạy), chỉ trong một elip trên màn hình quanh thân người chơi và chỉ phần nằm trước người chơi: ô còn lại nhạt + viền mực mảnh
+ * vẫn cho biết có con đứng đó, phần thân ngoài elip (đầu, đuôi) giữ nguyên. Con đang cắn từ phía camera vẫn bị đục (dáng người chơi ưu tiên
+ * hơn); chỉ con đang TRÚNG ĐÒN nhường lại `CROWD_SEE_HURT_YIELD`. Bóng chạm đất của bầy là lưới riêng, không bị đục. Một uniform chung:
+ * xyz = điểm giữa thân người chơi (thế giới), w = độ mạnh 0..1 (sân khấu làm mượt 0,3 s; 0 = tắt, không tốn gì ngoài một nhánh).
+ * Vạch báo (`CrowdMarks`), tinh anh / Ải Chủ (model có xương) không bị ảnh hưởng. Không thêm draw call.
+ */
+export const CROWD_SEE = uniform(new THREE.Vector4(0, 0, 0, 0));
+/** Cổng theo tâm bản thể: khoảng cách ngang tới người chơi (m) ăn hết / hết ăn. */
+export const CROWD_SEE_R: readonly [number, number] = [1.2, 1.8];
+/** Cổng "phía camera": tâm bản thể chiếu lên hướng người chơi → camera (m, mặt đất) từ đâu bắt đầu / ăn hết. */
+export const CROWD_SEE_SIDE: readonly [number, number] = [-0.6, -0.1];
+/** Elip trên màn hình quanh thân người chơi (m, đo ở độ sâu người chơi): bán trục ngang / dọc, vòng trong ăn hết (tỉ lệ). */
+export const CROWD_SEE_RX = 0.95;
+export const CROWD_SEE_RY = 1.25;
+export const CROWD_SEE_CORE = 0.5;
+/**
+ * Phần thân (điểm ảnh) nằm trước điểm giữa thân người chơi bao nhiêu m (dọc trục nhìn) thì bắt đầu / ăn hết. Âm: camera dốc 57° nên chân người
+ * chơi sâu hơn điểm giữa thân ~0,7 m, phần quái che chân nằm "sau" điểm giữa; quái hẳn sau lưng đã bị cổng theo bản thể loại.
+ */
+export const CROWD_SEE_AHEAD: readonly [number, number] = [-0.8, -0.3];
+/** Tỉ lệ điểm ảnh bị bỏ ở lõi (còn lại chấm mực thưa để vẫn biết có con đứng đó). */
+export const CROWD_SEE_MAX = 0.92;
+/** Viền mực mảnh sát ngưỡng đục (độ rộng theo nhiễu, độ phủ), như mép tan mực của bầy. */
+export const CROWD_SEE_RIM = 0.12;
+export const CROWD_SEE_INK = 0.6;
+/** Con đang trúng đòn nhường lại phần này (mực trúng đòn của con đang cắn vẫn đọc được, như vùng nhường chỗ #C49). */
+export const CROWD_SEE_HURT_YIELD = 0.4;
+/** Thời gian (giây) độ mạnh lên / xuống khi người chơi có mặt / gục. */
+export const CROWD_SEE_FADE = 0.3;
+
+function ss(a: number, b: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Cổng theo bản thể (bản JS khớp shader, để kiểm): `dx, dz` = tâm bản thể − người chơi, `cx, cz` = hướng người chơi → camera (chưa chuẩn hóa),
+ * `w` = độ mạnh. Sửa công thức một bên thì sửa cả bên kia.
+ */
+export function crowdSeeGate(dx: number, dz: number, cx: number, cz: number, w: number): number {
+  const cl = Math.max(1e-4, Math.hypot(cx, cz));
+  const ahead = (dx * cx + dz * cz) / cl;
+  return (1 - ss(CROWD_SEE_R[0], CROWD_SEE_R[1], Math.hypot(dx, dz))) * ss(CROWD_SEE_SIDE[0], CROWD_SEE_SIDE[1], ahead) * w;
+}
+
+/** Bước làm mượt độ mạnh về đích `want` trong `CROWD_SEE_FADE` giây (hàm thuần). */
+export function crowdSeeStep(cur: number, want: number, dt: number): number {
+  const k = dt / CROWD_SEE_FADE;
+  return want > cur ? Math.min(want, cur + k) : Math.max(want, cur - k);
+}
 /** Số float mỗi bản thể của từng bộ đệm. */
 export const CROWD_STRIDE = 4;
 
@@ -265,6 +325,19 @@ export class CrowdMesh {
     const ink = color(thuymac ? THUYMAC.ink : '#15120f');
     const rim = color(thuymac ? THUYMAC.paper : '#cfd6dc');
     const wash = color(srgb(thuymac ? THUYMAC.paper : '#cfd6dc').lerp(srgb(thuymac ? THUYMAC.ink : '#15120f'), CROWD_FOCUS_WASH));
+    // cổng nhìn xuyên theo bản thể (khớp `crowdSeeGate`): tính ở đỉnh từ tâm bản thể + uniform, chuyển xuống điểm ảnh qua varying (cả con một mức)
+    const seeGate = varying(
+      Fn(() => {
+        const dxz = iPose.xz.sub(CROWD_SEE.xz);
+        const cxz = cameraPosition.xz.sub(CROWD_SEE.xz);
+        const ahead = dot(dxz, cxz).div(cxz.length().max(1e-4));
+        return float(1)
+          .sub(smoothstep(CROWD_SEE_R[0], CROWD_SEE_R[1], dxz.length()))
+          .mul(smoothstep(CROWD_SEE_SIDE[0], CROWD_SEE_SIDE[1], ahead))
+          .mul(CROWD_SEE.w);
+      })(),
+      'vCrowdSee',
+    );
     m.outputNode = Fn(() => {
       const h = iFx.x;
       const col = output.rgb.toVar();
@@ -293,6 +366,26 @@ export class CrowdMesh {
       const lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
       const shade = smoothstep(0.0, 0.35, lum).mul(0.5).add(0.75);
       col.assign(mix(col, wash.mul(shade), fk));
+      // nhìn xuyên bầy (#C68): chỉ bản thể qua cổng (sát người chơi, phía camera) mới chiếu điểm người chơi + bỏ điểm ảnh theo nhiễu ô bám thân
+      If(seeGate.greaterThan(0.001), () => {
+        const tV = cameraViewMatrix.mul(vec4(CROWD_SEE.xyz, 1)).xyz.toVar();
+        // độ lệch trên màn hình, quy về mét ở độ sâu người chơi (camera phối cảnh nhìn về −z)
+        const dpt = tV.z.negate().max(0.05);
+        const off = positionView.xy.div(positionView.z.negate().max(0.05)).sub(tV.xy.div(dpt)).mul(dpt);
+        const q = off.div(vec2(CROWD_SEE_RX, CROWD_SEE_RY)).length();
+        const cut = float(1)
+          .sub(smoothstep(CROWD_SEE_CORE, 1, q))
+          .mul(smoothstep(CROWD_SEE_AHEAD[0], CROWD_SEE_AHEAD[1], positionView.z.sub(tV.z)))
+          .mul(seeGate)
+          .mul(float(1).sub(h.mul(2).min(1).mul(CROWD_SEE_HURT_YIELD)))
+          .mul(CROWD_SEE_MAX)
+          .toVar();
+        // ngưỡng = nhiễu ô bám thân (cùng hạt với tan mực): lỗ đọc như mực tan, không lưới màn hình trượt / lấp lánh khi bầy chạy qua
+        Discard(noise.lessThan(cut));
+        // ô còn lại: sát ngưỡng thành viền mực mảnh (như mép tan), phần còn lại nhạt về màn mực nhạt để không lốm đốm tối trên dáng người chơi
+        const seeRim = float(1).sub(smoothstep(cut, cut.add(CROWD_SEE_RIM), noise)).mul(step(0.05, cut));
+        col.assign(mix(mix(col, wash, cut.mul(0.5)), ink, seeRim.mul(CROWD_SEE_INK)));
+      });
       return vec4(col, output.a);
     })();
     if (this.o.vfxMask) markVfxMask(m);
