@@ -191,9 +191,18 @@ export class StagePresenter {
     // Sân khấu trận đã có thanh máu nét mực của lớp phủ (`StageOverlay.setBars`); thanh 3D của `EntityManager` vẽ thêm một thanh xám thứ hai
     // ngay dưới mỗi khi quái mất máu (hai thanh chồng nhau trên đầu). Ẩn thanh 3D khi sân khấu đang trình bày (bớt 1 draw call).
     if (eng.ents) eng.ents.bars.hidden = true;
+    eng.fxAimOf = this.heldAimOf;
   }
 
+  /**
+   * Hướng ngắm đang giữ của MÌNH cho timeline VFX (`FxRunnerEnv.aimYawOf`, #C67): chiêu không có mục tiêu (Biển Quái `target` = −1 mà `HordeFx` không vẽ,
+   * chiêu chơi tay không có địch) chém theo hướng ngắm của mô phỏng, không theo hướng thân vẽ (đang chạy thì thân giữ hướng chạy từ #C60).
+   */
+  private readonly heldAimOf = (sid: string): number | null =>
+    sid === this.eng.sid && this.aimHold.holding(this.src.time) ? this.aimHold.yaw : null;
+
   dispose(): void {
+    if (this.eng.fxAimOf === this.heldAimOf) this.eng.fxAimOf = null;
     if (this.eng.ents) this.eng.ents.bars.hidden = false;
     this.eng.ents?.players.get(this.eng.sid)?.model.setTwist?.(0);
     LEGACY_FX_SKIP.delete('skl_phi_kiem');
