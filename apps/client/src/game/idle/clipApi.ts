@@ -11,6 +11,8 @@ import type { IdleSkillKind } from '@dtl/shared';
 /** Môn có clip ult/dodge riêng (cận chiến); hướng pháp dùng clip cast của mechFx. */
 const MELEE_SCHOOLS: ReadonlySet<string> = new Set(['kiem_tu', 'the_tu']);
 
+const CAST = { cast: true } as const;
+
 const DEF = new Map<string, { kind: string; hitAt: number }>();
 for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hitAt: s.hitAt?.[0] ?? 0.5 });
 
@@ -42,11 +44,12 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           const g = env.genderOf(c.idx);
           const m = model(c.idx);
           const rate = idleClipTiming(plan.clip, g, d?.hitAt ?? 0.5).rate;
-          if (!m?.playClip?.(plan.clip, rate) && plan.fallback) m?.playClip?.(plan.fallback, idleClipTiming(plan.fallback, g, d?.hitAt ?? 0.5).rate);
+          // clip chiêu (#C58): đang chạy thì chỉ thân trên ra chiêu, chân chạy tiếp (trước đây toàn thân: chân đứng hình, thân trượt)
+          if (!m?.playClip?.(plan.clip, rate, CAST) && plan.fallback) m?.playClip?.(plan.fallback, idleClipTiming(plan.fallback, g, d?.hitAt ?? 0.5).rate, CAST);
           break;
         }
         case 'spawn': {
-          // vào sân: clip `enter_arena` (bộ kt: pose kt_enter thay clip Tripo cùng tên)
+          // vào sân: clip `enter_arena` (bộ kt: pose kt_enter thay clip Tripo cùng tên); đang chạy thì model bỏ clip (#C58, clip phụ)
           if (!env.isPlayer(c.idx) || (env.pathOf(c.idx) ?? 'kiem_tu') !== 'kiem_tu') break;
           model(c.idx)?.playClip?.(idleClipFor({ t: 'enter' }, 'kiem_tu').clip);
           break;
