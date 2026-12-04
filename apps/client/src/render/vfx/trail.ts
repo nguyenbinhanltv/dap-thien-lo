@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { abs, clamp, exp, float, max, min, mix, pow, smoothstep, step, time, uv, vec2, vec3 } from 'three/tsl';
+import { abs, clamp, exp, float, max, min, mix, smoothstep, step, time, uv, vec2, vec3 } from 'three/tsl';
 import { PF_DEAD, PF_FLYING, PF_MEDITATING } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import { shapeGeometry } from './fxShapes';
 import { spriteCell, useSpriteGroup } from './art';
 import { FX_PALETTE } from './palette';
-import { vnoise, type FxUniforms } from './common';
+import { invSmooth, safePow, vnoise, type FxUniforms } from './common';
 import type { Particles } from './particles';
 import type { FxKind, FxMesh } from '../materials/vfx';
 import { BladeRibbon } from './bladeTrail';
@@ -82,16 +82,16 @@ function bladeTrailNodes(U: FxUniforms) {
   const one = float(1);
   // Dải phủ 80% lưỡi tính từ mũi xuống.
   const y = st.y.sub(0.2).div(0.8);
-  const cut = pow(age, 0.8).mul(0.75);
+  const cut = safePow(age, 0.8).mul(0.75);
   const yy = y.sub(cut).div(max(one.sub(cut), 0.001));
   const inside = smoothstep(0, 0.18, yy).mul(step(0, y));
-  const mask = inside.mul(pow(one.sub(age), 1.6));
+  const mask = inside.mul(safePow(one.sub(age), 1.6));
   const edge = exp(one.sub(yy).negate().div(0.1))
-    .mul(smoothstep(1, 0.6, age))
+    .mul(invSmooth(1, 0.6, age))
     .mul(step(0, yy));
   const n = vnoise(vec2(age.mul(14).sub(time.mul(7)).add(U.a.z), yy.mul(6)));
   const n2 = vnoise(vec2(age.mul(30).sub(time.mul(11)), yy.mul(13).add(U.a.z)));
-  const body = pow(clamp(yy, 0, 1), 2)
+  const body = safePow(clamp(yy, 0, 1), 2)
     .mul(1.5)
     .mul(n.mul(n).mul(1.1).add(n2.mul(n2).mul(0.4)).add(0.3));
   const rim = mix(U.color, vec3(1, 1, 1), 0.75);
@@ -115,7 +115,7 @@ export function trailNodes(U: FxUniforms) {
   const x = abs(st.y.sub(0.5)).mul(2);
   const one = float(1);
   const core = exp(x.mul(x).mul(-10));
-  const tail = pow(one.sub(u), 1.6);
+  const tail = safePow(one.sub(u), 1.6);
   const flow = vnoise(vec2(u.mul(9).sub(time.mul(6)).add(U.a.z), st.y.mul(3)))
     .mul(0.45)
     .add(0.65);
@@ -144,9 +144,11 @@ export function trailInkNodes(U: FxUniforms) {
   const x = abs(st.y.sub(0.5)).mul(2);
   const one = float(1);
   const rag = vnoise(vec2(u.mul(16).sub(time.mul(2.5)).add(U.a.z), st.y.mul(2.5).add(U.a.z))).mul(0.4);
-  const tail = pow(one.sub(u), 1.25);
-  // Bề rộng lõi mực nở dần về đuôi và răng cưa theo nhiễu; đuôi bị gặm thành mảnh.
-  const band = one.sub(smoothstep(float(0.55).add(rag.mul(u)), float(0.95).add(rag.mul(u).mul(0.5)), x));
+  const tail = safePow(one.sub(u), 1.25);
+  // Bề rộng lõi mực nở dần về đuôi và răng cưa theo nhiễu; đuôi bị gặm thành mảnh (giữ b0 < b1 tuyệt đối cho WGSL).
+  const b0 = float(0.55).add(rag.mul(u));
+  const b1 = max(b0.add(0.05), float(0.95).add(rag.mul(u).mul(0.5)));
+  const band = one.sub(smoothstep(b0, b1, x));
   const alive = smoothstep(rag.mul(0.8), rag.mul(0.8).add(0.16), tail);
   const edge = exp(x.sub(0.78).mul(x.sub(0.78)).mul(-90)).mul(one.sub(u));
   return {

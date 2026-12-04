@@ -988,3 +988,21 @@
 **Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths, vitest `src/ui/idle` (215 test), content:check "Nội dung hợp lệ", vite build. Ảnh trước (panel chưa sửa, sau khi thêm API giả) / sau 8 cảnh × 1280/390/360, WebGPU + `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chỉ DOM/CSS, 0 draw call 3D.
 **Gợi ý cho vòng sau:**
 - Tông Môn (`sect/SectPanel.tsx`, `.sp-*` gần như chưa có kiểu; `api.sect` chưa có ở API giả → thêm `sectMock` như `towerMock` trước), rồi hộp quà/thư bạn bè (`gift/GiftPanel.tsx`). Trạng thái khóa dùng chung `EmptyArt` khi thiếu ảnh chỉ còn một dòng chữ: có thể thêm ấn mực khóa nhỏ làm dự phòng.
+
+## [Vòng #64] - [VFX Lõi Kiếm & Mực] - Xuất `safePow`/`invSmooth` dùng chung ở `common.ts` và chuẩn hóa WGSL tuyệt đối cho `jian.ts`, `ink.ts`, `swordRain.ts`, `trail.ts`
+- **Phân tích lỗi / điểm cần nâng cấp**:
+  - Quét toàn bộ thư mục `apps/client/src/render/vfx/` phát hiện 10 lời gọi `pow()` trần (nguy cơ NaN WGSL khi cơ số = 0) và 5 điểm `smoothstep` đảo biên / có thể đảo biên động (WGSL UB) trong nhóm VFX chơi tay dùng chung: `jian.ts` (1 `pow`, 1 `smoothstep(0.14, 0, ...)`), `ink.ts` (3 `smoothstep` đảo biên kể cả vết mực loang khi quái chết ở chế độ Thủy Mặc), `swordRain.ts` (4 `pow` + thiếu `polygonOffset` trên vết nứt & sóng đất), `trail.ts` (5 `pow`, 1 `smoothstep(1, 0.6, age)` và 1 `smoothstep` biên động có thể đảo chiều khi `rag * u > 0,8`).
+- **Đã làm**:
+  - `apps/client/src/render/vfx/common.ts`: bổ sung helper dùng chung `safePow(x, e)` và `invSmooth(hi, lo, x)` an toàn trên cả WGSL (WebGPU) và GLSL (WebGL2).
+  - `apps/client/src/render/vfx/jian.ts`: thay `pow()` Fresnel → `safePow()`, thay `smoothstep(0.14, 0, ...)` mép rút kiếm → `invSmooth()`.
+  - `apps/client/src/render/vfx/ink.ts`: thay toàn bộ 3 điểm `smoothstep` đảo biên (cả `inkNodesGoc` và `inkNodesTm` Thủy Mặc) sang `invSmooth()`.
+  - `apps/client/src/render/vfx/swordRain.ts`: thay toàn bộ 4 điểm `pow()` (`sword`, `comet`, `shock`) sang `safePow()`; bổ sung `polygonOffset` (`-1 / -2`) cho `crackMaterial` & `shockMaterial` chống z-fighting trên mặt sân.
+  - `apps/client/src/render/vfx/trail.ts`: thay toàn bộ 5 điểm `pow()` (`bladeTrailNodes`, `trailNodes`, `trailInkNodes`) sang `safePow()`, thay `smoothstep(1, 0.6, age)` → `invSmooth()`, và chặn `b1 = max(b0 + 0.05, ...)` bảo đảm `b0 < b1` tuyệt đối cho WGSL.
+  - **0 draw call thêm**, 0 alloc trong `update()`.
+- **Kiểm chứng**:
+  - `pnpm typecheck`: 10/10 packages pass.
+  - `vitest` (`src/render/vfx`, `longUyen.test.ts`, `skillFxKiem.test.ts`, `longUyenFx.test.ts`): **20/20 file, 182/182 test pass**.
+  - `pnpm docs:paths`, `pnpm --filter @dtl/client run build`, `eslint apps packages tools` + `stylelint`: pass sạch.
+  - Ảnh kiểm chứng `pnpm shots ktstage --lab skl_thien_kiem_vu` trên cả WebGPU (`r64/after/kiemvu_webgpu/u-006.png`) và WebGL2 (`r64/after/kiemvu_webgl2/u-009.png`): 0 lỗi console; mưa kiếm, vệt sáng, vết mực loang & sóng đất hiển thị sắc nét đồng nhất.
+- **Gợi ý cho vòng sau**:
+  - Vòng #65: Tiếp tục chuẩn hóa WGSL (`safePow` + `invSmooth` từ `common.ts`) cho đợt 2 của `render/vfx/`: `apps/client/src/render/vfx/particles.ts` (2 `pow()` chạy trên mọi hạt toàn game), `apps/client/src/render/vfx/lightning.ts` (1 `pow`, 2 `smoothstep` đảo biên) và `apps/client/src/render/vfx/loot.ts` (3 `pow`, 2 `smoothstep` đảo biên).

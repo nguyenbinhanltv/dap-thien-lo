@@ -1,8 +1,14 @@
-import { dot, floor, fract, Fn, mix, sin, vec2 } from 'three/tsl';
+import { dot, float, floor, fract, Fn, max, mix, pow, sin, smoothstep, vec2 } from 'three/tsl';
 
 /** Kiểu node TSL dùng chung trong các builder hiệu ứng (giữ lỏng để ghép phép toán tự do). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type N = any;
+
+/** Lũy thừa an toàn WGSL/GLSL: tránh `pow(0, e)` hoặc cơ số âm sinh NaN làm hỏng MRT bloom HalfFloat. */
+export const safePow = (x: N, e: N | number): N => pow(max(x, float(1e-5)), e);
+
+/** `smoothstep` đảo biên (`hi > lo`) an toàn tuyệt đối trên WGSL (đặc tả WGSL cấm `edge0 >= edge1`). */
+export const invSmooth = (hi: N | number, lo: N | number, x: N): N => float(1).sub(smoothstep(lo, hi, x));
 
 /**
  * Uniform theo lưới của `FxMesh` (render/materials/vfx.ts) mà builder shader hiệu ứng đọc.
