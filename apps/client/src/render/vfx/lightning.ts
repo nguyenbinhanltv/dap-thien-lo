@@ -13,7 +13,6 @@ import {
   max,
   min,
   mix,
-  pow,
   sin,
   smoothstep,
   step,
@@ -22,7 +21,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { seededRandom, vnoise, type FxUniforms } from './common';
+import { invSmooth, safePow, seededRandom, vnoise, type FxUniforms } from './common';
 
 /**
  * Thiên lôi (M4-4).
@@ -258,7 +257,7 @@ export function boltNodes(U: FxUniforms) {
   // Lõi trắng nóng ở giữa dải, quầng màu ra mép.
   const x = abs(v.sub(0.5)).mul(2);
   const core = exp(x.mul(x).mul(-28));
-  const halo = pow(one.sub(x), 2);
+  const halo = safePow(one.sub(x), 2);
   // Gợn sáng chạy dọc thân.
   const ripple = vnoise(vec2(u.mul(40).sub(time.mul(25)).add(seed.mul(7)), seed))
     .mul(0.35)
@@ -381,8 +380,8 @@ export function windNodes(U: FxUniforms) {
   const kk = clamp(d.div(trail), 0, 1);
   const swell = smoothstep(0, 0.2, kk).mul(one.sub(smoothstep(0.2, 1, kk)));
   const acr = abs(across).div(max(mix(float(0.3), one, swell), 0.05));
-  const body = smoothstep(1, 0.2, acr).mul(step(0, d)).mul(swell);
-  const ends = smoothstep(0, 0.08, u).mul(smoothstep(1, 0.9, u));
+  const body = invSmooth(1, 0.2, acr).mul(step(0, d)).mul(swell);
+  const ends = smoothstep(0, 0.08, u).mul(invSmooth(1, 0.9, u));
   const late = one.sub(smoothstep(0.82, 1, U.k));
   const col = mix(U.color, vec3(1, 1, 1), body.mul(0.45));
   return {

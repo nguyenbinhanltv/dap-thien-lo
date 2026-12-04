@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import { abs, float, min, mix, normalView, pow, smoothstep, time, uv, vec2, vec3 } from 'three/tsl';
+import { abs, float, min, mix, normalView, smoothstep, time, uv, vec2, vec3 } from 'three/tsl';
 import { FLAGS } from '../../base/flags';
-import { vnoise, type FxUniforms } from './common';
+import { invSmooth, safePow, vnoise, type FxUniforms } from './common';
 
 /**
  * Đồ rơi trực quan (M4-6). Chỉ là lớp hình: server đã cho đồ vào túi rồi mới gửi `S.SYS` loại `loot`
@@ -112,12 +112,12 @@ export const BEAM_GEO = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).transla
 export function beamNodes(u: FxUniforms): { color: unknown; opacity: unknown } {
   const p = uv();
   const h = p.y;
-  const rise = smoothstep(u.a.x, u.a.x.sub(0.1), h);
-  const fade = pow(float(1).sub(h), 1.65).mul(smoothstep(0, 0.04, h));
+  const rise = invSmooth(u.a.x, u.a.x.sub(0.1), h);
+  const fade = safePow(float(1).sub(h), 1.65).mul(smoothstep(0, 0.04, h));
   const streak = vnoise(vec2(p.x.mul(9).add(u.a.w), h.mul(2.4).sub(time.mul(1.3))));
   const facing = abs(normalView.z);
-  const rim = pow(facing, 1.3);
-  const hot = float(1).sub(u.k).pow(2).mul(0.3).add(1);
+  const rim = safePow(facing, 1.3);
+  const hot = safePow(float(1).sub(u.k), 2).mul(0.3).add(1);
   if (!FLAGS.thuymac) {
     const color = min(u.color.mul(streak.mul(0.8).add(0.7)).mul(hot), u.maxHdr);
     const opacity = u.opacity.mul(fade).mul(rise).mul(rim).mul(streak.mul(0.5).add(0.5));
@@ -126,9 +126,9 @@ export function beamNodes(u: FxUniforms): { color: unknown; opacity: unknown } {
   // Thủy Mặc: xoắn linh khí phụ + đốm sáng bốc lên + viền đậm neo tương phản trên giấy sáng
   const wisp = vnoise(vec2(p.x.mul(16).add(h.mul(3.2)).add(u.a.w.mul(1.7)), h.mul(4.5).sub(time.mul(2.1))));
   const motes = smoothstep(0.7, 0.92, vnoise(vec2(p.x.mul(24).add(u.a.w.mul(2.3)), h.mul(9.5).sub(time.mul(3.4)))));
-  const core = pow(facing, 2.8);
+  const core = safePow(facing, 2.8);
   const edgeInk = smoothstep(0.12, 0.62, facing).mul(float(1).sub(core.mul(0.85)));
-  const baseGlow = smoothstep(0.24, 0.0, h).mul(0.45);
+  const baseGlow = invSmooth(0.24, 0.0, h).mul(0.45);
   const inkShade = mix(vec3(0.1, 0.12, 0.13), u.color.mul(0.58), 0.55);
   const bodyCol = mix(inkShade, u.color.mul(streak.mul(0.55).add(0.78)), core.mul(0.82).add(wisp.mul(0.18)));
   const coreLight = mix(bodyCol, vec3(1, 0.98, 0.92), core.mul(wisp.mul(0.45).add(0.28)).add(motes.mul(0.55)).add(baseGlow.mul(0.45)).clamp(0, 0.85));
