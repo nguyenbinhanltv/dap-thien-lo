@@ -36,9 +36,104 @@
 .cu-trail-n.now .cu-trail-halo { fill: color-mix(in srgb, var(--u-tm-gold) 28%, transparent); stroke: none; transform-box: fill-box; transform-origin: center; animation: cu-halo 2.4s ease-in-out infinite; }
 @keyframes cu-halo { 50% { transform: scale(1.35); opacity: 0.4; } }
 .cu-gate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
-/* Tab con trên một hàng, số tab tùy tài khoản (5 khi chưa có Linh Bạn, 6 khi có): xếp theo cột tự động, khe chia đều tới sát hai mép.
-   (flex-wrap làm tab cuối rớt dòng vì thiếu đúng 2 px.) ≤ 700 px chia hàng 3 ô. */
-.cu-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; justify-items: center; gap: 2px 0; }
+/* Dải "gáy sách" tab con (vòng #C24, `CultTabs.tsx`): MỘT hàng ở mọi bề rộng, số tab tùy tài khoản (5, hoặc 6 khi có Linh Bạn) chia đều cột;
+   nét mực khô chạy ngang làm gáy (đậm giữa, nhạt hai đầu, lông cọ xơ). Tab: chữ mực nhạt; đang mở = chữ mực đậm + nét cọ mực có chỉ kim
+   vẽ ra từ trái dưới chữ, mực loang kim nhạt sau chữ; tab cũ nét rút sang phải rồi khô. Rê / tiêu điểm = mực loang nhạt quanh chữ + quầng
+   kim trên chữ, nhích 1 px; nhấn = lún 1,5 px co 0,97. Ô chạm ≥ 44 px. Không dùng nút kit (kit tô vệt mực đậm lúc rê nút chữ → chữ chìm). */
+.cu-tabs { position: relative; display: grid; grid-template-columns: repeat(var(--cu-n, 5), minmax(0, 1fr)); padding-bottom: 3px; }
+.cu-tabs::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  /* gáy: vũng mực nhạt ở giữa + một nét khô đậm nhạt không đều, mờ hai đầu (không vạch đứt đều) */
+  background:
+    radial-gradient(ellipse 46% 100% at 52% 70%, color-mix(in srgb, var(--u-tm-ink-dim) 22%, transparent), transparent 72%),
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--u-tm-ink-dim) 50%, transparent) 9%, color-mix(in srgb, var(--u-tm-ink-dim) 26%, transparent) 30%, color-mix(in srgb, var(--u-tm-ink) 52%, transparent) 55%, color-mix(in srgb, var(--u-tm-ink-dim) 24%, transparent) 80%, transparent) 0 100% / 100% 1.5px no-repeat;
+  pointer-events: none;
+}
+.cu-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 4px 9px;
+  border: 0;
+  background: none;
+  color: var(--u-tm-ink-dim);
+  font: 700 14px/1.15 var(--u-font-body);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  transition: color 180ms ease-out, transform 90ms ease-out;
+  animation: tm-mist-rise 340ms var(--tm-mist-ease) backwards;
+  animation-delay: calc(var(--cu-i, 0) * 40ms);
+}
+.cu-tab-t { position: relative; z-index: 1; transition: text-shadow 180ms ease-out; }
+/* mực loang sau chữ: rê = loang mực nhạt; đang mở = loang kim nhạt, đứng yên */
+.cu-tab::before {
+  content: '';
+  position: absolute;
+  inset: 4px 6% 8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--u-tm-ink) 13%, transparent), transparent 70%);
+  opacity: 0;
+  transform: scale(0.55);
+  transition: opacity 220ms ease-out, transform 260ms var(--tm-mist-ease);
+  pointer-events: none;
+}
+/* nét cọ dưới chữ: thân mực đầu tròn đuôi vuốt + chỉ kim chạy giữa */
+.cu-tab::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2px;
+  height: 7px;
+  background:
+    linear-gradient(var(--u-tm-gold) 0 0) 46% 52% / 62% 1.5px no-repeat,
+    linear-gradient(90deg, var(--u-tm-ink) 70%, var(--u-tm-ink-dim));
+  clip-path: polygon(0 58%, 4% 18%, 30% 6%, 72% 0, 100% 40%, 94% 70%, 58% 96%, 18% 100%, 3% 88%);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 260ms ease-in, opacity 320ms ease-in;
+  pointer-events: none;
+}
+.cu-tab[data-state='on'] { color: var(--u-tm-ink); font-weight: 800; }
+.cu-tab[data-state='on']::before {
+  opacity: 1;
+  transform: none;
+  background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--u-tm-gold) 24%, transparent), transparent 70%);
+}
+.cu-tab[data-state='on']::after {
+  opacity: 1;
+  transform: none;
+  transform-origin: left center;
+  transition: transform 300ms var(--tm-mist-ease), opacity 120ms ease-out;
+  animation: cu-tab-draw 380ms var(--tm-mist-ease) backwards;
+}
+@keyframes cu-tab-draw {
+  from { transform: scaleX(0); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+.cu-tab:hover,
+.cu-tab:focus-visible { color: var(--u-tm-ink); transform: translateY(-1px); }
+.cu-tab:hover::before,
+.cu-tab:focus-visible::before { opacity: 1; transform: none; }
+/* rê tab chưa mở: nét cọ mờ thoáng hiện từ giữa (gợi chỗ nét sẽ vẽ) */
+.cu-tab[data-state='off']:hover::after,
+.cu-tab[data-state='off']:focus-visible::after { opacity: 0.28; transform: scaleX(0.55); transform-origin: center; transition: transform 220ms var(--tm-mist-ease), opacity 180ms ease-out; }
+.cu-tab:hover .cu-tab-t,
+.cu-tab:focus-visible .cu-tab-t { text-shadow: 0 0 8px color-mix(in srgb, var(--u-tm-gold) 70%, transparent); }
+.cu-tab:active { transform: translateY(1.5px) scale(0.97); transition-duration: 70ms; }
+.cu-tab:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: -3px; border-radius: 10px; }
+.cu-tab > .tm-dot { top: 6px; right: 12%; }
 .cu-stat-top { display: flex; align-items: center; gap: 12px; }
 .cu-stat-top > span { display: flex; flex-direction: column; }
 .cu-lc { font: 800 11px/1 var(--u-font-body); }
@@ -125,7 +220,6 @@
 .cu-rule-ult .cu-rule-skill { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 .cu-rule-ult .cu-rule-skill > small { font: 700 11px/1.2 var(--u-font-body); letter-spacing: 0.08em; color: var(--u-tm-gold-deep); }
 .cu-conds { grid-area: conds; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
-.cu-pick { grid-area: pick; padding-top: 4px; border-top: 1px dashed var(--u-tm-paper-line); }
 /* chip điều kiện: chữ mực nhạt có nét cọ mảnh dưới chân (gợi "bấm được"), rê thì nét mực loang đậm ra, chọn = vệt kim (kit) */
 .cu-conds .tm-brush-text { position: relative; color: var(--u-tm-ink-dim); transition: color 160ms ease-out, transform 90ms ease-out; }
 .cu-conds .tm-brush-text:not(.is-sel)::after {
@@ -189,6 +283,129 @@
   0% { filter: brightness(1.6); }
   100% { filter: none; }
 }
+/*
+ * Ấn chiêu + hàng "Đổi chiêu" (vòng #C19, `SkillSeal` / `SkillPick` ở TacticsPanel.tsx). Ấn = chữ đầu (hai chữ xếp dọc) trong vòng mực
+ * đôi, luôn có; tranh chiêu nhòe lên trên khi ô atlas tải được (`:has(.tm-art__img)`, như `.ld-seal` #C15 / ấn Hướng Tu #C18).
+ * Hàng chọn: dải ấn 34 px trong ô chạm 44 × 50 px; ấn chưa dùng nhạt như mực khô, rê = ấn nhích nghiêng + quầng kim theo hình ấn
+ * (drop-shadow) + nét mực mảnh dưới chân, nhấn = ấn lún; ấn đang dùng = vòng kim + nét cọ kim quét dưới chân; tiêu điểm bàn phím =
+ * vòng kim quanh ấn. Mở: hàng nổi từ sương, ấn nối đuôi; đóng: chìm vào sương; tên chiêu dưới dải đổi qua sương; vừa chọn chiêu khác:
+ * ấn trên lệnh bài đóng xuống (`cu-seal-stamp`, khai báo ở phần Hướng Tu) + tên mới hiện từ sương. Chỉ token `--u-tm-*`, không đỏ.
+ */
+.cu-seal { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
+.cu-seal > * { grid-area: 1 / 1; }
+.cu-seal-ch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  clip-path: circle(50%);
+  font-family: var(--u-font-thuphap);
+  font-weight: 700;
+  line-height: 0.9;
+  color: var(--u-tm-ink);
+  background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 72%, var(--u-tm-ink-dim) 73% 78%, var(--u-tm-paper) 79% 85%, var(--u-tm-ink) 86% 100%);
+}
+.cu-seal-ch > i { font-style: normal; }
+.cu-seal-ch[data-n='2'] > i:last-child { margin-top: -1px; }
+.cu-seal[data-ult] .cu-seal-ch {
+  color: var(--u-tm-gold-deep);
+  background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 72%, var(--u-tm-gold-deep) 73% 78%, var(--u-tm-paper) 79% 85%, var(--u-tm-gold) 86% 100%);
+}
+.cu-seal > .tm-art { opacity: 0; transition: opacity 420ms var(--tm-mist-ease); }
+@supports selector(:has(*)) {
+  .cu-seal:has(.tm-art__img) > .tm-art { opacity: 1; }
+  .cu-seal:has(.tm-art__img) > .cu-seal-ch { opacity: 0; }
+}
+/* lệnh bài vừa đổi chiêu: ấn mới đóng xuống giấy, tên mới hiện từ sương */
+.cu-rule-ico[data-stamp] > .cu-seal { animation: cu-seal-stamp 560ms var(--tm-mist-ease) backwards; }
+.cu-rule-skill > b[data-stamp] { animation: cu-name-in 420ms var(--tm-mist-ease) 120ms backwards; }
+.cu-pick { grid-area: pick; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding-top: 4px; border-top: 1px dashed var(--u-tm-paper-line); }
+.cu-pick-strip { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -5px; }
+.cu-pick-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 50px;
+  padding: 0 0 6px;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: cu-seal-rise 320ms var(--tm-mist-ease) backwards;
+}
+.cu-pick-seal:focus-visible { outline: none; }
+.cu-pick-seal > .cu-seal {
+  opacity: 0.62;
+  filter: grayscale(0.7);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1), filter 180ms ease-out, opacity 180ms ease-out, outline-color 160ms ease-out;
+}
+/* nét dưới chân ấn: ấn đang dùng = nét cọ kim đầu đậm đuôi xơ; rê ấn khác = nét mực mảnh loang ra */
+.cu-pick-seal::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  height: 5px;
+  background: linear-gradient(90deg, transparent, var(--u-tm-ink-dim) 14% 62%, transparent);
+  clip-path: polygon(0 55%, 10% 18%, 48% 0, 90% 22%, 100% 48%, 86% 82%, 40% 100%, 6% 88%);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transform-origin: left center;
+  transition: opacity 200ms ease-out, transform 280ms var(--tm-mist-ease);
+  pointer-events: none;
+}
+.cu-pick-seal[aria-selected='true'] > .cu-seal { opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--u-tm-gold) 55%, transparent)); }
+.cu-pick-seal[aria-selected='true'] .cu-seal-ch {
+  background: radial-gradient(circle closest-side, var(--u-tm-paper) 0 72%, var(--u-tm-ink) 73% 78%, var(--u-tm-paper) 79% 84%, var(--u-tm-gold) 85% 100%);
+}
+.cu-pick-seal[aria-selected='true']::after {
+  background: linear-gradient(90deg, var(--u-tm-gold-deep), var(--u-tm-gold) 40% 70%, color-mix(in srgb, var(--u-tm-gold) 30%, transparent));
+  opacity: 1;
+  transform: none;
+  animation: cu-stroke-draw 420ms var(--tm-mist-ease) 160ms backwards;
+}
+.cu-pick-seal:is(:hover, :focus-visible) > .cu-seal {
+  opacity: 1;
+  transform: translateY(-3px) rotate(-5deg);
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--u-tm-gold-deep) 55%, transparent)) drop-shadow(0 0 5px color-mix(in srgb, var(--u-tm-gold) 70%, transparent));
+}
+.cu-pick-seal:not([aria-selected='true']):is(:hover, :focus-visible)::after { opacity: 0.7; transform: scaleX(0.8); }
+.cu-pick-seal:focus-visible > .cu-seal { outline-color: var(--u-tm-gold-deep); }
+.cu-pick-seal:active > .cu-seal {
+  transform: translateY(1px) scale(0.9);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--u-tm-gold) 60%, transparent));
+  transition-duration: 70ms;
+}
+/* tên chiêu đang xem cạnh dải: thư pháp, chiêu đang dùng mực đậm; đổi tên = nổi qua sương */
+.cu-pick-name {
+  min-width: 0;
+  font: 700 17px/1.2 var(--u-font-thuphap);
+  color: var(--u-tm-ink-dim);
+  animation: cu-name-in 260ms var(--tm-mist-ease) backwards;
+}
+.cu-pick-name[data-cur] { color: var(--u-tm-ink); }
+@keyframes cu-seal-rise {
+  from { opacity: 0; transform: translateY(8px) scale(0.86); filter: blur(4px); }
+  70% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes cu-stroke-draw {
+  from { transform: scaleX(0); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes cu-name-in {
+  from { opacity: 0; transform: translateX(-6px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
 .cu-act { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 @media (max-width: 700px), (pointer: coarse) {
@@ -201,18 +418,43 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-conds .tm-brush-text::after,
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transition: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-pick-seal > .cu-seal, .cu-seal > .tm-art),
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal::after { transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-pick-seal > .cu-seal { transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab::before,
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab::after { animation: none; transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-tab { transform: none; }
 }
+/* Giảm chuyển động (cờ app): dải tab con hiện thẳng, nét cọ không vẽ / rút, tab không nhích / lún (vòng #C24) */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-tab,
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-tab::before,
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-tab::after { animation: none; transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-tab { transform: none; }
 /* Giảm chuyển động (cờ app): lệnh bài đổi chỗ đứng yên (JS bỏ `mistMove`), không vệt loang, nút không lún/nhích */
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-rule::after,
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-rule .cu-rule-no { animation: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-conds .tm-brush-text::after,
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transition: none; }
 :root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-rule-move .tm-bw, .cu-rule-move .tm-ico, .cu-conds .tm-brush-text) { transform: none; }
+/* Giảm chuyển động: hàng ấn hiện/đóng thẳng, ấn không nhích/lún, nét cọ không quét, ấn lệnh bài không đóng xuống (vòng #C19).
+   Giả phần tử (`::after`) không được nằm trong `:is()` (trình duyệt bỏ qua) nên viết thành bộ chọn riêng (vòng #C26). */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal, .cu-pick-name, .cu-rule-ico > .cu-seal, .cu-rule-skill > b),
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.cu-pick-seal > .cu-seal, .cu-seal > .tm-art),
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal::after { transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .cu-pick-seal > .cu-seal { transform: none; }
 @media (max-width: 700px) {
   .cu-realm { grid-template-columns: minmax(0, 1fr) 112px; gap: 4px 8px; padding: 8px 8px 4px; }
   .cu-realm-h { flex-wrap: wrap; gap: 2px 8px; }
   .cu-swash { font-size: 16px; padding: 5px 18px 6px 10px; white-space: nowrap; }
-  .cu-tabs { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  /* màn hẹp vẫn một hàng (5 cột ~67 px ở 360): chữ nhỏ hơn, một dòng; ô cao ≥ 44 px */
+  .cu-tab { font-size: 13px; letter-spacing: 0; padding-inline: 2px; white-space: nowrap; }
+  .cu-tab::after { left: 10%; right: 10%; }
+  /* 6 tab (có Linh Bạn): cột ~56 px ở 360, tên dài xuống hai dòng cân nhau */
+  .cu-tabs:has(> .cu-tab:nth-child(6)) > .cu-tab { white-space: normal; }
   /* lệnh bài màn hẹp: tên + "Đổi chiêu" xếp dọc cạnh ấn, ▲▼ dọc bên phải; chip điều kiện trải hết bề ngang dưới (dưới cả cột ▲▼) */
   .cu-rule { grid-template-columns: 26px 40px minmax(0, 1fr) auto; grid-template-areas: 'no ico skill move' 'no conds conds conds' 'no pick pick pick'; gap: 2px 8px; padding-right: 8px; }
   .cu-rule::after { inset-inline-start: 26px; }
@@ -226,6 +468,8 @@
   .cu-rule .cu-conds .tm-brush.tm-brush-text { padding: 0 7px; min-width: 0; }
   .cu-rule .cu-conds .tm-brush.tm-brush-text.is-sel { padding: 0 12px; }
   .cu-conds .tm-brush-text:not(.is-sel)::after { left: 7px; right: 7px; }
+  .cu-pick { gap: 0 10px; }
+  .cu-pick-name { font-size: 16px; }
 }
 
 /*
@@ -397,4 +641,8 @@
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-scroll-por::before,
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .cu-scroll-seal { animation: none; }
   :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.cu-scroll-seal, .cu-scroll-foot .tm-bw) { transform: none; }
+}
+/* 360–380 px: chữ tab con 12 px để 5 tên vẫn một dòng (vòng #C24) */
+@media (max-width: 380px) {
+  .cu-tab { font-size: 12px; }
 }

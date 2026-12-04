@@ -5,6 +5,8 @@
 //  - Mỗi bước mô phỏng (`onStep`): đọc `HordeEvents` (sinh, trúng đòn/chết, cắn, kiếm bay) → bể bản thể (`MinionPool`), số chí mạng (có trần), lưỡi kiếm bay.
 //  - Chiêu trong bộ chiêu bầy (H4): sự kiện `HEV_FX` → `HordeFx` (vết mực + chỉ vàng đúng hình hỏi vùng, mưa kiếm, kiếm xoay, cự kiếm; hai draw call).
 //  - Mỗi khung (`update`): bám vị trí mô phỏng có làm mượt, chớp trúng đòn, xác bật lùi + tan mực, ghi bộ đệm bản thể (không cấp phát).
+//  - Tóe mực khi chết (#C21, `InkSplats`, một draw): mỗi con chết để lại chấm mực loang tròn sát đất lúc xác đổ; loạt ≥ 10 con trong một bước văng
+//    thêm vài sợi mực theo hướng bật lùi. Bộ đệm vòng có trần (máy yếu ít hơn), không cấp phát mỗi lần chết.
 // Quái lính KHÔNG có nhãn, thanh máu hay vạch báo; số sát thương chỉ hiện khi chí mạng.
 import * as THREE from 'three/webgpu';
 import { HEF_KILL, HEV_BITE, HEV_FX, HEV_HIT, HEV_SHOT, HEV_SPAWN, SEA_CAPACITY, SEA_SWORD, clampHordeShape, type HordeShape, type HordeSim, type HordeSpec } from '@dtl/shared';
@@ -16,6 +18,7 @@ import { claimedSkillFx } from '../fx/fxClaim';
 import { longUyenFx, swordOfModel } from '../fx/longUyenFx';
 import { AoeBlades, AoeDecals, AoeFingers, AoePetals, AoeRibbons, AoeSeals, AoeSparks } from '../../render/crowd/aoeFx';
 import { CrowdShadow } from '../../render/crowd/crowdShadow';
+import { InkSplats } from '../../render/crowd/inkSplats';
 import { THUYMAC } from '../../render/style/thuymac/env';
 import { longUyenCast } from '../../render/vfx/longUyenCast';
 import { CROWD_BITE, CROWD_DEATH, CROWD_RUN, crowdCapable, loadCrowdKit, type CrowdKit } from './crowdKit';
@@ -37,7 +40,7 @@ const WARM_TIMEOUT_MS = 8000;
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
 /** Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). */
-const AOE_CAP = { decals: 24, blades: 128, ribbons: 8, sparks: FX_SPARKS + 8, seals: 4, fingers: 2, petals: 15 } as const;
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 20, sparks: FX_SPARKS + 8, seals: 4, fingers: 2, petals: 15 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -55,6 +58,8 @@ export interface HordeViewStats {
   tickMax: number;
   /** Sự kiện trình bày bị bỏ vì tràn bộ đệm (từ đầu trận). */
   dropped: number;
+  /** Tóe mực khi chết (#C21): số vết / sợi đang trong bộ đệm vòng (0 = lưới ẩn), tổng vết / sợi đã sinh. */
+  splats: { live: number; made: number; strands: number };
   /** VFX chiêu vùng (H4): số chiêu đang vẽ, số vết sát đất, số lưỡi kiếm (mỗi lưới một draw call khi có bản thể). */
   fx: { acts: number; decals: number; blades: number; ribbons: number; sparks: number; seals: number; fingers: number; petals: number; mask: number; kit: (string | null)[]; list: string[] };
 }
@@ -72,6 +77,7 @@ export class HordeView {
   private readonly slotInst = new Int16Array(SEA_CAPACITY).fill(-1);
   private readonly slotPool = new Uint8Array(SEA_CAPACITY);
   private shadow: CrowdShadow | null = null;
+  private splats: InkSplats | null = null;
   private decals: AoeDecals | null = null;
   private blades: AoeBlades | null = null;
   private ribbons: AoeRibbons | null = null;
@@ -128,6 +134,7 @@ export class HordeView {
     for (const p of this.pools) p.clear();
     this.slotInst.fill(-1);
     if (this.shadow) this.shadow.count = 0;
+    this.splats?.clear();
     this.dropped = 0;
     this.fx?.clear();
     this.ended = false;
@@ -189,6 +196,11 @@ export class HordeView {
       }
       shadow.count = 2;
       root.add(shadow.mesh);
+      // tóe mực khi chết (#C21): một lưới vết sát đất, biên dịch trước cùng bầy (loạt chết đầu tiên không khựng)
+      const splats = new InkSplats({ low: this.low, ink: FLAGS.thuymac ? THUYMAC.ink : '#101418', paper: FLAGS.thuymac ? THUYMAC.paper : '#fbf6e8', rng: this.rng });
+      this.splats = splats;
+      splats.warm();
+      root.add(splats.mesh);
       // VFX chiêu vùng: hai lưới instanced, biên dịch trước cùng bầy (chiêu đầu tiên không khựng)
       const tint = { ink: FLAGS.thuymac ? THUYMAC.ink : '#101418', gold: FLAGS.thuymac ? THUYMAC.gold : '#e8d48a', vfxMask: true };
       // vết sát đất KHÔNG vào mặt nạ VFX của Họa Cảnh: mặt nạ phủ cả ô vuông của vết (kể cả chỗ alpha ~0) làm mặt sân trong ô sáng hẳn lên
@@ -245,6 +257,7 @@ export class HordeView {
       });
       this.corpseScratch = new Float32Array(this.pools.length * cap);
       shadow.count = 0;
+      splats.clear();
       decals.count = 0;
       blades.count = 0;
       ribbons.count = 0;
@@ -275,6 +288,8 @@ export class HordeView {
     const { slotInst, slotPool, pools } = this;
     const me = sim.ent(0);
     const gy = me ? groundAt(me.x, me.z) : 0;
+    const splats = this.splats;
+    splats?.begin();
     for (let i = 0; i < ev.n; i++) {
       const k = kind[i]!;
       const s = slot[i]!;
@@ -289,7 +304,9 @@ export class HordeView {
         const inst = slotInst[s]!;
         if (inst < 0) continue;
         const fl = flags[i]!;
-        pools[slotPool[s]!]!.hit(inst, (fl & HEF_KILL) !== 0, dx[i]!, dz[i]!);
+        const kill = (fl & HEF_KILL) !== 0;
+        pools[slotPool[s]!]!.hit(inst, kill, dx[i]!, dz[i]!);
+        if (kill && splats) splats.death(x[i]!, z[i]!, dx[i]!, dz[i]!, groundAt);
       } else if (k === HEV_BITE) {
         const inst = slotInst[s]!;
         if (inst >= 0) pools[slotPool[s]!]!.bite(inst);
@@ -300,6 +317,7 @@ export class HordeView {
         if (shape) fx.event(flags[i]!, s, type[i]!, v[i]!, x[i]!, z[i]!, dx[i]!, dz[i]!, shape);
       }
     }
+    splats?.end(groundAt);
   }
 
   /** Lưỡi kiếm bay của đòn thường tự bắn: dùng lại lưỡi trăng Long Uyên (bể instanced sẵn có), bay hết tầm với đúng tốc độ của mô phỏng. */
@@ -365,6 +383,7 @@ export class HordeView {
       sh.count = ns;
       if (ns > 0) sh.commit();
     }
+    this.splats?.update(dt);
     const fx = this.fx;
     if (fx) {
       if (sim.ended && !this.ended) {
@@ -404,12 +423,13 @@ export class HordeView {
       error: this.error,
       drawn,
       dying,
-      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.ribbonsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.sparksLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.sealsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.fingersLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.petalsLive ?? 0) > 0 ? 2 : 0),
+      draws: this.pools.filter((p) => p.n > 0).length + (drawn > 0 && this.shadow ? 1 : 0) + ((this.splats?.live ?? 0) > 0 ? 1 : 0) + ((this.fx?.decalsLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.bladesLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.ribbonsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.sparksLive ?? 0) > 0 ? 1 : 0) + ((this.fx?.sealsLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.fingersLive ?? 0) > 0 ? 2 : 0) + ((this.fx?.petalsLive ?? 0) > 0 ? 2 : 0),
       kits: this.kits.map((k) => ({ mon: k.mon, lod: k.lod, triangles: k.vat.triangles, verts: k.vat.layout.verts, bakeMs: k.vat.bakeMs, vatBytes: k.vat.bytes })),
       loadMs: this.loadMs,
       tickMs: this.tickN ? this.tickSum / this.tickN : 0,
       tickMax: this.tickMax,
       dropped: this.dropped,
+      splats: { live: this.splats?.live ?? 0, made: this.splats?.splats ?? 0, strands: this.splats?.strands ?? 0 },
       fx: {
         acts: this.fx?.live ?? 0,
         decals: this.fx?.decalsLive ?? 0,
@@ -434,6 +454,8 @@ export class HordeView {
     this.pools = [];
     this.shadow?.dispose();
     this.shadow = null;
+    this.splats?.dispose();
+    this.splats = null;
     this.unclaim();
     this.fx = null;
     this.decals?.dispose();

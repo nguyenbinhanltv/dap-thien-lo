@@ -5,7 +5,8 @@
 //  - `AoeBlades`: lưỡi kiếm phẳng luôn quay mặt về camera quanh trục của nó (mưa kiếm, kiếm xoay quỹ đạo, cự kiếm): thân mực, sống và mép vàng, tan bằng nhiễu.
 //    Cùng lưới vẽ luôn lưỡi trăng kiếm khí (`glow` ≥ 2): cung mực có mép trước vàng, bề ngang = bề rộng dải trúng.
 //  - `AoeRibbons` (#C4): dải lụa cong dựng đứng quanh người (vách trăng của Hoành Kiếm Phá Mạch), HAI draw: lớp mực trộn thường làm khối + lớp lõi CỘNG
-//    (vàng cổ, đầu giấy trắng) dùng chung hình học và thuộc tính. Đầu sắc, đuôi mực tưa rã theo nhiễu.
+//    (vàng cổ, đầu giấy trắng) dùng chung hình học và thuộc tính. Đầu sắc, đuôi mực tưa rã theo nhiễu. Bản thể có `stand` = 1 (#C17) dựng cung trong
+//    mặt phẳng đứng vuông góc hướng θ0: lưỡi trăng đứng của Kiếm Khí Trảm (cùng hai draw, không lưới mới).
 //  - `AoeSparks` (#C4): lõi cộng dùng chung cho mọi chiêu vùng: tia lửa kéo vệt theo vận tốc, đốm tụ khí tròn; vàng cổ → giấy trắng theo độ nóng.
 //  - `AoeSeals` (#C6): phiến ấn triện vuông 3D (Ngưng Thần Ấn của Lâm Thồn), HAI draw: khối mực trộn thường + lõi cộng (nét triện ngọc, khung vàng cổ).
 //  - `AoeFingers` (#C9): cột ngón tay cổ 3D chỉ xuống từ mây (Cổ Chỉ Trấn Thế của Lâm Thồn), HAI draw: thân mực trộn thường (viền mực đậm, đốt, móng,
@@ -495,7 +496,10 @@ export class AoeRibbons extends InstQuad {
   readonly shape: Float32Array;
   /** độ sáng lõi cộng (0..1), độ lún (m, cộng vào y), độ loang mép mực (0..1), 0. */
   readonly look: Float32Array;
-  /** Nghiêng (#C11, "lốc mưa xiên"): độ lệch ngang theo độ cao (x, z: m ngang mỗi m cao), ngọc (0 vàng cổ → 1 ngọc) của chỉ mép / lõi, 0. */
+  /**
+   * Nghiêng (#C11, "lốc mưa xiên"): độ lệch ngang theo độ cao (x, z: m ngang mỗi m cao), ngọc (0 vàng cổ → 1 ngọc) của chỉ mép / lõi, dựng đứng (#C17:
+   * 1 = cung trong mặt phẳng đứng vuông góc hướng θ0, x thành độ ngả sừng về sau theo R, z bỏ qua).
+   */
   readonly lean: Float32Array;
   readonly core: THREE.Mesh;
 
@@ -518,12 +522,21 @@ export class AoeRibbons extends InstQuad {
     const place = Fn(() => {
       const u = winU();
       const v = uv().y;
-      const th = iD.x.add(u.mul(2).sub(1).mul(iD.y).mul(iD.w));
-      const r = mix(iS.x, iS.y, v).mul(iP.w);
+      const rel = u.mul(2).sub(1).mul(iD.y).mul(iD.w).toVar();
+      const th = iD.x.add(rel);
+      const r = mix(iS.x, iS.y, v).mul(iP.w).toVar();
       // lụa gợn nhẹ theo cung (vồng giữa) + lún dần khi tan
       const y = mix(iS.z, iS.w, v).add(sin(u.mul(Math.PI)).mul(0.18)).add(iL.y).toVar();
       // trục nghiêng (phễu gió xiên, #C11): lệch ngang tỉ lệ độ cao; dải cũ có nghiêng 0 nên không đổi
-      return vec3(sin(th).mul(r).add(iX.x.mul(y)), y, cos(th).mul(r).add(iX.y.mul(y))).add(iP.xyz);
+      const flat = vec3(sin(th).mul(r).add(iX.x.mul(y)), y, cos(th).mul(r).add(iX.y.mul(y)));
+      // dựng đứng (#C17, "ba trăng đứng"): cung nằm trong mặt phẳng đứng VUÔNG GÓC hướng bay f = (sin θ0, 0, cos θ0), đỉnh cung ở trên (∩); hai sừng
+      // ngả về sau `iX.x`·R·(1 − cos a) (bóng 3D đọc được cả khi bay ngang khung); yIn / yOut thành độ lệch dọc f của mép trong / ngoài (vát lưỡi)
+      const fx = sin(iD.x);
+      const fz = cos(iD.x);
+      const fwd = mix(iS.z, iS.w, v).sub(iX.x.mul(iP.w).mul(float(1).sub(cos(rel))));
+      const side = sin(rel).mul(r);
+      const stand = vec3(fz.mul(side).add(fx.mul(fwd)), cos(rel).mul(r).add(iL.y), fx.negate().mul(side).add(fz.mul(fwd)));
+      return mix(flat, stand, step(0.5, iX.w)).add(iP.xyz);
     });
     // trường chung của hai lớp: s (0 ở đầu → 1 cuối đuôi), thân (mặt nạ mực), nhiễu
     const field = () => {
@@ -610,12 +623,12 @@ export class AoeRibbons extends InstQuad {
   }
 
   /** Ghi một dải vào ô `i` (xem các mảng thuộc tính). */
-  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number, leanX = 0, leanZ = 0, jade = 0): void {
+  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number, leanX = 0, leanZ = 0, jade = 0, stand = 0): void {
     const o = i * 4;
     this.lean[o] = leanX;
     this.lean[o + 1] = leanZ;
     this.lean[o + 2] = jade;
-    this.lean[o + 3] = 0;
+    this.lean[o + 3] = stand;
     this.pos[o] = x;
     this.pos[o + 1] = y;
     this.pos[o + 2] = z;
