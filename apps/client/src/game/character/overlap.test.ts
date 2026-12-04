@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { KT_OVERLAP, OverlapSecondary, softLimit, springStep } from './overlap';
+import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary, softLimit, springStep } from './overlap';
 
 /** Cây tối giản: root → parent → bone (tên xương có trong KT_OVERLAP). */
 function rig(name = 'L_ForearmTwist01') {
@@ -113,5 +113,54 @@ describe('overlap (S2)', () => {
     const o = new OverlapSecondary(root);
     o.strength = 0;
     expect(o.apply(1 / 60, new THREE.Vector3())).toBe(false);
+  });
+
+  it('Lâm Thồn (#C62): chỉ cổ + lưng trên, cản gần tới hạn; chạy + quay đầu 180° thì đầu trễ thấy được, không dính trần, lắng hết', () => {
+    for (const d of LT_OVERLAP) {
+      const zeta = d.c / (2 * Math.sqrt(d.k));
+      expect(zeta).toBeGreaterThan(0.55);
+      expect(zeta).toBeLessThan(0.8);
+    }
+    expect(LT_OVERLAP.map((d) => d.bone)).toEqual(['Spine02', 'NeckTwist02']);
+    // Spine01 (gốc quay theo hướng chạy) → Spine02 → NeckTwist01 → NeckTwist02
+    const root = new THREE.Group();
+    const s1 = new THREE.Object3D();
+    const s2 = new THREE.Object3D();
+    const n1 = new THREE.Object3D();
+    const n2 = new THREE.Object3D();
+    s2.name = 'Spine02';
+    n2.name = 'NeckTwist02';
+    root.add(s1);
+    s1.add(s2);
+    s2.add(n1);
+    n1.add(n2);
+    const o = new OverlapSecondary(root, LT_OVERLAP);
+    expect(o.count).toBe(2);
+    const pos = new THREE.Vector3();
+    const dt = 1 / 60;
+    const max = Math.max(...LT_OVERLAP.map((d) => d.max));
+    const shown: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      const t = i * dt;
+      // chạy 6 m/s, thân lắc nhẹ theo nhịp chạy; giữa chừng quay đầu 180° trong 0,25 s rồi chạy ngược lại
+      const turn = Math.min(1, Math.max(0, (t - 2) / 0.25));
+      root.rotation.y = Math.PI * turn;
+      s1.rotation.z = 0.08 * Math.sin(2 * Math.PI * 2.6 * t);
+      root.updateMatrixWorld(true);
+      s2.quaternion.identity();
+      n2.quaternion.identity();
+      pos.z += (turn < 0.5 ? 6 : -6) * dt;
+      o.apply(dt, pos);
+      shown.push(o.peak());
+    }
+    expect(Math.max(...shown)).toBeGreaterThan(0.08); // đầu trễ thấy được khi quay
+    expect(Math.max(...shown)).toBeLessThan(max); // giới hạn mềm: không chạm trần
+    // dừng hẳn: lắng về 0
+    for (let i = 0; i < 240; i++) {
+      s2.quaternion.identity();
+      n2.quaternion.identity();
+      o.apply(dt, pos);
+    }
+    expect(o.peak()).toBeLessThan(0.005);
   });
 });

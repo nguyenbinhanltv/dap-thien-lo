@@ -46,6 +46,18 @@ export const KT_OVERLAP: readonly OverlapDef[] = [
   { bone: 'NeckTwist02', k: 90, c: 11, gain: 0.5, accel: 0.02, max: 0.3, drag: 0.012 },
 ];
 
+/**
+ * #C62: Lâm Thồn. Rig Tripo của nàng (cùng 78 xương) KHÔNG có xương tóc/vải, và đo trọng số da cho thấy mọi xương Twist (tay áo, vạt, cổ) đều 0 trọng số,
+ * tóc buộc cứng vào `Head` (~0,95) tới ngang vai — cả ở model Kiếm tu nam (lò xo tay áo/vạt của KT_OVERLAP là xương lá không da nên không hiện trên lưới).
+ * Phần nhìn thấy được duy nhất là chuỗi cổ/lưng trên: `NeckTwist02` (con là Head → cả đầu + tóc) và `Spine02` (vai, ngực).
+ * Nên Lâm Thồn chỉ nhận hai lò xo này: đầu + tóc trễ nhịp khi quay người/dừng/bật chạy rồi lắng, thân trên nảy nhẹ. Cản ζ≈0,62 như #C56, góc tối đa nhỏ hơn
+ * cổ Kiếm tu (0,22 so với 0,3 rad) vì lệch đầu kéo cả mặt và đuôi tóc sau gáy (không đâm vào vai); "kéo gió" rất nhẹ để chạy không ngửa đầu.
+ */
+export const LT_OVERLAP: readonly OverlapDef[] = [
+  { bone: 'Spine02', k: 55, c: 9, gain: 0.32, accel: 0.022, max: 0.14, drag: 0.005 },
+  { bone: 'NeckTwist02', k: 78, c: 11, gain: 0.5, accel: 0.02, max: 0.22, drag: 0.006 },
+];
+
 /** Hằng tinh chỉnh chung (xuất để test/đo). */
 export const OVERLAP_TUNE = {
   /** Hằng thời gian lọc tốc độ quay xương cha (s). */
