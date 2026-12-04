@@ -48,6 +48,12 @@ export const CROWD_RIM = 0.4;
  * MỘT uniform chung cho mọi bầy (x, z thế giới; bán kính m; mức 0..1), không tốn gì theo từng con. Mức 0 (mặc định) = tắt.
  */
 export const CROWD_FOCUS = uniform(new THREE.Vector4(0, 0, 0, 0));
+/**
+ * Màu "màn mực nhạt" của vùng nhường chỗ: giấy pha mực theo tỉ lệ này (tuyến tính). Trước #C49 vùng nhường chỗ ngả về GIẤY, nhưng nhân vật thật
+ * (Kiếm tu áo trắng, Lâm Thồn) cũng gần màu giấy nên giữa bầy đông người chơi chìm giữa các bóng sói giấy cùng tông. Nay quái lính sát người chơi
+ * thành bóng xám trung tính, phẳng vân (mất chi tiết texture): khối nền yên, áo trắng + vòng kim tuyến nổi lên, vẫn thấy rõ con nào đang cắn.
+ */
+export const CROWD_FOCUS_WASH = 0.6;
 /** Số float mỗi bản thể của từng bộ đệm. */
 export const CROWD_STRIDE = 4;
 
@@ -258,6 +264,7 @@ export class CrowdMesh {
     m.alphaTest = 0.5;
     const ink = color(thuymac ? THUYMAC.ink : '#15120f');
     const rim = color(thuymac ? THUYMAC.paper : '#cfd6dc');
+    const wash = color(srgb(thuymac ? THUYMAC.paper : '#cfd6dc').lerp(srgb(thuymac ? THUYMAC.ink : '#15120f'), CROWD_FOCUS_WASH));
     m.outputNode = Fn(() => {
       const h = iFx.x;
       const col = output.rgb.toVar();
@@ -276,9 +283,16 @@ export class CrowdMesh {
       }
       const edge = step(0.001, d).mul(float(1).sub(smoothstep(d, d.add(0.2), noise)));
       col.assign(mix(col, ink, edge.mul(0.85)));
-      // vùng nhường chỗ quanh người chơi: theo tâm bản thể (cả con cùng một mức, không cắt ngang thân), sau mực trúng đòn/tan để mép tan cũng nhạt theo
-      const fk = float(1).sub(smoothstep(CROWD_FOCUS.z.mul(0.55), CROWD_FOCUS.z.max(0.001), iPose.xz.sub(CROWD_FOCUS.xy).length())).mul(CROWD_FOCUS.w);
-      col.assign(mix(col, rim, fk));
+      // vùng nhường chỗ quanh người chơi: theo tâm bản thể (cả con cùng một mức, không cắt ngang thân), sau mực trúng đòn/tan để mép tan cũng nhạt theo.
+      // Ngả về màn mực nhạt (`CROWD_FOCUS_WASH`): màu gần phẳng, nhân 0,75–1,25 theo độ sáng của chính con đó (sói tối Thủy Mặc ≈ 0,75–0,85).
+      // Con đang trúng đòn nhường lại tới 60% (mực trúng đòn của con đang cắn người chơi vẫn đọc được).
+      const fk = float(1)
+        .sub(smoothstep(CROWD_FOCUS.z.mul(0.55), CROWD_FOCUS.z.max(0.001), iPose.xz.sub(CROWD_FOCUS.xy).length()))
+        .mul(CROWD_FOCUS.w)
+        .mul(float(1).sub(h.mul(2).min(1).mul(0.6)));
+      const lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      const shade = smoothstep(0.0, 0.35, lum).mul(0.5).add(0.75);
+      col.assign(mix(col, wash.mul(shade), fk));
       return vec4(col, output.a);
     })();
     if (this.o.vfxMask) markVfxMask(m);

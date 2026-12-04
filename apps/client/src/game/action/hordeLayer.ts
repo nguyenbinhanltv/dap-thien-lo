@@ -2,7 +2,7 @@
 // (`hordeView.ts`), nên chế độ chơi tay mặc định không tải và không đổi gì.
 //  - Đấu trường: `HordeArena` (bãi giấy trống + rặng trúc/đá quanh mép), ẩn phòng `dien_vo_v2` trong lúc Biển Quái chạy.
 //  - Người chơi luôn nhận ra được giữa 300 quái lính: vòng mực + kim tuyến dưới chân vẽ TRÊN bầy (`CrowdMarks`, một draw call) và vùng "nhường chỗ"
-//    quanh người chơi (`CROWD_FOCUS`: quái lính ở gần ngả màu giấy; một uniform, không tốn gì theo từng con).
+//    quanh người chơi (`CROWD_FOCUS`: quái lính ở gần thành bóng mực nhạt phẳng vân, #C49; một uniform, không tốn gì theo từng con).
 //  - Vạch báo của tinh anh / Ải Chủ nổi trên bầy: vòng đỏ vẽ đè lên quái lính (vòng báo sẵn có của engine nằm sát đất nên bị bầy che; ở Biển Quái
 //    lớp này thay nó, chạy theo đồng hồ mô phỏng) và vòng đỏ đứt khúc dưới chân con đang ra đòn. Đỏ/cam chỉ ở hai dấu này (HPL2).
 // Chỉ là hình: không đổi mô phỏng, không gửi gì lên server.
@@ -19,9 +19,9 @@ import type { TeleCue } from './liveSource';
 export const HORDE_READ = {
   /** Nửa cạnh tấm vòng dưới chân người chơi (m): vòng kim tuyến ở 0,9 × = 1,7 m, đủ rộng để không cắt qua thân người chơi trên màn hình. */
   ring: 1.9,
-  /** Vùng nhường chỗ: bán kính (m) và mức ngả giấy của quái lính ở sát người chơi. */
+  /** Vùng nhường chỗ: bán kính (m) và mức ngả về màn mực nhạt (`CROWD_FOCUS_WASH`) của quái lính ở sát người chơi. */
   focusR: 3.4,
-  focusK: 0.45,
+  focusK: 0.7,
   /** Vạch báo còn nán lại sau khi nổ (giây) rồi tắt. */
   teleTail: 0.14,
   /** Trần số vạch báo cùng lúc (3–5 tinh anh + Ải Chủ; dư để không rớt). */

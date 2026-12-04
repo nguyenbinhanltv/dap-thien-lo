@@ -27,7 +27,7 @@ import {
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { DEFAULT_LONG_UYEN_STYLE, type LongUyenStyleKey } from '../weapons/longUyen/styles';
-import { vnoise, type N } from './common';
+import { markUpload, vnoise, type N } from './common';
 
 /**
  * Mặc Nhận Liên Bộc (墨刃連爆) — port nguyên bản `InkBladeFlyingSlashVFX` (2,4 s, KHÔNG nén lớp/hạt/thời lượng) sang TSL WebGPU/WebGL2,
@@ -1140,14 +1140,8 @@ export class MacNhanFx {
     (m.geometry as THREE.InstancedBufferGeometry).instanceCount = count;
     m.visible = count > 0;
     if (count > 0) {
-      m.instanceMatrix.clearUpdateRanges();
-      m.instanceMatrix.addUpdateRange(0, count * 16);
-      m.instanceMatrix.needsUpdate = true;
-      if (attr) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, count * attr.itemSize);
-        attr.needsUpdate = true;
-      }
+      markUpload(m.instanceMatrix, count * 16);
+      if (attr) markUpload(attr, count * attr.itemSize);
     }
   }
 

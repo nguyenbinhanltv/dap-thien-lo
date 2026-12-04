@@ -38,7 +38,7 @@ import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { groundAt } from '../../base/levelCtx';
 import { DEFAULT_LONG_UYEN_STYLE, type LongUyenStyleKey } from '../weapons/longUyen/styles';
-import type { N } from './common';
+import { markUpload, type N } from './common';
 
 /**
  * Thiên Kiếm Hóa Hình — port nguyên bản không nén `fire-god-sword.js` (`火神劍墜落 / Fire God Sword Descent`,
@@ -2274,12 +2274,8 @@ export class ThienKiemFx {
     (mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = count;
     mesh.visible = count > 0;
     if (count <= 0) return;
-    mesh.instanceMatrix.clearUpdateRanges();
-    mesh.instanceMatrix.addUpdateRange(0, count * 16);
-    mesh.instanceMatrix.needsUpdate = true;
-    attr.clearUpdateRanges();
-    attr.addUpdateRange(0, count * attr.itemSize);
-    attr.needsUpdate = true;
+    markUpload(mesh.instanceMatrix, count * 16);
+    markUpload(attr, count * attr.itemSize);
   }
 
   private applyFrame(t: number, cam: THREE.Vector3 | null): void {

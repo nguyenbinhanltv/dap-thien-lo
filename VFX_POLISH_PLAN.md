@@ -51,6 +51,6 @@ Quét toàn bộ 20 kịch bản trong `apps/client/src/game/fx/kiemSkills.ts` (
 ## Ngân sách & Tiêu chuẩn nghiệm thu mỗi vòng
 
 - **Draw calls VFX:** `kiemFx` ≤ 11–13 draw calls, `vanKiemFx` ≤ 8 draw calls (dư chuẩn ≤ 45 Desktop / ≤ 20 Mobile).
-- **Bộ nhớ & An toàn:** 0 cấp phát (`new Vector3/Matrix4/Material`) trong `update()`; mọi `pow`/`normalize`/`div` đều chống NaN; `softCapHDR` giữ màu không cháy trắng; hạt/cột khí/vòm làm mềm theo mặt đất & góc nhìn.
+- **Bộ nhớ & An toàn:** 0 cấp phát (`new Vector3/Matrix4/Material`) trong `update()` — kể cả `for…of` trên mảng/Map (vòng chỉ số / `Map.forEach` với hàm dựng sẵn) và `addUpdateRange` (dùng `markUpload` ở `render/vfx/common.ts`), từ #C46; mọi `pow`/`normalize`/`div` đều chống NaN; `softCapHDR` giữ màu không cháy trắng; hạt/cột khí/vòm làm mềm theo mặt đất & góc nhìn.
 - **Đủ 4 phong cách:** Mọi nâng cấp đều hiển thị sắc nét trên nền giấy sáng ở đủ 4 style (`thuymac`, `donghua`, `khackim`, `uminh`).
 - **Kiểm chứng bắt buộc mỗi vòng:** `pnpm typecheck`, `pnpm lint`, `pnpm docs:paths`, `vitest` vùng sửa, `vite build`, ảnh trước/sau trên **WebGPU** và **WebGL2** (`?mute=1`), 0 lỗi console, không khung đen.
