@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { HFX_CAST, HFX_END, HFX_HIT, type HordeShape } from '@dtl/shared';
 import { AOE_CIRCLE, AOE_FAN, AOE_PLUM, AOE_RECT, AOE_RING, AOE_SQUARE, AOE_WHORL } from '../../render/crowd/aoeFx';
 import {
+  MOON,
+  SKIN_DEFAULT,
+  moonFwd,
+  moonR,
+  moonRibbons,
   PLUM,
   SKIN_PLUM,
   plumIn,
@@ -1052,6 +1057,170 @@ describe('HordeFx: Mai Hoa Phong Ấn "hoa mai năm cánh" đủ 5 nhịp (#C14)
       expect(c.petals.count).toBeLessThanOrEqual(15);
       expect(c.sparks.count).toBeLessThanOrEqual(24);
       expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
+    }
+  });
+});
+
+describe('HordeFx: Kiếm Khí Trảm "ba trăng đứng nối đuôi" đủ 5 nhịp (#C17)', () => {
+  const WAIT = 0.28;
+  function moon(rCap = 20, sCap = FX_SPARKS + 8) {
+    const r: { x: number; y: number; z: number; R: number; theta: number; erode: number; ink: number; core: number; sink: number; stand: number; sw: number }[] = [];
+    const sp: { x: number; z: number; round: number }[] = [];
+    const ribbons: RibbonSink = {
+      capacity: rCap,
+      count: 0,
+      set(i, x, y, z, R, theta, _half, _seed, sw, _head, _tail, erode, ink, _a, _b, _c, _d, core, sink, _bleed, _lx = 0, _lz = 0, _jade = 0, stand = 0) {
+        r[i] = { x, y, z, R, theta, erode, ink, core, sink, stand, sw };
+      },
+      commit() {},
+    };
+    const sparks: SparkSink = {
+      capacity: sCap,
+      count: 0,
+      set(i, x, _y, z, _size, _vx, _vy, _vz, _tr, _alpha, _heat, round) {
+        sp[i] = { x, z, round };
+      },
+      commit() {},
+    };
+    return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
+  }
+  /** Ba lưỡi rời gốc (2, 3) cách nhau `gap`, hướng +x. */
+  const launch = (fx: HordeFx) => {
+    for (let w = 0; w < LINE.waves; w++) {
+      fx.event(HFX_HIT, w, 3, w, 2, 3, 1, 0, LINE);
+      if (w + 1 < LINE.waves) run(fx, LINE.kind === 'line' ? LINE.gap : 0, 50, 50);
+    }
+  };
+  const T = LINE.kind === 'line' ? LINE.len / LINE.speed : 0;
+
+  it('mọi chiêu line nhận bóng trăng đứng khi có bồn dải lụa; thiếu bồn thì giữ lưỡi trăng phẳng', () => {
+    const s = sinks();
+    const c = moon();
+    const fx = new HordeFx(s.decals, s.blades, {}, false, c);
+    fx.event(HFX_CAST, -1, 3, WAIT, 2, 3, 1, 0, LINE);
+    fx.update(F, 2, 3, 0);
+    expect(c.ribbons.count).toBe(1);
+    expect(c.r()[0]!.stand).toBe(1);
+    // bóng riêng theo mã chiêu không đổi: lưỡi trăng không lấy bóng của chiêu nào khác
+    expect(fxSkin('skl_kiem_khi_tram')).toBe(SKIN_DEFAULT);
+  });
+
+  it('trồi lên ở Chuẩn bị → khựng đứng → ba lưỡi bay đúng tốc độ + bóng lưu + rãnh mực + tia + gợn → dừng cuối tầm, lún, rã hết', () => {
+    const s = sinks();
+    const c = moon();
+    const fx = new HordeFx(s.decals, s.blades, {}, false, c);
+    fx.event(HFX_CAST, -1, 3, WAIT, 2, 3, 1, 0, LINE);
+    // Chuẩn bị: một lưỡi nhỏ trước người, còn chìm + rã ngược; đốm tụ về ngực; dải báo hiệu đúng hình
+    fx.update(F, 2, 3, 0);
+    let r0 = c.r()[0]!;
+    expect(r0.R).toBeLessThan(moonR(1.5));
+    expect(r0.erode).toBeGreaterThan(0.5);
+    expect(r0.x).toBeGreaterThan(2);
+    expect(r0.y).toBeLessThan(MOON.y);
+    run(fx, 0.1, 2, 3);
+    expect(c.sp().some((p) => p.round === 0)).toBe(true);
+    expect(s.d().find((d) => d.kind === AOE_RECT)!.R).toBe(8);
+    run(fx, WAIT - 0.1 - F, 2, 3);
+    r0 = c.r()[0]!;
+    expect(r0.erode).toBeLessThan(0.05);
+    expect(r0.R).toBeCloseTo(moonR(1.5), 6);
+    // Giữ: nhịp đầu trong khung khựng (dt 0): lưỡi đầu rời đúng chỗ đã trồi lên (không giật lùi), phình + lõi đầy; khung sau vẫn đứng
+    const fwd = moonFwd(1.5);
+    const formX = r0.x;
+    fx.event(HFX_HIT, 0, 3, 0, 2, 3, 1, 0, LINE);
+    fx.update(0, 50, 50, 0);
+    const hit = c.r();
+    expect(hit.length).toBe(1);
+    expect(hit[0]!.R).toBeCloseTo(moonR(1.5) * (1 + MOON.pop), 6);
+    expect(hit[0]!.core).toBe(1);
+    expect(hit[0]!.x).toBeCloseTo(formX, 6);
+    expect(hit[0]!.x).toBeCloseTo(2 + fwd, 6);
+    expect(hit[0]!.z).toBe(3);
+    fx.update(0, 50, 50, 0);
+    expect(c.r()[0]!.x).toBeCloseTo(2 + fwd, 6);
+    // gợn mực ở gốc
+    expect(s.d().some((d) => d.kind === AOE_RING && d.x === 2 && d.z === 3)).toBe(true);
+    // Tấn công: lưỡi đầu bay đúng quãng mô phỏng; bóng lưu trễ phía sau (cùng hướng, lõi yếu hơn); rãnh mực theo lưỡi đầu
+    run(fx, 0.2, 50, 50);
+    const lead = c.r().filter((r) => r.ink > 0.5)[0]!;
+    expect(lead.x).toBeCloseTo(2 + fwd + 0.2 * LINE.speed, 1);
+    expect(lead.theta).toBeCloseTo(Math.PI / 2, 6);
+    const ghosts = c.r().filter((r) => r.ink < 0.5);
+    expect(ghosts.length).toBe(MOON.ghosts.length);
+    expect(ghosts.every((g) => g.x < lead.x && g.core < lead.core)).toBe(true);
+    const groove = s.b()[0]!;
+    expect(s.b().length).toBe(1);
+    expect([groove.x, groove.z, groove.ax]).toEqual([2, 3, 1]);
+    expect(groove.len).toBeCloseTo(fwd + 0.2 * LINE.speed, 1);
+    expect(c.sp().length).toBeGreaterThan(0);
+    for (let w = 1; w < LINE.waves; w++) {
+      fx.event(HFX_HIT, w, 3, w, 2, 3, 1, 0, LINE);
+      run(fx, 0.05, 50, 50);
+    }
+    // ba lưỡi đổi chiều nét xen kẽ, không lưỡi nào vượt tầm
+    const blades = c.r().filter((r) => r.ink > 0.5);
+    expect(blades.length).toBe(LINE.waves);
+    expect(new Set(blades.map((b) => b.sw)).size).toBe(2);
+    run(fx, T, 50, 50);
+    for (const r of c.r()) expect(r.x).toBeLessThanOrEqual(2 + LINE.len + 1e-6);
+    // Hậu quả: lưỡi dừng cuối tầm thì lún + rã (không cắt cứng); rãnh mực đủ dải
+    const late = c.r().filter((r) => r.erode > 0 && r.ink > 0.5);
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.every((r) => r.sink <= 0 && r.erode < 1)).toBe(true);
+    expect(s.b()[0]!.len).toBeCloseTo(LINE.len, 1);
+    for (let w = 0; w < LINE.waves; w++) fx.event(HFX_END, w, 3, 0, 0, 0, 1, 0, LINE);
+    run(fx, MOON.out * 0.5, 50, 50);
+    expect(s.b()[0]!.dissolve).toBeGreaterThan(0.3);
+    expect(s.b()[0]!.dissolve).toBeLessThan(1);
+    run(fx, MOON.out, 50, 50);
+    expect(fx.live).toBe(0);
+    expect(c.ribbons.count).toBe(0);
+    expect(s.blades.count).toBe(0);
+  });
+
+  it('hủy giữa lúc báo trước: lưỡi trồi rã trong MOON.abort giây', () => {
+    const s = sinks();
+    const c = moon();
+    const fx = new HordeFx(s.decals, s.blades, {}, false, c);
+    fx.event(HFX_CAST, -1, 3, WAIT, 2, 3, 1, 0, LINE);
+    run(fx, 0.2, 2, 3);
+    fx.finish();
+    fx.update(F, 2, 3, 0);
+    expect(c.r()[0]!.erode).toBeGreaterThan(0);
+    run(fx, MOON.abort + 0.05, 2, 3);
+    expect(c.ribbons.count).toBe(0);
+    expect(fx.live).toBe(0);
+  });
+
+  it('bồn dải lụa chật: đủ ba lưỡi chính, bóng lưu bị bỏ trước', () => {
+    const s = sinks();
+    const c = moon(4);
+    const fx = new HordeFx(s.decals, s.blades, {}, false, c);
+    fx.event(HFX_CAST, -1, 3, WAIT, 2, 3, 1, 0, LINE);
+    run(fx, WAIT, 2, 3);
+    launch(fx);
+    run(fx, 0.1, 50, 50);
+    expect(c.ribbons.count).toBe(4);
+    expect(c.r().filter((r) => r.ink > 0.5).length).toBe(LINE.kind === 'line' ? LINE.waves : 0);
+  });
+
+  it('ra liên tục chồng nhau (máy yếu và desktop): dải lụa, tia, lưỡi, vết không vượt sức chứa; máy yếu ít bóng lưu, không gợn', () => {
+    for (const low of [false, true]) {
+      const s = sinks();
+      const c = moon(20, 40);
+      const fx = new HordeFx(s.decals, s.blades, {}, low, c);
+      for (let i = 0; i < 4; i++) {
+        fx.event(HFX_CAST, -1, 3, WAIT, i, 0, 1, 0, LINE);
+        run(fx, WAIT);
+        launch(fx);
+        run(fx, 0.2);
+        expect(c.ribbons.count).toBeLessThanOrEqual(20);
+        expect(c.sparks.count).toBeLessThanOrEqual(40);
+        expect(s.decals.count).toBeLessThanOrEqual(s.decals.capacity);
+        if (low) expect(s.d().some((d) => d.kind === AOE_RING)).toBe(false);
+      }
+      // bóng lưu ghi SAU mọi lưỡi chính: bồn chật thì mất bóng lưu, không mất lưỡi
+      expect(moonRibbons(LINE.kind === 'line' ? LINE.waves : 0, low)).toBe(low ? 6 : 9);
     }
   });
 });
