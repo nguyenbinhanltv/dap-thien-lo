@@ -84,6 +84,11 @@ export class Vfx {
   /** Vùng báo trước hình tròn đang sống (tâm, bán kính): vùng chồng lên nhau thì mờ bớt (`hazardStack`). */
   hazards: { x: number; z: number; r: number }[] = [];
   items: Fx[] = [];
+  /**
+   * Giây đồng hồ trận đã chạy trong khung này (chế độ chơi tay, `ActionStage` đặt mỗi khung trước `update`; đứng yên khi khựng đòn): mục `sim`
+   * (vạch báo của quái) tiến theo số này để nổ đúng khung sát thương (#C47). −1 = không có trận sống, mục `sim` chạy giờ thật.
+   */
+  simDt = -1;
   /** Vệt phi kiếm, linh quang khi cầm kiếm, bụi chân (M4-5). Engine gọi `trails.update` mỗi khung. */
   readonly trails: Trails;
   readonly particles = PARTICLES;
@@ -302,8 +307,8 @@ export class Vfx {
     }
   }
 
-  add(dur: number, update: (k: number, dt: number) => void, end: () => void, slow = false): void {
-    this.items.push({ t: 0, dur, update, end, slow });
+  add(dur: number, update: (k: number, dt: number) => void, end: () => void, slow = false, sim = false): void {
+    this.items.push({ t: 0, dur, update, end, slow, sim });
   }
 
   /** Cho module hiệu ứng bên ngoài (telegraph.ts) chạy theo cùng vòng cập nhật. */
@@ -331,7 +336,7 @@ export class Vfx {
   update(dt: number, presentScale = 1): void {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const f = this.items[i]!;
-      const d = presentDt(f.slow, dt, presentScale);
+      const d = f.sim && this.simDt >= 0 ? this.simDt : presentDt(f.slow, dt, presentScale);
       f.t += d;
       const k = Math.min(1, f.t / f.dur);
       f.update(k, d);
@@ -340,6 +345,8 @@ export class Vfx {
         this.items.splice(i, 1);
       }
     }
+    // một lần mỗi khung (#C47): sân khấu chơi tay đặt lại trước mỗi `update`; khung nào nó không chạy thì vạch báo `sim` về giờ thật, không đứng mãi
+    this.simDt = -1;
     this.updateInk(dt);
     this.bolts.update(dt);
     RAIN.update(dt);
@@ -1174,8 +1181,9 @@ export class Vfx {
     quiet?: () => boolean,
     danger?: 0 | 1 | 2,
     noRing = false,
+    sim = false,
   ): void {
-    return hazard(this, x, z, r, delay, kind, seed, flash, boss, hot, quiet, danger, noRing);
+    return hazard(this, x, z, r, delay, kind, seed, flash, boss, hot, quiet, danger, noRing, sim);
   }
 
 

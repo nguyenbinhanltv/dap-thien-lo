@@ -25,8 +25,8 @@ import { FOLLOW, FollowCam, HORDE_FOLLOW } from './followCam';
 import type { HordeLayer } from './hordeLayer';
 import type { HordeFeelFx } from './hordeFeelFx';
 import type { HordeView } from './hordeView';
-import { fillHorde, LiveSource, type TeleCue } from './liveSource';
-import { BOSS_SWING_SEC, bossWindCues, type BossWind } from './bossWind';
+import { fillHorde, LiveSource, type CueAt, type TeleCue } from './liveSource';
+import { BOSS_SWING_SEC, bossWindCues, FOE_MOVE_MIN, foeMoveDelay, type BossWind } from './bossWind';
 import { runReport, RunTrack, type RunReport } from './runReport';
 
 /** Level của sân khấu (nền + collider). */
@@ -109,6 +109,8 @@ export class ActionStage implements StageDriver {
   /** Pha co vòng nhìn xuyên 0..1 khi Ải Chủ gồng đòn (#C41) + mốc hết gồng (giây mô phỏng). */
   private wind = 0;
   private readonly bossWind: BossWind = { swing: -1, tele: -1 };
+  /** Mốc cao nhất của đồng hồ trận (`LiveSource.clock`) đã trình bày: hiệu dương của nó là giây trận của khung (#C47). */
+  private clockAt = 0;
   private slots: ActionSlotInfo[];
   private endedSent = false;
   private pending = false;
@@ -266,6 +268,7 @@ export class ActionStage implements StageDriver {
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.gap = 0;
     this.bossWind.swing = this.bossWind.tele = -1;
+    this.clockAt = 0;
     this.wind = 0;
     this.endedSent = false;
     this.aborted = false;
@@ -280,11 +283,21 @@ export class ActionStage implements StageDriver {
     // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
     const hold = this.hordeWanted && (!this.horde?.ready || !this.hordeLayer?.ready);
     const cues = src.advance(hold ? 0 : dt);
-    // Ải Chủ gồng đòn (#C41): hẹn động tác cho khung chạm trùng khung sát thương của mô phỏng, TRƯỚC presenter (cue `cast`/`swing` của quái gọi
-    // `attack()` thường; động tác đã hẹn (`playMove`) thì `attack()` tự bỏ). Vạch báo cũng xử lý trước vì lý do đó.
+    // Đồng hồ trận của khung (#C47): khựng đòn của người chơi dừng `ActionSim` → vạch báo của quái (`Vfx.simDt`) và animation quái
+    // (`foeClockLag`) đứng theo, nổ / chạm cùng khung sát thương. Trận chờ nạp / đã xong thì giờ thật (vạch còn dở tắt nốt, xác ngã tiếp).
+    // `c0` = đồng hồ đầu khung: mục VFX / động tác hẹn trong khung này còn nhận `sdt` của chính khung (vfx.update, ents.update chạy sau), nên hẹn tính từ `c0`
+    const c0 = this.clockAt;
+    const clk = src.clock;
+    const sdt = hold || src.ended ? dt : Math.min(dt, Math.max(0, clk - c0));
+    this.clockAt = Math.max(c0, clk);
+    this.eng.vfx.simDt = sdt;
+    if (this.eng.ents) this.eng.ents.foeClockLag = dt - sdt;
+    // Ải Chủ / tinh anh gồng đòn (#C41, #C47): hẹn động tác cho khung chạm trùng khung sát thương của mô phỏng, TRƯỚC presenter (cue `cast`/`swing`
+    // của quái gọi `attack()` thường; động tác đã hẹn (`playMove`) thì `attack()` tự bỏ). Vạch báo cũng xử lý trước vì lý do đó.
     const boss = this.bossFocus();
-    if (boss && bossWindCues(this.bossWind, cues, boss.idx, src.sim.time) > 0) this.bossModel(boss.idx)?.bossMove?.('strike', BOSS_SWING_SEC);
-    for (const t of src.takeTeles()) this.tele(t);
+    if (boss && bossWindCues(this.bossWind, cues, boss.idx, src.sim.time) > 0) this.bossModel(boss.idx)?.bossMove?.('strike', Math.max(FOE_MOVE_MIN, this.bossWind.swing - c0));
+    for (const c of cues) if (c.k === 'swing' && c.src !== boss?.idx && src.sim.ents[c.src]?.elite) this.bossModel(c.src)?.bossMove?.('strike', foeMoveDelay((c as CueAt).at, BOSS_SWING_SEC, c0));
+    for (const t of src.takeTeles()) this.tele(t, c0);
     pr.consume(cues);
     pr.tick(dt);
     if (src.ended || this.aborted) {
@@ -380,17 +393,25 @@ export class ActionStage implements StageDriver {
   }
 
   /** Vạch cảnh báo của quái (màu cảnh báo đỏ/cam HPL2, chỉ dành cho vạch báo): vùng báo tròn có sẵn của engine. */
-  private tele(t: TeleCue): void {
+  private tele(t: TeleCue, c0: number): void {
     const boss = !!this.src.ent(t.src)?.boss;
+    // giây trận còn lại tới lúc nổ (= khung sát thương) tính từ đồng hồ đầu khung `c0` (cue phát ở bước `at` trong khung này) (#C47)
+    const left = foeMoveDelay(t.at, t.sec, c0);
     if (boss) {
       // Ải Chủ gồng đặc chiêu (#C41): vòng nhìn xuyên co tới lúc nổ; động tác nện (`slam`, khung chạm 1,0 s ở 1×) phát nhanh 1,25× để khung chạm
       // rơi đúng lúc vạch báo nổ (= khung sát thương của mô phỏng) thay vì cú đớp `attack` 0,38 s (sớm ~420 ms). Không có clip thì giữ như cũ.
-      this.bossWind.tele = Math.max(this.bossWind.tele, this.src.sim.time + t.sec);
-      this.bossModel(t.src)?.bossMove?.('slam', t.sec);
+      this.bossWind.tele = Math.max(this.bossWind.tele, (t.at ?? this.src.sim.time) + t.sec);
+      this.bossModel(t.src)?.bossMove?.('slam', left);
+    } else if (this.src.sim.ents[t.src]?.elite) {
+      // Tinh anh gồng đặc chiêu (#C47): không có clip nện thì cú đớp `strike` (clip `attack`) phát chậm cho khung đớp rơi đúng lúc vạch nổ, không
+      // đớp ngay lúc cast (sớm ~420 ms như Ải Chủ trước #C41).
+      const m = this.bossModel(t.src);
+      if (m?.bossMove && !m.bossMove('slam', left)) m.bossMove('strike', left);
     }
-    // Biển Quái: vạch báo vẽ TRÊN bầy bằng `HordeLayer` (vòng sát đất của engine bị 300 quái lính che), engine chỉ còn nhịp nổ
+    // Biển Quái: vạch báo vẽ TRÊN bầy bằng `HordeLayer` (vòng sát đất của engine bị 300 quái lính che), engine chỉ còn nhịp nổ.
+    // Vòng báo đầy / nổ theo đồng hồ trận (`sim`): khựng đòn của người chơi trong lúc vạch đang đầy không làm vạch nổ trước sát thương (#C47).
     const over = this.hordeLayer;
-    this.eng.vfx.hazard(t.x, t.z, t.r, t.sec, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1, over !== null);
+    this.eng.vfx.hazard(t.x, t.z, t.r, left, 'spirit', (t.src * 131 + this.src.steps) | 0, 0, boss, false, undefined, boss ? 2 : 1, over !== null, true);
     over?.tele(t);
   }
 
@@ -443,6 +464,8 @@ export class ActionStage implements StageDriver {
 
   dispose(): void {
     this.keys.dispose();
+    this.eng.vfx.simDt = -1;
+    if (this.eng.ents) this.eng.ents.foeClockLag = undefined;
     this.see = 0;
     tmSeeThroughSet(0, 0, 0, 0);
     this.offZoom();
