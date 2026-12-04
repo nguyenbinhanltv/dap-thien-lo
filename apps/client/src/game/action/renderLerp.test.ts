@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_DT, type ActionInput } from '@dtl/shared';
 import { actionPlan, refBuild } from '@dtl/content/idle-build';
 import { LiveSource } from './liveSource';
-import { lerpPose, slewYaw, SNAP_DIST, TURN_CAP, wrapAngle, type RenderPose } from './renderLerp';
+import { AimHold, aimHoldSec, aimYaw, lerpPose, slewYaw, SNAP_DIST, TURN_CAP, wrapAngle, type RenderPose } from './renderLerp';
 
 const pose = (): RenderPose => ({ x: 0, z: 0, yaw: 0, speed: 0, snap: false });
 
@@ -99,4 +99,63 @@ describe('LiveSource.renderPose: chạy thẳng không giật theo 30 Hz', () =>
       expect(Math.max(...moving) - Math.min(...moving)).toBeLessThan(0.5);
     });
   }
+});
+
+describe('AimHold: giữ hướng ngắm khi ra chiêu lúc đang chạy (vòng #C55)', () => {
+  it('giữ hướng ngắm tới hết cửa sổ (kể cả mốc cuối), rồi trả hướng mô phỏng; chiêu mới đè chiêu cũ', () => {
+    const h = new AimHold();
+    expect(h.goal(0.5, 0)).toBe(0.5);
+    h.start(2, 10, 0.3);
+    expect(h.goal(0.5, 10)).toBe(2);
+    expect(h.goal(0.5, 10.3)).toBe(2);
+    expect(h.goal(0.5, 10.31)).toBe(0.5);
+    h.start(-1, 10.31, 0.2);
+    expect(h.goal(0.5, 10.4)).toBe(-1);
+    h.clear();
+    expect(h.goal(0.5, 10.4)).toBe(0.5);
+  });
+
+  it('không giữ khi thời lượng ≤ 0 hoặc góc không phải số', () => {
+    const h = new AimHold();
+    h.start(1, 0, 0);
+    expect(h.goal(0.2, 0)).toBe(0.2);
+    h.start(Number.NaN, 0, 1);
+    expect(h.goal(0.2, 0)).toBe(0.2);
+  });
+
+  it('aimHoldSec: chiêu = mốc trúng cuối (vận công: hết `cast`), đòn thường = khung chém clip, Linh Bạn / cue lạ = 0', () => {
+    const data: Record<string, { hitAt?: number[]; cast?: number }> = { a: { hitAt: [0.28] }, tam_diep: { hitAt: [0.2, 0.5, 0.8] }, loi: { hitAt: [0.3], cast: 1.5 } };
+    const of = (id: string) => data[id];
+    expect(aimHoldSec('a', of, 0.26)).toBeCloseTo(0.28, 9);
+    expect(aimHoldSec('tam_diep', of, 0.26)).toBeCloseTo(0.8, 9);
+    expect(aimHoldSec('loi', of, 0.26)).toBeCloseTo(1.5, 9);
+    expect(aimHoldSec('basic', of, 0.26)).toBeCloseTo(0.26, 9);
+    expect(aimHoldSec('lb_tuyet_vi_ho', of, 0.26)).toBe(0);
+  });
+
+  it('aimYaw theo quy ước atan2(dx, dz) của mô phỏng; trùng điểm = NaN', () => {
+    expect(aimYaw(0, 0, 0, 1)).toBeCloseTo(0, 9);
+    expect(aimYaw(0, 0, 1, 0)).toBeCloseTo(Math.PI / 2, 9);
+    expect(aimYaw(1, 1, 1, 1)).toBeNaN();
+  });
+
+  it('chạy về +z, chém nhắm −x: mặt tới hướng ngắm trước khung chém (≤ trần mỗi khung), hết giữ thì xoay về hướng chạy', () => {
+    const h = new AimHold();
+    const dt = 1 / 60;
+    const run = 0;
+    const aim = -Math.PI / 2;
+    let yaw = run;
+    let t = 0;
+    h.start(aim, t, aimHoldSec('basic', () => undefined, 0.26) + ACTION_DT);
+    let atStrike = Number.NaN;
+    for (let i = 0; i < 60; i++) {
+      t += dt;
+      const prev = yaw;
+      yaw = slewYaw(yaw, h.goal(run, t), dt);
+      expect(Math.abs(wrapAngle(yaw - prev))).toBeLessThanOrEqual(TURN_CAP * dt + 1e-9);
+      if (Number.isNaN(atStrike) && t >= 0.26) atStrike = yaw;
+    }
+    expect(Math.abs(wrapAngle(atStrike - aim))).toBeLessThan(0.02);
+    expect(Math.abs(wrapAngle(yaw - run))).toBeLessThan(1e-3);
+  });
 });
