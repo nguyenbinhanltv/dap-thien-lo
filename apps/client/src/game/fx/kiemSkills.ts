@@ -126,25 +126,54 @@ export type KiemFrame = ReturnType<typeof frame>;
 /** Một kịch bản chiêu: mỗi chiêu MỘT hàm; thay/thêm chiêu = sửa/đăng ký trong `KIEM_SCRIPTS`, không đụng engine. */
 export type KiemScript = (fx: KiemFx, c: KiemCtx, F: KiemFrame) => void;
 
-/** Đánh thường, combo 3 nhịp: hai nhát chém chéo ngược chiều + vệt cắt không khí; nhịp ba: gió xoáy + một thanh kiếm lao tới. Nhát chém rõ, lõi kim tuyến. */
+/**
+ * Đánh thường, combo 3 nhịp (vòng #52 — 0 draw call thêm, đủ 4 phong cách Long Uyên):
+ * - Nhịp 1–2: nhát chém chéo nét cọ ngược chiều + vệt cọ phụ mỏng + 6 tia lửa bắn theo chiều vung + vệt cắt không khí & chớp sao 8 cánh.
+ * - Nhịp 3 (kết liễu combo): cổng ấn Bát Quái 3D mini khởi phóng + 2 dải xoáy kép + Long Uyên lao thẳng (`scale 1,48`) → va chạm cắt chữ X 2 tầng + sóng 12 múi + sao 8 cánh & tia lửa.
+ */
 const basic: KiemScript = (fx, c, F) => {
-  const { o, t, off, yaw } = F;
+  const { o, t, off, yaw, fx: dfx, fz: dfz, lx, lz } = F;
   const step = (c.combo ?? fx.comboStep++) % 3;
   const start = off(o(1.15), 1.4, 0, 0);
   if (step < 2) {
     const sign = step === 0 ? 1 : -1;
-    fx.slash(start.x, start.y, start.z, yaw, 5.6, 2.1, { tiltZ: 0.35 * sign, dur: 0.28, secondary: step === 1 });
-    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.55 * sign, 4.2, 0.3, step === 1);
+    fx.slash(start.x, start.y, start.z, yaw, 5.7, 2.15, { tiltZ: 0.36 * sign, dur: 0.28, secondary: step === 1 });
+    fx.slash(start.x, start.y + 0.08, start.z, yaw, 4.3, 1.55, { tiltZ: 0.22 * sign, inner: 0.66, dur: 0.22, secondary: step === 0 });
+    fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.58 * sign, 4.3, 0.3, step === 1);
+    for (let k = 0; k < 6; k++) {
+      const s = (k / 5 - 0.5) * 1.4 * sign;
+      fx.spark(
+        c.tx + lx * s * 0.4,
+        c.ty + 1.2 + (fx.rand() - 0.5) * 0.5,
+        c.tz + lz * s * 0.4,
+        (dfx * 2.2 + lx * sign * 3.8) * (0.7 + fx.rand() * 0.5),
+        1.2 + fx.rand() * 1.6,
+        (dfz * 2.2 + lz * sign * 3.8) * (0.7 + fx.rand() * 0.5),
+        0.34,
+        -11,
+        0.78,
+      );
+    }
+    fx.after(0.11, () => fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 1.65, 0.28));
   } else {
-    // gió xoáy hai dải + kiếm lao
-    const end = off(o(1.0), 6.5, 0, 0);
-    fx.spiral(o(1.0), end, 0.6, 2, 0.32, 0.22, true, 0);
-    fx.spiral(o(1.0), end, 0.6, 2, 0.32, 0.22, false, Math.PI);
+    // nhịp 3: cổng Bát Quái 3D mini khởi phóng + gió xoáy hai dải + Long Uyên lao kết liễu
     const a = o(1.25);
     const b = t(1.25);
-    fx.sword(a, a.clone().lerp(b, 0.5).setY(c.ty + 1.3), b, b, { flightDur: 0.18, holdDur: 0.08, scale: 1.4, ribbon: 0.28 });
+    const dir = b.clone().sub(a).normalize();
+    fx.portal(a.x + dir.x * 0.55, a.y, a.z + dir.z * 0.55, dir, 0.92, 0.36, true);
+    fx.hitFlare(a.x + dir.x * 0.45, a.y, a.z + dir.z * 0.45, 1.05, 0.2);
+    const end = off(o(1.0), 6.5, 0, 0);
+    fx.spiral(o(1.0), end, 0.62, 2.2, 0.32, 0.22, true, 0);
+    fx.spiral(o(1.0), end, 0.62, 2.2, 0.32, 0.22, false, Math.PI);
+    fx.sword(a, a.clone().lerp(b, 0.5).setY(c.ty + 1.3), b, b, { flightDur: 0.18, holdDur: 0.08, scale: 1.48, ribbon: 0.28, ring: 1.85, ringP: 1, sparks: 12 });
+    fx.after(0.16, () => {
+      fx.hitFlare(c.tx, c.ty + 1.3, c.tz, 2.1, 0.34);
+      fx.airCut(c.tx, c.ty + 1.3, c.tz, 0.65, 3.6, 0.3, false);
+      fx.airCut(c.tx, c.ty + 1.3, c.tz, -0.65, 3.4, 0.3, true);
+      fx.ring(c.tx, c.ty, c.tz, 2.2, 0.38);
+      fx.burst(c.tx, c.ty + 1.25, c.tz, 10, 5.2, 0.82);
+    });
   }
-  fx.after(0.12, () => fx.hitFlare(c.tx, c.ty + 1.3, c.tz, step === 2 ? 2.0 : 1.6));
 };
 
 /**
