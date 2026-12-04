@@ -1,5 +1,5 @@
 // Hiệu ứng TRÚNG ĐÒN CHUNG (Họa Pháp Lô 2): vết va theo kiểu vũ khí của người đánh, chí mạng, chặn/hấp thụ, quái đánh trúng người, ngắt chú/mất thế,
-// nhịp hồi máu. Phát timeline `data/fx/fx_hit_*.json`, `fx_break`, `fx_heal*` (sinh bởi `tools/vfx-forge/trung-don.mjs`) bằng `FxRunner.startAt` tại nạn nhân.
+// nhịp hồi máu. Phát timeline `data/fx/fx_hit_*.json`, `fx_break`, `fx_heal*` (sinh bởi `tools/vfx-forge/trung-don.mjs`) bằng `FxRunner.playAt` tại nạn nhân.
 // Màu: vết va tô theo HƯỚNG TU của người đánh; đòn của quái tô theo HỆ của quái (không đỏ/cam: đỏ chỉ dành cho vạch báo); chặn/hồi có bảng riêng.
 // Chỉ là lớp hình (ai trúng, bao nhiêu máu do server quyết định). Hiệu ứng nhỏ, lặp rất nhiều nên có giãn cách theo nạn nhân và bỏ khi xa/đông.
 
@@ -125,7 +125,7 @@ export class HitFx {
     const c = this.env.camera().position;
     const src = from ?? c;
     const yaw = Math.atan2(v.x - src.x, v.z - src.z);
-    this.runner.startAt(tl, {
+    this.runner.playAt(tl, {
       actor: { x: from?.x ?? v.x - Math.sin(yaw), y: v.y, z: from?.z ?? v.z - Math.cos(yaw), yaw, model: {} },
       palette,
       tgt,
