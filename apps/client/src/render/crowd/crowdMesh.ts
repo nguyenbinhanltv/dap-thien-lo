@@ -4,6 +4,7 @@
 // phép quay quanh trục Y + tịnh tiến trong shader (12 float/bản thể thay vì 16 + phụ). Số bản thể đặt qua `mesh.count`.
 // Bộ đệm cấp sẵn theo `capacity`, mỗi khung chỉ ghi mảng rồi `needsUpdate` (không đặt usage động: r178 tải lại cả mảng mỗi lần vẽ, xem no-dynamic-usage.test.ts).
 import * as THREE from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   abs,
   attribute,
@@ -66,9 +67,10 @@ export const CROWD_FOCUS_WASH = 0.6;
  * đỉnh, không đọc `positionLocal`) bị "đục" theo nhiễu ô bám thân (cùng hạt với tan mực; dither như `occlusion.ts` nhưng không trượt / lấp
  * lánh khi bầy chạy), chỉ trong một elip trên màn hình quanh thân người chơi và chỉ phần nằm trước người chơi: ô còn lại nhạt + viền mực mảnh
  * vẫn cho biết có con đứng đó, phần thân ngoài elip (đầu, đuôi) giữ nguyên. Con đang cắn từ phía camera vẫn bị đục (dáng người chơi ưu tiên
- * hơn); chỉ con đang TRÚNG ĐÒN nhường lại `CROWD_SEE_HURT_YIELD`. Bóng chạm đất của bầy là lưới riêng, không bị đục. Một uniform chung:
+ * hơn); chỉ con đang TRÚNG ĐÒN nhường lại `CROWD_SEE_HURT_YIELD`. Bóng chạm đất của con qua cổng nhạt trong cùng elip (`CROWD_SEE_SHADOW`,
+ * #C73, lưới `CrowdShadow`). Một uniform chung:
  * xyz = điểm giữa thân người chơi (thế giới), w = độ mạnh 0..1 (sân khấu làm mượt 0,3 s; 0 = tắt, không tốn gì ngoài một nhánh).
- * Vạch báo (`CrowdMarks`), tinh anh / Ải Chủ (model có xương) không bị ảnh hưởng. Không thêm draw call.
+ * Vạch báo (`CrowdMarks`) không bị ảnh hưởng; tinh anh (model có xương) có vòng nhìn xuyên riêng (`tmSeeThrough` kênh tinh anh, #C73). Không thêm draw call.
  */
 export const CROWD_SEE = uniform(new THREE.Vector4(0, 0, 0, 0));
 /** Cổng theo tâm bản thể: khoảng cách ngang tới người chơi (m) ăn hết / hết ăn. */
@@ -114,6 +116,38 @@ export function crowdSeeStep(cur: number, want: number, dt: number): number {
   const k = dt / CROWD_SEE_FADE;
   return want > cur ? Math.min(want, cur + k) : Math.max(want, cur - k);
 }
+/**
+ * Bóng chạm đất của con bị đục (#C73): bóng của bản thể qua cổng nhạt đi phần này trong elip quanh thân người chơi (`CrowdShadow`), để không còn
+ * "bóng ma" sói nằm dưới chân người chơi khi thân nó đã bị đục. Còn lại một vệt mực rất nhạt (đất vẫn có chỗ con quái đứng).
+ */
+export const CROWD_SEE_SHADOW = 0.85;
+
+/** Cổng theo bản thể trên GPU (khớp `crowdSeeGate`): `cxz` = tâm bản thể (thế giới, xz). Gọi ở đỉnh rồi bọc `varying`. Dùng chung cho bầy và bóng bầy. */
+export function crowdSeeGateNode(cxz: ShaderNodeObject<Node>): ShaderNodeObject<Node> {
+  const dxz = (cxz as ReturnType<typeof vec2>).sub(CROWD_SEE.xz);
+  const camXz = cameraPosition.xz.sub(CROWD_SEE.xz);
+  const ahead = dot(dxz, camXz).div(camXz.length().max(1e-4));
+  return float(1)
+    .sub(smoothstep(CROWD_SEE_R[0], CROWD_SEE_R[1], dxz.length()))
+    .mul(smoothstep(CROWD_SEE_SIDE[0], CROWD_SEE_SIDE[1], ahead))
+    .mul(CROWD_SEE.w);
+}
+
+/** Điểm giữa thân người chơi trong không gian nhìn của lượt vẽ (điểm ảnh). */
+export function crowdSeeTargetView(): ShaderNodeObject<Node> {
+  return cameraViewMatrix.mul(vec4(CROWD_SEE.xyz, 1)).xyz;
+}
+
+/**
+ * Khoảng cách elip (1 = mép) của điểm ảnh hiện tại tới thân người chơi trên màn hình, quy về mét ở độ sâu người chơi (camera phối cảnh nhìn về −z;
+ * bán trục `CROWD_SEE_RX` × `CROWD_SEE_RY`). `tV` = `crowdSeeTargetView()`.
+ */
+export function crowdSeeEllipse(tV: ShaderNodeObject<Node>): ShaderNodeObject<Node> {
+  const dpt = tV.z.negate().max(0.05);
+  const off = positionView.xy.div(positionView.z.negate().max(0.05)).sub(tV.xy.div(dpt)).mul(dpt);
+  return off.div(vec2(CROWD_SEE_RX, CROWD_SEE_RY)).length();
+}
+
 /** Số float mỗi bản thể của từng bộ đệm. */
 export const CROWD_STRIDE = 4;
 
@@ -326,18 +360,7 @@ export class CrowdMesh {
     const rim = color(thuymac ? THUYMAC.paper : '#cfd6dc');
     const wash = color(srgb(thuymac ? THUYMAC.paper : '#cfd6dc').lerp(srgb(thuymac ? THUYMAC.ink : '#15120f'), CROWD_FOCUS_WASH));
     // cổng nhìn xuyên theo bản thể (khớp `crowdSeeGate`): tính ở đỉnh từ tâm bản thể + uniform, chuyển xuống điểm ảnh qua varying (cả con một mức)
-    const seeGate = varying(
-      Fn(() => {
-        const dxz = iPose.xz.sub(CROWD_SEE.xz);
-        const cxz = cameraPosition.xz.sub(CROWD_SEE.xz);
-        const ahead = dot(dxz, cxz).div(cxz.length().max(1e-4));
-        return float(1)
-          .sub(smoothstep(CROWD_SEE_R[0], CROWD_SEE_R[1], dxz.length()))
-          .mul(smoothstep(CROWD_SEE_SIDE[0], CROWD_SEE_SIDE[1], ahead))
-          .mul(CROWD_SEE.w);
-      })(),
-      'vCrowdSee',
-    );
+    const seeGate = varying(crowdSeeGateNode(iPose.xz), 'vCrowdSee');
     m.outputNode = Fn(() => {
       const h = iFx.x;
       const col = output.rgb.toVar();
@@ -368,13 +391,9 @@ export class CrowdMesh {
       col.assign(mix(col, wash.mul(shade), fk));
       // nhìn xuyên bầy (#C68): chỉ bản thể qua cổng (sát người chơi, phía camera) mới chiếu điểm người chơi + bỏ điểm ảnh theo nhiễu ô bám thân
       If(seeGate.greaterThan(0.001), () => {
-        const tV = cameraViewMatrix.mul(vec4(CROWD_SEE.xyz, 1)).xyz.toVar();
-        // độ lệch trên màn hình, quy về mét ở độ sâu người chơi (camera phối cảnh nhìn về −z)
-        const dpt = tV.z.negate().max(0.05);
-        const off = positionView.xy.div(positionView.z.negate().max(0.05)).sub(tV.xy.div(dpt)).mul(dpt);
-        const q = off.div(vec2(CROWD_SEE_RX, CROWD_SEE_RY)).length();
+        const tV = crowdSeeTargetView().toVar();
         const cut = float(1)
-          .sub(smoothstep(CROWD_SEE_CORE, 1, q))
+          .sub(smoothstep(CROWD_SEE_CORE, 1, crowdSeeEllipse(tV)))
           .mul(smoothstep(CROWD_SEE_AHEAD[0], CROWD_SEE_AHEAD[1], positionView.z.sub(tV.z)))
           .mul(seeGate)
           .mul(float(1).sub(h.mul(2).min(1).mul(CROWD_SEE_HURT_YIELD)))

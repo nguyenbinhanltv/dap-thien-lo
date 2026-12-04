@@ -4,9 +4,11 @@ import { tmBossReadable } from './bossRead';
 import { TM_HURT_PATCHED, tmHurtInk } from './hurt';
 import {
   TM_SEE_CORE,
+  TM_SEE_ELITE_R,
   TM_SEE_FADE,
   TM_SEE_NEAR,
   TM_SEE_PATCHED,
+  TM_SEE_R,
   TM_SEE_THR,
   TM_SEE_WIND,
   TM_SEE_WIND_EASE,
@@ -97,5 +99,25 @@ describe('seeThrough: nhìn xuyên Ải Chủ che người chơi', () => {
     expect(tmSeeThroughRadius()).toBeCloseTo(0.6);
     tmSeeThroughSet(0, 0, 0, 0);
     expect(tmSeeThroughRadius()).toBe(1);
+  });
+
+  it('kênh tinh anh Biển Quái (#C73): vòng nhỏ hơn Ải Chủ, uniform độc lập, material đã gắn giữ kênh đầu', () => {
+    expect(TM_SEE_ELITE_R).toBeLessThan(TM_SEE_R);
+    // vẫn ôm vừa dáng người chơi ở camera 26 m (thân cao ~1 m trên màn hình quanh điểm giữa thân)
+    expect(TM_SEE_ELITE_R).toBeGreaterThanOrEqual(0.7);
+    const e = tmSeeThrough(new THREE.MeshStandardNodeMaterial(), 1.6, 'elite');
+    expect(e.userData[TM_SEE_PATCHED]).toBe(true);
+    expect(e.userData.tmSeeCh).toBe('elite');
+    const wrapped = e.outputNode;
+    tmSeeThrough(e, 1.6, 'boss');
+    expect(e.outputNode).toBe(wrapped);
+    expect(e.userData.tmSeeCh).toBe('elite');
+    tmSeeThroughSet(1, 2, 3, 0.7, 0.6, 'elite');
+    expect(tmSeeThroughLevel('elite')).toBeCloseTo(0.7);
+    expect(tmSeeThroughRadius('elite')).toBeCloseTo(0.6);
+    expect(tmSeeThroughLevel()).toBe(0);
+    expect(tmSeeThroughRadius()).toBe(1);
+    tmSeeThroughSet(0, 0, 0, 0, 1, 'elite');
+    expect(tmSeeThroughLevel('elite')).toBe(0);
   });
 });

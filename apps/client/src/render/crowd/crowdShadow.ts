@@ -1,7 +1,10 @@
 // Bóng chạm đất của cả bầy quái (Biển Quái H2): MỘT draw call cho mọi loại quái lính. Mỗi bản thể là một đĩa mờ nằm sát đất (x, y, z, bán kính);
 // không đổ bóng thật (bầy không vào shadow map). Cùng quy ước bộ đệm với `CrowdMesh`: cấp một lần, ghi mảng rồi `commit()`.
+// Nhìn xuyên bầy (#C68 → #C73): bóng của con qua cổng `CROWD_SEE` (sát người chơi, phía camera: thân nó đang bị đục) nhạt đi trong cùng elip quanh
+// thân người chơi, không còn "bóng ma" nằm dưới chân người chơi. Cổng theo bản thể tính ở đỉnh (varying), elip ở điểm ảnh; không thêm draw call.
 import * as THREE from 'three/webgpu';
-import { attribute, color, float, positionLocal, smoothstep, uv, vec3, vec4 } from 'three/tsl';
+import { attribute, color, float, positionLocal, smoothstep, uv, varying, vec3, vec4 } from 'three/tsl';
+import { CROWD_SEE_CORE, CROWD_SEE_SHADOW, crowdSeeEllipse, crowdSeeGateNode, crowdSeeTargetView } from './crowdMesh';
 
 export interface CrowdShadowOpts {
   capacity: number;
@@ -38,7 +41,10 @@ export class CrowdShadow {
     m.positionNode = vec3(positionLocal.x.mul(iS.w), 0, positionLocal.z.mul(iS.w)).add(iS.xyz);
     const d = uv().mul(2).sub(1).length();
     m.colorNode = vec4(color(o.tint), 1);
-    m.opacityNode = float(1).sub(smoothstep(0.25, 1, d)).mul(o.opacity ?? 0.34);
+    // bóng con bị đục: nhạt trong elip quanh thân người chơi (cùng elip / lõi với thân bầy), theo cổng của chính bản thể đó
+    const see = varying(crowdSeeGateNode(iS.xz), 'vShadowSee');
+    const fade = float(1).sub(smoothstep(CROWD_SEE_CORE, 1, crowdSeeEllipse(crowdSeeTargetView())).mul(see).mul(CROWD_SEE_SHADOW));
+    m.opacityNode = float(1).sub(smoothstep(0.25, 1, d)).mul(o.opacity ?? 0.34).mul(fade);
     this.mat = m;
     this.mesh = new THREE.Mesh(geo, m);
     this.mesh.name = 'crowd-shadow';

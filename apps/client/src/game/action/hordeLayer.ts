@@ -3,15 +3,20 @@
 //  - Đấu trường: `HordeArena` (bãi giấy trống + rặng trúc/đá quanh mép), ẩn phòng `dien_vo_v2` trong lúc Biển Quái chạy.
 //  - Người chơi luôn nhận ra được giữa 300 quái lính: vòng mực + kim tuyến dưới chân vẽ TRÊN bầy (`CrowdMarks`, một draw call) và vùng "nhường chỗ"
 //    quanh người chơi (`CROWD_FOCUS`: quái lính ở gần thành bóng mực nhạt phẳng vân, #C49; một uniform, không tốn gì theo từng con), và quái lính
-//    đứng sát phía camera bị đục dither quanh thân người chơi (`CROWD_SEE`, #C68: camera 57° làm con đứng trước đè lên dáng người chơi).
+//    đứng sát phía camera bị đục dither quanh thân người chơi (`CROWD_SEE`, #C68: camera 57° làm con đứng trước đè lên dáng người chơi); bóng
+//    chạm đất của con bị đục nhạt theo (#C73). Tinh anh (model có xương) có vòng nhìn xuyên nhỏ riêng (`tmSeeThrough` kênh `'elite'`, #C73):
+//    material dùng chung của từng loại tinh anh được gắn lớp + biên dịch trước ngay khi asset sẵn (thường trước khi tinh anh đầu tiên ra sân).
 //  - Vạch báo của tinh anh / Ải Chủ nổi trên bầy: vòng đỏ vẽ đè lên quái lính (vòng báo sẵn có của engine nằm sát đất nên bị bầy che; ở Biển Quái
 //    lớp này thay nó, chạy theo đồng hồ mô phỏng) và vòng đỏ đứt khúc dưới chân con đang ra đòn. Đỏ/cam chỉ ở hai dấu này (HPL2).
 // Chỉ là hình: không đổi mô phỏng, không gửi gì lên server.
+import type * as THREE from 'three/webgpu';
 import type { ActionSim } from '@dtl/shared';
+import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { CROWD_FOCUS, CROWD_SEE, crowdSeeStep } from '../../render/crowd/crowdMesh';
 import { CrowdMarks, MARK_PLAYER, MARK_TELE, MARK_WARN } from '../../render/crowd/crowdMarks';
 import { THUYMAC } from '../../render/style/thuymac/env';
+import { tmSeeThrough, tmSeeThroughSet, tmSeeWindMul, tmSeeWindStep } from '../../render/style/thuymac/seeThrough';
 import { HPL2_RED } from '../../render/style/thuymac/vfxPalette';
 import type { Game } from '../engine';
 import { HordeArena } from './hordeArena';
@@ -25,6 +30,8 @@ export const HORDE_READ = {
   focusK: 0.7,
   /** Nhìn xuyên bầy (#C68): điểm giữa thân người chơi cao hơn mặt đất bao nhiêu (m). */
   seeY: 0.85,
+  /** Nhìn xuyên tinh anh (#C73): hỏi lại asset tinh anh còn đang nạp mỗi bấy nhiêu giây. */
+  eliteProbeSec: 0.5,
   /** Vạch báo còn nán lại sau khi nổ (giây) rồi tắt. */
   teleTail: 0.14,
   /** Trần số vạch báo cùng lúc (3–5 tinh anh + Ải Chủ; dư để không rớt). */
@@ -60,9 +67,16 @@ export class HordeLayer {
   private time = 0;
   /** Độ mạnh nhìn xuyên bầy hiện tại (làm mượt `CROWD_SEE_FADE`). */
   private see = 0;
+  /** Loại tinh anh của kế hoạch chưa gắn nhìn xuyên (null = chưa đọc kế hoạch) và lúc hỏi lại kế tiếp (giây của lớp). */
+  private elitePending: string[] | null = null;
+  private eliteNext = 0;
+  /** Pha co vòng nhìn xuyên tinh anh lúc có tinh anh đang gồng đặc chiêu (như Ải Chủ #C41). */
+  private eliteWind = 0;
+  /** Số loại tinh anh đã gắn nhìn xuyên (công cụ đo). */
+  private elitePatched = 0;
 
   constructor(
-    eng: Game,
+    private readonly eng: Game,
     private readonly at: { cx: number; cz: number; half: number },
     private readonly low: boolean,
   ) {
@@ -84,11 +98,62 @@ export class HordeLayer {
   /** Trận mới trên cùng bãi: bỏ vạch báo của trận trước. */
   reset(): void {
     this.teles.length = 0;
+    this.elitePending = null;
   }
 
   /** Độ mạnh nhìn xuyên bầy hiện tại (công cụ đo). */
   get seeLevel(): number {
     return this.see;
+  }
+
+  /** Số loại tinh anh đã gắn vòng nhìn xuyên (công cụ đo). */
+  get eliteSeeTypes(): number {
+    return this.elitePatched;
+  }
+
+  /**
+   * Gắn vòng nhìn xuyên tinh anh (#C73) lên material dùng chung của từng loại tinh anh trong kế hoạch, qua một bản dựng tạm rồi biên dịch trước
+   * (lượt biên dịch nhàn rỗi của engine) để tinh anh ra sân không khựng. Asset còn nạp thì hỏi lại sau `eliteProbeSec`; không cấp phát khi đã xong.
+   * Material đã gắn (kể cả loại cũng là Ải Chủ: kênh Ải Chủ) giữ nguyên. Ngoài Biển Quái kênh tinh anh có độ mạnh 0 nên không đổi gì.
+   */
+  private patchElites(sim: ActionSim): void {
+    if (!FLAGS.thuymac) return;
+    let pend = this.elitePending;
+    if (!pend) {
+      pend = [];
+      for (const w of sim.plan.waves) for (const g of w.groups) if (g.enemy.elite && !g.enemy.boss && !pend.includes(g.enemy.id)) pend.push(g.enemy.id);
+      this.elitePending = pend;
+      this.eliteNext = 0;
+    }
+    if (pend.length === 0 || this.time < this.eliteNext) return;
+    this.eliteNext = this.time + HORDE_READ.eliteProbeSec;
+    for (let i = pend.length - 1; i >= 0; i--) {
+      const probe = this.eng.ents.monsterSkinProbe(pend[i]!);
+      if (probe === null) continue;
+      pend.splice(i, 1);
+      if (probe === 'none') continue;
+      let patched = false;
+      probe.root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        // như `MonsterSkins.warmUp`: mọi LOD hiện trong lượt biên dịch
+        mesh.visible = true;
+        mesh.frustumCulled = false;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const geo = mesh.geometry;
+        if (!geo.boundingBox) geo.computeBoundingBox();
+        // hạt nhiễu mép lỗ theo chiều cao thân trong không gian mesh (cùng hệ với `positionLocal` sau skinning)
+        const h = geo.boundingBox ? geo.boundingBox.max.y - geo.boundingBox.min.y : 1;
+        for (const m of mats) {
+          if (!(m as THREE.NodeMaterial).isNodeMaterial) continue;
+          tmSeeThrough(m as THREE.NodeMaterial, h > 0 ? h : 1, 'elite');
+          patched = true;
+        }
+      });
+      if (patched) this.elitePatched++;
+      const eng = this.eng;
+      void eng.warmObject(probe.root).finally(() => probe.dispose());
+    }
   }
 
   /** Vạch báo vừa phát. Lớp này là vạch báo DUY NHẤT của trận Biển Quái (vòng sát đất của engine bị bầy che nên `ActionStage` không vẽ nó nữa). */
@@ -114,13 +179,17 @@ export class HordeLayer {
       CROWD_FOCUS.value.set(me.x, me.z, R.focusR, alive ? R.focusK : 0);
       this.see = crowdSeeStep(this.see, alive ? 1 : 0, dt);
       CROWD_SEE.value.set(me.x, gy + R.seeY, me.z, this.see);
+      tmSeeThroughSet(me.x, gy + R.seeY, me.z, this.see, tmSeeWindMul(this.eliteWind), 'elite');
       // vòng dưới chân: nhấc nhẹ khỏi đất (không kiểm độ sâu nên chỉ để khỏi lệch khi camera tự do nhìn ngang)
       M.set(n++, MARK_PLAYER, me.x, gy + 0.08, me.z, R.ring, 0, alive ? 1 : 0.35, 1.7);
     } else {
       CROWD_FOCUS.value.w = 0;
       this.see = crowdSeeStep(this.see, 0, dt);
       CROWD_SEE.value.w = this.see;
+      tmSeeThroughSet(0, 0, 0, 0, 1, 'elite');
     }
+    this.patchElites(sim);
+    let wind = false;
     const T = this.teles;
     let w = 0;
     for (let i = 0; i < T.length; i++) {
@@ -134,6 +203,8 @@ export class HordeLayer {
       }
       if (t.t >= t.sec + R.teleTail) continue;
       T[w++] = t;
+      // tinh anh đang gồng đặc chiêu: vòng nhìn xuyên tinh anh co lại (thân đang báo đòn đọc được, như Ải Chủ #C41)
+      if (t.t < t.sec && e?.alive && e.elite) wind = true;
       const k = t.cut >= 0 ? t.cut : Math.min(1, t.t / t.sec);
       const fade = t.t > t.sec ? 1 - (t.t - t.sec) / R.teleTail : Math.min(1, t.t * 8);
       // vạch chồng lên vạch đang sống (cả tốp tinh anh cùng nhắm chỗ người chơi): mờ theo số vạch chồng như `hazardStack` của engine
@@ -150,6 +221,7 @@ export class HordeLayer {
       if (e?.alive && t.t < t.sec && !dup) M.set(n++, MARK_WARN, e.x, groundAt(e.x, e.z) + 0.1, e.z, e.r * R.warnMul + R.warnPad, Math.min(1, t.t * 8), 1, t.src * 1.3);
     }
     T.length = w;
+    this.eliteWind = tmSeeWindStep(this.eliteWind, wind, dt);
     M.count = n;
     M.commit(this.time);
   }
@@ -161,6 +233,7 @@ export class HordeLayer {
   dispose(): void {
     CROWD_FOCUS.value.w = 0;
     CROWD_SEE.value.w = 0;
+    tmSeeThroughSet(0, 0, 0, 0, 1, 'elite');
     this.arena.dispose();
     this.marks.dispose();
   }
