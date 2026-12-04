@@ -270,7 +270,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       <footer className="idle-dock">
         {/* luôn gắn: mở trang thì toast trên dock CHÌM vào sương (toast trong thanh tiêu đề trang nổi lên); hết thì không còn phần tử nào ở đây */}
         <TmToasts items={toasts} onPick={pickToast} off={open} />
-        {ore && <ThanhKhoang name={oreName(ore.ore)} icon={<TmArt id={ore.ore} size={26} fallback="ore" round />} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
+        {ore && <ThanhKhoang name={oreName(ore.ore)} icon={<TmArt id={ore.ore} size={26} fallback="ore" kind="ore" round />} have={ore.have} need={ore.need} ready={ore.ready && prefs.dots.forge} readyLabel={I('ore.ready')} onClick={() => setPage('forge')} />}
         <BrushTabBar tabs={tabs} value={active} onChange={goTab} label={I('nav')} />
       </footer>
       {/* chế độ chơi tay (mặc định): HUD riêng (thanh kỹ năng, Tự động, cần ảo), lúc phát lại Tháp/Luận Đạo thì HUD phát lại; `?play=idle` = chỉ phát lại */}

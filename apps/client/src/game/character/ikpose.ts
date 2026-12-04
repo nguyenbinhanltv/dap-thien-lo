@@ -680,6 +680,26 @@ export const FOOT_PIN = {
   jump: 1.0,
 } as const;
 
+/**
+ * Ngưỡng chạy lùi (rad, vòng #C69), so với góc hướng đi − hướng mặt (`AnimState.moveAngle`, đã làm mượt): quá `on` thì phát clip đi/chạy NGƯỢC
+ * (thân quay lưng về hướng đi khi giữ hướng ngắm ra sau), dưới `off` mới về chạy tới. Trễ 20° hai phía quanh 90° để thân đang quay 180° qua
+ * biên không lật chiều clip qua lại.
+ */
+export const BACK_RUN = { on: (100 * Math.PI) / 180, off: (80 * Math.PI) / 180 } as const;
+
+/** Có phát clip chạy ngược khung này không (`was` = khung trước; `ok` = đang đi/chạy trên đất, model người chơi). */
+export function backRunOf(was: boolean, ok: boolean, moveAngle: number | undefined): boolean {
+  if (!ok || moveAngle === undefined || !Number.isFinite(moveAngle)) return false;
+  const a = Math.abs(moveAngle);
+  return was ? a > BACK_RUN.off : a > BACK_RUN.on;
+}
+
+/** Độ lệch hướng đi so với TRỤC chạy của clip (rad): chạy tới = |góc|, chạy ngược = π − |góc|. */
+export function slantOf(moveAngle: number, back: boolean): number {
+  const a = Math.abs(moveAngle);
+  return back ? Math.PI - a : a;
+}
+
 /** Trạng thái ghim của một chân. `dx`/`dz` = độ dời cổ chân gửi IK (hệ rig) ở khung này. */
 export class PinFoot {
   locked = false;
@@ -785,6 +805,8 @@ export class FootPin {
   private why = '';
   /** Phần lớp con cộng vào `inner.position.z` sau IK (khung trước), đặt bởi nơi gọi. */
   innerAddZ = 0;
+  /** Clip đi/chạy đang phát ngược (chạy lùi, #C69): chân trụ là chân đang TIẾN trong hệ nhân vật, nên đảo dấu vận tốc tới. */
+  back = false;
   private lx = 0;
   private lz = 0;
   private lyaw = 0;
@@ -824,7 +846,8 @@ export class FootPin {
     for (const k of ['R', 'L'] as const) {
       const f = this.side[k];
       const p = rig.footPos(k);
-      const fwd = f.vel(p.z, dt) * s;
+      // vận tốc tới theo chiều đi của clip (chạy lùi: chiều ngược), + = chân đang vung tới, ≤ 0 = chân trụ đang lùi
+      const fwd = f.vel(p.z, dt) * s * (this.back ? -1 : 1);
       // rig → hệ gốc (qua `inner`) → thế giới
       const lx = ix + p.x * ci + p.z * si;
       const lz = iz - p.x * si + p.z * ci;

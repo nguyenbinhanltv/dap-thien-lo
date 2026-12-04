@@ -2,13 +2,14 @@
 // (`hordeView.ts`), nên chế độ chơi tay mặc định không tải và không đổi gì.
 //  - Đấu trường: `HordeArena` (bãi giấy trống + rặng trúc/đá quanh mép), ẩn phòng `dien_vo_v2` trong lúc Biển Quái chạy.
 //  - Người chơi luôn nhận ra được giữa 300 quái lính: vòng mực + kim tuyến dưới chân vẽ TRÊN bầy (`CrowdMarks`, một draw call) và vùng "nhường chỗ"
-//    quanh người chơi (`CROWD_FOCUS`: quái lính ở gần thành bóng mực nhạt phẳng vân, #C49; một uniform, không tốn gì theo từng con).
+//    quanh người chơi (`CROWD_FOCUS`: quái lính ở gần thành bóng mực nhạt phẳng vân, #C49; một uniform, không tốn gì theo từng con), và quái lính
+//    đứng sát phía camera bị đục dither quanh thân người chơi (`CROWD_SEE`, #C68: camera 57° làm con đứng trước đè lên dáng người chơi).
 //  - Vạch báo của tinh anh / Ải Chủ nổi trên bầy: vòng đỏ vẽ đè lên quái lính (vòng báo sẵn có của engine nằm sát đất nên bị bầy che; ở Biển Quái
 //    lớp này thay nó, chạy theo đồng hồ mô phỏng) và vòng đỏ đứt khúc dưới chân con đang ra đòn. Đỏ/cam chỉ ở hai dấu này (HPL2).
 // Chỉ là hình: không đổi mô phỏng, không gửi gì lên server.
 import type { ActionSim } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
-import { CROWD_FOCUS } from '../../render/crowd/crowdMesh';
+import { CROWD_FOCUS, CROWD_SEE, crowdSeeStep } from '../../render/crowd/crowdMesh';
 import { CrowdMarks, MARK_PLAYER, MARK_TELE, MARK_WARN } from '../../render/crowd/crowdMarks';
 import { THUYMAC } from '../../render/style/thuymac/env';
 import { HPL2_RED } from '../../render/style/thuymac/vfxPalette';
@@ -22,6 +23,8 @@ export const HORDE_READ = {
   /** Vùng nhường chỗ: bán kính (m) và mức ngả về màn mực nhạt (`CROWD_FOCUS_WASH`) của quái lính ở sát người chơi. */
   focusR: 3.4,
   focusK: 0.7,
+  /** Nhìn xuyên bầy (#C68): điểm giữa thân người chơi cao hơn mặt đất bao nhiêu (m). */
+  seeY: 0.85,
   /** Vạch báo còn nán lại sau khi nổ (giây) rồi tắt. */
   teleTail: 0.14,
   /** Trần số vạch báo cùng lúc (3–5 tinh anh + Ải Chủ; dư để không rớt). */
@@ -55,6 +58,8 @@ export class HordeLayer {
   readonly marks: CrowdMarks;
   private readonly teles: Tele[] = [];
   private time = 0;
+  /** Độ mạnh nhìn xuyên bầy hiện tại (làm mượt `CROWD_SEE_FADE`). */
+  private see = 0;
 
   constructor(
     eng: Game,
@@ -81,6 +86,11 @@ export class HordeLayer {
     this.teles.length = 0;
   }
 
+  /** Độ mạnh nhìn xuyên bầy hiện tại (công cụ đo). */
+  get seeLevel(): number {
+    return this.see;
+  }
+
   /** Vạch báo vừa phát. Lớp này là vạch báo DUY NHẤT của trận Biển Quái (vòng sát đất của engine bị bầy che nên `ActionStage` không vẽ nó nữa). */
   tele(t: TeleCue): void {
     if (this.teles.length >= HORDE_READ.teles) this.teles.shift();
@@ -102,10 +112,14 @@ export class HordeLayer {
     if (me) {
       const gy = groundAt(me.x, me.z);
       CROWD_FOCUS.value.set(me.x, me.z, R.focusR, alive ? R.focusK : 0);
+      this.see = crowdSeeStep(this.see, alive ? 1 : 0, dt);
+      CROWD_SEE.value.set(me.x, gy + R.seeY, me.z, this.see);
       // vòng dưới chân: nhấc nhẹ khỏi đất (không kiểm độ sâu nên chỉ để khỏi lệch khi camera tự do nhìn ngang)
       M.set(n++, MARK_PLAYER, me.x, gy + 0.08, me.z, R.ring, 0, alive ? 1 : 0.35, 1.7);
     } else {
       CROWD_FOCUS.value.w = 0;
+      this.see = crowdSeeStep(this.see, 0, dt);
+      CROWD_SEE.value.w = this.see;
     }
     const T = this.teles;
     let w = 0;
@@ -146,6 +160,7 @@ export class HordeLayer {
 
   dispose(): void {
     CROWD_FOCUS.value.w = 0;
+    CROWD_SEE.value.w = 0;
     this.arena.dispose();
     this.marks.dispose();
   }

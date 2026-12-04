@@ -97,7 +97,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
       {api.alchStart && v.alch && (
         <InkIconButton icon="elixir" label={I('alch.open')} size={36} dot={(v.badges?.alch ?? 0) > 0} dotLabel={I('dot.label')} onClick={() => setRoom(true)} data-testid="idle-alch-open" />
       )}
-      <InkIconButton icon={codex ? 'left' : 'scroll'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
+      <InkIconButton icon={codex ? 'left' : 'bp'} label={codex ? I('forge.codex.back') : term('blueprintCodex')} size={36} onClick={() => setCodex((c) => !c)} data-testid="idle-codex-toggle" />
     </span>
   );
 
@@ -216,7 +216,7 @@ export function ForgeScreen({ api, onGoStage }: { api: IdleApi; onGoStage?: (sta
                   {/* màn hẹp: tên tài nguyên thành biểu tượng (cùng biểu tượng với thanh Khoáng / hàng trên cùng), tên vẫn còn cho trình đọc màn hình */}
                   <span data-short={cur.why === 'ore' ? '1' : undefined}>
                     <span className="forge-cost-i">
-                      <TmArt id={cur.bp.ore} size={20} fallback="ore" />
+                      <TmArt id={cur.bp.ore} size={20} fallback="ore" kind="ore" />
                     </span>
                     {fmt(cur.cost.ore * batch)} <span className="forge-cost-u">{oreName(cur.bp.ore)}</span>
                   </span>

@@ -167,7 +167,7 @@ export function SectPanel({ api, sect }: { api: IdleApi; sect: SectApi }) {
         </p>
       )}
       <div className="sp-board-h">
-        <BrushButton variant="text" size="s" icon="scroll" selected={showBoard} onClick={() => setShowBoard((b) => !b)} data-testid="idle-sect-board-toggle">
+        <BrushButton variant="text" size="s" icon="seal" selected={showBoard} onClick={() => setShowBoard((b) => !b)} data-testid="idle-sect-board-toggle">
           {term('sectRank')}
         </BrushButton>
       </div>

@@ -33,7 +33,7 @@ function PriceSeal({ price, cur }: { price: number; cur: ShopCur }) {
 
 /** Món hàng (vòng #C22): đĩa mực loang dưới tranh, tranh atlas nếu tải được, không thì icon mực của kit (luôn có). */
 function Goods({ kind, ore, size }: { kind: ShopItemView['kind']; ore?: string; size: number }) {
-  return <span className="shp-goods">{kind === 'ore' ? <TmArt id={ore} size={size} fallback="ore" /> : <TmIcon name={KIND_ICON[kind]} size={Math.round(size * 0.66)} />}</span>;
+  return <span className="shp-goods">{kind === 'ore' ? <TmArt id={ore} size={size} fallback="ore" kind="ore" /> : <TmIcon name={KIND_ICON[kind]} size={Math.round(size * 0.66)} />}</span>;
 }
 
 type ItemState = 'open' | 'short' | 'sold';

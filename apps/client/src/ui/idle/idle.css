@@ -437,6 +437,35 @@
   border-radius: 0;
   transform: translateY(4%) scale(0.9);
 }
+/*
+ * Ấn mực dự phòng của tranh vật phẩm (`ItemSeal`, vòng #C64): đĩa mực loang (đậm ở giữa, nhạt dần ra mép như mực thấm giấy), vành giấy mảnh
+ * bên trong, một chữ thư pháp màu giấy theo loại (Đan · Dược · Khoáng · Tín), nghiêng −6° như ấn đóng tay. Cỡ đĩa + cỡ chữ đặt từ mã theo ô.
+ * Trong khung tròn (`is-round`: hàng chọn đan, thanh Khoáng) ấn nằm giữa đĩa giấy; đan đang chọn (`data-tone=gold`) thì vành trong kim.
+ */
+.tm-art-seal {
+  display: grid;
+  place-items: center;
+  border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+  background: radial-gradient(circle at 42% 38%, var(--u-tm-ink-dim), var(--u-tm-ink) 62%, color-mix(in srgb, var(--u-tm-ink) 82%, transparent) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--u-tm-ink),
+    inset 0 0 0 2.5px color-mix(in srgb, var(--u-tm-paper) 55%, transparent),
+    0 0 3px 1px color-mix(in srgb, var(--u-tm-ink) 28%, transparent);
+  color: var(--u-tm-paper);
+  font-family: var(--u-font-thuphap);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transform: rotate(-6deg);
+}
+.tm-art.is-round[data-tone='gold'] .tm-art-seal {
+  box-shadow:
+    inset 0 0 0 1.5px var(--u-tm-ink),
+    inset 0 0 0 2.5px var(--u-tm-gold),
+    0 0 3px 1px color-mix(in srgb, var(--u-tm-ink) 28%, transparent);
+}
 /* màu phẩm chất chỉ trên tên khí cụ (bảng `--u-q*` giữ nguyên) */
 .idle-item[data-q='1'] .idle-item-name { color: var(--u-q1-ink); }
 .idle-item[data-q='2'] .idle-item-name { color: var(--u-q2-ink); }

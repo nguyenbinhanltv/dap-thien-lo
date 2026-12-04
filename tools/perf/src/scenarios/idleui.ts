@@ -11,6 +11,7 @@
 //   `--only bar-forge,bar-cult,bar-chal,bar-stage` = thanh tiêu đề trang + toast đứng yên; game thật `--motion 1 --game 1 --only bar` (save ready + far: trang chủ + 3 trang).
 //   `--only comp,comp-claim,comp-lock,comp-noart,comp-hover,comp-up,comp-set,comp-claimed` = trang Linh Bạn của Tu Luyện (vòng #C39).
 //   `--only sect,sect-claim,sect-spent,sect-lock,sect-noart,sect-hover,sect-board,sect-hit,sect-hit-end,sect-claimed` = Tông Môn của Thiên Thử (vòng #C40, `sect=` giả).
+//   `--only chal-ready-noart,gift-noart,shop-noart,forge-noart` = manifest bỏ ô tranh vật phẩm (đan, Dược Liệu, Khoáng, Tín Vật): ấn mực dự phòng (vòng #C64).
 //   `--only gift,gift-empty,gift-spent,gift-hover,gift-claim,gift-claim-end,gift-send,gift-send-end,gift-all,pill-none` = hộp thư quà / Đạo Hữu cuối Bảo Các (vòng #C42, `gift=` giả) + dòng "Chưa có đan." của hàng chọn đan.
 //   `--views 1280,390,360` chọn khung (mặc định 1280 + 390; 360 = 360×740).
 // Luôn tắt tiếng (?mute=1).
@@ -52,6 +53,15 @@ const noPortraits = async (pg: Page): Promise<void> => {
     await route.fulfill({ response: res, json: data });
   });
 };
+/** Manifest atlas không có ô tranh vật phẩm (đan `dan_*`, Dược Liệu `hb_*`, Khoáng `kt_*`, Tín Vật): chụp ấn mực dự phòng `ItemSeal` (vòng #C64). */
+const noItemArt = async (pg: Page): Promise<void> => {
+  await pg.route('**/assets/ui/icons.json', async (route) => {
+    const res = await route.fetch();
+    const data = (await res.json()) as { icons: Record<string, unknown> };
+    for (const k of Object.keys(data.icons)) if (/^(dan_|hb_|kt_|tin_vat$)/.test(k)) delete data.icons[k];
+    await route.fulfill({ response: res, json: data });
+  });
+};
 const tacticTab = async (pg: Page) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.waitForTimeout(600); await pg.evaluate(`document.querySelector('[data-testid=idle-cult-tactic]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
 /** Pháp Lệnh, mở hàng "Đổi chiêu" của lệnh bài đầu, cuộn lệnh bài đó lên đầu khung. */
 const tacticPick = async (pg: Page) => { await tacticTab(pg); await pg.locator('[data-rule="0"]').getByRole('button', { name: 'Đổi chiêu' }).click(); await pg.evaluate(`document.querySelector('[data-rule="0"]')?.scrollIntoView({ block: 'start' })`); };
@@ -76,7 +86,12 @@ const sectAct = (id: string, ms: number) => async (pg: Page) => {
   await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
 };
 /** Mở Bảo Các (API cục bộ có `gift=` giả, vòng #C42), chờ trang nổi xong, cuộn hộp thư quà lên đầu khung, rời chuột. */
-const giftTab = async (pg: Page) => { await shopTab(pg); await pg.waitForTimeout(900); await pg.evaluate(`document.querySelector('[data-testid=idle-gift]')?.scrollIntoView({ block: 'start' })`); await pg.mouse.move(2, 2); await pg.waitForTimeout(400); };
+/**
+ * Cuộn hộp quà lên đỉnh SAU khi mọi animation có hạn xong (vòng #C71): khung cuộn `.idle-body` còn đang `tm-mist-rise`
+ * (`translateY` + `scale(0.985)`) thì `scrollIntoView` tính theo hình đã co, nên khi khung về cỡ thật đầu mục trồi ~20 px lên trên mép.
+ * Cuộn lại lần nữa sau 0,7 s (idempotent) cho chắc khi hộp còn tự trồi lên lúc vào tầm nhìn.
+ */
+const giftTab = async (pg: Page) => { await shopTab(pg); await pg.waitForTimeout(900); await pg.evaluate(`Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, 4000))])`); const top = `document.querySelector('[data-testid=idle-gift]')?.scrollIntoView({ block: 'start' })`; await pg.evaluate(top); await pg.mouse.move(2, 2); await pg.waitForTimeout(700); await pg.evaluate(top); await pg.waitForTimeout(400); };
 /** Nút "Nhận" của thư mới nhất (thư 303 của mock) trong hộp thư quà: tìm theo vai + tên nút để bước chụp y hệt trước / sau khi sửa trang. */
 const firstClaim = (pg: Page) => pg.getByTestId('idle-gift').getByRole('button').filter({ hasText: /^\s*Nhận\s*$/ }).first();
 /** Mở hộp thư quà, bấm nút, rời chuột, `ms` sau thì dừng mọi animation (`ms` < 0: chờ hết nhịp, không dừng). */
@@ -277,6 +292,8 @@ const SHOTS: Shot[] = [
   { name: 'chal-done', query: 'tab=arena&demo=far', steps: async (pg) => { await pg.evaluate(`[...document.querySelectorAll('.ch-boss .tm-card')].filter((c) => c.querySelector('.ch-seal') || c.classList.contains('is-lock')).pop()?.scrollIntoView({ block: 'center' })`); } },
   // Thẻ Ải Chủ sẵn sàng + hàng chọn đan (vòng #C5): save `ready` (Ải Chủ cuối cảnh giới đầu chờ thách, túi có đan), chọn sẵn một viên để thấy chip thường / đang chọn
   { name: 'chal-ready', query: 'tab=arena&demo=ready', steps: readyPick },
+  // ấn mực dự phòng của tranh vật phẩm (vòng #C64): hàng chọn đan, Bảo Các (Khoáng), Tặng Lễ + Nhật Khóa (Tín Vật), Luyện Bảo (Khoáng ở giá)
+  { name: 'chal-ready-noart', query: 'tab=arena&demo=ready', pre: noItemArt, steps: readyPick },
   // Đạp Thiên Tháp (Thiên Thử): Tháp giả `tower=<tầng>` của trang xem; khóa cấp (save mid), đang leo + Kỷ lục mới, bảng Tháp của nhóm
   { name: 'tower', query: 'tab=arena&demo=far&tower=23', steps: towerTab },
   { name: 'tower-lock', query: 'tab=arena&tower=0', steps: towerTab },
@@ -343,6 +360,9 @@ const SHOTS: Shot[] = [
   // rê nút Nhận; khung GIỮA lúc ấn: `gift-claim` (mở thư đầu, 220 ms), `gift-send` (tặng đạo hữu đầu, 220 ms); `-end` = sau khi nhịp xong; `gift-all` = Nhận Hết giữa chừng.
   // `pill-none`: hàng chọn đan khi túi không có đan (save far, băng Tông Môn).
   { name: 'gift', query: 'tab=forge&gift=1', steps: giftTab },
+  { name: 'gift-noart', query: 'tab=forge&gift=1', pre: noItemArt, steps: giftTab },
+  { name: 'shop-noart', query: 'tab=forge', pre: noItemArt, steps: async (pg) => { await shopTab(pg); await pg.mouse.move(2, 2); await pg.waitForTimeout(700); } },
+  { name: 'forge-noart', query: 'tab=forge', pre: noItemArt },
   { name: 'gift-empty', query: 'tab=forge&gift=empty', steps: giftTab },
   { name: 'gift-spent', query: 'tab=forge&gift=spent', steps: giftTab },
   { name: 'gift-hover', query: 'tab=forge&gift=1', steps: async (pg) => { await giftTab(pg); await firstClaim(pg).hover(); await pg.waitForTimeout(400); } },

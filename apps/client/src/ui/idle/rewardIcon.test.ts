@@ -1,6 +1,8 @@
 // Icon thưởng đọc được với tranh thật (vòng #C57): cuộn thư `scroll` 16 px xiên trong đĩa mực của nút "Nhận" / "Nhận Hết" / Mốc Thưởng
-// đọc như con bướm → nút NHẬN THƯỞNG dùng túi quà `bag`; `scroll` chỉ còn cho nút mở bảng / sổ (Nhiệm Vụ, bảng xếp hạng, Đồ Phổ).
+// đọc như con bướm → nút NHẬN THƯỞNG dùng túi quà `bag`; `scroll` chỉ còn cho nút mở bảng / sổ (Nhiệm Vụ, bảng Tháp, Đồ Phổ).
+// Nút chữ "Công Trạng Bảng" của Tông Môn đổi sang ấn `seal` (vòng #C64).
 // Linh Thạch pha lê nhạt trên ấn giá giấy của Bảo Các có đĩa mực nhạt + viền mực phía sau.
+// Vòng #C71: nút tròn Đồ Phổ Lục đổi `scroll` → `bp`; ấn giá Luyện Bảo có cùng đĩa mực sau Linh Thạch; ô Tín Vật Tặng Lễ một dòng ở màn hẹp.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -31,6 +33,40 @@ describe('icon nút nhận thưởng', () => {
   it('nút mở Nhiệm Vụ vẫn là cuộn thư (khác hình với Mốc Thưởng cạnh nó)', () => {
     const quest = buttons(src('HomeHud.tsx')).find((b) => b.includes('idle-quest-open'));
     expect(quest).toMatch(/icon="scroll"/);
+  });
+
+  it('nút chữ "Công Trạng Bảng" của Tông Môn dùng ấn `seal` (cuộn thư xiên 16 px trong đĩa nút chữ cũng đọc như con bướm, vòng #C64)', () => {
+    const board = buttons(src('sect/SectPanel.tsx')).find((b) => b.includes('idle-sect-board-toggle'));
+    expect(board).toMatch(/icon="seal"/);
+  });
+
+  it('nút tròn Đồ Phổ Lục của Luyện Bảo dùng tranh Đồ Phổ `bp`, không còn cuộn thư xiên (vòng #C71)', () => {
+    const line = src('ForgeScreen.tsx').split('\n').find((l) => l.includes('idle-codex-toggle'));
+    expect(line).toMatch(/icon=\{codex \? 'left' : 'bp'\}/);
+    expect(line).not.toMatch(/'scroll'/);
+  });
+});
+
+describe('Linh Thạch trên ấn giá Luyện Bảo (vòng #C71)', () => {
+  const css = strip(src('forge.css'));
+
+  it('đĩa mực nhạt + viền mực sau tranh `stone`, chỉ khi kit ảnh bật, chỉ token --u-tm-*', () => {
+    const disc = css.match(/\.tm-kit \.forge-cost-i:has\(> \.tm-iw > \.tm-spr\[data-i='stone'\]\) \{([^}]*)\}/);
+    expect(disc).not.toBeNull();
+    expect(disc![1]).toMatch(/radial-gradient[^;]*var\(--u-tm-ink\)/);
+    expect(disc![1]).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+    const spr = css.match(/\.tm-kit \.forge-cost-i > \.tm-iw > \.tm-spr\[data-i='stone'\] \{([^}]*)\}/);
+    expect(spr![1]).toMatch(/drop-shadow\([^)]*var\(--u-tm-ink\)/);
+    expect(spr![1]).not.toMatch(/width|height|transform/);
+  });
+});
+
+describe('ô Tín Vật đầu Tặng Lễ ở màn hẹp (vòng #C71)', () => {
+  it('ô thành một dòng: nhãn trước, số sau (số không nhô lên trên tên mục)', () => {
+    const css = strip(src('gift/gift.css'));
+    const narrow = css.slice(css.indexOf('@media (max-width: 420px)'));
+    expect(narrow).toMatch(/\.gp-stats > div \{[^}]*flex-direction: row/);
+    expect(narrow).toMatch(/\.gp-stats dt \{[^}]*order: 0/);
   });
 });
 
