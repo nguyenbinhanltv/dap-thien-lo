@@ -37,7 +37,7 @@ const WARM_TIMEOUT_MS = 8000;
 const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
 /** Sức chứa hai lưới VFX chiêu vùng (vết sát đất, lưỡi kiếm). */
 /** Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). */
-const AOE_CAP = { decals: 24, blades: 128, ribbons: 8, sparks: FX_SPARKS + 8, seals: 4, fingers: 2, petals: 15 } as const;
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 20, sparks: FX_SPARKS + 8, seals: 4, fingers: 2, petals: 15 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
