@@ -8,8 +8,10 @@ export function dotPhaTriggered(prev: number | null, level: number): boolean {
   return prev !== null && level > prev && majorRealmOf(level) > majorRealmOf(prev);
 }
 
-/** Thời lượng màn (ms): tụ mực → bùng kim tuyến → chữ → tự đóng. Khớp keyframes ở `dotpha.css`. */
-export const DOTPHA_MS = 3800;
+/** Thời lượng màn (ms) trước khi tự ra: tụ mực → bùng kim tuyến → tên cảnh giới + ấn → căn cơ tăng + nút (vòng #C34: đủ lâu để đọc chỉ số). */
+export const DOTPHA_MS = 6000;
+/** Nhịp ra (ms, vòng #C34): nút lún + vành ấn kim đóng (150 ms) rồi cả màn tan vào sương (300 ms). Khớp `dotpha.css`. */
+export const DOTPHA_OUT_MS = 450;
 
 /** Một điểm trên trục dải mực tại tiến độ k (0 chân … 1 đỉnh). Nửa dưới xoáy rộng sát đất, nửa trên bốc thành cột khói uốn lượn hẹp dần. */
 function axis(phase: number, k: number, reach: number): { x: number; y: number } {

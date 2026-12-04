@@ -836,6 +836,15 @@
 - **Gợi ý cho vòng sau**:
   - Vòng #58: Nâng cấp `apps/client/src/render/weapons/longUyen/sword.ts` (quán tính xoay giảm tốc mượt cho Thái Cực hộ thủ sau tụ lực, `smoothstep` độ hiện hào quang & hạt khi rút/tra kiếm) và `apps/client/src/render/vfx/hoiToanFx.ts` (bổ sung xé nét cọ khô phi bạch cuối đuôi `blade` khi tan `0,45 → 0,85 s`, giữ nguyên 4 draw calls và hình bóng `azure-sweep.js`).
 
+## [Vòng #C34] - [UI/UX] - Đột Phá: tên cảnh giới thư pháp + nét kim, ấn mực "Đột Phá", căn cơ tăng nổi từ sương, nút "Củng Cố" đóng ấn
+**Đã làm:**
+- `apps/client/src/ui/idle/DotPha.tsx` + `dotpha.css`: tên cảnh giới mới thành dòng chính (thư pháp lớn, chữ giãn rồi khép khỏi sương, nét kim vuốt dưới tên), dòng nhỏ "Tiến vào" phía trên; ấn MỰC "Đột Phá" (mép gồ ghề, chữ giấy, không son) đóng xuống cạnh tên 1,75 s; căn cơ tăng Sinh lực/Linh lực/Công kích/Phòng thủ (`dotPhaGains` = hiệu `playerBaseStats` giữa cấp thấy trước và cấp mới, chỉ hiển thị; `IdleApp` truyền `from`) nổi khỏi sương nối đuôi 110 ms; nút "Củng Cố" (`tm-weighty`, rê = vành ấn mờ trong `@media (hover: hover)`), bấm/chạm/Enter/Esc = nút lún + vành ấn kim đóng 150 ms rồi cả màn tan vào sương (`DOTPHA_OUT_MS` 450 ms); vào = giấy loang từ sương (nhòe → rõ); sương giấy sau khối chữ cho dễ đọc. Tự ra sau `DOTPHA_MS` 6 s (trước 3,8 s, đủ đọc chỉ số). Giảm chuyển động (cờ app + hệ điều hành) tắt mọi nhịp, giả phần tử ngoài `:is()`.
+- i18n `idle.dotpha.enter` "Tiến vào", `idle.dotpha.gains` "Căn cơ tăng", `idle.dotpha.ok` "Củng Cố" (lore-keeper: OK); bỏ `idle.dotpha.sub`/`tap`. Thu Hoạch: dòng phụ `text-wrap: balance` (`harvest.css`), 360/390 px thành "Bế quan …, hạ … trận" / "tại … · Tầng 4", hết "Tầng 4" mồ côi.
+- Test `DotPha.test.tsx`; ảnh `dotpha` (lắng, 3 s), `dotpha-in` (ấn đóng + nét kim, 1,9 s), `dotpha-rise` (chỉ số đang nổi, 2,25 s), `dotpha-hover`, `dotpha-out` (giữa nhịp ấn nút) ở `tools/perf/src/scenarios/idleui.ts` (`holdDotpha`); ghi ở `docs/handbook/idle-ui.md`. Số liệu, server không đổi.
+**Kiểm chứng:** typecheck, lint (ESLint + Stylelint), docs:paths, vitest `src/ui/idle`, content:check "Nội dung hợp lệ", vite build. Ảnh trước/sau 7 cảnh × 1280/390/360, WebGPU + `--renderer webgl2`: 0 lỗi console, không tràn ngang. Chỉ DOM/CSS/SVG, 0 draw call 3D.
+**Gợi ý cho vòng sau:**
+- Vạch mực trên khối căn cơ (`.dp-gains` border-top) hiện trước khi các dòng nổi: cho vạch kéo ra cùng dòng đầu; cân nhắc thêm dòng "Hệ số cảnh giới ×1,6 → ×2,5" nếu người chơi muốn thấy bước nhảy lớn (chỉ hiển thị `realmMul`).
+
 ## [Vòng #58] - [Long Uyên & Hồi Toàn Trảm] - Quán tính xoay Thái Cực + `smoothstep` rút/tra kiếm (`sword.ts`) & xé nét cọ khô phi bạch + viền mực sống ngoài (`hoiToanFx.ts`)
 - **Phân tích lỗi / điểm cần nâng cấp**:
   - `apps/client/src/render/weapons/longUyen/sword.ts`: khi `charge` hạ về 0 sau xả chiêu, đĩa Thái Cực trên hộ thủ & đốc kiếm dừng tăng tốc tức thì thay vì có quán tính giảm tốc mượt; độ hiện hào quang & hạt (`luFade`) biến thiên tuyến tính khi rút/tra kiếm.
