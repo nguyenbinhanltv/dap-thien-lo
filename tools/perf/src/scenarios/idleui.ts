@@ -51,6 +51,34 @@ const pathTab = async (pg: Page) => { await pg.getByTestId('idle-cult-path').cli
 /** Mở trang Thiết Lập từ trang chủ, chờ các đoạn nổi xong, rời chuột (vòng #C20). */
 const openSettings = async (pg: Page) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); await pg.waitForTimeout(900); await pg.mouse.move(2, 2); };
 const towerTab =async (pg: Page) => { await pg.getByTestId('idle-ch-tower').click(); await pg.waitForTimeout(600); };
+/**
+ * Nút chữ của kit (`BrushButton variant="text"`, vòng #C26): mở trang, rồi rê chuột / tiêu điểm bàn phím / giữ chuột nhấn lên một nút.
+ * `sel` = nút đang chọn của cùng hàng (rê lên nó phải giữ vệt kim). Tiêu điểm: focus() rồi Tab, Shift+Tab để trình duyệt coi là bàn phím (:focus-visible).
+ */
+type TxtState = 'hover' | 'key' | 'press' | 'sel';
+const txtShots = (key: string, query: string, open: (pg: Page) => Promise<void>, btn: string, sel: string): Shot[] =>
+  (['hover', 'key', 'press', 'sel'] as TxtState[]).map((st) => ({
+    name: `txt-${key}-${st}`,
+    query,
+    steps: async (pg: Page) => {
+      await open(pg);
+      await pg.mouse.move(2, 2);
+      await pg.waitForTimeout(500);
+      const b = pg.locator(st === 'sel' ? sel : btn).first();
+      await b.scrollIntoViewIfNeeded();
+      if (st === 'key') {
+        await b.focus();
+        await pg.keyboard.press('Tab');
+        await pg.keyboard.press('Shift+Tab');
+      } else {
+        await b.hover();
+        if (st === 'press') await pg.mouse.down();
+      }
+      await pg.waitForTimeout(400);
+    },
+  }));
+const noop = async (): Promise<void> => {};
+const kmTab = async (pg: Page) => { await pg.getByTestId('idle-cult-km').click(); await pg.waitForTimeout(600); };
 const SHOTS: Shot[] = [
   { name: 'home', query: 'tab=forge&battle=farm', steps: back },
   { name: 'forge', query: 'tab=forge' },
@@ -65,6 +93,12 @@ const SHOTS: Shot[] = [
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
   { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  // Dải "gáy sách" tab con Tu Luyện (vòng #C24): vừa chạm tab rồi để chuột nằm yên trên nó (`-tap`, trước: vệt mực đậm che chữ), rê tab khác,
+  // tiêu điểm bàn phím (→ mở tab kế), giữa nhịp nét cọ vẽ ra / rút về (dừng animation ở 150 ms)
+  { name: 'cult-tap', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); await pg.waitForTimeout(500); } },
+  { name: 'cult-hover', query: 'tab=upgrade', steps: async (pg) => { await pg.mouse.move(2, 2); await pg.getByTestId('idle-cult-gear').hover(); await pg.waitForTimeout(400); } },
+  { name: 'cult-key', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-km').focus(); await pg.keyboard.press('ArrowRight'); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); } },
+  { name: 'cult-switch', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(150); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
@@ -126,6 +160,11 @@ const SHOTS: Shot[] = [
   { name: 'bar-stage', query: 'tab=stage&battle=farm', init: HOLD_TOAST, steps: barToast },
   // Tab Hướng Tu (vòng #C18): `path` = cấp 32 (thẻ Lâm Thồn nhận được), `path-new` = cấp thấp (thẻ khóa, ghi cấp mở), `path-hover` rê nút Nhận,
   // `path-taken` = đã nhận (thẻ hướng tu hiện tại đổi sang Lâm Thồn qua sương)
+  // nút chữ của kit (vòng #C26): ×1/×10/Tối Đa (Kinh Mạch), chip cảnh giới (Chọn Ải), tab đáy Thiên Thử, ×1/×3 (Luyện Bảo)
+  ...txtShots('mode', 'tab=upgrade', kmTab, '.cu-mode button:not(.is-sel)', '.cu-mode button.is-sel'),
+  ...txtShots('realm', 'tab=stage&battle=farm&demo=far', noop, '.ss2-chips button:not(.is-sel):not(.is-lock)', '.ss2-chips button.is-sel'),
+  ...txtShots('chal', 'tab=arena', noop, '[data-testid=idle-ch-tower]', '.ch-strip button.is-sel'),
+  ...txtShots('batch', 'tab=forge', noop, '.forge-batch button:not(.is-sel)', '.forge-batch button.is-sel'),
   { name: 'path', query: 'tab=upgrade&demo=far', steps: pathTab },
   { name: 'path-new', query: 'tab=upgrade&demo=new', steps: pathTab },
   { name: 'path-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-special-take').hover(); await pg.waitForTimeout(400); } },

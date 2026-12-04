@@ -108,7 +108,9 @@ describe('Ấn chiêu + hàng "Đổi chiêu" (vòng #C19)', () => {
     expect(block).toMatch(/\.cu-pick-seal:is\(:hover, :focus-visible\) > \.cu-seal \{[^}]*transform: translateY\(-3px\)/);
     expect(block).toMatch(/\.cu-pick-seal:active > \.cu-seal \{[^}]*scale\(0\.9\)/);
     expect(block).toMatch(/\.cu-seal:has\(\.tm-art__img\) > \.cu-seal-ch \{ opacity: 0; \}/);
-    expect(css).toMatch(/\[data-reduce-motion='true'\], \[data-reduce-motion='1'\]\) :is\(\.cu-pick-seal, \.cu-pick-seal::after, \.cu-pick-name/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*:is\(\.cu-pick-seal, \.cu-pick-seal::after/);
+    // giả phần tử không được nằm trong :is() (trình duyệt bỏ qua), nên `.cu-pick-seal::after` là bộ chọn riêng (vòng #C26)
+    expect(css).toMatch(/\[data-reduce-motion='true'\], \[data-reduce-motion='1'\]\) :is\(\.cu-pick-seal, \.cu-pick-name[^{]*,\s*:root:is\(\[data-reduce-motion='true'\], \[data-reduce-motion='1'\]\) \.cu-pick-seal::after \{ animation: none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*:is\(\.cu-pick-seal, \.cu-pick-name[^{]*,\s*:root:not[^{]*\.cu-pick-seal::after \{ animation: none/);
+    expect(css).not.toMatch(/:is\([^)]*::after/);
   });
 });

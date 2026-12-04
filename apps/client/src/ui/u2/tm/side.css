@@ -36,14 +36,14 @@
 .tm-kit .tm-tog-wash[data-was='off'] { background: var(--tm-img-btn_ink) center / 100% 100% no-repeat; }
 .tm-kit .tm-tog-wash[data-was='on'] { background: var(--tm-img-btn_gold) center / 100% 100% no-repeat; }
 
-/* Nhấn: nút cọ trong cụm lún xuống (thả ra thì trồi về) */
+/* Nhấn: nút cọ trong cụm lún xuống (thả ra thì trồi về). Nút chữ tự lún / nhấc / loang ở tm.css (vòng #C26), không lặp ở vỏ. */
 .tm-weighty .tm-bw:has(> .tm-brush) { transition: transform 90ms ease-out, filter 140ms ease-out; }
-.tm-weighty .tm-bw:has(> .tm-brush:active:not(:disabled):not(.is-lock)) { transform: translateY(1.5px) scale(0.97); filter: brightness(0.92); }
+.tm-weighty .tm-bw:has(> .tm-brush:not(.tm-brush-text):active:not(:disabled):not(.is-lock)) { transform: translateY(1.5px) scale(0.97); filter: brightness(0.92); }
 .tm-weighty .tm-brush-ico { transition: transform 140ms ease-out; }
 
 /* Rê chuột: nhấc lên một chút, vành kim sáng theo đúng mép vệt cọ (drop-shadow đi theo hình ảnh nút), đĩa biểu tượng nghiêng */
 @media (hover: hover) and (pointer: fine) {
-  .tm-weighty .tm-bw:has(> .tm-brush:hover:not(:active):not(:disabled):not(.is-lock)) {
+  .tm-weighty .tm-bw:has(> .tm-brush:not(.tm-brush-text):hover:not(:active):not(:disabled):not(.is-lock)) {
     transform: translateY(-1px);
     filter: drop-shadow(0 0 1px var(--u-tm-gold)) drop-shadow(0 0 5px color-mix(in srgb, var(--u-tm-gold) 60%, transparent));
   }
