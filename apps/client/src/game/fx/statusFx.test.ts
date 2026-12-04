@@ -125,7 +125,7 @@ describe('khiên vỡ (StatusFx)', () => {
     const started: string[] = [];
     const calls: Started[] = [];
     const runner = {
-      startAt: (tl: { skill: string }, o: { actor: { id?: string }; palette: string; tgt: { x: number; z: number; chest: number }; mul: number; mine: boolean }) => {
+      playAt: (tl: { skill: string }, o: { actor: { id?: string }; palette: string; tgt: { x: number; z: number; chest: number }; mul: number; mine: boolean }) => {
         started.push(tl.skill);
         calls.push({ skill: tl.skill, id: o.actor.id ?? '', x: o.tgt.x, z: o.tgt.z, chest: o.tgt.chest, mul: o.mul, mine: o.mine, actor: o.actor, palette: o.palette });
       },

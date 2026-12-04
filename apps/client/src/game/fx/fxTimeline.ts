@@ -170,34 +170,61 @@ interface Queued {
   done: boolean;
 }
 
-interface Cast {
-  sid: string;
-  actor: FxCaster;
-  def: SkillDef;
-  mine: boolean;
-  tier: 0 | 1 | 2;
-  pal: FxPalette;
-  q: Queued[];
+/** Sid chung của mọi lượt phát KHÔNG khóa (`playAt`): env tra theo sid thật (S.FX, người chơi) nên mọi sid `~…` đều cho null/im lặng như `~mon<N>` cũ. */
+const ANON_SID = '~mon';
+const NO_CASTER: FxCaster = { x: 0, y: 0, z: 0, yaw: 0, model: {} };
+const NO_PAL = paletteOf(undefined);
+/** Sự kiện rỗng ghi vào mục hàng đợi của cast đã trả kho. */
+const NO_EVENT = { type: 'sound', t: 0, id: '' } as FxEvent;
+
+/**
+ * Một lượt phát đang chạy. Dùng lại qua kho của runner (#C74): mọi trường được đặt lại ở `FxRunner.take`, mảng hàng đợi `q` và các `Queued` trong nó
+ * thuộc về cast và chỉ lớn lên (`n` = số mục đang dùng). Không trả về kho khi còn hình đang đọc cast (`refs`, xem `FxRunner.mesh`).
+ */
+class Cast {
+  sid = '';
+  /** Lượt phát không khóa (`playAt`): không nằm trong `casts`, sid = `ANON_SID`. */
+  anon = false;
+  /** Số thứ tự lượt phát (`~mon<serial>` của `startAt`, khóa dấu chân sét của lượt không khóa). */
+  serial = 0;
+  actor: FxCaster = NO_CASTER;
+  def: SkillDef = { id: '' } as SkillDef;
+  /** `def` giả `{ id }` riêng của cast (FX quái, `startFx` không có chiêu) để không tạo đối tượng mỗi lượt. */
+  readonly stub = { id: '' } as SkillDef;
+  mine = false;
+  tier: 0 | 1 | 2 = 0;
+  pal: FxPalette = NO_PAL;
+  q: Queued[] = [];
+  /** Số mục đang dùng của `q`. */
+  n = 0;
+  /** Số mục chưa phát (0 = xong). */
+  left = 0;
   /** Đồng hồ dự phòng (giây từ windup) khi model không có đồng hồ animation. */
-  clock: number;
-  seed: number;
-  dist: number;
+  clock = 0;
+  seed = 0;
+  dist = 0;
   /** Số hạt đã phát của chiêu này (trần `CAST_PARTICLE_CAP`). */
-  emitted: number;
+  emitted = 0;
   /** Mốc trúng đầu tiên (giây từ bấm): hủy trước mốc này thì đòn không trúng, bỏ các sự kiện chưa phát. */
-  firstHit: number;
+  firstHit = Infinity;
   /** FX của quái (V5): mục tiêu/vùng cố định, hệ số cỡ, thời gian báo trước, biến thức ép. */
-  tgt?: FxTarget | null;
-  area?: { x: number; z: number; r: number };
+  tgt: FxTarget | null | undefined = undefined;
+  area: { x: number; z: number; r: number } | undefined = undefined;
   /** Hướng ngắm chốt lúc bắt đầu (`FxRunnerEnv.aimYawOf`): hướng của sự kiện khi không có mục tiêu; không có thì theo hướng thân. */
-  aimYaw?: number;
-  mul: number;
+  aimYaw: number | undefined = undefined;
+  mul = 1;
   /** Hệ số độ sáng theo luật thứ bậc (`fxHierarchy`): 1 cho chiêu của mình. */
-  amul: number;
-  delay?: number;
-  variant?: string;
+  amul = 1;
+  delay: number | undefined = undefined;
+  variant: string | undefined = undefined;
   /** Sid dùng cho âm thanh (xem `FxAtOpts.soundSid`). */
-  soundSid?: string;
+  soundSid: string | undefined = undefined;
+  /** Đã xong/bị bỏ: không bơm nữa, chờ rời danh sách sống. */
+  dead = false;
+  /** Đã rời danh sách sống; trả về kho khi `refs` về 0. */
+  out = false;
+  /** Số hình (lưới `track`) còn đọc cast này mỗi khung (`follow`, `camFade`). */
+  refs = 0;
 }
 
 /** Tùy chọn phát một timeline tại điểm bất kỳ (FX của quái, V5). */
@@ -283,22 +310,66 @@ export function scheduleEvents(
   tier: 0 | 1 | 2,
   owner?: FxTimeline,
 ): { at: number; ev: FxEvent; hit: number }[] {
+  const tmp: Queued[] = [];
+  const n = scheduleInto(events, hitAt, tier, owner, tmp);
   const out: { at: number; ev: FxEvent; hit: number }[] = [];
+  for (let i = 0; i < n; i++) out.push({ at: tmp[i]!.at, ev: tmp[i]!.ev, hit: tmp[i]!.hit });
+  return out;
+}
+
+/** Sự kiện neo `hit` có phát ở mốc trúng thứ `i` không (`ev.hit`: không có = mọi mốc, số = một mốc, mảng = các mốc). */
+function hitSel(sel: number | readonly number[] | undefined, i: number): boolean {
+  return sel === undefined || (typeof sel === 'number' ? sel === i : sel.includes(i));
+}
+
+/** Ghi một mục vào `out[n]` (dùng lại đối tượng cũ nếu có); trả `n + 1`. */
+function put(out: Queued[], n: number, at: number, ev: FxEvent, hit: number): number {
+  const s = out[n];
+  if (s) {
+    s.at = at;
+    s.ev = ev;
+    s.hit = hit;
+  } else out[n] = { at, ev, hit, idx: n, done: false };
+  return n + 1;
+}
+
+/**
+ * Như `scheduleEvents` nhưng ghi vào `out` (dùng lại các `Queued` sẵn có, #C74) và trả số mục; `idx` = vị trí sau khi sắp, `done` = false.
+ * `hitAt` nhận một số (FX quái: một mốc) để khỏi tạo mảng. Sắp chèn ổn định theo `at` (cùng thứ tự `Array.sort` ổn định của bản cũ).
+ */
+function scheduleInto(
+  events: readonly FxEvent[],
+  hitAt: readonly number[] | number,
+  tier: 0 | 1 | 2,
+  owner: FxTimeline | undefined,
+  out: Queued[],
+): number {
+  let n = 0;
+  const one = typeof hitAt === 'number';
+  const nh = one ? 1 : hitAt.length;
   const filter = FX_LAYER_OFF.size > 0 && (FX_LAYER_SCOPE === null || owner === FX_LAYER_SCOPE);
   for (let idx = 0; idx < events.length; idx++) {
     const ev = events[idx]!;
     if ((ev.tier ?? 0) > tier) continue;
     if (filter && (FX_LAYER_OFF.has(idx) || (FX_LAYER_OFF.has(FX_SCREEN_OFF) && SCREEN_EVENTS.has(ev.type)))) continue;
-    if (ev.from === 'start') out.push({ at: ev.t, ev, hit: 0 });
-    else {
-      const only = ev.hit === undefined ? null : Array.isArray(ev.hit) ? ev.hit : [ev.hit];
-      hitAt.forEach((h, i) => {
-        if (!only || only.includes(i)) out.push({ at: h + ev.t, ev, hit: i });
-      });
-    }
+    if (ev.from === 'start') n = put(out, n, ev.t, ev, 0);
+    else
+      for (let i = 0; i < nh; i++) if (hitSel(ev.hit, i)) n = put(out, n, (one ? hitAt : hitAt[i]!) + ev.t, ev, i);
   }
-  out.sort((x, y) => x.at - y.at);
-  return out;
+  for (let i = 1; i < n; i++) {
+    const s = out[i]!;
+    let j = i - 1;
+    while (j >= 0 && out[j]!.at > s.at) {
+      out[j + 1] = out[j]!;
+      j--;
+    }
+    out[j + 1] = s;
+  }
+  for (let i = 0; i < n; i++) {
+    out[i]!.idx = i;
+    out[i]!.done = false;
+  }
+  return n;
 }
 
 /** Bán kính quanh mục tiêu (m) trong đó khối `camFade` còn được xét che mục tiêu. */
@@ -326,7 +397,16 @@ export function variantFor(opts: {
 }
 
 export class FxRunner {
+  /** Lượt phát CÓ khóa (sid người ra chiêu, `~mon<N>` của `startAt`) để `drop`/`cancel` tra; lượt `playAt` chỉ nằm trong `live`. */
   private casts = new Map<string, Cast>();
+  /** Mọi lượt phát theo thứ tự bắt đầu (thứ tự bơm như thứ tự chèn của `Map` cũ); `liveN` mục đầu là thật, đuôi là chỗ trống. */
+  private live: (Cast | null)[] = [];
+  private liveN = 0;
+  /** Kho cast đã xong (#C74). */
+  private free: Cast[] = [];
+  /** Tham số của vòng `update` cho hàm bước dựng sẵn. */
+  private stepDt = 0;
+  private stepScale = 1;
   private jobs: BladeJob[] = [];
   private decals = 0;
   /** Còn bao nhiêu chỗ decal (trần `DECAL_MAX` dùng chung cả runner): vạch báo riêng của quái cần đủ chỗ cho mọi decal của nó, không thì giữ vạch cũ. */
@@ -358,25 +438,20 @@ export class FxRunner {
     const tier = fxTierFor(this.env.quality(), mine);
     const pal = paletteOf(tl.palette ?? def.method ?? (mine ? method : undefined));
     const events = fxEventsFor(tl, e.combo, this.env.variantOf(sid, def.id));
-    const q = scheduleEvents(events, tm.hitAt, tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
-    this.casts.set(sid, {
-      sid,
-      actor,
-      def,
-      mine,
-      tier,
-      pal,
-      q,
-      clock: e.t,
-      seed: ++this.serial * 7.31,
-      dist,
-      firstHit: Math.min(...tm.hitAt),
-      mul: 1,
-      amul: fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha,
-      aimYaw: this.heldAim(sid),
-      emitted: 0,
-    });
-    this.pump(this.casts.get(sid)!, e.t);
+    const c = this.take(sid, false, ++this.serial);
+    c.actor = actor;
+    c.def = def;
+    c.mine = mine;
+    c.tier = tier;
+    c.pal = pal;
+    this.queue(c, events, tm.hitAt, tl);
+    c.clock = e.t;
+    c.seed = this.serial * 7.31;
+    c.dist = dist;
+    c.firstHit = Math.min(...tm.hitAt);
+    c.amul = fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha;
+    c.aimYaw = this.heldAim(sid);
+    this.pump(c, e.t);
   }
 
   /** Chiêu kích hoạt theo `S.FX` (lướt...): mọi sự kiện neo vào lúc nhận (hitAt = 0). */
@@ -395,65 +470,139 @@ export class FxRunner {
     const events = fxEventsFor(tl, -1, this.env.variantOf(sid, def?.id ?? tl.skill));
     // Cảnh kích theo S.FX (đột phá...): nạp atlas sprite ngay lúc nhận tin, để nhịp tụ đầu timeline đủ thời gian cho ảnh về trước mốc vỡ.
     for (const e of events) if (e.type === 'mesh' && (e.shape === 'sprite' || e.shape === 'brush' || e.shape === 'brush_arc') && e.sprite) useSpriteGroup(spriteCell(e.sprite).group);
-    const q = scheduleEvents(events, [0], tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
-    const cast: Cast = {
-      sid,
-      actor,
-      def: def ?? ({ id: tl.skill } as SkillDef),
-      mine,
-      tier,
-      pal,
-      q,
-      clock: 0,
-      seed: ++this.serial * 7.31,
-      dist,
-      firstHit: Infinity,
-      mul: 1,
-      amul: fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha,
-      aimYaw: this.heldAim(sid),
-      emitted: 0,
-    };
+    const c = this.take(sid, false, ++this.serial);
+    c.actor = actor;
+    if (def) c.def = def;
+    else {
+      c.stub.id = tl.skill;
+      c.def = c.stub;
+    }
+    c.mine = mine;
+    c.tier = tier;
+    c.pal = pal;
+    this.queue(c, events, 0, tl);
+    c.seed = this.serial * 7.31;
+    c.dist = dist;
+    c.amul = fxHierarchy(mine, this.env.staticOn(), this.env.hostile(sid)).alpha;
+    c.aimYaw = this.heldAim(sid);
     // Không có đồng hồ animation của chiêu: chạy theo dt (đồng hồ dự phòng).
-    this.casts.set(sid, cast);
-    this.pump(cast, 0);
+    this.pump(c, 0);
   }
 
   /**
    * Phát một timeline tại điểm bất kỳ (V5: FX quái, không phải chiêu người chơi). Luôn tính như của người khác (hạ một bậc chất lượng,
    * không khựng hình/rung/chớp). Mỗi lần phát một khóa riêng nên nhiều hiệu ứng chồng nhau không đè nhau; trả khóa đó để `drop(sid)` tắt sớm (hiệu ứng kéo dài của sân khấu idle).
+   * Không cần tắt sớm thì dùng `playAt` (không tạo chuỗi khóa).
    */
   startAt(tl: FxTimeline, o: FxAtOpts): string {
-    const sid = `~mon${++this.serial}`;
+    const serial = ++this.serial;
+    const sid = `~mon${serial}`;
+    this.launch(tl, o, sid, serial);
+    return sid;
+  }
+
+  /**
+   * Như `startAt` nhưng KHÔNG có khóa (FX quái/trạng thái/trúng đòn/môi trường bắn rồi quên, #C74): không tạo chuỗi `~mon<N>`, không vào `Map` khóa.
+   * Hình, mốc, hạt giống, âm thanh giống hệt `startAt` (env tra mọi sid `~…` đều null/im lặng).
+   */
+  playAt(tl: FxTimeline, o: FxAtOpts): void {
+    this.launch(tl, o, null, ++this.serial);
+  }
+
+  private launch(tl: FxTimeline, o: FxAtOpts, sid: string | null, serial: number): void {
     const tier = fxTierFor(this.env.quality(), !!o.mine);
     // Timeline RIÊNG của một quái/chiêu (`mon_*__<quái>…`) được chọn bảng màu riêng (vd. lôi tím cho Thú Mộ Tướng); timeline chung theo hệ của quái.
     const pal = paletteOf(tl.palette && tl.skill.includes('__') ? tl.palette : o.palette);
     const events = fxEventsFor(tl, -1, o.variant);
-    const q = scheduleEvents(events, [o.hitAt ?? 0], tier, tl).map((s, idx) => ({ ...s, idx, done: false }));
-    const cast: Cast = {
-      sid,
-      actor: o.actor,
-      def: { id: tl.skill } as SkillDef,
-      mine: !!o.mine,
-      tier,
-      pal,
-      q,
-      clock: 0,
-      seed: this.serial * 7.31,
-      dist: 0,
-      firstHit: Infinity,
-      tgt: o.tgt,
-      area: o.area,
-      mul: o.mul ?? 1,
-      amul: 1,
-      delay: o.delay,
-      variant: o.variant,
-      soundSid: o.soundSid,
-      aimYaw: typeof o.aimYaw === 'number' && Number.isFinite(o.aimYaw) ? o.aimYaw : undefined,
-      emitted: 0,
-    };
-    this.casts.set(sid, cast);
-    this.pump(cast, 0);
-    return sid;
+    const c = this.take(sid ?? ANON_SID, sid === null, serial);
+    c.actor = o.actor;
+    c.stub.id = tl.skill;
+    c.def = c.stub;
+    c.mine = !!o.mine;
+    c.tier = tier;
+    c.pal = pal;
+    this.queue(c, events, o.hitAt ?? 0, tl);
+    c.seed = serial * 7.31;
+    c.tgt = o.tgt;
+    c.area = o.area;
+    c.mul = o.mul ?? 1;
+    c.delay = o.delay;
+    c.variant = o.variant;
+    c.soundSid = o.soundSid;
+    c.aimYaw = typeof o.aimYaw === 'number' && Number.isFinite(o.aimYaw) ? o.aimYaw : undefined;
+    this.pump(c, 0);
+  }
+
+  /** Lấy một cast từ kho (hoặc tạo mới), đặt lại mọi trường về mặc định, đăng ký vào danh sách sống (và `casts` nếu có khóa). */
+  private take(sid: string, anon: boolean, serial: number): Cast {
+    const c = this.free.pop() ?? new Cast();
+    c.sid = sid;
+    c.anon = anon;
+    c.serial = serial;
+    c.actor = NO_CASTER;
+    c.def = c.stub;
+    c.mine = false;
+    c.tier = 0;
+    c.pal = NO_PAL;
+    c.n = 0;
+    c.left = 0;
+    c.clock = 0;
+    c.seed = 0;
+    c.dist = 0;
+    c.emitted = 0;
+    c.firstHit = Infinity;
+    c.tgt = undefined;
+    c.area = undefined;
+    c.aimYaw = undefined;
+    c.mul = 1;
+    c.amul = 1;
+    c.delay = undefined;
+    c.variant = undefined;
+    c.soundSid = undefined;
+    c.dead = false;
+    c.out = false;
+    c.refs = 0;
+    if (!anon) this.casts.set(sid, c);
+    if (this.liveN < this.live.length) this.live[this.liveN] = c;
+    else this.live.push(c);
+    this.liveN++;
+    return c;
+  }
+
+  /** Xếp hàng đợi của cast vào mảng `q` của chính nó (dùng lại các mục cũ). */
+  private queue(c: Cast, events: readonly FxEvent[], hitAt: readonly number[] | number, tl: FxTimeline): void {
+    c.n = scheduleInto(events, hitAt, c.tier, tl, c.q);
+    c.left = c.n;
+  }
+
+  /** Bỏ cast: không bơm nữa; rời danh sách sống ở lượt `update` kế tiếp. */
+  private kill(c: Cast): void {
+    if (c.dead) return;
+    c.dead = true;
+    if (!c.anon && this.casts.get(c.sid) === c) this.casts.delete(c.sid);
+  }
+
+  /** Cast đã rời danh sách sống: trả về kho khi không còn hình nào đọc nó; thả mọi tham chiếu ra ngoài. */
+  private release(c: Cast): void {
+    c.actor = NO_CASTER;
+    c.def = c.stub;
+    c.tgt = undefined;
+    c.area = undefined;
+    c.pal = NO_PAL;
+    c.variant = undefined;
+    c.soundSid = undefined;
+    // sự kiện timeline là dữ liệu tĩnh (giữ tham chiếu không sao), nhưng thả để kho không neo timeline đã gỡ (phòng tập nạp lại JSON)
+    for (let i = 0; i < c.n; i++) c.q[i]!.ev = NO_EVENT;
+    c.n = 0;
+    this.free.push(c);
+  }
+
+  /** Một hình thôi đọc cast `c` (cuối `track`). */
+  private unref(c: Cast): void {
+    if (--c.refs === 0 && c.out) {
+      c.out = false;
+      this.release(c);
+    }
   }
 
   private tgtOf(c: Cast): FxTarget | null {
@@ -471,33 +620,61 @@ export class FxRunner {
   cancel(sid: string, t: number): boolean {
     const c = this.casts.get(sid);
     if (!c || !cancelDropsCast(t, c.firstHit)) return false;
-    this.casts.delete(sid);
+    this.kill(c);
     return true;
   }
 
   /** Bỏ các sự kiện chưa phát của `sid` (đòn kết thúc/bị hủy). Hiệu ứng đã phát tự tan. */
   drop(sid: string): void {
-    this.casts.delete(sid);
+    const c = this.casts.get(sid);
+    if (c) this.kill(c);
   }
 
   /** `mineScale` (VS-1 `slowmo`): chỉ nhân cho đồng hồ chiêu của MÌNH; chiêu người khác và vạch báo/chiêu quái luôn `dt` thật. */
   update(dt: number, mineScale = 1): void {
-    for (const c of this.casts.values()) {
-      const clk = c.actor.model.performClock?.();
-      if (clk && clk.skill === c.def.id) c.clock = clk.t;
-      else c.clock += presentDt(c.mine, dt, mineScale);
-      this.pump(c, c.clock);
-      if (c.q.every((x) => x.done)) this.casts.delete(c.sid);
+    this.stepDt = dt;
+    this.stepScale = mineScale;
+    // Bơm theo thứ tự bắt đầu rồi nén danh sách sống tại chỗ (cast bắt đầu GIỮA vòng — nếu có — nằm ở đuôi và vẫn được bơm như `Map` cũ).
+    let w = 0;
+    for (let i = 0; i < this.liveN; i++) {
+      const c = this.live[i]!;
+      if (!c.dead) this.step(c);
+      if (c.dead) {
+        c.out = true;
+        if (c.refs === 0) {
+          c.out = false;
+          this.release(c);
+        }
+      } else this.live[w++] = c;
     }
+    for (let i = w; i < this.liveN; i++) this.live[i] = null;
+    this.liveN = w;
     this.updateBlades(dt);
   }
 
+  private step(c: Cast): void {
+    const clk = c.actor.model.performClock?.();
+    if (clk && clk.skill === c.def.id) c.clock = clk.t;
+    else c.clock += presentDt(c.mine, this.stepDt, this.stepScale);
+    this.pump(c, c.clock);
+    if (c.left === 0) this.kill(c);
+  }
+
   private pump(c: Cast, now: number): void {
-    for (const s of c.q) {
+    for (let i = 0; i < c.n; i++) {
+      const s = c.q[i]!;
       if (s.done || s.at > now) continue;
       s.done = true;
+      c.left--;
       this.play(c, s);
     }
+  }
+
+  /** Số lượt phát đang chạy (kiểm thử / công cụ). */
+  liveCount(): number {
+    let n = 0;
+    for (let i = 0; i < this.liveN; i++) if (!this.live[i]!.dead) n++;
+    return n;
   }
 
   // ---- hình học ----
@@ -645,7 +822,8 @@ export class FxRunner {
 
   /** Camera chéo: dấu vòng sét ở chân tia (gộp các tia chồng nhau cùng điểm trong 0,15 s) để thấy điểm rơi từ trên xuống. `ink`: vòng theo tông thân (đọc được trên nền sáng) thay vì viền gần trắng. */
   private boltFoot(c: Cast, ev: FxMeshEvent, p: THREE.Vector3): void {
-    const key = `${c.sid}:${Math.round(p.x * 2)},${Math.round(p.z * 2)}`;
+    // khóa theo lượt phát như cũ: lượt không khóa (`playAt`) dùng `~mon<serial>` như khóa `startAt` từng có
+    const key = `${c.anon ? ANON_SID + c.serial : c.sid}:${Math.round(p.x * 2)},${Math.round(p.z * 2)}`;
     const now = performance.now();
     if (now - (this.footAt.get(key) ?? -1e9) < 150) return;
     this.footAt.set(key, now);
@@ -864,9 +1042,12 @@ export class FxRunner {
       () => {
         this.v.drop(main);
         if (shade) this.v.drop(shade);
+        this.unref(c);
       },
       c.mine,
     );
+    // Hình đọc cast mỗi khung (`follow`, `camFade`, `mul` qua `anchor`) có thể sống lâu hơn cast: giữ cast khỏi kho tới khi hình tan (#C74).
+    c.refs++;
     main.fxA.z = seed;
     // Tấm flipbook Codex: chọn đúng tấm ngay khung đầu (trước lần cập nhật đầu `fxA.x` còn 0 = tấm đầu tiên).
     if (kind === 'mapFlip') main.fxA.x = forgeFlipIndex(ev.flip ?? 'ice_flip');
@@ -1093,5 +1274,9 @@ export class FxRunner {
     for (const j of this.jobs) if (j.rib) j.rib.sampling = false;
     this.jobs.length = 0;
     this.casts.clear();
+    for (let i = 0; i < this.liveN; i++) this.live[i]!.dead = true;
+    this.live.length = 0;
+    this.liveN = 0;
+    this.free.length = 0;
   }
 }
