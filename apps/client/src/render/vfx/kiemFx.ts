@@ -29,6 +29,7 @@ import {
   attribute,
 } from 'three/tsl';
 import { groundAt } from '../../base/levelCtx';
+import { logger } from '../../base/log';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { longUyenTexture } from '../weapons/longUyen/materials';
@@ -123,11 +124,18 @@ export const KF = {
   sparks: 650,
   arrays: 24,
   slashes: 16,
-  planes: 32,
+  /**
+   * Tấm phẳng (vệt, chớp, hố, rạn, tia sét...). #C79: 32 → 96. Đỉnh ô bận (`kiemPlanes.test.ts`): Lôi Đình Nhất Kiếm 44 (Kiếm Ý 0) / 49 (Kiếm Ý 5),
+   * Kiếm Ảnh Bộ 34, Ngự Kiếm Trận 27; hai chiêu nặng chồng nhau (Luận Đạo) tới ~81. Vẫn 1 draw instanced; chi phí mỗi khung theo ô cao nhất đang dùng, không theo sức chứa.
+   */
+  planes: 96,
   giants: 8,
   dark: 4,
 } as const;
 const SW_TOTAL = KF.swords + KF.deco;
+/** Pool job chung (tấm, trận đồ, vết chém, cự kiếm, vết tối, dải bám người): chỉ là object JS, không tốn GPU. */
+const JOBS = 160;
+const log = logger('kiemFx');
 /** Hệ số cỡ phi kiếm/dải lụa so với demo: camera game xa hơn nên phóng ~1,35 để đọc được hình jian ở thumbnail. */
 const KIEM_SIZE = 1.5;
 /** Lưỡi dày hơn demo (mực đậm trên nền giấy sáng, camera xa: kiếm mảnh thành vạch): nhân bề ngang/dày. */
@@ -784,7 +792,7 @@ export class KiemFx {
   private spHi = 0;
   // việc tạm
   private spirals: Spiral[] = Array.from({ length: 24 }, () => ({ active: false, age: 0, dur: 1, rib: -1, s: new THREE.Vector3(), dir: new THREE.Vector3(), u: new THREE.Vector3(), v: new THREE.Vector3(), len: 1, radius: 1, turns: 1, off: 0 }));
-  private jobs: Job[] = Array.from({ length: 96 }, () => ({ active: false, kind: 0, age: 0, dur: 1, slot: 0, a: new Array<number>(18).fill(0) }));
+  private jobs: Job[] = Array.from({ length: JOBS }, () => ({ active: false, kind: 0, age: 0, dur: 1, slot: 0, a: new Array<number>(18).fill(0) }));
   private later: Later[] = Array.from({ length: 128 }, () => ({ t: 0, fn: null }));
   private slotUsed = { array: new Uint8Array(KF.arrays), slash: new Uint8Array(KF.slashes), plane: new Uint8Array(KF.planes), giant: new Uint8Array(KF.giants), dark: new Uint8Array(KF.dark) };
   private rnd = Math.random;
@@ -951,6 +959,7 @@ export class KiemFx {
       l.fn = fn;
       return;
     }
+    this.overflow('later');
   }
 
   /**
@@ -1183,12 +1192,39 @@ export class KiemFx {
       j.dur = dur;
       return j;
     }
+    this.overflow('jobs');
     return null;
   }
   private slot(arr: Uint8Array): number {
     const i = arr.indexOf(0);
     if (i >= 0) arr[i] = 1;
     return i;
+  }
+
+  /** Số lần xin chỗ bị từ chối vì pool đầy (đo đạc/kiểm thử; `clear()` không xóa để probe đọc được sau trận). */
+  readonly drops = { planes: 0, jobs: 0, later: 0 };
+  private warned = { planes: false, jobs: false, later: false };
+  /** #C79: hết chỗ không còn lặng lẽ — đếm, và ở dev cảnh báo MỘT lần mỗi pool (sau đó chỉ đếm: không chuỗi, không spam console trong vòng lặp vẽ). */
+  private overflow(pool: 'planes' | 'jobs' | 'later'): void {
+    this.drops[pool]++;
+    if (!import.meta.env.DEV || this.warned[pool]) return;
+    this.warned[pool] = true;
+    const cap = pool === 'planes' ? `KF.planes (${KF.planes})` : pool === 'jobs' ? `jobs (${JOBS})` : `hẹn giờ after() (${this.later.length})`;
+    log.warn(`hết chỗ ${cap}: bỏ bớt hình; tăng sức chứa hoặc giảm số tấm của chiêu`);
+  }
+  /** Số ô `KF.planes` đang bận (khác `stats().planes` = ô cao nhất + 1). */
+  planeBusy(): number {
+    const u = this.slotUsed.plane;
+    let n = 0;
+    for (let i = 0; i < u.length; i++) n += u[i]!;
+    return n;
+  }
+  /** Số job đang chạy (pool chung `JOBS`: tấm, trận đồ, vết chém, cự kiếm, vết tối, dải bám người). */
+  jobBusy(): number {
+    const jobs = this.jobs;
+    let n = 0;
+    for (let i = 0; i < jobs.length; i++) if (jobs[i]!.active) n++;
+    return n;
   }
 
   /** Trận đồ ba tầng quay ngược chiều nhau (`spawnCelestialArray`). */
@@ -1306,6 +1342,7 @@ export class KiemFx {
     const j = slot >= 0 ? this.job(2, dur) : null;
     if (!j) {
       if (slot >= 0) this.slotUsed.plane[slot] = 0;
+      else this.overflow('planes');
       return;
     }
     j.slot = slot;
@@ -1394,7 +1431,7 @@ export class KiemFx {
     this.giantHit[slot] = o.onHit ?? null;
   }
   private giantHit: (null | (() => void))[] = Array.from({ length: KF.giants }, () => null);
-  private followActor: ({ x: number; y: number; z: number } | null)[] = Array.from({ length: 96 }, () => null);
+  private followActor: ({ x: number; y: number; z: number } | null)[] = Array.from({ length: JOBS }, () => null);
 
   /** Dải lụa bám theo `actor` (cao `yOff`) trong `dur` giây, mờ dần sau `fadeFrom` (0..1) của thời lượng. */
   follow(actor: { x: number; y: number; z: number }, yOff: number, dur: number, width: number, swap = false, fadeFrom = 0.55): void {
