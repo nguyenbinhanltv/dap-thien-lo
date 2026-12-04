@@ -42,7 +42,7 @@ describe('InkSplats (tóe mực khi quái lính chết, #C21)', () => {
     expect(k.meta[0]).toBeGreaterThanOrEqual(INK_SPLAT.delay);
     // vết loang: độ dẹt < 1,5 (không phải sợi), trục dài theo hướng bật lùi
     expect(k.meta[2]).toBeLessThan(1.5);
-    expect(k.meta[3]).toBeCloseTo(Math.PI / 2);
+    expect(Math.abs(k.meta[3]! - Math.PI / 2)).toBeLessThanOrEqual(INK_SPLAT.angJit / 2 + 1e-6);
   });
 
   it('tấm nghiêng theo dốc sân (không chìm nửa dưới đất)', () => {
@@ -87,7 +87,8 @@ describe('InkSplats (tóe mực khi quái lính chết, #C21)', () => {
     const made = k.splats;
     wave(k, 5);
     expect(k.splats).toBe(made);
-    k.update(INK_SPLAT.minAge + INK_SPLAT.delay + 0.1);
+    // + trễ sóng mực tối đa của loạt lớn (#C37)
+    k.update(INK_SPLAT.minAge + INK_SPLAT.delay + INK_SPLAT.cascadeMax + 0.1);
     wave(k, 5);
     expect(k.splats).toBe(made + 5);
   });
@@ -148,6 +149,58 @@ describe('InkSplats (tóe mực khi quái lính chết, #C21)', () => {
     k.update(INK_SPLAT.life);
     k.stamp(99, 0, flat);
     expect(k.stamps).toBe(st + 1);
+  });
+
+  it('loạt chết lớn (#C37): vết hiện lần lượt từ người chơi ra ngoài, trễ thêm có trần; loạt nhỏ không dời', () => {
+    const k = make();
+    k.begin(0, 0);
+    for (let i = 0; i < 20; i++) k.death(1 + i, 0, 1, 0, flat);
+    k.end(flat);
+    const t = Array.from({ length: 20 }, (_, i) => k.meta[i * 4]! - INK_SPLAT.delay);
+    // gần → xa: trễ tăng dần (lệch ngẫu nhiên ≤ 0,05 s của từng vết), trễ sóng có trần min(cascadeMax, cascadePer × 20)
+    const span = Math.min(INK_SPLAT.cascadeMax, INK_SPLAT.cascadePer * 20);
+    expect(t[0]!).toBeLessThan(0.05 + 1e-6);
+    expect(t[19]!).toBeGreaterThan(span * 0.5);
+    expect(t[19]!).toBeLessThanOrEqual(span + 0.05 + 1e-6);
+    expect(t[15]!).toBeGreaterThan(t[3]!);
+    // sợi mực (văng ở loạt ≥ waveMin) cũng theo sóng: sợi xa nhất trễ hơn vết gần nhất
+    const strandT = Array.from({ length: INK_SPLAT.strands }, (_, j) => k.meta[(20 + j) * 4]!);
+    expect(k.meta[(20 + INK_SPLAT.strands - 1) * 4 + 2]!).toBeGreaterThanOrEqual(1.5);
+    expect(Math.max(...strandT)).toBeGreaterThan(INK_SPLAT.delay * 0.5 + 0.01);
+    // vết cuối vẫn hiện đủ đời (mesh không ẩn sớm)
+    k.update(INK_SPLAT.delay + span + INK_SPLAT.life - 0.05);
+    expect(k.mesh.visible).toBe(true);
+    // loạt nhỏ: chỉ lệch ngẫu nhiên
+    const k2 = make();
+    k2.begin(0, 0);
+    for (let i = 0; i < INK_SPLAT.cascadeMin - 1; i++) k2.death(1 + i * 5, 0, 1, 0, flat);
+    k2.end(flat);
+    for (let i = 0; i < INK_SPLAT.cascadeMin - 1; i++) expect(k2.meta[i * 4]!).toBeLessThanOrEqual(INK_SPLAT.delay + 0.05 + 1e-6);
+  });
+
+  it('cỡ vết: trong khoảng lệch (kể cả vết to), loạt lớn nửa sau nhỏ lại; góc lệch quanh hướng bật lùi', () => {
+    const k = make();
+    k.begin(0, 0);
+    for (let i = 0; i < INK_SPLAT.perStep; i++) k.death(i, 0, 1, 0, flat);
+    k.end(flat);
+    const hi = INK_SPLAT.r * (1 + INK_SPLAT.rJit) * INK_SPLAT.bigK;
+    const half = INK_SPLAT.perStep >> 1;
+    for (let i = 0; i < INK_SPLAT.perStep; i++) {
+      const h = k.pos[i * 4 + 3]!;
+      expect(h).toBeLessThanOrEqual((i >= half ? hi * INK_SPLAT.crowdShrink : hi) + 1e-6);
+      expect(h).toBeGreaterThanOrEqual(INK_SPLAT.r * (1 - INK_SPLAT.rJit) * (i >= half ? INK_SPLAT.crowdShrink : 1) - 1e-6);
+      expect(Math.abs(k.meta[i * 4 + 3]!)).toBeLessThanOrEqual(INK_SPLAT.angJit / 2 + 1e-6);
+    }
+  });
+
+  it('không có người chơi: tâm sóng là trọng tâm loạt', () => {
+    const k = make();
+    k.begin();
+    for (let i = 0; i < 11; i++) k.death(i - 5, 0, 1, 0, flat);
+    k.end(flat);
+    // con giữa (gần trọng tâm) hiện sớm hơn hai đầu
+    expect(k.meta[5 * 4]!).toBeLessThan(k.meta[0]!);
+    expect(k.meta[5 * 4]!).toBeLessThan(k.meta[10 * 4]!);
   });
 
   it('chỉ mực trộn thường: không cộng, không ghi độ sâu, vẽ dưới bóng bầy', () => {

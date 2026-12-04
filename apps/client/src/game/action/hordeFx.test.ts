@@ -1552,6 +1552,30 @@ describe('HordeFx: Phi Kiếm Truy Hồn "vương miện kiếm ngang" đủ 5 n
     expect(s.blades.count).toBe(0);
   });
 
+  it('máy yếu (#C37): lõi vòng lụa chỉ sáng ở khung chớp và đầu mỗi nhịp, tắt mềm về 0 giữa hai nhịp', () => {
+    const s = sinks();
+    const c = crown();
+    const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_CROWN }, true, c);
+    fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
+    run(fx, WAIT);
+    fx.event(HFX_HIT, 0, 2, 0, 0, 0, 0, 1, ORBIT);
+    fx.update(0, 0, 0, 0);
+    expect(c.r()[0]!.core).toBe(1);
+    // giữa nhịp (đã qua khung chớp, nhịp đã nguội): lõi 0
+    run(fx, 0.15);
+    expect(c.r().length).toBe(N);
+    expect(c.r().every((r) => r.core === 0)).toBe(true);
+    // nhịp mới: lõi sáng lại rồi giảm dần (không tắt cứng ngay)
+    fx.event(HFX_HIT, 0, 2, 1, 0, 0, 0, 1, ORBIT);
+    fx.update(F, 0, 0, 0);
+    const k0 = c.r()[0]!.core;
+    expect(k0).toBeGreaterThan(0.5);
+    fx.update(F, 0, 0, 0);
+    const k1 = c.r()[0]!.core;
+    expect(k1).toBeGreaterThan(0);
+    expect(k1).toBeLessThan(k0);
+  });
+
   it('hủy giữa lúc báo trước: kiếm và vệt lụa rã trong CROWN.abort giây thay vì tắt cứng', () => {
     const s = sinks();
     const c = crown();
