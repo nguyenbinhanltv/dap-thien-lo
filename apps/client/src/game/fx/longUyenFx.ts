@@ -113,6 +113,7 @@ export function reduceMotion(): boolean {
 interface CastState {
   sword: LuSword | null;
   kind: LongUyenKind;
+  combo: number;
   t: number;
   /** Mốc phát (giây hiệu ứng). */
   burst: number;
@@ -217,7 +218,7 @@ export class LongUyenFx {
   }
 
   private state(c: LuPlayCtx, kind: LongUyenKind, burst: number, peak: number, style: LongUyenStyleKey, fx: number, fz: number, rate: number): CastState {
-    return { sword: c.sword, kind, t: 0, burst, peak, rate, mine: c.mine, burstDone: false, x: c.from.x, y: c.from.y, z: c.from.z, fx, fz, style, shake: c.shake, at: c.at, arr: null, emitAcc: 0, hitAt: Math.max(0.1, c.hitIn), hit: { x: c.to.x, y: c.to.y + CHEST, z: c.to.z }, hitDone: false };
+    return { sword: c.sword, kind, combo: c.combo ?? 0, t: 0, burst, peak, rate, mine: c.mine, burstDone: false, x: c.from.x, y: c.from.y, z: c.from.z, fx, fz, style, shake: c.shake, at: c.at, arr: null, emitAcc: 0, hitAt: Math.max(0.1, c.hitIn), hit: { x: c.to.x, y: c.to.y + CHEST, z: c.to.z }, hitDone: false };
   }
 
   update(dt: number): void {
@@ -251,14 +252,19 @@ export class LongUyenFx {
           s.arr.z = p.z;
         }
       }
-      s.sword?.setCharge(s.peak * (s.t / Math.max(s.burst, 1e-3)));
+      // Đường cong tụ lực 5 nhịp: 0..0,78 tụ lực tăng tốc dần (0→0,82) → 0,78..1,0 nén giữ cực đại (0,82→1,0) trước khoảnh khắc bung
+      const prog = Math.min(1, s.t / Math.max(s.burst, 1e-3));
+      const chargeCurve = prog <= 0.78 ? 0.82 * (prog / 0.78) * (prog / 0.78) : 0.82 + 0.18 * (1 - (1 - (prog - 0.78) / 0.22) ** 2);
+      s.sword?.setCharge(s.peak * chargeCurve);
       if (s.kind !== 'basic') this.orbit(s, d);
     } else {
       if (!s.burstDone) {
         s.burstDone = true;
-        if (s.kind !== 'basic') this.burstFx(s);
+        if (s.kind === 'basic') this.basicReleaseFx(s);
+        else this.burstFx(s);
       }
-      s.sword?.setCharge(s.peak * Math.max(0, 1 - (s.t - s.burst) / CHARGE_FALL));
+      const fall = Math.max(0, 1 - (s.t - s.burst) / CHARGE_FALL);
+      s.sword?.setCharge(s.peak * fall * fall);
     }
     if (s.t >= end) {
       s.sword?.setCharge(0);
@@ -267,39 +273,65 @@ export class LongUyenFx {
     return true;
   }
 
-  /** Linh khí âm/dương xoay quanh người ra chiêu khi tụ khí (hạt bay tiếp tuyến + hút vào, đời ngắn: trông như quỹ đạo). */
+  /** Linh khí âm/dương xoay quanh người ra chiêu khi tụ khí; 22% cuối siết quỹ đạo & tăng lực hút vào thân kiếm (nhịp Hold trước khi phát). */
   private orbit(s: CastState, d: number): void {
     const k = KIND[s.kind as 'cast' | 'ult'];
-    const rate = (k.motes * (s.mine ? 1 : 0.5) * PARTICLES.density) / 1;
+    const prog = Math.min(1, s.t / Math.max(s.burst, 1e-3));
+    const hold = prog > 0.78 ? (prog - 0.78) / 0.22 : 0;
+    const rate = (k.motes * (1 + hold * 0.55) * (s.mine ? 1 : 0.5) * PARTICLES.density) / 1;
     s.emitAcc += d * s.rate * rate;
-    const n = Math.min(12, Math.floor(s.emitAcc));
+    const n = Math.min(14, Math.floor(s.emitAcc));
     s.emitAcc -= n;
     const pc = PCOL[s.style];
-    const prog = Math.min(1, s.t / Math.max(s.burst, 1e-3));
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = k.orbit * (0.75 + Math.random() * 0.5) * (1 - prog * 0.35);
+      const r = k.orbit * (0.72 + Math.random() * 0.48) * (1 - prog * 0.35 - hold * 0.28);
       const yang = i % 2 === 0;
-      const sp = 2.6 + prog * 2.2;
+      const sp = 2.6 + prog * 2.2 - hold * 0.9;
       const x = s.x + Math.cos(a) * r;
       const z = s.z + Math.sin(a) * r;
-      // tiếp tuyến (âm và dương quay ngược chiều nhau) + hút mạnh hơn về cuối pha tụ khí + bốc lên
+      // tiếp tuyến (âm và dương quay ngược chiều nhau) + siết hút cực mạnh ở nhịp Hold cuối pha tụ khí
       const dir = yang ? 1 : -1;
-      const pull = 0.85 + prog * 1.15;
+      const pull = 0.85 + prog * 1.15 + hold * 2.4;
       const vx = -Math.sin(a) * sp * dir - Math.cos(a) * pull;
       const vz = Math.cos(a) * sp * dir - Math.sin(a) * pull;
       const hotGlow = yang && (!pc.light || prog > 0.62);
       const layer = hotGlow ? 'glow' : 'dust';
       const col = yang ? (prog > 0.7 ? pc.edge : pc.yang) : pc.yin;
-      PARTICLES.emit(layer, x, s.y + 0.25 + Math.random() * 1.3, z, vx, 0.45 + prog * 0.65 + Math.random() * 0.45, vz, 0.4, 0.08, 0.018, col, pc.light ? 0.88 : 0.92, 0, 1.2);
+      PARTICLES.emit(layer, x, s.y + 0.25 + Math.random() * 1.3, z, vx, 0.45 + prog * 0.65 + hold * 0.4 + Math.random() * 0.4, vz, 0.4 - hold * 0.12, 0.08 + hold * 0.02, 0.018, col, pc.light ? 0.88 : 0.92, 0, 1.2 + hold * 1.4);
     }
   }
 
-  /** Lúc phát: vành tia linh khí lan theo sóng xung kích + chùm tia bốc dọc thân người ra chiêu + rung camera (chỉ của mình). */
+  /** Nhịp phóng đòn thường (`basic`): chùm giọt mực & tia gió kiếm quét đúng chiều vung `BASIC_SWING` lúc lưỡi trăng rời tay (0 draw call thêm). */
+  private basicReleaseFx(s: CastState): void {
+    const pc = PCOL[s.style];
+    const sw = BASIC_SWING[s.combo % BASIC_SWING.length]!;
+    const scale = (s.mine ? 1 : 0.5) * PARTICLES.density;
+    const n = Math.max(3, Math.round((s.combo % 3 === 2 ? 9 : 6) * scale));
+    const rx = -s.fz * sw.dir;
+    const rz = s.fx * sw.dir;
+    const oy = s.y + CHEST;
+    for (let i = 0; i < n; i++) {
+      const u = (i / Math.max(1, n - 1)) - 0.5;
+      const px = s.x + s.fx * 0.68 + rx * u * 0.9;
+      const py = oy + u * Math.sin(sw.roll) * 0.65;
+      const pz = s.z + s.fz * 0.68 + rz * u * 0.9;
+      const fwd = 4.6 + Math.random() * 2.8;
+      const sweep = (1.6 + Math.random() * 1.4) * (0.4 + Math.abs(u));
+      const yang = i % 3 === 0;
+      const layer = yang && !pc.light ? 'glow' : 'dust';
+      const col = yang ? (i === 0 ? pc.edge : pc.accent) : pc.yin;
+      PARTICLES.emit(layer, px, py, pz, s.fx * fwd + rx * sweep, Math.sin(sw.roll) * 1.2 + (Math.random() - 0.4) * 0.9, s.fz * fwd + rz * sweep, 0.24, yang ? 0.07 : 0.095, 0.014, col, pc.light ? 0.9 : 0.92, 1.2, 4.2);
+    }
+    if (s.combo % 3 === 2 && s.mine && s.shake && !reduceMotion()) s.shake(0.08, { x: s.fx, z: s.fz });
+  }
+
+  /** Lúc phát: vành tia linh khí lan theo sóng xung kích + 3 dải mực/tia bám trục 3 lưỡi trăng `FAN` + chùm tia bốc dọc thân người ra chiêu + rung camera. */
   private burstFx(s: CastState): void {
     const k = KIND[s.kind as 'cast' | 'ult'];
     const pc = PCOL[s.style];
-    const n = Math.round(k.burst * (s.mine ? 1 : 0.5) * PARTICLES.density);
+    const scale = (s.mine ? 1 : 0.5) * PARTICLES.density;
+    const n = Math.round(k.burst * scale);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
       const sp = 6.2 + Math.random() * 4.2;
@@ -308,8 +340,27 @@ export class LongUyenFx {
       const col = yang ? (i % 5 === 0 ? pc.edge : pc.yang) : pc.yin;
       PARTICLES.emit(layer, s.x + Math.cos(a) * 0.6, s.y + 0.15, s.z + Math.sin(a) * 0.6, Math.cos(a) * sp, 0.85 + Math.random(), Math.sin(a) * sp, 0.48, 0.09, 0.018, col, 0.92, 2, 3.2);
     }
+    // 3 dải hạt mực + kim tuyến phóng dọc đúng góc quạt `FAN` nối trận đồ với 3 lưỡi trăng đang lao đi
+    const perLane = Math.max(2, Math.round((s.kind === 'ult' ? 6 : 4) * scale));
+    for (const f of FAN) {
+      const cy = Math.cos(f.yaw);
+      const sy = Math.sin(f.yaw);
+      const ax = s.fx * cy - s.fz * sy;
+      const az = s.fx * sy + s.fz * cy;
+      const tx = -az * f.dir;
+      const tz = ax * f.dir;
+      for (let i = 0; i < perLane; i++) {
+        const u = i / perLane;
+        const sp = 7.4 + u * 5.2 + Math.random() * 1.4;
+        const side = (Math.random() - 0.5) * 0.55;
+        const yang = i % 2 === 0;
+        const layer = yang && (!pc.light || i === 0) ? 'glow' : 'dust';
+        const col = yang ? (i === 0 ? pc.edge : pc.accent) : pc.yin;
+        PARTICLES.emit(layer, s.x + ax * (0.75 + u * 0.65) + tx * side, s.y + CHEST + (Math.random() - 0.5) * 0.35, s.z + az * (0.75 + u * 0.65) + tz * side, ax * sp + tx * 0.9, (Math.random() - 0.35) * 1.1, az * sp + tz * 0.9, 0.34, yang ? 0.08 : 0.11, 0.015, col, 0.92, 1.4, 3.6);
+      }
+    }
     // Chùm tia kiếm khí bốc lên quanh kiếm đúng khoảnh khắc phát
-    const plume = Math.round((s.kind === 'ult' ? 14 : 8) * (s.mine ? 1 : 0.5) * PARTICLES.density);
+    const plume = Math.round((s.kind === 'ult' ? 14 : 8) * scale);
     for (let i = 0; i < plume; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = 0.25 + Math.random() * 0.55;
@@ -318,10 +369,16 @@ export class LongUyenFx {
     if (s.mine && s.shake && !reduceMotion()) s.shake(k.shake, { x: s.fx, z: s.fz });
   }
 
-  /** Pha trúng 3 tầng (vòng #27): chớp lõi tại điểm chạm + tia mực/kim tuyến bắn theo mặt phẳng chém + bụi mực sát đất cho chiêu nặng (0 draw call thêm). */
+  /** Pha trúng 4 tầng (vòng #57): chấm mực đậm làm nền tương phản + chớp lõi tại điểm chạm + tia mực/kim tuyến theo mặt chém + bụi mực sát đất cho chiêu nặng (0 draw call thêm). */
   private impact(s: CastState): void {
     const pc = PCOL[s.style];
     const scale = (s.mine ? 1 : 0.5) * PARTICLES.density;
+    // 0. Lõi mực đậm ngắn (0,20 s) nằm sau chớp sáng để tạo tương phản Mực-Khí rõ nét ngay cả trên sân giấy sáng Thủy Mặc
+    const inkCoreN = Math.max(2, Math.round((s.kind === 'basic' ? 3 : s.kind === 'ult' ? 6 : 4) * scale));
+    for (let i = 0; i < inkCoreN; i++) {
+      const a = (i / inkCoreN) * Math.PI * 2 + Math.random() * 0.4;
+      PARTICLES.emit('dust', s.hit.x + Math.cos(a) * 0.16, s.hit.y + (Math.random() - 0.5) * 0.22, s.hit.z + Math.sin(a) * 0.16, Math.cos(a) * 1.4, (Math.random() - 0.2) * 1.1, Math.sin(a) * 1.4, 0.22, s.kind === 'ult' ? 0.19 : 0.145, 0.028, pc.yin, 0.94, 0.8, 5.2);
+    }
     // 1. Chớp lõi điểm chạm ngắn (0,14 s) tạo cảm giác "trúng đòn" sắc nét trên mọi phong cách
     const flashN = Math.max(2, Math.round((s.kind === 'basic' ? 3 : s.kind === 'ult' ? 7 : 5) * scale));
     for (let i = 0; i < flashN; i++) {

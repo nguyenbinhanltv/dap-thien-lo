@@ -16,12 +16,13 @@ import {
   step,
   uniform,
   uv,
+  vec2,
   vec3,
 } from 'three/tsl';
 import { markBloom } from '../post';
 import { FX_MAX_HDR, VFX_BLOOM_K } from '../materials/vfx';
 import { DEFAULT_LONG_UYEN_STYLE, type LongUyenStyleKey } from '../weapons/longUyen/styles';
-import type { N } from './common';
+import { type N, vnoise } from './common';
 
 /**
  * Hồi Toàn Trảm — port nguyên bản không nén `azure-sweep.js` (`蒼刃迴斬`, `0,85 s`, quét tròn `300°`, bán kính `3,0 m`)
@@ -159,14 +160,26 @@ function makeSweepMat(
   let bloom = 0;
 
   if (layer === 0) {
-    // Blade: vân dòng chảy khử răng cưa fwidth + gradient lưng tối -> mép sáng
+    // Blade: vân dòng chảy khử răng cưa fwidth + gradient lưng tối -> mép sáng + xé nét cọ khô phi bạch cuối đuôi khi tan (vòng #58)
     const flow = y.mul(49).add(x.mul(8)).sub(t.mul(5)).add(sin(x.mul(14)).mul(0.45));
     const grain = safePow(float(0.5).add(sin(flow).mul(0.5)), 10).mul(invSmooth(2, 0.6, fwidth(flow)));
     const edge = smoothstep(0, 0.9, y);
+    const dis = smoothstep(0.46, 0.84, t);
+    const tailBias = float(1).sub(x).mul(0.48);
+    const brushNz = vnoise(vec2(x.mul(18).sub(t.mul(6.5)), y.mul(6.5)))
+      .mul(0.68)
+      .add(vnoise(vec2(x.mul(36), y.mul(12).add(t.mul(3.2)))).mul(0.32))
+      .toVar();
+    const tearCut = dis.mul(float(0.58).add(tailBias));
+    const phiBach = smoothstep(tearCut.sub(0.08), tearCut.add(0.16), brushNz).toVar();
+    const tearRim = phiBach.mul(invSmooth(tearCut.add(0.3), tearCut.add(0.08), brushNz)).mul(dis);
     const baseAlpha = float(0.08).add(edge.mul(0.35)).add(grain.mul(0.12).mul(uHt.detail)).mul(smoothstep(0, 0.22, y));
-    // Trên giấy sáng (darkMode=0) tăng nhẹ độ đậm mực của thân lưỡi để đọc sắc nét như nét bút thủy mặc
-    alphaNode = clamp(baseAlpha.mul(mix(float(1.75), float(1.15), uHt.darkMode)), 0, 0.92).mul(fade).mul(ends);
-    const bodyCol = mix(uHt.dark, uHt.main.mul(1.18), edge).add(uHt.halo.mul(grain).mul(0.45));
+    // Viền mực đậm dọc sống ngoài (chỉ mạnh trên giấy sáng Thủy Mặc `darkMode = 0`) để lưỡi cắt tách khối rõ trên nền giấy xuyến
+    const inkSpine = smoothstep(0.68, 0.9, y).mul(invSmooth(1.0, 0.94, y)).mul(float(1).sub(uHt.darkMode));
+    alphaNode = clamp(baseAlpha.mul(mix(float(1.85), float(1.15), uHt.darkMode)).add(inkSpine.mul(0.32)), 0, 0.95).mul(phiBach).mul(fade).mul(ends);
+    const bodyCol = mix(uHt.dark, uHt.main.mul(1.18), edge)
+      .mul(float(1).sub(inkSpine.mul(0.38)))
+      .add(uHt.halo.mul(grain.mul(0.45).add(tearRim.mul(0.7))));
     colNode = softCapHDR(bodyCol);
   } else if (layer === 1) {
     // Halo: vầng sáng ngoài Gauss
@@ -175,10 +188,11 @@ function makeSweepMat(
     colNode = softCapHDR(mix(uHt.main, uHt.halo, 0.32).mul(1.25));
     bloom = VFX_BLOOM_K * 0.85;
   } else if (layer === 2) {
-    // Edge: lưỡi cắt sắc lẹm rực sáng
+    // Edge: lưỡi cắt sắc lẹm rực sáng (Thủy Mặc pha vàng kim cổ `uHt.halo` để không chìm trắng trên nền giấy)
     const d = abs(y.sub(0.5)).mul(2);
     alphaNode = invSmooth(1, 0.12, d).mul(0.98).mul(fade).mul(ends);
-    colNode = softCapHDR(mix(uHt.main, uHt.core.mul(1.45), 0.8));
+    const edgeTip = mix(uHt.halo.mul(1.18), uHt.core.mul(1.45), uHt.darkMode);
+    colNode = softCapHDR(mix(uHt.main, edgeTip, 0.82));
     bloom = VFX_BLOOM_K;
   } else {
     // Streaks: 12 dải tia dòng chảy bên trong thân lưỡi

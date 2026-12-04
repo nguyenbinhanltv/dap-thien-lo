@@ -1,5 +1,9 @@
-/* Màn Đột Phá cảnh giới (DotPha.tsx, concept ns05). Chỉ token --u-tm-*; không đỏ (HPL2). Nhịp: 0–1,1 s mực tụ xoáy lên · 1,1 s bùng kim tuyến
-   · 1,4 s chữ · 3,2–3,8 s tan. Khớp DOTPHA_MS ở dotphaLogic.ts. */
+/* Màn Đột Phá cảnh giới (DotPha.tsx, concept ns05; vòng #C34 theo chuẩn ấn/sương của #C32). Chỉ token --u-tm-*; không đỏ (HPL2, ấn là ấn MỰC).
+   Nhịp vào: 0–0,4 s giấy loang từ sương · 0–1,1 s mực tụ xoáy lên · 1,05 s bùng kim tuyến · 1,3 s "Tiến vào" + tên cảnh giới nổi khỏi sương
+   (chữ giãn rồi khép) · 1,55 s nét kim vuốt dưới tên · 1,75 s ấn mực "Đột Phá" đóng xuống cạnh tên · 2,05 s + i × 110 ms căn cơ tăng nổi nối
+   đuôi (`--dp-i`) rồi nút "Củng Cố".
+   Nhịp ra (DOTPHA_OUT_MS = 450 ms ở dotphaLogic.ts, tự ra sau DOTPHA_MS): 0–150 ms nút lún + vành ấn kim đóng quanh nút · 150–450 ms cả màn tan vào
+   sương (mờ + nhòe + loang ra). */
 .dp {
   position: fixed;
   inset: 0;
@@ -8,8 +12,9 @@
   place-items: center;
   cursor: pointer;
   background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--u-tm-paper) 88%, transparent) 0 45%, color-mix(in srgb, var(--u-tm-paper) 72%, transparent) 100%);
-  animation: dp-in 0.35s ease-out both, dp-out 0.6s ease-in 3.2s forwards;
+  animation: dp-in 0.4s var(--tm-mist-ease, ease-out) both;
 }
+.dp.is-leaving { animation: dp-out 300ms cubic-bezier(0.5, 0, 0.8, 0.4) 150ms forwards; pointer-events: none; }
 .dp-svg {
   position: absolute;
   inset: 0;
@@ -45,34 +50,161 @@
   opacity: 0;
   animation: dp-flake 2.2s ease-in forwards;
 }
+
+/* ── Khối chữ: bên phải xoáy (màn ngang), dưới xoáy (màn dọc) ── */
 .dp-text {
   position: absolute;
-  left: calc(50% + min(36vh, 40vw));
+  left: calc(50% + min(28vh, 32vw));
+  right: 16px;
   top: 50%;
   translate: 0 -50%;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 14px;
   text-align: left;
-  opacity: 0;
-  animation: dp-text 0.5s ease-out 1.35s forwards;
+  isolation: isolate;
 }
-.dp-text b {
-  font: 700 clamp(48px, 6vw, 96px) / 1 var(--u-font-thuphap);
-  color: var(--u-tm-ink);
-  text-shadow: 0 0 8px var(--u-tm-paper), 0 0 18px color-mix(in srgb, var(--u-tm-paper) 80%, transparent);
+/* sương giấy sau khối chữ: chữ và số đọc rõ trên trang đang mở phía sau */
+.dp-text::before {
+  content: '';
+  position: absolute;
+  inset: -36px -48px;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--u-tm-paper) 92%, transparent) 55%, color-mix(in srgb, var(--u-tm-paper) 60%, transparent) 78%, transparent);
+  filter: blur(6px);
+  pointer-events: none;
 }
-.dp-text span {
-  font: 700 clamp(18px, 2.2vw, 26px) / 1.2 var(--u-font-head);
+/* dòng nhỏ "Tiến vào" + tên cảnh giới (dòng chính) bên trái, ấn mực "Đột Phá" bên phải */
+.dp-head {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  grid-template-rows: auto auto;
+  justify-content: start;
+  align-items: end;
+  column-gap: 16px;
+}
+.dp-kicker {
+  grid-area: 1 / 1;
+  font: 700 13px/1.2 var(--u-font-body);
+  letter-spacing: 0.22em;
   color: var(--u-tm-gold-deep);
-  padding: 2px 18px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--u-tm-gold) 30%, transparent) 20% 80%, transparent);
+  text-shadow: 0 0 6px var(--u-tm-paper);
+  animation: dp-mist 420ms var(--tm-mist-ease, ease-out) 1.3s backwards;
 }
-.dp-text small { margin-top: 10px; font: 500 12px/1 var(--u-font-body); color: var(--u-tm-ink-dim); }
+.dp-realm {
+  grid-area: 2 / 1;
+  position: relative;
+  margin: 2px 0 10px;
+  font: 700 clamp(40px, 4.4vw, 72px) / 1.02 var(--u-font-thuphap);
+  color: var(--u-tm-ink);
+  text-wrap: balance;
+  text-shadow: 0 0 8px var(--u-tm-paper), 0 0 18px color-mix(in srgb, var(--u-tm-paper) 80%, transparent);
+  animation: dp-name 560ms var(--tm-mist-ease, ease-out) 1.38s backwards;
+}
+/* nét kim vuốt dưới tên: đầu đậm, đuôi xơ nhạt dần, kéo từ trái sang sau khi tên hiện */
+.dp-realm::after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  right: -8%;
+  bottom: -9px;
+  height: 7px;
+  background: linear-gradient(90deg, var(--u-tm-gold-deep), var(--u-tm-gold) 35%, color-mix(in srgb, var(--u-tm-gold) 55%, transparent) 75%, transparent);
+  clip-path: polygon(0 45%, 5% 0, 40% 18%, 100% 38%, 97% 70%, 60% 88%, 6% 100%);
+  transform-origin: 0 50%;
+  animation: dp-stroke 380ms cubic-bezier(0.3, 0, 0.2, 1) 1.55s backwards;
+}
+/* ấn MỰC "Đột Phá": ô mực đặc, chữ giấy, mép gồ ghề như ấn đá đóng tay; đóng xuống (to + nhòe → lún → yên) */
+.dp-seal {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  box-sizing: border-box;
+  text-align: center;
+  font: 700 19px/0.98 var(--u-font-thuphap);
+  color: var(--u-tm-paper);
+  background:
+    radial-gradient(circle at 22% 74%, color-mix(in srgb, var(--u-tm-paper) 30%, transparent) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 78% 20%, color-mix(in srgb, var(--u-tm-paper) 25%, transparent) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 64% 88%, color-mix(in srgb, var(--u-tm-paper) 18%, transparent) 0 3px, transparent 5px),
+    var(--u-tm-ink);
+  box-shadow: inset 0 0 0 3px var(--u-tm-ink), inset 0 0 0 4px color-mix(in srgb, var(--u-tm-paper) 70%, transparent);
+  clip-path: polygon(2% 4%, 30% 0, 62% 3%, 97% 1%, 100% 34%, 97% 66%, 100% 97%, 66% 100%, 34% 97%, 3% 100%, 0 64%, 3% 32%);
+  transform: rotate(-6deg);
+  animation: dp-seal 440ms var(--tm-mist-ease, ease-out) 1.75s backwards;
+}
 
-@keyframes dp-in { from { opacity: 0; } }
-@keyframes dp-out { to { opacity: 0; visibility: hidden; } }
+/* ── Căn cơ tăng: hai cột, mỗi ô = tên · "+số" thư pháp; nổi khỏi sương nối đuôi ── */
+.dp-gains {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 4px 28px;
+  border-top: 1px solid color-mix(in srgb, var(--u-tm-ink) 18%, transparent);
+}
+.dp-gains li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dp-gains li,
+.dp-act {
+  animation: dp-mist 420ms var(--tm-mist-ease, ease-out) calc(2.05s + var(--dp-i, 0) * 110ms) backwards;
+}
+.dp-gains span {
+  font: 600 13px/1.2 var(--u-font-body);
+  letter-spacing: 0.02em;
+  color: var(--u-tm-ink-dim);
+  text-shadow: 0 0 6px var(--u-tm-paper);
+}
+.dp-gains b {
+  font: 700 24px/1 var(--u-font-thuphap);
+  font-feature-settings: var(--u-num);
+  color: var(--u-tm-ink);
+  text-shadow: 0 0 6px var(--u-tm-paper);
+}
+.dp-gains b::before { content: '+'; margin-right: 2px; font-size: 0.62em; vertical-align: 0.22em; color: var(--u-tm-gold-deep); }
+
+/* ── Nút "Củng Cố": rê = vành ấn mờ quanh nút (kit `tm-weighty` lo nhấc + drop-shadow kim trên `.tm-bw`); bấm = nút lún + vành ấn kim đóng ── */
+.dp-act { position: relative; display: flex; margin-top: 2px; }
+.dp-act::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 196px;
+  height: 64px;
+  margin: -32px 0 0 -98px;
+  box-shadow: inset 0 0 0 2px var(--u-tm-gold-deep), inset 0 0 0 4px color-mix(in srgb, var(--u-tm-gold) 35%, transparent);
+  clip-path: polygon(1% 6%, 28% 0, 60% 4%, 99% 0, 100% 48%, 98% 96%, 70% 100%, 36% 96%, 2% 100%, 0 52%);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+  pointer-events: none;
+}
+.dp.is-leaving .dp-act::before { animation: dp-ring 150ms cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+.dp.is-leaving .dp-act .tm-bw { animation: dp-press 150ms cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+@media (hover: hover) {
+  .dp-act:has(.tm-brush:hover:not(:active))::before { opacity: 0.4; }
+}
+
+@keyframes dp-in {
+  from { opacity: 0; filter: blur(6px); }
+  to { opacity: 1; filter: none; }
+}
+@keyframes dp-out {
+  from { opacity: 1; filter: none; transform: none; }
+  to { opacity: 0; filter: blur(6px); transform: scale(1.02); visibility: hidden; }
+}
 @keyframes dp-pool { to { opacity: 0.42; } }
 @keyframes dp-rise { to { transform: translateY(0); } }
 @keyframes dp-burst {
@@ -85,16 +217,51 @@
   15% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx, 0), 62vh) rotate(540deg); }
 }
-@keyframes dp-text {
-  from { opacity: 0; transform: translateY(12px) scale(1.08); letter-spacing: 0.3em; }
-  to { opacity: 1; transform: none; letter-spacing: 0.02em; }
+@keyframes dp-mist {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
 }
-/* màn dọc/hẹp: chữ xuống dưới xoáy */
+@keyframes dp-name {
+  from { opacity: 0; transform: translateY(12px) scale(1.06); letter-spacing: 0.22em; filter: blur(5px); }
+  to { opacity: 1; transform: none; letter-spacing: 0; filter: blur(0); }
+}
+@keyframes dp-stroke { from { transform: scaleX(0); } }
+@keyframes dp-seal {
+  0% { opacity: 0; transform: rotate(-16deg) scale(1.75); filter: blur(3px); }
+  55% { opacity: 1; transform: rotate(-5deg) scale(0.92); filter: blur(0); }
+  100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+@keyframes dp-ring {
+  from { opacity: 0; transform: scale(1.45); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes dp-press { to { transform: translateY(2px) scale(0.95); filter: brightness(0.9); } }
+
+/* màn dọc/hẹp: chữ xuống dưới xoáy, canh giữa */
 @media (max-aspect-ratio: 1/1) {
-  .dp-text { left: 0; right: 0; top: auto; bottom: 12vh; translate: none; align-items: center; text-align: center; }
+  .dp-text { left: 16px; right: 16px; top: auto; bottom: max(5vh, 20px); translate: none; max-width: none; align-items: center; text-align: center; gap: 12px; }
+  .dp-head { justify-content: center; column-gap: 12px; }
+  .dp-realm { font-size: clamp(36px, 11vw, 56px); }
+  .dp-seal { width: 54px; height: 54px; font-size: 16px; }
+  .dp-gains { justify-content: center; gap: 4px 22px; }
+  .dp-gains b { font-size: 22px; }
+  .dp-act { justify-content: center; }
 }
+
+/* ── Giảm chuyển động: mọi thứ hiện thẳng (cờ app trước, chưa có cờ thì theo hệ điều hành); giả phần tử tách riêng, không nằm trong :is() ── */
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.dp, .dp-pool, .dp-rise, .dp-burst, .dp-kicker, .dp-realm, .dp-seal, .dp-gains li, .dp-act, .dp-act .tm-bw) { animation: none; transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.dp, .dp-burst, .dp-kicker, .dp-realm, .dp-gains li, .dp-act) { opacity: 1; filter: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) :is(.dp-rise, .dp-burst) { transform: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-pool { opacity: 0.42; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-realm::after { animation: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-act::before { animation: none; transition: none; }
+:root:is([data-reduce-motion='true'], [data-reduce-motion='1']) .dp-flakes { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .dp, .dp-pool, .dp-rise, .dp-burst, .dp-text { animation: none; opacity: 1; transform: none; }
-  .dp-pool { opacity: 0.42; }
-  .dp-flakes { display: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.dp, .dp-pool, .dp-rise, .dp-burst, .dp-kicker, .dp-realm, .dp-seal, .dp-gains li, .dp-act, .dp-act .tm-bw) { animation: none; transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.dp, .dp-burst, .dp-kicker, .dp-realm, .dp-gains li, .dp-act) { opacity: 1; filter: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) :is(.dp-rise, .dp-burst) { transform: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-pool { opacity: 0.42; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-realm::after { animation: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-act::before { animation: none; transition: none; }
+  :root:not([data-reduce-motion='false']):not([data-reduce-motion='0']) .dp-flakes { display: none; }
 }

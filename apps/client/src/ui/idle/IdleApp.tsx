@@ -5,7 +5,7 @@ import { BrushTabBar, CurrencyPill, InkIconButton, InkSwap, RealmChip, ThanhKhoa
 import { type IdleApi, idleApi, useIdleView } from './api';
 import { I, fmt, oreName, term } from './common';
 import { FLAGS } from '../../base/flags';
-import { Harvest } from './Harvest';
+import { HARVEST_OUT_MS, Harvest } from './Harvest';
 import { DotPha } from './DotPha';
 import { dotPhaTriggered } from './dotphaLogic';
 import { IDLE_STAGES, type HarvestReport } from './model';
@@ -53,9 +53,14 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   }, [api, claim]);
   // Đột Phá cảnh giới (concept ns05): cấp server gửi vượt sang đại cảnh giới mới so với lần thấy trước; `?dotpha=<cấp>` xem thử ngay khi mở.
   const [dotpha, setDotpha] = useState<number | null>(FLAGS.dotpha);
+  /** Cấp thấy trước lần đột phá (để màn ghi căn cơ tăng từ đâu lên đâu; chỉ hiển thị). */
+  const [dotphaFrom, setDotphaFrom] = useState<number | undefined>();
   const seenLevel = useRef<number | null>(null);
   useEffect(() => {
-    if (dotPhaTriggered(seenLevel.current, v.level)) setDotpha(v.level);
+    if (dotPhaTriggered(seenLevel.current, v.level)) {
+      setDotphaFrom(seenLevel.current ?? undefined);
+      setDotpha(v.level);
+    }
     seenLevel.current = v.level;
   }, [v.level]);
   const endDotpha = useCallback(() => {
@@ -96,8 +101,8 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
   /** Trang đang vẽ: trang mở, hoặc trang vừa đóng trong lúc chuyển cảnh. */
   const shown: Page = pres.item ?? 'home';
   const out = pres.leaving;
-  // Thu Hoạch đóng cũng tan vào sương thay vì biến mất: giữ báo cáo thêm một nhịp (đã `ackHarvest` ngay lúc bấm).
-  const hv = usePresence(report);
+  // Thu Hoạch đóng cũng tan vào sương thay vì biến mất: giữ báo cáo thêm một nhịp (đã `ackHarvest` ngay lúc bấm); nhịp dài hơn trang vì ấn "Nhận" đóng trước (#C32).
+  const hv = usePresence(report, HARVEST_OUT_MS);
   /** Gốc loang của trang: tab dock tương ứng (Chọn Ải thuộc Thí Luyện); Thiết Lập mở từ nút ở thanh trên. */
   const inkTab = SHELL_TABS.indexOf(shown === 'stage' || shown === 'home' || shown === 'settings' ? 'trial' : shown);
   useEffect(() => {
@@ -270,7 +275,7 @@ export function IdleApp({ api = idleApi(), initialTab = 'home', claim = true }: 
       </footer>
       {/* chế độ chơi tay (mặc định): HUD riêng (thanh kỹ năng, Tự động, cần ảo), lúc phát lại Tháp/Luận Đạo thì HUD phát lại; `?play=idle` = chỉ phát lại */}
       {FLAGS.play === 'action' ? <PlayHud api={api} /> : <BattleHud api={api} variant="home" />}
-      {dotpha !== null && <DotPha level={dotpha} onDone={endDotpha} />}
+      {dotpha !== null && <DotPha level={dotpha} from={dotphaFrom} onDone={endDotpha} />}
       {hv.item && (
         <Harvest
           report={hv.item}
