@@ -494,7 +494,7 @@ export class AoeRibbons extends InstQuad {
   readonly anim: Float32Array;
   /** rIn, rOut (phần của R), yIn, yOut (m trên gốc). */
   readonly shape: Float32Array;
-  /** độ sáng lõi cộng (0..1), độ lún (m, cộng vào y), độ loang mép mực (0..1), 0. */
+  /** độ sáng lõi cộng (0..1), độ lún (m, cộng vào y), độ loang mép mực (0..1), độ lụa vàng của thân trộn thường (0..1, #C28). */
   readonly look: Float32Array;
   /**
    * Nghiêng (#C11, "lốc mưa xiên"): độ lệch ngang theo độ cao (x, z: m ngang mỗi m cao), ngọc (0 vàng cổ → 1 ngọc) của chỉ mép / lõi, dựng đứng (#C17:
@@ -585,7 +585,9 @@ export class AoeRibbons extends InstQuad {
       const dr = f.v.sub(0.5).sub(f.halfW.mul(0.8)).div(max(f.halfW.mul(0.1), 0.008));
       const rim = exp(dr.mul(dr).negate()).mul(smoothstep(0.85, 0.15, f.s)).mul(f.keep).mul(iA.w).toVar();
       // thân đậm ở đầu, nhạt về đuôi thành loang xám; mép rã ngả vàng nhạt
-      const inkCol = mix(mix(ink, ink.mul(1.6), smoothstep(0.7, 1, f.s)), gold, f.front.mul(0.5));
+      // lụa vàng (#C28, `look.w`): thân ngả vàng cổ ở nửa trước, về đuôi tan lại thành mực (vòng lụa của vương miện kiếm); dải cũ có 0 nên không đổi
+      const silk = clamp(iL.w, 0, 1).mul(mix(float(1), float(0.45), smoothstep(0.35, 1, f.s)));
+      const inkCol = mix(mix(mix(ink, ink.mul(1.6), smoothstep(0.7, 1, f.s)), gold, silk), gold, f.front.mul(0.5));
       return vec4(mix(inkCol, gold, clamp(rim.mul(0.9), 0, 1)), max(a, rim.mul(f.live.add(0.35).clamp(0, 1)).mul(0.9)));
     })();
     this.finish(m, o.vfxMask);
@@ -593,7 +595,9 @@ export class AoeRibbons extends InstQuad {
     const c = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     c.forceSinglePass = true;
     c.name = 'horde-aoe-ribbon-core';
-    c.positionNode = place();
+    // bản thể không lõi (`look.x` = 0: vầng mây của ấn mây #C25, dải đã tắt lõi lúc rã) co về MỘT điểm ở lượt cộng: tam giác suy biến, không tô điểm ảnh
+    // nào (trước đây vẫn chạy cả shader lõi trên diện tích dải rồi nhân alpha 0 — tốn tô ở phone). Lớp mực trộn thường không đổi.
+    c.positionNode = place().mul(step(1e-4, iL.x));
     const cg = mix(color(o.coreGold), color(o.jade ?? JADE_FALLBACK), clamp(iX.z, 0, 1));
     const paper = color(o.paper);
     c.outputNode = Fn(() => {
@@ -623,7 +627,7 @@ export class AoeRibbons extends InstQuad {
   }
 
   /** Ghi một dải vào ô `i` (xem các mảng thuộc tính). */
-  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number, leanX = 0, leanZ = 0, jade = 0, stand = 0): void {
+  set(i: number, x: number, y: number, z: number, R: number, theta: number, half: number, seed: number, sweep: number, head: number, tail: number, erode: number, ink: number, rIn: number, rOut: number, yIn: number, yOut: number, core: number, sink: number, bleed: number, leanX = 0, leanZ = 0, jade = 0, stand = 0, silk = 0): void {
     const o = i * 4;
     this.lean[o] = leanX;
     this.lean[o + 1] = leanZ;
@@ -648,7 +652,7 @@ export class AoeRibbons extends InstQuad {
     this.look[o] = core;
     this.look[o + 1] = sink;
     this.look[o + 2] = bleed;
-    this.look[o + 3] = 0;
+    this.look[o + 3] = silk;
   }
 }
 
