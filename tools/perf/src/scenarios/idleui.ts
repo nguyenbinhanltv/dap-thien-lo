@@ -65,6 +65,12 @@ const SHOTS: Shot[] = [
   { name: 'stats', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); } },
   // Icon Đồ Phổ Thủy Mặc (atlas `icons-idle`): tab Trang Bị của Tu Luyện + Đồ Phổ Lục của Luyện Bảo
   { name: 'gear', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-gear').click(); await pg.waitForTimeout(600); } },
+  // Dải "gáy sách" tab con Tu Luyện (vòng #C24): vừa chạm tab rồi để chuột nằm yên trên nó (`-tap`, trước: vệt mực đậm che chữ), rê tab khác,
+  // tiêu điểm bàn phím (→ mở tab kế), giữa nhịp nét cọ vẽ ra / rút về (dừng animation ở 150 ms)
+  { name: 'cult-tap', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-stat').click(); await pg.waitForTimeout(500); } },
+  { name: 'cult-hover', query: 'tab=upgrade', steps: async (pg) => { await pg.mouse.move(2, 2); await pg.getByTestId('idle-cult-gear').hover(); await pg.waitForTimeout(400); } },
+  { name: 'cult-key', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-km').focus(); await pg.keyboard.press('ArrowRight'); await pg.mouse.move(2, 2); await pg.waitForTimeout(500); } },
+  { name: 'cult-switch', query: 'tab=upgrade', steps: async (pg) => { await pg.getByTestId('idle-cult-tactic').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(150); await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); }); } },
   { name: 'codex', query: 'tab=forge', steps: async (pg) => { await pg.getByTestId('idle-codex-toggle').click(); await pg.waitForTimeout(600); } },
   { name: 'stage', query: 'tab=stage&battle=farm' },
   { name: 'settings', query: 'tab=forge', steps: async (pg) => { await back(pg); await pg.getByRole('button', { name: 'Thiết Lập' }).first().click(); } },
