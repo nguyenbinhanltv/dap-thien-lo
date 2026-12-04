@@ -6,6 +6,7 @@ import { createLocalIdleApi, setIdleApi } from './api';
 import { demoState, isDemoKind, withDemoCompanion } from './demo';
 import { createMockArena } from './arena/arenaMock';
 import { withMockTower } from './tower/towerMock';
+import { createMockSect, sectMockKind } from './sect/sectMock';
 
 const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'settings'];
 
@@ -13,7 +14,7 @@ const TABS = ['upgrade', 'build', 'forge', 'stage', 'arena', 'home', 'shop', 'se
  * Trang xem UI idle (`?ui=idle`): API cục bộ + save mẫu, không cần server. Tham số: `tab=upgrade|build|forge|stage|arena|home|shop|settings`,
  * `demo=new|mid|far|ready` (mặc định mid; `far` mở hai cảnh giới; `ready` = còn một Ải Chủ sẵn sàng + có đan), `battle=farm|boss` chạy ngay một trận (HUD), `offline=<giờ>` mô phỏng mở game sau N giờ (hiện Thu Hoạch),
  * `ore=<số>` đặt lại số Khoáng Thanh Mạch của save mẫu (chụp thanh Khoáng dâng / vừa đủ để luyện), `tower=<tầng>` Đạp Thiên Tháp giả leo được,
- * `comp=1` save có sẵn Linh Bạn + mảnh (`withDemoCompanion`).
+ * `comp=1` save có sẵn Linh Bạn + mảnh (`withDemoCompanion`), `sect=1|claim|spent` Tông Môn Ải Chủ giả (`sectMock.ts`; tab Thiên Thử → Tông Môn, cần cấp ≥ 16).
  */
 export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   installMotion();
@@ -37,6 +38,9 @@ export function mountIdleViewer(el: HTMLElement, q: URLSearchParams): void {
   // `tower=<tầng>`: Đạp Thiên Tháp giả (kỷ lục mùa = tầng đó, leo được) để xem tab Tháp không cần server.
   const tower = Number(q.get('tower') ?? Number.NaN);
   if (Number.isFinite(tower) && tower >= 0) withMockTower(api, () => now, tower);
+  // `sect=1|claim|spent`: Tông Môn Ải Chủ giả (tab Tông Môn của Thiên Thử chỉ hiện khi có `api.sect`).
+  const sect = sectMockKind(q.get('sect'));
+  if (sect) (api as { sect?: unknown }).sect = createMockSect(api, () => now, sect);
   setIdleApi(api);
   // `battle=farm|boss`: chạy ngay một trận để xem HUD (ảnh, thử)
   if (q.get('battle') === 'boss') {

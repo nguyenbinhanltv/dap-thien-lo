@@ -1201,6 +1201,8 @@
   "idle.sect.left": "còn {t}",
   "idle.sect.hp": "Máu chung của nhóm",
   "idle.sect.mine": "Công Trạng của bạn: {score} · hạng {rank} · {n} lượt",
+  "idle.sect.my.rank": "Hạng",
+  "idle.sect.my.n": "Lượt tuần này",
   "idle.sect.hit": "Khiêu Chiến ({n} lượt)",
   "idle.sect.claim.kill": "Nhận thưởng hạ boss",
   "idle.sect.claim.week": "Nhận thưởng tuần trước (hạng {rank})",

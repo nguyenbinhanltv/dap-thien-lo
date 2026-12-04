@@ -10,6 +10,7 @@
 //   `--only foot-cult,foot-cult-end,foot-cult-focus,foot-forge,…,foot-chal,…` = chân trang dính dùng chung `.idle-foot` của Tu Luyện / Luyện Bảo / Thiên Thử (vừa mở, cuộn hết cỡ, tiêu điểm vào hàng cuối).
 //   `--only bar-forge,bar-cult,bar-chal,bar-stage` = thanh tiêu đề trang + toast đứng yên; game thật `--motion 1 --game 1 --only bar` (save ready + far: trang chủ + 3 trang).
 //   `--only comp,comp-claim,comp-lock,comp-noart,comp-hover,comp-up,comp-set,comp-claimed` = trang Linh Bạn của Tu Luyện (vòng #C39).
+//   `--only sect,sect-claim,sect-spent,sect-lock,sect-noart,sect-hover,sect-board,sect-hit,sect-hit-end,sect-claimed` = Tông Môn của Thiên Thử (vòng #C40, `sect=` giả).
 //   `--views 1280,390,360` chọn khung (mặc định 1280 + 390; 360 = 360×740).
 // Luôn tắt tiếng (?mute=1).
 import { opt } from '../lib/env';
@@ -58,6 +59,16 @@ const compTab = async (pg: Page) => { await pg.getByTestId('idle-cult-comp').cli
 /** Mở Linh Bạn, bấm nút `id`, rời chuột, `ms` sau thì dừng mọi animation (khung GIỮA lúc ấn đóng). */
 const compAct = (id: string, ms: number) => async (pg: Page) => {
   await compTab(pg);
+  await pg.getByTestId(id).click();
+  await pg.mouse.move(2, 2);
+  await pg.waitForTimeout(ms);
+  await pg.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+};
+/** Mở tab Tông Môn của Thiên Thử (API cục bộ có `sect=` giả, vòng #C40), rời chuột. */
+const sectTab = async (pg: Page) => { await pg.getByTestId('idle-ch-sect').click(); await pg.waitForTimeout(900); await pg.evaluate(`document.querySelector('[data-testid=idle-sect]')?.closest('.idle-body')?.scrollTo(0, 0)`); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); };
+/** Mở Tông Môn (băng tông môn ở đầu khung), bấm nút `id`, rời chuột, `ms` sau thì dừng mọi animation (khung GIỮA lúc ấn đóng). */
+const sectAct = (id: string, ms: number) => async (pg: Page) => {
+  await sectTab(pg);
   await pg.getByTestId(id).click();
   await pg.mouse.move(2, 2);
   await pg.waitForTimeout(ms);
@@ -302,6 +313,19 @@ const SHOTS: Shot[] = [
   { name: 'comp-up', query: 'tab=upgrade&demo=far&comp=1', steps: compAct('idle-comp-up-lb_tuyet_vi_ho', 200) },
   { name: 'comp-set', query: 'tab=upgrade&demo=far&comp=1', steps: compAct('idle-comp-set-lb_moc_giap_khoi', 200) },
   { name: 'comp-claimed', query: 'tab=upgrade&demo=far', steps: compAct('idle-comp-claim-lb_tuyet_vi_ho', 240) },
+  // Tông Môn (vòng #C40; `sect=1|claim|spent` = Tông Môn Ải Chủ giả `sectMock.ts`): tuần đang đánh, boss đã hạ + thưởng tuần chờ nhận, hết lượt + Nhật Ải Chủ đã đánh,
+  // khóa cấp (save mid), chặn ô chân dung (ấn mực dự phòng), rê nút Khiêu Chiến, bảng Công Trạng; khung GIỮA lúc ấn đóng: `sect-hit` (đánh một lượt, 220 ms),
+  // `sect-hit-end` (sau khi nhịp xong), `sect-claimed` (nhận thưởng hạ boss, 220 ms)
+  { name: 'sect', query: 'tab=arena&demo=far&sect=1', steps: sectTab },
+  { name: 'sect-claim', query: 'tab=arena&demo=far&sect=claim', steps: sectTab },
+  { name: 'sect-spent', query: 'tab=arena&demo=far&sect=spent', steps: sectTab },
+  { name: 'sect-lock', query: 'tab=arena&sect=1', steps: sectTab },
+  { name: 'sect-noart', query: 'tab=arena&demo=far&sect=1', pre: noPortraits, steps: sectTab },
+  { name: 'sect-hover', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-hit').hover(); await pg.waitForTimeout(400); } },
+  { name: 'sect-board', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-board-toggle').click(); await pg.waitForTimeout(900); await pg.getByTestId('idle-sect-board').scrollIntoViewIfNeeded(); await pg.mouse.move(2, 2); await pg.waitForTimeout(300); } },
+  { name: 'sect-hit', query: 'tab=arena&demo=far&sect=1', steps: sectAct('idle-sect-hit', 220) },
+  { name: 'sect-hit-end', query: 'tab=arena&demo=far&sect=1', steps: async (pg) => { await sectTab(pg); await pg.getByTestId('idle-sect-hit').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(1600); } },
+  { name: 'sect-claimed', query: 'tab=arena&demo=far&sect=claim', steps: sectAct('idle-sect-claim-kill', 220) },
 ];
 
 export default {
