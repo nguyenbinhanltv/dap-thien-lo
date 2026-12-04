@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { type KiemFx } from '../../render/vfx/kiemFx';
+import { type KiemFx, type SwordOpts } from '../../render/vfx/kiemFx';
 
 /**
  * Kịch bản VFX từng chiêu Kiếm tu, port từ `castSkill` của demo "Donghua Cinematic VFX" (`lac-kiem-quyet-v3-thuymac.html`, theme THỦY MẶC `isInk`:
@@ -91,6 +91,10 @@ export const KIEM_HIT_DELAY: Readonly<Record<string, number>> = {
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** Vector nháp cho thân `fx.ticker` (gọi mỗi khung): chỉ dùng cho hàm chép giá trị ngay (`ribbonPush`), không giữ tham chiếu. */
+const _tickP = new THREE.Vector3();
+/** Phi kiếm con của Kiếm Đan (mỗi giây một lần trong ticker): `sword()` chỉ đọc tùy chọn, dùng chung một đối tượng hằng. */
+const KIEM_DAN_CHILD: Readonly<SwordOpts> = { flightDur: 0.24, holdDur: 0.08, scale: 0.65, secondary: true, ribbon: 0.16, sparks: 10, ring: 1.45, ringP: 0.7 };
 
 /** Số định danh theo người ra chiêu (`KiemFx` là singleton; khóa ticker/khe trang trí riêng từng người để hai Kiếm tu cùng ra Kiếm Đan/Phân Anh không đè nhau). */
 const actorIds = new WeakMap<object, number>();
@@ -223,8 +227,9 @@ const kiem_khi_tram: KiemScript = (fx, c, F) => {
     fx.ticker('kkt_rib:' + actorKey(c.actor), 0.32, (_dt, _age, p) => {
       const e = 1 - Math.pow(1 - p, 3);
       pos.lerpVectors(start, end, e);
-      fx.ribbonPush(rL, V(pos.x + lx * 1.55, pos.y, pos.z + lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
-      fx.ribbonPush(rR, V(pos.x - lx * 1.55, pos.y, pos.z - lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
+      // `ribbonPush` chép x/y/z ngay: dùng chung một vector nháp, không `new Vector3` mỗi khung
+      fx.ribbonPush(rL, _tickP.set(pos.x + lx * 1.55, pos.y, pos.z + lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
+      fx.ribbonPush(rR, _tickP.set(pos.x - lx * 1.55, pos.y, pos.z - lz * 1.55), p > 0.7 ? (1 - p) / 0.3 : 1);
       return true;
     }, () => {
       fx.ribbonFree(rL);
@@ -619,7 +624,7 @@ const kiem_dan_ban_menh: KiemScript = (fx, c) => {
         }
         p1.copy(orb).lerp(tgt, 0.4).setY(orb.y + (tgt.y - orb.y) * 0.4 + 2.2);
         p1.z += (fx.rand() - 0.5) * 3;
-        fx.sword(orb, p1, p1, tgt, { flightDur: 0.24, holdDur: 0.08, scale: 0.65, secondary: true, ribbon: 0.16, sparks: 10, ring: 1.45, ringP: 0.7 });
+        fx.sword(orb, p1, p1, tgt, KIEM_DAN_CHILD);
         const hitX = c.tx;
         const hitY = c.ty + 1.2;
         const hitZ = c.tz;

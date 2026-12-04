@@ -146,6 +146,21 @@
 .tm-kit .tm-spr[data-i='stat_lifesteal'] { background-image: var(--tm-img-stat_lifesteal); }
 .tm-kit .tm-spr[data-i='stat_dps'] { background-image: var(--tm-img-stat_dps); }
 .tm-kit .tm-spr[data-i='stat_ehp'] { background-image: var(--tm-img-stat_ehp); }
+/*
+ * Cỡ thị giác của tranh icon (vòng #C48). `contain` đặt mọi tranh vào cùng ô vuông, nên tranh dẹt / mảnh / thưa nét
+ * (núi Thí Luyện 1,4:1; cờ Thiên Thử; kiếm Công kích 0,42:1; mắt Chí mạng…) chỉ phủ 12–32% ô trong khi túi, ấn, giáp phủ 55–67%:
+ * đứng cạnh nhau trên thanh tab / bảng Thuộc Tính trông như icon cỡ nhỏ hơn. Phóng riêng những tranh đó theo độ phủ đo được
+ * (≈ √(0,45 / độ phủ), kẹp 1,1–1,3), bằng `transform` (không đổi bố cục, không cắt ở mép phần tử). Tranh trong đĩa nhỏ của nút cọ
+ * giữ 1 (đĩa chỉ rộng 26 px, phóng thì chạm vành).
+ */
+.tm-kit .tm-spr { transform: scale(var(--tm-spr-k, 1)); }
+.tm-kit .tm-spr:is([data-i='thi'], [data-i='thu']) { --tm-spr-k: 1.2; }
+.tm-kit .tm-spr[data-i='scroll'] { --tm-spr-k: 1.1; }
+.tm-kit .tm-spr[data-i='sword'] { --tm-spr-k: 1.15; }
+.tm-kit .tm-spr[data-i='stat_atk'] { --tm-spr-k: 1.3; }
+.tm-kit .tm-spr:is([data-i='stat_lifesteal'], [data-i='stat_dps']) { --tm-spr-k: 1.2; }
+.tm-kit .tm-spr[data-i='stat_crit'] { --tm-spr-k: 1.12; }
+.tm-kit .tm-brush-ico .tm-spr { --tm-spr-k: 1; }
 /* ── Nền trang tab: giấy lát (phản chiếu liền mạch) dưới lớp loang ── */
 .tm-kit .idle-page {
   background-image: radial-gradient(ellipse at 6% 4%, var(--u-tm-bleed-a), transparent 45%), radial-gradient(ellipse at 98% 96%, var(--u-tm-bleed-b), transparent 45%), var(--tm-img-tex_paper);

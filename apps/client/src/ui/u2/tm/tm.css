@@ -289,7 +289,9 @@ button.tm-ore { cursor: pointer; }
 .tm-tab.is-lock { opacity: 0.5; cursor: help; }
 .tm-tab-s { font-size: 10px; font-weight: 500; color: var(--u-tm-gold); }
 .tm-tab.is-sel .tm-tab-s { color: var(--u-tm-gold-deep); }
-.tm-bw-tab .tm-dot { right: 26%; top: 6px; }
+/* Chấm Báo của tab bám góc trên-phải ICON (icon luôn căn giữa tab, rộng 20 px): trước vòng #C48 đặt `right: 26%` nên ở tab hẹp
+   (390/360 px) chấm đè lên nửa tranh icon thật (đe Luyện Bảo, người ngồi Tu Luyện). Nay chấm nằm ngoài mép icon, chỉ chạm góc. */
+.tm-bw-tab .tm-dot { left: calc(50% + 10px); right: auto; top: 1px; }
 
 /* ── Toast ── */
 .tm-toasts { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }

@@ -114,6 +114,11 @@ export class StatusFx {
     private env: StatusEnv,
   ) {}
 
+  /** Ứng viên của lượt quét, dùng lại giữa các lượt (không cấp phát mảng/đối tượng `{ e, d }` mỗi 0,2 s). */
+  private cand: { e: StatusEnt | null; d: number }[] = [];
+  /** Bộ đệm thứ hai cho `wards` (đổi chỗ mỗi lượt thay vì `new Map`). */
+  private wardsNext = new Map<string, StatusEnt>();
+
   update(dt: number): void {
     this.clock += dt;
     this.acc += dt;
@@ -121,30 +126,61 @@ export class StatusFx {
     this.acc = 0;
     if (this.lab) return;
     const c = this.env.camera().position;
-    const cand: { e: StatusEnt; d: number }[] = [];
-    const wardNow = new Map<string, StatusEnt>();
+    const cand = this.cand;
+    let n = 0;
+    const wardNow = this.wardsNext;
+    wardNow.clear();
     for (const e of this.env.entities()) {
       const d = Math.hypot(e.x - c.x, e.z - c.z);
       if (d > STATUS_DIST) continue;
-      cand.push({ e, d });
+      const slot = cand[n];
+      if (slot) {
+        slot.e = e;
+        slot.d = d;
+      } else cand[n] = { e, d };
+      n++;
       if (e.kind === 'ward') wardNow.set(e.id, e);
     }
     // Khiên vừa hết/vỡ: mảnh mai rùa tản ra một lần ở chỗ cuối cùng.
-    for (const [id, e] of this.wards) if (!wardNow.has(id)) this.playEnd(e);
+    this.wards.forEach(this.endIfGone);
+    this.wardsNext = this.wards;
+    this.wardsNext.clear(); // thả ảnh chụp khiên lượt trước ngay (không giữ `actor` thêm một lượt)
     this.wards = wardNow;
-    if (!cand.length) {
+    if (!n) {
       if (this.next.size) this.next.clear();
       return;
     }
-    cand.sort((a, b) => a.d - b.d);
+    // Sắp gần → xa bằng chèn (ổn định như `Array.sort`, không closure, chỉ trên `n` ô đầu của bộ đệm)
+    for (let i = 1; i < n; i++) {
+      const x = cand[i]!;
+      const xe = x.e;
+      const xd = x.d;
+      let j = i - 1;
+      while (j >= 0 && cand[j]!.d > xd) {
+        cand[j + 1]!.e = cand[j]!.e;
+        cand[j + 1]!.d = cand[j]!.d;
+        j--;
+      }
+      cand[j + 1]!.e = xe;
+      cand[j + 1]!.d = xd;
+    }
     const crowded = this.env.live() >= OTHERS_FX_LIVE_MAX;
-    for (const { e } of cand.slice(0, STATUS_MAX_ENTS)) {
+    const lim = Math.min(n, STATUS_MAX_ENTS);
+    for (let i = 0; i < lim; i++) {
+      const e = cand[i]!.e!;
       if (crowded && !e.mine) continue;
       this.play(e, false);
     }
+    // thả tham chiếu thực thể (bộ đệm sống lâu hơn lượt quét)
+    for (let i = 0; i < n; i++) cand[i]!.e = null;
     // Dọn mốc của thực thể không còn trạng thái.
     if (this.next.size > 64) for (const [k, at] of this.next) if (this.clock - at > 5) this.next.delete(k);
   }
+
+  /** `Map.forEach` trên khiên của lượt trước: khiên không còn ở lượt này thì phát cảnh vỡ. */
+  private readonly endIfGone = (e: StatusEnt, id: string): void => {
+    if (!this.wardsNext.has(id)) this.playEnd(e);
+  };
 
   /** Phát cảnh khiên vỡ (cũng dùng cho phòng thử `fx_st_ward_end`). */
   playEnd(e: StatusEnt): void {
