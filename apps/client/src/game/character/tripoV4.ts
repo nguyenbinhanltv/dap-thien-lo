@@ -18,7 +18,7 @@ import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
-import { BODY_CLIPS, type BodyOffset, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
+import { BODY_CLIPS, type BodyOffset, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
@@ -370,6 +370,7 @@ const _leanQ = new THREE.Quaternion();
 const _leanAxis = new THREE.Vector3();
 const _leanLocal = new THREE.Vector3();
 const _leanD = { x: 0, z: 0 };
+const _chestD = { lean: 0, clip: 0 };
 const _torsoA = new THREE.Vector3();
 const _torsoB = new THREE.Vector3();
 /** Trạng thái nền phát clip chạy (chạy tới, lùi/ngang lùi về clip chạy, #C69): lớp đổ theo hướng chạy (#C72) chạy ở đây. */
@@ -400,6 +401,8 @@ class TripoV4Player extends SkinnedPlayer {
   /** #C72: độ đổ đầu − chậu của pose NỀN (chưa có lớp code, rad, hệ `inner`), làm mượt; đo ở khung mixer vừa ghi pose (`measureTorso`). */
   private torso = { x: 0, z: 0, ok: false };
   private torsoBones: { head: THREE.Object3D; hip: THREE.Object3D } | null = null;
+  /** #C75: yaw hướng trước của ngực (so với gốc rig) sau vặn + lò xo, TRƯỚC độ đổ; đo ở khung mixer vừa ghi pose. NaN = chưa đo. */
+  private chestY0 = Number.NaN;
   /**
    * Xương thân trên nhận độ đổ khinh công (`RUN_LEAN_BONES`): `base` = quay mixer đặt khung này, `out` = quay đã ghi (bằng nhau nghĩa là mixer chưa ghi lại
    * — vd. khựng đòn — nên cộng lại từ `base` cũ, không chồng góc).
@@ -500,6 +503,23 @@ class TripoV4Player extends SkinnedPlayer {
     }
     o.strength = a.dead ? 0 : 1;
     if (o.apply(dt, this.root.position)) this.rigChanged();
+  }
+
+  /**
+   * #C75: ngực đúng hướng ngắm. Đo hướng trước của xương ngực sau độ đổ, quay thêm đốt ngực quanh trục đứng (`chestAim`): bù phần lệch độ đổ gây ra
+   * cho ngực đã vặn (#C72 làm thân đứng thẳng hơn khi chạy lùi/ngang) và, lúc giữ hướng ngắm tới khung chém, một phần có trần của tư thế vai clip
+   * Tay cầm kiếm quay ngược đúng góc đó: hướng kiếm / vệt kiếm giữ như trước lớp này (đo #C75: quay theo ngực làm kiếm lệch thêm 2–7°).
+   * Tắt khi chết / LOD xa / clip có lớp thân xoay riêng. Không cấp phát.
+   */
+  private aimChestLayer(ik: IkRig | null, a: AnimState): void {
+    if (!ik || a.dead || this.lodLevel !== 0 || !Number.isFinite(this.chestY0)) return;
+    const b = this.body;
+    const w = b && !b.lunge ? 0 : this.chestAimW;
+    const tw = this.twistRad;
+    if (!(w > 0) && !(Math.abs(tw) > 1e-4)) return;
+    const c = chestAim(this.chestY0, ik.chestYaw(), tw, w, _chestD);
+    const rad = c.lean + c.clip;
+    if (ik.aimChest(rad, rad)) this.rigChanged();
   }
 
   /** Trả lớp thân về nghỉ (không nghiêng, không nâng, bỏ clip thân đang chạy). */
@@ -636,9 +656,17 @@ class TripoV4Player extends SkinnedPlayer {
   }
 
   override update(dt: number, a: AnimState): void {
+    // #C75: gỡ lớp chỉnh ngực của khung trước TRƯỚC mọi lớp khác (lò xo `Spine02`, vặn ngực) để lớp nào cũng thấy đúng quay gốc của mình
+    const ik = this.ikRig;
+    if (ik?.aimChest(0)) this.rigChanged();
     this.stepFlight(dt);
     super.update(dt, a);
+    if (ik) {
+      const L0 = this.leanBones[0];
+      if (!L0 || !L0.bone.quaternion.equals(L0.out)) this.chestY0 = ik.chestYaw();
+    }
     this.applyBody(dt, a);
+    this.aimChestLayer(ik, a);
     this.rareIdle(dt, a);
     const want = this.swordDrawn;
     if (want === this.curled) return;

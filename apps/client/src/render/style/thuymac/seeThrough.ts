@@ -9,6 +9,8 @@
 //   (Tháp, Luận Đạo, phát lại, `?style=goc`) độ mạnh 0 nên không đổi gì. Không thêm draw call.
 // - Ải Chủ đang GỒNG đòn (#C41: vạch báo đặc chiêu / vung đòn thường) thì vòng thu còn `TM_SEE_WIND` × bán kính trong `TM_SEE_WIND_EASE` giây:
 //   đầu / vuốt đang báo đòn trên thân không bị lỗ ăn mất, người chơi vẫn thấy ngực mình.
+// - Tinh anh Biển Quái (#C73) dùng cùng lớp với kênh uniform riêng `'elite'` (vòng `TM_SEE_ELITE_R` nhỏ hơn, do `HordeLayer` ghi, co lại lúc tinh anh
+//   gồng đặc chiêu); Ải Chủ giữ kênh `'boss'`.
 import * as THREE from 'three/webgpu';
 import { cameraProjectionMatrix, cameraViewMatrix, color, Discard, float, Fn, If, mix, mx_noise_float, output, positionLocal, positionView, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -38,20 +40,37 @@ export const TM_SEE_WIND_EASE = 0.15;
 /** Khóa trên `material.userData`: material đã gắn lớp nhìn xuyên. */
 export const TM_SEE_PATCHED = 'tmSeeThrough';
 
-/** xyz = điểm ngực người chơi (thế giới), w = độ mạnh 0..1. */
-const target = uniform(new THREE.Vector4(0, 0, 0, 0));
-/** Hệ số bán kính vòng (1 = `TM_SEE_R`; `TM_SEE_WIND` lúc Ải Chủ gồng đòn). */
-const radMul = uniform(1);
+/**
+ * Tinh anh Biển Quái (#C73): kênh riêng, vòng nhỏ hơn. Camera Biển Quái lùi xa (26 m, nghiêng 57°) nên dáng người chơi trên màn hình chỉ cao ~1 m
+ * (đo ở độ sâu người chơi) quanh điểm giữa thân: vòng `TM_SEE_ELITE_R` ôm vừa thân + vòng chân, thân tinh anh ngoài vòng (đầu, đuôi, vuốt đang vung)
+ * vẫn đọc được. Ải Chủ giữ kênh mặc định `TM_SEE_R`. Hai kênh độc lập: Ải Chủ và tinh anh cùng sân không giành uniform của nhau.
+ */
+export const TM_SEE_ELITE_R = 0.85;
+
+/** Kênh nhìn xuyên: uniform vị trí người chơi + độ mạnh, hệ số bán kính, bán kính gốc (m). */
+interface SeeChannel {
+  /** xyz = điểm ngực người chơi (thế giới), w = độ mạnh 0..1. */
+  readonly target: ReturnType<typeof uniform<THREE.Vector4>>;
+  /** Hệ số bán kính vòng (1 = bán kính gốc; `TM_SEE_WIND` lúc gồng đòn). */
+  readonly radMul: ReturnType<typeof uniform<number>>;
+  readonly r: number;
+}
+
+export type TmSeeChannel = 'boss' | 'elite';
+
+const channel = (r: number): SeeChannel => ({ target: uniform(new THREE.Vector4(0, 0, 0, 0)), radMul: uniform(1), r });
+const CHANNELS: Record<TmSeeChannel, SeeChannel> = { boss: channel(TM_SEE_R), elite: channel(TM_SEE_ELITE_R) };
 
 /** Ghi vị trí người chơi + độ mạnh + hệ số bán kính (gọi mỗi khung từ sân khấu chơi tay; không cấp phát). `w` = 0 tắt hẳn. */
-export function tmSeeThroughSet(x: number, y: number, z: number, w: number, rMul = 1): void {
-  (target.value as THREE.Vector4).set(x, y, z, w);
-  radMul.value = rMul;
+export function tmSeeThroughSet(x: number, y: number, z: number, w: number, rMul = 1, ch: TmSeeChannel = 'boss'): void {
+  const c = CHANNELS[ch];
+  (c.target.value as THREE.Vector4).set(x, y, z, w);
+  c.radMul.value = rMul;
 }
 
 /** Hệ số bán kính hiện tại (để kiểm / công cụ đo). */
-export function tmSeeThroughRadius(): number {
-  return radMul.value as number;
+export function tmSeeThroughRadius(ch: TmSeeChannel = 'boss'): number {
+  return CHANNELS[ch].radMul.value as number;
 }
 
 /** Bước pha co vòng `u` 0..1 về đích `wind` (Ải Chủ đang gồng đòn = 1) trong `TM_SEE_WIND_EASE` giây (hàm thuần). */
@@ -67,8 +86,8 @@ export function tmSeeWindMul(u: number): number {
 }
 
 /** Độ mạnh hiện tại (để kiểm / công cụ đo). */
-export function tmSeeThroughLevel(): number {
-  return (target.value as THREE.Vector4).w;
+export function tmSeeThroughLevel(ch: TmSeeChannel = 'boss'): number {
+  return (CHANNELS[ch].target.value as THREE.Vector4).w;
 }
 
 /** Bước làm mượt độ mạnh về đích `want` (0/1) trong `TM_SEE_FADE` giây (hàm thuần). */
@@ -88,10 +107,12 @@ export function tmSeeCut(q: number, ahead: number, w: number): number {
 
 /**
  * Gắn lớp nhìn xuyên vào material của Ải Chủ (gọi một lần lúc dựng, SAU `tmBossReadable`/`tmHurtInk`: bọc `outputNode` đã có). `height` = chiều
- * cao thân theo đơn vị model (hạt nhiễu mép lỗ cùng cỡ bất kể asset). Material trong suốt (`ghost`) không gắn.
+ * cao thân theo đơn vị model (hạt nhiễu mép lỗ cùng cỡ bất kể asset). Material trong suốt (`ghost`) không gắn. `ch` = kênh uniform (Ải Chủ mặc
+ * định; tinh anh Biển Quái `'elite'`, vòng nhỏ). Material đã gắn (kênh nào cũng vậy) thì giữ nguyên: một material chỉ một lớp nhìn xuyên.
  */
-export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1): M {
+export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1, ch: TmSeeChannel = 'boss'): M {
   if (m.userData[TM_SEE_PATCHED] || m.transparent) return m;
+  const { target, radMul, r: baseR } = CHANNELS[ch];
   const freq = 12 / Math.max(0.05, height);
   const src = (m.outputNode as Node | null) ?? output;
   // Mọi thứ trong MỘT hàm bọc `outputNode` (cuối shader màu): tính mức ăn / ngưỡng, bỏ điểm ảnh (`Discard`) khi vượt ngưỡng, không thì tô viền.
@@ -107,7 +128,7 @@ export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1): M 
       const tV = cameraViewMatrix.mul(vec4(target.xyz, 1)).toVar();
       const tC = cameraProjectionMatrix.mul(tV);
       const tN = tC.xy.div(tC.w).toVar();
-      const R = radMul.mul(TM_SEE_R);
+      const R = radMul.mul(baseR);
       const rx = cameraProjectionMatrix.mul(tV.add(vec4(R, 0, 0, 0)));
       const ry = cameraProjectionMatrix.mul(tV.add(vec4(0, R, 0, 0)));
       const rad = vec2(rx.x.div(rx.w).sub(tN.x).abs(), ry.y.div(ry.w).sub(tN.y).abs()).max(vec2(1e-4));
@@ -138,6 +159,7 @@ export function tmSeeThrough<M extends THREE.NodeMaterial>(m: M, height = 1): M 
   });
   m.outputNode = see(src);
   m.userData[TM_SEE_PATCHED] = true;
+  m.userData.tmSeeCh = ch;
   m.needsUpdate = true;
   return m;
 }

@@ -18,6 +18,7 @@ import { FLAGS } from '../../base/flags';
 import { buildNode } from '../core/models';
 import { type AnimState, type CharacterView, type SkillEvent } from '../character/view';
 import { MonsterSkins } from '../character/monsterSkins';
+import { SkinnedMonster } from '../character/skinned';
 import { type PlayerLook } from '../character/playerSkins';
 import { PlayerSkinsV4 } from '../character/tripoV4';
 import { HeadBars } from './headBars';
@@ -686,6 +687,21 @@ export class EntityManager {
   preloadMonster(type: string): void {
     const def = MONSTER.get(type);
     if (def) this.skins.pending(def);
+  }
+
+  /**
+   * Bản dựng tạm có xương của loại quái `type` để lớp trình bày gắn thêm lớp shader lên material DÙNG CHUNG của loại đó rồi biên dịch trước, trước
+   * khi quái ra sân (Biển Quái: nhìn xuyên tinh anh, #C73). `null` = asset còn đang nạp (hỏi lại sau); `'none'` = loại này không có model có xương
+   * (model khối / nạp lỗi), đừng hỏi nữa. Nơi gọi `dispose()` bản tạm (không đụng material / geometry dùng chung).
+   */
+  monsterSkinProbe(type: string): SkinnedMonster | null | 'none' {
+    const def = MONSTER.get(type);
+    if (!def) return 'none';
+    if (this.skins.pending(def)) return null;
+    const v = this.skins.create(def);
+    if (v instanceof SkinnedMonster) return v;
+    v.dispose();
+    return 'none';
   }
 
   /** Nhờ renderer biên dịch trước skin quái vừa nạp (T5). */

@@ -231,6 +231,54 @@ describe('vặn cột sống khi ra chiêu lúc chạy (#C60)', () => {
   });
 });
 
+describe('ngực đúng hướng ngắm (#C75)', () => {
+  it('chestYaw đo hướng trước của xương ngực: 0 lúc nghỉ, bằng góc vặn; aimChest bù độ đổ quanh trục ngang về đúng góc vặn và gỡ không cộng dồn', () => {
+    for (const [name, rig] of rigs()) {
+      rig.reset();
+      const b = rig.bones;
+      expect(rig.chestYaw(), name).toBeCloseTo(0, 4);
+      rig.twistSpine(0.6);
+      rig.root.updateMatrixWorld(true);
+      const y0 = rig.chestYaw();
+      expect(y0, name).toBeCloseTo(0.6, 3);
+      // độ đổ: quay đốt eo quanh trục ngang của rig (như `leanSpine`) làm lệch yaw ngực đã vặn
+      const spine = b.spine!;
+      const qLean = spine.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(rig.root.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(qLean);
+      spine.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, 0.5));
+      rig.root.updateMatrixWorld(true);
+      const y1 = rig.chestYaw();
+      expect(Math.abs(wrapA(y1 - y0)), name).toBeGreaterThan(0.02);
+      const top = b.spine2 ?? b.spine1 ?? spine;
+      const q1 = top.quaternion.clone();
+      expect(rig.aimChest(wrapA(y0 - y1)), name).toBe(true);
+      expect(rig.chestYaw(), name).toBeCloseTo(y0, 4);
+      // lần gọi sau gỡ lần trước (mixer không ghi lại), không cộng dồn
+      rig.aimChest(wrapA(y0 - y1));
+      expect(rig.chestYaw(), name).toBeCloseTo(y0, 4);
+      expect(rig.aimChest(0), name).toBe(true);
+      expect(top.quaternion.angleTo(q1), name).toBeLessThan(1e-6);
+      expect(rig.aimChest(0), name).toBe(false);
+      // `armKeep`: tay cầm kiếm quay ngược phần đó, hướng kiếm (yaw) giữ nguyên dù ngực quay
+      const blade = () => {
+        const q = b.handR!.getWorldQuaternion(new THREE.Quaternion()).premultiply(rig.root.getWorldQuaternion(new THREE.Quaternion()).invert());
+        const v = rig.bladeLocal.clone().applyQuaternion(q);
+        return Math.atan2(v.x, v.z);
+      };
+      const bl0 = blade();
+      const c0 = rig.chestYaw();
+      rig.aimChest(0.25, 0.25);
+      rig.root.updateMatrixWorld(true);
+      expect(wrapA(rig.chestYaw() - c0), name).toBeCloseTo(0.25, 4);
+      expect(wrapA(blade() - bl0), name).toBeCloseTo(0, 4);
+      rig.aimChest(0);
+      rig.root.updateMatrixWorld(true);
+      expect(wrapA(blade() - bl0), name).toBeCloseTo(0, 6);
+      rig.reset();
+    }
+  });
+});
+
 const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 describe('hướng đảo 180°', () => {

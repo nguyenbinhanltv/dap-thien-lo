@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROWD_SEE_FADE, CROWD_SEE_R, crowdSeeGate, crowdSeeStep } from './crowdMesh';
+import { CROWD_SEE_FADE, CROWD_SEE_R, CROWD_SEE_SHADOW, crowdSeeGate, crowdSeeShadowFade, crowdSeeStep } from './crowdMesh';
 
 // camera ở phía +z của người chơi (hướng người chơi → camera = (0, 1))
 const CX = 0;
@@ -50,5 +50,16 @@ describe('nhìn xuyên bầy (#C68)', () => {
     expect(n * dt).toBeCloseTo(CROWD_SEE_FADE, 1);
     expect(crowdSeeStep(1, 0, dt)).toBeCloseTo(1 - dt / CROWD_SEE_FADE, 9);
     expect(crowdSeeStep(0.02, 0, 1)).toBe(0);
+  });
+
+  it('bóng con bị đục nhạt hẳn nhưng không mất trắng (#C73)', () => {
+    expect(CROWD_SEE_SHADOW).toBeGreaterThan(0.6);
+    expect(CROWD_SEE_SHADOW).toBeLessThan(1);
+    // giữa elip (dưới chân người chơi) nhạt hết mức, ngoài elip / con không qua cổng giữ nguyên
+    expect(crowdSeeShadowFade(0, 1)).toBeCloseTo(1 - CROWD_SEE_SHADOW, 6);
+    expect(crowdSeeShadowFade(1.2, 1)).toBe(1);
+    expect(crowdSeeShadowFade(0, 0)).toBe(1);
+    // mép mềm: giảm đều theo q
+    expect(crowdSeeShadowFade(0.75, 1)).toBeGreaterThan(crowdSeeShadowFade(0.5, 1));
   });
 });
