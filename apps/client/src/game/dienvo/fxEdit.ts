@@ -5,7 +5,7 @@
 // `safePtr`/`Object.hasOwn`/không tạo khóa mới) và ngăn hoàn tác chung; runner dùng giá trị mới ở lần lặp kế. "Lưu vào JSON" qua cổng dev có sẵn.
 // Chỉ phòng tập dev; không đổi `packages/shared`, không gửi gì lên server.
 import { FX_TIMELINE } from '@dtl/content';
-import type { FxEvent, FxTimeline } from '@dtl/shared';
+import { validateFxTimeline, type FxEvent, type FxTimeline } from '@dtl/shared';
 import { FX_LAYER_OFF, FX_SCREEN_OFF, setFxLayerScope } from '../fx/fxTimeline';
 import type { LiveData } from './liveData';
 import type { UndoStack } from './undo';
@@ -121,6 +121,8 @@ export class DvFxEdit {
       setFxLayerScope(null);
       return;
     }
+    // Solo chỉ đánh dấu chỉ số < `events.length`: đúng vì bàn thử phát với `combo: -1`, không biến thể (fxbench `fire`). Khi xem trước có combo/biến thể
+    // (sự kiện nối thêm sau `events`), phải mở rộng cả phần nối thêm, nếu không chúng lọt qua Solo.
     if (this.solo >= 0) for (let i = 0; i < tl.events.length; i++) i !== this.solo && FX_LAYER_OFF.add(i);
     else for (const i of this.off) FX_LAYER_OFF.add(i);
     if (this.screenOff) FX_LAYER_OFF.add(FX_SCREEN_OFF);
@@ -302,6 +304,14 @@ export class DvFxEdit {
   /** Ghi timeline đang sửa xuống file (cổng dev `/__dienvo/json`; nội dung như cũ thì không ghi). */
   async save(): Promise<{ ok: boolean; err?: string; unchanged?: boolean }> {
     if (!this.path) return { ok: false, err: 'chưa có timeline' };
+    // Luật xuyên sự kiện (tổng hạt, tầng…) không kẹp được theo từng trường: timeline vi phạm thì không ghi xuống file.
+    const tl = this.timeline();
+    const warn = tl ? validateFxTimeline(tl, () => true) : [];
+    if (warn.length) {
+      this.err = warn[0]!;
+      this.bump();
+      return { ok: false, err: warn[0]! };
+    }
     await this.live.load(this.path);
     const r = await this.live.save(this.path);
     this.err = r.ok ? '' : (r.err ?? '');

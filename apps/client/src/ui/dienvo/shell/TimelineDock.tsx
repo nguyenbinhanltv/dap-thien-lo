@@ -58,8 +58,8 @@ const read = (ctx: DienVoCtx): DockState => ({
 const sig = (tk: DvTrack | null): string =>
   tk ? tk.rows.map((r) => `${r.key}:${r.label}:${r.t0}:${r.dur}:${r.marks?.length ?? 0}:${r.segs?.map((g) => g.t0).join(',') ?? ''}`).join('|') + `|${tk.dur}|${tk.span ? `${tk.span.a}-${tk.span.b}` : ''}` : '';
 
+/** So trạng thái trừ chữ ký track (chữ ký tính một lần mỗi khung ở vòng rAF, không dựng lại cho bản cũ). */
 const same = (a: DockState, b: DockState): boolean =>
-  sig(a.track) === sig(b.track) &&
   a.ev === b.ev &&
   a.frames === b.frames && a.paused === b.paused && a.rate === b.rate && a.loop === b.loop && Math.abs((a.track?.t ?? 0) - (b.track?.t ?? 0)) < 1e-3 && a.track?.rows.length === b.track?.rows.length && a.track?.active === b.track?.active && a.track?.kind === b.track?.kind;
 
@@ -88,13 +88,17 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   const fe = ctx.fxEdit;
   // kéo thanh sự kiện (DV2-3b): giữ mốc/thời lượng lúc nhấn + tỉ lệ px→giây của lúc nhấn (trục đổi độ dài trong lúc kéo)
   const edrag = useRef<FxDrag | null>(null);
+  const rowOrder = useRef<string[]>([]);
   useEffect(() => {
     let raf = 0;
     let last = read(ctx);
+    let lastSig = sig(last.track);
     const loop = (): void => {
       const n = read(ctx);
-      if (!same(n, last)) {
+      const ns = sig(n.track);
+      if (ns !== lastSig || !same(n, last)) {
         last = n;
+        lastSig = ns;
         setS(n);
       }
       raf = requestAnimationFrame(loop);
@@ -110,6 +114,12 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   const compact = !!ctx.act;
   const tk = s.track;
   const dur = tk?.dur ?? 1;
+  // Đang kéo một thanh sự kiện: giữ thứ tự hàng của lúc nhấn (hàng xếp theo mốc; React dời nút DOM khi thứ tự đổi làm Chromium bỏ pointer capture, cú kéo đứt).
+  let rows = tk?.rows ?? [];
+  if (edrag.current && rowOrder.current.length) {
+    const pos = new Map(rowOrder.current.map((k, i) => [k, i]));
+    rows = [...rows].sort((a, b) => (pos.get(a.key) ?? Infinity) - (pos.get(b.key) ?? Infinity));
+  } else rowOrder.current = rows.map((r) => r.key);
   const at = drag ?? tk?.t ?? 0;
   const pct = (v: number): string => `${Math.max(0, Math.min(100, (v / dur) * 100))}%`;
   const tAt = (e: PointerEvent): number => {
@@ -212,9 +222,9 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
                   </i>
                 ))}
               </div>
-              {tk.rows.map((r, i) =>
+              {rows.map((r, i) =>
                 tk.edit && fe && r.idx !== undefined ? (
-                  <FxLane key={r.key} fe={fe} row={r} n={i + 1} dur={dur} drag={edrag} />
+                  <FxLane key={r.key} fe={fe} row={r} n={i + 1} dur={dur} drag={edrag} ver={s.ev} />
                 ) : (
                 <div key={r.key} className="dv-tl-row" data-active={r.key === tk.active} data-hidden={hid.has(r.key)}>
                   <span className="dv-tl-hc">

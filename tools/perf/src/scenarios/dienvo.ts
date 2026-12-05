@@ -802,6 +802,15 @@ export default {
         else {
           const file = path.join(ROOT, 'packages/content/data/fx', `${s.id}.json`);
           const raw0 = fs.readFileSync(file);
+          // trả file FX về y nguyên cả khi tiến trình bị ngắt giữa hai lần ghi (SIGINT/SIGTERM của devserver gọi process.exit → 'exit')
+          const restore = (): void => {
+            try {
+              if (!fs.readFileSync(file).equals(raw0)) fs.writeFileSync(file, raw0);
+            } catch (e) {
+              console.error(`fxedit: không trả lại được ${file}: ${String(e)}`);
+            }
+          };
+          process.on('exit', restore);
           try {
             await tid(pg, `dienvo-fe-pick-${s.idx}`).click();
             await tid(pg, 'dienvo-fe-card').waitFor({ timeout: 10_000 });
@@ -879,7 +888,8 @@ export default {
             if (!w1.ok || w1.unchanged || changed !== 1 || !w2.ok || !same) all.push(`fxedit: lưu thử hỏng (${fxEditRes.save})`);
             console.log(`  fxedit: ${s.id}#${s.idx} alpha ${v0}→${v1} · ảnh lệch ${diff}% (nhiễu ${noise}%) · Ctrl+Z ${fxEditRes.undo ? 'ok' : 'HỎNG'} · lặp ${fxEditRes.loop ? 'ok' : 'HỎNG'} · ${fxEditRes.save}`);
           } finally {
-            if (!fs.readFileSync(file).equals(raw0)) fs.writeFileSync(file, raw0);
+            restore();
+            process.off('exit', restore);
             await pg.evaluate(() => {
               const fe = window.__dienvo!.fxEdit!;
               fe.preview(false);

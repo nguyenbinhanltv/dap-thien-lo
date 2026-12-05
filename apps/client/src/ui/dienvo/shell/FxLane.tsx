@@ -1,4 +1,4 @@
-import type { MutableRefObject, PointerEvent } from 'react';
+import { memo, type MutableRefObject, type PointerEvent } from 'react';
 import { t } from '@dtl/content';
 import type { DvFxEdit } from '../../../game/dienvo/fxEdit';
 import { snapFrame } from '../../../game/dienvo/fxEditData';
@@ -23,7 +23,24 @@ const pctOf = (v: number, dur: number): string => `${Math.max(0, Math.min(100, (
  * lần phát (neo `hit` × mốc trúng; lần đầu là thanh chính có hai mép kéo được). Chọn = viền kim. Kéo thân = dời mốc `t`, kéo mép phải = thời lượng, mép trái
  * = dời mốc giữ điểm tắt; hít khung 1/60 s; thả chuột = niêm một bước hoàn tác (Ctrl+Z).
  */
-export function FxLane({ fe, row: r, n, dur, drag }: { fe: DvFxEdit; row: DvTrackRow; n: number; dur: number; drag: MutableRefObject<FxDrag | null> }) {
+interface FxLaneProps {
+  fe: DvFxEdit;
+  row: DvTrackRow;
+  n: number;
+  dur: number;
+  drag: MutableRefObject<FxDrag | null>;
+  /** Phiên bản trạng thái của bộ chỉnh (`fe.ver`): chọn/mắt/solo/khóa đổi thì vẽ lại hàng. */
+  ver: number;
+}
+
+const segsSame = (a: DvTrackRow['segs'], b: DvTrackRow['segs']): boolean => a === b || (!!a && !!b && a.length === b.length && a.every((g, i) => g.t0 === b[i]!.t0 && g.dur === b[i]!.dur));
+const rowSame = (a: DvTrackRow, b: DvTrackRow): boolean =>
+  a === b || (a.key === b.key && a.idx === b.idx && a.label === b.label && a.t0 === b.t0 && a.dur === b.dur && a.tone === b.tone && a.skip === b.skip && a.type === b.type && segsSame(a.segs, b.segs));
+
+/** Hàng chỉ vẽ lại khi dữ liệu hàng hay trạng thái bộ chỉnh đổi (Thanh thời gian vẽ lại mỗi khung khi playhead chạy; track mới mỗi lần đọc). */
+export const FxLane = memo(FxLaneRow, (p, q) => p.fe === q.fe && p.n === q.n && p.dur === q.dur && p.drag === q.drag && p.ver === q.ver && rowSame(p.row, q.row));
+
+function FxLaneRow({ fe, row: r, n, dur, drag }: FxLaneProps) {
   const idx = r.idx!;
   const shown = fe.shown(idx);
   const sel = fe.sel === idx;
@@ -90,11 +107,12 @@ export function FxLane({ fe, row: r, n, dur, drag }: { fe: DvFxEdit; row: DvTrac
                 onPointerMove={move}
                 onPointerUp={end}
                 onPointerCancel={end}
+                onLostPointerCapture={end}
                 title={t('dienvo.fxedit.bar_hint', { t: g.t0.toFixed(3).replace('.', ','), dur: g.dur.toFixed(3).replace('.', ',') })}
                 data-testid={`dienvo-fe-bar-${idx}`}
               >
-                <i className="dv-fe-edge" data-edge="start" onPointerDown={(e) => start(e, 'start')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} aria-hidden="true" />
-                <i className="dv-fe-edge" data-edge="end" onPointerDown={(e) => start(e, 'end')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} aria-hidden="true" />
+                <i className="dv-fe-edge" data-edge="start" onPointerDown={(e) => start(e, 'start')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} aria-hidden="true" />
+                <i className="dv-fe-edge" data-edge="end" onPointerDown={(e) => start(e, 'end')} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} aria-hidden="true" />
               </b>
             ) : (
               <b key={i} className="dv-tl-bar-seg dv-fe-echo" data-tone={r.tone} style={{ left: pctOf(Math.max(0, g.t0), dur), width: `max(6px, ${pctOf(g.dur, dur)})` }} aria-hidden="true" />

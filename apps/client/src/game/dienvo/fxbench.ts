@@ -37,6 +37,8 @@ export const DV_SWORD_STYLES: readonly LongUyenStyleKey[] = LONG_UYEN_STYLE_KEYS
 const GAP = 1.6;
 const PER_RANK = 10;
 /** Sid riêng của bàn thử (không trùng người chơi/quái): env của bàn trả mọi tra cứu, nên không cần là sid thật. */
+/** Số bước tối đa khi tua nhanh tới đầu đoạn xem trước (`fireAt`). */
+const FF_MAX_STEPS = 30;
 const SID = '~dvfx';
 const log = logger('dvfx');
 
@@ -400,10 +402,11 @@ export class DvFxBench {
   /**
    * Phát lại rồi tua nhanh tới giây `t0` trong CÙNG khung (bơm runner + VFX từng bước 1/60 s, như làm nóng): hình của đoạn trước `t0` đã ra và già đúng tuổi,
    * playhead đứng ở `t0`. Rung/chớp/khựng/âm của phần bỏ qua bị nuốt (`ff`). Dùng cho "Xem trước đoạn".
+   * Trần `FF_MAX_STEPS` bước: đoạn đầu dài thì bước thô hơn 1/60 s (sự kiện vẫn phát đủ, hạt già gần đúng) để khung tua không vọt hàng chục ms mỗi vòng lặp.
    */
   fireAt(t0: number): void {
     this.fire();
-    const step = 1 / 60;
+    const step = Math.max(1 / 60, t0 / FF_MAX_STEPS);
     this.ff = true;
     try {
       let t = 0;

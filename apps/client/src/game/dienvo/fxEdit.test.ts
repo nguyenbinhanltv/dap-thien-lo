@@ -191,6 +191,29 @@ describe('bộ chỉnh sự kiện FX (fxEdit.ts)', () => {
     expect(fe.dirty(0, 'alpha')).toBe(false);
   });
 
+  it('Lưu bị chặn khi timeline vi phạm luật validateFxTimeline (luật xuyên sự kiện không kẹp theo trường)', async () => {
+    const { fe, writes } = rig();
+    await fe.set(0, 'alpha', 0.4);
+    (cur()[1] as { amount: number }).amount = 5; // chớp vượt trần
+    const r = await fe.save();
+    expect(r.ok).toBe(false);
+    expect(fe.err).toBeTruthy();
+    expect(writes).toHaveLength(0);
+  });
+
+  it('bước Kiểm: Ctrl+Z hỏng thì KHÔNG lưu thử (không ghi giá trị đã sửa vào file thật), báo hỏng', async () => {
+    const { fe, writes, disk } = rig();
+    const r = await fxEditCheck(
+      { edit: fe, open: async () => true, played: () => 3, pressUndo: () => {}, wait: () => new Promise((res) => setTimeout(res, 0)) },
+      [{ skill: 'x', owner: 'kiem_tu', id: ID }],
+    );
+    expect(r.ok).toBe(false);
+    expect(r.why).toContain('undo');
+    expect(writes).toHaveLength(0);
+    expect((disk[P] as typeof TL).events[0]!.alpha).toBe(0.8);
+    expect(cur()[0]!.alpha).toBe(0.8);
+  });
+
   it('bước Kiểm: chọn mẫu mesh có alpha; đổi → lặp → Ctrl+Z → lưu thử không ghi', async () => {
     const { fe, undo, writes } = rig();
     expect(fxEditSample([{ skill: 'x', owner: 'kiem_tu', id: ID }])).toMatchObject({ id: ID, idx: 0 });

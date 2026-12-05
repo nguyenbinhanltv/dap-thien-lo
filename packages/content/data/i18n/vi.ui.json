@@ -1492,6 +1492,8 @@
   "dienvo.fxedit.span": "{a} – {b} s",
   "dienvo.fxedit.span_off": "cả timeline",
   "dienvo.fxedit.warn": "Cảnh báo dữ liệu timeline",
+  "dienvo.fxedit.gen_hint": "Nhiều timeline sinh từ công thức tools/vfx/gen-fx-*.py: chạy lại script sẽ ghi đè sửa tay, nhớ chép thay đổi vào công thức.",
+  "dienvo.fxedit.save_blocked": "Timeline vi phạm luật dữ liệu (xem cảnh báo bên dưới): sửa lại trước khi lưu",
   "dienvo.fxedit.eye": "Bật/tắt sự kiện (áp ngay, chỉ phòng tập)",
   "dienvo.fxedit.solo": "Solo: chỉ phát sự kiện này",
   "dienvo.fxedit.lock": "Khóa: không cho sửa/kéo sự kiện này",

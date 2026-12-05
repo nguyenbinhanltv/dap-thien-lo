@@ -2,7 +2,7 @@
 // - Bản dev CÓ phòng tập (`?dienvo=1`, sổ núm tồn tại): mỗi núm MỘT `uniform` dùng chung cho mọi vật liệu, đổi giá trị khi sổ báo đổi (không tốn gì mỗi khung).
 // - Bản build và dev ngoài phòng tập: trả CHÍNH con số, nên đồ thị node y hệt hằng số cũ (không thêm uniform, chuỗi node không đổi); nhánh uniform nằm
 //   sau `import.meta.env.DEV` nên bị loại khỏi bundle.
-import { uniform } from 'three/tsl';
+import { renderGroup, uniform } from 'three/tsl';
 import { tuneRegistry, type TuneRegistry } from '../../base/tune';
 
 export type KnobUniform = ReturnType<typeof uniform<number>>;
@@ -20,9 +20,13 @@ export function knobNode(group: string, vals: Readonly<Record<string, number>>, 
   const id = `${group}/${key}`;
   let u = cache.get(id);
   if (!u) {
-    u = uniform(vals[key]!);
+    // nhóm render: cập nhật một lần mỗi lượt vẽ thay vì mỗi vật thể (~12 vật liệu dùng chung)
+    u = uniform(vals[key]!).setGroup(renderGroup);
     u.name = `dvKnob_${group.replace(/\W/g, '_')}_${key}`;
     cache.set(id, u);
+  } else {
+    // HMR nạp lại module giữ núm qua `internal.add` mà không phát sự kiện: đồng bộ lại khi dựng vật liệu
+    u.value = vals[key]!;
   }
   if (boundReg !== reg) {
     offReg?.();

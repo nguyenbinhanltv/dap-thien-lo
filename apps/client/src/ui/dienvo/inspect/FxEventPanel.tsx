@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SKILL, t } from '@dtl/content';
 import { validateFxTimeline } from '@dtl/shared';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
@@ -94,12 +94,14 @@ export function FxEventPanel({ ctx }: { ctx: DienVoCtx }) {
 function FxEventBody({ fe, fx }: { fe: DvFxEdit; fx: DvFxBench }) {
   useFx(fe, fx);
   const [msg, setMsg] = useState('');
+  const tl = fe.timeline();
+  // kiểm luật timeline một lần mỗi phiên bản sửa (không mỗi lần vẽ lại khi playhead chạy); có cảnh báo thì chặn Lưu (fxEdit.save cũng chặn)
+  const warn = useMemo(() => (tl ? validateFxTimeline(tl, () => true).slice(0, 4) : []), [tl, fe.ver]);
   if (!fx.active || fx.mode !== 'fx' || !fe.tlId) return null;
   const rows = fx.plan?.rows ?? [];
   const pos = rows.findIndex((r) => r.idx === fe.sel);
   const row = pos >= 0 ? rows[pos] : undefined;
   const ev = fe.event();
-  const tl = fe.timeline();
   const go = (d: number): void => {
     const next = rows[(pos + d + rows.length) % rows.length];
     if (next?.idx !== undefined) fe.select(next.idx);
@@ -108,7 +110,6 @@ function FxEventBody({ fe, fx }: { fe: DvFxEdit; fx: DvFxBench }) {
   const save = (): void => {
     void fe.save().then((r) => setMsg(r.ok ? (r.unchanged ? t('dienvo.live.unchanged') : t('dienvo.live.saved', { file: `${fe.tlId}.json` })) : t('dienvo.live.err', { err: r.err ?? '' })));
   };
-  const warn = tl ? validateFxTimeline(tl, () => true).slice(0, 4) : [];
   const fields = ev ? fe.fields() : [];
   const role = (r: EvRole): EvFieldSpec | undefined => fields.find((f) => f.role === r);
   const rest = fields.filter((f) => !f.role && f.kind !== 'bool' && f.kind !== 'tone');
@@ -184,7 +185,7 @@ function FxEventBody({ fe, fx }: { fe: DvFxEdit; fx: DvFxBench }) {
         </>
       )}
       <div className="dv-fe-save" data-testid="dienvo-fe-save-row" data-n={n}>
-        <BrushButton size="s" variant="gold" disabled={!n} onClick={save} data-testid="dienvo-fe-save">
+        <BrushButton size="s" variant="gold" disabled={!n || warn.length > 0} onClick={save} title={warn.length > 0 ? t('dienvo.fxedit.save_blocked') : undefined} data-testid="dienvo-fe-save">
           {t('dienvo.live.save')}
         </BrushButton>
         <button type="button" className="dv-k-reset" disabled={!n} title={t('dienvo.live.revert')} aria-label={t('dienvo.live.revert')} onClick={() => fe.revert()} data-testid="dienvo-fe-revert">
@@ -193,6 +194,7 @@ function FxEventBody({ fe, fx }: { fe: DvFxEdit; fx: DvFxBench }) {
         <span>{n ? t('dienvo.live.n', { n }) : t('dienvo.live.clean')}</span>
         {msg && <span role="status">{msg}</span>}
       </div>
+      {n > 0 && <p className="dv-hint">{t('dienvo.fxedit.gen_hint')}</p>}
       {fe.err && <p className="dv-fe-err" role="alert">{fe.err}</p>}
       {warn.length > 0 && (
         <ul className="dv-fe-warn" aria-label={t('dienvo.fxedit.warn')} data-testid="dienvo-fe-warn">

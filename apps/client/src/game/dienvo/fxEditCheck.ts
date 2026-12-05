@@ -71,8 +71,11 @@ export async function fxEditCheck(d: FxEditCheckDeps, list: readonly { skill: st
     await d.wait(250);
     if (fe.get(s.idx, key) !== v0) why.push('undo');
     if (fe.changes() !== 0) why.push('undo-dirty');
-    const r = await fe.save();
-    if (!r.ok || !r.unchanged) why.push(`save:${r.err ?? 'đã ghi'}`);
+    // Chỉ "lưu thử" khi đã về đúng gốc: nếu hoàn tác hỏng mà vẫn lưu thì giá trị đã sửa bị ghi vào file FX thật (finally `revert()` không cứu được).
+    if (fe.changes() === 0 && fe.get(s.idx, key) === v0) {
+      const r = await fe.save();
+      if (!r.ok || !r.unchanged) why.push(`save:${r.err ?? 'đã ghi'}`);
+    } else why.push('save:bỏ qua (chưa về gốc)');
   } finally {
     fe.preview(false);
     fe.revert();
