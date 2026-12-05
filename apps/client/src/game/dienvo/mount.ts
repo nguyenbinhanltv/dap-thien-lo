@@ -18,6 +18,8 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
+import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
+import { dvSelection, type DvKind, type DvSel } from './selection';
 import { Workbench } from '../../ui/dienvo/shell/Workbench';
 
 export interface DienVoCtx {
@@ -39,7 +41,16 @@ export interface DienVoCtx {
   shell: DvShell;
   /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở mục Chơi tay). */
   crowd: DvCrowd;
+  /** Thư viện (DV2-0b): cây đối tượng theo mô-đun, dựng từ dữ liệu thật. */
+  lib: DvLibrary;
+  /** Chọn một mục như bấm ở Thư viện (cảnh thì áp luôn); false nếu không có mục đó. Cho agent: `__dienvo.select('skill', id, 'kiem_tu')`. */
+  select(kind: DvKind, id: string, owner?: string): Promise<boolean>;
+  /** Đối tượng đang chọn (`dvSelection`, selection.ts). */
+  readonly selection: DvSel | null;
 }
+
+/** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -55,7 +66,7 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 /** Khung chung: host DOM, đo fps, vỏ React, `__dienvo`, dọn khi engine đóng. */
-function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispose(): void }): void {
+function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   if (host) return;
   // lỗi console/trang cho "Kiểm toàn bộ" (Đ4)
   const dropErrLog = installErrLog();
@@ -78,7 +89,18 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  const ctx = make(() => fps);
+  const ctx = make(() => fps) as StageCtx & DienVoCtx;
+  // Thư viện + hợp đồng chọn đối tượng (DV2-0b): nhớ lựa chọn qua lần tải trang, phơi `select`/`selection` cho agent
+  const lib = buildLibrary({ gm: FLAGS.dienvoGm });
+  const dropSel = persistSelection(lib);
+  ctx.lib = lib;
+  ctx.select = async (kind, id, owner) => {
+    const it = findItem(lib, kind, id, owner);
+    if (!it) return false;
+    await pickItem(ctx, it);
+    return true;
+  };
+  Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -86,6 +108,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.dispose();
+    dropSel();
     dropErrLog();
     root?.unmount();
     host?.remove();

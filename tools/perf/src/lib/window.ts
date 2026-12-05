@@ -269,6 +269,9 @@ export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
+  select(kind: string, id: string, owner?: string): Promise<boolean>;
+  readonly selection: { kind: string; id: string; owner?: string } | null;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;

@@ -1,19 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
+import { moduleOfKind, pickItem } from '../../game/dienvo/library';
+import { dvSelection } from '../../game/dienvo/selection';
 
 /** Nối bộ chạy "Kiểm toàn bộ" vào bảng thật. */
 function depsOf(ctx: DienVoCtx): CheckDeps {
   return {
     actionMode: ctx.scene.actionMode,
-    setArena: (a) => ctx.scene.set({ arena: a }),
+    setArena: (a) => {
+      // bước Thư viện đổi mô-đun: về Trận trước (đổi loại sân khấu thì trang tải lại với mô-đun đã nhớ, nút này phải gắn lại để chạy tiếp)
+      ctx.shell.setMod('battle');
+      return ctx.scene.set({ arena: a });
+    },
     setSec: (k) => ctx.shell.openSec(k),
     running: () => ({ arena: ctx.scene.running.arena, error: ctx.scene.error }),
     // mục đã mở VÀ thật sự hiện (Thanh tra không bị thu gọn bằng phím 2)
     panelShown: (k) => (document.querySelector(`[data-testid="dienvo-panel-${k}"]`)?.getClientRects().length ?? 0) > 0,
+    pickLib: async (m) => {
+      ctx.shell.setShown(true);
+      if (!ctx.shell.cols.lib) ctx.shell.toggleCol('lib');
+      const first = ctx.lib[m][0]?.items[0];
+      ctx.shell.setMod(m);
+      if (first) await pickItem(ctx, first);
+    },
+    libShown: (m) => {
+      const s = dvSelection.get();
+      const el = document.querySelector('[data-testid="dienvo-lib-item"][aria-selected="true"]');
+      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0;
+    },
     meters: () => ctx.meters(),
     takeErrors,
     warmAction: () => ctx.act?.set({ autopilot: true, immortal: true }),
@@ -31,40 +49,49 @@ const WHY: Record<CheckResult['why'][number], () => string> = {
 const whyText = (w: CheckResult['why'][number]): string => WHY[w]();
 
 /**
- * Nút Kiểm toàn bộ (Đ4): đi qua mọi đấu trường (kể cả Chơi tay, tải lại trang một lần) và mọi mục của Thanh tra (mô-đun Trận), rồi hiện tóm tắt.
+ * Trạng thái lượt kiểm ở cấp module (không theo một lần gắn nút): bước Thư viện (DV2-0b) đổi mô-đun nên Thanh tra (và nút này) gỡ ra rồi gắn lại
+ * giữa chừng; lượt đang chạy vẫn là một, nút gắn lại chỉ đọc tiến độ, không chạy lượt thứ hai.
+ */
+let live: { started: boolean; busy: number | null; res: CheckResult[] | null } = { started: false, busy: null, res: null };
+const subs = new Set<() => void>();
+const setLive = (p: Partial<typeof live>): void => {
+  live = { ...live, ...p };
+  for (const f of subs) f();
+};
+const subscribe = (f: () => void): (() => void) => {
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+
+function go(ctx: DienVoCtx, run: CheckRun): void {
+  if (live.started) return;
+  setLive({ started: true, res: null, busy: run.next });
+  void runCheck(depsOf(ctx), run, (r) => setLive({ busy: r.next })).then((out) => {
+    if (!out) return; // trang đang tải lại: chạy tiếp sau khi bảng gắn lại
+    // kết quả gồm cả phần trước lần tải lại (đã lưu trong run)
+    setLive({ started: false, busy: null, res: out });
+    (window as unknown as { __dienvoCheck?: unknown }).__dienvoCheck = { results: out, summary: summarize(out) };
+  });
+}
+
+/**
+ * Nút Kiểm toàn bộ (Đ4): đi qua mọi đấu trường (kể cả Chơi tay, tải lại trang một lần), mọi mục của Thanh tra (mô-đun Trận) và Thư viện từng mô-đun, rồi hiện tóm tắt.
  * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi Thanh tra gắn lại (tiến độ ở sessionStorage).
  */
 export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
-  const [busy, setBusy] = useState<number | null>(null);
-  const [res, setRes] = useState<CheckResult[] | null>(null);
-  const started = useRef(false);
+  const { busy, res } = useSyncExternalStore(subscribe, () => live);
   const total = checkSteps().length;
-
-  const go = (run: CheckRun): void => {
-    if (started.current) return;
-    started.current = true;
-    setRes(null);
-    setBusy(run.next);
-    void runCheck(depsOf(ctx), run, (r) => setBusy(r.next)).then((out) => {
-      if (!out) return; // trang đang tải lại: chạy tiếp sau khi bảng gắn lại
-      // kết quả gồm cả phần trước lần tải lại (đã lưu trong run)
-      setRes(out);
-      setBusy(null);
-      started.current = false;
-      (window as unknown as { __dienvoCheck?: unknown }).__dienvoCheck = { results: out, summary: summarize(out) };
-    });
-  };
 
   useEffect(() => {
     const saved = loadRun();
-    if (saved) go(saved);
+    if (saved) go(ctx, saved);
     // chỉ khi gắn bảng
   }, []);
 
   const sum = res ? summarize(res) : null;
   return (
     <>
-      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => go({ next: 0, results: [] })} data-testid="dienvo-check">
+      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => go(ctx, { next: 0, results: [] })} data-testid="dienvo-check">
         {busy !== null ? t('dienvo.check.busy', { n: busy, total }) : t('dienvo.check.btn')}
       </BrushButton>
       {sum && (
