@@ -165,6 +165,7 @@
 .dv-fxm-flag[data-tone='warn'] { color: var(--u-tm-gold-deep); border-color: var(--u-tm-gold); }
 .dv-fxm-flag[data-tone='bad'] { font-weight: 700; color: var(--u-tm-bad); border-color: var(--u-tm-bad); }
 .dv-fxm-tcell { padding: 1px 2px; }
+.dv-fxm-base { display: block; font-size: 12px; color: var(--u-tm-ink-dim); }
 .dv-fxm-tthumb { display: block; width: 56px; height: auto; border: 1px solid var(--u-tm-paper-line); }
 .dv-fxm-fcell { display: flex; flex-wrap: wrap; gap: 2px; }
 .dv-fxm-strike { display: grid; gap: 3px; padding: 4px 2px; border-bottom: 1px solid var(--u-tm-paper-line); }

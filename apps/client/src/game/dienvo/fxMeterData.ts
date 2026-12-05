@@ -91,6 +91,12 @@ export interface FxPeak {
   drops: number;
   draw0: number;
   tris0: number;
+  /**
+   * Nền: % ≥ 235 / ≥ 250 của mẫu ĐẦU (khung lúc vừa phát, FX chưa ra: phần sáng sẵn của cảnh/khung). Sân Soi màu giấy sáng và khung tự canh của Lâm Thồn
+   * đặt sẵn hàng chục % điểm ≥ 235 (FX của Lâm Thồn còn làm tối khung, nên "thấp nhất" không phải nền): cờ chói/nóng xét PHẦN FX THÊM = đỉnh − nền.
+   */
+  b235: number;
+  b250: number;
 }
 
 /** Đường đọc điểm ảnh: `sync` = drawImage ngay sau khi vẽ (cùng tác vụ, WebGPU + WebGL2); `bitmap` = createImageBitmap bất đồng bộ (dự phòng); `none` = chưa đọc được. */
@@ -114,7 +120,7 @@ export type MeterRegion = 'cell' | 'full';
 
 /** Đỉnh của dãy mẫu (thuần, test được). Không có mẫu → mọi số 0 (trừ mốc). */
 export function peakOf(samples: readonly FxSample[], draw0 = 0, tris0 = 0): FxPeak {
-  const p: FxPeak = { l235: 0, l250: 0, at: 0, mean: 0, draw: 0, tris: 0, busy: 0, jobs: 0, drops: 0, draw0, tris0 };
+  const p: FxPeak = { l235: 0, l250: 0, at: 0, mean: 0, draw: 0, tris: 0, busy: 0, jobs: 0, drops: 0, draw0, tris0, b235: samples[0]?.l235 ?? 0, b250: samples[0]?.l250 ?? 0 };
   let best = -1;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i]!;
@@ -134,15 +140,15 @@ export function peakOf(samples: readonly FxSample[], draw0 = 0, tris0 = 0): FxPe
   return p;
 }
 
-/** Cờ của một lần đo: chói (≥ 250 quá mức), nóng (≥ 235 quá mức), pool bị bỏ, draw vượt ngân sách, không đọc được điểm ảnh. */
+/** Cờ của một lần đo: chói (≥ 250 FX thêm quá mức), nóng (≥ 235 FX thêm quá mức; "thêm" = đỉnh − nền), pool bị bỏ, draw vượt ngân sách, không đọc được điểm ảnh. */
 export type FxFlag = 'glare' | 'hot' | 'drop' | 'draw' | 'noread';
 export const FX_FLAGS: readonly FxFlag[] = ['glare', 'hot', 'drop', 'draw', 'noread'];
 
 export function fxFlags(p: FxPeak, n: number): FxFlag[] {
   const out: FxFlag[] = [];
   if (!n) out.push('noread');
-  if (p.l250 > GLARE_LIMIT.white) out.push('glare');
-  if (p.l235 > GLARE_LIMIT.hot) out.push('hot');
+  if (p.l250 - p.b250 > GLARE_LIMIT.white) out.push('glare');
+  if (p.l235 - p.b235 > GLARE_LIMIT.hot) out.push('hot');
   if (p.drops > 0) out.push('drop');
   if (p.draw > FX_DRAW_BUDGET) out.push('draw');
   return out;

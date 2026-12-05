@@ -56,6 +56,9 @@ export interface FxRunRow {
   l235: number;
   l250: number;
   at: number;
+  /** Nền: % ≥ 235 / ≥ 250 của mẫu đầu, lúc vừa phát (cờ xét đỉnh − nền). */
+  b235: number;
+  b250: number;
   /** Pool `KF`: ô `KF.planes` bận đỉnh, job bận đỉnh, số lần bị từ chối chỗ trong lần phát. */
   busy: number;
   jobs: number;
@@ -97,12 +100,12 @@ const FLAG_MD: Record<FxFlag, string> = { glare: 'chói', hot: 'nóng', drop: 'b
  * có cột ảnh (data URL quá dài cho clipboard).
  */
 export function runMarkdown(rows: readonly FxRunRow[], img?: (r: FxRunRow) => string): string {
-  const cols = ['timeline', 'chiêu', ...(img ? ['ảnh chói nhất'] : []), 'phát', 'lỗi', '≥235 đỉnh', '≥250 đỉnh', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ', 'lưới', 'hạt', 'kiem', 'nóng ms'];
+  const cols = ['timeline', 'chiêu', ...(img ? ['ảnh chói nhất'] : []), 'phát', 'lỗi', '≥235 đỉnh', '≥250 đỉnh', 'nền ≥235/≥250', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ', 'lưới', 'hạt', 'kiem', 'nóng ms'];
   const head = `| ${cols.join(' | ')} |\n|${cols.map(() => ' --- |').join('')}`;
   const body = rows.map((r) => {
     const src = img ? img(r) : '';
     const pic = img ? [src ? `![](${src})` : '–'] : [];
-    const lum = r.samples ? [fmtPct(r.l235), fmtPct(r.l250), r.at.toFixed(2)] : ['–', '–', '–'];
+    const lum = r.samples ? [fmtPct(r.l235), fmtPct(r.l250), `${fmtPct(r.b235)} / ${fmtPct(r.b250)}`, r.at.toFixed(2)] : ['–', '–', '–', '–'];
     const flags = r.flags.map((f) => FLAG_MD[f]).join(', ') || '–';
     const cells = [r.id, `${r.owner}:${r.skill}`, ...pic, r.played ? 'có' : 'KHÔNG', r.errors.length, ...lum, `${r.busy}/${r.jobs}/${r.drops}`, `${r.draw0}→${r.draw}`, r.tris, flags, r.mesh, r.particles, r.kiem, Math.round(r.warmMs)];
     return `| ${cells.join(' | ')} |`;

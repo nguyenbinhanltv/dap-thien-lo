@@ -812,11 +812,13 @@ function applyQuality(q: FxQuality): void {
 export type FxMeasureRun = FxMeasure & { id: string; kind: 'fx' | 'strike'; flags: FxFlag[]; strike: StrikeResult | null };
 
 /** Cột đo của một dòng Chạy hết (DV2-3c); không có bộ đọc thì để trống (không cờ "không đọc được"). */
-function measureCols(m: FxMeasure | null, hasMeter: boolean): Pick<FxRunRow, 'l235' | 'l250' | 'at' | 'busy' | 'jobs' | 'drops' | 'tris' | 'draw0' | 'samples' | 'thumb' | 'flags'> {
+function measureCols(m: FxMeasure | null, hasMeter: boolean): Pick<FxRunRow, 'l235' | 'l250' | 'b235' | 'b250' | 'at' | 'busy' | 'jobs' | 'drops' | 'tris' | 'draw0' | 'samples' | 'thumb' | 'flags'> {
   const p = m?.peak;
   return {
     l235: p?.l235 ?? 0,
     l250: p?.l250 ?? 0,
+    b235: p?.b235 ?? 0,
+    b250: p?.b250 ?? 0,
     at: p?.at ?? 0,
     busy: p?.busy ?? 0,
     jobs: p?.jobs ?? 0,

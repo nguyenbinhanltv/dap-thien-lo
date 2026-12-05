@@ -1772,6 +1772,8 @@
   "dienvo.fxm.no_read": "Không đọc được điểm ảnh của canvas.",
   "dienvo.fxm.thumb_alt": "Khoảnh khắc chói nhất ({s} s)",
   "dienvo.fxm.peak_at": "Chói nhất lúc",
+  "dienvo.fxm.base": "Nền ≥235 / ≥250",
+  "dienvo.fxm.base_v": "nền {a} / {b}",
   "dienvo.fxm.pool": "Pool KF",
   "dienvo.fxm.pool_v": "{busy} ô tấm · {jobs} job · bỏ {drops}",
   "dienvo.fxm.draw": "Draw",

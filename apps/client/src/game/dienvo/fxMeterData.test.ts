@@ -43,18 +43,25 @@ describe('lumaCount (luma Rec.709 trên sRGB 8 bit, như harness #C80)', () => {
 describe('peakOf / fxFlags / curve', () => {
   it('đỉnh: lấy max từng trường, mốc = mẫu chói nhất (≥ 250, hòa thì ≥ 235)', () => {
     const p = peakOf([S(0.1, 1, 0), S(0.36, 5.5, 0.44, { draw: 80, busy: 49 }), S(0.4, 6, 0.44), S(0.7, 2, 0.3, { tris: 2e5, drops: 2 })], 50, 9e4);
-    expect(p).toMatchObject({ l235: 6, l250: 0.44, at: 0.4, draw: 80, tris: 2e5, busy: 49, drops: 2, draw0: 50, tris0: 9e4 });
-    expect(peakOf([], 3, 4)).toMatchObject({ l235: 0, l250: 0, at: 0, draw0: 3, tris0: 4 });
+    expect(p).toMatchObject({ l235: 6, l250: 0.44, at: 0.4, draw: 80, tris: 2e5, busy: 49, drops: 2, draw0: 50, tris0: 9e4, b235: 1, b250: 0 });
+    // nền = mẫu đầu, không phải thấp nhất (FX làm tối khung không kéo nền xuống)
+    expect(peakOf([S(0, 60, 0.1), S(0.2, 10, 0)])).toMatchObject({ b235: 60, b250: 0.1, l235: 60 });
+    expect(peakOf([], 3, 4)).toMatchObject({ l235: 0, l250: 0, at: 0, draw0: 3, tris0: 4, b235: 0, b250: 0 });
   });
 
   it('cờ theo ngưỡng (chói > 0,5 %, nóng > 6 %, bỏ ô, draw > 300, không đọc)', () => {
     expect(FX_DRAW_BUDGET).toBe(DV_BUDGET.drawCalls);
-    const base = peakOf([S(0.3, 1, 0.1)]);
+    const base = { ...peakOf([S(0.3, 1, 0.1)]), b235: 0, b250: 0 };
     expect(fxFlags(base, 1)).toEqual([]);
     expect(fxFlags({ ...base, l250: GLARE_LIMIT.white + 0.01 }, 1)).toEqual(['glare']);
     expect(fxFlags({ ...base, l250: GLARE_LIMIT.white }, 1)).toEqual([]);
     expect(fxFlags({ ...base, l235: 6.5, drops: 1, draw: 301 }, 1)).toEqual(['hot', 'drop', 'draw']);
     expect(fxFlags(base, 0)).toEqual(['noread']);
+    // nền sáng sẵn (sân giấy, khung tự canh): cờ xét phần FX thêm = đỉnh − nền
+    const bright = peakOf([S(0, 80, 0.3), S(0.2, 84, 0.6), S(0.4, 12, 0)]);
+    expect(bright).toMatchObject({ b235: 80, b250: 0.3 });
+    expect(fxFlags(bright, 3)).toEqual([]);
+    expect(fxFlags(peakOf([S(0, 80, 0), S(0.2, 87, 0.9)]), 2)).toEqual(['glare', 'hot']);
   });
 
   it('đồ thị: ít mẫu giữ nguyên, nhiều mẫu thu về n điểm bằng max theo ô (không mất đỉnh)', () => {

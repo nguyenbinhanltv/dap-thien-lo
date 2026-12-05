@@ -82,7 +82,7 @@ const pct2 = (v: number): string => v.toFixed(2);
 function writeSweep(out: string, tag: string, rows: DienVoFxRow[]): string {
   const dir = `${tag}-fxthumb`;
   fs.mkdirSync(path.join(out, dir), { recursive: true });
-  const cols = ['timeline', 'chiêu', 'ảnh chói nhất', 'phát', 'lỗi', '≥235 đỉnh %', '≥250 đỉnh %', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ'];
+  const cols = ['timeline', 'chiêu', 'ảnh chói nhất', 'phát', 'lỗi', '≥235 đỉnh %', '≥250 đỉnh %', 'nền ≥235/≥250 %', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ'];
   const lines = [`| ${cols.join(' | ')} |`, `|${cols.map(() => ' --- |').join('')}`];
   for (const x of rows) {
     let img = '–';
@@ -93,7 +93,7 @@ function writeSweep(out: string, tag: string, rows: DienVoFxRow[]): string {
       img = `![](${f})`;
     }
     x.thumb = img === '–' ? '' : img.slice(4, -1);
-    const lum = x.samples ? [pct2(x.l235), pct2(x.l250), x.at.toFixed(2)] : ['–', '–', '–'];
+    const lum = x.samples ? [pct2(x.l235), pct2(x.l250), `${pct2(x.b235)} / ${pct2(x.b250)}`, x.at.toFixed(2)] : ['–', '–', '–', '–'];
     const flags = x.flags.map((f) => FLAG_MD[f] ?? f).join(', ') || '–';
     lines.push(`| ${[x.id, `${x.owner}:${x.skill}`, img, x.played ? 'có' : 'KHÔNG', x.errors.length, ...lum, `${x.busy}/${x.jobs}/${x.drops}`, `${x.draw0}→${x.draw}`, x.tris, flags].join(' | ')} |`);
   }

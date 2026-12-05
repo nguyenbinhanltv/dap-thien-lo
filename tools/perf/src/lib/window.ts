@@ -280,6 +280,8 @@ export interface DienVoFxRow {
   /** DV2-3c (game/dienvo/fxMeterData.ts): % điểm luma ≥ 235/≥ 250 đỉnh của ô sân, giây của mẫu chói nhất, pool KF, tam giác, mốc draw, số mẫu, ảnh, cờ. */
   l235: number;
   l250: number;
+  b235: number;
+  b250: number;
   at: number;
   busy: number;
   jobs: number;
@@ -296,7 +298,7 @@ export interface DienVoFxMeasure {
   id: string;
   kind: 'fx' | 'strike';
   samples: { t: number; l235: number; l250: number; mean: number; draw: number; tris: number; busy: number; jobs: number; drops: number }[];
-  peak: { l235: number; l250: number; at: number; mean: number; draw: number; tris: number; busy: number; jobs: number; drops: number; draw0: number; tris0: number };
+  peak: { l235: number; l250: number; at: number; mean: number; draw: number; tris: number; busy: number; jobs: number; drops: number; draw0: number; tris0: number; b235: number; b250: number };
   path: 'sync' | 'bitmap' | 'none';
   readMs: number;
   region: 'cell' | 'full';

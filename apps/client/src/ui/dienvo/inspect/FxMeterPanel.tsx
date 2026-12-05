@@ -96,6 +96,8 @@ export function MeasureView({ m }: { m: FxMeasureRun }) {
         <dl className="dv-mon-size">
           <dt>{t('dienvo.fxm.peak_at')}</dt>
           <dd>{`${p.at.toFixed(2).replace('.', ',')} s`}</dd>
+          <dt>{t('dienvo.fxm.base')}</dt>
+          <dd data-testid="dienvo-fxm-base">{t('dienvo.fxm.base_v', { a: fmtPct(p.b235), b: fmtPct(p.b250) })}</dd>
           <dt>{t('dienvo.fxm.pool')}</dt>
           <dd data-tone={p.drops > 0 ? 'warn' : 'ok'} data-testid="dienvo-fxm-pool">
             {t('dienvo.fxm.pool_v', { busy: p.busy, jobs: p.jobs, drops: p.drops })}

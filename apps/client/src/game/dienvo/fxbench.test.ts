@@ -116,6 +116,8 @@ describe('runVerdict / runMarkdown', () => {
     warmMs: 120,
     l235: 1.2,
     l250: 0.1,
+    b235: 0,
+    b250: 0,
     at: 0.36,
     busy: 12,
     jobs: 20,

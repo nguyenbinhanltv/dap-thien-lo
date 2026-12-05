@@ -94,7 +94,10 @@ function RunTable({ fx }: { fx: DvFxBench }) {
                     <code>{r.id}</code>
                   </td>
                   <td className="dv-fxm-tcell">{r.thumb ? <img className="dv-fxm-tthumb" src={r.thumb} alt="" /> : '·'}</td>
-                  <td>{r.samples ? `${fmtPct(r.l235)} / ${fmtPct(r.l250)}` : '–'}</td>
+                  <td>
+                    {r.samples ? `${fmtPct(r.l235)} / ${fmtPct(r.l250)}` : '–'}
+                    {r.samples > 0 && r.b235 >= 0.05 && <small className="dv-fxm-base">{t('dienvo.fxm.base_v', { a: fmtPct(r.b235), b: fmtPct(r.b250) })}</small>}
+                  </td>
                   <td>
                     {r.busy}/{r.jobs}/{r.drops}
                   </td>
