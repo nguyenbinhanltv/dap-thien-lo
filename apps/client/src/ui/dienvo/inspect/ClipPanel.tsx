@@ -4,14 +4,10 @@ import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { LAB_MODELS, type LabShow } from '../../../game/dienvo/clipLab';
 import { clipNamesOf } from '../../../game/dienvo/library';
 import { labModelName } from '../../../game/dienvo/viewer';
-import { BLEND_MAX, FOOT_FPS } from '../../../game/dienvo/clipMarks';
-import { NumField } from './controls';
+import { LabControls, sec } from './LabControls';
 import '../shell/clip.css';
 
-/** Giây với 3 số lẻ, dấu phẩy thập phân. */
-const sec = (v: number): string => v.toFixed(3).replace('.', ',');
 const SHOWS: readonly LabShow[] = ['all', ...LAB_MODELS];
-const DEFAULT_BLEND = { dur: 0.3, at: 0 };
 
 /**
  * Mục Clip của Thanh tra mô-đun Nhân vật (DV2-2a): khi Soi một clip, chọn hiện cả ba model hay một, hòa sang clip B (thời gian hòa + mốc bắt đầu),
@@ -40,10 +36,8 @@ export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
   }
   const st = lab.state();
   const owner = v.shown.owner === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu';
-  const clips = clipNamesOf(owner).map((c) => c.name).filter((c) => c !== st.clip);
+  const clips = clipNamesOf(owner).map((c) => c.name);
   const blend = st.blend;
-  const durA = lab.durA();
-  const marks = lab.marks();
   return (
     <section className="dv-sec dv-ib" data-open="true" data-testid="dienvo-clip">
       <h4 className="dv-clip-h">{t('dienvo.anim.lab_title')}</h4>
@@ -70,79 +64,7 @@ export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
             </li>
           ))}
         </ul>
-        <div className="dv-clip-row" role="group" aria-label={t('dienvo.anim.dir')}>
-          <small>{t('dienvo.anim.dir')}</small>
-          <button type="button" className="dv-tl-btn" aria-pressed={st.dir === 1} onClick={() => lab.setDir(1)} data-testid="dienvo-clip-fwd">
-            {`▶ ${t('dienvo.anim.fwd')}`}
-          </button>
-          <button type="button" className="dv-tl-btn" aria-pressed={st.dir === -1} onClick={() => lab.setDir(-1)} data-testid="dienvo-clip-rev">
-            {`◀ ${t('dienvo.anim.rev')}`}
-          </button>
-        </div>
-        <label className="dv-clip-row">
-          <small>{t('dienvo.anim.blend_to')}</small>
-          <select
-            value={blend?.clip ?? ''}
-            onChange={(e) => lab.setBlend(e.target.value ? { clip: e.target.value, dur: blend?.dur ?? DEFAULT_BLEND.dur, at: blend?.at ?? Math.min(durA, durA * 0.5) } : null)}
-            data-testid="dienvo-clip-blend"
-          >
-            <option value="">{t('dienvo.anim.blend_none')}</option>
-            {clips.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        {blend && (
-          <>
-            <div className="dv-k" data-kind="num" data-testid="dienvo-clip-blend-dur">
-              <NumField
-                spec={{ v: DEFAULT_BLEND.dur, min: 0, max: BLEND_MAX, step: 0.05, unit: 's' }}
-                value={blend.dur}
-                onEdit={(d) => lab.setBlend({ ...blend, dur: d })}
-                onCommit={() => undefined}
-                label={t('dienvo.anim.blend_dur')}
-                id="dv-clip-blend-dur"
-              />
-            </div>
-            <div className="dv-k" data-kind="num" data-testid="dienvo-clip-blend-at">
-              <NumField
-                spec={{ v: 0, min: 0, max: Math.max(0.05, durA), step: 1 / FOOT_FPS, unit: 's' }}
-                value={blend.at}
-                onEdit={(a) => lab.setBlend({ ...blend, at: a })}
-                onCommit={() => undefined}
-                label={t('dienvo.anim.blend_at')}
-                id="dv-clip-blend-at"
-              />
-            </div>
-          </>
-        )}
-        <div className="dv-clip-row" data-testid="dienvo-clip-marks">
-          <small>{t('dienvo.anim.marks')}</small>
-          {marks.every((m) => !m.a.length && !m.b.length) ? (
-            <span className="dv-hint">{t('dienvo.anim.no_marks')}</span>
-          ) : (
-            <span className="dv-clip-marks">
-              {marks.flatMap((m) =>
-                [...m.a, ...m.b].map((k, i) => (
-                  <button
-                    key={`${m.g}:${i}`}
-                    type="button"
-                    className="dv-clip-mark"
-                    data-kind={k.kind}
-                    data-src={k.src}
-                    title={`${labModelName(m.g)} · ${t(k.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`}
-                    onClick={() => lab.seek(k.t)}
-                    data-testid={`dienvo-clip-mark-${k.kind}`}
-                  >
-                    {`${labModelName(m.g)} ${k.kind === 'hit' ? '◆' : `○${t(`dienvo.anim.side_s.${k.side ?? 'L'}`)}`} ${sec(k.t)}`}
-                  </button>
-                )),
-              )}
-            </span>
-          )}
-        </div>
+        <LabControls lab={lab} clips={clips} name={labModelName} tid="clip" noMarks={t('dienvo.anim.no_marks')} />
         <p className="dv-hint">{t('dienvo.anim.marks_note')}</p>
       </div>
     </section>

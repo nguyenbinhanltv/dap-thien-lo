@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { pickItem } from '../../../game/dienvo/library';
@@ -13,6 +13,7 @@ import { Inspector } from './Inspector';
 import { useShellKeys, useTimeKeys } from './keys';
 import { Library } from './Library';
 import { ModuleBar } from './ModuleBar';
+import { useDecoUrl } from './DecoArt';
 import { StageTools } from './StageTools';
 import { TimelineDock } from './TimelineDock';
 import { ItemsPanel } from '../items/ItemsPanel';
@@ -44,6 +45,8 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   const field = ctx.field.mode;
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);
   const cell = useRef<HTMLDivElement>(null);
+  // DV2-V2: giấy xuyến vẽ tay (ô lát xám, CSS nhân lên màu giấy token); chưa có thì giữ giấy của kit `tm`
+  const paper = useDecoUrl('paper');
   // căn tâm camera vào ô sân khi vỏ mở (bỏ khi F3 gập; ResizeObserver lo đổi kích thước/thu cột). Mô-đun Vật phẩm: ô xem trước 3D tự gắn (DV2-5b)
   useEffect(() => {
     if (items) return;
@@ -82,6 +85,8 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       data-act={actionMode}
       data-field={field}
       data-hold={hold}
+      data-paper={paper ? 'art' : 'kit'}
+      style={paper ? ({ '--dv-art-paper': `url("${paper}")` } as CSSProperties) : undefined}
       data-testid="dienvo"
       role="region"
       aria-label={t('dienvo.title')}

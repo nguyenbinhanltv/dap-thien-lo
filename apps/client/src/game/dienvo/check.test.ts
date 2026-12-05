@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_KEY, LIB_CHECK_MODULES, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
+import { CHECK_KEY, LIB_CHECK_MODULES, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepLabel, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS } from './modules';
 import { STEP_SEC } from './transport';
@@ -82,7 +82,7 @@ describe('Kiểm toàn bộ: tiến độ qua lần tải lại', () => {
 });
 
 describe('Kiểm toàn bộ: bộ chạy', () => {
-  const deps = (action: boolean, log: string[], errs: string[][] = [], clockStep = STEP_SEC, inspOk = true, abOk = true): CheckDeps => {
+  const deps = (action: boolean, log: string[], errs: string[][] = [], clockStep = STEP_SEC, inspOk = true, abOk = true, monOk = true): CheckDeps => {
     let arena: DvArena = action ? 'action' : 'dummy';
     let soi = false;
     return {
@@ -116,6 +116,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
         log.push('anim');
         return true;
       },
+      mon: async () => {
+        log.push('mon');
+        return monOk;
+      },
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
       warmAction: () => void log.push('warm'),
@@ -140,6 +144,8 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(log).toContain('lib:skill');
     // clip ba model (DV2-2a) chạy ngay sau Soi, trước các đấu trường
     expect(log[SOI_STEPS.length]).toBe('anim');
+    // mô-đun Quái (DV2-4a) ngay sau clip ba model
+    expect(log[SOI_STEPS.length + 1]).toBe('mon');
     expect(log.indexOf('insp')).toBeGreaterThan(log.indexOf('lib:item'));
   });
 
@@ -159,6 +165,21 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     const r = loadRun(s)!.results.find((x) => x.step === 'ab')!;
     expect(r.ok).toBe(false);
     expect(r.why).toEqual(['panel']);
+  });
+
+  it('bước Quái hỏng (mẫu không tải/đo được hoặc có lỗi console) thì báo "panel"; từ Chơi tay thì tải lại vào Soi quái', async () => {
+    const s = mem();
+    await runCheck(deps(false, [], [], STEP_SEC, true, true, false), { next: 0, results: [] }, undefined, s);
+    const r = loadRun(s)!.results.find((x) => x.step === 'mon')!;
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['panel']);
+    expect(stepLabel('mon')).toContain('Quái');
+    const iMon = checkSteps().findIndex((x) => x.kind === 'mon');
+    const log: string[] = [];
+    const s2 = mem();
+    expect(await runCheck(deps(true, log), { next: iMon, results: [] }, undefined, s2)).toBeNull();
+    expect(log).toEqual(['soi:monster']);
+    expect(loadRun(s2)).toEqual({ next: iMon, results: [] });
   });
 
   it('bước Phát FX: chạy sau Bộ chỉnh; Chạy hết rút gọn hỏng thì báo "panel"', async () => {

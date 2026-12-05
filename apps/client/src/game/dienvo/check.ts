@@ -1,6 +1,6 @@
 // "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): Soi mỗi loại đối tượng + Thanh thời gian (DV2-0c), rồi mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra
 // ở mô-đun Trận (= thẻ cũ, DV2-0a), Thư viện của từng mô-đun (DV2-0b: chọn mục đầu), Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc,
-// bộ đo chạy 1 s có tóm tắt) và Bộ chỉnh (DV2-1c: lưu A/B → `\` qua lại đúng giá trị → xuất bản vá/URL khứ hồi), mỗi bước ghi số đo + lỗi console, rồi
+// bộ đo chạy 1 s có tóm tắt), Quái (DV2-4a: mẫu quái/Ải Chủ tải đủ, đo được) và Bộ chỉnh (DV2-1c: lưu A/B → `\` qua lại đúng giá trị → xuất bản vá/URL khứ hồi), mỗi bước ghi số đo + lỗi console, rồi
 // tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
@@ -14,6 +14,7 @@ export type CheckStep =
   | { kind: 'soi'; sel: DvKind }
   | { kind: 'time' }
   | { kind: 'anim' }
+  | { kind: 'mon' }
   | { kind: 'arena'; arena: DvArena }
   | { kind: 'sec'; sec: DvSection }
   | { kind: 'lib'; mod: DvModule }
@@ -43,6 +44,7 @@ export function checkSteps(): CheckStep[] {
     ...SOI_STEPS.map((sel): CheckStep => ({ kind: 'soi', sel })),
     { kind: 'time' },
     { kind: 'anim' },
+    { kind: 'mon' },
     ...replay.map((arena): CheckStep => ({ kind: 'arena', arena })),
     ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
     ...LIB_CHECK_MODULES.map((mod): CheckStep => ({ kind: 'lib', mod })),
@@ -72,6 +74,7 @@ export function stepLabel(name: string): string {
   if (k === 'soi') return t('dienvo.check.step_soi', { name: t(`dienvo.soi.kind.${v}`) });
   if (k === 'time') return t('dienvo.check.step_time');
   if (k === 'anim') return t('dienvo.check.step_anim');
+  if (k === 'mon') return t('dienvo.check.step_mon');
   if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'ab') return t('dienvo.check.step_ab');
   if (k === 'fx') return t('dienvo.check.step_fx');
@@ -200,6 +203,8 @@ export interface CheckDeps {
   takeErrors(): string[];
   /** Clip ba model (DV2-2a): Soi clip mẫu, cả ba model nạp, tua tới mốc trúng → mọi model đứng đúng mốc. true = qua. */
   anim?(): Promise<boolean>;
+  /** Mô-đun Quái (DV2-4a): duyệt mẫu rút gọn (`sweepSample`) → mọi mục tải được, đo được chiều cao, không lỗi console. true = qua. */
+  mon?(): Promise<boolean>;
   /** Ở đấu trường Chơi tay: bật Tự lái (xem trận chạy thật khi đo). */
   warmAction?(): void;
   /** Soi một đối tượng mẫu của loại `k` (sân sang Soi; từ Chơi tay thì trang tải lại: hàm không trả về). */
@@ -238,10 +243,10 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       await deps.soi?.(st.sel);
       await deps.wait(ARENA_SETTLE_MS);
       soiOk = deps.soiOk?.(st.sel) ?? false;
-    } else if (st.kind === 'anim' && deps.actionMode) {
-      // hàng soi clip chạy trên Soi (sân khấu phát lại): từ Chơi tay thì tải lại trang vào Soi như bước Soi
+    } else if ((st.kind === 'anim' || st.kind === 'mon') && deps.actionMode) {
+      // hàng soi clip/quái chạy trên Soi (sân khấu phát lại): từ Chơi tay thì tải lại trang vào Soi như bước Soi
       saveRun(run, store);
-      await deps.soi?.('clip');
+      await deps.soi?.(st.kind === 'anim' ? 'clip' : 'monster');
       return null;
     } else if (st.kind === 'time') {
       const d = deps.stepClock ? await deps.stepClock() : 0;
@@ -271,20 +276,29 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
           ? await deps.ab()
           : st.kind === 'anim'
             ? ((await deps.anim?.()) ?? false)
-            : st.kind === 'fx'
-              ? ((await deps.fx?.()) ?? true)
-              : st.kind === 'fxedit'
-                ? ((await deps.fxedit?.()) ?? true)
-                : true;
+            : st.kind === 'mon'
+              ? ((await deps.mon?.()) ?? false)
+              : st.kind === 'fx'
+                ? ((await deps.fx?.()) ?? true)
+                : st.kind === 'fxedit'
+                  ? ((await deps.fxedit?.()) ?? true)
+                  : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
       errors: deps.takeErrors(),
       drawCalls: m.drawCalls,
       triangles: m.triangles,
-      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' ? '' : r.error,
+      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' || st.kind === 'mon' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
-      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'fx' || st.kind === 'fxedit' ? inspOk : true,
+      panelOk:
+        st.kind === 'sec'
+          ? deps.panelShown(st.sec)
+          : st.kind === 'lib'
+            ? deps.libShown(st.mod)
+            : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'mon' || st.kind === 'fx' || st.kind === 'fxedit'
+              ? inspOk
+              : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
       ...(timeOk !== undefined ? { timeOk } : {}),
     });

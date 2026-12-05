@@ -18,7 +18,7 @@ import { blackVerdict, frameStats, glarePct, imgDiff, type FrameStats } from '..
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
-import type { DienVoFxRow } from '../lib/window';
+import type { DienVoFxRow, DienVoMonRow } from '../lib/window';
 
 /** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
@@ -208,6 +208,79 @@ export default {
       await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
       await wait(600);
       await shoot('anim-run', from2);
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
+    // 0e) Mô-đun Quái (DV2-4a): "Mở tất cả" (`__dienvo.mon.sweep()`: MỌI quái + MỌI Ải Chủ: tải được, lỗi console, chiều cao, lọt khung camera,
+    //     số clip, clip chuẩn thiếu) → <tag>-mon-sweep.json + bảng trong report.md; rồi soi vài boss cao nhất, bật khung camera game (Biển Quái
+    //     26 m), phát clip đòn: Thanh thời gian có mốc trúng (dữ liệu) hoặc ghi "chưa có mốc"; mỗi boss một ảnh.
+    let monRows: DienVoMonRow[] = [];
+    let monMd = '';
+    {
+      const from = all.length;
+      await tid(pg, 'dienvo-mod-monster').click();
+      const t0 = Date.now();
+      monRows = await pg.evaluate(() => window.__dienvo!.mon.sweep());
+      monMd = await pg.evaluate(() => window.__dienvo!.mon.markdown());
+      const sum = await pg.evaluate(() => window.__dienvo!.mon.summary());
+      writeJson(r.out, `${tag}-mon-sweep.json`, { summary: sum, rows: monRows });
+      console.log(
+        `  quái: duyệt ${sum.total} mục trong ${((Date.now() - t0) / 1000).toFixed(0)} s: tải ${sum.loaded}, khối ${sum.block}, lỗi ${sum.errors}, tràn khung ${JSON.stringify(sum.over)}, thiếu clip chuẩn ${sum.missing}`,
+      );
+      for (const x of monRows.filter((x) => !x.loaded)) all.push(`quái ${x.kind}:${x.id}: không tải được (${x.why})`);
+      for (const x of monRows.filter((x) => x.errors.length)) all.push(`quái ${x.kind}:${x.id}: ${x.errors.length} lỗi console (${x.errors[0]})`);
+      await tid(pg, 'dienvo-mon-table').waitFor({ timeout: 10_000 });
+      await shoot('mon-sweep', from);
+      // boss cao nhất (mỗi con quái một lần)
+      const seen = new Set<string>();
+      const tall = [...monRows]
+        .filter((x) => x.loaded && !x.block)
+        .sort((a, b) => b.top - a.top)
+        .filter((x) => {
+          if (seen.has(x.enemy)) return false;
+          seen.add(x.enemy);
+          return true;
+        })
+        .slice(0, 3);
+      for (const x of tall) {
+        const f2 = all.length;
+        await pg.evaluate(({ id, kind }) => window.__dienvo!.mon.pick(id, kind), { id: x.id, kind: x.kind });
+        await pg.waitForFunction(
+          (e) => {
+            const d = window.__dienvo!;
+            return !d.viewer?.busy && d.mon.state().id === e && !!d.mon.state().size;
+          },
+          x.enemy,
+          { timeout: 60_000, polling: 250 },
+        );
+        // clip đòn: clip của vai `attack` (không có thì clip đầu có mốc trúng)
+        const clip = await pg.evaluate(() => {
+          const cs = window.__dienvo!.mon.clips();
+          return (cs.find((c) => c.roles.includes('attack')) ?? cs.find((c) => c.hits.length) ?? cs[0])?.name ?? '';
+        });
+        await pg.evaluate((c) => window.__dienvo!.mon.play(c), clip);
+        await pg.evaluate(() => window.__dienvo!.mon.frame(true, 'horde'));
+        await wait(1500);
+        const hits = await pg.evaluate(() => window.__dienvo!.mon.marks().flatMap((m) => m.a.filter((k) => k.kind === 'hit')).length);
+        const tl = await tid(pg, 'dienvo-tl-tracks')
+          .innerText()
+          .catch(() => '');
+        const marked = hits > 0 ? (await tid(pg, 'dienvo-tl-mark-hit').count()) > 0 : tl.includes('chưa có mốc');
+        if (!marked) all.push(`quái ${x.id}: clip ${clip} không có mốc trúng trên Thanh thời gian mà cũng không ghi "chưa có mốc"`);
+        if (!(await tid(pg, 'dienvo-mon-frame-box').isVisible())) all.push(`quái ${x.id}: không thấy khung camera game`);
+        const st = await pg.evaluate(() => window.__dienvo!.mon.state());
+        console.log(
+          `  quái ${x.id} (${x.enemy}): đỉnh ${st.size?.top.toFixed(2)} m, clip ${clip} mốc trúng ${hits}, khung Biển Quái ${st.fits.horde?.fits ? 'lọt' : 'TRÀN'} (cao ${Math.round((st.fits.horde?.fill ?? 0) * 100)}%)`,
+        );
+        await shoot(`mon-${x.id}`, f2);
+      }
+      // khung mặc định (bệ + bóng người + thước) của boss cuối
+      if (tall.length) {
+        const f3 = all.length;
+        await pg.evaluate(() => window.__dienvo!.mon.frame(false));
+        await wait(1200);
+        await shoot('mon-soi', f3);
+      }
       await tid(pg, 'dienvo-mod-battle').click();
     }
 
@@ -796,7 +869,7 @@ export default {
     const black = rows.filter((x) => x.black);
     const errors = [...new Set(r.errors)];
     const failed = check?.summary.failed ?? [];
-    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, fx: { shots: fxShots, rows: fxRows, edit: fxEditRes } };
+    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, mon: monRows.length, fx: { shots: fxShots, rows: fxRows, edit: fxEditRes } };
     writeJson(r.out, 'report.json', report);
     const md = [
       `# Diễn Võ Trường: pnpm shots dienvo (${tag}, backend ${report.backend}, style ${style})`,
@@ -831,6 +904,10 @@ export default {
       ...failed.map((f) => `- hỏng ${f.step}: ${f.why.join(', ')}`),
       '',
       errors.length ? `## Lỗi console (${errors.length})\n\n` + errors.map((e) => `- ${e}`).join('\n') : 'Lỗi console: 0.',
+      '',
+      `## Mô-đun Quái: Mở tất cả (${monRows.length} mục)`,
+      '',
+      monMd,
       '',
     ].join('\n');
     fs.writeFileSync(path.join(r.out, 'report.md'), md);

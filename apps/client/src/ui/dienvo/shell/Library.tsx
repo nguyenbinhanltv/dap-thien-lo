@@ -6,6 +6,7 @@ import { FAV_G, RECENT_G, libFavKey, libRows, selKey, type DvLibrary, type LibIt
 import { favLoad, favToggle, histLoad } from '../../../game/dienvo/palette';
 import { dvSelection, type DvKind, type DvSel } from '../../../game/dienvo/selection';
 import { DvIco, InkBamboo, InkMountains, TitleWash } from './Deco';
+import { InkArt } from './DecoArt';
 
 const ICON: Record<DvKind, TmIconName> = { scene: 'thi', skill: 'sword', char: 'user', clip: 'scroll', monster: 'stone', boss: 'boss', item: 'bp' };
 
@@ -132,8 +133,8 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <aside className="dv-lib dv-col" aria-label={t('dienvo.lib.title')} data-testid="dienvo-lib">
-      <InkBamboo className="dv-deco dv-lib-bamboo" />
-      <InkMountains className="dv-deco dv-lib-mtn" seed={33} />
+      <InkArt id="mountains" artClass="dv-lib-mtn-art" fallback={<InkMountains className="dv-deco dv-lib-mtn" seed={33} />} />
+      <InkArt id="bamboo" artClass="dv-lib-bamboo-art" fallback={<InkBamboo className="dv-deco dv-lib-bamboo" />} />
       <h3 className="dv-col-h">
         <TitleWash className="dv-col-wash" />
         <span className="dv-col-t">{t('dienvo.lib.title')}</span>
