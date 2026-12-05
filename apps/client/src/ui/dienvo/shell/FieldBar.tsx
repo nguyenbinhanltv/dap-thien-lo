@@ -3,10 +3,13 @@ import { t } from '@dtl/content';
 import { FLAGS } from '../../../base/flags';
 import { DV_FIELDS, onReplayStage, type DvField } from '../../../game/dienvo/field';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
+import { findItem, type DvLibrary } from '../../../game/dienvo/library';
 import type { DvSel } from '../../../game/dienvo/selection';
 
-/** Tên đối tượng đang soi (đọc được, không phải id khi có chuỗi). */
-export function selName(s: DvSel): string {
+/** Tên đối tượng đang soi: nhãn mục Thư viện nếu có, không thì theo loại (đọc được, không phải id khi có chuỗi). */
+export function selName(s: DvSel, lib?: DvLibrary): string {
+  const it = lib ? findItem(lib, s.kind, s.id, s.owner) : null;
+  if (it) return it.label;
   switch (s.kind) {
     case 'skill':
       return t(`skill.${s.id}.name`);
@@ -58,7 +61,7 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
         <div className="dv-soi" data-testid="dienvo-soi" data-kind={v.shown.kind} data-busy={v.busy}>
           <span className="dv-soi-what">
             <small>{kindLabel(v.shown.kind)}</small>
-            <b data-testid="dienvo-soi-name">{selName(v.shown)}</b>
+            <b data-testid="dienvo-soi-name">{selName(v.shown, ctx.lib)}</b>
           </span>
           {(v.shown.kind === 'char' || v.shown.kind === 'clip' || v.shown.kind === 'skill') && (
             <span className="dv-soi-dum" role="group" aria-label={t('dienvo.soi.dummies')}>

@@ -8,6 +8,7 @@ import { DV_CAM_MODES } from '../../game/dienvo/camera';
 import { DV_MODULES, DV_SECTIONS, moduleLabel, sectionLabel } from '../../game/dienvo/modules';
 import { copyShare } from './share';
 import { favLoad, favToggle, histLoad, histPush, order, search, type PalEntry } from '../../game/dienvo/palette';
+import { allItems, libFavKey, pickItem } from '../../game/dienvo/library';
 
 const arenaLabel = (a: string): string =>
   a === 'dummy' ? t('dienvo.arena.dummy') : a === 'stage' ? t('dienvo.arena.stage') : a === 'monster' ? t('dienvo.arena.monster') : a === 'boss' ? t('dienvo.arena.boss') : a === 'tower' ? t('dienvo.arena.tower') : a === 'action' ? t('dienvo.arena.action') : t('dienvo.arena.pvp');
@@ -32,6 +33,9 @@ async function buildEntries(ctx: DienVoCtx): Promise<PalEntry[]> {
   if (!GM) for (const id of await skillIds(path, level)) out.push({ key: `skill:${id}`, group: gChieu, label: t(`skill.${id}.name`), hay: id, run: () => void ctx.scene.set({ arena: 'dummy', skill: id }) });
   if (!GM) for (const m of cat.monsters) out.push({ key: `mon:${m.id}`, group: gQuai, label: t(`mon.${m.id}`), hay: m.id, run: () => void ctx.scene.set({ arena: 'monster', monster: m.id }) });
   if (!GM) for (const a of DV_ARENAS) out.push({ key: `arena:${a}`, group: gCanh, label: arenaLabel(a), run: () => void ctx.scene.set({ arena: a }) });
+  // DV2-0b: mọi mục của Thư viện (chung nguồn `ctx.lib`; chọn = như bấm ở Thư viện, khóa ★/gần đây chung)
+  for (const { mod, item } of allItems(ctx.lib))
+    out.push({ key: libFavKey(item), group: `${t('dienvo.lib.title')} · ${moduleLabel(mod)}`, label: item.label, hay: `${item.hay} ${item.sub}`, run: () => void pickItem(ctx, item) });
   for (const c of ctx.anim.clips()) out.push({ key: `clip:${c.name}`, group: gClip, label: c.name, run: () => void ctx.anim.hold(c.name, 0, true) });
   out.push({ key: 'cmd:pause', group: gLenh, label: t('dienvo.time.pause') + ' / ' + t('dienvo.time.play'), run: () => ctx.time.toggle() });
   out.push({ key: 'cmd:step', group: gLenh, label: t('dienvo.time.step1'), run: () => ctx.time.step(1) });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MONSTER } from '@dtl/content';
-import { HOLD_TICKS, castTimes, freezeRun, monsterOf, onceRun, skillTrack, soiPlan, soiSample } from './viewer';
+import { HOLD_TICKS, SOI_LEVEL, castTimes, freezeRun, monsterOf, onceRun, skillTrack, soiPlan, soiSample } from './viewer';
 import { skillIds } from './scene';
+import { buildLibrary, findItem } from './library';
 import type { IdleRun } from '../idle/mock';
 
 const run = (events: unknown[]): IdleRun => ({ result: { events } } as unknown as IdleRun);
@@ -38,11 +39,17 @@ describe('Soi: trận dựng từ nhật ký', () => {
 describe('Soi: kế hoạch theo loại đối tượng', () => {
   it('mẫu mỗi loại hợp lệ; quái/boss ra id quái', async () => {
     const sk = await soiSample('skill');
-    expect((await skillIds('kiem_tu', 60)).includes(sk.id)).toBe(true);
+    expect((await skillIds('kiem_tu', SOI_LEVEL)).includes(sk.id)).toBe(true);
     expect((await soiSample('clip', ['fly_idle', 'run', 'idle_sword'])).id).toBe('idle_sword');
     expect((await soiSample('clip', ['fly_idle', 'idle', 'idle_sword'])).id).toBe('idle');
     expect(await monsterOf(await soiSample('monster'))).toBe('mon_soi_xam');
     expect(MONSTER.get(await monsterOf(await soiSample('boss')))).toBeTruthy();
+    // mẫu nào cũng là mục có trong Thư viện (để `__dienvo.select` nhận)
+    const lib = buildLibrary();
+    for (const k of ['char', 'clip', 'skill', 'monster', 'boss', 'item'] as const) {
+      const s = await soiSample(k);
+      expect(findItem(lib, s.kind, s.id, s.owner), `${k}:${s.id}`).not.toBeNull();
+    }
     await expect(monsterOf({ kind: 'monster', id: 'khong_co' })).rejects.toThrow();
   });
   it('chiêu: có track timeline FX; quái: ẩn nhân vật, giữ quái; món đồ: ghi chú sắp có', async () => {

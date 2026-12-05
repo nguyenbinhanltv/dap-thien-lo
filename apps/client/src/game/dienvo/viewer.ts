@@ -15,14 +15,15 @@ import type { IdleRun } from '../idle/mock';
 import type { AnimBench } from './anim';
 import type { DvCamera } from './camera';
 import { timelineIdsOf } from './layers';
-import { DEFAULT_SCENARIO, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
+import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
+import { clipNamesOf } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { HUMAN_H, SoiSet } from './soiSet';
 import { addDevTick } from './ticks';
 import type { Transport } from './transport';
 
-/** Cấp của nhân vật mẫu trong Soi (mở hết chiêu). */
-export const SOI_LEVEL = DEFAULT_SCENARIO.level;
+/** Cấp của nhân vật mẫu trong Soi (mở hết chiêu, khớp cây Chiêu của Thư viện). */
+export const SOI_LEVEL = DV_LEVEL_MAX;
 /** Trận đứng yên kéo dài một giờ (tick mô phỏng). */
 export const HOLD_TICKS = 3600 * TICKS_PER_SEC;
 /** Chưa chọn gì: Kiếm tu đứng trên sân đo. */
@@ -109,15 +110,13 @@ export function skillTrack(skill: string, hitDelay: number): DvTrackRow[] {
     .sort((a, b) => a.t0 - b.t0);
 }
 
-/** Id quái của lựa chọn quái/boss: id trong monsters.json, hoặc `<Ải>:<Tầng>` của Ải Chủ. */
+/** Id quái của lựa chọn quái/boss: id trong monsters.json, id Ải Chủ (`IDLE_BOSSES`, như mục Thư viện) hoặc `<Ải>:<Tầng>`. */
 export async function monsterOf(sel: DvSel): Promise<string> {
   if (MONSTER.get(sel.id)) return sel.id;
+  const idle = await import('@dtl/content/idle');
   const m = /^(.+):(\d+)$/.exec(sel.id);
-  if (m) {
-    const idle = await import('@dtl/content/idle');
-    const b = idle.IDLE_BOSSES.find((x) => x.stage === m[1] && x.tier === Number(m[2]));
-    if (b) return b.enemy;
-  }
+  const b = idle.IDLE_BOSSES.find((x) => x.id === sel.id || (!!m && x.stage === m[1] && x.tier === Number(m[2])));
+  if (b) return b.enemy;
   throw new Error(t('dienvo.err.monster', { id: sel.id }));
 }
 
@@ -129,10 +128,10 @@ async function ownerOfSkill(skill: string, owner: string | undefined): Promise<D
 }
 
 /**
- * Mẫu Soi của mỗi loại đối tượng (Kiểm toàn bộ, `pnpm shots dienvo`): chiêu đầu của Kiếm tu, clip idle của model đang soi (`clips`), Sói Xám,
- * Ải Chủ đầu tiên, một món đồ (chưa hiện được: ghi chú "sắp có").
+ * Mẫu Soi của mỗi loại đối tượng (Kiểm toàn bộ, `pnpm shots dienvo`), đều là mục có trong Thư viện: chiêu đầu của Kiếm tu, clip idle của Kiếm tu,
+ * Sói Xám, Ải Chủ đầu tiên, bản vẽ trang bị đầu tiên (chưa hiện được: ghi chú "sắp có").
  */
-export async function soiSample(k: DvKind, clips: readonly string[] = []): Promise<DvSel> {
+export async function soiSample(k: DvKind, clips: readonly string[] = clipNamesOf('kiem_tu').map((c) => c.name)): Promise<DvSel> {
   switch (k) {
     case 'skill':
       return { kind: k, id: (await skillIds('kiem_tu', SOI_LEVEL))[0] ?? '', owner: 'kiem_tu' };
@@ -142,11 +141,12 @@ export async function soiSample(k: DvKind, clips: readonly string[] = []): Promi
       return { kind: k, id: 'mon_soi_xam' };
     case 'boss': {
       const idle = await import('@dtl/content/idle');
-      const b = idle.IDLE_BOSSES[0];
-      return { kind: k, id: b ? `${b.stage}:${b.tier}` : '' };
+      return { kind: k, id: idle.IDLE_BOSSES[0]?.id ?? '' };
     }
-    case 'item':
-      return { kind: k, id: 'itm_linh_thao', owner: 'kiem_tu' };
+    case 'item': {
+      const idle = await import('@dtl/content/idle');
+      return { kind: k, id: idle.IDLE_BLUEPRINTS[0]?.id ?? '' };
+    }
     default:
       return DEFAULT_SEL;
   }
@@ -254,9 +254,9 @@ export class DvViewer {
     for (const f of this.subs) f();
   }
 
-  /** Mẫu Soi của loại `k` (clip lấy từ model nhân vật đang hiện). */
+  /** Mẫu Soi của loại `k` (cho agent/công cụ: `__dienvo.viewer.sample`). */
   sample(k: DvKind): Promise<DvSel> {
-    return soiSample(k, this.anim.subject === 'me' ? this.anim.clips().map((c) => c.name) : []);
+    return soiSample(k);
   }
 
   /** Lựa chọn thật sự đang soi. */

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { t } from '@dtl/content';
-import { DV_MODULES, DvShell } from '../../../game/dienvo/modules';
+import { DV_MODULES, DvShell, moduleSoon } from '../../../game/dienvo/modules';
+import { buildLibrary } from '../../../game/dienvo/library';
 import { ModuleBar } from './ModuleBar';
 import { Library } from './Library';
 import { TimelineDock, rulerTicks } from './TimelineDock';
@@ -16,11 +17,12 @@ const mem = () => {
 };
 
 describe('vỏ Diễn Võ (DV2-0a)', () => {
-  it('thanh mô-đun hiện đủ sáu mô-đun, mô-đun chưa có nội dung mang dấu "sắp có" (không ẩn)', () => {
+  it('thanh mô-đun hiện đủ sáu mô-đun, mô-đun chưa có cả Thư viện lẫn Thanh tra mang dấu "sắp có" (không ẩn)', () => {
     const sh = new DvShell(mem(), true);
     const html = renderToStaticMarkup(<ModuleBar shell={sh} actionMode={false} />);
     for (const m of DV_MODULES) expect(html).toContain(`data-testid="dienvo-mod-${m}"`);
-    expect(html.split(`<small>${t('dienvo.mod.soon')}</small>`).length - 1).toBe(DV_MODULES.length - 1);
+    expect(DV_MODULES.filter(moduleSoon)).toEqual(['check']);
+    expect(html.split(`<small>${t('dienvo.mod.soon')}</small>`).length - 1).toBe(1);
     expect(html).toMatch(/aria-selected="true"[^>]*data-testid="dienvo-mod-battle"/);
     // ba nút cột + F3
     expect(html).toContain('data-testid="dienvo-col-lib"');
@@ -34,8 +36,13 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     expect(html).not.toContain('dienvo-col-lib');
     expect(html).toContain('aria-expanded="false"');
   });
-  it('Thư viện là khung rỗng có ô tìm', () => {
-    expect(renderToStaticMarkup(<Library mod="skill" />)).toContain('data-testid="dienvo-lib-search"');
+  it('Thư viện có cây ở mô-đun có dữ liệu, Kiểm còn "sắp có"', () => {
+    const lib = buildLibrary();
+    const html = renderToStaticMarkup(<Library mod="skill" lib={lib} pick={() => {}} />);
+    expect(html).toContain('data-testid="dienvo-lib-search"');
+    expect(html).toContain('data-testid="dienvo-lib-tree"');
+    expect(html).toContain('data-testid="dienvo-lib-item"');
+    expect(renderToStaticMarkup(<Library mod="check" lib={lib} pick={() => {}} />)).toContain('data-testid="dienvo-lib-soon"');
   });
   it('Thanh thời gian (DV2-0c): Transport đủ nút + đồng hồ; Chơi tay thu còn hàng Transport; chưa soi gì thì hiện gợi ý', () => {
     const eng = { timeScale: 1, stepLeft: 0 } as unknown as ConstructorParameters<typeof Transport>[0];

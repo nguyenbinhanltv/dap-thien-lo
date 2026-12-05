@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_KEY, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
+import { CHECK_KEY, LIB_CHECK_MODULES, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS } from './modules';
 import { STEP_SEC } from './transport';
@@ -16,6 +16,9 @@ describe('Kiểm toàn bộ: trình tự', () => {
     const names = checkSteps().map(stepName);
     for (const a of DV_ARENAS) expect(names).toContain(`arena:${a}`);
     for (const t of DV_SECTIONS) expect(names).toContain(`sec:${t}`);
+    for (const m of LIB_CHECK_MODULES) expect(names).toContain(`lib:${m}`);
+    // Thư viện kiểm ở sân khấu phát lại, trước Chơi tay
+    expect(names.indexOf('lib:item')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
@@ -90,6 +93,8 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
       setSec: (t) => void log.push(`sec:${t}`),
       running: () => ({ arena, error: '' }),
       panelShown: () => true,
+      pickLib: async (m) => void log.push(`lib:${m}`),
+      libShown: () => true,
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
       warmAction: () => void log.push('warm'),
@@ -111,6 +116,7 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     // Soi đi trước; đấu trường đầu dựng lại (rời Soi) đúng một lần
     expect(log.slice(0, SOI_STEPS.length)).toEqual(SOI_STEPS.map((k) => `soi:${k}`));
     expect(log.filter((l) => l === 'set:dummy')).toHaveLength(1);
+    expect(log).toContain('lib:skill');
   });
 
   it('từ Chơi tay: bước Soi lưu tiến độ rồi dừng để tải lại sang sân khấu phát lại', async () => {

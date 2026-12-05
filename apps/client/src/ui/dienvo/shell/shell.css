@@ -98,6 +98,23 @@
 .dv-tl-bar-seg[data-tone='jade'] { background: var(--u-tm-jade); opacity: 0.75; }
 .dv-tl-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--u-tm-gold-deep); pointer-events: none; }
 .dv-tl-head::before { content: ''; position: absolute; top: 0; left: -4px; width: 10px; height: 8px; background: var(--u-tm-gold); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* Thư viện (DV2-0b): cây gập/mở, mục đang chọn viền kim tuyến, dòng con trỏ bàn phím gạch mực */
+.dv-lib-n { margin-left: auto; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--u-tm-ink-dim); }
+.dv-lib-tree { flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px; padding: 0 4px 10px; outline: none; border-top: 1px solid var(--u-tm-paper-line); }
+.dv-lib-g { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-weight: 600; cursor: pointer; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-lib-gl { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dv-lib-i { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 18px; cursor: pointer; border: 1px solid transparent; color: var(--u-tm-ink); }
+.dv-lib-i:hover { background: var(--u-tm-paper-lo); }
+.dv-lib-i .tm-ico, .dv-lib-i .tm-iw { flex-shrink: 0; color: var(--u-tm-ink-dim); }
+.dv-lib-l { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.dv-lib-l, .dv-lib-l small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dv-lib-l small { font-size: 12px; color: var(--u-tm-ink-dim); }
+.dv-lib-i[aria-selected='true'] { background: color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper)); border-color: var(--u-tm-gold); }
+.dv-lib-i[aria-selected='true'] .tm-ico { color: var(--u-tm-gold-deep); }
+.dv-lib-tree:focus-visible [data-cur='true'] { box-shadow: inset 2px 0 0 var(--u-tm-ink); }
+.dv-lib-star { flex-shrink: 0; padding: 0 2px; font: inherit; font-size: 13px; color: var(--u-tm-ink-dim); background: none; border: 0; cursor: pointer; }
+.dv-lib-star[aria-pressed='true'] { color: var(--u-tm-gold-deep); }
+.dv-lib-none { margin: 8px 4px; font-size: 12px; color: var(--u-tm-ink-dim); }
 
 /* mục gập của Thanh tra */
 .dv-secs { display: grid; border-top: 1px solid var(--u-tm-paper-line); }

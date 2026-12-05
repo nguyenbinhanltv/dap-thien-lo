@@ -20,7 +20,8 @@ import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
 import { DvFieldCtl, fieldFromQuery, selFromQuery, type DvField } from './field';
-import { dvSelection, type DvKind } from './selection';
+import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
+import { dvSelection, type DvKind, type DvSel } from './selection';
 import { addDevTick } from './ticks';
 import { DvViewer } from './viewer';
 import { DvViewOffset } from './viewOffset';
@@ -51,27 +52,25 @@ export interface DienVoCtx {
   viewer: DvViewer | null;
   /** Căn tâm camera vào ô sân (`camera.setViewOffset`). */
   view: DvViewOffset;
+  /** Thư viện (DV2-0b): cây đối tượng theo mô-đun, dựng từ dữ liệu thật. */
+  lib: DvLibrary;
   /**
-   * Chọn đối tượng để Soi (tạm cho tới khi có Thư viện DV2-0b; agent/console dùng được): đặt `dvSelection` và chuyển sân sang Soi
-   * (ở Chơi tay/Biển Quái thì tải lại trang vào Soi).
+   * Chọn một mục như bấm ở Thư viện (cảnh thì áp luôn); false nếu không có mục đó. Cho agent: `__dienvo.select('skill', id, 'kiem_tu')`.
+   * Mục không phải cảnh đưa sân sang Soi (DV2-0c; ở Chơi tay/Biển Quái thì tải lại trang vào Soi).
    */
-  select(kind: DvKind, id: string, owner?: string): void;
+  select(kind: DvKind, id: string, owner?: string): Promise<boolean>;
+  /** Đối tượng đang chọn (`dvSelection`, selection.ts). */
+  readonly selection: DvSel | null;
 }
 
-/** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng. */
+/** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
 function initSelection(): void {
   const s = selFromQuery(location.search);
   if (s) dvSelection.set(s);
 }
 
-/** `select` chung: đặt lựa chọn rồi sang Soi. */
-function selectFn(field: () => DvFieldCtl): DienVoCtx['select'] {
-  return (kind, id, owner) => {
-    const sel = { kind, id, ...(owner ? { owner } : {}) };
-    dvSelection.set(sel);
-    field().set('soi', sel);
-  };
-}
+/** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -87,7 +86,7 @@ let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
 /** Khung chung: host DOM, đo fps, vỏ React, `__dienvo`, dọn khi engine đóng. */
-function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispose(): void }): void {
+function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   if (host) return;
   // lỗi console/trang cho "Kiểm toàn bộ" (Đ4)
   const dropErrLog = installErrLog();
@@ -110,7 +109,23 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
-  const ctx = make(() => fps);
+  const ctx = make(() => fps) as StageCtx & DienVoCtx;
+  // Thư viện + hợp đồng chọn đối tượng (DV2-0b): nhớ lựa chọn qua lần tải trang, phơi `select`/`selection` cho agent
+  const lib = buildLibrary({ gm: FLAGS.dienvoGm });
+  const dropSel = persistSelection(lib);
+  ctx.lib = lib;
+  ctx.select = async (kind, id, owner) => {
+    const it = findItem(lib, kind, id, owner);
+    if (!it) return false;
+    await pickItem(ctx, it);
+    return true;
+  };
+  Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
+  // chọn đối tượng (không phải cảnh) ở Thư viện/palette/`select` → sân sang Soi (DV2-0c). Gắn SAU khi khôi phục lựa chọn đã nhớ:
+  // mở URL cũ (Phát lại, Chơi tay) không tự nhảy sang Soi
+  const dropFollow = dvSelection.on((s) => {
+    if (s && s.kind !== 'scene') ctx.field.set('soi', s);
+  });
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -118,6 +133,8 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.dispose();
+    dropFollow();
+    dropSel();
     dropErrLog();
     root?.unmount();
     host?.remove();
@@ -175,7 +192,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     };
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
     if (viewer) viewer.cellFit = () => view.fit();
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view, select: selectFn(() => field) };
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view };
     return {
       ...ctx,
       dispose: () => {
@@ -223,7 +240,7 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view, select: selectFn(() => field) };
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view };
     return {
       ...ctx,
       dispose: () => {

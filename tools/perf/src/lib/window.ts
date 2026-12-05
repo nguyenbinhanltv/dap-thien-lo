@@ -280,10 +280,11 @@ export interface DienVoDebug {
     shown: { kind: string; id: string; owner?: string };
     sample(k: string): Promise<{ kind: string; id: string; owner?: string }>;
   } | null;
-  /** Đặt lựa chọn rồi sang Soi (tạm cho tới khi Thư viện DV2-0b nối). */
-  select(kind: string, id: string, owner?: string): void;
   /** Thanh thời gian (game/dienvo/transport.ts). */
   time: { clock: number; frames: number; paused: boolean };
+  /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
+  select(kind: string, id: string, owner?: string): Promise<boolean>;
+  readonly selection: { kind: string; id: string; owner?: string } | null;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;
