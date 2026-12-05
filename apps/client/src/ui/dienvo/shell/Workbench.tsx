@@ -17,6 +17,7 @@ import { useDecoUrl } from './DecoArt';
 import { StageTools } from './StageTools';
 import { TimelineDock } from './TimelineDock';
 import { ItemsPanel } from '../items/ItemsPanel';
+import { LocoStage } from '../inspect/LocoStage';
 import '../dienvo.css';
 import './shell.css';
 
@@ -96,6 +97,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       <div className="dv-stage" ref={cell} data-testid="dienvo-stage">
         {shown && !items && <FieldBar ctx={ctx} />}
         {shown && !items && <StageTools ctx={ctx} cell={cell} />}
+        {shown && mod === 'char' && ctx.loco && <LocoStage ctx={ctx} />}
       </div>
       {shown && items && <ItemsPanel ctx={ctx} />}
       {shown && !items && <TimelineDock ctx={ctx} />}

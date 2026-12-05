@@ -7,7 +7,8 @@
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
 // Bàn thử FX (DV2-3a): Phát FX lên bia, ảnh mốc trúng + % điểm chói, Chạy hết mọi timeline Kiếm tu + Lâm Thồn (bảng trong report).
 // Sự kiện FX (DV2-3b): chọn sự kiện → đổi Cường độ → ảnh khác → Ctrl+Z về gốc → lặp đoạn → lưu thử (ghi một dòng rồi trả file y nguyên).
-//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]
+// Phòng di chuyển (DV2-2c): cả bộ kịch bản lái tự động ở Chơi tay (<tag>-loco.md + bảng trong report), ảnh khung nhỏ bên hông, tờ ảnh bên hông (`--noloco 1` bỏ qua).
+//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1]
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +55,7 @@ export default {
     const level = opt('--level', '20');
     const runCheck = opt('--nocheck', '0') !== '1';
     const runFx = opt('--nofx', '0') !== '1';
+    const runLoco = opt('--noloco', '0') !== '1';
     const ctx = await r.browser.newContext({ viewport: { width: 1280, height: 720 } });
     const pg = await ctx.newPage();
     const all = watchErrors(pg, { into: r.errors });
@@ -65,9 +67,20 @@ export default {
       const png = await pg.screenshot({ path: path.join(r.out, file) });
       const frame = await frameStats(png);
       const m = await pg.evaluate(() => window.__dienvo!.meters());
-      const row: Row = { step, file, frame, black: blackVerdict(frame), drawCalls: m.drawCalls, triangles: m.triangles, backend: m.backend, errors: all.slice(from) };
+      const row: Row = {
+        step,
+        file,
+        frame,
+        black: blackVerdict(frame),
+        drawCalls: m.drawCalls,
+        triangles: m.triangles,
+        backend: m.backend,
+        errors: all.slice(from),
+      };
       rows.push(row);
-      console.log(`  ${step.padEnd(14)} ${file}  lum ${frame.lum} std ${frame.std}  draw ${m.drawCalls}  ${row.black ?? 'ok'}  lỗi ${row.errors.length}`);
+      console.log(
+        `  ${step.padEnd(14)} ${file}  lum ${frame.lum} std ${frame.std}  draw ${m.drawCalls}  ${row.black ?? 'ok'}  lỗi ${row.errors.length}`,
+      );
     };
     /** Mở mục của Thanh tra như người dùng: mô-đun Trận → bấm tiêu đề mục nếu đang gập → chờ ruột mục hiện. */
     const openSec = async (k: string): Promise<void> => {
@@ -80,7 +93,11 @@ export default {
       pg.waitForFunction((x) => window.__dienvo?.scene.running.arena === x, a, { timeout: 60_000, polling: 250 });
 
     // `field=soi`: mở Soi dù có `level` (tham số cảnh mở Phát lại); `?dienvo=1` trơn vào Soi đã có test ở field.test.ts
-    const url = gameUrl(r.clientPort, { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level }, { renderer: r.renderer });
+    const url = gameUrl(
+      r.clientPort,
+      { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level },
+      { renderer: r.renderer },
+    );
     await pg.goto(url, { waitUntil: 'load' });
     await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
     await wait(3000);
@@ -177,13 +194,19 @@ export default {
           .waitForFunction(
             () => {
               const l = window.__dienvo?.anim.lineup();
-              return !!l && window.__dienvo?.viewer?.shown.kind === 'clip' && l.models.length === 3 && l.models.every((m) => m.ready && m.hasA);
+              return (
+                !!l && window.__dienvo?.viewer?.shown.kind === 'clip' && l.models.length === 3 && l.models.every((m) => m.ready && m.hasA)
+              );
             },
             undefined,
             { timeout: 60_000, polling: 250 },
           )
-          .then(() => true, () => false);
-      if (!(await ready())) all.push(`clip ba model: model chưa nạp đủ (${JSON.stringify(await pg.evaluate(() => window.__dienvo!.anim.lineup().models))})`);
+          .then(
+            () => true,
+            () => false,
+          );
+      if (!(await ready()))
+        all.push(`clip ba model: model chưa nạp đủ (${JSON.stringify(await pg.evaluate(() => window.__dienvo!.anim.lineup().models))})`);
       await wait(1200);
       const hit = tid(pg, 'dienvo-tl-mark-hit').first();
       if (await hit.count()) {
@@ -194,15 +217,22 @@ export default {
         if (!l.paused) all.push('clip ba model: bấm mốc không Dừng');
         if (Math.abs(l.t - 0.7) > 1 / 30) all.push(`clip ba model: mốc trúng ở ${l.t.toFixed(3)} s (dữ liệu attack 0,7 s)`);
         if (off.length) all.push(`clip ba model: model lệch mốc ${JSON.stringify(off)}`);
-        console.log(`  clip ba model: attack mốc trúng ${l.t.toFixed(3)} s, mốc từng model ${l.models.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(' ')}`);
+        console.log(
+          `  clip ba model: attack mốc trúng ${l.t.toFixed(3)} s, mốc từng model ${l.models.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(' ')}`,
+        );
       } else all.push('clip ba model: Thanh thời gian không có mốc trúng của attack');
       await shoot('anim3', from);
       const from2 = all.length;
       await pg.evaluate(() => window.__dienvo!.anim.pickClip('run', 'kiem_tu'));
-      await pg.waitForFunction(() => window.__dienvo?.anim.lineup().clip === 'run' && !window.__dienvo.viewer?.busy, undefined, { timeout: 30_000, polling: 250 });
+      await pg.waitForFunction(() => window.__dienvo?.anim.lineup().clip === 'run' && !window.__dienvo.viewer?.busy, undefined, {
+        timeout: 30_000,
+        polling: 250,
+      });
       await ready();
       await wait(1000);
-      const feet = await pg.evaluate(() => window.__dienvo!.anim.marks().map((m) => ({ g: m.g, n: m.a.filter((x) => x.kind === 'foot' && x.src === 'infer').length })));
+      const feet = await pg.evaluate(() =>
+        window.__dienvo!.anim.marks().map((m) => ({ g: m.g, n: m.a.filter((x) => x.kind === 'foot' && x.src === 'infer').length })),
+      );
       console.log(`  clip ba model: run mốc chạm đất (suy) ${feet.map((f) => `${f.g}=${f.n}`).join(' ')}`);
       if (feet.length !== 3 || feet.some((f) => f.n < 2)) all.push(`clip ba model: run thiếu mốc chạm đất ${JSON.stringify(feet)}`);
       await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
@@ -236,7 +266,10 @@ export default {
         pg.evaluate(async (k) => {
           for (let i = 0; i < k; i++) await new Promise((r) => requestAnimationFrame(() => r(0)));
         }, n);
-      const lay = { rows: rows.map((r) => `${r.id}=${r.w.toFixed(2)}`), out: [] as { id: string; w: number; off: number; back: number; limit: number; need: number }[] };
+      const lay = {
+        rows: rows.map((r) => `${r.id}=${r.w.toFixed(2)}`),
+        out: [] as { id: string; w: number; off: number; back: number; limit: number; need: number }[],
+      };
       for (const r of rows.filter((x) => x.w > 0.02)) {
         const a = await snap();
         await pg.evaluate((id) => window.__dienvo!.layers.off(id), r.id);
@@ -253,7 +286,9 @@ export default {
       }
       console.log(`  lớp xử lý: trọng số ${lay.rows.join(' ')}`);
       for (const o of lay.out) {
-        console.log(`    ${o.id.padEnd(8)} w ${o.w.toFixed(2)}  tắt → lệch ${(o.off * 1000).toFixed(1)} mm (cần ${(o.need * 1000).toFixed(1)})  bật lại → ${(o.back * 1000).toFixed(2)} mm (ngưỡng ${(o.limit * 1000).toFixed(2)})`);
+        console.log(
+          `    ${o.id.padEnd(8)} w ${o.w.toFixed(2)}  tắt → lệch ${(o.off * 1000).toFixed(1)} mm (cần ${(o.need * 1000).toFixed(1)})  bật lại → ${(o.back * 1000).toFixed(2)} mm (ngưỡng ${(o.limit * 1000).toFixed(2)})`,
+        );
         if (!(o.off >= o.need)) all.push(`lớp xử lý: tắt ${o.id} không đổi hình (${(o.off * 1000).toFixed(2)} mm)`);
         if (!(o.back <= o.limit)) all.push(`lớp xử lý: bật lại ${o.id} không về như cũ (${(o.back * 1000).toFixed(2)} mm)`);
       }
@@ -305,10 +340,14 @@ export default {
         `  quái: duyệt ${sum.total} mục trong ${((Date.now() - t0) / 1000).toFixed(0)} s: tải ${sum.loaded}, khối ${sum.block}, lỗi ${sum.errors}, tràn khung ${JSON.stringify(sum.over)}, thiếu clip chuẩn ${sum.missing}`,
       );
       // DV2-4b ("Chạy tất cả quái"): mỗi mục tung từng đòn trên ActionSim cục bộ; cờ thiếu clip / cỡ lạ / lệch khung trúng > 50 ms (cờ chỉ báo, không làm hỏng)
-      console.log(`  quái: đòn đo được ${sum.attacks}, không ra đòn ${sum.harmless}, cờ ${JSON.stringify(sum.flags)}, lệch lớn nhất ${sum.skewMax} ms; tràn khung Biển Quái ${sum.overIds.horde.length}, Chơi tay ${sum.overIds.action.length}`);
-      for (const x of monRows.filter((x) => x.loaded && !x.harmless && !(x.atk.basic && x.atk.basic.dmg > 0))) all.push(`quái ${x.kind}:${x.id}: không đo được đòn thường trên mô phỏng`);
+      console.log(
+        `  quái: đòn đo được ${sum.attacks}, không ra đòn ${sum.harmless}, cờ ${JSON.stringify(sum.flags)}, lệch lớn nhất ${sum.skewMax} ms; tràn khung Biển Quái ${sum.overIds.horde.length}, Chơi tay ${sum.overIds.action.length}`,
+      );
+      for (const x of monRows.filter((x) => x.loaded && !x.harmless && !(x.atk.basic && x.atk.basic.dmg > 0)))
+        all.push(`quái ${x.kind}:${x.id}: không đo được đòn thường trên mô phỏng`);
       for (const x of monRows.filter((x) => !x.loaded)) all.push(`quái ${x.kind}:${x.id}: không tải được (${x.why})`);
-      for (const x of monRows.filter((x) => x.errors.length)) all.push(`quái ${x.kind}:${x.id}: ${x.errors.length} lỗi console (${x.errors[0]})`);
+      for (const x of monRows.filter((x) => x.errors.length))
+        all.push(`quái ${x.kind}:${x.id}: ${x.errors.length} lỗi console (${x.errors[0]})`);
       await tid(pg, 'dienvo-mon-table').waitFor({ timeout: 10_000 });
       await shoot('mon-sweep', from);
       // boss cao nhất (mỗi con quái một lần)
@@ -394,7 +433,9 @@ export default {
           const r4 = await res;
           await wait(150);
           const marks = await tid(pg, 'dienvo-tl-mark-dmg').count();
-          console.log(`  đánh ${x.id} (${kind}): ${r4 ? `sát thương ${Math.round(r4.dmg * 1000)} ms, khung trúng ${r4.hit === null ? '–' : Math.round(r4.hit * 1000)} ms, vạch kín ${r4.tele === null ? '–' : Math.round(r4.tele * 1000)} ms, lệch ${r4.skewHit ?? '–'} ms, vùng ${r4.zone ? `${r4.zone.at} r=${r4.zone.r}` : '–'}` : 'KHÔNG ra đòn'}`);
+          console.log(
+            `  đánh ${x.id} (${kind}): ${r4 ? `sát thương ${Math.round(r4.dmg * 1000)} ms, khung trúng ${r4.hit === null ? '–' : Math.round(r4.hit * 1000)} ms, vạch kín ${r4.tele === null ? '–' : Math.round(r4.tele * 1000)} ms, lệch ${r4.skewHit ?? '–'} ms, vùng ${r4.zone ? `${r4.zone.at} r=${r4.zone.r}` : '–'}` : 'KHÔNG ra đòn'}`,
+          );
           if (!r4 || !(r4.dmg > 0)) all.push(`đánh ${x.id} (${kind}): không có khung sát thương`);
           else {
             if (!r4.zone) all.push(`đánh ${x.id} (${kind}): không dò được vùng sát thương thật`);
@@ -412,7 +453,9 @@ export default {
         // bầy 300 con của quái đang soi + G1 qua bộ đo (số đo nhanh; cổng thật là `pnpm shots horde --mode sim`)
         const f6 = all.length;
         const g1 = await pg.evaluate(() => window.__dienvo!.mon.horde(300, { measure: 2500 }));
-        console.log(`  bầy trong phòng: ${g1 ? `${g1.crowd} con ${g1.mon}, draw p95 ${g1.drawP95}, CPU p95 ${g1.cpuP95} ms → G1 ${g1.ok ? 'đạt' : 'CHƯA đạt'} (${g1.view})` : 'không đo được'}`);
+        console.log(
+          `  bầy trong phòng: ${g1 ? `${g1.crowd} con ${g1.mon}, draw p95 ${g1.drawP95}, CPU p95 ${g1.cpuP95} ms → G1 ${g1.ok ? 'đạt' : 'CHƯA đạt'} (${g1.view})` : 'không đo được'}`,
+        );
         if (!g1 || g1.crowd < 300) all.push(`bầy trong phòng: ${g1 ? `chỉ ${g1.crowd} con` : 'không sinh/đo được'}`);
         await tid(pg, 'dienvo-mon-g1')
           .waitFor({ timeout: 10_000 })
@@ -488,8 +531,10 @@ export default {
       await pg.keyboard.press('Control+z');
       await pg.waitForTimeout(150);
       const back = await input.inputValue();
-      if (back !== v0 || (await row.getAttribute('data-dirty')) !== 'false') all.push(`thanh tra: Ctrl+Z không về gốc (${knob}: ${back}, gốc ${v0})`);
-      if ((await pg.evaluate(() => window.__dienvo!.undo.depth)) !== depth0) all.push('thanh tra: ngăn hoàn tác không về độ sâu cũ sau Ctrl+Z');
+      if (back !== v0 || (await row.getAttribute('data-dirty')) !== 'false')
+        all.push(`thanh tra: Ctrl+Z không về gốc (${knob}: ${back}, gốc ${v0})`);
+      if ((await pg.evaluate(() => window.__dienvo!.undo.depth)) !== depth0)
+        all.push('thanh tra: ngăn hoàn tác không về độ sâu cũ sau Ctrl+Z');
       await pg.keyboard.press('Control+y');
       await pg.waitForTimeout(150);
       if ((await input.inputValue()) !== v1) all.push(`thanh tra: Ctrl+Y không làm lại (${knob})`);
@@ -506,7 +551,9 @@ export default {
       const sum = await pg.evaluate(() => window.__dienvo!.probe.summary());
       const fr = sum.find((x) => x.name === 'frame');
       if (!fr?.a?.n || !fr.b?.n) all.push(`thanh tra: bộ đo 1 s không có mẫu A/B (${JSON.stringify(sum)})`);
-      console.log(`  insp: bộ đo frame A p95 ${fr?.a?.p95.toFixed(1)} ms (${fr?.a?.n} khung) · B p95 ${fr?.b?.p95.toFixed(1)} ms (${fr?.b?.n} khung)`);
+      console.log(
+        `  insp: bộ đo frame A p95 ${fr?.a?.p95.toFixed(1)} ms (${fr?.a?.n} khung) · B p95 ${fr?.b?.p95.toFixed(1)} ms (${fr?.b?.n} khung)`,
+      );
       await tid(pg, 'dienvo-probe-sum').scrollIntoViewIfNeeded();
       await shoot('insp', from);
       if (demo) await pg.evaluate(() => window.__dienvo!.knobs.use(null));
@@ -518,19 +565,34 @@ export default {
       const from = all.length;
       await tid(pg, 'dienvo-mod-item').click();
       await tid(pg, 'dienvo-items-grid').waitFor({ timeout: 10_000 });
-      if ((await tid(pg, 'dienvo').getAttribute('data-dock')) !== 'false' || (await tid(pg, 'dienvo-dock').count()) > 0) all.push('vật phẩm: thanh thời gian chưa ẩn');
+      if ((await tid(pg, 'dienvo').getAttribute('data-dock')) !== 'false' || (await tid(pg, 'dienvo-dock').count()) > 0)
+        all.push('vật phẩm: thanh thời gian chưa ẩn');
       await tid(pg, 'dienvo-items-q-all').click();
       // chờ manifest + tấm `idle` tải xong (ô đang tải không tính là thiếu)
-      await pg.waitForFunction(() => !document.querySelector('[data-testid="dienvo-items-cell"][data-st="loading"]'), undefined, { timeout: 30_000, polling: 250 }).catch(() => undefined);
+      await pg
+        .waitForFunction(() => !document.querySelector('[data-testid="dienvo-items-cell"][data-st="loading"]'), undefined, {
+          timeout: 30_000,
+          polling: 250,
+        })
+        .catch(() => undefined);
       const cnt = tid(pg, 'dienvo-items-count');
-      const n = Object.fromEntries(await Promise.all(['total', 'ok', 'seal', 'missing'].map(async (k) => [k, Number(await cnt.getAttribute(`data-${k}`))] as const)));
+      const n = Object.fromEntries(
+        await Promise.all(['total', 'ok', 'seal', 'missing'].map(async (k) => [k, Number(await cnt.getAttribute(`data-${k}`))] as const)),
+      );
       const cells = await tid(pg, 'dienvo-items-cell').count();
       if (n.total !== 72 || cells !== 72 * 6) all.push(`vật phẩm: ${n.total} icon / ${cells} ô (cần 72 / 432)`);
       if (n.missing) all.push(`vật phẩm: ${n.missing} icon thiếu trong manifest`);
       console.log(`  items: ${n.total} icon · ${n.ok} có tranh · ${n.seal} rơi về ấn · ${n.missing} thiếu · ${cells} ô`);
-      for (const [s, px] of [['s', 34], ['m', 40], ['l', 48]] as const) {
+      for (const [s, px] of [
+        ['s', 34],
+        ['m', 40],
+        ['l', 48],
+      ] as const) {
         await tid(pg, `dienvo-items-size-${s}`).click();
-        const w = await tid(pg, 'dienvo-items-cell').first().locator('.gear-icon').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+        const w = await tid(pg, 'dienvo-items-cell')
+          .first()
+          .locator('.gear-icon')
+          .evaluate((el) => Math.round(el.getBoundingClientRect().width));
         if (w !== px) all.push(`vật phẩm: cỡ ${s} = ${w}px (cần ${px})`);
       }
       await tid(pg, 'dienvo-items-bg').click();
@@ -542,11 +604,19 @@ export default {
       const sel = await pg.evaluate(() => window.__dienvo!.selection);
       const card = tid(pg, 'dienvo-items-card');
       const libSel = await pg.locator('[data-testid="dienvo-lib-item"][aria-selected="true"][data-key="item:dp_weapon_r3"]').count();
-      if (sel?.id !== 'dp_weapon_r3' || (await card.getAttribute('data-bp')) !== 'dp_weapon_r3' || (await card.getAttribute('data-q')) !== '4' || libSel < 1)
-        all.push(`vật phẩm: bấm ô dp_weapon_r3/q4 → lựa chọn ${sel?.id}, thẻ ${await card.getAttribute('data-bp')}/q${await card.getAttribute('data-q')}, Thư viện ${libSel}`);
+      if (
+        sel?.id !== 'dp_weapon_r3' ||
+        (await card.getAttribute('data-bp')) !== 'dp_weapon_r3' ||
+        (await card.getAttribute('data-q')) !== '4' ||
+        libSel < 1
+      )
+        all.push(
+          `vật phẩm: bấm ô dp_weapon_r3/q4 → lựa chọn ${sel?.id}, thẻ ${await card.getAttribute('data-bp')}/q${await card.getAttribute('data-q')}, Thư viện ${libSel}`,
+        );
       if ((await cell.getAttribute('aria-pressed')) !== 'true') all.push('vật phẩm: ô vừa bấm không có viền chọn');
       await pg.locator('#dv-it-q').selectOption('2');
-      if ((await card.getAttribute('data-q')) !== '2') all.push(`vật phẩm: đổi phẩm ở Thanh tra → thẻ q${await card.getAttribute('data-q')} (cần 2)`);
+      if ((await card.getAttribute('data-q')) !== '2')
+        all.push(`vật phẩm: đổi phẩm ở Thanh tra → thẻ q${await card.getAttribute('data-q')} (cần 2)`);
       await pg.locator('#dv-it-q').selectOption('seed');
       const q1 = await card.getAttribute('data-q');
       await pg.locator('#dv-it-q').selectOption('seed');
@@ -570,7 +640,8 @@ export default {
       const calls: string[] = [];
       const onReq = (q: Request): void => {
         const k = q.resourceType();
-        if (k === 'fetch' || k === 'xhr' || k === 'websocket' || k === 'eventsource' || q.method() !== 'GET') calls.push(`${q.method()} ${k} ${q.url()}`);
+        if (k === 'fetch' || k === 'xhr' || k === 'websocket' || k === 'eventsource' || q.method() !== 'GET')
+          calls.push(`${q.method()} ${k} ${q.url()}`);
       };
       pg.on('request', onReq);
       await tid(pg, 'dienvo-mod-item').click();
@@ -578,7 +649,8 @@ export default {
       await pg.locator('#dv-it-q').selectOption('4');
       const tryOn = tid(pg, 'dienvo-items-try');
       await tryOn.waitFor({ timeout: 10_000 });
-      if ((await tryOn.getAttribute('data-level')) !== '24') all.push(`vật phẩm 5b: cấp nhân vật mẫu ${await tryOn.getAttribute('data-level')} (cần 24 = khí giai)`);
+      if ((await tryOn.getAttribute('data-level')) !== '24')
+        all.push(`vật phẩm 5b: cấp nhân vật mẫu ${await tryOn.getAttribute('data-level')} (cần 24 = khí giai)`);
       // số của `pnpm idle:balance --paths=kiem_tu --level=24 --q=2 --plus=0 --bp=1` (giữ khớp itemLab.test.ts)
       const ref = { lc: 13439, dps: 1468, ehp: 19688 };
       for (const [k, want] of Object.entries(ref)) {
@@ -587,14 +659,16 @@ export default {
       }
       for (const k of ['atk', 'dps', 'lc'] as const) {
         const tb = k === 'atk' ? 'dienvo-items-diff' : 'dienvo-items-power';
-        if ((await tid(pg, tb).locator(`tr[data-k="${k}"]`).getAttribute('data-trend')) !== 'up') all.push(`vật phẩm 5b: mặc thử vũ khí q4 → ${k} không tăng`);
+        if ((await tid(pg, tb).locator(`tr[data-k="${k}"]`).getAttribute('data-trend')) !== 'up')
+          all.push(`vật phẩm 5b: mặc thử vũ khí q4 → ${k} không tăng`);
       }
       await tid(pg, 'dienvo-items-duel-run').click();
       const duel = tid(pg, 'dienvo-items-duel');
       await duel.waitFor({ timeout: 10_000 });
       const d0 = Number(await duel.getAttribute('data-dps-before'));
       const d1 = Number(await duel.getAttribute('data-dps-after'));
-      if (Math.round(d0) !== ref.dps || !(d1 > d0)) all.push(`vật phẩm 5b: So DPS trước ${d0.toFixed(0)} (cần ${ref.dps}) sau ${d1.toFixed(0)}`);
+      if (Math.round(d0) !== ref.dps || !(d1 > d0))
+        all.push(`vật phẩm 5b: So DPS trước ${d0.toFixed(0)} (cần ${ref.dps}) sau ${d1.toFixed(0)}`);
       console.log(`  items-lab: mặc thử dp_weapon_r3 q4 → LC/DPS/EHP trước khớp idle:balance · So DPS ${d0.toFixed(0)} → ${d1.toFixed(0)}`);
       const forge = tid(pg, 'dienvo-items-forge');
       await tid(pg, 'dienvo-items-forge-n-100').click();
@@ -604,13 +678,16 @@ export default {
       await tid(pg, 'dienvo-items-forge-n-10000').click();
       await tid(pg, 'dienvo-items-forge-n-1000').click();
       if ((await forge.getAttribute('data-n')) !== '1000' || sum !== 1000 || (await forge.getAttribute('data-counts')) !== c1)
-        all.push(`vật phẩm 5b: Luyện Bảo 1000 lần → n ${await forge.getAttribute('data-n')}, tổng ${sum}, lặp lại ${(await forge.getAttribute('data-counts')) === c1 ? 'khớp' : 'lệch'}`);
+        all.push(
+          `vật phẩm 5b: Luyện Bảo 1000 lần → n ${await forge.getAttribute('data-n')}, tổng ${sum}, lặp lại ${(await forge.getAttribute('data-counts')) === c1 ? 'khớp' : 'lệch'}`,
+        );
       console.log(`  items-lab: Luyện Bảo 1000 lần → ${c1} (xác định theo hạt giống)`);
       await tid(pg, 'dienvo-items-drop').click();
       await wait(700);
       if ((await tid(pg, 'dienvo-items-preview').getAttribute('data-drops')) !== '1') all.push('vật phẩm 5b: bấm thử rơi không chạy');
       const drawPv = await pg.evaluate(() => window.__dienvo!.meters().drawCalls);
-      if (!(drawPv > 0) || (await pg.evaluate(() => window.__dienvo!.eng.devHoldRender))) all.push(`vật phẩm 5b: ô xem trước mở mà canvas không vẽ (draw ${drawPv})`);
+      if (!(drawPv > 0) || (await pg.evaluate(() => window.__dienvo!.eng.devHoldRender)))
+        all.push(`vật phẩm 5b: ô xem trước mở mà canvas không vẽ (draw ${drawPv})`);
       await shoot('items-lab', from);
       await tid(pg, 'dienvo-items-pv-toggle').click();
       await wait(400);
@@ -641,7 +718,9 @@ export default {
       await row.waitFor({ timeout: 10_000 });
       const footPin = () =>
         pg.evaluate(async () => {
-          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as { FOOT_PIN: { liftOn: number } };
+          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as {
+            FOOT_PIN: { liftOn: number };
+          };
           return m.FOOT_PIN.liftOn;
         });
       const input = row.locator('[data-testid="dienvo-knob-num"]');
@@ -659,7 +738,8 @@ export default {
       await pg.keyboard.press('Control+z');
       await pg.waitForTimeout(150);
       const f2 = await footPin();
-      if (f2 !== f0 || (await row.getAttribute('data-dirty')) !== 'false') all.push(`sổ núm: Ctrl+Z không đưa FOOT_PIN.liftOn về gốc (${f2}, gốc ${f0})`);
+      if (f2 !== f0 || (await row.getAttribute('data-dirty')) !== 'false')
+        all.push(`sổ núm: Ctrl+Z không đưa FOOT_PIN.liftOn về gốc (${f2}, gốc ${f0})`);
       console.log(`  tune: nhóm ${groups.join(', ')} · FOOT_PIN.liftOn ${f0} → ${f1} → Ctrl+Z ${f2}`);
       await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
       await tid(pg, 'dienvo-mod-battle').click();
@@ -673,7 +753,9 @@ export default {
       const from = all.length;
       const footPin = () =>
         pg.evaluate(async () => {
-          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as { FOOT_PIN: { liftOn: number } };
+          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as {
+            FOOT_PIN: { liftOn: number };
+          };
           return m.FOOT_PIN.liftOn;
         });
       const openIb = async (b: string): Promise<void> => {
@@ -703,9 +785,11 @@ export default {
       const fa = await press();
       const fb = await press();
       const fa2 = await press();
-      if (f1 === f0 || fa !== f1 || fb !== f0 || fa2 !== f1) all.push(`bộ chỉnh A/B: FOOT_PIN.liftOn gốc ${f0}, đổi ${f1}, \\ → ${fa}, \\ → ${fb}, \\ → ${fa2}`);
+      if (f1 === f0 || fa !== f1 || fb !== f0 || fa2 !== f1)
+        all.push(`bộ chỉnh A/B: FOOT_PIN.liftOn gốc ${f0}, đổi ${f1}, \\ → ${fa}, \\ → ${fb}, \\ → ${fa2}`);
       const patch = await pg.evaluate(() => window.__dienvo!.presets.patchText());
-      if (!patch.includes(`apps/client/src/game/character/ikpose.ts: FOOT_PIN.liftOn = ${f1}`)) all.push(`bộ chỉnh: bản vá thiếu dòng FOOT_PIN.liftOn = ${f1}: ${patch.trim()}`);
+      if (!patch.includes(`apps/client/src/game/character/ikpose.ts: FOOT_PIN.liftOn = ${f1}`))
+        all.push(`bộ chỉnh: bản vá thiếu dòng FOOT_PIN.liftOn = ${f1}: ${patch.trim()}`);
       await tid(pg, 'dienvo-export-patch').click();
       await tid(pg, 'dienvo-preset-msg').waitFor({ timeout: 5_000 });
       await tid(pg, 'dienvo-presets').scrollIntoViewIfNeeded();
@@ -714,7 +798,9 @@ export default {
 
       // URL kịch bản (tham số chia sẻ + `sel` + `tune`) → tải lại → áp lại đúng
       const shareU = await pg.evaluate(async () => {
-        const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/dienvo/presets.ts`)) as { scenarioUrl(h: string, s: unknown, sel: unknown, snap: unknown): string };
+        const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/dienvo/presets.ts`)) as {
+          scenarioUrl(h: string, s: unknown, sel: unknown, snap: unknown): string;
+        };
         const d = window.__dienvo as unknown as { scene: { s: unknown }; selection: unknown; presets: { snapshot(): unknown } };
         return m.scenarioUrl(location.href, d.scene.s, d.selection, d.presets.snapshot());
       });
@@ -730,7 +816,8 @@ export default {
       // JSON sống: chiêu có FX → dòng Lưu vào JSON; sửa sống rồi hoàn lại
       const f2 = all.length;
       const sk = await pg.evaluate(() => {
-        for (const g of window.__dienvo!.lib.skill ?? []) for (const it of g.items) if (it.fx?.length) return { id: it.id, owner: it.owner ?? '', fx: it.fx[0]! };
+        for (const g of window.__dienvo!.lib.skill ?? [])
+          for (const it of g.items) if (it.fx?.length) return { id: it.id, owner: it.owner ?? '', fx: it.fx[0]! };
         return null;
       });
       if (!sk) all.push('JSON sống: không có chiêu nào có timeline FX');
@@ -755,13 +842,18 @@ export default {
         await row.locator('[data-testid="dienvo-live-revert"]').click();
         await pg.waitForTimeout(150);
         const left = await pg.evaluate(() => window.__dienvo!.liveJson.dirtyPaths());
-        if (n1 !== 1 || shownN !== '1' || !saveOn || left.length) all.push(`JSON sống: sửa ${file} → ${n1} thay đổi, hàng hiện ${shownN}, nút Lưu ${saveOn}, sau hoàn lại còn ${left.join(',')}`);
+        if (n1 !== 1 || shownN !== '1' || !saveOn || left.length)
+          all.push(`JSON sống: sửa ${file} → ${n1} thay đổi, hàng hiện ${shownN}, nút Lưu ${saveOn}, sau hoàn lại còn ${left.join(',')}`);
         // cổng dev: chỉ máy này + đường dẫn trong data/**.json; ghi lại y nguyên thì không ghi gì
         // gọi từ Playwright (APIRequestContext, cùng origin như trang): mã 4xx cố ý không thành "lỗi console" của trang
         const origin = new URL(pg.url()).origin;
         const api = `${origin}/__dienvo/json`;
         const cur = (await (await pg.request.get(`${api}?path=${encodeURIComponent(file)}`)).json()) as { json: unknown };
-        const post = (body: unknown, from = origin) => pg.request.post(api, { headers: { 'content-type': 'application/json', 'x-dtl-lab': '1', origin: from }, data: JSON.stringify(body) });
+        const post = (body: unknown, from = origin) =>
+          pg.request.post(api, {
+            headers: { 'content-type': 'application/json', 'x-dtl-lab': '1', origin: from },
+            data: JSON.stringify(body),
+          });
         const codes: number[] = [];
         for (const body of [
           { path: 'packages/content/data/../../package.json', json: {} },
@@ -774,7 +866,16 @@ export default {
         const unchanged = !!((await same.json()) as { unchanged?: boolean }).unchanged;
         const enc = (await pg.request.get(`${api}?path=packages%2Fcontent%2Fdata%2F%252e%252e%2Fpackage.json`)).status();
         const gate = { up: codes[0], out: codes[1], mon: codes[2], enc, xo, same: same.status(), unchanged };
-        if (gate.up !== 400 || gate.out !== 400 || gate.mon !== 400 || gate.enc !== 400 || gate.xo !== 403 || gate.same !== 200 || !gate.unchanged) all.push(`cổng /__dienvo/json: ${JSON.stringify(gate)}`);
+        if (
+          gate.up !== 400 ||
+          gate.out !== 400 ||
+          gate.mon !== 400 ||
+          gate.enc !== 400 ||
+          gate.xo !== 403 ||
+          gate.same !== 200 ||
+          !gate.unchanged
+        )
+          all.push(`cổng /__dienvo/json: ${JSON.stringify(gate)}`);
         console.log(`  live: ${file} sửa sống ${n1} → hoàn lại; cổng ${JSON.stringify(gate)}`);
       }
       // về URL ban đầu (không mang `tune`/`sel` sang các bước sau)
@@ -788,7 +889,18 @@ export default {
     // 0f) Bàn thử FX (DV2-3a): Soi chiêu → "Phát FX" (bia 3 rồi 30) → ảnh đúng mốc trúng của vài timeline (Dừng + tua bằng `fx.scrub`, đo % điểm chói
     // ≥ 250 như #C80) → Chạy hết bản đủ (mọi timeline Kiếm tu + Lâm Thồn từ Thư viện): bảng vào báo cáo; hỏng khi có timeline không phát hoặc lỗi console.
     let fxRows: DienVoFxRow[] = [];
-    let fxEditRes: { id: string; idx: number; v0: number; v1: number; at: number; noise: number; diff: number; undo: boolean; loop: boolean; save: string } | null = null;
+    let fxEditRes: {
+      id: string;
+      idx: number;
+      v0: number;
+      v1: number;
+      at: number;
+      noise: number;
+      diff: number;
+      undo: boolean;
+      loop: boolean;
+      save: string;
+    } | null = null;
     const fxShots: { id: string; t: number; file: string; glare: number; draw: number }[] = [];
     if (runFx) {
       const from = all.length;
@@ -797,9 +909,16 @@ export default {
         const s = await d.viewer!.sample('skill');
         await d.select(s.kind, s.id, s.owner);
       });
-      await pg.waitForFunction(() => !!window.__dienvo?.viewer && !window.__dienvo.viewer.busy && window.__dienvo.viewer.shown.kind === 'skill', undefined, { timeout: 60_000, polling: 250 });
+      await pg.waitForFunction(
+        () => !!window.__dienvo?.viewer && !window.__dienvo.viewer.busy && window.__dienvo.viewer.shown.kind === 'skill',
+        undefined,
+        { timeout: 60_000, polling: 250 },
+      );
       await tid(pg, 'dienvo-soi-fxmode-fx').click();
-      await pg.waitForFunction(() => !!window.__dienvo?.fx?.active && !window.__dienvo.viewer?.busy, undefined, { timeout: 60_000, polling: 250 });
+      await pg.waitForFunction(() => !!window.__dienvo?.fx?.active && !window.__dienvo.viewer?.busy, undefined, {
+        timeout: 60_000,
+        polling: 250,
+      });
       await tid(pg, 'dienvo-mod-skill').click();
       await tid(pg, 'dienvo-fx').waitFor({ timeout: 10_000 });
       for (const n of [3, 30]) {
@@ -811,10 +930,16 @@ export default {
       // mốc trúng: chiêu có timing → mốc trúng đầu + 0,08 s; `__kiem`/startAt → 40% độ dài (≤ 1 s, lúc kiếm tới bia)
       // (không khai báo hàm lồng trong evaluate: tsx chèn `__name` không có ở trang)
       const all3 = await pg.evaluate(() =>
-        (window.__dienvo!.lib.skill ?? []).flatMap((g) => g.items.flatMap((it) => (it.fx ?? []).map((id) => ({ owner: it.owner ?? '', id })))),
+        (window.__dienvo!.lib.skill ?? []).flatMap((g) =>
+          g.items.flatMap((it) => (it.fx ?? []).map((id) => ({ owner: it.owner ?? '', id }))),
+        ),
       );
       const ids: string[] = [];
-      for (const pick of [(x: { owner: string }) => x.owner === 'kiem_tu', (x: { owner: string }) => x.owner === 'tuyet_thuc', (x: { id: string }) => !x.id.endsWith('__kiem')]) {
+      for (const pick of [
+        (x: { owner: string }) => x.owner === 'kiem_tu',
+        (x: { owner: string }) => x.owner === 'tuyet_thuc',
+        (x: { id: string }) => !x.id.endsWith('__kiem'),
+      ]) {
         const hit = all3.find((x) => !ids.includes(x.id) && pick(x));
         if (hit) ids.push(hit.id);
       }
@@ -847,7 +972,10 @@ export default {
         return d.fx!.runAll(d.lib);
       });
       const bad = fxRows.filter((x) => !x.played || x.errors.length);
-      for (const x of bad) all.push(`fx Chạy hết: ${x.owner}:${x.id} ${x.played ? '' : 'không phát; '}${x.errors.length} lỗi ${x.errors.slice(0, 2).join(' | ')}`);
+      for (const x of bad)
+        all.push(
+          `fx Chạy hết: ${x.owner}:${x.id} ${x.played ? '' : 'không phát; '}${x.errors.length} lỗi ${x.errors.slice(0, 2).join(' | ')}`,
+        );
       console.log(`  fx Chạy hết: ${fxRows.length - bad.length}/${fxRows.length} đạt, ${Math.round((Date.now() - t0) / 1000)} s`);
       await tid(pg, 'dienvo-fx-report').scrollIntoViewIfNeeded();
       await shoot('fx:runall', from);
@@ -924,7 +1052,10 @@ export default {
             await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
             await pg.keyboard.press('Control+z');
             await wait(300);
-            const back = await pg.evaluate((i) => ({ v: window.__dienvo!.fxEdit!.get(i, 'alpha'), n: window.__dienvo!.fxEdit!.changes() }), s.idx);
+            const back = await pg.evaluate(
+              (i) => ({ v: window.__dienvo!.fxEdit!.get(i, 'alpha'), n: window.__dienvo!.fxEdit!.changes() }),
+              s.idx,
+            );
             fxEditRes.undo = back.v === v0 && back.n === 0;
             if (!fxEditRes.undo) all.push(`fxedit: Ctrl+Z không về gốc (${String(back.v)} ≠ ${v0}, ${back.n} thay đổi)`);
             // Xem trước đoạn: lặp quanh sự kiện (đồng hồ chạy lại)
@@ -960,7 +1091,9 @@ export default {
             const same = fs.readFileSync(file).equals(raw0);
             fxEditRes.save = `ghi ${w1.ok ? 'ok' : w1.err} · ${changed} dòng đổi · đặt lại ${w2.ok ? 'ok' : w2.err} · ${same ? 'file y nguyên' : 'FILE LỆCH'}`;
             if (!w1.ok || w1.unchanged || changed !== 1 || !w2.ok || !same) all.push(`fxedit: lưu thử hỏng (${fxEditRes.save})`);
-            console.log(`  fxedit: ${s.id}#${s.idx} alpha ${v0}→${v1} · ảnh lệch ${diff}% (nhiễu ${noise}%) · Ctrl+Z ${fxEditRes.undo ? 'ok' : 'HỎNG'} · lặp ${fxEditRes.loop ? 'ok' : 'HỎNG'} · ${fxEditRes.save}`);
+            console.log(
+              `  fxedit: ${s.id}#${s.idx} alpha ${v0}→${v1} · ảnh lệch ${diff}% (nhiễu ${noise}%) · Ctrl+Z ${fxEditRes.undo ? 'ok' : 'HỎNG'} · lặp ${fxEditRes.loop ? 'ok' : 'HỎNG'} · ${fxEditRes.save}`,
+            );
           } finally {
             restore();
             process.off('exit', restore);
@@ -1015,6 +1148,45 @@ export default {
       }
     }
 
+    // 3b) Phòng di chuyển (DV2-2c): mô-đun Nhân vật, cả bộ kịch bản lái tự động (bảng → <tag>-loco.md), khung nhỏ bên hông (ảnh + draw riêng),
+    //     tờ ảnh bên hông chạy thẳng (PNG ra thư mục out, không ghi vào repo)
+    const loco: { md: string; frames: number; ms: number; pip: { draws: number; tris: number; ms: number } | null; sheet: string } = {
+      md: '',
+      frames: 0,
+      ms: 0,
+      pip: null,
+      sheet: '',
+    };
+    if (runLoco) {
+      const from = all.length;
+      await tid(pg, 'dienvo-mod-char').click();
+      await tid(pg, 'dienvo-loco').waitFor({ timeout: 10_000 });
+      const res = await pg.evaluate(async () => {
+        const L = window.__dienvo!.loco!;
+        const r = await L.runAll();
+        return { md: L.markdown(), frames: r.frames, ms: r.ms };
+      });
+      Object.assign(loco, res);
+      fs.writeFileSync(path.join(r.out, `${tag}-loco.md`), res.md);
+      console.log(`  phòng di chuyển: ${res.frames} khung, ${Math.round(res.ms / 1000)} s → ${tag}-loco.md`);
+      await shoot('loco:strip', from);
+      const f2 = all.length;
+      await pg.evaluate(() => window.__dienvo!.loco!.pip(true));
+      await wait(1500);
+      loco.pip = await pg.evaluate(() => window.__dienvo!.side!.stats());
+      await shoot('loco:pip', f2);
+      const png = await pg.evaluate(() => window.__dienvo!.loco!.sheet('straight', { every: 4, cols: 8, max: 32, from: 30 }));
+      if (png) {
+        loco.sheet = `${tag}-loco-sheet.png`;
+        fs.writeFileSync(path.join(r.out, loco.sheet), Buffer.from(png.split(',')[1] ?? '', 'base64'));
+      } else all.push('phòng di chuyển: tờ ảnh bên hông rỗng');
+      await pg.evaluate(() => window.__dienvo!.loco!.pip(false));
+      console.log(
+        `  khung nhỏ bên hông: ${loco.pip?.draws ?? '?'} draw, ${loco.pip?.ms.toFixed(2) ?? '?'} ms; tờ ảnh ${loco.sheet || 'KHÔNG'}`,
+      );
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
     // 4) nút Kiểm toàn bộ của bảng (tải lại trang hai lần: ra phát lại rồi vào lại Chơi tay)
     let check: Window['__dienvoCheck'] | null = null;
     if (runCheck) {
@@ -1030,14 +1202,28 @@ export default {
     const black = rows.filter((x) => x.black);
     const errors = [...new Set(r.errors)];
     const failed = check?.summary.failed ?? [];
-    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, mon: monRows.length, fx: { shots: fxShots, rows: fxRows, edit: fxEditRes } };
+    const report = {
+      renderer: tag,
+      backend: rows[0]?.backend,
+      style,
+      level,
+      url,
+      rows,
+      errors,
+      check: check?.summary ?? null,
+      mon: monRows.length,
+      fx: { shots: fxShots, rows: fxRows, edit: fxEditRes },
+    };
     writeJson(r.out, 'report.json', report);
     const md = [
       `# Diễn Võ Trường: pnpm shots dienvo (${tag}, backend ${report.backend}, style ${style})`,
       '',
       '| Bước | Ảnh | Độ sáng | Lệch chuẩn | Draw | Tam giác | Khung | Lỗi console |',
       '| --- | --- | --- | --- | --- | --- | --- | --- |',
-      ...rows.map((x) => `| ${x.step} | ${x.file} | ${x.frame.lum} | ${x.frame.std} | ${x.drawCalls} | ${x.triangles} | ${x.black ?? 'ok'} | ${x.errors.length} |`),
+      ...rows.map(
+        (x) =>
+          `| ${x.step} | ${x.file} | ${x.frame.lum} | ${x.frame.std} | ${x.drawCalls} | ${x.triangles} | ${x.black ?? 'ok'} | ${x.errors.length} |`,
+      ),
       '',
       ...(fxRows.length
         ? [
@@ -1045,11 +1231,23 @@ export default {
             '',
             '| Timeline | Chủ | Phát | Lỗi | Draw đỉnh | Lưới | Hạt | Kiếm | Nóng ms |',
             '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-            ...fxRows.map((x) => `| ${x.id} | ${x.owner} | ${x.played ? 'có' : 'KHÔNG'} | ${x.errors.length} | ${x.draw} | ${x.mesh} | ${x.particles} | ${x.kiem} | ${Math.round(x.warmMs)} |`),
+            ...fxRows.map(
+              (x) =>
+                `| ${x.id} | ${x.owner} | ${x.played ? 'có' : 'KHÔNG'} | ${x.errors.length} | ${x.draw} | ${x.mesh} | ${x.particles} | ${x.kiem} | ${Math.round(x.warmMs)} |`,
+            ),
             '',
             '| Ảnh mốc trúng | Mốc (s) | Chói ≥250 (%) | Draw |',
             '| --- | --- | --- | --- |',
             ...fxShots.map((x) => `| ${x.file} | ${x.t} | ${x.glare} | ${x.draw} |`),
+            '',
+          ]
+        : []),
+      ...(loco.md
+        ? [
+            `## Phòng di chuyển: cả bộ kịch bản (${loco.frames} khung, ${Math.round(loco.ms / 1000)} s)`,
+            '',
+            loco.md,
+            `Khung nhỏ bên hông: ${loco.pip ? `${loco.pip.draws} draw, ${loco.pip.tris} tam giác, ${loco.pip.ms.toFixed(2)} ms` : '–'} · tờ ảnh: ${loco.sheet || '–'}`,
             '',
           ]
         : []),
@@ -1061,14 +1259,18 @@ export default {
             '',
           ]
         : []),
-      check ? `Kiểm toàn bộ (trong trình duyệt): ${check.summary.passed}/${check.summary.total} bước qua, ${check.summary.errors} lỗi console.` : 'Kiểm toàn bộ: bỏ qua (--nocheck 1).',
+      check
+        ? `Kiểm toàn bộ (trong trình duyệt): ${check.summary.passed}/${check.summary.total} bước qua, ${check.summary.errors} lỗi console.`
+        : 'Kiểm toàn bộ: bỏ qua (--nocheck 1).',
       ...failed.map((f) => `- hỏng ${f.step}: ${f.why.join(', ')}`),
       '',
       errors.length ? `## Lỗi console (${errors.length})\n\n` + errors.map((e) => `- ${e}`).join('\n') : 'Lỗi console: 0.',
       '',
       `## Mô-đun Quái: Chạy tất cả quái (${monRows.length} mục)`,
       '',
-      monG1 ? `Bầy trong phòng (DV2-4b, số đo nhanh): ${monG1.crowd} con ${monG1.mon}, draw p95 ${monG1.drawP95} (max ${monG1.drawMax}), CPU p95 ${monG1.cpuP95} ms (tb ${monG1.cpuAvg}) → G1 ${monG1.ok ? 'đạt' : 'chưa đạt'} (${monG1.view}).` : 'Bầy trong phòng: không đo.',
+      monG1
+        ? `Bầy trong phòng (DV2-4b, số đo nhanh): ${monG1.crowd} con ${monG1.mon}, draw p95 ${monG1.drawP95} (max ${monG1.drawMax}), CPU p95 ${monG1.cpuP95} ms (tb ${monG1.cpuAvg}) → G1 ${monG1.ok ? 'đạt' : 'chưa đạt'} (${monG1.view}).`
+        : 'Bầy trong phòng: không đo.',
       '',
       monMd,
       '',

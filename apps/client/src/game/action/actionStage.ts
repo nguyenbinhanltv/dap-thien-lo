@@ -16,7 +16,7 @@ import { cameraPosition, type DirectorPose } from '../idle/director';
 import { StagePresenter, type StageMatch } from '../idle/stagePresenter';
 import type { StageDriver } from '../idle/stageDriver';
 import { bindStageZoom } from '../idle/stageZoom';
-import type { StageEnt } from '../idle/replay';
+import type { Cue, StageEnt } from '../idle/replay';
 import { realmOfStage } from '../idle/stage';
 import { tmSeeThroughRadius, tmSeeThroughSet, tmSeeThroughStep, tmSeeWindMul, tmSeeWindStep } from '../../render/style/thuymac/seeThrough';
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
@@ -88,6 +88,8 @@ export class ActionStage implements StageDriver {
   camOverride: ((p: DirectorPose) => DirectorPose) | null = null;
   /** Phòng tập Diễn Võ (chỉ dev): gọi trước MỖI bước mô phỏng (bất tử, hồi chiêu tức thì, hạ hết quái…); null = game thường. */
   devPre: ((sim: ActionSim) => void) | null = null;
+  /** Phòng tập Diễn Võ (chỉ dev, phòng di chuyển DV2-2c): đọc cue của các bước mô phỏng vừa chạy trong khung (chỉ đọc); null = game thường. */
+  devCues: ((cues: readonly Cue[], src: LiveSource) => void) | null = null;
   /** Lớp vẽ bầy quái lính của Biển Quái (null ở trận chơi tay thường). */
   horde: HordeView | null = null;
   /** Đấu trường + lớp đọc trận của Biển Quái (H3: bãi trống, vòng người chơi, vạch báo nổi trên bầy); null ở trận chơi tay thường. */
@@ -292,6 +294,7 @@ export class ActionStage implements StageDriver {
     // Biển Quái: trận chờ bầy quái nướng VAT + biên dịch trước xong (đường nạp), không thì con quái đầu tiên làm khựng khung
     const hold = this.hordeWanted && (!this.horde?.ready || !this.hordeLayer?.ready);
     const cues = src.advance(hold ? 0 : dt);
+    if (this.devCues && cues.length) this.devCues(cues, src);
     // Đồng hồ trận của khung (#C47): khựng đòn của người chơi dừng `ActionSim` → vạch báo của quái (`Vfx.simDt`) và animation quái
     // (`foeClockLag`) đứng theo, nổ / chạm cùng khung sát thương. Trận chờ nạp / đã xong thì giờ thật (vạch còn dở tắt nốt, xác ngã tiếp).
     // `c0` = đồng hồ đầu khung: mục VFX / động tác hẹn trong khung này còn nhận `sdt` của chính khung (vfx.update, ents.update chạy sau), nên hẹn tính từ `c0`

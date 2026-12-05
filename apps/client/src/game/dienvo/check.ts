@@ -22,7 +22,8 @@ export type CheckStep =
   | { kind: 'insp' }
   | { kind: 'ab' }
   | { kind: 'fx' }
-  | { kind: 'fxedit' };
+  | { kind: 'fxedit' }
+  | { kind: 'loco' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -37,7 +38,8 @@ export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
 /**
  * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
- * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Sự kiện FX (sửa/hoàn tác/lưu thử) → Chơi tay → các mục riêng của Chơi tay.
+ * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Sự kiện FX (sửa/hoàn tác/lưu thử) → Chơi tay
+ * → Phòng di chuyển (DV2-2c: chạy thẳng) → các mục riêng của Chơi tay.
  */
 export function checkSteps(): CheckStep[] {
   const replay = DV_ARENAS.filter((a) => a !== 'action');
@@ -55,6 +57,7 @@ export function checkSteps(): CheckStep[] {
     { kind: 'fx' },
     { kind: 'fxedit' },
     { kind: 'arena', arena: 'action' },
+    { kind: 'loco' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
 }
@@ -81,6 +84,7 @@ export function stepLabel(name: string): string {
   if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'ab') return t('dienvo.check.step_ab');
   if (k === 'fx') return t('dienvo.check.step_fx');
+  if (k === 'loco') return t('dienvo.check.step_loco');
   if (k === 'fxedit') return t('dienvo.check.step_fxedit');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena'
@@ -212,6 +216,8 @@ export interface CheckDeps {
   layers?(): Promise<boolean>;
   /** Mô-đun Quái (DV2-4a): duyệt mẫu rút gọn (`sweepSample`) → mọi mục tải được, đo được chiều cao, không lỗi console. true = qua. */
   mon?(): Promise<boolean>;
+  /** Phòng di chuyển (DV2-2c, ở Chơi tay): kịch bản chạy thẳng → đủ khung, mô phỏng có bước, số đo trôi chân/nhún chậu là số. Thiếu = bỏ qua (qua). */
+  loco?(): Promise<boolean>;
   /** Ở đấu trường Chơi tay: bật Tự lái (xem trận chạy thật khi đo). */
   warmAction?(): void;
   /** Soi một đối tượng mẫu của loại `k` (sân sang Soi; từ Chơi tay thì trang tải lại: hàm không trả về). */
@@ -296,7 +302,9 @@ export async function runCheck(
                   ? ((await deps.fx?.()) ?? true)
                   : st.kind === 'fxedit'
                     ? ((await deps.fxedit?.()) ?? true)
-                    : true;
+                    : st.kind === 'loco'
+                      ? ((await deps.loco?.()) ?? true)
+                      : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
@@ -316,7 +324,8 @@ export async function runCheck(
                 st.kind === 'layers' ||
                 st.kind === 'mon' ||
                 st.kind === 'fx' ||
-                st.kind === 'fxedit'
+                st.kind === 'fxedit' ||
+                st.kind === 'loco'
               ? inspOk
               : true,
       ...(soiOk !== undefined ? { soiOk } : {}),

@@ -86,3 +86,59 @@ export interface LabPose {
 export function emptyLabPose(): LabPose {
   return { hip: 0, chest: 0, aim: 0, hasAim: false, ok: false, pinR: { locked: false, x: 0, z: 0, w: 0 }, pinL: { locked: false, x: 0, z: 0, w: 0 } };
 }
+
+/** Một chân theo clip cho phòng di chuyển (DV2-2c): ghim, trọng số ghim, độ nhấc cổ chân của CLIP so với lúc nghỉ (m), cổ chân clip đi tới (+) / lùi (≤ 0). */
+export interface GaitFoot {
+  locked: boolean;
+  w: number;
+  lift: number;
+  fwd: number;
+}
+
+/** Điểm thế giới (m). */
+export interface GaitPt {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * Số đọc dáng đi mỗi khung cho phòng di chuyển (DV2-2c, `game/dienvo/gait.ts`; chỉ phòng tập đọc, không cấp phát, không tính lại gì của lớp).
+ * Mọi vị trí/yaw ở hệ thế giới (yaw quy ước `atan2(x, z)`), lấy SAU mọi lớp sau mixer của khung. Định nghĩa chép từ harness các vòng polish #C66–#C78.
+ */
+export interface GaitRead {
+  /** Có rig người (chân IK + ghim). */
+  ok: boolean;
+  /** Gốc nhân vật + yaw gốc. */
+  root: GaitPt;
+  yaw: number;
+  /** Trọng số hiệu dụng của clip chạy / clip đi đang phát (0 = không phát). */
+  run: number;
+  walk: number;
+  /** Cổ chân phải / trái (xương `foot`), chậu (`hips`), đầu. */
+  rf: GaitPt;
+  lf: GaitPt;
+  hips: GaitPt;
+  head: GaitPt;
+  /** Độ duỗi chân hiện = |đùi − cổ chân| / (đùi + cẳng); ≥ 0,999 = IK kẹp hết tầm (chân khóa thẳng). */
+  reachR: number;
+  reachL: number;
+  pinR: GaitFoot;
+  pinL: GaitFoot;
+  /** Hạ hông đang áp (#C78), m thế giới (độ hạ của rig × tỉ lệ model, như harness #C78). */
+  drop: number;
+  /** Hướng trước của xương ngực trên cùng (Spine02, #C75). */
+  chest: number;
+  /** Hướng đường vai (`l_upperarm` → `r_upperarm` xoay −90°) và đường đùi (hông). */
+  shoulder: number;
+  hip: number;
+  /** Hướng lưỡi kiếm (chiếu ngang) + độ dài phần ngang của vectơ lưỡi (≤ 0,3 = kiếm dựng đứng, không tính hướng). */
+  blade: number;
+  bladeH: number;
+}
+
+export function emptyGaitRead(): GaitRead {
+  const p = (): GaitPt => ({ x: 0, y: 0, z: 0 });
+  const f = (): GaitFoot => ({ locked: false, w: 0, lift: 0, fwd: 0 });
+  return { ok: false, root: p(), yaw: 0, run: 0, walk: 0, rf: p(), lf: p(), hips: p(), head: p(), reachR: 0, reachL: 0, pinR: f(), pinL: f(), drop: 0, chest: 0, shoulder: 0, hip: 0, blade: 0, bladeH: 0 };
+}
