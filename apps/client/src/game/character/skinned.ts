@@ -6,7 +6,8 @@ import { groundAt } from '../../base/levelCtx';
 import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
-import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, slantOf } from './ikpose';
+import { ANIM_LAYERS, type LabPose, type LayerRead, putLayer } from './animLayers';
+import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
@@ -224,6 +225,13 @@ const MIXER_SLACK = 0.0015;
 export function mixerDue(acc: number, interval: number): boolean {
   return acc > 0 && acc >= interval - MIXER_SLACK;
 }
+/** Chép chỗ ghim của một chân vào số đọc của lớp vẽ kiểm tra (DV2-2b; không cấp phát). */
+function pinMark(m: LabPose['pinR'], f: PinFoot | undefined): void {
+  m.locked = !!f?.locked;
+  m.x = f?.ax ?? 0;
+  m.z = f?.az ?? 0;
+  m.w = f?.locked ? f.w : 0;
+}
 /** Khoảng cách (m) từ đó LOD0 của người khác chỉ cập nhật mixer 30 Hz. */
 export const MID_DIST = 9;
 /** Pha khởi đầu của bộ đếm mixer, rải đều theo số thứ tự model để các model LOD1/LOD2 không cùng cập nhật một khung (giảm đỉnh p95). */
@@ -322,7 +330,61 @@ export class SkinnedCharacter implements CharacterView {
   /** Gốc của asset trong cảnh: xương đã tách (`detachRig`) nằm ở hệ của vật này. */
   private labSpace: THREE.Object3D | null = null;
   labAnim(): LabAnimPort {
-    return { mixer: this.mixer, rig: this.rig, space: this.labSpace ?? undefined, clips: this.clips, hook: this.labHook };
+    return {
+      mixer: this.mixer,
+      rig: this.rig,
+      space: this.labSpace ?? undefined,
+      clips: this.clips,
+      hook: this.labHook,
+      layers: (out) => this.readLayers(out),
+      pose: (out) => this.readPose(out),
+    };
+  }
+
+  /**
+   * Trọng số đang áp của các lớp do lớp này chạy (bám đất, khóa chân, hạ hông, vặn ngực; DV2-2b, chỉ phòng tập đọc); lớp con ghi phần còn lại.
+   * Chỉ đọc trạng thái đã có, không tính lại gì.
+   */
+  protected readLayers(out: LayerRead): LayerRead {
+    const s = this.scaleS;
+    const live = this.feetOn && !this.dead && this.lodLevel === 0;
+    const d = this.feetD;
+    const gv = live ? Math.max(Math.abs(d.h), Math.abs(d.r), Math.abs(d.l)) * this.feetW * s * 100 : 0;
+    putLayer(out, 'ground', gv >= 0.1 ? this.feetW : 0, gv);
+    const pin = live ? this.footPin : null;
+    let pw = 0;
+    let pv = 0;
+    if (pin) {
+      const { R, L } = pin.side;
+      pw = Math.max(R.locked ? R.w : 0, L.locked ? L.w : 0);
+      pv = Math.max(Math.hypot(R.ox, R.oz), Math.hypot(L.ox, L.oz)) * 100;
+    }
+    putLayer(out, 'footPin', pw, pv);
+    const unit = this.feet?.scale ?? 1;
+    const drop = pin && ANIM_LAYERS.footPin ? pin.drop : 0;
+    putLayer(out, 'hipDrop', FOOT_PIN.dropMax > 0 ? drop / (FOOT_PIN.dropMax * unit) : 0, (drop / unit) * 100);
+    const tw = this.dead || this.lodLevel !== 0 || !this.feet ? 0 : this.twist;
+    putLayer(out, 'twist', Math.abs(tw) / (Math.PI / 2), (tw * 180) / Math.PI);
+    putLayer(out, 'spring', 0, 0);
+    putLayer(out, 'body', 0, 0);
+    putLayer(out, 'lean', 0, 0);
+    putLayer(out, 'chest', 0, 0);
+    return out;
+  }
+
+  /** Hướng hông / ngực / ngắm (yaw thế giới) + chỗ ghim chân cho lớp vẽ kiểm tra (DV2-2b). */
+  protected readPose(out: LabPose): LabPose {
+    const hip = this.root.rotation.y + this.inner.rotation.y;
+    const feet = this.feet;
+    out.ok = !!feet;
+    out.hip = hip;
+    out.chest = feet ? hip + feet.chestYaw() : hip;
+    out.aim = hip + this.twist;
+    out.hasAim = Math.abs(this.twist) > 1e-3 || this.aimW > 0;
+    const pin = this.feetOn && ANIM_LAYERS.footPin ? this.footPin : null;
+    pinMark(out.pinR, pin?.side.R);
+    pinMark(out.pinL, pin?.side.L);
+    return out;
   }
   /** Mesh theo mức LOD (chỉ số = mức). */
   private lods: THREE.Mesh[][] = [];
@@ -891,14 +953,16 @@ export class SkinnedCharacter implements CharacterView {
     // Hạ tần số mixer ở xa: gộp dt, cập nhật bộ xương thưa hơn.
     this.acc += dt;
     // Dung sai 1,5 ms: ở 60 khung/giây dt dao động quanh 1/60, không để LOD0 tụt xuống 30 Hz vì làm tròn.
-    if (mixerDue(this.acc, this.interval)) {
+    // `repose` (chỉ phòng tập đặt, DV2-2b): chạy lại mixer + lớp sau mixer ở đúng mốc hiện tại dù đang Dừng
+    if (mixerDue(this.acc, this.interval) || this.labHook.repose) {
+      this.labHook.repose = false;
       this.labHook.pre?.();
       this.mixer.update(this.acc);
       if (this.proportions.length) applyProportions(this.proportions);
       if (this.feet) {
         this.groundFeet(this.acc, a);
         // vặn ngực về hướng ngắm khi ra chiêu lúc chạy (#C60); chết / LOD xa thì gỡ
-        this.feet.twistSpine(this.dead || this.lodLevel !== 0 ? 0 : this.twist);
+        this.feet.twistSpine(this.dead || this.lodLevel !== 0 || !ANIM_LAYERS.twist ? 0 : this.twist);
       }
       this.rig.updateMatrixWorld(true);
       this.acc = 0;
@@ -982,7 +1046,9 @@ export class SkinnedCharacter implements CharacterView {
       pin.back = this.backRun;
       pin.update(feet, dt, r.position.x, r.position.z, r.rotation.y, s, allow, this.inner);
     }
-    feet.groundFeet(d.h * w, d.r * w, d.l * w, pin ?? undefined);
+    // lớp `ground` tắt (phòng tập, DV2-2b): bỏ độ cao địa hình, IK vẫn chạy cho chân ghim
+    const g = ANIM_LAYERS.ground ? w : 0;
+    feet.groundFeet(d.h * g, d.r * g, d.l * g, pin ?? undefined);
   }
 
   /** Khung mixer không chạy: đo lại cổ chân (xương chân về giá trị trước IK), tính lại độ dời ghim theo gốc mới (dt = 0), giải IK. */
@@ -993,7 +1059,7 @@ export class SkinnedCharacter implements CharacterView {
     this.footPin!.innerAddZ = this.innerAddZ;
     this.footPin!.update(feet, 0, r.position.x, r.position.z, r.rotation.y, this.scaleS, true, this.inner);
     const d = this.feetD;
-    const w = this.feetW;
+    const w = ANIM_LAYERS.ground ? this.feetW : 0;
     feet.groundFeet(d.h * w, d.r * w, d.l * w, this.footPin!);
   }
 

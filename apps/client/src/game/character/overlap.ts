@@ -12,7 +12,7 @@
 //   vạt/tay áo trễ về phía sau khi chạy, khi dừng/quay đầu thì bay về trước rồi lắng;
 // - giới hạn mềm: tuyến tính tới `knee·max`, quá đó nén mượt (tanh) về `max` và trạng thái mất vận tốc hướng ra ngoài → không dính trần, không bật nảy.
 import * as THREE from 'three/webgpu';
-import { tunables } from '../../base/tune';
+import { tunables, tuneRegistry } from '../../base/tune';
 
 export interface OverlapDef {
   /** Tên xương nhận chuyển động trễ. */
@@ -31,6 +31,54 @@ export interface OverlapDef {
   drag?: number;
 }
 
+/** Sáu núm của một xương lò xo (tiền tố `p`: `spine`/`neck`), giá trị gốc = một dòng `OverlapDef` cũ. */
+function springKnobs<P extends string>(p: P, d: Omit<OverlapDef, 'bone'>, grp: string) {
+  const n = (v: number, max: number, step: number, unit?: string, key = '') => ({ v, min: 0, max, step, unit, label: `dienvo.knob.${grp}.${p}${key}` });
+  return {
+    [`${p}K`]: n(d.k, 400, 1, '1/s²', 'K'),
+    [`${p}C`]: n(d.c, 60, 0.5, '1/s', 'C'),
+    [`${p}Gain`]: n(d.gain, 2, 0.01, undefined, 'Gain'),
+    [`${p}Accel`]: n(d.accel, 0.2, 0.001, undefined, 'Accel'),
+    [`${p}Max`]: n(d.max, 1, 0.01, 'rad', 'Max'),
+    [`${p}Drag`]: n(d.drag ?? 0, 0.1, 0.001, undefined, 'Drag'),
+  } as Record<`${P}${'K' | 'C' | 'Gain' | 'Accel' | 'Max' | 'Drag'}`, { v: number; min: number; max: number; step: number; unit?: string; label: string }>;
+}
+
+/**
+ * `OverlapDef` đọc từ object núm `T` (khóa `<p>K`, `<p>C`…). Có sổ núm (phòng tập dev) thì đọc SỐNG qua getter (sửa núm là lò xo đổi ngay);
+ * ngoài phòng tập / bản build là object thường chép một lần (không getter trên đường nóng).
+ */
+function springDef(bone: string, T: Readonly<Record<string, number>>, p: string): OverlapDef {
+  const kK = `${p}K`;
+  const kC = `${p}C`;
+  const kG = `${p}Gain`;
+  const kA = `${p}Accel`;
+  const kM = `${p}Max`;
+  const kD = `${p}Drag`;
+  if (!tuneRegistry) return { bone, k: T[kK]!, c: T[kC]!, gain: T[kG]!, accel: T[kA]!, max: T[kM]!, drag: T[kD]! };
+  return {
+    bone,
+    get k() {
+      return T[kK]!;
+    },
+    get c() {
+      return T[kC]!;
+    },
+    get gain() {
+      return T[kG]!;
+    },
+    get accel() {
+      return T[kA]!;
+    },
+    get max() {
+      return T[kM]!;
+    },
+    get drag() {
+      return T[kD]!;
+    },
+  };
+}
+
 /**
  * Kiếm tu (bộ kt, nam/nữ, cả bản lp): CHỈ chuỗi cổ/lưng trên. #C65: đo trọng số da của `chr_v4_nam`, `chr_v4_nu`, `chr_v4_nam_lp`, `chr_v4_nu_lp`
  * (LOD0): mọi xương Twist (`*_ForearmTwist01/02`, `*_UpperarmTwist01/02`, `*_ThighTwist01/02`, `NeckTwist01/02`) = 0 trọng số và là xương lá
@@ -39,11 +87,13 @@ export interface OverlapDef {
  * - `Spine02`: vai + ngực + cả hai tay (và kiếm trên tay) nảy trễ nhẹ khi quay người/bật chạy/dừng.
  * - `NeckTwist02` (con là Head): đầu + tóc trễ nhịp rồi lắng.
  * Cản ζ≈0,6 như #C56. Từ #C65 dựng lại ma trận (`rebuild`) nên độ trễ hiện cả lúc đứng ra chiêu (trước đây chỉ hiện khi lớp độ đổ khinh công dựng lại).
+ * Núm sống theo từng xương: nhóm `anim.springKt` (DV2-2b).
  */
-export const KT_OVERLAP: readonly OverlapDef[] = [
-  { bone: 'Spine02', k: 55, c: 9, gain: 0.35, accel: 0.025, max: 0.18, drag: 0.008 },
-  { bone: 'NeckTwist02', k: 90, c: 11, gain: 0.5, accel: 0.02, max: 0.3, drag: 0.012 },
-];
+export const KT_SPRING = tunables('anim.springKt', {
+  ...springKnobs('spine', { k: 55, c: 9, gain: 0.35, accel: 0.025, max: 0.18, drag: 0.008 }, 'springKt'),
+  ...springKnobs('neck', { k: 90, c: 11, gain: 0.5, accel: 0.02, max: 0.3, drag: 0.012 }, 'springKt'),
+});
+export const KT_OVERLAP: readonly OverlapDef[] = [springDef('Spine02', KT_SPRING, 'spine'), springDef('NeckTwist02', KT_SPRING, 'neck')];
 
 /**
  * #C62: Lâm Thồn. Rig Tripo của nàng (cùng 78 xương) KHÔNG có xương tóc/vải, và đo trọng số da cho thấy mọi xương Twist (tay áo, vạt, cổ) đều 0 trọng số,
@@ -51,11 +101,13 @@ export const KT_OVERLAP: readonly OverlapDef[] = [
  * Phần nhìn thấy được duy nhất là chuỗi cổ/lưng trên: `NeckTwist02` (con là Head → cả đầu + tóc) và `Spine02` (vai, ngực).
  * Nên Lâm Thồn chỉ nhận hai lò xo này: đầu + tóc trễ nhịp khi quay người/dừng/bật chạy rồi lắng, thân trên nảy nhẹ. Cản ζ≈0,62 như #C56, góc tối đa nhỏ hơn
  * cổ Kiếm tu (0,22 so với 0,3 rad) vì lệch đầu kéo cả mặt và đuôi tóc sau gáy (không đâm vào vai); "kéo gió" rất nhẹ để chạy không ngửa đầu.
+ * Núm sống theo từng xương: nhóm `anim.springLt` (DV2-2b).
  */
-export const LT_OVERLAP: readonly OverlapDef[] = [
-  { bone: 'Spine02', k: 55, c: 9, gain: 0.32, accel: 0.022, max: 0.14, drag: 0.005 },
-  { bone: 'NeckTwist02', k: 78, c: 11, gain: 0.5, accel: 0.02, max: 0.22, drag: 0.006 },
-];
+export const LT_SPRING = tunables('anim.springLt', {
+  ...springKnobs('spine', { k: 55, c: 9, gain: 0.32, accel: 0.022, max: 0.14, drag: 0.005 }, 'springLt'),
+  ...springKnobs('neck', { k: 78, c: 11, gain: 0.5, accel: 0.02, max: 0.22, drag: 0.006 }, 'springLt'),
+});
+export const LT_OVERLAP: readonly OverlapDef[] = [springDef('Spine02', LT_SPRING, 'spine'), springDef('NeckTwist02', LT_SPRING, 'neck')];
 
 /** Hằng tinh chỉnh chung (xuất để test/đo); núm sống ở phòng tập (nhóm `anim.spring`, `base/tune.ts`), ngoài phòng tập là hằng. */
 export const OVERLAP_TUNE = tunables('anim.spring', {
@@ -190,10 +242,14 @@ export class OverlapSecondary {
 
   /**
    * Sau khi mixer/IK đã đặt pose của khung này: cộng độ trễ lên từng xương. `rootPos`: vị trí thế giới của gốc nhân vật (đo vận tốc/gia tốc).
+   * `write` = false (lớp `spring` tắt ở phòng tập, DV2-2b): lò xo vẫn chạy nhưng xương giữ đúng pose gốc, bật lại là hiện ngay độ trễ đang có.
+   * `dt` ≈ 0 (khựng hình, Dừng): không bước lò xo, chỉ ghi lại độ trễ đang có khi mixer vừa ghi lại xương hoặc `write` vừa đổi.
    * Trả true nếu có xương bị sửa (bên gọi cần báo `rigChanged`).
    */
-  apply(dt: number, rootPos: THREE.Vector3): boolean {
-    if (dt <= 1e-5 || this.strength <= 0 || !this.states.length) return false;
+  apply(dt: number, rootPos: THREE.Vector3, write = true): boolean {
+    if (this.strength <= 0 || !this.states.length) return false;
+    if (dt <= 1e-5) return this.hold(write);
+    this.wrote = write;
     const T = OVERLAP_TUNE;
     const h = Math.min(dt, 1 / 30);
     // vận tốc gốc lọc thông thấp → gia tốc (có trần); bước nhảy quá lớn (lướt/đặt lại) thì bỏ qua khung đó
@@ -263,25 +319,48 @@ export class OverlapSecondary {
         const out = s.vel.dot(_d);
         if (out > 0) s.vel.addScaledVector(_d, -out);
       }
-      const lagLen = Math.min(len, hard);
-      s.shown = softLimit(lagLen, def.max);
-      const l = s.shown * this.strength;
-      if (l < 1e-4) {
-        if (!s.bone.quaternion.equals(s.base)) {
-          s.bone.quaternion.copy(s.base);
-          changed = true;
-        }
-        s.out.copy(s.bone.quaternion);
-        continue;
-      }
-      // góc trễ hệ thế giới → hệ của xương cha → nhân trước vào quay cục bộ
-      _d.copy(s.lag).divideScalar(lagLen);
-      _ql.setFromAxisAngle(_d, l);
-      _qi.copy(_q).invert();
-      _ql.premultiply(_qi).multiply(_q);
-      s.bone.quaternion.copy(s.base).premultiply(_ql);
+      s.shown = softLimit(Math.min(len, hard), def.max);
+      if (this.put(s, write)) changed = true;
+    }
+    if (changed) for (const b of this.tops) b.updateMatrixWorld(true);
+    return changed;
+  }
+
+  /** Lần ghi gần nhất có cộng độ trễ không (`apply(…, write)`). */
+  private wrote = true;
+
+  /** Ghi xương của `s`: pose gốc · độ trễ đang hiện (`write` = false hoặc trễ rất nhỏ: pose gốc). `_q` = quay thế giới của xương cha. Không cấp phát. */
+  private put(s: State, write: boolean): boolean {
+    const l = write ? s.shown * this.strength : 0;
+    const len = s.lag.length();
+    if (l < 1e-4 || len < 1e-9) {
+      const changed = !s.bone.quaternion.equals(s.base);
+      if (changed) s.bone.quaternion.copy(s.base);
       s.out.copy(s.bone.quaternion);
-      changed = true;
+      return changed;
+    }
+    // góc trễ hệ thế giới → hệ của xương cha → nhân trước vào quay cục bộ
+    _d.copy(s.lag).divideScalar(len);
+    _ql.setFromAxisAngle(_d, l);
+    _qi.copy(_q).invert();
+    _ql.premultiply(_qi).multiply(_q);
+    s.bone.quaternion.copy(s.base).premultiply(_ql);
+    s.out.copy(s.bone.quaternion);
+    return true;
+  }
+
+  /** Khung không bước (dt ≈ 0): chỉ ghi lại khi mixer vừa ghi đè xương (quay khác `out`) hoặc cờ ghi đổi; còn lại để nguyên. */
+  private hold(write: boolean): boolean {
+    const flip = write !== this.wrote;
+    this.wrote = write;
+    let changed = false;
+    for (const s of this.states) {
+      if (!s.has) continue;
+      const fresh = !s.bone.quaternion.equals(s.out);
+      if (!fresh && !flip) continue;
+      if (fresh) s.base.copy(s.bone.quaternion);
+      s.parent.getWorldQuaternion(_q);
+      if (this.put(s, write)) changed = true;
     }
     if (changed) for (const b of this.tops) b.updateMatrixWorld(true);
     return changed;

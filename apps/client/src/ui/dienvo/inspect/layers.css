@@ -1,0 +1,44 @@
+/* Lớp xử lý + lớp vẽ kiểm tra (DV2-2b), Thanh tra mô-đun Nhân vật. Giấy ngà, nét mực, kim tuyến cho trạng thái chọn, ngọc cho trọng số đang áp.
+   Chỉ token --u-tm-*; không border-radius; chữ ≥ 12 px. */
+.dv-lay { display: grid; gap: 6px; }
+.dv-lay-drive .dv-hint { flex-basis: 100%; }
+.dv-lay-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dv-lay-row {
+  display: grid;
+  /* hai dòng: công tắc | tên lớp (đủ chữ) / công tắc | thanh trọng số · w · độ lớn */
+  grid-template-areas: 'sw name name name' 'sw bar w v';
+  grid-template-columns: auto minmax(0, 1fr) 40px 56px;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 28px;
+  padding: 2px 4px;
+  font-size: 12px;
+  border: 1px solid var(--u-tm-paper-line);
+  border-left-width: 2px;
+  background: var(--u-tm-paper-lo);
+}
+.dv-lay-row > :first-child { grid-area: sw; }
+.dv-lay-row[data-focus='true'] { border-color: var(--u-tm-gold); background: color-mix(in srgb, var(--u-tm-gold) 10%, var(--u-tm-paper-lo)); }
+.dv-lay-row[data-on='false'] .dv-lay-name,
+.dv-lay-row[data-on='false'] .dv-lay-w { color: var(--u-tm-wash); }
+.dv-lay-name { grid-area: name; min-width: 0; padding: 0; overflow: hidden; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; text-align: left; text-overflow: ellipsis; color: var(--u-tm-ink); background: none; border: 0; cursor: pointer; }
+.dv-lay-name:hover, .dv-lay-name:focus-visible { color: var(--u-tm-gold-deep); text-decoration: underline; text-decoration-color: var(--u-tm-gold); }
+.dv-lay-bar { grid-area: bar; position: relative; height: 6px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); }
+.dv-lay-bar i { position: absolute; inset: 0 auto 0 0; background: var(--u-tm-jade); }
+.dv-lay-row[data-on='false'] .dv-lay-bar i { background: var(--u-tm-wash); }
+.dv-lay-w { grid-area: w; font-variant-numeric: tabular-nums; text-align: right; color: var(--u-tm-ink); }
+.dv-lay-v { grid-area: v; overflow: hidden; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; text-overflow: ellipsis; color: var(--u-tm-ink-dim); }
+.dv-lay-kinds { display: flex; flex-wrap: wrap; gap: 3px; }
+.dv-lay-kind { display: inline-flex; align-items: center; gap: 4px; }
+.dv-lay-kind i { width: 10px; height: 3px; background: var(--u-tm-ink-dim); }
+.dv-lay-kind[data-kind='bones'] i { height: 8px; background: var(--u-tm-paper); box-shadow: inset 0 0 0 1px var(--u-tm-ink-dim); }
+.dv-lay-kind[data-kind='hip'] i { background: var(--u-tm-jade); }
+.dv-lay-kind[data-kind='chest'] i,
+.dv-lay-kind[data-kind='pins'] i { background: var(--u-tm-gold); }
+.dv-lay-kind[data-kind='aim'] i { background: var(--u-tm-ink); }
+.dv-lay-kind[data-kind='blade'] i { background: var(--u-tm-wash); }
+/* chip lọc mục Núm theo lớp */
+.dv-k-focus { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px 6px; font-size: 12px; color: var(--u-tm-gold-deep); border: 1px solid var(--u-tm-gold); background: color-mix(in srgb, var(--u-tm-gold) 8%, transparent); }
+.dv-k-focus span { flex: 1; min-width: 0; }
+.dv-k-focus button { padding: 0 4px; font: inherit; font-size: 12px; color: var(--u-tm-ink); background: none; border: 1px solid transparent; cursor: pointer; }
+.dv-k-focus button:hover { border-color: var(--u-tm-gold); }

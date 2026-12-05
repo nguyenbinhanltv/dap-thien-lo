@@ -18,7 +18,8 @@ import { logger } from '../../base/log';
 import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
 import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
 import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
-import { BODY_CLIPS, type BodyOffset, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
+import { BODY_CLIPS, type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
+import { ANIM_LAYERS, type LayerRead, putLayer } from './animLayers';
 import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
@@ -366,6 +367,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
 const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES, ...Object.values(KT_STATE_POSES), ...Object.values(KT_ALIASES)].every((id) => POSE.has(id));
 
 const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
+const DEG = Math.PI / 180;
 const _leanQ = new THREE.Quaternion();
 const _leanAxis = new THREE.Vector3();
 const _leanLocal = new THREE.Vector3();
@@ -502,7 +504,27 @@ class TripoV4Player extends SkinnedPlayer {
       return;
     }
     o.strength = a.dead ? 0 : 1;
-    if (o.apply(dt, this.root.position)) this.rigChanged();
+    if (o.apply(dt, this.root.position, ANIM_LAYERS.spring)) this.rigChanged();
+  }
+
+  /** Góc chỉnh ngực đã áp ở khung gần nhất (rad, #C75), cho số đọc lớp `chest` của phòng tập. */
+  private chestRad = 0;
+
+  protected override readLayers(out: LayerRead): LayerRead {
+    super.readLayers(out);
+    const o = this.overlap ?? this.sway;
+    const live = this.lodLevel === 0 && this.inner.visible;
+    let max = 0;
+    for (const d of o === this.overlap ? KT_OVERLAP : LT_OVERLAP) max = Math.max(max, d.max);
+    const pk = o && live ? o.peak() * o.strength : 0;
+    putLayer(out, 'spring', max > 0 ? pk / max : 0, (pk * 180) / Math.PI);
+    const b = this.body;
+    putLayer(out, 'body', b ? 1 : 0, b ? b.u : 0);
+    const lean = Math.hypot(this.leanNow, this.leanSide);
+    putLayer(out, 'lean', ANIM_BODY.runLean > 0 ? lean / ANIM_BODY.runLean : lean > 1e-4 ? 1 : 0, (lean * 180) / Math.PI);
+    const aim = ANIM_CHEST.aimMax * DEG;
+    putLayer(out, 'chest', aim > 0 ? Math.abs(this.chestRad) / aim : 0, (this.chestRad * 180) / Math.PI);
+    return out;
   }
 
   /**
@@ -512,13 +534,15 @@ class TripoV4Player extends SkinnedPlayer {
    * Tắt khi chết / LOD xa / clip có lớp thân xoay riêng. Không cấp phát.
    */
   private aimChestLayer(ik: IkRig | null, a: AnimState): void {
-    if (!ik || a.dead || this.lodLevel !== 0 || !Number.isFinite(this.chestY0)) return;
+    this.chestRad = 0;
+    if (!ik || a.dead || this.lodLevel !== 0 || !Number.isFinite(this.chestY0) || !ANIM_LAYERS.chest) return;
     const b = this.body;
     const w = b && !b.lunge ? 0 : this.chestAimW;
     const tw = this.twistRad;
     if (!(w > 0) && !(Math.abs(tw) > 1e-4)) return;
     const c = chestAim(this.chestY0, ik.chestYaw(), tw, w, _chestD);
     const rad = c.lean + c.clip;
+    this.chestRad = rad;
     if (ik.aimChest(rad, rad)) this.rigChanged();
   }
 
@@ -627,7 +651,8 @@ class TripoV4Player extends SkinnedPlayer {
     if (b) {
       b.u += dt * b.rate;
       if (b.u >= b.end) this.body = null;
-      else o = b.fn(b.u);
+      // lớp `body` tắt (phòng tập, DV2-2b): đồng hồ lớp thân vẫn chạy, không lệch hình
+      else if (ANIM_LAYERS.body) o = b.fn(b.u);
     }
     // Khinh công (#C59, chỉ bộ kt): đổ thêm `ANIM_BODY.runLean` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
     const run01 = RUN_LIKE.has(this.state) ? Math.min(1, a.speed / 5) : 0;
@@ -642,7 +667,7 @@ class TripoV4Player extends SkinnedPlayer {
       lx = _leanD.x;
       lz = _leanD.z;
     }
-    const kk = Math.min(1, dt * 8);
+    const kk = Math.min(1, dt * ANIM_BODY.rate);
     this.leanNow += (lz - this.leanNow) * kk;
     this.leanSide += (lx - this.leanSide) * kk;
     if (kt) {
@@ -652,7 +677,9 @@ class TripoV4Player extends SkinnedPlayer {
     }
     // Đổ thân trên ở xương eo/sống, không nghiêng cả `inner` quanh gốc dưới đất và không nảy thân: clip chạy tự có nhịp nhún,
     // nghiêng cả người làm chân trụ phía sau nhấc 5–7 cm, chân trước lún (K5).
-    this.leanSpine(this.leanNow, this.leanSide);
+    // lớp `lean` tắt (phòng tập, DV2-2b): độ đổ đã làm mượt vẫn theo đích, xương eo/sống giữ đúng pose
+    if (ANIM_LAYERS.lean) this.leanSpine(this.leanNow, this.leanSide);
+    else this.leanSpine(0);
   }
 
   override update(dt: number, a: AnimState): void {
