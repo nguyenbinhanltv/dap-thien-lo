@@ -4,18 +4,19 @@
 //
 // Công thức (giải đúng hình học, không đoán hệ số): camera nhìn xuống góc `pitch`, FOV dọc `fov`, tâm nhìn cao `ty` so với mặt đất, khoảng cách `d`.
 // Tia mép trên khung chúc xuống `α = pitch − fov/2 · (1 − edge)` so với phương ngang (`edge` = lề chừa dưới mép, phần nửa khung). Điểm đỉnh quái
-// (cao `H = top + pad`, nằm trước tâm nhìn `f` m theo phương nhìn) lọt khung khi tia từ camera tới nó chúc xuống ít nhất `α`:
+// (cao `H = top + pad`, nằm trước tâm nhìn `f = min(aheadMax, lệch của gốc quái) + reach·top` m theo phương nhìn) lọt khung khi tia từ camera tới nó
+// chúc xuống ít nhất `α`:
 //   ty + L + d·sin(pitch) − H ≥ tan(α) · (d·cos(pitch) + f),   với L = lift · (d − d0) (tâm nhìn nâng theo phần lùi thêm so với khoảng cách gốc d0)
 //   ⇒ d ≥ (H − ty + tan(α)·f + lift·d0) / (sin(pitch) − tan(α)·cos(pitch) + lift).
 // Tuyến tính theo d nên tính thẳng, không lặp. Hệ số lùi = clamp(d_cần / d0, 1, maxMul): quái thấp tự cho 1 (không đổi gì), không có bậc thang ở
 // ngưỡng nên không dao động; chiều cao quái lấy từ hộp bao THẬT của model đã nạp (`MonsterView.height` × scale) + độ bay lơ lửng đang hiển thị.
 // So với đề xuất `dist × clamp(top/4, 1, 1.8)`: cùng dạng "nhân khoảng cách có trần", nhưng tính theo góc nghiêng / FOV / chỗ đứng thật của quái
-// (quái lệch về phía xa cần lùi nhiều hơn, quái 5 m vẫn lọt khung 12 m nên không lùi oan) và dùng được nguyên cho camera Phát lại (nghiêng 0,4 rad).
+// (quái lệch về phía xa camera cần lùi nhiều hơn, quái phía gần ít hơn; góc nghiêng khác thì hệ số khác) và dùng được nguyên cho camera Phát lại (nghiêng 0,4 rad).
 import { tunables } from '../../base/tune';
 
 /**
- * Núm khung boss (Diễn Võ Trường, mô-đun Trận, nhóm `cam.bossFrame`). Mặc định chốt bằng phép đo "Mở tất cả" của mô-đun Quái: Chơi tay còn 0 cờ
- * tràn khung với mọi Ải Chủ / tinh anh, khoảng cách xa nhất 12 m × 1,8 = 21,6 m (người chơi vẫn cao ~8% khung).
+ * Núm khung boss (Diễn Võ Trường, mô-đun Trận, nhóm `cam.bossFrame`). Mặc định chốt bằng phép đo "Mở tất cả" của mô-đun Quái: Chơi tay 37 → 1 cờ
+ * tràn khung (còn Vân Hải Kình Vương ở hướng xấu nhất), khoảng cách xa nhất 12 m × 1,8 = 21,6 m (người chơi còn cao ~11% khung, 12 m là ~15%).
  */
 export const BOSS_FRAME = tunables('cam.bossFrame', {
   on: { v: true, label: 'dienvo.knob.bossFrame.on' },
@@ -31,6 +32,12 @@ export const BOSS_FRAME = tunables('cam.bossFrame', {
   maxMul: { v: 1.8, min: 1, max: 3, step: 0.05, label: 'dienvo.knob.bossFrame.maxMul' },
   /** Kẹp phần quái lệch về phía xa khỏi tâm nhìn (m): quái ở xa hơn chừng này đằng nào cũng ra ngoài khung, không kéo camera ra tận trần. */
   aheadMax: { v: 4, min: 0, max: 20, step: 0.5, unit: 'm', label: 'dienvo.knob.bossFrame.aheadMax' },
+  /**
+   * Điểm cao nhất của model không nằm trên trục gốc: lưng gù, cánh, đuôi vươn ra sau. Giả định nó lệch về phía XA camera `reach × đỉnh` m (không biết
+   * hướng nên lấy phía xấu). Phép đo Mở tất cả (05/12): điểm cao nhất lệch về phía xa 1,6–1,9 m ở Ải Chủ 6,5–7,5 m; 0,2 (+ `pad`) đủ cho mọi Ải Chủ
+   * trừ Vân Hải Kình Vương (đuôi cá voi lệch ~5 m: cần > 2× khoảng cách ở hướng xấu nhất, vượt trần; trong trận thật nó quay về người chơi và lọt khung).
+   */
+  reach: { v: 0.2, min: 0, max: 1, step: 0.05, label: 'dienvo.knob.bossFrame.reach' },
   /** Chơi tay / Biển Quái: quái cao bắt đầu tính khi cách người chơi ≤ `engageR` m, thôi tính khi > `releaseR` m (trễ, không bật tắt ở mép). */
   engageR: { v: 12, min: 2, max: 60, step: 0.5, unit: 'm', label: 'dienvo.knob.bossFrame.engageR' },
   releaseR: { v: 16, min: 2, max: 80, step: 0.5, unit: 'm', label: 'dienvo.knob.bossFrame.releaseR' },
@@ -81,7 +88,7 @@ export function tallTopOf(v: TallVis | undefined | null): number {
 export function tallNeedDist(p: FramePose, foe: TallFoe, d0: number): number {
   const o = BOSS_FRAME;
   const ahead = (foe.x - p.tx) * Math.sin(p.yaw) + (foe.z - p.tz) * Math.cos(p.yaw);
-  const f = Math.min(o.aheadMax, ahead);
+  const f = Math.min(o.aheadMax, ahead) + o.reach * foe.top;
   const half = (p.fov * Math.PI) / 360;
   const t = Math.tan(p.pitch - half * (1 - o.edge));
   const den = Math.sin(p.pitch) - t * Math.cos(p.pitch) + o.lift;

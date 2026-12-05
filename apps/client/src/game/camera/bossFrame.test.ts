@@ -23,7 +23,7 @@ describe('bossFrame: khoảng cách cần (giải hình học)', () => {
   const base = followPose({ x: 0, z: 0, yaw: 0, moving: false }, 1, GAME_ASPECT, 1, FOLLOW);
 
   it('quái thấp (lọt khung 12 m sẵn) không đổi camera; cao hơn thì lùi tăng dần, có trần', () => {
-    expect(tallMul(base, [{ x: 0, z: 0, top: 4.5 }], base.dist)).toBe(1);
+    expect(tallMul(base, [{ x: 0, z: 0, top: 3.5 }], base.dist)).toBe(1);
     const m6 = tallMul(base, [{ x: 0, z: 0, top: 6 }], base.dist);
     const m8 = tallMul(base, [{ x: 0, z: 0, top: 8 }], base.dist);
     expect(m6).toBeGreaterThan(1);
@@ -42,7 +42,7 @@ describe('bossFrame: khoảng cách cần (giải hình học)', () => {
   });
 
   it('sau khi áp hệ số (dưới trần): đỉnh quái nằm dưới mép trên khung, người chơi vẫn trên mép HUD (~69% khung)', () => {
-    for (const top of [5.5, 6.5, 7.5, 8.5]) {
+    for (const top of [5.5, 6.5, 7.5]) {
       const p = followPose({ x: 0, z: 2, yaw: 0, moving: false, focus: { x: 0, z: 0 } }, 1, GAME_ASPECT, 1, FOLLOW);
       const mul = followTallMul(p, { x: 0, z: 2, yaw: 0, moving: false, tall: [{ x: 0, z: 0, top }] }, 1);
       applyTall(p, mul, 1);
@@ -53,6 +53,10 @@ describe('bossFrame: khoảng cách cần (giải hình học)', () => {
       // NDC y > −0,38 ⇔ trên 69% chiều cao khung tính từ trên
       expect(chest.y, `người chơi, đỉnh ${top} m`).toBeGreaterThan(-0.38);
     }
+    // ở trần: người chơi vẫn trên mép HUD
+    const p = followPose({ x: 0, z: 2, yaw: 0, moving: false, focus: { x: 0, z: 0 } }, 1, GAME_ASPECT, 1, FOLLOW);
+    applyTall(p, BOSS_FRAME.maxMul, 1);
+    expect(projectNdc(p, GAME_ASPECT, 0, 1.2, 2).y).toBeGreaterThan(-0.38);
   });
 });
 
