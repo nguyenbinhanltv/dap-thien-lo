@@ -1,0 +1,23 @@
+/* Trình phát clip nhiều model (DV2-2a): mốc trên track của Thanh thời gian (trúng = hạt kim đặc, dữ liệu clip; chạm đất = vòng ngọc rỗng,
+   suy từ xương chân) và mục Clip của Thanh tra mô-đun Nhân vật. Chỉ token `--u-tm-*`. */
+.dv-tl-legend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--u-tm-ink-dim); white-space: nowrap; }
+.dv-tl-legend .dv-tl-mk[data-kind] { position: static; flex: none; margin: 0 2px 0 8px; cursor: default; }
+.dv-tl-mk { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px; padding: 0; border: 0; cursor: pointer; background: var(--u-tm-gold-deep); }
+.dv-tl-mk[data-kind='hit'] { transform: rotate(45deg) scale(0.85); border: 1px solid var(--u-tm-paper); }
+.dv-tl-mk[data-kind='foot'] { top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--u-tm-paper); border: 2px solid var(--u-tm-jade); }
+.dv-tl-mk[data-kind='foot'][data-side='L'] { border-style: dotted; }
+.dv-tl-mk:hover, .dv-tl-mk:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 1px; }
+.dv-clip { display: grid; gap: 6px; }
+.dv-clip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
+.dv-clip-row > small { min-width: 76px; color: var(--u-tm-ink-dim); }
+.dv-clip-row select { flex: 1; min-width: 0; font: inherit; font-size: 12px; color: var(--u-tm-ink); background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); }
+.dv-clip-models { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-clip-models li { display: flex; gap: 6px; align-items: baseline; }
+.dv-clip-models b { min-width: 92px; font-weight: 600; }
+.dv-clip-models span { color: var(--u-tm-ink-dim); }
+.dv-clip-marks { display: flex; flex-wrap: wrap; gap: 3px; }
+.dv-clip-mark { padding: 1px 6px; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--u-tm-ink); background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); cursor: pointer; }
+.dv-clip-mark:hover { border-color: var(--u-tm-gold); }
+.dv-clip-mark[data-kind='hit'] { border-color: var(--u-tm-gold-deep); }
+.dv-clip-mark[data-src='infer'] { border-style: dashed; }
+.dv-clip-h { margin: 6px 0 2px; font-size: 13px; font-weight: 600; color: var(--u-tm-ink); }

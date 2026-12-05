@@ -109,6 +109,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
         log.push('ab');
         return abOk;
       },
+      anim: async () => {
+        log.push('anim');
+        return true;
+      },
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
       warmAction: () => void log.push('warm'),
@@ -131,6 +135,8 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(log.slice(0, SOI_STEPS.length)).toEqual(SOI_STEPS.map((k) => `soi:${k}`));
     expect(log.filter((l) => l === 'set:dummy')).toHaveLength(1);
     expect(log).toContain('lib:skill');
+    // clip ba model (DV2-2a) chạy ngay sau Soi, trước các đấu trường
+    expect(log[SOI_STEPS.length]).toBe('anim');
     expect(log.indexOf('insp')).toBeGreaterThan(log.indexOf('lib:item'));
   });
 

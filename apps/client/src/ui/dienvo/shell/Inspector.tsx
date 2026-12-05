@@ -20,6 +20,7 @@ import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { usePresets } from '../inspect/PresetPanel';
+import { ClipPanel } from '../inspect/ClipPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
 
 const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list' };
@@ -144,6 +145,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
             </div>
           </>
         )}
+        {mod === 'char' && <ClipPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {moduleReady(mod) && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>

@@ -175,6 +175,9 @@
 .dv-tl-bar-seg { position: absolute; top: 8px; height: 12px; border-radius: var(--dv-r-pill); background: color-mix(in srgb, var(--u-tm-wash) 80%, var(--u-tm-paper)); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--u-tm-ink) 12%, transparent); }
 .dv-tl-bar-seg[data-tone='gold'] { background: var(--u-tm-gold-soft); }
 .dv-tl-bar-seg[data-tone='jade'] { background: var(--u-tm-celadon); }
+/* mốc clip (DV2-2a, clip.css) canh giữa thanh của hàng cao 28 px */
+.dv-tl-lane .dv-tl-mk { top: 9px; }
+.dv-tl-lane .dv-tl-mk[data-kind='foot'] { top: 8px; }
 /* playhead kim tuyến: núm tam giác trên thước + vạch dọc qua mọi track */
 .dv-tl-head { position: absolute; top: 12px; bottom: 0; width: 2px; margin-left: -1px; background: var(--u-tm-gold-deep); pointer-events: none; }
 .dv-tl-head::before { content: ''; position: absolute; top: 0; left: -6px; width: 14px; height: 10px; background: var(--u-tm-gold); clip-path: polygon(0 0, 100% 0, 50% 100%); box-shadow: 0 0 0 1px var(--u-tm-gold-deep); }
