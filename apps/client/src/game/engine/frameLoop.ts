@@ -42,11 +42,11 @@ const qualityLog = logger('quality');
 /** FOV camera quỹ đạo (cảnh điện ảnh/độ kiếp); camera chéo dùng `ISO_FOV`. */
 const ORBIT_FOV = 55;
 
-/** Tỉ lệ thời gian thật dùng cho vòng khung: kẹp [0, 1]; 0 (dừng) đổi thành một số rất nhỏ để các phép chia theo dt không ra vô cực. */
+/** Tỉ lệ thời gian thật dùng cho vòng khung (chỉ phòng tập đổi, game luôn 1): kẹp [0, 2] (DV2-0c thêm 200 %); 0 (dừng) đổi thành một số rất nhỏ để các phép chia theo dt không ra vô cực. */
 export const LAB_PAUSE_SCALE = 0.0005;
 export function labTimeScale(s: number): number {
   if (!(s > 0)) return LAB_PAUSE_SCALE;
-  return Math.min(1, Math.max(LAB_PAUSE_SCALE, s));
+  return Math.min(2, Math.max(LAB_PAUSE_SCALE, s));
 }
 
 export function runFrame(eng: Game): void {

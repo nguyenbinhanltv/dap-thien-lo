@@ -1,0 +1,526 @@
+// Chế độ Soi của Diễn Võ Trường (DV2-0c): MỘT đối tượng (chiêu / nhân vật / clip / quái / boss / món đồ) trên nền trung tính sáng có lưới đo + 1–3 hình nộm.
+// Cách làm (spike, chọn (a)): chạy trên chính `IdleStage` của phòng tập với trận thử "đứng yên" do client dựng, KHÔNG dựng thực thể riêng:
+//   - nhân vật/clip/món đồ/quái: trận thử bình thường (`buildRuns` của scene.ts) rồi chỉ giữ sự kiện vào sân (đợt, sinh) → mọi người đứng yên idle một giờ;
+//   - chiêu: đúng đường phòng thử `lab` (`mockLab` ép chiêu, hình nộm không đánh); Lặp tắt = cắt nhật ký trước lần ra chiêu thứ hai;
+//   - clip: ép clip lặp trên model qua `AnimBench` (cổng `labAnim`), quái: chọn clip đòn ở Thanh thời gian.
+// Nhờ vậy model, VFX, animation, Dừng/Bước/Tốc độ (eng.timeScale/stepLeft) đi nguyên đường ống của game. Bộ cảnh đo (sàn lưới, vòm, bệ, bóng người,
+// thước) ở soiSet.ts; level bị ẩn trong lúc Soi và trả lại khi rời. Không gửi gì lên server, không đổi `packages/shared`.
+import * as THREE from 'three/webgpu';
+import { FX_TIMELINE, MONSTER, t } from '@dtl/content';
+import { TICKS_PER_SEC, type IdleEvent } from '@dtl/shared';
+import { groundAt } from '../../base/levelCtx';
+import type { Game } from '../engine';
+import type { IdleStage } from '../idle/stage';
+import type { IdleRun } from '../idle/mock';
+import type { AnimBench } from './anim';
+import type { DvCamera } from './camera';
+import { timelineIdsOf } from './layers';
+import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
+import { clipNamesOf } from './library';
+import { dvSelection, type DvKind, type DvSel } from './selection';
+import { HUMAN_H, SoiSet } from './soiSet';
+import { addDevTick } from './ticks';
+import type { Transport } from './transport';
+
+/** Cấp của nhân vật mẫu trong Soi (mở hết chiêu, khớp cây Chiêu của Thư viện). */
+export const SOI_LEVEL = DV_LEVEL_MAX;
+/** Trận đứng yên kéo dài một giờ (tick mô phỏng). */
+export const HOLD_TICKS = 3600 * TICKS_PER_SEC;
+/** Chưa chọn gì: Kiếm tu đứng trên sân đo. */
+export const DEFAULT_SEL: DvSel = { kind: 'char', id: 'kiem_tu' };
+
+const asPath = (v: string | undefined): DvPath => (v === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu');
+const isFoeKind = (k: DvKind): boolean => k === 'monster' || k === 'boss';
+
+/** Trận "đứng yên": chỉ giữ sự kiện vào sân (đợt, sinh; bỏ phe địch nếu `keepFoes` = false), bỏ mọi đòn; kéo dài `HOLD_TICKS`. */
+export function freezeRun(run: IdleRun, keepFoes: boolean): IdleRun {
+  const events: IdleEvent[] = run.result.events.filter((e) => e.e === 'wave' || (e.e === 'spawn' && (keepFoes || e.a === 0)));
+  // sự kiện cuối không làm gì (`mark` thiếu mục tiêu) chỉ để kéo dài nhật ký: trận không "kết thúc", không hiện Thắng/Bại
+  events.push({ t: HOLD_TICKS, e: 'mark' });
+  const { hold: _hold, ...rest } = run;
+  return { ...rest, result: { ...run.result, events } };
+}
+
+/** Các lần phe ta ra chiêu `skill` (giây phát lại) và độ trễ từ lúc ra chiêu tới mốc trúng đầu (neo `hit` của timeline FX). */
+export function castTimes(run: IdleRun, skill: string): { casts: number[]; hitDelay: number } {
+  const ev = run.result.events;
+  const casts: number[] = [];
+  let hitDelay = -1;
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i]!;
+    if (e.e !== 'cast' || e.a !== 0 || e.s !== skill) continue;
+    casts.push(e.t / TICKS_PER_SEC);
+    if (hitDelay < 0) {
+      const h = ev.slice(i + 1).find((x) => x.e === 'hit' && x.a === 0 && x.s === skill);
+      if (h) hitDelay = (h.t - e.t) / TICKS_PER_SEC;
+    }
+  }
+  return { casts, hitDelay: Math.max(0, hitDelay) };
+}
+
+/** Lặp tắt: bỏ mọi sự kiện từ lần ra chiêu thứ hai, rồi đứng yên tới hết giờ. */
+export function onceRun(run: IdleRun, skill: string): IdleRun {
+  const ev = run.result.events;
+  let n = 0;
+  const cut = ev.findIndex((e) => e.e === 'cast' && e.a === 0 && e.s === skill && ++n === 2);
+  const kept = cut < 0 ? ev.filter((e) => e.e !== 'end') : ev.slice(0, cut).filter((e) => e.e !== 'end');
+  return { ...run, result: { ...run.result, events: [...kept, { t: HOLD_TICKS, e: 'mark' }] } };
+}
+
+export type TrackTone = 'gold' | 'jade' | 'ink';
+export interface DvTrackRow {
+  key: string;
+  label: string;
+  /** Mốc bắt đầu và thời lượng (giây, tính từ lúc ra chiêu / đầu clip). */
+  t0: number;
+  dur: number;
+  tone: TrackTone;
+}
+
+/** Thanh thời gian của đối tượng đang soi (chỉ đọc; chỉnh sự kiện là DV2-3). */
+export interface DvTrack {
+  kind: DvKind;
+  /** Độ dài trục (giây). */
+  dur: number;
+  /** Playhead (giây trên trục). */
+  t: number;
+  rows: DvTrackRow[];
+  /** Hàng đang phát (quái: clip đòn đã chọn). */
+  active: string;
+  /** Kéo playhead được (tua). */
+  scrub: boolean;
+}
+
+const durOf = (e: object): number => {
+  const o = e as { dur?: number; life?: number; ms?: number };
+  return Math.max(0.05, o.dur ?? o.life ?? (o.ms !== undefined ? o.ms / 1000 : 0.1));
+};
+const toneOf = (type: string): TrackTone => (type === 'mesh' || type === 'kiem' || type === 'trail' || type === 'bolt' ? 'gold' : type === 'decal' || type === 'particle' || type === 'impact' ? 'jade' : 'ink');
+
+/** Hàng track của chiêu: mỗi sự kiện của timeline FX chính (`__aaa` trước) thành một thanh theo mốc/thời lượng; neo `hit` cộng độ trễ tới mốc trúng. */
+export function skillTrack(skill: string, hitDelay: number): DvTrackRow[] {
+  const id = timelineIdsOf(skill)[0];
+  const tl = id ? FX_TIMELINE.get(id) : undefined;
+  return (tl?.events ?? [])
+    .map((e, i) => {
+      const o = e as { type: string; t?: number; from?: string; shape?: string };
+      const t0 = Math.max(0, (o.from === 'start' ? 0 : hitDelay) + (o.t ?? 0));
+      return { key: `e${i}`, label: o.shape ? `${o.type} · ${o.shape}` : o.type, t0, dur: durOf(e), tone: toneOf(o.type) };
+    })
+    .sort((a, b) => a.t0 - b.t0);
+}
+
+/** Id quái của lựa chọn quái/boss: id trong monsters.json, id Ải Chủ (`IDLE_BOSSES`, như mục Thư viện) hoặc `<Ải>:<Tầng>`. */
+export async function monsterOf(sel: DvSel): Promise<string> {
+  if (MONSTER.get(sel.id)) return sel.id;
+  const idle = await import('@dtl/content/idle');
+  const m = /^(.+):(\d+)$/.exec(sel.id);
+  const b = idle.IDLE_BOSSES.find((x) => x.id === sel.id || (!!m && x.stage === m[1] && x.tier === Number(m[2])));
+  if (b) return b.enemy;
+  throw new Error(t('dienvo.err.monster', { id: sel.id }));
+}
+
+/** Hướng tu sở hữu chiêu (theo `owner`, không có thì tìm trong cả hai hướng). */
+async function ownerOfSkill(skill: string, owner: string | undefined): Promise<DvPath> {
+  if (owner) return asPath(owner);
+  for (const p of DV_PATHS) if ((await skillIds(p, SOI_LEVEL)).includes(skill)) return p;
+  return 'kiem_tu';
+}
+
+/**
+ * Mẫu Soi của mỗi loại đối tượng (Kiểm toàn bộ, `pnpm shots dienvo`), đều là mục có trong Thư viện: chiêu đầu của Kiếm tu, clip idle của Kiếm tu,
+ * Sói Xám, Ải Chủ đầu tiên, bản vẽ trang bị đầu tiên (chưa hiện được: ghi chú "sắp có").
+ */
+export async function soiSample(k: DvKind, clips: readonly string[] = clipNamesOf('kiem_tu').map((c) => c.name)): Promise<DvSel> {
+  switch (k) {
+    case 'skill':
+      return { kind: k, id: (await skillIds('kiem_tu', SOI_LEVEL))[0] ?? '', owner: 'kiem_tu' };
+    case 'clip':
+      return { kind: k, id: clips.find((c) => c === 'idle') ?? clips.find((c) => /^idle/i.test(c)) ?? clips.find((c) => /idle/i.test(c)) ?? clips[0] ?? 'idle', owner: 'kiem_tu' };
+    case 'monster':
+      return { kind: k, id: 'mon_soi_xam' };
+    case 'boss': {
+      const idle = await import('@dtl/content/idle');
+      return { kind: k, id: idle.IDLE_BOSSES[0]?.id ?? '' };
+    }
+    case 'item': {
+      const idle = await import('@dtl/content/idle');
+      return { kind: k, id: idle.IDLE_BLUEPRINTS[0]?.id ?? '' };
+    }
+    default:
+      return DEFAULT_SEL;
+  }
+}
+
+export interface SoiPlan {
+  run: IdleRun;
+  casts: number[];
+  hitDelay: number;
+  rows: DvTrackRow[];
+  /** Ẩn nhân vật mình (soi quái/món đồ). */
+  hidePlayer: boolean;
+  note: '' | 'item' | 'scene';
+}
+
+/** Dựng trận cho lựa chọn (thuần dữ liệu, test được). */
+export async function soiPlan(sel: DvSel, o: { dummies: number; loop: boolean }): Promise<SoiPlan> {
+  const base = { ...DEFAULT_SCENARIO, level: SOI_LEVEL, dummies: Math.max(1, Math.min(3, o.dummies)) };
+  if (sel.kind === 'skill') {
+    const path = await ownerOfSkill(sel.id, sel.owner);
+    const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: sel.id });
+    const { casts, hitDelay } = castTimes(r!, sel.id);
+    return { run: o.loop ? r! : onceRun(r!, sel.id), casts, hitDelay, rows: skillTrack(sel.id, hitDelay), hidePlayer: false, note: '' };
+  }
+  if (isFoeKind(sel.kind)) {
+    const monster = await monsterOf(sel);
+    const [r] = await buildRuns({ ...base, arena: 'monster', monster, count: 1, hostile: false, hpLock: true });
+    return { run: freezeRun(r!, true), casts: [], hitDelay: 0, rows: [], hidePlayer: true, note: '' };
+  }
+  const path = asPath(sel.kind === 'char' ? sel.id : sel.owner);
+  const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: '' });
+  const item = sel.kind === 'item';
+  return { run: freezeRun(r!, !item), casts: [], hitDelay: 0, rows: [], hidePlayer: item, note: item ? 'item' : sel.kind === 'scene' ? 'scene' : '' };
+}
+
+type Pt = { x: number; z: number };
+const unit = (x: number, z: number): Pt => {
+  const d = Math.hypot(x, z) || 1;
+  return { x: x / d, z: z / d };
+};
+const rot = (v: Pt, a: number): Pt => ({ x: v.x * Math.cos(a) - v.z * Math.sin(a), z: v.x * Math.sin(a) + v.z * Math.cos(a) });
+/** Hướng nhìn → yaw của `DirectorPose` (camera nhìn về (sin yaw, cos yaw)). */
+const yawOf = (look: Pt): number => Math.atan2(look.x, look.z);
+/** Bên phải màn hình khi nhìn theo `look` (quy ước freeCam: yaw π nhìn −z thì phải là +x). */
+const rightOf = (look: Pt): Pt => ({ x: -look.z, z: look.x });
+
+const FOV = 40;
+const FIT = 2 * Math.tan(((FOV / 2) * Math.PI) / 180);
+
+/** Ô sân so với canvas: `hf` = cao ô / cao canvas (FOV dọc tính theo cả canvas), `aspect` = rộng/cao của ô. */
+export interface CellFit {
+  hf: number;
+  aspect: number;
+}
+/** Khoảng cách camera để hộp rộng `w` × cao `h` (mét) vừa ô sân. */
+export function fitDist(w: number, h: number, c: CellFit): number {
+  const hf = Math.max(0.2, Math.min(1, c.hf));
+  return Math.max(h / (FIT * hf), w / (FIT * hf * Math.max(0.5, c.aspect)));
+}
+
+export class DvViewer {
+  active = false;
+  /** Lựa chọn đang hiện (null = mặc định `DEFAULT_SEL`). */
+  sel: DvSel | null = null;
+  /** Số hình nộm (1–3) cho nhân vật/clip/chiêu. */
+  dummies = 1;
+  /** Lặp: chiêu ra liên tục / clip lặp; tắt = một lần rồi đứng. */
+  loop = true;
+  error = '';
+  note: SoiPlan['note'] = '';
+  /** Đang dựng trận cho lựa chọn mới. */
+  busy = false;
+  private set: SoiSet | null = null;
+  private plan: SoiPlan | null = null;
+  private seq = 0;
+  private hide: { o: THREE.Object3D; v: boolean }[] = [];
+  private grassWas: boolean | null = null;
+  private tagsWas = false;
+  private offSel: (() => void) | null = null;
+  private offTick: (() => void) | null = null;
+  private readonly subs = new Set<() => void>();
+  private framed = '';
+  /** Clip ép lên nhân vật (lựa chọn `clip`) / lên quái (hàng track đã chọn). */
+  private meClip = '';
+  private foeClip = '';
+  private clipT = 0;
+  private readonly foeAt = new THREE.Vector3();
+  /** Ô sân so với canvas (mount nối với `DvViewOffset.fit`); mặc định cả canvas 16:9. */
+  cellFit: () => CellFit = () => ({ hf: 1, aspect: 16 / 9 });
+
+  constructor(
+    private readonly eng: Game,
+    private readonly stage: IdleStage,
+    private readonly cam: DvCamera,
+    private readonly anim: AnimBench,
+    private readonly time: Transport,
+  ) {}
+
+  onChange(f: () => void): () => void {
+    this.subs.add(f);
+    return () => void this.subs.delete(f);
+  }
+
+  private emit(): void {
+    for (const f of this.subs) f();
+  }
+
+  /** Mẫu Soi của loại `k` (cho agent/công cụ: `__dienvo.viewer.sample`). */
+  sample(k: DvKind): Promise<DvSel> {
+    return soiSample(k);
+  }
+
+  /** Lựa chọn thật sự đang soi. */
+  get shown(): DvSel {
+    return this.sel ?? DEFAULT_SEL;
+  }
+
+  /** Bật Soi: dựng bộ cảnh đo, ẩn level, nghe lựa chọn, Lặp của Thanh thời gian đi qua Soi. */
+  activate(): void {
+    if (this.active) return;
+    this.active = true;
+    const font = getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif';
+    this.set = new SoiSet((m) => t('dienvo.ruler.m', { n: m }), font);
+    this.eng.scene.add(this.set.group);
+    this.captureWorld();
+    this.tagsWas = this.eng.ents.tagsHidden;
+    this.offTick = addDevTick(this.eng, (dt) => this.tick(dt));
+    this.offSel = dvSelection.on((s) => void this.show(s));
+    this.time.loopCtl = { get: () => this.loop, set: (on) => this.setLoop(on) };
+    this.time.emit();
+    void this.show(dvSelection.get());
+  }
+
+  /** Tắt Soi: trả level, camera, animation, Lặp về như cũ (Phát lại dựng trận kịch bản sau đó). */
+  deactivate(): void {
+    if (!this.active) return;
+    this.active = false;
+    this.seq++;
+    this.offTick?.();
+    this.offSel?.();
+    this.offTick = this.offSel = null;
+    for (const h of this.hide) h.o.visible = h.v;
+    this.hide = [];
+    if (this.grassWas !== null) this.eng.grass?.setEnabled(this.grassWas);
+    this.grassWas = null;
+    this.eng.ents.tagsHidden = this.tagsWas;
+    this.set?.dispose();
+    this.set = null;
+    this.meClip = this.foeClip = '';
+    this.anim.release();
+    this.cam.set(null);
+    this.stage.loop = true;
+    this.time.loopCtl = null;
+    this.time.emit();
+    this.emit();
+  }
+
+  /** Ẩn các lớp của level (địa hình, phòng Sandbox, cây, cỏ, mây, trời…) để chỉ còn sàn đo; nhớ trạng thái để trả lại. */
+  private captureWorld(): void {
+    const e = this.eng;
+    const objs: (THREE.Object3D | null | undefined)[] = [
+      e.terrain?.group,
+      e.vdWonders?.group,
+      e.props?.group,
+      e.farBackdrop?.mesh,
+      e.butterflies?.mesh,
+      e.breakables?.group,
+      e.beacons?.mesh,
+      e.godRays?.mesh,
+      e.env?.cloudSea?.group,
+      e.env?.sky,
+      ...e.gateDiscs,
+      ...e.levelObjs,
+    ];
+    this.hide = objs.filter((o): o is THREE.Object3D => !!o).map((o) => ({ o, v: o.visible }));
+    if (e.grass) {
+      this.grassWas = (e.grass as unknown as { enabled?: boolean }).enabled ?? true;
+      e.grass.setEnabled(false);
+    }
+  }
+
+  /** Soi lựa chọn `sel` (null = mặc định). Lựa chọn mới hơn đè lựa chọn đang dựng. */
+  async show(sel: DvSel | null): Promise<void> {
+    if (!this.active) return;
+    const my = ++this.seq;
+    this.sel = sel;
+    this.busy = true;
+    this.emit();
+    try {
+      const plan = await soiPlan(sel ?? DEFAULT_SEL, { dummies: this.dummies, loop: this.loop });
+      if (my !== this.seq || !this.active) return;
+      this.plan = plan;
+      this.error = '';
+      this.note = plan.note;
+      const k = this.shown.kind;
+      this.anim.release();
+      this.anim.setSubject(isFoeKind(k) ? 'foe' : 'me');
+      this.meClip = k === 'clip' ? this.shown.id : '';
+      this.foeClip = '';
+      this.clipT = 0;
+      this.eng.ents.tagsHidden = k !== 'skill';
+      // chiêu Lặp: trận thử lặp lại khi hết; còn lại đứng yên một giờ
+      this.stage.loop = k === 'skill' && this.loop;
+      this.stage.next = async () => plan.run;
+      this.stage.start(plan.run);
+      this.framed = '';
+    } catch (e) {
+      if (my !== this.seq) return;
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+    this.busy = false;
+    this.emit();
+  }
+
+  /** Phát lại từ đầu (nút Phát lại của Thanh thời gian ở Soi). */
+  async restart(): Promise<void> {
+    const p = this.plan;
+    if (!this.active || !p) return;
+    this.stage.start(p.run);
+    if (this.meClip) this.anim.hold(this.meClip, 0, true);
+    if (this.foeClip) this.anim.hold(this.foeClip, 0, true);
+    this.clipT = 0;
+  }
+
+  setLoop(on: boolean): void {
+    this.loop = on;
+    if (this.shown.kind === 'skill') void this.show(this.sel);
+    else if (on) void this.restart();
+    this.emit();
+  }
+
+  setDummies(n: number): void {
+    this.dummies = Math.max(1, Math.min(3, Math.round(n)));
+    void this.show(this.sel);
+  }
+
+  /** Mỗi khung (sau `ents.update`): giữ level ẩn, đặt bộ cảnh đo theo đối tượng, khung camera lần đầu, ép clip. */
+  private tick(_dt: number): void {
+    const set = this.set;
+    if (!this.active || !set) return;
+    for (const h of this.hide) h.o.visible = false;
+    this.eng.ents.ring.visible = false;
+    const plan = this.plan;
+    const me = this.eng.ents.players.get(this.eng.sid);
+    if (me && plan?.hidePlayer) me.model.root.visible = false;
+    const pl = this.stage.player;
+    const a = pl.ent(0);
+    const foe = pl.ents.find((e) => e.side === 'B' && e.visible);
+    const k = this.shown.kind;
+    const foeMode = isFoeKind(k) && !!foe;
+    const c = foeMode ? foe!.home : (a?.home ?? { x: 0, z: 0 });
+    set.place(c.x, groundAt(c.x, c.z), c.z);
+    // hướng nhìn mặc định: từ phía trước-bên của nhân vật (nhìn về địch), hoặc thẳng mặt quái
+    const face = a && foe ? unit(foe.home.x - a.home.x, foe.home.z - a.home.z) : { x: 0, z: -1 };
+    let height = HUMAN_H;
+    let radius = 1;
+    if (foeMode) {
+      const mv = this.eng.ents.monsters.get(`i${foe!.idx}`);
+      const ready = !!mv && !mv.skinPending;
+      height = ready ? Math.max(0.5, mv!.model.height) : 2;
+      radius = Math.max(0.9, (mv?.radius ?? 0.8) * 1.4);
+      const look = { x: face.x, z: face.z }; // camera đứng phía nhân vật, nhìn về quái
+      const right = rightOf(look);
+      this.foeAt.set(foe!.x, groundAt(foe!.x, foe!.z), foe!.z);
+      set.setFoe({ x: foe!.x, y: this.foeAt.y, z: foe!.z, height, radius, right });
+      this.frame(`${this.seq}:${ready ? height.toFixed(2) : '-'}`, () => {
+        // hộp: từ mép trái bệ tới thước đo (bóng người ở +r+0.9, thước +0.55, chữ số ~0.5), cao tới đỉnh thước
+        const w = radius * 2 + 1.95;
+        const h = Math.ceil(Math.max(height, HUMAN_H) * 2) / 2 + 0.5;
+        const off = 0.975;
+        return { tx: foe!.home.x + right.x * off, tz: foe!.home.z + right.z * off, ty: h * 0.48, dist: fitDist(w, h, this.cellFit()) * 1.18 + radius, yaw: yawOf(look), pitch: 0.18 };
+      });
+    } else {
+      set.setFoe(null);
+      if (a) {
+        if (k === 'skill' && !foe) {
+          // hình nộm chưa vào sân (đợt đầu): chờ để khung cả tuyến người → hình nộm
+        } else if (k === 'skill' && foe) {
+          // chiêu: nhìn ngang tuyến người → hình nộm, hơi từ phía trước
+          const far = pl.ents.filter((e) => e.side === 'B').reduce((m, e) => Math.max(m, Math.hypot(e.home.x - a.home.x, e.home.z - a.home.z)), 0);
+          const look = unit(rot(face, Math.PI / 2).x - face.x * 0.45, rot(face, Math.PI / 2).z - face.z * 0.45);
+          const mid = { x: a.home.x + face.x * far * 0.5, z: a.home.z + face.z * far * 0.5 };
+          // khung theo vị trí đứng (home), không theo model: nhân vật cận chiến lao tới hình nộm rồi quay về
+          this.frame(`${this.seq}:skill`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(far + 3, 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.3 }));
+        } else {
+          // nhân vật/clip: chân dung 3/4 trước mặt
+          const from = rot(face, 0.6);
+          this.frame(`${this.seq}`, () => ({ tx: a.home.x, tz: a.home.z, ty: 0.95, dist: fitDist(1.6, HUMAN_H * 1.3, this.cellFit()) + 0.4, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.14 }));
+        }
+      }
+    }
+    this.holdClip(this.meClip, 'me');
+    this.holdClip(this.foeClip, 'foe');
+  }
+
+  /** Đặt camera tự do theo khung của đối tượng, mỗi `key` một lần (người dùng xoay/zoom sau đó thì giữ). */
+  private frame(key: string, pose: () => { tx: number; tz: number; ty: number; dist: number; yaw: number; pitch: number }): void {
+    if (this.framed === key) return;
+    this.framed = key;
+    this.cam.set('free');
+    const f = this.cam.freeCam;
+    if (!f) return;
+    Object.assign(f.pose, pose(), { fov: FOV });
+  }
+
+  /** Giữ clip `name` lặp trên model `who`; Lặp tắt thì dừng ở cuối sau một vòng. */
+  private holdClip(name: string, who: 'me' | 'foe'): void {
+    if (!name || this.anim.subject !== who) return;
+    const st = this.anim.state();
+    if (!st || st.name !== name) {
+      this.anim.hold(name, 0, true);
+      this.clipT = 0;
+      return;
+    }
+    if (!this.loop && st.playing && st.t + 1e-3 < this.clipT) this.anim.hold(name, st.dur, false);
+    this.clipT = st.t;
+  }
+
+  /** Thanh thời gian của đối tượng đang soi. */
+  track(): DvTrack {
+    const k = this.shown.kind;
+    const p = this.plan;
+    if (k === 'skill' && p) {
+      const dur = Math.max(1, ...p.rows.map((r) => r.t0 + r.dur));
+      const now = this.stage.player.time;
+      const last = [...p.casts].reverse().find((c) => c <= now);
+      return { kind: k, dur, t: last === undefined ? 0 : Math.min(dur, now - last), rows: p.rows, active: '', scrub: true };
+    }
+    if (k === 'clip') {
+      const st = this.anim.subject === 'me' ? this.anim.state() : null;
+      const dur = st?.dur ?? this.anim.clips().find((c) => c.name === this.meClip)?.dur ?? 1;
+      return { kind: k, dur, t: st?.t ?? 0, rows: [{ key: this.meClip, label: this.meClip, t0: 0, dur, tone: 'gold' }], active: this.meClip, scrub: true };
+    }
+    if (isFoeKind(k)) {
+      const clips = this.anim.subject === 'foe' ? this.anim.clips().filter((c) => /attack|atk|skill|cast|slam|bite|claw/i.test(c.name)).slice(0, 6) : [];
+      const st = this.foeClip ? this.anim.state() : null;
+      const dur = Math.max(0.5, st?.dur ?? Math.max(0, ...clips.map((c) => c.dur)));
+      return { kind: k, dur, t: st?.t ?? 0, rows: clips.map((c) => ({ key: c.name, label: c.name, t0: 0, dur: c.dur, tone: c.name === this.foeClip ? 'gold' : 'ink' })), active: this.foeClip, scrub: !!this.foeClip };
+    }
+    return { kind: k, dur: 1, t: 0, rows: [], active: '', scrub: false };
+  }
+
+  /** Quái/boss: chọn một clip đòn ở Thanh thời gian để lặp trên model (chọn lại = thả về idle của game). */
+  pickRow(key: string): void {
+    if (!isFoeKind(this.shown.kind)) return;
+    if (this.foeClip === key) {
+      this.foeClip = '';
+      this.anim.release();
+    } else {
+      this.foeClip = key;
+      this.anim.hold(key, 0, true);
+    }
+    this.emit();
+  }
+
+  /** Kéo playhead tới `t` giây trên trục. Clip: tua (dừng clip ở đó). Chiêu: chạy tới mốc đó của lần ra chiêu gần nhất bằng Bước (tự dừng). */
+  scrub(t: number): void {
+    const k = this.shown.kind;
+    if (k === 'clip' && this.meClip) this.anim.hold(this.meClip, t, false);
+    else if (isFoeKind(k) && this.foeClip) this.anim.hold(this.foeClip, t, false);
+    else if (k === 'skill' && this.plan) {
+      const p = this.plan;
+      const now = this.stage.player.time;
+      const last = [...p.casts].reverse().find((c) => c <= now);
+      if (last !== undefined && last + t >= now) this.time.step(Math.round((last + t - now) * 60));
+      else if (p.casts.length) {
+        this.stage.start(p.run);
+        this.time.step(Math.max(1, Math.round((p.casts[0]! + t) * 60)));
+      }
+    }
+  }
+
+  dispose(): void {
+    this.deactivate();
+    this.subs.clear();
+  }
+}

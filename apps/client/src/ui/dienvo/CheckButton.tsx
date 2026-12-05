@@ -4,12 +4,21 @@ import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
+import { STEP_SEC } from '../../game/dienvo/transport';
+import { soiSample } from '../../game/dienvo/viewer';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { logger } from '../../base/log';
 import { openBlock } from './inspect/InspectBody';
 import { knobUndoCheck, probeCheck } from './inspect/selfCheck';
 import { groupsFor } from './inspect/source';
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
+
+/** Chờ Soi dựng xong (tối đa ~8 s). */
+async function soiSettled(ctx: DienVoCtx): Promise<void> {
+  for (let i = 0; i < 80 && ctx.viewer?.busy; i++) await sleep(100);
+}
 
 /** Nối bộ chạy "Kiểm toàn bộ" vào bảng thật. */
 function depsOf(ctx: DienVoCtx): CheckDeps {
@@ -64,6 +73,30 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
     meters: () => ctx.meters(),
     takeErrors,
     warmAction: () => ctx.act?.set({ autopilot: true, immortal: true }),
+    soi: async (k) => {
+      // Chơi tay không có Soi: chọn mẫu rồi `select` tải lại trang vào Soi
+      const sel = ctx.viewer ? await ctx.viewer.sample(k) : await soiSample(k);
+      await ctx.select(sel.kind, sel.id, sel.owner);
+      await sleep(50);
+      await soiSettled(ctx);
+    },
+    soiOk: (k) => {
+      const v = ctx.viewer;
+      return !!v && v.active && ctx.field.mode === 'soi' && v.shown.kind === k && !v.busy && !v.error;
+    },
+    stepClock: async () => {
+      const tr = ctx.time;
+      const was = tr.paused;
+      tr.setPaused(true);
+      await sleep(150);
+      const c0 = tr.clock;
+      tr.step(1);
+      await sleep(300);
+      const d = tr.clock - c0;
+      if (!was) tr.setPaused(false);
+      return d > 0 ? d : d === 0 ? 0 : -STEP_SEC;
+    },
+    inSoi: () => ctx.field.mode === 'soi',
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };
 }
@@ -74,6 +107,8 @@ const WHY: Record<CheckResult['why'][number], () => string> = {
   scene: () => t('dienvo.check.why_scene'),
   arena: () => t('dienvo.check.why_arena'),
   panel: () => t('dienvo.check.why_panel'),
+  soi: () => t('dienvo.check.why_soi'),
+  time: () => t('dienvo.check.why_time'),
 };
 const whyText = (w: CheckResult['why'][number]): string => WHY[w]();
 
@@ -104,18 +139,25 @@ function go(ctx: DienVoCtx, run: CheckRun): void {
 }
 
 /**
- * Nút Kiểm toàn bộ (Đ4): đi qua mọi đấu trường (kể cả Chơi tay, tải lại trang một lần), mọi mục của Thanh tra (mô-đun Trận) và Thư viện từng mô-đun, rồi hiện tóm tắt.
- * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi Thanh tra gắn lại (tiến độ ở sessionStorage).
+ * Chạy tiếp lượt kiểm đang dở sau khi trang tải lại (vào/ra Chơi tay, vào Soi). Gắn ở vỏ (luôn có), không ở nút: trang tải lại có thể mở
+ * mô-đun khác Trận (Soi theo lựa chọn đã nhớ), khi đó Thanh tra không có nút này.
+ */
+export function useCheckResume(ctx: DienVoCtx): void {
+  useEffect(() => {
+    const saved = loadRun();
+    if (saved) go(ctx, saved);
+    // chỉ khi gắn vỏ
+  }, []);
+}
+
+/**
+ * Nút Kiểm toàn bộ (Đ4, DV2-0c): Soi mỗi loại đối tượng + Thanh thời gian, rồi mọi đấu trường (kể cả Chơi tay, tải lại trang một lần), mọi mục của Thanh tra
+ * (mô-đun Trận) và Thư viện từng mô-đun, rồi hiện tóm tắt.
+ * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi vỏ gắn lại (tiến độ ở sessionStorage, `useCheckResume`).
  */
 export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const { busy, res } = useSyncExternalStore(subscribe, () => live);
   const total = checkSteps().length;
-
-  useEffect(() => {
-    const saved = loadRun();
-    if (saved) go(ctx, saved);
-    // chỉ khi gắn bảng
-  }, []);
 
   const sum = res ? summarize(res) : null;
   return (

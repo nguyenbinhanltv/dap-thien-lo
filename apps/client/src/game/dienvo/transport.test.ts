@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DV_RATES, Transport } from './transport';
+import { DV_RATES, STEP_SEC, Transport } from './transport';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
 
@@ -10,9 +10,9 @@ const mk = () => {
 };
 
 describe('Transport', () => {
-  it('tốc độ 100/50/25/10 % đặt timeScale', () => {
+  it('tốc độ 200/100/50/25/10 % đặt timeScale', () => {
     const { eng, t } = mk();
-    expect([...DV_RATES]).toEqual([1, 0.5, 0.25, 0.1]);
+    expect([...DV_RATES]).toEqual([2, 1, 0.5, 0.25, 0.1]);
     for (const r of DV_RATES) {
       t.setRate(r);
       expect(eng.timeScale).toBe(r);
@@ -51,6 +51,30 @@ describe('Transport', () => {
     t.restartable = false;
     await expect(t.restart()).resolves.toBeUndefined();
     expect(called).toBe(0);
+  });
+  it('đồng hồ: chạy cộng dt, Dừng đứng yên (bỏ dt rất nhỏ), mỗi Bước cộng đúng một khung', () => {
+    const { t } = mk();
+    t.tick(0.02);
+    expect(t.clock).toBeCloseTo(0.02);
+    t.setPaused(true);
+    t.tick(0.00001);
+    expect(t.clock).toBeCloseTo(0.02);
+    t.step();
+    t.tick(STEP_SEC);
+    t.tick(0.00001);
+    expect(t.clock).toBeCloseTo(0.02 + STEP_SEC, 6);
+    expect(t.frames).toBe(2);
+  });
+  it('Lặp đi qua loopCtl khi có (chế độ Soi), kể cả không có sân khấu', () => {
+    const eng = { timeScale: 1, stepLeft: 0 } as unknown as Game;
+    const t = new Transport(eng, null);
+    expect(t.hasLoop).toBe(false);
+    let on = true;
+    t.loopCtl = { get: () => on, set: (v) => void (on = v) };
+    expect(t.hasLoop).toBe(true);
+    t.setLoop(false);
+    expect(on).toBe(false);
+    expect(t.loop).toBe(false);
   });
   it('báo thay đổi cho người nghe', () => {
     const { t } = mk();
