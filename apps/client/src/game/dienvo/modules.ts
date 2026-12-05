@@ -4,11 +4,17 @@ import { t } from '@dtl/content';
 // (mô-đun Trận = các thẻ cũ Đ2/Đ3), cột nào đang hiện (Thư viện · Thanh tra · Thanh thời gian) và bảng có đang mở (F3).
 // Nhớ ở localStorage (bọc try/catch; hỏng thì về mặc định). Logic thuần, không React; UI ở ui/dienvo/shell.
 
-/** Mô-đun của thanh trên cùng. Chỉ Trận đã có nội dung; còn lại hiện "sắp có" (các PR DV2 sau). */
+/** Mô-đun của thanh trên cùng. */
 export const DV_MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'] as const;
 export type DvModule = (typeof DV_MODULES)[number];
+/** Mô-đun đã có Thanh tra (chỉ Trận; còn lại Thanh tra báo "sắp có", các PR DV2 sau). */
 export const READY_MODULES: readonly DvModule[] = ['battle'];
 export const moduleReady = (m: DvModule): boolean => READY_MODULES.includes(m);
+/** Mô-đun đã có cây ở Thư viện (DV2-0b; Kiểm: DV2-6). */
+export const LIB_MODULES: readonly DvModule[] = ['battle', 'skill', 'char', 'monster', 'item'];
+export const libReady = (m: DvModule): boolean => LIB_MODULES.includes(m);
+/** Thanh mô-đun gắn dấu "sắp có" khi cả Thư viện lẫn Thanh tra đều chưa có nội dung. */
+export const moduleSoon = (m: DvModule): boolean => !moduleReady(m) && !libReady(m);
 
 /** Tên mô-đun (khóa literal để quét khóa i18n tĩnh). */
 export const moduleLabel = (k: DvModule): string =>

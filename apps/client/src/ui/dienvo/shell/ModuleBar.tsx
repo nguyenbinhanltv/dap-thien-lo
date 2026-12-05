@@ -1,11 +1,11 @@
 import type { KeyboardEvent } from 'react';
 import { t } from '@dtl/content';
-import { DV_COLS, DV_MODULES, moduleLabel, moduleReady, type DvCol, type DvShell } from '../../../game/dienvo/modules';
+import { DV_COLS, DV_MODULES, moduleLabel, moduleSoon, type DvCol, type DvShell } from '../../../game/dienvo/modules';
 
 const colLabel = (c: DvCol): string => (c === 'lib' ? t('dienvo.col.lib') : c === 'insp' ? t('dienvo.col.insp') : t('dienvo.col.dock'));
 
 /**
- * Thanh mô-đun trên cùng (DV2-0a): tên phòng · Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm (mô-đun chưa có nội dung vẫn hiện,
+ * Thanh mô-đun trên cùng (DV2-0a): tên phòng · Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm (mô-đun chưa có cả Thư viện lẫn Thanh tra vẫn hiện,
  * kèm dấu "sắp có") · nút thu gọn từng cột (phím 1/2/3; Chơi tay Alt+1/2/3) · nút thu gọn cả bảng (F3). ←/→ đổi mô-đun khi đang ở thanh.
  */
 export function ModuleBar({ shell, actionMode }: { shell: DvShell; actionMode: boolean }) {
@@ -26,12 +26,12 @@ export function ModuleBar({ shell, actionMode }: { shell: DvShell; actionMode: b
             role="tab"
             className="dv-mod"
             aria-selected={cur === k}
-            data-soon={!moduleReady(k)}
+            data-soon={moduleSoon(k)}
             onClick={() => shell.setMod(k)}
             data-testid={`dienvo-mod-${k}`}
           >
             {moduleLabel(k)}
-            {!moduleReady(k) && <small>{t('dienvo.mod.soon')}</small>}
+            {moduleSoon(k) && <small>{t('dienvo.mod.soon')}</small>}
           </button>
         ))}
       </nav>

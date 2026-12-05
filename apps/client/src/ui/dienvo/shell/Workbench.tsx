@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
+import { pickItem } from '../../../game/dienvo/library';
 import { Palette } from '../Palette';
 import { Footer } from './Footer';
 import { Inspector } from './Inspector';
@@ -39,7 +40,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       aria-label={t('dienvo.title')}
     >
       <ModuleBar shell={shell} actionMode={actionMode} />
-      {shown && <Library mod={mod} />}
+      {shown && <Library mod={mod} lib={ctx.lib} pick={(it) => void pickItem(ctx, it)} />}
       <div className="dv-stage" aria-hidden="true" />
       {shown && <TimelineDock />}
       {shown && <Inspector ctx={ctx} shell={shell} />}

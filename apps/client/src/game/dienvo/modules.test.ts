@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DV_MODULES, DV_SECTIONS, DvShell, LEGACY_TAB_KEY, SHELL_KEY, colForKey, defaultLayout, loadLayout, moduleReady, saveLayout } from './modules';
+import { DV_MODULES, DV_SECTIONS, DvShell, LEGACY_TAB_KEY, SHELL_KEY, colForKey, defaultLayout, libReady, loadLayout, moduleReady, moduleSoon, saveLayout } from './modules';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -15,9 +15,11 @@ const key = (k: string, mods: Partial<{ alt: boolean; ctrl: boolean; meta: boole
 });
 
 describe('vỏ Diễn Võ: mô-đun và mục', () => {
-  it('đủ sáu mô-đun, chỉ Trận đã có nội dung; mục = sáu thẻ cũ', () => {
+  it('đủ sáu mô-đun; Thanh tra chỉ Trận, Thư viện mọi mô-đun trừ Kiểm; "sắp có" chỉ Kiểm; mục = sáu thẻ cũ', () => {
     expect(DV_MODULES).toEqual(['battle', 'skill', 'char', 'monster', 'item', 'check']);
     expect(DV_MODULES.filter(moduleReady)).toEqual(['battle']);
+    expect(DV_MODULES.filter(libReady)).toEqual(['battle', 'skill', 'char', 'monster', 'item']);
+    expect(DV_MODULES.filter(moduleSoon)).toEqual(['check']);
     expect(DV_SECTIONS).toEqual(['scene', 'play', 'fx', 'time', 'hud', 'ui']);
   });
 });

@@ -1,4 +1,4 @@
-// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mỗi bước một ảnh,
+// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a) và Thư viện (DV2-0b), mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -18,6 +18,8 @@ const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
 const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
 const ACTION_SECTIONS = ['play', 'time', 'hud'];
 const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
+/** Mô-đun có cây ở Thư viện mà chọn mục không dựng lại trận (Trận: chọn cảnh = đổi đấu trường, đã đo ở bước đấu trường). Giữ khớp LIB_CHECK_MODULES. */
+const LIB_MODULES = ['skill', 'char', 'monster', 'item'];
 
 interface Row {
   step: string;
@@ -77,6 +79,8 @@ export default {
       for (const m of MODULES) {
         await tid(pg, `dienvo-mod-${m}`).click();
         if (m !== 'battle') await tid(pg, 'dienvo-insp-soon').waitFor({ timeout: 10_000 });
+        // Thư viện (DV2-0b): mọi mô-đun trừ Kiểm có cây; Kiểm hiện "sắp có"
+        await tid(pg, m === 'check' ? 'dienvo-lib-soon' : 'dienvo-lib-tree').waitFor({ timeout: 10_000 });
       }
       await tid(pg, 'dienvo-mod-battle').click();
       await tid(pg, 'dienvo-status').waitFor({ timeout: 10_000 });
@@ -89,6 +93,37 @@ export default {
       if ((await shell()) !== 'true,true,true') all.push(`vỏ: phím 1/2/3 không mở lại cột (${await shell()})`);
       await wait(300);
       await shoot('shell', from);
+    }
+
+    // 0b) Thư viện (DV2-0b): mỗi mô-đun chọn mục đầu (viền chọn + `__dienvo.selection` đúng loại), tìm "kiem" (không dấu) ở Chiêu ra kết quả
+    {
+      const from = all.length;
+      for (const m of LIB_MODULES) {
+        await tid(pg, `dienvo-mod-${m}`).click();
+        const first = tid(pg, 'dienvo-lib-item').first();
+        await first.waitFor({ timeout: 10_000 });
+        const key = await first.getAttribute('data-key');
+        await first.click();
+        await pg.waitForTimeout(150);
+        const sel = await pg.evaluate(() => window.__dienvo!.selection);
+        const selected = await pg.locator(`[data-testid="dienvo-lib-item"][aria-selected="true"]`).count();
+        const got = sel ? `${sel.kind}:${sel.owner ? `${sel.owner}:` : ''}${sel.id}` : 'null';
+        if (got !== key || selected < 1) all.push(`thư viện ${m}: chọn ${key} nhưng lựa chọn = ${got}, viền chọn ${selected}`);
+        console.log(`  lib:${m.padEnd(9)} chọn ${key}`);
+      }
+      await tid(pg, 'dienvo-mod-skill').click();
+      await tid(pg, 'dienvo-lib-search').fill('kiem');
+      await pg.waitForTimeout(200);
+      const hits = await tid(pg, 'dienvo-lib-item').count();
+      if (hits < 1) all.push('thư viện: tìm "kiem" không ra kết quả');
+      console.log(`  lib: tìm "kiem" → ${hits} mục`);
+      await shoot('lib', from);
+      await tid(pg, 'dienvo-lib-search').fill('');
+      // __dienvo.select cho agent: chọn cảnh = áp cảnh (về Hình nộm như lúc đầu)
+      const ok = await pg.evaluate(() => window.__dienvo!.select('scene', 'dummy'));
+      if (!ok) all.push('thư viện: __dienvo.select(scene, dummy) trả false');
+      await arenaOn('dummy');
+      await tid(pg, 'dienvo-mod-battle').click();
     }
 
     // 1) đấu trường phát lại

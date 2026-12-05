@@ -8,7 +8,7 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 
 - `pnpm dev` rồi `/?mute=1&dienvo=1` (hoặc `?lab=dienvo`; cần đăng nhập thử `&auto=<tên>`). `?dienvo=1` ngầm bật `?idle=mock`.
 - F3 thu gọn/mở bảng (còn thanh mô-đun + chân số đo); 1/2/3 thu gọn/mở Thư viện/Thanh tra/Thanh thời gian (đấu trường Chơi tay: Alt+1/2/3 vì phím số là ô chiêu). Điện thoại (≤ 700 px): ngăn kéo ở đáy, mặc định thu gọn.
-- Console: `__dienvo` (ngữ cảnh phòng tập), `__idle` (`IdleStage`), `__idleLab.run({...})` (đổi thử nghiệm).
+- Console: `__dienvo` (ngữ cảnh phòng tập; `__dienvo.select(kind, id, owner?)` chọn như bấm ở Thư viện, `__dienvo.selection` đối tượng đang chọn), `__idle` (`IdleStage`), `__idleLab.run({...})` (đổi thử nghiệm).
 - Phòng thử cũ vẫn dùng được: `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`.
 - Cùng các tham số đó với `?dienvo=1` (`path`, `level`, `lab=<chiêu>|boss`, `dummies`, `stage`, `tier`, `seed`) đặt trận đầu VÀ trạng thái ban đầu của bảng (`scenarioFromQuery` trong `apps/client/src/game/dienvo/scene.ts`, khớp `labOpts` của `apps/client/src/game/engine/frameLoop.ts`); chiêu URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - Ctrl/⌘+K: palette tìm nhanh (xem mục Palette).
@@ -19,8 +19,8 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 
 Từ DV2-0a bảng nổi Đ2 (`DienVoPanel`) được thay bằng vỏ ba cột kiểu editor (`apps/client/src/ui/dienvo/shell/`, giấy xuyến ngà, nét mực, viền kim tuyến cho mục đang chọn, chỉ token `--u-tm-*`, chữ ≥ 12 px):
 
-- **Thanh mô-đun** trên cùng (`ModuleBar`): Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm. Chỉ Trận có nội dung; các mô-đun khác vẫn bấm được và hiện "sắp có" ở Thư viện/Thanh tra (các PR DV2 sau). ←/→ đổi mô-đun khi đang ở thanh. Bên phải: nút thu gọn từng cột (kèm phím) và nút F3.
-- **Thư viện** (`Library`, cột trái ~260 px): khung rỗng có ô tìm (gõ ở đây không kích phím tắt); cây đối tượng/★/gần đây là DV2-0b.
+- **Thanh mô-đun** trên cùng (`ModuleBar`): Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm. Thư viện có cây ở mọi mô-đun trừ Kiểm (DV2-0b); Thanh tra mới có ở Trận (mô-đun khác: Thanh tra báo "sắp có", các PR DV2 sau). Dấu "sắp có" trên thanh chỉ còn ở mô-đun chưa có cả hai (Kiểm; `moduleSoon`/`libReady`/`moduleReady` ở `modules.ts`). ←/→ đổi mô-đun khi đang ở thanh. Bên phải: nút thu gọn từng cột (kèm phím) và nút F3.
+- **Thư viện** (`Library`, cột trái ~260 px): xem mục Thư viện bên dưới.
 - **Sân khấu 3D** (ô giữa): ô trong suốt, không chặn chuột (camera Tự do, HUD game vẫn nhận chuột). Canvas game vẫn phủ toàn màn hình, các cột nằm đè lên (không thu nhỏ vùng render, không đổi camera): nhân vật ở giữa màn vẫn nằm trong ô sân; có nét mực mảnh viền ô sân.
 - **Thanh thời gian** (`TimelineDock`, dải ~160 px dưới sân): khung rỗng; DV2-0c nối Transport (playhead, tốc độ, Dừng, Bước, Lặp). Phím Space/./, vẫn chạy ở mọi mô-đun.
 - **Thanh tra** (`Inspector`, cột phải ~340 px): ở mô-đun Trận gồm **thanh trạng thái** (đấu trường · hướng tu · cấp · chiêu · hạt giống · kết quả Đang đánh/Thắng/Bại/Hòa · thời lượng m:ss, dòng dưới là nhãn trận `dienvo-run`; logic `game/dienvo/status.ts`; `?dienvo=gm`: nhãn trận server + kết quả + thời lượng), hàng công cụ **Chia sẻ kịch bản** + **Kiểm toàn bộ**, rồi các **mục gập** = thẻ cũ Đ2/Đ3, ruột giữ nguyên: Trận (Cảnh và nhân vật, hoặc GM) · Chơi tay · Chiêu/VFX (Lớp VFX + Phong cách kiếm + Animation) · Thời gian/Camera · HUD · Màn UI. Mở được nhiều mục cùng lúc; tiêu đề mục là nút gập (`dienvo-sec-<mục>`, ruột `dienvo-panel-<mục>`).
@@ -28,14 +28,34 @@ Từ DV2-0a bảng nổi Đ2 (`DienVoPanel`) được thay bằng vỏ ba cột 
 - **Trạng thái vỏ** (`game/dienvo/modules.ts`, `DvShell` ở `__dienvo.shell`): mô-đun, mục đang mở, cột đang hiện nhớ ở `localStorage` `dtl.dienvo.shell` (bọc try/catch, hỏng thì về mặc định Trận + mục Trận + ba cột); khóa cũ `dtl.dienvo.tab` (thẻ cuối Đ2) được đọc một lần để mở đúng mục. F3 (hiện/ẩn bảng) không nhớ: màn rộng > 700 px mặc định mở. Phím (`apps/client/src/ui/dienvo/shell/keys.ts`) bỏ qua khi đang gõ trong ô nhập.
 - **Điện thoại (≤ 700 px)**: ngăn kéo đáy như Đ2: thanh mô-đun + Thanh tra + chân; Thư viện, Thanh thời gian, nút thu gọn cột ẩn; mặc định thu gọn (chỉ còn thanh + chân).
 - **Chia sẻ kịch bản**: chép URL của kịch bản đang chọn (giữ `renderer`, `chr`, `fxq`, `auto`…; luôn có `dienvo=1&mute=1`); trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
-- Palette Ctrl/⌘+K có nhóm **Mô-đun** (đổi mô-đun), **Mục** (mở mục của Thanh tra, về mô-đun Trận và cuộn tới) và lệnh **Chia sẻ kịch bản**.
+- Palette Ctrl/⌘+K có nhóm **Mô-đun** (đổi mô-đun), **Mục** (mở mục của Thanh tra, về mô-đun Trận và cuộn tới), **Thư viện · <mô-đun>** (DV2-0b) và lệnh **Chia sẻ kịch bản**.
+
+## Thư viện (DV2-0b)
+
+Cột trái là cây đối tượng của mô-đun đang chọn, dựng từ dữ liệu THẬT, không liệt kê cứng (`apps/client/src/game/dienvo/library.ts`, `buildLibrary()`; UI `apps/client/src/ui/dienvo/shell/Library.tsx`):
+
+| Mô-đun | Nhóm | Nguồn |
+| --- | --- | --- |
+| Trận | Đấu trường (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo, Chơi tay, Biển Quái) · Ải (theo cảnh giới) | `DV_ARENAS` (scene.ts), `IDLE_STAGES` |
+| Chiêu | một nhóm mỗi hướng tu (Kiếm tu, Lâm Thồn): chiêu mô phỏng được tới cấp 100, tuyệt chiêu cuối; dòng phụ: Tuyệt chiêu · Biển Quái (có trong `HORDE_KITS`) · số timeline FX | `idleSkillPool`, `HORDE_KITS`, `FX_TIMELINE` qua `timelineIdsOf` (layers.ts) |
+| Nhân vật | một nhóm mỗi nhân vật v4: nhân vật + mọi clip của thư viện clip đang hiển thị (low-poly mặc định, `?chr=hi` bản thường), dòng phụ thời lượng/lặp | `tripoV4Clips.json` |
+| Quái | Quái thường · Tinh anh · Đầu lĩnh (cờ `elite`/`boss` của monsters.json) · Ải Chủ (dòng phụ Ải · Tầng) | `MONSTERS`, `IDLE_BOSSES` |
+| Vật phẩm | Đồ Phổ theo ô (theo cảnh giới) · Phẩm chất (id `q0`–`q5`) · Bộ trang bị | `IDLE_BLUEPRINTS`, `ITEM_SYS.qualities`, `SETS` |
+| Kiểm | để trống ("sắp có", DV2-6) | |
+
+- Nhãn qua i18n/glossary (`dienvo.lib.*`, `skill.*`, `mon.*`, glossary Ải/Ải Chủ/Đồ Phổ/bộ); tên clip giữ nguyên tên trong dữ liệu. `?dienvo=gm`: cây Trận rỗng (áp cảnh sẽ ghi đè trận của server).
+- **Chọn** (bấm, Enter, palette, `__dienvo.select`) = `pickItem`: đặt `dvSelection` (`game/dienvo/selection.ts`: `{ kind: 'scene'|'skill'|'char'|'clip'|'monster'|'boss'|'item', id, owner? }`, `owner` = id nhân vật của chiêu/clip), ghi "Gần đây", về đúng mô-đun; riêng `scene` áp cảnh luôn bằng hàm có sẵn: đấu trường → `Scene.set({ arena })` như nút ở nhóm Cảnh; Biển Quái → núm Biển Quái của Chơi tay (`DvAction.set({ horde })`; ở sân khấu phát lại: tải trang Chơi tay với `play=horde`); Ải → đặt Ải (Ải Chủ giữ Tầng có boss, đấu trường không dùng Ải thì sang Thí Luyện). Lúc này sân chưa hiển thị đối tượng khác cảnh (DV2-0c): mục chỉ được đánh dấu chọn (viền kim tuyến) và nhớ (`localStorage` `dtl.dienvo.sel`, khôi phục khi mở lại nếu mục còn trong Thư viện, không áp cảnh).
+- **Tìm** không dấu (dùng chung `norm`/`terms`/`matchAll` của `palette.ts`) theo nhãn, dòng phụ, id, chủ, timeline FX trong mô-đun đang chọn; đang tìm thì nhóm mở hết. ↓ từ ô tìm xuống cây, Enter chọn mục khớp đầu, Esc xóa.
+- **★ Yêu thích** và **Gần đây** (8 mục) lên đầu cây, chỉ mục của mô-đun; kho chung với palette (`dtl.dienvo.fav`/`dtl.dienvo.hist`, khóa `lib:<loại>:[<chủ>:]<id>`, bọc try/catch). Nhóm đang mở nhớ ở `dtl.dienvo.lib.open` (mặc định nhóm đầu mỗi mô-đun); chọn từ ngoài (palette, `select`) thì tự mở nhóm chứa mục và cuộn tới.
+- **Bàn phím** (chỉ khi tiêu điểm ở cây hoặc ô tìm; không bắt phím số, nên phím 1–4 ô chiêu của Chơi tay và 1/2/3 thu gọn cột vẫn như cũ): ↑/↓, Home/End đi dòng; →/← mở/gập nhóm (trên mục: ← về dòng nhóm); Enter chọn mục / gập-mở nhóm.
+- **Palette Ctrl/⌘+K** tìm được mọi mục Thư viện (nhóm "Thư viện · <mô-đun>", cùng nguồn `ctx.lib`, chạy = `pickItem`).
 
 ## Kiểm toàn bộ (Đ4)
 
-Hai cách chạy cùng một trình tự: các đấu trường phát lại (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo) → mọi mục của Thanh tra (mô-đun Trận) → Chơi tay (tải lại trang) → mục Chơi tay, Thời gian/Camera, HUD ở Chơi tay.
+Hai cách chạy cùng một trình tự: các đấu trường phát lại (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo) → mọi mục của Thanh tra (mô-đun Trận) → Thư viện của Chiêu, Nhân vật, Quái, Vật phẩm (chọn mục đầu: lựa chọn đúng mô-đun và viền chọn hiện) → Chơi tay (tải lại trang) → mục Chơi tay, Thời gian/Camera, HUD ở Chơi tay.
 
 - **Nút Kiểm toàn bộ** (hàng công cụ cạnh Chia sẻ kịch bản, đầu Thanh tra mô-đun Trận): chạy ngay trong trình duyệt, mỗi bước ghi lỗi console/trang mới (`game/dienvo/errlog.ts` bọc `console.error` + sự kiện `error`/`unhandledrejection`, chỉ phòng tập), draw call/tam giác (> 0, thay cho đo khung đen), lỗi dựng trận, đúng đấu trường, mục đã mở và thật sự hiện (bước mục gọi `DvShell.openSec`: về mô-đun Trận, mở Thanh tra, mở mục); xong thì hiện tóm tắt "n/N bước qua · k lỗi console" và từng bước hỏng. Đổi sang/ra Chơi tay phải tải lại trang: tiến độ giữ ở `sessionStorage` `dtl.dienvo.check` (bọc try/catch) và tự chạy tiếp khi bảng gắn lại. Kết quả cũng ở `window.__dienvoCheck`. Logic thuần + test: `game/dienvo/check.ts`.
-- **`pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1]`** (`tools/perf/src/scenarios/dienvo.ts`): tự chạy `pnpm dev` với DB tạm (cổng `PORT`/`CLIENT_PORT`, mặc định 2675/5175), mở `?dienvo=1&mute=1` (Chrome `--mute-audio`), trước hết kiểm vỏ (bấm đủ 6 mô-đun, mô-đun chưa có thì phải hiện "sắp có"; phím 1/2/3 thu gọn rồi mở lại ba cột; ảnh `<renderer>-shell.png`), rồi mỗi bước một ảnh `<renderer>-<bước>.png` (mở mục như người dùng: mô-đun Trận → bấm tiêu đề mục nếu đang gập), đo khung đen bằng ảnh thật (`tools/perf/src/lib/blackcheck.ts`), gom lỗi console theo bước, rồi bấm nút Kiểm toàn bộ (bỏ bằng `--nocheck 1`) và chụp `<renderer>-check.png`. Ghi `report.json` + `report.md`; thoát khác 0 khi có lỗi console, khung đen hoặc bước Kiểm toàn bộ hỏng. Không ghi tên kịch bản (`pnpm shots --out …`) cũng chạy kịch bản này.
+- **`pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1]`** (`tools/perf/src/scenarios/dienvo.ts`): tự chạy `pnpm dev` với DB tạm (cổng `PORT`/`CLIENT_PORT`, mặc định 2675/5175), mở `?dienvo=1&mute=1` (Chrome `--mute-audio`), trước hết kiểm vỏ (bấm đủ 6 mô-đun: Thanh tra mô-đun chưa có phải hiện "sắp có", Thư viện có cây ở mọi mô-đun trừ Kiểm; phím 1/2/3 thu gọn rồi mở lại ba cột; ảnh `<renderer>-shell.png`), rồi Thư viện (mỗi mô-đun Chiêu/Nhân vật/Quái/Vật phẩm bấm mục đầu, kiểm `__dienvo.selection` + viền chọn; tìm "kiem" ở Chiêu phải ra mục; ảnh `<renderer>-lib.png`; `__dienvo.select('scene','dummy')` về Hình nộm), rồi mỗi bước một ảnh `<renderer>-<bước>.png` (mở mục như người dùng: mô-đun Trận → bấm tiêu đề mục nếu đang gập), đo khung đen bằng ảnh thật (`tools/perf/src/lib/blackcheck.ts`), gom lỗi console theo bước, rồi bấm nút Kiểm toàn bộ (bỏ bằng `--nocheck 1`) và chụp `<renderer>-check.png`. Ghi `report.json` + `report.md`; thoát khác 0 khi có lỗi console, khung đen hoặc bước Kiểm toàn bộ hỏng. Không ghi tên kịch bản (`pnpm shots --out …`) cũng chạy kịch bản này.
 ====
 
 ## Chơi tay (Đ3)
@@ -116,7 +136,7 @@ Chân vỏ (`apps/client/src/ui/dienvo/shell/Footer.tsx`, số từ `game/dienvo
 
 ## Palette Ctrl/⌘+K
 
-Ô tìm không dấu (`game/dienvo/palette.ts`, UI `ui/dienvo/Palette.tsx`) cho chiêu, quái, clip của model đang soi, đấu trường, tốc độ/dừng/bước/phát lại và chế độ camera. ↑/↓ chọn, Enter chạy, Esc đóng; ★ đánh dấu yêu thích (lưu `localStorage` `dtl.dienvo.fav`, lịch sử `dtl.dienvo.hist`); khi chưa gõ thì yêu thích rồi mục gần đây lên đầu. Chạy mục chiêu/quái là đặt kịch bản tương ứng (như chọn ở nhóm Cảnh).
+Ô tìm không dấu (`game/dienvo/palette.ts`, UI `ui/dienvo/Palette.tsx`) cho chiêu, quái, clip của model đang soi, đấu trường, tốc độ/dừng/bước/phát lại và chế độ camera. ↑/↓ chọn, Enter chạy, Esc đóng; ★ đánh dấu yêu thích (lưu `localStorage` `dtl.dienvo.fav`, lịch sử `dtl.dienvo.hist`); khi chưa gõ thì yêu thích rồi mục gần đây lên đầu. Chạy mục chiêu/quái là đặt kịch bản tương ứng (như chọn ở nhóm Cảnh). Từ DV2-0b có thêm mọi mục Thư viện (nhóm "Thư viện · <mô-đun>"): chạy = chọn như bấm ở Thư viện; ★/gần đây dùng chung với Thư viện.
 
 ## Mã
 
@@ -124,7 +144,7 @@ Chân vỏ (`apps/client/src/ui/dienvo/shell/Footer.tsx`, số từ `game/dienvo
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `modules.ts` (trạng thái vỏ), `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`; dựng bầy bằng `game/action/crowdKit.ts` dùng chung với sân khấu Biển Quái) |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `modules.ts` (trạng thái vỏ), `library.ts` (Thư viện) + `selection.ts` (đối tượng đang chọn), `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`; dựng bầy bằng `game/action/crowdKit.ts` dùng chung với sân khấu Biển Quái) |
 | `apps/client/src/ui/dienvo/` | vỏ React `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `Library`, `Inspector`, `TimelineDock`, `Footer`, `keys.ts`, `shell.css`) + nhóm của Thanh tra theo kit `tm` (`StatusBar`, `ShareButton`, `TimeGroup` (Thời gian + Camera), `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/game/action/actionStage.ts` | điểm cắm của đấu trường Chơi tay: `devPre`, `camOverride` (null = game thường) |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |

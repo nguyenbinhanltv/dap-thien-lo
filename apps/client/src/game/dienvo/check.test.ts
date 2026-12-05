@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHECK_KEY, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS } from './modules';
+import { LIB_CHECK_MODULES } from './check';
 
 const OK: CheckSample = { errors: [], drawCalls: 40, triangles: 9000, sceneError: '', arenaOk: true, panelOk: true };
 
@@ -15,6 +16,9 @@ describe('Kiểm toàn bộ: trình tự', () => {
     const names = checkSteps().map(stepName);
     for (const a of DV_ARENAS) expect(names).toContain(`arena:${a}`);
     for (const t of DV_SECTIONS) expect(names).toContain(`sec:${t}`);
+    for (const m of LIB_CHECK_MODULES) expect(names).toContain(`lib:${m}`);
+    // Thư viện kiểm ở sân khấu phát lại, trước Chơi tay
+    expect(names.indexOf('lib:item')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
@@ -70,6 +74,8 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
       setSec: (t) => void log.push(`sec:${t}`),
       running: () => ({ arena, error: '' }),
       panelShown: () => true,
+      pickLib: async (m) => void log.push(`lib:${m}`),
+      libShown: () => true,
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
       warmAction: () => void log.push('warm'),
@@ -90,6 +96,7 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(saved.results.every((r) => r.ok)).toBe(true);
     // đấu trường đầu đang chạy sẵn: không đặt lại
     expect(log[0]).not.toBe('set:dummy');
+    expect(log).toContain('lib:skill');
   });
 
   it('sau khi tải lại vào Chơi tay: chạy tiếp tới hết, xóa tiến độ, trả đủ kết quả', async () => {
