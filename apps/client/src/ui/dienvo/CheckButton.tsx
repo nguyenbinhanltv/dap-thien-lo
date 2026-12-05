@@ -105,12 +105,15 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       return r.ok;
     },
     fx: async () => {
-      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX
+      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX.
+      // DV2-3c: mỗi dòng còn phải đọc được điểm ảnh (bộ đo chói chạy được); cờ chói/pool/draw chỉ ghi lại, không làm hỏng bước
       if (!ctx.fx) return true;
       const rows = await ctx.fx.runAll(ctx.lib, { quick: true });
       const v = runVerdict(rows);
-      if (!v.ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console`);
-      return v.ok;
+      const ok = v.ok && v.measured === v.total;
+      if (!ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console, ${v.measured}/${v.total} đo được chói`);
+      else if (v.flagged || v.warned) logger('dienvo').info(`Kiểm Phát FX: cờ ${rows.filter((r) => r.flags.length).map((r) => `${r.id}[${r.flags.join(',')}]`).join(' ')}`);
+      return ok;
     },
     fxedit: async () => {
       // Sự kiện FX (DV2-3b): chọn sự kiện của timeline mẫu → đổi cường độ → lặp đoạn → Ctrl+Z thật → lưu thử (không đổi file)

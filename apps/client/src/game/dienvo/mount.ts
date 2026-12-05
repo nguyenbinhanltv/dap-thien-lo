@@ -19,6 +19,7 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog, takeErrors } from './errlog';
 import { DvFxBench, attachFxChannels } from './fxbench';
+import { DvFxMeter, attachMeterProbe } from './fxMeter';
 import { DvFxEdit } from './fxEdit';
 import { previewSpan } from './fxEditData';
 import type { DvLive } from './status';
@@ -32,6 +33,7 @@ import { Workbench } from '../../ui/dienvo/shell/Workbench';
 import { tuneRegistry } from '../../base/tune';
 import { dvTune, type DvTune } from './tune';
 import { knobHub } from '../../ui/dienvo/inspect/source';
+import { get as storeGet, set as storeSet } from '../../ui/store';
 import { Probe, attachMeterChannels } from './probe';
 import { DvMonHorde, frameCpuMeter } from './monHorde';
 import { dvUndo, type UndoStack } from './undo';
@@ -103,7 +105,9 @@ export interface DienVoCtx {
   mon: DvMonApi;
   /**
    * Bàn thử FX (DV2-3a, fxbench.ts; null ở Chơi tay/Biển Quái và `?dienvo=gm`): `play(id)`, `setView(k, v)` (trạng thái xem), `setOpts({count, layout, dist})`,
-   * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`.
+   * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`. DV2-3c: `measure(id?, {everyMs, thumb})` (một lần phát → mẫu theo thời gian:
+   * % luma ≥ 235/≥ 250, pool KF, draw/tam giác, ảnh chói nhất, cờ), `sweep({quick})` (= Chạy hết qua Thư viện, mỗi dòng có cột đo + ảnh), `measureStrike(kind?)`
+   * (đòn quái đang soi: vạch báo + vùng thật + đo), `lastMeasure`.
    */
   fx: DvFxBench | null;
   /**
@@ -118,6 +122,12 @@ export interface DienVoCtx {
   loco: DvLoco | null;
   /** Khung nhỏ nhìn bên hông (DV2-2c, sideView.ts; null ở Soi/Phát lại): `set(on)`, `stats()` (draw call / ms riêng của khung nhỏ). */
   side: DvSideView | null;
+  /**
+   * Bộ đọc điểm ảnh + pool của phép đo FX (DV2-3c, fxMeter.ts; mọi sân khấu): `read({ scale, region })` (đọc lẻ ở khung kế: % điểm luma ≥ 235/≥ 250),
+   * `last`, `path` (sync | bitmap), `readMs`, `region` ('cell' | 'full'). Bàn thử dùng nó cho `fx.measure` / `fx.sweep`; bộ đo thêm kênh `fx.l235`/`fx.l250`
+   * (chỉ đọc ở mô-đun Chiêu), `fx.kfBusy`/`fx.kfJobs`/`fx.kfDrop`, `tris`.
+   */
+  fxMeter: DvFxMeter;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -143,6 +153,7 @@ type StageCtx = Omit<
   | 'mon'
   | 'loco'
   | 'side'
+  | 'fxMeter'
 > & {
   dispose(): void;
 };
@@ -235,7 +246,21 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   const dropFxProbe = attachFxChannels(probe, eng, ctx.fx);
   // kênh G1 (DV2-4b): ms CPU của `Game.frame()` (bọc như `pnpm shots horde`) + số quái của bầy; nút sinh bầy / đo G1 ở mô-đun Quái
   const cpuMeter = frameCpuMeter(eng);
-  const dropG1Probe = [probe.channel('cpu', () => cpuMeter.last(), 'ms'), probe.channel('crowd', () => ctx.crowd.n)];
+  // phép đo FX (DV2-3c): đọc điểm ảnh ngay sau khi cảnh chính vẽ, TRƯỚC khung nhỏ bên hông (khung nhỏ vẽ đè một góc canvas)
+  const fxMeter = new DvFxMeter({
+    canvas: eng.renderer.domElement,
+    cell: () => (ctx.shell.shown ? (ctx.view.el?.getBoundingClientRect() ?? null) : null),
+    draws: () => Math.max(0, eng.lastRender.drawCalls - dbg.cost()),
+    tris: () => eng.lastRender.triangles,
+    // giữ mức đồ họa trong lúc đo (chỉ trong bộ nhớ, không ghi localStorage như nút "Giữ mức cố định")
+    holdQuality: () => {
+      if (storeGet().qualityLock) return () => undefined;
+      storeSet({ qualityLock: true });
+      return () => storeSet({ qualityLock: false });
+    },
+  });
+  // kênh `cpu` không gồm ms đọc điểm ảnh của phép đo FX (đọc nằm trong `Game.frame()`, chờ GPU vẽ xong khung)
+  const dropG1Probe = [probe.channel('cpu', () => Math.max(0, cpuMeter.last() - fxMeter.frameMs), 'ms'), probe.channel('crowd', () => ctx.crowd.n)];
   monHorde = new DvMonHorde({
     crowd: ctx.crowd,
     probe,
@@ -258,7 +283,25 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
         return sideRect(r && r.width > 0 ? r : null, window.innerWidth);
       })
     : null;
-  if (side) eng.devPostRender = () => side.render(1 / 60);
+  ctx.fxMeter = fxMeter;
+  const dropMeterProbe = attachMeterProbe(
+    probe,
+    fxMeter,
+    () => ctx.shell.mod === 'skill',
+    () => eng.lastRender.triangles,
+    (f) => ctx.shell.onChange(f),
+  );
+  if (ctx.fx) {
+    ctx.fx.meter = fxMeter;
+    ctx.fx.lib = lib;
+    ctx.fx.viewer = ctx.viewer;
+  }
+  eng.devPostRender = side
+    ? () => {
+        fxMeter.post();
+        side.render(1 / 60);
+      }
+    : () => fxMeter.post();
   ctx.side = side;
   ctx.loco = ctx.act && side ? new DvLoco({ eng, act: ctx.act, time: ctx.time, probe, presets: ctx.presets, side, me }) : null;
   const fromUrl = urlState(location.search);
@@ -281,6 +324,8 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     ctx.loco?.dispose();
     ctx.side?.dispose();
     eng.devPostRender = null;
+    dropMeterProbe();
+    fxMeter.dispose();
     ctx.dispose();
     dropDbgSub();
     dropDbgTick();

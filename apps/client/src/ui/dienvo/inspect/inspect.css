@@ -139,3 +139,34 @@
 .dv-fx-tbl td { padding: 1px 4px; border-bottom: 1px solid var(--u-tm-paper-line); }
 .dv-fx-tbl td code { font-size: 12px; overflow-wrap: anywhere; }
 .dv-fx-tbl tr[data-ok='false'] td { color: var(--u-tm-gold-deep); background: color-mix(in srgb, var(--u-tm-gold) 10%, transparent); }
+.dv-fx-tbl tr[data-status='warn'] td { background: color-mix(in srgb, var(--u-tm-gold) 5%, transparent); }
+
+/* Đo FX theo thời gian (DV2-3c, concept dv2-2 "Brightness" + dv2-6 bảng hàng loạt): đồ thị chói, chip, ảnh chói nhất, cờ */
+.dv-fxm { display: grid; gap: 3px; }
+.dv-fxm-res { display: grid; gap: 3px; }
+.dv-fxm-row { display: grid; gap: 1px; }
+.dv-fxm-name { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.dv-fxm-name small { font-weight: 400; color: var(--u-tm-ink-dim); }
+.dv-fxm-chart { height: 46px; }
+.dv-fxm-area { fill: color-mix(in srgb, var(--u-tm-jade) 22%, transparent); stroke: none; }
+.dv-fxm-limit { stroke: var(--u-tm-ink-dim); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.dv-fxm-peak { fill: var(--u-tm-gold); stroke: var(--u-tm-ink); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.dv-fxm-peak[data-over='true'] { fill: var(--u-tm-gold-deep); }
+.dv-fxm-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--u-tm-ink-dim); }
+.dv-fxm-chips b { font-weight: 600; color: var(--u-tm-jade); }
+.dv-fxm-chips b[data-over='true'] { color: var(--u-tm-gold-deep); }
+.dv-fxm-sum { display: flex; gap: 6px; align-items: flex-start; }
+.dv-fxm-sum .dv-mon-size { flex: 1; margin: 0; }
+.dv-fxm-sum dd[data-tone='warn'] { font-weight: 700; color: var(--u-tm-gold-deep); }
+.dv-fxm-thumb { width: 112px; height: auto; border: 1px solid var(--u-tm-gold); box-shadow: 0 0 0 1px var(--u-tm-paper-line); }
+.dv-fxm-flags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.dv-fxm-flag { padding: 0 5px; font-size: 12px; line-height: 16px; white-space: nowrap; border: 1px solid var(--u-tm-paper-line); border-radius: var(--dv-r-pill); }
+.dv-fxm-flag[data-tone='ok'] { color: var(--u-tm-jade); border-color: color-mix(in srgb, var(--u-tm-jade) 60%, transparent); }
+.dv-fxm-flag[data-tone='warn'] { color: var(--u-tm-gold-deep); border-color: var(--u-tm-gold); }
+.dv-fxm-flag[data-tone='bad'] { font-weight: 700; color: var(--u-tm-bad); border-color: var(--u-tm-bad); }
+.dv-fxm-tcell { padding: 1px 2px; }
+.dv-fxm-base { display: block; font-size: 12px; color: var(--u-tm-ink-dim); }
+.dv-fxm-tthumb { display: block; width: 56px; height: auto; border: 1px solid var(--u-tm-paper-line); }
+.dv-fxm-fcell { display: flex; flex-wrap: wrap; gap: 2px; }
+.dv-fxm-strike { display: grid; gap: 3px; padding: 4px 2px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-fxm-strike h4 { margin: 2px 0; font-size: 12px; }

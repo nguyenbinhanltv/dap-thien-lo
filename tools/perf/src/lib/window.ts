@@ -277,6 +277,36 @@ export interface DienVoFxRow {
   particles: number;
   kiem: number;
   warmMs: number;
+  /** DV2-3c (game/dienvo/fxMeterData.ts): % điểm luma ≥ 235/≥ 250 đỉnh của ô sân, giây của mẫu chói nhất, pool KF, tam giác, mốc draw, số mẫu, ảnh, cờ. */
+  l235: number;
+  l250: number;
+  b235: number;
+  b250: number;
+  at: number;
+  busy: number;
+  jobs: number;
+  drops: number;
+  tris: number;
+  draw0: number;
+  samples: number;
+  thumb: string;
+  flags: string[];
+}
+
+/** Một lần đo FX (DV2-3c, `__dienvo.fx.measure` / `.measureStrike`). */
+export interface DienVoFxMeasure {
+  id: string;
+  kind: 'fx' | 'strike';
+  samples: { t: number; l235: number; l250: number; mean: number; draw: number; tris: number; busy: number; jobs: number; drops: number }[];
+  peak: { l235: number; l250: number; at: number; mean: number; draw: number; tris: number; busy: number; jobs: number; drops: number; draw0: number; tris0: number; b235: number; b250: number };
+  path: 'sync' | 'bitmap' | 'none';
+  readMs: number;
+  region: 'cell' | 'full';
+  w: number;
+  h: number;
+  thumb: string;
+  flags: string[];
+  strike: { dmg: number; zone: { r: number; arc: number } | null; tele: number | null } | null;
 }
 
 export interface DienVoDebug {
@@ -295,6 +325,8 @@ export interface DienVoDebug {
     note: string;
     shown: { kind: string; id: string; owner?: string };
     sample(k: string): Promise<{ kind: string; id: string; owner?: string }>;
+    /** Nút "Đánh" của quái đang soi (DV2-4b); null khi không soi quái. */
+    monStrike: { running: boolean } | null;
   } | null;
   /** Thanh thời gian (game/dienvo/transport.ts). */
   time: { clock: number; frames: number; paused: boolean; setPaused(p: boolean): void };
@@ -340,7 +372,20 @@ export interface DienVoDebug {
     openTimeline(skill: string, owner: string, id: string): Promise<boolean>;
     fireAt(t0: number): void;
     playedEvents(): number;
+    /** DV2-3c: đo một lần phát / đòn quái, Chạy hết qua Thư viện của phòng tập. */
+    measuring: boolean;
+    lastMeasure: DienVoFxMeasure | null;
+    measure(id?: string, o?: { everyMs?: number; thumb?: boolean }): Promise<DienVoFxMeasure | null>;
+    measureStrike(kind?: string, o?: { timeout?: number }): Promise<DienVoFxMeasure | null>;
+    sweep(o?: { quick?: boolean; ids?: readonly string[] }): Promise<DienVoFxRow[]>;
   } | null;
+  /** Bộ đọc điểm ảnh + pool (DV2-3c, game/dienvo/fxMeter.ts). */
+  fxMeter: {
+    region: 'cell' | 'full';
+    path: 'sync' | 'bitmap' | 'none';
+    readMs: number;
+    read(o?: { scale?: number; region?: 'cell' | 'full' }): Promise<{ l235: number; l250: number; mean: number; n: number; w: number; h: number; path: string } | null>;
+  };
   /** Bộ chỉnh sự kiện FX (DV2-3b, game/dienvo/fxEdit.ts): track = sự kiện thật của timeline ở Phát FX; null ở Chơi tay / `?dienvo=gm`. */
   fxEdit: {
     tlId: string;

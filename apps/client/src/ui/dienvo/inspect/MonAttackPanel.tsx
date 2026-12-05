@@ -55,7 +55,7 @@ function StrikeReadout({ r }: { r: StrikeResult }) {
 }
 
 /** Nút "Đánh" (to như concept 4) + chọn đòn + kết quả. */
-function StrikeBlock({ v }: { v: DvViewer }) {
+export function StrikeBlock({ v }: { v: DvViewer }) {
   const s = v.monStrike;
   if (!s) return null;
   const st = s.state();

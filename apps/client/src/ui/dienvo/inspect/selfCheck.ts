@@ -66,11 +66,12 @@ export async function knobUndoCheck(d: KnobCheckDeps): Promise<{ ok: boolean; wh
   return { ok: !why.length, why, knob: `${g.id}/${k}` };
 }
 
-/** Bộ đo chạy `ms` (mặc định 1 s): mọi kênh có mẫu và tóm tắt B có số. */
+/** Bộ đo chạy `ms` (mặc định 1 s): mọi kênh có mẫu và tóm tắt B có số (kênh thưa như `fx.l235` chỉ có số ở mô-đun của nó: chỉ cần có mẫu). */
 export async function probeCheck(p: Probe, ms = 1000): Promise<boolean> {
   const run = await p.run(ms);
   const sum = p.summary();
-  return sum.length > 0 && sum.every((s) => !!s.b && s.b.n > 0) && Object.values(run.data).every((d) => d.length > 0);
+  const sparse = new Set(p.channels().filter((c) => c.sparse).map((c) => c.name));
+  return sum.length > 0 && sum.every((s) => sparse.has(s.name) || (!!s.b && s.b.n > 0)) && Object.values(run.data).every((d) => d.length > 0);
 }
 
 export interface AbCheckDeps {
