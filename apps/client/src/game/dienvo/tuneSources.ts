@@ -14,4 +14,5 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'anim.body': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_BODY' },
   'anim.chest': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_CHEST' },
   'anim.spring': { file: 'apps/client/src/game/character/overlap.ts', name: 'OVERLAP_TUNE' },
+  'vfx.kiem': { file: 'apps/client/src/render/vfx/kiemFx.ts', name: 'KIEM_TUNE' },
 };

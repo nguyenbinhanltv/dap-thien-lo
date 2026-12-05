@@ -5,6 +5,7 @@ import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
 import { runVerdict } from '../../game/dienvo/fxbenchData';
+import { fxEditCheck } from '../../game/dienvo/fxEditCheck';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
@@ -104,6 +105,31 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       const v = runVerdict(rows);
       if (!v.ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console`);
       return v.ok;
+    },
+    fxedit: async () => {
+      // Sự kiện FX (DV2-3b): chọn sự kiện của timeline mẫu → đổi cường độ → lặp đoạn → Ctrl+Z thật → lưu thử (không đổi file)
+      const fx = ctx.fx;
+      const fe = ctx.fxEdit;
+      if (!fx || !fe) return true;
+      const was = fx.mode;
+      ctx.shell.setShown(true);
+      if (!ctx.shell.cols.insp) ctx.shell.toggleCol('insp');
+      try {
+        const r = await fxEditCheck(
+          {
+            edit: fe,
+            open: (skill, owner, id) => fx.openTimeline(skill, owner, id),
+            played: () => fx.playedEvents(),
+            pressUndo: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true })),
+            wait: sleep,
+          },
+          fx.catalog(ctx.lib, true),
+        );
+        if (!r.ok) logger('dienvo').warn(`Kiểm Sự kiện FX: ${r.id}#${r.idx}.${r.key} hỏng ${r.why.join(', ')}`);
+        return r.ok;
+      } finally {
+        if (was !== 'fx') fx.restoreMode(was);
+      }
     },
     meters: () => ctx.meters(),
     takeErrors,

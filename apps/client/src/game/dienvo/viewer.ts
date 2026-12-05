@@ -90,6 +90,10 @@ export interface DvTrackRow {
   type?: string;
   /** Mốc TRÚNG / CHẠM ĐẤT (clip); bấm để tua tới. */
   marks?: DvMark[];
+  /** DV2-3b (bàn thử FX): chỉ số sự kiện trong `events` của timeline (chọn/sửa được), mọi lần phát (neo `hit` × mốc trúng), bậc chất lượng không phát. */
+  idx?: number;
+  segs?: { t0: number; dur: number }[];
+  skip?: boolean;
 }
 
 /** Nhãn model của hàng soi clip. */
@@ -131,7 +135,7 @@ export function clipTrackRows(
   return rows;
 }
 
-/** Thanh thời gian của đối tượng đang soi (chỉ đọc; chỉnh sự kiện là DV2-3). */
+/** Thanh thời gian của đối tượng đang soi (Phát FX: sự kiện sửa được, DV2-3b; còn lại chỉ đọc). */
 export interface DvTrack {
   kind: DvKind;
   /** Độ dài trục (giây). */
@@ -145,6 +149,10 @@ export interface DvTrack {
   scrub: boolean;
   /** Có mốc (hiện chú giải: trúng = dữ liệu, chạm đất = suy). */
   marks?: boolean;
+  /** DV2-3b: hàng là sự kiện sửa được của bàn thử FX (chọn, kéo, mắt/solo/khóa qua `DvFxEdit`). */
+  edit?: boolean;
+  /** Đoạn lặp xem trước đang bật (giây trên trục). */
+  span?: { a: number; b: number } | null;
 }
 
 const durOf = (e: object): number => {

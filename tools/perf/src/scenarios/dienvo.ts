@@ -6,13 +6,15 @@
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
 // Bàn thử FX (DV2-3a): Phát FX lên bia, ảnh mốc trúng + % điểm chói, Chạy hết mọi timeline Kiếm tu + Lâm Thồn (bảng trong report).
+// Sự kiện FX (DV2-3b): chọn sự kiện → đổi Cường độ → ảnh khác → Ctrl+Z về gốc → lặp đoạn → lưu thử (ghi một dòng rồi trả file y nguyên).
 //   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page, Request } from 'playwright';
 import { gameUrl, watchErrors } from '../lib/browser';
-import { blackVerdict, frameStats, glarePct, type FrameStats } from '../lib/blackcheck';
+import { ROOT } from '../lib/devserver';
+import { blackVerdict, frameStats, glarePct, imgDiff, type FrameStats } from '../lib/blackcheck';
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
@@ -573,6 +575,7 @@ export default {
     // 0f) Bàn thử FX (DV2-3a): Soi chiêu → "Phát FX" (bia 3 rồi 30) → ảnh đúng mốc trúng của vài timeline (Dừng + tua bằng `fx.scrub`, đo % điểm chói
     // ≥ 250 như #C80) → Chạy hết bản đủ (mọi timeline Kiếm tu + Lâm Thồn từ Thư viện): bảng vào báo cáo; hỏng khi có timeline không phát hoặc lỗi console.
     let fxRows: DienVoFxRow[] = [];
+    let fxEditRes: { id: string; idx: number; v0: number; v1: number; at: number; noise: number; diff: number; undo: boolean; loop: boolean; save: string } | null = null;
     const fxShots: { id: string; t: number; file: string; glare: number; draw: number }[] = [];
     if (runFx) {
       const from = all.length;
@@ -635,6 +638,109 @@ export default {
       console.log(`  fx Chạy hết: ${fxRows.length - bad.length}/${fxRows.length} đạt, ${Math.round((Date.now() - t0) / 1000)} s`);
       await tid(pg, 'dienvo-fx-report').scrollIntoViewIfNeeded();
       await shoot('fx:runall', from);
+
+      // 0g) Sự kiện FX (DV2-3b): timeline mẫu (mesh có `alpha`) → chọn sự kiện bằng track → ảnh A, A' (cùng khung: nhiễu) → đổi Cường độ → ảnh B phải
+      // khác A rõ hơn nhiễu → Ctrl+Z thật về đúng gốc → Xem trước đoạn (lặp quanh sự kiện) phát được → lưu thử: ghi thật một giá trị → `git diff`
+      // đúng một file một dòng → đặt lại + lưu → file y từng byte như cũ (finally luôn ghi lại bytes gốc nếu còn lệch).
+      {
+        const f2 = all.length;
+        const s = await pg.evaluate(async () => {
+          const d = window.__dienvo!;
+          const x = d.fxEdit!.sample(d.fx!.catalog(d.lib, true));
+          return x && (await d.fx!.openTimeline(x.skill, x.owner, x.id)) ? x : null;
+        });
+        if (!s) all.push('fxedit: không có/không mở được timeline mẫu');
+        else {
+          const file = path.join(ROOT, 'packages/content/data/fx', `${s.id}.json`);
+          const raw0 = fs.readFileSync(file);
+          try {
+            await tid(pg, `dienvo-fe-pick-${s.idx}`).click();
+            await tid(pg, 'dienvo-fe-card').waitFor({ timeout: 10_000 });
+            const v0 = (await pg.evaluate((i) => window.__dienvo!.fxEdit!.get(i, 'alpha'), s.idx)) as number;
+            const v1 = v0 > 0.5 ? 0.1 : 1;
+            // mốc giữa sự kiện (từ lúc bấm): dừng đồng hồ rồi tua nhanh tới đó, chờ vẽ
+            const at = await pg.evaluate((i) => {
+              const d = window.__dienvo!;
+              const r = d.fxEdit!.list().find((x) => x.idx === i)!;
+              const p = d.fx!.plan!;
+              return Math.max(0, (r.t ?? 0) + (p.start ? (p.hitAt[0] ?? 0) : 0)) + Math.min(0.15, r.dur * 0.4);
+            }, s.idx);
+            await pg.evaluate(() => window.__dienvo!.time.setPaused(true));
+            const snap = async (name: string): Promise<Buffer> => {
+              await pg.evaluate((t) => window.__dienvo!.fx!.fireAt(t), at);
+              await wait(700);
+              return pg.screenshot({ path: path.join(r.out, `${tag}-fxedit-${name}.png`) });
+            };
+            const a = await snap('a');
+            const a2 = await snap('a2');
+            const okSet = await pg.evaluate(
+              async ([i, v]) => {
+                const fe = window.__dienvo!.fxEdit!;
+                const ok = await fe.set(i, 'alpha', v);
+                fe.commit();
+                return ok;
+              },
+              [s.idx, v1] as const,
+            );
+            if (!okSet) all.push(`fxedit: không sửa được ${s.id}#${s.idx}.alpha`);
+            const b = await snap('b');
+            const noise = await imgDiff(a, a2);
+            const diff = await imgDiff(a, b);
+            fxEditRes = { id: s.id, idx: s.idx, v0, v1, at: Number(at.toFixed(3)), noise, diff, undo: false, loop: false, save: '' };
+            if (!(diff > Math.max(0.05, noise * 3))) all.push(`fxedit: ảnh không đổi khi đổi Cường độ (${diff}% so với nhiễu ${noise}%)`);
+            // Ctrl+Z thật (bộ nghe phím của vỏ), không đứng trong ô gõ
+            await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+            await pg.keyboard.press('Control+z');
+            await wait(300);
+            const back = await pg.evaluate((i) => ({ v: window.__dienvo!.fxEdit!.get(i, 'alpha'), n: window.__dienvo!.fxEdit!.changes() }), s.idx);
+            fxEditRes.undo = back.v === v0 && back.n === 0;
+            if (!fxEditRes.undo) all.push(`fxedit: Ctrl+Z không về gốc (${String(back.v)} ≠ ${v0}, ${back.n} thay đổi)`);
+            // Xem trước đoạn: lặp quanh sự kiện (đồng hồ chạy lại)
+            await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
+            await tid(pg, 'dienvo-fe-preview').click();
+            await wait(1500);
+            fxEditRes.loop = await pg.evaluate(() => window.__dienvo!.fxEdit!.previewOn && window.__dienvo!.fx!.playedEvents() > 0);
+            if (!fxEditRes.loop) all.push('fxedit: Xem trước đoạn không phát');
+            await shoot('fxedit:preview', f2);
+            await tid(pg, 'dienvo-fe-preview-stop').click();
+            // lưu thử: ghi thật một giá trị (đúng một dòng) rồi đặt lại + lưu (về y từng byte)
+            const w1 = await pg.evaluate(
+              async ([i, v]) => {
+                const fe = window.__dienvo!.fxEdit!;
+                await fe.set(i, 'alpha', v);
+                fe.commit();
+                return fe.save();
+              },
+              [s.idx, v1] as const,
+            );
+            const raw1 = fs.readFileSync(file, 'utf8').split('\n');
+            const lines0 = raw0.toString('utf8').split('\n');
+            const changed = raw1.length === lines0.length ? raw1.filter((l, j) => l !== lines0[j]).length : -1;
+            const w2 = await pg.evaluate(
+              async ([i, v]) => {
+                const fe = window.__dienvo!.fxEdit!;
+                await fe.set(i, 'alpha', v);
+                fe.commit();
+                return fe.save();
+              },
+              [s.idx, v0] as const,
+            );
+            const same = fs.readFileSync(file).equals(raw0);
+            fxEditRes.save = `ghi ${w1.ok ? 'ok' : w1.err} · ${changed} dòng đổi · đặt lại ${w2.ok ? 'ok' : w2.err} · ${same ? 'file y nguyên' : 'FILE LỆCH'}`;
+            if (!w1.ok || w1.unchanged || changed !== 1 || !w2.ok || !same) all.push(`fxedit: lưu thử hỏng (${fxEditRes.save})`);
+            console.log(`  fxedit: ${s.id}#${s.idx} alpha ${v0}→${v1} · ảnh lệch ${diff}% (nhiễu ${noise}%) · Ctrl+Z ${fxEditRes.undo ? 'ok' : 'HỎNG'} · lặp ${fxEditRes.loop ? 'ok' : 'HỎNG'} · ${fxEditRes.save}`);
+          } finally {
+            if (!fs.readFileSync(file).equals(raw0)) fs.writeFileSync(file, raw0);
+            await pg.evaluate(() => {
+              const fe = window.__dienvo!.fxEdit!;
+              fe.preview(false);
+              fe.revert();
+              fe.select(-1);
+              window.__dienvo!.time.setPaused(false);
+            });
+          }
+        }
+      }
       await tid(pg, 'dienvo-soi-fxmode-sim').click();
       await tid(pg, 'dienvo-mod-battle').click();
     }
@@ -690,7 +796,7 @@ export default {
     const black = rows.filter((x) => x.black);
     const errors = [...new Set(r.errors)];
     const failed = check?.summary.failed ?? [];
-    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, fx: { shots: fxShots, rows: fxRows } };
+    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, fx: { shots: fxShots, rows: fxRows, edit: fxEditRes } };
     writeJson(r.out, 'report.json', report);
     const md = [
       `# Diễn Võ Trường: pnpm shots dienvo (${tag}, backend ${report.backend}, style ${style})`,
@@ -710,6 +816,14 @@ export default {
             '| Ảnh mốc trúng | Mốc (s) | Chói ≥250 (%) | Draw |',
             '| --- | --- | --- | --- |',
             ...fxShots.map((x) => `| ${x.file} | ${x.t} | ${x.glare} | ${x.draw} |`),
+            '',
+          ]
+        : []),
+      ...(fxEditRes
+        ? [
+            `## Sự kiện FX (DV2-3b): ${fxEditRes.id} events[${fxEditRes.idx}].alpha ${fxEditRes.v0} → ${fxEditRes.v1} (mốc ${fxEditRes.at} s)`,
+            '',
+            `Ảnh lệch ${fxEditRes.diff}% (nhiễu cùng khung ${fxEditRes.noise}%) · Ctrl+Z ${fxEditRes.undo ? 'về gốc' : 'HỎNG'} · Xem trước đoạn ${fxEditRes.loop ? 'phát' : 'HỎNG'} · ${fxEditRes.save}`,
             '',
           ]
         : []),

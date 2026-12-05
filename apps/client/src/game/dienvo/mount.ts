@@ -19,6 +19,8 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog, takeErrors } from './errlog';
 import { DvFxBench, attachFxChannels } from './fxbench';
+import { DvFxEdit } from './fxEdit';
+import { previewSpan } from './fxEditData';
 import type { DvLive } from './status';
 import { DvFieldCtl, fieldFromQuery, selFromQuery, type DvField } from './field';
 import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
@@ -86,6 +88,11 @@ export interface DienVoCtx {
    * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`.
    */
   fx: DvFxBench | null;
+  /**
+   * Bộ chỉnh sự kiện FX (DV2-3b, fxEdit.ts; null khi không có bàn thử): track = sự kiện thật của timeline đang phát ở Phát FX. Agent: `__dienvo.fxEdit`
+   * (`list()`, `select(i)`, `set(i, khóa, giá trị)`, `get(i, khóa)`, `fields(i)`, `eye(i)`, `soloToggle(i)`, `preview(on)`, `save()`, `revert()`).
+   */
+  fxEdit: DvFxEdit | null;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -239,6 +246,27 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       : null;
     if (viewer) viewer.fx = fx;
     const offFx = fx ? addDevTick(eng, (dt) => fx.tick(dt)) : () => undefined;
+    // Bộ chỉnh sự kiện (DV2-3b): theo timeline của bàn thử (đổi/đóng → bỏ chọn, bật lại mọi lớp); sửa đi qua JSON sống + ngăn hoàn tác chung
+    const fxEdit: DvFxEdit | null = fx
+      ? new DvFxEdit(liveData, dvUndo, {
+          get tlId() {
+            return fx.tlId;
+          },
+          get active() {
+            return fx.active;
+          },
+          replan: () => fx.replan(),
+          setSpan: (sp) => fx.setSpan(sp),
+          fire: () => fx.refire(),
+          // đoạn lặp xem trước theo mốc thật của sự kiện trong kế hoạch đang phát
+          spanFor: (idx) => {
+            const row = fx.plan?.rows.find((r) => r.idx === idx);
+            return row && fx.plan ? previewSpan(row, fx.plan.dur) : null;
+          },
+        })
+      : null;
+    const offFxEdit = fx && fxEdit ? fx.onChange(() => fxEdit.bind(fx.active && fx.mode === 'fx' ? fx.tlId : '')) : () => undefined;
+
     const start: DvField = FLAGS.dienvoGm ? 'replay' : fieldFromQuery(location.search);
     const field = new DvFieldCtl(start, {
       swap: (to, rebuild) => {
@@ -266,11 +294,13 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     };
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
     if (viewer) viewer.cellFit = () => view.fit();
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view, fx };
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view, fx, fxEdit };
     return {
       ...ctx,
       dispose: () => {
         viewer?.dispose();
+        offFxEdit();
+        fxEdit?.dispose();
         offFx();
         fx?.dispose();
         view.dispose();
@@ -316,7 +346,7 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view, fx: null };
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view, fx: null, fxEdit: null };
     return {
       ...ctx,
       dispose: () => {

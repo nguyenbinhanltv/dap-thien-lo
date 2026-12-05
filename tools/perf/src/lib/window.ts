@@ -323,6 +323,27 @@ export interface DienVoDebug {
     setOpts(o: { count?: number; layout?: 'row' | 'arc'; dist?: number }): void;
     setView(k: string, v: unknown): void;
     runAll(lib: unknown, o?: { quick?: boolean; ids?: readonly string[] }): Promise<DienVoFxRow[]>;
+    catalog(lib: unknown, quick?: boolean): { skill: string; owner: string; id: string }[];
+    openTimeline(skill: string, owner: string, id: string): Promise<boolean>;
+    fireAt(t0: number): void;
+    playedEvents(): number;
+  } | null;
+  /** Bộ chỉnh sự kiện FX (DV2-3b, game/dienvo/fxEdit.ts): track = sự kiện thật của timeline ở Phát FX; null ở Chơi tay / `?dienvo=gm`. */
+  fxEdit: {
+    tlId: string;
+    sel: number;
+    previewOn: boolean;
+    readonly path: string;
+    list(): { idx: number; type: string; t: number; dur: number; off: boolean; solo: boolean; lock: boolean }[];
+    sample(list: readonly { skill: string; owner: string; id: string }[]): { skill: string; owner: string; id: string; idx: number } | null;
+    select(idx: number): void;
+    get(idx: number, key: string): unknown;
+    set(idx: number, key: string, v: unknown): Promise<boolean>;
+    commit(): void;
+    changes(): number;
+    preview(on: boolean): void;
+    save(): Promise<{ ok: boolean; err?: string; unchanged?: boolean }>;
+    revert(): void;
   } | null;
   /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
   select(kind: string, id: string, owner?: string): Promise<boolean>;

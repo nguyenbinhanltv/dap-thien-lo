@@ -30,7 +30,7 @@ const defs = () =>
       on: { v: true },
       pos: { v: [0, 1, 0], min: -5, max: 5 },
     },
-    'vfx.kiem': {
+    'vfx.demo': {
       tint: { v: 0xae8b49, kind: 'color' },
       mode: { v: 'ink', options: ['ink', 'gold'] },
     },
@@ -69,16 +69,16 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
   it('ảnh chụp chỉ giữ núm lệch gốc, áp lại thì núm khác về gốc', () => {
     const src = defs();
     src.set('anim.footPin', 'liftOn', 0.1);
-    src.set('vfx.kiem', 'mode', 'gold');
+    src.set('vfx.demo', 'mode', 'gold');
     const s = snapshot(src);
-    expect(s).toEqual({ k: { 'anim.footPin': { liftOn: 0.1 }, 'vfx.kiem': { mode: 'gold' } } });
+    expect(s).toEqual({ k: { 'anim.footPin': { liftOn: 0.1 }, 'vfx.demo': { mode: 'gold' } } });
     src.reset('anim.footPin');
     src.set('anim.footPin', 'on', false);
     const r = applySnap(src, s);
     expect(r.skipped).toEqual([]);
     expect(src.get('anim.footPin', 'liftOn')).toBe(0.1);
     expect(src.get('anim.footPin', 'on')).toBe(true);
-    expect(src.get('vfx.kiem', 'mode')).toBe('gold');
+    expect(src.get('vfx.demo', 'mode')).toBe('gold');
   });
 
   it('giá trị lạ: núm/nhóm không còn, sai kiểu, ngoài min–max, ngoài danh sách → bỏ qua có lý do, không ném, không kẹp', () => {
@@ -86,7 +86,7 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
     const snap: TuneSnap = {
       k: {
         'anim.footPin': { liftOn: 9, gone: 1, on: 'x' as unknown as boolean, pos: [0, 99, 0] },
-        'vfx.kiem': { mode: 'jade', tint: 0x123456 },
+        'vfx.demo': { mode: 'jade', tint: 0x123456 },
         'anim.old': { a: 1 },
       },
     };
@@ -97,9 +97,9 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
     expect(r.skipped.join('\n')).toMatch(/liftOn: ngoài min–max/);
     expect(src.get('anim.footPin', 'liftOn')).toBe(0.045);
     expect(src.get('anim.footPin', 'pos')).toEqual([0, 1, 0]);
-    expect(src.get('vfx.kiem', 'mode')).toBe('ink');
+    expect(src.get('vfx.demo', 'mode')).toBe('ink');
     // giá trị hợp lệ trong cùng ảnh vẫn được áp
-    expect(src.get('vfx.kiem', 'tint')).toBe(0x123456);
+    expect(src.get('vfx.demo', 'tint')).toBe(0x123456);
     expect(knobFits({ v: 0xffffff, kind: 'color' }, 1.5)).toBe('sai kiểu');
     expect(knobFits({ v: 1 }, Number.NaN)).toBe('sai kiểu');
   });
@@ -151,12 +151,12 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
     undo.redo();
     expect(src.get('anim.footPin', 'liftOn')).toBe(0.045);
     // sửa khi đang ở B được giữ vào B trước khi đổi sang A
-    src.set('vfx.kiem', 'mode', 'gold');
+    src.set('vfx.demo', 'mode', 'gold');
     await p.toggle();
-    expect(src.get('vfx.kiem', 'mode')).toBe('ink');
-    expect(p.ab.B).toEqual({ k: { 'vfx.kiem': { mode: 'gold' } } });
+    expect(src.get('vfx.demo', 'mode')).toBe('ink');
+    expect(p.ab.B).toEqual({ k: { 'vfx.demo': { mode: 'gold' } } });
     await p.toggle();
-    expect(src.get('vfx.kiem', 'mode')).toBe('gold');
+    expect(src.get('vfx.demo', 'mode')).toBe('gold');
   });
 
   it('A/B: khe đích trống thì không làm gì; gán bộ chỉnh có tên vào khe', async () => {
@@ -202,7 +202,7 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
     p.capture('A');
     src.reset('anim.footPin');
     p.capture('B');
-    src.set('vfx.kiem', 'mode', 'gold');
+    src.set('vfx.demo', 'mode', 'gold');
     const seen: number[] = [];
     let restarts = 0;
     let pinned = false;
@@ -222,7 +222,7 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
     expect(seen).toEqual([0.1, 0.045]);
     expect(restarts).toBe(2);
     expect(pinned).toBe(false);
-    expect(src.get('vfx.kiem', 'mode')).toBe('gold');
+    expect(src.get('vfx.demo', 'mode')).toBe('gold');
     expect(src.get('anim.footPin', 'liftOn')).toBe(0.045);
   });
 });
@@ -230,7 +230,7 @@ describe('bộ chỉnh A/B (presets.ts)', () => {
 describe('bước Bộ chỉnh của Kiểm toàn bộ (abCheck)', () => {
   it('qua với nguồn thật; trả núm, khe, ngăn hoàn tác về như trước', async () => {
     const { src, p, undo } = mk();
-    src.set('vfx.kiem', 'mode', 'gold');
+    src.set('vfx.demo', 'mode', 'gold');
     p.capture('B');
     const ab0 = JSON.stringify(p.ab);
     let pending: Promise<unknown> = Promise.resolve();
@@ -243,7 +243,7 @@ describe('bước Bộ chỉnh của Kiểm toàn bộ (abCheck)', () => {
       wait: () => pending.then(() => undefined),
     });
     expect(r).toEqual({ ok: true, why: [], knob: 'anim.footPin/liftOn' });
-    expect(src.get('vfx.kiem', 'mode')).toBe('gold');
+    expect(src.get('vfx.demo', 'mode')).toBe('gold');
     expect(src.isDirty('anim.footPin', 'liftOn')).toBe(false);
     expect(JSON.stringify(p.ab)).toBe(ab0);
     expect(undo.depth).toBe(0);
@@ -262,16 +262,16 @@ describe('xuất bản vá + URL kịch bản', () => {
     const src = defs();
     src.set('anim.footPin', 'liftOn', 0.05 + 0.005);
     src.set('anim.footPin', 'pos', [0, 1.25, -2]);
-    src.set('vfx.kiem', 'tint', 0x00ff88);
-    src.set('vfx.kiem', 'mode', 'gold');
+    src.set('vfx.demo', 'tint', 0x00ff88);
+    src.set('vfx.demo', 'mode', 'gold');
     const snap: TuneSnap = { ...snapshot(src), j: { 'packages/content/data/fx/a.json': [['/events/2/scale', 1.4], ['/old']] } };
     const spec = (g: string, k: string) => src.groups().find((x) => x.id === g)?.specs[k];
     const txt = patchText(snap, spec);
     expect(txt.split('\n')).toEqual([
       'apps/client/src/game/character/ikpose.ts: FOOT_PIN.liftOn = 0.055',
       'apps/client/src/game/character/ikpose.ts: FOOT_PIN.pos = [0, 1.25, -2]',
-      '?: vfx.kiem.tint = 0x00ff88  (nhóm chưa ghi nguồn ở apps/client/src/game/dienvo/tuneSources.ts)',
-      "?: vfx.kiem.mode = 'gold'  (nhóm chưa ghi nguồn ở apps/client/src/game/dienvo/tuneSources.ts)",
+      '?: vfx.demo.tint = 0x00ff88  (nhóm chưa ghi nguồn ở apps/client/src/game/dienvo/tuneSources.ts)',
+      "?: vfx.demo.mode = 'gold'  (nhóm chưa ghi nguồn ở apps/client/src/game/dienvo/tuneSources.ts)",
       'packages/content/data/fx/a.json: events[2].scale = 1.4',
       'packages/content/data/fx/a.json: old (xóa)',
       '',
@@ -281,7 +281,7 @@ describe('xuất bản vá + URL kịch bản', () => {
 
   it('URL khứ hồi: kịch bản + lựa chọn + bộ chỉnh; URL cũ không có thì null; chuỗi hỏng thì null', () => {
     const s = { ...DEFAULT_SCENARIO, arena: 'monster' as const, monster: 'mon_soi_xam', count: 5 };
-    const snap: TuneSnap = { k: { 'anim.footPin': { liftOn: 0.1, pos: [0, 1, 2] }, 'vfx.kiem': { mode: 'tiếng Việt có dấu' } }, j: { 'packages/content/data/fx/a.json': [['/x', { a: [1] }]] } };
+    const snap: TuneSnap = { k: { 'anim.footPin': { liftOn: 0.1, pos: [0, 1, 2] }, 'vfx.demo': { mode: 'tiếng Việt có dấu' } }, j: { 'packages/content/data/fx/a.json': [['/x', { a: [1] }]] } };
     const url = scenarioUrl('http://localhost:5391/?renderer=webgl2&tune=cu&sel=x', s, { kind: 'skill', id: 'kiem_1', owner: 'kiem_tu' }, snap);
     const u = new URL(url);
     expect(u.searchParams.get('renderer')).toBe('webgl2');
