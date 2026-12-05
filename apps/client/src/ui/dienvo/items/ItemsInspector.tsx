@@ -6,7 +6,7 @@ import { findItem, pickItem } from '../../../game/dienvo/library';
 import { QUALITIES, bpById, cardOdds, cardQuality, gearIconIds, ilvlRange, itemBench, realmLabel, setById, type ItemQ } from '../../../game/dienvo/items';
 import { EnumField, NumField } from '../inspect/controls';
 import type { KnobSpec } from '../inspect/source';
-import { useItemView } from './ItemsPanel';
+import { useItemView } from './hooks';
 
 const noop = (): void => undefined;
 

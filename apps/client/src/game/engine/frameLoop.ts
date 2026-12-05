@@ -205,20 +205,26 @@ export function runFrame(eng: Game): void {
   // Cập nhật ma trận cả cảnh MỘT lần mỗi khung (M3-9): để tự động thì mỗi pass (cảnh chính, bóng) duyệt lại
   // toàn bộ cây, kể cả ~60 xương của mỗi nhân vật có xương.
   eng.scene.updateMatrixWorld();
-  try {
-    eng.post!.render();
-    eng.renderFails = 0;
-    checkBlankFrame(eng, now);
-  } catch (e) {
-    // Vẽ ném lỗi liên tục (thiết bị WebGPU hỏng, shader không biên dịch được): cảnh chỉ còn nền đen dù HUD vẫn chạy.
-    renderLog.error(e);
-    if (++eng.renderFails >= RENDER_FAIL_LIMIT) eng.fallbackToWebGL2('render-error');
+  // Phòng tập Diễn Võ (chỉ dev): mô-đun Vật phẩm không có ô xem trước 3D thì bỏ vẽ (tiết kiệm GPU); số đo về 0 cho đúng. Game thường luôn vẽ.
+  if (eng.devHoldRender) {
+    eng.lastRender.drawCalls = 0;
+    eng.lastRender.triangles = 0;
+  } else {
+    try {
+      eng.post!.render();
+      eng.renderFails = 0;
+      checkBlankFrame(eng, now);
+    } catch (e) {
+      // Vẽ ném lỗi liên tục (thiết bị WebGPU hỏng, shader không biên dịch được): cảnh chỉ còn nền đen dù HUD vẫn chạy.
+      renderLog.error(e);
+      if (++eng.renderFails >= RENDER_FAIL_LIMIT) eng.fallbackToWebGL2('render-error');
+    }
+    // renderer.info không tự reset (M1-6): lúc này là tổng của MỌI pass trong khung (bóng, cảnh, hậu kỳ).
+    const ri = eng.renderer.info.render;
+    eng.lastRender.drawCalls = ri.drawCalls ?? ri.calls;
+    eng.lastRender.triangles = ri.triangles;
   }
   eng.budget.mark('render');
-  // renderer.info không tự reset (M1-6): lúc này là tổng của MỌI pass trong khung (bóng, cảnh, hậu kỳ).
-  const ri = eng.renderer.info.render;
-  eng.lastRender.drawCalls = ri.drawCalls ?? ri.calls;
-  eng.lastRender.triangles = ri.triangles;
   // Xem trước nhân vật (bảng mở): vẽ sau khi đã chốt số đo của cảnh chính để draw call của nó không lẫn vào.
   eng.charPreview?.tick(dt);
   eng.dmg.update(dt, eng.camera, window.innerWidth, window.innerHeight, eng.ents.labelBoxes);

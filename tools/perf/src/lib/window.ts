@@ -269,6 +269,8 @@ export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Engine game (chỉ cờ dev đọc ở shots): `devHoldRender` = canvas dừng vẽ (mô-đun Vật phẩm tắt ô xem trước 3D, DV2-5b). */
+  eng: { devHoldRender: boolean };
   /** Chế độ sân (DV2-0c, game/dienvo/field.ts). */
   field: { mode: 'soi' | 'replay' | 'action' | 'horde' };
   /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `?dienvo=gm`. */

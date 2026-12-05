@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { pickItem } from '../../../game/dienvo/library';
+import { holdRender, labBench } from '../../../game/dienvo/itemLab';
 import { useCheckResume } from '../CheckButton';
 import { Palette } from '../Palette';
 import { FieldBar } from './FieldBar';
@@ -43,11 +44,22 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   const field = ctx.field.mode;
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);
   const cell = useRef<HTMLDivElement>(null);
-  // căn tâm camera vào ô sân khi vỏ mở (bỏ khi F3 gập; ResizeObserver lo đổi kích thước/thu cột)
+  // căn tâm camera vào ô sân khi vỏ mở (bỏ khi F3 gập; ResizeObserver lo đổi kích thước/thu cột). Mô-đun Vật phẩm: ô xem trước 3D tự gắn (DV2-5b)
   useEffect(() => {
+    if (items) return;
     ctx.view.attach(cell.current);
+    ctx.viewer?.reframe();
     return () => ctx.view.attach(null);
-  }, [ctx]);
+  }, [ctx, items]);
+  // Vật phẩm không có ô xem trước 3D: canvas dừng vẽ (tiết kiệm GPU); rời mô-đun/gập vỏ/gỡ bảng thì vẽ lại
+  const lab = useSyncExternalStore(labBench().on, labBench().get);
+  const hold = holdRender(shown, mod, lab.preview);
+  useEffect(() => {
+    ctx.eng.devHoldRender = hold;
+    return () => {
+      ctx.eng.devHoldRender = false;
+    };
+  }, [ctx, hold]);
   useEffect(() => ctx.view.setEnabled(shown), [ctx, shown, cols.lib, cols.insp, cols.dock]);
   // UI idle dưới vỏ: thanh trên + dock 5 tab ẩn khi vỏ mở (shell.css theo thuộc tính của body), Soi ẩn thêm HUD trận
   useEffect(() => {
@@ -69,6 +81,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       data-dock={shown && cols.dock && !items}
       data-act={actionMode}
       data-field={field}
+      data-hold={hold}
       data-testid="dienvo"
       role="region"
       aria-label={t('dienvo.title')}
