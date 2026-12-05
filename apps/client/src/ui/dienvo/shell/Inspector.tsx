@@ -20,6 +20,7 @@ import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { ItemsInspector } from '../items/ItemsInspector';
+import { ClipPanel } from '../inspect/ClipPanel';
 
 /** Ruột từng mục của mô-đun Trận = đúng các nhóm của thẻ cũ (Đ2/Đ3), không đổi logic. */
 function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
@@ -116,6 +117,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
             </div>
           </>
         )}
+        {mod === 'char' && <ClipPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {mod === 'battle' && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>
