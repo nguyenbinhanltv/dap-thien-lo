@@ -299,6 +299,9 @@ const yawOf = (look: Pt): number => Math.atan2(look.x, look.z);
 const rightOf = (look: Pt): Pt => ({ x: -look.z, z: look.x });
 
 const FOV = 40;
+/** Nắng Soi: lệch bên so với hướng camera và độ cao (rad). */
+const SUN_SIDE = 0.7;
+const SUN_ELEV = 0.87;
 /** Soi chiêu ở Trận mô phỏng: camera bám vị trí THẬT của mục tiêu (bị đẩy lùi 8–12 m vẫn trong khung), mượt theo tốc độ này (1/s), mục tiêu xa hơn trần (m) tính như ở trần. */
 const FOLLOW_RATE = 3;
 export const FOLLOW_MAX = 16;
@@ -353,6 +356,8 @@ export class DvViewer {
   /** Tư thế camera do Soi đặt lần gần nhất (bám mục tiêu); người dùng xoay/kéo/lăn camera thì thôi bám tới lần dựng khung kế. */
   private auto: { tx: number; tz: number; ty: number; dist: number } | null = null;
   private readonly foeAt = new THREE.Vector3();
+  /** Hướng nắng của game lúc bật Soi (trả lại khi rời); Soi đặt nắng phía trước-chếch của khung camera (DV2-2b). */
+  private sunWas: THREE.Vector3 | null = null;
   /** Ô sân so với canvas (mount nối với `DvViewOffset.fit`); mặc định cả canvas 16:9. */
   cellFit: () => CellFit = () => ({ hf: 1, aspect: 16 / 9 });
   /** Bàn thử FX (DV2-3a, mount gắn): chiêu ở chế độ Phát FX phát timeline thẳng qua `FxRunner`; Trận mô phỏng dùng nó để làm nóng shader. */
@@ -412,6 +417,7 @@ export class DvViewer {
     // Soi quái (DV2-4a): quái của trận cũng ẩn hẳn (cả bảng tên/thanh máu bay cao do `height` của model khối tạm): hàng soi `MonBench` đứng thay.
     this.eng.ents.monSwap = () => this.active;
     this.captureWorld();
+    this.sunWas = this.eng.env?.sunDir.clone() ?? null;
     this.tagsWas = this.eng.ents.tagsHidden;
     this.offTick = addDevTick(this.eng, (dt) => this.tick(dt));
     this.offSel = dvSelection.on((s) => void this.show(s));
@@ -437,6 +443,8 @@ export class DvViewer {
     if (this.grassWas !== null) this.eng.grass?.setEnabled(this.grassWas);
     this.grassWas = null;
     this.eng.ents.tagsHidden = this.tagsWas;
+    if (this.sunWas) this.eng.env?.sunDir.copy(this.sunWas);
+    this.sunWas = null;
     this.set?.dispose();
     this.set = null;
     this.wood?.dispose();
@@ -764,8 +772,23 @@ export class DvViewer {
     this.cam.set('free');
     const f = this.cam.freeCam;
     if (!f) return;
-    Object.assign(f.pose, pose(), { fov: FOV });
+    const p = pose();
+    Object.assign(f.pose, p, { fov: FOV });
     this.auto = { tx: f.pose.tx, tz: f.pose.tz, ty: f.pose.ty, dist: f.pose.dist };
+    this.frontSun(p.yaw);
+  }
+
+  /**
+   * Nắng của Soi (DV2-2b): từ phía camera của khung vừa đặt, chếch ~40° sang bên, cao ~50° như nắng ngày; đối tượng sáng rõ mặt trước thay vì
+   * ngược sáng theo hướng nắng của level. Chỉ đổi `env.sunDir` trong lúc Soi (trả lại khi rời), không đổi ánh sáng game.
+   */
+  private frontSun(yaw: number): void {
+    const env = this.eng.env;
+    if (!env || !this.sunWas) return;
+    const L = this.sunWas.length() || 260;
+    const cs = rot({ x: -Math.sin(yaw), z: -Math.cos(yaw) }, SUN_SIDE);
+    const el = SUN_ELEV;
+    env.sunDir.set(cs.x * Math.cos(el) * L, Math.sin(el) * L, cs.z * Math.cos(el) * L);
   }
 
   /** Bám mượt tư thế đích (chỉ điểm nhìn + khoảng cách; giữ hướng nhìn) khi camera còn đúng như Soi đặt; người dùng đã chỉnh camera thì thôi. */

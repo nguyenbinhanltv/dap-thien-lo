@@ -24,6 +24,7 @@ import { ItemsInspector } from '../items/ItemsInspector';
 import { TryOnPanel } from '../items/TryOnPanel';
 import { usePresets } from '../inspect/PresetPanel';
 import { ClipPanel } from '../inspect/ClipPanel';
+import { LayersPanel } from '../inspect/LayersPanel';
 import { MonPanel } from '../inspect/MonPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
 import { InkArt } from './DecoArt';
@@ -163,6 +164,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
           </>
         )}
         {mod === 'char' && <ClipPanel ctx={ctx} />}
+        {mod === 'char' && <LayersPanel ctx={ctx} />}
         {mod === 'monster' && <MonPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {mod === 'battle' && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}

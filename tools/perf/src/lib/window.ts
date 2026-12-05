@@ -305,7 +305,20 @@ export interface DienVoDebug {
     seekMark(kind?: 'hit' | 'foot', i?: number, g?: string): number;
     marks(): { g: string; a: { kind: string; t: number; src: string; side?: string }[]; b: { kind: string; t: number; src: string }[] }[];
     lineup(): { clip: string; t: number; dur: number; models: { g: string; ready: boolean; hasA: boolean; tA: number }[] };
+    /** Hàng soi (DV2-2b: `setDrive` = "Chạy tại chỗ", `views()` model đang hiện). */
+    lab: { setDrive(on: boolean): void; setShow(s: 'all' | 'm' | 'f' | 'lt'): void; views(): { g: string }[] };
   };
+  /** Lớp xử lý sau mixer (DV2-2b, game/dienvo/layerCtl.ts). */
+  layers: {
+    who: string | null;
+    list(): { id: string; on: boolean; w: number; v: number; unit: string }[];
+    on(id: string): boolean;
+    off(id: string): boolean;
+    allOn(): void;
+    snapshot(who?: string): Float32Array;
+  };
+  /** Lớp vẽ kiểm tra (DV2-2b, game/dienvo/debugDraw.ts). */
+  debugDraw: { set(kind: string, on: boolean): void; stats(): { segs: number; draws: number }; cost(): number };
   /** Bàn thử FX (DV2-3a, game/dienvo/fxbench.ts): phát lẻ timeline lên bia, biến trạng thái xem, Chạy hết; null ở Chơi tay / `?dienvo=gm`. */
   fx: {
     mode: 'fx' | 'sim';

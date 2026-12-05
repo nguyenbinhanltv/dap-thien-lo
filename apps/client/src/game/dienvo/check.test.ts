@@ -116,6 +116,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
         log.push('anim');
         return true;
       },
+      layers: async () => {
+        log.push('layers');
+        return true;
+      },
       mon: async () => {
         log.push('mon');
         return monOk;
@@ -144,8 +148,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(log).toContain('lib:skill');
     // clip ba model (DV2-2a) chạy ngay sau Soi, trước các đấu trường
     expect(log[SOI_STEPS.length]).toBe('anim');
-    // mô-đun Quái (DV2-4a) ngay sau clip ba model
-    expect(log[SOI_STEPS.length + 1]).toBe('mon');
+    // lớp xử lý sau mixer (DV2-2b) ngay sau clip
+    expect(log[SOI_STEPS.length + 1]).toBe('layers');
+    // mô-đun Quái (DV2-4a) ngay sau lớp xử lý
+    expect(log[SOI_STEPS.length + 2]).toBe('mon');
     expect(log.indexOf('insp')).toBeGreaterThan(log.indexOf('lib:item'));
   });
 

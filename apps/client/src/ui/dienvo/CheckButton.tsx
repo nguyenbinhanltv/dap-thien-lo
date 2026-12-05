@@ -9,6 +9,7 @@ import { fxEditCheck } from '../../game/dienvo/fxEditCheck';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
+import { LAYER_CHECK_CLIP, layersCheck } from '../../game/dienvo/layerCtl';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { labBench } from '../../game/dienvo/itemLab';
@@ -20,6 +21,10 @@ import { tuneRegistry } from '../../base/tune';
 import { groupsFor } from './inspect/source';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
+/** Chờ đúng `n` khung vẽ. */
+const frames = async (n: number): Promise<void> => {
+  for (let i = 0; i < n; i++) await new Promise<void>((r) => requestAnimationFrame(() => r()));
+};
 
 /** Chờ Soi dựng xong (tối đa ~8 s). */
 async function soiSettled(ctx: DienVoCtx): Promise<void> {
@@ -171,6 +176,35 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       ctx.time.setPaused(false);
       if (why) logger('dienvo').warn(`Kiểm clip ba model hỏng: ${why}`);
       return !why;
+    },
+    layers: async () => {
+      const lab = ctx.anim.lab;
+      const r = await layersCheck(ctx.layers, {
+        sleep,
+        frames,
+        prepare: async () => {
+          await ctx.select('clip', LAYER_CHECK_CLIP, 'kiem_tu');
+          await sleep(50);
+          await soiSettled(ctx);
+          lab.setShow('m');
+          lab.setDrive(true);
+          ctx.time.setPaused(false);
+          for (let i = 0; i < 80 && !lab.views().length; i++) await sleep(250);
+          return lab.views().length > 0;
+        },
+        pause: (on) => ctx.time.setPaused(on),
+        draw: async () => {
+          ctx.debugDraw.set('all', true);
+          await sleep(200);
+          const n = ctx.debugDraw.stats().segs;
+          ctx.debugDraw.set('all', false);
+          return n;
+        },
+      });
+      lab.setDrive(false);
+      lab.setShow('all');
+      if (r.err) logger('dienvo').warn(`Kiểm lớp xử lý hỏng: ${r.err} (đã thử ${r.tried.join(', ')})`);
+      return !r.err;
     },
     mon: async () => {
       const rows = await ctx.mon.sweep({ sample: true });

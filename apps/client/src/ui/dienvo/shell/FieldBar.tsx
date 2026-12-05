@@ -87,7 +87,8 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
               ))}
             </span>
           )}
-          {!fxMode && (v.shown.kind === 'char' || v.shown.kind === 'clip' || v.shown.kind === 'skill') && (
+          {/* số hình nộm chỉ có nghĩa khi soi chiêu (đòn vào nhiều mục tiêu); clip/nhân vật đứng một mình (DV2-2b) */}
+          {!fxMode && v.shown.kind === 'skill' && (
             <span className="dv-soi-dum" role="group" aria-label={t('dienvo.soi.dummies')}>
               <small>{t('dienvo.soi.dummies')}</small>
               {[1, 2, 3].map((n) => (
