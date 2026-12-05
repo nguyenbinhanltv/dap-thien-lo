@@ -43,6 +43,8 @@ const PER_RANK = 10;
 /** Sid riêng của bàn thử (không trùng người chơi/quái): env của bàn trả mọi tra cứu, nên không cần là sid thật. */
 /** Số bước tối đa khi tua nhanh tới đầu đoạn xem trước (`fireAt`). */
 const FF_MAX_STEPS = 30;
+/** Số lượt của runner đặt lại trước mỗi `fireAt` (DV2-6a): mọi lần tua cùng hạt (decal cùng góc/vân) → hai ảnh cùng mốc giống nhau. */
+const FIRE_AT_SERIAL = 0;
 const SID = '~dvfx';
 const log = logger('dvfx');
 
@@ -417,6 +419,8 @@ export class DvFxBench {
    * Trần `FF_MAX_STEPS` bước: đoạn đầu dài thì bước thô hơn 1/60 s (sự kiện vẫn phát đủ, hạt già gần đúng) để khung tua không vọt hàng chục ms mỗi vòng lặp.
    */
   fireAt(t0: number): void {
+    // cùng hạt mỗi lần tua: không thì góc + vân xói của decal (`c.seed` theo số lượt) đổi mỗi vòng lặp, ảnh cùng mốc của bước Sự kiện FX lệch nhau
+    this.runner.setSerial(FIRE_AT_SERIAL);
     this.fire();
     const step = Math.max(1 / 60, t0 / FF_MAX_STEPS);
     this.ff = true;

@@ -421,6 +421,13 @@ export class FxRunner {
     return Math.max(0, DECAL_MAX - this.decals);
   }
   private serial = 0;
+  /**
+   * Đặt số thứ tự lượt phát (lượt kế tiếp lấy `n + 1`). Hạt của lượt (`c.seed`: góc + vân xói của decal, hướng tia ngẫu nhiên…) tính từ số này, nên
+   * runner riêng của bàn thử FX (Diễn Võ, `fxbench.fireAt`) đặt lại trước mỗi lần tua để "Xem trước đoạn"/chụp so ảnh ra cùng một hình. Game không gọi.
+   */
+  setSerial(n: number): void {
+    this.serial = n;
+  }
   /** Nhật ký dev: sự kiện đã phát (`__game.skillFx.runner.log`). */
   readonly log: { skill: string; type: string; at: number; real: number }[] = [];
 
