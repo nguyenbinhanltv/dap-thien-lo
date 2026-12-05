@@ -629,7 +629,7 @@ class TripoV4Player extends SkinnedPlayer {
       if (b.u >= b.end) this.body = null;
       else o = b.fn(b.u);
     }
-    // Khinh công (#C59, chỉ bộ kt): đổ thêm `RUN_LEAN` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
+    // Khinh công (#C59, chỉ bộ kt): đổ thêm `ANIM_BODY.runLean` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
     const run01 = RUN_LIKE.has(this.state) ? Math.min(1, a.speed / 5) : 0;
     let lz = kt ? runBody(this.state === 'run' && !b ? run01 : 0).lean : 0;
     let lx = 0;

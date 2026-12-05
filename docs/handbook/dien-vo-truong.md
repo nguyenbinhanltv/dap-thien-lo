@@ -8,7 +8,7 @@ Phòng để thử VFX, nhân vật, quái/boss, animation, HUD và số đo hi�
 
 - `pnpm dev` rồi `/?mute=1&dienvo=1` (hoặc `?lab=dienvo`; cần đăng nhập thử `&auto=<tên>`). `?dienvo=1` ngầm bật `?idle=mock`.
 - F3 thu gọn/mở bảng (còn thanh mô-đun + chân số đo); 1/2/3 thu gọn/mở Thư viện/Thanh tra/Thanh thời gian (đấu trường Chơi tay: Alt+1/2/3 vì phím số là ô chiêu). Điện thoại (≤ 700 px): ngăn kéo ở đáy, mặc định thu gọn.
-- Console: `__dienvo` (ngữ cảnh phòng tập; `__dienvo.select(kind, id, owner?)` chọn như bấm ở Thư viện, `__dienvo.selection` đối tượng đang chọn), `__idle` (`IdleStage`), `__idleLab.run({...})` (đổi thử nghiệm).
+- Console: `__dienvo` (ngữ cảnh phòng tập; `__dienvo.select(kind, id, owner?)` chọn như bấm ở Thư viện, `__dienvo.selection` đối tượng đang chọn), `__dienvo.tune` sổ núm (mục "Sổ núm"), `__idle` (`IdleStage`), `__idleLab.run({...})` (đổi thử nghiệm).
 - Phòng thử cũ vẫn dùng được: `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu|tuyet_thuc&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`.
 - Cùng các tham số đó với `?dienvo=1` (`path`, `level`, `lab=<chiêu>|boss`, `dummies`, `stage`, `tier`, `seed`) đặt trận đầu VÀ trạng thái ban đầu của bảng (`scenarioFromQuery` trong `apps/client/src/game/dienvo/scene.ts`, khớp `labOpts` của `apps/client/src/game/engine/frameLoop.ts`); chiêu URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - Ctrl/⌘+K: palette tìm nhanh (xem mục Palette).
@@ -49,6 +49,17 @@ Cột trái là cây đối tượng của mô-đun đang chọn, dựng từ d�
 - **★ Yêu thích** và **Gần đây** (8 mục) lên đầu cây, chỉ mục của mô-đun; kho chung với palette (`dtl.dienvo.fav`/`dtl.dienvo.hist`, khóa `lib:<loại>:[<chủ>:]<id>`, bọc try/catch). Nhóm đang mở nhớ ở `dtl.dienvo.lib.open` (mặc định nhóm đầu mỗi mô-đun); chọn từ ngoài (palette, `select`) thì tự mở nhóm chứa mục và cuộn tới.
 - **Bàn phím** (chỉ khi tiêu điểm ở cây hoặc ô tìm; không bắt phím số, nên phím 1–4 ô chiêu của Chơi tay và 1/2/3 thu gọn cột vẫn như cũ): ↑/↓, Home/End đi dòng; →/← mở/gập nhóm (trên mục: ← về dòng nhóm); Enter chọn mục / gập-mở nhóm.
 - **Palette Ctrl/⌘+K** tìm được mọi mục Thư viện (nhóm "Thư viện · <mô-đun>", cùng nguồn `ctx.lib`, chạy = `pickItem`).
+
+## Sổ núm `tunables()` (DV2-1a)
+
+Hằng số PHẦN HÌNH của client (animation, thân, lò xo, camera, VFX…) khai một lần bằng `tunables()` (`apps/client/src/base/tune.ts`) để chỉnh sống trong phòng tập, không cần sửa code + tải lại.
+
+- **Khai**: ở cấp module, `export const FOOT_PIN = tunables('anim.footPin', { liftOn: { v: 0.045, min: 0, max: 0.2, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOn' }, … })`. `v` = giá trị gốc (đúng giá trị code đang dùng, hành vi không đổi); `min`/`max` kẹp khi sửa; `kind` suy từ `v` (`num`, `bool`, `enum` cho chuỗi + `options`, `vec3` cho bộ ba số; `color` = số 0xRRGGBB phải khai tường minh); `label` = khóa i18n `dienvo.knob.<nhóm>.<khóa>` ở `vi.ui.json` (thiếu thì UI hiện tên khóa).
+- **Đọc**: nơi dùng đọc `FOOT_PIN.liftOn` mỗi khung như object thường (không cấp phát, không gọi hàm). Đừng chép giá trị ra hằng khác lúc nạp module (mất tính sống); đơn vị hiển thị khác đơn vị dùng thì đổi khi đọc, ví dụ góc khai bằng độ (`unit: '°'`) rồi nhân `Math.PI / 180` tại chỗ dùng (`ANIM_CHEST.aimMax`).
+- **Cổng**: sổ (`tuneRegistry`) chỉ tồn tại khi `import.meta.env.DEV && FLAGS.dienvo`; ngoài phòng tập và ở bản build `tunables()` chỉ trả object hằng `{khóa: v}`, nhánh sổ bị loại khỏi bundle. Giá trị không bao giờ đổi ngoài phòng tập, không lưu (A/B + lưu là PR sau).
+- **Nhóm theo mô-đun Thanh tra**: `anim.*` → Nhân vật, `vfx.*` → Chiêu, `mon.*` → Quái, `cam.*`/`stage.*` → Trận. Lô đầu: `anim.footPin` (khóa chân trụ + hạ hông, `game/character/ikpose.ts` `FOOT_PIN`), `anim.chest` (chỉnh ngực #C75, `ktBody.ts` `ANIM_CHEST`: `aimMax` theo độ), `anim.body` (độ đổ thân trên, `ktBody.ts` `ANIM_BODY`: `runLean` rad, `side`/`back` độ, `gain`), `anim.spring` (lọc/trần chung của lò xo cổ/lưng trên, `overlap.ts` `OVERLAP_TUNE`).
+- **Quy tắc**: chỉ phần hình ở client. KHÔNG khai núm cho mô phỏng / timing / thưởng (`packages/shared`), cho hằng đi vào giao thức, hay cho hằng shader (cần uniform: làm ở DV2-3). Mỗi nhóm khai một lần; nạp lại module (HMR) thay nhóm tại chỗ và giữ núm đã chỉnh còn hợp lệ.
+- **API sổ** (`tuneRegistry`, dùng cho Thanh tra): `groups()`, `get`, `set` (kẹp min/max, sai kiểu thì ném lỗi), `reset(nhóm, khóa?)`, `isDirty`, `on(fn)` (phát khi giá trị đổi). Console/agent: `__dienvo.tune` (`game/dienvo/tune.ts`): `groups('anim.')`, `list('anim.footPin')` (bảng JSON: giá trị, gốc, min/max, đơn vị, nhãn, đã sửa), `set('anim.chest', 'aimMax', 12)`, `reset`, `dirty()`, `resetAll()`.
 
 ## Kiểm toàn bộ (Đ4)
 
@@ -143,6 +154,7 @@ Chân vỏ (`apps/client/src/ui/dienvo/shell/Footer.tsx`, số từ `game/dienvo
 | Đường dẫn | Việc |
 | --- | --- |
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
+| `apps/client/src/base/tune.ts` | sổ núm `tunables()` / `tuneRegistry` (sổ chỉ có khi DEV + phòng tập); `__dienvo.tune` ở `game/dienvo/tune.ts` |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
 | `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `modules.ts` (trạng thái vỏ), `library.ts` (Thư viện) + `selection.ts` (đối tượng đang chọn), `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`; dựng bầy bằng `game/action/crowdKit.ts` dùng chung với sân khấu Biển Quái) |
 | `apps/client/src/ui/dienvo/` | vỏ React `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `Library`, `Inspector`, `TimelineDock`, `Footer`, `keys.ts`, `shell.css`) + nhóm của Thanh tra theo kit `tm` (`StatusBar`, `ShareButton`, `TimeGroup` (Thời gian + Camera), `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
