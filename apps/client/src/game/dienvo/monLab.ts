@@ -4,7 +4,8 @@
 //     Mốc trúng lấy từ dữ liệu skin (`moves` của monsterSkins.ts: clip + `impact` của đòn lớn / đòn thường); clip không có thì "chưa có mốc".
 //   - Số đo: hộp bao THẬT sau khi scale trong game (duyệt đỉnh lưới đã skin ở tư thế đang hiện), không phải `def.scale` hay hộp tư thế gốc.
 //   - Khung camera game: tư thế camera của sân khấu thật (`FOLLOW` / `HORDE_FOLLOW` của followCam.ts, `DIRECTOR_DEFAULT` của director.ts) đặt tâm vào
-//     quái, khung 16:9; chiếu 8 góc hộp bao để biết model có lọt khung không.
+//     quái, khung 16:9; chiếu 8 góc hộp bao để biết model có lọt khung không. Ải Chủ / tinh anh cao: camera đã áp khung boss (camera/bossFrame.ts,
+//     cùng hàm camera game dùng, đỉnh lấy như game: `height` của model + độ bay lơ lửng) nên cờ tràn khung là của camera game thật.
 // Chỉ phòng tập dev; không đổi game, không đổi `packages/shared`.
 import * as THREE from 'three/webgpu';
 import { MONSTER } from '@dtl/content';
@@ -13,7 +14,8 @@ import type { Game } from '../engine';
 import type { CharacterView } from '../character/view';
 import { MONSTER_SKINS, movesOf, type MonsterSkin } from '../character/monsterSkins';
 import { MonsterModel } from '../core/models';
-import { FOLLOW, HORDE_FOLLOW, followPose, type FollowProfile } from '../action/followCam';
+import { FOLLOW, HORDE_FOLLOW, applyTall, followPose, type FollowProfile } from '../action/followCam';
+import { tallLift, tallMul, tallTopOf } from '../camera/bossFrame';
 import { DIRECTOR_DEFAULT, cameraPosition, type DirectorPose } from '../idle/director';
 import { ClipLab, type LabClipMeta, type LabMakerKit, type LabRoster } from './clipLab';
 
@@ -211,9 +213,11 @@ export const GAME_CAMS: readonly GameCam[] = ['horde', 'action', 'replay'];
 /** Khung game 16:9 (desktop 1280×720, như `pnpm shots idlestage`). */
 export const GAME_ASPECT = 16 / 9;
 
-/** Khoảng cách camera thật của từng khung (m), để ghi trên nhãn. */
-export function gameCamDist(c: GameCam): number {
-  return c === 'replay' ? DIRECTOR_DEFAULT.baseDist : (c === 'horde' ? HORDE_FOLLOW : FOLLOW).dist;
+/** Khoảng cách camera thật của từng khung (m), để ghi trên nhãn; `top` > 0 = đã áp khung boss cho quái cao chừng đó (làm tròn 0,1 m). */
+export function gameCamDist(c: GameCam, top = 0): number {
+  const base = c === 'replay' ? DIRECTOR_DEFAULT.baseDist : (c === 'horde' ? HORDE_FOLLOW : FOLLOW).dist;
+  if (!(top > 0)) return base;
+  return Math.round(gameCamPose(c, { x: 0, z: 0 }, Math.PI, 0, top).dist * 10) / 10;
 }
 
 /**
@@ -221,14 +225,18 @@ export function gameCamDist(c: GameCam): number {
  * Chơi tay / Biển Quái: đúng `followPose` (đứng yên, zoom 1, khung 16:9) với bộ số `FOLLOW` / `HORDE_FOLLOW`, xoay về `yaw` (game cố định nhìn
  * về bắc). Phát lại: `DIRECTOR_DEFAULT` ở khoảng cách gốc. Khung tâm vào quái là trường hợp TỐT nhất: trong trận quái còn lệch khỏi tâm.
  * `ty` của game tính từ mặt sân (sân khấu cộng độ cao mặt đất khi đặt camera); `groundY` cộng thêm khi cần tọa độ thế giới (thử khung).
+ * `top` > 0 (đỉnh model so với mặt đất của Ải Chủ / tinh anh cao, `MonBench.camTop`): áp khung boss ĐÍCH (hệ số lùi + nâng tâm nhìn) đúng như camera game.
  */
-export function gameCamPose(c: GameCam, at: { x: number; z: number }, yaw: number, groundY = 0): DirectorPose {
+export function gameCamPose(c: GameCam, at: { x: number; z: number }, yaw: number, groundY = 0, top = 0): DirectorPose {
   if (c === 'replay') {
     const d = DIRECTOR_DEFAULT;
-    return { tx: at.x, ty: groundY + 1.2, tz: at.z, dist: d.baseDist, yaw, pitch: d.pitch, fov: d.fov };
+    const p = { tx: at.x, ty: 1.2, tz: at.z, dist: d.baseDist, yaw, pitch: d.pitch, fov: d.fov };
+    const mul = top > 0 ? tallMul(p, [{ x: at.x, z: at.z, top }], d.baseDist) : 1;
+    return { ...p, ty: groundY + p.ty + tallLift(mul, d.baseDist), dist: d.baseDist * mul };
   }
   const prof: FollowProfile = c === 'horde' ? HORDE_FOLLOW : FOLLOW;
   const p = followPose({ x: 0, z: 0, yaw: 0, moving: false }, 1, GAME_ASPECT, 1, prof);
+  if (top > 0) applyTall(p, tallMul(p, [{ x: 0, z: 0, top }], p.dist), 1);
   const da = yaw - prof.yaw;
   const cs = Math.cos(da);
   const sn = Math.sin(da);
@@ -317,6 +325,8 @@ export class MonBench {
   readonly roles: Map<string, string[]>;
   size: MonSize | null = null;
   fits: Partial<Record<GameCam, FrameFit>> = {};
+  /** Khoảng cách camera đã áp khung boss của từng khung (m), cùng lúc với `fits`. */
+  dists: Partial<Record<GameCam, number>> = {};
   /** Đo xong ở khung thứ mấy sau khi model hiện (đợi 2 khung để mixer + xương đã chạy). */
   private seen = 0;
 
@@ -403,7 +413,23 @@ export class MonBench {
     if (!s) return;
     const v = this.view;
     const base = { x: at.x, y: v ? v.root.position.y : groundY, z: at.z };
-    for (const c of GAME_CAMS) this.fits[c] = frameFit(gameCamPose(c, at, yaw, groundY), s, base, modelYaw);
+    const top = this.camTop(groundY);
+    this.dists = {};
+    for (const c of GAME_CAMS) {
+      const pose = gameCamPose(c, at, yaw, groundY, top);
+      this.fits[c] = frameFit(pose, s, base, modelYaw);
+      this.dists[c] = Math.round(pose.dist * 10) / 10;
+    }
+  }
+
+  /**
+   * Đỉnh quái mà camera GAME dùng cho khung boss (bossFrame.ts `tallTopOf`: Ải Chủ / tinh anh, `height` của model đã nạp + độ bay lơ lửng);
+   * 0 = quái không làm camera đổi (quái lính, quái thấp hơn ngưỡng). Khác `size.top` (đo từng đỉnh lưới) ở chỗ đây là số rẻ game có mỗi khung.
+   */
+  camTop(groundY: number): number {
+    const v = this.view;
+    if (!v) return 0;
+    return tallTopOf({ model: { height: v.height, def: this.def }, hover: v.root.position.y - groundY });
   }
 
   dispose(): void {
