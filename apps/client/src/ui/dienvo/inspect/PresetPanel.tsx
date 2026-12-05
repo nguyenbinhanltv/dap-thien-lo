@@ -113,13 +113,13 @@ export function PresetPanel({ ctx, onCompared }: { ctx: DienVoCtx; onCompared?: 
     setMsg(m);
     window.setTimeout(() => setMsg(''), 2500);
   };
-  const out = (text: string): void => {
+  const out = (text: string, note = ''): void => {
     if (!text) {
       setManual('');
       return say(t('dienvo.preset.no_diff'));
     }
     void copy(text).then((ok) => {
-      say(ok ? t('dienvo.preset.copied') : t('dienvo.share.manual'));
+      say((ok ? t('dienvo.preset.copied') : t('dienvo.share.manual')) + (note ? ' ' + note : ''));
       setManual(ok ? '' : text);
     });
   };
@@ -213,7 +213,7 @@ export function PresetPanel({ ctx, onCompared }: { ctx: DienVoCtx; onCompared?: 
         <BrushButton size="s" variant="text" onClick={() => out(p.patchText())} data-testid="dienvo-export-patch">
           {t('dienvo.preset.copy_patch')}
         </BrushButton>
-        <BrushButton size="s" variant="text" onClick={() => out(currentScenarioUrl(ctx))} data-testid="dienvo-export-url">
+        <BrushButton size="s" variant="text" onClick={() => out(currentScenarioUrl(ctx), ctx.liveJson.dirtyPaths().length ? t('dienvo.preset.url_no_json') : '')} data-testid="dienvo-export-url">
           {t('dienvo.preset.copy_url')}
         </BrushButton>
       </div>

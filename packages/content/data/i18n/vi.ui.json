@@ -1563,6 +1563,7 @@
   "dienvo.preset.copy_url": "Chép URL kịch bản",
   "dienvo.preset.no_diff": "Không có núm nào lệch gốc.",
   "dienvo.preset.copied": "Đã chép.",
+  "dienvo.preset.url_no_json": "URL chỉ mang núm; sửa JSON chưa lưu không đi theo link.",
   "dienvo.live.title": "JSON sống",
   "dienvo.live.save": "Lưu vào JSON",
   "dienvo.live.revert": "Bỏ sửa, về bản trên đĩa",

@@ -10,7 +10,7 @@ import { shareUrl, type Scenario } from './scene';
 import type { DvKind, DvSel } from './selection';
 import { TUNE_SOURCES, type TuneSource } from './tuneSources';
 import type { UndoStack } from './undo';
-import { ptrLabel, type JsonPatch } from './liveData';
+import { editable, ptrLabel, safePtr, unsafeKey, type JsonPatch } from './liveData';
 
 /** Ảnh chụp: `k` = { nhóm: { khóa: giá trị } } (chỉ núm lệch gốc), `j` = { đường dẫn JSON: thay đổi lá } (chỉ file đang sửa). */
 export interface TuneSnap {
@@ -146,16 +146,18 @@ export function sameSnap(a: TuneSnap, b: TuneSnap): boolean {
 export function parseSnap(raw: unknown): TuneSnap | null {
   if (!isObj(raw) || !isObj(raw.k)) return null;
   const k: TuneSnap['k'] = {};
+  // khóa `__proto__`/`constructor`/`prototype` (JSON.parse tạo được thành thuộc tính riêng) bị bỏ: `k[g] ??= {}` với g = `__proto__` sẽ ghi vào
+  // Object.prototype
   for (const [g, vals] of Object.entries(raw.k)) {
-    if (!isObj(vals)) continue;
-    for (const [key, v] of Object.entries(vals)) if (isKnobVal(v)) (k[g] ??= {})[key] = v;
+    if (unsafeKey(g) || !isObj(vals)) continue;
+    for (const [key, v] of Object.entries(vals)) if (!unsafeKey(key) && isKnobVal(v)) (k[g] ??= {})[key] = v;
   }
   const snap: TuneSnap = { k };
   if (isObj(raw.j)) {
     const j: Record<string, JsonPatch[]> = {};
     for (const [p, ps] of Object.entries(raw.j))
-      if (Array.isArray(ps)) {
-        const ok = ps.filter((x): x is JsonPatch => Array.isArray(x) && (x.length === 1 || x.length === 2) && typeof x[0] === 'string');
+      if (editable(p) && Array.isArray(ps)) {
+        const ok = ps.filter((x): x is JsonPatch => Array.isArray(x) && (x.length === 1 || x.length === 2) && safePtr(x[0]));
         if (ok.length) j[p] = ok;
       }
     if (Object.keys(j).length) snap.j = j;
@@ -232,20 +234,25 @@ const selStr = (s: DvSel): string => `${s.kind}:${s.owner ? `${s.owner}:` : ''}$
 /** Khóa URL thêm của DV2-1c (ngoài khóa kịch bản `SCENARIO_KEYS`). */
 export const URL_EXTRA_KEYS = ['sel', 'tune'] as const;
 
-/** URL kịch bản: tham số chia sẻ của scene.ts + đối tượng đang chọn (`sel`) + bộ chỉnh (`tune`, chỉ khi có gì lệch gốc). */
+/**
+ * URL kịch bản: tham số chia sẻ của scene.ts + đối tượng đang chọn (`sel`) + núm lệch gốc (`tune`, chỉ khi có). Phần sửa JSON sống (`j`)
+ * KHÔNG đi vào URL: link chia sẻ là dữ liệu lạ, mở link mà tự vá JSON thì một cú "Lưu vào JSON" sau đó sẽ ghi nó xuống file thật. Muốn
+ * chuyển sửa JSON thì lưu file hoặc dùng bản vá hằng số.
+ */
 export function scenarioUrl(href: string, s: Scenario, sel: DvSel | null, snap: TuneSnap | null): string {
   const u = new URL(shareUrl(href, s));
   for (const k of URL_EXTRA_KEYS) u.searchParams.delete(k);
   if (sel) u.searchParams.set('sel', selStr(sel));
-  if (snap && (Object.keys(snap.k).length || Object.keys(snap.j ?? {}).length)) u.searchParams.set('tune', encodeSnap(snap));
+  if (snap && Object.keys(snap.k).length) u.searchParams.set('tune', encodeSnap({ k: snap.k }));
   return u.toString();
 }
 
-/** Đọc `sel` + `tune` của URL (URL cũ không có thì cả hai null). */
+/** Đọc `sel` + `tune` của URL (URL cũ không có thì cả hai null). Chỉ lấy núm: `j` trong URL (nếu ai đó tự chèn) bị bỏ, không bao giờ áp. */
 export function urlState(search: string): { sel: DvSel | null; snap: TuneSnap | null } {
   const q = new URLSearchParams(search);
   const t = q.get('tune');
-  return { sel: parseSel(q.get('sel')), snap: t ? decodeSnap(t) : null };
+  const snap = t ? decodeSnap(t) : null;
+  return { sel: parseSel(q.get('sel')), snap: snap && { k: snap.k } };
 }
 
 // ---- kho bộ chỉnh + khe A/B ----

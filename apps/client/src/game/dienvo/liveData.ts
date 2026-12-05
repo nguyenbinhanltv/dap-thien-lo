@@ -15,6 +15,10 @@ export const DATA_DIR = 'packages/content/data/';
 export type JsonPatch = readonly [string] | readonly [string, unknown];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Khóa có thể đổi prototype khi gán (`o[k] = v`): con trỏ/khóa đến từ dữ liệu lạ (localStorage, URL, JSON) chứa chúng thì bị từ chối. */
+export const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+export const unsafeKey = (k: string | number): boolean => UNSAFE_KEYS.has(String(k));
+const own = (o: object, k: string): boolean => Object.hasOwn(o, k);
 const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 
 export function jsonEqual(a: unknown, b: unknown): boolean {
@@ -22,7 +26,7 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => jsonEqual(x, b[i]));
   if (isObj(a) && isObj(b)) {
     const ka = Object.keys(a);
-    return ka.length === Object.keys(b).length && ka.every((k) => k in b && jsonEqual(a[k], b[k]));
+    return ka.length === Object.keys(b).length && ka.every((k) => own(b, k) && jsonEqual(a[k], b[k]));
   }
   return false;
 }
@@ -31,32 +35,44 @@ const esc = (k: string): string => k.replaceAll('~', '~0').replaceAll('/', '~1')
 const unesc = (k: string): string => k.replaceAll('~1', '/').replaceAll('~0', '~');
 export const ptrOf = (keys: readonly (string | number)[]): string => keys.map((k) => '/' + esc(String(k))).join('');
 export const keysOf = (ptr: string): string[] => (ptr === '' ? [] : ptr.slice(1).split('/').map(unesc));
+/** Con trỏ dùng được: rỗng hoặc bắt đầu bằng `/`, không có đoạn `__proto__`/`constructor`/`prototype`. */
+export const safePtr = (ptr: unknown): ptr is string => typeof ptr === 'string' && (ptr === '' || ptr.startsWith('/')) && !keysOf(ptr).some(unsafeKey);
 
-/** Các thay đổi lá từ `a` sang `b` (đối tượng: theo khóa; mảng cùng độ dài: theo chỉ số; còn lại thay cả giá trị). */
+/**
+ * Các thay đổi lá từ `a` sang `b` (đối tượng: theo khóa riêng; mảng cùng độ dài: theo chỉ số; còn lại thay cả giá trị). Khóa
+ * `__proto__`/`constructor`/`prototype` bị bỏ qua (không sinh con trỏ nguy hiểm).
+ */
 export function jsonDiff(a: unknown, b: unknown, at: readonly (string | number)[] = []): JsonPatch[] {
   if (jsonEqual(a, b)) return [];
   if (isObj(a) && isObj(b)) {
     const out: JsonPatch[] = [];
-    for (const k of Object.keys(a)) if (!(k in b)) out.push([ptrOf([...at, k])]);
-    for (const k of Object.keys(b)) out.push(...(k in a ? jsonDiff(a[k], b[k], [...at, k]) : [[ptrOf([...at, k]), clone(b[k])] as const]));
+    for (const k of Object.keys(a)) if (!unsafeKey(k) && !own(b, k)) out.push([ptrOf([...at, k])]);
+    for (const k of Object.keys(b)) if (!unsafeKey(k)) out.push(...(own(a, k) ? jsonDiff(a[k], b[k], [...at, k]) : [[ptrOf([...at, k]), clone(b[k])] as const]));
     return out;
   }
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return b.flatMap((x, i) => jsonDiff(a[i], x, [...at, i]));
   return [[ptrOf(at), clone(b)]];
 }
 
-/** Áp một thay đổi lá lên `doc` (sửa tại chỗ; con trỏ rỗng thì trả giá trị mới). Đường không tồn tại → ném. */
+/**
+ * Áp một thay đổi lá lên `doc` (sửa tại chỗ; con trỏ rỗng thì trả giá trị mới). Chỉ đi qua thuộc tính RIÊNG; đoạn
+ * `__proto__`/`constructor`/`prototype` bị từ chối; không tạo khóa mới trong đối tượng (chỉ sửa/xóa khóa có sẵn), mảng nhận chỉ số có sẵn
+ * hoặc nối cuối (= độ dài). Sai → ném.
+ */
 export function setAt(doc: unknown, p: JsonPatch): unknown {
+  if (!safePtr(p[0])) throw new Error(`JSON sống: con trỏ không hợp lệ ${String(p[0])}`);
   const keys = keysOf(p[0]);
   if (!keys.length) return p.length > 1 ? clone(p[1]) : doc;
   let cur: unknown = doc;
   for (const k of keys.slice(0, -1)) {
-    if (!cur || typeof cur !== 'object' || !(k in cur)) throw new Error(`JSON sống: không có ${p[0]}`);
+    if (!cur || typeof cur !== 'object' || !own(cur, k) || (Array.isArray(cur) && !/^\d+$/.test(k))) throw new Error(`JSON sống: không có ${p[0]}`);
     cur = (cur as Record<string, unknown>)[k];
   }
   if (!cur || typeof cur !== 'object') throw new Error(`JSON sống: không có ${p[0]}`);
   const last = keys[keys.length - 1]!;
-  if (Array.isArray(cur) && !/^\d+$/.test(last)) throw new Error(`JSON sống: chỉ số mảng sai ở ${p[0]}`);
+  if (Array.isArray(cur)) {
+    if (!/^\d+$/.test(last) || Number(last) > cur.length || (p.length === 1 && Number(last) >= cur.length)) throw new Error(`JSON sống: chỉ số mảng sai ở ${p[0]}`);
+  } else if (!own(cur, last)) throw new Error(`JSON sống: không có khóa ${p[0]} trong file gốc`);
   if (p.length > 1) (cur as Record<string, unknown>)[last] = clone(p[1]);
   else if (Array.isArray(cur)) cur.splice(Number(last), 1);
   else delete (cur as Record<string, unknown>)[last];

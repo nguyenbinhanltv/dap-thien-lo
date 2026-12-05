@@ -11,6 +11,7 @@ import {
   decodeSnap,
   encodeSnap,
   knobFits,
+  parseSnap,
   parseSel,
   patchText,
   scenarioUrl,
@@ -288,7 +289,13 @@ describe('xuất bản vá + URL kịch bản', () => {
     expect(scenarioFromQuery(u.search)).toEqual(s);
     const back = urlState(u.search);
     expect(back.sel).toEqual({ kind: 'skill', id: 'kiem_1', owner: 'kiem_tu' });
-    expect(back.snap).toEqual(snap);
+    // URL chỉ mang núm: sửa JSON sống không đi theo link
+    expect(back.snap).toEqual({ k: snap.k });
+    // `j` tự chèn vào URL cũng không bao giờ được áp
+    const forged = new URL(url);
+    forged.searchParams.set('tune', encodeSnap(snap));
+    expect(decodeSnap(forged.searchParams.get('tune')!)?.j).toBeDefined();
+    expect(urlState(forged.search).snap).toEqual({ k: snap.k });
     expect(u.searchParams.get('tune')).toMatch(/^[A-Za-z0-9_-]+$/);
     // không lệch gốc, không chọn: URL không có `tune`/`sel`
     const plain = new URL(scenarioUrl('http://localhost:5391/?dienvo=1', s, null, { k: {} }));
@@ -302,5 +309,35 @@ describe('xuất bản vá + URL kịch bản', () => {
     expect(parseSel('skill:kiem_tu:a')).toEqual({ kind: 'skill', owner: 'kiem_tu', id: 'a' });
     expect(parseSel('monster:mon_a')).toEqual({ kind: 'monster', id: 'mon_a' });
     for (const bad of ['', 'lạ:a', 'skill', 'skill::a', 'a:b:c:d']) expect(parseSel(bad), bad).toBeNull();
+  });
+});
+
+describe('dữ liệu lạ (localStorage/URL) không làm ô nhiễm prototype', () => {
+  it('parseSnap bỏ khóa __proto__/constructor/prototype ở nhóm, núm, con trỏ JSON; file JSON phải sửa sống được', () => {
+    const raw = JSON.parse(
+      '{"k":{"__proto__":{"polluted":1},"constructor":{"x":1},"g":{"__proto__":2,"prototype":3,"ok":4}},' +
+        '"j":{"packages/content/data/fx/a.json":[["/__proto__/x",1],["/a/constructor/prototype",1],["/ok",1]],' +
+        '"packages/content/data/monsters.json":[["/0/hp",1]],"__proto__":[["/x",1]]}}',
+    ) as unknown;
+    const s = parseSnap(raw)!;
+    expect(s.k).toEqual({ g: { ok: 4 } });
+    expect(Object.keys(s.k)).toEqual(['g']);
+    expect(s.j).toEqual({ 'packages/content/data/fx/a.json': [['/ok', 1]] });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    // qua URL cũng vậy (base64url của cùng JSON); URL không bao giờ mang `j`
+    const viaUrl = decodeSnap(encodeSnap(raw as TuneSnap));
+    expect(viaUrl?.k).toEqual({ g: { ok: 4 } });
+    expect(urlState(`?tune=${encodeSnap(raw as TuneSnap)}`).snap).toEqual({ k: { g: { ok: 4 } } });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('bộ chỉnh lưu ở localStorage có khóa độc: nạp vẫn sạch', () => {
+    const store = memStore();
+    store.m.set(PRESET_KEY, '[{"name":"x","snap":{"k":{"__proto__":{"polluted":1},"g":{"a":1}}},"at":1}]');
+    store.m.set(AB_KEY, '{"A":{"k":{"constructor":{"prototype":1}}},"B":null,"active":"A","names":{}}');
+    const { p } = mk({ store });
+    expect(p.list()).toEqual([{ name: 'x', snap: { k: { g: { a: 1 } } }, at: 1 }]);
+    expect(p.ab.A).toEqual({ k: {} });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });

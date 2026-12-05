@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HotResult } from '@dtl/content/hot';
-import { LiveData, editable, jsonDiff, keysOf, ptrLabel, ptrOf, setAt, sourcesOf, type LiveTransport } from './liveData';
+import { LiveData, editable, jsonDiff, jsonEqual, keysOf, ptrLabel, ptrOf, safePtr, setAt, sourcesOf, type LiveTransport } from './liveData';
 
 const P = 'packages/content/data/fx/fx_blink.json';
 
@@ -35,16 +35,46 @@ describe('JSON sống (liveData.ts)', () => {
     expect(ptrLabel('')).toBe('(cả file)');
   });
 
-  it('diff lá rồi áp lại ra đúng bản mới (thêm, sửa, xóa khóa, mảng đổi độ dài thay cả mảng)', () => {
+  it('diff lá rồi áp lại ra đúng bản mới (sửa, xóa khóa, mảng đổi độ dài thay cả mảng); khóa mới trong đối tượng bị từ chối', () => {
     const a = { skill: 'x', events: [{ t: 0, s: 1 }, { t: 1 }], keep: true, gone: 1, list: [1, 2] };
-    const b = { skill: 'x', events: [{ t: 0, s: 2 }, { t: 1, n: 'm' }], keep: true, list: [1, 2, 3], added: { z: 1 } };
+    const b = { skill: 'x', events: [{ t: 0, s: 2 }, { t: 1 }], keep: true, list: [1, 2, 3] };
     const ps = jsonDiff(a, b);
-    expect(ps).toEqual([['/gone'], ['/events/0/s', 2], ['/events/1/n', 'm'], ['/list', [1, 2, 3]], ['/added', { z: 1 }]]);
+    expect(ps).toEqual([['/gone'], ['/events/0/s', 2], ['/list', [1, 2, 3]]]);
     const doc = JSON.parse(JSON.stringify(a)) as unknown;
     for (const p of ps) setAt(doc, p);
     expect(doc).toEqual(b);
+    // diff vẫn thấy khóa thêm, nhưng setAt không tạo khóa chưa có ở file gốc
+    expect(jsonDiff({ a: 1 }, { a: 1, n: 2 })).toEqual([['/n', 2]]);
+    expect(() => setAt({ a: 1 }, ['/n', 2])).toThrow(/không có khóa/);
     expect(() => setAt({ a: 1 }, ['/x/y', 1])).toThrow();
     expect(() => setAt({ a: [1] }, ['/a/k', 1])).toThrow();
+    // mảng: sửa chỉ số có sẵn, nối cuối (= độ dài), không nhảy cóc / xóa ngoài mảng
+    expect(setAt({ a: [1] }, ['/a/1', 2])).toEqual({ a: [1, 2] });
+    expect(() => setAt({ a: [1] }, ['/a/3', 2])).toThrow();
+    expect(() => setAt({ a: [1] }, ['/a/1'])).toThrow();
+  });
+
+  it('chặn ô nhiễm prototype: con trỏ có __proto__/constructor/prototype bị từ chối, chỉ đi qua thuộc tính riêng', () => {
+    const before = Object.keys(Object.prototype).length;
+    for (const ptr of ['/__proto__/x', '/a/__proto__/x', '/constructor/prototype/x', '/a/constructor', '/prototype', '/__proto__']) {
+      expect(safePtr(ptr), ptr).toBe(false);
+      expect(() => setAt({ a: { b: 1 } }, [ptr, 1]), ptr).toThrow(/con trỏ/);
+    }
+    expect(safePtr('/a/b')).toBe(true);
+    expect(safePtr('')).toBe(true);
+    expect(safePtr('a/b')).toBe(false);
+    expect(safePtr(1)).toBe(false);
+    // `toString` có trên prototype nhưng không phải khóa riêng: không đi qua được
+    expect(() => setAt({ a: 1 }, ['/toString/x', 1])).toThrow();
+    expect(() => setAt({ a: 1 }, ['/toString', 1])).toThrow();
+    // JSON đã parse có `__proto__` là thuộc tính riêng: diff bỏ qua, không sinh con trỏ nguy hiểm
+    const evil = JSON.parse('{"a":1,"__proto__":{"x":1},"constructor":{"prototype":{"y":2}}}') as unknown;
+    expect(jsonDiff({ a: 1 }, evil)).toEqual([]);
+    expect(jsonDiff(evil, { a: 2 })).toEqual([['/a', 2]]);
+    expect(jsonEqual({ a: 1 }, JSON.parse('{"__proto__":1}'))).toBe(false);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+    expect(({} as Record<string, unknown>).y).toBeUndefined();
+    expect(Object.keys(Object.prototype).length).toBe(before);
   });
 
   it('chỉ file nạp lại tức thì được trong data/ là sửa sống được; chiêu → file timeline FX', () => {
