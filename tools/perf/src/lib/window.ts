@@ -295,7 +295,15 @@ export interface DienVoDebug {
     sample(k: string): Promise<{ kind: string; id: string; owner?: string }>;
   } | null;
   /** Thanh thời gian (game/dienvo/transport.ts). */
-  time: { clock: number; frames: number; paused: boolean; setPaused(on: boolean): void };
+  time: { clock: number; frames: number; paused: boolean; setPaused(p: boolean): void };
+  /** Trình phát clip nhiều model (DV2-2a, game/dienvo/anim.ts + clipLab.ts). */
+  anim: {
+    pickClip(clip: string, owner?: string): void;
+    models(show?: 'all' | 'm' | 'f' | 'lt'): string;
+    seekMark(kind?: 'hit' | 'foot', i?: number, g?: string): number;
+    marks(): { g: string; a: { kind: string; t: number; src: string; side?: string }[]; b: { kind: string; t: number; src: string }[] }[];
+    lineup(): { clip: string; t: number; dur: number; models: { g: string; ready: boolean; hasA: boolean; tA: number }[] };
+  };
   /** Bàn thử FX (DV2-3a, game/dienvo/fxbench.ts): phát lẻ timeline lên bia, biến trạng thái xem, Chạy hết; null ở Chơi tay / `?dienvo=gm`. */
   fx: {
     mode: 'fx' | 'sim';

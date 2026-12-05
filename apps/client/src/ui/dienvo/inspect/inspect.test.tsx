@@ -226,9 +226,9 @@ describe('Thanh tra: điều khiển (render)', () => {
     expect(loadNote('a', boom)).toBe('');
     expect(() => saveNote('a', 'b', boom)).not.toThrow();
   });
-  it('CSS: chỉ token --u-tm-*, chữ ≥ 12 px, không bo góc', () => {
-    for (const v of css.match(/var\(--[a-z0-9-]+\)/g) ?? []) expect(v).toMatch(/^var\(--u-tm-/);
+  it('CSS: chỉ token --u-tm-* (+ bán kính --dv-r* của vỏ), chữ ≥ 12 px, bo góc chỉ qua --dv-r*', () => {
+    for (const v of css.match(/var\(--[a-z0-9-]+\)/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|dv-r)/);
     for (const px of css.match(/font-size: (\d+)px/g) ?? []) expect(Number(px.replace(/\D/g, ''))).toBeGreaterThanOrEqual(12);
-    expect(css).not.toMatch(/border-radius\s*:/);
+    for (const r of css.match(/border-radius:\s*[^;]+/g) ?? []) expect(r).toMatch(/border-radius:\s*var\(--dv-r(-s|-pill)?\)$/);
   });
 });

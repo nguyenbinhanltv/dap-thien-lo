@@ -95,6 +95,8 @@ export interface SoiFoe {
 export class SoiSet {
   readonly group = new THREE.Group();
   private readonly center = uniform(new THREE.Vector2());
+  /** Lưới đo bật (1) / tắt (0): nút lưới ở góc ô sân (DV2-V). Tắt thì sàn giấy trơn, vẫn có hai trục qua tâm mờ. */
+  private readonly gridK = uniform(1);
   private readonly floor: THREE.Mesh;
   private readonly catcher: THREE.Mesh;
   private readonly dome: THREE.Mesh;
@@ -115,7 +117,7 @@ export class SoiSet {
     const g1 = gridLine(p, 1, 0.012);
     const g5 = gridLine(p, 5, 0.026);
     const ax = max(float(1).sub(smoothstep(float(0.03), float(0.07), abs(p.x))), float(1).sub(smoothstep(float(0.03), float(0.07), abs(p.y))));
-    const ink = max(max(g1.mul(0.22), g5.mul(0.45)), ax.mul(0.6));
+    const ink = max(max(g1.mul(0.22), g5.mul(0.45)).mul(this.gridK), ax.mul(mix(float(0.25), float(0.6), this.gridK)));
     const near = mix(vec3(PAPER.r, PAPER.g, PAPER.b), vec3(INK.r, INK.g, INK.b), ink);
     const fm = new THREE.MeshBasicNodeMaterial({ fog: false });
     fm.colorNode = mix(near, vec3(HORIZON.r, HORIZON.g, HORIZON.b), smoothstep(float(SOI_FLOOR_R * 0.45), float(SOI_FLOOR_R * 0.95), r));
@@ -150,6 +152,11 @@ export class SoiSet {
     this.pedestal.visible = false;
     this.figure.visible = false;
     for (const m of [this.floor, this.catcher, this.dome, this.pedestal, this.figure]) this.owned.push(m.geometry, m.material as THREE.Material);
+  }
+
+  /** Bật/tắt lưới đo trên sàn. */
+  setGrid(on: boolean): void {
+    this.gridK.value = on ? 1 : 0;
   }
 
   /** Đặt tâm bộ cảnh (sàn, vòm) ở điểm soi; lưới neo theo mét chẵn. */

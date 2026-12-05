@@ -12,7 +12,6 @@
 //   - Phong cách kiếm: `setLongUyenStyle` + `setKiemSwordStyle` (như `bindLongUyenStyle`), không ghi Thiết Lập.
 //   - Của người khác: `mine = false` khi phát (hạ một bậc chất lượng, không rung/chớp/khựng, luật thứ bậc `fxHierarchy`); chỉ ở Phát FX.
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FX_TIMELINE, SKILL } from '@dtl/content';
 import { fxEventsFor, fxTierFor, skillTiming, type FxMsg, type FxQuality, type FxTimeline } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
@@ -28,22 +27,11 @@ import { AOE_KIEM } from '../idle/stagePresenter';
 import { timelineIdsOf } from './layers';
 import type { DvLibrary } from './library';
 import type { DvTrack, DvTrackRow, TrackTone } from './viewer';
+import { dummyGeometry, dummyMaterial } from './woodDummy';
 
-/** Chế độ Soi của chiêu: phát FX thẳng (bàn thử FX) hay trận mô phỏng (đường `lab` cũ, DV2-0c). */
-export type FxBenchMode = 'fx' | 'sim';
-export const DV_FX_MODES: readonly FxBenchMode[] = ['fx', 'sim'];
-/** Số hình nộm của bàn thử FX. */
-export const DV_FX_COUNTS = [1, 3, 5, 30] as const;
-export type FxCount = (typeof DV_FX_COUNTS)[number];
-export type FxLayout = 'row' | 'arc';
-export const DV_FX_LAYOUTS: readonly FxLayout[] = ['row', 'arc'];
-export const DV_FX_QUALITIES: readonly FxQuality[] = ['low', 'medium', 'high'];
+export * from './fxbenchData';
+import { DV_FX_COUNTS, FX_DIST_RANGE, FX_LOOP_GAP, FX_STATE_RANGE, type FxBenchMode, type FxBenchOpts, type FxLayout, type FxRunRow, type FxView } from './fxbenchData';
 export const DV_SWORD_STYLES: readonly LongUyenStyleKey[] = LONG_UYEN_STYLE_KEYS;
-/** Trần của biến trạng thái theo chỗ đọc của game: Kiếm Ý thêm tối đa 5 (`kiemSkills.ts` Vạn Kiếm/Lôi Đình), Kiếm Ấn tối đa 3 (Truy Hồn), cấp chiêu 1–5 (`levelScale`). */
-export const FX_STATE_RANGE = { kiemY: [0, 5], marks: [0, 3], lv: [1, 5] } as const;
-/** Khoảng cách hình nộm (m) và khoảng chừa giữa hai lần phát khi lặp (giây). */
-export const FX_DIST_RANGE = [1.5, 14] as const;
-export const FX_LOOP_GAP = 0.8;
 /** Khoảng cách giữa hai hình nộm cạnh nhau, giữa hai hàng (m), số hình nộm tối đa mỗi hàng/vòng. */
 const GAP = 1.6;
 const PER_RANK = 10;
@@ -51,24 +39,6 @@ const PER_RANK = 10;
 const SID = '~dvfx';
 const log = logger('dvfx');
 
-/** Trạng thái xem của chiêu (Thanh tra mô-đun Chiêu). Không phải núm `tunables()`: không lưu vào bộ chỉnh, không xuất bản vá. */
-export interface FxView {
-  kiemY: number;
-  marks: number;
-  lv: number;
-  fxq: FxQuality;
-  style: LongUyenStyleKey;
-  /** Xem như FX của người khác (`mine = false`). */
-  others: boolean;
-  /** Trận mô phỏng: ghim Kiếm Ý/Kiếm Ấn/cấp chiêu thay vì theo mô phỏng. */
-  pinSim: boolean;
-}
-
-export interface FxBenchOpts {
-  count: FxCount;
-  layout: FxLayout;
-  dist: number;
-}
 
 /** Timeline game đang phát cho chiêu `skill` (khớp `SkillFx.handle`): `__kiem` trước, rồi `__aaa` nếu bật cờ, rồi bản chính; không có thì timeline đầu của chiêu. */
 export function playedTimeline(skill: string, aaa = FLAGS.fxAaa): string | undefined {
@@ -156,35 +126,6 @@ export function fxCatalog(lib: Pick<DvLibrary, 'skill'>, quick = false): { skill
   return out;
 }
 
-/** Một dòng bảng "Chạy hết". */
-export interface FxRunRow {
-  id: string;
-  skill: string;
-  owner: string;
-  /** Có ít nhất một sự kiện được phát (nhật ký runner) và không ném lỗi. */
-  played: boolean;
-  errors: string[];
-  /** Đỉnh trong lần phát: draw call, lưới FX trong pool, hạt, instance bộ Kiếm tu. */
-  draw: number;
-  mesh: number;
-  particles: number;
-  kiem: number;
-  /** Thời gian làm nóng shader (ms), 0 nếu đã nóng. */
-  warmMs: number;
-}
-
-/** Tóm tắt bảng Chạy hết: đạt khi mọi timeline phát được và không lỗi console. */
-export function runVerdict(rows: readonly FxRunRow[]): { ok: boolean; total: number; played: number; errors: number } {
-  const played = rows.filter((r) => r.played).length;
-  const errors = rows.reduce((n, r) => n + r.errors.length, 0);
-  return { ok: rows.length > 0 && played === rows.length && errors === 0, total: rows.length, played, errors };
-}
-
-/** Bảng markdown của Chạy hết (dán vào PR/ghi chú). */
-export function runMarkdown(rows: readonly FxRunRow[]): string {
-  const head = '| timeline | chiêu | phát | lỗi | draw | lưới | hạt | kiem | nóng ms |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
-  return [head, ...rows.map((r) => `| ${r.id} | ${r.owner}:${r.skill} | ${r.played ? 'có' : 'KHÔNG'} | ${r.errors.length} | ${r.draw} | ${r.mesh} | ${r.particles} | ${r.kiem} | ${Math.round(r.warmMs)} |`)].join('\n');
-}
 
 type NodeLike = { isNode?: boolean; isOutputTextureNode?: boolean; getChildren?(): Iterable<NodeLike> };
 const viewportMats = new WeakMap<THREE.Material, boolean>();
@@ -236,26 +177,8 @@ async function compileSkippingViewport(eng: Game): Promise<void> {
   await done;
 }
 
-/** Hình nộm gỗ đơn giản (cột, thân, tay ngang, đầu) gộp một lưới; chân ở y = 0. */
-function dummyGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const add = (g: THREE.BufferGeometry, y: number, rz = 0): void => {
-    if (rz) g.rotateZ(rz);
-    g.translate(0, y, 0);
-    parts.push(g.index ? g.toNonIndexed() : g);
-  };
-  add(new THREE.CylinderGeometry(0.07, 0.09, 0.9, 10), 0.45);
-  add(new THREE.CylinderGeometry(0.2, 0.17, 0.75, 14), 1.25);
-  add(new THREE.CylinderGeometry(0.045, 0.045, 0.9, 8), 1.32, Math.PI / 2);
-  add(new THREE.SphereGeometry(0.13, 14, 10), 1.78);
-  add(new THREE.CylinderGeometry(0.32, 0.36, 0.06, 18), 0.03);
-  const g = mergeGeometries(parts);
-  for (const p of parts) p.dispose();
-  return g;
-}
 
 /** Màu gỗ cũ (tuyến tính, nâu xám; không đỏ/cam vì đỏ chỉ cho vạch báo của địch). */
-const WOOD = new THREE.Color(0.32, 0.27, 0.21);
 const MAX_DUMMIES = Math.max(...DV_FX_COUNTS);
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -355,8 +278,8 @@ export class DvFxBench {
     this.onFxWas = own ? eng.onFx : null;
     const orig = eng.onFx.bind(eng);
     eng.onFx = (m: FxMsg, held?: boolean) => orig(this.view.pinSim && this.view.lv > 1 && m.src === eng.sid ? { ...m, lv: this.view.lv } : m, held);
-    const mat = new THREE.MeshStandardNodeMaterial({ color: WOOD, roughness: 0.85, metalness: 0 });
-    this.dummies = new THREE.InstancedMesh(dummyGeometry(), mat, MAX_DUMMIES);
+    // hình nộm gỗ của Soi (DV2-V, woodDummy.ts): cùng lưới + vật liệu, ở đây là một InstancedMesh (30 bia = 1 draw + bóng)
+    this.dummies = new THREE.InstancedMesh(dummyGeometry(), dummyMaterial(), MAX_DUMMIES);
     this.dummies.name = 'dv-fx-dummies';
     this.dummies.castShadow = true;
     this.dummies.count = 0;

@@ -1,17 +1,9 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
-import {
-  DV_FX_LAYOUTS,
-  DV_FX_QUALITIES,
-  DV_SWORD_STYLES,
-  FX_DIST_RANGE,
-  FX_STATE_RANGE,
-  runMarkdown,
-  runVerdict,
-  type DvFxBench,
-  type FxView,
-} from '../../../game/dienvo/fxbench';
+import type { DvFxBench } from '../../../game/dienvo/fxbench';
+import { DV_FX_LAYOUTS, DV_FX_QUALITIES, FX_DIST_RANGE, FX_STATE_RANGE, runMarkdown, runVerdict, type FxView } from '../../../game/dienvo/fxbenchData';
+import { LONG_UYEN_STYLE_KEYS } from '../../../render/weapons/longUyen/sword';
 import { BrushButton } from '../../u2/tm';
 import { KnobRow } from './controls';
 import type { KnobSpec, KnobVal } from './source';
@@ -155,7 +147,7 @@ function FxBenchBody({ ctx, fx }: { ctx: DienVoCtx; fx: DvFxBench }) {
       <ViewRow fx={fx} k="marks" spec={{ v: DEF_VIEW.marks, min: FX_STATE_RANGE.marks[0], max: FX_STATE_RANGE.marks[1], step: 1, label: 'dienvo.fx.marks' }} />
       <ViewRow fx={fx} k="lv" spec={{ v: DEF_VIEW.lv, min: FX_STATE_RANGE.lv[0], max: FX_STATE_RANGE.lv[1], step: 1, label: 'dienvo.fx.lv' }} />
       <PickRow id="dv-fx-q" label={t('dienvo.fx.fxq')} value={fx.view.fxq} options={DV_FX_QUALITIES} name={qLabel} onPick={(q) => fx.setView('fxq', q as FxView['fxq'])} testid="dienvo-fx-q" />
-      <PickRow id="dv-fx-style" label={t('dienvo.fx.style')} value={fx.view.style} options={DV_SWORD_STYLES} name={styleLabel} onPick={(s) => fx.setView('style', s as FxView['style'])} testid="dienvo-fx-style" />
+      <PickRow id="dv-fx-style" label={t('dienvo.fx.style')} value={fx.view.style} options={LONG_UYEN_STYLE_KEYS} name={styleLabel} onPick={(s) => fx.setView('style', s as FxView['style'])} testid="dienvo-fx-style" />
       <ViewRow fx={fx} k="others" spec={{ v: false, label: 'dienvo.fx.others' }} />
       <ViewRow fx={fx} k="pinSim" spec={{ v: false, label: 'dienvo.fx.pin_sim' }} />
       <p className="dv-hint">{t('dienvo.fx.state_hint')}</p>

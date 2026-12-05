@@ -4,9 +4,10 @@ import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
-import { runVerdict } from '../../game/dienvo/fxbench';
+import { runVerdict } from '../../game/dienvo/fxbenchData';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
+import { labCheck } from '../../game/dienvo/clipLab';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { logger } from '../../base/log';
@@ -125,6 +126,20 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       return d > 0 ? d : d === 0 ? 0 : -STEP_SEC;
     },
     inSoi: () => ctx.field.mode === 'soi',
+    anim: async () => {
+      const why = await labCheck(ctx.anim.lab, {
+        select: async (clip) => {
+          await ctx.select('clip', clip, 'kiem_tu');
+          await sleep(50);
+          await soiSettled(ctx);
+        },
+        sleep,
+      });
+      // bước tua Dừng Transport: chạy lại cho các bước sau
+      ctx.time.setPaused(false);
+      if (why) logger('dienvo').warn(`Kiểm clip ba model hỏng: ${why}`);
+      return !why;
+    },
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };
 }
@@ -166,6 +181,14 @@ function go(ctx: DienVoCtx, run: CheckRun): void {
   });
 }
 
+/** Bắt đầu một lượt Kiểm toàn bộ (nút ▷ của thanh trên, DV2-V); đang chạy thì bỏ qua. */
+export const startCheck = (ctx: DienVoCtx): void => go(ctx, { next: 0, results: [] });
+/** Bước đang chạy của lượt kiểm (null = rảnh) và tổng số bước, cho nút ở thanh trên. */
+export function useCheckBusy(): { busy: number | null; total: number } {
+  const { busy } = useSyncExternalStore(subscribe, () => live, () => live);
+  return { busy, total: checkSteps().length };
+}
+
 /**
  * Chạy tiếp lượt kiểm đang dở sau khi trang tải lại (vào/ra Chơi tay, vào Soi). Gắn ở vỏ (luôn có), không ở nút: trang tải lại có thể mở
  * mô-đun khác Trận (Soi theo lựa chọn đã nhớ), khi đó Thanh tra không có nút này.
@@ -190,7 +213,7 @@ export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const sum = res ? summarize(res) : null;
   return (
     <>
-      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => go(ctx, { next: 0, results: [] })} data-testid="dienvo-check">
+      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => startCheck(ctx)} data-testid="dienvo-check">
         {busy !== null ? t('dienvo.check.busy', { n: busy, total }) : t('dienvo.check.btn')}
       </BrushButton>
       {sum && (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { FLAGS } from '../../../base/flags';
 import { DV_FIELDS, onReplayStage, type DvField } from '../../../game/dienvo/field';
-import { DV_FX_COUNTS, DV_FX_MODES } from '../../../game/dienvo/fxbench';
+import { DV_FX_COUNTS, DV_FX_MODES } from '../../../game/dienvo/fxbenchData';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { findItem, type DvLibrary } from '../../../game/dienvo/library';
 import type { DvSel } from '../../../game/dienvo/selection';

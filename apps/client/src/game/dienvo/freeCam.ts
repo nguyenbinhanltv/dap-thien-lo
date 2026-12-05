@@ -38,12 +38,15 @@ export class FreeCam {
   }
 }
 
-/** Gắn chuột lên phần tử; trả hàm gỡ. Chỉ nhận sự kiện bắt đầu trực tiếp trên `el` (không phải bảng/HUD phủ lên). */
-export function bindFreeCam(el: HTMLElement, cam: () => FreeCam | null): () => void {
+/**
+ * Gắn chuột lên phần tử; trả hàm gỡ. Chỉ nhận sự kiện bắt đầu trực tiếp trên `el` (không phải bảng/HUD phủ lên).
+ * `leftPan()` true (nút Di chuyển ở góc ô sân, DV2-V): kéo trái cũng tịnh tiến; mặc định kéo trái xoay.
+ */
+export function bindFreeCam(el: HTMLElement, cam: () => FreeCam | null, leftPan: () => boolean = () => false): () => void {
   let drag: { x: number; y: number; pan: boolean } | null = null;
   const down = (e: PointerEvent): void => {
     if (!cam() || e.target !== el) return;
-    drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 };
+    drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || leftPan() };
     el.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent): void => {

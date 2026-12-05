@@ -19,7 +19,7 @@ vi.hoisted(() => {
 import { FX_TIMELINE } from '@dtl/content';
 import { DV_FX_COUNTS, benchTargets, fxCatalog, fxPlan, playedTimeline, runMarkdown, runVerdict, type FxRunRow } from './fxbench';
 import { buildLibrary } from './library';
-import { soiPlan } from './viewer';
+import { FOLLOW_MAX, skillFrame, soiPlan } from './viewer';
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 
@@ -130,3 +130,21 @@ function lib0(): { id: string; owner: string } {
   const it = buildLibrary().skill.flatMap((g) => g.items).find((x) => x.fx?.length)!;
   return { id: it.id, owner: it.owner ?? 'kiem_tu' };
 }
+
+describe('skillFrame (camera Soi bám mục tiêu thật)', () => {
+  const me = { x: 0, z: 0 };
+  const face = { x: 0, z: 1 };
+
+  it('mục tiêu bị đẩy lùi: khung giãn theo vị trí thật, điểm giữa dời theo', () => {
+    const home = skillFrame(me, [{ x: 0, z: 4 }], face);
+    const pushed = skillFrame(me, [{ x: 0, z: 14 }], face);
+    expect(home.span).toBeCloseTo(4);
+    expect(pushed.span).toBeCloseTo(14);
+    expect(pushed.mid.z).toBeCloseTo(7);
+  });
+
+  it('có trần khoảng cách; mục tiêu lệch ngang cũng nằm trong bề rộng', () => {
+    expect(skillFrame(me, [{ x: 0, z: 60 }], face).span).toBeCloseTo(FOLLOW_MAX);
+    expect(skillFrame(me, [{ x: 6, z: 2 }], face).span).toBeCloseTo(12);
+  });
+});

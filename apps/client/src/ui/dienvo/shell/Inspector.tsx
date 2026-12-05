@@ -20,6 +20,11 @@ import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { FxBenchPanel } from '../inspect/FxBenchPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
+import { usePresets } from '../inspect/PresetPanel';
+import { ClipPanel } from '../inspect/ClipPanel';
+import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
+
+const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list' };
 
 /** Ruột từng mục của mô-đun Trận = đúng các nhóm của thẻ cũ (Đ2/Đ3), không đổi logic. */
 function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
@@ -69,8 +74,13 @@ function Section({ shell, k, children }: { shell: DvShell; k: DvSection; childre
   return (
     <section ref={ref} className="dv-sec" data-open={open}>
       <button type="button" className="dv-sec-h" aria-expanded={open} aria-controls={`dv-sec-${k}`} onClick={() => shell.toggleSec(k)} data-testid={`dienvo-sec-${k}`}>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-        {sectionLabel(k)}
+        <span className="dv-sec-ico" aria-hidden="true">
+          <DvIco name={SEC_ICO[k]} size={16} />
+        </span>
+        <span className="dv-sec-l">{sectionLabel(k)}</span>
+        <span className="dv-sec-chev" aria-hidden="true">
+          <DvIco name={open ? 'up' : 'down'} size={14} />
+        </span>
       </button>
       {open && (
         <div id={`dv-sec-${k}`} role="region" aria-label={sectionLabel(k)} className="dv-panel" data-testid={`dienvo-panel-${k}`}>
@@ -78,6 +88,25 @@ function Section({ shell, k, children }: { shell: DvShell; k: DvSection; childre
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Công tắc A/B ở đầu Thanh tra (DV2-V, theo concept), nối vào khe A/B của bộ chỉnh (DV2-1c, `ctx.presets`). Bấm khe là áp khe đó, như bấm khe ở
+ * mục Bộ chỉnh A/B. Khe trống thì nút mờ; lưu khe ở mục đó.
+ */
+function AbSwitch({ ctx }: { ctx: DienVoCtx }) {
+  const p = ctx.presets;
+  usePresets(p);
+  const { active } = p.ab;
+  return (
+    <span className="dv-ab" role="group" aria-label={t('dienvo.inspect.ab')} title={t('dienvo.preset.ab_hint')}>
+      {(['A', 'B'] as const).map((s) => (
+        <button key={s} type="button" aria-pressed={active === s} disabled={!p.ab[s]} onClick={() => void p.use(s)} data-testid={`dienvo-insp-ab-${s}`}>
+          {s}
+        </button>
+      ))}
+    </span>
   );
 }
 
@@ -90,9 +119,12 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
   const mod = shell.mod;
   return (
     <aside className="dv-insp dv-col" aria-label={t('dienvo.insp.title')} data-testid="dienvo-insp">
+      <InkMountains className="dv-deco dv-insp-mtn" seed={47} />
       <h3 className="dv-col-h">
-        {t('dienvo.insp.title')}
+        <TitleWash className="dv-col-wash" seed={9} />
+        <span className="dv-col-t">{t('dienvo.insp.title')}</span>
         <span className="dv-col-sub">{moduleLabel(mod)}</span>
+        <AbSwitch ctx={ctx} />
       </h3>
       <div className="dv-col-body">
         <SelTitle ctx={ctx} />
@@ -115,6 +147,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
           </>
         )}
         {mod === 'skill' && <FxBenchPanel ctx={ctx} />}
+        {mod === 'char' && <ClipPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {moduleReady(mod) && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>
