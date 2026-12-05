@@ -5,16 +5,18 @@
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
-//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1]
+// Bàn thử FX (DV2-3a): Phát FX lên bia, ảnh mốc trúng + % điểm chói, Chạy hết mọi timeline Kiếm tu + Lâm Thồn (bảng trong report).
+//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Page, Request } from 'playwright';
 import { gameUrl, watchErrors } from '../lib/browser';
-import { blackVerdict, frameStats, type FrameStats } from '../lib/blackcheck';
+import { blackVerdict, frameStats, glarePct, type FrameStats } from '../lib/blackcheck';
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
+import type { DienVoFxRow } from '../lib/window';
 
 /** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
@@ -44,11 +46,12 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export default {
   name: 'dienvo',
   desc: 'Diễn Võ Trường: mọi đấu trường (kể cả Chơi tay) + mọi mục Thanh tra, mỗi bước một ảnh, khung đen, lỗi console, nút Kiểm toàn bộ; report.json/md',
-  usage: '[--style thuymac|goc] [--level 20] [--nocheck 1]',
+  usage: '[--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]',
   async run(r) {
     const style = opt('--style', 'thuymac');
     const level = opt('--level', '20');
     const runCheck = opt('--nocheck', '0') !== '1';
+    const runFx = opt('--nofx', '0') !== '1';
     const ctx = await r.browser.newContext({ viewport: { width: 1280, height: 720 } });
     const pg = await ctx.newPage();
     const all = watchErrors(pg, { into: r.errors });
@@ -567,6 +570,75 @@ export default {
       await tid(pg, 'dienvo-mod-battle').click();
     }
 
+    // 0f) Bàn thử FX (DV2-3a): Soi chiêu → "Phát FX" (bia 3 rồi 30) → ảnh đúng mốc trúng của vài timeline (Dừng + tua bằng `fx.scrub`, đo % điểm chói
+    // ≥ 250 như #C80) → Chạy hết bản đủ (mọi timeline Kiếm tu + Lâm Thồn từ Thư viện): bảng vào báo cáo; hỏng khi có timeline không phát hoặc lỗi console.
+    let fxRows: DienVoFxRow[] = [];
+    const fxShots: { id: string; t: number; file: string; glare: number; draw: number }[] = [];
+    if (runFx) {
+      const from = all.length;
+      await pg.evaluate(async () => {
+        const d = window.__dienvo!;
+        const s = await d.viewer!.sample('skill');
+        await d.select(s.kind, s.id, s.owner);
+      });
+      await pg.waitForFunction(() => !!window.__dienvo?.viewer && !window.__dienvo.viewer.busy && window.__dienvo.viewer.shown.kind === 'skill', undefined, { timeout: 60_000, polling: 250 });
+      await tid(pg, 'dienvo-soi-fxmode-fx').click();
+      await pg.waitForFunction(() => !!window.__dienvo?.fx?.active && !window.__dienvo.viewer?.busy, undefined, { timeout: 60_000, polling: 250 });
+      await tid(pg, 'dienvo-mod-skill').click();
+      await tid(pg, 'dienvo-fx').waitFor({ timeout: 10_000 });
+      for (const n of [3, 30]) {
+        await tid(pg, `dienvo-soi-fxn-${n}`).click();
+        await wait(2500);
+        await shoot(`fx:n${n}`, from);
+      }
+      await tid(pg, 'dienvo-soi-fxn-3').click();
+      // mốc trúng: chiêu có timing → mốc trúng đầu + 0,08 s; `__kiem`/startAt → 40% độ dài (≤ 1 s, lúc kiếm tới bia)
+      // (không khai báo hàm lồng trong evaluate: tsx chèn `__name` không có ở trang)
+      const all3 = await pg.evaluate(() =>
+        (window.__dienvo!.lib.skill ?? []).flatMap((g) => g.items.flatMap((it) => (it.fx ?? []).map((id) => ({ owner: it.owner ?? '', id })))),
+      );
+      const ids: string[] = [];
+      for (const pick of [(x: { owner: string }) => x.owner === 'kiem_tu', (x: { owner: string }) => x.owner === 'tuyet_thuc', (x: { id: string }) => !x.id.endsWith('__kiem')]) {
+        const hit = all3.find((x) => !ids.includes(x.id) && pick(x));
+        if (hit) ids.push(hit.id);
+      }
+      await pg.evaluate(() => window.__dienvo!.time.setPaused(true));
+      for (const id of ids) {
+        const t = await pg.evaluate(async (x) => {
+          const f = window.__dienvo!.fx!;
+          if (!(await f.play(x))) return -1;
+          const p = f.plan!;
+          const at = p.start ? (p.hitAt[0] ?? 0) + 0.08 : Math.min(1, p.dur * 0.4);
+          f.scrub(at);
+          return at;
+        }, id);
+        if (t < 0) {
+          all.push(`fx: không phát được ${id}`);
+          continue;
+        }
+        await wait(1200);
+        const file = `${tag}-fx-hit-${id}.png`;
+        const png = await pg.screenshot({ path: path.join(r.out, file) });
+        const glare = await glarePct(png);
+        const draw = (await pg.evaluate(() => window.__dienvo!.meters())).drawCalls;
+        fxShots.push({ id, t: Number(t.toFixed(2)), file, glare, draw });
+        console.log(`  fx: ${id} mốc ${t.toFixed(2)} s · chói ${glare}% · draw ${draw}`);
+      }
+      await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
+      const t0 = Date.now();
+      fxRows = await pg.evaluate(() => {
+        const d = window.__dienvo!;
+        return d.fx!.runAll(d.lib);
+      });
+      const bad = fxRows.filter((x) => !x.played || x.errors.length);
+      for (const x of bad) all.push(`fx Chạy hết: ${x.owner}:${x.id} ${x.played ? '' : 'không phát; '}${x.errors.length} lỗi ${x.errors.slice(0, 2).join(' | ')}`);
+      console.log(`  fx Chạy hết: ${fxRows.length - bad.length}/${fxRows.length} đạt, ${Math.round((Date.now() - t0) / 1000)} s`);
+      await tid(pg, 'dienvo-fx-report').scrollIntoViewIfNeeded();
+      await shoot('fx:runall', from);
+      await tid(pg, 'dienvo-soi-fxmode-sim').click();
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
     // 1) đấu trường phát lại (bấm đấu trường ở Soi tự sang Phát lại)
     for (const a of REPLAY_ARENAS) {
       const from = all.length;
@@ -618,7 +690,7 @@ export default {
     const black = rows.filter((x) => x.black);
     const errors = [...new Set(r.errors)];
     const failed = check?.summary.failed ?? [];
-    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null };
+    const report = { renderer: tag, backend: rows[0]?.backend, style, level, url, rows, errors, check: check?.summary ?? null, fx: { shots: fxShots, rows: fxRows } };
     writeJson(r.out, 'report.json', report);
     const md = [
       `# Diễn Võ Trường: pnpm shots dienvo (${tag}, backend ${report.backend}, style ${style})`,
@@ -627,6 +699,20 @@ export default {
       '| --- | --- | --- | --- | --- | --- | --- | --- |',
       ...rows.map((x) => `| ${x.step} | ${x.file} | ${x.frame.lum} | ${x.frame.std} | ${x.drawCalls} | ${x.triangles} | ${x.black ?? 'ok'} | ${x.errors.length} |`),
       '',
+      ...(fxRows.length
+        ? [
+            `## Bàn thử FX: Chạy hết (${fxRows.filter((x) => x.played && !x.errors.length).length}/${fxRows.length} đạt)`,
+            '',
+            '| Timeline | Chủ | Phát | Lỗi | Draw đỉnh | Lưới | Hạt | Kiếm | Nóng ms |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+            ...fxRows.map((x) => `| ${x.id} | ${x.owner} | ${x.played ? 'có' : 'KHÔNG'} | ${x.errors.length} | ${x.draw} | ${x.mesh} | ${x.particles} | ${x.kiem} | ${Math.round(x.warmMs)} |`),
+            '',
+            '| Ảnh mốc trúng | Mốc (s) | Chói ≥250 (%) | Draw |',
+            '| --- | --- | --- | --- |',
+            ...fxShots.map((x) => `| ${x.file} | ${x.t} | ${x.glare} | ${x.draw} |`),
+            '',
+          ]
+        : []),
       check ? `Kiểm toàn bộ (trong trình duyệt): ${check.summary.passed}/${check.summary.total} bước qua, ${check.summary.errors} lỗi console.` : 'Kiểm toàn bộ: bỏ qua (--nocheck 1).',
       ...failed.map((f) => `- hỏng ${f.step}: ${f.why.join(', ')}`),
       '',

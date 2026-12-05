@@ -18,6 +18,7 @@ import { StatusBar } from '../StatusBar';
 import { SwordGroup } from '../SwordGroup';
 import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
+import { FxBenchPanel } from '../inspect/FxBenchPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { ItemsInspector } from '../items/ItemsInspector';
 import { TryOnPanel } from '../items/TryOnPanel';
@@ -155,6 +156,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
             </div>
           </>
         )}
+        {mod === 'skill' && <FxBenchPanel ctx={ctx} />}
         {mod === 'char' && <ClipPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {mod === 'battle' && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}

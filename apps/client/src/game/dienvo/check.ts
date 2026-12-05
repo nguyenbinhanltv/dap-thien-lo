@@ -18,7 +18,8 @@ export type CheckStep =
   | { kind: 'sec'; sec: DvSection }
   | { kind: 'lib'; mod: DvModule }
   | { kind: 'insp' }
-  | { kind: 'ab' };
+  | { kind: 'ab' }
+  | { kind: 'fx' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -33,7 +34,7 @@ export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
 /**
  * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
- * → Thanh tra (núm/hoàn tác/số đo) → Chơi tay → các mục riêng của Chơi tay.
+ * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Chơi tay → các mục riêng của Chơi tay.
  */
 export function checkSteps(): CheckStep[] {
   const replay = DV_ARENAS.filter((a) => a !== 'action');
@@ -46,6 +47,7 @@ export function checkSteps(): CheckStep[] {
     ...LIB_CHECK_MODULES.map((mod): CheckStep => ({ kind: 'lib', mod })),
     { kind: 'insp' },
     { kind: 'ab' },
+    { kind: 'fx' },
     { kind: 'arena', arena: 'action' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
@@ -70,6 +72,7 @@ export function stepLabel(name: string): string {
   if (k === 'anim') return t('dienvo.check.step_anim');
   if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'ab') return t('dienvo.check.step_ab');
+  if (k === 'fx') return t('dienvo.check.step_fx');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
@@ -185,6 +188,8 @@ export interface CheckDeps {
   inspect(): Promise<boolean>;
   /** Bộ chỉnh (DV2-1c): đổi núm → lưu A → đặt lại → lưu B → `\` qua lại đúng giá trị → bản vá + URL khứ hồi; trả về trạng thái cũ. true = qua. */
   ab(): Promise<boolean>;
+  /** Bàn thử FX (DV2-3a): Chạy hết bản rút gọn (mỗi chiêu một timeline) — mọi timeline phát được, 0 lỗi console. Thiếu = bỏ qua (qua). */
+  fx?(): Promise<boolean>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -254,7 +259,16 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       await deps.pickLib(st.mod);
       await deps.wait(SEC_SETTLE_MS);
     }
-    const inspOk = st.kind === 'insp' ? await deps.inspect() : st.kind === 'ab' ? await deps.ab() : st.kind === 'anim' ? ((await deps.anim?.()) ?? false) : true;
+    const inspOk =
+      st.kind === 'insp'
+        ? await deps.inspect()
+        : st.kind === 'ab'
+          ? await deps.ab()
+          : st.kind === 'anim'
+            ? ((await deps.anim?.()) ?? false)
+            : st.kind === 'fx'
+              ? ((await deps.fx?.()) ?? true)
+              : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
@@ -263,7 +277,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       triangles: m.triangles,
       sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
-      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' ? inspOk : true,
+      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'fx' ? inspOk : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
       ...(timeOk !== undefined ? { timeOk } : {}),
     });
