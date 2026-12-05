@@ -21,4 +21,7 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'anim.lunge': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_LUNGE' },
   'anim.springKt': { file: 'apps/client/src/game/character/overlap.ts', name: 'KT_SPRING' },
   'anim.springLt': { file: 'apps/client/src/game/character/overlap.ts', name: 'LT_SPRING' },
+  // DV2-4b: cảm giác trúng đòn (hiển thị client)
+  'mon.hitReact': { file: 'apps/client/src/game/combat/hitreact.ts', name: 'HIT_REACT' },
+  'mon.minion': { file: 'apps/client/src/game/action/minionPool.ts', name: 'MINION_FX' },
 };

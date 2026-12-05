@@ -17,7 +17,7 @@ import { blackVerdict, frameStats, glarePct, type FrameStats } from '../lib/blac
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
-import type { DienVoFxRow, DienVoMonRow } from '../lib/window';
+import type { DienVoFxRow, DienVoG1, DienVoMonRow } from '../lib/window';
 
 /** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
@@ -292,6 +292,7 @@ export default {
     //     26 m), phát clip đòn: Thanh thời gian có mốc trúng (dữ liệu) hoặc ghi "chưa có mốc"; mỗi boss một ảnh.
     let monRows: DienVoMonRow[] = [];
     let monMd = '';
+    let monG1: DienVoG1 | null = null;
     {
       const from = all.length;
       await tid(pg, 'dienvo-mod-monster').click();
@@ -303,6 +304,9 @@ export default {
       console.log(
         `  quái: duyệt ${sum.total} mục trong ${((Date.now() - t0) / 1000).toFixed(0)} s: tải ${sum.loaded}, khối ${sum.block}, lỗi ${sum.errors}, tràn khung ${JSON.stringify(sum.over)}, thiếu clip chuẩn ${sum.missing}`,
       );
+      // DV2-4b ("Chạy tất cả quái"): mỗi mục tung từng đòn trên ActionSim cục bộ; cờ thiếu clip / cỡ lạ / lệch khung trúng > 50 ms (cờ chỉ báo, không làm hỏng)
+      console.log(`  quái: đòn đo được ${sum.attacks}, không ra đòn ${sum.harmless}, cờ ${JSON.stringify(sum.flags)}, lệch lớn nhất ${sum.skewMax} ms; tràn khung Biển Quái ${sum.overIds.horde.length}, Chơi tay ${sum.overIds.action.length}`);
+      for (const x of monRows.filter((x) => x.loaded && !x.harmless && !(x.atk.basic && x.atk.basic.dmg > 0))) all.push(`quái ${x.kind}:${x.id}: không đo được đòn thường trên mô phỏng`);
       for (const x of monRows.filter((x) => !x.loaded)) all.push(`quái ${x.kind}:${x.id}: không tải được (${x.why})`);
       for (const x of monRows.filter((x) => x.errors.length)) all.push(`quái ${x.kind}:${x.id}: ${x.errors.length} lỗi console (${x.errors[0]})`);
       await tid(pg, 'dienvo-mon-table').waitFor({ timeout: 10_000 });
@@ -356,6 +360,66 @@ export default {
         await pg.evaluate(() => window.__dienvo!.mon.frame(false));
         await wait(1200);
         await shoot('mon-soi', f3);
+      }
+      // DV2-4b: nút "Đánh" — Ải Chủ có đặc chiêu tung đặc chiêu (vạch báo + viền vùng thật + ba mốc trên Thanh thời gian), quái thường tung đòn thường;
+      // thử cảm giác trúng đòn lên hình nộm; bầy Biển Quái 300 con của quái đang soi + đo G1 qua bộ đo
+      {
+        const pickMon = async (id: string, kind: 'monster' | 'boss', enemy: string): Promise<void> => {
+          await pg.evaluate(({ id, kind }) => window.__dienvo!.mon.pick(id, kind), { id, kind });
+          await pg.waitForFunction(
+            (e) => {
+              const d = window.__dienvo!;
+              return !d.viewer?.busy && d.mon.state().id === e && !!d.mon.state().size && !!d.mon.strike()?.can.basic;
+            },
+            enemy,
+            { timeout: 60_000, polling: 250 },
+          );
+        };
+        const boss = monRows.find((x) => x.loaded && !x.block && x.kind === 'boss' && x.atk.special);
+        const plain = monRows.find((x) => x.loaded && !x.block && x.kind === 'monster' && x.cls === 'mon');
+        for (const [x, kind] of [
+          [boss, 'special'],
+          [plain, 'basic'],
+        ] as const) {
+          if (!x) {
+            all.push(`quái: không có mục ${kind === 'special' ? 'Ải Chủ có đặc chiêu' : 'quái thường'} để thử nút Đánh`);
+            continue;
+          }
+          const f4 = all.length;
+          await pickMon(x.id, x.kind, x.enemy);
+          // chụp giữa đòn (vạch báo đang kín dần + viền vùng thật), rồi chờ xong để đọc ba mốc
+          const res = pg.evaluate((k) => window.__dienvo!.mon.attack(k), kind);
+          await wait(kind === 'special' ? 450 : 200);
+          await shoot(`mon-attack-${kind}-mid`, f4);
+          const r4 = await res;
+          await wait(150);
+          const marks = await tid(pg, 'dienvo-tl-mark-dmg').count();
+          console.log(`  đánh ${x.id} (${kind}): ${r4 ? `sát thương ${Math.round(r4.dmg * 1000)} ms, khung trúng ${r4.hit === null ? '–' : Math.round(r4.hit * 1000)} ms, vạch kín ${r4.tele === null ? '–' : Math.round(r4.tele * 1000)} ms, lệch ${r4.skewHit ?? '–'} ms, vùng ${r4.zone ? `${r4.zone.at} r=${r4.zone.r}` : '–'}` : 'KHÔNG ra đòn'}`);
+          if (!r4 || !(r4.dmg > 0)) all.push(`đánh ${x.id} (${kind}): không có khung sát thương`);
+          else {
+            if (!r4.zone) all.push(`đánh ${x.id} (${kind}): không dò được vùng sát thương thật`);
+            if (kind === 'special' && r4.tele === null) all.push(`đánh ${x.id}: đặc chiêu không có vạch báo kín`);
+            if (!marks) all.push(`đánh ${x.id} (${kind}): Thanh thời gian không có mốc sát thương`);
+          }
+          await shoot(`mon-attack-${kind}`, f4);
+        }
+        // cảm giác trúng đòn lên hình nộm (hiện hình nộm ở chỗ bia) và lên quái
+        const f5 = all.length;
+        const feel = await pg.evaluate(() => [window.__dienvo!.mon.hitfeel('dummy', 'all'), window.__dienvo!.mon.hitfeel('mon', 'knock')]);
+        if (!feel[0] || !feel[1]) all.push(`cảm giác trúng đòn: ${JSON.stringify(feel)}`);
+        await wait(60);
+        await shoot('mon-feel', f5);
+        // bầy 300 con của quái đang soi + G1 qua bộ đo (số đo nhanh; cổng thật là `pnpm shots horde --mode sim`)
+        const f6 = all.length;
+        const g1 = await pg.evaluate(() => window.__dienvo!.mon.horde(300, { measure: 2500 }));
+        console.log(`  bầy trong phòng: ${g1 ? `${g1.crowd} con ${g1.mon}, draw p95 ${g1.drawP95}, CPU p95 ${g1.cpuP95} ms → G1 ${g1.ok ? 'đạt' : 'CHƯA đạt'} (${g1.view})` : 'không đo được'}`);
+        if (!g1 || g1.crowd < 300) all.push(`bầy trong phòng: ${g1 ? `chỉ ${g1.crowd} con` : 'không sinh/đo được'}`);
+        await tid(pg, 'dienvo-mon-g1')
+          .waitFor({ timeout: 10_000 })
+          .catch(() => all.push('bầy trong phòng: Thanh tra không hiện bảng G1'));
+        await shoot('mon-horde', f6);
+        await pg.evaluate(() => window.__dienvo!.mon.horde(0));
+        monG1 = g1;
       }
       await tid(pg, 'dienvo-mod-battle').click();
     }
@@ -909,7 +973,9 @@ export default {
       '',
       errors.length ? `## Lỗi console (${errors.length})\n\n` + errors.map((e) => `- ${e}`).join('\n') : 'Lỗi console: 0.',
       '',
-      `## Mô-đun Quái: Mở tất cả (${monRows.length} mục)`,
+      `## Mô-đun Quái: Chạy tất cả quái (${monRows.length} mục)`,
+      '',
+      monG1 ? `Bầy trong phòng (DV2-4b, số đo nhanh): ${monG1.crowd} con ${monG1.mon}, draw p95 ${monG1.drawP95} (max ${monG1.drawMax}), CPU p95 ${monG1.cpuP95} ms (tb ${monG1.cpuAvg}) → G1 ${monG1.ok ? 'đạt' : 'chưa đạt'} (${monG1.view}).` : 'Bầy trong phòng: không đo.',
       '',
       monMd,
       '',

@@ -2,6 +2,7 @@
 // Phần thuần (không import three): ghi thẳng vào ba mảng của bầy (tư thế, hoạt ảnh, hiệu ứng) qua mặt `CrowdSink`, nên test node chạy được.
 // Bản thể luôn dồn kín [0, n): bỏ một bản thể thì chép bản thể cuối vào chỗ trống (`move`). Quái chết đã rời `MinionField` ngay trong bước mô phỏng,
 // nên bể tự giữ xác: bật lùi theo hướng đòn, phát clip chết và tan mực rồi mới trả ô. Không cấp phát trong vòng mỗi khung.
+import { tunables } from '../../base/tune';
 
 /** Mặt ghi của `CrowdMesh` mà bể cần. */
 export interface CrowdSink {
@@ -27,22 +28,26 @@ export const POOL_BITE = 1;
 export const POOL_RISE = 2;
 export const POOL_DYING = 3;
 
-export const MINION_FX = {
+/**
+ * Hằng số hình của quái lính (chỉ trình bày; chỉnh sống ở Diễn Võ Trường, mô-đun Quái, nhóm `mon.minion`). `dieSec` còn quyết nhịp clip chết lúc
+ * dựng bể (`dieRate`), nên đổi núm này chỉ áp đủ cho bể dựng sau đó.
+ */
+export const MINION_FX = tunables('mon.minion', {
   /** Chớp trúng đòn (giây), khớp `TM_HURT_DUR`. */
-  flashSec: 0.22,
+  flashSec: { v: 0.22, min: 0.02, max: 1, step: 0.01, unit: 's', label: 'dienvo.knob.minion.flashSec' },
   /** Hiện dần lúc sinh (giây). */
-  riseSec: 0.3,
+  riseSec: { v: 0.3, min: 0.02, max: 2, step: 0.01, unit: 's', label: 'dienvo.knob.minion.riseSec' },
   /** Từ lúc chết tới lúc trả ô (giây): clip chết phát nhanh, mực tan từ `dissolveFrom` phần đầu. */
-  dieSec: 0.62,
-  dissolveFrom: 0.3,
+  dieSec: { v: 0.62, min: 0.1, max: 3, step: 0.02, unit: 's', label: 'dienvo.knob.minion.dieSec' },
+  dissolveFrom: { v: 0.3, min: 0, max: 0.95, step: 0.01, label: 'dienvo.knob.minion.dissolveFrom' },
   /** Vận tốc bật lùi của xác (m/s) và hệ số hãm (1/giây). */
-  knock: 6.5,
-  knockDamp: 7,
+  knock: { v: 6.5, min: 0, max: 20, step: 0.1, unit: 'm/s', label: 'dienvo.knob.minion.knock' },
+  knockDamp: { v: 7, min: 0.5, max: 30, step: 0.5, unit: '1/s', label: 'dienvo.knob.minion.knockDamp' },
   /** Hệ số bám theo vị trí mô phỏng (1/giây): mô phỏng 30 Hz, vẽ 60+ Hz. */
-  follow: 22,
+  follow: { v: 22, min: 1, max: 60, step: 1, unit: '1/s', label: 'dienvo.knob.minion.follow' },
   /** Tốc độ quay mặt (1/giây). */
-  turn: 14,
-} as const;
+  turn: { v: 14, min: 1, max: 60, step: 1, unit: '1/s', label: 'dienvo.knob.minion.turn' },
+});
 
 export interface MinionPoolOpts {
   /** Chỉ số clip trong VAT. */
@@ -190,6 +195,11 @@ export class MinionPool {
     const a = 1 - Math.exp(-dt * MINION_FX.follow);
     const at = 1 - Math.exp(-dt * MINION_FX.turn);
     const damp = Math.exp(-dt * MINION_FX.knockDamp);
+    // đọc núm một lần mỗi khung (vòng dưới chạy cho từng con)
+    const dieSec = MINION_FX.dieSec;
+    const dFrom = MINION_FX.dissolveFrom;
+    const dSpan = 1 - dFrom;
+    const riseSec = MINION_FX.riseSec;
     // duyệt ngược: trả ô chép bản thể cuối (đã xử lý) vào chỗ trống
     for (let k = this.n - 1; k >= 0; k--) {
       const p = k * 4;
@@ -207,8 +217,8 @@ export class MinionPool {
         pose[p + 2] = pose[p + 2]! + kz[k]! * dt;
         kx[k] = kx[k]! * damp;
         kz[k] = kz[k]! * damp;
-        const u = 1 - left / MINION_FX.dieSec;
-        fx[p + 1] = u <= MINION_FX.dissolveFrom ? 0 : (u - MINION_FX.dissolveFrom) / (1 - MINION_FX.dissolveFrom);
+        const u = 1 - left / dieSec;
+        fx[p + 1] = u <= dFrom ? 0 : (u - dFrom) / dSpan;
         continue;
       }
       const s = slot[k]!;
@@ -220,7 +230,7 @@ export class MinionPool {
       if (st !== POOL_RUN) {
         const left = timer[k]! - dt;
         timer[k] = left;
-        if (st === POOL_RISE) fx[p + 1] = left > 0 ? left / MINION_FX.riseSec : 0;
+        if (st === POOL_RISE) fx[p + 1] = left > 0 ? left / riseSec : 0;
         if (left <= 0) {
           state[k] = POOL_RUN;
           if (st === POOL_BITE) m.setClip(k, this.o.clips.run, this.o.runRate);

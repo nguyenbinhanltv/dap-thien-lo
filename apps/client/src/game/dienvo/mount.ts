@@ -31,6 +31,7 @@ import { tuneRegistry } from '../../base/tune';
 import { dvTune, type DvTune } from './tune';
 import { knobHub } from '../../ui/dienvo/inspect/source';
 import { Probe, attachMeterChannels } from './probe';
+import { DvMonHorde, frameCpuMeter } from './monHorde';
 import { dvUndo, type UndoStack } from './undo';
 import { DvPresets, urlState } from './presets';
 import { installLiveHot, liveData, type LiveData } from './liveData';
@@ -172,7 +173,15 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     return true;
   };
   Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
-  ctx.mon = new DvMonApi({ select: (kind, id) => ctx.select(kind, id), viewer: () => ctx.viewer });
+  // bầy Biển Quái + G1 của mô-đun Quái (DV2-4b) dựng sau bộ đo (bên dưới); host đọc muộn
+  let monHorde: DvMonHorde | null = null;
+  ctx.mon = new DvMonApi({
+    select: (kind, id) => ctx.select(kind, id),
+    viewer: () => ctx.viewer,
+    get horde() {
+      return monHorde;
+    },
+  });
   // chọn đối tượng (không phải cảnh) ở Thư viện/palette/`select` → sân sang Soi (DV2-0c). Gắn SAU khi khôi phục lựa chọn đã nhớ:
   // mở URL cũ (Phát lại, Chơi tay) không tự nhảy sang Soi
   const dropFollow = dvSelection.on((s) => {
@@ -201,6 +210,10 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   const dropProbe = attachMeterChannels(probe, () => Math.max(0, eng.lastRender.drawCalls - dbg.cost()));
   // kênh FX (DV2-3a): lưới trong pool, hạt, instance bộ Kiếm tu, lượt phát của bàn thử
   const dropFxProbe = attachFxChannels(probe, eng, ctx.fx);
+  // kênh G1 (DV2-4b): ms CPU của `Game.frame()` (bọc như `pnpm shots horde`) + số quái của bầy; nút sinh bầy / đo G1 ở mô-đun Quái
+  const cpuMeter = frameCpuMeter(eng);
+  const dropG1Probe = [probe.channel('cpu', () => cpuMeter.last(), 'ms'), probe.channel('crowd', () => ctx.crowd.n)];
+  monHorde = new DvMonHorde({ crowd: ctx.crowd, probe, mon: () => ctx.viewer?.monBench?.id ?? null, view: () => (window.innerWidth <= 700 ? 'phone' : 'desktop') });
   ctx.probe = probe;
   ctx.knobs = knobHub;
   knobHub.setDefault(tuneRegistry);
@@ -249,6 +262,10 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     dropFollow();
     dropProbe();
     dropFxProbe();
+    for (const d of dropG1Probe) d();
+    cpuMeter.dispose();
+    monHorde?.dispose();
+    monHorde = null;
     probe.dispose();
     dvUndo.clear();
     knobHub.use(null);

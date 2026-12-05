@@ -195,6 +195,10 @@
 .dv-tl-bar-seg { position: absolute; top: 8px; height: 12px; border-radius: var(--dv-r-pill); background: color-mix(in srgb, var(--u-tm-wash) 80%, var(--u-tm-paper)); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--u-tm-ink) 12%, transparent); }
 .dv-tl-bar-seg[data-tone='gold'] { background: var(--u-tm-gold-soft); }
 .dv-tl-bar-seg[data-tone='jade'] { background: var(--u-tm-celadon); }
+/* DV2-4b: hàng vạch báo của quái (màu cảnh báo của địch, nhạt) + dải vàng của độ lệch khung trúng ↔ sát thương */
+.dv-tl-bar-seg[data-tone='warn'] { background: color-mix(in srgb, var(--u-tm-dot) 38%, var(--u-tm-paper)); }
+.dv-tl-bar-seg[data-tone='skew'] { background: var(--u-tm-gold); box-shadow: 0 0 0 1px var(--u-tm-gold-deep); }
+.dv-tl-lane .dv-tl-mk[data-kind='dmg'], .dv-tl-lane .dv-tl-mk[data-kind='tele'] { top: 7px; }
 /* mốc clip (DV2-2a, clip.css) canh giữa thanh của hàng cao 28 px */
 .dv-tl-lane .dv-tl-mk { top: 9px; }
 .dv-tl-lane .dv-tl-mk[data-kind='foot'] { top: 8px; }
