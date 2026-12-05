@@ -11,7 +11,8 @@ import type { KnobSpec, KnobVal } from './source';
 // Bàn thử FX ở Thanh tra mô-đun Chiêu (DV2-3a): timeline phát, bố trí bia, biến trạng thái xem (Kiếm Ý/Ấn, cấp chiêu, fxq, phong cách kiếm,
 // xem như FX của người khác), số làm nóng/đỉnh, Chạy hết. Biến trạng thái là của phòng tập (không phải `tunables`): không ghi gì ra ngoài.
 
-const DEF_VIEW: Pick<FxView, 'kiemY' | 'marks' | 'lv' | 'others' | 'pinSim'> = { kiemY: FX_STATE_RANGE.kiemY[1], marks: FX_STATE_RANGE.marks[1], lv: 1, others: false, pinSim: false };
+// khớp giá trị đầu của `DvFxBench.view` (chấm "đã đổi" so với đây)
+const DEF_VIEW: Pick<FxView, 'kiemY' | 'marks' | 'lv' | 'others' | 'pinSim'> = { kiemY: 0, marks: 0, lv: 1, others: false, pinSim: false };
 
 const styleLabel = (k: string): string => t(`idle.set.sword.${k}`);
 const qLabel = (q: string): string => t(`dienvo.disp.q_${q}`);

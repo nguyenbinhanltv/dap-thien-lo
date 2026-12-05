@@ -590,9 +590,11 @@ export class DvViewer {
         const far = o.dist + (Math.ceil(o.count / 10) - 1) * 1.6;
         const span = Math.min(10, o.count) * 1.6;
         const side = rot(fwd, Math.PI / 2);
-        const look = unit(side.x - fwd.x * 0.45, side.z - fwd.z * 0.45);
+        // một bia: nhìn ngang tuyến; nhiều bia: chếch 3/4 từ sau lưng nhân vật, cao hơn, để hàng/vòng cung không chồng lên nhau theo chiều sâu
+        const many = o.count > 1;
+        const look = many ? unit(side.x * 0.6 - fwd.x, side.z * 0.6 - fwd.z) : unit(side.x - fwd.x * 0.45, side.z - fwd.z * 0.45);
         const mid = { x: a.home.x + fwd.x * far * 0.5, z: a.home.z + fwd.z * far * 0.5 };
-        this.frame(`${this.seq}:fx:${o.count}:${o.layout}:${o.dist}`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(Math.max(far + 3, span), 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.3 }));
+        this.frame(`${this.seq}:fx:${o.count}:${o.layout}:${o.dist}`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(Math.max(far + 3, span), 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: many ? 0.5 : 0.3 }));
       } else if (a) {
         if (k === 'skill' && !foe) {
           // hình nộm chưa vào sân (đợt đầu): chờ để khung cả tuyến người → hình nộm
