@@ -4,12 +4,14 @@ import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
+import { runVerdict } from '../../game/dienvo/fxbenchData';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
 import { LAYER_CHECK_CLIP, layersCheck } from '../../game/dienvo/layerCtl';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
+import { labBench } from '../../game/dienvo/itemLab';
 import { logger } from '../../base/log';
 import { openBlock } from './inspect/InspectBody';
 import { abCheck, knobUndoCheck, probeCheck } from './inspect/selfCheck';
@@ -45,13 +47,18 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       ctx.shell.setShown(true);
       if (!ctx.shell.cols.lib) ctx.shell.toggleCol('lib');
       const first = ctx.lib[m][0]?.items[0];
+      // Vật phẩm (DV2-5b): ô xem trước 3D tắt thì canvas dừng vẽ (draw 0 = "khung trống"); bước kiểm luôn mở ô xem trước
+      if (m === 'item') labBench().set({ preview: true });
       ctx.shell.setMod(m);
       if (first) await pickItem(ctx, first);
     },
     libShown: (m) => {
       const s = dvSelection.get();
       const el = document.querySelector('[data-testid="dienvo-lib-item"][aria-selected="true"]');
-      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0;
+      const shown = (q: string): boolean => (document.querySelector(q)?.getClientRects().length ?? 0) > 0;
+      // Vật phẩm (DV2-5a): tấm lưới + thẻ món đồ của mục vừa chọn cũng phải hiện
+      const items = m !== 'item' || (shown('[data-testid="dienvo-items-grid"]') && shown(`[data-testid="dienvo-items-card"][data-bp="${CSS.escape(s?.id ?? '')}"]`));
+      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0 && items;
     },
     inspect: async () => {
       // Thanh tra mô-đun Trận, mục Núm mở; sổ núm chưa có nhóm cam./stage. thì dùng tạm nguồn mẫu (không đổi gì trên sân)
@@ -94,6 +101,14 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       });
       if (!r.ok) logger('dienvo').warn(`Kiểm Bộ chỉnh: núm ${r.knob} hỏng ${r.why.join(', ')}`);
       return r.ok;
+    },
+    fx: async () => {
+      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX
+      if (!ctx.fx) return true;
+      const rows = await ctx.fx.runAll(ctx.lib, { quick: true });
+      const v = runVerdict(rows);
+      if (!v.ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console`);
+      return v.ok;
     },
     meters: () => ctx.meters(),
     takeErrors,
@@ -206,6 +221,14 @@ function go(ctx: DienVoCtx, run: CheckRun): void {
   });
 }
 
+/** Bắt đầu một lượt Kiểm toàn bộ (nút ▷ của thanh trên, DV2-V); đang chạy thì bỏ qua. */
+export const startCheck = (ctx: DienVoCtx): void => go(ctx, { next: 0, results: [] });
+/** Bước đang chạy của lượt kiểm (null = rảnh) và tổng số bước, cho nút ở thanh trên. */
+export function useCheckBusy(): { busy: number | null; total: number } {
+  const { busy } = useSyncExternalStore(subscribe, () => live, () => live);
+  return { busy, total: checkSteps().length };
+}
+
 /**
  * Chạy tiếp lượt kiểm đang dở sau khi trang tải lại (vào/ra Chơi tay, vào Soi). Gắn ở vỏ (luôn có), không ở nút: trang tải lại có thể mở
  * mô-đun khác Trận (Soi theo lựa chọn đã nhớ), khi đó Thanh tra không có nút này.
@@ -230,7 +253,7 @@ export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const sum = res ? summarize(res) : null;
   return (
     <>
-      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => go(ctx, { next: 0, results: [] })} data-testid="dienvo-check">
+      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => startCheck(ctx)} data-testid="dienvo-check">
         {busy !== null ? t('dienvo.check.busy', { n: busy, total }) : t('dienvo.check.btn')}
       </BrushButton>
       {sum && (

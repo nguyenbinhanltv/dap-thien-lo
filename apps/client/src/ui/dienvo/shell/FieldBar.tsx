@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { FLAGS } from '../../../base/flags';
 import { DV_FIELDS, onReplayStage, type DvField } from '../../../game/dienvo/field';
+import { DV_FX_COUNTS, DV_FX_MODES } from '../../../game/dienvo/fxbenchData';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { findItem, type DvLibrary } from '../../../game/dienvo/library';
 import type { DvSel } from '../../../game/dienvo/selection';
@@ -34,11 +35,15 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
   const [, bump] = useState(0);
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);
   useEffect(() => ctx.viewer?.onChange(() => bump((n) => n + 1)), [ctx]);
+  useEffect(() => ctx.fx?.onChange(() => bump((n) => n + 1)), [ctx]);
   const cur = ctx.field.mode;
   const v = cur === 'soi' ? ctx.viewer : null;
   const pick = (f: DvField): void => ctx.field.set(f, ctx.viewer?.sel ?? null);
   // `?dienvo=gm`: sân khấu phát trận của server, chỉ có Phát lại
   const fields = FLAGS.dienvoGm ? (['replay'] as const) : DV_FIELDS;
+  // chiêu: Phát FX (bàn thử, 1/3/5/30 bia) hoặc Trận mô phỏng (hình nộm 1–3) — DV2-3a
+  const fx = v?.shown.kind === 'skill' ? ctx.fx : null;
+  const fxMode = fx?.mode === 'fx';
   return (
     <div className="dv-fieldbar" data-testid="dienvo-fieldbar">
       <nav className="dv-fields" role="tablist" aria-label={t('dienvo.field.label')}>
@@ -63,8 +68,27 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
             <small>{kindLabel(v.shown.kind)}</small>
             <b data-testid="dienvo-soi-name">{selName(v.shown, ctx.lib)}</b>
           </span>
+          {fx && (
+            <span className="dv-soi-dum" role="group" aria-label={t('dienvo.fx.mode')}>
+              {DV_FX_MODES.map((m) => (
+                <button key={m} type="button" className="dv-field" aria-pressed={fx.mode === m} onClick={() => v.setFxMode(m)} data-testid={`dienvo-soi-fxmode-${m}`}>
+                  {m === 'fx' ? t('dienvo.fx.mode_fx') : t('dienvo.fx.mode_sim')}
+                </button>
+              ))}
+            </span>
+          )}
+          {fx && fxMode && (
+            <span className="dv-soi-dum" role="group" aria-label={t('dienvo.fx.targets')}>
+              <small>{t('dienvo.fx.targets')}</small>
+              {DV_FX_COUNTS.map((n) => (
+                <button key={n} type="button" className="dv-field" aria-pressed={fx.opts.count === n} onClick={() => fx.setOpts({ count: n })} data-testid={`dienvo-soi-fxn-${n}`}>
+                  {n}
+                </button>
+              ))}
+            </span>
+          )}
           {/* số hình nộm chỉ có nghĩa khi soi chiêu (đòn vào nhiều mục tiêu); clip/nhân vật đứng một mình (DV2-2b) */}
-          {v.shown.kind === 'skill' && (
+          {!fxMode && v.shown.kind === 'skill' && (
             <span className="dv-soi-dum" role="group" aria-label={t('dienvo.soi.dummies')}>
               <small>{t('dienvo.soi.dummies')}</small>
               {[1, 2, 3].map((n) => (

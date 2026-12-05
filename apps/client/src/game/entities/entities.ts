@@ -145,6 +145,11 @@ export class EntityManager {
   readonly bars = new HeadBars();
   /** Bật khi có cắt cảnh: thanh máu và nhãn tên trên đầu ẩn đi. */
   tagsHidden = false;
+  /**
+   * Phòng tập dev (Diễn Võ, Soi, DV2-V): quái có id trả true được thay HÌNH bằng vật khác (hình nộm gỗ) → ẩn model, bảng tên, thanh máu;
+   * mô phỏng, đòn trúng, số sát thương giữ nguyên. Mặc định null (game không dùng).
+   */
+  monSwap: ((id: string) => boolean) | null = null;
   /** Boss đang có thanh máu lớn trên HUD (engine đặt mỗi lần đồng bộ HUD): bảng tên 3D của nó ẩn đi. */
   hudBossId = '';
   /** Chế độ chơi tay (bầy đông): quái thường không mang bảng tên, chỉ tinh anh/boss. */
@@ -467,6 +472,8 @@ export class EntityManager {
         v.model.root.position.y -= bd * v.model.height * 1.2;
         hidden = bd >= 0.98;
       }
+      const swapped = this.monSwap !== null && this.monSwap(id);
+      if (swapped) hidden = true;
       // Quái/boss hiển thị texture Tripo/GLB gốc (không mực: thang mực, viền mực, tan/loang chân đã gỡ 01/12).
       v.model.root.visible = !(dead && (v as MonVis & { deadFor?: number }).deadFor! > 3) && !hidden;
       const vv = v as MonVis & { deadFor?: number };
@@ -475,7 +482,7 @@ export class EntityManager {
       vv.deadFor = dead ? (vv.deadFor ?? 0) + dt : 0;
       const engaged = id === targetId || s.st === MS_CHASE || s.st === MS_ATTACK;
       const a = v.bar.tick(s.hp, s.mhp, engaged, dead, dt, this.time);
-      if (a > 0) {
+      if (a > 0 && !swapped) {
         const r = v.model.root;
         bars.push(
           r.position.x,

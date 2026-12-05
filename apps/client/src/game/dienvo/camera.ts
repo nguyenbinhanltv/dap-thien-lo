@@ -39,6 +39,8 @@ export function actionCamHost(stage: ActionStage): DvCamHost {
 
 export class DvCamera {
   mode: DvCamMode | null = null;
+  /** Kéo trái = tịnh tiến (công cụ Di chuyển của ô sân); false = kéo trái xoay (công cụ Xoay, mặc định). */
+  leftPan = false;
   private free: FreeCam | null = null;
   private readonly unbind: () => void;
 
@@ -46,7 +48,7 @@ export class DvCamera {
     eng: Game,
     private readonly host: DvCamHost,
   ) {
-    this.unbind = bindFreeCam(eng.renderer.domElement, () => this.free);
+    this.unbind = bindFreeCam(eng.renderer.domElement, () => this.free, () => this.leftPan);
   }
 
   get modes(): readonly DvCamMode[] {

@@ -36,6 +36,11 @@ export class DvViewOffset {
     window.addEventListener('resize', this.onWin);
   }
 
+  /** Ô đang căn theo (ô sân, hay ô xem trước 3D của mô-đun Vật phẩm, DV2-5b). */
+  get el(): HTMLElement | null {
+    return this.cell;
+  }
+
   /** Ô sân (`.dv-stage`) để căn theo; null = gỡ. */
   attach(cell: HTMLElement | null): void {
     if (this.cell) this.ro?.unobserve(this.cell);

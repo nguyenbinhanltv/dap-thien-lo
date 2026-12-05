@@ -11,6 +11,7 @@ import { ProbePanel } from './ProbePanel';
 import { PresetPanel } from './PresetPanel';
 import { LivePanel } from './LivePanel';
 import { knobHub } from './source';
+import { DvIco, type DvIcoName } from '../shell/Deco';
 import './inspect.css';
 
 // Phần chung của Thanh tra ở mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn + hoàn tác, (DV2-1c) dòng "Lưu vào JSON" khi đối tượng
@@ -55,6 +56,7 @@ export function openBlock(b: InspBlock): void {
   if (!o.includes(b)) setOpenNow(BLOCKS.filter((x) => x === b || o.includes(x)));
 }
 
+const BLOCK_ICO: Record<InspBlock, DvIcoName> = { knobs: 'knob', ab: 'copy', probe: 'probe', notes: 'note' };
 const blockLabel = (b: InspBlock): string =>
   b === 'knobs' ? t('dienvo.inspect.knobs') : b === 'ab' ? t('dienvo.inspect.ab') : b === 'probe' ? t('dienvo.inspect.probe') : t('dienvo.inspect.notes');
 
@@ -62,8 +64,13 @@ function Block({ b, open, toggle, children }: { b: InspBlock; open: boolean; tog
   return (
     <section className="dv-sec dv-ib" data-open={open}>
       <button type="button" className="dv-sec-h" aria-expanded={open} aria-controls={`dv-ib-${b}`} onClick={toggle} data-testid={`dienvo-ib-${b}`}>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-        {blockLabel(b)}
+        <span className="dv-sec-ico" aria-hidden="true">
+          <DvIco name={BLOCK_ICO[b]} size={16} />
+        </span>
+        <span className="dv-sec-l">{blockLabel(b)}</span>
+        <span className="dv-sec-chev" aria-hidden="true">
+          <DvIco name={open ? 'up' : 'down'} size={14} />
+        </span>
       </button>
       {open && (
         <div id={`dv-ib-${b}`} role="region" aria-label={blockLabel(b)} className="dv-panel" data-testid={`dienvo-ib-panel-${b}`}>
@@ -126,9 +133,12 @@ export function InspectBlocks({ ctx, mod }: { ctx: DienVoCtx; mod: DvModule }) {
   return (
     <div className="dv-secs dv-ibs" role="group" aria-label={t('dienvo.inspect.blocks')}>
       <LivePanel live={ctx.liveJson} sel={sel} />
-      <Block b="knobs" open={open.includes('knobs')} toggle={() => toggle('knobs')}>
-        <KnobPanel mod={mod} src={src} undo={ctx.undo} />
-      </Block>
+      {/* Vật phẩm (DV2-5a) không có núm hình: điều khiển của thẻ món đồ là trạng thái xem, nằm ở trên */}
+      {mod !== 'item' && (
+        <Block b="knobs" open={open.includes('knobs')} toggle={() => toggle('knobs')}>
+          <KnobPanel mod={mod} src={src} undo={ctx.undo} />
+        </Block>
+      )}
       <Block b="ab" open={open.includes('ab')} toggle={() => toggle('ab')}>
         <PresetPanel ctx={ctx} onCompared={() => openBlock('probe')} />
       </Block>

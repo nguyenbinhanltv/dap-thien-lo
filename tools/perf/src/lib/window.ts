@@ -265,10 +265,26 @@ export interface ActionDebug {
 }
 
 /** `window.__dienvo`: phòng tập Diễn Võ Trường (`?dienvo=1`, apps/client/src/game/dienvo/mount.ts). */
+/** Một dòng "Chạy hết" của bàn thử FX (giữ khớp FxRunRow của game/dienvo/fxbench.ts). */
+export interface DienVoFxRow {
+  id: string;
+  skill: string;
+  owner: string;
+  played: boolean;
+  errors: string[];
+  draw: number;
+  mesh: number;
+  particles: number;
+  kiem: number;
+  warmMs: number;
+}
+
 export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Engine game (chỉ cờ dev đọc ở shots): `devHoldRender` = canvas dừng vẽ (mô-đun Vật phẩm tắt ô xem trước 3D, DV2-5b). */
+  eng: { devHoldRender: boolean };
   /** Chế độ sân (DV2-0c, game/dienvo/field.ts). */
   field: { mode: 'soi' | 'replay' | 'action' | 'horde' };
   /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `?dienvo=gm`. */
@@ -303,6 +319,24 @@ export interface DienVoDebug {
   };
   /** Lớp vẽ kiểm tra (DV2-2b, game/dienvo/debugDraw.ts). */
   debugDraw: { set(kind: string, on: boolean): void; stats(): { segs: number; draws: number }; cost(): number };
+  /** Bàn thử FX (DV2-3a, game/dienvo/fxbench.ts): phát lẻ timeline lên bia, biến trạng thái xem, Chạy hết; null ở Chơi tay / `?dienvo=gm`. */
+  fx: {
+    mode: 'fx' | 'sim';
+    active: boolean;
+    running: boolean;
+    tlId: string;
+    elapsed: number;
+    plan: { id: string; start: boolean; hitAt: number[]; dur: number } | null;
+    lastWarm: { id: string; ms: number; at: number } | null;
+    peak: { draw: number; mesh: number; particles: number; kiem: number };
+    opts: { count: number; layout: 'row' | 'arc'; dist: number };
+    report: DienVoFxRow[];
+    play(id?: string): Promise<boolean>;
+    scrub(t: number): void;
+    setOpts(o: { count?: number; layout?: 'row' | 'arc'; dist?: number }): void;
+    setView(k: string, v: unknown): void;
+    runAll(lib: unknown, o?: { quick?: boolean; ids?: readonly string[] }): Promise<DienVoFxRow[]>;
+  } | null;
   /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
   select(kind: string, id: string, owner?: string): Promise<boolean>;
   readonly selection: { kind: string; id: string; owner?: string } | null;
