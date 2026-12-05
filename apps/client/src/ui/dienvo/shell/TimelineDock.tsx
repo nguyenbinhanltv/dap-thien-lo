@@ -65,7 +65,9 @@ const same = (a: DockState, b: DockState): boolean =>
 
 /** Chú thích của một mốc (loại, chân, nguồn, giây). */
 const markTitle = (m: DvMark): string =>
-  (m.kind === 'hit' ? t('dienvo.anim.mark_hit', { t: sec(m.t) }) : t('dienvo.anim.mark_foot', { side: t(`dienvo.anim.side.${m.side ?? 'L'}`), t: sec(m.t) })) + ` · ${t(m.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`;
+  m.kind === 'dmg' || m.kind === 'tele'
+    ? t(m.kind === 'dmg' ? 'dienvo.mon.atk.mark_dmg' : 'dienvo.mon.atk.mark_tele', { t: sec(m.t) })
+    : (m.kind === 'hit' ? t('dienvo.anim.mark_hit', { t: sec(m.t) }) : t('dienvo.anim.mark_foot', { side: t(`dienvo.anim.side.${m.side ?? 'L'}`), t: sec(m.t) })) + ` · ${t(m.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`;
 
 /**
  * Thanh thời gian dưới sân (DV2-0c): Transport thật (Chạy/Dừng, Bước 1 khung, tốc độ 0,1–2×, Lặp, Phát lại, đồng hồ phòng tập) và track của đối tượng
@@ -184,6 +186,15 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
             {t('dienvo.anim.legend_hit')}
             <i className="dv-tl-mk" data-kind="foot" data-src="infer" aria-hidden="true" />
             {t('dienvo.anim.legend_foot')}
+            {/* đòn của quái (DV2-4b): khung sát thương của sim + vạch báo kín */}
+            {tk.rows.some((r) => r.marks?.some((m) => m.kind === 'dmg')) && (
+              <>
+                <i className="dv-tl-mk" data-kind="dmg" data-src="data" aria-hidden="true" />
+                {t('dienvo.mon.atk.legend_dmg')}
+                <i className="dv-tl-mk" data-kind="tele" data-src="data" aria-hidden="true" />
+                {t('dienvo.mon.atk.legend_tele')}
+              </>
+            )}
           </span>
         )}
         <label className="dv-tl-rate" title={t('dienvo.dock.rate')}>

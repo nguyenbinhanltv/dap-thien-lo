@@ -421,8 +421,35 @@ export interface DienVoDebug {
     measure(): void;
     sweep(o?: { sample?: boolean; ids?: readonly string[]; timeout?: number }): Promise<DienVoMonRow[]>;
     rows: DienVoMonRow[];
-    summary(): { total: number; loaded: number; block: number; errors: number; over: Record<'horde' | 'action' | 'replay', number>; missing: number };
+    summary(): {
+      total: number;
+      loaded: number;
+      block: number;
+      errors: number;
+      over: Record<'horde' | 'action' | 'replay', number>;
+      missing: number;
+      attacks: number;
+      harmless: number;
+      flags: Record<'clip' | 'size' | 'skew', number>;
+      skewMax: number;
+      overIds: Record<'horde' | 'action' | 'replay', string[]>;
+    };
     markdown(): string;
+    /** DV2-4b: nút "Đánh" (ActionSim cục bộ), thử cảm giác trúng đòn, bầy Biển Quái + G1. */
+    strike(): { running: boolean; kind: 'basic' | 'special'; t: number; can: Record<'basic' | 'special', boolean>; error: string } | null;
+    attack(kind?: 'basic' | 'special', o?: { timeout?: number }): Promise<{
+      kind: string;
+      cls: string;
+      hit: number | null;
+      dmg: number;
+      tele: number | null;
+      teleSec: number | null;
+      skewHit: number | null;
+      skewTele: number | null;
+      zone: { at: 'self' | 'target'; r: number; arc: number } | null;
+    } | null>;
+    hitfeel(target?: 'mon' | 'dummy', part?: 'stop' | 'shake' | 'knock' | 'ink' | 'all', o?: { stop?: number; crit?: boolean; heavy?: boolean; mass?: number }): boolean;
+    horde(n?: number, o?: { measure?: number; mon?: string }): Promise<DienVoG1 | null>;
   };
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
@@ -446,6 +473,20 @@ export interface DienVoDebug {
   };
 }
 
+/** Kết quả G1 của bầy trong phòng (game/dienvo/monHorde.ts `G1Result`). */
+export interface DienVoG1 {
+  view: 'desktop' | 'phone';
+  mon: string;
+  crowd: number;
+  frames: number;
+  drawP95: number;
+  drawMax: number;
+  cpuAvg: number;
+  cpuP95: number;
+  pass: { crowd: boolean; draw: boolean | null; cpu: boolean };
+  ok: boolean;
+}
+
 /** Một hàng của bảng duyệt quái (game/dienvo/monSweep.ts `SweepRow`). */
 export interface DienVoMonRow {
   kind: 'monster' | 'boss';
@@ -463,6 +504,10 @@ export interface DienVoMonRow {
   missing: string[];
   ms: number;
   why: string;
+  cls: 'mon' | 'elite' | 'boss';
+  atk: Partial<Record<'basic' | 'special', { dmg: number; hit: number | null; tele: number | null; skew: number | null; clip: string; move: string }>>;
+  harmless: boolean;
+  flags: ('clip' | 'size' | 'skew')[];
 }
 
 /** `window.__dienvoCheck`: kết quả nút "Kiểm toàn bộ" của phòng tập (game/dienvo/check.ts). */
