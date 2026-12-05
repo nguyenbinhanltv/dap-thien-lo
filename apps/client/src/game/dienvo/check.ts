@@ -14,6 +14,7 @@ export type CheckStep =
   | { kind: 'soi'; sel: DvKind }
   | { kind: 'time' }
   | { kind: 'anim' }
+  | { kind: 'layers' }
   | { kind: 'mon' }
   | { kind: 'arena'; arena: DvArena }
   | { kind: 'sec'; sec: DvSection }
@@ -43,6 +44,7 @@ export function checkSteps(): CheckStep[] {
     ...SOI_STEPS.map((sel): CheckStep => ({ kind: 'soi', sel })),
     { kind: 'time' },
     { kind: 'anim' },
+    { kind: 'layers' },
     { kind: 'mon' },
     ...replay.map((arena): CheckStep => ({ kind: 'arena', arena })),
     ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
@@ -72,6 +74,7 @@ export function stepLabel(name: string): string {
   if (k === 'soi') return t('dienvo.check.step_soi', { name: t(`dienvo.soi.kind.${v}`) });
   if (k === 'time') return t('dienvo.check.step_time');
   if (k === 'anim') return t('dienvo.check.step_anim');
+  if (k === 'layers') return t('dienvo.check.step_layers');
   if (k === 'mon') return t('dienvo.check.step_mon');
   if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'ab') return t('dienvo.check.step_ab');
@@ -198,6 +201,8 @@ export interface CheckDeps {
   takeErrors(): string[];
   /** Clip ba model (DV2-2a): Soi clip mẫu, cả ba model nạp, tua tới mốc trúng → mọi model đứng đúng mốc. true = qua. */
   anim?(): Promise<boolean>;
+  /** Lớp xử lý (DV2-2b): hàng soi chạy tại chỗ, Dừng; tắt từng lớp đang áp → khung xương đổi, bật lại → về như cũ; lớp vẽ có nét. true = qua. */
+  layers?(): Promise<boolean>;
   /** Mô-đun Quái (DV2-4a): duyệt mẫu rút gọn (`sweepSample`) → mọi mục tải được, đo được chiều cao, không lỗi console. true = qua. */
   mon?(): Promise<boolean>;
   /** Ở đấu trường Chơi tay: bật Tự lái (xem trận chạy thật khi đo). */
@@ -238,7 +243,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       await deps.soi?.(st.sel);
       await deps.wait(ARENA_SETTLE_MS);
       soiOk = deps.soiOk?.(st.sel) ?? false;
-    } else if ((st.kind === 'anim' || st.kind === 'mon') && deps.actionMode) {
+    } else if ((st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon') && deps.actionMode) {
       // hàng soi clip/quái chạy trên Soi (sân khấu phát lại): từ Chơi tay thì tải lại trang vào Soi như bước Soi
       saveRun(run, store);
       await deps.soi?.(st.kind === 'anim' ? 'clip' : 'monster');
@@ -271,8 +276,10 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
           ? await deps.ab()
           : st.kind === 'anim'
             ? ((await deps.anim?.()) ?? false)
-            : st.kind === 'mon'
-              ? ((await deps.mon?.()) ?? false)
+            : st.kind === 'layers'
+              ? ((await deps.layers?.()) ?? false)
+              : st.kind === 'mon'
+                ? ((await deps.mon?.()) ?? false)
               : st.kind === 'fx'
                 ? ((await deps.fx?.()) ?? true)
                 : true;
@@ -282,14 +289,14 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       errors: deps.takeErrors(),
       drawCalls: m.drawCalls,
       triangles: m.triangles,
-      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' || st.kind === 'mon' ? '' : r.error,
+      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
       panelOk:
         st.kind === 'sec'
           ? deps.panelShown(st.sec)
           : st.kind === 'lib'
             ? deps.libShown(st.mod)
-            : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'mon' || st.kind === 'fx'
+            : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon' || st.kind === 'fx'
               ? inspOk
               : true,
       ...(soiOk !== undefined ? { soiOk } : {}),

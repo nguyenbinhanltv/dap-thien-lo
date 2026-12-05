@@ -14,6 +14,14 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'anim.body': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_BODY' },
   'anim.chest': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_CHEST' },
   'anim.spring': { file: 'apps/client/src/game/character/overlap.ts', name: 'OVERLAP_TUNE' },
+  // DV2-2b: cổng lớp xử lý sau mixer + lô núm còn lại của ikpose/ktBody/overlap
+  'anim.layers': { file: 'apps/client/src/game/character/animLayers.ts', name: 'ANIM_LAYERS' },
+  'anim.backRun': { file: 'apps/client/src/game/character/ikpose.ts', name: 'BACK_RUN' },
+  'anim.ult': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ULT_BODY' },
+  'anim.lunge': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_LUNGE' },
+  'anim.springKt': { file: 'apps/client/src/game/character/overlap.ts', name: 'KT_SPRING' },
+  'anim.springLt': { file: 'apps/client/src/game/character/overlap.ts', name: 'LT_SPRING' },
+  // DV2-4b: cảm giác trúng đòn (hiển thị client)
   'mon.hitReact': { file: 'apps/client/src/game/combat/hitreact.ts', name: 'HIT_REACT' },
   'mon.minion': { file: 'apps/client/src/game/action/minionPool.ts', name: 'MINION_FX' },
 };

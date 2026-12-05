@@ -34,6 +34,8 @@ import { Probe, attachMeterChannels } from './probe';
 import { dvUndo, type UndoStack } from './undo';
 import { DvPresets, urlState } from './presets';
 import { installLiveHot, liveData, type LiveData } from './liveData';
+import { DvLayers } from './layerCtl';
+import { DvDebugDraw } from './debugDraw';
 import { DvMonApi } from './monApi';
 
 export interface DienVoCtx {
@@ -83,6 +85,13 @@ export interface DienVoCtx {
   /** JSON sống (DV2-1c, liveData.ts; `live()` là trạng thái trận): `load(path)`, `edit(path, ptr, v)`, `patches(path)`, `save(path)` (cổng dev `/__dienvo/json`), `revert(path)`. */
   liveJson: LiveData;
   /**
+   * Lớp xử lý sau mixer của nhân vật (DV2-2b, layerCtl.ts): `list()` (bật/tắt + trọng số đang áp), `on(id)`/`off(id)`/`allOn()`, `weights(who?)`,
+   * `who` ('me' | 'm' | 'f' | 'lt' | null = tự chọn), `snapshot()`.
+   */
+  layers: DvLayers;
+  /** Lớp vẽ kiểm tra (DV2-2b, debugDraw.ts): `set(kind|'all', on)`, `on`, `stats()`, `cost()` (draw call đã trừ khỏi số đo), `clearSteps()`. */
+  debugDraw: DvDebugDraw;
+  /**
    * Mô-đun Quái (DV2-4a, monApi.ts) cho agent: `pick(id)`, `state()`, `clips()`, `play(clip)`, `seek(t)`, `blend(b)`, `marks()`, `frame(on, cam)`,
    * `measure()`, `sweep({ sample })` (Mở tất cả), `stop()`, `rows`, `summary()`, `markdown()`. Ở Chơi tay/Biển Quái không có Soi: chọn quái tải lại trang.
    */
@@ -101,7 +110,9 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'mon'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'layers' | 'debugDraw' | 'mon'> & {
+  dispose(): void;
+};
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -160,8 +171,25 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   });
   // Thanh tra (DV2-1b): hoàn tác, bộ đo (2 kênh mẫu từ số đo của chân), nguồn núm = sổ núm thật (DV2-1a, base/tune.ts)
   ctx.undo = dvUndo;
+  // Lớp xử lý + lớp vẽ kiểm tra của mô-đun Nhân vật (DV2-2b); draw call của lớp vẽ không tính vào số đo (chân, bộ đo, Kiểm toàn bộ)
+  const layers = new DvLayers(eng, () => ctx.anim.lab, tuneRegistry, dvUndo);
+  ctx.layers = layers;
+  const dbg = new DvDebugDraw(eng.scene, () => layers.views().map((r) => r.view));
+  ctx.debugDraw = dbg;
+  let dropDbgTick = (): void => undefined;
+  // gắn lại móc khung mỗi lần bật lớp vẽ: chạy SAU các móc đã có (hàng soi clip cập nhật model trước khi vẽ đoạn)
+  const dropDbgSub = dbg.onChange(() => {
+    dropDbgTick();
+    dropDbgTick = addDevTick(eng, () => dbg.tick());
+  });
+  const gameMeters = ctx.meters;
+  ctx.meters = () => {
+    const m = gameMeters();
+    m.drawCalls = Math.max(0, m.drawCalls - dbg.cost());
+    return m;
+  };
   const probe = new Probe();
-  const dropProbe = attachMeterChannels(probe, () => eng.lastRender.drawCalls);
+  const dropProbe = attachMeterChannels(probe, () => Math.max(0, eng.lastRender.drawCalls - dbg.cost()));
   // kênh FX (DV2-3a): lưới trong pool, hạt, instance bộ Kiếm tu, lượt phát của bàn thử
   const dropFxProbe = attachFxChannels(probe, eng, ctx.fx);
   ctx.probe = probe;
@@ -190,6 +218,11 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     cancelAnimationFrame(raf);
     ctx.mon.stop();
     ctx.dispose();
+    dropDbgSub();
+    dropDbgTick();
+    dbg.dispose();
+    layers.allOn();
+    layers.dispose();
     dropFollow();
     dropProbe();
     dropFxProbe();

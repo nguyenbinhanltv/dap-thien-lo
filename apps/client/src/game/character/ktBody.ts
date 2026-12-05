@@ -1,6 +1,7 @@
 // Lớp thân bằng code cho animation Tu Tiên của Kiếm tu (kế hoạch anim-tutien, N4/N5/N8): phần pose IK/clip Tripo không với tới được — xoay cả người, bật lùi, nổi,
 // nghiêng khinh công. Thuần toán học (giây của clip, đơn vị mét, hệ nhân vật: +Z trước mặt); `TripoV4Player` cộng vào `inner` sau mixer.
-// Hằng độ đổ / chỉnh ngực là núm sống ở phòng tập (`ANIM_BODY` = nhóm `anim.body`, `ANIM_CHEST` = `anim.chest`, `base/tune.ts`); ngoài phòng tập là hằng.
+// Hằng độ đổ / chỉnh ngực / lớp thân là núm sống ở phòng tập (`ANIM_BODY` = nhóm `anim.body`, `ANIM_CHEST` = `anim.chest`, `ULT_BODY` = `anim.ult`,
+// `ANIM_LUNGE` = `anim.lunge`, `base/tune.ts`); ngoài phòng tập là hằng.
 import { tunables } from '../../base/tune';
 
 const DEG = Math.PI / 180;
@@ -20,8 +21,19 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Mốc theo giây của clip `kt_ult` (khớp `packages/content/data/poses/kt_ult.json`). */
-export const ULT_BODY = { spinFrom: 0.62, spinTo: 1.24, hit: 1.45, recoilOut: 2.25, end: 3.0 } as const;
+/**
+ * Mốc theo giây của clip `kt_ult` (khớp `packages/content/data/poses/kt_ult.json`) + độ bật lùi / nâng thân ở nhát giáng (m). Núm `anim.ult` (DV2-2b):
+ * chỉ hình ở client, mốc trúng thật của chiêu vẫn do dữ liệu clip/`packages/shared` quyết.
+ */
+export const ULT_BODY = tunables('anim.ult', {
+  spinFrom: { v: 0.62, min: 0, max: 3, step: 0.01, unit: 's', label: 'dienvo.knob.ult.spinFrom' },
+  spinTo: { v: 1.24, min: 0, max: 3, step: 0.01, unit: 's', label: 'dienvo.knob.ult.spinTo' },
+  hit: { v: 1.45, min: 0, max: 3, step: 0.01, unit: 's', label: 'dienvo.knob.ult.hit' },
+  recoilOut: { v: 2.25, min: 0, max: 3, step: 0.01, unit: 's', label: 'dienvo.knob.ult.recoilOut' },
+  end: { v: 3.0, min: 0.5, max: 5, step: 0.05, unit: 's', label: 'dienvo.knob.ult.end' },
+  recoil: { v: 0.55, min: 0, max: 2, step: 0.01, unit: 'm', label: 'dienvo.knob.ult.recoil' },
+  rise: { v: 0.12, min: 0, max: 1, step: 0.01, unit: 'm', label: 'dienvo.knob.ult.rise' },
+});
 
 /**
  * Vạn Kiếm Quy Tông: pha 2 xoay trọn một vòng khi đang nổi (tay dang rộng), kết thúc đúng lúc dừng ở khung khựng; pha 4 bật lùi nhanh tại nhát giáng rồi trôi về;
@@ -35,8 +47,8 @@ export function ultBody(u: number, o = ULT_BODY): BodyOffset {
     const kIn = smooth((u - o.hit) / 0.1); // vọt lùi trong 0,1 s
     const kOut = smooth((u - o.hit - 0.1) / (o.recoilOut - o.hit - 0.1)); // rồi trôi về
     const k = kIn * (1 - kOut);
-    fwd = -0.55 * k;
-    lift = 0.12 * k;
+    fwd = -o.recoil * k;
+    lift = o.rise * k;
   }
   return { spin, fwd, lift };
 }
@@ -55,8 +67,14 @@ export function lungeBody(u: number, hit: number, L: number): BodyOffset {
   const kOut = smooth((u - hit - 0.08) / 0.4);
   return { spin: 0, fwd: L * kIn * (1 - kOut), lift: 0 };
 }
-/** Đòn thường kiếm tu (id pose game) → độ lao tới (m): đòn 1 nhẹ, đòn 2 bước lướt, đòn 3 đâm lao. */
-export const KT_LUNGE: Readonly<Record<string, number>> = { phi_kiem: 0.12, phi_kiem_2: 0.28, phi_kiem_3: 0.42 };
+/** Đòn thường kiếm tu (id pose game) → độ lao tới (m): đòn 1 nhẹ, đòn 2 bước lướt, đòn 3 đâm lao. Núm `anim.lunge` (DV2-2b). */
+export const ANIM_LUNGE = tunables('anim.lunge', {
+  phi_kiem: { v: 0.12, min: 0, max: 1, step: 0.01, unit: 'm', label: 'dienvo.knob.lunge.phi_kiem' },
+  phi_kiem_2: { v: 0.28, min: 0, max: 1, step: 0.01, unit: 'm', label: 'dienvo.knob.lunge.phi_kiem_2' },
+  phi_kiem_3: { v: 0.42, min: 0, max: 1, step: 0.01, unit: 'm', label: 'dienvo.knob.lunge.phi_kiem_3' },
+});
+/** Tra theo id pose (cùng object sống với `ANIM_LUNGE`). */
+export const KT_LUNGE: Readonly<Record<string, number>> = ANIM_LUNGE;
 
 /** Xoay trọn `turns` vòng quanh trục đứng từ `from` tới `to` (giây), êm hai đầu: Ngự Kiếm Trận, Nghịch Kiếm Chuyển Phong. */
 export function spinBody(u: number, from: number, to: number, turns = 1): BodyOffset {
@@ -76,12 +94,14 @@ export function thumpBody(u: number, hit: number): BodyOffset {
  * - `side` / `back` (độ, đổi radian khi đọc): độ đổ (đầu − chậu so với phương đứng) VỀ PHÍA hướng chạy khi chạy ngang so với ngực (chỉ nghiêng nhẹ sang bên)
  *   và khi chạy lùi (ngả nhẹ ra sau so với ngực, gần đứng thẳng).
  * - `gain`: xoay xương eo/sống (`RUN_LEAN_BONES`) một góc θ thì đường đầu − chậu đổ ≈ `gain`·θ (chậu nằm dưới khớp eo nên không đổ theo); đo #C72.
+ * - `rate` (1/s): độ mượt của lớp đổ (`TripoV4Player.applyBody`: mỗi khung tiến `min(1, dt·rate)` phần còn lại tới đích).
  */
 export const ANIM_BODY = tunables('anim.body', {
   runLean: { v: 0.2, min: 0, max: 0.6, step: 0.01, unit: 'rad', label: 'dienvo.knob.body.runLean' },
   side: { v: 8, min: 0, max: 30, step: 0.5, unit: '°', label: 'dienvo.knob.body.side' },
   back: { v: 6, min: 0, max: 30, step: 0.5, unit: '°', label: 'dienvo.knob.body.back' },
   gain: { v: 0.77, min: 0.3, max: 1.2, step: 0.01, label: 'dienvo.knob.body.gain' },
+  rate: { v: 8, min: 1, max: 40, step: 0.5, unit: '1/s', label: 'dienvo.knob.body.rate' },
 });
 /** Xương nhận độ đổ khinh công (rig Tripo: Hip → Waist → Spine01) và phần chia mỗi xương (tổng 1). Xương đầu là tổ tiên các xương sau (dựng lại ma trận từ nó). */
 export const RUN_LEAN_BONES: readonly (readonly [string, number])[] = [
